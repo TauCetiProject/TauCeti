@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # Maximal tori and the split rank

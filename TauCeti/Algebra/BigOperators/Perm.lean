@@ -12,7 +12,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Logic.Equiv.Fintype
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Products and sums over all permutations
@@ -157,32 +157,36 @@ theorem exists_perm_eq_comp_of_prod_eq {ι M : Type*} [Fintype ι] [CommMonoid M
     (hy : ∀ i, y i = c ∨ y i = d) (h : ∏ i, x i = ∏ i, y i) :
     ∃ τ : Equiv.Perm ι, x = y ∘ τ := by
   classical
-  rcases eq_or_ne d c with rfl | hcd
+  rcases eq_or_ne c d with rfl | hcd
   · exact ⟨1, funext fun i ↦ ((hx i).elim id id).trans ((hy i).elim id id).symm⟩
+  have hT {z : ι → M} (hz : ∀ i, z i = c ∨ z i = d) (i : ι) : z i ∈ ({c, d} : Finset M) := by
+    simpa using hz i
   have hprod {z : ι → M} (hz : ∀ i, z i = c ∨ z i = d) :
-      ∏ i, z i = d ^ #{i | z i = d} * c ^ #{i | z i ≠ d} := by
-    rw [← prod_filter_mul_prod_filter_not univ (z · = d) z]
-    exact congrArg₂ _ (prod_eq_pow_card fun i hi ↦ (mem_filter.1 hi).2)
-      (prod_eq_pow_card fun i hi ↦ (hz i).resolve_right (mem_filter.1 hi).2)
-  -- `d ^ a * c ^ b = d ^ a' * c ^ b'` with `a + b = a' + b'` and `a ≤ a'` gives `a = a'`.
-  have hle {a b a' b' : ℕ} (hab : a + b = a' + b') (h : d ^ a * c ^ b = d ^ a' * c ^ b') :
+      ∏ i, z i = c ^ Function.occCount z c * d ^ Function.occCount z d :=
+    (Function.prod_occCount_pow z (hT hz) fun m ↦ m).symm.trans (prod_pair hcd)
+  -- `c ^ a * d ^ b = c ^ a' * d ^ b'` with `a + b = a' + b'` and `a ≤ a'` gives `a = a'`.
+  have hle {a b a' b' : ℕ} (hab : a + b = a' + b') (h : c ^ a * d ^ b = c ^ a' * d ^ b') :
       a' ≤ a := by
     by_contra! hlt
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hlt
     obtain rfl : b = m + 1 + b' := by lia
-    rw [add_assoc a, pow_add c, pow_add d, mul_assoc, mul_left_cancel_iff,
+    rw [add_assoc a, pow_add d, pow_add c, mul_assoc, mul_left_cancel_iff,
       mul_right_cancel_iff] at h
-    exact hcd ((Commute.all c d).eq_of_pow_eq_pow m.succ_ne_zero h).symm
-  have hcount (z : ι → M) : #{i | z i = d} + #{i | z i ≠ d} = Fintype.card ι :=
-    card_filter_add_card_filter_not _
+    exact hcd ((Commute.all d c).eq_of_pow_eq_pow m.succ_ne_zero h).symm
+  -- So `x` and `y` take the value `c` equally often, and hence also the value `d`.
+  have hcard := (Function.sum_occCount_eq_card x (hT hx)).trans
+    (Function.sum_occCount_eq_card y (hT hy)).symm
+  rw [sum_pair hcd, sum_pair hcd] at hcard
   rw [hprod hx, hprod hy] at h
-  have hn := (hcount x).trans (hcount y).symm
-  let e : {i // x i = d} ≃ {i // y i = d} := Fintype.equivOfCardEq (by
-    rw [Fintype.card_subtype, Fintype.card_subtype]
-    exact (hle hn.symm h.symm).antisymm (hle hn h))
-  refine ⟨e.extendSubtype, funext fun i ↦ ?_⟩
-  by_cases hi : x i = d
-  · exact hi.trans (e.extendSubtype_mem i hi).symm
-  · exact ((hx i).resolve_right hi).trans ((hy _).resolve_right (e.extendSubtype_not_mem i hi)).symm
+  have hc := (hle hcard.symm h.symm).antisymm (hle hcard h)
+  obtain ⟨τ, hτ⟩ := Function.exists_perm_of_occCount_eq (u := x) (v := y) fun a ↦ by
+    by_cases ha : a ∈ ({c, d} : Finset M)
+    · rcases mem_insert.1 ha with rfl | ha
+      · exact hc
+      · rw [mem_singleton.1 ha]
+        lia
+    · rw [Function.occCount_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ ha (hi ▸ hT hx i),
+        Function.occCount_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ ha (hi ▸ hT hy i)]
+  exact ⟨τ, hτ.symm⟩
 
 end TauCeti

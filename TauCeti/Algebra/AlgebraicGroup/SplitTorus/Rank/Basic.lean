@@ -52,8 +52,6 @@ For diagonalizable groups with finitely generated character group:
 
 * `TauCeti.MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank`: `𝔾ₘ^r` is a closed subgroup of
   `D(X)` if `r` is at most the rank of `X`.
-* `TauCeti.MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le`: a closed immersion
-  `D(Y) → D(X)` is an isomorphism if `X` is free of rank at most the rank of `Y`.
 * `TauCeti.splitRank_monoidAlgebra`: over a nontrivial commutative ring, the split rank of `D(X)` is
   the rank of `X`. In particular, the split rank of `𝔾ₘ^r` is `r`.
 
@@ -146,32 +144,6 @@ theorem MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank (R : Type*) [Comm
     MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R ?_⟩
   rw [AddMonoidHom.coe_toMultiplicativeRight, LinearMap.toAddMonoidHom_coe]
   exact Multiplicative.ofAdd.surjective.comp (he.comp Additive.ofMul.surjective)
-
-/-- **Closed diagonalizable subgroups of full rank.** Let `D(Y) → D(X)` be a closed immersion of
-diagonalizable groups over a commutative ring, on coordinates a surjection. If `X` is free of finite
-rank at most the rank of `Y`, then it is an isomorphism. -/
-theorem MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le {k X Y : Type*} [CommRing k]
-    [CommGroup X] [Module.Finite ℤ (Additive X)] [Module.Free ℤ (Additive X)] [CommGroup Y]
-    {f : MonoidAlgebra k X →ₐc[k] MonoidAlgebra k Y} (hf : Function.Surjective f)
-    (h : finrank ℤ (Additive X) ≤ finrank ℤ (Additive Y)) : Function.Injective f := by
-  refine (injective_iff_map_eq_zero f).2 fun p hp ↦ MonoidAlgebra.ext <|
-    Finsupp.ext fun x ↦ eq_zero_of_localization _ fun M hM ↦ ?_
-  -- Over the local ring `L` of `k` at a maximal ideal, `f` is induced by a homomorphism `X → Y`.
-  let L := Localization.AtPrime M
-  let g := (f.monoidAlgebraBaseChange L).comp
-    (MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.toBialgHom
-  have hg : Function.Surjective g := (BialgHom.monoidAlgebraBaseChange_surjective L hf).comp
-    (MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.surjective
-  have hinj : Function.Injective g := by
-    rw [← MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage L g] at hg ⊢
-    exact MonoidAlgebra.mapDomainBialgHom_injective_of_injective L
-      (MonoidAlgebra.injective_of_mapDomainBialgHom_surjective_of_finrank_le hg h)
-  have hp' : MonoidAlgebra.mapAlgHom X (Algebra.ofId k L) p = 0 := by
-    refine (injective_iff_map_eq_zero g).1 hinj _ ?_
-    rw [← one_smul L (MonoidAlgebra.mapAlgHom X (Algebra.ofId k L) p),
-      ← MonoidAlgebra.scalarTensorBialgEquiv_tmul]
-    simp [g, hp, -MonoidAlgebra.scalarTensorBialgEquiv_tmul]
-  simpa [Algebra.ofId_apply] using congrArg (·.coeff x) hp'
 
 /-- **The split rank of a diagonalizable group** `D(X)` with finitely generated character group `X`
 is the rank of `X`, over every nontrivial commutative ring. In particular, the split rank of the
