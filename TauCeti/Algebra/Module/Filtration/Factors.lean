@@ -40,6 +40,8 @@ For a module `M` itself, take the submodule `⊤` of `M`. The factors need not b
   ends are together the factors of a filtration of the middle term.
 * `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: filtrations of the
   summands give a filtration of the finite direct sum with the combined factors.
+* `Submodule.HasFiltrationFactors.smul_eq_zero_of_mem_prod`: the product of ideals killing the
+  factors kills the filtered module.
 -/
 
 public section
@@ -202,5 +204,27 @@ theorem hasFiltrationFactors_iff_exists_chain :
       have h := ih (fun j ↦ F j.castSucc) (Fin.init μ) h₀ fun j ↦ hF j.castSucc
       rw [← Fin.snoc_init_self μ, hsnoc]
       exact h.step hle e
+
+section Annihilator
+
+variable {Z : Type*} [CommSemiring Z] [SMul Z A] [Module Z M] [IsScalarTower Z A M]
+  [∀ i, Module Z (V i)] [∀ i, IsScalarTower Z A (V i)]
+
+/-- **A module with a finite filtration is killed by the product of annihilators of its
+factors.** Let `N` have a filtration with factors `V i`, `i ∈ s`, and let `I i` be an ideal of `Z`
+killing `V i`. Then the product of the `I i`, over `i ∈ s` counted with multiplicity, kills `N`. -/
+theorem HasFiltrationFactors.smul_eq_zero_of_mem_prod
+    (hN : N.HasFiltrationFactors V s) {I : ι → Ideal Z}
+    (hI : ∀ i ∈ s, I i ≤ Module.annihilator Z (V i)) {z : Z} (hz : z ∈ (s.map I).prod) {x : M}
+    (hx : x ∈ N) : z • x = 0 := by
+  induction hN generalizing z x with
+  | bot => rw [(mem_bot A).mp hx, smul_zero]
+  | @step P Q s i _ _ e ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_comm] at hz
+    exact smul_eq_zero_of_mem_mul_of_subquotient_equiv e
+      (fun _ ha _ hy ↦ ih (fun j hj ↦ hI j (Multiset.mem_cons_of_mem hj)) ha hy)
+      (hI i (Multiset.mem_cons_self i s)) hz hx
+
+end Annihilator
 
 end Submodule

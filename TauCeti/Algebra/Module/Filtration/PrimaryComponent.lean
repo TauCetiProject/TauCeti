@@ -62,15 +62,9 @@ theorem HasFiltrationFactors.inf_primaryComponent {N T : Submodule A M} {s : Mul
   | @step P Q s i _ hPQ e ih =>
     obtain ⟨hP, k, r, hr, hk⟩ := ih (fun j hj ↦ hp j (Multiset.mem_cons_of_mem hj))
       fun j hj ↦ hp' j (Multiset.mem_cons_of_mem hj)
-    -- An element of `Z` killing `V i ≃ Q / P` maps `Q` into `P`.
-    have hi {z : Z} (hz : z ∈ Module.annihilator Z (V i)) {x : M} (hx : x ∈ Q) : z • x ∈ P := by
-      rw [← (e.restrictScalars Z).annihilator_eq, annihilator_subquotient, mem_colon] at hz
-      exact hz x hx
     have hQ {I : Ideal Z} (hI : I ≤ Module.annihilator Z (V i)) :
-        ∀ z ∈ q ^ k * r * I, ∀ x ∈ Q, z • x = 0 := fun z hz x hx ↦ by
-      induction hz using Submodule.mul_induction_on' with
-      | mem_mul_mem a ha b hb => rw [mul_smul, hk a ha _ (hi (hI hb) hx)]
-      | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
+        ∀ z ∈ q ^ k * r * I, ∀ x ∈ Q, z • x = 0 := fun _ hz _ hx ↦
+      smul_eq_zero_of_mem_mul_of_subquotient_equiv e hk hI hz hx
     by_cases hpi : p i
     · obtain ⟨n, hn⟩ := hp i (Multiset.mem_cons_self i s) hpi
       have hQ' : ∀ z ∈ q ^ (k + n) * r, ∀ x ∈ Q, z • x = 0 := by
@@ -82,7 +76,8 @@ theorem HasFiltrationFactors.inf_primaryComponent {N T : Submodule A M} {s : Mul
       -- Write `1 = u + v` with `u ∈ q ^ n` and `v ∈ r`: then `u • x ∈ P` and `v • x ∈ T`.
       obtain ⟨u, hu, v, hv, huv⟩ := Ideal.isCoprime_iff_exists.mp (hr.pow_left (m := n))
       rw [← one_smul Z x, ← huv, add_smul]
-      refine add_mem_sup (hi (hn hu) hx) (hmemT.mpr ⟨k + n, fun z hz ↦ ?_⟩)
+      refine add_mem_sup (smul_mem_of_subquotient_equiv e (hn hu) hx)
+        (hmemT.mpr ⟨k + n, fun z hz ↦ ?_⟩)
       rw [← mul_smul, hQ' _ (Ideal.mul_mem_mul hz hv) x hx]
     · have hpi' := hp' i (Multiset.mem_cons_self i s) hpi
       rw [Multiset.filter_cons_of_neg _ hpi]
@@ -95,6 +90,6 @@ theorem HasFiltrationFactors.inf_primaryComponent {N T : Submodule A M} {s : Mul
       obtain ⟨n, hn⟩ := hmemT.mp hxT
       obtain ⟨u, hu, v, hv, huv⟩ := Ideal.isCoprime_iff_exists.mp (hpi'.pow_left (m := n))
       rw [← one_smul Z x, ← huv, add_smul, hn u hu, zero_add]
-      exact hi hv hxQ
+      exact smul_mem_of_subquotient_equiv e hv hxQ
 
 end Submodule
