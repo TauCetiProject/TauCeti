@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Change of coefficients on an L-group
@@ -17,16 +18,22 @@ of an L-group with its finite forms. For instance, one can
 restrict from a Galois group to a decomposition group before or after
 changing coefficients.
 
+An injective homomorphism of coefficient algebras induces an injective
+homomorphism of L-groups. An element of the L-group lies in the image of
+coefficient change exactly when its coordinate in the affine group does.
+
 In the real-place comparison of Buzzard–Gee, Conjecture 3.2.1, the
-coefficient isomorphism is abstract. We only assume continuity for the
-statement about the point topology.
+coefficient isomorphism is abstract. Topological hypotheses are only used
+for the statements about the point topology: a continuous homomorphism of
+coefficients induces a continuous map, and a topological embedding induces
+a topological embedding.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
 
 namespace TauCeti.Langlands.LGroup
 
@@ -69,6 +76,19 @@ theorem mapValue_comp (g : B →ₐ[k] C) (f : A →ₐ[k] B) :
     mapValue σ (g.comp f) = (mapValue σ g).comp (mapValue σ f) := by
   ext x <;> simp
 
+/-- Coefficient change along an injective homomorphism is injective on L-groups. -/
+theorem mapValue_injective {f : A →ₐ[k] B} (hf : Function.Injective f) :
+    Function.Injective (mapValue σ f) :=
+  SemidirectProduct.map_injective _ (AlgHom.mapValue_injective hf) Function.injective_id
+
+variable {σ} in
+/-- An element of the L-group comes from an element with coefficients in `A` exactly when its
+coordinate in the affine group comes from a point with values in `A`. -/
+theorem mem_range_mapValue_iff {f : A →ₐ[k] B} {x : LGroup σ B} :
+    x ∈ (mapValue σ f).range ↔ x.left ∈ (AlgHom.mapValue (H := H) f).range := by
+  rw [mapValue, SemidirectProduct.mem_range_map_iff]
+  exact and_iff_left ⟨x.right, MonoidHom.id_apply ..⟩
+
 /-- Coefficient change commutes with every L-group homomorphism induced by
 an equivariant homomorphism of affine groups. -/
 theorem mapValue_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
@@ -97,14 +117,6 @@ theorem mapValue_toFiniteForm {σ : W →* Aut H} {Q : Type u} [Group Q] [Finite
   rw [toFiniteForm_apply, toFiniteForm_apply, ConstantGroup.mapValue_semidirectPoint,
     mapValue_left, mapValue_right]
 
-/-- An injective homomorphism of coefficient algebras induces an injective homomorphism of
-L-groups. -/
-theorem mapValue_injective {f : A →ₐ[k] B} (hf : Function.Injective f) :
-    Function.Injective (mapValue σ f) := fun x y hxy ↦
-  SemidirectProduct.ext
-    (AlgHom.mapValue_injective hf <| by simpa using congrArg SemidirectProduct.left hxy)
-    (by simpa using congrArg SemidirectProduct.right hxy)
-
 /-- An abstract isomorphism of coefficient algebras transports the L-group
 by a group isomorphism over the identity on `W`. -/
 def mapValueMulEquiv (e : A ≃ₐ[k] B) : LGroup σ A ≃* LGroup σ B :=
@@ -129,5 +141,10 @@ coefficient homomorphism. -/
 theorem continuous_mapValue [TopologicalSpace W] [TopologicalSpace A] [TopologicalSpace B]
     {f : A →ₐ[k] B} (hf : Continuous f) : Continuous (mapValue σ f) :=
   SemidirectProduct.continuous_map (AlgHom.continuous_mapValue hf) continuous_id
+
+/-- Coefficient change along a topological embedding is a topological embedding of L-groups. -/
+theorem isEmbedding_mapValue [TopologicalSpace W] [TopologicalSpace A] [TopologicalSpace B]
+    {f : A →ₐ[k] B} (hf : IsEmbedding f) : IsEmbedding (mapValue σ f) :=
+  SemidirectProduct.isEmbedding_map (AlgHom.isEmbedding_mapValue hf) .id
 
 end TauCeti.Langlands.LGroup

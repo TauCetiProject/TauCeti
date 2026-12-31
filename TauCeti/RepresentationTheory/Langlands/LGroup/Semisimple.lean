@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Group.Subgroup.FiniteRange
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
