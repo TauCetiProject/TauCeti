@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 
 /-!
 # Test functions in a chart
@@ -221,17 +222,17 @@ def extendChartCLM (x : G) :
       -- On the functions supported in a fixed compact set this is the closed graph theorem.
       refine (TestFunction.continuous_iff_continuous_comp f).2 fun K hK ↦ ?_
       let L := f ∘ₗ (TestFunction.ofSupportedInCLM ℂ hK).toLinearMap
-      refine ContMDiffMap.continuous_of_forall_continuous_apply L fun y ↦ ?_
+      refine ContMDiffMap.continuous_of_forall_continuous_apply (L.restrictScalars ℝ) fun y ↦ ?_
       by_cases hy : y ∈ (chartAt H x).source
       · have hL (ψ) : L ψ y = ψ (extChartAt I x y) := by
           simpa [L, f] using extendByZero_chartEquiv_symm_apply_of_mem I x
             (TestFunction.ofSupportedIn hK ψ) hy
-        simp only [hL]
+        simp only [LinearMap.coe_restrictScalars, hL]
         exact (ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℂ).continuous.eval_const _
       · have hL (ψ) : L ψ y = 0 := by
           simpa [L, f] using extendByZero_apply_of_notMem (chartSourceOpens H x)
             ((chartEquiv I x).symm (TestFunction.ofSupportedIn hK ψ)) (mt mem_chartSourceOpens.1 hy)
-        simp only [hL]
+        simp only [LinearMap.coe_restrictScalars, hL]
         exact continuous_const }
 
 theorem extendChartCLM_apply (x : G) (φ : 𝓓(extChartTargetOpens I x, ℂ)) :

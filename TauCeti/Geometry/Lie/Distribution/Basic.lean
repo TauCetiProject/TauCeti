@@ -218,7 +218,7 @@ private def convolveCLM (T : CompactlySupportedDistribution I G) :
       have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
       have := ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := G)
         (F := ℂ) (n := ∞)
-      exact ContMDiffMap.continuous_of_forall_continuous_apply L fun x ↦
+      exact ContMDiffMap.continuous_of_forall_continuous_apply (L.restrictScalars ℝ) fun x ↦
         T.ofConv.continuous.comp (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
           (continuous_id.prodMk continuous_const)) }
 

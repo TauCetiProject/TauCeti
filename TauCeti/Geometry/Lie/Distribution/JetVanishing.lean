@@ -7,14 +7,12 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
-import TauCeti.Analysis.Distribution.ComplexPairing
 import TauCeti.Analysis.Distribution.JetVanishing
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Geometry.Lie.Distribution.Chart
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
-import TauCeti.Geometry.Lie.TestFunction.Chart
 import TauCeti.Geometry.Lie.TestFunction.Partition
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
@@ -71,61 +69,6 @@ section Manifold
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 variable [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
 open LieTestFunction
-
-/-- A distribution on `M` in the chart at `x`, as a distribution on an open subset of `E`. -/
-private def inChart (T : CompactlySupportedDistribution I M) (x : M) :
-    𝓓'(extChartTargetOpens I x, ℂ) :=
-  ((T.ofConv ∘L extendChartCLM I x).restrictScalars ℝ) ∘L
-    TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
-
-private theorem inChart_apply (T : CompactlySupportedDistribution I M) (x : M)
-    (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChart T x θ =
-      T (extendChartCLM I x (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ)) :=
-  rfl
-
-private theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) (x : M)
-    (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
-    (inChart T x).complexPairing φ = T (extendChartCLM I x φ) := by
-  rw [complexPairing_apply, inChart_apply, inChart_apply]
-  conv_rhs => rw [← TestFunction.postcompCLM_re_add_I_smul_im φ]
-  simp only [map_add, map_smul, smul_eq_mul]
-
-/-- If `T` is supported on `K`, then its support in a chart consists of points of `K`. -/
-private theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
-    {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) {x : M} {z : E}
-    (hz : z ∈ (extChartAt I x).target) (hzT : z ∈ dsupport (inChart T x)) :
-    (extChartAt I x).symm z ∈ K := by
-  by_contra hzK
-  refine (mem_dsupport_iff_not_isVanishingOn _).1 hzT
-    ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' Kᶜ) ⟨hz, hzK⟩
-    ((continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      hK.isOpen_compl) fun θ hθ ↦ ?_
-  -- A test function supported in the chart image of `Kᶜ` extends to one supported in `Kᶜ`.
-  let φ : 𝓓(extChartTargetOpens I x, ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ
-  rw [inChart_apply]
-  refine mem_supportedOn_iff.1 hT _ fun p hp ↦ ?_
-  rw [coe_extendChartCLM, tsupport_extendByZero] at hp
-  obtain ⟨q, hq, rfl⟩ := hp
-  have hqφ : extChartAt I x q ∈ tsupport φ := by
-    rw [← (chartEquiv I x).apply_symm_apply φ, tsupport_chartEquiv]
-    exact mem_image_of_mem _ (mem_image_of_mem _ hq)
-  have := (hθ (tsupport_comp_subset Complex.ofReal_zero θ hqφ)).2
-  rwa [mem_preimage, (extChartAt I x).left_inv
-    (by simpa using mem_chartSourceOpens.1 q.property)] at this
-
-/-- The support of a distribution supported on `K` meets the support of a test function `a`, both
-read in a chart, in points of `K ∩ tsupport a`. -/
-private theorem tsupport_chartEquiv_inter_dsupport_inChart_subset {K : Set M} (hK : IsClosed K)
-    {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) {x : M}
-    {a : LieTestFunction I M} (ha : tsupport a ⊆ chartSourceOpens H x) :
-    tsupport (chartEquiv I x (restrict a ha)) ∩ dsupport (inChart T x) ⊆
-      extChartAt I x '' (K ∩ tsupport a) := by
-  rintro z ⟨hz, hzT⟩
-  rw [tsupport_chartEquiv, tsupport_restrict] at hz
-  obtain ⟨_, ⟨p, hp, rfl⟩, rfl⟩ := hz
-  have hps : (p : M) ∈ (extChartAt I x).source := by simpa using mem_chartSourceOpens.1 p.property
-  have := symm_mem_of_mem_dsupport_inChart hK hT ((extChartAt I x).map_source hps) hzT
-  exact mem_image_of_mem _ ⟨by rwa [(extChartAt I x).left_inv hps] at this, hp⟩
 
 /-- The part of a distribution in one chart, cut out by a test function `χ`, kills the functions
 flat along the support. -/
@@ -261,23 +204,15 @@ theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
   refine ⟨N, fun f hf ↦ hN f fun x z hz hzK i hi ↦ ?_⟩
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  -- The invariant derivatives of `f` along words of length at most `N` vanish on `K`.
-  have hw (w : List (Fin (Module.finrank ℝ (GroupLieAlgebra I G)))) :
-      ⇑(convolutionOperator (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ _
-        (fun j ↦ 1 ⊗ₜ b j) w)) f) = frameDerivWord I (fun j ↦ mulInvariantVectorField (b j)) w f := by
-    induction w with
-    | nil => simp
-    | cons j w ih =>
-      ext g
-      simp [ih, frameDerivWord_cons, frameDeriv_apply, coe_smoothRightDeriv]
   obtain ⟨C, hC⟩ := (isLocalFrameOn_mulInvariantVectorField b)
     |>.exists_norm_iteratedFDerivWithin_extChartAt_symm_le (F := ℂ) isOpen_univ x i
       (isCompact_singleton (x := z)) (by simpa using hz)
   have := hC f f.contMDiff.contMDiffOn 0 (fun w hwi y hy ↦ ?_) z rfl
   · simpa using this
-  · rw [mem_singleton_iff.1 hy, ← hw, hf _ (UniversalEnvelopingAlgebra.pbwFiltration_mono _ _
-      (hwi.trans hi) (UniversalEnvelopingAlgebra.pbwMonomial_mem_pbwFiltration _ _ _ w)) _ hzK,
-      norm_zero]
+  · -- The invariant derivatives of `f` along words of length at most `N` vanish on `K`.
+    rw [mem_singleton_iff.1 hy, ← convolutionOperator_ofEnvelopingAlgebra_pbwMonomial,
+      hf _ (UniversalEnvelopingAlgebra.pbwFiltration_mono _ _ (hwi.trans hi)
+        (UniversalEnvelopingAlgebra.pbwMonomial_mem_pbwFiltration _ _ _ w)) _ hzK, norm_zero]
 
 /-- **The distributions supported at the identity are the image of the enveloping algebra.** -/
 theorem supportedOn_singleton_one :

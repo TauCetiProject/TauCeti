@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.Continuous.Representative
 public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.RepresentationTheory.Continuous.GFinite.Representative
@@ -172,16 +173,10 @@ private theorem apply_eq_zero_of_forall_mul_haarDensity_apply_eq_zero
     rintro _ ⟨k, rfl⟩
     exact ⟨_, Submodule.subset_span ⟨k⁻¹, rfl⟩, by
       ext h; simp [Φ, mul_assoc, -CompactlySupportedDistribution.mul_apply]⟩
-  have h0 : ∫ k, ‖Φ T k‖ ^ 2 ∂haarProb K = 0 := by
-    have := hf _ (star_mem_representativeSubmodule hF)
-    rw [mul_haarDensity_apply_eq_integral] at this
-    rw [← Complex.ofReal_eq_zero, ← integral_complex_ofReal, ← this]
-    refine integral_congr_ae (.of_forall fun k ↦ ?_)
-    simpa [Φ] using (Complex.conj_mul' _).symm
-  have h1 : (fun k ↦ ‖Φ T k‖ ^ 2) = 0 :=
-    Continuous.ae_eq_iff_eq (haarProb K) (by fun_prop) continuous_zero |>.1 <|
-      (integral_eq_zero_iff_of_nonneg (fun k ↦ by positivity)
-        (Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _))).1 h0
+  have h0 := hf _ (star_mem_representativeSubmodule hF)
+  rw [mul_haarDensity_apply_eq_integral] at h0
+  have h1 := (Φ T).continuous.eq_zero_of_integral_conj_mul_self_eq_zero
+    ((Φ T).continuous.memLp_of_hasCompactSupport (.of_compactSpace _)) h0
   simpa [Φ, -CompactlySupportedDistribution.mul_apply] using congrFun h1 1
 
 /-- **A distribution finite under right translation by `K` is fixed by a representative density.**

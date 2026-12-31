@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
@@ -40,6 +41,9 @@ left-invariant vector field of `X`, and conjugation by the point mass at `g` is 
 
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_ofLieAlgebra`: `X` acts on smooth
   functions by right differentiation.
+* `TauCeti.CompactlySupportedDistribution.convolutionOperator_ofEnvelopingAlgebra_pbwMonomial`:
+  monomials of the enveloping algebra act by iterated derivatives along left-invariant vector
+  fields.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_ofLieAlgebra`: `δ_g * X = Ad(g) X * δ_g`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_ofEnvelopingAlgebra`: the same for elements of
   the enveloping algebra.
@@ -174,6 +178,18 @@ theorem ofEnvelopingAlgebra_ι_tmul' (c : ℂ) (X : GroupLieAlgebra I G) :
       (TensorAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) : CompactlySupportedDistribution I G) =
       c • ofLieAlgebra X := by
   simpa using ofEnvelopingAlgebra_ι_tmul c X
+
+/-- A monomial `X₁ ⋯ Xₙ` of the enveloping algebra acts on smooth functions by the iterated
+derivative along the left-invariant vector fields of `X₁, …, Xₙ`. -/
+theorem convolutionOperator_ofEnvelopingAlgebra_pbwMonomial {ι : Type*} (X : ι → GroupLieAlgebra I G)
+    (w : List ι) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⇑(convolutionOperator (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ _
+      (fun j ↦ 1 ⊗ₜ X j) w)) f) = frameDerivWord I (fun j ↦ mulInvariantVectorField (X j)) w f := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    ext g
+    simp [ih, frameDerivWord_cons, frameDeriv_apply, coe_smoothRightDeriv]
 
 /-- **Adjoint covariance** on the enveloping algebra: `δ_g * u = Ad(g) u * δ_g`, where `Ad(g)` acts
 on `U(ℂ ⊗ 𝔤)` by functoriality. -/
