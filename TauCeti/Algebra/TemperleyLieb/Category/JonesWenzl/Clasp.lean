@@ -109,11 +109,11 @@ variable (δ) in
 noncomputable abbrev claspProj (l : List ℕ) : claspPoints R δ l ⟶ claspPoints R δ l :=
   listTensorMap (jonesWenzlHom δ) l
 
-/-- The projection of a clasp sequence is idempotent, when `[1], …, [a]` are units for every clasp
-`a`. -/
+/-- The projection of a clasp sequence is idempotent, when `[1], …, [a - 1]` are units for every
+clasp `a`. -/
 @[reassoc]
 theorem claspProj_comp_self {l : List ℕ}
-    (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)) :
+    (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 (a - 1), IsUnit (qInt R δ k)) :
     claspProj δ l ≫ claspProj δ l = claspProj δ l := by
   induction l with
   | nil =>
@@ -121,8 +121,8 @@ theorem claspProj_comp_self {l : List ℕ}
     exact Category.comp_id _
   | cons a l ih =>
     rw [List.forall_mem_cons] at h
-    rw [claspProj, listTensorMap_cons, tensorHom_comp_tensorHom, jonesWenzlHom_comp_self h.1,
-      ih h.2]
+    rw [claspProj, listTensorMap_cons, tensorHom_comp_tensorHom,
+      jonesWenzlHom_comp_self h.1, ih h.2]
 
 /-- Every generator on one clasp kills the projection of the clasp sequence on the target, when
 `[1], …, [a]` are units for every clasp `a`. -/
@@ -232,7 +232,7 @@ noncomputable def claspObj (l : List ℕ)
     (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)) : Karoubi (TLCat R δ) where
   X := claspPoints R δ l
   p := claspProj δ l
-  idem := claspProj_comp_self h
+  idem := claspProj_comp_self fun a ha ↦ isUnit_qInt_of_le (Nat.sub_le _ _) (h a ha)
 
 @[simp]
 theorem claspObj_X {l : List ℕ} (h : ∀ a ∈ l, ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)) :

@@ -47,7 +47,7 @@ theorem map_jonesWenzl (htr : IsMarkovTrace R δ tr) :
   | m + 2, h => by
     have hprev : ∀ k ∈ Finset.Icc 1 (m + 1), IsUnit (qInt R δ k) :=
       fun k hk ↦ h k (Finset.Icc_subset_Icc le_rfl (by omega) hk)
-    have hid := (isIdempotentElem_jonesWenzl hprev).eq
+    have hid := (isIdempotentElem_jonesWenzl (isUnit_qInt_of_le (Nat.sub_le _ _) hprev)).eq
     rw [jonesWenzl_add_two, map_sub, map_smul, htr.map_strandIncl,
       htr.map_strandIncl_mul_e_last_mul, hid, htr.map_jonesWenzl (m + 1) hprev,
       smul_eq_mul, qInt_add_two δ (m + 1)]
