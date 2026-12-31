@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Ordering
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
+import TauCeti.Algebra.CharP.Two
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Pfister's local–global principle
@@ -49,6 +51,8 @@ which contradicts the choice of `𝔭`.
 
 ## Main results
 
+* `TauCeti.OrderingSpace.wittSignature_ofLinearOrder`: at the ordering of a linear order on `F`,
+  the signature is `TauCeti.WittRing.signature`.
 * `TauCeti.OrderingSpace.wittSignature_wittClass_formClass`: on the Witt class of a nondegenerate
   form, the signature at `P` is the signature of the form at `P`.
 * `TauCeti.OrderingSpace.intCast_wittSignature_ofWittRingHom`: a ring homomorphism from the Witt
@@ -96,6 +100,15 @@ noncomputable def wittSignature (P : OrderingSpace F) : WittRing F →+* ℤ :=
   haveI := P.isStrictOrderedRing_linearOrder
   WittRing.signature
 
+/-- For a linear order making `F` an ordered field, the signature at the ordering given by its
+nonnegative cone is the signature homomorphism `TauCeti.WittRing.signature` of that order. -/
+@[simp]
+theorem wittSignature_ofLinearOrder [LinearOrder F] [IsStrictOrderedRing F] :
+    (ofLinearOrder F).wittSignature = WittRing.signature := by
+  rw [wittSignature]
+  congr!
+  exact linearOrder_ofLinearOrder
+
 /-- The signature at `P` of the Witt class of a regular-form class is its signature for the cone
 order of `P`. -/
 theorem wittSignature_wittClass (P : OrderingSpace F) (x : RegularFormClass F) :
@@ -106,21 +119,6 @@ theorem wittSignature_wittClass (P : OrderingSpace F) (x : RegularFormClass F) :
   have := P.isStrictOrderedRing_linearOrder
   rw [wittSignature, WittRing.signature_wittClass]
 
-/-- The signature at `P` of the line `⟨a⟩` is the sign of `a` at `P`. -/
-@[simp]
-theorem wittSignature_wittClass_mk_rankOne (P : OrderingSpace F) (a : Fˣ) :
-    P.wittSignature (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) =
-      P.sign a := by
-  let := P.linearOrder
-  have := P.isStrictOrderedRing_linearOrder
-  rw [wittSignature_wittClass, RegularFormClass.signature_mk_rankOne]
-  by_cases ha : (a : F) ∈ P.cone
-  · have hpos : 0 < (a : F) :=
-      lt_of_le_of_ne (P.linearOrder_nonneg_iff.mpr ha) (Ne.symm a.ne_zero)
-    simp [hpos, P.sign_of_mem ha]
-  · have hpos : ¬ 0 < (a : F) := fun h ↦ ha (P.linearOrder_nonneg_iff.mp h.le)
-    simp [hpos, (P.sign_eq_neg_one_iff).mpr ha]
-
 /-- On the Witt class of a nondegenerate form `q`, the signature at `P` is the signature of `q`
 at `P`. -/
 @[simp]
@@ -129,14 +127,19 @@ theorem wittSignature_wittClass_formClass (P : OrderingSpace F) {V : Type v} [Ad
     P.wittSignature (wittClass (formClass q hq)) = P.signature q := by
   rw [wittSignature_wittClass, P.signature_eq_signature_formClass hq]
 
+/-- The signature at `P` of the line `⟨a⟩` is the sign of `a` at `P`. -/
+@[simp]
+theorem wittSignature_wittClass_mk_rankOne (P : OrderingSpace F) (a : Fˣ) :
+    P.wittSignature (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) =
+      P.sign a := by
+  rw [← formClass_presentedForm, wittSignature_wittClass_formClass,
+    presentedForm_eq_weightedSumSquares_coe, signature_weightedSumSquares_units, Fin.sum_univ_one]
+
 /-- An element of the Witt ring of finite additive order has signature zero at every ordering,
 because `ℤ` is torsion-free. -/
 theorem wittSignature_eq_zero_of_isOfFinAddOrder (P : OrderingSpace F) {x : WittRing F}
-    (hx : IsOfFinAddOrder x) : P.wittSignature x = 0 := by
-  obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hx
-  have h := congrArg P.wittSignature hnx
-  rw [map_nsmul, map_zero, smul_eq_zero] at h
-  exact h.resolve_left hn.ne'
+    (hx : IsOfFinAddOrder x) : P.wittSignature x = 0 :=
+  (P.wittSignature.toAddMonoidHom.isOfFinAddOrder hx).eq_zero'
 
 /-! ### The ordering attached to a ring homomorphism to a local ring -/
 
@@ -148,20 +151,9 @@ variable {D : Type*} [CommRing D] (ψ : WittRing F →+* D)
 square is the image of `⟨a⟩ ⊗ ⟨a⟩ = 1`. -/
 private theorem eq_one_or_eq_neg_one [IsLocalRing D] (h2 : IsUnit (2 : D)) (a : Fˣ) :
     ψ (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) = 1 ∨
-      ψ (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) = -1 := by
-  set y := ψ (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩))
-  have hy : y * y = 1 := by
+      ψ (wittClass (Quotient.mk (regularFormSetoid F) ⟨1, fun _ => a⟩)) = -1 :=
+  (IsLocalRing.mul_self_eq_one_iff h2).mp <| by
     rw [← map_mul, ← map_mul, RegularFormClass.mk_rankOne_mul_self, map_one, map_one]
-  have hu : IsUnit ((y + 1) + (1 - y)) := by
-    convert h2 using 1
-    ring
-  rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add hu with h | h
-  · left
-    have h0 : (y + 1) * (y - 1) = (y + 1) * 0 := by linear_combination hy
-    linear_combination h.mul_left_cancel h0
-  · right
-    have h0 : (1 - y) * (y + 1) = (1 - y) * 0 := by linear_combination -hy
-    linear_combination h.mul_left_cancel h0
 
 /-- The image of the line `⟨-a⟩` is minus that of `⟨a⟩`, since `⟨a⟩ + ⟨-a⟩` is hyperbolic. -/
 private theorem map_wittClass_neg (a : Fˣ) :
@@ -220,12 +212,6 @@ private theorem mem_coneOfWittRingHom (h2 : IsUnit (2 : D)) {a : Fˣ} :
   obtain rfl : u = a := Units.ext hu
   exact h
 
-/-- In a nontrivial ring in which `2` is a unit, `1 ≠ -1`. -/
-private theorem one_ne_neg_one [Nontrivial D] (h2 : IsUnit (2 : D)) : (1 : D) ≠ -1 := by
-  intro h
-  have h0 : (2 : D) = 0 := by linear_combination h
-  exact h2.ne_zero h0
-
 private theorem isOrdering_coneOfWittRingHom [IsLocalRing D] (h2 : IsUnit (2 : D)) :
     (coneOfWittRingHom ψ h2).IsOrdering := by
   have hs : (coneOfWittRingHom ψ h2).IsSpanning := by
@@ -242,7 +228,7 @@ private theorem isOrdering_coneOfWittRingHom [IsLocalRing D] (h2 : IsUnit (2 : D
     have hmem : ((-1 : Fˣ) : F) ∈ coneOfWittRingHom ψ h2 := htop ▸ Subsemiring.mem_top _
     rw [mem_coneOfWittRingHom, map_wittClass_neg, RegularFormClass.mk_rankOne_one, map_one,
       map_one] at hmem
-    exact one_ne_neg_one h2 hmem.symm
+    exact one_ne_neg_one_of_two_ne_zero h2.ne_zero hmem.symm
   exact (Subsemiring.IsPreordering.of_isSpanning hs hne).isOrdering_of_isSpanning hs
 
 /-- The **ordering attached to a ring homomorphism** `ψ` from the Witt ring of `F` to a local
@@ -268,7 +254,7 @@ theorem intCast_sign_ofWittRingHom [IsLocalRing D] (h2 : IsUnit (2 : D)) (a : F�
     simp
   · have hn : (a : F) ∉ (ofWittRingHom ψ h2).cone := by
       rw [mem_ofWittRingHom_cone, h]
-      exact (one_ne_neg_one h2).symm
+      exact (one_ne_neg_one_of_two_ne_zero h2.ne_zero).symm
     rw [(sign_eq_neg_one_iff _).mpr hn, h]
     simp
 
