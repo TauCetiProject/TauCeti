@@ -100,13 +100,16 @@ def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
 
 /-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℚ_∞ ≃ ℝ` and the identity of `𝔸_f`. -/
 theorem coe_ratEquiv :
-    ⇑(ratEquiv (R := R)) = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv id :=
-  (rfl)
+    ⇑(ratEquiv (R := R)) = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv id := by
+  rw [ratEquiv, RingEquiv.coe_prodCongr, AlgEquiv.coe_toRingEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv, RingEquiv.coe_refl]
 
 /-- The inverse of `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℝ ≃ ℚ_∞` and the identity of `𝔸_f`. -/
 theorem coe_ratEquiv_symm :
-    ⇑(ratEquiv (R := R)).symm = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv.symm id :=
-  (rfl)
+    ⇑(ratEquiv (R := R)).symm = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv.symm id := by
+  ext1 p
+  rw [RingEquiv.symm_apply_eq, coe_ratEquiv, Prod.map_map, ContinuousAlgEquiv.self_comp_symm,
+    Function.comp_id, Prod.map_id, id]
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
