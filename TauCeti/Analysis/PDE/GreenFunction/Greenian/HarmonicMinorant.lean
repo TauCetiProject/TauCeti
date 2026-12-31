@@ -27,11 +27,16 @@ greatest one. Applied to `Φ(· - x)`, which is superharmonic for `n ≥ 2`
 
 ## The argument
 
-This is Perron's argument. Let `u` be the upper envelope of the family `M` of subharmonic
-minorants of `s` on `Ω`. The family is closed under pointwise maxima (`TauCeti.ESubharmonicOn.sup`)
-and contains `h`. If `w ∈ M` lies above `h`, its Poisson modification on a ball `B` with
-`closure B ⊆ Ω` is again in `M`: it is subharmonic, and it lies below the Poisson modification of
-`s`, which lies below `s`. It is harmonic in `B` and lies above `w`.
+This is Perron's argument (Perron 1923; Gilbarg–Trudinger, Theorem 2.12). The argument and its
+split into lemmas adapt the proof of `TauCeti.harmonicOnNhd_perronSolution` in
+`TauCeti/Analysis/PDE/Perron/Basic.lean`, with the harmonic lifting used there replaced by the
+Poisson modification of an extended-real subharmonic function.
+
+Let `u` be the upper envelope of the family `M` of subharmonic minorants of `s` on `Ω`. The family
+is closed under pointwise maxima (`TauCeti.ESubharmonicOn.sup`) and contains `h`. If `w ∈ M` lies
+above `h`, its Poisson modification on a ball `B` with `closure B ⊆ Ω` is again in `M`: it is
+subharmonic, and it lies below the Poisson modification of `s`, which lies below `s`. It is
+harmonic in `B` and lies above `w`.
 
 Fix such a ball, and a point `x₀ ∈ B` with `s x₀ < ⊤`, which exists because the poles of `s` form
 a null set. Choose members `v k` of `M` with `v k x₀ → u x₀`, replace them by their running maxima
@@ -56,6 +61,9 @@ agree on `Ω`.
 
 * D. H. Armitage and S. J. Gardiner, *Classical Potential Theory*, Springer Monographs in
   Mathematics, Springer, 2001, Chapter 3 (Perron families and greatest harmonic minorants).
+* O. Perron, *Eine neue Behandlung der ersten Randwertaufgabe für Δu = 0*, Math. Z. 18 (1923).
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Section 2.8, Theorem 2.12.
 -/
 
 public section
