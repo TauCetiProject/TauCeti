@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
-public import TauCeti.GroupTheory.PGroup.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.RingTheory.Idempotents.Jacobson
+import TauCeti.RingTheory.Idempotents.Primitive.Central
 
 /-!
 # Domination of blocks
@@ -29,8 +30,9 @@ So every block of `R[H]` is dominated by exactly one block of `R[G]`, and `π(e_
 `S₃ → S₃/A₃` sends the block `ρ + ρ²` to `2 = 0`. When the kernel of `f` is a `p`-group and `R` is a
 field of characteristic `p`, every block of `R[G]` dominates some block of `R[H]`.
 
-Over a field, let `λ_B` and `λ_{B'}` be the central characters. Then `B` dominates `B'` exactly when
-`λ_{B'}(π(e_B)) = 1`, and in that case `λ_{B'} ∘ π = λ_B` on the centre of `R[G]`.
+Over a field, suppose that `B` and `B'` have central characters `λ_B` and `λ_{B'}`, as they do when
+the field is algebraically closed. Then `B` dominates `B'` exactly when `λ_{B'}(π(e_B)) = 1`, and in
+that case `λ_{B'} ∘ π = λ_B` on the centre of `R[G]`.
 
 ## Main definitions
 
@@ -56,8 +58,9 @@ Over a field, let `λ_B` and `λ_{B'}` be the central characters. Then `B` domin
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 8.3 and
-  Proposition 8.4, p. 51, and p. 52.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  Definition 8.3 and Proposition 8.4, p. 51, the remark after Proposition 8.4, p. 52, and
+  Theorem 8.5 (ii), p. 52.
 -/
 
 public section
@@ -154,16 +157,8 @@ of idempotents of the centre of `R[G]`. Every block idempotent of `R[H]` is domi
 theorem IsBlockIdempotent.existsUnique_blockDominates_of_completeOrthogonalIdempotents {ι : Type*}
     [Fintype ι] {e : ι → Subalgebra.center R R[G]} (he : CompleteOrthogonalIdempotents e)
     (hc : IsBlockIdempotent c) (hf : Function.Surjective f) : ∃! i, BlockDominates f (e i) c := by
-  have hex : ∃ i, c * centerMapDomain R f hf (e i) ≠ 0 := by
-    by_contra! h
-    refine hc.ne_zero ?_
-    rw [← mul_one c, ← map_one (centerMapDomain R f hf), ← he.complete, map_sum, Finset.mul_sum,
-      Finset.sum_eq_zero fun i _ ↦ h i]
-  obtain ⟨i, hi⟩ := hex
-  have hi' := (hc.blockDominates_iff_mul_ne_zero hf (he.idem i)).2 hi
-  refine ⟨i, hi', fun j hj ↦ by_contra fun hne ↦ hc.ne_zero ?_⟩
-  rw [blockDominates_iff_mul_centerMapDomain hf] at hi' hj
-  rw [← hj, ← hi', mul_assoc, ← map_mul, he.ortho (Ne.symm hne), map_zero, mul_zero]
+  simp only [blockDominates_iff_mul_centerMapDomain hf]
+  exact (he.map (centerMapDomain R f hf).toRingHom).existsUnique_mul_eq_of_isPrimitiveIdempotent hc
 
 /-- **Every block of `H` is dominated by exactly one block of `G`** (Martínez, Proposition 8.4,
 p. 51), over an Artinian commutative ring and for a surjective homomorphism `f : G →* H` from a
@@ -193,12 +188,8 @@ theorem centerMapDomain_eq_sum_blockDominates {κ : Type*} [Fintype κ]
     {c : κ → Subalgebra.center R R[H]} (hc : CompleteOrthogonalIdempotents c)
     (hcp : ∀ j, IsBlockIdempotent (c j)) (hf : Function.Surjective f) (hb : IsIdempotentElem b) :
     centerMapDomain R f hf b = ∑ j with BlockDominates f b (c j), c j := by
-  conv_lhs => rw [← one_mul (centerMapDomain R f hf b), ← hc.complete, Finset.sum_mul]
-  rw [Finset.sum_filter]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  split_ifs with h
-  · exact (blockDominates_iff_mul_centerMapDomain hf).1 h
-  · exact not_not.1 (mt ((hcp j).blockDominates_iff_mul_ne_zero hf hb).2 h)
+  simp only [blockDominates_iff_mul_centerMapDomain hf]
+  exact hc.eq_sum_filter_of_isIdempotentElem hcp (hb.map (centerMapDomain R f hf))
 
 /-- **A central idempotent dominates no block exactly when its image is `0`**, over an Artinian
 commutative ring and for a surjective homomorphism onto a finite group. -/
@@ -285,11 +276,7 @@ theorem IsBlockIdempotent.blockDominates_principalBlockIdempotent_iff [Finite H]
     BlockDominates f b (principalBlockIdempotent k H) ↔ b = principalBlockIdempotent k G := by
   rw [(isBlockIdempotent_principalBlockIdempotent k H).blockDominates_iff_apply_eq_one hf
     hb.isIdempotentElem (centerAugmentation_principalBlockIdempotent k H),
-    hb.eq_principalBlockIdempotent_iff]
-  have haug : centerAugmentation k H (centerMapDomain k f hf b) = centerAugmentation k G b := by
-    rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
-      ← augmentation_comp_mapDomainRingHom k f, RingHom.comp_apply, mapDomainRingHom_apply]
-  rw [haug]
+    hb.eq_principalBlockIdempotent_iff, centerAugmentation_centerMapDomain]
   exact ⟨fun h ↦ h ▸ one_ne_zero,
     (centerAugmentation_eq_zero_or_one hb.isIdempotentElem).resolve_left⟩
 
@@ -302,7 +289,7 @@ surjective ring homomorphism `π : O →+* k`, for instance a complete discrete 
 residue field `k`. A central idempotent `b` of `O[G]` dominates a central idempotent `c` of `O[H]`
 exactly when the reduction of `b` dominates the reduction of `c`. -/
 theorem blockDominates_centerMapRingHom_iff_of_henselianRing {O k G H : Type*} [CommRing O]
-    [CommRing k] [Group G] [Group H] [Finite H] (I : Ideal O) [HenselianRing O I] {π : O →+* k}
+    [CommRing k] [Monoid G] [Group H] [Finite H] (I : Ideal O) [HenselianRing O I] {π : O →+* k}
     (hπ : Function.Surjective π) (hker : RingHom.ker π = I) {f : G →* H}
     (hf : Function.Surjective f) {b : Subalgebra.center O O[G]} {c : Subalgebra.center O O[H]}
     (hb : IsIdempotentElem b) (hc : IsIdempotentElem c) :
@@ -315,10 +302,10 @@ theorem blockDominates_centerMapRingHom_iff_of_henselianRing {O k G H : Type*} [
 
 /-! ### Kernels that are `p`-groups -/
 
-/-- **Every block dominates a block when the kernel is a `p`-group.** Over a field of characteristic
-`p`, if the kernel of the surjective homomorphism `f : G →* H` of finite groups is a `p`-group, then
-every block of `k[G]` dominates some block of `k[H]`: the kernel of `k[G] → k[H]` lies in the
-Jacobson radical, which contains no nonzero idempotent. -/
+/-- **Every block dominates a block when the kernel is a `p`-group** (Martínez, Theorem 8.5 (ii),
+p. 52). Over a field of characteristic `p`, if the kernel of the surjective homomorphism
+`f : G →* H` of finite groups is a `p`-group, then every block of `k[G]` dominates some block of
+`k[H]`. -/
 theorem IsBlockIdempotent.exists_blockDominates_of_isPGroup_ker {k G H : Type*} [Field k] [Group G]
     [Finite G] [Group H] {p : ℕ} [Fact p.Prime] [CharP k p] {f : G →* H}
     (hf : Function.Surjective f) (hker : IsPGroup p f.ker) {b : Subalgebra.center k k[G]}
@@ -327,6 +314,7 @@ theorem IsBlockIdempotent.exists_blockDominates_of_isPGroup_ker {k G H : Type*} 
   have : Finite H := Finite.of_surjective f hf
   by_contra! h
   have h0 := (centerMapDomain_eq_zero_iff hf hb.isIdempotentElem).2 h
+  -- The kernel of `k[G] → k[H]` lies in the Jacobson radical, which has no nonzero idempotent.
   refine hb.ne_zero (Subtype.ext (hb.isIdempotentElem_val.eq_zero_of_mem_jacobson
     (MonoidAlgebra.ker_mapDomainRingHom_le_jacobson f hker ?_)))
   rw [RingHom.mem_ker, mapDomainRingHom_apply, ← coe_centerMapDomain f hf, h0,

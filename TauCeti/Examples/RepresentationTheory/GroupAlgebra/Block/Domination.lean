@@ -50,11 +50,7 @@ theorem centerMapDomain_blockOneS₃ :
   have h2 : (1 + 1 : MonoidAlgebra (ZMod 2) C₂) = 0 := by
     rw [← map_one (algebraMap (ZMod 2) (MonoidAlgebra (ZMod 2) C₂)), ← map_add,
       CharTwo.add_self_eq_zero, map_zero]
-  refine Subtype.ext ?_
-  rw [coe_centerMapDomain, coe_blockOneS₃, ← mapDomainRingHom_apply, map_add, map_add, map_one,
-    mapDomainRingHom_apply, mapDomainRingHom_apply, of_apply, of_apply, mapDomain_single,
-    mapDomain_single, map_pow, signC₂_ρ, one_pow, OneMemClass.coe_one, ← one_def, add_assoc,
-    h2, add_zero]
+  exact Subtype.ext (by simp [coe_blockOneS₃, mapDomain_add, signC₂_ρ, ← one_def, add_assoc, h2])
 
 /-- The block `ρ + ρ²` of `𝔽₂[S₃]` maps to `2 = 0`. -/
 theorem centerMapDomain_blockTwoS₃ :

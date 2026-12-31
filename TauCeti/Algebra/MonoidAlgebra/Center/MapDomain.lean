@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Center
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.Algebra.Subalgebra.Center.Map
 
 /-!
 # Centres of monoid algebras along a surjection of monoids
@@ -37,12 +38,11 @@ namespace MonoidAlgebra
 variable (R : Type*) [CommSemiring R] {G H K : Type*} [Monoid G] [Monoid H] [Monoid K]
 
 /-- The `R`-algebra homomorphism `Z(R[G]) → Z(R[H])` of centres induced by a surjective monoid
-homomorphism `f : G →* H`: the restriction of `MonoidAlgebra.mapDomainAlgHom R R f`. -/
+homomorphism `f : G →* H`: the map `Subalgebra.centerMap` of `MonoidAlgebra.mapDomainAlgHom R R f`.
+-/
 noncomputable def centerMapDomain (f : G →* H) (hf : Function.Surjective f) :
     Subalgebra.center R R[G] →ₐ[R] Subalgebra.center R R[H] :=
-  ((mapDomainAlgHom R R f).comp (Subalgebra.center R R[G]).val).codRestrict
-    (Subalgebra.center R R[H]) fun x ↦
-      Subalgebra.map_center_le_center (mapDomainAlgHom_surjective hf) ⟨x, x.property, rfl⟩
+  Subalgebra.centerMap (mapDomainAlgHom R R f) (mapDomainAlgHom_surjective hf)
 
 variable {R}
 
@@ -79,7 +79,7 @@ theorem centerMapDomain_mulEquiv (σ : G ≃* H) (hσ : Function.Surjective σ.t
     (x : Subalgebra.center R R[G]) :
     centerMapDomain R σ.toMonoidHom hσ x = Subalgebra.centerCongr (domCongr R R σ) x :=
   Subtype.ext <| by
-    rw [coe_centerMapDomain]
-    exact (domCongr_eq_mapDomainRingHom (k := R) σ (x : R[G])).symm
+    rw [coe_centerMapDomain, ← mapDomainRingHom_apply, ← domCongr_eq_mapDomainRingHom (k := R)]
+    exact (Subalgebra.centerCongr_apply_coe (domCongr R R σ) x).symm
 
 end MonoidAlgebra
