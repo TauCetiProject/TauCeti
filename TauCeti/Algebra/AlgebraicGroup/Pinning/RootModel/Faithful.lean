@@ -38,6 +38,11 @@ it has finite image if `a` has.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_of_coordinate_eq`,
+  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_of_baseChangeAction_eq`,
+  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_of_pointsAction_eq`: two elements which act
+  in the same way on `H`, on `H_S` or on `H(R)` act in the same way on the based root datum, over
+  every base ring `k` with connected spectrum.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_apply_eq_iff`,
   `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.baseChangeAction_coordinate_apply_eq_iff`,
   `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.pointsAction_coordinate_apply_eq_iff`: two
@@ -101,29 +106,31 @@ theorem eq_of_pointsAction_monoidAlgebra_eq {S : Type*} [CommRing S] [Nontrivial
       simpa only [MonoidHom.coe_toHomUnits] using congrArg Units.val
         (L.apply_inv_smul_eq h (MonoidAlgebra.of S (Multiplicative X)).toHomUnits x)
 
-/-- **A pinned action is as faithful as the based action which it lifts**: two elements act on the
-pinned group by the same automorphism exactly when they act on the based root datum by the same
-automorphism. -/
-theorem coordinate_apply_eq_iff [IsDomain k] [CharZero k] :
-    L.coordinate q = L.coordinate q' ↔ a q = a q' := by
-  refine ⟨fun h ↦ L.eq_of_pointsAction_monoidAlgebra_eq (S := k)
-    (CommHopfAlgCat.pointsAction_congr h _), fun h ↦ Aut.ext ?_⟩
-  have hq := L.isPinnedIso_coordinate q
-  rw [h] at hq
-  exact hq.eq (L.isPinnedIso_coordinate q')
+/-- If two elements act in the same way on the pinned group, then they act in the same way on the
+based root datum. This needs no hypothesis on the characteristic of `k`. -/
+theorem eq_of_coordinate_eq (h : L.coordinate q = L.coordinate q') : a q = a q' :=
+  have : Nontrivial k := (PrimeSpectrum.nonempty_iff_nontrivial (R := k)).mp inferInstance
+  L.eq_of_pointsAction_monoidAlgebra_eq (S := k) (CommHopfAlgCat.pointsAction_congr h _)
 
-/-- Two elements act in the same way on the `R`-points of the pinned group exactly when they act in
-the same way on the based root datum, for a domain `R` with infinitely many units. Over a field with
-two elements, for example, a split torus has only one point, so every action on its points
-is trivial. -/
-theorem pointsAction_coordinate_apply_eq_iff {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ]
-    [Algebra k R] [IsDomain k] [CharZero k] :
-    CommHopfAlgCat.pointsAction L.coordinate R q = CommHopfAlgCat.pointsAction L.coordinate R q' ↔
-      a q = a q' := by
-  refine ⟨fun h ↦ Subtype.ext <| inv_injective <| eq_of_smul_eq_smul fun x : X ↦
-    sub_eq_zero.mp ?_,
-    fun h ↦ CommHopfAlgCat.pointsAction_congr (L.coordinate_apply_eq_iff.mpr h) R⟩
-  have := P.toPerfPair
+/-- If two elements act in the same way on the base change of the pinned group to a nonzero algebra
+`S`, then they act in the same way on the based root datum. -/
+theorem eq_of_baseChangeAction_eq {S : Type*} [CommRing S] [Nontrivial S] [Algebra k S]
+    (h : CommHopfAlgCat.baseChangeAction S L.coordinate q =
+      CommHopfAlgCat.baseChangeAction S L.coordinate q') : a q = a q' :=
+  L.eq_of_pointsAction_monoidAlgebra_eq (S := S) <| MulEquiv.ext fun x ↦ by
+    apply (AlgHom.baseChangePointsMulEquiv (K := S)).injective
+    rw [CommHopfAlgCat.algHomBaseChangePointsMulEquiv_pointsAction,
+      CommHopfAlgCat.algHomBaseChangePointsMulEquiv_pointsAction,
+      CommHopfAlgCat.pointsAction_congr h]
+
+/-- If two elements act in the same way on the `R`-points of the pinned group, for a domain `R` with
+infinitely many units, then they act in the same way on the based root datum. Over a field with two
+elements, for example, a split torus has only one point, so every action on its points is
+trivial. -/
+theorem eq_of_pointsAction_eq {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ] [Algebra k R]
+    (h : CommHopfAlgCat.pointsAction L.coordinate R q =
+      CommHopfAlgCat.pointsAction L.coordinate R q') : a q = a q' := by
+  refine Subtype.ext <| inv_injective <| eq_of_smul_eq_smul fun x : X ↦ sub_eq_zero.mp ?_
   have : Module.Free ℤ X := .of_equiv M.characterEquiv.symm
   have : Module.Free ℤ (Additive (Multiplicative X)) :=
     .of_equiv (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
@@ -132,21 +139,35 @@ theorem pointsAction_coordinate_apply_eq_iff {R : Type*} [CommRing R] [IsDomain 
   rw [ofAdd_sub, map_div, div_eq_one]
   exact L.apply_inv_smul_eq h t x
 
+/-- **A pinned action is as faithful as the based action which it lifts**: two elements act on the
+pinned group by the same automorphism exactly when they act on the based root datum by the same
+automorphism. -/
+theorem coordinate_apply_eq_iff [IsDomain k] [CharZero k] :
+    L.coordinate q = L.coordinate q' ↔ a q = a q' := by
+  refine ⟨L.eq_of_coordinate_eq, fun h ↦ Aut.ext ?_⟩
+  have hq := L.isPinnedIso_coordinate q
+  rw [h] at hq
+  exact hq.eq (L.isPinnedIso_coordinate q')
+
+/-- Two elements act in the same way on the `R`-points of the pinned group exactly when they act in
+the same way on the based root datum, for a domain `R` with infinitely many units. -/
+theorem pointsAction_coordinate_apply_eq_iff {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ]
+    [Algebra k R] [IsDomain k] [CharZero k] :
+    CommHopfAlgCat.pointsAction L.coordinate R q = CommHopfAlgCat.pointsAction L.coordinate R q' ↔
+      a q = a q' :=
+  ⟨L.eq_of_pointsAction_eq,
+    fun h ↦ CommHopfAlgCat.pointsAction_congr (L.coordinate_apply_eq_iff.mpr h) R⟩
+
 /-- Two elements act in the same way on the base change of the pinned group to a nonzero algebra `S`
 exactly when they act in the same way on the based root datum. The characteristic of `S` is
 arbitrary. -/
-theorem baseChangeAction_coordinate_apply_eq_iff (S : Type u) [CommRing S] [Nontrivial S]
+theorem baseChangeAction_coordinate_apply_eq_iff (S : Type*) [CommRing S] [Nontrivial S]
     [Algebra k S] [IsDomain k] [CharZero k] :
     CommHopfAlgCat.baseChangeAction S L.coordinate q =
         CommHopfAlgCat.baseChangeAction S L.coordinate q' ↔ a q = a q' := by
-  refine ⟨fun h ↦ L.eq_of_pointsAction_monoidAlgebra_eq (S := S) (MulEquiv.ext fun x ↦ ?_),
-    fun h ↦ ?_⟩
-  · apply (AlgHom.baseChangePointsMulEquiv (K := S)).injective
-    rw [CommHopfAlgCat.algHomBaseChangePointsMulEquiv_pointsAction,
-      CommHopfAlgCat.algHomBaseChangePointsMulEquiv_pointsAction,
-      CommHopfAlgCat.pointsAction_congr h]
-  · rw [CommHopfAlgCat.baseChangeAction, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      L.coordinate_apply_eq_iff.mpr h]
+  refine ⟨L.eq_of_baseChangeAction_eq, fun h ↦ ?_⟩
+  rw [CommHopfAlgCat.baseChangeAction, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    L.coordinate_apply_eq_iff.mpr h]
 
 /-- An element acts trivially on the pinned group exactly when it acts trivially on the based root
 datum. -/
@@ -157,7 +178,7 @@ theorem coordinate_apply_eq_one_iff [IsDomain k] [CharZero k] : L.coordinate q =
 /-- An element acts trivially on the base change to a nonzero algebra `S` exactly when it acts
 trivially on the based root datum. -/
 @[simp]
-theorem baseChangeAction_coordinate_apply_eq_one_iff (S : Type u) [CommRing S] [Nontrivial S]
+theorem baseChangeAction_coordinate_apply_eq_one_iff (S : Type*) [CommRing S] [Nontrivial S]
     [Algebra k S] [IsDomain k] [CharZero k] :
     CommHopfAlgCat.baseChangeAction S L.coordinate q = 1 ↔ a q = 1 := by
   simpa only [map_one] using L.baseChangeAction_coordinate_apply_eq_iff S (q' := 1)
@@ -180,7 +201,7 @@ theorem orderOf_coordinate_apply [IsDomain k] [CharZero k] (q : Q) :
 /-- An element acts on the base change to a nonzero algebra `S` with the same order as on the based
 root datum. -/
 @[simp]
-theorem orderOf_baseChangeAction_coordinate_apply (S : Type u) [CommRing S] [Nontrivial S]
+theorem orderOf_baseChangeAction_coordinate_apply (S : Type*) [CommRing S] [Nontrivial S]
     [Algebra k S] [IsDomain k] [CharZero k] (q : Q) :
     orderOf (CommHopfAlgCat.baseChangeAction S L.coordinate q) = orderOf (a q) :=
   orderOf_eq_orderOf_iff.mpr fun n ↦ by
@@ -210,7 +231,7 @@ theorem ker_coordinate : L.coordinate.ker = a.ker :=
 /-- The base change of a pinned action to a nonzero algebra `S` has the same kernel as the based
 action which it lifts. -/
 @[simp]
-theorem ker_baseChangeAction_coordinate (S : Type u) [CommRing S] [Nontrivial S] [Algebra k S] :
+theorem ker_baseChangeAction_coordinate (S : Type*) [CommRing S] [Nontrivial S] [Algebra k S] :
     (CommHopfAlgCat.baseChangeAction S L.coordinate).ker = a.ker :=
   Subgroup.ext fun _ ↦ L.baseChangeAction_coordinate_apply_eq_one_iff S
 

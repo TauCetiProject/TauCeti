@@ -10,10 +10,10 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RepresentationTheory.Langlands.LGroup.PinnedAction
 import TauCeti.RepresentationTheory.Langlands.LHom.OfPointHom
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Checks for the L-groups of reductive groups
@@ -68,14 +68,14 @@ example (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
     {A : _root_.CommHopfAlgCat ℂ} {σ : Field.absoluteGaloisGroup k →* Aut A}
     (φ : LHom σ (baseChangeAction ℂ L.coordinate)) {W : Type*} [Group W] [TopologicalSpace W]
     (ι : W →ₜ* Field.absoluteGaloisGroup k) : φ.IsAdmissible ∧ (φ.comap ι).IsAdmissible :=
-  have : NonarchimedeanGroup (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (NonarchimedeanGroup Gal(AlgebraicClosure k/k))
   ⟨φ.isAdmissible_of_compactSpace, φ.isAdmissible_of_compactSpace.comap⟩
 
 end AbsoluteRootData
 
 /-- The L-group of `G` maps to the points of the finite form `G^∨ ⋊ Gal(k'/k)` for the splitting
-field `k'`, and `(1, w)` goes to the constant point given by the restriction of `f w` to `k'`. -/
+field `k'`. Here `Gal(k'/k)` acts on the dual group by an action `ρ` which induces the action of
+`W`. The map is the inclusion on the points of the dual group, and `(1, w)` goes to the constant
+point given by the restriction of `f w` to `k'`. -/
 example {k : Type} [Field k] {G : FiniteTypeCommHopfAlgCat.{0, 0} k} {ι X Y : Type*}
     [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData G ι X Y) {H : _root_.CommHopfAlgCat ℤ}
     [Algebra.FiniteType ℤ H] [Algebra.Smooth ℤ H] {r : ℕ} {p : Pinning ℤ H r}
@@ -86,9 +86,11 @@ example {k : Type} [Field k] {G : FiniteTypeCommHopfAlgCat.{0, 0} k} {ι X Y : T
     ∃ (ρ : Gal(D.splittingField/k) →* Aut H)
       (F : LGroup L.coordinate E →*
         WithConv ((ConstantGroup.action ρ).coordinateHopfAlgebra →ₐ[ℤ] E)),
+      ρ.comp (D.restrictSplittingField.comp f) = L.coordinate ∧
+      (∀ g, F (inl g) = BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom g) ∧
       ∀ w, F (inr w) = ConstantGroup.semidirectPoint ρ E (inr (D.restrictSplittingField (f w))) :=
-  ⟨_, LGroup.toFiniteForm <| D.descendSplittingField_coordinate_comp L
-    (D.restrictSplittingField_comp_surjective hf), LGroup.toFiniteForm_inr _⟩
+  have h := D.descendSplittingField_coordinate_comp L (D.restrictSplittingField_comp_surjective hf)
+  ⟨_, LGroup.toFiniteForm h, h, LGroup.toFiniteForm_inl h, LGroup.toFiniteForm_inr h⟩
 
 /-- An L-homomorphism over an infinite field is determined by its point homomorphism, if the pinned
 torus of the source has root groups. -/
