@@ -170,15 +170,16 @@ theorem mapValue_mem_simpleRootTorusSubgroup {A' : Type*} [CommRing A'] [Algebra
     exact D.rootPoints_mem_simpleRootTorusSubgroup hi _
 
 variable (b) in
-/-- **Every root is conjugate to a simple root by a product of Weyl elements of simple roots.** For
-every root `α_i` there are a rational point `n` in `simpleRootTorusSubgroup`, a member `j` of the
-base, and an endomorphism `w` of the character lattice with `w α_j = α_i`, such that `n⁻¹` acts on
-`T` through `w`. So `n x_j n⁻¹` is a root group of `α_i`. -/
+/-- **Every root is conjugate to a simple root by a rational point in `simpleRootTorusSubgroup`.**
+For every root `α_i` there are a rational point `n` in `simpleRootTorusSubgroup`, a member `j` of
+the base, and an endomorphism `w` of the character lattice with `w α_j = α_i`, such that `n⁻¹` acts
+on `T` through `w`. So `n x_j n⁻¹` is a root group of `α_i`. -/
 theorem exists_conjugatesBy_of_base [Finite ι] (i : ι) :
     ∃ n ∈ D.simpleRootTorusSubgroup b R, ∃ j ∈ b.support,
       ∃ w : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ),
         T.coordinateMap.hom.ConjugatesBy n⁻¹ w ∧ w (.ofAdd (P.root j)) = .ofAdd (P.root i) := by
   have := b.isReduced
+  -- The point `n` is a product of Weyl elements `n_k(1)` for `k ∈ b`.
   have hs (k l : ι) : (MulDistribMulAction.toMulAut P.Aut
       (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (RootPairing.Equiv.reflection P k)).toMonoidHom
         (.ofAdd (P.root l)) = .ofAdd (P.root (P.reflectionPerm k l)) := by

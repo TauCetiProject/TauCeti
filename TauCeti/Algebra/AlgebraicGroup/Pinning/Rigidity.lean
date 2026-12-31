@@ -111,9 +111,8 @@ characteristic. The hypotheses are those of
 theorem comapOfIso_eq_self_iff_of_rootGroups (P : Pinning R L r)
     {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
     (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) {σ : L ≅ L} :
-    P.comapOfIso σ = P ↔ σ = Iso.refl L := by
-  nth_rw 2 [← P.comapOfIso_refl]
-  exact (P.comapOfIso_injective_of_rootGroups D b hb).eq_iff
+    P.comapOfIso σ = P ↔ σ = Iso.refl L :=
+  (P.comapOfIso_injective_of_rootGroups D b hb).eq_iff' P.comapOfIso_refl
 
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, in every characteristic. The hypotheses are those of
@@ -121,10 +120,8 @@ torus**, in every characteristic. The hypotheses are those of
 theorem characterAction_injective_of_rootGroups (P : Pinning R L r)
     {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
     (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) :
-    Function.Injective P.characterAction := by
-  intro σ τ h
-  refine Subtype.ext (Aut.isoEquiv.injective (P.comapOfIso_injective_of_rootGroups D b hb ?_))
-  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
-    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+    Function.Injective P.characterAction :=
+  P.characterAction_injective_of_comapOfIso_injective
+    (P.comapOfIso_injective_of_rootGroups D b hb)
 
 end TauCeti.Pinning
