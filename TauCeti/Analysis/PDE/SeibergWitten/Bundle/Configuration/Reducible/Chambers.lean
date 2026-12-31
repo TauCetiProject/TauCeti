@@ -259,7 +259,8 @@ theorem connectedComponentIn_compl_reducibleWall_of_pos (φ : V →ₗ[ℝ] Ω)
     (fun θ hθ ↦ mt (he θ).2 hθ) (fun _ _ h ↦ h)
 
 include hc hs hb in
-/-- **The negative chamber** is the other component of the wall complement. -/
+/-- **The negative chamber** is the connected component through each of its points in the
+complement of the reducible wall. -/
 theorem connectedComponentIn_compl_reducibleWall_of_neg (φ : V →ₗ[ℝ] Ω)
     (hw : Continuous (fun η : V ↦ wallCoordinate A γ (φ η)))
     {η : V} (hη : wallCoordinate A γ (φ η) < 0) :
