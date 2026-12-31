@@ -32,6 +32,8 @@ equivalence `TauCeti.cubicalSingularHomotopyEquiv`.  If `f` and `g` are homotopi
 
 ## Main results
 
+* `TauCeti.homologyMap_normalizedCubicalChainComplex_map_comp`: cubical homology is functorial on
+  continuous maps.
 * `TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex`: homotopic maps induce the same
   map on cubical homology.
 * `ContinuousMap.HomotopyEquiv.quasiIso_normalizedCubicalChainComplex_map`: a homotopy
@@ -51,6 +53,18 @@ open CategoryTheory AlgebraicTopology TauCeti
 universe u
 
 variable {k : Type u} [Ring k]
+
+/-- **Cubical homology is functorial on continuous maps**: the maps induced on cubical homology by
+`f` and `g` compose to the map induced by `g ∘ f`. -/
+@[reassoc]
+theorem TauCeti.homologyMap_normalizedCubicalChainComplex_map_comp {X Y Z : Type u}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] (f : C(X, Y)) (g : C(Y, Z))
+    (n : ℕ) :
+    HomologicalComplex.homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom f)) n ≫
+        HomologicalComplex.homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom g)) n =
+      HomologicalComplex.homologyMap
+        ((normalizedCubicalChainComplex k).map (TopCat.ofHom (g.comp f))) n := by
+  rw [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
 
 namespace TopCat.Homotopy
 

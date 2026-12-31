@@ -307,12 +307,12 @@ variable {p f}
 
 @[simp]
 theorem fst_incl (y : Function.Pullback ⇑f ⇑p) : (incl p f y).fst = y.fst :=
-  congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
+  fst_mapPullbackSnd _ _ _ y
 
 @[simp]
 theorem snd_incl (y : Function.Pullback ⇑f ⇑p) :
     (incl p f y).snd = MooreReplacement.incl p y.snd :=
-  congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
+  snd_mapPullbackSnd _ _ _ y
 
 /-- The inclusion of the pullback in the homotopy pullback is compatible with the projections to
 the total space `E`. -/
@@ -326,12 +326,8 @@ theorem mapOver_comp_incl {E' : Type*} [TopologicalSpace E'] {p' : C(E', B)} (h 
     (mapOver f h hh).comp (incl p f) =
       (incl p' f).comp (mapPullbackSnd (⇑f) h (congrArg (⇑) hh)) := by
   subst hh
-  refine ContinuousMap.ext fun y ↦ ?_
-  have h₁ : (mapPullbackSnd (⇑f) h rfl y : Function.Pullback ⇑f ⇑p').fst = y.fst :=
-    congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
-  have h₂ : (mapPullbackSnd (⇑f) h rfl y : Function.Pullback ⇑f ⇑p').snd = h y.snd :=
-    congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
-  exact Function.Pullback.ext (by simp [h₁]) (MooreReplacement.ext (by simp [h₂]) (by simp [h₂]))
+  exact ContinuousMap.ext fun y ↦
+    Function.Pullback.ext (by simp) (MooreReplacement.ext (by simp) (by simp))
 
 end Incl
 

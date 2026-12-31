@@ -22,12 +22,14 @@ paths (`TauCeti.MooreReplacementPullback.appendFromMap`).
 
 This file proves that these comparisons are natural in maps `θ₀ → θ₁` over `B` up to Moore paths. If
 a continuation cocycle covers up to homotopy the push-forward of the chains `c` for `θ₀` to the
-chains `c'` for `θ₁`, it induces in homology the map of homotopy pullbacks
-(`TauCeti.RowFiniteContinuationCocycle.IsHomotopyLift.homologyMap_continuationHom_appendFromMap`).
+chains `c'` for `θ₁`, it induces in homology the map of homotopy pullbacks.
 
 ## Main results
 
-* `TauCeti.RowFiniteContinuationCocycle.IsHomotopyLift.homologyMap_continuationHom_appendFromMap`.
+In the namespace `TauCeti.RowFiniteContinuationCocycle`:
+
+* `IsHomotopyLift.homologyMap_continuationHom_comp_coefficientPairingCochainMap`: homotopy lifts of
+  pushed-forward chains induce the maps of homotopy pullbacks.
 
 ## References
 
@@ -61,7 +63,7 @@ which is a homotopy lift of the push-forward of `c` along `f`. For a map `p : E 
 continuation map of `ν` with coefficients in the chains on the fibre of `p`, followed by the pairing
 with `c'`, induces the same map in homology as the pairing with `c`, followed by the map of homotopy
 pullbacks of `f`. -/
-theorem IsHomotopyLift.homologyMap_continuationHom_appendFromMap
+theorem IsHomotopyLift.homologyMap_continuationHom_comp_coefficientPairingCochainMap
     {ν : RowFiniteContinuationCocycle m m'} {f : MooreOverMap θ₀ θ₁}
     {c : P → cubicalChainModule (MoorePathPullback θ₀ b) K R}
     {c' : Q → cubicalChainModule (MoorePathPullback θ₁ b) K R}
@@ -85,12 +87,8 @@ theorem IsHomotopyLift.homologyMap_continuationHom_appendFromMap
           ComplexShape.embeddingDownNat) i := by
   obtain ⟨k, hk_mem, hk⟩ := isHomotopyLift_iff.1 h
   -- The pushed-forward chains solve the cocycle equation of `m`.
-  have hd (x) : Finsupp.linearCombination (normalizedCubicalChainAlgebra (MooreLoopSpace B b) R)
-      (cubicalChainModuleLinearMap (G' := K) R (f.pathMap b) ∘ c) (m.m x) =
-      cubicalChainModuleDifferential (MoorePathPullback θ₁ b) K R
-        ((cubicalChainModuleLinearMap (G' := K) R (f.pathMap b) ∘ c) x) := by
-    rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap, ← hc x,
-      cubicalChainModuleLinearMap_linearCombination _ f.pathMap_smul]
+  have hd (x) := linearCombination_cubicalChainModuleLinearMap_comp_eq_differential (H' := K)
+    (f.pathMap b) f.pathMap_smul (hc x)
   rw [homologyMap_continuationHom_comp_coefficientPairingCochainMap_eq ν
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (hdeg x)) hd hdeg' hc' hk_mem hk
     MooreReplacementPullback.appendFromMap_op_smul i,

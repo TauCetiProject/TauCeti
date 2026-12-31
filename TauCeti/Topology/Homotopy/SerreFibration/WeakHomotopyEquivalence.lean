@@ -517,22 +517,16 @@ theorem isWeakHomotopyEquivalence_pullbackMapOfCompEq {p' : E' ⟶ B} (hp : serr
   have sq' : CommSq f p p' (𝟙 B) := ⟨hf⟩
   refine isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g)
     (mem_serreFibrations_pullbackFst hp' g) sq .id fun k ↦ ?_
-  -- The projections to `E` and `E'` are weak homotopy equivalences on the fibres over `k`, and
-  -- carry the map to the one which `f` induces on the fibres over `g k`.
-  let sqE := (TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq
-  let sqE' := (TopCat.isPullback_pullbackSnd_pullbackFst g p').toCommSq
-  have hcomp : (sqE'.fiberMap k).hom.comp (sq.fiberMap k).hom =
-      (sq'.fiberMap (g k)).hom.comp (sqE.fiberMap k).hom :=
-    ContinuousMap.ext fun x ↦ Subtype.ext <|
-      (sqE'.fiberMap_apply_coe k (sq.fiberMap k x)).trans <|
-        (congrArg (TopCat.pullbackSnd g p') (sq.fiberMap_apply_coe k x)).trans <|
-          (ConcreteCategory.congr_hom
-            (TopCat.pullbackMapOfCompEq_comp_pullbackSnd g hf) x.val).trans <|
-              (congrArg f (sqE.fiberMap_apply_coe k x)).symm.trans
-                (sq'.fiberMap_apply_coe (g k) (sqE.fiberMap k x)).symm
-  refine (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p' k).of_postcomp ?_
-  exact hcomp.symm ▸ (isWeakHomotopyEquivalence_fiberMap hp hp' sq' hw .id (g k)).comp
-    (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p k)
+  -- The identifications of the fibres over `k` with the fibres of `p` and `p'` over `g k` carry the
+  -- map to the one which `f` induces on the fibres.
+  have hcomp : (p'.fiberPullbackFstIso g k).hom.hom.comp (sq.fiberMap k).hom =
+      (sq'.fiberMap (g k)).hom.comp (p.fiberPullbackFstIso g k).hom.hom :=
+    congrArg TopCat.Hom.hom (TopCat.Hom.fiberPullbackFstIso_hom_naturality g sq' sq k)
+  have hiso {E'' : TopCat.{u}} (q : E'' ⟶ B) :
+      (q.fiberPullbackFstIso g k).hom.hom.IsWeakHomotopyEquivalence :=
+    (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+  refine (hiso p').of_postcomp ?_
+  exact hcomp.symm ▸ (isWeakHomotopyEquivalence_fiberMap hp hp' sq' hw .id (g k)).comp (hiso p)
 
 /-- **Restriction of a Serre fibration over an `n`-connected inclusion of subspaces.** If
 `p : E ⟶ B` is a Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is

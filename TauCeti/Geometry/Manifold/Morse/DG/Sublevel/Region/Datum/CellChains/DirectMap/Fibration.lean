@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
-public import TauCeti.Topology.Homotopy.SerreFibration.Basic
-public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
-import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.HomotopyPullback
-import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
-import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration.TotalSpace
+import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap.Fibration
 
 /-!
 # Direct maps are maps of total spaces, over every commutative ring
@@ -45,23 +41,13 @@ it commutes with the maps to the homology of the total space `Z` itself
 
 ## Outline of the proof
 
-The fibration comparison of `D₁` pairs a coefficient with the evaluated chains of the Latour cells.
 The direct map is induced by a direct cocycle, which covers up to homotopy the push-forward of the
-evaluated chains of `D₀` to those of `D₁`. Homotopic families of chains have the same pairing in
-homology, and the pairing with the pushed-forward chains is the pairing with the chains of `D₀`
-followed by the map of homotopy pullbacks
-(`TauCeti.RowFiniteContinuationCocycle.IsHomotopyLift.homologyMap_continuationHom_appendFromMap`).
+evaluated chains of `D₀` to those of `D₁`. Every such homotopy lift between the region cocycles
+induces the map of homotopy pullbacks under the fibration comparisons
+(`homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap_of_isHomotopyLift` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 Only the lifting property of the direct cocycle is used, and no spaces of continuation
 trajectories.
-
-## Main definitions
-
-In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
-
-* `totalSpaceHomologyMap`: the map from the DG Morse homology with coefficients in the DG local
-  system of `p : Z → Y` to the homology of `Z`.
-* `pullbackHomologyIso`: for a Serre fibration `p`, the isomorphism of the DG Morse homology with
-  the homology of the pullback of `p` along the given map `φ : W → Y`.
 
 ## Main results
 
@@ -104,88 +90,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Γ₀ : D₀.CellChains} {Γ₁ : D₁.CellChains}
   {Z : Type} [TopologicalSpace Z]
 
-/-! ### Maps in cubical homology -/
-
-section CubicalHomology
-
-variable {A B C : Type} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] (n : ℕ)
-
-private theorem homologyMap_map_comp (f : C(A, B)) (g : C(B, C)) :
-    homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom f)) n ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom g)) n =
-      homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom (g.comp f))) n := by
-  rw [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
-
-/-- Following the reversed tracks of a homotopy induces an isomorphism on the homology of the
-homotopy pullbacks. -/
-private theorem isIso_homologyMap_pullbackMap_ofTrack_symm {φ θ : C(A, Y)} (H : φ.Homotopy θ)
-    (p : C(Z, Y)) :
-    IsIso (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom ((MooreOverMap.ofTrack H.symm).pullbackMap p))) n) := by
-  have h := MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack H.symm
-  rw [ContinuousMap.Homotopy.symm_symm] at h
-  have := (MooreOverMap.pullbackHomotopyEquiv _ _ h
-    (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack H)
-      p).quasiIso_normalizedCubicalChainComplex_map (k := k)
-  rw [MooreOverMap.pullbackHomotopyEquiv_toFun] at this
-  infer_instance
-
-/-- The pullback of a Serre fibration has the homology of the homotopy pullback. -/
-private theorem isIso_homologyMap_incl {p : C(Z, Y)}
-    (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (φ : C(A, Y)) :
-    IsIso (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom (MooreReplacementPullback.incl p φ))) n) := by
-  have := (MooreReplacementPullback.isWeakHomotopyEquivalence_incl hp
-    φ).quasiIso_normalizedCubicalChainComplex_map (k := k)
-  infer_instance
-
-end CubicalHomology
-
 /-! ### Direct maps and maps of homotopy pullbacks -/
-
-section Square
-
-variable {f : MooreOverMap D₀.eval D₁.eval} {ν : ContinuationCocycle D₀.cocycle D₁.cocycle}
-
-/-- The fibration comparison of a DG Morse datum as a cochain map: the pairing with the evaluated
-chains. -/
-private def comparisonHom {W : Set M} [DecidablePred (· ∈ W)] {φ : C(W, Y)}
-    {D : DGMorseRegionDatum E φ y₀ k} (Γ : D.CellChains) (p : C(Z, Y)) :
-    D.cocycle.twistedCochainComplex _ (fibrationLocalSystem k p y₀).isDGRightModule ⟶
-      ((normalizedCubicalChainComplex k).obj (TopCat.of (MooreReplacementPullback p D.eval))).extend
-        ComplexShape.embeddingDownNat :=
-  (D.cocycle.twistedCochainComplexIsoToRowFinite
-      (fibrationLocalSystem k p y₀).isDGRightModule).hom ≫
-    coefficientPairingCochainMap (K := Unit) _ Γ.evaluatedChain_mem
-      Γ.linearCombination_evaluatedChain (MooreReplacementPullback.appendFromMap_op_smul (p := p))
-
-private theorem fibrationHomologyMap_eq {W : Set M} [DecidablePred (· ∈ W)] {φ : C(W, Y)}
-    {D : DGMorseRegionDatum E φ y₀ k} (Γ : D.CellChains) (p : C(Z, Y)) (n : ℕ) :
-    Γ.fibrationHomologyMap p n = homologyMap (Γ.comparisonHom p) (-n) ≫
-      (((normalizedCubicalChainComplex k).obj
-        (TopCat.of (MooreReplacementPullback p D.eval))).extendHomologyIso
-          ComplexShape.embeddingDownNat rfl).hom := by
-  rw [fibrationHomologyMap_def,
-    IsAdaptedPseudoGradient.dgMorseRegionFibrationHomologyMap_def,
-    IsAdaptedPseudoGradient.dgMorseRegionFibrationHom_def, comparisonHom]
-  simp only [evaluatedChain_def]
-  rfl
-
-/-- A direct cocycle, followed by the comparison of `D₁`, and the comparison of `D₀`, followed by
-the map of homotopy pullbacks, induce the same map in homology. -/
-private theorem IsDirectCocycle.homologyMap_continuationHom_comp_comparisonHom
-    (h : Γ₀.IsDirectCocycle Γ₁ f ν) (p : C(Z, Y)) (i : ℤ) :
-    homologyMap (ν.continuationHom (fibrationLocalSystem k p y₀).isDGRightModule ≫
-        Γ₁.comparisonHom p) i =
-      homologyMap (Γ₀.comparisonHom p ≫ extendMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (f.pullbackMap p))) ComplexShape.embeddingDownNat) i := by
-  have key := (isDirectCocycle_iff.1 h).homologyMap_continuationHom_appendFromMap
-    Γ₀.evaluatedChain_mem Γ₀.linearCombination_evaluatedChain Γ₁.evaluatedChain_mem
-    Γ₁.linearCombination_evaluatedChain p i
-  rw [comparisonHom, comparisonHom,
-    ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom_assoc,
-    Category.assoc]
-  exact (homologyMap_comp _ _ _).trans <| (whisker_eq _ key).trans (homologyMap_comp _ _ _).symm
 
 /-- **Direct cocycles induce the maps of homotopy pullbacks.** Let `ν` be a direct cocycle for a map
 `f` over `Y` between the evaluation maps of `D₀` and `D₁`. Under the fibration comparisons, the map
@@ -193,22 +98,22 @@ which `ν` induces on DG Morse homology in degree `-n`, with coefficients in the
 map `p : Z → Y`, corresponds to the map `(w, (z, γ)) ↦ (f w, (z, γ ⋆ τ w))` on the `n`-th homology
 of the homotopy pullbacks, where `τ w` are the paths of `f`. -/
 theorem IsDirectCocycle.homologyMap_continuationHom_fibrationHomologyMap
+    {f : MooreOverMap D₀.eval D₁.eval} {ν : ContinuationCocycle D₀.cocycle D₁.cocycle}
     (h : Γ₀.IsDirectCocycle Γ₁ f ν) (p : C(Z, Y)) (n : ℕ) :
     homologyMap (ν.continuationHom (fibrationLocalSystem k p y₀).isDGRightModule) (-n) ≫
         Γ₁.fibrationHomologyMap p n =
       Γ₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (f.pullbackMap p))) n := by
-  have hnat := (homologyMap_comp _ _ _).symm.trans <|
-    (h.homologyMap_continuationHom_comp_comparisonHom p (-n)).trans (homologyMap_comp _ _ _)
-  rw [fibrationHomologyMap_eq, fibrationHomologyMap_eq]
-  -- The source of the comparison is written as a DG Morse complex in the statement and as a twisted
-  -- complex in `hnat`, which agree by `complexFunctor_eq_twistedCochainComplexFunctor`, proved by
-  -- `rfl`, so the squares are pasted as terms.
-  exact (Category.assoc _ _ _).symm.trans <| (eq_whisker hnat _).trans <|
-    (Category.assoc _ _ _).trans <| (whisker_eq _ (extendHomologyIso_hom_naturality _ _ _)).trans
-      (Category.assoc _ _ _).symm
-
-end Square
+  rw [isDirectCocycle_iff, evaluatedChain_def, evaluatedChain_def] at h
+  rw [fibrationHomologyMap_def, fibrationHomologyMap_def]
+  -- `D₀.cocycle` and `D₁.cocycle` are the region cocycles by `cocycle_def`, proved by `rfl`, and
+  -- the complexes `Dᵢ.complexFunctor.obj _` are the DG Morse complexes of the regions by
+  -- `complexFunctor_obj`, also proved by `rfl`. They occur in the types of `ν` and of the morphisms
+  -- in the square, so they are not rewritten: the region-level square is supplied by `exact`.
+  exact D₀.isAdapted.homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap_of_isHomotopyLift
+    D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale
+    D₁.isMorseSmale D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
+    D₁.subset_closure_range_level D₀.eval_eq D₁.eval_eq Γ₀.cellChainSystem Γ₁.cellChainSystem p h n
 
 variable (h₁ : D₁.IsSublevelRegion) (j : MooreOverMap φ₀ φ₁) (p : C(Z, Y)) (n : ℕ)
 
@@ -226,72 +131,6 @@ theorem directHomologyMap_app_fibrationHomologyMap :
   rw [hν.directHomologyMap_app h₁]
   exact hν.homologyMap_continuationHom_fibrationHomologyMap p n
 
-/-! ### The map to the homology of the total space -/
-
-section TotalSpace
-
-variable {W : Set M} [DecidablePred (· ∈ W)] {φ : C(W, Y)} {D : DGMorseRegionDatum E φ y₀ k}
-  (Γ : D.CellChains) (p : C(Z, Y)) (n : ℕ)
-
-/-- **The map from DG Morse homology to the homology of the total space**: for a map `p : Z → Y`,
-the fibration comparison from the DG Morse homology in degree `-n`, with coefficients in the DG
-local system of `p`, to the homology of the homotopy pullback of `p`, followed by the projection to
-`Z`. -/
-def totalSpaceHomologyMap :
-    (D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ⟶
-      ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology n :=
-  Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-    ((MooreReplacement.proj p).comp
-      (ContinuousMap.pullbackSnd D.eval (MooreReplacement.endpoint p))))) n
-
-/-- The map to the homology of the total space is the fibration comparison followed by the
-projection. -/
-theorem totalSpaceHomologyMap_def :
-    Γ.totalSpaceHomologyMap p n =
-      Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-        ((MooreReplacement.proj p).comp
-          (ContinuousMap.pullbackSnd D.eval (MooreReplacement.endpoint p))))) n :=
-  (rfl)
-
-/-- **Naturality in maps over `Y`** of the map to the homology of the total space: for a map
-`l : Z → Z'` over `Y`, the map of DG Morse homology induced by the morphism of DG local systems of
-`l` corresponds to the map which `l` induces on homology. -/
-@[reassoc]
-theorem homologyMap_complexFunctor_map_totalSpaceHomologyMap {Z' : Type} [TopologicalSpace Z']
-    {p : C(Z, Y)} {q : C(Z', Y)} (l : C(Z, Z')) (hl : q.comp l = p) :
-    homologyMap (D.complexFunctor.map (fibrationLocalSystemMap k l hl)) (-n) ≫
-        Γ.totalSpaceHomologyMap q n =
-      Γ.totalSpaceHomologyMap p n ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n := by
-  have h : ((MooreReplacement.proj q).comp (ContinuousMap.pullbackSnd D.eval
-      (MooreReplacement.endpoint q))).comp (MooreReplacementPullback.mapOver D.eval l hl) =
-      l.comp ((MooreReplacement.proj p).comp
-        (ContinuousMap.pullbackSnd D.eval (MooreReplacement.endpoint p))) :=
-    ContinuousMap.ext fun y ↦ by simp
-  rw [totalSpaceHomologyMap_def, totalSpaceHomologyMap_def,
-    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, Category.assoc, homologyMap_map_comp,
-    homologyMap_map_comp, h]
-
-/-- **The fibration theorem over a sublevel region weakly equivalent to `Y`.** If `φ : W → Y` is a
-weak homotopy equivalence, for instance the identity of a closed manifold, the map from DG Morse
-homology with coefficients in the DG local system of `p : Z → Y` to the homology of `Z` is an
-isomorphism, for every map `p` and over every commutative ring. -/
-theorem isIso_totalSpaceHomologyMap (hD : D.IsSublevelRegion) (hφ : φ.IsWeakHomotopyEquivalence) :
-    IsIso (Γ.totalSpaceHomologyMap p n) := by
-  have heval : D.eval.IsWeakHomotopyEquivalence := hφ.of_homotopic ⟨D.evalHomotopy⟩
-  have hsnd : (ContinuousMap.pullbackSnd D.eval
-      (MooreReplacement.endpoint p)).IsWeakHomotopyEquivalence := by
-    convert TopCat.isWeakHomotopyEquivalence_pullbackSnd (g := _root_.TopCat.ofHom D.eval)
-      (MooreReplacement.mem_serreFibrations_endpoint p) heval using 1
-    exact ContinuousMap.ext (congrFun (ContinuousMap.coe_pullbackSnd _ _))
-  have := ((MooreReplacement.isWeakHomotopyEquivalence_proj p).comp
-    hsnd).quasiIso_normalizedCubicalChainComplex_map (k := k)
-  have := Γ.isIso_fibrationHomologyMap hD p n
-  rw [totalSpaceHomologyMap_def]
-  infer_instance
-
-end TotalSpace
-
 /-- **Direct maps are compatible with the maps to the homology of the total space** of a map
 `p : Z → Y`. -/
 @[reassoc (attr := simp)]
@@ -299,75 +138,15 @@ theorem directHomologyMap_app_totalSpaceHomologyMap :
     (Γ₀.directHomologyMap Γ₁ h₁ j (-n)).app (fibrationLocalSystem k p y₀) ≫
         Γ₁.totalSpaceHomologyMap p n = Γ₀.totalSpaceHomologyMap p n := by
   rw [totalSpaceHomologyMap_def, totalSpaceHomologyMap_def,
-    directHomologyMap_app_fibrationHomologyMap_assoc, homologyMap_map_comp,
+    directHomologyMap_app_fibrationHomologyMap_assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp,
     MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap]
 
 /-! ### Serre fibrations: direct maps are maps of pulled-back total spaces -/
 
 section Serre
 
-variable {W : Set M} [DecidablePred (· ∈ W)] {φ : C(W, Y)} {D : DGMorseRegionDatum E φ y₀ k}
-  (Γ : D.CellChains) {p : C(Z, Y)}
-
-/-- **The DG Morse homology with coefficients in a Serre fibration is the homology of the total
-space of the pulled-back fibration**, over every commutative ring. For a sublevel region `W` with a
-map `φ : W → Y` and a Serre fibration `p : Z → Y`, this is the isomorphism from the DG Morse
-homology in degree `-n`, with coefficients in the DG local system of `p`, to `H_n(W ×_Y Z)`. It is
-determined by the fibration comparison (`pullbackHomologyIso_hom_comp_homologyMap_incl`). -/
-def pullbackHomologyIso (hD : D.IsSublevelRegion)
-    (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (n : ℕ) :
-    (D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ≅
-      ((normalizedCubicalChainComplex k).obj (TopCat.of (Function.Pullback ⇑φ ⇑p))).homology n :=
-  Γ.fibrationHomologyIso hD p n ≪≫
-    @asIso _ _ _ _ (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom ((MooreOverMap.ofTrack D.evalHomotopy.symm).pullbackMap p))) n)
-        (isIso_homologyMap_pullbackMap_ofTrack_symm n D.evalHomotopy p) ≪≫
-    (@asIso _ _ _ _ (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom (MooreReplacementPullback.incl p φ))) n) (isIso_homologyMap_incl n hp φ)).symm
-
-variable (hD : D.IsSublevelRegion) (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (n : ℕ)
-
-/-- The isomorphism with the homology of the pulled-back total space, followed by the inclusion of
-the pullback in the homotopy pullback, is the fibration comparison followed by the map which the
-homotopy from the evaluation map to `φ` induces. -/
-@[reassoc]
-theorem pullbackHomologyIso_hom_comp_homologyMap_incl :
-    (Γ.pullbackHomologyIso hD hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (MooreReplacementPullback.incl p φ))) n =
-      Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom ((MooreOverMap.ofTrack D.evalHomotopy.symm).pullbackMap p))) n := by
-  have := isIso_homologyMap_incl (k := k) n hp φ
-  simp [pullbackHomologyIso]
-
-/-- The isomorphism with the homology of the pulled-back total space, followed by the projection to
-`Z`, is the map to the homology of `Z`. -/
-@[reassoc (attr := simp)]
-theorem pullbackHomologyIso_hom_comp_homologyMap_pullbackSnd :
-    (Γ.pullbackHomologyIso hD hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (ContinuousMap.pullbackSnd φ p))) n = Γ.totalSpaceHomologyMap p n := by
-  rw [← MooreReplacementPullback.proj_comp_pullbackSnd_comp_incl, ← homologyMap_map_comp,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homologyMap_map_comp,
-    MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap, totalSpaceHomologyMap_def]
-
-/-- **Naturality in maps of Serre fibrations over `Y`** of the isomorphism with the homology of the
-pulled-back total space. -/
-@[reassoc]
-theorem homologyMap_complexFunctor_map_pullbackHomologyIso_hom {Z' : Type} [TopologicalSpace Z']
-    {q : C(Z', Y)} (hq : TopCat.serreFibrations (_root_.TopCat.ofHom q)) (l : C(Z, Z'))
-    (hl : q.comp l = p) :
-    homologyMap (D.complexFunctor.map (fibrationLocalSystemMap k l hl)) (-n) ≫
-        (Γ.pullbackHomologyIso hD hq n).hom =
-      (Γ.pullbackHomologyIso hD hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (ContinuousMap.mapPullbackSnd ⇑φ l (congrArg (⇑) hl)))) n := by
-  have := isIso_homologyMap_incl (k := k) n hq φ
-  rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom (MooreReplacementPullback.incl q φ))) n), Category.assoc, Category.assoc,
-    pullbackHomologyIso_hom_comp_homologyMap_incl,
-    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, homologyMap_map_comp,
-    homologyMap_map_comp, ← MooreReplacementPullback.mapOver_comp_incl l hl,
-    ← homologyMap_map_comp n (MooreReplacementPullback.incl p φ),
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homologyMap_map_comp,
-    MooreOverMap.mapOver_comp_pullbackMap]
+variable {p : C(Z, Y)} (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (n : ℕ)
 
 /-- **The direct map of a map over `Y` up to Moore paths, for a Serre fibration.** Under the
 isomorphisms with the homology of the pulled-back total spaces, followed by their inclusions in the
@@ -388,11 +167,13 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl
       (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
         (j.comp (.ofTrack D₀.evalHomotopy.symm))
   rw [pullbackHomologyIso_hom_comp_homologyMap_incl,
-    directHomologyMap_app_fibrationHomologyMap_assoc, homologyMap_map_comp,
+    directHomologyMap_app_fibrationHomologyMap_assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp,
     ← MooreOverMap.pullbackMap_comp, TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
-      (f := TopCat.ofHom _) (g := TopCat.ofHom _) (h.pullbackMap p).some n, ← homologyMap_map_comp,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homologyMap_map_comp,
-    MooreOverMap.pullbackMap_comp]
+      (f := TopCat.ofHom _) (g := TopCat.ofHom _) (h.pullbackMap p).some n,
+    ← homologyMap_normalizedCubicalChainComplex_map_comp,
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp, MooreOverMap.pullbackMap_comp]
 
 /-- **Direct maps are maps of total spaces**, over every commutative ring. Let `g : W₀ → W₁` be a
 map of sublevel regions, `φ₁ : W₁ → Y` a map, `D₀` and `D₁` DG Morse data for `φ₁ ∘ g` and `φ₁`, and
@@ -406,11 +187,11 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom {g : C(W₀, W₁)}
         (Γ₁.pullbackHomologyIso h₁ hp n).hom =
       (Γ₀.pullbackHomologyIso h₀ hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (ContinuousMap.mapPullbackFst g (φ₁.coe_comp g).symm p))) n := by
-  have := isIso_homologyMap_incl (k := k) n hp φ₁
+  have := MooreReplacementPullback.quasiIso_normalizedCubicalChainComplex_map_incl k hp φ₁
   rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacementPullback.incl p φ₁))) n), Category.assoc, Category.assoc,
     directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl h₁ _ hp n h₀,
-    homologyMap_map_comp, MooreOverMap.pullbackMap_ofComp_comp_incl]
+    homologyMap_normalizedCubicalChainComplex_map_comp, MooreOverMap.pullbackMap_ofComp_comp_incl]
 
 end Serre
 
