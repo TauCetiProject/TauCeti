@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
 import TauCeti.Algebra.Star.Subalgebra
@@ -49,6 +50,8 @@ elements on which that calculus is defined.
   injective `⋆`-homomorphism with closed range.
 * `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding`: a closed embedding of
   `⋆`-algebras pulls the continuous functional calculus back.
+* `StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry`: an isometry with closed range
+  also pulls back an isometric calculus.
 -/
 
 public section
@@ -175,3 +178,32 @@ theorem StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding (φ : A →
     fun y ↦ by rw [hpq, he]
 
 end Banach
+
+open scoped ContinuousFunctionalCalculus in
+/-- An isometric unital `⋆`-homomorphism with closed range pulls back an isometric continuous
+functional calculus. Spectral permanence ensures that the two supremum norms use the same set. -/
+theorem StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry
+    {𝕜 A B : Type*} {p : A → Prop} {q : B → Prop} [RCLike 𝕜]
+    [NormedRing A] [StarRing A] [Algebra 𝕜 A]
+    [NormedRing B] [StarRing B] [NormedAlgebra 𝕜 B] [CompleteSpace B] [StarModule 𝕜 B]
+    [ContinuousStar B] [IsometricContinuousFunctionalCalculus 𝕜 B q]
+    (φ : A →⋆ₐ[𝕜] B) (hφ : Isometry φ) (hr : IsClosed (Set.range φ))
+    (hpq : ∀ a, p a ↔ q (φ a)) : IsometricContinuousFunctionalCalculus 𝕜 A p := by
+  have := φ.continuousFunctionalCalculus_of_isClosedEmbedding ⟨hφ.isEmbedding, hr⟩ hpq
+  refine { isometric := fun a ha ↦ ?_ }
+  refine AddMonoidHomClass.isometry_of_norm (cfcHom ha (R := 𝕜)) fun f ↦ ?_
+  have hqa := (hpq a).mp ha
+  have hsp := φ.spectrum_apply_eq_of_injective_of_isClosed_range hφ.injective hr hqa
+  set g : 𝕜 → 𝕜 := Function.extend Subtype.val f 0
+  have hgf (x : spectrum 𝕜 a) : g x = f x := Subtype.val_injective.extend_apply f 0 x
+  have hg : ContinuousOn g (spectrum 𝕜 a) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact f.continuous.congr fun x ↦ (hgf x).symm
+  rw [cfcHom_eq_cfc_extend 0 ha, ← hφ.norm_map_of_map_zero (map_zero φ),
+    φ.map_cfc g a hg hφ.continuous ha hqa]
+  refine le_antisymm (norm_cfc_le (norm_nonneg f) fun x hx ↦ ?_)
+    ((ContinuousMap.norm_le f (norm_nonneg _)).2 fun x ↦ ?_)
+  · rw [hsp] at hx
+    simpa [hgf ⟨x, hx⟩] using f.norm_coe_le_norm ⟨x, hx⟩
+  · rw [← hgf x]
+    exact norm_apply_le_norm_cfc g (φ a) (by rw [hsp]; exact x.property) (hsp ▸ hg) hqa

@@ -41,7 +41,7 @@ two compatible real algebra structures coincide by `Algebra.restrictScalars_eq`.
 The real calculus is pulled back from the complexification. Complexification
 `T ↦ T_ℂ` (`ContinuousLinearMap.complexifyL2StarAlgHom`) is an isometric unital `⋆`-homomorphism
 from `X →L[ℝ] X` into the complex `C⋆`-algebra `X_ℂ →L[ℂ] X_ℂ`, so it is a closed embedding,
-and `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding` applies. Consequently
+and `StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry` applies. Consequently
 complexification preserves the spectrum of a self-adjoint operator
 (`ContinuousLinearMap.spectrum_complexifyL2`) and intertwines the two calculi
 (`ContinuousLinearMap.complexifyL2_cfc`): `(f(T))_ℂ = f(T_ℂ)`. Since the calculus of the complex
@@ -157,30 +157,17 @@ theorem complexifyL2_cfc (f : ℝ → ℝ) (T : X →L[ℝ] X) :
 is isometric: `‖f(T)‖` is the supremum of `|f|` on the spectrum of `T`. This is what makes the
 calculus continuous in the operator, as in `CFC.continuousOn_rpow` and `CFC.continuousOn_sqrt`. -/
 instance instIsometricContinuousFunctionalCalculusRealIsSelfAdjoint :
-    IsometricContinuousFunctionalCalculus ℝ (X →L[ℝ] X) IsSelfAdjoint where
-  isometric T hT := by
-    refine AddMonoidHomClass.isometry_of_norm (cfcHom hT (R := ℝ)) fun f ↦ ?_
-    -- See `spectrum_complexifyL2` for this instance.
-    have : StarModule ℝ (WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-        WithLp 2 (TauCeti.Complexification X)) :=
-      StarModule.complexToReal (E := WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-        WithLp 2 (TauCeti.Complexification X))
-    -- Complexification is isometric and intertwines the two calculi, and the calculus of the
-    -- complex `C⋆`-algebra is isometric, on the same spectrum.
-    set g : ℝ → ℝ := Function.extend Subtype.val f 0
-    have hgf (x : spectrum ℝ T) : g x = f x := Subtype.val_injective.extend_apply f 0 x
-    have hg : ContinuousOn g (spectrum ℝ T) := by
-      rw [continuousOn_iff_continuous_domRestrict]
-      exact f.continuous.congr fun x ↦ (hgf x).symm
-    have hsp := spectrum_complexifyL2 hT
-    rw [cfcHom_eq_cfc_extend 0 hT, ← norm_complexifyL2, complexifyL2_cfc g T]
-    refine le_antisymm (norm_cfc_le (norm_nonneg f) fun x hx ↦ ?_)
-      ((ContinuousMap.norm_le f (norm_nonneg _)).2 fun x ↦ ?_)
-    · rw [hsp] at hx
-      simpa [hgf ⟨x, hx⟩] using f.norm_coe_le_norm ⟨x, hx⟩
-    · rw [← hgf x]
-      exact norm_apply_le_norm_cfc g T.complexifyL2 (by rw [hsp]; exact x.property) (hsp ▸ hg)
-        (by simpa using hT)
+    IsometricContinuousFunctionalCalculus ℝ (X →L[ℝ] X) IsSelfAdjoint := by
+  -- See `spectrum_complexifyL2` for this instance.
+  have : StarModule ℝ (WithLp 2 (TauCeti.Complexification X) →L[ℂ]
+      WithLp 2 (TauCeti.Complexification X)) :=
+    StarModule.complexToReal (E := WithLp 2 (TauCeti.Complexification X) →L[ℂ]
+      WithLp 2 (TauCeti.Complexification X))
+  have hφ : Isometry (complexifyL2StarAlgHom X) :=
+    AddMonoidHomClass.isometry_of_norm (complexifyL2StarAlgHom X) fun T ↦ by
+      rw [complexifyL2StarAlgHom_apply, norm_complexifyL2]
+  exact (complexifyL2StarAlgHom X).isometricContinuousFunctionalCalculus_of_isometry hφ
+    (isClosedEmbedding_complexifyL2StarAlgHom X).isClosed_range fun _ ↦ by simp
 
 section RCLike
 
@@ -286,29 +273,15 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
 
-open scoped ContinuousFunctionalCalculus in
 /-- The real functional calculus for self-adjoint operators over `RCLike 𝕜` is isometric:
 restricting scalars preserves both the operator norm and the real spectrum. -/
 instance (priority := low) instIsometricContinuousFunctionalCalculusRCLikeIsSelfAdjoint :
-    IsometricContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint where
-  isometric T hT := by
-    refine AddMonoidHomClass.isometry_of_norm (cfcHom hT (R := ℝ)) fun f ↦ ?_
-    set g : ℝ → ℝ := Function.extend Subtype.val f 0
-    have hgf (x : spectrum ℝ T) : g x = f x := Subtype.val_injective.extend_apply f 0 x
-    have hg : ContinuousOn g (spectrum ℝ T) := by
-      rw [continuousOn_iff_continuous_domRestrict]
-      exact f.continuous.congr fun x ↦ (hgf x).symm
-    rw [cfcHom_eq_cfc_extend 0 hT]
-    let := InnerProductSpace.rclikeToReal 𝕜 E
-    have hsp := spectrum_restrictScalars T
-    rw [← norm_restrictScalars (𝕜' := ℝ), restrictScalars_cfc g T]
-    refine le_antisymm (norm_cfc_le (norm_nonneg f) fun x hx ↦ ?_)
-      ((ContinuousMap.norm_le f (norm_nonneg _)).2 fun x ↦ ?_)
-    · rw [hsp] at hx
-      simpa [hgf ⟨x, hx⟩] using f.norm_coe_le_norm ⟨x, hx⟩
-    · rw [← hgf x]
-      exact norm_apply_le_norm_cfc g (T.restrictScalars ℝ) (by rw [hsp]; exact x.property)
-        (hsp ▸ hg) (isSelfAdjoint_restrictScalars_iff.2 hT)
+    IsometricContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint :=
+  letI := InnerProductSpace.rclikeToReal 𝕜 E
+  (restrictScalarsStarAlgHom 𝕜 E).isometricContinuousFunctionalCalculus_of_isometry
+    (isometry_restrictScalarsStarAlgHom 𝕜 E)
+    (isClosedEmbedding_restrictScalarsStarAlgHom 𝕜 E).isClosed_range
+    fun _ ↦ isSelfAdjoint_restrictScalars_iff.symm
 
 /-- Multiplication by an invertible shift cancels the denominator in the real calculus.
 The shift need not be positive, and the function need not be continuous. -/
