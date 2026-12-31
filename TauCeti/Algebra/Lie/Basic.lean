@@ -282,9 +282,8 @@ nonzero element. -/
 theorem LieSubmodule.eq_top_iff_exists_mem_ne_zero {R L M : Type*} [CommRing R] [LieRing L]
     [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule.IsIrreducible R L M]
     (S : LieSubmodule R L M) : S = ⊤ ↔ ∃ m ∈ S, m ≠ 0 := by
-  rw [← IsSimpleOrder.bot_lt_iff_eq_top, bot_lt_iff_ne_bot, ne_eq, ← toSubmodule_eq_bot, ← ne_eq,
-    Submodule.ne_bot_iff]
-  simp_rw [mem_toSubmodule]
+  rw [← IsSimpleOrder.bot_lt_iff_eq_top, bot_lt_iff_ne_bot]
+  simp [LieSubmodule.eq_bot_iff]
 
 /-! ### Lie module morphisms and equivalences -/
 

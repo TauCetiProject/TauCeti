@@ -253,14 +253,12 @@ private theorem bijective_diagonalSnd [LieModule.IsIrreducible K L M]
   refine ⟨?_, (LieSubmodule.lieSpan K L {(v, w)}).prodSnd_surjective_iff.mpr
     ⟨(v, w), LieSubmodule.subset_lieSpan rfl, hw.ne_zero⟩⟩
   intro p q hpq
-  have hp : (p : M × N).swap ∈ LieSubmodule.lieSpan K L {(w, v)} := by
-    simpa using (mem_lieSpan_image_swap_iff (R := K) (L := L)
-      (s := {((v, w) : M × N)}) (q := (p : M × N).swap)).mpr (by simp)
-  have hq : (q : M × N).swap ∈ LieSubmodule.lieSpan K L {(w, v)} := by
-    simpa using (mem_lieSpan_image_swap_iff (R := K) (L := L)
-      (s := {((v, w) : M × N)}) (q := (q : M × N).swap)).mpr (by simp)
-  have hswap : (⟨(p : M × N).swap, hp⟩ : LieSubmodule.lieSpan K L {(w, v)}) =
-      ⟨(q : M × N).swap, hq⟩ :=
+  have hmem {r : M × N} (hr : r ∈ LieSubmodule.lieSpan K L {(v, w)}) :
+      r.swap ∈ LieSubmodule.lieSpan K L {(w, v)} := by
+    have hs : ({(w, v)} : Set (N × M)) = Prod.swap '' {(v, w)} := by simp
+    rwa [hs, mem_lieSpan_image_swap_iff, Prod.swap_swap]
+  have hswap : (⟨(p : M × N).swap, hmem p.property⟩ : LieSubmodule.lieSpan K L {(w, v)}) =
+      ⟨(q : M × N).swap, hmem q.property⟩ :=
     (bijective_diagonalFst hw hv).1 (by simpa using hpq)
   exact Subtype.ext (Prod.swap_injective (congrArg Subtype.val hswap))
 

@@ -146,8 +146,7 @@ def prod (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) : P →ₗ⁅R,L⁆
 @[simp] theorem inr_apply (n : N) : inr R L M N n = (0, n) := (rfl)
 
 @[simp] theorem prod_apply (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) (p : P) :
-    prod f g p = (f p, g p) :=
-  LinearMap.prod_apply (f : P →ₗ[R] M) (g : P →ₗ[R] N) p
+    prod f g p = (f p, g p) := (rfl)
 
 @[simp]
 theorem fst_prod (f : P →ₗ⁅R,L⁆ M) (g : P →ₗ⁅R,L⁆ N) :
@@ -202,8 +201,7 @@ def prodComm : (M × N) ≃ₗ⁅R,L⁆ (N × M) where
   map_lie' := by simp [TauCeti.lie_prod_apply]
 
 @[simp]
-theorem prodComm_apply (p : M × N) : prodComm R L M N p = p.swap :=
-  LinearEquiv.prodComm_apply R M N p
+theorem prodComm_apply (p : M × N) : prodComm R L M N p = p.swap := (rfl)
 
 @[simp]
 theorem prodComm_symm : (prodComm R L M N).symm = prodComm R L N M :=
@@ -225,13 +223,14 @@ variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L
 factor inclusions are the whole factors. -/
 theorem eq_top_iff_comap_inl_and_comap_inr (S : LieSubmodule R L (M × N)) :
     S = ⊤ ↔ S.comap (LieModuleHom.inl R L M N) = ⊤ ∧ S.comap (LieModuleHom.inr R L M N) = ⊤ := by
-  have hinl : (LieModuleHom.inl R L M N : M →ₗ[R] M × N) = LinearMap.inl R M N :=
-    LinearMap.ext LieModuleHom.inl_apply
-  have hinr : (LieModuleHom.inr R L M N : N →ₗ[R] M × N) = LinearMap.inr R M N :=
-    LinearMap.ext LieModuleHom.inr_apply
-  rw [← toSubmodule_eq_top, eq_top_iff, ← Submodule.prod_top, Submodule.prod_le_iff,
-    Submodule.map_le_iff_le_comap, Submodule.map_le_iff_le_comap, top_le_iff, top_le_iff,
-    ← toSubmodule_eq_top, ← toSubmodule_eq_top, toSubmodule_comap, toSubmodule_comap, hinl, hinr]
+  constructor
+  · rintro rfl
+    constructor <;> ext <;> simp
+  · rintro ⟨hl, hr⟩
+    refine eq_top_iff.mpr fun p _ ↦ ?_
+    have h1 : LieModuleHom.inl R L M N p.1 ∈ S := mem_comap.mp (hl ▸ mem_top p.1)
+    have h2 : LieModuleHom.inr R L M N p.2 ∈ S := mem_comap.mp (hr ▸ mem_top p.2)
+    simpa using add_mem h1 h2
 
 /-- A product Lie submodule contains the whole irreducible first factor if and only if it contains
 `(m, 0)` for some nonzero `m`. -/

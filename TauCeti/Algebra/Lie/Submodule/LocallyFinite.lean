@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.RingTheory.Finiteness.Bilinear
 
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Atom
 
 /-!
@@ -220,9 +221,7 @@ theorem locallyFiniteSubmodule_eq_top_of_isIrreducible [Module.Finite R L]
     [LieModule.IsIrreducible R L M] {S : Set L} {N₀ : Submodule R M} (hfg₀ : N₀.FG)
     (hst₀ : ∀ x ∈ S, ∀ u ∈ N₀, ⁅x, u⁆ ∈ N₀) {m₀ : M} (hm₀ : m₀ ≠ 0) (hmem₀ : m₀ ∈ N₀) :
     locallyFiniteSubmodule R M S = ⊤ :=
-  have : Nontrivial (locallyFiniteSubmodule R M S) :=
-    nontrivial_of_ne ⟨m₀, mem_locallyFiniteSubmodule.mpr ⟨N₀, hfg₀, hst₀, hmem₀⟩⟩ 0
-      (by simpa [Subtype.ext_iff] using hm₀)
-  (locallyFiniteSubmodule R M S).eq_top_of_isIrreducible R L M
+  (LieSubmodule.eq_top_iff_exists_mem_ne_zero _).mpr
+    ⟨m₀, mem_locallyFiniteSubmodule.mpr ⟨N₀, hfg₀, hst₀, hmem₀⟩, hm₀⟩
 
 end TauCeti
