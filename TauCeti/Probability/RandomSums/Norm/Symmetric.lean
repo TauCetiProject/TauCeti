@@ -258,6 +258,21 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
       (c := fun _ ↦ ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜))
       (fun i ↦ hc.trans_le (hev i).norm.integral_eq.ge) x
 
+/-- **Unit sums are controlled by Gaussian sums.** In every normed space and at every moment
+`s ≥ 1`, including infinity, unit sums are bounded by Gaussian sums with one finite multiplier for
+all finite tuples. The reciprocal of the first absolute moment of the Gaussian law is such a
+multiplier. -/
+theorem exists_lawNorm_le_mul_of_isStandardGaussianLaw {g : Measure 𝕜}
+    (hg : IsStandardGaussianLaw g)
+    (hu : IsUnitLaw μ) {s : ℝ≥0∞} (hs : 1 ≤ s) :
+    ∃ B : NNReal, ∀ (n : ℕ) (x : Fin n → E), lawNorm μ s x ≤ B * lawNorm g s x := by
+  have := hg.isProbabilityMeasure
+  have h₀ : eLpNorm id 1 g ≠ 0 := hg.eLpNorm_id_ne_zero one_ne_zero
+  refine ⟨(eLpNorm id 1 g)⁻¹.toNNReal, fun n x ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 h₀)]
+  exact (ENNReal.mul_le_iff_le_inv h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top).1
+    (eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw hs x)
+
 /-- The lower comparison by the first absolute moment extends to moments below one at
 the cost of a multiplier from the requested moment to the first under the symmetric law. -/
 theorem eLpNorm_one_mul_lawNorm_le_mul_of_momentBound (hμ : IsUnitLaw μ)

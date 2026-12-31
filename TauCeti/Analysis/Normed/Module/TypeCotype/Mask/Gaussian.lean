@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
 import TauCeti.Probability.RandomSums.Norm.Comparison
+import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Gaussian products and the contraction property
@@ -71,7 +72,8 @@ theorem maskConst_lt_top_iff_of_cot_lt_top (hg : IsStandardGaussianLaw g) (hu : 
   have := hg.isProbabilityMeasure
   refine ⟨fun h ↦ ?_, (maskConst_le_maskConst_of_symmetricLaw hg.symmetricLaw
     hu.ae_norm_eq_one).trans_lt⟩
-  obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top hg hu hq hcot hs'
+  obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top_of_isStandardGaussianLaw
+    hg hu hq hcot hs'
   obtain ⟨B, hB⟩ := exists_lawNorm_le_mul_of_isStandardGaussianLaw (E := E) hg hu hs
   exact ((LinearMap.id (R := 𝕜) (M := E)).maskConst_le_mul_of_doubleNorm_le
     (A := B ^ 2) (B := A ^ 2) (by finiteness)
@@ -123,7 +125,8 @@ theorem maskConst_full_lt_top_iff_alphaPlus_lt_top_and_alphaMinus_lt_top
   · intro h
     obtain ⟨q, -, hq, hcot⟩ := exists_cot_lt_top_of_maskConst_lower_lt_top hu
       (one_pos.trans_le hs).ne' (maskConst_le_maskConst_full.trans_lt h)
-    obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top hg hu hq.ne hcot hs'
+    obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top_of_isStandardGaussianLaw
+      hg hu hq.ne hcot hs'
     obtain ⟨B, hB⟩ := exists_lawNorm_le_mul_of_isStandardGaussianLaw (E := E) hg hu hs
     have hplus := (alphaPlus_le_maskConst_full hu).trans_lt h
     have hminus := (alphaMinus_le_maskConst_full hu).trans_lt h
@@ -131,7 +134,7 @@ theorem maskConst_full_lt_top_iff_alphaPlus_lt_top_and_alphaMinus_lt_top
       (alphaMinus_le_mul_of_lawNorm_le hA hB).trans_lt (by finiteness)⟩
   · rintro ⟨hplus, hminus⟩
     exact (maskConst_full_lt_top_iff_of_isStandardGaussianLaw hg hu hs hs').1
-      ((maskConst_full_le_alphaPlus_mul_alphaMinus_of_symmetricLaw hg.symmetricLaw hs
-        (.inr hminus.ne) (.inl hplus.ne)).trans_lt (ENNReal.mul_lt_top hplus hminus))
+      ((maskConst_full_le_alphaPlus_mul_alphaMinus hg.symmetricLaw hs).trans_lt
+        (ENNReal.mul_lt_top hplus hminus))
 
 end TauCeti.TypeCotype

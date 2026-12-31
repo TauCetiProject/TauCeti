@@ -41,13 +41,6 @@ variable {𝕜 E ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [Opens
   [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
   {μ ν : Measure 𝕜} {p q C : ℝ≥0∞}
 
-/-- A comparison of random norms on all tuples indexed by `Fin n` holds on tuples with any finite
-index type, with the same multiplier. -/
-theorem lawNorm_le_mul_of_forall_fin
-    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ q x ≤ C * lawNorm ν p x) (x : ι → E) :
-    lawNorm μ q x ≤ C * lawNorm ν p x := by
-  simpa only [lawNorm_comp_equiv] using h _ (x ∘ (Fintype.equivFin ι).symm)
-
 /-- **Changing the law and the moment in a double random sum.** If the `q`-th random norm for `μ`
 is at most `C` times the `p`-th random norm for `ν` on all finite tuples, and `p ≤ q`, then the
 double random norms of every array satisfy the same bound with the multiplier `C²`. The moments and

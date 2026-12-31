@@ -132,6 +132,12 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.sum_smul_pi (hν : AEStronglyM
   · filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ hν.ae_eq_mk] with z hz
     exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • x i) (hz i)
 
+/-- The random norm at exponent zero vanishes. -/
+@[simp]
+theorem lawNorm_exponent_zero [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] (x : ι → E) :
+    lawNorm ν 0 x = 0 := by
+  rw [lawNorm_def, eLpNorm_exponent_zero (aestronglyMeasurable_id.sum_smul_pi x)]
+
 /-- A tuple supported at a coordinate whose evaluation map preserves the coefficient law has random
 norm equal to the scalar moment times the norm of its vector. -/
 private theorem lawNorm_eq_of_measurePreserving_eval (hν : AEStronglyMeasurable id ν) {i : ι}

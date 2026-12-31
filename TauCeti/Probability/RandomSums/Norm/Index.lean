@@ -50,6 +50,13 @@ theorem lawNorm_comp_equiv (e : ι ≃ κ) (x : κ → E) :
     e.sum_comp (fun j ↦ z j • x j)
   simpa only [lawNorm_def, Function.comp_def, hsum] using h.symm
 
+/-- A comparison of random norms on all tuples indexed by `Fin n` holds on tuples with any finite
+index type, with the same multiplier. -/
+theorem lawNorm_le_mul_of_forall_fin {μ : Measure 𝕜} {p q C : ℝ≥0∞}
+    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ q x ≤ C * lawNorm ν p x) (x : ι → E) :
+    lawNorm μ q x ≤ C * lawNorm ν p x := by
+  simpa only [lawNorm_comp_equiv] using h _ (x ∘ (Fintype.equivFin ι).symm)
+
 /-- Inserting zero coordinates along an injection preserves the random norm for a probability
 coefficient law. No finiteness of the moment is required. -/
 @[simp]

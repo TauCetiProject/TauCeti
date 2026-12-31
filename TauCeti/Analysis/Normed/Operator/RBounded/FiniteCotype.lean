@@ -35,9 +35,9 @@ estimate for families of operators from `X` to `Y`.
   dominates the R-bound of every family of functionals on `X`, both at second moments, then an
   operator `T` from the supremum space `ι → 𝕜`, with `ι` finite, to `X` which is antilipschitz with
   constant `K` satisfies `√(log (card ι)) ≤ 2 C K ‖T‖`.
-* `TauCeti.RBounded.familyBound_two_lt_top_of_cot_lt_top`: if `X` has finite cotype, every family of
-  operators from `X` to `Y` with finite Gaussian bound has finite R-bound, both at second moments.
-  Here `Y` is arbitrary.
+* `TauCeti.RBounded.familyBound_lt_top_of_cot_lt_top`: if `X` has finite cotype, every family of
+  operators from `X` to `Y` with finite Gaussian bound has finite R-bound at the same moments,
+  for output moment at least one and positive finite input moment. Here `Y` is arbitrary.
 * `TauCeti.RBounded.forall_familyBound_two_lt_top_iff_exists_cot_lt_top`: for a fixed nonzero space
   `Y`, for instance the scalar field, every family of operators from `X` to `Y` with finite Gaussian
   bound has finite R-bound, both at second moments, if and only if `X` has finite cotype.
@@ -182,17 +182,16 @@ private theorem exists_cot_lt_top_of_forall_familyBound_le (hu : IsUnitLaw u)
 /-- **Finite Gaussian bounds give finite R-bounds under finite cotype.** Let `u` be a unit
 probability law and `g` the standard Gaussian law. If `X` has finite cotype `q` for `u`, with
 `q < ∞`, then every family of operators from `X` to `Y` with finite `g`-bound has finite
-`u`-bound, both at second moments. The space `Y` is arbitrary and may be zero, and neither space
-needs to be complete. -/
-theorem familyBound_two_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
-    (hg : IsStandardGaussianLaw g) {q : ℝ≥0∞} (hq : q < ∞)
-    (hcot : TypeCotype.cot X u q q < ∞) {S : Set (X →L[𝕜] Y)} (hS : familyBound g 2 2 S < ∞) :
-    familyBound u 2 2 S < ∞ := by
-  obtain ⟨A, hA⟩ := TypeCotype.exists_lawNorm_le_mul_of_cot_lt_top hg hu hq.ne hcot
-    (s := 2) ENNReal.ofNat_ne_top
-  obtain ⟨B, hB⟩ :=
-    TypeCotype.exists_lawNorm_le_mul_of_isStandardGaussianLaw (E := Y) hg hu one_le_two
-  exact (familyBound_le_mul_of_lawNorm_le (.inr (hg.eLpNorm_id_ne_zero two_ne_zero))
+`u`-bound at the same output moment `p ≥ 1` and input moment `0 < r < ∞`. The space `Y` is
+arbitrary and may be zero, and neither space needs to be complete. -/
+theorem familyBound_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
+    (hg : IsStandardGaussianLaw g) {q p r : ℝ≥0∞} (hq : q < ∞)
+    (hcot : TypeCotype.cot X u q q < ∞) (hp : 1 ≤ p) (hr : r ≠ 0) (hr' : r ≠ ∞)
+    {S : Set (X →L[𝕜] Y)} (hS : familyBound g p r S < ∞) : familyBound u p r S < ∞ := by
+  obtain ⟨A, hA⟩ := TypeCotype.exists_lawNorm_le_mul_of_cot_lt_top_of_isStandardGaussianLaw
+    hg hu hq.ne hcot hr'
+  obtain ⟨B, hB⟩ := exists_lawNorm_le_mul_of_isStandardGaussianLaw (E := Y) hg hu hp
+  exact (familyBound_le_mul_of_lawNorm_le (.inr (hg.eLpNorm_id_ne_zero hr))
     hB hA S).trans_lt (by finiteness)
 
 /-- **Gaussian bounds control R-bounds exactly under finite cotype.** Let `u` be a unit probability
@@ -205,7 +204,7 @@ theorem forall_familyBound_two_lt_top_iff_exists_cot_lt_top [Nontrivial Y] (hu :
     (∀ S : Set (X →L[𝕜] Y), familyBound g 2 2 S < ∞ → familyBound u 2 2 S < ∞) ↔
       ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ TypeCotype.cot X u q q < ∞ := by
   refine ⟨fun h ↦ ?_, fun ⟨q, _, hq, hcot⟩ S hS ↦
-    familyBound_two_lt_top_of_cot_lt_top hu hg hq hcot hS⟩
+    familyBound_lt_top_of_cot_lt_top hu hg hq hcot one_le_two two_ne_zero ENNReal.ofNat_ne_top hS⟩
   have := hg.isProbabilityMeasure
   have := hg.symmetricLaw.isNegInvariant
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)

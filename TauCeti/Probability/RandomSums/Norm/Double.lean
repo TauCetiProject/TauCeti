@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -226,6 +227,28 @@ theorem doubleNorm_ne_top_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1
   ne_top_of_le_ne_top ENNReal.ofReal_ne_top (doubleNorm_le_sum_norm_of_ae_norm_le_one hν x)
 
 end Bounded
+
+/-- An infinite scalar moment makes the double random norm of every nonzero array infinite. -/
+theorem doubleNorm_eq_top {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [IsFiniteMeasure ν]
+    (hν : eLpNorm id s ν = ∞) {x : ι × κ → F} (hx : x ≠ 0) : doubleNorm ν s x = ∞ := by
+  have hs : s ≠ 0 := by
+    rintro rfl
+    simp [eLpNorm_exponent_zero aestronglyMeasurable_id] at hν
+  obtain ⟨⟨i, j⟩, hij⟩ := Function.ne_iff.mp hx
+  have hi : (fun k ↦ x (i, k)) ≠ 0 := fun h ↦ hij (congrFun h j)
+  rw [doubleNorm_eq_eLpNorm_lawNorm_left]
+  by_contra hfin
+  -- Almost every column combination must vanish, contradicting the nonzero row.
+  have hrow : lawNorm ν s (fun k ↦ x (i, k)) = 0 := by
+    rw [lawNorm_def]
+    refine eLpNorm_eq_zero_of_ae_zero ?_
+    filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hs hfin] with w hw
+    have hz : (fun l ↦ ∑ k, w k • x (l, k)) = 0 := by
+      by_contra h
+      exact hw.ne (lawNorm_eq_top hν h)
+    exact congrFun hz i
+  exact ENNReal.zero_ne_top (hrow.symm.trans (lawNorm_eq_top hν hi))
 
 end NormedField
 
