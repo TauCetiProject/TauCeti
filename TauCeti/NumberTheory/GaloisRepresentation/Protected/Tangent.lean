@@ -132,19 +132,13 @@ theorem forall_adZeroRepresentation_apply_eq_self_iff
     rw [← hb, ← adZeroRepresentation_apply_eq_self_iff]
     exact hX φ
   · rintro ⟨b, hb, hqb⟩
-    let : MulAction (Field.absoluteGaloisGroup K) (LinearMap.ker (traceLinearMap (Fin 2) k k)) :=
-      MulAction.compHom _ (adZeroRepresentation ρ)
-    have hs (σ : Field.absoluteGaloisGroup K) (Y : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
-        σ • Y = adZeroRepresentation ρ σ Y := by
-      rw [MulAction.compHom_smul_def, Module.End.smul_def]
-    -- The stabilizer of `X` contains the open subgroup `ρ.ker`, so it is open and hence closed.
-    have hker : ρ.ker ≤ MulAction.stabilizer _ X := fun σ hσ ↦ MulAction.mem_stabilizer_iff.2 <|
-      smul_eq_self_of_mem_ker_of_adZeroRepresentation Function.injective_id hs hσ X
-    have hX := Subgroup.isClosed_of_isOpen _ <|
-      Subgroup.isOpen_mono hker (by rw [MonoidHom.coe_ker]; exact hc {1})
-    simp only [← hs] at hI ⊢
-    refine hφ.smul_eq_self_of_forall_mem_inertiaSubgroup hX (hI.2 ⟨b, hb⟩) ?_
-    rw [hs, adZeroRepresentation_apply_eq_self_iff, hb]
+    -- The elements fixing `X` are the preimage under the locally constant `ρ` of a set, so they
+    -- form a closed set.
+    have hX : IsClosed {σ | adZeroRepresentation ρ σ X = X} := by
+      simp_rw [adZeroRepresentation_apply_eq_self_iff]
+      exact isOpen_compl_iff.1 (hc {g : GL (Fin 2) k | Commute (g : Matrix (Fin 2) (Fin 2) k) X}ᶜ)
+    refine hφ.apply_eq_self_of_forall_mem_inertiaSubgroup hX (hI.2 ⟨b, hb⟩) ?_
+    rw [adZeroRepresentation_apply_eq_self_iff, hb]
     exact (hφX b).2 hqb
 
 end NormalForm

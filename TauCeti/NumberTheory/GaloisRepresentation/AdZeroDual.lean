@@ -9,7 +9,12 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
 public import TauCeti.RepresentationTheory.OfGL.TraceDual
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Cardinality
+public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
+import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Group.Hom.Instances
+import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
 /-!
 # The Kummer self-duality of `ad⁰ ρ` when `μ_p ⊂ K`
@@ -27,6 +32,11 @@ M ≅ Hom(M, μ_p),   m ↦ (m' ↦ ζ ^ ⟨ψ m, ψ m'⟩),
 
 the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self-dual.
 
+Over a nonarchimedean local field `K`, with `M` discrete, local duality and this self-duality give
+`#H²(K, M) = #H⁰(K, Hom(M, μ_p)) = #H⁰(K, M)`, and when moreover `K` is a finite extension of `ℚ_ℓ`
+with `ℓ ≠ p`, Tate's local Euler characteristic formula gives `#H¹(K, M) = #H⁰(K, M) ^ 2`. Only the
+computation of `H⁰` then depends on `ρ`.
+
 ## Main definitions
 
 * `TauCeti.adZeroKummerDual hψ hζ`: the equivariant map `M → Hom(M, μ_p)` above, defined for any
@@ -36,6 +46,13 @@ the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self
 
 * `TauCeti.adZeroKummerDual_bijective`: it is bijective when `k` is finite and `n` is nonzero in
   `k`.
+* `TauCeti.natCard_H2_eq_natCard_H0_of_adZeroRepresentation` and
+  `TauCeti.natCard_H1_eq_natCard_H0_sq_of_adZeroRepresentation`: over a local field,
+  `#H²(K, M) = #H⁰(K, M)` and `#H¹(K, M) = #H⁰(K, M) ^ 2`.
+
+## References
+
+* J. S. Milne, *Arithmetic Duality Theorems*, second edition, Theorems I.2.6 and I.2.8.
 -/
 
 public section
@@ -108,5 +125,61 @@ theorem adZeroKummerDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card
   exact (Function.Bijective.of_comp_iff' (InternalHom.toAddMonoidHomAddEquiv _ _ _).bijective _).1 h
 
 end Field
+
+end TauCeti
+
+/-! ### The local cohomology of `ad⁰ ρ` -/
+
+open scoped ValuativeRel
+
+namespace TauCeti
+
+open ContCohomology
+
+variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {p : ℕ} [Fact p.Prime] {n : Type*} [Fintype n] [DecidableEq n]
+  {k : Type*} [Field k] [Finite k] [CharP k p]
+  {ρ : Field.absoluteGaloisGroup K →* GL n k}
+  {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+  {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
+  (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+    ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+  (hn : (Fintype.card n : k) ≠ 0)
+
+include hψ hn
+
+/-- **`H²` of `ad⁰ ρ` over a local field containing `μ_p`.** For `K` a nonarchimedean local field
+containing the `p`-th roots of unity, a finite field `k` of characteristic `p`, a matrix size `n`
+nonzero in `k` and a discrete `G_K`-module `M ≅ ad⁰ ρ`, the groups `H²(K, M)` and `H⁰(K, M)` have
+the same size: local duality gives `#H²(K, M) = #H⁰(K, Hom(M, μ_p))`, and the trace form gives
+`M ≅ Hom(M, μ_p)`. -/
+theorem natCard_H2_eq_natCard_H0_of_adZeroRepresentation [HasEnoughRootsOfUnity K p] :
+    Nat.card (H2 (AbsoluteGaloisGroup K) M) = Nat.card (H0 (AbsoluteGaloisGroup K) M) := by
+  have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K p
+  have := hζ.neZero'
+  let := ZMod.algebra k p
+  rw [ClassFieldTheory.natCard_H2_eq_natCard_H0_internalHom (NeZero.ne (p : K)).isUnit M
+      (Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective (CharP.cast_eq_zero k p)
+        (f := ψ.toAddMonoidHom) ψ.injective),
+    ← Nat.card_congr (Equiv.ofBijective _
+      (explicitCoeff0_bijective _ _ (adZeroKummerDual_bijective hψ hζ hn)))]
+
+/-- **`H¹` of `ad⁰ ρ` over a finite extension of `ℚ_ℓ` containing `μ_p`.** For `K` a finite
+extension of `ℚ_ℓ` containing the `p`-th roots of unity, a finite field `k` of characteristic `p`
+prime to `ℓ`, a matrix size `n` nonzero in `k` and a discrete `G_K`-module `M ≅ ad⁰ ρ`, the group
+`H¹(K, M)` has `#H⁰(K, M) ^ 2` elements, by Tate's local Euler characteristic formula and
+`TauCeti.natCard_H2_eq_natCard_H0_of_adZeroRepresentation`. -/
+theorem natCard_H1_eq_natCard_H0_sq_of_adZeroRepresentation (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] (hp : p.Coprime (ringChar 𝓀[K])) [HasEnoughRootsOfUnity K p] :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) = Nat.card (H0 (AbsoluteGaloisGroup K) M) ^ 2 := by
+  have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
+  have := charP_residueField K ℓ
+  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
+  rw [ClassFieldTheory.natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero ℓ hℓp M
+      (Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective (CharP.cast_eq_zero k p)
+        (f := ψ.toAddMonoidHom) ψ.injective),
+    natCard_H2_eq_natCard_H0_of_adZeroRepresentation hψ hn, sq]
 
 end TauCeti

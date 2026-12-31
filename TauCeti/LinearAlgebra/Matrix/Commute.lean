@@ -17,6 +17,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
 -- Non-public: the entry equations are rearranged by `linear_combination`, in the proofs only.
 import Mathlib.Tactic.LinearCombination
+-- Non-public: polarized Cayley–Hamilton computes the trace-zero commutant, in the proofs only.
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # The commutant of a `2 × 2` matrix
@@ -62,8 +64,10 @@ The commutant computation is what determines the centralizers of elements of `GL
   entry of `M` is invertible, the coefficients `a` and `b` are explicit linear functions of the
   first column of the commuting matrix.
 * `TauCeti.two_smul_sub_scalar_trace_sq_eq_scalar_discr`: `(2 • M - tr M) ^ 2 = disc M`, and
-  `TauCeti.commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero`: when `disc M` is a unit, a
-  trace-zero matrix commutes with `M` exactly when it is a multiple of `2 • M - tr M`.
+  `IsUnit.commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero`: when `disc M` is a unit, a
+  trace-zero matrix commutes with `M` exactly when it is a multiple of `2 • M - tr M`. These
+  multiples are distinct when `disc M` is cancellable
+  (`IsRightRegular.smul_two_smul_sub_scalar_trace_injective`).
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
@@ -161,46 +165,6 @@ theorem two_smul_sub_scalar_trace_sq_eq_scalar_discr :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-/-- **The trace-zero commutant of a `2 × 2` matrix with invertible discriminant** is the line
-spanned by `2 • M - tr M`, over any commutative ring. Over a field the hypothesis says that the
-characteristic roots of `M` are distinct; then the commutant of `M` is the plane `R[M]`, which
-meets the trace-zero matrices in a line even in characteristic `2`, where `2 • M - tr M` is the
-nonzero scalar `tr M`.
-
-The hypothesis is necessary: for `M = 1` the discriminant is `0` and every trace-zero matrix
-commutes with `M`, while `2 • M - tr M = 0`. -/
-theorem commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero (hM : IsUnit M.discr)
-    (hN : N.trace = 0) :
-    Commute M N ↔ ∃ c : R, N = c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨u, hu⟩ := hM.exists_left_inv
-    obtain ⟨h1, h2, h3⟩ := commute_fin_two_iff_entries.mp h
-    rw [discr_fin_two, trace_fin_two, det_fin_two] at hu
-    rw [trace_fin_two] at hN
-    -- The coefficient is `((M 0 0 - M 1 1) * N 0 0 + 2 * M 0 1 * N 1 0) / disc M`.
-    refine ⟨u * ((M 0 0 - M 1 1) * N 0 0 + 2 * M 0 1 * N 1 0), ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [trace_fin_two]
-    · linear_combination (-N 0 0) * hu + 2 * u * M 0 1 * h3 + 2 * u * M 0 1 * M 1 0 * hN
-    · linear_combination (-N 0 1) * hu - u * (M 0 0 - M 1 1) * h2 -
-        u * (M 0 0 - M 1 1) * M 0 1 * hN - 4 * u * M 0 1 * h1
-    · linear_combination (-N 1 0) * hu - u * (M 0 0 - M 1 1) * h3 -
-        u * (M 0 0 - M 1 1) * M 1 0 * hN
-    · linear_combination N 0 0 * hu - 2 * u * M 0 1 * h3 + (1 - 2 * u * M 0 1 * M 1 0) * hN
-  · rintro ⟨c, rfl⟩
-    exact ((((Commute.refl M).smul_right 2).sub_right
-      (Matrix.scalar_commute _ (Commute.all _) M).symm)).smul_right c
-
-/-- The multiples of `2 • M - tr M` are distinct when the discriminant of `M` is invertible. -/
-theorem smul_two_smul_sub_scalar_trace_injective (hM : IsUnit M.discr) :
-    Function.Injective fun c : R ↦ c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
-  intro c c' h
-  -- Multiply by `2 • M - tr M`, whose square is the invertible scalar `disc M`.
-  have h' := congrArg (fun X ↦ X * ((2 : R) • M - Matrix.scalar (Fin 2) M.trace)) h
-  simp only [smul_mul_assoc, ← sq, two_smul_sub_scalar_trace_sq_eq_scalar_discr] at h'
-  have h00 : c * M.discr = c' * M.discr := by simpa using congrFun (congrFun h' 0) 0
-  exact hM.mul_left_injective h00
-
 end CommRing
 
 section Field
@@ -233,6 +197,53 @@ theorem commute_fin_two_iff (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
 end Field
 
 end TauCeti
+
+namespace IsUnit
+
+variable {R : Type*} [CommRing R] {M N : Matrix (Fin 2) (Fin 2) R}
+
+/-- **The trace-zero commutant of a `2 × 2` matrix with invertible discriminant** is the line
+spanned by `2 • M - tr M`, over any commutative ring. Over a field the hypothesis says that the
+characteristic roots of `M` are distinct; then the commutant of `M` is the plane `R[M]`, which
+meets the trace-zero matrices in a line even in characteristic `2`, where `2 • M - tr M` is the
+nonzero scalar `tr M`.
+
+The hypothesis is necessary: for `M = 1` the discriminant is `0` and every trace-zero matrix
+commutes with `M`, while `2 • M - tr M = 0`. -/
+theorem commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero (hM : IsUnit M.discr)
+    (hN : N.trace = 0) :
+    Commute M N ↔ ∃ c : R, N = c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
+  set T := (2 : R) • M - Matrix.scalar (Fin 2) M.trace
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨u, hu⟩ := hM.exists_left_inv
+    -- Polarized Cayley–Hamilton and `M N = N M` give `T N = tr (M N)`; multiply by `T`, whose
+    -- square is the scalar `disc M`.
+    have hTN : T * N = (M * N).trace • (1 : Matrix (Fin 2) (Fin 2) R) := by
+      have hpol := mul_add_mul_eq_fin_two M N
+      rw [← h.eq, hN, zero_smul, add_zero, mul_zero, sub_zero, ← two_smul R] at hpol
+      simp only [T, sub_mul, smul_mul_assoc, hpol, Matrix.scalar_apply, ← smul_eq_diagonal_mul]
+      abel
+    have hT : T ^ 2 * N = (M * N).trace • T := by rw [sq, mul_assoc, hTN, mul_smul_comm, mul_one]
+    rw [TauCeti.two_smul_sub_scalar_trace_sq_eq_scalar_discr, Matrix.scalar_apply,
+      ← smul_eq_diagonal_mul] at hT
+    refine ⟨u * (M * N).trace, ?_⟩
+    rw [mul_smul, ← hT, smul_smul, hu, one_smul]
+  · rintro ⟨c, rfl⟩
+    exact ((((Commute.refl M).smul_right 2).sub_right
+      (Matrix.scalar_commute _ (Commute.all _) M).symm)).smul_right c
+
+end IsUnit
+
+/-- The multiples of `2 • M - tr M` are distinct when the discriminant of `M` is cancellable, for
+instance invertible. -/
+theorem IsRightRegular.smul_two_smul_sub_scalar_trace_injective {R : Type*} [CommRing R]
+    {M : Matrix (Fin 2) (Fin 2) R} (hM : IsRightRegular M.discr) :
+    Function.Injective fun c : R ↦ c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
+  intro c c' h
+  -- Multiply by `2 • M - tr M`, whose square is the scalar `disc M`.
+  have h' := congrArg (fun X ↦ X * ((2 : R) • M - Matrix.scalar (Fin 2) M.trace)) h
+  simp only [smul_mul_assoc, ← sq, TauCeti.two_smul_sub_scalar_trace_sq_eq_scalar_discr] at h'
+  exact hM (by simpa using congrFun (congrFun h' 0) 0)
 
 namespace Matrix
 
