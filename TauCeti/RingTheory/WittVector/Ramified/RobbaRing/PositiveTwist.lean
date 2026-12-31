@@ -156,9 +156,9 @@ private theorem of_comp_zpow_smul_mulVec {s t : ℝ} (ht : 0 < t) (h : t ≤ s) 
   simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul, map_mul,
     of_puncturedDiscUniformizer_zpow, hi]
 
-/-- The Frobenius `x ↦ π ^ n V φ(x)` enlarges the punctured disc on which a vector is defined by a
-factor `q`: every vector over `B_(0,t]` is the image of a vector over `B_(0,q t]`, if `V` is an
-invertible matrix over a larger disc. -/
+/-- Taking a preimage under the twisted Frobenius `x ↦ π ^ n V φ(x)` enlarges the punctured disc on
+which a vector is defined: every vector over `B_(0,t]` is the image of a vector over `B_(0,q t]`, if
+`V` is an invertible matrix over a disc with exponents in `(0, s]` for some `s ≥ t`. -/
 private theorem exists_zpow_smul_mulVec_frobeniusEquiv_eq {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
     (hqt : 0 < q * t) (h : t ≤ s) (V : GL κ (D s)) (n : ℤ) (y : κ → D t) :
     ∃ x : κ → D (q * t), uniformizer hpow hπ hc ^ n •

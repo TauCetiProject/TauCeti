@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMon
 
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -58,7 +59,7 @@ the finite sums of monomials `πⁱ [a]`
   splitting of a function on the boundary circle.
 * `TauCeti.RamifiedWittVector.exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
   same splitting with a choice of the threshold for which `ρ a` and `φ b` are small on the scales
-  `w ^ (-n)` and `w ^ n`, for `w < 1`.
+  `w ^ (-n)` and `w ^ n`, for `0 < w < 1`.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`: up to a
   small error, a function of norm less than one on the boundary circle is the sum of `π` times a
   bounded vector and of `ρ v - πᵉ φ v`, if the `q`-th power map of `A` is surjective.
@@ -208,27 +209,6 @@ theorem exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {δ : ℝ} (hδ
   · rwa [boundaryRestrict_apply]
   · rwa [map_neg, norm_neg, boundaryFrobenius_apply, norm_intervalRingFrobenius]
 
-/-- The choice of the threshold `δ` for the splitting of functions on the boundary circle: both
-error terms are smaller than the scale `w` allows by a factor `θ < 1`. -/
-private theorem exists_rpow_le {p w : ℝ} (hp : 1 < p) (hr : 0 < r) (hw : 0 < w) (hw1 : w < 1) :
-    ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ < 1 ∧ w * δ ^ (r / p - r) ≤ θ ∧ δ ^ (p * r - r) ≤ θ * w := by
-  have : 0 < p := one_pos.trans hp
-  have : 0 < p - 1 := sub_pos.2 hp
-  refine ⟨w ^ ((p + 1) / (2 * (p - 1)) / r), w ^ ((p - 1) / (2 * p)), by positivity, by positivity,
-    Real.rpow_lt_one hw.le hw1 (by positivity), le_of_eq ?_, ?_⟩
-  · have h1 : (p + 1) / (2 * (p - 1)) / r * (r / p - r) = (p - 1) / (2 * p) - 1 := by
-      field_simp
-      ring
-    rw [← Real.rpow_mul hw.le, h1, Real.rpow_sub_one hw.ne', mul_div_cancel₀ _ hw.ne']
-  · rw [← Real.rpow_mul hw.le, ← Real.rpow_add_one hw.ne']
-    refine Real.rpow_le_rpow_of_exponent_ge hw hw1.le ?_
-    have h1 : (p + 1) / (2 * (p - 1)) / r * (p * r - r) = (p - 1) / 2 + 1 := by
-      field_simp
-      ring
-    rw [h1]
-    gcongr
-    linarith
-
 variable (hpow hπ hc hr) in
 /-- **Splitting a function on the boundary circle at the scales `w ^ n`.** For `0 < w < 1` there is
 `θ < 1` such that for every `n`, every function `y` on the circle is a sum `φ a + ρ b`, where
@@ -242,9 +222,21 @@ theorem exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {w : ℝ
       w ^ n * ‖boundaryRestrict hpow hπ hc hr a‖ ≤ θ ^ n * ‖y‖ ∧
       ‖boundaryFrobenius hpow hπ hc hr b‖ ≤ (θ * w) ^ n * ‖y‖ ∧
       ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖ := by
-  obtain ⟨δ, θ, hδ, hθ0, hθ, h₁, h₂⟩ := exists_rpow_le
-    (Nat.one_lt_cast.2 (Finite.one_lt_card (α := ResidueField O))) hr hw hw1
-  refine ⟨θ, hθ0, hθ, fun n ↦ ⟨max (max ((δ ^ n) ^ (r / q - r)) 1) (max 1 ((δ ^ n) ^ (q * r - r))),
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have : (0 : ℝ) < q := one_pos.trans hq
+  -- Choose the threshold `δ` such that both error terms are smaller than the scale `w` allows.
+  obtain ⟨δ, hδ, h₂, h₁⟩ := Real.exists_rpow_lt_and_lt_rpow hw hw1 (a := r - r / q)
+    (b := q * r - r) (sub_pos.2 (lt_mul_of_one_lt_left hr hq)) (by
+      have : r - r / q = (q * r - r) / q := by field_simp
+      rw [this]
+      exact div_lt_self (sub_pos.2 (lt_mul_of_one_lt_left hr hq)) hq)
+  have h₁' : w * δ ^ (r / q - r) < 1 := by
+    rwa [← neg_sub r, Real.rpow_neg hδ.le, ← div_eq_mul_inv, div_lt_one (by positivity)]
+  obtain ⟨θ, hθ, hθ1⟩ := exists_between (max_lt h₁' ((div_lt_one hw).2 h₂))
+  have hθ0 : 0 < θ := (by positivity : 0 < w * δ ^ (r / q - r)).trans (max_lt_iff.1 hθ).1
+  replace h₁ : w * δ ^ (r / q - r) ≤ θ := (max_lt_iff.1 hθ).1.le
+  replace h₂ : δ ^ (q * r - r) ≤ θ * w := ((div_lt_iff₀ hw).1 (max_lt_iff.1 hθ).2).le
+  refine ⟨θ, hθ0, hθ1, fun n ↦ ⟨max (max ((δ ^ n) ^ (r / q - r)) 1) (max 1 ((δ ^ n) ^ (q * r - r))),
     by positivity, fun y ↦ ?_⟩⟩
   obtain ⟨a, b, h, ha, hb, ha', hb'⟩ :=
     exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le (pow_pos hδ n) y

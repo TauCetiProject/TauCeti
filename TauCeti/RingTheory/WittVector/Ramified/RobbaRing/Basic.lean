@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
+import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
+import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FilteredColimits
 
 /-!
 # The relative Robba ring
@@ -281,23 +284,22 @@ theorem map_uniformizer_inv {G : Type*} [FunLike G R R'] [AlgHomClass G O R R'] 
 
 end Uniformizer
 
+open CategoryTheory Limits in
 /-- **An invertible matrix over `ℛ` is an invertible matrix over some punctured disc.** -/
 theorem exists_generalLinearGroupMap_of_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (U : GL κ R) :
     ∃ (r : ℝ) (hr : 0 < r) (V : GL κ (D r)),
       Matrix.GeneralLinearGroup.map (of hpow hπ hc hr : D r →+* R) V = U := by
-  -- The entries of the matrix and of its inverse are functions on a common disc.
-  obtain ⟨r, hr, V, hV⟩ := exists_lift fun k : Bool × κ × κ ↦
-    (cond k.1 U.val U⁻¹.val : Matrix κ κ R) k.2.1 k.2.2
-  have hinj : Function.Injective fun V : Matrix κ κ (D r) ↦ V.map (of hpow hπ hc hr) :=
-    Matrix.map_injective (of_injective hr)
-  have hU : (Matrix.of fun i j ↦ V (true, i, j)).map (of hpow hπ hc hr) = U.val :=
-    Matrix.ext fun i j ↦ hV (true, i, j)
-  have hU' : (Matrix.of fun i j ↦ V (false, i, j)).map (of hpow hπ hc hr) = U⁻¹.val :=
-    Matrix.ext fun i j ↦ hV (false, i, j)
-  refine ⟨r, hr, ⟨.of fun i j ↦ V (true, i, j), .of fun i j ↦ V (false, i, j), hinj ?_, hinj ?_⟩,
-    Units.ext hU⟩
-  · simp only [Matrix.map_mul, hU, hU', U.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
-  · simp only [Matrix.map_mul, hU, hU', U.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+  -- As a ring, `ℛ` is the filtered colimit of the rings `B_(0,r]`, to which descent applies.
+  have := preservesFilteredColimitsOfSize_shrink.{0, _, 0, _} (forget₂ (CommAlgCat Wᵇ) CommRingCat)
+  have := preservesFilteredColimitsOfSize_shrink.{0, _, 0, _} (forget₂ CommRingCat RingCat)
+  have hlim := isColimitOfPreserves (forget₂ CommRingCat RingCat) <|
+    isColimitOfPreserves (forget₂ (CommAlgCat Wᵇ) CommRingCat) <|
+      CommAlgCat.directLimitIsColimit (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
+        (extendedRobbaTransition hpow hπ hc)
+  obtain ⟨i, V, hV⟩ := hlim.exists_generalLinearGroup_lift_ringCat U
+  -- The forgetful functors keep the carriers and the functions, so the leg of the colimit cocone at
+  -- `i` is the inclusion `of`, and both sides apply it to the entries.
+  exact ⟨_, (ofDual i).property, V, hV⟩
 
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
