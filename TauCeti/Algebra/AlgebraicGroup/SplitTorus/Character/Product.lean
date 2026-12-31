@@ -156,6 +156,14 @@ theorem prodTorusLatticeEquiv_symm_apply_none (χ : ULift.{u} (Fin n) →₀ ℤ
     φ.prodTorusLatticeEquiv.symm χ none = (φ.symm χ).2 := by
   simp [prodTorusLatticeEquiv]
 
+/-- Additive maps of standard lattices with the same values give the same map of character groups. -/
+private theorem ofHom_toMultiplicative_congr {a b : ℕ}
+    {f g : (ULift.{u} (Fin a) →₀ ℤ) →+ (ULift.{u} (Fin b) →₀ ℤ)} (h : ∀ χ, f χ = g χ) :
+    (FGCommGrpCat.ofHom f.toMultiplicative :
+      characterGroup (ULift.{u} (Fin a)) ⟶ characterGroup (ULift.{u} (Fin b))) =
+        FGCommGrpCat.ofHom g.toMultiplicative := by
+  rw [AddMonoidHom.ext h]
+
 /-- The character map of the embedding of `S k` in `(∏ k, S k) × 𝔾ₘᵐ`. -/
 @[simp]
 theorem piProjection_prodTorusLatticeEquiv_some (k : κ) :
@@ -163,10 +171,8 @@ theorem piProjection_prodTorusLatticeEquiv_some (k : κ) :
       FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
         (((Pi.evalAddMonoidHom (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k).comp
           (AddMonoidHom.fst _ _)).comp φ.symm.toAddMonoidHom)) := by
-  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
-  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
-  exact (piProjection_ofAdd φ.prodTorusLatticeEquiv (some k) χ).trans
-    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_symm_apply_some φ χ k))
+  rw [piProjection]
+  exact ofHom_toMultiplicative_congr fun χ ↦ by simp
 
 /-- The character map of the embedding of `𝔾ₘᵐ` in `(∏ k, S k) × 𝔾ₘᵐ`. -/
 @[simp]
@@ -174,10 +180,8 @@ theorem piProjection_prodTorusLatticeEquiv_none :
     piProjection φ.prodTorusLatticeEquiv none =
       FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
         ((AddMonoidHom.snd _ _).comp φ.symm.toAddMonoidHom)) := by
-  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
-  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
-  exact (piProjection_ofAdd φ.prodTorusLatticeEquiv none χ).trans
-    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_symm_apply_none φ χ))
+  rw [piProjection]
+  exact ofHom_toMultiplicative_congr fun χ ↦ by simp
 
 variable [DecidableEq κ]
 
@@ -202,10 +206,9 @@ theorem piInclusion_prodTorusLatticeEquiv_some (k : κ) :
       FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative (φ.toAddMonoidHom.comp
         ((AddMonoidHom.inl _ _).comp
           (AddMonoidHom.single (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k)))) := by
-  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
-  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
-  exact (piInclusion_ofAdd φ.prodTorusLatticeEquiv (some k) χ).trans
-    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_single_some φ k χ))
+  rw [piInclusion]
+  exact ofHom_toMultiplicative_congr fun χ ↦ by
+    simpa using φ.prodTorusLatticeEquiv_single_some k χ
 
 /-- The character map of the projection of `(∏ k, S k) × 𝔾ₘᵐ` to `𝔾ₘᵐ`. -/
 @[simp]
@@ -213,9 +216,8 @@ theorem piInclusion_prodTorusLatticeEquiv_none :
     piInclusion φ.prodTorusLatticeEquiv none =
       FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative (φ.toAddMonoidHom.comp
         (AddMonoidHom.inr _ _))) := by
-  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
-  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
-  exact (piInclusion_ofAdd φ.prodTorusLatticeEquiv none χ).trans
-    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_single_none φ χ))
+  rw [piInclusion]
+  exact ofHom_toMultiplicative_congr fun χ ↦ by
+    simpa using φ.prodTorusLatticeEquiv_single_none χ
 
 end AddEquiv

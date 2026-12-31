@@ -263,6 +263,30 @@ theorem prodTorus_coweightMap_apply (y : N₂ × U') :
 theorem prodTorus_indexEquiv : (e.prodTorus p q f).indexEquiv = e.indexEquiv :=
   indexEquiv_ofWeightEquiv ..
 
+variable (P) in
+/-- The identities of a root pairing and of a torus give the identity of the product. -/
+@[simp]
+theorem prodTorus_id : (Equiv.id P).prodTorus p p (.refl R T) = Equiv.id (P.prodTorus p) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
+/-- The equivalence given by the inverses of an equivalence of root pairings and of an isomorphism
+of tori is the inverse of the equivalence of the products. -/
+@[simp]
+theorem prodTorus_symm :
+    (Equiv.symm _ _ e).prodTorus q p f.symm = Equiv.symm _ _ (e.prodTorus p q f) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
+/-- The equivalence given by composites of equivalences of root pairings and of isomorphisms of tori
+is the composite of the equivalences of the products. This is not a simp lemma: the pairing `q` of
+the torus in the middle does not occur on its left-hand side. -/
+theorem prodTorus_comp {ι₃ M₃ N₃ V V' : Type*} [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] [AddCommGroup V] [Module R V] [AddCommGroup V'] [Module R V']
+    {S : RootPairing ι₃ R M₃ N₃} (s : V →ₗ[R] V' →ₗ[R] R) [s.IsPerfPair] (g : Q.Equiv S)
+    (f' : U ≃ₗ[R] V) :
+    (Equiv.comp g e).prodTorus p s (f.trans f') =
+      Equiv.comp (g.prodTorus q s f') (e.prodTorus p q f) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
 end Equiv
 
 /-! ### Orthogonal sums with a torus as one factor -/
