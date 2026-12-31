@@ -11,6 +11,7 @@ public import TauCeti.ModelTheory.OMinimal.RealExpansion
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 import TauCeti.ModelTheory.OMinimal.CurveSelection
+import TauCeti.ModelTheory.OMinimal.OrderedGroup
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.Connected.OverlapChain
 import TauCeti.Topology.Order.ExtendIoo
@@ -39,6 +40,8 @@ Over `ℝ`, the connected-definable-set results are exported directly in the nam
 * `TauCeti.OMinimalStructure.isDefinablePath_def`: defining equivalence for `IsDefinablePath`.
 * `TauCeti.OMinimalStructure.IsDefinablePath.mono`: enlarging the target set preserves definable
   paths.
+* `TauCeti.OMinimalStructure.IsDefinablePath.map`: pushing forward a definable path along a
+  continuous definable map yields a definable path.
 * `TauCeti.OMinimalStructure.isDefinablePath_const`: constant paths are definable paths.
 * `TauCeti.OMinimalStructure.IsDefinablePath.symm`: reversing a definable path preserves
   definability when addition is definable.
@@ -118,6 +121,15 @@ theorem IsDefinablePath.mono {C D : Set (Fin n → R)} {a b : Fin n → R}
     S.IsDefinablePath D a b γ :=
   ⟨hγ.1, hγ.2.1, hγ.2.2.1.mono_right hCD, hγ.2.2.2⟩
 
+/-- Pushing forward a definable path along a continuous definable map yields a definable path. -/
+theorem IsDefinablePath.map {m : ℕ} {C : Set (Fin n → R)} {D : Set (Fin m → R)}
+    {f : (Fin n → R) → Fin m → R} {a b : Fin n → R} {γ : R → Fin n → R}
+    (hγ : S.IsDefinablePath C a b γ) (hf : S.DefinableMapOn f C) (hfc : ContinuousOn f C)
+    (hmaps : MapsTo f C D) :
+    S.IsDefinablePath D (f a) (f b) (f ∘ γ) :=
+  ⟨hf.comp hγ.1 (fun _ ht => hγ.2.2.1 ht), hfc.comp hγ.2.1 hγ.2.2.1,
+    hmaps.comp hγ.2.2.1, congrArg f hγ.2.2.2.1, congrArg f hγ.2.2.2.2⟩
+
 /-- The constant path at a point of `C` is a definable path in `C`. -/
 theorem isDefinablePath_const (S : OMinimalStructure R) {C : Set (Fin n → R)}
     {a : Fin n → R} (ha : a ∈ C) : S.IsDefinablePath C a a (fun _ => a) :=
@@ -159,60 +171,62 @@ theorem IsDefinablePath.symm {R : Type*} [AddGroup R] [One R] [LinearOrder R]
 
 /-- Concatenating two definable paths with matching endpoints yields a definable path when addition
 is definable. -/
-theorem IsDefinablePath.trans {R : Type*} [DivisionRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [TopologicalSpace R] [OrderClosedTopology R] [ContinuousAdd R]
-    {S : OMinimalStructure R} {n : ℕ} {C : Set (Fin n → R)} {a b c : Fin n → R}
-    {γ₁ γ₂ : R → Fin n → R} (h₁ : S.IsDefinablePath C a b γ₁)
+theorem IsDefinablePath.trans {R : Type*} [AddCommGroup R] [One R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [ZeroLEOneClass R] [TopologicalSpace R] [OrderClosedTopology R]
+    [ContinuousAdd R] {S : OMinimalStructure R} {n : ℕ} {C : Set (Fin n → R)}
+    {a b c : Fin n → R} {γ₁ γ₂ : R → Fin n → R} (h₁ : S.IsDefinablePath C a b γ₁)
     (h₂ : S.IsDefinablePath C b c γ₂) (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) :
     S.IsDefinablePath C a c
-      (fun t => if t ≤ (2 : R)⁻¹ then γ₁ (2 * t) else γ₂ (2 * t - 1)) := by
-  let γ : R → Fin n → R := fun t => if t ≤ (2 : R)⁻¹ then γ₁ (2 * t) else γ₂ (2 * t - 1)
-  have hhalf_pos : (0 : R) ≤ (2 : R)⁻¹ := inv_nonneg.2 zero_le_two
-  have hhalf_le : (2 : R)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ one_le_two
-  have htwo_mul_inv : (2 : R) * (2 : R)⁻¹ = 1 := mul_inv_cancel₀ two_ne_zero
-  have hm₁ : MapsTo (fun t : R => 2 * t) (Icc 0 (2 : R)⁻¹) (Icc 0 1) := fun t ht =>
-    ⟨mul_nonneg zero_le_two ht.1,
-      (mul_le_mul_of_nonneg_left ht.2 zero_le_two).trans_eq htwo_mul_inv⟩
-  have hm₂ : MapsTo (fun t : R => 2 * t - 1) (Icc (2 : R)⁻¹ 1) (Icc 0 1) := fun t ht =>
-    ⟨sub_nonneg.2 (htwo_mul_inv.symm.trans_le (mul_le_mul_of_nonneg_left ht.1 zero_le_two)),
-      sub_le_iff_le_add.2 (by
-        rw [one_add_one_eq_two]
-        exact (mul_le_mul_of_nonneg_left ht.2 zero_le_two).trans_eq (mul_one 2))⟩
+      (fun t => if t + t ≤ 1 then γ₁ (t + t) else γ₂ (t + t - 1)) := by
+  obtain ⟨m, hm⟩ := exists_nsmul_eq_of_definable_add hadd two_ne_zero (1 : R)
+  rw [two_nsmul] at hm
+  have hle (t : R) : t + t ≤ 1 ↔ t ≤ m :=
+    ⟨fun h => le_of_not_gt fun hmt => not_lt_of_ge h (hm ▸ add_lt_add hmt hmt),
+      fun h => (add_le_add h h).trans_eq hm⟩
+  have hm0 : 0 ≤ m := (hle 0).1 (by simp)
+  have hm1 : m ≤ 1 := by simpa [hm] using add_le_add_right hm0 m
+  let γ : R → Fin n → R := fun t => if t + t ≤ 1 then γ₁ (t + t) else γ₂ (t + t - 1)
+  have hγ_eq : γ = fun t => if t ≤ m then γ₁ (t + t) else γ₂ (t + t - 1) :=
+    funext fun t => by simp only [γ, hle]
+  have hm₁ : MapsTo (fun t : R => t + t) (Icc 0 m) (Icc 0 1) := fun t ht =>
+    ⟨add_nonneg ht.1 ht.1, (hle t).2 ht.2⟩
+  have hm₂ : MapsTo (fun t : R => t + t - 1) (Icc m 1) (Icc 0 1) := fun t ht =>
+    ⟨sub_nonneg.2 (hm.symm.trans_le (add_le_add ht.1 ht.1)),
+      sub_le_iff_le_add.2 (add_le_add ht.2 ht.2)⟩
   have htwo {A : Set (Fin 1 → R)} (hA : S.Definable 1 A) :
-      S.DefinableFunOn (fun t : Fin 1 → R => 2 * t 0) A := by
-    simpa only [two_mul] using (definableFunOn_apply hA 0).add hadd (definableFunOn_apply hA 0)
+      S.DefinableFunOn (fun t : Fin 1 → R => t 0 + t 0) A :=
+    (definableFunOn_apply hA 0).add hadd (definableFunOn_apply hA 0)
   have htwo_sub {A : Set (Fin 1 → R)} (hA : S.Definable 1 A) :
-      S.DefinableFunOn (fun t : Fin 1 → R => 2 * t 0 - 1) A := by
+      S.DefinableFunOn (fun t : Fin 1 → R => t 0 + t 0 - 1) A := by
     simpa only [sub_eq_add_neg] using (htwo hA).add hadd (definableFunOn_const hA (-1))
-  have hdef₁ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 (2 : R)⁻¹} :=
+  have hdef₁ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 m} :=
     (h₁.1.comp (definableFunOn_def.mp (htwo (by simp)))
-      (fun _ ht => by simpa using hm₁ ht)).congr fun _ ht => by simp [γ, ht.2]
-  have hdef₂ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Ioc (2 : R)⁻¹ 1} :=
+      (fun _ ht => by simpa using hm₁ ht)).congr fun _ ht => by simp [hγ_eq, ht.2]
+  have hdef₂ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Ioc m 1} :=
     (h₂.1.comp (definableFunOn_def.mp (htwo_sub (by simp)))
       (fun _ ht => by simpa using hm₂ ⟨ht.1.le, ht.2⟩)).congr fun _ ht => by
-        simp [γ, not_le_of_gt ht.1]
-  have hc2 : Continuous (fun t : R => 2 * t) := by
-    simp_rw [two_mul]
-    exact continuous_id.add continuous_id
-  have hc2sub : Continuous (fun t : R => 2 * t - 1) := by
-    simp_rw [sub_eq_add_neg]
-    exact hc2.add continuous_const
-  have hcont : ContinuousOn γ (Icc 0 1) :=
-    (h₁.2.1.comp hc2.continuousOn hm₁).piecewise_Iic_Icc (h₂.2.1.comp hc2sub.continuousOn hm₂)
-      fun _ => by
-        dsimp only [Function.comp_apply]
-        rw [htwo_mul_inv, sub_self, h₁.2.2.2.2, h₂.2.2.2.1]
+        simp [hγ_eq, not_le_of_gt ht.1]
+  have hc2 : Continuous (fun t : R => t + t) := continuous_id.add continuous_id
+  have hc2sub : Continuous (fun t : R => t + t - 1) := by
+    simp_rw [sub_eq_add_neg]; exact hc2.add continuous_const
+  have hcont : ContinuousOn γ (Icc 0 1) := by
+    rw [hγ_eq]
+    exact (h₁.2.1.comp hc2.continuousOn hm₁).piecewise_Iic_Icc
+      (h₂.2.1.comp hc2sub.continuousOn hm₂) fun _ => by
+        dsimp only [Function.comp_apply]; rw [hm, sub_self, h₁.2.2.2.2, h₂.2.2.2.1]
+  have hmaps : MapsTo γ (Icc 0 1) C := by
+    rw [hγ_eq]; exact (h₁.2.2.1.comp hm₁).ite_le_Icc (h₂.2.2.1.comp hm₂)
   have hIcc_eq : {t : Fin 1 → R | t 0 ∈ Icc 0 1} =
-      {t | t 0 ∈ Icc 0 (2 : R)⁻¹} ∪ {t | t 0 ∈ Ioc (2 : R)⁻¹ 1} := by
-    have h := congrArg (preimage fun t : Fin 1 → R => t 0)
-      (Icc_union_Ioc_eq_Icc hhalf_pos hhalf_le).symm
-    simpa only [Set.preimage, mem_union, ofPred_or] using h
-  refine ⟨hIcc_eq ▸ hdef₁.union hdef₂, hcont,
-    (h₁.2.2.1.comp hm₁).ite_le_Icc (h₂.2.2.1.comp hm₂), ?_, ?_⟩
-  · simp only [hhalf_pos, ↓reduceIte, mul_zero, h₁.2.2.2.1]
-  · have hnot : ¬ (1 : R) ≤ (2 : R)⁻¹ := not_le_of_gt (inv_lt_one_of_one_lt₀ one_lt_two)
-    simp only [hnot, ↓reduceIte, mul_one, show (2 : R) - 1 = 1 by
-      rw [← one_add_one_eq_two, add_sub_cancel_right], h₂.2.2.2.2]
+      {t | t 0 ∈ Icc 0 m} ∪ {t | t 0 ∈ Ioc m 1} := by
+    simpa only [Set.preimage, mem_union, ofPred_or] using
+      congrArg (preimage fun t : Fin 1 → R => t 0) (Icc_union_Ioc_eq_Icc hm0 hm1).symm
+  refine ⟨hIcc_eq ▸ hdef₁.union hdef₂, hcont, hmaps,
+    by simp only [add_zero, zero_le_one, ↓reduceIte, h₁.2.2.2.1], ?_⟩
+  rcases (zero_le_one : (0 : R) ≤ 1).lt_or_eq with h01 | h01
+  · have hnot : ¬ (1 : R) + 1 ≤ 1 := not_le_of_gt (lt_add_of_pos_right 1 h01)
+    simp only [hnot, ↓reduceIte, add_sub_cancel_right, h₂.2.2.2.2]
+  · simp only [← h01, add_zero, le_rfl, ↓reduceIte, h₁.2.2.2.1]
+    rw [← h₁.2.2.2.1, h01, h₁.2.2.2.2, ← h₂.2.2.2.1, h01, h₂.2.2.2.2]
 
 section Paths
 
@@ -261,11 +275,10 @@ private theorem IsCell.exists_definablePath_of_open
         (hcell.ordConnected_setOf_cons_mem (Fin.tail a))
         (by rw [Fin.cons_self_tail]; exact ha) (hs_mem ha.1)
       rw [Fin.cons_self_tail] at hγ₁
-      have hγ₂ : S.IsDefinablePath C (Fin.cons (s (Fin.tail a)) (Fin.tail a))
-          (Fin.cons (s (Fin.tail b)) (Fin.tail b)) (fun t => Fin.cons (s (δ t)) (δ t)) := by
-        refine ⟨(hs.comp hδ.1 (fun _ ht => hδ.2.2.1 ht)).definableMapOn_finCons hδ.1,
-          (hsc.comp hδ.2.1 hδ.2.2.1).finCons (π := fun _ => R) hδ.2.1,
-          fun t ht => hs_mem (hδ.2.2.1 ht), by simp [hδ.2.2.2.1], by simp [hδ.2.2.2.2]⟩
+      have hγ₂ := hδ.map
+        (hs.definableMapOn_finCons (definableMapOn_precomp hD.definable id))
+        (hsc.finCons (π := fun _ => R) continuousOn_id)
+        (fun _ hy => hs_mem hy)
       have hγ₃ := definablePath_vertical hadd hsmul
         (hcell.ordConnected_setOf_cons_mem (Fin.tail b))
         (hs_mem hb.1) (by rw [Fin.cons_self_tail]; exact hb)
@@ -282,9 +295,9 @@ theorem IsCell.exists_isDefinablePath (hadd : S.Definable 3 {x | x 2 = x 0 + x 1
   obtain ⟨ι, -, hopen, -, g, hg, hgc, hgC⟩ := h.exists_isOpen_image_comp
   obtain ⟨δ, hδ⟩ := hopen.exists_definablePath_of_open hadd hsmul
     (mem_image_of_mem _ ha) (mem_image_of_mem _ hb)
-  have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := LeftInvOn.mapsTo hgC (surjOn_image _ _)
-  exact ⟨fun t => g (δ t), hg.comp hδ.1 (fun _ ht => hδ.2.2.1 ht), hgc.comp hδ.2.1 hδ.2.2.1,
-    hmaps.comp hδ.2.2.1, by simp [hδ.2.2.2.1, hgC a ha], by simp [hδ.2.2.2.2, hgC b hb]⟩
+  exact ⟨g ∘ δ, by
+    simpa only [hgC a ha, hgC b hb] using
+      hδ.map hg hgc (LeftInvOn.mapsTo hgC (surjOn_image _ _))⟩
 
 private theorem exists_definablePath_of_mem_closure (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {D : Set (Fin n → R)} (hD : S.Definable n D) {p : Fin n → R} (hp : p ∈ closure D) :

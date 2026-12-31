@@ -147,8 +147,9 @@ theorem definable_withConstants_iff {s : Set (α → M)} {γ : Type*} [L[[γ]].S
   have hcomp : Sum.elim (Subtype.val : A → M) v ∘ rel =
       Sum.elim (fun c : γ => (L.con c : M)) (Sum.elim (Subtype.val : A → M) v) := by
     ext (c | a | i) <;> rfl
-  rw [hcomp]
-  exact (BoundedFormula.realize_constantsVarsEquiv).symm
+  rw [hcomp, ← Formula.boundedFormula_realize_eq_realize _ _ finZeroElim,
+    ← Formula.boundedFormula_realize_eq_realize _ _ finZeroElim]
+  exact BoundedFormula.realize_constantsVarsEquiv.symm
 
 /-- Adding constant symbols interpreted in `M` does not change the subsets definable with all
 parameters from `M`: every added constant can be replaced by the corresponding parameter. -/
@@ -225,8 +226,9 @@ theorem Definable.of_definable_symbols {L' : FirstOrder.Language} [L'.Structure 
     (v := Sum.elim (fun a _ => (a : M)) fun i x => x i) (w := finZeroElim)
     (Sum.forall.2 ⟨fun a => definableFun_const L α a.property, fun _ => DefinableFun.proj L⟩)
     finZeroElim
-  convert h using 2
+  convert h using 1
   ext x
+  rw [mem_ofPred_eq, mem_ofPred_eq, ← Formula.boundedFormula_realize_eq_realize _ _ finZeroElim]
   refine iff_of_eq (congrArg₂ (BoundedFormula.Realize φ) (funext ?_) (Subsingleton.elim _ _))
   rintro (a | i) <;> simp
 

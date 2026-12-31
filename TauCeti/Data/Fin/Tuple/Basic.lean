@@ -1101,10 +1101,14 @@ theorem image_val_preimage_imageFactorization_tail {n : ℕ} {α : Fin (n + 1) �
   ext x
   constructor
   · rintro ⟨⟨x, hxs⟩, hx, rfl⟩
-    have hxt : tail x = y.val := congrArg Subtype.val hx
+    have hxt : tail x = y.val :=
+      (congrFun Set.imageFactorization_eq ⟨x, hxs⟩).symm.trans (congrArg Subtype.val hx)
     exact ⟨x 0, by rw [Set.mem_ofPred_eq, ← hxt, cons_self_tail]; exact hxs,
       by dsimp only; rw [← hxt, cons_self_tail]⟩
   · rintro ⟨t, hts, rfl⟩
-    exact ⟨⟨cons t y.val, hts⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
+    refine ⟨⟨cons t y.val, hts⟩, ?_, rfl⟩
+    rw [Set.mem_preimage, Set.mem_singleton_iff]
+    exact Subtype.ext
+      ((congrFun Set.imageFactorization_eq ⟨cons t y.val, hts⟩).trans (tail_cons t y.val))
 
 end Fin

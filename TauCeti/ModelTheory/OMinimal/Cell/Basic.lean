@@ -358,7 +358,9 @@ theorem isOpenMap_imageFactorization_tail {C : Set (Fin (n + 1) → R)}
   rw [isOpenMap_iff_nhds_le]
   intro z
   refine (Filter.map_le_map_iff Subtype.val_injective).mp ?_
-  rw [map_nhds_subtypeVal, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
+  have hz : (C.imageFactorization Fin.tail z).val = Fin.tail z.val :=
+    congrFun imageFactorization_eq z
+  rw [map_nhds_subtypeVal, hz, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
     map_nhds_subtypeVal]
   exact (h.map_tail_nhdsWithin z.property).ge
 
