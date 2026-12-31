@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 
@@ -31,7 +30,8 @@ products of this form.
 
 For a projective `O`-module `P` the multiplications by `u` and `v` on `P`, taken over `R`, compare
 `A ⊗[R] P` with `A ⊗[O] P` for every `R`-algebra `A`: multiplication by `u` on `A ⊗[R] P` has kernel
-contained in the kernel of `A ⊗[R] P → A ⊗[O] P`, which is the image of multiplication by `v`.
+contained in the kernel of `A ⊗[R] P → A ⊗[O] P`, which is the image of multiplication by `v`
+(`TensorProduct.ker_mapOfCompatibleSMul_eq_range_baseChange_lsmul`).
 
 ## Main definitions
 
@@ -39,15 +39,11 @@ contained in the kernel of `A ⊗[R] P → A ⊗[O] P`, which is the image of mu
 
 ## Main results
 
-* `IsScalarTower.of_algebraMap_section`: if `R → O → R` is the identity and `O` acts on `A` through
-  `R`, then `R` acts on `A` through `O`.
 * `TauCeti.IsEisensteinPair.projective_quotient_range_baseChange` and
   `TauCeti.IsEisensteinPair.rankAtStalk_quotient_range_baseChange`: the cokernel of `u` on
   `A ⊗[R] P` is projective, and its rank is that of `P ⧸ u P`.
 * `TauCeti.IsEisensteinPair.ker_baseChange_lsmul_le`: the kernel of `u` on `A ⊗[R] P` is contained
   in the image of `v`.
-* `TauCeti.IsEisensteinPair.ker_mapOfCompatibleSMul`: the kernel of `A ⊗[R] P → A ⊗[O] P` is the
-  image of `v`.
 
 ## References
 
@@ -59,15 +55,6 @@ contained in the kernel of `A ⊗[R] P → A ⊗[O] P`, which is the image of mu
 public section
 
 open TensorProduct LinearMap
-
-/-- If `R → S → R` is the identity, then a tower `S → R → M` gives a tower `R → S → M`. This is
-`IsScalarTower.of_algebraMap_rightInverse` with the hypothesis on the algebra maps in the form
-`IsScalarTower R S R`. -/
-theorem IsScalarTower.of_algebraMap_section {R S M : Type*} [CommSemiring R] [CommSemiring S]
-    [Algebra R S] [Algebra S R] [IsScalarTower R S R] [SMul S M] [MulAction R M]
-    [IsScalarTower S R M] : IsScalarTower R S M :=
-  .of_algebraMap_rightInverse fun r ↦ by
-    rw [← IsScalarTower.algebraMap_apply R S R, Algebra.algebraMap_self_apply]
 
 namespace TauCeti
 
@@ -92,22 +79,7 @@ variable {R} {u v : O} (h : IsEisensteinPair R u v)
 
 include h
 
-/-- The image of `v` in `R` is zero. -/
-theorem algebraMap_eq_zero : algebraMap O R v = 0 := by
-  rw [← RingHom.mem_ker, h.ker_algebraMap]
-  exact Ideal.mem_span_singleton_self v
-
 variable (P : Type*) [AddCommGroup P] [Module R P] [Module O P] [IsScalarTower R O P]
-
-/-- In a flat `O`-module, every element annihilated by `u` is a multiple of `v`. -/
-theorem ker_lsmul_le_range_lsmul [Module.Flat O P] :
-    ker (Algebra.lsmul R R P u) ≤ range (Algebra.lsmul R R P v) := by
-  intro x hx
-  obtain ⟨k, a, y, hy, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (R := O)
-    (f := fun _ : Unit ↦ u) (x := fun _ ↦ x) (by simpa using hx)
-  choose b hb using fun j ↦
-    Ideal.mem_span_singleton'.1 (h.mem_span_of_mul_eq_zero (by simpa using ha j))
-  exact ⟨∑ j, b j • y j, by simp [hy (), smul_smul, ← hb, mul_comm v]⟩
 
 /-- For a finite `O`-module `P`, the quotient `P ⧸ u P` is finite over `R`. -/
 theorem finite_quotient_range_lsmul [Module.Finite O P] :
@@ -157,38 +129,7 @@ theorem ker_baseChange_lsmul_le [Module.Flat O P] :
   have : Module.Flat R (P ⧸ range (Algebra.lsmul R R P u)) :=
     .of_linearEquiv (quotSpanTensorEquivQuotRangeLsmul R P u).symm
   rw [ker_baseChange_of_flat_quotient_range, range_baseChange]
-  exact Submodule.baseChange_mono _ (h.ker_lsmul_le_range_lsmul P)
-
-/-- If `R → O → R` is the identity and `O` acts on `A` through `R`, then the kernel of the
-projection `A ⊗[R] P → A ⊗[O] P` is the image of `v`. -/
-theorem ker_mapOfCompatibleSMul [IsScalarTower R O R] [Algebra O A] [IsScalarTower R O A]
-    [IsScalarTower O R A] :
-    ker (mapOfCompatibleSMul O R A A P) = range ((Algebra.lsmul R R P v).baseChange A) := by
-  refine le_antisymm (fun x hx ↦ ?_) ?_
-  · have hO : mapOfCompatibleSMul O R O A P =
-        (mapOfCompatibleSMul O R A A P).restrictScalars O :=
-      LinearMap.ext fun x ↦ by
-        induction x with
-        | tmul a p => simp
-        | add x y hx hy => rw [map_add, map_add, hx, hy]
-    have hx' : x ∈ ker (mapOfCompatibleSMul O R O A P) := by
-      rwa [hO, ker_restrictScalars, Submodule.restrictScalars_mem]
-    rw [AlgebraTensorModule.ker_mapOfCompatibleSMul] at hx'
-    refine (Submodule.span_le
-      (p := (range ((Algebra.lsmul R R P v).baseChange A)).restrictScalars O)).2 ?_ hx'
-    rintro _ ⟨o, a, p, rfl⟩
-    -- `o` and its image in `R` differ by a multiple of `v`
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 <| h.ker_algebraMap.le <|
-      show algebraMap R O (algebraMap O R o) - o ∈ RingHom.ker (algebraMap O R) by
-        rw [RingHom.mem_ker, map_sub, ← IsScalarTower.algebraMap_apply R O R,
-          Algebra.algebraMap_self_apply, sub_self]
-    exact ⟨a ⊗ₜ (c • p), by simp [smul_smul, mul_comm v, hc, sub_smul, tmul_sub, smul_tmul']⟩
-  · rintro _ ⟨x, rfl⟩
-    induction x with
-    | tmul a p =>
-      have hv : v • a = 0 := by rw [← algebraMap_smul R, h.algebraMap_eq_zero, zero_smul]
-      simp [smul_tmul', hv]
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  exact Submodule.baseChange_mono _ (ker_lsmul_le_range_lsmul R fun _ ↦ h.mem_span_of_mul_eq_zero)
 
 end IsEisensteinPair
 

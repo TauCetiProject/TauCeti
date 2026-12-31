@@ -63,4 +63,14 @@ theorem quotientSpanPiAlgEquiv_mk (h : ∀ i, g i ∣ f i) (y : ∀ i, AdjoinRoo
   rw [quotientSpanPiAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]
   exact (congrFun (Ideal.quotientKerAlgEquivOfSurjective_mk _ y) i).trans (by simp)
 
+/-- The inverse of `AdjoinRoot.quotientSpanPiAlgEquiv` sends the classes of a family of polynomials
+modulo the divisors `g i` to the class of the family. -/
+@[simp]
+theorem quotientSpanPiAlgEquiv_symm_mk (h : ∀ i, g i ∣ f i) (p : ι → S[X]) :
+    (quotientSpanPiAlgEquiv R h).symm (fun i ↦ mk (g i) (p i)) =
+      Ideal.Quotient.mk _ fun i ↦ mk (f i) (p i) := by
+  rw [AlgEquiv.symm_apply_eq]
+  ext i
+  rw [quotientSpanPiAlgEquiv_mk, algHomOfDvd_mk]
+
 end AdjoinRoot

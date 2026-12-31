@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Grassmannian.StableLocus
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Exact
@@ -42,6 +44,8 @@ need not be reduced, so this is not a statement about ranks at points.
 
 * `Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`: for a stable point, being contained in
   the range of an endomorphism is the vanishing of an exterior power.
+* `Module.Grassmannian.exteriorPower_map_mapQ_map_eq_zero`: this vanishing is stable under base
+  change.
 
 ## References
 
@@ -52,7 +56,7 @@ need not be reduced, so this is not a statement about ranks at points.
 
 public section
 
-universe u v
+universe u v w
 
 open LinearMap
 
@@ -105,10 +109,10 @@ noncomputable def mapOfKerLe (N : G(n, M; R)) (hN : ker f ≤ N.toSubmodule) : G
     (by rw [Submodule.comap_map_eq, sup_eq_left.2 hN])
   have : Module.Finite R (M ⧸ (N.toSubmodule.map f).comap f) := .equiv e₀
   have : Module.Projective R (M ⧸ (N.toSubmodule.map f).comap f) := .of_equiv e₀
-  have hsplit := hex.exists_linearEquiv_prod_of_projective hinj (Submodule.factor_surjective hle)
-  have hfin : Module.Finite R (P ⧸ N.toSubmodule.map f) := let ⟨e, _, _⟩ := hsplit; .equiv e.symm
+  have hfin : Module.Finite R (P ⧸ N.toSubmodule.map f) :=
+    .of_exact hex (Submodule.factor_surjective hle)
   have hproj : Module.Projective R (P ⧸ N.toSubmodule.map f) :=
-    let ⟨e, _, _⟩ := hsplit; .of_equiv e.symm
+    .of_exact hinj (Submodule.factor_surjective hle) hex
   { toSubmodule := N.toSubmodule.map f
     finite_quotient := hfin
     projective_quotient := hproj
@@ -185,5 +189,33 @@ theorem exteriorPower_map_mapQ_eq_zero_iff {f : Module.End R M} [Module.Finite R
         (N'.rankAtStalk_eq p).trans_lt n.lt_add_one
     rw [hg, exteriorPower.map_comp, Subsingleton.elim (exteriorPower.map _ (Submodule.factor hN)) 0,
       comp_zero]
+
+open TensorProduct in
+/-- **The exterior power condition is stable under base change.** Let `N` be a point of
+`G(n, A ⊗[R] M; A)` stable under an endomorphism `t` of `M`. If the `k`-th exterior power of the
+endomorphism induced by `t` on the quotient by `N` is zero, then so is that of the endomorphism
+induced on the quotient by the base change of `N` along `A → B`. -/
+theorem exteriorPower_map_mapQ_map_eq_zero {A B : Type w} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (f : A →ₐ[R] B) {N : G(n, A ⊗[R] M; A)} {t : Module.End R M}
+    (hN : N.toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A)) {k : ℕ}
+    (h : exteriorPower.map k (N.toSubmodule.mapQ N.toSubmodule (t.baseChange A)
+      ((Module.End.mem_invtSubmodule _).1 hN)) = 0) :
+    exteriorPower.map k ((map f N).toSubmodule.mapQ (map f N).toSubmodule (t.baseChange B)
+      ((Module.End.mem_invtSubmodule _).1 (mem_invtSubmodule_map hN f))) = 0 := by
+  algebraize [f.toRingHom]
+  set g := N.toSubmodule.mapQ N.toSubmodule (t.baseChange A) ((Module.End.mem_invtSubmodule _).1 hN)
+  have hg : exteriorPower.map k (g.baseChange B) = 0 := LinearMap.ext fun x ↦
+    (exteriorPower.baseChangeEquiv A _ B k).symm.injective <| by
+      simp [TauCeti.exteriorPower.baseChangeEquiv_symm_map, h]
+  -- the quotient by the base change of `N` is the base change of the quotient by `N`
+  let e := (Submodule.quotEquivOfEq _ _ (map_toSubmodule f N)).trans
+    ((baseChangeMkQ B N.toSubmodule).quotKerEquivOfSurjective
+      (baseChangeMkQ_surjective N.toSubmodule))
+  have he : (map f N).toSubmodule.mapQ (map f N).toSubmodule (t.baseChange B)
+      ((Module.End.mem_invtSubmodule _).1 (mem_invtSubmodule_map hN f)) =
+        e.symm.toLinearMap ∘ₗ g.baseChange B ∘ₗ e.toLinearMap := by
+    ext m
+    simp [LinearEquiv.eq_symm_apply, e, g]
+  rw [he, exteriorPower.map_comp, exteriorPower.map_comp, hg, zero_comp, comp_zero]
 
 end Module.Grassmannian

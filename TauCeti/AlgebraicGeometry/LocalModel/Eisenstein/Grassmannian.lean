@@ -7,11 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
 public import TauCeti.LinearAlgebra.LinearMap.Range
+public import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 public import TauCeti.RingTheory.Grassmannian.Comap
 public import TauCeti.RingTheory.Grassmannian.DeterminantLocus
 
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Grassmannian.Range
 
@@ -80,18 +82,18 @@ noncomputable def cokerDetPoly {κ : Type*} [Fintype κ] (φ : κ → Module.End
   have := h.projective_quotient_range_lsmul P
   projectiveDetPoly fun k ↦ (range (Algebra.lsmul R R P u)).mapQ (range (Algebra.lsmul R R P u))
     ((φ k).restrictScalars R)
-    (range_le_comap_range_of_comp_eq (f := (φ k).restrictScalars R) (by ext; simp))
+    (range_le_comap_range_of_comp_eq (restrictScalars_comp_lsmul R (φ k) u))
 
 omit [IsScalarTower R O R] in
 /-- `TauCeti.IsEisensteinPair.cokerDetPoly` is the determinant polynomial on `P ⧸ u P`, for any
 proofs that this quotient is finite projective over `R`. -/
-theorem cokerDetPoly_eq [Module.Finite R (P ⧸ range (Algebra.lsmul R R P u))]
+theorem cokerDetPoly_def [Module.Finite R (P ⧸ range (Algebra.lsmul R R P u))]
     [Module.Projective R (P ⧸ range (Algebra.lsmul R R P u))] {κ : Type*} [Fintype κ]
     (φ : κ → Module.End O P) :
     h.cokerDetPoly φ = projectiveDetPoly fun k ↦
       (range (Algebra.lsmul R R P u)).mapQ (range (Algebra.lsmul R R P u))
         ((φ k).restrictScalars R)
-        (range_le_comap_range_of_comp_eq (f := (φ k).restrictScalars R) (by ext; simp)) :=
+        (range_le_comap_range_of_comp_eq (restrictScalars_comp_lsmul R (φ k) u)) :=
   (rfl)
 
 omit [IsScalarTower R O R] in
@@ -103,7 +105,7 @@ theorem map_cokerDetPoly_mem_nonZeroDivisors {κ : Type*} [Fintype κ] {φ : κ 
     MvPolynomial.map (algebraMap R A) (h.cokerDetPoly φ) ∈ nonZeroDivisors (MvPolynomial κ A) := by
   have := h.finite_quotient_range_lsmul P
   have := h.projective_quotient_range_lsmul P
-  rw [cokerDetPoly_eq, ← projectiveDetPoly_baseChange]
+  rw [cokerDetPoly_def, ← projectiveDetPoly_baseChange]
   refine projectiveDetPoly_mem_nonZeroDivisors (u := fun k ↦ algebraMap R A (c k)) ?_
   ext x
   have hx := congr((1 : A) ⊗ₜ[R] (range (Algebra.lsmul R R P u)).mkQ ($hc x))
@@ -120,13 +122,14 @@ variable {A : Type*} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower O R
 `A ⊗[O] P` with projective quotient of rank `n` to those of `A ⊗[R] P` with projective quotient of
 rank `n + r`, where `r` is the rank of `P ⧸ u P` over `R`. -/
 noncomputable def grassmannianMap (K : G(n, A ⊗[O] P; A)) : G(n + r, A ⊗[R] P; A) :=
-  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
   have := h.finite_quotient_range_baseChange P A
   have := h.projective_quotient_range_baseChange P A
   (K.comap (mapOfCompatibleSMul O R A A P) (mapOfCompatibleSMul_surjective O R A A P)).mapOfKerLe
     ((Algebra.lsmul R R P u).baseChange A) (h.rankAtStalk_quotient_range_baseChange P A hr)
-    ((h.ker_baseChange_lsmul_le P A).trans <| (h.ker_mapOfCompatibleSMul P A).ge.trans <|
-      K.ker_le_comap _ _)
+    ((h.ker_baseChange_lsmul_le P A).trans <|
+      (ker_mapOfCompatibleSMul_eq_range_baseChange_lsmul P h.ker_algebraMap A).ge.trans <|
+        K.ker_le_comap _ _)
 
 /-- The submodule underlying `TauCeti.IsEisensteinPair.grassmannianMap` is `u • π⁻¹(K)`. -/
 @[simp]
@@ -140,13 +143,14 @@ theorem comap_toSubmodule_grassmannianMap [IsScalarTower R O A] (K : G(n, A ⊗[
     (h.grassmannianMap hr K).toSubmodule.comap ((Algebra.lsmul R R P u).baseChange A) =
       K.toSubmodule.comap (mapOfCompatibleSMul O R A A P) := by
   rw [toSubmodule_grassmannianMap, Submodule.comap_map_eq, sup_eq_left]
-  exact (h.ker_baseChange_lsmul_le P A).trans <| (h.ker_mapOfCompatibleSMul P A).ge.trans <|
-    ker_le_comap _
+  exact (h.ker_baseChange_lsmul_le P A).trans <|
+    (ker_mapOfCompatibleSMul_eq_range_baseChange_lsmul P h.ker_algebraMap A).ge.trans <|
+      ker_le_comap _
 
 /-- The map `K ↦ u • π⁻¹(K)` is injective. -/
 theorem grassmannianMap_injective :
     Function.Injective (h.grassmannianMap hr : G(n, A ⊗[O] P; A) → G(n + r, A ⊗[R] P; A)) := by
-  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
   intro K K' hK
   refine Module.Grassmannian.ext
     (Submodule.comap_injective_of_surjective (mapOfCompatibleSMul_surjective O R A A P) ?_)
@@ -158,11 +162,11 @@ theorem exists_grassmannianMap_eq_iff (N : G(n + r, A ⊗[R] P; A)) :
     (∃ K, h.grassmannianMap hr K = N) ↔
       range ((Algebra.lsmul R R P (u * v)).baseChange A) ≤ N.toSubmodule ∧
         N.toSubmodule ≤ range ((Algebra.lsmul R R P u).baseChange A) := by
-  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
   have huv : (Algebra.lsmul R R P (u * v)).baseChange A =
       (Algebra.lsmul R R P u).baseChange A ∘ₗ (Algebra.lsmul R R P v).baseChange A := by
     rw [map_mul, Module.End.mul_eq_comp, baseChange_comp]
-  rw [huv, range_comp, ← h.ker_mapOfCompatibleSMul]
+  rw [huv, range_comp, ← ker_mapOfCompatibleSMul_eq_range_baseChange_lsmul P h.ker_algebraMap]
   constructor
   · rintro ⟨K, rfl⟩
     rw [toSubmodule_grassmannianMap]
@@ -184,17 +188,14 @@ theorem grassmannianMap_mem_invtSubmodule_iff (T : Module.End O P) (K : G(n, A �
     (h.grassmannianMap hr K).toSubmodule ∈
         Module.End.invtSubmodule ((T.restrictScalars R).baseChange A) ↔
       K.toSubmodule ∈ Module.End.invtSubmodule (T.baseChange A) := by
-  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
   have hπ := mapOfCompatibleSMul_surjective O R A A P
-  have hπT : mapOfCompatibleSMul O R A A P ∘ₗ (T.restrictScalars R).baseChange A =
-      T.baseChange A ∘ₗ mapOfCompatibleSMul O R A A P := by ext; simp
-  have huT : (T.restrictScalars R).baseChange A ∘ₗ (Algebra.lsmul R R P u).baseChange A =
-      (Algebra.lsmul R R P u).baseChange A ∘ₗ (T.restrictScalars R).baseChange A := by ext; simp
   rw [Module.End.mem_invtSubmodule, Module.End.mem_invtSubmodule,
     ← Submodule.comap_le_comap_iff_of_surjective hπ, ← Submodule.comap_comp,
-    ← hπT, Submodule.comap_comp]
+    ← mapOfCompatibleSMul_comp_baseChange_restrictScalars, Submodule.comap_comp]
   nth_rw 1 [toSubmodule_grassmannianMap]
-  rw [Submodule.map_le_iff_le_comap, ← Submodule.comap_comp, huT, Submodule.comap_comp,
+  rw [Submodule.map_le_iff_le_comap, ← Submodule.comap_comp, ← baseChange_comp,
+    restrictScalars_comp_lsmul, baseChange_comp, Submodule.comap_comp,
     comap_toSubmodule_grassmannianMap]
 
 /-- The determinant polynomial of a family of `O`-linear endomorphisms of `P` on the quotient by
@@ -205,7 +206,7 @@ theorem quotientDetPoly_grassmannianMap {κ : Type*} [Fintype κ] (φ : κ → M
     quotientDetPoly (h.grassmannianMap hr K) (fun k ↦ (φ k).restrictScalars R)
         (fun k ↦ (h.grassmannianMap_mem_invtSubmodule_iff hr (φ k) K).2 (hK k)) =
       quotientDetPoly K φ hK * MvPolynomial.map (algebraMap R A) (h.cokerDetPoly φ) := by
-  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
   set N := h.grassmannianMap hr K
   set U := (Algebra.lsmul R R P u).baseChange A
   have hN : N.toSubmodule ≤ range U := ((h.exists_grassmannianMap_eq_iff hr N).1 ⟨K, rfl⟩).2
@@ -232,18 +233,18 @@ theorem quotientDetPoly_grassmannianMap {κ : Type*} [Fintype κ] (φ : κ → M
     · rw [LinearMap.exact_iff, LinearEquiv.range_comp, ← LinearMap.exact_iff]
       exact Submodule.exact_mapQ_comap_factor hN
   let e := (Algebra.lsmul R R P u).cokernelBaseChangeEquiv (S := A)
-  rw [quotientDetPoly_def, quotientDetPoly_def, cokerDetPoly_eq, ← projectiveDetPoly_baseChange]
+  rw [quotientDetPoly_def, quotientDetPoly_def, cokerDetPoly_def, ← projectiveDetPoly_baseChange]
   refine projectiveDetPoly_eq_mul_of_exact (p := e.symm.toLinearMap ∘ₗ Submodule.factor hN) hi
     (by rwa [LinearMap.exact_iff, LinearEquiv.ker_comp, ← LinearMap.exact_iff])
     (e.symm.surjective.comp (Submodule.factor_surjective hN)) (fun k ↦ ?_) fun k ↦ ?_
   · refine LinearMap.ext fun y ↦ ?_
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     obtain ⟨x, rfl⟩ := mapOfCompatibleSMul_surjective O R A A P y
-    have hπ := LinearMap.congr_fun (show mapOfCompatibleSMul O R A A P ∘ₗ
-      ((φ k).restrictScalars R).baseChange A = (φ k).baseChange A ∘ₗ
-        mapOfCompatibleSMul O R A A P by ext; simp) x
-    have hU := LinearMap.congr_fun (show ((φ k).restrictScalars R).baseChange A ∘ₗ U =
-      U ∘ₗ ((φ k).restrictScalars R).baseChange A by ext; simp [U]) x
+    have hπ := LinearMap.congr_fun
+      (mapOfCompatibleSMul_comp_baseChange_restrictScalars A (φ k)) x
+    have hU := LinearMap.congr_fun
+      congr(($(restrictScalars_comp_lsmul R (φ k) u)).baseChange A) x
+    rw [baseChange_comp, baseChange_comp] at hU
     rw [LinearMap.comp_apply, LinearMap.comp_apply] at hπ hU
     rw [LinearMap.comp_apply, LinearMap.comp_apply, hix, Submodule.mapQ_apply,
       Submodule.mapQ_apply, ← hπ, hix, hU]
@@ -260,8 +261,8 @@ variable {A B : Type w} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower 
 /-- The map `K ↦ u • π⁻¹(K)` commutes with base change along a homomorphism `A → B`. -/
 theorem map_grassmannianMap (f : A →ₐ[R] B) (K : G(n, A ⊗[O] P; A)) :
     map f (h.grassmannianMap hr K) = h.grassmannianMap hr (map (f.restrictScalars O) K) := by
-  have : IsScalarTower R O A := .of_algebraMap_section
-  have : IsScalarTower R O B := .of_algebraMap_section
+  have : IsScalarTower R O A := .to₁₂₄ R O R A
+  have : IsScalarTower R O B := .to₁₂₄ R O R B
   refine eq_of_le ?_
   rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_grassmannianMap,
     toSubmodule_grassmannianMap]

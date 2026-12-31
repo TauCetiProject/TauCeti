@@ -56,6 +56,7 @@ and has `1` in the `R`-span of its image in `D`. The prescribed polynomial is th
 
 * `TauCeti.AlgebraicGeometry.IsEisensteinPoint`: the moduli problem.
 * `TauCeti.AlgebraicGeometry.eisensteinDetPoly`: the determinant polynomial in the moduli problem.
+* `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap`: the map `K ↦ u • K'` on all submodules.
 * `TauCeti.AlgebraicGeometry.eisensteinPointEquiv`: the bijection between the points of the Drinfeld
   local model and the Eisenstein points.
 * `TauCeti.AlgebraicGeometry.eisensteinModel`: the Eisenstein model over `R`.
@@ -63,7 +64,8 @@ and has `1` in the `R`-span of its image in `D`. The prescribed polynomial is th
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.map_eisensteinPoint` and
+* `TauCeti.AlgebraicGeometry.IsEisensteinPoint.map`: Eisenstein points are stable under base change.
+* `TauCeti.AlgebraicGeometry.map_eisensteinGrassmannianMap` and
   `TauCeti.AlgebraicGeometry.eisensteinHomEquiv_apply_of_comp`: naturality of the two bijections.
 * `TauCeti.AlgebraicGeometry.flat_eisensteinModel_hom`: if `O' / O` is a finite étale torsor under a
   cyclic group of order `n` with generator `σ` and `b` spans `O'` over `O`, then the Eisenstein
@@ -149,6 +151,24 @@ structure IsEisensteinPoint (N : G(n + r, A ⊗[R] D; A)) : Prop where
       ((Module.End.mem_invtSubmodule _).1
         (mem_invtSubmodule_baseChange_lsmul mem_invtSubmodule u))) = 0
 
+omit [IsScalarTower R O R] in
+/-- **Base change of Eisenstein points.** The base change of an Eisenstein point over `A` along a
+homomorphism `A → B` is an Eisenstein point over `B`. -/
+theorem IsEisensteinPoint.map {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisensteinPoint hE h b N)
+    {B : Type u} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) :
+    IsEisensteinPoint hE h b (Module.Grassmannian.map f N) where
+  mem_invtSubmodule d := mem_invtSubmodule_map (hN.mem_invtSubmodule d) f
+  quotientDetPoly_eq := by
+    rw [quotientDetPoly_map f N _ fun _ ↦ hN.mem_invtSubmodule _, hN.quotientDetPoly_eq,
+      MvPolynomial.map_map, f.comp_algebraMap]
+  range_le := by
+    rw [range_baseChange, Submodule.baseChange_eq_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩
+    simpa using rTensor_mem_map f (hN.range_le ⟨1 ⊗ₜ d, baseChange_tmul ..⟩)
+  exteriorPower_map_eq_zero :=
+    exteriorPower_map_mapQ_map_eq_zero f
+      (mem_invtSubmodule_baseChange_lsmul hN.mem_invtSubmodule u) hN.exteriorPower_map_eq_zero
+
 section Points
 
 variable [Algebra O A] [IsScalarTower O R A]
@@ -156,36 +176,37 @@ variable [Algebra O A] [IsScalarTower O R A]
 
 /-- The submodule `u • K'` of `A ⊗[R] D` attached to a submodule `K` of `A ⊗[O] D`, where `K'` is
 the preimage of `K` under the projection `A ⊗[R] D → A ⊗[O] D`. -/
-noncomputable def eisensteinPoint (K : G(n, A ⊗[O] D; A)) : G(n + r, A ⊗[R] D; A) :=
+noncomputable def eisensteinGrassmannianMap (K : G(n, A ⊗[O] D; A)) : G(n + r, A ⊗[R] D; A) :=
   have := h.moduleFinite
   have := h.moduleProjective
   hE.grassmannianMap hr K
 
 /-- The submodule attached to `K` is an Eisenstein point if and only if `K` is a point of the
 Drinfeld local model. -/
-theorem isEisensteinPoint_eisensteinPoint_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
+theorem isEisensteinPoint_eisensteinGrassmannianMap_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
     (hb₁ : 1 ∈ Submodule.span R (Set.range fun k ↦ h.ι (b k)))
     (K : G(n, A ⊗[O] D; A)) :
-    IsEisensteinPoint hE h b (eisensteinPoint hE h hr K) ↔
+    IsEisensteinPoint hE h b (eisensteinGrassmannianMap hE h hr K) ↔
       (drinfeldDatum h b).IsPoint fun _ ↦ K := by
   have := h.moduleFinite
   have := h.moduleProjective
   have := hE.finite_quotient_range_baseChange D A
   have := hE.projective_quotient_range_baseChange D A
   have hmul (d : D) : (mulLeft O d).restrictScalars R = mulLeft R d := by ext; simp
-  have hstab (d : D) : (eisensteinPoint hE h hr K).toSubmodule ∈
+  have hstab (d : D) : (eisensteinGrassmannianMap hE h hr K).toSubmodule ∈
         Module.End.invtSubmodule ((mulLeft R d).baseChange A) ↔
       K.toSubmodule ∈ Module.End.invtSubmodule ((mulLeft O d).baseChange A) := by
     rw [← hmul]
     exact hE.grassmannianMap_mem_invtSubmodule_iff hr (mulLeft O d) K
-  have hle := (hE.exists_grassmannianMap_eq_iff hr (eisensteinPoint hE h hr K)).1 ⟨K, rfl⟩
+  have hle :=
+    (hE.exists_grassmannianMap_eq_iff hr (eisensteinGrassmannianMap hE h hr K)).1 ⟨K, rfl⟩
   -- the determinant polynomials of the two quotients differ by a nonzerodivisor
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 hb₁
   have hreg := hE.map_cokerDetPoly_mem_nonZeroDivisors (φ := fun k ↦ mulLeft O (h.ι (b k)))
     (c := c) (by ext x; simpa [Finset.sum_mul] using congr($hc * x)) A
   have hdet (hK : ∀ k, K.toSubmodule ∈
       Module.End.invtSubmodule ((mulLeft O (h.ι (b k))).baseChange A)) :
-      quotientDetPoly (eisensteinPoint hE h hr K) (fun k ↦ mulLeft R (h.ι (b k)))
+      quotientDetPoly (eisensteinGrassmannianMap hE h hr K) (fun k ↦ mulLeft R (h.ι (b k)))
           (fun k ↦ (hstab _).2 (hK k)) =
         MvPolynomial.map (algebraMap R A) (eisensteinDetPoly hE h b) ↔
       quotientDetPoly K (fun k ↦ mulLeft O (h.ι (b k))) hK =
@@ -205,8 +226,9 @@ theorem isEisensteinPoint_eisensteinPoint_iff (hb : Algebra.adjoin O (Set.range 
         hle.2⟩
 
 /-- Every Eisenstein point is attached to some submodule of `A ⊗[O] D`. -/
-theorem exists_eisensteinPoint_eq {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisensteinPoint hE h b N) :
-    ∃ K, eisensteinPoint hE h hr K = N := by
+theorem exists_eisensteinGrassmannianMap_eq {N : G(n + r, A ⊗[R] D; A)}
+    (hN : IsEisensteinPoint hE h b N) :
+    ∃ K, eisensteinGrassmannianMap hE h hr K = N := by
   have := h.moduleFinite
   have := h.moduleProjective
   have := hE.finite_quotient_range_baseChange D A
@@ -216,28 +238,29 @@ theorem exists_eisensteinPoint_eq {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisenste
       hN.exteriorPower_map_eq_zero⟩
 
 /-- A submodule `K` of `A ⊗[O] D` is determined by the submodule of `A ⊗[R] D` attached to it. -/
-theorem eisensteinPoint_injective :
-    Function.Injective (eisensteinPoint hE h hr : G(n, A ⊗[O] D; A) → G(n + r, A ⊗[R] D; A)) :=
+theorem eisensteinGrassmannianMap_injective :
+    Function.Injective
+      (eisensteinGrassmannianMap hE h hr : G(n, A ⊗[O] D; A) → G(n + r, A ⊗[R] D; A)) :=
   have := h.moduleFinite
   have := h.moduleProjective
   hE.grassmannianMap_injective hr
 
-/-- The submodule underlying `TauCeti.AlgebraicGeometry.eisensteinPoint`. -/
+/-- The submodule underlying `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap`. -/
 @[simp]
-theorem toSubmodule_eisensteinPoint [IsScalarTower R O A] (K : G(n, A ⊗[O] D; A)) :
-    (eisensteinPoint hE h hr K).toSubmodule =
+theorem toSubmodule_eisensteinGrassmannianMap [IsScalarTower R O A] (K : G(n, A ⊗[O] D; A)) :
+    (eisensteinGrassmannianMap hE h hr K).toSubmodule =
       (K.toSubmodule.comap (TensorProduct.mapOfCompatibleSMul O R A A D)).map
         ((Algebra.lsmul R R D u).baseChange A) :=
   have := h.moduleFinite
   have := h.moduleProjective
   hE.toSubmodule_grassmannianMap hr K
 
-/-- The construction `TauCeti.AlgebraicGeometry.eisensteinPoint` commutes with base change along a
+/-- The map `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap` commutes with base change along a
 homomorphism `A → B`. -/
-theorem map_eisensteinPoint {B : Type u} [CommRing B] [Algebra R B] [Algebra O B]
+theorem map_eisensteinGrassmannianMap {B : Type u} [CommRing B] [Algebra R B] [Algebra O B]
     [IsScalarTower O R B] (f : A →ₐ[R] B) (K : G(n, A ⊗[O] D; A)) :
-    map f (eisensteinPoint hE h hr K) =
-      eisensteinPoint hE h hr (map (f.restrictScalars O) K) :=
+    map f (eisensteinGrassmannianMap hE h hr K) =
+      eisensteinGrassmannianMap hE h hr (map (f.restrictScalars O) K) :=
   have := h.moduleFinite
   have := h.moduleProjective
   hE.map_grassmannianMap hr f K
@@ -248,28 +271,30 @@ noncomputable def eisensteinPointEquiv (hb : Algebra.adjoin O (Set.range b) = �
     (hb₁ : 1 ∈ Submodule.span R (Set.range fun k ↦ h.ι (b k))) :
     {K : G(n, A ⊗[O] D; A) // (drinfeldDatum h b).IsPoint fun _ ↦ K} ≃
       {N : G(n + r, A ⊗[R] D; A) // IsEisensteinPoint hE h b N} :=
-  have hiff := isEisensteinPoint_eisensteinPoint_iff (A := A) hE h b hr hb hb₁
-  .ofBijective (Subtype.map (eisensteinPoint hE h hr) fun K ↦ (hiff K).2)
-    ⟨Subtype.map_injective _ (eisensteinPoint_injective hE h hr), fun N ↦ by
-      obtain ⟨K, hK⟩ := exists_eisensteinPoint_eq hE h b hr N.property
+  have hiff := isEisensteinPoint_eisensteinGrassmannianMap_iff (A := A) hE h b hr hb hb₁
+  .ofBijective (Subtype.map (eisensteinGrassmannianMap hE h hr) fun K ↦ (hiff K).2)
+    ⟨Subtype.map_injective _ (eisensteinGrassmannianMap_injective hE h hr), fun N ↦ by
+      obtain ⟨K, hK⟩ := exists_eisensteinGrassmannianMap_eq hE h b hr N.property
       exact ⟨⟨K, (hiff K).1 (hK ▸ N.property)⟩, Subtype.ext hK⟩⟩
 
 /-- The bijection `TauCeti.AlgebraicGeometry.eisensteinPointEquiv` is given by
-`TauCeti.AlgebraicGeometry.eisensteinPoint`. -/
+`TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap`. -/
 @[simp]
 theorem eisensteinPointEquiv_apply_val (hb : Algebra.adjoin O (Set.range b) = ⊤)
     (hb₁ : 1 ∈ Submodule.span R (Set.range fun k ↦ h.ι (b k)))
     (K : {K : G(n, A ⊗[O] D; A) // (drinfeldDatum h b).IsPoint fun _ ↦ K}) :
-    (eisensteinPointEquiv hE h b hr hb hb₁ K).val = eisensteinPoint hE h hr K.val :=
+    (eisensteinPointEquiv hE h b hr hb hb₁ K).val = eisensteinGrassmannianMap hE h hr K.val :=
   (rfl)
 
 /-- The inverse of `TauCeti.AlgebraicGeometry.eisensteinPointEquiv` sends an Eisenstein point `N` to
 the submodule to which `N` is attached. -/
 @[simp]
-theorem eisensteinPoint_eisensteinPointEquiv_symm_val (hb : Algebra.adjoin O (Set.range b) = ⊤)
+theorem eisensteinGrassmannianMap_eisensteinPointEquiv_symm_val
+    (hb : Algebra.adjoin O (Set.range b) = ⊤)
     (hb₁ : 1 ∈ Submodule.span R (Set.range fun k ↦ h.ι (b k)))
     (N : {N : G(n + r, A ⊗[R] D; A) // IsEisensteinPoint hE h b N}) :
-    eisensteinPoint hE h hr ((eisensteinPointEquiv hE h b hr hb hb₁).symm N).val = N.val := by
+    eisensteinGrassmannianMap hE h hr ((eisensteinPointEquiv hE h b hr hb hb₁).symm N).val =
+      N.val := by
   rw [← eisensteinPointEquiv_apply_val hE h b hr hb hb₁, Equiv.apply_symm_apply]
 
 end Points
@@ -309,7 +334,8 @@ submodule of `A ⊗[O] D` which `g` gives as a point of the Drinfeld local model
 theorem eisensteinHomEquiv_apply_val [Algebra O A] [IsScalarTower O R A]
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b) :
     (eisensteinHomEquiv hE h b hr hb hb₁ g).val =
-      eisensteinPoint hE h hr (baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val 0)) := by
+      eisensteinGrassmannianMap hE h hr
+        (baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val 0)) := by
   obtain rfl : ‹Algebra O A› = Algebra.restrictScalars O R A :=
     Algebra.algebra_ext _ _ fun x ↦ IsScalarTower.algebraMap_apply O R A x
   -- both sides are now the same by the definition of `eisensteinHomEquiv`
@@ -328,7 +354,7 @@ theorem eisensteinHomEquiv_apply_of_comp {B : Type u} [CommRing B] [Algebra R B]
   have : IsScalarTower O R B := IsScalarTower.restrictScalars O R B
   rw [eisensteinHomEquiv_apply_val, eisensteinHomEquiv_apply_val,
     NaiveModelDatum.homEquiv_apply_of_comp f g g' hg, baseChangeEquiv_map,
-    map_eisensteinPoint]
+    map_eisensteinGrassmannianMap]
 
 end Model
 
