@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone.Functor
 public import TauCeti.CategoryTheory.Shift.Translation
+public import TauCeti.CategoryTheory.Thin
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
 
 /-!
@@ -108,10 +109,8 @@ lemma transition_refl (i : ℤ) : transition C (le_refl i) = 𝟙 _ := by
 @[reassoc (attr := simp)]
 lemma transition_comp {i j k : ℤ} (hij : i ≤ j) (hjk : j ≤ k) :
     transition C hjk ≫ transition C hij = transition C (hij.trans hjk) := by
-  simp only [transition, ← NatTrans.mapDerivedCategory_comp, ← Functor.map_comp, ← op_comp]
-  -- Morphisms of the preorder category `ℤ` are equal as soon as they have the same source and
-  -- target.
-  rfl
+  rw [transition, transition, ← NatTrans.mapDerivedCategory_comp,
+    (evaluation ℤᵒᵖ C).map_comp_map_eq _ _ (homOfLE (hij.trans hjk)).op]
 
 /-- The stages `F ↦ F^i` jointly reflect isomorphisms. -/
 lemma jointlyReflectIsomorphisms_filtrationAt :
@@ -167,8 +166,7 @@ where one of the two inequalities is an equality. -/
 noncomputable abbrev quotientTransition : quotient C h' ⟶ quotient C h :=
   NatTrans.derivedMappingConeMap ((evaluation ℤᵒᵖ C).map (homOfLE hj).op)
     ((evaluation ℤᵒᵖ C).map (homOfLE hi).op)
-    -- Both composites are the image of the unique morphism `op j' ⟶ op i` of `ℤᵒᵖ`.
-    (by rw [← Functor.map_comp, ← Functor.map_comp]; exact congrArg _ (Subsingleton.elim _ _))
+    ((evaluation ℤᵒᵖ C).map_comp_map_eq_map_comp_map _ _ _ _)
 
 /-- The transition map from a quotient to itself is the identity. -/
 @[simp]

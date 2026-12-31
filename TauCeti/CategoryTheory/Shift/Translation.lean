@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 import TauCeti.CategoryTheory.EqToHom
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Translation of functors on a preordered additive monoid
@@ -40,7 +41,7 @@ public section
 
 namespace TauCeti.Shift
 
-open CategoryTheory Functor Opposite
+open _root_.CategoryTheory Functor Opposite
 
 universe w v u
 
@@ -168,10 +169,7 @@ lemma whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom {d e d' e
         (evaluation Γᵒᵖ C).map (homOfLE (hd ▸ he ▸ add_le_add_left h v : d' ≤ e')).op := by
   ext F
   simp only [NatTrans.comp_app, translationCompEvaluationIso_hom_app]
-  -- Morphisms of the preorder category `Γᵒᵖ` are equal as soon as they have the same source and
-  -- target.
-  exact (F.map_comp _ _).symm.trans
-    ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _))
+  exact F.map_comp_map_eq_map_comp_map _ _ _ _
 
 end Evaluation
 
