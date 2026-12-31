@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.OrthogonalQuotient
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.RationalComponents
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -39,6 +40,13 @@ on `π₀` the projection is the map `GL₂(ℚ)^+\GL₂(𝔸_f)/U → GL₂(ℚ
 * `TauCeti.AdelicExamples.GL2.connectedComponentsOrthogonalAdelicQuotientEquiv_quotientMapOfLERight`:
   the effect on connected components of the projection from the quotient by `ℝ^×SO(2)` to the
   quotient by `ℝ^×O(2)`.
+* `TauCeti.AdelicExamples.GL2.componentsPrincipalLevelEquiv_levelConj`: at principal level `N` the
+  involution of the level space changes the sign of the index in `(ℤ/N)^×` of a component. For
+  `N ≥ 3` it has no fixed point (`TauCeti.AdelicExamples.GL2.levelConj_principalLevel_ne_self`).
+* `TauCeti.AdelicExamples.GL2.card_connectedComponents_adelicQuotient_principalLevel` and
+  `TauCeti.AdelicExamples.GL2.card_connectedComponents_orthogonalAdelicQuotient_principalLevel`: at
+  principal level `N` the quotient by `ℝ^×SO(2)` has `φ(N)` connected components, and for `N ≥ 3`
+  the quotient by `ℝ^×O(2)` has `φ(N)/2`.
 
 ## References
 
@@ -48,7 +56,7 @@ on `π₀` the projection is the map `GL₂(ℚ)^+\GL₂(𝔸_f)/U → GL₂(ℚ
 
 public noncomputable section
 
-open IsDedekindDomain Matrix MulAction NumberField Topology
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MulAction NumberField Topology
 open TauCeti.AdelicGL2 TauCeti.UpperLowerHalfPlane
 open scoped MatrixGroups UpperHalfPlane
 
@@ -57,6 +65,26 @@ namespace TauCeti
 namespace AdelicExamples.GL2
 
 variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
+
+/-! ### Continuous maps to a discrete space with connected fibres -/
+
+section ConnectedFibres
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y}
+
+/-- A continuous map to a discrete space with connected fibres identifies the connected components
+of the source with the points of the target. -/
+private def connectedComponentsEquivOfFibres (hf : Continuous f)
+    (hconn : ∀ y, IsConnected (f ⁻¹' {y})) : ConnectedComponents X ≃ Y :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected (fun y ↦ (isClopen_discrete {y}).preimage hf)
+    (pairwise_disjoint_fiber f) (Set.iUnion_eq_univ_iff.2 fun x ↦ ⟨f x, Set.mem_singleton _⟩) hconn
+
+private theorem connectedComponentsEquivOfFibres_mk (hf : Continuous f)
+    (hconn : ∀ y, IsConnected (f ⁻¹' {y})) (x : X) :
+    connectedComponentsEquivOfFibres hf hconn (.mk x) = f x :=
+  ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ x (Set.mem_singleton _)
+
+end ConnectedFibres
 
 /-! ### The level space and the quotient by `ℝ^×SO(2)` -/
 
@@ -101,12 +129,10 @@ def connectedComponentsLevelSpaceEquiv
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     ConnectedComponents (LevelSpace U) ≃ Components U :=
   have := DoubleCoset.discreteTopology_quotient glPosRat hU
-  ConnectedComponents.equivOfIsClopenOfIsConnected
-    (fun c ↦ (isClopen_discrete {c}).preimage continuous_levelSpaceToComponents)
-    (pairwise_disjoint_fiber _) (Set.iUnion_eq_univ_iff.2 fun x ↦ ⟨_, rfl⟩) fun c ↦ by
-      obtain ⟨g, rfl⟩ := Quotient.exists_rep c
-      exact levelSpaceToComponents_preimage_singleton_mk g ▸
-        isConnected_range (continuous_componentMap U g)
+  connectedComponentsEquivOfFibres continuous_levelSpaceToComponents fun c ↦ by
+    obtain ⟨g, rfl⟩ := Quotient.exists_rep c
+    exact levelSpaceToComponents_preimage_singleton_mk g ▸
+      isConnected_range (continuous_componentMap U g)
 
 /-- The connected component of the class of `(z, a)` corresponds to the double coset of `a`. -/
 @[simp]
@@ -115,8 +141,9 @@ theorem connectedComponentsLevelSpaceEquiv_mk
     (x : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     connectedComponentsLevelSpaceEquiv hU (.mk (Quotient.mk _ x)) =
       DoubleCoset.mk glPosRat U x.2 := by
-  rw [connectedComponentsLevelSpaceEquiv]
-  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ (levelSpaceToComponents_mk x)
+  have := DoubleCoset.discreteTopology_quotient glPosRat hU
+  rw [connectedComponentsLevelSpaceEquiv, connectedComponentsEquivOfFibres_mk,
+    levelSpaceToComponents_mk]
 
 /-- **The connected components of the adelic quotient by `ℝ^×SO(2)`.** For open `U`, the connected
 components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U` are in bijection with the double cosets
@@ -207,10 +234,8 @@ def connectedComponentsOrthogonalAdelicQuotientEquiv
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     ConnectedComponents (OrthogonalAdelicQuotient U) ≃ RationalComponents U :=
   have := DoubleCoset.discreteTopology_quotient glRat hU
-  ConnectedComponents.equivOfIsClopenOfIsConnected
-    (fun c ↦ (isClopen_discrete {c}).preimage
-      continuous_orthogonalAdelicQuotientToRationalComponents)
-    (pairwise_disjoint_fiber _) (Set.iUnion_eq_univ_iff.2 fun x ↦ ⟨_, rfl⟩) fun c ↦ by
+  connectedComponentsEquivOfFibres continuous_orthogonalAdelicQuotientToRationalComponents
+    fun c ↦ by
       obtain ⟨g, rfl⟩ := Quotient.exists_rep c
       exact isConnected_preimage_singleton_mk g
 
@@ -222,9 +247,9 @@ theorem connectedComponentsOrthogonalAdelicQuotientEquiv_mk
     connectedComponentsOrthogonalAdelicQuotientEquiv hU
         (.mk (DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x)) =
       DoubleCoset.mk glRat U (glEquiv x).2 := by
-  rw [connectedComponentsOrthogonalAdelicQuotientEquiv]
-  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _
-    (orthogonalAdelicQuotientToRationalComponents_mk x)
+  have := DoubleCoset.discreteTopology_quotient glRat hU
+  rw [connectedComponentsOrthogonalAdelicQuotientEquiv, connectedComponentsEquivOfFibres_mk,
+    orthogonalAdelicQuotientToRationalComponents_mk]
 
 /-- **Connected components for `SO(2)` and `O(2)`.** For open `U`, the projection
 `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U → GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` corresponds on connected components to the
@@ -240,6 +265,49 @@ theorem connectedComponentsOrthogonalAdelicQuotientEquiv_quotientMapOfLERight
   rw [DoubleCoset.quotientMapOfLERight_apply_mk,
     connectedComponentsOrthogonalAdelicQuotientEquiv_mk,
     connectedComponentsAdelicQuotientEquiv_mk hU hx, DoubleCoset.quotientMapOfLELeft_apply_mk]
+
+/-! ### Principal level -/
+
+/-- **The involution at principal level** `N`: if the component of `x` is indexed by
+`a ∈ (ℤ/N)^×`, then that of `levelConj _ x` is indexed by `-a`. -/
+@[simp]
+theorem componentsPrincipalLevelEquiv_levelConj (N : ℕ) [NeZero N]
+    (x : LevelSpace (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}))) :
+    componentsPrincipalLevelEquiv N (levelSpaceToComponents _ (levelConj _ x)) =
+      -componentsPrincipalLevelEquiv N (levelSpaceToComponents _ x) := by
+  induction x using Quotient.inductionOn with | _ x
+  rw [levelConj_mk, levelSpaceToComponents_mk, levelSpaceToComponents_mk,
+    componentsPrincipalLevelEquiv_ratJ_mul]
+
+/-- For `N ≥ 3` the involution of the level space at principal level `N` has no fixed point, since
+it preserves no connected component. -/
+theorem levelConj_principalLevel_ne_self {N : ℕ} (hN : 2 < N)
+    (x : LevelSpace (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}))) : levelConj _ x ≠ x := by
+  have : NeZero N := ⟨by lia⟩
+  have : Fact (2 < N) := ⟨hN⟩
+  intro h
+  have h' := componentsPrincipalLevelEquiv_levelConj N x
+  rw [h, eq_comm, ← neg_one_mul, mul_eq_right] at h'
+  exact ZMod.neg_one_ne_one (congrArg Units.val h')
+
+/-- At principal level `N` the quotient by `ℝ^×SO(2)` has `φ(N)` connected components. -/
+theorem card_connectedComponents_adelicQuotient_principalLevel (N : ℕ) [NeZero N] :
+    Nat.card (ConnectedComponents
+      (AdelicQuotient (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})))) = N.totient := by
+  rw [Nat.card_congr (connectedComponentsAdelicQuotientEquiv
+    (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))),
+    card_components_principalLevel]
+
+/-- For `N ≥ 3` the quotient by `ℝ^×O(2)` at principal level `N` has `φ(N)/2` connected components,
+half as many as the quotient by `ℝ^×SO(2)`. -/
+theorem card_connectedComponents_orthogonalAdelicQuotient_principalLevel {N : ℕ} (hN : 2 < N) :
+    Nat.card (ConnectedComponents
+      (OrthogonalAdelicQuotient (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})))) * 2 =
+      N.totient := by
+  have : NeZero N := ⟨by lia⟩
+  rw [Nat.card_congr (connectedComponentsOrthogonalAdelicQuotientEquiv
+    (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))),
+    card_rationalComponents_principalLevel_mul_two N hN]
 
 end AdelicExamples.GL2
 

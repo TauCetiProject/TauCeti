@@ -123,7 +123,8 @@ theorem levelConj_symm : (levelConj U).symm = levelConj U :=
 
 /-- The square of `levelConj` is the identity. -/
 theorem levelConj_sq : levelConj U ^ 2 = 1 :=
-  Homeomorph.ext fun x ↦ (congrArg (· x) (sq (levelConj U))).trans (levelConj_levelConj U x)
+  Homeomorph.ext fun x ↦ by
+    rw [sq, Homeomorph.mul_apply, levelConj_levelConj, Homeomorph.one_apply]
 
 variable {U}
 
@@ -155,11 +156,11 @@ theorem levelConjQuotient_mk_eq_mk_iff_eq_or_eq {x y : LevelSpace U} :
   constructor
   · rintro ⟨⟨g, hg⟩, rfl⟩
     rcases (Subgroup.mem_zpowers_iff_of_sq_eq_one (levelConj_sq U)).1 hg with rfl | rfl
-    · exact .inl rfl
-    · exact .inr rfl
+    · exact .inl (by rw [Subgroup.mk_smul, one_smul])
+    · exact .inr (by rw [Subgroup.mk_smul, Homeomorph.smul_def])
   · rintro (rfl | rfl)
     · exact ⟨1, one_smul _ _⟩
-    · exact ⟨⟨_, Subgroup.mem_zpowers _⟩, rfl⟩
+    · exact ⟨⟨_, Subgroup.mem_zpowers _⟩, by rw [Subgroup.mk_smul, Homeomorph.smul_def]⟩
 
 /-- A point of the level space and its image under the involution have the same class in the
 quotient. -/

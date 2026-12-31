@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -371,18 +372,15 @@ theorem mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup {g : GL 
   rw [mem_generalLinear_similitudeSubgroup_iff]
   constructor
   · rintro ⟨c, hc⟩
-    -- `c` is a diagonal entry of `gᵀ g`, so it is positive unless `N = 0`.
-    have hc' : (g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g = |(c : ℝ)| • 1 := by
-      ext i j
-      have h : 0 ≤ (c : ℝ) := by
-        have hii : ((g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g) i i = c := by simp [hc]
-        exact hii ▸ (posSemidef_conjTranspose_mul_self _).diag_nonneg (i := i)
-      rw [hc, abs_of_nonneg h]
-    have h0 : 0 < |(c : ℝ)| := abs_pos.2 c.ne_zero
-    refine ⟨Units.mk0 _ (Real.sqrt_pos.2 h0).ne', (√|(c : ℝ)|)⁻¹ • g, ?_, by
-      simp [smul_smul, (Real.sqrt_pos.2 h0).ne']⟩
-    rw [mem_orthogonalGroup_iff', transpose_smul, smul_mul_smul_comm, hc', smul_smul, ← mul_inv,
-      Real.mul_self_sqrt h0.le, inv_mul_cancel₀ h0.ne', one_smul]
+    rcases isEmpty_or_nonempty (Fin N) with _ | _
+    · exact ⟨1, 1, one_mem _, Subsingleton.elim _ _⟩
+    have h0 : (0 : ℝ) < c := pos_of_transpose_mul_self_eq_smul_one hc c.ne_zero
+    have hs : √(c : ℝ) ≠ 0 := (Real.sqrt_pos.2 h0).ne'
+    refine ⟨Units.mk0 _ hs, (√(c : ℝ))⁻¹ • g, transpose_mem_unitaryGroup_iff.1 ?_, by
+      rw [Units.val_mk0, smul_inv_smul₀ hs]⟩
+    rw [transpose_smul]
+    exact inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq h0 <| by
+      rwa [conjTranspose_eq_transpose_of_trivial, transpose_transpose]
   · rintro ⟨r, k, hk, hg⟩
     exact ⟨r * r, by rw [hg, transpose_smul, smul_mul_smul_comm,
       (mem_orthogonalGroup_iff' _ _).1 hk, Units.val_mul]⟩
