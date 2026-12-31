@@ -63,6 +63,8 @@ lemma mapComp'_hom_comp_whiskerLeft_mapId'_hom {X Y : B₀} (e : Y ⟶ Y) (he : 
   subst he
   simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
 
+-- This is not a `simp` lemma: `sq` occurs only in a proof on the left side, so by proof irrelevance
+-- unification does not find it, and `simp` never applies the lemma.
 /-- The square isomorphism of the flipped square is the inverse of the square isomorphism. -/
 lemma isoMapOfCommSq_flip {X₁ X₂ Y₁ Y₂ : B₀} {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂}
     {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :

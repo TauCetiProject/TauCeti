@@ -50,24 +50,6 @@ variable {S : Scheme.{u}} {F G : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u
   [∀ T, IsGroupoid (F.obj T)] [F.IsStack (Scheme.fppfTopology.over S)]
   [∀ T, IsGroupoid (G.obj T)] [G.IsStack (Scheme.fppfTopology.over S)]
 
-omit [∀ T, IsGroupoid (F.obj T)] [F.IsStack (Scheme.fppfTopology.over S)] in
-/-- A morphism `r : T' ⟶ T` over `S` and the morphism `sigmaOver.lift r.left T.hom`, whose source is
-`T'` with the structure morphism `r.left ≫ T.hom`, define pullbacks with the same properties. -/
-private lemma prop_map_lift_iff (P : F.ObjectProperty) [P.IsClosedUnderMapObj]
-    [P.IsClosedUnderIsomorphisms] {T T' : Over S} (r : T' ⟶ T) (x : F.obj (.mk (op T))) :
-    P.prop _ ((F.map (Pseudofunctor.sigmaOver.lift r.left T.hom).op.toLoc).toFunctor.obj x) ↔
-      P.prop _ ((F.map r.op.toLoc).toFunctor.obj x) := by
-  let e : Over.mk (r.left ≫ T.hom) ⟶ T' := Over.homMk (𝟙 _)
-  let e' : T' ⟶ Over.mk (r.left ≫ T.hom) := Over.homMk (𝟙 _)
-  have he : e ≫ r = Pseudofunctor.sigmaOver.lift r.left T.hom := by ext; exact Category.id_comp _
-  have he' : e' ≫ Pseudofunctor.sigmaOver.lift r.left T.hom = r := by ext; exact Category.id_comp _
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := (P.prop_map_comp_iff (Pseudofunctor.sigmaOver.lift r.left T.hom) e' x).mpr
-      (P.map_obj h _)
-    rwa [he'] at this
-  · have := (P.prop_map_comp_iff r e x).mpr (P.map_obj h _)
-    rwa [he] at this
-
 /-- The substack of `sigmaOver F` of the pairs of a morphism `T ⟶ S` and an object of `F` over it
 with the property `P`. -/
 def ofObjectProperty (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorphisms]
@@ -89,7 +71,7 @@ def ofObjectProperty (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedU
       (J := Scheme.fppfTopology.over S) (R := (Sieve.overEquiv (Over.mk (Obj.base x))).symm R)
       ((GrothendieckTopology.mem_over_iff _ _).mpr
         (((Sieve.overEquiv (Over.mk (Obj.base x))).apply_symm_apply R).symm ▸ hR)) fun V f hf ↦ ?_
-    exact (prop_map_lift_iff P f _).mp (h f.left ((Sieve.overEquiv_symm_iff _ _).1 hf))⟩
+    exact (P.prop_map_homMk_left_iff f _).mp (h f.left ((Sieve.overEquiv_symm_iff _ _).1 hf))⟩
 
 variable (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorphisms]
   [P.IsLocal (Scheme.fppfTopology.over S)]
@@ -100,9 +82,10 @@ lemma ofObjectProperty_prop_iff {T : Scheme.{u}}
     (x : (sigmaOver F).toSchPseudofunctor.obj (.mk (op T))) :
     (ofObjectProperty P).prop _ x ↔ P.prop _ (Obj.fiber x) := Iff.rfl
 
+-- This is not a `simp` lemma, because `ofObjectProperty_prop_iff` applies to its left side.
 /-- The pullback of a pair along `r` belongs to the substack given by `P` if and only if the
 pullback of its object of `F` along `sigmaOver.lift r _` has `P`. -/
-private lemma ofObjectProperty_prop_map_iff {T T' : Scheme.{u}} (r : T' ⟶ T)
+lemma ofObjectProperty_prop_map_iff {T T' : Scheme.{u}} (r : T' ⟶ T)
     (x : (sigmaOver F).toSchPseudofunctor.obj (.mk (op T))) :
     (ofObjectProperty P).prop _
         (((sigmaOver F).toSchPseudofunctor.map r.op.toLoc).toFunctor.obj x) ↔
@@ -130,7 +113,7 @@ theorem isClosed_ofObjectProperty_iff : (ofObjectProperty P).IsClosed ↔
   · -- The pair `(T.hom, x)` is an object of `sigmaOver F` over `T.left` by definition of its fibres.
     let z : Obj F T.left := ⟨T.hom, x⟩
     obtain ⟨K, hK⟩ := h (T := T.left) z
-    exact ⟨K, fun T' r ↦ (prop_map_lift_iff P r x).symm.trans
+    exact ⟨K, fun T' r ↦ (P.prop_map_homMk_left_iff r x).symm.trans
       ((ofObjectProperty_prop_map_iff P r.left z).symm.trans (hK r.left))⟩
   · have : IsAffine (Over.mk (Obj.base x)).left := ‹IsAffine T›
     obtain ⟨K, hK⟩ := h (T := Over.mk (Obj.base x)) (Obj.fiber x)

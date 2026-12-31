@@ -211,16 +211,12 @@ lemma stepIso_map_obj_hom (j : Fin k) :
       (congrArg (· ≫ _) ((congrArg ((r j).app Y).toFunctor.map
         (proj_naturality_hom_toNatTrans_app f x i)).trans
           (((r j).app Y).toFunctor.map_id _))).trans (Category.id_comp _)
-  have h : ((isoChain.step.{u', v'} r j).hom.as.app Y).toNatTrans.app
-        (((isoChain.{u', v'} r).map f).toFunctor.obj x) ≫
-      ((proj.{u', v'} r j.succ ≫ r j).naturality f).hom.toNatTrans.app x =
-      ((proj.{u', v'} r j.castSucc ≫ r j).naturality f).hom.toNatTrans.app x ≫
-        ((R j).map f).toFunctor.map
-          (((isoChain.step.{u', v'} r j).hom.as.app X).toNatTrans.app x) :=
-    congr(($((isoChain.step.{u', v'} r j).hom.as.naturality f)).toNatTrans.app x)
-  rw [step_hom_as_app_toNatTrans_app, step_hom_as_app_toNatTrans_app, key, key] at h
+  have h := congrArg (fun m ↦ m.toNatTrans.app x) ((isoChain.step.{u', v'} r j).hom.as.naturality f)
+  simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
+    step_hom_as_app_toNatTrans_app, key] at h
   refine (Iso.eq_comp_inv ((Cat.Hom.toNatIso ((r j).naturality f)).app _)).mpr ?_ |>.trans
     (Category.assoc _ _ _)
+  -- The morphisms of `Cat.Hom.toNatIso` are the `toNatTrans` in `h` by definition.
   exact h
 
 /-- The inverses of the isomorphisms of the pullback of a chain, as in `stepIso_map_obj_hom`. -/
@@ -230,6 +226,8 @@ lemma stepIso_map_obj_inv (j : Fin k) :
         ((R j).map f).toFunctor.map (stepIso x j).inv ≫
         ((r j).naturality f).inv.toNatTrans.app
           (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) :=
+  -- As in `stepIso_map_obj_hom`, the sources and targets agree by `proj_app_obj_map_obj`, which holds
+  -- by definition, and the morphisms of `e i` are those of the statement by definition.
   let e (i : Fin (k + 1)) := (Cat.Hom.toNatIso ((r j).naturality f)).app
     (((proj.{u', v'} r i).app X).toFunctor.obj x)
   (congrArg Iso.inv (Iso.ext
