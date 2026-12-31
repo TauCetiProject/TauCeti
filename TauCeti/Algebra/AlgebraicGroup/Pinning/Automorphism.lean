@@ -97,17 +97,18 @@ noncomputable def characterAction :
 
 /-- The action of a pinned automorphism on the characters is its action as an automorphism which
 preserves the torus. -/
+@[simp]
 theorem torus_characterAction_inclusion (σ : P.pinnedAut) :
     P.torus.characterAction (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ) =
-      P.characterAction σ :=
-  (rfl)
+      P.characterAction σ := by
+  rw [characterAction, MonoidHom.comp_apply]
 
 /-- A pinned automorphism transports the split maximal torus of the pinning to its reparametrization
 by the action on characters. -/
 theorem comapOfIso_torus_eq_reindex_characterAction (σ : P.pinnedAut) :
-    P.torus.comapOfIso (σ : Aut H).asIso = P.torus.reindex (P.characterAction σ).toAdd :=
-  P.torus.comapOfIso_eq_reindex_characterAction
-    (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ)
+    P.torus.comapOfIso (σ : Aut H).asIso = P.torus.reindex (P.characterAction σ).toAdd := by
+  rw [← torus_characterAction_inclusion, ← SplitMaximalTorus.comapOfIso_eq_reindex_characterAction,
+    Subgroup.coe_inclusion]
 
 /-- A pinned automorphism transports the pinning to its reindexing by the action on characters. -/
 theorem comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
@@ -130,8 +131,9 @@ given by its action on the characters. -/
 theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
     (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
       P.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom :=
-  P.torus.hom_comp_coordinateMap (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ)
+        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom := by
+  rw [← torus_characterAction_inclusion, ← SplitMaximalTorus.hom_comp_coordinateMap,
+    Subgroup.coe_inclusion]
 
 /-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
 @[simp]

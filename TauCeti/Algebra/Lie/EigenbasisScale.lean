@@ -34,8 +34,6 @@ of `L`.
 
 ## Main results
 
-* `LieAlgebra.mul_eq_of_lie_ne_zero`: eigenvalues of a bracket-preserving map are multiplicative on
-  brackets which are not zero.
 * `Module.Basis.scale_lie_basis`: the scaling acts on the bracket of two basis vectors by `F` of
   the product of their eigenvalues.
 * `Module.Basis.scale_lie`: the scaling of an eigenbasis of a bracket-preserving endomorphism by a
@@ -47,16 +45,6 @@ of `L`.
 -/
 
 public section
-
-/-- **Eigenvalues are multiplicative on nonzero brackets.** If `N` preserves the bracket of the
-eigenvectors `x` and `y` of eigenvalues `s` and `t`, and `⁅x, y⁆` is a nonzero eigenvector of
-eigenvalue `u`, then `s * t = u`. -/
-theorem LieAlgebra.mul_eq_of_lie_ne_zero {K L : Type*} [CommRing K] [IsDomain K] [LieRing L]
-    [LieAlgebra K L] [Module.IsTorsionFree K L] {N : L → L} {x y : L} {s t u : K}
-    (hN : N ⁅x, y⁆ = ⁅N x, N y⁆) (hx : N x = s • x) (hy : N y = t • y)
-    (hxy : N ⁅x, y⁆ = u • ⁅x, y⁆) (h : ⁅x, y⁆ ≠ 0) : s * t = u :=
-  smul_left_injective K h <| by
-    simp only [← hxy, hN, hx, hy, smul_lie, lie_smul, smul_smul, mul_comm]
 
 namespace Module.Basis
 

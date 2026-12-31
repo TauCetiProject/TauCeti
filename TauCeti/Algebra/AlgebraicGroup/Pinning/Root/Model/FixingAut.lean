@@ -11,11 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.FixingAut
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
-import TauCeti.Algebra.Lie.EigenbasisScale
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 
 /-!
@@ -26,8 +25,9 @@ and let `P` be the root datum of `(G, T)`, given by a root model
 (`TauCeti.SplitMaximalTorus.RootModel`). An automorphism of `G` which is the identity on `T`
 preserves every root space of `Lie G`, and multiplies it by a unit since it is a line. This file
 proves that the units are the values at the roots of a unique character `ℤΦ → kˣ` of the root
-lattice. If `T` lies in a Borel subgroup, then this gives an isomorphism from the group of these
-automorphisms to the group of characters `ℤΦ → kˣ`.
+lattice, and that the automorphism is determined by this character. If `T` lies in a Borel subgroup,
+then this gives an isomorphism from the group of these automorphisms to the group of characters
+`ℤΦ → kˣ`.
 
 The root lattice is the character lattice of the adjoint torus `T / Z(G)`, so the characters
 `ℤΦ → kˣ` are the rational points of `T / Z(G)`. The automorphisms given by the rational points of
@@ -41,8 +41,8 @@ of two nonzero root vectors for roots with sum a root is not zero, and a nonzero
 nonzero bracket in `Lie T` with some vector for the opposite root. So the units are multiplicative
 in the roots, and those at the simple roots determine all others.
 
-An automorphism is determined by its restriction to the torus and by its differential on the simple
-root spaces, so the homomorphism to the characters is injective. A character multiplies the simple
+An automorphism is determined by its differential, and `Lie G` is spanned by `Lie T` and the root
+spaces, so the homomorphism to the characters is injective. A character multiplies the simple
 root vectors of a pinning by units, and the isomorphism theorem for pinned groups gives an
 automorphism which carries the pinning to the new one. So it is surjective.
 
@@ -117,8 +117,8 @@ private theorem exists_forall_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut
     have hi := hc i x hx
     have hj := hc j y hy
     rw [Units.smul_def] at hi hj h
-    exact Units.ext ((Units.val_mul ..).trans
-      (LieAlgebra.mul_eq_of_lie_ne_zero (Derivation.dualCotangentMap_lie ..) hi hj h h₀))
+    refine Units.ext ((Units.val_mul ..).trans (smul_left_injective k h₀ ?_))
+    simp only [← h, BialgHom.dualCotangentMap_lie, hi, hj, smul_lie, lie_smul, smul_smul, mul_comm]
   let χ := (b.toWeightBasisInt.charEquiv kˣ).symm fun i ↦ c i
   have hχ {i : ι} (hi : i ∈ b.support) : χ (.ofAdd (P.rootSpanMem ℤ i)) = c i := by
     rw [← (b.toWeightBasisInt.charEquiv_symm_apply_ofAdd_self (fun i ↦ c i) ⟨i, hi⟩)]
@@ -159,7 +159,9 @@ private theorem eq_of_forall_smul_eq {χ ψ : Multiplicative (P.rootSpan ℤ) �
   obtain ⟨x, hx, hx₀⟩ := M.exists_mem_adjointWeightSpace_root_ne_zero i
   have hi : b.toWeightBasisInt i = P.rootSpanMem ℤ i := Subtype.ext (b.coe_toWeightBasisInt_apply i)
   rw [Basis.charEquiv_apply, Basis.charEquiv_apply, hi]
-  exact Units.ext (smul_left_injective k hx₀ (h i i.property x hx))
+  have hx := h i i.property x hx
+  rw [Units.smul_def, Units.smul_def] at hx
+  exact Units.ext (smul_left_injective k hx₀ hx)
 
 /-- **The character of the root lattice of an automorphism `σ` which is the identity on `T`.** The
 differential of `σ` multiplies the root space of each root by the value of this character
@@ -216,23 +218,29 @@ theorem fixingAutHom_innerAut_torusPoints (t : Multiplicative X →* kˣ) :
     ← DiagonalizableGroup.pointsMulEquiv_apply]
   exact congrArg (· • x) ((M.pointsMulEquiv_torusPointsMulEquiv t⁻¹ _).trans (by simp))
 
+/-- An automorphism which is the identity on `T` is determined by its character. -/
+theorem fixingAutHom_injective : Function.Injective (M.fixingAutHom hH) := fun σ τ h ↦ by
+  -- The differentials agree on `Lie T` and on the root spaces, which span the Lie algebra.
+  have hd : Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom =
+      Derivation.dualCotangentMap (τ : Aut H).asIso.hom.hom := by
+    rw [← LinearMap.eqLocus_eq_top, eq_top_iff,
+      ← Derivation.sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
+    refine sup_le (fun x hx ↦ ?_) (iSup₂_le fun α hα x hx ↦ ?_)
+    · rw [LinearMap.mem_eqLocus, dualCotangentMap_eq_self_of_mem_fixingAut hH σ.property hx,
+        dualCotangentMap_eq_self_of_mem_fixingAut hH τ.property hx]
+    · obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
+      rw [LinearMap.mem_eqLocus, M.dualCotangentMap_eq_fixingAutHom_smul hH σ i hx, h,
+        M.dualCotangentMap_eq_fixingAutHom_smul hH τ i hx]
+  refine Subtype.ext (Aut.ext (Iso.ext
+    (CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
+      hH.geometricallyConnected _ _ (LieHom.ext fun d ↦ ?_))))
+  obtain ⟨x, rfl⟩ := Derivation.cotangentLinearEquiv.surjective d
+  simp only [derivationCompLieHom_apply, ← Derivation.cotangentLinearEquiv_dualCotangentMap, hd]
+
 section Borel
 
 variable (hB : B.IsBorelOver k H) (hBT : B ≤ T.definingIdeal)
 include hB hBT
-
-/-- An automorphism which is the identity on `T` is determined by its character, if `T` lies in a
-Borel subgroup. -/
-theorem fixingAutHom_injective : Function.Injective (M.fixingAutHom hH) := fun σ τ h ↦ by
-  refine Subtype.ext (Aut.ext (Iso.ext ?_))
-  refine T.hom_ext_of_isBorelOver
-    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH) hB hBT ?_
-    fun α hα x hx ↦ ?_
-  · rw [← comapOfIso_coordinateMap, ← comapOfIso_coordinateMap, T.mem_fixingAut_iff.mp σ.property,
-      T.mem_fixingAut_iff.mp τ.property]
-  · obtain ⟨i, -, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
-    rw [M.dualCotangentMap_eq_fixingAutHom_smul hH σ i hx, h,
-      ← M.dualCotangentMap_eq_fixingAutHom_smul hH τ i hx]
 
 /-- If `T` lies in a Borel subgroup, then every character of the root lattice comes from an
 automorphism which is the identity on `T`, by the isomorphism theorem for pinned groups. -/
@@ -268,13 +276,19 @@ field of characteristic zero. The torus is assumed to lie in a Borel subgroup. T
 the homomorphism `TauCeti.SplitMaximalTorus.RootModel.fixingAutHom`. -/
 noncomputable def fixingAutEquiv : T.fixingAut ≃* (Multiplicative (P.rootSpan ℤ) →* kˣ) :=
   .ofBijective (M.fixingAutHom hH)
-    ⟨M.fixingAutHom_injective hH hB hBT, M.fixingAutHom_surjective hH hB hBT⟩
+    ⟨M.fixingAutHom_injective hH, M.fixingAutHom_surjective hH hB hBT⟩
 
 /-- The equivalence of automorphisms and characters is `fixingAutHom`. -/
 @[simp]
 theorem fixingAutEquiv_apply (σ : T.fixingAut) :
     M.fixingAutEquiv hH hB hBT σ = M.fixingAutHom hH σ :=
   MulEquiv.ofBijective_apply ..
+
+/-- The automorphism attached to the character of `σ` is `σ`. -/
+@[simp]
+theorem fixingAutEquiv_symm_fixingAutHom (σ : T.fixingAut) :
+    (M.fixingAutEquiv hH hB hBT).symm (M.fixingAutHom hH σ) = σ := by
+  rw [← M.fixingAutEquiv_apply hH hB hBT, MulEquiv.symm_apply_apply]
 
 /-- The character of the automorphism attached to `χ` is `χ`. -/
 @[simp]

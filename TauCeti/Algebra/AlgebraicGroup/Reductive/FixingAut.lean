@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # The differential of an automorphism which is the identity on a maximal torus
@@ -62,16 +64,17 @@ theorem exists_units_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut)
   · refine ⟨1, fun x hx ↦ ?_⟩
     rw [h, Submodule.mem_bot] at hx
     rw [hx, map_zero, smul_zero]
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  obtain ⟨c, hc⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hα hx hx₀
-    (dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut hσ hx)
-  have hc₀ : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul, eq_comm] at hc
-    exact hx₀ ((map_eq_zero_iff _ (BialgHom.dualCotangentMap_injective_of_surjective _
-      (ConcreteCategory.bijective_of_isIso σ.asIso.hom).2)).mp hc)
-  refine ⟨.mk0 c hc₀, fun y hy ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hα hx hx₀ hy
-  rw [map_smul, ← hc, Units.smul_def, Units.val_mk0, smul_comm]
+  -- The differential restricts to an automorphism of the root space, which is a line.
+  let e := (Derivation.adjointWeightSpaceEquiv (M := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+    (_root_.CommHopfAlgCat.ofIso σ.asIso) T.coordinateMap.hom (.ofAdd α)).trans
+      (.ofEq _ _ (by rw [CommHopfAlgCat.coe_ofIso,
+        T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ]))
+  obtain ⟨c, hc⟩ := e.exists_eq_smulOfUnit_of_finrank_eq_one (T.finrank_adjointWeightSpace_eq_one hH
+    ((Derivation.mem_nontrivialAdjointWeights ..).mpr ⟨fun h₁ ↦ hα (ofAdd_eq_one.mp h₁), h⟩))
+  refine ⟨c, fun x hx ↦ ?_⟩
+  have hx := congrArg Subtype.val (LinearEquiv.congr_fun hc ⟨x, hx⟩)
+  rwa [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Derivation.coe_adjointWeightSpaceEquiv_apply, CommHopfAlgCat.coe_ofIso,
+    LinearEquiv.smulOfUnit_apply, Submodule.coe_smul, ← Units.smul_def] at hx
 
 end TauCeti.SplitMaximalTorus

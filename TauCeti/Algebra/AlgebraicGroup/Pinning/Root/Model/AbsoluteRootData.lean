@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
 # The absolute root datum given by a root model
@@ -128,15 +129,17 @@ theorem splittingAction_absoluteRootData : (M.absoluteRootData hH).splittingActi
 
 end AbsoluteRootData
 
-/-- **The root datum of a reductive group does not depend on the split maximal torus**: if two
-reductive groups over a field with split maximal tori are isomorphic over the algebraic closure,
-then their root data are isomorphic. -/
+/-- **The root datum of a reductive group does not depend on the split maximal torus**: if a
+reductive group over a field is isomorphic over the algebraic closure to another group, both with
+split maximal tori, then their root data are isomorphic. The other group is then reductive too. -/
 theorem nonempty_equiv_of_baseChange_iso {T' : SplitMaximalTorus k L r'} (M : T.RootModel B b)
     (N : T'.RootModel B' c)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L))
     (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) L) : Nonempty (P.Equiv Q) := by
+  have hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L) :=
+    .of_baseChange ((reductiveCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
+      (ObjectProperty.isoMk _ e) hH.baseChange)
   obtain ⟨f, -⟩ := (M.absoluteRootData hH).exists_isConjugation (N.absoluteRootData hL) e.symm
   rw [rootDatum_absoluteRootData, rootDatum_absoluteRootData] at f
   exact ⟨.comp (Q.equivMapDual (.refl ι') N.characterEquiv).symm

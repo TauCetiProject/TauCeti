@@ -427,16 +427,12 @@ theorem exists_stabilizerAutHom_innerAut_eq (w : P.weylGroup) :
       M.stabilizerAutHom ⟨H.innerAut g, T.innerAut_mem_stabilizerAut_iff.mpr g.property⟩ = w := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
     (M.weylGroupEquiv.symm w).property
-  refine ⟨g, M.stabilizerAutHom_eq_iff.mpr ?_⟩
-  rw [Subgroup.coe_mk, CommHopfAlgCat.innerAut_asIso]
-  refine (T.comapOfIso_innerConjugationIso_inv_eq_reindex g).trans (congrArg T.reindex ?_)
-  refine (M.eq_characterCongr_iff M).mpr fun x ↦ ?_
-  have hw := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
-  rw [MulEquiv.apply_symm_apply, Subgroup.smul_def, ← RootPairing.Equiv.weightHom_apply_eq_smul,
-    RootPairing.Equiv.weightHom_apply] at hw
-  rw [hg, AddEquiv.toMultiplicative_symm_apply_apply]
-  -- The goal and `hw` differ only in how they write the type of the characters of the torus.
-  exact hw.symm
+  refine ⟨g, eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_⟩
+  rw [characterEquiv_stabilizerAutHom_smul, characterAction_innerAut, hg, toAdd_ofAdd,
+    AddEquiv.toMultiplicative_symm_apply_apply, ← Subgroup.smul_def]
+  -- The two sides differ only in how they write the type of the characters of the torus, so
+  -- `weylGroupEquiv_symm_apply` does not rewrite.
+  exact (congrArg Multiplicative.toAdd (M.weylGroupEquiv_symm_apply w x)).trans (toAdd_ofAdd _)
 
 end StabilizerAutHom
 
@@ -467,12 +463,12 @@ noncomputable def pinnedAutHom : p.pinnedAut →* b.basedAut :=
   (M.stabilizerAutHom.comp (Subgroup.inclusion p.pinnedAut_le_stabilizerAut)).codRestrict
     b.basedAut M.stabilizerAutHom_inclusion_mem_basedAut
 
-/-- The based automorphism of a pinned automorphism is the automorphism of the root datum which it
-induces as an automorphism preserving the torus. -/
-theorem coe_pinnedAutHom (σ : p.pinnedAut) :
-    (M.pinnedAutHom σ : P.Aut) =
-      M.stabilizerAutHom (Subgroup.inclusion p.pinnedAut_le_stabilizerAut σ) :=
-  (rfl)
+/-- The automorphism of the root datum which a pinned automorphism induces as an automorphism
+preserving the torus is its based automorphism. -/
+@[simp]
+theorem stabilizerAutHom_inclusion (σ : p.pinnedAut) :
+    M.stabilizerAutHom (Subgroup.inclusion p.pinnedAut_le_stabilizerAut σ) = M.pinnedAutHom σ := by
+  rw [pinnedAutHom, MonoidHom.codRestrict_apply, Subgroup.coe_mk, MonoidHom.comp_apply]
 
 /-- The based automorphism of a pinned automorphism acts on the weight lattice as the pinned
 automorphism acts on the characters of the torus. -/
@@ -480,7 +476,8 @@ automorphism acts on the characters of the torus. -/
 theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
     M.characterEquiv ((M.pinnedAutHom σ : P.Aut) • x) =
       (p.characterAction σ).toAdd (M.characterEquiv x) := by
-  rw [coe_pinnedAutHom, characterEquiv_stabilizerAutHom_smul, p.torus_characterAction_inclusion]
+  rw [← stabilizerAutHom_inclusion, characterEquiv_stabilizerAutHom_smul,
+    p.torus_characterAction_inclusion]
 
 /-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its
 based automorphism permutes the simple roots. -/
@@ -520,7 +517,7 @@ theorem pinnedAutHom_surjective : Function.Surjective M.pinnedAutHom := fun δ �
     (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
   let σ : p.pinnedAut := ⟨.of f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
   refine ⟨σ, Subtype.ext ?_⟩
-  rw [coe_pinnedAutHom, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
+  rw [← stabilizerAutHom_inclusion, stabilizerAutHom_eq_iff, Subgroup.coe_inclusion]
   exact (p.comapOfIso_torus f).symm.trans (by rw [hf, Pinning.reindex_torus])
 
 /-- **The pinned automorphisms of a reductive group are the based automorphisms of its root datum**,

@@ -164,6 +164,12 @@ theorem stabilizerAutQuotientEquiv_mk (σ : T.stabilizerAut) :
     M.stabilizerAutQuotientEquiv hH hB hBT (QuotientGroup.mk σ) = M.stabilizerAutHom σ :=
   QuotientGroup.quotientKerEquivOfSurjective_apply_mk ..
 
+/-- The automorphism of the root datum induced by `σ` comes from the class of `σ`. -/
+@[simp]
+theorem stabilizerAutQuotientEquiv_symm_stabilizerAutHom (σ : T.stabilizerAut) :
+    (M.stabilizerAutQuotientEquiv hH hB hBT).symm (M.stabilizerAutHom σ) = QuotientGroup.mk σ := by
+  rw [← M.stabilizerAutQuotientEquiv_mk hH hB hBT, MulEquiv.symm_apply_apply]
+
 end Iso
 
 section Classification
@@ -182,7 +188,7 @@ which matches the tori exactly when the root data are isomorphic. -/
 theorem exists_comapOfSurjective_definingIdeal_eq_iff :
     (∃ f : H ≅ L, T'.definingIdeal.comapOfSurjective f.hom.hom
       (ConcreteCategory.bijective_of_isIso f.hom).2 = T.definingIdeal) ↔ Nonempty (P.Equiv Q) := by
-  refine ⟨fun ⟨f, _⟩ ↦ M.nonempty_equiv_of_baseChange_iso N hH hL
+  refine ⟨fun ⟨f, _⟩ ↦ M.nonempty_equiv_of_baseChange_iso N hH
     ((CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso f), fun ⟨e⟩ ↦ ?_⟩
   obtain rfl : r = r' := by rw [← M.finrank_eq, ← N.finrank_eq, e.weightEquiv.finrank_eq]
   obtain ⟨f, hf⟩ := M.exists_comapOfIso_eq_reindex N hH hB hBT hL hB' hBT' e
@@ -192,7 +198,7 @@ theorem exists_comapOfSurjective_definingIdeal_eq_iff :
 characteristic zero: if the tori lie in Borel subgroups, then the groups are isomorphic exactly when
 their root data are isomorphic. The isomorphism of the groups need not match the tori. -/
 theorem nonempty_iso_iff : Nonempty (H ≅ L) ↔ Nonempty (P.Equiv Q) :=
-  ⟨fun ⟨f⟩ ↦ M.nonempty_equiv_of_baseChange_iso N hH hL
+  ⟨fun ⟨f⟩ ↦ M.nonempty_equiv_of_baseChange_iso N hH
       ((CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso f),
     fun h ↦ ((M.exists_comapOfSurjective_definingIdeal_eq_iff N hH hB hBT hL hB' hBT').mpr
       h).nonempty⟩

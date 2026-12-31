@@ -80,8 +80,11 @@ def stabilizerAut : Subgroup (Aut H) where
       ← definingIdeal_comapOfIso, hτ]
   inv_mem' {σ} hσ := by
     rw [Set.mem_ofPred_eq] at hσ ⊢
-    rw [Aut.inv_asIso, definingIdeal_comapOfIso, ← hσ, ← definingIdeal_comapOfIso,
-      comapOfIso_comapOfIso, Iso.symm_self_id, comapOfIso_refl, hσ]
+    calc (T.comapOfIso σ⁻¹.asIso).definingIdeal
+      _ = ((T.comapOfIso σ.asIso).comapOfIso σ.asIso.symm).definingIdeal := by
+        rw [Aut.inv_asIso, definingIdeal_comapOfIso T, definingIdeal_comapOfIso (T.comapOfIso _),
+          hσ]
+      _ = T.definingIdeal := by rw [comapOfIso_comapOfIso, Iso.symm_self_id, comapOfIso_refl]
 
 /-- An automorphism preserves `T` if it transports `T` to a torus with the same closed subgroup. -/
 @[simp]
@@ -105,7 +108,8 @@ def fixingAut : Subgroup (Aut H) where
     rw [Aut.mul_asIso, ← comapOfIso_comapOfIso, hσ, hτ]
   inv_mem' {σ} hσ := by
     rw [Set.mem_ofPred_eq] at hσ ⊢
-    nth_rw 1 [Aut.inv_asIso, ← hσ, comapOfIso_comapOfIso, Iso.symm_self_id, comapOfIso_refl]
+    simpa only [Aut.inv_asIso, AddEquiv.refl_symm, reindex_refl] using
+      comapOfIso_symm_eq_reindex (φ := .refl _) (hσ.trans T.reindex_refl.symm)
 
 /-- An automorphism is the identity on `T` if it transports the parametrized torus to itself. -/
 @[simp]
@@ -228,9 +232,9 @@ theorem comapOfIso_innerConjugationIso_inv_eq_reindex [ConnectedSpace (PrimeSpec
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
   apply BialgHom.coe_toAlgHom_injective
-  rw [comapOfIso_coordinateMap, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-    CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, SplitTorus.hom_characterCoordinateRingIso_hom,
+  simp only [comapOfIso_coordinateMap, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
+    SplitTorus.hom_characterCoordinateRingIso_hom,
     Equiv.apply_symm_apply, MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
   exact BialgHom.normalizerCharacterHom_comp _ _ g
 
