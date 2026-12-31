@@ -25,10 +25,12 @@ field (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
 
 The degree is computed in two ways on the numerical self-intersection number `(c^g)` of a symmetric
 class `c`, that is `[-1]^* c = c`. The theorem of the cube gives `[n]^* c = c^{n²}`, so
-`([n]^* c)^g = n^{2g} (c^g)`, while the projection formula for the finite flat morphism `[n]` gives
-`([n]^* c)^g = deg [n] · (c^g)`. Hence `deg [n] · (c^g) = n^{2g} · (c^g)`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). There is a
-symmetric ample class on `A`, and its top self-intersection number is positive, so it cancels.
+`([n]^* c)^g = n^{2g} (c^g)`. For `n ≠ 0` the morphism `[n]` is finite flat, and the projection
+formula gives `([n]^* c)^g = deg [n] · (c^g)`. Hence `deg [n] · (c^g) = n^{2g} · (c^g)`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). For `n = 0` this
+identity follows instead from the degree of the zero endomorphism, which is `0` if `g > 0` and `1`
+if `g = 0`. There is a symmetric ample class on `A`, and its top self-intersection number is
+positive, so it cancels.
 
 The rank of the `n`-torsion of nonzero index is the degree of `[n]`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since `A[n]` is the
