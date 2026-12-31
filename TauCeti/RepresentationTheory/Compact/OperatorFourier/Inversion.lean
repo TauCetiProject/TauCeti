@@ -35,8 +35,8 @@ multiplication `G × G → G` for the product `σ`-algebra is assumed.
   coefficient of the regular representation converges to it in `C(G, 𝕜)`.
 * `TauCeti.summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp`: that series is absolutely
   convergent in the supremum norm.
-* `TauCeti.hasSum_dim_mul_traceCLM_fourierCoeff_comp`: **Fourier inversion for a convolution** of
-  two `L²` functions, at every point.
+* `TauCeti.hasSum_dim_mul_traceCLM_fourierCoeff_comp_rep`: **Fourier inversion for a convolution**
+  of two `L²` functions, at every point.
 
 ## References
 
@@ -119,9 +119,9 @@ variable {f g : G → 𝕜}
 /-- **Fourier inversion for a convolution.** For an algebraically closed `𝕜` and `f`, `g` in
 `L²(G)`, the convolution `f ⋆ g` is at every point `x` the sum of
 `dim i * trace (fourierCoeff g ∘ fourierCoeff f ∘ rep x)`. -/
-theorem hasSum_dim_mul_traceCLM_fourierCoeff_comp [IsAlgClosed 𝕜] {models : ι → IrrepModel 𝕜 G}
-    (h : IsIrrepSkeleton models) (hf : MemLp f 2 (haarProb G)) (hg : MemLp g 2 (haarProb G))
-    (x : G) :
+theorem hasSum_dim_mul_traceCLM_fourierCoeff_comp_rep [IsAlgClosed 𝕜]
+    {models : ι → IrrepModel 𝕜 G} (h : IsIrrepSkeleton models)
+    (hf : MemLp f 2 (haarProb G)) (hg : MemLp g 2 (haarProb G)) (x : G) :
     HasSum (fun i ↦ ((models i).dim : 𝕜) * traceCLM 𝕜 _
         ((models i).fourierCoeff g ∘L (models i).fourierCoeff f ∘L (models i).rep x))
       ((f ⋆ₘ[haarProb G] g) x) := by

@@ -51,8 +51,9 @@ theorem mconvolution_apply_eq_inner_leftRegular (hf : MemLp f 2 μ) (hg : MemLp 
   rw [hgy, hLy, inv_inv, hfy]
   simp
 
-/-- **The convolution of two `L²` functions is continuous**, for a regular, locally finite measure
-invariant under left translation and inversion. -/
+/-- **The convolution of two `L²` functions is continuous**, for a locally finite measure that is
+inner regular for compact sets on sets of finite measure and invariant under left translation and
+inversion. -/
 theorem MemLp.continuous_mconvolution [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (hf : MemLp f 2 μ)
     (hg : MemLp g 2 μ) : Continuous (f ⋆ₘ[μ] g) := by
