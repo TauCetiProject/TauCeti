@@ -9,7 +9,11 @@ public import Mathlib.Algebra.Order.Round
 import Mathlib.Tactic.Linarith
 
 /-!
-# Rounding to a multiple, and nearest vertices under odd subdivisions
+# Rounding sequences, multiples and grid vertices
+
+Rounding to integers of alternating parity turns increments of absolute value at most one
+into steps of exactly one in absolute value. At even indices this preserves zeros
+(`TauCeti.exists_int_walk_of_abs_sub_le_one`).
 
 In an ordered field with a floor, `round (t / a) * a` is a multiple of `a > 0` nearest to `t`. It is
 at distance at most `a / 2` from `t` (`TauCeti.abs_sub_round_div_mul_le`). It is the only
@@ -62,11 +66,8 @@ theorem exists_int_walk_of_abs_sub_le_one {K : Type*} [Field K] [LinearOrder K]
     obtain ⟨hl, hr⟩ := abs_le.mp (hu i hi)
     have h₀ : v i ≤ v (i + 1) := by unfold v; push_cast; linarith
     have h₁ : v (i + 1) ≤ v i + 1 := by unfold v; push_cast; linarith
-    have hm : Monotone (round : K → ℤ) := fun x y h ↦ by
-      rw [round_eq, round_eq]
-      exact Int.floor_mono (by gcongr)
-    have hlow := hm h₀
-    have hhigh := hm h₁
+    have hlow := round_mono h₀
+    have hhigh := round_mono h₁
     rw [round_add_one] at hhigh
     dsimp only
     rw [abs_eq (by decide : (0 : ℤ) ≤ 1)]
