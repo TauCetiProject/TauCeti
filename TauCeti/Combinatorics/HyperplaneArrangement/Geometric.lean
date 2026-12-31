@@ -1024,10 +1024,3 @@ theorem exists_lattice (hA : A.IsCentral) :
     isAtomistic, isUpperModularLattice_of_isCentral hA, height_eq_codim⟩
 
 end TauCeti.Arrangement
-
-
-
-
-
-
-
