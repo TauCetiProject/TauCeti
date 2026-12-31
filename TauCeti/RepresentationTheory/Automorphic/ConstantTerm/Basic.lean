@@ -39,10 +39,11 @@ Haar measure of `N`. It does not depend on the Haar measure (`Subgroup.constantT
 and for Borel measurable left `Γ`-invariant `f` it is the average over any fundamental domain
 (`Subgroup.constantTerm_eq_setAverage`). It can also be written as an integral against a compactly
 supported probability measure on `N`, the same for all `f`
-(`Subgroup.exists_isProbabilityMeasure_constantTerm_eq_integral`); regularity of `f` passes to the
-constant term through this formula. Growth of `f` passes to the constant term without any
-measurability, since `f` takes on `N g` only the values that it takes on `C g` for a fixed compact
-subset `C` of `N` (`Subgroup.exists_isCompact_forall_exists_apply_mul_eq`).
+(`Subgroup.exists_isProbabilityMeasure_constantTerm_eq_integral`); regularity and growth of `f` pass
+to the constant term through this formula. A bound of `f` by a power of a height passes to the
+constant term without any measurability, since `f` takes on `N g` only the values that it takes on
+`C g` for a fixed compact subset `C` of `N`
+(`Subgroup.exists_isCompact_forall_exists_apply_mul_eq`).
 
 ## Main results
 
@@ -459,30 +460,33 @@ theorem constantTerm_bot [CompleteSpace V] (f : 𝒢 → V) : Γ.constantTerm �
 end Subgroup
 
 /-- **Moderate growth of constant terms.** Let `H` be a nonnegative height such that left
-multiplication by a compact subset of `N` raises `H` by at most a polynomial factor. If a left
-`Γ ∩ N`-invariant function has moderate growth for `H`, so does its constant term along `N`. -/
+multiplication by a compact subset of `N` raises `H` by at most a polynomial factor. If a Borel
+measurable left `Γ ∩ N`-invariant function has moderate growth for `H`, so does its constant term
+along `N`. -/
 theorem TauCeti.HasModerateGrowth.constantTerm {𝒢 V : Type*} [Group 𝒢] [TopologicalSpace 𝒢]
     [IsTopologicalGroup 𝒢] [NormedAddCommGroup V] [NormedSpace ℝ V] {Γ N : Subgroup 𝒢}
-    [LocallyCompactSpace N] [CompactSpace (N ⧸ Γ.subgroupOf N)] {H : 𝒢 → ℝ}
+    [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
+    [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)] {H : 𝒢 → ℝ}
     (hH : ∀ x, 0 ≤ H x)
     (hmul : ∀ C ⊆ (N : Set 𝒢), IsCompact C →
       ∃ c m : ℝ, 0 ≤ m ∧ ∀ k ∈ C, ∀ x, H (k * x) ≤ c * H x ^ m)
-    {f : 𝒢 → V} (hg : HasModerateGrowth H f)
+    {f : 𝒢 → V} (hg : HasModerateGrowth H f) (hf : Measurable[borel 𝒢, borel V] f)
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) : HasModerateGrowth H (Γ.constantTerm N f) := by
-  obtain ⟨C, hCN, hC, hfC⟩ := Γ.exists_isCompact_forall_exists_apply_mul_eq N
-  obtain ⟨c, m, hm, hc⟩ := hmul C hCN hC
+  borelize ↥N
+  obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
+  obtain ⟨c, m, hm, hc⟩ := hmul _ (Subtype.coe_image_subset _ C) (hC.image continuous_subtypeVal)
   -- pull `f` back along the multiplication map `C × 𝒢 → 𝒢`
   obtain ⟨r, hr, A, hA, h⟩ := hasModerateGrowth_iff.mp <| hg.comp (F := fun p ↦ H p.2)
-    (φ := fun p : C × 𝒢 ↦ p.1 * p.2)
+    (φ := fun p : ((↑) '' C : Set 𝒢) × 𝒢 ↦ p.1 * p.2)
     (hasModerateGrowth_iff.mpr ⟨m, hm, max c 0, le_max_right _ _, fun p ↦ by
       rw [Function.comp_apply, Real.norm_of_nonneg (hH _)]
       exact (hc _ p.1.property _).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg (hH _) m))⟩)
     fun p ↦ hH p.2
-  refine hasModerateGrowth_iff.mpr
-    ⟨r, hr, A, hA, fun g ↦ Subgroup.norm_constantTerm_le fun n hn ↦ ?_⟩
-  obtain ⟨k, hk, hnk⟩ := hfC hinv n hn g
-  exact hnk ▸ h (⟨k, hk⟩, g)
+  refine hasModerateGrowth_iff.mpr ⟨r, hr, A, hA, fun g ↦ ?_⟩
+  rw [hρ hf hinv]
+  refine (norm_integral_le_of_norm_le_const (C := A * H g ^ r) ?_).trans_eq (by simp)
+  filter_upwards [hρC] with n hn using h (⟨n, mem_image_of_mem _ hn⟩, g)
 
 /-- **The constant term does not raise the growth exponent, with a uniform constant.** For a height
 `H` and a real exponent `r`, also a negative one, there is a constant `C` such that

@@ -54,22 +54,8 @@ open HaarMeasureWithValues LocallyConstant Representation
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
-  {D : Type*} [Group D] [TopologicalSpace D] {Γ : Subgroup (G × D)}
-
-section Hecke
-
-variable [ContinuousConstSMul (ConjAct D) D] {J : Subgroup D}
-
-/-- The Hecke operators of functions on `D` preserve left invariance under a subgroup `Γ` of
-`G × D`. -/
-theorem heckeOperator_mem_leftInvariant (b : D → ℂ) {f : adelicSmoothFunctions I G D}
-    (hf : f ∈ leftInvariant I Γ) :
-    (finiteRightTranslate I G D).heckeOperator J b f ∈ leftInvariant I Γ :=
-  heckeOperator_apply_mem (fun t _ _ hf ↦ finiteRightTranslate_mem_leftInvariant hf t) hf
-
-end Hecke
-
-variable [IsTopologicalGroup G] [IsTopologicalGroup D]
+  [IsTopologicalGroup G] {D : Type*} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {Γ : Subgroup (G × D)}
 
 section ConstantTerm
 
