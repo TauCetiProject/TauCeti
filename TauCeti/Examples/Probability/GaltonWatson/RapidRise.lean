@@ -22,7 +22,8 @@ Checks for `TauCeti.Probability.GaltonWatson.RapidRise`.
   `B n = √n`: the walk satisfies the central limit theorem
   (`MeasureTheory.Measure.tendstoInDistribution_forestWalk_div_sqrt`), and a tree reaches generation
   `h` with probability `O(1 / h)` by Kolmogorov's estimate
-  (`MeasureTheory.Measure.exists_mul_bgwLaw_real_generationSize_ne_zero_le`).
+  (`MeasureTheory.Measure.exists_mul_bgwLaw_real_generationSize_ne_zero_le`), which gives the bound
+  on the survival probabilities (`MeasureTheory.Measure.isBoundedUnder_sqrt_mul_bgwLaw`).
 * The bound on the survival probabilities is needed. For the offspring law `δ₁` the walk is `0`, so
   that it converges with every norming, but the height of the vertex `k` is `k`, so that the
   probability that it rises by `√n` within `x n` steps has upper limit `1` for every `x > 0`. Every
@@ -38,23 +39,6 @@ open unitInterval (half)
 namespace TauCeti.Examples.GaltonWatsonRapidRise
 
 open GaltonWatsonLocalLimit
-
-/-- For a critical offspring law other than the point mass at one, `√n` times the probability that
-a tree reaches generation `⌈δ √n⌉` stays bounded. -/
-theorem isBoundedUnder_sqrt_mul_bgwLaw {ν : Measure ℕ} (hcrit : ν.offspringMean = 1)
-    (h1 : ν {1} ≠ 1) {δ : ℝ} (hδ : 0 < δ) :
-    atTop.IsBoundedUnder (· ≤ ·) fun n : ℕ ↦
-      √n * (bgwLaw ν).real {T | T.generationSize ⌈δ * (n / √n)⌉₊ ≠ 0} := by
-  obtain ⟨C, -, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit h1
-  refine isBoundedUnder_of ⟨C / δ, fun n ↦ ?_⟩
-  set h := ⌈δ * (n / √n)⌉₊
-  have h2 : δ * √n ≤ h := by
-    rw [← Real.div_sqrt (x := (n : ℝ))]
-    exact Nat.le_ceil _
-  rw [le_div_iff₀ hδ]
-  calc _ = δ * √n * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by ring
-    _ ≤ h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by gcongr
-    _ ≤ C := hC h
 
 /-- For geometric offspring of parameter `½`, the height rarely rises by `δ n / √n = δ √n` within
 `x n` steps from a time at most `T n`: the hypotheses of

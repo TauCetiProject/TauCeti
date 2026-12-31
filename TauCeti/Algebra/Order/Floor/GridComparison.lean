@@ -31,7 +31,7 @@ namespace TauCeti
 
 /-- Let `y ≥ 1`. Every time `k` lies in a cell `j y ≤ k < (j + 1) y` of the grid, at most `2 y`
 after the time `⌊j y⌋₊` of the grid. -/
-private theorem exists_mul_le_lt_succ_mul_le_floor_add {R : Type*} [Semifield R] [LinearOrder R]
+theorem exists_mul_le_lt_succ_mul_le_floor_add {R : Type*} [Semifield R] [LinearOrder R]
     [IsStrictOrderedRing R] [FloorSemiring R] {y : R} (hy1 : 1 ≤ y) (k : ℕ) :
     ∃ j : ℕ, j * y ≤ k ∧ k < (j + 1 : ℕ) * y ∧ (k : R) ≤ ⌊j * y⌋₊ + 2 * y := by
   have hy : 0 < y := zero_lt_one.trans_le hy1

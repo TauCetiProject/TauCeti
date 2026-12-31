@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Tree
@@ -36,7 +37,8 @@ gives the estimate.
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measureReal_pos` is its real-valued form.
 * `MeasureTheory.Measure.exists_mul_bgwLaw_real_generationSize_ne_zero_le`: a BGW tree of critical
   offspring law, other than the point mass at one, reaches generation `h` with probability
-  `O(1 / h)`.
+  `O(1 / h)`. In particular `√n` times the probability that it reaches generation `⌈δ √n⌉` stays
+  bounded (`MeasureTheory.Measure.isBoundedUnder_sqrt_mul_bgwLaw`).
 
 ## References
 
@@ -160,5 +162,25 @@ theorem exists_mul_bgwLaw_real_generationSize_ne_zero_le (hmean : ν.offspringMe
   have hCh := hC (Set.mem_range_self h)
   simp only [Nat.pos_iff_ne_zero] at hCh
   linarith [le_abs_self C]
+
+omit [IsProbabilityMeasure ν] in
+/-- For a critical offspring law other than the point mass at one, `√n` times the probability that
+a tree reaches generation `⌈δ (n / √n)⌉ = ⌈δ √n⌉` stays bounded, for every `δ > 0`. This is the
+bound on the survival probabilities at the scale `B n = √n`, written with `n / B n` as the scale of
+the height. -/
+theorem isBoundedUnder_sqrt_mul_bgwLaw (hcrit : ν.offspringMean = 1)
+    (h1 : ν {1} ≠ 1) {δ : ℝ} (hδ : 0 < δ) :
+    atTop.IsBoundedUnder (· ≤ ·) fun n : ℕ ↦
+      √n * (bgwLaw ν).real {T | T.generationSize ⌈δ * (n / √n)⌉₊ ≠ 0} := by
+  obtain ⟨C, -, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit h1
+  refine isBoundedUnder_of ⟨C / δ, fun n ↦ ?_⟩
+  set h := ⌈δ * (n / √n)⌉₊
+  have h2 : δ * √n ≤ h := by
+    rw [← Real.div_sqrt (x := (n : ℝ))]
+    exact Nat.le_ceil _
+  rw [le_div_iff₀ hδ]
+  calc _ = δ * √n * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by ring
+    _ ≤ h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by gcongr
+    _ ≤ C := hC h
 
 end MeasureTheory.Measure
