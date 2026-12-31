@@ -25,6 +25,7 @@ commute automatically. An indecomposable representation then lives on just one f
 We glue the spaces and morphisms by `Equiv.piCongrFiberwise`, and extend the structure
 maps as in `Species.comapFunctor_obj_surjective`.
 The classification uses `CategoryTheory.Pi.indecomposableSkeletonEquivSigma`.
+Its inverse extends a representative by zero to the other fibers and glues the family.
 
 ## Reference
 
@@ -201,6 +202,21 @@ theorem indecomposableClassesEquivSigma_toSkeleton {X : S.Rep} (hX : Indecomposa
   rw [indecomposableClassesEquivSigma, Equiv.trans_apply,
     Equivalence.indecomposableSkeletonEquiv_toSkeleton]
   exact Pi.indecomposableSkeletonEquivSigma_toSkeleton _ _ hk
+
+open scoped ZeroObject in
+/-- To recover the global class, extend the representative by zero to the other
+fibers and apply the inverse of the decomposition equivalence. -/
+@[simp]
+theorem indecomposableClassesEquivSigma_symm_toSkeleton [DecidableEq κ]
+    {k : κ} {X : (S.fiber p k).Rep} (hX : Indecomposable X) :
+    (S.indecomposableClassesEquivSigma p h).symm ⟨k, toSkeleton ⟨X, hX⟩⟩ =
+      toSkeleton ⟨(S.decompositionEquivalence p h).inverse.obj (Pi.single k X),
+        (S.decompositionEquivalence p h).symm.indecomposable_functor_obj
+          (Pi.indecomposable_single hX)⟩ := by
+  rw [indecomposableClassesEquivSigma, Equiv.symm_trans_apply,
+    Pi.indecomposableSkeletonEquivSigma_symm_toSkeleton]
+  exact (S.decompositionEquivalence p h).indecomposableSkeletonEquiv_symm_toSkeleton
+    (Pi.indecomposable_single hX)
 
 include h in
 /-- For a finite partition, finite representation type can be checked on each fiber. -/

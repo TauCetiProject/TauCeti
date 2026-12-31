@@ -16,6 +16,7 @@ Suppose the factors have zero morphisms, binary biproducts and zero objects. A f
 indecomposable exactly when it is indecomposable at one index and zero everywhere else.
 Thus the isomorphism classes of indecomposables in the product form the disjoint union
 of the corresponding classes of the factors, even for an infinite index type.
+The inverse sends a representative to its extension by zero using `Pi.single`.
 
 We use `CategoryTheory.Pi.nonempty_iso_biprod_iff` to test decompositions pointwise.
 Only the forward implication needs zero objects to split off one component.
@@ -48,6 +49,14 @@ theorem indecomposable_of_isZero_of_ne {X : ∀ i, C i} {i : ι}
 
 variable [∀ i, HasZeroObject (C i)]
 
+/-- Extending an indecomposable object by zero gives an indecomposable family. -/
+theorem indecomposable_single [DecidableEq ι] {i : ι} {X : C i} (hX : Indecomposable X) :
+    Indecomposable (Pi.single (M := C) i X) := by
+  refine indecomposable_of_isZero_of_ne (i := i) ?_ fun j hj ↦ ?_
+  · simpa only [Pi.single_eq_same] using hX
+  · rw [Pi.single_eq_of_ne hj]
+    exact isZero_zero _
+
 /-- Indecomposability in a product is concentrated at one index. -/
 theorem indecomposable_iff (X : ∀ i, C i) :
     Indecomposable X ↔ ∃ i, Indecomposable (X i) ∧ ∀ j, j ≠ i → IsZero (X j) := by
@@ -57,17 +66,17 @@ theorem indecomposable_iff (X : ∀ i, C i) :
   -- A summand at i extends by zero, leaving the other entries in its complement.
   have split (A B : C i) (e : X i ≅ A ⊞ B) :
       IsZero A ∨ ∀ j, IsZero (Function.update X i B j) := by
-    let Y := Function.update (fun j ↦ (0 : C j)) i A
+    let Y := Pi.single (M := C) i A
     have d : Nonempty (X ≅ Y ⊞ Function.update X i B) := by
       apply (nonempty_iso_biprod_iff ..).mpr
       intro j
       by_cases hj : j = i
       · subst j
-        simpa only [Y, Function.update_self] using Nonempty.intro e
-      · simp only [Y, Function.update_of_ne hj]
+        simpa only [Y, Pi.single_eq_same, Function.update_self] using Nonempty.intro e
+      · simp only [Y, Pi.single_eq_of_ne hj, Function.update_of_ne hj]
         exact ⟨isoZeroBiprod (isZero_zero _)⟩
     exact (hX.2 _ _ d.some).imp (fun h ↦ by
-      simpa only [eval_obj, Y, Function.update_self] using (eval C i).map_isZero h)
+      simpa only [eval_obj, Y, Pi.single_eq_same] using (eval C i).map_isZero h)
       (fun h j ↦ (eval C j).map_isZero h)
   refine ⟨i, ⟨hi, fun A B e ↦ (split A B e).imp_right fun h ↦ ?_⟩, fun j hj ↦ ?_⟩
   · simpa only [Function.update_self] using h i
@@ -119,6 +128,15 @@ private theorem componentClass_injective :
     exact (ObjectProperty.ι _).mapIso e
   · exact (hXi j hj).iso (hYj j hj)
 
+private theorem componentClass_single [DecidableEq ι] {i : ι} {X : C i}
+    (hX : Indecomposable X) :
+    componentClass (C := C) (toSkeleton ⟨Pi.single i X, indecomposable_single hX⟩) =
+      ⟨i, toSkeleton ⟨X, hX⟩⟩ := by
+  have he : Pi.single (M := C) i X i = X := Pi.single_eq_same i X
+  have hi : Indecomposable (Pi.single (M := C) i X i) := he.symm ▸ hX
+  rw [componentClass_toSkeleton (indecomposable_single hX) hi]
+  exact congrArg (Sigma.mk i) (congr_toSkeleton_of_iso (ObjectProperty.isoMk _ (eqToIso he)))
+
 variable (C)
 
 /-- Isomorphism classes of indecomposable families are indexed by a factor and
@@ -130,20 +148,21 @@ noncomputable def indecomposableSkeletonEquivSigma :
   refine Equiv.ofBijective componentClass ⟨componentClass_injective, ?_⟩
   rintro ⟨i, c⟩
   obtain ⟨⟨X, hX⟩, rfl⟩ : ∃ X, toSkeleton X = c := ⟨_, toSkeleton_fromSkeleton_obj c⟩
-  let Y := Function.update (fun j ↦ (0 : C j)) i X
-  have he : Y i = X := Function.update_self ..
-  have hi : Indecomposable (Y i) := he.symm ▸ hX
-  have hY : Indecomposable Y := indecomposable_of_isZero_of_ne hi fun j hj ↦ by
-    simp only [Y, Function.update_of_ne hj]
-    exact isZero_zero _
-  refine ⟨toSkeleton ⟨Y, hY⟩, ?_⟩
-  rw [componentClass_toSkeleton hY hi]
-  exact congrArg (Sigma.mk i) (congr_toSkeleton_of_iso (ObjectProperty.isoMk _ (eqToIso he)))
+  exact ⟨_, componentClass_single hX⟩
 
 /-- The bijection reads the class in any specified indecomposable component. -/
 theorem indecomposableSkeletonEquivSigma_toSkeleton {X : ∀ i, C i} (hX : Indecomposable X)
     {i : ι} (hi : Indecomposable (X i)) :
     indecomposableSkeletonEquivSigma C (toSkeleton ⟨X, hX⟩) = ⟨i, toSkeleton ⟨X i, hi⟩⟩ :=
   componentClass_toSkeleton hX hi
+
+/-- The inverse sends a representative in one factor to its extension by zero. -/
+@[simp]
+theorem indecomposableSkeletonEquivSigma_symm_toSkeleton [DecidableEq ι]
+    {i : ι} {X : C i} (hX : Indecomposable X) :
+    (indecomposableSkeletonEquivSigma C).symm ⟨i, toSkeleton ⟨X, hX⟩⟩ =
+      toSkeleton ⟨Pi.single i X, indecomposable_single hX⟩ := by
+  rw [Equiv.symm_apply_eq]
+  exact (componentClass_single hX).symm
 
 end CategoryTheory.Pi
