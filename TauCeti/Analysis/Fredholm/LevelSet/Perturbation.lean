@@ -8,17 +8,19 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.GDelta.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization.Compact
 
 /-!
 # Generic perturbations of a Fredholm equation on a compact set
 
-Let `S : E → F` be a smooth map between Banach spaces, `K ⊆ E` a compact set, and suppose that the
-derivative of `S` is Fredholm at every solution `x ∈ K` of `S x = y`. The solutions in `K` need not
-be nondegenerate. This file makes them nondegenerate by a small perturbation of the equation by
-constants from a given subspace `P` of `F`, under the transversality hypothesis that `P` and the
-range of the derivative span `F` at every solution in `K`.
+Let `S : E → F` be a `Cⁿ` map between Banach spaces, `K ⊆ E` a compact set, and suppose that the
+derivative of `S` is Fredholm at every solution `x ∈ K` of `S x = y`, of index less than `n`. The
+solutions in `K` need not be nondegenerate. This file makes them nondegenerate by a small
+perturbation of the equation by constants from a given subspace `P` of `F`, under the
+transversality hypothesis that `P` and the range of the derivative span `F` at every solution in
+`K`.
 
 Finitely many elements `v i` of `P` are enough: each cokernel is finite-dimensional, surjectivity is
 an open condition, and the solutions in `K` form a compact set
@@ -57,10 +59,11 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 /-- If the vectors `v i` eliminate the cokernel of the derivative of `S` at every point of a compact
 set `K` of solutions of `S x = y`, then near `K × {0}` all solutions of `S x + ∑ i, c i • v i = y`
 are nondegenerate, for `c` outside a nowhere dense set. -/
-private theorem exists_mem_nhdsSet_isNowhereDense {S : E → F} (hS : ContDiff ℝ ∞ S) {K : Set E}
-    (hK : IsCompact K) {y : F} {ι : Type*} [Fintype ι] {v : ι → F}
+private theorem exists_mem_nhdsSet_isNowhereDense {n : ℕ∞ω} {S : E → F} (hS : ContDiff ℝ n S)
+    {K : Set E} (hK : IsCompact K) {y : F} {ι : Type*} [Fintype ι] {v : ι → F}
     (h : ∀ x ∈ K, S x = y ∧ (fderiv ℝ S x).IsFredholm ∧
-      (fderiv ℝ S x).range ⊔ Submodule.span ℝ (range v) = ⊤) :
+      (fderiv ℝ S x).range ⊔ Submodule.span ℝ (range v) = ⊤)
+    (hn : ∀ x ∈ K, (((fderiv ℝ S x).index.toNat + 1 : ℕ) : ℕ∞ω) ≤ n) :
     ∃ U : Set E, IsOpen U ∧ K ⊆ U ∧ ∃ Z : Set (ι → ℝ), IsNowhereDense Z ∧
       ∀ᶠ c in 𝓝 0, c ∉ Z → ∀ x ∈ U, S x + ∑ i, c i • v i = y → Surjective (fderiv ℝ S x) := by
   refine hK.induction_on (p := fun K ↦ ∃ U : Set E, IsOpen U ∧ K ⊆ U ∧ ∃ Z : Set (ι → ℝ),
@@ -78,7 +81,7 @@ private theorem exists_mem_nhdsSet_isNowhereDense {S : E → F} (hS : ContDiff �
     obtain ⟨V, hV, Z, hZ, hreg⟩ :=
       exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul (N := fun i _ ↦ v i)
         (c₀ := 0) (y := y) (n := (fderiv ℝ S x).index.toNat + 1)
-        (hS.of_le (by exact_mod_cast le_top)).contDiffAt (fun _ ↦ contDiffAt_const)
+        (hS.of_le (hn x hx)).contDiffAt (fun _ ↦ contDiffAt_const)
         (by simpa using hxy) (by simpa using hF) (by simpa using htop) (by simp)
     rw [nhds_prod_eq, mem_prod_iff] at hV
     obtain ⟨V₁, hV₁, V₂, hV₂, hV⟩ := hV
@@ -87,22 +90,26 @@ private theorem exists_mem_nhdsSet_isNowhereDense {S : E → F} (hS : ContDiff �
     filter_upwards [hV₂] with c hc hcZ x' hx' hsol
     simpa using hreg x' c (hV ⟨interior_subset hx', hc⟩) hsol hcZ
 
-/-- **Generic perturbations of a Fredholm equation on a compact set.** Let `S : E → F` be a smooth
+/-- **Generic perturbations of a Fredholm equation on a compact set.** Let `S : E → F` be a `Cⁿ`
 map between Banach spaces, `K ⊆ E` compact and `P` a subspace of `F`, not assumed closed. Suppose
 that at every solution `x ∈ K` of `S x = y` the derivative of `S` is Fredholm and its range spans
 `F` together with `P`. Then there are finitely many `v i ∈ P` such that for all small `c` outside a
 nowhere dense set the derivative of `S` is onto at every solution `x ∈ K` of
-`S x + ∑ i, c i • v i = y`. -/
+`S x + ∑ i, c i • v i = y`. As in the Sard–Smale theorem, `n` must exceed the Fredholm index at
+every solution in `K`. -/
 theorem _root_.IsCompact.exists_isNowhereDense_forall_surjective_fderiv_add_sum_smul {K : Set E}
-    (hK : IsCompact K) {S : E → F} (hS : ContDiff ℝ ∞ S) {y : F} {P : Submodule ℝ F}
-    (h : ∀ x ∈ K, S x = y → (fderiv ℝ S x).IsFredholm ∧ (fderiv ℝ S x).range ⊔ P = ⊤) :
+    (hK : IsCompact K) {n : ℕ∞ω} {S : E → F} (hS : ContDiff ℝ n S) {y : F} {P : Submodule ℝ F}
+    (h : ∀ x ∈ K, S x = y → (fderiv ℝ S x).IsFredholm ∧ (fderiv ℝ S x).range ⊔ P = ⊤)
+    (hn : ∀ x ∈ K, S x = y → (((fderiv ℝ S x).index.toNat + 1 : ℕ) : ℕ∞ω) ≤ n) :
     ∃ (k : ℕ) (v : Fin k → F), (∀ i, v i ∈ P) ∧ ∃ Z : Set (Fin k → ℝ), IsNowhereDense Z ∧
       ∀ᶠ c in 𝓝 0, c ∉ Z → ∀ x ∈ K, S x + ∑ i, c i • v i = y → Surjective (fderiv ℝ S x) := by
   have hK₀ : IsCompact (K ∩ S ⁻¹' {y}) := hK.inter_right (isClosed_singleton.preimage hS.continuous)
   -- One finite subset of `P` eliminates the cokernels at all solutions in `K`.
   obtain ⟨t, htP, ht⟩ := ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top
     (v := fun f (_ : E) ↦ f) (s := (P : Set F)) hK₀
-    (fun x _ ↦ (hS.continuous_fderiv (by simp)).continuousAt) (fun _ _ _ _ ↦ continuousAt_const)
+    (fun x hx ↦ hS.contDiffAt.continuousAt_fderiv
+      (ne_bot_of_le_ne_bot (by simp) (hn x hx.1 hx.2)))
+    (fun _ _ _ _ ↦ continuousAt_const)
     fun x hx ↦ by
       obtain ⟨hF, hP⟩ := h x hx.1 hx.2
       have := hF.finite_coker
@@ -116,7 +123,8 @@ theorem _root_.IsCompact.exists_isNowhereDense_forall_surjective_fderiv_add_sum_
   have hv : range v = t :=
     (t.equivFin.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe
   obtain ⟨U, hU, hKU, Z, hZ, hreg⟩ := exists_mem_nhdsSet_isNowhereDense hS hK₀ (v := v)
-    fun x hx ↦ ⟨hx.2, (h x hx.1 hx.2).1, by simpa [hv] using ht.self_of_nhdsSet x hx⟩
+    (fun x hx ↦ ⟨hx.2, (h x hx.1 hx.2).1, by simpa [hv] using ht.self_of_nhdsSet x hx⟩)
+    fun x hx ↦ hn x hx.1 hx.2
   refine ⟨t.card, v, fun i ↦ htP (t.equivFin.symm i).property, Z, hZ, ?_⟩
   -- For small `c` there are no solutions in the compact set `K \ U`.
   have hfar : ∀ᶠ c : Fin t.card → ℝ in 𝓝 0, ∀ x ∈ K \ U, S x + ∑ i, c i • v i ≠ y := by

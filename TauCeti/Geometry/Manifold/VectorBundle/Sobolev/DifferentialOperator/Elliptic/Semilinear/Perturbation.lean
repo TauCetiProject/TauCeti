@@ -235,6 +235,7 @@ theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
             hDe.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff A B ht, ← sup_assoc]
           exact ⟨(hDe.isFredholm_sobolevDifferentialOperatorCLM A B ht).coprod_of_finiteDimensional
             _, h u fun x ↦ by simp [hu]⟩)
+        fun _ _ _ ↦ by exact_mod_cast le_top
   choose q hq hqv using hvP
   refine ⟨k, fun i ↦ -q i, fun i ↦ neg_mem (hq i), Z, hZ, hc.mono fun c hc hcZ u hu huC ↦ ?_⟩
   have hu : L u = (Q.clmApply u).clmApply u + (f + ∑ i, c i • -q i) :=
