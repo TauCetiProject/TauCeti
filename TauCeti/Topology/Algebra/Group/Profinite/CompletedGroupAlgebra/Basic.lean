@@ -346,6 +346,13 @@ theorem groupAlgebraLeftModule_smul (a : MonoidAlgebra R Γ) (x : completedGroup
     a • x = MonoidAlgebra.lift R _ Γ (of R Γ) a * x :=
   (rfl)
 
+/-- The action of `groupAlgebraLeftModule` is compatible with the scalars of `R`. -/
+theorem isScalarTower_groupAlgebraLeftModule :
+    letI := groupAlgebraLeftModule R Γ
+    IsScalarTower R (MonoidAlgebra R Γ) (completedGroupAlgebra R Γ) :=
+  letI := groupAlgebraLeftModule R Γ
+  ⟨fun r a x ↦ by simp only [groupAlgebraLeftModule_smul, map_smul, smul_mul_assoc]⟩
+
 /-- Every projection is surjective. -/
 theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj R Γ U) := by
   intro y

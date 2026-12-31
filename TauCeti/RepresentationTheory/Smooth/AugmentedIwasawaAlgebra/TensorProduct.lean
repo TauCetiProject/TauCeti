@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Restrict
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.MonoidAlgebra
-import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Coset.Basis
+import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Basis
 
 /-!
 # The augmented Iwasawa algebra as a tensor product

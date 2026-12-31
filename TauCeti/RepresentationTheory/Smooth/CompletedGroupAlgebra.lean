@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Smooth representations as modules over the completed group algebra
@@ -446,6 +446,7 @@ end Functoriality
 
 /-- **Restriction along a homomorphism**: for a continuous homomorphism `ψ : Δ → Γ`, the action of
 `R[[Δ]]` on the restriction of `ρ` along `ψ` is the action through `R[[Δ]] → R[[Γ]]`. -/
+@[simp]
 theorem completedSMul_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (ψ : Δ →* Γ)
     (hψ : Continuous ψ) [HasOpenNormalInvariants ρ] (x : completedGroupAlgebra R Δ) (v : V) :
     haveI := HasOpenNormalInvariants.comp (ρ := ρ) hψ

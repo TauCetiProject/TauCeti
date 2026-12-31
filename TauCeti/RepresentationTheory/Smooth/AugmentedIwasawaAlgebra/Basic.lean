@@ -49,6 +49,8 @@ property is a smooth representation of `G`.
   and on the completed group algebra of one compact open subgroup.
 * `Representation.IntertwiningMap.map_asAugmentedIwasawaAlgebraHom`: equivariant maps are linear
   over `A⟨G⟩`.
+* `Representation.exists_asAugmentedIwasawaAlgebraHom_ofCompleted_eq_zero`: on a smooth
+  representation, `A[[U]]` acts on each vector through a finite level.
 * `Representation.isSmooth_of_augmentedIwasawaAlgebra`,
   `Representation.eq_asAugmentedIwasawaAlgebraHom`: the modules on which `A[[U]]` acts on each
   vector through a finite level are the smooth representations, and the extension is unique.
@@ -324,6 +326,21 @@ theorem asAugmentedIwasawaAlgebraHom_ofCompleted (φ : Γ →* G) (hφ : Continu
     ρ.asAugmentedIwasawaAlgebraHom (ofCompleted φ hφ x) v = completedSMul (ρ.comp φ) x v := by
   rw [asAugmentedIwasawaAlgebraHom_apply, coe_ofCompleted,
     cosetCompletionHom_ofCompleted]
+
+/-- **The completed group algebra acts on each vector through a finite level**: for a continuous
+homomorphism `φ : Γ → G` from a compact group and a vector `v` of a smooth representation of `G`,
+there is an open normal subgroup `N` of `Γ` such that every element of `A[[Γ]]` that vanishes in
+`A[Γ ⧸ N]` kills `v`. When `φ` is an open embedding, this property characterizes the action among
+the extensions of `ρ` to `A⟨G⟩` (`Representation.eq_asAugmentedIwasawaAlgebraHom`). -/
+theorem exists_asAugmentedIwasawaAlgebraHom_ofCompleted_eq_zero {φ : Γ →* G} (hφ : Continuous φ)
+    (ρ : Representation A G V) [IsSmooth ρ] (v : V) :
+    ∃ N : OpenNormalSubgroup Γ, ∀ x, completedGroupAlgebra.proj A Γ N x = 0 →
+      ρ.asAugmentedIwasawaAlgebraHom (ofCompleted φ hφ x) v = 0 := by
+  have := IsSmooth.hasOpenNormalInvariants_comp (ρ := ρ) hφ
+  obtain ⟨N, hN⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ.comp φ) v
+  refine ⟨N, fun x hx ↦ ?_⟩
+  rw [asAugmentedIwasawaAlgebraHom_ofCompleted]
+  exact completedSMul_eq_zero_of_proj_eq_zero _ hx hN
 
 /-- **Modules over `A⟨G⟩` give smooth representations.** Let `φ : Γ → G` be a continuous open
 homomorphism from a compact group, for instance the inclusion of a compact open subgroup. If

@@ -11,14 +11,11 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 # Images of open subgroups under open homomorphisms
 
 Mathlib pulls open subgroups back along continuous homomorphisms (`OpenSubgroup.comap`). This file
-pushes them forward along open homomorphisms, and shows that the images of the open normal subgroups
-of a compact group under a continuous open homomorphism are cofinal among the open subgroups of the
-target.
-
-The proof uses that the preimage of an open subgroup under a continuous homomorphism from a compact
-group has finite index and contains an open normal subgroup. Only the multiplication of the target
-is assumed to be separately continuous: the range of the homomorphism is a compact group to which
-the results of `TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex` apply.
+pushes them forward along open homomorphisms, functorially, and as a left adjoint to `comap` when
+the homomorphism is also continuous. If the preimage of an open subgroup under a continuous open
+homomorphism has finite index, which is automatic when the source is compact, then the open subgroup
+contains the image of an open normal subgroup. Only the multiplication of the target is assumed to
+be separately continuous.
 
 ## Main definitions
 
@@ -26,12 +23,9 @@ the results of `TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex` apply.
 
 ## Main results
 
+* `OpenSubgroup.map_id`, `OpenSubgroup.map_map`: images along the identity and along a composite.
 * `OpenSubgroup.map_mono`: taking images preserves inclusions.
 * `OpenSubgroup.map_le_iff_le_comap`: images are left adjoint to preimages.
-* `OpenSubgroup.finiteIndex_comap_of_compactSpace`: the preimage of an open subgroup under a
-  continuous homomorphism from a compact group has finite index.
-* `OpenSubgroup.exists_openNormalSubgroup_le_comap`: such a preimage of finite index contains an
-  open normal subgroup.
 * `OpenSubgroup.exists_openNormalSubgroup_map_le`: for a continuous open homomorphism, an open
   subgroup whose preimage has finite index, for instance because the source is compact, contains the
   image of an open normal subgroup.
@@ -62,6 +56,19 @@ theorem coe_map (U : OpenSubgroup G) : (U.map f hf : Set N) = f '' U :=
 theorem mem_map {U : OpenSubgroup G} {x : N} : x ∈ U.map f hf ↔ ∃ g ∈ U, f g = x :=
   Iff.rfl
 
+/-- The image of an open subgroup under the identity is the subgroup itself. -/
+@[to_additive (attr := simp) /-- The image of an open additive subgroup under the identity is the
+subgroup itself. -/]
+theorem map_id (U : OpenSubgroup G) : U.map (.id G) IsOpenMap.id = U :=
+  toSubgroup_injective U.toSubgroup.map_id
+
+/-- Taking images along two open homomorphisms in turn is taking the image along their composite. -/
+@[to_additive (attr := simp) /-- Taking images along two open homomorphisms in turn is taking the
+image along their composite. -/]
+theorem map_map {P : Type*} [Group P] [TopologicalSpace P] (g : N →* P) (hg : IsOpenMap g)
+    (U : OpenSubgroup G) : (U.map f hf).map g hg = U.map (g.comp f) (hg.comp hf) :=
+  toSubgroup_injective (U.toSubgroup.map_map g f)
+
 /-- Taking images of open subgroups preserves inclusions. -/
 @[to_additive /-- Taking images of open additive subgroups preserves inclusions. -/]
 theorem map_mono {U V : OpenSubgroup G} (h : U ≤ V) : U.map f hf ≤ V.map f hf :=
@@ -74,44 +81,6 @@ variable {f}
 theorem map_le_iff_le_comap (hc : Continuous f) {U : OpenSubgroup G} {V : OpenSubgroup N} :
     U.map f hf ≤ V ↔ U ≤ V.comap f hc :=
   Subgroup.map_le_iff_le_comap (f := f) (K := U.toSubgroup) (H := V.toSubgroup)
-
-/-- **The preimage of an open subgroup under a continuous homomorphism from a compact group has
-finite index.** The source need not have separately continuous multiplication. -/
-@[to_additive /-- **The preimage of an open additive subgroup under a continuous homomorphism from a
-compact additive group has finite index.** The source need not have separately continuous
-addition. -/]
-instance finiteIndex_comap_of_compactSpace [CompactSpace G] [SeparatelyContinuousMul N]
-    (hc : Continuous f) (V : OpenSubgroup N) : (V.comap f hc).toSubgroup.FiniteIndex := by
-  have : CompactSpace f.range := isCompact_iff_compactSpace.1 (by simpa using isCompact_range hc)
-  have := f.range.toSubmonoid.separatelyContinuousMul
-  have hs : Continuous f.range.subtype := continuous_subtypeVal
-  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
-  simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
-    finiteIndex_comap (V.comap f.range.subtype hs) f.rangeRestrict hr
-
-/-- **Open normal subgroups are cofinal among preimages**: if the preimage of an open subgroup under
-a continuous homomorphism has finite index, then it contains an open normal subgroup. If the source
-is compact, every preimage has this property. -/
-@[to_additive /-- **Open normal additive subgroups are cofinal among preimages**: if the preimage of
-an open additive subgroup under a continuous homomorphism has finite index, then it contains an open
-normal additive subgroup. If the source is compact, every preimage has this property. -/]
-theorem exists_openNormalSubgroup_le_comap [SeparatelyContinuousMul N] (hc : Continuous f)
-    (V : OpenSubgroup N) [hV : (V.comap f hc).toSubgroup.FiniteIndex] :
-    ∃ U : OpenNormalSubgroup G, U.toSubgroup ≤ V.toSubgroup.comap f := by
-  have := f.range.toSubmonoid.separatelyContinuousMul
-  have hs : Continuous f.range.subtype := continuous_subtypeVal
-  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
-  have : (V.comap f.range.subtype hs).toSubgroup.FiniteIndex :=
-    ⟨by
-      rw [← Subgroup.index_comap_of_surjective _ f.rangeRestrict_surjective, toSubgroup_comap,
-        Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict, ← toSubgroup_comap V f hc]
-      exact hV.index_ne_zero⟩
-  obtain ⟨U, hU, -⟩ :=
-    (V.comap f.range.subtype hs).exists_openNormalSubgroup_le
-  exact ⟨{ toOpenSubgroup := U.toOpenSubgroup.comap f.rangeRestrict hr,
-            isNormal' := U.isNormal'.comap _ }, by
-    simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
-      Subgroup.comap_mono (f := f.rangeRestrict) hU⟩
 
 /-- **Images of open normal subgroups are cofinal**: an open subgroup whose preimage under a
 continuous open homomorphism has finite index contains the image of an open normal subgroup. If the
