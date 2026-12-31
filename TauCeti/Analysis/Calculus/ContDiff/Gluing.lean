@@ -37,6 +37,8 @@ their values and differentials at every point of `D`.
 * `TauCeti.exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior`: when `D` lies in the closure of
   its interior, local `Cⁿ` extensions of one function from the interior of `D` agree on `D`, and
   glue to one `Cⁿ` function on `W` with the same values and differentials on `D`.
+* `TauCeti.contDiff_uncurry_of_eq_of_eq`: a function of `((s, t), y)` that agrees with one `Cⁿ`
+  function for `s < a` and with another for `s > b`, where `b < a`, is `Cⁿ`.
 -/
 
 public section
@@ -132,5 +134,21 @@ theorem exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior {E F : Type*} [Norme
       (((hg a ha).continuousOn_fderiv_of_isOpen (hV a ha) hn').mono fun c hc ↦ hc.1)
       (inter_subset_inter_right _ interior_subset)
       fun c hc ↦ (hV a ha).inter_closure ⟨hc.1, hDi hc.2⟩⟩⟩
+
+/-- **Gluing across two overlapping half-spaces.** A function of `(z, y)` that agrees with a `Cⁿ`
+function where `s < a` and with another `Cⁿ` function where `s > b`, for `z = (s, t)` and `b < a`,
+is `Cⁿ`. -/
+theorem contDiff_uncurry_of_eq_of_eq {T E F : Type*} [NormedAddCommGroup T] [NormedSpace ℝ T]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {n : WithTop ℕ∞} {f f₁ f₂ : ℝ × T → E → F} {a b : ℝ} (hba : b < a)
+    (h₁ : ContDiff ℝ n (Function.uncurry f₁)) (h₂ : ContDiff ℝ n (Function.uncurry f₂))
+    (e₁ : ∀ z : ℝ × T, z.1 < a → f z = f₁ z) (e₂ : ∀ z : ℝ × T, b < z.1 → f z = f₂ z) :
+    ContDiff ℝ n (Function.uncurry f) :=
+  contDiff_of_contDiffOn_union_of_isOpen (s := {q : (ℝ × T) × E | q.1.1 < a})
+    (t := {q | b < q.1.1}) (h₁.contDiffOn.congr fun q hq ↦ congrFun (e₁ q.1 hq) q.2)
+    (h₂.contDiffOn.congr fun q hq ↦ congrFun (e₂ q.1 hq) q.2)
+    (eq_univ_of_forall fun q ↦ (lt_or_ge q.1.1 a).imp_right hba.trans_le)
+    (isOpen_lt (continuous_fst.comp continuous_fst) continuous_const)
+    (isOpen_lt continuous_const (continuous_fst.comp continuous_fst))
 
 end TauCeti

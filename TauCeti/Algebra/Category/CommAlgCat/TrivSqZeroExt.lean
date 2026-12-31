@@ -413,11 +413,16 @@ lemma dualNumberInl_add_dualNumberEps_mul_inj {a b a' b' : A} :
       (dualNumberInl A).hom a' + dualNumberEps A * (dualNumberInl A).hom b' ↔ a = a' ∧ b = b' := by
   simp [← (dualNumberEquiv A).injective.eq_iff, TrivSqZeroExt.ext_iff]
 
+/-- A dual number reduces to zero exactly when it is a multiple of `ε`. -/
+lemma dualNumberFst_eq_zero_iff {z : dualNumber A} :
+    (dualNumberFst A).hom z = 0 ↔ dualNumberEps A ∣ z := by
+  rw [← map_dvd_iff (dualNumberEquiv A), dualNumberEquiv_dualNumberEps,
+    ← DualNumber.fst_eq_zero_iff_eps_dvd, fst_dualNumberEquiv]
+
 /-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
 lemma dualNumberEps_mul_eq_zero_iff {z : dualNumber A} :
     dualNumberEps A * z = 0 ↔ dualNumberEps A ∣ z := by
-  rw [← map_dvd_iff (dualNumberEquiv A), dualNumberEquiv_dualNumberEps,
-    ← DualNumber.fst_eq_zero_iff_eps_dvd, ← (dualNumberEquiv A).injective.eq_iff]
+  rw [← dualNumberFst_eq_zero_iff, ← (dualNumberEquiv A).injective.eq_iff]
   simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber

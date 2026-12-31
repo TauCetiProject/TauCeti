@@ -64,6 +64,8 @@ imaginary form `i α`.
   orientation of `M`, the self-dual part in `Λ⁺_s` is the self-dual part of forms on `M`.
 * `TauCeti.SpinCStructure.selfDualPartForm_selfDualProjCLM`: the self-dual part in `Λ⁺_s` of a
   two-form only depends on its self-dual part.
+* `TauCeti.SpinCStructure.selfDualPartForm_eq_zero_iff`: it vanishes exactly when the self-dual part
+  on `M` does.
 
 ## References
 
@@ -460,6 +462,19 @@ theorem selfDualPartForm_selfDualProjCLM {x : M}
     s.selfDualPartForm o hQ b x (selfDualProjCLM om x η) = s.selfDualPartForm o hQ b x η := by
   rw [← twoFormBundleEquivAlternatingForm_selfDualPartForm (hQ := hQ) (b := b) hs η,
     selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion]
+
+/-- **The two models of the self-dual part vanish on the same two-forms**: when `s` induces the
+orientation of `M` at `x`, the self-dual part in `Λ⁺_s x` of a two-form `η` of `M` at `x` vanishes
+exactly when `(η + ⋆η) / 2` does. -/
+theorem selfDualPartForm_eq_zero_iff {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) {η : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ} :
+    s.selfDualPartForm o hQ b x η = 0 ↔ selfDualProjCLM om x η = 0 := by
+  constructor
+  · intro h
+    rw [← twoFormBundleEquivAlternatingForm_selfDualPartForm (hQ := hQ) hs, h, map_zero, map_zero]
+  · intro h
+    rw [← selfDualPartForm_selfDualProjCLM hs, h, map_zero]
 
 end Oriented
 

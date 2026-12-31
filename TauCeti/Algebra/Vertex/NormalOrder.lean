@@ -179,6 +179,15 @@ theorem normalOrder_idField (F : VertexOperator R V) : normalOrder F idField = F
     have hidx : -((-n - 1).toNat : ℤ) - 1 = n := by omega
     rw [ite_eq_left (by omega), hidx, one_apply_eq_self]
 
+/-- Normal ordering on the left with the identity field preserves the field. -/
+@[simp]
+theorem normalOrder_idField_left (F : VertexOperator R V) : normalOrder idField F = F := by
+  refine ext_ncoeff fun n ↦ LinearMap.ext fun v ↦ ?_
+  have hneg (i : ℕ) : (i : ℤ) ≠ -1 := by omega
+  rw [ncoeff_normalOrder, normalOrderCoeff_apply, finsum_eq_single _ 0 fun i hi ↦ ?_]
+  · simp [ncoeff_idField, hneg]
+  · simp [ncoeff_idField, hi]
+
 /-- Normal-ordered coefficients are additive in the first field. -/
 @[simp]
 theorem normalOrderCoeff_add_left (A B C : VertexOperator R V) (n : ℤ) :
