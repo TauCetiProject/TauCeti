@@ -9,10 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
-import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Langlands parameters with values in an L-group
@@ -62,7 +62,7 @@ automatic, and the two notions agree, by
 * `TauCeti.Langlands.ParameterClass`: the classes of parameters up to conjugation by `G(K)`.
 * `TauCeti.Langlands.Parameter.cocycleEquiv`: parameters as crossed cocycles.
 * `TauCeti.Langlands.Parameter.map`, `TauCeti.Langlands.ParameterClass.map`: composition of
-  parameters, and of their classes, with a homomorphism of L-groups.
+  parameters, and of their classes, with an L-homomorphism that preserves semisimple elements.
 
 ## Main results
 
@@ -338,62 +338,60 @@ theorem cocycle_smul [SeparatelyContinuousMul (LGroup σ K)] (h : WithConv (H �
     (h • φ).cocycle = h • φ.cocycle :=
   CrossedCocycle.ext fun x ↦ by simp [mul_assoc]
 
-/-! ### Homomorphisms of L-groups -/
+/-! ### L-homomorphisms -/
 
 section Map
 
-variable [PerfectField K] {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'} [Finite σ'.range]
-  [NeZero (Nat.card σ'.range : K)] (f : H' ⟶ H)
-  (hf : ∀ w, (σ' w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom)
+variable [IsTopologicalSemiring K] {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'}
+  [Finite σ'.range] (ψ : LHom σ σ')
+  (hψ : ∀ x, LGroup.IsSemisimple x → LGroup.IsSemisimple (ψ.pointHom x))
 
-/-- **Functoriality in the L-group.** Let `G → G'` be a `W`-equivariant homomorphism of affine
-groups over a perfect field `K`, such that the order of the finite group of automorphisms by which
-`W` acts on `G'` is nonzero in `K`. The composite of a parameter with the induced homomorphism
-`G(K) ⋊ W → G'(K) ⋊ W` is a parameter. The assumptions on `K` hold in characteristic zero. -/
+/-- **Functoriality in the L-group.** Let `ψ` be an L-homomorphism from `G(K) ⋊ W` to `G'(K) ⋊ W`
+that preserves semisimple elements. The composite of a parameter with the point homomorphism of `ψ`
+is a parameter. In characteristic zero the assumption says that `ψ` is admissible, by
+`TauCeti.Langlands.LHom.isAdmissible_iff_forall_isSemisimple`. For the L-homomorphism
+`TauCeti.Langlands.LHom.ofEquivariant` of a `W`-equivariant homomorphism `G → G'` it follows from
+`TauCeti.Langlands.LGroup.IsSemisimple.map` if `K` is perfect and every element of `W` acts on `G'`
+with order nonzero in `K`. -/
 def map : Parameter σ' S where
-  toContinuousMonoidHom :=
-    (⟨LGroup.map f (.id W) hf K, LGroup.continuous_map f (.id W) hf K continuous_id⟩ :
-      LGroup σ K →ₜ* LGroup σ' K).comp φ.toContinuousMonoidHom
-  right_apply' x := (LGroup.map_right ..).trans (φ.right_apply x)
-  isSemisimple' w := (φ.isSemisimple w).map (f := .id W) hf
-    (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
-  exists_algebraic' := ⟨f ≫ φ.algebraicHom, fun g ↦
-    (congrArg (LGroup.map f (.id W) hf K) (φ.apply_one_left g)).trans <| by
-      rw [LGroup.map_inl, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+  toContinuousMonoidHom := ψ.pointHom.comp φ.toContinuousMonoidHom
+  right_apply' x := (ψ.pointHom_right (φ x)).trans (φ.right_apply x)
+  isSemisimple' w := hψ _ (φ.isSemisimple w)
+  exists_algebraic' := ⟨ψ.hom ≫ φ.algebraicHom, fun g ↦
+    (congrArg ψ.pointHom (φ.apply_one_left g)).trans <| by
+      rw [LHom.pointHom_inl, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
         MonoidHom.comp_apply]⟩
 
 @[simp]
-theorem map_apply (x : W × WithConv (S →ₐ[K] K)) :
-    φ.map f hf x = LGroup.map f (.id W) hf K (φ x) := (rfl)
+theorem map_apply (x : W × WithConv (S →ₐ[K] K)) : φ.map ψ hψ x = ψ.pointHom (φ x) := (rfl)
 
-/-- The homomorphism `S → G'` of the image of a parameter under a homomorphism `G → G'` is the
-composite `S → G → G'`. -/
+/-- The homomorphism `S → G'` of the image of a parameter under an L-homomorphism `(f, a)` is the
+composite of `S → G` with `f : G → G'`. -/
 @[simp]
 theorem algebraicHom_map [IsAlgClosed K] [Algebra.FiniteType K S] [IsReduced S] :
-    (φ.map f hf).algebraicHom = f ≫ φ.algebraicHom :=
+    (φ.map ψ hψ).algebraicHom = ψ.hom ≫ φ.algebraicHom :=
   (eq_algebraicHom _ fun g ↦ by
-    rw [map_apply, apply_one_left, LGroup.map_inl, _root_.CommHopfAlgCat.hom_comp,
+    rw [map_apply, apply_one_left, LHom.pointHom_inl, _root_.CommHopfAlgCat.hom_comp,
       BialgHom.mapDomain_comp, MonoidHom.comp_apply]).symm
 
-/-- The identity of `G` induces the identity on parameters. -/
+/-- The identity L-homomorphism induces the identity on parameters. -/
 @[simp]
-theorem map_id [NeZero (Nat.card σ.range : K)] : φ.map (𝟙 H) (fun _ ↦ by simp) = φ :=
-  ext fun x ↦ by rw [map_apply, LGroup.map_id, MonoidHom.id_apply]
+theorem map_id : φ.map (.id σ) (fun _ hx ↦ by simpa using hx) = φ :=
+  ext fun x ↦ by simp
 
-/-- The composite of `G → G'` and `G' → G''` induces the composite map on parameters. -/
+/-- A composite of L-homomorphisms induces the composite map on parameters. -/
 @[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} K} {σ'' : W →* Aut H''} [Finite σ''.range]
-    [NeZero (Nat.card σ''.range : K)] (f' : H'' ⟶ H')
-    (hf' : ∀ w, (σ'' w).asIso.hom ≫ f' = f' ≫ (σ' w).asIso.hom) :
-    (φ.map f hf).map f' hf' =
-      φ.map (f' ≫ f) (fun w ↦ by rw [reassoc_of% (hf' w), hf w, Category.assoc]) :=
-  ext fun x ↦ DFunLike.congr_fun (LGroup.map_comp_map f (.id W) hf K f' (.id W) hf') (φ x)
+    (ψ' : LHom σ' σ'') (hψ' : ∀ x, LGroup.IsSemisimple x → LGroup.IsSemisimple (ψ'.pointHom x)) :
+    (φ.map ψ hψ).map ψ' hψ' =
+      φ.map (ψ'.comp ψ) (fun x hx ↦ by simpa using hψ' _ (hψ x hx)) :=
+  ext fun x ↦ by simp
 
-/-- Composition with a homomorphism of L-groups is compatible with conjugation. -/
+/-- Composition with an L-homomorphism is compatible with conjugation. -/
 @[simp]
 theorem map_smul [SeparatelyContinuousMul (LGroup σ K)] [SeparatelyContinuousMul (LGroup σ' K)]
     (h : WithConv (H →ₐ[K] K)) :
-    (h • φ).map f hf = BialgHom.mapDomain f.hom h • φ.map f hf :=
+    (h • φ).map ψ hψ = BialgHom.mapDomain ψ.hom.hom h • φ.map ψ hψ :=
   ext fun x ↦ by simp [-BialgHom.mapDomain_apply]
 
 end Map
@@ -407,38 +405,38 @@ abbrev ParameterClass (σ : W →* Aut H) [Finite σ.range] [SeparatelyContinuou
 
 namespace ParameterClass
 
-variable {S : _root_.CommHopfAlgCat.{u} K} [PerfectField K]
-  {σ : W →* Aut H} [Finite σ.range]
-  [SeparatelyContinuousMul (LGroup σ K)]
+variable {S : _root_.CommHopfAlgCat.{u} K} [IsTopologicalSemiring K]
+  {σ : W →* Aut H} [Finite σ.range] [SeparatelyContinuousMul (LGroup σ K)]
   {H' : _root_.CommHopfAlgCat.{u} K} {σ' : W →* Aut H'} [Finite σ'.range]
-  [SeparatelyContinuousMul (LGroup σ' K)] [NeZero (Nat.card σ'.range : K)] (f : H' ⟶ H)
-  (hf : ∀ w, (σ' w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom)
+  [SeparatelyContinuousMul (LGroup σ' K)] (ψ : LHom σ σ')
+  (hψ : ∀ x, LGroup.IsSemisimple x → LGroup.IsSemisimple (ψ.pointHom x))
 
 /-- **Functoriality of the classes of parameters in the L-group**: the map induced by
 `TauCeti.Langlands.Parameter.map`. -/
 def map : ParameterClass σ S → ParameterClass σ' S :=
-  MulActionHom.orbitRelQuotientMap (σ := BialgHom.mapDomain f.hom)
-    ⟨fun φ ↦ φ.map f hf, fun h φ ↦ φ.map_smul f hf h⟩
+  MulActionHom.orbitRelQuotientMap (σ := BialgHom.mapDomain ψ.hom.hom)
+    ⟨fun φ ↦ φ.map ψ hψ, fun h φ ↦ φ.map_smul ψ hψ h⟩
 
 @[simp]
 theorem map_mk (φ : Parameter σ S) :
-    map f hf (Quotient.mk _ φ) = Quotient.mk _ (φ.map f hf) :=
+    map ψ hψ (Quotient.mk _ φ) = Quotient.mk _ (φ.map ψ hψ) :=
   MulActionHom.orbitRelQuotientMap_mk _ φ
 
-/-- The identity of `G` induces the identity on classes of parameters. -/
+/-- The identity L-homomorphism induces the identity on classes of parameters. -/
 @[simp]
-theorem map_id [NeZero (Nat.card σ.range : K)] (c : ParameterClass σ S) :
-    map (𝟙 H) (fun _ ↦ by simp) c = c := by
+theorem map_id (c : ParameterClass σ S) :
+    map (.id σ) (fun _ hx ↦ by simpa using hx) c = c := by
   induction c using Quotient.inductionOn with
   | h φ => rw [map_mk, Parameter.map_id]
 
-/-- The composite of `G → G'` and `G' → G''` induces the composite map on classes of parameters. -/
+/-- A composite of L-homomorphisms induces the composite map on classes of parameters. -/
 @[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} K} {σ'' : W →* Aut H''} [Finite σ''.range]
-    [SeparatelyContinuousMul (LGroup σ'' K)] [NeZero (Nat.card σ''.range : K)] (f' : H'' ⟶ H')
-    (hf' : ∀ w, (σ'' w).asIso.hom ≫ f' = f' ≫ (σ' w).asIso.hom) (c : ParameterClass σ S) :
-    map f' hf' (map f hf c) =
-      map (f' ≫ f) (fun w ↦ by rw [reassoc_of% (hf' w), hf w, Category.assoc]) c := by
+    [SeparatelyContinuousMul (LGroup σ'' K)] (ψ' : LHom σ' σ'')
+    (hψ' : ∀ x, LGroup.IsSemisimple x → LGroup.IsSemisimple (ψ'.pointHom x))
+    (c : ParameterClass σ S) :
+    map ψ' hψ' (map ψ hψ c) =
+      map (ψ'.comp ψ) (fun x hx ↦ by simpa using hψ' _ (hψ x hx)) c := by
   induction c using Quotient.inductionOn with
   | h φ => rw [map_mk, map_mk, map_mk, Parameter.map_map]
 
