@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -41,7 +40,7 @@ scales. The scale in the velocity is chosen after the one in the position, large
 the size of `∇Φ` on the support of the first cutoff, so no growth condition on the potential at
 infinity is needed. The derivatives of the cutoffs also produce the function `‖ω‖ f`, which is
 square-integrable because the law of the velocity is Gaussian
-(`TauCeti.Probability.memLp_norm_snd_mul_prod_multivariateGaussian`).
+(`TauCeti.Probability.memLp_norm_snd_sub_mul_prod_multivariateGaussian`).
 
 ## Main definitions
 
@@ -264,10 +263,10 @@ theorem _root_.HasCompactSupport.langevinOp (Φ : EuclideanSpace ℝ ι → ℝ)
     (hf : HasCompactSupport f) : HasCompactSupport (langevinOp Φ α β f) :=
   (hf.langevinSym α β).sub (hf.langevinAnti Φ β)
 
-/-- `L f` is measurable for `f` of class `C²` and every potential `Φ`. -/
+/-- `L f` is measurable for `f` of class `C¹` and every potential `Φ`. -/
 theorem _root_.ContDiff.measurable_langevinOp (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
-    (hf : ContDiff ℝ 2 f) : Measurable (langevinOp Φ α β f) :=
-  (hf.continuous_langevinSym α β).measurable.sub
+    (hf : ContDiff ℝ 1 f) : Measurable (langevinOp Φ α β f) :=
+  (hf.measurable_langevinSym α β).sub
     (hf.continuous.measurable_langevinAnti Φ β)
 
 /-- **The Leibniz rule for the generator of the Langevin dynamics**:
@@ -519,8 +518,9 @@ theorem mem_graph_of_contDiff (hT : GeneratesLangevin Φ α β T)
   have hLf2 : MemLp (langevinOp Φ α β f) 2 (langevinMeasure Φ β) := (Lp.memLp G).ae_eq hG
   have hω : MemLp (fun z ↦ ‖z.2‖ * f z) 2 (langevinMeasure Φ β) := by
     rw [langevinMeasure_def] at hf2 hD ⊢
-    exact Probability.memLp_norm_snd_mul_prod_multivariateGaussian (.of_forall fun x ↦
-      (hf.comp (contDiff_prodMk_right x)).differentiable (by simp)) hf2 hD
+    simpa only [sub_zero] using
+      Probability.memLp_norm_snd_sub_mul_prod_multivariateGaussian (.of_forall fun x ↦
+        (hf.comp (contDiff_prodMk_right x)).differentiable (by simp)) hf2 hD
   have hs (n) : ContDiff ℝ ∞ fun z ↦ χ n z * f z := (hχ n).mul hf
   -- A square-integrable bound for `L (χ n f)`, uniform in `n`.
   let B (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ℝ := ‖langevinOp Φ α β f z‖ +
