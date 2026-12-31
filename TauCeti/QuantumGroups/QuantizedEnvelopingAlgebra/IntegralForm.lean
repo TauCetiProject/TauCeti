@@ -467,6 +467,24 @@ theorem integralFormNegative_le_adjoin_f :
   integralFormNegative_le_iff.2 fun i n => (Subalgebra.mem_restrictScalars _).2 <|
     Subalgebra.quantumDividedPower_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _ n
 
+variable {D K}
+
+/-- Every element of `U_A^+` is the image of an element of Lusztig's half algebra under
+`θᵢ ↦ Eᵢ`. -/
+theorem exists_positiveHalf_eq_of_mem_integralFormPositive
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
+    ∃ z, positiveHalf D (laurentParameter K) z = x := by
+  have h := integralFormPositive_le_adjoin_e D K hx
+  rwa [Subalgebra.mem_restrictScalars, ← range_positiveHalf, AlgHom.mem_range] at h
+
+/-- Every element of `U_A^-` is the image of an element of Lusztig's half algebra under
+`θᵢ ↦ Fᵢ`. -/
+theorem exists_negativeHalf_eq_of_mem_integralFormNegative
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormNegative D K) :
+    ∃ z, negativeHalf D (laurentParameter K) z = x := by
+  have h := integralFormNegative_le_adjoin_f D K hx
+  rwa [Subalgebra.mem_restrictScalars, ← range_negativeHalf, AlgHom.mem_range] at h
+
 end Halves
 
 /-! ### Shifted and inverted simple-coroot binomials -/

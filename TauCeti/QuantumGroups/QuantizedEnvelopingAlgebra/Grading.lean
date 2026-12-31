@@ -34,6 +34,8 @@ compatibility of `DirectSum.decompose` with `map`, `rescale`, and `chevalleyInvo
 If `w` is homogeneous, then so are the terms of its `q`-commutator strings under `Eᵢ` and `Fᵢ`
 (`qCommString_e_mem_gradedPiece`, `qCommString_f_mem_gradedPiece`).
 
+The maps from Lusztig's half algebra to `U` that send `θᵢ` to `Eᵢ`, respectively to `Fᵢ`, are
+compatible with homogeneous components (`coe_decompose_positiveHalf`, `coe_decompose_negativeHalf`).
 The maps from Lusztig's half algebra to the positive and negative parts of `U` identify their
 homogeneous pieces as images of the corresponding half-algebra pieces
 (`range_positiveHalf_inf_gradedPiece`, `range_negativeHalf_inf_gradedPiece`). These pieces are
@@ -453,6 +455,31 @@ theorem negativeHalf_mem_gradedPiece (hx : x ∈ halfGradedPiece _ (cartanBraidi
     (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
     (fun i => by simpa using f_mem_gradedPiece (D := D) (q := q) i)
     (halfGradedPiece_eq_wordSpan _ (cartanBraiding_symm D q) ν ▸ hx)
+
+/-- The map `f → U`, `θᵢ ↦ Eᵢ`, sends the component of degree `ν` of `x` to the component of degree
+`ν` of the image of `x`. -/
+theorem coe_decompose_positiveHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q))
+    (ν : ι →₀ ℕ) :
+    (decompose (gradedPiece D q) (positiveHalf D q x)
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) :
+        QuantizedEnvelopingAlgebra D q) =
+      positiveHalf D q (decompose (halfGradedPiece _ (cartanBraiding_symm D q)) x ν) :=
+  (DirectSum.map_decompose_shift _ (gradedPiece D q) (positiveHalf D q).toAddMonoidHom _
+    (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
+    (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) ν x).symm
+
+/-- The map `f → U`, `θᵢ ↦ Fᵢ`, sends the component of degree `ν` of `x` to the component of degree
+`-ν` of the image of `x`. -/
+theorem coe_decompose_negativeHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q))
+    (ν : ι →₀ ℕ) :
+    (decompose (gradedPiece D q) (negativeHalf D q x)
+      (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) :
+        QuantizedEnvelopingAlgebra D q) =
+      negativeHalf D q (decompose (halfGradedPiece _ (cartanBraiding_symm D q)) x ν) :=
+  (DirectSum.map_decompose_shift _ (gradedPiece D q) (negativeHalf D q).toAddMonoidHom
+    (fun ν ↦ -Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
+    (neg_injective.comp (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective))
+    (fun _ _ h ↦ negativeHalf_mem_gradedPiece h) ν x).symm
 
 private theorem range_half_inf_gradedPiece_eq_map
     (φ : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K] QuantizedEnvelopingAlgebra D q)

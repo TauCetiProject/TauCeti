@@ -102,12 +102,6 @@ theorem braidOperator_positiveHalf_mem_integralFormPositive_iff {i : ι} {x : H}
     Subalgebra.mem_restrictScalars, range_positiveHalf, and_iff_right]
   exact braidOperator_mem_integralForm hgen i (integralFormPositive_le_integralForm D K hx)
 
-private theorem exists_positiveHalf_eq {x : U} (hx : x ∈ integralFormPositive D K) :
-    ∃ y : H, positiveHalf D v y = x := by
-  have h := integralFormPositive_le_adjoin_e D K hx
-  rw [Subalgebra.mem_restrictScalars, ← range_positiveHalf] at h
-  exact (AlgHom.mem_range _).1 h
-
 /-- If `e⁻¹` maps an element of `U_A^+` into `U_A^+` exactly when it comes from the subalgebra `S`
 of the half algebra, then `U_A^+ ∩ e(U_A^+)` is the part of `U_A^+` that comes from `S`. -/
 private theorem integralFormPositive_inf_map_eq (e : U ≃ₐ[K] U) (S : Subalgebra K H)
@@ -120,7 +114,7 @@ private theorem integralFormPositive_inf_map_eq (e : U ≃ₐ[K] U) (S : Subalge
   rw [Algebra.mem_inf, Algebra.mem_inf]
   refine and_congr_right fun hx => ⟨?_, ?_⟩
   · rintro ⟨z, hz, hzx⟩
-    obtain ⟨y, rfl⟩ := exists_positiveHalf_eq hx
+    obtain ⟨y, rfl⟩ := exists_positiveHalf_eq_of_mem_integralFormPositive hx
     have hy : e.symm (positiveHalf D v y) = z := (AlgEquiv.symm_apply_eq _).2 hzx.symm
     exact ⟨y, (h y hx).1 (hy.symm ▸ hz), rfl⟩
   · rintro ⟨y, hy, rfl⟩
