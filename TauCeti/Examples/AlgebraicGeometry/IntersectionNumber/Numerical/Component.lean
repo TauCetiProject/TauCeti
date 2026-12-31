@@ -14,7 +14,6 @@ import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -97,8 +96,6 @@ theorem eulerIntersectionNumber_planeCurve (hV : Module.finrank k V = 3)
       (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩)) = d := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : IsNoetherian I.subscheme := isNoetherian_of_finiteType (I.subscheme ↘ Spec (.of k))
-  have : I.subscheme.IsSeparated :=
-    Scheme.IsSeparated.of_isSeparated (I.subscheme ↘ Spec (.of k))
   rw [eulerIntersectionNumber_eq_eulerDegree k (hI.topologicalKrullDim_subscheme_le (d := 1)
     (topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV))]
   simpa using eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane hV hI hd 1

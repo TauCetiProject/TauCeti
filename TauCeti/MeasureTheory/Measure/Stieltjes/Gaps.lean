@@ -50,8 +50,10 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
   (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, the behaviour under sums,
-  positive multiples, constant shifts and stopping (`Monotone.stieltjesMeasureOfMono_comp_min`), and
-  the measure of the jump function `c 1_{[r, ∞)}`. The total mass is the total variation of `f`
+  positive multiples, constant shifts and stopping (`Monotone.stieltjesMeasureOfMono_comp_min`),
+  the inequality between the measures of `f` and `g` when `g - f` is nondecreasing
+  (`Monotone.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure of the jump function
+  `c 1_{[r, ∞)}`. The total mass is the total variation of `f`
   (`Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn`). The upper bounds of the masses of
   `(a, b]` and `(⊥, u)` hold for every function `f`, without compactness
   (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
@@ -865,6 +867,14 @@ theorem stieltjesMeasureOfMono_add (hf : Monotone f) (hf_rc : IsRightContinuous 
     ⟨.ofMonotone hg hg_rc, StieltjesFunction.coe_ofMonotone hg hg_rc⟩
   simp only [← FunLike.coe_add, StieltjesFunction.stieltjesMeasureOfMono_eq,
     StieltjesFunction.toMeasure_add]
+
+/-- If `f` and `g - f` are nondecreasing and `f` and `g` are right-continuous, then the Stieltjes
+measure of `f` is at most the one of `g`. -/
+theorem stieltjesMeasureOfMono_le_of_monotone_sub (hf : Monotone f) (hf_rc : IsRightContinuous f)
+    (hg_rc : IsRightContinuous g) (hfg : Monotone (g - f)) :
+    stieltjesMeasureOfMono f ≤ stieltjesMeasureOfMono g := by
+  rw [← add_sub_cancel f g, hf.stieltjesMeasureOfMono_add hf_rc hfg (hg_rc.sub hf_rc)]
+  exact Measure.le_add_right le_rfl
 
 end Monotone
 

@@ -938,8 +938,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -989,7 +987,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
       hQu hQu'
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueComposition hℓ hq hrq hr hab hHa hHb
     hHas hHbs hJe.continuous hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB
-    hu'B hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hu'B hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 /-- **Two rigid regular Floer pairs of pants broken at an orbit glue uniquely.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -1073,8 +1071,6 @@ theorem exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueCompositio
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -1186,7 +1182,7 @@ theorem exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueCompositio
     ω.exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq hq hrq hr hab hHa
       (fun p ↦ (hHas p).of_le (hℓ'.trans le_self_add)) ((hHbs q).of_le h2) hJe.continuous hJb hJa
       hJbe hJae hx hxp huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
-      (hJℓ.mono fun _ h ↦ h.continuousOn) hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      (hJℓ.mono fun _ h ↦ h.continuousOn) hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
       (hu.of_le hℓ') (hu'.of_le hℓ')
       (hD.mono fun _ h ↦ LinearMap.ker_eq_bot'.2 fun ξ hξ ↦
         norm_le_zero_iff.1 ((h ξ).trans_eq (mul_eq_zero_of_right _ (norm_eq_zero.2 hξ))))

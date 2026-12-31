@@ -85,6 +85,12 @@ theorem twistedConjugate_mul_left (σ : G →* G) (b h g : G) :
     σ.twistedConjugate (h * b * (σ h)⁻¹) (h * g) = σ.twistedConjugate b g := by
   simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc, inv_mul_cancel_left]
 
+/-- Twisted conjugation by an element of square `1` is an involution. -/
+theorem mul_mul_mul_inv_mul_inv_of_mul_self_eq_one (τ : G →* G) {a : G} (ha : a * a = 1) (f : G) :
+    a * (a * f * (τ a)⁻¹) * (τ a)⁻¹ = f := by
+  have hτ : (τ a)⁻¹ * (τ a)⁻¹ = 1 := by rw [← mul_inv_rev, ← map_mul, ha, map_one, inv_one]
+  rw [← mul_assoc, ← mul_assoc, ha, one_mul, mul_assoc, hτ, mul_one]
+
 /-- A homomorphism intertwining `σ` with `τ` carries `σ`-twisted conjugates to
 `τ`-twisted conjugates. -/
 theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}

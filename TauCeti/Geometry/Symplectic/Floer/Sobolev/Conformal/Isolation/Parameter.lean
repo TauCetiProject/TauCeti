@@ -18,9 +18,8 @@ Banach space `P`. A solution `(p, u)` of the Floer equations of the family is re
 the extended operator `(ξ, μ) ↦ D_u ξ + S μ : W^{1,2}_0(U) × P → L²(U)` is bijective; here `D_u`
 itself is injective, of index `- dim P` if `P` is finite-dimensional. This file shows that such a
 solution is isolated among the pairs `(q, w)`, for solutions `w` at parameters `q` whose difference
-to `(p, u)` solves the linearized equation up to a small error. The isolation of regular
-rigid solutions for a single datum, in
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic`, is the case `P = 0`.
+to `(p, u)` solves the linearized equation up to a small error. The isolation of regular rigid
+solutions for a single datum is the case `P = 0`.
 
 ## Main results
 

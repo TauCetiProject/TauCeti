@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
+import TauCeti.Probability.Martingale.Transform.Predictable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.Instances.ENNReal
@@ -94,11 +95,7 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
     (v : ℕ → Ω → 𝕜) (hv : ∀ j ≤ n, AEStronglyMeasurable[F (j - 1)] (v j) μ)
     (hB : ∀ j ≤ n, eLpNorm (v j) ∞ μ ≤ 1) :
     eLpNorm (scalarTransform v f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  let w (j : ℕ) := if hj : j ≤ n then (hv j hj).mk (v j) else 0
-  have hw (j : ℕ) (hj : j ≤ n) : StronglyMeasurable[F (j - 1)] (w j) := by
-    simpa only [w, dite_eq_left hj] using (hv j hj).stronglyMeasurable_mk
-  have heq (j : ℕ) (hj : j ≤ n) : v j =ᵐ[μ] w j := by
-    simpa only [w, dite_eq_left hj] using (hv j hj).ae_eq_mk
+  obtain ⟨w, hw, heq, -⟩ := exists_predictable_coefficients_ae_eq hv
   rw [eLpNorm_congr_ae (scalarTransform_congr_coeff_ae f heq)]
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim (scalarTransform w f n) 0]
@@ -114,7 +111,7 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
   refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := (C : ℝ≥0∞) + (n + 1))
     (by finiteness) fun ε hε ↦ ?_
   rw [mul_comm (ENNReal.ofReal ε)]
-  exact hC.eLpNorm_scalarTransform_predictable_le_add_error hf hp hptop hL w hw
+  exact hC.eLpNorm_scalarTransform_predictable_le_add_error hf hp hptop hL w (fun j _ ↦ hw j)
     (fun j hj ↦ (eLpNorm_congr_ae (heq j hj)).symm.le.trans (hB j hj)) (ENNReal.ofReal_pos.2 hε).ne'
 
 end TauCeti.UMD
