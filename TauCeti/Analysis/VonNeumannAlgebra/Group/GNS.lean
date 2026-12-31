@@ -18,7 +18,7 @@ The GNS Hilbert space `L²(L(Γ), τ)` of the canonical trace `τ` on the group 
 the classes `[u_g]` of the left regular unitaries as a Hilbert basis
 (`TauCeti.groupVonNeumannGNSHilbertBasis`). The coordinates of the class `[x]` of `x ∈ L(Γ)` in
 this basis are the Fourier coefficients of `x`
-(`TauCeti.groupVonNeumannGNSHilbertBasis_repr_toGNS`): the GNS space is identified with `ℓ²(Γ)`
+(`TauCeti.groupVonNeumannGNSHilbertBasis_repr_coe`): the GNS space is identified with `ℓ²(Γ)`
 through the unitary `[x] ↦ x δ₁` (`TauCeti.groupVonNeumannGNSEquiv`). Operators on
 `L²(L(Γ), τ)` that act diagonally in this basis, such as the `L²` implementers of Fourier
 multipliers, are thereby diagonal operators.
@@ -50,22 +50,23 @@ def groupVonNeumannGNSEquiv :
     fun x ↦ by simp [groupVonNeumannTrace_apply, groupVonNeumannCoeff_def]
 
 /-- The unitary `L²(L(Γ), τ) ≃ ℓ²(Γ)` sends the class of `x ∈ L(Γ)` to `x δ₁`. -/
--- Not a simp lemma: `toGNS_apply` already rewrites algebra classes to completion embeddings.
-theorem groupVonNeumannGNSEquiv_toGNS (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+@[simp]
+theorem groupVonNeumannGNSEquiv_apply_coe (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
     groupVonNeumannGNSEquiv Γ
-        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS x) =
+        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS x :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) =
       (x : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ))
-        (L2.countHilbertBasis ℂ Γ 1) := by
-  rw [PositiveLinearMap.toGNS_apply]
-  exact PositiveLinearMap.gnsEquiv_apply_coe _ _ _ _ _ x
+        (L2.countHilbertBasis ℂ Γ 1) :=
+  PositiveLinearMap.gnsEquiv_apply_coe _ _ _ _ _ x
 
 /-- The inverse of the unitary `L²(L(Γ), τ) ≃ ℓ²(Γ)` sends `δ_g` to the class of `u_g`. -/
 @[simp]
 theorem groupVonNeumannGNSEquiv_symm_countHilbertBasis (g : Γ) :
     (groupVonNeumannGNSEquiv Γ).symm (L2.countHilbertBasis ℂ Γ g) =
-      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
-        ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ := by
-  rw [LinearIsometryEquiv.symm_apply_eq, groupVonNeumannGNSEquiv_toGNS]
+      ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS
+        ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, groupVonNeumannGNSEquiv_apply_coe]
   simp [Measure.leftRegular_countHilbertBasis]
 
 variable (Γ) in
@@ -80,22 +81,24 @@ unitaries. -/
 @[simp]
 theorem groupVonNeumannGNSHilbertBasis_apply (g : Γ) :
     groupVonNeumannGNSHilbertBasis Γ g =
-      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
-        ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ := by
+      ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS
+        ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) := by
   rw [groupVonNeumannGNSHilbertBasis, HilbertBasis.mapₗᵢ_apply,
     groupVonNeumannGNSEquiv_symm_countHilbertBasis]
 
 /-- The coordinates of the GNS class of `x ∈ L(Γ)` in the canonical Hilbert basis are the Fourier
 coefficients of `x`. -/
--- Not a simp lemma: `toGNS_apply` already rewrites algebra classes to completion embeddings.
-theorem groupVonNeumannGNSHilbertBasis_repr_toGNS
+@[simp]
+theorem groupVonNeumannGNSHilbertBasis_repr_coe
     (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) (g : Γ) :
     (groupVonNeumannGNSHilbertBasis Γ).repr
-        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS x) g =
+        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS x :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) g =
       groupVonNeumannCoeff
         (x : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) g := by
   rw [groupVonNeumannGNSHilbertBasis, HilbertBasis.repr_mapₗᵢ, LinearIsometryEquiv.symm_symm,
-    LinearIsometryEquiv.trans_apply, groupVonNeumannGNSEquiv_toGNS, HilbertBasis.repr_apply_apply,
-    groupVonNeumannCoeff_def]
+    LinearIsometryEquiv.trans_apply, groupVonNeumannGNSEquiv_apply_coe,
+    HilbertBasis.repr_apply_apply, groupVonNeumannCoeff_def]
 
 end TauCeti

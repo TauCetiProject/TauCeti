@@ -136,14 +136,15 @@ theorem hasHaagerupProperty_groupVonNeumannAlgebra (h : HasHaagerupProperty Γ) 
     (l := (atTop : Filter (Finset Γ × ℕ)))
     (fun i ↦ isHaagerupApproximant_groupVonNeumannFourierMultiplier (hφ := (hφ i).1)
       (hφ i).2.1.le (hφ i).2.2) fun a ↦ ?_
-  simp_rw [toGNS_groupVonNeumannFourierMultiplier]
+  simp_rw [PositiveLinearMap.toGNS_apply, coe_toPreGNS_groupVonNeumannFourierMultiplier]
   -- The symbols are bounded by `φ 1 = 1` and converge pointwise to `1`.
   have hbdd (i) : ‖(⟨φ i, (hφ i).1.memℓp_infty⟩ : ℓ^∞(Γ, ℂ))‖ ≤ 1 :=
     lp.norm_le_of_forall_le zero_le_one fun g ↦ by
       simpa [(hφ i).2.1] using (hφ i).1.norm_apply_le_re_apply_one g
   simpa using (groupVonNeumannGNSHilbertBasis Γ).tendsto_diagonal_apply (m₀ := 1)
     (Eventually.of_forall hbdd) (fun g ↦ by simpa using hlim g)
-    ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS a)
+    ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS a :
+      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS)
 
 /-- **Anantharaman–Popa, Proposition 16.2.2.** A group has the Haagerup property if and only if its
 group von Neumann algebra has the Haagerup property with respect to the canonical trace. -/

@@ -193,14 +193,17 @@ theorem isNormalFunctional_comp_groupVonNeumannFourierMultiplier
 
 /-- On the GNS space of the canonical trace, a Fourier multiplier acts diagonally in the canonical
 Hilbert basis `[u_g]`, with entries `φ`. -/
-theorem toGNS_groupVonNeumannFourierMultiplier (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
-    (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
-        (groupVonNeumannFourierMultiplier hφ x) =
+theorem coe_toPreGNS_groupVonNeumannFourierMultiplier
+    (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+    ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS
+        (groupVonNeumannFourierMultiplier hφ x) :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) =
       (groupVonNeumannGNSHilbertBasis Γ).diagonal ⟨φ, hφ.memℓp_infty⟩
-        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS x) := by
+        ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS x :
+          (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS) := by
   refine (groupVonNeumannGNSHilbertBasis Γ).repr.injective (lp.ext (funext fun g ↦ ?_))
-  rw [HilbertBasis.repr_diagonal, groupVonNeumannGNSHilbertBasis_repr_toGNS,
-    groupVonNeumannGNSHilbertBasis_repr_toGNS,
+  rw [HilbertBasis.repr_diagonal, groupVonNeumannGNSHilbertBasis_repr_coe,
+    groupVonNeumannGNSHilbertBasis_repr_coe,
     groupVonNeumannCoeff_groupVonNeumannFourierMultiplier, lp.coe_mk]
 
 /-- The `L²` implementer of the Fourier multiplier of `φ` is the diagonal operator with entries `φ`
@@ -212,7 +215,7 @@ theorem gnsMap_groupVonNeumannFourierMultiplier :
         (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap =
       (groupVonNeumannGNSHilbertBasis Γ).diagonal ⟨φ, hφ.memℓp_infty⟩ :=
   (CompletelyPositiveMap.eq_gnsMap_of_apply_toGNS _ _ _
-    fun x ↦ (toGNS_groupVonNeumannFourierMultiplier hφ x).symm).symm
+    fun x ↦ by simpa using (coe_toPreGNS_groupVonNeumannFourierMultiplier hφ x).symm).symm
 
 /-- The `L²` implementer of the Fourier multiplier of `φ` is compact exactly when `φ` vanishes at
 infinity. -/
