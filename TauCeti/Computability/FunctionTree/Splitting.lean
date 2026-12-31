@@ -703,12 +703,12 @@ theorem isTotalTree_splitTree {C : Set ℕ} {t c : Code}
 /-! ### Uniform index compiler for `splitTree` -/
 
 private noncomputable def findSplitCode : Code :=
-  (Code.exists_code_rfindOpt_answers primrec_splitSearchStep).choose
+  (Code.exists_code_rfindOpt_answers primrec_splitSearchStep.to_comp).choose
 
 private theorem eval_findSplitCode (O : ℕ → ℕ) (n : ℕ) :
     Code.eval (O : ℕ →. ℕ) findSplitCode n =
       Nat.rfindOpt fun step => splitSearchStep (n, step, (List.range step).map O) :=
-  (Code.exists_code_rfindOpt_answers primrec_splitSearchStep).choose_spec O n
+  (Code.exists_code_rfindOpt_answers primrec_splitSearchStep.to_comp).choose_spec O n
 
 private theorem computable₂_splitSelect :
     Computable₂ fun (σ : List Bool) (q : ℕ × (List Bool × List Bool)) =>

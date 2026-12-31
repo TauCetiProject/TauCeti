@@ -40,6 +40,9 @@ computable.
 
 ## Main statements
 
+* `Computable.type2Computable_comp`: precomposing the oracle with any computable
+  reindexing is Type-2 computable (with `type2Computable_id`, `type2Computable_even`, and
+  `type2Computable_odd`).
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
   every advice.
 * `TauCeti.TypeTwo.exists_forall_computesIn_const`: one program computes every constant map
@@ -113,19 +116,38 @@ theorem type2Computable_iff {F : (ℕ → ℕ) → ℕ → ℕ} :
       ∃ e : Code, ∀ (x : ℕ → ℕ) n, Code.eval (x : ℕ →. ℕ) e n = Part.some (F x n) :=
   Iff.rfl
 
+/-- Precomposing the oracle with any computable reindexing `f : ℕ → ℕ` is Type-2 computable. -/
+theorem _root_.Computable.type2Computable_comp {f : ℕ → ℕ} (hf : Computable f) :
+    Type2Computable (fun (x : ℕ → ℕ) n => x (f n)) := by
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hf
+  exact type2Computable_iff.2 ⟨Code.comp Code.oracle c, fun x n => by
+    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val]⟩
+
+/-- The identity map on Baire space is Type-2 computable. -/
+theorem type2Computable_id : Type2Computable (fun x : ℕ → ℕ => x) :=
+  type2Computable_iff.2 ⟨Code.oracle, fun x n => by simp [PFun.coe_val]⟩
+
+/-- Taking even addresses is Type-2 computable. -/
+theorem type2Computable_even : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k)) :=
+  Primrec.nat_double.to_comp.type2Computable_comp
+
+/-- Taking odd addresses is Type-2 computable. -/
+theorem type2Computable_odd : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k + 1)) :=
+  Primrec.nat_double_succ.to_comp.type2Computable_comp
+
 /-- One program computes the identity relative to every advice: on the input `n` it reads the
 join at the odd address `2 n + 1`, which holds the input entry `x n`. -/
 theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x => x := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double_succ.to_comp
-  exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
+  obtain ⟨e, he⟩ := type2Computable_iff.1 type2Computable_odd
+  exact ⟨e, fun p => computesIn_iff.2 fun x n => by
+    rw [he (join p x) n, join_two_mul_add_one]⟩
 
 /-- One program computes every constant map relative to its own value: on the input `n` it reads the
 join at the even address `2 n`, which holds the advice entry `a n`. -/
 theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable Primrec.nat_double.to_comp
-  exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
+  obtain ⟨e, he⟩ := type2Computable_iff.1 type2Computable_even
+  exact ⟨e, fun a => computesIn_iff.2 fun x n => by
+    rw [he (join a x) n, join_two_mul]⟩
 
 /-- One program projects the left stream `a` out of every join `join a x`. -/
 theorem exists_code_eval_join_left :

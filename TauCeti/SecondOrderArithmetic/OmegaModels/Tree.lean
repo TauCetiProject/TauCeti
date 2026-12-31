@@ -708,7 +708,7 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     (Primrec.bool_toNat.comp <|
       Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false) htest).of_eq
       fun q => by cases hd : Encodable.decode₂ (List Bool) q.1 <;> simp [g, hd]
-  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg
+  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg.to_comp
   obtain ⟨cp, hcp⟩ := TauCeti.Oracle.Single.Code.exists_code_of_computable (g := fun n =>
     Nat.pair n ((Encodable.decode₂ (List Bool) n).elim 0 List.length)) <|
     Primrec.to_comp <| Primrec₂.natPair.comp Primrec.id <|
@@ -717,9 +717,10 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
         fun n => by cases Encodable.decode₂ (List Bool) n <;> simp
   refine ⟨.comp ca cp, fun X => TauCeti.Oracle.Single.computesCharFun_iff.2 (funext fun n => ?_)⟩
   classical
-  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind, hca,
+  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind,
+    hca _ (X.indicator 1) _ _ (fun _ _ => by simp),
     Set.oracle_apply, Set.indicator_apply]
-  simp only [Part.some_inj]
+  simp only [Part.some_inj, Encodable.encode_nat]
   cases hd : Encodable.decode₂ (List Bool) n with
   | none =>
     have hnot : n ∉ encodeTree {w : List Bool | X.ExtendsBits w} := by

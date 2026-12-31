@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Uniform
 
 /-!
 # Program-level parity joins and reassociations
@@ -23,6 +24,9 @@ Baire-space streams `TauCeti.TypeTwo.join`:
   `join z (join y x)` into `join (join z y) x`.
 * `TauCeti.TypeTwo.exists_code_eval_join_assoc_right`: uniform program turning
   `join (join z y) x` into `join z (join y x)`.
+* `TauCeti.TypeTwo.type2Computable_join`, `TauCeti.TypeTwo.type2Computable_pair_even_odd`,
+  `TauCeti.TypeTwo.type2Computable_join_unpair`: Type-2 computability of binary joins and the
+  coordinatewise `Nat.pair`/unpair conversions.
 * `Computable.exists_code_join_left`, `TuringReducible.exists_code_map_join_left`: programs
   joining a computable stream on the left or mapping the left coordinate along a Turing reduction.
 -/
@@ -87,6 +91,40 @@ theorem exists_code_eval_join_assoc_right :
   have hy : Code.eval (join (join z y) x : ℕ →. ℕ) (oddQ.subst evenQ) = (y : ℕ →. ℕ) := by
     rw [Code.eval_subst, heven, hodd]
   exact hJ hz (hJ hy (hodd (join z y) x))
+
+/-- The pointwise join of two Type-2 computable maps is Type-2 computable. -/
+theorem type2Computable_join {F G : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2Computable F) (hG : Type2Computable G) :
+    Type2Computable (fun x => join (F x) (G x)) := by
+  obtain ⟨eF, hF⟩ := type2Computable_iff.1 hF
+  obtain ⟨eG, hG⟩ := type2Computable_iff.1 hG
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
+  exact type2Computable_iff.2 ⟨J eF eG, fun x n => by
+    have heF : Code.eval (x : ℕ →. ℕ) eF = (F x : ℕ →. ℕ) :=
+      funext fun k => (hF x k).trans (PFun.coe_val _ k).symm
+    have heG : Code.eval (x : ℕ →. ℕ) eG = (G x : ℕ →. ℕ) :=
+      funext fun k => (hG x k).trans (PFun.coe_val _ k).symm
+    rw [hJ heF heG, PFun.coe_val]⟩
+
+/-- Pairing the even and odd addresses coordinatewise via `Nat.pair` is Type-2 computable. -/
+theorem type2Computable_pair_even_odd :
+    Type2Computable (fun z i => Nat.pair (z (2 * i)) (z (2 * i + 1))) :=
+  uniformComputable_iff_type2Computable.1 <|
+    Primrec₂.natPair.to_comp.comp_uniformComputable <|
+      (uniformComputable_iff_type2Computable.2 type2Computable_even).pair
+        (uniformComputable_iff_type2Computable.2 type2Computable_odd)
+
+/-- Unpairing a stream coordinatewise via `Nat.unpair` and joining the two components is Type-2
+computable. -/
+theorem type2Computable_join_unpair :
+    Type2Computable (fun w => join (fun i => (w i).unpair.1) (fun i => (w i).unpair.2)) :=
+  type2Computable_join
+    (uniformComputable_iff_type2Computable.1 <|
+      (Computable.fst.comp Computable.unpair).comp_uniformComputable
+        (uniformComputable_iff_type2Computable.2 type2Computable_id))
+    (uniformComputable_iff_type2Computable.1 <|
+      (Computable.snd.comp Computable.unpair).comp_uniformComputable
+        (uniformComputable_iff_type2Computable.2 type2Computable_id))
 
 end TauCeti.TypeTwo
 
