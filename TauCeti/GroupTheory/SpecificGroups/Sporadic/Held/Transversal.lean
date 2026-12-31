@@ -8,8 +8,8 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Basic
 public import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import Mathlib.Data.List.Sort
-import Mathlib.Data.Nat.Bits
 
 /-!
 # A lower bound for the order of the Held permutation model
@@ -68,18 +68,11 @@ namespace He
 
 /-! ### Words in the generators -/
 
-/-- The element of `Equiv.Perm (Fin 2058)` given by a word in `a` and `b`. The word is encoded by
-a natural number: its binary digits, least significant first, are the letters (`0` for `a`, `1`
-for `b`), followed by a terminal digit `1`. The element is the product of the letters in that
-order, so the last letter acts first. -/
-private noncomputable def word (w : ℕ) : Equiv.Perm (Fin 2058) :=
-  (w.bits.dropLast.map fun t ↦ if t then b else a).prod
+/- The tables from which the words in the generators are evaluated
+(`Equiv.Perm.binaryWord_apply_eq_iff`). -/
+private noncomputable instance : Equiv.Perm.HasTable 12 42 49 a⁻¹ := .ofPerm a⁻¹ (by decide)
 
-private theorem word_mem (w : ℕ) : word w ∈ He := by
-  apply Subgroup.list_prod_mem
-  intro g hg
-  obtain ⟨t, _, rfl⟩ := List.mem_map.mp hg
-  cases t <;> simp [a_mem, b_mem]
+private noncomputable instance : Equiv.Perm.HasTable 12 42 49 b⁻¹ := .ofPerm b⁻¹ (by decide)
 
 /-! ### The points and the words of the seven levels -/
 
@@ -292,50 +285,48 @@ private noncomputable def levelWords : ℕ → List (ℕ × ℕ)
 
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 2058)) :=
-  (levelWords i).map fun p ↦ word p.2
+  (levelWords i).map fun p ↦ binaryWord a b p.2
 
 /-! ### The check of a level -/
 
-/-- The finite check of level `i`: every word of the level sends `basePoint i` to the point it is
+/-- The finite check of the levels: every word of level `i` sends `basePoint i` to the point it is
 paired with and fixes the earlier points of the sequence, and the points paired with the words
-are strictly increasing. Comparing consecutive points checks their distinctness in linear time;
-`TauCeti.transversalCheck` states the same conditions on the lists `transversal i`, but it
-compares all pairs of images, and the kernel does not finish that on the `2058` words of the first
-level. -/
-private noncomputable def levelCheck (i : ℕ) : Bool :=
-  ((levelWords i).all fun p ↦
-    decide ((word p.2 (basePoint i) : ℕ) = p.1) &&
-      (List.range i).all fun j ↦ decide (word p.2 (basePoint j) = basePoint j)) &&
-    decide (((levelWords i).map Prod.fst).IsChain (· < ·))
-
-/-- The meaning of the check, with the evaluations of the words written as the action of
-`Equiv.Perm (Fin 2058)` on points, the form in which the stabilizer chain is stated. -/
-private theorem levelCheck_eq_true_iff {i : ℕ} :
-    levelCheck i = true ↔
-      (∀ p ∈ levelWords i, ((word p.2 • basePoint i : Fin 2058) : ℕ) = p.1 ∧
-        ∀ j < i, word p.2 • basePoint j = basePoint j) ∧
+are strictly increasing. As in `TauCeti.transversalCheck`, the elements of a level fix the earlier
+points and send the point of the level to distinct points. Here the images are also prescribed, and
+that they are distinct follows from their strict order, which is checked in linear time:
+`TauCeti.transversalCheck` compares all pairs of images, and the kernel does not finish that on the
+`2058` words of the first level. That a level is not empty, the other condition there, follows
+separately from its length (`length_levelWords`). -/
+private theorem levelWords_spec : ∀ i < 7,
+    (∀ p ∈ levelWords i, p.1 < 2058 ∧
+      binaryWord a b p.2 (basePoint i) = Fin.ofNat 2058 p.1 ∧
+        ∀ j < i, binaryWord a b p.2 (basePoint j) = basePoint j) ∧
       ((levelWords i).map Prod.fst).IsChain (· < ·) := by
-  simp [levelCheck, Equiv.Perm.smul_def]
-
-private theorem levelCheck_eq_true : ∀ i < 7, levelCheck i = true := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
+
+/-- Every word of level `i` sends `basePoint i` to the point it is paired with. -/
+private theorem val_binaryWord_apply {i : ℕ} (hi : i < 7) {p : ℕ × ℕ} (hp : p ∈ levelWords i) :
+    (binaryWord a b p.2 (basePoint i) : ℕ) = p.1 := by
+  obtain ⟨hlt, h, -⟩ := (levelWords_spec i hi).1 p hp
+  rw [h, Fin.val_ofNat, Nat.mod_eq_of_lt hlt]
 
 /-- The elements of a level lie in the corresponding member of the stabilizer chain of the model,
 and they send the point of the level to distinct points. -/
 private theorem transversal_spec {i : ℕ} (hi : i < 7) :
     (∀ r ∈ transversal i, r ∈ He.stabilizerChain basePoint i) ∧
       ((transversal i).map (· • basePoint i)).Nodup := by
-  obtain ⟨hword, hchain⟩ := levelCheck_eq_true_iff.1 (levelCheck_eq_true i hi)
+  obtain ⟨hword, hchain⟩ := levelWords_spec i hi
   refine ⟨fun r hr ↦ ?_, ?_⟩
   · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
-    exact (Subgroup.mem_stabilizerChain_iff _ _).2 ⟨word_mem _, (hword p hp).2⟩
+    exact (Subgroup.mem_stabilizerChain_iff _ _).2 ⟨binaryWord_mem a_mem b_mem _, (hword p hp).2.2⟩
   · refine List.Nodup.of_map Fin.val ?_
     have hmap : ((transversal i).map (· • basePoint i)).map Fin.val =
         (levelWords i).map Prod.fst := by
       rw [transversal, List.map_map, List.map_map]
       exact List.map_congr_left fun p hp ↦ by
         rw [Function.comp_apply, Function.comp_apply]
-        exact (hword p hp).1
+        exact val_binaryWord_apply hi hp
     rw [hmap]
     exact (List.sortedLT_iff_isChain.2 hchain).nodup
 
@@ -357,10 +348,9 @@ private theorem exists_mem_levelWords_zero (x : Fin 2058) : ∃ w, ((x : ℕ), w
 instance instIsPretransitive : IsPretransitive He (Fin 2058) :=
   (isPretransitive_iff_base (0 : Fin 2058)).mpr fun x ↦ by
     obtain ⟨w, hw⟩ := exists_mem_levelWords_zero x
-    obtain ⟨hword, -⟩ := levelCheck_eq_true_iff.1 (levelCheck_eq_true 0 (by decide))
-    refine ⟨⟨word w, word_mem w⟩, Fin.ext ?_⟩
+    refine ⟨⟨binaryWord a b w, binaryWord_mem a_mem b_mem w⟩, Fin.ext ?_⟩
     rw [Subgroup.mk_smul, ← basePoint_zero]
-    exact (hword _ hw).1
+    exact val_binaryWord_apply (by decide) hw
 
 end He
 

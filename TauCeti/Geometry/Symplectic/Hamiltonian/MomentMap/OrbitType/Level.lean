@@ -239,7 +239,7 @@ private theorem exists_forall_range_mfderiv_components_comp_eq (hσ : σ.IsNonde
   · exact ⟨⊥, isEmptyElim⟩
   refine ⟨_, fun y ↦ (h.range_mfderiv_components_comp_eq hσ hι (hKc y) (hK y) (hrange y)).trans
     (Eq.trans ?_ (h.range_mfderiv_components_comp_eq hσ hι (hKc y₀) (hK y₀) (hrange y₀)).symm)⟩
-  rw [Lie.isotropy_fundamental_eq_of_stabilizer_eq ((hK y).trans (hK y₀).symm)]
+  rw [Lie.isotropy_fundamental_eq_of_stabilizer_eq (I₂ := I') ((hK y).trans (hK y₀).symm)]
 
 /-- If `j` parametrizes a level of the components of `μ ∘ ι`, its tangent image at `z` being the
 kernel of their differential, then `ι ∘ j` maps the tangent space at `z` onto `im dι ∩ ker dμ`. -/
