@@ -158,8 +158,13 @@ theorem velocityAverage_langevinAnti_langevinAnti_comp_fst (hβ : 0 ≤ β)
       fun v ↦ by simpa [pow_two, mul_assoc] using (fderiv ℝ (fderiv ℝ g) x).le_opNorm₂ v v
   rw [velocityAverage_def]
   simp_rw [fun v ↦ langevinAnti_langevinAnti_comp_fst Φ β (z := (x, v)) hg]
-  rw [integral_sub hT (integrable_const _),
-    Probability.integral_clm_apply_self_multivariateGaussian (inv_nonneg.2 hβ), integral_const,
+  have hm : ∫ v, fderiv ℝ (fderiv ℝ g) x v v ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) =
+      β⁻¹ * ∑ i,
+        fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
+    simpa [Matrix.one_apply, Finset.mul_sum] using
+      Probability.integral_clm_apply_sub_multivariateGaussian 0
+        (Matrix.PosSemidef.one.smul (inv_nonneg.2 hβ)) (fderiv ℝ (fderiv ℝ g) x)
+  rw [integral_sub hT (integrable_const _), hm, integral_const,
     gibbsGenerator_eq_sum (EuclideanSpace.basisFun ι ℝ) hg]
   simp [fderiv_clm_apply hg (differentiableAt_const _), mul_sub]
 

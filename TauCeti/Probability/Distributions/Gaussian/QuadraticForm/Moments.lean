@@ -35,8 +35,8 @@ standard normal variables and `λⱼ` the eigenvalues of `√S Θ √S`, so the 
   `tr(Θ S)`;
 * `TauCeti.Probability.variance_inner_toEuclideanLin_sub_multivariateGaussian`: the variance
   `2 tr((Θ S)²)`;
-* `TauCeti.Probability.integral_clm_apply_self_multivariateGaussian`: under `N(0, v I)`, the mean of
-  a continuous bilinear form on the diagonal.
+* `TauCeti.Probability.integral_clm_apply_sub_multivariateGaussian`: the mean
+  `∑ᵢⱼ Sᵢⱼ T(eᵢ, eⱼ)` of `T (X - m) (X - m)`, for a continuous bilinear form `T`.
 
 ## References
 
@@ -94,20 +94,19 @@ theorem variance_inner_toEuclideanLin_sub_multivariateGaussian (m : EuclideanSpa
     variance_inner_toEuclideanLin_stdGaussian hB, pow_two, pow_two,
     hS.trace_sqrt_mul_mul_sqrt_mul_self Θ, Matrix.mul_assoc]
 
-/-- Under `N(0, v I)`, `v ≥ 0`, the quadratic form `T x x` of a continuous bilinear form `T` has
-mean `v ∑ᵢ T eᵢ eᵢ`. -/
-theorem integral_clm_apply_self_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
-    (T : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :
-    ∫ x, T x x ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) =
-      v * ∑ i, T (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
+/-- Under `N(m, S)` with `S` positive semidefinite, the centred quadratic form `T (x - m) (x - m)`
+of a continuous bilinear form `T` has mean `∑ᵢⱼ Sᵢⱼ T(eᵢ, eⱼ)`. -/
+theorem integral_clm_apply_sub_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (T : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    ∫ x, T (x - m) (x - m) ∂multivariateGaussian m S =
+      ∑ i, ∑ j, S i j * T (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
   let Θ : Matrix ι ι ℝ :=
     .of fun i j ↦ T (EuclideanSpace.single j 1) (EuclideanSpace.single i 1)
-  have hΘ (x : EuclideanSpace ℝ ι) : T x x = ⟪x - 0, Θ.toEuclideanLin (x - 0)⟫ := by
+  have hΘ (x : EuclideanSpace ℝ ι) : T x x = ⟪x, Θ.toEuclideanLin x⟫ := by
     conv_lhs => rw [← (EuclideanSpace.basisFun ι ℝ).sum_repr x]
     simp [Θ, PiLp.inner_apply, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_comm]
-  rw [integral_congr_ae (.of_forall hΘ), integral_inner_toEuclideanLin_sub_multivariateGaussian 0
-    (Matrix.PosSemidef.one.smul hv), Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
-    smul_eq_mul]
-  simp only [Matrix.trace, Matrix.diag_apply, Θ, Matrix.of_apply]
+  simp_rw [hΘ]
+  rw [integral_inner_toEuclideanLin_sub_multivariateGaussian m hS, Matrix.trace_mul_comm]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Θ, Matrix.of_apply]
 
 end TauCeti.Probability

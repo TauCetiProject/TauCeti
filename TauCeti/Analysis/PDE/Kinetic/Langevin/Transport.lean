@@ -13,9 +13,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth.Prod
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
-import TauCeti.Probability.OrnsteinUhlenbeck.Isotropic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # The transport part of the Langevin dynamics
@@ -234,26 +233,21 @@ private theorem integrable_mul_langevinAnti (hΦ : ContDiff ℝ 1 Φ) (hf : Cont
   rw [Prod.norm_mk, norm_neg, norm_smul, Real.norm_eq_abs, max_le_iff]
   constructor <;> linarith [norm_nonneg z.2]
 
-/-- Integration by parts in the velocity along `∇Φ`, for `β ≥ 0` and a function of class `C¹` whose
-derivative has polynomial growth in the velocity at every position, if the two integrands are
-integrable. -/
-private theorem inv_mul_integral_fderiv_apply_zero_mk (hβ : 0 ≤ β) (hf : ContDiff ℝ 1 f) {m : ℕ}
-    (hC : ∀ x, ∃ C : ℝ, ∀ v, ‖fderiv ℝ f (x, v)‖ ≤ C * (1 + ‖v‖) ^ m)
+/-- Integration by parts in the velocity along `∇Φ`, for `β ≥ 0` and a differentiable function, if
+the two integrands are integrable. -/
+private theorem inv_mul_integral_fderiv_apply_zero_mk (hβ : 0 ≤ β) (hd : Differentiable ℝ f)
     (h₂ : Integrable (fun z ↦ fderiv ℝ f z (0, ∇ Φ z.1)) (langevinMeasure Φ β))
     (h₃ : Integrable (fun z ↦ f z * ⟪∇ Φ z.1, z.2⟫_ℝ) (langevinMeasure Φ β)) :
     β⁻¹ * ∫ z, fderiv ℝ f z (0, ∇ Φ z.1) ∂langevinMeasure Φ β =
       ∫ z, f z * ⟪∇ Φ z.1, z.2⟫_ℝ ∂langevinMeasure Φ β := by
-  have hd := hf.differentiable one_ne_zero
   rw [langevinMeasure_def] at h₂ h₃ ⊢
   rw [integral_prod _ h₂, integral_prod _ h₃, ← integral_const_mul]
-  congr 1 with x
-  obtain ⟨C, hC⟩ := hC x
-  simp_rw [fun v ↦ (hd (x, v)).fderiv_apply_zero_mk (∇ Φ x)]
-  refine .symm <| Probability.integral_mul_inner_multivariateGaussian (inv_nonneg.2 hβ)
-    (f := fun v ↦ f (x, v)) ((hf.comp (contDiff_prodMk_right x)).differentiable one_ne_zero)
-    (C := C) (m := m) (fun v ↦ ?_) _
-  rw [fderiv_slice_right (hd _)]
-  exact (ContinuousLinearMap.opNorm_comp_inr_le _).trans (hC v)
+  refine integral_congr_ae ?_
+  filter_upwards [h₂.prod_right_ae, h₃.prod_right_ae] with x hx₂ hx₃
+  simp_rw [fun v ↦ (hd (x, v)).fderiv_apply_zero_mk (∇ Φ x)] at hx₂ ⊢
+  simpa [mul_comm] using (Probability.integral_inner_sub_smul_multivariateGaussian
+    (inv_nonneg.2 hβ) (m := 0) (∇ Φ x) (f := fun v ↦ f (x, v))
+    (by fun_prop) (by simpa [mul_comm] using hx₃) hx₂).symm
 
 /-- **The transport part of the Langevin generator has integral zero**: `∫ A f dμ_{Φ,β} = 0` for
 `β ≥ 0`, `Φ` of class `C¹`, and `f` of class `C¹` that vanishes for positions outside a compact set
@@ -296,13 +290,9 @@ theorem integral_langevinAnti_eq_zero (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
     simp_rw [fun x ↦ (hd (x, v)).fderiv_apply_mk_zero v]
     exact hΦ.integral_fderiv_apply_gibbsMeasure (hf.comp (contDiff_prodMk_left v))
       (.intro hK fun x hx ↦ hfK (x, v) hx) v
-  have hC' (x : EuclideanSpace ℝ ι) : ∃ C : ℝ, ∀ v, ‖fderiv ℝ f (x, v)‖ ≤ C * (1 + ‖v‖) ^ m := by
-    by_cases hx : x ∈ K
-    · exact ⟨C, fun v ↦ hC (x, v) hx⟩
-    · exact ⟨0, fun v ↦ by simp [hf'K (x, v) hx]⟩
   simp_rw [langevinAnti_def]
   rw [integral_sub (h₂.const_mul _) h₁, integral_const_mul,
-    inv_mul_integral_fderiv_apply_zero_mk hβ hf hC' h₂ h₃, hx, sub_self]
+    inv_mul_integral_fderiv_apply_zero_mk hβ hd h₂ h₃, hx, sub_self]
 
 /-- **The transport part of the Langevin generator has integral zero**: `∫ A f dμ_{Φ,β} = 0` for
 `β ≥ 0`, `Φ` of class `C¹`, and `f` of class `C¹` with compact support on phase space. -/
