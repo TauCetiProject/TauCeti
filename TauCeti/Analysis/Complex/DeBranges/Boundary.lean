@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Complex.DeBranges.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 /-!
 # The de Branges norm on the real line, and point evaluations
@@ -28,6 +30,7 @@ factor `|z² - r²| = 2 r |Im z|` absorbs the singularity.
 ## Main results
 
 * `TauCeti.MemDeBranges.deBrangesNorm_eq_eLpNorm`: `‖F‖_E = ‖F / E‖_{L²(ℝ)}`.
+* `TauCeti.MemDeBranges.eLpNorm_withDensity_inv_norm_sq`: `‖F‖_{L²(dx / |E(x)|²)} = ‖F‖_E`.
 * `TauCeti.MemDeBranges.integral_mul_conj_div_sq_eq_zero`: the integral of
   `F(x) conj(G(x)) / E(x)²` vanishes for any two members of the space.
 * `TauCeti.MemDeBranges.integral_norm_sq_mul_re_div_sq_eq_zero`: the integral of
@@ -77,6 +80,23 @@ theorem deBrangesNorm_eq_eLpNorm (hF : MemDeBranges E F) (hE : Differentiable �
   rw [deBrangesNorm_def,
     hF.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_eq_eLpNorm_of_ae_tendsto_slice
       (by norm_num) ENNReal.ofNat_ne_top (hF.ae_tendsto_div hE)]
+
+/-- The de Branges norm, as an extended nonnegative real, is the `L²` seminorm of `F / E` on the
+real line. -/
+theorem ofReal_deBrangesNorm_eq_eLpNorm (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
+    ENNReal.ofReal (deBrangesNorm E F) = eLpNorm (fun x : ℝ ↦ F x / E x) 2 volume := by
+  rw [hF.deBrangesNorm_eq_eLpNorm hE, ENNReal.ofReal_toReal (hF.memLp_div_ofReal hE).eLpNorm_ne_top]
+
+/-- **The de Branges norm is the norm of `L²(dx / |E(x)|²)`**: for `F` in the de Branges space of
+an entire function `E`, `‖F‖_{L²(dx / |E(x)|²)} = ‖F‖_E`. -/
+theorem eLpNorm_withDensity_inv_norm_sq (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
+    eLpNorm (fun x : ℝ ↦ F x) 2
+        (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖E x‖ ^ 2)⁻¹) =
+      ENNReal.ofReal (deBrangesNorm E F) := by
+  rw [TauCeti.eLpNorm_withDensity_inv_norm_sq (f := fun x : ℝ ↦ F x) (e := fun x : ℝ ↦ E x)
+    (hF.differentiable.continuous.comp continuous_ofReal).aestronglyMeasurable
+    (hE.continuous.comp continuous_ofReal).aestronglyMeasurable,
+    hF.ofReal_deBrangesNorm_eq_eLpNorm hE]
 
 /-- Schwarz reflection preserves the de Branges norm. -/
 theorem deBrangesNorm_conj (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :

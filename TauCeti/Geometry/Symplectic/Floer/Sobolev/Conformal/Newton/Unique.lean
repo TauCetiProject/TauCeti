@@ -95,7 +95,6 @@ theorem exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure (U R) (ρ R)) →L[ℝ] W1p V (U R) (ρ R) p,
@@ -118,10 +117,10 @@ theorem exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall
                 (w R z + continuousValue p (hρ R) η z) = 0) ↔ η = ξ R) := by
   obtain ⟨C', hξ⟩ :=
     ω.exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry hρ hU hκ
-      hp hpt hE hw hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      hp hpt hE hw hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   obtain ⟨r, hr, hη⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq_of_forall hρ hU
-      hκ hp hpt hE hw hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      hκ hp hpt hE hw hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   obtain ⟨ξ, hξ⟩ := skolem.1 hξ
   refine ⟨r, hr, C', ξ, ?_⟩
   filter_upwards [hξ, hη, hD, (tendsto_const_mul_exp_neg_mul_atTop C' hκ).eventually_le_const hr]

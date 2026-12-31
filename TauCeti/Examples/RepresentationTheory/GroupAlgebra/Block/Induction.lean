@@ -87,6 +87,10 @@ theorem isBlockIdempotent_iff_eq_one_D {b : Subalgebra.center (ZMod 2) (MonoidAl
     IsBlockIdempotent b ↔ b = 1 :=
   isBlockIdempotent_iff_eq_one_of_isPGroup not_isUnit_two isPGroup_D
 
+/-- The single block `1` of `𝔽₂[D]` is principal. -/
+theorem principalBlockIdempotent_D : principalBlockIdempotent (ZMod 2) D = 1 :=
+  isBlockIdempotent_iff_eq_one_D.1 (isBlockIdempotent_principalBlockIdempotent _ _)
+
 /-- **`1` is the Brauer correspondent of the principal block of `𝔽₂[S₃]` at `D`**: the block `1` of
 `𝔽₂[D] = 𝔽₂[N_{S₃}(D)]` induces the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
 theorem isInducedBlock_one_blockOneS₃ :

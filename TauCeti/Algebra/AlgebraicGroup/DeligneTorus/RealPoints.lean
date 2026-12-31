@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 
 /-!
 # Zariski density of the real points of the Deligne torus
@@ -16,6 +16,7 @@ In the split coordinates of the Deligne torus over `ℂ`, the real points are th
 `(z, conj z)` for `z : ℂˣ`. The isomorphism `laurentSplitting` identifies the complexified
 coordinate ring `ℂ ⊗[ℝ] S` with the tensor product of two Laurent polynomial rings.
 
+* `vanishingIdeal_top` gives Zariski density of the real points over `ℝ`.
 * `eq_zero_of_forall_eval_conj_eq_zero` and `algHom_ext_eval_conj` give density and
   extensionality in Laurent coordinates.
 * `eq_zero_of_forall_realPoint_eq_zero` and `algHom_ext_realPoint` give the same results
@@ -31,7 +32,9 @@ open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
 
-private theorem vanishingIdeal_realPoints :
+/-- The real points of the Deligne torus are Zariski dense. -/
+@[simp]
+theorem vanishingIdeal_top :
     HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (S →ₐ[ℝ] ℝ))) = ⊥ :=
   HopfIdeal.vanishingIdeal_top_eq_bot_iff.mpr fun _ hx ↦
     Algebra.WeilRestriction.eq_of_forall_algHom_apply_eq fun f ↦ (hx f).trans (map_zero f).symm
@@ -42,7 +45,7 @@ theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
       (AlgHom.pointsBaseChange ℂ f).ofConv x = 0) :
     x = 0 :=
-  HopfIdeal.eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot vanishingIdeal_realPoints x
+  HopfIdeal.eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot vanishingIdeal_top x
     fun g _ ↦ h g
 
 /-- Two `ℂ`-algebra maps to the complexified coordinate ring of the Deligne torus are equal
@@ -54,7 +57,7 @@ theorem algHom_ext_realPoint {A : Type*} [Semiring A] [Algebra ℂ A]
       (AlgHom.pointsBaseChange ℂ f).ofConv.comp φ =
       (AlgHom.pointsBaseChange ℂ f).ofConv.comp ψ) :
     φ = ψ :=
-  HopfIdeal.algHom_ext_of_pointsBaseChange_eq vanishingIdeal_realPoints fun g _ ↦ h g
+  HopfIdeal.algHom_ext_of_pointsBaseChange_eq vanishingIdeal_top fun g _ ↦ h g
 
 local notation "B" => LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ
 

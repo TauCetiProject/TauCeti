@@ -51,16 +51,6 @@ universe v w
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
   {O : Type w} [CommRing O] {f : O →+* A}
 
-/-- The diagonal entries of `u T(s)`, for `u ∈ U(A)`, are the values of the weights at `s`. -/
-private theorem coe_mul_torusPoints_apply_self {u : D.points A} (hu : u ∈ D.positivePoints A)
-    (s : Fin t.rank → Aˣ) (j : Fin D.dim) :
-    (((u * D.torusPoints A s : D.points A) : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A) j j = torusCharacter s (D.coordinateWeight j) := by
-  rw [Subgroup.coe_mul, coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal,
-    D.coe_apply_eq_one_apply_of_mem_positivePoints_of_weight_eq A hu rfl, Matrix.one_apply_eq,
-    one_mul]
-
 /-- Conjugation by `T(s)⁻¹` carries the inverse of a positive point to a positive point. -/
 private theorem inv_mul_inv_mul_mem_positivePoints {u : D.points A} (hu : u ∈ D.positivePoints A)
     (s : Fin t.rank → Aˣ) :
@@ -80,7 +70,8 @@ private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injecti
         ((D.pointsPresentation O).map (D.pointsPresentation A) f).range) (j : Fin D.dim) :
       (torusCharacter s (D.coordinateWeight j) : A) ∈ Set.range f := by
     obtain ⟨k, hk⟩ := h
-    rw [← D.coe_mul_torusPoints_apply_self hu, ← hk,
+    rw [← D.coe_mul_torusPoints_apply_self A (t.weightDegree ht)
+        (fun _ hγ ↦ t.weightDegree_root_pos ht hγ) ((D.positivePoints_def A).le hu), ← hk,
       GeneralLinear.IntegralPointsPresentation.coe_map_apply]
     exact ⟨_, rfl⟩
   -- The inverse of `u T(s)` is `u' T(s⁻¹)` with `u' = T(s)⁻¹ u⁻¹ T(s) ∈ U(A)`.

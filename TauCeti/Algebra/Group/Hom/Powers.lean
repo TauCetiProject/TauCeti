@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Congruence.Hom
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Ring.Powers
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Powers of homomorphisms and of their values
@@ -34,7 +36,11 @@ to `H`.
 * `MonoidHom.injective_pow_of_infinite_range`: the powers of a character with infinite range are
   pairwise distinct.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
-  under `d` have a common nonzero power.
+  under `d` have a common nonzero power. So whether the value of `f` has finite order depends only
+  on the image under `d` (`MonoidHom.isOfFinOrder_apply_iff_of_finite_image_ker`).
+* `MonoidHom.isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder`: if moreover `d` has values in
+  `ℤ` and `f` sends one element that is not in the kernel of `d` to an element of finite order, then
+  it does so for every element.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
 -/
@@ -79,6 +85,28 @@ theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid 
         simp only [← map_pow, ← map_mul]
         congr 1
         group
+
+/-- If the image under `f` of the kernel of `d` is finite, then whether `f x` has finite order
+depends only on `d x`. -/
+theorem isOfFinOrder_apply_iff_of_finite_image_ker {G M N : Type*} [Group G] [Monoid M]
+    [MulOneClass N] (f : G →* M) (d : G →* N) (hf : (f '' (d.ker : Set G)).Finite) {x y : G}
+    (h : d x = d y) : IsOfFinOrder (f x) ↔ IsOfFinOrder (f y) := by
+  obtain ⟨n, hn, h⟩ := f.exists_pow_eq_pow_of_finite_image_ker d hf h
+  exact ⟨fun hx ↦ .of_pow (h ▸ hx.pow) hn, fun hy ↦ .of_pow (h ▸ hy.pow) hn⟩
+
+/-- Let `d` be a homomorphism to `ℤ` such that the image under `f` of its kernel is finite. If `f`
+sends one element `x` with `d x ≠ 0` to an element of finite order, then it sends every element to
+an element of finite order. -/
+theorem isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder {G M : Type*} [Group G] [Monoid M]
+    (f : G →* M) (d : G →* Multiplicative ℤ) (hf : (f '' (d.ker : Set G)).Finite) {x : G}
+    (hx : d x ≠ 1) (hfx : IsOfFinOrder (f x)) (y : G) : IsOfFinOrder (f y) := by
+  -- The powers `y ^ d x` and `x ^ d y` have the same image under `d`.
+  have h : d (y ^ (d x).toAdd) = d (x ^ (d y).toAdd) :=
+    Multiplicative.toAdd.injective <| by simp [mul_comm]
+  -- The values of `f` are units of `M`, so they have integer powers.
+  have key := f.isOfFinOrder_apply_iff_of_finite_image_ker d hf h
+  simp only [← f.coe_toHomUnits, Units.isOfFinOrder_val, map_zpow] at key hfx ⊢
+  exact (TauCeti.isOfFinOrder_zpow_iff.1 (key.2 hfx.zpow)).resolve_right (toAdd_eq_zero.not.2 hx)
 
 /-- **Quasi-inverses.** If the range of an injective homomorphism `f : G →* H` to a commutative
 group contains the `e`-th power of every element, then there is a homomorphism `g : H →* G` such

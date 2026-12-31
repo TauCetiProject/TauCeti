@@ -33,7 +33,14 @@ equivalence.
   sending the class of `x` to the class of `f x`.
 * `ModN.congr`, `ModN.congr_mkQ`, `ModN.congr_symm_mkQ`: the `ZMod n`-linear equivalence
   `G / nG ≃ H / nH` induced by `e : G ≃+ H`.
-* `ModN.mkQ_eq_zero_iff`: the class of `x` vanishes exactly when `x` is divisible by `n`.
+* `ModN.mkQ_eq_zero_iff`: the class of `x` vanishes exactly when `x` is divisible by `n`, and
+  `ModN.mkQ_eq_mkQ_iff`: two classes agree exactly when their representatives differ by a multiple
+  of `n`.
+* `ModN.forall_periodic_iff_exists_comp_mkQ`: the functions on `G` with all the periods `n • z` are
+  the functions on `G / nG`; by `ModN.finite_range_of_periodic` they take finitely many values if
+  `G / nG` is finite.
+* `ModN.sum_eq_sum_of_bijOn_mkQ`: a function with all the periods `n • z` has the same sum over
+  any two finite sets of representatives of the same classes.
 -/
 
 @[expose] public section
@@ -229,6 +236,48 @@ theorem congr_symm_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (e : G �
 theorem mkQ_eq_zero_iff {G : Type*} [AddCommGroup G] {n : ℕ} {x : G} :
     mkQ n x = 0 ↔ ∃ y, n • y = x := by
   simp [mkQ, Submodule.Quotient.mk_eq_zero]
+
+section Periodic
+
+variable {G : Type*} [AddCommGroup G] {n : ℕ}
+
+/-- Two elements have the same class in `G / nG` exactly when they differ by a multiple of `n`. -/
+theorem mkQ_eq_mkQ_iff {x y : G} : mkQ n x = mkQ n y ↔ ∃ z, y + n • z = x := by
+  rw [← sub_eq_zero, ← map_sub, mkQ_eq_zero_iff]
+  simp only [eq_sub_iff_add_eq']
+
+/-- A function with all the periods `n • z` takes the same value at two elements with the same
+class in `G / nG`. -/
+theorem apply_eq_of_mkQ_eq {α : Type*} {f : G → α} (hf : ∀ z, Function.Periodic f (n • z))
+    {x y : G} (h : mkQ n x = mkQ n y) : f x = f y := by
+  obtain ⟨z, rfl⟩ := mkQ_eq_mkQ_iff.mp h
+  exact hf z y
+
+/-- A function on `G` has all the periods `n • z` exactly when it factors through `G / nG`. -/
+theorem forall_periodic_iff_exists_comp_mkQ {α : Type*} {f : G → α} :
+    (∀ z, Function.Periodic f (n • z)) ↔ ∃ g : ModN G n → α, f = g ∘ mkQ n := by
+  have : Nonempty α := ⟨f 0⟩
+  rw [← Function.factorsThrough_iff]
+  exact ⟨fun hf _ _ ↦ apply_eq_of_mkQ_eq hf, fun hf z x ↦ hf (mkQ_eq_mkQ_iff.mpr ⟨z, rfl⟩)⟩
+
+/-- If `G / nG` is finite, for instance if `G` is finitely generated and `n ≠ 0`, a function with
+all the periods `n • z` takes finitely many values. -/
+theorem finite_range_of_periodic {α : Type*} [Finite (ModN G n)] {f : G → α}
+    (hf : ∀ z, Function.Periodic f (n • z)) : (Set.range f).Finite := by
+  obtain ⟨g, rfl⟩ := forall_periodic_iff_exists_comp_mkQ.mp hf
+  exact (Set.finite_range g).subset (Set.range_comp_subset_range _ _)
+
+/-- A function with all the periods `n • z` has the same sum over any two finite sets of
+representatives of the same classes in `G / nG`. -/
+theorem sum_eq_sum_of_bijOn_mkQ {M : Type*} [AddCommMonoid M] {f : G → M}
+    (hf : ∀ z, Function.Periodic f (n • z)) {s t : Finset G} {A : Set (ModN G n)}
+    (hs : Set.BijOn (mkQ n) s A) (ht : Set.BijOn (mkQ n) t A) :
+    ∑ x ∈ s, f x = ∑ x ∈ t, f x := by
+  have h := (ht.symm ht.invOn_invFunOn.symm).comp hs
+  exact Finset.sum_nbij _ h.mapsTo h.injOn h.surjOn fun x hx ↦
+    apply_eq_of_mkQ_eq hf (Function.invFunOn_eq (ht.surjOn (hs.mapsTo hx))).symm
+
+end Periodic
 
 end ModN
 

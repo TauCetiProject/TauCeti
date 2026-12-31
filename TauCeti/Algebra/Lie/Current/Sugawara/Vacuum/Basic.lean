@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Degree
+public import TauCeti.Algebra.Lie.Current.Vacuum.Grading
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 
 /-!
@@ -34,8 +35,8 @@ well as the quadratic Segal--Sugawara state `S₋₂ |0⟩` (`TauCeti.CurrentAlg
 * **The quadratic Segal--Sugawara vacuum vector and current action.** At `n = -2`, the only
   surviving index modulo `I₀` is `m = -1`, so `S₋₂ |0⟩ = ∑ᵢ (bᵢ)₋₁ (b'ᵢ)₋₁ |0⟩` in every basis `b`
   of `L` and its Killing-dual basis `b'` (`TauCeti.CurrentAlgebra.sugawaraVacuum_eq_sum`), of
-  conformal weight `2`
-  (`TauCeti.CurrentAlgebra.sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator`).
+  conformal weight `2` (`TauCeti.CurrentAlgebra.sugawaraVacuum_mem_vacuumDegreePiece`,
+  `TauCeti.CurrentAlgebra.sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator`).
   Current modes of order `k = 0` or `k ≥ 2` annihilate `S₋₂ |0⟩` at every level, while at `k = 1`
   and `Φ = c • κ_L` one has `z₁ (S₋₂ |0⟩) = (1 - 2 a c) • z₋₁ |0⟩`
   (`TauCeti.CurrentAlgebra.envelopingι_single_one_smul_sugawaraVacuum_of_eq_smul_killingForm`).
@@ -229,22 +230,22 @@ theorem sugawaraVacuum_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Mo
   simp only [hIco, Finset.sum_singleton, normalOrderedSummand_apply, neg_one_lt_zero, ↓reduceIte,
     hsub]
 
-/-- **The quadratic Segal--Sugawara vector `S₋₂ |0⟩` has conformal weight `2`** for
-`vacuumDegreeOperator`, at every level and central value. -/
-theorem sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator :
-    sugawaraVacuum Φ hΦ hΦs a ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace 2 := by
+/-- **The quadratic Segal--Sugawara vector `S₋₂ |0⟩` has conformal weight `2`**: it lies in the
+piece of degree two of the vacuum module, at every level and central value and in every
+characteristic. -/
+theorem sugawaraVacuum_mem_vacuumDegreePiece :
+    sugawaraVacuum Φ hΦ hΦs a ∈ vacuumDegreePiece Φ hΦ hΦs a 2 := by
   rw [sugawaraVacuum_eq_sum (Module.finBasis K L)]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
-  have h1 := ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator
-    (killingDualBasis (Module.finBasis K L) i) (-1)
-    (vacuum_mem_eigenspace_vacuumDegreeOperator (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a))
-  have h2 := ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator
-    (Module.finBasis K L i) (-1) h1
-  simp only [ncoeff_currentField, envelopingAction_apply, ← mul_smul, Int.cast_neg,
-    Int.cast_one] at h2
-  -- The two `-1` modes raise the vacuum weight `0` to `0 - (-1) - (-1) = 2`.
-  have hwt : (0 - -(1 : K) - -(1 : K)) = 2 := by norm_num
-  rwa [hwt] at h2
+  rw [mul_smul]
+  simpa using envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a 0 1 _
+    (envelopingι_single_smul_vacuum_mem_vacuumDegreePiece Φ hΦ hΦs a 0 _)
+
+/-- The quadratic Segal--Sugawara vector `S₋₂ |0⟩` has eigenvalue `2` for `vacuumDegreeOperator`, at
+every level and central value. -/
+theorem sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator :
+    sugawaraVacuum Φ hΦ hΦs a ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace 2 := by
+  exact_mod_cast vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a 2 sugawaraVacuum_mem_vacuumDegreePiece
 
 /-- **Action of a nonnegative current mode on `S₋₂ |0⟩`**: if `w` is Killing-dual to `Φ(z, ·)` and
 `0 ≤ k`, then `z_k (S₋₂ |0⟩) = k (z - 2 a w)_{k-2} |0⟩`. -/

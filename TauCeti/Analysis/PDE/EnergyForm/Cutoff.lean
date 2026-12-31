@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.PDE.EnergyForm.TestFunction
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -32,8 +33,6 @@ interior regularity theory, which applies whole-space estimates to `w`.
   `TauCeti.PDE.setIntegral_cutoff_forcing_eq_zero`: the localization of a local weak solution
   `u ∈ H¹(Ω)` for bounded measurable coefficients. A cutoff of the solution, extended by zero,
   solves a whole-space equation whose scalar forcing has mean zero.
-* `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`: the weak equation of a local
-  weak solution, tested against one test function supported in a set `U`, as integrals over `U`.
 * `TauCeti.PDE.exists_w1p_forall_setIntegral_eq`: the restriction of a local weak solution to an
   open `V ⊆ Ω` where it has another integrability solves the same equation there.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
@@ -140,33 +139,6 @@ private theorem integrable_cutoff_terms (ha : AEStronglyMeasurable a volume)
     hf.mul_of_top_left
       ((hζ.continuous.mul φ.continuous).memLp_top_of_hasCompactSupport hζc.mul_right _)⟩
   simpa only [Pi.smul_apply', map_smul, smul_eq_mul] using hT3
-
-/-- The weak equation `∫_Ω ⟨∇ψ, a ∇u⟩ = ∫_Ω f ψ + ∫_Ω ⟪G, ∇ψ⟫` of `u ∈ W^{1,q}(Ω)`, tested
-against one test function `ψ` on `Ω` supported in a set `U`, as integrals over `U`. The set `U`
-need be neither measurable nor contained in `Ω`. -/
-theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
-    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {ψ : 𝓓(Ω, ℝ)} (hψ : tsupport (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) ⊆ U)
-    (hu : ∫ x in Ω, matrixBilinearForm (a x) (∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-      (W1p.gradient u x) = (∫ x in Ω, f x * ψ x) +
-        ∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) :
-    ∫ x in U, matrixBilinearForm (a x) (∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-      (W1p.gradient u x) = (∫ x in U, f x * ψ x) +
-        ∫ x in U, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
-  -- Every integrand vanishes off the support of `ψ`, so its integrals over `U` and `Ω` agree.
-  have key (F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      (hF : ∀ x ∉ tsupport (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), F x = 0) :
-      ∫ x in U, F x = ∫ x in Ω, F x :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hF x fun h => hx (hψ h)).trans
-      (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx =>
-        hF x fun h => hx (ψ.tsupport_subset h)).symm
-  rw [key _ fun x hx => by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).2],
-    key _ fun x hx => by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).1],
-    key _ fun x hx => by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).2]]
-  exact hu
 
 /-- **Restricting a solution and changing its exponent.** Let `u ∈ W^{1,p}(Ω)` solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and let the value and gradient of `u` lie in `Lˢ(V)` for

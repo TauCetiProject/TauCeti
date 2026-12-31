@@ -45,6 +45,10 @@ for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ mod ℏ`
 
 * `TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`: the formula for
   `D_ξ`.
+* `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`:
+  `⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket of `ξ` and `η`, up to an inner derivation,
+  for `-(6 / (a dim L))` times the Poisson bracket
+  `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
   formula for `b (g, ξ)` on commutators.
 * `CurrentAlgebra.isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear`:
@@ -129,6 +133,43 @@ theorem hasSum_completedLevelDividedDerivation_sugawaraOperLift
   have hp : -p.2 - 1 = -p.2 - 2 + 1 := by ring
   rw [hp, sugawaraOperLift, map_smul, levelDividedDerivation_deformedSugawaraMode _ _ h, smul_smul,
     SetLike.val_smul, LinearMap.smul_apply]
+
+section Bracket
+
+open ProjectiveGeneralLinear
+
+variable [Invertible (2 : K)]
+
+local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+  (tendsto_sugawaraOperLift hΦ hΦs h)
+-- The Koszul bracket of continuous differentials on opers, for the Poisson bracket which
+-- `sugawaraOperHom` carries to the bracket of the center.
+local notation "⟦" ξ ", " η "⟧" => PoissonBracket.completedKoszulBracket
+  (-(6 / (a * Module.finrank K L)) • completedOperPoisson K)
+  (continuous_smul_completedOperPoisson K (-(6 / (a * Module.finrank K L)))) ξ η
+
+/-- **The bracket of the derivations of two differentials on opers.** At the critical level,
+`⁅D_ξ, D_η⁆` is the derivation of the Koszul bracket `⟦ξ, η⟧`, up to an inner derivation `ad c`.
+Here `⟦ξ, η⟧` is formed for `-(6 / (a dim L))` times the Poisson bracket
+`TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, the multiple which
+`TauCeti.CurrentAlgebra.sugawaraOperHom` carries to the bracket of the center. The element `c`
+is unique up to the center of `Û`. -/
+theorem exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add
+    (ξ η : CompletedDifferential Unit K) :
+    ∃ c : Û, ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
+      (D₀ ⟦ξ, η⟧ : derivationLieAlgebra K Û) + innerDerivation K c := by
+  obtain ⟨_, hb⟩ := AlgHom.exists_lie_completedDifferentialToDerivation_eq_add
+    (levelSpecialization Φ hΦ hΦs a) (levelParameter Φ hΦ hΦs a)
+    (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
+    _ (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
+    (levelSpecialization_sugawaraOperLift hΦ hΦs h) (continuous_smul_completedOperPoisson K _)
+    (isPoissonHom_sugawaraOperHom hΦ hΦs h)
+  obtain ⟨_, c, -, -, hc⟩ := hb ξ η
+  exact ⟨c, by simpa using congrArg (Subtype.val : continuousDerivationLieAlgebra K Û → _) hc⟩
+
+end Bracket
 
 namespace MaurerCartanAction
 

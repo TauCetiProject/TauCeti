@@ -70,13 +70,22 @@ close to one, so that averages of disjoint copies of one function need not becom
 public noncomputable section
 
 open Filter Set Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
 open MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The integrated decreasing rearrangement of a class is homogeneous: `∫₀ᵗ (c • f)* = c ∫₀ᵗ f*`. -/
+theorem _root_.MeasureTheory.Measure.integratedDecreasingRearrangement_coeFn_smul (c : ℝ≥0)
+    (f : α →ₘ[μ] ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement ⇑(c • f) t =
+      c * μ.integratedDecreasingRearrangement f t := by
+  rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_smul c f),
+    ← μ.integratedDecreasingRearrangement_const_mul]
+  simp [Pi.smul_def, ENNReal.smul_def]
 
 namespace FunctionNorm
 
@@ -103,12 +112,7 @@ def marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) : FunctionNorm μ where
           exact ENNReal.div_le_div_right (μ.integratedDecreasingRearrangement_add_le f g t) _
       _ ≤ _ := add_le_add (le_iSup₂_of_le t ht le_rfl) (le_iSup₂_of_le t ht le_rfl)
   smul' c f := by
-    have h (t : ℝ) : μ.integratedDecreasingRearrangement ⇑(c • f) t =
-        c * μ.integratedDecreasingRearrangement f t := by
-      rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_smul c f),
-        ← μ.integratedDecreasingRearrangement_const_mul]
-      simp [Pi.smul_def, ENNReal.smul_def]
-    simp_rw [h, mul_div_assoc, ENNReal.mul_iSup]
+    simp_rw [μ.integratedDecreasingRearrangement_coeFn_smul, mul_div_assoc, ENNReal.mul_iSup]
   mono' f g hfg := iSup₂_mono fun t _ ↦ ENNReal.div_le_div_right
     (μ.integratedDecreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 hfg) t) _
 
