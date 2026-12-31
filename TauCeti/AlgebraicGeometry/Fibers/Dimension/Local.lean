@@ -199,14 +199,12 @@ theorem fiberDimAt_eq_of_pureRelativeDimension_ι_comp {d : ℕ} (f : X ⟶ Y) {
   (fiberDimAt_comp_of_isOpenImmersion V.ι f ⟨x, hx⟩).symm.trans
     ((V.ι ≫ f).fiberDimAt_eq_of_pureRelativeDimension d _)
 
-/-- A nonempty fibre of a morphism locally of finite type and of pure relative dimension `d` has
-dimension `d`. -/
+/-- A nonempty fibre of a morphism of pure relative dimension `d` has dimension `d`. -/
 theorem topologicalKrullDim_fiber_eq_of_pureRelativeDimension (d : ℕ) (f : X ⟶ Y)
-    [LocallyOfFiniteType f] [TauCeti.AlgebraicGeometry.PureRelativeDimension d f] (y : Y)
-    [Nonempty (f.fiber y)] : topologicalKrullDim (f.fiber y) = d := by
-  rw [iSup_topologicalKrullDimAt]
-  simp_rw [f.topologicalKrullDimAt_fiber y, f.fiberDimAt_eq_of_pureRelativeDimension d]
-  exact ciSup_const
+    [TauCeti.AlgebraicGeometry.PureRelativeDimension d f] (y : Y) [Nonempty (f.fiber y)] :
+    topologicalKrullDim (f.fiber y) = d :=
+  have h := TauCeti.AlgebraicGeometry.PureRelativeDimension.isPureDimensional_fiber (d := d) f y
+  h.topologicalKrullDim_eq
 
 /-- The local fibre dimension of a morphism locally of finite type is a natural number. -/
 theorem exists_fiberDimAt_eq_natCast (f : X ⟶ Y) [LocallyOfFiniteType f] (x : X) :

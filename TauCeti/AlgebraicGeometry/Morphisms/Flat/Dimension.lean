@@ -154,10 +154,10 @@ theorem Scheme.Hom.topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension (
   exact f.topologicalKrullDim_fiber_eq_of_pureRelativeDimension n (f x)
 
 /-- **Local dimension along a flat morphism.** Let `f : X ⟶ Y` be flat and locally of finite
-presentation, with `Y` locally Noetherian. If `f` has pure relative dimension `n` on an open
+type, with `Y` locally Noetherian. If `f` has pure relative dimension `n` on an open
 neighbourhood of `x`, then `dim_x X = dim_{f x} Y + n`. -/
 theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension {n : ℕ}
-    [IsLocallyNoetherian Y] (f : X ⟶ Y) [Flat f] [LocallyOfFinitePresentation f] {V : X.Opens}
+    [IsLocallyNoetherian Y] (f : X ⟶ Y) [Flat f] [LocallyOfFiniteType f] {V : X.Opens}
     [PureRelativeDimension n (V.ι ≫ f)] {x : X} (hx : x ∈ V) :
     TauCeti.topologicalKrullDimAt X x = TauCeti.topologicalKrullDimAt Y (f x) + n := by
   refine f.topologicalKrullDimAt_eq_add_of_resLE f.isOpenMap hx fun U W hUW hUV _ ↦ ?_
@@ -167,19 +167,19 @@ theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension
     infer_instance
   exact (f.resLE W U hUW).topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension n
 
-/-- Let `f` be flat and locally of finite presentation, and `g` locally of finite type. If `f` has
-pure relative dimension `n` on an open neighbourhood of `x`, then the local fibre dimension of
-`f ≫ g` at `x` is that of `g` at `f x` plus `n`. -/
+/-- Let `f` and `g` be locally of finite type, and `f` flat. If `f` has pure relative dimension `n`
+on an open neighbourhood of `x`, then the local fibre dimension of `f ≫ g` at `x` is that of `g` at
+`f x` plus `n`. -/
 theorem Scheme.Hom.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension {n : ℕ} (f : X ⟶ Y)
-    (g : Y ⟶ Z) [Flat f] [LocallyOfFinitePresentation f] [LocallyOfFiniteType g] {V : X.Opens}
+    (g : Y ⟶ Z) [Flat f] [LocallyOfFiniteType f] [LocallyOfFiniteType g] {V : X.Opens}
     [PureRelativeDimension n (V.ι ≫ f)] {x : X} (hx : x ∈ V) :
     (f ≫ g).fiberDimAt x = g.fiberDimAt (f x) + n := by
   -- The map of fibres over `z` is a base change of `f`, with locally Noetherian target.
   let z := (f ≫ g) x
   have hsq := (f.isPullback_fiberCompMap g z).flip
   have : Flat (f.fiberCompMap g z) := MorphismProperty.of_isPullback hsq ‹Flat f›
-  have : LocallyOfFinitePresentation (f.fiberCompMap g z) :=
-    MorphismProperty.of_isPullback hsq ‹LocallyOfFinitePresentation f›
+  have : LocallyOfFiniteType (f.fiberCompMap g z) :=
+    MorphismProperty.of_isPullback hsq ‹LocallyOfFiniteType f›
   have : IsLocallyNoetherian (g.fiber z) :=
     LocallyOfFiniteType.isLocallyNoetherian (g.fiberToSpecResidueField z)
   -- Its restriction to the inverse image of `V` is a base change of the restriction of `f` to `V`.

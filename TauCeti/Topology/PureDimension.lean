@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.KrullDimension.ClosedCover
 
 /-!
 # Pure-dimensional topological spaces
@@ -28,6 +29,8 @@ is irreducible of dimension one, while its generic point is an open subspace of 
 
 * `TauCeti.IsPureDimensional`: every irreducible component has the prescribed Krull dimension.
 * `TauCeti.isPureDimensional_iff`: the defining condition on irreducible components.
+* `TauCeti.IsPureDimensional.topologicalKrullDim_eq`: a nonempty space of pure dimension `d` has
+  Krull dimension `d`.
 * `TauCeti.IsPureDimensional.unique`: a nonempty space has at most one pure dimension.
 * `TauCeti.IsPureDimensional.homeomorph`: invariance under homeomorphisms.
 * `Homeomorph.isPureDimensional_iff`: a homeomorphism preserves pure dimension.
@@ -74,12 +77,20 @@ theorem isPureDimensional_of_isEmpty (d : ℕ) (X : Type*) [TopologicalSpace X] 
   obtain ⟨x, _⟩ := hZ.1.nonempty
   exact isEmptyElim x
 
+/-- A nonempty space which is pure-dimensional of dimension `d` has Krull dimension `d`. -/
+theorem IsPureDimensional.topologicalKrullDim_eq {d : ℕ} {X : Type*} [TopologicalSpace X]
+    [Nonempty X] (h : IsPureDimensional d X) : topologicalKrullDim X = d := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  have : Nonempty (irreducibleComponents X) :=
+    ⟨⟨_, irreducibleComponent_mem_irreducibleComponents x⟩⟩
+  rw [topologicalKrullDim_eq_iSup_irreducibleComponents]
+  exact (iSup_congr fun C : irreducibleComponents X ↦
+    isPureDimensional_iff.1 h C C.property).trans ciSup_const
+
 /-- A nonempty pure-dimensional space determines its dimension. -/
 theorem IsPureDimensional.unique {d e : ℕ} {X : Type*} [TopologicalSpace X] [Nonempty X]
     (hd : IsPureDimensional d X) (he : IsPureDimensional e X) : d = e := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  have hx := irreducibleComponent_mem_irreducibleComponents x
-  exact_mod_cast (isPureDimensional_iff.mp hd _ hx).symm.trans (isPureDimensional_iff.mp he _ hx)
+  exact_mod_cast hd.topologicalKrullDim_eq.symm.trans he.topologicalKrullDim_eq
 
 /-- Pure dimension is preserved by a homeomorphism. -/
 theorem IsPureDimensional.homeomorph {d : ℕ} {X Y : Type*} [TopologicalSpace X]
