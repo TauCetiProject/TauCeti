@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Map
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Constructions.SumProd
@@ -116,7 +117,6 @@ theorem neg_setIntegral_fderiv_reparam_le {K : ℝ × ℝ → M → ℝ}
       (hu.comp contDiff_fst.contMDiff)))
   have hd (z : ℝ × ℝ) : ContDiff ℝ 1 fun w ↦ K w (u z) :=
     hKu.comp (contDiff_const.prodMk contDiff_id)
-  have hp : ContDiff ℝ 1 fun w : ℝ × ℝ ↦ (β w.1, w.2) := (hβ.comp contDiff_fst).prodMk contDiff_snd
   -- The `ϑ`-derivative of `K` at `(β(s), t)`, as a partial derivative of a `C¹` function.
   have hθ (z : ℝ × ℝ) : deriv (fun θ ↦ K (θ, z.2) (u z)) (β z.1) =
       fderiv ℝ (fun w ↦ K w (u z)) (β z.1, z.2) (1, 0) :=
@@ -125,12 +125,9 @@ theorem neg_setIntegral_fderiv_reparam_le {K : ℝ × ℝ → M → ℝ}
   have hcurv (z : ℝ × ℝ) :
       fderiv ℝ (fun w ↦ K (β w.1, w.2) (u z)) z stdComplexLineReal =
         deriv β z.1 * deriv (fun θ ↦ K (θ, z.2) (u z)) (β z.1) := by
-    rw [stdComplexLineReal_eq,
-      fderiv_apply_mk_one_zero (u := fun w ↦ K (β w.1, w.2) (u z))
-        ((((hd z).comp hp).differentiable one_ne_zero) z), mul_comm]
-    exact deriv_comp (h₂ := fun θ ↦ K (θ, z.2) (u z)) z.1
-      ((((hd z).comp (contDiff_id.prodMk contDiff_const)).differentiable one_ne_zero) _)
-      ((hβ.differentiable one_ne_zero) z.1)
+    rw [stdComplexLineReal_eq, ← smul_eq_mul]
+    exact fderiv_comp_prodMap_apply_mk_one_zero (f := fun w ↦ K w (u z))
+      (hβ.differentiable one_ne_zero _) ((hd z).differentiable one_ne_zero _)
   have hf : Continuous fun z : ℝ × ℝ ↦ deriv (fun θ ↦ K (θ, z.2) (u z)) (β z.1) := by
     simp only [hθ]
     exact (Continuous.fderiv_one hKu ((hβ.continuous.comp continuous_fst).prodMk

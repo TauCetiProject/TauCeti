@@ -60,6 +60,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   unitriangular factors, the last one congruent to the identity modulo `K`.
 * `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`: the same
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
+* `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
+  elements of the image of a principal congruence subgroup, in terms of their entries.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -363,6 +365,37 @@ theorem exists_eq_unitriangular_mul_levi_mul_unitriangular (hK : K ≤ Ring.jaco
   · simpa only [Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
 
 end BlockCongruenceSubgroup
+
+/-- Let `S` be an `R`-algebra. A block unitriangular matrix over `S` lies in the image of the
+principal congruence subgroup of level `J` of `GL_m(R)` if and only if its entries above the
+diagonal blocks lie in the image of `J`. -/
+theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
+    [CommRing S] [Algebra R S] {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S) :
+    u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap R S)) ↔
+      ∀ ⦃i j⦄, lev i < lev j → u i j ∈ algebraMap R S '' J := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩ i j hij
+    exact ⟨_, GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev hij.ne),
+      (GeneralLinearGroup.map_apply _ i j g).symm⟩
+  · intro h
+    choose! x hxJ hx using fun i j ↦ @h i j
+    let g : GL m R := BlockTriangularGroup.blockUnipotentGL (b := lev) fun p ↦ x p.val.1 p.val.2
+    refine ⟨g, (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun i j ↦ ?_,
+      Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+    · obtain rfl | hij := eq_or_ne i j
+      · simp [g]
+      · by_cases h : lev i < lev j
+        · simpa [g, hij, h] using hxJ i j h
+        · simp [g, hij, h]
+    · rw [GeneralLinearGroup.map_apply]
+      by_cases h : lev i < lev j
+      · simp [g, h, ne_of_apply_ne lev h.ne, hx i j h]
+      · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu) i j
+          (not_lt.1 h)]
+        obtain rfl | hij := eq_or_ne i j
+        · simp [g]
+        · simp [g, hij, h]
 
 end Ranking
 

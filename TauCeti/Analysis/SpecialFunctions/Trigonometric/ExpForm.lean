@@ -52,6 +52,8 @@ of the sine addition formula, and writes
   `iᵏ e^{ix} = e^{i(x + kπ/2)}` and `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`.
 * `Complex.I_pow_mul_exp_add_neg_I_pow_mul_exp`, `Complex.I_pow_mul_exp_sub_neg_I_pow_mul_exp`:
   `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)` and `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`.
+* `Complex.cos_re`, `Complex.cos_re_pos`: `Re cos z = cos (Re z) cosh (Im z)`, which is positive for
+  `|Re z| < π/2`.
 
 ## References
 
@@ -319,5 +321,15 @@ theorem I_pow_mul_exp_sub_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
     I ^ k * exp (x * I) - (-I) ^ k * exp (-x * I) = 2 * I * sin (x + k * π / 2) := by
   rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, mul_right_comm, two_sin]
   linear_combination (exp ((x + k * π / 2) * I) - exp (-(x + k * π / 2) * I)) * I_sq
+
+/-- The real part of `cos z` is `cos (Re z) cosh (Im z)`. -/
+theorem cos_re (z : ℂ) : (cos z).re = Real.cos z.re * Real.cosh z.im := by
+  rw [cos_eq]
+  simp [cos_ofReal_re, cosh_ofReal_re]
+
+/-- On the open strip `|Re z| < π/2` the cosine has positive real part. -/
+theorem cos_re_pos {z : ℂ} (hz : z.re ∈ Set.Ioo (-(π / 2)) (π / 2)) : 0 < (cos z).re := by
+  rw [cos_re]
+  exact mul_pos (Real.cos_pos_of_mem_Ioo hz) (Real.cosh_pos _)
 
 end Complex

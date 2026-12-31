@@ -197,6 +197,11 @@ in a linearly ordered semifield, strict when `a` and `b` are positive
 (`TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul`,
 `TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul`); for natural numbers it bounds the product of
 the two occupancy ratios of an Eulerian exterior power at the weight one above the least.
+
+It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
+(`TauCeti.mul_one_div_mul_lt_one`).
 -/
 
 public section
@@ -934,6 +939,25 @@ theorem mul_div_add_one_mul_mul_div_add_one_lt_mul (ha : 0 < a) (hb : 0 < b) (hr
       exacts [lt_add_of_pos_right r one_pos, lt_add_of_pos_right t one_pos]
 
 end ProductBound
+
+/-- A nonnegative quantity `ε` is at least `K * (ε / (K + 1))` for `0 ≤ K`: dividing by `K + 1`
+absorbs the constant `K` without assuming `K ≠ 0`. -/
+theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {K ε : α} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
+  rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
+  gcongr
+  exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n` and any `c`, the value `ε = 1 / ((n + 1) c)` satisfies `n ε c < 1`.
+For `c ≠ 0` the left-hand side is `n / (n + 1)`, and for `c = 0` it is `0`. -/
+theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (c : K) :
+    n * (1 / ((n + 1) * c)) * c < 1 := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 
