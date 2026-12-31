@@ -265,13 +265,14 @@ theorem iteratedDeriv_isBigO_of_isBigO [CompleteSpace E] (hφφ' : φ < φ') (hR
     div_eq_inv_mul, ← inv_pow]
 
 /-- **Termwise singular differentiation** (Flajolet–Sedgewick, Theorem VI.8).
-Differentiate a finite expansion in complex powers of `1 - z` on any narrower Δ-domain
-of positive angle. Each derivative lowers the remainder exponent by one. The coefficients
-may lie in a complex Banach space, and the exponents need not be distinct or ordered. -/
+For `f` holomorphic near `1` in the Δ-domain, differentiate a finite expansion in complex
+powers of `1 - z` on any narrower Δ-domain of positive angle. Each derivative lowers the
+remainder exponent by one. The coefficients may lie in a complex Banach space, and the
+exponents need not be distinct or ordered. -/
 theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
     {ι : Type*} {s : Finset ι} {a : ι → ℂ} {c : ι → E} {f : ℂ → E}
     (hφφ' : φ < φ') (hφ' : 0 < φ') (hR : 1 < R)
-    (hf : DifferentiableOn ℂ f (deltaDomain φ R))
+    (hf : ∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ f z)
     (hO : (fun z : ℂ ↦ f z - ∑ i ∈ s, (1 - z) ^ a i • c i)
       =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ A) (r : ℕ) :
     (fun z : ℂ ↦ iteratedDeriv r f z - ∑ i ∈ s,
@@ -301,16 +302,21 @@ theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
   have hmodel := iteratedDeriv_eqOn_of_derivative_tower (F := M) (n := r) hopen
     (fun k _ _ hz ↦ hd k hz)
   have hangle := max_lt hφφ' hφ'
+  have hf₀ := hf.filter_mono (nhdsWithin_mono _ hsub)
   rw [hzero] at hO
   have hb := iteratedDeriv_isBigO_of_isBigO hangle hR
-    (eventually_mem_nhdsWithin.mono fun _ hz ↦
-      ((hf.mono hsub).sub hsum).differentiableAt (hopen.mem_nhds hz))
+    (by
+      filter_upwards [hf₀, self_mem_nhdsWithin] with z hfz hz
+      exact hfz.sub (hd 0 hz).differentiableAt)
     (hO.mono (nhdsWithin_mono _ hsub)) r
   refine hb.congr' ?_ EventuallyEq.rfl
-  filter_upwards [self_mem_nhdsWithin] with z hz
-  have hz' := deltaDomain_subset_deltaDomain hangle.le (le_refl R) hz
+  have hsub' := deltaDomain_subset_deltaDomain hangle.le (le_refl R)
+  filter_upwards [self_mem_nhdsWithin,
+    (eventually_eventually_nhdsWithin.2 hf₀).filter_mono (nhdsWithin_mono _ hsub')] with z hz hfz
+  have hz' := hsub' hz
   have hmem := hopen.mem_nhds hz'
-  rw [iteratedDeriv_sub (((hf.mono hsub).contDiffOn hopen).contDiffAt hmem)
+  rw [nhdsWithin_eq_nhds.mpr hmem] at hfz
+  rw [iteratedDeriv_sub (Complex.analyticAt_iff_eventually_differentiableAt.mpr hfz).contDiffAt
     ((hsum.contDiffOn hopen).contDiffAt hmem), hmodel hz']
 
 end TauCeti

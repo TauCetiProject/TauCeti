@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Field.Basic
