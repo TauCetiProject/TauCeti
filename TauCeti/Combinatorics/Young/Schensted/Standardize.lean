@@ -107,7 +107,7 @@ theorem _root_.List.wordShape_ofFn_standardize (v : Fin n → β) :
   simp [Tuple.standardize_def, Function.comp_def]
 
 /-- A word given as a list and its standardization have the same shape. -/
-@[simp]
+@[simp↓]
 theorem _root_.List.wordShape_stdWord (w : List β) : w.stdWord.wordShape = w.wordShape := by
   rw [stdWord_eq_map_val, wordShape_map_of_strictMono Fin.val_strictMono,
     wordShape_ofFn_standardize, ofFn_get]

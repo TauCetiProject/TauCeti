@@ -350,6 +350,7 @@ theorem rskGrowth_inv (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
   exact (σ.isRSKGrowth_rskGrowth.inv.eq_rskGrowth (min_le_right _ _) (min_le_right _ _)).symm
 
 /-- **The words of a permutation and of its inverse have the same shape.** -/
+@[simp↓]
 theorem wordShape_ofFn_inv (σ : Equiv.Perm (Fin n)) :
     (ofFn ⇑σ⁻¹).wordShape = (ofFn σ).wordShape := by
   have h (τ : Equiv.Perm (Fin n)) : τ.rskGrowth n n = (ofFn τ).wordShape := by

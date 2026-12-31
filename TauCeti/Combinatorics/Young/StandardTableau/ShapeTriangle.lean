@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Schensted.Triangle
-public import TauCeti.Combinatorics.Young.StandardTableau.Rows
+public import TauCeti.Combinatorics.Young.StandardTableau.KnuthReadingWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Chain
 
-import Mathlib.Data.List.Intervals
 import TauCeti.Combinatorics.Young.Schensted.ReverseComplement
+import TauCeti.Data.List.Intervals
 import TauCeti.Data.List.TakeDrop
 
 /-!
@@ -66,16 +66,6 @@ def shapeTriangle (T : StandardYoungTableau μ) (k j : ℕ) : YoungDiagram :=
 theorem shapeTriangle_def (T : StandardYoungTableau μ) (k j : ℕ) : T.shapeTriangle k j =
     (T.toRows.rowsKnuthReadingWord.map Fin.val).shapeTriangle k j := (rfl)
 
-/-- The reading word of a standard tableau contains every label once. -/
-theorem rowsKnuthReadingWord_toRows_perm (T : StandardYoungTableau μ) :
-    T.toRows.rowsKnuthReadingWord.Perm (finRange μ.card) :=
-  (rowsKnuthReadingWord_perm_flatten _).trans T.flatten_toRows_perm
-
-/-- The labels of a standard tableau with `n` cells, in reading order, are `0, …, n - 1`. -/
-private theorem map_val_readingWord_perm (T : StandardYoungTableau μ) :
-    (T.toRows.rowsKnuthReadingWord.map Fin.val).Perm (range μ.card) := by
-  simpa using T.rowsKnuthReadingWord_toRows_perm.map Fin.val
-
 /-- On and below the diagonal, the triangle of shapes consists of empty diagrams. -/
 @[simp]
 theorem shapeTriangle_of_le (T : StandardYoungTableau μ) (h : j ≤ k) :
@@ -92,12 +82,16 @@ theorem shapeTriangle_of_card_le (T : StandardYoungTableau μ) (hj : μ.card ≤
 below `j`. -/
 theorem shapeTriangle_zero_left (T : StandardYoungTableau μ) (j : ℕ) :
     T.shapeTriangle 0 j = ((SkewStandardYoungTableau.botEquiv μ).symm T).initialDiagram j := by
+  have hrowLen (r : ℕ) : (T.shapeTriangle 0 j).rowLen r =
+      (T.toRows.getD r []).countP fun a => a.val < j := by
+    have hrow : (T.toRows.map (map Fin.val)).getD r [] = (T.toRows.getD r []).map Fin.val := by
+      simpa only [map_nil] using getD_map (l := T.toRows) (d := []) (n := r) (map Fin.val)
+    rw [shapeTriangle_def, rowLen_shapeTriangle_zero_left,
+      robinsonSchensted_map_of_strictMono Fin.val_strictMono,
+      T.isTableauRows_toRows.robinsonSchensted_rowsKnuthReadingWord, hrow, countP_map]
+    simp only [Function.comp_def]
   ext ⟨r, c⟩
-  rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen,
-    shapeTriangle_def, rowLen_shapeTriangle_zero_left,
-    robinsonSchensted_map_of_strictMono Fin.val_strictMono,
-    T.isTableauRows_toRows.robinsonSchensted_rowsKnuthReadingWord,
-    ← map_nil (f := Fin.val), getD_map, countP_map]
+  rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, hrowLen]
   have hlen : (T.toRows.getD r []).length = μ.rowLen r := by simp
   by_cases hc : (r, c) ∈ μ
   · have hrow : (T.toRows.getD r []).Pairwise fun a b => b.val < j → a.val < j :=
@@ -123,28 +117,25 @@ theorem mem_shapeTriangle_zero_left {T : StandardYoungTableau μ} {c : ℕ × �
     SkewStandardYoungTableau.botEquiv_symm_apply_val, YoungDiagram.notMem_bot, false_or]
   simp
 
-/-- The diagram at the corner of the triangle is the shape of the tableau. -/
+/-- If `j` is at least the number of cells, the diagram at `(0, j)` is the shape of the tableau. In
+particular this is the diagram at the corner of the triangle. -/
 @[simp]
-theorem shapeTriangle_zero_card (T : StandardYoungTableau μ) : T.shapeTriangle 0 μ.card = μ := by
-  rw [shapeTriangle_zero_left, SkewStandardYoungTableau.initialDiagram_eq_outer _ (Nat.sub_le _ _)]
-
-/-- Every label below the number of cells occurs once in the reading word. -/
-private theorem count_map_val_readingWord (T : StandardYoungTableau μ) (hk : k < μ.card) :
-    (T.toRows.rowsKnuthReadingWord.map Fin.val).count k = 1 := by
-  rw [T.map_val_readingWord_perm.count_eq]
-  exact count_eq_one_of_mem nodup_range (mem_range.mpr hk)
+theorem shapeTriangle_zero_left_of_card_le (T : StandardYoungTableau μ) (hj : μ.card ≤ j) :
+    T.shapeTriangle 0 j = μ := by
+  rw [shapeTriangle_zero_left,
+    SkewStandardYoungTableau.initialDiagram_eq_outer _ ((Nat.sub_le _ _).trans hj)]
 
 /-- If `k ≤ j` and `j` is a label, raising the upper bound of the interval `[k, j)` to `j + 1` adds
 one cell. -/
 theorem shapeTriangle_covBy_succ_right (T : StandardYoungTableau μ) (hkj : k ≤ j)
     (hj : j < μ.card) : T.shapeTriangle k j ⋖ T.shapeTriangle k (j + 1) :=
-  List.shapeTriangle_covBy_succ_right hkj (T.count_map_val_readingWord hj)
+  List.shapeTriangle_covBy_succ_right hkj (T.count_map_val_rowsKnuthReadingWord_toRows hj)
 
-/-- If `k < j` and `j` is at most the number of cells, raising the lower bound of the interval
-`[k, j)` to `k + 1` removes one cell. -/
+/-- If `k < j` and `k` is a label, raising the lower bound of the interval `[k, j)` to `k + 1`
+removes one cell. -/
 theorem shapeTriangle_succ_left_covBy (T : StandardYoungTableau μ) (hkj : k < j)
-    (hj : j ≤ μ.card) : T.shapeTriangle (k + 1) j ⋖ T.shapeTriangle k j :=
-  List.shapeTriangle_succ_left_covBy hkj (T.count_map_val_readingWord (hkj.trans_le hj))
+    (hk : k < μ.card) : T.shapeTriangle (k + 1) j ⋖ T.shapeTriangle k j :=
+  List.shapeTriangle_succ_left_covBy hkj (T.count_map_val_rowsKnuthReadingWord_toRows hk)
 
 /-- **The local rule for the triangle of a standard tableau**: if `k < j` are labels, the diagrams
 strictly between those at `(k + 1, j)` and `(k, j + 1)` are exactly the diagrams at `(k, j)` and
@@ -154,17 +145,16 @@ theorem covBy_and_covBy_shapeTriangle_iff (T : StandardYoungTableau μ) (hkj : k
     T.shapeTriangle (k + 1) j ⋖ κ ∧ κ ⋖ T.shapeTriangle k (j + 1) ↔
       κ = T.shapeTriangle k j ∨ κ = T.shapeTriangle (k + 1) (j + 1) :=
   List.covBy_and_covBy_shapeTriangle_iff hkj
-    (T.count_map_val_readingWord (hkj.trans hj))
-    (T.count_map_val_readingWord hj) κ
+    (T.count_map_val_rowsKnuthReadingWord_toRows (hkj.trans hj))
+    (T.count_map_val_rowsKnuthReadingWord_toRows hj) κ
 
 /-- The diagram at `(k, j)` has one cell for each label in `[k, j)`. -/
 @[simp]
 theorem card_shapeTriangle (T : StandardYoungTableau μ) (k j : ℕ) :
     (T.shapeTriangle k j).card = min j μ.card - k := by
-  rw [shapeTriangle_def, List.card_shapeTriangle, T.map_val_readingWord_perm.countP_eq,
-    countP_eq_length_filter, ← Ico.zero_bot]
-  simp only [Bool.decide_and, ← filter_filter, Ico.filter_lt, Ico.filter_le, Ico.length]
-  omega
+  rw [shapeTriangle_def, List.card_shapeTriangle, countP_map,
+    T.rowsKnuthReadingWord_toRows_perm.countP_eq, countP_eq_length_filter]
+  simpa [Function.comp_def, min_comm] using congrArg length (filter_finRange_map_val μ.card k j)
 
 /-- **A standard tableau is determined by the first row of its triangle of shapes.** -/
 theorem eq_iff_forall_shapeTriangle_zero_left_eq {T U : StandardYoungTableau μ} :

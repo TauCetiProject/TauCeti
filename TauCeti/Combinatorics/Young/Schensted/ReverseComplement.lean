@@ -26,11 +26,13 @@ complement*. Its letters in `[k, j)` come from the letters of the word in `[n - 
 triangle of shapes is the triangle of the word reflected in its axis of symmetry
 (`List.shapeTriangle_reverse_map_sub`).
 
-The proof for a word without repeated letters combines three facts: a permutation and its inverse
-have the same shape, reversing the word of a permutation transposes its shape, and inversion turns
-the complement of the letters into the reversal of the word. Standardization reduces every word to
-this case. Reversal alone and complementation alone need not transpose the shape when letters are
-repeated: the word `0 0` is its own reversal, and its shape is a row.
+For a permutation `σ` of `Fin n` the reverse complement is the word of
+`Fin.revPerm * σ * Fin.revPerm` (`Equiv.Perm.wordShape_ofFn_revPerm_mul_mul_revPerm`). The proof in
+this case combines three facts: a permutation and its inverse have the same shape, reversing the
+word of a permutation transposes its shape, and inversion turns the complement of the letters into
+the reversal of the word. Standardization reduces every word to this case. Reversal alone and
+complementation alone need not transpose the shape when letters are repeated: the reversal and the
+complement of the word `0 0` are again constant words, so all three shapes are rows.
 
 ## References
 
@@ -54,8 +56,12 @@ open TauCeti
 
 variable {α β : Type*} [LinearOrder α] [LinearOrder β]
 
-/-- The reverse complement of a permutation has the same shape as the permutation. -/
-private theorem wordShape_ofFn_revPerm_mul_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+/-- **The reverse complement of a permutation has the same shape as the permutation.** The word of
+`Fin.revPerm * σ * Fin.revPerm` is that of `σ` with each letter `x` replaced by `n - 1 - x`, read
+backwards. -/
+@[simp↓]
+theorem _root_.Equiv.Perm.wordShape_ofFn_revPerm_mul_mul_revPerm {n : ℕ}
+    (σ : Equiv.Perm (Fin n)) :
     (ofFn (Fin.revPerm * σ * Fin.revPerm : Equiv.Perm (Fin n))).wordShape =
       (ofFn σ).wordShape := by
   have hrev (τ : Equiv.Perm (Fin n)) :
@@ -82,7 +88,7 @@ theorem wordShape_reverse_map {f : α → β} {w : List α}
     simp [hf (Fin.rev_lt_rev.mpr hxy),
       Tuple.standardize_le_standardize_iff (Fin.rev_le_rev.mpr hxy.le)]
   rw [map_ofFn, reverse_ofFn, ← wordShape_ofFn_standardize, hstd,
-    wordShape_ofFn_revPerm_mul_mul_revPerm, wordShape_ofFn_standardize]
+    Equiv.Perm.wordShape_ofFn_revPerm_mul_mul_revPerm, wordShape_ofFn_standardize]
 
 /-- **The reverse complement of a word has the same shape as the word**: replacing the letters by
 their images under a map that is strictly decreasing on them, and reading the result backwards,
