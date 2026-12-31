@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime.Ba
 public import TauCeti.RingTheory.Ideal.Basic
 
 import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Decomposition
+import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime.Existence
+import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
 # Tied primes and new auxiliary primes
@@ -47,18 +49,26 @@ input of the tie relations `TauCeti.tieRelations`, which cut the tied Selmer mod
 * `TauCeti.GaloisRep.IsTiedPrimes.singleton`: a prime `P₀` with auxiliary prime data and slope
   `0`, with `{P₀}` auxiliary for `S₀`, `φ P₀ ∈ W` and no place of `S₀` containing its norm, forms a
   set of tied primes `{P₀}`.
+* `TauCeti.GaloisRep.IsTiedPrimes.exists_singleton`: for a finite set `S₀` and `ℓ ≠ 0`, a
+  neighbourhood of an element of the normal closure of inertia above `S₀` away from `ℓ` contains
+  the Frobenius element of some first tied prime.
 * `TauCeti.GaloisRep.IsTiedPrimes.insert_of_isNewAuxiliaryPrime`: adding a new auxiliary prime
   to a set of tied primes gives a set of tied primes.
+* `TauCeti.GaloisRep.IsTiedPrimes.apply_tameGenerator_eq_ite`: for `v, w ∈ J`, the character
+  `χ w` is `1 ∈ ℤ/ℓ^N` at the tame generator `γ v` if `w = v` and `0` otherwise.
 
 ## Provenance
 
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC): `New.Selmer.IsTiedPrimes` in
 `src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and `New.Selmer.IsNewAuxiliaryPrime` and
-`New.Selmer.IsTiedPrimes.insert_of_isNewAuxiliaryPrime` (statement and proof) in
+`New.Selmer.IsTiedPrimes.insert_of_isNewAuxiliaryPrime` (statement and proof) and
+`New.Selmer.IsTiedPrimes.character_tameGenerator_eq_ite` (statement and proof idea, as
+`TauCeti.GaloisRep.IsTiedPrimes.apply_tameGenerator_eq_ite`) in
 `src/New/Congruences/Selmer/SelmerData.lean`. `TauCeti.GaloisRep.IsTiedPrimes.singleton` is adapted
 from the last step of `New.Selmer.exists_isTiedPrimes_singleton` in
-`src/New/Congruences/Selmer/Descent.lean`, which also proves that such a prime exists. There the
+`src/New/Congruences/Selmer/Descent.lean`. `TauCeti.GaloisRep.IsTiedPrimes.exists_singleton`
+adapts the existence argument of that theorem. There the
 data at a prime are bundled in a structure with a chosen place of `Eᵃˡᵍ`, and complex conjugation is
 fixed; here they are families `Q`, `φ`, `γ`, `χ` indexed by the places, read through the predicate
 `TauCeti.GaloisRep.IsAuxPrimeData`, and `c` is a parameter.
@@ -67,6 +77,7 @@ fixed; here they are families `Q`, `φ`, `γ`, `χ` indexed by the places, read 
 public section
 
 open IsDedekindDomain NumberField
+open scoped Topology
 
 namespace TauCeti.GaloisRep
 
@@ -190,6 +201,64 @@ theorem singleton (hJ : IsAuxiliarySet S₀ {P₀})
     obtain rfl := Finset.mem_singleton.1 hv
     exact absurd (congrFun hs i) hsv
 
+/-- For finite `S₀` and `ℓ ≠ 0`, let `W` be a neighbourhood of an element of the normal closure
+of inertia above the places of `S₀` away from `ℓ`. There is a first tied prime with Frobenius
+in `W` and with all slopes zero. -/
+theorem exists_singleton (hS₀ : S₀.Finite) (hℓ : ℓ ≠ 0) {g₀ : Field.absoluteGaloisGroup E}
+    (hg₀ : g₀ ∈ Subgroup.normalClosure (inertiaAbove E (AlgebraicClosure E)
+      (S₀ \ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}))) (hW : W ∈ 𝓝 g₀) :
+    ∃ (P : HeightOneSpectrum (𝓞 E))
+      (Q₀ : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q₀.IsPrime)
+      (φ₀ γ₀ : Field.absoluteGaloisGroup E)
+      (χ₀ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))),
+      IsTiedPrimes ℓ S₀ c U W N P {P} (fun _ ↦ Q₀) (fun _ ↦ φ₀) (fun _ ↦ γ₀)
+        (fun _ ↦ χ₀) (fun _ ↦ (0 : ι → O)) := by
+  let L : Set (HeightOneSpectrum (𝓞 E)) := {w | (ℓ : 𝓞 E) ∈ w.asIdeal}
+  -- Avoid every place above a rational prime below a place in `S₀`.
+  let R : Set (HeightOneSpectrum (𝓞 E)) :=
+    ⋃ v ∈ S₀, {w | (rationalPrimeBelow v : 𝓞 E) ∈ w.asIdeal}
+  have hL : L.Finite := by
+    simpa only [L] using finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hℓ : (ℓ : 𝓞 E) ≠ 0)
+  have hR : R.Finite := by
+    dsimp only [R]
+    exact hS₀.biUnion fun v _ ↦ finite_setOf_mem_asIdeal
+      (Nat.cast_ne_zero.2 (prime_rationalPrimeBelow v).ne_zero)
+  have hS₀R : S₀ ⊆ R := by
+    intro v hv
+    simp only [R, Set.mem_iUnion₂, Set.mem_ofPred_eq]
+    refine ⟨v, hv, ?_⟩
+    exact Ideal.dvd_span_singleton.1 v.asIdeal_dvd_span_singleton_rationalPrimeBelow
+  have hLconj : HeightOneSpectrum.conjPlace ⁻¹' L = L := by
+    simpa only [L] using HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem (E := E) ℓ
+  have hRinertia : S₀ \ L ⊆ R \ (L ∪ HeightOneSpectrum.conjPlace ⁻¹' L ∪
+      {w | ((ℓ ^ N : ℕ) : 𝓞 E) ∈ w.asIdeal}) := by
+    rw [hLconj, Set.union_self]
+    intro w hw
+    simp only [Set.mem_sdiff, Set.mem_union, not_or, Set.mem_ofPred_eq] at hw ⊢
+    exact ⟨hS₀R hw.1, hw.2, fun h ↦ hw.2 (by
+      simpa only [L, Set.mem_ofPred_eq] using
+        w.isPrime.mem_of_pow_mem N (by simpa only [Nat.cast_pow] using h))⟩
+  have hgL : g₀ ∈ Subgroup.normalClosure (inertiaAbove E (AlgebraicClosure E) (S₀ \ L)) := by
+    simpa only [L] using hg₀
+  have hI := inertiaAbove_mono (E := E) (Ω := AlgebraicClosure E) hRinertia
+  obtain ⟨P, hP, hconj, hPcard, Q₀, hQ, φ₀, γ₀, χ₀, hφ, -, hdata⟩ :=
+    exists_isAuxPrimeData (pow_ne_zero N hℓ) hL hR (Subgroup.normalClosure_mono hI hgL) hW
+  have hd := hdata L Set.subset_union_left
+  have hJ : IsAuxiliarySet S₀ ({P} : Finset _) := by
+    classical
+    simpa only [Finset.insert_empty] using
+      (IsAuxiliarySet.empty S₀).insert (v := P) (fun h ↦ hP (hS₀R h)) hPcard
+        (fun h ↦ hconj (hS₀R h)) hd.conjPlace_ne (Finset.notMem_empty _)
+  refine ⟨P, Q₀, hQ, φ₀, γ₀, χ₀, singleton hJ (by simpa only [L] using hd) hφ rfl ?_⟩
+  intro v hv hmem
+  have hdvd := (v.asIdeal_dvd_span_natCast_iff _).1 (Ideal.dvd_span_singleton.2 hmem)
+  have heq := (Nat.prime_dvd_prime_iff_eq (prime_rationalPrimeBelow v) hPcard).1 hdvd
+  apply hP
+  simp only [R, Set.mem_iUnion₂, Set.mem_ofPred_eq]
+  refine ⟨v, hv, ?_⟩
+  rw [heq, ← Ideal.absNorm_eq_natCard]
+  exact P.asIdeal.absNorm_mem
+
 /-- **Adding a new auxiliary prime to a set of tied primes.** Let `P` be a new auxiliary prime for
 the index `i`, with data `(Q', φ', γ', χ')`. Adding `P` with slopes `s'` that vanish away from `i`
 gives a set of tied primes `insert P J`. -/
@@ -248,6 +317,23 @@ theorem insert_of_isNewAuxiliaryPrime [DecidableEq (HeightOneSpectrum (𝓞 E))]
       exact hl.U_φ'
     · simp only [Function.update_of_ne hvP] at hs ⊢
       exact hp.U_of_slope_ne_zero v (Finset.mem_of_mem_insert_of_ne hv hvP) j hs
+
+/-- **The characters of a set of tied primes at the tame generators.** For `v, w ∈ J`, the
+character `χ w` takes the value `1 ∈ ℤ/ℓ^N` at the tame generator `γ v` if `w = v`, and the value
+`0` otherwise. -/
+theorem apply_tameGenerator_eq_ite [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    (hJ : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {v w : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J)
+    (hw : w ∈ J) : χ w (γ v) = if w = v then Multiplicative.ofAdd 1 else 1 := by
+  have hdv := hJ.isAuxPrimeData v hv
+  split_ifs with hwv
+  · subst hwv
+    exact hdv.apply_tameGenerator
+  -- `χ w` is unramified at `v`, since `v` is neither `w` nor its conjugate
+  have := hdv.liesOver
+  have hvw : v ∉ ({w} : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' {w} := by
+    simp only [Set.mem_union, Set.mem_preimage, Set.mem_singleton_iff, not_or]
+    exact ⟨Ne.symm hwv, fun h ↦ hJ.isAuxiliarySet.conjPlace_notMem_self hv (h ▸ hw)⟩
+  exact (hJ.isAuxPrimeData w hw).apply_eq_one_of_mem_inertiaGroup hvw hdv.mem_inertiaGroup
 
 end IsTiedPrimes
 

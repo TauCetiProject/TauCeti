@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 For a closed two-form `σ` on a manifold `X` the **area homomorphism**
 `TauCeti.areaHom σ : H₂(X; ℤ) → ℝ` takes a class to the integral of `σ` over it, for the
 fundamental classes of complex curves with their complex orientation: on the class `u_*[C]` of a
-smooth map from a compact connected Riemann surface it is `∫_C u^* σ`. It is the period
+smooth map from a compact Riemann surface it is `∫_C u^* σ`. It is the period
 `TauCeti.closedFormHomologyPeriod σ` of the de Rham class of `σ`
 (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`).
 Its image need not be discrete.
@@ -52,11 +52,11 @@ variable {E H X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [IsManifold I ∞ X] [T2Space X] [SigmaCompactSpace X]
 
 /-- **The area of a curve class is the integral of the form.** For a smooth map `u` from a compact
-connected Riemann surface `C`, the area of the class `u_*[C]` of the complex orientation is
+Riemann surface `C`, the area of the class `u_*[C]` of the complex orientation is
 `∫_C u^* σ`, over `C` with its complex orientation. -/
 theorem areaHom_mapFundamentalClass_eq_integralTopForm (σ : closedForms I X 2) {C : Type}
     [TopologicalSpace C] [T2Space C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C]
-    [ConnectedSpace C] {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
     areaHom σ ((complexHomologicalOrientation C).mapFundamentalClass
       Complex.finrank_real_complex ⟨u, hu.continuous⟩) =
       integralTopForm ((complexManifoldOrientation ℂ C).reindex

@@ -93,6 +93,17 @@ lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
   simpa [initialSegment] using List.ofFn_succ' (fun i : Fin (n + 1) ↦ x i)
 
+/-- Applying a map to a sequence maps its initial segments pointwise. -/
+@[simp]
+theorem initialSegment_comp {B : Type*} (f : B → A) (x : ℕ → B) (n : ℕ) :
+    initialSegment (f ∘ x) n = (initialSegment x n).map f := by
+  simp [initialSegment_def, List.map_ofFn, Function.comp_def]
+
+/-- A nonempty initial segment splits into its first entry and the initial segment of the tail. -/
+theorem initialSegment_succ' (x : ℕ → A) (n : ℕ) :
+    initialSegment x (n + 1) = x 0 :: initialSegment (fun k => x (k + 1)) n := by
+  simp [initialSegment_def, List.ofFn_succ]
+
 /-- Shorter initial segments are prefixes of longer ones. -/
 theorem initialSegment_prefix_initialSegment (x : ℕ → A) {m n : ℕ} (h : m ≤ n) :
     initialSegment x m <+: initialSegment x n := by
@@ -141,11 +152,23 @@ lemma nil_mem_of_isBranch {x : ℕ → A} (hx : IsBranch T x) : [] ∈ T := by
 theorem body_bot : body (⊥ : tree A) = ∅ :=
   eq_empty_of_forall_notMem fun _ hx => nil_mem_of_isBranch hx
 
+/-- Every infinite sequence is a branch of the full tree. -/
+@[simp]
+theorem body_top : body (⊤ : tree A) = Set.univ := by
+  ext x
+  simp
+
 /-- A tree is well-founded exactly when it has no infinite branch. -/
 theorem isWellFounded_iff_body_eq_empty : IsWellFounded T ↔ body T = ∅ := by
   rw [isWellFounded_iff_forall_exists_notMem, eq_empty_iff_forall_notMem]
   simp only [mem_body, not_forall]
   rfl
+
+/-- The full tree on `A` is well-founded if and only if `A` is empty. -/
+@[simp]
+theorem isWellFounded_top_iff : IsWellFounded (⊤ : tree A) ↔ IsEmpty A := by
+  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff, isEmpty_fun]
+  exact and_iff_right inferInstance
 
 /-- The body of a tree is the intersection of the sets of sequences with a given initial segment
 in the tree. -/

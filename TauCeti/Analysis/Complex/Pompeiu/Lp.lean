@@ -239,11 +239,7 @@ theorem cauchyTransform_comp_ae (L : F →L[ℂ] G) {f : ℂ → F} {c : ℂ} {r
     cauchyTransform (fun z ↦ L (f z)) =ᵐ[volume.restrict (closedBall c (R : ℝ))]
       fun w ↦ L (cauchyTransform f w) := by
   filter_upwards [ae_integrable_cauchyTransform (R := R) Fact.out hf hs] with w hw
-  simp only [cauchyTransform_apply, map_smul]
-  rw [← L.integral_comp_comm hw]
-  apply congrArg fun t : G ↦ (Real.pi : ℂ)⁻¹ • t
-  apply integral_congr_ae
-  exact .of_forall fun z ↦ (L.map_smul _ _).symm
+  exact L.cauchyTransform_comp_comm hw
 
 end CoefficientMaps
 

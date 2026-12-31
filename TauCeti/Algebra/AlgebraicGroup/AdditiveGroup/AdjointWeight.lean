@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
 
 /-!
 # The weight of the differential of a homomorphism from the additive group
@@ -29,12 +30,22 @@ parametrization only locally on the base.
 The proof uses dual numbers: the point `x(ε c)` represents `c` times the image of the unit tangent
 vector, and `t x(ε c) t⁻¹ = x(ε α(t) c)` for the universal point `t` of `D(X)`.
 
+In characteristic `p` a homomorphism `x : 𝔾ₐ → G` is in general not determined by its differential:
+for `G = 𝔾ₐ` the Frobenius has differential zero. If `x` and `x'` have the same weight `α` and the
+same differential, let `n ≥ 2` be the smallest degree in which their coefficients `γₙ ∘ x` and
+`γₙ ∘ x'` differ. The difference of these two functionals is a tangent vector of `G`
+(`BialgHom.exists_comp_cotangentMap_eq_coeff_sub`), of weight `αⁿ`.
+Hence `x = x'` if no `αⁿ` with `n ≥ 2` is a weight of `D(X)` on `Lie G`, for instance if `α` is a
+root of a split reductive group over a base with connected spectrum.
+
 ## Main results
 
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_le`: **the differential of a homomorphism
   `𝔾ₐ → G` of weight `α` has its image in the weight space of `α`**.
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_eq`: the image is the whole weight space if
   this is invertible and `x` induces a surjection on cotangent spaces.
+* `BialgHom.HasConjugationWeight.eq_of_coeff_one`: **two homomorphisms `𝔾ₐ → G` of weight `α` with
+  the same differential are equal if no `αⁿ` with `n ≥ 2` is a weight on `Lie G`**.
 
 ## References
 
@@ -99,8 +110,8 @@ theorem range_dualCotangentMap_eq [Module.Invertible R (Derivation.adjointWeight
   have hex (c : R) : ∃ y, Derivation.dualCotangentMap x y ξ = c :=
     ⟨(Derivation.cotangentLinearEquiv (B := R)).symm (gaTangentLinearEquiv.symm c), by
       rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply, hξ,
-        ← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-        ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
+        cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
+      rw [← pow_one (SymmetricAlgebra.ι R R 1), coeff_pow, ite_eq_left rfl, one_smul]⟩
   let f := Module.Dual.eval R _ ξ ∘ₗ (Derivation.adjointWeightSpace π α).subtype
   have hf (w) : f w = w.val ξ := by
     rw [LinearMap.comp_apply, Submodule.subtype_apply, Module.Dual.eval_apply]
@@ -113,3 +124,48 @@ theorem range_dualCotangentMap_eq [Module.Invertible R (Derivation.adjointWeight
     (a₁ := ⟨_, hmem y⟩) (a₂ := ⟨w, hw⟩) (by rw [hf, hf, hy])⟩
 
 end BialgHom.HasConjugationWeight
+
+namespace BialgHom
+
+/-- **A homomorphism from `𝔾ₐ` is determined by its weight and its differential**, if the higher
+powers of the weight do not occur in `Lie G`. Let `x` and `x'` be homomorphisms `𝔾ₐ → G` of weight
+`α` for a homomorphism `D(X) → G`, such that `αⁿ` is not a weight on `Lie G` for `n ≥ 2`. If the
+linear coefficients of `x` and `x'` agree, that is, if they have the same differential, then
+`x = x'`. This holds in every characteristic. -/
+theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] {x x' : H →ₐc[R] SymmetricAlgebra R R}
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (hx : x.HasConjugationWeight π α) (hx' : x'.HasConjugationWeight π α)
+    (hα : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
+    (h : ∀ a, coeff R 1 (x a) = coeff R 1 (x' a)) : x = x' := by
+  suffices ∀ n a, coeff R n (x a) = coeff R n (x' a) by
+    ext a
+    exact (monomialBasis R).ext_elem fun n ↦ by
+      simpa only [coeff_eq_coord, Module.Basis.coord_apply] using this n a
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by lia
+  · intro a
+    rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply, CoalgHomClass.counit_comp_apply]
+  · exact h
+  · obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub ih
+    have hmem : D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
+      refine π.mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
+      have hδ : toConv (coeff R n ∘ₗ x.toCoalgHom.toLinearMap -
+          coeff R n ∘ₗ x'.toCoalgHom.toLinearMap) = x.toCoalgHom.convPrecomp (toConv (coeff R n)) -
+            x'.toCoalgHom.convPrecomp (toConv (coeff R n)) := by
+        rw [toConv_sub]
+        ext a
+        simp only [ofConv_sub, LinearMap.sub_apply, CoalgHom.convPrecomp_apply_ofConv,
+          LinearMap.comp_apply, CoalgHom.toLinearMap_eq_ofClass]
+      rw [hD, hδ, mul_sub, sub_mul, hx.convPrecomp_mul_convPrecomp_coeff φ n,
+        hx'.convPrecomp_mul_convPrecomp_coeff φ n]
+    rw [hα n hn, Submodule.mem_bot] at hmem
+    intro a
+    have hDa := LinearMap.congr_fun hD a
+    rw [hmem, LinearMap.zero_comp] at hDa
+    exact sub_eq_zero.mp (hDa.symm.trans (LinearMap.zero_apply _))
+
+end BialgHom

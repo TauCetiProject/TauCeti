@@ -43,16 +43,20 @@ noncomputable def timeMeasure (p : ℝ) [Fact (0 < p)] : ProbabilityMeasure (Add
 theorem coe_timeMeasure : (timeMeasure p : Measure (AddCircle p)) = AddCircle.haarAddCircle :=
   (rfl)
 
+/-- The time measure of the periodic orbit is invariant under the unit-speed translation flow. -/
+theorem timeMeasure_mem_flowInvariantProbabilities :
+    timeMeasure p ∈ flowInvariantProbabilities (AddCircle.translationFlow p) :=
+  mem_flowInvariantProbabilities.2 fun t ↦ by
+    rw [coe_timeMeasure]
+    exact AddCircle.measurePreserving_translationFlow _ t
+
 /-- **Check.** The time measure of a periodic orbit of period `p` has the lower Gibbs property for
 every continuous potential at every scale `ε > 0`. The Bowen balls are arcs of mass at least
 `min p ε / p`. -/
 theorem hasLowerGibbsProperty_translationFlow (F : C(AddCircle p, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     HasLowerGibbsProperty (AddCircle.translationFlow p) F (timeMeasure p) ε
       (p / min p ε * Real.exp (2 * p * ‖F‖)) where
-  mem_flowInvariantProbabilities := by
-    refine mem_flowInvariantProbabilities.2 fun t ↦ ?_
-    rw [coe_timeMeasure]
-    exact AddCircle.measurePreserving_translationFlow _ t
+  mem_flowInvariantProbabilities := timeMeasure_mem_flowInvariantProbabilities
   pressure_ne_top := by
     rw [flowTopologicalPressure_translationFlow]
     exact EReal.coe_ne_top _

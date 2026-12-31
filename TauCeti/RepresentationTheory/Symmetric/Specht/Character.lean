@@ -13,13 +13,14 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 /-!
 # The integer character of a Specht module, and the character table of `Sₙ`
 
-The Specht module `S^μ` is a representation of `Sₙ` over `ℚ`, so its character
-`(spechtModule μ).character` takes values in `ℚ`. Those values are in fact **integers**: a
-character value at an element of finite order is an algebraic integer, and a rational algebraic
-integer is an integer. That refinement is what this file records, as
-`TauCeti.spechtChar μ : Equiv.Perm (Fin n) → ℤ`, together with the cast
-`TauCeti.spechtChar_cast` back to the rational character; integrality is a theorem, not part of
-the definition.
+The ordinary character of the rational Specht module `S^μ` takes **integer** values: a character
+value at an element of finite order is an algebraic integer, and a rational algebraic integer is
+an integer. We record it as `TauCeti.spechtChar μ : Equiv.Perm (Fin n) → ℤ`.
+
+Over any commutative ring `R`, casting this integer into `R` gives the trace of the permutation
+on the Specht module constructed over `R` (`TauCeti.spechtChar_cast`). Indeed, the expansion of
+a relabelled standard polytabloid in the integral standard basis maps to its expansion over `R`.
+Taking `R = ℚ` first identifies the integral trace with the ordinary character.
 
 A character is a class function, and the conjugacy classes of `Sₙ` are the partitions of `n`
 (`TauCeti.partitionEquivConjClasses`), so `spechtChar μ` descends to a function of a partition
@@ -51,8 +52,12 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
 
 * `TauCeti.character_spechtModule_apply`: the character of the partition-indexed `S^μ` is that of
   the diagram-indexed Specht module of `YoungDiagram.ofPartition μ`.
-* `TauCeti.spechtChar_cast`: the integer character casts to the rational character of `S^μ`.
+* `TauCeti.spechtChar_cast`: the integer character casts to the character of `S^μ` over any
+  commutative ring.
+* `Nat.Partition.character_spechtModule_intCast`: over a field the bundled `FDRep.character`
+  simplifies to the same cast.
 * `TauCeti.spechtChar_eq_of_partition_eq`: it depends only on the cycle type.
+* `TauCeti.spechtChar_inv`: it takes the same value at a permutation and at its inverse.
 * `TauCeti.spechtChar_one`: the value at the identity is the degree `dim_ℚ S^μ`.
 * `TauCeti.spechtChar_one_eq_finrank`: this ordinary degree is the rank of `S^μ` over any
   nontrivial commutative ring.
@@ -62,8 +67,8 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
 * `TauCeti.spechtChar_shapePartition`: the character of the Specht module of a Young diagram `D`
   is `χ^μ` for the shape partition `μ` of `D`.
 * `TauCeti.spechtChar_eq_value`: the character is read off the character table.
-* `TauCeti.intCast_symmetricCharacterTable_apply`: conversely the table recovers the rational
-  character, so no information is lost in passing to `ℤ`.
+* `TauCeti.intCast_symmetricCharacterTable_apply`: the table recovers the character over any
+  commutative ring.
 * `TauCeti.symmetricCharacterTable_one`: the column of the identity class holds the degrees.
 
 ## References
@@ -78,34 +83,74 @@ namespace TauCeti
 
 open Module
 
-variable {n : ℕ}
+variable {n : ℕ} {R : Type*} [CommRing R]
 
 /-- **The character of `S^μ` is the character of the diagram-indexed Specht module**
-`TauCeti.spechtSubrepresentation (YoungDiagram.ofPartition μ)`, read through the identification of
-`Sₙ` with the permutations of the `(YoungDiagram.ofPartition μ).card = n` cells. -/
+`TauCeti.spechtSubrepresentation (YoungDiagram.ofPartition μ)`. The permutation of tableau labels
+in `Fin n` is transported to `Fin (YoungDiagram.ofPartition μ).card` by `finCongr`. -/
 theorem character_spechtModule_apply (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
-    (spechtModule (R := ℚ) μ).character σ =
-      (spechtSubrepresentation (R := ℚ) (YoungDiagram.ofPartition μ)).toRepresentation.character
+    Representation.character (spechtModule (R := R) μ).ρ σ =
+      (spechtSubrepresentation (R := R) (YoungDiagram.ofPartition μ)).toRepresentation.character
         ((finCongr (YoungDiagram.card_ofPartition μ).symm).permCongr σ) :=
   (rfl)
 
 /-! ## The integer character -/
 
-/-- **The integer character `χ^μ` of the Specht module** `S^μ`. The character of `S^μ` takes
-rational values, and those values are integers (`FDRep.intCharacter`); this is the
-integer-valued refinement, related to the rational character by `TauCeti.spechtChar_cast`. -/
+/-- **The integer character `χ^μ` of the Specht module** `S^μ`. This is the integer-valued
+refinement of the rational character (`FDRep.intCharacter`), related to the trace over each
+commutative ring by `TauCeti.spechtChar_cast`. -/
 noncomputable def spechtChar (μ : n.Partition) : Equiv.Perm (Fin n) → ℤ :=
   FDRep.intCharacter (spechtModule (R := ℚ) μ)
 
 theorem spechtChar_def (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     spechtChar μ σ = FDRep.intCharacter (spechtModule (R := ℚ) μ) σ := (rfl)
 
-/-- **The integer character of `S^μ` casts to its rational character.** This is the whole content
-of `TauCeti.spechtChar`: the character of a Specht module is integer-valued. -/
-@[simp]
+open YoungTableau in
+/-- The trace of relabelling in the standard polytabloid basis is obtained by casting the
+corresponding integral trace. -/
+private theorem intCast_character_spechtSubrepresentation (D : YoungDiagram)
+    (σ : Equiv.Perm (Fin D.card)) :
+    ((spechtSubrepresentation (R := ℤ) D).toRepresentation.character σ : R) =
+      (spechtSubrepresentation (R := R) D).toRepresentation.character σ := by
+  let b := standardPolytabloidBasis (R := ℤ) D
+  let c := standardPolytabloidBasis (R := R) D
+  rw [Representation.character, Representation.character, LinearMap.trace_eq_matrix_trace ℤ b,
+    LinearMap.trace_eq_matrix_trace R c, Matrix.trace, Matrix.trace, Int.cast_sum]
+  refine Finset.sum_congr rfl fun T _ => ?_
+  simp only [Matrix.diag_apply, LinearMap.toMatrix_apply]
+  let v := (spechtSubrepresentation (R := ℤ) D).toRepresentation σ (b T)
+  -- Cast the expansion in the ambient tabloid module: the relabelled tableau need not be standard.
+  have h : (spechtSubrepresentation (R := R) D).toRepresentation σ (c T) =
+      ∑ S, (b.repr v S : R) • c S := by
+    have hℤ := (b.sum_repr v).symm
+    simp only [v, b, c, Subrepresentation.toRepresentation_apply_coe, Submodule.coe_sum,
+      Submodule.coe_smul, coe_standardPolytabloidBasis] at hℤ ⊢
+    rw [← polytabloid_relabel] at hℤ ⊢
+    simpa only [map_sum, map_zsmul, monoidAlgebraScalarMap_polytabloid, Int.cast_smul_eq_zsmul]
+      using congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
+  rw [h]
+  exact (congrFun (c.repr_sum_self (fun S => (b.repr v S : R))) T).symm
+
+-- Simplify the character before `FDRep.of_ρ'` unfolds the action of `spechtModule`.
+/-- **The integer character of `S^μ` casts to the trace on `S^μ` over `R`.** Simplification
+reads this backwards, reducing native characters to casts of the ordinary character. -/
+@[simp↓ ←]
 theorem spechtChar_cast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
-    (spechtChar μ σ : ℚ) = (spechtModule (R := ℚ) μ).character σ := by
-  rw [spechtChar_def, FDRep.intCharacter_cast]
+    (spechtChar μ σ : R) = Representation.character (spechtModule (R := R) μ).ρ σ := by
+  rw [character_spechtModule_apply, ← intCast_character_spechtSubrepresentation]
+  refine congrArg (Int.cast : ℤ → R) (Int.cast_injective (α := ℚ) ?_)
+  rw [spechtChar_def, FDRep.intCharacter_cast, ← FDRep.character_ρ,
+    character_spechtModule_apply, intCast_character_spechtSubrepresentation]
+
+-- Match the applied character before `FDRep.character_of` rewrites the underlying function.
+/-- Over a field, the bundled character of the Specht module is the cast of its ordinary
+integer character. This gives `FDRep.character` the same normal form as `Representation.character`
+in `TauCeti.spechtChar_cast`. -/
+@[simp↓]
+theorem _root_.Nat.Partition.character_spechtModule_intCast {K : Type*} [Field K]
+    (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
+    (spechtModule (R := K) μ).character σ = (spechtChar μ σ : K) := by
+  rw [← FDRep.character_ρ, ← spechtChar_cast]
 
 /-- **The integer character is a class function.** -/
 @[simp]
@@ -117,6 +162,13 @@ theorem spechtChar_conj (μ : n.Partition) (σ τ : Equiv.Perm (Fin n)) :
 theorem spechtChar_eq_of_isConj (μ : n.Partition) {σ τ : Equiv.Perm (Fin n)} (h : IsConj σ τ) :
     spechtChar μ σ = spechtChar μ τ :=
   FDRep.intCharacter_eq_of_isConj (spechtModule (R := ℚ) μ) h
+
+/-- A permutation is conjugate to its inverse, so the integer character takes the same value at
+both. -/
+@[simp]
+theorem spechtChar_inv (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
+    spechtChar μ σ⁻¹ = spechtChar μ σ :=
+  spechtChar_eq_of_isConj μ (Equiv.Perm.isConj_iff_cycleType_eq.mpr σ.cycleType_inv)
 
 /-- **The integer character depends only on the cycle type**, two permutations of `Fin n` being
 conjugate exactly when they have the same partition. -/
@@ -151,23 +203,19 @@ theorem _root_.Representation.finiteDimensional_of_character_one_eq_spechtChar_o
   ρ.finiteDimensional_of_character_ne_zero
     (h.trans_ne (Int.cast_ne_zero.mpr (spechtChar_one_pos μ).ne'))
 
-/-- **The character of the Specht module of a diagram**: for a Young diagram `D`, the character of
-`TauCeti.spechtSubrepresentation D`, a representation of the permutations of its `D.card` cells,
-is the integer character of the Specht module of the shape partition of `D`.  This is
-`TauCeti.character_spechtModule_apply` with the transport along
-`YoungDiagram.ofPartition (shapePartition D) = D` removed, which is what lets results about the
-diagram-indexed Specht modules be read against `χ^μ`. -/
+-- As above, match the character before simplification of the underlying submodule.
+/-- **The character of the Specht module of a diagram.** The action on
+`TauCeti.spechtSubrepresentation D` relabels tableau entries in `Fin D.card`. Its trace is the
+integer character of the shape partition of `D` cast into `R`. -/
+@[simp↓ ←]
 theorem spechtChar_shapePartition (D : YoungDiagram) (σ : Equiv.Perm (Fin D.card)) :
-    (spechtChar (shapePartition D) σ : ℚ) =
-      (spechtSubrepresentation (R := ℚ) D).toRepresentation.character σ := by
-  rw [spechtChar_cast, character_spechtModule_apply]
-  -- transport along an equality of diagrams is the identity once the equality is `rfl`
-  suffices h : ∀ (D' : YoungDiagram), D' = D → ∀ (p : D.card = D'.card),
-      (spechtSubrepresentation (R := ℚ) D').toRepresentation.character ((finCongr p).permCongr σ) =
-        (spechtSubrepresentation (R := ℚ) D).toRepresentation.character σ from
-    h _ (ofPartition_shapePartition D) _
-  rintro D' rfl p
-  rw [finCongr_refl, Equiv.permCongr_def, Equiv.refl_symm, Equiv.refl_trans, Equiv.trans_refl]
+    (spechtChar (shapePartition D) σ : R) =
+      (spechtSubrepresentation (R := R) D).toRepresentation.character σ := by
+  rw [spechtChar_cast, FDRep.of_ρ']
+  let e := spechtSubrepresentationCongr (R := R) (ofPartition_shapePartition D)
+    (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
+  refine (congrFun (Representation.char_iso e) σ).trans ?_
+  simp
 
 /-! ## Descent to the conjugacy classes -/
 
@@ -231,12 +279,12 @@ noncomputable def symmetricCharacterTable (n : ℕ) : Matrix n.Partition n.Parti
 theorem symmetricCharacterTable_apply (μ ν : n.Partition) :
     symmetricCharacterTable n μ ν = spechtCharValue μ ν := (rfl)
 
-/-- **The character table recovers the rational characters of the Specht modules**, so passing from
-`ℚ` to `ℤ` and from permutations to cycle types loses nothing. -/
+/-- **The character table recovers the characters of the Specht modules over `R`** by casting
+the entry for the cycle type of the permutation. -/
 theorem intCast_symmetricCharacterTable_apply (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     ((symmetricCharacterTable n μ
-        ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) : ℤ) : ℚ) =
-      (spechtModule (R := ℚ) μ).character σ := by
+        ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) : ℤ) : R) =
+      Representation.character (spechtModule (R := R) μ).ρ σ := by
   rw [symmetricCharacterTable_apply, ← spechtChar_eq_value, spechtChar_cast]
 
 /-- **The column of the identity holds the degrees** `dim_ℚ S^μ`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.RandomSums.Norm.Map
+import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Finite coefficient spaces for product laws
@@ -20,6 +21,12 @@ norm of the coefficients. For sign-symmetric laws with finite nonzero scalar mom
 `1 ≤ p ≤ ∞`, `TauCeti.finiteCoefficientEquiv`
 identifies this space linearly with all vector tuples. These finite spaces provide domains
 and codomains for diagonal operators on random sums without requiring complete vector spaces.
+
+On an arbitrary probability space, the coefficient norm `TauCeti.jointSumNorm` of finitely many
+members of an independent family with a common law `ν` is `ν.lawNorm`
+(`ProbabilityTheory.iIndepFun.jointSumNorm_comp_eq_lawNorm`), and for the conjugated coordinates it
+is the random-sum norm of the conjugate law `ν.map star`
+(`ProbabilityTheory.iIndepFun.jointSumNorm_conj_comp_eq_lawNorm`).
 
 For an array of vectors, `TauCeti.finiteCoefficientProdEquiv` identifies the finite span
 of sums with independent entries with the iterated space obtained by synthesizing each
@@ -35,7 +42,32 @@ or a nonzero moment, the norm of iterated synthesis is the double random norm by
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal ComplexConjugate
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω ι κ 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [Fintype κ]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
+
+/-- The coefficient sums of finitely many members `a (e k)` of an independent family with common law
+`ν` have the norm `ν.lawNorm`, at every exponent. -/
+theorem jointSumNorm_comp_eq_lawNorm [OpensMeasurableSpace 𝕜] (hi : iIndepFun a μ) {e : κ → ι}
+    (he : Function.Injective e) (ha : ∀ k, HasLaw (a (e k)) ν μ) (q : ℝ≥0∞) (x : κ → X) :
+    TauCeti.jointSumNorm (fun k ↦ a (e k)) q μ x = ν.lawNorm q x := by
+  rw [TauCeti.jointSumNorm_def]
+  exact (hi.precomp he).eLpNorm_sum_smul_eq_lawNorm ha q x
+
+/-- The coefficient sums of the conjugates of finitely many members `a (e k)` of an independent
+family with common law `ν` have the random-sum norm of the conjugate law `ν.map star`, at every
+exponent. -/
+theorem jointSumNorm_conj_comp_eq_lawNorm [BorelSpace 𝕜] (hi : iIndepFun a μ) {e : κ → ι}
+    (he : Function.Injective e) (ha : ∀ k, HasLaw (a (e k)) ν μ) (q : ℝ≥0∞) (x : κ → X) :
+    TauCeti.jointSumNorm (fun k ω ↦ conj (a (e k) ω)) q μ x = (ν.map star).lawNorm q x := by
+  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  exact jointSumNorm_comp_eq_lawNorm (a := fun i ω ↦ star (a i ω)) (hi.comp _ fun _ ↦ hs) he
+    (fun k ↦ (show HasLaw star (ν.map star) ν from ⟨hs.aemeasurable, rfl⟩).comp (ha k)) q x
+
+end ProbabilityTheory.iIndepFun
 
 namespace TauCeti
 
@@ -135,7 +167,7 @@ theorem continuous_finiteCoefficientEquiv_symm (hν : MemLp id p ν) (h0 : eLpNo
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
   let e : Unit ↪ ι := ⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩
   have h := lawNorm_comp_embedding_le (ν := ν) (p := p) Fact.out e x
-  rw [lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
+  rw [aestronglyMeasurable_id.lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
   rw [le_inv_mul_iff₀ (ENNReal.toReal_pos h0 hν.eLpNorm_ne_top)]
   have he : e () = i := rfl
   simpa only [ENNReal.toReal_mul, toReal_eNorm, Function.comp_apply, he] using

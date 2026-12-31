@@ -31,6 +31,11 @@ the derivative of `f` at the value *after* the change, and convexity gives
 exact chain rule would also involve the left limits of `n` and, on an index with gaps, its values
 at predecessors.
 
+If `f` is moreover nonnegative and nondecreasing, the inequality can be written with nonnegative
+integrals (`ConvexOn.ofReal_add_setLIntegral_deriv_stieltjesMeasureOfMono_le`):
+
+`f (n t) + ∫⁻_{(s, t]} f' (n u) db(u) ≤ f (n s) + ∫⁻_{(s, t]} f' (n u) da(u)`.
+
 The inequality holds on every index on which `TauCeti.stieltjesMeasureOfMono` has its usual masses.
 In particular, the index may have gaps: on `ℕ`, the inequality is the sum of the inequalities
 `f (n (k + 1)) - f (n k) ≤ f' (n (k + 1)) * (n (k + 1) - n k)`.
@@ -210,6 +215,19 @@ private lemma sub_le_setIntegral_add_of_forall_sub_le {f : ℝ → ℝ} (ha : Mo
   · exact hwU.2.not_ge hPc
   · exact hw h' hwU
 
+omit [CompactIccSpace R] in
+/-- A continuous function of `a - b` is integrable on `(s, t]` for the Stieltjes measure of a
+monotone function, because `a - b` is bounded there. -/
+private lemma integrableOn_comp_sub {g : ℝ → ℝ} (hg : Continuous g) (ha : Monotone a)
+    (hb : Monotone b) (c : R → ℝ) (s t : R) :
+    IntegrableOn (fun u ↦ g (a u - b u)) (Ioc s t) (stieltjesMeasureOfMono c) := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := a s - b t) (b := a t - b s)).exists_bound_of_continuousOn
+    hg.continuousOn
+  refine Measure.integrableOn_of_bounded (M := C) (stieltjesMeasureOfMono_Ioc_ne_top _ _ _)
+    (hg.measurable.comp (ha.measurable.sub hb.measurable)).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioc).mono fun u hu ↦ hC _ ?_)
+  exact ⟨sub_le_sub (ha hu.1.le) (hb hu.2), sub_le_sub (ha hu.2) (hb hu.1.le)⟩
+
 /-- **Convexity inequality for Stieltjes measures.** Let `a` and `b` be monotone right-continuous
 functions and let `f` be a convex function of class `C¹`. Then the increment of `f ∘ (a - b)` over
 `(s, t]` is at most the integral of `f' ∘ (a - b)` over `(s, t]` against `da - db`. The derivative
@@ -226,15 +244,6 @@ theorem ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono {f : ℝ → �
     have h := hf.add_rightDeriv_mul_sub_le (x := y) (y := x) (by simp) (mem_univ x)
     rw [(hdiff y).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi y)] at h
     linarith
-  have hmeas : Measurable fun u ↦ deriv f (a u - b u) :=
-    hderiv.measurable.comp (ha.measurable.sub hb.measurable)
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := a s - b t) (b := a t - b s)).exists_bound_of_continuousOn
-    hderiv.continuousOn
-  have hint {c : R → ℝ} (hc : Monotone c) (hc_rc : IsRightContinuous c) :
-      IntegrableOn (fun u ↦ deriv f (a u - b u)) (Ioc s t) (stieltjesMeasureOfMono c) := by
-    refine Measure.integrableOn_of_bounded (M := C) (by simp [hc.stieltjesMeasureOfMono_Ioc hc_rc])
-      hmeas.aestronglyMeasurable ((ae_restrict_mem measurableSet_Ioc).mono fun u hu ↦ hC _ ?_)
-    exact ⟨sub_le_sub (ha hu.1.le) (hb hu.2), sub_le_sub (ha hu.2) (hb hu.1.le)⟩
   have hrc : IsRightContinuous fun u ↦ deriv f (a u - b u) := fun u ↦
     hderiv.continuousAt.comp_continuousWithinAt ((ha_rc u).sub (hb_rc u))
   -- The error `ε * V`, with `V` the total mass of `(s, t]`, is arbitrarily small.
@@ -242,7 +251,34 @@ theorem ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono {f : ℝ → �
   have hV0 : 0 ≤ V := add_nonneg (sub_nonneg.2 (ha hst)) (sub_nonneg.2 (hb hst))
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hmain := sub_le_setIntegral_add_of_forall_sub_le ha ha_rc hb hb_rc hst hrc
-    (fun _ _ ↦ hsub _ _) (hint ha ha_rc) (hint hb hb_rc) (ε := ε / (V + 1)) (by positivity)
+    (fun _ _ ↦ hsub _ _) (integrableOn_comp_sub hderiv ha hb a s t)
+    (integrableOn_comp_sub hderiv ha hb b s t) (ε := ε / (V + 1)) (by positivity)
   refine hmain.trans (add_le_add_right ?_ _)
   rw [← hV, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith
+
+/-- **Convexity inequality for Stieltjes measures, for nonnegative integrals.** Let `a` and `b` be
+monotone right-continuous functions and let `f` be a nonnegative nondecreasing convex function of
+class `C¹`. Then `f ∘ (a - b)` at `t`, plus the integral of `f' ∘ (a - b)` over `(s, t]` for `db`,
+is at most `f ∘ (a - b)` at `s`, plus the integral of `f' ∘ (a - b)` over `(s, t]` for `da`. -/
+theorem ConvexOn.ofReal_add_setLIntegral_deriv_stieltjesMeasureOfMono_le {f : ℝ → ℝ}
+    (hf : ConvexOn ℝ univ f) (hf' : ContDiff ℝ 1 f) (hf_mono : Monotone f)
+    (hf_nonneg : ∀ x, 0 ≤ f x) (ha : Monotone a) (ha_rc : IsRightContinuous a)
+    (hb : Monotone b) (hb_rc : IsRightContinuous b) (hst : s ≤ t) :
+    ENNReal.ofReal (f (a t - b t))
+        + ∫⁻ u in Ioc s t, ENNReal.ofReal (deriv f (a u - b u)) ∂stieltjesMeasureOfMono b
+      ≤ ENNReal.ofReal (f (a s - b s))
+        + ∫⁻ u in Ioc s t, ENNReal.ofReal (deriv f (a u - b u)) ∂stieltjesMeasureOfMono a := by
+  have h_eq (c : R → ℝ) :
+      ∫⁻ u in Ioc s t, ENNReal.ofReal (deriv f (a u - b u)) ∂stieltjesMeasureOfMono c
+        = ENNReal.ofReal (∫ u in Ioc s t, deriv f (a u - b u) ∂stieltjesMeasureOfMono c) :=
+    (ofReal_integral_eq_lintegral_ofReal
+      (integrableOn_comp_sub hf'.continuous_deriv_one ha hb c s t)
+      (ae_of_all _ fun _ ↦ hf_mono.deriv_nonneg)).symm
+  have h_nonneg (c : R → ℝ) :
+      0 ≤ ∫ u in Ioc s t, deriv f (a u - b u) ∂stieltjesMeasureOfMono c :=
+    integral_nonneg fun _ ↦ hf_mono.deriv_nonneg
+  rw [h_eq, h_eq, ← ENNReal.ofReal_add (hf_nonneg _) (h_nonneg b),
+    ← ENNReal.ofReal_add (hf_nonneg _) (h_nonneg a)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  linarith [hf.sub_le_setIntegral_deriv_stieltjesMeasureOfMono hf' ha ha_rc hb hb_rc hst]

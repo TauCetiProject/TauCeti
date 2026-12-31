@@ -22,14 +22,15 @@ import TauCeti.RingTheory.Binomial
 
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
-`t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `x ↦ β x + √(x² + p)`,
-`t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as
-smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex with explicit first two
-derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
-profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
-Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule `d√f = (2 √f)⁻¹ df` for every
-real function `f` on a real normed space. The elementary square-root bounds, identities and
-limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
+`t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `t ↦ √(a + 2 t b + t² c)` at
+`0`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
+that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex
+with explicit first two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most
+`|δ|`, that the radial profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)`
+is `C^k`, and the Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule
+`d√f = (2 √f)⁻¹ df` for every real function `f` on a real normed space. The elementary
+square-root bounds, identities and limits that need no `rpow`, `π`, or calculus are in
+`TauCeti.Analysis.Real.Sqrt`.
 
 ## Main results
 
@@ -43,6 +44,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.hasDerivAt_sqrt_one_sub_sq_pow`: the derivative of `t ↦ √(1 - t²)^m` on `(-1, 1)`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
+* `Real.hasDerivAt_sqrt_quadratic`: the derivative `b / √a` at `0` of `t ↦ √(a + 2 t b + t² c)`,
+  where `b = 0` and `c ≤ 0` if `a = 0`.
 * `HasDerivAt.sqrt_sq_add_sq`: if `f` and `g` have derivatives `f'` and `g'` at `x` and
   `f(x)² + g(x)² ≠ 0`, then `t ↦ √(f(t)² + g(t)²)` has derivative
   `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`.
@@ -180,6 +183,26 @@ theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
     HasDerivAt (fun x : ℝ ↦ √(x ^ 2 + p)) (t / √(t ^ 2 + p)) t :=
   (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
     (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
+
+/-- The derivative at `0` of `t ↦ √(a + 2 t b + t² c)` is `b / √a`, provided `b = 0` and `c ≤ 0`
+when `a = 0`. Where `a < 0` the function vanishes near `0`, matching the junk value `b / √a = 0`;
+where `a = 0` the hypothesis makes it vanish identically. -/
+theorem hasDerivAt_sqrt_quadratic {a b c : ℝ} (h : a = 0 → b = 0 ∧ c ≤ 0) :
+    HasDerivAt (fun t : ℝ ↦ √(a + 2 * t * b + t ^ 2 * c)) (b / √a) 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · obtain ⟨rfl, hc⟩ := h rfl
+    have h0 : (fun t : ℝ ↦ √(0 + 2 * t * 0 + t ^ 2 * c)) = fun _ ↦ 0 := funext fun t ↦ by
+      simpa using sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg t) hc)
+    rw [h0, sqrt_zero, zero_div]
+    exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · have h1 : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b) (2 * b) 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).const_mul 2).mul_const b).const_add a
+    have h2 : HasDerivAt (fun t : ℝ ↦ t ^ 2 * c) 0 0 := by
+      simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const c
+    have hd : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b + t ^ 2 * c) (2 * b) 0 := by
+      simpa using h1.fun_add h2
+    refine (hd.sqrt (by simpa using ha)).congr_deriv ?_
+    simp [mul_div_mul_left _ _ (two_ne_zero' ℝ)]
 
 /-- If `f` and `g` have derivatives `f'` and `g'` at `x` and `f(x)² + g(x)² ≠ 0`, then
 `t ↦ √(f(t)² + g(t)²)` has derivative `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`. -/
