@@ -98,6 +98,10 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm`, and
     `TauCeti.injective_fderiv_comp_extChartAt_symm_iff`: identify `mvfderiv` with the Fréchet
     derivative of the coordinate expression and transfer zeros, range, and injectivity.
+  - `MDifferentiableAt.hasFDerivAt_comp_comp_extChartAt_symm` and
+    `MDifferentiableAt.mfderiv_comp_eq_fderiv_comp_fderiv_extChartAt`: the chain rule for a map of
+    manifolds followed by a map into a normed space, factored through an extended chart of the
+    middle manifold, at any point of the charts and for `mfderiv` at their centres.
 -/
 
 public section
@@ -789,6 +793,49 @@ theorem injective_fderiv_comp_extChartAt_symm_iff :
   exact (tangentSpaceCastModel I x).injective (h (by simpa using huw))
 
 end TauCeti
+
+/-- **The chain rule in preferred charts.** Let `g : M → M'` be differentiable at the point
+`(extChartAt I x).symm z` of the source of the extended chart at `x`, whose image under `g` lies in
+the source of the extended chart at `y`, and let `f` be a map from `M'` to a normed space whose
+coordinate expression in the chart at `y` is differentiable at that image. Then `f ∘ g`, read in the
+chart at `x`, has at `z` the composite of the derivatives of the coordinate expressions of `f` and
+of `g` as derivative. The points need not be the centres of the charts. -/
+theorem MDifferentiableAt.hasFDerivAt_comp_comp_extChartAt_symm [IsManifold I 1 M]
+    [IsManifold I' 1 M'] {g : M → M'} {f : M' → F} {x : M} {y : M'} {z : E}
+    (hg : MDifferentiableAt I I' g ((extChartAt I x).symm z)) (hz : z ∈ (extChartAt I x).target)
+    (hy : g ((extChartAt I x).symm z) ∈ (extChartAt I' y).source)
+    (hf : DifferentiableAt 𝕜 (f ∘ (extChartAt I' y).symm)
+      (extChartAt I' y (g ((extChartAt I x).symm z)))) :
+    HasFDerivAt (f ∘ g ∘ (extChartAt I x).symm)
+      (fderiv 𝕜 (f ∘ (extChartAt I' y).symm) (extChartAt I' y (g ((extChartAt I x).symm z))) ∘L
+        fderiv 𝕜 (extChartAt I' y ∘ g ∘ (extChartAt I x).symm) z) z := by
+  have hψ : MDifferentiableAt I' 𝓘(𝕜, E') (extChartAt I' y) (g ((extChartAt I x).symm z)) :=
+    mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I'])
+  have hψg : DifferentiableAt 𝕜 (extChartAt I' y ∘ g ∘ (extChartAt I x).symm) z := by
+    have h := (hψ.comp _ hg).differentiableAt_comp_extChartAt_symm_of_mem_source
+      ((extChartAt I x).map_target hz)
+    rwa [(extChartAt I x).right_inv hz] at h
+  have hcont : ContinuousAt (g ∘ (extChartAt I x).symm) z :=
+    hg.continuousAt.comp
+      ((continuousOn_extChartAt_symm x).continuousAt ((isOpen_extChartAt_target x).mem_nhds hz))
+  refine (hf.hasFDerivAt.comp z hψg.hasFDerivAt).congr_of_eventuallyEq ?_
+  filter_upwards [hcont.preimage_mem_nhds ((isOpen_extChartAt_source y).mem_nhds hy)] with w hw
+  exact congrArg f ((extChartAt I' y).left_inv hw).symm
+
+/-- On boundaryless manifolds, the derivative at `x` of the composite of `g : M → M'` with a map `f`
+into a normed space is the composite of the derivatives of the coordinate expressions of `f` and `g`
+in the extended charts at `x` and `g x`. -/
+theorem MDifferentiableAt.mfderiv_comp_eq_fderiv_comp_fderiv_extChartAt [I'.Boundaryless]
+    {g : M → M'} {f : M' → F} {x : M} (hf : MDifferentiableAt I' 𝓘(𝕜, F) f (g x))
+    (hg : MDifferentiableAt I I' g x) :
+    mfderiv I 𝓘(𝕜, F) (f ∘ g) x =
+      fderiv 𝕜 (f ∘ (extChartAt I' (g x)).symm) (extChartAt I' (g x) (g x)) ∘L
+        fderiv 𝕜 (extChartAt I' (g x) ∘ g ∘ (extChartAt I x).symm) (extChartAt I x x) := by
+  rw [mfderiv_comp x hf hg, hf.mfderiv_eq_fderiv_extChartAt_conj rfl,
+    hg.mfderiv_eq_fderiv_extChartAt_conj rfl, extChartAt_model_space_eq_id]
+  -- The chart of the normed space `F` is now the identity, and the tangent spaces are by definition
+  -- the model spaces.
+  rfl
 
 end NormedTarget
 

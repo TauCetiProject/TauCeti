@@ -15,6 +15,8 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Process.Adapted
+import TauCeti.Probability.Process.Filtration.RightCont
 
 /-!
 # Martingale closure properties, division by a process, norms, and submartingale bounds
@@ -81,7 +83,9 @@ also when the codomain is not complete (`MeasureTheory.Martingale.integrable'`).
 Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
-`MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
+`MeasureTheory.Submartingale.comp`). On a partially ordered time index, subtracting an integrable
+random variable known just after `t` from a submartingale gives a submartingale at the times after
+`t` (`MeasureTheory.Submartingale.sub_const_Ioi`). The norm of a Banach-valued
 martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
 Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
 an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
@@ -103,7 +107,11 @@ norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 (`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`), and for
 `p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_monotone`).
 If two processes differ by a martingale and the first has strongly measurable values, so does the
-second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`).
+second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`). If `N` is adapted and `‖N‖² - A` is
+a martingale, then `A` is adapted
+(`MeasureTheory.StronglyAdapted.adapted_of_martingale_norm_sq_sub`).
+A Banach-valued martingale minus its value at the least time is a martingale
+(`MeasureTheory.Martingale.sub_bot`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -111,9 +119,9 @@ Shorter increments with the same starting date inherit deterministic norm bounds
 inherit Lᵖ integrability for `p ≥ 1` from the containing increment
 (`MeasureTheory.Martingale.memLp_sub_of_le`).
 Nonnegative submartingale values inherit Lᵖ
-integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`), and
-their norms have nondecreasing set integrals over earlier events
-(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`).
+integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`). The `L¹`
+norm of a real submartingale at a time where its expectation is nonnegative is at most twice its
+`L¹` norm at any later time (`MeasureTheory.Submartingale.integral_norm_le_two_mul`).
 
 If `V / N` is a martingale under `Q` for a real process `N`, then `V` is recovered from its value
 at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does not vanish
@@ -204,6 +212,23 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
+
+/-- A submartingale minus an integrable random variable known just after `t`, that is, measurable
+for the right-continuous filtration at `t`, is a submartingale at the times after `t`. -/
+theorem Submartingale.sub_const_Ioi {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [PartialOrder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
+    [AddLeftMono E] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} {t : ι}
+    {Z : Ω → E} (hX : Submartingale X ℱ μ) (hZ : StronglyMeasurable[ℱ.rightCont t] Z)
+    (hZi : Integrable Z μ) :
+    Submartingale (fun s : Set.Ioi t ↦ X s - Z)
+      (ℱ.comp (Subtype.val_monotone (· ∈ Set.Ioi t))) μ := by
+  have hZm (s : Set.Ioi t) : StronglyMeasurable[ℱ s] Z :=
+    hZ.mono (ℱ.rightCont_le_of_lt s.property)
+  refine (hX.comp (Subtype.val_monotone (· ∈ Set.Ioi t))).sub_martingale
+    ⟨fun s ↦ ?_, fun {s u} _ ↦ ?_⟩
+  · rw [Filtration.comp_apply]
+    exact hZm s
+  · rw [Filtration.comp_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hZm s) hZi]
 
 /-- An adapted integrable process which is almost surely nondecreasing between any two dates is a
 submartingale. The process takes values in an ordered Banach space, for instance `ℝ`. -/
@@ -590,8 +615,16 @@ omit [CompleteSpace E] in
 /-- If two processes differ by a martingale and the first has strongly measurable values, then so
 does the second. Neither process needs to be adapted. -/
 theorem Martingale.stronglyMeasurable_of_sub {A B : ι → Ω → E} (hAB : Martingale (A - B) ℱ μ)
-    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) := by
-  simpa using (hA t).sub ((hAB.stronglyMeasurable t).mono (ℱ.le t))
+    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) :=
+  (hAB.stronglyAdapted.stronglyMeasurable_iff_of_sub t).1 (hA t)
+
+/-- If `N` is adapted and `‖N‖² - A` is a martingale, then `A` is adapted. -/
+theorem StronglyAdapted.adapted_of_martingale_norm_sq_sub {G : Type*} [SeminormedAddCommGroup G]
+    {N : ι → Ω → G} {A : ι → Ω → ℝ} (hN : StronglyAdapted ℱ N)
+    (hNA : Martingale (fun t ω ↦ ‖N t ω‖ ^ 2 - A t ω) ℱ μ) : Adapted ℱ A := fun t ↦ by
+  convert (((hN t).norm.pow 2).sub (hNA.stronglyAdapted t)).measurable using 1
+  ext ω
+  simp
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at
@@ -614,6 +647,12 @@ theorem Martingale.condExp_sub_ae_eq (hX : Martingale X ℱ μ) {s t u : ι}
       exact (hX.ae_eq_zero_of_not_sigmaFinite hs).symm
   exact (condExp_sub (hX.integrable u) (hX.integrable s) _).trans
     ((hX.condExp_ae_eq htu).sub hs)
+
+/-- A martingale minus its initial value is a martingale. No σ-finiteness is needed. -/
+theorem Martingale.sub_bot [OrderBot ι] (hX : Martingale X ℱ μ) :
+    Martingale (X - fun _ ↦ X ⊥) ℱ μ :=
+  ⟨fun t ↦ (hX.stronglyAdapted t).sub ((hX.stronglyAdapted ⊥).mono (ℱ.mono bot_le)),
+    fun hst ↦ hX.condExp_sub_ae_eq bot_le hst⟩
 
 /-- A martingale increment inherits Lᵖ integrability from an increment over a containing
 interval, for `p ≥ 1`. The initial value need only be integrable. -/
@@ -706,33 +745,6 @@ theorem Submartingale.integral_sum_indicator_sub_le [SigmaFiniteFiltration μ �
         Finset.sum_range_sub (fun k ↦ ∫ ω, Y (s k) ω ∂μ) n
     _ ≤ ∫ ω, Y t ω ∂μ - ∫ ω, Y r ω ∂μ := sub_le_sub (hmono ht) (hmono hr)
 
-/-- **Positive parts of a submartingale in set integrals.** On a σ-finite filtration, the
-nonnegative integral of the positive part of a real submartingale over a set measurable at time
-`i` does not decrease from time `i` to a later time `j`. -/
-theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
-    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
-    ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := by
-  have hpos := hY.pos
-  have h (k : ι) : ∫⁻ ω in s, ENNReal.ofReal (Y k ω) ∂μ = ENNReal.ofReal (∫ ω in s, Y⁺ k ω ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal (hpos.integrable k).integrableOn
-      (Eventually.of_forall fun ω ↦ posPart_nonneg (Y k ω))]
-    exact lintegral_congr fun ω ↦ by simp [posPart_def]
-  rw [h, h]
-  exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
-
-/-- **Norms of a nonnegative submartingale in set integrals.** On a σ-finite filtration, if a real
-submartingale is almost everywhere nonnegative at time `i`, then the nonnegative integral of its
-norm over a set measurable at time `i` does not decrease from time `i` to a later time `j`. -/
-theorem Submartingale.setLIntegral_eNorm_le [SigmaFiniteFiltration μ ℱ]
-    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (hnn : 0 ≤ᵐ[μ] Y i) {s : Set Ω}
-    (hs : MeasurableSet[ℱ i] s) :
-    ∫⁻ ω in s, ‖Y i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖Y j ω‖ₑ ∂μ := by
-  calc
-    _ = ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ :=
-      lintegral_congr_ae <| ae_restrict_of_ae <| hnn.mono fun ω h ↦ Real.eNorm_of_nonneg h
-    _ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := hY.setLIntegral_ofReal_le hij hs
-    _ ≤ _ := lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
-
 /-- A height known at an earlier date, paired with a later martingale increment by a continuous
 bilinear map, has integral zero. In the nonintegrable case or for an incomplete codomain, the
 integral is zero by convention. -/
@@ -794,6 +806,19 @@ theorem Submartingale.memLp_of_le (hY : Submartingale Y ℱ μ) {i j : ι} (hij 
     ((hY.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable
   filter_upwards [hpos, hY.ae_le_condExp hij] with ω hposω hω
   simpa only [Real.norm_eq_abs, abs_of_nonneg hposω] using hω
+
+/-- If the expectation of a real submartingale is nonnegative at time `i`, then its `L¹` norm at
+time `i` is at most twice its `L¹` norm at any later time. -/
+theorem Submartingale.integral_norm_le_two_mul (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
+    (h0 : 0 ≤ ∫ ω, Y i ω ∂μ) : ∫ ω, ‖Y i ω‖ ∂μ ≤ 2 * ∫ ω, ‖Y j ω‖ ∂μ := by
+  have hpos : ∫ ω, (Y⁺) i ω ∂μ ≤ ∫ ω, (Y⁺) j ω ∂μ :=
+    (integral_mono_ae (hY.pos.integrable i) integrable_condExp (hY.pos.ae_le_condExp hij)).trans
+      (integral_condExp_le_of_ae_nonneg (.of_forall fun ω ↦ posPart_nonneg (Y j) ω))
+  have hi := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable i)
+  have hj := integral_abs_eq_two_mul_integral_posPart_sub_integral (hY.integrable j)
+  have hle := (le_abs_self _).trans (abs_integral_le_integral_abs (f := Y j) (μ := μ))
+  simp only [Pi.posPart_apply, Real.norm_eq_abs] at hpos ⊢
+  linarith
 
 end NormAndMultipliers
 

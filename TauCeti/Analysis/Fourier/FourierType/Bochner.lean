@@ -195,7 +195,7 @@ Fourier bound `Aⱼ` at the exponents `(pⱼ, qⱼ)` with `pⱼ < ∞`, and let
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`. Then `[X₀, X₁]_θ` has the
 Fourier bound `A₀ ^ (1 - θ) A₁ ^ θ` at `(p, q)`. In particular, taking `qⱼ` conjugate to
 `pⱼ ≤ 2` shows that `[X₀, X₁]_θ` has Fourier type `p`. -/
-theorem fourierBound_complexMethodSpace [T2Space W] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+theorem fourierBound_complexMethodSpace {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (h₀ : FourierBound X₀ V p₀ q₀ A₀) (h₁ : FourierBound X₁ V p₁ q₁ A₁)
     (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)

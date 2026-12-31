@@ -67,6 +67,8 @@ affine form of Ferrand's pinching along the conductor. When that element is a no
   ambient conductor, so the ambient conductor is a common ideal of `A` and `B`.
 * `Subring.awayMap_subtype_bijective_of_mem_conductor`: for `t ∈ A` lying in `c(A, B)`, the map
   `A_t → B_t` is bijective.
+* `Subalgebra.comap_conductor_eq_colon` identifies the contraction of the ambient conductor
+  to the base ring with the colon ideal of the subalgebra by the whole algebra.
 * `TauCeti.Algebra.comap_conductor_range`: the conductor of `B` over `A` is the contraction of
   the ambient conductor of the image of `A`.
 * `TauCeti.Algebra.map_conductor`: conversely, the extension of the conductor of `B` over `A` to
@@ -209,6 +211,14 @@ theorem awayMap_subtype_bijective_of_mem_conductor (ht : (t : B) ∈ A.conductor
   exact IsLocalization.Away.map_bijective_of_mem_ideal S Q hker hrange ht
 
 end Subring
+
+/-- The contraction of the ambient conductor consists of the scalars taking all of
+the algebra into the subalgebra. -/
+theorem Subalgebra.comap_conductor_eq_colon {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (S : Subalgebra R B) :
+    S.toSubring.conductor.comap (algebraMap R B) = S.toSubmodule.colon Set.univ := by
+  ext r
+  simp [Submodule.mem_colon, Algebra.smul_def]
 
 namespace TauCeti.Algebra
 

@@ -9,17 +9,20 @@ public import Mathlib.Data.Set.Monotone
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 
+import Mathlib.Tactic.TypeStar
+
 /-!
 # Maps of abstract simplicial complexes
 
-This file bundles simplicial maps between pre-abstract simplicial complexes. A simplicial map is
-a map of ambient vertex types which sends every face to a face. The file supplies the identity,
-composition, restriction to subcomplexes, and extension to a larger complex, together with the
-connection to Mathlib's image complex `PreAbstractSimplicialComplex.map`. A simplicial map
-injective on the vertices of a cell sends it to an image cell of the same dimension
-(`AbstractSimplicialComplex.RealizationCell.map`); when the map is also increasing on those
-vertices, it carries the increasing enumeration and the deleted-vertex faces of the cell to those
-of the image cell.
+A simplicial map is a map of ambient vertex types which sends every face to a face. The file
+supplies the identity, composition, restriction to subcomplexes, and extension to a larger
+complex, together with the connection to Mathlib's image complex
+`PreAbstractSimplicialComplex.map`. A simplicial map that is increasing on the vertices of
+a cell carries its increasing enumeration and deleted-vertex faces to those of the image cell.
+
+Mutually inverse simplicial maps induce equivalences of ambient vertex types, cells of each
+dimension, and the vertices of corresponding cells. The cell equivalences respect identity,
+composition, and inversion.
 
 A simplicial map is non-degenerate (`PreAbstractSimplicialComplex.SimplicialMap.IsNondegenerate`)
 when it is injective on the vertices of every simplex, so that it collapses no simplex. This is
@@ -29,6 +32,21 @@ as for a fold. Non-degenerate maps are closed under composition and contain the 
 These maps are basic infrastructure for subdivision and geometric realization. We work with
 `PreAbstractSimplicialComplex`, since constructions such as links and elementary collapses
 naturally change the set of vertices represented by singleton faces.
+
+## Main declarations
+
+* `PreAbstractSimplicialComplex.SimplicialMap` is the bundled type of simplicial maps.
+* `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.vertexEquiv` gives the equivalence of
+  ambient vertex types induced by inverse simplicial maps. The lemmas `vertexEquiv_apply` and
+  `vertexEquiv_symm_apply` evaluate the forward and inverse maps.
+* `AbstractSimplicialComplex.RealizationCell.map` sends a cell to an image cell of the same
+  dimension when the map is injective on its vertices.
+* `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellEquiv` gives the equivalence of
+  cells in a fixed dimension. The lemmas `cellEquiv_apply` and `cellEquiv_symm_apply`
+  evaluate the forward and inverse maps. The lemmas `mem_cellEquiv_face` and
+  `mem_cellEquiv_symm_face` characterize membership in the corresponding cells.
+* `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellVertexEquiv` gives the equivalence
+  of the vertex subtypes of corresponding cells.
 -/
 
 public section
@@ -243,6 +261,38 @@ end PreAbstractSimplicialComplex
 namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
 variable {α β γ : Type*}
+
+section Vertices
+
+variable [DecidableEq α] [DecidableEq β]
+
+variable {K : _root_.PreAbstractSimplicialComplex α} {L : _root_.PreAbstractSimplicialComplex β}
+  (f : _root_.PreAbstractSimplicialComplex.SimplicialMap K L)
+  (g : _root_.PreAbstractSimplicialComplex.SimplicialMap L K)
+  (hgf : g.comp f = _root_.PreAbstractSimplicialComplex.SimplicialMap.id K)
+  (hfg : f.comp g = _root_.PreAbstractSimplicialComplex.SimplicialMap.id L)
+
+/-- Mutually inverse simplicial maps give an equivalence of the ambient vertex types. -/
+def vertexEquiv : α ≃ β where
+  toFun := f
+  invFun := g
+  left_inv x := by simpa using DFunLike.congr_fun hgf x
+  right_inv x := by simpa using DFunLike.congr_fun hfg x
+
+/-- The forward vertex equivalence evaluates to the forward simplicial map. -/
+@[simp]
+theorem vertexEquiv_apply (x : α) : vertexEquiv f g hgf hfg x = f x :=
+  (rfl)
+
+/-- The inverse vertex equivalence evaluates to the inverse simplicial map. -/
+@[simp]
+theorem vertexEquiv_symm_apply (x : β) : (vertexEquiv f g hgf hfg).symm x = g x :=
+  (rfl)
+
+end Vertices
+
+section Faces
+
 variable {K : _root_.PreAbstractSimplicialComplex α}
 variable {L : _root_.PreAbstractSimplicialComplex β}
 variable {M : _root_.PreAbstractSimplicialComplex γ}
@@ -301,6 +351,8 @@ theorem faceOrderHom_comp [DecidableEq β] [DecidableEq γ]
   apply OrderHom.ext
   funext σ
   exact faceOrderHom_comp_apply g f σ
+
+end Faces
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
@@ -415,3 +467,135 @@ theorem face_map (c : RealizationCell K (n + 1))
   rw [← image_vertexEmbedding ((c.face j).map f hj.injOn), h, image_vertexEmbedding]
 
 end AbstractSimplicialComplex.RealizationCell
+
+namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+
+variable {α β γ : Type*}
+
+section Cells
+
+open _root_.AbstractSimplicialComplex
+open _root_.PreAbstractSimplicialComplex
+open _root_.PreAbstractSimplicialComplex.SimplicialMap
+
+variable [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+
+variable {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
+  {M : AbstractSimplicialComplex γ}
+  (f : _root_.PreAbstractSimplicialComplex.SimplicialMap
+    K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+  (g : _root_.PreAbstractSimplicialComplex.SimplicialMap
+    L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+  (hgf : g.comp f = SimplicialMap.id K.toPreAbstractSimplicialComplex)
+  (hfg : f.comp g = SimplicialMap.id L.toPreAbstractSimplicialComplex)
+
+/-- Inverse simplicial maps give a dimension-preserving equivalence of cells.
+The equivalence sends each cell to the image of its underlying face. -/
+def cellEquiv (n : ℕ) : RealizationCell K n ≃ RealizationCell L n := by
+  have hf := injective_of_comp_eq_id f g hgf
+  have hg := injective_of_comp_eq_id g f hfg
+  exact
+    { toFun := fun c => c.map f hf.injOn
+      invFun := fun c => c.map g hg.injOn
+      left_inv := fun c => (c.map_map f hf.injOn g hg.injOn).trans (by
+        simp only [hgf, RealizationCell.map_id])
+      right_inv := fun c => (c.map_map g hg.injOn f hf.injOn).trans (by
+        simp only [hfg, RealizationCell.map_id]) }
+
+/-- The forward cell equivalence evaluates to the image cell under the simplicial map. -/
+theorem cellEquiv_apply {n : ℕ} (c : RealizationCell K n) :
+    cellEquiv f g hgf hfg n c = c.map f (injective_of_comp_eq_id f g hgf).injOn := by
+  unfold cellEquiv
+  rfl
+
+/-- The face of the image cell is the image of its vertices. -/
+@[simp]
+theorem cellEquiv_face {n : ℕ} (c : RealizationCell K n) :
+    (cellEquiv f g hgf hfg n c).val.val = c.val.val.image f := by
+  rw [cellEquiv_apply, RealizationCell.map_face, coe_faceOrderHom_apply]
+
+/-- An image vertex belongs to the image cell exactly when its preimage belongs to the cell. -/
+@[simp↓]
+theorem mem_cellEquiv_face {n : ℕ} (c : RealizationCell K n) (x : α) :
+    f x ∈ (cellEquiv f g hgf hfg n c).val.val ↔ x ∈ c.val.val := by
+  rw [cellEquiv_face, (injective_of_comp_eq_id f g hgf).mem_finset_image]
+
+/-- The ambient vertex equivalence restricts to the vertices of a cell and its image. -/
+def cellVertexEquiv {n : ℕ} (c : RealizationCell K n) :
+    ↥c.val.val ≃ ↥(cellEquiv f g hgf hfg n c).val.val :=
+  (vertexEquiv f g hgf hfg).subtypeEquiv fun x ↦ by
+    rw [vertexEquiv_apply, mem_cellEquiv_face]
+
+/-- Evaluation of the cell vertex equivalence on a vertex of the original cell. -/
+theorem cellVertexEquiv_apply {n : ℕ} (c : RealizationCell K n) (x : ↥c.val.val) :
+    cellVertexEquiv f g hgf hfg c x = ⟨f x, (mem_cellEquiv_face f g hgf hfg c x).2 x.property⟩ :=
+  Subtype.ext (vertexEquiv_apply f g hgf hfg x)
+
+/-- The underlying value of an image cell vertex is its image under the simplicial map. -/
+@[simp]
+theorem cellVertexEquiv_apply_val {n : ℕ} (c : RealizationCell K n) (x : ↥c.val.val) :
+    (cellVertexEquiv f g hgf hfg c x).val = f x :=
+  vertexEquiv_apply f g hgf hfg x
+
+/-- The underlying value of an inverse image cell vertex is its image under the inverse map. -/
+@[simp]
+theorem cellVertexEquiv_symm_apply_val {n : ℕ} (c : RealizationCell K n)
+    (x : ↥(cellEquiv f g hgf hfg n c).val.val) :
+    ((cellVertexEquiv f g hgf hfg c).symm x).val = g x :=
+  vertexEquiv_symm_apply f g hgf hfg x
+
+/-- The inverse cell equivalence is obtained by exchanging the two simplicial maps. -/
+theorem cellEquiv_symm (n : ℕ) :
+    (cellEquiv f g hgf hfg n).symm = cellEquiv g f hfg hgf n :=
+  -- The two cell maps swap when exchanging the simplicial maps. Proof irrelevance
+  -- identifies the remaining proof fields.
+  (rfl)
+
+/-- The inverse cell equivalence evaluates to the image cell under the inverse simplicial map. -/
+theorem cellEquiv_symm_apply {n : ℕ} (c : RealizationCell L n) :
+    (cellEquiv f g hgf hfg n).symm c = c.map g (injective_of_comp_eq_id g f hfg).injOn := by
+  rw [cellEquiv_symm, cellEquiv_apply]
+
+/-- The face of an inverse image cell is the image under the inverse vertex map. -/
+@[simp]
+theorem cellEquiv_symm_face {n : ℕ} (c : RealizationCell L n) :
+    ((cellEquiv f g hgf hfg n).symm c).val.val = c.val.val.image g := by
+  rw [cellEquiv_symm, cellEquiv_face]
+
+/-- The preimage of a vertex belongs to the inverse image cell exactly when the vertex belongs to
+the target cell. -/
+@[simp↓]
+theorem mem_cellEquiv_symm_face {n : ℕ} (c : RealizationCell L n) (x : β) :
+    g x ∈ ((cellEquiv f g hgf hfg n).symm c).val.val ↔ x ∈ c.val.val := by
+  rw [cellEquiv_symm, mem_cellEquiv_face]
+
+/-- The identity simplicial map fixes every cell. -/
+@[simp]
+theorem cellEquiv_id (n : ℕ) :
+    cellEquiv (SimplicialMap.id K.toPreAbstractSimplicialComplex)
+      (SimplicialMap.id K.toPreAbstractSimplicialComplex)
+      (id_comp _) (id_comp _) n = Equiv.refl (RealizationCell K n) :=
+  Equiv.ext fun c => by
+    rw [cellEquiv_apply, Equiv.refl_apply, RealizationCell.map_id]
+
+/-- Cell equivalences compose in the same order as the simplicial maps. -/
+theorem cellEquiv_comp
+    (f' : _root_.PreAbstractSimplicialComplex.SimplicialMap
+      L.toPreAbstractSimplicialComplex M.toPreAbstractSimplicialComplex)
+    (g' : _root_.PreAbstractSimplicialComplex.SimplicialMap
+      M.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (hgf' : g'.comp f' = SimplicialMap.id L.toPreAbstractSimplicialComplex)
+    (hfg' : f'.comp g' = SimplicialMap.id M.toPreAbstractSimplicialComplex)
+    (n : ℕ) :
+    cellEquiv (f'.comp f) (g.comp g')
+      (by rw [comp_assoc, ← comp_assoc g' f' f, hgf', id_comp, hgf])
+      (by rw [comp_assoc, ← comp_assoc f g g', hfg, id_comp, hfg']) n =
+      (cellEquiv f g hgf hfg n).trans (cellEquiv f' g' hgf' hfg' n) :=
+  Equiv.ext fun c => by
+    simp only [Equiv.trans_apply, cellEquiv_apply]
+    exact (c.map_map f (injective_of_comp_eq_id f g hgf).injOn f'
+      (injective_of_comp_eq_id f' g' hgf').injOn).symm
+
+end Cells
+
+end TauCeti.PreAbstractSimplicialComplex.SimplicialMap

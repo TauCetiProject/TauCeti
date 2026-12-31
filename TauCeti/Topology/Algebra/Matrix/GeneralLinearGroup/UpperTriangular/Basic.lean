@@ -22,6 +22,7 @@ whenever `GL ι R` is a topological group.
 
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
+* `TauCeti.locallyCompactSpace_upperTriangularGroup`: it is locally compact if `GL ι R` is.
 -/
 
 public section
@@ -44,5 +45,11 @@ instance isClosed_upperTriangularGroup :
   refine IsClosed.preimage Units.continuous_val
     (isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ => ?_)
   exact isClosed_singleton.preimage (continuous_id.matrix_elem i j)
+
+/-- The upper triangular subgroup is locally compact if `GL ι R` is, for instance over a local
+field. -/
+instance locallyCompactSpace_upperTriangularGroup [LocallyCompactSpace (GL ι R)] :
+    LocallyCompactSpace (upperTriangularGroup ι R) :=
+  (isClosed_upperTriangularGroup ι R).locallyCompactSpace
 
 end TauCeti

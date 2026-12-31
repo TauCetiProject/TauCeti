@@ -129,8 +129,8 @@ private theorem toJLine_mem_of_localization {W : MorphismProperty Scheme.{u}}
     hbase C₁ C₂ l₁ l₂
   rw [← C.map_toJLine C₀ (𝟙 P), ← Iso.refl_hom, ← mapIso_hom]
   exact (W.cancel_left_of_respectsIso _ _).mpr <|
-    (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (C₀.isPullback_toJLine _ C₁ e₁ h₁)
-      (C₀.isPullback_toJLine _ C₂ e₂ h₂) hcover).mpr
+    (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (C₀.isPullback_toJLine _ C₁ (𝟙 _) e₁ h₁)
+      (C₀.isPullback_toJLine _ C₂ (𝟙 _) e₂ h₂) hcover).mpr
         ⟨h 3 (.inl rfl) C₁ a₁, h 4 (.inr rfl) C₂ a₂⟩
 
 -- The common argument for integral and for finite morphisms: `desc` is descent of the property `W`

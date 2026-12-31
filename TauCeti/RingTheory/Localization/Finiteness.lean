@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
+import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
@@ -23,6 +25,11 @@ Finiteness of a module is local on `Spec R` (Mathlib's `Module.Finite.of_localiz
 the form recorded here, it suffices to find, around every closed point of `Spec R`, a basic open
 `D(r)` over which the module is finite.
 
+If the product of two ideals `I` and `J` is finitely generated, for instance zero, then away from
+the common zeros of `I` and `J` the ideal `I` is locally the unit ideal or equal to this product. So
+`I` is finitely generated as soon as it is so near the common zeros, for instance if the ring is
+Noetherian there.
+
 ## Main results
 
 * `Submodule.exists_finset_smul_mem_span_of_fg_span_image`: a submodule whose image in a module
@@ -33,12 +40,17 @@ the form recorded here, it suffices to find, around every closed point of `Spec 
 * `LinearMap.apply_mem_span_image_iff_exists_smul_mem_span`: an injective linear map sends an
   element into the localized span of the image of a set if and only if a multiple of that element
   by a denominator lies in the original span.
+* `LinearMap.mem_span_residueField_image_iff_exists_smul_eq`: an element lies in the span of the
+  image of a submodule over the residue field of a prime `p` exactly when a multiple of it by a
+  scalar outside `p` lies in the image.
 * `TauCeti.Localization.AtPrime.exists_mul_mem_adjoin`: in commuting domain/fraction-ring squares
   `B → L` and `B₁ → E` with primes `Q` over `P`, any element of `Localization.AtPrime Q` whose image
   in `E` lies in `L[s]` lands in `(Localization.AtPrime P)[s]` after multiplication by a nonzero
   element of `Localization.AtPrime P`.
 * `Module.Finite.of_forall_isMaximal_exists_notMem`: a module is finite as soon as every maximal
   ideal `q` avoids some `r` such that the localization `M_r` is a finite `R_r`-module.
+* `Ideal.fg_of_fg_mul`: if `I * J` is finitely generated and `I` is so near each common zero of `I`
+  and `J`, then `I` is finitely generated.
 -/
 
 public section
@@ -68,6 +80,31 @@ theorem apply_mem_span_image_iff_exists_smul_mem_span {f : B →ₗ[A] L} (hf : 
   rw [← Submodule.span_span_of_tower A, ← Submodule.map_span, Submodule.map_coe,
     mem_span_image_iff_exists_smul_eq f M]
   simp only [← map_smul, hf.eq_iff, exists_eq_right']
+
+/-- An element lies in the span over the residue field of a prime `p` of the image of a submodule
+`U` if and only if its multiple by some `s ∈ R` outside `p` lies in the image. This is the
+analogue of `LinearMap.mem_span_image_iff_exists_smul_eq` for the residue field. -/
+theorem mem_span_residueField_image_iff_exists_smul_eq {R E X : Type*} [CommRing R]
+    [AddCommMonoid E] [Module R E] [AddCommMonoid X] [Module R X] (f : E →ₗ[R] X) (p : Ideal R)
+    [p.IsPrime] [Module p.ResidueField X] [IsScalarTower R p.ResidueField X] (U : Submodule R E)
+    {x : X} : x ∈ Submodule.span p.ResidueField (f '' U) ↔ ∃ s ∉ p, ∃ u ∈ U, s • x = f u := by
+  -- The residue field is the fraction field of `R ⧸ p`, so denominators can be cleared there.
+  let : Module (R ⧸ p) X := .compHom X (algebraMap (R ⧸ p) p.ResidueField)
+  have : IsScalarTower (R ⧸ p) p.ResidueField X := .of_compHom _ _ _
+  have : IsScalarTower R (R ⧸ p) X := .of_algebraMap_smul fun r y ↦ by
+    rw [← algebraMap_smul p.ResidueField, ← IsScalarTower.algebraMap_apply, algebraMap_smul]
+  have hP : (Submodule.span (R ⧸ p) (f '' U) : Set X) = f '' U := by
+    rw [← Submodule.coe_restrictScalars R,
+      Submodule.restrictScalars_span R (R ⧸ p) Ideal.Quotient.mk_surjective, ← Submodule.map_coe,
+      Submodule.span_eq]
+  have key := mem_span_image_iff_exists_smul_eq (K := p.ResidueField) (id (R := R ⧸ p) (M := X))
+    (nonZeroDivisors (R ⧸ p)) (Submodule.span (R ⧸ p) (f '' U)) (y := x)
+  rw [id_coe, Set.image_id, hP] at key
+  have hs (s : R) : Ideal.Quotient.mk p s • x = s • x := by
+    rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul]
+  simp only [key, ← SetLike.mem_coe (p := Submodule.span (R ⧸ p) (f '' U)), hP,
+    Ideal.Quotient.mk_surjective.exists, mem_nonZeroDivisors_iff_ne_zero, ne_eq,
+    Ideal.Quotient.eq_zero_iff_mem, hs, Set.exists_mem_image, SetLike.mem_coe, id_eq]
 
 end LinearMap
 
@@ -163,5 +200,38 @@ theorem of_forall_isMaximal_exists_notMem
   exact hrq (hle (Ideal.subset_span hr))
 
 end Module.Finite
+
+namespace Ideal
+
+/-- **An ideal is finitely generated if a product with it is, and if it is so near the common
+zeros.** Let `I` and `J` be ideals with `I * J` finitely generated, for instance zero, as for
+`J = (0 : I)`. If every maximal ideal containing both `I` and `J` lies in a basic open `D(g)` such
+that `I` is finitely generated after inverting `g`, for instance if the localization at the powers
+of `g` is Noetherian, then `I` is finitely generated. -/
+theorem fg_of_fg_mul {R : Type*} [CommSemiring R] {I J : Ideal R} (hIJ : (I * J).FG)
+    (h : ∀ m : Ideal R, m.IsMaximal → I ≤ m → J ≤ m →
+      ∃ g ∉ m, (I.map (algebraMap R (Localization.Away g))).FG) : I.FG := by
+  -- The elements `g` such that `I` is finitely generated on `D(g)` generate the unit ideal.
+  refine fg_of_localizationSpan {g | (I.map (algebraMap R (Localization.Away g))).FG} ?_
+    Subtype.property
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
+  have key (g : R) (hg : (I.map (algebraMap R (Localization.Away g))).FG) : g ∈ m :=
+    hle (subset_span hg)
+  have htop {K : Ideal R} {g : R} (hg : g ∈ K) :
+      K.map (algebraMap R (Localization.Away g)) = ⊤ :=
+    eq_top_of_isUnit_mem _ (mem_map_of_mem _ hg) (IsLocalization.Away.algebraMap_isUnit g)
+  by_cases hI : I ≤ m
+  · by_cases hJ : J ≤ m
+    · obtain ⟨g, hg, hfg⟩ := h m hm hI hJ
+      exact hg (key g hfg)
+    · obtain ⟨g, hgJ, hg⟩ := not_le_iff_exists_mem_notMem.mp hJ
+      refine hg (key g ?_)
+      rw [← mul_top (I.map _), ← htop hgJ, ← Ideal.map_mul]
+      exact FG.map hIJ _
+  · obtain ⟨g, hgI, hg⟩ := not_le_iff_exists_mem_notMem.mp hI
+    exact hg (key g (htop hgI ▸ fg_top _))
+
+end Ideal
 
 end

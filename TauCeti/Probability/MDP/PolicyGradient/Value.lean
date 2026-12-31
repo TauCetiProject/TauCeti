@@ -47,6 +47,9 @@ This gives the identities used to study policy gradients.
 * `MDP.visitation_nonneg`, `MDP.sum_visitation`, `MDP.smul_le_visitation`: for `μ ≥ 0` the
   visitation vector is nonnegative, has total mass `∑ s, μ s` (for every `μ`), and dominates
   `(1 - γ) μ`.
+* `MDP.visitation_vecMul_one_sub_smul_transMatrix`, `MDP.visitation_eq_smul_add_smul_vecMul`:
+  the **visitation equation** `d^π_μ (1 - γ P^π) = (1 - γ) μ`, equivalently
+  `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`, wherever `1 - γ P^π` is invertible.
 * `MDP.objective_sub_objective`: the **performance difference identity**
   `V^{π'}(ρ) - V^π(ρ) = (1 - γ)⁻¹ ∑ s, d^{π'}_ρ s ∑ a, π' s a * A^π s a` for a policy `π'`, an
   arbitrary weight table `π` and an arbitrary weight vector `ρ`.
@@ -321,6 +324,23 @@ theorem smul_le_visitation (hγ : γ < 1) (hπ : IsChannel π) {μ : S → ℝ} 
   rw [hN, vecMul_add, vecMul_one, vecMul_smul]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   nlinarith [mul_nonneg (sub_nonneg.2 hγ'.le) (mul_nonneg hγ₀ hsum)]
+
+/-- Wherever `1 - γ P^π` is invertible, in particular at a policy for `γ < 1`, the visitation
+vector solves the linear system `d^π_μ (1 - γ P^π) = (1 - γ) μ`. -/
+theorem visitation_vecMul_one_sub_smul_transMatrix
+    (hu : IsUnit (1 - (γ : ℝ) • M.transMatrix π)) (μ : S → ℝ) :
+    M.visitation γ μ π ᵥ* (1 - (γ : ℝ) • M.transMatrix π) = (1 - (γ : ℝ)) • μ := by
+  rw [visitation_def, smul_vecMul, vecMul_vecMul, Ring.inverse_mul_cancel _ hu, vecMul_one]
+
+/-- The **visitation equation**: wherever `1 - γ P^π` is invertible, in particular at a policy for
+`γ < 1`, the visitation vector satisfies `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`. -/
+theorem visitation_eq_smul_add_smul_vecMul (hu : IsUnit (1 - (γ : ℝ) • M.transMatrix π))
+    (μ : S → ℝ) :
+    M.visitation γ μ π =
+      (1 - (γ : ℝ)) • μ + (γ : ℝ) • (M.visitation γ μ π ᵥ* M.transMatrix π) := by
+  have h := visitation_vecMul_one_sub_smul_transMatrix hu μ
+  rw [vecMul_sub, vecMul_one, vecMul_smul] at h
+  exact sub_eq_iff_eq_add.1 h
 
 /-- At a policy `π'` and for `γ < 1`, the difference of the values of `π'` and of an arbitrary
 weight table `π` is the resolvent of `π'` applied to the `π'`-mean of the advantage of `π`. -/

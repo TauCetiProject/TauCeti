@@ -20,6 +20,9 @@ existing quotient topology and varies smoothly over the embedded submanifold. Co
 fibre lengths can be used for smooth radial compression and for normal disc and sphere bundles,
 without choosing a global normal frame.
 
+Every nonzero normal space contains a class of length one
+(`SmoothEmbedding.exists_norm_normalRepresentative_eq_one`).
+
 Without an ambient metric, the normal bundle of a smooth embedding of a σ-compact manifold into a
 Hausdorff manifold still carries a smooth fibre metric
 (`SmoothEmbedding.nonempty_contMDiffRiemannianMetric_normalSpace`), by the existence of
@@ -103,6 +106,34 @@ theorem normalRiemannianMetric_inner (f : SmoothEmbedding I J n M N) (hn : n ≠
     (f.normalRiemannianMetric hn).inner x v w =
       inner ℝ (f.normalRepresentative x hn v) (f.normalRepresentative x hn w) :=
   by simp [normalRiemannianMetric]
+
+/-- The norm of the normal metric is the length of the orthogonal representative. -/
+theorem norm_eq_norm_normalRepresentative (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) (v : f.isImmersion.NormalSpace x hn) :
+    let N : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+    letI : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+    letI : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+    ‖(show N x from v)‖ = ‖f.normalRepresentative x hn v‖ := by
+  let N : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let : RiemannianBundle N := ⟨f.normalRiemannianMetric hn⟩
+  let : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
+  let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+  -- the inner product of this `RiemannianBundle` is the normal metric by definition
+  exact f.normalRiemannianMetric_inner hn x v v
+
+/-- Every nonzero normal space contains a class whose orthogonal representative has length one. -/
+theorem exists_norm_normalRepresentative_eq_one (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) [Nontrivial (f.isImmersion.NormalSpace x hn)] :
+    ∃ v : f.isImmersion.NormalSpace x hn, ‖f.normalRepresentative x hn v‖ = 1 := by
+  obtain ⟨w, hw⟩ := exists_ne (0 : f.isImmersion.NormalSpace x hn)
+  have hr : f.normalRepresentative x hn w ≠ 0 := fun h ↦
+    hw (by simpa only [map_zero, normalClass_normalRepresentative] using
+      congrArg (f.isImmersion.normalClass x hn) h)
+  refine ⟨‖f.normalRepresentative x hn w‖⁻¹ • w, ?_⟩
+  rw [map_smul]
+  exact norm_smul_inv_norm (𝕜 := ℝ) hr
 
 variable [FiniteDimensional ℝ E] [IsManifold J 1 N] {m : ℕ∞ω}
   [IsManifold I (m + 1) M] [IsManifold J (m + 1) N]
