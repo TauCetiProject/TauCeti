@@ -79,9 +79,9 @@ private theorem integrableOn_of_isCompact (h : HasStandardKernel T K C δ) {x : 
     (ht : IsCompact t) (hst : s ⊆ t) (hxt : x ∉ t) : IntegrableOn (K x) s :=
   ((h.continuousOn_of_notMem hxt).integrableOn_compact ht).mono_set hst
 
-/-- Away from a ball `B(y₀, r)` carrying the test function `1_{B(y₀, r)} e`, the operator acts by
-integrating the kernel over the ball. -/
-private theorem ae_apply_indicatorConstLp_eq [CompleteSpace F] (h : HasStandardKernel T K C δ)
+/-- **Testing on the indicator function of a ball.** Away from a ball `B(y₀, r)` carrying the test
+function `1_{B(y₀, r)} e`, the operator acts by integrating the kernel over the ball. -/
+theorem ae_apply_indicatorConstLp_eq [CompleteSpace F] (h : HasStandardKernel T K C δ)
     (y₀ : V) (r : ℝ) (e : F) :
     ∀ᵐ x, x ∉ closedBall y₀ r → T (indicatorConstLp 2 (measurableSet_ball (x := y₀) (ε := r))
       (measure_ball_lt_top (μ := volume)).ne e) x = (∫ y in ball y₀ r, K x y) • e := by
