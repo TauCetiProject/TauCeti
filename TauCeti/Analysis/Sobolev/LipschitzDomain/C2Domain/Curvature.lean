@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Analysis.InnerProductSpace.OuterUnitNormal.Curvature
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -17,7 +16,6 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 
 /-!
@@ -157,36 +155,6 @@ theorem inner_fderivWithin_outerUnitNormal_nonneg (hΩ : Ω.IsC2Domain) (hc : Co
   exact sub_nonneg.mpr (h₁.trans h₂)
 
 end IsC2Domain
-
-section Curvature
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- The sum of the principal curvatures with respect to the outer unit normal. This is the
-trace of the tangential derivative of the normal, without division by the boundary dimension.
-It is intended for use at points of a `C²` boundary in finite dimensions. -/
-noncomputable def sumPrincipalCurvatures (Ω : Set F) (x : F) : ℝ :=
-  let T := (ℝ ∙ Ω.outerUnitNormal x)ᗮ
-  LinearMap.trace ℝ T ((T.orthogonalProjectionOnto : F →ₗ[ℝ] T) ∘ₗ
-    (fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x : F →ₗ[ℝ] F) ∘ₗ T.subtype)
-
-/-- The sum of principal curvatures as a trace on the tangent hyperplane. -/
-theorem sumPrincipalCurvatures_def (Ω : Set F) (x : F) :
-    Ω.sumPrincipalCurvatures x =
-      let T := (ℝ ∙ Ω.outerUnitNormal x)ᗮ
-      LinearMap.trace ℝ T ((T.orthogonalProjectionOnto : F →ₗ[ℝ] T) ∘ₗ
-        (fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x : F →ₗ[ℝ] F) ∘ₗ T.subtype) := (rfl)
-
-/-- In any orthonormal tangent frame, the sum of the principal curvatures is the sum of
-the diagonal entries of the second fundamental form. -/
-theorem sumPrincipalCurvatures_eq_sum_inner (Ω : Set F) (x : F) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (ℝ ∙ Ω.outerUnitNormal x)ᗮ) :
-    Ω.sumPrincipalCurvatures x =
-      ∑ i, ⟪(b i : F), fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x (b i)⟫_ℝ := by
-  rw [sumPrincipalCurvatures_def]
-  exact LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ _ b
-
-end Curvature
 
 /-- The sum of principal curvatures is nonnegative on the boundary of a convex `C²` domain. -/
 theorem IsC2Domain.sumPrincipalCurvatures_nonneg [FiniteDimensional ℝ E]

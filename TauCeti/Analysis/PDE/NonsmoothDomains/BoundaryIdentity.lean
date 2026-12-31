@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.C2Domain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryDerivative
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Flux
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Calculus.Gradient
@@ -23,8 +22,8 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 # Dirichlet and Neumann boundary identities for the Hessian energy
 
 We evaluate the normal component of `TauCeti.hessianFlux` by differentiating the boundary
-conditions along boundary curves. For constant Dirichlet data the gradient is normal, so the
-tangential trace of the Hessian involves the sum of the principal curvatures. For homogeneous
+conditions along boundary curves. For locally constant Dirichlet data the gradient is normal,
+so the tangential trace of the Hessian involves the sum of the principal curvatures. For homogeneous
 Neumann data the gradient is tangent, and the flux is the second fundamental form evaluated
 on this vector.
 
@@ -48,7 +47,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 variable [FiniteDimensional ℝ E]
 
-/-- The Hessian flux through a Dirichlet boundary. -/
+/-- For locally constant Dirichlet data, the outward Hessian flux equals the sum of the
+principal curvatures times the squared normal derivative. -/
 theorem inner_hessianFlux_outerUnitNormal_of_eventuallyEq (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
     (hu : DifferentiableAt ℝ (∇ u) x) (hD : ∀ᶠ y in 𝓝[frontier Ω] x, u y = a) :
     ⟪hessianFlux u x, Ω.outerUnitNormal x⟫ =
@@ -60,23 +60,21 @@ theorem inner_hessianFlux_outerUnitNormal_of_eventuallyEq (hΩ : Ω.IsC2Domain) 
     hΩ.laplacian_eq_of_eventuallyEq hx hu hD]
   ring
 
-/-- The Hessian flux through a homogeneous Neumann boundary. Here the gradient itself is
-tangent, so it can serve as the velocity of the differentiating curve. -/
+/-- For homogeneous Neumann data, the outward Hessian flux equals the second fundamental
+form evaluated on the gradient. -/
 theorem inner_hessianFlux_outerUnitNormal_of_neumann (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
     (hu : DifferentiableAt ℝ (∇ u) x)
     (hN : ∀ᶠ y in 𝓝[frontier Ω] x, ⟪∇ u y, Ω.outerUnitNormal y⟫ = 0) :
     ⟪hessianFlux u x, Ω.outerUnitNormal x⟫ =
       ⟪∇ u x, fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x (∇ u x)⟫ := by
   have hxN := hN.self_of_nhdsWithin hx
-  obtain ⟨c, h₀, hd, hcF⟩ := hΩ.exists_hasDerivAt_eventually_mem_frontier hx
-    (inner_eq_zero_symm.mp hxN)
-  subst x
-  have hc := tendsto_nhdsWithin_iff.mpr ⟨hd.continuousAt, hcF⟩
-  have hg := hu.hasFDerivAt.comp_hasDerivAt 0 hd
+  have hg := hu.hasFDerivAt.hasFDerivWithinAt (s := frontier Ω)
   rw [fderiv_gradient] at hg
-  have hn := (hΩ.differentiableOn_outerUnitNormal _ hx).hasFDerivWithinAt.comp_hasDerivAt 0 hd hcF
-  have he := (hg.inner ℝ hn).unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq
-    (hc.eventually hN))
+  have hn := (hΩ.differentiableOn_outerUnitNormal x hx).hasFDerivWithinAt
+  have he := hΩ.hasFDerivWithinAt_apply_eq_of_eventuallyEq hx (inner_eq_zero_symm.mp hxN)
+    (hg.inner ℝ hn) (hasFDerivWithinAt_const 0 _ _) hN
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    fderivInnerCLM_apply, IsZeroApply.zero_apply] at he
   rw [hessianFlux_apply, inner_sub_left, real_inner_smul_left, hxN, mul_zero, zero_sub]
   exact (eq_neg_of_add_eq_zero_left he).symm
 
@@ -136,19 +134,19 @@ theorem setIntegral_laplacian_sq_sub_eq_integral_hessianFlux (hΩ : Ω.IsC2Domai
     hΩ.integral_hessianFlux_of_contDiffAt hb (u := g n) fun _ _ ↦
       ((hg n).of_le (by simp)).contDiffAt)) hs
 
-/-- **Dirichlet boundary identity.** For constant boundary data, the excess of the Laplacian
-energy is the integral of the squared normal derivative weighted by the sum of the principal
-curvatures. -/
-theorem setIntegral_laplacian_sq_sub_eq_of_eqOn (hΩ : Ω.IsC2Domain)
+/-- **Dirichlet boundary identity.** For locally constant boundary data, the excess of the
+Laplacian energy is the integral of the squared normal derivative weighted by the sum of the
+principal curvatures. -/
+theorem setIntegral_laplacian_sq_sub_eq_of_dirichlet (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hu : ∀ y ∈ closure Ω, ContDiffAt ℝ 2 u y)
-    (hD : EqOn u (fun _ ↦ a) (frontier Ω)) :
+    (hD : ∀ x ∈ frontier Ω, ∀ᶠ y in 𝓝[frontier Ω] x, u y = u x) :
     (∫ y in Ω, Δ u y ^ 2) - (∫ y in Ω, (hessianOperator u y).hilbertSchmidtNorm ^ 2) =
       ∫ y, Ω.sumPrincipalCurvatures y * ⟪∇ u y, Ω.outerUnitNormal y⟫ ^ 2 ∂boundaryMeasure Ω := by
   rw [hΩ.setIntegral_laplacian_sq_sub_eq_integral_hessianFlux hb hu, boundaryMeasure_def]
   exact setIntegral_congr_fun isClosed_frontier.measurableSet fun y hy ↦
     hΩ.inner_hessianFlux_outerUnitNormal_of_eventuallyEq hy
       (hu y (frontier_subset_closure hy)).hasFDerivAt_gradient.differentiableAt
-      (eventually_nhdsWithin_of_forall fun _ hz ↦ hD hz)
+      (hD y hy)
 
 /-- **Neumann boundary identity.** For vanishing normal derivative, the excess of the
 Laplacian energy is the integral of the second fundamental form on the tangential gradient. -/
@@ -164,13 +162,14 @@ theorem setIntegral_laplacian_sq_sub_eq_of_neumann (hΩ : Ω.IsC2Domain)
       (hu y (frontier_subset_closure hy)).hasFDerivAt_gradient.differentiableAt
       (eventually_nhdsWithin_of_forall hN)
 
-/-- **Miranda–Talenti inequality** on a bounded convex `C²` domain with constant Dirichlet
-data. -/
-theorem setIntegral_sq_hilbertSchmidtNorm_hessianOperator_le_setIntegral_laplacian_sq_of_eqOn
+/-- **Miranda–Talenti inequality** on a bounded convex `C²` domain with locally constant
+Dirichlet data. -/
+theorem setIntegral_sq_hilbertSchmidtNorm_hessianOperator_le_setIntegral_laplacian_sq_of_dirichlet
     (hΩ : Ω.IsC2Domain) (hb : Bornology.IsBounded Ω) (hc : Convex ℝ Ω)
-    (hu : ∀ y ∈ closure Ω, ContDiffAt ℝ 2 u y) (hD : EqOn u (fun _ ↦ a) (frontier Ω)) :
+    (hu : ∀ y ∈ closure Ω, ContDiffAt ℝ 2 u y)
+    (hD : ∀ x ∈ frontier Ω, ∀ᶠ y in 𝓝[frontier Ω] x, u y = u x) :
     (∫ y in Ω, (hessianOperator u y).hilbertSchmidtNorm ^ 2) ≤ ∫ y in Ω, Δ u y ^ 2 := by
-  rw [← sub_nonneg, hΩ.setIntegral_laplacian_sq_sub_eq_of_eqOn hb hu hD, boundaryMeasure_def]
+  rw [← sub_nonneg, hΩ.setIntegral_laplacian_sq_sub_eq_of_dirichlet hb hu hD, boundaryMeasure_def]
   exact setIntegral_nonneg isClosed_frontier.measurableSet fun _ hy ↦
     mul_nonneg (hΩ.sumPrincipalCurvatures_nonneg hc hy) (sq_nonneg _)
 
