@@ -394,6 +394,16 @@ theorem hasDerivAt_ringChoose (r : 𝕜) (k : ℕ) :
 
 end Deriv
 
+/-- The generalized binomial series, written with rising factorials:
+(1 - z)⁻ʳ = ∑ₙ (r)ₙ / n! zⁿ for ‖z‖ < 1. -/
+theorem hasSum_ascPochhammer_div_factorial_mul_pow (r : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => (ascPochhammer ℂ n).eval r / (n.factorial : ℂ) * z ^ n)
+      ((1 - z) ^ (-r)) := by
+  convert hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := r) hz using 1
+  ext n
+  rw [_root_.TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
+  ring
+
 end TauCeti
 
 namespace Real

@@ -10,7 +10,10 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 
 /-!
 # Euler's transformation on the unit disc
@@ -111,6 +114,69 @@ theorem ordinaryHypergeometric_euler (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c 
   rw [div_eq_iff hΓ] at h₁ h₂
   rw [h₁, h₂, regularizedGaussHGFun_euler a b c hz]
   ring
+
+section
+
+open Finset
+open scoped Nat
+
+private lemma binomial_coeff (lam : ℂ) (n : ℕ) :
+    (regularizedGaussHGFunSeries lam 1 1).coeff n =
+      (ascPochhammer ℂ n).eval lam / (n ! : ℂ) := by
+  rw [coeff_regularizedGaussHGFunSeries, ascPochhammer_eval_one,
+    show (1 : ℂ) + n = (n : ℂ) + 1 by ring, Gamma_nat_eq_factorial]
+  field_simp
+
+/-- The coefficient form of Euler's transformation, multiplied by a binomial series:
+the coefficients of (1 - z)⁻ˡ 𝐅(A, B; C; z) equal those of
+(1 - z)⁻⁽ˡ⁺ᴬ⁺ᴮ⁻ᶜ⁾ 𝐅(C - A, C - B; C; z), for all complex parameters. -/
+theorem sum_coeff_regularizedGaussHGFunSeries_mul_ascPochhammer (A B C lam : ℂ) (M : ℕ) :
+    ∑ t ∈ range (M + 1),
+      (regularizedGaussHGFunSeries A B C).coeff t *
+        ((ascPochhammer ℂ (M - t)).eval lam / ((M - t)! : ℂ)) =
+    ∑ t ∈ range (M + 1),
+      (regularizedGaussHGFunSeries (C - A) (C - B) C).coeff t *
+        ((ascPochhammer ℂ (M - t)).eval (lam + A + B - C) / ((M - t)! : ℂ)) := by
+  have hprod (A B C lam : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+      HasSum (fun n : ℕ =>
+        (∑ t ∈ range (n + 1),
+          (regularizedGaussHGFunSeries A B C).coeff t *
+            ((ascPochhammer ℂ (n - t)).eval lam / ((n - t)! : ℂ))) * z ^ n)
+        (regularizedGaussHGFun A B C z * (1 - z) ^ (-lam)) := by
+    have hf := summable_norm_regularizedGaussHGFun A B C hz
+    have hg := summable_norm_regularizedGaussHGFun lam 1 1 hz
+    simp only [binomial_coeff] at hg
+    have h := hasSum_sum_range_mul_of_summable_norm hf hg
+    rw [(hasSum_regularizedGaussHGFun A B C hz).tsum_eq,
+      (TauCeti.hasSum_ascPochhammer_div_factorial_mul_pow lam hz).tsum_eq] at h
+    convert h using 1
+    ext n
+    rw [sum_mul]
+    refine sum_congr rfl fun t ht => ?_
+    have htn : t + (n - t) = n := Nat.add_sub_of_le (Nat.lt_succ_iff.mp (mem_range.mp ht))
+    calc
+      _ = (regularizedGaussHGFunSeries A B C).coeff t *
+          ((ascPochhammer ℂ (n - t)).eval lam / ((n - t)! : ℂ)) *
+          (z ^ t * z ^ (n - t)) := by rw [← pow_add, htn]
+      _ = _ := by ring
+  have hfun : ∀ z : ℂ, ‖z‖ < 1 →
+      regularizedGaussHGFun A B C z * (1 - z) ^ (-lam) =
+      regularizedGaussHGFun (C - A) (C - B) C z * (1 - z) ^ (-(lam + A + B - C)) := by
+    intro z hz
+    have hne : (1 : ℂ) - z ≠ 0 := by
+      intro h
+      have : z = 1 := (sub_eq_zero.mp h).symm
+      simp [this] at hz
+    rw [regularizedGaussHGFun_euler A B C hz, mul_comm ((1 - z) ^ (C - A - B)),
+      mul_assoc, ← cpow_add _ _ hne]
+    congr 2
+    ring
+  have H := TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow (r := 1) zero_lt_one
+    (fun z hz => hprod A B C lam hz)
+    (fun z hz => (hfun z hz).symm ▸ hprod (C - A) (C - B) C (lam + A + B - C) hz)
+  exact congrFun H M
+
+end
 
 end Complex
 

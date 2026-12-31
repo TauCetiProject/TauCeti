@@ -62,6 +62,14 @@ def appellF4Domain : Set (ℂ × ℂ) := {p | √‖p.1‖ + √‖p.2‖ < 1}
 @[simp] theorem mem_appellF4Domain {p : ℂ × ℂ} : p ∈ appellF4Domain ↔ √‖p.1‖ + √‖p.2‖ < 1 :=
   (Iff.rfl)
 
+/-- The polydisc on which the Burchnall–Chaundy expansion of Appell's 𝐅₄ and its Euler integral
+are stated: ‖x‖ < 1/5 and ‖y‖ < 1/5. -/
+def appellF4Polydisc : Set (ℂ × ℂ) := {p | ‖p.1‖ < 1 / 5 ∧ ‖p.2‖ < 1 / 5}
+
+@[simp] theorem mem_appellF4Polydisc {p : ℂ × ℂ} :
+    p ∈ appellF4Polydisc ↔ ‖p.1‖ < 1 / 5 ∧ ‖p.2‖ < 1 / 5 :=
+  (Iff.rfl)
+
 theorem isOpen_appellF4Domain : IsOpen appellF4Domain :=
   isOpen_lt (continuous_fst.norm.sqrt.add continuous_snd.norm.sqrt) continuous_const
 

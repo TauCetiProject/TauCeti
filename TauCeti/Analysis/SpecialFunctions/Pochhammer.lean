@@ -18,6 +18,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Polynomial.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -356,6 +357,92 @@ theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {𝕜 : Type*} [RCLike 
           push_cast
           ring
       _ ≤ _ := by gcongr
+
+private lemma real_shift (q k j : ℕ) :
+    (ascPochhammer ℝ j).eval ((q : ℝ) + 1 + k) * (k ! : ℝ) ≤
+      ((k + j)! : ℝ) * ((k + j + (q + 1) : ℕ) : ℝ) ^ q := by
+  have hnonneg (u : ℝ) (hu : 0 ≤ u) : 0 ≤ (ascPochhammer ℝ j).eval u :=
+    (norm_nonneg _).trans (norm_ascPochhammer_eval_le_of_norm_le (R := ℝ) j
+            (x := 0) (by simpa using hu))
+  induction q with
+  | zero =>
+    have hf : ((k + j)! : ℝ) = (k ! : ℝ) * (ascPochhammer ℝ j).eval ((k : ℝ) + 1) :=
+      (_root_.factorial_mul_ascPochhammer ℝ k j).symm
+    rw [hf]
+    simp [add_comm, mul_comm]
+  | succ q ih =>
+    set u : ℝ := (q : ℝ) + 1 + k
+    have hid : (ascPochhammer ℝ j).eval (u + 1) * u =
+        (ascPochhammer ℝ j).eval u * (u + j) := by
+      have h1 := ascPochhammer_add_eval u 1 j
+      have h2 := ascPochhammer_add_eval u j 1
+      rw [Nat.add_comm 1 j] at h1
+      simp at h1 h2
+      linarith
+    have hu : 1 ≤ u := by
+      dsimp [u]
+      linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q), (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+    have e : (((q + 1 : ℕ) : ℝ) + 1 + k) = u + 1 := by dsimp [u]; push_cast; ring
+    rw [e]
+    calc (ascPochhammer ℝ j).eval (u + 1) * (k ! : ℝ)
+        ≤ ((ascPochhammer ℝ j).eval (u + 1) * u) * (k ! : ℝ) := by
+          gcongr
+          exact le_mul_of_one_le_right (hnonneg _ (by linarith)) hu
+      _ = ((ascPochhammer ℝ j).eval u * (k ! : ℝ)) * (u + j) := by rw [hid]; ring
+      _ ≤ (((k + j)! : ℝ) * ((k + j + (q + 1) : ℕ) : ℝ) ^ q) *
+          ((k + j + (q + 1 + 1) : ℕ) : ℝ) := by
+        gcongr
+        dsimp [u]
+        push_cast
+        linarith
+      _ ≤ (((k + j)! : ℝ) * ((k + j + (q + 1 + 1) : ℕ) : ℝ) ^ q) *
+          ((k + j + (q + 1 + 1) : ℕ) : ℝ) := by gcongr; omega
+      _ = _ := by rw [pow_succ]; ring
+
+private lemma exists_poly_le (D q : ℕ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ((n + D : ℕ) : ℝ) ^ q ≤ C * σ ^ n := by
+  have hσ0 : 0 < σ := by linarith
+  have hr : ‖(1 / σ : ℝ)‖ < 1 := by
+    rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
+    exact (div_lt_one hσ0).2 hσ
+  have hs := summable_pow_mul_geometric_of_norm_lt_one q hr
+  let S := ∑' n : ℕ, (n : ℝ) ^ q * (1 / σ) ^ n
+  refine ⟨S * σ ^ D, by positivity, fun n => ?_⟩
+  have hle : ((n + D : ℕ) : ℝ) ^ q * (1 / σ) ^ (n + D) ≤ S :=
+    hs.le_tsum (n + D) (fun _ _ => by positivity)
+  have he : (1 / σ) ^ (n + D) * σ ^ (n + D) = 1 := by
+    rw [← mul_pow]; field_simp; simp
+  calc ((n + D : ℕ) : ℝ) ^ q
+      = (((n + D : ℕ) : ℝ) ^ q * (1 / σ) ^ (n + D)) * σ ^ (n + D) := by
+        rw [mul_assoc, he, mul_one]
+    _ ≤ S * σ ^ (n + D) := by gcongr
+    _ = S * σ ^ D * σ ^ n := by rw [pow_add]; ring
+
+/-- Shifting the argument of a rising factorial by a natural number: for every σ > 1, the
+ratio between ‖(a + k)ⱼ‖ and (k + j)! / k! grows at most like C σᵏ⁺ʲ, uniformly in k and j. -/
+theorem exists_norm_ascPochhammer_eval_add_natCast_le (a : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ k j : ℕ,
+      ‖(ascPochhammer ℂ j).eval (a + k)‖ ≤
+        C * σ ^ (k + j) * ((k + j)! : ℝ) / (k ! : ℝ) := by
+  let Q := ⌈‖a‖⌉₊
+  obtain ⟨C, hC, hC'⟩ := exists_poly_le (Q + 1) Q hσ
+  refine ⟨C, hC, fun k j => ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  have ha : ‖a + (k : ℂ)‖ ≤ (Q : ℝ) + 1 + k := by
+    calc ‖a + (k : ℂ)‖ ≤ ‖a‖ + ‖(k : ℂ)‖ := norm_add_le _ _
+      _ ≤ (Q : ℝ) + 1 + k := by
+        rw [Complex.norm_natCast]
+        linarith [Nat.le_ceil ‖a‖]
+  calc
+    ‖(ascPochhammer ℂ j).eval (a + k)‖ * (k ! : ℝ)
+        ≤ (ascPochhammer ℝ j).eval ((Q : ℝ) + 1 + k) * (k ! : ℝ) := by
+          gcongr
+          exact norm_ascPochhammer_eval_le_of_norm_le j ha
+    _ ≤ ((k + j)! : ℝ) * ((k + j + (Q + 1) : ℕ) : ℝ) ^ Q := real_shift Q k j
+    _ ≤ ((k + j)! : ℝ) * (C * σ ^ (k + j)) := by
+          gcongr
+          exact hC' _
+    _ = _ := by ring
 
 end TauCeti
 
