@@ -143,6 +143,8 @@ theorem image_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
       (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
     variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
 
+section
+
 variable {X : Type*} [MetricSpace X]
 
 /-- The natural parameterization of a curve of bounded variation on `[a, b]` ends, at the length
@@ -219,6 +221,10 @@ theorem exists_arclength_factorization {α : Type*} [ConditionallyCompleteLinear
       _ = (eVariationOn γ (Icc (ψ u) (ψ v))).toReal := by
         rw [variationOnFromTo.eq_of_le _ _ hp, inter_eq_right.mpr hsub]
   rw [hdiff, ENNReal.ofReal_toReal (hγ.mono hsub), hvar]
+
+end
+
+variable {X : Type*} [EMetricSpace X]
 
 /-- The arclength factor of a continuous rectifiable curve is unique on its length interval:
 a curve `g` with `g ∘ variationOnFromTo γ (Icc a b) a = γ` on `[a, b]` agrees there with the

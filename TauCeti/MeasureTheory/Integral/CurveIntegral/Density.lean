@@ -24,9 +24,11 @@ This convention lets a nonrectifiable compact path satisfy every lower bound in 
 problem, even for the zero density.
 
 For absolutely continuous curves the density in the original parameter is weighted by the
-metric derivative. In Euclidean spaces the area formula for curves gives a second expression,
-the Hausdorff integral weighted by fibre cardinality. The Bochner version
-`TauCeti.arclengthIntegral` uses the same natural parametrization on compact intervals.
+metric derivative. The speed formulas require only almost everywhere measurability of the
+pullback along the natural parametrization on the length interval (strong measurability
+for the Bochner integral). In Euclidean spaces the area formula for curves gives the Hausdorff
+integral weighted by fibre cardinality. The Bochner version `TauCeti.arclengthIntegral` uses
+the same natural parametrization on compact intervals.
 
 The key to additivity is that the length interval of a subarc is a translate of the
 corresponding interval in the cumulative arclength of the entire curve.
@@ -136,30 +138,32 @@ theorem arclengthLIntegral_Icc_of_not_boundedVariationOn (hγ : ¬ BoundedVariat
   exact le_iSup_of_le a <| le_iSup_of_le b <| le_iSup_of_le hab <|
     le_iSup_of_le (Subset.rfl : Icc a b ⊆ Icc a b) (by rw [ite_eq_right hγ])
 
-/-- The integral of the constant density one is the length, including infinite length. -/
+/-- The integral of the constant density one on any interval is its length, including
+infinite length. -/
 @[simp]
-theorem arclengthLIntegral_one (γ : ℝ → X) (a b : ℝ) :
-    arclengthLIntegral γ (Icc a b) 1 = eVariationOn γ (Icc a b) := by
-  by_cases h : BoundedVariationOn γ (Icc a b)
-  · rw [h.locallyBoundedVariationOn.arclengthLIntegral_eq_iSup]
-    have he (c d : ℝ) (hsub : Icc c d ⊆ Icc a b) :
-        (∫⁻ _ in Icc 0 (eVariationOn γ (Icc c d)).toReal, (1 : ℝ≥0∞)) =
-          eVariationOn γ (Icc c d) := by
-      simp [Real.volume_Icc, ENNReal.ofReal_toReal (h.mono hsub)]
-    apply le_antisymm
-    · exact iSup_le fun c ↦ iSup_le fun d ↦ iSup_le fun _ ↦ iSup_le fun hs ↦
-        (he c d hs).trans_le (eVariationOn.mono γ hs)
-    · rcases le_or_gt a b with hab | hba
-      · exact le_iSup_of_le a <| le_iSup_of_le b <| le_iSup_of_le hab <|
-          le_iSup_of_le (Subset.rfl : Icc a b ⊆ Icc a b) (he a b Subset.rfl).symm.le
-      · simp [Icc_eq_empty_of_lt hba]
-  · rw [arclengthLIntegral_Icc_of_not_boundedVariationOn h, not_ne_iff.mp h]
+theorem arclengthLIntegral_one (γ : ℝ → X) (J : Set ℝ) [hJ : OrdConnected J] :
+    arclengthLIntegral γ J 1 = eVariationOn γ J := by
+  have h (r : ℝ≥0∞) : (if r ≠ ∞ then ENNReal.ofReal r.toReal else ∞) = r := by
+    split_ifs with hr
+    · exact ENNReal.ofReal_toReal hr
+    · exact (not_ne_iff.mp hr).symm
+  simp only [arclengthLIntegral_def, Pi.one_apply, setLIntegral_one, Real.volume_Icc, sub_zero,
+    BoundedVariationOn, h]
+  apply le_antisymm
+  · exact iSup_le fun _ ↦ iSup_le fun _ ↦ iSup_le fun _ ↦ iSup_le fun hs ↦
+      eVariationOn.mono γ hs
+  · rw [eVariationOn.eq_biSup_inter_Icc (s := J)]
+    refine iSup₂_le fun p hp ↦ ?_
+    have hs := hJ.out hp.1 hp.2.1
+    rw [inter_eq_right.2 hs]
+    exact le_iSup_of_le p.1 <| le_iSup_of_le p.2 <| le_iSup_of_le hp.2.2 <|
+      le_iSup_of_le hs le_rfl
 
 end Elementary
 
-section Metric
+section EMetric
 
-variable [MetricSpace X]
+variable [EMetricSpace X]
 
 /-- Comparing densities only requires an inequality on the trace of a continuous curve. -/
 theorem _root_.ContinuousOn.arclengthLIntegral_mono
@@ -323,15 +327,13 @@ theorem _root_.ContinuousOn.arclengthLIntegral_comp_of_antitoneOn {φ : ℝ → 
   rw [setLIntegral_Icc_comp_sub_left (fun u ↦ ρ (naturalParameterization γ (Icc a b) a u)),
     sub_self, sub_zero]
 
-section Measurable
-
-variable [MeasurableSpace X] [BorelSpace X]
-
 /-- Integration against a measure of increments of cumulative length computes the
 arclength integral without changing the original parameter. -/
 theorem _root_.BoundedVariationOn.arclengthLIntegral_eq_setLIntegral
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) {μ : Measure ℝ}
-    (hμ : ∀ t ∈ Icc a b, μ (Ioc a t) = eVariationOn γ (Icc a t)) (hρ : Measurable ρ) :
+    (hμ : ∀ t ∈ Icc a b, μ (Ioc a t) = eVariationOn γ (Icc a t))
+    (hρ : AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthLIntegral γ (Icc a b) ρ = ∫⁻ t in Ioc a b, ρ (γ t) ∂μ := by
   rw [hbv.arclengthLIntegral_Icc hc, ← hbv.map_variationOnFromTo_restrict_Ioc hc hμ]
   rcases le_or_gt a b with hab | hba
@@ -343,13 +345,14 @@ theorem _root_.BoundedVariationOn.arclengthLIntegral_eq_setLIntegral
       (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
         (Ioc_subset_Icc_self ht))
   · rw [hbv.map_variationOnFromTo_restrict_Ioc hc hμ]
-    exact hρ.comp_aemeasurable (hc.continuousOn_naturalParameterization.aemeasurable
-      measurableSet_Icc)
+    exact hρ
 
 /-- On the unit interval the extended integral agrees with the Stieltjes line integral used
 for the modulus of path families, including paths of infinite length. -/
 theorem _root_.ContinuousOn.arclengthLIntegral_eq_lineIntegral
-    (hc : ContinuousOn γ (Icc 0 1)) (hρ : Measurable ρ) :
+    (hc : ContinuousOn γ (Icc 0 1))
+    (hρ : AEMeasurable (ρ ∘ naturalParameterization γ (Icc 0 1) 0)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc 0 1)).toReal))) :
     arclengthLIntegral γ (Icc 0 1) ρ = lineIntegral γ ρ := by
   by_cases hbv : BoundedVariationOn γ (Icc 0 1)
   · have h : arcLength γ 0 1 ≠ ∞ := hbv
@@ -363,36 +366,43 @@ theorem _root_.ContinuousOn.arclengthLIntegral_eq_lineIntegral
   · rw [arclengthLIntegral_Icc_of_not_boundedVariationOn hbv,
       lineIntegral_of_arcLength_eq_top (not_ne_iff.mp hbv)]
 
+end EMetric
+
+section Metric
+
+variable [MetricSpace X]
+
 /-- The speed formula for an absolutely continuous metric curve. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthLIntegral_eq_lintegral_metricDerivative
-    (hγ : AbsolutelyContinuousOnInterval γ a b) (hρ : Measurable ρ) :
+    (hγ : AbsolutelyContinuousOnInterval γ a b)
+    (hρ : AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthLIntegral γ (Icc a b) ρ = ∫⁻ t in Icc a b, ρ (γ t) * metricDerivative γ t := by
   have hbv : BoundedVariationOn γ (Icc a b) := hγ.boundedVariationOn'.mono Icc_subset_uIcc
   have hc : ContinuousOn γ (Icc a b) := hγ.continuousOn'.mono Icc_subset_uIcc
   have hμ := hγ.withDensity_metricDerivative_Ioc
-  rw [hbv.arclengthLIntegral_eq_setLIntegral hc hμ hρ, restrict_withDensity measurableSet_Ioc,
-    restrict_Ioc_eq_restrict_Icc]
-  have hm : AEMeasurable (metricDerivative γ) (volume.restrict (Icc a b)) := by
-    rw [← restrict_Ioc_eq_restrict_Icc]
-    exact hγ.aemeasurable_metricDerivative.mono_measure
-      (Measure.restrict_mono Ioc_subset_uIoc le_rfl)
-  rw [lintegral_withDensity_eq_lintegral_mul₀ (g := fun t ↦ ρ (γ t)) hm
-    (hρ.comp_aemeasurable (hc.aemeasurable measurableSet_Icc))]
+  have hm := hγ.aemeasurable_metricDerivative
+  have hfin := ae_lt_top' hm hγ.lintegral_metricDerivative_lt_top.ne
+  have hle : volume.restrict (Ioc a b) ≤ volume.restrict (uIoc a b) :=
+    Measure.restrict_mono Ioc_subset_uIoc le_rfl
+  rw [hbv.arclengthLIntegral_eq_setLIntegral hc hμ hρ, ← restrict_Ioc_eq_restrict_Icc,
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ (hm.mono_measure hle)
+      _ measurableSet_Ioc (ae_mono hle hfin)]
   exact lintegral_congr fun t ↦ mul_comm _ _
-
-end Measurable
 
 end Metric
 
 section Normed
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {η : ℝ → V} {f : V → ℝ≥0∞}
+  {η : ℝ → V} {f : V → ℝ≥0∞}
 
 /-- In finite dimensions the density with respect to parameter time is the norm of the
 ordinary derivative, including on the set where the speed vanishes. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthLIntegral_eq_lintegral_enorm_deriv
-    (hη : AbsolutelyContinuousOnInterval η a b) (hf : Measurable f) :
+    (hη : AbsolutelyContinuousOnInterval η a b)
+    (hf : AEMeasurable (f ∘ naturalParameterization η (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn η (Icc a b)).toReal))) :
     arclengthLIntegral η (Icc a b) f = ∫⁻ t in Icc a b, f (η t) * ‖deriv η t‖ₑ := by
   rw [hη.arclengthLIntegral_eq_lintegral_metricDerivative hf]
   apply setLIntegral_congr_fun_ae measurableSet_Icc
@@ -402,7 +412,9 @@ theorem _root_.AbsolutelyContinuousOnInterval.arclengthLIntegral_eq_lintegral_en
 /-- On the graph of a real `C¹` function the arclength element is `√(1 + h'(t)²) dt`. -/
 theorem _root_.ContDiffOn.arclengthLIntegral_graph {h : ℝ → ℝ}
     (hh : ContDiffOn ℝ 1 h (Icc a b)) {ρ : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞}
-    (hρ : Measurable ρ) :
+    (hρ : let γ : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦ WithLp.toLp 2 ![t, h t]
+      AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
+        (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthLIntegral (fun t ↦ WithLp.toLp 2 ![t, h t]) (Icc a b) ρ =
       ∫⁻ t in Icc a b, ρ (WithLp.toLp 2 ![t, h t]) *
         ENNReal.ofReal (Real.sqrt (1 + deriv h t ^ 2)) := by
@@ -528,7 +540,9 @@ theorem arclengthIntegral_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 
 
 end Elementary
 
-variable [MetricSpace X]
+section EMetric
+
+variable [EMetricSpace X]
 
 /-- Only the values of the Bochner density on the trace contribute to the integral. -/
 theorem _root_.ContinuousOn.arclengthIntegral_congr (hc : ContinuousOn γ (Icc a b))
@@ -614,21 +628,28 @@ omit [NormedSpace ℝ F] in
 /-- Absolute integrability of a density along the curve is exactly integrability of its
 pullback to the length interval. -/
 theorem _root_.BoundedVariationOn.integrableOn_comp_naturalParameterization_iff
-    [MeasurableSpace X] [BorelSpace X] (hbv : BoundedVariationOn γ (Icc a b))
-    (hc : ContinuousOn γ (Icc a b)) {f : X → F} (hf : StronglyMeasurable f) :
+    (hbv : BoundedVariationOn γ (Icc a b))
+    (hc : ContinuousOn γ (Icc a b)) {f : X → F}
+    (hf : AEStronglyMeasurable (f ∘ naturalParameterization γ (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     IntegrableOn (f ∘ naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) ↔
       arclengthLIntegral γ (Icc a b) (fun x ↦ ‖f x‖ₑ) < ∞ := by
   rw [hbv.arclengthLIntegral_Icc hc, IntegrableOn, Integrable, hasFiniteIntegral_def]
-  exact and_iff_right (hf.aestronglyMeasurable.comp_aemeasurable
-    (hc.continuousOn_naturalParameterization.aemeasurable measurableSet_Icc))
+  exact and_iff_right hf
+
+end EMetric
+
+variable [MetricSpace X]
 
 /-- The Bochner speed formula for an absolutely continuous metric curve. No finiteness
 assumption on the integral of the norm is needed, since change of measure preserves
 integrability and both Bochner integrals vanish in the nonintegrable case. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthIntegral_eq_integral_metricDerivative_smul
-    [MeasurableSpace X] [BorelSpace X] {f : X → F}
-    (hγ : AbsolutelyContinuousOnInterval γ a b) (hf : StronglyMeasurable f) :
+    {f : X → F}
+    (hγ : AbsolutelyContinuousOnInterval γ a b)
+    (hf : AEStronglyMeasurable (f ∘ naturalParameterization γ (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthIntegral γ a b f =
       ∫ t in Icc a b, (metricDerivative γ t).toReal • f (γ t) := by
   rcases le_or_gt a b with hab | hba
@@ -649,14 +670,15 @@ theorem _root_.AbsolutelyContinuousOnInterval.arclengthIntegral_eq_integral_metr
       (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
         (Ioc_subset_Icc_self ht))
   · rw [hbv.map_variationOnFromTo_restrict_Ioc hc hμ]
-    exact hf.aestronglyMeasurable.comp_aemeasurable
-      (hc.continuousOn_naturalParameterization.aemeasurable measurableSet_Icc)
+    exact hf
 
 /-- In finite dimensions the Bochner speed formula uses the norm of the derivative. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthIntegral_eq_integral_norm_deriv_smul
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    [MeasurableSpace V] [BorelSpace V] {η : ℝ → V} {f : V → F}
-    (hη : AbsolutelyContinuousOnInterval η a b) (hf : StronglyMeasurable f) :
+    {η : ℝ → V} {f : V → F}
+    (hη : AbsolutelyContinuousOnInterval η a b)
+    (hf : AEStronglyMeasurable (f ∘ naturalParameterization η (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn η (Icc a b)).toReal))) :
     arclengthIntegral η a b f = ∫ t in Icc a b, ‖deriv η t‖ • f (η t) := by
   rw [hη.arclengthIntegral_eq_integral_metricDerivative_smul hf]
   apply integral_congr_ae

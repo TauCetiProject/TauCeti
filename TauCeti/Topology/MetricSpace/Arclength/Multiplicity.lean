@@ -23,7 +23,7 @@ open Set
 
 namespace BoundedVariationOn
 
-variable {X : Type*} [MetricSpace X] {γ : ℝ → X} {a b : ℝ}
+variable {X : Type*} [EMetricSpace X] {γ : ℝ → X} {a b : ℝ}
 
 /-- Passing to arclength changes the cardinality of at most countably many fibres. For a
 nonempty parameter interval, any such change occurs at a value taken during a pause. -/
