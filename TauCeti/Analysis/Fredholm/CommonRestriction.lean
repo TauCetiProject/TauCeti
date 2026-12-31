@@ -26,16 +26,14 @@ By the regularity property the kernels of `T₁`, `T₀` and `T₂` agree, and t
 induces injective maps from the cokernel of `T₀` to those of `T₁` and `T₂`. The first is onto since
 the range of `T₁` is closed of finite codimension and `F₀` is dense. So the cokernel of `T₀` is
 finite-dimensional. Its image in the cokernel of `T₂`, a normed space since the range of `T₂` is
-closed, is finite-dimensional and dense, hence everything.
+closed, is finite-dimensional and dense, hence everything
+(`ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range`).
 
 When `T₀` is itself an operator between Banach spaces, with `E₀` a space of higher regularity, this
 is `ContinuousLinearMap.IsFredholm.of_regularity`.
 
 ## Main definitions and results
 
-* `ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range`: if an operator with closed range
-  restricts to a map with finite-dimensional cokernel whose codomain is included densely, its range
-  and that dense subspace span the target.
 * `ContinuousLinearMap.IsFredholm.cokerEquivOfRegularity`: the linear equivalence between the
   cokernels of `T₁` and `T₂` induced by the inclusions of `F₀`.
 * `ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`: `T₂` is Fredholm, with
@@ -65,35 +63,6 @@ variable [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup F
 variable [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
 variable {T₀ : E₀ →ₗ[𝕜] F₀} {T₁ : E₁ →L[𝕜] F₁} {T₂ : E₂ →L[𝕜] F₂}
 variable {i₁ : E₀ →ₗ[𝕜] E₁} {j₁ : F₀ →ₗ[𝕜] F₁} {i₂ : E₀ →ₗ[𝕜] E₂} {j₂ : F₀ →ₗ[𝕜] F₂}
-
-omit [IsRCLikeNormedField 𝕜] in
-/-- **The range of an operator with closed range and a dense subspace span the target**, when the
-operator restricts to a map with finite-dimensional cokernel. Let `T₂ : E₂ → F₂` have closed range
-and restrict along `i₂` and `j₂` to `T₀ : E₀ → F₀`, where `j₂` has dense range and the range of `T₀`
-has finite codimension. Then the ranges of `T₂` and of `j₂` span `F₂`. This is the closed-range
-counterpart of `ContinuousLinearMap.IsFredholm.range_sup_range_eq_top`. -/
-theorem range_sup_range_eq_top_of_isClosed_range [CompleteSpace 𝕜]
-    [FiniteDimensional 𝕜 (F₀ ⧸ LinearMap.range T₀)]
-    (hcomm₂ : ∀ x, T₂ (i₂ x) = j₂ (T₀ x)) (hjd₂ : DenseRange j₂)
-    (hcl : IsClosed (LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) : Set F₂)) :
-    LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) ⊔ LinearMap.range j₂ = ⊤ := by
-  set R := LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂)
-  have : IsClosed (R : Set F₂) := hcl
-  let φ : F₀ →ₗ[𝕜] F₂ ⧸ R := R.mkQ ∘ₗ j₂
-  have hφ : LinearMap.range T₀ ≤ LinearMap.ker φ := by
-    rintro _ ⟨x, rfl⟩
-    exact (Submodule.Quotient.mk_eq_zero R).2 ⟨i₂ x, hcomm₂ x⟩
-  have hfin : FiniteDimensional 𝕜 (LinearMap.range φ) := by
-    rw [← Submodule.range_liftQ _ φ hφ]
-    infer_instance
-  have hdense : DenseRange φ :=
-    (Submodule.mkQ_surjective R).denseRange.comp hjd₂ R.mkQL.continuous
-  have htop : LinearMap.range φ = ⊤ := by
-    refine SetLike.coe_injective ?_
-    rw [← (LinearMap.range φ).isClosed_of_finiteDimensional.closure_eq, LinearMap.coe_range]
-    simpa using hdense.closure_range
-  rw [LinearMap.range_comp, Submodule.map_mkQ_eq_top] at htop
-  exact htop
 
 /-- **The cokernels of operators with a common restriction.** In the situation of
 `ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`, the inclusions of `F₀`
