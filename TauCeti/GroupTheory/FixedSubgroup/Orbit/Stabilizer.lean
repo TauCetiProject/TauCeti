@@ -102,12 +102,6 @@ private theorem mem_fixedPoints_innerTwist_one_iff {x : X} :
     x ∈ φ.fixedPoints ↔ x ∈ (φ.innerTwist 1).fixedPoints := by
   rw [mem_fixedPoints, mem_fixedPoints, innerTwist_apply, one_smul]
 
-/-- `MonoidHom.fixedSubgroup_conj_one_comp`, for the inner twist written with
-`MulEquiv.toMonoidHom` as in `MulActionHom.innerTwist`. -/
-private theorem fixedSubgroup_eq_fixedSubgroup_conj_one_comp :
-    fixedSubgroup σ = fixedSubgroup ((MulAut.conj (1 : G)).toMonoidHom.comp σ) :=
-  (fixedSubgroup_conj_one_comp σ).symm
-
 /-- The `G^σ`-orbits of points fixed by `φ`, as the orbits of the twisted centralizer of `1` on the
 points fixed by the inner twist `φ.innerTwist 1`. -/
 private def orbitsInnerTwistOne (φ : X →ₑ[σ] X) :
@@ -115,7 +109,7 @@ private def orbitsInnerTwistOne (φ : X →ₑ[σ] X) :
       orbitRel.Quotient (fixedSubgroup ((MulAut.conj (1 : G)).toMonoidHom.comp σ))
         (φ.innerTwist 1).fixedPoints :=
   TauCeti.MulAction.orbitRelQuotientCongr
-    (MulEquiv.subgroupCongr fixedSubgroup_eq_fixedSubgroup_conj_one_comp)
+    (MulEquiv.subgroupCongr (fixedSubgroup_conj_one_comp σ).symm)
     (Equiv.subtypeEquivRight fun _ ↦ mem_fixedPoints_innerTwist_one_iff) fun _ _ ↦ rfl
 
 /-- The transport `orbitsInnerTwistOne` sends the orbit of `p` to the orbit of `p`. -/
