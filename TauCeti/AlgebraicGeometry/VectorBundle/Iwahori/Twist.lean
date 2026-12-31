@@ -166,22 +166,14 @@ theorem shiftFunctorAdd'_inv_app_hom_app (E : IwahoriBundle D n) {v w u d : σ �
 /-- For `v + w = 0`, the comparison `E⟦v⟧⟦w⟧ ≅ E` is given by the maps of the chain. -/
 theorem shiftFunctorCompIsoId_hom_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (h : v + w = 0) (f : d + w + v ⟶ d) :
-    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).hom.app E).hom.app d = E.obj.map f := by
-  let g : d + 0 ⟶ d := eqToHom (add_zero d)
-  rw [← E.obj.map_comp_map_eq (f ≫ inv g) g f, ← shiftFunctorAdd'_inv_app_hom_app E h,
-    ← shiftFunctorZero_hom_app_hom_app E g]
-  -- `shiftFunctorCompIsoId` is defined as this composite.
-  rfl
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).hom.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorCompIsoId_hom_app_hom_app _ E h f
 
 /-- For `v + w = 0`, the comparison `E ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorCompIsoId_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (h : v + w = 0) (f : d ⟶ d + w + v) :
-    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).inv.app E).hom.app d = E.obj.map f := by
-  let g : d ⟶ d + 0 := eqToHom (add_zero d).symm
-  rw [← E.obj.map_comp_map_eq g (inv g ≫ f) f, ← shiftFunctorAdd'_hom_app_hom_app E h,
-    ← shiftFunctorZero_inv_app_hom_app E g]
-  -- `shiftFunctorCompIsoId` is defined as the inverse of this composite.
-  rfl
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).inv.app E).hom.app d = E.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorCompIsoId_inv_app_hom_app _ E h f
 
 /-- Line bundles act on Iwahori bundles by tensoring every member of the chain:
 `(L ⊙ₗ E)(d) = L ⊗ E(d)`. -/

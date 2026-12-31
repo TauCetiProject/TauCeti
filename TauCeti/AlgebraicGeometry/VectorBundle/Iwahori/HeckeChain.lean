@@ -169,6 +169,30 @@ theorem bundleFunctor_obj_shiftFunctor_obj (C : IwahoriHeckeChain D n U c γ μ)
       ((bundleFunctor D n U c γ μ j).obj C)⟦v⟧ :=
   (rfl)
 
+/-- The comparison `C⟦0⟧ ≅ C` is given by the maps between the members of `C`. -/
+theorem shiftFunctorZero_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ}
+    (f : d + 0 ⟶ d) :
+    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).hom.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorZero_hom_app_hom_app _ C f
+
+/-- The comparison `C ≅ C⟦0⟧` is given by the maps between the members of `C`. -/
+theorem shiftFunctorZero_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ}
+    (f : d ⟶ d + 0) :
+    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).inv.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorZero_inv_app_hom_app _ C f
+
+/-- The comparison `C⟦v + w⟧ ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of `C`. -/
+theorem shiftFunctorAdd_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
+    (f : d + (v + w) ⟶ d + w + v) :
+    ((shiftFunctorAdd (IwahoriHeckeChain D n U c γ μ) v w).hom.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorAdd_hom_app_hom_app _ C f
+
+/-- The comparison `C⟦v⟧⟦w⟧ ≅ C⟦v + w⟧` is given by the maps between the members of `C`. -/
+theorem shiftFunctorAdd_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
+    (f : d + w + v ⟶ d + (v + w)) :
+    ((shiftFunctorAdd (IwahoriHeckeChain D n U c γ μ) v w).inv.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorAdd_inv_app_hom_app _ C f
+
 /-- For `v = 0`, the comparison `C⟦v⟧ ≅ C` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero'_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v d : σ →₀ ℤ}
     (h : v = 0) (f : d + v ⟶ d) :
@@ -196,6 +220,22 @@ theorem shiftFunctorAdd'_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {
     ((shiftFunctorAdd' (IwahoriHeckeChain D n U c γ μ) v w u h).inv.app C).hom.app d =
       C.obj.map f :=
   Shift.fullSubcategory_shiftFunctorAdd'_inv_app_hom_app _ C h f
+
+/-- For `v + w = 0`, the comparison `C⟦v⟧⟦w⟧ ≅ C` is given by the maps between the members of
+`C`. -/
+theorem shiftFunctorCompIsoId_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
+    (h : v + w = 0) (f : d + w + v ⟶ d) :
+    ((shiftFunctorCompIsoId (IwahoriHeckeChain D n U c γ μ) v w h).hom.app C).hom.app d =
+      C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorCompIsoId_hom_app_hom_app _ C h f
+
+/-- For `v + w = 0`, the comparison `C ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of
+`C`. -/
+theorem shiftFunctorCompIsoId_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
+    (h : v + w = 0) (f : d ⟶ d + w + v) :
+    ((shiftFunctorCompIsoId (IwahoriHeckeChain D n U c γ μ) v w h).inv.app C).hom.app d =
+      C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorCompIsoId_inv_app_hom_app _ C h f
 
 variable (D n U c γ μ) in
 /-- The constant chain `E ⤳ E ⤳ ⋯ ⤳ E` of an Iwahori bundle `E`, all of whose modifications are the

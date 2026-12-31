@@ -33,7 +33,7 @@ the comparisons `F⟦0⟧ ≅ F` and `F⟦v⟧⟦w⟧ ≅ F⟦v + w⟧`, are giv
   `TauCeti.Shift.translationShift_shiftFunctor_map_app`: the values of the shift functors.
 * `TauCeti.Shift.fullSubcategoryTranslationShift`: the shift of a full subcategory of `Γ ⥤ C` by
   translation, with lemmas on the shift functors and on the comparisons `shiftFunctorZero`,
-  `shiftFunctorZero'`, `shiftFunctorAdd` and `shiftFunctorAdd'`.
+  `shiftFunctorZero'`, `shiftFunctorAdd`, `shiftFunctorAdd'` and `shiftFunctorCompIsoId`.
 -/
 
 public section
@@ -265,6 +265,32 @@ theorem fullSubcategory_shiftFunctorAdd'_inv_app_hom_app {v w u d : Γ} (h : v +
   subst h
   rw [shiftFunctorAdd'_eq_shiftFunctorAdd]
   exact fullSubcategory_shiftFunctorAdd_inv_app_hom_app hP F f
+
+/-- For the translation shift of a full subcategory and `v + w = 0`, the comparison `F⟦v⟧⟦w⟧ ≅ F` is
+given by the maps of `F`. -/
+theorem fullSubcategory_shiftFunctorCompIsoId_hom_app_hom_app {v w d : Γ} (h : v + w = 0)
+    (f : d + w + v ⟶ d) :
+    letI := fullSubcategoryTranslationShift hP
+    ((shiftFunctorCompIsoId P.FullSubcategory v w h).hom.app F).hom.app d = F.obj.map f := by
+  let g : d + 0 ⟶ d := eqToHom (add_zero d)
+  rw [← F.obj.map_comp_map_eq (f ≫ inv g) g f,
+    ← fullSubcategory_shiftFunctorAdd'_inv_app_hom_app hP F h,
+    ← fullSubcategory_shiftFunctorZero_hom_app_hom_app hP F g]
+  -- `shiftFunctorCompIsoId` is defined as this composite.
+  rfl
+
+/-- For the translation shift of a full subcategory and `v + w = 0`, the comparison `F ≅ F⟦v⟧⟦w⟧` is
+given by the maps of `F`. -/
+theorem fullSubcategory_shiftFunctorCompIsoId_inv_app_hom_app {v w d : Γ} (h : v + w = 0)
+    (f : d ⟶ d + w + v) :
+    letI := fullSubcategoryTranslationShift hP
+    ((shiftFunctorCompIsoId P.FullSubcategory v w h).inv.app F).hom.app d = F.obj.map f := by
+  let g : d ⟶ d + 0 := eqToHom (add_zero d).symm
+  rw [← F.obj.map_comp_map_eq g (inv g ≫ f) f,
+    ← fullSubcategory_shiftFunctorAdd'_hom_app_hom_app hP F h,
+    ← fullSubcategory_shiftFunctorZero_inv_app_hom_app hP F g]
+  -- `shiftFunctorCompIsoId` is defined as the inverse of this composite.
+  rfl
 
 end FullSubcategory
 

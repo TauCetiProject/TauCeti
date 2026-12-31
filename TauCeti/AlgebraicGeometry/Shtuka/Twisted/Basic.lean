@@ -412,15 +412,19 @@ theorem rotateCompIsoId_hom_app_hom_hom {w : σ →₀ ℤ} (h' : δ + w = δ' +
     (hw : v + w = 0) (E : TwistedShtuka 𝔇 c n x μ δ) :
     ((rotateCompIsoId h h' hw).hom.app E).hom.hom = (shiftFunctorCompIsoId _ _ _
       (by rw [← Finsupp.mapDomain_add, hw, Finsupp.mapDomain_zero])).hom.app E.chain := by
-  have key {a b t : σ →₀ ℤ} (hab : a + b = t) (ht : t = 0) :
-      (shiftFunctorAdd' (Chain 𝔇 c n x μ) a b t hab).inv.app E.chain ≫
-        (shiftFunctorZero' _ t ht).hom.app E.chain =
-          (shiftFunctorCompIsoId _ a b (hab.trans ht)).hom.app E.chain := by
-    subst ht
-    rw [shiftFunctorZero'_eq_shiftFunctorZero]
-    simp [shiftFunctorCompIsoId]
+  have h₀ : (0 : σ →₀ ℤ).mapDomain 𝔇.index = 0 := Finsupp.mapDomain_zero
+  have hvw : v.mapDomain 𝔇.index + w.mapDomain 𝔇.index = (0 : σ →₀ ℤ).mapDomain 𝔇.index := by
+    rw [← Finsupp.mapDomain_add, hw]
+  ext d : 3
+  let g : d + w.mapDomain 𝔇.index + v.mapDomain 𝔇.index ⟶ d + (0 : σ →₀ ℤ).mapDomain 𝔇.index :=
+    eqToHom (by rw [← hvw, add_right_comm, add_assoc])
+  let g' : d + (0 : σ →₀ ℤ).mapDomain 𝔇.index ⟶ d := eqToHom (by rw [h₀, add_zero])
+  rw [IwahoriHeckeChain.shiftFunctorCompIsoId_hom_app_hom_app E.chain _ (g ≫ g'),
+    ← E.chain.obj.map_comp_map_eq g g',
+    ← IwahoriHeckeChain.shiftFunctorAdd'_inv_app_hom_app E.chain hvw g,
+    ← IwahoriHeckeChain.shiftFunctorZero'_hom_app_hom_app E.chain h₀ g']
   -- `rotateCompIsoId` is the composite of `rotateCompIso` and `rotateZeroIso` by definition.
-  exact key ((Finsupp.mapDomain_add ..).symm.trans (congrArg _ hw)) Finsupp.mapDomain_zero
+  rfl
 
 /-- On chains, the inverse of `rotateCompIsoId` is the comparison of the identity with the composite
 of two inverse twists. -/
