@@ -359,6 +359,15 @@ theorem map_smul (f : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (φ : LParam
 theorem comap_smul (f : Δ →ₜ* Γ) (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
     (g • φ).comap f = g • φ.comap f := ext fun _ ↦ by simp
 
+/-- Two L-parameters of `Γ` are gauge equivalent if and only if their restrictions along a
+surjective homomorphism `f` are. -/
+theorem orbitRel_comap_iff {f : Δ →ₜ* Γ} (hf : Function.Surjective f) {φ ψ : LParameter ρ η A} :
+    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (φ.comap f) (ψ.comap f) ↔
+      MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ φ ψ := by
+  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← comap_smul]
+  exact exists_congr fun g ↦ ⟨fun h ↦ ext <| hf.forall.2 fun δ ↦ by
+    simpa only [comap_apply] using DFunLike.congr_fun h δ, fun h ↦ by rw [h]⟩
+
 end LParameter
 
 /-! ### Restriction to an open subgroup -/

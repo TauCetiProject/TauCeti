@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
+import TauCeti.Algebra.TensorProduct.Module
 
 /-!
 # The invariant word algebra of the general linear group up to torsion
@@ -61,10 +62,8 @@ theorem baseChange_cocycleComparison_bijective (K : Type x) [CommRing K] [Algebr
     exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat O n
   have : Module.Flat O (O ⊗[ℤ] ℚ) := IsLocalization.flat _ (Algebra.algebraMapSubmonoid O ℤ⁰)
   -- The structure map `O → K` factors through the flat `O`-algebra `O ⊗ ℚ`.
-  let f : O ⊗[ℤ] ℚ →ₐ[O] K := Algebra.TensorProduct.lift (Algebra.ofId O K)
-    ((Algebra.ofId ℚ K).restrictScalars ℤ) fun _ _ ↦ .all _ _
-  let := f.toAlgebra
-  have : IsScalarTower O (O ⊗[ℤ] ℚ) K := .of_algebraMap_eq fun a ↦ (f.commutes a).symm
+  let := Algebra.TensorProduct.algebraOfIsScalarTower ℤ O ℚ K
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ O ℚ K
   exact baseChange_cocycleComparison_bijective_of_isScalarTower φ hφ q hl hl1 K
 
 /-- **The kernel of the comparison for `GL_n` is torsion.** If the invariant function of an element

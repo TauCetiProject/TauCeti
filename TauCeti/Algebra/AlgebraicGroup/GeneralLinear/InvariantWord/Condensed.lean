@@ -11,8 +11,8 @@ import Mathlib.RingTheory.DedekindDomain.PID
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
-import TauCeti.Algebra.Algebra.Rat
 import TauCeti.Algebra.Module.Rat
+import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Topology.LocallyConstant.Basic
@@ -148,8 +148,9 @@ def condensedEquivCocycleInvariants (h : CrossedCocycle.IsDiscretization φ q i)
     {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ≃
       (cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B) :=
   -- The algebra `B` is an algebra over `k ⊗ ℚ`, and `GL_d` has a cointegral there.
-  letI := algebraTensorProductRat k B
-  have := isScalarTower_algebraTensorProductRat k B
+  let _ : Ring B := Algebra.semiringToRing k
+  letI := Algebra.TensorProduct.algebraOfIsScalarTower ℤ k ℚ B
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ k ℚ B
   have hl := exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat k d
   h.excursionFamilyEquivCocycleInvariants hq hl.choose_spec.1 hl.choose_spec.2
 
@@ -162,8 +163,9 @@ theorem condensedEquivCocycleInvariants_apply_cocycleComparison
     (x : InvariantWordAlgebra 𝐏[k, d] φ hφ (q.comp i)) :
     condensedEquivCocycleInvariants h hq Θ (cocycleComparison _ φ hφ (q.comp i) x) =
       ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) x := by
-  let := algebraTensorProductRat k B
-  have := isScalarTower_algebraTensorProductRat k B
+  let _ : Ring B := Algebra.semiringToRing k
+  let := Algebra.TensorProduct.algebraOfIsScalarTower ℤ k ℚ B
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ k ℚ B
   rw [condensedEquivCocycleInvariants]
   exact h.excursionFamilyEquivCocycleInvariants_apply_cocycleComparison hq _ _ Θ x
 
@@ -175,8 +177,9 @@ theorem comap_condensedEquivCocycleInvariants_symm
     (χ : cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B) :
     ((condensedEquivCocycleInvariants h hq).symm χ).val.comap i rfl =
       ExcursionFamily.homEquiv (χ.comp (cocycleComparison _ φ hφ (q.comp i))) := by
-  let := algebraTensorProductRat k B
-  have := isScalarTower_algebraTensorProductRat k B
+  let _ : Ring B := Algebra.semiringToRing k
+  let := Algebra.TensorProduct.algebraOfIsScalarTower ℤ k ℚ B
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ k ℚ B
   rw [condensedEquivCocycleInvariants]
   exact h.comap_excursionFamilyEquivCocycleInvariants_symm hq _ _ χ
 
@@ -188,8 +191,9 @@ theorem condensedEquivCocycleInvariants_apply_of_eq_ofCocycle {B : Type u} [Comm
     {c : CrossedCocycle ((φ (.of k B)).comp q)} (hc : Θ.val = ExcursionFamily.ofCocycle c)
     (F : cocycleInvariants 𝐏[k, d] φ hφ (q.comp i)) :
     condensedEquivCocycleInvariants h hq Θ F = F.val (.of k B) (c.comapOfEq i rfl) := by
-  let := algebraTensorProductRat k B
-  have := isScalarTower_algebraTensorProductRat k B
+  let _ : Ring B := Algebra.semiringToRing k
+  let := Algebra.TensorProduct.algebraOfIsScalarTower ℤ k ℚ B
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ k ℚ B
   rw [condensedEquivCocycleInvariants]
   exact h.excursionFamilyEquivCocycleInvariants_apply_of_eq_ofCocycle hq _ _ hc F
 

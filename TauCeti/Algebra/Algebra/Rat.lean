@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Ring.Invertible
 
 /-!
@@ -18,9 +17,6 @@ additive inverse of a central element is central. Hence such a homomorphism make
 `ℚ`-algebra, even when `B` is not commutative. This is used, for instance, to view the target of
 a ring homomorphism out of a `ℚ`-algebra as a `ℚ`-algebra.
 
-If a `ℚ`-algebra `B` is also an algebra over a commutative ring `k`, then `B` is an algebra over
-`k ⊗ ℚ`.
-
 The file also records that `2` is invertible in every `ℚ`-algebra, as a reducible non-instance
 for arguments that need to halve.
 
@@ -29,7 +25,6 @@ for arguments that need to halve.
 * `RingHom.commute_apply_rat`: the image of a rational number commutes with every element.
 * `RingHom.toRatAlgebra`: the `ℚ`-algebra structure induced by a ring homomorphism `ℚ →+* B`.
 * `RingHom.algebraMap_toRatAlgebra`: its algebra map is the given homomorphism.
-* `TauCeti.algebraTensorProductRat`: the `k ⊗ ℚ`-algebra structure on a `ℚ`-algebra over `k`.
 * `TauCeti.invertibleTwoOfAlgebraRat`: `2` is invertible in every `ℚ`-algebra.
 -/
 
@@ -81,45 +76,5 @@ noncomputable abbrev invertibleTwoOfAlgebraRat (k : Type*) [Ring k] [Algebra ℚ
     Invertible (2 : k) :=
   letI : Invertible (2 : ℚ) := invertibleOfNonzero (OfNat.ofNat_ne_zero 2)
   invertibleTwoOfRingHom (algebraMap ℚ k)
-
-section TensorProduct
-
-open scoped TensorProduct
-
-variable (k B : Type*) [CommRing k] [Semiring B] [Algebra k B] [Algebra ℚ B]
-
-/-- A `ℚ`-algebra `B`, not necessarily commutative, that is also an algebra over a commutative ring
-`k` is an algebra over `k ⊗ ℚ`. See note [reducible non-instances]. -/
-noncomputable abbrev algebraTensorProductRat : Algebra (k ⊗[ℤ] ℚ) B :=
-  let _ : Ring B := Algebra.semiringToRing k
-  let f : k ⊗[ℤ] ℚ →ₐ[k] B := Algebra.TensorProduct.lift (Algebra.ofId k B)
-    (algebraMap ℚ B).toIntAlgHom fun r _ ↦ Algebra.commutes r _
-  have hf (x : k ⊗[ℤ] ℚ) (b : B) : Commute (f x) b := by
-    induction x with
-    | add x y hx hy => exact map_add f x y ▸ hx.add_left hy
-    | tmul r s =>
-      rw [show f (r ⊗ₜ s) = algebraMap k B r * algebraMap ℚ B s from
-        Algebra.TensorProduct.lift_tmul ..]
-      exact (Algebra.commute_algebraMap_left r b).mul_left (Algebra.commute_algebraMap_left s b)
-  (f : k ⊗[ℤ] ℚ →+* B).toAlgebra' fun x b ↦ by rw [RingHom.coe_coe, (hf x b).eq]
-
-/-- The structure map of `TauCeti.algebraTensorProductRat` on pure tensors. -/
-theorem algebraMap_algebraTensorProductRat_tmul (r : k) (s : ℚ) :
-    letI := algebraTensorProductRat k B
-    algebraMap (k ⊗[ℤ] ℚ) B (r ⊗ₜ s) = algebraMap k B r * algebraMap ℚ B s :=
-  let _ : Ring B := Algebra.semiringToRing k
-  Algebra.TensorProduct.lift_tmul (Algebra.ofId k B) (algebraMap ℚ B).toIntAlgHom
-    (fun r _ ↦ Algebra.commutes r _) r s
-
-/-- The structure of `TauCeti.algebraTensorProductRat` extends the one over `k`. -/
-theorem isScalarTower_algebraTensorProductRat :
-    letI := algebraTensorProductRat k B
-    IsScalarTower k (k ⊗[ℤ] ℚ) B :=
-  letI := algebraTensorProductRat k B
-  IsScalarTower.of_algebraMap_eq (R := k) (S := k ⊗[ℤ] ℚ) (A := B) fun r ↦ by
-    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      algebraMap_algebraTensorProductRat_tmul, map_one, mul_one]
-
-end TensorProduct
 
 end TauCeti

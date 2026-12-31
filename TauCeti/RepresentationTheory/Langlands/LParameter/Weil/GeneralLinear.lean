@@ -115,8 +115,8 @@ def weilSemisimpleClassEquivCocycleInvariants :
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl)) →ₐ[R] L) :=
   have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
   (Quotient.congr semisimpleQuotientEquiv fun _ _ ↦ by
-    simp only [Setoid.comap_rel, coe_semisimpleQuotientEquiv_apply,
-      orbitRel_comap_mk_iff]).symm.trans <|
+    simp only [Setoid.comap_rel, coe_semisimpleQuotientEquiv_apply]
+    exact (orbitRel_comap_iff QuotientGroup.mk_surjective).symm).symm.trans <|
     semisimpleClassEquivCocycleInvariants
       (isDiscretization_weilDiscretization_quotient_generalLinear hp hφ hτ hΔ hN hNo _)
 
