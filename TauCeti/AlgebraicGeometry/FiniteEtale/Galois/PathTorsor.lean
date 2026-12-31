@@ -207,7 +207,7 @@ end OfSection
 variable {f : T ⟶ S} {y : Spec (.of Ω) ⟶ S} (b : Endpoint f y)
 
 /-- The homomorphism of fundamental groups at an endpoint is surjective. -/
-theorem surjective_mapAutFiber : Function.Surjective (mapAutFiber f b.comp_eq) :=
+theorem mapAutFiber_surjective : Function.Surjective (mapAutFiber f b.comp_eq) :=
   fun σ ↦ ⟨b.sect σ, b.mapAutFiber_sect σ⟩
 
 /-- `π₁(S, y)` acts on the geometric kernel `N_b` at an endpoint by conjugation through its
@@ -235,7 +235,7 @@ instance : ContinuousSMul (Aut (fiber y)) (geometricKernel f b.comp_eq) where
 
 /-- The extension `1 → N_b → π₁(T, b) → π₁(S, y) → 1` at an endpoint `b`. -/
 def extension : GroupExtension (geometricKernel f b.comp_eq) (Aut (fiber b.pt)) (Aut (fiber y)) :=
-  GroupExtension.ofSurjective (f := (mapAutFiber f b.comp_eq).toMonoidHom) b.surjective_mapAutFiber
+  GroupExtension.ofSurjective (f := (mapAutFiber f b.comp_eq).toMonoidHom) b.mapAutFiber_surjective
 
 /-- The inclusion of `b.extension` is the inclusion of the geometric kernel. -/
 @[simp]
@@ -428,7 +428,7 @@ theorem nonempty_iff (h : Function.Surjective (mapAutFiber f hb)) :
 étale path in `T` whose image in `S` is the constant path at `y`. -/
 instance instNonempty [PreconnectedSpace T] {a b : Endpoint f y} :
     Nonempty (ArithmeticPath f a.comp_eq b.comp_eq) :=
-  (nonempty_iff b.surjective_mapAutFiber).2 (nonempty_fiber_iso _ _)
+  (nonempty_iff b.mapAutFiber_surjective).2 (nonempty_fiber_iso _ _)
 
 /-! ### Topology -/
 
