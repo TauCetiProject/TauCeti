@@ -118,15 +118,16 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
     simp [ψ, pairing_def]
   have hψg : ψ.comp (M.characterAut g).toMonoidHom = ψ := by
     refine MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_
-    obtain ⟨y, hy⟩ := M.characterEquiv.surjective x.toAdd
-    obtain rfl : Multiplicative.ofAdd (M.characterEquiv y) = x := hy
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    obtain ⟨y, rfl⟩ := M.characterEquiv.surjective x
     have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y
     rw [← hψ, ← hψ] at h
     simpa [pairing_def] using h
   refine BialgHom.twistedClassFunctionsRestrict_injective_of_cocharacter _ hσ hψg
     (BialgHom.bigCellCoordinateMap_injective _) ?_
   rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH fun α hα ↦ ?_]
-  · exact fun f hf ↦ (T.mem_definingIdeal f).mpr hf
+  · exact fun f hf ↦ HopfIdeal.mem_toIdeal.mpr
+      ((T.mem_definingIdeal f).mpr (BialgHom.mem_ker_toAlgHom_toRingHom.mp hf))
   · obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
     rw [hψ]
     exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i

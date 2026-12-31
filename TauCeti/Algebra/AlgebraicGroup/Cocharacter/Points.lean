@@ -524,9 +524,11 @@ theorem mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace [Semiring H] [Bial
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] LaurentPolynomial A)) {n : ℤ} {h : H}
     (hh : h ∈ l.cocharacterWeightSpace H n) :
     (g * genericPoint A l).ofConv h = g.ofConv h * LaurentPolynomial.T n := by
+  have hc := l.mem_cocharacterWeightSpace.mp hh
+  rw [Comodule.instSelf_coact, l.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    ← LinearMap.lTensor_def] at hc
   rw [← toConv_ofConv g, ← toConv_ofConv (genericPoint A l), genericPoint_ofConv,
-    AlgHom.convMul_toConv_comp_apply]
-  refine (congrArg _ (l.mem_cocharacterWeightSpace.mp hh)).trans ?_
+    AlgHom.convMul_toConv_comp_apply, hc]
   simp
 
 /-- **Dominance can be checked at the limit.** Let `F` be a polynomial family of points of `G`. If a

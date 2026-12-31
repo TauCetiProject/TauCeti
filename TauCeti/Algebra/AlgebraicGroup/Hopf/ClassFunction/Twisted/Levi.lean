@@ -86,7 +86,8 @@ theorem apply_eq_zero_of_mem_parabolic_of_mem_twistedClassFunctions (hl : l.comp
     {A : Type*} [CommRing A] [Algebra R A] {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
     g.ofConv f = 0 := by
   rw [← limit_ofConv_of_mem_twistedClassFunctions hl hf ⟨g, hg⟩]
-  exact (l.mem_levi_iff_toIdeal_le_ker _).mp (limit_mem_levi _) h
+  exact RingHom.mem_ker.mp
+    ((l.mem_levi_iff_toIdeal_le_ker _).mp (limit_mem_levi _) (HopfIdeal.mem_toIdeal.mpr h))
 
 /-- The main step, for a point `u * p` of the big cell at which no nonzero function vanishes. -/
 private theorem eq_zero_of_mem_unipotent_of_mem_parabolic (hl : l.comp σ = l)

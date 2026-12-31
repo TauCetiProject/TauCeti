@@ -131,7 +131,8 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
   have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
   rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,
     MulEquiv.apply_symm_apply] at this
-  exact this
+  simpa only [BialgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
+    BialgHom.coe_toAlgHom] using this
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
