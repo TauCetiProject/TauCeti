@@ -29,10 +29,11 @@ successive Taylor projections in its finitely many nonhorizontal directions expr
 linear combination of horizontal sections. This proves surjectivity of the Cartier comparison
 map in exact coordinates.
 
-A linear map preserving horizontal sections induces a unique map
-(`TauCeti.ModuleConnection.mapHorizontalSectionsOverFrobenius`) on the modules over the
-Frobenius image making the Cartier comparison square commute
-(`TauCeti.ModuleConnection.existsUnique_comp_cartierComparison_eq_iff`).
+A linear map admits a unique map on horizontal sections over the Frobenius image making the
+Cartier comparison square commute exactly when it preserves horizontal sections
+(`TauCeti.ModuleConnection.existsUnique_comp_cartierComparison_eq_iff`). This map is
+`TauCeti.ModuleConnection.mapHorizontalSectionsOverFrobenius`.
+
 
 ## References
 
@@ -96,7 +97,8 @@ theorem range_cartierComparison :
 variable {N : Type*} [AddCommMonoid N] [Module A N] (c' : ModuleConnection d N)
   (f : M →ₗ[A] N) (hf : ∀ m, c m = 0 → c' (f m) = 0)
 
-/-- Restrict a linear map preserving horizontal sections to the Frobenius image scalars. -/
+/-- Restrict `f` to a linear map between the horizontal sections of the two connections
+over the Frobenius image. -/
 def mapHorizontalSectionsOverFrobenius :
     c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
       c'.horizontalSectionsOverFrobenius p :=
@@ -121,8 +123,9 @@ theorem comp_cartierComparison_eq :
   simp only [mapHorizontalSectionsOverFrobenius, LinearMap.subtype_comp_restrict,
     LinearMap.domRestrict]
 
-/-- Naturality of the Cartier comparison. Preservation of horizontal sections suffices,
-and the comparison square determines the induced map even before Cartier descent. -/
+/-- **Naturality of the Cartier comparison.** There is a unique map on horizontal sections
+making the Cartier comparison square commute if and only if `f` preserves horizontal sections.
+No bijectivity of the comparison maps is assumed. -/
 theorem existsUnique_comp_cartierComparison_eq_iff :
     (∃! g : c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
         c'.horizontalSectionsOverFrobenius p,

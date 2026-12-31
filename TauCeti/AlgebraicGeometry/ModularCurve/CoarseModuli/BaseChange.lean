@@ -49,6 +49,8 @@ case, `p` factors through `B[1/3]`, and the order `48` of `GL₂(𝔽₃)` is in
   `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_of_flat` and
   `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_of_isInvertibleOn_six`: the
   formation of the coarse moduli scheme commutes with base change in the three cases above.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_baseChangeMap_of_openCover`: whether it
+  commutes with the base change `p : B' ⟶ B` can be tested on an open cover of `B'`.
 
 ## References
 
@@ -524,6 +526,22 @@ theorem isPullback_baseChangeMap_of_flat [Flat p] (D : P.RelRepData)
     (e : P' ≅ P.restrict p) :
     IsPullback (C'.baseChangeMap C e.hom) C'.structureMap C.structureMap p := by
   obtain ⟨_, _, _, _, h⟩ := commutesWithBaseChange_of_flat (p := p) D hD
+  exact isPullback_baseChangeMap_congr h C' C e
+
+/-- **Base change of coarse moduli schemes is local on the new base.** Let `𝒫` be a relatively
+representable moduli problem over `Ell/B` which is affine over `Ell/B`, let `p : B' ⟶ B` be a
+morphism and let `𝒰` be an open cover of `B'`. If the formation of the coarse moduli scheme of `𝒫`
+commutes with the base change to every member of `𝒰`, then it commutes with the base change `p`. -/
+theorem isPullback_baseChangeMap_of_openCover (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom)
+    (𝒰 : B'.OpenCover) (C' : CoarseModuliData P') (C : CoarseModuliData P) (e : P' ≅ P.restrict p)
+    (C₁ : ∀ i, CoarseModuliData (P.restrict (𝒰.f i ≫ p)))
+    (h : ∀ i, IsPullback ((C₁ i).baseChangeMap C (𝟙 _)) (C₁ i).structureMap C.structureMap
+      (𝒰.f i ≫ p)) :
+    IsPullback (C'.baseChangeMap C e.hom) C'.structureMap C.structureMap p := by
+  obtain ⟨D', _⟩ := ModuliProblem.exists_coarseModuliData (D.restrict p) (hD.restrict p)
+  obtain ⟨_, _, _, _, h⟩ := CommutesWithBaseChange.of_openCover (p := p) 𝒰 C D'
+    (fun i ↦ commutesWithBaseChange_of_flat (D.restrict p) (hD.restrict p))
+    fun i ↦ ⟨_, Iso.refl _, C₁ i, C, h i⟩
   exact isPullback_baseChangeMap_congr h C' C e
 
 /-- **Base change of coarse moduli schemes where `6` is invertible** (Katz–Mazur 8.1.6, case 3). Let

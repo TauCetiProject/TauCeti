@@ -346,9 +346,10 @@ theorem LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff {M N : Type*}
     (liftBaseChangeEquiv S).injective.eq_iff]
   simp_rw [eq_comm (a := (f.restrictScalars R).comp P.subtype)]
   rw [Q.subtype_injective.injective_linearMapComp_left.existsUnique_iff_exists]
-  change (f.restrictScalars R).domRestrict P ∈ range (Q.subtype.compRight R) ↔ _
-  rw [Submodule.mem_range_compRight_subtype, range_domRestrict, Submodule.map_le_iff_le_comap]
-  rfl
+  simp_rw [← compRight_apply (S := R) Q.subtype]
+  rw [← mem_range, Submodule.mem_range_compRight_subtype, range_comp,
+    Submodule.range_subtype, Submodule.map_le_iff_le_comap]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, restrictScalars_apply]
 
 /-- The map `S ⊗[R] (∀ i, M i) → ∀ i, N i` induced by a finite product of maps `f i : M i → N i` is
 injective if and only if each `S ⊗[R] M i → N i` is. -/
