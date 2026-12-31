@@ -28,15 +28,18 @@ public section
 namespace LinearMap
 
 variable {F V N : Type*} [CommSemiring F] [AddCommMonoid V] [Module (F × F) V]
-  [AddCommMonoid N] [Module (F × F) N] [Module F N] [IsScalarTower F (F × F) N]
+  [AddCommMonoid N] [Module (F × F) N]
   (B : V →ₛₗ[((RingEquiv.prodComm : F × F ≃+* F × F) : F × F →+* F × F)] V →ₗ[F × F] N)
 
+variable [SMul F N] [IsScalarTower F (F × F) N] in
 /-- The scalar `(1, c)` has multiplier `c` for the exchange involution. -/
 theorem apply_split_smul_eq (c : F) (x y : V) :
     B (((1 : F), c) • x) (((1 : F), c) • y) = c • B x y := by
   rw [B.map_smulₛₗ, LinearMap.smul_apply, map_smul, smul_smul,
     ← IsScalarTower.algebraMap_smul (A := F × F) c]
   simp [Prod.mk_mul_mk]
+
+variable [DistribMulAction F N] [IsScalarTower F (F × F) N]
 
 /-- Over the split algebra a similitude is an isometry and an independent multiplier.
 The isometry is obtained by removing the scalar `(1, c)` for the recorded multiplier `c`. -/
