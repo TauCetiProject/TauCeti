@@ -262,6 +262,12 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro h t u hu
     rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
+/-- A function of level `J` is fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_eq_self_of_mem_level {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J) {u : D} (hu : u ∈ J) :
+    finiteRightTranslate I G D u f = f :=
+  Representation.mem_stabilizer.mp (mem_level_iff_le_stabilizer.mp hf hu)
+
 omit [ContinuousConstSMul (ConjAct D) D] in
 /-- The right action of `D`, given on a product group by `t ↦ (1, t)`,
 has open vector stabilizers. -/
@@ -422,6 +428,17 @@ theorem rightTranslate_one_mk (t : D) :
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
+/-- Translating twice is translating by the product. -/
+theorem rightTranslate_rightTranslate (y z : G × D) (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (rightTranslate I G D z f) = rightTranslate I G D (y * z) f := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- Right translations in the finite and in the archimedean variable commute. -/
+theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =
+      rightTranslate I G D (g, 1) (finiteRightTranslate I G D t f) :=
+  Subtype.ext <| funext fun p ↦ by simp
+
 end Translation
 
 section LeftInvariant
@@ -445,6 +462,11 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
     Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
+/-- A function which is left invariant under `Γ` is left invariant under every subgroup of `Γ`. -/
+theorem leftInvariant_antitone :
+    Antitone (leftInvariant I : Subgroup (G × D) → Submodule ℂ (adelicSmoothFunctions I G D)) :=
+  fun _ _ hΓ _ hf ↦ mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf γ (hΓ hγ)
+
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
@@ -465,8 +487,7 @@ theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
 /-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
 theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
     (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
-  ⟨mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.1 γ (hΓ hγ),
-    level_antitone hJ hf.2⟩
+  ⟨leftInvariant_antitone hΓ hf.1, level_antitone hJ hf.2⟩
 
 /-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
 theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}

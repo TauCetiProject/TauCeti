@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Unramified
@@ -37,7 +37,7 @@ every homomorphism commutes with multiplication by `n`, factoring `f` through `[
 is the same as dividing it by `n`. When `n ≠ 0`, multiplication by `n` is an isogeny
 (`AbelianVariety.isIsogeny_mulBy`), hence surjective, in every characteristic of `K`.
 
-When `[n]` is étale, it is an isogeny (`AbelianVariety.isIsogeny_mulBy_of_etale`), and `A[n]` is
+When `[n]` is étale, it is surjective (`AbelianVariety.surjective_of_flat`), and `A[n]` is
 étale over `K`, so a morphism out of it is determined by
 its points with values in a separably closed field (`hom_ext_of_etale_of_isSepClosed`). Then
 divisibility by `n` is detected on the geometric `n`-torsion points alone. This is the input for
@@ -139,7 +139,7 @@ theorem existsUnique_comp_mulBy_eq_iff_of_etale {n : ℤ} (Ω : Type u) [Field �
     (∃! h : A ⟶ B, h ≫ mulBy B n = f) ↔
       ∀ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
         x ^ n = 1 → x ≫ Hom.toOverHom f = 1 := by
-  have := (isIsogeny_mulBy_of_etale A n).surjective
+  have := surjective_of_flat (mulBy A n)
   refine ⟨fun hf x ↦ (existsUnique_comp_mulBy_eq_iff f).mp hf _ x, fun hf ↦ ?_⟩
   rw [existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one]
   -- The torsion scheme is étale over `K`, so it suffices to test on its `Ω`-valued points.
