@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 
 /-!
@@ -112,26 +112,6 @@ theorem mem_range_ideleExtension_iff [IsGalois K L] {a : IdeleGroup (𝓞 L) L} 
   exact hb
 
 variable {K L} in
-/-- The places of `L` above `v` are the conjugates of one of them, `w`, by representatives `t i` of
-the cosets in `Gal(L/K)` of the decomposition group of `w`. -/
-private theorem bijective_smul_of_bijective_mk [IsGalois K L] {v : HeightOneSpectrum (𝓞 K)}
-    {w : HeightOneSpectrum (𝓞 L)} [w.asIdeal.LiesOver v.asIdeal] {ι : Type*} {t : ι → L ≃ₐ[K] L}
-    (ht : Function.Bijective fun i ↦
-      (t i : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal)) :
-    Function.Bijective fun i ↦
-      (⟨t i • w, HeightOneSpectrum.asIdeal_smul (t i) w ▸ inferInstance⟩ :
-        {w' : HeightOneSpectrum (𝓞 L) // w'.asIdeal.LiesOver v.asIdeal}) := by
-  have ht' (g g' : L ≃ₐ[K] L) :
-      (g : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer _ w.asIdeal) = g' ↔ g • w = g' • w := by
-    rw [← HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal]
-    exact QuotientGroup.eq.trans (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer w g g').symm
-  refine ⟨fun i j h ↦ ht.1 ((ht' _ _).2 (congrArg Subtype.val h)), fun ⟨w', hw'⟩ ↦ ?_⟩
-  obtain ⟨g, rfl⟩ : ∃ g : L ≃ₐ[K] L, g • w = w' :=
-    (Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal w.asIdeal w'.asIdeal (L ≃ₐ[K] L)).imp
-      fun g hg ↦ HeightOneSpectrum.ext ((HeightOneSpectrum.asIdeal_smul g w).trans hg)
-  exact (ht.2 g).imp fun i hi ↦ Subtype.ext ((ht' _ _).1 hi)
-
-variable {K L} in
 /-- **The extension to `L` of an idele concentrated at `v` is a product of conjugates.** Let `L/K`
 be Galois, `w` a place of `L` above `v`, and `t i` a family of representatives of the cosets in
 `Gal(L/K)` of the decomposition group of `w`. For `u ∈ K_vˣ`, the extension to `L` of the idele with
@@ -146,8 +126,15 @@ theorem ideleExtension_ofAdicCompletion_eq_prod_smul [IsGalois K L]
     ideleExtension K L (IdeleGroup.ofAdicCompletion (𝓞 K) K v u) =
       ∏ i, t i • IdeleGroup.ofAdicCompletion (𝓞 L) L w
         (Units.map (HeightOneSpectrum.adicCompletionExtension K L v w).toMonoidHom u) := by
+  -- The places above `v` are the `t i • w`.
+  have hP (w' : HeightOneSpectrum (𝓞 L)) :
+      w'.asIdeal.LiesOver v.asIdeal ↔ w' ∈ MulAction.orbit (L ≃ₐ[K] L) w := by
+    rw [HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq (A := 𝓞 K),
+      ← w.asIdeal.over_def v.asIdeal, Ideal.liesOver_iff, eq_comm]
+  rw [← HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal] at ht
   rw [ideleExtension_ofAdicCompletion, ← finprod_eq_prod_of_fintype]
-  refine (finprod_eq_of_bijective _ (bijective_smul_of_bijective_mk ht) fun i ↦ ?_).symm
+  refine (finprod_eq_of_bijective _ (MulAction.bijective_smul_of_bijective_mk hP ht)
+    fun i ↦ ?_).symm
   have hi := HeightOneSpectrum.asIdeal_smul (t i) w
   have : (t i • w).asIdeal.LiesOver v.asIdeal := hi ▸ inferInstance
   rw [HeightOneSpectrum.smul_ofAdicCompletion (t i)
@@ -302,18 +289,12 @@ theorem ideleClassExtension_ofCompletion_eq_prod_smul [IsGalois K L] (v : Infini
         (Units.map (AbsoluteValue.Completion.map v.val w.val).toMonoidHom u) := by
   subst hH
   -- The places above `v` are the `t i • w`.
-  let f (i : ι) : {w' : InfinitePlace L // w'.LiesOver v} :=
-    ⟨t i • w, InfinitePlace.liesOver_smul v (t i) w⟩
-  have ht' (g g' : L ≃ₐ[K] L) :
-      (g : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer _ w) = g' ↔ g • w = g' • w :=
-    QuotientGroup.eq.trans (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer w g g').symm
-  have hf : Function.Bijective f := by
-    refine ⟨fun i j h ↦ ht.1 ((ht' _ _).2 (congrArg Subtype.val h)), fun ⟨w', hw'⟩ ↦ ?_⟩
-    obtain ⟨g, rfl⟩ := InfinitePlace.exists_smul_eq_of_comap_eq
-      ((InfinitePlace.LiesOver.comap_eq w v).trans (InfinitePlace.LiesOver.comap_eq w' v).symm)
-    exact (ht.2 g).imp fun i hi ↦ Subtype.ext ((ht' _ _).1 hi)
+  have hP (w' : InfinitePlace L) : w'.LiesOver v ↔ w' ∈ MulAction.orbit (L ≃ₐ[K] L) w := by
+    rw [InfinitePlace.mem_orbit_iff, InfinitePlace.LiesOver.comap_eq w v,
+      InfinitePlace.liesOver_iff_comap_eq, eq_comm]
   rw [ideleClassExtension_ofCompletion, ← finprod_eq_prod_of_fintype]
-  refine (finprod_eq_of_bijective f hf fun i ↦ ?_).symm
+  refine (finprod_eq_of_bijective _ (MulAction.bijective_smul_of_bijective_mk hP ht)
+    fun i ↦ ?_).symm
   have : (t i • w).LiesOver v := InfinitePlace.liesOver_smul v (t i) w
   rw [IdeleClassGroup.smul_ofCompletion (t i) (InfinitePlace.apply_eq_of_eq_smul (t i) rfl)]
   -- The isomorphism `L_w ≃ L_{t i • w}` that extends `t i` is the identity on `K_v`.
@@ -321,6 +302,6 @@ theorem ideleClassExtension_ofCompletion_eq_prod_smul [IsGalois K L] (v : Infini
   have h := (InfinitePlace.completionCongr v (t i) (w := w) rfl).commutes (u : v.Completion)
   rw [← AlgEquiv.coe_toRingEquiv, InfinitePlace.toRingEquiv_completionCongr] at h
   simp only [AbsoluteValue.Completion.algebraMap_apply_of_liesOver] at h
-  simpa [f] using h
+  simpa using h
 
 end TauCeti.GlobalNumberFields

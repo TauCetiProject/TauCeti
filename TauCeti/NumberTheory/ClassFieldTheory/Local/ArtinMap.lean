@@ -507,62 +507,8 @@ end Norm
 section Transfer
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
-  (iota : L →ₐ[K] SeparableClosure K)
-
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-/-- For an open normal subgroup `V ≤ Gal(Kˢ/iota(L))` of `G_K`, the transfer from `G_K ⧸ V` to
-`Gal(Kˢ/iota(L)) ⧸ V` is induced by the transfer from `G_K` to `G_L`: the transfer is natural along
-the projection `G_K → G_K ⧸ V`. -/
-private theorem transferHom_layerRestriction_localFormationMap
-    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
-    (hV : V ≤ (galoisSubgroup K L iota).toSubgroup) (σ : (ofOpenNormal V).ground) :
-    (layerRestriction_localFormationMap K L iota V hV).transferHom
-        (Additive.ofMul (Group.Abelianization.of (σ : (ofOpenNormal V).Gal))) =
-      (localFormationLayerEquiv K L iota (ofOpenNormal (V.comap (localFormationHom K L iota)
-        (continuous_localFormationHom K L iota)))).galEquiv.abelianizationCongr.toAdditive
-        (abelianizationRestrict _ (Additive.ofMul (MonoidHom.transfer
-          ((QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure).comp
-            (MonoidHom.ofInjective (injective_localFormationHom K L iota)).symm.toMonoidHom)
-          (σ : AbsoluteGaloisGroup K)))) := by
-  let V' := V.comap (localFormationHom K L iota) (continuous_localFormationHom K L iota)
-  have T := layerRestriction_localFormationMap K L iota V hV
-  let E := (localFormationLayerEquiv K L iota (ofOpenNormal V')).galEquiv.abelianizationCongr
-  let ρ : TopologicalAbelianization (AbsoluteGaloisGroup L) →* Group.Abelianization
-      ((ofOpenNormal V').localFormationMap K L iota).Gal :=
-    MonoidHom.toAdditive.symm ((E.toAdditive : _ →+ _).comp (abelianizationRestrict V'))
-  have hρ_apply (τ : AbsoluteGaloisGroup L) : ρ (τ : TopologicalAbelianization _) =
-      E (abelianizationRestrict V' (Additive.ofMul
-        (τ : TopologicalAbelianization (AbsoluteGaloisGroup L)))).toMul := by
-    simp [ρ]
-  let f : AbsoluteGaloisGroup K →* (ofOpenNormal V).Gal :=
-    (galOfOpenNormalEquiv V).symm.toMonoidHom.comp (QuotientGroup.mk' V.toSubgroup)
-  have hf (g : (ofOpenNormal V).ground) : f g = (g : (ofOpenNormal V).Gal) :=
-    (galOfOpenNormalEquiv V).symm_apply_eq.2 (galOfOpenNormalEquiv_mk V g).symm
-  have hground (g : AbsoluteGaloisGroup K) : g ∈ (ofOpenNormal V).ground := by simp
-  have hmem (g : AbsoluteGaloisGroup K) : g ∈ (localFormationHom K L iota).range ↔
-      g ∈ ((ofOpenNormal V').localFormationMap K L iota).ground := by
-    rw [← OpenSubgroup.mem_toSubgroup, localFormationMap_ofOpenNormal_ground_toSubgroup K L iota,
-      ← range_localFormationHom]
-  -- `ρ` is the restriction of `τ ∈ G_L` to the layer over `K` that corresponds to `V' ◁ G_L`.
-  have hρ (τ : AbsoluteGaloisGroup L) (y : ((ofOpenNormal V').localFormationMap K L iota).Gal)
-      (hy : f (localFormationHom K L iota τ) = T.galHom y) :
-      Group.Abelianization.of y = ρ (τ : TopologicalAbelianization (AbsoluteGaloisGroup L)) := by
-    have hτ := (hmem _).1 ⟨τ, rfl⟩
-    obtain rfl : y = QuotientGroup.mk ⟨_, hτ⟩ := T.galHom_injective <| by
-      rw [← hy, hf ⟨_, hground _⟩, LayerRestriction.galHom_mk]
-      exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion T.ground_toSubgroup_le ⟨_, hτ⟩).symm)
-    rw [hρ_apply, abelianizationRestrict_mk V' ⟨τ, by simp⟩, toMul_ofMul,
-      Group.abelianizationCongr_of,
-      localFormationLayerEquiv_galEquiv_mk K L iota _ _ ⟨_, hτ⟩ rfl]
-  rw [T.transferHom_of, ← hf, ← MonoidHom.transfer_comp_ofInjective_symm_apply
-    (injective_localFormationHom K L iota) T.galHom_injective
-    (fun q ↦ q.induction_on fun q ↦ q.induction_on fun g ↦ ⟨g, congrArg _ (hf g)⟩)
-    (fun g ↦ by rw [hf ⟨g, hground g⟩, T.mk_mem_range_galHom_iff, hmem])
-    (ϕ := ρ.comp (QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure))
-    hρ, MonoidHom.comp_assoc, MonoidHom.transfer_comp]
-  simp [ρ, E, V']
-
-variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  (iota : L →ₐ[K] SeparableClosure K) [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L]
 
 /-- The transfer functoriality of the absolute Artin maps of the local class formations of `K` and
 `L`, read in the finite quotient of `G_L^ab` cut out by the inverse image of an open normal subgroup
@@ -603,7 +549,7 @@ private theorem abelianizationRestrict_absoluteArtinMap_unitsMap
         (e.galEquiv.abelianizationCongr.toAdditive.injective ?_))
   refine (artinMap_localFormationLayerEquiv K L iota _ _).symm.trans ((congrArg _ hx).trans ?_)
   exact ((localClassFormation K).artinMap_groundInclusion T _).trans ((congrArg _ hK).trans
-    (transferHom_layerRestriction_localFormationMap L iota V hV ⟨σ, hσV⟩))
+    (transferHom_layerRestriction_localFormationMap K L iota V hV ⟨σ, hσV⟩))
 
 /-- The transfer functoriality of the absolute Artin maps of the local class formations of `K` and
 `L`: the case of `transfer_eq_artinMap_unitsMap` in which `G_K` and `G_L` are the Galois groups of

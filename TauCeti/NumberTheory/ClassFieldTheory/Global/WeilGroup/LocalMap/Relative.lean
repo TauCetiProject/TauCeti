@@ -400,9 +400,9 @@ theorem IsLocalWeilMap.conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOv
   have hN (z : (σ • w).adicCompletion L) : f (Algebra.norm (w.adicCompletion L) z) = z := by
     let g : w.adicCompletion L ≃ₐ[w.adicCompletion L] (σ • w).adicCompletion L :=
       .ofCommutes f.toRingEquiv hf
-    rw [g.symm.norm_eq_apply]
-    -- `ofCommutes` keeps the underlying map, so `g.symm` is `f.symm` as a map.
-    exact f.apply_symm_apply z
+    have hg (y : w.adicCompletion L) : f y = g y :=
+      (AlgEquiv.ofCommutes_apply f.toRingEquiv hf y).symm
+    rw [hg, g.symm.norm_eq_apply, g.apply_symm_apply]
   rw [hκf] at hs
   rw [MonoidHom.comp_apply, ← hs, h s _ hs', MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
     ← GroupExtension.inl_conjAct_comm,

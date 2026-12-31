@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -22,7 +23,9 @@ Translation by an element `g` of a group `G` acting on `α` permutes each `G`-or
 sum over an orbit is unchanged when its summand is precomposed with `x ↦ g • x`.
 
 For a finite group, the map `g ↦ g • x` covers the orbit of `x` with fibres of size `|Stab(x)|`.
-Hence `∑_{g ∈ G} f (g • x)` is `|Stab(x)|` times the sum of `f` over the orbit of `x`.
+Hence `∑_{g ∈ G} f (g • x)` is `|Stab(x)|` times the sum of `f` over the orbit of `x`. For any group,
+representatives of the left cosets of `Stab(x)` cover each point of the orbit exactly once, so a sum
+over the orbit can be taken over them.
 
 The orbits of distinct points of the orbit quotient are disjoint, so a finite sum over a union of
 finitely many distinct finite orbits is the sum of the sums over the orbits. For an action on a
@@ -34,6 +37,8 @@ of them.
 * `TauCeti.MulAction.finsum_mem_orbit_smul`: `∑ᶠ x ∈ orbit G a, f (g • x) = ∑ᶠ x ∈ orbit G a, f x`.
 * `TauCeti.MulAction.sum_smul_eq_natCard_stabilizer_nsmul`: `∑_g f (g • x)` is `|Stab(x)|` times
   the sum of `f` over the orbit of `x`.
+* `MulAction.bijective_smul_of_bijective_mk`: if the `t i` represent the left cosets of `Stab(x)`,
+  then `i ↦ t i • x` is a bijection onto the orbit of `x`.
 * `MulAction.orbitRel.Quotient.pairwiseDisjoint_orbit`: distinct points of the orbit quotient have
   disjoint orbits.
 * `MulAction.finsum_mem_biUnion_orbit`: the sum over a union of distinct finite orbits is the sum
@@ -82,6 +87,19 @@ end TauCeti.MulAction
 namespace MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- **Coset representatives of the stabilizer parametrize the orbit.** If the `t i` represent the
+left cosets of the stabilizer of `x`, then `i ↦ t i • x` is a bijection onto the orbit of `x`. The
+orbit is described by a predicate `P`, so that the lemma applies to a set of points that is known to
+be an orbit. -/
+theorem bijective_smul_of_bijective_mk {x : X} {P : X → Prop} (hP : ∀ y, P y ↔ y ∈ orbit G x)
+    {ι : Type*} {t : ι → G} (ht : Function.Bijective fun i ↦ (t i : G ⧸ stabilizer G x)) :
+    Function.Bijective fun i ↦ (⟨t i • x, (hP _).2 (mem_orbit x (t i))⟩ : {y // P y}) := by
+  have h (g g' : G) : (g : G ⧸ stabilizer G x) = g' ↔ g • x = g' • x :=
+    QuotientGroup.eq.trans (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer x g g').symm
+  refine ⟨fun i j hij ↦ ht.1 ((h _ _).2 (congrArg Subtype.val hij)), fun ⟨y, hy⟩ ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := mem_orbit_iff.1 ((hP y).1 hy)
+  exact (ht.2 g).imp fun i hi ↦ Subtype.ext ((h _ _).1 hi)
 
 /-- **Distinct orbits are disjoint**: the orbits of distinct points of the orbit quotient are
 pairwise disjoint. -/
