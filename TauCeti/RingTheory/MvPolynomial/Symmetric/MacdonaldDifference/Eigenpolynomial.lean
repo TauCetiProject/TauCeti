@@ -188,8 +188,8 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
   -- Uniqueness: the coordinates of another such polynomial are the triangular eigenvector too.
   rintro P ⟨⟨c', hc'l, hc', rfl⟩, h'⟩
   have hw : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c' μ.val) = v := by
-    refine eq_triangularEigenvector hX hsep' hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne))
-      fun r ↦ ?_
+    refine eq_triangularEigenvector hX (fun u hu ↦ (hsep' u hu).imp fun _ hr ↦ hr.isRegular.left)
+      hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne)) fun r ↦ ?_
     obtain ⟨e, he⟩ := h' r r.property
     have hev := (difference_eq_mul_iff_mulVec_eq_smul (hmem c')).1 he
     rwa [funext (msymmBasis_repr_sum_smul_msymm c'),

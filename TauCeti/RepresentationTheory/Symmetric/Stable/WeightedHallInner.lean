@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
+import TauCeti.Algebra.Field.Hom
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 
 /-!
@@ -528,9 +529,8 @@ theorem macdonaldHallInner_map_eq_weightedHallInner {A : Type*} [CommRing A] [Al
     (ht : ∀ r, 0 < r → f t ^ r ≠ 1) (x y : SymmetricFunction A) :
     macdonaldHallInner F (f q) (f t) (map f x) (map f y) = f (weightedHallInner A c x y) := by
   rw [← weightedHallInner_map, macdonaldHallInner_def]
-  refine LinearMap.congr_fun₂ (weightedHallInner_congr fun r hr => ?_) _ _
-  rw [div_eq_iff (sub_ne_zero.mpr (ht r hr).symm), mul_comm]
-  simpa using (congrArg f (hc r hr)).symm
+  exact LinearMap.congr_fun₂ (weightedHallInner_congr fun r hr =>
+    (f.map_eq_one_sub_pow_div_one_sub_pow ((mul_comm _ _).trans (hc r hr)) (ht r hr)).symm) _ _
 
 end Macdonald
 
