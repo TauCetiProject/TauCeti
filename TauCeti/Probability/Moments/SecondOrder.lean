@@ -48,6 +48,8 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
   coordinates of `μ + ε`, and the mean of an affine function of `μ + ε`.
 * `TauCeti.IsCenteredWithCovariance.comp`: a linear image `B ε` is centred with covariance
   operator `B S B†`.
+* `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv`: a surjective linear isometry
+  preserves a covariance operator `c • id`.
 * `TauCeti.isCenteredWithCovariance_iff_covarianceBilin`: agreement with Mathlib's covariance
   bilinear form `ProbabilityTheory.covarianceBilin` of the law of `ε`;
   `TauCeti.isCenteredWithCovariance_id_map_iff`: the property depends only on the law of `ε`; and
@@ -232,6 +234,18 @@ theorem comp [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
     exact h.integral_inner _
   integral_inner_mul_inner u v := by
     simp only [← LinearMap.adjoint_inner_left B, h.integral_inner_mul_inner, LinearMap.comp_apply]
+
+/-- A surjective linear isometry preserves scalar covariance: if `ε` is centred with covariance
+operator `c • id`, then so is `U ε` for every linear isometry equivalence `U`. The spaces need not
+be finite-dimensional. -/
+theorem comp_linearIsometryEquiv {c : ℝ} (h : IsCenteredWithCovariance ε (c • LinearMap.id) P)
+    (U : F ≃ₗᵢ[ℝ] G) : IsCenteredWithCovariance (fun ω ↦ U (ε ω)) (c • LinearMap.id) P where
+  memLp := (U : F →L[ℝ] G).comp_memLp' h.memLp
+  integral_inner u := by
+    simpa [U.symm.inner_map_eq_flip] using h.integral_inner (U.symm u)
+  integral_inner_mul_inner u v := by
+    simpa [U.symm.inner_map_eq_flip, inner_smul_right] using
+      h.integral_inner_mul_inner (U.symm u) (U.symm v)
 
 /-! ### Means of quadratic forms -/
 

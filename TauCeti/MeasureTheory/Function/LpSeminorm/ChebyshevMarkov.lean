@@ -21,9 +21,9 @@ If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group a
 measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
-A measure on a proper normed space which is finite on compact sets and for which the identity is in
-`Lᵖ`, `p ≠ 0`, is finite (`MeasureTheory.MemLp.isFiniteMeasure_of_id`): a finite moment of positive
-order bounds the mass at infinity.
+A measure on a proper seminormed additive group which is finite on compact sets and for which the
+identity is in `Lᵖ`, `p ≠ 0`, is finite (`MeasureTheory.MemLp.isFiniteMeasure_of_id`): a finite
+moment of positive order bounds the mass at infinity.
 
 Chebyshev's inequality normalized by the `Lᵖ` norm: if `p ≠ ∞` and `‖f‖_{Lᵖ}` is positive
 and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
@@ -60,10 +60,10 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
   intro x hx
   simpa only [Set.mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (h x hx)
 
-/-- A measure on a proper normed space which is finite on compact sets and has a finite moment of
-some order `p ≠ 0` is a finite measure. For `p = 0` this fails: the identity is in `L⁰` for
-Lebesgue measure. -/
-theorem MemLp.isFiniteMeasure_of_id {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
+/-- A measure on a proper seminormed additive group which is finite on compact sets and has a finite
+moment of some order `p ≠ 0` is a finite measure. For `p = 0` this fails: the identity is in `L⁰`
+for Lebesgue measure. -/
+theorem MemLp.isFiniteMeasure_of_id {E : Type*} [SeminormedAddGroup E] [ProperSpace E]
     [MeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {p : ℝ≥0∞} (hp : p ≠ 0)
     (h : MemLp id p μ) : IsFiniteMeasure μ := by
   -- The mass outside a large ball is finite.
