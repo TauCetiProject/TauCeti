@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
-import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.ProjModel.Degree
 
 /-!

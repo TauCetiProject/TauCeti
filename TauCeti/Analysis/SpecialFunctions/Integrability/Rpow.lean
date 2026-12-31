@@ -21,9 +21,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Integrability of real powers: `Lᵖ` near the origin, shifted powers, `|x| ^ p` and `|sin x| ^ p`
 
-On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
-`-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
-`intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
+For `0 < c`, on `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
+`-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`, and `TauCeti.memLp_rpow_restrict_Icc_iff` for
+`[0, c]`), the `Lᵖ` form of Mathlib's `intervalIntegral.integrableOn_Ioo_rpow_iff`; so
+`t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
 (`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
 `(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. With `p = 2` and `c = 1`, the criterion
 shows that `t ↦ t ^ r` is in `L²(0, 1)` when `-1/2 < r` (`TauCeti.memLp_two_rpow_restrict_Ioo`).
@@ -66,6 +67,18 @@ public section
 open MeasureTheory Set
 open scoped Real
 
+/-- On an interval with positive endpoints, interval integrability of `x ^ β • f x`
+implies interval integrability of `f`. -/
+theorem IntervalIntegrable.of_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} {a b β : ℝ} {f : ℝ → E}
+    (hf : IntervalIntegrable (fun x ↦ x ^ β • f x) μ a b) (ha : 0 < a) (hb : 0 < b) :
+    IntervalIntegrable f μ a b := by
+  refine (hf.continuousOn_smul
+    (TauCeti.continuousOn_rpow_const (p := -β) (.inl (notMem_uIcc_of_lt ha hb)))).congr
+    fun x hx ↦ ?_
+  have hx0 : 0 < x := (lt_min ha hb).trans_le (uIoc_subset_uIcc hx).1
+  rw [Real.rpow_neg hx0.le, inv_smul_smul₀ (Real.rpow_pos_of_pos hx0 β).ne']
+
 namespace TauCeti
 
 /-- On `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` if and only if
@@ -81,6 +94,12 @@ theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
   rw [← integrable_norm_rpow_iff hmeas hp0 hp, ← intervalIntegral.integrableOn_Ioo_rpow_iff hc]
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
+
+/-- For `0 < c`, the power `t ↦ t ^ s` is in `Lᵖ[0, c]` for finite `p` if and only if
+`-1 < s p`. For `p = 0` both sides hold. -/
+theorem memLp_rpow_restrict_Icc_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤) :
+    MemLp (fun t : ℝ => t ^ s) p (volume.restrict (Icc 0 c)) ↔ -1 < s * p.toReal := by
+  rw [← restrict_Ioo_eq_restrict_Icc, memLp_rpow_restrict_Ioo_iff hc hp]
 
 /-- On `(0, b)`, the `i`-th derivative `s (s - 1) ⋯ (s - i + 1) x ^ (s - i)` of `x ^ s` lies in
 `Lᵖ` for a finite exponent `p` exactly when its coefficient vanishes or `-1 < (s - i) p`. -/

@@ -153,11 +153,12 @@ theorem energyNorm_sub_inv_mulVec_sq_eq_integral_sub_sum (hA : A.PosDef)
     refine measure_mono_null (Set.singleton_subset_iff.2 fun h ↦ ?_) Measure.measure_compl_support
     exact (hA.isHermitian.support_vectorSpectralMeasure_subset (s := Set.Ioi 0)
       hA.eigenvalues_pos _ h).false
-  simpa only [sub_zero] using (integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard
+  simpa using (integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard (𝕜 := ℝ) (c := 0)
     (fun _ ↦ hA.isHermitian.integrable_vectorSpectralMeasure _ _)
-    ((Nat.cast_le.2 hk).trans (Set.ncard_le_encard _)) h0
+    ((Nat.cast_le.2 hk).trans (Set.ncard_le_encard _))
+    (by simpa only [RCLike.ofReal_real_eq_id, id_eq, Set.ofPred_eq_eq_singleton] using h0)
     (hA.isHermitian.integrable_vectorSpectralMeasure _ _)
-    (hA.eval_zero_monic_vectorSpectralMeasure_ne_zero _ hk)).symm
+    (by simpa using hA.eval_zero_monic_vectorSpectralMeasure_ne_zero _ hk)).symm
 
 /-- For positive definite `A` and `r₀ = b − A x₀`, the coordinates `y = Qᴴ (x − x₀)` of the step
 from `x₀` to the `(k + 1)`-st conjugate gradient iterate `x` along the first `k + 1` Lanczos vectors

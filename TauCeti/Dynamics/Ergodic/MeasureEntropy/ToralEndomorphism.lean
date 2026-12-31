@@ -62,8 +62,8 @@ theorem lowerLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddT
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A
   rw [lowerLocalEntropy_def]
-  refine Antitone.biSup_gt_eq_of_eqOn_Ioc (fun _ _ hr ↦
-    liminf_le_liminf (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
+  refine biSup_gt_eq_of_eqOn_Ioc hr₀ (fun _ hr ↦
+    liminf_le_liminf (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr.le n))
     fun r hr ↦ ?_
   beta_reduce
   rw [liminf_atomInformation_div_eq, (h x r hr.1 hr.2).2, ← EReal.coe_neg, neg_neg,

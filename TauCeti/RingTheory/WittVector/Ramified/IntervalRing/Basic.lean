@@ -79,6 +79,8 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
   ball.
+* `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
+  first `n` coordinates vanish has norm at most `c ^ n`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -267,13 +269,11 @@ variable {hpow hπ hc hr hs} in
 /-- The image of `O` in `B_[r,s]` lies in the unit ball. -/
 theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
   have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
-  have h1 : f 1 ≤ 1 := by simpa using hO 1
   have key {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (algebraMap O (W A) a) ≤ 1 := by
     rw [Algebra.algebraMap_eq_smul_one]
-    refine (gaussNorm_smul_le (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-      hO hc.1 hc.2.le hρ (hasGaussNorm_one hρ) a).trans ?_
-    rw [← map_one teichmuller, gaussNorm_teichmuller hρ]
-    exact Real.rpow_le_one (apply_nonneg f 1) h1 hρ.le
+    exact (gaussNorm_smul_le (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hO hc.1 hc.2.le hρ (hasGaussNorm_one hρ) a).trans
+        (gaussNorm_one_le hρ (by simpa using hO 1))
   rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
   exact max_le (key hr) (key hs)
 
@@ -502,6 +502,15 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
         (fun a : A' ↦ hA' a a.property) hc.1.le hc.2.le (by positivity) x
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
   exact max_le (h hr) (h hs)
+
+/-- The image in `B_[r,s]` of a Witt vector whose first `n` coordinates vanish has norm at most
+`c ^ n`. -/
+theorem _root_.IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero {n : ℕ} {x : W A'}
+    (hx : ∀ i < n, x.coeff i = 0) :
+    ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ c ^ n := by
+  obtain ⟨y, rfl⟩ := (truncate_eq_zero_iff_exists_verschiebung_pow n x).1
+    ((mem_ker_truncate x).2 hx)
+  exact norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' n y
 
 /-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`, which is the subring of power-bounded
 elements by `coe_powerBoundedSubring_intervalRing`. -/

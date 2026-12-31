@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
@@ -27,6 +32,12 @@ proves that the weight space of the trivial character is `Lie T` and that every 
 one-dimensional. The proofs pass to an algebraic closure, using scalar extension of weight spaces
 and of the Lie algebra of `T`.
 
+The first statement has consequences for closed subgroups of `G`, which need no further extension of
+scalars. If a cocharacter `ψ` of `T` is regular, that is, `⟨α, ψ⟩ ≠ 0` for every root `α`, then its
+centralizer `Z(ψ)` is connected with Lie algebra `Lie T`, so it is `T`. A central closed subgroup of
+`G` centralizes `ψ`, so it is contained in `T`. In particular `T` contains the centre of `G`, so
+`Lie T` contains the centre of `Lie G`.
+
 It follows that `Lie T` is central in `Lie G` only if `T` has no roots, that is, `Lie T = Lie G`.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
@@ -37,10 +48,18 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
+  In `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector` it is given
+  by the additive maps on the characters.
 * `TauCeti.SplitMaximalTorus.exists_forall_lie_eq_smul`: a vector of weight zero acts on the weight
   space of each character by a scalar which is additive in the character.
 * `TauCeti.SplitMaximalTorus.isSemisimple_ad_of_mem_adjointWeightSpace_one`: a vector of weight zero
   is `ad`-semisimple.
+* `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `T` is the
+  centralizer of each of its regular cocharacters.
+* `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`: `T` contains every central closed
+  subgroup of `G`.
+* `TauCeti.SplitMaximalTorus.center_le_lieSubalgebra_definingIdeal`: `Lie T` contains the centre of
+  `Lie G`.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal_le_center_iff`: `Lie T` is central exactly
   when it is all of `Lie G`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
@@ -200,15 +219,17 @@ theorem mem_adjointWeightSpace_one_iff
     exact LieSubalgebra.lie_eq_zero_of_mem ht ((T.mem_toral x).mpr hx)
 
 omit [IsAlgClosed k] in
-/-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split
-maximal torus is the image of a tangent vector of the torus. -/
-private theorem exists_eq_derivationComp_of_mem_adjointWeightSpace_one
+/-- **The weight space of the trivial character is the Lie algebra of the torus**: it consists of
+the tangent vectors of the torus given by the additive maps on its characters. -/
+theorem mem_adjointWeightSpace_one_iff_mem_range_tangentVector
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {h : Dual k (Bialgebra.CotangentSpace k H)}
-    (hh : h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
-    ∃ e, h = Derivation.cotangentDualLieEquiv.symm
-      (derivationComp (B := k) T.coordinateMap.hom e) :=
-  (T.mem_toral_iff h).mp ((T.mem_toral h).mpr ((T.mem_adjointWeightSpace_one_iff hH).mp hh))
+    (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)} :
+    x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
+      x ∈ LinearMap.range (BialgHom.tangentVector
+        (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom) := by
+  rw [T.mem_adjointWeightSpace_one_iff hH, BialgHom.mem_range_tangentVector_iff,
+    lieSubalgebra_definingIdeal, LieHom.mem_range]
+  simp only [derivationCompLieHom_apply]
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector `h` of weight zero for a
@@ -222,14 +243,9 @@ theorem exists_forall_lie_eq_smul
     ∃ c : (ULift.{u} (Fin r) →₀ ℤ) →+ k, ∀ (χ : ULift.{u} (Fin r) →₀ ℤ),
       ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ),
         ⁅h, x⁆ = c χ • x := by
-  obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hh
-  refine ⟨AddMonoidHom.mk' (fun χ ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
-    (e (MonoidAlgebra.single (Multiplicative.ofAdd χ) 1))) fun χ ψ ↦ ?_, fun χ x hx ↦
-      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx⟩
-  -- `ofAdd_add` cannot be rewritten here: `e` is a derivation of the group algebra of the bundled
-  -- `SplitTorus.characterGroup`, which is `Multiplicative` of the lattice only after unfolding.
-  exact (congrArg (fun m ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
-    (e (MonoidAlgebra.single m 1))) (ofAdd_add χ ψ)).trans (e.algEquivSelf_apply_single_mul _ _)
+  obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp hh
+  exact ⟨c.toAddMonoidHom, fun χ x hx ↦
+    BialgHom.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ c hx⟩
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split
@@ -239,8 +255,52 @@ theorem isSemisimple_ad_of_mem_adjointWeightSpace_one
     (T : SplitMaximalTorus k H r) {h : Dual k (Bialgebra.CotangentSpace k H)}
     (hh : h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
     (LieAlgebra.ad k (Dual k (Bialgebra.CotangentSpace k H)) h).IsSemisimple := by
-  obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hh
+  obtain ⟨e, rfl⟩ := (T.mem_toral_iff h).mp
+    ((T.mem_toral h).mpr ((T.mem_adjointWeightSpace_one_iff hH).mp hh))
   exact T.isSemisimple_ad e
+
+omit [IsAlgClosed k] in
+/-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
+root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
+then `Z(ψ) = T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r)
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+      DiagonalizableGroup.pairing α ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  exact T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
+    (fun _ ↦ (T.mem_adjointWeightSpace_one_iff hH).mp) hψ
+
+omit [IsAlgClosed k] in
+/-- **A split maximal torus of a reductive group contains every central closed subgroup**, over a
+field of characteristic zero. Hopf ideals reverse inclusions of closed subgroups. -/
+theorem definingIdeal_le_of_isCentral
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {I : HopfIdeal k H} (hI : I.IsCentral) :
+    T.definingIdeal ≤ I := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  rw [T.definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.kerOfSurjective_le_of_isCentral T.surjective (fun x hx ↦ ?_) hI
+  rw [← T.definingIdeal_eq_kerOfSurjective]
+  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
+
+omit [IsAlgClosed k] in
+/-- The centre of the Lie algebra of a reductive group over a field of characteristic zero is
+contained in the Lie algebra of every split maximal torus. -/
+theorem center_le_lieSubalgebra_definingIdeal
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) :
+    (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra ≤
+      T.definingIdeal.lieSubalgebra (B := k) := by
+  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+    (H := FiniteTypeCommHopfAlgCat.of k H) hH.geometricallyConnected]
+  exact HopfIdeal.lieSubalgebra_antitone
+    (T.definingIdeal_le_of_isCentral hH (CommHopfAlgCat.isCentral_centerDefiningIdeal H))
 
 omit [IsAlgClosed k] in
 /-- **The Lie algebra of a maximal torus of a reductive group is central only if it is the whole Lie

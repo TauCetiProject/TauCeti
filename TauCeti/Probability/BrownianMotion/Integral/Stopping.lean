@@ -11,6 +11,8 @@ public import TauCeti.Probability.Process.StoppingApproximation
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Stopping Brownian integrands
@@ -134,27 +136,11 @@ theorem LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_dyadicCeilTim
     have hT : MemLp (fun s ↦ H s ω) 2 (Probability.timeMeasure T) := by
       simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
         Probability.timeMeasure_def] using hω T
-    have hdom (k : ℕ) (s : ℝ≥0) :
-        ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-          if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2 ≤ ‖H s ω‖ₑ ^ 2 := by
-      by_cases hs : (s : WithTop ℝ≥0) ≤ σ ω
-      · rw [ite_eq_left (hs.trans (le_dyadicCeilTime k (σ ω))), ite_eq_left hs]; simp
-      · rw [ite_eq_right hs, sub_zero]; split_ifs <;> simp
-    have hpt (s : ℝ≥0) : Tendsto (fun k ↦
-        ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-          if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2) atTop (𝓝 0) := by
-      by_cases hs : (s : WithTop ℝ≥0) ≤ σ ω
-      · refine tendsto_const_nhds.congr fun k ↦ ?_
-        rw [ite_eq_left (hs.trans (le_dyadicCeilTime k (σ ω))), ite_eq_left hs]; simp
-      · refine tendsto_const_nhds.congr' <|
-          ((tendsto_dyadicCeilTime (σ ω)).eventually (eventually_lt_nhds (lt_of_not_ge hs))).mono
-            fun k hk ↦ by dsimp only; rw [ite_eq_right hk.not_ge, ite_eq_right hs]; simp
-    have hD0 : Tendsto (fun k ↦ D k ω) atTop (𝓝 0) := by
-      simpa [D] using tendsto_lintegral_of_dominated_convergence (fun s ↦ ‖H s ω‖ₑ ^ 2)
-        (fun k ↦ (hpred k).measurable_enorm_sq_path)
-        (fun k ↦ .of_forall (hdom k))
+    have hD0 : Tendsto (fun k ↦ D k ω) atTop (𝓝 0) :=
+      tendsto_lintegral_eNorm_sq_ite_le_sub
         ((AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
-          hT.aestronglyMeasurable).mp hT).ne (.of_forall hpt)
+          hT.aestronglyMeasurable).mp hT).ne
+        ((Probability.timeMeasure T).ae_coe_ne (σ ω)) (tendsto_dyadicCeilTime (σ ω))
     exact (hD0.eventually (eventually_lt_nhds hε)).mono fun k hk ↦ by simp [hk.not_ge]
 
 end TauCeti

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.CategoryTheory.Sites.Subsheaf
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfMono
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
@@ -228,7 +228,7 @@ theorem IsAlgebraicSpace.opensSubfunctor (hF : IsAlgebraicSpace F) (W : Opens (p
   obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
   let V : U.Opens := ⟨pointSet.ofHom a ⁻¹' W, W.isOpen.preimage (pointSet.continuous_ofHom a)⟩
   obtain ⟨fst, h⟩ := exists_isPullback_opensSubfunctor W a V rfl
-  refine .of_mono (Spaces.opensSubfunctor W).ι ?_ hF.representableDiagonal ha h.flip (.yoneda_obj _)
+  refine .of_isPullback_etaleAtlas ?_ ha h.flip (.yoneda_obj _)
   -- Membership in the open subspace is checked on points, hence on a cover.
   have hF' := (isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf
   refine (isSheaf_iff_isSheaf_of_type _ _).2 ((Subfunctor.isSheaf_iff _ hF').2 fun T x hx t ↦ ?_)

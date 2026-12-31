@@ -9,16 +9,19 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Algebra.Group.PowMonoidHom
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 /-!
 # The powers in a normed field
 
-The `n`-th powers of a complete normed field are open among the units when `n` is invertible. In
+The `n`-th powers of a complete normed field are open among the units when `n` is invertible. In a
+proper normed field the squaring map is closed, so the nonsquares form an open set. In
 characteristic `p` the `p`-th powers form a closed subset instead, because the Frobenius
 endomorphism raises distances to the power `p`.
 
@@ -33,6 +36,7 @@ values in it, such as the spinor norm, have open kernels. This is the `NormedFie
   normed field in which `n ≠ 0`.
 * `TauCeti.isOpen_square_units`: the squares are open in the units of a complete normed field in
   which `2 ≠ 0`.
+* `TauCeti.isOpen_setOf_not_isSquare`: the nonsquares form an open subset of a proper normed field.
 * `TauCeti.isUniformInducing_frobenius`: the Frobenius endomorphism of a normed field of
   exponential characteristic `p` is uniformly inducing.
 * `TauCeti.isClosed_range_frobenius`: the `p`-th powers are closed in a complete normed field of
@@ -72,6 +76,15 @@ theorem isOpen_square_units {K : Type*} [NormedField K] [CompleteSpace K]
     (h2 : (2 : K) ≠ 0) : IsOpen (Subgroup.square Kˣ : Set Kˣ) := by
   rw [square_eq_range_powMonoidHom]
   exact isOpen_range_powMonoidHom_units (n := 2) (by exact_mod_cast h2)
+
+/-- The set of nonsquares in a proper normed field is open (as the complement of the closed range
+of `x ↦ x ^ 2`). -/
+theorem isOpen_setOf_not_isSquare (K : Type*) [NormedField K] [ProperSpace K] :
+    IsOpen {z : K | ¬IsSquare z} := by
+  have hrange : Set.range (fun x : K ↦ x ^ 2) = {z : K | IsSquare z} := by
+    ext z
+    simp only [Set.mem_range, Set.mem_ofPred_eq, isSquare_iff_exists_sq, eq_comm]
+  simpa [hrange, Set.compl_def] using (isClosedMap_pow K 2).isClosed_range.isOpen_compl
 
 section Frobenius
 

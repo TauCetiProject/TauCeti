@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.SumTwoSquares
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # The conic-solvability sign
@@ -41,6 +42,11 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
 
 * `TauCeti.conicSymbol_eq_one_iff`, `TauCeti.conicSymbol_eq_neg_one_iff`: the defining property.
 * `TauCeti.conicSymbol_comm`: symmetry in the two coefficients.
+* `TauCeti.conicSymbol_map_eq_one`: ring homomorphisms preserve the sign `1`.
+* `TauCeti.conicSymbol_eq_one_of_isSquare_left`, `TauCeti.conicSymbol_eq_one_of_isSquare_right`:
+  over a field, a conic with a nonzero square coefficient has a point.
+* `TauCeti.conicSymbol_zero_left_eq_one_iff`, `TauCeti.conicSymbol_zero_right_eq_one_iff`: over a
+  field, a conic with one coefficient zero has a point exactly when the other is a nonzero square.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
 * `TauCeti.pos_or_pos_of_conicSymbol_eq_one`: over an ordered ring, a conic with a point has a
@@ -103,6 +109,13 @@ theorem conicSymbol_comm (r s : R) : conicSymbol R r s = conicSymbol R s r :=
     ⟨fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩,
       fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩⟩
 
+/-- A point of a conic maps to a point of the image conic under a ring homomorphism, so a conic
+sign `1` is preserved. -/
+theorem conicSymbol_map_eq_one {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {r s : R}
+    (h : conicSymbol R r s = 1) : conicSymbol S (f r) (f s) = 1 := by
+  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff r s).mp h
+  exact (conicSymbol_eq_one_iff _ _).mpr ⟨f x, f y, by simpa using congrArg f hxy⟩
+
 /-- The conic `x² + s y² = 1` has the point `(1, 0)`. -/
 @[simp] theorem conicSymbol_one_left (s : R) : conicSymbol R 1 s = 1 :=
   (conicSymbol_eq_one_iff _ _).mpr ⟨1, 0, by ring⟩
@@ -121,6 +134,38 @@ end CommRing
 section Field
 
 variable {F : Type*} [Field F]
+
+/-- Over a field, the conic `r x² + s y² = 1` has a point when `s` is a nonzero square. -/
+theorem conicSymbol_eq_one_of_isSquare_right (r : F) {s : F} (hs0 : s ≠ 0) (hs : IsSquare s) :
+    conicSymbol F r s = 1 := by
+  obtain ⟨w, rfl⟩ := hs
+  have hw : w ≠ 0 := left_ne_zero_of_mul hs0
+  exact (conicSymbol_eq_one_iff _ _).mpr ⟨0, w⁻¹, by field_simp; ring⟩
+
+/-- Over a field, the conic `r x² + s y² = 1` has a point when `r` is a nonzero square. -/
+theorem conicSymbol_eq_one_of_isSquare_left {r : F} (s : F) (hr0 : r ≠ 0) (hr : IsSquare r) :
+    conicSymbol F r s = 1 := by
+  rw [conicSymbol_comm, conicSymbol_eq_one_of_isSquare_right s hr0 hr]
+
+/-- Over a field, the conic `s y² = 1`, with first coefficient zero, has a point exactly when `s` is
+a nonzero square. -/
+@[simp]
+theorem conicSymbol_zero_left_eq_one_iff {s : F} :
+    conicSymbol F 0 s = 1 ↔ s ≠ 0 ∧ IsSquare s := by
+  refine ⟨fun h ↦ ?_, fun ⟨hs0, hs⟩ ↦ conicSymbol_eq_one_of_isSquare_right 0 hs0 hs⟩
+  obtain ⟨x, y, h⟩ := (conicSymbol_eq_one_iff _ _).mp h
+  rw [zero_mul, zero_add] at h
+  have hy : y ≠ 0 := by rintro rfl; simp at h
+  refine ⟨left_ne_zero_of_mul_eq_one h, y⁻¹, ?_⟩
+  field_simp
+  exact h
+
+/-- Over a field, the conic `r x² = 1`, with second coefficient zero, has a point exactly when `r`
+is a nonzero square. -/
+@[simp]
+theorem conicSymbol_zero_right_eq_one_iff {r : F} :
+    conicSymbol F r 0 = 1 ↔ r ≠ 0 ∧ IsSquare r := by
+  rw [conicSymbol_comm, conicSymbol_zero_left_eq_one_iff]
 
 /-- **The norm criterion.** In a field with `2 ≠ 0` and for `s ≠ 0`, the conic
 `r x² + s y² = 1` has a point exactly when `s` is a norm `x² - r y²` from `F[√r]`. -/
@@ -204,11 +249,10 @@ theorem conicSymbol_rat_neg_one_eq_neg_one {r : ℚ} {p : ℕ} (hp : p.Prime) (h
   rintro ⟨x, y, h⟩
   -- `r x² = 1² + y²` is a sum of two squares, so its valuation at `p` is even.
   have hsum : r * x ^ 2 = 1 ^ 2 + y ^ 2 := by linear_combination h
-  have hne : r * x ^ 2 ≠ 0 := by rw [hsum]; positivity
+  have hx : x ≠ 0 := by rintro rfl; nlinarith
   have heven := Rat.even_padicValRat_sq_add_sq 1 y hp hp4
-  rw [← hsum, padicValRat.mul (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne),
-    padicValRat.pow] at heven
-  exact Int.not_even_iff_odd.mpr hr <| by simpa [Int.even_add, Int.even_mul] using heven
+  rw [← hsum] at heven
+  exact Int.not_even_iff_odd.mpr ((odd_padicValRat_mul_sq_iff hx).mpr hr) heven
 
 /-- The conic sign over `ℚ` is not multiplicative in its first coefficient: its value at
 `(3 · 7, -1)` is not the product of its values at `(3, -1)` and `(7, -1)`. All three values are

@@ -47,8 +47,9 @@ example is the sphere `T = S²`, glued from two discs along the circle.
   (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso`).
 * Clutching is additive, so a clutching isomorphism compatible with finite biproducts gives the
   biproduct of the clutched bundles
-  (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_biproduct`). It sends the
-  identity of `E` to the pullback of `E`, and commutes with pullback in `X`
+  (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_biproduct`, and
+  `TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_biprod` for two summands). It
+  sends the identity of `E` to the pullback of `E`, and commutes with pullback in `X`
   (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_refl_iso`,
   `TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_pullback_iso`).
 
@@ -329,6 +330,35 @@ theorem nonempty_prodClutchingFunctor_obj_iso_biproduct {J : Type} [Finite J]
   let F := prodClutchingFunctor 𝕜 sq hm
   have hF : (F.mapBicone b).IsBilimit := isBilimitOfPreserves F hb
   exact ⟨biproduct.uniqueUpToIso (fun j ↦ F.obj (P j)) hF⟩
+
+/-- **Direct sums of two clutching data.** Let `e₁` and `e₂` split the first and the second bundle
+of a clutching datum `R` into those of `P` and `Q`. If the clutching isomorphisms are compatible
+with the projections, then `R` clutches the direct sum of the bundles clutched from `P` and `Q`. -/
+theorem nonempty_prodClutchingFunctor_obj_iso_biprod {P Q R : ProdClutchingData 𝕜 X S}
+    (e₁ : R.fst ≅ P.fst ⊞ Q.fst) (e₂ : R.snd ≅ P.snd ⊞ Q.snd)
+    (hfst : pullbackMap .fst (e₁.hom ≫ biprod.fst) ≫ P.iso.hom =
+      R.iso.hom ≫ pullbackMap .fst (e₂.hom ≫ biprod.fst))
+    (hsnd : pullbackMap .fst (e₁.hom ≫ biprod.snd) ≫ Q.iso.hom =
+      R.iso.hom ≫ pullbackMap .fst (e₂.hom ≫ biprod.snd)) :
+    Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj R ≅
+      (prodClutchingFunctor 𝕜 sq hm).obj P ⊞ (prodClutchingFunctor 𝕜 sq hm).obj Q) := by
+  -- The projections define a morphism `R ⟶ P ⊞ Q` with components `e₁` and `e₂`. The values of `π₁`
+  -- and `π₂` are the components by definition, so the lemmas on biproducts are applied by
+  -- unification.
+  let u : R ⟶ P ⊞ Q := biprod.lift ⟨_, _, hfst⟩ ⟨_, _, hsnd⟩
+  have h₁ : (CategoricalPullback.π₁ _ _).map u =
+      (e₁ ≪≫ ((CategoricalPullback.π₁ _ _).mapBiprod P Q).symm).hom :=
+    (Iso.eq_comp_inv _).2 <| (biprod.map_lift_mapBiprod ..).trans <|
+      biprod.hom_ext _ _ (biprod.lift_fst ..) (biprod.lift_snd ..)
+  have h₂ : (CategoricalPullback.π₂ _ _).map u =
+      (e₂ ≪≫ ((CategoricalPullback.π₂ _ _).mapBiprod P Q).symm).hom :=
+    (Iso.eq_comp_inv _).2 <| (biprod.map_lift_mapBiprod ..).trans <|
+      biprod.hom_ext _ _ (biprod.lift_fst ..) (biprod.lift_snd ..)
+  have h₁' : IsIso ((CategoricalPullback.π₁ _ _).map u) := h₁ ▸ Iso.isIso_hom _
+  have h₂' : IsIso ((CategoricalPullback.π₂ _ _).map u) := h₂ ▸ Iso.isIso_hom _
+  have : IsIso u := (CategoricalPullback.isIso_iff _ _ u).2 ⟨h₁', h₂'⟩
+  exact ⟨(prodClutchingFunctor 𝕜 sq hm).mapIso (asIso u) ≪≫
+    (prodClutchingFunctor 𝕜 sq hm).mapBiprod P Q⟩
 
 /-- If `A` and `B` are contractible and compact, every bundle over `X × T` is clutched from an
 automorphism `f` of the pullback to `X × S` of a single bundle `E` over `X`, and `f` can be chosen

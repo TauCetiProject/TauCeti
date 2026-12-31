@@ -8,16 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
+import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # The quotient of an affine group by a normal subgroup
 
 Let `H` be a commutative Hopf algebra over `R`, representing the affine group `G = Spec H`, and
 let `I` be a normal Hopf ideal, cutting out a normal closed subgroup `N`. The coinvariants
-`H^{co H/I}` of `I` are the functions on `G` invariant under right translation by `N`. When `H`,
-the coinvariants, and `H ⧸ H^{co H/I}` are flat (for instance over a field), the coinvariants form
-a Hopf subalgebra of `H`. This file packages them as a commutative Hopf algebra, the coordinate
-ring of the quotient `G ⧸ N`, together with the coordinate map of the projection `G → G ⧸ N`.
+`H^{co H/I}` of `I` are the functions on `G` invariant under right translation by `N`. When `H` and
+`H ⧸ H^{co H/I}` are flat (for instance over a field), the coinvariants form a flat Hopf subalgebra
+of `H`. This file packages them as a commutative Hopf algebra, the coordinate ring of the quotient
+`G ⧸ N`, together with the coordinate map of the projection `G → G ⧸ N`.
 
 The projection is the **quotient of `G` by `N` in the category of affine groups**: `N` lies in its
 kernel, and every homomorphism out of `G` whose kernel contains `N` factors uniquely through it.
@@ -34,6 +36,8 @@ that equality holds exactly when `N` is the kernel of some homomorphism out of `
 
 * `TauCeti.HopfIdeal.forall_hom_mem_coinvariants_iff`: a morphism lands in the coinvariants of
   `I` exactly when its kernel Hopf ideal is contained in `I`.
+* `TauCeti.HopfIdeal.flat_coinvariants`, `TauCeti.HopfIdeal.flat_quotient_coinvariants`: the
+  flatness of the coinvariants, and of `H` modulo the coinvariants.
 * `TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`: the coinvariants of a normal Hopf
   ideal form a Hopf subalgebra.
 * `TauCeti.CommHopfAlgCat.coinvariants`: the coordinate Hopf algebra of `G ⧸ N`.
@@ -69,6 +73,29 @@ namespace TauCeti
 universe u v
 
 namespace HopfIdeal
+
+section Flat
+
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  (I : HopfIdeal R H)
+
+/-- If the functions on `G`, and their quotient by the functions invariant under `N`, are flat over
+the base, then so are the invariant functions. -/
+instance flat_coinvariants [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
+    Module.Flat R I.coinvariants :=
+  have := (Subalgebra.toSubmodule I.coinvariants).flat_of_flat_quotient
+  .of_linearEquiv I.coinvariants.toSubmoduleEquiv.symm
+
+/-- If `G` is flat over the base and faithfully flat over `G ⧸ N`, for instance because `N` is
+finite locally free, then the functions on `G` modulo those invariant under `N` are flat over the
+base. Equivalently, the invariant functions are a pure submodule of the functions on `G`. If `N` is
+normal, they form a Hopf subalgebra (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
+instance flat_quotient_coinvariants [Module.FaithfullyFlat I.coinvariants H] :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) :=
+  I.coinvariants.flat_quotient_of_isPure_algebraMap
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
+
+end Flat
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
 
@@ -125,8 +152,7 @@ end HopfIdeal
 namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
-variable [Module.Flat R H] [Module.Flat R I.coinvariants]
-  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+variable [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 /-- The coordinate Hopf algebra of the quotient `G ⧸ N` of the affine group `G = Spec H` by the
 normal closed subgroup `N` cut out by the normal Hopf ideal `I`: the coinvariants `H^{co H/I}`,
@@ -138,21 +164,20 @@ noncomputable abbrev coinvariants (hI : I.IsNormal) : _root_.CommHopfAlgCat.{v} 
 noncomputable abbrev coinvariantsι (hI : I.IsNormal) : coinvariants hI ⟶ H :=
   hopfSubalgebraι hI.isHopfSubalgebra_coinvariants
 
-/-- Equal normal Hopf ideals have equal coinvariant coordinate Hopf algebras. -/
-theorem coinvariants_eq_of_eq {J : HopfIdeal R H}
-    [Module.Flat R J.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
-    coinvariants hI = coinvariants hJ := by
+/-- A Hopf ideal equal to a normal Hopf ideal has the same coinvariant coordinate Hopf algebra. -/
+theorem coinvariants_eq_of_eq {J : HopfIdeal R H} (hI : I.IsNormal) (hIJ : I = J) :
+    haveI : Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants) := hIJ ▸ inferInstance
+    coinvariants hI = coinvariants (hIJ ▸ hI : J.IsNormal) := by
   subst hIJ
   rfl
 
 /-- Transporting the coinvariants object along an equality of normal Hopf ideals commutes with the
 coordinate quotient inclusion. -/
 @[reassoc (attr := simp)]
-theorem eqToHom_comp_coinvariantsι {J : HopfIdeal R H}
-    [Module.Flat R J.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
-    eqToHom (coinvariants_eq_of_eq hI hJ hIJ) ≫ coinvariantsι hJ = coinvariantsι hI := by
+theorem eqToHom_comp_coinvariantsι {J : HopfIdeal R H} (hI : I.IsNormal) (hIJ : I = J) :
+    haveI : Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants) := hIJ ▸ inferInstance
+    eqToHom (coinvariants_eq_of_eq hI hIJ) ≫ coinvariantsι (hIJ ▸ hI : J.IsNormal) =
+      coinvariantsι hI := by
   subst hIJ
   simp
 

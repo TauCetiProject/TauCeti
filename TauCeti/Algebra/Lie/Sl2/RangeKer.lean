@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Associative
 public import TauCeti.RepresentationTheory.Lie.AdNilpotent
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -57,6 +58,11 @@ dimension the two disjointness statements together with rank-nullity force
   span subspaces of the same dimension.
 * `IsSl2Triple.isCompl_range_ad_e_ker_ad_f` and
   `IsSl2Triple.finrank_ker_ad_e_eq_finrank_ker_ad_f`: the adjoint forms.
+* `IsSl2Triple.eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e`: an element `y` of `[e, L]` vanishes
+  if `⁅y, f⁆` lies in the centralizer of `e`.
+* `IsSl2Triple.apply_f_e_ne_zero_of_ker_ad_e_le_span`: over a field of characteristic zero,
+  `κ(f, e) ≠ 0` for an invariant form `κ` on a finite-dimensional Lie algebra with `κ(f, ·) ≠ 0`, if
+  the centralizer of `e` is spanned by `e`.
 
 ## References
 
@@ -208,6 +214,28 @@ theorem isCompl_range_ad_e_ker_ad_f (t : IsSl2Triple h e f) :
     IsCompl (LinearMap.range (ad K L e)) (LinearMap.ker (ad K L f)) :=
   -- `ad K L` is by definition the action `toEnd K L L` of `L` on itself.
   t.isCompl_range_toEnd_e_ker_toEnd_f (M := L)
+
+/-- **Bracketing with `f` is injective on `[e, L]`, and its image meets the centralizer of `e`
+trivially**: an element `y` of `[e, L]` vanishes if `⁅y, f⁆` lies in the centralizer of `e`. -/
+theorem eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : L}
+    (hy : y ∈ (ad K L e).range) (hyf : ⁅y, f⁆ ∈ (ad K L e).ker) : y = 0 := by
+  refine Submodule.disjoint_def.1 t.isCompl_range_ad_e_ker_ad_f.disjoint y hy ?_
+  refine Submodule.disjoint_def.1 t.symm.isCompl_range_ad_e_ker_ad_f.disjoint _ ⟨y, rfl⟩ ?_
+  rwa [ad_apply, ← lie_skew, neg_mem_iff]
+
+/-- Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra over a field of
+characteristic zero, and let `κ` be an invariant form with `κ(f, ·) ≠ 0`. If the centralizer of `e`
+is spanned by `e`, then `κ(f, e) ≠ 0`. -/
+theorem apply_f_e_ne_zero_of_ker_ad_e_le_span (t : IsSl2Triple h e f) {κ : LinearMap.BilinForm K L}
+    (hκ : κ.lieInvariant L) (hf : κ f ≠ 0) (he : LinearMap.ker (ad K L e) ≤ K ∙ e) :
+    κ f e ≠ 0 := by
+  refine fun h0 ↦ hf (LinearMap.ext fun y ↦ ?_)
+  -- `L` is the sum of `[f, L]`, which is orthogonal to `f`, and of `ker (ad e)`.
+  obtain ⟨_, ⟨z, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1 <|
+    (t.symm.isCompl_range_ad_e_ker_ad_f (K := K)).sup_eq_top ▸ Submodule.mem_top (x := y)
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (he hw)
+  have hz : κ f ⁅f, z⁆ = 0 := by simpa using (hκ f f z).symm
+  simp [hz, h0]
 
 /-- The centralizers of the raising and lowering elements of an `sl₂` triple in a
 finite-dimensional Lie algebra over a field of characteristic zero have the same dimension. -/

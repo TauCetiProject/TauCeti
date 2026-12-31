@@ -16,12 +16,16 @@ public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 A left Quillen functor preserves cofibrations and trivial cofibrations, while a right Quillen
 functor preserves fibrations and trivial fibrations. An adjunction is Quillen when its left
-adjoint is left Quillen. The two weak factorization systems of a model category, together with
-the lifting-property formulation of adjunction, give the equivalent characterizations by the
-right adjoint and by preservation of only cofibrations and fibrations. Identity and composite
-Quillen adjunctions are Quillen, as are their opposites and the adjunctions obtained by
-postcomposition on over and under categories. The definitions and most of these results only
-need the relevant classes of morphisms, or weak factorization systems, and not model structures.
+adjoint is left Quillen. Hovey also requires a left Quillen functor to be a left adjoint, and a
+right Quillen functor to be a right adjoint. The predicates `CategoryTheory.Functor.IsLeftQuillen`
+and `CategoryTheory.Functor.IsRightQuillen` do not, and a functor can satisfy one of them without
+having the adjoint; the adjunction is an argument where a result needs it. The two weak
+factorization systems of a model category, together with the lifting-property formulation of
+adjunction, give the equivalent characterizations by the right adjoint and by preservation of only
+cofibrations and fibrations. Identity and composite Quillen adjunctions are Quillen, as are their
+opposites and the adjunctions obtained by postcomposition on over and under categories. The
+definitions and most of these results only need the relevant classes of morphisms, or weak
+factorization systems, and not model structures.
 
 An adjunction whose left adjoint is left Quillen is Quillen by instance search. This covers the
 identity adjunction and the adjunction `Over.map x ⊣ Over.pullback x`.
@@ -50,14 +54,16 @@ open HomotopicalAlgebra
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
 /-- A left Quillen functor preserves cofibrations and trivial cofibrations. The definition only
-needs classes of cofibrations and weak equivalences on `C` and `D`, not model structures. -/
+needs classes of cofibrations and weak equivalences on `C` and `D`, not model structures. It does
+not require `F` to be a left adjoint, as Hovey's Definition 1.3.1 does. -/
 class IsLeftQuillen [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
     [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D] (F : C ⥤ D) : Prop where
   cofibrations_le : cofibrations C ≤ (cofibrations D).inverseImage F
   trivialCofibrations_le : trivialCofibrations C ≤ (trivialCofibrations D).inverseImage F
 
 /-- A right Quillen functor preserves fibrations and trivial fibrations. The definition only
-needs classes of fibrations and weak equivalences on `C` and `D`, not model structures. -/
+needs classes of fibrations and weak equivalences on `C` and `D`, not model structures. It does
+not require `G` to be a right adjoint, as Hovey's Definition 1.3.1 does. -/
 class IsRightQuillen [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
     [CategoryWithFibrations D] [CategoryWithWeakEquivalences D] (G : D ⥤ C) : Prop where
   fibrations_le : fibrations D ≤ (fibrations C).inverseImage G
