@@ -148,11 +148,12 @@ theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [MeasurableM
         hy ⟨e t, mem_image_of_mem e ht, _, h, mul_inv_cancel_left _ _⟩
       simp [image_eq_zero_of_notMem_tsupport hy', indicator_of_notMem hy]
   · have h := hasDerivAt_apply_mulInvariantExp_smul_mul_zero X a ((e t)⁻¹ * y)
-    rw [← sub_self t] at h
-    have h' := (h.scomp t ((hasDerivAt_id t).const_sub t)).mul_const (u (g * y))
+    have h' := (h.scomp_of_eq t ((hasDerivAt_id t).const_sub t) (sub_self t).symm).mul_const
+      (u (g * y))
     refine (h'.congr_deriv (by simp)).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
-    have hs : t - s + -t = -s := by ring
-    simp [e, ← mul_assoc, ← mulInvariantExp_neg, ← mulInvariantExp_add_smul, ← neg_smul, hs]
+    have hs : mulInvariantExp (I := I) (G := G) ((t - s) • X) = (e s)⁻¹ * e t := by
+      rw [← mulInvariantExp_neg, ← neg_smul, ← mulInvariantExp_add_smul, neg_add_eq_sub]
+    simp only [Function.comp_apply, id_eq, hs, mul_assoc, mul_inv_cancel_left]
 
 /-- **Left differentiation acts on the first factor of a convolution** for a left-invariant
 measure: `L_X (a * b) = L_X a * b`. -/
@@ -170,8 +171,12 @@ theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : Gro
   have h := hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero μ (-X) a
     hu.locallyIntegrable g⁻¹
   rw [hX, neg_neg] at h
+  have hinv (t : ℝ) (y : G) : (g⁻¹ * mulInvariantExp (I := I) (G := G) (t • -X) * y)⁻¹ =
+      y⁻¹ * (mulInvariantExp (I := I) (G := G) (t • X) * g) := by
+    rw [mul_inv_rev, mul_inv_rev, inv_inv, smul_neg, mulInvariantExp_neg, inv_inv]
+  simp only [hinv, mul_inv_rev, inv_inv] at h
   refine (hasDerivAt_apply_mulInvariantExp_smul_mul_zero X (convolution μ a b) g).unique ?_
-  simpa [convolution_apply, ← mulInvariantExp_neg, mul_assoc] using h
+  simpa only [convolution_apply] using h
 
 /-- Iterated left differentiation of a convolution acts on its first factor. -/
 theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]

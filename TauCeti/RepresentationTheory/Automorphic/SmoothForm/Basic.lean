@@ -196,10 +196,10 @@ instance isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr [SeparatelyCo
     MonoidHom.ext rightTranslate_one_mk
   have : Representation.IsSmooth ((rightTranslate I G D).comp (MonoidHom.inr G D)) :=
     h ▸ inferInstance
-  .of_injective ((smoothAutomorphicFormsSubrepresentation I H Γ).subtype.res
-    (MonoidHom.inr G D)) <| by
-    rw [Representation.IntertwiningMap.coe_res]
-    exact Subrepresentation.subtype_injective _
+  -- the representation on the restricted subrepresentation is the restricted representation, by
+  -- `Subrepresentation.toRepresentation_res`
+  inferInstanceAs (Representation.IsSmooth
+    ((smoothAutomorphicFormsSubrepresentation I H Γ).res (MonoidHom.inr G D)).toRepresentation)
 
 end Translation
 

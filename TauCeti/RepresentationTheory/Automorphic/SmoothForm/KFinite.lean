@@ -142,14 +142,13 @@ theorem gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation :
         ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) =
       (automorphicForms I Γ C.fixedSubgroup H.one_le).comap
         (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule.subtype := by
-  let S := smoothAutomorphicFormsSubrepresentation I H Γ
-  let ι := S.subtype.res ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)
-  have hι : Function.Injective ι := by
-    rw [Representation.IntertwiningMap.coe_res]
-    exact S.subtype_injective
   ext f
-  have hK : Representation.IsGFinite _ f ↔ Representation.IsGFinite _ f.val :=
-    ⟨fun h ↦ by simpa [ι] using h.map ι, fun h ↦ .of_injective ι hι (by simpa [ι] using h)⟩
+  -- the representation on the restricted subrepresentation is the restricted representation, by
+  -- `Subrepresentation.toRepresentation_res`
+  have hK : Representation.IsGFinite ((smoothAutomorphicFormsSubrepresentation I H Γ)
+      |>.toRepresentation.comp ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f ↔ _ :=
+    ((smoothAutomorphicFormsSubrepresentation I H Γ).res
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)).isGFinite_toRepresentation_iff f
   have hf := mem_smoothAutomorphicFormsSubrepresentation.1 f.property
   rw [Representation.mem_gFiniteSubmodule, hK, Submodule.mem_comap, mem_automorphicForms,
     isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite, Submodule.subtype_apply,
