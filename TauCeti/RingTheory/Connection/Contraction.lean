@@ -117,4 +117,13 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
   simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
     (by simp) m
 
+/-- A horizontal linear map intertwines iterated contractions `(c.contract φ) ^ k`. -/
+theorem IsHorizontal.contract_pow {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] A) (k : ℕ) (m : M) :
+    (c'.contract φ ^ k) (f m) = f ((c.contract φ ^ k) m) := by
+  have h : (c'.contract φ).comp (f.restrictScalars R) =
+      (f.restrictScalars R).comp (c.contract φ) := LinearMap.ext (hf.contract φ)
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using
+    LinearMap.congr_fun (Module.End.commute_pow_left_of_commute h k) m
+
 end TauCeti.ModuleConnection

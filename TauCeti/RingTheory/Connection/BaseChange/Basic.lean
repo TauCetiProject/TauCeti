@@ -208,4 +208,16 @@ theorem contract_baseChange_one_tmul [Module R M] [IsScalarTower R A M]
   rw [contract_apply, contract_apply, baseChange_tmul, Derivation.map_one_eq_zero, tmul_zero,
     add_zero, LinearMap.tensorComponent_lTensor, hψ', LinearMap.tensorComponent_distribBaseChange]
 
+/-- Contraction of a base-changed connection on a pure tensor `b ⊗ₜ m` along compatible linear
+forms `ψ_A` and `ψ_B`:
+`(c.baseChange d' φ hφ).contract ψ_B (b ⊗ₜ m) = b ⊗ₜ c.contract ψ_A m + ψ_B (d' b) ⊗ₜ m`. -/
+theorem contract_baseChange_tmul [Module R M] [IsScalarTower R A M]
+    (ψ_A : Ω →ₗ[A] A) (ψ_B : Ω' →ₗ[B] B)
+    (hψ : ∀ ω : Ω, ψ_B (φ ((1 : B) ⊗ₜ[A] ω)) = algebraMap A B (ψ_A ω)) (b : B) (m : M) :
+    (c.baseChange d' φ hφ).contract ψ_B (b ⊗ₜ[A] m) =
+      b ⊗ₜ[A] c.contract ψ_A m + ψ_B (d' b) ⊗ₜ[A] m := by
+  rw [TensorProduct.tmul_eq_smul_one_tmul, contract_leibniz,
+    contract_baseChange_one_tmul c d' φ hφ ψ_A ψ_B hψ m]
+  simp only [← TensorProduct.tmul_eq_smul_one_tmul]
+
 end TauCeti.ModuleConnection

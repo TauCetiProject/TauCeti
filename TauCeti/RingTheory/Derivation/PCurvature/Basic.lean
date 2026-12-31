@@ -155,11 +155,7 @@ variable {c} in
 theorem IsHorizontal.pCurvature {c' : ModuleConnection (KaehlerDifferential.D R A) N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (D : Derivation R A A) (m : M) :
     c'.pCurvature p D (f m) = f (c.pCurvature p D m) := by
-  have hpow : (c'.evalDerivation D ^ p).comp (f.restrictScalars R) =
-      (f.restrictScalars R).comp (c.evalDerivation D ^ p) :=
-    Module.End.commute_pow_left_of_commute (LinearMap.ext (hf.evalDerivation D)) p
-  rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation]
-  exact congrArg (· - _) (LinearMap.congr_fun hpow m)
+  rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation_pow, hf.evalDerivation]
 
 /-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, `c'.pCurvature p D` vanishes if and
 only if `c.pCurvature p D` maps `M` into `LinearMap.ker f`. -/
