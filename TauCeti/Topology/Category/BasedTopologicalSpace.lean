@@ -185,13 +185,20 @@ def fullyFaithfulToTopPair : toTopPair.{u}.FullyFaithful where
   map_preimage _ := TopPair.hom_ext_of_fst _ rfl
   preimage_map _ := rfl
 
+/-- The based map which gives the map of pairs `g : (X, *) ⟶ (Y, *)` is `g` on the space `X`. -/
+@[simp]
+lemma fullyFaithfulToTopPair_preimage_toContinuousMap {X Y : BasedTopologicalSpace.{u}}
+    (g : toTopPair.obj X ⟶ toTopPair.obj Y) :
+    (fullyFaithfulToTopPair.preimage g).toContinuousMap = (TopPair.Hom.fst g).hom := (rfl)
+
 instance : toTopPair.{u}.Full := fullyFaithfulToTopPair.full
 
 instance : toTopPair.{u}.Faithful := fullyFaithfulToTopPair.faithful
 
 /-- Based maps `X ⟶ Y` which are homotopic relative to the basepoint induce homotopic maps of pairs
 `(X, *) ⟶ (Y, *)`. -/
-lemma homotopic_toTopPair_map {X Y : BasedTopologicalSpace.{u}} {f g : X ⟶ Y}
+lemma _root_.ContinuousMap.HomotopicRel.toTopPair_map {X Y : BasedTopologicalSpace.{u}}
+    {f g : X ⟶ Y}
     (h : f.toContinuousMap.HomotopicRel g.toContinuousMap {X.basepoint}) :
     TopPair.Homotopic (toTopPair.map f) (toTopPair.map g) := by
   obtain ⟨H⟩ := h

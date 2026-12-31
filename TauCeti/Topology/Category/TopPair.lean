@@ -106,6 +106,10 @@ universe u
 
 namespace TopPair
 
+/-- The subspace of the pair `(X, ∅)` is empty. -/
+instance isEmpty_incl_obj_snd (X : TopCat.{u}) : IsEmpty (incl.obj X).snd :=
+  inferInstanceAs (IsEmpty PEmpty)
+
 /-- The ambient component of the identity map of a topological pair is the identity. -/
 @[simp]
 lemma Hom.fst_id (P : TopPair.{u}) : Hom.fst (𝟙 P) = 𝟙 P.fst := (rfl)

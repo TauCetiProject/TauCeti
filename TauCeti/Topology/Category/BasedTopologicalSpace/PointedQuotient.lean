@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Category.BasedTopologicalSpace.PairQuotient
 import TauCeti.Topology.Category.TopPair
-import TauCeti.Topology.Homotopy.Quotient
+import TauCeti.Topology.Homotopy.Extension.Pushout
 
 /-!
 # The based quotient of a pair as a left adjoint
@@ -23,8 +23,8 @@ For `A` empty the quotient is `X` with a disjoint basepoint
 Both functors preserve homotopies. Homotopic maps of pairs `(X, A) ⟶ (Y, B)` induce maps
 `X/A ⟶ Y/B` which are homotopic relative to the basepoint (`TopPair.Homotopic.pointedQuotient_map`),
 and based maps which are homotopic relative to the basepoint induce homotopic maps of pairs
-(`TauCeti.BasedTopologicalSpace.homotopic_toTopPair_map`). The first statement holds for all pairs
-of spaces, since the product of a quotient map with the unit interval is a quotient map.
+(`ContinuousMap.HomotopicRel.toTopPair_map`). The first statement holds for all pairs of spaces,
+since homotopies descend to pushouts.
 
 ## References
 
@@ -95,11 +95,16 @@ lemma fst_pointedQuotientHomEquiv_apply (P : TopPair.{u}) (Y : BasedTopologicalS
     (f : pointedQuotient.obj P ⟶ Y) : Hom.fst (pointedQuotientHomEquiv P Y f) =
       P.ordinaryPairQuotientπ ≫ TopCat.ofHom f.toContinuousMap := (rfl)
 
-/-- The based map `X/A ⟶ Y` of a map of pairs `g : (X, A) ⟶ (Y, *)` is `g` on the image of `X`. -/
+/-- The based map `X/A ⟶ Y` of a map of pairs `g : (X, A) ⟶ (Y, *)` is `g` on the image of `X`.
+
+The coercion is that of based maps, the form produced by
+`TauCeti.BasedTopologicalSpace.Hom.coe_toContinuousMap`, so that `simp` can match it. -/
+@[simp]
 lemma pointedQuotientHomEquiv_symm_apply_π (P : TopPair.{u}) (Y : BasedTopologicalSpace.{u})
     (g : P ⟶ BasedTopologicalSpace.toTopPair.obj Y) (x : P.fst) :
-    ((pointedQuotientHomEquiv P Y).symm g).toContinuousMap (P.ordinaryPairQuotientπ x) =
-      Hom.fst g x :=
+    DFunLike.coe (F := BasedTopologicalSpace.Hom (pointedQuotient.obj P) Y)
+      (α := P.ordinaryPairQuotient) ((pointedQuotientHomEquiv P Y).symm g)
+        (P.ordinaryPairQuotientπ x) = Hom.fst g x :=
   ordinaryPairQuotientπ_desc_apply _ _ _ _ x
 
 /-- Based maps out of `X/A` agree if they agree on the image of `X`. -/
@@ -115,7 +120,8 @@ def pointedQuotientAdjunction :
   Adjunction.mkOfHomEquiv
     { homEquiv := pointedQuotientHomEquiv
       homEquiv_naturality_left_symm {P Q Y} f g := pointedQuotient_hom_ext fun x ↦ by
-        rw [pointedQuotientHomEquiv_symm_apply_π, BasedTopologicalSpace.comp_eq_hom_comp]
+        refine (pointedQuotientHomEquiv_symm_apply_π P Y (f ≫ g) x).trans ?_
+        rw [BasedTopologicalSpace.comp_eq_hom_comp]
         exact ((BasedTopologicalSpace.Hom.comp_apply _ _ _).trans <|
           (congrArg ((pointedQuotientHomEquiv Q Y).symm g).toContinuousMap
             (ordinaryPairQuotientπ_naturality_apply f x)).trans <|
@@ -142,20 +148,18 @@ lemma fst_pointedQuotientAdjunction_unit_app (P : TopPair.{u}) :
 
 /-! ### The quotient by the empty subspace -/
 
-private instance (X : TopCat.{u}) : IsEmpty (ofTopCat X).snd :=
-  inferInstanceAs (IsEmpty PEmpty)
-
 /-- The quotient of `X` by the empty subspace is `X` with a disjoint basepoint, naturally in `X`. On
-spaces it is `TopPair.ordinaryPairQuotientEmptyHomeomorph`. -/
+spaces it is `TopPair.ordinaryPairQuotientEmptyHomeomorph`, whose values have the basepoint in the
+second summand, followed by the exchange `Homeomorph.sumComm` of the two summands. -/
 def pointedQuotientInclIso :
     incl ⋙ pointedQuotient.{u} ≅ BasedTopologicalSpace.addBasepoint :=
   NatIso.ofComponents (fun X ↦
-    let e : (ofTopCat X).ordinaryPairQuotient ≃ₜ PUnit.{u + 1} ⊕ X :=
-      (ofTopCat X).ordinaryPairQuotientEmptyHomeomorph.trans (Homeomorph.sumComm _ _)
+    let e : (incl.obj X).ordinaryPairQuotient ≃ₜ PUnit.{u + 1} ⊕ X :=
+      (incl.obj X).ordinaryPairQuotientEmptyHomeomorph.trans (Homeomorph.sumComm _ _)
     { hom := ⟨⟨e, e.continuous⟩, congrArg Sum.swap
-        (ofTopCat X).ordinaryPairQuotientEmptyHomeomorph_basepoint⟩
+        (incl.obj X).ordinaryPairQuotientEmptyHomeomorph_basepoint⟩
       inv := ⟨⟨e.symm, e.symm.continuous⟩,
-        (ofTopCat X).ordinaryPairQuotientEmptyHomeomorph_symm_inr PUnit.unit⟩
+        (incl.obj X).ordinaryPairQuotientEmptyHomeomorph_symm_inr PUnit.unit⟩
       hom_inv_id := BasedTopologicalSpace.Hom.ext <| ContinuousMap.ext fun x ↦
         (BasedTopologicalSpace.Hom.comp_apply _ _ _).trans <|
           (e.symm_apply_apply x).trans (BasedTopologicalSpace.Hom.id_apply _).symm
@@ -165,26 +169,34 @@ def pointedQuotientInclIso :
     fun {X Y} f ↦ pointedQuotient_hom_ext fun x ↦
       (BasedTopologicalSpace.Hom.comp_apply _ _ _).trans <| .trans
         (congrArg Sum.swap <|
-          (congrArg (ofTopCat Y).ordinaryPairQuotientEmptyHomeomorph
+          (congrArg (incl.obj Y).ordinaryPairQuotientEmptyHomeomorph
             (ordinaryPairQuotientπ_naturality_apply (incl.map f) x)).trans
-              ((ofTopCat Y).ordinaryPairQuotientEmptyHomeomorph_π (f x)))
+              ((incl.obj Y).ordinaryPairQuotientEmptyHomeomorph_π (f x)))
         (.symm <| (BasedTopologicalSpace.Hom.comp_apply _ _ _).trans <|
           congrArg (fun y ↦ (BasedTopologicalSpace.addBasepoint.map f).toContinuousMap (Sum.swap y))
-            ((ofTopCat X).ordinaryPairQuotientEmptyHomeomorph_π x))
+            ((incl.obj X).ordinaryPairQuotientEmptyHomeomorph_π x))
 
 /-- On the image of `X` the isomorphism `X/∅ ≅ X₊` is the inclusion of `X`. -/
-lemma pointedQuotientInclIso_hom_app_π (X : TopCat.{u}) (x : X) :
-    (pointedQuotientInclIso.hom.app X).toContinuousMap
-      ((ofTopCat X).ordinaryPairQuotientπ x) = .inr x := by
+@[simp]
+lemma _root_.TopCat.pointedQuotientInclIso_hom_app_π (X : TopCat.{u}) (x : X) :
+    DFunLike.coe
+      (F := BasedTopologicalSpace.Hom (pointedQuotient.obj (ofTopCat X))
+        (BasedTopologicalSpace.addBasepoint.obj X))
+      (α := (ofTopCat X).ordinaryPairQuotient) (pointedQuotientInclIso.hom.app X)
+        ((ofTopCat X).ordinaryPairQuotientπ x) = .inr x := by
   rw [pointedQuotientInclIso]
-  exact congrArg Sum.swap ((ofTopCat X).ordinaryPairQuotientEmptyHomeomorph_π x)
+  exact congrArg Sum.swap ((incl.obj X).ordinaryPairQuotientEmptyHomeomorph_π x)
 
 /-- On `X` the inverse of the isomorphism `X/∅ ≅ X₊` is the collapse map `X ⟶ X/∅`. -/
-lemma pointedQuotientInclIso_inv_app_inr (X : TopCat.{u}) (x : X) :
-    (pointedQuotientInclIso.inv.app X).toContinuousMap (.inr x) =
-      (ofTopCat X).ordinaryPairQuotientπ x := by
+@[simp]
+lemma _root_.TopCat.pointedQuotientInclIso_inv_app_inr (X : TopCat.{u}) (x : X) :
+    DFunLike.coe
+      (F := BasedTopologicalSpace.Hom (BasedTopologicalSpace.addBasepoint.obj X)
+        (pointedQuotient.obj (ofTopCat X)))
+      (α := PUnit.{u + 1} ⊕ X) (pointedQuotientInclIso.inv.app X) (.inr x) =
+        (ofTopCat X).ordinaryPairQuotientπ x := by
   rw [pointedQuotientInclIso]
-  exact (ofTopCat X).ordinaryPairQuotientEmptyHomeomorph_symm_inl x
+  exact (incl.obj X).ordinaryPairQuotientEmptyHomeomorph_symm_inl x
 
 /-! ### Homotopies -/
 
@@ -198,32 +210,19 @@ lemma Homotopic.pointedQuotient_map {P Q : TopPair.{u}} {f g : P ⟶ Q} (h : Hom
       Q.ordinaryPairQuotientπ (H.fst (t, x)) = Q.ordinaryPairQuotientBasepoint := by
     obtain ⟨a, rfl⟩ := hx
     exact (congrArg _ (H.w_apply' a t)).trans (Q.ordinaryPairQuotientπ_map _)
-  let F (k : P ⟶ Q) : C(P.fst ⊕ PUnit.{u + 1}, Q.ordinaryPairQuotient) :=
-    ⟨Sum.elim (fun x ↦ Q.ordinaryPairQuotientπ (Hom.fst k x))
-      fun _ ↦ Q.ordinaryPairQuotientBasepoint, by fun_prop⟩
-  let G : (F f).Homotopy (F g) :=
-    { toFun p := p.2.elim (fun x ↦ Q.ordinaryPairQuotientπ (H.fst (p.1, x)))
-        fun _ ↦ Q.ordinaryPairQuotientBasepoint
-      continuous_toFun := by
-        refine Homeomorph.prodSumDistrib.symm.comp_continuous_iff'.1
-          (continuous_sum_dom.2 ⟨?_, ?_⟩)
-        · exact Q.ordinaryPairQuotientπ.hom.continuous.comp H.fst.continuous
-        · exact continuous_const
-      map_zero_left x := by cases x <;> simp [F]
-      map_one_left x := by cases x <;> simp [F] }
-  let K := P.isQuotientMap_ordinaryPairQuotient.liftHomotopy G
-    (g₀ := (ordinaryPairQuotientMap f).hom) (g₁ := (ordinaryPairQuotientMap g).hom) (by
-      rintro t (x | x) (y | y) hxy
-      · obtain rfl | ⟨hx, hy⟩ := (P.ordinaryPairQuotientπ_eq_iff x y).1 hxy
-        · rfl
-        · exact (hH t x hx).trans (hH t y hy).symm
-      · exact hH t x ((P.ordinaryPairQuotientπ_eq_basepoint_iff x).1 hxy)
-      · exact (hH t y ((P.ordinaryPairQuotientπ_eq_basepoint_iff y).1 hxy.symm)).symm
-      · rfl)
-    (by rintro (x | x) <;> simp [F]) (by rintro (x | x) <;> simp [F])
-  refine ⟨K, ?_⟩
-  rintro t _ rfl
-  exact (Topology.IsQuotientMap.liftHomotopy_apply _ G _ _ _ t (.inr PUnit.unit)).trans
-    (ordinaryPairQuotientMap_basepoint f).symm
+  have hπ (k : P ⟶ Q) : (ordinaryPairQuotientMap k).hom.comp P.ordinaryPairQuotientπ.hom =
+      Q.ordinaryPairQuotientπ.hom.comp (Hom.fst k).hom :=
+    congrArg TopCat.Hom.hom (ordinaryPairQuotientπ_naturality k)
+  have key := P.isPushout_ordinaryPairQuotient.homotopicRel_of_homotopicRel_comp_inl
+    (f := (ordinaryPairQuotientMap f).hom) (g := (ordinaryPairQuotientMap g).hom)
+    (fun _ ↦ (ordinaryPairQuotientMap_basepoint f).trans (ordinaryPairQuotientMap_basepoint g).symm)
+    (by
+      rw [hπ f, hπ g]
+      exact ⟨{ toHomotopy := (ContinuousMap.Homotopy.refl Q.ordinaryPairQuotientπ.hom).comp H.fst
+               prop' := fun t x hx ↦ (hH t x hx).trans <| .symm <|
+                 (congrArg Q.ordinaryPairQuotientπ (H.fst.apply_zero x)).symm.trans (hH 0 x hx) }⟩)
+  have hr : Set.range (TopCat.ofHom (ContinuousMap.const PUnit.{u + 1}
+      P.ordinaryPairQuotientBasepoint)) = {P.ordinaryPairQuotientBasepoint} := Set.range_const
+  rwa [hr] at key
 
 end TopPair
