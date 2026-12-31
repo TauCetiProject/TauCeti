@@ -81,7 +81,8 @@ noncomputable abbrev kQuotient : RatFunc₂ ℚ :=
     algebraMap (MvPolynomial (Fin 2) ℚ) (RatFunc₂ ℚ) (X 1 + 1)
 
 /-- `C(n, k)` has the shift quotients `(n + 1) / (n - k + 1)` and `(n - k) / (k + 1)`. -/
-theorem hasShiftQuotients_binom : HasShiftQuotients binom nQuotient kQuotient := by
+theorem hasShiftQuotients_binom :
+    HasShiftQuotients (fun n k ↦ (n.binom k : ℚ)) nQuotient kQuotient := by
   have isRelPrime_X_one {P : MvPolynomial (Fin 2) ℚ} (hP : constantCoeff P ≠ 0) :
       IsRelPrime (X 1) P :=
     (prime_X (R := ℚ) (i := (1 : Fin 2))).irreducible.isRelPrime_iff_not_dvd.2
@@ -96,7 +97,7 @@ theorem hasShiftQuotients_binom : HasShiftQuotients binom nQuotient kQuotient :=
   · -- After the shift `k ↦ k - 1`, a common divisor divides `k` and `n - k + 1`.
     apply IsRelPrime.of_map (taylorEquiv ![(0 : ℚ), -1])
     simpa using (isRelPrime_X_one (P := X 0 - (X 1 + -1)) (by simp)).symm
-  · simpa using sub_add_one_mul_binom n k
-  · simpa using add_one_mul_binom n k
+  · simpa using Nat.sub_add_one_mul_binom (R := ℚ) n k
+  · simpa using Nat.add_one_mul_binom (R := ℚ) n k
 
 end TauCeti.BivariateChecks

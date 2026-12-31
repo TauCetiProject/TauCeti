@@ -27,6 +27,7 @@ open MvPolynomial Finset
 namespace TauCeti.CertificateChecks
 
 open BivariateChecks
+open Nat (binom binom_succ binom_natCast)
 
 /-- The certificate `R = k / (n - k + 1)`. -/
 noncomputable abbrev certificate : RatFunc₂ ℚ :=
@@ -53,22 +54,22 @@ theorem telescoping_binom :
 
 /-- The relation between the values off the zero set of a polynomial `D ≠ 0`. -/
 example : ∃ D : MvPolynomial (Fin 2) ℚ, D ≠ 0 ∧ ∀ (n : ℕ) (k : ℤ), evalNK n k D ≠ 0 →
-    2 * binom n k - binom (n + 1) k =
-      (k + 1) / (n - (k + 1) + 1) * binom n (k + 1) - k / (n - k + 1) * binom n k := by
+    (2 : ℚ) * binom n k - binom (n + 1) k =
+      ((k : ℚ) + 1) / (n - (k + 1) + 1) * binom n (k + 1) - (k : ℚ) / (n - k + 1) * binom n k := by
   simpa [Fin.sum_univ_two, sub_eq_add_neg] using
     hasShiftQuotients_binom.exists_telescoping _ telescoping_binom
 
 /-- With `G(n, k) = C(n, k - 1)` the relation holds at every `(n, k)`. -/
 theorem telescoping_binom_corrected (n : ℕ) (k : ℤ) :
-    2 * binom n k - binom (n + 1) k = binom n (k + 1 - 1) - binom n (k - 1) := by
-  rw [binom_succ, add_sub_cancel_right]
+    (2 : ℚ) * binom n k - binom (n + 1) k = (binom n (k + 1 - 1) : ℚ) - binom n (k - 1) := by
+  rw [binom_succ, add_sub_cancel_right, Nat.cast_add]
   ring
 
 /-- With `G(n, k) = k / (n - k + 1) * C(n, k)` and `x / 0 = 0` the relation fails at `k = n`, for
 every `n`. -/
 example (n : ℕ) :
-    2 * binom n n - binom (n + 1) n ≠
-      (n + 1) / (n - (n + 1) + 1) * binom n (n + 1) - n / (n - n + 1) * binom n n := by
+    (2 : ℚ) * binom n n - binom (n + 1) n ≠
+      ((n : ℚ) + 1) / (n - (n + 1) + 1) * binom n (n + 1) - (n : ℚ) / (n - n + 1) * binom n n := by
   have h₁ : binom n (n + 1) = 0 := by simpa using binom_natCast n (n + 1)
   intro h
   simp only [h₁, binom_natCast, Nat.choose_self, Nat.choose_succ_self_right] at h
@@ -79,9 +80,9 @@ example (n : ℕ) :
 /-- With `G(n, k) = k / (n - k + 1) * C(n, k)` and `x / 0 = 0` the relation fails at `k = n + 1`,
 for every `n`. -/
 example (n : ℕ) :
-    2 * binom n (n + 1) - binom (n + 1) (n + 1) ≠
-      (n + 1 + 1) / (n - (n + 1 + 1) + 1) * binom n (n + 1 + 1) -
-        (n + 1) / (n - (n + 1) + 1) * binom n (n + 1) := by
+    (2 : ℚ) * binom n (n + 1) - binom (n + 1) (n + 1) ≠
+      ((n : ℚ) + 1 + 1) / (n - (n + 1 + 1) + 1) * binom n (n + 1 + 1) -
+        ((n : ℚ) + 1) / (n - (n + 1) + 1) * binom n (n + 1) := by
   have h₁ : binom n (n + 1) = 0 := by simpa using binom_natCast n (n + 1)
   have h₂ : binom n (n + 1 + 1) = 0 := by
     simpa [Nat.choose_eq_zero_of_lt (show n < n + 1 + 1 by omega)] using

@@ -66,6 +66,8 @@ open Finset
 
 namespace TauCeti.NoncrossingPartition
 
+open Nat (binom binom_def binom_of_neg binom_natCast binom_succ add_one_mul_binom)
+
 variable {α : Type*} [LinearOrder α] {s : Finset α}
 
 /-- The polynomial variable `t` marking the parts of a partition. -/
@@ -80,17 +82,18 @@ private theorem key_identity (n : ℕ) (hn : 1 ≤ n) (K : ℕ) (M : ℤ) :
         (K + 1) / n * binom n M * binom n (M - K - 1) := by
   have hn0 : (n : ℚ) ≠ 0 := by positivity
   have hn1 : (n : ℚ) + 1 ≠ 0 := by positivity
-  have R1 := add_one_mul_binom n (M - 1)
-  have R2 := add_one_mul_binom n (M - K - 1)
+  have R1 := add_one_mul_binom (R := ℚ) n (M - 1)
+  have R2 := add_one_mul_binom (R := ℚ) n (M - K - 1)
   rw [sub_add_cancel] at R1
   rw [sub_add_cancel] at R2
   push_cast at R1 R2
   rw [binom_succ n M, binom_succ n (M - K)]
+  push_cast
   have hD : (n : ℚ) * K * (binom n M + binom n (M - 1)) * (binom n (M - K) + binom n (M - K - 1)) =
       (n + 1) * ((K - 1) * binom n (M - 1) * binom n (M - K) + K * binom n M * binom n (M - K) +
         K * binom n (M - 1) * binom n (M - K - 1) + (K + 1) * binom n M * binom n (M - K - 1)) := by
-    linear_combination (-binom n (M - K) - binom n (M - K - 1)) * R1 +
-      (binom n M + binom n (M - 1)) * R2
+    linear_combination (-(binom n (M - K) : ℚ) - binom n (M - K - 1)) * R1 +
+      ((binom n M : ℚ) + binom n (M - 1)) * R2
   field_simp
   linear_combination hD
 
