@@ -175,10 +175,15 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
         (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
           (YoungDiagram.ofPartition μ).colLen 0 = q)]
     · refine sum_congr rfl fun μ hμ => ?_
+      have hμ' := (Finset.mem_filter.1 hμ).2
       congr 1
       ext σ
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      grind
+      constructor
+      · rintro ⟨⟨h1, h2, -, -⟩, h3⟩
+        exact ⟨h3, h1, h2⟩
+      · rintro ⟨rfl, h1, h2⟩
+        exact ⟨⟨h1, h2, hμ'⟩, rfl⟩
     · intro σ hσ
       exact Finset.mem_filter.2 ⟨mem_univ _, (Finset.mem_filter.1 hσ).2.2.2⟩
   rw [hfiber]
