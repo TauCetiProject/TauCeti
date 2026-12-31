@@ -75,9 +75,6 @@ decomposition law above `2` in that case.
   `3` modulo `4`.
 * `TauCeti.Multiquadratic.forall_mem_inertia_apply_eq_self_iff`: congruences deciding whether
   `ℚ(√a, √e)` is unramified over `ℚ(√a)` at `2`, for `a` and `e` not divisible by `4`.
-* `TauCeti.Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg`: every prime above
-  `2` has a decomposition element fixing a given square root of an integer that is `2` or `3` modulo
-  `4` and negating a given square root of an integer that is `5` modulo `8`.
 * `TauCeti.Multiquadratic.card_inertia_le_four` and
   `TauCeti.Multiquadratic.ramificationIdx_le_four`: the inertia group above `2` has at most four
   elements.
@@ -490,28 +487,6 @@ index-two subgroup containing the inertia group and avoiding `φ` cuts out a qua
 `y`, so `s ≡ 5 (mod 8)`. -/
 
 section ResidueDegree
-
-open scoped Pointwise in
-/-- **A decomposition element fixing `√a` and negating `√b`.** Let `K / ℚ` be Galois, let `x, y ∈ K`
-square to integers `a ≡ 2` or `3 (mod 4)` and `b ≡ 5 (mod 8)`, and let `Q` be a prime of `𝓞 K` above
-`2`. Then some element of the decomposition group of `Q` fixes `x` and negates `y`. -/
-theorem exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg [IsGalois ℚ K] {x y : K} {a b : ℤ}
-    (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K b) (ha : a % 4 = 2 ∨ a % 4 = 3)
-    (hb : b % 8 = 5) (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
-    ∃ φ ∈ MulAction.stabilizer (K ≃ₐ[ℚ] K) Q, φ x = x ∧ φ y = -y := by
-  -- A Frobenius element `φ` negates `y`. If it negates `x`, correct it by an inertia element that
-  -- negates `x` and fixes `y`.
-  have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
-  obtain ⟨φ, hφ⟩ := exists_isArithFrobAt_int_of_liesOver (p := 2) Q
-  have hφy : φ y = -y := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hy).resolve_left fun h ↦ by
-    have := (isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight hy (by omega) Q hφ).mp h
-    omega
-  rcases AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hx with h | h
-  · exact ⟨φ, hφ.mem_stabilizer, h, hφy⟩
-  · obtain ⟨σ, hσ, hσx⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hx ha Q
-    have hσy := apply_eq_self_of_mem_inertia_of_mod_four_eq_one hy (by omega) Q hσ
-    exact ⟨φ * σ, mul_mem hφ.mem_stabilizer (inertia_le_stabilizer Q hσ), by simp [hσx, h],
-      by simp [hσy, hφy]⟩
 
 /-- **Residue degree two above `2`, intrinsically.** Let `K / ℚ` be Galois with group of exponent
 dividing two, and let `Q` be a prime of `𝓞 K` above `2`, ramified or not. Then `Q` has residue

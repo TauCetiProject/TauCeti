@@ -45,10 +45,8 @@ theorem isArithFrobAt_apply_sqrt_eq_self_iff_kroneckerSym {K : Type*} [Field K] 
   rcases eq_or_ne p 2 with rfl | hp2
   · have hd4 := (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one d).mp hpd
     have : Q.LiesOver (Ideal.span {(2 : ℤ)}) := by simpa
-    rw [isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight hx hd4 Q hσ,
-      fundamentalDiscriminant_of_mod_four_eq_one hd4, Nat.cast_ofNat, kroneckerSym_two_right,
-      ZMod.χ₈_int_eq_if_mod_eight]
-    split_ifs <;> simp <;> omega
+    rw [isArithFrobAt_apply_sqrt_eq_self_iff_mod_eight hx hd4 Q hσ, Nat.cast_ofNat,
+      kroneckerSym_fundamentalDiscriminant_two_eq_one_iff]
   · have hpd' : ¬(p : ℤ) ∣ d := fun h ↦ hpd (h.trans (dvd_fundamentalDiscriminant d))
     rw [NumberField.isArithFrobAt_apply_sqrt_eq_self_iff hp2 hpd' hx Q hσ,
       kroneckerSym_eq_legendreSym _ _ hp2, legendreSym_fundamentalDiscriminant d hp2]

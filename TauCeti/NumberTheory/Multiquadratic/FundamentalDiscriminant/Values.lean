@@ -74,12 +74,12 @@ theorem legendreSym_fundamentalDiscriminant (d : ℤ) {p : ℕ} [Fact p.Prime] (
   rw [jacobiSym.legendreSym.to_jacobiSym, jacobiSym.legendreSym.to_jacobiSym,
     jacobiSym_fundamentalDiscriminant d ((Fact.out : p.Prime).odd_of_ne_two hp)]
 
-/-- If the Kronecker symbol `(fundamentalDiscriminant d / 2)` is `1`, then `d ≡ 1 mod 8`. For
-squarefree `d` the hypothesis says that `2` splits in `ℚ(√d)`. -/
-theorem emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one {d : ℤ}
-    (h : kroneckerSym (fundamentalDiscriminant d) 2 = 1) : d % 8 = 1 := by
-  rw [kroneckerSym_two_right, ZMod.χ₈_int_eq_if_mod_eight, fundamentalDiscriminant_def] at h
-  split_ifs at h <;> omega
+/-- The Kronecker symbol `(fundamentalDiscriminant d / 2)` is `1` exactly when `d ≡ 1 mod 8`. For
+squarefree `d` this says when `2` splits in `ℚ(√d)`. -/
+theorem kroneckerSym_fundamentalDiscriminant_two_eq_one_iff {d : ℤ} :
+    kroneckerSym (fundamentalDiscriminant d) 2 = 1 ↔ d % 8 = 1 := by
+  rw [kroneckerSym_two_right, ZMod.χ₈_int_eq_if_mod_eight, fundamentalDiscriminant_def]
+  split_ifs <;> simp <;> omega
 
 /-- If the Kronecker symbol `(fundamentalDiscriminant d / n)` is not zero at some `n ≠ 1`, then `n`
 does not divide `d`. In particular `d` is not zero. -/

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 import Mathlib.Algebra.BigOperators.Associated
 import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
+import TauCeti.NumberTheory.Multiquadratic.SquareClass.Rational
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 
@@ -156,10 +157,9 @@ theorem mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd {M : Type*} [Field M] [CharZ
   have hpb : ¬(p : ℤ) ∣ b := fun h ↦ ha (hab ▸ (pow_dvd_pow_of_dvd h 2).mul_right s)
   have hb : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr fun h ↦ hpb (h ▸ dvd_zero _)
   have hx' : (x * algebraMap ℚ M (b : ℚ)⁻¹) ^ 2 = algebraMap ℤ M s := by
-    have hb' : (b : M) ≠ 0 := by exact_mod_cast hb
-    rw [mul_pow, hx, ← hab]
-    simp only [eq_intCast, Int.cast_mul, Int.cast_pow, map_inv₀, map_intCast]
-    field_simp
+    rw [mul_comm]
+    exact sq_algebraMap_inv_mul_eq_of_eq_mul_sq (d := a) hb (by rw [← hab]; push_cast; ring)
+      (by simpa using hx)
   rw [← IntermediateField.adjoin_simple_mul_algebraMap x _ (inv_ne_zero hb),
     mem_ramifiedPrimes_adjoin_iff_dvd_fundamentalDiscriminant hs hx' hp]
   rcases eq_or_ne p 2 with rfl | hp2

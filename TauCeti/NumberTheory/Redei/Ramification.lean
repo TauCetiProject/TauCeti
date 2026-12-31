@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Frobenius
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 import TauCeti.NumberTheory.Multiquadratic.SquareClass.Rational
@@ -329,7 +330,7 @@ theorem IsUnramifiedOverQuadAt.commute_of_mem_inertia [NumberField F] [IsGalois 
     (h : IsUnramifiedOverQuadAt d F p) (Q : Ideal (𝓞 F)) [Q.IsPrime]
     [Q.LiesOver (Ideal.span {(p : ℤ)})] {σ φ : F ≃ₐ[ℚ] F} (hσ : σ ∈ Q.inertia (F ≃ₐ[ℚ] F))
     (hφ : φ ∈ MulAction.stabilizer (F ≃ₐ[ℚ] F) Q) : Commute σ φ := by
-  have hcard : Nat.card (Q.inertia (F ≃ₐ[ℚ] F)) = 1 ∨ Nat.card (Q.inertia (F ≃ₐ[ℚ] F)) = 2 := by
+  have hcard : Nat.card (Q.inertia (F ≃ₐ[ℚ] F)) ∣ 2 := by
     rw [Ideal.card_inertia_eq_ramificationIdx ℤ (F ≃ₐ[ℚ] F) Q,
       ← Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) Q (F ≃ₐ[ℚ] F),
       isUnramifiedOverQuadAt_iff.mp h]
@@ -337,15 +338,7 @@ theorem IsUnramifiedOverQuadAt.commute_of_mem_inertia [NumberField F] [IsGalois 
   have hconj : φ * σ * φ⁻¹ ∈ Q.inertia (F ≃ₐ[ℚ] F) := by
     rw [← MulAction.mem_stabilizer_iff.mp hφ, Ideal.inertia_smul]
     exact Subgroup.mem_map_of_mem (MulAut.conj φ).toMonoidHom hσ
-  rcases eq_or_ne σ 1 with rfl | hσ1
-  · exact Commute.one_left φ
-  -- Both `σ` and its conjugate are the nontrivial element of the inertia group.
-  have h2 := hcard.resolve_left fun h1 ↦
-    hσ1 (Subgroup.mem_bot.mp (Subgroup.card_eq_one.mp h1 ▸ hσ))
-  have key := ((Nat.card_eq_two_iff' (1 : Q.inertia (F ≃ₐ[ℚ] F))).mp h2).unique
-    (y₁ := ⟨_, hconj⟩) (y₂ := ⟨σ, hσ⟩) (by simpa [Subtype.ext_iff] using hσ1)
-    (by simpa [Subtype.ext_iff] using hσ1)
-  exact (mul_inv_eq_iff_eq_mul.mp (congrArg Subtype.val key)).symm
+  exact Subgroup.commute_of_mem_of_card_dvd_two hcard hσ hconj
 
 /-- For an odd prime `p` and a nonzero rational number `q`, the extension `ℚ(√q) ⊆ F` is unramified
 over `p` exactly when the ramification index of `p` in `F` is `2` if `v_p(q)` is odd and `1` if it
@@ -750,11 +743,9 @@ theorem kroneckerSym_fundamentalDiscriminant_eq_one [CharZero F]
   obtain ⟨φ, hφ⟩ := exists_isArithFrobAt_int_of_liesOver (p := p) Q
   rw [← isArithFrobAt_apply_sqrt_eq_self_iff_kroneckerSym hpb hsb' Q hφ]
   refine (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hsb).resolve_right fun hφb ↦ ?_
-  obtain ⟨ψ, hψ, hψa, hψb⟩ : ∃ ψ ∈ MulAction.stabilizer (F ≃ₐ[ℚ] F) Q, ψ sa = sa ∧ ψ sb = -sb := by
-    rcases AlgEquiv.apply_eq_or_eq_neg_of_sq_eq φ hsa with hφa | hφa
-    · exact ⟨φ, hφ.mem_stabilizer, hφa, hφb⟩
-    · exact ⟨φ * σ, mul_mem hφ.mem_stabilizer (Ideal.inertia_le_stabilizer Q hσ),
-        by simp [hσa, hφa], by simp [hσb, hφb]⟩
+  obtain ⟨ψ, hψ, hψa, hψb⟩ := (MulAction.stabilizer (F ≃ₐ[ℚ] F) Q)
+    |>.exists_mem_apply_eq_self_and_apply_eq_neg hsa hφ.mem_stabilizer hφb
+      (Ideal.inertia_le_stabilizer Q hσ) hσa hσb
   exact h.not_commute ha0 hb0 hsa hsb hσa hψa hψb (hur.commute_of_mem_inertia Q hσ hψ)
 
 end IsConicFieldOf

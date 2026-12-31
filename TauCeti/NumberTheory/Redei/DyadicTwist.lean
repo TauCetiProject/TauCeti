@@ -12,7 +12,6 @@ import TauCeti.Data.Int.DivMod
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -220,7 +219,7 @@ theorem not_isUnramifiedOverQuadAt_two [CharZero F] (h : IsConicFieldOf (a : ℚ
     by_contra h2
     have := (Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2
     omega
-  have := Multiquadratic.emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one
+  have := Multiquadratic.kroneckerSym_fundamentalDiscriminant_two_eq_one_iff.mp
     (h.kroneckerSym_fundamentalDiscriminant_eq_one (p := 2) (by omega) (by omega) h2a hun)
   omega
 

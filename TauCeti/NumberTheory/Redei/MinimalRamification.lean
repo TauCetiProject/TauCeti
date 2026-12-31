@@ -195,11 +195,9 @@ theorem IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one (h : IsMinRa
   rcases eq_or_ne p 2 with rfl | hp2
   · refine h.isUnramifiedOverQuadAt_two ?_
     by_cases h2a : (2 : ℤ) ∣ fundamentalDiscriminant a
-    · exact .inr (.inr
-        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hab h2a)))
+    · exact .inr (.inr (kroneckerSym_fundamentalDiscriminant_two_eq_one_iff.mp (hab h2a)))
     by_cases h2b : (2 : ℤ) ∣ fundamentalDiscriminant b
-    · exact .inr (.inl
-        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hba h2b)))
+    · exact .inr (.inl (kroneckerSym_fundamentalDiscriminant_two_eq_one_iff.mp (hba h2b)))
     · exact .inl ⟨(two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2a,
         (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one b).mp h2b⟩
   · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun ⟨hpa, hpb⟩ ↦
