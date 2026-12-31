@@ -90,9 +90,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   ring operations, modulo `p ^ n`.
 * `PadicInt.appr_natCast_pow_of_le`: the truncation of `p ^ m` modulo `p ^ n` is `0` for
   `n ≤ m`.
-* `PadicInt.appr_zero_right`, `PadicInt.appr_natCast`, `PadicInt.appr_mod_pow`: the truncation
-  modulo `1` is `0`, the truncation of a natural number is its remainder, and reducing a finer
-  truncation gives the coarser one.
+* `PadicInt.appr_zero_right`, `PadicInt.appr_natCast`, `PadicInt.appr_zero_left`,
+  `PadicInt.appr_mod_pow`: the truncation modulo `1` is `0`, the truncation of a natural number is
+  its remainder, that of `0` is `0`, and reducing a finer truncation gives the coarser one.
 * `PadicInt.norm_sub_appr_le`, `PadicInt.norm_sub_appr_le_of_le`,
   `PadicInt.appr_eq_iff_norm_sub_le`, `PadicInt.tendsto_appr`: `x` is within `p ^ (-m)` of its
   truncation modulo `p ^ n` for `m ≤ n`, the fibres of the truncation are closed balls, and the
@@ -533,6 +533,11 @@ theorem appr_zero_right (x : ℤ_[p]) : x.appr 0 = 0 := by
 theorem appr_natCast (k n : ℕ) : ((k : ℤ_[p])).appr n = k % p ^ n := by
   have h : ((k : ℤ_[p])).appr n % p ^ n = k % p ^ n := appr_natCast_modEq k n
   rwa [Nat.mod_eq_of_lt (appr_lt _ n)] at h
+
+/-- The truncation of `0` modulo `p ^ n` is `0`. -/
+@[simp]
+theorem appr_zero_left (n : ℕ) : (0 : ℤ_[p]).appr n = 0 := by
+  simpa using appr_natCast (p := p) 0 n
 
 /-- A finer truncation of `x`, reduced modulo `p ^ m`, is the truncation of `x` modulo `p ^ m`. -/
 theorem appr_mod_pow (x : ℤ_[p]) {m n : ℕ} (h : m ≤ n) : x.appr n % p ^ m = x.appr m := by

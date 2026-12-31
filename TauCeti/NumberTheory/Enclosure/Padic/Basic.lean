@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -664,13 +663,9 @@ theorem toZModPow_eq_num_mul_inv_den {z : ℤ_[p]} (E : PadicEnclosure p z) {m :
     (hm : (m : ℤ) ≤ E.prec) :
     PadicInt.toZModPow m z = (E.center.num : ZMod (p ^ m)) * (E.center.den : ZMod (p ^ m))⁻¹ := by
   have hp1 : (1 : ℝ) ≤ p := mod_cast hp.out.one_lt.le
-  have hle : ‖(z : ℚ_[p]) - E.center‖ ≤ (p : ℝ) ^ (-(m : ℤ)) :=
-    E.norm_sub_le.trans (zpow_le_zpow_right₀ hp1 (neg_le_neg hm))
-  have hc₁ : ‖(E.center : ℚ_[p])‖ ≤ 1 := by
-    calc ‖(E.center : ℚ_[p])‖ = ‖(z : ℚ_[p]) - ((z : ℚ_[p]) - E.center)‖ := by
-          rw [sub_sub_cancel]
-      _ ≤ max ‖(z : ℚ_[p])‖ ‖(z : ℚ_[p]) - E.center‖ := IsUltrametricDist.norm_sub_le_max _ _
-      _ ≤ 1 := max_le z.norm_le_one (hle.trans (zpow_le_one_of_nonpos₀ hp1 (by omega)))
+  have hle : ‖(z : ℚ_[p]) - E.center‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := (E.ofLE m hm).norm_sub_le
+  have hc₁ : ‖(E.center : ℚ_[p])‖ ≤ 1 := IsUltrametricDist.norm_le_of_norm_sub_le z.norm_le_one
+    ((norm_sub_rev _ _).trans_le (hle.trans (zpow_le_one_of_nonpos₀ hp1 (by omega))))
   obtain ⟨c, hc⟩ : ∃ c : ℤ_[p], (c : ℚ_[p]) = E.center := ⟨⟨E.center, hc₁⟩, rfl⟩
   have hzc : PadicInt.toZModPow m z = PadicInt.toZModPow m c :=
     (PadicInt.dist_le_pow_iff_toZModPow_eq m).mp (by rwa [dist_eq_norm, PadicInt.norm_def,

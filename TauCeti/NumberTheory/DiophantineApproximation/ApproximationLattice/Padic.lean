@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Basic
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -129,6 +130,7 @@ theorem padicApproximationTarget_last :
   simp [padicApproximationTarget]
 
 /-- The target vanishes when `appr β m = 0`, in particular when `β = 0`. -/
+@[simp]
 theorem padicApproximationTarget_eq_zero (h : β.appr m = 0) :
     padicApproximationTarget m W β = 0 := by
   simp [padicApproximationTarget, h]
@@ -164,17 +166,10 @@ divides `Λ'(b)` in `ℤ_p` exactly when it divides `bₙ - appr β m - ∑ i < 
 theorem pow_dvd_padicLinearForm_iff_dvd :
     (p : ℤ_[p]) ^ m ∣ padicLinearForm β θ b ↔
       (p : ℤ) ^ m ∣ b (Fin.last n) - β.appr m - ∑ i, b i.castSucc * (θ i).appr m := by
-  rw [← PadicInt.pow_p_dvd_int_iff]
-  refine dvd_iff_dvd_of_dvd_sub ?_
-  have h : padicLinearForm β θ b -
-      ((b (Fin.last n) - β.appr m - ∑ i, b i.castSucc * (θ i).appr m : ℤ) : ℤ_[p]) =
-      -(β - β.appr m) - ∑ i, (b i.castSucc : ℤ_[p]) * (θ i - (θ i).appr m) := by
-    push_cast
-    simp only [padicLinearForm, mul_sub, Finset.sum_sub_distrib]
-    ring
-  rw [h]
-  exact dvd_sub (dvd_neg.mpr (PadicInt.dvd_sub_appr β m))
-    (Finset.dvd_sum fun i _ ↦ dvd_mul_of_dvd_right (PadicInt.dvd_sub_appr _ m) _)
+  rw [← PadicInt.pow_p_dvd_int_iff, ← PadicInt.toZModPow_eq_zero_iff_dvd,
+    ← PadicInt.toZModPow_eq_zero_iff_dvd]
+  simp only [padicLinearForm, map_sub, map_sum, map_mul, map_intCast]
+  simp [PadicInt.toZModPow_eq_natCast_appr]
 
 /-- The common weight `Wₙ` of the first `n` entries of the last row factors out of
 `∑ i < n, bᵢ φᵢ`. -/
@@ -208,29 +203,15 @@ theorem pow_dvd_padicLinearForm_iff_mem_approximationLattice (hW : ∀ i, W i �
       W * b + padicApproximationTarget m W β ∈
         approximationLattice (Fin.init W) (padicApproximationRow m W θ) := by
   refine ⟨mul_add_padicApproximationTarget_mem_approximationLattice, fun h ↦ ?_⟩
-  obtain ⟨z, hz⟩ := mem_approximationLattice.mp h
-  have hzb (i : Fin n) : z i.castSucc = b i.castSucc := by
-    have := congrFun hz i.castSucc
-    simp only [approximationMatrix_mulVec_castSucc, Fin.init, Pi.add_apply, Pi.mul_apply,
-      padicApproximationTarget_castSucc, add_zero] at this
-    exact mul_left_cancel₀ (hW _) this
-  have hl := congrFun hz (Fin.last n)
-  simp only [approximationMatrix_mulVec_last, Fin.sum_univ_castSucc, hzb,
-    padicApproximationRow_last, Pi.add_apply, Pi.mul_apply, padicApproximationTarget_last] at hl
-  refine pow_dvd_padicLinearForm_iff_dvd.mpr ⟨z (Fin.last n), mul_left_cancel₀ (hW (Fin.last n)) ?_⟩
-  linear_combination -hl + sum_mul_padicApproximationRow_castSucc (θ := θ)
+  have hl := ((mem_approximationLattice_iff_dvd fun i ↦ hW i.castSucc).mp h).2
+  simp only [Pi.add_apply, Pi.mul_apply, padicApproximationTarget_castSucc, add_zero,
+    Int.mul_ediv_cancel_left _ (hW _), padicApproximationRow_last, padicApproximationTarget_last,
+    sum_mul_padicApproximationRow_castSucc] at hl
+  refine pow_dvd_padicLinearForm_iff_dvd.mpr ((mul_dvd_mul_iff_left (hW (Fin.last n))).mp ?_)
+  convert hl using 1
+  ring
 
 variable {X : Fin (n + 1) → ℝ} {B : ℝ}
-
-/-- If `|bᵢ| ≤ Xᵢ` for all `i` and `∑ i, Wᵢ² Xᵢ² < B`, then `(Wᵢ bᵢ)ᵢ` has squared length less
-than `B`. -/
-private theorem norm_sq_mul_lt (hB : ∑ i, (W i : ℝ) ^ 2 * X i ^ 2 < B)
-    (hb : ∀ i, |(b i : ℝ)| ≤ X i) : ‖toLp 2 (fun i ↦ ((W * b) i : ℝ))‖ ^ 2 < B := by
-  refine lt_of_le_of_lt ?_ hB
-  rw [EuclideanSpace.real_norm_sq_eq]
-  gcongr with i
-  rw [WithLp.ofLp_toLp, Pi.mul_apply, Int.cast_mul, mul_pow]
-  exact mul_le_mul_of_nonneg_left (sq_le_sq.mpr ((hb i).trans (le_abs_self _))) (sq_nonneg _)
 
 /-- **Reduction of an inhomogeneous `p`-adic linear form.** If every vector of the approximation
 lattice has squared distance at least `B > ∑ i, Wᵢ² Xᵢ²` from the target
@@ -243,8 +224,9 @@ theorem not_pow_dvd_padicLinearForm_of_approximationLattice_sub
     (hb : ∀ i, |(b i : ℝ)| ≤ X i) :
     ¬(p : ℤ_[p]) ^ m ∣ padicLinearForm β θ b := fun h ↦ by
   have := hΓ _ (mul_add_padicApproximationTarget_mem_approximationLattice h)
-  rw [add_sub_cancel_right] at this
-  exact (norm_sq_mul_lt hB hb).not_ge this
+  simp only [add_sub_cancel_right, Pi.mul_apply, Int.cast_mul] at this
+  refine ((PiLp.norm_sq_toLp_mul_le (w := fun i ↦ (W i : ℝ)) hb).trans_lt ?_).not_ge this
+  simpa only [Real.norm_eq_abs, sq_abs] using hB
 
 /-- **Reduction of a `p`-adic linear form with vanishing target.** Suppose that the weights are
 nonzero and that `appr β m = 0`, for instance `β = 0`. If every nonzero vector of the
@@ -260,6 +242,9 @@ theorem not_pow_dvd_padicLinearForm_of_approximationLattice (hW : ∀ i, W i ≠
   rw [padicApproximationTarget_eq_zero hβ, add_zero] at hmem
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hb₀
   have hWb : W * b ≠ 0 := fun h0 ↦ mul_ne_zero (hW i) hi (congrFun h0 i)
-  exact (norm_sq_mul_lt hB hb).not_ge (hΓ _ hmem hWb)
+  have := hΓ _ hmem hWb
+  simp only [Pi.mul_apply, Int.cast_mul] at this
+  refine ((PiLp.norm_sq_toLp_mul_le (w := fun i ↦ (W i : ℝ)) hb).trans_lt ?_).not_ge this
+  simpa only [Real.norm_eq_abs, sq_abs] using hB
 
 end TauCeti

@@ -175,15 +175,12 @@ theorem approximationLattice_le_of_dvd_sub {φ' : Fin (n + 1) → ℤ}
   intro v hv
   obtain ⟨x, rfl⟩ := mem_approximationLattice.mp hv
   choose k hk using h
-  refine mem_approximationLattice.mpr
-    ⟨x + Pi.single (Fin.last n) (∑ i, x i * k i), funext fun i ↦ ?_⟩
+  obtain rfl : φ' = φ + φ (Fin.last n) • k := funext fun i ↦ by simp [← hk i]
+  refine mem_approximationLattice.mpr ⟨x + Pi.single (Fin.last n) (k ⬝ᵥ x), funext fun i ↦ ?_⟩
   induction i using Fin.lastCases with
   | last =>
-    have hφ' : ∀ i, φ' i = φ i + φ (Fin.last n) * k i := fun i ↦ by linarith [hk i]
-    simp only [approximationMatrix_mulVec_last, hφ', Pi.add_apply, add_mul, mul_add,
-      Finset.sum_add_distrib, Pi.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, Finset.sum_mul]
-    exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
+    simp only [mulVec, approximationMatrix_last, dotProduct_add, dotProduct_single,
+      add_dotProduct, smul_dotProduct, smul_eq_mul]
   | cast i => simp [Fin.castSucc_ne_last]
 
 /-- **Squared distance from a lattice vector to the target of an inhomogeneous form.** For
