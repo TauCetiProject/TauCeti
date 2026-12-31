@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
@@ -46,6 +47,9 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 
 ## Main declarations
 
+* `TauCeti.Module.Dual.vectorOfPairings`: the vector of a projective module with prescribed pairings
+  with all functionals, when there is one. `TauCeti.Module.Dual.vectorOfPairings_eq_iff` says that
+  the pairings determine it.
 * `TauCeti.Module.Dual.injective_eval_iff`: `Module.Dual.eval R M` is injective if and only if every
   nonzero element of `M` is not killed by some `R`-linear functional.
 * `TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero`: over an integral domain `R`, the
@@ -109,6 +113,32 @@ theorem surjective_eval_iff_finiteDimensional (k V : Type*) [Field k] [AddCommGr
   refine ⟨fun hs ↦ ?_, fun _ ↦ (bijective_dual_eval k V).2⟩
   let _ : IsReflexive k V := ⟨eval_apply_injective k, hs⟩
   exact instFiniteDimensionalOfIsReflexive k V
+
+section VectorOfPairings
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {Φ : Module.Dual R M → R}
+
+/-- **The vector with prescribed pairings**: a vector `u` with `f u = Φ f` for every functional `f`,
+if there is one. In a projective module it is unique,
+`TauCeti.Module.Dual.vectorOfPairings_eq_iff`. -/
+noncomputable def vectorOfPairings (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f) : M :=
+  h.choose
+
+@[simp]
+theorem apply_vectorOfPairings (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f)
+    (f : Module.Dual R M) : f (vectorOfPairings h) = Φ f :=
+  h.choose_spec f
+
+/-- A vector of a projective module is determined by its pairings with all functionals. -/
+theorem vectorOfPairings_eq_iff [Module.Projective R M]
+    (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f) {u : M} :
+    vectorOfPairings h = u ↔ ∀ f : Module.Dual R M, f u = Φ f := by
+  refine ⟨?_, fun hu ↦ eval_apply_injective R <| LinearMap.ext fun f ↦ ?_⟩
+  · rintro rfl
+    exact apply_vectorOfPairings h
+  · rw [eval_apply, eval_apply, apply_vectorOfPairings, hu]
+
+end VectorOfPairings
 
 /-- The canonical evaluation map `Module.Dual.eval R M` into the double dual is injective if and
 only if `Module.Dual R M` separates nonzero points of `M`. -/
