@@ -8,12 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CanonicalHeight.Basic
 public import TauCeti.NumberTheory.Height.NumberField
+import TauCeti.AlgebraicGeometry.EllipticCurve.CanonicalHeight.Limit
 
 /-!
 # Absolute canonical height over number fields
 
 The canonical height built from the relative logarithmic height depends on the ground field.
-Dividing by the absolute degree gives the limit computed with `NumberField.absLogHeight₁`.
+Dividing by the absolute degree gives the limit of `NumberField.absLogHeight₁` on the
+x-coordinate of `n • P` divided by `n²` as `n` tends to infinity.
 This retains the normalization of the x-coordinate height (twice the height for the origin
 divisor). It makes the height and the corresponding normalized pairing invariant under field
 embeddings, even when the Mordell–Weil rank increases.
@@ -80,15 +82,24 @@ theorem absoluteCanonicalHeight_nsmul (n : ℕ) (P : W.toAffine.Point) :
   rw [absoluteCanonicalHeight_def, canonicalHeight_nsmul, mul_div_assoc,
     absoluteCanonicalHeight_def]
 
+/-- The absolute canonical height is the limit along all natural multiples. -/
+theorem tendsto_absLogHeight₁_nsmul_div_sq (P : W.toAffine.Point) :
+    Tendsto (fun n : ℕ ↦ absLogHeight₁ (n • P).xCoord / (n : ℝ) ^ 2) atTop
+      (𝓝 P.absoluteCanonicalHeight) := by
+  rw [absoluteCanonicalHeight_def]
+  exact (P.tendsto_naiveHeight_nsmul_div_sq.div_const
+    (finrank ℚ K : ℝ)).congr' (Eventually.of_forall fun n ↦ by
+      simp only [naiveHeight_eq_logHeight₁_xCoord, absLogHeight₁_eq_div,
+        div_right_comm (b := (n : ℝ) ^ 2)])
+
 /-- The doubling limit for the absolute height, with x-coordinate zero at infinity. -/
 theorem tendsto_absLogHeight₁_two_pow_nsmul_div_four_pow (P : W.toAffine.Point) :
     Tendsto (fun n : ℕ ↦ absLogHeight₁ ((2 ^ n) • P).xCoord / 4 ^ n) atTop
       (𝓝 P.absoluteCanonicalHeight) := by
-  rw [absoluteCanonicalHeight_def]
-  exact (P.tendsto_naiveHeight_two_pow_nsmul_div_four_pow.div_const
-    (finrank ℚ K : ℝ)).congr' (Eventually.of_forall fun n ↦ by
-      simp only [naiveHeight_eq_logHeight₁_xCoord, absLogHeight₁_eq_div,
-        div_right_comm (b := (4 : ℝ) ^ n)])
+  have h : Tendsto (fun n : ℕ ↦ (2 : ℕ) ^ n) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt (by decide)
+  simpa only [Function.comp_def, Nat.cast_pow, Nat.cast_ofNat, pow_right_comm (2 : ℝ) _ 2,
+    show (2 : ℝ) ^ 2 = 4 by norm_num] using P.tendsto_absLogHeight₁_nsmul_div_sq.comp h
 
 /-- An algebra homomorphism between number fields preserves absolute canonical heights. -/
 @[simp]
