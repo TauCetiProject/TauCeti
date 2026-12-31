@@ -16,6 +16,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
@@ -188,10 +189,8 @@ theorem etale_terminal_from_Spec_iff (R : CommRingCat.{u}) :
   have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
   let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R := CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)
-  rw [← terminal.comp_from (Spec.map g),
-    MorphismProperty.cancel_right_of_respectsIso (P := @Etale),
+  rw [MorphismProperty.terminal_from_Spec_iff @Etale g,
     HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
   exact ⟨fun _ ↦ .comp ℤ (ULift.{u} ℤ) R, fun _ ↦ .of_restrictScalars ℤ (ULift.{u} ℤ) R⟩
 

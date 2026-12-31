@@ -48,13 +48,14 @@ theorem FormallyUnramified.span_D_image_range_algebraMap_eq_top {U V : Scheme.{u
       prod.lift (Spec.map (CommRingCat.ofHom (algebraMap A (A ⊗[ℤ] C))) ≫ a)
         (Spec.map (CommRingCat.ofHom
           (Algebra.TensorProduct.includeRight (R := ℤ) (A := A) (B := C)).toRingHom) ≫ c)) := by
-    convert ‹FormallyUnramified (prod.lift (_ ≫ a) (_ ≫ c))› using 1
-    rw [prod.comp_lift, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-      ← CommRingCat.ofHom_comp]
-    congr 5
-    · exact φ.comp_algebraMap
-    · ext x
-      exact hφ x
+    have hA : φ.toRingHom.comp (algebraMap A (A ⊗[ℤ] C)) = algebraMap A B := φ.comp_algebraMap
+    have hC : φ.toRingHom.comp
+        (Algebra.TensorProduct.includeRight (R := ℤ) (A := A) (B := C)).toRingHom =
+          algebraMap C B := by
+      ext x
+      simp [φ]
+    rwa [prod.comp_lift, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      ← CommRingCat.ofHom_comp, hA, hC]
   have := FormallyUnramified.of_comp (Spec.map (CommRingCat.ofHom φ.toRingHom))
     (prod.lift (Spec.map (CommRingCat.ofHom (algebraMap A (A ⊗[ℤ] C))) ≫ a) (Spec.map
       (CommRingCat.ofHom
