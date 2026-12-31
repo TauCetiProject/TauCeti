@@ -145,10 +145,12 @@ theorem coe_integratedOperatorCc_subrepresentation {W : Submodule 𝕜 V} [Compl
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (f : C_c(G, 𝕜)) (w : W) :
     (integratedOperatorCc (π.subrepresentation W hW) (continuous_subrepresentation_apply hπ) μ f w :
       V) = integratedOperatorCc π hπ μ f w := by
-  rw [integratedOperatorCc_apply, integratedOperatorCc_apply, ← W.subtypeL_apply,
-    ← W.subtypeL.integral_comp_comm (integrable_compactlySupported_smul _
-      (continuous_subrepresentation_apply hπ) μ f w)]
-  simp
+  let ι : π.subrepresentation W hW →ⁱL π :=
+    π.subrepresentationInclusion ⟨W, fun g v ↦ hW g v⟩
+  have hι (w : W) : ι w = w := π.subrepresentationInclusion_apply ⟨W, fun g v ↦ hW g v⟩ w
+  simpa only [ContinuousLinearMap.comp_apply, ContIntertwiningMap.toContinuousLinearMap_apply, hι]
+    using DFunLike.congr_fun
+      (ι.comp_integratedOperatorCc μ (continuous_subrepresentation_apply hπ) hπ f) w
 
 end Monoid
 

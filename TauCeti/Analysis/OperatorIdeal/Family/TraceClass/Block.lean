@@ -87,7 +87,7 @@ theorem IsHilbertSum.hasSum_trace {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCo
     HasSum (fun i ↦ ((V i).toContinuousLinearMap† ∘L T ∘L (V i).toContinuousLinearMap).trace)
       T.trace := by
   choose w b _ using fun i ↦ exists_hilbertBasis 𝕜 (F i)
-  refine (ContinuousLinearMap.hasSum_inner_apply_trace (hV.sigmaHilbertBasis b) hT).sigma
+  refine (ContinuousLinearMap.hasSum_inner_apply_trace (hV.collectedHilbertBasis b) hT).sigma
     fun i ↦ ?_
   have h := ContinuousLinearMap.hasSum_inner_apply_trace (b i)
     (ContinuousLinearMap.comp_comp_mem_traceClass ((V i).toContinuousLinearMap†) hT

@@ -10,13 +10,12 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound.Irreducible
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
-import Mathlib.GroupTheory.GroupAction.ConjAct
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.MeasureTheory.Group.OrbitCutoff.ConjugacyClass
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
@@ -214,51 +213,24 @@ theorem integral_partialKernel_conjugatesOf_eq_orbitalIntegral {B : ℕ}
         (V.rationalPoints.cutoffMeasure μ) ∧
       ∫ x, V.partialKernel k φ (conjugatesOf γ) x x ∂V.rationalPoints.cutoffMeasure μ =
         V.orbitalIntegral μ k φ γ := by
-  let i : ConjAct (unitaryGroupOf V.gram) →* adelicUnitaryGroup E s :=
-    V.rationalEmbedding.comp ConjAct.ofConjAct.toMonoidHom
-  have hi : Function.Injective i :=
-    V.rationalEmbedding_injective.comp ConjAct.ofConjAct.injective
-  have h_range : i.range = V.rationalPoints := by
-    rw [rationalPoints_def]
-    exact MonoidHom.range_comp_of_surjective _ _ ConjAct.ofConjAct.surjective
-  have : DiscreteTopology i.range := by
-    rw [h_range]
-    infer_instance
-  -- the orbit of `γ` under conjugation is its conjugacy class, and its stabiliser the centraliser
-  have h_orbit : MulAction.orbit (ConjAct (unitaryGroupOf V.gram)) γ = conjugatesOf γ := by
-    rw [ConjAct.orbit_eq_carrier_conjClasses]
-    -- the carrier of a class is defined as the set of conjugates of any representative
-    rfl
-  have h_stab : (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map i =
-      (centralizer {γ}).map V.rationalEmbedding := by
-    -- `ConjAct.toConjAct.symm` is `ConjAct.ofConjAct` by definition (`ConjAct.to_mul_symm_eq`)
-    have h_cent : centralizer {γ} = (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map
-        ConjAct.ofConjAct.toMonoidHom :=
-      (centralizer_eq_comap_stabilizer γ).trans (comap_equiv_eq_map_symm' ConjAct.toConjAct _)
-    rw [← Subgroup.map_map]
-    exact congrArg (Subgroup.map V.rationalEmbedding) h_cent.symm
   -- conjugate matrices have the same characteristic polynomial
   have h_irr (δ) (hδ : δ ∈ conjugatesOf γ) :
       Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly := by
     rw [conjugatesOf, Set.mem_ofPred_eq] at hδ
     rwa [V.charpoly_eq_of_isConj hδ]
-  have h_meas : Measurable fun x ↦ V.kernelTerm k φ 1 x γ x := by
-    simp only [kernelTerm_def]
-    fun_prop
-  have h_inv (ν : ConjAct (unitaryGroupOf V.gram)) (x : adelicUnitaryGroup E s) :
-      V.kernelTerm k φ 1 (i ν * x) (ν • γ) (i ν * x) = V.kernelTerm k φ 1 x γ x := by
-    have hi_apply : i ν = V.rationalEmbedding (ConjAct.ofConjAct ν) := by
-      simp only [i, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-    rw [hi_apply, ConjAct.smul_def, kernelTerm_rationalEmbedding_mul_mul]
-    simp only [kernelTerm_def, Pi.one_apply]
-  have h := i.integral_tsum_orbit_eq_integral_map_stabilizer hi (μ := μ) (y := γ)
-    (k := fun δ x ↦ V.kernelTerm k φ 1 x δ x) h_meas h_inv
-  rw [h_orbit, h_stab, h_range] at h
-  obtain ⟨-, h_sum, h_int, h_eq⟩ := h (.inl
-    (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb h_irr))
-  simp only [← partialKernel_eq_tsum_subtype] at h_sum h_eq
-  rw [← V.orbitalIntegral_eq_integral_kernelTerm μ hk_meas hφ_meas] at h_eq
-  exact ⟨h_int, h_sum, h_eq⟩
+  have h_term (δ : unitaryGroupOf V.gram) (x : adelicUnitaryGroup E s) :
+      V.kernelTerm k φ 1 x δ x = k (infinitePart E s (x⁻¹ * V.rationalEmbedding δ * x)) *
+        φ (finitePart E s (x⁻¹ * V.rationalEmbedding δ * x)) := by
+    rw [kernelTerm_def, Pi.one_apply, one_mul]
+  have : DiscreteTopology V.rationalEmbedding.range := by
+    rw [← rationalPoints_def]
+    infer_instance
+  have h_fin := V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb h_irr
+  rw [V.orbitalIntegral_eq_integral_kernelTerm μ hk_meas hφ_meas]
+  simp only [partialKernel_eq_tsum_subtype, h_term, rationalPoints_def] at h_fin ⊢
+  exact V.rationalEmbedding.integral_tsum_conjugatesOf_eq_integral_map_centralizer
+    V.rationalEmbedding_injective μ
+    (f := fun z ↦ k (infinitePart E s z) * φ (finitePart E s z)) (by fun_prop) γ h_fin
 
 /-- **The irreducible terms as a sum of orbital integrals.** Let `k` and `φ` be measurable,
 `|k(z)| ‖z‖ ^ B` bounded with `B > 4 n³ + 4 n²` unless `n = 0`, and `φ` bounded with compact

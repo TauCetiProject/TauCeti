@@ -174,7 +174,7 @@ include hγ hH in
 /-- **The trace as a sum of orbital integrals.** For `Γ \ G` compact and `f = f₁ ⋆ f₂` with `f₁`,
 `f₂` continuous of compact support, the trace of `R(f)` on `L²(Γ \ G)` is the absolutely convergent
 sum over the conjugacy classes of `Γ` of volumes times orbital integrals of `f`. The data `γ`, `H`
-and `η` are those of `Subgroup.hasSum_orbitalIntegral_automorphicKernel`. -/
+and `η` are those of `Subgroup.hasSum_orbitalIntegral_integral_automorphicKernel_diag`. -/
 theorem hasSum_orbitalIntegral_trace (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g) :
     HasSum (fun c ↦ ((H c).relIndex (Γ ⊓ centralizer {(γ c : G)}) : ℝ)⁻¹ •
         (covolume (Γ.subgroupOf (H c)) (H c) (η c)).toReal •
@@ -182,8 +182,8 @@ theorem hasSum_orbitalIntegral_trace (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g
       (integratedOperatorCc (lpRightTranslation G ℂ ℂ 2 ν)
         (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace := by
   rw [Γ.trace_integratedOperatorCc_lpRightTranslation μ ν hf]
-  exact Γ.hasSum_orbitalIntegral_automorphicKernel μ ν (map_continuous f) f.hasCompactSupport hγ hH
-    hHγ η
+  exact Γ.hasSum_orbitalIntegral_integral_automorphicKernel_diag μ ν (map_continuous f)
+    f.hasCompactSupport hγ hH hHγ η
 
 include hγ hH in
 /-- **The trace formula for a compact quotient.** Let `Γ` be a discrete subgroup of `G` with `Γ \ G`
@@ -191,8 +191,8 @@ compact, let `L²(Γ \ G)` be the Hilbert sum of closed subspaces `W i` invarian
 translation, and let `f = f₁ ⋆ f₂` with `f₁`, `f₂` continuous of compact support. The sum over `i`
 of the traces of `f` on the subrepresentations `W i` equals the sum over the conjugacy classes of
 `Γ` of volumes times orbital integrals of `f`. The data `γ`, `H` and `η` are those of
-`Subgroup.hasSum_orbitalIntegral_automorphicKernel`. Both series converge absolutely, to the trace
-of `R(f)`, by `ContRepresentation.hasSum_trace_integratedOperatorCc` and
+`Subgroup.hasSum_orbitalIntegral_integral_automorphicKernel_diag`. Both series converge absolutely,
+to the trace of `R(f)`, by `ContRepresentation.hasSum_trace_integratedOperatorCc` and
 `Subgroup.hasSum_orbitalIntegral_trace`. -/
 theorem tsum_trace_subrepresentation_eq_tsum_orbitalIntegral {ι : Type*}
     {W : ι → Submodule ℂ (Lp ℂ 2 ν)} [∀ i, CompleteSpace (W i)]

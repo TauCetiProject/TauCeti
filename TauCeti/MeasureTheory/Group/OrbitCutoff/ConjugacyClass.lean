@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -34,8 +35,10 @@ reductive group, `H` is the group of adelic points of the identity component of 
 
 ## Main results
 
-* `Subgroup.integral_tsum_conjugatesOf_eq_integral_inf_centralizer`: unfolding of the sum over the
-  conjugacy class of `γ`.
+* `MonoidHom.integral_tsum_conjugatesOf_eq_integral_map_centralizer`: unfolding of the sum over a
+  conjugacy class of a group embedded in `G` with discrete image.
+* `Subgroup.integral_tsum_conjugatesOf_eq_integral_inf_centralizer`: the case of a discrete subgroup
+  `Γ` and the conjugacy class of `γ ∈ Γ`.
 * `Subgroup.integral_conj_inf_eq_covolume_smul_integral_orbitalMeasure`: integration in stages
   along `Γ ∩ H ⊂ H ⊂ G`.
 * `Subgroup.integral_tsum_conjugatesOf_eq_smul_integral_orbitalMeasure`: the displayed formula.
@@ -45,9 +48,8 @@ reductive group, `H` is the group of adelic points of the identity component of 
 * J. Arthur, *An introduction to the trace formula*, in: Harmonic analysis, the trace formula, and
   Shimura varieties, Clay Math. Proc. 4 (2005), §1.
 
-The unfolding step follows the proof of
-`TauCeti.FramedHermitianSpace.integral_partialKernel_conjugatesOf_eq_orbitalIntegral`, which is
-adapted from `New.Space.orbitalIntegral_unfold` in
+The unfolding step `MonoidHom.integral_tsum_conjugatesOf_eq_integral_map_centralizer` is adapted
+from `New.Space.orbitalIntegral_unfold` in
 `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean).
@@ -58,6 +60,45 @@ public section
 open MeasureTheory Measure MulAction Set
 
 open scoped ENNReal
+
+/-- **Unfolding over a conjugacy class of an embedded group.** Let `φ : Λ → G` be an injective
+homomorphism with discrete image, and let `γ ∈ Λ` have centralizer `Λ_γ` in `Λ`. If the sum of
+`‖f (x⁻¹ φ(δ) x)‖` over the conjugates `δ` of `γ` has finite integral over `φ(Λ) \ G`, then
+`f (x⁻¹ φ(γ) x)` is integrable over `φ(Λ_γ) \ G`, the sum of `f (x⁻¹ φ(δ) x)` over the conjugates is
+integrable over `φ(Λ) \ G`, and the two integrals are equal. -/
+theorem MonoidHom.integral_tsum_conjugatesOf_eq_integral_map_centralizer {G Λ E : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [T2Space G] [MeasurableSpace G] [BorelSpace G] [Group Λ] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] (φ : Λ →* G) (hφ : Function.Injective φ) [DiscreteTopology φ.range]
+    (μ : Measure G) [μ.IsHaarMeasure] {f : G → E} (hf : Measurable f) (γ : Λ)
+    (h_fin : ∫⁻ x, ∑' δ : conjugatesOf γ, ‖f (x⁻¹ * φ δ * x)‖ₑ ∂φ.range.cutoffMeasure μ < ∞) :
+    Integrable (fun x ↦ f (x⁻¹ * φ γ * x))
+        (((Subgroup.centralizer {γ}).map φ).cutoffMeasure μ) ∧
+      Integrable (fun x ↦ ∑' δ : conjugatesOf γ, f (x⁻¹ * φ δ * x)) (φ.range.cutoffMeasure μ) ∧
+      ∫ x, ∑' δ : conjugatesOf γ, f (x⁻¹ * φ δ * x) ∂φ.range.cutoffMeasure μ =
+        ∫ x, f (x⁻¹ * φ γ * x) ∂((Subgroup.centralizer {γ}).map φ).cutoffMeasure μ := by
+  let i : ConjAct Λ →* G := φ.comp ConjAct.ofConjAct.toMonoidHom
+  have hi_apply (ν : ConjAct Λ) : i ν = φ (ConjAct.ofConjAct ν) := by simp [i]
+  have hi : Function.Injective i := hφ.comp ConjAct.ofConjAct.injective
+  have h_range : i.range = φ.range :=
+    MonoidHom.range_comp_of_surjective _ _ ConjAct.ofConjAct.surjective
+  have : DiscreteTopology i.range := by rwa [h_range]
+  -- the orbit of `γ` under conjugation is its conjugacy class, and its stabilizer the centralizer;
+  -- `conjugatesOf γ` is by definition the set of `δ` with `IsConj γ δ`
+  have h_orbit : orbit (ConjAct Λ) γ = conjugatesOf γ :=
+    Set.ext fun _ ↦ ConjAct.mem_orbit_conjAct.trans isConj_comm
+  have h_stab : (stabilizer (ConjAct Λ) γ).map i = (Subgroup.centralizer {γ}).map φ := by
+    ext x
+    simp only [Subgroup.mem_map, mem_stabilizer_iff, hi_apply, ConjAct.smul_def,
+      Subgroup.mem_centralizer_singleton_iff, mul_inv_eq_iff_eq_mul]
+    exact (ConjAct.ofConjAct.surjective.exists (p := fun a ↦ a * γ = γ * a ∧ φ a = x)).symm
+  have h := i.integral_tsum_orbit_eq_integral_map_stabilizer hi (μ := μ) (y := γ)
+    (k := fun δ x ↦ f (x⁻¹ * φ δ * x)) (by fun_prop) fun ν x ↦ by
+      simp [hi_apply, ConjAct.smul_def, mul_assoc]
+  rw [h_orbit, h_stab, h_range] at h
+  obtain ⟨-, h_sum, h_int, h_eq⟩ := h (.inl h_fin)
+  exact ⟨h_int, h_sum, h_eq⟩
 
 namespace Subgroup
 
@@ -76,30 +117,14 @@ theorem integral_tsum_conjugatesOf_eq_integral_inf_centralizer (hf : Measurable 
     Integrable (fun x ↦ f (x⁻¹ * γ * x)) ((Γ ⊓ centralizer {(γ : G)}).cutoffMeasure μ) ∧
       ∫ x, ∑' δ : conjugatesOf γ, f (x⁻¹ * δ * x) ∂Γ.cutoffMeasure μ =
         ∫ x, f (x⁻¹ * γ * x) ∂(Γ ⊓ centralizer {(γ : G)}).cutoffMeasure μ := by
-  let i : ConjAct Γ →* G := Γ.subtype.comp ConjAct.ofConjAct.toMonoidHom
-  -- by the definition of `i` as a composition
-  have hi_apply (ν : ConjAct Γ) : i ν = (ConjAct.ofConjAct ν : Γ) := rfl
-  have hi : Function.Injective i := Subtype.val_injective.comp ConjAct.ofConjAct.injective
-  have h_range : i.range = Γ :=
-    (MonoidHom.range_comp_of_surjective _ _ ConjAct.ofConjAct.surjective).trans Γ.range_subtype
-  have : DiscreteTopology i.range := by rwa [h_range]
-  -- the orbit of `γ` under conjugation is its conjugacy class, and its stabilizer the centralizer
-  have h_orbit : orbit (ConjAct Γ) γ = conjugatesOf γ := by
-    rw [ConjAct.orbit_eq_carrier_conjClasses]
-    -- the carrier of a class is defined as the set of conjugates of any representative
-    rfl
-  have h_stab : (stabilizer (ConjAct Γ) γ).map i = Γ ⊓ centralizer {(γ : G)} := by
-    ext x
-    simp only [Subgroup.mem_map, mem_stabilizer_iff, hi_apply, ConjAct.smul_def, mem_inf,
-      mem_centralizer_singleton_iff, mul_inv_eq_iff_eq_mul]
-    refine ⟨?_, fun ⟨hx, h⟩ ↦ ⟨ConjAct.toConjAct ⟨x, hx⟩, Subtype.ext h, rfl⟩⟩
-    rintro ⟨ν, h, rfl⟩
-    exact ⟨Subtype.property _, congrArg Subtype.val h⟩
-  have h := i.integral_tsum_orbit_eq_integral_map_stabilizer hi (μ := μ) (y := γ)
-    (k := fun (δ : Γ) x ↦ f (x⁻¹ * δ * x)) (by fun_prop) fun ν x ↦ by
-      simp [hi_apply, ConjAct.smul_def, mul_assoc]
-  rw [h_orbit, h_stab, h_range] at h
-  exact (h (.inl h_fin)).2.2
+  have h_cent : (centralizer {γ}).map Γ.subtype = Γ ⊓ centralizer {(γ : G)} := by
+    rw [← comap_centralizer_image_of_injective Γ.subtype_injective, image_singleton, subtype_apply]
+    exact (subgroupOf_map_subtype _ Γ).trans (inf_comm _ _)
+  have : DiscreteTopology Γ.subtype.range := by rwa [range_subtype]
+  have h := Γ.subtype.integral_tsum_conjugatesOf_eq_integral_map_centralizer Γ.subtype_injective μ
+    hf γ
+  simp only [h_cent, range_subtype, subtype_apply] at h
+  exact ⟨(h h_fin).1, (h h_fin).2.2⟩
 
 /-- **Integration in stages for a centralizer.** Let `H` be a closed subgroup of the centralizer of
 `γ ∈ G`, with a Haar measure that is also right invariant. The integral of `f (x⁻¹ γ x)` over `(Γ ∩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.MapCLM
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
@@ -45,7 +46,7 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
   to `ℓ²(ℕ, ·)` is a single matrix coefficient of the ampliation.
 * `lp.summable_inner_prod`, `lp.inner_eq_tsum_prod`: summability and product-sum formula for inner
   products in iterated `ℓ²` Hilbert sums.
-* `IsHilbertSum.sigmaHilbertBasis`: Hilbert bases of the summands of a Hilbert sum combine to a
+* `IsHilbertSum.collectedHilbertBasis`: Hilbert bases of the summands of a Hilbert sum combine to a
   Hilbert basis of the sum.
 
 ## References
@@ -259,26 +260,21 @@ variable {κ : ι → Type*}
 
 /-- Hilbert bases of the summands of a Hilbert sum, taken together, form a Hilbert basis of the
 sum. -/
-noncomputable def sigmaHilbertBasis (hV : IsHilbertSum 𝕜 F V)
+noncomputable def collectedHilbertBasis (hV : IsHilbertSum 𝕜 F V)
     (b : ∀ i, HilbertBasis (κ i) 𝕜 (F i)) : HilbertBasis (Σ i, κ i) 𝕜 E :=
   .mkOfOrthogonalEqBot (v := fun p : Σ i, κ i ↦ V p.1 (b p.1 p.2))
     (hV.OrthogonalFamily.orthonormal_sigma_orthonormal fun i ↦ (b i).orthonormal) <| by
     refine (Submodule.eq_bot_iff _).2 fun x hx ↦ hV.eq_zero_of_forall_inner_eq_zero fun i y ↦ ?_
-    have : CompleteSpace (F i) :=
-      (completeSpace_congr (e := (b i).repr.toEquiv) (b i).repr.isometry.isUniformEmbedding).2
-        inferInstance
-    have h : ((V i).toContinuousLinearMap†) x = 0 := (b i).repr.injective <| by
-      ext j
-      rw [HilbertBasis.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right, map_zero]
-      exact hx _ (Submodule.subset_span ⟨⟨i, j⟩, rfl⟩)
-    have h' := ContinuousLinearMap.adjoint_inner_right (V i).toContinuousLinearMap y x
-    rwa [h, inner_zero_right, eq_comm] at h'
+    have h : (innerSL 𝕜 x).comp (V i).toContinuousLinearMap = 0 :=
+      (b i).ext_continuousLinearMap fun j ↦ by
+        simpa [inner_eq_zero_symm] using hx _ (Submodule.subset_span ⟨⟨i, j⟩, rfl⟩)
+    simpa [inner_eq_zero_symm] using DFunLike.congr_fun h y
 
 /-- The vectors of the combined basis are the images of the basis vectors of the summands. -/
 @[simp]
-theorem sigmaHilbertBasis_apply (hV : IsHilbertSum 𝕜 F V)
+theorem collectedHilbertBasis_apply (hV : IsHilbertSum 𝕜 F V)
     (b : ∀ i, HilbertBasis (κ i) 𝕜 (F i)) (p : Σ i, κ i) :
-    hV.sigmaHilbertBasis b p = V p.1 (b p.1 p.2) := by
-  rw [sigmaHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
+    hV.collectedHilbertBasis b p = V p.1 (b p.1 p.2) := by
+  rw [collectedHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
 
 end IsHilbertSum
