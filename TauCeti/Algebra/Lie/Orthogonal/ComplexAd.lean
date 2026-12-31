@@ -57,6 +57,11 @@ theorem orthogonalAd_apply (g : orthogonalGroup n ℝ) (M : Matrix n n ℂ) :
 theorem orthogonalAd_one (g : orthogonalGroup n ℝ) : orthogonalAd n g 1 = 1 := by
   simp [orthogonalAd]
 
+/-- Conjugation preserves the trace. -/
+theorem trace_orthogonalAd (g : orthogonalGroup n ℝ) (M : Matrix n n ℂ) :
+    (orthogonalAd n g M).trace = M.trace := by
+  simp [orthogonalAd, trace_mul_cycle]
+
 /-- `O(n)` acts on `𝔤𝔩ₙ(ℂ)` by Lie algebra automorphisms. -/
 instance instIsLieActionOrthogonalAd : (orthogonalAd n).IsLieAction :=
   .of_lieEquiv (fun g ↦
