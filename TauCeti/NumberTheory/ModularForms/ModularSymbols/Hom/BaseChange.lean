@@ -10,9 +10,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Cosets
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
-import Mathlib.GroupTheory.Complement
 import Mathlib.RingTheory.Flat.IsBaseChange
-import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 /-!
 # Flat base change for modular symbols
@@ -27,10 +25,11 @@ or finiteness of `V` is required. This lets one compare rational symbols with co
   symbol module is the kernel of the two Manin relations on a finite product of copies of
   the coefficient module. Mathlib's `IsBaseChange.of_left_exact` compares these kernels.
 * `TauCeti.ModularSymbol.symbBaseChangeEquiv` gives the comparison for the tensor product
-  model of the representation. It intertwines the Hecke operators at both levels
-  `Γ₀(N)` and `Γ₁(N)`, the diamonds and the involution at infinity.
+  model of the representation. It intertwines double-coset operators, normalizer actions
+  on restricted representations and the involution at infinity.
 * `TauCeti.ModularSymbol.vkSymbBaseChangeEquiv` takes polynomial-valued symbols directly
-  to polynomial-valued symbols over the larger ring.
+  to polynomial-valued symbols over the larger ring. Both comparisons respect the Hecke
+  operators at `Γ₀(N)` and `Γ₁(N)`, the diamonds and the involution at infinity.
 
 ## References
 
@@ -53,68 +52,12 @@ open ModularSymbols
 
 variable {Γ : Subgroup SL(2, ℤ)}
 
-section Map
-
-variable {R A V W : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [Module A W]
-  [IsScalarTower R A W] (ρ : Representation R Γ V) (σ : Representation A Γ W)
-  (f : V →ₗ[R] W) (hf : ∀ γ v, f (ρ γ v) = σ γ (f v))
-
-/-- Apply an equivariant coefficient map to the values of a modular symbol. -/
-def mapCoeffs : symb ρ →ₗ[R] symb σ where
-  toFun φ := ⟨f.toAddMonoidHom.comp φ.val, mem_symb_iff.mpr fun γ D ↦ by
-    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-      apply_degreeZeroRep φ.property, hf]⟩
-  map_add' φ ψ := by ext D; simp
-  map_smul' r φ := by ext D; simp
-
-@[simp]
-theorem mapCoeffs_apply (φ : symb ρ) (D : degreeZero ℤ) :
-    (mapCoeffs ρ σ f hf φ : degreeZero ℤ →+ W) D = f (φ.val D) :=
-  (rfl)
-
-end Map
-
 section Presentation
 
-open _root_.ModularGroup TauCeti.ModularGroup
-
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  (ρ : Representation R Γ V) {ι : Type*} {T : ι → SL(2, ℤ)}
-  (hT : Function.Bijective fun iγ : Σ _ : ι, Γ ↦ (iγ.2 : SL(2, ℤ)) * T iγ.1)
-
-private def cosetEvaluation : symb ρ →ₗ[R] (ι → V) :=
-  (cosetRelations ρ hT).subtype ∘ₗ (symbEquivCosetRelations ρ hT).toLinearMap
-
-private theorem cosetEvaluation_injective : Function.Injective (cosetEvaluation ρ hT) :=
-  (cosetRelations ρ hT).injective_subtype.comp (symbEquivCosetRelations ρ hT).injective
-
--- The two components record the two-term and three-term relations at each representative.
-private def cosetRelationMap : (ι → V) →ₗ[R] (ι → V × V) where
-  toFun v i := (v i + cosetExtend ρ hT v (T i * S),
-    v i + cosetExtend ρ hT v (T i * U) + cosetExtend ρ hT v (T i * U ^ 2))
-  map_add' v w := by
-    ext i <;> simp <;> abel
-  map_smul' r v := by
-    ext i <;> simp [smul_add]
-
-private theorem exact_cosetEvaluation_cosetRelationMap :
-    Function.Exact (cosetEvaluation ρ hT) (cosetRelationMap ρ hT) := by
-  rw [LinearMap.exact_iff, cosetEvaluation, LinearMap.range_comp,
-    LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
-  ext v
-  simp [LinearMap.mem_ker, funext_iff, cosetRelationMap, mem_cosetRelations, Prod.ext_iff]
-
-variable {A W : Type*} [CommRing A] [Algebra R A] [AddCommGroup W] [Module R W] [Module A W]
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] (ρ : Representation R Γ V)
+  {A W : Type*} [CommRing A] [Algebra R A] [AddCommGroup W] [Module R W] [Module A W]
   [IsScalarTower R A W] (σ : Representation A Γ W)
   (f : V →ₗ[R] W) (hf : ∀ γ v, f (ρ γ v) = σ γ (f v))
-
-omit [Algebra R A] [IsScalarTower R A W] in
-include hf in
-private theorem map_cosetExtend (v : ι → V) (g : SL(2, ℤ)) :
-    f (cosetExtend ρ hT v g) = cosetExtend σ hT (f.compLeft ι v) g := by
-  obtain ⟨⟨i, γ⟩, rfl⟩ := hT.surjective g
-  simp [hf]
 
 /-- **Flat base change for modular symbols.** If an equivariant map exhibits `W` as the
 extension of `V` along a flat ring map, it does the same for modular symbols at finite index. -/
@@ -130,8 +73,8 @@ theorem isBaseChange_mapCoeffs [Γ.FiniteIndex] [Module.Flat R A] (h : IsBaseCha
     (exact_cosetEvaluation_cosetRelationMap ρ hrep) (cosetEvaluation_injective ρ hrep)
     (exact_cosetEvaluation_cosetRelationMap σ hrep) (cosetEvaluation_injective σ hrep)
   · ext φ i
-    simp [cosetEvaluation]
-  · ext v i <;> simp [cosetRelationMap, map_cosetExtend ρ hrep σ f hf]
+    simp
+  · ext v i <;> simp [map_cosetExtend ρ hrep σ f hf]
 
 end Presentation
 
@@ -152,7 +95,11 @@ theorem symbBaseChangeEquiv_tmul_apply [Γ.FiniteIndex] (a : A) (φ : symb ρ)
     (D : degreeZero ℤ) :
     (symbBaseChangeEquiv A ρ (a ⊗ₜ[R] φ) : degreeZero ℤ →+ A ⊗[R] V) D =
       a ⊗ₜ[R] φ.val D := by
-  simp [symbBaseChangeEquiv, IsBaseChange.equiv_tmul, mapCoeffs, TensorProduct.smul_tmul']
+  simp only [symbBaseChangeEquiv, IsBaseChange.equiv_tmul, Submodule.coe_smul,
+    AddMonoidHom.smul_apply]
+  -- The equivariance proof identifies application of TensorProduct.mk with a pure tensor.
+  erw [mapCoeffs_apply]
+  simp [TensorProduct.smul_tmul']
 
 variable {Γ' : Subgroup SL(2, ℤ)} [Γ'.FiniteIndex]
 
@@ -193,6 +140,41 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   (A : Type*) [CommRing A] [Algebra R A] [Module.Flat R A]
   {N : ℕ} {act : Representation R (Sigma0 N)ᵐᵒᵖ V}
 
+/-- A finite sum of slashes commutes with extension of a symbol's values, even if the
+sum does not preserve modular symbols. -/
+@[simp]
+theorem slashSum_symbBaseChangeEquiv_tmul_apply [Γ.FiniteIndex] {ρ : Representation R Γ V}
+    {ι : Type*} [Fintype ι] (δ : ι → Sigma0 N) (a : A) (φ : symb ρ) (D : degreeZero ℤ) :
+    slashSum (act.baseChange A) δ (symbBaseChangeEquiv A ρ (a ⊗ₜ[R] φ)) D =
+      a ⊗ₜ[R] slashSum act δ φ D := by
+  simp [slashSum_apply, sum_apply, TensorProduct.tmul_sum]
+
+open scoped Pointwise in
+open Matrix MulOpposite DoubleCoset in
+/-- Scalar extension intertwines the Hecke operator of any double coset represented in
+`Σ₀(N)` by a finite family of distinct right cosets. -/
+theorem symbBaseChangeEquiv_slashSumSymb [Γ.FiniteIndex] {ρ : Representation R Γ V}
+    (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) :
+    (symbBaseChangeEquiv A ρ).toLinearMap ∘ₗ (slashSumSymb hact hΓ hcover hinj).baseChange A =
+      slashSumSymb (hact.baseChange A) hΓ hcover hinj ∘ₗ (symbBaseChangeEquiv A ρ).toLinearMap := by
+  ext φ D
+  simp
+
+/-- Restriction followed by scalar extension respects the action of a normalizing group. -/
+theorem symbBaseChangeEquivCompInclusion_symbNormalizerRep
+    {Γ' : Subgroup SL(2, ℤ)} [Γ'.FiniteIndex] {ρ : Representation R Γ V}
+    (h : Γ' ≤ Γ) (hn : Γ ≤ Subgroup.normalizer (Γ' : Set SL(2, ℤ))) (γ : Γ) :
+    let e := symbBaseChangeEquivCompInclusion A ρ h
+    e.toLinearMap ∘ₗ (symbNormalizerRep ρ h hn γ).baseChange A =
+      symbNormalizerRep (ρ.baseChange A) h hn γ ∘ₗ e.toLinearMap := by
+  ext φ D
+  simp
+
 /-- The comparison intertwines the involutions at infinity for every stable subgroup. -/
 theorem symbBaseChangeEquiv_iotaSymb [Γ.FiniteIndex] {ρ : Representation R Γ V}
     (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N) (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) :
@@ -209,8 +191,8 @@ theorem symbBaseChangeEquiv_diamondSymb (d : (ZMod N)ˣ) :
     e.toLinearMap ∘ₗ (diamondSymb ρ d).baseChange A =
       diamondSymb (ρ.baseChange A) d ∘ₗ e.toLinearMap := by
   obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-  ext φ D
-  simp [coe_diamondSymb_apply _ g hg]
+  rw [diamondSymb_eq_symbNormalizerRep _ g hg, diamondSymb_eq_symbNormalizerRep _ g hg]
+  exact symbBaseChangeEquivCompInclusion_symbNormalizerRep A _ _ _
 
 /-- Scalar extension commutes with the Hecke operator `U_q` at level `Γ₀(N)`. -/
 theorem symbBaseChangeEquiv_heckeUSymb (hact : IsSlashExtension act ρ)
@@ -218,7 +200,7 @@ theorem symbBaseChangeEquiv_heckeUSymb (hact : IsSlashExtension act ρ)
     (symbBaseChangeEquiv A ρ).toLinearMap ∘ₗ (heckeUSymb hact q hqN).baseChange A =
       heckeUSymb (hact.baseChange A) q hqN ∘ₗ (symbBaseChangeEquiv A ρ).toLinearMap := by
   ext φ D
-  simp [heckeU_def, slashSum_apply, sum_apply, TensorProduct.tmul_sum]
+  simp [heckeU_def]
 
 /-- Scalar extension commutes with `T_p` at level `Γ₀(N)`, including at bad primes. -/
 theorem symbBaseChangeEquiv_heckeTSymb (hact : IsSlashExtension act ρ)
@@ -227,9 +209,8 @@ theorem symbBaseChangeEquiv_heckeTSymb (hact : IsSlashExtension act ρ)
       heckeTSymb (hact.baseChange A) p ∘ₗ (symbBaseChangeEquiv A ρ).toLinearMap := by
   ext φ D
   rcases Nat.coprime_or_dvd_of_prime (Fact.out : p.Prime) N with hp | hp
-  · simp [heckeT_of_coprime hp, heckeU_def, slashSum_apply, sum_apply,
-      TensorProduct.tmul_sum, TensorProduct.tmul_add]
-  · simp [heckeT_of_dvd hp, heckeU_def, slashSum_apply, sum_apply, TensorProduct.tmul_sum]
+  · simp [heckeT_eq_slashSum_of_coprime hp]
+  · simp [heckeT_of_dvd hp, heckeU_def]
 
 /-- Scalar extension respects `U_q` at level `Γ₁(N)` for all supported indices. -/
 theorem symbBaseChangeEquiv_heckeUGamma1Symb (hact : IsSlashExtension act ρ)
@@ -238,7 +219,7 @@ theorem symbBaseChangeEquiv_heckeUGamma1Symb (hact : IsSlashExtension act ρ)
     e.toLinearMap ∘ₗ (heckeUGamma1Symb hact hq hqN).baseChange A =
       heckeUGamma1Symb (hact.baseChange A) hq hqN ∘ₗ e.toLinearMap := by
   ext φ D
-  simp [heckeU_def, slashSum_apply, sum_apply, TensorProduct.tmul_sum]
+  simp [heckeU_def]
 
 /-- Scalar extension commutes with the diamond-twisted `T_p` at level `Γ₁(N)`. -/
 theorem symbBaseChangeEquiv_heckeTGamma1Symb (hact : IsSlashExtension act ρ)
@@ -248,9 +229,8 @@ theorem symbBaseChangeEquiv_heckeTGamma1Symb (hact : IsSlashExtension act ρ)
       heckeTGamma1Symb (hact.baseChange A) p ∘ₗ e.toLinearMap := by
   ext φ D
   rcases Nat.coprime_or_dvd_of_prime (Fact.out : p.Prime) N with hp | hp
-  · simp [heckeTGamma1_of_coprime hp, heckeU_def, slashSum_apply, sum_apply,
-      TensorProduct.tmul_sum, TensorProduct.tmul_add]
-  · simp [heckeTGamma1_of_dvd hp, heckeU_def, slashSum_apply, sum_apply, TensorProduct.tmul_sum]
+  · simp [heckeTGamma1_eq_slashSum_of_coprime hp]
+  · simp [heckeTGamma1_of_dvd hp, heckeU_def]
 
 end Equivariance
 
@@ -278,8 +258,109 @@ def vkSymbBaseChangeEquiv : A ⊗[R] symb (vkRep R Γ k) ≃ₗ[A] symb (vkRep A
 theorem vkSymbBaseChangeEquiv_tmul_apply (a : A) (φ : symb (vkRep R Γ k)) (D : degreeZero ℤ) :
     (vkSymbBaseChangeEquiv R A Γ k (a ⊗ₜ[R] φ)).val D =
       a • mapHomogeneousSubmodule (algebraMap R A) k (φ.val D) := by
-  simp [vkSymbBaseChangeEquiv, IsBaseChange.equiv_tmul, mapCoeffs]
+  simp [vkSymbBaseChangeEquiv, IsBaseChange.equiv_tmul]
+
+/-- Finite sums of slashes commute with extending the coefficients of binary forms. -/
+@[simp]
+theorem slashSum_vkSymbBaseChangeEquiv_tmul_apply {N : ℕ} {ι : Type*} [Fintype ι]
+    (δ : ι → Sigma0 N) (a : A) (φ : symb (vkRep R Γ k)) (D : degreeZero ℤ) :
+    slashSum (vkSigma0Rep A N k) δ (vkSymbBaseChangeEquiv R A Γ k (a ⊗ₜ[R] φ)) D =
+      a • mapHomogeneousSubmodule (algebraMap R A) k (slashSum (vkSigma0Rep R N k) δ φ D) := by
+  simp [slashSum_apply, sum_apply, mapHomogeneousSubmodule_vkSlashRep, Finset.smul_sum]
+
+variable {Γ} {N : ℕ}
+
+/-- Extending polynomial coefficients preserves the involution at infinity. -/
+theorem vkSymbBaseChangeEquiv_iotaSymb (hΓ : Γ ≤ Gamma0 N) (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) :
+    let e := vkSymbBaseChangeEquiv R A Γ k
+    e.toLinearMap ∘ₗ (iotaSymb (isSlashExtension_vkSigma0Rep Γ) hΓ hΓι).baseChange A =
+      iotaSymb (isSlashExtension_vkSigma0Rep Γ) hΓ hΓι ∘ₗ e.toLinearMap := by
+  ext φ D
+  simp [mapHomogeneousSubmodule_vkSlashRep]
 
 end Polynomial
+
+section PolynomialOperators
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] [Module.Flat R A]
+  (k : ℕ) {N : ℕ} {Γ' : Subgroup SL(2, ℤ)} [Γ'.FiniteIndex]
+
+/-- Polynomial base change written using the restricted representations on both sides,
+so the normalizer and level `Γ₁(N)` operators act on the same spaces. -/
+def vkSymbBaseChangeEquivCompInclusion (h : Γ' ≤ Γ) :
+    A ⊗[R] symb ((vkRep R Γ k).comp (Subgroup.inclusion h)) ≃ₗ[A]
+      symb ((vkRep A Γ k).comp (Subgroup.inclusion h)) :=
+  (LinearEquiv.ofEq _ _ (congrArg symb (vkRep_comp_inclusion h))).baseChange R A _ _ ≪≫ₗ
+    vkSymbBaseChangeEquiv R A Γ' k ≪≫ₗ LinearEquiv.ofEq _ _ (by rw [vkRep_comp_inclusion])
+
+@[simp]
+theorem coe_vkSymbBaseChangeEquivCompInclusion_apply (h : Γ' ≤ Γ)
+    (x : A ⊗[R] symb ((vkRep R Γ k).comp (Subgroup.inclusion h))) :
+    (vkSymbBaseChangeEquivCompInclusion R A k h x).val =
+      (vkSymbBaseChangeEquiv R A Γ' k
+        ((LinearEquiv.ofEq _ _ (congrArg symb (vkRep_comp_inclusion h))).baseChange
+          R A _ _ x)).val := by
+  simp [vkSymbBaseChangeEquivCompInclusion]
+
+/-- The comparison for restricted polynomial representations preserves the involution
+at infinity on the same space as the diamond operators when `Γ' = Γ₁(N)` and `Γ = Γ₀(N)`. -/
+theorem vkSymbBaseChangeEquivCompInclusion_iotaSymb (h : Γ' ≤ Γ) (hΓ : Γ' ≤ Gamma0 N)
+    (hΓι : ∀ γ ∈ Γ', conjJ γ ∈ Γ') :
+    let e := vkSymbBaseChangeEquivCompInclusion R A k h
+    e.toLinearMap ∘ₗ
+        (iotaSymb ((isSlashExtension_vkSigma0Rep Γ).comp_inclusion h) hΓ hΓι).baseChange A =
+      iotaSymb ((isSlashExtension_vkSigma0Rep Γ).comp_inclusion h) hΓ hΓι ∘ₗ e.toLinearMap := by
+  ext φ D
+  simp [mapHomogeneousSubmodule_vkSlashRep]
+
+variable [NeZero N]
+
+/-- Extending polynomial coefficients preserves diamonds at level `Γ₁(N)`. -/
+theorem vkSymbBaseChangeEquiv_diamondSymb (d : (ZMod N)ˣ) :
+    let e := vkSymbBaseChangeEquivCompInclusion R A k (Gamma1_le_Gamma0 N)
+    e.toLinearMap ∘ₗ (diamondSymb (vkRep R (Gamma0 N) k) d).baseChange A =
+      diamondSymb (vkRep A (Gamma0 N) k) d ∘ₗ e.toLinearMap := by
+  obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
+  ext φ D
+  simp [coe_diamondSymb_apply _ g hg, vkRep_apply, mapHomogeneousSubmodule_vkSlashRep]
+
+/-- Polynomial base change commutes with `U_q` at level `Γ₀(N)`. -/
+theorem vkSymbBaseChangeEquiv_heckeUSymb (q : ℕ) [Fact q.Prime] (hqN : q ∣ N) :
+    let e := vkSymbBaseChangeEquiv R A (Gamma0 N) k
+    e.toLinearMap ∘ₗ (heckeUSymb (isSlashExtension_vkSigma0Rep _) q hqN).baseChange A =
+      heckeUSymb (isSlashExtension_vkSigma0Rep _) q hqN ∘ₗ e.toLinearMap := by
+  ext φ D
+  simp [heckeU_def]
+
+/-- Polynomial base change commutes with `T_p` at level `Γ₀(N)`. -/
+theorem vkSymbBaseChangeEquiv_heckeTSymb (p : ℕ) [Fact p.Prime] :
+    let e := vkSymbBaseChangeEquiv R A (Gamma0 N) k
+    e.toLinearMap ∘ₗ (heckeTSymb (isSlashExtension_vkSigma0Rep _) p).baseChange A =
+      heckeTSymb (isSlashExtension_vkSigma0Rep _) p ∘ₗ e.toLinearMap := by
+  ext φ D
+  rcases Nat.coprime_or_dvd_of_prime (Fact.out : p.Prime) N with hp | hp
+  · simp [heckeT_eq_slashSum_of_coprime hp]
+  · simp [heckeT_of_dvd hp, heckeU_def]
+
+/-- Polynomial base change commutes with `U_q` at level `Γ₁(N)`. -/
+theorem vkSymbBaseChangeEquiv_heckeUGamma1Symb
+    {q : ℕ} (hq : 0 < q) (hqN : q.primeFactors ⊆ N.primeFactors) :
+    let e := vkSymbBaseChangeEquivCompInclusion R A k (Gamma1_le_Gamma0 N)
+    e.toLinearMap ∘ₗ (heckeUGamma1Symb (isSlashExtension_vkSigma0Rep _) hq hqN).baseChange A =
+      heckeUGamma1Symb (isSlashExtension_vkSigma0Rep _) hq hqN ∘ₗ e.toLinearMap := by
+  ext φ D
+  simp [heckeU_def]
+
+/-- Polynomial base change commutes with the diamond-twisted `T_p` at level `Γ₁(N)`. -/
+theorem vkSymbBaseChangeEquiv_heckeTGamma1Symb (p : ℕ) [Fact p.Prime] :
+    let e := vkSymbBaseChangeEquivCompInclusion R A k (Gamma1_le_Gamma0 N)
+    e.toLinearMap ∘ₗ (heckeTGamma1Symb (isSlashExtension_vkSigma0Rep _) p).baseChange A =
+      heckeTGamma1Symb (isSlashExtension_vkSigma0Rep _) p ∘ₗ e.toLinearMap := by
+  ext φ D
+  rcases Nat.coprime_or_dvd_of_prime (Fact.out : p.Prime) N with hp | hp
+  · simp [heckeTGamma1_eq_slashSum_of_coprime hp]
+  · simp [heckeTGamma1_of_dvd hp, heckeU_def]
+
+end PolynomialOperators
 
 end TauCeti.ModularSymbol

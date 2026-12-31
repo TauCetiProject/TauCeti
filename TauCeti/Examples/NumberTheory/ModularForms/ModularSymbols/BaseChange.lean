@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.NumberTheory.ModularForms.ModularSymbols.Coefficients
 import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Cosets
-import Mathlib.Algebra.CharP.Two
 
 /-!
 # Failure of base change for modular symbols modulo two
