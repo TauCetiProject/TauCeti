@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
 /-!
 # Morphisms from an adic space into an affinoid spectrum
 
-Let `X` be an adic space and `(A, A⁺)` a complete Hausdorff Huber pair. A morphism
+Let `X` be an adic space and `(A, A⁺)` a Huber pair, not necessarily complete. A morphism
 `f : X ⟶ Spa(A, A⁺)` has a global-sections map `f^♯ : A → 𝒪_X(X)`
 (`TauCeti.ValuationSpectrum.presentationLimitAppTop`), which is continuous and carries `A⁺` into
 the integral sections `𝒪_X⁺(X)`; it determines `f` (`presentationLimitAppTop_injective`). This
@@ -23,7 +23,11 @@ pairs `(A, A⁺) → (B, B⁺)` and hence a morphism `U ⟶ Spa(A, A⁺)`; these
 because morphisms into `Spa(A, A⁺)` from sheafy sources are determined by their global-sections
 maps, so they glue. Together this is the bijection `TauCeti.AdicSpace.homSpaEquiv`.
 
-No sheaf condition on `Spa(A, A⁺)` is needed.
+No sheaf condition on `Spa(A, A⁺)` is needed. Consequently a continuous ring homomorphism
+`φ : A → B` carrying `A⁺` into `B⁺` turns morphisms `X ⟶ Spa(B, B⁺)` from an adic space into
+morphisms `X ⟶ Spa(A, A⁺)` (`TauCeti.AdicSpace.homSpaMap`), also when the structure presheaf of
+`Spa(B, B⁺)` is not known to be a sheaf, so that `φ` is not known to induce a morphism
+`Spa(B, B⁺) ⟶ Spa(A, A⁺)`.
 
 For degenerate targets the bijection gives everything: if `A` is discrete and isomorphic to `ℤ`,
 every adic space has exactly one morphism to `Spa(A, A⁺)`; if `A` is the zero ring, only the empty
@@ -33,6 +37,8 @@ adic space has one, and it is unique.
 
 * `TauCeti.AdicSpace.homSpaEquiv`: morphisms `X ⟶ Spa(A, A⁺)` from an adic space correspond to
   continuous ring maps `A → 𝒪_X(X)` carrying `A⁺` into `𝒪_X⁺(X)`.
+* `TauCeti.AdicSpace.homSpaMap`: the morphism `X ⟶ Spa(A, A⁺)` obtained from `X ⟶ Spa(B, B⁺)` and
+  `φ : A → B`.
 * `TauCeti.AdicSpace.uniqueHomSpaOfRingEquivInt`: the unique morphism to `Spa(ℤ, ℤ)`, for a
   discrete `A` isomorphic to `ℤ`.
 
@@ -44,6 +50,10 @@ adic space has one, and it is unique.
   source, by gluing over the open affinoid subspaces.
 * `TauCeti.AdicSpace.homSpaEquiv_comp`: naturality in the source. Naturality in the Huber pair is
   `TauCeti.ValuationSpectrum.presentationLimitAppTop_comp_pairComap`.
+* `TauCeti.AdicSpace.comp_homSpaMap`, `TauCeti.AdicSpace.homSpaMap_homSpaMap`: `homSpaMap` is
+  natural in the adic space and functorial in the ring homomorphism.
+* `TauCeti.AdicSpace.homSpaMap_eq_comp_comap`: when `Spa(B, B⁺)` is sheafy, `homSpaMap` is
+  composition with the morphism induced by `φ`.
 * `TauCeti.AdicSpace.subsingleton_homSpa_of_intCast_surjective`: if `ℤ → A` is surjective,
   morphisms to `Spa(A, A⁺)` are unique.
 * `TauCeti.AdicSpace.subsingleton_homSpa_of_subsingleton`,
@@ -68,8 +78,7 @@ namespace ValuationSpectrum
 
 open Huber
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
   (P : PairOfDefinition A) (P' : PairOfDefinition B) (S : Pair A) (T : Pair B)
@@ -106,11 +115,11 @@ theorem exists_presentationLimitAppTop_eq_of_iso {X : PreAdicSpace.{u}}
   rw [presentationLimitAppTop_comp, presentationLimitAppTop_pairComap]
   ext a
   simp only [χ, ψ₀, I, RingHom.comp_apply]
-  rw [presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply, ← RingHom.comp_apply,
+  rw [presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply, ← RingHom.comp_apply,
     ← PreAdicSpace.Hom.appTop_comp, Iso.hom_inv_id, PreAdicSpace.Hom.appTop_id, RingHom.id_apply]
 
 /-- **Morphisms from an adic space into an affinoid spectrum from global sections** (Huber 1994,
-Proposition 2.1(ii)): for an adic space `X` and a complete Hausdorff Huber pair `(A, A⁺)`, every
+Proposition 2.1(ii)): for an adic space `X` and a Huber pair `(A, A⁺)`, complete or not, every
 continuous ring map `A → 𝒪_X(X)` carrying `A⁺` into `𝒪_X⁺(X)` is the global-sections map of a
 morphism `X ⟶ Spa(A, A⁺)`. -/
 theorem exists_presentationLimitAppTop_eq {X : PreAdicSpace.{u}} (hX : PreAdicSpace.isAdic X)
@@ -161,12 +170,11 @@ namespace AdicSpace
 
 open Huber ValuationSpectrum
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (P : PairOfDefinition A) (S : Pair A) (hS : P.ringOfDefinition ≤ S.plus)
 
 /-- **Morphisms from an adic space into `Spa(A, A⁺)`** (Huber 1994, Proposition 2.1(ii)): for an
-adic space `X` and a complete Hausdorff Huber pair `(A, A⁺)`, morphisms `X ⟶ Spa(A, A⁺)`
+adic space `X` and a Huber pair `(A, A⁺)`, complete or not, morphisms `X ⟶ Spa(A, A⁺)`
 correspond bijectively to continuous ring maps `A → 𝒪_X(X)` carrying `A⁺` into `𝒪_X⁺(X)`, by
 taking global sections. -/
 noncomputable def homSpaEquiv (X : AdicSpace.{u}) :
@@ -210,6 +218,89 @@ theorem homSpaEquiv_comp {W X : AdicSpace.{u}} (h : W ⟶ X)
         A →+* (W.obj.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj) =
       h.hom.appTop.comp (homSpaEquiv P S hS X f) :=
   presentationLimitAppTop_comp _ _ _ _ h.hom f
+
+/-! ### Change of the affinoid target -/
+
+section HomSpaMap
+
+variable {X W : AdicSpace.{u}} {B : Type u} [CommRing B] [TopologicalSpace B]
+  [IsTopologicalRing B] {P' : PairOfDefinition B} {Bplus : Subring B}
+  {hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b} {hP' : P'.ringOfDefinition ≤ Bplus}
+  (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ S.plus, φ a ∈ Bplus)
+
+/-- **Changing the target of a morphism into an affinoid spectrum.** For a morphism
+`f : X ⟶ Spa(B, B⁺)` from an adic space and a continuous ring homomorphism `φ : A → B` carrying `A⁺`
+into `B⁺`, this is the morphism `X ⟶ Spa(A, A⁺)` whose global-sections map is that of `f`
+precomposed with `φ`. If the structure presheaf of `Spa(B, B⁺)` is a sheaf, it is `f` followed by
+the morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by `φ` (`homSpaMap_eq_comp_comap`); in general that
+morphism need not be available, and only `X` is required to be sheafy. -/
+noncomputable def homSpaMap (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP') :
+    X.obj ⟶ presentationLimitPreAdicSpace P S.plus
+      S.isRingOfIntegralElements.isPowerBounded_of_mem hS :=
+  (homSpaEquiv P S hS X).symm ⟨(presentationLimitAppTop P' Bplus hBplus hP' f).comp φ,
+    (continuous_presentationLimitAppTop P' Bplus hBplus hP' f).comp hφ,
+    fun a ha ↦ presentationLimitAppTop_mem_plus P' Bplus hBplus hP' f (hplus a ha)⟩
+
+/-- The global-sections map of `homSpaMap φ f` is that of `f` precomposed with `φ`. -/
+@[simp]
+theorem presentationLimitAppTop_homSpaMap
+    (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP') :
+    presentationLimitAppTop P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hS
+        (homSpaMap P S hS φ hφ hplus f) =
+      (presentationLimitAppTop P' Bplus hBplus hP' f).comp φ :=
+  presentationLimitAppTop_homSpaEquiv_symm P S hS X _
+
+/-- On points, `homSpaMap φ f` is `f` followed by pullback of valuations along `φ`. -/
+theorem homSpaMap_base_val (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP')
+    (x : X.obj) :
+    ((homSpaMap P S hS φ hφ hplus f).base x : spa S.plus).val =
+      ValuationSpectrum.comap φ (f.base x : spa Bplus).val := by
+  rw [base_eq_comap_presentationLimitAppTop, presentationLimitAppTop_homSpaMap,
+    base_eq_comap_presentationLimitAppTop, ValuationSpectrum.comap_comp]
+  rfl
+
+/-- `homSpaMap` is natural in the adic space. -/
+@[reassoc]
+theorem comp_homSpaMap (h : W ⟶ X)
+    (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP') :
+    h.hom ≫ homSpaMap P S hS φ hφ hplus f = homSpaMap P S hS φ hφ hplus (h.hom ≫ f) :=
+  presentationLimitAppTop_injective _ _ _ _ W.property.isSheafy <| by
+    simp [RingHom.comp_assoc]
+
+/-- Changing the target along the identity of `A` does nothing. -/
+@[simp]
+theorem homSpaMap_id (f : X.obj ⟶ presentationLimitPreAdicSpace P S.plus
+      S.isRingOfIntegralElements.isPowerBounded_of_mem hS) :
+    homSpaMap P S hS (RingHom.id A) continuous_id (fun _ ha ↦ ha) f = f :=
+  presentationLimitAppTop_injective _ _ _ _ X.property.isSheafy <| by simp
+
+/-- Changing the target along a composite is changing it twice. -/
+theorem homSpaMap_homSpaMap {C : Type u} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C]
+    [IsHuberRing C] (Q : PairOfDefinition C) (T : Pair C) (hT : Q.ringOfDefinition ≤ T.plus)
+    (ψ : C →+* A) (hψ : Continuous ψ) (hplus' : ∀ c ∈ T.plus, ψ c ∈ S.plus)
+    (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP') :
+    homSpaMap Q T hT ψ hψ hplus' (homSpaMap P S hS φ hφ hplus f) =
+      homSpaMap Q T hT (φ.comp ψ) (hφ.comp hψ) (fun c hc ↦ hplus _ (hplus' c hc)) f :=
+  presentationLimitAppTop_injective _ _ _ _ X.property.isSheafy <| by
+    simp [RingHom.comp_assoc]
+
+/-- If the structure presheaf of `Spa(B, B⁺)` is a sheaf, changing the target along `φ` is
+composition with the morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by `φ`. -/
+theorem homSpaMap_eq_comp_comap
+    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
+      (presentationLimitPresheaf P' Bplus))
+    (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP') :
+    homSpaMap P S hS φ hφ hplus f =
+      f ≫ presentationLimitPreAdicSpaceComap φ hφ hplus
+        S.isRingOfIntegralElements.isPowerBounded_of_mem hBplus hS hP' hsheaf :=
+  presentationLimitAppTop_injective _ _ _ _ X.property.isSheafy <| by
+    rw [presentationLimitAppTop_homSpaMap, presentationLimitAppTop_comp,
+      presentationLimitAppTop_presentationLimitPreAdicSpaceComap, ← RingHom.comp_assoc,
+      presentationLimitAppTop_eq_appTop_comp]
+
+end HomSpaMap
+
+/-! ### Degenerate targets -/
 
 /-- **Morphisms to `Spa(A, A⁺)` for a quotient of `ℤ`.** If the canonical ring map `ℤ → A` is
 surjective, every adic space has at most one morphism to `Spa(A, A⁺)`. -/

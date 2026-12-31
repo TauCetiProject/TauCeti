@@ -53,10 +53,12 @@ itself an isomorphism.
 * `TauCeti.ValuationSpectrum.toPresentationLimit_comp_πToPresentation` and
   `TauCeti.ValuationSpectrum.toPresentationLimit_comp_presentationLimitMap` : the canonical map
   projects to the structure maps and commutes with restriction.
-* `TauCeti.ValuationSpectrum.toCompletionLocObjHom_comp_presentationLimitRationalIso_inv` : over a
-  rational open `R(p)`, the canonical map is the structure map `A → A⟨p⟩`.
+* `TauCeti.ValuationSpectrum.toCompletionLocTopHom_comp_presentationLimitRationalIso_inv` : over a
+  rational open `R(p)`, the canonical map is the structure map `A → A⟨p⟩`; for complete Hausdorff
+  `A` this is `toCompletionLocObjHom_comp_presentationLimitRationalIso_inv`.
 * `TauCeti.ValuationSpectrum.presentationLimit_spaBasicOpen_hom_ext` : morphisms out of the
-  sections over a rational open are determined by their composites with the canonical map.
+  sections over a rational open are determined by their composites with the canonical map from `A`,
+  which need not be complete.
 * `TauCeti.ValuationSpectrum.isIso_toPresentationLimit_top` : on the whole spectrum the canonical
   map is an isomorphism.
 
@@ -128,6 +130,37 @@ theorem toPresentationLimitTopHom_comp_presentationLimitPresheaf_map
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ObjectProperty.FullSubcategory.comp_hom,
     toPresentationLimitTopHom_comp_presentationLimitMap_assoc]
 
+/-- **The canonical map over a rational open is the structure map**: read through
+`presentationLimitRationalIso`, the canonical map from `A`, not necessarily complete, to the
+sections over `R(p)` is the structure map `A → A⟨p⟩`. -/
+@[reassoc]
+theorem toCompletionLocTopHom_comp_presentationLimitRationalIso_inv
+    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) :
+    p.toCompletionLocTopHom ≫ (presentationLimitRationalIso Aplus hAplus p hp).inv.hom =
+      toPresentationLimitTopHom Aplus (spaBasicOpen Aplus p.num p.den) := by
+  rw [← toPresentationLimitTopHom_comp_πToPresentation Aplus _ ⟨p, hp, le_rfl⟩, Category.assoc,
+    ← presentationLimitRationalIso_hom Aplus hAplus, ← ObjectProperty.FullSubcategory.comp_hom,
+    Iso.hom_inv_id, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
+
+/-- **Morphisms out of the sections over a rational open are determined on `A`**: two morphisms
+out of `presentationLimit (R(p))` into a complete separated topological ring agree once they agree
+after the canonical map from `A`, which need not be complete. The sections over `R(p)` are `A⟨p⟩`,
+in which the image of `A[1/s]` is dense. -/
+theorem presentationLimit_spaBasicOpen_hom_ext (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
+    (p : Presentation P) (hp : IsOpen (Ideal.span (p.num : Set A) : Set A))
+    {X : CompleteSeparatedTopCommRingCat.{v}}
+    {f g : presentationLimit (P := P) Aplus (spaBasicOpen Aplus p.num p.den) ⟶ X}
+    (h : toPresentationLimitTopHom Aplus _ ≫ f.hom =
+      toPresentationLimitTopHom Aplus _ ≫ g.hom) : f = g := by
+  rw [← (presentationLimitRationalIso Aplus hAplus p hp).hom_inv_id_assoc f,
+    ← (presentationLimitRationalIso Aplus hAplus p hp).hom_inv_id_assoc g]
+  refine congrArg _ (p.hom_ext ?_)
+  -- through `presentationLimitRationalIso`, the canonical map is the structure map `A → A⟨p⟩`
+  rwa [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    toCompletionLocTopHom_comp_presentationLimitRationalIso_inv_assoc,
+    toCompletionLocTopHom_comp_presentationLimitRationalIso_inv_assoc]
+
 end TopHom
 
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
@@ -193,28 +226,6 @@ theorem toCompletionLocObjHom_comp_presentationLimitRationalIso_inv
       toPresentationLimit Aplus (spaBasicOpen Aplus p.num p.den) := by
   rw [Iso.comp_inv_eq]
   simp
-
-/-- **Morphisms out of the sections over a rational open are determined on `A`**: two morphisms
-out of `presentationLimit (R(p))` into a complete separated topological ring agree once they agree
-after the canonical map from `A`. The sections over `R(p)` are `A⟨p⟩`, in which the image of
-`A[1/s]` is dense. -/
-theorem presentationLimit_spaBasicOpen_hom_ext (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
-    (p : Presentation P) (hp : IsOpen (Ideal.span (p.num : Set A) : Set A))
-    {X : CompleteSeparatedTopCommRingCat.{v}}
-    {f g : presentationLimit (P := P) Aplus (spaBasicOpen Aplus p.num p.den) ⟶ X}
-    (h : toPresentationLimit Aplus _ ≫ f = toPresentationLimit Aplus _ ≫ g) : f = g := by
-  rw [← (presentationLimitRationalIso Aplus hAplus p hp).hom_inv_id_assoc f,
-    ← (presentationLimitRationalIso Aplus hAplus p hp).hom_inv_id_assoc g]
-  refine congrArg _ (p.hom_ext ?_)
-  -- through `presentationLimitRationalIso`, the canonical map is the structure map `A → A⟨p⟩`
-  rw [← toCompletionLocObjHom_comp_presentationLimitRationalIso_inv Aplus hAplus p hp,
-    Category.assoc, Category.assoc] at h
-  have h' := congrArg (·.hom) h
-  simp only [ObjectProperty.FullSubcategory.comp_hom, Presentation.toCompletionLocObjHom_hom,
-    Category.assoc] at h'
-  rw [Presentation.toCompletionLocTopHom_eq, ObjectProperty.FullSubcategory.comp_hom,
-    ObjectProperty.FullSubcategory.comp_hom, Category.assoc, Category.assoc]
-  exact (cancel_epi (eqToHom _)).mp h'
 
 /-! ### Global sections -/
 

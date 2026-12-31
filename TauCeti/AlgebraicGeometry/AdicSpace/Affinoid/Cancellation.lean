@@ -32,8 +32,7 @@ open Huber ValuationSpectrum
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T0Space A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   {L : Type u} [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalRing L]
   [CompleteSpace L] [T0Space L] [IsHuberRing L]
 
@@ -62,7 +61,7 @@ theorem comp_injective_of_field {Z : AdicSpace.{u}} [Nonempty Z.obj] {S : Pair A
   refine ObjectProperty.hom_ext _ (presentationLimitAppTop_injective P S.plus
     S.isRingOfIntegralElements.isPowerBounded_of_mem hP (ofPresentation R Q hQ _).property.isSheafy
     (RingHom.ext fun a ↦ hq.of_comp_right
-      (fun s ↦ ⟨_, presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply _ _ _ _ s⟩) ?_))
+      (fun s ↦ ⟨_, presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply _ _ _ _ s⟩) ?_))
   rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← presentationLimitAppTop_comp,
     ← presentationLimitAppTop_comp]
   have h' : (q ≫ d.hom) ≫ (d.inv ≫ f) ≫ e.hom = (q ≫ d.hom) ≫ (d.inv ≫ g) ≫ e.hom := by

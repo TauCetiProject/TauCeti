@@ -20,6 +20,9 @@ property of `Spa(A, A⁺)`.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.presentationLimitAppTop_presentationLimitPreAdicSpaceComap` and
+  `presentationLimitAppTop_presentationLimitPreAdicSpaceComapIso_hom`: on elements of `A`, the
+  morphism and the isomorphism induced by `φ` are `φ`. Here `A` and `B` need not be complete.
 * `TauCeti.ValuationSpectrum.presentationLimitPreAdicSpace_hom_ext`: two morphisms
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` with the same global-sections map are equal.
 * `TauCeti.ValuationSpectrum.presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap`: the
@@ -43,6 +46,66 @@ namespace TauCeti.ValuationSpectrum
 open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
+
+section AppTop
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A) (Aplus : Subring A) (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
+  (hP : P.ringOfDefinition ≤ Aplus)
+  {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
+  (P' : PairOfDefinition B) (Bplus : Subring B) (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b)
+  (hP' : P'.ringOfDefinition ≤ Bplus)
+
+/-- A morphism `f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` whose component on the whole space is given by
+`φ : A → B` on the images of `A` and `B` has global-sections map `φ`, followed by the canonical map
+from `B` to the global sections. -/
+theorem presentationLimitAppTop_eq_comp_of_appLE_eq (φ : A →+* B) (hφ : Continuous φ)
+    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
+      presentationLimitPreAdicSpace P Aplus hAplus hP)
+    (h : presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
+        (f.toHom.appLE ⊤ ⊤ le_top).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' ⊤) :
+    presentationLimitAppTop P Aplus hAplus hP f =
+      (presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' ⊤).val.comp φ := by
+  rw [presentationLimitAppTop_def]
+  -- `Γ` of a morphism is by definition its component on the whole space, and the preimage of the
+  -- whole space is by definition the whole space
+  exact congrArg Subtype.val <| (congrArg (_ ≫ InducedCategory.Hom.hom ·)
+    (PresheafedSpace.Hom.app_eq_appLE f.toHom ⊤)).trans h
+
+/-- The global-sections map `A → 𝒪(Spa(B, B⁺))` of the morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced
+by a continuous ring homomorphism `φ : A → B` is `φ` followed by the canonical map from `B` to the
+global sections. The rings `A` and `B` need not be complete. -/
+@[simp]
+theorem presentationLimitAppTop_presentationLimitPreAdicSpaceComap
+    (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
+      (presentationLimitPresheaf P' Bplus)) :
+    presentationLimitAppTop P Aplus hAplus hP
+        (presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP' hsheaf) =
+      (presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' ⊤).val.comp φ :=
+  presentationLimitAppTop_eq_comp_of_appLE_eq P Aplus hAplus hP P' Bplus hBplus hP' φ hφ _
+    (presentationLimitPreAdicSpaceStructureHom_comp_comap_appLE φ hφ hplus hAplus hBplus hP hP'
+      hsheaf le_top)
+
+/-- The global-sections map `A → 𝒪(Spa(B, B⁺))` of the isomorphism `Spa(B, B⁺) ≅ Spa(A, A⁺)` induced
+by mutually inverse continuous ring homomorphisms `φ : A → B` and `ψ : B → A` is `φ` followed by the
+canonical map from `B` to the global sections. No sheaf condition is assumed. -/
+@[simp]
+theorem presentationLimitAppTop_presentationLimitPreAdicSpaceComapIso_hom
+    (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (ψ : B →+* A) (hψ : Continuous ψ) (hψφ : ∀ a, ψ (φ a) = a) (hφψ : ∀ b, φ (ψ b) = b)
+    (hplus' : ∀ b ∈ Bplus, ψ b ∈ Aplus) :
+    presentationLimitAppTop P Aplus hAplus hP
+        (presentationLimitPreAdicSpaceComapIso φ hφ hplus ψ hψ hψφ hφψ hplus' hAplus hBplus
+          hP hP').hom =
+      (presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' ⊤).val.comp φ :=
+  presentationLimitAppTop_eq_comp_of_appLE_eq P Aplus hAplus hP P' Bplus hBplus hP' φ hφ _
+    (presentationLimitPreAdicSpaceStructureHom_comp_comapIso_hom_appLE φ hφ hplus ψ hψ hψφ hφψ
+      hplus' hAplus hBplus hP hP' le_top)
+
+end AppTop
 
 variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
@@ -86,52 +149,11 @@ theorem presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap
       (presentationLimitPresheaf P' Bplus)) :
     presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP'
       (presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP' hsheaf) = φ := by
-  have hc0 : toPresentationLimit (P := P) Aplus ⊤ ≫
-      eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm ≫
-      (presentationLimitPresheafComap φ hφ hplus hBplus hsheaf).app (Opposite.op ⊤) =
-      ObjectProperty.homMk (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A) ≫
-          (⟨φ, hφ⟩ : _root_.TopCommRingCat.of A ⟶ _root_.TopCommRingCat.of B) ≫
-          eqToHom (CompleteSeparatedTopCommRingCat.of_obj B).symm) ≫
-        toPresentationLimit (P := P') Bplus ⊤ ≫
-        eqToHom (presentationLimitPresheaf_obj P' Bplus (Opposite.op ⊤)).symm := by
-    rw [presentationLimitPresheafComap_app]
-    simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [toPresentationLimit_comp_presentationLimitComap_assoc]
-    -- the preimage `(Opens.map f).obj ⊤` of the whole spectrum is definitionally `⊤`
-    rfl
-  have h : (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
-      TopCommRingCat.isCompleteSeparated.ι.map
-        ((presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP'
-          hsheaf).toHom.c.app (Opposite.op ⊤)) =
-      (⟨φ, hφ⟩ : _root_.TopCommRingCat.of A ⟶ _root_.TopCommRingCat.of B) ≫
-        (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').inv := by
-    have hg := presentationLimitPreAdicSpaceComap_toHom φ hφ hplus hAplus hBplus hP hP' hsheaf
-    generalize presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP' hsheaf = g
-      at hg ⊢
-    rw [hg, presentationLimitPresheafedSpaceComap_c, presentationLimitPreAdicSpaceTopIso_inv,
-      presentationLimitPreAdicSpaceTopIso_inv]
-    have := congrArg (fun k ↦ eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm ≫
-      TopCommRingCat.isCompleteSeparated.ι.map k) hc0
-    simp only [Functor.map_comp, eqToHom_map] at this
-    refine (Category.assoc _ _ _).trans ((Category.assoc _ _ _).trans (this.trans ?_))
-    -- `erw`: the composite is typed with target `(f_* 𝒪_{Spa B})(⊤)`, which is `𝒪_{Spa B}(⊤)` only
-    -- up to unfolding the pushforward, so `rw` does not see `Functor.map_comp` apply
-    erw [Functor.map_comp, Functor.map_comp, eqToHom_map]
-    simp only [ObjectProperty.ι_map, ObjectProperty.homMk_hom, eqToHom_trans_assoc,
-      eqToHom_refl, Category.id_comp, Category.assoc]
-    -- the remaining transports have the same endpoints up to the same unfolding
-    rfl
-  rw [presentationLimitHomRingHom_def, Iso.homCongr_apply]
-  -- `presentationLimitHomRingHom_def` types `Γ.map` with the objects of
-  -- `presentationLimitPreAdicSpaceTopIso` rather than `forgetToPresheafedSpace.obj _`, so `rw`
-  -- cannot apply `PresheafedSpace.Γ_map_op` there; it is applied under `congrArg` instead
-  refine (congrArg (fun k ↦ ((forget₂ _root_.TopCommRingCat CommRingCat).map
-    (k ≫ (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom)).hom)
-    ((congrArg (fun k ↦ (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
-      TopCommRingCat.isCompleteSeparated.ι.map k) (PresheafedSpace.Γ_map_op _)).trans h)).trans ?_
-  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  -- forgetting continuity of `⟨φ, hφ⟩` gives back `φ`
-  rfl
+  rw [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop,
+    presentationLimitAppTop_presentationLimitPreAdicSpaceComap,
+    ← presentationLimitPreAdicSpaceTopIso_inv]
+  ext b
+  exact Iso.inv_hom_id_apply (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP') (φ b)
 
 /-- **A morphism into an affinoid pre-adic spectrum is induced by its map of global sections**:
 for complete Hausdorff `A` and `B` and `Spa(B, B⁺)` with a sheaf as structure presheaf, a morphism

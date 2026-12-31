@@ -19,9 +19,9 @@ image point, without choosing a representative value group.
 
 If the structure presheaf of `X` is a sheaf, this global-sections map determines the entire
 morphism, not just its map on points. On each rational open of the target, the universal property
-of completed rational localisation determines the map on sections from its values on `A`.
-The sheaf property of the source then gives equality on all opens. In particular this applies
-to every adic source, without affinoidness or quasi-compactness assumptions.
+of completed rational localisation determines the map on sections from its values on `A`, which need
+not be complete. The sheaf property of the source then gives equality on all opens. In particular
+this applies to every adic source, without affinoidness or quasi-compactness assumptions.
 
 This proves the injectivity direction of the correspondence between morphisms into affinoids
 and continuous, integral-section-preserving maps on global sections. The converse construction of
@@ -45,8 +45,7 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A)
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
   {X : PreAdicSpace.{u}}
@@ -57,40 +56,31 @@ theorem continuous_presentationLimitAppTop
     (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
     Continuous (presentationLimitAppTop P Aplus hAplus hP f) := by
   rw [presentationLimitAppTop_def]
-  exact ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
+  exact (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
     TopCommRingCat.isCompleteSeparated.ι.map
       (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).property
 
-/-- Equal coefficient pullbacks give equal components on the whole target spectrum. -/
-private theorem Γ_map_eq_of_presentationLimitAppTop_eq
-    {f g : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP}
-    (h : presentationLimitAppTop P Aplus hAplus hP f =
-      presentationLimitAppTop P Aplus hAplus hP g) :
-    PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op =
-      PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map g).op := by
-  rw [presentationLimitAppTop_def, presentationLimitAppTop_def] at h
-  exact TopCommRingCat.isCompleteSeparated.ι.map_injective <|
-    (cancel_epi (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv).mp <|
-      (forget₂ _root_.TopCommRingCat CommRingCat).map_injective <| CommRingCat.hom_ext h
-
 /-- Naturality determines the coefficient pullback on a rational open from that on the whole
 spectrum. -/
-private theorem toPresentationLimit_comp_app_spaBasicOpen {C : TopCat.{u}}
+private theorem toPresentationLimitTopHom_comp_app_spaBasicOpen {C : TopCat.{u}}
     (b : C ⟶ TopCat.of ↥(spa Aplus)) (F : C.Presheaf CompleteSeparatedTopCommRingCat.{u})
     (c : presentationLimitPresheaf P Aplus ⟶
       (TopCat.Presheaf.pushforward CompleteSeparatedTopCommRingCat b).obj F)
     (i : PresentationIndex (P := P) Aplus ⊤) :
-    toPresentationLimit Aplus _ ≫
-        eqToHom (presentationLimitPresheaf_obj P Aplus
+    toPresentationLimitTopHom Aplus _ ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus
           (Opposite.op (spaBasicOpen Aplus i.pres.num i.pres.den))).symm ≫
-        c.app (Opposite.op (spaBasicOpen Aplus i.pres.num i.pres.den)) =
-      toPresentationLimit Aplus ⊤ ≫
-        eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm ≫
-        c.app (Opposite.op ⊤) ≫
-        ((TopCat.Presheaf.pushforward CompleteSeparatedTopCommRingCat b).obj F).map
-          (homOfLE le_top).op := by
-  rw [← c.naturality, presentationLimitPresheaf_map]
-  simp
+        c.app (Opposite.op (spaBasicOpen Aplus i.pres.num i.pres.den))).hom =
+      ((toPresentationLimitTopHom Aplus ⊤ ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm).hom) ≫
+        (c.app (Opposite.op ⊤)).hom) ≫
+        (((TopCat.Presheaf.pushforward CompleteSeparatedTopCommRingCat b).obj F).map
+          (homOfLE le_top).op).hom := by
+  rw [Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, ← c.naturality,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    ← Category.assoc, ← Category.assoc]
+  exact congrArg (· ≫ _) (toPresentationLimitTopHom_comp_presentationLimitPresheaf_map Aplus
+    (homOfLE (le_top (a := spaBasicOpen Aplus i.pres.num i.pres.den))).op).symm
 
 /-- A morphism from a sheafy pre-adic space into an affinoid spectrum is determined by its
 pullback on global sections. In particular the source may be any adic space. -/
@@ -101,9 +91,15 @@ theorem presentationLimitAppTop_injective (hX : PreAdicSpace.isSheafy X) :
     ext x
     exact Subtype.ext (by
       rw [base_eq_comap_presentationLimitAppTop, base_eq_comap_presentationLimitAppTop, h])
-  have htop := Γ_map_eq_of_presentationLimitAppTop_eq P Aplus hAplus hP h
-  rw [PresheafedSpace.Γ_map_op, PresheafedSpace.Γ_map_op, PreAdicSpace.forgetToPresheafedSpace_map,
-    PreAdicSpace.forgetToPresheafedSpace_map] at htop
+  have htop : (toPresentationLimitTopHom Aplus ⊤ ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm).hom) ≫
+        (f.toHom.c.app (Opposite.op ⊤)).hom =
+      (toPresentationLimitTopHom Aplus ⊤ ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm).hom) ≫
+        (g.toHom.c.app (Opposite.op ⊤)).hom := by
+    rw [presentationLimitAppTop_def, presentationLimitAppTop_def] at h
+    have h' := Subtype.ext h
+    rwa [presentationLimitPreAdicSpaceStructureHom_def] at h'
   ext1
   clear h
   generalize f.toHom = F at hbase htop ⊢
@@ -122,12 +118,9 @@ theorem presentationLimitAppTop_injective (hX : PreAdicSpace.isSheafy X) :
   refine (cancel_epi (eqToHom (presentationLimitPresheaf_obj P Aplus
     (Opposite.op (spaBasicOpen Aplus p.num p.den))).symm)).mp
       (presentationLimit_spaBasicOpen_hom_ext Aplus hAplus p hp ?_)
-  exact (toPresentationLimit_comp_app_spaBasicOpen P Aplus fb _ fc i).trans
-    (Eq.trans (congrArg (fun k ↦ toPresentationLimit Aplus ⊤ ≫
-      eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm ≫ k ≫
-        ((TopCat.Presheaf.pushforward CompleteSeparatedTopCommRingCat fb).obj
-          X.toPresheafedSpace.presheaf).map (homOfLE le_top).op) htop)
-      (toPresentationLimit_comp_app_spaBasicOpen P Aplus fb _ gc i).symm)
+  exact (toPresentationLimitTopHom_comp_app_spaBasicOpen P Aplus fb _ fc i).trans
+    ((congrArg (· ≫ _) htop).trans
+      (toPresentationLimitTopHom_comp_app_spaBasicOpen P Aplus fb _ gc i).symm)
 
 /-- **Morphisms into `Spa(A, A⁺)` are determined on a dense set**: two morphisms from a sheafy
 pre-adic space `X` to `Spa(A, A⁺)` are equal as soon as their global-sections maps `A → 𝒪_X(X)`

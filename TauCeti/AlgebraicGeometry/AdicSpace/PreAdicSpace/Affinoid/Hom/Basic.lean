@@ -24,10 +24,12 @@ Huber-pair morphisms. It supplies the ring map to which a quotient factorisation
 No sheaf condition is required for this direction of the correspondence.
 
 More generally, a morphism `f : X ⟶ Spa(A,A⁺)` from any object of `𝒱^pre` has a global-sections
-map `A → 𝒪_X(X)` (`TauCeti.ValuationSpectrum.presentationLimitAppTop`). For an affinoid source
-`X = Spa(B,B⁺)` it is the recovered map `A → B` up to the identification of `B` with the global
-sections, so the two have the same kernel. This is the form in which the factorisation property
-of closed immersions is stated for sources that are not affinoid.
+map `A → 𝒪_X(X)` (`TauCeti.ValuationSpectrum.presentationLimitAppTop`). It is defined for every
+Huber pair `(A,A⁺)`, complete or not, by pulling back the functions on `Spa(A,A⁺)` given by elements
+of `A`. For complete Hausdorff pairs and an affinoid source `X = Spa(B,B⁺)` it is the recovered
+map `A → B` up to the identification of `B` with the global sections, so the two have the same
+kernel. This is the form in which the factorisation property of closed immersions is stated for
+sources that are not affinoid.
 
 The global-sections map is natural in the source (`presentationLimitAppTop_comp`) and carries
 `A⁺` into the integral sections `𝒪_X⁺(X)` (`presentationLimitAppTop_mem_plus`). Conversely, an
@@ -48,94 +50,70 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
+section AppTop
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A)
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
 
-/-- The global sections of the pre-adic spectrum of a complete Hausdorff pair are its
-coefficient ring, as a topological ring. -/
-noncomputable def presentationLimitPreAdicSpaceTopIso :
-    ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.obj
-      (Opposite.op ⊤)).obj ≅ _root_.TopCommRingCat.of A :=
-  TopCommRingCat.isCompleteSeparated.ι.mapIso
-    (eqToIso (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)) ≪≫
-      presentationLimitTopIso Aplus hAplus) ≪≫
-    eqToIso (CompleteSeparatedTopCommRingCat.of_obj A)
-
-/-- The inverse global-sections isomorphism is the canonical coefficient map. -/
-@[simp]
-theorem presentationLimitPreAdicSpaceTopIso_inv :
-    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv =
-      eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm ≫
-        TopCommRingCat.isCompleteSeparated.ι.map (toPresentationLimit (P := P) Aplus ⊤) ≫
-          eqToHom (congrArg ObjectProperty.FullSubcategory.obj
-            (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm) := by
-  simp only [presentationLimitPreAdicSpaceTopIso, Iso.trans_inv,
-    Functor.mapIso_inv, presentationLimitTopIso_inv]
-  erw [Functor.map_comp]
-  erw [eqToIso.inv, eqToIso.inv]
-  erw [eqToHom_map TopCommRingCat.isCompleteSeparated.ι
-    (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm]
-  rfl
-
-/-- The global-sections isomorphism of `Spa(A, A⁺)` followed by its inverse, applied through the
-underlying ring maps, is the identity. -/
-theorem presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply
-    (s : ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.obj
-      (Opposite.op ⊤)).obj) :
-    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv.val
-      ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val s) = s :=
-  -- The underlying ring map `.val` of a `TopCommRingCat` morphism is its coercion to a function.
-  Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP) s
-
--- This equality compares the native topological-ring isomorphism with the coefficient map
--- used by the stalk-valuation API; the presheaf-object equalities supply the transports.
-private theorem topIso_inv_comp_germ
-    (x : presentationLimitPreAdicSpace P Aplus hAplus hP) :
-    ((forget₂ _root_.TopCommRingCat CommRingCat).map
-        (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
-      (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.germ
-        ⊤ x (Opens.mem_top x)).hom = presentationLimitGlobalGerm P Aplus x := by
-  erw [presentationLimitPreAdicSpaceTopIso_inv, presentationLimitGlobalGerm_def]
-  apply congrArg CommRingCat.Hom.hom
-  erw [Functor.map_comp, Functor.map_comp]
-  erw [eqToHom_map, eqToHom_map, Category.assoc, Category.assoc]
-
-section AppTop
-
 variable {X : PreAdicSpace.{u}}
 
-/-- The global-sections map `A → 𝒪_X(X)` of a morphism `f : X ⟶ Spa(A, A⁺)` of pre-adic spaces
-into the pre-adic spectrum of a complete Hausdorff pair: the component of `f` on the whole space,
-precomposed with the identification of `A` with the global sections of `Spa(A, A⁺)`. It is the
-analogue of Mathlib's `AlgebraicGeometry.Scheme.Hom.appTop` for a target `Spec A`. -/
+/-- The canonical map from `A` to the global sections of `Spa(A, A⁺)`, followed by the germ at a
+point, is `presentationLimitGlobalGerm`. -/
+theorem presentationLimitPreAdicSpaceStructureHom_top_comp_germ
+    (x : presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    ((forget₂ _root_.TopCommRingCat CommRingCat).map
+        (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤) ≫
+      (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.germ
+        ⊤ x (Opens.mem_top x)).hom = presentationLimitGlobalGerm P Aplus x := by
+  refine Eq.trans ?_ (presentationLimitGlobalGerm_def P Aplus x).symm
+  rw [presentationLimitPreAdicSpaceStructureHom_def]
+  apply congrArg CommRingCat.Hom.hom
+  -- `erw`: the sections of the pre-adic space over `⊤` are the value of `presentationLimitPresheaf`
+  -- there only by definition
+  erw [Functor.map_comp, Category.assoc]
+  -- the transports along the value of the structure presheaf agree after forgetting the topology
+  exact congrArg (fun k ↦ _ ≫ k ≫ _)
+    (eqToHom_map (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat) _)
+
+/-- The global-sections map `A → 𝒪_X(X)` of a morphism `f : X ⟶ Spa(A, A⁺)` of pre-adic spaces,
+where `A` need not be complete: the component of `f` on the whole space, precomposed with the
+canonical map from `A` to the global sections of `Spa(A, A⁺)`. It is the analogue of Mathlib's
+`AlgebraicGeometry.Scheme.Hom.appTop` for a target `Spec A`. -/
 noncomputable def presentationLimitAppTop
     (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
     A →+* (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj :=
-  ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
+  (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
     TopCommRingCat.isCompleteSeparated.ι.map
       (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).val
 
 /-- The global-sections map of `f : X ⟶ Spa(A, A⁺)` is the component of `f` on the whole space,
-precomposed with the identification of `A` with the global sections of `Spa(A, A⁺)`. -/
+precomposed with the canonical map from `A` to the global sections of `Spa(A, A⁺)`. -/
 theorem presentationLimitAppTop_def
     (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
     presentationLimitAppTop P Aplus hAplus hP f =
-      ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫
+      (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
         TopCommRingCat.isCompleteSeparated.ι.map
           (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).val :=
   (rfl)
 
 /-- The global-sections map of a morphism `f` into `Spa(A, A⁺)` is `f^♯` precomposed with the
-identification of `A` with the global sections of `Spa(A, A⁺)`. -/
+canonical map from `A` to the global sections of `Spa(A, A⁺)`. -/
 theorem presentationLimitAppTop_eq_appTop_comp
     (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
     presentationLimitAppTop P Aplus hAplus hP f =
-      f.appTop.comp (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv.val := by
+      f.appTop.comp (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val := by
   rw [presentationLimitAppTop_def, PreAdicSpace.Hom.appTop_def]
   -- A composite in `TopCommRingCat` is by definition the composite of the underlying ring maps.
   rfl
+
+/-- The global-sections map of the identity of `Spa(A, A⁺)` is the canonical map from `A` to the
+global sections. -/
+@[simp]
+theorem presentationLimitAppTop_id :
+    presentationLimitAppTop P Aplus hAplus hP (𝟙 _) =
+      (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val := by
+  rw [presentationLimitAppTop_eq_appTop_comp, PreAdicSpace.Hom.appTop_id, RingHom.id_comp]
 
 /-- The global-sections map of `h ≫ f` is that of `f` followed by `h^♯`. -/
 @[simp]
@@ -146,13 +124,19 @@ theorem presentationLimitAppTop_comp {W : PreAdicSpace.{u}} (h : W ⟶ X)
   rw [presentationLimitAppTop_eq_appTop_comp, presentationLimitAppTop_eq_appTop_comp,
     PreAdicSpace.Hom.appTop_comp, RingHom.comp_assoc]
 
-/-- The identification of `A` with the global sections of `Spa(A, A⁺)` is the global-sections
-map of the identity. -/
-@[simp]
-theorem presentationLimitAppTop_id :
-    presentationLimitAppTop P Aplus hAplus hP (𝟙 _) =
-      (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv.val := by
-  rw [presentationLimitAppTop_eq_appTop_comp, PreAdicSpace.Hom.appTop_id, RingHom.id_comp]
+/-- The pullback of `a : A` along `f : X ⟶ Spa(A, A⁺)` to an open `V` of `X` is the restriction
+to `V` of its pullback to a global section. -/
+theorem appLE_presentationLimitPreAdicSpaceStructureHom_top
+    (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) (V : Opens X) (a : A) :
+    (f.toHom.appLE ⊤ V le_top).hom.val
+        ((presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val a) =
+      (X.toPresheafedSpace.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op).hom.val
+        (presentationLimitAppTop P Aplus hAplus hP f a) := by
+  rw [presentationLimitAppTop_def]
+  -- `Γ` of a morphism is by definition its component on the whole space, and a composite of
+  -- morphisms of topological rings is evaluated one map at a time
+  exact congr(($(PresheafedSpace.Hom.appLE_def f.toHom ⊤ V le_top)).hom.val
+    ((presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val a))
 
 /-- Precomposing a morphism into `Spa(A, A⁺)` with any morphism `h : W ⟶ X` can only enlarge the
 kernel of its global-sections map, since the global-sections map of `h ≫ f` is that of `f`
@@ -173,14 +157,15 @@ theorem presentationLimitAppTop_comp_germ
     (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)).hom.comp
         (presentationLimitAppTop P Aplus hAplus hP f) =
       (f.stalkMap x).hom.comp (presentationLimitGlobalGerm P Aplus (f.base x)) := by
-  rw [presentationLimitAppTop_def, ← topIso_inv_comp_germ P Aplus hAplus hP (f.base x),
+  rw [presentationLimitAppTop_def,
+    ← presentationLimitPreAdicSpaceStructureHom_top_comp_germ P Aplus hAplus hP (f.base x),
     PreAdicSpace.Hom.stalkMap_def]
   have hg := PresheafedSpace.stalkMap_germ (PreAdicSpace.toRingPresheafedSpaceHom f.toHom)
     ⊤ x (Opens.mem_top _)
   exact congrArg CommRingCat.Hom.hom
     ((Category.assoc _ _ _).trans (congrArg
       (fun k ↦ (forget₂ _root_.TopCommRingCat CommRingCat).map
-        (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫ k) hg.symm))
+        (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤) ≫ k) hg.symm))
 
 /-- The image of a point under a morphism into an affinoid spectrum is obtained by pulling its
 stalk valuation back along the global-sections map followed by the germ map. -/
@@ -233,31 +218,6 @@ theorem presentationLimitAppTop_mem_plus
     (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP f x a).mp
       (((mem_spa_iff Aplus (f.base x : spa Aplus).val).mp (f.base x : spa Aplus).property).2 a ha)
 
-/-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
-landing in `U` is given by an element `a` of `A`: at every point `z`, the germ of `a` is the image
-of the germ of `s` under the stalk map of `f`. -/
-theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
-    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
-    (hf : Set.range f.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
-    ∃ a : A, ∀ z, presentationLimitGlobalGerm P Aplus z a =
-      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
-  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
-      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
-  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
-  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
-    (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
-  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
-  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
-  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
-  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
-  -- equations are chained by elaboration
-  refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
-  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
-  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
-  exact congrArg (CommRingCat.Hom.hom ((presentationLimitPreAdicSpace P Aplus hAplus
-    hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
-    (presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P Aplus hAplus hP t)
-
 /-- Let `f : Spa(A, A⁺) ⟶ X` be a morphism and `z` a point of `Spa(A, A⁺)`. If the germs at `z` of
 `a, b ∈ A` are the images of the germs `p, q` at `f z` under the stalk map of `f`, then
 `v(p) ≤ v(q)` for the stalk valuation at `f z` exactly when `z(a) ≤ z(b)`. -/
@@ -279,6 +239,74 @@ theorem stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq
   exact Iff.rfl
 
 end AppTop
+
+variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
+  (P : PairOfDefinition A) (Aplus : Subring A)
+  (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
+
+/-- The global sections of the pre-adic spectrum of a complete Hausdorff pair are its
+coefficient ring, as a topological ring. -/
+noncomputable def presentationLimitPreAdicSpaceTopIso :
+    ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.obj
+      (Opposite.op ⊤)).obj ≅ _root_.TopCommRingCat.of A :=
+  TopCommRingCat.isCompleteSeparated.ι.mapIso
+    (eqToIso (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)) ≪≫
+      presentationLimitTopIso Aplus hAplus) ≪≫
+    eqToIso (CompleteSeparatedTopCommRingCat.of_obj A)
+
+/-- The inverse global-sections isomorphism is the canonical map from `A` to the global sections
+of `Spa(A, A⁺)`. -/
+@[simp]
+theorem presentationLimitPreAdicSpaceTopIso_inv :
+    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv =
+      presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ := by
+  rw [presentationLimitPreAdicSpaceStructureHom_def]
+  simp only [presentationLimitPreAdicSpaceTopIso, Iso.trans_inv, Functor.mapIso_inv,
+    presentationLimitTopIso_inv, ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
+    toPresentationLimit_hom, eqToIso.inv, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+  rfl
+
+/-- The global-sections isomorphism of `Spa(A, A⁺)` followed by the canonical map from `A` to the
+global sections, applied through the underlying ring maps, is the identity. -/
+@[simp]
+theorem presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply
+    (s : ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.obj
+      (Opposite.op ⊤)).obj) :
+    (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val
+      ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val s) = s := by
+  rw [← presentationLimitPreAdicSpaceTopIso_inv]
+  -- The underlying ring map `.val` of a `TopCommRingCat` morphism is its coercion to a function.
+  exact Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP) s
+
+variable {X : PreAdicSpace.{u}}
+
+/-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
+landing in `U` is given by an element `a` of `A`: at every point `z`, the germ of `a` is the image
+of the germ of `s` under the stalk map of `f`. -/
+theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
+    ∃ a : A, ∀ z, presentationLimitGlobalGerm P Aplus z a =
+      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
+  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
+      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
+  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
+  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
+    (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
+  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
+  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
+  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
+  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
+  -- equations are chained by elaboration
+  refine (RingHom.congr_fun
+    (presentationLimitPreAdicSpaceStructureHom_top_comp_germ P Aplus hAplus hP z).symm _).trans ?_
+  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
+  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
+  exact congrArg (CommRingCat.Hom.hom ((presentationLimitPreAdicSpace P Aplus hAplus
+    hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
+    (presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply P Aplus hAplus hP t)
 
 variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B]
@@ -334,7 +362,8 @@ theorem presentationLimitHomRingHom_eq_comp_presentationLimitAppTop
     presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f =
       (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val.comp
         (presentationLimitAppTop P Aplus hAplus hP f) := by
-  rw [presentationLimitHomRingHom_def, Iso.homCongr_apply]
+  rw [presentationLimitHomRingHom_def, Iso.homCongr_apply, presentationLimitPreAdicSpaceTopIso_inv,
+    presentationLimitAppTop_def]
   rfl
 
 /-- For a morphism of complete affinoid pre-adic spectra, the recovered ring homomorphism `A → B`
@@ -359,16 +388,16 @@ theorem presentationLimitGlobalGerm_comp_presentationLimitHomRingHom
         (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f) =
       (f.stalkMap x).hom.comp (presentationLimitGlobalGerm P Aplus (f.base x)) := by
   rw [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop,
-    ← topIso_inv_comp_germ P' Bplus hBplus hP' x,
+    ← presentationLimitPreAdicSpaceStructureHom_top_comp_germ P' Bplus hBplus hP' x,
     ← presentationLimitAppTop_comp_germ]
   ext a
   -- The forgetful functor and ring-hom composition obscure the isomorphism cancellation
   -- from `rw`; expose their pointwise application before using the categorical inverse law.
   change (presentationLimitPreAdicSpace P' Bplus hBplus hP').toRingPresheafedSpace.presheaf.germ
-    ⊤ x (Opens.mem_top x) ((presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').inv
-    ((presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom
+    ⊤ x (Opens.mem_top x) ((presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' ⊤).val
+    ((presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val
       (presentationLimitAppTop P Aplus hAplus hP f a))) = _
-  rw [Iso.hom_inv_id_apply]
+  rw [presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply]
   rfl
 
 /-- The residue-field map of a morphism `Spa B ⟶ Spa A` is compatible with its ring map
@@ -484,7 +513,7 @@ theorem presentationLimitPreAdicSpaceTopIso_hom_mem
   intro v hv
   let x : presentationLimitPreAdicSpace P' Bplus hBplus hP' := ⟨v, hv⟩
   have hx := PreAdicSpace.mem_plusSubring_iff.mp hs x (Opens.mem_top x)
-  rw [← presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P' Bplus hBplus hP' s,
+  rw [← presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply P' Bplus hBplus hP' s,
     ← presentationLimitAppTop_id] at hx
   -- The identity acts trivially on points and the point `x` has underlying valuation `v`, so the
   -- left side of `base_vle_one_iff_germ_presentationLimitAppTop` at `𝟙 _` and `x` is the goal.

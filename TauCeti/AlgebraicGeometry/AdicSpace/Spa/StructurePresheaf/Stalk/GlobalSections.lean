@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.Va
 /-!
 # Global sections and stalk valuations
 
-The canonical map from a complete Hausdorff coefficient ring to a stalk factors through
-global sections. Pulling back the stalk valuation along this map recovers the point of the
+The canonical map from the coefficient ring `A`, which need not be complete, to a stalk factors
+through global sections. Pulling back the stalk valuation along this map recovers the point of the
 adic spectrum. This connects pullback on global sections with pullback of valuations.
 
 ## References
@@ -30,30 +30,25 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A)
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
 
-/-- The canonical map from the coefficient ring to the stalk at a point, through the
-identification of the coefficient ring with global sections. -/
+/-- The canonical map from the coefficient ring to the stalk at a point, through the canonical
+map from the coefficient ring to the global sections. -/
 noncomputable def presentationLimitGlobalGerm (x : spa Aplus) :
     A →+* (presentationLimitPresheafInCommRingCat P Aplus).stalk x :=
   ((forget₂ _root_.TopCommRingCat CommRingCat).map
-      (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm) ≫
-    (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map
-      (toPresentationLimit (P := P) Aplus ⊤) ≫
+      (toPresentationLimitTopHom (P := P) Aplus ⊤) ≫
     eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus (Opposite.op ⊤)).symm ≫
     (presentationLimitPresheafInCommRingCat P Aplus).germ ⊤ x (Opens.mem_top x)).hom
 
-/-- The global germ is the coefficient map followed by the ordinary presheaf germ, with
-transports between the bundled section objects. -/
+/-- The global germ is the coefficient map followed by the ordinary presheaf germ, with a
+transport between the bundled section objects. -/
 theorem presentationLimitGlobalGerm_def (x : spa Aplus) :
     presentationLimitGlobalGerm P Aplus x =
       ((forget₂ _root_.TopCommRingCat CommRingCat).map
-          (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm) ≫
-        (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map
-          (toPresentationLimit (P := P) Aplus ⊤) ≫
+          (toPresentationLimitTopHom (P := P) Aplus ⊤) ≫
         eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus (Opposite.op ⊤)).symm ≫
         (presentationLimitPresheafInCommRingCat P Aplus).germ ⊤ x (Opens.mem_top x)).hom := (rfl)
 
@@ -86,24 +81,24 @@ theorem toCompletionLoc_comp_presentationLimitRationalGerm
           (Opposite.op (spaBasicOpen Aplus p.num p.den))).symm := by
     rw [eqToHom_comp_iff, ← Category.assoc, ← comp_eqToHom_iff]
     exact presentationLimitPresheafInCommRingCat_map P Aplus (homOfLE hUT).op
-  have hcanon := congrArg
-    ((TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map)
-    (toCompletionLocObjHom_comp_presentationLimitRationalIso_inv Aplus hAplus p hp)
-  rw [Functor.map_comp,
-    ← toPresentationLimit_comp_presentationLimitMap Aplus hUT,
+  have hcanon := congrArg (forget₂ _root_.TopCommRingCat CommRingCat).map
+    (toCompletionLocTopHom_comp_presentationLimitRationalIso_inv Aplus hAplus p hp)
+  rw [Functor.map_comp, ← toPresentationLimitTopHom_comp_presentationLimitMap Aplus hUT,
     Functor.map_comp] at hcanon
-  -- The same identity on germs, without the transport of `A` to global sections.
-  have hgerm := congrArg (· ≫ eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus
-    (Opposite.op (spaBasicOpen Aplus p.num p.den))).symm ≫
-      (presentationLimitPresheafInCommRingCat P Aplus).germ _ x hx) hcanon
-  simp only [Category.assoc, Functor.comp_map] at hgerm
-  rw [← reassoc_of% hmap, ← hres] at hgerm
-  rw [presentationLimitRationalGerm_def, presentationLimitRationalIsoInCommRingCat_inv]
-  simp only [← Category.assoc]
-  rw [Presentation.ofHom_toCompletionLoc_comp_completionLocObjCommRingCatIso_inv]
-  -- `erw`: the source of the transport of `A` to global sections matches only definitionally.
-  erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc]
-  exact congrArg _ hgerm
+  let _ := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  let _ := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  let _ := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  -- the structure map `A → A⟨p⟩` in `CommRingCat` is that of `TopCommRingCat`
+  have hp' : CommRingCat.ofHom (toCompletionLoc P p.num p.den _ p.hasDenominatorPower) ≫
+      p.completionLocObjCommRingCatIso.inv =
+        (forget₂ _root_.TopCommRingCat CommRingCat).map p.toCompletionLocTopHom := by
+    rw [Presentation.completionLocObjCommRingCatIso_inv, Presentation.toCompletionLocTopHom_eq,
+      Functor.map_comp]
+    rfl
+  rw [presentationLimitRationalGerm_def, presentationLimitRationalIsoInCommRingCat_inv, hres,
+    reassoc_of% hmap, reassoc_of% hp']
+  simp only [Category.assoc]
+  exact (reassoc_of% hcanon) _
 
 -- The proof computes the global germ through the trivial rational presentation and uses the
 -- rational-germ characterisation of `presentationLimitStalkValuation`.

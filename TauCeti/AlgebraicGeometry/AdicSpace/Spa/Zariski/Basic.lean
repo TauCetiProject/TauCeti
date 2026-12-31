@@ -151,13 +151,11 @@ section Stalk
 
 open Huber
 
-variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
-  [IsTopologicalRing R] [CompleteSpace R] [T0Space R]
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   (P : PairOfDefinition R) {Rplus : Subring R}
 
-/-- A point of a complete affinoid spectrum lies in the zero locus of `I` exactly when the
-extension of `I` to its stalk is proper. Equivalently, the quotient of the stalk by that extension
-is nonzero. -/
+/-- A point of an affinoid spectrum lies in the zero locus of `I` exactly when the extension of `I`
+to its stalk is proper. Equivalently, the quotient of the stalk by that extension is nonzero. -/
 theorem mem_spaZeroLocus_iff_map_globalGerm_ne_top
     (hRplus : ∀ ⦃a⦄, a ∈ Rplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Rplus)
     (I : Ideal R) (x : spa Rplus) :

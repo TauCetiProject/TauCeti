@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.Lo
 /-!
 # The completed residue field of a stalk of `Spa A`
 
-For a complete Hausdorff Huber pair and `x ∈ Spa A`, the residue field of the prime `supp x`
-of `A` maps to the residue field `k(x)` of the stalk of the structure presheaf with dense image.
-Hence the two residue fields have the same completion for their valuations (Huber, *Étale
+For a Huber pair, not necessarily complete, and `x ∈ Spa A`, the residue field of the prime
+`supp x` of `A` maps to the residue field `k(x)` of the stalk of the structure presheaf with dense
+image. Hence the two residue fields have the same completion for their valuations (Huber, *Étale
 cohomology of rigid analytic varieties and adic spaces*, §1.1). At a non-analytic point, where the
 completed residue field carries the discrete uniformity instead, nothing is claimed here. No
 sheafiness is assumed.
@@ -35,8 +35,7 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A)
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
 
@@ -95,7 +94,6 @@ theorem isEquiv_comap_residueFieldToStalkResidueField (x : spa Aplus) :
   rw [Valuation.comap_apply, Valuation.comap_apply, valuation_map_le_iff h]
   exact isEquiv_valuation_ofValuation _ a b
 
-omit [IsUniformAddGroup A] [CompleteSpace A] [T0Space A] in
 /-- The residue stalk valuation pulls back to the point of the completed localisation which lies
 over `x`. -/
 private theorem comap_residue_comp_rationalGerm (p : Presentation P)
