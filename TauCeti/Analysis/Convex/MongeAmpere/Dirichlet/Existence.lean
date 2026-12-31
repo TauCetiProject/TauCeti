@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Gauge.Translate
 import TauCeti.Analysis.Convex.MongeAmpere.Affine
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
+import TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Holder
 import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
@@ -51,10 +52,11 @@ subsolution.
 *General data.* A finite measure `ν` is approximated by finite atomic measures of no larger mass.
 The corresponding solutions `F k` have a common lower bound `g - φ`, where `φ` is a multiple of the
 power `1 / n` of the distance to the complement: `F k` lies above the sum of `g` and of the
-zero-boundary solution, which Aleksandrov's maximum principle bounds below. A subsequence converges
-locally uniformly in `Ω`. Its limit, extended by `g`, is convex on the closure, and the lower bound
-makes it lower semicontinuous at the frontier, so it is continuous on the closure
-(`ConvexOn.continuousOn_of_continuousOn_frontier`). Finally,
+zero-boundary solution, which Aleksandrov's maximum principle bounds below
+(`MeasureTheory.Measure.exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le`). A
+subsequence converges locally uniformly in `Ω`. Its limit, extended by `g`, is convex on the
+closure, and the lower bound makes it lower semicontinuous at the frontier, so it is continuous on
+the closure (`ConvexOn.continuousOn_of_continuousOn_frontier`). Finally,
 `TauCeti.mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn` identifies the measure of the limit.
 
 *Strictly convex closure.* Continuous data `g` on the frontier are the frontier values of the
@@ -333,45 +335,6 @@ private theorem exists_mongeAmpereMeasure_eq_of_finite [IsFiniteMeasure ν] (hΩ
   rw [add_comm]
   exact le_dirichletSubsolutionEnvelope μ ν hb hgb (hmem d hd hdc hd0 hdν) hx
 
-/-- **Aleksandrov's modulus at the frontier.** On a bounded open set `Ω` and for a finite mass bound
-`m` there is a continuous function `φ`, zero on the frontier, such that `-φ ≤ v` on `Ω` for every
-convex `v`, continuous on the closure and nonnegative on the frontier, with `MA_v Ω ≤ m`. It is a
-multiple of the power `1 / n` of the distance to the complement. -/
-private theorem exists_continuous_forall_neg_le (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
-    {m : ℝ≥0∞} (hm : m ≠ ∞) :
-    ∃ φ : E → ℝ, Continuous φ ∧ (∀ z ∈ frontier Ω, φ z = 0) ∧ ∀ v : E → ℝ, ConvexOn ℝ Ω v →
-      ContinuousOn v (closure Ω) → (∀ z ∈ frontier Ω, 0 ≤ v z) →
-      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (v y : EReal) else ⊤) Ω ≤ m →
-      ∀ x ∈ Ω, -φ x ≤ v x := by
-  set n := finrank ℝ E
-  have hn : n ≠ 0 := finrank_pos.ne'
-  set β := μ (ball (0 : E) 1)
-  have hβ : β ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
-  have hβ' : β ≠ ∞ := measure_ball_ne_top
-  set A : ℝ := (2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β).toReal
-  have hA' : ENNReal.ofReal A = 2 ^ (n + 1) * ENNReal.ofReal (diam Ω ^ (n - 1)) * m / β :=
-    ENNReal.ofReal_toReal (ENNReal.div_ne_top (by finiteness) hβ)
-  refine ⟨fun x => (A * infDist x Ωᶜ) ^ (n : ℝ)⁻¹, ?_, fun z hz => ?_,
-    fun v hv hvc hv0 hvm x hx => ?_⟩
-  · exact (continuous_const.mul (continuous_infDist_pt _)).rpow_const fun _ => .inr (by positivity)
-  · have hz' : z ∈ Ωᶜ := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
-    simp [infDist_zero_of_mem hz', hn]
-  · have hAd : 0 ≤ A * infDist x Ωᶜ := mul_nonneg ENNReal.toReal_nonneg infDist_nonneg
-    rcases le_or_gt 0 (v x) with h0 | h0
-    · exact (neg_nonpos.2 (by positivity)).trans h0
-    have key := (ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure μ hΩ hb hv hvc hv0
-      hx).trans (mul_le_mul_right hvm _)
-    have h1 : ENNReal.ofReal ((-v x) ^ n) ≤ ENNReal.ofReal (A * infDist x Ωᶜ) := by
-      rw [ENNReal.ofReal_pow (by linarith)]
-      refine ((ENNReal.le_div_iff_mul_le (.inl hβ) (.inl hβ')).2 key).trans_eq ?_
-      rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, hA', ENNReal.ofReal_mul (by positivity)]
-      simp only [div_eq_mul_inv]
-      ring
-    have h2 := (ENNReal.ofReal_le_ofReal_iff hAd).1 h1
-    have h3 := (Real.le_rpow_inv_iff_of_pos (x := -v x) (by linarith) hAd
-      (Nat.cast_pos.2 finrank_pos)).2 (by rwa [Real.rpow_natCast])
-    linarith
-
 /-- Approximate solutions of the Dirichlet problem for a finite datum `ν` and convex boundary data
 `g`. They have atomic data close to `ν`, and share the lower bound `g - φ`, where `φ` is continuous
 and vanishes on the frontier. -/
@@ -385,7 +348,9 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
         ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤)
           (thickening (1 / ((k : ℝ) + 1)) s) := by
   have hg' := hg.closure_of_continuousOn hgc
-  obtain ⟨φ, hφ, hφ0, hφle⟩ := exists_continuous_forall_neg_le μ hΩ hb (measure_ne_top ν univ)
+  obtain ⟨C, hC⟩ := μ.exists_forall_neg_le_mul_infDist_compl_rpow_of_mongeAmpereMeasure_le (diam Ω)
+    (measure_ne_top ν univ)
+  set φ : E → ℝ := fun x => C * infDist x Ωᶜ ^ (finrank ℝ E : ℝ)⁻¹
   refine ⟨φ, ?_⟩
   suffices H : ∀ k : ℕ, ∃ f : E → ℝ, ConvexOn ℝ (closure Ω) f ∧
       EqOn f g (frontier Ω) ∧ (∀ x ∈ Ω, g x - φ x ≤ f x) ∧
@@ -393,7 +358,10 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
       ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (f y : EReal) else ⊤)
         (thickening (1 / ((k : ℝ) + 1)) s) by
     choose F hF using H
-    exact ⟨F, hφ, hφ0, hF⟩
+    refine ⟨F, continuous_const.mul ((continuous_infDist_pt _).rpow_const fun _ =>
+      .inr (by positivity)), fun z hz => ?_, hF⟩
+    have hz' : z ∈ Ωᶜ := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
+    simp [φ, infDist_zero_of_mem hz', finrank_pos.ne']
   intro k
   obtain ⟨S, ρ, hS, hSΩ, hρ, hρν, hνρ⟩ :=
     (hb.isCompact_closure.totallyBounded.subset
@@ -405,8 +373,8 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
   obtain ⟨v, hv, hvc, hv0, hvρ, -⟩ := exists_mongeAmpereMeasure_eq_of_finite μ hΩ hg.1 hb
     (convexOn_const 0 hg.1.closure) continuousOn_const hS hSΩ hρ
   refine ⟨f, hf, hfg, fun x hx => ?_, hfρ ▸ hρν, fun s => hfρ ▸ hνρ s⟩
-  have h1 := hφle v (hv.subset subset_closure hg.1) hvc (fun z hz => (hv0 hz).ge)
-    (hvρ ▸ (measure_mono (subset_univ _)).trans hρν) x hx
+  have h1 : -v x ≤ φ x := hC Ω v hb le_rfl (hv.subset subset_closure hg.1) hvc
+    (fun z hz => (hv0 hz).ge) (hvρ ▸ (measure_mono (subset_univ _)).trans hρν) x (subset_closure hx)
   have h2 := hfle v hv hvc (fun z hz => (hv0 hz).le) hvρ.ge x (subset_closure hx)
   linarith
 

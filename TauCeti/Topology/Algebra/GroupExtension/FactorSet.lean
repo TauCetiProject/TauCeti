@@ -121,6 +121,10 @@ instance [T2Space M] [T2Space G] : T2Space α.Extension :=
 instance [LocallyCompactSpace M] [LocallyCompactSpace G] : LocallyCompactSpace α.Extension :=
   (homeomorphProd α).isClosedEmbedding.locallyCompactSpace
 
+instance [SecondCountableTopology M] [SecondCountableTopology G] :
+    SecondCountableTopology α.Extension :=
+  (homeomorphProd α).secondCountableTopology
+
 instance [CompactSpace M] [CompactSpace G] : CompactSpace α.Extension :=
   (homeomorphProd α).symm.compactSpace
 
