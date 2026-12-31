@@ -127,7 +127,7 @@ theorem eq_lift_iff {F : AlgebraicH1 S H → α} : F = lift f hf ↔ ∀ b, F (m
 end Lift
 
 /-- The base point of `H¹_alg(W, G(L))`, the class of the trivial algebraic 1-cocycle. -/
-noncomputable instance : One (AlgebraicH1 S H) := ⟨mk 1⟩
+noncomputable instance : One (AlgebraicH1 S H) := ⟨Quotient.mk _ 1⟩
 
 variable (S H) in
 @[simp]

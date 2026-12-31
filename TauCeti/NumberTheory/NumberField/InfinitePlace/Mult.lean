@@ -22,12 +22,7 @@ multiplicities above `v` add up to `m_v [L : K]`. Neither formula needs `K` or `
 field, so both apply to the archimedean absolute values of any field with a finite extension, for
 instance in the base extension of a family of places satisfying the product formula.
 
-The identities extend to an arbitrary field extension when the fibre above `v` is finite.
-A nonempty finite fibre forces the extension to be finite. For an infinite extension with
-empty fibre the norm is one by definition, and the finrank is zero.
-
-For a finite extension both formulas come from the complex embeddings of `L`.
-An infinite place `w` is induced by exactly
+Both formulas come from the complex embeddings of `L`. An infinite place `w` is induced by exactly
 `m_w` complex embeddings, its embedding and the conjugate one
 (`NumberField.InfinitePlace.setOf_mk_eq`), and `w` lies over `v` exactly when these restrict to an
 embedding inducing `v`, that is, to the embedding `σ` of `v` or to its conjugate. Over each of
@@ -47,8 +42,6 @@ The same grouping applies to the complex embeddings of a single number field: an
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
 * `NumberField.InfinitePlace.mult_smul`: `m_{σ • w} = m_w` for `σ` in `Aut(L/K)`.
 * `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
-* `NumberField.InfinitePlace.finiteDimensional_of_finite_placesOver`: a finite nonempty fibre
-  forces the field extension to be finite.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
@@ -117,55 +110,13 @@ theorem setOf_mk_comp_algebraMap_eq (v : InfinitePlace K) :
   ext τ
   simp [liesOver_iff_comap_eq, comap_mk]
 
-/-- If an infinite place extends in finitely many ways and extends at least once,
-the field extension is finite. A chosen complex embedding of `L` extends to its
-algebraic closure, so all the embeddings counted by the separable degree give
-distinct complex embeddings above `v`. -/
-theorem finiteDimensional_of_finite_placesOver {v : InfinitePlace K}
-    (hf : (v.placesOver L).Finite) (hne : (v.placesOver L).Nonempty) :
-    FiniteDimensional K L := by
-  obtain ⟨w, hw⟩ := hne
-  have : CharZero K := v.embedding.charZero
-  let : Algebra L ℂ := w.embedding.toAlgebra
-  let e : AlgebraicClosure L →ₐ[L] ℂ := IsAlgClosed.lift
-  have h : {τ : L →+* ℂ | mk (τ.comp (algebraMap K L)) = v}.Finite := by
-    rw [setOf_mk_comp_algebraMap_eq]
-    exact hf.biUnion fun u _ ↦ u.finite_setOf_mk_eq
-  have : Finite (Field.Emb K L) := by
-    apply Set.finite_univ_iff.mp
-    refine h.of_injOn (f := fun σ : Field.Emb K L ↦
-      (e : AlgebraicClosure L →+* ℂ).comp σ) ?_ ?_
-    · intro σ _
-      have hσ : ((e : AlgebraicClosure L →+* ℂ).comp σ).comp (algebraMap K L) =
-          w.embedding.comp (algebraMap K L) := by
-        ext x
-        simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, σ.commutes,
-          IsScalarTower.algebraMap_apply K L (AlgebraicClosure L), e.commutes,
-          w.embedding.algebraMap_toAlgebra]
-      rw [Set.mem_ofPred, hσ, ← comap_mk, mk_embedding]
-      exact liesOver_iff_comap_eq.mp (mem_placesOver.mp hw)
-    · exact fun σ _ τ _ hστ ↦ AlgHom.ext fun x ↦ e.injective (RingHom.congr_fun hστ x)
-  have hpos : 0 < Field.finSepDegree K L := Nat.card_pos
-  have : Algebra.IsAlgebraic K L := by
-    by_contra hn
-    have := Algebra.transcendental_iff_not_isAlgebraic.mpr hn
-    exact hpos.ne' (Field.finSepDegree_eq_zero_of_transcendental K L)
-  rw [Field.finSepDegree_eq_finrank_of_isSeparable] at hpos
-  exact Module.finite_of_finrank_pos hpos
-
-/-- **The norm at an infinite place.** For a field extension `L / K`, an infinite place
-`v` of `K` with finite fibre, and `y ∈ L`, the product over the infinite places `w ∣ v` of
+/-- **The norm at an infinite place.** For a finite extension `L / K` of arbitrary fields, an
+infinite place `v` of `K` and `y ∈ L`, the product over the infinite places `w ∣ v` of
 `w(y) ^ m_w` is `v(N_{L/K} y) ^ m_v`, where `m` denotes the multiplicity of a place (two for a
 complex place and one for a real one). -/
-theorem prod_placesOver_pow_mult_eq_apply_norm (v : InfinitePlace K)
+theorem prod_placesOver_pow_mult_eq_apply_norm [FiniteDimensional K L] (v : InfinitePlace K)
     [Fintype (v.placesOver L)] (y : L) :
     ∏ w ∈ (v.placesOver L).toFinset, w y ^ w.mult = v (Algebra.norm K y) ^ v.mult := by
-  by_cases h : FiniteDimensional K L
-  case neg =>
-    have hempty : v.placesOver L = ∅ := Set.not_nonempty_iff_eq_empty.mp fun hne ↦
-      h (finiteDimensional_of_finite_placesOver (Set.toFinite _) hne)
-    rw [Set.toFinset_eq_empty.mpr hempty, Finset.prod_empty,
-      Algebra.norm_eq_one_of_not_module_finite h, map_one, one_pow]
   have : CharZero K := v.embedding.charZero
   have hfin (σ : K →+* ℂ) := ComplexEmbedding.finite_setOf_comp_algebraMap_eq L σ
   -- Over each embedding `σ` of `K`, the norms of the embeddings above it multiply to `‖σ (N y)‖`.
@@ -180,20 +131,19 @@ theorem prod_placesOver_pow_mult_eq_apply_norm (v : InfinitePlace K)
     ← finprod_mem_congr rfl fun w _ ↦ finprod_mem_setOf_mk_eq_norm_apply w y,
     ← finprod_mem_biUnion (t := fun w ↦ {τ : L →+* ℂ | mk τ = w})
       (Set.pairwiseDisjoint_fiber mk _) (finite_placesOver v) fun w _ ↦
-        w.finite_setOf_mk_eq,
+        setOf_mk_eq w ▸ Set.toFinite _,
     ← setOf_mk_comp_algebraMap_eq, ← finprod_mem_setOf_mk_eq_norm_apply v,
     ← finprod_mem_congr rfl fun σ _ ↦ hnorm σ,
     ← finprod_mem_biUnion (t := fun σ ↦ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ})
-      (Set.pairwiseDisjoint_fiber _ _)
-        v.finite_setOf_mk_eq fun σ _ ↦ hfin σ]
+      (Set.pairwiseDisjoint_fiber _ _) (setOf_mk_eq v ▸ Set.toFinite _) fun σ _ ↦ hfin σ]
   congr 1
   ext τ
   simp
 
 variable (L) in
-/-- When the fibre above an infinite place `v` of `K` is finite, the multiplicities in it
-sum to the multiplicity of `v` times the finrank of `L` over `K`. -/
-theorem sum_mult_eq_mult_mul_finrank (v : InfinitePlace K)
+/-- The multiplicities of the infinite places of `L` above an infinite place `v` of `K` add up to
+the multiplicity of `v` times `[L : K]`. -/
+theorem sum_mult_eq_mult_mul_finrank [FiniteDimensional K L] (v : InfinitePlace K)
     [Fintype (v.placesOver L)] :
     ∑ w ∈ (v.placesOver L).toFinset, w.mult = v.mult * finrank K L := by
   -- Evaluate the norm formula at `2`, where every infinite place takes the value `2`.

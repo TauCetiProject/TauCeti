@@ -29,8 +29,8 @@ every infinite place takes the value `2` at `2`, the exponent is `t = log₂ (v 
 For a field extension `L / K`, raising an infinite place `w` of `L` above `v₀` to the same power
 `t` gives an absolute value `AbsoluteValue.archExtension hv w` of `L` above `v`. These are all the
 absolute values of `L` above `v` (`AbsoluteValue.exists_archExtension_eq`), each obtained from
-exactly one `w` (`AbsoluteValue.archExtension_injective`). When the fibre over `v₀` is finite,
-raising the norm formula at that infinite place
+exactly one `w` (`AbsoluteValue.archExtension_injective`). When `L / K` is finite, raising the
+norm formula at the infinite place `v₀`
 (`NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`) to the power `t` gives the
 norm formula at `v`:
 
@@ -221,10 +221,12 @@ theorem exists_archExtension_eq (hv : ¬ IsNonarchimedean v) (u : AbsoluteValue 
   refine ⟨u.infinitePlace hu, liesOver_infinitePlace hv hu, AbsoluteValue.ext fun y ↦ ?_⟩
   rw [archExtension_apply, ← h2, ← apply_eq_infinitePlace_rpow]
 
-/-- **The norm formula at an archimedean absolute value.** For a field extension `L / K`,
-an archimedean absolute value `v` of `K` with finite fibre over its infinite place `v₀`,
-and `y ∈ L`, the product of `(archExtension hv w y) ^ m_w` over the infinite places `w ∣ v₀`
-is `v (N_{L/K} y) ^ m_{v₀}`, where `m` denotes the multiplicity of an infinite place. -/
+variable [FiniteDimensional K L]
+
+/-- **The norm formula at an archimedean absolute value.** For a finite extension `L / K`, an
+archimedean absolute value `v` of `K` with infinite place `v₀` and `y ∈ L`, the product over the
+infinite places `w ∣ v₀` of `L` of `(archExtension hv w y) ^ m_w` is `v (N_{L/K} y) ^ m_{v₀}`,
+where `m` denotes the multiplicity of an infinite place. -/
 theorem prod_archExtension_pow_mult (hv : ¬ IsNonarchimedean v)
     [Fintype ((v.infinitePlace hv).placesOver L)] (y : L) :
     ∏ w ∈ ((v.infinitePlace hv).placesOver L).toFinset, archExtension hv w y ^ w.mult =

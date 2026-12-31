@@ -292,8 +292,8 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
     .of_injective_continuous (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
       hE.continuous
   let z (p : Unit × ℤ) : Subalgebra.center S (S ⊗[K] Û) :=
-    ⟨1 ⊗ₜ (ψ (CompletedDifferential.coeff p ξ) : Û), Subalgebra.mem_center_iff.2 <|
-      Subalgebra.mem_center_iff.1 <| Algebra.TensorProduct.tmul_mem_center (one_mem _)
+    ⟨1 ⊗ₜ (ψ (CompletedDifferential.coeff p ξ) : Û),
+      Algebra.TensorProduct.tmul_mem_center_baseChange 1
         (ψ (CompletedDifferential.coeff p ξ)).property⟩
   refine .of_hasSum (fun g ↦ hE.continuous_iff.2 ?_)
     (δ := fun p ↦ z p • derivationLieAlgebra.baseChange S (λ₀ • D[p]))

@@ -60,6 +60,7 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenExtDerivₗ_eq_add_smul`: `d_t = d + t ε_f` as linear maps.
 * `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`, `TauCeti.wittenExtDerivₗ_wittenExtDerivₗ`:
   `d_t ∘ d_t = 0`.
+* `TauCeti.wittenExtDerivₗ_eq_zero_of_finrank_le`: `d_t` vanishes from the top degree on.
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
@@ -244,6 +245,12 @@ theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
   funext x
   ext v
   rw [wittenExtDerivₗ_apply, zero_mul, add_zero, mextDerivₗ_apply]
+
+/-- **The Witten differential vanishes from the top degree on**: `d_t = 0` on `k`-forms when `k` is
+at least the dimension of the model space, since there are no nonzero `(k + 1)`-forms. -/
+theorem wittenExtDerivₗ_eq_zero_of_finrank_le [FiniteDimensional ℝ E]
+    (hk : Module.finrank ℝ E ≤ k) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) : wittenExtDerivₗ f t k = 0 :=
+  LinearMap.ext fun _ ↦ SmoothForm.eq_zero_of_finrank_lt (Nat.lt_succ_of_le hk) _
 
 /-- **The Witten differential squares to zero.** -/
 @[simp]

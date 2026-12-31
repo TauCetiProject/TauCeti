@@ -41,7 +41,9 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
   preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
-  distinguishes coordinate morphisms whose target is flat over the ground ring.
+  distinguishes coordinate morphisms whose target is flat over the ground ring;
+  `CommHopfAlgCat.baseChangeMap_injective_hom_of_injective_includeRight` is the form without
+  flatness.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
 * `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso`:
@@ -129,18 +131,26 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
 
-/-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
-whose target is flat over the ground ring. In particular this applies to field extensions. -/
-theorem baseChangeMap_injective_hom {H L : _root_.CommHopfAlgCat.{v} k} [Module.Flat k L]
-    (hK : Function.Injective (algebraMap k K)) :
+/-- Scalar extension distinguishes coordinate morphisms to `L` if the map `L → K ⊗[k] L` is
+injective. -/
+theorem baseChangeMap_injective_hom_of_injective_includeRight {H L : _root_.CommHopfAlgCat.{v} k}
+    (hL : Function.Injective (Algebra.TensorProduct.includeRight : L →ₐ[k] K ⊗[k] L)) :
     Function.Injective (baseChangeMap (K := K) (H := H) (L := L)) := by
   intro f g h
   apply _root_.CommHopfAlgCat.hom_ext
   ext x
-  apply Algebra.TensorProduct.includeRight_injective hK
+  apply hL
   have hx := congrArg (fun φ => φ.hom (1 ⊗ₜ[k] x)) h
   rw [baseChangeMap_apply_tmul, baseChangeMap_apply_tmul] at hx
   exact hx
+
+/-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
+whose target is flat over the ground ring. In particular this applies to field extensions. -/
+theorem baseChangeMap_injective_hom {H L : _root_.CommHopfAlgCat.{v} k} [Module.Flat k L]
+    (hK : Function.Injective (algebraMap k K)) :
+    Function.Injective (baseChangeMap (K := K) (H := H) (L := L)) :=
+  baseChangeMap_injective_hom_of_injective_includeRight
+    (Algebra.TensorProduct.includeRight_injective hK)
 
 /-- Scalar extension preserves the trivial morphism, the unit composed with the counit. -/
 @[simp]

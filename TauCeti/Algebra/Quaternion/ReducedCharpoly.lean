@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import Mathlib.FieldTheory.Minpoly.Field
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.Algebra.Quaternion.CentralSimple
 
 /-!
@@ -213,10 +214,7 @@ theorem isConj_iff_reducedCharpoly_eq [IsDomain ℍ[F,c₁,c₂,c₃]] {x y : �
   · -- otherwise `y = star x` is central, and then `star x = x`
     push Not at hz
     obtain rfl : y = star x := by simpa [sub_eq_zero] using hz 1
-    have hc₃ : c₃ ≠ 0 := by
-      rintro rfl
-      have := han (⟨0, 0, 1, 0⟩ : ℍ[F,c₁,c₂,0]) (by simp [normForm_apply_coordinates])
-      simpa using congrArg imJ this
+    have hc₃ := TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain c₁ c₂ c₃
     have hx := TauCeti.QuaternionAlgebra.star_eq_self_of_mem_center (IsRegular.of_ne_zero hc₃).left
       (Subalgebra.mem_center_iff.2 fun z ↦ (sub_eq_zero.1 (hz z)).symm)
     rw [star_star] at hx

@@ -44,7 +44,10 @@ of such cylinders.
   (`TauCeti.SymplecticForm.exists_tendsto_zero_forall_mem_connectingCylinderSet_iff`).
 * **Continuity.** Corrections `ξ_R` with this uniqueness property give glued cylinders `G_R` that
   depend continuously on `R` in the compact-open topology
-  (`TauCeti.SymplecticForm.continuousOn_of_forall_mem_connectingCylinderSet_iff`).
+  (`TauCeti.SymplecticForm.continuousOn_of_forall_mem_connectingCylinderSet_iff`). If the `ξ_R` tend
+  to zero, the `G_R` converge to `v`, and their translates by `-2 R` to `u`
+  (`TauCeti.SymplecticForm.`
+  `exists_continuousOn_tendstoLocallyUniformly_of_forall_mem_connectingCylinderSet_iff`).
 * **The end.** For regular rigid `u` and `v` there is such a continuous family `G_R`. As
   `R → ∞` the `G_R` converge to `v` and their translates by `-2 R` converge to `u`, and they leave
   every compact subset of the space of continuation cylinders from `x₀` to `x₁`
@@ -253,6 +256,44 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
   have hηξ : η = ξ R' := ((hξ R' hR').2.2 η hη0 hηr).1
     (mem_connectingCylinderSet_of_mem_floerCylinderSet hcyl hH hHper hJ hK hJt hx hu hv hq hqt hf)
   rwa [hηξ, ← funext (hG R' hR')] at hlim
+
+omit hJper in
+/-- **The family of glued cylinders.** Under the assumptions of
+`TauCeti.SymplecticForm.continuousOn_of_forall_mem_connectingCylinderSet_iff`, let the corrections
+`ξ_R` tend to zero as `R → ∞`. Then the glued cylinders `G_R = (w_R + ξ_R)(s + R, t)` are continuous
+maps, which for `R > R₀` are continuation cylinders in `K` from `x₀` to `x₁` and depend continuously
+on `R` in the compact-open topology. As `R → ∞`, the `G_R` converge to `v` and the maps
+`(s, t) ↦ G_R(s - 2 R, t)` to `u`, locally uniformly. -/
+theorem exists_continuousOn_tendstoLocallyUniformly_of_forall_mem_connectingCylinderSet_iff
+    (hq : 2 < q) (hqt : q ≠ ∞)
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (Hp t) (x₁ t)) t)
+    {zu : ℝ × ℝ} {lu : V →L[ℝ] ℝ} {r R₀ : ℝ} {ξ : ℝ → CylinderSobolev.W1p V q}
+    (hξ0 : Tendsto ξ atTop (𝓝 0))
+    (hξ : ∀ R > R₀, pointConstraint q (zu - (R, 0)) lu (ξ R) = 0 ∧ ‖ξ R‖ ≤ r ∧
+      ∀ η : CylinderSobolev.W1p V q, pointConstraint q (zu - (R, 0)) lu η = 0 → ‖η‖ ≤ r →
+        ((fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
+          ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁ ↔ η = ξ R)) :
+    ∃ G : ℝ → C(ℝ × ℝ, V),
+      (∀ R z, G R z = preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0))) ∧
+      ContinuousOn G (Ioi R₀) ∧
+      (∀ R > R₀, ⇑(G R) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁) ∧
+      TendstoLocallyUniformly (fun (R : ℝ) (z : ℝ × ℝ) ↦ G R (z - (2 * R, 0))) u atTop ∧
+      TendstoLocallyUniformly (fun R ↦ ⇑(G R)) v atTop := by
+  have hw := (contDiff_uncurry_preglue_of_mem_connectingCylinderSet (hcyl.contDiff_endData_neg hJ
+    hH).2 hx (mem_connectingCylinderSet_comp_snd_iff.2 hu) hv).continuous
+  let G : ℝ → C(ℝ × ℝ, V) := fun R ↦
+    ⟨fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0)),
+      ((hw.comp (Continuous.prodMk_right R)).add (continuousValue q (ξ R)).continuous).comp
+        (continuous_add_const _)⟩
+  have hG (R : ℝ) (z : ℝ × ℝ) :
+      G R z = preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0)) := rfl
+  refine ⟨G, hG, continuousOn_of_forall_mem_connectingCylinderSet_iff hcyl hH hHper hJ hK hJt hx hu
+    hv hq hqt hx₀ hx₁ hξ fun R _ ↦ hG R,
+    fun R hR ↦ ((hξ R hR).2.2 _ (hξ R hR).1 (hξ R hR).2.1).2 rfl,
+    (tendstoLocallyUniformly_preglue_add_continuousValue_sub (x := x) (v := v) hξ0).congr
+      fun R z ↦ ?_, tendstoLocallyUniformly_preglue_add_continuousValue_add hξ0⟩
+  rw [hG, show z - (2 * R, 0) + (R, 0) = z - (R, 0) by ext <;> simp; ring]
 
 end Weak
 
@@ -517,37 +558,25 @@ theorem exists_continuousOn_connectingCylinderSpace_tendstoLocallyUniformly
   obtain ⟨r, -, R₀, ξ, hξ0, hξ⟩ := exists_tendsto_zero_forall_mem_connectingCylinderSet_iff hcyl hH
     hHper hJ hJper hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hq hqt hK hJt hK₀ hK₀K hu hv hsu hku hbv
     (zu := zu) (lu := innerSL ℝ (fderiv ℝ u zu (1, 0))) (by simpa using hzu)
-  have hw := (contDiff_uncurry_preglue_of_mem_connectingCylinderSet (hcyl.contDiff_endData_neg hJ
-    hH).2 hx (mem_connectingCylinderSet_comp_snd_iff.2 hu) hv).continuous
-  let G : ℝ → C(ℝ × ℝ, V) := fun R ↦
-    ⟨fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0)),
-      ((hw.comp (Continuous.prodMk_right R)).add (continuousValue q (ξ R)).continuous).comp
-        (continuous_add_const _)⟩
-  have hG (R : ℝ) (z : ℝ × ℝ) :
-      G R z = preglue x u v R (z + (R, 0)) + continuousValue q (ξ R) (z + (R, 0)) := rfl
-  have hGv : TendstoLocallyUniformly (fun R ↦ ⇑(G R)) v atTop :=
-    tendstoLocallyUniformly_preglue_add_continuousValue_add hξ0
-  refine ⟨R₀, G, continuousOn_of_forall_mem_connectingCylinderSet_iff hcyl hH hHper hJ hK hJt hx
-    (hu.mono hsub) hv' hq hqt hx₀ hx₁ hξ fun R _ ↦ hG R,
-    fun R hR ↦ mem_connectingCylinderSpace.2 (((hξ R hR).2.2 _ (hξ R hR).1 (hξ R hR).2.1).2 rfl),
-    ?_, hGv, fun C hCs hC ↦ ?_⟩
-  · refine (tendstoLocallyUniformly_preglue_add_continuousValue_sub (x := x) (v := v) hξ0).congr
-      fun R z ↦ ?_
-    rw [hG, show z - (2 * R, 0) + (R, 0) = z - (R, 0) by ext <;> simp; ring]
-  · -- A limit point of the family in `C` would be `v`, which starts at `x` and not at `x₀`.
-    by_contra hcon
-    let v' : C(ℝ × ℝ, V) := ⟨v, (contDiff_of_mem_floerCylinderSet (n := 0) hvE).continuous⟩
-    have hvC : v' ∈ C := hC.isClosed.mem_of_frequently_of_tendsto
-      (by simpa [Filter.Frequently] using hcon)
-      (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 hGv)
-    have hx₀x : x₀ = x := funext fun t ↦ tendsto_nhds_unique
-      ((mem_connectingCylinderSet.1 (mem_connectingCylinderSpace.1 (hCs hvC))).2.1.tendsto_at t)
-      (hvm.tendsto_at t)
-    obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
-    exact (hu.hamiltonianAction_lt (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper)
-      (hJm.of_le (by simp)) hK₀
-      (hcyl.tames_almostComplex_neg fun z y hy ↦ hJt z y (hsub hy)) hx₀ hx hnu).ne
-        (congrArg _ hx₀x)
+  obtain ⟨G, -, hGc, hGmem, hGu, hGv⟩ :=
+    exists_continuousOn_tendstoLocallyUniformly_of_forall_mem_connectingCylinderSet_iff hcyl hH
+      hHper hJ hK hJt hx (hu.mono hsub) hv' hq hqt hx₀ hx₁ hξ0 hξ
+  refine ⟨R₀, G, hGc, fun R hR ↦ mem_connectingCylinderSpace.2 (hGmem R hR), hGu, hGv,
+    fun C hCs hC ↦ ?_⟩
+  -- A limit point of the family in `C` would be `v`, which starts at `x` and not at `x₀`.
+  by_contra hcon
+  let v' : C(ℝ × ℝ, V) := ⟨v, (contDiff_of_mem_floerCylinderSet (n := 0) hvE).continuous⟩
+  have hvC : v' ∈ C := hC.isClosed.mem_of_frequently_of_tendsto
+    (by simpa [Filter.Frequently] using hcon)
+    (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 hGv)
+  have hx₀x : x₀ = x := funext fun t ↦ tendsto_nhds_unique
+    ((mem_connectingCylinderSet.1 (mem_connectingCylinderSpace.1 (hCs hvC))).2.1.tendsto_at t)
+    (hvm.tendsto_at t)
+  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
+  exact (hu.hamiltonianAction_lt (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper)
+    (hJm.of_le (by simp)) hK₀
+    (hcyl.tames_almostComplex_neg fun z y hy ↦ hJt z y (hsub hy)) hx₀ hx hnu).ne
+      (congrArg _ hx₀x)
 
 end Family
 

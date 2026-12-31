@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 public import TauCeti.Probability.Distributions.Stable.Basic
-import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Distributions.Stable.Laplace
 import TauCeti.Probability.Distributions.Stable.Support
 

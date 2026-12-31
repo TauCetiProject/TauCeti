@@ -705,6 +705,16 @@ private noncomputable def rowZeroShortComplexXSplitting (n : ℕ) :
           simp [dropRowZero_f_succ]
         · simp [dropRowZero_f_succ] }
 
+/-- If row zero vanishes, the degreewise splitting identifies the total with the
+shifted total of the remaining rows. -/
+lemma isIso_dropRowZero (h : ∀ p, IsZero ((K.X p).X 0)) : IsIso (dropRowZero K) := by
+  apply +allowSynthFailures HomologicalComplex.Hom.isIso_of_components
+  intro n
+  let s := rowZeroShortComplexXSplitting K n
+  refine ⟨s.s, ?_, s.s_g⟩
+  have hr : s.r = 0 := (h n).eq_of_tgt _ _
+  simpa only [hr, zero_comp, zero_add] using s.id
+
 end HasZeroObject
 
 variable {K} {L : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L)

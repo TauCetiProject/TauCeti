@@ -105,7 +105,7 @@ private theorem piCoordinateMap_includeFactor_single (k : κ) (χ : G k) (a : R)
     (piCoordinateMap R e).hom ((_root_.CommHopfAlgCat.includeFactor.{u, v} R
       (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single χ a)) =
       _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) a :=
-  (_root_.CommHopfAlgCat.iteratedTensorProductDesc_includeFactor_apply R _ _ k _).trans
+  (_root_.CommHopfAlgCat.includeFactor_iteratedTensorProductDesc_apply R _ _ k _).trans
     (coordinateMap_single R _ χ a)
 
 private theorem piCoordinateMap_prod_includeFactor_single {κ : Type*} [Fintype κ] [DecidableEq κ]

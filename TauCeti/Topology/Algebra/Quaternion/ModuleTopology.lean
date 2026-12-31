@@ -15,6 +15,8 @@ import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 # The module topology on quaternion algebras
 
 For a topological commutative ring `R`, equip `Q = ℍ[R,a,b,c]` with the module topology.
+Then `Q` is a topological ring, and it is Hausdorff, locally compact or second countable when `R`
+is.
 Scalars embed topologically in `Q`, and coefficient change inherits continuity, openness
 and the embedding property from the map of scalars.
 
@@ -48,6 +50,23 @@ theorem isHomeomorph_equivTuple : IsHomeomorph (equivTuple a b c) := by
   simpa only [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology, coe_linearEquivTuple]
     using (linearEquivTuple a b c).toContinuousLinearEquivOfIsModuleTopology.isHomeomorph
 
+/-- A quaternion algebra with the module topology is a topological ring. -/
+instance isTopologicalRing : IsTopologicalRing ℍ[R,a,b,c] :=
+  IsModuleTopology.isTopologicalRing R ℍ[R,a,b,c]
+
+/-- A quaternion algebra over a Hausdorff ring is Hausdorff. -/
+instance t2Space [T2Space R] : T2Space ℍ[R,a,b,c] :=
+  TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
+
+/-- A quaternion algebra over a locally compact ring is locally compact. -/
+instance locallyCompactSpace [LocallyCompactSpace R] : LocallyCompactSpace ℍ[R,a,b,c] :=
+  TauCeti.ModuleTopology.locallyCompactSpace (basisOneIJK a b c)
+
+/-- A quaternion algebra over a second countable ring is second countable. -/
+instance secondCountableTopology [SecondCountableTopology R] :
+    SecondCountableTopology ℍ[R,a,b,c] :=
+  TauCeti.ModuleTopology.secondCountableTopology (basisOneIJK a b c)
+
 /-- The scalar inclusion is a topological embedding for the module topology. -/
 @[fun_prop]
 theorem isEmbedding_algebraMap : IsEmbedding (algebraMap R ℍ[R,a,b,c]) := by
@@ -58,17 +77,14 @@ theorem isEmbedding_algebraMap : IsEmbedding (algebraMap R ℍ[R,a,b,c]) := by
 /-- Over a Hausdorff base the scalar quaternions form a closed copy of the base ring. -/
 @[fun_prop]
 theorem isClosedEmbedding_algebraMap [T2Space R] :
-    IsClosedEmbedding (algebraMap R ℍ[R,a,b,c]) := by
-  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
-  exact Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
+    IsClosedEmbedding (algebraMap R ℍ[R,a,b,c]) :=
+  Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
     (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
     (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
 
 /-- The unit group of a quaternion algebra over a σ-compact Hausdorff ring is σ-compact. -/
 instance sigmaCompactSpace_units [T2Space R] [SigmaCompactSpace R] :
     SigmaCompactSpace ℍ[R,a,b,c]ˣ := by
-  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
-  have := IsModuleTopology.isTopologicalRing R ℍ[R,a,b,c]
   have := TauCeti.ModuleTopology.sigmaCompactSpace (basisOneIJK a b c)
   infer_instance
 
