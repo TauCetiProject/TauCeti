@@ -186,10 +186,14 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInne
   refine ⟨fun h ↦ h _ hmem, fun h f hf ↦ ?_⟩
   rw [← toLp_mem_polyClosure_iff hf]
   suffices hi : ContinuousMap.toLp 2 μ ℂ (star coordinate) ∈ (polyToLp μ).rangeClosure by
-    rw [Submodule.eq_top_of_laurent_monomials_mem _ (polyToLp μ).isClosed_rangeClosure
+    rw [Submodule.eq_top_of_laurent_monomials_mem _ ENNReal.ofNat_ne_top
+      (polyToLp μ).isClosed_rangeClosure
       (fun k n ↦ by
         simpa only [map_pow, aeval_X] using toLp_star_coordinate_pow_mul_mem hi k (X ^ n))]
     trivial
+  have heq : ContinuousMap.toLp 2 μ ℂ (star coordinate) = hmem.toLp (star coordinate) :=
+    Lp.ext ((ContinuousMap.coeFn_toLp μ (star coordinate)).trans hmem.coeFn_toLp.symm)
+  rw [heq]
   exact (toLp_mem_polyClosure_iff hmem).2 h
 
 /-! ## The Kolmogorov–Krein theorem -/
