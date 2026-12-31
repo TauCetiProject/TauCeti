@@ -35,6 +35,8 @@ still decreasing.
   `w i.castSucc = w i.succ` exactly for `i ∈ S`.
 * `Fin.mul_sub_le_sub_of_le_sub_succ`: adjacent drops of at least `d` add up to a drop of at least
   `d (b - a)` from `a` to `b`.
+* `Fin.mul_add_le_of_forall_add_succ_le`: the form for a nonpositive bound `c`, with the constant
+  `n * c` for all pairs of positions.
 * `Antitone.exists_antitone_sub_indicator_Iio`: a step function can be split off a decreasing
   function with a large total drop.
 -/
@@ -83,6 +85,17 @@ theorem mul_sub_le_sub_of_le_sub_succ {α : Type*} [CommRing α] [LinearOrder α
       linarith
   have := hg hab
   linarith
+
+/-- If `c + b i.succ ≤ b i.castSucc` for every `i`, with `c ≤ 0`, then `n * c + b l ≤ b i` for
+`i ≤ l`. -/
+theorem mul_add_le_of_forall_add_succ_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsStrictOrderedRing α] {n : ℕ} {b : Fin (n + 1) → α} {c : α} (hc : c ≤ 0)
+    (h : ∀ i : Fin n, c + b i.succ ≤ b i.castSucc) {i l : Fin (n + 1)} (hil : i ≤ l) :
+    n * c + b l ≤ b i := by
+  have h₁ := mul_sub_le_sub_of_le_sub_succ (fun i ↦ le_sub_iff_add_le.2 (h i)) hil
+  have h₂ : ((l : ℕ) : α) - (i : ℕ) ≤ n :=
+    (sub_le_self _ (Nat.cast_nonneg _)).trans (Nat.cast_le.2 l.is_le)
+  linarith [mul_le_mul_of_nonpos_left h₂ hc]
 
 end Fin
 

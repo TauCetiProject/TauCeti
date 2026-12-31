@@ -275,6 +275,15 @@ theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
   simp only [Complex.coe_smul] at h
   exact h
 
+/-- The chiral Dirac operator maps the zero section to zero. -/
+@[simp]
+theorem halfSpinorDiracOperator_zero (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (x : B) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov 0 x = 0 := by
+  rw [halfSpinorDiracOperator_def]
+  exact CovariantDerivative.diracOperator_zero _ _ x
+
 /-- **Changing the determinant connection by an imaginary one-form.** For a real one-form `θ` on
 `B`, translate the circle connection `A'` by the pullback of the `u(1)`-valued one-form
 `i θ = θ ξ`, `ξ` the generator of `t ↦ exp (i t)`; this changes the connection on the determinant

@@ -66,6 +66,9 @@ how a strict inequality between two ratios is separated by a rational number.
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
 * `ENNReal.iSup_mul_iSup_of_monotone`: `(⨆ i, f i) * ⨆ i, g i = ⨆ i, f i * g i` for families
   `f` and `g` monotone on a common directed preorder.
+* `ENNReal.exists_ge_one_forall_mem_Icc_of_le_mul_of_le`: combining a lower bound
+  `ofReal (g i) ≤ ofReal C₁ * Z i` with an upper bound `Z i ≤ ofReal (C₂ * g i)` for nonnegative `g`
+  into a two-sided bound with constant `C ≥ 1`.
 
 ## References
 
@@ -390,5 +393,23 @@ theorem iSup_mul_iSup_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι
   refine iSup₂_le fun j i ↦ ?_
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
   exact le_iSup_of_le k (mul_le_mul' (hf hik) (hg hjk))
+
+/-- Combine a lower bound `ofReal (g i) ≤ ofReal C₁ * Z i` and an upper bound
+`Z i ≤ ofReal (C₂ * g i)` for nonnegative `g` into a two-sided bound with constant `C ≥ 1`. -/
+theorem exists_ge_one_forall_mem_Icc_of_le_mul_of_le {ι : Type*} {Z : ι → ℝ≥0∞} {g : ι → ℝ}
+    (hg : ∀ i, 0 ≤ g i) {C₁ C₂ : ℝ}
+    (hlow : ∀ i, ENNReal.ofReal (g i) ≤ ENNReal.ofReal C₁ * Z i)
+    (hup : ∀ i, Z i ≤ ENNReal.ofReal (C₂ * g i)) :
+    ∃ C ≥ 1, ∀ i,
+      Z i ∈ Set.Icc (ENNReal.ofReal (C⁻¹ * g i)) (ENNReal.ofReal (C * g i)) := by
+  let C := max 1 (max C₁ C₂)
+  have hC : 1 ≤ C := le_max_left _ _
+  have hC₀ : 0 < C := one_pos.trans_le hC
+  refine ⟨C, hC, fun i ↦ ⟨?_, (hup i).trans (ENNReal.ofReal_le_ofReal ?_)⟩⟩
+  · rw [ENNReal.ofReal_mul (inv_pos.2 hC₀).le, ENNReal.ofReal_inv_of_pos hC₀,
+      ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 hC₀).ne' ENNReal.ofReal_ne_top]
+    refine (hlow i).trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
+    exact (le_max_left _ _).trans (le_max_right _ _)
+  · exact mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_right _ _)) (hg i)
 
 end ENNReal

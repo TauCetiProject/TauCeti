@@ -38,6 +38,8 @@ Bernstein's notes onto `V^U`.
 
 ## Main results
 
+* `Representation.exists_le_mem_invariants`: every vector of a smooth representation is fixed by an
+  arbitrarily small compact open subgroup of invertible pro-order, if these form a basis at `1`.
 * `Representation.smoothAverage_apply_of_le`, `Representation.smoothAverage_apply_eq_relNorm`:
   `e_K v = [K : H]⁻¹ • ∑_{q ∈ K ⧸ H} σ q v = [K : H]⁻¹ • relNorm σ H v` for every open subgroup `H`
   fixing `v`.
@@ -114,6 +116,17 @@ theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : T
   have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
   have ⟨K, ⟨hK, hKA⟩, hKW⟩ := hA.exists_openSubgroup_le hU₀ W
   ⟨K, hK, hKA, fun _ hk ↦ mem_stabilizer.1 (hW (hKW hk))⟩
+
+/-- **Every vector of a smooth representation has a level.** If the compact open subgroups of
+invertible pro-order form a basis at `1`, then each vector of a smooth representation is fixed by
+one of them, and this subgroup can be taken inside a given open subgroup `U`. -/
+theorem exists_le_mem_invariants {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
+    [AddCommGroup V] [Module A V] (ρ : Representation A G V) [ρ.IsSmooth]
+    (hG : TauCeti.HasCofinalUnitProOrder A G) (U : OpenSubgroup G) (v : V) :
+    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ TauCeti.HasUnitProOrder A K ∧ K ≤ U ∧
+      v ∈ invariants (ρ.comp (K : Subgroup G).subtype) := by
+  obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (U ⊓ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩)
+  exact ⟨K, hKc, hKu, hK.trans inf_le_left, fun k ↦ mem_stabilizer.1 (hK k.property).2⟩
 
 section Compact
 
