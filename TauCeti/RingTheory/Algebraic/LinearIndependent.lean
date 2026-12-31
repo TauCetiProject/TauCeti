@@ -10,9 +10,8 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
--- Proof-only: the rank of the span of a linearly independent family and rank under localization.
+-- Proof-only: the rank of the span of a linearly independent family.
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Localization
 -- Proof-only: products of linearly independent families in a tower, and powers below the degree.
 import Mathlib.RingTheory.AlgebraTower
 import Mathlib.RingTheory.PowerBasis
@@ -20,9 +19,7 @@ import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.FiniteType
 -- Proof-only: integral multiples of algebraic elements and finiteness of `R[x]` for integral `x`.
 import Mathlib.RingTheory.Algebraic.Integral
--- Proof-only: `IsFractionRing ℤ ℚ`, triple linear dependence, and additive normalization.
-import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Tactic.Abel
+-- Proof-only: triple linear dependence.
 import TauCeti.LinearAlgebra.LinearIndependent.Triple
 
 /-!

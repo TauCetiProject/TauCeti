@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Finite.Irreducible
