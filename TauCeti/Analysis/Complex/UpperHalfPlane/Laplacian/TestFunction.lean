@@ -48,7 +48,7 @@ noncomputable section
 
 open MeasureTheory Set Topology
 open UpperHalfPlane hiding I
-open scoped ComplexConjugate Distributions CompactlySupported
+open scoped ComplexConjugate Distributions CompactlySupported Laplacian
 
 namespace TauCeti.UpperHalfPlane
 
@@ -136,6 +136,23 @@ theorem hyperbolicLaplacianTestFunction_apply (φ : 𝓓(upperHalfPlaneOpens, �
 theorem coe_hyperbolicLaplacianTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
     ⇑(hyperbolicLaplacianTestFunction φ) = hyperbolicLaplacian (restrictTestFunction φ) :=
   (rfl)
+
+/-- The hyperbolic Laplacian of a test function `φ` on `ℍ` in the coordinates of `ℂ`: it is `-y²`
+times the Laplacian of `φ` as a function on `ℂ`. -/
+theorem hyperbolicLaplacianTestFunction_eq_laplacian (φ : 𝓓(upperHalfPlaneOpens, ℂ)) (z : ℍ) :
+    hyperbolicLaplacianTestFunction φ z = -(z.im : ℂ) ^ 2 * Δ ⇑φ (z : ℂ) := by
+  have h : restrictTestFunction φ ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] φ := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    simp [ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
+  rw [hyperbolicLaplacianTestFunction_apply, hyperbolicLaplacian_apply,
+    (InnerProductSpace.laplacian_congr_nhds h).self_of_nhds]
+
+/-- The product of a continuous function on `ℍ` with the conjugate of a compactly supported one is
+integrable. -/
+theorem integrable_mul_conj {k : ℍ → ℂ} (hk : Continuous k) (θ : C_c(ℍ, ℂ)) :
+    Integrable fun z ↦ k z * conj (θ z) :=
+  (hk.mul (Complex.continuous_conj.comp θ.continuous)).integrable_of_hasCompactSupport
+    (θ.hasCompactSupport.comp_left (map_zero _)).mul_left
 
 /-- **The fundamental lemma of the calculus of variations on `ℍ`.** A locally integrable function
 on `ℍ` that integrates to zero against every smooth compactly supported function vanishes almost

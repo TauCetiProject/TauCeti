@@ -58,7 +58,7 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   `Γ \ ℍ` is locally integrable; the converse is `Subgroup.locallyIntegrable_of_comp_quotientMk`.
 * `Subgroup.periodize_mk_eq_tsum_map_mk'`: the periodization as a sum over the image of `Γ` in
   `PSL(2, ℤ)`.
-* `Subgroup.integral_mul_periodize`: the unfolding identity.
+* `Subgroup.integral_mul_periodize`, `Subgroup.integral_mul_conj_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
   ∫ periodize h₁ · conj (periodize (Δ h₂)) dμ_Γ`.
@@ -343,6 +343,16 @@ theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
   simp only [periodize_mk, quotientMk_smul, tsum_mul_left]
 
+/-- **The unfolding identity for the sesquilinear pairing**: for `f` locally integrable on `Γ \ ℍ`
+and `h` continuous with compact support on `ℍ`,
+`∫_{Γ \ ℍ} f · conj (periodize h) dμ_Γ = ∫_ℍ f(Γ z) conj (h z) dμ`. -/
+theorem integral_mul_conj_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
+    (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
+    ∫ x, f x * conj (Γ.periodize h x) ∂Γ.quotientVolume =
+      ∫ z, f (Quotient.mk (orbitRel Γ ℍ) z) * conj (h z) := by
+  simp_rw [← periodize_conj]
+  exact Γ.integral_mul_periodize hf (hh.comp_left (map_zero _)) (Complex.continuous_conj.comp hc)
+
 variable {Γ}
 
 /-- The pairing of the periodizations of `Δ h₁` and `h₂` over `Γ \ ℍ`, unfolded to `ℍ`. -/
@@ -352,11 +362,8 @@ private theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq {h₁ h₂ : 
     ∫ x, Γ.periodize (hyperbolicLaplacian h₁) x * conj (Γ.periodize h₂ x) ∂Γ.quotientVolume =
       ∫ z, hyperbolicLaplacian (fun z ↦ Γ.periodize h₁ (Quotient.mk (orbitRel Γ ℍ) z)) z *
         conj (h₂ z) := by
-  simp_rw [← periodize_conj]
-  rw [integral_mul_periodize Γ (h := fun z ↦ conj (h₂ z))
-    (Γ.integrable_periodize hh₁.hyperbolicLaplacian
-      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable
-    (hh₂.comp_left (map_zero _)) (Complex.continuous_conj.comp hc₂),
+  rw [Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁.hyperbolicLaplacian
+      (continuous_hyperbolicLaplacian hC₁)).locallyIntegrable hh₂ hc₂,
     hyperbolicLaplacian_periodize hh₁ hC₁]
 
 variable (Γ)

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.FriedrichsLaplacian
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
-import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CompactSupport
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CuspCutoff
 import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.ZeroEnergy
 import TauCeti.MeasureTheory.Function.Lp.Const
@@ -163,58 +162,14 @@ theorem exists_ae_eq_const_of_friedrichsLaplacian_eq_zero {u : Γ.friedrichsLapl
 
 /-! ### Constants on a quotient of finite area -/
 
-/-- The cutoffs in the cusp, as functions on `Γ \ ℍ`. -/
-private noncomputable def quotientCutoff (n : ℕ) : orbitRel.Quotient Γ ℍ → ℂ :=
-  Quotient.lift (fun z ↦ (TauCeti.ModularGroup.cuspCutoff n z : ℂ)) <| by
-    rintro _ z ⟨γ, rfl⟩
-    exact congrArg _ (TauCeti.ModularGroup.cuspCutoff_smul n (γ : SL(2, ℤ)) z)
-
-/-- The value of a cutoff at the image of a point of `ℍ`. -/
-private theorem quotientCutoff_mk (n : ℕ) (z : ℍ) :
-    quotientCutoff Γ n (Quotient.mk (orbitRel Γ ℍ) z) = TauCeti.ModularGroup.cuspCutoff n z :=
-  rfl
-
-/-- The cutoffs in the cusp differ from `1` by at most `1`. -/
-private theorem norm_quotientCutoff_sub_one_le (n : ℕ) (x : orbitRel.Quotient Γ ℍ) :
-    ‖quotientCutoff Γ n x - 1‖ ≤ 1 := by
-  induction x using Quotient.inductionOn with | _ z =>
-  rw [quotientCutoff_mk, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_eq_abs, abs_le]
-  constructor <;> linarith [TauCeti.ModularGroup.cuspCutoff_nonneg n z,
-    TauCeti.ModularGroup.cuspCutoff_le_one n z]
-
-/-- At every point of `Γ \ ℍ`, all but finitely many of the cutoffs in the cusp are `1`. -/
-private theorem eventually_quotientCutoff_eq_one (x : orbitRel.Quotient Γ ℍ) :
-    ∀ᶠ n in atTop, quotientCutoff Γ n x = 1 := by
-  induction x using Quotient.inductionOn with | _ z =>
-  filter_upwards [eventually_ge_atTop ⌈Real.log (TauCeti.ModularGroup.orbitHeight z)⌉₊] with n hn
-  rw [quotientCutoff_mk, TauCeti.ModularGroup.cuspCutoff_eq_one, Complex.ofReal_one]
-  exact (Nat.ceil_le.1 hn).trans (by linarith)
-
 section FiniteIndex
 
 variable [Γ.FiniteIndex]
 
-/-- The cutoffs in the cusp are periodizations of test functions. -/
-private theorem exists_periodize_eq_quotientCutoff (n : ℕ) :
-    ∃ φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ),
-      Γ.periodize (restrictTestFunction φ) = quotientCutoff Γ n := by
-  refine exists_periodize_restrictTestFunction_eq
-    (by simpa only [quotientCutoff_mk] using
-      TauCeti.ModularGroup.isSmoothOnUpperHalfPlane_cuspCutoff n)
-    (.of_support_subset_isCompact
-      (Γ.isCompact_image_orbitHeight_le (Real.exp (2 * ((n : ℝ) + 1)))) fun x hx ↦ ?_)
-  induction x using Quotient.inductionOn with | _ z =>
-  refine ⟨z, ?_, rfl⟩
-  by_contra hz
-  refine hx ?_
-  rw [quotientCutoff_mk, TauCeti.ModularGroup.cuspCutoff_eq_zero, Complex.ofReal_zero]
-  exact ((Real.lt_log_iff_exp_lt (TauCeti.ModularGroup.orbitHeight_pos z)).2 (not_le.1 hz)).le
-
 /-- Periodized test functions that are the cutoffs in the cusp tend to `1` in `L²`, by dominated
 convergence. -/
 private theorem tendsto_periodizeLp_cutoff_const_one {φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)}
-    (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = quotientCutoff Γ n) :
+    (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = Γ.quotientCuspCutoff n) :
     Tendsto (fun n ↦ Γ.periodizeLp (restrictTestFunction (φ n))) atTop
       (𝓝 (Lp.const 2 Γ.quotientVolume (1 : ℂ))) := by
   have hae := ae_all_iff.2 fun n ↦ Γ.coeFn_periodizeLp (restrictTestFunction (φ n))
@@ -226,30 +181,24 @@ private theorem tendsto_periodizeLp_cutoff_const_one {φ : ℕ → 𝓓(TauCeti.
   · filter_upwards [hae, h1] with x hx hx1
     rw [hx n, hx1, hφ, Function.const_apply]
     simpa using eNorm_le_iff_norm_le.2
-      ((norm_quotientCutoff_sub_one_le Γ n x).trans_eq (norm_one (α := ℝ)).symm)
+      ((Γ.norm_quotientCuspCutoff_sub_one_le n x).trans_eq (norm_one (α := ℝ)).symm)
   · filter_upwards [hae, h1] with x hx hx1
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_quotientCutoff_eq_one Γ x] with n hn
+    filter_upwards [Γ.eventually_quotientCuspCutoff_eq_one x] with n hn
     rw [hx n, hx1, hφ, hn, Function.const_apply]
 
 /-- The hyperbolic Laplacians of periodized test functions that are the cutoffs in the cusp tend to
 `0` in `L²`, since `|Δ χ_n| ≤ C / (n + 1)`. -/
 private theorem tendsto_periodizeLp_hyperbolicLaplacian_cutoff_zero
     {φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)}
-    (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = quotientCutoff Γ n) :
+    (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = Γ.quotientCuspCutoff n) :
     Tendsto (fun n ↦ Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n))) atTop (𝓝 0) := by
-  obtain ⟨C, hC0, hC⟩ := TauCeti.ModularGroup.exists_norm_hyperbolicLaplacian_cuspCutoff_le
+  obtain ⟨C, hC0, hC⟩ := exists_norm_periodize_hyperbolicLaplacianTestFunction_le
   have hbound (n : ℕ) : ∀ᵐ x ∂Γ.quotientVolume,
       ‖Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n)) x‖ ≤ C / (n + 1) := by
     filter_upwards [Γ.coeFn_periodizeLp (hyperbolicLaplacianTestFunction (φ n))] with x hx
     rw [hx]
-    induction x using Quotient.inductionOn with | _ z =>
-    have h := congrFun (hyperbolicLaplacian_periodize (Γ := Γ)
-      (restrictTestFunction (φ n)).hasCompactSupport
-      (contDiffOn_two_restrictTestFunction_comp_ofComplex (φ n))) z
-    simp only [hφ, quotientCutoff_mk] at h
-    rw [coe_hyperbolicLaplacianTestFunction, ← h]
-    exact hC n z
+    exact hC (hφ n) x
   refine squeeze_zero_norm (fun n ↦ Lp.norm_le_of_ae_bound (by positivity) (hbound n)) ?_
   have h := ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C).const_mul
     ((measureUnivNNReal Γ.quotientVolume ^ (2 : ℝ≥0∞).toReal⁻¹ : NNReal) : ℝ)
@@ -258,7 +207,7 @@ private theorem tendsto_periodizeLp_hyperbolicLaplacian_cutoff_zero
 private theorem const_one_mem_graph_friedrichsLaplacian :
     (Lp.const 2 Γ.quotientVolume (1 : ℂ), (0 : Lp ℂ 2 Γ.quotientVolume)) ∈
       Γ.friedrichsLaplacian.graph := by
-  choose φ hφ using Γ.exists_periodize_eq_quotientCutoff
+  choose φ hφ _ using Γ.exists_periodize_eq_quotientCuspCutoff
   refine Γ.isSelfAdjoint_friedrichsLaplacian.isClosed.mem_of_tendsto
     ((Γ.tendsto_periodizeLp_cutoff_const_one hφ).prodMk_nhds
       (Γ.tendsto_periodizeLp_hyperbolicLaplacian_cutoff_zero hφ)) (.of_forall fun n ↦ ?_)
