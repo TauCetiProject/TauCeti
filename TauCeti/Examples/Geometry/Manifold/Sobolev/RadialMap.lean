@@ -8,15 +8,14 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Homogeneous
-import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
-import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
-import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 
 /-!
 # The radial map to the sphere
@@ -47,33 +46,25 @@ private noncomputable def radialDeriv (x : E) : E →L[ℝ] E :=
 
 variable [FiniteDimensional ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A `C¹` function on the unit sphere extends to a compactly supported `C¹` function on `E`. -/
-private theorem exists_contDiff_hasCompactSupport_eq {φ : sphere (0 : E) 1 → ℝ}
-    (hφ : ContMDiff (𝓡 n) 𝓘(ℝ, ℝ) 1 φ) :
-    ∃ G : E → ℝ, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ ∀ y : sphere (0 : E) 1, G y = φ y := by
-  have hi : Manifold.IsSmoothEmbedding (𝓡 n) 𝓘(ℝ, E) ((1 : ℕ∞) : ℕ∞ω)
-      ((↑) : sphere (0 : E) 1 → E) :=
-    ⟨contMDiff_coe_sphere.isImmersion_of_injective_mfderiv le_rfl fun y _ _ h ↦
-      injective_mvfderiv_subtypeVal_sphere y h,
-      Topology.IsEmbedding.subtypeVal⟩
-  obtain ⟨G, hG, hGc, -⟩ := (SmoothEmbedding.ofIsSmoothEmbedding _ hi)
-    |>.exists_contMDiffMap_extension_hasCompactSupport ⟨φ, hφ⟩ isCompact_univ isOpen_univ
-      (subset_univ _)
-  exact ⟨G, G.contMDiff.contDiff, hGc, fun y ↦ by simpa using hG (mem_univ y)⟩
+omit [Fact (finrank ℝ E = n + 1)] in
+/-- The map `x ↦ x / ‖x‖` is weakly differentiable in dimension at least two. -/
+private theorem hasWeakFDerivOn_norm_inv_smul (hE : 1 < finrank ℝ E) :
+    HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ ‖x‖⁻¹ • x) radialDeriv := by
+  have hE' : (1 : ℝ) < finrank ℝ E := by exact_mod_cast hE
+  refine (hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) (p := -1)
+    (neg_lt_neg (lt_max_of_lt_right hE')) ⊤).congr_ae (.of_forall fun x ↦ ?_)
+  simp only [Real.rpow_neg_one]
 
 omit [Fact (finrank ℝ E = n + 1)] in
-/-- The map `x ↦ x / ‖x‖` into `E` is weakly differentiable in dimension at least two. -/
+/-- The radial map, read in `E`, is weakly differentiable in dimension at least two. -/
 private theorem hasWeakFDerivOn_coe_sphereDirection (hE : 1 < finrank ℝ E)
     (v₀ : sphere (0 : E) 1) :
     HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ (sphereDirection v₀ x : E)) radialDeriv := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hE' : (1 : ℝ) < finrank ℝ E := by exact_mod_cast hE
-  refine (hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) (p := -1)
-    (neg_lt_neg (lt_max_of_lt_right hE')) ⊤).congr_ae ?_
+  refine (hasWeakFDerivOn_norm_inv_smul hE).congr_ae ?_
   have hne : ∀ᵐ x : E, x ≠ 0 := by simp [ae_iff]
   filter_upwards [ae_restrict_of_ae hne] with x hx
-  rw [coe_sphereDirection_of_ne_zero v₀ hx, Real.rpow_neg_one, NormedSpace.normalize]
+  rw [coe_sphereDirection_of_ne_zero v₀ hx, NormedSpace.normalize]
 
 /-- The radial map is colocally weakly differentiable in dimension at least two. -/
 theorem isColocallyWeaklyDifferentiable_sphereDirection (hn : n ≠ 0) (v₀ : sphere (0 : E) 1) :
@@ -81,7 +72,13 @@ theorem isColocallyWeaklyDifferentiable_sphereDirection (hn : n ≠ 0) (v₀ : s
   refine isColocallyWeaklyDifferentiable_iff.2
     ⟨isChartAEMeasurableMap_modelWithCornersSelf_iff.2 (measurable_sphereDirection v₀).aemeasurable,
       fun φ hφ _ ↦ ?_⟩
-  obtain ⟨G, hG, hGc, hGφ⟩ := exists_contDiff_hasCompactSupport_eq hφ
+  -- Extend `φ` to a compactly supported `C¹` function `G` on `E`.
+  obtain ⟨G, hGφ, hGc, -⟩ := (SmoothEmbedding.ofIsSmoothEmbedding _
+    (isSmoothEmbedding_coe_sphere (k := ((1 : ℕ∞) : ℕ∞ω)))
+    ).exists_contMDiffMap_extension_hasCompactSupport ⟨φ, hφ⟩ isCompact_univ isOpen_univ
+      (subset_univ _)
+  have hG : ContDiff ℝ 1 G := G.contMDiff.contDiff
+  replace hGφ (y : sphere (0 : E) 1) : G y = φ y := by simpa using hGφ (mem_univ y)
   obtain ⟨C, hC⟩ := hG.lipschitzWith_of_hasCompactSupport hGc one_ne_zero
   have hE : 1 < finrank ℝ E := by
     rw [Fact.out (p := finrank ℝ E = n + 1)]
@@ -92,23 +89,10 @@ theorem isColocallyWeaklyDifferentiable_sphereDirection (hn : n ≠ 0) (v₀ : s
 
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- The derivative of `x ↦ x / ‖x‖` is locally `Lᵖ` for `p < dim E`. -/
-private theorem memLpLoc_radialDeriv (hE : 1 < finrank ℝ E) {p : ℝ≥0∞} (hp : p < finrank ℝ E)
-    (v₀ : sphere (0 : E) 1) : MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) := by
-  have hq : max p 1 < finrank ℝ E := max_lt hp (by exact_mod_cast hE)
-  have hq_top : max p 1 ≠ ⊤ := (hq.trans_le le_top).ne
-  have hqr : (max p 1).toReal < finrank ℝ E := by
-    simpa using (ENNReal.toReal_lt_toReal hq_top (by simp)).2 hq
-  have hmax : MemLpLoc (max p 1) univ fun x : E ↦ ‖x‖ ^ (-1 : ℝ) :=
-    memLpLoc_norm_rpow hq_top (by linarith)
-  suffices h : MemLpLoc (max p 1) univ (radialDeriv : E → E →L[ℝ] E) from
-    h.mono_exponent (le_max_left p 1)
-  refine memLpLoc_iff.2 fun K hKt hK ↦ ?_
-  have hmeas :=
-    (hasWeakFDerivOn_coe_sphereDirection hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable
-  refine (memLpLoc_iff.1 hmax K hKt hK).of_le_mul (c := 2) (hmeas.mono_set hKt)
-    (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact (norm_rpow_smul_id_add_smulRight_le (-1) x).trans_eq (by norm_num)
+private theorem memLpLoc_radialDeriv (hE : 1 < finrank ℝ E) {p : ℝ≥0∞} (hp : p < finrank ℝ E) :
+    MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
+  ((memW1pLoc_norm_inv_smul_iff (μ := volume) (Ω := ⊤) hE (Opens.mem_top 0)).2 hp
+    ).memLpLoc_of_hasWeakFDerivOn (hasWeakFDerivOn_norm_inv_smul hE)
 
 /-- **The radial map has locally finite energy.** In dimension `n + 1 ≥ 2` and for `p < n + 1`, the
 radial map `E → Sⁿ` is in the local homogeneous energy class, for the norm of `E` on the source and
@@ -139,13 +123,16 @@ theorem memHomogeneousW1pLocM_sphereDirection (hn : n ≠ 0) {p : ℝ≥0∞} (h
       (ν'' := fun _ : E ↦ normSeminorm ℝ E) (g := ((↑) : sphere (0 : E) 1 → E)) (Df := Du)
       (L := fun x ↦ mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (sphereDirection v₀ x))
       fun _ ↦ rfl)
+    -- `TangentSpace 𝓘(ℝ, E) y` is `E` and `fromTangentSpace` is the identity, by definition. The
+    -- two sides are maps into `E` and into a tangent space, so the equalities are composed as
+    -- terms; `rw` does not see through `TangentSpace`.
     refine Eq.trans ?_ (mfderivNorm_modelSpace _ _ x).symm
     exact congrArg norm (ContinuousLinearMap.ext fun w ↦ ((congrArg (fun L ↦ L w) hx).trans
       (NormedSpace.fromTangentSpace_symm_apply _ _)).symm)
   have hd : MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
-    memLpLoc_radialDeriv hE (by rw [hfin]; exact_mod_cast hp) v₀
+    memLpLoc_radialDeriv hE (by rw [hfin]; exact_mod_cast hp)
   exact memLpLocM_modelWithCornersSelf_iff.2 ((hd.of_le
-    (hasWeakFDerivOn_coe_sphereDirection hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable.norm
+    (hd.aestronglyMeasurable_restrict isOpen_univ.isLocallyClosed).norm
     (.of_forall fun x ↦ (norm_norm _).le)).congr_ae (ae_restrict_of_ae hnorm))
 
 /-- **The radial map has no continuous representative.** -/

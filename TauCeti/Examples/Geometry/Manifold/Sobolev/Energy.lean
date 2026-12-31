@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Function
 import TauCeti.Topology.LocallyConstant.Sign
 
@@ -74,6 +75,8 @@ theorem not_memHomogeneousW1pLocM_inv {p : ℝ≥0∞} (hp : 1 ≤ p) :
   have hn : mfderivNorm (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, ℝ)) (fun _ ↦ normSeminorm ℝ ℝ)
       (fun _ ↦ normSeminorm ℝ ℝ) (fun x : ℝ ↦ x⁻¹)
       (fun x ↦ (-(x ^ 2)⁻¹) • ContinuousLinearMap.id ℝ ℝ) x = |x⁻¹| ^ 2 := by
+    -- The tangent spaces of `ℝ` are `ℝ` by definition, so `norm_smul` is applied to maps
+    -- `ℝ →L[ℝ] ℝ` as a term; `rw` does not see through `TangentSpace`.
     refine (mfderivNorm_modelSpace (fun x : ℝ ↦ x⁻¹) _ x).trans
       ((norm_smul (-(x ^ 2)⁻¹) (ContinuousLinearMap.id ℝ ℝ)).trans ?_)
     simp
@@ -128,13 +131,14 @@ theorem hasColocalWeakMFDeriv_jumpMap :
     refine ContinuousLinearMap.ext fun v ↦ ?_
     have hcomp : Subtype.val.extend φ 0 ∘ Subtype.val = φ :=
       funext (Subtype.val_injective.extend_apply φ 0)
-    have hd := mvfderiv_comp (jumpMap x) (hφe.mdifferentiableAt one_ne_zero)
-      ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
+    have hd :=
+      Manifold.mvfderiv_comp_subtype_val (J := 𝓘(ℝ, ℝ)) (Subtype.val.extend φ 0) (jumpMap x)
     rw [hcomp] at hd
-    refine Eq.trans ?_ (congrArg (fun L ↦ L v) hd).symm
-    refine Eq.trans ?_ (mvfderiv_eq_fderiv_apply _ _ _).symm
+    -- The tangent spaces of `ℝ ∖ {0}` and of `ℝ` are both `ℝ` by definition, so `hd` is applied to
+    -- `v : ℝ` as a term; `rw` does not see through `TangentSpace`.
+    refine Eq.trans ?_ ((congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L v) hd).trans
+      (mvfderiv_eq_fderiv_apply _ _ _)).symm
     rw [coe_jumpMap_of_ne_zero hx]
-    exact congrArg _ (Manifold.mfderiv_subtype_val_apply (jumpMap x) v).symm
 
 /-- The map `TauCeti.Examples.jumpMap` is in the local homogeneous energy class for every exponent,
 for the norm of `ℝ` on the tangent spaces of `ℝ` and of `ℝ ∖ {0}`. -/

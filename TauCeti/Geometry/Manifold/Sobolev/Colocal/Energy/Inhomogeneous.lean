@@ -25,6 +25,13 @@ condition on the norm of its colocal weak differential that defines the homogene
 The distance is part of the data. It need not be related to the tangent norms `ν'`: on a connected
 Riemannian manifold the geodesic distance is one choice.
 
+The results on comparison of tangent norms and composition assume that `N` is Hausdorff and second
+countable; for composition with `g : N → P` the same is assumed of `P`. Locality assumes in addition
+that `M` is second countable, and the comparison with `W^{1,p}_loc(M, N)` that `M` is second
+countable and `N` is Hausdorff. The descriptions of the local class by a density measure assume that
+`M` is Hausdorff. For the global classes, invariance under changes on null sets, change of
+basepoint, comparison and composition also assume that `M` is Lindelöf.
+
 ## Main results
 
 * `TauCeti.memInhomogeneousW1pLocM_iff_of_basepoint`: the local class does not depend on the
@@ -34,12 +41,21 @@ Riemannian manifold the geodesic distance is one choice.
   infinite `μ` it can: a constant map with value `y₁` is in the class with basepoint `y₁`, and it is
   not in the class with basepoint `y₀` if `dist y₁ y₀ ≠ 0`
   (`TauCeti.memInhomogeneousW1pM_const_iff`).
+* `TauCeti.IsPositiveDensityMeasure.memInhomogeneousW1pLocM_iff`: the local class is given by local
+  `Lᵖ` membership for any positive continuous density measure `μ`; so it does not depend on `μ`.
+* `TauCeti.MemInhomogeneousW1pLocM.of_forall_isCompact_le_smul`,
+  `TauCeti.MemInhomogeneousW1pM.of_le_smul`: comparison of the classes for different tangent norms
+  and measures. The local class does not depend on the tangent norms of `M`
+  (`TauCeti.memInhomogeneousW1pLocM_iff_of_isContinuousTangentNorm`).
 * `TauCeti.memInhomogeneousW1pLocM_iff_of_iSup_eq_top`: the local class is a local notion on `M`.
 * `TauCeti.isSobolevMap_iff_memInhomogeneousW1pLocM`: a continuous map is in the local class exactly
   when it is in `W^{1,p}_loc(M, N)`.
 * `TauCeti.MemInhomogeneousW1pLocM.contMDiff_comp`, `TauCeti.MemInhomogeneousW1pM.contMDiff_comp`:
-  composition with a `C¹` map `g : N → P` of bounded differential and at most linear distance growth
-  preserves the classes, provided that `g ∘ u` is colocally weakly differentiable.
+  composition with a `C¹` map `g : N → P` of bounded differential and at most linear distance
+  growth, `dist (g y) z₀ ≤ A + B * dist y y₀` along `u`, preserves the classes, provided that
+  `g ∘ u` is colocally weakly differentiable. For the local class the bounds are only needed on
+  compact subsets of `M`. For the global class the constant `A` must also be in `Lᵖ(μ)`, as when
+  `μ` is finite, `p = ∞` or `A = 0`.
 
 For functions with values in a finite-dimensional normed space, the local class is
 `W^{1,p}_loc(M; F)`: see `TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Function`.
@@ -131,6 +147,7 @@ theorem memInhomogeneousW1pLocM_const (c : N) :
 /-- A constant map with value `c` is in the inhomogeneous energy class for the basepoint `y₀`
 exactly when the constant function `dist c y₀` is in `Lᵖ(μ)`. So for `p ≠ ∞` and an infinite
 measure `μ`, it is in the class only if `dist c y₀ = 0`. -/
+@[simp]
 theorem memInhomogeneousW1pM_const_iff [MeasurableSpace M] {μ : Measure M} {c : N} :
     MemInhomogeneousW1pM I J p ν ν' y₀ μ (fun _ : M ↦ c) ↔
       MemLp (fun _ : M ↦ dist c y₀) p μ :=
@@ -151,42 +168,17 @@ theorem MemInhomogeneousW1pM.congr_ae [MeasurableSpace M] [BorelSpace M] [Lindel
     MemInhomogeneousW1pM I J p ν ν' y₀ μ v :=
   ⟨hu.1.congr_ae hμ h, hu.2.ae_eq ((hμ.ae_eq ▸ h :).fun_comp fun y ↦ dist y y₀)⟩
 
-/-! ### Domination of the distance and change of basepoint -/
-
-/-- A chart almost-everywhere measurable map whose distance to `z₀` is at most `A + B * d`, for a
-locally `Lᵖ` function `d`, has locally `Lᵖ` distance to `z₀`. -/
-private theorem memLpLocM_dist_of_le [OpensMeasurableSpace P] {w : M → P} {d : M → ℝ} {A B : ℝ}
-    (hw : IsChartAEMeasurableMap I w) (hd : MemLpLocM I p d)
-    (h : ∀ᶠ x in Manifold.ae I M, dist (w x) z₀ ≤ A + B * d x) :
-    MemLpLocM I p fun x ↦ dist (w x) z₀ := by
-  have hsum : MemLpLocM I p ((fun _ ↦ A) + B • d) := (memLpLocM_const A).add (hd.const_smul B)
-  refine hsum.of_forall_isCompact_norm_le (fun x ↦ (isChartAEMeasurableMap_iff.1
-    ((continuous_id.dist continuous_const).measurable.comp_isChartAEMeasurableMap hw)
-      x).aestronglyMeasurable) fun _ _ ↦ ⟨1, h.mono fun x hx _ ↦ ?_⟩
-  rw [Real.norm_of_nonneg dist_nonneg, one_mul]
-  exact hx.trans (le_abs_self _)
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
-/-- A chart almost-everywhere measurable map whose distance to `z₀` is at most `A + B * d`, for a
-function `d` in `Lᵖ(μ)`, has distance to `z₀` in `Lᵖ(μ)`, if the constant `A` is in `Lᵖ(μ)`. -/
-private theorem memLp_dist_of_le [OpensMeasurableSpace P] [MeasurableSpace M] [BorelSpace M]
-    [LindelofSpace M] {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ) {w : M → P} {d : M → ℝ}
-    {A B : ℝ} (hw : IsChartAEMeasurableMap I w) (hd : MemLp d p μ) (hA : MemLp (fun _ : M ↦ A) p μ)
-    (h : ∀ᵐ x ∂μ, dist (w x) z₀ ≤ A + B * d x) : MemLp (fun x ↦ dist (w x) z₀) p μ := by
-  refine (hA.add (hd.const_smul B)).mono (hμ.isChartAEMeasurableMap_iff_aestronglyMeasurable.1
-    ((continuous_id.dist continuous_const).measurable.comp_isChartAEMeasurableMap hw))
-    (h.mono fun x hx ↦ ?_)
-  rw [Real.norm_of_nonneg dist_nonneg]
-  exact hx.trans (le_abs_self _)
+/-! ### Change of basepoint -/
 
 /-- The local inhomogeneous energy class for one basepoint is contained in that for any other. -/
 theorem MemInhomogeneousW1pLocM.of_basepoint [OpensMeasurableSpace N]
     (hu : MemInhomogeneousW1pLocM I J p ν ν' y₀ u) (y₁ : N) :
     MemInhomogeneousW1pLocM I J p ν ν' y₁ u :=
-  ⟨hu.1, memLpLocM_dist_of_le (A := dist y₀ y₁) (B := 1)
-    hu.1.isColocallyWeaklyDifferentiable.isChartAEMeasurableMap hu.2 (.of_forall fun x ↦ by
-      rw [one_mul, add_comm]
-      exact dist_triangle _ _ _)⟩
+  ⟨hu.1, hu.1.isColocallyWeaklyDifferentiable.isChartAEMeasurableMap
+    |>.memLpLocM_dist_of_forall_isCompact_le hu.2 fun _ _ ↦
+      ⟨dist y₀ y₁, 1, .of_forall fun x _ ↦ by
+        rw [one_mul, add_comm]
+        exact dist_triangle _ _ _⟩⟩
 
 /-- **Independence of the basepoint, local class.** The local inhomogeneous energy class does not
 depend on the basepoint. -/
@@ -205,7 +197,7 @@ provided that the constant function `dist y₀ y₁` is in `Lᵖ(μ)`. -/
 theorem MemInhomogeneousW1pM.of_basepoint [OpensMeasurableSpace N]
     (hu : MemInhomogeneousW1pM I J p ν ν' y₀ μ u) (hμ : IsPositiveDensityMeasure I μ) {y₁ : N}
     (hy : MemLp (fun _ : M ↦ dist y₀ y₁) p μ) : MemInhomogeneousW1pM I J p ν ν' y₁ μ u :=
-  ⟨hu.1, memLp_dist_of_le (B := 1) hμ hu.1.isColocallyWeaklyDifferentiable.isChartAEMeasurableMap
+  ⟨hu.1, hu.1.isColocallyWeaklyDifferentiable.isChartAEMeasurableMap.memLp_dist_of_le (B := 1) hμ
     hu.2 hy (.of_forall fun x ↦ by
       rw [one_mul, add_comm]
       exact dist_triangle _ _ _)⟩
@@ -233,6 +225,17 @@ section Density
 variable [MeasurableSpace M] [BorelSpace M] [T2Space M] {μ : Measure M}
 
 omit [IsManifold I 1 M] in
+/-- **Independence of the density.** For every positive continuous density measure `μ` on `M`, a map
+is in the local inhomogeneous energy class exactly when it has a colocal weak differential whose
+norm is in `Lᵖ(μ)` on every compact set, and its distance to the basepoint is too. -/
+theorem IsPositiveDensityMeasure.memInhomogeneousW1pLocM_iff (hμ : IsPositiveDensityMeasure I μ) :
+    MemInhomogeneousW1pLocM I J p ν ν' y₀ u ↔
+      (∃ Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x),
+        HasColocalWeakMFDeriv I J u Du ∧ MemLpLoc p univ (mfderivNorm ν ν' u Du) μ) ∧
+      MemLpLoc p univ (fun x ↦ dist (u x) y₀) μ :=
+  and_congr hμ.memHomogeneousW1pLocM_iff hμ.memLpLocM_iff
+
+omit [IsManifold I 1 M] in
 /-- For a positive continuous density measure, the inhomogeneous energy class is contained in the
 local one. -/
 theorem MemInhomogeneousW1pM.memInhomogeneousW1pLocM (hu : MemInhomogeneousW1pM I J p ν ν' y₀ μ u)
@@ -256,6 +259,18 @@ variable [FiniteDimensional ℝ E'] [IsManifold J 1 N] [T2Space N]
 section Comparison
 
 variable [SecondCountableTopology N] [BorelSpace N]
+
+/-- **Comparison of the local classes.** Let `u` be in the local inhomogeneous energy class for `ν`
+and `ν'`. If on every compact subset of `M` the target norms satisfy `ν₂' (u x) ≤ b • ν' (u x)`
+almost everywhere, for some `b`, then `u` is in the class for `ν₂` and `ν₂'`. No comparison of the
+source norms `ν` and `ν₂` is needed. -/
+theorem MemInhomogeneousW1pLocM.of_forall_isCompact_le_smul
+    (hu : MemInhomogeneousW1pLocM I J p ν ν' y₀ u) (hν : IsContinuousTangentNorm I M ν)
+    (hν₂ : IsContinuousTangentNorm I M ν₂) (hν' : IsContinuousTangentNorm J N ν')
+    (hν₂' : IsContinuousTangentNorm J N ν₂')
+    (hb : ∀ A : Set M, IsCompact A → ∃ b : ℝ≥0, ∀ᶠ x in Manifold.ae I M, x ∈ A →
+      ν₂' (u x) ≤ b • ν' (u x)) : MemInhomogeneousW1pLocM I J p ν₂ ν₂' y₀ u :=
+  ⟨hu.1.of_forall_isCompact_le_smul hν hν₂ hν' hν₂' hb, hu.2⟩
 
 /-- **Independence of the source norms.** The local inhomogeneous energy class does not depend on
 the compatible continuous tangent norms of the source. -/
@@ -323,20 +338,21 @@ variable [SecondCountableTopology N] [FiniteDimensional ℝ E''] [K.Boundaryless
   [T2Space P] [SecondCountableTopology P] [BorelSpace P]
 
 /-- **Composition, local classes.** Let `g : N → P` be a `C¹` map whose differential is bounded for
-the norms `ν'` and `ν''`, along `u` and on every compact subset of `M`, with
-`dist (g y) z₀ ≤ A + B * dist y y₀` along `u`. If `u` is in the local inhomogeneous energy class and
-`g ∘ u` is colocally weakly differentiable, then `g ∘ u` is in the local inhomogeneous energy
-class. -/
+the norms `ν'` and `ν''`, along `u` and on every compact subset of `M`. Let also
+`dist (g y) z₀ ≤ A + B * dist y y₀` along `u` on every compact subset of `M`, for constants `A` and
+`B` that may depend on the subset. If `u` is in the local inhomogeneous energy class and `g ∘ u` is
+colocally weakly differentiable, then `g ∘ u` is in the local inhomogeneous energy class. -/
 theorem MemInhomogeneousW1pLocM.contMDiff_comp (hu : MemInhomogeneousW1pLocM I J p ν ν' y₀ u)
     (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν')
     (hν'' : IsContinuousTangentNorm K P ν'') {g : N → P} (hg : ContMDiff J K 1 g)
     (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u))
     (hb : ∀ A : Set M, IsCompact A → ∃ c : ℝ≥0, ∀ᶠ x in Manifold.ae I M, x ∈ A →
-      ∀ w, ν'' (g (u x)) (mfderiv J K g (u x) w) ≤ c * ν' (u x) w) {A B : ℝ}
-    (hd : ∀ᶠ x in Manifold.ae I M, dist (g (u x)) z₀ ≤ A + B * dist (u x) y₀) :
+      ∀ w, ν'' (g (u x)) (mfderiv J K g (u x) w) ≤ c * ν' (u x) w)
+    (hd : ∀ S : Set M, IsCompact S → ∃ A B : ℝ, ∀ᶠ x in Manifold.ae I M, x ∈ S →
+      dist (g (u x)) z₀ ≤ A + B * dist (u x) y₀) :
     MemInhomogeneousW1pLocM I K p ν ν'' z₀ (g ∘ u) :=
   ⟨hu.1.contMDiff_comp hν hν' hν'' hg hgu hb,
-    memLpLocM_dist_of_le hgu.isChartAEMeasurableMap hu.2 hd⟩
+    hgu.isChartAEMeasurableMap.memLpLocM_dist_of_forall_isCompact_le hu.2 hd⟩
 
 /-- **Composition, global classes.** Let `g : N → P` be a `C¹` map whose differential is bounded by
 `c` for the norms `ν'` and `ν''`, with `dist (g y) z₀ ≤ A + B * dist y y₀`, almost everywhere along
@@ -353,7 +369,7 @@ theorem MemInhomogeneousW1pM.contMDiff_comp [MeasurableSpace M] [BorelSpace M] [
     (hA : MemLp (fun _ : M ↦ A) p μ) (hd : ∀ᵐ x ∂μ, dist (g (u x)) z₀ ≤ A + B * dist (u x) y₀) :
     MemInhomogeneousW1pM I K p ν ν'' z₀ μ (g ∘ u) :=
   ⟨hu.1.contMDiff_comp hμ hν hν' hν'' hg hgu hc,
-    memLp_dist_of_le hμ hgu.isChartAEMeasurableMap hu.2 hA hd⟩
+    hgu.isChartAEMeasurableMap.memLp_dist_of_le hμ hu.2 hA hd⟩
 
 end Comp
 

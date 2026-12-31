@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Inhomogeneous
-import TauCeti.Analysis.Sobolev.WeakDeriv.Truncation
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Norm
 
@@ -15,15 +13,11 @@ import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Norm
 # Energy classes of functions with values in a normed space
 
 Let `u : M → F` be a measurable function on a manifold with values in a finite-dimensional normed
-space `F`, continuous or not.
-
-* `TauCeti.HasColocalWeakMFDeriv.hasWeakMFDerivFun`: a colocal weak differential of `u` is a weak
-  differential of `u` as soon as `u` and the differential are locally integrable. Local
-  integrability of both is needed: `x ↦ x⁻¹` on the line has a colocal weak differential
-  (`TauCeti.Examples.hasColocalWeakMFDeriv_inv`) and is not in `W^{1,1}_loc(ℝ)`.
-* `TauCeti.memW1pLocM_iff_memInhomogeneousW1pLocM`: for `1 ≤ p`, the local inhomogeneous energy
-  class of `TauCeti.MemInhomogeneousW1pLocM`, for the norm and the distance of `F` and any
-  basepoint, is `W^{1,p}_loc(M; F)`.
+space `F`, continuous or not, where `M` is second countable. For `1 ≤ p`, the local inhomogeneous
+energy class of `TauCeti.MemInhomogeneousW1pLocM`, for the norm and the distance of `F` and any
+basepoint, is `W^{1,p}_loc(M; F)` (`TauCeti.memW1pLocM_iff_memInhomogeneousW1pLocM`). The main step
+is that a colocal weak differential of `u` is a weak differential of `u` as soon as `u` and the
+differential are locally integrable (`TauCeti.HasColocalWeakMFDeriv.hasWeakMFDerivFun`).
 -/
 
 public section
@@ -39,45 +33,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSp
   [BorelSpace F] {u : M → F} {Du : (x : M) → TangentSpace I x →L[ℝ] F} {p : ℝ≥0∞}
   [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless] [IsManifold I 1 M]
-
-omit [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M] in
-/-- **Reconstruction of the weak differential.** Let `Du` be a colocal weak differential of
-`u : M → F`. If `u` is locally integrable, and so is the expression of `Du` in every preferred
-chart, then `Du` is a weak differential of `u`. -/
-theorem HasColocalWeakMFDeriv.hasWeakMFDerivFun (h : HasColocalWeakMFDeriv I 𝓘(ℝ, F) u Du)
-    (hu : MemLpLocM I 1 u)
-    (hD : ∀ x : M, MemLpLoc 1 (extChartAt I x).target (chartWeakMFDeriv I (chartAt H x) Du)) :
-    HasWeakMFDerivFun I u Du := by
-  refine hasWeakMFDerivFun_iff_of_boundaryless.2 fun x ↦ ?_
-  have hlc := (isOpen_extChartAt_target (I := I) x).isLocallyClosed
-  refine hasWeakFDerivOn_of_forall_hasCompactSupport
-    ((memLpLoc_one_iff_locallyIntegrableOn hlc).1 (memLpLocM_iff.1 hu x))
-    ((memLpLoc_one_iff_locallyIntegrableOn hlc).1 (hD x)) fun φ hφ hφc _ ↦ ?_
-  have hφu := hasWeakMFDerivFun_iff_of_boundaryless.1
-    ((hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun.1 h).2 φ hφ.contMDiff hφc) x
-  refine hφu.congr_ae_deriv (.of_forall fun y ↦ ContinuousLinearMap.ext fun w ↦ ?_)
-  have hl := chartWeakMFDeriv_apply (I := I) (Du := fun x ↦ (mvfderiv 𝓘(ℝ, F) φ (u x)).comp (Du x))
-    (chartAt H x) y
-  have hr := chartWeakMFDeriv_apply (Du := Du) (chartAt H x) y
-  exact (congrArg (fun L : E →L[ℝ] ℝ ↦ L w) hl).trans ((mvfderiv_eq_fderiv_apply φ _ _).trans
-    (congrArg (fun L : E →L[ℝ] F ↦ fderiv ℝ φ (u (((chartAt H x).extend I).symm y)) (L w))
-      hr.symm))
-
-omit [I.Boundaryless] in
-/-- For a chart almost-everywhere measurable function `u : M → F`, the distance to a point is
-locally `Lᵖ` exactly when `u` is. -/
-theorem IsChartAEMeasurableMap.memLpLocM_dist_iff (hu : IsChartAEMeasurableMap I u) (y₀ : F) :
-    MemLpLocM I p (fun x ↦ dist (u x) y₀) ↔ MemLpLocM I p u := by
-  have hmeas (x : M) : AEStronglyMeasurable ((u - fun _ ↦ y₀) ∘ (extChartAt I x).symm)
-      (volume.restrict (extChartAt I x).target) :=
-    ((isChartAEMeasurableMap_iff.1 hu x).sub_const y₀).aestronglyMeasurable
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hsub : MemLpLocM I p (u - fun _ ↦ y₀) := h.of_forall_isCompact_norm_le hmeas
-      fun _ _ ↦ ⟨1, .of_forall fun x _ ↦ by simp [dist_eq_norm]⟩
-    simpa using hsub.add (memLpLocM_const y₀)
-  · exact (h.sub (memLpLocM_const y₀)).of_forall_isCompact_norm_le (fun x ↦ (hmeas x).norm.congr
-      (.of_forall fun y ↦ by simp [dist_eq_norm]))
-      fun _ _ ↦ ⟨1, .of_forall fun x _ ↦ by simp [dist_eq_norm]⟩
 
 /-- **Functions with values in a normed space.** On a second countable manifold and for `1 ≤ p`, a
 function `u : M → F`, continuous or not, is in `W^{1,p}_loc(M; F)` exactly when it is in the local

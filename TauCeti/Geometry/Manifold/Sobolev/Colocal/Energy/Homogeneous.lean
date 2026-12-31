@@ -30,6 +30,14 @@ The map `u` itself is not required to satisfy any integrability condition: the c
 condition on the distance from `u` to a point are in
 `TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Inhomogeneous`.
 
+The results on measurability, independence of the differential, comparison of tangent norms and
+composition assume that `N` is Hausdorff and second countable; for composition with `g : N → P` the
+same is assumed of `P`. Locality assumes in addition that `M` is second countable, and the
+comparison with `W^{1,p}_loc(M, N)` that `M` is second countable and `N` is Hausdorff. The
+descriptions of the local class by a density measure assume that `M` is Hausdorff. For the global
+classes, invariance under changes on null sets, independence of the differential, comparison and
+composition also assume that `M` is Lindelöf.
+
 ## Main results
 
 * `TauCeti.HasColocalWeakMFDeriv.isChartAEMeasurableMap_mfderivNorm`: `‖Du‖` is measurable.
@@ -178,7 +186,8 @@ variable [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J 1 N] [T2Space
 
 omit [(volume : Measure E).IsAddHaarMeasure] [J.Boundaryless] in
 /-- **Measurability of the norm of a colocal weak differential.** The norm of a colocal weak
-differential, for compatible continuous tangent norms, is chart almost-everywhere measurable. -/
+differential, for compatible continuous tangent norms, is chart almost-everywhere measurable, if `N`
+is Hausdorff and second countable. -/
 theorem HasColocalWeakMFDeriv.isChartAEMeasurableMap_mfderivNorm [BorelSpace N]
     (hDu : HasColocalWeakMFDeriv I J u Du) (hν : IsContinuousTangentNorm I M ν)
     (hν' : IsContinuousTangentNorm J N ν') : IsChartAEMeasurableMap I (mfderivNorm ν ν' u Du) := by
@@ -189,7 +198,7 @@ theorem HasColocalWeakMFDeriv.isChartAEMeasurableMap_mfderivNorm [BorelSpace N]
       hDu.isColocallyWeaklyDifferentiable.isChartAEMeasurableMap hν hν'
 
 /-- **Independence of the differential.** Membership in the local homogeneous energy class can be
-tested on any colocal weak differential. -/
+tested on any colocal weak differential, if `N` is Hausdorff and second countable. -/
 theorem HasColocalWeakMFDeriv.memHomogeneousW1pLocM_iff (hDu : HasColocalWeakMFDeriv I J u Du) :
     MemHomogeneousW1pLocM I J p ν ν' u ↔ MemLpLocM I p (mfderivNorm ν ν' u Du) := by
   refine ⟨fun ⟨D, hD, hL⟩ ↦ hL.congr_ae ?_, fun h ↦ ⟨Du, hDu, h⟩⟩
@@ -197,7 +206,8 @@ theorem HasColocalWeakMFDeriv.memHomogeneousW1pLocM_iff (hDu : HasColocalWeakMFD
   rw [mfderivNorm_apply, mfderivNorm_apply, hx]
 
 /-- **Independence of the differential.** Membership in the homogeneous energy class of a positive
-continuous density measure can be tested on any colocal weak differential. -/
+continuous density measure can be tested on any colocal weak differential, if `M` is Lindelöf and
+`N` is Hausdorff and second countable. -/
 theorem HasColocalWeakMFDeriv.memHomogeneousW1pM_iff [MeasurableSpace M] [BorelSpace M]
     [LindelofSpace M] {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ)
     (hDu : HasColocalWeakMFDeriv I J u Du) :
