@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
