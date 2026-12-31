@@ -84,13 +84,6 @@ public section
 open Bornology Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
 
-/-- The coercion `ℝ → ℂ` commutes with the generalized binomial coefficients `Ring.multichoose`;
-the analogue of Mathlib's `Complex.ofReal_choose`. -/
-@[norm_cast]
-theorem Complex.ofReal_multichoose (a : ℝ) (n : ℕ) :
-    ((Ring.multichoose a n : ℝ) : ℂ) = Ring.multichoose (a : ℂ) n :=
-  Ring.map_multichoose Complex.ofRealHom a n
-
 namespace TauCeti
 
 /-- Generalized multichoose norm bound: `‖Ring.multichoose w n‖ ≤ Ring.multichoose r n` whenever

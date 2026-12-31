@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Binomial
-import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.RingTheory.Binomial
@@ -48,8 +47,9 @@ theorem tendsto_multichoose_div_natCast_rpow (x : ℝ) :
   have h := Complex.tendsto_ringChoose_add_sub_one_div_cpow x
   rw [Complex.Gamma_ofReal, ← Complex.ofReal_inv] at h
   refine tendsto_ofReal_iff.1 (h.congr fun n ↦ ?_)
-  rw [← Ring.multichoose_eq, Complex.ofReal_div, Complex.ofReal_multichoose,
-    Complex.ofReal_cpow n.cast_nonneg, Complex.ofReal_sub, Complex.ofReal_one,
-    Complex.ofReal_natCast]
+  have hcoeff : ((Ring.multichoose x n : ℝ) : ℂ) = Ring.multichoose (x : ℂ) n := by
+    simpa only [Complex.ofRealHom_eq_coe] using Ring.map_multichoose Complex.ofRealHom x n
+  rw [← Ring.multichoose_eq, Complex.ofReal_div, hcoeff, Complex.ofReal_cpow n.cast_nonneg,
+    Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_natCast]
 
 end Real

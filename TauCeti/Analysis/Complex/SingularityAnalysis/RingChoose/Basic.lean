@@ -176,6 +176,7 @@ theorem hasSum_multichoose_neg_mul_pow_of_abs_le_one {a x : ℝ} (ha : 0 ≤ a) 
     (by rwa [ofReal_re]) (by rwa [norm_real])
   rw [← ofReal_one, ← ofReal_sub, ← ofReal_cpow (sub_nonneg.2 (le_of_abs_le hx))] at h
   refine Complex.hasSum_ofReal.1 (h.congr_fun fun n ↦ ?_)
-  rw [ofReal_mul, ofReal_pow, ofReal_multichoose, ofReal_neg]
+  rw [ofReal_mul, ofReal_pow, ← ofReal_neg, ← ofRealHom_eq_coe (Ring.multichoose (-a) n),
+    Ring.map_multichoose, ofRealHom_eq_coe]
 
 end TauCeti
