@@ -8,12 +8,12 @@ module
 public import Mathlib.RingTheory.Etale.Weakly
 public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.Etale.IndEtale
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.TensorProduct.Compatible
 
 /-!
 # Weakly étale algebras
@@ -184,19 +184,9 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     (lmul'_surjective A B)).1 h (π x) ((hμ x).trans hx)
   obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k A B B y
   refine ⟨1 - y, by rw [map_sub, map_one, ← hμ, hy, sub_zero], ?_⟩
-  have hπ : π.toLinearMap = _root_.TensorProduct.mapOfCompatibleSMul A k A B B :=
-    _root_.TensorProduct.AlgebraTensorModule.ext fun b c ↦ by simp [π]
-  have hker : (1 - y) * x ∈ LinearMap.ker π.toLinearMap := by
-    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_mul, map_sub, map_one]
-    linear_combination hxy
-  rw [hπ, _root_.TensorProduct.AlgebraTensorModule.ker_mapOfCompatibleSMul] at hker
-  refine Submodule.span_le (p := (Ideal.span _).restrictScalars A).2 ?_ hker
-  rintro _ ⟨a, b, c, rfl⟩
-  have : (a • b) ⊗ₜ[k] c - b ⊗ₜ[k] (a • c) =
-      (b ⊗ₜ c) * (algebraMap A B a ⊗ₜ[k] (1 : B) - 1 ⊗ₜ algebraMap A B a) := by
-    simp [mul_sub, Algebra.smul_def, mul_comm]
-  rw [this]
-  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨a, rfl⟩)
+  rw [← TauCeti.Algebra.TensorProduct.ker_mapOfCompatibleSMul k A A, RingHom.mem_ker,
+    RingHom.coe_coe, map_mul, map_sub, map_one]
+  linear_combination hxy
 
 end Algebra.TensorProduct
 

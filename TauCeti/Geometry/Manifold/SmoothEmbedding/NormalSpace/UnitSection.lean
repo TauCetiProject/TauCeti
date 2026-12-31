@@ -62,11 +62,7 @@ theorem exists_intrinsicUnitSection (f : SmoothEmbedding I J ∞ M N)
       (Submodule.starProjection_eq_self_iff.mpr (hνunit x).2)
   refine ⟨u, ?_, fun x ↦ ?_, hrep⟩
   · exact f.contMDiff_normalClass_section hn (by simp) hdim ν hνcont
-  · have hi : inner ℝ (u x) (u x) = inner ℝ (ν x) (ν x) :=
-      (Bundle.RiemannianMetric.inner_riemannianBundle x (u x) (u x)).trans
-        ((f.normalRiemannianMetric_inner hn x (u x) (u x)).trans
-          (congrArg₂ (inner ℝ) (hrep x) (hrep x)))
-    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at hi
-    exact ((sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hi).trans (hνunit x).1
+  · exact (f.norm_eq_norm_normalRepresentative hn x (u x)).trans
+      ((congrArg norm (hrep x)).trans (hνunit x).1)
 
 end TauCeti.SmoothEmbedding

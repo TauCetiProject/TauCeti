@@ -15,7 +15,8 @@ import TauCeti.RingTheory.HahnSeries.Map
 Coefficientwise maps on Laurent series preserve exact pairs (`exact_hahnModuleMap`).
 A nonempty window detects exactness of the coefficient sequence. All three constructions
 preserve injections, surjections and exact pairs. A series lifts if and only if all
-its coefficients lift.
+its coefficients lift. Coefficientwise surjections induce open maps
+(`isOpenMap_hahnModuleMap`).
 -/
 
 public section
@@ -104,6 +105,16 @@ theorem mem_range_powerSeriesLatticeMap_iff (a : ℤ) (y : powerSeriesLattice R 
 theorem powerSeriesLatticeMap_surjective (hf : Function.Surjective f) (a : ℤ) :
     Function.Surjective (powerSeriesLatticeMap f a) :=
   fun y ↦ (mem_range_powerSeriesLatticeMap_iff a y).mpr fun _ ↦ hf _
+
+/-- A coefficientwise surjection induces an open map for the lattice topologies. -/
+theorem isOpenMap_hahnModuleMap (f : U →ₗ[R] V) (hf : Function.Surjective f) :
+    IsOpenMap f.hahnModuleMap := by
+  refine IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mpr
+    ((hasBasis_nhds_zero_lattice R U).map _ |>.ge_iff.mpr fun a _ ↦ ?_)
+  refine Filter.mem_of_superset (lattice_mem_nhds_zero R _ a) fun y hy ↦ ?_
+  obtain ⟨x, hx⟩ := powerSeriesLatticeMap_surjective hf a
+    ⟨y, (mem_powerSeriesLattice ..).mpr hy⟩
+  exact ⟨x, ((mem_powerSeriesLattice ..).mp x.property), by simpa using congrArg Subtype.val hx⟩
 
 /-- Passing to a fixed lattice preserves injections. -/
 theorem powerSeriesLatticeMap_injective (hf : Function.Injective f) (a : ℤ) :

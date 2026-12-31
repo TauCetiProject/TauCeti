@@ -89,12 +89,18 @@ theorem truncationMap_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Se
   simpa only [Function.comp_apply, projectedLabel] using
     BCHGroup.truncationMap_projection d (fun n => (ℒ n).restrictScalars ℚ) hkl (F a).label
 
-/-- Masking a projected label family preserves commutation on equal affine spans. -/
-theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
+/-- Selecting a disjoint union of walls multiplies the two masked label families. -/
+theorem subsetLabel_union (F : ι → DirectedWall (d := d) h H) {s t : Set ι} (hst : Disjoint s t)
+    (k : ℕ) :
+    subsetLabel F (s ∪ t) k = fun j => subsetLabel F s k j * subsetLabel F t k j :=
+  mulIndicator_union_of_disjoint hst (projectedLabel F k)
+
+/-- Two masks of one projected label family commute on equal affine spans. -/
+theorem commute_subsetLabel_subsetLabel (F : ι → DirectedWall (d := d) h H) (s t : Set ι) (k : ℕ)
     (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
-    Commute (subsetLabel F s k j) (subsetLabel F s k j') := by
+    Commute (subsetLabel F s k j) (subsetLabel F t k j') := by
   by_cases hj : j ∈ s
-  · by_cases hj' : j' ∈ s
+  · by_cases hj' : j' ∈ t
     · simp only [subsetLabel_of_mem _ _ hj, subsetLabel_of_mem _ _ hj']
       exact ((F j).commute_label_of_direction_eq (F j') (congrArg AffineSubspace.direction he)).map
         (projection k)
@@ -102,6 +108,12 @@ theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) 
       exact Commute.one_right _
   · rw [subsetLabel_of_notMem _ _ hj]
     exact Commute.one_left _
+
+/-- Masking a projected label family preserves commutation on equal affine spans. -/
+theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
+    (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
+    Commute (subsetLabel F s k j) (subsetLabel F s k j') :=
+  commute_subsetLabel_subsetLabel F s s k j j' he
 
 variable (D : DirectedDiagram (d := d) h H ι)
 
@@ -115,6 +127,15 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 @[simp]
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
+
+/-- Select walls of a directed diagram along an index embedding. -/
+def reindex {κ : Type*} (σ : κ ↪ ι) : DirectedDiagram (d := d) h H κ where
+  wall j := D.wall (σ j)
+  finite_active k := (D.finite_active k).preimage σ.injective.injOn
+
+/-- The wall selected at an index is the original wall at its image. -/
+@[simp]
+theorem reindex_wall {κ : Type*} (σ : κ ↪ ι) (j : κ) : (D.reindex σ).wall j = D.wall (σ j) := (rfl)
 
 /-- The disjoint union of two directed diagrams. -/
 def sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
@@ -163,6 +184,13 @@ def active (k : ℕ) : Set ι :=
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   D.toCompletedWallFamily.mem_active k j
+
+/-- The active indices of a selection of walls are the preimage of the original active indices. -/
+@[simp]
+theorem active_reindex {κ : Type*} (σ : κ ↪ ι) (k : ℕ) :
+    (D.reindex σ).active k = σ ⁻¹' D.active k := by
+  ext j
+  simp only [mem_preimage, mem_active, reindex_wall]
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}
@@ -397,7 +425,7 @@ theorem levelPathProduct_eq_of_map_vertices_eq {A B : DirectedDiagram (d := d) h
 
 /-- Two coincident endpoints can be moved off any finite family of proper affine spans
 while preserving both finite-order transports. -/
-theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
+private theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
     (W : κ → Set V) (hne : ∀ j, affineSpan ℝ (W j) ≠ ⊤)
     (F : DirectedDiagram (d := d) h H μ)
     (k : ℕ) (x : WallComplement (D.levelSupport k)) (x' : WallComplement (F.levelSupport k))
@@ -447,45 +475,6 @@ theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
   have hright := (E.levelTransportEquiv_iff F k).mp hEF r ((qa.reverse.comp q).comp qb) hFa hFb
   simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpa, hpb, hqa, hqb,
     inv_one, mul_one, one_mul] using hleft.trans hright
-
-section MapPathComparison
-
-variable {Γ' Λ' V' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ'] [AddCommGroup Λ']
-  [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
-  [NormedAddCommGroup V'] [NormedSpace ℝ V']
-  {ρ' : Γ' →+ Λ'} {ℳ : Γ' → Submodule R L'} {d' : PositiveDegrees Γ'}
-  [GradedLieAlgebra ℳ] [IsPositiveGrading d' ℳ]
-  {i' : Λ' →+ V'} {h' : Toric.IsIntegralLattice i'} {H' : DirectedWallSpaces ρ' ℳ}
-
-/-- Two consistent targets have equal transport if simultaneous shifts of matched endpoints
-into the images of two path maps preserve the products, and the mapped products agree. -/
-theorem levelTransportEquiv_of_mapPath {D : DirectedDiagram (d := d) h H ι}
-    {κ : Type*} {F : DirectedDiagram (d := d) h H κ} {a k : ℕ}
-    {D' : DirectedDiagram (d := d') h' H' ι} {F' : DirectedDiagram (d := d') h' H' κ}
-    (P : WallComplement (D.levelSupport a) ⥤q WallComplement (D'.levelSupport k))
-    (Q : WallComplement (F.levelSupport a) ⥤q WallComplement (F'.levelSupport k))
-    (hD : D'.IsLevelConsistent k) (hF : F'.IsLevelConsistent k)
-    (shift : ∀ (x : WallComplement (D'.levelSupport k)) (x' : WallComplement (F'.levelSupport k)),
-      x.val = x'.val → ∃ (u : WallComplement (D.levelSupport a))
-        (v : WallComplement (F.levelSupport a)) (p : AdmissiblePLPath x (P.obj u))
-        (q : AdmissiblePLPath x' (Q.obj v)), u.val = v.val ∧ D'.levelPathProduct k p = 1 ∧
-          F'.levelPathProduct k q = 1)
-    (agree : ∀ ⦃u v : WallComplement (D.levelSupport a)⦄
-      ⦃u' v' : WallComplement (F.levelSupport a)⦄ (p : AdmissiblePLPath u v)
-      (q : AdmissiblePLPath u' v'), u.val = u'.val → v.val = v'.val →
-        D'.levelPathProduct k (P.mapPath p) = F'.levelPathProduct k (Q.mapPath q)) :
-    D'.LevelTransportEquiv F' k := by
-  refine (D'.levelTransportEquiv_iff F' k).mpr fun x y x' y' p q hx hy => ?_
-  obtain ⟨ux, vx, px, qx, huvx, hpx, hqx⟩ := shift x x' hx
-  obtain ⟨uy, vy, py, qy, huvy, hpy, hqy⟩ := shift y y' hy
-  obtain ⟨rD⟩ := D.exists_levelPath a ux uy
-  obtain ⟨rF⟩ := F.exists_levelPath a vx vy
-  have h1 := hD.levelPathProduct_eq ((px.reverse.comp p).comp py) (P.mapPath rD)
-  have h2 := hF.levelPathProduct_eq ((qx.reverse.comp q).comp qy) (Q.mapPath rF)
-  simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpx, hpy, hqx, hqy,
-    inv_one, mul_one, one_mul] using h1.trans ((agree rD rF huvx huvy).trans h2.symm)
-
-end MapPathComparison
 
 /-- Transport equivalence is transitive at every cutoff. -/
 theorem TransportEquiv.trans {κ μ : Type*}

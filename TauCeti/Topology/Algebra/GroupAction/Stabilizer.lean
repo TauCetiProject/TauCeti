@@ -10,10 +10,13 @@ public import Mathlib.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
-# Discrete stabilizers along an orbit
+# Topology of stabilizers
 
 Discreteness of the stabilizer passes to each point of the same orbit.
 This applies in particular to the action on the quotient by a discrete subgroup.
+
+For a continuous action on a compact Hausdorff space, the union of all stabilizers is closed
+(`TauCeti.isClosed_setOf_exists_smul_eq_self`): the elements without fixed points form an open set.
 -/
 
 public section
@@ -47,5 +50,15 @@ instance _root_.Subgroup.discreteTopology_stabilizer_quotient (Γ : Subgroup G) 
     rw [stabilizer_quotient]
     infer_instance
   exact discreteTopology_stabilizer_of_isPretransitive (QuotientGroup.mk (1 : G)) y
+
+/-- For a continuous action on a compact Hausdorff space, the elements with a fixed point form a
+closed set. -/
+theorem isClosed_setOf_exists_smul_eq_self {M X : Type*} [TopologicalSpace M] [TopologicalSpace X]
+    [SMul M X] [ContinuousSMul M X] [CompactSpace X] [T2Space X] :
+    IsClosed {g : M | ∃ x : X, g • x = x} := by
+  have h : IsClosed {p : M × X | p.1 • p.2 = p.2} := isClosed_eq continuous_smul continuous_snd
+  convert isClosedMap_fst_of_compactSpace _ h using 1
+  ext
+  simp
 
 end TauCeti

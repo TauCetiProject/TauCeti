@@ -87,6 +87,10 @@ def toSemidirectHom (c : CrossedCocycle (β.comp η)) : Γ →* H ⋊[β] Q wher
   map_one' := by ext <;> simp
   map_mul' γ δ := by ext <;> simp [c.apply_mul]
 
+theorem toSemidirectHom_apply (c : CrossedCocycle (β.comp η)) (γ : Γ) :
+    c.toSemidirectHom γ = ⟨c γ, η γ⟩ :=
+  (rfl)
+
 @[simp]
 theorem left_toSemidirectHom (c : CrossedCocycle (β.comp η)) (γ : Γ) :
     (c.toSemidirectHom γ).left = c γ :=

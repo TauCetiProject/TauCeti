@@ -6,18 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Cauchy
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.LargeDeviations.Cramer.FiniteDimensional
 import TauCeti.Probability.LargeDeviations.Cramer.Real
 
 /-!
-# Examples: Cramér's theorem on the real line
+# Examples: Cramér's theorem
 
-* **The standard Gaussian law.** The Cramér rate is `x² / 2`, so the probability that the mean of
-  `n + 1` independent standard Gaussians is at least `x ≥ 0` decays at the rate `x² / 2`
-  (`TauCeti.Examples.Cramer.tendsto_log_sampleMeanLaw_Ici_gaussianReal`).
+* **Standard Gaussian vectors.** On a finite-dimensional real inner product space the Cramér rate of
+  the standard Gaussian law is `‖x‖² / 2`
+  (`TauCeti.Examples.Cramer.legendreRate_logMGF_stdGaussian`). It is a good rate function, and the
+  means of independent standard Gaussian vectors satisfy the large deviation principle with it
+  (`TauCeti.Examples.Cramer.hasLDP_sampleMeanLaw_stdGaussian`).
+* **The standard Gaussian law on the real line.** The Cramér rate is `x² / 2`, so the probability
+  that the mean of `n + 1` independent standard Gaussians is at least `x ≥ 0` decays at the rate
+  `x² / 2` (`TauCeti.Examples.Cramer.tendsto_log_sampleMeanLaw_Ici_gaussianReal`).
 * **The rate need not be good.** The Cramér rate of the standard Cauchy law is identically `0`
   (`TauCeti.Examples.Cramer.legendreRate_logMGF_cauchyMeasure`), so its sublevel sets are not
   compact. The large deviation principle holds and says that no nonempty open set has exponentially
@@ -37,26 +45,52 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.Examples.Cramer
 
-/-! ### The standard Gaussian law -/
+/-! ### Standard Gaussian laws -/
 
-/-- The logarithmic moment generating function of the standard Gaussian law is `t² / 2`. -/
-theorem logMGF_gaussianReal_zero_one (t : ℝ) :
-    (gaussianReal 0 1).logMGF t = ((t ^ 2 / 2 : ℝ) : EReal) := by
-  rw [Measure.logMGF_eq_cgf_id (integrable_exp_mul_gaussianReal t), cgf_gaussianReal HasLaw.id]
-  simp
+section StdGaussian
 
-/-- **Check: the Cramér rate of the standard Gaussian law** is `x² / 2`. -/
-theorem legendreRate_logMGF_gaussianReal_zero_one (x : ℝ) :
-    legendreRate (gaussianReal 0 1).logMGF x = ENNReal.ofReal (x ^ 2 / 2) := by
-  have h : (gaussianReal 0 1).logMGF = fun t : ℝ ↦ ((‖t‖ ^ 2 / 2 : ℝ) : EReal) := by
-    ext t
-    rw [logMGF_gaussianReal_zero_one, Real.norm_eq_abs, sq_abs]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The logarithmic moment generating function of the standard Gaussian law on a
+finite-dimensional real inner product space is `‖t‖² / 2`. -/
+theorem logMGF_stdGaussian (t : E) :
+    (stdGaussian E).logMGF t = ((‖t‖ ^ 2 / 2 : ℝ) : EReal) := by
+  have h := IsGaussian.lintegral_ofReal_exp_mul_dual (μ := stdGaussian E) (innerSL ℝ t) 1
+  rw [variance_dual_stdGaussian, integral_strongDual_stdGaussian, innerSL_apply_norm] at h
+  simp only [innerSL_apply_apply, one_mul, one_pow, mul_zero, zero_add, one_div,
+    inv_mul_eq_div] at h
+  rw [Measure.logMGF_def, h, ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
+
+/-- **Check: the Cramér rate of the standard Gaussian law** on a finite-dimensional real inner
+product space is `‖x‖² / 2`. -/
+theorem legendreRate_logMGF_stdGaussian (x : E) :
+    legendreRate (stdGaussian E).logMGF x = ENNReal.ofReal (‖x‖ ^ 2 / 2) := by
   -- The half squared norm is its own Legendre transform.
-  rw [legendreRate_def, h, ← coe_legendreTransformToReal
+  rw [legendreRate_def, funext logMGF_stdGaussian, ← coe_legendreTransformToReal
     (fenchelConjugate_coe_ne_top_of_quadratic_minorant one_pos 0 0 (fun t ↦ le_of_eq ?_) x),
-    legendreTransformToReal_norm_sq_div_two, EReal.real_coe_toENNReal, Real.norm_eq_abs, sq_abs]
+    legendreTransformToReal_norm_sq_div_two, EReal.real_coe_toENNReal]
   rw [zero_apply]
   ring
+
+/-- **Check: large deviations for the means of standard Gaussian vectors.** On a
+finite-dimensional real inner product space, `x ↦ ‖x‖² / 2` is a good rate function, and the laws
+of the means of `n + 1` independent standard Gaussian vectors satisfy the large deviation principle
+with it at the inverse speed `(n + 1)⁻¹`. -/
+theorem hasLDP_sampleMeanLaw_stdGaussian :
+    IsGoodRateFunction (fun x : E ↦ ENNReal.ofReal (‖x‖ ^ 2 / 2)) ∧
+      HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹) (stdGaussian E).sampleMeanLaw
+        (fun x ↦ ENNReal.ofReal (‖x‖ ^ 2 / 2)) := by
+  have h := Measure.hasLDP_sampleMeanLaw (ν := stdGaussian E) prob_le_one
+    (by simp [logMGF_stdGaussian])
+  rwa [funext legendreRate_logMGF_stdGaussian] at h
+
+end StdGaussian
+
+/-- **Check: the Cramér rate of the standard Gaussian law on `ℝ`** is `x² / 2`. -/
+theorem legendreRate_logMGF_gaussianReal_zero_one (x : ℝ) :
+    legendreRate (gaussianReal 0 1).logMGF x = ENNReal.ofReal (x ^ 2 / 2) := by
+  rw [← stdGaussian_real, legendreRate_logMGF_stdGaussian, Real.norm_eq_abs, sq_abs]
 
 /-- **Check: the tail of the mean of standard Gaussians** beyond `x ≥ 0` decays at the rate
 `x² / 2`. -/

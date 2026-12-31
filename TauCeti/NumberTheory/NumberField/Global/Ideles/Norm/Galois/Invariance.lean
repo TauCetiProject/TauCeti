@@ -35,6 +35,7 @@ permutes; and `N_{L/K} = N_{F/K} ∘ N_{L/F}` (`TauCeti.GlobalNumberFields.idele
 
 * `TauCeti.GlobalNumberFields.ideleNormMap_smul`: `N_{L/K}(σ • x) = N_{L/K}(x)`.
 * `TauCeti.GlobalNumberFields.ideleNorm_smul`: `|σ • x|_𝔸 = |x|_𝔸`.
+* `TauCeti.GlobalNumberFields.ideleClassNorm_smul`: the same for the norm of idele classes.
 
 ## Attribution
 
@@ -103,5 +104,12 @@ conjugation, this says that an idele and its complex conjugate have the same mod
 theorem ideleNorm_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     ideleNorm (σ • x) = ideleNorm x := by
   rw [← ideleNorm_ideleNormMap (K := K), ideleNormMap_smul, ideleNorm_ideleNormMap]
+
+/-- **The idele class norm is invariant under automorphisms** of an extension of number fields. -/
+@[simp]
+theorem ideleClassNorm_smul (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 L) L) :
+    ideleClassNorm (σ • c) = ideleClassNorm c := by
+  induction c using QuotientGroup.induction_on with
+  | H x => simp
 
 end TauCeti.GlobalNumberFields

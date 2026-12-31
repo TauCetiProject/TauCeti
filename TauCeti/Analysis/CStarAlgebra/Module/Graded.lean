@@ -360,6 +360,11 @@ noncomputable def toLinearIsometryEquiv : E ≃ₗᵢ[ℂ] E where
 
 @[simp] theorem coe_toLinearIsometryEquiv : ⇑S.toLinearIsometryEquiv = S := (rfl)
 
+/-- The grading operator of a graded Hilbert C⋆-module is continuous. -/
+@[fun_prop]
+protected theorem continuous : Continuous S := by
+  simpa only [coe_toLinearIsometryEquiv] using S.toLinearIsometryEquiv.continuous
+
 /-- The conjugate `S T S` of an adjointable operator, with adjoint `S T* S`. -/
 private noncomputable def conj (T : AdjointableMap A E E) : AdjointableMap A E E where
   toContinuousLinearMap := (S.toLinearIsometryEquiv : E →L[ℂ] E).comp

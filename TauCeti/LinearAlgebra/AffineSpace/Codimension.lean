@@ -17,7 +17,8 @@ hyperplane directions give intersections of codimension at least two. The
 statements include empty intersections and require no topology or ordering of
 the scalar division ring. An affine subspace cannot contain the image of an
 affine map whose linear image has larger dimension; only the subspace direction
-needs to be finite-dimensional.
+needs to be finite-dimensional. Two disjoint nonempty affine subspaces of codimension at most
+one in a common affine subspace are parallel, as two disjoint lines in a plane are.
 
 A nonconstant affine functional vanishing on a codimension-one set has the direction of its affine
 span as linear kernel, by Mathlib's `Module.Dual.finrank_ker_add_one_of_ne_zero`.
@@ -33,6 +34,8 @@ different directions meet in codimension at least two, so a generic path can avo
   subspaces with different directions lowers the direction dimension.
 * `AffineSubspace.comap_ne_top_of_finrank_lt`: an affine subspace of smaller dimension cannot
   contain the image of an affine map.
+* `AffineSubspace.parallel_of_le_of_disjoint`: two disjoint nonempty affine subspaces of
+  codimension at most one in an affine subspace are parallel.
 * `AffineMap.direction_affineSpan_eq_ker_linear`: a nonconstant affine functional vanishing on a
   codimension-one set has the direction of its affine span as linear kernel.
 
@@ -149,5 +152,28 @@ theorem finrank_direction_inf_add_one_lt [FiniteDimensional K V] (A B : AffineSu
     Nat.add_right_cancel (hA.trans hB.symm)
   rw [← hA]
   exact Nat.add_lt_add_right (A.finrank_direction_inf_lt_of_eq_of_ne B heq hne) 1
+
+open scoped Affine in
+/-- Two disjoint nonempty affine subspaces of codimension at most one in an affine subspace `S`
+are parallel. For instance, two disjoint lines in a plane are parallel. Only the direction of `S`
+needs to be finite-dimensional. -/
+theorem parallel_of_le_of_disjoint {A B S : AffineSubspace K Q} [FiniteDimensional K S.direction]
+    (hAS : A ≤ S) (hBS : B ≤ S) (hA : (A : Set Q).Nonempty) (hB : (B : Set Q).Nonempty)
+    (hAdim : Module.finrank K S.direction ≤ Module.finrank K A.direction + 1)
+    (hBdim : Module.finrank K S.direction ≤ Module.finrank K B.direction + 1)
+    (hAB : Disjoint (A : Set Q) B) : A ∥ B := by
+  -- The two directions span a proper subspace of the direction of `S`, of dimension at most that
+  -- of each of them, so both are equal to their sup.
+  have hlt : A.direction ⊔ B.direction < S.direction :=
+    (sup_direction_lt_of_nonempty_of_inter_empty hA hB (Set.disjoint_iff_inter_eq_empty.1 hAB)
+      ).trans_le (direction_le (sup_le hAS hBS))
+  have := Submodule.finiteDimensional_of_le hlt.le
+  have hfin := Submodule.finrank_lt_finrank_of_lt hlt
+  have hA' : A.direction = A.direction ⊔ B.direction :=
+    Submodule.eq_of_le_of_finrank_le le_sup_left (by omega)
+  have hB' : B.direction = A.direction ⊔ B.direction :=
+    Submodule.eq_of_le_of_finrank_le le_sup_right (by omega)
+  exact parallel_iff_direction_eq_and_eq_bot_iff_eq_bot.2
+    ⟨hA'.trans hB'.symm, iff_of_false ((nonempty_iff_ne_bot A).1 hA) ((nonempty_iff_ne_bot B).1 hB)⟩
 
 end AffineSubspace

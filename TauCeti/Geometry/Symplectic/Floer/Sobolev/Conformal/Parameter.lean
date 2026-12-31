@@ -49,6 +49,9 @@ In the namespace `TauCeti.SymplecticForm`:
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
 * `exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le`: the linearized
   equation for the difference of solutions at nearby parameters.
+* `forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le`: the linearized
+  equation on all of `U` for a convergent sequence of solutions, when the data depend on the
+  parameter over a compact set only and the error off it is quadratic.
 
 ## References
 
@@ -389,5 +392,66 @@ theorem exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le
   refine h'.trans ((mul_le_mul_of_nonneg_left hjet (by positivity)).trans_eq ?_)
   have : (1 + (√a)⁻¹) ≠ 0 := by positivity
   field_simp
+
+/-- **The linearized equation of a family, globally on `U`.** Let the data be `C¹` (with `C²`
+Hamiltonians) jointly in the parameter, the domain point and the target point along the graph of `u`
+over a compact set `L ⊆ U` at the parameter `p`, and let the parameter derivative along `u` vanish
+on `U` off `L`. Let the `C¹` map `u` solve the Floer equation at `p` on `L`, and let `w_k` solve it
+on `L` at parameters `q_k → p`, with `w_k → u` uniformly on `U` and `dw_k → du` uniformly on `L`.
+Suppose that off `L` the linearized operator satisfies a quadratic estimate
+`‖D_u ξ_k(z)‖ ≤ A ‖ξ_k(z)‖ ‖(√ρ ξ_k, ∂s ξ_k, ∂t ξ_k)(z)‖` where `‖ξ_k(z)‖ ≤ δ`, for `ξ_k = w_k - u`.
+
+Then for every `ε > 0` the pairs `(ξ_k, q_k - p)` eventually solve the linearized equation on `U` up
+to an error of `ε` times the norm of the jet of `ξ_k`, plus `ε ‖q_k - p‖` on `L`. This is the
+hypothesis on the error in
+`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`.
+-/
+theorem forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
+    {L : Set (ℝ × ℝ)} (hL : IsCompact L) (hLU : L ⊆ U)
+    (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
+    (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
+    (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
+    (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0)
+    (hu : ContDiffOn ℝ 1 u U)
+    (huF : ∀ z ∈ L, ω.floerOperator (J p) (Ks p) (Kt p) u z = 0)
+    {ι : Type*} {l : Filter ι} {q : ι → P} (hq : Tendsto q l (𝓝 p)) {w : ι → ℝ × ℝ → V}
+    (hw : ∀ k, ∀ z ∈ L, DifferentiableAt ℝ (w k) z)
+    (hwF : ∀ k, ∀ z ∈ L, ω.floerOperator (J (q k)) (Ks (q k)) (Kt (q k)) (w k) z = 0)
+    (hwu : TendstoUniformlyOn w u l U)
+    (hdwu : TendstoUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l L)
+    (hquad : ∃ δ > 0, ∃ A, ∀ k, ∀ z ∈ U, z ∉ L → ‖(w k - u) z‖ ≤ δ →
+      ‖ω.floerLinearization (J p) (Ks p) (Kt p) u (w k - u) z‖ ≤
+        A * ‖(w k - u) z‖ * ‖jet ρ (w k - u) z‖) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ z ∈ U,
+      ‖ω.floerLinearization (J p) (Ks p) (Kt p) u (w k - u) z +
+        ω.floerParameterDeriv J Ks Kt u p z (q k - p)‖ ≤
+          ε * (‖jet ρ (w k - u) z‖ + L.indicator (fun _ ↦ ‖q k - p‖) z) := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ :=
+    ω.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le hρ hL hLU hJ hKs hKt
+      hu huF hε
+  obtain ⟨δ₂, hδ₂, A, h₂⟩ := hquad
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hwu (min δ₁ (min δ₂ (ε / (|A| + 1))))
+      (by positivity), Metric.tendsto_nhds.1 hq δ₁ hδ₁,
+    Metric.tendstoUniformlyOn_iff.1 hdwu δ₁ hδ₁] with k hk hqk hdk z hz
+  have hξ : ‖(w k - u) z‖ ≤ min δ₁ (min δ₂ (ε / (|A| + 1))) := by
+    rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
+    exact (hk z hz).le
+  by_cases hzL : z ∈ L
+  · -- On `L` the difference solves the linearized equation of the family up to a small error.
+    rw [indicator_of_mem hzL]
+    refine h₁ (q k) (by rw [← dist_eq_norm]; exact hqk.le) (w k) z hzL (hw k z hzL) (hwF k z hzL)
+      (hξ.trans (min_le_left _ _)) ?_
+    rw [fderiv_sub (hw k z hzL) ((hu.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
+      one_ne_zero), ← dist_eq_norm, dist_comm]
+    exact (hdk z hzL).le
+  · -- Off `L` the parameter derivative vanishes, and the error is quadratic.
+    rw [hvan z hz hzL, zero_apply, add_zero, indicator_of_notMem hzL, add_zero]
+    obtain ⟨hξ₂, h⟩ := le_min_iff.1 (hξ.trans (min_le_right _ _))
+    refine (h₂ k z hz hzL hξ₂).trans ?_
+    have hA : A * ‖(w k - u) z‖ ≤ ε := by
+      rw [le_div_iff₀ (by positivity)] at h
+      nlinarith [le_abs_self A, norm_nonneg ((w k - u) z)]
+    gcongr
 
 end TauCeti.SymplecticForm

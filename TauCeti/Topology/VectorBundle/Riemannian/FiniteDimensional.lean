@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import Mathlib.Topology.VectorBundle.Riemannian
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.MapSubmodule
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Riemannian metrics on finite-dimensional fibres
@@ -33,6 +35,15 @@ of an embedding and their subspaces, where it gives fibre norms compatible with 
 topology. For submodule fibres, which already carry their own topology instance, these norms must
 be installed directly through `InnerProductSpace.Core.toNormedAddCommGroupOfTopology`;
 `Bundle.RiemannianBundle` serves only fibres where its scoped norm instance applies.
+
+The closed balls of a Riemannian metric in a finite-dimensional subspace of a fibre are compact
+(`Bundle.RiemannianMetric.isCompact_setOf_sqrt_inner_le`); here the fibre itself may have infinite
+dimension.
+
+A finite-dimensional fibre, with the inner product of a Riemannian metric, is isometric to every
+inner product space of the same dimension, by a map which carries two given orthogonal complementary
+subspaces to a given subspace and its orthogonal complement
+(`Bundle.RiemannianMetric.exists_continuousLinearEquiv_mem_iff`).
 -/
 
 public section
@@ -40,6 +51,50 @@ public section
 noncomputable section
 
 namespace Bundle.RiemannianMetric
+
+/-- The closed balls of a Riemannian metric in a finite-dimensional subspace of a fibre are
+compact. -/
+theorem isCompact_setOf_sqrt_inner_le {B : Type*} {E : B → Type*}
+    [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+    (g : RiemannianMetric E) {b : B} (p : Submodule ℝ (E b)) [FiniteDimensional ℝ p] (r : ℝ) :
+    IsCompact {v : p | √(g.inner b v v) ≤ r} := by
+  let _ : RiemannianBundle E := ⟨g⟩
+  have : ProperSpace p := FiniteDimensional.proper_real p
+  convert isCompact_closedBall (0 : p) r using 1
+  ext v
+  rw [mem_closedBall_zero_iff, ← Submodule.norm_coe, norm_eq_sqrt_inner g,
+    Set.mem_ofPred_eq]
+
+/-- Let `P` and `Q` be complementary subspaces of a finite-dimensional fibre, orthogonal for a
+Riemannian metric `g`, and let `U` be a subspace of an inner product space `V` with
+`dim V = dim E b` and `dim U = dim P`. Some linear isometry from the fibre, with the inner product
+of `g`, to `V` carries `P` to `U` and `Q` to the orthogonal complement of `U`. -/
+theorem exists_continuousLinearEquiv_mem_iff {B : Type*} {E : B → Type*}
+    [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+    (g : RiemannianMetric E) {b : B} [FiniteDimensional ℝ (E b)]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (hV : Module.finrank ℝ (E b) = Module.finrank ℝ V) {P Q : Submodule ℝ (E b)}
+    (hPQ : IsCompl P Q) (horth : ∀ v ∈ P, ∀ w ∈ Q, g.inner b v w = 0) {U : Submodule ℝ V}
+    (hU : Module.finrank ℝ P = Module.finrank ℝ U) :
+    ∃ L : E b ≃L[ℝ] V, (∀ v, ‖L v‖ = √(g.inner b v v)) ∧
+      (∀ v, L v ∈ U ↔ v ∈ P) ∧ ∀ v, L v ∈ Uᗮ ↔ v ∈ Q := by
+  let _ : RiemannianBundle E := ⟨g⟩
+  obtain ⟨L, hL, hL'⟩ := P.exists_linearIsometryEquiv_map_eq (𝕜 := ℝ) hV hU
+  have hQ : Q = Pᗮ := by
+    refine eq_of_le_of_inf_le_of_sup_le (z := P) (fun w hw ↦ ?_) ?_ ?_
+    · exact (Submodule.mem_orthogonal _ _).2 fun v hv ↦ horth v hv w hw
+    · rw [inf_comm, P.inf_orthogonal_eq_bot]
+      exact bot_le
+    · rw [sup_comm Q, hPQ.sup_eq_top]
+      exact le_top
+  have hmem {S : Submodule ℝ (E b)} {T : Submodule ℝ V}
+      (h : S.map (L.toLinearEquiv : E b →ₗ[ℝ] V) = T) (v : E b) : L v ∈ T ↔ v ∈ S := by
+    rw [← h]
+    exact ⟨fun ⟨w, hw, h⟩ ↦ L.injective h ▸ hw, fun hv ↦ ⟨v, hv, rfl⟩⟩
+  exact ⟨L.toContinuousLinearEquiv, fun v ↦ (L.norm_map v).trans (norm_eq_sqrt_inner g b v),
+    hmem hL, hmem (by rw [hQ, hL'])⟩
 
 variable {B : Type*} {E : B → Type*} [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousSMul ℝ (E b)]

@@ -78,8 +78,12 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
   frequencies with the same blocks `|D|^s Pⱼ`, `j ∈ ℤ`, are equal.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock`: if
   `∑ⱼ |D|^s Pⱼ v = w` in `𝓢'`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`.
+* `TemperedDistribution.rieszDerivBlock_laplacian`: `|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian`:
+  `Pⱼ u = -|D|^{-2} Pⱼ (Δ u)`.
 * `TemperedDistribution.exists_inner_eq_zero_of_eq_rieszDerivBlock`: for functions with values in a
   Hilbert space, the pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.
+* `TemperedDistribution.inner_eq_inner_of_eq_rieszDerivBlock`: `|D|^s Pⱼ` is symmetric on `L²`.
 * `TemperedDistribution.exists_hasSum_rieszDerivBlock_neg`: for `g ∈ Lᵖ` and `s < n / p`, `n` the
   dimension of `E`, the series `∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` to an element of `𝓢'_h`.
 
@@ -93,7 +97,7 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
 public section
 
 open FourierTransform Distribution
-open scoped SchwartzMap ENNReal
+open scoped Laplacian SchwartzMap ENNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -376,6 +380,30 @@ theorem fourierMultiplierCLM_sq_pow_rieszDerivBlock (s : ℝ) (N : ℕ) (j : ℤ
     push_cast
     ring
 
+/-- The Laplacian is minus the Fourier multiplier by `(2π)²‖ξ‖²`. -/
+private theorem laplacian_eq_neg_fourierMultiplierCLM (u : 𝓢'(E, F)) :
+    Δ u = -fourierMultiplierCLM F (fun ξ ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) u := by
+  have h : (fun ξ : E ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) =
+      (((2 * Real.pi) ^ 2 : ℝ) : ℂ) • fun ξ : E ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) := by
+    funext ξ
+    simp
+  rw [laplacian_eq_fourierMultiplierCLM, h, fourierMultiplierCLM_smul (by fun_prop), neg_smul,
+    smul_apply, Complex.coe_smul]
+
+/-- **The Laplacian raises the order of the Riesz derivatives of blocks by two**, with a sign:
+`|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`. -/
+theorem rieszDerivBlock_laplacian (t : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
+    rieszDerivBlock F φ t j (Δ u) = -rieszDerivBlock F φ (t + 2) j u := by
+  rw [laplacian_eq_neg_fourierMultiplierCLM, map_neg, rieszDerivBlock_fourierMultiplierCLM_comm,
+    fourierMultiplierCLM_sq_pow_rieszDerivBlock, Nat.cast_one, mul_one]
+
+/-- **The blocks of a tempered distribution are determined by its Laplacian**:
+`Pⱼ u = -|D|^{-2} Pⱼ (Δ u)` for every `j`, where `-|D|^{-2} Pⱼ` is the Fourier multiplier by
+`-(4π²‖ξ‖²)⁻¹ ψⱼ ξ`. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j u = -rieszDerivBlock F φ (-2) j (Δ u) := by
+  rw [rieszDerivBlock_laplacian, neg_add_cancel, rieszDerivBlock_zero_left, neg_neg]
+
 /-! ### Inverting the Riesz derivative -/
 
 section Lp
@@ -510,6 +538,30 @@ theorem exists_inner_eq_zero_of_eq_rieszDerivBlock :
     omega
   rw [← ContinuousLinearMap.adjoint_inner_right, (Lp.isSelfAdjoint_fourierMultiplierCLM
     (Lp.star_eq_self_of_ae_eq_ofReal (hm i))).adjoint_eq, h0, inner_zero_right]
+
+/-- **The Riesz derivative of a block is symmetric on `L²`**, since its symbol is real:
+`⟪|D|^s Pⱼ f, g⟫ = ⟪f, |D|^s Pⱼ g⟫` for `f, g ∈ L²`. -/
+theorem inner_eq_inner_of_eq_rieszDerivBlock {φ : ContDiffBump (0 : E)} {s : ℝ} {j : ℤ}
+    {f g f' g' : Lp G 2 (volume : Measure E)}
+    (hf : (f' : 𝓢'(E, G)) = rieszDerivBlock G φ s j f)
+    (hg : (g' : 𝓢'(E, G)) = rieszDerivBlock G φ s j g) : ⟪f', g⟫_ℂ = ⟪f, g'⟫_ℂ := by
+  set σ : 𝓢(E, ℂ) := φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) j
+  have hσ : MemLp σ ∞ (volume : Measure E) := σ.memLp ∞ ENNReal.top_ne_zero
+  have hmul (f f' : Lp G 2 (volume : Measure E))
+      (hf : (f' : 𝓢'(E, G)) = rieszDerivBlock G φ s j f) :
+      f' = Lp.fourierMultiplierCLM G (hσ.toLp σ) f := by
+    refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [hf, rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+      Lp.fourierMultiplierCLM_toTemperedDistribution_eq f σ.hasTemperateGrowth hσ]
+  have hreal : star (hσ.toLp σ) = hσ.toLp σ := by
+    refine Lp.star_eq_self_of_ae_eq_ofReal
+      (u := fun ξ ↦ φ.littlewoodPaley j ξ * (2 * Real.pi * ‖ξ‖) ^ s) ?_
+    filter_upwards [hσ.coeFn_toLp] with ξ hξ
+    rw [hξ]
+    simp [σ]
+  rw [hmul f f' hf, hmul g g' hg, ← ContinuousLinearMap.adjoint_inner_right,
+    (Lp.isSelfAdjoint_fourierMultiplierCLM hreal).adjoint_eq]
 
 end L2
 

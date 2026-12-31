@@ -33,7 +33,7 @@ all times, and Riemannian fibre `(N, h)` is the warped product of the time line 
 `∂_t`, the lift of the time orientation `[∂_t]` of the time line, and a tangent vector is
 future-directed causal exactly when it is causal and its time component is positive. With
 `a = cosh` and the round sphere as fibre this is de Sitter space
-(`TauCeti.Geometry.Manifold.Lorentzian.Model.DeSitter`), and with `a = 1` the static
+(`TauCeti.Geometry.Manifold.Lorentzian.Model.DeSitter.Basic`), and with `a = 1` the static
 spacetime `ℝ × N`. The fibre is an arbitrary Riemannian manifold, so these are the generalized
 Robertson–Walker spacetimes whose time interval is all of `ℝ`; O'Neill's Robertson–Walker
 spacetimes with time interval `ℝ` are the special case of a connected three-dimensional fibre of

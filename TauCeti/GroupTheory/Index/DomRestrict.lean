@@ -12,6 +12,7 @@ public import TauCeti.Data.ZMod.Two
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.GroupTheory.Transfer.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -124,24 +125,17 @@ theorem domRestrict_comp_codRestrict {M N P S : Type*} [MulOneClass M] [MulOneCl
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
 /-- If raising to the power `[G : H]` is a bijection of the commutative group `A`, then
-restriction of homomorphisms `G →* A` to the subgroup `H` is a bijection. -/
-@[to_additive /-- If multiplication by `[G : H]` is a bijection of the commutative group `A`, then
-restriction of homomorphisms `G →+ A` to the subgroup `H` is a bijection. -/]
+restriction of homomorphisms `G →* A` to the subgroup `H` is a bijection. This is
+`MonoidHom.existsUnique_comp_subtype_eq` for a commutative group, where conjugation is trivial. -/
 theorem domRestrictHom_bijective_of_bijective_pow (H : Subgroup G)
     (hA : Function.Bijective (powMonoidHom (α := A) H.index)) :
     Function.Bijective (domRestrictHom H A) := by
-  refine ⟨(injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_, fun ψ ↦ ?_⟩
-  · ext g
-    apply hA.1
-    have := DFunLike.congr_fun hχ ⟨_, H.pow_index_mem g⟩
-    simpa [map_pow] using this
-  · let e := MulEquiv.ofBijective (powMonoidHom (α := A) H.index) hA
-    refine ⟨(e.symm : A →* A).comp
-      (ψ.comp ((powMonoidHom H.index).codRestrict H fun g ↦ by simpa using H.pow_index_mem g)), ?_⟩
-    ext h
-    refine e.symm_apply_eq.2 ?_
-    simp only [e, MulEquiv.ofBijective_apply, powMonoidHom_apply, ← map_pow]
-    exact congrArg ψ (Subtype.ext (by simp))
+  have hpow : ⇑(powMonoidHom (α := A) H.index) = (· ^ H.index) := funext (powMonoidHom_apply _)
+  rw [hpow] at hA
+  refine (Function.bijective_iff_existsUnique _).2 fun ϕ ↦ ?_
+  simp only [domRestrictHom_apply, domRestrict_eq_comp_subtype]
+  exact existsUnique_comp_subtype_eq hA ϕ fun g h ↦
+    congrArg ϕ (Subtype.ext (by simp [MulAut.conjNormal_apply]))
 
 end MonoidHom
 
@@ -150,6 +144,17 @@ namespace AddMonoidHom
 section Comm
 
 variable {G : Type*} [AddCommGroup G]
+
+/-- If multiplication by `[G : H]` is a bijection of the commutative group `A`, then
+restriction of homomorphisms `G →+ A` to the subgroup `H` is a bijection. -/
+theorem domRestrictHom_bijective_of_bijective_nsmul {A : Type*} [AddCommGroup A]
+    (H : AddSubgroup G) (hA : Function.Bijective (nsmulAddMonoidHom (α := A) H.index)) :
+    Function.Bijective (domRestrictHom H A) := by
+  -- `Multiplicative` is a type synonym: `hA` and the conclusion are by definition the
+  -- multiplicative statements for `Multiplicative G` and `Multiplicative A`.
+  have h := MonoidHom.domRestrictHom_bijective_of_bijective_pow (A := Multiplicative A)
+    (AddSubgroup.toSubgroup H) (by rw [AddSubgroup.index_toSubgroup]; exact hA)
+  exact (toMultiplicative.bijective.of_comp_iff' _).1 (h.comp toMultiplicative.bijective)
 
 /-- If the index of `H` is prime to `n`, restriction of homomorphisms `G →+ ℤ/n` to `H` is a
 bijection. -/

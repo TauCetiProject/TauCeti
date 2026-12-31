@@ -15,7 +15,9 @@ Pure tensors of two algebra-generating families generate their tensor product wh
 family contains one. The distinguished unit generators recover both canonical inclusions.
 If `x` generates `B` over `R`, then `1 ⊗ x` generates `A ⊗[R] B` over `A`, so every element of
 `A ⊗[R] B` is a polynomial over `A` in `1 ⊗ x`
-(`Algebra.TensorProduct.aeval_one_tmul_surjective_of_adjoin_eq_top`).
+(`Algebra.TensorProduct.aeval_one_tmul_surjective_of_adjoin_eq_top`). More generally, if a family
+generates `B` over `R`, then its image under a surjective homomorphism `A ⊗[R] B → C` of
+`A`-algebras generates `C` (`Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top`).
 -/
 
 public section
@@ -56,6 +58,19 @@ theorem adjoin_range_tmul_eq_top {f : ι → A} {g : κ → B}
   change a ⊗ₜ[R] b ∈ C
   have hmul := C.mul_mem (hleft a) (hright b)
   simpa only [tmul_mul_tmul, mul_one, one_mul] using hmul
+
+/-- If a family generates `B` over `R`, then its image under a surjective homomorphism
+`A ⊗[R] B → C` of `A`-algebras generates `C` over `A`. -/
+theorem adjoin_range_map_one_tmul_eq_top {R A B C F ι : Type*} [CommSemiring R]
+    [CommSemiring A] [Semiring B] [Semiring C] [Algebra R A] [Algebra R B] [Algebra A C]
+    [FunLike F (A ⊗[R] B) C] [AlgHomClass F A (A ⊗[R] B) C] (f : F) (hf : Function.Surjective f)
+    {y : ι → B} (hy : Algebra.adjoin R (Set.range y) = ⊤) :
+    Algebra.adjoin A (Set.range fun i ↦ f (1 ⊗ₜ[R] y i)) = ⊤ := by
+  have h := congrArg (Subalgebra.map (AlgHom.ofClass f))
+    (adjoin_one_tmul_image_eq_top (A := A) _ hy)
+  rw [AlgHom.map_adjoin, Algebra.map_top, (AlgHom.range_eq_top _).2 hf, ← Set.range_comp,
+    ← Set.range_comp] at h
+  simpa only [Function.comp_def, AlgHom.coe_ofClass] using h
 
 /-- If `x` generates `B` over `R`, then `1 ⊗ x` generates `A ⊗[R] B` over `A`, so evaluating
 polynomials over `A` at `1 ⊗ x` is surjective onto `A ⊗[R] B`. -/

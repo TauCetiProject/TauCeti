@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Topology.Baire.BaireMeasurable
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
+public import TauCeti.SetTheory.Descriptive.CountableBorel
 public import TauCeti.Topology.Instances.CantorSpace
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.SetTheory.Descriptive.GenericErgodicity
@@ -53,6 +54,8 @@ make this so and that Borel reducibility arguments use:
 * `TauCeti.measurableSet_eZero`: the graph of `E₀` is Borel.
 * `TauCeti.countable_setOf_eZero`, `TauCeti.dense_setOf_eZero`: every class is countable and
   dense.
+* `TauCeti.isCBER_eZero`, `TauCeti.isAperiodic_eZero`: `E₀` is an aperiodic countable Borel
+  equivalence relation.
 * `TauCeti.isMeagre_eZero`: the graph of `E₀` is meagre in the square.
 * `TauCeti.isMeagre_or_mem_residual_of_eZero_invariant`: generic ergodicity of `E₀`.
 * `TauCeti.not_countablySeparated_quotient_eZero`: no countable family of invariant Borel sets
@@ -136,6 +139,14 @@ theorem dense_setOf_eZero (x : ℕ → Bool) : Dense {y | eZero x y} := by
     (b := atTop) (tendsto_pi_nhds.2 fun n => ?_) (Eventually.of_forall fun N => ?_)
   · exact tendsto_const_nhds.congr' <| (eventually_gt_atTop n).mono fun N hN => by simp [hN]
   · exact eZero_iff.2 <| (eventually_ge_atTop N).mono fun n hn => by simp [not_lt.2 hn]
+
+/-- `E₀` is a countable Borel equivalence relation. -/
+theorem isCBER_eZero : eZero.IsCBER :=
+  ⟨measurableSet_eZero, countable_setOf_eZero⟩
+
+/-- `E₀` is aperiodic: each of its classes is infinite. -/
+theorem isAperiodic_eZero : eZero.IsAperiodic :=
+  Setoid.isAperiodic_iff.2 fun x => (dense_setOf_eZero x).infinite
 
 /-- The graph of `E₀` is meagre in the square: it has the Baire property and its sections, the
 classes, are countable, hence meagre (Kuratowski–Ulam). -/

@@ -10,11 +10,10 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.CubePairing
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.BaseChange
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
@@ -85,24 +84,14 @@ theorem injective_dual_eval_hom (A B : AbelianVariety K) :
   refine TauCeti.Module.Dual.injective_eval_iff.2 fun f hf ↦ ?_
   induction f using Additive.rec with | ofMul f
   obtain ⟨c, hc⟩ := B.exists_isAmple
-  have hcube : cubeClass (G := B.toOver) c = 1 := cubeClass_eq_one _
-  have hself : pairing (G := B.toOver) c (Hom.toOverHom f) (Hom.toOverHom f) =
-      pullback (Hom.toSchemeHom f) (c * pullback ι[B.toOver].left c) := by
-    have h1 : pullback (1 : A.toOver ⟶ B.toOver).left c = 1 :=
-      pullback_one_point (Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _)
-    rw [pairing_self_of_cubeClass_eq_one hcube, h1, div_one, div_one, pullback_inv_point,
-      pullback_mul]
   have h := not_numericallyTrivial_pullback_toSchemeHom (f := f) hf
     (hc.mul_pullback (f := ι[B.toOver].left) hc)
-  rw [← hself, numericallyTrivial_iff] at h
+  rw [← pairing_toOverHom_self, numericallyTrivial_iff] at h
   push Not at h
   obtain ⟨C, _, _, i, _, hi, hC, hne⟩ := h
   have : IsProper (C ↘ Spec (.of K)) := hi ▸ inferInstance
   have : RelativeDimensionLE 1 (C ↘ Spec (.of K)) := (relativeDimensionLE_iff_of_field _).2 hC.le
-  let ψ : (A ⟶ B) →* LineBundleClass A.toScheme :=
-    ((pairingHom hcube A.toOver).flip (Hom.toOverHom f)).comp
-      (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)
-  exact ⟨((intersectionNumberHom K i).comp (MonoidHom.toAdditive ψ)).toIntLinearMap,
-    by simpa [ψ] using hne⟩
+  exact ⟨((intersectionNumberHom K i).comp
+    (MonoidHom.toAdditive ((homPairing c).flip f))).toIntLinearMap, by simpa using hne⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

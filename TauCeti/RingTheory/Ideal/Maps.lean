@@ -88,7 +88,8 @@ finitely many elements. For a ring homomorphism from a ring to a semiring, `x - 
 kernel if and only if `f x = f y` (`RingHom.sub_mem_ker_iff_eq`); when `f` is surjective, the
 contraction of an extended ideal `I` is `I ⊔ RingHom.ker f`
 (`Ideal.comap_map_eq_sup_ker_of_surjective`) and the extension of a prime ideal containing the
-kernel is prime (`Ideal.isPrime_map_of_surjective`).
+kernel is prime (`Ideal.isPrime_map_of_surjective`). The structure map of an algebra and that of a
+subalgebra have the same kernel (`Subalgebra.ker_algebraMap`).
 -/
 
 public section
@@ -102,6 +103,13 @@ theorem RingHom.sub_mem_ker_iff_eq {R S : Type*} [Ring R] [Semiring S] (f : R �
   -- Addition by `f y` is cancellable even when addition in `S` need not be.
   rw [RingHom.mem_ker, ← ((AddGroup.isAddUnit y).map f).add_left_inj]
   simp only [← map_add, sub_add_cancel, zero_add]
+
+/-- A scalar vanishes in a subalgebra exactly when it vanishes in the ambient algebra. -/
+@[simp]
+theorem Subalgebra.ker_algebraMap {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Subalgebra R A) : RingHom.ker (algebraMap R S) = RingHom.ker (algebraMap R A) := by
+  ext r
+  rw [RingHom.mem_ker, RingHom.mem_ker, ← S.coe_algebraMap, ZeroMemClass.coe_eq_zero]
 
 namespace Ideal
 

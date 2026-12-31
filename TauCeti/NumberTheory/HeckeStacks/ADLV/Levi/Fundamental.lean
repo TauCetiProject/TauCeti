@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.GeneralLinear
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
@@ -71,6 +71,10 @@ An element `x m` with `x ∈ I` is `σ`-conjugate to `m` under `I` if the semili
   a `P`-alcove element.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`: every element of
   `I m I` is `σ`-conjugate to `m` by an element of `I`, if the lift `m` is fundamental.
+* `TauCeti.ADLV.exists_twistedConjugate_mul_iwahoriWeylLift_eq_of_sub_eq`: if `x` and `x'` in
+  `M ∩ I` are congruent modulo an ideal of the Iwahori order of `M` which is contained in the
+  radical and stable under conjugation by `m`, then `x m` and `x' m` are `σ`-conjugate by an element
+  of `M ∩ I` which is congruent to `1`.
 
 ## References
 
@@ -308,17 +312,12 @@ private theorem exists_val_eq {s : Fin n → Fin n → Prop} {z : Matrix (Fin n)
     have := (hz i j).2
     rw [Matrix.map_apply, lev, ite_eq_left hij] at this
     simpa using (IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff L (n := 1)).1 this
-  have hdet : IsUnit y.det := by
-    refine isUnit_det_of_isUpperTriangular_map (f := residue O) (fun i j hij ↦ ?_) fun i ↦ ?_
-    · exact (residue_eq_zero_iff _).2 (hlow hij)
-    · refine IsUnit.map _ ?_
-      exact (IsDiscreteValuationRing.integers_valuation_maximalIdeal
+  obtain ⟨g, hg, rfl⟩ := exists_mem_upperTriangularCongruenceSubgroup_coe_eq
+    (ringJacobson_eq_maximalIdeal O).ge (fun _ _ ↦ hlow) fun i ↦
+      (IsDiscreteValuationRing.integers_valuation_maximalIdeal
         L).isUnit_iff_valuation_eq_one.2 (hd i)
-  refine ⟨GeneralLinearGroup.map (algebraMap O L) (GeneralLinearGroup.mk'' y hdet),
-    ⟨_, ?_, rfl⟩, ?_⟩
-  · rw [SetLike.mem_coe, iwahoriFiltration_zero, mem_upperTriangularCongruenceSubgroup_iff]
-    exact fun i j hij ↦ hlow hij
-  · ext; simp
+  exact ⟨GeneralLinearGroup.map (algebraMap O L) g,
+    ⟨g, by rwa [iwahoriFiltration_zero], rfl⟩, GeneralLinearGroup.val_map_apply _ _⟩
 
 variable {u : Lˣ} {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
 
@@ -855,6 +854,81 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le {α : Type*}
   refine ⟨g₁ * g₂, mul_mem hg₁ hg₂.2, ?_⟩
   rw [← twistedConjugate_twistedConjugate, h₁]
   exact twistedConjugate_eq_of_twist_eq hσ h₂
+
+include hσ hf hφ hφπ hπ in
+/-- **Congruent elements of the Levi part are `σ`-conjugate.** Let `I` be the upper triangular
+Iwahori subgroup of `GL_n(L)`, and let `m` be the monomial lift of an element `w` of the
+Iwahori–Weyl group for the uniformizer `π`. Let `ν` be a labelling of the indices such that the
+permutation of `w` preserves the relation `ν i = ν j`, and let `M` be the Levi subgroup of the
+matrices supported at the `(i, j)` with `ν i = ν j`. Let `J` be the set of the matrices supported at
+these positions whose entry at `(i, j)` is divisible by `π ^ e i j`. Suppose that `J` is a two-sided
+ideal of the Iwahori order of `M`, that `e i i ≠ 0` for all `i`, so that `J` is contained in the
+radical of this order, and that conjugation with `m` maps `J` into itself. If `x` and `x'` are
+elements of `M ∩ I` with `x - x' ∈ J`, then `x m` is `σ`-conjugate to `x' m` by an element `g` of
+`M ∩ I` with `g - 1 ∈ J`. -/
+theorem exists_twistedConjugate_mul_iwahoriWeylLift_eq_of_sub_eq {α : Type*} {ν : Fin n → α}
+    (hu : (u : L) = algebraMap O L π) (hν : ∀ i j, ν (w.right i) = ν (w.right j) ↔ ν i = ν j)
+    {e : Fin n → Fin n → ℕ} (he : ∀ i, e i i ≠ 0)
+    (hl : ∀ i j l, ν i = ν j → ν j = ν l → e i l ≤ (if j < i then 1 else 0) + e j l)
+    (hr : ∀ i j l, ν i = ν j → ν j = ν l → e i l ≤ e i j + if l < j then 1 else 0)
+    (hc : ∀ i j, ν i = ν j → (e (w.right i) (w.right j) : ℤ) ≤
+      e i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd)
+    {x x' : GL (Fin n) L}
+    (hx : x ∈ leviSubgroup ν L ⊓ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)))
+    (hx' : x' ∈ leviSubgroup ν L ⊓
+      (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)))
+    (h : ∀ i j, ∃ c, x i j - x' i j = algebraMap O L (π ^ e i j * c)) :
+    ∃ g ∈ leviSubgroup ν L ⊓ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)),
+      (∀ i j, ∃ c, (g.val - 1) i j = algebraMap O L (π ^ e i j * c)) ∧
+      (GeneralLinearGroup.map σ).twistedConjugate (x * iwahoriWeylLift u w) g =
+        x' * iwahoriWeylLift u w := by
+  have hu' := hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
+  rw [← iwahoriStep_zero] at hx hx' ⊢
+  have he₀ (i j : Fin n) (hij : ν i = ν j) : lev i j ≤ e i j := by
+    have h := (Nat.pos_of_ne_zero (he j)).trans_le (hl j i j hij.symm hij)
+    simp only [lev]
+    split_ifs at h ⊢ <;> omega
+  let e' (i j : Fin n) : ℤ := e i j
+  let s (i j : Fin n) : Prop := ν i = ν j
+  have hl' (i j l) (hij : s i j) (hjl : s j l) : s i l ∧ e' i l ≤ lev i j + e' j l := by
+    refine ⟨hij.trans hjl, ?_⟩
+    simp only [lev, e']
+    exact_mod_cast hl i j l hij hjl
+  have hr' (i j l) (hij : s i j) (hjl : s j l) : s i l ∧ e' i l ≤ e' i j + lev j l := by
+    refine ⟨hij.trans hjl, ?_⟩
+    simp only [lev, e']
+    exact_mod_cast hr i j l hij hjl
+  -- the element `x x'⁻¹` is congruent to `1`
+  have hmem : 1 - (x * x'⁻¹).val ∈ box O L e' s := by
+    have h₁ : x'.val - x.val ∈ box O L e' s := fun i j ↦ by
+      refine ⟨(sub_mem (val_mem_box_levi hx') (val_mem_box_levi hx) i j).1, ?_⟩
+      rw [Matrix.sub_apply, Valuation.map_sub_swap]
+      exact (IsDiscreteValuationRing.valuation_le_exp_neg_iff_exists_eq_algebraMap L hπ).2 (h i j)
+    have := mul_mem_box hr' h₁ (val_mem_box_levi (inv_mem hx'))
+    rwa [sub_mul, Units.mul_inv, ← Units.val_mul] at this
+  obtain ⟨z, hz, hxz⟩ := surjOn_of_mapsTo hf hφ (e := e') (s := s) (fun i j ↦ by simp [e'])
+    (fun z hz ↦ twist_mem_box hσ hπ hφπ (w := w) hu'
+      (fun i j hij ↦ ⟨(hν i j).2 hij, hc i j hij⟩) hl' hr'
+      (val_mem_box_levi (mul_mem hx (inv_mem hx'))) (val_mem_box_levi hx')
+      (val_mem_box_levi (inv_mem hx')) hz) hmem
+  have h1z : 1 + z ∈ box O L lev s :=
+    add_mem (one_mem_box fun _ ↦ rfl) (box_mono (fun i j hij ↦ ⟨hij, he₀ i j hij⟩) hz)
+  obtain ⟨g, hg, hgz⟩ := exists_val_eq h1z fun i ↦ by
+    rw [Matrix.add_apply, Matrix.one_apply_eq]
+    refine Valuation.map_one_add_of_lt _ ((hz i i).2.trans_lt ?_)
+    rw [← exp_zero, exp_lt_exp, neg_lt_zero, Nat.cast_pos]
+    exact Nat.pos_of_ne_zero (he i)
+  refine ⟨g, ⟨(mem_leviSubgroup ν).2 fun i j hij ↦ ?_, hg⟩, fun i j ↦
+    (IsDiscreteValuationRing.valuation_le_exp_neg_iff_exists_eq_algebraMap L hπ).1 ?_, ?_⟩
+  · rw [hgz]
+    exact not_not.1 fun h ↦ hij ((h1z i j).1 h)
+  · rw [hgz, add_sub_cancel_left]
+    exact (hz i j).2
+  · have hfix : twist hσ (x * x'⁻¹).val (x' * iwahoriWeylLift u w) g.val = g.val := by
+      rw [hgz, map_add, twist_one, eq_add_of_sub_eq hxz]
+      abel
+    have := twistedConjugate_eq_of_twist_eq hσ hfix
+    rwa [← mul_assoc, inv_mul_cancel_right] at this
 
 end Box
 
