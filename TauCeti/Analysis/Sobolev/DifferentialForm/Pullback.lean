@@ -5,22 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Lp
 public import TauCeti.Analysis.Calculus.FDeriv.Measurable
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
-public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.Rademacher
-import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Alternating
 
 /-!
 # Lipschitz pullback of differential forms
@@ -58,84 +54,12 @@ open scoped ContDiff NNReal Topology
 
 namespace TauCeti
 
-section Algebra
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-
-/-- Pointwise pullback of a covector field by the Fréchet derivative. For Lipschitz maps,
-only the almost-everywhere values of this formula will matter. -/
-def pullbackForm (f : E → F) (u : F → Covector F k) (x : E) : Covector E k :=
-  Covector.toCovector ((u (f x)).ofCovector.compContinuousLinearMap (fderiv ℝ f x))
-
-@[simp]
-theorem ofCovector_pullbackForm (f : E → F) (u : F → Covector F k) (x : E) :
-    (pullbackForm f u x).ofCovector =
-      (u (f x)).ofCovector.compContinuousLinearMap (fderiv ℝ f x) :=
-  Covector.ofCovector_toCovector _
-
-@[simp]
-theorem pullbackForm_id (u : E → Covector E k) : pullbackForm id u = u := by
-  ext x v
-  simp
-
-@[simp]
-theorem pullbackForm_zero (f : E → F) : pullbackForm f (0 : F → Covector F k) = 0 := by
-  ext x
-  simp [← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-
-@[simp]
-theorem pullbackForm_add (f : E → F) (u v : F → Covector F k) :
-    pullbackForm f (u + v) = pullbackForm f u + pullbackForm f v := by
-  ext x
-  simp [← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-
-@[simp]
-theorem pullbackForm_sub (f : E → F) (u v : F → Covector F k) :
-    pullbackForm f (u - v) = pullbackForm f u - pullbackForm f v := by
-  ext x
-  simp [← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-
-@[simp]
-theorem pullbackForm_smul (f : E → F) (c : ℝ) (u : F → Covector F k) :
-    pullbackForm f (c • u) = c • pullbackForm f u := by
-  ext x
-  simp [← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-
-end Algebra
-
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   {U : Opens E} {V : Opens F} {f : E → F} {k : ℕ} {K : ℝ≥0}
   {u : F → Covector F k} {w : F → Covector F (k + 1)}
 
-/-- A pointwise estimate in the Gram norm via comparison with the operator norm. -/
-theorem norm_pullbackForm_le {x : E} {L : ℝ} (h : ‖fderiv ℝ f x‖ ≤ L) (u : F → Covector F k) :
-    ‖pullbackForm f u x‖ ≤ √((finrank ℝ E).choose k) * L ^ k * ‖u (f x)‖ := by
-  refine (Covector.norm_le_sqrt_choose_mul_norm_ofCovector _).trans ?_
-  rw [ofCovector_pullbackForm, mul_assoc, mul_comm (L ^ k)]
-  apply mul_le_mul_of_nonneg_left _ (Real.sqrt_nonneg _)
-  refine (ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ _).trans ?_
-  rw [Fintype.card_fin]
-  exact mul_le_mul (Covector.norm_ofCovector_le _) (pow_le_pow_left₀ (norm_nonneg _) h _)
-    (by positivity) (norm_nonneg _)
-
-private theorem continuous_pullback_eval :
-    Continuous (fun p : Covector F k × (E →L[ℝ] F) ↦
-      Covector.toCovector (p.1.ofCovector.compContinuousLinearMap p.2)) := by
-  simpa only [Function.comp_def, Covector.ofCovectorL_apply, Covector.ofCovectorL_symm_apply]
-    using (Covector.ofCovectorL E k).symm.continuous.comp
-      (((Covector.ofCovectorL F k).continuous.comp continuous_fst).compContinuousLinearMap
-        continuous_snd)
-
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-
-/-- Measurability of the pullback only requires measurability of the composed field. -/
-theorem aestronglyMeasurable_pullbackForm (hu : AEStronglyMeasurable (u ∘ f) μ) :
-    AEStronglyMeasurable (pullbackForm f u) μ := by
-  borelize (E →L[ℝ] F)
-  exact continuous_pullback_eval.comp_aestronglyMeasurable
-    (hu.prodMk (measurable_fderiv ℝ f).aestronglyMeasurable)
 
 section Smooth
 
@@ -151,41 +75,14 @@ private theorem hasWeakExtDerivOn_pullback_of_contDiff (hf : ContDiff ℝ ∞ f)
     have hpb := (hf.contDiffAt (x := x) |>.of_le (by simp : (1 : WithTop ℕ∞) + 1 ≤ (⊤ : ℕ∞)))
       |>.differentialForm_pullback (hω.contDiffAt (V.isOpen.mem_nhds (hm hx)))
     simpa +unfoldPartialApp only [Function.comp_def, Covector.ofCovectorL_symm_apply,
-      pullbackForm] using
+      funext (pullbackForm_apply f u)] using
       ((Covector.ofCovectorL E k).symm.contDiff.contDiffAt.comp x hpb).contDiffWithinAt
         (s := (U : Set E))
   apply h.hasWeakExtDerivOn_extDeriv.congr_ae_deriv
   filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
   have hd := (hω.differentiableOn one_ne_zero).differentiableAt (V.isOpen.mem_nhds (hm hx))
   simp only [ofCovector_pullbackForm, extDeriv_pullback hd hf.contDiffAt (by simp)]
-  simp [pullbackForm]
-
-omit [μ.IsAddHaarMeasure] in
-private theorem pullback_approximation {g : ℕ → E → F} {s : Set F}
-    [IsFiniteMeasure (μ.restrict U)] (hs : IsCompact s) (hu : ContinuousOn u s)
-    (hg : ∀ n, LipschitzWith K (g n)) (hm : ∀ n, MapsTo (g n) U s)
-    (ht : ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)))
-    (hd : ∀ᵐ x ∂μ.restrict U, Tendsto (fun n ↦ fderiv ℝ (g n) x) atTop (𝓝 (fderiv ℝ f x))) :
-    (∀ n, MemLp (pullbackForm (g n) u) 1 (μ.restrict U)) ∧
-      Tendsto (fun n ↦ eLpNorm (pullbackForm (g n) u - pullbackForm f u) 1 (μ.restrict U))
-        atTop (𝓝 0) := by
-  obtain ⟨B, hB⟩ := hs.exists_bound_of_continuousOn hu
-  have hmeas (n) : AEStronglyMeasurable (pullbackForm (g n) u) (μ.restrict U) :=
-    aestronglyMeasurable_pullbackForm
-      ((hu.comp (hg n).continuous.continuousOn (hm n)).aestronglyMeasurable U.isOpen.measurableSet)
-  have hb (n) : ∀ᵐ x ∂μ.restrict U, ‖pullbackForm (g n) u x‖ ≤
-      √((finrank ℝ E).choose k) * (K : ℝ) ^ k * B := by
-    filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
-    exact (norm_pullbackForm_le (norm_fderiv_le_of_lipschitz ℝ (hg n)) u).trans
-      (mul_le_mul_of_nonneg_left (hB _ (hm n hx)) (by positivity))
-  refine ⟨fun n ↦ MemLp.of_bound (hmeas n) _ (hb n),
-    tendsto_eLpNorm_sub_of_ae_norm_le ENNReal.one_ne_top hmeas hb ?_⟩
-  filter_upwards [hd, ae_restrict_mem U.isOpen.measurableSet] with x hx hxU
-  have hxg := ht x
-  have hxs := hs.isClosed.mem_of_tendsto hxg (.of_forall fun n ↦ hm n hxU)
-  exact continuous_pullback_eval.continuousAt.tendsto.comp
-    (((hu _ hxs).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      hxg (.of_forall fun n ↦ hm n hxU))).prodMk_nhds hx)
+  simp [pullbackForm_apply]
 
 private theorem hasWeakExtDerivOn_pullback_ball (hf : LipschitzWith K f)
     (hu : ContDiffOn ℝ 1 u V) {x : E} {r R : ℝ} (hR : 0 < R)
@@ -212,8 +109,9 @@ private theorem hasWeakExtDerivOn_pullback_ball (hf : LipschitzWith K f)
       (hd.filter_mono hac.ae_le)] with y hy
     exact hy.comp (tendsto_add_atTop_nat N)
   have hlim {j : ℕ} {v : F → Covector F j} (hv : ContinuousOn v V) :=
-    pullback_approximation (isCompact_closedBall (f x) R) (hv.mono hV)
-      (fun i ↦ hlip (i + N)) ha (fun y ↦ (ht.tendsto_at y).comp (tendsto_add_atTop_nat N)) hda
+    tendsto_eLpNorm_sub_pullbackForm ENNReal.one_ne_top (isCompact_closedBall (f x) R)
+      (hv.mono hV) (fun i ↦ (hlip (i + N)).lipschitzOnWith) ha
+      (.of_forall fun y ↦ (ht.tendsto_at y).comp (tendsto_add_atTop_nat N)) hda
   have hω : ContDiffOn ℝ 1 (fun y ↦ (u y).ofCovector) V := by
     simpa only [Function.comp_def, Covector.ofCovectorL_apply] using
       (Covector.ofCovectorL F k).contDiff.comp_contDiffOn hu
@@ -222,10 +120,9 @@ private theorem hasWeakExtDerivOn_pullback_ball (hf : LipschitzWith K f)
     simpa only [Function.comp_def, Covector.ofCovectorL_symm_apply] using
       (Covector.ofCovectorL F (k + 1)).symm.continuous.comp_continuousOn
         (contDiffOn_extDeriv (r := 0) hω V.isOpen (by simp)).continuousOn
-  obtain ⟨hu₁, htu⟩ := hlim hu.continuousOn
-  obtain ⟨hw₁, htw⟩ := hlim hw
-  exact hasWeakExtDerivOn_of_tendsto_eLpNorm hu₁ hw₁ (.of_forall fun i ↦
-    hasWeakExtDerivOn_pullback_of_contDiff (hg _) ((ha i).mono_right hV) hω) htu htw
+  exact hasWeakExtDerivOn_of_tendsto_eLpNorm (.of_forall fun i ↦
+    hasWeakExtDerivOn_pullback_of_contDiff (hg _) ((ha i).mono_right hV) hω)
+    (hlim hu.continuousOn) (hlim hw)
 
 /-- A locally Lipschitz map pulls back a C¹ form and its classical exterior derivative
 to a weak exterior derivative pair. The source and target may have different dimensions. -/
@@ -246,7 +143,7 @@ theorem _root_.ContDiffOn.hasWeakExtDerivOn_pullback (hu : ContDiffOn ℝ 1 u V)
     filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
     have hey : g =ᶠ[𝓝 y] f := (isOpen_ball.eventually_mem hy).mono fun z hz ↦
       (heq (hsub hz).1).symm
-    simp only [pullbackForm, hey.eq_of_nhds, hey.fderiv_eq]
+    simp only [pullbackForm_apply, hey.eq_of_nhds, hey.fderiv_eq]
   have h := hasWeakExtDerivOn_pullback_ball (μ := μ) hg hu hR hV
     (r := r) (fun _ hy ↦ (hsub hy).2)
   exact ⟨_, mem_ball_self hr, (h.congr_ae (he _)).congr_ae_deriv (he _)⟩
@@ -256,79 +153,6 @@ end Smooth
 open scoped ENNReal
 
 variable [MeasurableSpace F] {ν : Measure F} {C p : ℝ≥0∞}
-
-/-- The pullback estimate for a map with bounded derivative and dominated pushforward.
-The binomial factor comes from comparing the two norms on the source covectors. -/
-theorem eLpNorm_pullbackForm_le (hf : AEMeasurable f μ) (hmap : μ.map f ≤ C • ν)
-    (hd : ∀ᵐ x ∂μ, ‖fderiv ℝ f x‖ ≤ K) (hu : AEStronglyMeasurable u ν) (p : ℝ≥0∞) :
-    eLpNorm (pullbackForm f u) p μ ≤
-      ENNReal.ofReal (√((finrank ℝ E).choose k) * (K : ℝ) ^ k) *
-        (C ^ (1 / p).toReal * eLpNorm u p ν) := by
-  have hq := QuasiMeasurePreserving.of_map_le_smul hf hmap
-  have h := aestronglyMeasurable_pullbackForm (hu.comp_quasiMeasurePreserving hq)
-  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := u ∘ f) h
-    (hd.mono fun _ hx ↦ norm_pullbackForm_le hx u) p).trans ?_
-  exact mul_le_mul_right (eLpNorm_comp_le_of_map_le_smul hf hmap p) _
-
-/-- Pullback preserves membership in every Lᵖ space, including the essential supremum
-endpoint, for maps with bounded derivative and dominated pushforward. -/
-theorem _root_.MeasureTheory.MemLp.pullbackForm (hu : MemLp u p ν)
-    (hf : AEMeasurable f μ) (hC : C ≠ ⊤) (hmap : μ.map f ≤ C • ν)
-    (hd : ∀ᵐ x ∂μ, ‖fderiv ℝ f x‖ ≤ K) : MemLp (pullbackForm f u) p μ := by
-  have h := (hu.of_measure_le_smul hC hmap).comp_of_map hf
-  exact h.of_le_mul (aestronglyMeasurable_pullbackForm h.aestronglyMeasurable)
-    (hd.mono fun _ hx ↦ norm_pullbackForm_le hx u)
-
-section Lp
-
-variable (hf : AEMeasurable f μ) (hC : C ≠ ⊤) (hmap : μ.map f ≤ C • ν)
-  (hd : ∀ᵐ x ∂μ, ‖fderiv ℝ f x‖ ≤ K) [Fact (1 ≤ p)]
-
-/-- Pullback on Lᵖ classes of forms. The pushforward bound controls precomposition, while
-the derivative bound controls pointwise application in the alternating slots. -/
-def pullbackFormL : Lp (Covector F k) p ν →L[ℝ] Lp (Covector E k) p μ := by
-  borelize (E →L[ℝ] F)
-  have hD := memLp_top_of_bound (measurable_fderiv ℝ f).aestronglyMeasurable K hd
-  exact (Covector.ofCovectorL E k).symm.toContinuousLinearMap.compLpL p μ ∘L
-    Lp.operatorMultiplication p ((hD.compContinuousLinearMapCLM (Fin k) ℝ).toLp _) ∘L
-    (Covector.ofCovectorL F k).toContinuousLinearMap.compLpL p μ ∘L
-    Lp.compOfMapLeSmul ℝ hf hC hmap
-
-/-- Pullback on Lᵖ classes can be computed using any representative. -/
-theorem coeFn_pullbackFormL {v : Lp (Covector F k) p ν} (hv : v =ᵐ[ν] u) :
-    pullbackFormL hf hC hmap hd v =ᵐ[μ] pullbackForm f u := by
-  borelize (E →L[ℝ] F)
-  have hD := memLp_top_of_bound (measurable_fderiv ℝ f).aestronglyMeasurable K hd
-  let a := Lp.compOfMapLeSmul ℝ hf hC hmap v
-  let b := (Covector.ofCovectorL F k).toContinuousLinearMap.compLpL p μ a
-  let A : Lp ((F [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] (E [⋀^Fin k]→L[ℝ] ℝ)) ⊤ μ :=
-    (hD.compContinuousLinearMapCLM (Fin k) ℝ).toLp _
-  have ha : a =ᵐ[μ] u ∘ f := (Lp.coeFn_compOfMapLeSmul hf hC hmap v).trans
-    ((QuasiMeasurePreserving.of_map_le_smul hf hmap).ae_eq_comp hv)
-  have hb : b =ᵐ[μ] _ := (Covector.ofCovectorL F k).toContinuousLinearMap.coeFn_compLpL a
-  refine ((Covector.ofCovectorL E k).symm.toContinuousLinearMap.coeFn_compLpL
-    (Lp.operatorMultiplication p A b)).trans ?_
-  have hAeq : A =ᵐ[μ] _ := (hD.compContinuousLinearMapCLM (Fin k) ℝ).coeFn_toLp
-  filter_upwards [Lp.operatorMultiplication_ae A b, hAeq,
-    ha, hb] with x hx hA hax hbx
-  simp only [Function.comp_apply, hx, hbx, hax, hA, ContinuousLinearEquiv.coe_coe,
-    Covector.ofCovectorL_apply, Covector.ofCovectorL_symm_apply, pullbackForm,
-    ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-
-/-- The Lᵖ norm bound for pullback, with separate factors for the derivative and the
-distortion of measure. -/
-theorem norm_pullbackFormL_le (v : Lp (Covector F k) p ν) :
-    ‖pullbackFormL hf hC hmap hd v‖ ≤
-      √((finrank ℝ E).choose k) * (K : ℝ) ^ k * (C ^ (1 / p).toReal).toReal * ‖v‖ := by
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hC) (Lp.eLpNorm_ne_top v)))
-    (eLpNorm_pullbackForm_le hf hmap hd (Lp.aestronglyMeasurable v) p)
-  rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_pullbackFormL hf hC hmap hd (v := v) .rfl),
-    Lp.norm_def]
-  simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity :
-    0 ≤ √((finrank ℝ E).choose k) * (K : ℝ) ^ k), mul_assoc] using h
-
-end Lp
 
 section Weak
 
@@ -435,6 +259,15 @@ theorem value_pullback (v : WpForm ν V p k) :
       pullbackFormL (hf.continuousOn.aemeasurable U.isOpen.measurableSet) hC hmap hd (value v) :=
   value_mk _ _ _
 
+/-- Pullback by the identity fixes every Sobolev form. -/
+@[simp]
+theorem pullback_id_apply (hi : LocallyLipschitzOn U (id : E → E))
+    (hiU : MapsTo (id : E → E) U U)
+    (hμ : (μ.restrict U).map id ≤ C • μ.restrict U)
+    (hD : ∀ᵐ x ∂μ.restrict U, ‖fderiv ℝ (id : E → E) x‖ ≤ K)
+    (v : WpForm μ U p k) : pullback hi hiU hC hμ hD v = v :=
+  ext (by simp)
+
 /-- Pullback commutes with weak exterior differentiation in Lᵖ. -/
 @[simp]
 theorem extDeriv_pullback (v : WpForm ν V p k) :
@@ -462,11 +295,10 @@ theorem norm_pullback_le (v : WpForm ν V p k) :
     ((norm_pullbackFormL_le _ _ _ _ _).trans
       (mul_le_mul_of_nonneg_left (norm_extDeriv_le v) (by positivity)))
 
-/-- A continuous left inverse into the source keeps the support of a pulled-back test
-form inside a compact subset of the source. Hence pullback preserves zero boundary values
-for finite exponents. -/
-theorem pullback_mem_wpForm0Submodule (hp : p ≠ ⊤) {g : F → E}
-    (hg : ContinuousOn g V) (hgm : MapsTo g V U) (hgf : LeftInvOn g f U)
+/-- For finite exponents pullback preserves zero boundary values when preimages of
+compact subsets of the target are compact in the source. -/
+theorem pullback_mem_wpForm0Submodule (hp : p ≠ ⊤)
+    (hproper : ∀ s ⊆ (V : Set F), IsCompact s → IsCompact ((U : Set E) ∩ f ⁻¹' s))
     {v : WpForm ν V p k} (hv : v ∈ wpForm0Submodule ν V p k) :
     pullback hf hm hC hmap hd v ∈ wpForm0Submodule μ U p k := by
   have hc := (wpForm0Submodule μ U p k).isClosed.preimage
@@ -474,18 +306,19 @@ theorem pullback_mem_wpForm0Submodule (hp : p ≠ ⊤) {g : F → E}
   refine closure_minimal ?_ hc ((mem_wpForm0Submodule_iff v).mp hv)
   rintro _ ⟨φ, rfl⟩
   let b := (U : Set E).indicator (pullbackForm f φ)
-  have hK := φ.hasCompactSupport.isCompact.image_of_continuousOn (hg.mono φ.tsupport_subset)
-  have hs : tsupport b ⊆ g '' tsupport φ := by
+  have hK := hproper _ φ.tsupport_subset φ.hasCompactSupport.isCompact
+  have hs : tsupport b ⊆ (U : Set E) ∩ f ⁻¹' tsupport φ := by
     apply closure_minimal _ hK.isClosed
     intro x hx
     have hxU := Set.support_indicator_subset hx
-    refine ⟨f x, ?_, hgf hxU⟩
+    refine ⟨hxU, ?_⟩
+    rw [mem_preimage]
     by_contra h
-    exact hx (by simp [b, hxU, pullbackForm, image_eq_zero_of_notMem_tsupport h,
+    exact hx (by simp [b, hxU, pullbackForm_apply, image_eq_zero_of_notMem_tsupport h,
       ← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply])
   refine mem_wpForm0Submodule_of_hasCompactSupport hp _ (u := b) ?_
     (hK.of_isClosed_subset (isClosed_tsupport _) hs)
-    (hs.trans (image_subset_iff.mpr (φ.tsupport_subset.trans hgm)))
+    (hs.trans inter_subset_left)
   rw [value_pullback, value_ofTestFunctionL]
   exact (coeFn_pullbackFormL _ _ _ _ (TestFunction.coeFn_ambientToLp φ)).trans
     (indicator_ae_eq_restrict U.isOpen.nullMeasurableSet).symm
@@ -550,8 +383,24 @@ def wpFormEquiv :
 variable (p k) in
 /-- The inverse equivalence is pullback by the inverse chart. -/
 @[simp]
-theorem wpFormEquiv_symm : (e.wpFormEquiv he hi p k).symm = e.symm.wpFormEquiv hi he p k :=
-  (rfl)
+theorem wpFormEquiv_symm : (e.wpFormEquiv he hi p k).symm = e.symm.wpFormEquiv hi he p k := by
+  unfold wpFormEquiv
+  exact ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
+
+-- Apply the chart rules before `Opens.coe_mk` changes the implicit Lᵖ domains.
+/-- Pulling back by the chart and then its inverse fixes the form. -/
+@[simp↓]
+theorem wpFormEquiv_symm_wpFormEquiv (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
+    e.symm.wpFormEquiv hi he p k (e.wpFormEquiv he hi p k v) = v := by
+  rw [← wpFormEquiv_symm]
+  exact (e.wpFormEquiv he hi p k).symm_apply_apply v
+
+/-- Pulling back by the inverse chart and then the chart fixes the form. -/
+@[simp↓]
+theorem wpFormEquiv_wpFormEquiv_symm (v : WpForm volume ⟨e.source, e.open_source⟩ p k) :
+    e.wpFormEquiv he hi p k (e.symm.wpFormEquiv hi he p k v) = v := by
+  rw [← wpFormEquiv_symm]
+  exact (e.wpFormEquiv he hi p k).apply_symm_apply v
 
 /-- The forward equivalence acts by the Sobolev pullback with volume distortion at most
 the inverse Lipschitz constant raised to the ambient dimension. -/
@@ -559,10 +408,12 @@ theorem wpFormEquiv_apply (v : WpForm volume ⟨e.target, e.open_target⟩ p k) 
     e.wpFormEquiv he hi p k v =
       WpForm.pullback (U := ⟨e.source, e.open_source⟩) he.locallyLipschitzOn e.mapsTo
         (by finiteness) (e.map_restrict_volume_le_smul hi)
-        (he.ae_norm_fderiv_le ℝ e.open_source) v :=
-  (rfl)
+        (he.ae_norm_fderiv_le ℝ e.open_source) v := by
+  unfold wpFormEquiv wpFormPullback
+  exact congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _) v
 
 /-- The equivalence intertwines successive differentials of the Sobolev complexes. -/
+@[simp↓]
 theorem extDerivForm_wpFormEquiv (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
     extDerivForm (e.wpFormEquiv he hi p k v) = e.wpFormEquiv he hi p (k + 1) (extDerivForm v) := by
   rw [wpFormEquiv_apply, wpFormEquiv_apply, extDerivForm_pullback]
@@ -572,15 +423,18 @@ private theorem wpFormEquiv_mem (hp : p ≠ ⊤)
     (hv : v ∈ wpForm0Submodule volume ⟨e.target, e.open_target⟩ p k) :
     e.wpFormEquiv he hi p k v ∈ wpForm0Submodule volume ⟨e.source, e.open_source⟩ p k := by
   rw [wpFormEquiv_apply]
-  exact pullback_mem_wpForm0Submodule _ _ _ _ _ hp e.symm.continuousOn e.mapsTo_symm e.leftInvOn hv
+  refine pullback_mem_wpForm0Submodule _ _ _ _ _ hp (fun s hs hc ↦ ?_) hv
+  rw [Opens.coe_mk, ← e.symm_image_eq_source_inter_preimage hs]
+  exact hc.image_of_continuousOn (e.symm.continuousOn.mono hs)
 
 /-- The equivalence restricts to a bijection between the zero-boundary spaces. -/
+@[simp↓]
 theorem wpFormEquiv_mem_wpForm0Submodule_iff (hp : p ≠ ⊤)
     (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
     e.wpFormEquiv he hi p k v ∈ wpForm0Submodule volume ⟨e.source, e.open_source⟩ p k ↔
       v ∈ wpForm0Submodule volume ⟨e.target, e.open_target⟩ p k := by
   refine ⟨fun hv ↦ ?_, e.wpFormEquiv_mem he hi hp⟩
-  rw [← (e.wpFormEquiv he hi p k).symm_apply_apply v, wpFormEquiv_symm]
+  rw [← e.wpFormEquiv_symm_wpFormEquiv he hi v]
   exact e.symm.wpFormEquiv_mem hi he hp hv
 
 end OpenPartialHomeomorph
