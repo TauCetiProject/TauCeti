@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Invariant
 
 /-!
 # A common divisor of `Ψ₂Sq(x)` and `4·Ψ₃(x)` divides `4Δ`
@@ -186,10 +187,10 @@ private theorem dvd_sq_of_dvd_Ψ₂Sq_of_dvd_four_mul_Ψ₃
     (hΨ₃ : d ∣ 4 * (W.Ψ₃).eval x) : d ∣ (6 * x ^ 2 + W.b₂ * x + W.b₄) ^ 2 := by
   have hid : (6 * x ^ 2 + W.b₂ * x + W.b₄) ^ 2 =
       (12 * x + W.b₂) * (W.Ψ₂Sq).eval x - 4 * (W.Ψ₃).eval x := by
-    simp only [_root_.WeierstrassCurve.Ψ₂Sq, _root_.WeierstrassCurve.Ψ₃,
-      _root_.WeierstrassCurve.b₂, _root_.WeierstrassCurve.b₄, _root_.WeierstrassCurve.b₆,
-      _root_.WeierstrassCurve.b₈, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
-    ring
+    have h := congr(eval x $W.four_mul_Ψ₃)
+    simp only [invar_def, eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X,
+      eval_ofNat] at h
+    linear_combination h
   exact hid ▸ dvd_sub (Dvd.dvd.mul_left hd _) hΨ₃
 
 /-- **A common divisor of `Ψ₂Sq(x)` and `4·Ψ₃(x)` divides `4Δ`.**

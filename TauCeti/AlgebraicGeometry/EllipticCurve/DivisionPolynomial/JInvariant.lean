@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Invaria
 # The `j`-invariant at a root of the `3`-division polynomial
 
 Let `W` be a Weierstrass curve over a commutative ring `R` and let `x : R` be a root of the
-`3`-division polynomial `Ψ₃`. Over a field, `x` is then the abscissa of a point `P` of order `3`,
-and `{O, P, -P}` is a subgroup of order `3` whose abscissa is defined over the ground ring.
+`3`-division polynomial `Ψ₃`. Over a field, if `W` is nonsingular, `x` is the abscissa of a point
+`P` of order `3` over an algebraic closure, and `{O, P, -P}` is a subgroup of order `3` whose
+abscissa is defined over the ground field.
 This file shows that the `j`-invariant of `W` then lies on the `j`-line of the modular curve
 `X₀(3)`: in its Hauptmodul `u`,
 

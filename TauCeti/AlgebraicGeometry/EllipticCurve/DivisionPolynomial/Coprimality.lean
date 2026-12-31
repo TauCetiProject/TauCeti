@@ -163,7 +163,8 @@ theorem ΨSq_ne_zero_of_Δ_ne_zero {n : ℤ} (hΔ : W.Δ ≠ 0) (hn : n ≠ 0) :
 
 /-- **`Ψ₂Sq` and `Ψ₃` have no common root on a nonsingular curve, in every characteristic**: if
 `Δ ≠ 0` and `Ψ₃(x) = 0`, then `Ψ₂Sq(x) ≠ 0`. Geometrically, a point of order `3` is not a point of
-order `2`. A common root would divide `Δ`, by `eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero`. -/
+order `2`. See also `eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero`, which gives `Ψ₂Sq(x) ∣ Δ` over any
+ring. -/
 theorem eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero (hΔ : W.Δ ≠ 0) {x : F} (h : W.Ψ₃.eval x = 0) :
     W.Ψ₂Sq.eval x ≠ 0 := fun h₂ ↦
   hΔ (zero_dvd_iff.mp (h₂ ▸ W.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero h))
@@ -175,8 +176,8 @@ variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} [W.IsElliptic]
 /-- **A root of `Ψ₃` is nowhere a root of `ψ₂`, over a ring.** Let `(x, y)` be a point of an
 elliptic curve `W` over a commutative ring `R` with `Ψ₃(x) = 0`. Then `ψ₂(x, y) = 2y + a₁x + a₃`
 is a unit of `R`. This is the form over a ring of `eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero`;
-geometrically, a point killed by `3` in every fibre is nowhere killed by `2`. Its square is
-`Ψ₂Sq(x)` on the curve, a unit by `isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero`. -/
+geometrically, a point killed by `3` in every fibre is nowhere killed by `2`. See
+`isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero` for the form without `y`. -/
 theorem isUnit_evalEval_ψ₂_of_eval_Ψ₃_eq_zero {x y : R} (h : W.toAffine.Equation x y)
     (hx : W.Ψ₃.eval x = 0) : IsUnit (W.ψ₂.evalEval x y) :=
   (isUnit_pow_iff two_ne_zero).mp
