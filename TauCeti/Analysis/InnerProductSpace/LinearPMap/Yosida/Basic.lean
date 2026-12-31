@@ -12,12 +12,12 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 /-!
 # Imaginary-shift Yosida approximations of self-adjoint operators
 
-For a self-adjoint partial operator `A` and real `r`, set
-`A_r = -r² R(ir) - ir I`. The positive and negative shifts are obtained by choosing `r`
-positive or negative. Their average is self-adjoint, and these averages commute pairwise.
-The scaled resolvents `ir R(ir)` converge strongly to the identity as `|r|` tends to infinity;
-hence the approximants converge to `A` on its domain. The estimates include the zero Hilbert
-space. No spectral measure is required.
+For a self-adjoint partial operator `A` and real `r`, set `A_r = -r² R(ir) - ir I`. The positive and
+negative shifts are obtained by choosing `r` positive or negative. Their average is self-adjoint.
+The approximations are defined for every partial linear map on a complex topological vector space,
+and there the averages already commute pairwise. The scaled resolvents `ir R(ir)` converge strongly
+to the identity as `|r|` tends to infinity; hence the approximants converge to `A` on its domain.
+The estimates include the zero Hilbert space. No spectral measure is required.
 
 ## Provenance
 
@@ -40,9 +40,10 @@ open scoped Topology
 
 namespace LinearPMap
 
-section NormedSpace
+section TopologicalModule
 
-variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
+variable {H : Type*} [AddCommGroup H] [TopologicalSpace H] [Module ℂ H]
+  [IsTopologicalAddGroup H] [ContinuousConstSMul ℂ H]
 variable (A : H →ₗ.[ℂ] H)
 
 /-- The imaginary-shift Yosida approximation `-r² R(ir) - ir I`. -/
@@ -90,7 +91,7 @@ variable {A}
 @[simp] theorem symmetricYosidaApproximation_zero : A.symmetricYosidaApproximation 0 = 0 := by
   simp [symmetricYosidaApproximation_def]
 
-/-- Symmetric Yosida approximations commute pairwise. -/
+/-- The symmetric Yosida approximations of any partial linear map commute pairwise. -/
 theorem commute_symmetricYosidaApproximation (A : H →ₗ.[ℂ] H) (r s : ℝ) :
     Commute (A.symmetricYosidaApproximation r) (A.symmetricYosidaApproximation s) := by
   rw [symmetricYosidaApproximation_eq_avg, symmetricYosidaApproximation_eq_avg]
@@ -101,7 +102,7 @@ theorem commute_symmetricYosidaApproximation (A : H →ₗ.[ℂ] H) (r s : ℝ) 
   exact (hcomm r s).add_left (hcomm (-r) s) |>.add_right
     ((hcomm r (-s)).add_left (hcomm (-r) (-s)))
 
-end NormedSpace
+end TopologicalModule
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 variable {A : H →ₗ.[ℂ] H}

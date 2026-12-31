@@ -19,7 +19,8 @@ every common resolvent point `z` of `A` and `B` satisfies the bounded commutator
 
 (`LinearPMap.SylvesterEquation.resolvent_comp_sub_comp_resolvent`). When `A = B`, this takes the
 algebraic form `A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z`
-(`LinearPMap.SylvesterEquation.resolvent_mul_sub_mul_resolvent`).
+(`LinearPMap.SylvesterEquation.resolvent_mul_sub_mul_resolvent`) and holds at every scalar `z`,
+since the resolvent vanishes off the resolvent set.
 -/
 
 public section
@@ -55,12 +56,15 @@ theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
   exact sub_eq_iff_eq_add'.2 (eq_add_of_sub_eq happ.symm)
 
 /-- **Endomorphism form of the Sylvester resolvent identity.** If `A X - X A = C` on the domain
-of `A` and `z ∈ A.continuousResolventSet`, then
-`A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z`. -/
+of `A`, then `A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z` for every
+scalar `z`; off the resolvent set of `A` both sides are `0`. -/
 theorem SylvesterEquation.resolvent_mul_sub_mul_resolvent
     {A : E →ₗ.[𝕜] E} {X C : E →L[𝕜] E}
-    (hXC : SylvesterEquation A A X C) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
-    A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z :=
-  hXC.resolvent_comp_sub_comp_resolvent hz hz
+    (hXC : SylvesterEquation A A X C) (z : 𝕜) :
+    A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact hXC.resolvent_comp_sub_comp_resolvent hz hz
+  · rw [resolvent_of_notMem_continuousResolventSet hz, zero_mul, mul_zero, zero_mul, zero_mul,
+      sub_zero]
 
 end LinearPMap

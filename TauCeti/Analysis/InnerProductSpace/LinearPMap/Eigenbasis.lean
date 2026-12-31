@@ -156,12 +156,12 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactReso
     rcases eq_or_ne μ 0 with rfl | hμ
     · rw [h0]
       infer_instance
-    · exact h.finiteDimensional_eigenspace_invOneAddSq hp hμ
+    · exact h.finiteDimensional_eigenspace_invOneAddSq hμ
   refine hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFamily _
     hK.orthogonalFamily_eigenspaces (fun μ ↦ ?_)
     (fun _ ↦ isInvariant_iff.2 fun x hx ↦ apply_mem_eigenspace_invOneAddSq x hx)
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot
-      (h.isCompactOperator_invOneAddSq hp) hK)
+      h.isCompactOperator_invOneAddSq hK)
   rcases eq_or_ne μ 0 with rfl | hμ
   · exact h0.le.trans bot_le
   · simpa using eigenspace_invOneAddSq_le_domainPow hμ 1

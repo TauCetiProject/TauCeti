@@ -216,7 +216,7 @@ theorem _root_.IsSelfAdjoint.inner_resolvent_apply_eq_integral (hA : IsSelfAdjoi
   rw [hA.spectralPVM_diag, integral_map (by fun_prop) hmeas.aestronglyMeasurable,
     hA.resolvent_eq_cfc_cayley hz, ← ContinuousLinearMap.integral_diagMeasure_eq_inner_cfc _ _
       (fun w => (1 - w) / (z - I - (z + I) * w))
-      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hA.neg_I_mem_continuousResolventSet hz)]
+      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hz)]
   -- Away from the null point `1`, the two symbols agree.
   have h1 : ∀ᵐ w : _root_.spectrum ℂ A.cayley ∂(A.cayley.diagMeasure ξ), (w : ℂ) ≠ 1 := by
     refine ae_iff.mpr ?_

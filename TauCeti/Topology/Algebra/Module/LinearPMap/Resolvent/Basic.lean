@@ -244,6 +244,16 @@ theorem compResolvent_apply {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 
     compResolvent hV lambda y = V ⟨A.resolvent lambda y, hV (A.resolvent_mem_domain lambda y)⟩ :=
   (rfl)
 
+/-- Off the resolvent set, the composite of the resolvent with a partial semilinear map is `0`. -/
+@[simp]
+theorem compResolvent_of_notMem_continuousResolventSet {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+    [AddCommGroup G] [Module 𝕜₂ G] {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain)
+    (h : lambda ∉ A.continuousResolventSet) : compResolvent hV lambda = 0 := by
+  ext y
+  have h0 : (⟨A.resolvent lambda y, hV (A.resolvent_mem_domain lambda y)⟩ : V.domain) = 0 :=
+    Subtype.ext (by simp [h])
+  rw [compResolvent_apply, h0, V.map_zero, LinearMap.zero_apply]
+
 /-- At a point of the resolvent set, `lambda • I - A : D(A) → X` is a bijection. -/
 theorem smul_sub_bijective (h : lambda ∈ continuousResolventSet A) :
     Function.Bijective fun x : A.domain => lambda • (x : X) - A x :=
@@ -293,10 +303,8 @@ theorem resolvent_apply_comm (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (x : A.doma
     have hx := resolvent_smul_sub_apply h x
     rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_smul] at hx
     exact (sub_eq_iff_comm.mp hx).symm
-  · have h0 :
-        (⟨A.resolvent lambda (x : X), A.resolvent_mem_domain lambda (x : X)⟩ : A.domain) = 0 :=
-      Subtype.ext (by simp [h])
-    rw [h0, A.map_zero, resolvent_of_notMem_continuousResolventSet h, _root_.zero_apply]
+  · rw [← compResolvent_apply le_rfl, compResolvent_of_notMem_continuousResolventSet le_rfl h,
+      resolvent_of_notMem_continuousResolventSet h, _root_.zero_apply, LinearMap.zero_apply]
 
 /-! ## The resolvent identities -/
 

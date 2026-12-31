@@ -318,7 +318,7 @@ theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA 
       _root_.smul_apply, ContinuousLinearMap.id_apply]
     rw [← hf, resolvent_smul_sub_apply hi]
   rw [hG, ContinuousLinearMap.coe_comp]
-  exact (h.isCompactOperator_resolvent hi).comp_clm _
+  exact (h.isCompactOperator_resolvent Complex.I).comp_clm _
 
 /-- **Norm bound.** If `c ‖u‖ ≤ ‖A u‖` on `D(A) ∩ (ker A)ᗮ` with `c > 0`, for instance for `c` the
 least absolute value of a nonzero eigenvalue, then `‖G‖ ≤ c⁻¹`. -/

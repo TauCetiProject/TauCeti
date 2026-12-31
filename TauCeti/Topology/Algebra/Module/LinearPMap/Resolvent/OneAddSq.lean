@@ -20,9 +20,11 @@ resolvents
 `(1 + A²)⁻¹ = R(-i) R(i)`
 
 is a continuous linear inverse of `1 + A²`, defined on the iterated domain `D(A²)`. This is the
-operator `LinearPMap.invOneAddSq`. It maps every vector into `D(A²)`, inverts `1 + A²` on both
-sides, is injective and commutes with `A`. When `A` has compact resolvent it is a compact
-operator.
+operator `LinearPMap.invOneAddSq`. It inverts `1 + A²` on both sides and is injective.
+
+For an arbitrary `A` the resolvents vanish off the resolvent set, so `invOneAddSq` is `0` unless
+both `i` and `-i` are resolvent points. With this convention it always maps every vector into
+`D(A²)` and commutes with `A`, and it is a compact operator whenever `A` has compact resolvent.
 
 For a self-adjoint operator on a Hilbert space, `±i` always lie in the resolvent set and
 `(1 + A²)⁻¹` is the positive operator `R(i)* R(i)`; the spectral consequences are developed in
@@ -41,6 +43,9 @@ of `A` for the eigenvalue `c` is an eigenvector of `(1 + A²)⁻¹` for `(1 + c�
   `(1 + A²)⁻¹` is a two-sided inverse of `1 + A²`.
 * `LinearPMap.HasCompactResolvent.isCompactOperator_invOneAddSq`: for an operator with compact
   resolvent, `(1 + A²)⁻¹` is compact.
+* `LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`: for compact
+  resolvent on a Hausdorff space, the eigenspaces of `(1 + A²)⁻¹` for nonzero eigenvalues are
+  finite-dimensional.
 * `LinearPMap.eigenspace_invOneAddSq_le_domainPow`: eigenvectors of `(1 + A²)⁻¹` for nonzero
   eigenvalues lie in every `D(Aⁿ)`.
 * `LinearPMap.apply_mem_eigenspace_invOneAddSq`: `A` preserves the eigenspaces of `(1 + A²)⁻¹`.
@@ -94,6 +99,12 @@ theorem invOneAddSq_mem_domainPow_add_two {n : ℕ} {x : X} (hx : x ∈ A.domain
 theorem invOneAddSq_mem_domainPow_two (y : X) : A.invOneAddSq y ∈ A.domainPow 2 :=
   A.invOneAddSq_mem_domainPow_add_two (n := 0) (by simp)
 
+/-- `A` maps every value of `(1 + A²)⁻¹` into the domain of `A`. -/
+@[simp]
+theorem apply_invOneAddSq_mem_domain (y : X) :
+    A ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩ ∈ A.domain := by
+  simpa only [domainPow_one] using apply_mem_domainPow (A.invOneAddSq_mem_domainPow_two y)
+
 /-- `(1 + A²)⁻¹` commutes with `A` on its domain. -/
 theorem invOneAddSq_apply_comm (x : A.domain) :
     A.invOneAddSq (A x) = A ⟨A.invOneAddSq x, A.invOneAddSq_mem_domain x⟩ := by
@@ -126,18 +137,34 @@ theorem apply_mem_eigenspace_invOneAddSq {μ : ℂ} (x : A.domain)
   rw [mem_eigenspace_iff, ContinuousLinearMap.coe_coe, A.invOneAddSq_apply_comm, hK,
     map_smul]
 
+/-- For an operator with compact resolvent, `(1 + A²)⁻¹ = R(-i) R(i)` is a compact operator. This
+needs no hypothesis on `±i`: off the resolvent set the resolvents vanish. -/
+theorem HasCompactResolvent.isCompactOperator_invOneAddSq [IsTopologicalAddGroup X]
+    [ContinuousConstSMul ℂ X] (h : A.HasCompactResolvent) :
+    IsCompactOperator A.invOneAddSq := by
+  rw [invOneAddSq_def, ContinuousLinearMap.coe_comp]
+  exact (h.isCompactOperator_resolvent I).clm_comp _
+
+/-- For an operator with compact resolvent on a Hausdorff topological vector space, the eigenspaces
+of the compact operator `(1 + A²)⁻¹` for nonzero eigenvalues are finite-dimensional. -/
+theorem HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq [T2Space X]
+    [IsTopologicalAddGroup X] [ContinuousSMul ℂ X] (h : A.HasCompactResolvent) {μ : ℂ}
+    (hμ : μ ≠ 0) : FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ X) μ) :=
+  h.isCompactOperator_invOneAddSq.finiteDimensional_eigenspace hμ
+
 variable (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet)
 include hp hm
 
 /-- `(1 + A²)⁻¹` is a right inverse of `1 + A²`: `(1 + A²)⁻¹ y + A (A ((1 + A²)⁻¹ y)) = y`. -/
-theorem invOneAddSq_add_apply_apply (y : X) (h₁ : A.invOneAddSq y ∈ A.domain)
-    (h₂ : A ⟨A.invOneAddSq y, h₁⟩ ∈ A.domain) :
-    A.invOneAddSq y + A ⟨A ⟨A.invOneAddSq y, h₁⟩, h₂⟩ = y := by
+theorem invOneAddSq_add_apply_apply (y : X) :
+    A.invOneAddSq y + A ⟨A ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩,
+      A.apply_invOneAddSq_mem_domain y⟩ = y := by
   set u : A.domain := ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩
-  set v : A.domain := ⟨A.invOneAddSq y, h₁⟩
+  set v : A.domain := ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩
   have hu : A u = I • (u : X) - y := apply_resolvent hp y
   have hv : A v = -I • (v : X) - u := apply_resolvent hm (u : X)
-  have hAv : (⟨A v, h₂⟩ : A.domain) = -I • v - u := Subtype.ext (by simp [hv])
+  have hAv : (⟨A v, A.apply_invOneAddSq_mem_domain y⟩ : A.domain) = -I • v - u :=
+    Subtype.ext (by simp [hv])
   rw [hAv, map_sub, map_smul, hu, hv]
   simp only [smul_sub, neg_smul, smul_neg, smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
   abel
@@ -157,12 +184,11 @@ theorem invOneAddSq_apply_add_apply (x : A.domain) (hx : A x ∈ A.domain) :
 /-- `(1 + A²)⁻¹` is injective. -/
 theorem invOneAddSq_injective : Function.Injective A.invOneAddSq := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
-  have hd := A.invOneAddSq_mem_domainPow_two y
-  obtain ⟨h₁, h₂⟩ := mem_domainPow_succ.mp hd
-  rw [mem_domainPow_succ] at h₂
-  have h0 : (⟨A.invOneAddSq y, h₁⟩ : A.domain) = 0 := Subtype.ext hy
-  have h0' : (⟨A ⟨A.invOneAddSq y, h₁⟩, h₂.1⟩ : A.domain) = 0 := Subtype.ext (by simp [h0])
-  rw [← invOneAddSq_add_apply_apply hp hm y h₁ h₂.1, h0', map_zero, hy, add_zero]
+  have h0 : (⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩ : A.domain) = 0 := Subtype.ext hy
+  have h0' : (⟨A ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩,
+      A.apply_invOneAddSq_mem_domain y⟩ : A.domain) = 0 :=
+    Subtype.ext ((congrArg A h0).trans A.map_zero)
+  rw [← invOneAddSq_add_apply_apply hp hm y, h0', A.map_zero, hy, add_zero]
 
 /-- The eigenspace of `(1 + A²)⁻¹` for the eigenvalue `0`, its kernel, is trivial. -/
 theorem eigenspace_invOneAddSq_zero_eq_bot : eigenspace (A.invOneAddSq : End ℂ X) 0 = ⊥ := by
@@ -186,13 +212,5 @@ theorem invOneAddSq_apply_of_apply_eq_smul {c : ℂ} (x : A.domain) (h : A x = c
   · rw [hc, zero_smul] at key
     simp [← key]
   · exact (eq_inv_smul_iff₀ hc).2 key
-
-omit hm in
-/-- For an operator with compact resolvent, `(1 + A²)⁻¹ = R(-i) R(i)` is a compact operator. -/
-theorem HasCompactResolvent.isCompactOperator_invOneAddSq [IsTopologicalAddGroup X]
-    [ContinuousConstSMul ℂ X] (h : A.HasCompactResolvent) :
-    IsCompactOperator A.invOneAddSq := by
-  rw [invOneAddSq_def, ContinuousLinearMap.coe_comp]
-  exact (h.isCompactOperator_resolvent hp).clm_comp _
 
 end LinearPMap

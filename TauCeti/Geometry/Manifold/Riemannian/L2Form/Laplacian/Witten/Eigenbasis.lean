@@ -124,7 +124,7 @@ theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + 
   have hc := hasCompactResolvent_wittenLaplacian o f t hkl
   obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_wittenLaplacian o f t hkl)
     |>.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent hz (by simp)
-      (hc.isCompactOperator_resolvent hz)
+      (hc.isCompactOperator_resolvent _)
   have hev' (i : s) : ∃ hi : b i ∈ (wittenLaplacian o f t hkl).domain,
       wittenLaplacian o f t hkl ⟨b i, hi⟩ = lam i • b i := by
     simpa using hev i

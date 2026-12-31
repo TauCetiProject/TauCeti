@@ -403,9 +403,9 @@ theorem IsRelativelyCompact.exists_isCompactOperator_compResolvent
   · obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
     exact hK
   · refine ⟨0, isCompactOperator_zero, fun y ↦ ?_⟩
-    have h0 : (⟨A.resolvent z y, hV.domain_le (A.resolvent_mem_domain z y)⟩ : V.domain) = 0 :=
-      Subtype.ext (by simp [hz])
-    rw [h0, V.map_zero, _root_.zero_apply]
+    rw [← compResolvent_apply hV.domain_le,
+      compResolvent_of_notMem_continuousResolventSet hV.domain_le hz, LinearMap.zero_apply,
+      _root_.zero_apply]
 
 end Bundled
 

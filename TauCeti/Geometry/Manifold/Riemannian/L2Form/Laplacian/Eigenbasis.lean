@@ -112,7 +112,7 @@ theorem exists_hilbertBasis_hodgeLaplacian_eq_smul [CompactSpace M] (hkl : k + 1
   have hc := hasCompactResolvent_hodgeLaplacian o hkl
   obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_hodgeLaplacian o hkl)
     |>.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent hz (by simp)
-      (hc.isCompactOperator_resolvent hz)
+      (hc.isCompactOperator_resolvent _)
   have hev' (i : s) : ∃ hi : b i ∈ (hodgeLaplacian o hkl).domain,
       hodgeLaplacian o hkl ⟨b i, hi⟩ = lam i • b i := by
     simpa using hev i

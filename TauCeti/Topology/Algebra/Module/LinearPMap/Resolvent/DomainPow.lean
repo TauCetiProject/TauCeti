@@ -52,6 +52,7 @@ theorem resolvent_mem_domainPow_succ (A : X →ₗ.[𝕜] X) (lambda : 𝕜) {n 
 
 /-- The `n`-th power of the resolvent regularises every vector to order `n`: it maps `X` into
 `D(Aⁿ)`. -/
+@[simp]
 theorem resolvent_pow_mem_domainPow (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (n : ℕ) (x : X) :
     (LinearPMap.resolvent A lambda ^ n) x ∈ A.domainPow n := by
   induction n with

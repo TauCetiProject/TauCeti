@@ -11,15 +11,18 @@ public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 /-!
 # Yosida approximations of partial linear operators
 
-For a partial linear map `A` over a nontrivially normed field, the bounded Yosida approximation
-at `z` is `z² R(z) - z I`. At a resolvent point it factors through `A` and the normalized
-resolvent, while approximations at any two scalars commute unconditionally. A contractive normalized
-resolvent gives the estimate `‖A_z‖ ≤ 2 * ‖z‖`.
+For a partial linear map `A` on a topological module over a commutative ring, the continuous Yosida
+approximation at `z` is `z² R(z) - z I`. At a resolvent point it factors through `A` and the
+normalized resolvent `z R(z)`, and approximations at any two scalars commute. On a seminormed space
+over a nontrivially normed field, a contractive normalized resolvent gives the estimate
+`‖A_z‖ ≤ 2 * ‖z‖`.
 
-For a densely defined operator, norm decay of the resolvents and a uniform bound on the
-normalized resolvents imply strong convergence of the normalized resolvents to the identity.
-The Yosida approximations then converge to `A` on its domain. These criteria apply to any
-scalar family and filter; they do not require completeness or a semigroup structure.
+The convergence criteria concern a scalar family `z i` along a filter that eventually lies in the
+resolvent set `A.continuousResolventSet`. If the resolvents tend to zero in norm, then the
+normalized resolvents converge to the identity on the domain of `A`. If moreover the normalized
+resolvents are eventually uniformly bounded and the domain is dense, they converge strongly to the
+identity on the whole space, and the Yosida approximations then converge to `A` on its domain. The
+criteria do not require completeness or a semigroup structure.
 
 The algebraic construction and estimates are developed in the semigroup literature below.
 
@@ -36,14 +39,17 @@ noncomputable section
 
 namespace LinearPMap
 
-variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+section TopologicalModule
+
+variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
 
 /-- The **Yosida approximation** of an unbounded operator `A` at `lambda`:
 `A_lambda = lambda ^ 2 R(lambda, A) - lambda I`.
 
 The factorization formulas through `A` carry `lambda ∈ A.continuousResolventSet` explicitly, while
 off the resolvent set the resolvent vanishes and `A_lambda = -lambda • 1`, so commutation holds
-unconditionally for all scalars; the norm estimates carry the resolvent bound they use. -/
+for all scalars; the norm estimates carry the resolvent bound they use. -/
 def yosidaApproximation (A : X →ₗ.[𝕜] X) (lambda : 𝕜) : X →L[𝕜] X :=
   lambda ^ 2 • LinearPMap.resolvent A lambda - lambda • 1
 
@@ -71,26 +77,10 @@ theorem yosidaApproximation_apply_eq_smul_apply_resolvent {A : X →ₗ.[𝕜] X
 /-- Yosida approximations at any two scalars commute. -/
 theorem yosidaApproximation_comm (A : X →ₗ.[𝕜] X) (lambda mu : 𝕜) :
     Commute (yosidaApproximation A lambda) (yosidaApproximation A mu) := by
-  have hRR : Commute
-      (lambda ^ 2 • LinearPMap.resolvent A lambda)
-      (mu ^ 2 • LinearPMap.resolvent A mu) :=
-    let h : Commute (LinearPMap.resolvent A lambda) (LinearPMap.resolvent A mu) :=
-      A.resolvent_comm lambda mu
-    h.smul_left (lambda ^ 2) |>.smul_right (mu ^ 2)
-  have hR_one : Commute
-      (lambda ^ 2 • LinearPMap.resolvent A lambda)
-      (mu • (1 : X →L[𝕜] X)) :=
-    (Commute.one_right _).smul_right mu
-  have hone_R : Commute
-      (lambda • (1 : X →L[𝕜] X))
-      (mu ^ 2 • LinearPMap.resolvent A mu) :=
-    (Commute.one_left _).smul_left lambda
-  have hone_one : Commute
-      (lambda • (1 : X →L[𝕜] X))
-      (mu • (1 : X →L[𝕜] X)) :=
-    (Commute.refl (1 : X →L[𝕜] X)).smul_left lambda |>.smul_right mu
-  rw [yosidaApproximation, yosidaApproximation]
-  exact (hRR.sub_left hone_R).sub_right (hR_one.sub_left hone_one)
+  have hRR : Commute (A.resolvent lambda) (A.resolvent mu) := A.resolvent_comm lambda mu
+  rw [yosidaApproximation_def, yosidaApproximation_def]
+  exact (((hRR.smul_left _).smul_right _).sub_right ((Commute.one_right _).smul_right _)).sub_left
+    ((Commute.one_left _).smul_left _)
 
 /-- At a resolvent point, the Yosida approximation acts on `x ∈ D(A)` as
 `A_lambda x = lambda R(lambda, A) (A x)`. -/
@@ -101,8 +91,14 @@ theorem yosidaApproximation_apply_eq_smul_resolvent_apply {A : X →ₗ.[𝕜] X
   rw [yosidaApproximation_apply_eq_smul_apply_resolvent hlambda]
   exact congrArg (lambda • ·) (A.resolvent_apply_comm lambda x).symm
 
-/-- On the domain, normalized resolvents converge to the identity whenever the resolvent
-norm tends to zero along a family of resolvent points. -/
+end TopologicalModule
+
+section NormedSpace
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+
+/-- On the domain, normalized resolvents converge to the identity whenever the scalar family
+eventually lies in `A.continuousResolventSet` and the resolvent norm tends to zero along it. -/
 theorem tendsto_smul_resolvent_apply_of_mem {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
     {A : X →ₗ.[𝕜] X}
     (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet)
@@ -121,8 +117,9 @@ theorem tendsto_smul_resolvent_apply_of_mem {ι : Type*} {l : Filter ι} {z : ι
     abel
   simpa only [add_zero] using (tendsto_const_nhds.add hRzero).congr' heq
 
-/-- Uniformly bounded normalized resolvents converge strongly to the identity if their
-resolvents tend to zero in operator norm and the operator has dense domain. -/
+/-- Eventually uniformly bounded normalized resolvents converge strongly to the identity if the
+scalar family eventually lies in `A.continuousResolventSet`, the resolvents tend to zero in operator
+norm and the operator has dense domain. -/
 theorem tendsto_smul_resolvent_apply {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
     {A : X →ₗ.[𝕜] X} {M : ℝ}
     (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet)
@@ -136,8 +133,9 @@ theorem tendsto_smul_resolvent_apply {ι : Type*} {l : Filter ι} {z : ι → �
   simpa only [_root_.smul_apply, one_apply_eq_self] using
     tendsto_smul_resolvent_apply_of_mem hres hzero ⟨y, hy⟩
 
-/-- Convergence of normalized resolvents at `A x` gives convergence of Yosida approximations
-on the domain of `A`. -/
+/-- For a scalar family that eventually lies in `A.continuousResolventSet` and `x` in the domain of
+`A`, convergence of the normalized resolvents at `A x` to `A x` gives convergence of the Yosida
+approximations at `x` to `A x`. -/
 theorem tendsto_yosidaApproximation_apply {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
     {A : X →ₗ.[𝕜] X} (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet) (x : A.domain)
     (hlim : Filter.Tendsto (fun i => z i • A.resolvent (z i) (A x)) l (nhds (A x))) :
@@ -167,5 +165,6 @@ theorem norm_yosidaApproximation_le {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
     _ ≤ ‖lambda‖ + ‖lambda‖ := add_le_add hscaled hone
     _ = 2 * ‖lambda‖ := (two_mul _).symm
 
+end NormedSpace
 
 end LinearPMap

@@ -110,11 +110,11 @@ variable {T : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ.[ℝ] L2Form 𝓘(�
 
 /-- The resolvent `(λ - T)⁻¹` of an operator on `L²` forms whose domain lies in `H²_loc`, read as
 a map into `H²`, is continuous: by the closed graph theorem, since both sides are tested against
-test forms. -/
+test forms. This holds at every real `λ`; off the resolvent set of `T` the map is `0`. -/
 private theorem exists_toDistribution_eq_testPairing_resolvent
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    {lambda : ℝ}
+    (lambda : ℝ)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →L[ℝ] A.sobolevSpace 2,
@@ -149,7 +149,7 @@ theorem exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two
     ∃ C : ℝ, ∀ u : T.domain,
       ‖A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u))‖ ≤
         C * (‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖ + ‖T u‖) := by
-  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A (lambda := lambda) h2
+  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A lambda h2
   refine ⟨‖Ψ‖ * (|lambda| + 1), fun u ↦ ?_⟩
   -- `u` is the resolvent of `λ u - T u`.
   have hu : A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u)) =
@@ -175,7 +175,7 @@ theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
   obtain ⟨N, ⟨A⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A (lambda := lambda) h2
+  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A lambda h2
   obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_ofMemSobolev_zero A
   -- Followed by the compact inclusion `H² ⊆ H⁰`, the resolvent into `H²` is compact, and by the
   -- comparison of the `L²` and `H⁰` norms it dominates the resolvent in `L²`.

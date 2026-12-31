@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Generator.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Analysis.Semigroups.Group.Resolvent
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # Resolvents of generators of C⋆-algebra actions
@@ -16,7 +18,8 @@ The generator of a point-norm continuous real C⋆-action has every complex para
 with nonzero real part in its resolvent set. Its resolvent is the forward Laplace
 integral in the right half-plane and the negative backward Laplace integral in the
 left half-plane, with norm bounded by the reciprocal of the absolute real part.
-Taking star conjugates the spectral parameter.
+The resolvent set is stable under conjugation, and taking star of a resolvent value conjugates the
+spectral parameter, for every complex parameter.
 
 The Laplace integrals use the complex semigroup resolvent of
 `StronglyContinuousSemigroup.resolvent_complexGenerator_apply`; time reversal supplies
@@ -87,21 +90,50 @@ theorem norm_resolvent_generator_le (α : CStarAction (Multiplicative ℝ) A)
   simpa using α.toStronglyContinuousGroup.norm_resolvent_complexGenerator_le
     α.toStronglyContinuousGroup_isComplexLinear α.generator_group_growthBound (abs_pos.mpr hz)
 
-/-- Taking star of a resolvent value conjugates the spectral parameter. -/
+/-- Star preserves the graph of the generator. -/
+private theorem star_mem_graph_generator (α : CStarAction (Multiplicative ℝ) A) {p : A × A}
+    (hp : p ∈ α.generator.graph) : (star p.1, star p.2) ∈ α.generator.graph := by
+  obtain ⟨x, hx, hAx⟩ := α.generator.mem_graph_iff.mp hp
+  rw [← hx, ← hAx, ← α.generator_star]
+  exact α.generator.mem_graph ⟨star (x : A), α.star_mem_generator_domain x.property⟩
+
+/-- If `R` inverts `z - δ`, then `star ∘ R ∘ star` inverts `star z - δ`, since the generator `δ`
+commutes with star. -/
+private theorem star_mem_continuousResolventSet_generator (α : CStarAction (Multiplicative ℝ) A)
+    {z : ℂ} (hz : z ∈ α.generator.continuousResolventSet) :
+    star z ∈ α.generator.continuousResolventSet := by
+  obtain ⟨R, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.mp hz
+  rw [LinearPMap.isResolventAt_iff_forall_mem_graph] at hR
+  let S : A →L[ℂ] A := ((starL ℂ : A ≃L⋆[ℂ] A) : A →L⋆[ℂ] A).comp
+    (R.comp ((starL ℂ : A ≃L⋆[ℂ] A) : A →L⋆[ℂ] A))
+  have hS (y : A) : S y = star (R (star y)) := by simp [S]
+  refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := S)
+    (LinearPMap.isResolventAt_iff_forall_mem_graph.mpr ⟨fun y => ?_, fun p hp => ?_⟩)
+  · simpa [hS] using α.star_mem_graph_generator (hR.1 (star y))
+  · simpa [hS] using congrArg star (hR.2 _ (α.star_mem_graph_generator hp))
+
+/-- The resolvent set of the generator is stable under complex conjugation. -/
 @[simp]
-theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A)
-    {z : ℂ} (hz : z.re ≠ 0) (a : A) :
+theorem conj_mem_continuousResolventSet_generator_iff (α : CStarAction (Multiplicative ℝ) A)
+    {z : ℂ} :
+    starRingEnd ℂ z ∈ α.generator.continuousResolventSet ↔
+      z ∈ α.generator.continuousResolventSet :=
+  ⟨fun h => by simpa using α.star_mem_continuousResolventSet_generator h,
+    α.star_mem_continuousResolventSet_generator⟩
+
+/-- Taking star of a resolvent value conjugates the spectral parameter. This holds at every complex
+`z`: off the resolvent set, which is stable under conjugation, both sides are `0`. -/
+@[simp]
+theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A) (z : ℂ) (a : A) :
     star (LinearPMap.resolvent α.generator z a) =
       LinearPMap.resolvent α.generator (star z) (star a) := by
-  have hmem := α.mem_continuousResolventSet_generator hz
-  have hc := α.mem_continuousResolventSet_generator (z := star z) (by simpa using hz)
-  have hr := LinearPMap.smul_sub_apply_resolvent hmem a
-  have hstar := congrArg star hr
-  rw [star_sub, star_smul, ← α.generator_star] at hstar
-  have hleft := LinearPMap.resolvent_smul_sub_apply hc
-    ⟨star (LinearPMap.resolvent α.generator z a),
-      α.star_mem_generator_domain (α.generator.resolvent_mem_domain z a)⟩
-  rw [hstar] at hleft
-  exact hleft.symm
+  by_cases hz : z ∈ α.generator.continuousResolventSet
+  · exact (LinearPMap.resolvent_map_apply_of_forall_mem_graph (starLinearEquiv ℂ : A ≃ₗ⋆[ℂ] A)
+      (fun _ => α.star_mem_graph_generator) hz
+      (α.conj_mem_continuousResolventSet_generator_iff.mpr hz) a).symm
+  · rw [LinearPMap.resolvent_of_notMem_continuousResolventSet hz,
+      LinearPMap.resolvent_of_notMem_continuousResolventSet (lambda := star z)
+        (mt α.conj_mem_continuousResolventSet_generator_iff.mp hz),
+      _root_.zero_apply, _root_.zero_apply, star_zero]
 
 end TauCeti.CStarAction
