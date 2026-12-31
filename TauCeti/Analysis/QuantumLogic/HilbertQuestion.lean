@@ -45,10 +45,10 @@ Borel set has probability `0` or `1` in every normal state" is not the projectio
   (`Submodule.normalOutcomeLaw_starProjection_maximallyMixedState`), specializing on `ℂ²` to a
   coordinate rank-one projection with probability `1 / 2`
   (`Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixedState`,
-  giving `TauCeti.exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one`);
+  giving `TauCeti.exists_isStarProjection_normalOutcomeLaw_singleton_one_notMem_pair_zero_one`);
 * on any nontrivial Hilbert space, `2 • 1` is not a projection yet assigns probability `0` or `1`
   to every Borel set in every normal state
-  (`TauCeti.exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_one`),
+  (`TauCeti.exists_two_smul_one_not_isStarProjection_and_forall_normalOutcomeLaw_mem_pair_zero_one`),
   derived from the general scalar law `VonNeumannAlgebra.NormalState.normalOutcomeLaw_smul_one`.
 
 ## References
@@ -314,7 +314,7 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 /-- On `ℂ²`, there exist an orthogonal projection `Q` and a normal state `ω` for which the
 probability of `{1}` is not in `{0, 1}`, obtained from the coordinate projection and
 `(⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).maximallyMixedState` (probability `1 / 2`). -/
-theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
+theorem exists_isStarProjection_normalOutcomeLaw_singleton_one_notMem_pair_zero_one :
     ∃ (Q : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (hQ : IsSelfAdjoint Q)
       (ω : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).NormalState),
       IsStarProjection Q ∧ Q.normalOutcomeLaw hQ ω {1} ∉ ({0, 1} : Set ℝ≥0∞) := by
@@ -330,7 +330,7 @@ theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
 /-- On any nontrivial complex Hilbert space `H`, the self-adjoint operator `Q = 2 • 1` is not a
 projection, yet its outcome law takes values only in `{0, 1}` on every Borel set in every normal
 state. -/
-theorem exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_one
+theorem exists_two_smul_one_not_isStarProjection_and_forall_normalOutcomeLaw_mem_pair_zero_one
     [Nontrivial H] :
     ∃ hQ : IsSelfAdjoint ((2 : ℂ) • (1 : H →L[ℂ] H)),
       ¬ IsStarProjection ((2 : ℂ) • (1 : H →L[ℂ] H)) ∧

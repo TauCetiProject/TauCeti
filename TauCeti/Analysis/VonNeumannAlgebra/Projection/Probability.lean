@@ -58,9 +58,6 @@ as a countably additive probability on `M.Projection`. -/
 noncomputable def toOrthomodularProbability (ω : M.NormalState) :
     TauCeti.OrthomodularProbability M.Projection where
   toFun p := ENNReal.ofReal (ω p.toNonneg).re
-  map_bot' := by
-    rw [VonNeumannAlgebra.Projection.toNonneg_bot, Nonneg.coe_zero, map_zero]
-    simp
   map_top' := by
     rw [VonNeumannAlgebra.Projection.toNonneg_top, Nonneg.coe_one, ω.map_one]
     simp

@@ -72,14 +72,12 @@ noncomputable def toOrthomodularBorelMeasure (P : ProjValMeasure ℝ H)
     {M : VonNeumannAlgebra H} (hP : ∀ E hE, P.proj E hE ∈ M) :
     OrthomodularBorelMeasure M.Projection where
   apply := projOfMeasurable P hP
-  apply_empty' := VonNeumannAlgebra.Projection.ext
-    (P.proj_empty.trans VonNeumannAlgebra.Projection.coe_bot.symm)
-  apply_univ' := VonNeumannAlgebra.Projection.ext
+  apply_univ := VonNeumannAlgebra.Projection.ext
     (P.proj_univ.trans VonNeumannAlgebra.Projection.coe_top.symm)
-  isOrtho_of_disjoint' hE hF hEF :=
+  isOrtho_of_disjoint hE hF hEF :=
     isOrtho_def.2 (VonNeumannAlgebra.Projection.le_compl_iff_mul_eq_zero.2
       (P.proj_mul_eq_zero_of_disjoint hE hF hEF))
-  isLUB_iUnion' E hE hdisj := by
+  isLUB_iUnion_of_disjoint E hE hdisj := by
     rw [projOfMeasurable_iUnion P hP E hE hdisj]
     exact isLUB_iSup
 

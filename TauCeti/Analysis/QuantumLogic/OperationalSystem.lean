@@ -111,7 +111,6 @@ structure OperationalSystem (S O : Type*) where
   exists_realization :
     ∀ Q : (∀ E : Set ℝ, MeasurableSet E → O),
       (∀ E hE α, outcomeLaw (Q E hE) α {0, 1} = 1) →
-      (∀ α, outcomeLaw (Q ∅ MeasurableSet.empty) α {1} = 0) →
       (∀ α, outcomeLaw (Q Set.univ MeasurableSet.univ) α {1} = 1) →
       (∀ E F hE hF, Disjoint E F →
         ∀ α, outcomeLaw (Q E hE) α {1} + outcomeLaw (Q F hF) α {1} ≤ 1) →
@@ -480,14 +479,11 @@ theorem existsUnique_realization (sys : OperationalSystem S O)
   have hreal := sys.exists_realization (fun E hE ↦ (L.apply E hE).val)
     (fun E hE ↦ (L.apply E hE).property)
     (fun α ↦ by
-      rw [L.apply_empty, sys.question_bot_val]
-      simp [sys.outcomeLaw_constObservable])
-    (fun α ↦ by
       rw [L.apply_univ, sys.question_top_val]
       simp [sys.outcomeLaw_constObservable])
     (fun _ _ hE hF hdisj ↦ sys.question_isOrtho_iff.1 (L.isOrtho_of_disjoint hE hF hdisj))
     (fun E hE hdisj ↦ by
-      have hlub := L.isLUB_iUnion E hE hdisj
+      have hlub := L.isLUB_iUnion_of_disjoint E hE hdisj
       refine ⟨fun n ↦ sys.question_le_iff.1 (hlub.1 ⟨n, rfl⟩), fun u hu hle ↦ ?_⟩
       have hub : (⟨u, hu⟩ : sys.Question) ∈
           upperBounds (Set.range fun n ↦ L.apply (E n) (hE n)) := by
@@ -557,9 +553,6 @@ on `sys.Question`. -/
 noncomputable def stateEvalProb (sys : OperationalSystem S O) (α : S) :
     OrthomodularProbability sys.Question where
   toFun := sys.stateEval α
-  map_bot' := by
-    rw [stateEval_def, sys.question_bot_val]
-    simp [sys.outcomeLaw_constObservable]
   map_top' := by
     rw [stateEval_def, sys.question_top_val]
     simp [sys.outcomeLaw_constObservable]
@@ -662,7 +655,6 @@ private theorem ofLogic_exists_realization {L : Type*} [SigmaOrthomodularPoset L
     (J : Set (OrthomodularProbability L)) (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     (Q : ∀ E : Set ℝ, MeasurableSet E → OrthomodularBorelMeasure L)
     (hLQ : ∀ E hE (α : J), α.val.toMeasure (Q E hE) {0, 1} = 1)
-    (hL0 : ∀ α : J, α.val.toMeasure (Q ∅ MeasurableSet.empty) {1} = 0)
     (hL1 : ∀ α : J, α.val.toMeasure (Q Set.univ MeasurableSet.univ) {1} = 1)
     (hLdisj : ∀ E F hE hF, Disjoint E F →
       ∀ α : J, α.val.toMeasure (Q E hE) {1} + α.val.toMeasure (Q F hF) {1} ≤ 1)
@@ -679,14 +671,12 @@ private theorem ofLogic_exists_realization {L : Type*} [SigmaOrthomodularPoset L
   have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
   let A : OrthomodularBorelMeasure L :=
     { apply := fun E hE ↦ (Q E hE).apply {1} hm1
-      apply_empty' := le_bot_iff.1 (hfull _ _ fun m hm ↦ by
-        simpa only [m.toMeasure_apply _ hm1, m.map_bot] using (hL0 ⟨m, hm⟩).le)
-      apply_univ' := top_le_iff.1 (hfull _ _ fun m hm ↦ by
+      apply_univ := top_le_iff.1 (hfull _ _ fun m hm ↦ by
         simpa only [m.toMeasure_apply _ hm1, m.map_top] using (hL1 ⟨m, hm⟩).ge)
-      isOrtho_of_disjoint' := fun hE hF hEF ↦
+      isOrtho_of_disjoint := fun hE hF hEF ↦
         OrthomodularBorelMeasure.isOrtho_apply_of_add_le_one hfull hm1 hm1
           fun m hm ↦ hLdisj _ _ hE hF hEF ⟨m, hm⟩
-      isLUB_iUnion' := fun E hE hd ↦ by
+      isLUB_iUnion_of_disjoint := fun E hE hd ↦ by
         obtain ⟨hge, hmin⟩ := hLiUnion E hE hd
         refine ⟨?_, fun u hu ↦ hfull _ _ fun m hm ↦ ?_⟩
         · rintro _ ⟨n, rfl⟩
@@ -733,8 +723,8 @@ noncomputable def toOperationalSystem {L : Type*} [SigmaOrthomodularPoset L]
     ofLogic_question_compl_lub J hfull q q' u hq hq' hqu hq'u m
   question_orthomodular q r hq hr hqr hortho :=
     ofLogic_question_orthomodular J hfull q r hq hr hqr hortho
-  exists_realization Q hLQ hL0 hL1 hLdisj hLiUnion :=
-    ofLogic_exists_realization J hfull Q hLQ hL0 hL1 hLdisj hLiUnion
+  exists_realization Q hLQ hL1 hLdisj hLiUnion :=
+    ofLogic_exists_realization J hfull Q hLQ hL1 hLdisj hLiUnion
 
 @[simp]
 theorem toOperationalSystem_outcomeLaw {L : Type*} [SigmaOrthomodularPoset L]
