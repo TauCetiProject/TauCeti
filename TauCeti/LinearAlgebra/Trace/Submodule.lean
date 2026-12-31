@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
@@ -15,7 +16,11 @@ import TauCeti.LinearAlgebra.Submodule.InfSup
 When two invariant subspaces span a finite-dimensional vector space, the sum of the traces
 on them is the ambient trace plus the trace on their intersection, and an endomorphism that acts as
 the identity on one member of a spanning family of subspaces and as zero on all others has trace
-equal to that member's dimension. Over any commutative ring `R`,
+equal to that member's dimension.
+
+Over any commutative ring `R`, an endomorphism that acts as a scalar on each member of a finite
+decomposition into finite free submodules has as its trace the sum of these scalars, weighted by the
+ranks, and
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
@@ -67,6 +72,31 @@ theorem trace_restrict_add_trace_restrict_eq_trace_add_trace_restrict_inf
   exact h.trans (add_comm _ _)
 
 end Field
+
+/-- **The trace of an endomorphism which is a scalar on each member of a decomposition.** Let a
+module `M` be the internal direct sum of finite free submodules `W i`, only finitely many of them
+nonzero, and let `f` act on `W i` as the scalar `a i`. Then the trace of `f` is the sum of the
+products `finrank (W i) * a i`. The sum can be taken over any finite set which contains every `i`
+with `W i ≠ ⊥` and `a i ≠ 0`. -/
+theorem trace_eq_sum_finrank_mul_of_isInternal
+    {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [DecidableEq ι]
+    {W : ι → Submodule R M} [∀ i, Module.Free R (W i)] [∀ i, Module.Finite R (W i)]
+    (h : DirectSum.IsInternal W) (hfin : {i | W i ≠ ⊥}.Finite) {f : M →ₗ[R] M} {a : ι → R}
+    (hf : ∀ i, ∀ x ∈ W i, f x = a i • x) {s : Finset ι} (hs : ∀ i, W i ≠ ⊥ → a i ≠ 0 → i ∈ s) :
+    trace R M f = ∑ i ∈ s, (Module.finrank R (W i) : R) * a i := by
+  nontriviality R
+  have hmaps (i) : Set.MapsTo f (W i) (W i) := fun x hx ↦ by
+    rw [hf i x hx]; exact (W i).smul_mem _ hx
+  have hterm (i) : trace R (W i) (f.restrict (hmaps i)) = Module.finrank R (W i) * a i := by
+    have : f.restrict (hmaps i) = a i • id :=
+      ext fun x ↦ Subtype.ext (hf i x x.property)
+    rw [this, map_smul, trace_id, smul_eq_mul, mul_comm]
+  rw [trace_eq_sum_trace_restrict' h hfin hmaps, Finset.sum_congr rfl fun i _ ↦ hterm i]
+  refine Finset.sum_congr_of_eq_on_inter (fun i _ hi ↦ ?_) (fun i _ hi ↦ ?_) fun _ _ _ ↦ rfl
+  · by_contra hne
+    exact hi (hs i (hfin.mem_toFinset.mp ‹_›) (right_ne_zero_of_mul hne))
+  · have : W i = ⊥ := not_not.mp fun hne ↦ hi (hfin.mem_toFinset.mpr hne)
+    rw [this, _root_.finrank_bot, Nat.cast_zero, zero_mul]
 
 /-- **Trace on complementary invariant submodules.** If `A` and `B` are complementary finite free
 submodules preserved by `f`, then the trace of `f` is the sum of the traces of its restrictions to

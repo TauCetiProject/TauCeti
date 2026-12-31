@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.Probability.Independence.BlockWindows
+public import TauCeti.Probability.Independence.Block.Windows
 import TauCeti.Probability.ConditionalProbability
 
 /-!

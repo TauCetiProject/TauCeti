@@ -120,12 +120,14 @@ finite projective module over a commutative ring `k` in which the order of `P` i
 let `χ` be the character of `W ⧸ P` with `χ F = q` and `χ τ = 1`. Then the dual of `RΓ(W, A)` is
 `RΓ(W, A^∨(χ))[2]`. -/
 def derivedDualityIsoOfQuotient [Module.Finite k A] [Module.Projective k A] :
-    (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k W).obj A)) ≅
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).obj
+        (op ((derivedCochainsFunctor k W).obj A)) ≅
       ((derivedCochainsFunctor k W).obj
         (Rep.twistedDual (χ.comp (QuotientGroup.mk' P)) A))⟦(2 : ℤ)⟧ :=
   have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
   have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  (derivedCoefficientDual k).mapIso ((derivedInflationIso hP).app A).op ≪≫
+  (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).mapIso
+      ((derivedInflationIso hP).app A).op ≪≫
     derivedDualityIso e (A.quotientToInvariants P) hF hτ ≪≫
     (shiftFunctor _ (2 : ℤ)).mapIso
       ((derivedCochainsFunctor k (W ⧸ P)).mapIso
@@ -141,7 +143,8 @@ theorem derivedDualityIsoOfQuotient_hom [Module.Finite k A] [Module.Projective k
     letI : Module.Projective k (A.quotientToInvariants P) :=
       Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
     (derivedDualityIsoOfQuotient e hP A hF hτ).hom =
-      (derivedCoefficientDual k).map ((derivedInflation k P).app A).op ≫
+      (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+          ((derivedInflation k P).app A).op ≫
         (derivedDualityIso e (A.quotientToInvariants P) hF hτ).hom ≫
           ((derivedCochainsFunctor k (W ⧸ P)).map
               (Rep.quotientToInvariantsTwistedDualIso P hP χ A).inv ≫
@@ -156,7 +159,8 @@ variable {A} {B : Rep.{u} k W} (φ : A ⟶ B)
 @[reassoc]
 theorem derivedDualityIsoOfQuotient_hom_naturality [Module.Finite k A] [Module.Projective k A]
     [Module.Finite k B] [Module.Projective k B] :
-    (derivedCoefficientDual k).map ((derivedCochainsFunctor k W).map φ).op ≫
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+        ((derivedCochainsFunctor k W).map φ).op ≫
         (derivedDualityIsoOfQuotient e hP A hF hτ).hom =
       (derivedDualityIsoOfQuotient e hP B hF hτ).hom ≫
         ((derivedCochainsFunctor k W).map
@@ -169,7 +173,7 @@ theorem derivedDualityIsoOfQuotient_hom_naturality [Module.Finite k A] [Module.P
     (Rep.quotientToInvariantsFunctor k P).map φ
   -- The squares for the isomorphisms in the definition of the duality isomorphism.
   have s₁ := (CommSq.mk ((derivedInflation k P).naturality φ)).flip.op.map
-    (derivedCoefficientDual k)
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k)))
   have s₂ := CommSq.mk (derivedDualityIso_hom_naturality e φP hF hτ).symm
   have s₃ := (CommSq.horiz_inv (f := Rep.quotientToInvariantsTwistedDualIso P hP χ B)
     (i := Rep.quotientToInvariantsTwistedDualIso P hP χ A) (CommSq.mk

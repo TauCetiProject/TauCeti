@@ -22,8 +22,8 @@ For linear maps `A B : E →ₗ[𝕜] F` between finite-dimensional inner produc
 (`LinearMap.two_mul_singularValues_adjoint_comp_le`).
 
 This is the matrix arithmetic–geometric mean inequality of Bhatia and Kittaneh; for numbers it
-reads `2 |a b| ≤ |a|² + |b|²`. Through Fan dominance it gives `2 N(A† B) ≤ N(A A† + B B†)` for
-every unitarily invariant seminorm `N` on the endomorphisms of `E`
+reads `2 |a b| ≤ |a|² + |b|²`. For `F = E`, Fan dominance turns it into
+`2 N(A† B) ≤ N(A A† + B B†)` for every unitarily invariant seminorm `N` on the endomorphisms of `E`
 (`TauCeti.UnitarilyInvariantSeminorm.two_mul_map_adjoint_comp_le`). Both statements are also
 stated for matrices acting on Euclidean space, where `A† B` is `Aᴴ * B`.
 
@@ -31,7 +31,8 @@ stated for matrices acting on Euclidean space, where `A† B` is `Aᴴ * B`.
 
 Write `C = A† B = U |C|` with `U` unitary (the unitary polar decomposition) and put
 `M = A U + B`. For every `x`, `‖M x‖² - 4 re ⟪B x, A U x⟫ = ‖A U x - B x‖² ≥ 0`, and
-`re ⟪B x, A U x⟫ = re ⟪C x, U x⟫ = re ⟪|C| x, x⟫`. On the span of the first `j + 1` right
+`re ⟪B x, A U x⟫ = re ⟪C x, U x⟫ = re ⟪|C| x, x⟫`. For `j ≥ dim E` both sides of the next
+inequality vanish. For `j < dim E`, on the span of the first `j + 1` right
 singular vectors of `C` the quadratic form of `|C|` is at least `σⱼ(C) ‖x‖²`, so `M` stretches
 that `(j + 1)`-dimensional subspace by at least `2 √σⱼ(C)`, and Courant–Fischer gives
 `4 σⱼ(C) ≤ σⱼ(M)²`. On the other side `‖M† y‖² ≤ 2 (‖A† y‖² + ‖B† y‖²)`, that is,
@@ -59,9 +60,9 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
-/-- If `U` is a unitary polar factor of `C = A† B`, then `A U + B` stretches the span of the
-first `j + 1` right singular vectors of `C` by at least `2 √σⱼ(C)`, so
-`4 σⱼ(C) ≤ σⱼ(A U + B)²`. -/
+/-- If `U` is a unitary polar factor of `C = A† B`, then `4 σⱼ(C) ≤ σⱼ(A U + B)²`. For
+`j < dim E`, `A U + B` stretches the span of the first `j + 1` right singular vectors of `C` by at
+least `2 √σⱼ(C)`; for larger `j` the left side is `0`. -/
 private theorem four_mul_singularValues_adjoint_comp_le_sq (A B : E →ₗ[𝕜] F) {U : E ≃ₗᵢ[𝕜] E}
     (hU : (U : E →ₗ[𝕜] E) ∘ₗ (adjoint A ∘ₗ B).operatorAbs = adjoint A ∘ₗ B) (j : ℕ) :
     4 * (adjoint A ∘ₗ B).singularValues j ≤

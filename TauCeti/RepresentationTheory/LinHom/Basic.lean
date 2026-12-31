@@ -87,8 +87,8 @@ namespace Equiv
 /-- **The contraction `V^* ⊗ W ≃ Hom_k(V, W)` as an equivalence of representations**, for `V`
 finitely generated and projective over the commutative semiring `k`. It intertwines the tensor
 product of the dual of `ρ` with `σ` and the conjugation representation `linHom ρ σ`. This
-generalizes Mathlib's `Representation.Equiv.dualTensorHom`, which is stated for
-finite-dimensional vector spaces over a field. -/
+generalizes Mathlib's `Representation.Equiv.dualTensorHom`, which is stated for finitely generated
+projective modules over a commutative ring. -/
 def dualTensorHomOfProjective [Module.Finite k V] [Module.Projective k V]
     (ρ : Representation k G V) (σ : Representation k G W) :
     (ρ.dual.tprod σ).Equiv (linHom ρ σ) :=
@@ -198,8 +198,8 @@ instance instProjectiveAsModuleLinHom [Module.Finite k[G] ρ.asModule]
   exact .of_split i s h
 
 /-- **The contragredient of a projective representation is projective.** For a finite group `G`, if
-`ρ.asModule` is a finitely generated projective `k[G]`-module, then so is the module of `ρ.dual`,
-which is `Hom_k(V, k)` for the trivial representation on `k`. -/
+`ρ.asModule` is a finitely generated projective `k[G]`-module, then the module of `ρ.dual`, which is
+`Hom_k(V, k)` for the trivial representation on `k`, is a projective `k[G]`-module. -/
 instance instProjectiveAsModuleDual [Module.Finite k[G] ρ.asModule]
     [Module.Projective k[G] ρ.asModule] : Module.Projective k[G] ρ.dual.asModule := by
   rw [← linHom_trivial_eq_dual]

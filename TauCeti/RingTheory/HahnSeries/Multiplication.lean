@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.HahnSeries.Multiplication
 import Mathlib.Algebra.CharP.Algebra
@@ -62,6 +63,8 @@ inversely.
 
 If `x` is supported at nonnegative exponents, the coefficient of `x * y` at `a` only depends on
 the coefficients of `y` at exponents at most `a` (`HahnSeries.coeff_mul_eq_of_forall_le`).
+Over an ordered group of exponents, the coefficient of `x * y` at `a` is the sum with finite
+support `∑ᶠ b, x_b y_{a - b}` (`HahnSeries.coeff_mul_eq_finsum`).
 `HahnSeries.coeff_mul_add_of_forall_le` computes the coefficient of a product at the sum of lower
 bounds for the supports of the factors: it is the product of the coefficients at those bounds.
 The sum of the lower bounds bounds the support of the product
@@ -342,6 +345,27 @@ theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocSemiring R] {x y y' : HahnSe
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
   obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
   rw [h _ (hsum ▸ le_add_of_nonneg_left (hx _ hi))]
+
+/-- Over an ordered additive group of exponents, the coefficient of a product is the convolution
+of the coefficients, written as a sum with finite support over a single exponent. -/
+theorem coeff_mul_eq_finsum {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [NonUnitalNonAssocSemiring R] (x y : HahnSeries G R) (a : G) :
+    (x * y).coeff a = ∑ᶠ b, x.coeff b * y.coeff (a - b) := by
+  classical
+  rw [coeff_mul, finsum_eq_sum_of_support_subset (s :=
+    (Finset.antidiagonal x.isPWO_support y.isPWO_support a).image Prod.fst)]
+  · rw [Finset.sum_image]
+    · refine Finset.sum_congr rfl fun ij hij ↦ ?_
+      rw [← (Finset.mem_antidiagonal.mp hij).2.2, add_sub_cancel_left]
+    · intro p hp q hq h
+      have hp' := (Finset.mem_antidiagonal.mp hp).2.2
+      have hq' := (Finset.mem_antidiagonal.mp hq).2.2
+      exact Prod.ext h (by rw [← add_right_inj p.1, hp', h, hq'])
+  · intro b hb
+    rw [Function.mem_support] at hb
+    rw [Finset.coe_image]
+    exact ⟨(b, a - b), Finset.mem_antidiagonal.mpr
+      ⟨left_ne_zero_of_mul hb, right_ne_zero_of_mul hb, add_sub_cancel b a⟩, rfl⟩
 
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/

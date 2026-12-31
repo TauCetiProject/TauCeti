@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Group.Primary.Generators
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
@@ -415,21 +416,23 @@ theorem IsAdmissible.rank_toFiniteQuadraticModule {g : NikulinGenerator} (hg : g
     AddGroup.rank g.toFiniteQuadraticModule = g.rank := by
   have hrank_prod (k : ℕ) (hk : 0 < k) : AddGroup.rank (ZMod (2 ^ k) × ZMod (2 ^ k)) = 2 := by
     have hZ : IsAddPGroup 2 (ZMod (2 ^ k)) := IsAddPGroup.of_card (Nat.card_zmod (2 ^ k))
-    rw [hZ.rank_prod Nat.prime_two hZ, AddGroup.rank_zmod_prime_pow Nat.prime_two hk]
+    rw [hZ.rank_prod Nat.prime_two hZ,
+      AddGroup.rank_zmod_of_ne_one (Nat.one_lt_two_pow hk.ne').ne']
   cases g with
   | oddCyclic p k hp hodd θ =>
       -- The carrier of `oddCyclic (p ^ k) hodd.pow θ` is definitionally `ZMod (p ^ k)`.
       rw [toFiniteQuadraticModule_oddCyclic, rank_oddCyclic,
         AddGroup.rank_congr
           (AddEquiv.refl _ : FiniteQuadraticModule.oddCyclic (p ^ k) hodd.pow θ ≃+ ZMod (p ^ k))]
-      exact AddGroup.rank_zmod_prime_pow hp ((isAdmissible_oddCyclic_iff p k hp hodd θ).mp hg).1
+      exact AddGroup.rank_zmod_of_ne_one
+        (Nat.one_lt_pow ((isAdmissible_oddCyclic_iff p k hp hodd θ).mp hg).1.ne' hp.one_lt).ne'
   | dyadicCyclic k hk θ =>
       have : NeZero k := ⟨hk.ne'⟩
       -- The carrier of `dyadicCyclic k θ` is definitionally `ZMod (2 ^ k)`.
       rw [toFiniteQuadraticModule_dyadicCyclic, rank_dyadicCyclic,
         AddGroup.rank_congr
           (AddEquiv.refl _ : FiniteQuadraticModule.dyadicCyclic k θ ≃+ ZMod (2 ^ k))]
-      exact AddGroup.rank_zmod_prime_pow Nat.prime_two hk
+      exact AddGroup.rank_zmod_of_ne_one (Nat.one_lt_two_pow hk.ne').ne'
   | dyadicU k =>
       -- The carrier of `dyadicU k` is definitionally `ZMod (2 ^ k) × ZMod (2 ^ k)`.
       rw [toFiniteQuadraticModule_dyadicU, rank_dyadicU,

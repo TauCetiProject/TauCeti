@@ -65,6 +65,8 @@ skew-adjoint everywhere without changing that value.
 * `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flatL` and
   `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flat`: the flat maps of a smooth family of
   two-forms along a map depend smoothly on the parameter.
+* `TauCeti.SmoothTwoForm.mem_ker_bilinFormAt_iff_flat_eq_zero`: the null vectors of a two-form at a
+  point are the vectors killed by its flat map.
 * `TauCeti.SmoothTwoForm.isNondegenerate_iff_isInvertible_flat`,
   `TauCeti.SmoothTwoForm.isInvertible_flat_iff`: nondegeneracy is invertibility of the flat maps,
   globally and at each point, in finite dimensions.
@@ -230,6 +232,11 @@ theorem toBilinForm_flat (σ : SmoothTwoForm I M) (x : M) :
     (σ.flat x).toBilinForm = σ.bilinFormAt x := by
   ext v w
   simp
+
+/-- A tangent vector is a null vector of a two-form exactly when the flat map kills it. -/
+theorem mem_ker_bilinFormAt_iff_flat_eq_zero {x : M} {v : TangentSpace I x} :
+    v ∈ LinearMap.ker (σ.bilinFormAt x) ↔ σ.flat x v = 0 := by
+  simp [LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
 
 /-! ### Pulling a two-form back to a vector bundle -/
 

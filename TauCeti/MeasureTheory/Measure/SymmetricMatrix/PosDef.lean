@@ -46,6 +46,20 @@ abbrev PosDefMatrix (p : ℕ) :=
   {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) //
     (A : Matrix (Fin p) (Fin p) ℝ).PosDef}
 
+/-- The positive definite matrix `A` with rows and columns renumbered by the permutation `σ`:
+the matrix `A.submatrix σ.symm σ.symm`, whose entry at `(σ i, σ j)` is `A i j`. -/
+def PosDefMatrix.reindex {n : ℕ} (σ : Equiv.Perm (Fin n)) (A : PosDefMatrix n) : PosDefMatrix n :=
+  ⟨⟨(A.val : Matrix (Fin n) (Fin n) ℝ).submatrix σ.symm σ.symm,
+      Matrix.isHermitian_iff_isSelfAdjoint.mp (A.property.isHermitian.submatrix _)⟩,
+    A.property.submatrix σ.symm.injective⟩
+
+/-- The matrix underlying `A.reindex σ` is `A.submatrix σ.symm σ.symm`. -/
+@[simp]
+theorem PosDefMatrix.coe_reindex {n : ℕ} (σ : Equiv.Perm (Fin n)) (A : PosDefMatrix n) :
+    ((A.reindex σ).val : Matrix (Fin n) (Fin n) ℝ) =
+      (A.val : Matrix (Fin n) (Fin n) ℝ).submatrix σ.symm σ.symm :=
+  (rfl)
+
 open Filter Set
 open scoped Topology in
 /-- The closure of the positive-definite cone in the symmetric subspace is the
