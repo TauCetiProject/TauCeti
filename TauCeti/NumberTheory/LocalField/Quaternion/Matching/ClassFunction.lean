@@ -214,7 +214,7 @@ and satisfies `Φ g = θ u` whenever `u` and `g` match. If translating the varia
 `z` amounts to applying an injective map `σ` with `σ 0 = 0` to its values, then the same holds for
 `Φ`.
 
-The hypothesis `hD` holds for a central algebra `D`; if `2` is invertible in `K`, it is
+For `D = ℍ[K,a,b]` with `a b : Kˣ` and `2` invertible in `K`, the hypothesis `hD` is
 `TauCeti.QuaternionAlgebra.exists_isMatching_of_isNonarchimedeanLocalField`. -/
 theorem exists_isLocallyConstant_eq_of_isMatching
     (hD : ∀ g : GL (Fin 2) K, Irreducible (g : Matrix (Fin 2) (Fin 2) K).charpoly →

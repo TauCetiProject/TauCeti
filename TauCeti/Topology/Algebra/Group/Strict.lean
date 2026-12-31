@@ -215,6 +215,7 @@ theorem isProperMap_of_comp_of_compactSpace_quotient {N G H : Type*} [Group N] [
   obtain ⟨q, -, hq⟩ := isCompact_univ.ultrafilter_le_nhds
     (𝒰.map ((↑) : G → G ⧸ j.range)) (by simp)
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [Ultrafilter.coe_map] at hq
   -- an ultrafilter on `G × N` which lies over `𝒰` along `(u, n) ↦ u` and tends to `g` along
   -- `(u, n) ↦ u * (j n)⁻¹`
   let ℱ : Filter (G × N) := comap (fun p ↦ p.1 * (j p.2)⁻¹) (𝓝 g) ⊓ comap Prod.fst 𝒰
@@ -222,7 +223,7 @@ theorem isProperMap_of_comp_of_compactSpace_quotient {N G H : Type*} [Group N] [
     refine ((basis_sets _).comap _ |>.inf ((basis_sets _).comap _)).neBot_iff.2 ?_
     rintro ⟨V, U⟩ ⟨hV, hU⟩
     obtain ⟨u, hu, v, hv, hvu⟩ := 𝒰.nonempty_of_mem (inter_mem hU
-      (hq (QuotientGroup.isOpenMap_coe.image_mem_nhds hV)))
+      (mem_map.1 (hq (QuotientGroup.isOpenMap_coe.image_mem_nhds hV))))
     obtain ⟨n, hn⟩ := QuotientGroup.eq.1 hvu
     exact ⟨(u, n), by simpa [hn] using hv, hu⟩
   let 𝒱 := Ultrafilter.of ℱ
@@ -232,14 +233,17 @@ theorem isProperMap_of_comp_of_compactSpace_quotient {N G H : Type*} [Group N] [
     tendsto_comap.mono_left ((Ultrafilter.of_le ℱ).trans inf_le_right)
   -- so `f (j n)` tends to `(f g)⁻¹ * y`, and `n` converges
   have h3 : Tendsto (f.comp j) (𝒱.map Prod.snd) (𝓝 (f g⁻¹ * y)) := by
-    refine tendsto_map'_iff.2 ((((hf.tendsto _).comp h1.inv).mul (hy.comp h2)).congr fun p ↦ ?_)
+    rw [Ultrafilter.coe_map, tendsto_map'_iff]
+    refine (((hf.tendsto _).comp h1.inv).mul (hy.comp h2)).congr fun p ↦ ?_
     simp
   obtain ⟨n, hn, hn'⟩ := (isProperMap_iff_ultrafilter.1 h).2 h3
+  rw [Ultrafilter.coe_map] at hn'
   refine ⟨g * j n, by simpa using congrArg (f g * ·) hn, ?_⟩
   have h4 : Tendsto Prod.fst (𝒱 : Filter (G × N)) (𝓝 (g * j n)) :=
-    (h1.mul ((hj.tendsto n).comp (tendsto_map'_iff.1 hn'))).congr fun p ↦ by simp
-  have h5 : 𝒱.map Prod.fst = 𝒰 := Ultrafilter.coe_le_coe.1 h2
-  rwa [← h5, Ultrafilter.coe_map]
+    (h1.mul ((hj.tendsto n).comp (tendsto_map.mono_right hn'))).congr fun p ↦ by simp
+  have h5 : 𝒱.map Prod.fst = 𝒰 := Ultrafilter.eq_of_le <| by
+    rwa [Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap]
+  rwa [← h5, Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap]
 
 end MonoidHom
 

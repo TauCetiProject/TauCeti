@@ -167,7 +167,7 @@ theorem exists_integral_orbitalMeasure_eq_of_isMatching {𝕜 : Type*} [RCLike �
   have key (g : GL (Fin 2) K) (μ' : Measure (GL (Fin 2) K)) {H : Subgroup (GL (Fin 2) K)}
       (ν' : Measure H) (hH : H ≤ Subgroup.centralizer {g}) :
       ∫ h, ζ h • Φ h ∂μ'.orbitalMeasure ν' hH = (∫ h, ζ h ∂μ'.orbitalMeasure ν' hH) • Φ g :=
-    μ'.integral_smul_orbitalMeasure ν' hH ζ
+    μ'.integral_smul_orbitalMeasure_eq_smul_apply ν' hH ζ
       (fun x ↦ h2 _ _ (by simp)) (h1.isOpen_fiber (Φ g)).measurableSet
   refine ⟨fun g ↦ ζ g • Φ g, (hζ.prodMk h1).comp fun p ↦ p.1 • p.2,
     Function.support_smul_subset_left ζ Φ, fun u g hu μ' H ν' hH ↦ ?_,

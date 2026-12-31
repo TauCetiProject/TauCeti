@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Monothetic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -117,16 +118,19 @@ theorem exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero (ht : IsTopologically
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (QuotientGroup.eq.1 hcu)
     exact ⟨c, hc, k, by simp [hk]⟩
   choose c hcC k hk using hex
-  obtain ⟨c₀, -, hc₀⟩ := hC.ultrafilter_le_nhds (𝒰.map c) (tendsto_principal.2 (.of_forall hcC))
-  replace hc₀ : Tendsto c 𝒰 (𝓝 c₀) := hc₀
+  obtain ⟨c₀, -, hc₀⟩ := hC.ultrafilter_le_nhds' (𝒰.map c)
+    (Ultrafilter.mem_map.2 (univ_mem' hcC))
+  rw [Ultrafilter.coe_map] at hc₀
+  replace hc₀ : Tendsto c 𝒰 (𝓝 c₀) := tendsto_map.mono_right hc₀
   have hzpow : Tendsto (fun k : ℤ ↦ ((t ^ k : Dˣ) : D)) atTop (𝓝 0) := by
     rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
     simpa [Function.comp_def, IsTopologicallyNilpotent] using ht
   -- the exponent `k` is eventually constant, or it tends to `-∞` or to `∞`
-  obtain hcof | ⟨m, hm⟩ := (𝒰.map k).le_cofinite_or_eq_pure
-  · rw [Int.cofinite_eq, Ultrafilter.le_sup_iff] at hcof
+  obtain hcof | ⟨m, hm⟩ := 𝒰.tendsto_cofinite_or_exists_eventually_eq k
+  · rw [Int.cofinite_eq, Tendsto, ← Ultrafilter.coe_map, Ultrafilter.le_sup_iff,
+      Ultrafilter.coe_map] at hcof
     obtain hbot | htop := hcof
-    · have hx := hzpow.comp (tendsto_neg_atBot_atTop.comp (show Tendsto k 𝒰 atBot from hbot))
+    · have hx := hzpow.comp (tendsto_neg_atBot_atTop.comp (tendsto_map.mono_right hbot))
       refine .inr (.inr ?_)
       rw [← zero_mul ((c₀⁻¹ : Dˣ) : D)]
       refine (hx.mul ((continuous_val.tendsto _).comp hc₀.inv)).congr fun u ↦ ?_
@@ -135,10 +139,11 @@ theorem exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero (ht : IsTopologically
     · refine .inr (.inl ?_)
       rw [← mul_zero (c₀ : D)]
       refine (((continuous_val.tendsto _).comp hc₀).mul
-        (hzpow.comp (show Tendsto k 𝒰 atTop from htop))).congr fun u ↦ ?_
+        (hzpow.comp (tendsto_map.mono_right htop))).congr fun u ↦ ?_
       simp only [Function.comp_apply, ← val_mul, ← hk]
-  · have hm' : ∀ᶠ u in (𝒰 : Filter Dˣ), k u = m := show {m} ∈ 𝒰.map k from hm ▸ mem_pure.2 rfl
-    exact .inl ⟨c₀ * t ^ m, (hc₀.mul_const _).congr' (hm'.mono fun u hu ↦ by simp [← hu, ← hk])⟩
+  · have h : Tendsto id (𝒰 : Filter Dˣ) (𝓝 (c₀ * t ^ m)) :=
+      (hc₀.mul_const _).congr' (hm.mono fun u hu ↦ by rw [← hu, ← hk, id])
+    exact .inl ⟨c₀ * t ^ m, tendsto_id'.1 h⟩
 
 /-- **The sum and the product of a pair of units are proper coordinates.** Over a locally compact
 topological field `K` with continuous inversion and a unit `t` such that `t ^ n → 0`, the map
@@ -153,14 +158,15 @@ theorem isProperMap_prodMk_add_mul {K : Type*} [Field K] [TopologicalSpace K]
   have hn' := (Units.continuous_val.tendsto n).comp hn
   obtain ⟨a, ha⟩ | h0 | h0 :=
     exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero ht (𝒰.map Prod.fst)
-  · replace ha : Tendsto Prod.fst (𝒰 : Filter (Kˣ × Kˣ)) (𝓝 a) := ha
+  · rw [Ultrafilter.coe_map] at ha
+    replace ha : Tendsto Prod.fst (𝒰 : Filter (Kˣ × Kˣ)) (𝓝 a) := tendsto_map.mono_right ha
     exact ⟨_, ha.prodMk_nhds ((ha.inv.mul hn).congr fun p ↦ by simp)⟩
   · -- if `a → 0`, then `a * b = a * (a + b) - a ^ 2` gives `n = 0`
-    replace h0 := tendsto_map'_iff.1 h0
+    rw [Ultrafilter.coe_map, tendsto_map'_iff] at h0
     refine (n.ne_zero (tendsto_nhds_unique hn' ?_)).elim
     simpa [mul_add, sq, Function.comp_def] using (h0.mul hs).sub (h0.pow 2)
   · -- if `a⁻¹ → 0`, then `(a + b) * a⁻¹ - a * b * a⁻¹ ^ 2 = 1` gives `0 = 1`
-    replace h0 := tendsto_map'_iff.1 h0
+    rw [Ultrafilter.coe_map, tendsto_map'_iff] at h0
     have h1 := ((hs.mul h0).sub (hn'.mul (h0.pow 2))).congr (f₂ := fun _ ↦ (1 : K)) fun p ↦ by
       simp only [Function.comp_apply, Units.val_mul, Units.val_inv_eq_inv_val]
       field_simp

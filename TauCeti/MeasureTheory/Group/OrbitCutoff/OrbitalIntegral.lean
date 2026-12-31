@@ -160,7 +160,7 @@ theorem ae_orbitalMeasure {p : G → Prop} (hp : MeasurableSet {z | p z})
 
 /-- **A function which is constant on the conjugacy class of `γ` factors out of the orbital
 integral at `γ`.** -/
-theorem integral_smul_orbitalMeasure {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+theorem integral_smul_orbitalMeasure_eq_smul_apply {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] (ζ : G → 𝕜) {Φ : G → E}
     (hΦ : ∀ x : G, Φ (x⁻¹ * γ * x) = Φ γ) (hm : MeasurableSet {z | Φ z = Φ γ}) :
     ∫ z, ζ z • Φ z ∂μ.orbitalMeasure ν hH = (∫ z, ζ z ∂μ.orbitalMeasure ν hH) • Φ γ := by
