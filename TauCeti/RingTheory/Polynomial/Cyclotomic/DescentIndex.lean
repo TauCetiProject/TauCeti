@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.Order.KrullDimension
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # The prime-chain index of cyclotomic descent
@@ -266,7 +267,7 @@ theorem exists_primeChain_of_subset_vertex {S T : Finset ℕ} (hS : S.Nontrivial
 not consecutive along either chain. -/
 theorem eq_of_nontrivial_subset {S T U : Finset ℕ} (hS : S.Nontrivial)
     (hT : T ∈ vertices m) (hU : U ∈ vertices m) (ht : S ⊆ T) (hu : S ⊆ U) : T = U := by
-  obtain ⟨p, hp, d, hd, hpd, rfl⟩ := exists_primeChain_of_subset_vertex hS hT ht
+  obtain ⟨p, hp, d, -, hpd, rfl⟩ := exists_primeChain_of_subset_vertex hS hT ht
   obtain ⟨q, hq, e, he, hqe, rfl⟩ := exists_primeChain_of_subset_vertex hS hU hu
   have hp' := Nat.prime_of_mem_primeFactors hp
   have hq' := Nat.prime_of_mem_primeFactors hq
@@ -276,22 +277,19 @@ theorem eq_of_nontrivial_subset {S T U : Finset ℕ} (hS : S.Nontrivial)
   obtain ⟨k, -, hk⟩ := mem_primeChain.1 (hu hx)
   obtain ⟨l, -, hl⟩ := mem_primeChain.1 (hu hy)
   -- Only the exponent of the chain prime can vary between the two shared orders.
-  have hd0 := (Nat.pos_of_mem_divisors hd).ne'
-  have he0 := (Nat.pos_of_mem_divisors he).ne'
   have hpq : q = p := by
     by_contra hne
+    have he0 := (Nat.pos_of_mem_divisors he).ne'
     have hval : (d * p ^ i).factorization p = (d * p ^ j).factorization p := by
-      rw [← hk, ← hl]
-      simp [Nat.factorization_mul he0 (pow_ne_zero _ hq'.ne_zero), hq'.factorization_pow,
-        Finsupp.single_eq_of_ne' hne]
-    simp only [Nat.factorization_mul hd0 (pow_ne_zero _ hp'.ne_zero),
-      add_apply, Nat.factorization_pow_self hp', add_right_inj] at hval
+      rw [← hk, ← hl, mul_comm e, mul_comm e]
+      simp only [hq'.factorization_pow_mul_apply _ he0, hne, ↓reduceIte]
+    rw [mul_comm d, mul_comm d, hp'.factorization_pow_mul_of_not_dvd i hpd,
+      hp'.factorization_pow_mul_of_not_dvd j hpd] at hval
     exact hxy (by rw [hval])
   subst q
-  have hed := congrArg (fun n ↦ ordCompl[p] n) hk
-  simp only [Nat.ordCompl_mul, Nat.ordCompl_self_pow hp', mul_one,
-    (Nat.ordCompl_eq_self_iff_zero_or_not_dvd d hp').2 (.inr hpd),
-    (Nat.ordCompl_eq_self_iff_zero_or_not_dvd e hp').2 (.inr hqe)] at hed
+  have hed : e = d := by
+    rw [← Nat.ordCompl_pow_mul_of_not_dvd k hp' hqe, mul_comm (p ^ k), hk, mul_comm d,
+      Nat.ordCompl_pow_mul_of_not_dvd i hp' hpd]
   rw [hed]
 
 /-- A nonempty family of divisors lying in a single infinite prime chain is contained in a
