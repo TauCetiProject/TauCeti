@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Total derivative and derivative of a function of one variable
@@ -38,6 +39,8 @@ section `ξ` is supported in the topological support of `ξ`.
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
 * `HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le`: a right derivative gives
   simultaneous bounds on the linear-approximation error and the displacement.
+* `HasDerivWithinAt.isLittleO_const_add_sub`: the first-order expansion at the left end point of
+  an interval, along positive increments.
 * `Filter.EventuallyEq.deriv_of_isOpen`: functions that agree on `𝓝[s] x` for an open set `s`
   have derivatives that agree on `𝓝[s] x`.
 * `Filter.EventuallyEq.deriv_atTop`, `Filter.EventuallyEq.deriv_atBot`: functions that agree near
@@ -166,3 +169,12 @@ theorem HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le {γ : ℝ �
   have hn := norm_le_insert' (γ s - γ x) ((s - x) • v)
   rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
   nlinarith
+
+open Asymptotics in
+/-- The first order expansion at the left end point of an interval, along increments `h → 0⁺`. -/
+theorem HasDerivWithinAt.isLittleO_const_add_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {v : E} {a b : ℝ} (hv : HasDerivWithinAt f v (Icc a b) a)
+    (hab : a < b) : (fun h ↦ f (a + h) - f a - h • v) =o[𝓝[>] 0] fun h : ℝ ↦ h := by
+  simpa [Function.comp_def] using
+    (hasDerivWithinAt_iff_isLittleO.1 hv).comp_tendsto
+      (TauCeti.tendsto_const_add_nhdsGT_nhdsWithin_Icc hab)

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 
 /-!
 # Loops with bounded poles in a representation
@@ -26,8 +27,11 @@ Positive loops have the bound `0` on every representation, and the bound `a` is 
 multiplication by positive loops on the right. If `V` is projective over `k`, then the bounds add up
 for products of loops, so that the bound `a` is also invariant under multiplication by positive
 loops on the left. If `V` is finite and projective, the bound of `g` on the dual representation is
-the bound of `g⁻¹` on `V`. The loop `t^ψ` of a cocharacter has the bound `a` if `a ≤ ⟨x, ψ⟩` for all
-weights `x` of `V`; the converse holds if `V` is projective and `k → R` is injective.
+the bound of `g⁻¹` on `V`. The image of a loop `g` of a diagonalizable group `D(X)` under a
+homomorphism `D(X) → G` has the bound `a` if `g(x) ∈ tᵃ R⟦t⟧` for all weights `x` of `V`; the
+converse holds if `k` is a field. In particular the loop `t^ψ` of a cocharacter has the bound `a` if
+`a ≤ ⟨x, ψ⟩` for all weights `x` of `V`; here the converse holds if `V` is projective and `k → R` is
+injective.
 
 For a fixed loop `g` over `R` the bound is a closed condition: there is an ideal of `R` such that
 the image of `g` over an `R`-algebra has the bound exactly when the ideal maps to zero.
@@ -54,6 +58,10 @@ The sets here differ from the sets `poleBoundedLoops` of
   is a closed condition.
 * `TauCeti.HopfAlgebra.mem_representationBoundedLoops_dual_iff`: the bound on the dual of a
   finite projective `V`.
+* `TauCeti.HopfAlgebra.mapDomain_mem_representationBoundedLoops_iff`: the bound of a loop in a
+  diagonalizable subgroup, over a field.
+* `TauCeti.HopfAlgebra.mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace`: the matrix
+  coefficients of `g t^ψ` at weight vectors.
 * `TauCeti.HopfAlgebra.loopPoint_mem_representationBoundedLoops_iff`: the bound of `t^ψ`, for
   projective `V` and injective `k → R`.
 
@@ -259,11 +267,43 @@ theorem mem_representationBoundedLoops_dual_iff [Module.Finite k V] [Module.Proj
   obtain ⟨v, rfl⟩ := (Module.evalEquiv k V).surjective Φ
   exact h φ v
 
-/-! ### The loops of cocharacters -/
+/-! ### Loops in a diagonalizable subgroup -/
 
 section Weight
 
 variable {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+
+/-- The image under `D(X) → G` of a loop `g` of `D(X)` takes a matrix coefficient of a vector `v` of
+weight `x` to `φ(v) g(x)`. -/
+theorem mapDomain_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
+    (hv : v ∈ DiagonalizableGroup.weightSpace V π.toCoalgHom x) (φ : Module.Dual k V)
+    (g : WithConv (MonoidAlgebra k X →ₐ[k] R⸨X⸩)) :
+    (BialgHom.mapDomain π g).ofConv (matrixCoefficient φ v) =
+      φ v • g.ofConv (MonoidAlgebra.single x 1) := by
+  have h := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace π.toCoalgHom hv φ
+  rw [BialgHom.toCoalgHom_apply] at h
+  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, h,
+    map_smul]
+
+/-- **Multiplication by `t^ψ` on the right, on matrix coefficients.** The value of `g t^ψ` at a
+matrix coefficient of a vector `v` of weight `x` is `t^⟨x, ψ⟩` times the value of `g`. -/
+theorem mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
+    (hv : v ∈ DiagonalizableGroup.weightSpace V π.toCoalgHom x) (ψ : X →* Multiplicative ℤ)
+    (φ : Module.Dual k V) (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+    (g * loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
+      HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 * g.ofConv (matrixCoefficient φ v) := by
+  -- The loop `t^ψ` multiplies `v` by `t^⟨x, ψ⟩`.
+  have hψ : endOfPoint V (loopPoint R (π.cocharacter ψ)).ofConv (1 ⊗ₜ[k] v) =
+      HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 ⊗ₜ[k] v := by
+    rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply, ofConv_toConv]
+    simpa [DiagonalizableGroup.loopPoint_apply_single] using
+      DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace V π
+        (loopPoint R ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv 1 hv
+  -- Compare the evaluations of `φ` at `(g t^ψ) v = g (t^ψ v)`.
+  have h := baseChangeEvaluation_endOfPoint_tmul (g * loopPoint R (π.cocharacter ψ)).ofConv
+    (1 : R⸨X⸩) 1 φ v
+  rw [endOfPoint_convMul, LinearMap.comp_apply, hψ, baseChangeEvaluation_endOfPoint_tmul] at h
+  simpa using h.symm
 
 /-- The value of the loop `t^ψ` at a matrix coefficient of a vector `v` of weight `x` is
 `φ(v) t^⟨x, ψ⟩`. -/
@@ -272,37 +312,51 @@ theorem loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
     (φ : Module.Dual k V) :
     (loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
       HahnSeries.single (DiagonalizableGroup.pairing x ψ) (algebraMap k R (φ v)) := by
-  -- The matrix coefficient restricts to the multiple `φ(v) x` of the character `x`.
-  have hπ : π (matrixCoefficient φ v) = φ v • MonoidAlgebra.single x 1 :=
-    DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace π.toCoalgHom hv φ
-  have hx := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ x)
-  rw [LaurentSeries.val_unitX_zpow, DiagonalizableGroup.pointsMulEquiv_apply,
-    DiagonalizableGroup.charOfPoint_apply_coe] at hx
-  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply]
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, hπ, map_smul, hx]
-  ext n
-  simp [HahnSeries.coeff_single, Algebra.algebraMap_eq_smul_one]
+  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id,
+    mapDomain_apply_matrixCoefficient_of_mem_weightSpace hv,
+    DiagonalizableGroup.loopPoint_apply_single, Algebra.smul_def, HahnSeries.algebraMap_apply,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
+
+/-- **Loops in a diagonalizable subgroup.** If a loop `g` of `D(X)` has the value `g(x) ∈ tᵃ R⟦t⟧`
+at all weights `x` of `V`, then its image under `D(X) → G` has the bound `a` on `V`. -/
+theorem mapDomain_mem_representationBoundedLoops {a : ℤ}
+    {g : WithConv (MonoidAlgebra k X →ₐ[k] R⸨X⸩)}
+    (h : ∀ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
+      g.ofConv (MonoidAlgebra.single x 1) ∈ lattice k R a) :
+    BialgHom.mapDomain π g ∈ representationBoundedLoops k H V R a := by
+  refine mem_representationBoundedLoops_iff.mpr fun φ v ↦ ?_
+  have hle : Submodule.span k ((fun x ↦ MonoidAlgebra.single x (1 : k)) ''
+      {x | DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥}) ≤
+        (lattice k R a).comap g.ofConv.toLinearMap :=
+    Submodule.span_le.mpr (Set.forall_mem_image.mpr h)
+  rw [BialgHom.mapDomain_apply, ofConv_toConv]
+  exact hle (DiagonalizableGroup.map_matrixCoefficient_mem_span_single π.toCoalgHom φ v)
+
+/-- **The bound of a loop in a diagonalizable subgroup.** Let `V` be a representation over a field.
+The image under `D(X) → G` of a loop `g` of `D(X)` has the bound `a` on `V` exactly when
+`g(x) ∈ tᵃ R⟦t⟧` for all weights `x` of `V`. -/
+theorem mapDomain_mem_representationBoundedLoops_iff {k : Type u} [Field k] {H : Type v}
+    [CommRing H] [_root_.HopfAlgebra k H] {V : Type w} [AddCommGroup V] [Module k V]
+    [Comodule k H V] {R : Type x} [CommRing R] [Algebra k R] {π : H →ₐc[k] MonoidAlgebra k X}
+    {a : ℤ} {g : WithConv (MonoidAlgebra k X →ₐ[k] R⸨X⸩)} :
+    BialgHom.mapDomain π g ∈ representationBoundedLoops k H V R a ↔
+      ∀ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
+        g.ofConv (MonoidAlgebra.single x 1) ∈ lattice k R a := by
+  refine ⟨fun h x hx ↦ ?_, mapDomain_mem_representationBoundedLoops⟩
+  obtain ⟨v, hv, hv₀⟩ := (Submodule.ne_bot_iff _).mp hx
+  obtain ⟨φ, hφv⟩ := Module.Projective.exists_dual_ne_zero k hv₀
+  have h := mem_representationBoundedLoops_iff.mp h φ v
+  rwa [mapDomain_apply_matrixCoefficient_of_mem_weightSpace hv, Submodule.smul_mem_iff _ hφv] at h
 
 /-- If `a ≤ ⟨x, ψ⟩` for all weights `x` of `V`, then the loop `t^ψ` has the bound `a` on `V`. -/
 theorem loopPoint_mem_representationBoundedLoops {ψ : X →* Multiplicative ℤ} {a : ℤ}
     (h : ∀ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
       a ≤ DiagonalizableGroup.pairing x ψ) :
     loopPoint R (π.cocharacter ψ) ∈ representationBoundedLoops k H V R a := by
-  classical
-  refine mem_representationBoundedLoops_iff.mpr fun φ v ↦ ?_
-  have hv : v ∈ ⨆ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x :=
-    (DiagonalizableGroup.isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top ▸
-      Submodule.mem_top
-  induction hv using Submodule.iSup_induction' with
-  | mem x v hv =>
-    rw [loopPoint_apply_matrixCoefficient_of_mem_weightSpace hv]
-    obtain rfl | hv₀ := eq_or_ne v 0
-    · simp
-    · exact single_mem_lattice (h x ((Submodule.ne_bot_iff _).mpr ⟨v, hv, hv₀⟩)) _
-  | zero => simp
-  | add v w _ _ hv hw =>
-    rw [← matrixCoefficientLinear_apply, map_add, map_add]
-    exact add_mem hv hw
+  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id]
+  refine mapDomain_mem_representationBoundedLoops fun x hx ↦ ?_
+  rw [DiagonalizableGroup.loopPoint_apply_single]
+  exact single_mem_lattice (h x hx) _
 
 /-- **The bound of the loop of a cocharacter.** Let `V` be projective and `k → R` injective, for
 instance `k` a field and `R` nonzero. The loop `t^ψ` has the bound `a` on `V` exactly when

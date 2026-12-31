@@ -311,6 +311,26 @@ theorem _root_.IsCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one [Norm
     rw [PartitionOfUnity.mem_finsupport] at hi
     exact hfin.mem_toFinset.2 ⟨x, hi, hx⟩
 
+/-- **Splitting a function by a finite smooth partition of unity.** Let `f` be `C^n` at every point
+of a compact set `K` covered by open sets `U i`. Then near every point of `K` the function `f` is a
+finite sum of functions `w i`, compactly supported in `U i` and `C^n` at every point of `K`. -/
+theorem _root_.IsCompact.exists_contDiffAt_tsupport_subset_finset_sum_eventuallyEq
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ι F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {n : ℕ∞} {K : Set E} {U : ι → Set E} {f : E → F} (hK : IsCompact K)
+    (hU : ∀ i, IsOpen (U i)) (hKU : K ⊆ ⋃ i, U i) (hf : ∀ x ∈ K, ContDiffAt ℝ n f x) :
+    ∃ (s : Finset ι) (w : ι → E → F),
+      (∀ i, HasCompactSupport (w i) ∧ tsupport (w i) ⊆ U i ∧ ∀ x ∈ K, ContDiffAt ℝ n (w i) x) ∧
+      ∀ x ∈ K, (fun y ↦ ∑ i ∈ s, w i y) =ᶠ[𝓝 x] f := by
+  have : ProperSpace E := FiniteDimensional.proper_real E
+  obtain ⟨K', hK', hKK', hKU'⟩ := exists_compact_between hK (isOpen_iUnion hU) hKU
+  obtain ⟨s, χ, hχ, -, -, hχ1⟩ := hK'.exists_contDiff_tsupport_subset_finset_sum_eq_one hU hKU'
+  refine ⟨s, fun i y ↦ χ i y • f y, fun i ↦ ⟨(hχ i).2.1.smul_right,
+    (tsupport_smul_subset_left _ _).trans (hχ i).2.2,
+    fun x hx ↦ ((hχ i).1.contDiffAt.of_le (by exact_mod_cast le_top)).smul (hf x hx)⟩,
+    fun x hx ↦ ?_⟩
+  filter_upwards [mem_interior_iff_mem_nhds.1 (hKK' hx)] with y hy
+  rw [← Finset.sum_smul, hχ1 y hy, one_smul]
+
 /-- A compact set contained in an open set admits a smooth cutoff whose value and gradient are
 bounded by a common nonnegative constant. -/
 theorem _root_.IsCompact.exists_contDiff_cutoff_with_bounds [InnerProductSpace ℝ E]

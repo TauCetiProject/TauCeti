@@ -77,6 +77,8 @@ of two elements of the same sign is nonzero.
 ## Main results
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
+* `TauCeti.mul_add_mul_eq_zero_iff_of_pos` characterizes when `b * r + a * s` is `0`,
+  for nonnegative `a`, `b`, `r` with `0 < a + b` and `0 < s`.
 * `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
   zero, of two elements of the same sign is nonzero.
 
@@ -324,6 +326,29 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
     mul_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 hl.2) hm.1) hb) (sub_nonneg.2 hba')
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
+
+/-- If `a`, `b` and `r` are nonnegative, `a + b` is positive and `s` is positive, then
+`b * r + a * s` vanishes exactly when `a` and `r` both vanish. -/
+theorem mul_add_mul_eq_zero_iff_of_pos {R : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {a b r s : R} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b)
+    (hr : 0 ≤ r) (hs : 0 < s) : b * r + a * s = 0 ↔ a = 0 ∧ r = 0 := by
+  constructor
+  · intro h
+    have hbr : 0 ≤ b * r := mul_nonneg hb hr
+    have has : 0 ≤ a * s := mul_nonneg ha hs.le
+    rw [add_eq_zero_iff_of_nonneg_left hbr has] at h
+    have ha0 : a = 0 := by
+      by_contra hane
+      have ha' : 0 < a := lt_of_le_of_ne ha (Ne.symm hane)
+      exact (mul_pos ha' hs).ne' h.2
+    have hb' : 0 < b := by simpa [ha0] using hab
+    have hr0 : r = 0 := by
+      by_contra hrne
+      have hr' : 0 < r := lt_of_le_of_ne hr (Ne.symm hrne)
+      exact (mul_pos hb' hr').ne' h.1
+    exact ⟨ha0, hr0⟩
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
 the endpoints have opposite signs. -/

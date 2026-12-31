@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 
 /-!
@@ -65,6 +66,8 @@ estimates, paraproducts) specialize to `H^s`.
 * `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_of_lt`: for `p ≤ q` and
   `δ > n (1/p - 1/q)` in dimension `n`, the Bessel potential `J^{-δ}` is bounded from `Lᵖ` to
   `L^q`, including `q = ∞`.
+* `TemperedDistribution.exists_besselPotential_neg_lineDerivOp_eq_and_norm_le_of_lt`: for `p ≤ q`
+  and `δ > n (1/p - 1/q) + 1`, the operator `J^{-δ} ∂_v` is bounded from `Lᵖ` to `L^q`.
 * `SchwartzMap.memBesov`: Schwartz functions lie in every Besov space `B^s_{p,q}`, `q ≠ 0`, since
   they lie in `H^{s+1,p} ⊆ B^{s+1}_{p,∞}`.
 * `SchwartzMap.toBesovSpaceCLM`: the inclusion of the Schwartz functions in `B^s_{p,q}` as a
@@ -91,7 +94,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped ENNReal SchwartzMap BesselPotentialSpace
+open scoped ENNReal SchwartzMap BesselPotentialSpace LineDeriv
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -326,6 +329,31 @@ theorem exists_besselPotential_neg_eq_and_norm_le_of_lt {q : ℝ≥0∞} [Fact (
   simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
     BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
     BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_ofLpCLM]
+
+variable (F) in
+/-- **A derivative followed by the Bessel potential `J^{-δ}` maps `Lᵖ` to `L^q` above the critical
+order.** For `1 ≤ p ≤ q ≤ ∞`, a direction `v` and `δ > n (1/p - 1/q) + 1`, where `n` is the
+dimension of `E` and `1/∞ = 0`, there is `C` such that for every `f ∈ Lᵖ` the tempered
+distribution `J^{-δ} ∂_v f` is an `L^q` function `g` with `‖g‖_q ≤ C ‖f‖_p`. -/
+theorem exists_besselPotential_neg_lineDerivOp_eq_and_norm_le_of_lt {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hpq : p ≤ q) (v : E) {δ : ℝ}
+    (hδ : Module.finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹) + 1 < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F q (volume : Measure E),
+      besselPotential E F (-δ) (∂_{v} (f : 𝓢'(E, F))) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+  -- The composite `Lᵖ → B^0_{p,∞} → B^{-1}_{p,∞} → B^{δ-1}_{p,∞} → B^{δ-1-n(1/p-1/q)}_{q,∞} → L^q`.
+  let φ : ContDiffBump (0 : E) := default
+  let S : Lp F p (volume : Measure E) →L[ℂ] Lp F q (volume : Measure E) :=
+    BesovSpace.toLpCLM F φ q ∞ (by linarith) ∘L
+      BesovSpace.inclusionOfExponentLE F φ ∞ hpq ∘L
+      (BesovSpace.besselPotentialEquiv F φ p ∞ (-δ)
+        (by ring : δ - 1 = -1 - -δ)).toContinuousLinearMap ∘L
+      BesovSpace.lineDerivCLM F φ p ∞ (by norm_num : (-1 : ℝ) = 0 - 1) v ∘L
+      BesovSpace.ofLpCLM F φ p
+  refine ⟨‖S‖, norm_nonneg _, fun f ↦ ⟨S f, ?_, S.le_opNorm f⟩⟩
+  simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
+    BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
+    BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_lineDerivCLM,
+    BesovSpace.toDistr_ofLpCLM]
 
 end TemperedDistribution
 

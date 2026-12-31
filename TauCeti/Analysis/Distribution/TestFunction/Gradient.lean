@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
@@ -44,6 +45,13 @@ theorem gradientCLM_apply (φ : 𝓓(Ω, ℝ)) :
     (gradientCLM φ : E → E) = ∇ (φ : E → ℝ) := by
   funext x
   simp [gradientCLM, gradient]
+
+/-- A test function and its gradient are bounded by a common constant. -/
+theorem exists_abs_le_and_norm_gradient_le (φ : 𝓓(Ω, ℝ)) :
+    ∃ M : ℝ, (∀ x, |φ x| ≤ M) ∧ ∀ x, ‖∇ (φ : E → ℝ) x‖ ≤ M := by
+  obtain ⟨M, -, hφ, hgrad⟩ :=
+    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
+  exact ⟨M, hφ, hgrad⟩
 
 /-- The derivative of the gradient of a test function, in terms of iterated directional
 derivatives: `⟪D(∇φ) v, w⟫ = ∂_v ∂_w φ`. -/

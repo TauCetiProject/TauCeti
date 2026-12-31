@@ -304,8 +304,7 @@ private theorem exists_coe_eq_twoCochainOfBilinear [HasUniqueDiv K]
       (c : twoCochain K _ _) = twoCochainOfBilinear K ℤ L Ψ hΨs := by
   -- The block `B = λ(1, -1)` is invariant and symmetric, and `c` is the residue cochain of `-B`.
   set B := modeForm c.val 1 (-1)
-  have hB : (-B).lieInvariant L := fun x y z ↦ by
-    simp only [LinearMap.neg_apply, neg_neg, B, modeForm_lieInvariant c hc 1 (-1) x y z]
+  have hB : (-B).lieInvariant L := (modeForm_lieInvariant c hc 1 (-1)).neg
   have hBs : (-B).IsSymm := LinearMap.BilinForm.isSymm_def.mpr fun x y ↦ by
     simp only [LinearMap.neg_apply, B, modeForm_skew c.val 1 (-1) x y,
       modeForm_eq_ite hL c hc y x (-1) 1]

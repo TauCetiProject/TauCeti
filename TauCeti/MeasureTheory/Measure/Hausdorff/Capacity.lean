@@ -35,12 +35,19 @@ Compactness enters only through Frostman's lemma.
 
 ## Main results
 
+* `TauCeti.capacity_eq_zero_of_hausdorffMeasure_ne_top`: for `s > 0`, a set of finite
+  `s`-dimensional Hausdorff measure has zero `s`-capacity.
 * `TauCeti.le_dimH_of_capacity_ne_zero`: a set of nonzero `s`-capacity has dimension at least `s`.
 * `TauCeti.capacity_ne_zero_of_lt_dimH`: a compact set has nonzero `t`-capacity for every
   `t < dimH K`; so has a σ-compact set (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`).
 * `TauCeti.capacity_ne_zero_of_nonempty_interior`: a set with nonempty interior in a space of
   dimension `n` has nonzero `t`-capacity for every `t < n`. For sets of nonnegative reals this is
   `NNReal.capacity_ne_zero_of_nonempty_interior`, with `n = 1`.
+* `TauCeti.capacity_eq_zero_of_finrank_le`: in a nontrivial space of dimension `n`, every set has
+  `s`-capacity `0` for every `s ≥ n`.
+* `TauCeti.capacity_ne_zero_iff_of_nonempty_interior`: in a nontrivial space of dimension `n`, a
+  set with nonempty interior, such as a nondegenerate interval of reals, has nonzero `s`-capacity
+  exactly when `s < n`.
 * `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
   `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
   `t < s`.
@@ -60,6 +67,18 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
+/-- For `s > 0`, a set of finite `s`-dimensional Hausdorff measure in a metric space with its Borel
+σ-algebra has zero `s`-capacity. No measurability of `A` is assumed. -/
+theorem capacity_eq_zero_of_hausdorffMeasure_ne_top {X : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] {s : ℝ} {A : Set X} (hs : 0 < s) (hA : μH[s] A ≠ ∞) :
+    capacity s A = 0 := by
+  refine capacity_eq_zero_iff.2 fun μ _ hμA => of_not_not fun hE => hA ?_
+  -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
+  have hμ : μ A ≠ 0 := by
+    rw [measure_of_measure_compl_eq_zero hμA, measure_univ]
+    exact one_ne_zero
+  exact hausdorffMeasure_eq_top_of_energy_ne_top hμ hs (by rwa [← energy_def])
+
 /-- A set of nonzero `s`-capacity in a metric space with its Borel σ-algebra has Hausdorff
 dimension at least `s`. For `s ≤ 0` this is trivial; for `s > 0` it is the energy criterion. No
 measurability of `A` is assumed. -/
@@ -67,11 +86,9 @@ theorem le_dimH_of_capacity_ne_zero {X : Type*} [EMetricSpace X] [MeasurableSpac
     [BorelSpace X] {s : ℝ} {A : Set X} (h : capacity s A ≠ 0) : ENNReal.ofReal s ≤ dimH A := by
   rcases le_or_gt s 0 with hs | hs
   · simp [ENNReal.ofReal_of_nonpos hs]
-  obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 h
-  -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
-  have hA : μ A ≠ 0 := fun h0 => by
-    simpa [h0, hμA] using measure_univ_le_add_compl (μ := μ) A
-  exact le_dimH_of_energy_ne_top hA hs (by rw [← energy_def]; exact hμE.ne)
+  refine le_dimH_of_hausdorffMeasure_eq_top ?_
+  rw [Real.coe_toNNReal _ hs.le]
+  exact of_not_not fun hA => h (capacity_eq_zero_of_hausdorffMeasure_ne_top hs hA)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : Set E}
@@ -124,6 +141,25 @@ theorem capacity_ne_zero_of_nonempty_interior {A : Set E} (hA : (interior A).Non
     rw [Real.dimH_of_nonempty_interior ⟨x, hxK⟩, ← ENNReal.ofReal_natCast]
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht0.le).2 ht)
   exact fun h0 ↦ h (nonpos_iff_eq_zero.1 (h0 ▸ capacity_mono (hKA.trans interior_subset)))
+
+/-- In a nontrivial finite-dimensional real normed space, every set has `s`-capacity `0` once `s`
+is at least the dimension of the space, because its compact subsets have finite Hausdorff measure
+in that dimension. -/
+theorem capacity_eq_zero_of_finrank_le [Nontrivial E] {A : Set E} {s : ℝ}
+    (hs : (Module.finrank ℝ E : ℝ) ≤ s) : capacity s A = 0 := by
+  have hn : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  refine (capacity_eq_iSup_isCompact s A).trans (ENNReal.iSup_eq_zero.2 fun K =>
+    ENNReal.iSup_eq_zero.2 fun _ => ENNReal.iSup_eq_zero.2 fun hK => ?_)
+  refine capacity_eq_zero_of_hausdorffMeasure_ne_top (hn.trans_le hs) ?_
+  exact ne_top_of_le_ne_top hK.measure_lt_top.ne (Measure.hausdorffMeasure_mono hs _)
+
+/-- A set with nonempty interior in a nontrivial finite-dimensional real normed space has nonzero
+`s`-capacity exactly when `s` is less than the dimension of the space: for smaller `s` because of
+its interior, for larger `s` by `capacity_eq_zero_of_finrank_le`. -/
+theorem capacity_ne_zero_iff_of_nonempty_interior [Nontrivial E] {A : Set E}
+    (hA : (interior A).Nonempty) {s : ℝ} : capacity s A ≠ 0 ↔ s < Module.finrank ℝ E :=
+  ⟨fun h => lt_of_not_ge fun hs => h (capacity_eq_zero_of_finrank_le hs),
+    capacity_ne_zero_of_nonempty_interior hA⟩
 
 /-- A set of nonnegative reals with nonempty interior has nonzero `t`-capacity for every real
 `t < 1`. -/

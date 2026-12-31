@@ -171,6 +171,14 @@ theorem openSubgroupLiftOfRange_openSubgroupι {T : Over S} (a : T ⟶ G.X)
     G.openSubgroupLiftOfRange hU a ha ≫ (G.openSubgroupι hU).hom.hom = a :=
   G.openOverLift_openOverι a ha
 
+/-- A morphism to `G` factors through the open subgroup scheme `U` if and only if its image lies in
+`U`. -/
+theorem exists_comp_openSubgroupι_iff {T : Over S} (a : T ⟶ G.X) :
+    (∃ b, b ≫ (G.openSubgroupι hU).hom.hom = a) ↔ Set.range a.left ⊆ U := by
+  refine ⟨?_, fun ha ↦ ⟨_, G.openSubgroupLiftOfRange_openSubgroupι hU a ha⟩⟩
+  rintro ⟨b, rfl⟩
+  exact G.range_comp_openOverι_subset b
+
 /-- A homomorphism of group schemes whose image lies in `U` factors through the open subgroup scheme
 `U`. Uniqueness follows by cancelling the monomorphism `openSubgroupι`. -/
 def openSubgroupLift {H : Grp (Over S)} (f : H ⟶ G) (hf : Set.range f.hom.hom.left ⊆ U) :

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Module.Rat
 import TauCeti.RepresentationTheory.Character.TraceIdentities
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.Pseudocharacter.MonoidAlgebra
@@ -27,25 +28,26 @@ at a homomorphism `ρ : Γ →* GL_d(B)`, this is the trace of the representatio
 defines.
 
 The trace function is always a `d`-dimensional pseudocharacter, because the traces of words satisfy
-the pseudocharacter identity as functions on tuples of matrices. Let `k` be a `ℚ`-algebra. As the
-traces of words generate the invariant functions, `χ` is determined by its trace function. If
-`L` is an algebraically closed field over `k`, then the Taylor–Rouquier theorem shows that each
-pseudocharacter on `L[Γ]` occurs. So the following sets are in bijection:
+the pseudocharacter identity as functions on tuples of matrices. Let `B` be a `ℚ`-algebra. The
+classes of the trace at the elements of `Γ` generate the invariant word algebra up to integer
+factors, so `χ` is determined by its trace function. If `L` is an algebraically closed field of
+characteristic zero over `k`, then the Taylor–Rouquier theorem shows that each pseudocharacter on
+`L[Γ]` occurs. So the following sets are in bijection, for example for `k = ℤ_ℓ`:
 
 * the homomorphisms from the invariant word algebra to `L`;
 * the `d`-dimensional pseudocharacters on `L[Γ]`;
 * the `d`-dimensional determinants on `L[Γ]`;
 * the semisimple homomorphisms `Γ →* GL_d(L)` up to conjugation.
 
-The bijections between the first three sets remain valid for a reduced commutative `k`-algebra `B`
-instead of `L`. Such a ring embeds into a product of algebraically closed fields. There the values
-of an excursion character are polynomials in the values of its trace function, so they are in `B` if
-those are.
+The bijections between the first three sets remain valid for a reduced commutative `ℚ`-algebra `B`
+over `k` instead of `L`. Such a ring embeds into a product of algebraically closed fields. There the
+values of an excursion character are polynomials in the values of its trace function up to integer
+factors, so they are in `B` if those are.
 
-All results include `d = 0`. The assumption on `k` is essential. Take an element `λ ≠ 0, 1` of the
-field with four elements. The homomorphisms from `ℤ` to `GL_2` that send `1` to the identity matrix
-and to `λ` times the identity matrix have the same trace function, which is zero, but their
-determinants are different.
+All results include `d = 0`. The assumption on the characteristic is essential. Take an element
+`λ ≠ 0, 1` of the field with four elements. The homomorphisms from `ℤ` to `GL_2` that send `1` to
+the identity matrix and to `λ` times the identity matrix have the same trace function, which is
+zero, but their determinants are different.
 
 ## Main definitions
 
@@ -60,7 +62,7 @@ determinants are different.
   pseudocharacter identity.
 * `AlgHom.isPseudocharacter_excursionTrace`: the trace function is a pseudocharacter.
 * `TauCeti.GeneralLinear.exists_excursionTrace_eq`: each pseudocharacter with values in a reduced
-  algebra over a `ℚ`-algebra is a trace function.
+  `ℚ`-algebra is a trace function.
 * `TauCeti.GeneralLinear.toLaw_excursionDeterminantEquiv_evalInvariantWord`: the determinant of the
   evaluation at `ρ` is the determinant of `ρ`.
 * `AlgHom.exists_evalInvariantWord_eq_and_forall_exists_conj`: each excursion character is the
@@ -173,18 +175,17 @@ theorem exists_excursionTrace_evalInvariantWord_eq [CharZero L] {T : L[Γ] →�
   refine ⟨ρ, hρ, (basis Γ L).ext fun γ ↦ ?_⟩
   simp [h]
 
-/-- **The semisimple class of an excursion character.** Let `k` be a commutative `ℚ`-algebra and `L`
-an algebraically closed field over `k`. Each homomorphism `χ` from the invariant word algebra of `Γ`
-and `GL_d` to `L`, for the trivial action of `Q`, is the evaluation at a semisimple homomorphism
-from `Γ` to `GL_d(L)`, which is unique up to conjugation. -/
-theorem _root_.AlgHom.exists_evalInvariantWord_eq_and_forall_exists_conj [Small.{a} k] [Algebra ℚ k]
+/-- **The semisimple class of an excursion character.** Let `L` be an algebraically closed field
+of characteristic zero over the commutative ring `k`. Each homomorphism `χ` from the invariant word
+algebra of `Γ` and `GL_d` to `L`, for the trivial action of `Q`, is the evaluation at a semisimple
+homomorphism from `Γ` to `GL_d(L)`, which is unique up to conjugation. -/
+theorem _root_.AlgHom.exists_evalInvariantWord_eq_and_forall_exists_conj [Small.{a} k] [CharZero L]
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] L) :
     ∃ ρ : Γ →* GL (Fin d) L, (Representation.ofGL ρ).IsSemisimpleRepresentation ∧
       evalInvariantWord k q ρ = χ ∧
       ∀ σ : Γ →* GL (Fin d) L, (Representation.ofGL σ).IsSemisimpleRepresentation →
         evalInvariantWord k q σ = χ → ∃ p : GL (Fin d) L, ∀ γ, σ γ = p * ρ γ * p⁻¹ := by
-  have := charZero_of_injective_ringHom ((algebraMap k L).comp (algebraMap ℚ k)).injective
   obtain ⟨ρ, hρ, h⟩ :=
     exists_excursionTrace_evalInvariantWord_eq k q χ.isPseudocharacter_excursionTrace
   have hχ := excursionTrace_injective h
@@ -195,10 +196,10 @@ end IsAlgClosed
 
 section IsReduced
 
-variable {B : Type a} [CommRing B] [IsReduced B] [Algebra k B] [Small.{a} k] [Algebra ℚ k]
+variable {B : Type a} [CommRing B] [IsReduced B] [Algebra k B] [Small.{a} k] [Algebra ℚ B]
 
 variable (k q) in
-/-- Let `k` be a commutative `ℚ`-algebra and `B` a reduced commutative `k`-algebra. Each
+/-- Let `k` be a commutative ring and `B` a reduced commutative `k`-algebra and `ℚ`-algebra. Each
 `d`-dimensional pseudocharacter on `B[Γ]` is the trace function of an excursion character with
 values in `B`. -/
 theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter T d) :
@@ -217,7 +218,7 @@ theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter
   obtain ⟨τ, rfl⟩ := ((basis Γ B).constr B).surjective T
   -- Over each `K p` the pseudocharacter comes from a homomorphism `ρ p`.
   have hK (p : PrimeSpectrum B) : CharZero (K p) :=
-    charZero_of_injective_ringHom ((algebraMap k (K p)).comp (algebraMap ℚ k)).injective
+    charZero_of_injective_ringHom ((algebraMap B (K p)).comp (algebraMap ℚ B)).injective
   choose ρ _ hρ using fun p ↦ exists_excursionTrace_evalInvariantWord_eq k q
     (hT.monoidAlgebraBasis_constr_comp (g p).toRingHom)
   let ev := AlgHom.pi fun p ↦ evalInvariantWord k q (ρ p)
@@ -225,24 +226,34 @@ theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter
       ev (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) = f (τ γ) := funext fun p ↦ by
     simpa [ev, f, evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι] using
       LinearMap.congr_fun (hρ p) (single γ 1)
-  -- The evaluations at the `ρ p` define a map to the image of `B`, because the generators do.
+  -- The evaluations at the `ρ p` define a map to the image of `B`, because a multiple `N • x` of
+  -- each element `x` is a polynomial in the classes of the trace, and `N` is invertible in `B`.
   obtain ⟨χ, hχ⟩ : ev ∈ Set.range fun χ ↦ f.comp χ := by
-    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top f hf (adjoin_range_ι_traceInvariant q)]
-    exact fun γ ↦ ⟨τ γ, (hev γ).symm⟩
+    rw [AlgHom.range_comp_left_of_injective f hf]
+    intro x
+    obtain ⟨N, hN, hx⟩ := exists_nsmul_mem_adjoin_range_ι_traceInvariant x
+    obtain ⟨b, hb⟩ : N • x ∈ f.range.comap ev := by
+      refine Algebra.adjoin_le (Set.range_subset_iff.2 fun γ ↦ ?_) hx
+      exact ⟨τ γ, (hev γ).symm⟩
+    refine ⟨(N : ℚ)⁻¹ • b, (map_inv_natCast_smul f ℚ ℚ N b).trans ?_⟩
+    exact (congrArg ((N : ℚ)⁻¹ • ·) (hb.trans (map_nsmul ev N x))).trans
+      (inv_natCast_smul_nsmul hN _)
   refine ⟨χ, (basis Γ B).ext fun γ ↦ hf ?_⟩
   simpa [-evalInvariantWord_ι, hev] using
     DFunLike.congr_fun hχ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
 
-/-- **Excursion characters are pseudocharacters.** Let `k` be a commutative `ℚ`-algebra and `B` a
-reduced commutative `k`-algebra, for example an algebraically closed field. The trace function is a
-bijection from the homomorphisms from the invariant word algebra of `Γ` and `GL_d` to `B`, for the
-trivial action of `Q`, to the `d`-dimensional pseudocharacters on `B[Γ]`. -/
+/-- **Excursion characters are pseudocharacters.** Let `k` be a commutative ring and `B` a
+reduced commutative `k`-algebra and `ℚ`-algebra, for example an algebraically closed field of
+characteristic zero. The trace function is a bijection from the homomorphisms from the invariant
+word algebra of `Γ` and `GL_d` to `B`, for the trivial action of `Q`, to the `d`-dimensional
+pseudocharacters on `B[Γ]`. -/
 def excursionTraceEquiv :
     (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) ≃
     {T : B[Γ] →ₗ[B] B // IsPseudocharacter T d} :=
   .ofBijective (fun χ ↦ ⟨χ.excursionTrace, χ.isPseudocharacter_excursionTrace⟩)
-    ⟨fun _ _ h ↦ excursionTrace_injective (congrArg Subtype.val h), fun T ↦
+    ⟨fun _ _ h ↦ have := HasUniqueDiv.of_module_rat B
+      excursionTrace_injective (congrArg Subtype.val h), fun T ↦
       (exists_excursionTrace_eq k q T.property).imp fun _ ↦ Subtype.ext⟩
 
 variable (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
@@ -263,15 +274,15 @@ theorem excursionTraceEquiv_symm_ι_traceInvariant (T : {T : B[Γ] →ₗ[B] B /
   obtain ⟨χ, rfl⟩ := (excursionTraceEquiv (k := k) (q := q)).surjective T
   simp
 
-/-- **Excursion characters are determinants.** Let `k` be a commutative `ℚ`-algebra and `B` a
-reduced commutative `k`-algebra, for example an algebraically closed field. The homomorphisms from
-the invariant word algebra of `Γ` and `GL_d` to `B`, for the trivial action of `Q`, are in bijection
-with the `d`-dimensional determinants on `B[Γ]`. The bijection preserves the trace. -/
+/-- **Excursion characters are determinants.** Let `k` be a commutative ring and `B` a reduced
+commutative `k`-algebra and `ℚ`-algebra, for example an algebraically closed field of characteristic
+zero. The homomorphisms from the invariant word algebra of `Γ` and `GL_d` to `B`, for the trivial
+action of `Q`, are in bijection with the `d`-dimensional determinants on `B[Γ]`. The bijection
+preserves the trace. -/
 def excursionDeterminantEquiv :
     (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) ≃
     Determinant B B[Γ] d :=
-  letI : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ k)
   excursionTraceEquiv.trans (Determinant.traceEquiv (.natCast_factorial_of_algebra ℚ d)).symm
 
 /-- The trace of the determinant of an excursion character is its trace function. -/
@@ -302,12 +313,13 @@ end IsReduced
 
 section Pseudocharacter
 
-variable {B : Type u} [CommRing B] [IsReduced B] [Algebra k B] [Algebra ℚ k]
+variable {B : Type u} [CommRing B] [IsReduced B] [Algebra k B] [Algebra ℚ B]
 
-/-- **The two notions of pseudocharacter for `GL_d` agree.** Let `k` be a commutative `ℚ`-algebra
-and `B` a reduced commutative `k`-algebra, for example a field. The pseudocharacters of `Γ` for the
-group scheme `GL_d`, which are given by invariant functions on tuples, are in bijection with the
-`d`-dimensional pseudocharacters on `B[Γ]`, which are given by a trace function. -/
+/-- **The two notions of pseudocharacter for `GL_d` agree.** Let `k` be a commutative ring and `B`
+a reduced commutative `k`-algebra and `ℚ`-algebra, for example a field of characteristic zero. The
+pseudocharacters of `Γ` for the group scheme `GL_d`, which are given by invariant functions on
+tuples, are in bijection with the `d`-dimensional pseudocharacters on `B[Γ]`, which are given by a
+trace function. -/
 def pseudocharacterTraceEquiv :
     HopfAlgebra.Pseudocharacter k (coordinateHopfAlgebra k d) Γ B ≃
       {T : B[Γ] →ₗ[B] B // IsPseudocharacter T d} :=

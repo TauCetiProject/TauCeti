@@ -39,8 +39,8 @@ condition is membership in `H¹₀(Ω)`, so `∂Ω` is arbitrary, and `Ω` need 
 
 Inverse-coercive coefficients, `λ ‖ξ‖² ≤ ξ ⬝ a ξ` and `Λ⁻¹ ‖a ξ‖² ≤ ξ ⬝ a ξ` almost everywhere, with
 `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere and no sign condition on `c`, satisfy these hypotheses
-with `α = λ/2` and `κ = λ/2 + γ + β²/(2λ)`. Coefficients that are elliptic at every point of `Ω`
-are treated in `TauCeti/Analysis/PDE/Parabolic/DirichletProblem.lean`.
+with `α = λ/2` and `κ = λ/2 + γ + β²/(2λ)`. The weak solutions for these coefficients, and their
+regularity in time, are treated in `TauCeti/Analysis/PDE/Parabolic/DirichletProblem.lean`.
 
 ## Main declarations
 
