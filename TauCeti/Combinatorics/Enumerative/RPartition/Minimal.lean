@@ -35,6 +35,8 @@ of bijections between the rows and the columns of an `n × n` matrix.
   `TauCeti.RPartition.isMin_iff_forall_slicePartition_eq_bot`,
   `TauCeti.RPartition.isMin_iff_card_parts_eq` and
   `TauCeti.RPartition.isMin_iff_exists_ofPerm_eq`: characterizations of the minimal `r`-partitions.
+* `TauCeti.RPartition.slicePartitionOrderIso`: coarsenings of a minimal `r`-partition correspond
+  to partitions of `α` by taking any one slice.
 * `TauCeti.RPartition.piPermEquivIsMin`: the minimal `(r + 1)`-partitions are the families of `r`
   permutations.
 * `TauCeti.RPartition.natCard_isMin`: the number of minimal `r`-partitions.
@@ -179,6 +181,36 @@ theorem isMin_iff_card_parts_eq [NeZero r] {π : RPartition r α} :
   · rw [← π.card_parts_slicePartition 0, h, Finpartition.card_bot, card_univ]
   · refine (Finpartition.eq_of_le_of_card_parts_le bot_le ?_).symm
     rw [Finpartition.card_bot, card_parts_slicePartition, h, card_univ]
+
+variable {ρ : RPartition r α}
+
+/-- Above a minimal `r`-partition, taking the `j`-th slice partition is an order isomorphism
+onto the lattice of partitions of `α`. -/
+noncomputable def slicePartitionOrderIso (hρ : IsMin ρ) (j : Fin r) :
+    Set.Ici ρ ≃o Finpartition (univ : Finset α) := by
+  let f : Set.Ici ρ ↪o Finpartition (univ : Finset α) :=
+    .ofMapLEIff (fun π => π.val.slicePartition j) fun π σ =>
+      slicePartition_le_slicePartition_iff π.property σ.property j
+  -- The interval and the target have the same size by relabelling the parts of ρ.
+  have hc : #(univ : Finset ρ.val.parts) = #(univ : Finset α) := by
+    have := j.neZero
+    rw [card_univ, Fintype.card_coe, isMin_iff_card_parts_eq.1 hρ, card_univ]
+  let e := (ρ.iciOrderIso.trans ρ.val.iciOrderIso).trans
+    (Finpartition.congr (equivOfCardEq hc))
+  exact RelIso.ofSurjective f (f.injective.surjective_of_finite e.toEquiv)
+
+@[simp]
+theorem slicePartitionOrderIso_apply (hρ : IsMin ρ) (j : Fin r) (π : Set.Ici ρ) :
+    slicePartitionOrderIso hρ j π = π.val.slicePartition j :=
+  (rfl)
+
+/-- The unique coarsening of a minimal `r`-partition with prescribed slice partition `P`
+has `P` as its `j`-th slice partition. -/
+@[simp]
+theorem slicePartition_slicePartitionOrderIso_symm (hρ : IsMin ρ) (j : Fin r)
+    (P : Finpartition (univ : Finset α)) :
+    ((slicePartitionOrderIso hρ j).symm P).val.slicePartition j = P := by
+  rw [← slicePartitionOrderIso_apply hρ, OrderIso.apply_symm_apply]
 
 /-- **The minimal `(r + 1)`-partitions of `α` correspond to the families of `r` permutations of
 `α`**: the family `v` gives the `(r + 1)`-partition in which `(0, x)` and `(i.succ, y)` lie in the
