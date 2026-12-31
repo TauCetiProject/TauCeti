@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Grade
 public import Mathlib.Data.Finset.Sort
-public import Mathlib.Order.Grade
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
@@ -244,6 +244,12 @@ theorem flagF_singleton (k : ℕ) : flagF P {k} = Nat.card {x : P // grade ℕ x
   rw [flagF_eq_natCard_monotone P (card_singleton k)]
   exact Nat.card_congr ((Equiv.funUnique (Fin 1) P).subtypeEquiv fun x => by
     simp [Subsingleton.monotone x, Fin.forall_fin_one])
+
+/-- The boolean algebra of subsets of `α` has `(#α).choose k` elements of grade `k`. -/
+@[simp]
+theorem flagF_finset_singleton (α : Type*) [Fintype α] (k : ℕ) :
+    flagF (Finset α) {k} = (Fintype.card α).choose k := by
+  simp [flagF_singleton, Nat.card_eq_fintype_card]
 
 /-- The flag f-vector at two grades `k < l` is the number of pairs `x < y` with `x` of grade `k`
 and `y` of grade `l`. -/

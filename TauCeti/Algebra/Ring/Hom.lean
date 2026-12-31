@@ -18,9 +18,10 @@ import Mathlib.Tactic.Abel
 /-!
 # Multiplicative maps, ring homomorphisms, and ring equivalences
 
-The element `-1` squares to `1`. A multiplicative map into a ring without zero divisors
-therefore sends it to `1` or `-1`. This applies to ordinary ring-valued maps as well as to
-unit-valued characters after composing with the coercion homomorphism.
+The element `-1` squares to `1`, so its image under any multiplicative map that sends `1` to `1`
+does too. Such a map into a ring without zero divisors therefore sends `-1` to `1` or `-1`. This
+applies to ordinary ring-valued maps as well as to unit-valued characters after composing with
+the coercion homomorphism.
 Similarly, a ring homomorphism sends a square root of an integer `D` to a square root of `D`, and
 a square root of `-1` to a square root of `-1`.
 
@@ -50,18 +51,21 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 ## Main results
 
 * `AddHomClass.map_mul_add_mul_of_map_mul_self`: for products distributive on both sides in
-  source and target, preserving the squares of `x`, `y`, and `x + y` suffices to preserve their
-  anticommutator when target addition is associative and cancellative.
+  source and target, an additive map that preserves the squares of `x`, `y`, and `x + y` preserves
+  the anticommutator of `x` and `y` when target addition is associative and cancellative.
 * `AddHomClass.map_mul_of_map_mul_self`: for commutative products distributive on both sides in
   source and target, a square-preserving additive map preserves multiplication when target
   addition is a cancellative commutative monoid and doubling is injective. In particular, a
   real-linear map between real Jordan algebras preserves the Jordan product if it preserves
   squares.
-* `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
-* `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
-  root of `D`.
-* `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` is a square
-  root of `-1`.
+* `TauCeti.map_neg_one_mul_self`: the image of `-1` under a multiplicative map that sends `1` to
+  `1` squares to `1`.
+* `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` under a multiplicative map that
+  sends `1` to `1`, into a ring without zero divisors, is `1` or `-1`.
+* `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` under a ring
+  homomorphism is a square root of `D`.
+* `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` under a ring
+  homomorphism is a square root of `-1`.
 * `TauCeti.map_eq_self_of_mul_self_eq_one`: an additive map from a ring without zero divisors to
   itself that fixes `1` fixes the square roots of `1`.
 * `TauCeti.one_sub_map_one_mul_apply` and `TauCeti.apply_mul_one_sub_map_one`: `1 - f 1`
@@ -75,7 +79,7 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
-* `TauCeti.map_units_inv_of_map_eq` and `TauCeti.map_units_inv_of_map_eq_neg`: a multiplicative
+* `TauCeti.map_units_inv_of_map_eq` and `TauCeti.map_units_inv_of_map_eq_neg`: a monoid
   endomorphism that fixes or negates a unit does the same to its inverse.
 * `TauCeti.apply_eq_iterate_of_eq_pow`: a ring endomorphism equal to `σ ^ n` acts as the
   `n`-th iterate of `σ`.
@@ -87,6 +91,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
+* `RingEquiv.instSubsingleton`: when there is at most one ring homomorphism `R →+* S`, there is at
+  most one ring equivalence `R ≃+* S`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
 * `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
@@ -154,13 +160,21 @@ end AddHomClass
 
 namespace TauCeti
 
-/-- A multiplicative map into a ring without zero divisors sends `-1` to `1` or `-1`.
+/-- A multiplicative map that sends `1` to `1` sends `-1` to an element squaring to `1`, as
+`(-1) * (-1) = 1`. Only distributive negation and a multiplicative identity are required in the
+source. -/
+theorem map_neg_one_mul_self {F M N : Type*} [MulOneClass M] [HasDistribNeg M]
+    [MulOneClass N] [FunLike F M N] [MonoidHomClass F M N] (f : F) : f (-1) * f (-1) = 1 := by
+  rw [← map_mul, neg_one_mul, neg_neg, map_one]
+
+/-- A multiplicative map that sends `1` to `1`, into a ring without zero divisors, sends `-1` to `1`
+or `-1`.
 Only distributive negation and a multiplicative identity are required in the source; the target
 ring need not be associative. -/
 theorem map_neg_one_eq_one_or_eq_neg_one {F M R : Type*} [MulOneClass M] [HasDistribNeg M]
     [NonAssocRing R] [NoZeroDivisors R] [FunLike F M R] [MonoidHomClass F M R] (f : F) :
     f (-1) = 1 ∨ f (-1) = -1 :=
-  mul_self_eq_one_iff.mp (by rw [← map_mul]; simp)
+  mul_self_eq_one_iff.mp (map_neg_one_mul_self f)
 
 /-- A ring homomorphism sends a square root of an integer `D` to a square root of `D`. -/
 theorem sq_map_of_sq_eq_intCast {R S F : Type*} [Ring R] [Ring S] [FunLike F R S]
@@ -216,12 +230,12 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
   rw [add_mul, hs1, hs2]
   ac_rfl
 
-/-- A multiplicative endomorphism that fixes a unit `u` fixes `u⁻¹`. -/
+/-- A monoid endomorphism that fixes a unit `u` fixes `u⁻¹`. -/
 theorem map_units_inv_of_map_eq {M F : Type*} [Monoid M] [FunLike F M M] [MonoidHomClass F M M]
     {σ : F} {u : Mˣ} (hu : σ u = u) : σ ↑u⁻¹ = ↑u⁻¹ :=
   Units.eq_inv_of_mul_eq_one_left (by rw [← hu, ← map_mul, Units.mul_inv, map_one])
 
-/-- A multiplicative endomorphism that sends a unit `u` to `-u` sends `u⁻¹` to `-u⁻¹`. -/
+/-- A monoid endomorphism that sends a unit `u` to `-u` sends `u⁻¹` to `-u⁻¹`. -/
 theorem map_units_inv_of_map_eq_neg {M F : Type*} [Monoid M] [HasDistribNeg M] [FunLike F M M]
     [MonoidHomClass F M M] {σ : F} {u : Mˣ} (hu : σ u = -u) : σ ↑u⁻¹ = -↑u⁻¹ :=
   neg_eq_iff_eq_neg.mp <| Units.eq_inv_of_mul_eq_one_left <| by
@@ -374,6 +388,12 @@ end Ring
 end NonUnitalRingHom
 
 namespace RingEquiv
+
+/-- If there is at most one ring homomorphism from `R` to `S`, there is at most one ring
+isomorphism from `R` to `S`. -/
+instance instSubsingleton {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [Subsingleton (R →+* S)] : Subsingleton (R ≃+* S) :=
+  toRingHom_injective.subsingleton
 
 -- Not `@[simp]`: the left-hand side is headed by `Exists`, which would index under a wildcard key.
 /-- A ring isomorphism preserves solvability of the binary quadratic norm equation

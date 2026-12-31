@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
+import TauCeti.FieldTheory.Finite.Card
 
 /-!
 # The Frobenius isogeny kills the differentials
@@ -48,10 +49,8 @@ variable {F : Type*} [Field F] [Finite F] (W : WeierstrassCurve.Affine F)
 @[simp]
 theorem pullbackDifferential_frobeniusIsogeny : (frobeniusIsogeny W).pullbackDifferential = 0 := by
   -- `π^*(d f) = d (f ^ q) = q • f ^ (q - 1) • d f`, and `q = 0` in `K(W)`; the `d f` span.
-  have hq : ((Nat.card F : ℕ) : W.FunctionField) = 0 := by
-    have := Fintype.ofFinite F
-    rw [Nat.card_eq_fintype_card, ← map_natCast (algebraMap F W.FunctionField),
-      Nat.cast_card_eq_zero, map_zero]
+  have hq : ((Nat.card F : ℕ) : W.FunctionField) = 0 :=
+    FiniteField.natCast_natCard_eq_zero F W.FunctionField
   refine LinearMap.ext fun η ↦ ?_
   have hη : η ∈ Submodule.span W.FunctionField
       (Set.range (KaehlerDifferential.D F W.FunctionField)) := by

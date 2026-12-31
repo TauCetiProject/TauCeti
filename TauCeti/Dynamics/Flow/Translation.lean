@@ -11,9 +11,11 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Dynamics.Flow.ClosedOrbit
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.Filter.AtTopBot.Field
+import Mathlib.Topology.UniformSpace.CompactConvergence
 
 /-!
 # Translation flows on spaces of maps, and periods of cylinders with a constant end
@@ -43,7 +45,13 @@ uniformly in `t`, that is, along the filter `atBot ×ˢ ⊤`.
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
 Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
-that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). Let `X` be a T₁
+that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates
+of `u` converge to `v` as the time runs along a filter `l`, then the loops of `u` converge to the
+loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and
+any vector of `G`, converging translates of maps `G → X` converge pointwise, and locally uniformly
+after a continuous map into a uniform space
+(`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
+`ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`). Let `X` be a T₁
 space, so that a periodic map that depends on `s` has a least positive period. A map `u` of period
 `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
 (`ContinuousMap.translationTrajectory`), so its closed orbit has a multiplicity `m`
@@ -69,8 +77,9 @@ rotation action has finite stabilizers. Only continuity is used; no equation is 
 
 ## Main results
 
-The target `X` is a Hausdorff space in the results on limits and constant ends, and a T₁ space in
-those that describe all periods or use the multiplicity `m`.
+The target `X` is a Hausdorff space in the results on the periods of maps with limits or constant
+ends, and a T₁ space in the other results that describe all periods or use the multiplicity `m`. The
+remaining results, among them those on converging translates, hold for any topological space `X`.
 
 * `TauCeti.translationFlow_comm`: translation flows along two vectors commute.
 * `TauCeti.mem_periods_translationFlow`: the periods of the translation flow at `u` are the
@@ -87,6 +96,11 @@ those that describe all periods or use the multiplicity `m`.
   first coordinate.
 * `ContinuousMap.forall_translationFlow_apply_eq_iff`: the rest points of the translation in `s`
   are the maps that do not depend on `s`.
+* `ContinuousMap.tendsto_of_tendsto_translationFlow`: the loops of a map converge to the loop of a
+  limit of its translates.
+* `ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow` and
+  `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`: converging translates
+  converge pointwise, and locally uniformly after a continuous map.
 * `ContinuousMap.translationTrajectory`: a map periodic in `s` that depends on `s`, as a periodic
   trajectory of the translation in `s`.
 * `ContinuousMap.periods_translationFlow_eq_zmultiples`: its periods in `s` are the multiples of
@@ -215,6 +229,40 @@ end TranslationFlow
 
 end TauCeti
 
+/-! ### Converging translates -/
+
+namespace ContinuousMap
+
+open TauCeti
+
+section Translates
+
+variable {G X ι : Type*} [TopologicalSpace G] [AddCommGroup G] [IsTopologicalAddGroup G]
+  [Module ℝ G] [ContinuousSMul ℝ G] [LocallyCompactSpace G] [TopologicalSpace X] {l : Filter ι}
+  {v : G} {o : ι → ℝ} {w : ι → C(G, X)} {f : C(G, X)}
+
+/-- **Converging translates converge pointwise.** If the translates of `w n` by `o n` along `v`
+converge to `f`, then their values at `z` converge to `f z`. -/
+theorem tendsto_apply_add_of_tendsto_translationFlow
+    (h : Tendsto (fun n ↦ translationFlow v (o n) (w n)) l (𝓝 f)) (z : G) :
+    Tendsto (fun n ↦ w n (z + o n • v)) l (𝓝 (f z)) := by
+  simpa [Function.comp_def] using ((continuous_eval_const z).tendsto f).comp h
+
+/-- **Converging translates converge locally uniformly after a continuous map.** If the translates
+of `w n` by `o n` along `v` converge to `f`, then their compositions with a continuous map `e` into
+a uniform space converge locally uniformly to `e ∘ f`. -/
+theorem tendstoLocallyUniformly_comp_of_tendsto_translationFlow
+    (h : Tendsto (fun n ↦ translationFlow v (o n) (w n)) l (𝓝 f)) {F : Type*}
+    [UniformSpace F] {e : X → F} (he : Continuous e) :
+    TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ w n (z + o n • v)) (e ∘ f) l := by
+  have h' := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
+    (((ContinuousMap.continuous_postcomp ⟨e, he⟩).tendsto f).comp h)
+  simpa [Function.comp_def] using h'
+
+end Translates
+
+end ContinuousMap
+
 /-! ### Periods of cylinders -/
 
 namespace Function.Periodic
@@ -309,6 +357,17 @@ theorem forall_translationFlow_apply_eq_iff :
     (∀ τ, translationFlow ((1, 0) : ℝ × ℝ) τ u = u) ↔ ∀ s t, u (s, t) = u (0, t) := by
   simp_rw [translationFlow_one_zero_apply_eq_self_iff]
   exact ⟨fun h s t ↦ by simpa using h s 0 t, fun h τ s t ↦ by rw [h (s + τ) t, h s t]⟩
+
+/-- **The loops of a limit of translates.** If the translates of `u` along `s` converge to `v` as
+the time runs along `l`, then `u (s, t')` tends to `v (0, t)` as `s` runs along `l` and `t'` tends
+to `t`. -/
+theorem tendsto_of_tendsto_translationFlow {l : Filter ℝ} {v : C(ℝ × ℝ, X)}
+    (h : Tendsto (fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 v)) (t : ℝ) :
+    Tendsto u (l ×ˢ 𝓝 t) (𝓝 (v (0, t))) := by
+  have h₁ : Tendsto (fun z : ℝ × ℝ ↦ (translationFlow ((1, 0) : ℝ × ℝ) z.1 u, ((0 : ℝ), z.2)))
+      (l ×ˢ 𝓝 t) (𝓝 (v, (0, t))) :=
+    (h.comp tendsto_fst).prodMk_nhds (tendsto_const_nhds.prodMk_nhds tendsto_snd)
+  exact ((continuous_eval.tendsto (v, ((0 : ℝ), t))).comp h₁).congr fun z ↦ by simp
 
 /-- **A map periodic in `s` as a periodic trajectory of the translation in `s`.** A map `u` of the
 cylinder `ℝ × ℝ` that is periodic of period `T > 0` in its first coordinate `s` and depends on `s`

@@ -35,6 +35,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Products and corner extensions of totally nonnegative matrices
@@ -43,9 +44,10 @@ Cauchy–Binet makes total nonnegativity stable under multiplication, and a mino
 positive as soon as one term of its expansion is (`Matrix.det_submatrix_mul_pos`). Increasing the
 last diagonal entry preserves total nonnegativity, since a minor containing this entry grows by a
 multiple of a smaller minor (`Matrix.det_submatrix_add_single`). Adjoining a nonnegative
-scalar as a separate first diagonal block also preserves total nonnegativity, as does the lower
-triangular matrix of ones. These operations allow inductive matrix factorizations to certify
-nonnegativity of all minors.
+scalar as a separate first diagonal block also preserves total nonnegativity. The lower triangular
+matrix of ones is totally nonnegative, and so are the transvections `1 + c Eᵢⱼ` with `c ≥ 0` for
+adjacent indices `i` and `j` (`Matrix.isTotallyNonneg_transvection`). These operations allow
+inductive matrix factorizations to certify nonnegativity of all minors.
 
 The corner-extension argument is adapted from `isTotallyNonneg_blockDiagOne` in
 `lean/Conjectures/WangYangFussNarayanaMatrix.lean` of
@@ -104,6 +106,65 @@ protected theorem IsTotallyNonneg.mul {ι : Type*} [LinearOrder ι] [Fintype ι]
   exact Finset.sum_nonneg fun T _ ↦ mul_nonneg
     (hA hrows (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono)
     (hB (Set.powersetCard.ofFinEmbEquiv.symm T).strictMono hcols)
+
+/-- For adjacent indices `i ⋖ j` and `c ≥ 0`, the lower triangular transvection `1 + c Eⱼᵢ` is
+totally nonnegative. -/
+private theorem isTotallyNonneg_transvection_of_covBy {ι : Type*} [LinearOrder ι] {i j : ι}
+    (h : i ⋖ j) {c : R} (hc : 0 ≤ c) : (transvection j i c).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  have h1 : (1 : Matrix ι ι R).IsTotallyNonneg := .one
+  by_cases hj : ∃ a, rows a = j
+  · obtain ⟨a, rfl⟩ := hj
+    -- The minor is linear in its row `a`, which is the sum of the rows `rows a` of `1` and `i` of
+    -- `c • 1`.
+    have hrow : (transvection (rows a) i c).submatrix rows cols =
+        ((1 : Matrix ι ι R).submatrix rows cols).updateRow a
+          ((1 : Matrix ι ι R).submatrix rows cols a +
+            c • fun b ↦ (1 : Matrix ι ι R) i (cols b)) := by
+      ext x y
+      by_cases hx : x = a
+      · simp [hx, transvection, single_apply, Matrix.one_apply (i := i)]
+      · simp [hx, transvection, hrows.injective.ne (Ne.symm hx)]
+    have hupd : ((1 : Matrix ι ι R).submatrix rows cols).updateRow a
+        (fun b ↦ (1 : Matrix ι ι R) i (cols b)) =
+          (1 : Matrix ι ι R).submatrix (Function.update rows a i) cols := by
+      ext x y
+      rw [submatrix_apply]
+      by_cases hx : x = a
+      · rw [hx, updateRow_self, Function.update_self]
+      · rw [updateRow_ne hx, submatrix_apply, Function.update_of_ne hx]
+    rw [hrow, det_updateRow_add, updateRow_eq_self, det_updateRow_smul, hupd]
+    refine add_nonneg (h1 hrows hcols) (mul_nonneg hc ?_)
+    by_cases hi : ∃ b, rows b = i
+    · obtain ⟨b, hb⟩ := hi
+      have hba : b ≠ a := fun hba ↦ h.lt.ne (by rw [← hb, hba])
+      rw [det_zero_of_row_eq hba (by
+        ext y
+        rw [submatrix_apply, submatrix_apply, Function.update_of_ne hba, Function.update_self, hb])]
+    · simp only [not_exists] at hi
+      -- Replacing `rows a` by its predecessor `i` keeps the rows increasing.
+      refine h1 (fun x y hxy ↦ ?_) hcols
+      by_cases hx : x = a
+      · subst hx
+        simpa [hxy.ne'] using h.lt.trans (hrows hxy)
+      · by_cases hy : y = a
+        · subst hy
+          simpa [hx] using (h.le_of_lt (hrows hxy)).lt_of_ne (hi x)
+        · simpa [hx, hy] using hrows hxy
+  · simp only [not_exists] at hj
+    convert h1 hrows hcols using 2
+    ext x y
+    simp [transvection, Ne.symm (hj x)]
+
+/-- For adjacent indices `i` and `j`, in either order, and `c ≥ 0`, the transvection `1 + c Eᵢⱼ` is
+totally nonnegative. -/
+theorem isTotallyNonneg_transvection {ι : Type*} [LinearOrder ι] {i j : ι} (h : i ⋖ j ∨ j ⋖ i)
+    {c : R} (hc : 0 ≤ c) : (transvection i j c).IsTotallyNonneg := by
+  rcases h with h | h
+  · rw [← isTotallyNonneg_transpose_iff]
+    rw [transpose_transvection]
+    exact isTotallyNonneg_transvection_of_covBy h hc
+  · exact isTotallyNonneg_transvection_of_covBy h hc
 
 /-- Adjoining a nonnegative scalar as the first diagonal block preserves total nonnegativity. -/
 protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) (Fin n) R}

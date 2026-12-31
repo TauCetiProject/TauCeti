@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -19,9 +21,13 @@ original sheaf; `pullbackIsoIdOfEq` is this comparison for a morphism equal to t
 Pullback along a composite is naturally isomorphic to successive pullback, and
 `pullbackCompIsoOfEq` is this comparison for a commutative triangle `f ≫ g = h`. The pullback of
 the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
-(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
+(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`), and pullbacks along jointly surjective flat
+morphisms are jointly faithful (`FiniteLocallyFreeSheaf.jointlyFaithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
-of the vector-bundle equivalence. The comparisons are compatible with the identifications of the
+of the vector-bundle equivalence. The comparisons for the identity, for a composite, along a
+commutative triangle and around a commutative square are isomorphisms of monoidal functors
+(`isMonoidal_pullbackId_hom`, `isMonoidal_pullbackComp_hom`, `isMonoidal_pullbackCompIsoOfEq_hom`
+and `isMonoidal_pullbackCompIsoOfCommSq_hom`). They are compatible with the identifications of the
 pullbacks of a free sheaf with free sheaves (`pullbackIsoIdOfEq_hom_app_free`,
 `pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom`,
 `pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom`), so that pulling back a
@@ -74,6 +80,15 @@ instance faithful_pullback_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
     replace huv := congr(($huv).hom)
     rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
     exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
+
+/-- Morphisms of finite locally free sheaves are determined by their pullbacks along a jointly
+surjective family of flat morphisms, for instance along the inclusions of an open cover. -/
+theorem jointlyFaithful_pullback_of_flat {J : Type*} {Z : J → Scheme.{u}} (g : ∀ i, Z i ⟶ X)
+    [∀ i, Flat (g i)] (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) :
+    JointlyFaithful fun i ↦ pullback (g i) where
+  map_injective {E F φ ψ} h := ObjectProperty.hom_ext _ <|
+    (Scheme.Modules.jointlyFaithful_pullback_of_flat g hg).map_injective fun i ↦ by
+      rw [← toModuleHom_map, ← toModuleHom_map, h i]
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
@@ -577,6 +592,32 @@ lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
   subst hl hr
   simpa using pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq' M
 
+/-- **Conjugating by comparisons of pullbacks, for a pasted square.** Let `sq''` be the pasting of
+the commutative squares `sq` and `sq'` along `b`. For a morphism `φ` over `Z`, the pullback along
+`t` of `r^* φ` conjugated by the comparison for `r ≫ r' = r''` is the pullback along `l` of `b^* φ`
+conjugated by the comparison for `sq'`, up to the comparisons for `sq''` and `l ≫ l' = l''`. -/
+lemma pullback_map_conj_comp_pullbackCompIsoOfCommSq_hom_app
+    {Y Z W W' Z' : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
+    {b' : W' ⟶ Z'} {l'' : X ⟶ W'} {r'' : Y ⟶ Z'} (hl : l ≫ l' = l'') (hr : r ≫ r' = r'')
+    (sq : CommSq t l r b) (sq' : CommSq b l' r' b') (sq'' : CommSq t l'' r'' b')
+    {E F : FiniteLocallyFreeSheaf Z'} (φ : (pullback r').obj E ⟶ (pullback r').obj F) :
+    (pullback t).map ((pullbackCompIsoOfEq hr).inv.app E ≫ (pullback r).map φ ≫
+        (pullbackCompIsoOfEq hr).hom.app F) ≫ (pullbackCompIsoOfCommSq sq'').hom.app F =
+      (pullbackCompIsoOfCommSq sq'').hom.app E ≫
+        (pullbackCompIsoOfEq hl).inv.app ((pullback b').obj E) ≫
+          (pullback l).map ((pullbackCompIsoOfCommSq sq').inv.app E ≫ (pullback b).map φ ≫
+            (pullbackCompIsoOfCommSq sq').hom.app F) ≫
+              (pullbackCompIsoOfEq hl).hom.app ((pullback b').obj F) := by
+  have hE := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' E
+  have hF := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' F
+  have hn := (pullbackCompIsoOfCommSq sq).hom.naturality φ
+  simp only [Functor.comp_map] at hn
+  rw [← cancel_epi ((pullback t).map ((pullbackCompIsoOfEq hr).hom.app E)), reassoc_of% hE]
+  simp only [Functor.map_comp, Category.assoc, hF, reassoc_of% hn, Iso.hom_inv_id_app_assoc]
+  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id_app, Iso.hom_inv_id_app_assoc]
+  simp
+
 /-- The two ways of identifying `f^* g^* h^* E` with the pullback of `E` along `f ≫ g ≫ h` agree. -/
 @[reassoc]
 theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
@@ -731,6 +772,63 @@ theorem pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
     ← cancel_epi ((pullbackCompIsoOfEq ht).hom.app ((pullback r).obj E)),
     ← pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app_assoc ht sq.w hl]
   simp only [Iso.hom_inv_id_app_assoc]
+
+/-- The identity comparison `pullbackId X` is an isomorphism of monoidal functors. -/
+instance isMonoidal_pullbackId_hom (X : Scheme.{u}) : NatTrans.IsMonoidal (pullbackId X).hom := by
+  have h : Functor.whiskerRight (pullbackId X).hom (Scheme.Modules.isFiniteLocallyFree X).ι =
+      (pullbackCompιIso (𝟙 X)).hom ≫ Functor.whiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
+        (Scheme.Modules.pullbackId X).hom ≫
+          (Functor.rightUnitor _).hom ≫ (Functor.leftUnitor _).inv := by
+    ext E : 2
+    simp
+  have : NatTrans.IsMonoidal
+      (Functor.whiskerRight (pullbackId X).hom (Scheme.Modules.isFiniteLocallyFree X).ι) := by
+    rw [h]
+    infer_instance
+  exact .of_whiskerRight _ (Scheme.Modules.isFiniteLocallyFree X).ι
+
+/-- The composition comparison `pullbackComp f g` is an isomorphism of monoidal functors. -/
+instance isMonoidal_pullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) :
+    NatTrans.IsMonoidal (pullbackComp f g).hom := by
+  -- The underlying isomorphism `(f^* g^* E).obj ≅ f^* g^* E.obj`, which is monoidal.
+  let a := Functor.associator (pullback g) (pullback f) (Scheme.Modules.isFiniteLocallyFree X).ι ≪≫
+    Functor.isoWhiskerLeft (pullback g) (pullbackCompιIso f)
+  let b := (Functor.associator (pullback g) (Scheme.Modules.isFiniteLocallyFree Y).ι
+      (Scheme.Modules.pullback f)).symm ≪≫
+    Functor.isoWhiskerRight (pullbackCompιIso g) (Scheme.Modules.pullback f) ≪≫
+      Functor.associator _ _ _
+  let c := a ≪≫ b
+  have ha : NatTrans.IsMonoidal a.hom := by
+    dsimp only [a, Iso.trans_hom, Functor.isoWhiskerLeft_hom]
+    infer_instance
+  have hb : NatTrans.IsMonoidal b.hom := by
+    dsimp only [b, Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom]
+    infer_instance
+  have hc : NatTrans.IsMonoidal c.hom := inferInstanceAs (NatTrans.IsMonoidal (a.hom ≫ b.hom))
+  have h : Functor.whiskerRight (pullbackComp f g).hom (Scheme.Modules.isFiniteLocallyFree X).ι =
+      c.hom ≫ Functor.whiskerLeft (Scheme.Modules.isFiniteLocallyFree Z).ι
+        (Scheme.Modules.pullbackComp f g).hom ≫ (pullbackCompιIso (f ≫ g)).inv := by
+    ext E : 2
+    simp [a, b, c, eqToHom_map]
+  have : NatTrans.IsMonoidal
+      (Functor.whiskerRight (pullbackComp f g).hom (Scheme.Modules.isFiniteLocallyFree X).ι) := by
+    rw [h]
+    infer_instance
+  exact .of_whiskerRight _ (Scheme.Modules.isFiniteLocallyFree X).ι
+
+/-- The composition comparison along a commutative triangle is an isomorphism of monoidal
+functors. -/
+instance isMonoidal_pullbackCompIsoOfEq_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) :
+    NatTrans.IsMonoidal (pullbackCompIsoOfEq w).hom := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl]
+  infer_instance
+
+/-- The comparison around a commutative square is an isomorphism of monoidal functors. -/
+instance isMonoidal_pullbackCompIsoOfCommSq_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) : NatTrans.IsMonoidal (pullbackCompIsoOfCommSq sq).hom := by
+  rw [pullbackCompIsoOfCommSq_eq, Iso.trans_hom, Iso.symm_hom]
+  infer_instance
 
 end FiniteLocallyFreeSheaf
 
