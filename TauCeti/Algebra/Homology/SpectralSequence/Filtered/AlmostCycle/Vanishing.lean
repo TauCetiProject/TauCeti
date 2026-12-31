@@ -20,6 +20,9 @@ see `CochainComplex.SubmoduleFiltration.subsingleton_page_of_F_le` in `AlmostCyc
 * `CochainComplex.SubmoduleFiltration.isZero_spectralSequence_page_X_of_neg`: the entry
   `E_r^{s,t}` of the spectral sequence is zero if `s + t < 0`.
 
+* `CochainComplex.SubmoduleFiltration.degeneratesAt_iff_pageD_eq_zero`: degeneration is
+  equivalent to vanishing of the differentials on the almost-cycle pages.
+
 ## References
 
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge Studies in Advanced
@@ -54,6 +57,39 @@ theorem isZero_spectralSequence_page_X_of_neg {r : ℤ} (hr : 1 ≤ r) {s t : �
     (𝓕.extendSubobject s) (𝓕.antitone_extendSubobject (by lia)))).f (s + t)) ?_
   exact (K.isZero_extend_X ComplexShape.embeddingUpNat (s + t)
     (fun j ↦ by simp; omega)).of_mono ((𝓕.extendSubobject s).arrow.f (s + t))
+
+/-- Degeneration from page `a` onward can be tested on the differentials of the almost-cycle
+quotients. No condition on the support of the filtration is required. -/
+theorem degeneratesAt_iff_pageD_eq_zero {a : ℤ} (ha : 1 ≤ a) :
+    𝓕.spectralSequence.DegeneratesAt a ha ↔
+      ∀ r : ℤ, a ≤ r → ∀ (k : ℕ) (s : ℤ), 𝓕.pageD r s (s + r) rfl k = 0 := by
+  rw [𝓕.spectralSequence.degeneratesAt_iff a ha]
+  constructor
+  · intro h r hr k s
+    have hr' := ha.trans hr
+    have hn : s + (k - s) = (k : ℤ) := by omega
+    have hm : s + r + (k - s + (1 - r)) = (↑(k + 1 : ℕ) : ℤ) := by omega
+    apply LinearMap.ext
+    intro x
+    obtain ⟨y, rfl⟩ := (𝓕.spectralSequencePageXIso hr' s k _ hn).toLinearEquiv.surjective x
+    change 𝓕.pageD r s (s + r) rfl k
+      ((𝓕.spectralSequencePageXIso hr' s k _ hn).hom.hom y) = 0
+    rw [← 𝓕.spectralSequencePageXIso_hom_d_apply hr' rfl hn hm, h r hr]
+    exact map_zero _
+  · rintro h r hr ⟨s, t⟩ ⟨u, v⟩
+    have hr' := ha.trans hr
+    by_cases hst : s + t < 0
+    · exact (𝓕.isZero_spectralSequence_page_X_of_neg hr' hst).eq_of_src _ _
+    by_cases hrel : (ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)).Rel (s, t) (u, v)
+    · simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq] at hrel
+      obtain ⟨rfl, rfl⟩ := hrel
+      obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (not_lt.mp hst)
+      have hm : s + r + (t + (1 - r)) = (↑(k + 1 : ℕ) : ℤ) := by omega
+      refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+      apply 𝓕.spectralSequencePageXIso_hom_injective hr' hm
+      rw [𝓕.spectralSequencePageXIso_hom_d_apply hr' rfl hk hm, h r hr]
+      exact (map_zero _).symm
+    · exact (𝓕.spectralSequence.page r hr').shape _ _ hrel
 
 end SubmoduleFiltration
 

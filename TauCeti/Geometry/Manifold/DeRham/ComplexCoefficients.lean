@@ -291,6 +291,16 @@ def mk (k : ℕ) : complexClosedForms I M k →ₗ[ℂ] complexDeRhamCohomology 
     (complexClosedForms I M) (complexDeRhamComplexXIso I)
     (mem_complexClosedForms_iff_d_eq_zero I) k
 
+/-- The complex de Rham class of a closed form is the homology class of any cycle
+whose underlying element represents that form. -/
+theorem mk_eq_homologyπ (k : ℕ) (φ : complexClosedForms I M k)
+    (z : (complexDeRhamComplex I M).cycles k)
+    (hz : (complexDeRhamComplexXIso I k).hom ((complexDeRhamComplex I M).iCycles k z) = φ.val) :
+    mk I k φ = (complexDeRhamComplex I M).homologyπ k z :=
+  (complexDeRhamComplex I M).moduleCatCohomologyClassOfIso_eq_homologyπ
+    (fun k ↦ SmoothForm I M ℂ k) (complexClosedForms I M) (complexDeRhamComplexXIso I)
+    (mem_complexClosedForms_iff_d_eq_zero I) φ z hz
+
 /-- Every complex de Rham cohomology class is represented by a closed complex-valued form. -/
 theorem mk_surjective (k : ℕ) : Function.Surjective (mk I (M := M) k) :=
   (complexDeRhamComplex I M).moduleCatCohomologyClassOfIso_surjective
