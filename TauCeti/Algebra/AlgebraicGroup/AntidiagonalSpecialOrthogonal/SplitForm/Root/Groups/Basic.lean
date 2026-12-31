@@ -208,9 +208,12 @@ variable [Algebra.FiniteType R H] {T : SplitMaximalTorus R H (l / 2)}
 
 include hT in
 /-- The diagonal matrices `E_ii - E_{i' i'}` are the matrices of tangent vectors of the torus. -/
-private theorem single_sub_single_rev_mem {i : Fin l} (hi : i ≠ i.rev) :
+private theorem single_sub_single_rev_mem (i : Fin l) :
     single i i (1 : R) - single i.rev i.rev 1 ∈
       (LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom)).map (tangentMap ρ) := by
+  by_cases hi : i = i.rev
+  · rw [← hi, sub_self]
+    exact zero_mem _
   let ψ := SplitTorus.cocharEquiv.symm (diagonalTorusWeight.{u} l i)
   let d := (MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1
   let y := (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm
@@ -239,7 +242,7 @@ private theorem single_sub_single_rev_mem {i : Fin l} (hi : i ≠ i.rev) :
   · subst h
     by_cases h1 : p = i
     · subst h1
-      simp [hi, hi.symm]
+      simp [hi, Ne.symm hi]
     · by_cases h2 : p = i.rev
       · subst h2
         simp [hi, h1]
@@ -261,7 +264,7 @@ private theorem eq_top_of_standard (hρ : Function.Surjective ρ.hom)
   obtain ⟨hform, hdet⟩ := (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff N).mp hN
   have hz : tangentMap ρ z ∈ W.map (tangentMap ρ) := by
     refine mem_of_forall_polar_splitForm_eq_zero_of_trace_eq_zero (fun v ↦ ?_) ?_
-      (fun i hi ↦ Submodule.map_mono hdiag (single_sub_single_rev_mem ρ hT hi))
+      (fun i _ ↦ Submodule.map_mono hdiag (single_sub_single_rev_mem ρ hT i))
       (fun α hα ↦ Submodule.map_mono (hroot α hα) (splitFormRootTangent_mem ρ hx α))
     · rw [← hsnd]
       exact polar_splitForm_mulVec_eq_zero_of_dualNumber hfst hform v

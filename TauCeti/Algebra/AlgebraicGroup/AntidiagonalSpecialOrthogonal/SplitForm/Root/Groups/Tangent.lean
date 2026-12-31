@@ -153,13 +153,27 @@ private theorem apply_middle_middle {m : Fin l} (hm : m = m.rev) : M m m = M.tra
   · refine Finset.mem_erase.mpr ⟨fun h ↦ Finset.ne_of_mem_erase hi ?_, Finset.mem_univ _⟩
     rw [← Fin.rev_rev i, h, ← hm]
 
-/-- The part of `M` at the positions `(i, j)` and `(j', i')`, for `i < j'`, is a multiple of
+/-- Twice the entry of `M` at `(j', j)` vanishes. -/
+private theorem apply_rev_self_add_self (j : Fin l) : M j.rev j + M j.rev j = 0 := by
+  by_cases hj : j = j.rev
+  · have h := hM (Pi.single j 1)
+    rw [QuadraticMap.polar_comm, polar_splitForm_single, ite_eq_left hj, mulVec_single_one,
+      col_apply, mul_one, two_mul] at h
+    rwa [← hj]
+  · rw [apply_rev_self_eq_zero hM hj, add_zero]
+
+/-- The part of `M` at the positions `(i, j)` and `(j', i')` is zero, or a multiple of
 `E_ii - E_{i' i'}` or of the derivative of a root matrix. -/
 private theorem add_single_rev_mem {W : Submodule A (Matrix (Fin l) (Fin l) A)}
     (hdiag : ∀ i : Fin l, i ≠ i.rev → single i i (1 : A) - single i.rev i.rev 1 ∈ W)
     (hroot : ∀ α : SplitFormRootIndex l, α.IsStandard → splitFormRootTangent α ∈ W)
-    {i j : Fin l} (hij : i < j.rev) :
-    single i j (M i j) + single j.rev i.rev (M j.rev i.rev) ∈ W := by
+    (i j : Fin l) : single i j (M i j) + single j.rev i.rev (M j.rev i.rev) ∈ W := by
+  wlog hle : i ≤ j.rev generalizing i j
+  · have h := this j.rev i.rev (by rw [Fin.rev_rev]; exact le_of_not_ge hle)
+    rwa [Fin.rev_rev, Fin.rev_rev, add_comm] at h
+  obtain rfl | hij := hle.eq_or_lt
+  · rw [Fin.rev_rev, ← single_add, apply_rev_self_add_self hM, single_zero]
+    exact zero_mem W
   by_cases hi : i = i.rev
   · -- The row index is the middle one: the short root `(j', i)`.
     have hj : j ≠ j.rev := fun hj ↦ hij.ne ((Fin.eq_of_eq_rev_of_eq_rev hi hj).trans hj)
@@ -228,10 +242,9 @@ theorem mem_of_forall_polar_splitForm_eq_zero_of_trace_eq_zero (htr : M.trace = 
   rw [hsum]
   refine sum_mem fun p _ ↦ ?_
   obtain ⟨i, j⟩ := p
-  split_ifs with hij
+  split_ifs
   · simp only [f, hσ]
-    simp only at hij
-    exact add_single_rev_mem hM hdiag hroot hij
+    exact add_single_rev_mem hM hdiag hroot i j
   · exact zero_mem _
 
 end Decomposition
