@@ -97,6 +97,12 @@ theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subt
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
 
+/-- The kernel of the quotient map by a subrepresentation is the subrepresentation. -/
+@[simp]
+theorem ker_mkQ (ρ' : Subrepresentation ρ) : ρ'.mkQ.ker = ρ' :=
+  SetLike.ext fun w ↦ (Representation.IntertwiningMap.mem_ker _ _ ρ'.mkQ w).trans <| by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
+
 /-- **The correspondence theorem for subrepresentations**: taking inverse images is an order
 isomorphism from the subrepresentations of the quotient by `ρ'` to the subrepresentations that
 contain `ρ'`. This is the analogue of `Submodule.comapMkQRelIso`. -/
