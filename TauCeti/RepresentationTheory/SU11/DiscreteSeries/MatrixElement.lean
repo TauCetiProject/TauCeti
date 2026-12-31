@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Monomial
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RepresentationTheory.SU11.DiscreteSeries.Basic
-import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.SU11.GeneratingFunction
 
 /-!
@@ -218,23 +217,11 @@ theorem discreteMatrixElement_mul_rotation (k j' j : ℕ) (g : SU11) (γ : ℝ) 
 theorem discreteMatrixElement_rotation_mul (k j' j : ℕ) (α : ℝ) (g : SU11) :
     discreteMatrixElement k j' j (rotation α * g) =
       Complex.exp (((k / 2 + j' : ℝ) * α : ℝ) * I) * discreteMatrixElement k j' j g := by
-  rcases lt_or_ge k 2 with hk | hk
-  · simp only [discreteMatrixElement_of_lt_two hk, mul_zero]
-  have hact : discreteAction k (rotation α * g) (fun w ↦ w ^ j) =ᶠ[𝓝 0] fun z ↦
-      Complex.exp ((k / 2 * α : ℝ) * I) *
-        discreteAction k g (fun w ↦ w ^ j) (Complex.exp (α * I) * z) := by
-    filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz
-    rw [discreteAction_mul k _ g _ (circleDenominator_ne_zero _ (mem_ball_zero_iff.1 hz).le),
-      discreteAction_rotation_apply]
-  have hderiv := congrFun (iteratedDeriv_comp_mul_left j' (Complex.exp (α * I))
-    (discreteAction k g fun w ↦ w ^ j)) 0
-  simp only [mul_zero, smul_eq_mul] at hderiv
-  rw [discreteMatrixElement_eq_iteratedDeriv k j' j hk,
-    discreteMatrixElement_eq_iteratedDeriv k j' j hk,
-    hact.iteratedDeriv_eq, iteratedDeriv_const_mul_field, hderiv, ← Complex.exp_natCast_mul,
-    show (((k / 2 + j' : ℝ) * α : ℝ) : ℂ) * I = (k / 2 * α : ℝ) * I + j' * (α * I) by
-      push_cast; ring, Complex.exp_add]
-  ring
+  have h := discreteMatrixElement_mul_rotation k j j' g⁻¹ (-α)
+  rw [← rotation_inv, ← _root_.mul_inv_rev,
+    discreteMatrixElement_inv, discreteMatrixElement_inv] at h
+  simpa only [conj_conj, map_mul, ← Complex.exp_conj, conj_ofReal, conj_I, map_neg, mul_neg,
+    ofReal_neg, neg_mul, neg_neg] using congrArg conj h
 
 /-- **Generating function.** For `k ≥ 2`, with `C_j = (k - 1 + j).choose j`, the number
 `√(C_{j'} / C_j) D_{j'j}(b_t)` is the Taylor coefficient of order `j'` at `0` of

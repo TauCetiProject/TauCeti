@@ -285,22 +285,24 @@ theorem lintegral_enorm_antiDiscreteAction_sq (k : ℕ) (g : SU11) (h : ℂ → 
   simpa only [← conj_antiDiscreteAction, RCLike.eNorm_conj] using
     lintegral_enorm_discreteAction_sq k g fun z ↦ conj (h z)
 
+private theorem star_antiDiscreteAction (k : ℕ) (g : SU11) (h : ℂ → ℂ) :
+    star (antiDiscreteAction k g h) = discreteAction k g (star h) := by
+  simpa only [Pi.star_def, Complex.star_def] using funext (conj_antiDiscreteAction k g h)
+
 /-- The antiholomorphic action preserves and reflects almost everywhere strong measurability for
 the weighted Bergman measure. -/
 @[simp]
 theorem aestronglyMeasurable_antiDiscreteAction_iff {k : ℕ} {g : SU11} {h : ℂ → ℂ} :
     AEStronglyMeasurable (antiDiscreteAction k g h) (bergmanMeasure k) ↔
       AEStronglyMeasurable h (bergmanMeasure k) := by
-  rw [← AEStronglyMeasurable.star_iff, show star (antiDiscreteAction k g h) =
-    discreteAction k g (star h) from funext (conj_antiDiscreteAction k g h),
+  rw [← AEStronglyMeasurable.star_iff, star_antiDiscreteAction,
     aestronglyMeasurable_discreteAction_iff, AEStronglyMeasurable.star_iff]
 
 /-- The antiholomorphic action preserves the `L²` seminorm for the weighted Bergman measure. -/
 @[simp]
 theorem eLpNorm_antiDiscreteAction (k : ℕ) (g : SU11) (h : ℂ → ℂ) :
     eLpNorm (antiDiscreteAction k g h) 2 (bergmanMeasure k) = eLpNorm h 2 (bergmanMeasure k) := by
-  rw [← eLpNorm_star, show star (antiDiscreteAction k g h) =
-    discreteAction k g (star h) from funext (conj_antiDiscreteAction k g h),
+  rw [← eLpNorm_star, star_antiDiscreteAction,
     eLpNorm_discreteAction, eLpNorm_star]
 
 /-- The antiholomorphic action preserves and reflects square integrability for the weighted
