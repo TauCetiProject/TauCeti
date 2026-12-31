@@ -30,9 +30,9 @@ namespace CategoryTheory.MorphismProperty.WellOrder
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
-/-- The strict initial segment of a diagram below `t`. -/
-abbrev restriction (X : J ⥤ C) (t : J) : Set.Iio t ⥤ C :=
-  (Set.principalSegIio t).monotone.functor ⋙ X
+/-- Restrict a diagram to a subset of its index type. -/
+abbrev subsetDiagram (X : J ⥤ C) (s : Set J) : s ⥤ C :=
+  s.subtypeVal_monotone.functor ⋙ X
 
 /-- The strict initial segment as the latching indexing category. -/
 -- The strict-prefix equivalence and its object lemmas compute through this functor.

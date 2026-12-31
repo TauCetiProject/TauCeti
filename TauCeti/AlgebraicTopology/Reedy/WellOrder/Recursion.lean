@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Lifting
 public import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
+public import Mathlib.CategoryTheory.PEmpty
 
 import TauCeti.CategoryTheory.NatTrans
 
@@ -46,15 +47,13 @@ variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T 
 /-- The empty partial lift. -/
 private def empty [OrderBot J] :
     (restrictedSquare φ π a b sq (Set.Iio (⊥ : J))).LiftStruct where
-  l := natTransIioBot
+  l := (Functor.isEmptyExt _ _).hom
   fac_left := by
-    apply NatTrans.ext
-    funext ⟨i, hi⟩
-    exact (not_lt_bot hi).elim
+    ext a
+    exact isEmptyElim a
   fac_right := by
-    apply NatTrans.ext
-    funext ⟨i, hi⟩
-    exact (not_lt_bot hi).elim
+    ext a
+    exact isEmptyElim a
 
 end LiftOn
 
@@ -223,16 +222,12 @@ lemma hasLiftingProperty_of_reedyLeft [WellFoundedLT J] : HasLiftingProperty φ 
   | inl hJ =>
       refine ⟨fun {a b} _ ↦ ?_⟩
       exact CommSq.HasLift.mk'
-        { l :=
-            { app := fun j ↦ (hJ.false j).elim
-              naturality := by intro j; exact (hJ.false j).elim }
+        { l := (Functor.isEmptyExt _ _).hom
           fac_left := by
-            apply NatTrans.ext
-            funext j
+            ext j
             exact (hJ.false j).elim
           fac_right := by
-            apply NatTrans.ext
-            funext j
+            ext j
             exact (hJ.false j).elim }
   | inr hJ =>
       let _ : Nonempty J := hJ
@@ -405,14 +400,6 @@ noncomputable def glue {K : Type*} [Preorder K] (F : K ⥤ J)
 lemma glue_mid_obj {K : Type*} [Preorder K] (F : K ⥤ J)
     (x : (F.op ⋙ factorizationPresheaf φ).sections) (k : K) :
     (glue F x).mid.obj k = (stage F x k).mid.obj ⟨F.obj k, le_rfl⟩ := rfl
-
-/-- The intermediate transition map of glued data. -/
-lemma glue_mid_map {K : Type*} [Preorder K] (F : K ⥤ J)
-    (x : (F.op ⋙ factorizationPresheaf φ).sections) {k₁ k₂ : K} (f : k₁ ⟶ k₂) :
-    (glue F x).mid.map f = eqToHom (compareObj F x (leOfHom f)) ≫
-      (stage F x k₂).mid.map (homOfLE (leOfHom (F.map f)) :
-        (⟨F.obj k₁, leOfHom (F.map f)⟩ : Set.Iic (F.obj k₂)) ⟶ ⟨F.obj k₂, le_rfl⟩) :=
-  glueMid_map F x f
 
 /-- The first canonical component of glued data at a stage. -/
 @[simp]

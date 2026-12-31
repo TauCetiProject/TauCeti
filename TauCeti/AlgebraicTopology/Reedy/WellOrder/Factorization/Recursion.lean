@@ -79,17 +79,12 @@ private lemma restrict_extend (d : Factorisation (subsetMap φ (Set.Iio j)))
 
 /-- The empty factorization below the least stage. -/
 def empty [OrderBot J] : Factorisation (subsetMap φ (Set.Iio (⊥ : J))) where
-  mid :=
-    { obj := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-      map := fun {i} ↦ (not_lt_bot i.property).elim
-      map_id := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-      map_comp := fun {i} ↦ (not_lt_bot i.property).elim }
-  ι := natTransIioBot
-  π := natTransIioBot
+  mid := functorOfIsEmpty _ _
+  ι := (Functor.isEmptyExt _ _).hom
+  π := (Functor.isEmptyExt _ _).hom
   ι_π := by
-    apply NatTrans.ext
-    funext ⟨i, hi⟩
-    exact (not_lt_bot hi).elim
+    ext a
+    exact isEmptyElim a
 
 /-- The previous section determined by a factorization at a successor's predecessor. -/
 abbrev closedSection [SuccOrder J] {j : J} (hj : ¬IsMax j)

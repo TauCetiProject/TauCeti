@@ -214,7 +214,7 @@ omit [HasPushouts C] in
 private lemma iicTopLatchingObjIso_hom_latchingMap (X : J ⥤ C) (j : J) :
     (iicTopLatchingObjIso X j).hom ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j =
       MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-        (iicDiagram X j) ⟨j, le_rfl⟩ := by
+        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩ := by
   apply colimit.hom_ext
   intro u
   exact (Category.assoc _ _ _).symm.trans <|
@@ -223,7 +223,7 @@ private lemma iicTopLatchingObjIso_hom_latchingMap (X : J ⥤ C) (j : J) :
     (MorphismProperty.ι_latchingMap (W := ⊤) (X := X) (j := j)
       ((iicTopLatchingEquivalence j).functor.obj u)).trans <|
     (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans
-      (MorphismProperty.ι_latchingMap (W := ⊤) (X := iicDiagram X j)
+      (MorphismProperty.ι_latchingMap (W := ⊤) (X := subsetDiagram X (Set.Iic j))
         (j := ⟨j, le_rfl⟩) u).symm
 
 omit [HasColimitsOfSize.{w, w} C]
@@ -290,7 +290,7 @@ private lemma iicTopLatchingObjIso_hom_latchingObjMap_totalI
       exact congrArg (fun q ↦ (topI d).app u.obj.left ≫ q)
         (ι_totalTargetLatchingObjIso_hom x j u).symm
     _ = (colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-        iicDiagram X j) u ≫ latchingObjMap (⊤ : MorphismProperty (Set.Iic j))
+        subsetDiagram X (Set.Iic j)) u ≫ latchingObjMap (⊤ : MorphismProperty (Set.Iic j))
           ⟨j, le_rfl⟩ (topI d)) ≫ (totalTargetLatchingObjIso x j).hom := by
       exact (Category.assoc _ _ _).symm.trans <|
         congrArg (fun q ↦ q ≫ (totalTargetLatchingObjIso x j).hom)
@@ -301,7 +301,7 @@ private lemma iicTopLatchingObjIso_hom_latchingObjMap_totalI
 private lemma totalStageIsPushout (x : (factorizationPresheaf φ).sections) (j : J) :
     IsPushout
       (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-        (iicDiagram X j) ⟨j, le_rfl⟩)
+        (subsetDiagram X (Set.Iic j)) ⟨j, le_rfl⟩)
       (latchingObjMap (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
         (topI (prefixFactorization x j)))
       (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)

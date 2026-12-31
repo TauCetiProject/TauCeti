@@ -32,17 +32,8 @@ open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
-/-- Restrict an ambient diagram to `Set.Iic j`. -/
-abbrev iicDiagram (X : J ⥤ C) (j : J) : Set.Iic j ⥤ C :=
-  (Set.initialSegIic j).monotone.functor ⋙ X
-
-/-- A natural transformation between diagrams on the empty strict interval below a bottom
-stage. -/
-def natTransIioBot [OrderBot J] {X Y : Set.Iio (⊥ : J) ⥤ C} : X ⟶ Y where
-  app := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-  naturality := by
-    intro ⟨i, hi⟩
-    exact (not_lt_bot hi).elim
+/-- There is no element below the bottom element. -/
+instance isEmpty_Iio_bot [OrderBot J] : IsEmpty (Set.Iio (⊥ : J)) := ⟨fun a ↦ not_lt_bot a.property⟩
 
 /-- Inclusion of a closed interval into the strict interval of a later stage. -/
 -- Restriction map statements require this embedding to compute on objects.
@@ -76,7 +67,8 @@ lemma iicIioSuccEquiv_symm_apply [SuccOrder J] {j : J} (hj : ¬IsMax j)
 /-- The source latching diagrams agree under the closed-interval index comparison. -/
 def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
     (iicTopLatchingEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
-      latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙ iicDiagram X j :=
+      latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+        subsetDiagram X (Set.Iic j) :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
     intro a b f
     simp only [Functor.comp_map, Iso.refl_hom]
@@ -101,8 +93,8 @@ lemma iicTopLatchingDiagramIso_inv_app (X : J ⥤ C) (j : J)
 noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
     [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      iicDiagram X j)] :
-    MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (iicDiagram X j)
+      subsetDiagram X (Set.Iic j))] :
+    MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (subsetDiagram X (Set.Iic j))
       ⟨j, le_rfl⟩ ≅ MorphismProperty.latchingObj (⊤ : MorphismProperty J) X j :=
   HasColimit.isoOfEquivalence (iicTopLatchingEquivalence j) (iicTopLatchingDiagramIso X j)
 
@@ -111,11 +103,11 @@ noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
 lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
     [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      iicDiagram X j)]
+      subsetDiagram X (Set.Iic j))]
     (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
     colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      iicDiagram X j) u ≫ (iicTopLatchingObjIso X j).hom =
+      subsetDiagram X (Set.Iic j)) u ≫ (iicTopLatchingObjIso X j).hom =
     colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)
       ((iicTopLatchingEquivalence j).functor.obj u) := by
   rw [iicTopLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
@@ -130,7 +122,7 @@ private lemma lt_or_eq_and_lt_or_eq_of_le_of_le {i₁ i₂ j : J}
 
 namespace ToLast
 
-variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
+variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : subsetDiagram X (Set.Iio j) ⟶ Z)
   (c : Cocone Z) (top : X.obj j ⟶ c.pt)
 
 /-- The components of a natural transformation into an appended cocone. -/
@@ -175,15 +167,15 @@ private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤
 end ToLast
 
 /-- Extend a natural transformation into an appended cocone. -/
-def toLast {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
+def toLast {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : subsetDiagram X (Set.Iio j) ⟶ Z)
     (c : Cocone Z) (top : X.obj j ⟶ c.pt) (h : ToLast.Compatible τ c top) :
-    iicDiagram X j ⟶ ofCocone c where
+    subsetDiagram X (Set.Iic j) ⟶ ofCocone c where
   app i := ToLast.app τ c top i.val i.property
   naturality {_i₁ i₂} f := ToLast.naturality τ c top h (leOfHom f) i₂.property
 
 namespace FromLast
 
-variable {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j)
+variable {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ subsetDiagram Y (Set.Iio j))
   (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
 
 /-- The components of a natural transformation out of an appended cocone. -/
@@ -224,16 +216,16 @@ private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤
 end FromLast
 
 /-- Extend a natural transformation out of an appended cocone. -/
-def fromLast {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j)
+def fromLast {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ subsetDiagram Y (Set.Iio j))
     (c : Cocone Z) (top : c.pt ⟶ Y.obj j) (h : FromLast.Compatible τ c top) :
-    ofCocone c ⟶ iicDiagram Y j where
+    ofCocone c ⟶ subsetDiagram Y (Set.Iic j) where
   app i := FromLast.app τ c top i.val i.property
   naturality {_i₁ i₂} f := FromLast.naturality τ c top h (leOfHom f) i₂.property
 
 /-- The component of an appended incoming map below the last vertex. -/
 @[simp]
 lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
-    (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
+    (τ : subsetDiagram X (Set.Iio j) ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
     (h : ToLast.Compatible τ c top) (i : J) (hi : i < j) :
     (toLast τ c top h).app ⟨i, hi.le⟩ = τ.app ⟨i, hi⟩ ≫ (ofCoconeObjIso c i hi).inv := by
   dsimp [toLast, ToLast.app]
@@ -242,7 +234,7 @@ lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
 /-- The component of an appended incoming map at the last vertex. -/
 @[simp]
 lemma toLast_app_top {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
-    (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
+    (τ : subsetDiagram X (Set.Iio j) ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
     (h : ToLast.Compatible τ c top) :
     (toLast τ c top h).app ⟨j, by simp⟩ = top ≫ (ofCoconeObjIsoPt c).inv := by
   dsimp [toLast, ToLast.app]
@@ -252,7 +244,7 @@ lemma toLast_app_top {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
 /-- The component of an appended outgoing map below the last vertex. -/
 @[simp]
 lemma fromLast_app_of_lt {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
-    (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
+    (τ : Z ⟶ subsetDiagram Y (Set.Iio j)) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
     (h : FromLast.Compatible τ c top) (i : J) (hi : i < j) :
     (fromLast τ c top h).app ⟨i, hi.le⟩ = (ofCoconeObjIso c i hi).hom ≫ τ.app ⟨i, hi⟩ := by
   dsimp [fromLast, FromLast.app]
@@ -261,7 +253,7 @@ lemma fromLast_app_of_lt {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
 /-- The component of an appended outgoing map at the last vertex. -/
 @[simp]
 lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
-    (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
+    (τ : Z ⟶ subsetDiagram Y (Set.Iio j)) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
     (h : FromLast.Compatible τ c top) :
     (fromLast τ c top h).app ⟨j, by simp⟩ = (ofCoconeObjIsoPt c).hom ≫ top := by
   dsimp [fromLast, FromLast.app]
@@ -271,11 +263,12 @@ lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
 /-- The canonical cocone with last vertex `X.obj j`. -/
 -- The type of `toLastFixed` needs the point of this cocone to compute to `X.obj j`.
 @[expose, implicit_reducible]
-def fixedCocone (X : J ⥤ C) (j : J) : Cocone (restriction X j) :=
+def fixedCocone (X : J ⥤ C) (j : J) : Cocone (subsetDiagram X (Set.Iio j)) :=
   (Set.principalSegIio j).cocone X
 
 /-- Comparison from an appended fixed diagram to the diagram on the closed interval. -/
-private def ofCoconeFixedIso (X : J ⥤ C) (j : J) : ofCocone (fixedCocone X j) ≅ iicDiagram X j where
+private def ofCoconeFixedIso (X : J ⥤ C) (j : J) :
+    ofCocone (fixedCocone X j) ≅ subsetDiagram X (Set.Iic j) where
   hom := fromLast (𝟙 _) (fixedCocone X j) (𝟙 _) (by
     intro i hi
     simp [fixedCocone])
@@ -318,15 +311,16 @@ private lemma ofCoconeFixedIso_hom_app_top (X : J ⥤ C) (j : J) :
   simp
 
 /-- Append a natural transformation between fixed diagrams, without changing its old components. -/
-def toLastFixed {j : J} {T X : J ⥤ C} (τ : restriction T j ⟶ restriction X j)
+def toLastFixed {j : J} {T X : J ⥤ C}
+    (τ : subsetDiagram T (Set.Iio j) ⟶ subsetDiagram X (Set.Iio j))
     (top : T.obj j ⟶ X.obj j) (h : ToLast.Compatible τ (fixedCocone X j) top) :
-    iicDiagram T j ⟶ iicDiagram X j :=
+    subsetDiagram T (Set.Iic j) ⟶ subsetDiagram X (Set.Iic j) :=
   toLast τ (fixedCocone X j) top h ≫ (ofCoconeFixedIso X j).hom
 
 /-- The old component of an appended map between fixed diagrams. -/
 @[simp]
 lemma toLastFixed_app_of_lt {j : J} {T X : J ⥤ C}
-    (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)
+    (τ : subsetDiagram T (Set.Iio j) ⟶ subsetDiagram X (Set.Iio j)) (top : T.obj j ⟶ X.obj j)
     (h : ToLast.Compatible τ (fixedCocone X j) top) (i : J) (hi : i < j) :
     (toLastFixed τ top h).app ⟨i, hi.le⟩ = τ.app ⟨i, hi⟩ := by
   rw [toLastFixed, NatTrans.comp_app,
@@ -337,7 +331,7 @@ lemma toLastFixed_app_of_lt {j : J} {T X : J ⥤ C}
 /-- The new component of an appended map between fixed diagrams. -/
 @[simp]
 lemma toLastFixed_app_top {j : J} {T X : J ⥤ C}
-    (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)
+    (τ : subsetDiagram T (Set.Iio j) ⟶ subsetDiagram X (Set.Iio j)) (top : T.obj j ⟶ X.obj j)
     (h : ToLast.Compatible τ (fixedCocone X j) top) :
     (toLastFixed τ top h).app ⟨j, by simp⟩ = top := by
   rw [toLastFixed, NatTrans.comp_app, toLast_app_top, ofCoconeFixedIso_hom_app_top]
