@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.PowerBound
 -- Continuity of preimage measures is used only in the proof of
 -- `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
@@ -66,7 +67,7 @@ For an invertible real square matrix `A` and nonnegative bounds `a i`, the regio
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
 this is the volume computation behind Minkowski's linear forms theorem. A real matrix
 of determinant `±1` preserves every additive Haar measure
-(`Matrix.measurePreserving_mulVecLin_of_abs_det_eq_one`), in particular an orthogonal one
+(`Matrix.measurePreserving_mulVecLin_iff_abs_det_eq_one`), in particular an orthogonal one
 (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
 
 An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
@@ -576,20 +577,20 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
 
-/-- A real square matrix of determinant `1` or `-1` preserves every additive Haar measure. -/
-theorem measurePreserving_mulVecLin_of_abs_det_eq_one (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure]
-    {A : Matrix ι ι ℝ} (hA : |A.det| = 1) : MeasurePreserving A.mulVecLin μ μ := by
-  have hdet : |LinearMap.det A.mulVecLin| = 1 := by rwa [Matrix.det_mulVecLin]
-  refine ⟨A.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
-  rw [Measure.map_linearMap_addHaar_eq_smul_addHaar μ (abs_ne_zero.mp (hdet ▸ one_ne_zero)),
-    abs_inv, hdet]
-  simp
+/-- A real square matrix preserves an additive Haar measure iff its determinant is `1` or `-1`. -/
+theorem measurePreserving_mulVecLin_iff_abs_det_eq_one (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure]
+    (A : Matrix ι ι ℝ) : MeasurePreserving A.mulVecLin μ μ ↔ |A.det| = 1 := by
+  simpa only [ContinuousLinearMap.coe_toContinuousAffineMap, LinearMap.coe_toContinuousLinearMap',
+    ContinuousLinearMap.toContinuousAffineMap_contLinear,
+    LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin] using
+    ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one μ
+      A.mulVecLin.toContinuousLinearMap.toContinuousAffineMap
 
 /-- An orthogonal matrix preserves every additive Haar measure. -/
 theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup (μ : Measure (ι → ℝ))
     [μ.IsAddHaarMeasure] {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) :
     MeasurePreserving U.mulVecLin μ μ :=
-  measurePreserving_mulVecLin_of_abs_det_eq_one μ <| by
+  (measurePreserving_mulVecLin_iff_abs_det_eq_one μ U).2 <| by
     rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
 
 end Matrix

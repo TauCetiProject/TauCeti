@@ -281,6 +281,16 @@ lemma hyperboloidNormalize_mem {v : ℝ × E} (hv : v ∈ futureCone E) :
   · rw [hyperboloidNormalize, minkowskiNormSq_smul, inv_pow, Real.sq_sqrt hq.le,
       inv_mul_cancel₀ hq.ne']
 
+/-- A linear map taking the hyperboloid into itself also takes the future cone into itself. -/
+theorem mapsTo_futureCone_of_mapsTo_hyperboloid (L : (ℝ × E) →ₗ[ℝ] ℝ × E)
+    (hL : MapsTo L (hyperboloid E) (hyperboloid E)) : MapsTo L (futureCone E) (futureCone E) := by
+  intro v hv
+  have hc : 0 < (√(minkowskiNormSq v))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (minkowskiNormSq_pos hv))
+  have h := hyperboloid_subset_futureCone (hL (hyperboloidNormalize_mem hv))
+  rw [hyperboloidNormalize_def, map_smul] at h
+  simpa only [mem_futureCone, Prod.smul_fst, Prod.smul_snd, norm_smul_of_nonneg hc.le,
+    smul_eq_mul, mul_lt_mul_iff_right₀ hc] using h
+
 @[simp]
 lemma hyperboloidNormalize_of_mem {v : ℝ × E} (hv : v ∈ hyperboloid E) :
     hyperboloidNormalize v = v := by

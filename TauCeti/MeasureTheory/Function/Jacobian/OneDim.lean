@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -220,30 +220,16 @@ theorem setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add (q : ℝ) (J 
   -- the substitution is injective where `r² + q > 0`, that is, on `(√(-q), ∞)`
   have hpos {r : ℝ} (hr : r ∈ Ioi √(-q)) : 0 < r ^ 2 + q := by
     linarith [(Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hr)).1 hr]
-  have himage : (fun r : ℝ ↦ √(r ^ 2 + q)) '' Ioi √(-q) = Ioi √q := by
-    ext t
-    constructor
-    · rintro ⟨r, hr, rfl⟩
-      have hr0 : 0 < r := (Real.sqrt_nonneg _).trans_lt hr
-      exact Real.sqrt_lt_sqrt_iff_of_pos (hpos hr) |>.2 (by linarith [pow_pos hr0 2])
-    · intro ht
-      have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
-      have hq : q < t ^ 2 := (Real.sqrt_lt' ht0).1 ht
-      refine ⟨√(t ^ 2 - q), Real.sqrt_lt_sqrt_iff_of_pos (sub_pos.2 hq) |>.2
-        (by linarith [pow_pos ht0 2]), ?_⟩
-      simp only [Real.sq_sqrt (sub_pos.2 hq).le, sub_add_cancel, Real.sqrt_sq ht0.le]
   -- the integrand on the right vanishes on the rest of `(0, ∞)`
   have hzero : ∫⁻ r in Ioi 0 \ Ioi √(-q), ENNReal.ofReal (r / √(r ^ 2 + q)) * J √(r ^ 2 + q) = 0 :=
     setLIntegral_eq_zero (measurableSet_Ioi.diff measurableSet_Ioi) fun r hr ↦ by
       have h : r ^ 2 + q ≤ 0 := by linarith [(Real.le_sqrt' hr.1).1 (not_lt.1 hr.2)]
       simp [Real.sqrt_eq_zero_of_nonpos h]
   rw [← lintegral_inter_add_sdiff _ (Ioi 0) (measurableSet_Ioi (a := √(-q))), hzero, add_zero,
-    inter_eq_right.2 (Ioi_subset_Ioi (Real.sqrt_nonneg _)), ← himage]
+    inter_eq_right.2 (Ioi_subset_Ioi (Real.sqrt_nonneg _)), ← Real.image_sqrt_sq_add_Ioi q]
   refine lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
     (fun r hr ↦ ?_) (fun r hr s _ hrs ↦ ?_) J
-  · have h := ((hasDerivAt_pow 2 r).add_const q).sqrt (hpos hr).ne'
-    refine (h.congr_deriv ?_).hasDerivWithinAt
-    rw [Nat.cast_ofNat, pow_one, mul_div_mul_left _ _ two_ne_zero]
+  · exact (Real.hasDerivAt_sqrt_sq_add r (hpos hr).ne').hasDerivWithinAt
   · have hr0 : 0 ≤ r := (Real.sqrt_nonneg _).trans (mem_Ioi.1 hr).le
     exact Real.sqrt_le_sqrt (by gcongr)
 

@@ -292,18 +292,28 @@ theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
 
+/-- For every real `q`, the map `r ↦ √(r² + q)` sends `(√(-q), ∞)` onto `(√q, ∞)`. -/
+theorem image_sqrt_sq_add_Ioi (q : ℝ) :
+    (fun r : ℝ ↦ √(r ^ 2 + q)) '' Set.Ioi √(-q) = Set.Ioi √q := by
+  have hpos {r : ℝ} (hr : r ∈ Set.Ioi √(-q)) : 0 < r ^ 2 + q := by
+    linarith [(Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hr)).1 hr]
+  ext t
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    have hr0 : 0 < r := (Real.sqrt_nonneg _).trans_lt hr
+    exact Real.sqrt_lt_sqrt_iff_of_pos (hpos hr) |>.2 (by linarith [pow_pos hr0 2])
+  · intro ht
+    have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
+    have hq : q < t ^ 2 := (Real.sqrt_lt' ht0).1 ht
+    refine ⟨√(t ^ 2 - q), Real.sqrt_lt_sqrt_iff_of_pos (sub_pos.2 hq) |>.2
+      (by linarith [pow_pos ht0 2]), ?_⟩
+    simp only [Real.sq_sqrt (sub_pos.2 hq).le, sub_add_cancel, Real.sqrt_sq ht0.le]
+
 /-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
 theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
     (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
-  ext r
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
-  · intro hr
-    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
-    refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
-    dsimp only
-    rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
+  have h := image_sqrt_sq_add_Ioi (x ^ 2)
+  rwa [sqrt_eq_zero_of_nonpos (neg_nonpos.mpr (sq_nonneg x)), sqrt_sq_eq_abs] at h
 
 open Asymptotics Filter in
 /-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends

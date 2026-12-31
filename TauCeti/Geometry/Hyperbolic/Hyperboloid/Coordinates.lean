@@ -49,6 +49,10 @@ this transported form and hyperboloid.
 * `TauCeti.RealHyperbolic.one_le_lorentz`, `lorentz_eq_one_iff`: `[x, y] ≥ 1` on `ℍⁿ`, with
   equality only at `x = y`.
 * `TauCeti.RealHyperbolic.hyperboloidEquiv`: `ℍⁿ ≃ TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))`.
+* The global chart `hyperboloidChart` sends `y` to `(√(1 + |y|²), y)`. It is a closed embedding
+  with range `ℍⁿ` (`isClosedEmbedding_hyperboloidChart`, `range_hyperboloidChart`).
+* The open future cone `cone` is characterized by `mem_cone` and invariant under `SO₀(n, 1)`
+  (`preimage_cone`). The chart and cone support the construction of invariant volume.
 
 ## Implementation notes
 
@@ -117,6 +121,14 @@ theorem lorentz_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     lorentz x y = x 0 * y 0 - ∑ i : Fin n, x i.succ * y i.succ := by
   simp [lorentz_eq_fst_mul_fst_sub_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
     mul_comm]
+
+/-- The Lorentz pairing of continuous vector-valued functions is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.lorentz {α : Type*} [TopologicalSpace α] {n : ℕ}
+    {f g : α → Fin (n + 1) → ℝ} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun a ↦ TauCeti.RealHyperbolic.lorentz (f a) (g a) := by
+  simp only [lorentz_def]
+  fun_prop
 
 /-- The Lorentz form is symmetric. -/
 theorem lorentz_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) : lorentz x y = lorentz y x := by
@@ -603,27 +615,43 @@ theorem isClosedEmbedding_hyperboloidChart (n : ℕ) : IsClosedEmbedding (hyperb
 noncomputable def cone (n : ℕ) : Set (Fin (n + 1) → ℝ) :=
   coordEquiv n ⁻¹' futureCone (EuclideanSpace ℝ (Fin n))
 
-/-- The spatial norm of a point in the future cone is less than its time coordinate. -/
+/-- Coordinate cone membership is membership in the future cone under `coordEquiv`. -/
+theorem mem_cone_iff_coordEquiv_mem {x : Fin (n + 1) → ℝ} :
+    x ∈ cone n ↔ coordEquiv n x ∈ futureCone (EuclideanSpace ℝ (Fin n)) := by
+  rw [cone, mem_preimage]
+
+/-- A point lies in the future cone iff its spatial norm is less than its time coordinate. -/
+@[simp]
 theorem mem_cone {x : Fin (n + 1) → ℝ} :
     x ∈ cone n ↔ √(∑ i : Fin n, x i.succ ^ 2) < x 0 := by
-  simp only [cone, mem_preimage, mem_futureCone, coordEquiv_apply, EuclideanSpace.norm_eq,
+  simp only [mem_cone_iff_coordEquiv_mem, mem_futureCone, coordEquiv_apply, EuclideanSpace.norm_eq,
     Real.norm_eq_abs, sq_abs]
 
-/-- `SO₀(n, 1)` maps the cone into itself, since it maps `ℍⁿ` into itself and is linear. -/
+/-- The hyperboloid lies in the open future cone. -/
+theorem hyperboloid_subset_cone (n : ℕ) : hyperboloid n ⊆ cone n :=
+  fun _ hx ↦ mem_cone_iff_coordEquiv_mem.2
+    (hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.1 hx))
+
+/-- The future cone is open in the ambient coordinate space. -/
+theorem isOpen_cone (n : ℕ) : IsOpen (cone n) := by
+  rw [show cone n = {x | √(∑ i : Fin n, x i.succ ^ 2) < x 0} from Set.ext fun _ ↦ mem_cone]
+  exact isOpen_lt (by fun_prop) (by fun_prop)
+
+/-- `SO₀(n, 1)` maps the future cone into itself. -/
 theorem mulVec_mem_cone (g : lorentzGroup n) {x : Fin (n + 1) → ℝ} (hx : x ∈ cone n) :
     (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x ∈ cone n := by
-  have hc : 0 < (√(minkowskiNormSq (coordEquiv n x)))⁻¹ :=
-    inv_pos.2 (Real.sqrt_pos.2 (minkowskiNormSq_pos hx))
-  have hN := hyperboloidNormalize_mem hx
-  rw [hyperboloidNormalize_def, ← map_smul, ← mem_hyperboloid_iff_coordEquiv_mem] at hN
-  have hg := hyperboloid_subset_futureCone
-    (mem_hyperboloid_iff_coordEquiv_mem.1 (mulVec_mem_hyperboloid g hN))
-  rw [Matrix.mulVec_smul, map_smul] at hg
-  apply mem_preimage.mpr
-  simpa only [mem_futureCone, Prod.smul_fst, Prod.smul_snd, norm_smul_of_nonneg hc.le,
-    smul_eq_mul, mul_lt_mul_iff_right₀ hc] using hg
+  rw [mem_cone_iff_coordEquiv_mem] at hx ⊢
+  let L := (coordEquiv n).toLinearMap ∘ₗ g.val.val.mulVecLin ∘ₗ (coordEquiv n).symm.toLinearMap
+  have hL : MapsTo L (TauCeti.hyperboloid _) (TauCeti.hyperboloid _) := by
+    intro v hv
+    apply mem_hyperboloid_iff_coordEquiv_mem.1
+    apply mulVec_mem_hyperboloid g
+    rwa [mem_hyperboloid_iff_coordEquiv_mem, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
+  simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    Matrix.mulVecLin_apply] using mapsTo_futureCone_of_mapsTo_hyperboloid L hL hx
 
-/-- The future cone is invariant under the Lorentz group. -/
+/-- The preimage of the future cone under an element of `SO₀(n, 1)` is the cone itself. -/
 theorem preimage_cone (g : lorentzGroup n) :
     (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' cone n = cone n := by
   refine Subset.antisymm (fun x hx ↦ ?_) fun _ ↦ mulVec_mem_cone g
