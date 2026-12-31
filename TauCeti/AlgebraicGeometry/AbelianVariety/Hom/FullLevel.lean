@@ -85,7 +85,7 @@ theorem exists_smul_div_eq_zpow [IsSepClosed Ω] (hn : (n : K) ≠ 0) (σ : Gal(
     fun x hx ↦ by
       -- `P` is an `n`-torsion point, so `σ` fixes `P` and its image under `f`.
       let P : (A.baseChange Ω).Points Ω := .ofMul x
-      have hP : n • P = 0 := hx
+      have hP : n • P = 0 := by rw [← ofMul_zpow, hx, ofMul_one]
       have hP' : Points.baseChangeEquiv A Ω Ω P ∈ AddSubgroup.torsionBy (A.Points Ω) n :=
         (Submodule.mem_torsionBy_iff n _).mpr (by rw [← map_zsmul, hP, map_zero])
       have hfP : Points.baseChangeEquiv B Ω Ω (Points.mapHom Ω f P) ∈
@@ -98,7 +98,7 @@ theorem exists_smul_div_eq_zpow [IsSepClosed Ω] (hn : (n : K) ≠ 0) (σ : Gal(
       have key' := congrArg Additive.toMul key
       rw [Points.toMul_mapHom, Points.toMul_mapHom] at key'
       rw [Hom.toOverHom_div, GrpObj.comp_div, div_eq_one]
-      exact key'
+      simpa only [P, toMul_ofMul] using key'
   exact ⟨h, by rw [← hh, mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id]⟩
 
 /-- **An automorphism that fixes the `n`-torsion points acts trivially on homomorphisms**, for
@@ -122,20 +122,28 @@ theorem smul_eq_self_of_forall_torsionBy [IsSepClosed Ω] (hn₃ : 3 ≤ |n|) (h
   rwa [Representation.ofMulDistribMulAction_apply_apply, one_apply_eq_self, toMul_ofMul,
     Additive.ofMul.apply_eq_iff_eq] at hf
 
-/-- The descent step: over a separable closure `Ω` of `K`, homomorphisms are defined over `K` if the
-`n`-torsion points of `A` and `B` are. -/
-private theorem exists_hom_baseChange_eq_of_isGalois [IsSepClosed Ω] [IsGalois K Ω]
+/-- The descent step: homomorphisms over the separable closure of `K` in `Ω` are defined over `K` if
+the `n`-torsion points of `A` and `B` are. -/
+private theorem exists_hom_baseChange_separableClosure_eq [IsSepClosed Ω]
     (hn₃ : 3 ≤ |n|) (hn : (n : K) ≠ 0)
     (hA : AddSubgroup.torsionBy (A.Points Ω) n ≤ (Points.map (Algebra.ofId K Ω)).range)
     (hB : AddSubgroup.torsionBy (B.Points Ω) n ≤ (Points.map (Algebra.ofId K Ω)).range)
-    (f : A.baseChange Ω ⟶ B.baseChange Ω) : ∃ g : A ⟶ B, Hom.baseChange g Ω = f := by
-  -- A point coming from `K` is fixed by every automorphism.
+    (f : A.baseChange (separableClosure K Ω) ⟶ B.baseChange (separableClosure K Ω)) :
+    ∃ g : A ⟶ B, Hom.baseChange g (separableClosure K Ω) = f := by
+  let F := separableClosure K Ω
+  have : IsSepClosed F := (separableClosure.isSepClosure K Ω).sep_closed
+  -- A torsion point over `F` comes from `K`, so it is fixed by every automorphism.
   have hfix {C : AbelianVariety K}
       (hC : AddSubgroup.torsionBy (C.Points Ω) n ≤ (Points.map (Algebra.ofId K Ω)).range)
-      (σ : Gal(Ω/K)) : ∀ P ∈ AddSubgroup.torsionBy (C.Points Ω) n,
+      (σ : Gal(F/K)) : ∀ P ∈ AddSubgroup.torsionBy (C.Points F) n,
         Points.map σ.toAlgHom P = P := by
     intro P hP
-    obtain ⟨Q, rfl⟩ := hC hP
+    obtain ⟨Q, hQ⟩ := hC (x := Points.map F.val P) (by
+      refine (Submodule.mem_torsionBy_iff n _).mpr ?_
+      rw [← map_zsmul, (Submodule.mem_torsionBy_iff n P).mp hP, map_zero])
+    obtain rfl : Points.map (Algebra.ofId K F) Q = P := Points.map_injective F.val (by
+      rw [← hQ, Points.map_map]
+      exact Points.map_congr (fun _ ↦ rfl) Q)
     rw [Points.map_map]
     exact Points.map_congr (fun x ↦ σ.commutes x) Q
   exact exists_hom_baseChange_eq_iff.mpr fun σ ↦
@@ -153,25 +161,14 @@ theorem Hom.baseChange_bijective_of_torsionBy_le_range (Ω : Type u) [Field Ω] 
     (L : Type u) [Field L] [Algebra K L] :
     Function.Bijective fun f : A ⟶ B ↦ Hom.baseChange f L := by
   refine ⟨Hom.baseChange_injective A B L, fun f ↦ ?_⟩
-  -- The torsion points are also defined over `K` in the separable closure `F` of `K` in `Ω`.
+  -- Compare `L` and the separable closure `F` of `K` in `Ω` in an algebraic closure `M` of `L`.
   let F := separableClosure K Ω
-  have hs {C : AbelianVariety K}
-      (hC : AddSubgroup.torsionBy (C.Points Ω) n ≤ (Points.map (Algebra.ofId K Ω)).range) :
-      AddSubgroup.torsionBy (C.Points F) n ≤ (Points.map (Algebra.ofId K F)).range := by
-    intro P hP
-    obtain ⟨Q, hQ⟩ := hC (x := Points.map F.val P) (by
-      refine (Submodule.mem_torsionBy_iff n _).mpr ?_
-      rw [← map_zsmul, (Submodule.mem_torsionBy_iff n P).mp hP, map_zero])
-    refine ⟨Q, Points.map_injective F.val ?_⟩
-    rw [← hQ, Points.map_map]
-    exact Points.map_congr (fun _ ↦ rfl) Q
-  -- Compare `L` and `F` in an algebraic closure `M` of `L`.
   let M := AlgebraicClosure L
   let j : L →ₐ[K] M := IsScalarTower.toAlgHom K L M
   let τ : F →ₐ[K] M := IsAlgClosed.lift
   have : IsSepClosed F := (separableClosure.isSepClosure K Ω).sep_closed
   obtain ⟨g', hg'⟩ := (homMapField_bijective_of_geometricallyConnected τ).2 (homMapField j f)
-  obtain ⟨g, rfl⟩ := exists_hom_baseChange_eq_of_isGalois hn₃ hn (hs hA) (hs hB) g'
+  obtain ⟨g, rfl⟩ := exists_hom_baseChange_separableClosure_eq hn₃ hn hA hB g'
   exact ⟨g, homMapField_injective j (by
     rw [← hg', homMapField_baseChange, homMapField_baseChange])⟩
 
@@ -199,6 +196,8 @@ theorem homMapField_bijective_of_divisionField_le (hn₃ : 3 ≤ |n|) (hn : (n :
       (Points.baseChangeEquiv C E (SeparableClosure K)).injective ?_⟩
     rw [Points.baseChangeEquiv_map, AddEquiv.apply_symm_apply, ← hQ]
     exact Points.map_congr (fun _ ↦ rfl) Q
+  have hτ : IsScalarTower.toAlgHom K E L = τ := AlgHom.ext fun _ ↦ rfl
+  rw [← hτ]
   exact homMapField_toAlgHom_bijective_iff.mpr <|
     Hom.baseChange_bijective_of_torsionBy_le_range (SeparableClosure K) hn₃
       (by simpa using (map_ne_zero (algebraMap K E)).mpr hn) (hE hA) (hE hB) L

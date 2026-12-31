@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.AbelianScheme.InfinitesimalRigidity
 import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
-import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.CategoryTheory.EffectiveEpi.GrpObj
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -94,15 +94,14 @@ variable {K : Type u} [Field K] {A B : AbelianScheme (Spec (.of K))} {T : Scheme
 
 variable (p : T ⟶ Spec (.of K))
 
-/-- The pointwise criterion for descent from a nonempty quasi-compact scheme. The two hypotheses are
-removed in `AbelianScheme.exists_baseChangeFunctor_map_eq_iff_forall`. -/
-private theorem exists_baseChangeFunctor_map_eq_of_quasiCompact [Surjective p] [QuasiCompact p]
-    (f : A.baseChange p ⟶ B.baseChange p)
-    (h : ∀ (k : Type u) [Field k] (x y : Spec (.of k) ⟶ T) (hxy : x ≫ p = y ≫ p),
+/-- The pointwise criterion for descent from the spectrum of a residue field. The general
+case is `AbelianScheme.exists_baseChangeFunctor_map_eq_iff_forall`. -/
+private theorem exists_baseChangeFunctor_map_eq_of_residueField {t : T}
+    (p : Spec (T.residueField t) ⟶ Spec (.of K)) (f : A.baseChange p ⟶ B.baseChange p)
+    (h : ∀ (k : Type u) [Field k] (x y : Spec (.of k) ⟶ Spec (T.residueField t))
+      (hxy : x ≫ p = y ≫ p),
       baseChangeHomOfComp f x rfl rfl = baseChangeHomOfComp f y hxy.symm hxy.symm) :
     ∃ g : A ⟶ B, (baseChangeFunctor p).map g = f := by
-  have {Z : Scheme.{u}} (q : Z ⟶ Spec (.of K)) : EffectiveEpi (pullback.fst q p) :=
-    Scheme.effectiveEpi_of_isPullback_of_flat (.of_hasPullback q p)
   refine (exists_baseChangeFunctor_map_eq_iff p f).mpr <|
     eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
       (fun V ↦ isIso_app_baseChange_toOver_hom A (pullback.fst p p ≫ p) V.val) _ _
@@ -130,7 +129,7 @@ theorem exists_baseChangeFunctor_map_eq_iff_forall (f : A.baseChange p ⟶ B.bas
       eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hT _ _ isEmptyElim⟩
   -- Otherwise descend the restriction of `f` to a point `t` of `T`.
   let i := T.fromSpecResidueField t
-  obtain ⟨g, hg⟩ := exists_baseChangeFunctor_map_eq_of_quasiCompact (i ≫ p)
+  obtain ⟨g, hg⟩ := exists_baseChangeFunctor_map_eq_of_residueField (i ≫ p)
     (baseChangeHomOfComp f i rfl rfl) fun k _ x y hxy ↦ by
       rw [baseChangeHomOfComp_baseChangeHomOfComp, baseChangeHomOfComp_baseChangeHomOfComp]
       exact h k (x ≫ i) (y ≫ i) (by simpa using hxy)

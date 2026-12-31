@@ -146,7 +146,9 @@ theorem homMapField_bijective_of_geometricallyConnected (τ : L →ₐ[K] M)
     Function.Bijective (homMapField τ : (A.baseChange L ⟶ B.baseChange L) → _) := by
   let := τ.toRingHom.toAlgebra
   have : IsScalarTower K L M := .of_algHom τ
+  have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun _ ↦ rfl
   have : GeometricallyConnected (Spec.map (CommRingCat.ofHom (algebraMap L M))) := ‹_›
+  rw [← hτ]
   exact homMapField_toAlgHom_bijective_iff.mpr Hom.baseChange_bijective_of_geometricallyConnected
 
 variable (A B L) in
@@ -155,12 +157,15 @@ arbitrary field extension `L / K`. -/
 theorem homMapField_val_separableClosure_bijective :
     Function.Bijective (homMapField (separableClosure K L).val :
       (A.baseChange (separableClosure K L) ⟶ B.baseChange (separableClosure K L)) →
-        (A.baseChange L ⟶ B.baseChange L)) :=
+        (A.baseChange L ⟶ B.baseChange L)) := by
   have : GeometricallyIrreducible
       (Spec.map (CommRingCat.ofHom (algebraMap (separableClosure K L) L))) :=
     geometricallyIrreducible_Spec_of_separableClosure_eq_bot
       (separableClosure.separableClosure_eq_bot K L)
-  homMapField_toAlgHom_bijective_iff.mpr Hom.baseChange_bijective_of_geometricallyConnected
+  have hval : IsScalarTower.toAlgHom K (separableClosure K L) L = (separableClosure K L).val :=
+    AlgHom.ext fun _ ↦ rfl
+  rw [← hval]
+  exact homMapField_toAlgHom_bijective_iff.mpr Hom.baseChange_bijective_of_geometricallyConnected
 
 /-- The transports of `f` depend only on the restriction of the maps `L → M` to a finitely generated
 extension of `K` in `L`. This is improved in
