@@ -33,8 +33,10 @@ operator.
   entire.
 * *The spectrum.* Consequently `λ` lies in the spectrum if and only if one of the two power series
   solutions is entire, if and only if one of the eigenvalue functions `F_0(λ, γ²)`, `F_1(λ, γ²)`
-  vanishes. The two series are never entire at the same time, and at a point of the spectrum every
-  entire solution is a multiple of the entire one.
+  vanishes. Since `F_0` and `F_1` have no common zero
+  (`TauCeti.factorEigenvalueFunction_zero_ne_zero_or_one_ne_zero`), the two series are never entire
+  at the same time, and at a point of the spectrum every entire solution is a multiple of the
+  entire one.
 
 ## Main definitions
 
@@ -226,13 +228,6 @@ private theorem factorSeries_ode_of_differentiable (hf : Differentiable ℂ (fac
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 :=
   AnalyticOnNhd.spheroidal_factor_equation_of_eventually (fun z _ ↦ hf.analyticAt z)
     isPreconnected_univ (mem_univ 0) (eventually_factorSeries_ode m lam c2 j) (mem_univ z)
-
-variable (m lam c2) in
-/-- **The two power series solutions are never both entire.** -/
-theorem not_differentiable_factorSeries_zero_and_one :
-    ¬(Differentiable ℂ (factorSeries m lam c2 0) ∧ Differentiable ℂ (factorSeries m lam c2 1)) := by
-  rw [← factorEigenvalueFunction_eq_zero_iff, ← factorEigenvalueFunction_eq_zero_iff, not_and_or]
-  exact factorEigenvalueFunction_zero_ne_zero_or_one_ne_zero m lam c2
 
 /-- **Simplicity.** If the power series solution of parity `j ∈ {0, 1}` is entire, then every
 entire solution of the factor equation is a constant multiple of it. -/
