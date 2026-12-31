@@ -182,6 +182,16 @@ theorem componentHomeomorphPSL_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdele
       Quotient.mk (levelSetoid U) (z, rep c) := by
   simp [componentHomeomorphPSL]
 
+/-- The inverse of `componentHomeomorphPSL` sends the class of `(z, rep c)` to the orbit of `z` in
+the component `c`. -/
+@[simp]
+theorem componentHomeomorphPSL_symm_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) (c : Components U) (z : ℍ) :
+    (componentHomeomorphPSL hU rep hrep).symm (Quotient.mk (levelSetoid U) (z, rep c)) =
+      ⟨c, Quotient.mk _ z⟩ := by
+  rw [Homeomorph.symm_apply_eq, componentHomeomorphPSL_mk]
+
 /-- On the component `c`, `componentHomeomorphPSL` is the map `componentMapPSL U (rep c)`. -/
 theorem componentHomeomorphPSL_comp_sigmaMk
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
@@ -634,6 +644,19 @@ theorem adelicComponentBiholomorph_symm_apply (q : AdelicQuotient U) :
   let := adelicQuotientChartedSpace hU hU'
   rw [Homeomorph.eq_symm_apply, ← adelicQuotientHomeomorph_adelicComponentBiholomorph hU hU',
     Diffeomorph.apply_symm_apply]
+
+/-- The inverse of `componentHomeomorphPSL` followed by `adelicComponentBiholomorph` is the inverse
+of `adelicQuotientHomeomorph`. -/
+@[simp]
+theorem adelicComponentBiholomorph_componentHomeomorphPSL_symm (p : LevelSpace U) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    adelicComponentBiholomorph hU hU' hrep ((componentHomeomorphPSL hU' rep hrep).symm p) =
+      (adelicQuotientHomeomorph U).symm p := by
+  let := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  let := adelicQuotientChartedSpace hU hU'
+  rw [Homeomorph.eq_symm_apply, adelicQuotientHomeomorph_adelicComponentBiholomorph,
+    Homeomorph.apply_symm_apply]
 
 /-- `adelicComponentBiholomorph` sends the orbit of `z = x + i y` in the component `c` to the class
 of `(!![y, x; 0, 1], rep c)`. -/
