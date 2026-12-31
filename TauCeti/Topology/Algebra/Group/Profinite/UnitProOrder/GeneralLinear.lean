@@ -24,8 +24,9 @@ a semiring `A`, the group `GL m F` has arbitrarily small compact open subgroups 
 invertible in `A`. So there are Haar measures on `GL m F` with values in `A`.
 
 The reason is that `GL m F` has a compact open subgroup that is pro-`p`, for the prime `p` dividing
-`q` (`TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`). The finite quotients of this
-subgroup and of its open subgroups have orders that are powers of `p`.
+`q` (`TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`). So this subgroup has invertible
+pro-order, and one such subgroup is enough
+(`TauCeti.HasUnitProOrder.hasCofinalUnitProOrder_of_isCompact`).
 
 ## Main results
 
@@ -55,9 +56,7 @@ theorem hasCofinalUnitProOrder_generalLinearGroup (hq : IsUnit (Nat.card 𝓀[F]
   -- A compact open subgroup that is pro-`p`, for the prime `p` dividing `q`.
   obtain ⟨U, hUc, hU⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F m (ringChar 𝓀[F])
   have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
-  have : IsTopologicalGroup U := inferInstanceAs (IsTopologicalGroup U.toSubgroup)
-  have : TotallyDisconnectedSpace U := inferInstanceAs (TotallyDisconnectedSpace U.toSubgroup)
-  exact U.hasCofinalUnitProOrder_iff.1 <|
-    (hU.hasUnitProOrder (hq.natCast_of_dvd (ringChar_dvd_natCard _))).hasCofinalUnitProOrder
+  exact (hU.hasUnitProOrder
+    (hq.natCast_of_dvd (ringChar_dvd_natCard _))).hasCofinalUnitProOrder_of_isCompact hUc
 
 end TauCeti
