@@ -13,8 +13,9 @@ public import TauCeti.Topology.Algebra.Module.Bounded
 
 The theorem `Topology.IsStrictMap.eventually_pow_smul_homology_eq_zero` compares a short
 complex with a strict linear map. The image of each cycle lies in the range of the map.
-Bounded lifting puts the scaled cycles in the image of the first comparison. Injectivity
-of the second comparison then makes these scaled cycles boundaries.
+By bounded lifting, the images under `j` of scaled cycles lift through `f` to elements
+of `Set.range i`. Thus each such image lies in `f '' Set.range i`. Injectivity of `j`
+then makes the scaled cycles boundaries.
 
 ## References
 
