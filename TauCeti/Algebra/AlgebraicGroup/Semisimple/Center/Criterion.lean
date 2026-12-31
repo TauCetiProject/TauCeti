@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
+public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Center.Descent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
@@ -23,7 +24,9 @@ criterion distinguishes the semisimple part of reductive structure theory from c
 torus factors. No splitting or algebraic-closedness assumption is imposed on the field.
 
 For the converse, the geometric solvable radical of a reductive group is central. If the
-center is finite, the radical is finite as well; being smooth and connected, it is trivial.
+center is finite, the radical is finite as well; being smooth and connected, it is trivial. This
+last step is `TauCeti.semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange`,
+which does not need the group to be reductive.
 The proof uses the centrality theorem in `Solvable.Radical.Reductive` and the finite connected
 reduced group theorem in `Connected.Finite`. The forward implication is the finite-center
 theorem in `Semisimple.Center.Finite`.
@@ -43,27 +46,19 @@ universe u
 variable {k : Type u} [Field k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- A reductive affine group with finite scheme-theoretic center is semisimple, over an arbitrary
-ground field and in every characteristic. -/
-theorem reductiveCommHopfAlgProperty.semisimple_of_moduleFinite_centerCoordinate
-    (hH : reductiveCommHopfAlgProperty k H)
-    (hfinite : Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H.obj)) :
+/-- **A smooth connected group whose geometric solvable radical is finite is semisimple.** Being
+smooth and connected, a finite radical is trivial. -/
+theorem semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange
+    (hsmooth : Algebra.Smooth k H) (hconn : geometricallyConnectedCommHopfAlgProperty k H.obj)
+    (hfinite : Module.Finite (AlgebraicClosure k) (FiniteTypeCommHopfAlgCat.solvableRadical
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H))) :
     semisimpleCommHopfAlgProperty k H := by
   rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation]
-  refine ⟨hH.smooth, hH.geometricallyConnected, ?_⟩
+  refine ⟨hsmooth, hconn, ?_⟩
   let K := AlgebraicClosure k
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   let R := FiniteTypeCommHopfAlgCat.solvableRadical G
   let I := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G
-  have hG := hH.baseChange (K := AlgebraicClosure k)
-  have hcentral : CommHopfAlgCat.centerDefiningIdeal G.obj ≤ I :=
-    (CommHopfAlgCat.centerDefiningIdeal_le_iff G.obj I).mpr
-      hG.isCentral_solvableRadicalDefiningIdeal
-  let f := CommHopfAlgCat.quotientMapOfLe G.obj hcentral
-  let _ : Module.Finite K (CommHopfAlgCat.centerCoordinateHopfAlgebra G.obj) :=
-    (CommHopfAlgCat.moduleFinite_centerCoordinate_baseChange_iff H.obj).mpr hfinite
-  let _ : Module.Finite K R := Module.Finite.of_surjective f.hom.toAlgHom.toLinearMap
-    (CommHopfAlgCat.quotientMapOfLe_surjective G.obj hcentral)
   have hR := FiniteTypeCommHopfAlgCat.isSolvableRadicalCandidate_solvableRadicalDefiningIdeal G
   let _ : Algebra.Smooth K R := hR.smooth
   let _ : IsReduced R := isReduced_of_smooth K R
@@ -78,6 +73,25 @@ theorem reductiveCommHopfAlgProperty.semisimple_of_moduleFinite_centerCoordinate
     exact (HopfIdeal.mem_augmentation K G).mp hx
   rw [htrivial, HopfIdeal.mem_bot] at hxR
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj I x).mp hxR
+
+/-- A reductive affine group with finite scheme-theoretic center is semisimple, over an arbitrary
+ground field and in every characteristic. -/
+theorem reductiveCommHopfAlgProperty.semisimple_of_moduleFinite_centerCoordinate
+    (hH : reductiveCommHopfAlgProperty k H)
+    (hfinite : Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H.obj)) :
+    semisimpleCommHopfAlgProperty k H := by
+  let G := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H
+  -- The radical of `G` is central, so its coordinate ring is a quotient of that of the center.
+  have hcentral : CommHopfAlgCat.centerDefiningIdeal G.obj ≤
+      FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G :=
+    (CommHopfAlgCat.centerDefiningIdeal_le_iff G.obj _).mpr
+      (hH.baseChange (K := AlgebraicClosure k)).isCentral_solvableRadicalDefiningIdeal
+  have := (CommHopfAlgCat.moduleFinite_centerCoordinate_baseChange_iff
+    (K := AlgebraicClosure k) H.obj).mpr hfinite
+  exact semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange hH.smooth
+    hH.geometricallyConnected <| Module.Finite.of_surjective
+      (CommHopfAlgCat.quotientMapOfLe G.obj hcentral).hom.toAlgHom.toLinearMap
+      (CommHopfAlgCat.quotientMapOfLe_surjective G.obj hcentral)
 
 /-- Semisimplicity is equivalent to reductivity together with finiteness of the full
 scheme-theoretic center, in every characteristic. -/

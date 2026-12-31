@@ -22,6 +22,8 @@ injective on one side exactly when it is injective on the other.
   multiplicative equivalence preserves and reflects finite order.
 * `MulEquiv.isMulTorsionFree_iff` and its additive form `AddEquiv.isAddTorsionFree_iff`: one side
   of an equivalence is torsion-free exactly when the other is.
+* `isMulTorsionFree_multiplicative_iff`: an additive monoid is torsion-free exactly when it is
+  torsion-free written multiplicatively.
 -/
 
 public section
@@ -58,5 +60,12 @@ theorem isMulTorsionFree_iff {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N) 
     fun _ ↦ e.injective.isMulTorsionFree e.toMonoidHom⟩
 
 end MulEquiv
+
+/-- An additive monoid is torsion-free exactly when it is torsion-free written multiplicatively. -/
+@[simp]
+theorem isMulTorsionFree_multiplicative_iff {M : Type*} [AddMonoid M] :
+    IsMulTorsionFree (Multiplicative M) ↔ IsAddTorsionFree M :=
+  ⟨fun _ ↦ (AddEquiv.additiveMultiplicative M).isAddTorsionFree_iff.mp
+    (inferInstanceAs (IsAddTorsionFree (Additive (Multiplicative M)))), fun _ ↦ inferInstance⟩
 
 end

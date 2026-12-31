@@ -104,6 +104,9 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 * `RootPairing.finite_quotient_corootSpan_map_of_finite`: for a root datum with finitely many roots,
   the coroot lattice has finite index in the coweight lattice, without spanning hypotheses.
 * `RootPairing.toDualRootSpan_bijective`: if the roots span, the restriction map is bijective.
+* `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`: the root lattice has finite
+  index in the character lattice exactly when the coroot lattice has finite index in the
+  cocharacter lattice;
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:
   for a root datum with finitely many roots spanning the character lattice, the coroot lattice has
   finite index in the cocharacter lattice.
@@ -306,6 +309,30 @@ theorem finiteIndex_toAddSubgroup_corootSpan {M N : Type*} [AddCommGroup M] [Add
     (P.corootSpan ℤ).toAddSubgroup.FiniteIndex :=
   have : Finite (N ⧸ (P.corootSpan ℤ).toAddSubgroup) := P.finite_quotient_corootSpan hP
   AddSubgroup.finiteIndex_of_finite_quotient
+
+/-- One direction of `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`. The
+other is this one for `P.flip`. -/
+private theorem finite_quotient_corootSpan_of_finite_quotient_rootSpan {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Finite ι] (P : RootPairing ι ℤ M N)
+    (h : Finite (M ⧸ P.rootSpan ℤ)) : Finite (N ⧸ P.corootSpan ℤ) := by
+  have := Fintype.ofFinite ι
+  have : Module.Finite ℤ M := .of_submodule_quotient (P.rootSpan ℤ)
+  have : IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  let e : N ≃ₗ[ℤ] Dual ℤ M := P.flip.toLinearMap.toPerfPair
+  have : Module.Free ℤ N := .of_equiv e.symm
+  have : Module.Finite ℤ N := .equiv e.symm
+  rw [Submodule.finiteQuotient_iff] at h ⊢
+  rw [P.finrank_corootSpan_eq', h, e.finrank_eq, Module.finrank_linearMap_self]
+
+/-- **The root lattice has finite index in the character lattice exactly when the coroot lattice has
+finite index in the cocharacter lattice**, for a root datum with finitely many roots. The two
+lattices have the same rank, and if one of the indices is finite, then the character and cocharacter
+lattices are finitely generated and have the same rank. -/
+theorem finite_quotient_rootSpan_iff_finite_quotient_corootSpan {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] [Finite ι] (P : RootPairing ι ℤ M N) :
+    Finite (M ⧸ P.rootSpan ℤ) ↔ Finite (N ⧸ P.corootSpan ℤ) :=
+  ⟨P.finite_quotient_corootSpan_of_finite_quotient_rootSpan,
+    P.flip.finite_quotient_corootSpan_of_finite_quotient_rootSpan⟩
 
 /-! ### The coweight lattice inside the coweight space -/
 
