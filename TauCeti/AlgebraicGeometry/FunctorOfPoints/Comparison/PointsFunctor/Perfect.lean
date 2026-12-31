@@ -169,6 +169,8 @@ theorem isIso_perfectPointsFunctor_map_specMap_quotientMk :
   exact ⟨Over.homMk (Spec.map (CommRingCat.ofHom ρ)) <|
     (Spec.map_comp _ _).symm.trans (congrArg Spec.map h).symm, Over.mkIdTerminal.hom_ext _ _⟩
 
+open MonoidalCategory CartesianMonoidalCategory in
+attribute [local instance] Over.cartesianMonoidalCategory in
 variable (p) in
 /-- **Points over perfect algebras only see the locus `p = 0`.** Every scheme `X` over `R` has a
 closed subscheme on which `p = 0` with the same points over perfect `R`-algebras, namely the
@@ -178,28 +180,22 @@ theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
     ∃ (X₀ : Over (Spec (CommRingCat.of R))) (i : X₀ ⟶ X), IsClosedImmersion i.left ∧
       (p : Γ(X₀.left, ⊤)) = 0 ∧ IsIso ((perfectPointsFunctor p R).map i) := by
   let I : Ideal R := Ideal.span {(p : R)}
-  have hI : (p : R ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   have hS : (p : Γ(Spec (.of (R ⧸ I)), ⊤)) = 0 := by
     rw [← map_natCast (Scheme.ΓSpecIso (.of (R ⧸ I))).inv.hom]
-    exact (congrArg _ hI).trans (map_zero _)
+    exact (congrArg _ (Ideal.Quotient.natCast_singleton_self p)).trans (map_zero _)
   let j : Spec (.of (R ⧸ I)) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
   have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
-  let i : Over.mk (Limits.pullback.fst X.hom j ≫ X.hom) ⟶ X :=
-    Over.homMk (Limits.pullback.fst X.hom j) rfl
-  have hi : IsClosedImmersion i.left :=
-    inferInstanceAs (IsClosedImmersion (Limits.pullback.fst X.hom j))
-  have := Over.mono_of_mono_left i
-  refine ⟨_, i, hi, Scheme.natCast_eq_zero_of_hom (Limits.pullback.snd X.hom j) hS, ?_⟩
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
-    ⟨(mono_iff_injective _).1 inferInstance, fun y ↦ ?_⟩
-  -- The structure map of `Spec A` factors through `Spec (R ⧸ p)`.
+  refine ⟨X ⊗ Over.mk j, fst X (Over.mk j), ?_,
+    Scheme.natCast_eq_zero_of_hom (snd X (Over.mk j)).left hS, ?_⟩
+  · rw [Over.fst_left]
+    exact inferInstanceAs (IsClosedImmersion (Limits.pullback.fst X.hom j))
+  -- The projection is the base change of `Spec (R ⧸ p) ⟶ Spec R`, an isomorphism on points.
+  have h : IsPullback (fst X (Over.mk j)) (snd X (Over.mk j)) (Over.mkIdTerminal.from X)
+      (Over.mkIdTerminal.from (Over.mk j)) :=
+    .of_is_product' (tensorProductIsBinaryProduct X (Over.mk j)) Over.mkIdTerminal
   have := isIso_perfectPointsFunctor_map_specMap_quotientMk p R
-  obtain ⟨z, -⟩ := (ConcreteCategory.bijective_of_isIso (((perfectPointsFunctor p R).map
-    (Over.homMk j : Over.mk j ⟶ Over.mk (𝟙 _))).app A)).2 (Over.mkIdTerminal.from _)
-  have hz : Over.Hom.left y ≫ X.hom = Over.Hom.left z ≫ j := (Over.w y).trans (Over.w z).symm
-  exact ⟨Over.homMk (Limits.pullback.lift _ _ hz) <|
-    (Limits.pullback.lift_fst_assoc ..).trans (Over.w y), Over.OverMorphism.ext <|
-      (perfectPointsFunctor_map_app_apply_left i _).trans (Limits.pullback.lift_fst ..)⟩
+  rw [Over.mkIdTerminal.hom_ext (Over.homMk _) (Over.mkIdTerminal.from (Over.mk j))] at this
+  exact (h.map (perfectPointsFunctor p R)).isIso_fst_of_isIso
 
 end
 
