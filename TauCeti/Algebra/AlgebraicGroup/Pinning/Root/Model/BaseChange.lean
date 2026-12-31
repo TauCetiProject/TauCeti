@@ -179,6 +179,7 @@ theorem baseChange_simpleRootVector (i : b.support) :
 /-- **The embedding of the torus after base change.** For an `S`-algebra `A`, the point of the torus
 of `G_S` given by a homomorphism `t` on the weights is the point of the torus of `G` given by `t`,
 under the identification of the `A`-points of `G` and of `G_S`. -/
+@[simp]
 theorem baseChange_torusPoints {A : Type*} [CommSemiring A] [Algebra R A] [Algebra S A]
     [IsScalarTower R S A] (t : Multiplicative X →* Aˣ) :
     (M.baseChange S).torusPoints t =
@@ -235,8 +236,11 @@ variable {Q : Type*} [Monoid Q] {a : Q →* b.basedAut}
 /-- **Base change of a pinned action**: a lift of an action on the based root datum to pinned
 automorphisms of `G` gives a lift of the same action to pinned automorphisms of `G_S`. -/
 def PinnedAction.baseChange (L : M.PinnedAction a) : (M.baseChange S).PinnedAction a :=
-  .ofIsPinnedIso (CommHopfAlgCat.baseChangeAction S L.coordinate) fun q ↦
-    (L.isPinnedIso_coordinate q).baseChange S
+  .ofIsPinnedIso (CommHopfAlgCat.baseChangeAction S L.coordinate) fun q ↦ by
+    have h : (CommHopfAlgCat.baseChangeAction S L.coordinate q).asIso =
+        (CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso (L.coordinate q).asIso :=
+      Iso.ext (by simp)
+    exact h ▸ (L.isPinnedIso_coordinate q).baseChange S
 
 /-- The base change of a lift acts on the coordinate ring by scalar extension. -/
 @[simp]

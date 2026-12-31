@@ -44,9 +44,15 @@ of rings with connected spectra. -/
 theorem weylGroup_le_weylGroup_baseChange (S : Type u) [CommRing S] [Algebra R S]
     [ConnectedSpace (PrimeSpectrum S)] (T : SplitMaximalTorus R H r) :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
-      BialgHom.weylGroup (T.baseChange S).coordinateMap.hom (T.baseChange S).surjective :=
-  fun _ hw ↦ BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange S).surjective
-    (.refl _) (fun x ↦ (T.baseChange_coordinateMap_hom_one_tmul S x).trans
-      (DFunLike.congr_fun MonoidAlgebra.domCongr_refl _).symm) hw
+      BialgHom.weylGroup (T.baseChange S).coordinateMap.hom (T.baseChange S).surjective := by
+  intro w hw
+  have h := BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange S).surjective
+    (.refl _) (fun x ↦ by
+      rw [baseChange_coordinateMap_hom_one_tmul, MonoidAlgebra.domCongr_refl, AlgEquiv.coe_refl,
+        id_eq]) hw
+  -- Conjugation by the identity of the characters is trivial.
+  have hw' : (MulEquiv.refl _).symm.trans (MulEquiv.trans w (MulEquiv.refl _)) = w :=
+    MulEquiv.ext fun x ↦ by simp
+  rwa [hw'] at h
 
 end TauCeti.SplitMaximalTorus
