@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
-import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 

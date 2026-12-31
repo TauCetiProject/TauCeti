@@ -79,12 +79,12 @@ section LocalField
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {n : ℕ} {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
 
-/-- **Harish-Chandra's theorem for `GLₙ(F)`, by coordinates.** Let `F` be a nonarchimedean local
-field and `ρ` a smooth representation of `GLₙ(F)`. Suppose that `V_N = 0` for the unipotent radical
-`N` of each maximal standard parabolic subgroup, the block upper triangular matrices with two blocks
-`{j | j < i}` and `{j | i ≤ j}` for some `i ≠ 0`. Then for every open subgroup `K` and every vector
-`v`, the vector `ρ(g) v` lies in the span of the vectors `k w - w` with `k ∈ K` for all `g` outside
-the product of a compact set and the centre. -/
+/-- **Forward implication of Harish-Chandra's theorem for `GLₙ(F)`, by coordinates.** Let `F` be a
+nonarchimedean local field and `ρ` a smooth representation of `GLₙ(F)`. Suppose that `V_N = 0` for
+the unipotent radical `N` of each maximal standard parabolic subgroup, the block upper triangular
+matrices with two blocks `{j | j < i}` and `{j | i ≤ j}` for some `i ≠ 0`. Then for every open
+subgroup `K` and every vector `v`, the vector `ρ(g) v` lies in the span of the vectors `k w - w`
+with `k ∈ K` for all `g` outside the product of a compact set and the centre. -/
 theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
     {ρ : Representation A (GL (Fin n) F) V} [IsSmooth ρ]
     (h : ∀ i : Fin n, 0 < (i : ℕ) → Coinvariants.ker
@@ -158,10 +158,10 @@ theorem IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top [IsQuasiCus
 
 variable [ValuativeRel F] [IsNonarchimedeanLocalField F]
 
-/-- **Harish-Chandra's theorem for `GLₙ`.** Let `F` be a nonarchimedean local field and `ρ` a
-quasi-cuspidal representation of `GLₙ(F)`. Then for every open subgroup `K` and every vector `v`,
-the vector `ρ(g) v` lies in the span of the vectors `k w - w` with `k ∈ K` for all `g` outside the
-product of a compact set and the centre. -/
+/-- **Forward implication of Harish-Chandra's theorem for `GLₙ`.** Let `F` be a nonarchimedean local
+field and `ρ` a quasi-cuspidal representation of `GLₙ(F)`. Then for every open subgroup `K` and
+every vector `v`, the vector `ρ(g) v` lies in the span of the vectors `k w - w` with `k ∈ K` for all
+`g` outside the product of a compact set and the centre. -/
 theorem IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear
     [IsQuasiCuspidal ρ]
     (K : OpenSubgroup

@@ -28,11 +28,11 @@ statement modulo the centre.
 
 ## References
 
-The proof is generalized from the original Tau Ceti proofs of
+The proof generalizes the Tau Ceti arguments for the averaged orbits of compact representations,
 `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` (a linear form
-equal to `1` on a maximal independent set of values) and
+equal to `1` on a maximal independent set) and
 `Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage` (the finitely many
-coordinates on the span), which now use it.
+coordinates on the span).
 -/
 
 public section
