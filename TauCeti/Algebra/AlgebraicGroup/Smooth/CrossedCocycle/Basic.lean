@@ -98,8 +98,8 @@ crossed cocycle with values in `G(B)` is the image of a crossed cocycle with val
 theorem exists_map_mapValue_eq_of_surjective (c : CrossedCocycle (pointsAction ρ B)) :
     ∃ c' : CrossedCocycle (pointsAction ρ A), c'.map _ (mapValue_pointsAction ρ f) = c :=
   have := isMulCommutative_ker_mapValue (H := H) hI
-  exists_map_eq_of_bijective_pow _ (bijective_pow_ker_mapValue hI hΓ)
-    (AlgHom.mapValue_surjective_of_formallySmooth hf ⟨2, hI⟩) c
+  exists_map_eq_of_bijective_pow _ (bijective_pow_ker_mapValue hI hΓ) c
+    fun γ ↦ AlgHom.mapValue_surjective_of_formallySmooth hf ⟨2, hI⟩ (c γ)
 
 /-- **Lifting of gauge transformations.** Let `f : A → B` be surjective with a kernel of square
 zero, and let the order of `Γ` be a unit in `A`. If `G` is formally smooth, then each point of
