@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Normed.Module.InfiniteSum
@@ -82,6 +83,7 @@ theorem AnalyticAt.clm_comp {𝕜 D E F G : Type*} [NontriviallyNormedField 𝕜
     AnalyticAt 𝕜 (fun z ↦ (g z).comp (f z)) x :=
   ((ContinuousLinearMap.compL 𝕜 E F G).analyticAt_bilinear _).comp (hg.prod hf)
 
+open scoped ContDiff in
 /-- The inverse of an analytic operator family with complete domain is analytic at
 each parameter where the operator is invertible. -/
 @[fun_prop]
@@ -89,19 +91,8 @@ theorem AnalyticAt.clm_inverse {𝕜 D E F : Type*} [NontriviallyNormedField �
     [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {x : D} {A : D → E →L[𝕜] F}
     (ha : AnalyticAt 𝕜 A x) (hu : (A x).IsInvertible) :
-    AnalyticAt 𝕜 (fun w ↦ (A w).inverse) x := by
-  obtain ⟨e, he⟩ := hu
-  let B := fun w ↦ (e.symm : F →L[𝕜] E).comp (A w)
-  have h : IsUnit (B x) := by
-    have heq : B x = 1 := by
-      simp only [B, ← he]
-      ext
-      simp
-    rw [heq]
-    exact isUnit_one
-  have hb : AnalyticAt 𝕜 B x := analyticAt_const.clm_comp ha
-  simp_rw [ContinuousLinearMap.inverse_eq_ringInverse e]
-  exact ((analyticOnNhd_inverse (B x) h).comp hb).clm_comp analyticAt_const
+    AnalyticAt 𝕜 (fun w ↦ (A w).inverse) x :=
+  (hu.contDiffAt_map_inverse (n := ω)).analyticAt.comp ha
 
 section Products
 
