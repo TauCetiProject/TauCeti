@@ -19,8 +19,8 @@ Nonnegative diagonal weights give a positive functional on matrices. Strictly po
 make this functional faithful on squares, including for rectangular matrices. These facts allow
 finite matrix representations with nonuniform weights to detect null vectors of trace forms.
 Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)` for `A ≠ 0`, and
-`Matrix.exists_pos_real_of_conjTranspose_mul_self_eq_smul` deduces that `c` is a positive real
-scalar whenever `xᴴ * x = c • f` with `x ≠ 0` and `f` idempotent. Similarly,
+`IsIdempotentElem.exists_pos_real_of_conjTranspose_mul_self_eq_smul` deduces that `c` is a positive
+real scalar whenever `xᴴ * x = c • f` with `x ≠ 0` and `f` idempotent. Similarly,
 `Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring. So the
 trace form `tr (X Y)` is positive definite on symmetric matrices
 (`Matrix.IsSymm.trace_mul_self_pos`) and negative definite on skew-symmetric ones
@@ -51,8 +51,8 @@ theorem trace_mul_conjTranspose_self_pos {R m n : Type*} [Ring R] [PartialOrder 
 open scoped ComplexOrder in
 /-- If `xᴴ * x = c • f` for a nonzero matrix `x` and an idempotent `f`, then `c` is a strictly
 positive real scalar. -/
-theorem exists_pos_real_of_conjTranspose_mul_self_eq_smul {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] {x : Matrix n m 𝕜} {f : Matrix m m 𝕜} {c : 𝕜}
+theorem _root_.IsIdempotentElem.exists_pos_real_of_conjTranspose_mul_self_eq_smul {𝕜 m n : Type*}
+    [RCLike 𝕜] [Fintype m] [Fintype n] {x : Matrix n m 𝕜} {f : Matrix m m 𝕜} {c : 𝕜}
     (hf : IsIdempotentElem f) (hx_ne : x ≠ 0) (h : xᴴ * x = c • f) :
     ∃ r : ℝ, 0 < r ∧ c = (r : 𝕜) := by
   classical

@@ -223,9 +223,11 @@ theorem _root_.Submodule.exists_orthonormal_expansion {𝕜 ι : Type*} [RCLike 
       ∀ x ∈ W, ∑ i, (star (w i) ⬝ᵥ x) • w i = x := by
   let e := WithLp.linearEquiv 2 𝕜 (ι → 𝕜)
   let W' : Submodule 𝕜 (EuclideanSpace 𝕜 ι) := W.comap e.toLinearMap
+  have hmap : W'.map e.toLinearMap = W := by
+    dsimp only [W']
+    exact Submodule.map_comap_eq_of_surjective e.surjective W
   have hdim : Module.finrank 𝕜 W' = Module.finrank 𝕜 W := by
-    rw [← e.finrank_map_eq W', show W'.map e.toLinearMap = W from
-      Submodule.map_comap_eq_of_surjective e.surjective W]
+    rw [← e.finrank_map_eq W', hmap]
   let b := (stdOrthonormalBasis 𝕜 W').reindex (finCongr hdim)
   refine ⟨fun i ↦ ((b i : W') : EuclideanSpace 𝕜 ι).ofLp,
     fun i ↦ by simpa [e, WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,

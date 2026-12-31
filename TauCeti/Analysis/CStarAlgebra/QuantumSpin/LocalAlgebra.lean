@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
+public import TauCeti.Data.Finset.Equiv
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
 import TauCeti.Data.Matrix.Basis
@@ -95,17 +96,6 @@ theorem configurationEquiv_symm_apply_of_notMem (h : Λ ⊆ Λ') (p : (Λ → S)
     (hi : (i : L) ∉ Λ) : (configurationEquiv h).symm p i = p.2 ⟨i, hi⟩ := by
   simp [configurationEquiv, hi]
 
-/-- Equivalence identifying the subtype of sites of `Λ'` outside `Λ` with `↥(Λ' \ Λ)`. -/
-def sdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) :=
-  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Λ') (· ∉ Λ)).trans
-    (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
-
-/-- Applying `sdiffEquiv` preserves the underlying site. -/
-@[simp]
-theorem sdiffEquiv_apply (Λ Λ' : Finset L) (i : {i : Λ' // (i : L) ∉ Λ}) :
-    sdiffEquiv Λ Λ' i = ⟨i.val.val, Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩ :=
-  (rfl)
-
 /-- For disjoint regions `Λ₁, Λ₂`, the `Λ₂`-matrix slice of an operator on `Λ₁ ∪ Λ₂` indexed
 by configurations `σ₁, τ₁ : Λ₁ → S`. -/
 def sliceRight {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
@@ -115,6 +105,7 @@ def sliceRight {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
                  (Equiv.piFinsetUnion (fun _ : L => S) hd (τ₁, τ₂))
 
 /-- Entrywise formula for `sliceRight`. -/
+@[simp]
 theorem sliceRight_apply {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
     (p : Matrix (↥(Λ₁ ∪ Λ₂) → S) (↥(Λ₁ ∪ Λ₂) → S) R)
     (σ₁ τ₁ : Λ₁ → S) (σ₂ τ₂ : Λ₂ → S) :
@@ -204,7 +195,7 @@ gives `1 ⊗ₖ x`. -/
 theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
     (x : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) ({i : Λ' // (i : L) ∉ Λ} → S) R) :
     (inclusion (Finset.sdiff_subset : Λ' \ Λ ⊆ Λ')
-      (x.submatrix (fun f => f ∘ sdiffEquiv Λ Λ') (fun f => f ∘ sdiffEquiv Λ Λ'))).submatrix
+      (x.submatrix (fun f => f ∘ Λ.sdiffEquiv Λ') (fun f => f ∘ Λ.sdiffEquiv Λ'))).submatrix
         (configurationEquiv h).symm (configurationEquiv h).symm =
       (1 : Matrix (Λ → S) (Λ → S) R) ⊗ₖ x := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
@@ -223,9 +214,9 @@ theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
       simp [configurationEquiv_symm_apply_of_mem h _ hiΛ]
   have hres (a : Λ → S) (b : {i : Λ' // (i : L) ∉ Λ} → S) :
       Finset.restrict₂ (π := fun _ => S) (Finset.sdiff_subset : Λ' \ Λ ⊆ Λ')
-        ((configurationEquiv h).symm (a, b)) ∘ sdiffEquiv Λ Λ' = b := by
+        ((configurationEquiv h).symm (a, b)) ∘ Λ.sdiffEquiv Λ' = b := by
     funext i
-    simp only [Function.comp_apply, Finset.restrict₂, sdiffEquiv_apply]
+    simp only [Function.comp_apply, Finset.restrict₂, Finset.sdiffEquiv_apply]
     exact configurationEquiv_symm_apply_of_notMem h (a, b) i.property
   simp only [submatrix_apply, inclusion_apply, hagree, kroneckerMap_apply,
     Matrix.one_apply, ite_mul, one_mul, zero_mul, hres]
@@ -355,16 +346,7 @@ theorem inclusion_union_single {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h
     ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun h =>
       Finset.restrict₂_union_ext (π := fun _ => S) (s := Λ₁) (t := Λ₂) h.1 h.2⟩
   refine if_congr hoff ?_ rfl
-  simp only [Matrix.single_apply, mul_ite, mul_one, mul_zero, hres]
-  by_cases ha : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ =
-      Finset.restrict₂ (π := fun _ => S) h₁ ρ <;>
-    by_cases hb : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ =
-      Finset.restrict₂ (π := fun _ => S) h₂ ρ <;>
-    by_cases hc : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ =
-      Finset.restrict₂ (π := fun _ => S) h₁ η <;>
-    by_cases he : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ =
-      Finset.restrict₂ (π := fun _ => S) h₂ η <;>
-    simp [ha, hb, hc, he]
+  simp only [Matrix.single_apply, ite_zero_mul_ite_zero, mul_one, hres, and_and_and_comm]
 
 /-- Observables localized in disjoint regions commute. -/
 theorem commute_inclusion_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ)
@@ -443,17 +425,10 @@ theorem commute_sliceRight_of_commute_inclusion {Λ₁ Λ₂ : Finset L} (h₁ :
         (sliceRight hd p σ' τ') 1
       simpa only [map_mul, map_one, Matrix.mul_one, Matrix.mul_assoc] using this
     simp_rw [hterm]
-    rw [Finset.sum_eq_single σ₁]
-    · rw [Finset.sum_eq_single τ₁]
-      · simp [Matrix.single_mul_single_same]
-      · intro τ' _ hτ'
-        rw [Matrix.single_mul_single_same, one_mul,
-          Matrix.single_mul_single_of_ne (1 : R) a τ' τ₁ hτ' 1, map_zero, Matrix.zero_mul]
-      · simp
-    · intro σ' _ hσ'
-      refine Finset.sum_eq_zero fun τ' _ => ?_
-      simp [Matrix.single_mul_single_of_ne (1 : R) a σ₁ σ' hσ'.symm 1]
-    · simp
+    simp only [Matrix.single_mul_mul_single, one_mul, mul_one, Matrix.single_apply, ite_and,
+      apply_ite (Matrix.single a b), Matrix.single_zero, apply_ite (inclusion h₁), map_zero,
+      ite_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ↓reduceIte]
   have hL : inclusion h₂ (sliceRight hd p σ₁ τ₁) =
       ∑ a : Λ₁ → S, inclusion h₁ (Matrix.single a σ₁ 1) * inclusion (Finset.union_subset h₁ h₂) p *
         inclusion h₁ (Matrix.single τ₁ a 1) := by

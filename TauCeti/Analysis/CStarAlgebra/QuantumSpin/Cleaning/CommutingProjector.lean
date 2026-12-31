@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.NoncommProd
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.SiteDistance
+import TauCeti.Algebra.Group.Action.Basic
 
 /-!
 # Commuting-projector quantum codes and the BPT union lemma
@@ -15,7 +16,8 @@ A *commuting-projector family* (`TauCeti.QuantumSpin.CommutingProjectorFamily`) 
 `Λ` of qudit sites with local basis `S` consists of star projections `proj a` supported on regions
 `supp a ⊆ Λ` whose embeddings `term a = inclusion (supp_subset a) (proj a)` pairwise commute.
 Their product `globalProj` is the orthogonal projection onto the common `+1`-eigenspace
-`codeSpace`, the code of the Hamiltonian `∑ a, (1 - term a)`.
+`codeSpace`; when `globalProj ≠ 0` (frustration-free case), this is the ground-state projector
+of the Hamiltonian `∑ a, (1 - term a)`.
 
 This file defines commuting-projector families, external boundaries (`extBoundary`), partial
 products (`partialProd`), and the code space, and proves the Bravyi–Poulin–Terhal (BPT) union
@@ -63,6 +65,13 @@ def extBoundary {L ι : Type*} [DecidableEq L] [Fintype ι]
     (supp : ι → Finset L) (A : Finset L) : Finset L :=
   (Finset.univ.biUnion fun a => if Disjoint (supp a) A then ∅ else supp a) \ A
 
+/-- The defining formula for `TauCeti.QuantumSpin.extBoundary`. -/
+theorem extBoundary_def {L ι : Type*} [DecidableEq L] [Fintype ι]
+    (supp : ι → Finset L) (A : Finset L) :
+    extBoundary supp A =
+      (Finset.univ.biUnion fun a => if Disjoint (supp a) A then ∅ else supp a) \ A :=
+  (rfl)
+
 /-- Membership in the external boundary `extBoundary supp A`. -/
 @[simp]
 theorem mem_extBoundary_iff {L ι : Type*} [DecidableEq L] [Fintype ι]
@@ -79,6 +88,7 @@ theorem mem_extBoundary_iff {L ι : Type*} [DecidableEq L] [Fintype ι]
     exact ⟨⟨a, by simpa [hd] using hxa⟩, hx⟩
 
 /-- A region is disjoint from its external boundary. -/
+@[simp]
 theorem disjoint_extBoundary {L ι : Type*} [DecidableEq L] [Fintype ι]
     (supp : ι → Finset L) (A : Finset L) : Disjoint A (extBoundary supp A) :=
   Finset.disjoint_left.2 fun _ hx hmem => (mem_extBoundary_iff.1 hmem).1 hx
@@ -179,6 +189,23 @@ theorem partialProd_union [DecidableEq ι] (s t : Finset ι) :
   | insert a s _ ih =>
       rw [Finset.insert_union, F.partialProd_insert, ih, F.partialProd_insert, Matrix.mul_assoc]
 
+/-- A vector is fixed by a partial product `F.partialProd s` if and only if it is fixed by
+every embedded term indexed by `s`. -/
+theorem partialProd_mulVec_eq_self_iff (s : Finset ι) {ψ : (Λ → S) → ℂ} :
+    F.partialProd s *ᵥ ψ = ψ ↔ ∀ a ∈ s, F.term a *ᵥ ψ = ψ := by
+  classical
+  constructor
+  · intro h a ha
+    have hmul : F.term a * F.partialProd s = F.partialProd s := by
+      rw [← F.partialProd_insert a s, Finset.insert_eq_of_mem ha]
+    calc F.term a *ᵥ ψ = F.term a *ᵥ (F.partialProd s *ᵥ ψ) := by rw [h]
+      _ = (F.term a * F.partialProd s) *ᵥ ψ := Matrix.mulVec_mulVec _ _ _
+      _ = ψ := by rw [hmul, h]
+  · intro h
+    rw [partialProd_def]
+    exact Finset.noncommProd_induction s F.term _ (fun M => M *ᵥ ψ = ψ)
+      (fun a b ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec ψ) h
+
 /-- A partial product commutes with every operator whose support is disjoint from its terms. -/
 theorem commute_partialProd_inclusion {s : Finset ι} {A : Finset L} (hA : A ⊆ Λ)
     (hd : ∀ a ∈ s, Disjoint (supp a) A) (O : Matrix (↥A → S) (↥A → S) ℂ) :
@@ -214,7 +241,8 @@ section Global
 
 variable [Fintype ι]
 
-/-- The global ground projector `∏ a, term a`. -/
+/-- The common `+1`-eigenspace projector `∏ a, term a`. When `F.globalProj ≠ 0`
+(frustration-free case), this is the ground-state projector of `∑ a, (1 - term a)`. -/
 def globalProj : Matrix (Λ → S) (Λ → S) ℂ :=
   F.partialProd Finset.univ
 
@@ -222,7 +250,7 @@ def globalProj : Matrix (Λ → S) (Λ → S) ℂ :=
 theorem globalProj_def : F.globalProj = F.partialProd Finset.univ :=
   (rfl)
 
-/-- The global ground projector `F.globalProj` is a star projection. -/
+/-- The common `+1`-eigenspace projector `F.globalProj` is a star projection. -/
 theorem isStarProjection_globalProj : IsStarProjection F.globalProj :=
   F.isStarProjection_partialProd Finset.univ
 
@@ -289,12 +317,10 @@ theorem codeSpace_eq_range : F.codeSpace = LinearMap.range F.globalProj.mulVecLi
 /-- A vector lies in `F.codeSpace` iff it is fixed by `F.globalProj`. -/
 theorem mem_codeSpace_iff_globalProj_mulVec {ψ : (Λ → S) → ℂ} :
     ψ ∈ F.codeSpace ↔ F.globalProj *ᵥ ψ = ψ := by
-  constructor
-  · rintro ⟨v, rfl⟩
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
-      F.isStarProjection_globalProj.isIdempotentElem.eq]
-  · intro h
-    exact ⟨ψ, by rw [Matrix.mulVecLin_apply, h]⟩
+  rw [F.codeSpace_eq_range, ← Matrix.mulVecModuleEnd_apply,
+    LinearMap.IsIdempotentElem.mem_range_iff
+      (F.isStarProjection_globalProj.isIdempotentElem.map Matrix.mulVecModuleEnd),
+    Matrix.mulVecModuleEnd_apply, Matrix.mulVecLin_apply]
 
 /-- An operator is detectable on `F.codeSpace` iff its compression by `F.globalProj` is scalar. -/
 theorem isDetectable_codeSpace_iff (E : Matrix (Λ → S) (Λ → S) ℂ) :
@@ -305,42 +331,10 @@ theorem isDetectable_codeSpace_iff (E : Matrix (Λ → S) (Λ → S) ℂ) :
 @[simp]
 theorem mem_codeSpace_iff {ψ : (Λ → S) → ℂ} :
     ψ ∈ F.codeSpace ↔ ∀ a, F.term a *ᵥ ψ = ψ := by
-  constructor
-  · rintro ⟨v, rfl⟩ a
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, F.term_mul_globalProj a]
-  · intro h
-    rw [F.mem_codeSpace_iff_globalProj_mulVec, globalProj_def, partialProd_def]
-    exact Finset.noncommProd_induction Finset.univ F.term _ (fun M => M *ᵥ ψ = ψ)
-      (fun a b ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec ψ) (fun a _ => h a)
+  rw [F.mem_codeSpace_iff_globalProj_mulVec, F.globalProj_def, F.partialProd_mulVec_eq_self_iff]
+  simp
 
 /-! ### BPT Lemma 2: Union Lemma -/
-
-/-- Multiplicativity of compression by a product of commuting elements: if `p = p₁ * p₂` with
-`p₁` and `p₂` commuting and absorbed by `p`, `x` commutes with `p₂`, `y` commutes with `p₁`, and
-`p * x * p = c₁ • p`, `p * y * p = c₂ • p`, then `p * (x * y) * p = (c₁ * c₂) • p`. -/
-theorem _root_.TauCeti.QuantumSpin.mul_mul_mul_eq_mul_smul_of_commute
-    {M α : Type*} [Mul M] [Semigroup α] [SMul M α]
-    [IsScalarTower M M α] [IsScalarTower M α α]
-    {p p₁ p₂ x y : α} {c₁ c₂ : M}
-    (hp : p = p₁ * p₂) (hcomm : Commute p₁ p₂) (hp₁ : p * p₁ = p) (hp₂ : p * p₂ = p)
-    (hx : Commute x p₂) (hy : Commute p₁ y)
-    (hc₁ : p * x * p = c₁ • p) (hc₂ : p * y * p = c₂ • p) :
-    p * (x * y) * p = (c₁ * c₂) • p := by
-  have hp' : p₂ * p₁ = p := hcomm.symm.eq.trans hp.symm
-  have h1 : p * x * p₁ = p * x * p := by
-    calc p * x * p₁ = p * p₂ * x * p₁ := by rw [hp₂]
-      _ = p * x * (p₂ * p₁) := by rw [mul_assoc p p₂ x, hx.symm.eq]; simp only [mul_assoc]
-      _ = p * x * p := by rw [hp']
-  have h2 : p * y * p₂ = p * y * p := by
-    calc p * y * p₂ = p * p₁ * y * p₂ := by rw [hp₁]
-      _ = p * y * (p₁ * p₂) := by rw [mul_assoc p p₁ y, hy.eq]; simp only [mul_assoc]
-      _ = p * y * p := by rw [← hp]
-  calc p * (x * y) * p
-      = p * (x * y) * (p₁ * p₂) := by rw [← hp]
-    _ = p * x * (y * p₁) * p₂ := by simp only [mul_assoc]
-    _ = (p * x * p₁) * (y * p₂) := by rw [hy.symm.eq]; simp only [mul_assoc]
-    _ = c₁ • (p * y * p₂) := by rw [h1, hc₁, smul_mul_assoc, mul_assoc]
-    _ = (c₁ * c₂) • p := by rw [h2, hc₂, ← smul_assoc, smul_eq_mul]
 
 /-- **BPT Union Lemma**: if `A` and `B` are erasure-correctable regions and no projector intersects
 both `A` and `B`, then `A ∪ B` is erasure-correctable. -/
@@ -357,7 +351,7 @@ theorem isCorrectable_union_of_disjoint_or_disjoint {A B : Finset L} (hA : A ⊆
   have hcomm_B_PA : Commute (F.partialProd sA) (inclusion hB O_B) :=
     F.commute_partialProd_inclusion hB (fun a ha => (hsep a).resolve_left (hsA a ha)) O_B
   exact (F.isDetectable_codeSpace_iff _).2 ⟨cA * cB,
-    mul_mul_mul_eq_mul_smul_of_commute hPeq (F.commute_partialProd sA sC)
+    TauCeti.mul_mul_mul_eq_mul_smul_of_commute hPeq (F.commute_partialProd sA sC)
       (F.globalProj_mul_partialProd sA) (F.globalProj_mul_partialProd sC)
       (hcomm_A_PC O_A) hcomm_B_PA hcA hcB⟩
 

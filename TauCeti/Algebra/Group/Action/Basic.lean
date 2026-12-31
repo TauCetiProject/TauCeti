@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Algebra.Notation.Pi.Defs
 public import Mathlib.Logic.Function.Iterate
 import Mathlib.Algebra.Group.Action.Basic
@@ -24,6 +25,8 @@ import TauCeti.Logic.Function.Iterate
   action of the conjugate `g * n * g⁻¹`.
 * `TauCeti.smul_smul_eq_of_smul_eq`: the translate by `g` of a point that `e x` fixes is fixed by
   `e (g • x)`, for a family of scalars with `g • e x = e (g • x)`.
+* `TauCeti.mul_mul_mul_eq_mul_smul_of_commute`: multiplicativity of two-sided compression by a
+  product of commuting elements.
 * `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
   positive iterate by a group action is.
 -/
@@ -59,6 +62,33 @@ theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G 
     [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x)) {x : X} {m : M}
     (hm : e x • m = m) (g : G) : e (g • x) • g • m = g • m := by
   rw [← hG, ← smul_distrib_smul, hm]
+
+/-- Multiplicativity of compression by a product of commuting elements: if `p = p₁ * p₂` with
+`p₁` and `p₂` commuting and absorbed by `p`, `x` commutes with `p₂`, `y` commutes with `p₁`, and
+`p * x * p = c₁ • p`, `p * y * p = c₂ • p`, then `p * (x * y) * p = (c₁ * c₂) • p`. -/
+theorem mul_mul_mul_eq_mul_smul_of_commute
+    {M α : Type*} [Mul M] [Semigroup α] [SMul M α]
+    [IsScalarTower M M α] [IsScalarTower M α α]
+    {p p₁ p₂ x y : α} {c₁ c₂ : M}
+    (hp : p = p₁ * p₂) (hcomm : Commute p₁ p₂) (hp₁ : p * p₁ = p) (hp₂ : p * p₂ = p)
+    (hx : Commute x p₂) (hy : Commute p₁ y)
+    (hc₁ : p * x * p = c₁ • p) (hc₂ : p * y * p = c₂ • p) :
+    p * (x * y) * p = (c₁ * c₂) • p := by
+  have hp' : p₂ * p₁ = p := hcomm.symm.eq.trans hp.symm
+  have h1 : p * x * p₁ = p * x * p := by
+    calc p * x * p₁ = p * p₂ * x * p₁ := by rw [hp₂]
+      _ = p * x * (p₂ * p₁) := by rw [mul_assoc p p₂ x, hx.symm.eq]; simp only [mul_assoc]
+      _ = p * x * p := by rw [hp']
+  have h2 : p * y * p₂ = p * y * p := by
+    calc p * y * p₂ = p * p₁ * y * p₂ := by rw [hp₁]
+      _ = p * y * (p₁ * p₂) := by rw [mul_assoc p p₁ y, hy.eq]; simp only [mul_assoc]
+      _ = p * y * p := by rw [← hp]
+  calc p * (x * y) * p
+      = p * (x * y) * (p₁ * p₂) := by rw [← hp]
+    _ = p * x * (y * p₁) * p₂ := by simp only [mul_assoc]
+    _ = (p * x * p₁) * (y * p₂) := by rw [hy.symm.eq]; simp only [mul_assoc]
+    _ = c₁ • (p * y * p₂) := by rw [h1, hc₁, smul_mul_assoc, mul_assoc]
+    _ = (c₁ * c₂) • p := by rw [h2, hc₂, ← smul_assoc, smul_eq_mul]
 
 end TauCeti
 

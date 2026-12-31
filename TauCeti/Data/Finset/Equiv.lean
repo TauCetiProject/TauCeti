@@ -15,7 +15,8 @@ import Mathlib.Data.Set.Finite.Basic
 Relabelling indices transports complements and the range of a family restricted to a finset.
 
 For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
-(`Equiv.Finset.sdiffSum`).
+(`Equiv.Finset.sdiffSum`). The subtype of elements of `t` outside `s` is identified with `↥(t \ s)`
+(`Finset.sdiffEquiv`).
 
 The elements of a finset can be numbered by some `Fin m`, with maps defined on the whole types
 (`Finset.exists_fin_leftInvOn`).
@@ -107,6 +108,24 @@ theorem exists_fin_leftInvOn {α : Type*} (s : Finset α) :
     simp [mem_coe.1 ha]
 
 variable {α : Type*} [DecidableEq α]
+
+/-- Equivalence identifying the subtype of elements of `t` outside `s` with `↥(t \ s)`. -/
+def sdiffEquiv (s t : Finset α) : {i : t // (i : α) ∉ s} ≃ ↥(t \ s) :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ t) (· ∉ s)).trans
+    (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
+
+/-- Applying `Finset.sdiffEquiv` preserves the underlying element. -/
+@[simp]
+theorem sdiffEquiv_apply (s t : Finset α) (i : {i : t // (i : α) ∉ s}) :
+    s.sdiffEquiv t i = ⟨i.val.val, Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩ :=
+  (rfl)
+
+/-- Applying `(Finset.sdiffEquiv s t).symm` preserves the underlying element. -/
+@[simp]
+theorem sdiffEquiv_symm_apply (s t : Finset α) (i : ↥(t \ s)) :
+    (s.sdiffEquiv t).symm i =
+      ⟨⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩, (Finset.mem_sdiff.1 i.property).2⟩ :=
+  (rfl)
 
 /-- Pairs of subsets with the same cardinalities and intersection cardinality are carried
 to one another by a permutation of the ground type. -/

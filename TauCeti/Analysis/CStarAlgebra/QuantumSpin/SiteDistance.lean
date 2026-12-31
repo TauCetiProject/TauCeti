@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Basic
-public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.InformationTheory.Coding.Quantum.Bipartite
 public import TauCeti.InformationTheory.Coding.Quantum.LocalOperator
 import Mathlib.Data.ENat.Lattice
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
@@ -84,17 +81,8 @@ variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ A B : Fin
 `A` is detectable by `Q`. -/
 theorem isCorrectable_inclusion_iff (Q : Submodule ℂ ((Λ → S) → ℂ)) (hA : A ⊆ Λ) :
     Q.IsCorrectable (TauCeti.QuantumSpin.inclusion (S := S) (R := ℂ) hA) ↔
-      ∀ O : Matrix (A → S) (A → S) ℂ, Q.IsDetectable (TauCeti.QuantumSpin.inclusion hA O) := by
-  rw [isCorrectable_iff_isDetectable]
-  constructor
-  · intro h O
-    simpa [← map_mul, ← map_star, star_eq_conjTranspose] using h 1 O
-  · intro h O₁ O₂
-    have hmul : (TauCeti.QuantumSpin.inclusion hA O₁)ᴴ * TauCeti.QuantumSpin.inclusion hA O₂ =
-        TauCeti.QuantumSpin.inclusion hA (O₁ᴴ * O₂) := by
-      simp [← star_eq_conjTranspose, map_mul, map_star]
-    rw [hmul]
-    exact h _
+      ∀ O : Matrix (A → S) (A → S) ℂ, Q.IsDetectable (TauCeti.QuantumSpin.inclusion hA O) :=
+  Q.isCorrectable_iff_forall_isDetectable (TauCeti.QuantumSpin.inclusion (S := S) (R := ℂ) hA)
 
 /-- The empty region is always erasure-correctable. -/
 @[simp]
@@ -194,6 +182,14 @@ noncomputable def siteDistance (Q : Submodule ℂ ((Λ → S) → ℂ)) : ℕ∞
   ⨅ (A : Finset L) (_ : A ⊆ Λ)
     (_ : ¬ Q.IsCorrectable (TauCeti.QuantumSpin.inclusion (S := S) (R := ℂ) ‹_›)),
     (A.card : ℕ∞)
+
+/-- The defining formula for `Submodule.siteDistance`. -/
+theorem siteDistance_def (Q : Submodule ℂ ((Λ → S) → ℂ)) :
+    Q.siteDistance =
+      ⨅ (A : Finset L) (hA : A ⊆ Λ)
+        (_ : ¬ Q.IsCorrectable (TauCeti.QuantumSpin.inclusion (S := S) (R := ℂ) hA)),
+        (A.card : ℕ∞) :=
+  (rfl)
 
 /-- `d ≤ Q.siteDistance` iff every subregion of size strictly less than `d` is correctable. -/
 theorem le_siteDistance_iff {Q : Submodule ℂ ((Λ → S) → ℂ)} {d : ℕ∞} :
@@ -324,58 +320,6 @@ theorem le_siteDistance_iff_detectsUpTo {ι : Type*} [Fintype ι] [DecidableEq �
     intro O
     exact (hdet A O).2 (DetectsUpTo.isDetectable_localOp (detectsUpTo_iff.2 h) hA O)
 
-/-- The qubit subregion of `↥Λ × κ` corresponding to composite sites `A ⊆ Λ`. -/
-private def coarseSubregion {κ : Type*} [Fintype κ] (Λ A : Finset L) : Finset (↥Λ × κ) :=
-  A.subtype (· ∈ Λ) ×ˢ (Finset.univ : Finset κ)
-
-/-- Equivalence identifying qubit configurations on `coarseSubregion Λ A` with composite-site
-configurations on `A`. -/
-private def coarseSubregionEquiv {κ : Type*} [Fintype κ] {Λ A : Finset L} (hA : A ⊆ Λ) :
-    (↥(coarseSubregion Λ A (κ := κ)) → ZMod 2) ≃ (↥A → κ → ZMod 2) :=
-  let e1 : ↥(coarseSubregion Λ A (κ := κ)) ≃ {p : ↥Λ × κ // p.1 ∈ A.subtype (· ∈ Λ)} :=
-    Equiv.subtypeEquivRight fun _ => by simp [coarseSubregion]
-  let e2 : {p : ↥Λ × κ // p.1 ∈ A.subtype (· ∈ Λ)} ≃ {i : ↥Λ // i ∈ A.subtype (· ∈ Λ)} × κ :=
-    Equiv.prodSubtypeFstEquivSubtypeProd
-  let e3 : {i : ↥Λ // i ∈ A.subtype (· ∈ Λ)} ≃ ↥A :=
-    (Equiv.subtypeEquivRight fun (_ : ↥Λ) => Finset.mem_subtype).trans
-      (Equiv.subtypeSubtypeEquivSubtype fun {x : L} (hx : x ∈ A) => hA hx)
-  let eIdx : ↥(coarseSubregion Λ A (κ := κ)) ≃ ↥A × κ :=
-    (e1.trans e2).trans (e3.prodCongr (.refl κ))
-  (eIdx.arrowCongr (.refl (ZMod 2))).trans (Equiv.curry ↥A κ (ZMod 2))
-
-private theorem coarseSubregionEquiv_apply {κ : Type*} [Fintype κ] {Λ A : Finset L} (hA : A ⊆ Λ)
-    (f : ↥(coarseSubregion Λ A (κ := κ)) → ZMod 2) (a : ↥A) (k : κ) :
-    coarseSubregionEquiv hA f a k =
-      f ⟨(⟨a.val, hA a.property⟩, k), by simp [coarseSubregion, a.property]⟩ :=
-  (rfl)
-
-/-- Embedding a local operator on composite `κ`-qubit sites `A ⊆ Λ` into `Λ × κ`. -/
-private theorem submatrix_localOp_coarse_eq_inclusion {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {Λ A : Finset L} (hA : A ⊆ Λ) (O : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ) :
-    ((coarseSubregion Λ A (κ := κ)).localOp
-      (O.submatrix (coarseSubregionEquiv hA) (coarseSubregionEquiv hA))).submatrix
-      (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm =
-      TauCeti.QuantumSpin.inclusion hA O := by
-  ext σ τ
-  simp only [submatrix_apply, Finset.localOp_apply, TauCeti.QuantumSpin.inclusion_apply,
-    Equiv.curry_symm_apply]
-  have hcond : (∀ p : ↥Λ × κ, p ∉ coarseSubregion Λ A → σ p.1 p.2 = τ p.1 p.2) ↔
-      ∀ i : ↥Λ, (i : L) ∉ A → σ i = τ i := by
-    constructor
-    · intro H i hi; funext k
-      exact H (i, k) fun hm => by simp [coarseSubregion, hi] at hm
-    · intro H ⟨i, k⟩ hp
-      have hi : (i : L) ∉ A := fun hiA => hp (by simp [coarseSubregion, hiA])
-      exact congrFun (H i hi) k
-  have hres (ξ : ↥Λ → κ → ZMod 2) :
-      coarseSubregionEquiv hA ((coarseSubregion Λ A).restrict (Function.uncurry ξ)) =
-      Finset.restrict₂ (π := fun _ => κ → ZMod 2) hA ξ := by
-    funext a k
-    simp only [coarseSubregionEquiv_apply, Function.uncurry_apply_pair,
-      Finset.restrict, Finset.restrict₂]
-  refine if_congr hcond ?_ rfl
-  rw [hres, hres]
-
 /-- On composite `κ`-qubit sites, Pauli-weight detection up to `t` guarantees erasure
 correctability of every site region `A` with `card κ * A.card ≤ t` for the image of `Q` under
 `LinearEquiv.funCongrLeft ℂ ℂ (Equiv.curry ↥Λ κ (ZMod 2)).symm`. -/
@@ -387,10 +331,10 @@ theorem isCorrectable_inclusion_of_detectsUpTo_of_card_mul_le {κ : Type*} [Fint
       (TauCeti.QuantumSpin.inclusion (S := κ → ZMod 2) (R := ℂ) hA) := by
   rw [isCorrectable_inclusion_iff]
   intro O
-  rw [← submatrix_localOp_coarse_eq_inclusion hA O]
+  rw [← Finset.submatrix_localOp_coarse_eq_inclusion hA O]
   refine (isDetectable_submatrix_iff (Equiv.curry ↥Λ κ (ZMod 2)).symm Q _).2 ?_
-  have hBcard : (coarseSubregion Λ A (κ := κ)).card ≤ t := by
-    rw [coarseSubregion, Finset.card_product, Finset.card_univ, Finset.card_subtype]
+  have hBcard : (Λ.coarseSubregion A (κ := κ)).card ≤ t := by
+    rw [Finset.coarseSubregion_def, Finset.card_product, Finset.card_univ, Finset.card_subtype]
     calc (A.filter (· ∈ Λ)).card * Fintype.card κ
         ≤ A.card * Fintype.card κ := Nat.mul_le_mul_right _ (Finset.card_filter_le _ _)
       _ = Fintype.card κ * A.card := mul_comm _ _
@@ -415,26 +359,6 @@ theorem div_add_one_le_siteDistance_of_detectsUpTo {κ : Type*} [Fintype κ] [De
   calc Fintype.card κ * A.card ≤ Fintype.card κ * (t / Fintype.card κ) := Nat.mul_le_mul_left _ hlt
     _ ≤ t := Nat.mul_div_le t _
 
-/-- A Pauli operator whose support projects into `A ⊆ Λ` lifts under
-`(Equiv.curry ↥Λ κ (ZMod 2)).symm` to a site-local operator on `A`. -/
-private theorem exists_inclusion_eq_pauliOp_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {Λ A : Finset L} (hAsub : A ⊆ Λ) (a b : ↥Λ × κ → ZMod 2)
-    (hS : ∀ p : ↥Λ × κ, a p ≠ 0 ∨ b p ≠ 0 → p.1.val ∈ A) :
-    ∃ O_site : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ,
-      TauCeti.QuantumSpin.inclusion hAsub O_site =
-        (TauCeti.pauliOp a b).submatrix
-          (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm := by
-  let B := coarseSubregion Λ A (κ := κ)
-  let eA := coarseSubregionEquiv hAsub (κ := κ)
-  let O_site := (TauCeti.pauliOp (B.restrict a) (B.restrict b)).submatrix eA.symm eA.symm
-  refine ⟨O_site, ?_⟩
-  rw [← submatrix_localOp_coarse_eq_inclusion hAsub O_site]
-  have hsub : O_site.submatrix eA eA = TauCeti.pauliOp (B.restrict a) (B.restrict b) := by
-    ext σ τ; simp [O_site]
-  rw [hsub, Finset.localOp_pauliOp
-    (fun p hp => by_contra fun ha => hp (by simp [coarseSubregion, hS p (Or.inl ha)]))
-    (fun p hp => by_contra fun hb => hp (by simp [coarseSubregion, hS p (Or.inr hb)]))]
-
 /-- **Coarse-grained upper bound**: if the image of `Q` under
 `LinearEquiv.funCongrLeft ℂ ℂ (Equiv.curry ↥Λ κ (ZMod 2)).symm` has site-weight distance at least
 `t + 1`, then `Q` detects every Pauli operator of weight at most `t`. -/
@@ -456,7 +380,7 @@ theorem detectsUpTo_of_le_siteDistance {κ : Type*} [Fintype κ] [DecidableEq κ
       Finset.card_image_le.trans (by simpa [S_q, TauCeti.pauliWeight_def] using hab)
     exact_mod_cast Nat.lt_succ_of_le this
   have hcorr := (isCorrectable_inclusion_iff _ hAsub).1 (h A hAsub hAcard)
-  obtain ⟨O_site, hmatch⟩ := exists_inclusion_eq_pauliOp_submatrix hAsub a b fun p hp =>
+  obtain ⟨O_site, hmatch⟩ := Finset.exists_inclusion_eq_pauliOp_submatrix hAsub a b fun p hp =>
     Finset.mem_image.2 ⟨p, Finset.mem_filter.2 ⟨Finset.mem_univ _, hp⟩, rfl⟩
   refine (isDetectable_submatrix_iff (Equiv.curry ↥Λ κ (ZMod 2)).symm Q
     (TauCeti.pauliOp a b)).1 ?_
@@ -505,14 +429,6 @@ private theorem disjoint_witnessS₁_witnessS₂ : Disjoint witnessS₁ witnessS
     have h1 := congrFun h (⟨0, Finset.mem_univ _⟩, 1) <;>
     simp [witnessC0, witnessC1, witnessC2, witnessC3] at h0 h1
 
-private theorem star_indicator_one_dotProduct_indicator_one_of_disjoint
-    {s t : Finset WitnessCfg} (hd : Disjoint s t) :
-    star ((s : Set WitnessCfg).indicator (1 : WitnessCfg → ℂ)) ⬝ᵥ (t : Set WitnessCfg).indicator 1 =
-      0 := by
-  rw [Set.star_indicator, star_one, Matrix.indicator_one_dotProduct_indicator_one,
-    Finset.disjoint_iff_inter_eq_empty.1 hd]
-  simp
-
 private theorem star_witnessV₁_dotProduct_diagonal_mulVec (d : WitnessCfg → ℂ) :
     star witnessV₁ ⬝ᵥ (diagonal d *ᵥ witnessV₁) = d witnessC0 + d witnessC1 := by
   rw [witnessV₁, Set.star_indicator, star_one,
@@ -536,10 +452,13 @@ private theorem witnessV₂_dotProduct_self : star witnessV₂ ⬝ᵥ witnessV�
   norm_num
 
 private theorem linearIndependent_witnessV : LinearIndependent ℂ ![witnessV₁, witnessV₂] := by
-  have h12 : star witnessV₁ ⬝ᵥ witnessV₂ = 0 :=
-    star_indicator_one_dotProduct_indicator_one_of_disjoint disjoint_witnessS₁_witnessS₂
-  have h21 : star witnessV₂ ⬝ᵥ witnessV₁ = 0 :=
-    star_indicator_one_dotProduct_indicator_one_of_disjoint disjoint_witnessS₁_witnessS₂.symm
+  have h12 : star witnessV₁ ⬝ᵥ witnessV₂ = 0 := by
+    rw [witnessV₁, witnessV₂, Set.star_indicator, star_one]
+    exact Matrix.indicator_one_dotProduct_indicator_one_of_disjoint disjoint_witnessS₁_witnessS₂
+  have h21 : star witnessV₂ ⬝ᵥ witnessV₁ = 0 := by
+    rw [witnessV₁, witnessV₂, Set.star_indicator, star_one]
+    exact Matrix.indicator_one_dotProduct_indicator_one_of_disjoint
+      disjoint_witnessS₁_witnessS₂.symm
   refine TauCeti.linearIndependent_of_dotProduct_diagonal
     (w := fun j => star (![witnessV₁, witnessV₂] j)) (c := fun _ => (2 : ℂ))
     (fun _ _ _ h => mul_right_cancel₀ (by norm_num : (2 : ℂ) ≠ 0) h)

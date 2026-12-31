@@ -108,6 +108,8 @@ the same affine change of the bilinear form of `A`.
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.indicator_one_dotProduct_indicator_one_of_disjoint`: the characteristic vectors of
+  disjoint finsets are orthogonal.
 * `Matrix.indicator_one_dotProduct_diagonal_mulVec_indicator_one`: the diagonal pairing of two
   characteristic vectors is the sum of the diagonal entries over the intersection of their finsets.
 * `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
@@ -302,6 +304,14 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The characteristic vectors of disjoint finsets `s` and `t` are orthogonal. -/
+theorem indicator_one_dotProduct_indicator_one_of_disjoint {R : Type*} [NonAssocSemiring R]
+    {s t : Finset m} (hd : Disjoint s t) :
+    (s : Set m).indicator 1 ⬝ᵥ (t : Set m).indicator (1 : m → R) = 0 := by
+  classical
+  rw [indicator_one_dotProduct_indicator_one, Finset.disjoint_iff_inter_eq_empty.1 hd,
+    Finset.card_empty, Nat.cast_zero]
 
 /-- The diagonal pairing of the characteristic vectors of two finsets `s` and `t` is the sum of
 the diagonal entries over `s ∩ t`. -/

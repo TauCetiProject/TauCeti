@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+public import TauCeti.Data.Finset.Pi
 public import TauCeti.InformationTheory.Coding.Quantum.Distance
 import TauCeti.Data.Finset.Update
 
@@ -39,6 +40,10 @@ Pauli errors of bounded weight apply to arbitrary errors on few qubits.
 ## Main definitions
 
 * `Finset.localOp A x`: the operator `x ⊗ 1` on the register, acting as `x` on the qubits of `A`.
+* `Finset.coarseSubregion Λ A`: the qubit subregion of `↥Λ × κ` corresponding to composite sites
+  `A ⊆ Λ`.
+* `Finset.coarseSubregionEquiv`: identifies configurations on `Λ.coarseSubregion A` with
+  composite-site configurations `↥A → κ → S`.
 
 ## Main statements
 
@@ -48,6 +53,9 @@ Pauli errors of bounded weight apply to arbitrary errors on few qubits.
   into `A` and its complement, is the Kronecker product `x ⊗ₖ 1`.
 * `Finset.range_localOp`: the operators acting only on `A` are the linear combinations of the
   Pauli operators supported in `A`.
+* `Finset.submatrix_localOp_coarse_eq_inclusion` and
+  `Finset.exists_inclusion_eq_pauliOp_submatrix`: transport between local operators on composite
+  `κ`-qubit sites and local operators on `↥Λ × κ`.
 * `Submodule.DetectsUpTo.isDetectable_localOp`: detecting the Pauli errors of weight at most `t`
   implies detecting every operator acting on at most `t` qubits.
 * `Submodule.isCorrectable_localOp_of_isCorrectable_pauliOp`: correcting the Pauli errors of
@@ -68,35 +76,6 @@ public section
 open Matrix
 
 open scoped Kronecker
-
-namespace TauCeti
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
-def univConfigEquiv {S : Type*} : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
-  (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl S)
-
-/-- Evaluating `TauCeti.univConfigEquiv` reads the configuration at `⟨i, Finset.mem_univ i⟩`. -/
-@[simp]
-theorem univConfigEquiv_apply {S : Type*} (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
-    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
-  (rfl)
-
-/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
-is its restriction to `A`. -/
-private theorem restrict₂_univConfigEquiv_symm {S : Type*} (A : Finset ι) (s : ι → S) :
-    Finset.restrict₂ (π := fun _ ↦ S) (Finset.subset_univ A) (univConfigEquiv.symm s) =
-      A.restrict s :=
-  (rfl)
-
-/-- A configuration of the whole register, read on the region `Finset.univ`. -/
-@[simp]
-theorem univConfigEquiv_symm_apply {S : Type*} (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
-    univConfigEquiv.symm s i = s i :=
-  (rfl)
-
-end TauCeti
 
 namespace Finset
 
@@ -219,6 +198,100 @@ theorem localOp_mem_span_pauliOp (A : Finset ι) (x : Matrix (A → ZMod 2) (A �
         {v | ∀ i ∉ A, v.1 i = 0 ∧ v.2 i = 0}) := by
   rw [← SetLike.mem_coe, ← range_localOp]
   exact Set.mem_range_self x
+
+section CoarseGraining
+
+variable {L : Type*} [DecidableEq L]
+
+/-- The qubit subregion of `↥Λ × κ` corresponding to composite sites `A ⊆ Λ`. -/
+def coarseSubregion {κ : Type*} [Fintype κ] (Λ A : Finset L) : Finset (↥Λ × κ) :=
+  A.subtype (· ∈ Λ) ×ˢ (Finset.univ : Finset κ)
+
+/-- The defining formula for `Finset.coarseSubregion`. -/
+theorem coarseSubregion_def {κ : Type*} [Fintype κ] (Λ A : Finset L) :
+    Λ.coarseSubregion A (κ := κ) = A.subtype (· ∈ Λ) ×ˢ (Finset.univ : Finset κ) :=
+  (rfl)
+
+/-- Equivalence identifying configurations on `Λ.coarseSubregion A` with composite-site
+configurations on `A`. -/
+def coarseSubregionEquiv {κ S : Type*} [Fintype κ] {Λ A : Finset L} (hA : A ⊆ Λ) :
+    (↥(Λ.coarseSubregion A (κ := κ)) → S) ≃ (↥A → κ → S) :=
+  let e1 : ↥(Λ.coarseSubregion A (κ := κ)) ≃ {p : ↥Λ × κ // p.1 ∈ A.subtype (· ∈ Λ)} :=
+    Equiv.subtypeEquivRight fun _ => by simp [coarseSubregion]
+  let e2 : {p : ↥Λ × κ // p.1 ∈ A.subtype (· ∈ Λ)} ≃ {i : ↥Λ // i ∈ A.subtype (· ∈ Λ)} × κ :=
+    Equiv.prodSubtypeFstEquivSubtypeProd
+  let e3 : {i : ↥Λ // i ∈ A.subtype (· ∈ Λ)} ≃ ↥A :=
+    (Equiv.subtypeEquivRight fun (_ : ↥Λ) => Finset.mem_subtype).trans
+      (Equiv.subtypeSubtypeEquivSubtype fun {x : L} (hx : x ∈ A) => hA hx)
+  let eIdx : ↥(Λ.coarseSubregion A (κ := κ)) ≃ ↥A × κ :=
+    (e1.trans e2).trans (e3.prodCongr (.refl κ))
+  (eIdx.arrowCongr (.refl S)).trans (Equiv.curry ↥A κ S)
+
+/-- Evaluating `Finset.coarseSubregionEquiv` reads the value at the corresponding pair `(a, k)`. -/
+@[simp]
+theorem coarseSubregionEquiv_apply {κ S : Type*} [Fintype κ] {Λ A : Finset L} (hA : A ⊆ Λ)
+    (f : ↥(Λ.coarseSubregion A (κ := κ)) → S) (a : ↥A) (k : κ) :
+    coarseSubregionEquiv hA f a k =
+      f ⟨(⟨a.val, hA a.property⟩, k), by simp [coarseSubregion, a.property]⟩ :=
+  (rfl)
+
+/-- Evaluating `(Finset.coarseSubregionEquiv hA).symm` reads the value at the corresponding site
+and internal index. -/
+@[simp]
+theorem coarseSubregionEquiv_symm_apply {κ S : Type*} [Fintype κ] {Λ A : Finset L} (hA : A ⊆ Λ)
+    (g : ↥A → κ → S) (p : ↥(Λ.coarseSubregion A (κ := κ))) :
+    (coarseSubregionEquiv hA).symm g p =
+      g ⟨p.val.1.val, by simpa [coarseSubregion] using p.property⟩ p.val.2 :=
+  (rfl)
+
+/-- Embedding a local operator on composite `κ`-qubit sites `A ⊆ Λ` into `↥Λ × κ`. -/
+theorem submatrix_localOp_coarse_eq_inclusion {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {Λ A : Finset L} (hA : A ⊆ Λ) (O : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ) :
+    ((Λ.coarseSubregion A (κ := κ)).localOp
+      (O.submatrix (coarseSubregionEquiv hA) (coarseSubregionEquiv hA))).submatrix
+      (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm =
+      QuantumSpin.inclusion hA O := by
+  ext σ τ
+  simp only [submatrix_apply, Finset.localOp_apply, QuantumSpin.inclusion_apply,
+    Equiv.curry_symm_apply]
+  have hcond : (∀ p : ↥Λ × κ, p ∉ Λ.coarseSubregion A → σ p.1 p.2 = τ p.1 p.2) ↔
+      ∀ i : ↥Λ, (i : L) ∉ A → σ i = τ i := by
+    constructor
+    · intro H i hi; funext k
+      exact H (i, k) fun hm => by simp [coarseSubregion, hi] at hm
+    · intro H ⟨i, k⟩ hp
+      have hi : (i : L) ∉ A := fun hiA => hp (by simp [coarseSubregion, hiA])
+      exact congrFun (H i hi) k
+  have hres (ξ : ↥Λ → κ → ZMod 2) :
+      coarseSubregionEquiv hA ((Λ.coarseSubregion A).restrict (Function.uncurry ξ)) =
+      Finset.restrict₂ (π := fun _ => κ → ZMod 2) hA ξ := by
+    funext a k
+    simp only [coarseSubregionEquiv_apply, Function.uncurry_apply_pair,
+      Finset.restrict, Finset.restrict₂]
+  refine if_congr hcond ?_ rfl
+  rw [hres, hres]
+
+/-- A Pauli operator whose support projects into `A ⊆ Λ` lifts under
+`(Equiv.curry ↥Λ κ (ZMod 2)).symm` to a site-local operator on `A`. -/
+theorem exists_inclusion_eq_pauliOp_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {Λ A : Finset L} (hAsub : A ⊆ Λ) (a b : ↥Λ × κ → ZMod 2)
+    (hS : ∀ p : ↥Λ × κ, a p ≠ 0 ∨ b p ≠ 0 → p.1.val ∈ A) :
+    ∃ O_site : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ,
+      QuantumSpin.inclusion hAsub O_site =
+        (pauliOp a b).submatrix
+          (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm := by
+  let B := Λ.coarseSubregion A (κ := κ)
+  let eA := coarseSubregionEquiv hAsub (κ := κ) (S := ZMod 2)
+  let O_site := (pauliOp (B.restrict a) (B.restrict b)).submatrix eA.symm eA.symm
+  refine ⟨O_site, ?_⟩
+  rw [← submatrix_localOp_coarse_eq_inclusion hAsub O_site]
+  have hsub : O_site.submatrix eA eA = pauliOp (B.restrict a) (B.restrict b) := by
+    ext σ τ; simp [O_site]
+  rw [hsub, Finset.localOp_pauliOp
+    (fun p hp => by_contra fun ha => hp (by simp [coarseSubregion, hS p (Or.inl ha)]))
+    (fun p hp => by_contra fun hb => hp (by simp [coarseSubregion, hS p (Or.inr hb)]))]
+
+end CoarseGraining
 
 end Finset
 

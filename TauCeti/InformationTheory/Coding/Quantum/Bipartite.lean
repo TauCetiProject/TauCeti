@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.Matrix.Vec
 
@@ -51,26 +50,35 @@ namespace Submodule
 
 variable {α β : Type*} [Fintype α] [Fintype β]
 
+private theorem forall_isDetectable_iff_of_trace_mul {γ ι : Type*} [Fintype γ] [Fintype ι]
+    (Q : Submodule ℂ (ι → ℂ)) (T : Matrix γ γ ℂ → Matrix ι ι ℂ)
+    (R : (ι → ℂ) → (ι → ℂ) → Matrix γ γ ℂ)
+    (hT : ∀ O ψ φ, star ψ ⬝ᵥ (T O *ᵥ φ) = (R ψ φ * O).trace) :
+    (∀ O, Q.IsDetectable (T O)) ↔
+      ∃ ρ : Matrix γ γ ℂ, ∀ ψ ∈ Q, ∀ φ ∈ Q, R ψ φ = (star ψ ⬝ᵥ φ) • ρ := by
+  classical
+  constructor
+  · intro h
+    simp only [isDetectable_iff] at h
+    choose c hc using fun i j : γ => h (Matrix.single j i (1 : ℂ))
+    refine ⟨Matrix.of c, fun ψ hψ φ hφ => ?_⟩
+    ext i j
+    have htr := hc i j ψ hψ φ hφ
+    rw [hT, trace_mul_single] at htr
+    simpa [Matrix.smul_apply, smul_eq_mul, mul_comm] using htr
+  · rintro ⟨ρ, hρ⟩ O
+    refine isDetectable_iff.2 ⟨(ρ * O).trace, fun ψ hψ φ hφ => ?_⟩
+    rw [hT, hρ ψ hψ φ hφ, Matrix.smul_mul, trace_smul, smul_eq_mul, mul_comm]
+
 /-- Every operator `O ⊗ₖ 1` on the first factor is detectable by `Q` if and only if there is a
 fixed matrix `ρ` such that `M_φ * M_ψᴴ = ⟨ψ, φ⟩ • ρ` for all `ψ, φ ∈ Q`. -/
 theorem forall_isDetectable_kronecker_one_iff [DecidableEq β] (Q : Submodule ℂ (α × β → ℂ)) :
     (∀ O : Matrix α α ℂ, Q.IsDetectable (O ⊗ₖ (1 : Matrix β β ℂ))) ↔
       ∃ ρ : Matrix α α ℂ, ∀ ψ ∈ Q, ∀ φ ∈ Q,
-        Matrix.of (Function.curry φ) * (Matrix.of (Function.curry ψ))ᴴ = (star ψ ⬝ᵥ φ) • ρ := by
-  classical
-  constructor
-  · intro h
-    simp only [isDetectable_iff] at h
-    choose c hc using fun a₁ a₂ : α => h (Matrix.single a₂ a₁ (1 : ℂ))
-    refine ⟨Matrix.of c, fun ψ hψ φ hφ => ?_⟩
-    ext a₁ a₂
-    have htr := hc a₁ a₂ ψ hψ φ hφ
-    rw [Matrix.star_dotProduct_kronecker_one_mulVec, trace_mul_comm, trace_mul_single] at htr
-    simpa [Matrix.smul_apply, smul_eq_mul, mul_comm] using htr
-  · rintro ⟨ρ, hρ⟩ O
-    refine isDetectable_iff.2 ⟨(O * ρ).trace, fun ψ hψ φ hφ => ?_⟩
-    rw [Matrix.star_dotProduct_kronecker_one_mulVec, hρ ψ hψ φ hφ, Matrix.mul_smul, trace_smul,
-      smul_eq_mul, mul_comm]
+        Matrix.of (Function.curry φ) * (Matrix.of (Function.curry ψ))ᴴ = (star ψ ⬝ᵥ φ) • ρ :=
+  forall_isDetectable_iff_of_trace_mul Q (· ⊗ₖ 1)
+    (fun ψ φ => Matrix.of (Function.curry φ) * (Matrix.of (Function.curry ψ))ᴴ)
+    fun O ψ φ => by rw [Matrix.star_dotProduct_kronecker_one_mulVec, trace_mul_comm]
 
 /-- Every operator `1 ⊗ₖ O` on the second factor is detectable by `Q` if and only if there is a
 fixed matrix `ρ` such that `M_ψᴴ * M_φ = ⟨ψ, φ⟩ • ρ` for all `ψ, φ ∈ Q`. -/
@@ -78,20 +86,13 @@ theorem forall_isDetectable_one_kronecker_iff [DecidableEq α] (Q : Submodule �
     (∀ O : Matrix β β ℂ, Q.IsDetectable ((1 : Matrix α α ℂ) ⊗ₖ O)) ↔
       ∃ ρ : Matrix β β ℂ, ∀ ψ ∈ Q, ∀ φ ∈ Q,
         (Matrix.of (Function.curry ψ))ᴴ * Matrix.of (Function.curry φ) = (star ψ ⬝ᵥ φ) • ρ := by
-  classical
-  constructor
-  · intro h
-    simp only [isDetectable_iff] at h
-    choose c hc using fun b₁ b₂ : β => h (Matrix.single b₁ b₂ (1 : ℂ))
-    refine ⟨Matrix.of c, fun ψ hψ φ hφ => ?_⟩
-    ext b₁ b₂
-    have htr := hc b₁ b₂ ψ hψ φ hφ
-    rw [Matrix.star_dotProduct_one_kronecker_mulVec, transpose_single, trace_mul_single] at htr
-    simpa [Matrix.smul_apply, smul_eq_mul, mul_comm] using htr
-  · rintro ⟨ρ, hρ⟩ O
-    refine isDetectable_iff.2 ⟨(ρ * Oᵀ).trace, fun ψ hψ φ hφ => ?_⟩
-    rw [Matrix.star_dotProduct_one_kronecker_mulVec, hρ ψ hψ φ hφ, Matrix.smul_mul, trace_smul,
-      smul_eq_mul, mul_comm]
+  have hiff : (∀ O : Matrix β β ℂ, Q.IsDetectable ((1 : Matrix α α ℂ) ⊗ₖ O)) ↔
+      ∀ O : Matrix β β ℂ, Q.IsDetectable ((1 : Matrix α α ℂ) ⊗ₖ Oᵀ) :=
+    ⟨fun h O => h Oᵀ, fun h O => by simpa using h Oᵀ⟩
+  rw [hiff]
+  exact forall_isDetectable_iff_of_trace_mul Q (fun O => (1 : Matrix α α ℂ) ⊗ₖ Oᵀ)
+    (fun ψ φ => (Matrix.of (Function.curry ψ))ᴴ * Matrix.of (Function.curry φ))
+    fun O ψ φ => by rw [Matrix.star_dotProduct_one_kronecker_mulVec, transpose_transpose]
 
 /-- **Bipartite no-cloning**: if a quantum code `Q` on `α × β` detects every operator `O ⊗ₖ 1` on
 the first factor and every operator `1 ⊗ₖ O` on the second factor, then `dim Q ≤ 1`. -/

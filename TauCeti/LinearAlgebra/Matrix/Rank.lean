@@ -17,6 +17,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -1003,30 +1004,49 @@ theorem IsIdempotentElem.rank_add [Fintype m] {p q : Matrix m m K}
   have := rank_add_le p q
   omega
 
-/-- If `q` and `p` are idempotent matrices over a field with `q * p = q`, `p * q = q`, and
-`q ≠ p`, then `q.rank < p.rank`. -/
-theorem IsIdempotentElem.rank_lt_of_mul_eq [Fintype m] {p q : Matrix m m K}
-    (hq : IsIdempotentElem q) (hp : IsIdempotentElem p)
+/-- If `q` is an idempotent matrix over a field with `q * p = q`, `p * q = q`, and `q ≠ p`,
+then `q.rank < p.rank`. -/
+theorem _root_.IsIdempotentElem.rank_lt_of_mul_eq {K m : Type*} [Field K] [Fintype m]
+    {p q : Matrix m m K} (hq : IsIdempotentElem q)
     (hqp : q * p = q) (hpq : p * q = q) (hne : q ≠ p) : q.rank < p.rank := by
-  classical
-  have hsub : IsIdempotentElem (p - q) := by
-    rw [IsIdempotentElem, sub_mul, mul_sub, mul_sub, hp.eq, hq.eq, hqp, hpq]
-    abel
-  have hq_sub : q * (p - q) = 0 := hq.mul_sub_eq_zero_of_mul_eq_self hqp
-  have hsub_q : (p - q) * q = 0 := hq.sub_mul_eq_zero_of_mul_eq_self hpq
-  have hrank : p.rank = q.rank + (p - q).rank := by
-    simpa only [add_sub_cancel] using IsIdempotentElem.rank_add hq hsub hq_sub hsub_q
-  have hpos : 0 < (p - q).rank :=
-    Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne.symm))
-  omega
+  have hle : LinearMap.range q.mulVecLin ≤ LinearMap.range p.mulVecLin := by
+    rintro _ ⟨v, rfl⟩
+    exact ⟨q *ᵥ v, by
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hpq]⟩
+  have hlt : LinearMap.range q.mulVecLin < LinearMap.range p.mulVecLin :=
+    lt_of_le_of_ne hle fun heq => hne <| Matrix.ext_iff_mulVec.2 fun v => by
+      have hpv : p *ᵥ v ∈ LinearMap.range q.mulVecLin := heq ▸ ⟨v, Matrix.mulVecLin_apply p v⟩
+      rcases hpv with ⟨u, hu⟩
+      rw [Matrix.mulVecLin_apply] at hu
+      calc q *ᵥ v = (q * p) *ᵥ v := by rw [hqp]
+        _ = q *ᵥ (q *ᵥ u) := by rw [← Matrix.mulVec_mulVec, ← hu]
+        _ = p *ᵥ v := by rw [Matrix.mulVec_mulVec, hq.eq, hu]
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
+  exact Submodule.finrank_lt_finrank_of_lt hlt
 
-/-- If `q` and `p` are star projections over a star field with `q * p = q` and `q ≠ p`, then
-`q.rank < p.rank`. -/
+/-- If `q` is a star projection and `p` is self-adjoint over a star field with `q * p = q` and
+`q ≠ p`, then `q.rank < p.rank`. -/
 theorem _root_.IsStarProjection.rank_lt_of_mul_eq_left {R m : Type*} [Field R] [StarRing R]
-    [Fintype m] {p q : Matrix m m R} (hq : IsStarProjection q) (hp : IsStarProjection p)
+    [Fintype m] {p q : Matrix m m R} (hq : IsStarProjection q) (hp : IsSelfAdjoint p)
     (hqp : q * p = q) (hne : q ≠ p) : q.rank < p.rank :=
-  IsIdempotentElem.rank_lt_of_mul_eq hq.isIdempotentElem hp.isIdempotentElem hqp
-    (hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp.isSelfAdjoint hqp) hne
+  hq.isIdempotentElem.rank_lt_of_mul_eq hqp
+    (hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp hqp) hne
+
+/-- Subtracting a nonzero star projection `q` absorbed by `e` and orthogonal to `s` strictly
+decreases the rank of `e - s`. -/
+theorem _root_.IsStarProjection.rank_sub_add_lt_rank_sub {R m : Type*} [Field R] [StarRing R]
+    [Fintype m] {e s q : Matrix m m R} (he : IsStarProjection e) (hs : IsStarProjection s)
+    (hq : IsStarProjection q) (hq_ne : q ≠ 0) (hs_e : s * e = s) (hq_e : q * e = q)
+    (hsq : s * q = 0) : (e - (s + q)).rank < (e - s).rank := by
+  have hes : IsStarProjection (e - s) := hs.sub_of_mul_eq_left he hs_e
+  have hesq : IsStarProjection (e - (s + q)) :=
+    (hs.add hq hsq).sub_of_mul_eq_left he (by rw [add_mul, hs_e, hq_e])
+  have hqs : q * s = 0 := by
+    simpa [hq.isSelfAdjoint.star_eq] using hs.isSelfAdjoint.star_mul_eq_zero_of_mul_eq_zero hsq
+  have hmul : (e - (s + q)) * (e - s) = e - (s + q) := by
+    rw [← sub_sub, sub_mul, hes.isIdempotentElem.eq, mul_sub, hq_e, hqs, sub_zero]
+  refine hesq.rank_lt_of_mul_eq_left hes.isSelfAdjoint hmul fun heq => hq_ne ?_
+  simpa [sub_sub_sub_cancel_left] using congrArg ((e - s) - ·) heq
 
 /-- The rank of a sum of orthogonal idempotent matrices is the sum of their ranks: the range of
 the sum is the direct sum of the ranges. -/

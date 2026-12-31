@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Pi
+public import Mathlib.Data.Fintype.Defs
 public import TauCeti.Logic.Function.Extend
 
 /-!
@@ -45,6 +46,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
   restrictions of a glued function.
 * `Equiv.piFinsetUnion_symm_apply`: the inverse of `Equiv.piFinsetUnion` takes restrictions.
 * `Equiv.restrict₂_piFinsetUnion_assoc`: associativity of gluing.
+* `TauCeti.univConfigEquiv`: identifies functions on `↥(Finset.univ : Finset ι)` with functions
+  on `ι`, with evaluation and restriction lemmas.
 * `TauCeti.exists_eq_comp_restrict_of_forall_eq`: a function on a set of dependent functions that
   depends only on the coordinates in a finite set factors through the restriction to it.
 -/
@@ -209,6 +212,32 @@ theorem restrict₂_piFinsetUnion_assoc (hst : Disjoint s t) (hsu : Disjoint s u
 end Equiv
 
 namespace TauCeti
+
+/-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
+def univConfigEquiv {ι S : Type*} [Fintype ι] : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
+  (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl S)
+
+/-- Evaluating `TauCeti.univConfigEquiv` reads the configuration at `⟨i, Finset.mem_univ i⟩`. -/
+@[simp]
+theorem univConfigEquiv_apply {ι S : Type*} [Fintype ι]
+    (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
+    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
+  (rfl)
+
+/-- A configuration of the whole register, read on the region `Finset.univ`. -/
+@[simp]
+theorem univConfigEquiv_symm_apply {ι S : Type*} [Fintype ι]
+    (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
+    univConfigEquiv.symm s i = s i :=
+  (rfl)
+
+/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
+is its restriction to `A`. -/
+@[simp]
+theorem restrict₂_univConfigEquiv_symm {ι S : Type*} [Fintype ι] (A : Finset ι) (s : ι → S) :
+    Finset.restrict₂ (π := fun _ ↦ S) (Finset.subset_univ A) (univConfigEquiv.symm s) =
+      A.restrict s :=
+  (rfl)
 
 /-- A function on a set `X` of dependent functions whose values depend only on the coordinates in
 the finite set `s` factors through the restriction to `s`. -/

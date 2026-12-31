@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Algebra.Group.Submonoid.Defs
+public import Mathlib.Algebra.Ring.Idempotent
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -52,6 +55,11 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 
 `TauCeti.mul_mul_eq_sum_sum_mul_mul`: if `∑ i ∈ s, v i * w i = e`, then
 `e * x * e = ∑ i ∈ s, ∑ j ∈ s, v i * (w i * x * v j) * w j`.
+
+`IsIdempotentElem.mul_eq_sum_sum_smul_mul`: if `e` is idempotent and commutes with `M`,
+`∑ i ∈ s, v i * w i = e`, each `v i` is right-absorbed by `f` (`v i * f = v i`), and every corner
+`w i * M * v j` is a scalar multiple `c i j • f`, then
+`e * M = ∑ i ∈ s, ∑ j ∈ s, c i j • (v i * w j)`.
 
 ## Coefficients of a Cauchy product
 
@@ -189,6 +197,24 @@ theorem mul_mul_eq_sum_sum_mul_mul {ι A : Type*} [NonUnitalSemiring A] {s : Fin
   conv_lhs => rw [← h]
   simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
+
+/-- Expanding `e * M` in a finite family `(v, w)` with `∑ i ∈ s, v i * w i = e`, when `e` is
+idempotent and commutes with `M`, each `v i` is right-absorbed by `f` (`v i * f = v i`), and
+every corner `w i * M * v j` is a scalar multiple `c i j • f`. -/
+theorem _root_.IsIdempotentElem.mul_eq_sum_sum_smul_mul {S A ι : Type*}
+    [NonUnitalSemiring A] [SMul S A] [IsScalarTower S A A] [SMulCommClass S A A]
+    {s : Finset ι} {e f M : A} (he : IsIdempotentElem e)
+    {v w : ι → A} (hv_f : ∀ i ∈ s, v i * f = v i)
+    (hv_sum : ∑ i ∈ s, v i * w i = e)
+    (hcomm : Commute e M) {c : ι → ι → S}
+    (hc : ∀ i ∈ s, ∀ j ∈ s, w i * M * v j = c i j • f) :
+    e * M = ∑ i ∈ s, ∑ j ∈ s, c i j • (v i * w j) := by
+  calc e * M = e * M * e := by rw [hcomm.eq, mul_assoc, he.eq, ← hcomm.eq]
+    _ = ∑ i ∈ s, ∑ j ∈ s, v i * (w i * M * v j) * w j :=
+          TauCeti.mul_mul_eq_sum_sum_mul_mul hv_sum M
+    _ = ∑ i ∈ s, ∑ j ∈ s, c i j • (v i * w j) :=
+          Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => by
+            rw [hc i hi j hj, mul_smul_comm, smul_mul_assoc, hv_f i hi]
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`
