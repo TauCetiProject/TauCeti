@@ -144,7 +144,8 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPoints
       rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
         HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, hπq]
     rw [hker, BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective] at hnπ
-    exact (mem_normalizerPoints ..).mpr ((HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff ..).mp hnπ)
+    exact (mem_normalizerPoints ..).mpr
+      ((HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff ..).mp hnπ)
   -- Every function on `D(X)` is the restriction of a class function on `B`, so `m` acts trivially.
   have hspan : DiagonalizableGroup.groupLikeSpannedProperty k
       (FiniteTypeCommHopfAlgCat.quotient Q (HopfIdeal.kerOfSurjective πB hπB)) :=
