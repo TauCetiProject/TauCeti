@@ -37,11 +37,11 @@ namespace Finset
 
 variable {F G H : Type*} [DecidableEq G] [DecidableEq H] [FunLike F G H]
 
-/-- An injective homomorphism preserves the number of representations of an element as a product of
-elements of two finite sets. -/
-@[to_additive (attr := simp) addConvolution_image /-- An injective homomorphism preserves the
-number of representations of an element as a sum of elements of two finite sets. -/]
-theorem convolution_image [Group G] [Group H] [MonoidHomClass F G H] {φ : F}
+/-- An injective multiplicative map between groups preserves the number of representations of an
+element as a product of elements of two finite sets. -/
+@[to_additive (attr := simp) addConvolution_image /-- An injective additive map between groups
+preserves the number of representations of an element as a sum of elements of two finite sets. -/]
+theorem convolution_image [Group G] [Group H] [MulHomClass F G H] {φ : F}
     (hφ : Function.Injective φ) (A B : Finset G) (x : G) :
     (A.image φ).convolution (B.image φ) (φ x) = A.convolution B x := by
   rw [← card_mul_eq, ← card_mul_eq, ← prodMap_image_product, filter_image,

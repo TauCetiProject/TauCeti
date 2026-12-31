@@ -50,6 +50,12 @@ integral kernels, be read as estimates in `lp`.
   `L^p` seminorm on their union at most `M ^ (1 / p)` times the `ℓ^p` norm of `g`.
 * `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
   `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers `ℓ^p` bounds in `ℝ≥0∞` to real sums.
+* `MeasureTheory.eLpNorm_count_lt_top_iff_summable`: for a natural exponent `n ≠ 0`,
+  `eLpNorm f n count < ∞` exactly when `∑ y, ‖f y‖ ^ n` converges.
+* `MeasureTheory.eLpNorm_count_pow_eq_ofReal_tsum`: in that case `eLpNorm f n count ^ n` is the
+  real sum `∑' y, ‖f y‖ ^ n`.
+* `MeasureTheory.summable_and_tsum_pow_le_of_eLpNorm_count_le`: a bound
+  `eLpNorm g n count ≤ ε * eLpNorm f n count` as an inequality between real sums.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `1 ≤ p` and `f ∈ lp`.
 -/
 
@@ -229,6 +235,44 @@ theorem tsum_eNorm_rpow_eq_ofReal {ι X : Type*} [SeminormedAddGroup X] {h : ι 
   simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs]
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- For a natural exponent `n ≠ 0`, the `L^n` seminorm of `f` for the counting measure is finite
+exactly when `∑ y, ‖f y‖ ^ n` converges. -/
+theorem eLpNorm_count_lt_top_iff_summable {n : ℕ} (hn : n ≠ 0) (f : α → E) :
+    eLpNorm f n count < ∞ ↔ Summable fun y ↦ ‖f y‖ ^ n := by
+  rw [← memℓp_iff_eLpNorm_count_lt_top (Nat.cast_ne_zero.2 hn),
+    memℓp_gen_iff (by simpa using Nat.pos_of_ne_zero hn)]
+  simp
+
+/-- For a natural exponent `n ≠ 0`, if `∑ y, ‖f y‖ ^ n` converges, its value is the `n`-th power of
+the `L^n` seminorm of `f` for the counting measure. -/
+theorem eLpNorm_count_pow_eq_ofReal_tsum {n : ℕ} (hn : n ≠ 0) {f : α → E}
+    (hf : Summable fun y ↦ ‖f y‖ ^ n) :
+    eLpNorm f n count ^ n = ENNReal.ofReal (∑' y, ‖f y‖ ^ n) := by
+  rw [eLpNorm_count_eq_tsum (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n), one_div,
+    ENNReal.toReal_natCast, ENNReal.rpow_inv_natCast_pow hn]
+  simpa using TauCeti.tsum_eNorm_rpow_eq_ofReal (s := n) n.cast_nonneg (by simpa using hf)
+
+/-- An inequality `‖g‖ₙ ≤ ε ‖f‖ₙ` between seminorms for the counting measure, written with real
+sums: if `∑ y, ‖f y‖ ^ n` converges, then so does `∑ y, ‖g y‖ ^ n`, and it is at most `ε ^ n`
+times as large. -/
+theorem summable_and_tsum_pow_le_of_eLpNorm_count_le {F : Type*} [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} {n : ℕ} (hn : n ≠ 0) (hf : Summable fun y ↦ ‖f y‖ ^ n) {ε : ℝ}
+    (hε : 0 ≤ ε) (h : eLpNorm g n count ≤ ENNReal.ofReal ε * eLpNorm f n count) :
+    (Summable fun y ↦ ‖g y‖ ^ n) ∧ ∑' y, ‖g y‖ ^ n ≤ ε ^ n * ∑' y, ‖f y‖ ^ n := by
+  have hg : Summable fun y ↦ ‖g y‖ ^ n :=
+    (eLpNorm_count_lt_top_iff_summable hn g).1
+      (h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        ((eLpNorm_count_lt_top_iff_summable hn f).2 hf)))
+  refine ⟨hg, ?_⟩
+  have h' := pow_le_pow_left₀ zero_le h n
+  rw [mul_pow, eLpNorm_count_pow_eq_ofReal_tsum hn hg, eLpNorm_count_pow_eq_ofReal_tsum hn hf,
+    ← ENNReal.ofReal_pow hε, ← ENNReal.ofReal_mul (by positivity)] at h'
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h'
+
+end MeasureTheory
 
 namespace lp
 

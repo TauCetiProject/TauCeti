@@ -12,7 +12,6 @@ public import Mathlib.Combinatorics.Additive.Convolution
 import TauCeti.Algebra.Group.Subgroup.Countable
 import TauCeti.Combinatorics.Additive.InjectiveHom
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.Convolution.Comparison
 import TauCeti.MeasureTheory.Group.Convolution.CrootSisask
 
@@ -63,34 +62,6 @@ section Group
 variable {G 𝕜 : Type*} [Group G] [RCLike 𝕜]
 
 /-! ### Countable groups -/
-
-private theorem eLpNorm_count_lt_top_iff_summable {α : Type*} [Countable α] [MeasurableSpace α]
-    [DiscreteMeasurableSpace α] {n : ℕ} (hn : n ≠ 0) (f : α → 𝕜) :
-    eLpNorm f n count < ∞ ↔ Summable fun y ↦ ‖f y‖ ^ n := by
-  rw [← memℓp_iff_eLpNorm_count_lt_top (Nat.cast_ne_zero.2 hn),
-    memℓp_gen_iff (by simpa using Nat.pos_of_ne_zero hn)]
-  simp
-
-/-- An inequality `‖g‖ₙ ≤ ε ‖f‖ₙ` between seminorms for the counting measure, written with real
-sums. -/
-private theorem summable_and_tsum_pow_le_of_eLpNorm_count_le {α : Type*} [Countable α]
-    [MeasurableSpace α] [DiscreteMeasurableSpace α] {f g : α → 𝕜} {n : ℕ} (hn : n ≠ 0)
-    (hf : Summable fun y ↦ ‖f y‖ ^ n) {ε : ℝ} (hε : 0 ≤ ε)
-    (h : eLpNorm g n count ≤ ENNReal.ofReal ε * eLpNorm f n count) :
-    (Summable fun y ↦ ‖g y‖ ^ n) ∧ ∑' y, ‖g y‖ ^ n ≤ ε ^ n * ∑' y, ‖f y‖ ^ n := by
-  have hpow {u : α → 𝕜} (hu : Summable fun y ↦ ‖u y‖ ^ n) :
-      eLpNorm u n count ^ n = ENNReal.ofReal (∑' y, ‖u y‖ ^ n) := by
-    rw [← TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow hn .of_discrete, lintegral_count]
-    simpa using TauCeti.tsum_eNorm_rpow_eq_ofReal (s := n) n.cast_nonneg (by simpa using hu)
-  have hg : Summable fun y ↦ ‖g y‖ ^ n :=
-    (eLpNorm_count_lt_top_iff_summable hn g).1
-      (h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        ((eLpNorm_count_lt_top_iff_summable hn f).2 hf)))
-  refine ⟨hg, ?_⟩
-  have h' := pow_le_pow_left₀ zero_le h n
-  rw [mul_pow, hpow hg, hpow hf, ← ENNReal.ofReal_pow hε, ← ENNReal.ofReal_mul (by positivity)]
-    at h'
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h'
 
 variable [DecidableEq G]
 

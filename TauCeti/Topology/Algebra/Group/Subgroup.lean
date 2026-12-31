@@ -15,12 +15,11 @@ public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Neighborhood
 public import TauCeti.Topology.Homeomorph.Pi
 import Mathlib.Algebra.Group.Submonoid.Finite
-import Mathlib.Algebra.Group.Submonoid.Membership
-import Mathlib.Data.Set.Countable
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Subgroup.Countable
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
@@ -201,20 +200,13 @@ theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
 
 namespace TauCeti
 
-open Set in
-open scoped Pointwise in
 /-- A separable topological group has a countable dense subgroup. -/
 @[to_additive /-- A separable additive topological group has a countable dense subgroup. -/]
 theorem exists_countable_dense_subgroup (G : Type*) [Group G] [TopologicalSpace G]
     [TopologicalSpace.SeparableSpace G] : ∃ H : Subgroup G, Countable H ∧ Dense (H : Set G) := by
   obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense G
-  refine ⟨Subgroup.closure D, ?_, hd.mono Subgroup.subset_closure⟩
-  have h : (D ∪ D⁻¹).Countable := hc.union (by
-    simpa using hc.image (fun g ↦ g⁻¹))
-  have : Countable (↥(D ∪ D⁻¹)) := h.to_subtype
-  suffices hc : ((Subgroup.closure D).toSubmonoid : Set G).Countable from hc.to_subtype
-  rw [Subgroup.closure_toSubmonoid, Submonoid.closure_eq_image_prod, ← Set.range_list_map_coe]
-  exact (countable_range _).image _
+  exact ⟨Subgroup.closure D, (Subgroup.countable_closure hc).to_subtype,
+    hd.mono Subgroup.subset_closure⟩
 
 /-- The closure of the normal closure of a set is a normal subgroup. -/
 instance instNormal_topologicalClosure_normalClosure {G : Type*} [Group G]
