@@ -33,9 +33,11 @@ the graph of the restriction contains the whole graph,
 its own closure, `LinearPMap.IsClosed.closure_eq`.
 
 A point `(x, y)` in the closure of the graph of a partial semilinear map `T` is approached along a
-nontrivial filter on its domain. If a second map `B` with closed graph and complete target is
-defined on `T.domain` and its values are Cauchy along that filter, then `x` lies in the domain of
-`B` and the values of `B` converge to `B x`, `LinearPMap.exists_tendsto_apply_of_mem_closure_graph`.
+nontrivial filter on its domain. Let a second map `B` with closed graph and complete target be
+defined on `T.domain`, and suppose its values are Cauchy along every nontrivial filter on
+`T.domain` along which the inputs converge to `x` and the values of `T` converge to `y`. Then `x`
+lies in the domain of `B` and the values of `B` converge to `B x` along such a filter,
+`LinearPMap.exists_tendsto_apply_of_mem_closure_graph`.
 The input-output pairs of a partial map lie in the closure of those of its restriction to a core,
 `LinearPMap.HasCore.range_subset_closure_range_domRestrict`.
 
@@ -69,9 +71,11 @@ variable {R S U E F G : Type*} [Ring R] [Ring S] [Ring U]
   [AddCommGroup F] [TopologicalSpace F] [Module U F]
   [AddCommGroup G] [UniformSpace G] [Module S G] [CompleteSpace G]
 
-/-- A point in the closure of a partial map's graph is approached along a nontrivial filter on
-its domain. If the comparison values are Cauchy along this filter, the closed comparison graph
-contains the limiting input and the comparison values converge to its value there. -/
+/-- A point `(x, y)` in the closure of a partial map's graph is approached along a nontrivial
+filter on its domain. Suppose the comparison values are Cauchy along every nontrivial domain filter
+along which the inputs converge to `x` and the images under `T` converge to `y`. Then such a filter
+exists, the closed comparison graph contains `x`, and the comparison values converge to its value
+there. -/
 theorem exists_tendsto_apply_of_mem_closure_graph {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
     (hBT : T.domain ≤ B.domain) (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
     {x : E} {y : F} (hxy : (x, y) ∈ _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))

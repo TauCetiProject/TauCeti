@@ -74,9 +74,12 @@ theorem exists_mem_domain_mem_closure_of_graph_subset_closure
     (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       (A x, B ⟨x, hx⟩) ∈ _root_.closure
         (Set.range fun u : T.domain ↦ (T u, B ⟨u, hBT u.property⟩)) := by
+  have hinc (u : T.domain) : Submodule.inclusion hBT u = ⟨u, hBT u.property⟩ :=
+    Submodule.inclusion_apply hBT u
   have hdist (u v : T.domain) :
       dist (B ⟨u, hBT u.property⟩) (B ⟨v, hBT v.property⟩) ≤ dist (T u) (T v) := by
-    rw [dist_eq_norm, dist_eq_norm, ← B.map_sub, ← T.map_sub]
+    rw [dist_eq_norm, dist_eq_norm, ← hinc u, ← hinc v, ← B.map_sub,
+      ← (Submodule.inclusion hBT).map_sub, ← T.map_sub, hinc (u - v)]
     exact hnorm (u - v)
   obtain ⟨_, hl, _, ht, hx, hb⟩ :=
     exists_tendsto_apply_of_mem_closure_graph hBT hB (hT ⟨x, rfl⟩)
@@ -132,49 +135,37 @@ variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
   [CompleteSpace G] {T : E →ₗ.[R] F} {U : E →ₗ.[R] G} {S : Submodule R E}
   (hT : T.HasCore S) (hU : U.IsClosed) (hle : S ≤ U.domain)
 
-include hT hU hle
+omit [CompleteSpace G] in
+/-- A norm relation between `U` and `T` on the core `S` holds on the restriction of `T` to `S`.
+Both core comparisons below transport their hypothesis to `T.domRestrict S` through it. -/
+private theorem norm_rel_domRestrict {r : ℝ → ℝ → Prop}
+    (hn : ∀ x : S, r ‖U ⟨x, hle x.property⟩‖ ‖T ⟨x, hT.le_domain x.property⟩‖)
+    (z : (T.domRestrict S).domain) :
+    r ‖U ⟨z, ((domRestrict_domain T).le.trans (inf_le_left.trans hle)) z.property⟩‖
+      ‖T.domRestrict S z‖ := by
+  obtain ⟨hzS, hzT⟩ := Submodule.mem_inf.mp ((domRestrict_domain T).le z.property)
+  rw [domRestrict_apply (f := T) (x := z) (y := ⟨z, hzT⟩) rfl]
+  exact hn ⟨z, hzS⟩
 
-private theorem exists_mem_domain_mem_closure
-    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖)
-    (x : T.domain) : ∃ hx : (x : E) ∈ U.domain,
-      (T x, U ⟨x, hx⟩) ∈ _root_.closure
-        (Set.range fun y : S ↦ (T ⟨y, hT.le_domain y.property⟩, U ⟨y, hle y.property⟩)) := by
-  have hmem {z : E} (hz : z ∈ (T.domRestrict S).domain) : z ∈ S ∧ z ∈ T.domain :=
-    Submodule.mem_inf.mp ((domRestrict_domain T).le hz)
-  obtain ⟨hx, h⟩ := T.exists_mem_domain_mem_closure_of_graph_subset_closure
-    (T := T.domRestrict S)
-    (fun _ hz ↦ hle (hmem hz).1)
-    hT.range_subset_closure_range_domRestrict
-    (by rw [← coe_graph_eq_range]; exact hU)
-    (fun z ↦ by
-      have hz := domRestrict_apply (f := T) (x := z) (y := ⟨z, (hmem z.property).2⟩) rfl
-      rw [hz]
-      exact hn ⟨z, (hmem z.property).1⟩) x
-  refine ⟨hx, closure_mono ?_ h⟩
-  rintro _ ⟨z, rfl⟩
-  refine ⟨⟨z, (hmem z.property).1⟩, ?_⟩
-  exact Prod.ext (domRestrict_apply rfl).symm rfl
+include hT hU hle
 
 /-- A norm bound on a graph core forces domain inclusion for a closed comparison operator. -/
 theorem domain_le_of_norm_le
     (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) :
-    T.domain ≤ U.domain :=
-  fun x hx ↦ (hT.exists_mem_domain_mem_closure hU hle hn ⟨x, hx⟩).fst
+    T.domain ≤ U.domain := fun x hx ↦
+  (T.exists_mem_domain_norm_le_of_graph_subset_closure (T := T.domRestrict S)
+    ((domRestrict_domain T).le.trans (inf_le_left.trans hle))
+    hT.range_subset_closure_range_domRestrict (by rw [← coe_graph_eq_range]; exact hU)
+    (norm_rel_domRestrict hT hle hn) ⟨x, hx⟩).fst
 
 /-- Equality of the output norms on a graph core extends to every domain vector. -/
 theorem norm_apply_eq_of_norm_eq
     (hn : ∀ x : S, ‖T ⟨x, hT.le_domain x.property⟩‖ = ‖U ⟨x, hle x.property⟩‖) (x : T.domain) :
-    ‖T x‖ = ‖U ⟨x, hT.domain_le_of_norm_le hU hle (fun z ↦ (hn z).ge) x.property⟩‖ := by
-  have hmem {z : E} (hz : z ∈ (T.domRestrict S).domain) : z ∈ S ∧ z ∈ T.domain :=
-    Submodule.mem_inf.mp ((domRestrict_domain T).le hz)
-  obtain ⟨_, h⟩ := T.exists_mem_domain_norm_eq_of_graph_subset_closure (T := T.domRestrict S)
-    (fun _ hz ↦ hle (hmem hz).1) hT.range_subset_closure_range_domRestrict
-    (by rw [← coe_graph_eq_range]; exact hU)
-    (fun z ↦ by
-      have hz := domRestrict_apply (f := T) (x := z) (y := ⟨z, (hmem z.property).2⟩) rfl
-      rw [hz]
-      exact (hn ⟨z, (hmem z.property).1⟩).symm) x
-  exact h.symm
+    ‖T x‖ = ‖U ⟨x, hT.domain_le_of_norm_le hU hle (fun z ↦ (hn z).ge) x.property⟩‖ :=
+  (T.exists_mem_domain_norm_eq_of_graph_subset_closure (T := T.domRestrict S)
+    ((domRestrict_domain T).le.trans (inf_le_left.trans hle))
+    hT.range_subset_closure_range_domRestrict (by rw [← coe_graph_eq_range]; exact hU)
+    (norm_rel_domRestrict hT hle fun z ↦ (hn z).symm) x).snd.symm
 
 omit hT hU hle
 
