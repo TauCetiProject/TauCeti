@@ -22,8 +22,8 @@ delete the row and the column of a vertex `r` from the out-degree Laplacian
 `TauCeti.arborescenceSum w r`: the sum, over the spanning arborescences converging to `r`, of the
 products of the weights of their arcs. No connectivity is assumed, and loops cancel from both
 sides. More precisely, every entry in column `j` of the adjugate of the Laplacian is the
-arborescence sum at `j`. Since the determinant of the Laplacian vanishes, the row vector of
-arborescence sums is then a left null vector of the Laplacian; for a stochastic matrix `P` this
+arborescence sum at `j`. Since the determinant of the Laplacian of a nonempty vertex type vanishes,
+the row vector `τ` of arborescence sums then satisfies `τ L = 0`; for a stochastic matrix `P` this
 says that the row vector of arborescence sums of `P` is invariant under `P`, the algebraic
 identity behind the Markov chain tree theorem.
 
@@ -34,8 +34,8 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.adjugate_outLaplacian`: the adjugate form, `adj L i j = arborescenceSum w j`.
 * `TauCeti.trace_adjugate_outLaplacian`: the trace of `adj L` is `∑ r, arborescenceSum w r`.
 * `TauCeti.det_outLaplacian_add_const`: adding the constant `c` to every entry of the Laplacian
-  gives the determinant `c * card V * ∑ r, arborescenceSum w r`, a single determinant recording
-  the sum of the arborescence sums over all roots.
+  gives the determinant `c * card V * ∑ r, arborescenceSum w r` when `V` is nonempty, a single
+  determinant recording the sum of the arborescence sums over all roots.
 * `TauCeti.det_submatrix_diagonal_sub_of`: the principal minors of the in-degree Laplacian
   `diagonal (fun v ↦ ∑ u, w u v) - of w` are the arborescence sums of the transposed weights
   `fun u v ↦ w v u`, which count the spanning arborescences in which the root reaches every vertex.
@@ -54,7 +54,8 @@ multilinearity in the rows gives a sum over the functions `p` from the vertices 
 to `V` of `∏ v, w v (p v)` times the determinant of the matrix with rows `e v - e (p v)`. Extend
 `p` by `p r = r`. When `p` is an arborescence, that matrix is block triangular for the distance to
 the root, with identity blocks, so its determinant is `1`. Otherwise the indicator of the
-vertices that never reach the root is a nonzero vector in its kernel, so its determinant is `0`.
+vertices that never reach the root is a vector in its kernel with an entry equal to `1`, so its
+determinant is `0`.
 
 For the adjugate form, let `B` be the Laplacian with row `j` replaced by the coordinate vector of
 `i`, so that `adj L i j = det B`. As the rows of the Laplacian sum to `0`, `B` sends the all-ones
@@ -234,7 +235,7 @@ gives a matrix whose determinant is `c` times the number of vertices times the s
 arborescence sums over all roots. -/
 theorem det_outLaplacian_add_const [Nonempty V] (w : V → V → R) (c : R) :
     (outLaplacian w + of fun _ _ ↦ c).det = c * Fintype.card V * ∑ r, arborescenceSum w r := by
-  -- The constant matrix has rank one, and every entry of column `j` of the adjugate is the
+  -- The constant matrix is an outer product, and every entry of column `j` of the adjugate is the
   -- arborescence sum at `j`.
   have hc : (of fun _ _ ↦ c : Matrix V V R) = vecMulVec (fun _ ↦ c) fun _ ↦ 1 := by
     ext
@@ -264,8 +265,8 @@ theorem arborescenceSum_vecMul_outLaplacian_eq_zero (w : V → V → R) :
   simpa [Matrix.mul_apply, adjugate_outLaplacian, vecMul, dotProduct] using
     congr_fun (congr_fun (adjugate_mul (outLaplacian w)) v) v
 
-/-- For weights whose rows sum to `1`, the row vector of arborescence sums is a left eigenvector
-of the matrix of weights for the eigenvalue `1`. -/
+/-- For weights whose rows sum to `1`, the row vector `τ` of arborescence sums is invariant under
+the matrix of weights: `τ w = τ`. The vector `τ` may be `0`. -/
 theorem arborescenceSum_vecMul_of_sum_eq_one {w : V → V → R} (h : ∀ v, ∑ u, w v u = 1) :
     arborescenceSum w ᵥ* of w = arborescenceSum w := by
   have := arborescenceSum_vecMul_outLaplacian_eq_zero w
