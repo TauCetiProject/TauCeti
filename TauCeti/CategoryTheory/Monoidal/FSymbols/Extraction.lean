@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
+import TauCeti.CategoryTheory.Monoidal.HomUnit
 
 /-!
 # Extraction of F-symbols
@@ -50,6 +51,8 @@ needed: coordinates are read off from the scalar endomorphisms of the members.
 * `TauCeti.FusionBasis.finrank_hom`: over a nontrivial commutative ring, `N_{ab}^c` is the rank of
   `S a ⊗ S b ⟶ S c`.
 * `TauCeti.FusionBasis.bijective_algebraMap`: the endomorphisms of each `S a` are the scalars.
+* `TauCeti.FusionBasis.homOrthogonal`: there are no nonzero morphisms between distinct members.
+* `TauCeti.FusionBasis.eq_of_iso`: over a nontrivial `R`, isomorphic members have the same index.
 * `TauCeti.FusionBasis.tensorUnit_hom_eq_zero` and `TauCeti.FusionBasis.hom_tensorObj_ext`:
   morphisms out of the tensor unit.
 * `TauCeti.FusionBasis.sumWhiskerRight_bijective`, `TauCeti.FusionBasis.sumWhiskerLeft_bijective`:
@@ -193,11 +196,35 @@ theorem bijective_algebraMap (a : ι) : Function.Bijective (algebraMap R (End (S
         End.linearEquiv.symm
 
 include φ in
+/-- There are no nonzero morphisms between distinct members of a family that has a fusion basis. -/
+theorem homOrthogonal : HomOrthogonal S := fun a b hab ↦
+  -- `S u ⊗ S a ⟶ S b` has an empty basis.
+  have : IsEmpty (Fin (N.N N.unit a b)) := ⟨fun i ↦ hab (N.eq_of_unit_left i)⟩
+  have := (φ.basis N.unit a b).repr.subsingleton
+  (unitTensorHomEquiv R φ.unitIso (S a) (S b)).subsingleton
+
+section Nontrivial
+
+variable [Nontrivial R]
+
+include φ in
+/-- Isomorphic members of a family that has a fusion basis have the same index. The family need not
+be split simple. -/
+theorem eq_of_iso {a b : ι} (e : S a ≅ S b) : a = b :=
+  have := (φ.bijective_algebraMap a).injective.nontrivial
+  φ.homOrthogonal.eq_of_iso e
+
+include φ in
+/-- Only the member of the unit label is isomorphic to the tensor unit. -/
+theorem eq_unit_of_iso {a : ι} (e : 𝟙_ C ≅ S a) : a = N.unit :=
+  φ.eq_of_iso (e.symm ≪≫ φ.unitIso)
+
+end Nontrivial
+
+include φ in
 /-- There are no nonzero morphisms from the tensor unit to a member other than `S u`. -/
 theorem tensorUnit_hom_eq_zero {f : ι} (hf : f ≠ N.unit) (h : 𝟙_ C ⟶ S f) : h = 0 := by
-  -- `Hom(𝟙, S f) ≃ Hom(S u ⊗ S u, S f)`, which has an empty basis.
-  rw [← cancel_epi ((φ.unitIso.inv ⊗ₘ φ.unitIso.inv) ≫ (λ_ (𝟙_ C)).hom)]
-  exact (φ.basis N.unit N.unit f).ext_elem fun i ↦ absurd (N.eq_of_unit_left i).symm hf
+  rw [← cancel_epi φ.unitIso.inv, φ.homOrthogonal.eq_zero hf.symm (φ.unitIso.inv ≫ h), comp_zero]
 
 include φ in
 /-- Morphisms `𝟙 ⟶ S a ⊗ S b` are determined by their composites with the basis `φ^{ab→u}`. -/

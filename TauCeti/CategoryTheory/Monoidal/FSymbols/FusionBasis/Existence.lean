@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
-import TauCeti.CategoryTheory.Linear.Conj
 import TauCeti.CategoryTheory.Linear.EndScalars
 import TauCeti.CategoryTheory.Monoidal.HomUnit
 import TauCeti.LinearAlgebra.Basis.Fin
@@ -38,7 +37,6 @@ remains, and it says that the endomorphisms of the unit are the scalars.
 
 ## Main results
 
-* `TauCeti.FusionBasis.homOrthogonal`: a family with a fusion basis is hom-orthogonal.
 * `TauCeti.FusionBasis.eq_ofHomFinrank` and `TauCeti.FusionBasis.fusionRules_eq`: the fusion rules
   of a fusion basis are determined by the family.
 * `TauCeti.FusionBasis.exists_iff`: the families that have a fusion basis.
@@ -111,25 +109,7 @@ section Necessary
 
 variable {N : FusionRules ι} (φ : FusionBasis R S N)
 
-include φ in
-/-- There are no nonzero morphisms between distinct members of a family that has a fusion basis. -/
-theorem homOrthogonal : HomOrthogonal S := fun a b hab ↦
-  -- `S u ⊗ S a ⟶ S b` has an empty basis.
-  have : IsEmpty (Fin (N.N N.unit a b)) := ⟨fun i ↦ hab (N.eq_of_unit_left i)⟩
-  have := (φ.basis N.unit a b).repr.subsingleton
-  (unitTensorHomEquiv R φ.unitIso (S a) (S b)).subsingleton
-
 variable [Nontrivial R]
-
-include φ in
-/-- Only the member of the unit label is isomorphic to the tensor unit. -/
-theorem eq_unit_of_iso {a : ι} (e : 𝟙_ C ≅ S a) : a = N.unit := by
-  by_contra ha
-  -- Otherwise the identity of `S a` would be zero.
-  have h : 𝟙 (S a) = 0 := by
-    rw [← e.inv_hom_id, φ.tensorUnit_hom_eq_zero ha e.hom, comp_zero]
-  refine one_ne_zero (α := R) ((End.scalarEquiv (φ.bijective_algebraMap a)).injective ?_)
-  simp [h]
 
 /-- **The fusion rules of a fusion basis are the ranks of the fusion spaces.** -/
 theorem eq_ofHomFinrank (e : 𝟙_ C ≅ S i₀) :
@@ -312,9 +292,7 @@ theorem exists_fusionBasis_iff :
       Function.Bijective (algebraMap R (End (𝟙_ C))) := by
   constructor
   · rintro ⟨N, ⟨φ⟩⟩
-    let f := φ.unitIso.symm.conjAlgEquiv R
-    rw [← f.toAlgHom.comp_algebraMap]
-    exact f.bijective.comp (hS.bijective_algebraMap N.unit)
+    exact End.bijective_algebraMap_of_iso φ.unitIso.symm (hS.bijective_algebraMap N.unit)
   · intro h
     obtain ⟨a, ⟨e⟩, -⟩ := hS.existsUnique_nonempty_iso h
     exact ⟨_, ⟨hS.fusionBasis e⟩⟩
