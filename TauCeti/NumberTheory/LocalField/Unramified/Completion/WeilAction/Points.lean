@@ -30,6 +30,7 @@ its degree.
   power of Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_breveInclusion_iff`: the points of `G(Lˢ)` fixed by
   inertia are those of `G(L)`.
+* `BialgHom.map_weilGroup_smul`: the action is natural in `G`.
 * `BialgHom.map_breveInclusion`: naturality of the inclusion in `G`.
 
 ## References
@@ -69,6 +70,13 @@ theorem galoisPointsEquiv_symm_weilGroup_smul_apply (w : WeilGroup E)
     ((GaloisPoints.equiv E H _).symm (w • x)).ofConv a =
       weilAction E w (((GaloisPoints.equiv E H _).symm x).ofConv a) := by
   rw [weilGroup_smul_galoisPoints_def, GaloisPoints.equiv_symm_smul_apply]
+
+/-- Homomorphisms of affine groups over `E` commute with the action of the Weil group on points. -/
+@[simp]
+theorem _root_.BialgHom.map_weilGroup_smul {H' : Type*} [Semiring H'] [HopfAlgebra E H']
+    (φ : H →ₐc[E] H') (w : WeilGroup E) (x : GaloisPoints E H' (SeparableClosure (Breve E))) :
+    GaloisPoints.map _ φ (w • x) = w • GaloisPoints.map _ φ x := by
+  rw [weilGroup_smul_galoisPoints_def, weilGroup_smul_galoisPoints_def, GaloisPoints.map_smul]
 
 /-- For an affine group `G` of finite type, the action on the discrete group `G(Lˢ)` is continuous,
 because a point is determined by its values at finitely many functions. -/

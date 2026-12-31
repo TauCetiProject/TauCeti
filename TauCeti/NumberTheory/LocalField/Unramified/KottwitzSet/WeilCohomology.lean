@@ -141,8 +141,8 @@ theorem kottwitzSetToWeilH1_one :
 /-- **Naturality in `G`** of the map `B(G) → H¹(W_E, G(Lˢ))`. -/
 theorem _root_.BialgHom.map_kottwitzSetToWeilH1 {H' : Type*} [Semiring H'] [HopfAlgebra E H']
     (φ : H →ₐc[E] H') (x : KottwitzSet E H') :
-    NonabelianH1.map (.id _) (GaloisPoints.map _ φ)
-        (fun w x ↦ GaloisPoints.map_smul φ (weilAction E w) x) (kottwitzSetToWeilH1 E H' x) =
+    NonabelianH1.map (.id _) (GaloisPoints.map _ φ) φ.map_weilGroup_smul
+        (kottwitzSetToWeilH1 E H' x) =
       kottwitzSetToWeilH1 E H
         (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) φ x) := by
   rw [AlgHom.TwistedConjClasses.mapDomain_eq_map, kottwitzSetToWeilH1, kottwitzSetToWeilH1]

@@ -69,21 +69,11 @@ open ClassFieldTheory
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-variable (E) in
-/-- The Weil group acts on `Eˢ` through the absolute Galois group. -/
-private def weilToSeparableClosure : WeilGroup E →* AbsoluteGaloisGroup E :=
-  ((absoluteGaloisGroupRestrictEquiv E).toMulEquiv : _ →* _).comp (weilToAbsolute E)
-
-private theorem weilToSeparableClosure_apply (w : WeilGroup E) :
-    weilToSeparableClosure E w = absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) := by
-  simp [weilToSeparableClosure]
-
 /-- The actions on `Eˢ` and on `Breve E` agree on the elements that lie in both fields. -/
-private theorem weilToSeparableClosure_compatible (w : WeilGroup E) (x : SeparableClosure E)
+private theorem separableClosureMap_weilToAbsolute_eq (w : WeilGroup E) (x : SeparableClosure E)
     (y : Breve E) (hxy : separableClosureMap E x = algebraMap (Breve E) _ y) :
-    separableClosureMap E (weilToSeparableClosure E w x) =
-      algebraMap (Breve E) _ (GaloisRep.weilUnramifiedHom E (frobenius E) w y) := by
-  rw [weilToSeparableClosure_apply, GaloisRep.weilUnramifiedHom_apply]
+    separableClosureMap E (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x) =
+      algebraMap (Breve E) _ ((frobenius E ^ (weilDegree E w).toAdd) y) := by
   -- `x` lies in `E^{ur}`, on which `w` acts as a power of the arithmetic Frobenius.
   have hx := separableClosureMap_mem_range_algebraMap_iff.1 ⟨y, hxy.symm⟩
   obtain rfl : ((⟨x, hx⟩ : Unramified E) : Breve E) = y :=
@@ -103,8 +93,9 @@ action on `Breve E` by powers of Frobenius (`weilAction_algebraMap`) and the Gal
 determine it. -/
 def weilAction : WeilGroup E →* (SeparableClosure (Breve E) ≃ₐ[E] SeparableClosure (Breve E)) :=
   (separableClosureMap E).separableClosureAction (adjoin_range_separableClosureMap E)
-    (GaloisRep.weilUnramifiedHom E (frobenius E)) (weilToSeparableClosure E)
-    weilToSeparableClosure_compatible
+    (GaloisRep.weilUnramifiedHom E (frobenius E))
+    ((absoluteGaloisGroupRestrictEquiv E).toMulEquiv.toMonoidHom.comp (weilToAbsolute E))
+    fun w x y hxy ↦ by simp [separableClosureMap_weilToAbsolute_eq w x y hxy]
 
 /-- The Weil group acts on `Breve E` by powers of Frobenius. -/
 @[simp]
@@ -118,7 +109,8 @@ theorem weilAction_algebraMap (w : WeilGroup E) (y : Breve E) :
 theorem weilAction_separableClosureMap (w : WeilGroup E) (x : SeparableClosure E) :
     weilAction E w (separableClosureMap E x) = separableClosureMap E
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x) := by
-  rw [weilAction, AlgHom.separableClosureAction_commutes, weilToSeparableClosure_apply]
+  rw [weilAction, AlgHom.separableClosureAction_commutes]
+  simp
 
 /-- An automorphism of the separable closure of `Breve E` that acts on `Breve E` and on `Eˢ` as `w`
 is the action of `w`. -/
@@ -130,7 +122,7 @@ theorem eq_weilAction {w : WeilGroup E}
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x)) : g = weilAction E w :=
   (separableClosureMap E).eq_separableClosureAction _ _ _ _
     (by simpa only [GaloisRep.weilUnramifiedHom_apply] using hg)
-    (by simpa only [weilToSeparableClosure_apply] using hg')
+    (by simpa using hg')
 
 variable (E) in
 /-- **The absolute Galois group of `Breve E` is the kernel of the degree** in the Weil group of `E`,
