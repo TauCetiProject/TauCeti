@@ -166,6 +166,12 @@ noncomputable def inductionProduct :
 
 variable {k}
 
+/-- The function underlying `D.inductionProduct E k f g` is `inductionProductFun D E k f g`. -/
+private theorem coe_inductionProduct (f : (centralizer {D.val}).HeckeFunctionAlgebra k)
+    (g : (centralizer {E.val}).HeckeFunctionAlgebra k) :
+    ⇑(D.inductionProduct E k f g) = inductionProductFun D E k f g := by
+  simp [inductionProduct]
+
 /-- **The defining formula of the induction product**:
 `(f ∘ g)(x) = |L|⁻² ∑_{l, l' ∈ L} (f × g)(l x l')`, where `L` is the centralizer of `D ⊕ E` and
 `f × g` is the external product `Equiv.Perm.externalProduct`. -/
@@ -175,7 +181,7 @@ theorem inductionProduct_apply (f : (centralizer {D.val}).HeckeFunctionAlgebra k
       ((Fintype.card (centralizer {(D.sumCongr E).val}) : k) ^ 2)⁻¹ *
         ∑ l : centralizer {(D.sumCongr E).val}, ∑ l' : centralizer {(D.sumCongr E).val},
           Perm.externalProduct f g (l * x * l') := by
-  simp [inductionProduct, inductionProductFun]
+  rw [coe_inductionProduct, inductionProductFun]
 
 variable [CharZero k] (hα : Fintype.card α = 2 * m) (hβ : Fintype.card β = 2 * n)
 
@@ -190,8 +196,8 @@ theorem cosetTypeCharacteristic_inductionProduct
         k (D.inductionProduct E k f g) =
       stableSymmetricMul k m n (D.cosetTypeCharacteristic hα k f)
         (E.cosetTypeCharacteristic hβ k g) := by
-  rw [← cosetTypeCharacteristic_externalProduct D E hα hβ]
-  exact cosetTypeCharacteristic_inductionProductFun D E k _ f g
+  rw [coe_inductionProduct, cosetTypeCharacteristic_inductionProductFun,
+    cosetTypeCharacteristic_externalProduct]
 
 /-- **The characteristic `ch'` is multiplicative for the induction product** in characteristic zero,
 in the ring of symmetric functions. -/
