@@ -39,8 +39,8 @@ neighbourhood of `0` to the preconnected set.
 
 ## Main results
 
-* `TauCeti.nevilleTheta_s_mul_carlsonRF_of_isPreconnected`: the identity for Neville's functions.
-* `TauCeti.carlsonRF_jacobiTheta_of_isPreconnected`: the identity on a preconnected set.
+* `IsPreconnected.nevilleTheta_s_mul_carlsonRF`: the identity for Neville's functions.
+* `IsPreconnected.carlsonRF_jacobiTheta`: the identity on a preconnected set.
 * `TauCeti.eventually_carlsonRF_jacobiTheta`: the identity near `0`, for every `τ` with `0 < τ.im`.
 * `TauCeti.carlsonRF_jacobiTheta`: the identity on the open period rectangle, for `τ = it`.
 
@@ -124,7 +124,7 @@ private theorem hasDerivAt_nevilleTheta_s_mul_carlsonRF {τ u : ℂ}
 contains `0` and on which `θ_c²`, `θ_d²` and `θ_n²` take values in the slit plane. Then
 `θ_s(u|τ) R_F(θ_c²(u|τ), θ_d²(u|τ), θ_n²(u|τ)) = u` for `u ∈ S`. The three conditions at `u = 0`
 exclude the junk values at `τ.im ≤ 0`. -/
-theorem nevilleTheta_s_mul_carlsonRF_of_isPreconnected {τ : ℂ} {S : Set ℂ}
+theorem _root_.IsPreconnected.nevilleTheta_s_mul_carlsonRF {τ : ℂ} {S : Set ℂ}
     (hS : IsPreconnected S) (h0 : 0 ∈ S) (hc : ∀ u ∈ S, nevilleTheta .c τ u ^ 2 ∈ slitPlane)
     (hd : ∀ u ∈ S, nevilleTheta .d τ u ^ 2 ∈ slitPlane)
     (hn : ∀ u ∈ S, nevilleTheta .n τ u ^ 2 ∈ slitPlane) {u : ℂ} (hu : u ∈ S) :
@@ -160,7 +160,7 @@ preconnected set that contains `0` and on which the squares of the quotients `θ
 `j = 2, 3, 4`, take values in the slit plane. Then `R_F` at the three squares is
 `z θ₁′(0|τ)/θ₁(z|τ)` for `z ∈ S`, `z ≠ 0`. The three conditions at `z = 0` exclude the junk values
 at `τ.im ≤ 0`. -/
-theorem carlsonRF_jacobiTheta_of_isPreconnected {τ : ℂ} {S : Set ℂ} (hS : IsPreconnected S)
+theorem _root_.IsPreconnected.carlsonRF_jacobiTheta {τ : ℂ} {S : Set ℂ} (hS : IsPreconnected S)
     (h0 : 0 ∈ S)
     (h2 : ∀ z ∈ S, jacobiThetaTwo z τ ^ 2 / jacobiThetaTwo 0 τ ^ 2 ∈ slitPlane)
     (h3 : ∀ z ∈ S, jacobiThetaThree z τ ^ 2 / jacobiThetaThree 0 τ ^ 2 ∈ slitPlane)
@@ -176,7 +176,7 @@ theorem carlsonRF_jacobiTheta_of_isPreconnected {τ : ℂ} {S : Set ℂ} (hS : I
   have hθ := pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ)
   have hθ1 := deriv_jacobiThetaOne_zero_ne_zero hτ
   -- pass to the argument `u = z θ₃²(0|τ)` of Neville's functions
-  have h := nevilleTheta_s_mul_carlsonRF_of_isPreconnected (τ := τ)
+  have h := IsPreconnected.nevilleTheta_s_mul_carlsonRF (τ := τ)
     (S := (jacobiThetaThree 0 τ ^ 2 * ·) '' S)
     (hS.image _ (continuous_const_mul _).continuousOn) ⟨0, h0, mul_zero _⟩
     (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, ← div_pow] using h2)
@@ -219,7 +219,7 @@ theorem eventually_carlsonRF_jacobiTheta {τ : ℂ} (hτ : 0 < τ.im) :
         (hmem (differentiable_jacobiThetaFour hτ) (jacobiThetaFour_zero_ne_zero hτ))))
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hr), self_mem_nhdsWithin] with z hz hz0
   exact ⟨(hball z hz).1, (hball z hz).2.1, (hball z hz).2.2,
-    carlsonRF_jacobiTheta_of_isPreconnected (convex_ball 0 r).isPreconnected
+    (convex_ball 0 r).isPreconnected.carlsonRF_jacobiTheta
       (Metric.mem_ball_self hr) (fun w hw ↦ (hball w hw).1) (fun w hw ↦ (hball w hw).2.1)
       (fun w hw ↦ (hball w hw).2.2) hz hz0⟩
 
@@ -238,7 +238,7 @@ theorem carlsonRF_jacobiTheta {t : ℝ} {z : ℂ} (hz : z ≠ 0) (hre : |z.re| <
     simp only [abs_lt]
     exact ((convex_Ioo (-(π / 2)) (π / 2)).linear_preimage reLm).inter
       ((convex_Ioo (-(π * t / 2)) (π * t / 2)).linear_preimage imLm)
-  exact carlsonRF_jacobiTheta_of_isPreconnected hconv.isPreconnected
+  exact hconv.isPreconnected.carlsonRF_jacobiTheta
     (by simpa [Real.pi_pos] using (abs_nonneg _).trans_lt him)
     (fun w hw ↦ jacobiThetaTwo_I_mul_sq_div_sq_mem_slitPlane hw.1 hw.2)
     (fun w hw ↦ jacobiThetaThree_I_mul_sq_div_sq_mem_slitPlane hw.2)

@@ -68,7 +68,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
 * `Complex.mapsTo_ball_of_forall_norm_le`
-* `Complex.re_pos_of_forall_mem_frontier_re_nonneg`
+* `DiffContOnCl.re_pos_of_forall_mem_frontier_re_nonneg`
 * `ContinuousOn.bddAbove_range_norm_sphere`
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
@@ -184,9 +184,10 @@ theorem Complex.mapsTo_ball_of_forall_norm_le {E F : Type*} [NormedAddCommGroup 
 /-- **Strict minimum principle for the real part.** Let `g` be complex differentiable on a bounded,
 preconnected open set `U` and continuous on its closure. If `re ∘ g` is nonnegative on the frontier
 of `U` and positive at one point of `U`, then it is positive on `U`. -/
-theorem Complex.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {g : E → ℂ} {U : Set E} (hUb : Bornology.IsBounded U) (hUo : IsOpen U)
-    (hUc : IsPreconnected U) (hg : DiffContOnCl ℂ g U) (hfr : ∀ w ∈ frontier U, 0 ≤ (g w).re)
+theorem DiffContOnCl.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : E → ℂ} {U : Set E} (hg : DiffContOnCl ℂ g U)
+    (hUb : Bornology.IsBounded U) (hUo : IsOpen U) (hUc : IsPreconnected U)
+    (hfr : ∀ w ∈ frontier U, 0 ≤ (g w).re)
     {c : E} (hcU : c ∈ U) (hc : 0 < (g c).re) {z : E} (hz : z ∈ U) : 0 < (g z).re := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · rwa [Subsingleton.elim z c]
@@ -218,9 +219,9 @@ theorem DiffContOnCl.re_pos_of_even_of_conj {f : ℂ → ℂ} {a b : ℝ}
   have hconn : IsPreconnected (Ioo (-a) a ×ℂ Ioo (-b) b) :=
     (((convex_Ioo (-a) a).linear_preimage reLm).inter
       ((convex_Ioo (-b) b).linear_preimage imLm)).isPreconnected
-  refine re_pos_of_forall_mem_frontier_re_nonneg
+  refine hf.re_pos_of_forall_mem_frontier_re_nonneg
     ((Metric.isBounded_Ioo _ _).reProdIm (Metric.isBounded_Ioo _ _))
-    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn hf
+    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn
     (fun w hw ↦ ?_) (c := 0) (by simp [mem_reProdIm, ha, hb]) h0
     (mem_reProdIm.2 ⟨abs_lt.1 hre, abs_lt.1 him⟩)
   have hw' := frontier_subset_closure hw
