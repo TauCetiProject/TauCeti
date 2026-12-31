@@ -379,6 +379,11 @@ theorem reverse_reverse (r : RMatrix k H) : r.reverse.reverse = r := by
 theorem reverse_injective : Function.Injective (reverse : RMatrix k H → RMatrix k H) :=
   Function.LeftInverse.injective reverse_reverse
 
+/-- Two R-matrices are equal exactly when their reverses are. -/
+@[simp]
+theorem reverse_inj {r s : RMatrix k H} : r.reverse = s.reverse ↔ r = s :=
+  reverse_injective.eq_iff
+
 /-- The monodromy of the reverse of `R` is the inverse of the monodromy of `R`. -/
 @[simp]
 theorem monodromy_reverse (r : RMatrix k H) : r.reverse.monodromy = r.monodromy⁻¹ := by
