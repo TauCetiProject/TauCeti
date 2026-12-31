@@ -66,15 +66,14 @@ private theorem exists_comp_eq_pow_smul_of_projective {n : ℕ} {π : (Fin n →
     obtain ⟨x, rfl⟩ := hπ p₀
     obtain ⟨y, hy⟩ := ((Module.End.isUnit_iff _).1
       (IsLocalizedModule.map_units φ.toLinearMap (⟨_, m, rfl⟩ : Submonoid.powers a))).2 1
-    replace hp : a ^ m • p = g (π x) := hp
-    replace hy : a ^ m • y = 1 := hy
+    simp only [Submonoid.smul_def, Module.algebraMap_end_apply] at hp hy
     exact ⟨y • ψ x, by rw [map_smul, hπ', ← hp, smul_comm, ← smul_assoc, hy, one_smul]⟩
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property π' LinearMap.id hsurj
   -- Lift the values of `σ` on the generators to `Bⁿ`, up to a power of `a`.
   obtain ⟨⟨_, N, rfl⟩, hN⟩ := IsLocalizedModule.exist_integer_multiples_of_finite (.powers a) ψ
     fun i ↦ σ (g (v i))
   choose w hw using hN
-  replace hw (i : Fin n) : ψ (w i) = a ^ N • σ (g (v i)) := hw i
+  simp only at hw
   let E : (Fin n → B) →ₗ[B] (Fin n → B) := Fintype.linearCombination B w
   have hE (x : Fin n → B) : ψ (E x) = a ^ N • σ (g (π x)) := by
     simp only [E, Fintype.linearCombination_apply, map_sum, hψ, hw, hv, hg, map_smul,
@@ -89,7 +88,8 @@ private theorem exists_comp_eq_pow_smul_of_projective {n : ℕ} {π : (Fin n →
         exact congrArg (a ^ N • ·) (LinearMap.congr_fun hσ _)
       simpa [γ] using h
     obtain ⟨⟨_, m, rfl⟩, h⟩ := (IsLocalizedModule.eq_iff_exists (.powers a) γ).1 this
-    exact ⟨m, congrFun h⟩
+    simp only [Submonoid.smul_def] at h
+    exact ⟨m, fun i ↦ by simpa only [Pi.smul_apply] using congrFun h i⟩
   refine ⟨a ^ L • E, L + N, LinearMap.ext fun x ↦ ?_, fun k hk ↦ ?_⟩
   · simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.map_smul_of_tower, E,
       Fintype.linearCombination_apply, map_sum, map_smul, hv x, Finset.smul_sum, pow_add, mul_smul]
@@ -98,7 +98,7 @@ private theorem exists_comp_eq_pow_smul_of_projective {n : ℕ} {π : (Fin n →
   · have : ψ (E k) = ψ 0 := by
       rw [hE, LinearMap.mem_ker.1 hk, map_zero, map_zero, smul_zero, map_zero]
     obtain ⟨⟨_, m, rfl⟩, h⟩ := (IsLocalizedModule.eq_iff_exists (.powers a) ψ).1 this
-    replace h : a ^ m • E k = a ^ m • 0 := h
+    simp only [Submonoid.smul_def] at h
     exact ⟨m, by rw [LinearMap.smul_apply, smul_comm, h, smul_zero, smul_zero]⟩
 
 /-- Let `s ⊆ A` generate the unit ideal. If every `a ∈ s` has an endomorphism `E a` of `Bⁿ` as in
@@ -158,11 +158,9 @@ theorem projective_of_isLocalized_span [Module.Finite B P] (s : Set A) (hs : Ide
     refine ⟨T.sup m + N a, (LinearMap.ker π).liftQ _ hle ∘ₗ
       (π.quotKerEquivOfSurjective hπ).symm.toLinearMap, LinearMap.ext fun p ↦ ?_⟩
     obtain ⟨x, rfl⟩ := hπ p
-    have hx : (π.quotKerEquivOfSurjective hπ).symm (π x) = Submodule.Quotient.mk x :=
-      (LinearEquiv.symm_apply_eq _).2 rfl
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx, Submodule.liftQ_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, LinearMap.map_smul_of_tower, hE', smul_smul,
-      pow_add]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.liftQ_apply, LinearMap.smul_apply,
+      LinearMap.id_apply, LinearMap.map_smul_of_tower, hE', smul_smul, pow_add]
   have hid : LinearMap.id ∈ (LinearMap.range (LinearMap.compRight A π : (P →ₗ[B] _) →ₗ[A] _)) :=
     Submodule.mem_of_span_eq_top_of_smul_pow_mem _ s hs _ fun a ↦
       let ⟨m, h, hh⟩ := key a
