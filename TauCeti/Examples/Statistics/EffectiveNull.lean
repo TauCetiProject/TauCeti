@@ -16,8 +16,6 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 * The effective null can be larger than the null, even among probability measures: on `Bool`, the
   fair Bernoulli law is in the effective null of `{Ber(1/4), Ber(3/4)}`, but not in this set.
 * The null `{Ber(1/4)}` does not have this property: the fair law is not in its effective null.
-* The restriction of `Q` to a set is in the effective null of `{Q}`: elements of the effective null
-  can have a smaller mass than those of the null.
 * For the null `{δ_false}` on `Bool`, the function with value `1` at `false` and `∞` at `true` is an
   e-variable `X` with `∫⁻ Y / X ≤ 1` under the fair law for all e-variables `Y`. The fair law with
   the density `X⁻¹` is in the effective null.
@@ -66,12 +64,7 @@ theorem bernoulliMeasure_half_notMem_effectiveSet :
   have h'' : (half : ℝ) ≤ quarter := by exact_mod_cast h'
   norm_num at h''
 
-/-! ### Loss of mass -/
-
-/-- The restriction of a measure `Q` to a set is in the effective null of `{Q}`. -/
-theorem restrict_mem_effectiveSet {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) (A : Set 𝓧) :
-    Q.restrict A ∈ effectiveSet {Q} := by
-  simpa using Measure.restrict_le_self
+/-! ### An e-variable with the value `∞` -/
 
 /-- For the null `{δ_false}` and the fair law, the measure with density `X⁻¹`, for the e-variable
 `X` with values `1` at `false` and `∞` at `true`, is in the effective null. -/

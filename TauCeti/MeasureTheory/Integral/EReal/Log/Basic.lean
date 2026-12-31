@@ -8,15 +8,18 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.MeasureTheory.Integral.EReal.Linear
 
 /-!
 # Extended-real integrals of logarithms
 
 The extended logarithm `ENNReal.log` of a function `X` with values in `[0, ∞]` has an extended-real
 integral `MeasureTheory.erealIntegral`. Since `log x⁻¹ ≤ x⁻¹`, this integral is not `-∞` when `X⁻¹`
-has finite integral.
+has finite integral. For a finite measure `P`, since `log z ≤ z - 1`, the integral of `log Y` is at
+most the one of `log X` if `∫ Y / X dP` is at most the total mass of `P`.
 
 On a nontrivial finite-dimensional real normed space with an additive Haar measure, the kernel
 `z ↦ log ‖z - a‖`, written `z ↦ ENNReal.log ‖z - a‖ₑ` so that it takes the value `-∞` at its pole
@@ -28,6 +31,8 @@ equal to the Bochner integral of `log ‖z - a‖`: the value `-∞` is taken on
 
 * `MeasureTheory.erealIntegral_log_ne_bot`: the integral of `log X` is not `⊥` if `X⁻¹` has finite
   integral.
+* `MeasureTheory.erealIntegral_log_le_erealIntegral_log`: comparison of the integrals of `log Y` and
+  `log X` for a finite measure `P` such that `∫ Y / X dP ≤ P(α)`.
 * `TauCeti.erealIntegral_restrict_log_enorm_sub`: the integral of the kernel over a compact set is
   the Bochner integral of `log ‖z - a‖`.
 -/
@@ -45,6 +50,44 @@ theorem MeasureTheory.erealIntegral_log_ne_bot {α : Type*} [MeasurableSpace α]
   refine erealIntegral_eq_bot_iff.not.2 (ne_top_of_le_ne_top hX (lintegral_mono fun x ↦ ?_))
   rw [← ENNReal.log_inv]
   exact ENNReal.toENNReal_log_le _
+
+/-- Let `P` be a finite measure and let `X` and `Y` be functions with values in `[0, ∞]`, almost
+everywhere measurable for `P`. If `∫ Y / X dP` is at most the total mass of `P`, then the integral
+of `log Y` is at most the one of `log X`. The integrals may be infinite. -/
+theorem MeasureTheory.erealIntegral_log_le_erealIntegral_log {α : Type*} [MeasurableSpace α]
+    {P : Measure α} [IsFiniteMeasure P] {X Y : α → ℝ≥0∞} (hX : AEMeasurable X P)
+    (hY : AEMeasurable Y P) (h : ∫⁻ x, Y x / X x ∂P ≤ P univ) :
+    erealIntegral P (fun x ↦ ENNReal.log (Y x)) ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) := by
+  set Z : α → ℝ≥0∞ := fun x ↦ Y x / X x
+  have hZ : AEMeasurable Z P := hY.div hX
+  have hZ_top : ∫⁻ x, Z x ∂P ≠ ∞ := ne_top_of_le_ne_top (measure_ne_top P univ) h
+  have hZ_int : Integrable (fun x ↦ (Z x).toReal) P :=
+    integrable_toReal_of_lintegral_ne_top hZ hZ_top
+  have hg := erealIntegral_coe (hZ_int.sub (integrable_const 1))
+  have hg_le : ∫ x, ((Z x).toReal - 1) ∂P ≤ 0 := by
+    rw [integral_sub hZ_int (integrable_const 1), integral_toReal hZ (ae_lt_top' hZ hZ_top)]
+    simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top P univ) h
+  -- `log Y ≤ log X + (Y / X - 1)`, also where `X` or `Y` is `0` or `∞`.
+  have hlog : (fun x ↦ ENNReal.log (Y x)) ≤ᵐ[P]
+      fun x ↦ ENNReal.log (X x) + (((Z x).toReal - 1 : ℝ) : EReal) := by
+    filter_upwards [ae_lt_top' hZ hZ_top] with x hx
+    rcases eq_or_ne (Y x) 0 with hY0 | hY0
+    · simp [hY0]
+    rcases eq_or_ne (X x) ∞ with hX_top | hX_top
+    · rw [hX_top, ENNReal.log_top, EReal.top_add_coe]
+      exact le_top
+    have hX0 : X x ≠ 0 := fun h0 ↦ by simp [Z, h0, ENNReal.div_zero hY0] at hx
+    have hZ0 : Z x ≠ 0 := (ENNReal.div_pos hY0 hX_top).ne'
+    rw [← ENNReal.div_mul_cancel (b := Y x) hX0 hX_top, ENNReal.log_mul_add, add_comm,
+      ENNReal.log_pos_real hZ0 hx.ne]
+    gcongr
+    exact Real.log_le_sub_one_of_pos (ENNReal.toReal_pos hZ0 hx.ne)
+  calc erealIntegral P (fun x ↦ ENNReal.log (Y x))
+    _ ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) + ((∫ x, ((Z x).toReal - 1) ∂P : ℝ) : EReal) :=
+      (erealIntegral_mono_ae hlog).trans_eq <| hg ▸ erealIntegral_add_of_ne_bot_of_ne_top
+        (by fun_prop) (by fun_prop) (hg ▸ EReal.coe_ne_bot _) (hg ▸ EReal.coe_ne_top _)
+    _ ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) :=
+      add_le_of_nonpos_right (EReal.coe_nonpos.2 hg_le)
 
 namespace TauCeti
 

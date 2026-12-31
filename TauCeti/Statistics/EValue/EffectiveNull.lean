@@ -41,6 +41,8 @@ For one measure `Q`, it is the set of the measures `μ ≤ Q`.
   `TauCeti.bind_mem_effectiveSet`, `TauCeti.comp_mem_effectiveSet`: closure under convex
   combinations, dominated measures and mixtures, and images by a kernel.
 * `TauCeti.effectiveSet_singleton`: the effective null of `{Q}` is the set of the measures `μ ≤ Q`.
+* `MeasureTheory.Measure.restrict_mem_effectiveSet`: the restriction of `Q` to a set is in the
+  effective null of `{Q}`.
 * `TauCeti.withDensity_inv_mem_effectiveSet_iff`: the measure with density `X⁻¹` with respect to `P`
   is in the effective null if and only if `∫⁻ Y / X dP ≤ 1` for every e-variable `Y`.
 
@@ -241,6 +243,12 @@ theorem effectiveSet_singleton (ν : Measure 𝓧) : effectiveSet {ν} = Iic ν 
     (subset_effectiveSet rfl))
   exact Measure.le_iff.2 fun A hA ↦ measure_le_of_mem_effectiveSet hμ hA.nullMeasurableSet
     (by simp)
+
+/-- The restriction of a measure `Q` to a set is in the effective null of `{Q}`. So elements of the
+effective null can have a smaller mass than those of the null. -/
+theorem _root_.MeasureTheory.Measure.restrict_mem_effectiveSet (Q : Measure 𝓧) (A : Set 𝓧) :
+    Q.restrict A ∈ effectiveSet {Q} := by
+  simpa using Measure.restrict_le_self
 
 /-- The effective null of the empty null contains only the zero measure. -/
 @[simp]
