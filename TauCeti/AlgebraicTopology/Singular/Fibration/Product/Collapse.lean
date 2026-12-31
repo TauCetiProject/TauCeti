@@ -116,8 +116,10 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
     (ModuleCat.of k k) S
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₁) (monotone_preimageSkeleton (C := C) (𝟙 B) h₂)
     (monotone_preimageSkeleton (C := C) (fst B F) h₁)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₂) (mem_preimageSkeleton_fst_iff F (q - 1))
-    (mem_preimageSkeleton_fst_iff F q) (mem_preimageSkeleton_fst_iff F (q + 1)) (c + 1) b
+    (monotone_preimageSkeleton (C := C) (fst B F) h₂)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q - 1))
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q + 1)) (c + 1) b
     (c + 1 + b) rfl
   have hδ := TopTriple.singularHomologyδ_comp_singularHomologyMap_totalToOuter (ModuleCat.of k k)
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₀) (monotone_preimageSkeleton (C := C) (𝟙 B) h₁)
@@ -179,8 +181,10 @@ private lemma singularHomologyMap_comp_singularHomologyδ_eq_zero (q : ℤ) (c b
     (ModuleCat.of k k) S
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₃) (monotone_preimageSkeleton (C := C) (𝟙 B) h₂)
     (monotone_preimageSkeleton (C := C) (fst B F) h₃)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₂) (mem_preimageSkeleton_fst_iff F (-1))
-    (mem_preimageSkeleton_fst_iff F q) (mem_preimageSkeleton_fst_iff F (q + 1)) (c + 1) b
+    (monotone_preimageSkeleton (C := C) (fst B F) h₂)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (-1))
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q + 1)) (c + 1) b
     (c + 1 + b) rfl
   rw [← Iso.inv_hom_id_assoc (@asIso _ _ _ _ _ hχ₁)
     ((TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (fst B F) h₃)

@@ -415,10 +415,9 @@ lemma preimageSkeleton_def (f : E → X) (q : ℤ) :
 lemma mem_preimageSkeleton_iff (f : E → X) (q : ℤ) (x : E) :
     x ∈ preimageSkeleton C f q ↔ f x ∈ skeletonLT C ((q + 1).toNat : ℕ∞) := Iff.rfl
 
-/-- A point of a product lies over a skeleton precisely when its first coordinate does. -/
-lemma mem_preimageSkeleton_fst_iff (F : Type*) (b : ℤ) (x : X × F) :
-    x ∈ preimageSkeleton C Prod.fst b ↔ x.1 ∈ preimageSkeleton C id b :=
-  (mem_preimageSkeleton_iff _ _ _).trans (mem_preimageSkeleton_iff (C := C) id b _).symm
+/-- Membership in a pulled-back skeletal filtration is tested on the image. -/
+lemma mem_preimageSkeleton_iff_mem_preimageSkeleton_id (f : E → X) (q : ℤ) (x : E) :
+    x ∈ preimageSkeleton C f q ↔ f x ∈ preimageSkeleton C id q := Iff.rfl
 
 /-- For `q = k - 1`, the stage `q` of the skeletal filtration is the preimage of
 `skeletonLT C k`. -/

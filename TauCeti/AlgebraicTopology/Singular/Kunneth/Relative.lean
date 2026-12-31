@@ -758,38 +758,27 @@ theorem whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
     htr htr' ht hr a b n h)) _).trans ((Category.assoc _ _ _).trans
       (congrArg (_ ≫ ·) (Category.assoc _ _ _))))
 
-end OfInclusion
-
-/-! ### The unitor of the coefficients
-
-The relative cross product `TopCat.singularHomologyCrossRelOfInclusion` of nested subspaces with
-coefficients in a commutative ring `R` takes values in homology with coefficients in `R ⊗ R`, and is
-followed by the unitor `R ⊗ R ≅ R`. -/
-
-section Cross
-
-variable {Y F : _root_.TopCat.{u}} {s t : Set Y} {s' t' : Set ↑(Y ⊗ F)} (R : Type u) [CommRing R]
-
-/-- The relative cross product followed by the unitor of the coefficients only depends on the
-subsets, not on how they are written. -/
-lemma crossRelOfInclusion_comp_singularHomologyCoefficientMap_congr {s₁ t₁ : Set Y}
+/-- Rewriting the nested subspaces commutes with the relative cross product followed by
+any change of coefficients. -/
+lemma singularHomologyCrossRelOfInclusion_comp_singularHomologyCoefficientMap_congr
+    {T : ModuleCat.{w} k} (φ : R ⊗ S ⟶ T) {s₁ t₁ : Set Y}
     {s₁' t₁' : Set ↑(Y ⊗ F)} (hst : s ⊆ t) (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
     (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (hst₁ : s₁ ⊆ t₁) (hst₁' : s₁' ⊆ t₁')
     (hs₁ : ∀ x, x ∈ s₁' ↔ fst Y F x ∈ s₁) (ht₁ : ∀ x, x ∈ t₁' ↔ fst Y F x ∈ t₁) (e₁ : s = s₁)
     (e₂ : t = t₁) (e₁' : s' = s₁') (e₂' : t' = t₁') (a b n : ℕ) (h : a + b = n) :
-    _root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R) (ModuleCat.of R R) hst
+    _root_.TopCat.singularHomologyCrossRelOfInclusion R S hst
         hst' hs ht a b n h ≫
-      (TopPair.ofInclusion hst').singularHomologyCoefficientMap (λ_ (ModuleCat.of R R)).hom n =
-      (eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) a)
+      (TopPair.ofInclusion hst').singularHomologyCoefficientMap φ n =
+      (eqToHom (congrArg (fun P : TopPair.{w} ↦ P.singularHomology R a)
           (TopPair.ofInclusion_congr hst hst₁ e₁ e₂)) ▷ _) ≫
-        _root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R) (ModuleCat.of R R)
+        _root_.TopCat.singularHomologyCrossRelOfInclusion R S
             hst₁ hst₁' hs₁ ht₁ a b n h ≫
-          (TopPair.ofInclusion hst₁').singularHomologyCoefficientMap (λ_ (ModuleCat.of R R)).hom n ≫
-            eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) n)
+          (TopPair.ofInclusion hst₁').singularHomologyCoefficientMap φ n ≫
+            eqToHom (congrArg (fun P : TopPair.{w} ↦ P.singularHomology T n)
               (TopPair.ofInclusion_congr hst' hst₁' e₁' e₂')).symm := by
   subst e₁ e₂ e₁' e₂'
   simp
 
-end Cross
+end OfInclusion
 
 end TopCat

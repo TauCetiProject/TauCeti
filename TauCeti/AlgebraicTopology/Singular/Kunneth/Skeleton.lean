@@ -61,7 +61,8 @@ theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton
     IsIso (singularHomologyCrossRelOfInclusion M S
       (monotone_preimageSkeleton (C := C) (𝟙 B) (by lia : a ≤ b))
       (monotone_preimageSkeleton (C := C) (fst B F) (by lia : a ≤ b))
-      (mem_preimageSkeleton_fst_iff F a) (mem_preimageSkeleton_fst_iff F b) m q n hn) := by
+      (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) a)
+      (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) b) m q n hn) := by
   subst hb
   have ha : a = m - 1 := by lia
   have transport {s t : Set B} {s' t' : Set ↑(B ⊗ F)}

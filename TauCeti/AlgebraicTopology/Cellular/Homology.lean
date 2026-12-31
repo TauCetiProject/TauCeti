@@ -297,6 +297,19 @@ lemma cellularCyclesIso_inv_comp_iCycles (n : ℕ) :
     (congrArg (_ ≫ ·) ((cellularChainComplex C R).cyclesIsoSc'_inv_iCycles _ _ _ _ _)).trans
       (cellularLeftHomologyData C R n).cyclesIso_inv_comp_iCycles
 
+variable {C} in
+/-- The map from homology relative to the base to the cellular chains splits whenever
+the inclusion of cellular cycles splits. -/
+lemma isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair (n : ℕ)
+    [IsSplitMono ((cellularChainComplex C R).iCycles n)] :
+    IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
+      R n) := by
+  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C R n))
+    (cellularCyclesIso_inv_comp_iCycles C R n)
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
+  rw [← e]
+  infer_instance
+
 /-- **The homology of the cellular chain complex** in degree `n` is the relative singular homology
 `Hₙ(Xⁿ⁺¹, X⁻¹)` of the `(n + 1)`-skeleton relative to the base. -/
 def cellularHomologyIso (n : ℕ) :

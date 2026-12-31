@@ -80,6 +80,8 @@ is the page numbered `2`, the second page is the page numbered `3`, and the clas
   `H_k(Xᵏ, Xᵏ⁻¹; R) ⊗ H_q(F; R) ⟶ H_{k+q}(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)`.
 * `TopCat.serreSpectralSequenceFstFirstPageXIsoTensor`:
   `E¹_{k,q}(p) ≅ E¹_{k,0}(𝟙 B) ⊗ H_q(F; R)`.
+* `TopCat.serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex`:
+  `E²_{k,q}(p) ≅ E²_{k,0}(𝟙 B) ⊗ H_q(F; R)` for a relative CW complex and flat `H_q(F; R)`.
 * `TopCat.serreSpectralSequenceFstSecondPageXIsoTensor`:
   `E²_{k,q}(p) ≅ H_k(B; R) ⊗ H_q(F; R)` for a CW complex `B` and flat `H_q(F; R)`.
 * `TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`: the graded piece
@@ -223,7 +225,8 @@ private def auxIso (k q n : ℕ) (hn : k + q = n) (pq pq₀ : ℤ × ℤ) (a b :
     (@asIso _ _ _ _ (_root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R)
         (ModuleCat.of R R) (monotone_preimageSkeleton (C := C) (𝟙 B) (by lia))
         (monotone_preimageSkeleton (C := C) (fst B F) (by lia : a ≤ b))
-        (mem_preimageSkeleton_fst_iff F a) (mem_preimageSkeleton_fst_iff F b) k q n hn)
+        (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) a)
+        (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) b) k q n hn)
       (isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton F (ModuleCat.of R R)
         (ModuleCat.of R R) a b (by lia)
         k q n hk hn)).symm ≪≫
@@ -270,8 +273,9 @@ private lemma auxIso_hom_d (k q : ℕ) (p b p₀ : ℤ) (hb : b = k) (hm : p + b
     (monotone_preimageSkeleton (C := C) (𝟙 B) (by lia : b ≤ b + 1))
     (monotone_preimageSkeleton (C := C) (fst B F) (by lia : b - 1 ≤ b))
     (monotone_preimageSkeleton (C := C) (fst B F) (by lia : b ≤ b + 1))
-    (mem_preimageSkeleton_fst_iff F (b - 1)) (mem_preimageSkeleton_fst_iff F b)
-    (mem_preimageSkeleton_fst_iff F (b + 1)) k q (k + q) rfl
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (b - 1))
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) b)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (b + 1)) k q (k + q) rfl
   have i₁ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F
     (ModuleCat.of R R)
     (ModuleCat.of R R) (b - 1) b (by lia) k q (k + q) hb rfl
@@ -339,10 +343,12 @@ lemma serreSpectralSequenceFstFirstPageXIsoTensor_inv (k q : ℕ) (pq : ℤ × �
   dsimp only at hN
   rw [← TopPair.singularHomologyCoefficientMap_def] at hN
   have key := (Iso.inv_comp_eq _).2 (((Iso.eq_comp_inv _).2 hN).trans (Category.assoc _ _ _))
-  have hc := crossRelOfInclusion_comp_singularHomologyCoefficientMap_congr R
+  have hc := singularHomologyCrossRelOfInclusion_comp_singularHomologyCoefficientMap_congr
+    (ModuleCat.of R R) (ModuleCat.of R R) (λ_ (ModuleCat.of R R)).hom
     (monotone_preimageSkeleton (C := C) (𝟙 B) (Int.le_add_one le_rfl : b ≤ b + 1))
     (monotone_preimageSkeleton (C := C) (fst B F) (Int.le_add_one le_rfl : b ≤ b + 1))
-    (mem_preimageSkeleton_fst_iff F b) (mem_preimageSkeleton_fst_iff F (b + 1))
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) b)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (b + 1))
     (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C k))
     (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C k)) (fun _ ↦ Iff.rfl)
     (fun _ ↦ Iff.rfl) (preimageSkeleton_eq_preimage_skeletonLT _ k b hb)
@@ -402,39 +408,40 @@ end SpectralSequence
 
 section SecondPage
 
-variable {B : _root_.TopCat.{u}} [T2Space B] [Topology.CWComplex (univ : Set B)] (F : TopCat.{u})
+variable {B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D]
+  (F : TopCat.{u})
   (R : Type u) [CommRing R]
 
 /-- The identification of the first page at the target of the first differential out of the
 column `k`; for `k = 0` both sides vanish. -/
 private def thirdIso (q : ℕ) : (k : ℕ) → (pq pq₀ : ℤ × ℤ) → pq.2 = k - 1 → pq₀.2 = k - 1 →
     pq.1 + pq.2 = -(q + k : ℕ) → pq₀.1 + pq₀.2 = -k →
-    (((serreSpectralSequence univ (fst B F) R).page 2).X (pq.1 + 2, pq.2 - 1) ≅
-      ((serreSpectralSequence univ (𝟙 B) R).page 2).X (pq₀.1 + 2, pq₀.2 - 1) ⊗
+    (((serreSpectralSequence C (fst B F) R).page 2).X (pq.1 + 2, pq.2 - 1) ≅
+      ((serreSpectralSequence C (𝟙 B) R).page 2).X (pq₀.1 + 2, pq₀.2 - 1) ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F)
   | 0, _, _, hb, hb₀, _, _ =>
-    IsZero.iso (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R univ _
+    IsZero.iso (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R C _
       (by dsimp only; lia)) ((tensorRight _).map_isZero
-        (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R univ _ (by dsimp only; lia)))
+        (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R C _ (by dsimp only; lia)))
   | k + 1, _, _, hb, hb₀, ha, ha₀ =>
-    serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q _ (by dsimp only; lia)
+    serreSpectralSequenceFstFirstPageXIsoTensor F C R k q _ (by dsimp only; lia)
       (by dsimp only; lia) _ (by dsimp only; lia) (by dsimp only; lia)
 
 /-- The identification of the first page commutes with the first differential out of the column
 `k`, including for `k = 0`. -/
 private lemma d_comp_thirdIso_hom (q k : ℕ) (pq pq₀ : ℤ × ℤ) (hb : pq.2 = k - 1)
     (hb₀ : pq₀.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) (ha₀ : pq₀.1 + pq₀.2 = -k) :
-    ((serreSpectralSequence univ (fst B F) R).page 2).d pq (pq.1 + 2, pq.2 - 1) ≫
-        (thirdIso F R q k pq pq₀ hb hb₀ ha ha₀).hom =
-      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀).hom ≫
-        (((serreSpectralSequence univ (𝟙 B) R).page 2).d pq₀ (pq₀.1 + 2, pq₀.2 - 1) ▷ _) := by
+    ((serreSpectralSequence C (fst B F) R).page 2).d pq (pq.1 + 2, pq.2 - 1) ≫
+        (thirdIso (C := C) F R q k pq pq₀ hb hb₀ ha ha₀).hom =
+      (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq hb ha pq₀ hb₀ ha₀).hom ≫
+        (((serreSpectralSequence C (𝟙 B) R).page 2).d pq₀ (pq₀.1 + 2, pq₀.2 - 1) ▷ _) := by
   cases k with
   | zero =>
     exact ((tensorRight _).map_isZero
-      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R univ _
+      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R C _
         (by dsimp only; lia))).eq_of_tgt _ _
   | succ k =>
-    exact d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (C := univ) (D := ∅) F R
+    exact d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (C := C) (D := D) F R
       k q pq _ pq₀ _ (by lia) (by lia) (by lia) (by lia) rfl rfl
 
 /-- The homology of the first page of the Serre spectral sequence of the product projection at
@@ -444,28 +451,28 @@ private def pageTwoHomologyIso (k q : ℕ)
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
     (pq pq₀ : ℤ × ℤ) (hb : pq.2 = k - 1) (hb₀ : pq₀.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ))
     (ha₀ : pq₀.1 + pq₀.2 = -k) :
-    ((serreSpectralSequence univ (fst B F) R).page 2).homology pq ≅
-      ((serreSpectralSequence univ (𝟙 B) R).page 2).homology pq₀ ⊗
+    ((serreSpectralSequence C (fst B F) R).page 2).homology pq ≅
+      ((serreSpectralSequence C (𝟙 B) R).page 2).homology pq₀ ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
-  ((serreSpectralSequence univ (fst B F) R).page 2).homologyIsoSc' _ pq _
+  ((serreSpectralSequence C (fst B F) R).page 2).homologyIsoSc' _ pq _
       ((ComplexShape.up' _).prev_eq'
         (ComplexShape.up'_rel_two (p' := pq.1) (q' := pq.2) (by lia) (by lia)))
       ((ComplexShape.up' _).next_eq'
         (ComplexShape.up'_rel_two (p := pq.1) (q := pq.2) (by lia) (by lia))) ≪≫
     ShortComplex.homologyMapIso (ShortComplex.isoMk
-      (S₂ := (((serreSpectralSequence univ (𝟙 B) R).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
+      (S₂ := (((serreSpectralSequence C (𝟙 B) R).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
         (pq₀.1 + 2, pq₀.2 - 1)).map (tensorRight _))
-      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R (k + 1) q (pq.1 - 2, pq.2 + 1)
+      (serreSpectralSequenceFstFirstPageXIsoTensor F C R (k + 1) q (pq.1 - 2, pq.2 + 1)
         (by dsimp only; lia) (by dsimp only; lia) (pq₀.1 - 2, pq₀.2 + 1) (by dsimp only; lia)
         (by dsimp only; lia))
-      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀)
-      (thirdIso F R q k pq pq₀ hb hb₀ ha ha₀)
-      (d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (C := univ) (D := ∅) F R k q
+      (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq hb ha pq₀ hb₀ ha₀)
+      (thirdIso (C := C) F R q k pq pq₀ hb hb₀ ha ha₀)
+      (d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (C := C) (D := D) F R k q
         _ pq _ pq₀ (by dsimp only; lia) (by dsimp only; lia) (by dsimp only; lia)
         (by dsimp only; lia) (Prod.ext (by simp) (by simp)) (Prod.ext (by simp) (by simp))).symm
-      (d_comp_thirdIso_hom F R q k pq pq₀ hb hb₀ ha ha₀).symm) ≪≫
+      (d_comp_thirdIso_hom (C := C) F R q k pq pq₀ hb hb₀ ha ha₀).symm) ≪≫
     ShortComplex.mapHomologyIso _ (tensorRight _) ≪≫
-    whiskerRightIso (((serreSpectralSequence univ (𝟙 B) R).page 2).homologyIsoSc' _ pq₀ _
+    whiskerRightIso (((serreSpectralSequence C (𝟙 B) R).page 2).homologyIsoSc' _ pq₀ _
       ((ComplexShape.up' _).prev_eq'
         (ComplexShape.up'_rel_two (p' := pq₀.1) (q' := pq₀.2) (by lia) (by lia)))
       ((ComplexShape.up' _).next_eq'
@@ -477,15 +484,15 @@ private lemma homologyπ_comp_pageTwoHomologyIso_hom (k q : ℕ)
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
     (pq pq₀ : ℤ × ℤ) (hb : pq.2 = k - 1) (hb₀ : pq₀.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ))
     (ha₀ : pq₀.1 + pq₀.2 = -k)
-    (c : ((serreSpectralSequence univ (fst B F) R).page 2).cycles pq ⟶
-      ((serreSpectralSequence univ (𝟙 B) R).page 2).cycles pq₀ ⊗
+    (c : ((serreSpectralSequence C (fst B F) R).page 2).cycles pq ⟶
+      ((serreSpectralSequence C (𝟙 B) R).page 2).cycles pq₀ ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F)
-    (hc : c ≫ (((serreSpectralSequence univ (𝟙 B) R).page 2).iCycles pq₀ ▷ _) =
-      ((serreSpectralSequence univ (fst B F) R).page 2).iCycles pq ≫
-        (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀).hom) :
-    ((serreSpectralSequence univ (fst B F) R).page 2).homologyπ pq ≫
-        (pageTwoHomologyIso F R k q pq pq₀ hb hb₀ ha ha₀).hom =
-      c ≫ (((serreSpectralSequence univ (𝟙 B) R).page 2).homologyπ pq₀ ▷ _) := by
+    (hc : c ≫ (((serreSpectralSequence C (𝟙 B) R).page 2).iCycles pq₀ ▷ _) =
+      ((serreSpectralSequence C (fst B F) R).page 2).iCycles pq ≫
+        (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq hb ha pq₀ hb₀ ha₀).hom) :
+    ((serreSpectralSequence C (fst B F) R).page 2).homologyπ pq ≫
+        (pageTwoHomologyIso (C := C) F R k q pq pq₀ hb hb₀ ha ha₀).hom =
+      c ≫ (((serreSpectralSequence C (𝟙 B) R).page 2).homologyπ pq₀ ▷ _) := by
   simp only [pageTwoHomologyIso, Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom,
     HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyMapIso_hom,
     ShortComplex.homologyπ_naturality_assoc, ShortComplex.homologyπ_comp_mapHomologyIso_hom_assoc,
@@ -495,19 +502,35 @@ private lemma homologyπ_comp_pageTwoHomologyIso_hom (k q : ℕ)
   refine congrArg (· ≫ _) ?_
   -- Tensoring with `H_q(F; R)` preserves monomorphisms, so the cycles are compared after the
   -- inclusion into the first page.
-  have : Mono (((serreSpectralSequence univ (𝟙 B) R).page 2).iCycles pq₀ ▷
+  have : Mono (((serreSpectralSequence C (𝟙 B) R).page 2).iCycles pq₀ ▷
       ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F) :=
     (tensorRight _).map_mono _
   have hi := ShortComplex.mapCyclesIso_hom_iCycles
-    (((serreSpectralSequence univ (𝟙 B) R).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
+    (((serreSpectralSequence C (𝟙 B) R).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
       (pq₀.1 + 2, pq₀.2 - 1))
     (tensorRight (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F))
   simp only [Functor.flip_obj_map, curriedTensor_map_app] at hi
   -- The page index `2 ≤ 2` is given explicitly, as its default argument fails inside `rw`.
-  rw [← cancel_mono (((serreSpectralSequence univ (𝟙 B) R).page 2 le_rfl).iCycles pq₀ ▷ _), hc]
+  rw [← cancel_mono (((serreSpectralSequence C (𝟙 B) R).page 2 le_rfl).iCycles pq₀ ▷ _), hc]
   simp only [Category.assoc, ← comp_whiskerRight, HomologicalComplex.cyclesIsoSc'_inv_iCycles, hi,
     ShortComplex.cyclesMap_i, ShortComplex.isoMk_hom_τ₂,
     HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc]
+
+variable (C) in
+/-- For a relative CW complex, the classical second page of the product projection in
+bidegree `(k,q)` is the base second page in bidegree `(k,0)` tensored with `H_q(F; R)`
+when this fibre homology module is flat. -/
+def serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex (k q : ℕ)
+    [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
+    (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
+    ((serreSpectralSequence C (fst B F) R).page 3).X pq ≅
+      ((serreSpectralSequence C (𝟙 B) R).page 3).X (pq.1 + q, pq.2) ⊗
+        ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
+  ((serreSpectralSequence C (fst B F) R).iso 2 3 pq).symm ≪≫
+    pageTwoHomologyIso (C := C) F R k q pq (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) ≪≫
+    whiskerRightIso ((serreSpectralSequence C (𝟙 B) R).iso 2 3 (pq.1 + q, pq.2)) _
+
+variable [Topology.CWComplex (univ : Set B)]
 
 variable (B) in
 /-- **The second page of the Serre spectral sequence of a product.** For the first projection
@@ -525,11 +548,9 @@ def serreSpectralSequenceFstSecondPageXIsoTensor (k q : ℕ)
     ((serreSpectralSequence univ (fst B F) R).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{u} R) k).obj (ModuleCat.of R R)).obj B ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
-  ((serreSpectralSequence univ (fst B F) R).iso 2 3 pq).symm ≪≫
-    pageTwoHomologyIso F R k q pq (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) ≪≫
-    whiskerRightIso (((serreSpectralSequence univ (𝟙 B) R).iso 2 3 (pq.1 + q, pq.2)) ≪≫
-      serreSpectralSequenceIdSecondPageXIsoSingularHomology R k (pq.1 + q, pq.2) hb
-        (by dsimp only; lia)) _
+  serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex univ F R k q pq hb ha ≪≫
+    whiskerRightIso (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k
+      (pq.1 + q, pq.2) hb (by dsimp only; lia)) _
 
 variable (B) in
 /-- **The second page of a product on the class of a cycle.** Let `z` be a cycle of the first page
@@ -556,10 +577,12 @@ lemma homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom (k q : �
         ((serreSpectralSequence univ (𝟙 B) R).iso 2 3 (pq.1 + q, pq.2)).hom ≫
           (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k (pq.1 + q, pq.2) hb
             (by dsimp only; lia)).hom) ▷ _) := by
-  rw [serreSpectralSequenceFstSecondPageXIsoTensor, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Iso.hom_inv_id_assoc, reassoc_of% homologyπ_comp_pageTwoHomologyIso_hom F R k q pq
-      (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) c hc, whiskerRightIso_hom, Iso.trans_hom,
-    comp_whiskerRight, comp_whiskerRight, comp_whiskerRight]
+  rw [serreSpectralSequenceFstSecondPageXIsoTensor, Iso.trans_hom,
+    serreSpectralSequenceFstSecondPageXIsoTensorOfRelCWComplex, Iso.trans_hom, Iso.symm_hom,
+    Category.assoc, Iso.hom_inv_id_assoc, Iso.trans_hom, Category.assoc,
+    reassoc_of% homologyπ_comp_pageTwoHomologyIso_hom (C := univ) F R k q pq
+      (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) c hc, whiskerRightIso_hom,
+    whiskerRightIso_hom, comp_whiskerRight, comp_whiskerRight]
 
 end SecondPage
 
