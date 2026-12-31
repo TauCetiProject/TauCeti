@@ -61,11 +61,11 @@ open scoped ENNReal NNReal
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] {N M : Subgroup G}
-  [MeasurableSpace N] [BorelSpace N] [MeasurableSpace M] [BorelSpace M]
 
 namespace MeasureTheory.Measure
 
-variable [MeasurableSpace G] [BorelSpace G]
+variable [MeasurableSpace G] [BorelSpace G] [MeasurableSpace N] [BorelSpace N] [MeasurableSpace M]
+  [BorelSpace M]
 
 /-- Inversion exchanges the coordinates `(n, m) ↦ n * m` and `(n, m) ↦ m * n` on the product of two
 subgroups, and inverts the measures on the factors. -/
@@ -114,7 +114,8 @@ namespace Subgroup.IsComplement'
 
 section Measure
 
-variable [MeasurableSpace G] [BorelSpace G]
+variable [MeasurableSpace G] [BorelSpace G] [MeasurableSpace N] [BorelSpace N] [MeasurableSpace M]
+  [BorelSpace M]
 
 /-- Let `N` and `M` be complementary subgroups such that `M` normalises `N`. For left invariant
 measures `dn` and `dm` on `N` and `M`, the measure `dn dm` is left invariant in the coordinates
@@ -198,7 +199,7 @@ theorem modularCharacter_mul (h : N.IsComplement' M) (hMN : M ≤ normalizer (N 
     (n : N) (m : M) :
     modularCharacter ((n : G) * m) =
       modularCharacter n * modularCharacter m * N.conjHaarChar (inclusion hMN m) := by
-  borelize G
+  borelize G ↥N ↥M
   let ν : Measure N := haar
   let μ : Measure M := haar
   let c := N.normalizerConj (inclusion hMN m⁻¹)
@@ -252,6 +253,7 @@ subgroups of `G` such that `M` normalises `N`. For left Haar measures `dn` and `
 the measure `χ(m)⁻¹ dn dm` is a left Haar measure in the coordinates `(n, m) ↦ n * m`, where `χ(m)`
 is the factor by which conjugation by `m` scales `dn`. -/
 theorem isHaarMeasure_map_mul_prod_withDensity [MeasurableSpace G] [BorelSpace G]
+    [MeasurableSpace N] [BorelSpace N] [MeasurableSpace M] [BorelSpace M]
     (h : N.IsComplement' M) (hMN : M ≤ normalizer (N : Set G)) (ν : Measure N) (μ : Measure M)
     [ν.IsHaarMeasure] [μ.IsHaarMeasure] :
     ((ν.prod (μ.withDensity fun m ↦ (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹)).map

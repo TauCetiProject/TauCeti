@@ -20,8 +20,8 @@ point kills `I` after extending its coefficients to `𝔸_K` exactly when it kil
 since `K → 𝔸_K` is injective. This needs `𝔸_K` nontrivial, which holds for number fields; for
 `R = K = 𝔽_p` there are no places and `𝔸_K` is the zero ring.
 
-If `G = N ⋊ M` for a normal closed subgroup `N` and a closed subgroup `M`, then every adelic point of
-`G` is uniquely a product of adelic points of `N` and of `M`.
+If `G = N ⋊ M` for a normal closed subgroup `N` and a closed subgroup `M`, then every adelic point
+of `G` is uniquely a product of adelic points of `N` and of `M`.
 
 ## Main declarations
 

@@ -141,7 +141,8 @@ theorem adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus
       AdelicPoints.adjointModulus K P := by
   have := HopfAlgebra.smooth_of_charZero K P
   ext1 x
-  rw [AdelicPoints.adjointModulus_eq_ideleNorm_detChar, IsNormal.adjointModulus_eq_ideleNorm_detChar]
+  rw [AdelicPoints.adjointModulus_eq_ideleNorm_detChar,
+    IsNormal.adjointModulus_eq_ideleNorm_detChar]
   refine congrArg ideleNorm (Units.ext ?_)
   simpa only [Representation.coe_detChar_apply] using
     (FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical P hP x).symm

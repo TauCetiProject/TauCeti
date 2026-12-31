@@ -123,12 +123,10 @@ private theorem adelicPoints_adjointModulus_mul_eq_mul_modularCharacter (hIJ : I
 point `g` of `P` scales the Haar measures of `N(𝔸_K)` by `‖det(Ad(g) | Lie N)‖`. As `N` is normal,
 every adelic point of `P` lies in the normalizer of `N(𝔸_K)`. -/
 theorem conjHaarChar_quotientPointsSubgroup_eq_adjointModulus (hIJ : I.IsComplement J)
-    (hI : I.IsNormal) [MeasurableSpace (quotientPointsSubgroup P I 𝔸)]
-    [BorelSpace (quotientPointsSubgroup P I 𝔸)]
+    (hI : I.IsNormal)
     (g : Subgroup.normalizer (quotientPointsSubgroup P I 𝔸 : Set (AdelicPoints (𝓞 K) K P))) :
     Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K P) (quotientPointsSubgroup P I 𝔸) g =
       (hI.adjointModulus g : ℝ≥0) := by
-  borelize ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
   have hP := hIJ.isComplement'_adelicPoints (𝓞 K) hI
   obtain ⟨⟨(n : quotientPointsSubgroup P I 𝔸), (m : quotientPointsSubgroup P J 𝔸)⟩, hnm⟩ :=
@@ -149,9 +147,9 @@ theorem modularCharacter_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
     (n : quotientPointsSubgroup P I 𝔸) (m : quotientPointsSubgroup P J 𝔸) :
     modularCharacter ((n : AdelicPoints (𝓞 K) K P) * m) =
       modularCharacter n * modularCharacter m * hI.adjointModulus m := by
-  borelize ↥(quotientPointsSubgroup P I 𝔸) ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  rw [(hIJ.isComplement'_adelicPoints (𝓞 K) hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
+  rw [(hIJ.isComplement'_adelicPoints (𝓞 K) hI).modularCharacter_mul
+      Subgroup.le_normalizer_of_normal,
     hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI, Subgroup.coe_inclusion]
 
 section Measure
