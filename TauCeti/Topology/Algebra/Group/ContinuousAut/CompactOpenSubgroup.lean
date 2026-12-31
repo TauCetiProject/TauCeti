@@ -45,6 +45,8 @@ tower over level `K₀`.
 * `TauCeti.ContinuousAut.compactOpens_map_eq_smul`: the action on compact open sets is by images.
 * `TauCeti.CompactOpenSubgroup.infTrace_normalizerConj_smul`: conjugation commutes with taking the
   trace on `H ⊓ N` of a compact open subgroup of `N`.
+* `TauCeti.CompactOpenSubgroup.eventually_normalizerConj_smul_eq`: the elements close to `1` in the
+  normalizer of `N` normalize a given compact open subgroup of `N`.
 * `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_one`,
   `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_comp`: conjugation by `1` is the
   identity functor, and conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`.
@@ -204,6 +206,31 @@ theorem infTrace_normalizerConj_smul [SeparatelyContinuousMul G] {N H : Subgroup
   refine iff_of_eq (congrArg (· ∈ U) (Subtype.ext ?_))
   rw [Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
     Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv, Subgroup.coe_inv, hxy]
+
+/-- The elements close to `1` in the normalizer of `N` normalize a given compact open subgroup
+of `N`. -/
+theorem eventually_normalizerConj_smul_eq [IsTopologicalGroup G] {N : Subgroup G}
+    (U : CompactOpenSubgroup N) :
+    ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)), N.normalizerConj m • U = U := by
+  have hcont : Continuous fun p : Subgroup.normalizer (N : Set G) × N ↦
+      N.normalizerConj p.1 p.2 := by
+    refine continuous_induced_rng.2 ?_
+    simp only [Function.comp_def, Subgroup.coe_normalizerConj_apply]
+    fun_prop
+  -- By compactness of `U`, the elements close to `1` conjugate `U` into itself.
+  have h₁ : ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)),
+      ∀ u ∈ (U : Set N), N.normalizerConj m u ∈ U :=
+    U.isCompact.eventually_forall_of_forall_eventually fun u hu ↦
+      hcont.continuousAt.eventually_mem (U.isOpen.mem_nhds (by simpa using hu))
+  have h₂ := (continuous_inv.tendsto' (1 : Subgroup.normalizer (N : Set G)) 1 inv_one).eventually h₁
+  filter_upwards [h₁, h₂] with m hm hm'
+  ext x
+  rw [ContinuousAut.mem_smul_compactOpenSubgroup_iff]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · simpa only [ContinuousMulEquiv.apply_symm_apply] using hm _ hx
+  · convert hm' x hx using 1
+    refine Subtype.ext ?_
+    simp
 
 /-! ### Conjugation as an automorphism of the index category -/
 

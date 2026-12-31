@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 import Mathlib.Tactic.Ring
-import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.Coset.Card
 
 /-!
@@ -314,12 +313,8 @@ theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hHN hH h₀ = 1 :
   exact mul_inv_eq_one.2 (key _ (inf_of_le_right hNH) _ _ _)
 
 /-- The relative conjugation modulus is a smooth character. -/
-theorem isSmoothCharacter_relConjModulus : IsSmoothCharacter (relConjModulus hHN hH h₀) := by
-  have := U₀.nonarchimedeanGroup
-  have := (IsEmbedding.inclusion (inf_le_right : H ⊓ N ≤ N)).isTotallyDisconnected_range.1
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
-  have := (U₀.infTrace hH).nonarchimedeanGroup
-  exact (isSmoothCharacter_conjModulus _ _ _).mul (isSmoothCharacter_conjModulus _ _ _).inv
+theorem isSmoothCharacter_relConjModulus : IsSmoothCharacter (relConjModulus hHN hH h₀) :=
+  (isSmoothCharacter_conjModulus _ _ _).mul (isSmoothCharacter_conjModulus _ _ _).inv
 
 end Conj
 

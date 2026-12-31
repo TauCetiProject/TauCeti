@@ -508,6 +508,18 @@ theorem compactInductionMap_apply_apply (φ : σ.IntertwiningMap τ)
   rw [compactInductionMap, IntertwiningMap.codRestrict_apply_coe, IntertwiningMap.comp_apply,
     Subrepresentation.coe_subtype, coe_coindMap_apply_apply]
 
+/-- Cutting off along a clopen set of cosets commutes with maps of coefficients. -/
+theorem compactInductionMap_compactInductionIndicator {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H : Subgroup G} {σ : Representation A H V} {τ : Representation A H W}
+    {U : Set (G ⧸ H)} (hU : IsClopen U) (φ : σ.IntertwiningMap τ)
+    (f : σ.compactInduction.toSubmodule) :
+    compactInductionMap φ (σ.compactInductionIndicator hU f) =
+      τ.compactInductionIndicator hU (compactInductionMap φ f) :=
+  Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    classical
+    simp only [compactInductionMap_apply_apply, compactInductionIndicator_apply, indicator_apply,
+      apply_ite φ, map_zero]
+
 /-- Compact induction of an injective intertwining map is injective, since it acts by
 postcomposition. -/
 theorem compactInductionMap_injective {φ : σ.IntertwiningMap τ} (hφ : Function.Injective φ) :

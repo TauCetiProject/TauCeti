@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # The refinement index of compact open subgroups
@@ -51,8 +50,6 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   in another is finite.
 * `TauCeti.CompactOpenSubgroup.relIndex_infTrace`: the relative index of two traces on `H ⊓ N`,
   computed in `N`.
-* `TauCeti.CompactOpenSubgroup.nonarchimedeanGroup`: a totally disconnected topological group with a
-  compact open subgroup is nonarchimedean.
 * `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
   from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
@@ -220,6 +217,15 @@ theorem toSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
     (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
   (rfl)
 
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_comap (f : G' →* G) (hf : IsProperMap f) : (U.comap f hf : Set G') = f ⁻¹' U :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem toOpenSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
+    (U.comap f hf).toOpenSubgroup = U.toOpenSubgroup.comap f hf.continuous :=
+  (rfl)
+
 /-- Taking preimages of compact open subgroups is monotone. -/
 @[to_additive /-- Taking preimages of compact open additive subgroups is monotone. -/]
 theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
@@ -248,6 +254,11 @@ theorem toSubgroup_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
     (U.infTrace hH).toSubgroup = U.toSubgroup.comap (Subgroup.inclusion inf_le_right) :=
   (rfl)
 
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
+    (U.infTrace hH : Set (H ⊓ N : Subgroup G)) = Subgroup.inclusion inf_le_right ⁻¹' U :=
+  (rfl)
+
 /-- Taking traces of compact open subgroups is monotone. -/
 @[to_additive /-- Taking traces of compact open additive subgroups is monotone. -/]
 theorem infTrace_mono {N H : Subgroup G} {U V : CompactOpenSubgroup N} (h : U ≤ V)
@@ -264,17 +275,6 @@ theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
     Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
 
 end Comap
-
-/-! ### Totally disconnected groups -/
-
-/-- A totally disconnected topological group with a compact open subgroup is nonarchimedean. -/
-@[to_additive /-- A totally disconnected topological additive group with a compact open additive
-subgroup is nonarchimedean. -/]
-theorem nonarchimedeanGroup [IsTopologicalGroup G] [TotallyDisconnectedSpace G]
-    (U : CompactOpenSubgroup G) : NonarchimedeanGroup G :=
-  have : LocallyCompactSpace G :=
-    U.isCompact.locallyCompactSpace_of_mem_nhds_of_group U.mem_nhds_one
-  inferInstance
 
 /-! ### Common refinements -/
 

@@ -98,10 +98,22 @@ variable {φ : G →ₜ* L} {ι : L →ₜ* G} (hι : ∀ l, φ (ι l) = l) (hN 
   (hHι : ∀ h ∈ H, ι (φ h) ∈ H)
 
 omit [IsTopologicalGroup G] in
-include hι hN in
-private theorem retract_mem (g : G) : ι (φ g) * g⁻¹ ∈ N := by
-  rw [hN, MonoidHom.mem_ker]
-  simp [hι]
+/-- The element `ι(φ g) g⁻¹` of `N`. -/
+private def kerPart (g : G) : N :=
+  ⟨ι (φ g) * g⁻¹, by rw [hN, MonoidHom.mem_ker]; simp [hι]⟩
+
+omit [IsTopologicalGroup G] in
+private theorem coe_kerPart (g : G) : (kerPart hι hN g : G) = ι (φ g) * g⁻¹ :=
+  rfl
+
+omit [IsTopologicalGroup G] in
+include hHι in
+/-- If `n g ∈ H` with `n ∈ N`, then `n` and `ι(φ g) g⁻¹` have the same class in `(H ∩ N) \ N`. -/
+private theorem mul_inv_kerPart_mem (n : N) {g : G} (h : (n : G) * g ∈ H) :
+    (n * (kerPart hι hN g : N)⁻¹ : G) ∈ H := by
+  have hn : φ (n : G) = 1 := by simpa [hN] using n.property
+  have hφ : ι (φ g) ∈ H := by simpa [hn] using hHι _ h
+  simpa [coe_kerPart, mul_assoc] using H.mul_mem h (H.inv_mem hφ)
 
 /-- The map `G ⧸ H → L ⧸ ι⁻¹(H)` induced by `φ`. -/
 private abbrev cosetMap : G ⧸ H →ₑ[(φ : G →* L)] L ⧸ H.comap (ι : L →* G) :=
@@ -163,6 +175,10 @@ private def fiberMk (X : SmoothRep.{w} A H) :
     X.obj →ₗ[A] ((fiberFunctor N ι χ hχ).obj X).obj :=
   Coinvariants.mk (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype)
 
+private theorem fiberMk_apply (X : SmoothRep.{w} A H) (v : X.obj) : fiberMk N ι χ hχ X v =
+    Coinvariants.mk (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype) v :=
+  rfl
+
 private theorem fiberMk_surjective (X : SmoothRep.{w} A H) : Surjective (fiberMk N ι χ hχ X) :=
   Coinvariants.mk_surjective _
 
@@ -184,7 +200,7 @@ private theorem mem_ker_of_fiberMk_eq_zero (h1 : N.subgroupOf H ≤ χ.ker) (X :
     (v : X.obj) (hv : fiberMk N ι χ hχ X v = 0) :
     v ∈ Coinvariants.ker (X.obj.ρ.comp (N.subgroupOf H).subtype) := by
   rw [← charTwist_comp_subtype_of_le_ker χ X.obj.ρ h1]
-  exact (Coinvariants.mk_eq_zero _).1 hv
+  exact (Coinvariants.mk_eq_zero _).1 ((fiberMk_apply χ hχ X v).symm.trans hv)
 
 private theorem fiberMk_map {X X' : SmoothRep.{w} A H} (a : X ⟶ X') (v : X.obj) :
     fiberMk N ι χ hχ X' (a.hom.hom v) =
@@ -214,19 +230,16 @@ private theorem exists_isSupportedOver_evalOne (X : SmoothRep.{max v w} A H)
       IsSupportedOver (cInd.{u, v, w} X).ρ H (evalOne X) U f := by
   obtain ⟨K, hK, hfK⟩ :=
     QuotientGroup.exists_isCompact_subset_image_mk (mem_compactInduction_iff.1 f.property).2
-  let c (g : G) : N := ⟨ι (φ g) * g⁻¹, retract_mem hι hN g⟩
-  have hc : Continuous c := by fun_prop
-  obtain ⟨U, hUA, hU⟩ := hex (c '' K) (hK.image hc)
+  have hc : Continuous (kerPart hι hN) := by
+    refine continuous_induced_rng.2 ?_
+    simp only [Function.comp_def, coe_kerPart]
+    fun_prop
+  obtain ⟨U, hUA, hU⟩ := hex (kerPart hι hN '' K) (hK.image hc)
   refine ⟨U, hUA, isSupportedOver_iff.2 fun n hn ↦ ?_⟩
   replace hn := mt (cIndEvalOne_hom_hom_apply_apply X n _).trans hn
   obtain ⟨k, hk, hkn⟩ := hfK (coindSupport_mk_inv_mem_iff.2 hn)
   have hnk : (n : G) * k ∈ H := by simpa using H.inv_mem (QuotientGroup.eq.1 hkn)
-  have hφ : φ (n * k) = φ k := by
-    have : φ (n : G) = 1 := by simpa [hN] using n.property
-    rw [map_mul, this, one_mul]
-  refine ⟨c k, hU ⟨k, hk, rfl⟩, ?_⟩
-  have := H.mul_mem hnk (H.inv_mem (hφ ▸ hHι _ hnk))
-  simpa [c, mul_assoc] using this
+  exact ⟨_, hU ⟨k, hk, rfl⟩, mul_inv_kerPart_mem hι hN hHι n hnk⟩
 
 include hι hN hHι hex in
 /-- **Supports of compactly induced vectors on the cosets of `N`.** For `f` in `c-Ind_H^G σ` and
@@ -282,14 +295,16 @@ include hpY in
 private theorem integral_apply_section (f : cInd.{u, v, w} X) (s : H.comap (ι : L →* G)) :
     integral hι hN hHι hex hH h₀ X Y p hp ((cInd.{u, v, w} X).ρ (ι s) f) =
       Y.obj.ρ s (integral hι hN hHι hex hH h₀ X Y p hp f) := by
-  let T : Y.obj →ₗ[A] Y.obj :=
-    (((relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s))⁻¹ : Aˣ) : A) • Y.obj.ρ s
+  let u : Aˣ := relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s)
+  let T : Y.obj →ₗ[A] Y.obj := ((u⁻¹ : Aˣ) : A) • Y.obj.ρ s
+  have hT (w : Y.obj) : T w = u⁻¹ • Y.obj.ρ s w := by
+    simp only [T, LinearMap.smul_apply, Units.smul_def]
   rw [← ContinuousMonoidHom.subgroupComap_apply_coe ι H s]
   refine (quotientIntegral_apply_apply_eq_smul _ _ _ _ _ hH h₀ le_normalizer_of_normal
-    (ι.subgroupComap H s) T (fun v ↦ ?_) f).trans
-      (smul_inv_smul (relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s)) _)
-  exact (congrArg _ (hpY s v)).trans
-    (inv_smul_smul (relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s)) _)
+    (ι.subgroupComap H s) T (fun v ↦ ?_) f).trans ?_
+  · rw [hT, hpY s v, inv_smul_smul]
+  · rw [hT]
+    exact smul_inv_smul u _
 
 omit [IsTopologicalGroup L] [N.Normal] in
 private theorem integral_apply_unipotent (f : cInd.{u, v, w} X) {n : G} (hn : n ∈ N) :
@@ -502,11 +517,9 @@ private theorem exists_isSupportedOver_evalOne_eq (v : X.obj) :
   obtain ⟨_, ⟨k, hk, rfl⟩, hkn⟩ := hfs (coindSupport_mk_inv_mem_iff.2 hn)
   have hnk : (n : G) * (1 * k)⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hkn.symm
   rw [one_mul] at hnk
-  have hn' : φ (n : G) = 1 := by simpa [hN] using n.property
-  have hιk : ι (φ k) ∈ H := by simpa [hn'] using hHι _ hnk
-  refine ⟨⟨(ι (φ k))⁻¹ * k, by rw [hN, MonoidHom.mem_ker]; simp [hι]⟩,
-    K.mul_mem (K.inv_mem (hKι hk)) hk, ?_⟩
-  simpa [mul_assoc] using H.mul_mem hnk hιk
+  have hkU : (kerPart hι hN k⁻¹ : G) ∈ K := by
+    simpa [coe_kerPart] using K.mul_mem (K.inv_mem (hKι hk)) hk
+  exact ⟨_, hkU, mul_inv_kerPart_mem hι hN hHι n hnk⟩
 
 omit [IsTopologicalGroup L] [N.Normal] in
 /-- Every value of `p` is the integral of a compactly induced vector. -/
@@ -648,12 +661,6 @@ private def cIndJacquetObjIso (X : SmoothRep.{max v w} A H) :
     (mem_ker_of_fiberMk_eq_zero _ _ (subgroupOf_le_ker hex hH h₀) X)
     (fiberMk_surjective _ _ X) :)
 
-omit [IsTopologicalGroup L] [WeaklyLocallyCompactSpace G] in
-include hι in
-/-- As a retract of `G`, `L` is a topological group. -/
-private theorem isTopologicalGroup_of_retract : IsTopologicalGroup L :=
-  (Topology.IsEmbedding.of_leftInverse hι φ.continuous ι.continuous).isInducing.isTopologicalGroup ι
-
 omit [IsTopologicalGroup L] in
 /-- **The Jacquet module of a compactly induced representation.** Let `φ : G → L` be a continuous
 homomorphism with kernel `N`, and let `ι : L → G` be a continuous homomorphism that is a section of
@@ -673,7 +680,8 @@ def cIndFunctorJacquetIso [SeparatelyContinuousMul L] :
           (isSmoothCharacter_relConjModulus _ hH h₀) ⋙
         jacquetFunctor A (N.subgroupOf H) (ι.subgroupComap H) ⋙
           cIndFunctor.{u, v, w} A (H.comap (ι : L →* G)) :=
-  have := isTopologicalGroup_of_retract hι
+  -- as a retract of `G`, `L` is a topological group
+  have := (IsEmbedding.of_leftInverse hι φ.continuous ι.continuous).isInducing.isTopologicalGroup ι
   NatIso.ofComponents (fun X ↦ (cIndJacquetObjIso hι hN hHι hex hH h₀ X :)) fun {X _} a ↦
     (transformIso_naturality hι hN hHι hex hH h₀ X _ _ _ _ _ _ _ _ _ _ a
       ((modulusFiber N ι hH h₀).map a) (fiberMk_map _ _ a) :)
@@ -701,7 +709,8 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [SeparatelyContinuousMul 
           (isSmoothCharacter_relConjModulus _ hH h₀)).obj X).obj.ρ.comp (N.subgroupOf H).subtype)
           ((averageOver ((cIndFunctor.{u, v, w} A H).obj X).obj.ρ U hU
             (((cIndFunctor.{u, v, w} A H).obj X).obj.ρ (ι l) f)).val.val 1) := by
-  have := isTopologicalGroup_of_retract hι
+  -- as a retract of `G`, `L` is a topological group
+  have := (IsEmbedding.of_leftInverse hι φ.continuous ι.continuous).isInducing.isTopologicalGroup ι
   have : ((cIndFunctor.{u, v, w} A H).obj X).obj.ρ.IsSmooth :=
     ((cIndFunctor.{u, v, w} A H).obj X).property
   refine (congrArg (fun k ↦ (k.hom.hom (Coinvariants.mk ((cInd.{u, v, w} X).ρ.comp N.subtype)
@@ -716,8 +725,8 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [SeparatelyContinuousMul 
     fun h ↦ hn ?_)).trans ?_
   · exact (cIndEvalOne_hom_hom_apply_apply X n _).trans
       ((compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h)
-  · exact congrArg (fun v ↦ quotientVolume hH h₀ hU •
-      fiberMk N ι (relConjModulus le_normalizer_of_normal hH h₀)
-        (isSmoothCharacter_relConjModulus _ hH h₀) X v) (cIndEvalOne_hom_hom_apply X _)
+  · exact congrArg (quotientVolume hH h₀ hU • ·) <|
+      (fiberMk_apply _ (isSmoothCharacter_relConjModulus _ hH h₀) X _).trans <|
+        congrArg (Coinvariants.mk _) (cIndEvalOne_hom_hom_apply X _)
 
 end TauCeti.SmoothRep

@@ -209,21 +209,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 open subgroup of `N`. -/
 theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N : Set G))) := by
   obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
-  have hcont : Continuous fun p : normalizer (N : Set G) × N ↦ N.normalizerConj p.1 p.2 := by
-    refine continuous_induced_rng.2 ?_
-    simp only [Function.comp_def, coe_normalizerConj_apply]
-    fun_prop
-  -- By compactness of `U`, the elements close to `1` conjugate `U` into itself.
-  have h₁ : ∀ᶠ m in 𝓝 (1 : normalizer (N : Set G)), ∀ u ∈ (U : Set N), N.normalizerConj m u ∈ U :=
-    U.isCompact.eventually_forall_of_forall_eventually fun u hu ↦
-      hcont.continuousAt.eventually_mem (U.isOpen.mem_nhds (by simpa using hu))
-  have h₂ := (continuous_inv.tendsto' (1 : normalizer (N : Set G)) 1 inv_one).eventually h₁
   refine isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [h₁, h₂] with m hm hm'
+  filter_upwards [U.eventually_normalizerConj_smul_eq] with m hm
   refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
-    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact
-      (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
-  refine ⟨_, hm' u hu, Subtype.ext ?_⟩
-  simp [mul_assoc]
+    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact ?_)
+  rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, hm]
 
 end Subgroup

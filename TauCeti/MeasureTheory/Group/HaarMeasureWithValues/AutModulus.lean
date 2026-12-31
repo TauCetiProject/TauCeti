@@ -247,6 +247,21 @@ theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp 
   rw [conjModulus_apply, e, autModulus_conj,
     rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU, inv_one]
 
+/-- The conjugation modulus with coefficients is a smooth character: the elements of `P` close to
+`1` normalize `U₀`. -/
+theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU₀ h) := by
+  let U : CompactOpenSubgroup N := ⟨U₀, hU₀⟩
+  refine isSmoothCharacter_iff.2 (Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_)
+  have hc : Continuous (Subgroup.inclusion hP) := continuous_inclusion hP
+  filter_upwards [(hc.tendsto' 1 1 (map_one _)).eventually
+    U.eventually_normalizerConj_smul_eq] with p hp
+  have key := apply_smul_toCompactOpens hU₀ h (N.normalizerConj (Subgroup.inclusion hP p))
+    (normalized A U₀ hU₀ h) U
+  simp only [hp] at key
+  rw [normalized_apply_self, mul_one] at key
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, conjModulus_apply]
+  exact Units.ext key.symm
+
 variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
 /-- The conjugation modulus with coefficients is trivial where the rational one is. -/
@@ -254,16 +269,6 @@ theorem conjModulus_apply_eq_one {p : P} (hp : N.conjModulus (Subgroup.inclusion
     conjModulus A hP hU₀ h p = 1 := by
   rw [conjModulus_apply]
   exact autModulus_apply_eq_one hU₀ h (by rwa [← Subgroup.conjModulus_apply])
-
-omit [WeaklyLocallyCompactSpace N] in
-/-- The conjugation modulus with coefficients is a smooth character. -/
-theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU₀ h) :=
-  have : LocallyCompactSpace N :=
-    hU₀.locallyCompactSpace_of_mem_nhds_of_group (U₀.isOpen.mem_nhds (one_mem U₀))
-  isSmoothCharacter_iff.2 <| Subgroup.isOpen_mono
-    (H₁ := N.conjModulus.ker.comap (Subgroup.inclusion hP))
-    (fun _ hp ↦ conjModulus_apply_eq_one hP hU₀ h hp)
-    (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
 
 /-- If the rational conjugation modulus takes values in the powers of `q`, and the image of `q` in
 `A` is the unit `u`, then the conjugation modulus with coefficients is `Subgroup.modulusChar`. -/
