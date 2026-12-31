@@ -23,7 +23,9 @@ of `L ⟶ X`
 (`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`).
 This is the classification of such subgroup schemes by the points of `L` with values in the base
 `X` itself; for a general `X`-scheme `T` the injectivity half is
-`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`.
+`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`, and the classification follows from the
+one here applied to the base change `G ×_X T`
+(`CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv`).
 
 The section is the classifying section of the quotient `π_* 𝒪_G ⟶ (π ∘ ι)_* 𝒪_{V(I)}` given by
 restriction of functions along the inclusion `ι : V(I) ⟶ G`
