@@ -267,6 +267,14 @@ private theorem decentFiberι_μ_apply {X Y : (slopeDenominatorsDvd.{u} σ π r)
         TensorProduct L X.obj Y.obj) :=
   decentFiberFunctor.decentFiberι_tensorComparison K z
 
+/-- The tensor comparison of the decent fibre functor is `LinearMap.decentFiberTensorMap`. This
+holds by unfolding `μ` to the private `tensorComparison`, whose `K`-structure on `X.obj ⊗[L] Y.obj`
+restricted from `L` agrees definitionally with the one induced from the factors. -/
+private theorem μ_hom_eq (X Y : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
+    (μ (decentFiberFunctor σ π r K) X Y).hom =
+      LinearMap.decentFiberTensorMap K X.obj.frobenius Y.obj.frobenius π r :=
+  rfl
+
 open decentFiberFunctor ModuleCat.MonoidalCategory in
 /-- **The decent fibre functor is lax braided**: its tensor comparison is compatible with the
 symmetries `x ⊗ y ↦ y ⊗ x`, by `LinearMap.comm_decentFiberTensorMap`. -/
@@ -289,6 +297,22 @@ variable (K : Type u) [CommRing K] [Algebra K L] [FaithfulSMul K L]
 
 attribute [local instance] moduleRestrictScalars isScalarTower_restrictScalars
 
+omit [FaithfulSMul K L] [(slopeDenominatorsDvd.{u} σ π r).IsMonoidal] in
+include hv hvπ hK in
+/-- A vector `x` of the unit isocrystal `(L, σ)` with `Φ ^ r x = π ^ c • x` lies in the image of
+`K`. The condition does not involve a `K`-structure, so `x` lies in the decent fibre of `σ` on `L`
+with its `Algebra.toModule` structure, which is the image of `K` by
+`LinearMap.decentFiber_toSemilinearMap_eq_range`. -/
+private theorem mem_range_of_iterate_frobenius_tensorUnit {x : L} {c : ℤ}
+    (hx : (𝟙_ (FiniteIsocrystal.{u} σ)).frobenius^[r] x = π ^ c • x) :
+    x ∈ Set.range (algebraMap K L) := by
+  have hΦ : ⇑(𝟙_ (FiniteIsocrystal.{u} σ)).frobenius = ⇑σ := funext tensorUnit_frobenius_apply
+  rw [hΦ] at hx
+  have hx' : x ∈ (σ : L →+* L).toSemilinearMap.decentFiber K π r :=
+    LinearMap.mem_decentFiber_of_iterate_eq hx
+  rwa [LinearMap.decentFiber_toSemilinearMap_eq_range (σ := (σ : L →+* L)) hv hvπ
+    (fun x hx => hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx))] at hx'
+
 namespace decentFiberFunctor
 
 include hσπ hv hπ hvπ hK in
@@ -300,9 +324,11 @@ theorem isIso_μ (X Y : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
   obtain ⟨e, he⟩ := hS.exists_basis_iterate_of_den_dvd hσπ hSr
   obtain ⟨T, hT, hTr⟩ := slopeDenominatorsDvd_iff.mp Y.property
   obtain ⟨f, hf⟩ := hT.exists_basis_iterate_of_den_dvd hσπ hTr
-  exact (ConcreteCategory.isIso_iff_bijective _).2 <|
-    LinearMap.decentFiberTensorMap_bijective (K := K) hv hπ hvπ
+  have h : Function.Bijective (μ (decentFiberFunctor σ π r K) X Y).hom := by
+    rw [μ_hom_eq]
+    exact LinearMap.decentFiberTensorMap_bijective (K := K) hv hπ hvπ
       (fun x hx => hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx)) he hf
+  exact (ConcreteCategory.isIso_iff_bijective _).2 h
 
 include hv hvπ hK in
 /-- Suppose `σ` preserves a valuation with `v π ≠ 1`, the fixed scalars of `σ ^ r` come from `K`
@@ -326,27 +352,9 @@ theorem isIso_ε : IsIso (ε (decentFiberFunctor σ π r K)) := by
   have hle : LinearMap.range (decentFiberι K (𝟙_ _)) ≤
       K ∙ decentFiberι K (𝟙_ _) ((ε (decentFiberFunctor σ π r K)).hom 1) := by
     rw [range_decentFiberι]
-    rcases ne_or_eq π 0 with hπ | rfl
-    · refine (LinearMap.decentFiber_eq_span_range (K := K)
-        (Φ := (𝟙_ (FiniteIsocrystal.{u} σ)).frobenius) (r := r) hv hπ hvπ
-        (fun x hx => hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx))
-        (e := (Basis.singleton Unit L : Basis Unit L (𝟙_ (FiniteIsocrystal.{u} σ))))
-        (a := fun _ => 0) fun _ => by
-          rw [Basis.singleton_apply]; exact iterate_frobenius_unitVector).le.trans
-        (Submodule.span_le.2 (Set.range_subset_iff.2 fun _ => ?_))
-      rw [Basis.singleton_apply, ← map_one (algebraMap K L)]
-      exact hu 1
-    -- For `π = 0`, a vector with `Φ ^ r x = 0 ^ c • x` and `c ≠ 0` is zero, as `Φ` is injective.
-    refine LinearMap.decentFiber_le_iff.2 ?_
-    intro x c hx
-    rcases eq_or_ne c 0 with rfl | hc
-    · have hΦ : ⇑(𝟙_ (FiniteIsocrystal.{u} σ)).frobenius = ⇑σ := funext tensorUnit_frobenius_apply
-      obtain ⟨k, rfl⟩ := hK x (by rw [AlgEquiv.coe_pow, ← hΦ]; simpa using hx)
-      exact hu k
-    · rw [zero_zpow c hc, zero_smul] at hx
-      rw [(𝟙_ (FiniteIsocrystal.{u} σ)).frobenius_injective.iterate r
-        (hx.trans (iterate_map_zero _ r).symm)]
-      exact zero_mem _
+    refine LinearMap.decentFiber_le_iff.2 fun x c hx => ?_
+    obtain ⟨k, rfl⟩ := mem_range_of_iterate_frobenius_tensorUnit K hv hvπ hK hx
+    exact hu k
   obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.1 (hle (LinearMap.mem_range_self _ z))
   refine ⟨k, decentFiberι_injective K _ ?_⟩
   rw [← hk, ← (decentFiberι K (𝟙_ _)).map_smul, ← LinearMap.map_smul, smul_eq_mul, mul_one]
