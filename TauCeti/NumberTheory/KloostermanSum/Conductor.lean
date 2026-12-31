@@ -53,6 +53,7 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
 * `TauCeti.card_kloostermanThetaPlus_add_card_kloostermanThetaMinus`:
   `|Θ⁺_p| + |Θ⁻_p| = ⌊(k + p)/(2p)⌋`.
 * `TauCeti.kloostermanThetaPlus_two`: `Θ⁺_2 = ∅`.
+* `TauCeti.kloostermanThetaPlus_eq_empty_of_lt_sq`: `Θ⁺_p = ∅` for `k < p²`.
 * `TauCeti.kloostermanMomentDegree_of_lt`: for `k < p` the degree is `⌊(k + 1)/2⌋`.
 * `TauCeti.kloostermanMomentDegree_eq_sub_card`: for odd `k` and odd `p`, the degree is
   `(k + 1)/2 − |Θ⁺_p| − |Θ⁻_p|`.
@@ -122,6 +123,16 @@ theorem kloostermanThetaPlus_two (k : ℕ) : kloostermanThetaPlus k 2 = ∅ := b
   refine filter_false_of_mem fun a _ ⟨ha, _, hv⟩ ↦ ?_
   rw [multiplicity_eq_zero_of_not_dvd ha.not_two_dvd_nat] at hv
   exact Nat.not_odd_zero hv
+
+/-- `Θ⁺_p` is empty for `k < p²`: an `a` with `v_p(a)` odd is a positive multiple of `p`, so
+`a p ≥ p²`. In particular `Θ⁺_p = ∅` for every prime `p > k`, and for every prime when `k ≤ 3`. -/
+theorem kloostermanThetaPlus_eq_empty_of_lt_sq (h : k < p ^ 2) : kloostermanThetaPlus k p = ∅ := by
+  refine filter_false_of_mem fun a _ ⟨ha, hap, hv⟩ ↦ ?_
+  have hpa : p ≤ a := Nat.le_of_dvd ha.pos (dvd_of_multiplicity_pos (Nat.pos_of_ne_zero
+    fun h0 ↦ Nat.not_odd_zero (h0 ▸ hv)))
+  have : p * p ≤ a * p := Nat.mul_le_mul_right p hpa
+  rw [sq] at h
+  omega
 
 theorem disjoint_kloostermanThetaPlus_kloostermanThetaMinus (k p : ℕ) :
     Disjoint (kloostermanThetaPlus k p) (kloostermanThetaMinus k p) :=
