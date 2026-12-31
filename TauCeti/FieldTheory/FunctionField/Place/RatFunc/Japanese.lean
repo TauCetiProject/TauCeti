@@ -57,15 +57,8 @@ theorem isJapanese_integers_infty : Ring.IsJapanese (infty k).integers := by
   have : Ring.IsJapanese A := e.toRingEquiv.isJapanese
   have : IsPrincipalIdealRing A := .of_surjective _ e.surjective
   -- `k[1/x]` is regular at infinity, and `𝒪_∞` is its localization at the centre of infinity
-  have hR : ∀ r : A, algebraMap A (RatFunc k) r ∈ (infty k).integers := fun r ↦ by
-    obtain ⟨r, hr⟩ := r
-    induction hr using Algebra.adjoin_induction with
-    | mem z hz =>
-      obtain rfl := Set.mem_singleton_iff.mp hz
-      exact inv_X_mem_integers_infty
-    | algebraMap c => exact (algebraMap k (infty k).integers c).property
-    | add a b _ _ ha hb => exact add_mem ha hb
-    | mul a b _ _ ha hb => exact mul_mem ha hb
+  have hR : ∀ r : A, algebraMap A (RatFunc k) r ∈ (infty k).integers := fun r ↦
+    (infty k).adjoin_le_integers_iff.mpr inv_X_mem_integers_infty _ r.property
   let := (infty k).integersAlgebra hR
   have := (infty k).isScalarTower_integers hR
   have := (infty k).isLocalization_integers_center hR
