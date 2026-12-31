@@ -139,30 +139,27 @@ theorem lt_of_lt (hA : Monotone A) (h : IsTrueStage A s a) (h' : IsTrueStage A s
 
 end IsTrueStage
 
-/-- **An infinite enumerated set has true stages beyond every stage.** The witness is the least
-enumerated number not yet in the stage `A t`. -/
+/-- **A monotone enumeration of an infinite set has true stages beyond every stage.** The witness is
+the least enumerated number not yet in the stage `A t`. -/
 theorem exists_isTrueStage_ge (hA : Monotone A) (hinf : (stageLimit A).Infinite) (t : ℕ) :
     ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a := by
   have hne : (stageLimit A \ ↑(A t)).Nonempty := (hinf.sdiff (A t).finite_toSet).nonempty
   have hx := Nat.sInf_mem hne
-  obtain ⟨s, hs⟩ := exists_mem_fresh_of_mem_stageLimit hx.1 fun h0 => hx.2 (hA (Nat.zero_le t) h0)
-  have hts : t ≤ s := by
-    by_contra! h
-    exact hx.2 (hA (Nat.succ_le_of_lt h) (mem_fresh.1 hs).1)
+  obtain ⟨s, hts, hs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (fun _ hr => hA hr.le) hx.1
+    (Finset.mem_coe.not.1 hx.2)
   refine ⟨s, hts, _, hs, fun b hb hbx => ?_⟩
   by_cases hbt : b ∈ A t
   · exact hA (hts.trans (Nat.le_succ s)) hbt
   · rw [le_antisymm hbx (Nat.sInf_le ⟨hb, hbt⟩)]
     exact (mem_fresh.1 hs).1
 
-/-- An enumeration has true stages beyond every stage exactly when it enumerates an infinite
-set. -/
+/-- A monotone enumeration has true stages beyond every stage exactly when it enumerates an
+infinite set. -/
 theorem stageLimit_infinite_iff_forall_exists_isTrueStage_ge (hA : Monotone A) :
     (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a :=
   ⟨exists_isTrueStage_ge hA, fun h =>
     (stageLimit_infinite_iff_forall_exists_fresh_nonempty hA).2 fun t =>
-      let ⟨s, hs, a, ha⟩ := h t
-      ⟨s, hs, a, ha.mem_fresh⟩⟩
+      (h t).imp fun _ ⟨hts, a, ha⟩ => ⟨hts, a, ha.mem_fresh⟩⟩
 
 /-- An infinite enumerated set has infinitely many true stages. -/
 theorem infinite_setOf_isTrueStage (hA : Monotone A) (hinf : (stageLimit A).Infinite) :
@@ -317,9 +314,9 @@ theorem use_le_of_mem_current (hA : Monotone A) (hK : HatConvention A K)
 
 end IsTrueStage
 
-/-- Beyond every stage there is a stage at which every current commitment of a family obeying the
-hat convention is permanent: a true stage if the enumerated set is infinite, and any stage after
-the enumeration has stopped otherwise. -/
+/-- Under monotone stages, beyond every stage there is a stage at which every current commitment of
+a family obeying the hat convention is permanent: a true stage if the enumerated set is infinite,
+and any stage after the enumeration has stopped otherwise. -/
 theorem exists_ge_forall_mem_current_permanent (hA : Monotone A) (hK : HatConvention A K)
     (t : ℕ) : ∃ s, t ≤ s ∧ ∀ c ∈ Current A K s, Permanent A c.stage c.use := by
   by_cases hinf : (stageLimit A).Infinite

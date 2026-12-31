@@ -50,8 +50,9 @@ consequences, for requirements that are not injured, are in
   and use that persists along converging answers is sound for the limit oracle.
 * `TauCeti.Oracle.Single.Code.evaln_setAnswers_eq_some_of_forall_notMem_fresh`,
   `TauCeti.Oracle.Single.Code.evaln_setAnswers_stageLimit_eq_some_of_forall_notMem_fresh`:
-  **preservation**, a stage computation below whose use nothing enters persists at a later stage
-  when nothing enters up to that stage, and against the limit set when nothing ever enters.
+  **preservation**, a stage computation against `A s` persists at a later stage `A t ⊇ A s` when
+  nothing enters below its use up to stage `t`, and against the limit set when `A s` contains all
+  earlier stages and nothing enters below its use after stage `s`.
 
 ## References
 

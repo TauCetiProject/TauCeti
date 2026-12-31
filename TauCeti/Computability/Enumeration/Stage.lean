@@ -30,9 +30,11 @@ is fresh at most once: it has a unique entry stage.
 
 * `TauCeti.Enumeration.unique_entry_stage`: under monotone stages an element is fresh at most once.
 * `TauCeti.Enumeration.exists_mem_fresh_of_notMem_of_mem`,
+  `TauCeti.Enumeration.exists_ge_mem_fresh_of_mem_stageLimit`,
   `TauCeti.Enumeration.exists_mem_fresh_of_mem_stageLimit`: an element absent at stage `s` and
-  present at a later stage `t` is fresh at some stage in `[s, t)`; in particular every element of
-  the limit outside the first stage is fresh at some stage.
+  present at a later stage `t` is fresh at some stage in `[s, t)`; an element of the limit outside
+  `A s` is fresh at or after stage `s` when all earlier stages are contained in `A s`, so every
+  element of the limit outside the first stage is fresh at some stage.
 * `TauCeti.Enumeration.mem_iff_mem_of_forall_notMem_fresh`,
   `TauCeti.Enumeration.mem_iff_mem_stageLimit_of_forall_notMem_fresh`: if `x` does not enter
   between stages `s` and `t` (with `A s ⊆ A t`), or after stage `s` (with all earlier stages
@@ -105,8 +107,9 @@ theorem exists_mem_fresh_of_notMem_of_mem [DecidableEq α] {A : ℕ → Finset �
     ∃ t', s ≤ t' ∧ t' < t ∧ x ∈ fresh A t' := by
   obtain ⟨l, h₁, -, h₃, h₄⟩ := Fin.exists_not_castSucc_and_succ_of_le (k := t)
     (fun i => x ∈ A i.val) (a := ⟨s, Nat.lt_succ_of_le hst⟩) (b := Fin.last t)
-    (Fin.le_def.2 hst) hs ht
-  exact ⟨l.val, Fin.le_def.1 h₁, l.isLt, mem_fresh.2 ⟨h₄, h₃⟩⟩
+    (Fin.le_def.2 hst) hs (by simpa only [Fin.val_last] using ht)
+  simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ] at h₁ h₃ h₄
+  exact ⟨l.val, h₁, l.isLt, mem_fresh.2 ⟨h₄, h₃⟩⟩
 
 /-- **No new entry between two stages.** If `A s ⊆ A t` for `s ≤ t` and `x` does not enter at any
 stage in `[s, t)`, then `x` belongs to `A s` if and only if it belongs to `A t`. -/
@@ -165,12 +168,21 @@ theorem mem_stageLimit_of_mem_fresh [DecidableEq α] {A : ℕ → Finset α} {s 
     (hx : x ∈ fresh A s) : x ∈ stageLimit A :=
   mem_stageLimit.2 ⟨s + 1, (mem_fresh.1 hx).1⟩
 
+/-- **An entry stage at or after `s`.** If every earlier stage is contained in `A s`, then an
+element of the limit that is not in `A s` is fresh at some stage `t ≥ s`. -/
+theorem exists_ge_mem_fresh_of_mem_stageLimit [DecidableEq α] {A : ℕ → Finset α} {s : ℕ} {x : α}
+    (hA : ∀ r < s, A r ⊆ A s) (hx : x ∈ stageLimit A) (hxs : x ∉ A s) :
+    ∃ t, s ≤ t ∧ x ∈ fresh A t := by
+  obtain ⟨r, hr⟩ := mem_stageLimit.1 hx
+  have hsr : s ≤ r := le_of_not_gt fun h => hxs (hA r h hr)
+  obtain ⟨t, hst, -, ht⟩ := exists_mem_fresh_of_notMem_of_mem hsr hxs hr
+  exact ⟨t, hst, ht⟩
+
 /-- **An entry stage.** An element of the limit that is not in the first stage is fresh at some
 stage. -/
 theorem exists_mem_fresh_of_mem_stageLimit [DecidableEq α] {A : ℕ → Finset α} {x : α}
     (hx : x ∈ stageLimit A) (h0 : x ∉ A 0) : ∃ s, x ∈ fresh A s := by
-  obtain ⟨t, ht⟩ := mem_stageLimit.1 hx
-  obtain ⟨s, -, -, hs⟩ := exists_mem_fresh_of_notMem_of_mem (Nat.zero_le t) h0 ht
+  obtain ⟨s, -, hs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (by simp) hx h0
   exact ⟨s, hs⟩
 
 /-- **No new entry after stage `s`.** If every earlier stage is contained in `A s` and `x` does
@@ -179,13 +191,10 @@ limit. -/
 theorem mem_iff_mem_stageLimit_of_forall_notMem_fresh [DecidableEq α] {A : ℕ → Finset α}
     {s : ℕ} {x : α} (hA : ∀ r < s, A r ⊆ A s) (h : ∀ t, s ≤ t → x ∉ fresh A t) :
     x ∈ A s ↔ x ∈ stageLimit A := by
-  refine ⟨fun hxs => subset_stageLimit A s hxs, fun hxl => ?_⟩
-  obtain ⟨r, hr⟩ := mem_stageLimit.1 hxl
-  rcases lt_or_ge r s with hrs | hsr
-  · exact hA r hrs hr
-  · by_contra hxs
-    obtain ⟨t', h₁, -, h₃⟩ := exists_mem_fresh_of_notMem_of_mem hsr hxs hr
-    exact h t' h₁ h₃
+  refine ⟨fun hxs => mem_stageLimit.2 ⟨s, hxs⟩, fun hxl => ?_⟩
+  by_contra hxs
+  obtain ⟨t, hst, ht⟩ := exists_ge_mem_fresh_of_mem_stageLimit hA hxl hxs
+  exact h t hst ht
 
 /-- Under monotone stages, an element is in the limit exactly when it is in every late enough
 stage. -/
@@ -232,10 +241,9 @@ theorem stageLimit_infinite_iff_forall_exists_fresh_nonempty [DecidableEq α] {A
     (stageLimit A).Infinite ↔ ∀ s₀, ∃ s, s₀ ≤ s ∧ (fresh A s).Nonempty := by
   refine ⟨fun hinf s₀ => ?_, fun h hfin => ?_⟩
   · obtain ⟨x, hx, hxs₀⟩ := (hinf.sdiff (A s₀).finite_toSet).nonempty
-    obtain ⟨t, ht⟩ := mem_stageLimit.1 hx
-    have hle : s₀ ≤ t := le_of_not_ge fun hts => hxs₀ (hA hts ht)
-    obtain ⟨s, hs, -, hxf⟩ := exists_mem_fresh_of_notMem_of_mem hle hxs₀ ht
-    exact ⟨s, hs, x, hxf⟩
+    obtain ⟨s, hs, hxs⟩ := exists_ge_mem_fresh_of_mem_stageLimit (fun _ hr => hA hr.le) hx
+      (Finset.mem_coe.not.1 hxs₀)
+    exact ⟨s, hs, x, hxs⟩
   · obtain ⟨s₀, hs₀⟩ := (stageLimit_finite_iff hA.directed_le).1 hfin
     obtain ⟨s, hs, x, hx⟩ := h s₀
     exact (mem_fresh.1 hx).2 (hA hs (Finset.mem_coe.1 (hs₀ ▸ mem_stageLimit_of_mem_fresh hx)))
@@ -271,8 +279,9 @@ theorem stageLimit_comp_of_cofinal {A : ℕ → Finset α} (hA : Monotone A) {c 
 /-- **Stage shifts.** Under monotone stages, dropping the first `k` stages does not change the
 limit. -/
 theorem stageLimit_shift {A : ℕ → Finset α} (hA : Monotone A) (k : ℕ) :
-    stageLimit (fun s => A (s + k)) = stageLimit A :=
-  stageLimit_comp_of_cofinal hA (c := (· + k)) fun s => ⟨s, Nat.le_add_right s k⟩
+    stageLimit (fun s => A (s + k)) = stageLimit A := by
+  simpa only [Function.comp_def] using
+    stageLimit_comp_of_cofinal hA (c := (· + k)) fun s => ⟨s, Nat.le_add_right s k⟩
 
 end Enumeration
 

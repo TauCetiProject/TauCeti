@@ -76,9 +76,9 @@ example : ¬ (stageAtCard (fun _ => (∅ : Finset ℕ)) 1).Dom := by
 
 -- Removing the intervening pauses from [0, ⌊s / 2⌋) gives [0, n) at output stage n.
 example (n : ℕ) :
-    ∃ (hm : Monotone fun s : ℕ => Finset.range (s / 2))
+    ∃ (hd : Directed (· ⊆ ·) fun s : ℕ => Finset.range (s / 2))
       (hi : (stageLimit fun s : ℕ => Finset.range (s / 2)).Infinite),
-      unpausedStage (fun s => Finset.range (s / 2)) hm hi n = Finset.range n := by
+      unpausedStage (fun s => Finset.range (s / 2)) hd hi n = Finset.range n := by
   have hm : Monotone fun s : ℕ => Finset.range (s / 2) :=
     fun _ _ h => Finset.range_subset_range.mpr (Nat.div_le_div_right h)
   have hi : (stageLimit fun s : ℕ => Finset.range (s / 2)).Infinite := by
@@ -86,6 +86,6 @@ example (n : ℕ) :
     intro k
     refine ⟨2 * k, ?_⟩
     simp
-  refine ⟨hm, hi, ?_⟩
-  have h := unpausedStage_card hm hi (2 * n)
+  refine ⟨hm.directed_le, hi, ?_⟩
+  have h := unpausedStage_card hm.directed_le hi (s := 2 * n) fun _ hr => hm hr.le
   simpa using h
