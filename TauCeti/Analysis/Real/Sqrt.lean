@@ -212,6 +212,7 @@ original number; this builds unit parameters from positive reals.
   real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
+* `TauCeti.tendsto_sqrt_natCast_atTop`: `√n → ∞` along the natural numbers.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
 * `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
@@ -1495,6 +1496,11 @@ theorem le_sqrt_two_mul_iff_forall_mul_le {d v D : ℝ} (hD : 0 ≤ D) (hv : 0 �
           linarith
         linarith [(div_le_iff₀ (by positivity : (0 : ℝ) < 2 * v)).1 h']
       exact le_sqrt_of_sq_le hsq
+
+open Filter in
+/-- The square roots of the natural numbers tend to infinity. -/
+theorem tendsto_sqrt_natCast_atTop : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
 
 open Filter in
 /-- The square roots of the successive natural numbers `n + 1` tend to infinity. -/

@@ -79,6 +79,8 @@ probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`
   characterizing order properties.
 * `TauCeti.Cadlag.firstPassage_eq_zero_iff`: the passage time is zero exactly when the path exceeds
   the level at arbitrarily small positive times.
+* `TauCeti.Cadlag.firstPassage_ne_zero_of_apply_zero_lt`: a path that starts strictly below the
+  level does not pass it at time `0`.
 * `TauCeti.Cadlag.le_apply_firstPassage`: at a finite passage time the path is at least the level.
 * `TauCeti.Cadlag.apply_firstPassage`: without an upward jump at a finite passage time, a path that
   starts at most at the level is equal to the level there.
@@ -207,6 +209,12 @@ theorem firstPassage_eq_zero_iff :
     obtain ⟨r, hr, hrτ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hne)
     obtain ⟨t, ht, hat⟩ := h r (ENNReal.coe_pos.1 hr)
     exact (firstPassage_le_of_lt_apply hat).not_gt ((ENNReal.coe_lt_coe.2 ht.2).trans hrτ)
+
+/-- A path that starts strictly below the level does not pass it at time `0`, by right
+continuity. -/
+theorem firstPassage_ne_zero_of_apply_zero_lt (h : x 0 < a) : firstPassage a x ≠ 0 := by
+  rw [Ne, firstPassage_eq_zero_iff, not_frequently]
+  exact ((x.isCadlag.isRightContinuous 0).eventually (gt_mem_nhds h)).mono fun _ ht ↦ ht.not_gt
 
 /-- A constant path above the level passes it at time `0`. -/
 @[simp] theorem firstPassage_const_of_lt (h : a < b) : firstPassage a (const b) = 0 :=
