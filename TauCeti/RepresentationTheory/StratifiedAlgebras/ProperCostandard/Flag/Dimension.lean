@@ -42,11 +42,18 @@ noncomputable def goodFiltrationDimension (M : ModuleCat.{v} R) : WithBot ℕ∞
   ((ExactStructure.abelian _).hasFiniteFlag
     (properCostandardObjects ι Set.univ)).op.resolutionDimension (op M)
 
+/-- Good filtration dimension is the resolution dimension of the opposite
+module relative to the opposite class of proper costandard flags. -/
+theorem goodFiltrationDimension_def (M : ModuleCat.{v} R) :
+    goodFiltrationDimension ι M =
+      ((ExactStructure.abelian _).hasFiniteFlag
+        (properCostandardObjects ι Set.univ)).op.resolutionDimension (op M) := (rfl)
+
 /-- Only the zero object has good filtration dimension `⊥`. -/
 @[simp]
 theorem goodFiltrationDimension_eq_bot_iff :
     goodFiltrationDimension ι M = ⊥ ↔ IsZero M := by
-  rw [goodFiltrationDimension, ObjectProperty.resolutionDimension_eq_bot_iff]
+  rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_eq_bot_iff]
   exact ⟨fun h ↦ h.unop, fun h ↦ h.op⟩
 
 /-- A natural bound means that some coresolution has at most that length. -/
@@ -54,14 +61,14 @@ theorem goodFiltrationDimension_le_iff :
     goodFiltrationDimension ι M ≤ d ↔
       ∃ n ≤ d, ((ExactStructure.abelian _).hasFiniteFlag
         (properCostandardObjects ι Set.univ)).op.hasFiniteResolutionOfLength n (op M) := by
-  rw [goodFiltrationDimension, ObjectProperty.resolutionDimension_le_iff]
+  rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_le_iff]
 
 /-- A natural value is the least coresolution length for a nonzero module. -/
 theorem goodFiltrationDimension_eq_natCast_iff :
     goodFiltrationDimension ι M = d ↔ ¬ IsZero M ∧
       IsLeast {n : ℕ | ((ExactStructure.abelian _).hasFiniteFlag
         (properCostandardObjects ι Set.univ)).op.hasFiniteResolutionOfLength n (op M)} d := by
-  rw [goodFiltrationDimension, ObjectProperty.resolutionDimension_eq_natCast_iff]
+  rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_eq_natCast_iff]
   exact and_congr (not_congr ⟨fun h ↦ h.unop, fun h ↦ h.op⟩) Iff.rfl
 
 /-- Dimension at most zero is precisely the proper costandard flag condition. -/
@@ -69,7 +76,7 @@ theorem goodFiltrationDimension_eq_natCast_iff :
 theorem goodFiltrationDimension_le_zero_iff :
     goodFiltrationDimension ι M ≤ 0 ↔
       (ExactStructure.abelian _).hasFiniteFlag (properCostandardObjects ι Set.univ) M := by
-  rw [goodFiltrationDimension, ObjectProperty.resolutionDimension_le_zero_iff,
+  rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_le_zero_iff,
     ObjectProperty.op_iff, unop_op]
 
 /-- Infinite good filtration dimension detects the absence of a finite coresolution. -/
@@ -78,12 +85,12 @@ theorem goodFiltrationDimension_eq_top_iff :
     goodFiltrationDimension ι M = ⊤ ↔
       ¬ ((ExactStructure.abelian _).hasFiniteFlag
         (properCostandardObjects ι Set.univ)).op.hasFiniteResolution (op M) := by
-  rw [goodFiltrationDimension, ObjectProperty.resolutionDimension_eq_top_iff]
+  rw [goodFiltrationDimension_def, ObjectProperty.resolutionDimension_eq_top_iff]
 
 /-- Good filtration dimension is invariant under isomorphism of the module. -/
 theorem goodFiltrationDimension_eq_of_iso (e : M ≅ N) :
     goodFiltrationDimension ι M = goodFiltrationDimension ι N := by
-  rw [goodFiltrationDimension, goodFiltrationDimension,
+  rw [goodFiltrationDimension_def, goodFiltrationDimension_def,
     ObjectProperty.resolutionDimension_eq_of_iso _ e.symm.op]
 
 end TauCeti.StratifiedAlgebras

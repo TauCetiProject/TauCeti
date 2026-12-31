@@ -63,6 +63,16 @@ theorem resolutionDimension_eq_top_iff [P.Nonempty] :
         (not_not.mpr ⟨1, P.hasFiniteResolutionOfLength_one_of_isZero hX⟩)
   · rw [← WithBot.coe_top, WithBot.coe_inj, leastENatBound_eq_top_iff, not_exists]
 
+/-- For an arbitrary class, a natural bound means that the object is zero or
+admits a resolution of at most the given length. The zero object need not
+admit a resolution by objects of the class. -/
+theorem resolutionDimension_le_iff_isZero_or_exists :
+    P.resolutionDimension X ≤ d ↔ IsZero X ∨ ∃ n ≤ d, P.hasFiniteResolutionOfLength n X := by
+  rw [resolutionDimension, ← WithBot.coe_natCast]
+  split
+  · next hX => exact iff_of_true bot_le (.inl hX)
+  · next hX => rw [or_iff_right hX, WithBot.coe_le_coe, leastENatBound_le_iff]
+
 variable [P.IsClosedUnderIsomorphisms]
 
 /-- Resolution dimension is invariant under isomorphism when `P` is. -/
@@ -77,10 +87,8 @@ variable [P.ContainsZero]
 /-- A natural upper bound means that some resolution has at most that length. -/
 theorem resolutionDimension_le_iff :
     P.resolutionDimension X ≤ d ↔ ∃ n ≤ d, P.hasFiniteResolutionOfLength n X := by
-  rw [resolutionDimension, ← WithBot.coe_natCast]
-  split
-  · next hX => exact iff_of_true bot_le ⟨0, Nat.zero_le _, .zero _ (P.prop_of_isZero hX)⟩
-  · rw [WithBot.coe_le_coe, leastENatBound_le_iff]
+  rw [resolutionDimension_le_iff_isZero_or_exists]
+  exact or_iff_right_of_imp fun hX ↦ ⟨0, Nat.zero_le _, .zero _ (P.prop_of_isZero hX)⟩
 
 /-- Resolution dimension at most zero detects membership in the class. -/
 @[simp]
