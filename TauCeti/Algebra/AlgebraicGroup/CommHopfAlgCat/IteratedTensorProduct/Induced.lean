@@ -26,6 +26,8 @@ coset `t`, and on points it is
 
 * `CommHopfAlgCat.inducedAction ρ s`: the induced action on the coordinate ring, for a left
   transversal `s` of `U`.
+* `CommHopfAlgCat.includeBaseFactor ρ s`: the projection to the factor of the coset of `1`, on
+  coordinate rings, in its form that is equivariant for `U`.
 * `CommHopfAlgCat.indexTwoPointsEquiv`: the points of `G ^ (W ⧸ U)` as pairs of points of
   `G`, for a subgroup `U` of index two.
 
@@ -34,6 +36,10 @@ coset `t`, and on points it is
 * `CommHopfAlgCat.includeFactor_inducedAction`: the action on the factors of the coordinate ring.
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction`: the
   action on points.
+* `CommHopfAlgCat.includeBaseFactor_inducedAction_coe` and
+  `CommHopfAlgCat.includeBaseFactor_inducedAction_leftTransversalRep`: the projection to the factor
+  of the coset of `1` is equivariant for `U`, and the representatives of the cosets carry it to the
+  projections to the other factors.
 * `CommHopfAlgCat.ker_inducedAction`: for a nontrivial group `G` the kernel is the normal core of
   the kernel of `ρ`.
 * `CommHopfAlgCat.isOpen_ker_inducedAction`: the kernel is open if `U` and the kernel of `ρ` are
@@ -78,6 +84,62 @@ theorem includeFactor_inducedAction (w : W) (t : W ⧸ U) :
         includeFactor R (fun _ : W ⧸ U ↦ H) (w • t) := by
   rw [inducedAction_apply, includeFactor_wreathTensorPower.{u, w}, WreathProduct.map_left,
     WreathProduct.map_right, monomialHom_right]
+
+/-- **The projection to the factor of the coset of `1`**, on coordinate rings, corrected by the
+representative `r` of this coset: on points it is `p ↦ ρ r • p 1`. It is equivariant for `U`, by
+`CommHopfAlgCat.includeBaseFactor_inducedAction_coe`. For `r = 1` it is the projection `p ↦ p 1`. -/
+noncomputable def includeBaseFactor : H ⟶ tensorPower R H (W ⧸ U) :=
+  (ρ ⟨(U.leftTransversalRep s ((1 : W) : W ⧸ U))⁻¹, by
+    simpa using QuotientGroup.eq.mp (U.leftTransversalRep_mk s ((1 : W) : W ⧸ U))⟩).asIso.hom ≫
+      includeFactor R (fun _ : W ⧸ U ↦ H) ((1 : W) : W ⧸ U)
+
+/-- If the coset of `1` has the representative `1`, then `includeBaseFactor` is the inclusion of the
+factor of this coset. -/
+theorem includeBaseFactor_eq_includeFactor (h : U.leftTransversalRep s ((1 : W) : W ⧸ U) = 1) :
+    includeBaseFactor ρ s = includeFactor R (fun _ : W ⧸ U ↦ H) ((1 : W) : W ⧸ U) := by
+  have h1 : (⟨(U.leftTransversalRep s ((1 : W) : W ⧸ U))⁻¹, by simp [h]⟩ : U) = 1 :=
+    Subtype.ext (by simp [h])
+  simp [includeBaseFactor, h1]
+
+/-- The action of `w` sends the base factor to the factor of the coset `t` of `w`. Here `r⁻¹ * w` is
+in `U`, where `r` is the representative of `t`. -/
+@[reassoc]
+theorem includeBaseFactor_inducedAction {w : W} {t : W ⧸ U} (ht : (w : W ⧸ U) = t) :
+    includeBaseFactor ρ s ≫ (inducedAction ρ s w).asIso.hom =
+      (ρ ⟨(U.leftTransversalRep s t)⁻¹ * w,
+          QuotientGroup.eq.mp ((U.leftTransversalRep_mk s t).trans ht.symm)⟩).asIso.hom ≫
+        includeFactor R (fun _ : W ⧸ U ↦ H) t := by
+  have hw : w • ((1 : W) : W ⧸ U) = t := by simpa using ht
+  have h : (⟨(U.leftTransversalRep s t)⁻¹ * w,
+      QuotientGroup.eq.mp ((U.leftTransversalRep_mk s t).trans ht.symm)⟩ : U) =
+      (U.monomialHom s w).left t * ⟨(U.leftTransversalRep s ((1 : W) : W ⧸ U))⁻¹, by
+        simpa using QuotientGroup.eq.mp (U.leftTransversalRep_mk s ((1 : W) : W ⧸ U))⟩ :=
+    Subtype.ext <| by
+      rw [monomialHom_left, Subgroup.coe_mul]
+      simp only [lWord_def, inv_smul_eq_iff.mpr hw.symm, mul_inv_cancel_right]
+  rw [includeBaseFactor, Category.assoc, includeFactor_inducedAction.{u, w}, hw, h, map_mul,
+    Aut.mul_asIso, Iso.trans_hom, Category.assoc]
+
+/-- **The projection to the factor of the coset of `1` is equivariant for `U`.** -/
+@[reassoc (attr := simp)]
+theorem includeBaseFactor_inducedAction_coe (x : U) :
+    includeBaseFactor ρ s ≫ (inducedAction ρ s x).asIso.hom =
+      (ρ x).asIso.hom ≫ includeBaseFactor ρ s := by
+  rw [includeBaseFactor_inducedAction.{u, w} ρ s (t := ((1 : W) : W ⧸ U))
+      (by simp [QuotientGroup.eq]), includeBaseFactor, ← Category.assoc, ← Iso.trans_hom,
+    ← Aut.mul_asIso, ← map_mul]
+  -- The two elements of `U` have the value `r⁻¹ * x`.
+  congr
+
+/-- The representative of a coset `t` sends the base factor to the factor `t`. -/
+@[reassoc (attr := simp)]
+theorem includeBaseFactor_inducedAction_leftTransversalRep (t : W ⧸ U) :
+    includeBaseFactor ρ s ≫ (inducedAction ρ s (U.leftTransversalRep s t)).asIso.hom =
+      includeFactor R (fun _ : W ⧸ U ↦ H) t := by
+  have h : (⟨(U.leftTransversalRep s t)⁻¹ * U.leftTransversalRep s t, by simp⟩ : U) = 1 :=
+    Subtype.ext (inv_mul_cancel _)
+  rw [includeBaseFactor_inducedAction.{u, w} ρ s (U.leftTransversalRep_mk s t), h, map_one]
+  simp
 
 /-- **The kernel of the induced action** on a power of a nontrivial affine group is the normal core
 of the kernel of `ρ`. -/
@@ -134,6 +196,20 @@ theorem iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction (w : W)
   simp only [MonoidHom.comp_apply, WreathProduct.map_left, WreathProduct.map_right,
     monomialHom_right_inv]
   exact DFunLike.congr_fun (pointsAction_congr (by simp) A) _
+
+/-- On points, `CommHopfAlgCat.includeBaseFactor` is the homomorphism `p ↦ ρ r • p 1`, where `r` is
+the representative of the coset of `1`. -/
+theorem mapDomain_includeBaseFactor (p : WithConv (tensorPower R H (W ⧸ U) →ₐ[R] A)) :
+    BialgHom.mapDomain (includeBaseFactor ρ s).hom p =
+      pointsAction ρ A ⟨U.leftTransversalRep s ((1 : W) : W ⧸ U), by
+          simpa using U.mul_leftTransversalRep_inv_mem s 1⟩
+        (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ H) p
+          ((1 : W) : W ⧸ U)) := by
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, pointsAction_apply, ← map_inv,
+    includeBaseFactor, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
+  -- The element `⟨r⁻¹, _⟩` of `U` is the inverse of `⟨r, _⟩` by definition.
+  rfl
 
 end TauCeti.CommHopfAlgCat
 
