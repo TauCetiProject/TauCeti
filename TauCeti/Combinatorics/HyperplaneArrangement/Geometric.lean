@@ -590,6 +590,7 @@ open Classical in
 noncomputable def hyperplaneFlat (A : Arrangement K ι d) (i : ι) : A.IntersectionPoset :=
   IntersectionPoset.ofFlat A {i} (by simpa using hyperplane_nonempty A i)
 
+omit [Finite ι] in
 open Classical in
 /-- The flat `hyperplaneFlat A i` is cut out by the hyperplane of `A` indexed by `i : ι`. -/
 public theorem hyperplaneFlat_apply (A : Arrangement K ι d) (i : ι) :
