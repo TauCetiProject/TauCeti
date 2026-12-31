@@ -26,7 +26,9 @@ a closed immersion `Z ⟶ Y` with `dim Z ≤ i` lies in `Fᵢ`
 (`cohK0EquivCohSupported_cohK0Pushforward_mem_cohSupportedK0DimFiltration`).
 
 The filtration is indexed by all integers. The condition `dim Z ≤ i` is written as
-`dim Z < (i + 1).toNat`, an inequality in `WithBot ℕ∞`; for `i < 0` it says that `Z` is empty.
+`dim Z < (i + 1).toNat`, an inequality in `WithBot ℕ∞`; for `i < 0` it says that `Z` is empty. For a
+natural number `i` it is `dim Z < i + 1`, which Mathlib's `ENat.WithBot.lt_add_one_iff` translates
+into `dim Z ≤ i`.
 
 ## Main definitions
 
