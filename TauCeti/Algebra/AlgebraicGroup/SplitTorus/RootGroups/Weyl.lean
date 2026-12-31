@@ -66,7 +66,8 @@ over a base with connected spectrum. It is not proved here that `P` is reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
   normalizes `T` and induces `s_i` on its characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
-  the Weyl group of `T`.
+  the Weyl group of `T`. `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_weylGroup_reflection` is
+  the same in terms of the action on the characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup_of_connectedSpace_fiber`: the
   Weyl group of `T` is the Weyl group of `P`, over a base ring with connected spectrum, for `G`
   smooth with a connected fiber and `P` reduced.
@@ -421,6 +422,17 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
         (Equiv.reflection P i) ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
+
+include D in
+/-- The reflection in a root is the action on the characters of an element of the Weyl group of the
+torus. This is the form in which `TauCeti.AbsoluteRootData.ofSplit` needs the reflections. -/
+theorem exists_mem_weylGroup_reflection [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
+    ∃ w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
+      w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ∧
+      ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x) :=
+  ⟨_, D.reflection_mem_weylGroup i, fun x ↦ by
+    rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+      ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
 
 include D in
 /-- **The Weyl group of the torus is the Weyl group of the root datum**, over a base ring `R` with

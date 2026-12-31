@@ -34,6 +34,8 @@ automorphisms of root pairings.
   by its values on the simple roots.
 * `RootPairing.Base.map_id` and `RootPairing.Base.map_comp`: transport of bases along equivalences
   is functorial.
+* `RootPairing.Base.map_symm_map` and `RootPairing.Base.map_map_symm`: transport along an
+  equivalence and transport along its inverse undo each other.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -98,6 +100,21 @@ protected theorem map_id (b : P.Base) : b.map (RootPairing.Equiv.id P) = b := by
   classical
   ext i
   simp
+
+/-- Transporting a base along an equivalence and then along its inverse returns the base. -/
+@[simp]
+theorem map_symm_map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+    [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).map (RootPairing.Equiv.symm P Q e) = b := by
+  rw [← Base.map_comp, Equiv.symm_comp_self, Base.map_id]
+
+/-- Transporting a base along the inverse of an equivalence and then along the equivalence returns
+the base. -/
+@[simp]
+theorem map_map_symm {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+    [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (c : Q.Base) (e : P.Equiv Q) :
+    (c.map (RootPairing.Equiv.symm P Q e)).map e = c := by
+  rw [← Base.map_comp, Equiv.self_comp_symm, Base.map_id]
 
 /-- Transporting a base along the identity automorphism does nothing. -/
 @[simp]

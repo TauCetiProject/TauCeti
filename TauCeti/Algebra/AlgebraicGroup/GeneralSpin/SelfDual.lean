@@ -317,6 +317,20 @@ theorem coweightEquiv_gspFourRootDatumEquivFlip :
     RootPairing.flip_toLinearMap, LinearMap.flip_apply,
     gspRootDatum_toLinearMap_gspFourDualityEquiv_comm]
 
+/-- The map of characters of the self-duality of `GSp₄` is `TauCeti.gspFourDualityEquiv`. -/
+@[simp]
+theorem weightMap_gspFourRootDatumEquivFlip :
+    gspFourRootDatumEquivFlip.{u}.weightMap = gspFourDualityEquiv.toLinearMap :=
+  RootPairing.Base.weightMap_equivOfSimple ..
+
+/-- The transposed map of the self-duality of `GSp₄` is `TauCeti.gspFourDualityEquiv` too. -/
+@[simp]
+theorem coweightMap_gspFourRootDatumEquivFlip :
+    gspFourRootDatumEquivFlip.{u}.coweightMap = gspFourDualityEquiv.toLinearMap := by
+  refine LinearMap.ext fun y ↦ ?_
+  rw [← RootPairing.Equiv.coweightEquiv_apply, coweightEquiv_gspFourRootDatumEquivFlip,
+    LinearEquiv.coe_toLinearMap]
+
 /-- The self-duality of `GSp₄` exchanges the two simple roots. -/
 @[simp]
 theorem indexEquiv_gspFourRootDatumEquivFlip_difference :

@@ -42,18 +42,6 @@ universe u
 
 variable (k : Type u) [Field k] (m : ℕ)
 
-/-- The reflection in a root of `GSp₂ₘ` is induced by a rational point normalizing the diagonal
-torus. -/
-private theorem exists_mem_weylGroup_reflection (p : GLSymplecticFin.RootSubgroupIndex m) :
-    ∃ w : MulAut (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ)),
-      w ∈ BialgHom.weylGroup (splitMaximalTorus k m).coordinateMap.hom
-        (splitMaximalTorus k m).surjective ∧
-      ∀ x, w (Multiplicative.ofAdd x) =
-        Multiplicative.ofAdd ((splitRootDatum.{u} m).reflection p x) :=
-  ⟨_, (rootGroups k m).reflection_mem_weylGroup p, fun x ↦ by
-    rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-      ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
-
 /-- **The absolute root datum of `GSp₂ₘ`** over a field, for the diagonal torus, with the standard
 base. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
@@ -69,7 +57,7 @@ noncomputable def absoluteRootData :
         m).reductiveCommHopfAlgProperty)
     (splitMaximalTorus k m) (splitRootDatum m) (splitBase m)
     (by exact (rootGroups k m).nontrivialAdjointWeights_eq_range_root.symm)
-    (by exact fun p _ ↦ exists_mem_weylGroup_reflection k m p)
+    (by exact fun p _ ↦ (rootGroups k m).exists_mem_weylGroup_reflection p)
 
 /-- The torus of the absolute root datum is the diagonal torus. -/
 @[simp]

@@ -30,6 +30,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 
 * `rootModel`: the standard torus and Borel subgroup of `GSp₂ₘ` realize its based root datum.
 * `dualRootModel`: those of `GSp₄` also realize the dual based root datum.
+* `splitDualRootModel`: the same for the dual of `TauCeti.SymplecticSimilitude.splitBase`, the base
+  of the absolute root datum of `GSp₄`.
 
 ## Main results
 
@@ -41,6 +43,9 @@ In the namespace `TauCeti.SymplecticSimilitude`:
   dual model has the same two simple root vectors, in the opposite order.
 * `coe_pointsMulEquiv_rootModel_torusPoints` and `coe_pointsMulEquiv_dualRootModel_torusPoints`: the
   torus embeddings of the two models, as diagonal similitudes.
+* `splitDualRootModel_characterEquiv`, `splitDualRootModel_torusPoints` and
+  `splitDualRootModel_simpleRootVector`: `splitDualRootModel` has the same characters, torus
+  embedding and simple root vectors as `dualRootModel`.
 
 ## References
 
@@ -59,12 +64,6 @@ namespace TauCeti.SymplecticSimilitude
 universe u
 
 variable (R : Type u) [CommRing R] [ConnectedSpace (PrimeSpectrum R)] (m : ℕ)
-
-private theorem splitBase_map_symm :
-    (splitBase.{u} m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m)) = gspBase m := by
-  classical
-  rw [RootPairing.Base.ext_iff, RootPairing.Base.support_map_eq, splitBase_support]
-  simp
 
 /-- The standard pinning of `GSp₂ₘ` realizes the based root datum on the character lattice of the
 diagonal torus. -/
@@ -94,7 +93,7 @@ ring with connected spectrum. -/
 def rootModel :
     (standardPinning R m).torus.RootModel (standardPinning R m).borel (gspBase.{u} m) :=
   (splitRootModel R m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m))
-    (splitBase_map_symm m)
+    (splitBase_map_symm_splitRootDatumEquiv m)
 
 /-- The identification of the weight lattice of `TauCeti.gspRootDatum` with the characters of the
 diagonal torus is `latticeEquiv`. -/
@@ -209,5 +208,42 @@ theorem coe_pointsMulEquiv_dualRootModel_torusPoints {A : Type*} [CommRing A] [A
     ← gspFourDualityEquiv_multiplier]
   -- The two sides evaluate the composite of `s` with the lattice map.
   rfl
+
+/-- **`GSp₄` is its own dual group**, for the root datum on the character lattice of the diagonal
+torus: the standard pinning of `GSp₄` realizes the dual of `TauCeti.SymplecticSimilitude.splitBase`,
+which is the base of the absolute root datum of `GSp₄` over a field
+(`TauCeti.SymplecticSimilitude.base_absoluteRootData`). -/
+def splitDualRootModel :
+    (standardPinning R 2).torus.RootModel (standardPinning R 2).borel (splitBase.{u} 2).flip :=
+  (dualRootModel R).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv 2)).flip
+    (RootPairing.Base.map_flip_eq_of_map_eq (splitBase_map_symm_splitRootDatumEquiv 2))
+
+/-- The two dual realizations identify the cocharacters of the diagonal torus of `GSp₄` with its
+characters in the same way. -/
+@[simp]
+theorem splitDualRootModel_characterEquiv :
+    (splitDualRootModel R).characterEquiv = gspFourDualityEquiv.symm.trans (latticeEquiv 2) := by
+  rw [splitDualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv,
+    RootPairing.Equiv.flip_symm, RootPairing.Equiv.weightEquiv_symm_flip,
+    splitRootDatumEquiv_coweightEquiv, LinearEquiv.symm_symm, dualRootModel_characterEquiv,
+    LinearEquiv.refl_trans]
+
+/-- The two dual realizations have the same torus embedding. -/
+@[simp]
+theorem splitDualRootModel_torusPoints {A : Type*} [CommSemiring A] [Algebra R A]
+    (s : Multiplicative ((ULift.{u} (Fin 2) → ℤ) × ℤ) →* Aˣ) :
+    (splitDualRootModel R).torusPoints s = (dualRootModel R).torusPoints s := by
+  rw [splitDualRootModel, SplitMaximalTorus.RootModel.map_torusPoints,
+    RootPairing.Equiv.flip_symm, RootPairing.Equiv.weightEquiv_symm_flip,
+    splitRootDatumEquiv_coweightEquiv]
+  refine congrArg _ (MonoidHom.ext fun x ↦ ?_)
+  simp
+
+/-- The two dual realizations have the same simple root vectors. -/
+@[simp]
+theorem splitDualRootModel_simpleRootVector (i : (splitBase.{u} 2).flip.support) :
+    (splitDualRootModel R).simpleRootVector i =
+      (dualRootModel R).simpleRootVector ⟨i, by simpa using i.property⟩ :=
+  SplitMaximalTorus.RootModel.map_simpleRootVector _ _ _ _ _ (by simp)
 
 end TauCeti.SymplecticSimilitude
