@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Lefschetz
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.LinearAlgebra.ExteriorPower.BasisWedge
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
