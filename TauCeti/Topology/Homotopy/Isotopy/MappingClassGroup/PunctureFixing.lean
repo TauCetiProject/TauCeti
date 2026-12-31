@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Isotopy.FinitePunctures
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Fixing
+import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
 
 /-!
@@ -59,31 +60,66 @@ theorem restrictComplHomeomorphFixing_val {C : Set (Pᶜ : Set X)}
     (restrictComplHomeomorphFixing P C f).val = restrictComplHomeomorph P f.val :=
   (rfl)
 
-/-- The marked homeomorphisms that restrict to the identity relative class of the complement. -/
+/-- Endpoints of ambient isotopies fixing every mark and the specified subset throughout. -/
 def ambientIsotopicToIdMarkedFixingSubgroup (P : Set X) (C : Set (Pᶜ : Set X)) :
     Subgroup (markedHomeomorphFixingSubgroup P C) :=
-  (ambientIsotopicToIdFixingSubgroup C).comap (restrictComplHomeomorphFixing P C)
+  ((ambientIsotopicToIdFixingSubgroup (P ∪ Subtype.val '' C)).map
+    (fixingSubgroup (X ≃ₜ X) (P ∪ Subtype.val '' C)).subtype).comap
+      ((homeomorphPreservingSet P).subtype.comp (markedHomeomorphFixingSubgroup P C).subtype)
 
-instance {C : Set (Pᶜ : Set X)} : (ambientIsotopicToIdMarkedFixingSubgroup P C).Normal := by
-  unfold ambientIsotopicToIdMarkedFixingSubgroup
-  infer_instance
+/-- The marked relative identity class consists of endpoints of ambient isotopies fixing both
+the marks and the specified subset pointwise at every time. -/
+theorem mem_ambientIsotopicToIdMarkedFixingSubgroup_iff {C : Set (Pᶜ : Set X)}
+    (f : markedHomeomorphFixingSubgroup P C) :
+    f ∈ ambientIsotopicToIdMarkedFixingSubgroup P C ↔
+      ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = f.val.val ∧
+        ∀ t, EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id (P ∪ Subtype.val '' C) := by
+  rw [ambientIsotopicToIdMarkedFixingSubgroup, Subgroup.mem_comap, Subgroup.mem_map]
+  constructor
+  · rintro ⟨g, hg, hgf⟩
+    change g.val = f.val.val at hgf
+    rw [← hgf]
+    exact mem_ambientIsotopicToIdFixingSubgroup.mp hg
+  · rintro ⟨Ψ, hΨ, hfix⟩
+    have hf : f.val.val ∈ fixingSubgroup (X ≃ₜ X) (P ∪ Subtype.val '' C) := by
+      rw [mem_fixingSubgroup_iff]
+      intro x hx
+      simpa only [Homeomorph.smul_def, ← hΨ, AmbientIsotopy.finalHomeomorph_apply,
+        AmbientIsotopy.final_apply, id_eq] using hfix 1 hx
+    exact ⟨⟨f.val.val, hf⟩, mem_ambientIsotopicToIdFixingSubgroup.mpr ⟨Ψ, hΨ, hfix⟩, rfl⟩
 
-/-- The marked ambient mapping classes relative to a subset of the complement. -/
+instance {C : Set (Pᶜ : Set X)} : (ambientIsotopicToIdMarkedFixingSubgroup P C).Normal where
+  conj_mem f hf g := by
+    obtain ⟨Ψ, hΨ, hfix⟩ := (mem_ambientIsotopicToIdMarkedFixingSubgroup_iff f).mp hf
+    refine (mem_ambientIsotopicToIdMarkedFixingSubgroup_iff _).mpr
+      ⟨Ψ.conj g.val.val, ?_, fun t x hx ↦ ?_⟩
+    · rw [Ψ.finalHomeomorph_conj, hΨ]
+      rfl
+    · have hpre : g.val.val.symm x ∈ P ∪ Subtype.val '' C := by
+        rcases hx with hx | hx
+        · have hg := Set.ext_iff.mp (preimage_eq_of_mem_homeomorphPreservingSet (g⁻¹).val) x
+          exact mem_union_left _ (hg.mpr hx)
+        · have hg := mem_markedHomeomorphFixingSubgroup_iff.mp (g⁻¹).prop hx
+          change g.val.val.symm x = x at hg
+          rw [hg]
+          exact mem_union_right _ hx
+      simp only [AmbientIsotopy.conj_apply, hfix t hpre, id_eq, Homeomorph.apply_symm_apply]
+
+/-- Classes of marked homeomorphisms fixing the given subset of the complement, modulo
+ambient isotopies fixing the marks and the subset pointwise throughout. -/
 abbrev MarkedAmbientMappingClassGroupFixing (P : Set X) (C : Set (Pᶜ : Set X)) :=
   markedHomeomorphFixingSubgroup P C ⧸ ambientIsotopicToIdMarkedFixingSubgroup P C
 
 variable [CompactSpace X] [T2Space X]
 
-/-- The relative identity class consists of endpoints of ambient isotopies fixing both
-the marked points and the specified subset throughout. -/
-theorem mem_ambientIsotopicToIdMarkedFixingSubgroup_iff (hP : P.Finite)
-    (hloc : HasConnectedPunctureBasis P) {C : Set (Pᶜ : Set X)}
-    (f : markedHomeomorphFixingSubgroup P C) :
-    f ∈ ambientIsotopicToIdMarkedFixingSubgroup P C ↔
-      ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = f.val.val ∧
-        ∀ t, EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id (P ∪ Subtype.val '' C) := by
-  rw [ambientIsotopicToIdMarkedFixingSubgroup, Subgroup.mem_comap,
+private theorem ambientIsotopicToIdMarkedFixingSubgroup_eq_comap (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (C : Set (Pᶜ : Set X)) :
+    ambientIsotopicToIdMarkedFixingSubgroup P C =
+      (ambientIsotopicToIdFixingSubgroup C).comap (restrictComplHomeomorphFixing P C) := by
+  ext f
+  rw [mem_ambientIsotopicToIdMarkedFixingSubgroup_iff, Subgroup.mem_comap,
     mem_ambientIsotopicToIdFixingSubgroup, restrictComplHomeomorphFixing_val]
+  symm
   constructor
   · rintro ⟨Φ, hΦ, hΦC⟩
     obtain ⟨Ψ, ⟨hΨ, hΨP⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
@@ -129,6 +165,7 @@ def restrictComplMappingClassFixingEquiv (hP : P.Finite) (hloc : HasConnectedPun
       MonoidHom.subgroupComap_surjective _ _ he.surjective⟩
   let e := MulEquiv.ofBijective (restrictComplHomeomorphFixing P C) hbij
   apply QuotientGroup.congr _ _ e
+  rw [ambientIsotopicToIdMarkedFixingSubgroup_eq_comap hP hloc C]
   exact Subgroup.map_comap_eq_self_of_surjective hbij.surjective _
 
 /-- On representatives, the relative mapping class equivalence restricts the homeomorphism. -/
