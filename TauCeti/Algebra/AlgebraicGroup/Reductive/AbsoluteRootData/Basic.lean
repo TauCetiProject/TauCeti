@@ -541,6 +541,7 @@ theorem restrictSplittingField_surjective : Function.Surjective D.restrictSplitt
     Field.absoluteGaloisGroup.toAlgEquiv.surjective
 
 /-- The restriction to the splitting field is continuous for the Krull topology. -/
+@[fun_prop]
 theorem continuous_restrictSplittingField : Continuous D.restrictSplittingField :=
   -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
   -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
