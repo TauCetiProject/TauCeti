@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Opposite
 public import Mathlib.CategoryTheory.Presentable.Finite
+public import TauCeti.CategoryTheory.Monoidal.Opposite
 import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
@@ -20,7 +20,9 @@ they transfer:
 * if the tensor product of `C` preserves colimits of shape `J` in one variable, then the tensor
   product of `Cᴹᵒᵖ` preserves them in the other variable;
 * if `X` is `κ`-presentable in `C`, for a regular cardinal `κ`, then `mop X` is `κ`-presentable in
-  `Cᴹᵒᵖ`; for `κ = ℵ₀`, this is the statement for finitely presentable objects.
+  `Cᴹᵒᵖ`; for `κ = ℵ₀`, this is the statement for finitely presentable objects;
+* if a functor `F` is full or faithful, then so is `F.opMop`, and an object is in the essential
+  image of `F.opMop` if and only if the underlying object is in that of `F`.
 -/
 
 public section
@@ -68,3 +70,28 @@ instance preservesColimitsOfShape_tensorRight [PreservesColimitsOfShape J (tenso
   preservesColimitsOfShape_of_natIso (tensorRightIso X).symm
 
 end CategoryTheory.MonoidalOpposite
+
+namespace CategoryTheory.Functor
+
+universe v₂ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D)
+
+/-- The monoidal opposite of a full functor is full. -/
+instance full_opMop [F.Full] : F.opMop.Full :=
+  -- By definition, `F.opMop` is the composite of `F` with two equivalences.
+  inferInstanceAs (unmopFunctor C ⋙ F ⋙ mopFunctor D).Full
+
+/-- The monoidal opposite of a faithful functor is faithful. -/
+instance faithful_opMop [F.Faithful] : F.opMop.Faithful :=
+  -- By definition, `F.opMop` is the composite of `F` with two equivalences.
+  inferInstanceAs (unmopFunctor C ⋙ F ⋙ mopFunctor D).Faithful
+
+/-- An object is in the essential image of the monoidal opposite of a functor `F` if and only if the
+underlying object is in the essential image of `F`. -/
+@[simp]
+theorem essImage_opMop_iff (X : Dᴹᵒᵖ) : F.opMop.essImage X ↔ F.essImage (unmop X) :=
+  ⟨fun ⟨Y, ⟨e⟩⟩ => ⟨unmop Y, ⟨(unmopFunctor D).mapIso e⟩⟩,
+    fun ⟨Y, ⟨e⟩⟩ => ⟨mop Y, ⟨(mopFunctor D).mapIso e⟩⟩⟩
+
+end CategoryTheory.Functor
