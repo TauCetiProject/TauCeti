@@ -30,9 +30,9 @@ exactly when `l` is, and the word of a tuple `w : Fin n → α` is a chain as a 
 
 The chain relation also holds on every member of the list of consecutive pairs.
 
-A maximal chain is a nonempty chain with no extension at either end. If chain lengths are
-bounded and successors and predecessors are unique, each element has a unique split
-`l ++ a :: r` in a maximal chain. This applies to the arrows of maximal gentle paths.
+A maximal chain is a nonempty chain with no extension at either end. Bounded chain lengths
+give a maximal chain `l ++ a :: r` through each element `a`. Unique predecessors determine
+`l` and unique successors determine `r`. This applies to the arrows of maximal gentle paths.
 
 A list of labels and multiplicities `(a, k)` spells the list in which every label `a` is repeated
 `k` times. Merging neighbouring entries with the same label gives a list which is not longer, spells
@@ -116,6 +116,15 @@ theorem exists_isMaximalChain_append_cons
     simp only [List.length_append, List.length_cons, List.length_nil] at hm
     omega
 
+/-- Under a length bound, an element without a successor ends some maximal chain. -/
+theorem exists_isMaximalChain_append_singleton
+    (bound : ∃ n : ℕ, ∀ l : List α, l.IsChain R → l.length ≤ n)
+    {a : α} (ha : ∀ b, ¬ R a b) : ∃ l, IsMaximalChain R (l ++ [a]) := by
+  obtain ⟨⟨l, r⟩, h⟩ := exists_isMaximalChain_append_cons bound a
+  cases r with
+  | nil => exact ⟨l, h⟩
+  | cons b r => exact (ha b (List.isChain_split.mp h.isChain).2.rel).elim
+
 /-- A nonempty suffix of a maximal chain cannot be extended on the right. -/
 theorem IsMaximalChain.not_isChain_cons_append {a : α} {l r : List α}
     (h : IsMaximalChain R (l ++ a :: r)) :
@@ -147,6 +156,20 @@ theorem IsMaximalChain.reverse_split {a : α} {l r : List α}
     IsMaximalChain (fun x y => R y x) (r.reverse ++ a :: l.reverse) := by
   simpa only [reverse_append, reverse_cons, append_assoc, singleton_append] using h.reverse
 
+/-- Unique successors determine the part of a maximal chain after a given element. -/
+theorem IsMaximalChain.right_eq {a : α} {l₁ r₁ l₂ r₂ : List α}
+    (h₁ : IsMaximalChain R (l₁ ++ a :: r₁)) (h₂ : IsMaximalChain R (l₂ ++ a :: r₂))
+    (succ : Relator.RightUnique R) : r₁ = r₂ :=
+  tail_eq_of_isChain_of_no_successor succ
+    (List.isChain_split.mp h₁.isChain).2 (List.isChain_split.mp h₂.isChain).2
+    h₁.not_isChain_cons_append h₂.not_isChain_cons_append
+
+/-- Unique predecessors determine the part of a maximal chain before a given element. -/
+theorem IsMaximalChain.left_eq {a : α} {l₁ r₁ l₂ r₂ : List α}
+    (h₁ : IsMaximalChain R (l₁ ++ a :: r₁)) (h₂ : IsMaximalChain R (l₂ ++ a :: r₂))
+    (pred : Relator.LeftUnique R) : l₁ = l₂ :=
+  List.reverse_injective (h₁.reverse_split.right_eq h₂.reverse_split pred.flip)
+
 /-- For a relation with bounded chain lengths and unique continuation in both directions,
 each element occurs exactly once among all maximal chains. -/
 theorem existsUnique_isMaximalChain_append_cons
@@ -154,16 +177,7 @@ theorem existsUnique_isMaximalChain_append_cons
     (succ : Relator.RightUnique R) (pred : Relator.LeftUnique R)
     (a : α) : ∃! p : List α × List α, IsMaximalChain R (p.1 ++ a :: p.2) := by
   obtain ⟨p, hp⟩ := exists_isMaximalChain_append_cons bound a
-  refine ⟨p, hp, fun q hq => Prod.ext ?_ ?_⟩
-  · apply List.reverse_injective
-    exact tail_eq_of_isChain_of_no_successor (R := fun x y => R y x)
-      (fun _ _ _ h g => pred h g)
-      (List.isChain_split.mp hq.reverse_split.isChain).2
-      (List.isChain_split.mp hp.reverse_split.isChain).2
-      hq.reverse_split.not_isChain_cons_append hp.reverse_split.not_isChain_cons_append
-  · exact tail_eq_of_isChain_of_no_successor succ
-      (List.isChain_split.mp hq.isChain).2 (List.isChain_split.mp hp.isChain).2
-      hq.not_isChain_cons_append hp.not_isChain_cons_append
+  exact ⟨p, hp, fun _ hq => Prod.ext (hq.left_eq hp pred) (hq.right_eq hp succ)⟩
 
 /-- The chain relation holds on every pair occurring consecutively in the list. -/
 theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}

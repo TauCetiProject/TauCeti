@@ -17,7 +17,9 @@ We follow Schroll, *Brauer graph algebras*, §3 (arXiv:1612.00061), in the const
 of the graph of a gentle algebra. A position is either immediately before an arrow
 or at the end of a positive-length maximal path. The former positions correspond
 to outgoing arrows and the latter to incoming arrows without a permitted successor.
-This counts the two ends of a maximal loop separately.
+This counts the two ends of a maximal loop separately. Unique predecessors suffice
+for the correspondence at the end of a path. Detecting isolated vertices needs
+only the existence of maximal extensions.
 
 The completed positions over each vertex are the two half-edges of one graph edge.
 -/
@@ -62,9 +64,12 @@ section
 variable [Ring k] [Nontrivial k] {I : Ideal (pathAlgebra k Q)} {i : Q}
 variable (h : IsQuadraticMonomial I)
     (hb : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I)
-    (hc : HasUniqueContinuation I)
 
-include h hb hc
+include h hb
+
+section
+variable (hc : HasUniqueContinuation I)
+include hc
 
 /-- Forgetting the rest of the path identifies the non-final cuts with outgoing arrows. -/
 noncomputable def beforeEquiv (i : Q) :
@@ -88,7 +93,13 @@ theorem beforeEquiv_symm_apply_fst (b : Σ j : Q, i ⟶ j) :
     ((beforeEquiv h hb hc i).symm b).1 = b := by
   rw [← beforeEquiv_apply h hb hc, Equiv.apply_symm_apply]
 
-/-- Final cuts identify with the incoming arrows that have no successor. -/
+end
+
+section
+variable (hp : HasUniquePredecessor I)
+include hp
+
+/-- With unique predecessors, final cuts identify with incoming arrows without a successor. -/
 noncomputable def endingEquiv (i : Q) :
     Ending I i ≃ {a : Σ j : Q, j ⟶ i //
       ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩} := by
@@ -100,27 +111,42 @@ noncomputable def endingEquiv (i : Q) :
     have ha := forall_not_permitted_iff.mpr
       ((isMaximalPath_iff_isMaximalChain h).mp p.property).not_rel_of_append_singleton
     exact congrArg (Sigma.mk a) (Subtype.ext
-      ((existsUnique_isMaximalPath_append_singleton h hb hc ha).unique p.property q.property))
+      ((existsUnique_isMaximalPath_append_singleton h hb hp ha).unique p.property q.property))
   · rintro ⟨a, ha⟩
-    obtain ⟨l, hl, _⟩ := existsUnique_isMaximalPath_append_singleton h hb hc ha
+    obtain ⟨l, hl, _⟩ := existsUnique_isMaximalPath_append_singleton h hb hp ha
     exact ⟨⟨a, l, hl⟩, rfl⟩
 
 @[simp]
 theorem endingEquiv_apply_val (x : Ending I i) :
-    (endingEquiv h hb hc i x).val = x.1 := (rfl)
+    (endingEquiv h hb hp i x).val = x.1 := (rfl)
 
 @[simp]
 theorem endingEquiv_symm_apply_fst (a : {a : Σ j : Q, j ⟶ i //
     ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩}) :
-    ((endingEquiv h hb hc i).symm a).1 = a.val := by
-  rw [← endingEquiv_apply_val h hb hc, Equiv.apply_symm_apply]
+    ((endingEquiv h hb hp i).symm a).1 = a.val := by
+  rw [← endingEquiv_apply_val h hb hp, Equiv.apply_symm_apply]
+
+end
 
 /-- A vertex lies on no maximal path precisely when it is isolated. -/
 theorem isEmpty_occurrence_iff (i : Q) :
     IsEmpty (Occurrence I i) ↔ IsEmpty (Σ j : Q, j ⟶ i) ∧ IsEmpty (Σ j : Q, i ⟶ j) := by
-  rw [← Relation.isEmpty_sum_unrelated_iff (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
-    Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩)]
-  exact (Equiv.sumCongr (beforeEquiv h hb hc i) (endingEquiv h hb hc i)).isEmpty_congr
+  constructor
+  · intro hn
+    have bound := exists_length_le_of_isChain_permitted h hb
+    refine (Relation.isEmpty_sum_unrelated_iff (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
+      Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩)).mp ⟨?_⟩
+    rintro (b | ⟨a, ha⟩)
+    · obtain ⟨p, hp⟩ := exists_isMaximalChain_append_cons bound ⟨i, b.1, b.2⟩
+      exact hn.false (.inl ⟨b, p, (isMaximalPath_iff_isMaximalChain h).mpr hp⟩)
+    · obtain ⟨l, hl⟩ := exists_isMaximalChain_append_singleton bound
+        (forall_not_permitted_iff.mp ha)
+      exact hn.false (.inr ⟨a, l, (isMaximalPath_iff_isMaximalChain h).mpr hl⟩)
+  · rintro ⟨hi, ho⟩
+    constructor
+    rintro (⟨b, _⟩ | ⟨a, _⟩)
+    · exact ho.false b
+    · exact hi.false a
 
 end
 
@@ -143,7 +169,8 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
   have hq := h.isQuadraticMonomial
   have hn := h.isSpecialBiserialPresentation.isAdmissibleIdeal.exists_ofPath_mem
   have hc := h.isSpecialBiserialPresentation.hasUniqueContinuation
-  rw [ENat.card_congr (Equiv.sumCongr (beforeEquiv hq hn hc i) (endingEquiv hq hn hc i))]
+  rw [ENat.card_congr (Equiv.sumCongr (beforeEquiv hq hn hc i)
+    (endingEquiv hq hn hc.predecessor i))]
   apply Relation.card_sum_unrelated_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a

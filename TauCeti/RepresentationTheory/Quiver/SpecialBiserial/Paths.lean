@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
 /-!
 # Maximal paths with unique continuation
 
-A length bound ensures existence of a maximal extension. Uniqueness in both directions
-fixes the two parts of the path on either side of the chosen arrow.
+A length bound ensures existence of a maximal extension. Unique predecessors determine
+the path up to a chosen arrow. If that arrow is terminal, this determines the entire path.
 -/
 
 public section
@@ -62,19 +62,18 @@ theorem existsUnique_isMaximalPath_append_cons [Nontrivial k] (h : IsQuadraticMo
   exact existsUnique_isMaximalChain_append_cons (exists_length_le_of_isChain_permitted h hb)
     (permitted_right_unique hc.successor) (permitted_left_unique hc.predecessor) a
 
-/-- An incoming arrow ends a unique maximal path if it has no permitted successor. -/
+/-- With unique predecessors, an arrow without a permitted successor ends a unique
+maximal path. -/
 theorem existsUnique_isMaximalPath_append_singleton [Nontrivial k] {i : Q}
     (h : IsQuadraticMonomial I)
     (hb : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I)
-    (hc : HasUniqueContinuation I)
+    (hp : HasUniquePredecessor I)
     {a : Σ j : Q, j ⟶ i} (ha : ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) :
     ∃! l, IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩]) := by
-  obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_isMaximalPath_append_cons h hb hc ⟨a.1, i, a.2⟩
-  cases r with
-  | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
-  | cons b r =>
-    have hc := ((isMaximalPath_iff_isMaximalChain h).mp hp).isChain
-    exact (forall_not_permitted_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
+  simp only [isMaximalPath_iff_isMaximalChain h]
+  obtain ⟨l, hl⟩ := exists_isMaximalChain_append_singleton
+    (exists_length_le_of_isChain_permitted h hb) (forall_not_permitted_iff.mp ha)
+  exact ⟨l, hl, fun _ hm => hm.left_eq hl (permitted_left_unique hp)⟩
 
 end
 
