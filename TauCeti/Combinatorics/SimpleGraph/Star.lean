@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Data.Fintype.Sum
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Star graphs and the complete bipartite graph `K_{1,n}`
@@ -110,18 +111,14 @@ theorem Connected.exists_eq_starGraph_or_eq_top [G.LocallyFinite] (hG : G.Connec
 
 /-- **Distances in a star.** In the star centred at `r`, two distinct vertices are at distance `1`
 when one of them is the centre and at distance `2` otherwise. -/
+@[simp]
 theorem dist_starGraph [DecidableEq V] {r : V} (u v : V) :
     (starGraph r).dist u v = if u = v then 0 else if u = r ∨ v = r then 1 else 2 := by
   split_ifs with huv hr
   · simp [huv]
   · exact dist_eq_one_iff_adj.2 (starGraph_adj.2 ⟨huv, hr⟩)
   · rw [not_or] at hr
-    have hle : (starGraph r).dist u v ≤ 2 :=
-      dist_le (.cons (starGraph_center_adj' (Ne.symm hr.1))
-        (.cons (starGraph_center_adj (Ne.symm hr.2)) .nil))
-    have h0 : (starGraph r).dist u v ≠ 0 := ((connected_starGraph r).pos_dist_of_ne huv).ne'
-    have h1 : (starGraph r).dist u v ≠ 1 := fun h ↦ by
-      simp_all [dist_eq_one_iff_adj]
-    omega
+    exact dist_eq_two_of_adj_of_not_adj huv (by simp [starGraph_adj, hr])
+      (starGraph_center_adj' (Ne.symm hr.1)) (starGraph_center_adj' (Ne.symm hr.2))
 
 end SimpleGraph
