@@ -35,6 +35,8 @@ is `GL(K ⊗[R] V) × 𝔾_m`. All of them preserve the unit.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.tensorProductIsoCoordinateHopfAlgebra`: the presentation
   of the coordinate Hopf algebra as a tensor product, under which `inl` and `inr` are the inclusions
   of the two factors.
+* `TauCeti.GeneralLinear.FreeModule.ProdGm.isLimitGroupSchemeFan`: the universal property of the
+  product, in group schemes over `Spec R`.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.pointsMulEquiv`: its points.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.isoOfBasis`,
   `TauCeti.GeneralLinear.FreeModule.ProdGm.congr` and
@@ -45,7 +47,7 @@ is `GL(K ⊗[R] V) × 𝔾_m`. All of them preserve the unit.
 
 public section
 
-open CategoryTheory TensorProduct WithConv
+open CategoryTheory Limits TensorProduct WithConv
 open scoped LaurentPolynomial
 
 namespace TauCeti.GeneralLinear.FreeModule.ProdGm
@@ -54,16 +56,6 @@ universe u v v' v'' w t
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
   {V' : Type v'} [AddCommGroup V'] [Module R V']
-
-/-- Pairs over `B` that extend the same pair over `A` along `φ : A →ₐ[R] B` are equal. -/
-private theorem eq_of_extends {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-    {φ : A →ₐ[R] B} {p : ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ}
-    {p₁ p₂ : ((B ⊗[R] V) ≃ₗ[B] (B ⊗[R] V)) × Bˣ}
-    (h₁ : (∀ x, p₁.1 (φ.toLinearMap.rTensor V x) = φ.toLinearMap.rTensor V (p.1 x)) ∧
-      p₁.2 = Units.map (φ : A →* B) p.2)
-    (h₂ : (∀ x, p₂.1 (φ.toLinearMap.rTensor V x) = φ.toLinearMap.rTensor V (p.1 x)) ∧
-      p₂.2 = Units.map (φ : A →* B) p.2) : p₁ = p₂ :=
-  Prod.ext (LinearEquiv.eq_of_forall_apply_rTensor h₁.1 h₂.1) (h₁.2.trans h₂.2.symm)
 
 /-! ### The points of `GLₙ × 𝔾_m` through a basis -/
 
@@ -169,6 +161,35 @@ theorem includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom :
   Category.comp_id _
 
 variable (R V) in
+/-- The algebra map out of the tensor product of the coordinate algebras of the factors induced by
+`inl` and `inr` is bijective: it is the identity. -/
+private theorem bijective_lift_inl_inr :
+    Function.Bijective (Algebra.TensorProduct.lift (inl R V).hom.toAlgHom (inr R V).hom.toAlgHom
+      fun _ _ ↦ .all _ _) := by
+  have h₁ : (inl R V).hom.toAlgHom = Algebra.TensorProduct.includeLeft :=
+    Bialgebra.TensorProduct.includeLeft_toAlgHom
+  have h₂ : (inr R V).hom.toAlgHom = Algebra.TensorProduct.includeRight :=
+    Bialgebra.TensorProduct.includeRight_toAlgHom
+  simp only [h₁, h₂]
+  exact (congrArg (fun f : _ →ₐ[R] _ ↦ Function.Bijective f)
+    Algebra.TensorProduct.lift_includeLeft_includeRight).mpr Function.bijective_id
+
+variable (R V) in
+/-- **The universal property of `GL(V) × 𝔾_m`**: with its projections to `GL(V)` and `𝔾_m`, it is
+their product in the category of group schemes over `Spec R`. -/
+noncomputable def isLimitGroupSchemeFan :
+    IsLimit (BinaryFan.mk
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inl R V).op)
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inr R V).op)) :=
+  have := isIso_lift_hopfSpec_map (inl R V) (inr R V) (bijective_lift_inl_inr R V)
+  (CartesianMonoidalCategory.tensorProductIsBinaryProduct _ _).ofIsoLimit
+    (BinaryFan.ext (asIso (CartesianMonoidalCategory.lift
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inl R V).op)
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inr R V).op)))
+      (CartesianMonoidalCategory.lift_fst _ _).symm
+      (CartesianMonoidalCategory.lift_snd _ _).symm).symm
+
+variable (R V) in
 /-- **The points of `GL(V) × 𝔾_m`** over a commutative `R`-algebra `A` are the pairs of an
 `A`-linear automorphism of `A ⊗[R] V` and a unit of `A`. -/
 noncomputable def pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
@@ -248,7 +269,8 @@ private theorem pointsMulEquivOfBasis_mapValue_congr {A B : Type*} [CommRing A] 
     pointsMulEquiv R V B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ x) =
       pointsMulEquivOfBasis b B (AlgHom.mapValue
         (H := ConstantFormSimilitude.ambientHopfAlgebra R n) φ y) :=
-  eq_of_extends (pointsMulEquiv_mapValue φ x) (h ▸ pointsMulEquivOfBasis_mapValue b φ y)
+  LinearEquiv.prod_eq_of_forall_apply_rTensor (pointsMulEquiv_mapValue φ x)
+    (h ▸ pointsMulEquivOfBasis_mapValue b φ y)
 
 /-- **`GL(V) × 𝔾_m` in a basis.** For every basis `b` of `V`, the coordinate Hopf algebra of
 `GLₙ × 𝔾_m` is isomorphic to that of `GL(V) × 𝔾_m`. The isomorphism matches the points with the same
@@ -356,7 +378,7 @@ private theorem pointsMulEquiv_mapValue_congr {A B : Type*} [CommRing A] [Algebr
     pointsMulEquiv R V' B (AlgHom.mapValue (H := coordinateHopfAlgebra R V') φ x) =
       congrPointsMulEquiv e B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ y) := by
   rw [congrPointsMulEquiv_apply] at h ⊢
-  refine eq_of_extends (pointsMulEquiv_mapValue φ x) ?_
+  refine LinearEquiv.prod_eq_of_forall_apply_rTensor (pointsMulEquiv_mapValue φ x) ?_
   rw [h]
   exact ⟨LinearEquiv.autCongr_baseChange_apply_rTensor e (pointsMulEquiv_mapValue φ y).1,
     (pointsMulEquiv_mapValue φ y).2⟩
@@ -555,7 +577,8 @@ private theorem baseChangePointsMulEquiv_mapValue_congr {B : Type*} [CommRing B]
         (AlgHom.mapValue (H := coordinateHopfAlgebra K (K ⊗[R] V)) φ x) =
       baseChangePointsMulEquiv R V K B (AlgHom.mapValue
         (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) φ y) :=
-  eq_of_extends (pointsMulEquiv_mapValue φ x) (h ▸ baseChangePointsMulEquiv_mapValue φ y)
+  LinearEquiv.prod_eq_of_forall_apply_rTensor (pointsMulEquiv_mapValue φ x)
+    (h ▸ baseChangePointsMulEquiv_mapValue φ y)
 
 end Points
 

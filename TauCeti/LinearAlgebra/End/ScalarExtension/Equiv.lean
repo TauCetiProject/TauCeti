@@ -23,6 +23,8 @@ modules `M ≃ N`, and with the canonical equivalences `A ⊗[K] (K ⊗[R] M) �
 ## Main results
 
 * `LinearEquiv.eq_of_forall_apply_rTensor`: uniqueness of the extension.
+* `LinearEquiv.prod_eq_of_forall_apply_rTensor`: uniqueness of the extension of a pair of an
+  automorphism and a unit.
 * `LinearEquiv.autCongr_baseChange_apply_rTensor`: conjugation by an equivalence of modules.
 * `LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor`: scalar extension in two steps.
 -/
@@ -47,6 +49,17 @@ theorem eq_of_forall_apply_rTensor [Semiring A] [Algebra R A] {φ : A →ₐ[R] 
   toLinearMap_injective <|
     (Module.End.eq_mapValue φ g.toLinearMap g₁.toLinearMap (LinearMap.ext h₁)).trans
       (Module.End.eq_mapValue φ g.toLinearMap g₂.toLinearMap (LinearMap.ext h₂)).symm
+
+/-- **Uniqueness of the extension of a pair**: two pairs of an automorphism of `B ⊗[R] M` and a unit
+of `B` that extend the same pair over `A` along `φ : A →ₐ[R] B` are equal. The algebra `A` need not
+be commutative. -/
+theorem prod_eq_of_forall_apply_rTensor [Semiring A] [Algebra R A] {φ : A →ₐ[R] B}
+    {p : ((A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)) × Aˣ} {p₁ p₂ : ((B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)) × Bˣ}
+    (h₁ : (∀ x, p₁.1 (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (p.1 x)) ∧
+      p₁.2 = Units.map (φ : A →* B) p.2)
+    (h₂ : (∀ x, p₂.1 (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (p.1 x)) ∧
+      p₂.2 = Units.map (φ : A →* B) p.2) : p₁ = p₂ :=
+  Prod.ext (eq_of_forall_apply_rTensor h₁.1 h₂.1) (h₁.2.trans h₂.2.symm)
 
 variable [CommSemiring A] [Algebra R A]
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.FreeModule.Simi
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
 
 /-!
@@ -34,6 +35,8 @@ is assumed of `q` or of `2`.
   `TauCeti.QuadraticSimilitude.FreeModule.orthogonalInclusion`: the inclusion `O(q) → GO(q)`,
   which is `g ↦ (g, 1)` on points and is compatible with the inclusions into `GL(V)` and
   `GL(V) × 𝔾_m`.
+* `TauCeti.QuadraticSimilitude.FreeModule.isPullback_orthogonalInclusion`: the kernel square of the
+  multiplier, which is the universal property of `O(q)` as its kernel.
 
 ## References
 
@@ -259,6 +262,21 @@ theorem multiplierKernelGroupSchemeIso_hom_comp_orthogonalInclusion :
   rw [multiplierKernelGroupSchemeIso_def, orthogonalInclusion_def, CommHopfAlgCat.quotientSpecι_def,
     Functor.mapIso_hom, Iso.op_hom, ← Functor.map_comp, ← op_comp, orthogonalCoordinateMap_def,
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- **The kernel square of the multiplier**: `O(q)`, with its inclusion into `GO(q)`, is the fibre
+of the multiplier `GO(q) → 𝔾_m` over the unit section, as a square of group schemes over
+`Spec R`. -/
+theorem isPullback_orthogonalInclusion :
+    IsPullback (orthogonalInclusion q)
+      (0 : QuadraticOrthogonal.FreeModule.groupScheme q ⟶ Grp.trivial _) (multiplier q)
+      (0 : Grp.trivial _ ⟶ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
+        (Opposite.op (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))) := by
+  refine (CommHopfAlgCat.isPullback_kernelSpec (multiplierCoordinateMap q)).of_iso
+    (multiplierKernelGroupSchemeIso q) (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_
+    ((Grp.isZero_trivial _).eq_of_tgt _ _) ?_ ((Grp.isZero_trivial _).eq_of_src _ _)
+  · rw [Iso.refl_hom, Category.comp_id, CommHopfAlgCat.kernelSpecι_def]
+    exact (multiplierKernelGroupSchemeIso_hom_comp_orthogonalInclusion q).symm
+  · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp, multiplier_def]
 
 /-- **The inclusion `O(q) → GO(q)` is compatible with the inclusions into `GL(V)` and
 `GL(V) × 𝔾_m`**: followed by the inclusion of `GO(q)` and the projection to `GL(V)`, it is the
