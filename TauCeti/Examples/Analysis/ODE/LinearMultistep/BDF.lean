@@ -59,13 +59,21 @@ example {k : ℕ} (hk : 0 < k) (hk6 : k ≤ 6) : (bdf k).IsZeroStable :=
   (bdf_rootCondition_of_le_six hk hk6).isZeroStable
 
 -- The necessary condition for the root condition, in terms of the squared norms.
-private theorem norm_sq_mul_le {k : ℕ} (hk : k ≠ 0) (h : (bdf k).RootCondition) {w : ℂ}
-    (hw : 1 ≤ ‖w‖) :
-    (‖w‖ ^ 2) ^ k * ‖aeval (conj w)⁻¹ (bdf k).rho‖ ^ 2 ≤ ‖aeval w (bdf k).rho‖ ^ 2 := by
-  have hle := h.norm_pow_natDegree_mul_norm_aeval_rho_inv_conj_le hw
-  rw [natDegree_rho_of_ne_zero _ (bdf_α_last_ne_zero hk)] at hle
-  rw [← pow_mul, mul_comm 2 k, pow_mul, ← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) hle 2
+private theorem not_rootCondition_of_normSq_lt {k : ℕ} {w : ℂ} (hw : 1 ≤ Complex.normSq w)
+    (h : Complex.normSq (aeval w (bdf k).rho) <
+      Complex.normSq w ^ k * Complex.normSq (aeval (conj w)⁻¹ (bdf k).rho)) :
+    ¬(bdf k).RootCondition := by
+  intro hr
+  simp only [Complex.normSq_eq_norm_sq] at hw h
+  have hdeg : (bdf k).rho.natDegree = k := by
+    rcases k with _ | k
+    · exact Nat.le_zero.1 (natDegree_rho_le _)
+    · exact natDegree_rho_of_ne_zero _ (bdf_α_last_ne_zero k.succ_ne_zero)
+  have hle := hr.norm_pow_natDegree_mul_norm_aeval_rho_inv_conj_le
+    ((one_le_sq_iff₀ (norm_nonneg w)).1 hw)
+  rw [hdeg] at hle
+  rw [← pow_mul, mul_comm 2 k, pow_mul, ← mul_pow] at h
+  exact h.not_ge (pow_le_pow_left₀ (by positivity) hle 2)
 
 /-- The seven-step backward differentiation formula violates the root condition. -/
 theorem not_rootCondition_bdf_seven : ¬(bdf 7).RootCondition := by
@@ -79,14 +87,9 @@ theorem not_rootCondition_bdf_seven : ¬(bdf 7).RootCondition := by
       ⟨-2198953175803 / 13671875000000, -2445696025759 / 5859375000000⟩ := by
     rw [rho_bdf, show Finset.Icc 1 7 = {1, 2, 3, 4, 5, 6, 7} by decide]
     apply Complex.ext <;> simp [pow_succ] <;> norm_num
-  intro h
-  have hw : 1 ≤ ‖(⟨1 / 7, 1⟩ : ℂ)‖ := by
-    rw [← one_le_sq_iff₀ (norm_nonneg _), ← Complex.normSq_eq_norm_sq]
-    norm_num [Complex.normSq_apply]
-  have hle := norm_sq_mul_le (by norm_num) h hw
-  rw [hinv, h1, h2] at hle
-  simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at hle
-  norm_num at hle
+  refine not_rootCondition_of_normSq_lt (w := ⟨1 / 7, 1⟩) (by norm_num [Complex.normSq_apply]) ?_
+  rw [hinv, h1, h2]
+  norm_num [Complex.normSq_apply]
 
 /-- The eight-step backward differentiation formula violates the root condition. -/
 theorem not_rootCondition_bdf_eight : ¬(bdf 8).RootCondition := by
@@ -99,13 +102,8 @@ theorem not_rootCondition_bdf_eight : ¬(bdf 8).RootCondition := by
   have h2 : aeval (⟨0, 3 / 4⟩ : ℂ) (bdf 8).rho = ⟨15001241 / 18350080, 36273 / 71680⟩ := by
     rw [rho_bdf, show Finset.Icc 1 8 = {1, 2, 3, 4, 5, 6, 7, 8} by decide]
     apply Complex.ext <;> simp [pow_succ] <;> norm_num
-  intro h
-  have hw : 1 ≤ ‖(⟨0, 4 / 3⟩ : ℂ)‖ := by
-    rw [← one_le_sq_iff₀ (norm_nonneg _), ← Complex.normSq_eq_norm_sq]
-    norm_num [Complex.normSq_apply]
-  have hle := norm_sq_mul_le (by norm_num) h hw
-  rw [hinv, h1, h2] at hle
-  simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at hle
-  norm_num at hle
+  refine not_rootCondition_of_normSq_lt (w := ⟨0, 4 / 3⟩) (by norm_num [Complex.normSq_apply]) ?_
+  rw [hinv, h1, h2]
+  norm_num [Complex.normSq_apply]
 
 end TauCeti.Examples.BDF

@@ -171,7 +171,8 @@ theorem rho_bdf (k : ℕ) :
     have hdvd := (((bdf_orderConditions (k + 1)).1.mono k.le_succ).X_sub_one_pow_dvd_rho_sub_rho_iff
       ((bdf k).orderConditions_shift_iff.2 (bdf_orderConditions k).1)).2 (by simp [hσ])
     rw [rho_shift] at hdvd
-    have hmonic : ((X - 1 : ℝ[X]) ^ (k + 1)).Monic := (monic_X_sub_C (1 : ℝ)).pow _
+    have hmonic : ((X - 1 : ℝ[X]) ^ (k + 1)).Monic := by
+      simpa only [C_1] using (monic_X_sub_C (1 : ℝ)).pow (k + 1)
     have hdeg : ((X - 1 : ℝ[X]) ^ (k + 1)).natDegree = k + 1 := by
       rw [← C_1, (monic_X_sub_C (1 : ℝ)).natDegree_pow, natDegree_X_sub_C, mul_one]
     have hle : ((bdf (k + 1)).rho - X * (bdf k).rho).natDegree ≤ k + 1 := by
@@ -201,7 +202,7 @@ theorem rho_bdf (k : ℕ) :
 @[simp] theorem bdf_α_last (k : ℕ) : (bdf k).α (Fin.last k) = harmonic k := by
   rw [← coeff_rho, rho_bdf, finsetSum_coeff, harmonic_eq_sum_Icc, Rat.cast_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hX1 : (X - 1 : ℝ[X]).Monic := monic_X_sub_C 1
+  have hX1 : (X - 1 : ℝ[X]).Monic := by simpa only [C_1] using monic_X_sub_C (1 : ℝ)
   have hdeg : ((X : ℝ[X]) ^ (k - j) * (X - 1) ^ j).natDegree = k := by
     rw [(monic_X_pow _).natDegree_mul (hX1.pow j), natDegree_X_pow, hX1.natDegree_pow, ← C_1,
       natDegree_X_sub_C, mul_one, Nat.sub_add_cancel (Finset.mem_Icc.1 hj).2]

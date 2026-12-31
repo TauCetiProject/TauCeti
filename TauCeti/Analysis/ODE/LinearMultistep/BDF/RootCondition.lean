@@ -48,11 +48,11 @@ open LinearMultistepMethod
 
 variable {k : ℕ}
 
-/-- The first characteristic polynomial of `bdf k` at a complex number `z ≠ 0`, in terms of
-`z⁻¹`. -/
-theorem aeval_rho_bdf (k : ℕ) {z : ℂ} (hz : z ≠ 0) :
+/-- The first characteristic polynomial of `bdf k` at an element `z ≠ 0` of a field over
+`ℝ`, in terms of `z⁻¹`. -/
+theorem aeval_rho_bdf {K : Type*} [Field K] [Algebra ℝ K] (k : ℕ) {z : K} (hz : z ≠ 0) :
     aeval z (bdf k).rho =
-      z ^ k * (1 - z⁻¹) * ∑ j ∈ range k, (((j : ℝ) + 1)⁻¹ : ℝ) * (1 - z⁻¹) ^ j := by
+      z ^ k * (1 - z⁻¹) * ∑ j ∈ range k, algebraMap ℝ K ((j : ℝ) + 1)⁻¹ * (1 - z⁻¹) ^ j := by
   have hz1 : z - 1 = z * (1 - z⁻¹) := by field_simp
   rw [rho_bdf, map_sum, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range,
     Nat.add_sub_cancel, Finset.mul_sum]
@@ -60,7 +60,7 @@ theorem aeval_rho_bdf (k : ℕ) {z : ℂ} (hz : z ≠ 0) :
   have hk : z ^ k = z ^ (k - (1 + j)) * z ^ (1 + j) := by
     rw [← pow_add, Nat.sub_add_cancel (by have := mem_range.1 hj; lia)]
   simp only [map_mul, map_pow, aeval_C, aeval_X, map_sub, map_one, hz1, mul_pow, hk,
-    Complex.coe_algebraMap, Nat.cast_add, Nat.cast_one, add_comm (1 : ℝ)]
+    Nat.cast_add, Nat.cast_one, add_comm (1 : ℝ)]
   ring
 
 /-- The polynomial inequality on `[-1, 1]` for `k = 5`. -/
@@ -80,8 +80,8 @@ private theorem le_six {x : ℝ} (h₁ : -1 ≤ x) (h₂ : x ≤ 1) :
     mul_nonneg h (sq_nonneg (x ^ 2 - 3 / 2 * x)), mul_nonneg h (sq_nonneg (x ^ 2)),
     mul_nonneg h (sq_nonneg x)]
 
-/-- On the unit circle the real part of `∑ (1 - u) ^ j / (j + 1)` over `j < k`, for `k = 6` after
-multiplication by `5 + 4 u`, is at least `1 / 10`. -/
+/-- For `1 ≤ k ≤ 6` there is a differentiable function `g` such that the real part of
+`g(u) ∑ (1 - u) ^ j / (j + 1)`, summed over `j < k`, is at least `1 / 10` on the unit circle. -/
 private theorem exists_differentiable_le_re (hk : 0 < k) (hk6 : k ≤ 6) :
     ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ ∀ u : ℂ, ‖u‖ = 1 →
       1 / 10 ≤ (g u * ∑ j ∈ range k, (((j : ℝ) + 1)⁻¹ : ℝ) * (1 - u) ^ j).re := by
@@ -141,7 +141,7 @@ theorem bdf_rootCondition_of_le_six (hk : 0 < k) (hk6 : k ≤ 6) : (bdf k).RootC
   -- the only root outside the open unit disc is `1`
   have hone {z : ℂ} (hz : aeval z (bdf k).rho = 0) (h1 : 1 ≤ ‖z‖) : z = 1 := by
     have hz0 : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le h1)
-    rw [aeval_rho_bdf k hz0, mul_eq_zero, mul_eq_zero] at hz
+    simp only [aeval_rho_bdf k hz0, mul_eq_zero, Complex.coe_algebraMap] at hz
     rcases hz with (hz | hz) | hz
     · exact absurd hz (pow_ne_zero k hz0)
     · exact (inv_eq_one.1 (sub_eq_zero.1 hz).symm)

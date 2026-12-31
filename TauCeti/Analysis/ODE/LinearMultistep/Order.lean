@@ -143,26 +143,28 @@ theorem orderConditions_iff_forall_natDegree_le {p : ℕ} :
     exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 variable {m} in
-/-- Let two methods satisfy the order conditions up to `p`. Their first characteristic polynomials
-agree to order `p + 1` at `1`, that is `(X - 1) ^ (p + 1)` divides the difference, if and only if
-their second characteristic polynomials agree there to order `p`. -/
-theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {m' : LinearMultistepMethod k} {p : ℕ}
-    (h : m.OrderConditions p) (h' : m'.OrderConditions p) :
+/-- Let two methods, possibly with different numbers of steps, satisfy the order conditions
+up to `p`. Their first characteristic polynomials agree to order `p + 1` at `1`, that is
+`(X - 1) ^ (p + 1)` divides the difference, if and only if their second characteristic polynomials
+agree there to order `p`. -/
+theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {k' : ℕ}
+    {m' : LinearMultistepMethod k'} {p : ℕ} (h : m.OrderConditions p) (h' : m'.OrderConditions p) :
     (X - 1) ^ (p + 1) ∣ m.rho - m'.rho ↔ (X - 1) ^ p ∣ m.sigma - m'.sigma := by
-  have hdeg {P Q : ℝ[X]} (hP : P.natDegree ≤ k) (hQ : Q.natDegree ≤ k) :
-      (P - Q).degree < ((k + 1 : ℕ) : WithBot ℕ) :=
-    (degree_le_of_natDegree_le ((natDegree_sub_le _ _).trans (max_le hP hQ))).trans_lt
-      (by exact_mod_cast k.lt_succ_self)
-  have hρ (q : ℕ) : (m.rho - m'.rho).sum (fun j a ↦ a * (j : ℝ) ^ q) =
-      ∑ j, m.α j * ((j : ℕ) : ℝ) ^ q - ∑ j, m'.α j * ((j : ℕ) : ℝ) ^ q := by
-    rw [← sum_fin _ (by simp) (hdeg m.natDegree_rho_le m'.natDegree_rho_le),
-      ← Finset.sum_sub_distrib]
-    simp only [coeff_sub, coeff_rho, sub_mul]
-  have hσ (q : ℕ) : (m.sigma - m'.sigma).sum (fun j a ↦ a * (j : ℝ) ^ q) =
-      ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q - ∑ j, m'.β j * ((j : ℕ) : ℝ) ^ q := by
-    rw [← sum_fin _ (by simp) (hdeg m.natDegree_sigma_le m'.natDegree_sigma_le),
-      ← Finset.sum_sub_distrib]
-    simp only [coeff_sub, coeff_sigma, sub_mul]
+  -- the moments of the coefficients of `ρ` and `σ`, for a method with any number of steps
+  have hdeg {n : ℕ} {P : ℝ[X]} (hP : P.natDegree ≤ n) : P.degree < ((n + 1 : ℕ) : WithBot ℕ) :=
+    (degree_le_of_natDegree_le hP).trans_lt (by exact_mod_cast n.lt_succ_self)
+  have hρ {n : ℕ} (m : LinearMultistepMethod n) (q : ℕ) :
+      m.rho.sum (fun j a ↦ a * (j : ℝ) ^ q) = ∑ j, m.α j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_rho_le)]
+    simp only [coeff_rho]
+  have hσ {n : ℕ} (m : LinearMultistepMethod n) (q : ℕ) :
+      m.sigma.sum (fun j a ↦ a * (j : ℝ) ^ q) = ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_sigma_le)]
+    simp only [coeff_sigma]
+  have hsub (P Q : ℝ[X]) (q : ℕ) : (P - Q).sum (fun j a ↦ a * (j : ℝ) ^ q) =
+      P.sum (fun j a ↦ a * (j : ℝ) ^ q) - Q.sum (fun j a ↦ a * (j : ℝ) ^ q) := by
+    simpa only [lsum_apply, LinearMap.mulRight_apply] using
+      map_sub (lsum fun j ↦ LinearMap.mulRight ℝ ((j : ℝ) ^ q)) P Q
   -- divisibility by a power of `X - 1` means that moments of the coefficients vanish
   have hdvd (P : ℝ[X]) (n : ℕ) :
       (X - 1) ^ n ∣ P ↔ ∀ q < n, P.sum (fun j a ↦ a * (j : ℝ) ^ q) = 0 := by
@@ -170,7 +172,7 @@ theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {m' : LinearMultistepM
       X_sub_C_pow_dvd_iff_forall_sum_mul_pow_mul_pow_eq_zero (p := P) (n := n)
         (isRegular_one (R := ℝ)).left fun i _ ↦
           (IsRegular.of_ne_zero (Nat.cast_ne_zero.2 i.factorial_ne_zero)).left
-  simp only [hdvd, hρ, hσ]
+  simp only [hdvd, hsub, hρ, hσ]
   refine ⟨fun H q hq ↦ ?_, fun H q hq ↦ ?_⟩
   · have := H (q + 1) (by lia)
     rw [h (q + 1) hq, h' (q + 1) hq, ← mul_sub, Nat.add_sub_cancel] at this
