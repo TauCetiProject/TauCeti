@@ -11,7 +11,6 @@ import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
-import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Embeddings into parabolically induced representations
@@ -127,10 +126,16 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
       (congrArg π (by rw [map_one, one_apply_eq_self]))
   refine ⟨σ, hσ, f, ?_, fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
   -- By Schur's lemma `f` is injective or zero, and `f x` has the value `π x` at `1`.
-  refine (IntertwiningMap.equivLinearMapAsModule_injective_iff f.hom.hom).mp <|
-    (LinearMap.injective_or_eq_zero _).resolve_right fun h ↦ ?_
-  have : Nontrivial σ.obj :=
-    Subrepresentation.nontrivial_iff.mp (inferInstance : Nontrivial (Subrepresentation σ.obj.ρ))
+  suffices h : Function.Injective (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom) by
+    refine (injective_iff_map_eq_zero f.hom.hom).mpr fun x hx ↦ ?_
+    have hx' : X.obj.ρ.asModuleEquiv.symm x ∈
+        LinearMap.ker (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom) :=
+      (IntertwiningMap.mem_ker_equivLinearMapAsModule_iff _).mpr
+        (by rwa [LinearEquiv.apply_symm_apply])
+    rwa [LinearMap.ker_eq_bot.mpr h, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at hx'
+  refine (LinearMap.injective_or_eq_zero _).resolve_right fun h ↦ ?_
+  have : Nontrivial σ.obj := (Submodule.nontrivial_iff A).mp
+    (Subrepresentation.toSubmodule_injective (ρ := σ.obj.ρ)).nontrivial
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
   have hf₀ : f = 0 := ObjectProperty.hom_ext _ <| Rep.hom_ext <| by

@@ -43,8 +43,7 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `Representation.finite_asModule_lift`: the module of a representation of a free monoid is finitely
   generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
-  is surjective exactly when its attached `k[G]`-linear map is;
-  `Representation.IntertwiningMap.equivLinearMapAsModule_injective_iff` is the same for injectivity.
+  is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
   `k[G]`-linear map consists of the vectors that the intertwining map kills.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
@@ -276,17 +275,6 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply
       σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
   (rfl)
 
-/-- The function underlying the `k[G]`-linear map attached to an intertwining map `f` is `f`, with
-the changes of underlying type made explicit by `Representation.asModuleEquiv`. -/
-theorem _root_.Representation.IntertwiningMap.coe_equivLinearMapAsModule
-    (f : _root_.Representation.IntertwiningMap ρ σ) :
-    ⇑(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) =
-      σ.asModuleEquiv.symm ∘ f ∘ ρ.asModuleEquiv := by
-  ext x
-  rw [Function.comp_apply, Function.comp_apply, _root_.Representation.asModuleEquiv_apply,
-    _root_.Representation.asModuleEquiv_symm_apply,
-    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
-
 /-- **Surjectivity transfers across the module dictionary.** The `k[G]`-linear map that
 `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an intertwining map is
 surjective exactly when the intertwining map is. -/
@@ -294,18 +282,13 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
     (f : _root_.Representation.IntertwiningMap ρ σ) :
     Function.Surjective (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
       Function.Surjective f := by
-  rw [_root_.Representation.IntertwiningMap.coe_equivLinearMapAsModule, EquivLike.comp_surjective,
-    EquivLike.surjective_comp]
-
-/-- **Injectivity transfers across the module dictionary.** The `k[G]`-linear map that
-`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an intertwining map is
-injective exactly when the intertwining map is. -/
-theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_injective_iff
-    (f : _root_.Representation.IntertwiningMap ρ σ) :
-    Function.Injective (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
-      Function.Injective f := by
-  rw [_root_.Representation.IntertwiningMap.coe_equivLinearMapAsModule, EquivLike.comp_injective,
-    EquivLike.injective_comp]
+  have h : ⇑(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) =
+      σ.asModuleEquiv.symm ∘ f ∘ ρ.asModuleEquiv := by
+    ext x
+    rw [Function.comp_apply, Function.comp_apply, _root_.Representation.asModuleEquiv_apply,
+      _root_.Representation.asModuleEquiv_symm_apply,
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
+  rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
 
 /-- **Kernels transfer across the module dictionary.** A vector lies in the kernel of the
 `k[G]`-linear map that `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an
