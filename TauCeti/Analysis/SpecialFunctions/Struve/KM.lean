@@ -33,6 +33,8 @@ form, `𝐌₀(z) = −(2/π) ∫₀^{π/2} e^{−z cos θ} dθ` (DLMF 11.5.5).
 
 * `Complex.struveK`, `Complex.struveM`: the functions `𝐊_ν` and `𝐌_ν`.
 * `Complex.analyticOnNhd_struveK`, `Complex.analyticOnNhd_struveM`: holomorphy on the slit plane.
+* `Complex.differentiable_struveK_left`, `Complex.differentiable_struveM_left`: both functions are
+  entire in the order `ν` for `z ≠ 0`.
 * `Complex.struveK_ode`, `Complex.struveM_ode`: Struve's equation and the modified Struve
   equation on the slit plane.
 * `Complex.struveM_eq_integral`, `Complex.struveM_zero_eq_integral`: the integrals DLMF 11.5.4
@@ -94,6 +96,18 @@ theorem analyticOnNhd_struveK (ν : ℂ) : AnalyticOnNhd ℂ (struveK ν) slitPl
 /-- `𝐌_ν` is holomorphic on the slit plane. -/
 theorem analyticOnNhd_struveM (ν : ℂ) : AnalyticOnNhd ℂ (struveM ν) slitPlane :=
   fun _ hz => analyticAt_struveM ν hz
+
+/-- For `z ≠ 0`, `𝐊_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveK_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveK ν z := by
+  simp only [struveK_def]
+  exact (differentiable_struveH_left hz).sub (differentiable_besselY_left hz)
+
+/-- For `z ≠ 0`, `𝐌_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveM_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveM ν z := by
+  simp only [struveM_def]
+  exact (differentiable_struveL_left hz).sub (differentiable_besselI_left hz)
 
 /-- **Struve's equation for `𝐊_ν`** (DLMF 11.2.7): on the slit plane, for every order `ν`,
 `w′′ + w′/z + (1 − ν²/z²) w = (z/2)^{ν−1} / (√π Γ(ν + ½))` for `w = 𝐊_ν`, since `Y_ν` solves the
