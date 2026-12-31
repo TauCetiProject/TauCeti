@@ -23,7 +23,8 @@ divisors, multiplying by `h a b ≠ 0` keeps nonzero products nonzero, so a sum 
 nonzero terms, which is `0` by convention, stays one.
 
 It also evaluates a nested product over a family of finitely supported functions `g a`, restricted
-to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`).
+to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`,
+`Finsupp.prod_prod_comp_ite_mem`).
 
 Finally, it computes the coefficients of the polynomial `p λⁱ (λ + μ)ʲ` in two variables, written
 as a finitely supported function (`Finsupp.sum_single_antidiagonal_apply`).
@@ -79,6 +80,17 @@ theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [D
     have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh])
     have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
     exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
+
+/-- The case of `Finsupp.prod_prod_ite_mem` in which the finitely supported function `g a` is a
+function `G` of the value `f a`, where `G` maps zero to zero. -/
+@[to_additive /-- The case of `Finsupp.sum_sum_ite_mem` in which the finitely supported function
+`g a` is a function `G` of the value `f a`, where `G` maps zero to zero. -/]
+theorem prod_prod_comp_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
+    {f : α →₀ P} {G : P → β →₀ Q} (hG : G 0 = 0) (s : Finset (α × β)) {h : α → β → Q → N}
+    (hh : ∀ a b, h a b 0 = 1) :
+    (f.prod fun a x ↦ (G x).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
+      ∏ p ∈ s, h p.1 p.2 (G (f p.1) p.2) :=
+  prod_prod_ite_mem (g := fun a ↦ G (f a)) (fun _ ha ↦ by rw [ha, hG]) s hh
 
 open Finset.HasAntidiagonal (antidiagonal mem_antidiagonal) in
 /-- **The coefficient of `λᵐ μⁿ` in `p λⁱ (λ + μ)ʲ`** is `j.choose n • p` if `i + j = m + n`, and

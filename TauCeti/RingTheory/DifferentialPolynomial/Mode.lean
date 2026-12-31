@@ -51,8 +51,9 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
 * `TauCeti.DifferentialPolynomial.map_mode`: homomorphisms of differential algebras and of
   coordinate algebras which correspond on the indeterminates correspond on all modes.
-* `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
-  by its modes, if `k` is torsion-free as an abelian group.
+* `TauCeti.DifferentialPolynomial.universalValue_injective`,
+  `TauCeti.DifferentialPolynomial.mode_ext`: a differential polynomial is determined by its value at
+  the universal tuple, and by its modes, if `k` is torsion-free as an abelian group.
 * `TauCeti.DifferentialPolynomial.lift_ofPowerSeries`: the value of a differential polynomial at a
   tuple of power series is a power series.
 * `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
@@ -238,9 +239,9 @@ private theorem lift_derivative_eq_zero (q : ι → PowerSeries R) {P : Differen
   rw [← lift_ofPowerSeries, map_zero, ← mapCoeff_eval_universalValue _ hq, hP, map_zero]
 
 variable (k ι) in
-/-- **A differential polynomial is determined by its value at the universal tuple**, that is, by its
-modes. The abelian group `k` has to be torsion-free: in characteristic `p` the `p`-th derivative of
-an indeterminate has the value zero. -/
+/-- **A differential polynomial is determined by its value at the universal tuple.** The abelian
+group `k` has to be torsion-free: in characteristic `p` the `p`-th derivative of an indeterminate
+has the value zero. -/
 theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universalValue k ι) := by
   refine (injective_iff_map_eq_zero _).2 fun P hP ↦ ?_
   -- At the tuple `qᵢ = ∑ₙ y_(i,n) tⁿ`, the constant term of the `n`-th derivative is `n! y_(i,n)`.
@@ -264,6 +265,13 @@ theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universa
   simp only [coeff_rescale, hm, ← nsmul_eq_mul] at h
   exact (nsmul_eq_zero_iff_right <| Finset.prod_ne_zero_iff.2 fun _ _ ↦
     pow_ne_zero _ (Nat.factorial_ne_zero _)).1 h
+
+/-- **A differential polynomial is determined by its modes**, if the abelian group `k` is
+torsion-free. -/
+theorem mode_ext [HasUniqueDiv k] {P Q : DifferentialPolynomial k ι}
+    (h : ∀ m, mode m P = mode m Q) : P = Q :=
+  universalValue_injective k ι <| CompletedLaurentSeries.ext fun j ↦ by
+    rw [coeff_universalValue, coeff_universalValue, h]
 
 /-- **The modes of nonnegative degree vanish at tuples of power series.** -/
 theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomial k ι) :

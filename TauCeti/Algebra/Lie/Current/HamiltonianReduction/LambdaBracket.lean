@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Current.LambdaBracket
+public import TauCeti.Algebra.Lie.Current.PolynomialConnection
 public import TauCeti.Algebra.Lie.Killing.InvariantForm
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Virasoro
 import Mathlib.Algebra.CharZero.Infinite
@@ -49,6 +50,13 @@ functions `TauCeti.CurrentAlgebra.restrictSlice`. As the affine λ-bracket compu
 Poisson brackets of modes, the formula for `{q_i λ q_j}` computes the Drinfeld–Sokolov brackets of
 the coordinates. A λ-bracket is determined by the brackets of modes, and the Jacobi identity is
 inherited from the Poisson bracket.
+
+**Generality.** The restriction to the slice, the invariant extension, the matrix of the brackets
+`{q_i λ q_j}`, their formula for all differential polynomials and their skew-symmetry need only an
+`sl₂` triple `(h, e, f)` and a nondegenerate form (a symmetric one for the skew-symmetry). If `ad h`
+has odd weights, the matrix may depend on the chosen projection onto the part of nonnegative weight,
+and nothing is claimed about its relation to a reduction. The mode bracket, the Jacobi identity and
+the comparison with the Virasoro λ-bracket are proved for the principal triple.
 
 ## Main definitions
 
@@ -179,19 +187,20 @@ theorem restrictSliceOperator_monomial (n : ℕ) (P : DifferentialPolynomial K �
       OreExtension.monomial n (restrictSlicePolynomial c κ f p P) :=
   Derivation.OperatorRing.map_monomial ..
 
-/-- Restriction of differential operators to the slice is linear over the constants. -/
-@[simp]
-theorem restrictSliceOperator_smul (r : K) (P : (deriv K ι).OperatorRing) :
-    restrictSliceOperator c κ f p (r • P) = r • restrictSliceOperator c κ f p P :=
-  OreExtension.ext fun n ↦ by simp
-
 /-- Restriction to the slice of a multiple of a differential operator by a differential polynomial:
 both factors are restricted. -/
 @[simp]
 theorem restrictSliceOperator_polynomial_smul (a : DifferentialPolynomial K ι)
     (P : (deriv K ι).OperatorRing) : restrictSliceOperator c κ f p (a • P) =
       restrictSlicePolynomial c κ f p a • restrictSliceOperator c κ f p P :=
-  OreExtension.ext fun n ↦ by simp
+  Derivation.OperatorRing.map_smul ..
+
+/-- Restriction of differential operators to the slice is linear over the constants. -/
+@[simp]
+theorem restrictSliceOperator_smul (r : K) (P : (deriv K ι).OperatorRing) :
+    restrictSliceOperator c κ f p (r • P) = r • restrictSliceOperator c κ f p P := by
+  rw [← algebraMap_smul (DifferentialPolynomial K ι) r P, restrictSliceOperator_polynomial_smul,
+    AlgHom.commutes, algebraMap_smul]
 
 end Semiring
 
@@ -305,9 +314,8 @@ theorem extendSlice_coord (j : ν) (n : ℤ) : extendSlice c hκb t p (coord j n
 @[simp]
 theorem restrictSlicePolynomial_extendSlicePolynomial (P : DifferentialPolynomial K ν) :
     restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) (extendSlicePolynomial c hκb t p P) = P := by
-  refine universalValue_injective K ν (CompletedLaurentSeries.ext fun j ↦ ?_)
-  rw [coeff_universalValue, coeff_universalValue, ← restrictSlice_mode, ← extendSlice_mode,
-    restrictSlice_extendSlice]
+  refine mode_ext fun m ↦ ?_
+  rw [← restrictSlice_mode, ← extendSlice_mode, restrictSlice_extendSlice]
 
 /-- The differential polynomial `Q_j` which extends the coordinate `q_j` restricts to `q_j` on the
 slice. -/
@@ -323,7 +331,12 @@ theorem restrictSlicePolynomial_normalFormCoordinates (j : ν) :
 
 /-- **The matrix of the Drinfeld–Sokolov λ-bracket**. Its entry `{q_i λ q_j}` is the restriction to
 the slice of the affine λ-bracket `{Q_i λ Q_j}` of the invariant extensions of `q_i` and `q_j`. The
-bracket itself is `lambdaBracket (drinfeldSokolovMatrix c hκb t p)`. -/
+bracket itself is `lambdaBracket (drinfeldSokolovMatrix c hκb t p)`.
+
+The formula makes sense for every `sl₂` triple `(h, e, f)`. For the principal triple the bracket is
+identified with the Drinfeld–Sokolov reduction in
+`TauCeti.CurrentAlgebra.isModeBracket_drinfeldSokolovOperPoisson`. If `ad h` has odd weights, the
+matrix may depend on the projection chosen in `Submodule.sliceProjection`. -/
 def drinfeldSokolovMatrix : Matrix ν ν (deriv K ν).OperatorRing := .of fun i j ↦
   restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤))
     (lambdaBracket (affineMatrix c κ) (extendSlicePolynomial c hκb t p (X (i, 0)))
@@ -346,8 +359,8 @@ theorem formalAdjoint_drinfeldSokolovMatrix (hκs : κ.IsSymm) (i j : ν) :
 /-- **The Drinfeld–Sokolov λ-bracket in terms of invariant extensions.** The formula which defines
 `{q_i λ q_j}` holds for all differential polynomials `P` and `Q` in the Drinfeld–Sokolov
 coordinates: `{P λ Q}` is the restriction to the slice of the affine λ-bracket of their invariant
-extensions. The restriction itself does not preserve the λ-brackets of arbitrary differential
-polynomials. -/
+extensions. Like the definition, this makes sense for every `sl₂` triple, principal or not. The
+restriction itself does not preserve the λ-brackets of arbitrary differential polynomials. -/
 theorem lambdaBracket_drinfeldSokolovMatrix (P Q : DifferentialPolynomial K ν) :
     lambdaBracket (drinfeldSokolovMatrix c hκb t p) P Q =
       restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ)

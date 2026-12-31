@@ -386,19 +386,16 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
       if (r, s) ∈ ({(m, n)} : Finset (ℕ × ℕ)) then p else 0 := by
     simp [Finsupp.single_apply, eq_comm]
   have h₃ (i j : ℕ) : i + j = m + n ↔ (i, j) ∈ antidiagonal (m + n) := by rw [mem_antidiagonal]
-  have hs {P : ℕ →₀ DifferentialPolynomial k ι} {Q : ℕ → ℕ →₀ DifferentialPolynomial k ι} :=
-    Finsupp.sum_sum_ite_mem (N := DifferentialPolynomial k ι) (f := P) (g := Q)
-  simp only [Finsupp.sum] at hs
-  simp only [sub_apply, Finsupp.sum, sum_apply, Finsupp.sum_single_antidiagonal_apply, h₃] at key
-  simp only [h₁ _ _ ((lambdaBracket H a _).toFinsupp _),
-    h₂ _ _ ((lambdaBracket H b _).toFinsupp _)] at key
-  rw [hs (Q := fun i ↦ (lambdaBracket H ((lambdaBracket H a b).toFinsupp i) c).toFinsupp)
-      (by simp +contextual) _ (h := fun _ j q ↦ j.choose n • q) (by simp),
-    hs (Q := fun i ↦ (lambdaBracket H a ((lambdaBracket H b c).toFinsupp i)).toFinsupp)
-      (by simp +contextual) _ (h := fun _ _ q ↦ q) (by simp),
-    hs (Q := fun i ↦ (lambdaBracket H b ((lambdaBracket H a c).toFinsupp i)).toFinsupp)
-      (by simp +contextual) _ (h := fun _ _ q ↦ q) (by simp)] at key
-  simpa only [Finset.sum_singleton, ← OreExtension.coeff_def] using key
+  have ha := (lambdaBracket H b c).toFinsupp.sum_sum_comp_ite_mem
+    (G := fun g ↦ (lambdaBracket H a g).toFinsupp) (by simp) {(n, m)} (h := fun _ _ q ↦ q) (by simp)
+  have hb := (lambdaBracket H a c).toFinsupp.sum_sum_comp_ite_mem
+    (G := fun g ↦ (lambdaBracket H b g).toFinsupp) (by simp) {(m, n)} (h := fun _ _ q ↦ q) (by simp)
+  have hc := (lambdaBracket H a b).toFinsupp.sum_sum_comp_ite_mem
+    (G := fun g ↦ (lambdaBracket H g c).toFinsupp) (by simp) (antidiagonal (m + n))
+    (h := fun _ j q ↦ j.choose n • q) (by simp)
+  simp only [← h₁, ← h₂, ← h₃, Finset.sum_singleton, ← OreExtension.coeff_def] at ha hb hc
+  simpa only [sub_apply, Finsupp.sum_apply, sum_apply,
+    Finsupp.sum_single_antidiagonal_apply, ha, hb, hc] using key
 
 end IsModeBracket
 

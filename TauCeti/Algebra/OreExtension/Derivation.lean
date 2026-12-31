@@ -247,6 +247,12 @@ coefficient. -/
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
   coeff_mapRingHom ..
 
+/-- The homomorphism of rings of differential operators induced by `φ` is semilinear over `φ`. -/
+@[simp]
+protected theorem map_smul (a : A) (P : D.OperatorRing) :
+    map φ hφ (a • P) = φ a • map φ hφ P :=
+  OreExtension.ext fun n ↦ by simp
+
 /-- The coefficients of the image of `P` under the homomorphism induced by `φ`, as a finitely
 supported function. -/
 @[simp]
