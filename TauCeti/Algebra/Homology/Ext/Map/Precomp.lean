@@ -29,6 +29,8 @@ that need not be fully faithful or preserve injective objects.
 * `CategoryTheory.Functor.mapExtPrecomp_id`: the identity functor and the identity morphism give
   the identity.
 * `CategoryTheory.Functor.mapExtPrecomp_comp`: naturality for `Ext` classes in the second variable.
+* `CategoryTheory.Functor.mapExtPrecomp_extClass_comp`: compatibility with the connecting maps in
+  the first variable.
 * `CategoryTheory.Functor.mapExtPrecomp_mk₀_comp`: compatibility with morphisms in the first
   variable.
 * `CategoryTheory.Functor.mk₀_comp_mapExtPrecomp`: compatibility with precomposition in the target.
@@ -112,6 +114,19 @@ lemma mk₀_comp_mapExtPrecomp {Q' : D} (g : Q' ⟶ Q) {Y : C} {n : ℕ} (x : Ex
       F.mapExtPrecomp (g ≫ c) Y n x := by
   rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mk₀_comp_mk₀_assoc]
 
+/-- The maps on `Ext` given by an exact functor `F` commute with the connecting maps
+`Extⁿ(X₁, Y) ⟶ Extⁿ⁺¹(X₃, Y)` in the first variable, for a morphism `φ : S' ⟶ F S` of short exact
+sequences: the map given by `φ.τ₃` sends the product of the extension class of `S` with `x` to the
+product of the extension class of `S'` with the image of `x` under the map given by `φ.τ₁`. -/
+lemma mapExtPrecomp_extClass_comp {S : ShortComplex C} (hS : S.ShortExact) {S' : ShortComplex D}
+    (hS' : S'.ShortExact) (φ : S' ⟶ S.map F) {Y : C} {n m : ℕ} (h : 1 + n = m)
+    (x : Ext.{w} S.X₁ Y n) :
+    F.mapExtPrecomp φ.τ₃ Y m (hS.extClass.comp x h) =
+      hS'.extClass.comp (F.mapExtPrecomp φ.τ₁ Y n x : Ext.{w'} S'.X₁ (F.obj Y) n) h := by
+  rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp,
+    Ext.mapExactFunctor_extClass]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact F) φ h (x.mapExactFunctor F)
+
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is natural in `Y`. -/
 lemma mapExtPrecomp_comp_mk₀ {Y Z : C} {n : ℕ} (x : Ext.{w} P Y n) (f : Y ⟶ Z) :
     F.mapExtPrecomp c Z n (x.comp (Ext.mk₀ f) (add_zero n)) =
@@ -189,17 +204,14 @@ theorem mapExtPrecomp_bijective [EnoughInjectives C]
     exact AddMonoidHom.bijective_of_surjective_of_bijective_of_right_exact _ _ _ _
       (F.mapExtPrecomp c S.X₂ n) (F.mapExtPrecomp c S.X₃ n) (F.mapExtPrecomp c S.X₁ (n + 1))
       (AddMonoidHom.ext fun x ↦ by
-        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddCommGrpCat.hom_ofHom,
-          AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, mapExtPrecomp_comp,
+        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply,
+          Ext.bilinearComp_apply_apply, mapExtPrecomp_comp,
           Ext.mapExactFunctor_mk₀, ShortComplex.map_g])
       (AddMonoidHom.ext fun x ↦ by
-        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddCommGrpCat.hom_ofHom,
-          AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, mapExtPrecomp_comp,
+        simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply,
+          Ext.bilinearComp_apply_apply, mapExtPrecomp_comp,
           Ext.mapExactFunctor_extClass _ hS])
-      ((ShortComplex.ab_exact_iff_function_exact _).mp
-        (Ext.covariant_sequence_exact₃' _ hS n (n + 1) rfl))
-      ((ShortComplex.ab_exact_iff_function_exact _).mp
-        (Ext.covariant_sequence_exact₃' _ hS' n (n + 1) rfl))
+      (TauCeti.exact_postcomp₃ hS P n (n + 1) rfl) (TauCeti.exact_postcomp₃ hS' Q n (n + 1) rfl)
       (hn _).surjective (hn _)
       (fun x₁ ↦ Ext.covariant_sequence_exact₁ _ hS x₁ (Subsingleton.elim _ _) rfl)
       (fun y₁ ↦ Ext.covariant_sequence_exact₁ _ hS' y₁ (Subsingleton.elim (α := Ext.{w'} Q

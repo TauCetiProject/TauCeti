@@ -695,10 +695,8 @@ lemma extComparison_extClass_comp (φ : C' ⥤ C)
     (β : φ ⋙ F ⟶ F') {m : ℕ} (y : Ext.{t} S.X₁ F n) (h : 1 + n = m) :
     extComparison.{t, t'} φ β f.τ₃ m (hS.extClass.comp y h) =
       hS'.extClass.comp (extComparison.{t, t'} φ β f.τ₁ n y) h := by
-  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_extClass, Ext.comp_assoc_of_third_deg_zero]
-  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact _) f h _
-
+  rw [extComparison_eq_mapExtPrecomp_comp, extComparison_eq_mapExtPrecomp_comp,
+    mapExtPrecomp_extClass_comp _ hS hS', Ext.comp_assoc_of_third_deg_zero]
 
 /-- `TauCeti.BijectiveUpTo` for `extComparison` is invariant across commuting isomorphisms
 `e : M ≅ N` and `e' : M' ≅ N'`. -/

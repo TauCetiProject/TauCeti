@@ -247,21 +247,12 @@ lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x 
   have hS := cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)
   have hS' := cokernelSequence_shortExact ((freeYonedaSheafFunctor K).map i')
   let φ := relativeFreeYonedaSequenceToPullback pb c i i' a b w
-  -- `δ` and `H'.pullback` are not unfolded by `change`, so they are rewritten by their formulas
-  -- as terms; rewriting would retype the class `x` between `H'` and `Ext`.
+  -- `H'AddEquivExt` is the identity, and it reads `x` as an extension. The two forms of pullback are
+  -- `mapExtPrecomp` for the components `φ.τ₃` and `φ.τ₁`, by definition.
+  rw [H'.pullback_eq_mapExtPrecomp]
   refine (congrArg (pullback pb c G i i' a b w n₁) (δ_apply G i h x)).trans
-    ((pullback_apply pb c G i i' a b w _).trans (Eq.trans ?_
-      ((δ_apply (pb.obj G) i' h _).trans (congrArg (fun y ↦ hS'.extClass.comp
-        ((pb.obj G).H'AddEquivExt n₀ U' y) h) (H'.pullback_apply pb c G n₀ a x))).symm))
-  -- `Hⁿ(U, G)` is `Ext` out of `ℤ_U`, the first term of the short exact sequence of `i`, only up
-  -- to unfolding; restate the class with that source so that the `Ext` lemmas below apply.
-  change Ext (relativeCokernelSequence (freeYonedaSheafFunctor J) i).X₁ G n₀ at x
-  -- The comparison `relativeFreeYonedaSheafToPullback` and `ℤ[a] ≫ c_U` are the components `τ₃`
-  -- and `τ₁` of the morphism of short complexes `φ`, and `H'AddEquivExt` is the identity.
-  change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x h).mapExactFunctor pb) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) h
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
-  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ h (x.mapExactFunctor pb)
+    (Eq.trans ?_ (δ_apply (pb.obj G) i' h _).symm)
+  exact pb.mapExtPrecomp_extClass_comp hS hS' φ h (G.H'AddEquivExt n₀ U x)
 
 end sequence
 

@@ -521,21 +521,9 @@ lemma δ_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n₀ n₁ : ℕ) (h : n�
   have hS := S.shortComplex_shortExact
   have hS' := S'.shortComplex_shortExact
   refine AddCommGrpCat.ext fun (x : Ext S.shortComplex.X₁ G n₀) ↦ ?_
-  -- The connecting maps are precomposition with the extension classes of the short exact
-  -- sequences of free sheaves, and `pullback` is precomposition after applying `pb`; the
-  -- extension classes are compatible along the morphism `φ` of short exact sequences.
-  -- `pullback` is not unfolded by `change`, so its formula is applied as a term. The `change` then
-  -- unfolds `MayerVietorisSquare.δ` (`ofHom` of `hS.extClass.precomp`) and the fields `φ.τ₁`,
-  -- `φ.τ₃`. It also reads `Hⁿ(S.X₁, G)` as `Ext` out of `S.shortComplex.X₁`, which is `ℤ[S.X₁]`
-  -- only after unfolding `Sheaf.H'` and `MayerVietorisSquare.shortComplex`. Rewriting does not
-  -- work for these steps: after each one the goal mixes the two typings of `x`, so it is not
-  -- type-correct at instance transparency and `rw` and `simp` reject it.
-  refine (pullback_apply pb c G n₁ ψ.τ₄ (S.δ G n₀ n₁ h x)).trans (Eq.trans ?_
-    (congrArg (S'.δ (pb.obj G) n₀ n₁ h) (pullback_apply pb c G n₀ ψ.τ₁ x)).symm)
-  change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x (by lia)).mapExactFunctor pb) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) (by lia)
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
-  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ (by lia) (x.mapExactFunctor pb)
+  -- The connecting maps are precomposition with the extension classes of the short exact sequences
+  -- of free sheaves, and `pullback` is `mapExtPrecomp` for `φ.τ₁` and for `φ.τ₃`, all by definition.
+  exact pb.mapExtPrecomp_extClass_comp hS hS' φ (by lia) x
 
 /-- The pullback as a morphism from the Mayer-Vietoris sequence of `G` for `S` to the
 Mayer-Vietoris sequence of `pb G` for `S'`. -/
