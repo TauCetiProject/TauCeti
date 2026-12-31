@@ -9,15 +9,17 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EigenExpansion
 public import TauCeti.Probability.Moments.CenteredCovariance
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Probability.Moments.Covariance.Operator
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # The truncation error of the Karhunen–Loève expansion
 
 Let `u` be a random element of a real Hilbert space with mean `m`, and let `(λ, φ)` be an
-eigen-expansion (`ContinuousLinearMap.IsEigenExpansion`) of its centered covariance operator. The
-Karhunen–Loève expansion of `u` is `u = m + ∑ⱼ ⟪u - m, φⱼ⟫ φⱼ`, over the indices with `λⱼ > 0`. Its
-truncation to a finite set `S` of indices has the mean-square error `∑_{j ∉ S} λⱼ`, the sum of the
-omitted eigenvalues.
+eigen-expansion (`ContinuousLinearMap.IsEigenExpansion`) of its centered covariance operator.
+For square-integrable `u` on a probability space, the classical Karhunen–Loève expansion
+`u = m + ∑ⱼ ⟪u - m, φⱼ⟫ φⱼ` converges in mean square over the indices with `λⱼ > 0`.
+Here we prove the finite truncation identity under weaker hypotheses. The mean-square error
+for a finite set `S` of indices is `∑_{j ∉ S} λⱼ`, the sum of the omitted eigenvalues.
 
 The computation concerns the law of `Y = u - m` alone, and holds for every almost everywhere
 strongly measurable `Y`, centered or not, with Mathlib's uncentered covariance operator
@@ -62,13 +64,11 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Y : Ω → H} {lam
 the law of `Y`. When the second moment of `Y` is infinite, both are `0` by convention. -/
 theorem hasSum_integral_norm_sq (he : IsEigenExpansion (covarianceOperator (μ.map Y)) lam φ)
     (hm : AEStronglyMeasurable Y μ) : HasSum lam (∫ ω, ‖Y ω‖ ^ 2 ∂μ) := by
-  have h := TauCeti.nuclearENorm_covarianceOperator_map hm
+  have h := hm.nuclearENorm_covarianceOperator_map
   rw [he.nuclearENorm_eq_tsum] at h
-  have hs : Summable lam := (summable_congr fun j ↦ ENNReal.toReal_ofReal (he.nonneg j)).1
-    (ENNReal.summable_toReal (h ▸ ENNReal.ofReal_ne_top))
-  rw [← ENNReal.ofReal_tsum_of_nonneg he.nonneg hs, ENNReal.ofReal_eq_ofReal_iff
-    (tsum_nonneg he.nonneg) (integral_nonneg fun _ ↦ sq_nonneg _)] at h
-  exact h ▸ hs.hasSum
+  simpa only [ENNReal.toReal_ofReal (he.nonneg _),
+    ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)] using
+    (CompleteLattice.summable.hasSum_iff.mpr h).toReal ENNReal.ofReal_ne_top
 
 /-- **Truncation error for the uncentered covariance operator** of the law of `Y`. The integral of
 the square of the norm of `Y - ∑_{j ∈ S, λⱼ > 0} ⟪Y, φⱼ⟫ φⱼ` is `∑_{j ∉ S} λⱼ`. When the second
@@ -83,7 +83,7 @@ theorem hasSum_integral_norm_sub_sum_sq
       ∫ ω, ‖Y ω‖ ^ 2 ∂μ - ∑ j ∈ S, lam j := by
     by_cases h2 : MemLp Y 2 μ
     swap
-    · rw [TauCeti.covarianceOperator_map_of_not_memLp hm h2] at he
+    · rw [hm.aemeasurable.covarianceOperator_map_of_not_memLp h2] at he
       have h0 : lam = 0 := he.eigenvalue_unique (isEigenExpansion_zero φ)
       simp [h0]
     -- Bessel's identity for the orthonormal vectors `φ j`, `j ∈ S`, `0 < lam j`.
@@ -101,7 +101,7 @@ theorem hasSum_integral_norm_sub_sum_sq
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     split_ifs with hj
-    · simpa only [TauCeti.covarianceOperator_map_inner h2, ← sq, RCLike.ofReal_real_eq_id, id_eq]
+    · simpa only [h2.covarianceOperator_map_inner, ← sq, RCLike.ofReal_real_eq_id, id_eq]
         using he.inner_apply_self hj
     · exact le_antisymm (he.nonneg j) (not_lt.1 hj)
   rw [herr]
