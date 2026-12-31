@@ -100,20 +100,19 @@ theorem projectivizationEquivPoints_symm_projPoint (v : ι → K) (hv : v ≠ 0)
 
 /-- **The inverse on a standard chart.** The line of the `K`-point of the chart `D₊(X_k)` given by
 an algebra homomorphism `a` is spanned by the vector of the values `a (X_j / X_k)`. -/
+@[simp]
 theorem projectivizationEquivPoints_symm_chartPoint [DecidableEq ι] (k : ι)
     (a : Away (homogeneousSubmodule K (ι → K)) (projCoord K k) →ₐ[K] K) :
-    ∃ ha : (fun j ↦ a (Away.mk _ (projCoord_mem k) 1 (projCoord K j)
-        (by simpa using projCoord_mem j))) ≠ 0,
-      (projectivizationEquivPoints K ι).symm (chartPoint (projToSpec K (ι → K))
-        (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-          _ (awayι_projCoord_projToSpec k) a) = .mk K _ ha := by
+    (projectivizationEquivPoints K ι).symm (chartPoint (projToSpec K (ι → K))
+      (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
+        _ (awayι_projCoord_projToSpec k) a) =
+      .mk K _ a.apply_awayMk_projCoord_ne_zero := by
   obtain ⟨u, hu, rfl⟩ := exists_eq_projChartEval k a
   have huk : u k ≠ 0 := hu.trans_ne one_ne_zero
   have hcoord : (fun j ↦ projChartEval u (IsUnit.mk0 _ huk) (Away.mk _ (projCoord_mem k) 1
       (projCoord K j) (by simpa using projCoord_mem j))) = u := by
     ext j
     simp [hu]
-  refine ⟨by rw [hcoord]; exact Function.ne_iff.2 ⟨k, huk⟩, ?_⟩
   simp only [hcoord]
   rw [← projectivizationEquivPoints_symm_projPoint, projPoint_eq_chartPoint huk]
 
@@ -138,11 +137,10 @@ theorem continuous_projectivizationEquivPoints_symm :
   obtain ⟨v, hv, k, hk, rfl⟩ := exists_projPoint_eq x
   rw [projPoint_eq_chartPoint (hk.trans_ne one_ne_zero),
     ← (isOpenEmbedding_chartPoint _ _ _ _).continuousAt_iff]
-  choose h₀ h using projectivizationEquivPoints_symm_chartPoint (K := K) k
-  rw [show (projectivizationEquivPoints K ι).symm ∘ chartPoint _ _ _ _ =
-    fun b ↦ Projectivization.mk K _ (h₀ b) from funext h]
-  exact (Projectivization.continuous_mk
-    (continuous_pi fun j ↦ PointTopology.continuous_eval _) h₀).continuousAt
+  rw [show (projectivizationEquivPoints K ι).symm ∘ chartPoint _ _ _ _ = fun b ↦ _ from
+    funext (projectivizationEquivPoints_symm_chartPoint k)]
+  exact (Projectivization.continuous_mk (continuous_pi fun j ↦ PointTopology.continuous_eval _)
+    AlgHom.apply_awayMk_projCoord_ne_zero).continuousAt
 
 variable (K ι) in
 /-- **The `K`-points of projective space are the space of lines.** Over a topological field, the

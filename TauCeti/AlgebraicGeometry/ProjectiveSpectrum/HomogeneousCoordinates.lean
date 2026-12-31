@@ -30,6 +30,8 @@ Over a commutative ring `K`, evaluation extends to the standard chart `D₊(X_k)
 * `TauCeti.projEval`: evaluation of homogeneous polynomials at a coordinate vector.
 * `TauCeti.projChartEval`: evaluation of the standard chart `D₊(X_k)` at a coordinate vector
   `v` with `v k` a unit.
+* `AlgHom.apply_awayMk_projCoord_ne_zero`: the values of the coordinates `X_j / X_k` under an
+  algebra homomorphism on the chart `D₊(X_k)` do not all vanish.
 * `TauCeti.exists_eq_projChartEval`: every `K`-algebra homomorphism on the chart `D₊(X_k)` is a
   chart evaluation.
 -/
@@ -132,6 +134,15 @@ theorem awayι_projCoord_projToSpec (k : ι) :
         projToSpec K (ι → K) =
       Spec.algebraMap K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)) := by
   rw [awayι_projToSpec, ← algebraMap_eq_comp]
+
+/-- The values of the coordinates `X_j / X_k` of the standard chart `D₊(X_k)` under an algebra
+homomorphism to a nontrivial algebra do not all vanish: that of `X_k / X_k` is `1`. -/
+theorem _root_.AlgHom.apply_awayMk_projCoord_ne_zero {K : Type u} [CommRing K] [DecidableEq ι]
+    {R : Type*} [Semiring R] [Algebra K R] [Nontrivial R] {k : ι}
+    (α : Away (homogeneousSubmodule K (ι → K)) (projCoord K k) →ₐ[K] R) :
+    (fun j ↦ α (Away.mk _ (projCoord_mem k) 1 (projCoord K j)
+      (by simpa using projCoord_mem j))) ≠ 0 :=
+  Function.ne_iff.2 ⟨k, by simp [Away.mk_self]⟩
 
 section Charts
 
