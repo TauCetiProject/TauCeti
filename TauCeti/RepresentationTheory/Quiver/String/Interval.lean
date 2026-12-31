@@ -14,8 +14,8 @@ import TauCeti.Logic.Relation
 For arbitrary words each projection of a connected component is an interval.
 A projection is injective if the opposite word is reduced. When both outer
 words are reduced, all matches through two components sharing a middle word
-lie in one outer component (`quot_mk_eq_of_middle`). A nonempty composite is then
-an admissible component, as is the diagonal of a reduced word.
+lie in one outer component (`quot_mk_eq_of_middle`). For admissible input components,
+a nonempty composite is then admissible, as is the diagonal of a reduced word.
 -/
 
 public section
@@ -58,7 +58,7 @@ private theorem eq_of_forward (h : ReflTransGen Forward p q)
     (g := fun s : Position w × Position w' => s.1.left.length)
     (fun _ _ e _ => Nat.lt_of_succ_le e.2.ge) (reflTransGen_swap.mpr h) hne)
 
-private theorem neighbour_eq (hw' : w'.IsReduced) (h : SymmGen MatchingStep p q)
+private theorem neighbor_eq (hw' : w'.IsReduced) (h : SymmGen MatchingStep p q)
     (e : SymmGen MatchingStep p r)
     (he : q.1.left.length = r.1.left.length) : q = r := by
   obtain ⟨x, y⟩ := p
@@ -72,10 +72,10 @@ private theorem forward_biUnique (hw' : w'.IsReduced) :
     Relator.BiUnique (Forward (w := w) (w' := w')) := by
   constructor
   · intro p q r hp hq
-    exact neighbour_eq hw' (SymmGen.symm hp.1) (SymmGen.symm hq.1)
+    exact neighbor_eq hw' (SymmGen.symm hp.1) (SymmGen.symm hq.1)
       (Nat.add_right_cancel (hp.2.symm.trans hq.2))
   · intro p q r hq hr
-    exact neighbour_eq hw' hq.1 hr.1 (hq.2.trans hr.2.symm)
+    exact neighbor_eq hw' hq.1 hr.1 (hq.2.trans hr.2.symm)
 
 private theorem ascend (hw' : w'.IsReduced)
     (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q)
