@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Modular.Verlinde
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.OfSpherical
 
 /-!
 # Gauss sums and the modular relation `(S T)³ = τ⁻ S²`
@@ -41,14 +40,11 @@ and no characteristic assumption on `k` is used.
 ## Main declarations
 
 * `TauCeti.gaussSumPlus`, `TauCeti.gaussSumMinus`: the Gauss sums `τ⁺` and `τ⁻`;
-* `TauCeti.endAlgEquivOfSimple_leftTrace_twist`: the trace of the twist of a simple class is
-  `θ_i * d_i`;
 * `TauCeti.thetaMatrix_apply_mul_thetaMatrix_apply_mul_sMatrix`: the balancing equation;
-* `TauCeti.thetaMatrix_dual`, `TauCeti.commute_thetaMatrix_dualMatrix`: in a spherical
-  semisimple category, dual classes have equal twists;
 * `TauCeti.sMatrix_mulVec_thetaMatrix_mulVec_simpleDim`: `S *ᵥ (Θ *ᵥ d) = τ⁺ • (T *ᵥ d)`;
-* `IsUnit.gaussSumPlus_mul_gaussSumMinus`, `IsUnit.gaussSumPlus_ne_zero`,
-  `IsUnit.gaussSumMinus_ne_zero`: for invertible `S`, `τ⁺ * τ⁻ = D` and both are nonzero;
+* `IsUnit.gaussSumPlus_mul_gaussSumMinus_of_sMatrix`, `IsUnit.gaussSumPlus_ne_zero_of_sMatrix`,
+  `IsUnit.gaussSumMinus_ne_zero_of_sMatrix`: for invertible `S`, `τ⁺ * τ⁻ = D` and both are
+  nonzero;
 * `IsUnit.sMatrix_mulVec_tMatrix_mulVec_simpleDim`: for invertible `S`,
   `S *ᵥ (T *ᵥ d) = τ⁻ • (Θ *ᵥ d)`;
 * `IsUnit.sMatrix_mul_tMatrix_mul_sMatrix`, `IsUnit.sMatrix_mul_tMatrix_pow_three`: for invertible
@@ -107,15 +103,6 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [Mon
   [RigidCategory C] [HasKernels C] [Linear k C] [MonoidalLinear k C] [PivotalCategory C]
   [BraidedCategory C] [∀ i : SimpleClasses C, FiniteDimensional k (i.repr ⟶ i.repr)]
   [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
-
-/-- The twist of a simple object is a scalar multiple of the identity, and its trace is that
-scalar times the dimension: `Tr(θ_{Sᵢ}) = θ_i * d_i`. -/
-theorem endAlgEquivOfSimple_leftTrace_twist (i : SimpleClasses C) :
-    endAlgEquivOfSimple k (𝟙_ C)
-        (End.of (leftTrace ((balancedOfBraidedPivotal C).twist.hom.app i.repr))) =
-      thetaMatrix k C i i * simpleDim k C i := by
-  simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k), leftTrace_smul,
-    leftTrace_id, End.of_smul, map_smul, smul_eq_mul, simpleDim_def]
 
 /-- The twist of `Sᵢ ⊗ Sⱼ` has trace `θ_i * θ_j * S_ij`. -/
 private theorem endAlgEquivOfSimple_leftTrace_twist_tensor (i j : SimpleClasses C) :
@@ -189,31 +176,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
   [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C]
   [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
-/-- In a spherical semisimple category the twist is ribbon, so dual simple classes have equal
-twists: `θ_{i*} = θ_i`. -/
-theorem thetaMatrix_dual (i : SimpleClasses C) :
-    thetaMatrix k C i.dual i.dual = thetaMatrix k C i i := by
-  let := balancedOfBraidedPivotal C
-  have := ribbonCategory_of_sphericalCategory (C := C)
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
-  rw [i.dualReprIso.thetaMatrix_eq_of_iso, RibbonCategory.twist_rightDual]
-  simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
-    rightAdjointMate_smul, rightAdjointMate_id, End.of_smul, map_smul, End.of_id, map_one,
-    smul_eq_mul, mul_one]
-
-/-- In a spherical semisimple category the forward twist matrix commutes with charge
-conjugation. -/
-theorem commute_thetaMatrix_dualMatrix [Fintype (SimpleClasses C)] :
-    Commute (thetaMatrix k C) (dualMatrix k C) := by
-  classical
-  ext i j
-  rw [thetaMatrix_eq_diagonal, diagonal_mul, mul_diagonal, ← thetaMatrix_apply_eq,
-    ← thetaMatrix_apply_eq]
-  by_cases h : i = j.dual
-  · rw [h, thetaMatrix_dual, mul_comm]
-  · rw [dualMatrix_apply_of_not_iso (h := fun e ↦ h ((SimpleClasses.eq_dual_iff j i).2 e)),
-      mul_zero, zero_mul]
-
 variable [Simple (𝟙_ C)] [Fintype (SimpleClasses C)]
 
 /-- In a braided spherical fusion category, `S *ᵥ (Θ *ᵥ d) = τ⁺ • (T *ᵥ d)`: the vector of twisted
@@ -226,10 +188,10 @@ theorem sMatrix_mulVec_thetaMatrix_mulVec_simpleDim :
   -- `∑ m, (∑ i, N_{ji}^m * d_i) * θ_m * d_m = d_j * τ⁺`.
   have key : thetaMatrix k C j j * (sMatrix k C *ᵥ (thetaMatrix k C *ᵥ simpleDim k C)) j =
       simpleDim k C j * gaussSumPlus k C := by
-    rw [funext (thetaMatrix_mulVec_apply (simpleDim k C))]
     calc _ = ∑ i, simpleDim k C i *
           (thetaMatrix k C j j * thetaMatrix k C i i * sMatrix k C j i) := by
-          simp only [mulVec, dotProduct, Finset.mul_sum]
+          rw [mulVec, dotProduct]
+          simp only [thetaMatrix_mulVec_apply, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ ↦ by ring
       _ = ∑ m, (∑ i, (fusionCoeff k j i m : k) * simpleDim k C i) *
           (thetaMatrix k C m m * simpleDim k C m) := by
@@ -277,27 +239,31 @@ private theorem IsUnit.gaussSumPlus_smul_sMatrix_mulVec_tMatrix_mulVec_simpleDim
 /-- **Product of the Gauss sums** (Etingof–Gelaki–Nikshych–Ostrik, Proposition 8.15.4): in a braided
 spherical fusion category with invertible S-matrix, `τ⁺ * τ⁻ = D`, where `D` is the global
 dimension. -/
-theorem _root_.IsUnit.gaussSumPlus_mul_gaussSumMinus (hS : IsUnit (sMatrix k C)) :
+theorem _root_.IsUnit.gaussSumPlus_mul_gaussSumMinus_of_sMatrix (hS : IsUnit (sMatrix k C)) :
     gaussSumPlus k C * gaussSumMinus k C = endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) := by
   -- Compare the unit coordinates: `(S *ᵥ (T *ᵥ d))_𝟙 = ∑ i, d_i * θ_i⁻¹ * d_i = τ⁻`.
   have h := congrFun (IsUnit.gaussSumPlus_smul_sMatrix_mulVec_tMatrix_mulVec_simpleDim hS)
     (SimpleClasses.classOf (𝟙_ C))
   rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, thetaMatrix_mulVec_apply,
-    thetaMatrix_classOf_unit, simpleDim_classOf_unit, mul_one, mul_one,
-    funext (tMatrix_mulVec_apply (simpleDim k C))] at h
+    thetaMatrix_classOf_unit, simpleDim_classOf_unit, mul_one, mul_one] at h
   rw [← h, gaussSumMinus_def]
-  simp only [mulVec, dotProduct, sMatrix_classOf_unit]
+  rw [mulVec, dotProduct]
+  simp only [tMatrix_mulVec_apply, sMatrix_classOf_unit]
   exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
 
 /-- In a braided spherical fusion category with invertible S-matrix, the Gauss sum `τ⁺` is
 nonzero. -/
-theorem _root_.IsUnit.gaussSumPlus_ne_zero (hS : IsUnit (sMatrix k C)) : gaussSumPlus k C ≠ 0 :=
-  left_ne_zero_of_mul (hS.gaussSumPlus_mul_gaussSumMinus ▸ hS.globalDim_ne_zero_of_sMatrix)
+theorem _root_.IsUnit.gaussSumPlus_ne_zero_of_sMatrix (hS : IsUnit (sMatrix k C)) :
+    gaussSumPlus k C ≠ 0 :=
+  left_ne_zero_of_mul
+    (hS.gaussSumPlus_mul_gaussSumMinus_of_sMatrix ▸ hS.globalDim_ne_zero_of_sMatrix)
 
 /-- In a braided spherical fusion category with invertible S-matrix, the Gauss sum `τ⁻` is
 nonzero. -/
-theorem _root_.IsUnit.gaussSumMinus_ne_zero (hS : IsUnit (sMatrix k C)) : gaussSumMinus k C ≠ 0 :=
-  right_ne_zero_of_mul (hS.gaussSumPlus_mul_gaussSumMinus ▸ hS.globalDim_ne_zero_of_sMatrix)
+theorem _root_.IsUnit.gaussSumMinus_ne_zero_of_sMatrix (hS : IsUnit (sMatrix k C)) :
+    gaussSumMinus k C ≠ 0 :=
+  right_ne_zero_of_mul
+    (hS.gaussSumPlus_mul_gaussSumMinus_of_sMatrix ▸ hS.globalDim_ne_zero_of_sMatrix)
 
 /-- In a braided spherical fusion category with invertible S-matrix,
 `S *ᵥ (T *ᵥ d) = τ⁻ • (Θ *ᵥ d)`. -/
@@ -305,8 +271,8 @@ theorem _root_.IsUnit.sMatrix_mulVec_tMatrix_mulVec_simpleDim (hS : IsUnit (sMat
     sMatrix k C *ᵥ (tMatrix k C *ᵥ simpleDim k C) =
       gaussSumMinus k C • (thetaMatrix k C *ᵥ simpleDim k C) := by
   have h := IsUnit.gaussSumPlus_smul_sMatrix_mulVec_tMatrix_mulVec_simpleDim hS
-  rw [← hS.gaussSumPlus_mul_gaussSumMinus, mul_smul] at h
-  exact smul_right_injective _ hS.gaussSumPlus_ne_zero h
+  rw [← hS.gaussSumPlus_mul_gaussSumMinus_of_sMatrix, mul_smul] at h
+  exact smul_right_injective _ hS.gaussSumPlus_ne_zero_of_sMatrix h
 
 /-- In a braided spherical fusion category with invertible S-matrix,
 `S * T * S = τ⁻ • (Θ * S * Θ)`. -/

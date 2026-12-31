@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Braided
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Nondegenerate
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.OfSpherical
 public import TauCeti.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Simple.Rigid
 
@@ -28,7 +29,8 @@ with the unit is the identity, so the unit row of `S` is the row of dimensions, 
 a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
 `S_{i* j*} = S_ij`, and left and right dimensions agree, which gives `d_{i*} = d_i`. In a finite
 semisimple category, the dimension `d_i` of every simple class is nonzero
-(`TauCeti.simpleDim_ne_zero`).
+(`TauCeti.simpleDim_ne_zero`). A spherical twist on a finite semisimple category is ribbon, so
+dual classes have equal twists, `θ_{i*} = θ_i` (`TauCeti.thetaMatrix_dual`).
 
 ## Main declarations
 
@@ -41,6 +43,8 @@ semisimple category, the dimension `d_i` of every simple class is nonzero
   `TauCeti.thetaMatrix_apply_mul_tMatrix_apply`, `TauCeti.thetaMatrix_mulVec_apply`,
   `TauCeti.tMatrix_mulVec_apply`: the twist of a simple representative is the scalar `θ_i`, and
   `Θ` and `T` act on vectors by the scalars `θ_i` and `θ_i⁻¹`;
+* `TauCeti.endAlgEquivOfSimple_leftTrace_twist`: the trace of the twist of a simple class is
+  `θ_i * d_i`;
 * `TauCeti.simpleDim_classOf_unit`, `TauCeti.simpleDim_ne_zero`: the unit has dimension `1`, and
   every simple class of a finite semisimple pivotal category has nonzero dimension;
 * `CategoryTheory.Iso.sMatrix_eq_of_iso`, `CategoryTheory.Iso.simpleDim_eq_of_iso`: independence of
@@ -50,7 +54,9 @@ semisimple category, the dimension `d_i` of every simple class is nonzero
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
 * `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`,
   `CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual`, `TauCeti.simpleDim_dual`: in a spherical
-  category, `S_{i* j*} = S_ij` and `d_{i*} = d_i`.
+  category, `S_{i* j*} = S_ij` and `d_{i*} = d_i`;
+* `TauCeti.thetaMatrix_dual`, `TauCeti.commute_thetaMatrix_dualMatrix`: in a spherical
+  semisimple category, dual classes have equal twists.
 
 ## References
 
@@ -174,7 +180,7 @@ omit [DecidableEq (SimpleClasses C)] in
 omit [DecidableEq (SimpleClasses C)] in
 /-- Multiplying a vector by charge conjugation evaluates it at the dual class:
 `(E v)_i = v_{i*}`. -/
-theorem dualMatrix_mulVec_apply [NonAssocSemiring R] (v : SimpleClasses C → R)
+@[simp] theorem dualMatrix_mulVec_apply [NonAssocSemiring R] (v : SimpleClasses C → R)
     (i : SimpleClasses C) : (dualMatrix R C).mulVec v i = v i.dual := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i.dual, dualMatrix_apply_of_iso (h :=
     (SimpleClasses.eq_dual_iff _ _).1 (SimpleClasses.dual_dual_of_pivotal i).symm), one_mul]
@@ -326,13 +332,13 @@ section MulVec
 variable [Fintype (SimpleClasses C)]
 
 /-- Multiplying a vector by the forward twist matrix scales its entry at `i` by `θ_i`. -/
-theorem thetaMatrix_mulVec_apply (v : SimpleClasses C → k) (i : SimpleClasses C) :
+@[simp] theorem thetaMatrix_mulVec_apply (v : SimpleClasses C → k) (i : SimpleClasses C) :
     (thetaMatrix k C).mulVec v i = thetaMatrix k C i i * v i := by
   classical
   rw [thetaMatrix_eq_diagonal, Matrix.mulVec_diagonal, Matrix.diagonal_apply_eq]
 
 /-- Multiplying a vector by the T-matrix scales its entry at `i` by `θ_i⁻¹`. -/
-theorem tMatrix_mulVec_apply (v : SimpleClasses C → k) (i : SimpleClasses C) :
+@[simp] theorem tMatrix_mulVec_apply (v : SimpleClasses C → k) (i : SimpleClasses C) :
     (tMatrix k C).mulVec v i = tMatrix k C i i * v i := by
   classical
   rw [tMatrix_eq_diagonal, Matrix.mulVec_diagonal, Matrix.diagonal_apply_eq]
@@ -459,6 +465,22 @@ theorem _root_.CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual
   rw [ei.sMatrix_eq_of_iso ej, leftTrace_braiding_comp_braiding_rightDual, ← sMatrix,
     sMatrix_comm]
 
+section TwistTrace
+
+variable [MonoidalPreadditive C] [MonoidalLinear k C]
+  [∀ i : SimpleClasses C, FiniteDimensional k (i.repr ⟶ i.repr)]
+
+/-- The twist of a simple object is a scalar multiple of the identity, and its trace is that
+scalar times the dimension: `Tr(θ_{Sᵢ}) = θ_i * d_i`. -/
+theorem endAlgEquivOfSimple_leftTrace_twist (i : SimpleClasses C) :
+    endAlgEquivOfSimple k (𝟙_ C)
+        (End.of (leftTrace ((balancedOfBraidedPivotal C).twist.hom.app i.repr))) =
+      thetaMatrix k C i i * simpleDim k C i := by
+  simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k), leftTrace_smul,
+    leftTrace_id, End.of_smul, map_smul, smul_eq_mul, simpleDim_def]
+
+end TwistTrace
+
 end Pivotal
 
 section Semisimple
@@ -486,5 +508,39 @@ omit [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
   i.dualReprIso.simpleDim_eq_of_iso_rightDual
 
 end Semisimple
+
+section Spherical
+
+variable {k : Type w} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C]
+  [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+
+/-- In a spherical semisimple category the twist is ribbon, so dual simple classes have equal
+twists: `θ_{i*} = θ_i`. -/
+theorem thetaMatrix_dual (i : SimpleClasses C) :
+    thetaMatrix k C i.dual i.dual = thetaMatrix k C i i := by
+  let := balancedOfBraidedPivotal C
+  have := ribbonCategory_of_sphericalCategory (C := C)
+    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  rw [i.dualReprIso.thetaMatrix_eq_of_iso, RibbonCategory.twist_rightDual]
+  simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
+    rightAdjointMate_smul, rightAdjointMate_id, End.of_smul, map_smul, End.of_id, map_one,
+    smul_eq_mul, mul_one]
+
+/-- In a spherical semisimple category the forward twist matrix commutes with charge
+conjugation. -/
+theorem commute_thetaMatrix_dualMatrix [Fintype (SimpleClasses C)] :
+    Commute (thetaMatrix k C) (dualMatrix k C) := by
+  classical
+  ext i j
+  rw [thetaMatrix_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal, ← thetaMatrix_apply_eq,
+    ← thetaMatrix_apply_eq]
+  by_cases h : i = j.dual
+  · rw [h, thetaMatrix_dual, mul_comm]
+  · rw [dualMatrix_apply_of_not_iso (h := fun e ↦ h ((SimpleClasses.eq_dual_iff j i).2 e)),
+      mul_zero, zero_mul]
+
+end Spherical
 
 end TauCeti
