@@ -54,6 +54,8 @@ this shows that a vector of `M` is invariant if its image `v ⊗ 1` is.
   for the fibre `M ⧸ (ker q) M` and the quotient of `H` by the Hopf ideal of the stabilizer.
 * `TauCeti.IsRelativeHopfModule.bijOn_fixedSubcomodule_of_isFiberProjection`: the projection to the
   fibre is a bijection from the invariants of `M` to the invariants of the stabilizer in the fibre.
+* `TauCeti.IsRelativeHopfModule.subsingleton_of_ker_smul_top_eq_top`: an equivariant module on a
+  closed orbit is zero if its fibre is zero.
 
 ## References
 
@@ -513,6 +515,23 @@ theorem inducedLift_mkQ_fiberKerSubcomodule_bijective [Module.Flat k H] (q : A �
       (fiberKerSubcomodule M (Bialgebra.Quotient.ker_mkBialgHom I).ge).mkQ) :=
   inducedLift_bijective_of_isFiberProjection (Bialgebra.Quotient.mkBialgHom_surjective _)
     (Bialgebra.Quotient.ker_mkBialgHom _) hM _ (isFiberProjection_mkQ_fiberKerSubcomodule _)
+
+/-- **An equivariant module on a closed orbit with zero fibre is zero.** Under the hypotheses of
+`TauCeti.IsRelativeHopfModule.inducedLift_bijective_of_isFiberProjection`, if `(ker q) M = M`, then
+`M = 0`. No finiteness of `M` is needed. -/
+theorem subsingleton_of_ker_smul_top_eq_top [Module.Flat k H] {q : A →ₐ[k] k}
+    [Module.FaithfullyFlat (orbitAlgHom H q).range H]
+    (hM : ∀ a, orbitAlgHom H q a = 0 → ∀ m : M, a • m = 0)
+    (h : RingHom.ker (q : A →+* k) • (⊤ : Submodule A M) = ⊤) : Subsingleton M := by
+  let I := (stabilizerHopfIdeal H q).toIdeal
+  let f : H →ₐc[k] H ⧸ I := Bialgebra.Quotient.mkBialgHom I
+  let := Comodule.Corestrict (M := M) f.toCoalgHom
+  let N := fiberKerSubcomodule M (Bialgebra.Quotient.ker_mkBialgHom I).ge
+  have : Subsingleton (M ⧸ N.toSubmodule) := by
+    rw [Submodule.Quotient.subsingleton_iff, fiberKerSubcomodule_toSubmodule, h,
+      Submodule.restrictScalars_top]
+  have : Subsingleton (Comodule.induced f.toCoalgHom (M ⧸ N.toSubmodule)) := inferInstance
+  exact (inducedLift_mkQ_fiberKerSubcomodule_bijective q hM).injective.subsingleton
 
 end Main
 

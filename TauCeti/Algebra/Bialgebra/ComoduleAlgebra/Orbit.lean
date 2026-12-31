@@ -29,6 +29,8 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply`: the orbit map is a matrix coefficient.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
+* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_ker`: a function that vanishes on the orbit vanishes
+  at the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
   universal point takes the orbit map back to the given point.
@@ -84,6 +86,14 @@ theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
   ext a
   rw [AlgHom.comp_apply, orbitAlgHom_apply, Bialgebra.counitAlgHom_apply,
     Comodule.counit_matrixCoefficient, AlgHom.toLinearMap_apply]
+
+/-- A function on `Spec A` that vanishes on the orbit of `q` vanishes at `q`. -/
+theorem ker_orbitAlgHom_le_ker (q : A →ₐ[R] R) :
+    RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (q : A →+* R) := fun a ha ↦ by
+  have ha' : orbitAlgHom H q a = 0 := RingHom.mem_ker.mp ha
+  have h := DFunLike.congr_fun (counitAlgHom_comp_orbitAlgHom (H := H) q) a
+  rw [AlgHom.comp_apply, ha', map_zero] at h
+  exact RingHom.mem_ker.mpr h.symm
 
 /-- **The orbit map is equivariant** for right translation on `H`. -/
 theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :

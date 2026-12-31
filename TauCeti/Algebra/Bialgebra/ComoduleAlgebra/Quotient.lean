@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
+import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -33,6 +35,10 @@ kernel, then `q a` is invariant if and only if `a * f` is
 `C` and surjective `q`, the invariant multiples of `f` form a finitely generated ideal of the
 invariants of `A` if the invariants of `C` are finite over those of `A`
 (`TauCeti.ComoduleAlgebra.fg_comap_span_singleton_of_finite`).
+
+If `H` is a commutative Hopf algebra and `A` is commutative, then an idempotent that generates a
+stable ideal is invariant (`TauCeti.ComoduleAlgebra.mem_coinvariants_of_isIdempotentElem`). Flatness
+of `H` is not needed for this.
 -/
 
 public section
@@ -218,5 +224,54 @@ theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A
     (Ideal.subset_span (Finset.mem_image_of_mem _ c.property))
 
 end Annihilator
+
+section Idempotent
+
+/-- **An idempotent that generates a stable ideal is invariant.** Let the affine group scheme
+`Spec H` act on `Spec A`, and let `e` be an idempotent of `A` such that the ideal `(e)` is stable
+under the coaction. Then `e` is a coinvariant. Geometrically, an open and closed subscheme that the
+action maps into itself has an invariant indicator function. -/
+theorem mem_coinvariants_of_isIdempotentElem {R H A : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] {e : A}
+    (he : IsIdempotentElem e)
+    (h : Comodule.coact (R := R) (C := H) e ∈
+      (Ideal.span {e}).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
+    e ∈ coinvariants R H A := by
+  -- The shear `θ`, `h ⊗ a ↦ (1 ⊗ h) * coact a`, is an algebra isomorphism that takes `1 ⊗ e` to
+  -- `coact e`.
+  let θ : H ⊗[R] A →ₐ[R] A ⊗[R] H := Algebra.TensorProduct.lift
+    Algebra.TensorProduct.includeRight (coactAlgHom R H A) fun _ _ ↦ .all _ _
+  have hθ (t : H ⊗[R] A) : θ t = Comodule.mulCoactEquiv R H A t := by
+    rw [Comodule.mulCoactEquiv_apply]
+    induction t with
+    | add t t' ht ht' => simp only [map_add, ht, ht']
+    | tmul h a =>
+      simp only [θ, Algebra.TensorProduct.lift_tmul, coactAlgHom_apply, Comodule.mulCoact_tmul]
+      induction Comodule.coact (R := R) (C := H) a with
+      | add x y hx hy => simp only [mul_add, map_add, hx, hy]
+      | tmul b c => simp
+  have hx : (e ⊗ₜ 1) * Comodule.coact (R := R) (C := H) e = Comodule.coact e := by
+    rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton'] at h
+    obtain ⟨c, hc⟩ := h
+    rw [← hc]
+    simp only [AlgHom.coe_toRingHom, Algebra.TensorProduct.includeLeft_apply]
+    rw [mul_comm c, ← mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, he.eq, one_mul]
+  -- `z = ∑ S(e₁) ⊗ e₀` is the preimage of `e ⊗ 1` under `θ`. It is a multiple of `1 ⊗ e`. So
+  -- `e ⊗ 1` is a multiple of `coact e`, and conversely by `hx`.
+  let z := (Comodule.mulCoactEquiv R H A).symm (e ⊗ₜ 1)
+  have hz : (1 ⊗ₜ e) * z = z := by
+    have h (t : A ⊗[R] H) : Comodule.antipodeShear R H A (((e ⊗ₜ 1) * t) ⊗ₜ 1) =
+        (1 ⊗ₜ e) * Comodule.antipodeShear R H A (t ⊗ₜ 1) := by
+      induction t with
+      | add t t' ht ht' => simp only [mul_add, map_add, TensorProduct.add_tmul, ht, ht']
+      | tmul a c => simp
+    simp only [z]
+    rw [Comodule.mulCoactEquiv_symm_tmul, ← h, hx]
+  have hθz : θ z = e ⊗ₜ 1 := by rw [hθ, LinearEquiv.apply_symm_apply]
+  have hθe : θ (1 ⊗ₜ e) = Comodule.coact (R := R) (C := H) e := by
+    simp [θ, ← Algebra.TensorProduct.one_def]
+  rw [mem_coinvariants, ← hx, mul_comm, ← hθe, ← hθz, ← map_mul, hz]
+
+end Idempotent
 
 end TauCeti.ComoduleAlgebra

@@ -10,12 +10,16 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
+public import Mathlib.RingTheory.Smooth.Basic
+import Mathlib.AlgebraicGeometry.Group.Smooth
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -36,6 +40,8 @@ an algebra map `q : A → R`. This file describes the orbit of `x` by the orbit 
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`: over a field, if the orbit is closed,
   `H` and `A` are of finite type, and `H` is geometrically reduced, then `H` is faithfully flat over
   the image of the orbit map.
+* `TauCeti.ComoduleAlgebra.smooth_range_orbitAlgHom`: in this situation the image of the orbit map
+  is smooth over the field.
 
 ## References
 
@@ -135,5 +141,36 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
     rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq, algSpec_map_left_ofAlgHom]
   rw [Category.assoc, ht, ← Spec.map_comp]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hS
+
+/-- **Closed orbits are smooth, on coordinate rings.** Let `G = Spec H` be a geometrically reduced
+affine group of finite type over a field `k`, and let `X = Spec A` be of finite type. If `H` is
+faithfully flat over the image of the orbit map `A → H` of a rational point, then this image is
+smooth over `k`. If the orbit is closed, the hypothesis is
+`TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`, and the image is the coordinate ring of
+the orbit. -/
+theorem smooth_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+    [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [Algebra.FiniteType k H]
+    [Algebra.FiniteType k A] [Algebra.IsGeometricallyReduced k H] (q : A →ₐ[k] k)
+    [Module.FaithfullyFlat (orbitAlgHom H q).range H] :
+    Algebra.Smooth k (orbitAlgHom H q).range := by
+  let D := (orbitAlgHom H q).range
+  have : Algebra.FiniteType k D :=
+    .of_surjective (orbitAlgHom H q).rangeRestrict (orbitAlgHom H q).rangeRestrict_surjective
+  -- The group scheme `Spec H` is smooth, and smoothness descends along `Spec H ⟶ Spec D`.
+  -- By definition `𝐆[k, H]` is the scheme `Spec H` over `Spec k`.
+  let : GrpObj (Over.mk (Spec.algebraMap k H)) := (inferInstance : GrpObj 𝐆[k, H])
+  have hH : LocallyOfFiniteType (Spec.algebraMap k H) :=
+    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+  have hD : LocallyOfFinitePresentation (Spec.algebraMap k D) :=
+    HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr
+      (Algebra.FinitePresentation.of_finiteType.mp inferInstance))
+  have hsm : Smooth (Spec.algebraMap k H) := smooth_of_grpObj _
+  have hf := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap D H))).mpr
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
+  have : Flat (Spec.algebraMap D H) := hf.1
+  have : Surjective (Spec.algebraMap D H) := hf.2
+  rw [← Spec.algebraMap_comp_algebraMap k D H] at hsm
+  have h := Smooth.of_comp_surjective (Spec.algebraMap D H) (Spec.algebraMap k D)
+  exact RingHom.smooth_algebraMap.mp (HasRingHomProperty.Spec_iff.mp h)
 
 end TauCeti.ComoduleAlgebra

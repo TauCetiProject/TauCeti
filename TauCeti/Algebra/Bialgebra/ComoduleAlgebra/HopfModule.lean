@@ -49,6 +49,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 * `TauCeti.IsRelativeHopfModule`: an `A`-module with a compatible right `H`-comodule structure.
 * `TauCeti.IsRelativeHopfModule.tensorSMul`: the action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'`, with
   `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`.
+* `TauCeti.IsRelativeHopfModule.smulHom`: the action of a coinvariant of `A`, as a morphism of
+  comodules.
 * `TauCeti.IsRelativeHopfModule.galoisMap`: the Galois map `A ⊗[B] N → N ⊗[R] H`.
 * `TauCeti.IsRelativeHopfModule.coinvariants`: the `B`-submodule `N^{co H}`.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv`: the descent isomorphism
@@ -58,6 +60,9 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 * `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
   comodule is a relative Hopf module.
+* `TauCeti.IsRelativeHopfModule.of_surjective`, `TauCeti.IsRelativeHopfModule.of_injective`: a
+  comodule with an action of `A` is a relative Hopf module if it is the target of an equivariant
+  surjection from one, or the source of an equivariant injection into one.
 * `TauCeti.IsRelativeHopfModule.of_coact_algebraMap`: a comodule algebra `B` over `A` is a relative
   Hopf module over `A` if `algebraMap A B` commutes with the coactions.
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars
@@ -198,6 +203,25 @@ theorem of_surjective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [I
     | add s t hs ht => simp only [map_add, hs, ht]
     | tmul y l => simp
 
+/-- An `A`-module with a comodule structure is a relative Hopf module if an `A`-linear map from it
+to a relative Hopf module commutes with the coactions and is injective after the tensor product with
+`H`. If `H` is flat, it is enough that the map is injective. -/
+theorem of_injective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [Comodule R H P] (f : P →ₗ[A] N)
+    (hf : Function.Injective ((f.restrictScalars R).rTensor H))
+    (hc : ∀ x, Comodule.coact (R := R) (C := H) (f x) =
+      (f.restrictScalars R).rTensor H (Comodule.coact x)) :
+    IsRelativeHopfModule R H A P := by
+  refine ⟨fun a p ↦ hf ?_⟩
+  rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul, ← hc, map_smul,
+    coact_smul_eq_tensorSMul, hc]
+  induction Comodule.coact (R := R) (C := H) a with
+  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
+  | tmul b h =>
+    induction Comodule.coact (R := R) (C := H) p with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul y l => simp
+
 /-- **An equivariant algebra map gives a relative Hopf module.** Let the comodule algebra `B` be an
 algebra over the comodule algebra `A`. If `algebraMap A B` commutes with the coactions, then `B` is
 a relative Hopf module over `A`. -/
@@ -253,6 +277,27 @@ theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinv
   rw [coact_smul_eq_tensorSMul, ComoduleAlgebra.mem_coinvariants.1 ha,
     ← mul_one (a ⊗ₜ[R] (1 : H)), TensorProduct.map₂_lsmul_mul_tmul_one_mul,
     TensorProduct.map₂_lsmul_mul_one]
+
+variable (N) in
+/-- The action of a coinvariant of `A` on a relative Hopf module, as a morphism of comodules. For
+`N = A` it is `TauCeti.ComoduleAlgebra.mulLeftHom`. -/
+noncomputable def smulHom {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A) :
+    Comodule.Hom R H N N where
+  toLinearMap := Algebra.lsmul R R N a
+  map_coact := LinearMap.ext fun n ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Algebra.lsmul_coe,
+      coact_smul_of_mem_coinvariants ha]
+    exact (TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor a _).symm
+
+@[simp]
+theorem smulHom_toLinearMap {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A) :
+    (smulHom N ha).toLinearMap = Algebra.lsmul R R N a :=
+  (rfl)
+
+@[simp]
+theorem smulHom_apply {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A) (n : N) :
+    smulHom N ha n = a • n :=
+  (rfl)
 
 variable [CommSemiring B] [Algebra R B] [Algebra B A]
   [Module B N] [IsScalarTower B A N] [IsScalarTower R B N]
