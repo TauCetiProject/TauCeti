@@ -134,13 +134,8 @@ theorem smoothRightTranslate (hf : IsClassicalAutomorphicForm Δ K height f) (h 
     (a : G) (ha : HasModerateGrowth H' fun x ↦ height (x * a)) :
     IsClassicalAutomorphicForm Δ (MulAut.conj a • K) H' (smoothRightTranslate I G a f) where
   left := smoothRightTranslate_mem_smoothLeftInvariant hf.left a
-  compactFinite := by
-    let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
-    have := (Representation.isGFinite_iff _ f).mp (hf.compactFinite.comp e.toMonoidHom)
-    refine .of_apply_eq (TauCeti.smoothRightTranslate I G a)
-      (u := fun k ↦ ((TauCeti.smoothRightTranslate I G).comp K.subtype).comp e.toMonoidHom k f)
-      fun k ↦ ContMDiffMap.ext fun x ↦ ?_
-    simp [e, Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+  compactFinite := hf.compactFinite.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj a) K).symm
+    fun k ↦ by simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
   centerFinite := Lie.isCenterFinite_smoothRightTranslate hf.centerFinite a
   growth := (hf.growth.comp (φ := fun x ↦ x * a) ha h).of_norm_le fun x ↦ by simp
 

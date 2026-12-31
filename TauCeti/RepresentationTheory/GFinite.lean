@@ -51,6 +51,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   the `G`-finite vectors are closed under the linear operations.
 * `Representation.IsGFinite.apply` and `Representation.apply_mem_gFiniteSubmodule`: the `G`-finite
   vectors are invariant under the representation.
+* `Representation.IsGFinite.apply_of_mul_eq`: if `v` is finite under a subgroup `K`, then `ρ a v` is
+  finite under `a K a⁻¹`, stated for any two homomorphisms that `a` conjugates into each other.
 * `Representation.IsGFinite.map` and `Representation.map_gFiniteSubmodule_le`: intertwining maps
   preserve `G`-finiteness.
 * `Representation.IsGFinite.of_injective`: injective intertwining maps reflect `G`-finiteness.
@@ -222,6 +224,18 @@ theorem IsGFinite.of_apply_eq {M : Type*} [AddCommGroup M] [Module k M] (f : M �
     rw [← Set.range_comp]
     exact congrArg Set.range (funext h), Submodule.span_image]
   infer_instance
+
+/-- If `ψ b * a = a * φ (e b)` for all `b`, then `ρ a` carries the vectors that are finite under `φ`
+to vectors that are finite under `ψ`. For the inclusions of a subgroup `K` and of its conjugate
+`a K a⁻¹`: if `v` is `K`-finite, then `ρ a v` is finite under `a K a⁻¹`. -/
+theorem IsGFinite.apply_of_mul_eq {A B : Type*} [Monoid A] [Monoid B] {φ : A →* G} {ψ : B →* G}
+    {v : V} (hv : IsGFinite (ρ.comp φ) v) {a : G} (e : B → A)
+    (h : ∀ b, ψ b * a = a * φ (e b)) : IsGFinite (ρ.comp ψ) (ρ a v) := by
+  rw [isGFinite_iff] at hv
+  refine .of_forall_apply_mem
+    (W := (Submodule.span k (Set.range fun x ↦ ρ.comp φ x v)).map (ρ a)) fun b ↦
+      ⟨ρ.comp φ (e b) v, Submodule.subset_span ⟨e b, rfl⟩, ?_⟩
+  simp only [MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul, h]
 
 /-- An intertwining map carries `G`-finite vectors to `G`-finite vectors. -/
 theorem IsGFinite.map (f : IntertwiningMap ρ σ) {v : V} (hv : ρ.IsGFinite v) :
