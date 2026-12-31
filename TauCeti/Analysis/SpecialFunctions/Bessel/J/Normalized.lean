@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
@@ -152,3 +153,19 @@ theorem besselJNormalized_one_half {z : ℂ} (hz : z ≠ 0) :
   exact mul_right_cancel₀ I_ne_zero (by linear_combination h)
 
 end TauCeti
+
+namespace Complex
+
+/-- The normalized Bessel function is nonzero on the imaginary axis, for real `ν > -1`. -/
+theorem besselJNormalized_ofReal_mul_I_ne_zero {ν : ℝ} (hν : -1 < ν) (y : ℝ) :
+    TauCeti.besselJNormalized ν (y * I) ≠ 0 := by
+  have hν1 : 0 < ν + 1 := by linarith
+  have h := regularizedHGFun_zero_singleton_ofReal_re_pos hν1 (sq_nonneg (y / 2))
+  have hcast : -((y : ℂ) * I / 2) ^ 2 = ((y / 2) ^ 2 : ℝ) := by
+    push_cast
+    linear_combination -(y : ℂ) ^ 2 / 4 * I_sq
+  rw [TauCeti.besselJNormalized_def, hcast, ← ofReal_one, ← ofReal_add]
+  refine mul_ne_zero (Gamma_ne_zero_of_re_pos (by simpa using hν1)) fun h0 ↦ h.ne' ?_
+  rw [h0, zero_re]
+
+end Complex

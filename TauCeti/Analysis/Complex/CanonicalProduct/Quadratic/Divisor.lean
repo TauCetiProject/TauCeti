@@ -11,23 +11,24 @@ import TauCeti.Analysis.Complex.CanonicalProduct.Quadratic.Basic
 /-!
 # Paired quadratic divisor products
 
-When the divisor of `f` is even, pairing opposite points `±ρ` collapses the genus-one product
+Throughout, assume the inverse squares of the zero norms are summable with multiplicities.
+When opposite points have equal zero multiplicities, pairing them collapses the genus-one product
 `TauCeti.divisorProductOne f z` into a product of the factors `1 - z ^ 2 / ρ ^ 2` over any family
 that represents each pair once (`TauCeti.hasProd_divisorProductOne_of_neg_eq`).
 
 When an even entire function `g` has all its zeros on the imaginary axis, this gives the paired
 quadratic factors `1 + z ^ 2 / (Im ρ) ^ 2` over the upper half-plane
-(`TauCeti.hasProd_divisorProductOne_im_pos`). Their product can be flattened into
-a `0`-padded `ℕ`-indexed sequence (`TauCeti.exists_paired_seq_divisorProductOne`).
+(`Differentiable.hasProd_divisorProductOne_im_pos`). Their product can be flattened into
+a `0`-padded `ℕ`-indexed sequence (`Differentiable.exists_paired_seq_divisorProductOne`).
 
 ## Main results
 
 * `TauCeti.hasProd_divisorProductOne_of_neg_eq`: `divisorProductOne f z` as the product of the
-  factors `1 - z ^ 2 / a i ^ 2` with multiplicity, for a function `f` with even divisor.
-* `TauCeti.hasProd_divisorProductOne_im_pos`: `divisorProductOne g z` as a product over
+  factors `1 - z ^ 2 / a i ^ 2` when opposite zeros have equal multiplicities.
+* `Differentiable.hasProd_divisorProductOne_im_pos`: `divisorProductOne g z` as a product over
   `{ρ ∈ d.support | 0 < ρ.im}`.
-* `TauCeti.exists_paired_seq_divisorProductOne`: represents `divisorProductOne g` by a nonnegative
-  sequence `γ : ℕ → ℝ` with `Summable (fun n ↦ (γ n)⁻¹ ^ 2)`.
+* `Differentiable.exists_paired_seq_divisorProductOne`: represents `divisorProductOne g` by a
+  nonnegative sequence `γ : ℕ → ℝ` with `Summable (fun n ↦ (γ n)⁻¹ ^ 2)`.
 
 ## References
 
@@ -42,22 +43,24 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- **Pairing opposite zeros.** If the divisor of `f` is even and the squares `a i ^ 2` are distinct
-and include the square of every nonzero point of the divisor's support, then the genus-one product
-of `f` is the product of the factors `1 - z ^ 2 / a i ^ 2`, each to the multiplicity of `a i`. The
-family `a` may contain `0` and points outside the support: their factors are `1`. -/
+/-- **Pairing opposite zeros.** Assume the inverse squares of the zero norms are summable
+with multiplicities and opposite points have equal zero multiplicities. If the squares `a i ^ 2`
+are distinct and include the square of every nonzero point of positive divisor, the genus-one
+product of `f` is the product of `1 - z ^ 2 / a i ^ 2` with multiplicities. Points of nonpositive
+divisor and the origin contribute factors of `1`. -/
 theorem hasProd_divisorProductOne_of_neg_eq {ι : Type*} {f : ℂ → ℂ}
-    (hneg : ∀ ρ, MeromorphicOn.divisor f Set.univ (-ρ) = MeromorphicOn.divisor f Set.univ ρ)
+    (hneg : ∀ ρ, (MeromorphicOn.divisor f Set.univ (-ρ)).toNat =
+      (MeromorphicOn.divisor f Set.univ ρ).toNat)
     (hsum : Summable (fun ρ : (MeromorphicOn.divisor f Set.univ).support ↦
       ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * ‖(ρ : ℂ)⁻¹‖ ^ 2))
     {a : ι → ℂ} (ha : Function.Injective fun i ↦ a i ^ 2)
-    (hmem : ∀ ρ ∈ (MeromorphicOn.divisor f Set.univ).support, ρ ≠ 0 → ∃ i, a i ^ 2 = ρ ^ 2)
+    (hmem : ∀ ρ, 0 < MeromorphicOn.divisor f Set.univ ρ → ρ ≠ 0 → ∃ i, a i ^ 2 = ρ ^ 2)
     (z : ℂ) :
     HasProd (fun i ↦ (1 - z ^ 2 / a i ^ 2) ^ (MeromorphicOn.divisor f Set.univ (a i)).toNat)
       (divisorProductOne f z) := by
   have hprod := hasProd_divisorProductOne hsum z
   generalize MeromorphicOn.divisor f Set.univ = d at hneg hmem hprod
-  have hd {u v : ℂ} (h : u ^ 2 = v ^ 2) : d u = d v := by
+  have hd {u v : ℂ} (h : u ^ 2 = v ^ 2) : (d u).toNat = (d v).toNat := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with rfl | rfl
     exacts [rfl, hneg v]
   have hsqrt (c : ℂ) : ∃ r : ℂ, r ^ 2 = c := ⟨_, cpow_nat_inv_pow c two_ne_zero⟩
@@ -85,17 +88,25 @@ theorem hasProd_divisorProductOne_of_neg_eq {ι : Type*} {f : ℂ → ℂ}
   · -- A square `c` outside the family is `0` or the square of a point of multiplicity zero.
     rcases eq_or_ne c 0 with rfl | hc0
     · simp
-    · have hdr : d (r c) = 0 := by
+    · have hdr : (d (r c)).toNat = 0 := by
+        apply Int.toNat_eq_zero.mpr
         by_contra hne
-        obtain ⟨i, hi⟩ := hmem (r c) hne fun h0 ↦
+        obtain ⟨i, hi⟩ := hmem (r c) (lt_of_not_ge hne) fun h0 ↦
           hc0 (by rw [← hr c, h0, zero_pow two_ne_zero])
         exact hc ⟨i, hi.trans (hr c)⟩
       simp [hdr]
   · simp only [Function.comp_apply, hd (hr (a i ^ 2))]
 
+end TauCeti
+
+open TauCeti
+
+namespace Differentiable
+
 /-- Grouping each upper-half-plane zero `ρ` (`Im ρ > 0`) of an even entire function `g` with `-ρ`
 exhibits `divisorProductOne g z` as a convergent product over `{ρ ∈ d.support | 0 < ρ.im}`, when all
-zeros of `g` are on the imaginary axis. -/
+zeros of `g` are on the imaginary axis and the inverse squares of their norms are summable
+with multiplicities. -/
 theorem hasProd_divisorProductOne_im_pos {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (heven : g.Even) (hzeros : ∀ z : ℂ, g z = 0 → z.re = 0)
     (hsum : Summable (fun ρ : (MeromorphicOn.divisor g Set.univ).support ↦
@@ -111,14 +122,15 @@ theorem hasProd_divisorProductOne_im_pos {g : ℂ → ℂ} (hg : Differentiable 
   have hsq {ρ : ℂ} (hρ : ρ.re = 0) : ρ ^ 2 = -(ρ.im : ℂ) ^ 2 := by
     have him : ρ = (ρ.im : ℂ) * I := by simpa [hρ] using (re_add_im ρ).symm
     conv_lhs => rw [him, mul_pow, I_sq, mul_neg_one]
-  refine (hasProd_divisorProductOne_of_neg_eq hneg hsum
+  refine (hasProd_divisorProductOne_of_neg_eq (fun ρ ↦ congrArg Int.toNat (hneg ρ)) hsum
     (a := fun ρ : {ρ : ℂ | ρ ∈ (MeromorphicOn.divisor g Set.univ).support ∧ 0 < ρ.im} ↦ ρ.val)
     (fun ρ σ h ↦ ?_) (fun ρ hρ hρ0 ↦ ?_) z).congr_fun fun ρ ↦ ?_
   · refine Subtype.ext ((sq_eq_sq_iff_eq_or_eq_neg.1 h).resolve_right fun hσ ↦ ?_)
     have him := congrArg im hσ
     rw [neg_im] at him
     linarith [ρ.property.2, σ.property.2]
-  · have him : ρ.im ≠ 0 := fun h ↦ hρ0 (Complex.ext (hsupp_re hρ) h)
+  · have hρ : ρ ∈ (MeromorphicOn.divisor g Set.univ).support := hρ.ne'
+    have him : ρ.im ≠ 0 := fun h ↦ hρ0 (Complex.ext (hsupp_re hρ) h)
     rcases him.lt_or_gt with h | h
     · exact ⟨⟨-ρ, by simpa only [Function.mem_support, hneg] using hρ, by simpa using h⟩,
         neg_sq ρ⟩
@@ -153,4 +165,4 @@ theorem exists_paired_seq_divisorProductOne {g : ℂ → ℂ} (hg : Differentiab
     exists_nat_seq_tprod_one_add_div_sq (fun ρ : Spos ↦ ρ.property.2) hSpos_sum
   exact ⟨γ, hγ_nonneg, hγ_sum, fun z ↦ (hprod_pos z).tprod_eq.symm.trans (hγ_prod z)⟩
 
-end TauCeti
+end Differentiable

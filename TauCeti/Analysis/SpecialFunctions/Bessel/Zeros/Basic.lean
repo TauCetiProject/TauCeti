@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Real.PositiveZero
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Real
 import TauCeti.Analysis.Analytic.IsolatedZeros
@@ -12,6 +13,7 @@ import TauCeti.Analysis.ODE.Sturm
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.ContinuedFraction
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The positive zeros of the Bessel function `J_ν`
@@ -102,6 +104,21 @@ theorem finite_setOf_norm_le_and_besselJ_eq_zero (ν : ℂ) (R : ℝ) :
   have hJ := hz.2
   rw [besselJ_eq_cpow_mul_besselJEntire] at hJ
   exact (mul_eq_zero.1 hJ).resolve_left (by simp [cpow_eq_zero_iff, hz₀])
+
+open MeasureTheory in
+/-- For `z ≠ 0`, the integral `∫₀¹ t |J_ν(zt)|² dt` is positive when it converges. -/
+theorem integral_mul_norm_besselJ_sq_pos {ν z : ℂ} (hz : z ≠ 0)
+    (hi : IntervalIntegrable (fun t : ℝ ↦ t * ‖besselJ ν (z * t)‖ ^ 2) volume 0 1) :
+    0 < ∫ t in (0 : ℝ)..1, t * ‖besselJ ν (z * t)‖ ^ 2 := by
+  -- The integrand vanishes at finitely many points of `(0, 1)` only.
+  have hfin : {t : ℝ | t ∈ Ioo 0 1 ∧ besselJ ν (z * t) = 0}.Finite := by
+    refine ((finite_setOf_norm_le_and_besselJ_eq_zero ν ‖z‖).preimage
+      ((mul_right_injective₀ hz).comp ofReal_injective).injOn).subset fun t ht ↦ ⟨?_, ht.2⟩
+    rw [Function.comp_apply, norm_mul, norm_real, Real.norm_of_nonneg ht.1.1.le]
+    exact mul_le_of_le_one_right (norm_nonneg z) ht.1.2.le
+  apply TauCeti.intervalIntegral.integral_pos_of_ae_pos (by simp [Real.volume_Ioo]) hi
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hfin.countable.ae_notMem _] with t ht hn
+  exact mul_pos ht.1 (pow_pos (norm_pos_iff.mpr fun h ↦ hn ⟨ht, h⟩) 2)
 
 end Complex
 

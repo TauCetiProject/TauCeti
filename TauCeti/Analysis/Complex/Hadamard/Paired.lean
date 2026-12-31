@@ -108,7 +108,7 @@ theorem pairedHadamard_factorization
     (fun z ↦ by simpa only [smul_eq_mul] using hparity z)
     hg_diff.continuous.continuousAt hg0
   have hg_zeros (z : ℂ) (hgz : g z = 0) : z.re = 0 := hzeros z (by rw [hfg z, hgz, mul_zero])
-  obtain ⟨γ, hγ_nonneg, hγ_sum, hdiv_eq⟩ := exists_paired_seq_divisorProductOne hg_diff hg_even
+  obtain ⟨γ, hγ_nonneg, hγ_sum, hdiv_eq⟩ := hg_diff.exists_paired_seq_divisorProductOne hg_even
     hg_zeros (hg_ord.summable_divisor_toNat_mul_norm_inv_sq hg_diff (by norm_num))
   have hf_eq_g0 (z : ℂ) :
       f z = g 0 * z ^ m * ∏' n : ℕ, (1 + z ^ 2 / (γ n : ℂ) ^ 2) := by

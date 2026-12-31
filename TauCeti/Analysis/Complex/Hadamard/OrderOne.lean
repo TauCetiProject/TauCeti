@@ -357,8 +357,8 @@ theorem OrderLE.eq_mul_cexp_logDeriv_mul_divisorProductOne (h : OrderLE f 1)
   obtain ⟨a, ha, hfa⟩ := h.exists_eq_cexp_mul_divisorProductOne hf hf0
   rw [hfa z, exp_add, ha]
 
-/-- **Hadamard factorization of an even function of order at most one**: there is no exponential
-factor, `f z = f 0 * divisorProductOne f z`. -/
+/-- **Hadamard factorization of an even entire function of order at most one**.
+If `f 0 ≠ 0`, there is no exponential factor and `f z = f 0 * divisorProductOne f z`. -/
 theorem OrderLE.eq_mul_divisorProductOne_of_even (h : OrderLE f 1) (hf : Differentiable ℂ f)
     (hf0 : f 0 ≠ 0) (heven : f.Even) (z : ℂ) : f z = f 0 * divisorProductOne f z := by
   simpa [logDeriv_apply, heven.deriv_zero] using
