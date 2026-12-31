@@ -933,6 +933,26 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
 
+/-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
+reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
+theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}
+    (hx : x ∈ weightSpace D q M mu) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
+        (D.pairing mu (D.coroot i)).toNat • x =
+      (q ^ D.symmetrizer i) ^ (D.pairing mu (D.coroot i)).toNat •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+          (D.pairing mu (D.coroot i)).toNat • x := by
+  rcases le_total (D.pairing mu (D.coroot i)) 0 with h | h
+  · simp [Int.toNat_of_nonpos h]
+  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le h
+  rw [quantumDividedPower_normalizedF_smul i hx, hp, Int.toNat_natCast, zpow_natCast]
+  congr 1
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
+  · rcases p with _ | _ | p <;> simp [h0]
+  · rw [inv_pow, inv_mul_eq_iff_eq_mul₀ (pow_ne_zero _ h0), ← pow_mul, ← pow_add]
+    congr 1
+    cases p <;> simp; ring
+
 /-- `fᵢ^(n)` maps `M_λ` into `M_(λ - nαᵢ)`. -/
 theorem quantumDividedPower_normalizedF_smul_mem_weightSpace {w : M}
     (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
@@ -978,26 +998,6 @@ theorem normalizedE_smul_quantumDividedPower_normalizedF_succ_smul {w : M}
     D.pairing_sub_nsmul_root_coroot_self, smul_smul, smul_smul, smul_smul, Nat.add_sub_cancel,
     inv_pow_mul_zpow_pow_succ, zpow_neg, mul_right_comm,
     mul_inv_cancel_right₀ (zpow_ne_zero _ hq), mul_comm]
-
-/-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
-reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
-theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}
-    (hx : x ∈ weightSpace D q M mu) :
-    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
-        (D.pairing mu (D.coroot i)).toNat • x =
-      (q ^ D.symmetrizer i) ^ (D.pairing mu (D.coroot i)).toNat •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
-          (D.pairing mu (D.coroot i)).toNat • x := by
-  rcases le_total (D.pairing mu (D.coroot i)) 0 with h | h
-  · simp [Int.toNat_of_nonpos h]
-  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le h
-  rw [quantumDividedPower_normalizedF_smul i hx, hp, Int.toNat_natCast, zpow_natCast]
-  congr 1
-  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
-  · rcases p with _ | _ | p <;> simp [h0]
-  · rw [inv_pow, inv_mul_eq_iff_eq_mul₀ (pow_ne_zero _ h0), ← pow_mul, ← pow_add]
-    congr 1
-    cases p <;> simp; ring
 
 /-- On a weight vector, a word in the divided powers of the `fᵢ` agrees with the same word in the
 divided powers of the `Fᵢ` up to a power of `q`. -/
