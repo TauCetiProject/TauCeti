@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
@@ -54,6 +55,8 @@ For diagonalizable groups with finitely generated character group:
   `D(X)` if `r` is at most the rank of `X`.
 * `TauCeti.splitRank_monoidAlgebra`: over a nontrivial commutative ring, the split rank of `D(X)` is
   the rank of `X`. In particular, the split rank of `𝔾ₘ^r` is `r`.
+* `TauCeti.splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le`: a closed
+  immersion of split tori is an isomorphism if the ranks allow it.
 
 For affine groups of finite type, over a nontrivial commutative ring:
 
@@ -167,6 +170,33 @@ theorem splitRank_monoidAlgebra (k X : Type*) [CommRing k] [Nontrivial k] [CommG
   rw [splitRank_def]
   exact le_antisymm (csSup_le' hub)
     (le_csSup ⟨_, hub⟩ (MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k le_rfl))
+
+open CategoryTheory in
+/-- A closed immersion `S' → S` of split tori, on coordinates a surjection, is an isomorphism if the
+split rank of `S` is at most that of `S'`. The base is an arbitrary commutative ring. -/
+theorem splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le {k : Type u}
+    [CommRing k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : splitTorusCommHopfAlgProperty k H)
+    (hK : splitTorusCommHopfAlgProperty k K) {φ : H.obj →ₐc[k] K.obj}
+    (hφ : Function.Surjective φ) (hr : splitRank k H.obj ≤ splitRank k K.obj) :
+    Function.Injective φ := by
+  obtain ⟨m, ⟨a⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hH
+  obtain ⟨n, ⟨b⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hK
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k H.obj
+    exact Function.injective_of_subsingleton _
+  let a' : MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin m))) ≃ₐc[k] H.obj :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso a)
+  let b' : K.obj ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin n))) :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso b).symm
+  rw [← a'.splitRank_congr, b'.splitRank_congr, splitRank_monoidAlgebra,
+    splitRank_monoidAlgebra] at hr
+  have : Module.Free ℤ (Additive (SplitTorus.characterGroup (ULift.{u} (Fin m)))) :=
+    .of_equiv (AddEquiv.additiveMultiplicative (ULift.{u} (Fin m) →₀ ℤ)).symm.toIntLinearEquiv
+  have h := MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le
+    (f := b'.toBialgHom.comp (φ.comp a'.toBialgHom))
+    (b'.surjective.comp (hφ.comp a'.surjective)) hr
+  exact (Function.Injective.of_comp_iff b'.injective _).1
+    ((Function.Injective.of_comp_iff' _ a'.bijective).1 h)
 
 section Ring
 
