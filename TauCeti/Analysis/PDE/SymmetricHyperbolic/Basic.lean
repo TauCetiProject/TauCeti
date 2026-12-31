@@ -144,14 +144,16 @@ theorem continuous_matDx
   simp
 
 /-- The time derivative of a constant multiple of a matrix coefficient. -/
-theorem matDt_const_smul (c : ℝ) (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
+@[simp] theorem matDt_const_smul (c : ℝ)
+    (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     matDt (fun t x ↦ c • M t x) t x = c • matDt M t x := by
   ext a b
   simp only [matDt_apply, Matrix.smul_apply, smul_eq_mul, deriv_const_mul_field]
 
 /-- The spatial derivatives of a constant multiple of a matrix coefficient. -/
-theorem matDx_const_smul (c : ℝ) (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
+@[simp] theorem matDx_const_smul (c : ℝ)
+    (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
     (j : Fin n) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     matDx (fun t x ↦ c • M t x) j t x = c • matDx M j t x := by
   ext a b

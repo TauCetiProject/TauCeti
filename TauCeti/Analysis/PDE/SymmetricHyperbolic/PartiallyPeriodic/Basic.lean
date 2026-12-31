@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Matrix
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Linear symmetric hyperbolic operators on curves in partially periodic Sobolev spaces
@@ -31,6 +32,8 @@ the curve in `L²_Λ`, and the `∂ⱼW` are weak derivatives. This differs from
 
 * `LinearSystem.hasBoundedPeriodicCoeffs_const`: constant coefficients satisfy these conditions.
 * `LinearSystem.HasBoundedPeriodicCoeffs.toField_sobolevApply_ae_eq`: the values of `L W`.
+* `isSobolevCurve_const`, `LinearSystem.sobolevSource_zero`: constant curves belong to the class,
+  and `L 0 = 0`.
 * `IsSobolevCurve.congr`, `sobolevTimeDeriv_congr`, `LinearSystem.sobolevSource_congr`: only the
   values of a curve on `[t₁, t₂]` matter.
 * `LinearSystem.HasBoundedPeriodicCoeffs.continuousOn_sobolevSource`: `L W ∈ C([t₁, t₂]; L²_Λ)`.
@@ -194,9 +197,6 @@ theorem mono (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {s₁ s₂ : ℝ} (h
 
 end LinearSystem.HasBoundedPeriodicCoeffs
 
-private theorem exists_forall_abs_le (M : Matrix (Fin N) (Fin N) ℝ) : ∃ C, ∀ a b, |M a b| ≤ C :=
-  (Finite.exists_le fun p : Fin N × Fin N ↦ |M p.1 p.2|).imp fun _ h a b ↦ h (a, b)
-
 /-- A linear system with constant coefficients has bounded periodic coefficients, for every group of
 periods. -/
 theorem LinearSystem.hasBoundedPeriodicCoeffs_const (M₀ : Matrix (Fin N) (Fin N) ℝ)
@@ -211,9 +211,9 @@ theorem LinearSystem.hasBoundedPeriodicCoeffs_const (M₀ : Matrix (Fin N) (Fin 
   continuousOn_A _ := continuousOn_const
   contDiff_A _ _ _ := contDiff_const
   continuousOn_B := continuousOn_const
-  exists_bound_A0 := (exists_forall_abs_le M₀).imp fun _ h _ _ _ ↦ h
-  exists_bound_A j := (exists_forall_abs_le (M j)).imp fun _ h _ _ _ ↦ h
-  exists_bound_B := (exists_forall_abs_le M').imp fun _ h _ _ _ ↦ h
+  exists_bound_A0 := (exists_abs_apply_le M₀).imp fun _ h _ _ _ ↦ h
+  exists_bound_A j := (exists_abs_apply_le (M j)).imp fun _ h _ _ _ ↦ h
+  exists_bound_B := (exists_abs_apply_le M').imp fun _ h _ _ _ ↦ h
   exists_bound_matDt_A0 := ⟨0, by simp⟩
   exists_bound_matDx_A _ := ⟨0, by simp⟩
 
@@ -262,10 +262,28 @@ theorem sobolevTimeDeriv_congr {V W : ℝ → sobolevSpaceVec Λ 1 N} (h : EqOn 
   · rw [sobolevTimeDeriv_of_notMem _ ht, sobolevTimeDeriv_of_notMem _ ht]
 
 /-- The time derivative of a constant multiple. -/
+@[simp]
 theorem sobolevTimeDeriv_const_smul (t₁ t₂ c : ℝ) (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
     sobolevTimeDeriv t₁ t₂ (fun t ↦ c • W t) t = c • sobolevTimeDeriv t₁ t₂ W t := by
   simp only [sobolevTimeDeriv_def, map_smul]
   exact derivWithin_fun_const_smul_field c _
+
+/-- The time derivative of the negative of a curve. -/
+@[simp]
+theorem sobolevTimeDeriv_neg (t₁ t₂ : ℝ) (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
+    sobolevTimeDeriv t₁ t₂ (fun t ↦ -W t) t = -sobolevTimeDeriv t₁ t₂ W t := by
+  simpa only [neg_one_smul] using sobolevTimeDeriv_const_smul t₁ t₂ (-1) W t
+
+/-- The time derivative of a constant curve vanishes. -/
+@[simp]
+theorem sobolevTimeDeriv_const (t₁ t₂ : ℝ) (w : sobolevSpaceVec Λ 1 N) (t : ℝ) :
+    sobolevTimeDeriv t₁ t₂ (fun _ ↦ w) t = 0 := by
+  simp only [sobolevTimeDeriv_def, derivWithin_fun_const]
+
+/-- A constant curve is in the class. -/
+theorem isSobolevCurve_const (t₁ t₂ : ℝ) (w : sobolevSpaceVec Λ 1 N) :
+    IsSobolevCurve t₁ t₂ fun _ ↦ w :=
+  ⟨continuousOn_const, contDiffOn_const⟩
 
 namespace IsSobolevCurve
 
@@ -318,6 +336,10 @@ theorem const_smul (hW : IsSobolevCurve t₁ t₂ W) (c : ℝ) :
   ⟨hW.continuousOn.const_smul c, by
     simpa only [map_smul] using hW.contDiffOn.const_smul c⟩
 
+/-- The negative of a curve of the class is in the class. -/
+theorem neg (hW : IsSobolevCurve t₁ t₂ W) : IsSobolevCurve t₁ t₂ fun t ↦ -W t :=
+  ⟨hW.continuousOn.neg, by simpa only [map_neg] using hW.contDiffOn.neg⟩
+
 /-- The time derivative of a sum. -/
 theorem sobolevTimeDeriv_add (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W) (t : ℝ) :
     sobolevTimeDeriv t₁ t₂ (fun t ↦ V t + W t) t =
@@ -364,6 +386,7 @@ theorem LinearSystem.sobolevApply_def (S : LinearSystem n N) (t : ℝ) (w' : sob
   (rfl)
 
 /-- The operator is linear: it maps sums to sums. -/
+@[simp]
 theorem LinearSystem.sobolevApply_add (S : LinearSystem n N) (t : ℝ)
     (v' w' : sobolevSpaceVec Λ 0 N) (v w : sobolevSpaceVec Λ 1 N) :
     S.sobolevApply t (v' + w') (v + w) = S.sobolevApply t v' v + S.sobolevApply t w' w := by
@@ -371,17 +394,32 @@ theorem LinearSystem.sobolevApply_add (S : LinearSystem n N) (t : ℝ)
   abel
 
 /-- The operator is linear: it maps multiples to multiples. -/
+@[simp]
 theorem LinearSystem.sobolevApply_smul (S : LinearSystem n N) (t c : ℝ)
     (w' : sobolevSpaceVec Λ 0 N) (w : sobolevSpaceVec Λ 1 N) :
     S.sobolevApply t (c • w') (c • w) = c • S.sobolevApply t w' w := by
   simp only [sobolevApply_def, map_smul, smul_add, Finset.smul_sum]
 
 /-- The operator is linear: it maps differences to differences. -/
+@[simp]
 theorem LinearSystem.sobolevApply_sub (S : LinearSystem n N) (t : ℝ)
     (v' w' : sobolevSpaceVec Λ 0 N) (v w : sobolevSpaceVec Λ 1 N) :
     S.sobolevApply t (v' - w') (v - w) = S.sobolevApply t v' v - S.sobolevApply t w' w := by
   simp only [sobolevApply_def, map_sub, Finset.sum_sub_distrib]
   abel
+
+/-- The operator is linear: it maps zero to zero. -/
+@[simp]
+theorem LinearSystem.sobolevApply_zero (S : LinearSystem n N) (t : ℝ) :
+    S.sobolevApply t (0 : sobolevSpaceVec Λ 0 N) 0 = 0 := by
+  simp only [sobolevApply_def, map_zero, Finset.sum_const_zero, add_zero]
+
+/-- The operator is linear: it maps negatives to negatives. -/
+@[simp]
+theorem LinearSystem.sobolevApply_neg (S : LinearSystem n N) (t : ℝ)
+    (w' : sobolevSpaceVec Λ 0 N) (w : sobolevSpaceVec Λ 1 N) :
+    S.sobolevApply t (-w') (-w) = -S.sobolevApply t w' w := by
+  simpa only [neg_one_smul] using S.sobolevApply_smul t (-1) w' w
 
 /-- The curve `L W` in `L²_Λ` for a curve `W` in the class `IsSobolevCurve t₁ t₂`. -/
 noncomputable def LinearSystem.sobolevSource (S : LinearSystem n N) (t₁ t₂ : ℝ)
@@ -415,10 +453,24 @@ theorem LinearSystem.sobolevSource_sub (S : LinearSystem n N) {V W : ℝ → sob
   simp only [sobolevSource_def, hV.sobolevTimeDeriv_sub hW, sobolevApply_sub]
 
 /-- The source of a constant multiple of a curve is the multiple of its source. -/
+@[simp]
 theorem LinearSystem.sobolevSource_const_smul (S : LinearSystem n N) (t₁ t₂ c : ℝ)
     (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
     S.sobolevSource t₁ t₂ (fun t ↦ c • W t) t = c • S.sobolevSource t₁ t₂ W t := by
   simp only [sobolevSource_def, sobolevTimeDeriv_const_smul, sobolevApply_smul]
+
+/-- The source of the negative of a curve is the negative of its source. -/
+@[simp]
+theorem LinearSystem.sobolevSource_neg (S : LinearSystem n N) (t₁ t₂ : ℝ)
+    (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
+    S.sobolevSource t₁ t₂ (fun t ↦ -W t) t = -S.sobolevSource t₁ t₂ W t := by
+  simp only [sobolevSource_def, sobolevTimeDeriv_neg, sobolevApply_neg]
+
+/-- The source of the zero curve is zero. -/
+@[simp]
+theorem LinearSystem.sobolevSource_zero (S : LinearSystem n N) (t₁ t₂ t : ℝ) :
+    S.sobolevSource t₁ t₂ (fun _ ↦ (0 : sobolevSpaceVec Λ 1 N)) t = 0 := by
+  rw [sobolevSource_def, sobolevTimeDeriv_const, sobolevApply_zero]
 
 /-- On a shorter interval, endpoints included, a curve has the same source. -/
 theorem LinearSystem.sobolevSource_subset (S : LinearSystem n N) {W : ℝ → sobolevSpaceVec Λ 1 N}

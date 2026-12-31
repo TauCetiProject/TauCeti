@@ -134,6 +134,7 @@ theorem mulVecL_add (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j)
     mulL_add (hM _ _) (hM' _ _), Finset.sum_add_distrib]
 
 /-- Multiplication by a constant multiple of a matrix field. -/
+@[simp]
 theorem mulVecL_const_smul (c : ℝ) (M : EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ) :
     (mulVecL (fun x ↦ c • M x) : sobolevSpaceVec Λ 0 N →L[ℝ] sobolevSpaceVec Λ 0 N) =
       c • mulVecL M := by
@@ -142,6 +143,7 @@ theorem mulVecL_const_smul (c : ℝ) (M : EuclideanSpace ℝ (Fin n) → Matrix 
     mulL_const_mul, Finset.smul_sum]
 
 /-- Multiplication by the negative of a matrix field. -/
+@[simp]
 theorem mulVecL_neg (M : EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ) :
     (mulVecL (fun x ↦ -M x) : sobolevSpaceVec Λ 0 N →L[ℝ] sobolevSpaceVec Λ 0 N) =
       -mulVecL M := by
@@ -324,7 +326,8 @@ theorem inner_mulVecL_weakDerivVec_add (i : Fin n) (hM : ∀ a b, IsMultiplier �
         ⟪mulVecL M (inclusionVec N zero_le_one v), weakDerivVec N i w⟫_ℝ =
       -⟪mulVecL (fun x ↦ of fun a b ↦ fderiv ℝ (fun y ↦ M y a b) x (EuclideanSpace.single i 1))
         (inclusionVec N zero_le_one v), inclusionVec N zero_le_one w⟫_ℝ := by
-  simp only [PiLp.inner_apply, mulVecL_apply, sum_inner, PiLp.piMap_apply, of_apply,
+  simp only [PiLp.inner_apply, mulVecL_apply, sum_inner, inclusionVec_apply,
+    weakDerivVec_apply, of_apply,
     ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib,
     inner_mulL_weakDeriv_add i (hM _ _) (hM1 _ _) (hM' _ _)]
 

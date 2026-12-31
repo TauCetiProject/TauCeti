@@ -108,15 +108,28 @@ theorem MemSobolev.toField_toSobolevSpaceVec_ae_eq (hF : IsAddFundamentalDomain 
 
 variable (N) in
 /-- The inclusion `Hᵏ_Λ(ℝᴺ) → Hˡ_Λ(ℝᴺ)` for `l ≤ k`. -/
-noncomputable abbrev inclusionVec (h : l ≤ k) :
+noncomputable def inclusionVec (h : l ≤ k) :
     sobolevSpaceVec Λ k N →L[ℝ] sobolevSpaceVec Λ l N :=
   PiLp.piMap 2 fun _ ↦ inclusion h
 
 variable (N) in
 /-- The weak partial derivative `∂ᵢ : Hᵏ⁺¹_Λ(ℝᴺ) → Hᵏ_Λ(ℝᴺ)`. -/
-noncomputable abbrev weakDerivVec (i : Fin n) :
+noncomputable def weakDerivVec (i : Fin n) :
     sobolevSpaceVec Λ (k + 1) N →L[ℝ] sobolevSpaceVec Λ k N :=
   PiLp.piMap 2 fun _ ↦ weakDeriv i
+
+/-- The components of the inclusion are the inclusions of the components. -/
+@[simp]
+theorem inclusionVec_apply (h : l ≤ k) (w : sobolevSpaceVec Λ k N) (j : Fin N) :
+    inclusionVec N h w j = inclusion h (w j) := by
+  rw [inclusionVec, PiLp.piMap_apply]
+
+/-- The components of the weak partial derivative are the weak partial derivatives of the
+components. -/
+@[simp]
+theorem weakDerivVec_apply (i : Fin n) (w : sobolevSpaceVec Λ (k + 1) N) (j : Fin N) :
+    weakDerivVec N i w j = weakDeriv i (w j) := by
+  rw [weakDerivVec, PiLp.piMap_apply]
 
 /-- The inclusion does not change the values. -/
 @[simp]
@@ -127,8 +140,8 @@ theorem toField_inclusionVec (h : l ≤ k) (w : sobolevSpaceVec Λ k N) :
 
 /-- The inclusions are injective. -/
 theorem inclusionVec_injective (h : l ≤ k) :
-    Function.Injective (inclusionVec (Λ := Λ) N h) :=
-  PiLp.piMap_injective 2 fun _ ↦ inclusion_injective h
+    Function.Injective (inclusionVec (Λ := Λ) N h) := fun v w hvw ↦
+  PiLp.ext fun j ↦ inclusion_injective h (by simpa only [inclusionVec_apply] using congr($hvw j))
 
 /-- The scalar product of the values of two elements is integrable over a fundamental domain. -/
 theorem integrableOn_toField_dotProduct (hF : IsAddFundamentalDomain Λ F volume)

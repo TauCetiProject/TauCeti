@@ -111,6 +111,7 @@ theorem LinearSystem.energyMatrix_weight (hφt : DifferentiableAt ℝ (fun s ↦
 
 /-- Multiplying a linear system by the constant `c` multiplies its energy matrix by `c`. Unlike
 `LinearSystem.energyMatrix_weight`, this does not ask for differentiable coefficients. -/
+@[simp]
 theorem LinearSystem.energyMatrix_weight_const (S : LinearSystem n N) (c t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
     (S.weight fun _ _ ↦ c).energyMatrix t x = c • S.energyMatrix t x := by

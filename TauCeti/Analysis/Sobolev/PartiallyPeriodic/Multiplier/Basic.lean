@@ -302,6 +302,7 @@ theorem mulL_mul (ha : IsMultiplier Λ a) (hb : IsMultiplier Λ b) :
     rw [h₁, ContinuousLinearMap.comp_apply, h₂, h₃, mul_assoc]
 
 /-- Multiplication by a constant multiple of a function. -/
+@[simp]
 theorem mulL_const_mul (c : ℝ) (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     (mulL (fun z ↦ c * a z) : sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0) = c • mulL a := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -317,6 +318,7 @@ theorem mulL_const_mul (c : ℝ) (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     exact fun h ↦ ha (by simpa [← mul_assoc, inv_mul_cancel₀ hc] using h.const_mul c⁻¹)
 
 /-- Multiplication by the negative of a function. -/
+@[simp]
 theorem mulL_neg (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     (mulL (fun z ↦ -a z) : sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0) = -mulL a := by
   refine ContinuousLinearMap.ext fun x ↦ ?_

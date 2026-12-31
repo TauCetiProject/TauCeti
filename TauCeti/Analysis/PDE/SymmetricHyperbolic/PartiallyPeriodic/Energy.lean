@@ -303,6 +303,7 @@ theorem LinearSystem.HasBoundedPeriodicCoeffs.weight_const
   · exact fun j ↦ (hS.exists_bound_matDx_A j).imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
 
 /-- Multiplying a linear system by the constant `c` multiplies its energy by `c`. -/
+@[simp]
 theorem LinearSystem.sobolevEnergy_weight_const (S : LinearSystem n N) (c t : ℝ)
     (w : sobolevSpaceVec Λ 0 N) :
     (S.weight fun _ _ ↦ c).sobolevEnergy t w = c * S.sobolevEnergy t w := by
@@ -311,6 +312,7 @@ theorem LinearSystem.sobolevEnergy_weight_const (S : LinearSystem n N) (c t : �
     real_inner_smul_right]
 
 /-- Multiplying a linear system by the constant `c` multiplies `L W` by `c`. -/
+@[simp]
 theorem LinearSystem.sobolevSource_weight_const (S : LinearSystem n N) (c t₁ t₂ : ℝ)
     (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
     (S.weight fun _ _ ↦ c).sobolevSource t₁ t₂ W t = c • S.sobolevSource t₁ t₂ W t := by
