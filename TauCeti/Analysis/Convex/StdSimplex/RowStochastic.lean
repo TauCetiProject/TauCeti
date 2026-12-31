@@ -39,7 +39,9 @@ distribution need not be unique.
 * `Matrix.stationaryVector_mem_simplex_iff`, `Matrix.stationaryVector_eq_zero_iff`:
   `Matrix.stationaryVector Q` is a stationary distribution if `Q` has one, and `0` otherwise.
 
-The file ends with the stationary distributions of three matrices of size two.
+The file ends with three examples: a two-state matrix showing that stationary distributions are
+left, not right, fixed vectors; the identity matrix, for which every point of the simplex is
+stationary; and the exchange of two states, whose only stationary distribution is uniform.
 
 ## References
 
