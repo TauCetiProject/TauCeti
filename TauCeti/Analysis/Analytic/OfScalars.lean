@@ -484,14 +484,24 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
     · simp only [ite_smul, zero_smul]
 
+open scoped Topology in
+open Filter in
+/-- If the terms of a scalar power series converge at `z`, then `‖z‖ₑ` is at most the radius
+of convergence. -/
+theorem _root_.Filter.Tendsto.le_radius_ofScalars {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {z l : 𝕜}
+    (h : Tendsto (fun n ↦ c n * z ^ n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (ofScalars 𝕜 c).radius := by
+  have h' : Tendsto (fun n ↦ z ^ n • c n) atTop (𝓝 l) := by
+    simpa only [smul_eq_mul, mul_comm] using h
+  simpa only [TauCeti.mkPiRingSeries_eq_ofScalars] using
+    TauCeti.le_radius_mkPiRingSeries_of_tendsto h'
+
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius := by
-  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
-  exact TauCeti.le_radius_mkPiRingSeries_of_summable_at
-    (by simpa only [smul_eq_mul, mul_comm] using h)
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
+  h.tendsto_atTop_zero.le_radius_ofScalars
 
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence

@@ -25,7 +25,8 @@ radius `t < r` give convergence radius at least `r`
 `t`, and the criterion applies to general normed source and target spaces.
 
 For a series `∑ zⁿ • aₙ` in one variable, convergence at a point `z` bounds the radius below by
-`‖z‖` (`TauCeti.le_radius_mkPiRingSeries_of_summable_at`), and over a densely normed field
+`‖z‖` (`TauCeti.le_radius_mkPiRingSeries_of_summable_at`). Convergence of the terms already
+suffices (`TauCeti.le_radius_mkPiRingSeries_of_tendsto`). Over a densely normed field,
 convergence on a punctured disc about `0` bounds it below by the radius of the disc
 (`TauCeti.le_radius_mkPiRingSeries_of_summable`).
 -/
@@ -142,14 +143,22 @@ theorem le_radius_mkPiRingSeries_of_bound {𝕜 A : Type*} [NontriviallyNormedFi
   apply FormalMultilinearSeries.le_radius_of_bound _ M
   simpa only [NNReal.coe_mk, norm_mkPiRingSeries] using h
 
+open Filter in
+open scoped Topology in
+/-- If the terms of a one-variable series with vector coefficients converge at `z`, then
+`‖z‖ₑ` is at most its radius of convergence. -/
+theorem le_radius_mkPiRingSeries_of_tendsto {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] {a : ℕ → A} {z : 𝕜} {l : A}
+    (h : Tendsto (fun n ↦ z ^ n • a n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (mkPiRingSeries 𝕜 a).radius := by
+  apply (mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := ‖l‖)
+  simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm] using h.norm
+
 /-- **Convergence at a point bounds the radius below.** If the one-variable series `∑ zⁿ • aₙ`
 converges at `z`, then `‖z‖₊` is at most its radius of convergence. -/
 theorem le_radius_mkPiRingSeries_of_summable_at {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup A] [NormedSpace 𝕜 A] {a : ℕ → A} {z : 𝕜}
     (h : Summable fun n ↦ z ^ n • a n) : (‖z‖₊ : ℝ≥0∞) ≤ (mkPiRingSeries 𝕜 a).radius :=
-  (mkPiRingSeries 𝕜 a).le_radius_of_tendsto (l := 0) (by
-    simpa only [norm_mkPiRingSeries, coe_nnNorm, norm_smul, norm_pow, mul_comm, norm_zero] using
-      h.tendsto_atTop_zero.norm)
+  le_radius_mkPiRingSeries_of_tendsto h.tendsto_atTop_zero
 
 /-- **Convergence on a punctured disc bounds the radius.** Over a densely normed field, a
 one-variable series `∑ zⁿ • aₙ` that converges at every nonzero point of a disc about the origin has
