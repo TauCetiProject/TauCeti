@@ -214,15 +214,13 @@ theorem martingale_bilin_min_sub_sum {ι E F G : Type*} [LinearOrder ι] {ℱ : 
     refine sum_induction _ (fun f ↦ Martingale f ℱ P) (fun _ _ ↦ Martingale.add)
       (martingale_zero G ℱ P) fun i hi ↦ ?_
     have hi := mem_range.1 hi
-    have hi' {t : ι} : min (τ i) t ≤ τ n := (min_le_left _ _).trans (hle hi.le)
-    have hi₁ {t : ι} : min (τ (i + 1)) t ≤ τ n := (min_le_left _ _).trans (hle hi)
     have hstep : τ i ≤ τ (i + 1) := hτ (Set.mem_Iic.2 hi.le) (Set.mem_Iic.2 hi) i.le_succ
-    exact (hY.bilin_min_sub_min B hstep (hX.stronglyMeasurable _) fun t ↦
+    exact (hY.bilin_min_sub_min B hstep (hX.stronglyMeasurable _) <|
         memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (hXs (hle hi.le))
-          ((hYs hi₁).sub (hYs hi')))).add
-      (hX.bilin_min_sub_min B.flip hstep (hY.stronglyMeasurable _) fun t ↦
+          ((hYs (hle hi)).sub (hYs (hle hi.le))))).add
+      (hX.bilin_min_sub_min B.flip hstep (hY.stronglyMeasurable _) <|
         memLp_one_iff_integrable.1 (B.flip.memLp_of_bilin 1 (hYs (hle hi.le))
-          ((hXs hi₁).sub (hXs hi'))))
+          ((hXs (hle hi)).sub (hXs (hle hi.le)))))
   convert hsum using 1
   ext t ω
   rw [← sum_range_sub (fun i ↦ B (X (min (τ i) t) ω) (Y (min (τ i) t) ω)), ← sum_sub_distrib,

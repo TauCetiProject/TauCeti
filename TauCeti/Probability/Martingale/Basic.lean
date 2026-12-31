@@ -53,8 +53,8 @@ integral:
   is `MeasureTheory.Martingale.mul_left_of_eq_zero`.
 
 Together they show that a position chosen at `r`, times the change of a martingale over
-`(r, r']`, is a martingale whenever this product is integrable at every time. For a Banach-valued
-martingale and a position paired with it by a continuous bilinear map, this is
+`(r, r']`, is a martingale whenever this product is integrable at the final date `r'`. For a
+Banach-valued martingale and a position paired with it by a continuous bilinear map, this is
 `MeasureTheory.Martingale.bilin_min_sub_min`.
 
 A martingale can be moved to another measure space: a process on the target of a measurable map
@@ -883,15 +883,24 @@ theorem Martingale.mul_left_of_eq_zero {a : Ω → ℝ} {r : ι}
 
 /-- **The integral of one step against a martingale.** For dates `σ ≤ ρ` and a random variable `ξ`
 known at time `σ`, the pairing of `ξ` with the increment of a martingale `X` over the part of
-`(σ, ρ]` before time `t` is a martingale in `t`, provided every pairing is integrable. -/
+`(σ, ρ]` before time `t` is a martingale in `t`, provided the pairing with the whole increment
+`X ρ - X σ` is integrable. -/
 theorem Martingale.bilin_min_sub_min {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] (hX : Martingale X ℱ μ) (B : F →L[ℝ] E →L[ℝ] G) {ξ : Ω → F} {σ ρ : ι}
     (hσρ : σ ≤ ρ) (hξ : StronglyMeasurable[ℱ σ] ξ)
-    (hint : ∀ t, Integrable (fun ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) μ) :
-    Martingale (fun t ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) ℱ μ :=
-  ((hX.const_min ρ).sub (hX.const_min σ)).bilin_left_of_eq_zero B
-    (fun t ht ↦ by simp [min_eq_right ht, min_eq_right (ht.trans hσρ)]) hξ hint
+    (hint : Integrable (fun ω ↦ B (ξ ω) (X ρ ω - X σ ω)) μ) :
+    Martingale (fun t ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) ℱ μ := by
+  have hZ := (hX.const_min ρ).sub (hX.const_min σ)
+  refine hZ.bilin_left_of_eq_zero B
+    (fun t ht ↦ by simp [min_eq_right ht, min_eq_right (ht.trans hσρ)]) hξ fun t ↦ ?_
+  rcases le_total t σ with htσ | hσt
+  · simp [min_eq_right htσ, min_eq_right (htσ.trans hσρ)]
+  rcases le_total ρ t with hρt | htρ
+  · simpa [min_eq_left hρt, min_eq_left hσt] using hint
+  -- Between `σ` and `ρ` the pairing is the conditional expectation of the final one.
+  · exact integrable_condExp.congr (hZ.condExp_bilin_left B htρ
+      (hξ.mono (ℱ.mono hσt)).aestronglyMeasurable (by simpa [min_eq_left hσρ] using hint))
 
 /-- Conditioning an increment restricted to an event known at its starting date truncates
 the increment to the conditioning date, with zero increment before its start. -/
