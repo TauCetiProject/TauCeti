@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.Order.Lattice
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Topology.MetricSpace.Lipschitz
@@ -50,6 +51,9 @@ uniform order statements:
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
   in a set with empty interior, for instance a null set of `ℝ`, is constant on `s`.
+* `TauCeti.isPreconnected_Ici_of_preconnectedSpace` and
+  `TauCeti.isPreconnected_Iic_of_preconnectedSpace`: the closed rays `[a, ∞)` and `(-∞, a]` of a
+  preconnected space are preconnected if the supremum, respectively the infimum, is continuous.
 * `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
   empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
   in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
@@ -381,6 +385,19 @@ theorem IsPreconnected.subsingleton_image_of_interior_eq_empty (hs : IsPreconnec
 
 namespace TauCeti
 
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, the closed ray `[a, ∞)` is preconnected. Mathlib's `isPreconnected_Ici` is for a
+densely ordered conditionally complete linear order. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, the closed ray `(-∞, a]` is preconnected. Mathlib's `isPreconnected_Iic` is
+for a densely ordered conditionally complete linear order. -/]
+theorem isPreconnected_Ici_of_preconnectedSpace {L : Type*} [TopologicalSpace L]
+    [PreconnectedSpace L] [SemilatticeSup L] [ContinuousSup L] {a : L} :
+    IsPreconnected (Ici a) := by
+  have hr : range (a ⊔ ·) = Ici a :=
+    (range_subset_iff.2 fun _ ↦ le_sup_left).antisymm fun x hx ↦ ⟨x, sup_eq_right.2 hx⟩
+  exact hr ▸ isPreconnected_range (continuous_const.sup continuous_id)
+
 /-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
 theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :
     IsTotallyDisconnected t := fun _u hut hu ↦
@@ -564,6 +581,16 @@ theorem Function.Antiperiodic.exists_mem_uIcc_eq_zero [ConditionallyCompleteLine
     · exact .inr ⟨Left.neg_nonpos_iff.2 h', h'⟩
     · exact .inl ⟨h', Left.nonneg_neg_iff.2 h'⟩
   exact intermediate_value_uIcc hf h0
+
+/-- A continuous function starting at or above a level and avoiding it on `[a, b)` stays
+at or above that level throughout `[a, b]`. -/
+theorem ContinuousOn.le_of_forall_Ico_ne [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] {f : X → α} {a b x : X} {c : α} (hf : ContinuousOn f (Icc a b))
+    (ha : c ≤ f a) (hne : ∀ y ∈ Ico a b, f y ≠ c) (hx : x ∈ Icc a b) : c ≤ f x := by
+  by_contra! hneg
+  obtain ⟨y, hy, hfy⟩ := intermediate_value_Ico' hx.1 (hf.mono (Icc_subset_Icc_right hx.2))
+    ⟨hneg, ha⟩
+  exact hne y ⟨hy.1, hy.2.trans_le hx.2⟩ hfy
 
 /-- The intermediate value theorem on the subtype `[a, b]`: a continuous function on `[a, b]`
 whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`. -/

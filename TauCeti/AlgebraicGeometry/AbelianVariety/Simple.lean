@@ -144,9 +144,9 @@ theorem isSimple_iff_of_iso (e : A ≅ B) : IsSimple A ↔ IsSimple B :=
 variable {L : Type u} [Field L] [Algebra K L] in
 /-- Simplicity descends along every extension of the ground field. -/
 theorem IsSimple.of_baseChange (h : (A.baseChange L).IsSimple) : A.IsSimple := by
-  have hA := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (A.isPullback_baseChangeπ L)
+  have hA := A.dim_baseChange L
   refine ⟨fun hz ↦ h.dim_ne_zero (hA.trans hz), fun {B} i hi ↦ ?_⟩
-  have hB := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (B.isPullback_baseChangeπ L)
+  have hB := B.dim_baseChange L
   rcases h.dim_eq_zero_or_isIso (Hom.baseChange i L) inferInstance with hz | hiso
   · exact .inl (hB.symm.trans hz)
   · right
@@ -187,8 +187,8 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
   rcases h.dim_eq_zero_or_isIso i hclosed with hz | hi
   · exact hA hz
   · have hd := dim_eq_of_iso (asIso i)
-    rw [dim_prod, ← finrank_tangentSpace_eq_dim A] at hd
-    exact hB (ENat.WithBot.natCast_add_cancel.mp (hd.symm.trans (add_zero _).symm))
+    rw [dim_prod] at hd
+    exact hB (A.dim_add_cancel.mp (hd.symm.trans (add_zero _).symm))
 
 /-! ### Homomorphisms into a simple abelian variety -/
 

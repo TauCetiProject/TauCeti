@@ -1181,27 +1181,17 @@ theorem finrank_logForms [Fintype ι] [StrongRankCondition R]
   rw [Module.finrank_eq_card_basis (logFormsBasisUnordered b x s hs hreg hx n),
     ← Nat.card_eq_fintype_card, Set.powersetCard.card, Nat.card_eq_fintype_card]
 
-/-- In normal crossings coordinates over a finite index type `ι`, there are no nonzero logarithmic
-`n`-forms in degrees `n > Fintype.card ι`. -/
-theorem subsingleton_logForms_of_lt [Fintype ι] (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
-    (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
-    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {n : ℕ}
-    (hn : Fintype.card ι < n) :
-    Subsingleton (logForms A R T (∏ i ∈ s, x i) n) := by
-  have hempty : IsEmpty (Set.powersetCard ι n) :=
-    ⟨fun I ↦ (hn.trans_le I.property.symm.le).not_ge (Finset.card_le_univ I.val)⟩
-  exact (logFormsBasisUnordered b x s hs hreg hx n).repr.subsingleton
-
-/-- In normal crossings coordinates over a finite index type `ι`, the top-degree module of
-logarithmic forms has `R`-rank `1`. -/
-theorem finrank_logForms_top [Fintype ι] [StrongRankCondition R]
-    (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
-    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) :
-    Module.finrank R (logForms A R T (∏ i ∈ s, x i) (Fintype.card ι)) = 1 := by
-  rw [finrank_logForms b x s hs hreg hx, Nat.choose_self]
+/-- Above the rank of the module of differentials, logarithmic forms along any principal
+divisor vanish. -/
+theorem _root_.Module.Basis.subsingleton_logForms_of_lt [Fintype ι]
+    (b : Module.Basis ι R Ω[R⁄A]) (f : R) [IsLocalization.Away f T] {n : ℕ}
+    (hn : Fintype.card ι < n) : Subsingleton (logForms A R T f n) := by
+  let _ : Algebra.FormallyEtale R T := .of_isLocalization (Submonoid.powers f)
+  let bT := TauCeti.kaehlerBasisOfFormallyEtale A R T b
+  have _ : Subsingleton (Forms A T n) :=
+    exteriorPower.subsingleton_of_span_eq_top_of_card_lt bT bT.span_eq n (by
+      simpa only [Nat.card_eq_fintype_card] using hn)
+  infer_instance
 
 end RankAndTop
 

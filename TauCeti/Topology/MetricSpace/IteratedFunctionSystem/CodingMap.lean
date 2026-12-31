@@ -36,8 +36,9 @@ The main results are these.
 * A system with an attractor has a coding map, with no completeness assumption
   (`TauCeti.IFS.IsAttractor.exists_isCodingMap`): the attractor is compact, hence complete, and
   invariant, and the coding map of the restricted system on it is a coding map of `F`.
-* The range of a coding map is the attractor (`TauCeti.IFS.IsCodingMap.range_eq`): it is a
-  nonempty compact invariant set. More precisely, a coding map sends the cylinder of sequences
+* If the system has an attractor `K`, the range of every coding map is `K`
+  (`TauCeti.IFS.IsCodingMap.range_eq`): the index type is then nonempty, so the range is a nonempty
+  compact invariant set. More precisely, a coding map sends the cylinder of sequences
   beginning with `ω|n` onto `f_(ω|n)(K)` (`TauCeti.IFS.IsCodingMap.image_cylinder`), and
   `{π ω} = ⋂ n, f_(ω|n)(K)` (`TauCeti.IFS.IsCodingMap.iInter_wordMap_image`).
 * `π ω` is the limit of `f_(ω|n)(x)` for every point `x`
@@ -50,7 +51,7 @@ The main results are these.
 ## References
 
 * J. E. Hutchinson, *Fractals and self similarity*, Indiana Univ. Math. J. 30 (1981), 713–747,
-  section 3.1(3), items (iii) to (vii).
+  section 3.1(3), items (iii) to (viii).
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, proof of Theorem 2.1.1.
 -/
 
@@ -249,8 +250,9 @@ namespace IsCodingMap
 
 variable {π : (ℕ → ι) → X} {K : Set X}
 
-/-- **The range of a coding map is the attractor** (Hutchinson 1981, 3.1(3)(vii)): it is compact,
-nonempty and invariant, and an attractor is unique. -/
+/-- **The range of a coding map is the attractor** (Hutchinson 1981, 3.1(3)(vii)), if there is one:
+the index type is then nonempty, so the range is compact, nonempty and invariant, and an attractor
+is unique. For an empty index type a coding map has empty range and there is no attractor. -/
 theorem range_eq (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) : range π = K := by
   have := hK.nonempty_index
   exact IsAttractor.unique ⟨isCompact_range hπ.continuous, range_nonempty π,
@@ -291,7 +293,7 @@ theorem dist_le_of_mem_cylinder (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) 
     (mul_le_mul_of_nonneg_right (F.coe_wordRatio_ofFn_le ω n) diam_nonneg)
 
 /-- `π ω` is the limit of the points `f_(ω|n)(x)`, for every starting point `x`
-(Hutchinson 1981, 3.1(3)(iii)). -/
+(Hutchinson 1981, 3.1(3)(viii), for the set `{x}`). -/
 theorem tendsto_wordMap (hπ : F.IsCodingMap π) (ω : ℕ → ι) (x : X) :
     Tendsto (fun n ↦ F.wordMap (List.ofFn fun k : Fin n ↦ ω k) x) atTop (𝓝 (π ω)) := by
   obtain ⟨r, hr⟩ := hπ.isBounded_range.subset_closedBall x

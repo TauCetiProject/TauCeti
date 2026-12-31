@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Coalgebra.Primitive
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Antipode
 public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Flip
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Hopf
+
+import TauCeti.Algebra.Group.AddChar.Nat
 
 /-!
 # The underlying coalgebra and antipode of the Serre half
@@ -18,9 +21,10 @@ The Cartan-braided coproduct and the augmentation define an ordinary coalgebra o
 Serre half. The weighted reversal is its two-sided convolution inverse of the identity
 with respect to multiplication of the Serre half. The calculation uses the primitive
 generator coproduct and the twisted reversed-product rule. In particular the antipode negates
-primitive elements.
+primitive elements. The word reversal turns the coproduct into the opposite one.
 
-See G. Lusztig, *Introduction to Quantum Groups*, §1.2, for the twisted coproduct.
+See G. Lusztig, *Introduction to Quantum Groups*, §1.2, for the twisted coproduct, and §1.2.8 for
+the reversal.
 -/
 
 public section
@@ -34,6 +38,27 @@ namespace TauCeti
 open BraidedTensorProduct
 
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
+
+/-- **The reversal turns the coproduct of the Serre half into the opposite one.** For the word
+reversal `σ`, the coproduct of `σ x` is the image of that of `x` under `a ⊗ b ↦ σ b ⊗ σ a`. -/
+theorem halfSerreComul_halfSerreReverse (D : CartanDatum I X Y) (q : K)
+    (ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K))
+    (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
+    (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    (x : HalfSerre D q) :
+    halfSerreComul D q ψ hψ hfac (halfSerreReverse D q x) =
+      flipMap (halfSerreReverse D q) (halfSerreReverse D q) (halfSerreComul D q ψ hψ hfac x) := by
+  have h := apply_eq_flipMap_of_adjoin_eq_top (Δ := (halfSerreComul D q ψ hψ hfac).toAlgHom)
+    (Δ' := (halfSerreComul D q ψ hψ hfac).toAlgHom)
+    (fun m n => AddChar.apply_swap_of_single
+      (fun i j => by rw [hψ, hψ, cartanBraiding_symm D q]) n m)
+    (halfSerreReverse_one D q) (halfSerreReverse_mul D q)
+    (fun _ _ => halfSerreReverse_mem_halfSerreGradedPiece D q)
+    (adjoin_range_halfSerreGenerator D q) ?_ x
+  · simpa only [GradedAlgHom.coe_toAlgHom] using h
+  rintro _ ⟨i, rfl⟩
+  simp [add_comm]
+
 variable (D : CartanDatum I X Y) (q : K) (hq : q ≠ 0)
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
