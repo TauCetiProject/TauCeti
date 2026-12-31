@@ -15,7 +15,6 @@ import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.B
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Order.Filter.Extr
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
-import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # The Kempf–Ness theorem for real reductive linear groups: closed orbits
@@ -152,63 +151,7 @@ private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : Orthonormal
   rw [h2] at h
   linarith
 
-omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-/-- If `B` is close to `A / ‖A‖`, the sum in the first order condition is positive. -/
-private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasis ι ℝ V}
-    {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) (hA0 : A ≠ 0)
-    (hB : Fintype.card ι * ‖B - ‖A‖⁻¹ • A‖ < 1) :
-    0 < ∑ i, Real.sinh (2 * μ i) * ⟪e i, B (e i)⟫_ℝ := by
-  obtain ⟨x, hx⟩ := ContinuousLinearMap.exists_ne_zero hA0
-  have : Nontrivial V := nontrivial_of_ne _ _ hx
-  obtain ⟨j, hj, hmax⟩ := e.exists_opNorm_eq_of_eigenbasis he
-  simp only [Real.norm_eq_abs] at hj hmax
-  have hn : 0 < ‖A‖ := norm_pos_iff.2 hA0
-  set D := B - ‖A‖⁻¹ • A with hD
-  set s : ι → ℝ := fun i ↦ Real.sinh (2 * μ i)
-  have hsj : 0 < |s j| := abs_pos.2 <| Real.sinh_ne_zero.2 <|
-    mul_ne_zero two_ne_zero (abs_pos.1 (hj ▸ hn))
-  have hs (i) : |s i| ≤ |s j| := by
-    simpa only [s, Real.abs_sinh, abs_mul, Real.sinh_le_sinh] using
-      mul_le_mul_of_nonneg_left (hmax i) (abs_nonneg 2)
-  have hterm (i) : |s i| * (‖A‖⁻¹ * |μ i|) - |s j| * ‖D‖ ≤ s i * ⟪e i, B (e i)⟫_ℝ := by
-    have hBi : ⟪e i, B (e i)⟫_ℝ = ⟪e i, D (e i)⟫_ℝ + ‖A‖⁻¹ * μ i := by
-      rw [hD, sub_apply, smul_apply, he, inner_sub_right, inner_smul_right, inner_smul_right,
-        real_inner_self_eq_norm_sq, e.norm_eq_one]
-      ring
-    have hDi : |⟪e i, D (e i)⟫_ℝ| ≤ ‖D‖ := by
-      simpa [e.norm_eq_one] using (abs_real_inner_le_norm (e i) (D (e i))).trans
-        (mul_le_mul_of_nonneg_left (D.le_opNorm (e i)) (norm_nonneg _))
-    have h1 : -(|s j| * ‖D‖) ≤ s i * ⟪e i, D (e i)⟫_ℝ := by
-      refine (neg_le_neg ?_).trans (neg_abs_le _)
-      rw [abs_mul]
-      exact mul_le_mul (hs i) hDi (abs_nonneg _) (abs_nonneg _)
-    have h2 : s i * μ i = |s i| * |μ i| := by
-      rw [← abs_mul, eq_comm, abs_eq_self]
-      rcases le_total 0 (μ i) with h | h
-      · exact mul_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) h
-      · exact mul_nonneg_of_nonpos_of_nonpos (Real.sinh_nonpos_iff.2 (by linarith)) h
-    rw [hBi, mul_add, mul_left_comm (s i), h2]
-    linarith
-  calc 0 < |s j| * (1 - Fintype.card ι * ‖D‖) := mul_pos hsj (sub_pos.2 hB)
-    _ ≤ |s j| * (‖A‖⁻¹ * |μ j|) - Fintype.card ι * (|s j| * ‖D‖) := by
-      have : 1 ≤ ‖A‖⁻¹ * |μ j| := by
-        rw [← inv_mul_cancel₀ hn.ne']
-        exact mul_le_mul_of_nonneg_left hj.le (inv_nonneg.2 hn.le)
-      nlinarith
-    _ ≤ ∑ i, |s i| * (‖A‖⁻¹ * |μ i|) - Fintype.card ι * (|s j| * ‖D‖) :=
-      sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ |s i| * (‖A‖⁻¹ * |μ i|))
-        (fun i _ ↦ by positivity) (Finset.mem_univ j)) _
-    _ = ∑ i, (|s i| * (‖A‖⁻¹ * |μ i|) - |s j| * ‖D‖) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ hterm i
-
 /-! ### Orbits of minimal vectors -/
-
-omit [FiniteDimensional ℝ V] in
-/-- The action of `k * exp A` on a vector. -/
-private theorem mul_expUnit_apply (k : (V →L[ℝ] V)ˣ) (A : V →L[ℝ] V) (v : V) :
-    ((k * TauCeti.expUnit A : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) v = (k : V →L[ℝ] V) (exp A v) := by
-  rw [Units.val_mul, TauCeti.expUnit_coe, mul_apply_eq_comp]
 
 /-- The size of `k * exp A`, for `k` unitary and `A` self-adjoint, is at least `‖A‖`. -/
 private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup (V →L[ℝ] V)ˣ)
@@ -225,15 +168,12 @@ private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup
   have : Nontrivial V := nontrivial_of_ne _ _ hx
   obtain ⟨j, hj, -⟩ := e.exists_opNorm_eq_of_eigenbasis he
   rw [Real.norm_eq_abs] at hj
-  have hexp (C : V →L[ℝ] V) {c : ℝ} (hc : C (e j) = c • e j) :
+  have hexp {C : V →L[ℝ] V} (hC : IsSelfAdjoint C) {c : ℝ} (hc : C (e j) = c • e j) :
       1 + 2 * c ≤ ‖exp C (e j)‖ ^ 2 := by
-    have h : ‖exp C (e j)‖ = Real.exp c := by
-      simp only [C.exp_apply_of_apply_eq_smul hc, norm_smul, e.norm_eq_one, mul_one,
-        ← Real.exp_eq_exp_ℝ, Real.norm_eq_abs, Real.abs_exp]
-    rw [h, ← Real.exp_natCast_mul, add_comm]
-    exact Real.add_one_le_exp _
-  have h1 := hexp A (he j)
-  have h2 := hexp (-A) (c := -μ j) (by simp [he])
+    simpa only [hc, real_inner_smul_left, real_inner_self_eq_norm_sq, e.norm_eq_one, one_pow,
+      mul_one] using hC.isSymmetric.norm_sq_add_two_mul_inner_le_norm_exp_apply_sq (e j)
+  have h1 := hexp hA (he j)
+  have h2 := hexp hA.neg (c := -μ j) (by simp [he])
   have h3 : ‖A‖ ≤ ‖exp A (e j)‖ ^ 2 + ‖exp (-A) (e j)‖ ^ 2 := by
     rcases abs_cases (μ j) with ⟨h, -⟩ | ⟨h, -⟩ <;>
       nlinarith [sq_nonneg ‖exp A (e j)‖, sq_nonneg ‖exp (-A) (e j)‖, norm_nonneg A]
@@ -334,7 +274,10 @@ private theorem exists_forall_mem_orbit_exists_norm_le (hG : G.IsRealReductiveLi
       (Fintype.card (Fin (Module.finrank ℝ V)) : ℝ)
   obtain ⟨n, hn⟩ := (hD.eventually_lt_const one_pos).exists
   have he := (hsa (φ n)).isSymmetric.apply_eigenvectorBasis rfl
-  exact (sum_mul_inner_pos he (hA0 _) hn).ne'
+  have hsinh : StrictMono fun x : ℝ ↦ Real.sinh (2 * x) :=
+    fun _ _ h ↦ Real.sinh_lt_sinh.2 (by linarith)
+  exact (OrthonormalBasis.sum_mul_inner_pos_of_eigenbasis _ he (hA0 _) hsinh
+    (fun x ↦ by rw [mul_neg, Real.sinh_neg]) hn).ne'
     (sum_mul_inner_eq_zero he (mem_inf.1 (hk _)).2 (hsa _) hBsa (hmin _ B hBp hBv))
 
 namespace IsRealReductiveLinearGroup
@@ -362,7 +305,7 @@ theorem isClosed_orbit_of_mem_minimalVectors (hG : G.IsRealReductiveLinearGroup)
     exact ⟨w, hwU, (k, A), ⟨hk, hA, mem_closedBall_zero_iff.2 hAC⟩, h⟩
   obtain ⟨⟨k, A⟩, ⟨hk, hA, -⟩, rfl⟩ := hzT
   exact ⟨⟨k * TauCeti.expUnit A, mul_mem (mem_inf.1 hk).1 (expUnit_mem_of_mem_symmetricPart hA)⟩,
-    by simp only [smul_eq_apply, mul_expUnit_apply]⟩
+    by simp only [smul_eq_apply, Units.val_mul, TauCeti.expUnit_coe, mul_apply_eq_comp]⟩
 
 /-- **The real Kempf–Ness theorem.** For a real reductive linear group on a finite-dimensional real
 inner product space, an orbit is closed exactly when it contains a minimal vector. -/
@@ -391,15 +334,16 @@ theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecompo
   refine Subset.antisymm ?_ ?_
   · rintro _ ⟨⟨⟨g, hg⟩, rfl⟩, hu⟩
     obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
-    simp only [smul_eq_apply, mul_expUnit_apply] at hu ⊢
+    simp only [smul_eq_apply] at hu ⊢
     -- Both vectors have least norm in the orbit, so `exp A` preserves the norm of `w`.
     have h := norm_le_norm_apply_of_mem_minimalVectors hG hu (inv_mem hg)
-    rw [← mul_expUnit_apply, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self,
-      mul_expUnit_apply,
+    rw [ContinuousLinearMap.units_inv_apply_apply, Units.val_mul, mul_apply_eq_comp,
+      TauCeti.expUnit_coe,
       ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2] at h
     have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
       (mem_minimalVectors.1 hwmin A hA) h
-    rw [ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
+    rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe,
+      ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
     exact ⟨⟨k, hk⟩, by simp only [smul_eq_apply]⟩
   · rintro _ ⟨⟨k, hk⟩, rfl⟩
     simp only [smul_eq_apply]

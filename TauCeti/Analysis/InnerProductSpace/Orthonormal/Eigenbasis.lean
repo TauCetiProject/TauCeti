@@ -27,6 +27,9 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
   `‖d i‖`.
 * `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: on a nontrivial space, `‖T‖` is the
   largest of the `‖d i‖`.
+* `OrthonormalBasis.sum_mul_inner_pos_of_eigenbasis`: for an operator `A ≠ 0` with an orthonormal
+  eigenbasis on a real space, and `f` odd and strictly increasing, `∑ i, f (d i) * ⟪b i, B (b i)⟫`
+  is positive for all `B` close to `A / ‖A‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.
@@ -91,6 +94,65 @@ theorem exists_opNorm_eq_of_eigenbasis [Nontrivial E] (b : OrthonormalBasis ι �
   obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ ‖d i‖
   refine ⟨i, (b.opNorm_le_of_eigenbasis hbd (norm_nonneg _) hi).antisymm ?_, hi⟩
   simpa [hbd, norm_smul] using T.unit_le_opNorm (b i) (b.norm_eq_one i).le
+
+/-- Let `A ≠ 0` have the orthonormal eigenbasis `b`, with `A (b i) = μ i • b i`, on a real inner
+product space, and let `f` be odd and strictly increasing. If `B` is so close to `A / ‖A‖` that
+`‖B - ‖A‖⁻¹ • A‖` is less than the inverse of the dimension, then
+`∑ i, f (μ i) * ⟪b i, B (b i)⟫` is positive. -/
+theorem sum_mul_inner_pos_of_eigenbasis {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (b : OrthonormalBasis ι ℝ V) {A B : V →L[ℝ] V} {μ : ι → ℝ} (hb : ∀ i, A (b i) = μ i • b i)
+    (hA : A ≠ 0) {f : ℝ → ℝ} (hf : StrictMono f) (hodd : f.Odd)
+    (hB : Fintype.card ι * ‖B - ‖A‖⁻¹ • A‖ < 1) :
+    0 < ∑ i, f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
+  obtain ⟨x, hx⟩ := ContinuousLinearMap.exists_ne_zero hA
+  have : Nontrivial V := nontrivial_of_ne _ _ hx
+  obtain ⟨j, hj, hmax⟩ := b.exists_opNorm_eq_of_eigenbasis hb
+  simp only [Real.norm_eq_abs] at hj hmax
+  have hn : 0 < ‖A‖ := norm_pos_iff.2 hA
+  -- `f` preserves signs and is increasing in the modulus
+  have hpos {x : ℝ} (hx : 0 ≤ x) : 0 ≤ f x := hodd.map_zero ▸ hf.monotone hx
+  have hneg {x : ℝ} (hx : x ≤ 0) : f x ≤ 0 := hodd.map_zero ▸ hf.monotone hx
+  have habs (x : ℝ) : |f x| = f |x| := by
+    rcases le_total 0 x with h | h
+    · rw [abs_of_nonneg h, abs_of_nonneg (hpos h)]
+    · rw [abs_of_nonpos h, abs_of_nonpos (hneg h), hodd x]
+  have hfj : 0 < |f (μ j)| := by
+    rw [habs, ← hj]
+    exact hodd.map_zero ▸ hf hn
+  have hfmax (i) : |f (μ i)| ≤ |f (μ j)| := by
+    rw [habs, habs]
+    exact hf.monotone (hmax i)
+  set D := B - ‖A‖⁻¹ • A with hD
+  have hterm (i) :
+      |f (μ i)| * (‖A‖⁻¹ * |μ i|) - |f (μ j)| * ‖D‖ ≤ f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
+    have hBi : ⟪b i, B (b i)⟫_ℝ = ⟪b i, D (b i)⟫_ℝ + ‖A‖⁻¹ * μ i := by
+      rw [hD, sub_apply, smul_apply, hb, inner_sub_right, inner_smul_right, inner_smul_right,
+        real_inner_self_eq_norm_sq, b.norm_eq_one]
+      ring
+    have hDi : |⟪b i, D (b i)⟫_ℝ| ≤ ‖D‖ := by
+      simpa [b.norm_eq_one] using (abs_real_inner_le_norm (b i) (D (b i))).trans
+        (mul_le_mul_of_nonneg_left (D.le_opNorm (b i)) (norm_nonneg _))
+    have h1 : -(|f (μ j)| * ‖D‖) ≤ f (μ i) * ⟪b i, D (b i)⟫_ℝ := by
+      refine (neg_le_neg ?_).trans (neg_abs_le _)
+      rw [abs_mul]
+      exact mul_le_mul (hfmax i) hDi (abs_nonneg _) (abs_nonneg _)
+    have h2 : f (μ i) * μ i = |f (μ i)| * |μ i| := by
+      rw [← abs_mul, eq_comm, abs_eq_self]
+      rcases le_total 0 (μ i) with h | h
+      · exact mul_nonneg (hpos h) h
+      · exact mul_nonneg_of_nonpos_of_nonpos (hneg h) h
+    rw [hBi, mul_add, mul_left_comm (f (μ i)), h2]
+    linarith
+  calc 0 < |f (μ j)| * (1 - Fintype.card ι * ‖D‖) := mul_pos hfj (sub_pos.2 hB)
+    _ = |f (μ j)| * (‖A‖⁻¹ * |μ j|) - Fintype.card ι * (|f (μ j)| * ‖D‖) := by
+      rw [← hj, inv_mul_cancel₀ hn.ne']
+      ring
+    _ ≤ ∑ i, |f (μ i)| * (‖A‖⁻¹ * |μ i|) - Fintype.card ι * (|f (μ j)| * ‖D‖) :=
+      sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ |f (μ i)| * (‖A‖⁻¹ * |μ i|))
+        (fun i _ ↦ by positivity) (Finset.mem_univ j)) _
+    _ = ∑ i, (|f (μ i)| * (‖A‖⁻¹ * |μ i|) - |f (μ j)| * ‖D‖) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ hterm i
 
 /-- In an orthonormal eigenbasis `b` of `T`, with `T (b i) = d i • b i`, the orthogonal projection
 onto the eigenspace of `λ` keeps the coordinates of index `i` with `d i = λ` and kills the

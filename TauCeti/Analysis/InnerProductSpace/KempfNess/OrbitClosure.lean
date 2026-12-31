@@ -114,8 +114,8 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
       (𝓝 (((k₀⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) y)) := by
     have h (n : ℕ) : (((k n)⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) (u n) =
         exp (A n) ((c n : V →L[ℝ] V) v) := by
-      simp only [← hgu, smul_eq_apply, ← hkc, ← mul_apply_eq_comp, ← TauCeti.expUnit_coe,
-        ← Units.val_mul, mul_assoc, inv_mul_cancel_left]
+      simp only [← hgu, smul_eq_apply, ← hkc, mul_assoc, Units.val_mul, mul_apply_eq_comp,
+        ContinuousLinearMap.units_inv_apply_apply, TauCeti.expUnit_coe]
     simpa only [Units.smul_def, ContinuousLinearMap.smul_def, Function.comp_apply, h] using
       hlimk.inv.smul (huy.comp hφ.tendsto_atTop)
   have h2 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) v)) atTop
@@ -193,7 +193,7 @@ private theorem mem_orbit_of_mem_closure (hG : G.IsRealReductiveLinearGroup)
     toMinimalVector_eq_self h𝔱 (apply_mem_minimalVectors hz hc₀)
   rw [h3] at h2
   have h4 := apply_mem_of_mapsTo (MulAction.mapsTo_smul_orbit · w) (inv_mem (mem_inf.1 hc₀).1) h2
-  rwa [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] at h4
+  rwa [ContinuousLinearMap.units_inv_apply_apply] at h4
 
 /-- **The closure of every orbit contains exactly one closed orbit**, for a real reductive linear
 group on a finite-dimensional real inner product space. -/

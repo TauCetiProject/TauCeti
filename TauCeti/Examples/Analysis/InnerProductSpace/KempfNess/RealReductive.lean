@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Units
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.ClosedOrbit
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
-import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Examples of real reductive linear groups
@@ -134,23 +136,19 @@ theorem isClosed_and_not_isRealReductiveLinearGroup_upperUnitriangular :
 
 /-! ### Positive dilations of the line -/
 
-/-- The group `ℝ_{>0}` of the dilations `x ↦ c * x`, `0 < c`, of the line. -/
-noncomputable def positiveDilations : Subgroup (ℝ →L[ℝ] ℝ)ˣ where
-  carrier := {g | 0 < (g : ℝ →L[ℝ] ℝ) 1}
-  one_mem' := by simp
-  mul_mem' {g h} hg hh := by
-    rw [mem_ofPred_eq, Units.val_mul, mul_apply_eq_comp]
-    exact (mul_pos hg hh).trans_eq
-      (Dual.apply_one_mul_eq ((g : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) _)
-  inv_mem' {g} hg := by
-    have h : ((g⁻¹ : (ℝ →L[ℝ] ℝ)ˣ) : ℝ →L[ℝ] ℝ) 1 * (g : ℝ →L[ℝ] ℝ) 1 = 1 :=
-      (Dual.apply_one_mul_eq (((g⁻¹ : (ℝ →L[ℝ] ℝ)ˣ) : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) _).trans
-        (ContinuousLinearMap.units_inv_apply_apply g 1)
-    exact (pos_iff_pos_of_mul_pos (h ▸ one_pos)).2 hg
+/-- The group `ℝ_{>0}` of the dilations `x ↦ c * x`, `0 < c`, of the line: the invertible operators
+on `ℝ` of positive determinant. -/
+noncomputable def positiveDilations : Subgroup (ℝ →L[ℝ] ℝ)ˣ :=
+  (Units.posSubgroup ℝ).comap (Units.map
+    (LinearMap.det.comp (ContinuousLinearMap.toLinearMapRingHom (R₁ := ℝ) (M₁ := ℝ)).toMonoidHom))
 
+/-- An invertible operator on the line is a positive dilation exactly when its value at `1` is
+positive. -/
 theorem mem_positiveDilations {g : (ℝ →L[ℝ] ℝ)ˣ} :
-    g ∈ positiveDilations ↔ 0 < (g : ℝ →L[ℝ] ℝ) 1 :=
-  Iff.rfl
+    g ∈ positiveDilations ↔ 0 < (g : ℝ →L[ℝ] ℝ) 1 := by
+  rw [positiveDilations, Subgroup.mem_comap, Units.mem_posSubgroup, Units.coe_map,
+    MonoidHom.comp_apply]
+  exact iff_of_eq (congrArg (0 < ·) (LinearMap.det_ring _))
 
 /-- The symmetric part of the group of positive dilations consists of all endomorphisms of the
 line. -/
@@ -169,15 +167,11 @@ theorem symmetricPart_positiveDilations : positiveDilations.symmetricPart = univ
 theorem isRealReductiveLinearGroup_positiveDilations :
     positiveDilations.IsRealReductiveLinearGroup := by
   constructor
-  · have h : (positiveDilations : Set (ℝ →L[ℝ] ℝ)ˣ) =
-        {g : (ℝ →L[ℝ] ℝ)ˣ | 0 ≤ (g : ℝ →L[ℝ] ℝ) 1} := by
-      refine Set.ext fun g ↦ ⟨fun hg ↦ (mem_positiveDilations.1 hg).le, fun hg ↦
-        mem_positiveDilations.2 (lt_of_le_of_ne' hg fun h0 ↦ ?_)⟩
-      have h1 := congr($(Units.inv_mul g) (1 : ℝ))
-      rw [mul_apply_eq_comp, h0, map_zero, one_apply_eq_self] at h1
-      exact zero_ne_one h1
+  · refine positiveDilations.isClosed_of_isOpen ?_
+    have h : (positiveDilations : Set (ℝ →L[ℝ] ℝ)ˣ) =
+        {g : (ℝ →L[ℝ] ℝ)ˣ | 0 < (g : ℝ →L[ℝ] ℝ) 1} := Set.ext fun _ ↦ mem_positiveDilations
     rw [h]
-    exact isClosed_le continuous_const
+    exact isOpen_lt continuous_const
       ((ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).continuous.comp Units.continuous_val)
   · refine Subgroup.hasPolarDecomposition_iff.2 fun g hg ↦ ⟨1, one_mem _, fun v ↦ by simp,
       Real.log ((g : ℝ →L[ℝ] ℝ) 1) • 1, symmetricPart_positiveDilations ▸ mem_univ _,
@@ -194,14 +188,13 @@ theorem minimalVectors_positiveDilations : positiveDilations.minimalVectors = {0
   have h := Subgroup.mem_minimalVectors.1 hv 1 (symmetricPart_positiveDilations ▸ mem_univ _)
   rwa [one_apply_eq_self, inner_self_eq_zero] at h
 
-/-- The orbit of `v` under the group of positive dilations of the line is closed only for `v = 0`:
-the other orbits are open half-lines. -/
+/-- The orbit of `v` under the group of positive dilations of the line is closed only for
+`v = 0`. -/
 theorem isClosed_orbit_positiveDilations_iff (v : ℝ) :
     IsClosed (MulAction.orbit positiveDilations v) ↔ v = 0 :=
   Subgroup.isClosed_orbit_iff_eq_zero_of_minimalVectors_eq minimalVectors_positiveDilations
 
-/-- For every `v`, the vectors `exp (-t) v` converge, as `t → ∞`, to `0`, whose orbit `{0}` is
-closed. -/
+/-- For every `v`, the vectors `exp (-t) v` converge to `0` as `t → ∞`. -/
 theorem tendsto_exp_smul_neg_one_apply (v : ℝ) :
     Tendsto (fun t : ℝ ↦ exp (t • (-1 : ℝ →L[ℝ] ℝ)) v) atTop (𝓝 0) := by
   have h (t : ℝ) : Real.exp (-t) * v = exp (t • (-1 : ℝ →L[ℝ] ℝ)) v := by

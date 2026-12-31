@@ -18,8 +18,9 @@ A finite family of linear forms on a real vector space `U` is a linear map `α :
 
 ## Main results
 
-* `LinearMap.exists_apply_eq_zero_and_apply_neg`: if along a filter some of the forms converge and
-  others tend to `-∞`, then the former vanish and the latter are negative at some element of `U`.
+* `LinearMap.exists_apply_eq_zero_and_apply_neg`: if along a nontrivial filter some of the forms
+  converge and others tend to `-∞`, then the former vanish and the latter are negative at some
+  element of `U`.
 -/
 
 public section
@@ -28,9 +29,9 @@ open Filter Topology
 
 namespace LinearMap
 
-/-- If, along a family of elements of a real vector space `U`, the linear forms `α i` with `i ∈ s`
-converge and those with `i ∈ t` tend to `-∞`, then the former vanish and the latter are negative at
-some element of `U`. -/
+/-- If, along a family of elements of a real vector space `U` and a nontrivial filter, the linear
+forms `fun u ↦ α u i` with `i ∈ s` converge and those with `i ∈ t` tend to `-∞`, then the former
+vanish and the latter are negative at some element of `U`. -/
 theorem exists_apply_eq_zero_and_apply_neg {U ι σ : Type*} [Finite ι] [AddCommGroup U]
     [Module ℝ U] (α : U →ₗ[ℝ] ι → ℝ) {l : Filter σ} [l.NeBot] {a : σ → U} {s t : Set ι}
     (hs : ∀ i ∈ s, ∃ c, Tendsto (fun n ↦ α (a n) i) l (𝓝 c))

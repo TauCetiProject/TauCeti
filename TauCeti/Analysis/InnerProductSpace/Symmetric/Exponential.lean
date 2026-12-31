@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Normed.Operator.Exponential
 
@@ -69,22 +70,18 @@ private theorem exists_norm_exp_apply_sq_eq (hA : (A : E →ₗ[ℝ] E).IsSymmet
         ∑ i, (Real.exp (2 * μ i) - 1 - 2 * μ i) * ⟪b i, v⟫_ℝ ^ 2 := by
   set b := hA.eigenvectorBasis rfl
   set μ := hA.eigenvalues rfl
-  have hAb (i : Fin (Module.finrank ℝ E)) : A (b i) = μ i • b i := by
-    rw [← ContinuousLinearMap.coe_coe, hA.apply_eigenvectorBasis rfl i, RCLike.ofReal_real_eq_id,
-      id_eq]
-  have hexp : ((exp A : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
-    hA.isSelfAdjoint.exp.isSymmetric
+  have hAb (i) : (A : E →ₗ[ℝ] E) (b i) = μ i • b i := hA.apply_eigenvectorBasis rfl i
+  have hexpb (i) : ((exp A : E →L[ℝ] E) : E →ₗ[ℝ] E) (b i) = Real.exp (μ i) • b i := by
+    rw [ContinuousLinearMap.coe_coe, A.exp_apply_of_apply_eq_smul (hAb i), Real.exp_eq_exp_ℝ]
   -- the coordinates of `A v` and `exp A v` in the eigenbasis
-  have hcA (i : Fin (Module.finrank ℝ E)) : ⟪b i, A v⟫_ℝ = μ i * ⟪b i, v⟫_ℝ := by
-    rw [← ContinuousLinearMap.coe_coe, ← hA, ContinuousLinearMap.coe_coe, hAb,
-      real_inner_smul_left]
-  have hcexp (i : Fin (Module.finrank ℝ E)) :
-      ⟪b i, exp A v⟫_ℝ = Real.exp (μ i) * ⟪b i, v⟫_ℝ := by
-    rw [← ContinuousLinearMap.coe_coe, ← hexp, ContinuousLinearMap.coe_coe,
-      A.exp_apply_of_apply_eq_smul (hAb i), ← Real.exp_eq_exp_ℝ, real_inner_smul_left]
-  have hinner : ⟪A v, v⟫_ℝ = ∑ i, μ i * ⟪b i, v⟫_ℝ ^ 2 := by
-    rw [← b.sum_inner_mul_inner]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, hcA]; ring
+  have hcA (i) : ⟪b i, A v⟫_ℝ = μ i * ⟪b i, v⟫_ℝ := by
+    simpa only [b.repr_apply_apply, ContinuousLinearMap.coe_coe] using
+      b.repr_apply_of_eigenbasis _ hAb v i
+  have hcexp (i) : ⟪b i, exp A v⟫_ℝ = Real.exp (μ i) * ⟪b i, v⟫_ℝ := by
+    simpa only [b.repr_apply_apply, ContinuousLinearMap.coe_coe] using
+      b.repr_apply_of_eigenbasis _ hexpb v i
+  have hinner : ⟪A v, v⟫_ℝ = ∑ i, μ i * ⟪b i, v⟫_ℝ ^ 2 :=
+    (A : E →ₗ[ℝ] E).inner_apply_self_eq_sum_of_eigenbasis b hAb v
   refine ⟨b, μ, hcA, ?_⟩
   rw [← b.sum_sq_inner_right v, ← b.sum_sq_inner_right (exp A v), hinner, Finset.mul_sum,
     ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
