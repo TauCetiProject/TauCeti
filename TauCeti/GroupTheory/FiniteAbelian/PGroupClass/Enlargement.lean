@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.GroupTheory.FiniteAbelian.SurjectionCount
 
-import Mathlib.Data.FunLike.Fintype
 import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import TauCeti.Combinatorics.Young.Covers
+import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Quotient
 import TauCeti.GroupTheory.Index.Comap
 import TauCeti.Order.Grade
 
@@ -42,13 +43,21 @@ surjection `X → A` need not lift to `B`: this fails for `X = B = ℤ/9 × ℤ/
 
 ## Main results
 
-* `TauCeti.FinAbPGroupClass.isEnlargement_iff`: the description of enlargements by diagrams.
+* `TauCeti.FinAbPGroupClass.isEnlargement_iff`: the description of enlargements by diagrams, for
+  every `p > 1`.
+* `TauCeti.FinAbPGroupClass.IsEnlargement.trans`, `TauCeti.FinAbPGroupClass.mem_enlargements_add`:
+  enlargements compose.
 * `TauCeti.FinAbPGroupClass.card_enlargements_le`: there are at most as many classes of
   `s`-enlargements of `A` as partitions of `log_p |A| + s`.
 * `TauCeti.FinAbPGroupClass.tendsto_inv_pow_mul_sum_enlargements`: for bounded weights `M`, the
   sums `p ^ (-s) ∑_B M(B)` over the `s`-enlargements `B` of `A` tend to zero.
 * `TauCeti.FinAbPGroupClass.exists_isEnlargement_mul_pow_mul_surjCard_le`: the growth of the
   number of surjections along some enlargement.
+* `TauCeti.FinAbPGroupClass.sub_one_mul_surjCard_le_of_addCell`: if the diagram of `B` is that of
+  `A` with an addable cell of the diagram of `X` added, then `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`.
+* `TauCeti.FinAbPGroupClass.exists_isEnlargement_sub_one_mul_surjCard_le`,
+  `TauCeti.FinAbPGroupClass.exists_mem_enlargements_sub_one_pow_mul_surjCard_le`: the growth for
+  `1`-enlargements, and its iterate with the factor `(p - 1) ^ s`.
 * `TauCeti.FinAbPGroupClass.pow_mul_surjCard_le_two_mul_sum_enlargements`: the resulting bound for
   `|Sur(X, A)|` by a sum over all `s`-enlargements of `A`.
 * `TauCeti.FinAbPGroupClass.exists_finset_surjCard_le_mul_average`: the number of surjections from
@@ -93,19 +102,35 @@ theorem IsEnlargement.fst_eq (hp : 1 < p) (h : IsEnlargement p s B A) : B.1 = A.
   rw [card_toGroup, card_toGroup, ← pow_add] at h'
   rw [Nat.pow_right_injective hp h', Nat.add_comm]
 
-/-- **Enlargements and Young diagrams.** The class `B` is an `s`-enlargement of `A` exactly when
-its diagram has `s` more cells than that of `A` and contains it, that is, no column of `A` is
-longer than the corresponding column of `B`. -/
-theorem isEnlargement_iff (hp : p.Prime) :
+attribute [local instance] AddSubgroup.isFiniteRelIndex_of_finiteIndex in
+/-- **Enlargements and Young diagrams.** For `p > 1`, the class `B` is an `s`-enlargement of `A`
+exactly when its diagram has `s` more cells than that of `A` and contains it, that is, no column of
+`A` is longer than the corresponding column of `B`. -/
+theorem isEnlargement_iff (hp : 1 < p) :
     IsEnlargement p s B A ↔ B.1 = A.1 + s ∧ ofPartition A.2 ≤ ofPartition B.2 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have : Finite (toGroup p B →+ toGroup p A) := FunLike.finite _
-  rw [← surjCard_toGroup_pos_iff hp, surjCard_def, Nat.card_pos_iff, nonempty_subtype]
-  refine ⟨fun h ↦ ⟨h.fst_eq hp.one_lt, h.imp fun f hf ↦ hf.1, inferInstance⟩, ?_⟩
-  rintro ⟨hB, ⟨f, hf⟩, -⟩
-  refine ⟨f, hf, Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := toGroup p A)) ?_⟩
-  rw [AddSubgroup.card_ker_mul_card_of_surjective hf, card_toGroup, card_toGroup, hB, pow_add,
-    mul_comm]
+  have : NeZero p := ⟨by omega⟩
+  constructor
+  · intro h
+    refine ⟨h.fst_eq hp, ?_⟩
+    obtain ⟨f, hf, -⟩ := h
+    -- Each column of `A` is at most the column of `B`, by the cotype of the kernel.
+    rw [← transpose_le_iff, le_iff_forall_rowLen_le]
+    intro j
+    rw [rowLen_transpose, rowLen_transpose]
+    have hj := pow_colLen_mul_relIndex_of_quotient
+      (QuotientAddGroup.quotientKerEquivOfSurjective f hf) j
+    exact (Nat.pow_le_pow_iff_right hp).mp
+      (hj ▸ Nat.le_mul_of_pos_right _ AddSubgroup.relIndex_pos)
+  · rintro ⟨hB, hle⟩
+    obtain ⟨f, hf⟩ := exists_surjective_of_le p hle
+    refine ⟨f, hf, Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := toGroup p A)) ?_⟩
+    rw [AddSubgroup.card_ker_mul_card_of_surjective hf, card_toGroup, card_toGroup, hB, pow_add,
+      mul_comm]
+
+/-- The diagram of a class is contained in the diagram of each of its enlargements. -/
+theorem IsEnlargement.ofPartition_le (hp : 1 < p) (h : IsEnlargement p s B A) :
+    ofPartition A.2 ≤ ofPartition B.2 :=
+  ((isEnlargement_iff hp).1 h).2
 
 /-- An `s`-enlargement of a `t`-enlargement is an `(s + t)`-enlargement. -/
 theorem IsEnlargement.trans (hCB : IsEnlargement p s C B) (hBA : IsEnlargement p t B A) :
@@ -154,10 +179,16 @@ theorem mem_enlargements :
   · rintro ⟨rfl, h⟩
     exact ⟨μ, h, rfl⟩
 
-/-- For a prime `p`, the members of `enlargements s A` are the `s`-enlargements of `A`. -/
-theorem mem_enlargements_iff_isEnlargement (hp : p.Prime) :
+/-- For `p > 1`, the members of `enlargements s A` are the `s`-enlargements of `A`. -/
+theorem mem_enlargements_iff_isEnlargement (hp : 1 < p) :
     B ∈ enlargements s A ↔ IsEnlargement p s B A := by
   rw [mem_enlargements, isEnlargement_iff hp]
+
+/-- A `t`-enlargement of an `s`-enlargement of `A` is an `(s + t)`-enlargement of `A`. -/
+theorem mem_enlargements_add (hB : B ∈ enlargements s A) (hC : C ∈ enlargements t B) :
+    C ∈ enlargements (s + t) A := by
+  rw [mem_enlargements] at hB hC ⊢
+  exact ⟨by rw [hC.1, hB.1, add_assoc], hB.2.trans hC.2⟩
 
 /-- The number of classes of `s`-enlargements of `A` is at most the number of partitions of
 `log_p |A| + s`. -/
@@ -170,7 +201,7 @@ theorem card_enlargements_le (s : ℕ) (A : FinAbPGroupClass) :
 @[simp]
 theorem enlargements_zero (A : FinAbPGroupClass) : enlargements 0 A = {A} := by
   ext B
-  rw [mem_enlargements_iff_isEnlargement Nat.prime_two, isEnlargement_zero_iff one_lt_two,
+  rw [mem_enlargements_iff_isEnlargement one_lt_two, isEnlargement_zero_iff one_lt_two,
     Finset.mem_singleton]
 
 /-- Between `A` and a larger diagram `μ` there is an `s`-enlargement of `A`, for every `s` that
@@ -232,7 +263,7 @@ theorem IsEnlargement.mul_pow_mul_surjCard_le (hp : p.Prime) (h : IsEnlargement 
     (hX : 0 < surjCard (toGroup p X) (toGroup p B)) :
     (p - 1) * p ^ s * surjCard (toGroup p X) (toGroup p A) ≤
       p * surjCard (toGroup p X) (toGroup p B) := by
-  obtain ⟨hB, hAB⟩ := (isEnlargement_iff hp).1 h
+  obtain ⟨hB, hAB⟩ := (isEnlargement_iff hp.one_lt).1 h
   simpa [hB] using mul_pow_mul_surjCard_toGroup_le hp hAB ((surjCard_toGroup_pos_iff hp X B).1 hX)
 
 /-- **The aggregate enlargement inequality.** If `X` has order at least `p ^ s |A|`, then some
@@ -243,11 +274,61 @@ theorem exists_isEnlargement_mul_pow_mul_surjCard_le (hp : p.Prime) (hs : A.1 + 
       p * surjCard (toGroup p X) (toGroup p B) := by
   rcases Nat.eq_zero_or_pos (surjCard (toGroup p X) (toGroup p A)) with h | h
   · obtain ⟨B, hB⟩ := enlargements_nonempty s A
-    exact ⟨B, (mem_enlargements_iff_isEnlargement hp).1 hB, by rw [h, mul_zero]; exact zero_le⟩
+    exact ⟨B, (mem_enlargements_iff_isEnlargement hp.one_lt).1 hB,
+      by rw [h, mul_zero]; exact zero_le⟩
   obtain ⟨B, hB, hBX⟩ := exists_mem_enlargements_le ((surjCard_toGroup_pos_iff hp X A).1 h)
     (by rwa [card_ofPartition])
-  rw [mem_enlargements_iff_isEnlargement hp] at hB
+  rw [mem_enlargements_iff_isEnlargement hp.one_lt] at hB
   exact ⟨B, hB, hB.mul_pow_mul_surjCard_le hp ((surjCard_toGroup_pos_iff hp X B).2 hBX)⟩
+
+/-- Cancel a factor `p` in the growth inequality for an `(s + 1)`-enlargement. -/
+private theorem sub_one_mul_pow_mul_le_of_le_mul (hp : 0 < p) {m n : ℕ}
+    (h : (p - 1) * p ^ (s + 1) * m ≤ p * n) : (p - 1) * p ^ s * m ≤ n :=
+  Nat.le_of_mul_le_mul_left (h.trans_eq' (by ring)) hp
+
+/-- **Explicit enlargement inequality.** If the diagram of `B` is that of `A` with an addable cell
+of the diagram of `X` added, then `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`. -/
+theorem sub_one_mul_surjCard_le_of_addCell (hp : p.Prime) {c : ℕ × ℕ}
+    (hc : (ofPartition A.2).IsAddable c) (hcX : c ∈ ofPartition X.2)
+    (hB : ofPartition B.2 = (ofPartition A.2).addCell c) :
+    (p - 1) * surjCard (toGroup p X) (toGroup p A) ≤ surjCard (toGroup p X) (toGroup p B) := by
+  rcases Nat.eq_zero_or_pos (surjCard (toGroup p X) (toGroup p A)) with h | h
+  · rw [h, mul_zero]
+    exact zero_le
+  have hcard : B.1 = A.1 + 1 := by
+    rw [← card_ofPartition B.2, hB, hc.card_addCell, card_ofPartition]
+  have hBA : IsEnlargement p 1 B A :=
+    (isEnlargement_iff hp.one_lt).2 ⟨hcard, hB ▸ le_addCell _ _⟩
+  have hBX : 0 < surjCard (toGroup p X) (toGroup p B) := by
+    rw [surjCard_toGroup_pos_iff hp, hB, addCell_le_iff]
+    exact ⟨(surjCard_toGroup_pos_iff hp X A).1 h, hcX⟩
+  simpa using sub_one_mul_pow_mul_le_of_le_mul (s := 0) hp.pos
+    (hBA.mul_pow_mul_surjCard_le hp hBX)
+
+/-- The aggregate enlargement inequality for `1`-enlargements. If `X` is larger than `A`, some
+`1`-enlargement `B` of `A` satisfies `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`. -/
+theorem exists_isEnlargement_sub_one_mul_surjCard_le (hp : p.Prime) (h : A.1 < X.1) :
+    ∃ B, IsEnlargement p 1 B A ∧
+      (p - 1) * surjCard (toGroup p X) (toGroup p A) ≤ surjCard (toGroup p X) (toGroup p B) := by
+  obtain ⟨B, hB, hle⟩ := exists_isEnlargement_mul_pow_mul_surjCard_le (s := 1) hp h
+  exact ⟨B, hB, by simpa using sub_one_mul_pow_mul_le_of_le_mul (s := 0) hp.pos hle⟩
+
+/-- The aggregate enlargement inequality with the growth factor `(p - 1) ^ s`. If `X` has order at
+least `p ^ s |A|`, some `s`-enlargement `B` of `A` satisfies
+`(p - 1) ^ s |Sur(X, A)| ≤ |Sur(X, B)|`. -/
+theorem exists_mem_enlargements_sub_one_pow_mul_surjCard_le (hp : p.Prime) (h : A.1 + s ≤ X.1) :
+    ∃ B ∈ enlargements s A,
+      (p - 1) ^ s * surjCard (toGroup p X) (toGroup p A) ≤
+        surjCard (toGroup p X) (toGroup p B) := by
+  cases s with
+  | zero => exact ⟨A, by simp⟩
+  | succ s =>
+    obtain ⟨B, hB, hle⟩ := exists_isEnlargement_mul_pow_mul_surjCard_le hp h
+    refine ⟨B, (mem_enlargements_iff_isEnlargement hp.one_lt).2 hB,
+      le_trans ?_ (sub_one_mul_pow_mul_le_of_le_mul hp.pos hle)⟩
+    rw [pow_succ']
+    gcongr
+    exact Nat.sub_le p 1
 
 /-- **Domination by enlargements.** If `X` has order at least `p ^ s |A|`, then `p ^ s` times the
 number of surjections from `X` onto `A` is at most twice the number of surjections from `X` onto
@@ -258,7 +339,7 @@ theorem pow_mul_surjCard_le_two_mul_sum_enlargements (hp : p.Prime) (hs : A.1 + 
   obtain ⟨B, hB, hle⟩ := exists_isEnlargement_mul_pow_mul_surjCard_le hp hs
   refine le_trans ?_ (Nat.mul_le_mul_left 2 (Finset.single_le_sum
     (f := fun B ↦ surjCard (toGroup p X) (toGroup p B)) (fun _ _ ↦ Nat.zero_le _)
-    ((mem_enlargements_iff_isEnlargement hp).2 hB)))
+    ((mem_enlargements_iff_isEnlargement hp.one_lt).2 hB)))
   -- Cancel `p - 1`, using `p ≤ 2 (p - 1)`.
   have hp₂ := hp.two_le
   refine Nat.le_of_mul_le_mul_left (c := p - 1) ?_ (by omega)
