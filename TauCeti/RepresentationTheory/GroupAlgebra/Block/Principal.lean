@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import Mathlib.RepresentationTheory.Invariants
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
 
@@ -166,12 +167,13 @@ theorem centerCongr_domCongr_principalBlockIdempotent {G' : Type*} [Monoid G'] [
       principalBlockIdempotent k G' := by
   refine ((isBlockIdempotent_principalBlockIdempotent k G).domCongr
     σ).eq_principalBlockIdempotent_iff.2 ?_
-  have haug := augmentation_mapDomainRingEquiv (R := k) σ
-    (principalBlockIdempotent k G : MonoidAlgebra k G)
-  rw [augmentation_principalBlockIdempotent] at haug
-  rw [centerAugmentation_apply]
-  -- `mapDomainRingEquiv` in `haug` and `domCongr` in the goal have the same underlying function.
-  exact ne_of_eq_of_ne haug one_ne_zero
+  have hcoe : (Subalgebra.centerCongr (MonoidAlgebra.domCongr k k σ)
+      (principalBlockIdempotent k G) : MonoidAlgebra k G') =
+        MonoidAlgebra.domCongr k k σ (principalBlockIdempotent k G : MonoidAlgebra k G) :=
+    Subalgebra.centerCongr_apply_coe _ _
+  rw [centerAugmentation_apply, hcoe, domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply,
+    augmentation_comp_mapDomainRingHom, augmentation_principalBlockIdempotent]
+  exact one_ne_zero
 
 /-- Every block idempotent other than the principal one has augmentation `0`. -/
 theorem IsBlockIdempotent.centerAugmentation_eq_zero

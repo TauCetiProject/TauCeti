@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
@@ -32,11 +32,10 @@ For a finite normal subgroup `N`:
   embeds in an Artinian commutative ring, for instance when `R` is a domain;
 * if `G` is finite, every block of `R[N]` is covered by some block of `R[G]`, for the same rings
   `R`;
-* if `G` is finite, for an irreducible representation `V` in `B` over a field, `B` covers `b`
-  exactly when some irreducible constituent of the restriction of `V` to `N` lies in `b`, and
-  exactly when every irreducible constituent lies in a `G`-conjugate of `b`. This applies both to
-  the irreducible representations in characteristic zero and to those in characteristic `p`, since
-  `R` only maps to the field.
+* for a nonzero representation `V` in `B` over a field, `B` covers `b` exactly when some irreducible
+  subrepresentation of the restriction of `V` to `N` lies in `b`, and exactly when every irreducible
+  subrepresentation lies in a `G`-conjugate of `b`. In particular this holds for `V` irreducible,
+  both in characteristic zero and in characteristic `p`, since `R` only maps to the field.
 
 ## Main definitions
 
@@ -53,7 +52,7 @@ For a finite normal subgroup `N`:
   `TauCeti.IsBlockIdempotent.exists_blockCovers_left`: `B` covers the blocks of exactly one orbit,
   and every block is covered.
 * `TauCeti.blockCovers_iff_exists_isAtom`, `TauCeti.blockCovers_iff_forall_isAtom`: covering, read
-  from the constituents of the restriction to `N`.
+  from the irreducible subrepresentations of the restriction to `N`.
 * `TauCeti.blockCovers_principalBlockIdempotent_iff`,
   `TauCeti.blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage`: the blocks
   covering the principal block of `k[N]` are those below its idempotent, which is
@@ -417,34 +416,44 @@ private theorem blockCovers_of_isAtom [Finite N] (hB : IsBlockIdempotent B)
     one_apply_eq_self] at h1
   exact h1
 
-variable [Finite G] [ρ.IsIrreducible]
+/-- A nonzero representation of a finite monoid has a minimal nonzero subrepresentation, which lies
+in the span of the orbit of a nonzero vector. -/
+private theorem exists_isAtom_of_finite {H : Type*} [Monoid H] [Finite H] [Nontrivial V]
+    (τ : Representation k H V) : ∃ σ : Subrepresentation τ, IsAtom σ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have : FiniteDimensional k (τ.cyclicSubrepresentation v).toSubmodule :=
+    .of_fg (τ.fg_cyclicSubrepresentation (Set.finite_range _))
+  have hne : τ.cyclicSubrepresentation v ≠ ⊥ := fun h ↦
+    hv (by simpa [h] using τ.mem_cyclicSubrepresentation_self v)
+  obtain ⟨σ, -, hσ⟩ := Representation.exists_isAtom_le hne
+  exact ⟨σ, hσ⟩
 
-/-- **Covering, read from one constituent.** Let `V` be an irreducible representation of `G` over a
-field `k` over `R` that belongs to the block `B` of `R[G]`. Then `B` covers `b` if and only if some
-irreducible constituent of the restriction of `V` to `N` belongs to `b`. -/
+variable [Finite N] [Nontrivial V]
+
+/-- **Covering, read from one constituent.** Let `V` be a nonzero representation of `G` over a field
+`k` over `R` that belongs to the block `B` of `R[G]`. Then `B` covers `b` if and only if some
+irreducible subrepresentation of the restriction of `V` to `N` belongs to `b`. For `V` irreducible,
+`V` is nonzero by `Representation.IsIrreducible.nontrivial`. -/
 theorem blockCovers_iff_exists_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockIdempotent b)
     (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1) :
     BlockCovers B b ↔ ∃ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ ∧
       σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) (b : R[N])) = 1 := by
   refine ⟨fun h ↦ ?_, fun ⟨σ, hσ, h⟩ ↦ blockCovers_of_isAtom hB hb hρ hσ h⟩
-  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
-  have : Nontrivial V := ‹ρ.IsIrreducible›.nontrivial
-  obtain ⟨σ, hσ⟩ := Representation.exists_isAtom (ρ.comp N.subtype)
+  obtain ⟨σ, hσ⟩ := exists_isAtom_of_finite (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := exists_conjCenter_of_isAtom hb hρ h hσ
   exact ⟨_, Representation.isAtom_conjSubrep_iff.2 hσ, asAlgebraHom_conjSubrep_inv hg⟩
 
-/-- **Covering, read from all constituents.** Let `V` be an irreducible representation of `G` over a
+/-- **Covering, read from all constituents.** Let `V` be a nonzero representation of `G` over a
 field `k` over `R` that belongs to the block `B` of `R[G]`. Then `B` covers `b` if and only if every
-irreducible constituent of the restriction of `V` to `N` belongs to a `G`-conjugate of `b`. -/
+irreducible subrepresentation of the restriction of `V` to `N` belongs to a `G`-conjugate of `b`.
+For `V` irreducible, `V` is nonzero by `Representation.IsIrreducible.nontrivial`. -/
 theorem blockCovers_iff_forall_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockIdempotent b)
     (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1) :
     BlockCovers B b ↔ ∀ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ → ∃ g : G,
       σ.toRepresentation.asAlgebraHom
         (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 1 := by
   refine ⟨fun h σ hσ ↦ exists_conjCenter_of_isAtom hb hρ h hσ, fun h ↦ ?_⟩
-  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
-  have : Nontrivial V := ‹ρ.IsIrreducible›.nontrivial
-  obtain ⟨σ, hσ⟩ := Representation.exists_isAtom (ρ.comp N.subtype)
+  obtain ⟨σ, hσ⟩ := exists_isAtom_of_finite (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := h σ hσ
   exact (blockCovers_conjCenter_iff g).1 (blockCovers_of_isAtom hB (hb.conjCenter g) hρ hσ hg)
 
