@@ -268,16 +268,9 @@ lemma ofFamily_comp_app {Y' : Fin X.base.len → C} (φ : ∀ j, X.obj j ⟶ Y' 
       (listTensorPermIso X.obj
         (.of_eq (congrArg (FinPointed.Hom.fiber · j) (Category.id_comp f.base)))).hom ≫
         listTensorMap φ (f.base.fiber j) ≫ f.app j := by
-  rw [comp_app]
-  dsimp only [Hom.ofFamily, Hom.id]
-  simp only [Category.assoc]
-  rw [← listTensorMap_comp_assoc,
-    ← listTensorPermIso_flatMap_left_hom_assoc X.obj
-      (fun j ↦ .of_eq (FinPointed.fiber_id j)),
-    ← listTensorMap_comp_assoc,
-    reassoc_of% listTensorFlatMapIso_hom_listTensorMap_rightUnitor X.obj (f.base.fiber j),
-    listTensorPermIso_hom_eqToHom_assoc X.obj _ (List.flatMap_singleton' _)]
-  simp only [listTensorPermIso_hom_listTensorPermIso_hom_assoc]
+  let g : X ⟶ Z := ⟨f.base, fun k ↦ listTensorMap φ (f.base.fiber k) ≫ f.app k⟩
+  rw [comp_app, ← listTensorMap_comp_assoc (Hom.id X).app φ]
+  exact congr_app (Category.id_comp g) j
 
 /-! ### The functor to `Fin_*` -/
 
