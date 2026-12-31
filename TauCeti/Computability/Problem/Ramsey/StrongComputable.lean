@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Problem.Ramsey.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.Order.Ideal
+import Mathlib.Tactic.ProxyType
 import TauCeti.Computability.Problem.Ramsey.AvoidTree
 import TauCeti.Data.List.Infix
 
@@ -61,18 +62,15 @@ private structure Query (j k : ℕ) (𝒮 : Set (Set ℕ)) where
   Ψ : Fin j → Code
   col : Fin j → Fin k
 
+private def Query.proxyEquiv (j k : ℕ) (𝒮 : Set (Set ℕ)) :=
+  proxy_equiv% (Query j k 𝒮)
+
 private theorem countable_query {j k : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : 𝒮.Countable) :
     Countable (Query j k 𝒮) := by
   have : Countable {X : Set ℕ // X ∈ 𝒮 ∧ X.Infinite} :=
     Set.Countable.to_subtype (h𝒮.mono (fun _ h => h.1 : {X : Set ℕ | X ∈ 𝒮 ∧ X.Infinite} ⊆ 𝒮))
-  let e : Query j k 𝒮 →
-      {X : Set ℕ // X ∈ 𝒮 ∧ X.Infinite} × Finset (Fin j) × (Fin j → List Bool) ×
-        (Fin j → Code) × (Fin j → Fin k) :=
-    fun q => (q.X, q.S, q.τ, q.Ψ, q.col)
-  have he : Function.Injective e := fun q₁ q₂ h => by
-    cases q₁; cases q₂; simp only [e, Prod.mk.injEq] at h
-    rcases h with ⟨rfl, rfl, rfl, rfl, rfl⟩; rfl
-  exact Function.Injective.countable he
+  refine @Countable.of_equiv _ _ ?_ (Query.proxyEquiv j k 𝒮)
+  exact @instCountableSigma _ _ inferInstance fun _ => inferInstance
 
 private theorem nonempty_query {j k : ℕ} (hk : 1 ≤ k) {𝒮 : Set (Set ℕ)} (h𝒮 : IsTuringIdeal 𝒮) :
     Nonempty (Query j k 𝒮) :=
@@ -274,25 +272,19 @@ private theorem exists_extend_one {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTu
   obtain ⟨y, ⟨hyX, hDy⟩, hym⟩ := (hinf.sdiff (Set.finite_lt_nat m)).nonempty
   have hy_ge : m ≤ y := Nat.le_of_not_lt hym
   have hlen_le : (cond.τ d).length ≤ y := cond.len_le d hdS y hyX
-  let mid := cond.τ d ++ List.replicate (y - (cond.τ d).length) false
-  let τ' := mid ++ [true]
-  have hlen_mid : mid.length = y := by simp [mid]; omega
-  have hlen' : τ'.length = y + 1 := by simp [τ', hlen_mid]
-  have hpref : cond.τ d <+: τ' := (List.prefix_append _ _).trans (List.prefix_append _ _)
+  let n := y - (cond.τ d).length
+  let τ' := cond.τ d ++ List.oneHot (n + 1) n
+  have hlen' : τ'.length = y + 1 := by simp [τ', n]; omega
+  have hpref : cond.τ d <+: τ' := List.prefix_append _ _
   have hget_y : τ'.getD y false = true := by
     rw [List.getD_eq_getElem _ _ (by omega : y < τ'.length)]
-    simp only [τ', List.getElem_append_right (by omega : mid.length ≤ y), hlen_mid,
-      Nat.sub_self, List.getElem_cons_zero]
+    simp [τ', List.getElem_append_right hlen_le, n]
   have hnew : ∀ z < τ'.length, (cond.τ d).length ≤ z → τ'.getD z false = true →
       z ∈ cond.X ∧ D z = d := fun z hz1 hz2 hz3 => by
-    by_cases hzy : z = y
-    · exact hzy ▸ ⟨hyX, hDy⟩
-    · have hlt_mid : z < mid.length := by omega
-      have hfalse : τ'.getD z false = false := by
-        rw [List.getD_eq_getElem _ _ hz1]
-        simp only [τ', List.getElem_append_left hlt_mid, mid, List.getElem_append_right hz2,
-          List.getElem_replicate]
-      rw [hfalse] at hz3; cases hz3
+    rw [List.getD_eq_getElem _ _ hz1] at hz3
+    simp only [τ', List.getElem_append_right hz2, List.getElem_oneHot, decide_eq_true_eq] at hz3
+    have hzy : z = y := by omega
+    exact hzy ▸ ⟨hyX, hDy⟩
   refine ⟨forcingCond_shrink h𝒮 cond d τ' hpref hnew,
     forcingCond_shrink_extends h𝒮 cond d τ' hpref hnew,
     y, hy_ge, by simp [forcingCond_shrink, hlen'], by simpa [forcingCond_shrink] using hget_y⟩
