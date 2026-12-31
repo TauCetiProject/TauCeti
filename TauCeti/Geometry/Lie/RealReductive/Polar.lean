@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
+import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -24,6 +25,9 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
 * a diffeomorphism (`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`), for any smooth structure on
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
+
+In particular `K` meets every connected component of `G`
+(`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -83,6 +87,16 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
+
+/-- **The fixed subgroup of a Cartan involution meets every connected component**: it generates `G`
+together with the identity component. -/
+theorem connectedComponentOfOne_sup_fixedSubgroup [IsTopologicalGroup G] :
+    Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  refine eq_top_iff.2 fun g _ ↦ ?_
+  obtain ⟨p, rfl⟩ := D.cartanHomeomorph.surjective g
+  rw [cartanHomeomorph_apply]
+  exact mul_mem (Subgroup.mem_sup_right p.1.property)
+    (Subgroup.mem_sup_left (lieExp_mem_connectedComponent_one _))
 
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :

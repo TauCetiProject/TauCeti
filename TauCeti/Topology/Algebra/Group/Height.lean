@@ -277,6 +277,12 @@ theorem hasModerateGrowth_comp_mul_right (y : G) : HasModerateGrowth (fun x ↦ 
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (x * y) y⁻¹
 
+/-- The right translates of a height are polynomially dominated by it. -/
+theorem hasModerateGrowth_self_comp_mul_right (y : G) :
+    HasModerateGrowth H fun x ↦ H (x * y) :=
+  (HasModerateGrowth.iff_isBigO H.nonneg).2
+    ⟨1, zero_le_one, by simpa using H.isBigO_rpow_comp_mul_right 1 y⟩
+
 /-- A height is polynomially dominated by its left translates. -/
 theorem hasModerateGrowth_comp_mul_left (y : G) : HasModerateGrowth (fun x ↦ H (y * x)) H := by
   obtain ⟨C, -, hC⟩ := H.exists_mul_le

@@ -66,6 +66,11 @@ def kFiniteFunctions (κ : K →* G) :
       ((Representation.mem_gFiniteSubrepresentation _).1 hf) X)
     simpa using rightTranslate_lie (κ k, 1) X f
 
+/-- The complex vector space of compact-finite functions, as the carrier of the module. It is
+declared because the search for it otherwise times out in statements about submodules. -/
+instance instModuleKFiniteFunctions (κ : K →* G) : Module ℂ (kFiniteFunctions I D κ) :=
+  SubmoduleClass.module _
+
 variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
 
 @[simp]
