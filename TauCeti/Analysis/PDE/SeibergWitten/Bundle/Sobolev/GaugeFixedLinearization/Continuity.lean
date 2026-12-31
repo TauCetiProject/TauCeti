@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.Basic
 import TauCeti.Analysis.Fredholm.ConstantNullity
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 
 /-!
@@ -17,7 +18,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 Let `X` be a closed Riemannian four-manifold with a smooth `Spinᶜ` structure. At a smooth
 configuration `c = (A, ψ)` the gauge-fixed linearization is
 
-`ℒ_c (θ, φ) = (d* θ + Re⟪i ψ, φ⟫, d⁺ θ - q'(ψ, φ), D_A φ + (i / 2) c(θ♯) ψ)`.
+`ℒ_c (θ, φ) = (2 div θ♯ + Re⟪i ψ, φ⟫, d⁺θ - q'(ψ, φ), D_A⁺ φ + (i / 2) c(θ♯) ψ)`.
 
 This file proves that `ℒ_c : H^r(Λ¹) × H^r(W⁺) → H^t(ℝ ⊕ Λ⁺) × H^t(W⁻)` depends continuously on `c`
 for the operator norm, when the configurations carry the `H^r` topology, `4 < 2 r` and `t + 1 ≤ r`.
@@ -30,8 +31,9 @@ differ by the terms of order zero
 `(θ, φ) ↦ (Re⟪i ψ, φ⟫, -q'(ψ, φ), (i / 2) c(a♯) φ + (i / 2) c(θ♯) ψ)`,
 
 which are bilinear in `(a, ψ)` and `(θ, φ)`. By the Sobolev multiplication theorem they are given by
-bounded bilinear maps on `H^r`. The conditions on `ℒ_c` are open since `ℒ_c` is Fredholm, and by
-elliptic regularity they can be tested on smooth sections.
+bounded bilinear maps on `H^r`. Surjectivity is open among all operators between Banach spaces, and
+injectivity is open near the Fredholm operator `ℒ_c`. By elliptic regularity both can be tested on
+smooth sections.
 
 ## Main results
 
@@ -56,7 +58,7 @@ open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open Orientation.HalfSpinModel
-open scoped ContDiff Manifold InnerProductSpace
+open scoped ContDiff Manifold InnerProductSpace Topology
 
 namespace TauCeti.SpinCStructure
 
@@ -77,7 +79,8 @@ private theorem exists_bilinear_add_eq_apply {S : Type*} [AddCommGroup S] [Modul
     ∃ C : Y₁ →L[ℝ] Y₂ →L[ℝ] Z₄, ∀ a φ θ ψ u v, c a φ = j u → c θ ψ = j v →
       C a φ + C θ ψ = g (j (u + v)) :=
   ⟨ContinuousLinearMap.compL ℝ Y₂ Z₀ Z₄ g ∘L c, fun a φ θ ψ u v hu hv ↦ by
-    rw [map_add, map_add, ← hu, ← hv]; rfl⟩
+    rw [map_add, map_add, ← hu, ← hv]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply]⟩
 
 /-- For continuous bilinear maps `f` and `q` and continuous linear maps `g` and `e`, the map
 `(ψ, φ) ↦ g (e⁻¹ (f(ψ, φ), -q(ψ, φ)))` is continuous and bilinear. -/
@@ -295,23 +298,6 @@ private theorem exists_sobolev_re_inner (hr : finrank ℝ (CoordinateSpace n) < 
 omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- The pairing `(ψ, φ) ↦ q'(ψ, φ)` on Sobolev spaces. -/
-private theorem sobolevQuadraticTwoFormSelfDualPolarL_eq (ψ φ : Γ(W⁺))
-    (g : Cₛ^∞⟮I₀; TwoFormModel.selfDual o hQ b, s.selfDualTwoFormBundle o hQ b⟯)
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
-    (hg : ∀ x, g x = s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x (ψ x) (φ x)) :
-    s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr (P₂.ofContMDiffSection r ψ)
-      (P₂.ofContMDiffSection r φ) = P₅.ofContMDiffSection r g := by
-  apply P₅.toDistribution_injective r
-  rw [P₅.toDistribution_ofContMDiffSection, toDistribution_sobolevQuadraticTwoFormSelfDualPolarL P₅
-    hr (ψ.contMDiff.continuous.locallyIntegrableSection I₀)
-    (φ.contMDiff.continuous.locallyIntegrableSection I₀)
-    (P₂.toDistribution_ofContMDiffSection r ψ) (P₂.toDistribution_ofContMDiffSection r φ)]
-  exact congrArg _ (funext fun x ↦ (hg x).symm)
-
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
 /-- A smooth section of `ℝ ⊕ Λ⁺` is recovered from the Sobolev classes of its components. -/
 private theorem sobolevSpaceProdEquiv_symm_fst_snd (δ : Cₛ^∞⟮I₀; ℝ × TwoFormModel.selfDual o hQ b,
       Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) :
@@ -373,9 +359,12 @@ private theorem exists_isSpinorPairing (hr : finrank ℝ (CoordinateSpace n) < 2
   obtain ⟨B, hB⟩ := exists_bilinear_eq_prod P₀ P₅ P₃ htr F
     (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr)
   refine ⟨B, fun ψ φ δ hδ ↦ hB _ _ δ (hF ψ φ _ fun x ↦ ?_)
-    (sobolevQuadraticTwoFormSelfDualPolarL_eq P₅ P₂ ψ φ _ hr fun x ↦ ?_)⟩
+    ((sobolevQuadraticTwoFormSelfDualPolarL_ofContMDiffSection P₅ hr ψ φ).trans
+      (congrArg _ (ContMDiffSection.ext fun x ↦ ?_)))⟩
   · rw [ContMDiffSection.fstLinearMap_apply, hδ]
-  · rw [ContMDiffSection.coe_neg, Pi.neg_apply, ContMDiffSection.sndLinearMap_apply, hδ, neg_neg]
+  · rw [ContMDiffSection.coe_neg, Pi.neg_apply, ContMDiffSection.sndLinearMap_apply, hδ, neg_neg,
+      ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,
+      bilinearSection_quadraticTwoFormSelfDualPolarL_apply]
 
 /-- The pairing `(a, φ) ↦ (i / 2) c(a♯) φ` is bounded from `H^r × H^r` to `H^t`. -/
 private theorem exists_isCliffordPairing (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
@@ -389,6 +378,26 @@ private theorem exists_isCliffordPairing (hr : finrank ℝ (CoordinateSpace n) <
   rw [SquareChartPartition.inclusion_ofContMDiffSection]
   exact congrArg _ (ContMDiffSection.ext fun x ↦ (hδ x).symm)
 
+/-- On the Sobolev classes of smooth sections `θ` and `φ`, the gauge-fixed linearization is given
+by the operator on smooth sections, applied to a section `σ` with components `θ` and `φ`. -/
+private theorem exists_sobolevGaugeFixedLinearizationL_ofContMDiffSection (h : t + (1 : ℕ) ≤ r)
+    (θ : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ, Λ¹X⟯) (φ : Γ(W⁺)) :
+    ∃ σ : Γ(Λ¹⊕W⁺), ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ σ = θ ∧
+      ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ = φ ∧
+      ∀ {A : SmoothForm (ModelWithCorners.prod I₀ (𝓡 1))
+        (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+        (hA : IsConnectionForm A) (ψ : Γ(W⁺)),
+        s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA ψ h
+            (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ) =
+          (P₃.ofContMDiffSection t (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
+              (s.gaugeFixedLinearizationSection hs hA ψ σ)),
+            P₄.ofContMDiffSection t (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _
+              (s.gaugeFixedLinearizationSection hs hA ψ σ))) := by
+  have hσ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).apply_symm_apply (θ, φ)
+  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  exact ⟨_, hσ.1, hσ.2, fun hA ψ ↦
+    s.sobolevGaugeFixedLinearizationL_ofContMDiffSection hs P₁ P₂ P₃ P₄ hA ψ h θ φ⟩
+
 /-- **The change of the gauge-fixed linearization on Sobolev spaces**, component in `ℝ ⊕ Λ⁺`. -/
 private theorem sobolevGaugeFixedLinearizationL_fst_eq_add (h : t + (1 : ℕ) ≤ r)
     {B : P₂.sobolevSpace r →L[ℝ] P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t}
@@ -401,15 +410,12 @@ private theorem sobolevGaugeFixedLinearizationL_fst_eq_add (h : t + (1 : ℕ) �
         (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ)).1 +
         B (MonopoleConfiguration.sobolevCoordinates P₁ P₂ r A₀ c).2
           (P₂.ofContMDiffSection r φ) := by
-  rw [MonopoleConfiguration.sobolevCoordinates_snd,
-    sobolevGaugeFixedLinearizationL_ofContMDiffSection,
-    sobolevGaugeFixedLinearizationL_ofContMDiffSection]
-  have hσ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).apply_symm_apply (θ, φ)
-  generalize (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).symm (θ, φ) = σ at hσ ⊢
-  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  obtain ⟨σ, -, hσ, hL⟩ := exists_sobolevGaugeFixedLinearizationL_ofContMDiffSection hs P₁ P₂ P₃ P₄
+    h θ φ
+  rw [MonopoleConfiguration.sobolevCoordinates_snd, hL, hL]
   refine apply_apply_eq_add_of_eq _ _ (hB c.spinor φ _ fun x ↦ ?_)
   rw [ContMDiffSection.fstLinearMap_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    gaugeFixedLinearizationSection_apply_eq_add hs A₀ c σ x, add_sub_cancel_left, ← hσ.2,
+    gaugeFixedLinearizationSection_apply_eq_add hs A₀ c σ x, add_sub_cancel_left, ← hσ,
     ContMDiffSection.sndLinearMap_apply]
 
 /-- **The change of the gauge-fixed linearization on Sobolev spaces**, component in `W⁻`. -/
@@ -425,14 +431,12 @@ private theorem sobolevGaugeFixedLinearizationL_snd_eq_add (h : t + (1 : ℕ) �
         (C (MonopoleConfiguration.sobolevCoordinates P₁ P₂ r A₀ c).1 (P₂.ofContMDiffSection r φ) +
           C (P₁.ofContMDiffSection r θ)
             (MonopoleConfiguration.sobolevCoordinates P₁ P₂ r A₀ c).2) := by
+  obtain ⟨σ, hσ₁, hσ₂, hL⟩ := exists_sobolevGaugeFixedLinearizationL_ofContMDiffSection hs P₁ P₂ P₃
+    P₄ h θ φ
   rw [MonopoleConfiguration.sobolevCoordinates_fst, MonopoleConfiguration.sobolevCoordinates_snd,
-    sobolevGaugeFixedLinearizationL_ofContMDiffSection,
-    sobolevGaugeFixedLinearizationL_ofContMDiffSection]
-  have hσ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).apply_symm_apply (θ, φ)
-  generalize (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).symm (θ, φ) = σ at hσ ⊢
-  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+    hL, hL]
   refine apply_apply_eq_add_of_eq _ _ (hC _ θ φ c.spinor _ fun x ↦ ?_)
-  rw [sndLinearMap_gaugeFixedLinearizationSection_sub_apply, ← hσ.1, ← hσ.2,
+  rw [sndLinearMap_gaugeFixedLinearizationSection_sub_apply, ← hσ₁, ← hσ₂,
     ContMDiffSection.sndLinearMap_apply, ContMDiffSection.fstLinearMap_apply]
 
 omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -506,6 +510,34 @@ theorem continuous_sobolevGaugeFixedLinearizationL (hr : finrank ℝ (Coordinate
 
 /-! ### Open conditions on the linearization -/
 
+/-- A condition `p` on the smooth configurations is open in the `H^r` topology, for
+`dim X = 4 < 2 r`, if for all square chart partitions `P₃` and `P₄` defining `H^(r - 1)` it is a
+condition `q` on the operators `ℒ_c : H^r → H^(r - 1)` which holds near each `ℒ_c` with `p c`. -/
+private theorem isOpen_preimage_setOf_of_sobolevGaugeFixedLinearizationL
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) {p : s.MonopoleConfiguration o hQ b ρ hρ I₀ → Prop}
+    (hp : ∀ {n₃ n₄ : ℕ} (P₃ : SquareChartPartition (Fin n₃) I₀ (ℝ × Λ⁺ →L[ℝ] ℝ)
+        fun x ↦ (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ] DensityBundle I₀ X x)
+      (P₄ : SquareChartPartition (Fin n₄) I₀ (o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
+        fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
+      (h : r - 1 + (1 : ℕ) = r),
+      ∃ q : (P₁.sobolevSpace r × P₂.sobolevSpace r →L[ℝ]
+          P₃.sobolevSpace (r - 1) × P₄.sobolevSpace (r - 1)) → Prop,
+        (∀ c, p c ↔ q (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄
+          c.connection.isConnectionForm c.spinor h.le)) ∧
+        ∀ c, p c → ∀ᶠ L in 𝓝 (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄
+          c.connection.isConnectionForm c.spinor h.le), q L) :
+    IsOpen ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' {c | p c}) := by
+  obtain ⟨_, ⟨P₃⟩⟩ := exists_squareChartPartition (I := I₀) (F := ℝ × Λ⁺ →L[ℝ] ℝ)
+    (V := fun x ↦ (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ] DensityBundle I₀ X x)
+  obtain ⟨_, ⟨P₄⟩⟩ := exists_squareChartPartition (I := I₀)
+    (F := o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
+    (V := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
+  have h : r - 1 + (1 : ℕ) = r := by simp
+  obtain ⟨q, hpq, hq⟩ := hp P₃ P₄ h
+  exact isOpen_iff_eventually.2 fun c hc ↦
+    ((continuous_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hr h.le).continuousAt.eventually
+      (hq _ hc)).mono fun c' hc' ↦ (hpq _).2 hc'
+
 /-- **Surjectivity of the gauge-fixed linearization is an open condition**: the smooth
 configurations at which `ℒ` is surjective on smooth sections form an open set in the `H^r` topology,
 for `dim X = 4 < 2 r`. -/
@@ -513,18 +545,12 @@ theorem isOpen_setOf_surjective_gaugeFixedLinearizationSection
     (hr : finrank ℝ (CoordinateSpace n) < 2 * r) :
     IsOpen ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹'
       {c | Function.Surjective
-        (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor)}) := by
-  obtain ⟨_, ⟨P₃⟩⟩ := exists_squareChartPartition (I := I₀) (F := ℝ × Λ⁺ →L[ℝ] ℝ)
-    (V := fun x ↦ (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ] DensityBundle I₀ X x)
-  obtain ⟨_, ⟨P₄⟩⟩ := exists_squareChartPartition (I := I₀)
-    (F := o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-    (V := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
-  have h : r - 1 + (1 : ℕ) = r := by simp
-  refine isOpen_iff_eventually.2 fun c hc ↦ ?_
-  refine ((s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ _ _ h).eventually_surjective
-    (continuous_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hr h.le).continuousAt
-      ((s.surjective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h).2 hc)).mono
-        fun c' hc' ↦ (s.surjective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h).1 hc'
+        (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor)}) :=
+  isOpen_preimage_setOf_of_sobolevGaugeFixedLinearizationL hs P₁ P₂ hr fun P₃ P₄ h ↦
+    ⟨fun L ↦ Function.Surjective L,
+      fun _ ↦ (s.surjective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h).symm,
+      fun _ hc ↦ TauCeti.isOpen_setOf_surjective_of_completeSpace.mem_nhds
+        ((s.surjective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h).2 hc)⟩
 
 /-- **Injectivity of the gauge-fixed linearization is an open condition**: the smooth configurations
 at which `ℒ` is injective on smooth sections form an open set in the `H^r` topology, for
@@ -533,18 +559,13 @@ theorem isOpen_setOf_injective_gaugeFixedLinearizationSection
     (hr : finrank ℝ (CoordinateSpace n) < 2 * r) :
     IsOpen ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹'
       {c | Function.Injective
-        (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor)}) := by
-  obtain ⟨_, ⟨P₃⟩⟩ := exists_squareChartPartition (I := I₀) (F := ℝ × Λ⁺ →L[ℝ] ℝ)
-    (V := fun x ↦ (Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ] DensityBundle I₀ X x)
-  obtain ⟨_, ⟨P₄⟩⟩ := exists_squareChartPartition (I := I₀)
-    (F := o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-    (V := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ (-1) x →L[ℝ] DensityBundle I₀ X x)
-  have h : r - 1 + (1 : ℕ) = r := by simp
-  refine isOpen_iff_eventually.2 fun c hc ↦ ?_
-  refine ((s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ _ _ h).eventually_injective
-    (continuous_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hr h.le).continuousAt
-      ((s.injective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h.le).2 hc)).mono
-        fun c' hc' ↦ (s.injective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h.le).1 hc'
+        (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor)}) :=
+  isOpen_preimage_setOf_of_sobolevGaugeFixedLinearizationL hs P₁ P₂ hr fun P₃ P₄ h ↦
+    ⟨fun L ↦ Function.Injective L,
+      fun _ ↦ (s.injective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h.le).symm,
+      fun _ hc ↦ (s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ _ _ h
+        ).eventually_injective (T := id) continuousAt_id
+          ((s.injective_sobolevGaugeFixedLinearizationL_iff hs P₁ P₂ P₃ P₄ _ _ h.le).2 hc)⟩
 
 /-- **Bijectivity of the gauge-fixed linearization is an open condition**: the nondegenerate smooth
 configurations form an open set in the `H^r` topology, for `dim X = 4 < 2 r`. -/

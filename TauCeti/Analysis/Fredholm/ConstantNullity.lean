@@ -20,9 +20,8 @@ near `x₀` (`ContinuousLinearMap.IsFredholm.eventually_finrank_ker_le` and
 `ContinuousLinearMap.IsFredholm.eventually_finrank_quotient_range_le`), and since the index is
 locally constant they drop together: near `x₀` the nullity of `T x` is that of `T x₀` exactly
 when its conullity is (`ContinuousLinearMap.IsFredholm.eventually_finrank_ker_eq_iff`). In
-particular a surjective or injective `T x₀` has surjective or injective neighbours
-(`ContinuousLinearMap.IsFredholm.eventually_surjective`,
-`ContinuousLinearMap.IsFredholm.eventually_injective`).
+particular an injective `T x₀` has injective neighbours
+(`ContinuousLinearMap.IsFredholm.eventually_injective`).
 
 This file shows that the parameters near `x₀` where the nullity does not drop are those where a
 single finite-dimensional complement `S` of the range of `T x₀` stays a complement of the range
@@ -129,19 +128,6 @@ theorem IsFredholm.eventually_finrank_ker_le (hT₀ : IsFredholm (T x₀)) (hT :
     hT.eventually hT₀.eventually_nhds_index_eq] with x hcoker hindex
   rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub] at hindex
   omega
-
-/-- **Surjectivity is an open condition on Fredholm families.** If a family continuous at `x₀` is
-Fredholm and surjective there, then it is surjective near `x₀`. -/
-theorem IsFredholm.eventually_surjective (hT₀ : IsFredholm (T x₀)) (hT : ContinuousAt T x₀)
-    (hs : Surjective (T x₀)) : ∀ᶠ x in 𝓝 x₀, Surjective (T x) := by
-  filter_upwards [hT₀.eventually_finrank_quotient_range_le hT,
-    hT.eventually hT₀.eventually_nhds] with x hx hfred
-  have := hfred.finite_coker
-  have : Subsingleton (F ⧸ (T x₀).range) :=
-    Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hs)
-  rw [finrank_zero_of_subsingleton (M := F ⧸ (T x₀).range), Nat.le_zero] at hx
-  exact LinearMap.range_eq_top.1
-    (Submodule.Quotient.subsingleton_iff.1 (finrank_zero_iff.1 hx))
 
 /-- **Injectivity is an open condition on Fredholm families.** If a family continuous at `x₀` is
 Fredholm and injective there, then it is injective near `x₀`. -/

@@ -18,7 +18,7 @@ whose positive half-spinors have complex dimension two. A smooth two-form `η` i
 at every smooth solution `(A, ψ)` of the equations `F_A⁺ = q(ψ) + η⁺`, `D_A ψ = 0` for the
 Levi-Civita connection the gauge-fixed linearization
 
-`ℒ (θ, φ) = (d* θ + Re⟪i ψ, φ⟫, d⁺ θ - q'(ψ, φ), D_A φ + (i / 2) c(θ♯) ψ)`
+`ℒ (θ, φ) = (2 div θ♯ + Re⟪i ψ, φ⟫, d⁺θ - q'(ψ, φ), D_A⁺ φ + (i / 2) c(θ♯) ψ)`
 
 is surjective on smooth sections. This file proves that the regular perturbations form an open set,
 and so do the regular perturbations off the wall of reducible solutions
@@ -27,8 +27,8 @@ for any `t > 2`; the statements are also given for families `η l` which are con
 parameter `l` for this topology.
 
 The proof combines two facts. Surjectivity of `ℒ` is a gauge-invariant condition on the
-configuration, which is open in the `H^t` topology: `ℒ` is Fredholm on Sobolev spaces and depends
-continuously on the configuration for the operator norm
+configuration, which is open in the `H^t` topology: surjectivity is open among operators between
+Banach spaces, and `ℒ` depends continuously on the configuration for the operator norm
 (`TauCeti.SpinCStructure.isOpen_setOf_surjective_gaugeFixedLinearizationSection`). By compactness, a
 gauge-invariant open condition holds at all solutions for an open set of parameters
 (`TauCeti.SpinCStructure.isOpen_setOf_forall_isSolution_mem`).
