@@ -78,30 +78,16 @@ theorem exists_isPullback_over_noetherian_of_finiteLocallyFreeSheaf {X S : Schem
   obtain ⟨a₁, H₁, -⟩ := (Cone.mk _ τ).exists_isPullback_pullback_snd t H₀
   -- The total space is the limit of the base changes of the flat model `f₁`.
   let f₁ := pullback.snd f₀ (D.map t)
-  let e : X ≅ pullback (τ.app k) f₁ := H₁.flip.isoPullback
   let j₀ : Over k := Over.mk (𝟙 k)
   have : CompactSpace ((D.pullbackOver f₁).obj j₀) := by
     dsimp; infer_instance
   have : QuasiSeparatedSpace ((D.pullbackOver f₁).obj j₀) := by
     dsimp; infer_instance
-  obtain ⟨j, -, M, ⟨φ⟩⟩ := (hc.pullbackOver f₁).exists_pullback_obj_iso_of_finiteLocallyFree j₀
-    ((FiniteLocallyFreeSheaf.pullback e.inv).obj E)
-  let q := (Cone.pullbackOver f₁ (Cone.mk _ τ)).π.app j
-  have hq₁ : q ≫ pullback.fst (D.map j.hom) f₁ = pullback.fst (τ.app k) f₁ ≫ τ.app j.left :=
-    Cone.pullbackOver_π_app_fst _ _ _
-  have hq₂ : q ≫ pullback.snd (D.map j.hom) f₁ = pullback.snd (τ.app k) f₁ :=
-    Cone.pullbackOver_π_app_snd _ _ _
-  have hτ : τ.app j.left ≫ D.map j.hom = τ.app k := (Cone.mk _ τ).w j.hom
-  refine ⟨D.obj j.left, inferInstance, inferInstance, _, pullback.fst (D.map j.hom) f₁,
-    inferInstance, inferInstance, M, e.hom ≫ q, τ.app j.left, ?_, ⟨?_⟩⟩
-  · refine .of_right (t := (IsPullback.of_hasPullback (D.map j.hom) f₁).flip) ?_ ?_
-    · rw [Category.assoc, hq₂, hτ, H₁.flip.isoPullback_hom_snd]
-      exact H₁
-    · rw [Category.assoc, hq₁, H₁.flip.isoPullback_hom_fst_assoc]
-  · exact ((FiniteLocallyFreeSheaf.pullbackComp e.hom q).app M).symm ≪≫
-      (FiniteLocallyFreeSheaf.pullback e.hom).mapIso φ ≪≫
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq e.hom_inv_id).app E ≪≫
-      (FiniteLocallyFreeSheaf.pullbackId X).app E
+  obtain ⟨j, -, M, hM⟩ :=
+    (hc.pullbackOverOfIsPullback H₁).exists_pullback_obj_iso_of_finiteLocallyFree j₀ E
+  exact ⟨D.obj j.left, inferInstance, inferInstance, _, pullback.fst (D.map j.hom) f₁,
+    inferInstance, inferInstance, M, _, τ.app j.left,
+    (Cone.mk _ τ).isPullback_pullbackOverOfIsPullback_π_app H₁ j, hM⟩
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [Flat f] [LocallyOfFinitePresentation f]
   (E : FiniteLocallyFreeSheaf X)

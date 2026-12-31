@@ -67,6 +67,7 @@ def nonspecialLocus (E : FiniteLocallyFreeSheaf Z) (g : Z ⟶ S) : Set S :=
   {s | Subsingleton (Cohomology ((Scheme.Modules.pullback (g.fiberι s)).obj E.obj) 1)}
 
 /-- A point `s` lies in the nonspecial locus of `E` when `H¹(Z_s, E_s) = 0`. -/
+@[simp]
 theorem mem_nonspecialLocus {g : Z ⟶ S} {E : FiniteLocallyFreeSheaf Z} {s : S} :
     s ∈ E.nonspecialLocus g ↔
       Subsingleton (Cohomology ((Scheme.Modules.pullback (g.fiberι s)).obj E.obj) 1) :=

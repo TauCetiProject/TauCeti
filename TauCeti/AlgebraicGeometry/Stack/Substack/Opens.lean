@@ -37,6 +37,8 @@ open substacks (`IsAlgebraicStack.toStack_of_isLocallyClosed`).
 
 * `TauCeti.AlgebraicGeometry.Substack.ofOpens_comap`: the open substack of the inverse image of `W`
   under `|Y| → |X|` is the inverse image of the open substack of `W`.
+* `TauCeti.AlgebraicGeometry.Substack.isOpen_ofLocus_iff`: a substack defined by a pointwise
+  condition is open exactly when the condition is open on the base of every object.
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofOpens_eq_ofMono`: the inverse image of the
   open substack of `W` in a scheme.
 * `TauCeti.AlgebraicGeometry.Substack.IsOpen.prop_iff`: an open substack is determined by its
@@ -87,7 +89,7 @@ theorem ofOpens_prop_iff_toPoint_mem {W : Opens X.toSchPseudofunctor.pointSet} {
 @[simp]
 theorem ofOpens_le_iff {W W' : Opens X.toSchPseudofunctor.pointSet} :
     ofOpens W ≤ ofOpens W' ↔ W ≤ W' := by
-  refine ⟨fun h p hp ↦ ?_, fun h ↦ ofLocus_mono fun _ _ ↦ Set.preimage_mono h⟩
+  refine ⟨fun h p hp ↦ ?_, fun h ↦ ofLocus_le_ofLocus_iff.2 fun _ _ ↦ Set.preimage_mono h⟩
   induction p using pointSetInductionOn with | _ x =>
   exact ofOpens_prop_iff_toPoint_mem.1 (le_iff.1 h x.obj (ofOpens_prop_iff_toPoint_mem.2 hp))
 
@@ -176,6 +178,28 @@ theorem IsOpen.prop_iff {Z : Substack X} (hZ : Z.IsOpen) {T : Scheme.{u}}
     refine (Z.prop _).prop_of_iso ?_ ((comap_prop_iff y Z _).1 hcomap)
     rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
     exact (yonedaEquiv T X).counitIso.app x
+
+/-- A substack defined by a pointwise condition is open exactly when the condition is open on the
+base of every object. -/
+@[simp]
+theorem isOpen_ofLocus_iff
+    {U : ∀ ⦃T : Scheme.{u}⦄, X.toSchPseudofunctor.obj (.mk (op T)) → Set T}
+    {hiso : ∀ ⦃T : Scheme.{u}⦄ {x y : X.toSchPseudofunctor.obj (.mk (op T))},
+      (x ≅ y) → U x = U y}
+    {hmap : ∀ ⦃T T' : Scheme.{u}⦄ (g : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+      U ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x) = g ⁻¹' U x} :
+    (ofLocus U hiso hmap).IsOpen ↔
+      ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))), _root_.IsOpen (U x) := by
+  refine ⟨fun h T x ↦ ?_, isOpen_ofLocus U hiso hmap⟩
+  -- `U x` is the inverse image of the open set of points of the substack.
+  have hU : U x = pointSetOfObj x ⁻¹' Set.range (pointSetMap (ofLocus U hiso hmap).ι) := by
+    ext t
+    rw [← ofLocus_prop_map_fromSpecResidueField_iff U hiso hmap, h.prop_iff]
+    simp only [pointSetOfObj_map_obj, Scheme.fromSpecResidueField_apply, forall_const,
+      Set.mem_preimage]
+  rw [hU, pointSetOfObj_def]
+  exact (Hom.IsOpenImmersion.isOpenEmbedding_pointSetMap ((isOpen_iff _).1 h)).isOpen_range.preimage
+    (continuous_pointSetOfHom _)
 
 /-- **Open substacks are open subsets** (Stacks, Lemma 100.9.12): the open subsets of `|X|`
 correspond to the open substacks of `X`. An open substack `Z` corresponds to the image of `|Z|` in

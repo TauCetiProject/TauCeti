@@ -56,8 +56,9 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_of_isPullback`: the inverse image of the substack
   given by a monomorphism is given by its base change.
 * `TauCeti.AlgebraicGeometry.Substack.ofLocus`: the substack of the objects which satisfy a
-  pointwise condition at every point of the base. It is open if the condition is open on the base of
-  every object, and its inverse images are again given by a pointwise condition.
+  pointwise condition at every point of the base. It determines the condition, it is open if the
+  condition is open on the base of every object, and its inverse images are again given by a
+  pointwise condition.
 * `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
@@ -756,17 +757,43 @@ theorem ofLocus_prop_iff {T : Scheme.{u}} {x : X.toSchPseudofunctor.obj (.mk (op
     (ofLocus U hiso hmap).prop _ x ↔ U x = Set.univ :=
   Iff.rfl
 
-variable {U hiso hmap} in
-/-- The substack of a stronger pointwise condition is smaller. -/
-theorem ofLocus_mono {U' : ∀ ⦃T : Scheme.{u}⦄, X.toSchPseudofunctor.obj (.mk (op T)) → Set T}
-    {hiso' : ∀ ⦃T : Scheme.{u}⦄ {x y : X.toSchPseudofunctor.obj (.mk (op T))},
-      (x ≅ y) → U' x = U' y}
-    {hmap' : ∀ ⦃T T' : Scheme.{u}⦄ (g : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
-      U' ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x) = g ⁻¹' U' x}
-    (h : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))), U x ⊆ U' x) :
-    ofLocus U hiso hmap ≤ ofLocus U' hiso' hmap' :=
-  le_iff.2 fun _ x hx ↦ (ofLocus_prop_iff ..).2 <|
-    Set.eq_univ_of_subset (h x) ((ofLocus_prop_iff ..).1 hx)
+/-- The pullback of `x` to the residue field of a point `t` belongs to the substack of the condition
+`U` exactly when `t` lies in `U x`. So the substack determines the condition. -/
+theorem ofLocus_prop_map_fromSpecResidueField_iff {T : Scheme.{u}}
+    {x : X.toSchPseudofunctor.obj (.mk (op T))} {t : T} :
+    (ofLocus U hiso hmap).prop _
+      ((X.toSchPseudofunctor.map (T.fromSpecResidueField t).op.toLoc).toFunctor.obj x) ↔
+        t ∈ U x := by
+  rw [ofLocus_prop_iff, hmap, Set.preimage_eq_univ_iff, Scheme.range_fromSpecResidueField,
+    Set.singleton_subset_iff]
+
+section Order
+
+variable {U hiso hmap} {U' : ∀ ⦃T : Scheme.{u}⦄, X.toSchPseudofunctor.obj (.mk (op T)) → Set T}
+  {hiso' : ∀ ⦃T : Scheme.{u}⦄ {x y : X.toSchPseudofunctor.obj (.mk (op T))},
+    (x ≅ y) → U' x = U' y}
+  {hmap' : ∀ ⦃T T' : Scheme.{u}⦄ (g : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+    U' ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x) = g ⁻¹' U' x}
+
+/-- The substack of the condition `U` is contained in that of `U'` exactly when `U` is stronger
+than `U'`. -/
+@[simp]
+theorem ofLocus_le_ofLocus_iff : ofLocus U hiso hmap ≤ ofLocus U' hiso' hmap' ↔
+    ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))), U x ⊆ U' x := by
+  refine ⟨fun h T x t ht ↦ ?_, fun h ↦ le_iff.2 fun T x hx ↦ ?_⟩
+  · exact (ofLocus_prop_map_fromSpecResidueField_iff U' hiso' hmap').1
+      (le_iff.1 h _ ((ofLocus_prop_map_fromSpecResidueField_iff U hiso hmap).2 ht))
+  · rw [ofLocus_prop_iff] at hx ⊢
+    exact Set.eq_univ_of_subset (h x) hx
+
+/-- Two pointwise conditions define the same substack exactly when they agree on every object. -/
+@[simp]
+theorem ofLocus_eq_ofLocus_iff : ofLocus U hiso hmap = ofLocus U' hiso' hmap' ↔
+    ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))), U x = U' x := by
+  simp only [le_antisymm_iff (a := ofLocus U hiso hmap), ofLocus_le_ofLocus_iff,
+    Set.Subset.antisymm_iff, forall_and]
+
+end Order
 
 /-- The inverse image under `f : Y ⟶ X` of the substack of the condition `U` is the substack of the
 condition `U` on the images under `f` of the objects of `Y`. -/
@@ -806,7 +833,7 @@ theorem comap_ofLocus_eq_ofMono {T : Scheme.{u}} (y : (StackInGroupoids.ofScheme
   exact (g s).property
 
 /-- A substack defined by a pointwise condition is open as soon as the condition is open on the
-base of every object. -/
+base of every object. The converse also holds, see `isOpen_ofLocus_iff`. -/
 theorem isOpen_ofLocus (hU : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))),
     _root_.IsOpen (U x)) : (ofLocus U hiso hmap).IsOpen :=
   isOpen_of_forall_comap_eq fun _ y ↦ ⟨⟨_, hU _⟩, comap_ofLocus_eq_ofMono U hiso hmap y _ rfl⟩

@@ -45,6 +45,8 @@ In the namespace `TauCeti.AlgebraicGeometry.vectorBundleStack`:
 
 * `nonspecialLocus_map`: the nonspecial locus is compatible with pullback along `T' ⟶ T`.
 * `isOpen_nonspecialSubstack`: the nonspecial substack is open.
+* `nonspecialSubstack_le_nonspecialSubstack_iff`: inclusions of nonspecial substacks are inclusions
+  of the nonspecial loci of all vector bundles.
 * `nonspecialSubstack_le_nonspecialSubstack_tensor`: it grows when `V` is twisted by a line bundle
   globally generated relatively to `B`.
 * `eventually_nonspecialSubstack_prop`: a family over a quasi-compact base lies in the nonspecial
@@ -81,6 +83,16 @@ theorem nonspecialLocus_def {T : Over B} (E : (vectorBundleStack n X).obj (.mk (
       (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom X.hom)).obj V).nonspecialLocus
         (pullback.fst T.hom X.hom) :=
   (rfl)
+
+variable {n X V} in
+/-- A point `t` of `T` lies in the nonspecial locus of `E` when `H¹(X_t, (E ⊗ V_T)_t) = 0`. -/
+@[simp]
+theorem mem_nonspecialLocus {T : Over B} {E : (vectorBundleStack n X).obj (.mk (op T))}
+    {t : T.left} : t ∈ nonspecialLocus n X V E ↔ Subsingleton (Scheme.Modules.Cohomology
+      ((Scheme.Modules.pullback ((pullback.fst T.hom X.hom).fiberι t)).obj
+        (((objEquiv n X T).functor.obj E).of.obj ⊗
+          (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom X.hom)).obj V).obj) 1) := by
+  rw [nonspecialLocus_def, FiniteLocallyFreeSheaf.mem_nonspecialLocus]
 
 variable {n X}
 
@@ -212,13 +224,22 @@ theorem nonspecialSubstack_prop_iff_of_field [QuasiCompact X.hom] [QuasiSeparate
     FiniteLocallyFreeSheaf.mem_nonspecialLocus_iff_of_field (k := K)
       (Z := pullback (Obj.base x) X.hom) _ s).trans (forall_const _)
 
+/-- The nonspecial substack of `V` is contained in that of `W` exactly when the nonspecial locus of
+every vector bundle with respect to `V` is contained in that with respect to `W`. -/
+@[simp]
+theorem nonspecialSubstack_le_nonspecialSubstack_iff [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    {W : FiniteLocallyFreeSheaf X.left} : nonspecialSubstack n X V ≤ nonspecialSubstack n X W ↔
+      ∀ ⦃T : Over B⦄ (E : (vectorBundleStack n X).obj (.mk (op T))),
+        nonspecialLocus n X V E ⊆ nonspecialLocus n X W E :=
+  -- An object of `Bun_n(X/B)` over a scheme `T` is by definition a morphism `T ⟶ B` with a bundle.
+  Substack.ofLocus_le_ofLocus_iff.trans
+    ⟨fun h T E ↦ h (T := T.left) ⟨T.hom, E⟩, fun h _ x ↦ h (Obj.fiber x)⟩
+
 /-- The nonspecial substack only depends on the isomorphism class of the sheaf `V`. -/
 theorem nonspecialSubstack_congr [QuasiCompact X.hom] [QuasiSeparated X.hom]
     {W : FiniteLocallyFreeSheaf X.left} (e : V ≅ W) :
     nonspecialSubstack n X V = nonspecialSubstack n X W :=
-  le_antisymm
-    (Substack.ofLocus_mono fun _ _ ↦ (nonspecialLocus_congr_right e _).subset)
-    (Substack.ofLocus_mono fun _ _ ↦ (nonspecialLocus_congr_right e _).symm.subset)
+  Substack.ofLocus_eq_ofLocus_iff.2 fun _ _ ↦ nonspecialLocus_congr_right e _
 
 variable (V) in
 /-- **Openness.** If `X` is proper, flat and locally of finite presentation over `B`, then the
@@ -236,7 +257,8 @@ theorem nonspecialSubstack_le_nonspecialSubstack_tensor [LocallyOfFiniteType X.h
     (hP : (LineBundleClass.mk P).IsRelativelyGloballyGenerated X.hom) :
     nonspecialSubstack n X V ≤
       nonspecialSubstack n X (V ⊗ (InvertibleSheaf.toFiniteLocallyFree _).obj P) :=
-  Substack.ofLocus_mono fun _ _ ↦ nonspecialLocus_subset_nonspecialLocus_tensor V hP _
+  nonspecialSubstack_le_nonspecialSubstack_iff.2 fun _ _ ↦
+    nonspecialLocus_subset_nonspecialLocus_tensor V hP _
 
 variable (V) in
 /-- **Exhaustion.** Let `X` be proper, flat and locally of finite presentation over `B` with fibres
