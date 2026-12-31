@@ -41,7 +41,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
 * `BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq`: an isomorphism of groups matches the
-  Weyl groups of corresponding closed diagonalizable subgroups.
+  Weyl groups of corresponding closed diagonalizable subgroups, and
+  `BialgHom.mem_weylGroup_comp_bialgEquiv_iff` is the case of the same characters.
 * `BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff`: they match the nontrivial
   adjoint weights.
 
@@ -207,6 +208,17 @@ theorem symm_trans_trans_mem_weylGroup_iff_of_comp_eq {L : Type*} [CommRing L] [
   rw [← hu.symm_trans_trans_mem_weylGroup_iff hπ hσf, mem_weylGroup_iff_exists_conjugatesBy,
     mem_weylGroup_iff_exists_conjugatesBy, hf.exists]
   exact exists_congr fun g ↦ (conjugatesBy_comp_iff f.surjective).symm
+
+/-- **An isomorphism of groups does not change the Weyl group of a closed diagonalizable
+subgroup.** The coordinate map of `D(X)` in the group of `H` is that in the group of `L`, composed
+with the isomorphism `f` of coordinate algebras. -/
+theorem mem_weylGroup_comp_bialgEquiv_iff {L : Type*} [CommRing L] [HopfAlgebra R L]
+    {σ : L →ₐc[R] MonoidAlgebra R X} (hσ : Function.Surjective σ) (f : H ≃ₐc[R] L) {w : MulAut X} :
+    w ∈ weylGroup (σ.comp f.toBialgHom) (hσ.comp f.surjective) ↔ w ∈ weylGroup σ hσ :=
+  (symm_trans_trans_mem_weylGroup_iff_of_comp_eq (π := σ.comp f.toBialgHom)
+    (hσ.comp f.surjective) hσ (f := f) (u := .refl X) (BialgHom.ext fun x ↦ (DFunLike.congr_fun
+      (congrArg AlgEquiv.toAlgHom (MonoidAlgebra.domCongr_refl (R := R) (A := R) (M := X)))
+        (σ (f x))).symm)).symm
 
 end WeylGroup
 

@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.BaseChange
+public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
+
+/-!
+# The L-group after extension of the ground field
+
+Let `G` be a reductive group over a field `k` with an absolute root datum `D`, and let `L` be a lift
+of the Galois action on the dual based root datum to a pinned group `G'` over a domain `R` of
+characteristic zero. So `G'(A) ⋊ Γ_k` is the L-group of `G` with coefficients in an `R`-algebra `A`,
+where `Γ_k` is the absolute Galois group.
+
+Let `K / k` be a field extension and let `φ` be an embedding over `k` of the algebraic closure of
+`k` in that of `K`, for example for a number field `k` and a completion `K`. The absolute root datum
+`D.baseChange φ` of `G_K` has the same root datum as `D`, so `G'` is also the dual group of `G_K`.
+This file shows that the L-group of `G_K` is the pullback of the L-group of `G` along the
+restriction `Γ_K → Γ_k` given by `φ`.
+
+Another embedding is `φ ∘ γ` with `γ` in `Γ_k`. The two L-groups of `G_K` are isomorphic through the
+action of `γ` on `G'`. This isomorphism is the change of pinning for the canonical equivalence
+`TauCeti.AbsoluteRootData.comparison_baseChange_comp_toAlgEquiv` of root data, and it becomes
+conjugation by `γ` in the L-group of `G`.
+
+For the Weil form, restrict the lifts to the Weil groups with
+`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.comp`.
+
+## Main definitions
+
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.restrictProlongation`: the lift for `G_K` given
+  by one for `G`.
+* `TauCeti.Langlands.LGroup.ofFieldExtension`: the homomorphism from the L-group of `G_K` to that
+  of `G`.
+* `TauCeti.Langlands.LGroup.changeOfProlongation`: the isomorphism between the L-groups of `G_K` for
+  two embeddings.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_baseChange`: every lift for `G_K` is
+  the restriction of that for `G`.
+* `TauCeti.Langlands.LGroup.existsUnique_ofFieldExtension_eq`: the L-group of `G_K` is a pullback.
+* `TauCeti.Langlands.LGroup.ofFieldExtension_changeOfProlongation`: the change of embedding is
+  conjugation by `γ` in the L-group of `G`.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §§2 and 3.
+* K. Buzzard and T. Gee, *The conjectural connections between automorphic representations
+  and Galois representations*, arXiv:1009.0785v3, §2.1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory SemidirectProduct TauCeti.SplitMaximalTorus TauCeti.SplitMaximalTorus.RootModel
+
+universe u w
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K]
+  {G : TauCeti.FiniteTypeCommHopfAlgCat.{u, u} k}
+  {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : TauCeti.AbsoluteRootData G ι X Y}
+  {R : Type w} [CommRing R] [IsDomain R] {H : _root_.CommHopfAlgCat.{w} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : TauCeti.Pinning R H r}
+  {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+  {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+
+namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
+
+variable (φ) in
+/-- A lift of the dual Galois action for `G` restricts along `φ` to one for `G_K`. -/
+def restrictProlongation : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
+  .ofIsPinnedIso (L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom)
+    fun σ ↦ by
+      rw [D.dualGaloisAction_baseChange]
+      exact L.isPinnedIso_coordinate _
+
+@[simp]
+theorem restrictProlongation_coordinate : (L.restrictProlongation φ).coordinate =
+    L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom :=
+  ofIsPinnedIso_coordinate _ _
+
+variable [CharZero R] (L' : N.PinnedAction
+  ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
+
+/-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
+theorem coordinate_baseChange : L'.coordinate =
+    L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
+  rw [Subsingleton.elim L' (L.restrictProlongation φ), restrictProlongation_coordinate]
+
+end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
+
+namespace TauCeti.Langlands.LGroup
+
+variable [CharZero R] (L' : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
+  (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **The homomorphism from the L-group of `G_K` to the L-group of `G`** given by an embedding `φ`
+of the algebraic closures: the identity of the dual group and the restriction `Γ_K → Γ_k`. -/
+def ofFieldExtension : LGroup L'.coordinate A →* LGroup L.coordinate A :=
+  map (𝟙 H) (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom
+    (fun σ ↦ by simp [L.coordinate_baseChange L']) A
+
+@[simp]
+theorem ofFieldExtension_left (x : LGroup L'.coordinate A) :
+    (ofFieldExtension L L' A x).left = x.left := by
+  simp [ofFieldExtension]
+
+@[simp]
+theorem ofFieldExtension_right (x : LGroup L'.coordinate A) :
+    (ofFieldExtension L L' A x).right = Field.absoluteGaloisGroup.mapOfProlongation φ x.right :=
+  map_right ..
+
+/-- **The L-group of `G_K` is the pullback of the L-group of `G`** along `Γ_K → Γ_k`. -/
+theorem existsUnique_ofFieldExtension_eq {x : LGroup L.coordinate A}
+    {σ : Field.absoluteGaloisGroup K}
+    (h : x.right = Field.absoluteGaloisGroup.mapOfProlongation φ σ) :
+    ∃! y : LGroup L'.coordinate A, ofFieldExtension L L' A y = x ∧ y.right = σ := by
+  refine ⟨⟨x.left, σ⟩, ⟨SemidirectProduct.ext (by simp) (by simp [h]), rfl⟩, ?_⟩
+  rintro y ⟨rfl, rfl⟩
+  exact SemidirectProduct.ext (by simp) rfl
+
+/-- The homomorphism from the L-group of `G_K` to that of `G` is continuous. -/
+theorem continuous_ofFieldExtension [TopologicalSpace A] :
+    Continuous (ofFieldExtension L L' A) :=
+  continuous_map _ _ _ A (Field.absoluteGaloisGroup.mapOfProlongation φ).continuous
+
+section Prolongation
+
+variable (γ : Field.absoluteGaloisGroup k) (L'' : N.PinnedAction
+  ((D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
+    (D.baseChange (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).basedGaloisAction))
+
+/-- **The L-group of `G_K` for another embedding of the algebraic closures.** The L-group for
+`φ ∘ γ` is isomorphic to that for `φ`, through the action of `γ` on the dual group and the identity
+of `Γ_K`. -/
+def changeOfProlongation : LGroup L''.coordinate A ≃* LGroup L'.coordinate A :=
+  changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L' fun σ ↦ by
+    have h : Field.absoluteGaloisGroup.mapOfProlongation φ σ =
+        γ * Field.absoluteGaloisGroup.mapOfProlongation
+          (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom) σ * γ⁻¹ := by
+      rw [Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv]
+      group
+    rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange,
+      RootPairing.Equiv.autCongr_eq_mul_mul_inv]
+    refine (congrArg (fun τ ↦ (D.base.dualGaloisAction D.basedGaloisAction τ :
+      D.rootDatum.flip.Aut)) h).trans ?_
+    rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
+    rfl
+
+@[simp]
+theorem changeOfProlongation_right (x : LGroup L''.coordinate A) :
+    (changeOfProlongation L L' A γ L'' x).right = x.right :=
+  changeOfPinning_right ..
+
+/-- **The change of embedding is conjugation by `γ` in the L-group of `G`.** -/
+theorem ofFieldExtension_changeOfProlongation (x : LGroup L''.coordinate A) :
+    ofFieldExtension L L' A (changeOfProlongation L L' A γ L'' x) =
+      inr γ * ofFieldExtension L L'' A x * (inr γ)⁻¹ := by
+  refine SemidirectProduct.ext ?_ ?_
+  · rw [ofFieldExtension_left, changeOfProlongation, changeOfPinning_left, ← map_inv,
+      SemidirectProduct.mul_left, SemidirectProduct.mul_left, left_inr, left_inr, map_one, mul_one,
+      one_mul, right_inr, ofFieldExtension_left, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
+      Iso.symm_hom]
+  · rw [ofFieldExtension_right, changeOfProlongation_right]
+    simp [Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv, mul_assoc]
+
+end Prolongation
+
+end TauCeti.Langlands.LGroup

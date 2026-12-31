@@ -49,6 +49,8 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 
 ## Main results
 
+* `BialgHom.characterRestriction_apply_of_comp_eq`: the restriction does not depend on the ground
+  field.
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
   weights are unchanged by an extension of the splitting field.
 * `BialgHom.mem_nontrivialAdjointWeights_iff_of_val_eq_map`: the same for an embedding of splitting
@@ -118,6 +120,25 @@ theorem characterRestriction_surjective (hf : Function.Surjective f) :
   intro y
   obtain ⟨x, hx⟩ := h (MonoidAlgebra.liftGroupLikeBialgHom y)
   exact ⟨x, (characterRestriction_eq_iff f hK).mpr hx⟩
+
+variable {f} in
+/-- **Restriction to `T` in terms of characters does not depend on the ground field.** Let `K` be an
+extension of the ground fields `k` and `k'`, and let `f'` be a homomorphism over `k'` which becomes
+isomorphic to `f` over `K`, through `a` on the groups and `b` on the tori. Then `a` intertwines the
+restrictions, up to the isomorphism of characters given by `b`. -/
+theorem characterRestriction_apply_of_comp_eq {k' H' A' : Type u} [Field k'] [Algebra k' K]
+    [CommRing H'] [HopfAlgebra k' H'] [CommRing A'] [HopfAlgebra k' A'] {f' : H' →ₐc[k'] A'}
+    (hK' : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k'] A'))) = ⊤)
+    (a : K ⊗[k] H →ₐc[K] K ⊗[k'] H') (b : K ⊗[k] A ≃ₐc[K] K ⊗[k'] A')
+    (h : ∀ x, Bialgebra.TensorProduct.map (BialgHom.id K K) f' (a x) =
+      b (Bialgebra.TensorProduct.map (BialgHom.id K K) f x)) (x : K ⊗[k] H) :
+    f'.characterRestriction hK' (a x) =
+      MonoidAlgebra.domCongr K K b.mapGroupLike (f.characterRestriction hK x) := by
+  rw [characterRestriction_eq_iff, h, ← liftGroupLikeBialgHom_characterRestriction f hK]
+  induction f.characterRestriction hK x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | single χ c => simp
 
 section Tower
 
