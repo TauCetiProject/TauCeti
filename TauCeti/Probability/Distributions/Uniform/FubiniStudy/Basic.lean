@@ -44,7 +44,7 @@ mass times the law of the orbit map of any point under the Haar probability meas
 
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Birkhäuser, 2002, Theorem 8.36
   (invariant measures on homogeneous spaces).
-* K. Życzkowski and H.-J. Sommers, *Induced measures in the space of mixed quantum states*,
+* K. Zyczkowski and H.-J. Sommers, *Induced measures in the space of mixed quantum states*,
   J. Phys. A 34 (2001), 7111–7125, §§I and II.A (random pure states).
 -/
 

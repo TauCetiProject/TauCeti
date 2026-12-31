@@ -32,7 +32,7 @@ quantum state.
 
 ## References
 
-* K. Życzkowski and H.-J. Sommers, *Induced measures in the space of mixed quantum states*,
+* K. Zyczkowski and H.-J. Sommers, *Induced measures in the space of mixed quantum states*,
   J. Phys. A 34 (2001), 7111–7125, §II.A and Appendix A.
 -/
 
