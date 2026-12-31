@@ -57,7 +57,8 @@ an algebraically closed field are in
 
 * A. Borel, Harish-Chandra, *Arithmetic subgroups of algebraic groups*, Ann. of Math. **75**
   (1962), §3.8.
-* A. Borel, *Introduction to arithmetic groups*, §5.3.
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS **16**
+  (1963), §5.3, pp. 19--20, for disconnected groups.
 * Y. Matsushima, *Espaces homogènes de Stein des groupes de Lie complexes*, Nagoya Math. J.
   **16** (1960), 205--218.
 -/
