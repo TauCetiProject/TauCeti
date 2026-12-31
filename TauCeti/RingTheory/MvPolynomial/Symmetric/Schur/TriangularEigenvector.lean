@@ -56,6 +56,9 @@ that fit in the alphabet are a basis of the symmetric polynomials of degree `n`
 
 public section
 
+-- For partitions, `μ ≤ ν` is by definition `ν.Dominates μ`
+-- (`TauCeti.DominanceOrder.partition_le_iff`), also for the partitions that fit in the alphabet,
+-- which are ordered as a subtype; both forms are used below.
 namespace TauCeti
 
 open Finset MvPolynomial
@@ -113,7 +116,7 @@ theorem eq_of_apply_sum_smul_msymm_eq_smul {f : Module.End R (MvPolynomial σ R)
     (p := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩)).1 ⟨c, hc₁, hc, rfl⟩
   rw [← (hF ⟨lam, hlam⟩ lam.dominates_refl).2]
   exact (msymmBasis σ R n).eq_repr_apply_self_of_apply_eq_smul F
-    (fun μ hμ ↦ (hF μ hμ).1) h₁ h (Subtype.ext ((hFf _ h).trans he))
+    (fun μ hμ ↦ (hF μ hμ.le).1 _ hμ.not_ge) h₁ h (Subtype.ext ((hFf _ h).trans he))
 
 end CommSemiring
 
@@ -149,8 +152,8 @@ theorem sum_smul_msymm_eq_of_apply_eq_smul {f : Module.End R (MvPolynomial σ R)
         (msymmBasis σ R n).triangularEigenvector F ⟨lam, hlam⟩ := by
     obtain ⟨h₁, h⟩ := (exists_eq_sum_smul_msymm_iff hlam
       (p := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩)).1 ⟨c, hc₁, hc, rfl⟩
-    refine (msymmBasis σ R n).eq_triangularEigenvector F (fun μ hμ ↦ (hF μ hμ).1) (fun μ hμ ↦ ?_)
-      h₁ h (Subtype.ext ((hFf _ h).trans he))
+    refine (msymmBasis σ R n).eq_triangularEigenvector F (fun μ hμ ↦ (hF μ hμ.le).1)
+      (fun μ hμ ↦ ?_) h₁ h (Subtype.ext ((hFf _ h).trans he))
     rw [(hF _ lam.dominates_refl).2, (hF μ hμ.le).2]
     exact hreg μ (Nat.Partition.strictlyDominates_iff_lt.2 hμ) μ.property
   exact congrArg Subtype.val ((key hc₁ hc he).trans (key hc₁' hc' he').symm)
@@ -186,8 +189,8 @@ theorem existsUnique_eq_sum_smul_msymm_and_apply_eq_smul {f : Module.End R (MvPo
     rw [(hF _ lam.dominates_refl).2, (hF μ hμ.le).2]
     exact hsep μ (Nat.Partition.strictlyDominates_iff_lt.2 hμ) μ.property
   have hfp : f p = d lam • (p : MvPolynomial σ R) := by
-    rw [← hFf p hp, (msymmBasis σ R n).apply_triangularEigenvector F fun μ hμ ↦ (hF μ hμ).1,
-      (hF _ lam.dominates_refl).2, Submodule.coe_smul]
+    rw [← hFf p hp, (msymmBasis σ R n).apply_triangularEigenvector F
+      fun μ hμ ↦ (hF μ hμ.le).1 _ hμ.not_ge, (hF _ lam.dominates_refl).2, Submodule.coe_smul]
   obtain ⟨c₀, hc₀₁, hc₀, hpc⟩ := (exists_eq_sum_smul_msymm_iff hlam).2 ⟨hp₁, hp⟩
   refine ⟨p, ⟨⟨c₀, hc₀₁, hc₀, hpc⟩, d lam, hfp⟩, ?_⟩
   rintro P ⟨⟨c, hc₁, hc, rfl⟩, e, he⟩

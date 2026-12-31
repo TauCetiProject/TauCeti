@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basi
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.DirectSum.End.Basic
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
 import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedSkew
 import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Triangular
@@ -45,6 +46,8 @@ self-adjointness is what makes them orthogonal when their eigenvalues differ.
 ## Main definitions
 
 * `TauCeti.Jack.stableLaplaceBeltrami α`: the operator `□(α)` on `Λ_R`.
+* `TauCeti.Jack.degreeLaplaceBeltrami α n`: the operator `□(α)` on the symmetric functions of
+  degree `n`.
 
 ## Main results
 
@@ -64,6 +67,13 @@ self-adjointness is what makes them orthogonal when their eigenvalues differ.
 * `TauCeti.Jack.exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm`: **`□(α)`
   is triangular** on the monomial symmetric functions, with diagonal coefficients the `α`-content
   sums.
+* `TauCeti.Jack.of_degreeLaplaceBeltrami`, `TauCeti.Jack.degreeLaplaceBeltrami_eq_smul_iff`,
+  `TauCeti.Jack.stableSymmetricMap_degreeLaplaceBeltrami`: `□(α)` in degree `n`, its eigenvectors
+  and its compatibility with a change of coefficients, through `□(α)` on `Λ_R`.
+* `TauCeti.Jack.stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_eq_zero`,
+  `TauCeti.Jack.stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_self`: the coordinates of
+  `□(α) m_λ` in the monomial basis vanish off the partitions dominated by `λ`, and the coordinate
+  at `m_λ` is the `α`-content sum.
 
 ## References
 
@@ -600,5 +610,77 @@ theorem exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm (
     simp [sub_smul, Finset.sum_sub_distrib, Pi.single_apply]
 
 end Specialization
+
+/-! ### The operator in a fixed degree -/
+
+section Degree
+
+variable {n : ℕ}
+
+/-- **The stable Laplace–Beltrami operator `□(α)` on the symmetric functions of degree `n`**: the
+restriction of `TauCeti.Jack.stableLaplaceBeltrami α`, which preserves the degree
+(`TauCeti.Jack.of_degreeLaplaceBeltrami`). -/
+noncomputable def degreeLaplaceBeltrami (α : R) (n : ℕ) :
+    Module.End R (stableSymmetricSubmodule R n) :=
+  DirectSum.Block.restrict R (fun k ↦ stableSymmetricSubmodule R k) n n (stableLaplaceBeltrami α)
+
+/-- `□(α)` in degree `n` is the degree-`n` component of `□(α)` on `Λ_R`. -/
+theorem degreeLaplaceBeltrami_apply (α : R) (f : stableSymmetricSubmodule R n) :
+    degreeLaplaceBeltrami α n f = stableLaplaceBeltrami α (DirectSum.of _ n f) n := by
+  rw [degreeLaplaceBeltrami, DirectSum.Block.restrict_apply, DirectSum.Block.inclusion_eq_lof,
+    DirectSum.lof_eq_of, DirectSum.apply_eq_component R]
+
+/-- `□(α)` in degree `n`, viewed in `Λ_R`, is `□(α)` on `Λ_R`. -/
+@[simp]
+theorem of_degreeLaplaceBeltrami (α : R) (f : stableSymmetricSubmodule R n) :
+    DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n (degreeLaplaceBeltrami α n f) =
+      stableLaplaceBeltrami α (DirectSum.of _ n f) := by
+  rw [degreeLaplaceBeltrami_apply, of_stableLaplaceBeltrami_of_apply]
+
+/-- **The eigenvectors of `□(α)` in degree `n`** are the symmetric functions of degree `n` that are
+eigenvectors of `□(α)` on `Λ_R`. -/
+theorem degreeLaplaceBeltrami_eq_smul_iff {α c : R} {f : stableSymmetricSubmodule R n} :
+    degreeLaplaceBeltrami α n f = c • f ↔
+      stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f := by
+  rw [← of_degreeLaplaceBeltrami, ← DirectSum.of_smul, (DirectSum.of_injective n).eq_iff]
+
+/-- `□(α)` in degree `n` is compatible with a change of coefficients, which acts on the parameter
+`α` as well. -/
+@[simp]
+theorem stableSymmetricMap_degreeLaplaceBeltrami {S : Type*} [CommRing S] [Invertible (2 : S)]
+    (φ : R →+* S) (α : R) (f : stableSymmetricSubmodule R n) :
+    stableSymmetricMap φ n (degreeLaplaceBeltrami α n f) =
+      degreeLaplaceBeltrami (φ α) n (stableSymmetricMap φ n f) := by
+  rw [degreeLaplaceBeltrami_apply, degreeLaplaceBeltrami_apply, ← SymmetricFunction.map_apply,
+    ← stableLaplaceBeltrami_map, SymmetricFunction.map_of]
+
+private theorem exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami (α : R)
+    (lam : n.Partition) :
+    ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
+      c lam = (YoungDiagram.ofPartition lam).jackContentSum α ∧
+      ∑ μ, c μ • stableMsymmBasis R n μ = degreeLaplaceBeltrami α n (stableMsymm R lam) := by
+  have h := exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm α lam
+  simpa only [← of_degreeLaplaceBeltrami, ← DirectSum.of_smul, ← map_sum,
+    (DirectSum.of_injective n).eq_iff, ← stableMsymmBasis_apply] using h
+
+/-- **The coordinates of `□(α) m_λ` vanish off the partitions dominated by `λ`.** -/
+@[simp]
+theorem stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_eq_zero (α : R)
+    {lam μ : n.Partition} (h : ¬ lam.Dominates μ) :
+    (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymm R lam)) μ = 0 := by
+  obtain ⟨c, hc, -, hsum⟩ := exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami α lam
+  rw [← hsum, Module.Basis.repr_sum_self]
+  exact not_imp_comm.1 (hc μ) h
+
+/-- **The diagonal coordinate of `□(α) m_λ`** is the `α`-content sum `α n(λ') - n(λ)`. -/
+@[simp]
+theorem stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_self (α : R)
+    (lam : n.Partition) :
+    (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymm R lam)) lam =
+      (YoungDiagram.ofPartition lam).jackContentSum α := by
+  obtain ⟨c, -, hclam, hsum⟩ := exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami α lam
+  rw [← hsum, Module.Basis.repr_sum_self, hclam]
+
+end Degree
 
 end TauCeti.Jack

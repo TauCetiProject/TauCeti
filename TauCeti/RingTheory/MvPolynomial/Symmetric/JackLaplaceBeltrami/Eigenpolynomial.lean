@@ -13,8 +13,8 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.TriangularEigenvector
 /-!
 # The Jack polynomials in finitely many variables
 
-For a partition `λ` of `n` with at most `N` parts, the Jack polynomial `P_λ^(α)(x₀, …, x_{N-1})`
-is the eigenfunction of Stanley's operator `D(α)` (`TauCeti.Jack.laplaceBeltrami`) of the form
+For a partition `λ` of `n`, the Jack polynomial `P_λ^(α)(x₀, …, x_{N-1})` is the eigenfunction of
+Stanley's operator `D(α)` (`TauCeti.Jack.laplaceBeltrami`) of the form
 
 `P_λ^(α) = m_λ + ∑_{ν ◁ λ} c_ν m_ν`,
 
@@ -22,7 +22,8 @@ a combination of the monomial symmetric polynomial `m_λ` and of the `m_ν` with
 dominated by `λ`. This file proves that such an eigenfunction exists and is unique, over a
 commutative ring, as soon as the parameter `α` is such that `a α + b` is a unit for all positive
 integers `a` and `b`: for instance `α ≥ 0` in a partially ordered field, or `α` transcendental over
-`ℚ` in a field, as in the field `ℚ(α)` of rational functions.
+`ℚ` in a field, as in the field `ℚ(α)` of rational functions. When `λ` has more than `N` parts,
+every `m_ν` with `ν ⊴ λ` vanishes in `N` variables, and so does `P_λ^(α)`.
 
 `D(α)` is triangular on the `m_μ`, with diagonal coefficient `α n(λ') - n(λ) + (N - 1) |λ|` at
 `m_λ` (`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`), whose part depending on
@@ -39,7 +40,8 @@ of the Jack polynomials.
 ## Main results
 
 * `TauCeti.Jack.eq_of_laplaceBeltrami_eq_smul`: over any commutative ring, the eigenvalue of an
-  eigenvector `m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)` is `α n(λ') - n(λ) + (N - 1) |λ|`.
+  eigenvector `m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)`, for `λ` with at most `N` parts, is
+  `α n(λ') - n(λ) + (N - 1) |λ|`.
 * `TauCeti.Jack.existsUnique_jack_of_isUnit_jackContentSum_sub`: over any commutative ring,
   existence and uniqueness of the triangular eigenvector when the `α`-content sum of `λ` differs by
   units from those of the partitions it strictly dominates.
@@ -84,7 +86,7 @@ theorem eq_of_laplaceBeltrami_eq_smul {α : R} {lam : n.Partition}
 /-- **Existence and uniqueness of the Jack polynomials** over a commutative ring, under the
 hypothesis that the `α`-content sum of `λ` differs by a unit from that of every partition with at
 most `N` parts strictly dominated by `λ`. Then exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν`
-in `N` variables is an eigenvector of `D(α)`. -/
+in `N` variables is an eigenvector of `D(α)`. It is `0` when `λ` has more than `N` parts. -/
 theorem existsUnique_jack_of_isUnit_jackContentSum_sub (α : R) {lam : n.Partition}
     (hα : ∀ μ : n.Partition, lam.StrictlyDominates μ → μ.parts.card ≤ N →
       IsUnit ((ofPartition lam).jackContentSum α - (ofPartition μ).jackContentSum α)) :
@@ -115,7 +117,7 @@ variable {K : Type*} [Field K]
 
 /-- **Existence and uniqueness of the Jack polynomials for `α ≥ 0`** in a partially ordered field
 (for instance a linearly ordered one): exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N`
-variables is an eigenvector of `D(α)`. -/
+variables is an eigenvector of `D(α)`. It is `0` when `λ` has more than `N` parts. -/
 theorem existsUnique_jack_of_nonneg [PartialOrder K] [IsOrderedRing K] {α : K} (hα : 0 ≤ α)
     (lam : n.Partition) :
     ∃! P : MvPolynomial (Fin N) K,
@@ -126,7 +128,7 @@ theorem existsUnique_jack_of_nonneg [PartialOrder K] [IsOrderedRing K] {α : K} 
 
 /-- **Existence and uniqueness of the Jack polynomials for a transcendental parameter**, as in the
 field `ℚ(α)` of rational functions: exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N`
-variables is an eigenvector of `D(α)`. -/
+variables is an eigenvector of `D(α)`. It is `0` when `λ` has more than `N` parts. -/
 theorem existsUnique_jack_of_transcendental [CharZero K] {α : K} (hα : Transcendental ℚ α)
     (lam : n.Partition) :
     ∃! P : MvPolynomial (Fin N) K,
