@@ -364,16 +364,6 @@ theorem tangentLinearIsometryEquiv_apply_apply (J : SmoothAlmostComplexStructure
     J.tangentLinearIsometryEquiv hJ x (J.tangentLinearIsometryEquiv hJ x v) = -v := by
   rw [tangentLinearIsometryEquiv_apply, tangentLinearIsometryEquiv_apply, apply_apply]
 
-/-- The isometries of a fibrewise orthogonal smooth almost complex structure are continuous on the
-tangent bundle: `v ↦ (v.proj, J v)` is continuous. -/
-theorem continuous_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
-    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
-    Continuous fun v : TangentBundle I M ↦
-      (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
-  ((continuous_hom_bundle_iff (fun x ↦ J.toEndomorphism x)).1
-    J.toEndomorphism.contMDiff.continuous).congr fun v ↦ by
-      rw [tangentLinearIsometryEquiv_apply]
-
 omit [FiniteDimensional ℝ E] in
 /-- The isometries of a fibrewise orthogonal smooth almost complex structure are smooth on the
 tangent bundle: `v ↦ (v.proj, J v)` is smooth. -/
@@ -383,6 +373,15 @@ theorem contMDiff_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostCompl
       (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
   (J.contMDiff_apply (V := fun v : TangentBundle I M ↦ v.snd) contMDiff_id).congr fun v ↦ by
     rw [tangentLinearIsometryEquiv_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- The isometries of a fibrewise orthogonal smooth almost complex structure are continuous on the
+tangent bundle: `v ↦ (v.proj, J v)` is continuous. -/
+theorem continuous_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
+    Continuous fun v : TangentBundle I M ↦
+      (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
+  (J.contMDiff_totalSpaceMk_tangentLinearIsometryEquiv hJ).continuous
 
 omit [FiniteDimensional ℝ E] in
 /-- The isometries of a fibrewise orthogonal smooth almost complex structure form a smooth section

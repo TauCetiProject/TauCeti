@@ -160,10 +160,8 @@ pure tensor `⨂ₜ[R] τ, Pi.single (q τ) 1`. -/
 theorem prodSchurRepEquivPiExternalTensor_single (q : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
     prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e (Pi.single q 1) =
       PiTensorProduct.tprod R fun τ ↦ Pi.single (q τ) 1 := by
-  apply EquivLike.injective (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm
-  rw [Representation.Equiv.symm_apply_apply]
+  apply (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm.injective
   ext p
-  rw [prodSchurRepEquivPiExternalTensor_symm_tprod]
   simp [Pi.single_apply, Finset.prod_boole, funext_iff, eq_comm]
 
 end CommRing

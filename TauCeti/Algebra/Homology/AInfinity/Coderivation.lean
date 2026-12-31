@@ -23,8 +23,13 @@ tensors.  If `F` is the resulting Taylor map and
 all unsuspended Stasheff identities.
 
 The arities one through four are also stated explicitly.  Together they pin the cohomological
-Getzler--Jones/Keller convention: the Leibniz sign in arity two is `(-1)^|a|`, arity three has
+convention of Keller, Section 3.1: the Leibniz sign in arity two is `(-1)^|a|`, arity three has
 ordinary associativity when the higher operations vanish, and arity four is then zero.
+
+Keller follows Getzler and Jones, but the formulas displayed in Section 1 of their paper differ from
+the ones here: the operations there have the homological degrees, a curvature term is allowed, and
+the suspension sign has the additional factor `(-1)^(k(k-1)/2)` in arity `k`.  In arity three their
+formula has the associator with the opposite sign relative to the terms in `m₁` and `m₃`.
 
 ## Main results
 
@@ -46,8 +51,9 @@ ordinary associativity when the higher operations vanish, and arity four is then
 
 ## References
 
-* E. Getzler and J. D. S. Jones, *A-infinity algebras and the cyclic bar complex*, Sections 1--2.
 * B. Keller, *Introduction to A-infinity algebras and modules*, Sections 3.1 and 3.6.
+* E. Getzler and J. D. S. Jones, *A-infinity algebras and the cyclic bar complex*, Sections 1--2
+  (with other signs, see above).
 -/
 
 public section

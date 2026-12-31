@@ -7,7 +7,7 @@ module
 
 -- Public because the compiled code of `CompleteEnvelope.instCommRing` inlines the constructor.
 public import Mathlib.Algebra.Ring.MinimalAxioms
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
 
 /-!

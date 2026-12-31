@@ -7,6 +7,47 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Fintype.Prod
+public import TauCeti.Data.Fin.Sum
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
@@ -18,7 +59,8 @@ second coordinates that occur with first coordinate `i`. It is the finite form o
 `Prod.mk i ⁻¹' B`, defined by `Finset.filterMap` like Mathlib's `Finset.toLeft` and
 `Finset.toRight`, so that it is computable, unlike `Finset.preimage`. A set of pairs is determined
 by its slices, taking slices commutes with unions, intersections and differences, and the sizes of
-the slices add up to the size of the set.
+the slices add up to the size of the set. For the first coordinates in `Fin 2`, a set of pairs
+amounts to a finite subset of `α ⊕ α`, the disjoint union of its two slices.
 
 ## Main declarations
 
@@ -31,6 +73,11 @@ the slices add up to the size of the set.
   is the sum of the filtered counts in the slice at `a` and in `s ×ˢ t`.
 * `Finset.card_prodSlice_image`: a map that is injective on a set of pairs and preserves first
   coordinates preserves the sizes of the slices.
+* `Finset.disjSum_prodSlice_injective`: a finite subset of `Fin 2 × α` is determined by the disjoint
+  union of its two slices.
+* `Finset.filter_sumEquivProdFinTwo_trans_prodComm_mem`,
+  `Finset.image_sumEquivProdFinTwo_trans_prodComm`: the finite subsets of `α ⊕ α` and of `Fin 2 × α`
+  that correspond under `TauCeti.sumEquivProdFinTwo`, followed by the exchange of the coordinates.
 
 ## References
 
@@ -44,6 +91,10 @@ the slices add up to the size of the set.
   formalization of Stanley's book by Axiom Math (Apache-2.0),
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
+* The set of pairs with two given slices, in `Finset.image_sumEquivProdFinTwo_trans_prodComm`,
+  follows `EnumerativeCombinatorics.pairSlice_union_product_zero` and
+  `EnumerativeCombinatorics.pairSlice_union_product_one` of
+  `EnumerativeCombinatorics/ExponentialFormula/LineSumComponent.lean` in the same formalization.
 -/
 
 public section
@@ -165,5 +216,36 @@ theorem card_prodSlice_image {β : Type*} [DecidableEq β] {f : ι × α → ι 
   rw [card_prodSlice, card_prodSlice, filter_image,
     card_image_of_injOn (hf.mono (coe_subset.2 (filter_subset _ _))),
     filter_congr fun p hp => by rw [hfst p hp]]
+
+section FinTwo
+
+/-- A finite set of pairs with first coordinates in `Fin 2` is determined by the disjoint union of
+its two slices. -/
+theorem disjSum_prodSlice_injective :
+    Function.Injective fun B : Finset (Fin 2 × α) =>
+      (B.prodSlice 0).disjSum (B.prodSlice 1) := fun B C h => by
+  obtain ⟨h0, h1⟩ := disjSum_inj.1 h
+  exact ext_prodSlice (Fin.forall_fin_two.2 ⟨h0, h1⟩)
+
+variable [DecidableEq α]
+
+/-- The points of `α ⊕ α` whose pairs lie in `B` are the disjoint union of the two slices of
+`B`. -/
+theorem filter_sumEquivProdFinTwo_trans_prodComm_mem [Fintype α] (B : Finset (Fin 2 × α)) :
+    ({x | (TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2)) x ∈ B} :
+        Finset (α ⊕ α)) = (B.prodSlice 0).disjSum (B.prodSlice 1) := by
+  ext (x | x) <;> rw [mem_filter_univ] <;> simp
+
+/-- The pairs of the points of a finite subset `B` of `α ⊕ α` are the pairs `(0, x)` for `x` in the
+left part of `B` and the pairs `(1, x)` for `x` in the right part. -/
+theorem image_sumEquivProdFinTwo_trans_prodComm (B : Finset (α ⊕ α)) :
+    B.image ((TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2))) =
+      B.toLeft.map (Function.Embedding.sectR 0 α) ∪
+        B.toRight.map (Function.Embedding.sectR 1 α) := by
+  ext p
+  obtain ⟨x | x, rfl⟩ :=
+    ((TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2))).surjective p <;> simp
+
+end FinTwo
 
 end Finset

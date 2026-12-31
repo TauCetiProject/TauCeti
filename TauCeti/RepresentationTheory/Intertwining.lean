@@ -119,6 +119,18 @@ taking invariants under it.
 
 public section
 
+namespace Representation.IntertwiningMap
+
+/-- An intertwining map `f` from `ρ` to `σ` carries the operator `ρ g - 1` to `σ g - 1`. -/
+theorem toLinearMap_comp_sub_one {k G V W : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ) (g : G) :
+    f.toLinearMap ∘ₗ (ρ g - 1) = (σ g - 1) ∘ₗ f.toLinearMap := by
+  ext v
+  simp [f.isIntertwining]
+
+end Representation.IntertwiningMap
+
 namespace Representation.Equiv
 
 section Generator
@@ -129,10 +141,8 @@ variable {R G V W : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W]
 theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
     {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G) :
     (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
-  apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
-  intro v
-  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, toLinearEquiv_apply,
-    IntertwiningMap.isIntertwining]
+  exact LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
+    fun v ↦ (LinearMap.congr_fun (e.toIntertwiningMap.toLinearMap_comp_sub_one g) v).symm
 
 end Generator
 
@@ -633,6 +643,9 @@ variable {A H X Y Z : Type*} [Semiring A] [Monoid H]
 theorem toLinearEquiv_symm (e : π.Equiv π') :
     e.symm.toLinearEquiv = e.toLinearEquiv.symm :=
   (rfl)
+
+-- Both the projected inverse and the inverse function simplify to the inverse intertwiner.
+attribute [simp] Representation.Equiv.coe_symm Representation.Equiv.coe_invFun
 
 /-- Passing to the underlying linear equivalence preserves composition. -/
 @[simp]

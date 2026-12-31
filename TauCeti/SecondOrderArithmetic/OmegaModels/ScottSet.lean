@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Low
-public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
+public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
-import TauCeti.Computability.Problem.KonigLemma
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
@@ -40,6 +39,9 @@ Theorem).
 
 * `TauCeti.SecondOrderArithmetic.isScottSet_iff`: characterization as a Turing ideal together
   with closure under paths through coded infinite binary trees.
+* `TauCeti.ReverseMathematics.modelsProblem_wkl_iff_isScottSet`,
+  `TauCeti.ReverseMathematics.isScottSet_iff_modelsProblem_wkl`: `ω`-model characterization of
+  `Problem.wkl`.
 * `TauCeti.SecondOrderArithmetic.IsScottSet.has_path_of_turingReducible`: every infinite binary
   tree computable from a member of a Scott set has a path coded in the Scott set.
 * `TauCeti.SecondOrderArithmetic.IsScottSet.exists_isBranch`: `Descriptive.tree Bool` version of
@@ -91,6 +93,35 @@ theorem isScottSet_iff {S : Set (Set ℕ)} :
       ∀ {T : Set (List Bool)}, IsInfiniteBinaryTree T → encodeTree T ∈ S →
         ∃ f : ℕ → Bool, IsPath f T ∧ pathSet f ∈ S :=
   ⟨fun h => ⟨h.toIsTuringIdeal, @h.has_path⟩, fun ⟨h1, h2⟩ => ⟨h1, @h2⟩⟩
+
+end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+open TauCeti.SecondOrderArithmetic
+
+/-- A Turing ideal satisfies `Problem.wkl` iff it is a Scott set. -/
+theorem modelsProblem_wkl_iff_isScottSet {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :
+    ModelsProblem S Problem.wkl ↔ IsScottSet S := by
+  refine ⟨fun h => isScottSet_iff.2 ⟨hS, fun {T} hT hTS => ?_⟩,
+    fun h => modelsProblem_iff.2 fun X hX hXS => ?_⟩
+  · obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 h (encodeTree T)
+      (Problem.encodeTree_mem_instances_wkl.2 hT) hTS
+    obtain ⟨T', -, hT'eq, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
+    exact ⟨f, encodeTree_injective hT'eq ▸ hf, hYS⟩
+  · obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
+    obtain ⟨f, hf, hfS⟩ := h.has_path hT hXS
+    exact ⟨pathSet f, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfS⟩
+
+/-- A collection of sets is a Scott set iff it is a Turing ideal satisfying `Problem.wkl`. -/
+theorem isScottSet_iff_modelsProblem_wkl {S : Set (Set ℕ)} :
+    IsScottSet S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.wkl :=
+  ⟨fun h => ⟨h.toIsTuringIdeal, (modelsProblem_wkl_iff_isScottSet h.toIsTuringIdeal).2 h⟩,
+   fun ⟨hT, hW⟩ => (modelsProblem_wkl_iff_isScottSet hT).1 hW⟩
+
+end TauCeti.ReverseMathematics
+
+namespace TauCeti.SecondOrderArithmetic
 
 namespace IsScottSet
 
@@ -188,11 +219,7 @@ theorem exists_isScottSet_mem_subset {C : Set (Set ℕ)} {A₀ : Set ℕ} (hA₀
         obtain ⟨T, hT, rfl⟩ := ReverseMathematics.Problem.mem_instances_wkl.1 hX
         obtain ⟨f, hf, hC⟩ := hstep hA hT hXA
         exact ⟨pathSet f, ReverseMathematics.Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hC⟩)
-  refine ⟨S, ⟨hTI, fun {T} hT hTS => ?_⟩, hcnt, hA₀S, hSC⟩
-  obtain ⟨Y, hY, hYS⟩ := ReverseMathematics.modelsProblem_iff.1 hclosed (encodeTree T)
-    (ReverseMathematics.Problem.encodeTree_mem_instances_wkl.2 hT) hTS
-  obtain ⟨T', _, hT'eq, f, hf, rfl⟩ := ReverseMathematics.Problem.mem_solutions_wkl.1 hY
-  exact ⟨f, encodeTree_injective hT'eq ▸ hf, hYS⟩
+  exact ⟨S, (ReverseMathematics.modelsProblem_wkl_iff_isScottSet hTI).1 hclosed, hcnt, hA₀S, hSC⟩
 
 /-- Every set `A` with `A' ≤ᵀ g` belongs to a countable Scott set whose members all satisfy
 `Y' ≤ᵀ g`, obtained by iterating the relativized Low Basis Theorem

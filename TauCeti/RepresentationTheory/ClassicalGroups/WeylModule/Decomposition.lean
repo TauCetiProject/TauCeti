@@ -223,8 +223,7 @@ private theorem schurWeylDecompositionLinearEquiv_lof_tmul
     schurWeylDecompositionLinearEquiv n d (DirectSum.lof ℂ _ _ μ (s ⊗ₜ w)) =
       schurWeylEquiv ℂ n d (DirectSum.lof ℂ d.Partition _ μ.val
         (μ.val.spanYoungSymmetrizerEquivSpechtModuleℂ.symm s ⊗ₜ w)) := by
-  simp [schurWeylDecompositionLinearEquiv, DirectSum.coe_congrLinearEquiv,
-    Representation.Equiv.coe_invFun]
+  simp [schurWeylDecompositionLinearEquiv, DirectSum.coe_congrLinearEquiv]
 
 /-- The linear equivalence `schurWeylDecompositionLinearEquiv` intertwines the actions of
 `S_d × GL n ℂ`. -/
