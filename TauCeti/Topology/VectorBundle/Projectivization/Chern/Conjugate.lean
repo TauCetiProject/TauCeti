@@ -50,8 +50,9 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V'] [FiniteDimensional ℂ V']
   [Fact (finrank ℂ V' = finrank ℂ (Conjugate F))]
 
-/-- Conjugation negates the first Chern class of the native projective relation. -/
-@[simp] theorem chernClass_one_conjugateBundle :
+/-- Conjugation negates the first Chern class of the native projective relation.  This is not a
+simp lemma: the model space `V` of the right-hand side does not occur on the left. -/
+theorem chernClass_one_conjugateBundle :
     chernClass (Conjugate F) (ConjugateBundle E) V' 1 = -chernClass F E V 1 := by
   rw [chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass,
     chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass,

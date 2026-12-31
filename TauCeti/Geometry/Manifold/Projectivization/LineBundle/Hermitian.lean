@@ -29,22 +29,27 @@ namespace Projectivization
 
 -- These coordinate data are used only to construct the compatible metric below.
 -- Their fibre norm is not assumed continuous on the native bundle total space.
+/-- The norm of `ℂ` on each fibre of the hyperplane bundle, used only to build the metric below. -/
 local instance hyperplaneCoordinateNorm (x : ℙ ℂ (Fin 3 → ℂ)) :
     NormedAddCommGroup ((twistCore (𝕜 := ℂ) (n := 2) 1).Fiber x) :=
   inferInstanceAs (NormedAddCommGroup ℂ)
 
+/-- The complex normed-space structure of `ℂ` on each fibre of the hyperplane bundle. -/
 local instance hyperplaneCoordinateComplexSpace (x : ℙ ℂ (Fin 3 → ℂ)) :
     NormedSpace ℂ ((twistCore (𝕜 := ℂ) (n := 2) 1).Fiber x) :=
   inferInstanceAs (NormedSpace ℂ ℂ)
 
+/-- The real normed-space structure of `ℂ` on each fibre of the hyperplane bundle. -/
 local instance hyperplaneCoordinateRealSpace (x : ℙ ℂ (Fin 3 → ℂ)) :
     NormedSpace ℝ ((twistCore (𝕜 := ℂ) (n := 2) 1).Fiber x) :=
   inferInstanceAs (NormedSpace ℝ ℂ)
 
+/-- The fibres of the hyperplane bundle carry the scalar tower `ℝ`, `ℂ` of `ℂ`. -/
 local instance hyperplaneCoordinateScalarTower (x : ℙ ℂ (Fin 3 → ℂ)) :
     IsScalarTower ℝ ℂ ((twistCore (𝕜 := ℂ) (n := 2) 1).Fiber x) :=
   inferInstanceAs (IsScalarTower ℝ ℂ ℂ)
 
+/-- The hyperplane bundle as a real vector bundle, by restriction of scalars. -/
 local instance hyperplaneRealVectorBundle :
     VectorBundle ℝ ℂ (twistCore (𝕜 := ℂ) (n := 2) 1).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ ℂ _

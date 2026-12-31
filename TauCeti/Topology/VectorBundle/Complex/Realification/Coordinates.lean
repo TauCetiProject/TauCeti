@@ -60,6 +60,7 @@ attribute [local instance] realificationRealNormedSpace
 section Coordinates
 
 -- The coordinate statement already fixes compatible real and complex actions.
+/-- The realification of `E` as a real vector bundle, by restriction of scalars. -/
 local instance coordinatesRealVectorBundle : VectorBundle ℝ F E :=
   VectorBundle.restrictScalars ℝ ℂ F E
 

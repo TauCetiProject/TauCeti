@@ -51,20 +51,26 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
 attribute [local instance] realificationRealNormedSpace
 
 -- Restriction of scalars keeps the original total space and atlas.
+/-- The realification of `E` as a real vector bundle, by restriction of scalars. -/
 local instance realVectorBundle : VectorBundle ℝ F E :=
   VectorBundle.restrictScalars ℝ ℂ F E
 
 -- These local instances retain the native tensor carrier and topology.
+/-- The Hermitian norm on the complexified fibre `ℂ ⊗[ℝ] E x` induced by the Hermitian
+structure of `E x`. -/
 local instance tensorHermitianNorm (x : B) : NormedAddCommGroup (ℂ ⊗[ℝ] E x) :=
   realificationHermitianNormedAddCommGroup (E x)
 
+/-- The Hermitian inner product on the complexified fibre `ℂ ⊗[ℝ] E x`. -/
 local instance tensorHermitianInner (x : B) : InnerProductSpace ℂ (ℂ ⊗[ℝ] E x) :=
   realificationHermitianInnerProductSpace (E x)
 
+/-- The Hermitian norm of the complexified bundle is continuous on its total space. -/
 local instance tensorContinuousNorm :
     ContinuousFiberNorm (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
   realificationContinuousFiberNorm F E
 
+/-- The complexification of the finite-dimensional model fibre `F` is finite-dimensional. -/
 local instance finiteDimensionalComplexification : FiniteDimensional ℂ (Complexification F) :=
   FiniteDimensional.of_injective (complexificationRealificationModelEquiv F).toLinearMap
     (complexificationRealificationModelEquiv F).injective

@@ -43,20 +43,26 @@ local macro "evenH(" B:term ")" : term => `(fun i : ℕ ↦
 -- Reuse the original compatible metric data directly.
 attribute [local instance] hyperplaneHermitianNormCP2 hyperplaneHermitianInnerCP2
 
+/-- The Hermitian norm of the hyperplane bundle is continuous on its total space. -/
 local instance hyperplaneContinuousNorm : ContinuousFiberNorm ℂ H :=
   continuousFiberNorm_hyperplaneHermitianCP2
 
+/-- Each fibre of the hyperplane bundle is a real normed space by restriction of scalars. -/
 local instance hyperplaneRealSpace : ∀ x, NormedSpace ℝ (H x) :=
   fun x ↦ NormedSpace.restrictScalars ℝ ℂ (H x)
 
+/-- The hyperplane bundle as a real vector bundle, by restriction of scalars. -/
 local instance hyperplaneRealBundle : VectorBundle ℝ ℂ H :=
   VectorBundle.restrictScalars ℝ ℂ ℂ H
 
+/-- The model space `ℂ` has the rank of the hyperplane bundle's model fibre. -/
 local instance hyperplaneModelFact : Fact (finrank ℂ ℂ = finrank ℂ ℂ) := ⟨rfl⟩
 
+/-- The model space `W₂` has the rank of the model fibre `ℂ × ℂ` of the sum. -/
 local instance hyperplaneSumModelFact : Fact (finrank ℂ W₂ = finrank ℂ (ℂ × ℂ)) :=
   ⟨by simp [Module.finrank_prod]⟩
 
+/-- The model space `W₄` has the rank of the complexified model fibre of the sum. -/
 local instance hyperplaneComplexificationModelFact :
     Fact (finrank ℂ W₄ = finrank ℂ (TauCeti.Complexification (ℂ × ℂ))) := by
   exact ⟨by simp⟩
