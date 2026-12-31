@@ -33,14 +33,15 @@ Write `s_b = mapAutFiber b` and `s_a = mapAutFiber a` for the sections of
 `π₁(T, y ≫ b) → π₁(S, y)` and `π₁(T, y ≫ a) → π₁(S, y)` given by `b` and `a`, and `N_b` for the
 kernel of the first homomorphism (`TauCeti.FiniteEtaleScheme.geometricKernel`). When `T` is
 connected, the arithmetic paths form a `(π₁(S, y), N_b)`-torsor in the sense of
-`TauCeti.IsSemilinearTorsor`:
+`TauCeti.IsSemilinearTorsor` (Kim, Cent. Eur. J. Math. 2010, pp. 637–642):
 
 * `N_b` acts on the right by precomposition, simply transitively and continuously;
 * `σ ∈ π₁(S, y)` acts by `γ ↦ s_a(σ) ∘ γ ∘ s_b(σ)⁻¹`, and this action is semilinear for the
   action of `π₁(S, y)` on `N_b` by conjugation through `s_b`.
 
 Its class in continuous nonabelian `H¹(π₁(S, y), N_b)` (`TauCeti.NonabelianH1.ofTorsor`) is the
-path class of `a` relative to `b` of nonabelian Chabauty. It is computed by **transport**: an
+path class of `a` relative to `b` of nonabelian Chabauty (Kim, Cent. Eur. J. Math. 2010,
+pp. 637–642; Kim, Invent. Math. 2005, §1, Proposition 1). It is computed by **transport**: an
 arithmetic path `γ` moves the section `s_a` to the section
 `t_γ(σ) = γ⁻¹ ∘ s_a(σ) ∘ γ` of `π₁(T, y ≫ b) → π₁(S, y)`
 (`TauCeti.FiniteEtaleScheme.ArithmeticPath.transport`, the section `mapAutFiberSection` of `a`
@@ -93,8 +94,8 @@ conjugate to `s_b` by an element of `N_b`
 
 * M. Kim, *The motivic fundamental group of `P¹ ∖ {0, 1, ∞}` and the theorem of Siegel*,
   Invent. Math. **161** (2005), §1, Proposition 1 and its proof.
-* M. Kim, *The unipotent Albanese map and Selmer varieties for curves*, Publ. RIMS **45** (2009),
-  §1.
+* M. Kim, *Fundamental groups and Diophantine geometry*, Cent. Eur. J. Math. **8** (2010),
+  633–645, pp. 637–642.
 * The Stacks Project, Lemma 58.14.3 (tag 0BTX).
 -/
 
