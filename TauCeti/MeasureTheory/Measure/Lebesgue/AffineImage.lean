@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.AddTorsor
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
-public import Mathlib.Dynamics.Ergodic.MeasurePreserving
-public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.ConditionalProbability
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -27,10 +27,8 @@ sends the conditioned measure `μ[|s]` to `ν[|f '' s]` (`AffineEquiv.map_cond_a
 `0 < μ s < ∞` these are the uniform probability measures on `s` and on `f '' s`.
 
 If `f` preserves the measure of a single set of positive finite measure, then the constant is `1`,
-so `f` is measure preserving (`AffineEquiv.measurePreserving_of_addHaar_image_eq`). An affine map of
-a real space to itself, not assumed bijective, which preserves the measure of such a set has a
-linear part of determinant `±1` (`AffineMap.abs_det_linear_eq_one_of_addHaar_image_eq`).
-None of these statements needs `s` to be measurable.
+so `f` is measure preserving (`AffineEquiv.measurePreserving_of_addHaar_image_eq`). None of
+these statements needs `s` to be measurable.
 -/
 
 public section
@@ -44,9 +42,12 @@ variable {𝕜 F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F
   [FiniteDimensional 𝕜 F] [MeasurableSpace F] [BorelSpace F] [NormedAddCommGroup G]
   [NormedSpace 𝕜 G] [MeasurableSpace G] [BorelSpace G]
 
-/-- An affine bijection of finite-dimensional normed spaces over a complete field is a measurable
-embedding. -/
-theorem measurableEmbedding_of_finiteDimensional [CompleteSpace 𝕜] (f : F ≃ᵃ[𝕜] G) :
+/-- An affine bijection of finite-dimensional normed affine spaces over a complete field is a
+measurable embedding. -/
+theorem measurableEmbedding_of_finiteDimensional {V W P Q : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [NormedAddCommGroup W] [NormedSpace 𝕜 W] [MetricSpace Q]
+    [NormedAddTorsor W Q] [MeasurableSpace Q] [BorelSpace Q] [CompleteSpace 𝕜] (f : P ≃ᵃ[𝕜] Q) :
     MeasurableEmbedding f :=
   f.toContinuousAffineEquiv.toHomeomorph.measurableEmbedding
 
@@ -92,11 +93,3 @@ theorem measurePreserving_of_addHaar_image_eq (f : F ≃ᵃ[𝕜] G) {μ : Measu
     (hmaps.trans hs.symm)⟩
 
 end AffineEquiv
-
-/-- An affine map of a finite-dimensional real normed space to itself which preserves the additive
-Haar measure of one set of positive finite measure has a linear part of determinant `±1`. -/
-theorem AffineMap.abs_det_linear_eq_one_of_addHaar_image_eq {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] (f : F →ᵃ[ℝ] F)
-    {μ : Measure F} [μ.IsAddHaarMeasure] {s : Set F} (h0 : μ s ≠ 0) (htop : μ s ≠ ∞)
-    (hs : μ (f '' s) = μ s) : |LinearMap.det f.linear| = 1 := by
-  rwa [Measure.addHaar_image_affineMap, ENNReal.mul_eq_right h0 htop, ENNReal.ofReal_eq_one] at hs

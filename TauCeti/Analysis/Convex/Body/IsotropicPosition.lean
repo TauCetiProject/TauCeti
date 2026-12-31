@@ -123,17 +123,20 @@ theorem isInIsotropicPosition_iff_covarianceBilin :
 
 end Set
 
-/-- The image of a set `K` under an affine bijection `T` is in isotropic position exactly when it
-has volume `1` and `T`, as a random vector on `K` with its uniform probability measure, is centred
-with covariance operator a multiple `L ^ 2 • id` of the identity. -/
-theorem AffineEquiv.isInIsotropicPosition_image_iff (T : E ≃ᵃ[ℝ] F) {K : Set E} :
+/-- The image of a set `K` in a finite-dimensional real normed space under an affine bijection `T`
+is in isotropic position exactly when it has volume `1` and `T`, as a random vector on `K` with its
+uniform probability measure, is centred with covariance operator a multiple `L ^ 2 • id` of the
+identity. The uniform probability measure is that of any additive Haar measure `μ`. -/
+theorem AffineEquiv.isInIsotropicPosition_image_iff {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (T : V ≃ᵃ[ℝ] F)
+    (μ : Measure V) [μ.IsAddHaarMeasure] {K : Set V} :
     (T '' K).IsInIsotropicPosition ↔ volume (T '' K) = 1 ∧
-      ∃ L : ℝ, IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) volume[|K] := by
+      ∃ L : ℝ, IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) μ[|K] := by
   have key (h1 : volume (T '' K) = 1) (L : ℝ) :
       IsCenteredWithCovariance id (L ^ 2 • LinearMap.id) (volume.restrict (T '' K)) ↔
-        IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) volume[|K] := by
-    have hcond : volume.restrict (T '' K) = volume[|K].map T := by
-      rw [T.map_cond_addHaar volume volume, ProbabilityTheory.cond, h1, inv_one, one_smul]
+        IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) μ[|K] := by
+    have hcond : volume.restrict (T '' K) = μ[|K].map T := by
+      rw [T.map_cond_addHaar μ volume, ProbabilityTheory.cond, h1, inv_one, one_smul]
     rw [hcond, isCenteredWithCovariance_id_map_iff
       T.measurableEmbedding_of_finiteDimensional.measurable.aemeasurable]
   exact ⟨fun ⟨h1, L, hL⟩ ↦ ⟨h1, L, (key h1 L).1 hL⟩, fun ⟨h1, L, hL⟩ ↦ ⟨h1, L, (key h1 L).2 hL⟩⟩
@@ -170,7 +173,7 @@ theorem exists_affineEquiv_isInIsotropicPosition_image (h0 : volume K ≠ 0)
   let T : E ≃ᵃ[ℝ] E := T₀.trans (LinearEquiv.smulOfNeZero ℝ E c hc0).toAffineEquiv
   have hT : ⇑T = c • ⇑T₀ := by ext x; simp [T]
   have hTK : T '' K = c • (T₀ '' K) := by rw [hT, Pi.smul_def, ← image_smul, image_image]
-  exact ⟨T, T.isInIsotropicPosition_image_iff.2
+  exact ⟨T, (T.isInIsotropicPosition_image_iff volume).2
     ⟨hTK ▸ hc, c, hT ▸ hT₀.const_smul c⟩⟩
 
 namespace IsInIsotropicPosition
@@ -284,9 +287,9 @@ theorem image_affineEquiv_iff (hK : K.IsInIsotropicPosition) (T : E ≃ᵃ[ℝ] 
 
 /-- **Isotropic position is unique up to a linear isometry.** If two affine bijections `T₁` and `T₂`
 both put the set `K` in isotropic position, then `T₂ = U ∘ T₁` for a surjective linear isometry `U`.
-The set `K` lies in a real vector space without a norm or a measure. -/
-theorem exists_linearIsometryEquiv_comp_eq {V : Type*} [AddCommGroup V] [Module ℝ V] {K : Set V}
-    {T₁ : V ≃ᵃ[ℝ] F} {T₂ : V ≃ᵃ[ℝ] G}
+The set `K` lies in a real affine space without a norm or a measure. -/
+theorem exists_linearIsometryEquiv_comp_eq {V P : Type*} [AddCommGroup V] [Module ℝ V]
+    [AddTorsor V P] {K : Set P} {T₁ : P ≃ᵃ[ℝ] F} {T₂ : P ≃ᵃ[ℝ] G}
     (h₁ : (T₁ '' K).IsInIsotropicPosition) (h₂ : (T₂ '' K).IsInIsotropicPosition) :
     ∃ U : F ≃ₗᵢ[ℝ] G, ⇑T₂ = U ∘ T₁ := by
   have h : (T₁.symm.trans T₂) '' (T₁ '' K) = T₂ '' K := by simp [image_image]
