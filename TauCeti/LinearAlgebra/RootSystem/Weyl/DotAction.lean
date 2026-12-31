@@ -168,6 +168,13 @@ theorem dotAction_dotAction_inv (w : P.weylGroup) (x : M) :
     dotAction P b w (dotAction P b w⁻¹ x) = x := by
   rw [← dotAction_mul, mul_inv_cancel, dotAction_one]
 
+/-- **The dot action is affine**: translating the weight by `y` translates its dot translate by the
+linear translate `w y`, so `w ⬝ (x + y) = w ⬝ x + w y`. -/
+theorem dotAction_add (w : P.weylGroup) (x y : M) :
+    dotAction P b w (x + y) = dotAction P b w x + w • y := by
+  rw [dotAction_def, dotAction_def, add_right_comm, smul_add]
+  abel
+
 /-- **The dot action, as a group homomorphism into the permutations of the weight space.** This is
 the packaging of `TauCeti.dotAction_one` and `TauCeti.dotAction_mul` that lets a consumer speak of
 dot orbits and dot stabilizers without a second `MulAction` instance on the weight space. -/
