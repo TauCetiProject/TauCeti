@@ -18,7 +18,6 @@ import TauCeti.Analysis.ODE.DiracSystem.RealAxis
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure.Truncation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 /-!
 # The isometric embedding into `L²` of the spectral measure of a Dirac system
@@ -81,14 +80,9 @@ private theorem eLpNorm_withDensity_inv_norm_sq_diracHermiteBiehler (hq : Integr
     (ht : 0 ≤ t) (hF : F ∈ paleyWienerSpace t ht) :
     eLpNorm (fun x : ℝ ↦ F x) 2
         (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹) =
-      ENNReal.ofReal (deBrangesNorm (diracHermiteBiehler q t) F) := by
-  have hE := differentiable_diracHermiteBiehler (uIcc_of_le ht ▸ hq)
-  have hEc : Continuous fun x : ℝ ↦ diracHermiteBiehler q t x :=
-    hE.continuous.comp continuous_ofReal
-  have hF' := (memDeBranges_diracHermiteBiehler_iff hq ht).2 hF
-  rw [eLpNorm_withDensity_inv_norm_sq (memLp_of_mem_paleyWienerSpace ht hF).aestronglyMeasurable
-    hEc.aestronglyMeasurable, hF'.deBrangesNorm_eq_eLpNorm hE,
-    ENNReal.ofReal_toReal (hF'.memLp_div_ofReal hE).eLpNorm_ne_top]
+      ENNReal.ofReal (deBrangesNorm (diracHermiteBiehler q t) F) :=
+  ((memDeBranges_diracHermiteBiehler_iff hq ht).2 hF).eLpNorm_withDensity_inv_norm_sq
+    (differentiable_diracHermiteBiehler (uIcc_of_le ht ▸ hq))
 
 /-- The isometry for `F ∈ PW_t` with `z F ∈ PW_t`, from the weak convergence of the spectral
 measures of the truncated potentials. -/
@@ -170,10 +164,9 @@ theorem lintegral_enorm_sq_diracSpectralMeasure (hq : LocallyIntegrableOn q (Ici
   have hqt := hq.integrableOn_Icc_of_Ici t
   have hE := differentiable_diracHermiteBiehler (uIcc_of_le ht ▸ hqt)
   have hF' := (memDeBranges_diracHermiteBiehler_iff hqt ht).2 hF
-  have hL := hF'.memLp_div_ofReal hE
   rw [← eLpNorm_two_sq_eq_lintegral (memLp_diracSpectralMeasure hq ht hF).aestronglyMeasurable,
-    ← eLpNorm_two_sq_eq_lintegral hL.aestronglyMeasurable, eLpNorm_diracSpectralMeasure hq ht hF,
-    hF'.deBrangesNorm_eq_eLpNorm hE, ENNReal.ofReal_toReal hL.eLpNorm_ne_top]
+    ← eLpNorm_two_sq_eq_lintegral (hF'.memLp_div_ofReal hE).aestronglyMeasurable,
+    eLpNorm_diracSpectralMeasure hq ht hF, hF'.ofReal_deBrangesNorm_eq_eLpNorm hE]
 
 /-- **Uniqueness of the Neumann spectral measure.** `μ_q` is the only Poisson-finite measure `ν`
 with `∫ |F|² dν = ‖F‖²_{B(E(t,·))}` for all `t > 0` and `F ∈ PW_t`. -/

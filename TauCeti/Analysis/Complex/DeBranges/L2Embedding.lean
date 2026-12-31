@@ -16,8 +16,9 @@ for every `F ∈ B(E)`. Restriction to the real line is then a linear isometry `
 (`TauCeti.DeBrangesSpace.integral_conj_mul_eq_inner`). It is compatible with isometric inclusions
 of de Branges spaces (`TauCeti.DeBrangesSpace.toLp_inclusion`).
 
-The measure `dx / |E(x)|²` has this property. The spectral measures of a Dirac system have it for
-the Hermite–Biehler functions of the system at all positive times.
+The measure `dx / |E(x)|²` has this property
+(`TauCeti.MemDeBranges.eLpNorm_withDensity_inv_norm_sq`). The spectral measures of a Dirac system
+have it for the Hermite–Biehler functions of the system at all positive times.
 
 ## References
 

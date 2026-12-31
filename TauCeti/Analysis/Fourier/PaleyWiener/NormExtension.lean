@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener.Space
 import TauCeti.Analysis.Fourier.PaleyWiener.Multiplication
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # Extending norm identities to the Paley–Wiener space
@@ -75,18 +76,6 @@ private theorem aestronglyMeasurable_ofReal (ht : 0 ≤ t) (hF : F ∈ paleyWien
   ((differentiable_of_mem_paleyWienerSpace ht hF).continuous.comp
     continuous_ofReal).aestronglyMeasurable
 
-/-- For `ν` bounded by a multiple of Lebesgue measure, `L²(ℝ)`-convergence implies
-`L²(ν)`-convergence. -/
-private theorem tendsto_eLpNorm_of_le_smul_volume {ν : Measure ℝ} {c : ℝ≥0∞} (hc : c ≠ ∞)
-    (hν : ν ≤ c • volume) {f : ℕ → ℝ → ℂ}
-    (h : Tendsto (fun n ↦ eLpNorm (f n) 2 volume) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm (f n) 2 ν) atTop (𝓝 0) := by
-  have h' := ENNReal.Tendsto.const_mul h (.inr (ENNReal.rpow_ne_top_of_nonneg
-    (y := (1 / 2 : ℝ≥0∞).toReal) ENNReal.toReal_nonneg hc))
-  rw [mul_zero] at h'
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h' (fun _ ↦ zero_le)
-    fun n ↦ (eLpNorm_mono_measure _ hν).trans (eLpNorm_smul_measure_le _ _ _ _)
-
 section Extension
 
 variable {μ ν : Measure ℝ} {c : ℝ≥0∞} (ht : 0 ≤ t) (hc : c ≠ ∞) (hν : ν ≤ c • volume)
@@ -105,7 +94,7 @@ private theorem eLpNorm_le_of_forall_mul_mem (hF : F ∈ paleyWienerSpace t ht) 
       √(t / Real.pi)).mul_const (Real.exp (t * |(x : ℂ).im|))
   have hsum : Tendsto (fun n ↦ eLpNorm (fun x : ℝ ↦ F x) 2 ν +
       eLpNorm (fun x : ℝ ↦ (u n - F) x) 2 ν) atTop (𝓝 (eLpNorm (fun x : ℝ ↦ F x) 2 ν)) := by
-    simpa using (tendsto_eLpNorm_of_le_smul_volume hc hν hlim).const_add _
+    simpa using (tendsto_eLpNorm_zero_of_measure_le_smul hc hν hlim).const_add _
   calc eLpNorm (fun x : ℝ ↦ F x) 2 μ
       ≤ atTop.liminf fun n ↦ eLpNorm (fun x : ℝ ↦ u n x) 2 μ :=
         Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ aestronglyMeasurable_ofReal ht (hu n) μ) _
@@ -126,7 +115,7 @@ theorem eLpNorm_eq_of_forall_mul_mem_paleyWienerSpace (hF : F ∈ paleyWienerSpa
     eLpNorm (fun x : ℝ ↦ F x) 2 μ = eLpNorm (fun x : ℝ ↦ F x) 2 ν := by
   refine le_antisymm (eLpNorm_le_of_forall_mul_mem ht hc hν h hF) ?_
   obtain ⟨u, hu, hzu, hlim⟩ := exists_seq_tendsto_eLpNorm_sub_of_mem_paleyWienerSpace ht hF
-  have h0 := tendsto_eLpNorm_of_le_smul_volume hc hν hlim
+  have h0 := tendsto_eLpNorm_zero_of_measure_le_smul hc hν hlim
   refine ge_of_tendsto' (by simpa using (h0.const_add (eLpNorm (fun x : ℝ ↦ F x) 2 μ)).add h0)
     fun n ↦ ?_
   calc eLpNorm (fun x : ℝ ↦ F x) 2 ν
