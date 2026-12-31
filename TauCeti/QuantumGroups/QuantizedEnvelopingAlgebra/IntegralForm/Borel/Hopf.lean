@@ -38,7 +38,8 @@ is a homomorphism of bialgebras, `Subalgebra.IsHopfSubalgebra.valBialgHom`.
   by the toral generators and a set `s`, on the elements of `s`.
 * `comul_specializedNegativeBorel_dividedF`, `comul_specializedPositiveBorel_dividedE` and the
   lemmas with the suffixes `_k`, `_toralBinomial` and `_simpleToralBinomial`: the comultiplication
-  on the divided powers, on `K_y`, on `[K_y; c choose m]` and on `[Kᵢ; 0 choose m]`.
+  on the divided powers, on `K_y`, on `[K_y; c choose m]` and on `[Kᵢ; 0 choose m]`. For `B_R` they
+  are stated for the generators `negativeBorelDividedF` and `negativeBorelToral`.
 * `Subalgebra.IsHopfSubalgebra.comul_specializedK`,
   `Subalgebra.IsHopfSubalgebra.comul_specializedToralBinomial`,
   `Subalgebra.IsHopfSubalgebra.comul_specializedSimpleToralBinomial`: the last three for every flat
@@ -208,52 +209,44 @@ noncomputable instance instHopfAlgebraSpecializedNegativeBorel :
 
 /-- `Δ(Fᵢ^(n)) = ∑ₐ vᵢ^(a(n - a)) Fᵢ^(a) ⊗ Fᵢ^(n - a) Kᵢ^(-a)` in `B_R`. -/
 theorem comul_specializedNegativeBorel_dividedF (i : ι) (n : ℕ) :
-    Coalgebra.comul (R := R) (⟨_, specializedDividedF_mem_specializedNegativeBorel D R i n⟩ :
-        specializedNegativeBorel D R) =
+    Coalgebra.comul (R := R) (negativeBorelDividedF D R i n) =
       ∑ a ∈ range (n + 1), (T (D.symmetrizer i * (a * (n - a)) : ℕ) : ℤ[T;T⁻¹]) •
-        (⟨_, specializedDividedF_mem_specializedNegativeBorel D R i a⟩ ⊗ₜ[R]
-          (⟨_, specializedDividedF_mem_specializedNegativeBorel D R i (n - a)⟩ *
-            ⟨_, specializedK_mem_specializedNegativeBorel D R (-D.simpleTorus i)⟩ ^ a)) :=
+        (negativeBorelDividedF D R i a ⊗ₜ[R]
+          (negativeBorelDividedF D R i (n - a) *
+            negativeBorelToral D R (.inl (-D.simpleTorus i)) ^ a)) :=
   ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr <|
-    (map_val_sum_smul_tmul _ _ _ _ _).trans (comul_specializedDividedF D R i n).symm
+    (map_val_sum_smul_tmul _ _ _ _ _).trans (by simp [comul_specializedDividedF])
 
 /-- `Δ(K_y) = K_y ⊗ K_y` in `B_R`. -/
 @[simp high]
 theorem comul_specializedNegativeBorel_k (y : Y) :
-    Coalgebra.comul (R := R) (⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ :
-        specializedNegativeBorel D R) =
-      ⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ ⊗ₜ[R]
-        ⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ :=
-  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedK _
+    Coalgebra.comul (R := R) (negativeBorelToral D R (.inl y)) =
+      negativeBorelToral D R (.inl y) ⊗ₜ[R] negativeBorelToral D R (.inl y) :=
+  ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr (by simp)
 
 /-- `Δ([K_y; c choose m]) = ∑ₐ v^(c(m - a)) [K_y; c choose a] K_y^(m - a) ⊗
 K_y^(-a) [K_y; 0 choose m - a]` in `B_R`. -/
 theorem comul_specializedNegativeBorel_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
-    Coalgebra.comul (R := R) (⟨_, specializedToralBinomial_mem_specializedNegativeBorel D R y c m⟩ :
-        specializedNegativeBorel D R) =
+    Coalgebra.comul (R := R) (negativeBorelToral D R (.inr (.inl (y, c, m)))) =
       ∑ a ∈ range (m + 1), (T (c * (m - a : ℕ)) : ℤ[T;T⁻¹]) •
-        ((⟨_, specializedToralBinomial_mem_specializedNegativeBorel D R y c a⟩ *
-            ⟨_, specializedK_mem_specializedNegativeBorel D R ((m - a) • y)⟩) ⊗ₜ[R]
-          (⟨_, specializedK_mem_specializedNegativeBorel D R (-(a • y))⟩ *
-            ⟨_, specializedToralBinomial_mem_specializedNegativeBorel D R y 0 (m - a)⟩)) :=
-  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedToralBinomial
-    (specializedK_mem_specializedNegativeBorel D R)
-    (specializedToralBinomial_mem_specializedNegativeBorel D R y) c m
+        ((negativeBorelToral D R (.inr (.inl (y, c, a))) *
+            negativeBorelToral D R (.inl ((m - a) • y))) ⊗ₜ[R]
+          (negativeBorelToral D R (.inl (-(a • y))) *
+            negativeBorelToral D R (.inr (.inl (y, 0, m - a))))) :=
+  ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr <|
+    (map_val_sum_smul_tmul _ _ _ _ _).trans (by simp [comul_specializedToralBinomial])
 
 /-- `Δ([Kᵢ; 0 choose m]) = ∑ₐ [Kᵢ; 0 choose a] Kᵢ^(m - a) ⊗ Kᵢ^(-a) [Kᵢ; 0 choose m - a]` in
 `B_R`. -/
 theorem comul_specializedNegativeBorel_simpleToralBinomial (i : ι) (m : ℕ) :
-    Coalgebra.comul (R := R)
-        (⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i m⟩ :
-          specializedNegativeBorel D R) =
+    Coalgebra.comul (R := R) (negativeBorelToral D R (.inr (.inr (i, m)))) =
       ∑ a ∈ range (m + 1),
-        (⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i a⟩ *
-          ⟨_, specializedK_mem_specializedNegativeBorel D R ((m - a) • D.simpleTorus i)⟩) ⊗ₜ[R]
-        (⟨_, specializedK_mem_specializedNegativeBorel D R (-(a • D.simpleTorus i))⟩ *
-          ⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i (m - a)⟩) :=
-  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedSimpleToralBinomial
-    (specializedK_mem_specializedNegativeBorel D R)
-    (specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i) m
+        (negativeBorelToral D R (.inr (.inr (i, a))) *
+          negativeBorelToral D R (.inl ((m - a) • D.simpleTorus i))) ⊗ₜ[R]
+        (negativeBorelToral D R (.inl (-(a • D.simpleTorus i))) *
+          negativeBorelToral D R (.inr (.inr (i, m - a)))) :=
+  ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr <| by
+    simp [comul_specializedSimpleToralBinomial]
 
 end Negative
 
