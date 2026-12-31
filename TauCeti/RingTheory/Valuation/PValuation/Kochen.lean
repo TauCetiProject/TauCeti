@@ -49,8 +49,8 @@ conditions characterising a p-valuation of type `(e, f)`.
   `v (x ^ q - x) < 1` whenever `v x ≤ 1`.
 * `ValuationSubring.forall_kochenOperator_mem_iff`: the same for a valuation subring `V`, with the
   conditions read as at most `e` values in `[|a|, 1)` and `x ^ q = x` on the residue field.
-* `Subring.subset_range_kochenOperator_of_mem_maximalIdeal`: if `V` is a Henselian local
-  subring, `a ∈ maximalIdeal V` has nonzero image in `K`, and `1 < q`, then every
+* `Subring.subset_range_kochenOperator_of_mem_ideal`: if `V` is a subring of a field `K` that is
+  Henselian at an ideal `J`, `a ∈ J` has nonzero image in `K`, and `1 < q`, then every
   element of `V` is the value of the Kochen operator
   `x ↦ (a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹`.
 
@@ -209,43 +209,43 @@ end ValuationSubring
 
 namespace Subring
 
-open IsLocalRing TauCeti
+open TauCeti
 
-/-- **The image of the Kochen operator contains the local subring.** Let `V` be a Henselian
-local subring of a field `K`, let `a ∈ maximalIdeal V` have nonzero image in `K`, and let
-`1 < q`. Then every element `y ∈ V` is of the form
+/-- **The image of the Kochen operator contains the subring.** Let `V` be a subring of a field
+`K` that is Henselian at an ideal `J`, let `a ∈ J` have nonzero image in `K`, and let `1 < q`.
+Then every element `y ∈ V` is of the form
 `(a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹` for some `x ∈ K`. -/
-theorem subset_range_kochenOperator_of_mem_maximalIdeal {K : Type*} [Field K]
-    (V : Subring K) [HenselianLocalRing V] {a : V} (ha0 : (a : K) ≠ 0) {q : ℕ}
-    (hq : 1 < q) (ha : a ∈ maximalIdeal V) :
+theorem subset_range_kochenOperator_of_mem_ideal {K : Type*} [Field K]
+    (V : Subring K) {J : Ideal V} [HenselianRing V J]
+    {a : V} (ha0 : (a : K) ≠ 0) {q : ℕ} (hq : 1 < q) (ha : a ∈ J) :
     (V : Set K) ⊆ Set.range (kochenOperator (a : K) 1 q) := by
   intro y hy
   let yV : V := ⟨y, hy⟩
   let b : V := a * yV
-  have hb_mem : b ∈ maximalIdeal V :=
-    Ideal.mul_mem_right yV (maximalIdeal V) ha
-  obtain ⟨zV, hzV_m, hzV_eq⟩ :=
-    HenselianLocalRing.exists_mul_sq_sub_self_sub (R := V) hb_mem
+  have hb_mem : b ∈ J := Ideal.mul_mem_right yV J ha
+  obtain ⟨zV, ⟨hzV_eq, hzV_m⟩, -⟩ :=
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := J) (a := b) (q := 2)
+      (by norm_num) hb_mem
   obtain ⟨xV, ⟨hxV_eq, -⟩, -⟩ :=
-    HenselianLocalRing.existsUnique_pow_sub_self_eq (R := V) hq hzV_m
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := J) (a := 1) (q := q) hq hzV_m
   let z : K := (zV : K)
   let x : K := (xV : K)
   have hxq : x ^ q - x = z := by
     have h := congrArg (fun w : V => (w : K)) hxV_eq
     simpa [x, z] using h
-  have hzK : (a : K) * y * z ^ 2 - z - (a : K) * y = 0 := by
+  have hz_poly : (a : K) * y * (z ^ 2 - 1) = z := by
     have h := congrArg (fun w : V => (w : K)) hzV_eq
-    simpa [b, yV, z, mul_assoc] using h
+    have h' : (a : K) * y * z ^ 2 - z = (a : K) * y := by
+      simpa [b, yV, z, mul_assoc] using h
+    linear_combination h'
   have hz2 : z ^ 2 ≠ 1 := by
     intro h
-    have h' := hzK
-    rw [h, mul_one] at h'
-    have hz0 : z = 0 := by simpa using h'
+    have hz0 : z = 0 := by
+      have h' := hz_poly
+      rw [h, sub_self, mul_zero] at h'
+      exact h'.symm
     rw [hz0] at h
     norm_num at h
-  have hz_poly : (a : K) * y * (z ^ 2 - 1) = z := by
-    rw [mul_sub, mul_one]
-    linear_combination hzK
   refine ⟨x, ?_⟩
   rw [← hxq] at hz_poly
   exact (kochenOperator_eq_iff ha0 (by rwa [hxq])).mpr hz_poly
