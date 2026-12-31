@@ -45,6 +45,7 @@ trivially on the characters.
 
 * `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq_reindex`: any two pinnings over an
   algebraically closed field of characteristic zero are conjugate, up to reindexing.
+  `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex` states this for `innerAut`.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
@@ -106,6 +107,12 @@ theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
   rw [CommHopfAlgCat.innerConjugationIso_mul, ← comapOfIso_comapOfIso, ← ht, comapOfIso_comapOfIso,
     ← CommHopfAlgCat.innerConjugationIso_mul, inv_mul_cancel,
     CommHopfAlgCat.innerConjugationIso_one, comapOfIso_refl]
+
+/-- Any two pinnings of a group are conjugate by a point, up to reindexing. -/
+theorem exists_comapOfIso_innerAut_eq_reindex (P P' : Pinning k H r) :
+    ∃ x φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ := by
+  obtain ⟨x, φ, h⟩ := exists_comapOfIso_innerConjugationIso_eq_reindex P' P
+  exact ⟨x⁻¹, φ, by rwa [CommHopfAlgCat.innerAut_asIso, inv_inv]⟩
 
 private theorem eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClosed
     (P : Pinning k H r) {g : WithConv (H →ₐ[k] k)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}

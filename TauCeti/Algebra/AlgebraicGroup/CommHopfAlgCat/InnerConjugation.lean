@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Conj
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+import TauCeti.CategoryTheory.Aut.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 
@@ -325,19 +326,9 @@ theorem mapDomain_innerAut_asIso_inv (A : Type w') [CommRing A] [Algebra R A]
 of `g`. -/
 theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H →ₐ[R] R)) :
     H.innerAut (pointsAction ρ R θ g) * ρ θ = ρ θ * H.innerAut g := by
-  have hg : BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom g⁻¹ = (pointsAction ρ R θ g)⁻¹ := by
-    rw [← map_inv (pointsAction ρ R θ)]
-    exact (pointsAction_apply ρ θ g⁻¹).symm
-  have hpt := ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply ((ρ θ)⁻¹).asIso.hom
-    (CommAlgCat.of R R) g⁻¹).trans (BialgHom.mapDomain_apply _ _).symm).trans hg
-  have h' : (ρ θ)⁻¹ * H.innerAut (pointsAction ρ R θ g) = H.innerAut g * (ρ θ)⁻¹ := by
-    ext1
-    apply Iso.ext
-    simp only [Aut.mul_asIso, Iso.trans_hom, innerAut_asIso]
-    exact
-      (congrArg (fun x ↦ (H.innerConjugationIso x).hom ≫ ((ρ θ)⁻¹).asIso.hom) hpt).symm.trans
-        (_root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp ((ρ θ)⁻¹).asIso.hom g⁻¹)
-  rw [← mul_right_inj (ρ θ)⁻¹, ← mul_assoc, h', inv_mul_cancel_right, inv_mul_cancel_left]
+  have h : (ρ θ).asIso.conjAut (H.innerAut g) = H.innerAut (pointsAction ρ R θ g) := by
+    rw [_root_.CommHopfAlgCat.conjAut_innerAut, pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
+  rw [← h, Aut.asIso_conjAut, inv_mul_cancel_right]
 
 /-- The inner automorphisms given by rational points form a normal subgroup of the automorphism
 group. -/

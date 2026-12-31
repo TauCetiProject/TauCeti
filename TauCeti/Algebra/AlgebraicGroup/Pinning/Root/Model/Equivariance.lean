@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
+import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
@@ -180,9 +181,7 @@ theorem IsPinnedIso.coordinate_eq_innerAut_mul (h : M.IsPinnedIso M₂ g (H.inne
     (L : M.PinnedAction a) (L' : M₂.PinnedAction a') {q : Q}
     (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
     L'.coordinate q = H.innerAut x * L.coordinate q * (H.innerAut x)⁻¹ := by
-  rw [← h.conjAut_coordinate L L' ha]
-  refine Aut.ext ?_
-  rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso]
+  rw [← h.conjAut_coordinate L L' ha, Aut.asIso_conjAut]
 
 /-- **The points that conjugate one pinning to another form a coset of the central points.** -/
 theorem IsPinnedIso.innerAut_iff_isCentralPoint (h : M.IsPinnedIso M₂ g (H.innerAut x).asIso)

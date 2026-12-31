@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.OuterAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.OuterAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
+import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
 # Pinned representatives of isomorphisms and of outer actions
@@ -44,6 +45,9 @@ commutes with the action. Otherwise they can have different outer actions.
   representative.
 * `TauCeti.Pinning.pinnedIso_refl`, `TauCeti.Pinning.pinnedIso_symm` and
   `TauCeti.Pinning.pinnedIso_trans`: compatibility with the groupoid structure.
+* `TauCeti.Pinning.conjAut_eq_of_comapOfIso_eq_reindex`: over a domain of characteristic zero,
+  isomorphisms which match two pinnings are equivariant for pinned automorphisms with corresponding
+  outer classes.
 * `TauCeti.Pinning.conjAut_pinnedIso`: pinned representatives are equivariant for pinned
   automorphisms with corresponding outer classes.
 * `TauCeti.Pinning.pinnedLift_apply_eq_iff`: the characterization of the lift of an outer action.
@@ -69,6 +73,39 @@ open CommHopfAlgCat (innerAut_asIso innerConjugationIso_mul innerConjugationIso_
 namespace TauCeti.Pinning
 
 universe u
+
+/-! ### Equivariance of isomorphisms which match pinnings -/
+
+section Domain
+
+variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H L : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] [Algebra.FiniteType R L] [Algebra.Smooth R L]
+  {r : ℕ} {P : Pinning R H r}
+
+/-- **Isomorphisms which match pinnings are equivariant.** Over a domain of characteristic zero, let
+`f` match two pinnings, up to reindexing, and let `σ` and `τ` be pinned automorphisms whose outer
+classes correspond under `f`. Then conjugation by `f` carries `σ` to `τ`. -/
+theorem conjAut_eq_of_comapOfIso_eq_reindex {Q : Pinning R L r} {f : H ≅ L}
+    (hf : ∃ φ, Q.comapOfIso f = P.reindex φ) {σ : Aut H} {τ : Aut L} (hσ : σ ∈ P.pinnedAut)
+    (hτ : τ ∈ Q.pinnedAut) (h : outerAutCongr f (QuotientGroup.mk σ) = QuotientGroup.mk τ) :
+    f.conjAut σ = τ := by
+  rw [outerAutCongr_mk, QuotientGroup.eq] at h
+  exact inv_mul_eq_one.mp (Subgroup.disjoint_def.mp Q.disjoint_range_innerAut_pinnedAut h
+    (mul_mem (inv_mem (conjAut_mem_pinnedAut hf hσ)) hτ))
+
+/-- **Pinned automorphisms for two pinnings in one outer class are conjugate.** Over a domain of
+characteristic zero, let `σ` and `σ'` be pinned automorphisms for two pinnings of `G` that agree
+modulo inner automorphisms. Then `σ' = Int(x) ∘ σ ∘ Int(x)⁻¹` for every point `x` that conjugates
+the first pinning to the second. -/
+theorem eq_innerAut_mul {P' : Pinning R H r} {x : WithConv (H →ₐ[R] R)}
+    (hx : ∃ φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ) {σ σ' : Aut H}
+    (hσ : σ ∈ P.pinnedAut) (hσ' : σ' ∈ P'.pinnedAut)
+    (h : (QuotientGroup.mk σ : Aut H ⧸ H.innerAut.range) = QuotientGroup.mk σ') :
+    σ' = H.innerAut x * σ * (H.innerAut x)⁻¹ := by
+  rw [← Aut.asIso_conjAut, conjAut_eq_of_comapOfIso_eq_reindex hx hσ hσ']
+  rw [innerAut_asIso, CommHopfAlgCat.outerAutCongr_innerConjugationIso, MulEquiv.refl_apply, h]
+
+end Domain
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H L K : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] [Algebra.FiniteType k L] [Algebra.Smooth k L]
@@ -108,6 +145,13 @@ theorem exists_comapOfIso_pinnedIso (e : H ≅ L) :
 theorem exists_pinnedIso_eq (e : H ≅ L) :
     ∃ g, P.pinnedIso Q e = H.innerConjugationIso g ≪≫ e :=
   (P.existsUnique_comapOfIso_eq_reindex Q e).choose_spec.1.2
+
+/-- An isomorphism and its pinned representative transport outer automorphisms in the same way. -/
+@[simp]
+theorem outerAutCongr_pinnedIso (e : H ≅ L) :
+    outerAutCongr (P.pinnedIso Q e) = outerAutCongr e := by
+  obtain ⟨g, hg⟩ := P.exists_pinnedIso_eq Q e
+  rw [hg, CommHopfAlgCat.outerAutCongr_innerConjugationIso_trans]
 
 variable {P Q} in
 /-- The characterization of the pinned representative. -/
@@ -177,13 +221,7 @@ theorem pinnedIso_refl_eq_innerAut_iff {P' : Pinning k H r} {x : WithConv (H →
       ∃ φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ := by
   rw [pinnedIso_eq_iff, and_iff_left ⟨x⁻¹, by rw [innerAut_asIso, Iso.trans_refl]⟩]
 
-/-- Any two pinnings of a group are conjugate by a point, up to reindexing. -/
-theorem exists_comapOfIso_innerAut_eq_reindex (P' : Pinning k H r) :
-    ∃ x φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ := by
-  obtain ⟨x, φ, h⟩ := exists_comapOfIso_innerConjugationIso_eq_reindex P' P
-  exact ⟨x⁻¹, φ, by rwa [innerAut_asIso, inv_inv]⟩
-
-/-! ### Equivariance -/
+/-! ### Equivariance of pinned representatives -/
 
 section Equivariance
 
@@ -194,19 +232,9 @@ classes correspond under `e`. Then conjugation by the pinned representative of `
 `τ`. -/
 theorem conjAut_pinnedIso (hσ : σ ∈ P.pinnedAut) (hτ : τ ∈ Q.pinnedAut)
     (h : outerAutCongr e (QuotientGroup.mk σ) = QuotientGroup.mk τ) :
-    (P.pinnedIso Q e).conjAut σ = τ := by
-  rw [outerAutCongr_mk, QuotientGroup.eq] at h
-  obtain ⟨g, hg⟩ := h
-  have hτ' : τ.asIso = L.innerConjugationIso g⁻¹ ≪≫ e.symm ≪≫ σ.asIso ≪≫ e := by
-    rw [← Iso.conjAut_apply, ← innerAut_asIso, hg, ← Aut.mul_asIso, mul_inv_cancel_left]
-  -- Both sides are the pinned representative of `e.symm ≪≫ σ ≪≫ e`.
-  ext1
-  calc ((P.pinnedIso Q e).conjAut σ).asIso
-    _ = Q.pinnedIso P e.symm ≪≫ P.pinnedIso P σ.asIso ≪≫ P.pinnedIso Q e := by
-      rw [Iso.conjAut_apply, pinnedIso_symm,
-        pinnedIso_eq_self_iff.mpr (P.mem_pinnedAut_iff.mp hσ)]
-    _ = Q.pinnedIso Q τ.asIso := by simp [hτ']
-    _ = τ.asIso := pinnedIso_eq_self_iff.mpr (Q.mem_pinnedAut_iff.mp hτ)
+    (P.pinnedIso Q e).conjAut σ = τ :=
+  conjAut_eq_of_comapOfIso_eq_reindex (P.exists_comapOfIso_pinnedIso Q e) hσ hτ
+    (by rw [outerAutCongr_pinnedIso, h])
 
 /-- Pinned representatives are equivariant, as an equation between homomorphisms of coordinate
 rings. -/
@@ -218,20 +246,6 @@ theorem hom_comp_pinnedIso_hom (hσ : σ ∈ P.pinnedAut) (hτ : τ ∈ Q.pinned
 
 end Equivariance
 
-/-- **Pinned automorphisms for two pinnings in one outer class are conjugate.** Let `σ` and `σ'` be
-pinned automorphisms for two pinnings of `G` that agree modulo inner automorphisms. Then
-`σ' = Int(x) ∘ σ ∘ Int(x)⁻¹` for every point `x` that conjugates the first pinning to the second. -/
-theorem eq_innerAut_mul {P' : Pinning k H r} {x : WithConv (H →ₐ[k] k)}
-    (hx : ∃ φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ) {σ σ' : Aut H}
-    (hσ : σ ∈ P.pinnedAut) (hσ' : σ' ∈ P'.pinnedAut)
-    (h : (QuotientGroup.mk σ : Aut H ⧸ H.innerAut.range) = QuotientGroup.mk σ') :
-    σ' = H.innerAut x * σ * (H.innerAut x)⁻¹ := by
-  rw [← conjAut_pinnedIso (e := Iso.refl H) hσ hσ'
-    (by rw [CommHopfAlgCat.outerAutCongr_refl, MulEquiv.refl_apply, h]),
-    pinnedIso_refl_eq_innerAut_iff.mpr hx]
-  ext1
-  rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso]
-
 /-- **Actions by pinned automorphisms with the same outer action are conjugate by a point.** The
 actions may belong to different pinnings of the group. One point works for all `w`. -/
 theorem exists_forall_eq_innerAut_mul {P' : Pinning k H r} {W : Type*} {σ σ' : W → Aut H}
@@ -239,7 +253,7 @@ theorem exists_forall_eq_innerAut_mul {P' : Pinning k H r} {W : Type*} {σ σ' :
     (h : ∀ w, (QuotientGroup.mk (σ w) : Aut H ⧸ H.innerAut.range) = QuotientGroup.mk (σ' w)) :
     ∃ x, ∀ w, σ' w = H.innerAut x * σ w * (H.innerAut x)⁻¹ :=
   let ⟨x, hx⟩ := P.exists_comapOfIso_innerAut_eq_reindex P'
-  ⟨x, fun w ↦ P.eq_innerAut_mul hx (hσ w) (hσ' w) (h w)⟩
+  ⟨x, fun w ↦ eq_innerAut_mul hx (hσ w) (hσ' w) (h w)⟩
 
 /-! ### The pinned lift of an outer action -/
 
@@ -252,16 +266,22 @@ automorphisms whose classes modulo inner automorphisms are given by `μ`. -/
 def pinnedLift : W →* Aut H :=
   P.pinnedAut.subtype.comp (P.outerAutEquivPinnedAut.toMonoidHom.comp μ)
 
+/-- The value of the pinned lift in terms of the isomorphism between outer and pinned
+automorphisms. -/
+theorem pinnedLift_apply (w : W) :
+    P.pinnedLift μ w = (P.outerAutEquivPinnedAut (μ w) : Aut H) :=
+  (rfl)
+
 /-- The pinned lift acts by pinned automorphisms. -/
-theorem pinnedLift_mem_pinnedAut (w : W) : P.pinnedLift μ w ∈ P.pinnedAut :=
-  (P.outerAutEquivPinnedAut (μ w)).property
+theorem pinnedLift_mem_pinnedAut (w : W) : P.pinnedLift μ w ∈ P.pinnedAut := by
+  rw [pinnedLift_apply]
+  exact (P.outerAutEquivPinnedAut (μ w)).property
 
 /-- The outer class of the pinned lift is the given one. -/
 @[simp]
 theorem mk_pinnedLift (w : W) :
     (QuotientGroup.mk (P.pinnedLift μ w) : Aut H ⧸ H.innerAut.range) = μ w := by
-  rw [← P.outerAutEquivPinnedAut_symm_apply ⟨_, P.pinnedLift_mem_pinnedAut μ w⟩]
-  exact P.outerAutEquivPinnedAut.symm_apply_apply (μ w)
+  rw [pinnedLift_apply, ← outerAutEquivPinnedAut_symm_apply, MulEquiv.symm_apply_apply]
 
 variable {P μ} in
 /-- The value of the pinned lift at `w` is the unique pinned automorphism in the class `μ w`. -/
@@ -270,7 +290,7 @@ theorem pinnedLift_apply_eq_iff {w : W} {σ : Aut H} :
   refine ⟨?_, fun ⟨hσ, h⟩ ↦ ?_⟩
   · rintro rfl
     exact ⟨P.pinnedLift_mem_pinnedAut μ w, P.mk_pinnedLift μ w⟩
-  · exact congrArg Subtype.val (h ▸ P.outerAutEquivPinnedAut_mk_coe ⟨σ, hσ⟩)
+  · rw [pinnedLift_apply, ← h, P.outerAutEquivPinnedAut_mk_coe ⟨σ, hσ⟩]
 
 /-- **An action by pinned automorphisms is the pinned lift of its outer action.** -/
 theorem pinnedLift_mk'_comp {σ : W →* Aut H} (hσ : ∀ w, σ w ∈ P.pinnedAut) :
@@ -304,8 +324,16 @@ to the other. -/
 theorem pinnedLift_eq_innerAut_mul {P' : Pinning k H r} {x : WithConv (H →ₐ[k] k)}
     (hx : ∃ φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ) (w : W) :
     P'.pinnedLift μ w = H.innerAut x * P.pinnedLift μ w * (H.innerAut x)⁻¹ :=
-  P.eq_innerAut_mul hx (P.pinnedLift_mem_pinnedAut μ w) (P'.pinnedLift_mem_pinnedAut μ w)
+  eq_innerAut_mul hx (P.pinnedLift_mem_pinnedAut μ w) (P'.pinnedLift_mem_pinnedAut μ w)
     (by rw [mk_pinnedLift, mk_pinnedLift])
+
+/-- **Pinned representatives carry the pinned lift of an outer action to the pinned lift of the
+transported outer action.** -/
+@[simp]
+theorem conjAut_pinnedIso_pinnedLift (e : H ≅ L) (w : W) :
+    (P.pinnedIso Q e).conjAut (P.pinnedLift μ w) =
+      Q.pinnedLift ((outerAutCongr e).toMonoidHom.comp μ) w :=
+  conjAut_pinnedIso (P.pinnedLift_mem_pinnedAut μ w) (Q.pinnedLift_mem_pinnedAut _ w) (by simp)
 
 end Lift
 

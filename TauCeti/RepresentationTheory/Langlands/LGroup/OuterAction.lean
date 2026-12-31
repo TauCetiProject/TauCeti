@@ -42,7 +42,8 @@ The L-group of an outer action `μ` is `LGroup (P.pinnedLift μ) K` for any pinn
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.outerCongr_innerConjugationIso_trans`: the isomorphism depends only on
+* `TauCeti.Langlands.LGroup.outerCongr_innerConjugationIso_trans` and
+  `TauCeti.Langlands.LGroup.outerCongr_trans_innerConjugationIso`: the isomorphism depends only on
   the class of the isomorphism of groups up to inner automorphisms.
 * `TauCeti.Langlands.LGroup.outerCongr_refl`, `TauCeti.Langlands.LGroup.outerCongr_symm` and
   `TauCeti.Langlands.LGroup.outerCongr_trans`: compatibility with identities, inverses and
@@ -65,7 +66,8 @@ noncomputable section
 open CategoryTheory SemidirectProduct TauCeti.Pinning
 
 open CommHopfAlgCat (outerAutCongr outerAutCongr_innerConjugationIso_trans outerAutCongr_mk
-  outerAutCongr_refl outerAutCongr_symm outerAutCongr_trans)
+  outerAutCongr_refl outerAutCongr_symm outerAutCongr_trans
+  outerAutCongr_trans_innerConjugationIso)
 
 namespace TauCeti.Langlands.LGroup
 
@@ -110,9 +112,19 @@ theorem outerCongr_inr (γ : Γ) : outerCongr hσ hσ' e h K (inr γ) = inr γ :
   congr_inr ..
 
 /-- **The isomorphism depends only on the class of `e` up to inner automorphisms.** -/
+@[simp]
 theorem outerCongr_innerConjugationIso_trans (g : WithConv (H →ₐ[k] k)) :
     outerCongr hσ hσ' (H.innerConjugationIso g ≪≫ e)
         (fun γ ↦ by rw [outerAutCongr_innerConjugationIso_trans, h]) K =
+      outerCongr hσ hσ' e h K :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
+
+/-- The isomorphism depends only on the class of `e` up to inner automorphisms of the target of the
+coordinate map. -/
+@[simp]
+theorem outerCongr_trans_innerConjugationIso (g : WithConv (H' →ₐ[k] k)) :
+    outerCongr hσ hσ' (e ≪≫ H'.innerConjugationIso g)
+        (fun γ ↦ by rw [outerAutCongr_trans_innerConjugationIso, h]) K =
       outerCongr hσ hσ' e h K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
 # Outer automorphisms along an isomorphism of affine groups
@@ -16,7 +17,8 @@ and the quotient is the group of outer automorphisms. This file transports outer
 an isomorphism of affine groups.
 
 The transport depends only on the class of the isomorphism up to inner automorphisms
-(`CommHopfAlgCat.outerAutCongr_innerConjugationIso_trans`). So a group which is given only up to
+(`CommHopfAlgCat.outerAutCongr_innerConjugationIso_trans` and
+`CommHopfAlgCat.outerAutCongr_trans_innerConjugationIso`). So a group which is given only up to
 inner automorphisms, like the dual group of a reductive group, still has a well-defined group of
 outer automorphisms, and one can speak about outer actions on it.
 
@@ -93,12 +95,11 @@ theorem outerAutCongr_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
     outerAutCongr (H.innerConjugationIso g) = .refl _ := by
   ext x
   induction x using QuotientGroup.induction_on with | _ σ =>
-  have hσ : (H.innerConjugationIso g).conjAut σ = H.innerAut g⁻¹ * σ * (H.innerAut g⁻¹)⁻¹ := by
-    ext1
-    simp only [Iso.conjAut_apply, Aut.mul_asIso, Aut.inv_asIso, innerAut_asIso, inv_inv]
+  have hσ : H.innerConjugationIso g = (H.innerAut g⁻¹).asIso := by rw [innerAut_asIso, inv_inv]
   have hg : (QuotientGroup.mk (H.innerAut g⁻¹) : Aut H ⧸ H.innerAut.range) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr ⟨_, rfl⟩
-  simp [hσ, hg, -map_inv]
+  rw [hσ, outerAutCongr_mk, Aut.asIso_conjAut]
+  simp [hg, -map_inv]
 
 /-- **Isomorphisms which differ by an inner automorphism transport outer automorphisms in the same
 way.** -/
@@ -108,5 +109,12 @@ theorem outerAutCongr_innerConjugationIso_trans (g : WithConv (H →ₐ[R] R)) (
   ext x
   rw [← outerAutCongr_trans, outerAutCongr_innerConjugationIso, MulEquiv.trans_apply,
     MulEquiv.refl_apply]
+
+/-- Isomorphisms which differ by an inner automorphism of the target of the coordinate map transport
+outer automorphisms in the same way. -/
+@[simp]
+theorem outerAutCongr_trans_innerConjugationIso (e : H ≅ L) (g : WithConv (L →ₐ[R] R)) :
+    outerAutCongr (e ≪≫ L.innerConjugationIso g) = outerAutCongr e := by
+  rw [trans_innerConjugationIso, outerAutCongr_innerConjugationIso_trans]
 
 end CommHopfAlgCat
