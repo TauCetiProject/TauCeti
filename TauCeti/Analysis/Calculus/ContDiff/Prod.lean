@@ -33,7 +33,8 @@ slice `f (χ t)` along a `Cⁿ` map `χ` of a family `f` jointly `Cⁿ` on `U ×
 `(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
 (`ContDiff.uncurry_comp_snd`), and so are its reflection in time `(t, x) ↦ -f (-t) x`
 (`ContDiff.uncurry_neg_comp_neg`) and its translate in time `(t, x) ↦ f (t + a) x`
-(`ContDiff.uncurry_comp_add_right`).
+(`ContDiff.uncurry_comp_add_right`). The spatial differential `(t, x) ↦ fderiv (f t) x` of a `Cⁿ`
+family is jointly `Cᵐ` for `m + 1 ≤ n` (`ContDiff.uncurry_fderiv`).
 
 The second and third derivatives of a product map `Prod.map g₁ g₂` act factorwise
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
@@ -43,12 +44,13 @@ A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` 
 The same holds for the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
 `(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`). On sets,
 the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
-(`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
-family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do families that do not
-depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a family that is `Cⁿ`
-over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
-(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at
-each point (`ContDiffOn.contDiffAt_prod_prod_univ`).
+(`ContDiffOn.comp_prodMap_prodMk_right`), the slice `f p` at `p ∈ O` of a family `f : P → E → X`
+that is `Cⁿ` on `O ×ˢ U` is `Cⁿ` on `U` (`ContDiffOn.uncurry_left`), and data that do not depend on
+the parameter form a family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do
+families that do not depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a
+family that is `Cⁿ` over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
+(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at each point
+(`ContDiffOn.contDiffAt_prod_prod_univ`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -252,6 +254,14 @@ theorem uncurry_comp_add_right {f : T → E → F} (hf : ContDiff 𝕜 n (Functi
     ContDiff 𝕜 n (Function.uncurry fun t ↦ f (t + a)) :=
   hf.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
 
+/-- **The spatial differential of a jointly smooth family is jointly smooth**: if `(t, x) ↦ f t x`
+is `Cⁿ`, then `(t, x) ↦ fderiv 𝕜 (f t) x` is `Cᵐ` for `m + 1 ≤ n`. This is the global form of
+`ContDiffAt.fderiv_slice`. -/
+theorem uncurry_fderiv {m : WithTop ℕ∞} {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f))
+    (hmn : m + 1 ≤ n) : ContDiff 𝕜 m (Function.uncurry fun t ↦ fderiv 𝕜 (f t)) :=
+  ContDiff.fderiv (f := fun q : T × E ↦ f q.1)
+    (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd hmn
+
 end ContDiff
 
 namespace ContDiffOn
@@ -260,6 +270,14 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {P E F G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : WithTop ℕ∞} {T : Set G}
+
+/-- **Slices of a curried family over a set of parameters**: if `(p, x) ↦ f p x` is `Cⁿ` on
+`O ×ˢ U`, then for every `p ∈ O` the slice `f p` is `Cⁿ` on `U`. This is the form of
+`ContDiff.uncurry_left` on a set. -/
+theorem uncurry_left {f : P → E → F} {O : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 n (Function.uncurry f) (O ×ˢ U)) {p : P} (hp : p ∈ O) :
+    ContDiffOn 𝕜 n (f p) U :=
+  hf.comp (contDiff_prodMk_right p).contDiffOn fun _ hx ↦ ⟨hp, hx⟩
 
 /-- **Slices of a family at a fixed parameter**: if `f` is `Cⁿ` on `W ×ˢ T` for a set `W` of pairs
 `(p, x)`, and `(p, x) ∈ W` for all `x ∈ U`, then the slice `(x, y) ↦ f ((p, x), y)` at `p` is `Cⁿ`

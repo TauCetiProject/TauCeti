@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Completion
 public import TauCeti.Algebra.Lie.Current.ExtensionTopology
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
+import TauCeti.Algebra.Lie.Current.PairingTopology
 
 /-!
 # Group actions on the enveloping algebras of the residue central extension

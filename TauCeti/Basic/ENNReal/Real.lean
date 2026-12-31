@@ -14,7 +14,7 @@ import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.Real.Pointwise
 
 /-!
-# `ENNReal.ofReal` of positive parts, differences, and suprema of maxima
+# `ENNReal.ofReal` of positive parts, differences, and suprema over classes of functions
 
 Because `ENNReal.ofReal` vanishes on `(-∞, 0]`, it absorbs the positive part
 (`ENNReal.ofReal_posPart`), and for `p > 1` it preserves the Hölder conjugate ratio `p / (p - 1)`
@@ -28,15 +28,19 @@ inverse minus one is the exponent `(1 / p - 1)₊`, written `(p⁻¹ - 1).toReal
 some `b > 0`, which gives a case split for statements about `y` (`ENNReal.cases_top_zero_ofReal`).
 
 For a class `P` of functions `α → ℝ`, the quantity
-`⨆ (F : α → ℝ) (_ : P F), ENNReal.ofReal (⨆ x, F x)` in `ℝ≥0∞` is the supremum of the maxima of
-the functions in the class. Capacities in symplectic geometry, such as the Hofer–Zehnder capacity
+`⨆ (F : α → ℝ) (_ : P F), ENNReal.ofReal (⨆ x, F x)` in `ℝ≥0∞` is the supremum over the class of the
+real suprema `⨆ x, F x`, with negative ones replaced by `0`. The real supremum `⨆ x, F x` is the
+maximum of `F` when `F` attains one, and it is `0` by convention when `F` is unbounded above or `α`
+is empty. Capacities in symplectic geometry, such as the Hofer–Zehnder capacity
 and its variants, are defined this way, and their conformality and symplectic invariance reduce to
 the two facts here: the supremum scales with a rescaling of the class, and it is unchanged by a
 reparametrization of the class along surjections.
 
 ## Main results
 
-* `ENNReal.ofReal_add_sub_add_ofReal_sub` relates the two positive parts of a shifted difference.
+* `ENNReal.ofReal_add_sub_add_ofReal_sub` relates the two positive parts of a shifted difference:
+  the positive part of `b - a` plus `c + a - b` is `c` plus the positive part of `a - b`, when `c`
+  and `c + a - b` are nonnegative.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
 * `ENNReal.ofReal_div_sub_one`:
@@ -56,15 +60,15 @@ reparametrization of the class along surjections.
   `y = ∞`, `y = 0` and `y = ENNReal.ofReal b` with `b > 0`.
 * `TauCeti.ofReal_sub_add_ofReal`: `ENNReal.ofReal (p - q) + ENNReal.ofReal q = ENNReal.ofReal p`
   for `0 ≤ q ≤ p`.
-* `TauCeti.le_ofReal_inv_add_mul_of_add_le`: if `a + b ≤ V` and `b ≥ ω V`, then
-  `a ≤ (1 + ω)⁻¹ V`.
+* `TauCeti.le_ofReal_inv_add_mul_of_add_le`: if `a + b ≤ V` and `b ≥ ω V`, with `0 ≤ V` and `0 ≤ ω`,
+  then `a ≤ (1 + ω)⁻¹ V`.
 * `TauCeti.ofReal_mul_ofReal_add_ofReal_mul_ofReal`: `ENNReal.ofReal` folds
   `D * (s + r * F)` for `0 ≤ s, r, F`.
 * `TauCeti.le_ofReal_mul_add_ofReal_mul_top`: `D * (s + r * ∞)` is `∞` for `D, r > 0`.
 * `TauCeti.iSup₂_ofReal_iSup_eq_ofReal_mul`: if the class `Q` consists of the `c • F` with `F`
-  in `P`, for `c > 0`, then the supremum for `Q` is `c` times that for `P`.
-* `TauCeti.iSup₂_ofReal_iSup_eq_of_comp`: classes related by composition with surjections have
-  the same supremum of maxima.
+  in `P`, for `c > 0`, then the quantity above for `Q` is `c` times that for `P`.
+* `TauCeti.iSup₂_ofReal_iSup_eq_of_comp`: the quantity above is the same for two classes related by
+  composition with surjections in both directions.
 -/
 
 public section
@@ -176,7 +180,8 @@ theorem cases_top_zero_ofReal {P : ℝ≥0∞ → Prop} (top : P ∞) (zero : P 
   · rwa [← h, ofReal_zero]
   · exact ofReal _ h
 
-/-- Each real value in a set is bounded by the real part of its finite extended supremum. -/
+/-- If the supremum of `ENNReal.ofReal (f a)` over `a ∈ C` is finite, then `f a` is at most the real
+number that it represents, for every `a ∈ C`. -/
 theorem le_toReal_iSup₂ {α : Type*} {C : Set α} {f : α → ℝ}
     (hS : (⨆ a ∈ C, ENNReal.ofReal (f a)) ≠ ∞) {a : α} (ha : a ∈ C) :
     f a ≤ (⨆ a ∈ C, ENNReal.ofReal (f a)).toReal :=
@@ -194,8 +199,9 @@ theorem ofReal_sub_add_ofReal {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) :
     ENNReal.ofReal (p - q) + ENNReal.ofReal q = ENNReal.ofReal p := by
   rw [← ENNReal.ofReal_add (sub_nonneg.2 hqp) hq, sub_add_cancel]
 
-/-- If `a + b ≤ V` and `b ≥ ω V`, then `a ≤ (1 + ω)⁻¹ V`: the complement of a set filling an
-`ω` fraction of a set of measure `V` fills at most a `(1 + ω)⁻¹` fraction of it. -/
+/-- Let `V` and `ω` be nonnegative real numbers. If `a + b ≤ V` and `b ≥ ω V`, then
+`a ≤ (1 + ω)⁻¹ V`: the complement of a set filling an `ω` fraction of a set of measure `V` fills at
+most a `(1 + ω)⁻¹` fraction of it. -/
 theorem le_ofReal_inv_add_mul_of_add_le {a b : ℝ≥0∞} {V ω : ℝ} (hV : 0 ≤ V) (hω : 0 ≤ ω)
     (hb : ENNReal.ofReal (ω * V) ≤ b) (hab : a + b ≤ ENNReal.ofReal V) :
     a ≤ ENNReal.ofReal (1 + ω)⁻¹ * ENNReal.ofReal V := by
@@ -230,7 +236,8 @@ theorem le_ofReal_mul_add_ofReal_mul_top {X : ℝ≥0∞} {D r : ℝ} (hD : 0 < 
   exact le_top
 
 /-- **Rescaling a class of functions.** If, for `c > 0`, the functions satisfying `Q` are exactly
-the `c • F` with `F` satisfying `P`, then the supremum of their maxima is `c` times that for `P`. -/
+the `c • F` with `F` satisfying `P`, then the supremum over `Q` of `ENNReal.ofReal (⨆ x, F x)` is
+`c` times that over `P`. The functions need not be bounded above or attain their suprema. -/
 theorem iSup₂_ofReal_iSup_eq_ofReal_mul {P Q : (α → ℝ) → Prop} {c : ℝ} (hc : 0 < c)
     (h : ∀ F, Q (c • F) ↔ P F) :
     ⨆ (F : α → ℝ) (_ : Q F), ENNReal.ofReal (⨆ x, F x) =
@@ -253,7 +260,8 @@ theorem iSup₂_ofReal_iSup_eq_ofReal_mul {P Q : (α → ℝ) → Prop} {c : ℝ
 
 /-- **Reparametrizing a class of functions.** If surjections `f : α → β` and `g : β → α` carry
 the functions satisfying `P` to functions satisfying `Q` by `F ↦ F ∘ g`, and back by
-`G ↦ G ∘ f`, then the suprema of the maxima of the two classes agree. -/
+`G ↦ G ∘ f`, then the suprema of `ENNReal.ofReal (⨆ x, F x)` over the two classes agree. The
+functions need not be bounded above or attain their suprema. -/
 theorem iSup₂_ofReal_iSup_eq_of_comp {P : (α → ℝ) → Prop} {Q : (β → ℝ) → Prop} {f : α → β}
     {g : β → α} (hf : f.Surjective) (hg : g.Surjective) (hPQ : ∀ F, P F → Q (F ∘ g))
     (hQP : ∀ G, Q G → P (G ∘ f)) :

@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # Truncations of coefficient sums
@@ -132,6 +133,16 @@ theorem coe_truncation_apply (f : Lp E p μ) :
   rw [truncation_apply, Submodule.coe_sum]
   exact Finset.sum_congr rfl fun i _ ↦ coe_chaosTerm h.coord i _
 
+/-- Almost everywhere, a finite truncation is the sum of the original scalar coordinates
+weighted by the corresponding vector moments of the input. -/
+theorem coeFn_truncation (f : Lp E p μ) :
+    ⇑(h.truncation E t f : Lp E p μ) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ t, a i ω • ∫ η, conj (b i η) • f η ∂μ := by
+  rw [h.coe_truncation_apply]
+  refine (Lp.coeFn_sum_toSpanSingleton_compLp t h.coord _).trans ?_
+  filter_upwards [t.eventually_all.2 fun i _ ↦ h.coeFn_coord i] with ω hω
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hω i hi]
+
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
 theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
@@ -141,6 +152,15 @@ theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
   simp only [h.integral_conj_smul_toSpanSingleton_compLp]
   rw [← Finset.sum_ite_eq t j fun i ↦ chaosTerm h.coord i x]
   exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
+/-- A finite truncation acts on the scalar factor of an elementary tensor. -/
+theorem coe_truncation_toSpanSingleton_compLp (φ : Lp 𝕜 p μ) (x : E) :
+    (h.truncation E t ((toSpanSingleton 𝕜 x).compLp φ) : Lp E p μ) =
+      (toSpanSingleton 𝕜 x).compLpL p μ
+        (∑ i ∈ t, (∫ ω, φ ω * conj (b i ω) ∂μ) • h.coord i) := by
+  rw [h.truncation_apply, Submodule.coe_sum, map_sum]
+  simp only [coe_chaosTerm, Lp.integral_smul_toSpanSingleton_compLp, map_smul,
+    SetLike.val_smul, compLpL_apply]
 
 /-- Sufficiently large truncations fix a given finite coefficient sum. -/
 theorem eventually_truncation_synthesis_eq (c : ι →₀ E) :

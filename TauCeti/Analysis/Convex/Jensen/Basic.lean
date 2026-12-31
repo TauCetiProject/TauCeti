@@ -29,7 +29,7 @@ modules that need not have subtraction.
 
 public section
 
-variable {𝕜 E β ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+variable {𝕜 E β ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsOrderedRing 𝕜]
   [AddCommMonoid E] [Module 𝕜 E] {s : Set E} {t : Finset ι} {w : ι → 𝕜} {p : ι → E}
 
 /-- **Jensen's inequality** for finite sums over a linearly ordered division semiring. Over a

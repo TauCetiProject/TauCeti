@@ -53,6 +53,8 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   submodule `N` maps `N` onto itself.
 * `LinearMap.map_span_singleton_of_apply_eq_smul`: a linear endomorphism maps the line through
   an eigenvector with a unit eigenvalue onto itself.
+* `Submodule.mapsTo_ne_zero_of_injective`, `Submodule.mapsTo_ne_zero_of_eq_smul`: an injective map,
+  and a map acting on a submodule by a nonzero scalar, preserve its nonzero elements.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
 * `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
@@ -378,5 +380,23 @@ theorem iSup_map_le_comap_iSup_map {R₁ R₂ R₃ R₄ X Y X' Y' : Type*} {J : 
   refine iSup_le fun j ↦ ?_
   rintro _ ⟨x, hx, rfl⟩
   exact mem_iSup_of_mem j ⟨f x, hP hx, hη j x⟩
+
+/-- An injective map that sends `L` into `L'` and `0` to `0` sends the nonzero elements of `L` to
+nonzero elements of `L'`. -/
+theorem mapsTo_ne_zero_of_injective {K K' M M' F : Type*} [Semiring K] [Semiring K']
+    [AddCommMonoid M] [AddCommMonoid M'] [Module K M] [Module K' M'] [FunLike F M M']
+    [ZeroHomClass F M M'] {L : Submodule K M} {L' : Submodule K' M'} {f : F}
+    (hf : Function.Injective f) (h : ∀ x ∈ L, f x ∈ L') :
+    Set.MapsTo f {x | x ∈ L ∧ x ≠ 0} {y | y ∈ L' ∧ y ≠ 0} :=
+  fun x hx ↦ ⟨h x hx.1, (map_ne_zero_iff f hf).mpr hx.2⟩
+
+/-- A map that acts on a submodule `L` of a torsion-free module by a nonzero scalar sends the
+nonzero elements of `L` to nonzero elements of `L`. -/
+theorem mapsTo_ne_zero_of_eq_smul {K V : Type*} [Semiring K] [IsCancelMulZero K] [AddCommMonoid V]
+    [Module K V] [Module.IsTorsionFree K V] {L : Submodule K V} {f : V → V} {c : K}
+    (hc : c ≠ 0) (h : ∀ x ∈ L, f x = c • x) :
+    Set.MapsTo f {x | x ∈ L ∧ x ≠ 0} {x | x ∈ L ∧ x ≠ 0} := fun x hx ↦ by
+  rw [Set.mem_ofPred_eq, h x hx.1]
+  exact ⟨L.smul_mem c hx.1, smul_ne_zero hc hx.2⟩
 
 end Submodule

@@ -38,6 +38,8 @@ trivializations: after a change of coordinates `κ` and a change of frames, the 
 * `TauCeti.WeakParameterSymbol.frameChangeTerm`,
   `TauCeti.WeakParameterSymbol.isAsymptoticSum_frameChange`: the frame transformation formula.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.frameChange`: asymptotic sums are preserved.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.frameChange_diagonalTerms`: the expansion of the
+  changed symbol in terms of an expansion of the symbol.
 * `TauCeti.WeakParameterSymbol.frameChange_frameChange`: changes of frame compose.
 
 ## References
@@ -207,6 +209,19 @@ theorem isAsymptoticSum_frameChange (a : WeakParameterSymbol n R V W d m) :
     (fun j ↦ by linarith) a
   refine ⟨inclusion (by simp) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
   simp [c, ContinuousLinearMap.comp_finsetSum]
+
+/-- **The change of frame of an expansion.** If `a ∼ ∑ⱼ aⱼ` with `aⱼ` of order `m - j`, the change
+of frame of `a` is an asymptotic sum of the diagonal sums of the terms of the changes of frame of
+the `aⱼ`, of orders `m - l`. -/
+theorem IsAsymptoticSum.frameChange_diagonalTerms {a : WeakParameterSymbol n R V W d m}
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
+    (h : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ m - l)
+      (inclusion (by simp) le_rfl (WeakParameterSymbol.frameChange hΦ hΨ hΨc a))
+      (WeakParameterSymbol.diagonalTerms fun j k ↦ frameChangeTerm hΦ hΨ k (t j)) :=
+  IsAsymptoticSum.diagonalTerms
+    (by simpa only [frameChange_inclusion] using h.frameChange hΦ hΨ hΨc)
+    fun j ↦ isAsymptoticSum_frameChange hΦ hΨ hΨc (t j)
 
 end Expansion
 

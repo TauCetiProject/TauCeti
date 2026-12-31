@@ -21,7 +21,9 @@ algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
 over the base ring. Negation preserves this condition over every base ring.
 Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule, and
-a single ideal kills finitely many such vectors.
+a single ideal kills finitely many such vectors. The condition can then be tested on the images
+under finitely many homomorphisms that have no common kernel on the orbit of the vector under the
+centre.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -85,6 +87,19 @@ theorem isCenterFinite_iff_fg_range :
       rw [Submodule.restrictScalars_mem, mem, LinearMap.mem_ker, LinearMap.flip_apply,
         AlgHom.toLinearMap_apply]
     rwa [hker]
+
+/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras intertwines
+the actions of the centres along the isomorphism induced by `e`. -/
+theorem map_centralAction_of_map_lie {L' N' : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N'] [Module R N'] [LieRingModule L' N'] [LieModule R L' N'] (e : L ≃ₗ⁅R⁆ L')
+    (f : M →ₗ[R] N') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Z) (m : M) :
+    f (centralAction R L M z m) =
+      centralAction R L' N' (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
+  have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
+    Subalgebra.centerCongr_apply_coe _ z
+  rw [centralAction_apply, centralAction_apply, h,
+    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
+    ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
 
 namespace IsCenterFinite
 
@@ -155,12 +170,8 @@ theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
 finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
 theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
-  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective fun z ↦ by
-    have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
-      Subalgebra.centerCongr_apply_coe _ z
-    rw [centralAction_apply, centralAction_apply, h,
-      _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
-      ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
+    fun z ↦ map_centralAction_of_map_lie e f hf z m
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/
@@ -217,9 +228,17 @@ theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L]
           simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := z * z')) hw
       exact hz ▸ hu _ (hzw hw)
 
-theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
-  hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id
-    fun z ↦ (centralAction_lie z x m).symm
+/- The receiver is `hm`, not `u`. The full name tells the dot-notation lint that this lemma belongs
+to the Tau Ceti predicate `IsCenterFinite` and not to Mathlib's enveloping algebra. -/
+/-- The enveloping algebra preserves finiteness under its centre. -/
+theorem _root_.TauCeti.UniversalEnvelopingAlgebra.IsCenterFinite.representation
+    (hm : IsCenterFinite R L m) (u : _root_.UniversalEnvelopingAlgebra R L) :
+    IsCenterFinite R L (UniversalEnvelopingAlgebra.representation R L M u m) :=
+  hm.map_of_intertwining (UniversalEnvelopingAlgebra.representation R L M u)
+    Function.surjective_id fun z ↦ (centralAction_representation z u m).symm
+
+theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ := by
+  simpa only [representation_ι_apply] using hm.representation (.ι R x)
 
 theorem map (hm : IsCenterFinite R L m) (f : M →ₗ⁅R,L⁆ N) : IsCenterFinite R L (f m) :=
   hm.map_of_intertwining f.toLinearMap Function.surjective_id fun z ↦ map_centralAction f z m
@@ -229,6 +248,23 @@ theorem of_injective {f : M →ₗ⁅R,L⁆ N} (hm : IsCenterFinite R L (f m))
   obtain ⟨I, hI, hm⟩ := hm
   refine ⟨I, hI, fun z hz ↦ hf ?_⟩
   rw [map_centralAction, hm z hz, map_zero]
+
+/-- Over a Noetherian ring, a vector is finite under the centre if its images under finitely many
+homomorphisms are, provided that no nonzero vector in its orbit under the centre is in the kernel of
+all these maps. -/
+theorem of_disjoint_iInf_ker [IsNoetherianRing R] {ι : Type*} [Finite ι]
+    {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] [∀ i, LieRingModule L (N i)]
+    [∀ i, LieModule R L (N i)] (f : ∀ i, M →ₗ⁅R,L⁆ N i)
+    (hf : Disjoint (LinearMap.range ((centralAction R L M).toLinearMap.flip m))
+      (⨅ i, LinearMap.ker (f i).toLinearMap))
+    (hm : ∀ i, IsCenterFinite R L (f i m)) : IsCenterFinite R L m := by
+  simp only [isCenterFinite_iff_fg_range, Submodule.range_fg_iff_ker_cofg] at hm ⊢
+  refine Submodule.CoFG.of_le (fun z hz ↦ ?_)
+    (Submodule.CoFG.sInf_of_finite (Set.finite_range _) (Set.forall_mem_range.mpr hm))
+  refine LinearMap.mem_ker.mpr (Submodule.disjoint_def.mp hf _ (LinearMap.mem_range_self _ z) ?_)
+  refine (Submodule.mem_iInf _).mpr fun i ↦ ?_
+  have hi := (Submodule.mem_sInf.mp hz) _ ⟨i, rfl⟩
+  simpa [map_centralAction] using hi
 
 end IsCenterFinite
 

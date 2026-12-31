@@ -202,13 +202,17 @@ theorem orbitConleyZehnderIndex_positiveEndHamiltonian {q : Puncture}
       q.endSign * ω.orbitConleyZehnderIndex hHs (hx.comp (continuous_const_mul q.endSign)) := by
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
   · rw [ω.orbitConleyZehnderIndex_congr _ _ hHs (hx.comp (continuous_const_mul q.endSign))
-      (positiveEndHamiltonian_of_endSign_eq_one H h) (funext fun t ↦ by simp [h])]
+      (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+        (positiveEndHamiltonian_of_endSign_eq_one H h))
+      (funext fun t ↦ by simp [h])]
     simp only [h, one_mul]
   · -- On the output end, `x` is the reflection of the loop `y(t) = x(-t)` read at the time `-t`.
     have hy : Periodic (fun t ↦ x (q.endSign * t)) 1 := periodic_comp_endSign_mul hxp
     rw [ω.orbitConleyZehnderIndex_congr _ _ hHs.uncurry_neg_comp_neg
       ((hx.comp (continuous_const_mul q.endSign)).comp continuous_neg)
-      (positiveEndHamiltonian_of_endSign_eq_neg_one H h) (funext fun t ↦ by simp [h]),
+      (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+        (positiveEndHamiltonian_of_endSign_eq_neg_one H h))
+      (funext fun t ↦ by simp [h]),
       ω.orbitConleyZehnderIndex_comp_neg hHs hH (hx.comp (continuous_const_mul q.endSign)) hy]
     simp only [h, neg_one_mul]
 
