@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 
@@ -36,6 +37,10 @@ sum of their dimensions, the algebraic multiplicities of these eigenvalues
 (`ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace`). The
 trace of `T` on the range is the sum of the eigenvalues in `K`, counted with these multiplicities
 (`ContinuousLinearMap.trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul`).
+When `K` is the part of the spectrum in a set `U` of scalars whose frontier misses the spectrum, the
+sum of the dimensions can be taken over `U`. This is
+`finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace` in the
+namespace `ContinuousLinearMap`.
 
 No compactness of `T` is assumed. These facts turn statements about the rank of Riesz
 idempotents into statements about eigenvalues counted with algebraic multiplicity: this is how
@@ -208,6 +213,22 @@ theorem finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace :
       ((independent_maxGenEigenspace _).comp Subtype.val_injective),
     ← finsum_eq_sum_of_fintype]
   exact finsum_set_coe_eq_finsum_mem (f := fun ν ↦ finrank ℂ (maxGenEigenspace (T : E →ₗ[ℂ] E) ν)) s
+
+/-- If the frontier of `U` misses the spectrum of `T` and the Riesz idempotent of the part of the
+spectrum in `U` has finite rank, this rank is the sum, over the scalars `ν` in `U`, of the
+dimensions of the generalized eigenspaces of `T` for `ν`. -/
+theorem finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace
+    {U : Set ℂ} (h : Disjoint (frontier U) (spectrum ℂ T))
+    [FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T U)).range] :
+    finrank ℂ (rieszIdempotent T (spectrumClopensOf T U)).range =
+      ∑ᶠ ν ∈ U, finrank ℂ (maxGenEigenspace (T : E →ₗ[ℂ] E) ν) := by
+  rw [finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace,
+    image_coe_spectrumClopensOf h]
+  -- The generalized eigenspaces for scalars that are not spectral values vanish.
+  refine finsum_mem_inter_support_eq' _ _ _ fun ν hν ↦ ⟨And.right, fun hU ↦ ⟨?_, hU⟩⟩
+  by_contra hσ
+  exact Function.mem_support.1 hν
+    (by rw [T.maxGenEigenspace_eq_bot_of_notMem_spectrum hσ, finrank_bot])
 
 /-- **The trace on the range of a finite-rank Riesz idempotent is a sum of eigenvalues.** If the
 Riesz idempotent of the part `K` of the spectrum of `T` has finite rank, the trace of `T` on its

@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.Partition.Finpartition
+import TauCeti.Order.Partition.MarkedPart
+
+/-!
+# Set partitions by the block of a new element
+
+A partition `Q` of `insert a s`, for `a ∉ s`, is determined by the block of `Q` containing `a`,
+which has the form `insert a (s \ u)` for a subset `u ⊆ s`, together with a partition of the
+remaining elements `u`. This file records the resulting decomposition of sums over the partitions
+of `insert a s`. It is the combinatorial content of recurrences that remove the block of one
+element, such as `B_{n+1,k+1} = ∑ᵢ (n choose i) x_{i+1} B_{n-i,k}` for the partial Bell
+polynomials.
+
+## Main results
+
+* `Finset.sum_finpartition_insert_eq_sum_powerset`: for `a ∉ s` and any function `f` of the set of
+  blocks, `∑_Q f Q.parts = ∑_{u ⊆ s} ∑_{P ∈ Π(u)} f (insert (insert a (s \ u)) P.parts)`.
+
+The decomposition is adapted from B. Braams, `lean-COMB`, `COMB/Bell/Finpartition.lean`
+(<https://github.com/bjbraams/lean-COMB>).
+-/
+
+public section
+
+open Finset
+
+namespace Finpartition
+
+variable {α : Type*} [DecidableEq α] {s u : Finset α} {a : α}
+
+/-- For `a ∉ s` and `u ⊆ s`, the block `insert a (s \ u)` is not a block of a partition of `u`. -/
+theorem insert_sdiff_notMem_parts (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartition u) :
+    insert a (s \ u) ∉ P.parts :=
+  fun h ↦ ha (hu (P.le h (mem_insert_self a _)))
+
+/-- **Decomposition by the block of a new element.** For `a ∉ s` and every function `f` on sets
+of blocks, the sum of `f Q.parts` over the partitions `Q` of `insert a s` is the sum, over the
+subsets `u ⊆ s` and the partitions `P` of `u`, of `f` at the blocks of `P` together with the block
+`insert a (s \ u)` containing `a`. -/
+theorem _root_.Finset.sum_finpartition_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M]
+    (ha : a ∉ s) (f : Finset (Finset α) → M) :
+    ∑ Q : Finpartition (insert a s), f Q.parts =
+      ∑ u ∈ s.powerset, ∑ P : Finpartition u, f (insert (insert a (s \ u)) P.parts) := by
+  -- mark the block of `a`, the only block of `Q` that contains `a`
+  have hmark (Q : Finpartition (insert a s)) : f Q.parts =
+      ∑ B ∈ Q.parts, if a ∈ B then f (insert B (Q.parts.erase B)) else 0 := by
+    have hQ : Q.part a ∈ Q.parts := Q.part_mem.mpr (mem_insert_self a s)
+    have haQ : a ∈ Q.part a := Q.mem_part_self.mpr (mem_insert_self a s)
+    rw [sum_eq_single_of_mem _ hQ fun B hB hne ↦
+      ite_eq_right_iff.mpr fun haB ↦ absurd (Q.part_eq_of_mem hB haB).symm hne]
+    simp only [haQ, ↓reduceIte, insert_erase hQ]
+  have hparts := Finset.sum_finpartition_sum_parts (insert a s)
+    fun B T ↦ if a ∈ B then f (insert B T) else 0
+  rw [sum_congr rfl fun Q _ ↦ hmark Q, hparts]
+  simp only [sum_ite_irrel, sum_const_zero, ← sum_filter, filter_filter]
+  -- reindex the blocks `B ∋ a` by their complements `u = insert a s \ B ⊆ s`
+  have hleft {u : Finset α} (hu : u ⊆ s) : insert a s \ insert a (s \ u) = u := by
+    rw [insert_sdiff_insert, sdiff_insert_of_notMem ha, Finset.sdiff_sdiff_eq_self hu]
+  have hright {B : Finset α} (hB : B ⊆ insert a s) (haB : a ∈ B) :
+      insert a (s \ (insert a s \ B)) = B := by
+    rw [← insert_sdiff_of_notMem s (t := insert a s \ B) (fun h ↦ (mem_sdiff.mp h).2 haB),
+      Finset.sdiff_sdiff_eq_self hB]
+  refine sum_nbij' (fun B ↦ insert a s \ B) (fun u ↦ insert a (s \ u)) (fun B hB ↦ ?_)
+    (fun u _ ↦ ?_) (fun B hB ↦ ?_) (fun u hu ↦ hleft (mem_powerset.mp hu)) (fun B hB ↦ ?_)
+  · obtain ⟨-, -, haB⟩ := mem_filter.mp hB
+    rw [mem_powerset, insert_sdiff_of_mem s haB]
+    exact sdiff_subset
+  · exact mem_filter.mpr ⟨mem_powerset.mpr (insert_subset_insert a sdiff_subset),
+      insert_nonempty _ _, mem_insert_self _ _⟩
+  · obtain ⟨hBs, -, haB⟩ := mem_filter.mp hB
+    exact hright (mem_powerset.mp hBs) haB
+  · obtain ⟨hBs, -, haB⟩ := mem_filter.mp hB
+    rw [hright (mem_powerset.mp hBs) haB]
+
+end Finpartition

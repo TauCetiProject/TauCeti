@@ -5,20 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.MaximalInequality.Basic
+public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.Order.Bounds.Countable
+import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Relative compactness of martingale paths at countably many times
 
-A Banach-valued martingale has almost surely totally bounded image on any fixed countable
-set of times bounded above. In infinite dimension this is stronger than boundedness.
-To obtain a finite net, approximate the terminal value in L¹ by a simple function. Its
+A Banach-valued martingale on a σ-finite filtration has almost surely totally bounded image on any
+fixed countable set of times bounded above, even if that set has no lower bound. In infinite
+dimension this is stronger than boundedness. The same holds for martingales on a cover
+(`TauCeti.MartingaleOnCover`), whose levels need not be integrable, on the times up to `n` as soon
+as the level at `n` lies in `Lᵖ` for some `1 ≤ p < ∞`.
+To obtain a finite net, approximate the terminal value in `Lᵖ` by a simple function. Its
 conditional expectations stay in the compact convex hull of its range almost surely, and
-Doob's maximal inequality controls the approximation error at all the sampled times.
+Doob's weak maximal inequality controls the approximation error at all the sampled times.
 
 Consequently one countable set of scalar tests suffices to detect convergence along *every*
 filter supported on those times up to any horizon, outside a single null set. In particular
@@ -31,56 +36,88 @@ The total boundedness argument follows Rémy Degenne's
 `BrownianMotion/StochasticIntegral/Quasimartingale/CadlagModificationBanach.lean` in
 [brownian-motion](https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5` (Apache 2.0, © 2026 Rémy Degenne).
-The proofs here use Tau Ceti's countable-time Doob inequality and
+The proofs here use Tau Ceti's weak Doob inequality on σ-finite filtrations and
 `TauCeti.tendsto_of_tendsto_dist_of_mapClusterPt`.
 -/
 
 public section
 
-open Filter Set TopologicalSpace
-open scoped ENNReal NNReal Topology
+open Filter MeasureTheory Set TopologicalSpace
+open scoped ENNReal Topology
+
+namespace TauCeti.MartingaleOnCover
+
+variable {ι Ω E : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+  {ℱ : Filtration ι mΩ} {μ : Measure Ω} [SigmaFiniteFiltration μ ℱ]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {f : ι → Ω → E} {S : Set ι} {n : ι} {p : ℝ≥0∞}
+
+/-- Almost every path has, up to time `n`, a finite `ε`-net. -/
+private theorem ae_exists_finite_cover [Countable ι] (hf : MartingaleOnCover f ℱ μ) (hp : 1 ≤ p)
+    (hp_top : p ≠ ∞) (hn : MemLp (f n) p μ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᵐ ω ∂μ, ∃ F : Set E, F.Finite ∧ (f · ω) '' Iic n ⊆ ⋃ y ∈ F, Metric.ball y ε := by
+  rw [ae_iff]
+  set A := {ω | ¬ ∃ F : Set E, F.Finite ∧ (f · ω) '' Iic n ⊆ ⋃ y ∈ F, Metric.ball y ε}
+  by_contra hA
+  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
+  have hr0 : 0 < p.toReal := zero_lt_one.trans_le hr
+  have hδ : ENNReal.ofReal (ε / 2) ≠ 0 := (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
+  -- If the failure set has positive measure, approximate finely enough to contradict it.
+  obtain ⟨g, herr, hg⟩ := hn.exists_simpleFunc_eLpNorm_sub_lt hp_top
+    (mul_ne_zero hδ (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 hA)
+      (inv_nonneg.2 hr0.le)).ne')
+  have hgi := (SimpleFunc.memLp_iff_integrable hp_top).1 hg
+  have hK := g.finite_range.isCompact_convexHull (𝕜 := ℝ)
+  have hmem : ∀ᵐ ω ∂μ, ∀ j, μ[g | ℱ j] ω ∈ convexHull ℝ (range g) :=
+    ae_all_iff.2 fun j ↦ (convex_convexHull ℝ _).condExp_mem (ℱ.le j) hgi hK.isClosed
+      (.of_forall fun ω ↦ subset_convexHull ℝ _ (mem_range_self ω))
+  obtain ⟨F, hF, hcover⟩ := Metric.totallyBounded_iff.mp hK.totallyBounded _ (half_pos hε)
+  -- The same net covers a path unless the uniform error exceeds half the radius.
+  have hle : μ A ≤ μ {ω | ENNReal.ofReal (ε / 2) < ⨆ j ≤ n, ‖f j ω - μ[g | ℱ j] ω‖ₑ} := by
+    apply measure_mono_ae
+    filter_upwards [hmem] with ω hω hbad
+    by_contra h
+    refine hbad ⟨F, hF, ?_⟩
+    rintro _ ⟨j, hj, rfl⟩
+    obtain ⟨y, hy, hdist⟩ := mem_iUnion₂.mp (hcover (hω j))
+    refine mem_iUnion₂.mpr ⟨y, hy, Metric.mem_ball.mpr ?_⟩
+    have hj' : ‖f j ω - μ[g | ℱ j] ω‖ ≤ ε / 2 := by
+      rw [← ENNReal.ofReal_le_ofReal_iff (half_pos hε).le, ofReal_norm]
+      exact (le_iSup₂ (f := fun j (_ : j ≤ n) ↦ ‖f j ω - μ[g | ℱ j] ω‖ₑ) j hj).trans (not_lt.1 h)
+    refine (dist_triangle _ (μ[g | ℱ j] ω) _).trans_lt ?_
+    rw [dist_eq_norm, ← add_halves ε]
+    exact add_lt_add_of_le_of_lt hj' (Metric.mem_ball.mp hdist)
+  have hweak := hf.rpow_mul_measure_le_eLpNorm_sub_rpow (n := n) hgi hr (ε / 2)
+  rw [ENNReal.ofReal_toReal hp_top] at hweak
+  have hlt := ENNReal.rpow_lt_rpow herr hr0
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ENNReal.rpow_inv_rpow hr0.ne'] at hlt
+  exact hlt.not_ge ((mul_le_mul_right hle _).trans hweak)
+
+/-- **Relative compactness of the past of a martingale on a cover.** On a σ-finite filtration, let
+`f` be a Banach-valued martingale on a cover with `f n ∈ Lᵖ` for some `1 ≤ p < ∞`. Then on almost
+every path the values at a countable set of times `j ≤ n` form a totally bounded set. The measure
+may be infinite, and the set of times need not be bounded below. -/
+theorem ae_totallyBounded_image (hf : MartingaleOnCover f ℱ μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hn : MemLp (f n) p μ) (hS : S.Countable) (hSn : ∀ j ∈ S, j ≤ n) :
+    ∀ᵐ ω ∂μ, TotallyBounded ((f · ω) '' S) := by
+  have := (hS.insert n).to_subtype
+  have hg := hf.comp (Subtype.val_monotone (· ∈ insert n S))
+  simp only [Metric.uniformity_basis_dist_inv_nat_succ.totallyBounded_iff, forall_const]
+  refine ae_all_iff.mpr fun k ↦ ?_
+  filter_upwards [hg.ae_exists_finite_cover (n := ⟨n, mem_insert n S⟩) hp hp_top hn
+    (ε := 1 / ((k : ℝ) + 1)) (by positivity)] with ω ⟨F, hF, hcover⟩
+  refine ⟨F, hF, Subset.trans ?_ hcover⟩
+  rintro _ ⟨j, hj, rfl⟩
+  exact ⟨⟨j, mem_insert_of_mem n hj⟩, hSn j hj, rfl⟩
+
+end TauCeti.MartingaleOnCover
 
 namespace MeasureTheory.Martingale
 
 variable {ι Ω E : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
+  {ℱ : Filtration ι mΩ} {μ : Measure Ω} [SigmaFiniteFiltration μ ℱ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {M : ι → Ω → E} {S : Set ι} {T : ι}
-
-private theorem ae_exists_finite_cover (hM : Martingale M ℱ μ)
-    (hS : S.Countable) (hST : ∀ t ∈ S, t ≤ T) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᵐ ω ∂μ, ∃ F : Set E, F.Finite ∧ (M · ω) '' S ⊆ ⋃ y ∈ F, Metric.ball y ε := by
-  rw [ae_iff]
-  set A := {ω | ¬ ∃ F : Set E, F.Finite ∧ (M · ω) '' S ⊆ ⋃ y ∈ F, Metric.ball y ε}
-  by_contra hA
-  -- If the failure set has positive measure, approximate finely enough to contradict it.
-  let r : ℝ≥0 := ⟨ε / 2, (half_pos hε).le⟩
-  have hr : 0 < r := half_pos hε
-  have hMT := memLp_one_iff_integrable.mpr (hM.integrable T)
-  obtain ⟨g, herr, hg⟩ := hMT.exists_simpleFunc_eLpNorm_sub_lt ENNReal.one_ne_top
-    (mul_ne_zero (ENNReal.coe_ne_zero.mpr hr.ne') hA)
-  have hgi := memLp_one_iff_integrable.mp hg
-  have hK := g.finite_range.isCompact_convexHull (𝕜 := ℝ)
-  have hmem : ∀ᵐ ω ∂μ, ∀ t ∈ S, μ[g | ℱ t] ω ∈ convexHull ℝ (range g) := by
-    refine (ae_ball_iff hS).mpr fun t _ ↦ ?_
-    exact (convex_convexHull ℝ _).condExp_mem (ℱ.le t) hgi hK.isClosed
-      (.of_forall fun ω ↦ subset_convexHull ℝ _ (mem_range_self ω))
-  obtain ⟨F, hF, hcover⟩ := Metric.totallyBounded_iff.mp hK.totallyBounded _ (half_pos hε)
-  -- The same net covers a path unless the uniform error reaches half the radius.
-  have hle : μ A ≤ μ {ω | ∃ t ∈ S, (r : ℝ) ≤ ‖M t ω - μ[g | ℱ t] ω‖} := by
-    apply measure_mono_ae
-    filter_upwards [hmem] with ω hω hbad
-    by_contra! h
-    apply hbad
-    refine ⟨F, hF, ?_⟩
-    rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨y, hy, hdist⟩ := mem_iUnion₂.mp (hcover (hω t ht))
-    refine mem_iUnion₂.mpr ⟨y, hy, Metric.mem_ball.mpr ?_⟩
-    apply lt_of_le_of_lt (dist_triangle _ (μ[g | ℱ t] ω) _)
-    rw [dist_eq_norm, ← add_halves ε]
-    exact add_lt_add (h t ht) (Metric.mem_ball.mp hdist)
-  exact herr.not_ge ((mul_le_mul_of_nonneg_left hle zero_le).trans
-    (hM.mul_measure_exists_mem_le_norm_sub_condExp_le_eLpNorm_sub hS hST hgi r))
+  {M : ι → Ω → E} {S : Set ι}
 
 /-- **Relative compactness of sampled martingale paths.** Almost surely the values at
 a countable set of times bounded above form a totally bounded set, hence have compact
@@ -88,23 +125,18 @@ closure in the Banach space. No path regularity is required. -/
 theorem ae_totallyBounded_image (hM : Martingale M ℱ μ) (hS : S.Countable) (hb : BddAbove S) :
     ∀ᵐ ω ∂μ, TotallyBounded ((M · ω) '' S) := by
   obtain ⟨T, hT⟩ := hb
-  simp only [Metric.uniformity_basis_dist_inv_nat_succ.totallyBounded_iff, forall_const]
-  exact ae_all_iff.mpr fun n ↦ hM.ae_exists_finite_cover hS (T := T) (fun _ ht ↦ hT ht)
-    (ε := 1 / ((n : ℝ) + 1)) (by positivity)
+  exact hM.martingaleOnCover.ae_totallyBounded_image le_rfl ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 (hM.integrable T)) hS fun _ ht ↦ hT ht
 
 /-- Almost surely the sampled path has totally bounded image up to *every* time horizon,
 even if the sampling set itself is unbounded. -/
 theorem ae_forall_totallyBounded_image_inter_Iic (hM : Martingale M ℱ μ) (hS : S.Countable) :
     ∀ᵐ ω ∂μ, ∀ T : ι, TotallyBounded ((M · ω) '' (S ∩ Iic T)) := by
-  by_cases hb : BddAbove S
-  · filter_upwards [hM.ae_totallyBounded_image hS hb] with ω hω T
-    exact hω.subset (image_mono inter_subset_left)
-  have h : ∀ᵐ ω ∂μ, ∀ t ∈ S, TotallyBounded ((M · ω) '' (S ∩ Iic t)) :=
-    (ae_ball_iff hS).mpr fun t _ ↦ hM.ae_totallyBounded_image (hS.mono inter_subset_left)
-      (bddAbove_Iic.mono inter_subset_right)
-  filter_upwards [h] with ω hω T
-  obtain ⟨t, ht, hT⟩ := not_bddAbove_iff.mp hb T
-  exact (hω t ht).subset (image_mono (inter_subset_inter_right _ (Iic_subset_Iic.mpr hT.le)))
+  obtain ⟨D, hD, hSD⟩ := hS.exists_countable_forall_inter_Iic_subset_Iic
+  filter_upwards [(ae_ball_iff hD).mpr fun t _ ↦ hM.ae_totallyBounded_image
+    (hS.mono inter_subset_left) (bddAbove_Iic.mono inter_subset_right)] with ω hω T
+  obtain ⟨t, ht, hT⟩ := hSD T
+  exact (hω t ht).subset (image_mono (subset_inter inter_subset_left hT))
 
 /-- Almost surely, convergence of a martingale along any filter concentrated on the sampled
 times up to `T` is equivalent to convergence of the distances to a countable set of test points.

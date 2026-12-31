@@ -298,10 +298,8 @@ theorem exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSe
   have hbij (x : X) (hxc : (x, c) ∈ N) (h0 : f (x, c) = 0) : Bijective (fderiv ℝ
       (ω.floerConformalSection ρ e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
     obtain ⟨hs, hF, hle⟩ := hc x (hNU hxc) h0
-    refine ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker hs
-      (le_antisymm (by simpa using hle) ?_)
-    rw [ContinuousLinearMap.index_of_surjective _ hs]
-    exact Int.natCast_nonneg _
+    exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hF.finite_ker hs
+      (by simpa using hle)
   refine ⟨hfin 0 c _ fun x hxc h0 ↦ ⟨?_, (hbij x hxc h0).injective, ?_⟩, hbij⟩
   · rw [← hDf]
     exact (hf.differentiable one_ne_zero (x, c)).hasFDerivAt.comp x (hasFDerivAt_prodMk_left x c)
@@ -341,8 +339,6 @@ private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerC
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z)) {Z : Set (ConformalSobolev.W1p V U ρ p)} (hZ : IsCompact Z)
-    (hXs : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x z))
     (hXt : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x z))
     (hx : ∀ x ∈ Z, ∀ᵐ z ∂(areaMeasure U ρ),
@@ -377,7 +373,7 @@ private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerC
   -- near `Z × {0}`.
   obtain ⟨n, δK, d, hδK, hev⟩ :=
     exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection
-      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
+      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXt hx hxB
       hJu hJJ hKsu hKtu hu (fun x hxZ ↦ (hD x hxZ).isClosed_range)
       (fun x hxZ ↦ (hD x hxZ).finite_coker) hO hOne hOU (W := W ∩ O ×ˢ univ)
       fun x hxZ z hz ↦ inter_mem (hW x hxZ z hz) (prod_mem_nhds (hO.mem_nhds hz) univ_mem)
@@ -393,7 +389,7 @@ private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerC
   -- At `x ∈ Z` the derivative of the conformal Floer section is the linearized operator `D_u`.
   obtain ⟨B', hB'⟩ := hxB x hxZ
   exact (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXs x hxZ) (hXt x hxZ) (hx x hxZ)
+    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (.of_forall (hXt x hxZ)) (hx x hxZ)
     hB').hasFDerivAt.fderiv
 
 /-- **Generic regularity of rigid conformal Floer solutions near a compact set.** Let `2 < p < ∞`,
@@ -430,8 +426,6 @@ theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerC
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z)) {Z : Set (ConformalSobolev.W1p V U ρ p)} (hZ : IsCompact Z)
-    (hXs : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x z))
     (hXt : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x z))
     (hx : ∀ x ∈ Z, ∀ᵐ z ∂(areaMeasure U ρ),
@@ -467,7 +461,7 @@ theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerC
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x)} ∈ residual (Fin n → ℝ) := by
   obtain ⟨n, δK, d, hδK, hδU, ⟨Ls, hLs⟩, hev, hfd⟩ :=
     exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerConformalW1pOperator
-      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
+      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXt hx hxB
       hJu hJJ hKsu hKtu hu hD hO hOne hOU hW
   refine ⟨n, δK, d, hδK, ?_⟩
   -- The variations are `C²` with compact support over `U`, so they keep the controls on the
@@ -530,8 +524,6 @@ theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floer
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
     (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'')
     (hKs : ∀ z, Differentiable ℝ (Ks z)) {Z : Set (ConformalSobolev.W1p V U ρ p)} (hZ : IsCompact Z)
-    (hXs : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x z))
     (hXt : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x z))
     (hx : ∀ x ∈ Z, ∀ᵐ z ∂(areaMeasure U ρ),
@@ -573,7 +565,7 @@ theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floer
     lipschitzWith_of_norm_hasFDerivAt_le (hG' z) (hG''K z)
   obtain ⟨n, δK, d, hδK, hδU, ⟨Ls, hLs⟩, hev, hfd⟩ :=
     exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerConformalW1pOperator
-      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
+      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXt hx hxB
       hJu hJJ hKsu hKtu hu hD hO hOne hOU hW
   refine ⟨n, δK, d, hδK, ?_⟩
   -- The variations are smooth with compact support over `U`, so the conformal Floer sections of

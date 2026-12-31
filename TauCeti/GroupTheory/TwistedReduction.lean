@@ -44,6 +44,9 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
 
 * `MonoidHom.TwistedReduces.length_le` and `MonoidHom.TwistedReduces.mk_eq_mk`: a reduction does not
   increase the length and stays in the `τ`-conjugacy class.
+* `MonoidHom.TwistedReduces.symm_of_length_le` and
+  `MonoidHom.IsTwistedTerminal.twistedReduces_symm`: a reduction which preserves the length, such as
+  a reduction of a terminal element, can be reversed if the `s k` are closed under inverses.
 * `MonoidHom.IsStraight.length_eq_of_twistedReduces` and
   `MonoidHom.IsStraight.of_twistedReduces`: **a reduction of a straight element preserves the
   length, and its result is straight.**
@@ -56,6 +59,11 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
   number of steps `f ↦ s k * f` plus an even number.
 * `MonoidHom.HasReductionPath.twistedReduces`: a reduction path without steps `f ↦ s k * f` is a
   reduction.
+* `MonoidHom.TwistedReduces.hasReductionPath`: a reduction that preserves the length is a reduction
+  path without steps `f ↦ s k * f`.
+* `MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal`: if the length changes by one under
+  multiplication by `s k` on the left and by `(τ (s k))⁻¹` on the right, then an element `f` that is
+  not terminal has reduction paths to elements that are shorter by one and by two.
 * `MonoidHom.HasReductionPath.exists_of_mul_right`: reduction paths descend along
   `x ↦ ι x * c`, for a homomorphism `ι` and an element `c` with `ι (τ' x) = c * τ (ι x) * c⁻¹`.
 
@@ -147,6 +155,19 @@ theorem mk_eq_mk (hfg : τ.TwistedReduces ℓ s f g) :
   have ⟨x, _, hx⟩ := hfg.exists_mem_closure
   TwistedConjClasses.mk_eq_mk_iff.mpr ⟨x, hx⟩
 
+/-- **A reduction which preserves the length can be reversed**, if the inverse of every `s k` is
+some `s k'`, for instance if the `s k` are involutions. -/
+theorem symm_of_length_le (hs : ∀ k, ∃ k', s k' = (s k)⁻¹) (hfg : τ.TwistedReduces ℓ s f g)
+    (hle : ℓ f ≤ ℓ g) : τ.TwistedReduces ℓ s g f := by
+  induction hfg using Relation.ReflTransGen.head_induction_on with
+  | refl => rfl
+  | @head f h hstep hhg ih =>
+    obtain ⟨k, rfl, hk⟩ := hstep
+    obtain ⟨k', hk'⟩ := hs k
+    have hhg : ℓ g ≤ ℓ (s k * f * (τ (s k))⁻¹) := length_le hhg
+    have hf : s k' * (s k * f * (τ (s k))⁻¹) * (τ (s k'))⁻¹ = f := by simp [hk', mul_assoc]
+    simpa only [hf] using (ih (hk.trans hle)).conj k' (by rw [hf]; exact hle.trans hhg)
+
 end TwistedReduces
 
 /-! ### Terminal elements -/
@@ -176,6 +197,12 @@ theorem length_eq (hf : τ.IsTwistedTerminal ℓ s f) (hfg : τ.TwistedReduces �
 theorem of_twistedReduces (hf : τ.IsTwistedTerminal ℓ s f) (hfg : τ.TwistedReduces ℓ s f g) :
     τ.IsTwistedTerminal ℓ s g :=
   fun h hgh ↦ hfg.length_le.trans (hf h (hfg.trans hgh))
+
+/-- A reduction of a terminal element can be reversed, if the inverse of every `s k` is some
+`s k'`. -/
+theorem twistedReduces_symm (hf : τ.IsTwistedTerminal ℓ s f) (hs : ∀ k, ∃ k', s k' = (s k)⁻¹)
+    (hfg : τ.TwistedReduces ℓ s f g) : τ.TwistedReduces ℓ s g f :=
+  hfg.symm_of_length_le hs (hf g hfg)
 
 /-- A terminal element that reduces to an element of minimal length in its `τ`-conjugacy class has
 minimal length itself. -/
@@ -302,6 +329,16 @@ theorem twistedReduces (hfg : τ.HasReductionPath ℓ s 0 f g) : τ.TwistedReduc
   | mul => simp at hn
   | conj_of_lt k hk hk' _ ih => exact ((TwistedReduces.refl _).conj k (by omega)).trans (ih hn)
 
+/-- A reduction that preserves the length is a reduction path without steps `x ↦ s k * x`. -/
+theorem _root_.MonoidHom.TwistedReduces.hasReductionPath (hfg : τ.TwistedReduces ℓ s f g)
+    (hle : ℓ f ≤ ℓ g) : τ.HasReductionPath ℓ s 0 f g := by
+  induction hfg with
+  | refl => exact .refl f
+  | tail hfg hstep ih =>
+    have hgf := TwistedReduces.length_le hfg
+    obtain ⟨k, rfl, hk⟩ := hstep
+    exact (ih (hle.trans hk)).trans (.conj k (hk.antisymm (hgf.trans hle)) (.refl _))
+
 /-- **Reduction paths descend along `x ↦ ι x * c`.** Let `ι : H →* G` be a homomorphism and `c` an
 element of `G` such that `ι (τ' x) = c * τ (ι x) * c⁻¹`. If `ι` carries the elements `t k` to `s k`,
 and `ℓ' x` is the length of `ι x * c`, then every reduction path that starts at `ι x * c` comes from
@@ -336,5 +373,26 @@ theorem exists_of_mul_right {H : Type*} [Group H] {τ' : H →* H} {ℓ' : H →
     exact (ih (hconj k x).symm).imp fun _ hy ↦ hy.imp_right (.conj_of_lt k hk hk')
 
 end HasReductionPath
+
+/-- **The branching step of the reduction method.** Suppose that multiplication by `s k` on the left
+and by `(τ (s k))⁻¹` on the right changes the length by one. If some reduction of `f` is shorter
+than `f`, then `f` reduces to an element `g` of the same length such that, for some `k`, there are
+reduction paths from `f` to `s k * g` and to `s k * g * (τ (s k))⁻¹`, which are shorter by one and
+by two. -/
+theorem exists_hasReductionPath_of_not_isTwistedTerminal
+    (hl : ∀ k x, ℓ (s k * x) = ℓ x + 1 ∨ ℓ (s k * x) + 1 = ℓ x)
+    (hr : ∀ k x, ℓ (x * (τ (s k))⁻¹) = ℓ x + 1 ∨ ℓ (x * (τ (s k))⁻¹) + 1 = ℓ x)
+    (hf : ¬τ.IsTwistedTerminal ℓ s f) :
+    ∃ g k, τ.TwistedReduces ℓ s f g ∧ ℓ g = ℓ f ∧ ℓ (s k * g) + 1 = ℓ f ∧
+      ℓ (s k * g * (τ (s k))⁻¹) + 2 = ℓ f ∧ τ.HasReductionPath ℓ s 1 f (s k * g) ∧
+      τ.HasReductionPath ℓ s 0 f (s k * g * (τ (s k))⁻¹) := by
+  obtain ⟨g, hfg, hg, k, hk⟩ := exists_twistedReduces_length_lt_of_not_isTwistedTerminal hf
+  have hl := hl k g
+  have hr := hr k (s k * g)
+  have h₁ : ℓ (s k * g) + 1 = ℓ g := by omega
+  have h₂ : ℓ (s k * g * (τ (s k))⁻¹) + 1 = ℓ (s k * g) := by omega
+  have hpath := hfg.hasReductionPath hg.ge
+  exact ⟨g, k, hfg, hg, by omega, by omega, hpath.trans (.mul k h₁ h₂ (.refl _)),
+    hpath.trans (.conj_of_lt k h₁ h₂ (.refl _))⟩
 
 end MonoidHom

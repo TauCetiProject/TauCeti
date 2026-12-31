@@ -27,7 +27,9 @@ forward along one to a commutative semiring (`AlgFiltration.map`).
 The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
 property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
 the family is decreasing and the ring commutative, then the congruences `a' ≡ cᵐ a` modulo the next
-step, for `a` of order `m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`).
+step, for `a` of order `m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`). In any decreasing
+family of ideals, `a' ≡ c a` modulo the next step implies that `a'` has order `m` too
+(`Ideal.mem_of_sub_mul_mem`).
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -156,37 +158,6 @@ theorem mk_pow_eq_zero_of_mem_ideal_one {x : A} (hx : x ∈ F.ideal 1) (k : ℕ)
 
 end Ring
 
-/-- If `x ^ α ∈ F¹` and `u ∈ Fᵖ⁻¹`, then `(x ^ p + u) ^ α ∈ Fᵖ`, unless `p` or `α` is `1`. For
-`α = 1` this fails in general, as `u` lies in `Fᵖ⁻¹` only. -/
-theorem add_pow_mem_of_pow_mem {A : Type*} [CommSemiring A] (F : AlgFiltration A)
-    {p α : ℕ} (hp : p ≠ 1) (hα : α ≠ 1) {x u : A} (hx : x ^ α ∈ F.ideal 1)
-    (hu : u ∈ F.ideal (p - 1)) : (x ^ p + u) ^ α ∈ F.ideal p := by
-  have hxpow (k : ℕ) : (x ^ α) ^ k ∈ F.ideal k := by
-    simpa using SetLike.pow_mem_graded k hx
-  obtain rfl | hp₀ := eq_or_ne p 0
-  · simp
-  obtain rfl | hα₀ := eq_or_ne α 0
-  · simpa using hxpow p
-  rw [add_pow]
-  refine sum_mem fun i hi ↦ Ideal.mul_mem_right _ _ ?_
-  have hi : i ≤ α := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  have hxi : (x ^ p) ^ i ∈ F.ideal (p * i / α) := by
-    have h : (x ^ p) ^ i = (x ^ α) ^ (p * i / α) * x ^ (p * i % α) := by
-      rw [← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
-    exact h ▸ Ideal.mul_mem_right _ _ (hxpow _)
-  refine F.antitone ?_ (F.mul_mem hxi (SetLike.pow_mem_graded (α - i) hu))
-  rw [smul_eq_mul]
-  -- It remains to see that `p ≤ ⌊p i / α⌋ + j (p - 1)`, where `j = α - i`.
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
-  rw [Nat.add_sub_cancel_left]
-  obtain rfl | rfl | hj : j = 0 ∨ j = 1 ∨ 2 ≤ j := by lia
-  · simp [Nat.mul_div_cancel p (by lia : 0 < i)]
-  · have h2 := Nat.mul_le_mul_right i (by lia : 2 ≤ p)
-    have : 1 ≤ p * i / (i + 1) := (Nat.one_le_div_iff i.succ_pos).2 (by lia)
-    lia
-  · have := Nat.mul_le_mul_right (p - 1) hj
-    lia
-
 section Comap
 
 variable {A B C : Type*} [Semiring A] [Semiring B] [Semiring C]
@@ -276,6 +247,12 @@ theorem gradedMonoid_comap {ι B : Type*} [AddMonoid ι] [Semiring B] (F : ι �
   mul_mem _ _ _ _ ha hb := by
     rw [mem_comap, map_mul]
     exact SetLike.mul_mem_graded (mem_comap.1 ha) (mem_comap.1 hb)
+
+/-- In a decreasing family of ideals `F`, an element congruent modulo `F (n + 1)` to a multiple of
+an element of `F n` lies in `F n`. -/
+theorem mem_of_sub_mul_mem {A : Type*} [Ring A] {F : ℕ → Ideal A} (hF : Antitone F) {n : ℕ}
+    {a a' c : A} (ha : a ∈ F n) (ha' : a' - c * a ∈ F (n + 1)) : a' ∈ F n :=
+  (Submodule.sub_mem_iff_left _ (mul_mem_left _ c ha)).1 (hF n.le_succ ha')
 
 /-- **Congruences `a' ≡ cᵐ a` modulo the next step of a filtration multiply**: for a decreasing
 multiplicative family of ideals `F`, `a ∈ F m` and `b ∈ F n`, if `a' ≡ cᵐ a` modulo `F (m + 1)` and

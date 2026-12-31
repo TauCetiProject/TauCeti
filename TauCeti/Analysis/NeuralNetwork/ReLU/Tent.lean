@@ -401,22 +401,13 @@ theorem reluNetComputes_tent_iterate (m : ℕ) :
     obtain rfl := Subsingleton.elim i 0
     simp
   | succ m ih =>
-    have h := reluNetComputes_tent.comp (reluNetComputes_iff_reluNetRealizes.1 ih) (by omega)
-    have hfun : ((fun y : Fin 1 → ℝ => tent (y 0)) ∘ fun x (_ : Fin 1) => tent^[m] (x 0)) =
-        fun x : Fin 1 → ℝ => tent^[m + 1] (x 0) :=
-      funext fun x => (Function.iterate_succ_apply' tent m (x 0)).symm
-    rw [hfun] at h
-    refine reluNetComputes_iff_reluNetRealizes.2
-      ((reluNetComputes_iff_reluNetRealizes.1 h).congr_widths rfl fun i => ?_)
-    obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ : (∃ j : Fin (m + 1), i = Fin.castAdd 2 j) ∨
-        ∃ j : Fin 2, i = Fin.natAdd (m + 1) j :=
-      Fin.addCases (m := m + 1) (n := 2) (fun j => .inl ⟨j, rfl⟩) (fun j => .inr ⟨j, rfl⟩) i
-    · rw [Fin.append_left]
-      simp only [Fin.init, Fin.ext_iff, Fin.val_cast, Fin.val_castAdd, Fin.val_castSucc,
-        Fin.val_zero, Fin.val_last]
-      have := j.isLt
-      split_ifs <;> omega
-    · rw [Fin.append_right]
-      fin_cases j <;> simp [Fin.ext_iff, Fin.tail]
+    rw [reluNetComputes_iff_reluNetRealizes] at ih ⊢
+    simp only [ite_or] at ih ⊢
+    have h := (reluNetComputes_iff_reluNetRealizes.1 reluNetComputes_tent).comp_block ih
+    have hfun : ((fun (y : Fin 1 → ℝ) (_ : Fin 1) => tent (y 0)) ∘
+        fun (x : Fin 1 → ℝ) (_ : Fin 1) => tent^[m] (x 0)) =
+        fun (x : Fin 1 → ℝ) (_ : Fin 1) => tent^[m + 1] (x 0) :=
+      funext fun x => funext fun _ => (Function.iterate_succ_apply' tent m (x 0)).symm
+    rwa [hfun] at h
 
 end TauCeti

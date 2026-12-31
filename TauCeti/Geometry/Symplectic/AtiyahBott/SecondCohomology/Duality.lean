@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 import TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Duality `H²_A ≃ (H⁰_A)*` for a central curvature over a closed surface
@@ -51,6 +53,8 @@ curvature takes central values.
 * `poincarePairing_injective`: the pairing `H²_A → (H⁰_A)*` is injective.
 * `poincarePairing_bijective`, `poincarePairingEquiv`: over a closed preconnected oriented surface
   it is a linear isomorphism.
+* `finrank_eq_finrank_ker_adCovariantDeriv`, `subsingleton_iff`: for a compact structure group,
+  `dim H²_A = dim H⁰_A`, and `H²_A = 0` exactly when `H⁰_A = 0`.
 * `poincarePairing_bijective_of_isMulCommutative`: for a commutative structure group it is
   bijective for every connection form.
 
@@ -159,6 +163,30 @@ theorem poincarePairingEquiv_apply [PreconnectedSpace B]
     (x : adCohomologyTwo hβ hA) :
     poincarePairingEquiv hκ o hβ hκs hκ' hA hF x = poincarePairing hκ o hβ hκs hA x :=
   (rfl)
+
+include o in
+/-- **`dim H²_A = dim H⁰_A` for a central curvature**: over a closed preconnected orientable
+surface, for a compact structure group and a connection form whose curvature takes central values,
+for instance a flat connection. -/
+theorem finrank_eq_finrank_ker_adCovariantDeriv [CompactSpace G] [PreconnectedSpace B]
+    (hA : IsConnectionForm A) (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
+    finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
+  obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
+  rw [(poincarePairingEquiv hκ o hβ hκs hκ' hA hF).finrank_eq, Subspace.dual_finrank_eq]
+
+include o in
+/-- **`H²_A = 0` exactly when `H⁰_A = 0`, for a central curvature**: over a closed orientable
+surface and for a compact structure group, the linearised curvature `d_A : Ω¹ → Ω²` of a connection
+form whose curvature takes central values is onto exactly when the adjoint bundle has no nonzero
+parallel section. -/
+theorem subsingleton_iff [CompactSpace G] (hA : IsConnectionForm A)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
+    Subsingleton (adCohomologyTwo hβ hA) ↔ LinearMap.ker (adCovariantDeriv hβ hA) = ⊥ := by
+  obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
+  exact ((poincarePairing_separatingRight hκ o hβ hκs hκ' hA).subsingleton_iff_of_injective
+    (poincarePairing_injective hκ o hβ hκs hκ' hA hF)).trans Submodule.subsingleton_iff_eq_bot
 
 /-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: its Lie algebra is abelian,
 so the curvature of every connection form takes central values, and over a closed preconnected

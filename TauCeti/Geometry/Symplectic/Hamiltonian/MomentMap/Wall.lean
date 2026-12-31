@@ -198,7 +198,8 @@ section Effective
 
 variable [PreconnectedSpace M] [FaithfulSMul G M]
 
-omit [IsMulCommutative G] [CompactSpace G] [CompactSpace M] [PreconnectedSpace G] in
+omit [IsMulCommutative G] [CompactSpace G] [CompactSpace M] [PreconnectedSpace G]
+  [I'.Boundaryless] [T2Space M] in
 /-- For an effective action on a connected manifold, a wall carried by a linear equivalence
 `e : 𝔤* ≃ V`, such as the identification of `𝔤*` with the continuous dual, lies in a proper affine
 subspace: its preimage spans an affine subspace strictly smaller than the affine span `𝔤*` of

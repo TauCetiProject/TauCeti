@@ -46,6 +46,8 @@ The following results assume that `c` is primitive of weight `m` with `κ_(m+1) 
 the image of an element of `𝔪`.
 
 * `TauCeti.TwoSidedBoson.stringLattice_flip`: the left and the right strings span the same lattice.
+* `TauCeti.TwoSidedBoson.flip_stringVec_sub_mem`, `TauCeti.TwoSidedBoson.stringVec_sub_flip_mem`:
+  each right string is congruent to a left string modulo `𝔪`, and conversely.
 * `TauCeti.TwoSidedBoson.IsStringOperators.flipF_stringVec_sub_mem`,
   `TauCeti.TwoSidedBoson.IsStringOperators.flipE_stringVec_succ_sub_mem`: the operators `F'` and
   `E'` on the vectors `l^(n-s) κ_s`, modulo `𝔪`.
@@ -223,6 +225,15 @@ theorem stringLattice_flip (n : ℕ) : stringLattice A M.flip m c n = stringLatt
   have h := stringLattice_flip_le hpA hc.flip (flip_adString_eq_zero hc hm) n
   rwa [flip_flip] at h
 
+/-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
+element of `𝔪`. For `s ≤ min n m`, the left string `l^(n-s) κ_s` is congruent to the right
+string `r^(n-t) κ*_t` with `t = min (n - s) (m - s)`, modulo `𝔪 Λ_n`. -/
+theorem stringVec_sub_flip_mem {n s : ℕ} (hsn : s ≤ n) (hsm : s ≤ m) :
+    M.stringVec c n s - M.flip.stringVec c n (min (n - s) (m - s)) ∈
+      maximalIdeal A • stringLattice A M m c n := by
+  have h := flip_stringVec_sub_mem hpA hc.flip (flip_adString_eq_zero hc hm) hsm hsn
+  rwa [flip_flip, stringLattice_flip hpA hc hm] at h
+
 namespace IsStringOperators
 
 /-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
@@ -245,14 +256,6 @@ private theorem stringVec_eq_zero {n s : ℕ} (h : ¬(s ≤ n ∧ s ≤ m)) : M.
   rcases le_or_gt s n with hs | hs
   · exact stringVec_eq_zero_of_le hm (by omega)
   · exact stringVec_of_lt hs
-
-/-- The left string `l^(n-s) κ_s` is congruent to the right string `r^(n-t) κ*_t` with
-`t = min (n - s) (m - s)`. -/
-private theorem stringVec_sub_flip_mem {n s : ℕ} (hsn : s ≤ n) (hsm : s ≤ m) :
-    M.stringVec c n s - M.flip.stringVec c n (min (n - s) (m - s)) ∈
-      maximalIdeal A • stringLattice A M m c n := by
-  have h := flip_stringVec_sub_mem hpA hc.flip (flip_adString_eq_zero hc hm) hsm hsn
-  rwa [flip_flip, stringLattice_flip hpA hc hm] at h
 
 /-- **The right lowering operator on the left strings.** Let `c` be primitive of weight `m` with
 `κ_(m+1) = 0`, and let `p` be the image of an element of `𝔪`. Modulo `𝔪 Λ_(n+1)`, the operator `F'`

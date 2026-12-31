@@ -307,6 +307,22 @@ theorem AEStronglyMeasurable.of_restrict_of_ae_compl_eq {u v : α → F} {s : Se
     by_contra h
     exact hxM' (subset_toMeasurable _ _ h)
 
+/-- Replacing a function by constants on a countable family of null-measurable sets preserves
+almost everywhere strong measurability, provided the prescribed values agree on overlaps. -/
+theorem AEStronglyMeasurable.of_eq_const_on [TopologicalSpace.PseudoMetrizableSpace F] {ι : Type*}
+    {u : Set ι} {s : ι → Set α} {c : ι → F} {f g : α → F} (hf : AEStronglyMeasurable f μ)
+    (hu : u.Countable) (hm : ∀ i ∈ u, NullMeasurableSet (s i) μ)
+    (hin : ∀ i ∈ u, ∀ x ∈ s i, g x = c i)
+    (hout : ∀ x, (∀ i ∈ u, x ∉ s i) → g x = f x) : AEStronglyMeasurable g μ := by
+  have := hu.to_subtype
+  refine AEStronglyMeasurable.of_restrict_of_ae_compl_eq (s := ⋃ i ∈ u, s i) ?_ hf
+    (.of_forall fun x hx ↦ hout x fun i hi hxi ↦ hx (Set.mem_biUnion hi hxi))
+  rw [Set.biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
+  intro i
+  refine (aestronglyMeasurable_const (b := c i)).congr ?_
+  filter_upwards [ae_restrict_mem₀ (hm i i.property)] with x hx
+  exact (hin i i.property x hx).symm
+
 /-- A measurable family of translations preserves a.e. strong measurability for the product
 measure when the measure on the translated variable is right invariant. -/
 theorem AEStronglyMeasurable.comp_prod_sub

@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Core
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
 import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange.Coinvariants
 import TauCeti.RingTheory.Spectrum.Prime.Basic
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
-# The topology of the affine quotient by a linearly reductive group
+# The topology of the affine quotient by a geometrically reductive group
 
-Let `H` be a commutative linearly reductive bialgebra over a field `k` and `A` a commutative
-`H`-comodule algebra with coinvariants `A₀`: an action of the linearly reductive affine monoid
+Let `H` be a commutative geometrically reductive bialgebra over a field `k` and `A` a commutative
+`H`-comodule algebra with coinvariants `A₀`: an action of the geometrically reductive affine monoid
 `G = Spec H` on `X = Spec A`, with affine quotient `π : X → X // G = Spec A₀`. This file proves that
 the topology of `X // G` is the quotient topology of `X`, also after every base change
 `Spec B → Spec A₀`, and that each open neighbourhood with stable complement of a stable closed
@@ -61,11 +62,11 @@ universe u v w
 variable {k : Type u} [Field k] {H : Type v} [CommRing H] [Bialgebra k H] {A : Type w} [CommRing A]
   [Algebra k A] [ComoduleAlgebra k H A]
 
-/-- **The affine quotient by a linearly reductive group has the quotient topology**: a subset of
-`Spec A^{co H}` is closed exactly when its preimage in `Spec A` is closed. -/
-theorem isQuotientMap_comap_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
+/-- **The affine quotient by a geometrically reductive group has the quotient topology**: a subset
+of `Spec A^{co H}` is closed exactly when its preimage in `Spec A` is closed. -/
+theorem isQuotientMap_comap_coinvariants (hH : Bialgebra.IsGeometricallyReductive k H) :
     Topology.IsQuotientMap (comap (algebraMap (coinvariants k H A) A)) := by
-  refine Topology.isQuotientMap_iff_isClosed.2 ⟨comap_surjective_coinvariants hH, fun s ↦
+  refine Topology.isQuotientMap_iff_isClosed.2 ⟨hH.comap_surjective_coinvariants, fun s ↦
     ⟨fun hs ↦ hs.preimage (continuous_comap _), fun hs ↦ ?_⟩⟩
   have h : (coactAlgHom k H A : A →+* A ⊗[k] H).comp (algebraMap (coinvariants k H A) A) =
       (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H).comp
@@ -81,26 +82,30 @@ theorem isQuotientMap_comap_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u,
   -- The preimage of `s` is closed and stable, so it is the zero locus of a stable ideal.
   have hZ := zeroLocus_stableCore_vanishingIdeal (R := k) (H := H) hs (by
     rw [← Set.preimage_comp, ← Set.preimage_comp, ← comap_comp, ← comap_comp, h])
-  rw [← Set.image_preimage_eq s (comap_surjective_coinvariants hH), ← hZ,
-    image_comap_zeroLocus_eq_zeroLocus_comap hH (coact_mem_map_includeLeft_stableCore _)]
+  rw [← Set.image_preimage_eq s (hH.comap_surjective_coinvariants), ← hZ,
+    hH.image_comap_zeroLocus (coact_mem_map_includeLeft_stableCore _)]
   exact isClosed_zeroLocus _
 
-/-- **The affine quotient by a linearly reductive group has the quotient topology after every base
-change**: for each commutative algebra `B` over the coinvariants `A₀` of `A`, the map
+/-- **The affine quotient by a geometrically reductive group has the quotient topology after every
+base change**: for each commutative algebra `B` over the coinvariants `A₀` of `A`, the map
 `Spec (B ⊗[A₀] A) → Spec B` is a quotient map. -/
 theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
-    [Algebra (coinvariants k H A) B] (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
+    [Algebra (coinvariants k H A) B] (hH : Bialgebra.IsGeometricallyReductive k H) :
     Topology.IsQuotientMap (comap (algebraMap B (B ⊗[coinvariants k H A] A))) := by
-  let := Algebra.compHom B (algebraMap k (coinvariants k H A))
-  have : IsScalarTower k (coinvariants k H A) B := .of_algebraMap_eq'
-    (Algebra.compHom_algebraMap_eq ..)
-  let := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
-  let e := coinvariantsBaseChangeEquiv (A := A) B hH
-  have h : algebraMap B (B ⊗[coinvariants k H A] A) =
-      (algebraMap (coinvariants k H (B ⊗[coinvariants k H A] A)) _).comp (e : B →+* _) :=
+  -- `B` is a quotient of a polynomial ring `P` over `A₀`, and `P` is flat over `A₀`.
+  let P := MvPolynomial B (coinvariants k H A)
+  let π : P →ₐ[coinvariants k H A] B := MvPolynomial.aeval id
+  have hπ : Function.Surjective π := fun b ↦ ⟨MvPolynomial.X b, MvPolynomial.aeval_X _ _⟩
+  refine π.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective hπ ?_
+  let := baseChange (R := k) (H := H) (A := A) P algebraMap_coinvariants_mem
+  -- So `P` is the ring of invariants of `P ⊗ A`.
+  let e := coinvariantsBaseChangeEquivOfFlat (R := k) (H := H) (A := A) P
+  have h : algebraMap P (P ⊗[coinvariants k H A] A) =
+      (algebraMap (coinvariants k H (P ⊗[coinvariants k H A] A)) _).comp (e : P →+* _) :=
     RingHom.ext fun b ↦ by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply, RingHom.comp_apply,
-        RingHom.coe_coe, Subalgebra.algebraMap_apply, coe_coinvariantsBaseChangeEquiv]
+      rw [RingHom.comp_apply, Subalgebra.algebraMap_apply, RingHom.coe_coe,
+        coe_coinvariantsBaseChangeEquivOfFlat, Algebra.TensorProduct.algebraMap_apply,
+        Algebra.algebraMap_self_apply]
   rw [h, comap_comp]
   exact (isHomeomorph_comap_of_bijective e.bijective).isQuotientMap.comp
     (isQuotientMap_comap_coinvariants hH)
@@ -110,7 +115,7 @@ neighbourhood with stable complement.** Let `Z` be a stable closed subset of `Sp
 be an open subset that contains `Z` and has a stable complement. Then there is an invariant `f`
 with `Z ⊆ D(f) ⊆ U`. For the action of `𝔾ₘ` on `k[x, y]` with weights `1` and `-1`, the origin `Z`
 and `U = D(xy - 1)`, the invariant `f = 1 - xy` has this property. -/
-theorem exists_subset_basicOpen_subset (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
+theorem exists_subset_basicOpen_subset (hH : Bialgebra.IsGeometricallyReductive k H)
     {Z U : Set (PrimeSpectrum A)} (hZ : IsClosed Z)
     (hZG : comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H) ⁻¹' Z ⊆
       comap (coactAlgHom k H A : A →+* A ⊗[k] H) ⁻¹' Z)
@@ -126,12 +131,12 @@ theorem exists_subset_basicOpen_subset (hH : Coalgebra.IsLinearlyReductive.{u, v
   have hIJ : stableCore k H (vanishingIdeal Z) ⊔ stableCore k H (vanishingIdeal Uᶜ) = ⊤ := by
     rw [← disjoint_zeroLocus_iff_sup_eq_top, hI, hJ]
     exact Set.disjoint_compl_right_iff_subset.2 hZU
-  have h1 := comap_sup_coinvariants hH (coact_mem_map_includeLeft_stableCore (vanishingIdeal Z))
+  have h1 := hH.comap_sup_le_radical (coact_mem_map_includeLeft_stableCore (vanishingIdeal Z))
     (coact_mem_map_includeLeft_stableCore (vanishingIdeal Uᶜ))
-  rw [hIJ, Ideal.comap_top] at h1
+  rw [hIJ, Ideal.comap_top, top_le_iff, Ideal.radical_eq_top] at h1
   -- Write `1 = g + f` with invariants `g` and `f` that vanish on `Z` and on the complement of `U`.
   obtain ⟨g, hg, f, hf, hgf⟩ := Submodule.mem_sup.1
-    (h1.le (Submodule.mem_top : (1 : coinvariants k H A) ∈ _))
+    (h1.ge (Submodule.mem_top : (1 : coinvariants k H A) ∈ _))
   refine ⟨f, fun p hp ↦ SetLike.mem_coe.2 <| (mem_basicOpen _ _).2 fun hfp ↦
     p.isPrime.one_notMem ?_, fun p hp ↦ ?_⟩
   · have h := p.asIdeal.add_mem
@@ -146,7 +151,7 @@ theorem exists_subset_basicOpen_subset (hH : Coalgebra.IsLinearlyReductive.{u, v
 image of `{x} × G` under the action, is closed. For every invariant open subset `U` that contains
 `x`, there is an invariant `f` with `f(x) ≠ 0` and `D(f) ⊆ U`. -/
 theorem exists_notMem_asIdeal_basicOpen_subset
-    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) {x : PrimeSpectrum A}
+    (hH : Bialgebra.IsGeometricallyReductive k H) {x : PrimeSpectrum A}
     (hx : IsClosed (comap (coactAlgHom k H A : A →+* A ⊗[k] H) ''
       (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H) ⁻¹' {x})))
     {U : Set (PrimeSpectrum A)} (hU : IsOpen U)

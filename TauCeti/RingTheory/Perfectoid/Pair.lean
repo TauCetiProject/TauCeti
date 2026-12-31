@@ -78,7 +78,7 @@ private theorem adic_frobenius_of_isPseudoUniformizer (hplus : IsRingOfIntegralE
   have := IsPerfectoidTateRing.isUniform p (R := R)
   exact ⟨hplus.isAdicComplete_span_singleton π hπ,
     mem_nonZeroDivisors_of_injective Rplus.subtype_injective hπ.isUnit.mem_nonZeroDivisors,
-    hplus.bijective_frobeniusModPow hπ hdvd⟩
+    hplus.bijective_frobeniusModPow hπ.isUnit hdvd⟩
 
 /-- Produce a pseudouniformiser `π ∈ Rplus` with `π ^ p ∣ p` together with `(π)`-adic completeness,
 regularity in `Rplus`, and bijectivity of relative Frobenius. -/

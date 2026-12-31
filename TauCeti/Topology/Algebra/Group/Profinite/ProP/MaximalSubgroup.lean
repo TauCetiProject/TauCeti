@@ -13,6 +13,7 @@ import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.Index.Coatom
 import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
@@ -83,14 +84,9 @@ private theorem normal_and_index_eq_of_isCoatom (hG : IsProP p G) {M : Subgroup 
     ⟨M.isClosed_of_isOpen hMo, hMo⟩ M.one_mem
   let q : G →* G ⧸ U.toSubgroup := QuotientGroup.mk' U.toSubgroup
   have hq : Function.Surjective q := QuotientGroup.mk'_surjective U.toSubgroup
-  have hMK : (M.map q).comap q = M :=
-    Subgroup.comap_map_eq_self (by rw [QuotientGroup.ker_mk']; exact hU)
-  have hK : IsCoatom (M.map q) := by
-    refine ⟨fun h ↦ hM.1 ?_, fun L hL ↦ ?_⟩
-    · rw [← hMK, h, Subgroup.comap_top]
-    · have hL' : L.comap q = ⊤ :=
-        hM.2 _ (hMK ▸ (Subgroup.comap_lt_comap_of_surjective hq).mpr hL)
-      rw [← Subgroup.map_comap_eq_self_of_surjective hq L, hL', Subgroup.map_top_of_surjective _ hq]
+  have hker : q.ker ≤ M := by rw [QuotientGroup.ker_mk']; exact hU
+  have hMK : (M.map q).comap q = M := Subgroup.comap_map_eq_self hker
+  have hK : IsCoatom (M.map q) := Subgroup.isCoatom_map_of_ker_le hq hker hM
   have : Finite (G ⧸ U.toSubgroup) := Subgroup.quotient_finite_of_isOpen _ U.isOpen
   have hQ : IsPGroup p (G ⧸ U.toSubgroup) := isProP_iff.mp hG U
   have : Group.IsNilpotent (G ⧸ U.toSubgroup) := hQ.isNilpotent

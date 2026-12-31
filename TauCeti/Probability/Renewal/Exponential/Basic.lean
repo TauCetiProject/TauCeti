@@ -47,6 +47,8 @@ on only with probability at most `1 - e^(-M a)`.
   with bounded rates do not explode.
 * `TauCeti.Probability.hasLaw_arrival_gammaMeasure` — the `n`-th arrival time is
   `Gamma(n, r)`-distributed for `n ≠ 0`.
+* `TauCeti.Probability.ae_arrival_succ_ne_of_expMeasure` — almost surely no arrival happens at a
+  fixed time.
 * `TauCeti.Probability.hasLaw_renewalCountNat_poissonMeasure` — the count at time `t` is
   Poisson with mean `r * t`.
 * `TauCeti.Probability.lintegral_renewalCount_of_expMeasure`,
@@ -134,6 +136,14 @@ theorem hasLaw_arrival_gammaMeasure (hindep : iIndepFun T P)
     (by exact_mod_cast hr) (Finset.nonempty_range_iff.2 hn) (fun _ _ ↦ one_pos)
     (fun i _ ↦ hlaw i)
   simpa [arrival_def] using h
+
+/-- For independent exponential increments almost surely no arrival happens at a fixed time `t`. -/
+theorem ae_arrival_succ_ne_of_expMeasure (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t : ℝ) :
+    ∀ᵐ ω ∂P, ∀ n, (arrival T (n + 1) ω : ℝ) ≠ t :=
+  ae_all_iff.2 fun n ↦ ((hasLaw_arrival_gammaMeasure hindep hlaw n.succ_ne_zero).ae_iff
+    (measurableSet_setOfPred.1 (measurableSet_singleton t).compl)).2
+      (withDensity_absolutelyContinuous _ _ (Measure.ae_ne volume t))
 
 /-- For independent exponential increments of rate `r`, the count at time `t` reaches `n`
 with probability `P(n, r * t)`, the regularized lower incomplete gamma function. -/

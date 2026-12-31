@@ -17,6 +17,13 @@ the `(n - 1 - i)`-th edge (vertices taken modulo `n + 1`). This rotation map is 
 complete graph (`TauCeti.adjCount_completeRotation`), and so its spectral parameter is `1/n`
 (`TauCeti.secondEigenvalue_completeRotation`).
 
+The complete graph with a half-loop at each vertex of a finite type `V` has degree `card V`: the
+rotation map `Prod.swap` on `V × V` sends the `i`-th edge at `v` to `i`, where it is the `v`-th
+edge, and the edge `v` at `v` is a half-loop. It is involutive (`Prod.swap_swap`), there is exactly
+one port from any vertex to any vertex (`TauCeti.adjCount_prod_swap`), so its normalized adjacency
+matrix is the averaging matrix (`TauCeti.normAdj_prod_swap`), which kills every vector of coordinate
+sum zero, and its spectral parameter is `0` (`TauCeti.secondEigenvalue_prod_swap`).
+
 ## References
 
 * O. Reingold, S. Vadhan and A. Wigderson, *Entropy waves, the zig-zag graph product, and new
@@ -27,6 +34,7 @@ complete graph (`TauCeti.adjCount_completeRotation`), and so its spectral parame
 public section
 
 open Finset
+open scoped Matrix
 
 namespace TauCeti
 
@@ -75,5 +83,36 @@ sides are `0`. -/
   · simp
   · rw [secondEigenvalue_eq_inv_of_adjCount_eq_adjMatrix_top (adjCount_completeRotation _)]
     simp
+
+section Swap
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- In the complete graph with a half-loop at each vertex, given by the rotation map `Prod.swap`,
+exactly one port leads from any vertex to any vertex: the `w`-th port. -/
+@[simp] theorem adjCount_prod_swap :
+    adjCount (Prod.swap : V × V → V × V) = Matrix.of fun _ _ ↦ 1 := by
+  ext v w
+  simp [filter_eq']
+
+/-- The normalized adjacency matrix of the complete graph with a half-loop at each vertex is the
+averaging matrix, every entry of which is `1 / Fintype.card V`. -/
+@[simp] theorem normAdj_prod_swap :
+    normAdj (Prod.swap : V × V → V × V) = Matrix.of fun _ _ ↦ (Fintype.card V : ℝ)⁻¹ := by
+  ext v w
+  rw [normAdj_apply, adjCount_prod_swap]
+  simp
+
+/-- The spectral parameter of the complete graph with a half-loop at each vertex is `0`: its
+normalized adjacency matrix sends every vector of coordinate sum zero to zero. -/
+@[simp] theorem secondEigenvalue_prod_swap : secondEigenvalue (Prod.swap : V × V → V × V) = 0 := by
+  refine le_antisymm ((secondEigenvalue_le_iff _).2 fun x hx _ ↦ ?_) (secondEigenvalue_nonneg _)
+  have h : normAdj (Prod.swap : V × V → V × V) *ᵥ x = 0 := by
+    funext v
+    rw [normAdj_prod_swap]
+    simp [Matrix.mulVec, dotProduct, ← mul_sum, hx]
+  rw [h, dotProduct_zero, abs_zero]
+
+end Swap
 
 end TauCeti

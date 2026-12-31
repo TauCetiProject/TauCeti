@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
+import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.BaseChange
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ProjectionFormula
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Multilinear.BaseChange
@@ -32,7 +35,8 @@ only the diagonal ones: if `(a²) = (b²) = 0` and `(a · b) = 1` on a surface, 
 self-intersection `2`.
 
 Both are symmetric, invariant under extension of the ground field, and satisfy the projection
-formula for finite flat morphisms. On a curve the form on formal combinations is the real-linear
+formula for finite flat morphisms. The form on formal combinations satisfies it also for dominant
+morphisms of integral schemes. On a curve the form on formal combinations is the real-linear
 extension of the degree.
 
 ## Main declarations
@@ -47,10 +51,13 @@ extension of the degree.
   comparison of the two.
 * `formalEulerIntersectionForm_eq_of_formalToRealPicard_eq`: the form on formal combinations
   depends only on the real classes.
+* `formalEulerIntersectionForm_mapDomain_pullback_of_isIso`: invariance under isomorphisms over `k`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_of_isPullback`:
   extension of the ground field.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_eq_finrank_mul`: the
   projection formula for finite flat morphisms.
+* `formalEulerIntersectionForm_mapDomain_pullback_eq_topologicalDegree_mul`: the projection formula
+  for dominant morphisms of integral schemes.
 * `formalEulerIntersectionForm_mapDomain_pullback_eq_formalIntersectionNumber`: the form with one
   argument on a curve is the degree.
 
@@ -103,6 +110,43 @@ theorem formalEulerIntersectionForm_comp_equiv (ω : ι → LineBundleClass X �
     formalEulerIntersectionForm k (fun i ↦ ω (e i)) = formalEulerIntersectionForm k ω := by
   simp [formalEulerIntersectionForm, Finsupp.multilinearCombination_comp_equiv]
 
+/-- For `m + n = r`, the form in `m` copies and then `n` copies of `ω` is the form in `r` copies of
+`ω`. -/
+theorem formalEulerIntersectionForm_sumElim_const {m n r : ℕ} (h : m + n = r)
+    (ω : LineBundleClass X →₀ ℝ) :
+    formalEulerIntersectionForm k (Sum.elim (fun _ : Fin m ↦ ω) fun _ : Fin n ↦ ω) =
+      formalEulerIntersectionForm k fun _ : Fin r ↦ ω := by
+  subst h
+  rw [← formalEulerIntersectionForm_comp_equiv k (fun _ ↦ ω) finSumFinEquiv]
+  congr 1
+  funext x
+  rcases x with _ | _ <;> rfl
+
+/-- An isomorphism over `k` preserves the form on formal combinations. -/
+@[simp]
+theorem formalEulerIntersectionForm_mapDomain_pullback_of_isIso {Y : Scheme.{u}}
+    [Y.Over (Spec (.of k))] (f : X ⟶ Y) [IsIso f] [f.IsOver (Spec (.of k))]
+    (ω : ι → LineBundleClass Y →₀ ℝ) :
+    formalEulerIntersectionForm k (fun i ↦ (ω i).mapDomain (pullback f)) =
+      formalEulerIntersectionForm k ω := by
+  simp [formalEulerIntersectionForm, Finsupp.multilinearCombination_mapDomain,
+    eulerIntersectionNumber_pullback_of_isIso k f]
+
+/-- If pullback along `f` multiplies all numerical intersection numbers by `c`, it multiplies the
+form on formal combinations by `c`. -/
+theorem formalEulerIntersectionForm_mapDomain_pullback_eq_mul {Y : Scheme.{u}}
+    [Y.Over (Spec (.of k))] (f : X ⟶ Y) {c : ℝ}
+    (h : ∀ a : ι → LineBundleClass Y,
+      (eulerIntersectionNumber k (fun i ↦ pullback f (a i)) : ℝ) = c * eulerIntersectionNumber k a)
+    (ω : ι → LineBundleClass Y →₀ ℝ) :
+    formalEulerIntersectionForm k (fun i ↦ (ω i).mapDomain (pullback f)) =
+      c * formalEulerIntersectionForm k ω := by
+  classical
+  rw [formalEulerIntersectionForm, Finsupp.multilinearCombination_mapDomain,
+    Finsupp.multilinearCombination_apply, formalEulerIntersectionForm_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [h, smul_eq_mul, mul_left_comm]
+
 /-- On a proper scheme, the form in more variables than the dimension of `X` is zero. -/
 theorem formalEulerIntersectionForm_eq_zero_of_lt [IsProper (X ↘ Spec (.of k))]
     (hX : topologicalKrullDim X < Fintype.card ι) (ω : ι → LineBundleClass X →₀ ℝ) :
@@ -140,12 +184,12 @@ theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) 
   rw [formalEulerIntersectionForm_apply_add_self, h, h, h]
   ring
 
-/-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a scheme over `k` which is separated
-with Noetherian underlying space of dimension at most one, for instance a closed immersion of a
+/-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a quasi-compact quasi-separated
+scheme over `k` of dimension at most one, for instance a closed immersion of a
 proper curve. The form with one argument on `C`, at the restriction of a formal combination `ω` on
 `Z`, is the degree of `ω` along `i`. -/
 theorem formalEulerIntersectionForm_mapDomain_pullback_eq_formalIntersectionNumber [Unique ι]
-    {C Z : Scheme.{u}} [C.Over (Spec (.of k))] [C.IsSeparated] [TopologicalSpace.NoetherianSpace C]
+    {C Z : Scheme.{u}} [C.Over (Spec (.of k))] [CompactSpace C] [QuasiSeparatedSpace C]
     (hC : topologicalKrullDim C ≤ 1) (i : C ⟶ Z) (ω : ι → LineBundleClass Z →₀ ℝ) :
     formalEulerIntersectionForm k (fun j ↦ (ω j).mapDomain (pullback i)) =
       formalIntersectionNumber k i (ω default) := by
@@ -228,15 +272,9 @@ pullback along `f` multiplies the form by the rank of `f` at any point. -/
 theorem formalEulerIntersectionForm_mapDomain_pullback_eq_finrank_mul
     (ω : ι → LineBundleClass Y →₀ ℝ) (y : Y) :
     formalEulerIntersectionForm k (fun i ↦ (ω i).mapDomain (pullback f)) =
-      f.finrank y * formalEulerIntersectionForm k ω := by
-  classical
-  rw [formalEulerIntersectionForm, Finsupp.multilinearCombination_mapDomain,
-    Finsupp.multilinearCombination_apply, formalEulerIntersectionForm_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [eulerIntersectionNumber_pullback_eq_finrank_mul k hY f a y]
-  push_cast
-  rw [smul_eq_mul]
-  ring
+      f.finrank y * formalEulerIntersectionForm k ω :=
+  formalEulerIntersectionForm_mapDomain_pullback_eq_mul k f
+    (fun a ↦ mod_cast eulerIntersectionNumber_pullback_eq_finrank_mul k hY f a y) ω
 
 /-- **The projection formula for finite flat morphisms**, for classes in `Pic(Y) ⊗ ℝ`: for `Y`
 irreducible and proper over `k` of dimension at most `|ι|`, and `f : X ⟶ Y` finite flat over `k`,
@@ -254,6 +292,20 @@ theorem realEulerIntersectionForm_pullback_eq_finrank_mul [IsProper (X ↘ Spec 
     realEulerIntersectionForm_formalToRealPicard]
 
 end FiniteFlat
+
+/-- **The projection formula for dominant morphisms of integral schemes**, for formal combinations:
+for `f : X ⟶ Y` a dominant morphism over `k` of integral schemes proper over `k`, with `X` of
+dimension at most `|ι|`, pullback along `f` multiplies the form by the topological degree of `f`. -/
+theorem formalEulerIntersectionForm_mapDomain_pullback_eq_topologicalDegree_mul {Y : Scheme.{u}}
+    [Y.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
+    [IsIntegral X] [IsIntegral Y] (f : X ⟶ Y) [IsDominant f] [f.IsOver (Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ Fintype.card ι) (ω : ι → LineBundleClass Y →₀ ℝ) :
+    formalEulerIntersectionForm k (fun i ↦ (ω i).mapDomain (pullback f)) =
+      f.toRationalMap.topologicalDegree * formalEulerIntersectionForm k ω :=
+  formalEulerIntersectionForm_mapDomain_pullback_eq_mul k f (fun a ↦ by
+    rw [eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant k f hX,
+      Scheme.Hom.topologicalDegree_toRationalMap]
+    norm_cast) ω
 
 /-! ### Extension of the ground field -/
 

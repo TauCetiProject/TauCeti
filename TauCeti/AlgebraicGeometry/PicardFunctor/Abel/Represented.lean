@@ -26,7 +26,7 @@ Abel–Jacobi morphism is the Abel morphism
 (`abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint`).
 
 Neither the Abel morphism nor the normalized Abel–Jacobi morphism depends on the representation of
-the divisors. On divisors of degree zero the normalized Abel–Jacobi morphism is trivial, and on
+the divisors. On divisors of degree zero both represent the zero class, and on
 divisors of degree one, represented by the curve, it is the Abel–Jacobi morphism of the curve.
 -/
 
@@ -173,6 +173,20 @@ theorem homEquiv_comp_abelMorphismOfDegree_val_eq_mk {P T : Over S}
         (divisorBundleClass f (rD.homEquiv q).val)) := by
   rw [homEquiv_comp_abelMorphismOfDegree_val, representedAbelMapOfDegree_app_apply,
     abelMap_app_apply, relativePicardToFppfSheafOfMul_app_mk]
+
+/-- The Abel morphism on divisors of degree zero sends every point to the zero class: the only
+divisor of degree zero is empty. -/
+theorem homEquiv_comp_abelMorphismOfDegree_zero_val {D P T : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy D)
+    (rP : (relativePicardDegreeFppfSubfunctor f (0 : ℕ)).toFunctor.RepresentableBy P)
+    (q : T ⟶ D) :
+    (rP.homEquiv (q ≫ abelMorphismOfDegree f rD rP)).val = 0 := by
+  have h : (rD.homEquiv q).val = ⟨⊤, top_mem_relativeEffectiveCartierSubfunctor_obj f (op T)⟩ :=
+    Subtype.ext ((mem_relativeEffectiveCartierDegreeSubfunctor_zero_obj_iff f).mp
+      (rD.homEquiv q).property)
+  rw [homEquiv_comp_abelMorphismOfDegree_val_eq_mk, h, divisorBundleClass_top,
+    relativePicardAddPresheafMk_one]
+  exact map_zero _
 
 /-- A `T`-point of `Picᵈ` lifts along the represented degree-`d` Abel morphism exactly when its
 class is the class of a relative effective Cartier divisor of degree `d` over `T`. -/

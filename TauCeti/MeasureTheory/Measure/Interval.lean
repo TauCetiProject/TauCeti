@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
 
@@ -29,13 +30,18 @@ longer windows linearly in their length, and so makes the measure locally finite
 
 ## Main results
 
+* `MeasureTheory.ae_restrict_Ioc_mem_Ioo`: for a measure with null singletons, almost every point
+  of `(a, b]` lies in `(a, b)`.
 * `MeasureTheory.tendsto_measure_Ioo_atBot`, `MeasureTheory.tendsto_measure_Icc_atBot`:
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
+* `MeasureTheory.measureReal_Ioc_eq_sub`: the real mass of `(a, b]` is the increment of
+  `x ↦ μ.real (-∞, x]` from `a` to `b`, provided `μ (-∞, b]` is finite.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
-  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual;
+  `MeasureTheory.tendsto_measureReal_Iic_nhdsGT` is the real-valued form of the second.
 * `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
   `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
@@ -79,6 +85,12 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
   `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
   singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
+* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: on a linear order
+  without a greatest element in which `atTop` is countably generated (that is, with a countable
+  cofinal subset), if the rays `(-∞, x]` are closed and open sets are measurable (so that these rays
+  are measurable), a measure that is finite on some `(b, ∞)` agrees on some `(x₁, ∞)` with a
+  probability measure without mass on a given `(-∞, a]`, so there every tail behaviour at `∞` of
+  such a measure is that of a probability law.
 -/
 
 public section
@@ -210,6 +222,13 @@ theorem ae_le_of_measure_Iio_eq_zero [LinearOrder α] {a : α} (h : μ (Iio a) =
     ∀ᵐ x ∂μ, a ≤ x :=
   measure_mono_null (fun x (hx : ¬a ≤ x) ↦ (not_le.1 hx : x < a)) h
 
+/-- For a measure with null singletons, almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_restrict_Ioc_mem_Ioo [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] [NullSingletonClass μ] (a b : α) :
+    ∀ᵐ x ∂μ.restrict (Ioc a b), x ∈ Ioo a b := by
+  rw [← restrict_Ioo_eq_restrict_Ioc]
+  exact ae_restrict_mem measurableSet_Ioo
+
 section Preorder
 
 variable [Preorder α] [(atBot : Filter α).IsCountablyGenerated]
@@ -242,6 +261,13 @@ theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [Measur
   (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp (tendsto_measure_Iic_atTop μ)
 
 end Preorder
+
+/-- If `μ (-∞, b]` is finite, then the real mass of `(a, b]` is the increment of
+`x ↦ μ.real (-∞, x]` from `a` to `b`. -/
+theorem measureReal_Ioc_eq_sub [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [OpensMeasurableSpace α] {a b : α} (hab : a ≤ b) (hb : μ (Iic b) ≠ ∞ := by finiteness) :
+    μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
+  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic hb]
 
 section LinearOrder
 
@@ -277,6 +303,14 @@ theorem tendsto_measure_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
   rw [← h]
   exact tendsto_measure_biInter_gt (fun _ _ => measurableSet_Iic.nullMeasurableSet)
     (fun _ _ _ hij => Iic_subset_Iic.2 hij) hf
+
+/-- If some `μ (-∞, r]` with `r > a` is finite, then the real mass of `(-∞, x]` is a
+right-continuous function of `x` at `a`. -/
+theorem tendsto_measureReal_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
+    Tendsto (fun x => μ.real (Iic x)) (𝓝[>] a) (𝓝 (μ.real (Iic a))) := by
+  obtain ⟨r, hr, hμr⟩ := hf
+  exact (ENNReal.tendsto_toReal (measure_ne_top_of_subset (Iic_subset_Iic.2 hr.le) hμr)).comp
+    (tendsto_measure_Iic_nhdsGT ⟨r, hr, hμr⟩)
 
 /-- For a finite measure, the real mass of `(-∞, x)` tends to the real mass of `(-∞, a]` as
 `x → a⁺`. -/
@@ -512,6 +546,32 @@ theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
     measureReal_def, measureReal_def]
 
 end SingletonAddIoi
+
+/-- On a linear order without a greatest element in which `atTop` is countably generated (that is,
+with a countable cofinal subset), suppose that the rays `(-∞, x]` are closed and that open sets are
+measurable, so that these rays are measurable. Then a measure that is finite on some `(b, ∞)` can be
+changed on some `(-∞, x₁]` into a probability measure without mass on a given `(-∞, a]`: the two
+agree on all subsets of `(x₁, ∞)`. The measure may be infinite on `(-∞, b]`. -/
+theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder α] [NoMaxOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) (hfin : ∃ b, μ (Ioi b) ≠ ∞) (a : α) :
+    ∃ F : Measure α, IsProbabilityMeasure F ∧ F (Iic a) = 0 ∧
+      ∃ x₁ : α, ∀ s ⊆ Ioi x₁, F s = μ s := by
+  have : Nonempty α := ⟨a⟩
+  obtain ⟨b, hb⟩ := hfin
+  obtain ⟨x₁, hμ, hx₁, hbx⟩ := ((μ.tendsto_measureReal_Ioi_atTop.eventually_le_const one_pos).and
+    ((eventually_gt_atTop a).and (eventually_ge_atTop b))).exists
+  rw [measureReal_def, ← ENNReal.toReal_one, ENNReal.toReal_le_toReal
+    (measure_ne_top_of_subset (Ioi_subset_Ioi hbx) hb) ENNReal.one_ne_top] at hμ
+  -- Replace the mass of `(-∞, x₁]` by a point mass at `x₁`.
+  refine ⟨μ.restrict (Ioi x₁) + (1 - μ (Ioi x₁)) • .dirac x₁, ⟨?_⟩, ?_, x₁, fun s hs ↦ ?_⟩
+  · simp [add_tsub_cancel_of_le hμ]
+  · have hdisj : Iic a ∩ Ioi x₁ = ∅ := (Iic_disjoint_Ioi hx₁.le).inter_eq
+    simp [Measure.restrict_apply measurableSet_Iic, Measure.dirac_apply' _ measurableSet_Iic,
+      hdisj, hx₁]
+  · have hdirac : Measure.dirac x₁ s = 0 :=
+      measure_mono_null hs (by simp [Measure.dirac_apply' _ measurableSet_Ioi])
+    simp [Measure.restrict_eq_self μ hs, hdirac]
 
 end Measure
 

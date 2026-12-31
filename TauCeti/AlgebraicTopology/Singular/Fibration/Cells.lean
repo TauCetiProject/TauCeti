@@ -455,7 +455,8 @@ private lemma isIso_singularHomologyMap_cellPullbackPairToShellPair (n k : ℕ) 
       (ModuleCat.of R R) k) := by
   -- The part of the pullback over the shells, relative to the part over the spheres, is acyclic.
   have hz (m : ℕ) := isZero_singularHomology_preimage_of_homotopyRel
-    (mem_serreFibrations_pullbackFst hp (_root_.TopCat.ofHom (sigmaCellMap C n)))
+    (mem_serreFibrations_restrictPreimage
+      (mem_serreFibrations_pullbackFst hp (_root_.TopCat.ofHom (sigmaCellMap C n))) _)
     (sigma_sphere_subset_shell _ n) (shellHomotopyRel C n)
     (fun q ↦ norm_sigmaRadialHomotopy_one _ n q.property) (ModuleCat.of R R) m
   have := TopTriple.isIso_singularHomologyMap_totalToOuter_of_isZero
@@ -467,7 +468,8 @@ private lemma isIso_singularHomologyMap_preimageSkeletonPairToNeighborhood (n k 
     IsIso ((preimageSkeletonPair p C n).singularHomologyMap
       (preimageSkeletonPairToNeighborhood p C n) (ModuleCat.of R R) k) := by
   -- The part of `E` over `N`, relative to the part over `Xⁿ⁻¹`, is acyclic.
-  have hz (m : ℕ) := isZero_singularHomology_preimage_of_homotopyRel hp
+  have hz (m : ℕ) := isZero_singularHomology_preimage_of_homotopyRel
+    (mem_serreFibrations_restrictPreimage hp _)
     (skeletonLT_subset_skeletonNeighborhood (C := C) n) (skeletonNeighborhoodHomotopyRel C n)
     (fun x ↦ skeletonNeighborhoodEndpoint_mem _ x.property) (ModuleCat.of R R) m
   have := TopTriple.isIso_singularHomologyMap_totalToOuter_of_isZero

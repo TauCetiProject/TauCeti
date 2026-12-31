@@ -43,8 +43,8 @@ finite-colimit exactness.
   is conflation-exact.
 * `TauCeti.ExactStructure.IsConflationExact.op`: opposite-category duality.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
-  conflations, with the corresponding composition, natural-isomorphism and duality API
-  (`TauCeti.ExactStructure.ReflectsConflations.op`).
+  conflations among short complexes, with the corresponding composition, natural-isomorphism and
+  duality API (`TauCeti.ExactStructure.ReflectsConflations.op`).
 * `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
   functor which reflects conflations reflects the deflations whose kernels lie in its essential
   image.
@@ -176,8 +176,12 @@ theorem op [F.Additive] (hF : E.IsConflationExact E' F) :
 end IsConflationExact
 
 /-- An additive functor **reflects conflations** when a short complex is a source conflation
-whenever its image is a target conflation. Together with `IsConflationExact`, this says that the
-chosen exact structures agree along the functor. -/
+whenever its image is a target conflation. Together with `IsConflationExact`, this says that a
+short complex is a source conflation exactly when its image is a target conflation.
+
+Bühler, Definition 5.1, asks this of every composable pair of morphisms, not only of the pairs with
+composite zero. His condition is this one together with faithfulness of `F`: a functor that is not
+faithful can send a composable pair with nonzero composite to a conflation. -/
 structure ReflectsConflations (E : ExactStructure C) (E' : ExactStructure D) (F : C ⥤ D)
     [F.Additive] : Prop where
   /-- A short complex whose image is a conflation was already a conflation. -/
