@@ -9,7 +9,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
 public import TauCeti.Topology.Covering.Quotient
 import TauCeti.GroupTheory.DoubleCoset.Fiber
-import TauCeti.Topology.Covering.BalancedProduct.Basic
+import TauCeti.Topology.Covering.Equivariant
 import TauCeti.Topology.Covering.Proper
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
@@ -53,8 +53,8 @@ local homeomorphism.
   `K`, and a finite cover when `H` is open and of finite index in `K`.
 * `MulActionHom.isLocalHomeomorph_orbitRelQuotientMap`,
   `MulActionHom.isCoveringMap_orbitRelQuotientMap`: if `Y → Y ⧸ G` is a quotient covering map, an
-  equivariant local homeomorphism `X → Y` descends to a local homeomorphism of orbit spaces, and to a
-  covering map if it is proper and `X` is Hausdorff.
+  equivariant local homeomorphism `X → Y` descends to a local homeomorphism of orbit spaces, and to
+  a covering map if it is proper and `X` is Hausdorff.
 -/
 
 public section
@@ -180,21 +180,14 @@ variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y] [TopologicalS
 homeomorphisms, and let the projection `Y → Y ⧸ G` be a quotient covering map, for instance for a
 free properly discontinuous action on a locally compact Hausdorff space. Then a `G`-equivariant
 local homeomorphism `X → Y` induces a local homeomorphism `X ⧸ G → Y ⧸ G`. -/
-@[to_additive /-- **Equivariant local homeomorphisms descend to orbit spaces.** Let `G` act on `X` by
-homeomorphisms, and let the projection `Y → Y ⧸ G` be a quotient covering map, for instance for a
-free properly discontinuous action on a locally compact Hausdorff space. Then a `G`-equivariant
-local homeomorphism `X → Y` induces a local homeomorphism `X ⧸ G → Y ⧸ G`. -/]
+@[to_additive /-- **Equivariant local homeomorphisms descend to orbit spaces.** Let `G` act
+on `X` by homeomorphisms, and let the projection `Y → Y ⧸ G` be a quotient covering map, for
+instance for a free properly discontinuous action on a locally compact Hausdorff space. Then a
+`G`-equivariant local homeomorphism `X → Y` induces a local homeomorphism `X ⧸ G → Y ⧸ G`. -/]
 theorem isLocalHomeomorph_orbitRelQuotientMap (φ : X →[G] Y) (hφ : IsLocalHomeomorph φ)
     (hY : IsQuotientCoveringMap (Quotient.mk (orbitRel G Y)) G) :
     IsLocalHomeomorph φ.orbitRelQuotientMap := by
-  -- The projection `X → X ⧸ G` is a covering map: neighbourhoods in `Y` which are disjoint from
-  -- their translates pull back to `X`.
-  have hX : IsQuotientCoveringMap (Quotient.mk (orbitRel G X)) G := by
-    refine TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint fun x ↦ ?_
-    obtain ⟨U, hU, h⟩ := hY.disjoint (φ x)
-    refine ⟨φ ⁻¹' U, hφ.continuous.continuousAt hU, fun g hg ↦ h g ?_⟩
-    obtain ⟨_, ⟨y, hy, rfl⟩, hgy⟩ := hg
-    exact ⟨_, ⟨φ y, hy, rfl⟩, by simpa using hgy⟩
+  have hX := φ.isQuotientCoveringMap_orbitRelQuotientMk _ hφ.continuous hY
   refine .of_comp_of_surjective (f := Quotient.mk (orbitRel G X)) ?_ hX.isLocalHomeomorph
     Quotient.mk_surjective
   rw [φ.orbitRelQuotientMap_comp_mk]
@@ -229,7 +222,8 @@ theorem isCoveringMap_orbitRelQuotientMap [T2Space X] (φ : X →[G] Y) (hφ : I
       rw [Set.range_domRestrict]
       refine Set.Subset.antisymm (Quotient.mk_surjective.forall.2 fun x ↦ ?_) ?_
       · rintro ⟨u, hu, hux⟩
-        obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact (hux.trans (φ.orbitRelQuotientMap_mk x)))
+        rw [φ.orbitRelQuotientMap_mk] at hux
+        obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hux)
         exact ⟨g • x, by simpa using hu, orbitRel.Quotient.quotient_smul_eq⟩
       · rintro _ ⟨x, hx, rfl⟩
         exact ⟨φ x, hx, (φ.orbitRelQuotientMap_mk x).symm⟩
@@ -242,7 +236,7 @@ theorem isCoveringMap_orbitRelQuotientMap [T2Space X] (φ : X →[G] Y) (hφ : I
     .of_comp (g := Subtype.val) ((φ.isLocalHomeomorph_orbitRelQuotientMap hφ hY).comp
       hS.isOpenEmbedding_subtypeVal.isLocalHomeomorph)
       hW.isOpenEmbedding_subtypeVal.isLocalHomeomorph hp.continuous
-  exact IsCoveringMapOn.of_isCoveringMap_restrictPreimage _ hW hS (hl.isCoveringMap_of_isProperMap hp)
-    _ ⟨y, hyU, rfl⟩
+  exact IsCoveringMapOn.of_isCoveringMap_restrictPreimage _ hW hS
+    (hl.isCoveringMap_of_isProperMap hp) _ ⟨y, hyU, rfl⟩
 
 end MulActionHom

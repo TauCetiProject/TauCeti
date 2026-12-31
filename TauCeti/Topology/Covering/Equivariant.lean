@@ -76,6 +76,8 @@ variable [ContinuousConstSMul G X]
 
 /-- An equivariant map into the source of a quotient covering pulls back disjoint
 neighbourhoods, so its own orbit projection is a quotient covering. -/
+@[to_additive /-- An equivariant map into the source of a quotient covering by an additive group
+pulls back disjoint neighbourhoods, so its own orbit projection is a quotient covering. -/]
 theorem isQuotientCoveringMap_orbitRelQuotientMk (hp : Continuous p)
     (hβ : IsQuotientCoveringMap β G) :
     IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel G X)) G where

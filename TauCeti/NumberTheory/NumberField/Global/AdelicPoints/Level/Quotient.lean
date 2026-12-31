@@ -148,23 +148,24 @@ noncomputable instance instMulActionRational :
   MulAction.compHom _ (diagonal R K H)
 
 /-- A rational point acts on the adelic points by multiplication with its diagonal image. -/
+@[simp]
 theorem rational_smul_eq_diagonal_mul (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
     γ • x = diagonal R K H γ * x :=
   (rfl)
 
 /-- The action of the rational points descends to the coset spaces of `G(𝔸_K)`. -/
 instance (L : Subgroup (AdelicPoints R K H)) : QuotientAction (WithConv (H →ₐ[K] K)) L :=
-  ⟨fun γ a a' h ↦ by simpa [rational_smul_eq_diagonal_mul, mul_assoc] using h⟩
+  ⟨fun γ a a' h ↦ by simpa [mul_assoc] using h⟩
 
 /-- On a coset space of `G(𝔸_K)` a rational point `γ` sends the coset `x L` to `γ x L`. -/
-theorem rational_smul_quotientGroup_mk (L : Subgroup (AdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
-    (x : AdelicPoints R K H) :
+theorem rational_smul_quotientGroup_mk (L : Subgroup (AdelicPoints R K H))
+    (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
     γ • (x : AdelicPoints R K H ⧸ L) =
       ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) := by
   rw [Quotient.smul_coe, rational_smul_eq_diagonal_mul]
 
 instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
-  ⟨fun γ ↦ continuous_const_mul (diagonal R K H γ)⟩
+  ⟨fun γ ↦ by simpa using continuous_const_mul (diagonal R K H γ)⟩
 
 instance (L : Subgroup (AdelicPoints R K H)) :
     ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ L) :=
@@ -173,8 +174,8 @@ instance (L : Subgroup (AdelicPoints R K H)) :
       rw [rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]⟩
 
 /-- A rational point `γ` fixes the coset `x L` exactly when `x⁻¹ γ x ∈ L`. -/
-theorem mem_stabilizer_quotientGroup_mk_iff {L : Subgroup (AdelicPoints R K H)} {x : AdelicPoints R K H}
-    {γ : WithConv (H →ₐ[K] K)} :
+theorem mem_stabilizer_quotientGroup_mk_iff {L : Subgroup (AdelicPoints R K H)}
+    {x : AdelicPoints R K H} {γ : WithConv (H →ₐ[K] K)} :
     γ ∈ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) ↔
       x⁻¹ * diagonal R K H γ * x ∈ L := by
   rw [mem_stabilizer_iff, rational_smul_quotientGroup_mk, eq_comm, QuotientGroup.eq, mul_assoc]
@@ -280,7 +281,8 @@ noncomputable def homeomorphOrbitRelQuotient :
 theorem homeomorphOrbitRelQuotient_mk (x : AdelicPoints R K H) :
     homeomorphOrbitRelQuotient U Kinf (mk U Kinf x) =
       Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
-  mk_def U Kinf x ▸ doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_quotientGroup_mk _) x
+  mk_def U Kinf x ▸
+    doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_quotientGroup_mk _) x
 
 /-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
 @[simp]

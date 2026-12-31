@@ -24,8 +24,8 @@ level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is the orbit space
 (`TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`). This file shows that the action
 is properly discontinuous and that `X_U` is Hausdorff.
 
-The subgroup `K_∞U` need not be compact: it may contain the identity component `A_G(ℝ)^0` of the real
-points of the largest `ℚ`-split torus `A_G` in the centre of `Res_{K/ℚ} G`.
+The subgroup `K_∞U` need not be compact: it may contain the identity component `A_G(ℝ)^0` of the
+real points of the largest `ℚ`-split torus `A_G` in the centre of `Res_{K/ℚ} G`.
 Compactness is asked for after intersecting with the norm-one subgroup `G(𝔸_K)^1`, the kernel of the
 Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `G(𝔸_K)`, which is
 `levelSubgroup ⊥ K_∞`. The conditions are as follows.
@@ -57,7 +57,8 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.finite_stabilizer_quotientGroup_mk_levelSubgroup`: rational stabilizers are finite.
+* `TauCeti.AdelicPoints.finite_stabilizer_quotientGroup_mk_levelSubgroup`: rational stabilizers
+  are finite.
 * `TauCeti.AdelicPoints.properSMul_normOne_quotient_levelSubgroup`: `G(𝔸_K)^1` acts properly on
   `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
@@ -175,7 +176,8 @@ theorem finite_stabilizer_quotientGroup_mk_levelSubgroup
   have hf := (hc.inter_right (isClosed_range_diagonal K H)).finite
     ((isDiscrete_range_diagonal K H).mono Set.inter_subset_right)
   refine (hf.preimage (diagonal_injective (R := 𝓞 K)).injOn).subset fun γ hγ ↦ ⟨?_, γ, rfl⟩
-  refine ⟨x⁻¹ * diagonal (𝓞 K) K H γ * x, ⟨mem_stabilizer_quotientGroup_mk_iff.1 hγ, ?_⟩, by simp [mul_assoc]⟩
+  refine ⟨x⁻¹ * diagonal (𝓞 K) K H γ * x, ⟨mem_stabilizer_quotientGroup_mk_iff.1 hγ, ?_⟩,
+    by simp [mul_assoc]⟩
   simpa using (normOne_normal K H).conj_mem _ (diagonal_mem_normOne γ) x⁻¹
 
 /-! ### Properness -/

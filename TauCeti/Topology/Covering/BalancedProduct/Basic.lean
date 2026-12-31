@@ -85,10 +85,6 @@ variable {E : Type*} [TopologicalSpace E] {G : Type*} [Group G] [MulAction G E]
 quotient covering map.** This is the free, not necessarily properly discontinuous, form of
 Mathlib's `isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul`: no local compactness
 or separation of `E` is assumed. -/
-@[to_additive /-- **An additive action whose translates are locally pairwise disjoint presents its
-orbit space as a quotient covering map.** This is the free, not necessarily properly discontinuous,
-form of Mathlib's `isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd`: no local
-compactness or separation of `E` is assumed. -/]
 theorem isQuotientCoveringMap_quotientMk_of_smul_disjoint [ContinuousConstSMul G E]
     (hdisj : ∀ e : E, ∃ U ∈ 𝓝 e, ∀ g : G, ((g • ·) '' U ∩ U).Nonempty → g = 1) :
     IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel G E)) G where
