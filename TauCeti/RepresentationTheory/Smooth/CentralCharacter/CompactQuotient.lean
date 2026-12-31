@@ -146,12 +146,11 @@ theorem IsIrreducible.rank_le_index_sup_center (hρ : ρ.IsIrreducible)
     Module.rank k V ≤ ((K : Subgroup G) ⊔ Subgroup.center G).index := by
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hK
   -- `V` has countable dimension, so Schur's lemma holds and the centre acts by scalars
-  have hrank := hρ.lift_rank_le_mk_quotient_of_forall_apply_mem_span (K : Subgroup G) hv0
+  have hrank := hρ.rank_le_aleph0_of_forall_apply_mem_span (K : Subgroup G) hv0
     fun g hg ↦ (mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg)).symm ▸
       Submodule.mem_span_singleton_self v
   have hschur := IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt (ρ := ρ) <|
-    (Cardinal.lift_le_aleph0.2 (Cardinal.lift_le_aleph0.1
-      (hrank.trans (Cardinal.lift_le_aleph0.2 Cardinal.mk_le_aleph0)))).trans_lt
+    (Cardinal.lift_le_aleph0.2 hrank).trans_lt
       (Cardinal.aleph0_lt_lift.2 (Cardinal.aleph0_lt_mk_iff.2 inferInstance))
   exact hρ.rank_le_index_sup_of_forall_exists_apply_eq_smul
     (fun z hz ↦ ⟨_, apply_eq_centralCharacterOfBijectiveAlgebraMap_smul hschur ⟨z, hz⟩⟩) K hK
