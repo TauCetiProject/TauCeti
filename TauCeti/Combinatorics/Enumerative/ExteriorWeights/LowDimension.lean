@@ -392,16 +392,17 @@ private theorem fourfold_lt_aux {k e e' c c' a₁ b₁ d : ℕ} {L U : ℤ} (hk 
     (ha : a₁ ≤ c) (hcL : (c : ℤ) ≤ L) (h2c : 2 * (c : ℤ) ≤ L + a₁) (hac : a₁ < c ∨ L = c)
     (hb : b₁ ≤ c') (hcU : (c' : ℤ) ≤ U) (h2c' : 2 * (c' : ℤ) ≤ U + b₁) (hbc : b₁ < c' ∨ U = c')
     (hw : L + U + k = 3) : False := by
-  rcases (show k = 3 ∧ c = 0 ∧ c' = 0 ∨ k = 2 ∧ c = 1 ∧ a₁ = 1 ∧ c' = 0 ∨
-      k = 2 ∧ c = 0 ∧ c' = 1 ∧ b₁ = 1 by omega) with
-    ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+  -- The hypotheses are symmetric under exchanging the two sides, so we may assume `c' ≤ c`.
+  wlog hcc : c' ≤ c generalizing e e' c c' a₁ b₁ L U
+  · exact this hre' hre hde' hde hQ' hQ hb hcU h2c' hbc ha hcL h2c hac (by omega) (by omega)
+  obtain rfl : c' = 0 := by omega
+  obtain rfl : b₁ = 0 := by omega
+  rcases (show k = 3 ∧ c = 0 ∧ a₁ = 0 ∨ k = 2 ∧ c = 1 ∧ a₁ = 1 by omega) with
+    ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `k = 3` and all weights are `v` or `v + 1`: both ratio equations are linear.
-    obtain rfl : a₁ = 0 := by omega
-    obtain rfl : b₁ = 0 := by omega
     norm_num at hQ hQ' hre hre'
     omega
   · -- `k = 2`, one index at `v - 1`: then `d = e = e'.choose 2` forces `e' = 11` and `e = 55`.
-    obtain rfl : b₁ = 0 := by omega
     norm_num at hQ hQ' hre hre' hde hde'
     have h2 : e'.choose 2 * 2 = e' * (e' - 1) := by simpa using Nat.choose_succ_right_eq e' 1
     rw [← hde', hde] at h2
@@ -409,15 +410,6 @@ private theorem fourfold_lt_aux {k e e' c c' a₁ b₁ d : ℕ} {L U : ℤ} (hk 
     obtain rfl : e' = 11 := (Nat.eq_of_mul_eq_mul_left (by omega : 0 < e' - 1) (by linarith)).symm
     obtain rfl : e = 55 := by omega
     norm_num at hQ
-  · -- `k = 2`, one index at `v + 2`: then `d = e' = e.choose 2` forces `e = 11` and `e' = 55`.
-    obtain rfl : a₁ = 0 := by omega
-    norm_num at hQ hQ' hre hre' hde hde'
-    have h2 : e.choose 2 * 2 = e * (e - 1) := by simpa using Nat.choose_succ_right_eq e 1
-    rw [← hde, hde'] at h2
-    have h3 : 11 * (e - 1) = 2 * e' := by omega
-    obtain rfl : e = 11 := (Nat.eq_of_mul_eq_mul_left (by omega : 0 < e - 1) (by linarith)).symm
-    obtain rfl : e' = 55 := by omega
-    norm_num at hQ'
 
 /-- The case `2 k ≤ m` of `TauCeti.fourfold_exterior_obstruction`, given a lightest `k`-subset
 `S` with heaviest weight `v` and a heaviest `k`-subset `T` with lightest weight `v'`. -/
@@ -441,6 +433,14 @@ private theorem fourfold_exterior_obstruction_of_extremal (hk : 1 < k) (hkm : 2 
     by_contra hre
     rw [Nat.choose_eq_zero_of_lt (by omega)] at her
     omega
+  -- Equal adjacent binomial coefficients `e.choose r = e.choose r' = d`, `r' = r + 1`, force
+  -- `r' = e - r`.
+  have hadj (e r r' : ℕ) (her : d = e.choose r) (her' : d = e.choose r') (hr : r + 1 = r') :
+      r' = e - r' + 1 := by
+    have := Nat.choose_succ_right_eq e r
+    rw [hr, ← her, ← her'] at this
+    have := Nat.eq_of_mul_eq_mul_left hd this
+    omega
   have hwidth := h.width_eq hS hSs hT hTs hv hv'
   push_cast at hwidth
   obtain ⟨ha, hcL, h2c, hac⟩ := deficit_bounds (w := w) v
@@ -454,18 +454,8 @@ private theorem fourfold_exterior_obstruction_of_extremal (hk : 1 < k) (hkm : 2 
   · -- Equal pivot weights.
     have := hre _ _ hE1
     have := hre _ _ hE1'
-    refine fourfold_eq_aux (by omega) (by omega) hQ hQ' (fun h1 => ?_) (fun h1 => ?_) ha hcL h2c
-      hac hb hcU h2c' hbc (by simpa using hwidth)
-    -- Equal adjacent binomial coefficients `e.choose (r + 1) = e.choose r = d` force
-    -- `r + 1 = e - r`.
-    · have := Nat.choose_succ_right_eq #{a | w a = v} (k - #{a | v < w a})
-      rw [h1, ← hE1, ← hE1'] at this
-      have := Nat.eq_of_mul_eq_mul_left hd this
-      omega
-    · have := Nat.choose_succ_right_eq #{a | w a = v} (k - #{a | w a < v})
-      rw [h1, ← hE1, ← hE1'] at this
-      have := Nat.eq_of_mul_eq_mul_left hd this
-      omega
+    exact fourfold_eq_aux (by omega) (by omega) hQ hQ' (hadj _ _ _ hE1' hE1)
+      (hadj _ _ _ hE1 hE1') ha hcL h2c hac hb hcU h2c' hbc (by simpa using hwidth)
 
 /-- The case `2 k ≤ m` of `TauCeti.fourfold_exterior_obstruction`. -/
 private theorem fourfold_exterior_obstruction_of_two_mul_le (hk : 1 < k) (hkm : 2 * k ≤ m) :

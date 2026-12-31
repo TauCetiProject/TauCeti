@@ -61,6 +61,11 @@ give two more.
   multiplicity `#{a | w a = v}.choose (k - #{a | w a < v})`;
   `TauCeti.wedgeMultiplicity_sum_eq_choose_of_forall_sum_le'` is the dual for the greatest
   weight.
+* `TauCeti.sum_sub_sum_eq_of_forall_sum_le`: the total weight of any subset of the same size exceeds
+  the least by the excess over `v` of its members plus the deficit from `v` of the indices lighter
+  than `v` that it omits.
+* `TauCeti.sum_eq_sum_add_one_iff_of_forall_sum_le`: the subsets of total weight one above the
+  least are those that omit one index of weight `v - 1` or take one index of weight `v + 1`.
 * `TauCeti.wedgeMultiplicity_sum_add_one_of_forall_sum_le`: the weight one above the least occurs
   with multiplicity `h(v - 1) * h(v).choose (r + 1) + h(v + 1) * h(v).choose (r - 1)`;
   `TauCeti.wedgeMultiplicity_sum_sub_one_of_forall_sum_le'` is the dual for the weight one below
@@ -410,7 +415,7 @@ theorem card_filter_gt_lt_card_of_forall_sum_le'
 For a subset `U` of the same size, the excess of the total weight of `U` over that of `S` is the
 total excess over `v` of the members of `U` that are not lighter than `v`, plus the total deficit
 from `v` of the indices lighter than `v` that `U` omits. -/
-private theorem sum_sub_sum_eq_of_forall_sum_le
+theorem sum_sub_sum_eq_of_forall_sum_le
     (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
     {v : ℤ} (hv : IsGreatest (w '' S) v) {U : Finset (Fin m)} (hU : U.card = S.card) :
     ∑ a ∈ U, w a - ∑ a ∈ S, w a = ∑ a ∈ U \ ({a | w a < v} : Finset (Fin m)), (w a - v) +
@@ -555,7 +560,7 @@ has total weight one more than `S` exactly when either it omits a single index `
 `v`, of weight `v - 1`, and otherwise lies between the indices lighter than `v` and those of
 weight at most `v`; or it contains a single index `b` heavier than `v`, of weight `v + 1`, and
 otherwise lies between the same two sets. -/
-private theorem sum_eq_sum_add_one_iff_of_forall_sum_le
+theorem sum_eq_sum_add_one_iff_of_forall_sum_le
     (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
     {v : ℤ} (hv : IsGreatest (w '' S) v) {U : Finset (Fin m)} (hU : U.card = S.card) :
     ∑ a ∈ U, w a = ∑ a ∈ S, w a + 1 ↔
