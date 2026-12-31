@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
@@ -130,13 +131,6 @@ theorem stronglyMeasurable_coeFn_Lp_comp_mk {G E : Type*} [Group G] [MeasurableS
     (H : Subgroup G) [NormedAddCommGroup E] {p : ℝ≥0∞} {ρ : Measure (orbitRel.Quotient H G)}
     (u : Lp E p ρ) : StronglyMeasurable fun x ↦ u (Quotient.mk (orbitRel H G) x) :=
   (Lp.stronglyMeasurable u).comp_measurable measurable_quotient_mk''
-
-/-- The permutation of the `H`-orbits by an element of the normalizer of `H` is measurable. -/
-theorem measurable_normalizerOrbitRelQuotientEquiv {G X : Type*} [Group G] [MulAction G X]
-    [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G) (t : normalizer (H : Set G)) :
-    Measurable (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := X) H t) :=
-  measurable_from_quotient.2 <| by
-    simpa [Function.comp_def] using measurable_quotient_mk''.comp (measurable_const_smul (t : G))
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
