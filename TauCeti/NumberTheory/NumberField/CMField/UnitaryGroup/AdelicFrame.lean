@@ -667,7 +667,8 @@ theorem coe_rationalPointsEquiv (γ : unitaryGroupOf V.gram) :
     (V.rationalPointsEquiv γ : adelicUnitaryGroup E s) = V.rationalEmbedding γ :=
   MonoidHom.ofInjective_apply V.rationalEmbedding_injective
 
-/-- `rationalPointsEquiv.symm` is a right inverse to `rationalEmbedding`. -/
+/-- `rationalPointsEquiv.symm` is a right inverse to `rationalEmbedding` on `Γ_V`: re-embedding
+the preimage recovers the rational point. -/
 @[simp]
 theorem rationalEmbedding_rationalPointsEquiv_symm (γ : V.rationalPoints) :
     V.rationalEmbedding (V.rationalPointsEquiv.symm γ) = ↑γ := by

@@ -35,7 +35,7 @@ data `f′`, `f`, and the points `g′`, `g ∈ G(s)` by a single finite constan
   (`Matrix.CompleteSplitting.exists_lintegral_ne_top_enorm_apply_splitWeilRep_normalizedTorus_le`);
 * the sum over the rational points `γ ∈ Γ_V` of `‖c_b(f, f′; g′⁻¹ γ g)‖`, obtained from the
   summability of the operator norms of the Lagrangian zero terms of `V ⊕ V⁻`
-  (`Matrix.CompleteSplitting.summable_norm_zeroTerm`) and the
+  (`TauCeti.FramedHermitianSpace.summable_norm_zeroTerm`) and the
   identification of the zero term along the graph of a rational isometry with the matrix
   coefficient (`TauCeti.WeilData.zeroTerm_graphSplitting_doubledDatum_pairWeilRep`).
 
@@ -211,10 +211,13 @@ private theorem tsum_enorm_weilMatrixCoeff_eq_tsum_zeroTerm [DecidableEq (Infini
   rw [he]
   exact congrArg ENorm.eNorm hzero.symm
 
-/-- The `Nonempty n` case of `exists_tsum_enorm_weilMatrixCoeff_le`. -/
-private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
+/-- **Uniform rational-sum bound for matrix coefficients in Weil's range.** Suppose
+`2 |n| < |n′|` whenever `n` is nonempty. Then there is a finite `C` (depending only on `V`, `s′`,
+`W`) such that for every character `b`, all data `f′`, `f`, and all `g′`, `g ∈ G(s)`,
+`∑' γ : Γ_V, ‖c_b(f, f′; g′⁻¹ γ g)‖ₑ ≤ C · ‖ω_{1,b}(g′, 1) f′‖ₑ · ‖ω_{1,b}(g, 1) f‖ₑ`. -/
+theorem exists_tsum_enorm_weilMatrixCoeff_le
     (V : FramedHermitianSpace E s) (s' : n' → ℤˣ)
-    (h_rank : 2 * Fintype.card n < Fintype.card n') :
+    (h_rank : Nonempty n → 2 * Fintype.card n < Fintype.card n') :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
       ∀ (b : normOneAutomorphicCharacters E) (f' f : W.spaceOfData (pairSigns s' s))
         (g' g : adelicUnitaryGroup E s),
@@ -229,8 +232,10 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
   obtain ⟨ν₂, Θ, _, _, hΘ⟩ := W.exists_isProbabilityMeasure_isThetaFunctional
     ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T)
   obtain ⟨c, -, hc⟩ := W.exists_norm_eq_one_apply_doubledDatum hu V T hθ₀ hΘ
-  have hsum := (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) 1).summable_norm_zeroTerm
-    T W hΘ.isLatticeInvariant h₄ h₇ h_rank
+  have hsum := (V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).summable_norm_zeroTerm
+    T W hΘ.isLatticeInvariant h₄ h₇ fun h ↦ by
+      rw [Fintype.card_sum, ← two_mul]
+      exact h_rank (by rwa [nonempty_sum, or_self] at h)
   let lagMap : unitaryGroupOf V.gram →
       {L : Submodule E (n ⊕ n → E) //
         (V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).gram.IsLagrangian L} :=
@@ -263,34 +268,6 @@ private theorem exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty
         grw [hd]
         simp only [mul_assoc]
         exact le_rfl
-
-/-- **Uniform rational-sum bound for matrix coefficients in Weil's range.** Suppose
-`2 |n| < |n′|` whenever `n` is nonempty. Then there is a finite `C` (depending only on `V`, `s′`,
-`W`) such that for every character `b`, all data `f′`, `f`, and all `g′`, `g ∈ G(s)`,
-`∑' γ : Γ_V, ‖c_b(f, f′; g′⁻¹ γ g)‖ₑ ≤ C · ‖ω_{1,b}(g′, 1) f′‖ₑ · ‖ω_{1,b}(g, 1) f‖ₑ`. -/
-theorem exists_tsum_enorm_weilMatrixCoeff_le
-    (V : FramedHermitianSpace E s) (s' : n' → ℤˣ)
-    (h_rank : Nonempty n → 2 * Fintype.card n < Fintype.card n') :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      ∀ (b : normOneAutomorphicCharacters E) (f' f : W.spaceOfData (pairSigns s' s))
-        (g' g : adelicUnitaryGroup E s),
-        ∑' γ : V.rationalPoints,
-            ‖W.weilMatrixCoeff s s' b h₄ h₇ f f' (g'⁻¹ * ((γ : adelicUnitaryGroup E s) * g))‖ₑ ≤
-          C * (‖W.pairWeilRep s s' 1 b h₄ h₇ (g', 1) f'‖ₑ *
-            ‖W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f‖ₑ) := by
-  by_cases hn : Nonempty n
-  · exact W.exists_tsum_enorm_weilMatrixCoeff_le_of_nonempty h₄ h₇ V s' (h_rank hn)
-  · -- When `n` is empty, `G(s)` and `Γ_V` are subsingletons, so the sum has a single term.
-    have : IsEmpty n := not_nonempty_iff.1 hn
-    refine ⟨‖(innerSL : W.spaceOfData (pairSigns s' s) →L⋆[ℂ]
-        W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)‖ₑ, eNorm_ne_top, fun b f' f g' g ↦ ?_⟩
-    rw [tsum_eq_single (1 : V.rationalPoints)
-      (fun γ hγ ↦ absurd (Subsingleton.elim γ 1) hγ)]
-    have hg' : g' = 1 := Subsingleton.elim _ _
-    have hg : g = 1 := Subsingleton.elim _ _
-    simpa [hg', hg, Prod.mk_one_one, one_apply_eq_self] using
-      (le_opENorm₂ (innerSL : W.spaceOfData (pairSigns s' s) →L⋆[ℂ]
-        W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ) f' f).trans_eq (mul_assoc ..)
 
 /-- **Uniform doubling bounds in Weil's range.** Let `θ` be a continuous linear form on
 `𝒮(Hom(V, T))` invariant under the rational vectors, `μ` a left-invariant measure on `G(s′)`

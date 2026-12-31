@@ -62,8 +62,8 @@ The proof runs as follows.
 
 * `Matrix.CompleteSplitting.exists_summable_norm_zeroTerm_comp_normalizedTorus_le`: for `m > 2 p`
   there is a summable `c ≥ 0` on the Lagrangians with `‖ev_L ∘ A_x‖ ≤ c(L)` for all `L` and `x`.
-* `Matrix.CompleteSplitting.summable_norm_zeroTerm`: for `m > 2 p` the operator norms `‖ev_L‖`
-  are summable over the Lagrangians of `V`.
+* `TauCeti.FramedHermitianSpace.summable_norm_zeroTerm`: for `|n| < |n′|` whenever `n` is nonempty,
+  the operator norms `‖ev_L‖` are summable over the Lagrangians of `V`.
 
 ## Provenance
 
@@ -578,20 +578,41 @@ theorem exists_summable_norm_zeroTerm_comp_normalizedTorus_le
   gcongr
   exact Real.le_coe_toNNReal R
 
-include P h₄ h₇ hθ in
-/-- **Summability of the zero terms.** Let `P` be a complete splitting of `V` into `p` hyperbolic
-planes and let `T` have rank greater than `2 |p|`. For a form `θ` invariant under the rational
-vectors of `Hom(V, T)`, the operator norms of the zero terms along the Lagrangians of `V` are
-summable. -/
+end Matrix.CompleteSplitting
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+
+/-- **Summability of the zero terms.** Let `V` and `T` be framed hermitian spaces with
+`|n| < |n′|` whenever `n` is nonempty. For a form `θ` invariant under the rational vectors of
+`Hom(V, T)`, the operator norms of the zero terms along the Lagrangians of `V` are summable. -/
 theorem summable_norm_zeroTerm
-    (hm : 2 * Fintype.card p < Fintype.card n') :
+    (V : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
+    {Φ : CMType E} (W : WeilData Φ)
+    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (hm : Nonempty n → Fintype.card n < Fintype.card n') :
     Summable fun L : {L : Submodule E (n → E) // V.gram.IsLagrangian L} ↦
       ‖L.property.zeroTerm T W θ‖ := by
-  obtain ⟨c, hc, hle⟩ :=
-    exists_summable_norm_zeroTerm_comp_normalizedTorus_le P T W hθ h₄ h₇ hm
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun L ↦ ?_) (NNReal.summable_coe.2 hc)
-  simpa only [normalizedTorus_zero, ContinuousLinearMap.one_def,
-    ContinuousLinearMap.comp_id] using hle L 0
+  by_cases hn : Nonempty n
+  · by_cases hL : Nonempty {L : Submodule E (n → E) // V.gram.IsLagrangian L}
+    · obtain ⟨L₀⟩ := hL
+      set P := L₀.property.chosenSplitting V.isHermitian_gram V.isUnit_gram
+      have hcard : 2 * Fintype.card (Fin (Module.finrank E L₀.val)) < Fintype.card n' := by
+        simpa [P.card_eq] using hm hn
+      obtain ⟨c, hc, hle⟩ :=
+        P.exists_summable_norm_zeroTerm_comp_normalizedTorus_le T W hθ h₄ h₇ hcard
+      refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun L ↦ ?_)
+        (NNReal.summable_coe.2 hc)
+      simpa only [CompleteSplitting.normalizedTorus_zero, ContinuousLinearMap.one_def,
+        ContinuousLinearMap.comp_id] using hle L 0
+    · have : IsEmpty {L : Submodule E (n → E) // V.gram.IsLagrangian L} := not_nonempty_iff.1 hL
+      exact Summable.of_finite
+  · have : IsEmpty n := not_nonempty_iff.1 hn
+    exact Summable.of_finite
 
-end Matrix.CompleteSplitting
+end TauCeti.FramedHermitianSpace
 
