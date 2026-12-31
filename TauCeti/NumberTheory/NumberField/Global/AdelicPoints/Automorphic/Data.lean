@@ -137,6 +137,16 @@ theorem height_mul_le : d.height (g * h) ≤ d.height g * d.height h := by
   rw [height, map_mul]
   exact AdelicPoints.height_mul_le d.embedding.coord _ _
 
+/-- The height of the infinite component of a point is at most the height of the point. -/
+theorem height_mk_one_le (x : ∀ w, InfiniteLocalPoints K H w) (u : FiniteAdelicPoints (𝓞 K) K H) :
+    d.height (x, 1) ≤ d.height (x, u) := by
+  refine AdelicPoints.height_le_of_finiteProjection_eq_one _
+    (WithConv.ofConv_injective (AlgHom.ext fun a ↦ funext fun w ↦ ?_)) (by simp)
+  have h (u) : ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (x, u) a).1 w = x w a := by
+    rw [← infinitePlaceProjection_apply_apply,
+      infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
+  rw [infiniteProjection_apply_apply, infiniteProjection_apply_apply, h, h]
+
 /-- The height of the data as a height on the topological group `∏_w G(K_w) × G(𝔸_{K,f})`. -/
 def groupHeight :
     GroupHeight ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) where
@@ -149,16 +159,6 @@ def groupHeight :
 @[simp]
 theorem coe_groupHeight : ⇑d.groupHeight = d.height :=
   (rfl)
-
-/-- The height of the infinite component of a point is at most the height of the point. -/
-theorem height_mk_one_le (x : ∀ w, InfiniteLocalPoints K H w) (u : FiniteAdelicPoints (𝓞 K) K H) :
-    d.height (x, 1) ≤ d.height (x, u) := by
-  refine AdelicPoints.height_le_of_finiteProjection_eq_one _
-    (WithConv.ofConv_injective (AlgHom.ext fun a ↦ funext fun w ↦ ?_)) (by simp)
-  have h (u) : ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (x, u) a).1 w = x w a := by
-    rw [← infinitePlaceProjection_apply_apply,
-      infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
-  rw [infiniteProjection_apply_apply, infiniteProjection_apply_apply, h, h]
 
 /-- The height from any other matrix embedding is bounded by a polynomial in the first. -/
 theorem hasModerateGrowth_height (d' : AutomorphicData K H) :

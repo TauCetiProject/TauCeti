@@ -149,8 +149,7 @@ theorem exists_isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom
   obtain ⟨c, hc⟩ :=
     exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add hΦ hΦs h ξ η
   exact ⟨c, _, isLeftLinear_mixedRestrictionIsoOfLieEq_operSpecialLinear_hom h he hf <|
-    (derivationLieAlgebra.baseChange_lie S _ _).symm.trans
-      (derivationLieAlgebra.baseChange_eq_add_innerDerivation S hc)⟩
+    derivationLieAlgebra.lie_baseChange_eq_add_innerDerivation S hc⟩
 
 end SpecialLinear
 
