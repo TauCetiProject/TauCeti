@@ -115,7 +115,7 @@ theorem range_absoluteGaloisGroupExtend_eq_stabilizer [FiniteDimensional K L] :
 variable {K L} in
 /-- **Representatives of the cosets of `G_L` in `G_K` move `σ` to the distinct embeddings of `L`**
 in the algebraic closure of `K`. -/
-theorem bijective_leftTransversalRep_smul [FiniteDimensional K L]
+theorem _root_.AlgHom.bijective_leftTransversalRep_smul [FiniteDimensional K L]
     {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
     (s : U.LeftTransversal) :
     Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦ U.leftTransversalRep s t •
@@ -129,9 +129,9 @@ theorem bijective_leftTransversalRep_smul [FiniteDimensional K L]
 variable {K L} in
 /-- **Representatives of the cosets of `G_L` in `G_K` move the structure map of the algebraic
 closure of `L` to the distinct embeddings of `L` over `K`**, if the algebraic closures are
-identified through `σ`. This is `bijective_leftTransversalRep_smul`, read on the algebraic closure
-of `L`. -/
-theorem bijective_autCongr_leftTransversalRep_smul [FiniteDimensional K L]
+identified through `σ`. This is `AlgHom.bijective_leftTransversalRep_smul`, read on the algebraic
+closure of `L`. -/
+theorem _root_.AlgHom.bijective_autCongr_leftTransversalRep_smul [FiniteDimensional K L]
     {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
     (s : U.LeftTransversal) :
     Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦
@@ -140,7 +140,7 @@ theorem bijective_autCongr_leftTransversalRep_smul [FiniteDimensional K L]
           IsScalarTower.toAlgHom K L (AlgebraicClosure L) := by
   convert ((AlgEquiv.refl (R := K) (A₁ := L)).arrowCongr
     (algebraicClosureAlgEquivOfEmbedding K L σ).symm).bijective.comp
-      (bijective_leftTransversalRep_smul σ hU s) using 2 with t
+      (σ.bijective_leftTransversalRep_smul hU s) using 2 with t
   rw [Function.comp_apply, smul_algHom_def]
   ext x
   simp

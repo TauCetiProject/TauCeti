@@ -273,6 +273,7 @@ theorem includeFactor_piCoordinateRingIso_hom (k : κ) :
         (piCoordinateRingIso R e).hom =
       (coordinateMap R (FGCommGrpCat.ofHom
         ((e : (∀ k, G k) →* G').comp (MonoidHom.mulSingle (fun k ↦ G k) k)) : G k ⟶ G')).hom :=
+  -- `coordinateMap` is by definition the map of group algebras, see `toBialgHom_coordinateMap`
   includeFactor_piMonoidAlgebraIso_hom R e k
 
 /-- The product isomorphism sends the monomial of a character `χ` of the factor `k` to the monomial

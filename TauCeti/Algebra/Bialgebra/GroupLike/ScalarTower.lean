@@ -25,7 +25,7 @@ particular an automorphism of `K` fixing `L` fixes all characters over `K`
 (`GroupLike.smul_eq_self_of_span_eq_top`).
 
 An isomorphism of scalar rings over `k` identifies the characters without any splitting assumption
-(`TauCeti.groupLikeScalarCongr`).
+(`AlgEquiv.groupLikeScalarCongr`).
 
 The construction uses `groupLikeBaseChangeEquiv` and `baseChangeTowerBialgEquiv`.
 -/
@@ -90,7 +90,7 @@ theorem span_groupLike_eq_top_of_scalarTower
 
 /-- Extending the coefficients of a character from `L` to `K` and back to `L` does not change it, if
 the composite of the structure maps `L → K → L` is the identity. -/
-private theorem groupLikeScalarTowerHom_comp_eq_id [Algebra K L] [IsScalarTower k K L]
+theorem groupLikeScalarTowerHom_comp_eq_id [Algebra K L] [IsScalarTower k K L]
     (h : ∀ a : L, algebraMap K L (algebraMap L K a) = a) :
     (groupLikeScalarTowerHom (k := k) (L := K) (K := L) (A := A)).comp
       (groupLikeScalarTowerHom (L := L)) = MonoidHom.id _ :=
@@ -109,7 +109,7 @@ variable {k L K A : Type*} [CommSemiring k] [CommSemiring L]
 
 /-- **Characters over isomorphic scalar rings.** An isomorphism `e : L ≃ₐ[k] K` identifies the
 characters over `L` with the characters over `K`, without a splitting assumption. -/
-noncomputable def groupLikeScalarCongr :
+noncomputable def _root_.AlgEquiv.groupLikeScalarCongr :
     _root_.GroupLike L (L ⊗[k] A) ≃* _root_.GroupLike K (K ⊗[k] A) :=
   letI : Algebra L K := e.toRingEquiv.toRingHom.toAlgebra
   letI : Algebra K L := e.symm.toRingEquiv.toRingHom.toAlgebra
@@ -122,14 +122,14 @@ noncomputable def groupLikeScalarCongr :
 /-- The inverse comparison of characters over isomorphic scalar rings is the comparison for
 `e.symm`. -/
 @[simp]
-theorem groupLikeScalarCongr_symm :
-    (groupLikeScalarCongr (A := A) e).symm = groupLikeScalarCongr e.symm := (rfl)
+theorem _root_.AlgEquiv.groupLikeScalarCongr_symm :
+    (e.groupLikeScalarCongr (A := A)).symm = e.symm.groupLikeScalarCongr := (rfl)
 
 /-- The comparison of characters over isomorphic scalar rings applies `e` to the scalars. -/
 @[simp]
-theorem val_groupLikeScalarCongr
+theorem _root_.AlgEquiv.val_groupLikeScalarCongr
     (x : _root_.GroupLike L (L ⊗[k] A)) :
-    (groupLikeScalarCongr e x).val =
+    (e.groupLikeScalarCongr x).val =
       Algebra.TensorProduct.map e.toAlgHom (AlgHom.id k A) x.val := by
   let _ : Algebra L K := e.toRingEquiv.toRingHom.toAlgebra
   have : IsScalarTower k L K := .of_algebraMap_eq fun x ↦ (e.commutes x).symm
@@ -137,11 +137,11 @@ theorem val_groupLikeScalarCongr
 
 /-- The comparison of characters over isomorphic scalar rings intertwines an automorphism of `L`
 with its conjugate by `e`. -/
-theorem groupLikeScalarCongr_smul
+theorem _root_.AlgEquiv.groupLikeScalarCongr_smul
     (σ : L ≃ₐ[k] L) (x : _root_.GroupLike L (L ⊗[k] A)) :
-    groupLikeScalarCongr e (σ • x) = e.autCongr σ • groupLikeScalarCongr e x := by
+    e.groupLikeScalarCongr (σ • x) = e.autCongr σ • e.groupLikeScalarCongr x := by
   apply _root_.GroupLike.val_injective
-  simp only [ScalarAut.val_smul, val_groupLikeScalarCongr]
+  simp only [ScalarAut.val_smul, AlgEquiv.val_groupLikeScalarCongr]
   induction x.val using TensorProduct.inductionOn with
   | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
   | tmul a b => simp [ScalarAut.smul_tmul]
