@@ -31,8 +31,9 @@ mass is the excess of the larger one.
 * `MeasureTheory.norm_integral_sub_integral_le_of_le`: for finite measures `μ ≤ ν`, the integrals of
   a function bounded by `C` differ by at most `C` times the mass of `ν` not carried by `μ`;
 * `MeasureTheory.norm_integral_sub_integral_le_mul_tvDist`: the total variation bound above;
-* `MeasureTheory.tendsto_integral_of_tendsto_tvDist`: convergence in total variation implies
-  convergence of the integrals of a bounded function;
+* `MeasureTheory.tendsto_integral_of_tendsto_tvDist`: if finite measures converge in total variation
+  to a finite measure, then the integrals of `f` converge to its integral against the limit, for `f`
+  a.e. strongly measurable, with a common a.e. norm bound, for these measures and for the limit;
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two`: for measures of the same finite
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
@@ -101,9 +102,11 @@ theorem norm_integral_sub_integral_le_mul_tvDist [IsFiniteMeasure μ] [IsFiniteM
     _ ≤ C * (μ.real sᶜ - ν.real sᶜ) + C * (ν.real s - μ.real s) := add_le_add h₂ h₁
     _ = C * (ν.real s - μ.real s + (μ.real sᶜ - ν.real sᶜ)) := by ring
 
-/-- If finite measures `ρ i` converge to a finite measure `μ` in total variation, then the integrals
-against `ρ i` of a function bounded in norm by `C` almost everywhere for all these measures converge
-to its integral against `μ`. -/
+/-- **Convergence in total variation implies convergence of integrals.** Let finite measures `ρ i`
+converge to a finite measure `μ` in total variation, and let `f` be a function which is a.e.
+strongly measurable for every `ρ i` and for `μ`, and bounded in norm by the same constant `C` almost
+everywhere for each of these measures. Then the integrals of `f` against `ρ i` converge to its
+integral against `μ`. -/
 theorem tendsto_integral_of_tendsto_tvDist {ι : Type*} {l : Filter ι} {ρ : ι → Measure α}
     [IsFiniteMeasure μ] [∀ i, IsFiniteMeasure (ρ i)] (hfρ : ∀ i, AEStronglyMeasurable f (ρ i))
     (hfμ : AEStronglyMeasurable f μ) (hCρ : ∀ i, ∀ᵐ x ∂(ρ i), ‖f x‖ ≤ C)

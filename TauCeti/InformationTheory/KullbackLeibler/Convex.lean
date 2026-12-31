@@ -266,9 +266,9 @@ theorem klDiv_smul_add_smul_lt (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
   rw [← Measure.withDensity_rnDeriv_eq μ ρ hμac, ← Measure.withDensity_rnDeriv_eq ν ρ hνac,
     withDensity_congr_ae hdens]
 
-/-- **Uniqueness of minimizers of relative entropy.** If the relative entropies of `μ` and `ν` with
-respect to `ρ` are at most a finite number `m`, and that of some mixture of `μ` and `ν` with
-positive weights is at least `m`, then `μ = ν`. -/
+/-- **Uniqueness of minimizers of relative entropy.** Let `μ`, `ν` and `ρ` be finite measures. If
+the relative entropies of `μ` and `ν` with respect to `ρ` are at most a finite number `m`, and that
+of some mixture of `μ` and `ν` with positive weights of sum `1` is at least `m`, then `μ = ν`. -/
 theorem eq_of_klDiv_le_of_le_klDiv_smul_add_smul (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     {m : ℝ≥0∞} (hm : m ≠ ∞) (hμ : klDiv μ ρ ≤ m) (hν : klDiv ν ρ ≤ m)
     (hmix : m ≤ klDiv (a • μ + b • ν) ρ) : μ = ν := by
@@ -434,9 +434,10 @@ theorem mul_lintegral_enorm_sub_add_two_mul_klDiv_le (t : ℝ≥0) :
       (ν.rnDeriv ρ x).toReal_nonneg t
 
 /-- **Near-minimizers of relative entropy have close densities.** Suppose that the relative
-entropies of `μ` and `ν` with respect to `ρ` exceed a finite number `m` by at most `t ^ 2`, and that
-the relative entropy of their midpoint is at least `m - c * t ^ 2`. Then the densities of `μ` and
-`ν` with respect to `ρ` are within `t * (μ univ + ν univ + 2 + 2 * c)` of each other in `L¹(ρ)`. -/
+entropies of finite measures `μ` and `ν` with respect to a finite measure `ρ` exceed a finite
+number `m` by at most `t ^ 2`, and that the relative entropy of their midpoint is at least
+`m - c * t ^ 2`. Then the densities of `μ` and `ν` with respect to `ρ` are within
+`t * (μ univ + ν univ + 2 + 2 * c)` of each other in `L¹(ρ)`. -/
 theorem lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le {m : ℝ≥0∞} (hm : m ≠ ∞) {t c : ℝ≥0}
     (hμ : klDiv μ ρ ≤ m + t ^ 2) (hν : klDiv ν ρ ≤ m + t ^ 2)
     (hmid : m ≤ klDiv ((2⁻¹ : ℝ≥0) • μ + (2⁻¹ : ℝ≥0) • ν) ρ + c * t ^ 2) :
