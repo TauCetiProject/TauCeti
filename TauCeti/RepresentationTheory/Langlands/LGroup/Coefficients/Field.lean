@@ -110,8 +110,7 @@ theorem MonoidHom.exists_finiteDimensional_range_le_range_mapValue {W : Type*} [
       obtain ⟨M, hE, hF⟩ := AlgHom.directed_range_mapValue_intermediateField k H K L E F
       exact ⟨M, fun γ hγ ↦ hS.2 (hE (hS.1 hγ)), fun γ hγ ↦ hS.2 (hF (hS.1 hγ))⟩)
     (Set.eq_univ_iff_forall.2 fun γ ↦ by
-      obtain ⟨E, hE, h⟩ :=
-        AlgHom.exists_finiteDimensional_mem_range_mapValue (K := K) (φ γ).left
+      obtain ⟨E, hE, h⟩ := AlgHom.exists_finiteDimensional_mem_range_mapValue K (φ γ).left
       exact Set.mem_iUnion.2 ⟨⟨E, hE⟩, hS.2 h⟩)
   refine ⟨E.val, E.property, ?_⟩
   rintro _ ⟨γ, rfl⟩

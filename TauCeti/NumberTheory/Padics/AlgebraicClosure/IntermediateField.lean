@@ -132,7 +132,7 @@ countably many intermediate fields of `PadicAlgCl p / K` that are finite over `K
 theorem countable_setOf_finiteDimensional_of_isScalarTower (p : ℕ) [Fact p.Prime] (K : Type*)
     [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] :
     {E : IntermediateField K (PadicAlgCl p) | FiniteDimensional K E}.Countable :=
-  IntermediateField.countable_setOf_finiteDimensional_of_isScalarTower
+  IntermediateField.countable_setOf_finiteDimensional_of_isScalarTower K
     (countable_setOf_finiteDimensional p)
 
 end TauCeti.PadicAlgCl

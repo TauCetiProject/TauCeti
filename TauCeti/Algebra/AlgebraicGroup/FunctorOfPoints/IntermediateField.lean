@@ -63,6 +63,7 @@ theorem directed_range_mapValue_intermediateField :
   ⟨⟨E.val ⊔ E'.val, inferInstance⟩, range_mapValue_intermediateField_mono le_sup_left,
     range_mapValue_intermediateField_mono le_sup_right⟩
 
+variable (K) in
 /-- If `L / K` is algebraic, then every point of an affine group of finite type with values in `L`
 has values in an intermediate field that is finite over `K`. -/
 theorem exists_finiteDimensional_mem_range_mapValue [Algebra.IsAlgebraic K L]

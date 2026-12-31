@@ -50,6 +50,7 @@ theorem exists_finiteDimensional_val_comp_eq {ι : Type*} [Finite ι] (x : ι �
   ⟨adjoin F (Set.range x), finiteDimensional_adjoin (by rintro _ ⟨i, rfl⟩; exact hx i),
     fun i ↦ ⟨x i, subset_adjoin F _ ⟨i, rfl⟩⟩, rfl⟩
 
+variable (E) in
 /-- Let `F → E → L` be a tower of fields with `L / F` algebraic. If there are countably many
 intermediate fields of `L / F` that are finite over `F`, then there are countably many intermediate
 fields of `L / E` that are finite over `E`. The extension `E / F` need not be finite. -/
