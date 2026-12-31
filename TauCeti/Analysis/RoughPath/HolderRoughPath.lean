@@ -10,9 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -47,6 +47,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   `α ≥ 0`, is bounded there by `‖f 0‖ + |C| T ^ α`.
 * `TauCeti.canonicalLift_add_adjacent`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
+* `LipschitzOnWith.norm_canonicalLift_le`, `TauCeti.holder_bounds_canonicalLift`: quadratic
+  and Hölder bounds for Lipschitz drivers.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
@@ -67,7 +69,7 @@ public section
 noncomputable section
 
 open Filter Set Topology intervalIntegral
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -501,44 +503,57 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
   · exact (continuous_transpose2.comp hc |>.congr fun r ↦ transpose2_outer _ _).intervalIntegrable
       _ _
 
-/-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
-path on `[0, T]`, for every `α ≤ 1`. -/
-theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : ContDiff ℝ 1 X) :
-    IsHolderRoughPath α T X (canonicalLift X) ∧ IsWeaklyGeometric T X (canonicalLift X) := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (hX.continuous_deriv le_rfl).continuousOn (s := Icc (0 : ℝ) T)
-  have hM0 : ∀ s ∈ Icc 0 T, 0 ≤ M := fun s hs ↦ (norm_nonneg _).trans (hM s hs)
-  -- The mean value bound `‖X t - X s‖ ≤ M |t - s|` on `[0, T]`.
-  have hmv : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ M * |t - s| := fun s hs t ht ↦
-    (convex_Icc 0 T).norm_image_sub_le_of_norm_deriv_le
-      (fun r _ ↦ hX.differentiable one_ne_zero r) hM hs ht
+/-- A Lipschitz bound between the endpoints gives a quadratic bound on the canonical lift,
+in either orientation. Only interior points matter for the derivative in the integral. -/
+theorem _root_.LipschitzOnWith.norm_canonicalLift_le {s t : ℝ} {M : ℝ≥0}
+    (hX : LipschitzOnWith M X (uIcc s t)) :
+    ‖canonicalLift X s t‖ ≤ (M * |t - s|) ^ 2 := by
+  rw [sq, ← mul_assoc]
+  refine norm_integral_le_of_norm_le_const_ae ?_
+  filter_upwards [MeasureTheory.volume.ae_ne (s ⊔ t)] with r hne hr
+  have hr' := uIoc_subset_uIcc hr
+  have hder := norm_deriv_le_of_lipschitzOn (Icc_mem_nhds hr.1 (hr.2.lt_of_ne hne)) hX
+  rw [norm_outer]
+  refine mul_le_mul ?_ hder (norm_nonneg _) (by positivity)
+  exact (hX.norm_sub_le hr' left_mem_uIcc).trans
+    (mul_le_mul_of_nonneg_left (abs_sub_left_of_mem_uIcc hr') M.coe_nonneg)
+
+/-- Both levels of the canonical lift of a Lipschitz path satisfy the Hölder estimates
+of a rough path for every exponent at most one. -/
+theorem holder_bounds_canonicalLift {α T : ℝ} {M : ℝ≥0} (hα1 : α ≤ 1)
+    (hX : LipschitzOnWith M X (Icc 0 T)) :
+    (∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) ∧
+    (∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖canonicalLift X s t‖ ≤ C * |t - s| ^ (2 * α)) := by
   have hpow : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∀ γ β : ℝ, β ≤ γ → 0 < γ →
       |t - s| ^ γ ≤ T ^ (γ - β) * |t - s| ^ β := fun s hs t ht γ β hβ hγ ↦
     Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
       (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2) hβ hγ
-  refine ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add_adjacent hX s u t,
-    ⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩, ⟨M * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩,
-    fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
-  · calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hmv s hs t ht
+  refine ⟨⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩,
+    ⟨(M : ℝ) * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩
+  · calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hX.norm_sub_le ht hs
       _ ≤ M * (T ^ (1 - α) * |t - s| ^ α) := by
         gcongr
-        · exact hM0 s hs
         · exact hpow s hs t ht 1 α hα1 one_pos
       _ = _ := by ring
-  · have hint : ‖canonicalLift X s t‖ ≤ M * |t - s| * M * |t - s| := by
-      refine norm_integral_le_of_norm_le_const fun r hr ↦ ?_
-      have hr' : r ∈ Icc 0 T := Set.uIcc_subset_Icc hs ht (Set.uIoc_subset_uIcc hr)
-      rw [norm_outer]
-      refine mul_le_mul ((hmv s hs r hr').trans (mul_le_mul_of_nonneg_left
-        (abs_sub_left_of_mem_uIcc (Set.uIoc_subset_uIcc hr)) (hM0 s hs))) (hM r hr')
-        (norm_nonneg _) (mul_nonneg (hM0 s hs) (abs_nonneg _))
-    calc ‖canonicalLift X s t‖ ≤ M * M * |t - s| ^ (2 : ℝ) := by
-          rw [Real.rpow_two]; nlinarith [hint]
-      _ ≤ M * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
+  · have hint := (hX.mono (uIcc_subset_Icc hs ht)).norm_canonicalLift_le
+    calc ‖canonicalLift X s t‖ ≤ (M : ℝ) * M * |t - s| ^ (2 : ℝ) := by
+          rw [Real.rpow_two, ← sq (M : ℝ), ← mul_pow]
+          exact hint
+      _ ≤ (M : ℝ) * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
         gcongr
-        · exact mul_nonneg (hM0 s hs) (hM0 s hs)
         · exact hpow s hs t ht 2 (2 * α) (by linarith) two_pos
       _ = _ := by ring
+
+/-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
+path on `[0, T]`, for every `α ≤ 1`. -/
+theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : ContDiff ℝ 1 X) :
+    IsHolderRoughPath α T X (canonicalLift X) ∧ IsWeaklyGeometric T X (canonicalLift X) := by
+  obtain ⟨_, hLip⟩ := (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc
+    (fun r _ ↦ (hX.differentiable one_ne_zero r).hasDerivAt.hasDerivWithinAt)
+    (hX.continuous_deriv le_rfl).continuousOn
+  obtain ⟨h₁, h₂⟩ := holder_bounds_canonicalLift hα1 hLip
+  exact ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add_adjacent hX s u t, h₁, h₂⟩,
+    fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
 
 end CanonicalLift
 
