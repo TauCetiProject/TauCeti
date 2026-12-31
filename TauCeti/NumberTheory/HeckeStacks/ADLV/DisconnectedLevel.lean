@@ -75,7 +75,8 @@ local Shimura varieties.
 * `TauCeti.ADLV.isPretransitive_iff_subsingleton_levelClass`: the action on the locus is
   transitive exactly when there is at most one class.
 * `TauCeti.ADLV.map_orbitEquivLevelClass_mk`: the bijection is natural for homomorphisms
-  of groups that respect the endomorphisms, the levels and the elements `b`.
+  of groups that respect the endomorphisms, the levels and the twisted conjugacy classes of the
+  elements `b`.
 * `TauCeti.ADLV.LevelRepresentatives.exists_level_eq_conj_smul`: the levels are independent of the
   choices up to conjugation in the `σ`-centralizer of `b`.
 * `TauCeti.ADLV.isHomeomorph_orbitRelQuotientStabilizerMap_iff`: the quotient of `X` by one level is
@@ -116,9 +117,9 @@ theorem map_mk_eq_of_coe_eq (ht : (t : H) = g⁻¹ * b * σ g) :
 
 /-! ### Orbits on the locus without modification -/
 
-/-- The isomorphism `MonoidHom.stabilizerTwistedConjActionEquiv`, with the inner automorphism written
-with `MulEquiv.toMonoidHom`, as in `MulActionHom.fixedPointsFiberEquiv`: the action on the fixed
-points is found only for this form of the group. -/
+/-- The isomorphism `MonoidHom.stabilizerTwistedConjActionEquiv`, with the inner automorphism
+written with `MulEquiv.toMonoidHom`, as in `MulActionHom.fixedPointsFiberEquiv`: the action on the
+fixed points is found only for this form of the group. -/
 private def stabilizerEquivFixedSubgroup (σ : H →* H) (b : H) :
     @stabilizer H H _ σ.twistedConjAction b ≃*
       fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) :=
@@ -208,23 +209,27 @@ theorem subsingleton_levelClass_of_surjOn
     isPretransitive_affineDeligneLusztigSubMulAction
       (fun _ ↦ exists_twistedConjugate_eq_one_of_surjOn hLang) b
 
-/-- **Naturality.** Let `f : H → H'` be a homomorphism that intertwines `σ` with `σ'`, maps `b` to
-`b'` and restricts to `f' : I → I'`. Then `f'` sends the class of the point `gI` to the class of the
-point `f(g)I'`. For `f = id` this is the change of level from `I` to a larger subgroup `I'`. -/
+/-- **Naturality**, together with the change of `b` in its class. Let `f : H → H'` be a
+homomorphism that intertwines `σ` with `σ'` and restricts to `f' : I → I'`, and let
+`b' = z * f b * (σ' z)⁻¹`. Then `f'` sends the class of the point `gI` for `b` to the class of the
+point `z * f(g)I'` for `b'`. For `f = id` and `z = 1` this is the change of level from `I` to a
+larger subgroup `I'`. For `f = id` and `I' = I` it is the change of `b` to a `σ`-conjugate. -/
 theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {I' : Subgroup H'}
     {τ' : I' →* I'} (hτ' : I'.subtype.comp τ' = σ'.comp I'.subtype) {f : H →* H'}
     (hf : f.comp σ = σ'.comp f) {f' : I →* I'} (hf' : I'.subtype.comp f' = f.comp I.subtype)
-    {b' : H'} (hb : f b = b') {p : affineDeligneLusztigSubMulAction σ I b 1}
+    {b' z : H'} (hb : z * f b * (σ' z)⁻¹ = b') {p : affineDeligneLusztigSubMulAction σ I b 1}
     {p' : affineDeligneLusztigSubMulAction σ' I' b' 1}
-    (h : I'.quotientMapₑ f (Subgroup.le_comap_of_subtype_comp_eq hf') p = p') :
+    (h : z • I'.quotientMapₑ f (Subgroup.le_comap_of_subtype_comp_eq hf') p = p') :
     TwistedConjClasses.map f' (Subgroup.comp_eq_comp_of_subtype_comp_eq hf hτ hτ' hf' hf')
         (orbitEquivLevelClass hτ b (Quotient.mk'' p)).val =
       (orbitEquivLevelClass hτ' b' (Quotient.mk'' p')).val := by
   obtain ⟨g, t, hp, ht⟩ := exists_rep_affineDeligneLusztigSubMulAction_one p
-  have hp' : (p' : H' ⧸ I') = f g := by rw [← h, hp, Subgroup.quotientMapₑ_mk]
+  have hp' : (p' : H' ⧸ I') = (z * f g : H') := by
+    rw [← h, hp, Subgroup.quotientMapₑ_mk, MulAction.Quotient.smul_mk, smul_eq_mul]
   have hft : (f' t : H') = f t := by simpa using DFunLike.congr_fun hf' t
-  have ht' : (f' t : H') = (f g)⁻¹ * b' * σ' (f g) := by
-    rw [hft, ht, ← twistedConjugate_apply, map_twistedConjugate f hf, twistedConjugate_apply, hb]
+  have ht' : (f' t : H') = (z * f g)⁻¹ * b' * σ' (z * f g) := by
+    rw [hft, ht, ← hb, ← twistedConjugate_apply, ← twistedConjugate_apply,
+      map_twistedConjugate f hf, twistedConjugate_mul_left]
   rw [orbitEquivLevelClass_mk hτ hp ht, orbitEquivLevelClass_mk hτ' hp' ht',
     TwistedConjClasses.map_mk]
 
