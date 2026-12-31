@@ -51,6 +51,7 @@ matroids is loopless. The direct sum can be computed one summand at a time, and 
   splitting off one summand.
 * `Matroid.apply_disjointSigma_eq_prod`: an invariant that is multiplicative over direct sums of two
   matroids is multiplicative over finite direct sums.
+* `Matroid.freeOn_union`: the free matroid on a disjoint union is a direct sum of free matroids.
 * `Matroid.freeOn_insert`: adding an element to the ground set of a free matroid adds a free summand
   on that element.
 * `Matroid.eRk_disjointSigma`, `Matroid.eRank_disjointSigma`: ranks add in the direct sum of
@@ -243,11 +244,17 @@ instance disjointSum_loopless [M.Loopless] [N.Loopless] : (M.disjointSum N h).Lo
     N.subsingleton_indep (subsingleton_singleton.anti inter_subset_left) inter_subset_right,
     singleton_subset_iff.2 he⟩
 
+/-- The free matroid on the union of two disjoint sets `A` and `B` is the direct sum of the free
+matroids on `A` and on `B`. -/
+lemma freeOn_union {A B : Set α} (h : Disjoint A B) :
+    freeOn (A ∪ B) = (freeOn A).disjointSum (freeOn B) (by simpa using h) :=
+  ext_indep (by simp) fun I _ ↦ by simp
+
 /-- The free matroid on `insert e E`, for `e ∉ E`, is the direct sum of the free matroids on `{e}`
 and on `E`. -/
 lemma freeOn_insert {e : α} {E : Set α} (he : e ∉ E) :
     freeOn (insert e E) = (freeOn {e}).disjointSum (freeOn E) (by simpa using he) :=
-  ext_indep (by simp) fun I _ ↦ by simp
+  freeOn_union (disjoint_singleton_left.2 he)
 
 end disjointSum
 

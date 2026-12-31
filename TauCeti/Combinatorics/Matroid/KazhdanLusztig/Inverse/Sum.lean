@@ -8,12 +8,10 @@ module
 public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.Reciprocity
 public import TauCeti.Combinatorics.Matroid.Sum
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Restriction
-import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Combinatorics.Matroid.Flat.Sum
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.ConstantTerm
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Sum
 import TauCeti.Combinatorics.Matroid.Loop
-import TauCeti.Order.Interval.Set.Prod
 
 /-!
 # Inverse Kazhdan–Lusztig polynomials of direct sums and of free matroids
@@ -30,8 +28,8 @@ with loops: the inverse polynomial is defined from the lattice of flats of any f
 
 The lattice of flats of `M ⊕ N` is the product of those of `M` and `N`
 (`Matroid.Flat.sumOrderIso`). By multiplicativity of `P`
-(`Matroid.kazhdanLusztigPolynomial_eq_mul_of_orderIso`), the sign-twisted Kazhdan–Lusztig function
-of `M ⊕ N` is the product of those of `M` and `N`, so its inverse is the product of their inverses.
+(`Matroid.kazhdanLusztigIncidence_sum_apply`), the sign-twisted Kazhdan–Lusztig function of `M ⊕ N`
+is the product of those of `M` and `N`, so its inverse is the product of their inverses.
 
 ## Main results
 
@@ -63,23 +61,6 @@ namespace Matroid
 
 variable {α β : Type*}
 
-/-- The Kazhdan–Lusztig function of the lattice of flats of `M.sum N` is the product of those of `M`
-and `N`, evaluated at the components of the flats. -/
-private theorem kazhdanLusztigIncidence_sum_apply (M : Matroid α) (N : Matroid β) [M.Finite]
-    [N.Finite] {F G : (M.sum N).Flat} (hFG : F ≤ G) :
-    (M.sum N).kazhdanLusztigIncidence F G =
-      M.kazhdanLusztigIncidence (Flat.sumOrderIso M N F).1 (Flat.sumOrderIso M N G).1 *
-        N.kazhdanLusztigIncidence (Flat.sumOrderIso M N F).2 (Flat.sumOrderIso M N G).2 := by
-  have h := (Flat.sumOrderIso M N).monotone hFG
-  have := Flat.restrict_contract_loopless F G
-  have := Flat.restrict_contract_loopless (Flat.sumOrderIso M N F).1 (Flat.sumOrderIso M N G).1
-  have := Flat.restrict_contract_loopless (Flat.sumOrderIso M N F).2 (Flat.sumOrderIso M N G).2
-  rw [kazhdanLusztigIncidence_apply_of_le hFG, kazhdanLusztigIncidence_apply_of_le h.1,
-    kazhdanLusztigIncidence_apply_of_le h.2]
-  exact kazhdanLusztigPolynomial_eq_mul_of_orderIso <| (Flat.iccOrderIso hFG).symm.trans <|
-    ((Flat.sumOrderIso M N).Icc F G).trans <| (Prod.iccOrderIso _ _).trans <|
-      (Flat.iccOrderIso h.1).prodCongr (Flat.iccOrderIso h.2)
-
 /-- **The inverse Kazhdan–Lusztig polynomial is multiplicative over direct sums**: for finite
 matroids `M` and `N`, the inverse polynomial of `M.sum N` is the product of those of `M` and `N`.
 The matroids may have loops. -/
@@ -98,7 +79,7 @@ theorem inverseKazhdanLusztigPolynomial_sum (M : Matroid α) (N : Matroid β) [M
       (incidenceSignTwist (grade ℕ) N.kazhdanLusztigIncidence))
     (g' := M.inverseKazhdanLusztigIncidence.prod N.inverseKazhdanLusztigIncidence)
     inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence ?_
-    fun F G hFG ↦ ?_).trans ?_
+    fun F G _ ↦ ?_).trans ?_
   · rw [IncidenceAlgebra.prod_mul_prod,
       incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
       incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
@@ -111,7 +92,7 @@ theorem inverseKazhdanLusztigPolynomial_sum (M : Matroid α) (N : Matroid β) [M
     have he (F : Set.Icc (⊥ : (M.sum N).Flat) ⊤) :
         ((Flat.sumOrderIso M N).Icc ⊥ ⊤ F : M.Flat × N.Flat) = Flat.sumOrderIso M N F := rfl
     simp only [he, IncidenceAlgebra.prod_apply, incidenceSignTwist_apply, hgrade,
-      kazhdanLusztigIncidence_sum_apply M N hFG]
+      kazhdanLusztigIncidence_sum_apply]
     ring
   · rw [hbot, htop, IncidenceAlgebra.prod_apply]
     simp only [Prod.fst_bot, Prod.snd_bot, Prod.fst_top, Prod.snd_top]

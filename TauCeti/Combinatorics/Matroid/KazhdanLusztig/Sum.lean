@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Matroid.Flat.Sum
 public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Existence
+public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Incidence
 public import TauCeti.Combinatorics.Matroid.Sum
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Sum
-import TauCeti.Combinatorics.Matroid.Flat.Sum
+import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.ConstantCoeff
 import TauCeti.Combinatorics.Matroid.Loop
+import TauCeti.Order.Interval.Set.Prod
 
 /-!
 # Kazhdan–Lusztig polynomials of direct sums and of free matroids
@@ -31,6 +34,8 @@ of matroids of rank one, so its polynomial is `1`
 * `Matroid.kazhdanLusztigPolynomial_sum`: `P_{M ⊕ N} = P_M P_N`.
 * `Matroid.kazhdanLusztigPolynomial_eq_mul_of_orderIso`: the same for any matroid whose lattice of
   flats is isomorphic to the product of those of `M` and `N`.
+* `Matroid.kazhdanLusztigIncidence_sum_apply`: the Kazhdan–Lusztig function of the lattice of flats
+  of `M ⊕ N` is the product of those of `M` and `N`.
 * `Matroid.kazhdanLusztigPolynomial_disjointSum`, `Matroid.kazhdanLusztigPolynomial_disjointSigma`:
   direct sums of matroids on one type with disjoint ground sets.
 * `Matroid.kazhdanLusztigPolynomial_freeOn`: the polynomial of a free matroid is `1`.
@@ -140,6 +145,27 @@ theorem kazhdanLusztigPolynomial_eq_mul_of_orderIso {γ : Type*} {S : Matroid γ
     S.kazhdanLusztigPolynomial = M.kazhdanLusztigPolynomial * N.kazhdanLusztigPolynomial := by
   rw [kazhdanLusztigPolynomial_eq_of_orderIso (e.trans (Flat.sumOrderIso M N).symm),
     kazhdanLusztigPolynomial_sum]
+
+/-- The Kazhdan–Lusztig function of the lattice of flats of `M.sum N` is the product of those of `M`
+and `N`, evaluated at the components of the flats. The matroids may have loops. -/
+theorem kazhdanLusztigIncidence_sum_apply (M : Matroid α) (N : Matroid β) [M.Finite] [N.Finite]
+    (F G : (M.sum N).Flat) :
+    (M.sum N).kazhdanLusztigIncidence F G =
+      M.kazhdanLusztigIncidence (Flat.sumOrderIso M N F).1 (Flat.sumOrderIso M N G).1 *
+        N.kazhdanLusztigIncidence (Flat.sumOrderIso M N F).2 (Flat.sumOrderIso M N G).2 := by
+  by_cases hFG : F ≤ G
+  · have h := (Flat.sumOrderIso M N).monotone hFG
+    have := Flat.restrict_contract_loopless F G
+    have := Flat.restrict_contract_loopless (Flat.sumOrderIso M N F).1 (Flat.sumOrderIso M N G).1
+    have := Flat.restrict_contract_loopless (Flat.sumOrderIso M N F).2 (Flat.sumOrderIso M N G).2
+    rw [kazhdanLusztigIncidence_apply_of_le hFG, kazhdanLusztigIncidence_apply_of_le h.1,
+      kazhdanLusztigIncidence_apply_of_le h.2]
+    exact kazhdanLusztigPolynomial_eq_mul_of_orderIso <| (Flat.iccOrderIso hFG).symm.trans <|
+      ((Flat.sumOrderIso M N).Icc F G).trans <| (Prod.iccOrderIso _ _).trans <|
+        (Flat.iccOrderIso h.1).prodCongr (Flat.iccOrderIso h.2)
+  · have h := mt (Flat.sumOrderIso M N).le_iff_le.1 hFG
+    rw [IncidenceAlgebra.apply_eq_zero_of_not_le hFG, ← IncidenceAlgebra.prod_apply,
+      IncidenceAlgebra.apply_eq_zero_of_not_le h]
 
 /-- The Kazhdan–Lusztig polynomial of the direct sum of two finite loopless matroids with disjoint
 ground sets is the product of their Kazhdan–Lusztig polynomials. -/
