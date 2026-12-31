@@ -115,12 +115,12 @@ theorem minorSpan_eq_span_zpow_of_forall_perfectField {A : Type u} [CommRing A] 
   have hu : Localization.awayNatCastMap p (WittVector.map φ)
       ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)) =
         ((hK.unit ^ m : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) := by
-    rw [← Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ hK, ← map_zpow,
-      Units.coe_map, MonoidHom.coe_ofClass]
+    rw [← Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ hK, ← map_zpow]
+    exact (Units.coe_map _ _).symm
   have hp : ((hK.unit ^ (m + 1) : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) =
       (p : 𝕎 K) •
         ((hK.unit ^ m : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) := by
     rw [add_comm, _root_.zpow_add, zpow_one, Units.val_mul, IsUnit.unit_spec, Algebra.smul_def]
-  rw [Localization.awayNatCastMap_smul, hy, hu, hp, pow_one, mul_comm, mul_smul]
+  rw [Localization.awayNatCastMap_smul, hy, hu, hp, pow_one, smul_smul, mul_comm y]
 
 end TauCeti.AffineGrassmannian

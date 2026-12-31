@@ -347,8 +347,13 @@ theorem exists_ideal_awayNatCastMap_mem_span_zpow_iff (d : Localization.Away (p 
       ← (FaithfulSMul.algebraMap_injective (𝕎 A') _).val_inv_zpow_mul_algebraMap_mem_range_iff
         hξ.unit_spec.symm, RingHom.mem_range]
     refine exists_congr fun r ↦ ?_
-    rw [← hx', Units.eq_inv_mul_iff_mul_eq, _root_.zpow_add, Units.val_mul, mul_right_comm,
-      Units.mul_left_inj, Algebra.smul_def, mul_comm]
+    have hr : ((hξ.unit ^ (m + k) : (Localization.Away (p : 𝕎 A'))ˣ) :
+        Localization.Away (p : 𝕎 A')) * algebraMap _ _ r =
+          r • ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) : Localization.Away (p : 𝕎 A')) *
+            (hξ.unit ^ (k : ℤ) : (Localization.Away (p : 𝕎 A'))ˣ) := by
+      rw [_root_.zpow_add, Units.val_mul, Algebra.smul_def]
+      ring
+    rw [← hx', Units.eq_inv_mul_iff_mul_eq, hr, Units.mul_left_inj]
   · exact ⟨by rintro h _ ⟨i, hi, rfl⟩; exact h i hi, fun h i hi ↦ h ⟨i, hi, rfl⟩⟩
 
 end Divisibility
@@ -472,9 +477,8 @@ theorem isUnit_of_forall_awayAddVal_eq {S : Type u} [CommRing S]
       awayAddVal p K (algebraMap _ _ (WittVector.map φ y)) = (n + N : ℤ) := by
     rw [← Localization.awayNatCastMap_algebraMap, ← hy]
     simp [AddValuation.map_mul, AddValuation.map_pow, hx φ]
-  obtain ⟨P, hP⟩ := Ideal.exists_maximal S
   obtain ⟨M, hM⟩ : ∃ M : ℕ, n + N = M := by
-    obtain ⟨K, _, _, _, φ, -⟩ := P.exists_ringHom_perfectField_ker_eq hp
+    obtain ⟨K, _, _, _, ⟨φ⟩⟩ := exists_ringHom_perfectField hp
     have := integers_awayAddVal.zero_le_map_algebraMap (WittVector.map φ y)
     rw [hK] at this
     exact Int.eq_ofNat_of_zero_le (by exact_mod_cast this)
