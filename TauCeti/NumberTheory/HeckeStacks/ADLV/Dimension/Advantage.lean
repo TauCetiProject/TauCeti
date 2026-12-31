@@ -76,7 +76,7 @@ open Equiv Matrix RootPairing RootPairing.Base SemidirectProduct TauCeti.AffineG
 
 namespace TauCeti.ADLV
 
-universe u
+universe w u
 
 variable {n : ℕ} [DecidableEq (diagonalRootDatum.{0} (n + 1)).rationalRootSystem.Component]
 
@@ -119,24 +119,24 @@ it implies that `X_w(b)` is nonempty if `X_v(b)` is nonempty
 (`TauCeti.ADLV.hasDimensionAdvantage_iff_forall_ne_bot`). -/
 def HasDimensionAdvantage : Prop :=
   ∀ b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k)),
-    2 * dimension (wittIwahoriLocus.{u} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
-      2 * dimension (wittIwahoriLocus.{u} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ)
+    2 * dimension (wittIwahoriLocus.{w} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
+      2 * dimension (wittIwahoriLocus.{w} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ)
 
 /-- Unfolding `TauCeti.ADLV.HasDimensionAdvantage`. -/
-theorem hasDimensionAdvantage_iff : HasDimensionAdvantage p r k w v ↔
+theorem hasDimensionAdvantage_iff : HasDimensionAdvantage.{w} p r k w v ↔
     ∀ b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k)),
-      2 * dimension (wittIwahoriLocus.{u} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
-        2 * dimension (wittIwahoriLocus.{u} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) :=
+      2 * dimension (wittIwahoriLocus.{w} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
+        2 * dimension (wittIwahoriLocus.{w} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) :=
   Iff.rfl
 
 /-- **Dimension advantage in terms of natural numbers**: `w ⇒ v` if and only if for every `b` and
 every natural number `d ≤ dim X_v(b)` there is a natural number `d' ≤ dim X_w(b)` with
 `2 d + ℓ(w) + ℓ(η(w)) ≤ 2 d' + ℓ(v) + ℓ(η(v))`. -/
 theorem hasDimensionAdvantage_iff_forall_exists_natCast_le :
-    HasDimensionAdvantage p r k w v ↔
+    HasDimensionAdvantage.{w} p r k w v ↔
       ∀ (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) (d : ℕ),
-        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b v).toFunctor →
-          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b w).toFunctor ∧
+        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b v).toFunctor →
+          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ∧
             2 * d + (ℓ(w) + ℓη(w)) ≤ 2 * d' + (ℓ(v) + ℓη(v)) :=
   forall_congr' fun _ ↦ ENat.WithBot.natCast_mul_add_natCast_le_iff two_ne_zero
 
@@ -145,17 +145,17 @@ theorem hasDimensionAdvantage_iff_forall_exists_natCast_le :
 `2 dim X_v(b) + ℓ(w) + ℓ(η(w)) ≤ 2 dim X_w(b) + ℓ(v) + ℓ(η(v))`. There is no condition on `X_w(b)`
 if `X_v(b)` is empty. -/
 theorem hasDimensionAdvantage_iff_forall_ne_bot :
-    HasDimensionAdvantage p r k w v ↔
+    HasDimensionAdvantage.{w} p r k w v ↔
       ∀ b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k)),
-        dimension (wittIwahoriLocus.{u} r b v).toFunctor ≠ ⊥ →
-          dimension (wittIwahoriLocus.{u} r b w).toFunctor ≠ ⊥ ∧
-            2 * dimension (wittIwahoriLocus.{u} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
-              2 * dimension (wittIwahoriLocus.{u} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) := by
+        dimension (wittIwahoriLocus.{w} r b v).toFunctor ≠ ⊥ →
+          dimension (wittIwahoriLocus.{w} r b w).toFunctor ≠ ⊥ ∧
+            2 * dimension (wittIwahoriLocus.{w} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) ≤
+              2 * dimension (wittIwahoriLocus.{w} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) := by
   refine ⟨fun h b hv ↦ ⟨fun hw ↦ ?_, h b⟩, fun h b ↦ ?_⟩
   · have hb := h b
     rw [hw, WithBot.mul_bot two_ne_zero, WithBot.bot_add, le_bot_iff, WithBot.add_eq_bot] at hb
     simp [WithBot.mul_eq_bot_iff, hv] at hb
-  · by_cases hv : dimension (wittIwahoriLocus.{u} r b v).toFunctor = ⊥
+  · by_cases hv : dimension (wittIwahoriLocus.{w} r b v).toFunctor = ⊥
     · rw [hv, WithBot.mul_bot two_ne_zero, WithBot.bot_add]
       exact bot_le
     · exact (h b hv).2
@@ -164,10 +164,10 @@ theorem hasDimensionAdvantage_iff_forall_ne_bot :
 `b` and every natural number `d ≤ dim X_v(b)` there is a natural number `d' ≤ dim X_w(b)` with
 `(ℓ(w) + ℓ(η(w)) - ℓ(v) - ℓ(η(v))) / 2 ≤ d' - d`. -/
 theorem hasDimensionAdvantage_iff_forall_exists_div_two_le_sub :
-    HasDimensionAdvantage p r k w v ↔
+    HasDimensionAdvantage.{w} p r k w v ↔
       ∀ (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) (d : ℕ),
-        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b v).toFunctor →
-          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b w).toFunctor ∧
+        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b v).toFunctor →
+          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ∧
             (ℓ(w) + ℓη(w) - ℓ(v) - ℓη(v) : ℚ) / 2 ≤ d' - d := by
   rw [hasDimensionAdvantage_iff_forall_exists_natCast_le]
   refine forall₃_congr fun _ d _ ↦ exists_congr fun d' ↦ and_congr_right fun _ ↦ ?_
@@ -184,10 +184,10 @@ not matter, because the difference of the virtual dimensions does not depend on 
 theorem hasDimensionAdvantage_iff_forall_exists_sub_virtualDimension_le
     (x : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k)) →
       (𝒫).extendedAffineWeylGroup) :
-    HasDimensionAdvantage p r k w v ↔
+    HasDimensionAdvantage.{w} p r k w v ↔
       ∀ (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) (d : ℕ),
-        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b v).toFunctor →
-          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b w).toFunctor ∧
+        (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b v).toFunctor →
+          ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ∧
             d - (Δ).virtualDimension 1 (ℰ v) (x b) ≤
               d' - (Δ).virtualDimension 1 (ℰ w) (x b) := by
   rw [hasDimensionAdvantage_iff_forall_exists_div_two_le_sub]
@@ -199,13 +199,13 @@ namespace HasDimensionAdvantage
 
 /-- Every element has advantage over itself, whether or not the loci are empty. -/
 @[refl]
-protected theorem refl (w : 𝒲) : HasDimensionAdvantage p r k w w :=
+protected theorem refl (w : 𝒲) : HasDimensionAdvantage.{w} p r k w w :=
   fun _ ↦ le_rfl
 
 /-- Dimension advantage is transitive. -/
 @[trans]
-protected theorem trans (hwv : HasDimensionAdvantage p r k w v)
-    (hvz : HasDimensionAdvantage p r k v z) : HasDimensionAdvantage p r k w z := by
+protected theorem trans (hwv : HasDimensionAdvantage.{w} p r k w v)
+    (hvz : HasDimensionAdvantage.{w} p r k v z) : HasDimensionAdvantage.{w} p r k w z := by
   rw [hasDimensionAdvantage_iff_forall_exists_natCast_le] at hwv hvz ⊢
   intro b d hd
   obtain ⟨d₁, hd₁, h₁⟩ := hvz b d hd
@@ -214,34 +214,34 @@ protected theorem trans (hwv : HasDimensionAdvantage p r k w v)
 
 /-- **Dimension advantage is a preorder.** It is not antisymmetric in general: different elements
 can have advantage over each other (`TauCeti.ADLV.hasDimensionAdvantage_inr_mul_inl_mul_inr`). -/
-instance : IsPreorder 𝒲 (HasDimensionAdvantage p r k) where
+instance : IsPreorder 𝒲 (HasDimensionAdvantage.{w} p r k) where
   refl := .refl
   trans _ _ _ := .trans
 
 /-- If `w ⇒ v` and `X_w(b)` is empty, then `X_v(b)` is empty. -/
-theorem dimension_eq_bot (h : HasDimensionAdvantage p r k w v)
+theorem dimension_eq_bot (h : HasDimensionAdvantage.{w} p r k w v)
     {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))}
-    (hw : dimension (wittIwahoriLocus.{u} r b w).toFunctor = ⊥) :
-    dimension (wittIwahoriLocus.{u} r b v).toFunctor = ⊥ := by
+    (hw : dimension (wittIwahoriLocus.{w} r b w).toFunctor = ⊥) :
+    dimension (wittIwahoriLocus.{w} r b v).toFunctor = ⊥ := by
   by_contra hv
   exact (hasDimensionAdvantage_iff_forall_ne_bot.1 h b hv).1 hw
 
 /-- **Mutual dimension advantage**: if `w ⇒ v` and `v ⇒ w`, then `X_w(b)` and `X_v(b)` have the same
 dimension for every `b`, up to the shift by half the difference of `ℓ(w) + ℓ(η(w))` and
 `ℓ(v) + ℓ(η(v))`. -/
-theorem two_mul_dimension_add_eq (hwv : HasDimensionAdvantage p r k w v)
-    (hvw : HasDimensionAdvantage p r k v w)
+theorem two_mul_dimension_add_eq (hwv : HasDimensionAdvantage.{w} p r k w v)
+    (hvw : HasDimensionAdvantage.{w} p r k v w)
     (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) :
-    2 * dimension (wittIwahoriLocus.{u} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) =
-      2 * dimension (wittIwahoriLocus.{u} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) :=
+    2 * dimension (wittIwahoriLocus.{w} r b w).toFunctor + (ℓ(v) + ℓη(v) : ℕ) =
+      2 * dimension (wittIwahoriLocus.{w} r b v).toFunctor + (ℓ(w) + ℓη(w) : ℕ) :=
   (hvw b).antisymm (hwv b)
 
 /-- If `w ⇒ v` and `v ⇒ w`, then `X_w(b)` is empty exactly when `X_v(b)` is empty. -/
-theorem dimension_eq_bot_iff (hwv : HasDimensionAdvantage p r k w v)
-    (hvw : HasDimensionAdvantage p r k v w)
+theorem dimension_eq_bot_iff (hwv : HasDimensionAdvantage.{w} p r k w v)
+    (hvw : HasDimensionAdvantage.{w} p r k v w)
     {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))} :
-    dimension (wittIwahoriLocus.{u} r b w).toFunctor = ⊥ ↔
-      dimension (wittIwahoriLocus.{u} r b v).toFunctor = ⊥ :=
+    dimension (wittIwahoriLocus.{w} r b w).toFunctor = ⊥ ↔
+      dimension (wittIwahoriLocus.{w} r b v).toFunctor = ⊥ :=
   ⟨hwv.dimension_eq_bot, hvw.dimension_eq_bot⟩
 
 end HasDimensionAdvantage
@@ -252,9 +252,9 @@ end HasDimensionAdvantage
 `w ⇒ v`. -/
 theorem hasDimensionAdvantage_of_dimension_le
     (hdim : ∀ b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k)),
-      dimension (wittIwahoriLocus.{u} r b v).toFunctor ≤
-        dimension (wittIwahoriLocus.{u} r b w).toFunctor)
-    (hle : ℓ(w) + ℓη(w) ≤ ℓ(v) + ℓη(v)) : HasDimensionAdvantage p r k w v := fun b ↦ by
+      dimension (wittIwahoriLocus.{w} r b v).toFunctor ≤
+        dimension (wittIwahoriLocus.{w} r b w).toFunctor)
+    (hle : ℓ(w) + ℓη(w) ≤ ℓ(v) + ℓη(v)) : HasDimensionAdvantage.{w} p r k w v := fun b ↦ by
   have := hdim b
   gcongr
 
@@ -264,7 +264,7 @@ all of them preserve it. If `ℓ(η(w)) ≤ ℓ(η(v))`, then `w ⇒ v`. -/
 theorem hasDimensionAdvantage_of_twistedReduces
     (h : (MonoidHom.id _).TwistedReduces (fun w ↦ ℓ(w))
       (affineSimpleReflection n) w v)
-    (hη : ℓη(w) ≤ ℓη(v)) : HasDimensionAdvantage p r k w v := by
+    (hη : ℓη(w) ≤ ℓη(v)) : HasDimensionAdvantage.{w} p r k w v := by
   refine hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦ ?_
   obtain ⟨d', hd', hle⟩ :=
     exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces.{0} h hd
@@ -280,7 +280,7 @@ local notation "s" => affineSimpleReflection n t
 /-- **Advantage over `s w`**: if `ℓ(s w s) < ℓ(w)` for a simple reflection `s` of the affine Weyl
 group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
 theorem hasDimensionAdvantage_affineSimpleReflection_mul_right (hw : ℓ(s * w * s) < ℓ(w))
-    (hη : ℓη(w) ≤ ℓη(s * w) + 1) : HasDimensionAdvantage p r k w (s * w) := by
+    (hη : ℓη(w) ≤ ℓη(s * w) + 1) : HasDimensionAdvantage.{w} p r k w (s * w) := by
   have hn : n ≠ 0 := by
     rintro rfl
     simp at hw
@@ -292,7 +292,7 @@ theorem hasDimensionAdvantage_affineSimpleReflection_mul_right (hw : ℓ(s * w *
 group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
 theorem hasDimensionAdvantage_affineSimpleReflection_mul_mul_affineSimpleReflection_right
     (hw : ℓ(s * w * s) ≤ ℓ(w)) (hη : ℓη(w) ≤ ℓη(s * w * s)) :
-    HasDimensionAdvantage p r k w (s * w * s) :=
+    HasDimensionAdvantage.{w} p r k w (s * w * s) :=
   hasDimensionAdvantage_of_twistedReduces ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
     (affineSimpleReflection_mul_self t) hw) hη
 
@@ -318,8 +318,8 @@ vector `a` and permutations `x` and `y` such that no inversion of `y⁻¹` is or
 `ℓ(y x) + ℓ(y) = ℓ(x)`. The last condition holds for every `y` if `x` is the longest permutation. -/
 theorem dimension_wittIwahoriLocus_inr_mul_inl_mul_inr
     (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) :
-    dimension (wittIwahoriLocus.{u} r b (inr x * inl a * inr y)).toFunctor =
-      dimension (wittIwahoriLocus.{u} r b (inr (y * x) * inl a)).toFunctor := by
+    dimension (wittIwahoriLocus.{w} r b (inr x * inl a * inr y)).toFunctor =
+      dimension (wittIwahoriLocus.{w} r b (inr (y * x) * inl a)).toFunctor := by
   classical
   have h₁ :=
     iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
@@ -335,8 +335,8 @@ theorem dimension_wittIwahoriLocus_inr_mul_inl_mul_inr
 permutations `x` and `y` such that no inversion of `y⁻¹` is orthogonal to `a` and
 `ℓ(y x) + ℓ(y) = ℓ(x)`. Both elements have the finite factor `y x`. -/
 theorem hasDimensionAdvantage_inr_mul_inl_mul_inr :
-    HasDimensionAdvantage p r k (inr x * inl a * inr y) (inr (y * x) * inl a) ∧
-      HasDimensionAdvantage p r k (inr (y * x) * inl a) (inr x * inl a * inr y) := by
+    HasDimensionAdvantage.{w} p r k (inr x * inl a * inr y) (inr (y * x) * inl a) ∧
+      HasDimensionAdvantage.{w} p r k (inr (y * x) * inl a) (inr x * inl a * inr y) := by
   have hdim := dimension_wittIwahoriLocus_inr_mul_inl_mul_inr (p := p) (r := r) (k := k)
     (x := x) ha hy hxy
   have h₁ :=
@@ -347,7 +347,8 @@ theorem hasDimensionAdvantage_inr_mul_inl_mul_inr :
     ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr.{0}
       ha x hy
   have h₄ :=
-    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha
+      (y * x) 1
   exact ⟨hasDimensionAdvantage_of_dimension_le (fun b ↦ (hdim b).ge) (by omega),
     hasDimensionAdvantage_of_dimension_le (fun b ↦ (hdim b).le) (by omega)⟩
 
@@ -358,7 +359,7 @@ end Rotation
 `s x t_a ⇒ x t_a`. -/
 theorem hasDimensionAdvantage_inr_swap_mul_mul_inl {j : Fin n} (hj : a j.castSucc ≠ a j.succ)
     {x : Perm (Fin (n + 1))} (hx : len (swap j.castSucc j.succ * x) = len x + 1) :
-    HasDimensionAdvantage p r k (inr (swap j.castSucc j.succ * x) * inl a) (inr x * inl a) := by
+    HasDimensionAdvantage.{w} p r k (inr (swap j.castSucc j.succ * x) * inl a) (inr x * inl a) := by
   have hmul : inr (swap j.castSucc j.succ) * (inr (swap j.castSucc j.succ * x) * inl a) =
       (inr x * inl a : 𝒲) := by
     rw [← mul_assoc, ← map_mul, swap_mul_self_mul]
@@ -390,11 +391,11 @@ transpositions of adjacent indices `j` and `j + 1` with `a j ≠ a (j + 1)`. If
 theorem hasDimensionAdvantage_inr_mul_mul_inl {u x : Perm (Fin (n + 1))}
     (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ})
     (hux : len (u * x) = len u + len x) :
-    HasDimensionAdvantage p r k (inr (u * x) * inl a) (inr x * inl a) := by
+    HasDimensionAdvantage.{w} p r k (inr (u * x) * inl a) (inr x * inl a) := by
   obtain ⟨l, hl, hlJ, rfl⟩ := (permCoxeterSystem _).exists_isReduced_wordProd_eq_of_mem_parabolic hu
   clear hu
   induction l with
-  | nil => simpa using HasDimensionAdvantage.refl _
+  | nil => simpa using HasDimensionAdvantage.refl.{w} _
   | cons j l ih =>
     obtain ⟨hj, hlJ⟩ := List.forall_mem_cons.1 hlJ
     have hl' : (permCoxeterSystem (n + 1)).IsReduced l := hl.drop 1
@@ -419,8 +420,8 @@ theorem dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl
     (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ})
     (hux : len (u * x) = len u + len x)
     (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) :
-    dimension (wittIwahoriLocus.{u} r b (inr x * inl a)).toFunctor + len u ≤
-      dimension (wittIwahoriLocus.{u} r b (inr (u * x) * inl a)).toFunctor := by
+    dimension (wittIwahoriLocus.{w} r b (inr x * inl a)).toFunctor + len u ≤
+      dimension (wittIwahoriLocus.{w} r b (inr (u * x) * inl a)).toFunctor := by
   classical
   have h := hasDimensionAdvantage_iff_forall_exists_natCast_le.1
     (hasDimensionAdvantage_inr_mul_mul_inl (p := p) (r := r) (k := k) ha hu hux) b
@@ -443,11 +444,11 @@ If `a` is strictly decreasing, `u` is an arbitrary permutation. -/
 theorem length_le_dimension_wittIwahoriLocus_inr_mul_inl {u : Perm (Fin (n + 1))}
     (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ})
     {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))}
-    (K : Type u) [Field K] [Algebra k K] [CharP K p]
+    (K : Type w) [Field K] [Algebra k K] [CharP K p]
     (hb : MonoidHom.TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) =
       .mk _ (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
         (S := Localization.Away (p : WittVector p K)) (p : WittVector p K)).unit (.inl a))) :
-    (len u : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b (inr u * inl a)).toFunctor := by
+    (len u : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b (inr u * inl a)).toFunctor := by
   have h := dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl (r := r) ha (x := 1)
     hu (by simp) b
   rw [mul_one, map_one, one_mul] at h

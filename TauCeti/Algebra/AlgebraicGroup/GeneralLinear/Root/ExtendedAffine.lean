@@ -61,7 +61,7 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the minimality of `t_λ y` in its coset under the finite Weyl group
   (`isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_inr_iff`), and the finite
-  factor `y x` of `x t_λ y`
+  factor `σ⁻¹(y) x` of `x t_λ y`
   (`finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr`), if `λ` is
   decreasing and no inversion of `y⁻¹` is orthogonal to `λ`;
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
@@ -554,21 +554,24 @@ theorem isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_i
     fun h p hp ↦ h _ _ hp.1 hp.2⟩
 
 omit [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component] in
-/-- **The finite factor of `x t_a y`** is `y x`, for a decreasing vector `a` and permutations `x`
-and `y` such that no inversion of `y⁻¹` is orthogonal to `a`. -/
+/-- **The finite factor of `x t_a y`** is `σ⁻¹(y) x`, for every automorphism `σ` of the based root
+datum, a decreasing vector `a` and permutations `x` and `y` such that no inversion of `y⁻¹` is
+orthogonal to `a`. -/
 theorem finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr
-    (ha : Antitone a) {y : Perm (Fin (n + 1))} (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j)
-    (x : Perm (Fin (n + 1))) :
-    (diagonalRootBase.{u} n).finiteFactor 1
+    (σ : (diagonalRootBase.{u} n).basedAut) (ha : Antitone a) {y : Perm (Fin (n + 1))}
+    (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) (x : Perm (Fin (n + 1))) :
+    (diagonalRootBase.{u} n).finiteFactor σ
         (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr x * .inl a * .inr y)) =
-      (diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
-        (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr (y * x))) := by
+      (diagonalRootBase n).conjWeylGroup σ⁻¹
+          ((diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
+            (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr y))) *
+        (diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
+          (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr x)) := by
   classical
   have h :=
     isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_inr_iff.{u}.2 ⟨ha, hy⟩
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_inr] at h
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr, h.finiteFactor_eq]
-  simp only [map_mul, inv_one, map_one, MulAut.one_apply]
 
 open RootPairing.Base in
 /-- **The length of `x t_λ`** for a decreasing vector `λ` and a permutation `x` is
