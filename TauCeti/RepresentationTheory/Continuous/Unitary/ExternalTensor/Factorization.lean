@@ -85,8 +85,8 @@ theorem exists_linearIsometry_externalTensorCompletion
   have hev (A : σ →ⁱL π.restrict (.inl G H)) : ev A = A u := by simp [ev]
   have hinner (A B : σ →ⁱL π.restrict (.inl G H)) (w w' : W) :
       ⟪A w, B w'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪A u, B u⟫_ℂ := by
-    simpa only [huu, one_mul, mul_comm ⟪u, u⟫_ℂ, mul_one, mul_comm ⟪A u, B u⟫_ℂ] using
-      hirr.inner_apply_apply_mul_inner hσ hτ A B w w' u u
+    obtain ⟨c, hc⟩ := hirr.exists_inner_apply_apply_eq_mul hσ hτ A B
+    rw [hc, hc, huu, mul_one, mul_comm]
   have hinj : Function.Injective ev := fun A B h ↦
     hirr.eq_of_apply_eq hu0 (by rwa [hev, hev] at h)
   let E := LinearEquiv.ofInjective ev hinj

@@ -155,15 +155,12 @@ theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompleti
         (hπ.externalTensorCompletion (isUnitary_trivial (𝕜 := ℂ) (G := H) (V := W))) (g, 1) u
   -- Contracting `T` against some vector `w` of `ρ` gives a nonzero intertwining map `σ → π`.
   obtain ⟨w, hw⟩ :
-      ∃ w, ((π.externalTensorInl ρ w).adjoint hπ hr).comp T ≠ 0 := by
+      ∃ w, ((π.externalTensorCompletionInl ρ w).adjoint hπ hr).comp T ≠ 0 := by
     by_contra! h
     refine hT (DFunLike.ext _ _ fun x ↦ eq_zero_of_forall_inner_coe_tmul fun v w ↦ ?_)
-    have hx : (π.externalTensorInl ρ w).adjoint hπ hr (T x) = 0 := by
+    have hx : (π.externalTensorCompletionInl ρ w).adjoint hπ hr (T x) = 0 := by
       simpa using DFunLike.congr_fun (h w) x
-    rw [← externalTensorInl_apply π ρ w v,
-      ← ContIntertwiningMap.toContinuousLinearMap_apply,
-      ← ContinuousLinearMap.adjoint_inner_right, ← ContIntertwiningMap.adjoint_apply _ hπ hr, hx,
-      inner_zero_right]
+    simpa [ContinuousLinearMap.adjoint_inner_right] using congr(⟪v, $hx⟫_ℂ)
   obtain ⟨S, hS, hSc, hσS⟩ := hirrσ.exists_unitarilyEquivalent_subrepresentation hσ hπ hw
   -- Its image is a nonzero closed invariant subspace of `π`, hence everything.
   have := hirrσ.nontrivial
@@ -218,9 +215,9 @@ theorem unitarilyEquivalent_externalTensorCompletion_iff
   have hxy : ((x ⊗ₜ[ℂ] y : X ⊗[ℂ] Y) : Completion (X ⊗[ℂ] Y)) ≠ 0 := by
     simp [← norm_ne_zero_iff, hx, hy]
   refine ⟨hirrσ.unitarilyEquivalent_of_externalTensorCompletion_inl hσ hirrπ hπ
-      (T := E₁.toContIntertwiningMap.comp (σ.externalTensorInl τ y)) fun h0 ↦ hxy ?_,
+      (T := E₁.toContIntertwiningMap.comp (σ.externalTensorCompletionInl τ y)) fun h0 ↦ hxy ?_,
     hirrτ.unitarilyEquivalent_of_externalTensorCompletion_inr hτ hirrρ hρ
-      (T := E₂.toContIntertwiningMap.comp (σ.externalTensorInr τ x)) fun h0 ↦ hxy ?_⟩
+      (T := E₂.toContIntertwiningMap.comp (σ.externalTensorCompletionInr τ x)) fun h0 ↦ hxy ?_⟩
   · exact E₁.injective (by simpa using DFunLike.congr_fun h0 x)
   · exact E₂.injective (by simpa using DFunLike.congr_fun h0 y)
 

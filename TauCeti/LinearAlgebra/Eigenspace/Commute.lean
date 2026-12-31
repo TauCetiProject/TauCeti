@@ -179,12 +179,15 @@ theorem HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute {K V : Type*} [Fie
   -- intersection of `E` with the eigenspace of `f`. The general theorem on joint eigenvectors in
   -- `JointEigenvector/Exists.lean` cannot be used, because that file imports this one indirectly.
   have : Nontrivial ((f * g).eigenspace γ) := Submodule.nontrivial_iff_ne_bot.mpr hγ
-  obtain ⟨α, hα⟩ := exists_eigenvalue
-    (f.restrict (mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1))
+  have hfE : ∀ x ∈ (f * g).eigenspace γ, f x ∈ (f * g).eigenspace γ :=
+    mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1
+  obtain ⟨α, hα⟩ := exists_eigenvalue (f.restrict hfE)
   obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
+  have hfv : f v = α • (v : V) := by
+    rw [← Submodule.coe_smul, ← hv.apply_eq_smul, LinearMap.coe_restrict_apply]
   let F := (f * g).eigenspace γ ⊓ f.eigenspace α
   have : Nontrivial F := (Submodule.nontrivial_iff_ne_bot).2 <| (Submodule.ne_bot_iff _).2
-    ⟨v, ⟨v.property, mem_eigenspace_iff.mpr (congrArg Subtype.val hv.apply_eq_smul)⟩,
+    ⟨v, ⟨v.property, mem_eigenspace_iff.mpr hfv⟩,
       fun h0 ↦ hv.2 (Subtype.ext h0)⟩
   have : FiniteDimensional K F := Submodule.finiteDimensional_inf_left _ _
   have hgF : ∀ x ∈ F, g x ∈ F := fun x hx ↦
@@ -193,7 +196,8 @@ theorem HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute {K V : Type*} [Fie
   obtain ⟨β, hβ⟩ := exists_eigenvalue (g.restrict hgF)
   obtain ⟨w, hw⟩ := hβ.exists_hasEigenvector
   have hw0 : (w : V) ≠ 0 := fun h0 ↦ hw.2 (Subtype.ext h0)
-  have hgw : g w = β • (w : V) := congrArg Subtype.val hw.apply_eq_smul
+  have hgw : g w = β • (w : V) := by
+    rw [← Submodule.coe_smul, ← hw.apply_eq_smul, LinearMap.coe_restrict_apply]
   have hwfg : (w : V) ∈ f.eigenspace α ⊓ g.eigenspace β :=
     ⟨w.property.2, mem_eigenspace_iff.mpr hgw⟩
   exact ⟨α, β, smul_left_injective K hw0 <|

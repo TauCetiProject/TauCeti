@@ -46,7 +46,7 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_iff_adjoin_range_eq_top`: a unitary
   representation on a nonzero Hilbert space is irreducible exactly when it generates the von Neumann
   algebra of all bounded operators.
-* `ContRepresentation.IsTopologicallyIrreducible.inner_apply_apply_mul_inner`: for bounded
+* `ContRepresentation.IsTopologicallyIrreducible.exists_inner_apply_apply_eq_mul`: for bounded
   intertwining maps `A`, `B` from an irreducible unitary representation to a unitary one,
   `⟪A v, B w⟫` is a constant multiple of `⟪v, w⟫`.
 * `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_evalLinearMap`: the values `A u` of
@@ -132,19 +132,17 @@ theorem exists_apply_adjoint_eq_smul (hirr : π.IsTopologicallyIrreducible) (hσ
 /-- **Intertwining maps out of an irreducible representation have proportional inner products.** For
 bounded intertwining maps `A`, `B` from a topologically irreducible unitary representation `π` to a
 unitary representation, `⟪A v, B w⟫ = c ⟪v, w⟫` with a constant `c` that does not depend on `v` and
-`w`. Here `c` is eliminated by comparing two pairs of vectors. -/
-theorem inner_apply_apply_mul_inner (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
-    (hσ : σ.IsUnitary) (A B : ContIntertwiningMap π σ) (v w x y : H) :
-    ⟪A v, B w⟫_ℂ * ⟪x, y⟫_ℂ = ⟪A x, B y⟫_ℂ * ⟪v, w⟫_ℂ := by
+`w`. -/
+theorem exists_inner_apply_apply_eq_mul (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσ : σ.IsUnitary) (A B : ContIntertwiningMap π σ) :
+    ∃ c : ℂ, ∀ v w, ⟪A v, B w⟫_ℂ = c * ⟪v, w⟫_ℂ := by
   obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hπ
     (T := ((A.adjoint hπ hσ).comp B).toContinuousLinearMap)
     fun g ↦ (((A.adjoint hπ hσ).comp B).isIntertwining' g).symm
-  have h (v w : H) : ⟪A v, B w⟫_ℂ = c * ⟪v, w⟫_ℂ := by
-    have hw : A.adjoint hπ hσ (B w) = c • w := by simpa using congr($hc w)
-    rw [← inner_smul_right, ← hw, ContIntertwiningMap.adjoint_apply]
-    exact (A.toContinuousLinearMap.adjoint_inner_right v (B w)).symm
-  rw [h, h]
-  ring
+  refine ⟨c, fun v w ↦ ?_⟩
+  have hw : A.adjoint hπ hσ (B w) = c • w := by simpa using congr($hc w)
+  rw [← inner_smul_right, ← hw, ContIntertwiningMap.adjoint_apply,
+    ContinuousLinearMap.adjoint_inner_right, ContIntertwiningMap.toContinuousLinearMap_apply]
 
 /-- For `π` an irreducible unitary representation and `u` a vector of `π`, the values `A u` of the
 bounded intertwining maps `A` from `π` to a unitary representation `σ` form a closed subspace. -/
@@ -164,14 +162,19 @@ theorem isClosed_range_evalLinearMap (hirr : π.IsTopologicallyIrreducible) (hπ
   let ev : S →L[ℂ] W := ContinuousLinearMap.apply ℂ W u ∘L S.subtypeL
   have hev (A : S) : ev A = A.val u := by simp [ev]
   have hbound (A : S) : ‖A‖ ≤ ‖u‖₊⁻¹ * ‖ev A‖ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-    have h := congrArg (‖·‖) (hirr.inner_apply_apply_mul_inner hπ hσ (e A) (e A) w w u u)
-    simp only [he, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm,
-      ← mul_pow] at h
-    have h' : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ :=
-      (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 h
-    rw [hev, NNReal.coe_inv, coe_nnNorm, mul_assoc, le_inv_mul_iff₀' (norm_pos_iff.2 hu), ← h']
-    exact le_rfl
+    rw [← Submodule.norm_coe]
+    refine ContinuousLinearMap.opNorm_le_bound A.val (by positivity) fun w ↦ ?_
+    obtain ⟨c, hc⟩ := hirr.exists_inner_apply_apply_eq_mul hπ hσ (e A) (e A)
+    have hn (w : H) : ‖A.val w‖ ^ 2 = ‖c‖ * ‖w‖ ^ 2 := by
+      simpa [he, inner_self_eq_norm_sq_to_K] using congrArg (‖·‖) (hc w w)
+    have h : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ := by
+      refine (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+      rw [mul_pow, mul_pow, hn, hn]
+      ring
+    have hu' : 0 < ‖u‖ := norm_pos_iff.2 hu
+    simp only [hev, NNReal.coe_inv, coe_nnNorm]
+    field_simp
+    linarith
   convert (ev.antilipschitz_of_bound hbound).isClosed_range ev.uniformContinuous
   rw [LinearMap.coe_range, ← e.surjective.range_comp]
   exact congrArg Set.range (funext fun A ↦ by simp [hev, he])

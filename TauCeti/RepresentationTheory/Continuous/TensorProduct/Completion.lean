@@ -53,9 +53,9 @@ index (`ContIntertwiningMap.equivariantIndex`) in the representation ring of `G 
   completed tensor product.
 * `ContIntertwiningMap.externalTensorCompletion`: the tensor product `A ⊗ B` of two intertwining
   maps, an intertwining map of the external tensor products.
-* `ContRepresentation.externalTensorInl`, `ContRepresentation.externalTensorInr`: the
-  intertwining maps `v ↦ v ⊗ w` and `w ↦ v ⊗ w` from each factor into the restriction of `π ⊠̂ ρ`
-  to that factor.
+* `ContRepresentation.externalTensorCompletionInl`,
+  `ContRepresentation.externalTensorCompletionInr`: the intertwining maps
+  `v ↦ v ⊗ w` and `w ↦ v ⊗ w` from each factor into the restriction of `π ⊠̂ ρ` to that factor.
 * `ContIntertwiningMap.externalProductBlockCompletion`: the external product block of two
   intertwining maps between unitary representations, as an intertwining map of representations of
   `G × H`.
@@ -122,38 +122,40 @@ section Inclusions
 
 variable (π ρ)
 
-/-- **The intertwining map `v ↦ v ⊗ w`.** For `w` in the space of `ρ`, the map `v ↦ v ⊗ w` intertwines
-`π` with the restriction of `π ⊠̂ ρ` to the first factor `G` of `G × H`. -/
-def externalTensorInl (w : W) : π →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H) where
+/-- **The intertwining map `v ↦ v ⊗ w`.** For `w` in the space of `ρ`, the map `v ↦ v ⊗ w`
+intertwines `π` with the restriction of `π ⊠̂ ρ` to the first factor `G` of `G × H`. -/
+def externalTensorCompletionInl (w : W) :
+    π →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H) where
   toContinuousLinearMap := (tmulCLM 𝕜 V W).flip w
   isIntertwining' g := by ext v; simp
 
 @[simp]
-theorem externalTensorInl_apply (w : W) (v : V) :
-    π.externalTensorInl ρ w v = (v ⊗ₜ[𝕜] w : V ⊗[𝕜] W) :=
+theorem externalTensorCompletionInl_apply (w : W) (v : V) :
+    π.externalTensorCompletionInl ρ w v = (v ⊗ₜ[𝕜] w : V ⊗[𝕜] W) :=
   tmulCLM_apply v w
 
 /-- The operator underlying `v ↦ v ⊗ w`. -/
 @[simp]
-theorem toContinuousLinearMap_externalTensorInl (w : W) :
-    (π.externalTensorInl ρ w).toContinuousLinearMap = (tmulCLM 𝕜 V W).flip w :=
+theorem toContinuousLinearMap_externalTensorCompletionInl (w : W) :
+    (π.externalTensorCompletionInl ρ w).toContinuousLinearMap = (tmulCLM 𝕜 V W).flip w :=
   (rfl)
 
-/-- **The intertwining map `w ↦ v ⊗ w`.** For `v` in the space of `π`, the map `w ↦ v ⊗ w` intertwines
-`ρ` with the restriction of `π ⊠̂ ρ` to the second factor `H` of `G × H`. -/
-def externalTensorInr (v : V) : ρ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H) where
+/-- **The intertwining map `w ↦ v ⊗ w`.** For `v` in the space of `π`, the map `w ↦ v ⊗ w`
+intertwines `ρ` with the restriction of `π ⊠̂ ρ` to the second factor `H` of `G × H`. -/
+def externalTensorCompletionInr (v : V) :
+    ρ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H) where
   toContinuousLinearMap := tmulCLM 𝕜 V W v
   isIntertwining' h := by ext w; simp
 
 @[simp]
-theorem externalTensorInr_apply (v : V) (w : W) :
-    π.externalTensorInr ρ v w = (v ⊗ₜ[𝕜] w : V ⊗[𝕜] W) :=
+theorem externalTensorCompletionInr_apply (v : V) (w : W) :
+    π.externalTensorCompletionInr ρ v w = (v ⊗ₜ[𝕜] w : V ⊗[𝕜] W) :=
   tmulCLM_apply v w
 
 /-- The operator underlying `w ↦ v ⊗ w`. -/
 @[simp]
-theorem toContinuousLinearMap_externalTensorInr (v : V) :
-    (π.externalTensorInr ρ v).toContinuousLinearMap = tmulCLM 𝕜 V W v :=
+theorem toContinuousLinearMap_externalTensorCompletionInr (v : V) :
+    (π.externalTensorCompletionInr ρ v).toContinuousLinearMap = tmulCLM 𝕜 V W v :=
   (rfl)
 
 end Inclusions
