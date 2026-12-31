@@ -129,10 +129,8 @@ private theorem coe_rotateSphere (g : Matrix.orthogonalGroup (Fin n) ℝ)
 /-- Rotations preserve the surface measure of the sphere. -/
 private theorem measurePreserving_rotateSphere (g : Matrix.orthogonalGroup (Fin n) ℝ) :
     MeasurePreserving (rotateSphere g) (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
-      (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
-  refine ⟨(Matrix.UnitaryGroup.toLinearIsometryEquiv g).continuous.measurable.subtype_map _, ?_⟩
-  rw [rotateSphere, LinearIsometryEquiv.map_toSphere,
-    (Matrix.UnitaryGroup.toLinearIsometryEquiv g).measurePreserving.map_eq]
+      (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere :=
+  (Matrix.UnitaryGroup.toLinearIsometryEquiv g).measurePreserving_toSphere volume
 
 /-- The reflection of `ℝⁿ⁺¹` exchanging the last basis vector with a point `u` of the sphere. -/
 private def sphereReflection (u : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
