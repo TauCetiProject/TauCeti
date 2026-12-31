@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
+public import TauCeti.NumberTheory.DirichletCharacter.Padic
 public import TauCeti.NumberTheory.Padics.UnitFiltration
-public import TauCeti.NumberTheory.Padics.UnitsCharacter
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.NumberTheory.MulChar.Injective
 
@@ -33,33 +33,6 @@ open TauCeti TauCeti.ClassFieldTheory
 namespace DirichletCharacter
 
 variable {p n : ℕ} [hp : Fact p.Prime]
-
-/-- The character of `ℚ_[p]ˣ` obtained by reducing the unit part modulo `p ^ n`. -/
-noncomputable def padicCharacter {R : Type*} [CommMonoidWithZero R] [TopologicalSpace R]
-    (χ : DirichletCharacter R (p ^ n)) : ℚ_[p]ˣ →ₜ* Rˣ :=
-  (⟨χ.toUnitHom, continuous_of_discreteTopology⟩ : (ZMod (p ^ n))ˣ →ₜ* Rˣ).comp
-    ((PadicInt.unitsToZModPow n).comp (padicUnitPart p))
-
-section
-
-variable {R : Type*} [CommMonoidWithZero R] [TopologicalSpace R]
-  (χ : DirichletCharacter R (p ^ n))
-
-/-- Evaluation on the reduction of the unit part. -/
-theorem padicCharacter_apply (x : ℚ_[p]ˣ) :
-    χ.padicCharacter x = χ.toUnitHom (PadicInt.unitsToZModPow n (padicUnitPart p x)) :=
-  (rfl)
-
-@[simp]
-theorem padicCharacter_padicPrimeUnit : χ.padicCharacter (padicPrimeUnit p) = 1 := by
-  simp [padicCharacter_apply]
-
-@[simp]
-theorem padicCharacter_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
-    χ.padicCharacter (padicIntUnitsInclusion p u) = χ.toUnitHom (PadicInt.unitsToZModPow n u) := by
-  rw [padicCharacter_apply, padicUnitPart_padicIntUnitsInclusion]
-
-end
 
 variable (χ : DirichletCharacter ℂ (p ^ n))
 
@@ -103,10 +76,19 @@ theorem IsPrimitive.characterConductorExp_padicCharacter (hχ : χ.IsPrimitive) 
   (pow_right_strictMono₀ hp.out.one_lt).injective
     (χ.pow_characterConductorExp_padicCharacter.trans ((isPrimitive_def _).mp hχ))
 
+end DirichletCharacter
+
+namespace TauCeti.ClassFieldTheory
+
+open DirichletCharacter
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
 /-- For odd `p` there is a complex realization of the Teichmüller character, faithful on
 residue units. Its local extension has conductor exponent one and kills exactly the principal
 units among integral units. -/
-theorem exists_injective_and_characterConductorExp_padicCharacter_eq_one (hp₂ : 2 < p) :
+theorem exists_dirichletCharacter_injective_and_characterConductorExp_padicCharacter_eq_one
+    (hp₂ : 2 < p) :
     ∃ χ : DirichletCharacter ℂ (p ^ 1), Function.Injective χ ∧
       characterConductorExp ℚ_[p] χ.padicCharacter = 1 ∧
       ∀ u : ℤ_[p]ˣ, χ.padicCharacter (padicIntUnitsInclusion p u) = 1 ↔
@@ -117,9 +99,9 @@ theorem exists_injective_and_characterConductorExp_padicCharacter_eq_one (hp₂ 
   let χ : DirichletCharacter ℂ (p ^ 1) := ψ
   have hker (u : ℤ_[p]ˣ) :
       χ.padicCharacter (padicIntUnitsInclusion p u) = 1 ↔ u ∈ unitsPrincipal p 1 := by
-    rw [padicCharacter_padicIntUnitsInclusion, ← unitsToZModPow_eq_one_iff,
-      Units.ext_iff, MulChar.coe_toUnitHom, Units.val_one, ← map_one χ, hψ.eq_iff,
-      Units.val_eq_one]
+    have hinj : Function.Injective χ.toUnitHom := Units.map_injective (f := χ.toMonoidHom) hψ
+    rw [padicCharacter_padicIntUnitsInclusion, map_eq_one_iff χ.toUnitHom hinj,
+      unitsToZModPow_eq_one_iff]
   refine ⟨χ, hψ, IsPrimitive.characterConductorExp_padicCharacter
     (isPrimitive_of_ne_one_of_prime hprime ?_), hker⟩
   intro he
@@ -127,4 +109,4 @@ theorem exists_injective_and_characterConductorExp_padicCharacter_eq_one (hp₂ 
   rw [← hker, he, padicCharacter_padicIntUnitsInclusion]
   rw [Units.ext_iff, MulChar.coe_toUnitHom, Units.val_one, MulChar.one_apply_coe]
 
-end DirichletCharacter
+end TauCeti.ClassFieldTheory
