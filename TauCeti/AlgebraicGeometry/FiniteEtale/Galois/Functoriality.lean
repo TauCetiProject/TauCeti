@@ -352,8 +352,8 @@ homomorphism induced by `f`. -/
 theorem mapAutFiber_mapAutFiber_of_comp_eq_id {f : T ⟶ S} {s : S ⟶ T} (h : s ≫ f = 𝟙 S)
     {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (hs : y ≫ s = x) (hf : x ≫ f = y)
     (σ : Aut (fiber y)) : mapAutFiber f hf (mapAutFiber s hs σ) = σ := by
-  rw [mapAutFiber_mapAutFiber h hs hf (Category.comp_id y), mapAutFiber_id]
-  rfl
+  rw [mapAutFiber_mapAutFiber h hs hf (Category.comp_id y), mapAutFiber_id,
+    ContinuousMonoidHom.coe_id, id_eq]
 
 /-- Let `s` be a section of `f : T ⟶ S`. An étale path `γ` from the image `x₀` under `s` of a
 geometric point `y₀` of `S` to a geometric point `x` of `T` gives a homomorphism

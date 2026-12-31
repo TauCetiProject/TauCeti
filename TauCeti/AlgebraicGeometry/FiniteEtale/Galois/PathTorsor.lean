@@ -257,6 +257,46 @@ theorem trans_iso {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} (γ : ArithmeticPath f h
     (δ : ArithmeticPath f hc ha y) : (γ.trans δ).iso = γ.iso ≪≫ δ.iso :=
   (rfl)
 
+/-! ### Groupoid laws
+
+`refl`, `symm` and `trans` satisfy the laws of the corresponding operations on `Iso`. -/
+
+@[simp]
+theorem symm_symm (γ : ArithmeticPath f ha hb y) : γ.symm.symm = γ :=
+  ArithmeticPath.ext <| by simp
+
+variable (f hb y) in
+@[simp]
+theorem refl_symm : (refl f hb y).symm = refl f hb y :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem refl_trans (γ : ArithmeticPath f ha hb y) : (refl f hb y).trans γ = γ :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem trans_refl (γ : ArithmeticPath f ha hb y) : γ.trans (refl f ha y) = γ :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem self_trans_symm (γ : ArithmeticPath f ha hb y) : γ.trans γ.symm = refl f hb y :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem symm_trans_self (γ : ArithmeticPath f ha hb y) : γ.symm.trans γ = refl f ha y :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem trans_assoc {c d : S ⟶ T} {hc : c ≫ f = 𝟙 S} {hd : d ≫ f = 𝟙 S}
+    (γ : ArithmeticPath f ha hb y) (δ : ArithmeticPath f hc ha y) (ε : ArithmeticPath f hd hc y) :
+    (γ.trans δ).trans ε = γ.trans (δ.trans ε) :=
+  ArithmeticPath.ext <| by simp
+
+@[simp]
+theorem trans_symm {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} (γ : ArithmeticPath f ha hb y)
+    (δ : ArithmeticPath f hc ha y) : (γ.trans δ).symm = δ.symm.trans γ.symm :=
+  ArithmeticPath.ext <| by simp
+
 /-! ### The right action of the geometric kernel -/
 
 /-- The geometric kernel `N_b` acts on the right on arithmetic paths by precomposition:
@@ -308,7 +348,7 @@ theorem nonempty_iff :
     (Category.comp_comp_eq_of_comp_eq_id y ha) γ)
   refine ⟨⟨(mapAutFiber b rfl τ⁻¹).asIso ≪≫ γ, ?_⟩⟩
   rw [mapFiberIso_trans f _ (Category.comp_comp_eq_of_comp_eq_id y hb), ← mapAutFiber_apply_asIso,
-    mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl]
+    mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl, Aut.inv_asIso]
   exact Iso.symm_self_id _
 
 /-- **Arithmetic paths exist when `T` is connected**: any two sections `a`, `b` of `f` are joined
@@ -508,7 +548,7 @@ theorem continuous_transport (γ : ArithmeticPath f ha hb y) : Continuous γ.tra
 theorem transport_refl : (refl f hb y).transport = sectionSplitting f hb y :=
   DFunLike.coe_injective <| by
     rw [coe_transport, refl_iso, Iso.refl_symm, mapAutFiberPath_refl]
-    rfl
+    exact (funext (sectionSplitting_apply f hb y)).symm
 
 /-- **Changing the arithmetic path by `n ∈ N_b` conjugates the transported section by `n`.** -/
 theorem transport_op_smul (n : geometricKernel f hb y) (γ : ArithmeticPath f ha hb y)
