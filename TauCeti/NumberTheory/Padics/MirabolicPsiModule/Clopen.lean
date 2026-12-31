@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
+public import TauCeti.NumberTheory.Padics.Clopens
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Restriction
 public import TauCeti.NumberTheory.Padics.UnitLocus
 public import TauCeti.Topology.Algebra.Group.Clopens
 public import TauCeti.Topology.MetricSpace.Ultra.CompactOpens
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Order.Disjoint
@@ -26,8 +29,9 @@ On `M` itself, a clopen subset `V` of `ℤ_p` is a union of residue balls `a + p
 and `Res_V` is the sum of the operators `Res_{a + pⁿℤ_p} = u(a) φⁿ ψⁿ u(-a)` over these balls. On
 `M ⊠ ℚ_p`, the coordinate `x_n` plays the role of the restriction of `x` to `p^{-n} ℤ_p`,
 transported to `ℤ_p` by `x ↦ p^n x`, so the `n`-th coordinate of `Res_U(x)` is `Res_V(x_n)` for
-`V = p^n U ∩ ℤ_p`. For `U = a + p^m ℤ_p` this is the transport of `Res_{ℤ_p}` by `u(a) φ^m`, so
-`Res_U` is the sum of such transports over any finite partition of `U` into balls.
+`V = p^n U ∩ ℤ_p` (`TopologicalSpace.Clopens.padicIntTrace`). For `U = a + p^m ℤ_p` this is the
+transport of `Res_{ℤ_p}` by `u(a) φ^m`, so `Res_U` is the sum of such transports over any finite
+partition of `U` into balls.
 
 The construction needs only that `U` is closed and open, so subsets are elements of
 `TopologicalSpace.Clopens`; this includes `ℚ_p` itself and the complements of compact open subsets.
@@ -55,7 +59,8 @@ the affine group on clopen subsets.
   additivity for finite disjoint unions and `g Res_U = Res_{gU} g` on `M ⊠ ℚ_p`.
 * `TauCeti.MirabolicPhiPsiModule.resQp_closedBall_apply`: `Res_U` for a ball `U` of `ℚ_p` is a
   transport of `Res_{ℤ_p}`.
-* `TauCeti.MirabolicPhiPsiModule.continuous_resQp`: `Res_U` is continuous.
+* `TauCeti.MirabolicPhiPsiModule.continuous_resQp`: `Res_U` is continuous if addition on `M`, the
+  operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are continuous.
 * `TauCeti.MirabolicPhiPsiModule.isProj_resQp`,
   `TauCeti.MirabolicPhiPsiModule.map_boxtimesRep_boxtimes`: `Res_U` projects onto `M ⊠ U`, and
   `g (M ⊠ U) = M ⊠ gU`.
@@ -83,9 +88,9 @@ variable (D : MirabolicPhiPsiModule p R M)
 /-! ### Restriction on `M` to a clopen subset of `ℤ_p` -/
 
 open scoped Classical in
-/-- The sum of the restrictions to the residue balls of depth `n` contained in `U` fixes the
-image of the restriction to a deeper ball contained in `U`, and kills that of a deeper ball not
-contained in `U`. -/
+/-- If `U` is a union of residue balls of depth `n`, the sum of the restrictions to the residue
+balls of depth `n` contained in `U` fixes the image of the restriction to a deeper ball contained in
+`U`, and kills that of a deeper ball not contained in `U`. -/
 private theorem sum_resBall_resBall_apply {n m : ℕ} (hnm : n ≤ m) {U : Clopens ℤ_[p]}
     (hU : ∀ a b, PadicInt.toZModPow n a = PadicInt.toZModPow n b → a ∈ U → b ∈ U)
     (a : ℤ_[p]) (z : M) :
@@ -95,20 +100,12 @@ private theorem sum_resBall_resBall_apply {n m : ℕ} (hnm : n ≤ m) {U : Clope
       if PadicInt.toZModPow n i = PadicInt.toZModPow n a then D.resBall m a z else 0 := by
     rw [← LinearMap.comp_apply, resBall_comp_resBall_of_le D hnm]
     split_ifs <;> rfl
-  have happr : PadicInt.toZModPow n (a.appr n : ℤ_[p]) = PadicInt.toZModPow n a := by
-    rw [map_natCast, PadicInt.toZModPow_eq_natCast_appr]
-  simp_rw [hterm]
   split_ifs with ha
-  · rw [Finset.sum_eq_single (a.appr n)]
-    · rw [ite_eq_left happr]
-    · refine fun i hi hne ↦ ite_eq_right fun h ↦ hne ?_
-      rw [map_natCast, PadicInt.toZModPow_eq_natCast_appr, ZMod.natCast_eq_natCast_iff'] at h
-      rwa [Nat.mod_eq_of_lt (Finset.mem_range.1 (Finset.mem_filter.1 hi).1),
-        Nat.mod_eq_of_lt (a.appr_lt n)] at h
-    · exact fun h ↦ absurd (Finset.mem_filter.2
-        ⟨Finset.mem_range.2 (a.appr_lt n), hU _ _ happr.symm ha⟩) h
-  · exact Finset.sum_eq_zero fun i hi ↦ ite_eq_right fun h ↦
-      ha (hU _ _ h (Finset.mem_filter.1 hi).2)
+  · rw [Finset.sum_filter_of_ne fun i _ hi ↦ hU _ _ (of_not_not fun h ↦ hi <| by
+      rw [hterm, ite_eq_right (Ne.symm h)]) ha, ← LinearMap.sum_apply, D.sum_resBall n,
+      LinearMap.id_apply]
+  · exact Finset.sum_eq_zero fun i hi ↦ by
+      rw [hterm, ite_eq_right fun h ↦ ha (hU _ _ h (Finset.mem_filter.1 hi).2)]
 
 open scoped Classical in
 /-- **Restriction to a clopen subset `U` of `ℤ_p`** on a `(P(ℤ_p), φ, ψ)`-module: the sum of the
@@ -131,9 +128,10 @@ theorem res_eq_sum {n : ℕ} {U : Clopens ℤ_[p]}
       (U.exists_forall_mem_of_toZModPow_eq.choose_spec _ le_rfl)]
 
 open scoped Classical in
-/-- `Res_U` fixes the image of the restriction to a residue ball contained in `U`, and kills that
-of a residue ball disjoint from `U`. -/
-theorem res_resBall_apply {n : ℕ} {U : Clopens ℤ_[p]}
+/-- If `U` is a union of residue balls of depth `n`, then `Res_U` fixes the image of the restriction
+to a residue ball of depth `n` contained in `U`, and kills that of one disjoint from `U`. This is
+the special case of `res_resBall_apply` used to construct the calculus. -/
+private theorem res_resBall_apply_of_forall {n : ℕ} {U : Clopens ℤ_[p]}
     (hU : ∀ a b, PadicInt.toZModPow n a = PadicInt.toZModPow n b → a ∈ U → b ∈ U)
     (a : ℤ_[p]) (z : M) :
     D.res U (D.resBall n a z) = if a ∈ U then D.resBall n a z else 0 := by
@@ -145,7 +143,7 @@ theorem res_residueClopen (n : ℕ) (a : ℤ_[p]) :
     D.res (PadicInt.residueClopen n (PadicInt.toZModPow n a)) = D.resBall n a := by
   classical
   refine D.linearMap_ext_resBall n fun b z ↦ ?_
-  rw [D.res_resBall_apply (by simp_all), ← LinearMap.comp_apply, resBall_comp_resBall]
+  rw [D.res_resBall_apply_of_forall (by simp_all), ← LinearMap.comp_apply, resBall_comp_resBall]
   simp only [PadicInt.mem_residueClopen, eq_comm (a := PadicInt.toZModPow n b)]
   split_ifs with h
   · rw [D.resBall_eq_resBall h]
@@ -156,7 +154,7 @@ theorem res_residueClopen (n : ℕ) (a : ℤ_[p]) :
 theorem res_bot : D.res ⊥ = 0 := by
   classical
   refine D.linearMap_ext_resBall 0 fun a z ↦ ?_
-  rw [D.res_resBall_apply fun _ _ _ h ↦ h, ite_eq_right Clopens.mem_bot.1,
+  rw [D.res_resBall_apply_of_forall fun _ _ _ h ↦ h, ite_eq_right Clopens.mem_bot.1,
     LinearMap.zero_apply]
 
 /-- Restriction to `ℤ_p` is the identity. -/
@@ -164,7 +162,7 @@ theorem res_bot : D.res ⊥ = 0 := by
 theorem res_top : D.res ⊤ = LinearMap.id := by
   classical
   refine D.linearMap_ext_resBall 0 fun a z ↦ ?_
-  rw [D.res_resBall_apply fun _ _ _ h ↦ h, ite_eq_left (Clopens.mem_top a),
+  rw [D.res_resBall_apply_of_forall fun _ _ _ h ↦ h, ite_eq_left (Clopens.mem_top a),
     LinearMap.id_apply]
 
 /-- **`Res_U Res_V = Res_{U ∩ V}`** for clopen subsets `U`, `V` of `ℤ_p`. -/
@@ -177,10 +175,25 @@ theorem res_res_apply (U V : Clopens ℤ_[p]) (z : M) : D.res U (D.res V z) = D.
     (D.linearMap_ext_resBall (f := D.res U ∘ₗ D.res V) (max n₁ n₂) fun a z ↦ ?_) z
   have hU := h₁ _ (le_max_left n₁ n₂)
   have hV := h₂ _ (le_max_right n₁ n₂)
-  rw [LinearMap.comp_apply, D.res_resBall_apply hV,
-    D.res_resBall_apply (U := U ⊓ V) fun a b h hab ↦ ⟨hU a b h hab.1, hV a b h hab.2⟩]
+  rw [LinearMap.comp_apply, D.res_resBall_apply_of_forall hV,
+    D.res_resBall_apply_of_forall (U := U ⊓ V) fun a b h hab ↦ ⟨hU a b h hab.1, hV a b h hab.2⟩]
   by_cases haV : a ∈ V <;> by_cases haU : a ∈ U <;>
-    simp [haU, haV, D.res_resBall_apply hU]
+    simp [haU, haV, D.res_resBall_apply_of_forall hU]
+
+open scoped Classical in
+/-- If the residue ball `a + pⁿℤ_p` is contained in `U` or disjoint from `U`, then `Res_U` fixes the
+image of the restriction to this ball in the first case and kills it in the second. -/
+theorem res_resBall_apply {n : ℕ} {U : Clopens ℤ_[p]} {a : ℤ_[p]}
+    (hU : ∀ b, PadicInt.toZModPow n b = PadicInt.toZModPow n a → (b ∈ U ↔ a ∈ U)) (z : M) :
+    D.res U (D.resBall n a z) = if a ∈ U then D.resBall n a z else 0 := by
+  rw [← res_residueClopen, res_res_apply]
+  split_ifs with ha
+  · rw [inf_eq_right.2 fun b hb ↦ (hU b ((PadicInt.mem_residueClopen ..).1 hb)).2 ha]
+  · rw [show U ⊓ PadicInt.residueClopen n (PadicInt.toZModPow n a) = ⊥ from
+      SetLike.ext fun b ↦ by
+        rw [Clopens.mem_inf, PadicInt.mem_residueClopen, Clopens.mem_bot, iff_false]
+        exact fun hb ↦ ha ((hU b hb.2).1 hb.1),
+      res_bot, LinearMap.zero_apply]
 
 /-- Restriction is modular: `Res_{U ∪ V} + Res_{U ∩ V} = Res_U + Res_V`. -/
 theorem res_sup_add_res_inf (U V : Clopens ℤ_[p]) :
@@ -191,9 +204,10 @@ theorem res_sup_add_res_inf (U V : Clopens ℤ_[p]) :
   refine D.linearMap_ext_resBall (max n₁ n₂) fun a z ↦ ?_
   have hU := h₁ _ (le_max_left n₁ n₂)
   have hV := h₂ _ (le_max_right n₁ n₂)
-  rw [LinearMap.add_apply, LinearMap.add_apply, D.res_resBall_apply hU, D.res_resBall_apply hV,
-    D.res_resBall_apply (U := U ⊓ V) fun a b h hab ↦ ⟨hU a b h hab.1, hV a b h hab.2⟩,
-    D.res_resBall_apply (U := U ⊔ V) fun a b h hab ↦ hab.imp (hU a b h) (hV a b h)]
+  rw [LinearMap.add_apply, LinearMap.add_apply, D.res_resBall_apply_of_forall hU,
+    D.res_resBall_apply_of_forall hV,
+    D.res_resBall_apply_of_forall (U := U ⊓ V) fun a b h hab ↦ ⟨hU a b h hab.1, hV a b h hab.2⟩,
+    D.res_resBall_apply_of_forall (U := U ⊔ V) fun a b h hab ↦ hab.imp (hU a b h) (hV a b h)]
   by_cases haV : a ∈ V <;> by_cases haU : a ∈ U <;> simp [haU, haV]
 
 /-- **Additivity**: `Res_{U ∪ V} = Res_U + Res_V` for disjoint clopen subsets `U`, `V` of
@@ -217,24 +231,11 @@ theorem ρ_res_apply (g : AffineGroup ℤ_[p]) (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun
     (D.linearMap_ext_resBall (f := D.ρ g ∘ₗ D.res U) (g := D.res (g • U) ∘ₗ D.ρ g) (max n₁ n₂)
       fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply (h₁ _ (le_max_left _ _)),
-    ρ_resBall_apply, D.res_resBall_apply (h₂ _ (le_max_right _ _)),
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    D.res_resBall_apply_of_forall (h₁ _ (le_max_left _ _)), ρ_resBall_apply,
+    D.res_resBall_apply_of_forall (h₂ _ (le_max_right _ _)),
     apply_ite (D.ρ g), map_zero, ρ_resBall_apply]
   simp only [Clopens.smul_mem_smul_iff]
-
-private theorem ψ_resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
-    D.ψ (D.resBall (n + 1) (p * b) z) = D.resBall n b (D.ψ z) := by
-  rw [resBall_apply, resBall_apply, D.ψ_ρ_apply, pow_succ' D.φ, mul_apply_eq_comp, ψ_φ_apply,
-    pow_succ D.ψ, mul_apply_eq_comp, ← mul_neg, D.ψ_ρ_apply]
-
-private theorem ψ_resBall_succ_apply_of_isUnit (n : ℕ) {a : ℤ_[p]} (ha : IsUnit a) (z : M) :
-    D.ψ (D.resBall (n + 1) a z) = 0 := by
-  rw [resBall_apply, pow_succ' D.φ, mul_apply_eq_comp, ← ha.unit_spec, ψ_ρ_φ_apply_of_isUnit]
-
-private theorem φ_resBall_apply (n : ℕ) (a : ℤ_[p]) (z : M) :
-    D.φ (D.resBall n a z) = D.resBall (n + 1) (p * a) (D.φ z) := by
-  rw [resBall_apply, resBall_apply, φ_ρ_apply, pow_succ' D.φ, mul_apply_eq_comp,
-    pow_succ D.ψ, mul_apply_eq_comp, ← mul_neg, D.ψ_ρ_apply, ψ_φ_apply]
 
 /-- **`ψ Res_U = Res_{p⁻¹U ∩ ℤ_p} ψ`** for a clopen subset `U` of `ℤ_p`. -/
 theorem ψ_res_apply (U : Clopens ℤ_[p]) (z : M) :
@@ -245,12 +246,12 @@ theorem ψ_res_apply (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun (D.linearMap_ext_resBall (f := D.ψ ∘ₗ D.res U)
     (g := D.res (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) ∘ₗ D.ψ) (max n₁ n₂ + 1)
       fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply (h₁ _ (by omega)),
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply_of_forall (h₁ _ (by omega)),
     apply_ite D.ψ, map_zero]
   by_cases ha : IsUnit a
   · rw [ψ_resBall_succ_apply_of_isUnit D _ ha, map_zero, ite_self]
   · obtain ⟨b, rfl⟩ := PadicInt.not_isUnit_iff_dvd.1 ha
-    rw [ψ_resBall_succ_mul_apply, D.res_resBall_apply (h₂ _ (by omega))]
+    rw [ψ_resBall_succ_mul_apply, D.res_resBall_apply_of_forall (h₂ _ (by omega))]
     simp only [Clopens.mem_comap, ContinuousMap.coe_mulLeft]
 
 /-- **`φ Res_{p⁻¹U ∩ ℤ_p} = Res_U φ`** for a clopen subset `U` of `ℤ_p`. -/
@@ -262,8 +263,8 @@ theorem φ_res_comap_apply (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun (D.linearMap_ext_resBall
     (f := D.φ ∘ₗ D.res (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))))
     (g := D.res U ∘ₗ D.φ) (max n₁ n₂) fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply (h₂ _ (by omega)),
-    φ_resBall_apply, D.res_resBall_apply (h₁ _ (by omega)), apply_ite D.φ, map_zero,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply_of_forall (h₂ _ (by omega)),
+    φ_resBall_apply, D.res_resBall_apply_of_forall (h₁ _ (by omega)), apply_ite D.φ, map_zero,
     φ_resBall_apply]
   simp only [Clopens.mem_comap, ContinuousMap.coe_mulLeft]
 
@@ -289,67 +290,50 @@ theorem range_res_unitsClopen :
     LinearMap.range (D.res (PadicInt.unitsClopen p)) = LinearMap.ker D.ψ := by
   rw [res_unitsClopen, range_sum_Ico_resBall_one]
 
-/-- If `φ`, `ψ` and the action of `P(ℤ_p)` are continuous, so is restriction to a clopen subset of
-`ℤ_p`. -/
+/-- If addition on `M`, the operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are
+continuous, then restriction to a clopen subset of `ℤ_p` is continuous. -/
 theorem continuous_res [TopologicalSpace M] [ContinuousAdd M] (hφ : Continuous D.φ)
-    (hψ : Continuous D.ψ) (hρ : ∀ h, Continuous (D.ρ h)) (U : Clopens ℤ_[p]) :
-    Continuous (D.res U) := by
+    (hψ : Continuous D.ψ) (hρ : ∀ b : ℤ_[p], Continuous (D.ρ ⟨.ofAdd b, 1⟩))
+    (U : Clopens ℤ_[p]) : Continuous (D.res U) := by
   simp only [res, LinearMap.coe_sum, Finset.sum_fn]
   exact continuous_finsetSum _ fun i _ ↦ D.continuous_resBall hφ hψ hρ _ _
 
 /-! ### Restriction on `M ⊠ ℚ_p` to a clopen subset of `ℚ_p` -/
-
-/-- The clopen subset `p^n U ∩ ℤ_p` of `ℤ_p` attached to a clopen subset `U` of `ℚ_p`. -/
-private def level (U : Clopens ℚ_[p]) (n : ℕ) : Clopens ℤ_[p] :=
-  U.comap ⟨fun y ↦ ((p : ℚ_[p]) ^ n)⁻¹ * y, by fun_prop⟩
-
-private theorem mem_level {U : Clopens ℚ_[p]} {n : ℕ} {y : ℤ_[p]} :
-    y ∈ level U n ↔ ((p : ℚ_[p]) ^ n)⁻¹ * y ∈ U :=
-  Clopens.mem_comap
-
-private theorem comap_level_succ (U : Clopens ℚ_[p]) (n : ℕ) :
-    (level U (n + 1)).comap (ContinuousMap.mulLeft (p : ℤ_[p])) = level U n := by
-  have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  refine SetLike.ext fun y ↦ ?_
-  rw [Clopens.mem_comap, mem_level, mem_level, ContinuousMap.coe_mulLeft, PadicInt.coe_mul,
-    PadicInt.coe_natCast, pow_succ, mul_inv, mul_assoc, inv_mul_cancel_left₀ hp]
 
 /-- **Restriction to a clopen subset `U` of `ℚ_p`** on `M ⊠ ℚ_p`: the `n`-th coordinate of
 `Res_U(x)` is the restriction of `x_n` to `p^n U ∩ ℤ_p`
 (`TauCeti.MirabolicPhiPsiModule.coe_resQp_apply`). Every compact open subset `K` of `ℚ_p` is
 clopen, and `Res_K` is `D.resQp K.toClopens`. -/
 def resQp (U : Clopens ℚ_[p]) : D.boxtimesQp →ₗ[R] D.boxtimesQp :=
-  LinearMap.codRestrict D.boxtimesQp
-    (LinearMap.pi fun n ↦ D.res (level U n) ∘ₗ
+  (LinearEquiv.ofEq _ _ D.boxtimesQp_eq_inverseLimit).symm ∘ₗ Module.End.inverseLimitLift D.ψ
+    (fun n ↦ D.res (U.padicIntTrace n) ∘ₗ
       LinearMap.proj (R := R) (φ := fun _ : ℕ ↦ M) n ∘ₗ D.boxtimesQp.subtype)
-    fun x ↦ D.mem_boxtimesQp.mpr fun n ↦ by
-      simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-        Submodule.subtype_apply]
-      rw [ψ_res_apply, comap_level_succ, MirabolicPsiModule.ψ_boxtimesQp_coe_succ]
+    fun n ↦ LinearMap.ext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
+      rw [ψ_res_apply, Clopens.comap_mulLeft_padicIntTrace_succ,
+        MirabolicPsiModule.ψ_boxtimesQp_coe_succ]
 
-private theorem coe_resQp (U : Clopens ℚ_[p]) (x : D.boxtimesQp) (n : ℕ) :
-    (D.resQp U x : ℕ → M) n = D.res (level U n) ((x : ℕ → M) n) :=
-  rfl
-
-/-- **The coordinates of `Res_U(x)`**: if `V = p^n U ∩ ℤ_p`, then the `n`-th coordinate of
-`Res_U(x)` is `Res_V(x_n)`. -/
-theorem coe_resQp_apply {U : Clopens ℚ_[p]} {n : ℕ} {V : Clopens ℤ_[p]}
-    (hV : ∀ y : ℤ_[p], y ∈ V ↔ ((p : ℚ_[p]) ^ n)⁻¹ * y ∈ U) (x : D.boxtimesQp) :
-    (D.resQp U x : ℕ → M) n = D.res V ((x : ℕ → M) n) := by
-  rw [coe_resQp, show level U n = V from SetLike.ext fun y ↦ mem_level.trans (hV y).symm]
+/-- **The coordinates of `Res_U(x)`**: the `n`-th coordinate of `Res_U(x)` is `Res_V(x_n)` for
+`V = p^n U ∩ ℤ_p`. -/
+@[simp]
+theorem coe_resQp_apply (U : Clopens ℚ_[p]) (x : D.boxtimesQp) (n : ℕ) :
+    (D.resQp U x : ℕ → M) n = D.res (U.padicIntTrace n) ((x : ℕ → M) n) := by
+  rw [resQp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, Module.End.coe_inverseLimitLift]
+  simp only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
 
 /-- Restriction to the empty set is zero. -/
 @[simp]
 theorem resQp_bot : D.resQp ⊥ = 0 := by
   ext x n : 3
-  rw [D.coe_resQp_apply (V := ⊥) (by simp), res_bot]
+  rw [coe_resQp_apply, Clopens.padicIntTrace_bot, res_bot]
   rfl
 
 /-- Restriction to `ℚ_p` is the identity. -/
 @[simp]
 theorem resQp_top : D.resQp ⊤ = LinearMap.id := by
   ext x n : 3
-  rw [D.coe_resQp_apply (V := ⊤) (by simp), res_top]
+  rw [coe_resQp_apply, Clopens.padicIntTrace_top, res_top]
   rfl
 
 /-- **`Res_U Res_V = Res_{U ∩ V}`** for clopen subsets `U`, `V` of `ℚ_p`. -/
@@ -357,17 +341,15 @@ theorem resQp_top : D.resQp ⊤ = LinearMap.id := by
 theorem resQp_resQp_apply (U V : Clopens ℚ_[p]) (x : D.boxtimesQp) :
     D.resQp U (D.resQp V x) = D.resQp (U ⊓ V) x := by
   refine Subtype.ext (funext fun n ↦ ?_)
-  rw [coe_resQp, coe_resQp, res_res_apply,
-    D.coe_resQp_apply (V := level U n ⊓ level V n) (by simp [mem_level])]
+  rw [coe_resQp_apply, coe_resQp_apply, coe_resQp_apply, res_res_apply, Clopens.padicIntTrace_inf]
 
 /-- Restriction is modular: `Res_{U ∪ V} + Res_{U ∩ V} = Res_U + Res_V`. -/
 theorem resQp_sup_add_resQp_inf (U V : Clopens ℚ_[p]) :
     D.resQp (U ⊔ V) + D.resQp (U ⊓ V) = D.resQp U + D.resQp V := by
-  ext x n : 3
-  have h := LinearMap.congr_fun (D.res_sup_add_res_inf (level U n) (level V n)) ((x : ℕ → M) n)
-  simp only [LinearMap.add_apply, Submodule.coe_add, Pi.add_apply] at h ⊢
-  rwa [D.coe_resQp_apply (V := level U n ⊔ level V n) (by simp [mem_level]),
-    D.coe_resQp_apply (V := level U n ⊓ level V n) (by simp [mem_level])]
+  refine LinearMap.ext fun x ↦ Subtype.ext (funext fun n ↦ ?_)
+  simp only [LinearMap.add_apply, Submodule.coe_add, Pi.add_apply, coe_resQp_apply,
+    Clopens.padicIntTrace_sup, Clopens.padicIntTrace_inf]
+  exact LinearMap.congr_fun (D.res_sup_add_res_inf _ _) _
 
 /-- **Additivity**: `Res_{U ∪ V} = Res_U + Res_V` for disjoint clopen subsets `U`, `V` of
 `ℚ_p`. -/
@@ -385,9 +367,9 @@ theorem resQp_finset_sup {ι : Type*} {s : Finset ι} {U : ι → Clopens ℚ_[p
 
 /-- If `φ^m g φ^{-l} = h` for some `h ∈ P(ℤ_p)`, then `h` carries `p^l U ∩ ℤ_p` to
 `p^m (g U) ∩ ℤ_p`. -/
-private theorem smul_level {g : AffineGroup ℚ_[p]} {m l : ℕ} {h : AffineGroup ℤ_[p]}
+private theorem smul_padicIntTrace {g : AffineGroup ℚ_[p]} {m l : ℕ} {h : AffineGroup ℤ_[p]}
     (hh : map PadicInt.Coe.ringHom h = padicPhi p ^ m * g * (padicPhi p ^ l)⁻¹)
-    (U : Clopens ℚ_[p]) : h • level U l = level (g • U) m := by
+    (U : Clopens ℚ_[p]) : h • U.padicIntTrace l = (g • U).padicIntTrace m := by
   have hφ (k : ℕ) (y : ℚ_[p]) : ((p : ℚ_[p]) ^ k)⁻¹ * y = (padicPhi p ^ k)⁻¹ • y := by
     rw [eq_inv_smul_iff, padicPhi_pow_smul, mul_inv_cancel_left₀
       (pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))]
@@ -395,8 +377,8 @@ private theorem smul_level {g : AffineGroup ℚ_[p]} {m l : ℕ} {h : AffineGrou
   have hy : ((h⁻¹ • y : ℤ_[p]) : ℚ_[p]) = (map PadicInt.Coe.ringHom h)⁻¹ • (y : ℚ_[p]) := by
     rw [← map_inv]
     simpa using (AffineGroup.map_smul PadicInt.Coe.ringHom h⁻¹ y).symm
-  rw [Clopens.mem_smul_iff_inv_smul_mem, mem_level, mem_level, Clopens.mem_smul_iff_inv_smul_mem,
-    hy, hφ, hφ, hh, smul_smul, smul_smul]
+  rw [Clopens.mem_smul_iff_inv_smul_mem, Clopens.mem_padicIntTrace, Clopens.mem_padicIntTrace,
+    Clopens.mem_smul_iff_inv_smul_mem, hy, hφ, hφ, hh, smul_smul, smul_smul]
   congr! 2
   group
 
@@ -406,39 +388,35 @@ theorem boxtimesRep_resQp_apply (g : AffineGroup ℚ_[p]) (U : Clopens ℚ_[p]) 
   refine Subtype.ext (funext fun n ↦ ?_)
   obtain ⟨m, l, h, hnm, hh⟩ := exists_map_eq_padicPhi_pow_mul_mul_inv_pow g n
   rw [MirabolicPsiModule.boxtimesRep_apply_coe g _ hnm hh,
-    ← MirabolicPsiModule.ψ_pow_sub_boxtimesQp_coe (D.resQp (g • U) _) hnm, coe_resQp, coe_resQp,
-    MirabolicPsiModule.boxtimesRep_apply_coe_of_eq g x hh, ρ_res_apply, smul_level hh]
+    ← MirabolicPsiModule.ψ_pow_sub_boxtimesQp_coe (D.resQp (g • U) _) hnm, coe_resQp_apply,
+    coe_resQp_apply, MirabolicPsiModule.boxtimesRep_apply_coe_of_eq g x hh, ρ_res_apply,
+    smul_padicIntTrace hh]
 
 /-- **Restriction to `ℤ_p`** is `Res_{ℤ_p}(x) = ι(x₀)`. -/
 @[simp]
 theorem resQp_closedBall_zero_one :
     D.resQp (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens = D.resZp := by
-  ext x n : 3
-  have hV (y : ℤ_[p]) : y ∈ PadicInt.residueClopen n (PadicInt.toZModPow n 0) ↔
-      ((p : ℚ_[p]) ^ n)⁻¹ * y ∈ (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens := by
-    have hp : (p : ℚ_[p]) ^ n ≠ 0 :=
-      pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-    rw [PadicInt.mem_residueClopen, map_zero, PadicInt.toZModPow_eq_zero_iff_dvd,
-      ← SetLike.mem_coe, CompactOpens.coe_toClopens, CompactOpens.coe_closedBall,
-      mem_closedBall_zero_iff]
-    refine ⟨?_, fun h ↦ ⟨Padic.lift _ h, PadicInt.ext ?_⟩⟩
-    · rintro ⟨c, rfl⟩
-      rw [PadicInt.coe_mul, PadicInt.coe_pow, PadicInt.coe_natCast, inv_mul_cancel_left₀ hp]
-      exact c.norm_le_one
-    · rw [PadicInt.coe_mul, PadicInt.coe_pow, PadicInt.coe_natCast, PadicInt.coe_lift,
-        mul_inv_cancel_left₀ hp]
-  rw [D.coe_resQp_apply hV, res_residueClopen, resZp_apply, coe_toBoxtimesQp_apply,
+  refine LinearMap.ext fun x ↦ Subtype.ext (funext fun n ↦ ?_)
+  have hV : (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens.padicIntTrace n =
+      PadicInt.residueClopen n (PadicInt.toZModPow n 0) := SetLike.ext fun y ↦ by
+    rw [Clopens.mem_padicIntTrace, PadicInt.mem_residueClopen,
+      ← PadicInt.dist_le_pow_iff_toZModPow_eq, dist_zero_right, ← SetLike.mem_coe,
+      CompactOpens.coe_toClopens, CompactOpens.coe_closedBall, mem_closedBall_zero_iff,
+      ← zpow_natCast, ← zpow_neg, Padic.norm_p_zpow_mul_le_one_iff, PadicInt.norm_coe]
+  rw [coe_resQp_apply, hV, res_residueClopen, resZp_apply, coe_toBoxtimesQp_apply,
     ← MirabolicPsiModule.ψ_pow_boxtimesQp_coe_add x 0 n, zero_add]
   simp [resBall_apply]
 
 /-- **Restriction to the ball `a + p^m ℤ_p` of `ℚ_p`** is the transport `g Res_{ℤ_p} g⁻¹` of
 `Res_{ℤ_p}` by `g = u(a) φ^m`, which maps `ℤ_p` onto `a + p^m ℤ_p`. -/
-theorem resQp_closedBall_apply (a : ℚ_[p]) (m : ℤ) {hr : (p : ℝ) ^ (-m) ≠ 0} (x : D.boxtimesQp) :
-    D.resQp (CompactOpens.closedBall a hr).toClopens x =
+theorem resQp_closedBall_apply (a : ℚ_[p]) (m : ℤ) (x : D.boxtimesQp) :
+    D.resQp (CompactOpens.closedBall (r := (p : ℝ) ^ (-m)) a
+        (zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) _).ne').toClopens x =
       D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)
         (D.resZp (D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)⁻¹ x)) := by
   set g : AffineGroup ℚ_[p] := SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m with hg
-  have hU : (CompactOpens.closedBall a hr).toClopens =
+  have hp' : (0 : ℝ) < (p : ℝ) ^ (-m) := zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) _
+  have hU : (CompactOpens.closedBall a hp'.ne').toClopens =
       g • (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens := by
     have hy (y : ℚ_[p]) : g • y = a + (p : ℚ_[p]) ^ m * y := by
       rw [hg, mul_smul, smul_def, smul_def, coe_padicPhi_zpow_right, padicPhi_zpow_left]
@@ -446,8 +424,6 @@ theorem resQp_closedBall_apply (a : ℚ_[p]) (m : ℤ) {hr : (p : ℝ) ^ (-m) �
     refine SetLike.ext fun y ↦ ?_
     obtain ⟨z, rfl⟩ := MulAction.surjective g y
     rw [Clopens.smul_mem_smul_iff, ← SetLike.mem_coe, ← SetLike.mem_coe]
-    have hp' : (0 : ℝ) < (p : ℝ) ^ (-m) :=
-      zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) _
     simp [hy, norm_mul, -zpow_neg, hp']
   rw [hU, ← resQp_closedBall_zero_one, boxtimesRep_resQp_apply,
     ← mul_apply_eq_comp (D.boxtimesRep g), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
@@ -457,22 +433,25 @@ theorem resQp_toBoxtimesQp {U : Clopens ℚ_[p]} {V : Clopens ℤ_[p]}
     (hV : ∀ y : ℤ_[p], y ∈ V ↔ (y : ℚ_[p]) ∈ U) (z : M) :
     D.resQp U (D.toBoxtimesQp z) = D.toBoxtimesQp (D.res V z) := by
   refine Subtype.ext (funext fun n ↦ ?_)
-  rw [coe_resQp, coe_toBoxtimesQp_apply, coe_toBoxtimesQp_apply]
+  rw [coe_resQp_apply, coe_toBoxtimesQp_apply, coe_toBoxtimesQp_apply]
   induction n with
   | zero =>
     rw [pow_zero, one_apply_eq_self, one_apply_eq_self,
-      show level U 0 = V from SetLike.ext fun y ↦ by rw [mem_level, hV, pow_zero, inv_one, one_mul]]
+      show U.padicIntTrace 0 = V from SetLike.ext fun y ↦ by
+        rw [Clopens.mem_padicIntTrace, hV, pow_zero, inv_one, one_mul]]
   | succ n ih =>
     rw [pow_succ' D.φ, mul_apply_eq_comp, mul_apply_eq_comp, ← ih, ← φ_res_comap_apply,
-      comap_level_succ]
+      Clopens.comap_mulLeft_padicIntTrace_succ]
 
-/-- If `φ`, `ψ` and the action of `P(ℤ_p)` are continuous, so is `Res_U` on `M ⊠ ℚ_p`, with the
-topology induced from the product topology on sequences. -/
+/-- If addition on `M`, the operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are
+continuous, then `Res_U` is continuous on `M ⊠ ℚ_p`, with the topology induced from the product
+topology on sequences. -/
 theorem continuous_resQp [TopologicalSpace M] [ContinuousAdd M] (hφ : Continuous D.φ)
-    (hψ : Continuous D.ψ) (hρ : ∀ h, Continuous (D.ρ h)) (U : Clopens ℚ_[p]) :
-    Continuous (D.resQp U) :=
-  continuous_induced_rng.mpr <| continuous_pi fun n ↦
-    (D.continuous_res hφ hψ hρ _).comp ((continuous_apply n).comp continuous_subtypeVal)
+    (hψ : Continuous D.ψ) (hρ : ∀ b : ℤ_[p], Continuous (D.ρ ⟨.ofAdd b, 1⟩))
+    (U : Clopens ℚ_[p]) : Continuous (D.resQp U) :=
+  continuous_induced_rng.mpr <| continuous_pi fun n ↦ by
+    simp only [Function.comp_apply, coe_resQp_apply]
+    exact (D.continuous_res hφ hψ hρ _).comp ((continuous_apply n).comp continuous_subtypeVal)
 
 /-! ### The submodules `M ⊠ U` -/
 
@@ -567,15 +546,9 @@ theorem disjoint_boxtimes {U V : Clopens ℚ_[p]} (h : Disjoint U V) :
 /-- **`g (M ⊠ U) = M ⊠ gU`** for every `g ∈ P(ℚ_p)`. -/
 theorem map_boxtimesRep_boxtimes (g : AffineGroup ℚ_[p]) (U : Clopens ℚ_[p]) :
     (D.boxtimes U).map (D.boxtimesRep g) = D.boxtimes (g • U) := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨D.boxtimesRep g⁻¹ x, ?_, ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [SetLike.mem_coe, mem_boxtimes_iff] at hx
-    rw [mem_boxtimes_iff, ← boxtimesRep_resQp_apply, hx]
-  · rw [mem_boxtimes_iff] at hx
-    rw [SetLike.mem_coe, mem_boxtimes_iff]
-    conv_rhs => rw [← hx]
-    rw [boxtimesRep_resQp_apply, inv_smul_smul]
-  · rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  rw [← range_resQp, ← range_resQp]
+  exact (D.resQp U).map_range_eq_range_of_comp_eq (D.boxtimesRep.apply_bijective g).surjective
+    (LinearMap.ext fun x ↦ (D.boxtimesRep_resQp_apply g U x).symm)
 
 end MirabolicPhiPsiModule
 

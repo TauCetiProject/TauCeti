@@ -48,10 +48,10 @@ identity. So measures form a `(P(ℤ_p), φ, ψ)`-module, whose abstract restric
   classes modulo `p` partition the identity, `∑_{i < p} u(i) φ ψ u(-i) = id`.
 * `AbstractMeasure.resBall_mirabolicPhiPsiModule`: `Res_{a + pⁿℤ_p}` is restriction of measures
   to the residue class of `a` modulo `pⁿ`.
-* `AbstractMeasure.res_mirabolicPhiPsiModule`: for a clopen subset `U` of `ℤ_p`, the abstract
-  `Res_U` is restriction of measures to `U`, extended by zero.
-* `AbstractMeasure.resQp_diracQp`: for a clopen subset `U` of `ℚ_p`, `Res_U` keeps the Dirac
-  measure at `x` if `x ∈ U`, and kills it otherwise.
+* `TopologicalSpace.Clopens.res_mirabolicPhiPsiModule`: for a clopen subset `U` of `ℤ_p`, the
+  abstract `Res_U` is restriction of measures to `U`, extended by zero.
+* `TopologicalSpace.Clopens.resQp_diracQp`: for a clopen subset `U` of `ℚ_p`, `Res_U` keeps the
+  Dirac measure at `x` if `x ∈ U`, and kills it otherwise.
 * `AbstractMeasure.boxtimesRep_diracQp`: `g ∈ P(ℚ_p)` sends the Dirac measure at `x` to the
   Dirac measure at `g • x`.
 
@@ -240,7 +240,8 @@ theorem resBall_mirabolicPhiPsiModule (n : ℕ) (a : ℤ_[p]) :
 
 /-- **On measures, `Res_U` is restriction of measures to the clopen subset `U` of `ℤ_p`**,
 extended by zero to `ℤ_p`. -/
-theorem res_mirabolicPhiPsiModule (U : TopologicalSpace.Clopens ℤ_[p]) (μ : D(ℤ_[p], R)) :
+theorem _root_.TopologicalSpace.Clopens.res_mirabolicPhiPsiModule
+    (U : TopologicalSpace.Clopens ℤ_[p]) (μ : D(ℤ_[p], R)) :
     (mirabolicPhiPsiModule p R).res U μ =
       map (subtypeVal (U : Set ℤ_[p])) (restrictClopen U μ) := by
   classical
@@ -249,7 +250,8 @@ theorem res_mirabolicPhiPsiModule (U : TopologicalSpace.Clopens ℤ_[p]) (μ : D
   -- It suffices to compare the two sides on measures supported on a residue class of depth `n`.
   refine LinearMap.congr_fun ((mirabolicPhiPsiModule p R).linearMap_ext_resBall n
     (g := map (subtypeVal (U : Set ℤ_[p])) ∘ₗ restrictClopen U) fun a ν ↦ ?_) μ
-  rw [MirabolicPhiPsiModule.res_resBall_apply _ hU, resBall_mirabolicPhiPsiModule]
+  rw [MirabolicPhiPsiModule.res_resBall_apply _ fun b hb ↦ ⟨hU b a hb, hU a b hb.symm⟩,
+    resBall_mirabolicPhiPsiModule]
   ext f
   rw [LinearMap.comp_apply, map_subtype_restrictClopen_apply, restrictResidue_apply]
   have hind : fiberIndicator (R := R) ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩
@@ -269,9 +271,10 @@ theorem res_mirabolicPhiPsiModule (U : TopologicalSpace.Clopens ℤ_[p]) (μ : D
 open scoped Classical in
 /-- Restriction to `U` keeps the Dirac measure at `x ∈ ℤ_p` if `x ∈ U`, and kills it otherwise. -/
 @[simp]
-theorem res_dirac (U : TopologicalSpace.Clopens ℤ_[p]) (x : ℤ_[p]) :
+theorem _root_.TopologicalSpace.Clopens.res_dirac (U : TopologicalSpace.Clopens ℤ_[p])
+    (x : ℤ_[p]) :
     (mirabolicPhiPsiModule p R).res U (dirac R x) = if x ∈ U then dirac R x else 0 := by
-  rw [res_mirabolicPhiPsiModule]
+  rw [U.res_mirabolicPhiPsiModule]
   split_ifs with hx
   · rw [restrictClopen_dirac_mem U hx, map_dirac, subtypeVal_apply]
   · rw [restrictClopen_dirac_not_mem U hx, map_zero]
@@ -368,18 +371,17 @@ theorem boxtimesRep_diracQp (g : AffineGroup ℚ_[p]) (x : ℚ_[p]) :
 open scoped Classical in
 /-- **`Res_U` on Dirac measures on `ℚ_p`**: restriction to `U` keeps the Dirac measure at `x` if
 `x ∈ U`, and kills it otherwise. -/
-theorem resQp_diracQp (U : TopologicalSpace.Clopens ℚ_[p]) (x : ℚ_[p]) :
+@[simp]
+theorem _root_.TopologicalSpace.Clopens.resQp_diracQp (U : TopologicalSpace.Clopens ℚ_[p])
+    (x : ℚ_[p]) :
     (mirabolicPhiPsiModule p R).resQp U (diracQp R x) = if x ∈ U then diracQp R x else 0 := by
   refine Subtype.ext (funext fun n ↦ ?_)
   have hp : (p : ℚ_[p]) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  refine (MirabolicPhiPsiModule.coe_resQp_apply (mirabolicPhiPsiModule p R)
-    (V := U.comap ⟨fun y : ℤ_[p] ↦ ((p : ℚ_[p]) ^ n)⁻¹ * y, by fun_prop⟩)
-    (fun _ ↦ TopologicalSpace.Clopens.mem_comap) (diracQp R x)).trans ?_
+  refine ((mirabolicPhiPsiModule p R).coe_resQp_apply U (diracQp R x) n).trans ?_
   by_cases hn : ‖(p : ℚ_[p]) ^ n * x‖ ≤ 1
-  · have hx : (Padic.lift _ hn ∈ U.comap ⟨fun y : ℤ_[p] ↦ ((p : ℚ_[p]) ^ n)⁻¹ * y, by fun_prop⟩) ↔
-        x ∈ U := by
-      rw [TopologicalSpace.Clopens.mem_comap, coe_mk, PadicInt.coe_lift, inv_mul_cancel_left₀ hp]
-    rw [coe_diracQp_of_norm_le_one hn, res_dirac]
+  · have hx : Padic.lift _ hn ∈ U.padicIntTrace n ↔ x ∈ U := by
+      rw [TopologicalSpace.Clopens.mem_padicIntTrace, PadicInt.coe_lift, inv_mul_cancel_left₀ hp]
+    rw [coe_diracQp_of_norm_le_one hn, TopologicalSpace.Clopens.res_dirac]
     simp only [hx]
     split_ifs
     · rw [coe_diracQp_of_norm_le_one hn]

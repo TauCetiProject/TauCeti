@@ -14,7 +14,8 @@ public import TauCeti.Topology.Algebra.Group.CompactOpens
 For a group `G` acting on a topological space `α` by homeomorphisms (`ContinuousConstSMul G α`),
 the translate `g • U` of a clopen set `U` is again clopen. This file records the resulting
 pointwise action of `G` on `TopologicalSpace.Clopens α`, scoped to `Pointwise` like Mathlib's
-pointwise actions on sets, and its compatibility with the action on compact open sets.
+pointwise actions on sets, and its compatibility with the lattice operations and with the action on
+compact open sets.
 
 ## Main definitions
 
@@ -63,6 +64,26 @@ theorem mem_smul_iff_inv_smul_mem {g : G} {U : Clopens α} {x : α} : x ∈ g �
 theorem smul_mem_smul_iff {g : G} {U : Clopens α} {x : α} : g • x ∈ g • U ↔ x ∈ U :=
   Set.smul_mem_smul_set_iff
 
+/-- Translates of the empty set are empty. -/
+@[simp]
+theorem smul_bot (g : G) : g • (⊥ : Clopens α) = ⊥ :=
+  Clopens.ext Set.smul_set_empty
+
+/-- Translates of the whole space are the whole space. -/
+@[simp]
+theorem smul_top (g : G) : g • (⊤ : Clopens α) = ⊤ :=
+  Clopens.ext Set.smul_set_univ
+
+/-- Translation commutes with intersections. -/
+@[simp]
+theorem smul_inf (g : G) (U V : Clopens α) : g • (U ⊓ V) = g • U ⊓ g • V :=
+  Clopens.ext Set.smul_set_inter
+
+/-- Translation commutes with unions. -/
+@[simp]
+theorem smul_sup (g : G) (U V : Clopens α) : g • (U ⊔ V) = g • U ⊔ g • V :=
+  Clopens.ext Set.smul_set_union
+
 end Clopens
 
 /-- In a Hausdorff space, translating a compact open set and regarding it as a clopen set
@@ -70,6 +91,7 @@ commute. -/
 @[simp]
 theorem CompactOpens.toClopens_smul [T2Space α] (g : G) (K : CompactOpens α) :
     (g • K).toClopens = g • K.toClopens :=
-  Clopens.ext (rfl)
+  Clopens.ext <| by
+    simp only [CompactOpens.coe_toClopens, CompactOpens.coe_smul, Clopens.coe_smul]
 
 end TopologicalSpace
