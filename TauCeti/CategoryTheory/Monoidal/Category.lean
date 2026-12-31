@@ -141,6 +141,15 @@ universe v u
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 variable {A A' B B' D P P' Q Q' S S' : C}
 
+/-- Inserting a right unit in the second tensor factor commutes with applying
+isomorphisms to both factors. -/
+theorem tensorIso_rightUnitor_symm_trans_tensorIso (d : A ≅ B) (t : B ≅ D) (u : P ≅ Q) :
+    (d ⊗ᵢ (ρ_ P).symm) ≪≫ (t ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) =
+      (d ≪≫ t) ⊗ᵢ (u ≪≫ (ρ_ Q).symm) := by
+  ext
+  simp only [Iso.trans_hom, tensorIso_hom, Iso.symm_hom, Iso.refl_hom,
+    tensorHom_comp_tensorHom, tensorHom_id, rightUnitor_inv_naturality]
+
 /-- Conjugating a left whiskering by `A ⊗ B` amounts to conjugating it by `B` and then by `A`. -/
 theorem conj_associator_trans_tensor_whiskerLeft (a : B ⊗ P ≅ Q) (a' : B ⊗ P' ≅ Q')
     (b : A ⊗ Q ≅ S) (b' : A ⊗ Q' ≅ S') (f : P ⟶ P') :

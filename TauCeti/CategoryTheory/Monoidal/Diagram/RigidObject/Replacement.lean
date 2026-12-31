@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Parity
+public import TauCeti.Data.ZMod.Two
+import TauCeti.CategoryTheory.Monoidal.Category
 import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Naturality
-import TauCeti.Data.ZMod.Two
 
 /-!
 # Evaluating substitutions of pivotal boundaries
@@ -126,12 +127,11 @@ private theorem dualTensorFactors {X A B D E Y Z : C}
       (d ⊗ᵢ (ρ_ _).symm) ≪≫ (t ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) ≪≫ k =
     rightDualTensorIso X B ≪≫
       ((e.rightAdjointMate ≪≫ d ≪≫ t) ⊗ᵢ (u ≪≫ (ρ_ _).symm)) ≪≫ k := by
-  rw [← Iso.trans_assoc, rightDualTensorIso_naturality, Iso.trans_assoc]
+  rw [← Iso.trans_assoc, rightDualTensorIso_naturality, Iso.trans_assoc,
+    ← Iso.trans_assoc (d ⊗ᵢ (ρ_ _).symm), Iso.tensorIso_rightUnitor_symm_trans_tensorIso]
   ext
   simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.refl_hom,
-    tensorHom_comp_tensorHom_assoc,
-    rightAdjointMate_id, Category.id_comp, Iso.symm_hom]
-  simp only [tensorHom_id, rightUnitor_inv_naturality]
+    tensorHom_comp_tensorHom_assoc, rightAdjointMate_id, Category.id_comp]
 
 /-- Dualizing a cons reverses the tensor factors. The head advances one level, so an odd
 head reduces from level two by the inverse pivotal isomorphism. -/
@@ -208,6 +208,15 @@ noncomputable def evalDualPowIso (f : α → C) (p : ZMod 2) (L : ParityWord α)
     have hp := p.eq_zero_or_eq_one.resolve_left h
     eqToIso (by rw [hp]; rfl) ≪≫ evalDualIso f L ≪≫
       eqToIso (congrArg (eval f) (by rw [hp, dualPow_one]))
+
+/-- Expand the comparison without specializing the parity of the port. -/
+theorem evalDualPowIso_def (f : α → C) (p : ZMod 2) (L : ParityWord α) :
+    evalDualPowIso f p L =
+      if h : p = 0 then eqToIso (by subst p; rw [dualPow_zero]; rfl)
+      else
+        have hp := p.eq_zero_or_eq_one.resolve_left h
+        eqToIso (by rw [hp]; rfl) ≪≫ evalDualIso f L ≪≫
+          eqToIso (congrArg (eval f) (by rw [hp, dualPow_one])) := (rfl)
 
 @[simp] theorem evalDualPowIso_zero (f : α → C) (L : ParityWord α) :
     evalDualPowIso f 0 L = eqToIso (congrArg (eval f) (dualPow_zero L).symm) := by
