@@ -60,9 +60,9 @@ theorem infiniteLocalProjection_infinitePointsContinuousMulEquiv_symm
 
 /-- The projection `G(K_∞) → G(K_w)` is surjective. -/
 theorem infiniteLocalProjection_surjective (w : InfinitePlace K) :
-    Function.Surjective (infiniteLocalProjection K H w) := fun g ↦ by
-  classical
-  exact ⟨(infinitePointsContinuousMulEquiv K H).symm (Function.update 1 w g), by simp⟩
+    Function.Surjective (infiniteLocalProjection K H w) := by
+  simpa [Function.comp_def] using
+    (Function.surjective_eval w).comp (infinitePointsContinuousMulEquiv K H).surjective
 
 /-- The infinite point assembled from local points `x w` has value `x w h` at `h ∈ H` and `w`. -/
 @[simp]

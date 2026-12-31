@@ -24,10 +24,7 @@ points of models.
 
 The main theorem says that if `𝓗` is a model of `Res_{E/F} G` over `𝒪_{F,S}` and `𝓖` is a model of
 `G` over `𝒪_{E,T}`, with `S` and `T` finite, then `𝓗(𝒪_v) = ∏_{w ∣ v} 𝓖(𝒪_w)` for all but finitely
-many `v`. The two models are arbitrary: `𝓗` is not assumed to be a Weil restriction of `𝓖`. The
-proof is topological. Under `(Res_{E/F} G)(𝔸_F^f) ≃ₜ* G(𝔸_E^f)` the subgroup `∏_w 𝓖(𝒪_w)`
-corresponds to `∏_v ∏_{w ∣ v} 𝓖(𝒪_w)`, which is thus compact and open, and two compact open
-products of local subgroups have the same factors at all but finitely many places.
+many `v`. The two models are arbitrary: `𝓗` is not assumed to be a Weil restriction of `𝓖`.
 
 ## Main definitions
 
@@ -93,16 +90,11 @@ theorem map_localLevel :
 theorem localLevel_le_iff :
     localLevel F U v ≤ localLevel F V v ↔
       ∀ w : HeightOneSpectrum (𝓞 E), w.asIdeal.LiesOver v.asIdeal → U w ≤ V w := by
-  classical
-  refine ⟨fun h w hw g hg ↦ ?_, fun h x hx ↦ mem_localLevel.2 fun w ↦
-    h w.val w.property (mem_localLevel.1 hx w)⟩
-  -- Use the point whose component at `w` is `g` and whose other components are trivial.
-  let x := (localPointsContinuousMulEquiv F E H v).symm (Function.update 1 ⟨w, hw⟩ g)
-  have hx : x ∈ localLevel F U v := mem_localLevel.2 fun u ↦ by
-    obtain rfl | hu := eq_or_ne u ⟨w, hw⟩
-    · simpa [x] using hg
-    · simp [x, hu, one_mem]
-  simpa [x] using mem_localLevel.1 (h hx) ⟨w, hw⟩
+  rw [localLevel, localLevel,
+    Subgroup.comap_le_comap_of_surjective (localPointsContinuousMulEquiv F E H v).surjective,
+    ← SetLike.coe_subset_coe, Subgroup.coe_pi, Subgroup.coe_pi, Set.univ_pi_subset_univ_pi_iff,
+    or_iff_left fun ⟨w, hw⟩ ↦ (U w.val).coe_nonempty.ne_empty hw]
+  simp only [SetLike.coe_subset_coe, Subtype.forall]
 
 /-- `localLevel F U v` determines, and depends only on, the subgroups `U w` with `w ∣ v`. -/
 theorem localLevel_eq_iff :
@@ -173,11 +165,9 @@ theorem comap_compBialgEquiv_localLevel {L A : Type*} [Field L] [NumberField L] 
 /-- If `U_w = V_w` for all but finitely many `w`, then `∏_{w ∣ v} U_w = ∏_{w ∣ v} V_w` for all but
 finitely many `v`. -/
 theorem eventually_localLevel_eq (h : ∀ᶠ w in cofinite, U w = V w) :
-    ∀ᶠ v in cofinite, localLevel F U v = localLevel F V v := by
-  filter_upwards [((eventually_cofinite.1 h).image
-    (HeightOneSpectrum.under (𝓞 F))).compl_mem_cofinite] with v hv
-  exact localLevel_eq_iff.2 fun w hw ↦ by_contra fun hne ↦
-    hv ⟨w, hne, HeightOneSpectrum.under_eq_iff_liesOver.2 hw⟩
+    ∀ᶠ v in cofinite, localLevel F U v = localLevel F V v :=
+  (eventually_comap.1 (h.filter_mono (comap_cofinite_le (HeightOneSpectrum.under (𝓞 F))))).mono
+    fun _ hv ↦ localLevel_eq_iff.2 fun w hw ↦ hv w (HeightOneSpectrum.under_eq_iff_liesOver.2 hw)
 
 end Local
 
@@ -230,23 +220,18 @@ theorem eventually_level_eq_localLevel {S : Set (HeightOneSpectrum (𝓞 F))}
     (N : SIntegerModel (𝓞 E) E H T) (hS : S.Finite) (hT : T.Finite) :
     ∀ᶠ v in cofinite, M.level v = localLevel F N.level v := by
   have : Algebra.FiniteType E H := N.finiteType
-  -- Replacing `M` and `N` by other models changes each side at only finitely many places. Hence it
-  -- suffices to treat models over the rings of integers, whose levels are compact at every place.
-  obtain ⟨M₀⟩ := SIntegerModel.nonempty (R := 𝓞 F) (K := F) (H := WeilRestriction F E H) ∅
+  -- Replacing `N` by another model changes the right side at only finitely many places. Hence it
+  -- suffices to treat a model over the ring of integers, whose levels are compact at every place.
   obtain ⟨N₀⟩ := SIntegerModel.nonempty (R := 𝓞 E) (K := E) (H := H) ∅
-  have h₀ : ∀ᶠ v in cofinite, M₀.level v = localLevel F N₀.level v :=
-    eventually_eq_of_productLevel
-      (M₀.isOpen_productLevel M₀.isOpen_level (.of_forall fun _ ↦ le_rfl))
-      (M₀.isCompact_productLevel Set.finite_empty (fun v ↦ M₀.isCompact_level v (by simp))
+  have h₀ := M.eventually_map_finiteLocalProjection_eq_level hS
+    (isOpen_productLevel_localLevel_iff.2 <|
+      N₀.isOpen_productLevel N₀.isOpen_level (.of_forall fun _ ↦ le_rfl))
+    (isCompact_productLevel_localLevel_iff.2 <|
+      N₀.isCompact_productLevel Set.finite_empty (fun w ↦ N₀.isCompact_level w (by simp))
         (.of_forall fun _ ↦ le_rfl))
-      (isOpen_productLevel_localLevel_iff.2 <|
-        N₀.isOpen_productLevel N₀.isOpen_level (.of_forall fun _ ↦ le_rfl))
-      (isCompact_productLevel_localLevel_iff.2 <|
-        N₀.isCompact_productLevel Set.finite_empty (fun w ↦ N₀.isCompact_level w (by simp))
-          (.of_forall fun _ ↦ le_rfl))
-  filter_upwards [M.eventually_level_eq M₀ hS Set.finite_empty, h₀,
-    eventually_localLevel_eq (N.eventually_level_eq N₀ hT Set.finite_empty)] with v h₁ h₂ h₃
-  rw [h₁, h₂, h₃]
+  filter_upwards [h₀, eventually_localLevel_eq (N.eventually_level_eq N₀ hT Set.finite_empty)]
+    with v h₁ h₂
+  rw [← h₁, map_finiteLocalProjection_productLevel, h₂]
 
 end Global
 
