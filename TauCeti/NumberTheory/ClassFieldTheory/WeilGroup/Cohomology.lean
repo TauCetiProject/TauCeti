@@ -49,6 +49,8 @@ The hypotheses on `Δ`, `P`, `k` and `A` are those above.
   perfect, has Tor amplitude in `[0, 2]`, and has no cohomology in degrees at least three.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.finrank_H0_add_finrank_H2_quotient` and
   `finrank_H0_add_finrank_H2_baseChange_derivedCochains_quotient`: the Euler characteristic is zero.
+  The first needs only finite-dimensional `P_K / P`-invariants over a field; the second assumes
+  `A` is finite flat before derived base change.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.derivedDualityIsoQuotient` and
   `derivedDualityIsoQuotient_hom_naturality`: the natural duality isomorphism;
   `derivedDualityIsoQuotient_hom` identifies it with the one for an extension of the tame group.
@@ -133,10 +135,11 @@ theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains_quotient
 end CommRing
 
 include hΔ e hP in
-/-- **The Euler characteristic of the cohomology of `W_K⁰ / P` is zero**, for a finite-dimensional
-representation over a field in which the residue characteristic is not zero. -/
+/-- **The Euler characteristic of the cohomology of `W_K⁰ / P` is zero** if the `P_K / P`-invariants
+of `A` are finite-dimensional over a field in which the residue characteristic is not zero. -/
 theorem finrank_H0_add_finrank_H2_quotient {k : Type u} [Field k] (hp : (p : k) ≠ 0)
-    (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ))) [FiniteDimensional k A] :
+    (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ)))
+    [FiniteDimensional k (A.quotientToInvariants (quotientToTame (Δ := Δ) P).ker)] :
     finrank k (groupCohomology.H0 A) + finrank k (groupCohomology.H2 A) =
       finrank k (groupCohomology.H1 A) :=
   finrank_H0_add_finrank_H2_of_quotient _ (presentedGroupEquivQuotientKer P hΔ e) A fun i _ ↦
