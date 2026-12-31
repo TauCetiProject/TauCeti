@@ -136,8 +136,8 @@ theorem exists_continuous_rightCosetFactorization_of_range_eq_ker (φ : J →* G
       ∀ g, φ (w g) * σ (p g) = g := by
   -- `g * (σ (p g))⁻¹` lies in the kernel of `p`, which is the range of the embedding `φ`
   have hmem (g : G) : g * (σ (p g))⁻¹ ∈ Set.range φ := by
-    rw [← MonoidHom.coe_range, hφp, SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hpσ,
-      mul_inv_cancel]
+    rw [← MonoidHom.mem_range', hφp]
+    simp [hpσ]
   let w : G → J := fun g ↦ hφ.toHomeomorph.symm ⟨g * (σ (p g))⁻¹, hmem g⟩
   have hφw (g : G) : φ (w g) = g * (σ (p g))⁻¹ :=
     congrArg Subtype.val (hφ.toHomeomorph.apply_symm_apply ⟨g * (σ (p g))⁻¹, hmem g⟩)
@@ -147,7 +147,7 @@ theorem exists_continuous_rightCosetFactorization_of_range_eq_ker (φ : J →* G
   refine ⟨w, hφ.toHomeomorph.symm.continuous.comp
     ((continuous_id.mul (hσ.comp hp).inv).subtype_mk hmem), fun j g ↦ hφ.injective ?_,
     fun g ↦ by rw [hφw, inv_mul_cancel_right]⟩
-  rw [hφw, map_mul, map_mul, hφw, hpφ, one_mul, mul_assoc]
+  simp [hφw, hpφ, mul_assoc]
 
 end MonoidHom
 
