@@ -60,6 +60,14 @@ theorem mem_iwahoriLoopSubgroup_iff (R : CommAlgCat.{u} k)
       ∃ a ∈ positiveLoopPreimage H J R, ((positiveLoopToLoop k H).app R).hom a = g :=
   Iff.rfl
 
+/-- Enlarging the defining ideal shrinks the level subgroup in the loop group. -/
+theorem iwahoriLoopSubgroup_antitone (R : CommAlgCat.{u} k) :
+    Antitone fun J : HopfIdeal k H ↦ iwahoriLoopSubgroup H J R := by
+  intro I J hIJ g hg
+  obtain ⟨a, ha, rfl⟩ := (mem_iwahoriLoopSubgroup_iff H J R g).mp hg
+  exact (mem_iwahoriLoopSubgroup_iff H I R _).mpr
+    ⟨a, positiveLoopPreimage_antitone H R hIJ ha, rfl⟩
+
 /-- The literal left cosets of the Iwahori subgroup in the loop group. -/
 abbrev IwahoriCoset (R : CommAlgCat.{u} k) :=
   (loopGroup k H).obj R ⧸ iwahoriLoopSubgroup H J R

@@ -16,6 +16,10 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 Scalar extension preserves invariant submodules over semirings. Over rings this also identifies
 invariant kernels of scalar-extended quotient maps, without a flatness assumption on the
 coefficient algebra.
+
+On the scalar extension of an `O`-algebra `D`, invariance under the action of `x : O` is invariance
+under left multiplication by the image of `x` in `D`
+(`Submodule.mem_invtSubmodule_baseChange_lsmul_iff`).
 -/
 
 public section
@@ -36,3 +40,15 @@ theorem Submodule.ker_baseChange_mkQ_mem_invtSubmodule {A B P : Type*} [CommRing
     (N.mkQ.baseChange B).ker ∈ Module.End.invtSubmodule (s.baseChange B) := by
   rw [LinearMap.ker_baseChange_of_surjective B _ N.mkQ_surjective, Submodule.ker_mkQ]
   exact N.baseChange_mem_invtSubmodule hN
+
+/-- For an algebra `D` over an `R`-algebra `O`, a submodule of `A ⊗[R] D` is stable under the scalar
+action of `x : O` on `D` if and only if it is stable under left multiplication by the image of `x`
+in `D`. -/
+theorem Submodule.mem_invtSubmodule_baseChange_lsmul_iff {R O A D : Type*} [CommSemiring R]
+    [CommSemiring O] [Algebra R O] [Semiring A] [Algebra R A] [Semiring D] [Algebra R D]
+    [Algebra O D] [IsScalarTower R O D] (N : Submodule A (TensorProduct R A D)) (x : O) :
+    N ∈ Module.End.invtSubmodule ((Algebra.lsmul R R D x).baseChange A) ↔
+      N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft R (algebraMap O D x)).baseChange A) := by
+  have h : Algebra.lsmul R R D x = LinearMap.mulLeft R (algebraMap O D x) :=
+    LinearMap.ext fun d ↦ Algebra.smul_def x d
+  rw [h]

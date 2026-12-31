@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Equalizer
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -88,7 +88,7 @@ theorem eq_of_specOverMap_comp_zpow_eq_one {R : Type u} [CommRing R]
   -- a point over `O` that is killed by `n` over `M` is killed by `n`
   have hpow {z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ A.toOver}
       (hz : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ z) ^ n = 1) : z ^ n = 1 :=
-    A.toOver.specOverMap_comp_injective (FaithfulSMul.algebraMap_injective O M) <| by
+    A.toOver.specOverMap_comp_injective _ (FaithfulSMul.algebraMap_injective O M) <| by
       change _ ≫ z ^ n = _ ≫ 1 -- beta reduction
       rw [GrpObj.comp_zpow, hz, MonObj.comp_one]
   -- the underlying spaces are prime spectra, by definition; that of a local ring is connected

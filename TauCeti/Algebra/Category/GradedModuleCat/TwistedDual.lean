@@ -50,6 +50,8 @@ The anti-homomorphism may be given as any `AlgHomClass`, for instance an anti-au
 
 ## Main results
 
+* `TauCeti.GradedModuleCat.TwistedDual.eq_zero_of_forall_smul_apply_eq_zero`: if `ω` is surjective,
+  then a functional whose `A`-multiples all vanish on a set of generators of `M` is zero.
 * `TauCeti.GradedModuleCat.mem_twistedDual_piece_iff`: a functional of degree `d` vanishes on
   every homogeneous piece of `M` except `M_(-d)`.
 * `TauCeti.GradedModuleCat.smulGradedDimension_twistedDual`: `gdim(e • M^⊛)` is the bar conjugate
@@ -151,6 +153,24 @@ instance : IsScalarTower k A (TwistedDual ω M) :=
   ⟨fun c a φ ↦ ext fun m ↦ by
     rw [smul_apply, smul_apply_base, smul_apply, AlgHom.map_smul_of_tower,
       MulOpposite.unop_smul, smul_assoc, map_smul]⟩
+
+/-- Let `ω` be surjective, and let `S` generate `M` as an `A`-module. Then a functional `φ` with
+`(a • φ)(m) = 0` for every `a ∈ A` and `m ∈ S` is zero. So no nonzero `A`-submodule of the twisted
+dual consists of functionals that vanish on `S`. -/
+theorem eq_zero_of_forall_smul_apply_eq_zero (hω : Function.Surjective ω) {S : Set M}
+    (hS : Submodule.span A S = ⊤) {φ : TwistedDual ω M}
+    (h : ∀ a : A, ∀ m ∈ S, (a • φ) m = 0) : φ = 0 := by
+  refine ext fun x ↦ ?_
+  have hx (a : A) : φ (a • x) = 0 := by
+    induction (hS.ge Submodule.mem_top : x ∈ Submodule.span A S) using
+      Submodule.span_induction generalizing a with
+    | mem x hx =>
+      obtain ⟨b, hb⟩ := hω (op a)
+      simpa [hb] using h b x hx
+    | zero => simp
+    | add x y _ _ hx hy => simp [hx, hy]
+    | smul c x _ hx => simpa [mul_smul] using hx (a * c)
+  simpa using hx 1
 
 end TwistedDual
 
