@@ -47,8 +47,8 @@ Since `Opens.map f` is final, `f⁻¹` carries constant sheaves to constant shea
 (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and on global sections this
 identification is the unit of `f⁻¹ ⊣ f_*`. Its right exactness and additivity hold for the
 pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pullback.lean`).
-Since constant sheaves of zero objects are zero, the inverse image of a zero sheaf with values in a
-preadditive category is the constant sheaf with value a zero object.
+Since constant sheaves of zero objects are zero, the inverse image of a zero sheaf is the constant
+sheaf with value a zero object.
 
 ## Main results
 
