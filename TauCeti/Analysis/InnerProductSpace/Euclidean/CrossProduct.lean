@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import Mathlib.Geometry.Euclidean.Angle.Unoriented.CrossProduct
+import TauCeti.Analysis.InnerProductSpace.Euclidean.VolumeForm
 
 /-!
 # The cross product of Euclidean three-space
@@ -67,11 +68,10 @@ theorem EuclideanSpace.volumeForm_basisFun_orientation_three
     (u v w : EuclideanSpace ℝ (Fin 3)) :
     (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.volumeForm ![u, v, w] =
       ofLp u ⬝ᵥ ofLp v ⨯₃ ofLp w := by
-  rw [Orientation.volumeForm_robust _ (EuclideanSpace.basisFun (Fin 3) ℝ) rfl,
-    Module.Basis.det_apply, triple_product_eq_det, ← det_transpose]
+  rw [volumeForm_basisFun_orientation, triple_product_eq_det]
   congr 1
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Module.Basis.toMatrix_apply]
+  fin_cases i <;> simp
 
 /-! ### The hat map of `ℝ³` -/
 

@@ -18,6 +18,7 @@ public import TauCeti.AlgebraicTopology.Singular.Basic
 public import TauCeti.Topology.Category.TopCat.Subspace
 public import TauCeti.Topology.Category.TopCat.Opens
 public import TauCeti.Topology.Category.TopPair
+import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
 
 /-!
@@ -47,8 +48,10 @@ The map `Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyπ`, and the sequen
 `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyShortComplex`.
 
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
-pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
-the ambient spaces when the relative homology vanishes (`TopPair.isIso_homologyMap_fst_of_isZero`).
+pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`), on the homology of the
+subspaces (`TopPair.isIso_homologyMap_snd_of_isIso`, with the four lemma
+`TopPair.epi_homologyMap_snd_of_epi`) and on the homology of the ambient spaces when the relative
+homology vanishes (`TopPair.isIso_homologyMap_fst_of_isZero`).
 The five lemma for the ambient spaces, `TopPair.isIso_homologyMap_fst_of_isIso`, is the case of
 the zero objects of its form modulo a Serre class, in
 `TauCeti.AlgebraicTopology.Singular.SerreClass`.
@@ -200,6 +203,13 @@ noncomputable def singularChainComplexFunctor :
     (Functor.whiskeringLeft _ _ _).obj toSSetPair
 
 variable {C} (P P' : TopPair.{w}) (f : P ⟶ P') (R : C)
+
+/-- A monomorphism of spaces induces a split monomorphism on singular chains in every degree. -/
+theorem _root_.TopCat.isSplitMono_singularChainComplexMap_f (A : C) {X Y : TopCat.{w}}
+    (f : X ⟶ Y) [Mono f] (i : ℕ) :
+    IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) A).f i) := by
+  have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
+  exact SSet.isSplitMono_chainComplexMap_f A (TopCat.toSSet.map f) i
 
 /-- Open inclusions induce monomorphisms of singular chains in each degree. -/
 instance _root_.TopCat.mono_chainComplexMap_inclusion'_f {X : TopCat.{w}} (U : Opens X)
@@ -806,19 +816,29 @@ lemma epi_singularHomologyπ_iff_of_iso (e : P ≅ P') {n : ℕ} :
     fun h ↦ epi_singularHomologyπ_of_epi_singularHomologyMap e.inv R h
       (singularHomologyMapIso R e n).isIso_inv.epi_of_iso⟩
 
+/-- A map of pairs `(X, A) ⟶ (X, B)` given by the identity of `X` carries the map
+`Hₙ(X) ⟶ Hₙ(X, A)` to the map `Hₙ(X) ⟶ Hₙ(X, B)`. -/
+@[reassoc]
+lemma singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id {X A B : TopCat.{w}}
+    {i : A ⟶ X} {j : B ⟶ X} {hi : Topology.IsEmbedding i} {hj : Topology.IsEmbedding j}
+    (f : TopPair.of i hi ⟶ TopPair.of j hj) (hf : Hom.fst f = 𝟙 X) (n : ℕ) :
+    (TopPair.of i hi).singularHomologyπ R n ≫ TopPair.singularHomologyMap f R n =
+      (TopPair.of j hj).singularHomologyπ R n := by
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n = 𝟙 _ := by
+    rw [hf]
+    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
+      (SSet.homologyMap_id _ R n)
+  rw [← singularHomologyπ_naturality, hid]
+  exact Category.id_comp _
+
 /-- For subsets `S' ⊆ S` of `X`, the map `Hₙ(X) ⟶ Hₙ(X, S)` factors through `Hₙ(X) ⟶ Hₙ(X, S')`,
 via the map induced by the identity of `X` as a map of pairs `(X, S') ⟶ (X, S)`. -/
 @[reassoc]
 lemma singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id {X : TopCat.{w}}
     {S S' : Set X} (h : Set.MapsTo (𝟙 X) S' S) (n : ℕ) :
     (ofSubset S').singularHomologyπ R n ≫ TopPair.singularHomologyMap (ofSubsetMap (𝟙 X) h) R n =
-      (ofSubset S).singularHomologyπ R n := by
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (ofSubsetMap (𝟙 X) h))) R n = 𝟙 _ := by
-    rw [ofSubsetMap_fst]
-    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
-      (SSet.homologyMap_id _ R n)
-  rw [← singularHomologyπ_naturality, hid]
-  exact Category.id_comp _
+      (ofSubset S).singularHomologyπ R n :=
+  singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id R _ (ofSubsetMap_fst _ _) n
 
 /-- **Relative homology only depends on the singular simplices.** A map of pairs
 `f : (X, A) ⟶ (Y, B)` that is bijective on the singular simplices of the ambient spaces, and for
@@ -914,6 +934,16 @@ lemma epi_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R 
     Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n) := by
   rw [← toSSetPair_obj_hom]
   exact (((toSSetPair.obj P).isZero_homology_iff R n).1 h).1
+
+/-- If the inclusion of the subspace induces a monomorphism `Hₘ(A) ⟶ Hₘ(X)` for `m + 1 = n`, the
+map `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism. For `n = 0` there is no such `m` and nothing is asked. -/
+lemma epi_singularHomologyπ_of_mono (n : ℕ)
+    (h : ∀ m : ℕ, m + 1 = n → Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R m)) :
+    Epi (P.singularHomologyπ R n) := by
+  rcases n with _ | m
+  · infer_instance
+  · exact (P.singularHomology_exact_relative R (m + 1) m).epi_f
+      ((P.singularHomology_exact_subspace R (m + 1) m).mono_g_iff.1 (h m rfl))
 
 /-- If `Hₙ₊₁(X, A)` and `Hₙ(X, A)` vanish, the inclusion of the subspace induces an isomorphism
 `Hₙ(A) ≅ Hₙ(X)`. -/
@@ -1020,6 +1050,43 @@ lemma isIso_singularHomologyMap_of_isIso {P P' : TopPair.{w}} (f : P ⟶ P') (n 
     have : IsIso (HomologicalComplex.homologyMap
         (SSet.chainComplexMap (toSSetPair.map f).right R) m) := hfst' m hm
     inferInstance
+
+/-- **The four lemma for the subspace of a pair.** A map of pairs `f : (X, A) ⟶ (X', A')` inducing
+epimorphisms on `Hₙ₊₁(X, A)` and on `Hₙ(X)` and a monomorphism on `Hₙ(X, A)` induces an epimorphism
+`Hₙ(A) ⟶ Hₙ(A')`. -/
+lemma epi_homologyMap_snd_of_epi {P P' : TopPair.{w}} (f : P ⟶ P') (n : ℕ)
+    (hrel' : Epi (TopPair.singularHomologyMap f R (n + 1)))
+    (hfst : Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n))
+    (hrel : Mono (TopPair.singularHomologyMap f R n)) :
+    Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.snd f)) R n) := by
+  have := HomologicalComplex.HomologySequence.epi_homologyMap_τ₁
+    (SSetPair.chainComplexShortComplexMap (toSSetPair.map f) R)
+    ((toSSetPair.obj P).shortExact_chainComplexShortComplex R)
+    ((toSSetPair.obj P').shortExact_chainComplexShortComplex R) n
+  simp only [SSetPair.chainComplexShortComplexMap_τ₁, SSetPair.chainComplexShortComplexMap_τ₂,
+    SSetPair.chainComplexShortComplexMap_τ₃, ComplexShape.down_Rel] at this
+  -- The homology maps are the expected ones by definition, as in
+  -- `isIso_singularHomologyMap_of_isIso`.
+  exact this (fun i (hi : n + 1 = i) ↦ hi ▸ hrel') hfst hrel
+
+/-- **The five lemma for the subspace of a pair.** A map of pairs `f : (X, A) ⟶ (X', A')` inducing
+isomorphisms on `Hₙ₊₁(X, A)` and on `Hₙ(X)`, an epimorphism on `Hₙ₊₁(X)` and a monomorphism on
+`Hₙ(X, A)` induces an isomorphism `Hₙ(A) ≅ Hₙ(A')`. -/
+lemma isIso_homologyMap_snd_of_isIso {P P' : TopPair.{w}} (f : P ⟶ P') (n : ℕ)
+    (hfst' : Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R (n + 1)))
+    (hrel' : IsIso (TopPair.singularHomologyMap f R (n + 1)))
+    (hfst : IsIso (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n))
+    (hrel : Mono (TopPair.singularHomologyMap f R n)) :
+    IsIso (SSet.homologyMap (TopCat.toSSet.map (Hom.snd f)) R n) := by
+  have := HomologicalComplex.HomologySequence.isIso_homologyMap_τ₁
+    (SSetPair.chainComplexShortComplexMap (toSSetPair.map f) R)
+    ((toSSetPair.obj P).shortExact_chainComplexShortComplex R)
+    ((toSSetPair.obj P').shortExact_chainComplexShortComplex R) n
+  simp only [SSetPair.chainComplexShortComplexMap_τ₁, SSetPair.chainComplexShortComplexMap_τ₂,
+    SSetPair.chainComplexShortComplexMap_τ₃, ComplexShape.down_Rel] at this
+  -- The homology maps are the expected ones by definition, as in
+  -- `isIso_singularHomologyMap_of_isIso`.
+  exact this (fun i (hi : n + 1 = i) ↦ hi ▸ hfst') (fun i (hi : n + 1 = i) ↦ hi ▸ hrel') hfst hrel
 
 end LongExactSequence
 

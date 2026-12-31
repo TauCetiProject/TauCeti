@@ -45,6 +45,8 @@ of `μ.comap (↑)`:
   and so on every nondegenerate closed interval of a densely ordered space.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
+* For a measurable set `s`, the measure `(μ.comap (↑)).prod ν` on `s × β` gives each set `B` the
+  mass that `μ.prod ν` gives the image of `B` in `α × β`.
 * Two functions agreeing off a measurable set `s` agree almost everywhere exactly when their
   restrictions to `s` agree almost everywhere for `μ.comap (↑)`.
 * On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
@@ -86,6 +88,8 @@ of `μ.comap (↑)`:
   `a < b` in a densely ordered space.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
+* `MeasureTheory.comap_subtypeVal_prod_apply`: the mass of `B : Set (s × β)` for
+  `(μ.comap (↑)).prod ν` is the mass of its image in `α × β` for `μ.prod ν`.
 * `MeasureTheory.MeasurePreserving.of_comp_eq_comp`: a map `g` with `ι' ∘ g = F ∘ ι`, for a
   measurable `ι` and a measurable embedding `ι'` such as a subtype inclusion, carries `μ` to `ν`
   when `F` carries `μ.map ι` to `ν.map ι'`.
@@ -281,6 +285,23 @@ theorem measurePreserving_prodMap_subtype_coe {α β : Type*} [MeasurableSpace �
       ((μ.prod ν).restrict (univ ×ˢ s)) := by
   have := (MeasurePreserving.id μ).prod (measurePreserving_subtypeVal (μa := ν) hs)
   rwa [← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- For a measurable set `s`, the product of the pullback of `μ` to `s` with `ν` gives any set `B`
+of pairs in `s × β` the mass that `μ.prod ν` gives the image of `B` in `α × β`. -/
+theorem comap_subtypeVal_prod_apply {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {s : Set α} (hs : MeasurableSet s) (μ : Measure α) (ν : Measure β) [SFinite μ] [SFinite ν]
+    (B : Set (s × β)) :
+    (μ.comap ((↑) : s → α)).prod ν B = (μ.prod ν) (Prod.map (↑) id '' B) := by
+  have hι := (measurePreserving_subtypeVal (μa := μ) hs).prod (MeasurePreserving.id ν)
+  have hιe : MeasurableEmbedding (Prod.map ((↑) : s → α) (id : β → β)) :=
+    (MeasurableEmbedding.subtypeVal hs).prodMap .id
+  have hres : (μ.restrict s).prod ν = (μ.prod ν).restrict (s ×ˢ univ) := by
+    rw [← Measure.prod_restrict, Measure.restrict_univ]
+  have hsub : Prod.map ((↑) : s → α) (id : β → β) '' B ⊆ s ×ˢ univ := by
+    rintro _ ⟨p, -, rfl⟩
+    exact ⟨p.1.property, mem_univ _⟩
+  rw [← Measure.restrict_eq_self _ hsub, ← hres, ← hι.measure_preimage_emb hιe,
+    preimage_image_eq _ hιe.injective]
 
 /-- **Measure preservation through measurable embeddings.** Let `ι : α → γ` be measurable and
 `ι' : β → δ` a measurable embedding, such as subtype inclusions. If `g : α → β` lifts `F : γ → δ`

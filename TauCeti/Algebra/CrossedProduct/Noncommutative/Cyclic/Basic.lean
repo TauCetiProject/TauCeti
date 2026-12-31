@@ -34,7 +34,7 @@ fields, for example `L ⊗ K`.
 
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §2.5 and §4.7,
   for cyclic algebras over a field and their factor system with carry. The counterpart in this
-  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic.lean`.
+  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic/Basic.lean`.
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985), for crossed systems over
   noncommutative coefficients.
 -/
@@ -66,8 +66,7 @@ the factor of `(i, j)` is `b^((i + j) / n)`. -/
 def cyclic : CrossedSystem k S (Multiplicative (ZMod n)) where
   action g := σ ^ g.toAdd.val
   factor g h := b ^ ((g.toAdd.val + h.toAdd.val) / n)
-  factor_one_left g := by
-    rw [toAdd_one, ZMod.val_zero, zero_add, Nat.div_eq_of_lt (ZMod.val_lt _), pow_zero]
+  factor_one_one := by simp
   action_mul g h d := by
     rw [← AlgEquiv.mul_apply, ← pow_add, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val]
     exact pow_apply_mul_pow_div hσ _ d

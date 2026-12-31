@@ -72,6 +72,8 @@ In the namespace `ContinuousLinearMap`:
   `Eᵘ(A) = ker pᵤ(A)` for a stable–unstable factorization `pₛ * pᵤ` of an annihilating polynomial.
 * `isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero`: a hyperbolic operator splits `E`
   into its stable and unstable subspaces.
+* `exists_mem_Ioo_isCompl_stableSubspace_unstableSubspace_sub_smul_id`: every operator becomes
+  hyperbolic after an arbitrarily small shift.
 * `finrank_stableSubspace_eq_card_filter_aroots`, `finrank_unstableSubspace_eq_card_filter_aroots`:
   their dimensions count the eigenvalues of negative and of positive real part.
 * `HasLyapunovForm.isCompl_stableSubspace_unstableSubspace`: an operator with a Lyapunov form
@@ -145,6 +147,25 @@ theorem isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero {p : ℝ[X]} (h
   rw [stableSubspace_eq_ker_aeval hp hps hpu, unstableSubspace_eq_ker_aeval hp hps hpu]
   exact Module.End.isCompl_ker_aeval_of_isCoprime hcop
     (by rw [← toLinearMap_aeval, hp, toLinearMap_zero])
+
+/-- **Every operator becomes hyperbolic after an arbitrarily small shift.** Every nonempty open
+interval contains a `δ` such that the space is the direct sum of the stable and the unstable
+subspace of `A - δ`. -/
+theorem exists_mem_Ioo_isCompl_stableSubspace_unstableSubspace_sub_smul_id (A : E →L[ℝ] E) {a b : ℝ}
+    (hab : a < b) : ∃ δ ∈ Ioo a b, IsCompl (A - δ • ContinuousLinearMap.id ℝ E).stableSubspace
+      (A - δ • ContinuousLinearMap.id ℝ E).unstableSubspace := by
+  set q := (A : E →ₗ[ℝ] E).charpoly
+  have hq : q ≠ 0 := (LinearMap.charpoly_monic _).ne_zero
+  -- Any `δ` which is not the real part of an eigenvalue will do.
+  obtain ⟨δ, hδ, hδq⟩ := (Ioo_infinite hab).exists_notMem_finite
+    ((q.rootSet_finite ℂ).image Complex.re)
+  refine ⟨δ, hδ, isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero
+    (p := q.comp (X + C δ)) ?_ fun z hz hre ↦ hδq ⟨z + δ, ?_, by simp [hre]⟩⟩
+  · rw [aeval_comp]
+    convert A.aeval_self_charpoly using 2
+    simp [Algebra.algebraMap_eq_smul_one, ContinuousLinearMap.one_def]
+  · rw [aeval_comp] at hz
+    exact (mem_rootSet_of_ne hq).2 (by simpa using hz)
 
 /-- **The dimension of the stable subspace counts the eigenvalues of negative real part.** If no
 complex root of the characteristic polynomial of `A` lies on the imaginary axis, then the stable

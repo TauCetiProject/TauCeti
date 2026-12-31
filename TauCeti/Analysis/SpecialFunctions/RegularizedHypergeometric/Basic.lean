@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -79,6 +81,8 @@ with no condition on the lower parameters.
   `n`-th coefficient by `(a₀)ₙ`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.Gamma_mul_regularizedHGFunCoeff_cons_right` — adding a lower parameter `y` off the
+  poles of `Γ` and multiplying by `Γ(y)` divides the `n`-th coefficient by `(y)ₙ`.
 * `Complex.regularizedHGFun_cons_cons_self` — an upper and a lower parameter equal to `d` cancel
   in the series up to the factor `Γ(d)⁻¹`.
 * `Complex.regularizedHGFunCoeff_map_univ`,
@@ -90,7 +94,8 @@ with no condition on the lower parameters.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
-  combines both cases on the unit disk, and
+  combines both cases on the unit disk, `Complex.summable_norm_regularizedHGFun_of_card_le_add_one`
+  gives absolute convergence on the disk for `p = q + 1` and everywhere for `p ≤ q`, and
   `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`
   (`Complex.enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one` for points of the disk).
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
@@ -126,6 +131,11 @@ with no condition on the lower parameters.
   `Complex.exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem` — if an upper parameter is a
   nonpositive integer `-n`, the series terminates, converges at every `z`, and is a polynomial of
   degree at most `n`.
+* `Complex.sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial` gives the coefficient of `zⁿ`
+  in the Cauchy product of `exp z` and `regularizedHGFun a b (-x * z)` as
+  `regularizedHGFun (-n ::ₘ a) b x / n!` for arbitrary parameter multisets.
+  When `a.card ≤ b.card`, `Complex.hasSum_regularizedHGFun_neg_natCast_cons_mul_pow` shows
+  that the series sums to the product for all complex `x` and `z`.
 * `Complex.prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons` — off the poles of the lower
   parameters, `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z` is the terminating sum
   `∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`.
@@ -281,6 +291,20 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
   ring
+
+/-- Adding a lower parameter `y` off the poles of `Γ` and multiplying by `Γ(y)` divides the
+`n`-th coefficient of the regularized hypergeometric series by `(y)ₙ`:
+`Γ(y) 𝐂(𝐚; y, 𝐛; n) = 𝐂(𝐚; 𝐛; n) / (y)ₙ`. -/
+theorem Gamma_mul_regularizedHGFunCoeff_cons_right {y : ℂ} (hy : ∀ m : ℕ, y ≠ -m)
+    (a b : Multiset ℂ) (n : ℕ) :
+    Gamma y * regularizedHGFunCoeff a (y ::ₘ b) n =
+      regularizedHGFunCoeff a b n / (ascPochhammer ℂ n).eval y := by
+  have hΓ := Gamma_ne_zero hy
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons,
+    Gamma_add_natCast_eq_ascPochhammer_eval_mul hy n, div_eq_mul_inv, mul_inv]
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * (n.factorial : ℂ)⁻¹ *
+    ((ascPochhammer ℂ n).eval y)⁻¹ * (b.map fun x => Gamma (x + n)).prod⁻¹ *
+      mul_inv_cancel₀ hΓ
 
 /-- **Cancelling a common parameter in the series.** An upper and a lower parameter equal to `d`
 cancel in the regularized hypergeometric series up to the factor `Γ(d)⁻¹`:
@@ -438,6 +462,15 @@ series converges absolutely at every `z`. -/
 theorem summable_norm_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card) (z : ℂ) :
     Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ :=
   summable_norm_regularizedHGFun_of_mem_eball (by simp [radius_regularizedHGFunSeries_eq_top h])
+
+/-- The regularized hypergeometric series converges absolutely for `p ≤ q + 1`, with the
+restriction `‖z‖ < 1` required only when `p = q + 1`. -/
+theorem summable_norm_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : a.card = b.card + 1 → ‖z‖ < 1) :
+    Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ := by
+  rcases h.lt_or_eq with h | h
+  · exact summable_norm_regularizedHGFun (Nat.lt_succ_iff.mp h) z
+  · exact summable_norm_regularizedHGFun_of_card_eq_add_one h (hz h)
 
 /-- When there are at most as many upper as lower parameters, `regularizedHGFun a b` is entire. -/
 @[fun_prop]
@@ -600,6 +633,12 @@ theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {1} (b₁ ::ₘ {b₂}) n = (Gamma (b₁ + n))⁻¹ * (Gamma (b₂ + n))⁻¹ := by
   simp [regularizedHGFunCoeff_one_left, mul_comm]
 
+/-- The series for `₁F₂(1; a, b; z)` regularized at both lower parameters, for arbitrary `z`. -/
+theorem hasSum_regularizedHGFun_one_pair_inv_Gamma (a b z : ℂ) :
+    HasSum (fun k : ℕ ↦ (Gamma (a + k))⁻¹ * (Gamma (b + k))⁻¹ * z ^ k)
+      (regularizedHGFun {1} {a, b} z) := by
+  simpa using hasSum_regularizedHGFun (a := {1}) (b := {a, b}) (by simp) z
+
 /-- The series of `𝐅₁₂(b₁, b₂; −z²/4) = ₁F₂(1; b₁, b₂; −z²/4) / (Γ(b₁) Γ(b₂))`:
 `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))`, for all complex `b₁`, `b₂` and `z`.
 
@@ -608,14 +647,11 @@ Adapted from `hasSum_regularized1F2_one` in the lean-DLMF project
 theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
     HasSum (fun k : ℕ => (-1) ^ k * (z / 2) ^ (2 * k) / (Gamma (k + b₁) * Gamma (k + b₂)))
       (regularizedHGFun {1} {b₁, b₂} (-z ^ 2 / 4)) := by
-  refine (hasSum_regularizedHGFun (by simp) (-z ^ 2 / 4)).congr_fun fun k => ?_
-  have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  refine (hasSum_regularizedHGFun_one_pair_inv_Gamma b₁ b₂ (-z ^ 2 / 4)).congr_fun fun k => ?_
   -- Writing the argument as `(-1) * (z/2)²` turns its `k`-th power into `(-1)ᵏ (z/2)^{2k}`.
   have harg : -z ^ 2 / 4 = -1 * (z / 2) ^ 2 := by ring
-  simp only [regularizedHGFunCoeff, Multiset.map_singleton, Multiset.prod_singleton,
-    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.prod_cons, ascPochhammer_eval_one]
   rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
-  field_simp
+  ring
 
 /-- At regular lower parameters, none a pole of `Γ`, the series with upper parameter `1` in its
 unregularized form: `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`, for every `z`, when there is at
@@ -637,6 +673,20 @@ theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb :
       Gamma_add_natCast_eq_ascPochhammer_eval_mul (hreg c hc) n)
   rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
   field_simp
+
+/-- For lower parameters away from the poles of `Γ`, the series for
+`Γ(b₁) Γ(b₂) 𝐅₁₂(b₁, b₂; x) - 1` starts at degree one. -/
+theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one {b₁ b₂ : ℂ}
+    (h₁ : ∀ m : ℕ, b₁ ≠ -m) (h₂ : ∀ m : ℕ, b₂ ≠ -m) (x : ℂ) :
+    HasSum (fun k : ℕ => x ^ (k + 1) /
+      ((ascPochhammer ℂ (k + 1)).eval b₁ * (ascPochhammer ℂ (k + 1)).eval b₂))
+      (Gamma b₁ * Gamma b₂ * regularizedHGFun {1} {b₁, b₂} x - 1) := by
+  have hreg : ∀ c ∈ ({b₁, b₂} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
+    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
+    rintro c (rfl | rfl)
+    exacts [h₁, h₂]
+  simpa using (hasSum_nat_add_iff' 1).mpr
+    (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg x)
 
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
@@ -878,6 +928,38 @@ theorem regularizedHGFun_eq_sum_range_of_neg_natCast_mem {a b : Multiset ℂ} {n
   simp only [FormalMultilinearSeries.partialSum, regularizedHGFunSeries,
     FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
 
+/-- Convolving the regularized coefficients at `-x` with the exponential coefficients
+adds the terminating upper parameter `-n`, even at poles of the lower Gamma factors. -/
+theorem sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial (a b : Multiset ℂ)
+    (x : ℂ) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), regularizedHGFunCoeff a b k * (-x) ^ k * ((n - k)! : ℂ)⁻¹ =
+      regularizedHGFun (-(n : ℂ) ::ₘ a) b x / n ! := by
+  rw [regularizedHGFun_eq_sum_range_of_neg_natCast_mem (Multiset.mem_cons_self _ _) x,
+    Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [regularizedHGFunCoeff_cons_left, TauCeti.ascPochhammer_eval_neg_natCast,
+    Nat.cast_choose ℂ hk, neg_pow x]
+  field_simp
+
+/-- When `a.card ≤ b.card`, for all complex `x` and `z`,
+`exp z * regularizedHGFun a b (-x * z) = ∑ₙ regularizedHGFun (-n ::ₘ a) b x * zⁿ / n!`.
+The upper parameter `-n` makes each hypergeometric series on the right terminate. -/
+theorem hasSum_regularizedHGFun_neg_natCast_cons_mul_pow {a b : Multiset ℂ}
+    (hcard : a.card ≤ b.card) (x z : ℂ) :
+    HasSum (fun n : ℕ ↦ regularizedHGFun (-(n : ℂ) ::ₘ a) b x / n ! * z ^ n)
+      (exp z * regularizedHGFun a b (-x * z)) := by
+  have h := hasSum_sum_range_mul_of_summable_norm
+    (summable_norm_regularizedHGFun hcard (-x * z)) (NormedSpace.norm_expSeries_div_summable z)
+  rw [(hasSum_regularizedHGFun hcard (-x * z)).tsum_eq,
+    (NormedSpace.expSeries_div_hasSum_exp z).tsum_eq, ← exp_eq_exp_ℂ,
+    mul_comm (regularizedHGFun _ _ _)] at h
+  refine h.congr_fun fun n ↦ ?_
+  rw [← sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [mul_pow, ← pow_mul_pow_sub z (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
+  ring
+
 /-- A terminating sum with Pochhammer coefficients is `Γ(b₁) ⋯ Γ(b_q)` times a regularized
 hypergeometric function: if no lower parameter is a nonpositive integer, then
 `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z = ∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`, the
@@ -920,3 +1002,33 @@ theorem exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem {a b : Multiset 
     rw [ofFn_coeff_eq_val_of_lt _ (Finset.mem_range.mp hk)]
 
 end Complex
+
+namespace Real
+
+/-- The real part of a complex power times a regularized `₀F₁` with real parameters
+and argument factors through the real power. -/
+theorem re_cpow_mul_regularizedHGFun_zero_singleton (ν b x y : ℝ) :
+    ((x : ℂ) ^ (ν : ℂ) * Complex.regularizedHGFun 0 {(b : ℂ)} y).re =
+      x ^ ν * (Complex.regularizedHGFun 0 {(b : ℂ)} y).re := by
+  rw [rpow_def, Complex.mul_re, Complex.regularizedHGFun_zero_singleton_ofReal_im,
+    mul_zero, sub_zero]
+
+/-- Differentiate the real Bessel series with argument `c * (x / 2) ^ 2` in the
+regularized `₀F₁`. The cases `c = 1` and `c = -1` give the derivatives of `I_ν` and `J_ν`. -/
+theorem hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton (f : ℝ → ℝ → ℝ) (c : ℝ)
+    (hf : ∀ ν x, f ν x = (x / 2) ^ ν *
+      (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (c * (x / 2) ^ 2 : ℝ)).re)
+    (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (f ν) (ν / x * f ν x + c * f (ν + 1) x) x := by
+  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
+  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
+  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
+    (c * (x / 2) ^ 2)).comp x ((((hasDerivAt_id' x).div_const 2).fun_pow 2).const_mul c)
+  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
+  · simp only [Pi.mul_apply, Function.comp_apply, hf]
+  rw [hf, hf, rpow_sub_one hx2, rpow_add_one hx2]
+  simp only [Function.comp_apply]
+  push_cast
+  field_simp
+
+end Real

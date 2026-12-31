@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.FieldTheory.Minpoly.DegreeBound
 import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.Separable.Comp
 
 /-!
 # Artin–Schreier extensions
@@ -21,7 +22,8 @@ A root of `X ^ p - X - u` in characteristic `p` generates a Galois extension who
 automorphisms translate the root by elements of the prime field. If `u` is not of the
 form `w ^ p - w` in the base field, the extension has degree `p` and its Galois group
 is the additive group of `ZMod p`. Moreover `X ^ p - X - u` is irreducible exactly when `u` is
-not of this form. Since `X ^ p - X - u` is separable, a root in a normal extension that is fixed
+not of this form. Since `X ^ p - X - u` is separable
+(`Polynomial.separable_X_pow_sub_X_sub_C`), a root in a normal extension that is fixed
 by every automorphism lies in the base field
 (`TauCeti.ArtinSchreier.mem_range_algebraMap_of_fixed`).
 This supplies the field-theoretic input for the ramification theory of Artin–Schreier covers.
@@ -158,10 +160,8 @@ fixed by every automorphism of `L` over `K` lies in `K`: the polynomial is separ
 theorem mem_range_algebraMap_of_fixed [Normal K L] (hfix : ∀ σ : Gal(L/K), σ y = y) :
     y ∈ Set.range (algebraMap K L) := by
   refine mem_range_algebraMap_of_isSeparable_of_fixed ?_ hfix
-  refine (separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-u) dvd_rfl
-    (by simp)).of_dvd (minpoly.dvd K _ ?_)
-  simp only [map_one, one_mul, map_neg, aeval_add, aeval_C, aeval_X_pow, aeval_X, neg_mul]
-  linear_combination hy
+  exact (separable_X_pow_sub_X_sub_C (CharP.cast_eq_zero K p) u).of_dvd
+    (minpoly.dvd K _ (by simp [hy]))
 
 variable (hgen : K⟮y⟯ = ⊤)
 include hgen
@@ -211,9 +211,7 @@ theorem isGalois : IsGalois K L := by
   rcases CharP.char_is_prime_or_zero K p with hp | hp
   · have := Fact.mk hp
     let := isSplittingField hy hgen
-    apply IsGalois.of_separable_splitting_field (p := X ^ p - X - C u)
-    simpa [sub_eq_add_neg] using
-      separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-u) dvd_rfl (by simp)
+    exact .of_separable_splitting_field (separable_X_pow_sub_X_sub_C (CharP.cast_eq_zero K p) u)
   · exact IsGalois.of_algEquiv (E := K) (AlgEquiv.ofBijective (Algebra.ofId K L)
       ⟨(algebraMap K L).injective, algebraMap_surjective_of_eq_zero hy hgen hp⟩)
 

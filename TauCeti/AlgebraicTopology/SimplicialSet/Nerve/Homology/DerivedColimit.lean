@@ -12,8 +12,10 @@ public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Corepresentable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Zero
 public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
+import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Category homology computes the left derived functors of the colimit
@@ -33,11 +35,12 @@ The steps are the following.
   (`TauCeti.exact_categoryChainComplexε`). So `categoryChainComplex M` resolves `colimit M`,
   through `TauCeti.categoryChainComplexToSingle₀`, exactly when `Hₙ₊₁(C, M)` vanishes for all `n`
   (`TauCeti.quasiIso_categoryChainComplexToSingle₀_iff`).
-* Every projective `Q : C ⥤ A` is a retract of the coproduct of free corepresentables on
-  `Q.obj X`. Their chain homotopy equivalences with objects placed in degree zero assemble in
-  the homotopy category, so `Hₙ₊₁(C, Q) = 0`
-  (`TauCeti.isZero_categoryHomology_succ_of_projective`). This step requires neither enough
-  projectives nor exact coproducts in `A`.
+* The chain homotopy equivalences of the category chains of free corepresentables with objects
+  placed in degree zero assemble in the homotopy category, so `Hₙ₊₁(C, -)` vanishes on coproducts of
+  free corepresentables (`TauCeti.isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint`). Every
+  projective `Q : C ⥤ A` is a retract of the coproduct of the free corepresentables on `Q.obj X`,
+  so `Hₙ₊₁(C, Q) = 0` (`TauCeti.isZero_categoryHomology_succ_of_projective`). This step requires
+  neither enough projectives nor exact coproducts in `A`.
 * For a projective resolution `P` of `M`, consider the bicomplex of category chains
   `(p, q) ↦ (categoryChainComplex (P.complex.X p)).X q`. Taking degree `q` chains is exact, so its
   rows resolve the chains of `M`; by the previous step its columns resolve the colimits of the
@@ -46,6 +49,10 @@ The steps are the following.
   `CategoryTheory.ProjectiveResolution.categoryHomologyIso`, `Hₙ(C, M) ≅ Hₙ(colim(P))`, natural
   along chain maps of resolutions
   (`CategoryTheory.ProjectiveResolution.categoryHomologyIso_hom_naturality`).
+
+The same comparison shows that `colim` preserves quasi-isomorphisms between complexes of functors
+whose terms have no category homology in positive degrees
+(`TauCeti.quasiIso_map_colim_of_isZero_categoryHomology`).
 
 The left derived functors of `colim` use projective resolutions in `C ⥤ A` and additivity of
 `colim`. When `A` has enough projectives, `CategoryTheory.functorCategoryHasProjectiveResolutions`
@@ -75,19 +82,15 @@ section
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [HasCoproducts.{max u v} A]
 
-local instance : HasColimitsOfShape (Discrete C) A := by
-  have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
-  infer_instance
+local instance : HasColimitsOfShape (Discrete C) A :=
+  hasCoproductsOfShape_of_small.{max u v} A C
 
-local instance (a b : C) : HasCoproductsOfShape (a ⟶ b) A := by
-  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
-  infer_instance
+local instance (a b : C) : HasCoproductsOfShape (a ⟶ b) A :=
+  hasCoproductsOfShape_of_small.{max u v} A _
 
-local instance [Abelian A] : HasColimitsOfShape C A := by
-  have : HasColimitsOfSize.{max u v, max u v} A :=
-    has_colimits_of_hasCoequalizers_and_coproducts
-  have : HasColimitsOfSize.{v, u} A := hasColimitsOfSizeShrink.{v, u} A
-  infer_instance
+local instance [Abelian A] : HasColimitsOfShape C A :=
+  have := has_colimits_of_hasCoequalizers_and_coproducts.{max u v} (C := A)
+  hasColimitsOfShape_of_essentiallySmall.{max u v} C A
 
 namespace TauCeti
 
@@ -150,28 +153,32 @@ section Projective
 
 variable [Preadditive A] [CategoryWithHomology A]
 
+/-- **Category homology vanishes in positive degrees on coproducts of free corepresentables**, that
+is, on the coefficients `c ↦ ∐ⱼ ∐_{X j ⟶ c} V j`. No exactness of coproducts is needed. -/
+theorem isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint {J : Type w}
+    [HasCoproductsOfShape J A] (X : J → C) (V : J → A) (n : ℕ) :
+    IsZero (categoryHomology (∐ fun j ↦ (evaluationLeftAdjoint A (X j)).obj (V j)) (n + 1)) := by
+  let F (j : J) := (evaluationLeftAdjoint A (X j)).obj (V j)
+  let T := HomotopyCategory.quotient A (ComplexShape.down ℕ)
+  let e := T.mapIso (PreservesCoproduct.iso (categoryChainComplexFunctor C A) F) ≪≫
+    PreservesCoproduct.iso T (fun j ↦ categoryChainComplex (F j)) ≪≫
+    Sigma.mapIso (fun j ↦ HomotopyCategory.isoOfHomotopyEquiv
+      (categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint (X j) (V j))) ≪≫
+    (PreservesCoproduct.iso T (fun j ↦ (ChainComplex.single₀ A).obj (V j))).symm ≪≫
+    T.mapIso (PreservesCoproduct.iso (ChainComplex.single₀ A) V).symm
+  exact (isZero_single_obj_homology (ComplexShape.down ℕ) 0 (∐ V) (n + 1)
+    (Nat.succ_ne_zero n)).of_iso ((HomotopyCategory.homotopyEquivOfIso e).toHomologyIso (n + 1))
+
 /-- **Category homology vanishes in positive degrees on projective coefficients.** This holds
 in a preadditive category with homology and coproducts, without exactness of coproducts or enough
 projectives. -/
 theorem isZero_categoryHomology_succ_of_projective (Q : C ⥤ A) [Projective Q] (n : ℕ) :
     IsZero (categoryHomology Q (n + 1)) := by
   have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
-  let F (X : C) := (evaluationLeftAdjoint A X).obj (Q.obj X)
-  let π : (∐ F) ⟶ Q := sigmaDescEvaluationLeftAdjoint (fun X ↦ 𝟙 (Q.obj X))
-  have hF : IsZero (categoryHomology (∐ F) (n + 1)) := by
-    let T := HomotopyCategory.quotient A (ComplexShape.down ℕ)
-    let e := T.mapIso (PreservesCoproduct.iso (categoryChainComplexFunctor C A) F) ≪≫
-      PreservesCoproduct.iso T (fun X ↦ categoryChainComplex (F X)) ≪≫
-      Sigma.mapIso (fun X ↦ HomotopyCategory.isoOfHomotopyEquiv
-        (categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint X (Q.obj X))) ≪≫
-      (PreservesCoproduct.iso T (fun X ↦ (ChainComplex.single₀ A).obj (Q.obj X))).symm ≪≫
-      T.mapIso (PreservesCoproduct.iso (ChainComplex.single₀ A) (fun X ↦ Q.obj X)).symm
-    exact (isZero_single_obj_homology (ComplexShape.down ℕ) 0 (∐ fun X ↦ Q.obj X)
-      (n + 1) (Nat.succ_ne_zero n)).of_iso
-        ((HomotopyCategory.homotopyEquivOfIso e).toHomologyIso (n + 1))
-  rw [IsZero.iff_id_eq_zero, ← categoryHomologyMap_id,
-    ← Projective.factorThru_comp (𝟙 Q) π, categoryHomologyMap_comp,
-    hF.eq_of_tgt (categoryHomologyMap _ _) 0, zero_comp]
+  let π := sigmaDescEvaluationLeftAdjoint (fun X ↦ 𝟙 (Q.obj X))
+  let r : Retract Q _ := ⟨Projective.factorThru (𝟙 Q) π, π, Projective.factorThru_comp _ _⟩
+  exact ObjectProperty.prop_of_retract IsZero (r.map (categoryHomologyFunctor C A (n + 1)))
+    (isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint id Q.obj n)
 
 end Projective
 
@@ -181,39 +188,110 @@ variable [Abelian A]
 
 section Comparison
 
-/-! ### The bicomplex of category chains of a projective resolution
+/-! ### The bicomplex of category chains of a complex of functors
 
-For a projective resolution `P` of `M`, the bicomplex
-`(p, q) ↦ (categoryChainComplex (P.complex.X p)).X q` has two augmentations. Its rows `q` resolve
-`(categoryChainComplex M).X q`, since taking degree `q` chains is an exact functor; its columns `p`
-resolve `colimit (P.complex.X p)`, since category homology vanishes in positive degrees on
-projective coefficients. So its total complex is quasi-isomorphic both to `categoryChainComplex M`
-and to `colim(P)`. -/
+For a chain complex `K` of functors `C ⥤ A`, consider the bicomplex
+`(p, q) ↦ (categoryChainComplex (K.X p)).X q`. If the terms of `K` have no category homology in
+positive degrees, its columns `p` resolve `colimit (K.X p)`, and its total complex is
+quasi-isomorphic to `colim(K)`. If `K` is the complex of a projective resolution of `M`, its rows
+`q` also resolve `(categoryChainComplex M).X q`, since taking degree `q` chains is an exact functor,
+and the total complex is quasi-isomorphic to `categoryChainComplex M` as well. -/
+
+section Complex
+
+variable (K : ChainComplex (C ⥤ A) ℕ)
+
+/-- The first-quadrant bicomplex `(p, q) ↦ (categoryChainComplex (K.X p)).X q`: the category chain
+complexes of the terms of a complex `K` of functors. -/
+private abbrev categoryBicomplex :
+    HomologicalComplex₂ A (ComplexShape.down ℕ) (ComplexShape.down ℕ) :=
+  ((categoryChainComplexFunctor C A).mapHomologicalComplex _).obj K
+
+/-- The augmentation of the column `0` of the flip of `categoryBicomplex K`: in each degree `p`
+it is the augmentation `categoryChainComplexε (K.X p)` to `colimit (K.X p)`. -/
+private def flipAugmentation :
+    (categoryBicomplex K).flip.X 0 ⟶ ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).obj K where
+  f p := categoryChainComplexε (K.X p)
+  -- The differential of the column `0` of the flip is by definition
+  -- `(categoryChainComplexMap (K.d p p')).f 0`.
+  comm' p p' _ := (categoryChainComplexMap_f_zero_categoryChainComplexε (K.d p p')).symm
+
+private lemma flip_d_comp_flipAugmentation :
+    (categoryBicomplex K).flip.d 1 0 ≫ flipAugmentation K = 0 := by
+  ext p
+  exact d_categoryChainComplexε (K.X p)
+
+/-- The augmentation `Tot((categoryBicomplex K).flip) ⟶ colim(K)`. -/
+private abbrev totalAugmentation₂ :
+    (categoryBicomplex K).flip.total (ComplexShape.down ℕ) ⟶
+      ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).obj K :=
+  (categoryBicomplex K).flip.totalAugmentation _ (flip_d_comp_flipAugmentation K)
+
+variable {K}
+
+/-- A chain map `φ` of complexes of functors induces a map of the flipped bicomplexes compatible
+with the augmentations to the colimits. -/
+private lemma total_map_totalAugmentation₂ {L : ChainComplex (C ⥤ A) ℕ} (φ : K ⟶ L) :
+    HomologicalComplex₂.total.map ((HomologicalComplex₂.flipFunctor A _ _).map
+        (((categoryChainComplexFunctor C A).mapHomologicalComplex _).map φ)) _ ≫
+      totalAugmentation₂ L =
+        totalAugmentation₂ K ≫ ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).map φ := by
+  dsimp only [HomologicalComplex₂.flipFunctor_obj]
+  rw [HomologicalComplex₂.total_map_totalAugmentation]
+  rw [HomologicalComplex₂.totalAugmentation_comp]
+  congr 1
+  ext p
+  exact categoryChainComplexMap_f_zero_categoryChainComplexε (φ.f p)
+
+private lemma quasiIso_totalAugmentation₂
+    (hK : ∀ p n, IsZero (categoryHomology (K.X p) (n + 1))) : QuasiIso (totalAugmentation₂ K) :=
+  HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦
+    -- The row `p` of the flip is by definition `categoryChainComplex (K.X p)`.
+    ChainComplex.quasiIso_toSingle₀Equiv_symm _ (categoryChainComplexε _)
+      (d_categoryChainComplexε _) (exact_categoryChainComplexε _) fun n ↦
+        (exactAt_iff_isZero_homology _ _).2 (hK p n)
+
+/-- **The colimit functor preserves quasi-isomorphisms between complexes of acyclic functors.** Let
+`φ : K ⟶ L` be a quasi-isomorphism of chain complexes of functors `C ⥤ A` whose terms have no
+category homology in positive degrees. Then `colim(K) ⟶ colim(L)` is a quasi-isomorphism. -/
+theorem quasiIso_map_colim_of_isZero_categoryHomology [AB4OfSize.{max u v} A]
+    {L : ChainComplex (C ⥤ A) ℕ} (φ : K ⟶ L) [QuasiIso φ]
+    (hK : ∀ p n, IsZero (categoryHomology (K.X p) (n + 1)))
+    (hL : ∀ p n, IsZero (categoryHomology (L.X p) (n + 1))) :
+    QuasiIso (((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).map φ) := by
+  have := quasiIso_totalAugmentation₂ hK
+  have := quasiIso_totalAugmentation₂ hL
+  have : QuasiIso (HomologicalComplex₂.total.map ((HomologicalComplex₂.flipFunctor A _ _).map
+      (((categoryChainComplexFunctor C A).mapHomologicalComplex _).map φ))
+        (ComplexShape.down ℕ)) :=
+    (HomologicalComplex₂.quasiIso_total_map_flip_iff _ _).2 <|
+      HomologicalComplex₂.quasiIso_total_map_of_rows _ fun q ↦
+        -- The row `q` is by definition the image of `φ` under the exact functor of `q`-chains.
+        inferInstanceAs (QuasiIso (((categoryChainComplexFunctor C A ⋙
+          HomologicalComplex.eval A _ q).mapHomologicalComplex _).map φ))
+  rw [← quasiIso_iff_comp_left (totalAugmentation₂ K), ← total_map_totalAugmentation₂]
+  infer_instance
+
+end Complex
 
 variable {M : C ⥤ A} (P : ProjectiveResolution M)
 
-/-- The first-quadrant bicomplex `(p, q) ↦ (categoryChainComplex (P.complex.X p)).X q`: the
-category chain complexes of the terms of the resolution `P`. -/
-private abbrev resolutionBicomplex :
-    HomologicalComplex₂ A (ComplexShape.down ℕ) (ComplexShape.down ℕ) :=
-  ((categoryChainComplexFunctor C A).mapHomologicalComplex _).obj P.complex
-
-/-- The augmentation of the column `0` of `resolutionBicomplex P` to `categoryChainComplex M`
+/-- The augmentation of the column `0` of the bicomplex of `P` to `categoryChainComplex M`
 induced by the augmentation of `P`. -/
 private abbrev resolutionAugmentation :
-    (resolutionBicomplex P).X 0 ⟶ categoryChainComplex M :=
+    (categoryBicomplex P.complex).X 0 ⟶ categoryChainComplex M :=
   categoryChainComplexMap (P.π.f 0)
 
-private lemma resolutionBicomplex_d_comp_resolutionAugmentation :
-    (resolutionBicomplex P).d 1 0 ≫ resolutionAugmentation P = 0 := by
+private lemma categoryBicomplex_d_comp_resolutionAugmentation :
+    (categoryBicomplex P.complex).d 1 0 ≫ resolutionAugmentation P = 0 := by
   rw [Functor.mapHomologicalComplex_obj_d, ← Functor.map_comp, P.complex_d_comp_π_f_zero,
     Functor.map_zero]
 
-/-- The augmentation `Tot(resolutionBicomplex P) ⟶ categoryChainComplex M`. -/
+/-- The augmentation `Tot(categoryBicomplex P.complex) ⟶ categoryChainComplex M`. -/
 private abbrev totalAugmentation₁ :
-    (resolutionBicomplex P).total (ComplexShape.down ℕ) ⟶ categoryChainComplex M :=
-  (resolutionBicomplex P).totalAugmentation _
-    (resolutionBicomplex_d_comp_resolutionAugmentation P)
+    (categoryBicomplex P.complex).total (ComplexShape.down ℕ) ⟶ categoryChainComplex M :=
+  (categoryBicomplex P.complex).totalAugmentation _
+    (categoryBicomplex_d_comp_resolutionAugmentation P)
 
 /-- A chain map `φ` of resolutions over `f` induces a map of bicomplexes compatible with the
 augmentations to the category chain complexes. -/
@@ -227,21 +305,21 @@ private lemma total_map_totalAugmentation₁ {P : ProjectiveResolution M} {N : C
   congr 1
   simp [← Functor.map_comp, comm]
 
-/-- The rows of `resolutionBicomplex P` are the images of `P` under the exact functors
+/-- The rows of `categoryBicomplex P.complex` are the images of `P` under the exact functors
 `M ↦ (categoryChainComplex M).X q`, so they resolve the degree `q` chains of `M`. -/
-private lemma quasiIso_resolutionBicomplex_row [AB4OfSize.{max u v} A] (q : ℕ) :
+private lemma quasiIso_categoryBicomplex_row [AB4OfSize.{max u v} A] (q : ℕ) :
     QuasiIso ((ChainComplex.toSingle₀Equiv
-      (((HomologicalComplex.eval A _ q).mapHomologicalComplex _).obj (resolutionBicomplex P))
+      (((HomologicalComplex.eval A _ q).mapHomologicalComplex _).obj (categoryBicomplex P.complex))
         ((categoryChainComplex M).X q)).symm ⟨(resolutionAugmentation P).f q,
           HomologicalComplex₂.row_d_comp_f_eq_zero _ _
-            (resolutionBicomplex_d_comp_resolutionAugmentation P) q⟩) := by
+            (categoryBicomplex_d_comp_resolutionAugmentation P) q⟩) := by
   let G := categoryChainComplexFunctor C A ⋙ HomologicalComplex.eval A _ q
   -- The row `q` is by definition the image of `P.complex` under `G`.
   have e : (ChainComplex.toSingle₀Equiv
-      (((HomologicalComplex.eval A _ q).mapHomologicalComplex _).obj (resolutionBicomplex P))
+      (((HomologicalComplex.eval A _ q).mapHomologicalComplex _).obj (categoryBicomplex P.complex))
         ((categoryChainComplex M).X q)).symm ⟨(resolutionAugmentation P).f q,
           HomologicalComplex₂.row_d_comp_f_eq_zero _ _
-            (resolutionBicomplex_d_comp_resolutionAugmentation P) q⟩ =
+            (categoryBicomplex_d_comp_resolutionAugmentation P) q⟩ =
       (G.mapHomologicalComplex _).map P.π ≫ (singleMapHomologicalComplex G _ 0).hom.app M := by
     refine HomologicalComplex.to_single_hom_ext ?_
     rw [ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
@@ -251,51 +329,7 @@ private lemma quasiIso_resolutionBicomplex_row [AB4OfSize.{max u v} A] (q : ℕ)
 
 private instance [AB4OfSize.{max u v} A] : QuasiIso (totalAugmentation₁ P) :=
   HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _
-    (quasiIso_resolutionBicomplex_row P)
-
-/-- The augmentation of the column `0` of the flip of `resolutionBicomplex P`: in each degree `p`
-it is the augmentation `categoryChainComplexε (P.complex.X p)` to `colimit (P.complex.X p)`. -/
-private def flipAugmentation :
-    (resolutionBicomplex P).flip.X 0 ⟶ ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).obj
-      P.complex where
-  f p := categoryChainComplexε (P.complex.X p)
-  -- The differential of the column `0` of the flip is by definition
-  -- `(categoryChainComplexMap (P.complex.d p p')).f 0`.
-  comm' p p' _ := (categoryChainComplexMap_f_zero_categoryChainComplexε (P.complex.d p p')).symm
-
-private lemma flip_d_comp_flipAugmentation :
-    (resolutionBicomplex P).flip.d 1 0 ≫ flipAugmentation P = 0 := by
-  ext p
-  exact d_categoryChainComplexε (P.complex.X p)
-
-/-- The augmentation `Tot((resolutionBicomplex P).flip) ⟶ colim(P)`. -/
-private abbrev totalAugmentation₂ :
-    (resolutionBicomplex P).flip.total (ComplexShape.down ℕ) ⟶
-      ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).obj P.complex :=
-  (resolutionBicomplex P).flip.totalAugmentation _ (flip_d_comp_flipAugmentation P)
-
-/-- A chain map `φ` of resolutions induces a map of the flipped bicomplexes compatible with the
-augmentations to the colimits of the resolutions. -/
-private lemma total_map_totalAugmentation₂ {P : ProjectiveResolution M} {N : C ⥤ A}
-    {Q : ProjectiveResolution N} (φ : P.complex ⟶ Q.complex) :
-    HomologicalComplex₂.total.map ((HomologicalComplex₂.flipFunctor A _ _).map
-        (((categoryChainComplexFunctor C A).mapHomologicalComplex _).map φ)) _ ≫
-      totalAugmentation₂ Q =
-        totalAugmentation₂ P ≫ ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).map φ := by
-  dsimp only [HomologicalComplex₂.flipFunctor_obj]
-  rw [HomologicalComplex₂.total_map_totalAugmentation]
-  rw [HomologicalComplex₂.totalAugmentation_comp]
-  congr 1
-  ext p
-  exact categoryChainComplexMap_f_zero_categoryChainComplexε (φ.f p)
-
-private instance : QuasiIso (totalAugmentation₂ P) :=
-  HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦
-    -- The row `p` of the flip is by definition `categoryChainComplex (P.complex.X p)`.
-    ChainComplex.quasiIso_toSingle₀Equiv_symm _ (categoryChainComplexε _)
-      (d_categoryChainComplexε _) (exact_categoryChainComplexε _) fun n ↦
-        (exactAt_iff_isZero_homology _ _).2
-          (isZero_categoryHomology_succ_of_projective (P.complex.X p) n)
+    (quasiIso_categoryBicomplex_row P)
 
 end Comparison
 
@@ -316,9 +350,11 @@ resolution `P` of `M : C ⥤ A`, `Hₙ(C, M)` is the `n`-th homology of the comp
 def categoryHomologyIso (n : ℕ) :
     categoryHomology M n ≅
       (((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).obj P.complex).homology n :=
+  have := quasiIso_totalAugmentation₂ (K := P.complex)
+    fun p n ↦ isZero_categoryHomology_succ_of_projective (P.complex.X p) n
   (asIso (homologyMap (totalAugmentation₁ P) n)).symm ≪≫
-    homologyMapIso ((resolutionBicomplex P).totalFlipIso _).symm n ≪≫
-      asIso (homologyMap (totalAugmentation₂ P) n)
+    homologyMapIso ((categoryBicomplex P.complex).totalFlipIso _).symm n ≪≫
+      asIso (homologyMap (totalAugmentation₂ P.complex) n)
 
 /-- `ProjectiveResolution.categoryHomologyIso` is natural: a chain map `φ` between projective
 resolutions over `f : M ⟶ N` makes the map `Hₙ(C, f)` correspond to the map induced by
@@ -332,10 +368,10 @@ lemma categoryHomologyIso_hom_naturality {N : C ⥤ A} (f : M ⟶ N) (Q : Projec
   let Φ := ((categoryChainComplexFunctor C A).mapHomologicalComplex _).map φ
   have h₁ := congrArg (homologyMap · n) (total_map_totalAugmentation₁ φ comm)
   have h₂ := congrArg (homologyMap · n) (total_map_totalAugmentation₂ φ)
-  have h₃ : ((resolutionBicomplex P).totalFlipIso (ComplexShape.down ℕ)).inv ≫
+  have h₃ : ((categoryBicomplex P.complex).totalFlipIso (ComplexShape.down ℕ)).inv ≫
       HomologicalComplex₂.total.map ((HomologicalComplex₂.flipFunctor A _ _).map Φ)
         (ComplexShape.down ℕ) = HomologicalComplex₂.total.map Φ (ComplexShape.down ℕ) ≫
-          ((resolutionBicomplex Q).totalFlipIso (ComplexShape.down ℕ)).inv := by
+          ((categoryBicomplex Q.complex).totalFlipIso (ComplexShape.down ℕ)).inv := by
     rw [Iso.inv_comp_eq, ← assoc, Iso.eq_comp_inv,
       HomologicalComplex₂.total_map_flip_totalFlipIso_hom]
   simp only [homologyMap_comp] at h₁ h₂

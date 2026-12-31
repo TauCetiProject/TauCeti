@@ -37,8 +37,6 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
-* `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
-  pullback `μ.comap (↑)` to every measurable σ-compact set.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
 * `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
@@ -56,7 +54,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   same intersections with all sets of finite measure are a.e. equal.
 * `Measure.isCountablySpanning_measurableSet_measure_lt_top` and
   `Measure.generateFrom_measurableSet_measure_lt_top`: for a σ-finite measure, the measurable sets
-  of finite measure contain a countable cover of the space, and they generate the σ-algebra.
+  of finite measure contain a countable cover of the space, and they generate the σ-algebra. They
+  form a π-system for every measure (`Measure.isPiSystem_measurableSet_measure_lt_top`).
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
@@ -202,15 +201,6 @@ theorem IsSigmaCompact.sigmaFinite_restrict [IsFiniteMeasureOnCompacts μ] {s : 
   obtain ⟨K, hK, rfl⟩ := hs
   exact μ.sigmaFinite_restrict_iUnion K fun n ↦ (hK n).measure_lt_top
 
-/-- A measure that is finite on compact sets has σ-finite pullback `μ.comap (↑)` to every measurable
-σ-compact set. -/
-theorem IsSigmaCompact.sigmaFinite_comap_subtype [IsFiniteMeasureOnCompacts μ] {s : Set α}
-    (hs : IsSigmaCompact s) (hsm : MeasurableSet s) :
-    SigmaFinite (μ.comap ((↑) : s → α)) := by
-  have hσ : SigmaFinite (μ.restrict s) := hs.sigmaFinite_restrict
-  rw [← map_comap_subtypeVal hsm] at hσ
-  exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable hσ
-
 namespace TauCeti
 
 /-- For a σ-finite measure, two null measurable sets that meet every null measurable set of finite
@@ -275,6 +265,11 @@ namespace MeasureTheory
 theorem Measure.isCountablySpanning_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
     (μ : Measure X) [SigmaFinite μ] : IsCountablySpanning {s | MeasurableSet s ∧ μ s < ∞} :=
   (μ.toFiniteSpanningSetsIn.mono' fun _ h ↦ h).isCountablySpanning
+
+/-- The measurable sets of finite measure form a π-system. -/
+theorem Measure.isPiSystem_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) : IsPiSystem {s | MeasurableSet s ∧ μ s < ∞} :=
+  fun _ hs _ ht _ ↦ ⟨hs.1.inter ht.1, measure_inter_lt_top_of_left_ne_top hs.2.ne⟩
 
 /-- For a σ-finite measure, the measurable sets of finite measure generate the σ-algebra. -/
 @[simp]

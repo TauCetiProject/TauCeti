@@ -47,8 +47,13 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
+* `TauCeti.Probability.map_cast_binomial_one_eq_bernoulliMeasure` identifies the single-trial cast
+  binomial law `Bin(R, 1, p)` with `Ber((1 : R), 0, p)`;
+* `TauCeti.Probability.binomial_singleton_eq_toNNReal`: the mass of `Bin(n, p)` at `k`, as a
+  product in `[0, ∞]`;
 * `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
-  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`;
+  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`, and
+  `TauCeti.Probability.binomial_singleton_eq_one_iff_of_ne_zero` is its case `k ≠ 0`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
   mass `C(n, k) / 2ⁿ` to `k`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
@@ -196,6 +201,23 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
 
+/-- A cast binomial law with a single trial is the cast Bernoulli law `Ber(1, 0, p)`. -/
+theorem map_cast_binomial_one_eq_bernoulliMeasure {R : Type*} [MeasurableSpace R]
+    [AddMonoidWithOne R] (p : unitInterval) :
+    Bin(R, 1, p) = Ber((1 : R), 0, p) := by
+  rw [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' _ _ .of_discrete,
+    Nat.cast_one, Nat.cast_zero]
+
+/-- The mass of `Bin(n, p)` at `k`, as a product in `[0, ∞]`. Mathlib's
+`ProbabilityTheory.binomial_singleton` has the same value as the `ENNReal.ofReal` of a real
+product. -/
+theorem binomial_singleton_eq_toNNReal (n k : ℕ) (p : unitInterval) :
+    Bin(n, p) {k} = (n.choose k : ℝ≥0∞) * (unitInterval.toNNReal p : ℝ≥0∞) ^ k *
+      (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) ^ (n - k) := by
+  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness), ← measureReal_def,
+    binomial_real_singleton]
+  simp
+
 /-- The binomial law `Bin(n, p)` is the point mass at `k` exactly when `k = 0` and either `n = 0`
 or `p = 0`, or when `k = n` and `p = 1`. -/
 @[simp]
@@ -223,6 +245,12 @@ theorem binomial_singleton_eq_one_iff {n k : ℕ} {p : unitInterval} :
     exact ⟨h0.symm, hn.trans h0.symm⟩
   · rintro ⟨rfl, rfl⟩
     simp [binomial_zero]
+
+/-- For `k ≠ 0`, the binomial law `Bin(n, p)` is the point mass at `k` exactly when `n = k` and
+`p = 1`. -/
+theorem binomial_singleton_eq_one_iff_of_ne_zero {n k : ℕ} {p : unitInterval} (hk : k ≠ 0) :
+    Bin(n, p) {k} = 1 ↔ n = k ∧ p = 1 := by
+  simp [hk, eq_comm (a := k)]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/
@@ -356,7 +384,7 @@ theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
   have hber : HasLaw (Nat.cast : ℕ → ℝ) Ber((1 : ℝ), 0, p) Ber((1 : ℕ), 0, p) :=
     ⟨Measurable.of_discrete.aemeasurable, by simp [map_bernoulliMeasure]⟩
   have hmem : MemLp (Nat.cast : ℕ → ℝ) 2 Ber((1 : ℕ), 0, p) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).2 (integrable_bernoulliMeasure _ _ _ _)
+    hber.memLp_comp_bernoulliMeasure id 2
   rw [← hsumCast.variance_eq, variance_sum_pi (fun _ ↦ hmem)]
   simp [variance_of_hasLaw_bernoulliMeasure hber, mul_comm]
 

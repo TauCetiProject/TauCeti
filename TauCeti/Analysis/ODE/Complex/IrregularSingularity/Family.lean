@@ -63,7 +63,7 @@ structure IsNormalFormFamily (r : ℕ) (ρ : ℝ) (U : Set P) (χ : B →ₐ[ℂ
   degree_le : ∀ u ∈ U, ∀ i, (Λ u i).natDegree ≤ r
   /-- The gauge carries the diagonal system to the Taylor matrix of the family. -/
   isFormalGauge : ∀ u ∈ U,
-    IsFormalGauge r (taylorMatrix fun z ↦ A z u) (normalFormMatrix (Λ u)) (T u)
+    IsFormalGauge r (taylorMatrix (fun z ↦ A z u) 0) (normalFormMatrix (Λ u)) (T u)
 
 variable {r : ℕ} {ρ : ℝ} {U : Set P} {χ : B →ₐ[ℂ] ℂ} {A : ℂ → P → Matrix ι ι B}
   {T T' : P → Matrix ι ι B⟦X⟧} {Λ Λ' : P → ι → B[X]}
@@ -101,7 +101,8 @@ theorem isNormalFormFamily_const_iff (hU : U.Nonempty) {M : ℂ → Matrix ι ι
       1 ≤ r ∧ 0 < ρ ∧ IsOpen U ∧
       (∀ i j, DifferentiableOn ℂ (fun z ↦ M z i j) (ball 0 ρ)) ∧
       (∀ i j, i ≠ j → χ (M 0 i i) ≠ χ (M 0 j j)) ∧ G.map constantCoeff = 1 ∧
-      (∀ i, (L i).natDegree ≤ r) ∧ IsFormalGauge r (taylorMatrix M) (normalFormMatrix L) G := by
+      (∀ i, (L i).natDegree ≤ r) ∧
+      IsFormalGauge r (taylorMatrix M 0) (normalFormMatrix L) G := by
   constructor
   · intro h
     obtain ⟨u, hu⟩ := hU
@@ -118,8 +119,8 @@ variable [IsLocalRing B]
 omit [Fintype ι] [DecidableEq ι] in
 private theorem isUnit_sub_constantCoeff_taylorMatrix {M : ℂ → Matrix ι ι B}
     (hd : ∀ i j, i ≠ j → χ (M 0 i i) ≠ χ (M 0 j j)) :
-    Pairwise fun i j ↦ IsUnit (constantCoeff (taylorMatrix M i i) -
-      constantCoeff (taylorMatrix M j j)) := by
+    Pairwise fun i j ↦ IsUnit (constantCoeff (taylorMatrix M 0 i i) -
+      constantCoeff (taylorMatrix M 0 j j)) := by
   have : IsLocalHom χ.toRingHom := .of_surjective _ χ.augmentation_surjective
   intro i j hij
   apply IsUnit.of_map χ.toRingHom
@@ -132,7 +133,7 @@ private theorem existsUnique_formalNormalForm_taylorMatrix {M : ℂ → Matrix �
     (hd : ∀ i j, i ≠ j → χ (M 0 i i) ≠ χ (M 0 j j)) :
     ∃! F : Matrix ι ι B⟦X⟧ × (ι → B[X]),
       F.1.map constantCoeff = 1 ∧ (∀ i, (F.2 i).natDegree ≤ r) ∧
-      IsFormalGauge r (taylorMatrix M) (normalFormMatrix F.2) F.1 := by
+      IsFormalGauge r (taylorMatrix M 0) (normalFormMatrix F.2) F.1 := by
   let : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ ℂ)
   exact existsUnique_formalNormalForm (Nat.ne_of_gt hr) _
     (by simpa only [taylorMatrix_apply, constantCoeff_taylorSeries] using hdiag)

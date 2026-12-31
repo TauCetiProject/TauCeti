@@ -30,8 +30,7 @@ For normed coefficients and finitely many classes it carries the class-sum norm.
 abbrev levelFormsL2 [CommRing R] [AddCommGroup M] [Module R M]
     (ρ : Representation R Jᵐᵒᵖ M) (Γ : Subgroup G)
     (c : DoubleCoset.Quotient (Γ : Set G) J → G) :=
-  WithLp 2 ((q : DoubleCoset.Quotient (Γ : Set G) J) →
-    invariants (ρ.comp (MonoidHom.op ((TauCeti.mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
+  WithLp 2 (ρ.levelFormsPi Γ c)
 
 variable [CommRing R] [AddCommGroup M] [Module R M]
   (ρ : Representation R Jᵐᵒᵖ M) (Γ : Subgroup G)

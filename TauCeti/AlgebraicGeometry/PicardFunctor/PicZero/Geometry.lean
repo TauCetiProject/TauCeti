@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Universally closed and geometrically irreducible degree-zero Picard schemes

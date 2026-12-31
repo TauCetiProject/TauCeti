@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Cellular.CellModule
-import Mathlib.LinearAlgebra.TensorProduct.Opposite
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of cellular bases
@@ -63,8 +63,7 @@ variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
 over `S`. -/
 noncomputable def baseChange : CellularBasis S (S ⊗[R] A) M where
   basis := c.basis.baseChange S
-  antiInvolution := (Algebra.TensorProduct.congr (AlgEquiv.toOpposite S S) c.antiInvolution).trans
-    (Algebra.TensorProduct.opAlgEquiv R S S A)
+  antiInvolution := c.antiInvolution.baseChangeOp S
   unop_antiInvolution_basis μ s t := by simp
   exists_mul_basis z μ s := by
     refine TensorProduct.inductionOn z (fun s' a ↦ ?_) (fun x y hx hy ↦ ?_)

@@ -18,10 +18,15 @@ Two morphisms `f, g : X ⟶ Y` over `Z` agree on an open and closed subscheme of
 equalizer (`TauCeti.AlgebraicGeometry.exists_isClopen_forall_comp_eq_iff_range_subset`). If `X` is
 connected, `f` and `g` are therefore equal as soon as they agree on one nonempty test scheme
 `W ⟶ X`, for instance at one residue field point of `X`
-(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). More generally, this
-holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial open and
-closed subset stable under `φ`
-(`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`).
+(`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). In particular a
+connected separated unramified scheme with a section is the base
+(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally,
+uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial
+open and closed subset stable under `φ`
+(`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`), since the subset where `f`
+and `g` agree is stable. Under a cancellation hypothesis, this subset is also stable for morphisms
+commuting with `φ` and an endomorphism of `Y`
+(`TauCeti.AlgebraicGeometry.preimage_eq_self_of_forall_comp_eq_iff_range_subset`).
 
 ## References
 
@@ -55,6 +60,26 @@ theorem exists_isClopen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y �
   · rw [← IsOpenImmersion.lift_fac (equalizer.ι f g) q hq, Category.assoc, Category.assoc,
       equalizer.condition]
 
+/-- **The subset where two equivariant morphisms agree is stable.** Let `f, g : X ⟶ Y` commute with
+endomorphisms `φ` of `X` and `ψ` of `Y`, and let `E` be the subset of `X` where they agree, as in
+`exists_isClopen_forall_comp_eq_iff_range_subset`. If `ψ` can be cancelled from equalities between
+restrictions of `f ≫ ψ` and `g ≫ ψ`, then `E` is stable under `φ`. -/
+theorem preimage_eq_self_of_forall_comp_eq_iff_range_subset {φ : X ⟶ X} {ψ : Y ⟶ Y} {f g : X ⟶ Y}
+    {E : Set X} (hE : ∀ {W : Scheme.{u}} (q : W ⟶ X), q ≫ f = q ≫ g ↔ Set.range q ⊆ E)
+    (hf : φ ≫ f = f ≫ ψ) (hg : φ ≫ g = g ≫ ψ)
+    (hψ : ∀ {W : Scheme.{u}} (q : W ⟶ X), q ≫ f ≫ ψ = q ≫ g ≫ ψ → q ≫ f = q ≫ g) :
+    φ ⁻¹' E = E := by
+  have hmem (x : X) {T : Scheme.{u}} (t : T ⟶ X) (ht : Set.range t = {x}) :
+      x ∈ E ↔ t ≫ f = t ≫ g := by rw [hE, ht, Set.singleton_subset_iff]
+  ext x
+  let t := X.fromSpecResidueField x
+  have ht : Set.range (t ≫ φ) = {φ x} := by
+    rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, X.range_fromSpecResidueField,
+      Set.image_singleton]
+  rw [Set.mem_preimage, hmem _ (t ≫ φ) ht, hmem x t (X.range_fromSpecResidueField x),
+    Category.assoc, Category.assoc, hf, hg]
+  exact ⟨hψ t, fun H ↦ by rw [reassoc_of% H]⟩
+
 /-- **Rigidity of invariant morphisms.** Let `φ` be an endomorphism of `X` such that the only open
 and closed subsets of `X` stable under `φ` are `∅` and `X`, and let `Y ⟶ Z` be separated, unramified
 and locally of finite type. Two morphisms `X ⟶ Y` over the same morphism to `Z` which are invariant
@@ -65,16 +90,8 @@ theorem ext_of_comp_eq_self_of_formallyUnramified [Nonempty W] {φ : X ⟶ X}
     (hf : φ ≫ f = f) (hg : φ ≫ g = g) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g := by
   -- The two morphisms agree on an open and closed subset stable under `φ`.
   obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s h
-  have hmem (x : X) {T : Scheme.{u}} (t : T ⟶ X) (ht : Set.range t = {x}) :
-      x ∈ E ↔ t ≫ f = t ≫ g := by rw [hEq, ht, Set.singleton_subset_iff]
-  have hstable : φ ⁻¹' E = E := by
-    ext x
-    let t := X.fromSpecResidueField x
-    have ht : Set.range (t ≫ φ) = {φ x} := by
-      rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, X.range_fromSpecResidueField,
-        Set.image_singleton]
-    rw [Set.mem_preimage, hmem _ (t ≫ φ) ht, hmem x t (X.range_fromSpecResidueField x),
-      Category.assoc, Category.assoc, hf, hg]
+  have hstable : φ ⁻¹' E = E := preimage_eq_self_of_forall_comp_eq_iff_range_subset (ψ := 𝟙 Y) hEq
+    (by simpa using hf) (by simpa using hg) (by simp)
   obtain rfl | rfl := hφ E hE hstable
   · exact absurd ((hEq q).mp hq (Set.mem_range_self (Classical.arbitrary W))) (Set.notMem_empty _)
   · simpa using (hEq (𝟙 X)).mpr (Set.subset_univ _)
@@ -90,3 +107,21 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
     (Category.id_comp f) (Category.id_comp g) q hq
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}}
+
+/-- **A connected separated unramified scheme with a section is the base.** If `X` is connected and
+`f : X ⟶ Y` is separated, unramified and locally of finite type, then `f` is an isomorphism as soon
+as it has a section. Neither scheme needs to be reduced. -/
+theorem isIso_of_preconnectedSpace_of_comp_eq_id [PreconnectedSpace X] (f : X ⟶ Y) [IsSeparated f]
+    [FormallyUnramified f] [LocallyOfFiniteType f] (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y) : IsIso f := by
+  cases isEmpty_or_nonempty Y
+  · infer_instance
+  · exact ⟨σ, ext_of_preconnectedSpace_of_formallyUnramified f (by simp [hσ]) σ
+      (by simp [reassoc_of% hσ]), hσ⟩
+
+end AlgebraicGeometry.Scheme.Hom
