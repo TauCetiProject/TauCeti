@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Group.MeasurableEquiv
 /-!
 # Integration and commutation lemmas for measure convolution
 
-Noncommutative Lebesgue integral, total-mass, set-measure, and commutation lemmas for
+Noncommutative Lebesgue integral, total-mass, monotonicity, set-measure, and commutation lemmas for
 multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together with their
 `@[to_additive]` counterparts:
 
@@ -19,6 +19,7 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
   `MeasureTheory.Measure.mconv_apply_univ`: zero-on-non-s-finite and total-mass formulas.
 * `MeasureTheory.Measure.mconv_ne_zero`: a convolution of nonzero measures whose right factor is
   s-finite is nonzero.
+* `MeasureTheory.Measure.mconv_mono`: convolution is monotone in both factors.
 * `MeasureTheory.Measure.lintegral_mconv_dirac`, `MeasureTheory.Measure.lintegral_dirac_mconv`,
   `MeasureTheory.Measure.lintegral_mconv_symm`, `MeasureTheory.Measure.mconv_apply_eq_lintegral`,
   and `MeasureTheory.Measure.mconv_apply_eq_lintegral_left`: noncommutative integration and
@@ -71,6 +72,13 @@ theorem mconv_apply_univ (μ ν : Measure M) [SFinite ν] :
 theorem mconv_ne_zero {μ ν : Measure M} [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) : μ ∗ₘ ν ≠ 0 := by
   rw [← measure_univ_ne_zero, mconv_apply_univ]
   exact mul_ne_zero (measure_univ_ne_zero.2 hμ) (measure_univ_ne_zero.2 hν)
+
+/-- Multiplicative convolution is monotone in both factors. -/
+@[to_additive (attr := gcongr) /-- Convolution is monotone in both factors. -/]
+theorem mconv_mono {μ μ' ν ν' : Measure M} [SFinite ν'] (hμ : μ ≤ μ') (hν : ν ≤ ν') :
+    μ ∗ₘ ν ≤ μ' ∗ₘ ν' := by
+  unfold mconv
+  exact map_mono (prod_mono hμ hν) measurable_mul
 
 /-- Integrating against `μ ∗ₘ dirac s` shifts the argument on the right by `s`. -/
 @[to_additive /-- Integrating against `μ ∗ dirac s` shifts the argument on the right by `s`. -/]

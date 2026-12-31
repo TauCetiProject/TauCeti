@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic

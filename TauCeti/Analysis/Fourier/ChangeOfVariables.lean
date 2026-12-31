@@ -72,6 +72,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   `TauCeti.support_fourier_comp_sub_const`: translating a function by `a` multiplies its Fourier
   transform by the character `𝐞 (-⟪a, ·⟫)`, and its inverse Fourier transform by `𝐞 ⟪a, ·⟫`, so
   the support of the Fourier transform does not change.
+* `MeasureTheory.Integrable.fourier_comp_add_right_sub`: the increment `x ↦ f (x + h) - f x` of an
+  integrable function has Fourier transform `(𝐞 ⟪h, ·⟫ - 1) • 𝓕 f`.
 * `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
   inverse Fourier transform.
 * `TauCeti.fourier_comp_inv_smul_sub`,
@@ -360,6 +362,17 @@ theorem fourier_comp_sub_const (f : E → F) (a ξ : E) :
   simp only [Function.comp_def, ← sub_eq_add_neg, map_neg, LinearMap.neg_apply,
     innerₗ_apply_apply] at h
   exact h
+
+/-- **Fourier transform of an increment**: for integrable `f`, the Fourier transform of
+`x ↦ f (x + h) - f x` at `ξ` is `(𝐞 ⟪h, ξ⟫ - 1) • 𝓕 f ξ`. -/
+theorem _root_.MeasureTheory.Integrable.fourier_comp_add_right_sub {f : E → F} (hf : Integrable f)
+    (h ξ : E) : 𝓕 (fun x ↦ f (x + h) - f x) ξ = ((𝐞 ⟪h, ξ⟫ : ℂ) - 1) • 𝓕 f ξ := by
+  have ht := fourier_comp_sub_const f (-h) ξ
+  simp only [sub_neg_eq_add, inner_neg_left, neg_neg] at ht
+  have hs := congrFun ((hf.comp_add_right h).fourier_sub hf) ξ
+  simp only [Pi.sub_apply, ht] at hs
+  rw [sub_smul, one_smul, ← Circle.smul_def]
+  exact hs
 
 /-- **Inverse Fourier transform of a translate**: translation becomes modulation,
 `𝓕⁻ (f (· - a)) x = 𝐞 ⟪a, x⟫ • 𝓕⁻ f x`. -/

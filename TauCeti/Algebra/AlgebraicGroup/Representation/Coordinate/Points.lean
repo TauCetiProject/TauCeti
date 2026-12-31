@@ -39,7 +39,7 @@ open TauCeti.GeneralLinear WithConv
 
 namespace TauCeti.Comodule
 
-variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [Module R M]
+variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommMonoid M] [Module R M]
   [Comodule R H M] {m : ℕ}
 
 /-- **The image of a point in `GLₘ`** under a representation with a basis is the matrix of the

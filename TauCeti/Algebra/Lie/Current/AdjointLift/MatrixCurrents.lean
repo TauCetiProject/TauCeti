@@ -78,8 +78,9 @@ local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R (coordinateHo
 local notation "σ" => cotangentDualLieEquivSl (R := R) n
 
 omit [Algebra ℚ R] in
-/-- The pullback of an invariant form on `sl n R` to the Lie algebra of the Hopf algebra. -/
-private theorem lieInvariant_compl₁₂_cotangentDualLieEquivSl (hΦ : Φ.lieInvariant (sl (Fin n) R)) :
+/-- The pullback of an invariant form on `sl n R` to the Lie algebra of the coordinate Hopf algebra,
+along `cotangentDualLieEquivSl`, is invariant. -/
+theorem lieInvariant_compl₁₂_cotangentDualLieEquivSl (hΦ : Φ.lieInvariant (sl (Fin n) R)) :
     LinearMap.BilinForm.lieInvariant 𝔤
       (Φ.compl₁₂ (σ : 𝔤 →ₗ[R] sl (Fin n) R) (σ : 𝔤 →ₗ[R] sl (Fin n) R)) :=
   hΦ.compl₁₂ (σ).toLieHom
@@ -93,6 +94,14 @@ def matrixLoopMaurerCartanAction (hΦ : Φ.lieInvariant (sl (Fin n) R)) :
     (specialLinearLoopEquiv R (lieInvariant_compl₁₂_cotangentDualLieEquivSl hΦ)).toMonoidHom
 
 variable (hΦ : Φ.lieInvariant (sl (Fin n) R))
+
+/-- The action on matrix currents is the transport of the action on the currents in the Lie algebra
+of the coordinate Hopf algebra, restricted along the identification of matrices with loops. -/
+theorem matrixLoopMaurerCartanAction_def :
+    matrixLoopMaurerCartanAction hΦ =
+      ((loopMaurerCartanAction R (coordinateHopfAlgebra R n) _).congr σ rfl).comp
+        (specialLinearLoopEquiv R (lieInvariant_compl₁₂_cotangentDualLieEquivSl hΦ)).toMonoidHom :=
+  (rfl)
 
 /-- A loop `g` acts on matrix currents by `u ↦ g u g⁻¹`. -/
 @[simp]

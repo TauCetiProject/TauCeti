@@ -11,8 +11,8 @@ import TauCeti.GroupTheory.Coxeter.AlternatingWord
 /-!
 # Complementary words in the dihedral algebra
 
-Choose a shortest normal word with nonzero coefficient. Completing it to length `2q`
-kills every other term, either by repeating a letter or by exceeding the maximal length.
+For positive `q`, choose a shortest normal word with nonzero coefficient. Completing it to
+length `2q` kills every other term by repeating a letter or exceeding the maximal length.
 The same complement works on both sides. Over a field this forces every nonzero one-sided
 ideal to contain the longest word.
 -/

@@ -72,6 +72,8 @@ its siblings restate them for the action instance search finds.
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
 * `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
   `ℂ_p`.
+* `PadicComplex.coeHom`: the inclusion `PadicAlgCl p → ℂ_p` as a map of `G_K`-modules, with
+  dense range (`PadicComplex.denseRange_coeHom`) and preserving norms (`PadicComplex.norm_coeHom`).
 * `PadicComplex.intermediateFieldEmbedding`: the inclusion of an intermediate field into `ℂ_p`.
 * `PadicComplex.restrictScalarsHom_smul_intermediateFieldEmbedding`: the Galois group over
   the intermediate field fixes this inclusion pointwise.
@@ -164,6 +166,31 @@ theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (Padi
   rw [UniformSpace.Completion.algEquiv_smul_coe]
   simpa [IntermediateField.algebraMap_apply] using
     congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
+
+variable (K) in
+/-- The inclusion of `PadicAlgCl p` into its completion `ℂ_p`, as a map of
+`Gal(PadicAlgCl p / K)`-modules. -/
+noncomputable def coeHom : PadicAlgCl p →+[PadicAlgCl p ≃ₐ[K] PadicAlgCl p] ℂ_[p] where
+  toFun x := x
+  map_smul' σ x := (UniformSpace.Completion.algEquiv_smul_coe σ x).symm
+  map_zero' := UniformSpace.Completion.coe_zero
+  map_add' := UniformSpace.Completion.coe_add
+
+@[simp]
+theorem coeHom_apply (x : PadicAlgCl p) : coeHom K x = x :=
+  (rfl)
+
+variable (K) in
+/-- The inclusion `PadicAlgCl p → ℂ_p` has dense range. -/
+theorem denseRange_coeHom : DenseRange (coeHom K (p := p)) := by
+  rw [show ⇑(coeHom K) = ((↑) : PadicAlgCl p → ℂ_[p]) from funext coeHom_apply]
+  exact UniformSpace.Completion.denseRange_coe
+
+variable (K) in
+/-- The inclusion `PadicAlgCl p → ℂ_p` preserves norms. -/
+theorem norm_coeHom (x : PadicAlgCl p) : ‖coeHom K x‖ = ‖x‖ := by
+  rw [coeHom_apply]
+  exact UniformSpace.Completion.norm_coe x
 
 section IntermediateField
 

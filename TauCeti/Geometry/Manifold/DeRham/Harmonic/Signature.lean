@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.IntersectionForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
