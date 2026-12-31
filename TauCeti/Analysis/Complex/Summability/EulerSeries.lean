@@ -145,8 +145,8 @@ theorem euler_rayLaplace_ode {θ : ℝ} {z : ℂ}
     have hu : ∀ᶠ u : ℂ in 𝓝 z, |(u + c).im + θ| < π / 2 :=
       (isOpen_lt (by fun_prop) continuous_const).mem_nhds hs
     filter_upwards [hu] with u hu
-    rw [eulerSum_eq_rayLaplace (abs_lt.2 hθ) (by rwa [neg_im, ← neg_add', abs_neg]), neg_neg,
-      rayLaplace_def, rayLaplace_def, add_right_comm u c, exp_add _ c, hc, mul_one]
+    rw [eulerSum_eq_rayLaplace (abs_lt.2 hθ) (by rwa [neg_im, ← neg_add', abs_neg])]
+    simp only [neg_neg, rayLaplace_def, exp_add, hc, mul_one]
   have hd := (hasDerivAt_eulerSum (-(z + c))).comp z ((hasDerivAt_id' z).add_const c).neg
   simp only [Function.comp_def, Pi.neg_apply] at hd
   rw [heq.eq_of_nhds, heq.deriv_eq, hd.deriv]
