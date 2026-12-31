@@ -24,7 +24,8 @@ other. If a preconnected subset `c` of `D` cuts `D` into two separated sets `a` 
 
 It also follows that, in a preconnected space, the complement of an open set `u` is preconnected as
 soon as some preconnected subset of it has a closure containing the frontier of `u`
-(`IsPreconnected.compl_of_frontier_subset_closure`).
+(`IsPreconnected.compl_of_frontier_subset_closure`). In particular, an open set with preconnected
+frontier has a preconnected complement (`TauCeti.isPreconnected_compl_of_isPreconnected_frontier`).
 
 ## References
 
@@ -117,3 +118,11 @@ theorem compl_connectedComponentIn_compl [PreconnectedSpace X] (hs : IsPreconnec
     isPreconnected_univ.sdiff_connectedComponentIn_sdiff hs (subset_univ s) x
 
 end IsPreconnected
+
+/-- **An open set with preconnected frontier has preconnected complement**, in a preconnected
+space.
+
+Openness is needed: in `ℝ` the frontier of `{0}` is `{0}`, while `{0}ᶜ` is disconnected. -/
+theorem TauCeti.isPreconnected_compl_of_isPreconnected_frontier [PreconnectedSpace X] {U : Set X}
+    (hU : IsOpen U) (hf : IsPreconnected (frontier U)) : IsPreconnected Uᶜ :=
+  hf.compl_of_frontier_subset_closure hU (disjoint_frontier_iff_isOpen.2 hU).symm subset_closure

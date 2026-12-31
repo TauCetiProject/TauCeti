@@ -13,6 +13,7 @@ public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Complement
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
 

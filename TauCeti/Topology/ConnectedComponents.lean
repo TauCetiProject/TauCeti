@@ -26,7 +26,6 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
-import TauCeti.Topology.Connected.Complement
 
 /-!
 # Connected components
@@ -122,8 +121,6 @@ space by them.
   side of a value it never takes is a connected component.
 * `TauCeti.connectedComponentIn_compl_Icc_eq_Ioi`, `TauCeti.connectedComponentIn_compl_Icc_eq_Iio`:
   the components of the complement of a closed interval are the two open half-lines.
-* `TauCeti.isPreconnected_compl_of_isPreconnected_frontier`: in a preconnected space, an open set
-  with preconnected frontier has preconnected complement.
 * `TauCeti.isPreconnected_compl_of_isDiscrete`: removing from a preconnected space a closed
   discrete set, each point of which has small connected punctured neighbourhoods, leaves it
   preconnected.
@@ -1071,14 +1068,6 @@ theorem frequently_notMem_nhdsLT_of_isLeast_connectedComponentIn {α : Type*}
     · exact hsub ⟨hs.1, hsa⟩
   obtain ⟨m, hbm, hma⟩ := exists_between hb
   exact (ha.2 (hIoc ⟨hbm, hma.le⟩)).not_gt hma
-
-/-- **An open set with preconnected frontier has preconnected complement**, in a preconnected
-space.
-
-Openness is needed: in `ℝ` the frontier of `{0}` is `{0}`, while `{0}ᶜ` is disconnected. -/
-theorem isPreconnected_compl_of_isPreconnected_frontier [PreconnectedSpace X] {U : Set X}
-    (hU : IsOpen U) (hf : IsPreconnected (frontier U)) : IsPreconnected Uᶜ :=
-  hf.compl_of_frontier_subset_closure hU (disjoint_frontier_iff_isOpen.2 hU).symm subset_closure
 
 /-- Let `s` be a closed set and, for each `x ∈ s`, let `V x` be a neighbourhood of `x` whose
 punctured version `V x \ {x}` avoids `s`. Removing `s` from an open set `w` and adjoining the
