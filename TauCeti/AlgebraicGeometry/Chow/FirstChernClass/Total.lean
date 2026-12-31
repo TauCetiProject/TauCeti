@@ -38,7 +38,9 @@ For a commutative ring `R`, for instance `R = ℝ`, the action extends `R`-linea
   `c1Prod_comp_perm` and the projection formula `properPushforward_c1Prod`.
 * `Chow.TotalChowGroup.exists_c1Prod_of_eq_of`: the products lower the dimension by `r`.
 * `Chow.TotalChowGroup.c1BaseChange`, `Chow.TotalChowGroup.c1ProdBaseChange` and
-  `Chow.TotalChowGroup.degreeBaseChange`: the extension of scalars.
+  `Chow.TotalChowGroup.degreeBaseChange`: the extension of scalars, with the projection formula
+  `baseChange_properPushforward_c1ProdBaseChange` and the invariance of the degree
+  `degreeBaseChange_baseChange_properPushforward`.
 
 ## References
 
@@ -217,6 +219,24 @@ theorem c1ProdBaseChange_zero (x : Fin 0 → R ⊗[ℤ] Additive (LineBundleClas
     c1ProdBaseChange κ R 0 x = 1 := by
   simp [c1ProdBaseChange_apply]
 
+/-- The product of one first Chern class with coefficients in `R`. -/
+@[simp]
+theorem c1ProdBaseChange_one (x : Fin 1 → R ⊗[ℤ] Additive (LineBundleClass X)) :
+    c1ProdBaseChange κ R 1 x = c1BaseChange κ R (x 0) := by
+  simp [c1ProdBaseChange_apply]
+
+/-- With coefficients in `R`, the product for the concatenation of two families is the product of
+the two products. -/
+theorem c1ProdBaseChange_append {s : ℕ} (x : Fin r → R ⊗[ℤ] Additive (LineBundleClass X))
+    (y : Fin s → R ⊗[ℤ] Additive (LineBundleClass X)) :
+    c1ProdBaseChange κ R (r + s) (Fin.append x y) =
+      c1ProdBaseChange κ R r x * c1ProdBaseChange κ R s y := by
+  rw [c1ProdBaseChange_apply, c1ProdBaseChange_apply, c1ProdBaseChange_apply, ← List.prod_append,
+    ← List.ofFn_fin_append]
+  congr 2
+  funext i
+  refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
+
 /-- The last factor of a product with coefficients in `R` acts first. -/
 theorem c1ProdBaseChange_succ_last (x : Fin (r + 1) → R ⊗[ℤ] Additive (LineBundleClass X)) :
     c1ProdBaseChange κ R (r + 1) x =
@@ -254,6 +274,36 @@ theorem c1ProdBaseChange_apply_one_tmul (x : Fin r → R ⊗[ℤ] Additive (Line
     congrArg (fun φ ↦ φ x) h
   exact MultilinearMap.ext_one_tmul fun a ↦ by simp
 
+/-- **The projection formula with coefficients** in `R`: `f_* (c₁(f^* x) ∩ α) = c₁(x) ∩ f_* α` for a
+proper morphism `f`, a class `x` in `R ⊗ Pic(Y)` and `α` in `R ⊗ CH_*(X)`. -/
+theorem baseChange_properPushforward_c1BaseChange (f : X ⟶ Y) [f.IsOver (Spec (.of κ))]
+    [IsProper f] (x : R ⊗[ℤ] Additive (LineBundleClass Y)) (α : R ⊗[ℤ] TotalChowGroup X) :
+    (properPushforward κ f).baseChange R
+        (c1BaseChange κ R (f.picardPullbackLinearMap.baseChange R x) α) =
+      c1BaseChange κ R x ((properPushforward κ f).baseChange R α) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+  | tmul s a =>
+    induction α with
+    | add α β hα hβ => simp only [map_add, hα, hβ]
+    | tmul t α => simp [properPushforward_c1]
+
+/-- **The projection formula for products with coefficients** in `R`:
+`f_* (c₁(f^* x₁) ∩ ⋯ ∩ c₁(f^* x_r) ∩ α) = c₁(x₁) ∩ ⋯ ∩ c₁(x_r) ∩ f_* α` for a proper morphism `f`,
+classes `xᵢ` in `R ⊗ Pic(Y)` and `α` in `R ⊗ CH_*(X)`. -/
+theorem baseChange_properPushforward_c1ProdBaseChange (f : X ⟶ Y) [f.IsOver (Spec (.of κ))]
+    [IsProper f] (x : Fin r → R ⊗[ℤ] Additive (LineBundleClass Y))
+    (α : R ⊗[ℤ] TotalChowGroup X) :
+    (properPushforward κ f).baseChange R
+        (c1ProdBaseChange κ R r (fun i ↦ f.picardPullbackLinearMap.baseChange R (x i)) α) =
+      c1ProdBaseChange κ R r x ((properPushforward κ f).baseChange R α) := by
+  induction r generalizing α with
+  | zero => simp
+  | succ r ih =>
+    rw [c1ProdBaseChange_succ_last, c1ProdBaseChange_succ_last, mul_apply_eq_comp,
+      mul_apply_eq_comp, ← baseChange_properPushforward_c1BaseChange]
+    exact ih _ _
+
 end BaseChange
 
 end C1
@@ -272,6 +322,18 @@ noncomputable def degreeBaseChange : R ⊗[ℤ] TotalChowGroup X →ₗ[R] R :=
 theorem degreeBaseChange_tmul (t : R) (α : TotalChowGroup X) :
     degreeBaseChange κ X R (t ⊗ₜ α) = t * (degree κ X α : R) := by
   simp [degreeBaseChange]
+
+variable {X} in
+/-- Proper pushforward preserves the degree with coefficients in `R`. -/
+@[simp]
+theorem degreeBaseChange_baseChange_properPushforward {Y : Scheme.{u}} [IsLocallyNoetherian Y]
+    [Y.Over (Spec (.of κ))] [IsProper (Y ↘ Spec (.of κ))] (f : X ⟶ Y) [f.IsOver (Spec (.of κ))]
+    [IsProper f] (α : R ⊗[ℤ] TotalChowGroup X) :
+    degreeBaseChange κ Y R ((properPushforward κ f).baseChange R α) =
+      degreeBaseChange κ X R α := by
+  induction α with
+  | add α β hα hβ => simp only [map_add, hα, hβ]
+  | tmul t α => simp
 
 end DegreeBaseChange
 

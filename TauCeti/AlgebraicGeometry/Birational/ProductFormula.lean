@@ -9,16 +9,13 @@ public import TauCeti.AlgebraicGeometry.Birational.CyclePullback
 public import TauCeti.AlgebraicGeometry.Birational.MixedDegree
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Total
 public import TauCeti.AlgebraicGeometry.Chow.FundamentalClass
-import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Numerical
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # The product formula for mixed degrees
 
-The graph `Γ_f` of a rational map `f : X ⤏ Y` is constructed as a closed subscheme of the product
-over the terminal scheme. When `f` is defined over a separated base `S`, for instance over a field,
-it is also a closed subscheme of `X ×_S Y`, through the morphism `graphOverι`. For a `K`-rational
-map `f` the mixed degree of `f` is therefore an intersection number on `X ×_K Y` along the graph:
+The graph `Γ_f` of a `K`-rational map `f : X ⤏ Y` over a field `K` is a closed subscheme of
+`X ×_K Y`, through the morphism `AlgebraicGeometry.Scheme.RationalMap.graphOverι`. The mixed degree
+of `f` is therefore an intersection number on `X ×_K Y` along the graph:
 
 `deg(f; ω₁, …, ω_p | η₁, …, η_k) = (∏ᵢ pr₁^* ωᵢ · ∏ⱼ pr₂^* ηⱼ · Γ_f)`,
 
@@ -30,7 +27,6 @@ bundles it is the degree of a product of first Chern classes on `X ×_K Y`, appl
 
 In the namespace `AlgebraicGeometry.Scheme.RationalMap`:
 
-* `graphOverι`: the closed immersion `Γ_f ⟶ X ×_S Y`.
 * `mixedDegreeForm_eq_formalEulerIntersectionForm_pullback_graphOverι`: the product formula, for
   real classes.
 * `degree_c1Prod_properPushforward_graphOverι`: the product formula, for line bundles and the class
@@ -55,37 +51,6 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.RationalMap
 
 variable {X Y : Scheme.{u}}
-
-/-! ### The graph in the fibre product -/
-
-section Graph
-
-variable {S : Scheme.{u}} [S.IsSeparated] [IsReduced X] (f : X ⤏ Y) (sX : X ⟶ S) (sY : Y ⟶ S)
-  [f.IsOver sX sY]
-
-/-- The inclusion `Γ_f ⟶ X ×_S Y` of the graph of an `S`-rational map `f : X ⤏ Y`, for a separated
-base `S`, with components the two projections of the graph. It is a closed immersion. -/
-def graphOverι : graph f ⟶ pullback sX sY :=
-  pullback.lift (graphFst f) (graphSnd f) (graphFst_comp_eq_graphSnd_comp f sX sY)
-
-/-- The first component of `Γ_f ⟶ X ×_S Y` is the first projection of the graph. -/
-@[reassoc (attr := simp)]
-theorem graphOverι_fst : graphOverι f sX sY ≫ pullback.fst sX sY = graphFst f :=
-  pullback.lift_fst _ _ _
-
-/-- The second component of `Γ_f ⟶ X ×_S Y` is the second projection of the graph. -/
-@[reassoc (attr := simp)]
-theorem graphOverι_snd : graphOverι f sX sY ≫ pullback.snd sX sY = graphSnd f :=
-  pullback.lift_snd _ _ _
-
-/-- The graph of an `S`-rational map is closed in `X ×_S Y`. -/
-instance isClosedImmersion_graphOverι : IsClosedImmersion (graphOverι f sX sY) := by
-  have h : graphOverι f sX sY ≫ pullbackToProd sX sY = graphι f := by
-    apply pullback.hom_ext <;> simp [graphFst, graphSnd, graphClosureFst_def, graphClosureSnd_def]
-  have : IsClosedImmersion (graphOverι f sX sY ≫ pullbackToProd sX sY) := h ▸ inferInstance
-  exact .of_comp _ (pullbackToProd sX sY)
-
-end Graph
 
 /-! ### The product formula -/
 
@@ -143,13 +108,13 @@ theorem degree_c1Prod_properPushforward_graphOverι [IsIntegral X] [IsProper (X 
     rw [← comp_over (graphFst f) (Spec (.of K))]
     exact isProper_graphFst_comp_over K f
   rw [← TotalChowGroup.properPushforward_of, ← TotalChowGroup.properPushforward_c1Prod,
-    TotalChowGroup.degree_properPushforward, degree_c1Prod_fundamentalClass K hd,
-    mixedDegreeForm_single, ← eulerIntersectionNumber_comp_equiv K _ finSumFinEquiv]
-  simp only [Finset.prod_const_one, one_mul]
-  congr 2
+    TotalChowGroup.degree_properPushforward, ← degree_c1Prod_append_graph K f hd hX]
+  congr 4
   funext x
-  rcases x with i | j
-  · simp [LineBundleClass.pullback_comp]
-  · simp [LineBundleClass.pullback_comp]
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) x
+  · simp only [Fin.append_left, ← LinearMap.comp_apply, ← Hom.picardPullbackLinearMap_comp,
+      graphOverι_fst]
+  · simp only [Fin.append_right, ← LinearMap.comp_apply, ← Hom.picardPullbackLinearMap_comp,
+      graphOverι_snd]
 
 end AlgebraicGeometry.Scheme.RationalMap

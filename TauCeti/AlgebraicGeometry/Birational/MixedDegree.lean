@@ -37,6 +37,8 @@ in the `ηⱼ`, and `RationalMap.mixedDegree K f ω η p q` is its value with al
   irreducible, and `f` over `K`, the mixed degrees depend only on the classes in `Pic(X) ⊗ ℝ` and
   `Pic(Y) ⊗ ℝ`, if there are at least `dim X` of them.
 * `exists_intCast_eq_mixedDegree_single`: mixed degrees with respect to line bundles are integers.
+* `exists_isDominant_hom_graph_of_toRationalMap_eq_comp`: if `q_1 : W ⟶ X` is dominant and
+  `q_2 = f ∘ q_1`, then `(q_1, q_2)` factors through a dominant morphism to the graph over `K`.
 * `formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm`: model independence. If
   `q_1 : W ⟶ X` is dominant of degree `e` and `q_2 = f ∘ q_1`, the number computed on `W` is `e`
   times the mixed degree.
@@ -167,6 +169,45 @@ theorem mixedDegree_smul_smul (ω : LineBundleClass X →₀ ℝ) (η : LineBund
   rw [mixedDegree_def, mixedDegree_def, hω, smul_apply, hη, smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
+/-! ### Schemes locally of finite type over the ground field -/
+
+section LocallyOfFiniteType
+
+variable [Y.Over (Spec (.of K))] [LocallyOfFiniteType (X ↘ Spec (.of K))]
+  [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
+
+include K in
+/-- The graph of a `K`-rational map between schemes locally of finite type over `K`, with reduced
+source, is locally Noetherian. -/
+theorem isLocallyNoetherian_graph [LocallyOfFiniteType (Y ↘ Spec (.of K))] [IsReduced X] :
+    IsLocallyNoetherian (graph f) := by
+  have : LocallyOfFiniteType (graphFst f) := by
+    rw [← graphOverι_fst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
+    infer_instance
+  exact LocallyOfFiniteType.isLocallyNoetherian (graphFst f ≫ X ↘ Spec (.of K))
+
+/-- **Models of the graph.** Let `f : X ⤏ Y` be a `K`-rational map with `X` integral and locally of
+finite type and `Y` proper over `K`. Let `q₁ : W ⟶ X` be a dominant morphism over `K` with `W`
+integral, and `q₂ : W ⟶ Y` a morphism with `q₂ = f ∘ q₁` as rational maps. Then `(q₁, q₂)` factors
+through a dominant morphism `W ⟶ Γ_f` over `K`. -/
+theorem exists_isDominant_hom_graph_of_toRationalMap_eq_comp [IsProper (Y ↘ Spec (.of K))]
+    [IsIntegral X] {W : Scheme.{u}} [W.Over (Spec (.of K))] [IsIntegral W] (q₁ : W ⟶ X)
+    [IsDominant q₁] [q₁.IsOver (Spec (.of K))] (q₂ : W ⟶ Y)
+    (h : q₂.toRationalMap = q₁.toRationalMap.comp f) :
+    letI := graphOver K f
+    ∃ e : W ⟶ graph f, e ≫ graphFst f = q₁ ∧ e ≫ graphSnd f = q₂ ∧ IsDominant e ∧
+      e.IsOver (Spec (.of K)) := by
+  have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+  let := graphOver K f
+  have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
+  have := isModification_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
+  exact ⟨e, rfl, rfl, IsModification.isDominant_of_isDominant_comp (graphFst f) e,
+    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst f) (f := e ≫ graphFst f) rfl⟩
+
+end LocallyOfFiniteType
+
 /-! ### Proper schemes over the ground field -/
 
 section Proper
@@ -248,12 +289,8 @@ theorem formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm {W 
   let := graphOver K f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
-  have := isModification_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   -- `(q₁, q₂)` factors through a dominant morphism to the graph, of the same degree as `q₁`
-  obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
-  have : IsDominant e := IsModification.isDominant_of_isDominant_comp (graphFst f) e
-  have : e.IsOver (Spec (.of K)) :=
-    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst f) (f := e ≫ graphFst f) rfl
+  obtain ⟨e, rfl, rfl, _, _⟩ := exists_isDominant_hom_graph_of_toRationalMap_eq_comp K f q₁ q₂ h
   rw [mixedDegreeForm_def, formalMixedIntersectionForm_comp_eq_topologicalDegree_mul K _ _ e hW,
     Hom.topologicalDegree_comp, topologicalDegree_graphFst, mul_one]
 

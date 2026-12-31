@@ -43,8 +43,12 @@ the length of the local ring of `D` at its generic point.
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed., Theorem 1.4 and Proposition 2.5.
-* [The Stacks Project, Section 33.45, Tag 0BEL](https://stacks.math.columbia.edu/tag/0BEL).
+* [The Stacks Project, Lemma 42.41.4, Tag 0BFI](https://stacks.math.columbia.edu/tag/0BFI): the
+  comparison theorem and its proof by induction on the dimension.
+* [The Stacks Project, Section 33.45, Tag 0BEL](https://stacks.math.columbia.edu/tag/0BEL): the
+  numerical intersection numbers.
+* W. Fulton, *Intersection Theory*, 2nd ed., Theorem 1.4 (proper pushforward) and Proposition 2.5
+  (the projection formula for first Chern classes).
 -/
 
 public section
@@ -142,8 +146,8 @@ private theorem Comparison.degree_c1Prod_c1_of_isEffectiveCartier [IsIntegral X]
       mem_pointsOfDimension, Fintype.card_fin, hd]
     norm_cast
     simp
-  rw [← hI.toLineBundleClass_toCartierDivisor, fundamentalClass_def,
-    c1_toLineBundleClass_single_genericPoint κ hX, h.degree_c1Prod_cycleClass hd,
+  rw [← hI.toLineBundleClass_toCartierDivisor,
+    c1_toLineBundleClass_fundamentalClass κ hX, h.degree_c1Prod_cycleClass hd,
     hI.toLineBundleClass_toCartierDivisor,
     hI.eulerIntersectionNumber_option_eq_pullback κ (by simpa using hD),
     ← Scheme.Modules.eulerIntersectionNumber_pushforwardSubscheme,

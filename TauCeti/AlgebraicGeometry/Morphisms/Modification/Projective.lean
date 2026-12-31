@@ -21,9 +21,6 @@ field of `X`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.IsModification.comp_of_isClosedImmersion`: a modification of a reduced
-  scheme stays one after composition with a surjective closed immersion into its source, for
-  instance the reduced structure of the source.
 * `TauCeti.AlgebraicGeometry.exists_isIntegral_projectiveModification`: Chow's lemma for integral
   schemes.
 
@@ -40,24 +37,6 @@ open Scheme.IdealSheafData (vanishingIdeal)
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- If `p : X ⟶ Y` is a modification of a reduced scheme `Y` and `i : Z ⟶ X` is a surjective closed
-immersion, for instance the inclusion of the reduced structure of `X`, then `p ∘ i` is a
-modification. -/
-theorem IsModification.comp_of_isClosedImmersion {X Y Z : Scheme.{u}} [IsReduced Y] (i : Z ⟶ X)
-    [IsClosedImmersion i] [Surjective i] (p : X ⟶ Y) [IsModification p] :
-    IsModification (i ≫ p) := by
-  obtain ⟨U, hU, hpre, hiso⟩ := IsModification.exists_isIso_morphismRestrict (f := p)
-  refine ⟨U, hU, ?_, ?_⟩
-  · -- `i` is a homeomorphism
-    exact hpre.preimage
-      (i.isClosedEmbedding.isEmbedding.toHomeomorphOfSurjective i.surjective).isOpenMap
-  · -- over `U` the source of `p` is reduced, so `i` is an isomorphism there
-    have : IsReduced (p ⁻¹ᵁ U).toScheme := isReduced_of_isOpenImmersion (p ∣_ U)
-    have : Surjective (i ∣_ p ⁻¹ᵁ U) := IsZariskiLocalAtTarget.restrict ‹_› _
-    have h : IsIso (i ∣_ p ⁻¹ᵁ U) := isIso_of_isClosedImmersion_of_surjective _
-    rw [morphismRestrict_comp]
-    exact IsIso.comp_isIso' h hiso
 
 /-- **Chow's lemma for integral schemes.** An integral scheme proper over a Noetherian affine base
 admits a surjective modification by an integral scheme projective over that base. -/

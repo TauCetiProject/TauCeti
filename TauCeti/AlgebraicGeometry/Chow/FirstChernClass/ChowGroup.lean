@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass
 public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
+public import TauCeti.AlgebraicGeometry.Chow.FundamentalClass
 public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Fundamental
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
@@ -51,7 +52,7 @@ of `V`, where commutativity is `Chow.cyclesC1_toLineBundleClass_comm_of_isNormal
 * `Chow.flatPullback_c1`: `f^* (c₁(L) ∩ α) = c₁(f^* L) ∩ f^* α` for flat `f` of pure relative
   dimension;
 * `Chow.c1_toLineBundleClass_single`: `c₁(𝒪(D)) ∩ [V] = [D|_V]` for a Cartier divisor `D` whose
-  restriction to `V` is defined, and `Chow.c1_toLineBundleClass_single_genericPoint`: the case
+  restriction to `V` is defined, and `Chow.c1_toLineBundleClass_fundamentalClass`: the case
   `c₁(𝒪(D)) ∩ [X] = [D]`;
 * `Chow.c1_comm`: `c₁(L) ∩ (c₁(M) ∩ α) = c₁(M) ∩ (c₁(L) ∩ α)`, and
   `Chow.cyclesC1_toLineBundleClass_comm`: `c₁(𝒪(D)) ∩ [E] = c₁(𝒪(E)) ∩ [D]` for Cartier divisors on
@@ -250,17 +251,16 @@ theorem c1_toLineBundleClass_single [IsIntegral X] [DecidableEq X] {k : ℤ} {v 
 
 /-- On an integral scheme `X` of dimension `k + 1`, `c₁(𝒪(D)) ∩ [X] = [D]` for every Cartier
 divisor `D`. -/
-theorem c1_toLineBundleClass_single_genericPoint [IsIntegral X] [DecidableEq X] {k : ℤ}
+theorem c1_toLineBundleClass_fundamentalClass [IsIntegral X] {k : ℤ}
     (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) (D : Scheme.CartierDivisor X) :
-    c1 κ k D.toLineBundleClass (cycleClass
-        ⟨Function.locallyFinsuppWithin.single (genericPoint X) 1,
-          single_mem_cyclesOfDimension hX 1⟩) =
+    c1 κ k D.toLineBundleClass (fundamentalClass hX) =
       cycleClass ⟨D.toAlgebraicCycle, D.toAlgebraicCycle_mem_cyclesOfDimension κ hX⟩ := by
+  classical
   let i := (vanishingIdeal ⟨closure {genericPoint X}, isClosed_closure⟩).subschemeι
   have : IsDominant i := isDominant_iff_genericPoint_eq.mpr
     (subschemeι_genericPoint_vanishingIdeal_closure_singleton _)
   have hD := Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant i D
-  rw [c1_toLineBundleClass_single κ hX D hD, ChowGroup.pushforward_cycleClass]
+  rw [fundamentalClass_def, c1_toLineBundleClass_single κ hX D hD, ChowGroup.pushforward_cycleClass]
   refine congrArg cycleClass (Subtype.ext ?_)
   rw [coe_cyclesPushforward]
   -- The closure of the generic point is `X`, and `i` has degree one.
@@ -337,17 +337,13 @@ private lemma cartierIntersection_commutator_apply [DecidableEq X] (α : Algebra
   · rw [Function.notMem_support.mp hv, zero_smul]
 
 /-- Commutativity of `c₁` on the fundamental cycle of a normal integral scheme. -/
-private lemma c1_c1_single_genericPoint [IsIntegral X] [IsNormalScheme X] [DecidableEq X] {k : ℤ}
+private lemma c1_c1_fundamentalClass [IsIntegral X] [IsNormalScheme X] {k : ℤ}
     (hX : genericPoint X ∈ pointsOfDimension X (k + 1 + 1)) (a b : LineBundleClass X) :
-    c1 κ k a (c1 κ (k + 1) b (cycleClass
-        ⟨Function.locallyFinsuppWithin.single (genericPoint X) 1,
-          single_mem_cyclesOfDimension hX 1⟩)) =
-      c1 κ k b (c1 κ (k + 1) a (cycleClass
-        ⟨Function.locallyFinsuppWithin.single (genericPoint X) 1,
-          single_mem_cyclesOfDimension hX 1⟩)) := by
+    c1 κ k a (c1 κ (k + 1) b (fundamentalClass hX)) =
+      c1 κ k b (c1 κ (k + 1) a (fundamentalClass hX)) := by
   obtain ⟨D, rfl⟩ := Scheme.CartierDivisor.toLineBundleClass_surjective a
   obtain ⟨E, rfl⟩ := Scheme.CartierDivisor.toLineBundleClass_surjective b
-  rw [c1_toLineBundleClass_single_genericPoint κ hX, c1_toLineBundleClass_single_genericPoint κ hX,
+  rw [c1_toLineBundleClass_fundamentalClass κ hX, c1_toLineBundleClass_fundamentalClass κ hX,
     c1_cycleClass, c1_cycleClass, cyclesC1_toLineBundleClass_comm_of_isNormalScheme κ hX]
 
 include κ in
@@ -431,7 +427,7 @@ theorem c1_comm {k : ℤ} (a b : LineBundleClass X) (α : ChowGroup X (k + 1 + 1
       ← c1_c1_cycleClass κ
         (fun w ↦ toLineBundleClass_pullbackCartierFamily (f v) E (hE (f v w)))
         (fun w ↦ toLineBundleClass_pullbackCartierFamily (f v) D (hD (f v w)))]
-    exact c1_c1_single_genericPoint κ (hN v) _ _
+    simpa only [fundamentalClass_def] using c1_c1_fundamentalClass κ (hN v) _ _
   · have hmap (v : X) (F) := map_height_cartierIntersection_pullbackCartierFamily (f v) F κ
     simp only [AddSubgroup.coe_sub, AddSubgroup.coe_zsmul, coe_cyclesCartierIntersection,
       AlgebraicCycle.map_zsmul, AlgebraicCycle.map_sub, D', E', η, hmap, hf,
@@ -449,8 +445,8 @@ theorem cyclesC1_toLineBundleClass_comm [IsIntegral X] {k : ℤ}
       cyclesC1 κ k E.toLineBundleClass
         ⟨D.toAlgebraicCycle, D.toAlgebraicCycle_mem_cyclesOfDimension κ hX⟩ := by
   classical
-  rw [← c1_cycleClass, ← c1_cycleClass, ← c1_toLineBundleClass_single_genericPoint κ hX E,
-    ← c1_toLineBundleClass_single_genericPoint κ hX D, c1_comm]
+  rw [← c1_cycleClass, ← c1_cycleClass, ← c1_toLineBundleClass_fundamentalClass κ hX E,
+    ← c1_toLineBundleClass_fundamentalClass κ hX D, c1_comm]
 
 end Commutativity
 

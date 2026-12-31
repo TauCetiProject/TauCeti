@@ -81,6 +81,8 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
 * `AlgebraicGeometry.Scheme.RationalMap.graphIsoGraphClosure`: for a separated base `S` and a
   partial map `g` over `S` representing `f` with reduced domains, the isomorphism of `Γ_f` with
   the graph closure of `g` in `X ×_S Y`.
+* `AlgebraicGeometry.Scheme.RationalMap.graphOverι`: for `X` reduced and `f` over a separated base
+  `S`, the closed immersion `Γ_f → X ×_S Y`.
 
 ## Main results
 
@@ -308,6 +310,40 @@ theorem graphFst_comp_eq_graphSnd_comp (sX : X ⟶ S) (sY : Y ⟶ S) [S.IsSepara
   rw [← graphIsoGraphClosure_hom_graphClosureFst g.toRationalMap sX sY g rfl,
     ← graphIsoGraphClosure_hom_graphClosureSnd g.toRationalMap sX sY g rfl, Category.assoc,
     Category.assoc, graphClosureFst_comp]
+
+section FibreProduct
+
+variable (sX : X ⟶ S) (sY : Y ⟶ S) [S.IsSeparated] [f.IsOver sX sY]
+
+/-- The inclusion `Γ_f ⟶ X ×_S Y` of the graph of an `S`-rational map `f : X ⤏ Y`, for a separated
+base `S`, with components the two projections of the graph. It is a closed immersion. -/
+def graphOverι : graph f ⟶ pullback sX sY :=
+  pullback.lift (graphFst f) (graphSnd f) (graphFst_comp_eq_graphSnd_comp f sX sY)
+
+/-- The first component of `Γ_f ⟶ X ×_S Y` is the first projection of the graph. -/
+@[reassoc (attr := simp)]
+theorem graphOverι_fst : graphOverι f sX sY ≫ pullback.fst sX sY = graphFst f :=
+  pullback.lift_fst _ _ _
+
+/-- The second component of `Γ_f ⟶ X ×_S Y` is the second projection of the graph. -/
+@[reassoc (attr := simp)]
+theorem graphOverι_snd : graphOverι f sX sY ≫ pullback.snd sX sY = graphSnd f :=
+  pullback.lift_snd _ _ _
+
+/-- The inclusion `Γ_f ⟶ X ×_S Y`, followed by the closed immersion `X ×_S Y ⟶ X × Y`, is the
+inclusion `Γ_f ⟶ X × Y`. -/
+@[reassoc (attr := simp)]
+theorem graphOverι_pullbackToProd : graphOverι f sX sY ≫ pullbackToProd sX sY = graphι f := by
+  apply pullback.hom_ext <;> simp [graphFst, graphSnd, graphClosureFst_def, graphClosureSnd_def]
+
+/-- The graph of an `S`-rational map is closed in `X ×_S Y`. -/
+instance isClosedImmersion_graphOverι : IsClosedImmersion (graphOverι f sX sY) := by
+  have : IsClosedImmersion (graphOverι f sX sY ≫ pullbackToProd sX sY) := by
+    rw [graphOverι_pullbackToProd]
+    infer_instance
+  exact .of_comp _ (pullbackToProd sX sY)
+
+end FibreProduct
 
 /-- **The first projection of the graph is an isomorphism over the domain of definition** of
 `f`, for `X` reduced, `Y` separated and the inclusion of the domain quasi-compact (for instance
