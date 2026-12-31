@@ -53,6 +53,8 @@ not say how large the center is.
   of those of `v`, modulo the kernel of `Û → U / I_N`.
 * `TauCeti.CurrentAlgebra.tendsto_vacuumMode_atTop`: `v₍ₙ₎` tends to zero as `n` tends to `∞`.
 * `TauCeti.CurrentAlgebra.vacuumMode_vacuumTranslation`: `(T v)₍ₙ₎ = -n v₍ₙ₋₁₎`.
+* `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_vacuumMode`: the coordinate
+  change `t ↦ u t` sends `v₍ₘ₎` to `uᵐ⁺¹ (u · v)₍ₘ₎`.
 * `TauCeti.CurrentAlgebra.limSmul_vacuumMode_neg_one_vacuum`: `v₍₋₁₎|0⟩ = v`.
 * `TauCeti.CurrentAlgebra.vacuumMode_mem_center`: states killed by the nonnegative currents have
   central modes.
@@ -207,6 +209,14 @@ theorem tendsto_vacuumMode_atTop (v : VacuumModule Φ hΦ hΦs a) :
   filter_upwards [eventually_ge_atTop (K : ℤ)] with n hn
   rw [SetLike.mem_coe, mem_completedOrderLeftIdeal, limπ_vacuumMode, hK n hn]
 
+/-- For every state `v`, all but finitely many of the modes `v₍ₘ₊ᵢ₎` with `i ≥ 0` lie in the kernel
+of `Û → U / I_N`. -/
+theorem exists_forall_vacuumMode_add_mem (v : VacuumModule Φ hΦ hΦs a) (m : ℤ) (N : ℕ) :
+    ∃ M : ℕ, ∀ i : ℕ, M ≤ i → vacuumMode (m + i) v ∈ completedOrderLeftIdeal Φ hΦ hΦs a N := by
+  obtain ⟨M, hM⟩ := eventually_atTop.1 <| (tendsto_vacuumMode_atTop v).eventually
+    ((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).mem_of_mem (i := N) trivial)
+  exact ⟨(M - m).toNat, fun i hi ↦ hM _ (by omega)⟩
+
 /-- **Translation covariance** of the modes: `(T v)₍ₙ₎ = -n v₍ₙ₋₁₎`. -/
 theorem vacuumMode_vacuumTranslation (n : ℤ) (v : VacuumModule Φ hΦ hΦs a) :
     vacuumMode n (vacuumTranslation Φ hΦ hΦs a v) = (-n) • vacuumMode (n - 1) v :=
@@ -259,6 +269,83 @@ theorem vacuumMode_ncoeff_currentField_sub_sum_mem (x : L) (v : VacuumModule Φ 
     exact envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L (by omega) 1 x)
   · rw [← limπ_vacuumMode, ← mem_completedOrderLeftIdeal]
     exact hv i hi
+
+/-! ### Homotheties -/
+
+section Homothety
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K} (u : Kˣ)
+
+local notation "Aᵤ" =>
+  coordinateCompletedEnvelopingAut Φ hΦ hΦs a
+    (FormalCoordinate.substAlgEquiv (FormalCoordinate.homothety u))
+local notation "Dᵤ" =>
+  vacuumCoordinateAction Φ hΦ hΦs a
+    (FormalCoordinate.substAlgEquiv (FormalCoordinate.homothety u))
+local notation "e[" x ", " n "]" =>
+  envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (HahnSeries.single n (1 : K) ⊗ₜ[K] x)
+
+/-- The inductive step of
+`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_vacuumMode`: the law for the
+modes of `v` implies the law for the modes of `xₙ v`. -/
+private theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode_smul
+    {v : VacuumModule Φ hΦ hΦs a}
+    (hv : ∀ m : ℤ, Aᵤ (vacuumMode m v) = (u : K) ^ (m + 1) • vacuumMode m (Dᵤ v))
+    (x : L) (n m : ℤ) :
+    Aᵤ (vacuumMode m (e[x, n] • v)) = (u : K) ^ (m + 1) • vacuumMode m (Dᵤ (e[x, n] • v)) := by
+  have hu (i j k l : ℤ) (h : i + j = k + l) :
+      (u : K) ^ i * (u : K) ^ j = (u : K) ^ k * (u : K) ^ l := by
+    rw [← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero, h]
+  -- The current `xⱼ` is multiplied by `uʲ`, in `Û` and on the vacuum module.
+  have hA (j : ℤ) : Aᵤ (toCompletedEnveloping Φ hΦ hΦs a e[x, j]) =
+      (u : K) ^ j • toCompletedEnveloping Φ hΦ hΦs a e[x, j] := by
+    rw [coordinateCompletedEnvelopingAut_toCompletedEnveloping,
+      coordinateEnvelopingAut_homothety_envelopingι, map_smul]
+  have hD : Dᵤ (e[x, n] • v) = (u : K) ^ n • e[x, n] • Dᵤ v := by
+    rw [vacuumCoordinateAction_smul, coordinateEnvelopingAut_homothety_envelopingι, smul_assoc]
+  -- Compare the mode recursions of the two sides modulo each `I_N`.
+  refine sub_eq_zero.1 <| (orderQuotientTower Φ hΦ hΦs a).lim_ext fun N ↦ ?_
+  rw [map_zero, ← mem_completedOrderLeftIdeal]
+  obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_add_mem v m N
+  obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_add_mem (Dᵤ v) m N
+  have hl := (coordinateCompletedEnvelopingAut_mem_completedOrderLeftIdeal_iff
+    (FormalCoordinate.homothety u).substAlgEquiv).2 <|
+    vacuumMode_ncoeff_currentField_sub_sum_mem x v n m
+      (le_max_left N (max M₁ M₂)) fun i hi ↦ h₁ i (by omega)
+  have hr := Submodule.smul_of_tower_mem _ ((u : K) ^ (m + 1) * (u : K) ^ n) <|
+    vacuumMode_ncoeff_currentField_sub_sum_mem x (Dᵤ v) n m
+      (le_max_left N (max M₁ M₂)) fun i hi ↦ h₂ i (by omega)
+  convert sub_mem hl hr using 1
+  simp only [ncoeff_currentField, envelopingAction_apply]
+  rw [hD, LinearMap.map_smul (vacuumMode m) ((u : K) ^ n), smul_smul, map_sub, smul_sub,
+    sub_sub_sub_comm, eq_comm, sub_eq_self, sub_eq_zero, map_sum, smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [smul_comm ((u : K) ^ (m + 1) * (u : K) ^ n), smul_comm ((u : K) ^ (m + 1) * (u : K) ^ n),
+    smul_sub ((u : K) ^ (m + 1) * (u : K) ^ n), smul_comm ((u : K) ^ (m + 1) * (u : K) ^ n)]
+  simp only [Units.smul_def, map_zsmul, map_sub, map_mul, hA, hv, smul_mul_smul,
+    hu (n - i) (m + i + 1) (m + 1) n (by ring), hu (n + m - i + 1) i (m + 1) n (by ring)]
+
+/-- **The modes under the coordinate change `t ↦ u t`.** The automorphism of `Û` substituting `u t`
+for `t` sends the mode `v₍ₘ₎` to `uᵐ⁺¹ (u · v)₍ₘ₎`, where `u · v` is the action of the same
+coordinate change on the vacuum module. For a state `v` of conformal weight `d` this is
+`uᵐ⁺¹⁻ᵈ v₍ₘ₎`, see
+`TauCeti.CurrentAlgebra.vacuumCoordinateAction_homothety_of_mem_vacuumDegreePiece`. -/
+@[simp]
+theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode (m : ℤ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    Aᵤ (vacuumMode m v) = (u : K) ^ (m + 1) • vacuumMode m (Dᵤ v) := by
+  induction v using vacuumModule_induction generalizing m with
+  | vacuum =>
+    rw [vacuumCoordinateAction_vacuum, vacuumMode_vacuum]
+    split_ifs with hm <;> simp [hm]
+  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
+  | smul r v hv => simp only [map_smul, hv, smul_comm r]
+  | ncoeff_apply x n v hv =>
+    rw [ncoeff_currentField, envelopingAction_apply]
+    exact coordinateCompletedEnvelopingAut_homothety_vacuumMode_smul u hv x n m
+
+end Homothety
 
 /-! ### Creation -/
 
