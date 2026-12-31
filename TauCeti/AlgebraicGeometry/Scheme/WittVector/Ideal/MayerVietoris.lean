@@ -63,8 +63,9 @@ Likewise, for an ideal sheaf `K ≤ I ⊓ J` such that `WK ⟶ W(I ⊓ J)` is an
 torsion, the sequence `0 ⟶ WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` is short exact in the isogeny category
 (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_map_wittIdealInclusionMayerVietoris`). If `p`
 vanishes on `X`, this holds when a uniform `p`-power of every section of `I ⊓ J` lies in `K`
-(`shortExact_map_wittIdealInclusionMayerVietoris_of_pow_mem`),
-as for the ideal sheaf `K` of a closed subscheme of a noetherian `X` covered by `V(I)` and `V(J)`.
+(`shortExact_map_wittIdealInclusionMayerVietoris_of_pow_mem`), for instance when `V(I)` and `V(J)`
+cover the closed subscheme `V(K)` of a noetherian `X`
+(`shortExact_map_wittIdealInclusionMayerVietoris_of_support_cover`).
 
 These are the Mayer–Vietoris sequences through which Witt vector cohomology of a union of two
 closed subschemes, and with compact supports along a boundary, is computed from the pieces and
@@ -125,38 +126,32 @@ private theorem exact_wittIdealSheafι_wittVectorSheafRestrict_sup (I J : X.Idea
       (pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J)) (by
         rw [Category.assoc, wittVectorSheafRestrict_pushforwardWittVectorSheafMap,
           wittIdealSheafι_wittVectorSheafRestrict_of_le p le_sup_right])).Exact := by
-  -- Over an affine open `V`, a Witt vector with coordinates in `I(V) + J(V)` is the sum of one with
-  -- coordinates in `I(V)` and one with coordinates in `J(V)`.
   refine TopCat.Sheaf.exact_of_isBasis X.isBasis_affineOpens fun V hV s hs ↦ ?_
-  -- Lift `s` to a Witt vector `x` on `V`; it restricts to zero on `V(I ⊔ J)`.
-  obtain ⟨x, hx⟩ := WittVector.map_surjective (p := p) _
-    (I.subschemeι_app_surjective ⟨V, hV⟩) s
-  obtain rfl := (I.wittVectorSheafRestrict_hom_app_apply p V x).trans hx
-  have hx : x ∈ RingHom.ker (WittVector.map (p := p) ((I ⊔ J).subschemeι.app V).hom) := by
-    rw [RingHom.mem_ker, ← (I ⊔ J).wittVectorSheafRestrict_hom_app_apply p V x,
-      ← wittVectorSheafRestrict_pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J)]
-    exact hs
-  have hk := ker_subschemeι_app (I ⊔ J) ⟨V, hV⟩
-  dsimp only at hk
-  rw [WittVector.ker_map, hk, ideal_sup, Pi.sup_apply, WittVector.ideal_sup] at hx
-  -- Write `x = a + b` with `a ∈ W(I(V))` and `b ∈ W(J(V))`; then `b` is a section of `WJ`.
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hx
-  obtain ⟨t, ht⟩ := (J.mem_range_wittIdealSheafι_app_iff_forall_coeff_mem p ⟨V, hV⟩ b).2
+  have hker (K : X.IdealSheafData) : RingHom.ker (K.subschemeι.app V).hom = K.ideal ⟨V, hV⟩ :=
+    K.ker_subschemeι_app ⟨V, hV⟩
+  -- Over the affine open `V`, a Witt vector on `X` restricts to zero on `V(I ⊔ J)` exactly when its
+  -- coordinates lie in `I(V) + J(V)`, that is, when it lies in `W(I(V)) + W(J(V))`.
+  have hcomap : (RingHom.ker (WittVector.map (p := p) ((inclusion (le_sup_left : I ≤ I ⊔ J)).appLE
+      (I.subschemeι ⁻¹ᵁ V) ((I ⊔ J).subschemeι ⁻¹ᵁ V)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]))).hom)).comap
+        (WittVector.map (p := p) (I.subschemeι.app V).hom) =
+      RingHom.ker (WittVector.map (p := p) (I.subschemeι.app V).hom) ⊔
+        WittVector.ideal p (J.ideal ⟨V, hV⟩) := by
+    have hι := Scheme.Hom.comp_appLE (inclusion (le_sup_left : I ≤ I ⊔ J)) I.subschemeι V
+      ((I ⊔ J).subschemeι ⁻¹ᵁ V) (le_of_eq (by rw [inclusion_subschemeι]))
+    simp only [inclusion_subschemeι, Scheme.Hom.appLE_eq_app] at hι
+    rw [RingHom.comap_ker, ← WittVector.map_comp]
+    refine (congrArg (fun f ↦ RingHom.ker (WittVector.map (p := p) (CommRingCat.Hom.hom f)))
+      hι.symm).trans ?_
+    simp only [WittVector.ker_map, hker, ideal_sup, Pi.sup_apply, WittVector.ideal_sup]
+  -- So a section of `ι_* WO_{V(I)}` restricting to zero on `V(I ⊔ J)` lifts to `W(J(V))`.
+  obtain ⟨b, hb, rfl⟩ := Ideal.exists_of_comap_eq_ker_sup _
+    (WittVector.map_surjective _ (I.subschemeι_app_surjective ⟨V, hV⟩)) hcomap
+    (RingHom.mem_ker.2 ((pushforwardWittVectorSheafMap_hom_app_apply p _ V s).symm.trans hs))
+  obtain ⟨t, rfl⟩ := (J.mem_range_wittIdealSheafι_app_iff_forall_coeff_mem p ⟨V, hV⟩ b).2
     (WittVector.mem_ideal_iff.1 hb)
-  -- `a` restricts to zero on `V(I)`, so `x = a + b` and `b` have the same restriction.
-  have hab : WittVector.map (p := p) (I.subschemeι.app V).hom (a + b) =
-      WittVector.map (I.subschemeι.app V).hom b := by
-    have hkI := ker_subschemeι_app I ⟨V, hV⟩
-    dsimp only at hkI
-    have ha' : WittVector.map (p := p) (I.subschemeι.app V).hom a = 0 := by
-      rw [← RingHom.mem_ker, WittVector.ker_map, hkI]
-      exact ha
-    rw [map_add, ha', zero_add]
-  refine ⟨t, Eq.trans ?_ ((I.wittVectorSheafRestrict_hom_app_apply p V b).trans
-    (hab.symm.trans (I.wittVectorSheafRestrict_hom_app_apply p V (a + b)).symm))⟩
-  rw [← ht]
   -- on sections, the composite `WJ ⟶ WO_X ⟶ ι_* WO_{V(I)}` applies the two maps in turn
-  rfl
+  exact ⟨t, I.wittVectorSheafRestrict_hom_app_apply p V _⟩
 
 /-- A Witt vector on `X` restricting to zero on `V(I ⊔ J)` is, after refining its source, the sum
 of a Witt vector with coordinates in `I` and one with coordinates in `J`. -/
@@ -222,7 +217,8 @@ theorem wittVectorMayerVietoris_X₃ :
       ((I ⊔ J).subscheme.wittVectorAddCommGrpSheaf p) :=
   rfl
 
-/-- The first map of the Mayer–Vietoris sequence is the lift of the two restrictions. -/
+/-- The first map of the Mayer–Vietoris sequence pairs the restriction to `V(I)` with the negative
+of the restriction to `V(J)`. -/
 @[simp]
 theorem wittVectorMayerVietoris_f : (wittVectorMayerVietoris p I J).f =
     biprod.lift (pushforwardWittVectorSheafMap p inf_le_left)
@@ -300,8 +296,8 @@ theorem wittIdealInclusionMayerVietoris_X₃ {K : X.IdealSheafData} (hK : K ≤ 
     (wittIdealInclusionMayerVietoris p I J hK).X₃ = (I ⊔ J).wittIdealSheaf p :=
   rfl
 
-/-- The first map of the Mayer–Vietoris sequence of Witt ideal sheaves for `K ≤ I ⊓ J` is the
-lift of the two inclusions. -/
+/-- The first map of the Mayer–Vietoris sequence of Witt ideal sheaves for `K ≤ I ⊓ J` pairs
+the inclusion into `WI` with the negative of the inclusion into `WJ`. -/
 @[simp]
 theorem wittIdealInclusionMayerVietoris_f {K : X.IdealSheafData} (hK : K ≤ I ⊓ J) :
     (wittIdealInclusionMayerVietoris p I J hK).f =
@@ -430,8 +426,8 @@ theorem wittVectorRestrictMayerVietoris_X₃ :
         ((I ⊔ J).subscheme.wittVectorAddCommGrpSheaf p) :=
   rfl
 
-/-- The first map of the restriction Mayer–Vietoris sequence is the lift of the two restrictions
-from `X`. -/
+/-- The first map of the restriction Mayer–Vietoris sequence pairs the restriction from `X` to
+`V(I)` with the negative of the restriction from `X` to `V(J)`. -/
 @[simp]
 theorem wittVectorRestrictMayerVietoris_f : (wittVectorRestrictMayerVietoris p I J).f =
     biprod.lift (I.wittVectorSheafRestrict p) (-J.wittVectorSheafRestrict p) :=
@@ -510,14 +506,28 @@ theorem shortExact_map_wittIdealInclusionMayerVietoris {I J K : X.IdealSheafData
 
 /-- **Rational Mayer–Vietoris sequence of Witt ideal sheaves along a uniform `p`-power.** Let `p`
 vanish on `X`, and let `K ≤ I ⊓ J` be ideal sheaves such that a uniform `p`-power of every section
-of `I ⊓ J` is a section of `K`, as for the ideal sheaf `K` of a closed subscheme of a noetherian `X`
-covered by `V(I)` and `V(J)`. Then `0 ⟶ WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` is short exact up to bounded
-torsion. -/
+of `I ⊓ J` is a section of `K`. Then `0 ⟶ WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` is short exact up to
+bounded torsion. -/
 theorem shortExact_map_wittIdealInclusionMayerVietoris_of_pow_mem (hX : (p : Γ(X, ⊤)) = 0)
     {I J K : X.IdealSheafData} (hK : K ≤ I ⊓ J)
     (h : ∃ c : ℕ, ∀ (U : X.affineOpens), ∀ a ∈ (I ⊓ J).ideal U, a ^ p ^ c ∈ K.ideal U) :
     ((wittIdealInclusionMayerVietoris p I J hK).map L).ShortExact :=
   shortExact_map_wittIdealInclusionMayerVietoris p L hK
     ((isoModSerre_wittIdealSheafInclusion_iff p hX hK).2 h)
+
+/-- **Rational Mayer–Vietoris sequence of Witt ideal sheaves for a closed cover.** Let `p` vanish on
+a noetherian scheme `X`, and let `K ≤ I ⊓ J` be ideal sheaves such that the closed subschemes `V(I)`
+and `V(J)` cover `V(K)`. Then `0 ⟶ WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` is short exact up to bounded
+torsion. -/
+theorem shortExact_map_wittIdealInclusionMayerVietoris_of_support_cover [IsNoetherian X]
+    (hX : (p : Γ(X, ⊤)) = 0) {I J K : X.IdealSheafData} (hK : K ≤ I ⊓ J)
+    (h : K.support ≤ I.support ⊔ J.support) :
+    ((wittIdealInclusionMayerVietoris p I J hK).map L).ShortExact :=
+  -- On the noetherian `X`, a power of `I ⊓ J` lies in `K`.
+  have ⟨_, hn⟩ := exists_pow_le_of_support_le
+    (fun U ↦ (IsLocallyNoetherian.component_noetherian U).noetherian ((I ⊓ J).ideal U))
+    (h.trans_eq (support_inf I J).symm)
+  shortExact_map_wittIdealInclusionMayerVietoris p L hK
+    (isoModSerre_wittIdealSheafInclusion_of_pow_le p hX hK hn)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
