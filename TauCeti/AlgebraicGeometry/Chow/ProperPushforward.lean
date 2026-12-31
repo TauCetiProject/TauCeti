@@ -205,6 +205,14 @@ lemma properPushforward_cycleClass (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsPr
     properPushforward k f (cycleClass α) = cycleClass (cyclesMap k f α) :=
   lift_cycleClass _ _ α
 
+/-- Proper pushforward commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma properPushforward_congr (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f] {n n' : ℤ}
+    (h : n = n') (a : ChowGroup X n) :
+    properPushforward k f (congr h a) = congr h (properPushforward k f a) := by
+  subst h
+  simp
+
 /-- Proper pushforward along the identity is the identity. -/
 @[simp]
 lemma properPushforward_id {n : ℤ} :

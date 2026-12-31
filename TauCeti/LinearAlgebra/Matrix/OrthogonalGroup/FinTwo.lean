@@ -59,6 +59,8 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
   elements.
 * `TauCeti.orthogonalRotation_zero`, `TauCeti.orthogonalRotation_add`,
   `TauCeti.orthogonalRotation_inv`: the rotations form a one-parameter subgroup of `O(2)`.
+* `TauCeti.mul_orthogonalRotation_of_det_eq_neg_one`: a reflection conjugates each rotation to its
+  inverse.
 * `TauCeti.norm_orthogonalPhase`: the phase has absolute value one.
 * `TauCeti.orthogonalPhase_mul`: `z(gh) = z(g) z(h) ^ (det g)`.
 * `TauCeti.orthogonalComplexMatrix_eq_of_det_eq_one`: the complex matrix of a rotation.
@@ -434,6 +436,18 @@ theorem orthogonalRotation_add (θ φ : ℝ) :
 theorem orthogonalRotation_inv (θ : ℝ) : (orthogonalRotation θ)⁻¹ = orthogonalRotation (-θ) :=
   inv_eq_of_mul_eq_one_right (by rw [← orthogonalRotation_add, add_neg_cancel,
     orthogonalRotation_zero])
+
+/-- **An orthogonal matrix of determinant `-1` conjugates each rotation to its inverse**:
+`g r_θ = r_{-θ} g` for a reflection `g ∈ O(2)`. -/
+theorem mul_orthogonalRotation_of_det_eq_neg_one {g : orthogonalGroup (Fin 2) ℝ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = -1) (θ : ℝ) :
+    g * orthogonalRotation θ = orthogonalRotation (-θ) * g := by
+  refine Subtype.ext ?_
+  rw [Submonoid.coe_mul, Submonoid.coe_mul, coe_orthogonalRotation, coe_orthogonalRotation,
+    eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one g.property hg, Real.cos_neg, Real.sin_neg,
+    mul_fin_two, mul_fin_two]
+  congr 1
+  ring_nf
 
 /-- **The phase of a product**: `z(gh) = z(g) z(h) ^ (det g)`. Composing with a reflection
 conjugates the phase of the second factor. -/

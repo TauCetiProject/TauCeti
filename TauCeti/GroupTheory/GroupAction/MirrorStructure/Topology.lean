@@ -33,7 +33,8 @@ trivial isotropy groups, for instance the interior of a table, each copy is an o
 ## Main results
 
 * `TauCeti.MirrorStructure.isOpen_unfolding_iff`,
-  `TauCeti.MirrorStructure.continuous_unfolding_iff`: the universal property of the topology.
+  `TauCeti.MirrorStructure.continuous_unfolding_iff`,
+  `TauCeti.MirrorStructure.continuousOn_unfolding_iff`: the universal property of the topology.
 * `TauCeti.MirrorStructure.isEmbedding_point`,
   `TauCeti.MirrorStructure.isClosedEmbedding_point`: each copy is an embedding, closed when the
   unfolding is Hausdorff.
@@ -82,6 +83,15 @@ theorem isClosed_unfolding_iff {U : Set M.Unfolding} :
 theorem continuous_unfolding_iff {Y : Type*} [TopologicalSpace Y] {f : M.Unfolding → Y} :
     Continuous f ↔ ∀ g, Continuous fun x => f (M.point g x) :=
   continuous_iSup_dom.trans <| forall_congr' fun _ => continuous_coinduced_dom
+
+/-- A map on an open subset `V` of the unfolding is continuous exactly when it is continuous on the
+part of every copy in `V`. -/
+theorem continuousOn_unfolding_iff {Y : Type*} [TopologicalSpace Y] {f : M.Unfolding → Y}
+    {V : Set M.Unfolding} (hV : IsOpen V) :
+    ContinuousOn f V ↔ ∀ g, ContinuousOn (fun x => f (M.point g x)) (M.point g ⁻¹' V) := by
+  simp only [continuousOn_open_iff hV, isOpen_unfolding_iff,
+    fun g => continuousOn_open_iff (f := fun x => f (M.point g x)) (M.isOpen_unfolding_iff.1 hV g)]
+  exact ⟨fun h g t ht => h t ht g, fun h t ht g => h g t ht⟩
 
 /-- Each copy `x ↦ [g, x]` is continuous. -/
 @[fun_prop]

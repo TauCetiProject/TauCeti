@@ -7,15 +7,19 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.Ring.Card
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Compact open pro-`p` subgroups over nonarchimedean local fields
@@ -35,6 +39,8 @@ too.
   of an affine group of finite type over `E` has a compact open pro-`p` subgroup.
 * `TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`: `GL_m(E)` has a compact open
   pro-`p` subgroup.
+* `TauCeti.GeneralLinear.hasCofinalUnitProOrder`: arbitrarily small compact open subgroups of
+  `GL_m(E)` have pro-order invertible in `A`, if the order of the residue field is a unit in `A`.
 
 ## References
 
@@ -92,6 +98,19 @@ theorem exists_openSubgroup_isCompact_isProP (E : Type*) [Field E] [ValuativeRel
   refine ⟨⟨_, ?_⟩, ?_, hU.of_equiv (e.subgroupMap U.toSubgroup)⟩
   · exact e.toHomeomorph.isOpenMap _ U.isOpen
   · exact hUc.image e.continuous
+
+/-- If the order of the residue field of `E` is a unit in `A`, then the compact open subgroups of
+`GL_m(E)` of invertible pro-order in `A` form a neighbourhood basis of `1`. -/
+theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] (E : Type*) [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] (m : Type*) [Fintype m] [DecidableEq m]
+    (hq : IsUnit (Nat.card 𝓀[E] : A)) :
+    HasCofinalUnitProOrder A (Matrix.GeneralLinearGroup m E) := by
+  obtain ⟨U, hUc, hU⟩ := exists_openSubgroup_isCompact_isProP E m (ringChar 𝓀[E])
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
+  have : IsTopologicalGroup U := inferInstanceAs (IsTopologicalGroup U.toSubgroup)
+  -- The residue characteristic divides the order of the residue field, so it is a unit in `A`.
+  exact U.hasCofinalUnitProOrder_iff.1 <| HasUnitProOrder.hasCofinalUnitProOrder <|
+    hU.hasUnitProOrder <| hq.natCast_of_dvd <| ringChar_dvd_natCard _
 
 end GeneralLinear
 
