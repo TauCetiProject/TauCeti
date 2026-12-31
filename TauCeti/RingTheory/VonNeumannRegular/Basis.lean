@@ -94,8 +94,7 @@ private theorem exists_isIdempotentElem_iSupIndep_span_smul_of_univ
   have htop : (⨆ i, ModCat.Submodule.spanSingleton (F := E.functor.obj M)
       (X := op (SingleObj.star Aᵐᵒᵖ)) (y i)) = ⊤ := by
     have h := congrArg φ hy
-    rw [OrderIso.map_top, show Submodule.span A (Set.range y) = ⨆ i, Submodule.span A {y i} by
-      rw [← Submodule.span_iUnion, Set.iUnion_singleton_eq_range], OrderIso.map_iSup] at h
+    rw [OrderIso.map_top, Submodule.span_range_eq_iSup, OrderIso.map_iSup] at h
     exact (iSup_congr fun i ↦ (hspan (y i)).symm).trans h
   obtain ⟨f, hf_idem, hf_ind, hf_top⟩ :=
     ModCat.exists_idempotent_iSupIndep_spanSingleton_eq_top (P := E.functor.obj M)

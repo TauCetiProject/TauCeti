@@ -14,6 +14,7 @@ import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
 import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
 import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.CountablyGenerated
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
+import TauCeti.CategoryTheory.Subobject.Retract
 import TauCeti.Order.ModularLattice.CountablyGenerated
 import TauCeti.Order.SupIndep
 
@@ -61,58 +62,45 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-! ### Submodules of a submodule -/
 
-private theorem mem_range_ι_comp_ι {F : ModCat.{w} C} (S : Submodule F)
-    (A : Submodule S.toModCat) {X : Cᵒᵖ} {x : F.obj.obj X} :
-    x ∈ (Submodule.range (A.ι ≫ S.ι)).carrier X ↔
-      ∃ hx : x ∈ S.carrier X, ⟨x, hx⟩ ∈ A.carrier X := by
-  refine ⟨fun hx ↦ ?_, fun ⟨hx, hxA⟩ ↦ ?_⟩
-  · obtain ⟨y, hy⟩ := (Submodule.mem_range (A.ι ≫ S.ι)).1 hx
-    have heq : y.val.val = x := by
-      rw [← Submodule.ι_hom_app_apply S X y.val, ← Submodule.ι_comp_hom_app_apply A S.ι X y]
-      exact hy
-    subst heq
-    exact ⟨y.val.property, y.property⟩
-  · refine (Submodule.mem_range (A.ι ≫ S.ι)).2 ⟨⟨⟨x, hx⟩, hxA⟩, ?_⟩
-    exact (Submodule.ι_comp_hom_app_apply A S.ι X ⟨⟨x, hx⟩, hxA⟩).trans
-      (Submodule.ι_hom_app_apply S X ⟨x, hx⟩)
-
 /-- The submodules of a submodule `S ≤ F` are order-isomorphic to the interval `Set.Iic S` in
 `Submodule F`. -/
-private def submoduleOrderIsoIic {F : ModCat.{w} C} (S : Submodule F) :
-    Submodule S.toModCat ≃o Set.Iic S where
-  toFun A := ⟨Submodule.range (A.ι ≫ S.ι), (Submodule.range_comp_le _ _).trans S.range_ι.le⟩
-  invFun B :=
-    { carrier X := (B.val.carrier X).comap (S.carrier X).subtype
-      map_mem f _ hx := B.val.map_mem f hx }
-  left_inv A := Submodule.ext fun X x ↦ by
-    change x.val ∈ (Submodule.range (A.ι ≫ S.ι)).carrier X ↔ x ∈ A.carrier X
-    rw [mem_range_ι_comp_ι]
-    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.property, hx⟩⟩
-  right_inv B := Subtype.ext <| Submodule.ext fun X x ↦ by
-    let B' : Submodule S.toModCat :=
-      { carrier Y := (B.val.carrier Y).comap (S.carrier Y).subtype
-        map_mem f _ hx := B.val.map_mem f hx }
-    change x ∈ (Submodule.range (B'.ι ≫ S.ι)).carrier X ↔ x ∈ B.val.carrier X
-    rw [mem_range_ι_comp_ι]
-    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨B.property X hx, hx⟩⟩
-  map_rel_iff' {A B} := by
-    refine ⟨fun h X x hx ↦ ?_, fun h X x hx ↦ ?_⟩
-    · have := h X ((mem_range_ι_comp_ι S A).2 ⟨x.property, hx⟩)
-      exact ((mem_range_ι_comp_ι S B).1 this).2
-    · obtain ⟨hxS, hxA⟩ := (mem_range_ι_comp_ι S A).1 hx
-      exact (mem_range_ι_comp_ι S B).2 ⟨hxS, h X hxA⟩
+@[irreducible]
+private noncomputable def submoduleOrderIsoIic {F : ModCat.{w} C} (S : Submodule F) :
+    Submodule S.toModCat ≃o Set.Iic S :=
+  (Submodule.orderIsoSubobject S.toModCat).trans <|
+    (Subobject.mapIsoToOrderIso (Subobject.underlyingIso S.ι).symm).trans <|
+    (Subobject.subobjectOrderIso (Subobject.mk S.ι)).trans <|
+    (Set.orderIsoOfEq _ _ (by rw [Submodule.orderIsoSubobject_apply])).trans
+      ((Submodule.orderIsoSubobject F).Iic S).symm
+
+private theorem coe_submoduleOrderIsoIic {F : ModCat.{w} C} (S : Submodule F)
+    (A : Submodule S.toModCat) :
+    (submoduleOrderIsoIic S A).val = Submodule.range (A.ι ≫ S.ι) := by
+  unfold submoduleOrderIsoIic
+  apply (Submodule.orderIsoSubobject F).injective
+  rw [Submodule.orderIsoSubobject_apply (S := Submodule.range _), Submodule.mk_range_ι]
+  refine (congrArg Subtype.val
+    (((Submodule.orderIsoSubobject F).Iic S).apply_symm_apply _)).trans ?_
+  change Subobject.mk (((Subobject.map (Subobject.underlyingIso S.ι).symm.hom).obj
+    (Submodule.orderIsoSubobject S.toModCat A)).arrow ≫ (Subobject.mk S.ι).arrow) = _
+  rw [Submodule.orderIsoSubobject_apply, Subobject.map_mk]
+  exact Subobject.mk_eq_mk_of_comm _ _ (Subobject.underlyingIso _) (by
+    rw [← Subobject.underlyingIso_hom_comp_eq_mk (A.ι ≫ _),
+      ← Subobject.underlyingIso_hom_comp_eq_mk S.ι]
+    simp only [Category.assoc, Iso.symm_hom, Iso.inv_hom_id_assoc])
 
 private theorem submoduleOrderIsoIic_spanSingleton {F : ModCat.{w} C} (S : Submodule F)
     {Y : Cᵒᵖ} (x : S.toModCat.obj.obj Y) :
     (submoduleOrderIsoIic S (Submodule.spanSingleton x)).val = Submodule.spanSingleton x.val := by
-  ext Z z
-  change z ∈ (Submodule.range ((Submodule.spanSingleton x).ι ≫ S.ι)).carrier Z ↔ _
-  rw [mem_range_ι_comp_ι]
-  refine ⟨fun ⟨_, hz⟩ ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨f, hf⟩ := Submodule.mem_spanSingleton.1 hz
-    exact Submodule.mem_spanSingleton.2 ⟨f, congrArg Subtype.val hf⟩
-  · obtain ⟨f, rfl⟩ := Submodule.mem_spanSingleton.1 hz
-    exact ⟨S.map_mem f x.property, Submodule.mem_spanSingleton.2 ⟨f, Subtype.ext rfl⟩⟩
+  rw [coe_submoduleOrderIsoIic]
+  refine le_antisymm (fun Z z hz ↦ ?_) (Submodule.spanSingleton_le_iff.2
+    ((Submodule.mem_range _).2 ⟨⟨x, Submodule.mem_spanSingleton_self x⟩,
+      (Submodule.ι_comp_hom_app_apply _ S.ι Y _).trans (Submodule.ι_hom_app_apply S Y _)⟩))
+  obtain ⟨y, rfl⟩ := (Submodule.mem_range _).1 hz
+  obtain ⟨f, hf⟩ := Submodule.mem_spanSingleton.1 y.property
+  exact Submodule.mem_spanSingleton.2 ⟨f, (S.toFunctor_map_apply f x).symm.trans <|
+    (congrArg Subtype.val hf).trans <|
+    ((Submodule.ι_comp_hom_app_apply _ S.ι Z y).trans (Submodule.ι_hom_app_apply S Z y.val)).symm⟩
 
 private theorem spanSingleton_sup_eq_of_eq_add {F : ModCat.{w} C} {S : Submodule F}
     {Y : Cᵒᵖ} {x y s : F.obj.obj Y} (hs : s ∈ S.carrier Y) (h : x = s + y) :
@@ -129,38 +117,11 @@ private theorem spanSingleton_sup_eq_of_eq_add {F : ModCat.{w} C} {S : Submodule
 private theorem projective_toModCat_of_isCompl {T : ModCat.{w} C} [Projective T]
     {S Q : Submodule T} (hSQ : IsCompl S Q) : Projective Q.toModCat := by
   let e := Submodule.orderIsoSubobject T
-  have hQ : IsCompl (Subobject.mk Q.ι) (e S) :=
-    ⟨disjoint_iff.2 (by rw [← Submodule.orderIsoSubobject_apply, ← e.map_inf, hSQ.symm.inf_eq_bot,
-        OrderIso.map_bot]),
-     codisjoint_iff.2 (by rw [← Submodule.orderIsoSubobject_apply, ← e.map_sup, hSQ.symm.sup_eq_top,
-        OrderIso.map_top])⟩
+  have hQ : IsCompl (Subobject.mk Q.ι) (e S) := by
+    rw [← Submodule.orderIsoSubobject_apply]
+    exact e.isCompl hSQ.symm
   have := Q.ι.isSplitMono_of_isCompl_subobject hQ
   exact Retract.projective ⟨Q.ι, retraction Q.ι, IsSplitMono.id Q.ι⟩
-
-/-- A submodule whose inclusion splits is complemented by the kernel of a retraction. -/
-private theorem isCompl_ker_of_isSplitMono {Q : ModCat.{w} C} (A : Submodule Q)
-    [IsSplitMono A.ι] : IsCompl A (Submodule.ker (retraction A.ι)) := by
-  let r := retraction A.ι
-  have hret : A.ι ≫ r = 𝟙 A.toModCat := IsSplitMono.id A.ι
-  refine ⟨disjoint_iff.2 (Submodule.ext fun Z x ↦ ?_),
-    codisjoint_iff.2 (Submodule.ext fun Z x ↦ ?_)⟩
-  · simp only [Submodule.carrier_inf, Submodule.carrier_bot, AddSubgroup.mem_inf,
-      AddSubgroup.mem_bot, Submodule.mem_ker]
-    refine ⟨fun ⟨hxA, hxr⟩ ↦ ?_, fun h ↦ by simp [h]⟩
-    have heq := congrArg (fun φ ↦ φ.hom.app Z ⟨x, hxA⟩) hret
-    change r.hom.app Z (A.ι.hom.app Z ⟨x, hxA⟩) = ⟨x, hxA⟩ at heq
-    rw [Submodule.ι_hom_app_apply, hxr] at heq
-    exact (congrArg Subtype.val heq).symm
-  · simp only [Submodule.carrier_top, AddSubgroup.mem_top, iff_true, Submodule.mem_sup,
-      Submodule.mem_ker]
-    have hmem : (r ≫ A.ι).hom.app Z x ∈ A.carrier Z := by
-      have h : (r ≫ A.ι).hom.app Z x = A.ι.hom.app Z (r.hom.app Z x) := rfl
-      rw [h]
-      exact (Submodule.ι_hom_app_apply A Z (r.hom.app Z x)).symm ▸ (r.hom.app Z x).property
-    refine ⟨(r ≫ A.ι).hom.app Z x, hmem, x - (r ≫ A.ι).hom.app Z x, ?_, add_sub_cancel _ _⟩
-    have hrr : (r ≫ A.ι) ≫ r = r := by rw [Category.assoc, hret, Category.comp_id]
-    rw [map_sub, sub_eq_zero]
-    exact (congrArg (fun φ ↦ φ.hom.app Z x) hrr).symm
 
 /-- Over a von Neumann regular category, a cyclic submodule generated by `q ∈ Q(Y)` inside a
 projective module `Q` is annihilated by the same arrows into `Y` as an idempotent `e : Y ⟶ Y`
@@ -202,23 +163,6 @@ private theorem exists_idempotent_of_projective_spanSingleton
     have hmap : ((yoneda C).map e).hom.app (op Z) f = f ≫ e := rfl
     exact hmap.symm.trans hef
 
-/-- If `Q` complements `S` in `T`, `W ≤ Q` complements `⟨q⟩` in `Q`, and `y = s + q` with `s ∈ S`,
-then `W` complements `⟨y⟩ ⊔ S` in `T`. -/
-private theorem isCompl_spanSingleton_sup_of_isCompl_Iic
-    {T : ModCat.{v} C} {S Q W : Submodule T} (hSQ : IsCompl S Q) (hW_le : W ≤ Q)
-    {Y : C} {y s q : T.obj.obj (op Y)} (hs : s ∈ S.carrier (op Y)) (hq : q ∈ Q.carrier (op Y))
-    (hsq : y = s + q) (hQW_sup : Submodule.spanSingleton q ⊔ W = Q)
-    (hQW_inf : Submodule.spanSingleton q ⊓ W = ⊥) :
-    IsCompl (Submodule.spanSingleton y ⊔ S) W := by
-  rw [spanSingleton_sup_eq_of_eq_add hs hsq]
-  have hq_le : Submodule.spanSingleton q ≤ Q := Submodule.spanSingleton_le_iff.2 hq
-  refine ⟨disjoint_iff.2 ?_, codisjoint_iff.2 ?_⟩
-  · calc (Submodule.spanSingleton q ⊔ S) ⊓ W
-        = (Submodule.spanSingleton q ⊔ S) ⊓ Q ⊓ W := by rw [inf_assoc, inf_eq_right.2 hW_le]
-      _ = (Submodule.spanSingleton q ⊔ S ⊓ Q) ⊓ W := by rw [sup_inf_assoc_of_le S hq_le]
-      _ = ⊥ := by rw [hSQ.inf_eq_bot, sup_bot_eq, hQW_inf]
-  · rw [sup_assoc, sup_comm S W, ← sup_assoc, hQW_sup, sup_comm, hSQ.sup_eq_top]
-
 /-- **Pierce's Lemma 3.2** for modules over an essentially small von Neumann regular category:
 if `S` is a complemented submodule of a projective module `T` and `y ∈ T(Y)`, then `⟨y⟩ ⊔ S` is
 again complemented, and there is an idempotent `e : Y ⟶ Y` such that `⟨T(e) y⟩` is disjoint from
@@ -240,24 +184,19 @@ theorem exists_idempotent_disjoint_sup_spanSingleton
     (Submodule.spanSingleton q').isCompactElement_iff_isFinitelyGeneratedFunctor.1
       (Submodule.isCompactElement_spanSingleton q')
   have := isSplitMono_of_isFinitelyGeneratedFunctor (Submodule.spanSingleton q').ι hq'_fg
-  let W : Submodule T := (submoduleOrderIsoIic Q (Submodule.ker (retraction
-    (Submodule.spanSingleton q').ι))).val
-  have hQW_compl : IsCompl (Submodule.spanSingleton q') (Submodule.ker (retraction
-      (Submodule.spanSingleton q').ι)) := isCompl_ker_of_isSplitMono _
-  have hQW_sup : Submodule.spanSingleton q ⊔ W = Q := by
-    have h := congrArg (fun B : Set.Iic Q ↦ B.val)
-      ((submoduleOrderIsoIic Q).map_sup _ _ ▸
-        congrArg (submoduleOrderIsoIic Q) hQW_compl.sup_eq_top)
-    rwa [Set.Iic.coe_sup, submoduleOrderIsoIic_spanSingleton,
-      OrderIso.map_top, Set.Iic.coe_top] at h
-  have hQW_inf : Submodule.spanSingleton q ⊓ W = ⊥ := by
-    have h := congrArg (fun B : Set.Iic Q ↦ B.val)
-      ((submoduleOrderIsoIic Q).map_inf _ _ ▸
-        congrArg (submoduleOrderIsoIic Q) hQW_compl.inf_eq_bot)
-    rwa [Set.Iic.coe_inf, submoduleOrderIsoIic_spanSingleton,
-      OrderIso.map_bot, Set.Iic.coe_bot] at h
-  have hcompl := isCompl_spanSingleton_sup_of_isCompl_Iic hSQ (submoduleOrderIsoIic Q _).property
-    hs hq hsq.symm hQW_sup hQW_inf
+  let r := retraction (Submodule.spanSingleton q').ι
+  let W : Submodule T := (submoduleOrderIsoIic Q (Submodule.ker r)).val
+  have hker : IsCompl (Submodule.spanSingleton q') (Submodule.ker r) := by
+    refine (Submodule.orderIsoSubobject Q.toModCat).isCompl_iff.2 ?_
+    rw [Submodule.orderIsoSubobject_apply, Submodule.orderIsoSubobject_ker]
+    exact Retract.isCompl_mk_kernelSubobject ⟨(Submodule.spanSingleton q').ι, r, IsSplitMono.id _⟩
+  obtain ⟨hQW_disj, hQW_sup⟩ : Disjoint (Submodule.spanSingleton q) W ∧
+      Submodule.spanSingleton q ⊔ W = Q := by
+    have h := Set.Iic.isCompl_iff.1 ((submoduleOrderIsoIic Q).isCompl hker)
+    rwa [submoduleOrderIsoIic_spanSingleton] at h
+  have hcompl : IsCompl (Submodule.spanSingleton y ⊔ S) W := by
+    rw [spanSingleton_sup_eq_of_eq_add hs hsq.symm, sup_comm]
+    exact hQW_disj.isCompl_sup_left_of_isCompl_sup_right (hQW_sup.symm ▸ hSQ)
   obtain ⟨e, he_idem, he_fix, he_ker⟩ := exists_idempotent_of_projective_spanSingleton q'
   have hey_eq : T.obj.map e.op y = T.obj.map e.op s + q := by
     rw [← hsq, map_add, show T.obj.map e.op q = q by
@@ -286,22 +225,8 @@ theorem exists_idempotent_disjoint_sup_spanSingleton
 
 /-! ### The countable step -/
 
-private theorem finset_supIndep_of_forall_eq_bot {α J : Type*} [CompleteLattice α]
-    (S : α) (B : J → α) (F : Finset (Option J)) (hbot : ∀ j, some j ∈ F → B j = ⊥) :
-    F.SupIndep (Option.elim' S B) := by
-  classical
-  rw [Finset.supIndep_iff_disjoint_erase]
-  intro o ho
-  cases o with
-  | none =>
-    refine disjoint_iff.2 (le_bot_iff.1 (inf_le_right.trans (Finset.sup_le fun o' ho' ↦ ?_)))
-    cases o' with
-    | none => exact absurd rfl (Finset.mem_erase.1 ho').1
-    | some j => simp [hbot j (Finset.mem_erase.1 ho').2]
-  | some j => simp [hbot j ho]
-
-/-- A finite family of submodules is independent if `S` together with the submodules indexed by a
-subset `A` carrying an injection `idx : A → ℕ` satisfies the step disjointness condition. -/
+/-- The family consisting of `S` and the `B j` is independent if `B` vanishes outside a subset `A`
+carrying an injection `idx : A → ℕ` that satisfies the step disjointness condition. -/
 private theorem iSupIndep_option_of_disjoint_lt {α J : Type*} [CompleteLattice α]
     [IsModularLattice α] [IsCompactlyGenerated α]
     (S : α) (B : J → α) (A : Set J) (idx : A → ℕ) (hidx : Function.Injective idx)
@@ -309,38 +234,27 @@ private theorem iSupIndep_option_of_disjoint_lt {α J : Type*} [CompleteLattice 
     (hdisj : ∀ a : A, Disjoint (B a.val) (S ⊔ ⨆ (b : A) (_ : idx b < idx a), B b.val)) :
     iSupIndep (Option.elim' S B) := by
   classical
-  let pick : Option J → Option A := fun o ↦
-    o.bind fun j ↦ if hj : j ∈ A then some ⟨j, hj⟩ else none
-  have hpick_inj : ∀ o₁ o₂ a, a ∈ pick o₁ → a ∈ pick o₂ → o₁ = o₂ := by
-    rintro (_ | j) (_ | j') a ha ha' <;> simp only [pick, Option.bind_some, Option.bind_none,
-      Option.mem_def, reduceCtorEq] at ha ha'
-    split_ifs at ha ha' with h h'
-    exact congrArg (some ∘ Subtype.val) ((Option.some.inj ha).trans (Option.some.inj ha').symm)
-  refine iSupIndep_iff_supIndep.2 fun F ↦ ?_
-  induction hn : F.card using Nat.strong_induction_on generalizing F with
-  | _ n ih =>
-    by_cases hA : (F.filterMap pick hpick_inj).Nonempty
-    · obtain ⟨a, ha_mem, ha_max⟩ := Finset.exists_max_image _ idx hA
-      have ha_F : some a.val ∈ F := by
-        obtain ⟨o, hoF, ho⟩ := (Finset.mem_filterMap pick (f_inj := hpick_inj)).1 ha_mem
-        exact (hpick_inj o (some a.val) a ho (by simp [pick, a.property])) ▸ hoF
-      have hcard : (F.erase (some a.val)).card < n := hn ▸ Finset.card_erase_lt_of_mem ha_F
-      rw [← Finset.insert_erase ha_F]
-      refine (ih _ hcard _ rfl).insert ((hdisj a).mono_right (Finset.sup_le fun o ho ↦ ?_))
-      cases o with
-      | none => exact le_sup_left
-      | some j =>
-        by_cases hj : j ∈ A
-        · have hj_ne : j ≠ a.val := fun heq ↦ (Finset.mem_erase.1 ho).1 (congrArg some heq)
-          have hlt : idx ⟨j, hj⟩ < idx a := lt_of_le_of_ne
-            (ha_max ⟨j, hj⟩ ((Finset.mem_filterMap pick (f_inj := hpick_inj)).2
-              ⟨some j, (Finset.mem_erase.1 ho).2, by simp [pick, hj]⟩))
-            (fun heq ↦ hj_ne (congrArg Subtype.val (hidx heq)))
+  let r : Option J → ℕ := fun o ↦ o.elim 0 fun j ↦ if hj : j ∈ A then idx ⟨j, hj⟩ + 1 else 0
+  refine iSupIndep_iff_supIndep.2 fun F ↦ iSupIndep_comp_coe_iff_supIndep.1 <|
+    iSupIndep_of_disjoint_biSup_rank_le (fun o : F ↦ OrderDual.toDual (r o.val)) ?_
+  rintro ⟨_ | a, _⟩
+  · refine disjoint_bot_right.mono_right (iSup₂_le ?_)
+    rintro ⟨_ | j, _⟩ ⟨hne, hle⟩
+    · exact absurd rfl hne
+    · refine (hbot j fun hj ↦ ?_).le
+      change r (some j) ≤ r none at hle
+      simp [r, hj] at hle
+  · by_cases ha : a ∈ A
+    · refine (hdisj ⟨a, ha⟩).mono_right (iSup₂_le ?_)
+      rintro ⟨_ | j, _⟩ ⟨hne, hle⟩
+      · exact le_sup_left
+      · by_cases hj : j ∈ A
+        · have hle' : idx ⟨j, hj⟩ ≤ idx ⟨a, ha⟩ := by simpa [r, hj, ha] using hle
+          have hlt : idx ⟨j, hj⟩ < idx ⟨a, ha⟩ := hle'.lt_of_ne fun h ↦
+            hne (Subtype.ext (congrArg (some ∘ Subtype.val) (hidx h)))
           exact le_sup_of_le_right (le_iSup₂_of_le ⟨j, hj⟩ hlt le_rfl)
-        · simp [hbot j hj]
-    · exact finset_supIndep_of_forall_eq_bot S B F fun j hj ↦ hbot j fun hA' ↦
-        hA ⟨⟨j, hA'⟩, (Finset.mem_filterMap pick (f_inj := hpick_inj)).2
-          ⟨some j, hj, by simp [pick, hA']⟩⟩
+        · exact (hbot j hj).le.trans bot_le
+    · exact disjoint_bot_left.mono_left (hbot a ha).le
 
 /-- One step of the countable induction in Corollary 3.3. -/
 private theorem exists_step_countable [EssentiallySmall.{v} C] [IsVonNeumannRegularCategory C]
@@ -548,29 +462,14 @@ private theorem exists_mem_chain_cover_finset {P : ModCat.{v} C} {t : Set (Submo
     (hc : IsChain (· ≤ ·) c) (hne : c.Nonempty) (F : Finset ι) :
     ∃ p ∈ c, ∀ i ∈ F, (∃ q ∈ c, (q.e i).isSome) → (p.e i).isSome := by
   classical
-  induction F using Finset.induction_on with
-  | empty => obtain ⟨p, hp⟩ := hne; exact ⟨p, hp, fun _ hi ↦ absurd hi (Finset.notMem_empty _)⟩
-  | insert i F _ ih =>
-    obtain ⟨p, hp, hF⟩ := ih
-    by_cases hi : ∃ q ∈ c, (q.e i).isSome
-    · obtain ⟨q, hqc, hq⟩ := hi
-      rcases hc.total hp hqc with hpq | hqp
-      · refine ⟨q, hqc, fun j hj hju ↦ ?_⟩
-        rcases Finset.mem_insert.1 hj with rfl | hjF
-        · exact hq
-        · cases hpf : p.e j with
-          | none => exact absurd hpf (Option.isSome_iff_ne_none.1 (hF j hjF hju))
-          | some f => simp [hpq.2 j f hpf]
-      · refine ⟨p, hp, fun j hj hju ↦ ?_⟩
-        rcases Finset.mem_insert.1 hj with rfl | hjF
-        · cases hqf : q.e j with
-          | none => exact absurd hqf (Option.isSome_iff_ne_none.1 hq)
-          | some f => simp [hqp.2 j f hqf]
-        · exact hF j hjF hju
-    · exact ⟨p, hp, fun j hj hju ↦ by
-        rcases Finset.mem_insert.1 hj with rfl | hjF
-        · exact absurd hju hi
-        · exact hF j hjF hju⟩
+  have hdir : DirectedOn (fun p q ↦ {i | (p.e i).isSome} ⊆ {i | (q.e i).isSome}) c :=
+    hc.directedOn.mono' fun p _ q _ hpq i hi ↦ by
+      obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 hi
+      exact Option.isSome_iff_exists.2 ⟨f, hpq.2 i f hf⟩
+  obtain ⟨p, hp, hpF⟩ := hdir.exists_mem_subset_of_finset_subset_biUnion hne
+    (s := F.filter fun i ↦ ∃ q ∈ c, (q.e i).isSome) fun i hi ↦ by
+      simpa using (Finset.mem_filter.1 hi).2
+  exact ⟨p, hp, fun i hi hq ↦ hpF (by simpa using ⟨hi, hq⟩)⟩
 
 /-- Chain upper bounds for `BasisPartial.IsGood`. -/
 private theorem exists_upperBound_basisPartial {P : ModCat.{v} C} {t : Set (Submodule P)}
@@ -648,45 +547,33 @@ private theorem iSupIndep_combine_basisPartial {P : ModCat.{v} C} {t : Set (Subm
     (hsplit : ∀ i, q.toSubmodule y i = p.toSubmodule y i ⊔ qNew i)
     (hnone : ∀ i, (p.e i).isSome → qNew i = ⊥) : iSupIndep (q.toSubmodule y) := by
   have hcomb : iSupIndep (Sum.elim (p.toSubmodule y) qNew) := hp.sum_elim hqn hdisj
-  refine iSupIndep_def.2 fun i ↦ ?_
+  let sel : ι → ι ⊕ ι := fun i ↦ if (p.e i).isSome then .inl i else .inr i
+  have hsel : Function.Injective sel := fun i j h ↦ by
+    dsimp only [sel] at h
+    split_ifs at h <;> simpa using h
+  convert hcomb.comp hsel using 1
+  funext i
+  rw [hsplit i, Function.comp_apply]
   by_cases hpi : (p.e i).isSome
-  · rw [hsplit i, hnone i hpi, sup_bot_eq]
-    refine (hcomb (Sum.inl i)).mono_right (iSup₂_le fun k hki ↦ ?_)
-    rw [hsplit k]
-    exact sup_le (le_iSup₂_of_le (Sum.inl k) (by simp [hki]) le_rfl)
-      (le_iSup₂_of_le (Sum.inr k) (by simp) le_rfl)
-  · have hpi0 : p.toSubmodule y i = ⊥ := by
-      simp [BasisPartial.toSubmodule, Option.not_isSome_iff_eq_none.1 hpi]
-    rw [hsplit i, hpi0, bot_sup_eq]
-    refine (hcomb (Sum.inr i)).mono_right (iSup₂_le fun k hki ↦ ?_)
-    rw [hsplit k]
-    exact sup_le (le_iSup₂_of_le (Sum.inl k) (by simp) le_rfl)
-      (le_iSup₂_of_le (Sum.inr k) (by simp [hki]) le_rfl)
+  · simp [sel, hpi, hnone i hpi]
+  · simp [sel, BasisPartial.toSubmodule, Option.not_isSome_iff_eq_none.1 hpi]
 
 /-- Transfer `iSupIndep` from a family of submodules of `M` to its `dite` extension by `⊥` on
 the ambient module `P`. -/
 private theorem iSupIndep_dite_of_Iic {P : ModCat.{v} C} (M : Submodule P) {ι : Type*}
     {p : ι → Prop} [DecidablePred p] (f : Subtype p → Submodule M.toModCat) (hind : iSupIndep f) :
     iSupIndep (fun i : ι ↦ if h : p i then (submoduleOrderIsoIic M (f ⟨i, h⟩)).val else ⊥) := by
-  let ψ := submoduleOrderIsoIic M
-  refine iSupIndep_def.2 fun i ↦ ?_
-  by_cases hi : p i
-  · have hinf := congrArg (fun B : Set.Iic M ↦ B.val)
-      (ψ.map_inf _ _ ▸ congrArg ψ (iSupIndep_def.1 hind ⟨i, hi⟩).eq_bot)
-    rw [Set.Iic.coe_inf, OrderIso.map_iSup, Set.Iic.coe_iSup, OrderIso.map_bot,
-      Set.Iic.coe_bot] at hinf
-    have hsup : (⨆ j : Subtype p, (ψ (⨆ _ : j ≠ ⟨i, hi⟩, f j)).val) =
-        ⨆ (j : Subtype p) (_ : j ≠ ⟨i, hi⟩), (ψ (f j)).val :=
-      iSup_congr fun j ↦ by by_cases hne : j = ⟨i, hi⟩ <;> simp [hne]
-    refine (disjoint_iff.2 (hsup ▸ hinf)).mono (by simp only [hi, ↓reduceDIte]; exact le_rfl)
-      (iSup₂_le fun k hki ↦ ?_)
-    by_cases hk : p k
-    · have hne : (⟨k, hk⟩ : Subtype p) ≠ ⟨i, hi⟩ := fun heq ↦ hki (congrArg Subtype.val heq)
-      simpa only [hk, ↓reduceDIte] using
-        le_iSup₂_of_le (f := fun (j : Subtype p) (_ : j ≠ ⟨i, hi⟩) ↦
-        (ψ (f j)).val) ⟨k, hk⟩ hne le_rfl
-    · simp only [hk, ↓reduceDIte]; exact bot_le
-  · simp only [hi, ↓reduceDIte]; exact disjoint_bot_left
+  have hval : iSupIndep fun j ↦ (submoduleOrderIsoIic M (f j)).val := fun j ↦ by
+    simpa only [Set.Iic.disjoint_iff, Set.Iic.coe_iSup, Function.comp_apply] using
+      hind.map_orderIso (submoduleOrderIsoIic M) j
+  refine iSupIndep_ne_bot.1 ?_
+  have hp (i : {i // (if h : p i then (submoduleOrderIsoIic M (f ⟨i, h⟩)).val else ⊥) ≠ ⊥}) :
+      p i.val := by_contra fun h ↦ i.property (dite_eq_right h)
+  have hinj : Function.Injective fun i ↦ (⟨i.val, hp i⟩ : Subtype p) := fun i j h ↦
+    Subtype.ext (congrArg (fun k : Subtype p ↦ k.val) h)
+  convert hval.comp hinj using 1
+  funext i
+  simp [hp i]
 
 /-- Extension step for `BasisPartial.IsGood`: any good partial decomposition extends to cover a
 given index `k₀ : t`. -/
@@ -709,16 +596,10 @@ private theorem exists_ext_basisPartial [EssentiallySmall.{v} C] [IsVonNeumannRe
   have hMJ_le : MJ ≤ MJ' := biSup_mono fun _ h ↦ Or.inl h
   have hMK_le : MK ≤ MJ' := biSup_mono fun _ h ↦ Or.inr h.1
   have hK_le_J' : (⨆ k ∈ K, k.val) ≤ MJ' := iSup₂_le fun k hk ↦ le_iSup₂_of_le k (Or.inr hk) le_rfl
-  have hcompl_in : IsCompl (ψ.symm ⟨MJ, hMJ_le⟩) (ψ.symm ⟨MK, hMK_le⟩) := by
-    refine ⟨disjoint_iff.2 (ψ.injective ?_), codisjoint_iff.2 (ψ.injective ?_)⟩
-    · rw [OrderIso.map_inf, OrderIso.apply_symm_apply, OrderIso.apply_symm_apply, OrderIso.map_bot]
-      exact Subtype.ext (hM_ind.disjoint_biSup_biSup Set.disjoint_sdiff_right).eq_bot
-    · rw [OrderIso.map_sup, OrderIso.apply_symm_apply, OrderIso.apply_symm_apply, OrderIso.map_top]
-      exact Subtype.ext (by
-        rw [Set.Iic.coe_sup, Set.Iic.coe_top]
-        change MJ ⊔ MK = MJ'
-        dsimp only [MJ, MK, MJ']
-        rw [← iSup_union, Set.union_sdiff_self])
+  have hcompl_in : IsCompl (ψ.symm ⟨MJ, hMJ_le⟩) (ψ.symm ⟨MK, hMK_le⟩) :=
+    ψ.symm.isCompl (Set.Iic.isCompl_iff.2 ⟨hM_ind.disjoint_biSup_biSup Set.disjoint_sdiff_right, by
+      dsimp only [MJ, MK, MJ']
+      rw [← iSup_union, Set.union_sdiff_self]⟩)
   have hMK_cg : IsCountablyGeneratedElement (ψ.symm ⟨MK, hMK_le⟩) :=
     ψ.symm.isCountablyGeneratedElement (Set.Iic.isCountablyGeneratedElement
       (isCountablyGeneratedElement_biSup (hK_cnt.mono Set.sdiff_subset) fun k _ ↦ hM_cg k))
@@ -763,27 +644,11 @@ private theorem exists_ext_basisPartial [EssentiallySmall.{v} C] [IsVonNeumannRe
     else ⊥
   have hsup_eq : (⨆ i, qNew i) = (ψ (⨆ j : ι',
       Submodule.spanSingleton (MJ'.toModCat.obj.map (e' j).op (y' j)))).val := by
-    rw [OrderIso.map_iSup, Set.Iic.coe_iSup]
-    refine le_antisymm (iSup_le fun i ↦ ?_) (iSup_le fun j ↦ ?_)
-    · by_cases hi : i ∈ A ∧ p.e i = none
-      · rw [show qNew i = (ψ (Submodule.spanSingleton
-            (MJ'.toModCat.obj.map (e' ⟨i, hi⟩).op (y' ⟨i, hi⟩)))).val from dite_eq_left hi]
-        exact le_iSup (fun j : ι' ↦
-          (ψ (Submodule.spanSingleton (MJ'.toModCat.obj.map (e' j).op (y' j)))).val) ⟨i, hi⟩
-      · simp [qNew, hi]
-    · rw [← show qNew j.val = (ψ (Submodule.spanSingleton
-          (MJ'.toModCat.obj.map (e' j).op (y' j)))).val from dite_eq_left j.property]
-      exact le_iSup qNew j.val
-  have hnew_disj : Disjoint (⨆ i, qNew i) MJ := by
-    rw [hsup_eq]; refine disjoint_iff.2 ?_
-    have h := congrArg (fun B : Set.Iic MJ' ↦ B.val)
-      (ψ.map_inf _ _ ▸ congrArg ψ he'_disj.eq_bot)
-    rwa [Set.Iic.coe_inf, OrderIso.apply_symm_apply, OrderIso.map_bot, Set.Iic.coe_bot] at h
-  have hnew_sup : (⨆ i, qNew i) ⊔ MJ = MJ' := by
-    rw [hsup_eq]
-    have hs := congrArg (fun B : Set.Iic MJ' ↦ B.val) (congrArg ψ he'_top)
-    rwa [OrderIso.map_sup, OrderIso.apply_symm_apply, OrderIso.map_top,
-      Set.Iic.coe_sup, Set.Iic.coe_top] at hs
+    rw [OrderIso.map_iSup, Set.Iic.coe_iSup, iSup_subtype]
+    simp only [qNew, iSup_dite, iSup_bot, sup_bot_eq]
+  obtain ⟨hnew_disj, hnew_sup⟩ : Disjoint (⨆ i, qNew i) MJ ∧ (⨆ i, qNew i) ⊔ MJ = MJ' := by
+    have h := Set.Iic.isCompl_iff.1 (ψ.isCompl ⟨he'_disj, codisjoint_iff.2 he'_top⟩)
+    rwa [OrderIso.apply_symm_apply, ← hsup_eq] at h
   have hq_split (i : ι) : q.toSubmodule y i = p.toSubmodule y i ⊔ qNew i := by
     cases hpi : p.e i with
     | some f => simp [BasisPartial.toSubmodule, hqE_some i f hpi, hpi, qNew]
