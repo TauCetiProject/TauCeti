@@ -29,8 +29,11 @@ with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecSt
 stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
 change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
 of `X` with values in a local ring whose closed point specialises to `x` factors through
-`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). It also
-factors through every open immersion whose image contains the image of its closed point
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). If a map
+from `𝒪_{X,x}` to a commutative ring `K` corestricts to a local homomorphism to a local subring `V`
+of `K`, the `K`-point it defines extends to a `V`-point whose closed point maps to `x`
+(`Scheme.exists_specMap_subtype_comp_eq`). A point of `X` with values in a local ring also factors
+through every open immersion whose image contains the image of its closed point
 (`Scheme.range_subset_range_of_closedPoint_mem`), hence through one of any two open immersions which
 cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 
@@ -173,6 +176,31 @@ theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u
     Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
     Spec_stalkClosedPointTo_fromSpecStalk]
+
+/-- Let `V` be a local subring of a commutative ring `K`, for instance a valuation subring of a
+field. A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism
+to `V` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X` defined by `ψ` and sends the
+closed point to `x`. -/
+theorem exists_specMap_subtype_comp_eq (X : Scheme.{u}) {K : Type u} [CommRing K] {x : X}
+    (ψ : X.presheaf.stalk x ⟶ .of K) {V : Subring K} [IsLocalRing V] (hV : ∀ a, ψ.hom a ∈ V)
+    (hlocal : IsLocalHom (ψ.hom.codRestrict V hV)) :
+    ∃ g : Spec (.of V) ⟶ X,
+      Spec.map (CommRingCat.ofHom V.subtype) ≫ g = Spec.map ψ ≫ X.fromSpecStalk x ∧
+        g (IsLocalRing.closedPoint (CommRingCat.of V)) = x := by
+  let φ : X.presheaf.stalk x →+* V := ψ.hom.codRestrict V hV
+  have hφ : IsLocalHom (CommRingCat.ofHom φ).hom := by
+    rw [CommRingCat.hom_ofHom]
+    exact hlocal
+  have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype = ψ := by
+    refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
+    rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      CommRingCat.hom_ofHom, Subring.subtype_apply]
+    exact RingHom.codRestrict_apply ψ.hom V hV a
+  refine ⟨Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
+  · rw [← Spec.map_comp_assoc, hcomp]
+  · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
+        (IsLocalRing.closedPoint (CommRingCat.of V)),
+      Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
 
 /-- A point `f` of `S` with values in a local ring lands in the image of an open immersion `i` as
 soon as its closed point does, so that `f` factors through `i` by `IsOpenImmersion.lift`. -/

@@ -16,9 +16,9 @@ import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 /-!
 # The full Picard scheme of a curve
 
-For a proper smooth family of curves over a locally Noetherian base whose degree components
-are all representable, their disjoint union represents the full relative Picard fppf sheaf.
-The pointwise degree gives the index of the image summand of any classifying map.
+For a proper flat family of relative dimension at most one over a locally Noetherian base whose
+degree components are all representable, their disjoint union represents the full relative Picard
+fppf sheaf. The pointwise degree gives the index of the image summand of any classifying map.
 
 For smooth proper geometrically connected curves over a field, no rational point is needed.
 The resulting scheme is smooth of relative dimension the genus. Its degree-zero locus is
@@ -113,7 +113,7 @@ private theorem componentCoproductMap_injective (T : Over S) :
 
 end PointwiseDegree
 
-variable [IsProper f] [SmoothOfRelativeDimension 1 f] [IsLocallyNoetherian S]
+variable [IsProper f] [Flat f] [RelativeDimensionLE 1 f] [IsLocallyNoetherian S]
 
 private theorem componentCoproductMap_locallySurjective :
     Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) (componentCoproductMap f) := by
@@ -125,8 +125,8 @@ private theorem componentCoproductMap_locallySurjective :
   rw [componentCoproductMap_app_comp_ι, Equiv.apply_symm_apply]
 
 /-- The disjoint union of the degree components represents the full relative Picard fppf sheaf
-for a proper smooth family of curves over a locally Noetherian base, provided each degree
-component is representable. -/
+for a proper flat family of relative dimension at most one over a locally Noetherian base, provided
+each degree component is representable. -/
 def picardComponentCoproductRepresentableBy : (F).RepresentableBy P :=
   ((sheafCompose (Scheme.fppfTopology.over S) (forget AddCommGrpCat.{u + 1})).obj
     (relativePicardFppfSheaf f)).property
@@ -229,6 +229,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
 /-- A smooth proper geometrically connected curve over a field has a Picard scheme, with no
 assumption that the curve has a rational point. -/
 instance (priority := low) hasPicardScheme_of_curve : HasPicardScheme f :=
+  have := SmoothOfRelativeDimension.smooth 1 f
   (picardComponentCoproductRepresentableBy f).isRepresentable
 
 /-- The full Picard scheme of a smooth proper geometrically connected curve is smooth of
@@ -239,6 +240,7 @@ theorem smoothOfRelativeDimension_picardScheme_of_curve {k : Type u} [Field k]
     [GeometricallyConnected (X ↘ Spec (.of k))] :
     SmoothOfRelativeDimension (X.genus k) (picardScheme (X ↘ Spec (.of k))).hom := by
   let p := X ↘ Spec (.of k)
+  have := SmoothOfRelativeDimension.smooth 1 p
   let e := picardComponentCoproductIso p
   apply (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension (X.genus k))
     e.hom.left _).mp

@@ -22,9 +22,9 @@ Let `f : X ⟶ S` be a flat, surjective, quasi-compact and quasi-separated morph
 finite presentation, such that `Γ(T, 𝒪) ⟶ Γ(T ×_S X, 𝒪)` is surjective for every scheme `T` over
 `S`. If the relative Picard fppf sheaf of `f` is representable, then the representing scheme is
 locally of finite presentation over `S`
-(`locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy`). For a smooth proper
-family of curves over a locally Noetherian base, the same holds for each degree component
-`Picᵈ_{X/S}`, whether or not the whole Picard scheme exists
+(`locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy`). For a proper flat family
+of relative dimension at most one over a locally Noetherian base, the same holds for each degree
+component `Picᵈ_{X/S}`, whether or not the whole Picard scheme exists
 (`locallyOfFinitePresentation_of_relativePicardDegreeFppfSubfunctor_representableBy`).
 
 Over a field `k` the condition on global functions holds for every proper, geometrically reduced
@@ -87,12 +87,12 @@ theorem exists_relativePicardFppfSheaf_map_π_app_eq [QuasiCompact f] [QuasiSepa
   exact congrArg (fun a ↦ (relativePicardToFppfSheaf f).app (op c.pt)
     (relativePicardAddPresheafMk f (op c.pt) a)) hb
 
-/-- For a smooth proper family of curves over a locally Noetherian base, if every section of the
-relative Picard fppf sheaf over a cofiltered limit of affine schemes is the class of a line bundle,
-then every section of degree `d` comes from a section of degree `d` over a member of the
-diagram. -/
+/-- For a proper flat family of relative dimension at most one over a locally Noetherian base, if
+every section of the relative Picard fppf sheaf over a cofiltered limit of affine schemes is the
+class of a line bundle, then every section of degree `d` comes from a section of degree `d` over a
+member of the diagram. -/
 theorem exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq [IsProper f]
-    [SmoothOfRelativeDimension 1 f] [IsLocallyNoetherian S] (d : ℤ)
+    [Flat f] [RelativeDimensionLE 1 f] [IsLocallyNoetherian S] (d : ℤ)
     (hc : IsLimit c) (hD : ∀ i, IsAffine (D.obj i).left)
     (hsurj : Function.Surjective ((relativePicardToFppfSheaf f).app (op c.pt)))
     (σ : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op c.pt)) :
@@ -178,16 +178,17 @@ theorem locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy
 
 end Descent
 
-/-- For a smooth proper surjective family of curves `f : X ⟶ S` over a locally Noetherian base,
-with `Γ(T, 𝒪) ⟶ Γ(T ×_S X, 𝒪)` surjective for all `T` over `S`, a scheme representing the degree
-component `Picᵈ_{X/S}` is locally of finite presentation over `S`. No section of `f` is assumed,
-and the whole Picard scheme need not exist. -/
+/-- For a proper flat surjective family `f : X ⟶ S` of relative dimension at most one over a locally
+Noetherian base, with `Γ(T, 𝒪) ⟶ Γ(T ×_S X, 𝒪)` surjective for all `T` over `S`, a scheme
+representing the degree component `Picᵈ_{X/S}` is locally of finite presentation over `S`. No
+section of `f` is assumed, and the whole Picard scheme need not exist. -/
 theorem locallyOfFinitePresentation_of_relativePicardDegreeFppfSubfunctor_representableBy
-    [IsProper f] [SmoothOfRelativeDimension 1 f] [Surjective f] [IsLocallyNoetherian S]
+    [IsProper f] [Flat f] [RelativeDimensionLE 1 f] [Surjective f] [IsLocallyNoetherian S]
     (hΓ : ∀ T : Over S, Function.Surjective (pullback.fst T.hom f).appTop) (d : ℤ) {P : Over S}
     (r : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) :
     LocallyOfFinitePresentation P.hom := by
-  have := SmoothOfRelativeDimension.smooth 1 f
+  have : LocallyOfFinitePresentation f :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
   exact locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective f r
     fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
       exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq f d hc hD
