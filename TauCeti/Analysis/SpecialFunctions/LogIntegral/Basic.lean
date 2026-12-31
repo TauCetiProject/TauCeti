@@ -654,4 +654,26 @@ theorem logIntegral_sub_div_log_lt {x : ℝ} (hx : 2 ≤ x) :
       2 * Real.sqrt x / Real.log 2 ^ 3 + 16 * x / Real.log x ^ 3 := by ring
   linarith
 
+/-- The logarithmic integral divided by its argument is interval integrable
+between any two points strictly above one. -/
+theorem intervalIntegrable_logIntegral_div {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t ↦ logIntegral t / t) volume a b := by
+  have hs : uIcc a b ⊆ Ioi (1 : ℝ) := fun _ ht ↦ (lt_min ha hb).trans_le ht.1
+  exact ((differentiableOn_logIntegral.continuousOn.mono hs).div continuousOn_id
+    (fun _ ht ↦ (zero_lt_one.trans (hs ht)).ne')).intervalIntegrable
+
+/-- An antiderivative of `Li(t)/t` on `(1, ∞)`, with either orientation. -/
+theorem integral_logIntegral_div {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    (∫ t in a..b, logIntegral t / t) =
+      (logIntegral b * Real.log b - b) - (logIntegral a * Real.log a - a) := by
+  refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun t ↦ logIntegral t * Real.log t - t) ?_
+    (intervalIntegrable_logIntegral_div ha hb)
+  intro t ht
+  have ht₁ : 1 < t := (lt_min ha hb).trans_le ht.1
+  have h := ((hasDerivAt_logIntegral ht₁).mul
+    (Real.hasDerivAt_log (zero_lt_one.trans ht₁).ne')).sub (hasDerivAt_id t)
+  simpa only [inv_mul_cancel₀ (Real.log_pos ht₁).ne', add_sub_cancel_left,
+    Pi.sub_def, Pi.mul_def, id_eq, div_eq_mul_inv] using h
+
 end TauCeti.Real

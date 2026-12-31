@@ -147,6 +147,28 @@ theorem norm_integral_inv_smul_le_of_norm_le_const {f : ℝ → E} {a b δ : ℝ
   · rw [_root_.intervalIntegral.integral_mul_const,
       _root_.integral_inv_of_pos ha (ha.trans_le hab), mul_comm]
 
+/-- Integrating a norm bound of the form `M / t` on an interval starting
+at or above one costs at most a logarithm of the upper endpoint. -/
+theorem norm_integral_le_mul_log {a x M : ℝ} {f : ℝ → E}
+    (ha : 1 ≤ a) (hax : a ≤ x) (hf : ∀ t ∈ Icc a x, ‖f t‖ ≤ M / t) :
+    ‖∫ t in a..x, f t‖ ≤ M * Real.log x := by
+  have ha₀ := zero_lt_one.trans_le ha
+  have hM : 0 ≤ M := by
+    simpa using (le_div_iff₀ ha₀).mp ((norm_nonneg _).trans (hf a ⟨le_rfl, hax⟩))
+  have he : (∫ t in a..x, f t) = ∫ t in a..x, t⁻¹ • (t • f t) := by
+    refine _root_.intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le hax] at ht
+    exact (inv_smul_smul₀ (ha₀.trans_le ht.1).ne' _).symm
+  rw [he]
+  refine (norm_integral_inv_smul_le_of_norm_le_const ha₀ hax (δ := M)
+    (f := fun t ↦ t • f t) ?_).trans ?_
+  · intro t ht
+    have ht₀ := ha₀.trans ht.1
+    rw [norm_smul, Real.norm_of_nonneg ht₀.le]
+    exact (le_div_iff₀' ht₀).mp (hf t ⟨ht.1.le, ht.2⟩)
+  · rw [Real.log_div (ha₀.trans_le hax).ne' ha₀.ne']
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Real.log_nonneg ha)) hM
+
 private theorem tendstoUniformlyOn_integral_inv_smul_of_eventually_norm_le
     {f : ℝ → E} {l : Filter ℝ} (C : ℝ)
     (hf : ∀ δ > 0, ∀ᶠ a in l, 0 < a ∧ ∀ r ∈ Ioc a (C * a), ‖f r‖ ≤ δ) :

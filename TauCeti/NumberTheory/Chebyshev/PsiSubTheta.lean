@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.Chebyshev.Basic
 
@@ -954,5 +955,43 @@ theorem norm_sum_Ioc_vonMangoldt_smul_sub_le {E : Type*} [SeminormedAddCommGroup
     _ = ψ x - θ x - (ψ y - θ y) := by linarith
 
 end Interval
+
+/-- Removing prime powers costs an absolute increment to the constant, uniform in the
+exponent `σ ≥ 1/2`. -/
+theorem abs_theta_sub_self_le_of_abs_psi_sub_self_le {σ C x : ℝ} (hσ : 1 / 2 ≤ σ)
+    (hx : 0 ≤ x) (h : |ψ x - x| ≤ C * x ^ σ * Real.log x ^ 2) :
+    |θ x - x| ≤ (C + 4) * x ^ σ * Real.log x ^ 2 := by
+  rcases le_or_gt 2 x with hx₂ | hx₂
+  · have hx₁ := one_lt_two.le.trans hx₂
+    have hl := Real.one_half_le_log_of_two_le hx₂
+    have hs : √x ≤ x ^ σ := by
+      rw [Real.sqrt_eq_rpow]
+      exact Real.rpow_le_rpow_of_exponent_le hx₁ hσ
+    have hp : 0 ≤ x ^ σ := Real.rpow_nonneg (zero_le_one.trans hx₁) _
+    have hlog : 2 * Real.log x ≤ 4 * Real.log x ^ 2 := by nlinarith
+    calc
+      _ ≤ |ψ x - x| + |ψ x - θ x| := by
+        simpa only [sub_sub_sub_cancel_left, abs_sub_comm x] using
+          abs_sub (ψ x - x) (ψ x - θ x)
+      _ ≤ C * x ^ σ * Real.log x ^ 2 + 2 * √x * Real.log x :=
+        add_le_add h (abs_psi_sub_theta_le_sqrt_mul_log hx₁)
+      _ ≤ C * x ^ σ * Real.log x ^ 2 + 2 * x ^ σ * Real.log x := by
+        have : 0 ≤ Real.log x := Real.log_nonneg hx₁
+        gcongr
+      _ ≤ _ := by linarith [mul_le_mul_of_nonneg_left hlog hp]
+  · rw [psi_eq_zero_of_lt_two hx₂] at h
+    rw [theta_eq_zero_of_lt_two hx₂]
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (by linarith : C ≤ C + 4) (Real.rpow_nonneg hx σ))
+      (sq_nonneg _))
+
+open Filter Asymptotics in
+/-- At any scale dominating the square root, removing higher prime powers
+preserves the error bound. -/
+theorem psi_sub_self_isBigO_iff_theta_sub_self {g : ℝ → ℝ} (hg : Real.sqrt =O[atTop] g) :
+    (fun x ↦ ψ x - x) =O[atTop] g ↔ (fun x ↦ θ x - x) =O[atTop] g := by
+  apply IsBigO.congr_of_sub
+  simp only [sub_sub_sub_cancel_right]
+  exact isBigO_psi_sub_theta_sqrt.trans hg
 
 end Chebyshev

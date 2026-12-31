@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Geometric
+import TauCeti.NumberTheory.Chebyshev.Integrability
 
 /-!
 # The exact remainder between `π` and `Li`, and the transfer of `θ`-bounds
@@ -80,6 +82,7 @@ open scoped Chebyshev Nat.Prime
 namespace Chebyshev
 
 open TauCeti.Real (logIntegral li li_eq_logIntegral_add_li_two intervalIntegrable_div_mul_log_sq
+  intervalIntegrable_logIntegral_div integral_logIntegral_div logIntegral_two
   integral_div_mul_log_sq_eq_sub_add
   integral_inv_log_sq_eq_logIntegral_sub_div_log_sub integral_div_mul_log_sq_le_integral_div_log_sq
   neg_integral_div_log_sq_le_integral_div_mul_log_sq
@@ -342,5 +345,73 @@ theorem li_sub_add_sub_le_primeCounting {ε : ℝ → ℝ} {x : ℝ} (hx : 2 ≤
         ∫ t in (2 : ℝ)..x, ε t / Real.log t ^ 2 ≤ (π ⌊x⌋₊ : ℝ) := by
   rw [li_eq_logIntegral_add_li_two (one_lt_two.trans_le hx), add_sub_cancel_right]
   exact logIntegral_add_sub_le_primeCounting hx hε h
+
+/-- The reverse Abel identity also holds to the left of two. There the
+prime-counting integrand vanishes away from the endpoint. -/
+theorem theta_eq_primeCounting_mul_log_sub_integral' (x : ℝ) :
+    θ x = (π ⌊x⌋₊ : ℝ) * Real.log x - ∫ t in 2..x, (π ⌊t⌋₊ : ℝ) / t := by
+  rcases le_or_gt 2 x with h | h
+  · exact theta_eq_primeCounting_mul_log_sub_integral h
+  have hp (t : ℝ) (ht : t < 2) : π ⌊t⌋₊ = 0 := Nat.primeCounting_eq_zero_iff.mpr <|
+    Nat.lt_succ_iff.mp <| (Nat.floor_lt' two_ne_zero).mpr (by exact_mod_cast ht)
+  rw [theta_eq_zero_of_lt_two h, hp _ h, Nat.cast_zero, zero_mul,
+    intervalIntegral.integral_congr_ae (g := fun _ ↦ (0 : ℝ)), intervalIntegral.integral_zero,
+    sub_zero]
+  filter_upwards [volume.ae_ne 2] with t ht htI
+  rw [uIoc_of_ge h.le] at htI
+  rw [hp _ (lt_of_le_of_ne htI.2 ht), Nat.cast_zero, zero_div]
+
+/-- Partial summation for the error in `θ`, with the lower endpoint term for `Li(2) = 0`. -/
+theorem theta_sub_self_eq_primeCounting_sub_logIntegral_mul_log_sub_integral {x : ℝ}
+    (hx : 1 < x) :
+    θ x - x = ((π ⌊x⌋₊ : ℝ) - logIntegral x) * Real.log x -
+      (∫ t in 2..x, ((π ⌊t⌋₊ : ℝ) - logIntegral t) / t) - 2 := by
+  simp only [sub_div]
+  rw [intervalIntegral.integral_sub (intervalIntegrable_primeCounting_div 2 x)
+    (intervalIntegrable_logIntegral_div one_lt_two hx), integral_logIntegral_div one_lt_two hx,
+    logIntegral_two, theta_eq_primeCounting_mul_log_sub_integral']
+  ring
+
+/-- A single error hypothesis bounds the boundary and integral terms
+in the Abel identity for the prime-counting error. -/
+theorem theta_error_abel_bounds {t M : ℝ} (ht : 1 < t)
+    (h : |θ t - t| ≤ M * Real.log t ^ 2) :
+    |(θ t - t) / Real.log t| ≤ M * Real.log t ∧
+      |(θ t - t) / (t * Real.log t ^ 2)| ≤ M / t := by
+  have hl := Real.log_pos ht
+  have ht₀ := zero_lt_one.trans ht
+  constructor
+  · rwa [abs_div, abs_of_pos hl, div_le_iff₀ hl, mul_assoc, ← pow_two]
+  · rwa [abs_div, abs_of_pos (show 0 < t * Real.log t ^ 2 by positivity),
+      div_le_iff₀ (by positivity), ← mul_assoc, div_mul_cancel₀ _ ht₀.ne']
+
+/-- A uniform error for `θ` over a finite interval gives a bound at the right endpoint.
+The additive constant comes from the normalization of `Li` at two. -/
+theorem abs_primeCounting_sub_logIntegral_le_of_abs_theta_sub_self_le {x M : ℝ} (hx : 2 ≤ x)
+    (h : ∀ t ∈ Icc 2 x, |θ t - t| ≤ M * Real.log t ^ 2) :
+    |(π ⌊x⌋₊ : ℝ) - logIntegral x| ≤ 2 * M * Real.log x + 2 / Real.log 2 := by
+  have hx₁ := one_lt_two.trans_le hx
+  have hb := (theta_error_abel_bounds hx₁ (h x ⟨hx, le_rfl⟩)).1
+  have hi : |∫ t in 2..x, (θ t - t) / (t * Real.log t ^ 2)| ≤ M * Real.log x := by
+    rw [← Real.norm_eq_abs]
+    refine TauCeti.intervalIntegral.norm_integral_le_mul_log one_lt_two.le hx fun t ht ↦ ?_
+    rw [Real.norm_eq_abs]
+    exact (theta_error_abel_bounds (one_lt_two.trans_le ht.1) (h t ht)).2
+  rw [primeCounting_sub_logIntegral_eq hx₁]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_of_pos (div_pos two_pos (Real.log_pos one_lt_two)), two_mul, add_mul]
+  exact add_le_add_left ((abs_add_le _ _).trans (add_le_add hb hi)) _
+
+open Asymptotics Filter in
+/-- Changing from `Li` to `li` preserves any error bound that absorbs constants. -/
+theorem primeCounting_sub_logIntegral_isBigO_iff_sub_li {g : ℝ → ℝ}
+    (hg : (fun _ : ℝ ↦ (1 : ℝ)) =O[atTop] g) :
+    (fun x ↦ (π ⌊x⌋₊ : ℝ) - logIntegral x) =O[atTop] g ↔
+    (fun x ↦ (π ⌊x⌋₊ : ℝ) - li x) =O[atTop] g := by
+  apply IsBigO.congr_of_sub
+  refine ((isBigO_const_const (li 2) one_ne_zero atTop).trans hg).congr' ?_
+    (EventuallyEq.refl _ _)
+  filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+  rw [li_eq_logIntegral_add_li_two hx, sub_sub_sub_cancel_left, add_sub_cancel_left]
 
 end Chebyshev

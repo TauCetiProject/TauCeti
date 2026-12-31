@@ -70,4 +70,22 @@ theorem intervalIntegrable_theta_mul_sub_theta_sub_mul_sq (c d a b : ℝ) :
   rw [Real.norm_eq_abs, abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) herr 2
 
+open scoped Nat.Prime in
+/-- The quotient of the prime-counting function by its argument is interval integrable,
+even across zero. The numerator vanishes below the first prime. -/
+theorem intervalIntegrable_primeCounting_div (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ ↦ (π ⌊t⌋₊ : ℝ) / t) volume a b := by
+  have hmono : Monotone (fun t : ℝ ↦ (π ⌊t⌋₊ : ℝ)) :=
+    fun _ _ hab ↦ Nat.cast_le.mpr (Nat.monotone_primeCounting (Nat.floor_mono hab))
+  have he (t : ℝ) : (π ⌊t⌋₊ : ℝ) / t = (π ⌊t⌋₊ : ℝ) * (max 1 t)⁻¹ := by
+    rcases le_total 1 t with ht | ht
+    · rw [max_eq_right ht, div_eq_mul_inv]
+    · have h : π ⌊t⌋₊ = 0 :=
+        Nat.primeCounting_eq_zero_iff.mpr ((Nat.floor_mono ht).trans (by simp))
+      simp [h]
+  simp_rw [he]
+  exact hmono.intervalIntegrable.mul_continuousOn
+    ((continuous_const.max continuous_id).continuousOn.inv₀
+      fun _ _ ↦ (zero_lt_one.trans_le (le_max_left _ _)).ne')
+
 end Chebyshev
