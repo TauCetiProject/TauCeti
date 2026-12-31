@@ -43,6 +43,8 @@ as a scalar.
 * `TauCeti.natCast_mul_algebraMap_inv`, `TauCeti.ofNat_mul_algebraMap_inv`: `m · (1 / m) = 1` in a
   `K`-algebra, for a natural number or a numeral `m` with `(m : K) ≠ 0`;
   `TauCeti.algebraMap_inv_mul_ofNat` is the numeral form `(1 / m) · m = 1`.
+* `TauCeti.map_inv_natCast_smul_eq_mul`: a ring homomorphism from a `K`-algebra sends
+  `(1 / m) • y` to `v · φ y` for every left inverse `v` of `m` in its target.
 * `TauCeti.half_add_one_mul_self_sub_half_sub_one_mul_self`: when `2 ≠ 0` in `K`, every element
   of a `K`-algebra is a difference of two squares, `a = ((a + 1) / 2)² - ((a - 1) / 2)²`.
 * `TauCeti.algebraMap_mul_algebraMap_inv`: `a · (1 / a) = 1` in `A` for `a` in the base `R` of a
@@ -112,6 +114,22 @@ semifield `K`, provided `m` is nonzero in `K`. -/
 theorem natCast_mul_algebraMap_inv {K A : Type*} [Semifield K] [Semiring A] [Algebra K A] {m : ℕ}
     (hm : (m : K) ≠ 0) : (m : A) * algebraMap K A (m : K)⁻¹ = 1 := by
   simpa using algebraMap_mul_algebraMap_inv (R := ℕ) (A := A) (by simpa using hm)
+
+/-- A ring homomorphism `φ` from an algebra over a semifield `K` sends the scalar multiple
+`(m : K)⁻¹ • y` to `v * φ y`, for every left inverse `v` of `m` in the target. The target need not
+be a `K`-algebra: for instance `φ` can map a `ℚ`-algebra to a ring of Laurent series over a ring in
+which only some natural numbers are units. -/
+theorem map_inv_natCast_smul_eq_mul {K R T F : Type*} [Semifield K] [Semiring R] [Algebra K R]
+    [Semiring T] [FunLike F R T] [RingHomClass F R T] (φ : F) {m : ℕ} {v : T} (hv : v * m = 1)
+    (y : R) : φ ((m : K)⁻¹ • y) = v * φ y := by
+  rcases eq_or_ne (m : K) 0 with hm | hm
+  · -- If `m = 0` in `K`, then `m = 0` in `T`, which is therefore the zero ring.
+    have h0 : (m : T) = 0 := by
+      rw [← map_natCast φ, ← map_natCast (algebraMap K R), hm, map_zero, map_zero]
+    have : Subsingleton T := subsingleton_of_zero_eq_one (by rw [← hv, h0, mul_zero])
+    exact Subsingleton.elim _ _
+  rw [← one_mul (φ _), ← hv, mul_assoc, ← map_natCast φ m, ← map_mul, Algebra.smul_def,
+    ← mul_assoc, natCast_mul_algebraMap_inv hm, one_mul]
 
 /-- Multiplying by a numeral `n` and by the image of `n⁻¹ : K` cancel in an algebra over a
 semifield `K`, provided `n` is nonzero in `K`; for instance `2 · (1 / 2) = 1` in a `ℚ`-algebra. -/
