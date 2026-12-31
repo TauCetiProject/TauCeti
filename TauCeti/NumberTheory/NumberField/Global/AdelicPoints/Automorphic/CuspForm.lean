@@ -26,8 +26,8 @@ places. Automorphic forms are functions on `∏_w G(K_w) × G(𝔸_{K,f})`, wher
 can be differentiated; the constant terms are those of the corresponding functions on `G(𝔸_K)`.
 
 For a reductive group it is enough to test the maximal proper parabolic subgroups
-(`AutomorphicData.mem_cuspForms_iff_isMaximalParabolic`). If `G` has no proper parabolic subgroup,
-for instance if `G` is a torus, every automorphic form is a cusp form.
+(`AutomorphicData.mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero`). If `G` has no
+proper parabolic subgroup, for instance if `G` is a torus, every automorphic form is a cusp form.
 
 ## Main definitions
 
@@ -39,9 +39,9 @@ for instance if `G` is a torus, every automorphic form is a cusp form.
 
 * `TauCeti.AdelicPoints.AutomorphicData.isAutomorphicForm_constantTerm`: the constant term of an
   automorphic form along `P` is an automorphic form for the subgroup `N(𝔸_K) P(K)`.
-* `TauCeti.AdelicPoints.AutomorphicData.mem_cuspForms_iff_isParabolic`,
-  `TauCeti.AdelicPoints.AutomorphicData.mem_cuspForms_iff_isMaximalParabolic`: cusp forms in terms
-  of the constant terms on `G(𝔸_K)`.
+* `AutomorphicData.mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero`,
+  `AutomorphicData.mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero`: cusp forms in
+  terms of the constant terms on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.map_rightTranslate_cuspForms`,
   `TauCeti.AdelicPoints.AutomorphicData.cuspForms_eq`: conjugating the maximal compact subgroups
   translates the space, and the matrix embedding and the integral model do not matter.
@@ -62,20 +62,6 @@ open scoped ContDiff Manifold NumberField.InfinitePlace.Completion Pointwise
 universe u
 
 namespace TauCeti.AdelicPoints
-
-/-! Instance search does not find the next two consequences of the analytic structure of
-`∏_w G(K_w)` within its limits, because it unfolds the normed structures on the completions
-`K_w`. -/
-
-local instance {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-    [Algebra.Smooth K H] :
-    LieGroup (infinitePointsModel K H) ∞ (∀ w, InfiniteLocalPoints K H w) :=
-  .of_le (n := ω) le_top
-
-local instance {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-    [Algebra.Smooth K H] :
-    ContMDiffMul (infinitePointsModel K H) ∞ (∀ w, InfiniteLocalPoints K H w) :=
-  LieGroup.toContMDiffMul
 
 namespace AutomorphicData
 
@@ -112,7 +98,7 @@ variable {d d'} {f : adelicSmoothFunctions (infinitePointsModel K G)
 
 /-- **Cusp forms in terms of constant terms on `G(𝔸_K)`**: a cusp form is an automorphic form `f`
 with `f_P = 0` for every proper parabolic subgroup `P` of `G` over `K`. -/
-theorem mem_cuspForms_iff_isParabolic :
+theorem mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero :
     f ∈ d.cuspForms ↔
       adelicSmoothFunctions.IsAutomorphicForm Γ (Subgroup.pi Set.univ d.compactSubgroup)
         d.height f ∧
@@ -122,20 +108,21 @@ theorem mem_cuspForms_iff_isParabolic :
   refine and_congr_right fun hf ↦ ?_
   have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
     (adelicSmoothFunctions.continuous f).borel_measurable
-    (adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left) x
+    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left γ hγ.1) x
   simp only [Subtype.forall, and_imp, funext_iff, (EquivLike.surjective φ).forall, h,
     Pi.zero_apply]
 
 /-- **Cusp forms are tested on maximal parabolic subgroups**: for a reductive group `G`, a cusp form
 is an automorphic form `f` with `f_P = 0` for every maximal proper parabolic subgroup `P` of `G`
 over `K`. -/
-theorem mem_cuspForms_iff_isMaximalParabolic (hG : reductiveCommHopfAlgProperty K G) :
+theorem mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero
+    (hG : reductiveCommHopfAlgProperty K G) :
     f ∈ d.cuspForms ↔
       adelicSmoothFunctions.IsAutomorphicForm Γ (Subgroup.pi Set.univ d.compactSubgroup)
         d.height f ∧
       ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
-  rw [mem_cuspForms_iff_isParabolic]
+  rw [mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero]
   refine and_congr_right fun hf ↦ forall_isParabolic_constantTerm_eq_zero_iff hG
     ((adelicSmoothFunctions.continuous f).comp (map_continuous φ)).borel_measurable ?_
   exact (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val).mp

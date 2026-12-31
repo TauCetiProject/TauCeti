@@ -186,12 +186,13 @@ theorem constantTerm_eq_zero_of_isParabolic {P Q : HopfIdeal K G}
   constantTerm_eq_zero_of_le hQP (hP.le_unipotentRadical_of_le hQP) hf hinv h
 
 /-- **The constant term in coordinates.** For a function `f` on `∏_w G(K_w) × G(𝔸_{K,f})` which is
-left invariant under the rational points, the constant term along the adelic points of the unipotent
-radical of `P` is the constant term along `P` of `f` as a function on `G(𝔸_K)`. -/
+left invariant under the rational points of the unipotent radical `N` of `P`, the constant term
+along the adelic points of `N` is the constant term along `P` of `f` as a function on `G(𝔸_K)`. -/
 theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G)
     {f : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G → V}
     (hf : Measurable[borel _, borel V] f)
-    (hinv : ∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G, ∀ x, f (γ * x) = f x)
+    (hinv : ∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G ⊓
+      unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x, f (γ * x) = f x)
     (x : AdelicPoints (𝓞 K) K G) :
     (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G).constantTerm
         (unipotentRadicalPointsOfInfinitePlacesFinite P) f
@@ -200,7 +201,7 @@ theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal
   Subgroup.constantTerm_map_continuousMulEquiv _ _
     (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)
     (rationalSubgroupOfInfinitePlacesFinite_def _ _ _).symm
-    (unipotentRadicalPointsOfInfinitePlacesFinite_def P).symm hf (fun γ hγ ↦ hinv γ hγ.1) x
+    (unipotentRadicalPointsOfInfinitePlacesFinite_def P).symm hf hinv x
 
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper

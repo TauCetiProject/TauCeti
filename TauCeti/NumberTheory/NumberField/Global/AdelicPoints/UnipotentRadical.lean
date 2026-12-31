@@ -165,8 +165,8 @@ theorem unipotentRadicalPointsOfInfinitePlacesFinite_def (P : HopfIdeal K G) :
   (rfl)
 
 @[simp]
-theorem infinitePlacesFiniteContinuousMulEquiv_mem_unipotentRadicalPoints_iff (P : HopfIdeal K G)
-    (x : AdelicPoints (𝓞 K) K G) :
+theorem infinitePlacesFiniteContinuousMulEquiv_mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff
+    (P : HopfIdeal K G) (x : AdelicPoints (𝓞 K) K G) :
     infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x ∈
       unipotentRadicalPointsOfInfinitePlacesFinite P ↔ x ∈ unipotentRadicalPoints P :=
   Subgroup.mem_map_iff_mem (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).injective
