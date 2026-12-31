@@ -27,8 +27,8 @@ The recapping law makes the kernel invariant under recapping an input together w
 which gives a product that is bilinear over the Novikov ring. If only finitely many classes below
 each area level have a nonzero count, then the kernel has completed outputs.
 
-Both the pair-of-pants product and the homotopies between the products of two choices of data are of
-this form.
+The pair-of-pants product and the operations of families of data on the pair of pants, which are
+candidates for homotopies between products, are of this form.
 
 ## Main definitions
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Support
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone.Family.SmallIndex
 
@@ -22,8 +23,10 @@ a manifold of dimension `ind(u) + dim P` near `(p, u)`, so the rigid solutions a
 and counts them class by class.
 
 If `P` is a point this is the count of `TauCeti.SmoothTwoForm.pairOfPantsCount`, which gives the
-pair-of-pants product. If `P = ℝ` and `C = [0, 1]`, the family is a path between two choices of
-data, and the counts are the coefficients of the chain homotopy between their products.
+pair-of-pants product; that file derives the statements for one choice of data from those proved
+here. If `P = ℝ` and `C = [0, 1]`, the family is a path between two choices of data, and the counts
+are the coefficients of the candidate for a chain homotopy between their products. This is meant for
+regular paths with finitely many rigid solutions, and the homotopy equation is not proved here.
 
 * If the class `A` contains a rigid solution, then
   `μ(x_∞, κ_∞) = 2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - n + dim P` for the gradings `μ`, where `2n`
@@ -51,8 +54,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsFamilySpace`: the grading of the output.
 * `rigidFloerPairOfPantsFamilySpace_vadd` and `pairOfPantsFamilyCount_vadd`: the recapping laws.
-* `pairOfPantsFamilyCount_singleton`: over a point the count is that for a single choice of data.
-* `pairOfPantsFamilyCount_union`: the count is additive in the parameter set.
+* `pairOfPantsFamilyCount_union`: the count is additive in the parameter set, for finite sets of
+  rigid solutions and if there is none over the overlap.
 * `finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt`: finitely many classes with a nonzero
   count below every area level.
 * `finite_rigidFloerPairOfPantsFamilySpace`: finiteness of the rigid solutions of a family in a
@@ -200,14 +203,19 @@ theorem rigidFloerPairOfPantsFamilySpace_union (C C' : Set P) :
 
 /-- There are no solutions over the empty set of parameters. -/
 @[simp]
+theorem rigidFloerPairOfPantsFamilySpace_empty :
+    rigidFloerPairOfPantsFamilySpace hσ hc hHs K J ∅ κ A = ∅ :=
+  eq_empty_of_forall_notMem fun _ hr ↦ hr.1
+
+/-- The count over the empty set of parameters is zero. -/
+@[simp]
 theorem pairOfPantsFamilyCount_empty : pairOfPantsFamilyCount hσ hc hHs K J ∅ κ A = 0 := by
-  rw [pairOfPantsFamilyCount_def,
-    show rigidFloerPairOfPantsFamilySpace hσ hc hHs K J ∅ κ A = ∅ from
-      eq_empty_of_forall_notMem fun _ hr ↦ hr.1, ncard_empty]
+  rw [pairOfPantsFamilyCount_def, rigidFloerPairOfPantsFamilySpace_empty, ncard_empty]
 
 variable {hσ hc hHs K J κ A} in
-/-- **The count of rigid solutions is additive in the parameter set.** The two parameter sets may
-overlap, as two consecutive intervals do, if there is no rigid solution over the overlap. -/
+/-- **The count of rigid solutions is additive in the parameter set**, if there are finitely many
+rigid solutions over each of the two parameter sets. The parameter sets may overlap, as two
+consecutive intervals do, if there is no rigid solution over the overlap. -/
 theorem pairOfPantsFamilyCount_union {C C' : Set P}
     (hd : rigidFloerPairOfPantsFamilySpace hσ hc hHs K J (C ∩ C') κ A = ∅)
     (hC : (rigidFloerPairOfPantsFamilySpace hσ hc hHs K J C κ A).Finite)
@@ -218,27 +226,6 @@ theorem pairOfPantsFamilyCount_union {C C' : Set P}
     ncard_union_eq _ hC hC', pairOfPantsFamilyCount_def, pairOfPantsFamilyCount_def]
   exact disjoint_left.2 fun r hr hr' ↦
     eq_empty_iff_forall_notMem.1 hd r ⟨⟨hr.1, hr'.1⟩, hr.2⟩
-
-/-- Over a point of a zero-dimensional space of parameters, the rigid solutions of a family are the
-rigid Floer pairs of pants for the data at this point. -/
-theorem rigidFloerPairOfPantsFamilySpace_singleton (hP : Module.finrank ℝ P = 0) (p : P) :
-    rigidFloerPairOfPantsFamilySpace hσ hc hHs K J {p} κ A =
-      Prod.mk p '' rigidFloerPairOfPantsSpace hσ hc hHs (K p) (J p) κ A := by
-  ext ⟨p', f⟩
-  simp only [mem_rigidFloerPairOfPantsFamilySpace, mem_singleton_iff, hP, Nat.cast_zero, add_zero,
-    mem_image, mem_rigidFloerPairOfPantsSpace, Prod.mk.injEq]
-  constructor
-  · rintro ⟨rfl, h⟩
-    exact ⟨f, h, rfl, rfl⟩
-  · rintro ⟨_, h, rfl, rfl⟩
-    exact ⟨rfl, h⟩
-
-/-- **The count over a point.** Over a point of a zero-dimensional space of parameters, the count of
-a family is the count `TauCeti.SmoothTwoForm.pairOfPantsCount` for the data at this point. -/
-theorem pairOfPantsFamilyCount_singleton (hP : Module.finrank ℝ P = 0) (p : P) :
-    pairOfPantsFamilyCount hσ hc hHs K J {p} κ A = pairOfPantsCount hσ hc hHs (K p) (J p) κ A := by
-  rw [pairOfPantsFamilyCount_def, rigidFloerPairOfPantsFamilySpace_singleton _ _ _ _ _ _ _ hP,
-    ncard_image_of_injective _ (Prod.mk_right_injective p), pairOfPantsCount_def]
 
 end Parameters
 
@@ -293,11 +280,12 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 
 /-- **Finitely many classes below every area level have a nonzero count, for a compact family.** Let
 `σ` be a symplectic form on a closed manifold `M`, and `a` its integral on spherical classes. Let
-`K_p` and `J_p` be Floer data on the pair of pants which are smooth in the parameter `p` of an open
-set `O`, with `J_p` tamed by `σ`, and which over a compact set `C ⊆ O` are equal beyond the height
-`T₀` on every end `q` to `H_q(t) dt` and `J_q(t)`, with nondegenerate one-periodic orbits of the
-`H_q`. Then for all contractible orbits `x_q` with cap classes `κ_q` and every `L` only finitely
-many classes `A` of area less than `L` have a nonzero count of rigid solutions over `C`. -/
+`K_p` be perturbations on the pair of pants which are smooth in the parameter `p` of an open set
+`O`. Over a compact set `C ⊆ O` let the `J_p` be smooth jointly in the parameter and tamed by `σ`,
+and let the data `K_p`, `J_p` be equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and
+`J_q(t)`, with nondegenerate one-periodic orbits of the `H_q`. Then for all contractible orbits
+`x_q` with cap classes `κ_q` and every `L` only finitely many classes `A` of area less than `L` have
+a nonzero count of rigid solutions over `C`. -/
 theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic)
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
@@ -310,8 +298,8 @@ theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymp
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry J))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
-    (hJt : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      ((C ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
       (hσ.isNondegenerate.symplecticFormAt x).Tames (J p z x))
     (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
     (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
@@ -319,8 +307,8 @@ theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymp
         (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsFamilyCount hσ hc hHs K J C κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hO hC hCO hK hKH hH hHs hJ
-    hJe hnd hσ hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
+  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hC hKH hH hHs hJ hJe hnd hσ
+    hO hCO hK hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
   obtain ⟨r, hr, u, hu, -, huA, -⟩ :=
     nonempty_rigidFloerPairOfPantsFamilySpace_of_pairOfPantsFamilyCount_ne_zero hA
   exact ⟨r.1, hr, u, hu, huA⟩

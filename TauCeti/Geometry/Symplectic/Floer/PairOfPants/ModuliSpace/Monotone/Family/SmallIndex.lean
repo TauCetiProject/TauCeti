@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
+import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Family
@@ -314,7 +315,7 @@ private theorem tendsto_setIntegral_hamiltonianCurvature_off_finset {p : ℕ →
         (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) z (v z))) :=
   hσ.isNondegenerate.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm
     (N := (⟨O, hO⟩ : Opens P)) (H := fun _ ↦ H) (fun p z hz x v ↦
-      contMDiffAt_perturbation_opens ((hK p p.property z hz x v).of_le (by simp)))
+      ((hK p p.property z hz x v).of_le (by simp)).contMDiffAt_prod_prod_opens)
     (A := Subtype.val ⁻¹' C) (fun p hp ↦ hKH p hp) (fun _ _ ↦ hH)
     (fun _ _ q ↦ (hHs q).of_le (by simp)) (p := fun n ↦ ⟨p n, hCO (hp n)⟩)
     (p₀ := ⟨p₀, hCO hp₀⟩) hp hp₀ (tendsto_subtype_rng.2 hpp₀) hu <| by
