@@ -476,22 +476,8 @@ theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (�
 theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
     (q : N.Hom P) (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hs : Function.Surjective q) : C.IsIrreducible := by
-  refine ⟨inferInstance, fun U hu hn ↦ ?_⟩
-  let T := U.comap q
-  have ht : B.IsStable T := hq.isStable_comap hu
-  have hr : q.toLieModuleHom.range = ⊤ := (LieModuleHom.range_eq_top q.toLieModuleHom).mpr hs
-  have him : T.toLieSubmodule.map q.toLieModuleHom = U.toLieSubmodule := by
-    rw [GKSubmodule.toLieSubmodule_comap]
-    exact LieSubmodule.map_comap_eq U.toLieSubmodule q.toLieModuleHom (by rw [hr]; exact le_top)
-  have hne : T ≠ ⊥ := by
-    intro he
-    apply hn
-    apply GKSubmodule.toLieSubmodule_injective
-    rw [← him, he, GKSubmodule.toLieSubmodule_bot, LieSubmodule.map_bot,
-      GKSubmodule.toLieSubmodule_bot]
-  apply GKSubmodule.toLieSubmodule_injective
-  rw [← him, hB.eq_top T ht hne, GKSubmodule.toLieSubmodule_top, LieModuleHom.map_top,
-    hr, GKSubmodule.toLieSubmodule_top]
+  refine ⟨inferInstance, fun U hu hn ↦ (GKSubmodule.comap_eq_top_iff hs).1 ?_⟩
+  exact hB.eq_top _ (hq.isStable_comap hu) fun h ↦ hn (GKSubmodule.eq_bot_of_comap_eq_bot hs h)
 
 /-- The inverse of a bijective joint intertwiner commutes with the three actions. -/
 theorem isIntertwiningMap_inverse (q : N.Hom P)

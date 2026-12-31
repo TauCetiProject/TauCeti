@@ -209,11 +209,8 @@ theorem isIrreducible_of_tensor
       (p.tensor M).IsIrreducible) (j : ι) : (M j).IsIrreducible := by
   let := p.lieRingModule V
   let := p.lieModule V
-  obtain ⟨v, hv⟩ : ∃ v, PiTensorProduct.tprod k v ≠ (0 : ⨂[k] i, V i) := by
-    have := h.nontrivial
-    by_contra! h0
-    exact top_ne_bot (PiTensorProduct.span_tprod_eq_top.symm.trans
-      (Submodule.span_eq_bot.2 (by rintro _ ⟨v, rfl⟩; exact h0 v)))
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := PiTensorProduct.exists_tprod_ne_zero k V
   obtain ⟨φ, hφ⟩ := exists_contractExcept_ne_zero hv j
   rw [contractExcept_tprod] at hφ
   have : Nontrivial (V j) := nontrivial_of_ne _ _ (right_ne_zero_of_smul hφ)

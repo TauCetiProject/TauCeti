@@ -90,17 +90,8 @@ theorem IsIrreducible.bijective_iff_apply_ne_zero (hM : M.IsIrreducible)
 /-- A nonzero quotient of an irreducible `(𝔤, K)`-module is irreducible. -/
 theorem IsIrreducible.of_surjective [Nontrivial W] (hM : M.IsIrreducible) (φ : Hom M N)
     (hφ : Function.Surjective φ) : N.IsIrreducible := by
-  refine IsIrreducible.mk fun S hS ↦ GKSubmodule.ext fun w ↦
-    ⟨fun _ ↦ GKSubmodule.mem_top w, fun _ ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := hφ w
-  rw [← GKSubmodule.mem_comap]
-  refine ((hM.eq_bot_or_eq_top (S.comap φ)).resolve_left fun h ↦ hS ?_) ▸ GKSubmodule.mem_top v
-  refine GKSubmodule.ext fun u ↦ ?_
-  obtain ⟨v, rfl⟩ := hφ u
-  refine ⟨fun hu ↦ ?_, fun hu ↦ by rw [GKSubmodule.mem_bot.1 hu]; exact S.toLieSubmodule.zero_mem⟩
-  have hv : v ∈ S.comap φ := GKSubmodule.mem_comap.2 hu
-  rw [h, GKSubmodule.mem_bot] at hv
-  rw [hv, map_zero, GKSubmodule.mem_bot]
+  refine IsIrreducible.mk fun S hS ↦ (GKSubmodule.comap_eq_top_iff hφ).1 ?_
+  exact (hM.eq_bot_or_eq_top _).resolve_left fun h ↦ hS (GKSubmodule.eq_bot_of_comap_eq_bot hφ h)
 
 end Nonzero
 

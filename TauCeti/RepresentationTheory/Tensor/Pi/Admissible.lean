@@ -55,31 +55,35 @@ private theorem finiteDimensional_intertwiningMap_of_piExternalTensor
     (hvS : ∀ i ≠ j, v i ∈ S i) :
     FiniteDimensional k (IntertwiningMap (S j).toRepresentation (ρ j)) := by
   classical
+  rw [piExternalTensor_eq_piTensorProduct] at h
   have := h.finiteDimensional_of_finiteDimensional
-    (Representation.piExternalTensor fun i ↦ (S i).toRepresentation)
+    (piTensorProduct fun i ↦ (S i).toRepresentation.comp (Pi.evalMonoidHom G i))
   -- Tensoring a map in the slot `j` with the inclusions of the other `S i` embeds `Hom(S j, ρ j)`
   -- in the space of maps between the external tensor products.
-  let F (f : IntertwiningMap (S j).toRepresentation (ρ j)) (i : ι) : (S i).toSubmodule →ₗ[k] V i :=
-    Function.update (fun i ↦ (S i).toSubmodule.subtype) j f.toLinearMap i
-  have hF (f) (g : ∀ i, G i) (i : ι) :
-      F f i ∘ₗ (S i).toRepresentation (g i) = ρ i (g i) ∘ₗ F f i := by
-    obtain rfl | hi := eq_or_ne i j
-    · simpa [F] using f.isIntertwining' (g i)
-    · ext x
-      simp [F, hi]
-  let Ψ : IntertwiningMap (S j).toRepresentation (ρ j) →ₗ[k]
-      IntertwiningMap (Representation.piExternalTensor fun i ↦ (S i).toRepresentation)
-        (Representation.piExternalTensor ρ) :=
-    { toFun f := ⟨PiTensorProduct.map (F f), fun g ↦ by
-        rw [piExternalTensor_apply, piExternalTensor_apply, ← PiTensorProduct.map_comp,
-          ← PiTensorProduct.map_comp]
-        exact congrArg _ (funext (hF f g))⟩
+  let F (f : IntertwiningMap (S j).toRepresentation (ρ j)) :
+      ∀ i, IntertwiningMap (S i).toRepresentation (ρ i) :=
+    Function.update (fun i ↦ (S i).subtype) j f
+  let T (f : IntertwiningMap (S j).toRepresentation (ρ j)) :=
+    IntertwiningMap.piTensorProduct fun i ↦ (F f i).res (Pi.evalMonoidHom G i)
+  have hT (f) : (T f).toLinearMap = PiTensorProduct.map
+      (Function.update (fun i ↦ (S i).subtype.toLinearMap) j f.toLinearMap) := by
+    rw [IntertwiningMap.piTensorProduct_toLinearMap]
+    congr 1
+    funext i
+    rw [IntertwiningMap.toLinearMap_res]
+    exact Function.apply_update (fun _ ↦ IntertwiningMap.toLinearMap) (fun i ↦ (S i).subtype) j f i
+  let Ψ : IntertwiningMap (S j).toRepresentation (ρ j) →ₗ[k] IntertwiningMap
+      (piTensorProduct fun i ↦ (S i).toRepresentation.comp (Pi.evalMonoidHom G i))
+      (piTensorProduct fun i ↦ (ρ i).comp (Pi.evalMonoidHom G i)) :=
+    { toFun := T
       map_add' f f' := by
         ext1
-        exact PiTensorProduct.map_update_add _ j _ _
+        rw [IntertwiningMap.add_toLinearMap, hT, hT, hT, IntertwiningMap.add_toLinearMap,
+          PiTensorProduct.map_update_add]
       map_smul' c f := by
         ext1
-        exact PiTensorProduct.map_update_smul _ j c _ }
+        rw [RingHom.id_apply, IntertwiningMap.toLinearMap_smul, hT, hT,
+          IntertwiningMap.toLinearMap_smul, PiTensorProduct.map_update_smul] }
   refine Module.Finite.of_injective Ψ ((injective_iff_map_eq_zero Ψ).2 fun f h0 ↦ ?_)
   ext u
   by_contra hu
@@ -90,8 +94,9 @@ private theorem finiteDimensional_intertwiningMap_of_piExternalTensor
     · simpa [F, s] using hu
     · simpa [F, s, hi] using hv i hi
   refine PiTensorProduct.tprod_ne_zero (R := k) hs ?_
-  rw [← PiTensorProduct.map_tprod]
-  exact DFunLike.congr_fun h0 (PiTensorProduct.tprod k s)
+  have := DFunLike.congr_fun h0 (PiTensorProduct.tprod k s)
+  simpa only [Ψ, T, LinearMap.coe_mk, AddHom.coe_mk, IntertwiningMap.piTensorProduct_apply_tprod,
+    IntertwiningMap.coe_res, IntertwiningMap.coe_zero, Pi.zero_apply] using this
 
 /-- An external tensor product of a finite family of locally finite representations with finite
 multiplicities has finite multiplicities. The factors may be zero. -/

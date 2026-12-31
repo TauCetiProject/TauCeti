@@ -313,12 +313,7 @@ theorem Equiv.nonempty_equiv_of_piExternalTensor [Nontrivial (⨂[k] i, V i)]
     (e : (Representation.piExternalTensor ρ).Equiv (Representation.piExternalTensor σ))
     (j : ι) [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
   classical
-  obtain ⟨v, hv⟩ : ∃ v, PiTensorProduct.tprod k v ≠ (0 : ⨂[k] i, V i) := by
-    by_contra! h
-    have : (LinearMap.id : (⨂[k] i, V i) →ₗ[k] _) = 0 :=
-      PiTensorProduct.ext (MultilinearMap.ext h)
-    obtain ⟨x, hx⟩ := exists_ne (0 : ⨂[k] i, V i)
-    exact hx (LinearMap.congr_fun this x)
+  obtain ⟨v, hv⟩ := PiTensorProduct.exists_tprod_ne_zero k V
   refine IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle (τ := ρ j) (σ := σ)
     (T := (e.toIntertwiningMap.res (MonoidHom.mulSingle G j)).comp (piExternalTensorSlot ρ v j))
     fun h ↦ hv ?_
