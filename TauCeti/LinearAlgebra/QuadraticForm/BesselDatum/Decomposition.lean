@@ -53,12 +53,14 @@ in `L` has determinant one as well.
 * D. Jiang, L. Zhang, *Arthur parameters and cuspidal automorphic modules of classical groups*,
   Ann. of Math. 191 (2020), §2.1 (the parabolic subgroups of isotropic flags) and §2.4 (the
   unipotent group `N_ℓ`).
-* The decomposition is adapted from the Levi decomposition of the flag stabilizers of `GSpin(V)` in
-  GSpinGGP (https://github.com/SamPease/GSpinGGP at commit
-  b69447a05c3d3594b785b81228655c65062a7365, Apache 2.0, Copyright 2026 Samantha Pease),
-  `GSpinGGP/GGP/Cocharacter.lean` (`IsFlagSplitting.exists_levi_decomp`) and
-  `GSpinGGP/GGP/LeviSubgroup.lean` (`IsFlagSplitting.flagLevi_inf_flagUnip`). The proof of the
-  factorization by Eichler transvections is different.
+* The statements of the decomposition and the construction of the projection are adapted from the
+  Levi decomposition of the flag stabilizers of `GSpin(V)` in GSpinGGP
+  (https://github.com/SamPease/GSpinGGP at commit b69447a05c3d3594b785b81228655c65062a7365,
+  Apache 2.0, Copyright 2026 Samantha Pease): `GSpinGGP/GGP/Cocharacter.lean`
+  (`IsFlagSplitting.exists_levi_decomp`), `GSpinGGP/GGP/LeviSubgroup.lean`
+  (`IsFlagSplitting.flagLevi_inf_flagUnip`) and `GSpinGGP/HarmonicAnalysis/LeviComplement.lean`
+  (`Subgroup.IsComplement'.proj`). The proofs of the trivial intersection and of the factorization
+  (by Eichler transvections), for `SO(Q)` over a commutative ring, are new.
 -/
 
 public section
