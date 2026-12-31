@@ -99,8 +99,8 @@ instance (k : Type u) [Field k] :
     have hK := (semisimpleCommHopfAlgProperty k).prop_of_iso e' h
     exact ⟨hK, (simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso e' h hK).1 hsc⟩
 
-/-- A semisimple group that is its own derived subgroup has simply connected derived subgroup exactly
-when it is simply connected. -/
+/-- A semisimple group that is its own derived subgroup has simply connected derived subgroup
+exactly when it is simply connected. -/
 theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_derivedDefiningIdeal_eq_bot
     (H : SemisimpleCommHopfAlgCat.{u} k)
     (h : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj.obj = ⊥) :

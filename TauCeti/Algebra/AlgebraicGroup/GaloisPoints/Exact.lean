@@ -172,11 +172,13 @@ theorem mapDomain_surjective_of_subsingleton_galoisH1 [Subsingleton (GaloisH1 k 
     GaloisPoints.ofRational_injective k Q (SeparableClosure k) ?_⟩
   rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, hag, hg]
 
-include h in
-/-- **Lifting points over an extension field.** Let `F` be a field over `k` such that `H¹(F, N)` is
-trivial. Then every `F`-point of `Q` lifts to an `F`-point of `G`. -/
-theorem mapDomain_surjective_of_subsingleton_galoisH1_baseChange (F : Type w) [Field F]
-    [Algebra k F] [Subsingleton (GaloisH1 F (F ⊗[k] N))] :
+/-- **Lifting points over a field.** Let `1 → N → G → Q → 1` be a short exact sequence of affine
+groups over a commutative ring `k`, with `N` smooth, and let `F` be a field over `k` such that
+`H¹(F, N)` is trivial. Then every `F`-point of `Q` lifts to an `F`-point of `G`. -/
+theorem mapDomain_surjective_of_subsingleton_galoisH1_baseChange {k : Type u} [CommRing k]
+    {Q G N : _root_.CommHopfAlgCat.{v} k} {p : Q ⟶ G} {i : G ⟶ N} (h : IsShortExact p i)
+    [Algebra.Smooth k N] (F : Type w) [Field F] [Algebra k F]
+    [Subsingleton (GaloisH1 F (F ⊗[k] N))] :
     Function.Surjective (BialgHom.mapDomain (A := F) p.hom) := by
   intro x
   let eQ : WithConv (Q →ₐ[k] F) ≃* WithConv (F ⊗[k] Q →ₐ[F] F) :=
