@@ -44,8 +44,9 @@ internal direct sum of its kernel and its range.
   `Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`: over a field, the
   semisimple endomorphisms are the locally finite endomorphisms that are semisimple on every
   finite-dimensional stable subspace.
-* `Module.End.IsSemisimple.map_ringHom`: over a perfect field, ring homomorphisms between
-  endomorphism rings that are compatible with a field homomorphism preserve semisimplicity.
+* `Module.End.IsSemisimple.map_ringHom`: over a perfect field, a ring homomorphism from the
+  endomorphism ring of a finite-dimensional space to another endomorphism ring preserves
+  semisimplicity if it is compatible with a field homomorphism.
 * `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
   semisimple endomorphisms is semisimple.
 * `Module.End.IsSemisimple.isCompl_ker_range`: the kernel and the range of a semisimple
@@ -226,10 +227,8 @@ theorem isSemisimple_add_of_commute [PerfectField K] {g : End K V} (hf : f.IsSem
   obtain ⟨N, hNf, hNg, hN, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute h
     hf.isLocallyFinite hg.isLocallyFinite (Submodule.fg_span_singleton v)
   have : FiniteDimensional K N := .of_fg hN
-  have hc : Commute (f.restrict hNf) (g.restrict hNg) :=
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h.eq (x : V))
   have hs : IsSemisimple (f.restrict hNf + g.restrict hNg) :=
-    (hf.restrict hNf).add_of_commute hc (hg.restrict hNg)
+    (hf.restrict hNf).add_of_commute (LinearMap.restrict_commute h hNf hNg) (hg.restrict hNg)
   exact ⟨N, fun x hx ↦ add_mem (hNf hx) (hNg hx),
     (Submodule.span_singleton_le_iff_mem _ _).mp hv, hs⟩
 

@@ -266,27 +266,24 @@ theorem semisimplePart_mul_unipotentPart (g : GeneralLinearGroup K V) :
     semisimplePart g * unipotentPart g = g :=
   (jordanDecomposition_spec g).2.2.2.symm
 
+private theorem additiveNilpotentPart_semisimplePart_unipotentPart (g : GeneralLinearGroup K V) :
+    additiveNilpotentPart (semisimplePart g) (unipotentPart g) =
+      (g : End K V) - semisimplePart g :=
+  eq_sub_of_add_eq (by rw [additiveNilpotentPart_add, semisimplePart_mul_unipotentPart])
+
 /-- The semisimple part `s` of `g` commutes with the additive nilpotent part `g - s`. -/
 theorem commute_sub_semisimplePart (g : GeneralLinearGroup K V) :
     Commute ((g : End K V) - semisimplePart g) (semisimplePart g : End K V) := by
-  have h : Commute g (semisimplePart g) := by
-    nth_rw 1 [← semisimplePart_mul_unipotentPart g]
-    exact (Commute.refl _).mul_left (commute_semisimplePart_unipotentPart g).symm
-  exact (h.map (Units.coeHom _)).sub_left (.refl _)
+  rw [← additiveNilpotentPart_semisimplePart_unipotentPart]
+  exact additiveNilpotentPart_commute (commute_semisimplePart_unipotentPart g)
 
 /-- **The additive nilpotent part**: if `s` is the semisimple part of `g`, then `g - s` is
 nilpotent. So `g = (g - s) + s` is the additive Jordan–Chevalley decomposition of `g`. -/
 theorem isNilpotent_sub_semisimplePart (g : GeneralLinearGroup K V) :
     IsNilpotent ((g : End K V) - semisimplePart g) := by
-  have hc : Commute (semisimplePart g : End K V) ((unipotentPart g : End K V) - 1) :=
-    ((commute_semisimplePart_unipotentPart g).map (Units.coeHom _)).sub_right (.one_right _)
-  have h : (g : End K V) - semisimplePart g =
-      semisimplePart g * ((unipotentPart g : End K V) - 1) := by
-    rw [mul_sub, mul_one, ← Units.val_mul, semisimplePart_mul_unipotentPart]
-  have hu := isUnipotent_unipotentPart g
-  rw [isUnipotent_def] at hu
-  rw [h]
-  exact hc.isNilpotent_mul_left hu
+  rw [← additiveNilpotentPart_semisimplePart_unipotentPart]
+  exact additiveNilpotentPart_isNilpotent (isUnipotent_unipotentPart g)
+    (commute_semisimplePart_unipotentPart g)
 
 /-- An automorphism and its semisimple factor have the same maximal generalized eigenspaces. -/
 @[simp]
