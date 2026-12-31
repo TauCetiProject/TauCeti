@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.LineBundle.AbelianVariety
 public import TauCeti.NumberTheory.Height.TateLimit
+import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 
 /-!
@@ -40,6 +41,8 @@ line bundles have the same Néron–Tate height, by
 * `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_tateLimit_of_symmetric` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_tateLimit_of_antisymmetric`: for
   symmetric and antisymmetric classes, `h^NT_c` is a single Tate limit.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_pullback_toSchemeHom`:
+  `h^NT_(φ^* c) = h^NT_c ∘ φ` for a homomorphism `φ` of abelian varieties.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_zsmul_of_symmetric` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_zsmul_of_antisymmetric`:
   `h^NT_c(n P) = n² h^NT_c(P)` for symmetric `c` and `h^NT_c(n P) = n h^NT_c(P)` for
@@ -86,15 +89,6 @@ theorem neronTateHeight_def (c : LineBundleClass A.toScheme) (P : A.Points Ω) :
 
 variable {A}
 
-omit [Height.GeneralizedGlobalField K] in
-/-- The quotient of a class by its pullback along `[-1]` is antisymmetric. -/
-private theorem pullback_inv_left_div (c : LineBundleClass A.toScheme) :
-    LineBundleClass.pullback ι[A.toOver].left (c / LineBundleClass.pullback ι[A.toOver].left c) =
-      (c / LineBundleClass.pullback ι[A.toOver].left c)⁻¹ := by
-  rw [div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv,
-    LineBundleClass.pullback_comp, ← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left,
-    LineBundleClass.pullback_id, mul_inv_rev, inv_inv]
-
 private theorem pullback_two_nsmul_weilHeight_of_symmetric {c : LineBundleClass A.toScheme}
     (hc : LineBundleClass.pullback ι[A.toOver].left c = c) :
     HeightClass.pullback (fun P : A.Points Ω ↦ 2 • P) (A.weilHeight Ω (.ofMul c)) =
@@ -117,7 +111,8 @@ private theorem exists_neronTateHeight_eq_add (c : LineBundleClass A.toScheme) :
       HeightClass.mk (q + l) = A.weilHeight Ω (.ofMul c) ∧ A.neronTateHeight Ω c = q + l := by
   have hq := pullback_two_nsmul_weilHeight_of_symmetric Ω
     (LineBundleClass.pullback_inv_left_mul_pullback_inv_left c)
-  have hl := pullback_two_nsmul_weilHeight_of_antisymmetric Ω (pullback_inv_left_div c)
+  have hl := pullback_two_nsmul_weilHeight_of_antisymmetric Ω
+    (LineBundleClass.pullback_inv_left_div_pullback_inv_left c)
   refine ⟨(2⁻¹ : ℝ) • HeightClass.tateLimit (fun Q : A.Points Ω ↦ 2 • Q) 4
       (A.weilHeight Ω (.ofMul (c * LineBundleClass.pullback ι[A.toOver].left c))),
     (2⁻¹ : ℝ) • HeightClass.tateLimit (fun Q : A.Points Ω ↦ 2 • Q) 2
@@ -129,14 +124,15 @@ private theorem exists_neronTateHeight_eq_add (c : LineBundleClass A.toScheme) :
   · have h := HeightClass.tateLimit_comp (by norm_num) hl P
     simp only [Pi.smul_apply, smul_eq_mul, h]
     ring
-  · rw [← smul_add]
-    refine ((Submodule.Quotient.mk_smul _ _ _).trans
-      (congrArg _ ((Submodule.Quotient.mk_add _).trans
-        (congrArg₂ (· + ·) (HeightClass.mk_tateLimit (by norm_num) hq)
-          (HeightClass.mk_tateLimit (by norm_num) hl))))).trans ?_
-    rw [← map_add, ← ofMul_mul, mul_mul_div_cancel, ← pow_two, ofMul_pow, map_nsmul,
-      ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-    norm_num
+  · -- `2⁻¹ (T₄ + T₂)` has class `2⁻¹ (h_(c⁺) + h_(c⁻))`, and `c⁺ · c⁻ = c²`.
+    have hc : A.weilHeight Ω (.ofMul (c * LineBundleClass.pullback ι[A.toOver].left c)) +
+        A.weilHeight Ω (.ofMul (c / LineBundleClass.pullback ι[A.toOver].left c)) =
+          (2 : ℝ) • A.weilHeight Ω (.ofMul c) := by
+      rw [← map_add, ← ofMul_mul, mul_mul_div_cancel, ofMul_mul, map_add, two_smul]
+    simp only [Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul,
+      HeightClass.mk_tateLimit (by norm_num : (1 : ℝ) < 4) hq,
+      HeightClass.mk_tateLimit (by norm_num : (1 : ℝ) < 2) hl]
+    rw [← smul_add, hc, inv_smul_smul₀ two_ne_zero]
   · funext P
     simp only [neronTateHeight_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
@@ -205,30 +201,6 @@ theorem neronTateHeight_eq_tateLimit_of_antisymmetric {c : LineBundleClass A.toS
   exact neronTateHeight_eq_of_two_nsmul_eq_two_mul Ω
     (HeightClass.tateLimit_comp (by norm_num) h) (HeightClass.mk_tateLimit (by norm_num) h)
 
-/-- **The Néron–Tate height of a symmetric class** satisfies `h^NT_c(n P) = n² h^NT_c(P)` for every
-integer `n`. -/
-theorem neronTateHeight_zsmul_of_symmetric {c : LineBundleClass A.toScheme}
-    (hc : LineBundleClass.pullback ι[A.toOver].left c = c) (n : ℤ) (P : A.Points Ω) :
-    A.neronTateHeight Ω c (n • P) = n ^ 2 * A.neronTateHeight Ω c P := by
-  refine HeightClass.comp_eq_mul_of_pullback_mk_eq_smul (φ := fun Q : A.Points Ω ↦ 2 • Q)
-    (ψ := fun Q ↦ n • Q) (d := 4) (by norm_num) (fun Q ↦ ?_) (fun Q ↦ smul_comm n 2 Q)
-    (by rw [mk_neronTateHeight, pullback_zsmul_weilHeight_of_symmetric Ω hc]) P
-  rw [neronTateHeight_eq_tateLimit_of_symmetric Ω hc]
-  exact HeightClass.tateLimit_comp (by norm_num)
-    (pullback_two_nsmul_weilHeight_of_symmetric Ω hc) Q
-
-/-- **The Néron–Tate height of an antisymmetric class** satisfies `h^NT_c(n P) = n h^NT_c(P)` for
-every integer `n`. -/
-theorem neronTateHeight_zsmul_of_antisymmetric {c : LineBundleClass A.toScheme}
-    (hc : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹) (n : ℤ) (P : A.Points Ω) :
-    A.neronTateHeight Ω c (n • P) = n * A.neronTateHeight Ω c P := by
-  refine HeightClass.comp_eq_mul_of_pullback_mk_eq_smul (φ := fun Q : A.Points Ω ↦ 2 • Q)
-    (ψ := fun Q ↦ n • Q) (d := 2) (by norm_num) (fun Q ↦ ?_) (fun Q ↦ smul_comm n 2 Q)
-    (by rw [mk_neronTateHeight, pullback_zsmul_weilHeight_of_antisymmetric Ω hc]) P
-  rw [neronTateHeight_eq_tateLimit_of_antisymmetric Ω hc]
-  exact HeightClass.tateLimit_comp (by norm_num)
-    (pullback_two_nsmul_weilHeight_of_antisymmetric Ω hc) Q
-
 /-! ### The value at the origin and additivity in the line bundle -/
 
 /-- The Néron–Tate height vanishes at the origin. -/
@@ -253,8 +225,8 @@ theorem neronTateHeight_mul (a b : LineBundleClass A.toScheme) :
   refine neronTateHeight_eq_add Ω (fun P ↦ ?_) (fun P ↦ ?_) ?_
   · simp only [Pi.add_apply, hq, hr, mul_add]
   · simp only [Pi.add_apply, hl, hm, mul_add]
-  · rw [add_add_add_comm, ofMul_mul, map_add, ← h, ← k]
-    exact Submodule.Quotient.mk_add _
+  · rw [add_add_add_comm, ofMul_mul, map_add, ← h, ← k, HeightClass.mk,
+      Submodule.Quotient.mk_add]
 
 variable (A) in
 /-- The Néron–Tate height as a homomorphism from the group of line-bundle classes on `A`, written
@@ -303,5 +275,39 @@ theorem neronTateHeight_eq_zero_of_isOfFinOrder {c : LineBundleClass A.toScheme}
   have h' := neronTateHeight_pow Ω c n
   rw [h, neronTateHeight_one] at h'
   exact (smul_eq_zero.mp h'.symm).resolve_left hn.ne'
+
+/-! ### Functoriality and multiplication by integers -/
+
+/-- **Functoriality of the Néron–Tate height.** For a homomorphism `φ : A ⟶ B` of abelian varieties,
+`h^NT_(φ^* c)(P) = h^NT_c(φ(P))`. -/
+theorem neronTateHeight_pullback_toSchemeHom {B : AbelianVariety K} (φ : A ⟶ B)
+    (c : LineBundleClass B.toScheme) :
+    A.neronTateHeight Ω (LineBundleClass.pullback (Hom.toSchemeHom φ) c) =
+      B.neronTateHeight Ω c ∘ Points.mapHom Ω φ := by
+  obtain ⟨q, l, hq, hl, h, h'⟩ := exists_neronTateHeight_eq_add Ω c
+  rw [h']
+  refine neronTateHeight_eq_add Ω (q := q ∘ Points.mapHom Ω φ) (l := l ∘ Points.mapHom Ω φ)
+    (fun P ↦ ?_) (fun P ↦ ?_) ?_
+  · simp only [Function.comp_apply, map_nsmul, hq]
+  · simp only [Function.comp_apply, map_nsmul, hl]
+  · rw [weilHeight_pullback_toSchemeHom, ← h, HeightClass.pullback_mk, Pi.add_comp]
+
+/-- **The Néron–Tate height of a symmetric class** satisfies `h^NT_c(n P) = n² h^NT_c(P)` for every
+integer `n`. -/
+theorem neronTateHeight_zsmul_of_symmetric {c : LineBundleClass A.toScheme}
+    (hc : LineBundleClass.pullback ι[A.toOver].left c = c) (n : ℤ) (P : A.Points Ω) :
+    A.neronTateHeight Ω c (n • P) = n ^ 2 * A.neronTateHeight Ω c P := by
+  have h := congrFun (neronTateHeight_pullback_toSchemeHom Ω (mulBy A n) c) P
+  rw [A.pullback_toSchemeHom_mulBy_of_symmetric hc, neronTateHeight_zpow] at h
+  simpa using h.symm
+
+/-- **The Néron–Tate height of an antisymmetric class** satisfies `h^NT_c(n P) = n h^NT_c(P)` for
+every integer `n`. -/
+theorem neronTateHeight_zsmul_of_antisymmetric {c : LineBundleClass A.toScheme}
+    (hc : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹) (n : ℤ) (P : A.Points Ω) :
+    A.neronTateHeight Ω c (n • P) = n * A.neronTateHeight Ω c P := by
+  have h := congrFun (neronTateHeight_pullback_toSchemeHom Ω (mulBy A n) c) P
+  rw [A.pullback_toSchemeHom_mulBy_of_antisymmetric hc, neronTateHeight_zpow] at h
+  simpa using h.symm
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

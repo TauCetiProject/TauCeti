@@ -478,26 +478,12 @@ theorem tateLimit_unique (hd : 1 < d) {g : S → ℝ} (hg : ∀ s, g (φ s) = d 
   rw [tateLimit_mk hd (pullback_mk_eq_smul_mk_iff.mpr ⟨0, fun s ↦ by simp [hg]⟩),
     tateLimit_eq_self hg]
 
-/-- Let `f` scale by `d > 1` along `φ`, and let `ψ` commute with `φ`. If `f` scales by `m` along `ψ`
-up to a bounded error, then it does so exactly. -/
-theorem comp_eq_mul_of_pullback_mk_eq_smul (hd : 1 < d) (hf : ∀ s, f (φ s) = d * f s) {ψ : S → S}
-    (hψ : Function.Commute ψ φ) {m : ℝ} (h : pullback ψ (mk f) = m • mk f) (s : S) :
-    f (ψ s) = m * f s := by
-  have h₁ : tateLimit φ d (m • mk f) = f ∘ ψ :=
-    tateLimit_unique hd (fun t ↦ by simp only [Function.comp_apply, hψ.eq, hf])
-      ((pullback_mk ψ f).symm.trans h)
-  have h₂ : tateLimit φ d (m • mk f) = m • f :=
-    tateLimit_unique hd (fun t ↦ by simp only [Pi.smul_apply, smul_eq_mul, hf]; ring)
-      (Submodule.Quotient.mk_smul _ _ _)
-  exact congrFun (h₁.symm.trans h₂) s
-
 /-- The Tate limit is additive in height classes that `φ` multiplies by `d`. -/
 theorem tateLimit_add (hd : 1 < d) (hη : pullback φ η = d • η) (hθ : pullback φ θ = d • θ) :
     tateLimit φ d (η + θ) = tateLimit φ d η + tateLimit φ d θ :=
   tateLimit_unique hd
     (fun s ↦ by simp only [Pi.add_apply, tateLimit_comp hd hη, tateLimit_comp hd hθ, mul_add])
-    ((Submodule.Quotient.mk_add _).trans
-      (congrArg₂ (· + ·) (mk_tateLimit hd hη) (mk_tateLimit hd hθ)))
+    (by simp only [Submodule.Quotient.mk_add, mk_tateLimit hd hη, mk_tateLimit hd hθ])
 
 end HeightClass
 
