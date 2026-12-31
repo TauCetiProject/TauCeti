@@ -401,7 +401,7 @@ end MeasureTheory
 integrable on `[a, ∞)` if and only if `f` is locally integrable on `[c • a, ∞)`. -/
 theorem MeasureTheory.locallyIntegrableOn_Ici_comp_smul_iff {X E : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
-    [MeasurableSpace X] [BorelSpace X] [PartialOrder X] [PosSMulMono ℝ X]
+    [MeasurableSpace X] [BorelSpace X] [Preorder X] [PosSMulMono ℝ X]
     [TopologicalSpace E] [ESeminormedAddMonoid E] {μ : Measure X} [μ.IsAddHaarMeasure]
     {f : X → E} {a : X} {c : ℝ} (hc : 0 < c) :
     LocallyIntegrableOn (fun x ↦ f (c • x)) (Ici a) μ ↔
@@ -409,7 +409,8 @@ theorem MeasureTheory.locallyIntegrableOn_Ici_comp_smul_iff {X E : Type*}
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_smul_of_mapsTo hc.ne' fun x hx ↦
     smul_le_smul_of_nonneg_left (mem_Ici.1 hx) hc.le⟩
   have := h.comp_smul_of_mapsTo (inv_ne_zero hc.ne') (V := Ici (c • a)) fun x hx ↦
-    (le_inv_smul_iff_of_pos hc).2 hx
+    mem_Ici.2 (by simpa only [inv_smul_smul₀ hc.ne'] using
+      smul_le_smul_of_nonneg_left (mem_Ici.1 hx) (inv_nonneg.2 hc.le))
   simpa only [smul_inv_smul₀ hc.ne'] using this
 
 /-- For a right-translation-invariant measure, the translated
