@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Overlap
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 
 /-!
 # The Siegel property for sets of adelic points over `ℚ`
@@ -63,9 +65,10 @@ theorem finite_setOf_map_smul_inter_nonempty {n : ℕ} {Ω : Set (GL (Fin n) (Ad
       GeneralLinearGroup.map (Rat.castHom ℝ) c • RealSiegel.standardDomain n u t) :
     {γ : GL (Fin n) ℚ |
       (GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) γ • Ω ∩ Ω).Nonempty}.Finite := by
+  -- the finite component of `γ` lies in the compact set `C C⁻¹`, which bounds its denominators
+  obtain ⟨d, hd, hdC⟩ := FiniteAdeleRing.exists_forall_den_dvd_of_isCompact (hC.mul hC.inv)
   refine (hs.biUnion fun c₁ _ ↦ hs.biUnion fun c₂ _ ↦
-    RealSiegel.finite_setOf_mem_and_smul_standardDomain_inter_smul_nonempty
-      (hC.mul hC.inv) c₁ c₂ u ht).subset ?_
+    RealSiegel.finite_setOf_smul_standardDomain_inter_smul_nonempty d c₁ c₂ u ht).subset ?_
   rintro γ ⟨_, ⟨x, hx, rfl⟩, hy⟩
   obtain ⟨c₁, hc₁, h₁⟩ := hΩs x hx
   obtain ⟨c₂, hc₂, h₂⟩ := hΩs _ hy
@@ -82,10 +85,12 @@ theorem finite_setOf_map_smul_inter_nonempty {n : ℕ} {Ω : Set (GL (Fin n) (Ad
     rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
       Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ)]
   simp only [smul_eq_mul, map_mul, hγ, hγ'] at hfin h₂
-  refine Set.mem_biUnion hc₁ (Set.mem_biUnion hc₂ ⟨?_, _, ?_, h₂⟩)
-  · simpa using Set.mul_mem_mul hfin (Set.inv_mem_inv.2 (hΩC x hx))
-  · rw [map_mul, mul_smul, mul_assoc]
-    exact Set.smul_mem_smul_set h₁
+  obtain ⟨hden, hden'⟩ :=
+    hdC γ (by simpa using Set.mul_mem_mul hfin (Set.inv_mem_inv.2 (hΩC x hx)))
+  refine Set.mem_biUnion hc₁ (Set.mem_biUnion hc₂ ⟨Nat.le_of_dvd (Nat.pos_of_ne_zero hd) hden,
+    Nat.le_of_dvd (Nat.pos_of_ne_zero hd) hden', _, ?_, h₂⟩)
+  rw [map_mul, mul_smul, mul_assoc]
+  exact Set.smul_mem_smul_set h₁
 
 /-- **The Siegel property for the adelic points of an affine group.** Let `G = Spec H` be an affine
 group over `ℚ` with a closed immersion `e` into `GLₙ`, and let `Ω` be a set in `G(𝔸)`. Suppose that

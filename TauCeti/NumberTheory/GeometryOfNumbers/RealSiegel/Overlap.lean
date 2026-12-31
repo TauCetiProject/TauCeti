@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Integer
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.MulGrowth
@@ -17,7 +15,6 @@ import TauCeti.Data.Rat.Cast.Order
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Integer
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 
 /-!
 # Overlaps of Siegel domains in `GLₙ(ℝ)`
@@ -28,9 +25,7 @@ cover `GLₙ(ℝ)` as soon as `u` is large and `t` is small. This file proves th
 finitely many `γ` in `GLₙ(ℚ)` for which the denominators of `γ` and `γ⁻¹` are at most `d` and
 `γ c₁ Σ` meets `c₂ Σ`, where `c₁` and `c₂` are fixed rational matrices. Together the two statements
 say that `Σ` is a fundamental set for `GLₙ(ℤ)`; the form with denominators and translates is the one
-needed for arithmetic subgroups of other reductive groups embedded in `GLₙ`. The condition on the
-denominators holds when `γ` lies in a fixed compact set of `GLₙ(𝔸_f)`, where `𝔸_f` is the ring of
-finite adeles of `ℚ`; this is the form used for sets in `GLₙ(𝔸)`.
+needed for arithmetic subgroups of other reductive groups embedded in `GLₙ`.
 
 The finiteness comes from a bound over `ℝ` which does not mention integers. If the nonzero entries
 of `γ⁻¹` are at least `δ > 0` in absolute value and `γ Σ` meets `Σ`, then the entries of `γ` are
@@ -52,8 +47,6 @@ entries `bᵢ qⱼᵢ / aⱼ` of the middle factor. There are two cases.
 * `TauCeti.RealSiegel.finite_setOf_smul_standardDomain_inter_smul_nonempty`: finiteness of overlaps
   for rational matrices with bounded denominators and two rational translates.
 * `TauCeti.RealSiegel.finite_setOf_smul_standardDomain_inter_nonempty`: the same for one domain.
-* `TauCeti.RealSiegel.finite_setOf_mem_and_smul_standardDomain_inter_smul_nonempty`: finiteness of
-  overlaps for the rational matrices in a compact set of `GLₙ(𝔸_f)`.
 * `TauCeti.RealSiegel.finite_setOf_int_smul_standardDomain_inter_nonempty`: the Siegel property for
   `GLₙ(ℤ)`.
 
@@ -65,7 +58,7 @@ entries `bᵢ qⱼᵢ / aⱼ` of the middle factor. There are two cases.
 
 public section
 
-open IsDedekindDomain Matrix
+open Matrix
 open scoped Pointwise
 
 namespace TauCeti.RealSiegel
@@ -299,20 +292,6 @@ theorem finite_setOf_smul_standardDomain_inter_smul_nonempty (d : ℕ) (c₁ c�
     rw [mul_assoc, map_mul, map_inv, mul_smul]
     rwa [← Set.smul_set_nonempty (a := GeneralLinearGroup.map (Rat.castHom ℝ) c₂),
       Set.smul_set_inter, smul_inv_smul]
-
-/-- **Finiteness of overlaps for a compact finite part.** For `t > 0`, fixed `c₁` and `c₂` in
-`GLₙ(ℚ)` and a compact set `C` in `GLₙ(𝔸_f)` there are only finitely many `γ` in `GLₙ(ℚ)` such that
-`γ` lies in `C` and `γ c₁ Σₙ(u, t)` meets `c₂ Σₙ(u, t)`. -/
-theorem finite_setOf_mem_and_smul_standardDomain_inter_smul_nonempty
-    {C : Set (GL (Fin n) (FiniteAdeleRing ℤ ℚ))} (hC : IsCompact C) (c₁ c₂ : GL (Fin n) ℚ) (u : ℝ)
-    {t : ℝ} (ht : 0 < t) :
-    {γ : GL (Fin n) ℚ | GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈ C ∧
-      (GeneralLinearGroup.map (Rat.castHom ℝ) (γ * c₁) • standardDomain n u t ∩
-        GeneralLinearGroup.map (Rat.castHom ℝ) c₂ • standardDomain n u t).Nonempty}.Finite := by
-  obtain ⟨d, hd, h⟩ := FiniteAdeleRing.exists_forall_den_dvd_of_isCompact hC
-  exact (finite_setOf_smul_standardDomain_inter_smul_nonempty d c₁ c₂ u ht).subset fun γ hγ ↦
-    ⟨Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (h γ hγ.1).1,
-      Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (h γ hγ.1).2, hγ.2⟩
 
 /-- **The Siegel property for `GLₙ(ℤ)`**: for `t > 0`, the Siegel domain `Σₙ(u, t)` meets only
 finitely many of its translates by `GLₙ(ℤ)`. -/
