@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Field.ZMod
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -336,7 +338,6 @@ theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero n]
     ({y : ZMod n | castHom (Dvd.intro k h) (ZMod m) y = t ∧ ¬IsUnit y} : Finset _) =
       {mulCastHom k h ((k : ZMod m)⁻¹ * (t : ZMod m))} := by
   subst h
-  have hk : k.Prime := Fact.out
   have hinv : (k : ZMod m) * (k : ZMod m)⁻¹ = 1 := coe_mul_inv_eq_one k hkm
   refine Finset.eq_singleton_iff_unique_mem.2 ⟨?_, fun y hy ↦ ?_⟩
   · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, fun hu ↦ ?_⟩
@@ -344,16 +345,11 @@ theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero n]
     · have h0 := castHom_mulCastHom k rfl ((k : ZMod m)⁻¹ * (t : ZMod m))
       exact not_isUnit_zero (h0 ▸ hu.map (castHom (Dvd.intro_left m rfl) (ZMod k)))
   obtain ⟨-, hyt, hyu⟩ := Finset.mem_filter.1 hy
-  -- The representative of `y` is prime to `m`, so it is divisible by `k`.
-  have hym : y.val.Coprime m := by
-    rw [← isUnit_iff_coprime, ← cast_eq_val, ← castHom_apply (h := Dvd.intro k rfl), hyt]
-    exact t.isUnit
+  -- The reduction of `y` modulo `m` is a unit, so its reduction modulo the prime `k` is not.
   have hky : castHom (Dvd.intro_left m rfl) (ZMod k) y = 0 := by
-    rw [castHom_apply, cast_eq_val, natCast_eq_zero_iff]
     by_contra hnd
-    refine hyu ?_
-    rw [← natCast_zmod_val y, isUnit_iff_coprime]
-    exact Nat.Coprime.mul_right hym (hk.coprime_iff_not_dvd.2 hnd).symm
+    exact hyu ((isUnit_iff_isUnit_castHom_and_isUnit_castHom _ _ dvd_rfl).2
+      ⟨hyt.symm ▸ t.isUnit, isUnit_iff_ne_zero.2 hnd⟩)
   obtain ⟨a, rfl⟩ := (exact_mulCastHom_castHom k rfl y).1 hky
   rw [castHom_mulCastHom_eq_mul] at hyt
   rw [← hyt, mul_comm (k : ZMod m)⁻¹, mul_assoc, hinv, mul_one]

@@ -35,7 +35,8 @@ modulo a divisor, factorization of the level, and prime levels.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_coprime_val`: the same at level `N`.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_smul_iff`: `c • a` lifts to a coprime pair exactly
   when `c` is a unit and `a` lifts to a coprime pair.
-* `TauCeti.EisensteinSeries.nonempty_gammaSet_neg_iff`: `gammaSet N r (-a)` is nonempty exactly
+* `TauCeti.EisensteinSeries.nonempty_gammaSet_neg_iff`,
+  `TauCeti.EisensteinSeries.exists_mem_gammaSet_neg_iff`: `gammaSet N r (-a)` is nonempty exactly
   when `gammaSet N r a` is.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_of_eq_mul`: a residue pair modulo `N = M * K`
   lifts to a coprime pair exactly when its reductions modulo `M` and modulo `K` both do.
@@ -110,8 +111,8 @@ theorem nonempty_gammaSet_smul_iff (c : ZMod N) (a : Fin 2 → ZMod N) :
   exact ⟨hc, (isCoprime_mul_unit_left hc (a 0) (a 1)).mp h⟩
 
 -- Not `@[simp]`: Mathlib's simp lemma `nonempty_subtype` simplifies
--- `Nonempty ↑(gammaSet N r (-a))` to `∃ x, x ∈ gammaSet N r (-a)` first, so tagging this
--- theorem fails the `simpNF` linter.
+-- `Nonempty ↑(gammaSet N r (-a))` to `∃ x, x ∈ gammaSet N r (-a)` first; the simp normal form is
+-- `exists_mem_gammaSet_neg_iff` below.
 /-- The residues of integer pairs of a given gcd are closed under negation. -/
 theorem nonempty_gammaSet_neg_iff {r : ℕ} (a : Fin 2 → ZMod N) :
     Nonempty (gammaSet N r (-a)) ↔ Nonempty (gammaSet N r a) := by
@@ -121,6 +122,13 @@ theorem nonempty_gammaSet_neg_iff {r : ℕ} (a : Fin 2 → ZMod N) :
   refine ⟨⟨-x, ?_, by simpa using hx2⟩⟩
   ext i
   simpa using congrArg Neg.neg (congrFun hx1 i)
+
+/-- Some integer pair of gcd `r` reduces to `-a` exactly when some such pair reduces to `a`: the
+simp normal form of `nonempty_gammaSet_neg_iff`. -/
+@[simp]
+theorem exists_mem_gammaSet_neg_iff {r : ℕ} (a : Fin 2 → ZMod N) :
+    (∃ x, x ∈ gammaSet N r (-a)) ↔ ∃ x, x ∈ gammaSet N r a := by
+  simpa only [nonempty_subtype] using nonempty_gammaSet_neg_iff a
 
 /-- A residue pair modulo `N = M * K` lifts to a coprime integer pair exactly when its reductions
 modulo `M` and modulo `K` both do. -/
