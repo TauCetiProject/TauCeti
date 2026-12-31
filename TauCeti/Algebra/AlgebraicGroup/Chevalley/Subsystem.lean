@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Subsystem
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.PositiveSubsystem
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Order
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Root-set subgroups of a Chevalley datum
@@ -33,7 +35,8 @@ of that list consists of the ordered products of one root element per root
 An additive degree positive on the chosen roots makes either realization nilpotent.
 This uses the ordered-weight-basis construction and
 `isNilpotent_kostantSubsystemSubgroup_of_isPositive`; the two signs specialize it using
-opposite height degrees.
+opposite height degrees. Together with the torus, which normalizes it, the point subgroup then
+generates a solvable group (`isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos`).
 -/
 
 public section
@@ -460,6 +463,20 @@ theorem isNilpotent_subsystemPoints_of_degree_pos
     (A : Type v) [CommRing A] : Group.IsNilpotent (D.subsystemPoints S A) := by
   let := D.isNilpotent_subsystemSubgroup_of_degree_pos degree hS A
   exact Group.nilpotent_of_mulEquiv (D.subsystemSubgroupMulEquivPoints S A)
+
+/-- **The torus and the root subgroups of a set of roots of positive degree generate a solvable
+group**, over every commutative ring: the root subgroups generate a nilpotent group, normalized by
+the commutative torus. -/
+theorem isSolvable_subsystemPoints_sup_range_torusPoints_of_degree_pos
+    {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    (degree : (Fin t.rank → ℤ) →+ G) {S : Set (Fin t.numRoots)}
+    (hS : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
+    (A : Type v) [CommRing A] :
+    Group.IsSolvable (D.subsystemPoints S A ⊔ (D.torusPoints A).range : Subgroup (D.points A)) := by
+  have := D.isNilpotent_subsystemPoints_of_degree_pos degree hS A
+  rw [sup_comm]
+  exact Subgroup.isSolvable_sup_of_le_normalizer _ _
+    (D.range_torusPoints_le_normalizer_subsystemPoints S A)
 
 /-- Change of value ring, restricted to a fixed root-set point subgroup. -/
 noncomputable def mapSubsystemPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B]
