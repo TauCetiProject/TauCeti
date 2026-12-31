@@ -6,25 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
-public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
 # Finite-length modules
 
-An object property holding on zero and simple modules and closed under short exact extensions
-holds on every finite-length module. This packages composition-series induction in `ModuleCat`.
+To prove an object property of a finite-length module, remove one simple quotient at a time.
+In particular, an extension-closed property that holds on zero and simple modules holds on every
+finite-length module.
 
 The finite-length modules form the object property `ModuleCat.isFiniteLength R`, closed under
-subobjects (hence retracts and isomorphisms), extensions and finite products.
-Over a left Artinian ring it is
+subobjects (hence retracts and isomorphisms) and finite products. Over a left Artinian ring it is
 the property of being finitely generated (`ModuleCat.isFiniteLength_eq_isFG`). For an algebra `B`
 over a commutative ring `R`, the `B`-modules of finite length over `R` are the inverse image of
 `ModuleCat.isFiniteLength R` under restriction of scalars
@@ -87,14 +88,16 @@ instance : (isFiniteLength.{u} R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
     IsFiniteLength.of_subsingleton⟩
 
-instance : (isFiniteLength.{u} R).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp h₁
-    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp h₃
-    have he := hS.exact.moduleCat_range_eq_ker
-    exact isFiniteLength_iff_isNoetherian_isArtinian.mpr
-      ⟨isNoetherian_of_range_eq_ker S.f.hom S.g.hom he,
-        isArtinian_of_range_eq_ker S.f.hom S.g.hom he⟩
+instance : (isFiniteLength.{u} R).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN ↦ by
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 hM
+    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 hN
+    let e := (ModuleCat.biprodIsoProd M N).toLinearEquiv.symm
+    exact isFiniteLength_iff_isNoetherian_isArtinian.2
+      ⟨isNoetherian_of_linearEquiv e, isArtinian_of_linearEquiv e⟩
+
+instance : (isFiniteLength.{u} R).IsClosedUnderFiniteProducts :=
+  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 open TauCeti in
 /-- Over a left Artinian ring, a module is finitely generated exactly when it has finite length. -/

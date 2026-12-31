@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Support
-import TauCeti.Logic.Relation
 
 /-!
 # The essential order on fixed strata
@@ -125,27 +124,5 @@ theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
   (rfl)
 
 end Bounds
-
-private theorem lower_iff_supportedOn [LE I] [LT I] (ι : ∀ i, D.L i ⟶ E i) (s : Set I) :
-    (∀ i ∉ s, ∀ j ∈ s, ¬((∃ f : D.P i ⟶ standardQuotient D.P j, f ≠ 0) ∨
-      ∃ f : D.P i ⟶ properCostandard ι j, f ≠ 0)) ↔
-    ∀ j ∈ s, D.supportedOn s (standardQuotient D.P j) ∧
-      D.supportedOn s (properCostandard ι j) := by
-  simp only [not_or, not_exists, ne_eq, not_not, D.supportedOn_iff]
-  exact ⟨fun h j hj ↦ ⟨fun i hi ↦ (h i hi j hj).1, fun i hi ↦ (h i hi j hj).2⟩,
-    fun h i hi j hj ↦ ⟨(h j hj).1 i hi, (h j hj).2 i hi⟩⟩
-
-/-- A relation on labels gives the essential relation after projection and closure
-if its lower sets are precisely the sets supporting their standards and proper
-costandards. -/
-theorem stratumEssentialLE_eq_of_supportedOn [LE I] [LT I] (ι : ∀ i, D.L i ⟶ E i)
-    (ρ : I → Λ) {q : I → I → Prop}
-    (h : ∀ s : Set I, (∀ j ∈ s, D.supportedOn s (standardQuotient D.P j) ∧
-      D.supportedOn s (properCostandard ι j)) ↔ ∀ i ∉ s, ∀ j ∈ s, ¬q i j) :
-    stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map q ρ ρ) := by
-  unfold stratumEssentialLE
-  exact le_antisymm
-    (reflTransGen_map_le_of_lower ρ fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mpr)
-    (reflTransGen_map_le_of_lower ρ fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mp)
 
 end TauCeti.StratifiedAlgebras

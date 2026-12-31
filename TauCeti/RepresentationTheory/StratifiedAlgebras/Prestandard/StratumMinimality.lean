@@ -5,91 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Ext.HomExtStep
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.StandardCut
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.ProperCut
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
 import TauCeti.Algebra.Module.ProjectiveCover.HomDetection
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
-# The essential order from Hom and first extensions
+# Comparing prestandard stratifications on fixed strata
 
-An edge of the essential order records an occurrence of a simple in a standard
-or a proper costandard. Project the edges to the fixed strata before taking
-reflexive transitive closure. For prestandard stratifications with essential
-injective envelopes of the simples, nonzero maps and first extensions between
-standards generate this relation. If standards and proper costandards have finite
-length, the reversed arrows between proper costandards also generate it.
+The essential relation of a preorder is contained in any order on the strata
+that admits a prestandard stratification with the same labelled standards
+and a monotone map to the strata. The proof tests the competing projective
+flags against the original proper costandards.
 
-To compare two preorders, only the competing one needs to be prestandardly
-stratified. If the labelled standards agree, test its projective flags against
-the original proper costandards. If the labelled proper costandards agree,
-test the original standards against the competing proper costandards, using
-first-extension vanishing to recover support. Only this second comparison
-needs a length hypothesis, on the original standards.
-
-The proof compares lower sets. Since the inverse image of a set of strata is
-a set of labels, the comparison works for any map of labels. Taking that map
-to be the identity recovers the result for individual labels.
-
-## References
-
-* J. Külshammer, [Towards bound quivers for exact categories](https://arxiv.org/abs/2312.13205),
-  Lemma 43 (Mazorchuk's description in the quasihereditary case).
+If the original standards have finite length, agreement of the labelled proper
+costandards also suffices. In this case first-extension vanishing lets us test
+the support of each original standard by maps to the competing proper costandards.
+Neither argument requires the original preorder to give a prestandard stratification.
 -/
 
 public section
 
-open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits Relation
+open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.StratifiedAlgebras
 
-universe t u v w w'
+universe u v w w'
 
 variable {I : Type w} {Λ : Type w'}
-
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
-  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
-
-variable [∀ i, Injective (E i)]
-
-section Preorder
-
-variable [Preorder I] [HasExt.{t} (ModuleCat.{v} R)]
-
-/-- For a prestandard stratification, nonzero maps and first extensions between
-standards generate the essential relation on strata. This extends Mazorchuk's
-quasihereditary criterion (Külshammer, Lemma 43). -/
-theorem IsPrestandardlyStratified.stratumEssentialLE_eq_reflTransGen_homExtStep_standardQuotient
-    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i)) (ρ : I → Λ) :
-    stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map (fun i j ↦
-      homExtStep.{t} (standardQuotient D.P i) (standardQuotient D.P j)) ρ ρ) := by
-  refine stratumEssentialLE_eq_of_supportedOn ι ρ fun s ↦ ?_
-  simp only [not_homExtStep_iff]
-  exact h.supportedOn_iff_standardQuotient_vanishing hι s
-
-variable [∀ i, IsNoetherian R (standardQuotient D.P i)]
-  [∀ i, IsArtinian R (standardQuotient D.P i)]
-  [∀ i, IsNoetherian R (properCostandard ι i)]
-  [∀ i, IsArtinian R (properCostandard ι i)]
-
-/-- The dual criterion with fixed strata uses proper costandards and reverses the arrows. -/
-theorem IsPrestandardlyStratified.stratumEssentialLE_eq_reflTransGen_homExtStep_properCostandard
-    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i)) (ρ : I → Λ) :
-    stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map (fun i j ↦
-      homExtStep.{t} (properCostandard ι j) (properCostandard ι i)) ρ ρ) := by
-  refine stratumEssentialLE_eq_of_supportedOn ι ρ fun s ↦ ?_
-  simp only [not_homExtStep_iff]
-  exact h.supportedOn_iff_properCostandard_vanishing hι s fun _ _ ↦
-    ⟨isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩,
-      isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩⟩
-
-end Preorder
-
-section Minimality
-
+  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
 variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- If the labelled standards agree, the competing prestandard stratification
@@ -148,7 +95,5 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
   · intro k hk _ i hi
     exact hs.ext_simple_properCostandard_eq_zero_of_supportedOn hι
       (fun h ↦ hi (le_trans h hk)) (hΔ k)
-
-end Minimality
 
 end TauCeti.StratifiedAlgebras
