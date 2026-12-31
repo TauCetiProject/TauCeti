@@ -76,14 +76,6 @@ section Integrability
 variable [MeasurableSpace (unitaryGroup ε)] [BorelSpace (unitaryGroup ε)]
   (μ : Measure (unitaryGroup ε)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
 
-omit [DecidableEq ι] in
-/-- The threshold `2 dim_ℝ M_n(ℂ) < N` of `Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le`
-for a natural number `N`, in terms of `n = |ι|`. -/
-private theorem two_mul_finrank_lt {N : ℕ} (hN : 4 * Fintype.card ι ^ 2 < N) :
-    (2 * Module.finrank ℝ (Matrix ι ι ℂ) : ℝ) < (N : ℝ) := by
-  rw [Matrix.finrank_real_matrix_complex]
-  exact_mod_cast (by omega : 2 * (2 * Fintype.card ι ^ 2) < N)
-
 /-- **Weighted integrability of Flensted-Jensen's function.** For a left-invariant measure `μ` on
 `U(ε)` finite on compact sets, a parameter `l = 2λ` of gap `h`, and `C : ℕ` with `4 |ι|² + C < h`,
 the function `g ↦ c_λ(g) * ‖g‖ ^ C` is integrable on `U(ε)`. -/
@@ -95,7 +87,7 @@ theorem _root_.MeasureTheory.Measure.integrable_flenstedJensen_mul_norm_pow
     (A := (h - C : ℕ)) (K := 2 ^ h)
     ((continuous_flenstedJensen ε l).mul ((Complex.continuous_ofReal.comp
       unitaryGroupOf.continuous_val.norm).pow C)).aestronglyMeasurable
-    (two_mul_finrank_lt (by omega)) (.of_forall fun g ↦ ?_)
+    (two_mul_finrank_real_matrix_complex_lt (by omega)) (.of_forall fun g ↦ ?_)
   rw [Real.rpow_natCast, norm_mul, norm_pow, Complex.norm_real, norm_norm, mul_assoc, ← pow_add,
     Nat.add_sub_cancel' (by omega)]
   exact norm_flenstedJensen_mul_norm_pow_le hg le_rfl g
@@ -110,7 +102,7 @@ theorem _root_.MeasureTheory.Measure.memLp_flenstedJensen
   refine unitaryGroupOf.integrable_of_norm_mul_rpow_le μ signMatrix_mem_unitary
     (A := (h * 2 : ℕ)) (K := (2 ^ h) ^ 2)
     ((continuous_flenstedJensen ε l).norm.pow 2).aestronglyMeasurable
-    (two_mul_finrank_lt (by omega)) (.of_forall fun g ↦ ?_)
+    (two_mul_finrank_real_matrix_complex_lt (by omega)) (.of_forall fun g ↦ ?_)
   rw [Real.rpow_natCast, norm_pow, norm_norm, pow_mul, ← mul_pow]
   exact pow_le_pow_left₀ (by positivity) (norm_flenstedJensen_mul_norm_pow_le hg le_rfl g) 2
 
