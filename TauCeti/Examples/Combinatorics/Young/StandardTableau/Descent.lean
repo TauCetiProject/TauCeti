@@ -172,14 +172,11 @@ private theorem sum_pow_majorIndex_mul_two_rows {n k : ℕ} {ν : n.Partition}
   have hcol (j : ℕ) : (YoungDiagram.ofPartition ν).colLen j =
       (([2, k] : Multiset ℕ).filter (j < ·)).card := by
     rw [YoungDiagram.colLen_ofPartition, ← Multiset.sort_eq ν.parts (· ≥ ·), hν]
-  have hcells : (YoungDiagram.ofPartition ν).cells =
-      ({0} : Finset ℕ) ×ˢ range 2 ∪ {1} ×ˢ range k := by
-    ext ⟨i, j⟩
-    rw [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, hrow]
-    rcases i with _ | _ | i <;> simp
+  have hrows : (YoungDiagram.ofPartition ν).colLen 0 ≤ 2 := by
+    rw [YoungDiagram.colLen_zero_ofPartition, ← Multiset.length_sort (r := (· ≥ ·)), hν]
+    simp
   have hsum : ∑ c ∈ (YoungDiagram.ofPartition ν).cells, c.1 = k := by
-    rw [hcells]
-    rcases hk with rfl | rfl <;> decide
+    simp [YoungDiagram.sum_cells_fst_eq_sum_range _ hrows, sum_range_succ, hrow]
   have hhook : ∏ c ∈ (YoungDiagram.ofPartition ν).cells,
       qInteger q ((YoungDiagram.ofPartition ν).hookLength c) =
         qInteger q 3 * qInteger q k * qFactorial q k := by
@@ -187,9 +184,10 @@ private theorem sum_pow_majorIndex_mul_two_rows {n k : ℕ} {ν : n.Partition}
         [2, k].getD i 0 - j - 1 + (([2, k].filter (j < ·)).length - i - 1) + 1 := by
       rw [YoungDiagram.hookLength_def, YoungDiagram.armLength_def, YoungDiagram.legLength_def,
         hrow, hcol, Multiset.filter_coe, Multiset.coe_card]
-    rw [hcells, prod_union (by simp [disjoint_left]), prod_product, prod_product]
+    rw [YoungDiagram.prod_cells_eq_prod_range _ hrows]
     rcases hk with rfl | rfl <;>
-      simp [hh, prod_range_succ, qFactorial_eq_prod_range_qInteger, qInteger_eq_sum q 1, mul_comm]
+      simp [hh, hrow, prod_range_succ, qFactorial_eq_prod_range_qInteger, qInteger_eq_sum q 1,
+        mul_comm]
   rw [← hhook, YoungDiagram.sum_pow_majorIndex_mul_prod_hookLength, hsum,
     YoungDiagram.card_ofPartition]
 

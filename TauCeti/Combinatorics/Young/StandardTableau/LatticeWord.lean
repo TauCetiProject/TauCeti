@@ -25,9 +25,7 @@ among the first `k` letters is the length of row `i` in the diagram of the cells
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
 the final letter specifies the corner occupied by the largest label. The labels of a tableau are the
-positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`), and its
-descents are the ascents of the row word
-(`TauCeti.StandardYoungTableau.mem_descents_iff_getElem_rowWord`).
+positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`).
 
 Being a lattice word is decidable, so the standard tableaux of a concrete shape can be listed by
 filtering the rearrangements of one word (`TauCeti.StandardYoungTableau.image_rowWord_univ`), and
@@ -66,12 +64,6 @@ theorem length_rowWord (T : StandardYoungTableau μ) : T.rowWord.length = μ.car
 theorem getElem_rowWord (T : StandardYoungTableau μ) (k : ℕ) (hk : k < T.rowWord.length) :
     T.rowWord[k] = rowIndex T.toTableau ⟨k, by simpa using hk⟩ := by
   simp [rowWord]
-
-/-- **The descents of a tableau are the ascents of its row word**: `i` is a descent exactly when the
-letter at the position `i + 1` is greater than the letter at the position `i`. -/
-theorem mem_descents_iff_getElem_rowWord {T : StandardYoungTableau μ} {i : ℕ} :
-    i ∈ T.descents ↔ ∃ h : i + 1 < T.rowWord.length, T.rowWord[i] < T.rowWord[i + 1] := by
-  simp
 
 /-- The label of the cell `(i, j)` is the position of the `j`-th letter `i` in the row word,
 counting both positions and occurrences from `0`. -/

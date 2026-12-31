@@ -11,9 +11,9 @@ public import TauCeti.Combinatorics.Enumerative.Composition
 # Recognizing descent compositions
 
 The composition `Composition.ofDescentSet n D` of `n` with a given set `D` of descent positions is
-recognized by its interior boundaries (`Composition.ofDescentSet_eq_iff`). No descents give the
-composition `(n)` (`Composition.ofDescentSet_empty`), and all the descents `0, …, n - 2` give
-`(1, …, 1)` (`Composition.ofDescentSet_range`).
+recognized by its interior boundaries (`Composition.ofDescentSet_eq_iff`). For `0 < n`, no descents
+give the composition `(n)` (`Composition.ofDescentSet_empty`). For every `n`, all the descents
+`0, …, n - 2` give `(1, …, 1)` (`Composition.ofDescentSet_range`).
 
 ## References
 
