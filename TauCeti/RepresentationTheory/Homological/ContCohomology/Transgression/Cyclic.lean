@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DiscreteTransgression
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
 

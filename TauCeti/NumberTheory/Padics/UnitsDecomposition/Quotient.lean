@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.Topology.Algebra.Group.Torsion
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # The p-adic units modulo torsion

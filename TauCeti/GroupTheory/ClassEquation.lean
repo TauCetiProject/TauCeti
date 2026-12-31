@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Rat
 public import Mathlib.GroupTheory.ClassEquation
 public import TauCeti.Algebra.Group.Conj
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.Index.Basic
 
 /-!

@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.ClassEquation
 public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Basic
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Compressed class certificates in the symmetric group on three letters

@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.Data.ZMod.Count
-public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.Data.Nat.Totient.DivisorPhi
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Sums over a cyclic group of a function of the order
