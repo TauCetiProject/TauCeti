@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Substack.Subsheaf
+import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 
 /-!
 # Substacks and invariant subschemes of an atlas
@@ -41,6 +44,8 @@ inverse image ideal sheaf under `s` and `t`.
   given by a monomorphism with `Q`.
 * `TauCeti.AlgebraicGeometry.Substack.isClosed_iff_exists_subschemeι`: closed substacks of the stack
   of a scheme and ideal sheaves.
+* `TauCeti.AlgebraicGeometry.Substack.isClosed_iff_forall_exists_le_ker`: closed substacks of any
+  stack as closed conditions on families over affine schemes.
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_subschemeι`: inverse images of closed substacks.
 
 The schemes `R` exist if `a` is representable by algebraic spaces, by
@@ -197,6 +202,69 @@ theorem isLocallyClosed_iff_exists_subobject {Z : Substack (ofScheme S)} :
     exact hj
   · rintro ⟨P, hP, rfl⟩
     exact (isLocallyClosed_ofMono_iff _).2 hP
+
+/-- For a morphism `y` from the stack of a scheme `T` to `X`, the pullback along `r : T' ⟶ T` of the
+object `y (𝟙 T)` belongs to `Z` if and only if `r` belongs to the inverse image of `Z`. -/
+private lemma prop_map_app_id_iff {X : StackInGroupoids.{u}} (Z : Substack X) {T T' : Scheme.{u}}
+    (y : (ofScheme T).Hom X) (r : T' ⟶ T) :
+    Z.prop _ ((X.toSchPseudofunctor.map r.op.toLoc).toFunctor.obj
+        ((y.app (.mk (op T))).toFunctor.obj ((ofScheme.objEquiv T T).symm (𝟙 T)))) ↔
+      (Z.comap y).prop _ ((ofScheme.objEquiv T T').symm r) := by
+  rw [comap_prop_iff, (Z.prop _).prop_iff_of_iso (y.naturalityObjIso r.op.toLoc _).symm]
+  refine iff_of_eq (congrArg (fun M ↦ Z.prop _ ((y.app _).toFunctor.obj M)) ?_)
+  rw [Equiv.eq_symm_apply, ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply,
+    Category.comp_id]
+
+/-- **Closed substacks as closed conditions on families.** A substack `Z` of `X` is closed if and
+only if, for every object `x` of `X` over an affine scheme `T`, there is a closed subscheme of `T`
+through which a morphism `T' ⟶ T` factors exactly when the pullback of `x` to `T'` belongs to
+`Z`. -/
+theorem isClosed_iff_forall_exists_le_ker {X : StackInGroupoids.{u}} {Z : Substack X} :
+    Z.IsClosed ↔ ∀ ⦃T : Scheme.{u}⦄ [IsAffine T] (x : X.toSchPseudofunctor.obj (.mk (op T))),
+      ∃ K : T.IdealSheafData, ∀ ⦃T' : Scheme.{u}⦄ (r : T' ⟶ T),
+        Z.prop _ ((X.toSchPseudofunctor.map r.op.toLoc).toFunctor.obj x) ↔ K ≤ r.ker := by
+  refine ⟨fun hZ T _ x ↦ ?_, fun H ↦ ?_⟩
+  · obtain ⟨K, hK⟩ := isClosed_iff_exists_subschemeι.1 (hZ.comap ((yonedaEquiv T X).inverse.obj x))
+    refine ⟨K, fun T' r ↦ ?_⟩
+    rw [← Equiv.apply_symm_apply (ofScheme.objEquiv T T') r, ← ofMono_subschemeι_prop_iff, hK,
+      Equiv.apply_symm_apply, ← prop_map_app_id_iff]
+    rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, yonedaEquiv_inverse]
+    -- By `Pseudofunctor.yonedaEvaluation_obj`, which holds by definition, the source of the counit
+    -- is the value at `𝟙 T` of the morphism given by `x`, which is the object in the goal.
+    exact (Z.prop _).prop_iff_of_iso ((X.toSchPseudofunctor.map r.op.toLoc).toFunctor.mapIso
+      ((Pseudofunctor.yonedaCounitIso.{u + 1} X.toSchPseudofunctor T).app x).symm)
+  · -- It suffices that the inverse image of `Z` along every morphism `y` from a scheme is closed.
+    rw [isClosed_iff, StackInGroupoids.Hom.isClosedImmersion_iff_representableProperty,
+      representableProperty_iff_forall_fst]
+    intro T y
+    suffices h : (Z.comap y).IsClosed by
+      rw [← range_twoFiberProduct_fst] at h
+      -- The projection `Stack.twoFiberProduct.fst` is a morphism from the stack
+      -- `StackInGroupoids.twoFiberProduct y Z.ι` by definition of the latter.
+      exact (StackInGroupoids.Hom.isClosedImmersion_iff_representableProperty _).1
+        ((isClosed_range_iff (Y := StackInGroupoids.twoFiberProduct y Z.ι) _ _).1 h)
+    rw [isClosed_iff_exists_subschemeι]
+    let x := (y.app (.mk (op T))).toFunctor.obj ((ofScheme.objEquiv T T).symm (𝟙 T))
+    let P ⦃T' : Scheme.{u}⦄ (g : T' ⟶ T) : Prop :=
+      Z.prop _ ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x)
+    have hP ⦃T' : Scheme.{u}⦄ (g : T' ⟶ T) :
+        P g ↔ ∀ U : T.affineOpens, P ((g ⁻¹ᵁ U.val).ι ≫ g) := by
+      refine ⟨fun hg U ↦ (Z.prop_map_comp_iff g _ x).mpr (Z.map_obj hg _), fun hg ↦ ?_⟩
+      refine Z.isLocal.prop_of_covering (Scheme.ofArrows_opens_mem_fppfTopology
+        (fun U : T.affineOpens ↦ g ⁻¹ᵁ U.val) ?_) fun V a ha ↦ ?_
+      · rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
+      · obtain ⟨_, b, _, ⟨U⟩, rfl⟩ := ha
+        exact (Z.prop_map_comp_iff _ b _).mpr
+          (Z.map_obj ((Z.prop_map_comp_iff g _ x).mp (hg U)) b.op.toLoc)
+    obtain ⟨K, hK⟩ := Scheme.IdealSheafData.exists_forall_iff_le_ker_of_iSup_eq_top
+      (iSup_affineOpens_eq_top T) hP fun U ↦ by
+        have : IsAffine U.val := U.property
+        obtain ⟨K, hK⟩ := H ((X.toSchPseudofunctor.map U.val.ι.op.toLoc).toFunctor.obj x)
+        exact ⟨K, fun T' r ↦ (Z.prop_map_comp_iff U.val.ι r x).trans (hK r)⟩
+    refine ⟨K, Substack.ext fun T' M ↦ ?_⟩
+    refine (ofMono_subschemeι_prop_iff.trans
+      ((hK _).symm.trans (prop_map_app_id_iff Z y _))).trans ?_
+    rw [Equiv.symm_apply_apply]
 
 end Scheme
 

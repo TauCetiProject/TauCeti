@@ -23,6 +23,8 @@ feature is membership in the essential images of the components of `η`.
   through a full subpseudofunctor containing its values.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essImageObjectProperty`: the essential images of the
   components of a strong transformation.
+* `CategoryTheory.Pseudofunctor.ObjectProperty.inverseImage`: the inverse image of a property of
+  objects under a strong transformation.
 -/
 
 public section
@@ -113,5 +115,36 @@ instance isClosedUnderIsomorphisms_essImageObjectProperty :
     (η.app X).toFunctor.essImage.IsClosedUnderIsomorphisms
 
 end StrongTrans
+
+/-! ### Inverse images along a strong transformation -/
+
+namespace ObjectProperty
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : Pseudofunctor B Cat.{v', u'}}
+
+/-- The *inverse image* of a property `P` of the objects of the values of `G` under a strong
+transformation `η : F ⟶ G`: an object has it if its image under `η` has `P`. -/
+def inverseImage (P : G.ObjectProperty) (η : StrongTrans F G) : F.ObjectProperty where
+  prop X := (P.prop X).inverseImage (η.app X).toFunctor
+
+variable (P : G.ObjectProperty) (η : StrongTrans F G)
+
+/-- An object has the inverse image of `P` if and only if its image has `P`. -/
+@[simp]
+lemma inverseImage_prop_iff {X : B} (x : F.obj X) :
+    (P.inverseImage η).prop X x ↔ P.prop X ((η.app X).toFunctor.obj x) := Iff.rfl
+
+instance isClosedUnderIsomorphisms_inverseImage [P.IsClosedUnderIsomorphisms] :
+    (P.inverseImage η).IsClosedUnderIsomorphisms where
+  isClosedUnderIsomorphisms X := inferInstanceAs
+    ((P.prop X).inverseImage (η.app X).toFunctor).IsClosedUnderIsomorphisms
+
+instance isClosedUnderMapObj_inverseImage [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderMapObj] :
+    (P.inverseImage η).IsClosedUnderMapObj where
+  map_obj {_ Y x} hx f := (P.inverseImage_prop_iff η _).mpr <|
+    (P.prop Y).prop_of_iso (η.naturalityObjIso f x).symm
+      (P.map_obj ((P.inverseImage_prop_iff η x).mp hx) f)
+
+end ObjectProperty
 
 end CategoryTheory.Pseudofunctor
