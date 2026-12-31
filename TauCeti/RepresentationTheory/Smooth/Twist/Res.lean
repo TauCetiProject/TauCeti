@@ -97,8 +97,10 @@ isomorphism is the identity of `A`. -/
 noncomputable def _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso {A : Type u} [CommRing A]
     {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (φ : H →ₜ* G) :
     (resFunctor A φ).obj hχ.smoothRep ≅ (hχ.comp φ.continuous).smoothRep :=
-  mkIso (LinearEquiv.refl A A) fun h ↦
-    DFunLike.congr_fun (Representation.ofLinearCharacter_comp χ (φ : H →* G)) h
+  mkIso (LinearEquiv.refl A A) fun h ↦ LinearMap.ext fun x ↦
+    -- Both sides are the value at `x` of the action of `φ h`.
+    (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ hχ.smoothRep h) x).trans <|
+      LinearMap.congr_fun (DFunLike.congr_fun (ofLinearCharacter_comp χ (φ : H →* G)) h) x
 
 /-- The isomorphism `resSmoothRepIso` is the identity of `A`. -/
 theorem _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso_hom_hom_hom_apply {A : Type u}

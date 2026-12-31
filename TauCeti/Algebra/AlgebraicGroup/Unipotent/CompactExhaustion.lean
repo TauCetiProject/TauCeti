@@ -22,7 +22,7 @@ which `p` is a unit, and let `U` be a unipotent group of finite type over `F`. T
 union of an increasing sequence of compact subgroups of pro-order invertible in `A`
 (`TauCeti.HasUnitProOrder`). For the proof, `U` is a closed subgroup of a group of upper
 unitriangular matrices, for which this is
-`TauCeti.exists_monotone_compactSpace_of_forall_mem_upperUnitriangularGroup`.
+`TauCeti.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_forall_mem_upperUnitriangularGroup`.
 
 No hypothesis of smoothness or connectedness is needed, and `F` may have positive characteristic.
 
@@ -82,7 +82,8 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
       rfl
     rw [UpperUnitriangularGroup.mem_iff, h]
     exact hb.map x.ofConv
-  exact exists_monotone_compactSpace_of_forall_mem_upperUnitriangularGroup hf hfu hp
+  exact exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_forall_mem_upperUnitriangularGroup
+    hf hfu hp
 
 /-- **The rational points of a unipotent closed subgroup form an increasing union of compact
 subgroups.** Let `I` cut out a unipotent closed subgroup of finite type of an affine group `Spec H`

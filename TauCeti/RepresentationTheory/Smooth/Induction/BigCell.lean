@@ -157,14 +157,20 @@ section CellSection
 variable (h : P.IsBigCell N w)
 include h
 
+omit [IsTopologicalGroup G] h in
+/-- A vector `f` of `Ind_P^G X` with `f 1 = 0` vanishes on `P`. -/
+private theorem apply_eq_zero_of_mem [SeparatelyContinuousMul G]
+    {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hf : f.val.val 1 = 0) {g : G} (hg : g ∈ P) :
+    f.val.val g = 0 := by
+  simpa [hf] using indFunctor_obj_apply_mul.{u, v, w'} X f ⟨g, hg⟩ 1
+
 omit [IsTopologicalGroup G] in
 /-- A vector `f` of `Ind_P^G X` is determined by `f 1` and by the values `f (w * n)`. -/
 theorem indFunctor_obj_ext_of_isBigCell [SeparatelyContinuousMul G]
     {f f' : ((indFunctor.{u, v, w'} A P).obj X).obj}
     (h₁ : f.val.val 1 = f'.val.val 1) (hw : ∀ n ∈ N, f.val.val (w * n) = f'.val.val (w * n)) :
     f = f' := by
-  have hcov (f : ((indFunctor.{u, v, w'} A P).obj X).obj) (p : P) (g : G) :
-      f.val.val (p * g) = X.obj.ρ p (f.val.val g) := f.val.property p g
+  have hcov := indFunctor_obj_apply_mul.{u, v, w'} X
   refine indFunctor_obj_ext fun g ↦ ?_
   by_cases hg : g ∈ P
   · rw [← mul_one g, hcov f ⟨g, hg⟩, hcov f' ⟨g, hg⟩, h₁]
@@ -180,8 +186,7 @@ private theorem isCompact_setOf_apply_ne_zero
   · ext n
     exact coindSupport_mk_inv_mem_iff.symm
   · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective q
-    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq <| by
-      simpa [hf] using f.val.property ⟨g, hgP⟩ 1
+    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq (apply_eq_zero_of_mem hf hgP)
     obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hgP
     exact ⟨n, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
 
@@ -309,8 +314,8 @@ theorem relNorm_cellSection (hUV : U ≤ V) (hVN : V ≤ N) (hVo : IsOpen (V.sub
   · -- Only the coset of `n⁻¹` contributes.
     have hmem (q : V ⧸ U.subgroupOf V) :
         n * (q.out : V) ∈ U ↔ ((⟨n, hnV⟩⁻¹ : V) : V ⧸ U.subgroupOf V) = q := by
-      conv_rhs => rw [← QuotientGroup.out_eq' q, QuotientGroup.eq, inv_inv]
-      rfl
+      conv_rhs => rw [← QuotientGroup.out_eq' q, QuotientGroup.eq, inv_inv,
+        Subgroup.mem_subgroupOf, Subgroup.coe_mul]
     rw [cellSection_apply_of_mem h _ _ _ _ hnV, Finset.sum_eq_single _
       (fun q _ hq ↦ cellSection_apply_of_notMem h _ _ _ _ (N.mul_mem hn (hVN q.out.property))
         fun hq' ↦ hq ((hmem q).1 hq').symm) (by simp)]
@@ -345,10 +350,8 @@ private theorem smoothAverage_eq_cellSection [CompactSpace U] (hU : HasUnitProOr
     refine map_smoothAverage_of_forall_apply_eq (ρ.comp U.subtype) hU (indEval P X g) fun u ↦ ?_
     rw [indEval_apply, indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val]
     exact hg u
-  have hfP {p : G} (hp : p ∈ P) : f.val.val p = 0 := by
-    simpa [hf] using f.val.property ⟨p, hp⟩ 1
   refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
-  · rw [cellSection_apply_one, key 1 fun u ↦ by rw [one_mul, hfP (h.le (hUN u.property)), hf], hf]
+  · rw [cellSection_apply_one, key 1 fun u ↦ by rw [one_mul, apply_eq_zero_of_mem hf (h.le (hUN u.property)), hf], hf]
   · by_cases hnU : n ∈ U
     · rw [cellSection_apply_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
       exact congrArg (fun k ↦ k.val.val w)

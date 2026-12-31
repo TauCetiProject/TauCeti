@@ -123,6 +123,8 @@ private theorem twist_ρ_mk_cellSection (W : SmoothRep.{max v w'} A M)
   have hres := LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply
     (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ((indFunctor.{u, v, w'} A P).obj X) (ι m))
       (cellSection h hUN ho hc (e x))
+  -- The coinvariants of the restriction agree with those in `key` only after unfolding
+  -- `resFunctor`, so the equations are composed as terms and not by `rw`.
   exact (twist_obj_jacquetFunctor_obj_ρ_apply_mk _ ι _ m _).trans <| (congrArg _
     ((congrArg mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] hres).trans
       (mk_subgroupOf_ρ_cellSection h hUN ho hc hU ι hP hq hmod ha α hα m (e x)))).trans <|
@@ -154,6 +156,9 @@ noncomputable def twistedBigCellHom :
         exact congrArg (mk[((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj.ρ, P, N] ∘ₗ
           cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc) h₁ }
   naturality W W' g := hom_ext_apply fun x ↦ by
+    -- Cell sections are natural (`h₁`), twists and restrictions keep the linear map of `g` (`h₂` and
+    -- `h₃`), and the Jacquet functor acts on representatives (`h₄`). The types in these equations
+    -- agree only after unfolding the functors, so they are composed as terms and not by `rw`.
     let V := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W
     let V' := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W'
     have h₁ := indFunctor_map_cellSection h hUN ho hc ((twist δ hδ).map ((resFunctor A φ).map g)) x
@@ -317,6 +322,9 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
       (one_mul_modulusChar_eq ι hP hq hmod α hinv) hN hδN hK hNK hKo hKc hKA W)
   refine ShortComplex.isoMk (twistOneIso.app ((resFunctor A α).obj W)) (Iso.refl _) (Iso.refl _)
     ?_ ?_
+  -- `simp` unfolds the twisted objects before it can cancel `twistOneIso`, so the two squares are
+  -- proved by the category laws: `normalizedBigCellHom` is `𝟙 ≫ twistOneIso.inv ≫ twistedBigCellHom`,
+  -- and the two counits agree by `normalizedJacquetAdjunction_def`.
   · exact ((Iso.hom_inv_id_app_assoc twistOneIso _ _).symm.trans
       (congrArg (_ ≫ ·) (Category.id_comp _).symm)).symm.trans (Category.comp_id _).symm
   · exact (Category.id_comp _).trans ((congrArg (·.counit.app W)

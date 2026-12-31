@@ -142,6 +142,11 @@ theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :
     ((((indFunctor A H).obj X).obj.ρ g) f).val.val x = f.val.val (x * g) := (rfl)
 
+/-- The vectors of `Ind_H^G σ` are equivariant for left multiplication by `H`. -/
+theorem indFunctor_obj_apply_mul (X : SmoothRep.{max v w} A H) (f : ((indFunctor A H).obj X).obj)
+    (h : H) (g : G) : f.val.val (h * g) = X.obj.ρ h (f.val.val g) :=
+  Representation.mem_coindV.1 f.val.property h g
+
 /-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
 `g` is the value of `φ (π g x)` at `1`. -/
 theorem hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one {X : SmoothRep.{max v w} A G}
