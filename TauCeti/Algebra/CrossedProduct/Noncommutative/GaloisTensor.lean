@@ -156,7 +156,7 @@ example [CommRing K] [_root_.Algebra F K] :
   have := IsGaloisGroup.commutes (G := G) (A := F) (B := L)
   let := _root_.Algebra.TensorProduct.rightMulSemiringAction (K := F) K L G
   let σ (g : G) : K ⊗[F] L ≃ₐ[K] K ⊗[F] L := MulSemiringAction.toAlgEquiv K (K ⊗[F] L) g
-  exact ⟨⟨σ, fun _ _ => 1, fun _ => rfl, fun g h d => by simp [σ, mul_smul], fun _ _ _ => by simp⟩,
+  exact ⟨⟨σ, fun _ _ => 1, rfl, fun g h d => by simp [σ, mul_smul], fun _ _ _ => by simp⟩,
     fun g x l => by simp [σ]⟩
 
 end Algebra

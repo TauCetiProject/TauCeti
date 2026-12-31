@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Barrier.Basic
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Minimizer
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Sum

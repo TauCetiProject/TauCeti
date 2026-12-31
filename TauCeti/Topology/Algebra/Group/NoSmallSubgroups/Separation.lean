@@ -13,6 +13,10 @@ public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 If an element `g` of a topological group lies in every neighbourhood of `1`, then so do all its
 powers. If the group has no small subgroups, then `g = 1`, so the group is Hausdorff
 (`TauCeti.HasNoSmallSubgroups.t2Space`).
+
+A continuous homomorphism from a topological group to a group with no small subgroups has closed
+kernel (`ContinuousMonoidHom.isClosed_ker_of_hasNoSmallSubgroups`). The operations of the target
+need not be continuous.
 -/
 
 public section
@@ -34,3 +38,22 @@ theorem HasNoSmallSubgroups.t2Space {G : Type*} [Group G] [TopologicalSpace G]
     h _ ((continuous_zpow n).continuousAt.preimage_mem_nhds (by simpa using hU))
 
 end TauCeti
+
+/-- A continuous homomorphism from a topological group to a group with no small subgroups has closed
+kernel. The operations of the target need not be continuous. -/
+@[to_additive /-- A continuous homomorphism from an additive topological group to an additive group
+with no small additive subgroups has closed kernel. -/]
+theorem ContinuousMonoidHom.isClosed_ker_of_hasNoSmallSubgroups {G G' : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [Group G'] [TopologicalSpace G'] (f : G →ₜ* G')
+    (hG' : TauCeti.HasNoSmallSubgroups G') : IsClosed (f.ker : Set G) := by
+  obtain ⟨U, hU, hbot⟩ := TauCeti.hasNoSmallSubgroups_iff.1 hG'
+  have hmap : f.ker.topologicalClosure.map (f : G →* G') = ⊥ := by
+    refine hbot _ ?_
+    rintro _ ⟨x, hx, rfl⟩
+    have hN : (fun y ↦ y⁻¹ * x) ⁻¹' (f ⁻¹' U) ∈ 𝓝 x :=
+      (continuous_inv.mul_const x).continuousAt.preimage_mem_nhds
+        (by simpa using f.continuous.continuousAt.preimage_mem_nhds (by simpa using hU))
+    obtain ⟨y, hy, hyker⟩ := mem_closure_iff_nhds.1 hx _ hN
+    have hy1 : f y = 1 := (f : G →* G').mem_ker.1 hyker
+    simpa [hy1] using hy
+  exact isClosed_of_closure_subset ((Subgroup.map_eq_bot_iff _).1 hmap)

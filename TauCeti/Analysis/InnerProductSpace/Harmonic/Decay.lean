@@ -125,6 +125,8 @@ variables.
   `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le_of_mem_ball`: the interior gradient
   estimate `‖Du(y)‖ ≤ 2ⁿ n M / ρ`, at the centre of `ball y (2 ρ)` and at the points of
   `ball x (R - 2 ρ)` for `u` bounded by `M` on `ball x R`.
+* `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_sub_le`: the same estimate at the centre
+  when `‖u - c‖ ≤ M` on the ball, for a constant `c`.
 * `InnerProductSpace.HarmonicOnNhd.apply_eq_apply_of_bounded` and
   `InnerProductSpace.HarmonicOnNhd.exists_const_forall_eq_of_bounded`: **Liouville's theorem** in
   every dimension, a bounded harmonic function on `E` with values in any real normed space is
@@ -452,6 +454,17 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le {x : E}
     (hu.lipschitzOnWith_ball_of_norm_le hM)
   rw [Real.coe_toNNReal _ (by positivity)] at h
   exact h.trans_eq (by ring)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The interior gradient estimate in terms of the distance to a constant: if the harmonic function
+`u` satisfies `‖u - c‖ ≤ M` on `ball x (2 * ρ)`, then `‖Du(x)‖ ≤ 2ⁿ n M / ρ`. For `c = u x` this
+bounds the derivative by the oscillation of `u`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_sub_le {x : E} {ρ M : ℝ}
+    {c : F} (hu : HarmonicOnNhd u (ball x (2 * ρ)))
+    (hM : ∀ y ∈ ball x (2 * ρ), ‖u y - c‖ ≤ M) (hρ : 0 < ρ) :
+    ‖fderiv ℝ u x‖ ≤ 2 ^ finrank ℝ E * finrank ℝ E / ρ * M := by
+  have h := (hu.sub (harmonicOnNhd_const c)).norm_fderiv_le_of_norm_le hM hρ
+  rwa [show fderiv ℝ (u - fun _ ↦ c) x = fderiv ℝ u x from fderiv_sub_const c] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The gradient bound away from the centre: a harmonic function bounded by `M` on `ball x R` has

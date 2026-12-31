@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -104,6 +104,15 @@ theorem measurable_wVec {W : H → Ω → ℝ} {h : ι → H} (hW : ∀ i, Measu
     Measurable (wVec W h) :=
   (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 hW)
 
+/-- A linear function of the vector `(W (k i))ᵢ` is almost surely a value of `W`:
+`⟪u, (W (k i))ᵢ⟫ = W (∑ᵢ uᵢ kᵢ)`. -/
+theorem IsLinearRandomField.inner_wVec_ae_eq [AddCommGroup H] [Module ℝ H] [Fintype ι]
+    {W : H → Ω → ℝ} (hW : IsLinearRandomField W P) (k : ι → H)
+    (u : EuclideanSpace ℝ ι) :
+    (fun ω ↦ ⟪u, wVec W k ω⟫) =ᵐ[P] W (∑ i, u i • k i) := by
+  filter_upwards [hW.apply_sum_smul Finset.univ u k] with ω hω
+  simp [hω, PiLp.inner_apply, mul_comm]
+
 section Gradient
 
 variable [AddCommMonoid H] [Module ℝ H] [Fintype ι] [DecidableEq ι]
@@ -192,6 +201,11 @@ variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 /-- The vector `(W h₁, …, W hₙ)` of an isonormal process is measurable. -/
 theorem measurable_wVec (hW : IsIsonormal W P) (h : ι → H) : Measurable (wVec W h) :=
   TauCeti.measurable_wVec fun i ↦ hW.measurable (h i)
+
+/-- Along a finite orthonormal family `k`, the vector `(W (k i))ᵢ` has the standard Gaussian law. -/
+theorem hasLaw_wVec [Fintype ι] (hW : IsIsonormal W P) {k : ι → H} (hk : Orthonormal ℝ k) :
+    HasLaw (wVec W k) (stdGaussian (EuclideanSpace ℝ ι)) P :=
+  Probability.measurePreserving_toLp_pi_gaussianReal.fun_comp_hasLaw (hW.hasLaw_pi hk)
 
 /-- Every finite vector `(W h₁, …, W hₙ)` of an isonormal process has Gaussian law. -/
 theorem hasGaussianLaw_wVec [Finite ι] (hW : IsIsonormal W P) (h : ι → H) :

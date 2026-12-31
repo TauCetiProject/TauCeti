@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Kernel.Disintegration.Basic
 public import TauCeti.MeasureTheory.Measure.Prod
 
@@ -36,6 +37,9 @@ no `σ`-mass to begin with (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_e
   `MeasureTheory.Measure.countableCondKernel_apply_of_ne_zero` and
   `MeasureTheory.Measure.countableCondKernel_apply_of_eq_zero` — the defining formula and its two
   branches, made explicit;
+* `MeasureTheory.Measure.countableCondKernel_map_prodMk_of_ne_zero` — for the joint law of two
+  measurable maps `f` and `g` under `μ`, the kernel at `y` is the law of `g` conditionally on
+  `f = y`, provided `μ (f ⁻¹' {y}) ≠ 0`;
 * `MeasureTheory.Measure.compProd_countableCondKernel` — **the disintegration**,
   `σ.fst ⊗ₘ σ.countableCondKernel = σ` for σ-finite `σ.fst`, registered as a
   `MeasureTheory.Measure.IsCondKernel` instance;
@@ -113,6 +117,19 @@ quantity read off `σ`; see the private uniqueness regression below. -/
     countableCondKernel σ y s = (σ.fst {y})⁻¹ * σ ({y} ×ˢ s) := by
   rw [countableCondKernel_apply, ite_eq_right hy, (measurableEmbedding_prodMk_left y).comap_apply,
     _root_.smul_apply, Set.singleton_prod, smul_eq_mul]
+
+/-- For the joint law of `f` and `g` under `μ`, the conditional kernel at an atom `y` of positive
+mass is the law of `g` under `μ` conditioned on `f = y`. -/
+theorem countableCondKernel_map_prodMk_of_ne_zero {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f : X → Y} {g : X → Z} (hf : Measurable f) (hg : Measurable g) {y : Y}
+    (hy : μ (f ⁻¹' {y}) ≠ 0) :
+    countableCondKernel (μ.map fun x ↦ (f x, g x)) y = (μ[|f ⁻¹' {y}]).map g := by
+  have hfst : (μ.map fun x ↦ (f x, g x)).fst {y} = μ (f ⁻¹' {y}) := by
+    rw [fst_map_prodMk hf hg, map_apply hf (measurableSet_singleton y)]
+  ext s hs
+  rw [countableCondKernel_apply_of_ne_zero (hfst ▸ hy), hfst,
+    map_apply (hf.prodMk hg) ((measurableSet_singleton y).prod hs), Set.mk_preimage_prod,
+    map_apply hg hs, cond_apply (hf (measurableSet_singleton y))]
 
 /-- `countableCondKernel σ` is a Markov kernel as soon as `σ.fst` is σ-finite, i.e. (on the
 countable space `Y`) as soon as every atom of `σ.fst` has finite mass. -/

@@ -25,10 +25,16 @@ The exponent hypotheses are expressed by a Hölder conjugate pair, allowing `p =
 For bounded data the transform is moreover continuous on the whole plane
 (`TauCeti.continuous_cauchyTransform_of_norm_le`), since moving the pole moves the reciprocal
 kernel continuously in `L¹` on the support disc. On supercritical data supported in discs the
-transform is subtractive (`TauCeti.cauchyTransform_sub_of_memLp`) and continuous
+transform is subtractive (`TauCeti.cauchyTransform_sub_of_memLp`), commutes with continuous
+complex-linear maps of the coefficients
+(`ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp`), and is continuous
 (`TauCeti.continuous_cauchyTransform_of_memLp`): cutting off the large values of the data leaves
 bounded data, and changes the transform uniformly on each disc by at most the pointwise bound
-applied to the `Lᵖ` norm of the removed part.
+applied to the `Lᵖ` norm of the removed part. The transform also depends continuously on such data:
+if data supported in one disc converge in `Lᵖ`, then their transforms converge at every point
+(`TauCeti.tendsto_cauchyTransform_of_tendsto_eLpNorm_sub`). Each of these four results has a form
+taking the exponent condition as `2 < p` instead of a Hölder conjugate pair, with the suffix
+`_of_two_lt`.
 
 The normalization is `T f = π⁻¹ ∫ (w - z)⁻¹ • f z`, inverting
 `bar∂ = (∂ₛ + i ∂ₜ)/2`.
@@ -123,6 +129,31 @@ theorem cauchyTransform_sub_of_memLp [p.HolderConjugate q] (hq : q < 2) {g : ℂ
   simp only [cauchyTransform_apply, Pi.sub_apply, smul_sub]
   rw [integral_sub (integrable_sub_inv_smul_of_memLp hq hf hfs w)
     (integrable_sub_inv_smul_of_memLp hq hg hgs w), smul_sub]
+
+/-- The Cauchy transform of supercritical data supported in a closed disc commutes with continuous
+complex-linear maps of the coefficients, at every point. -/
+theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp [p.HolderConjugate q]
+    (hq : q < 2) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace F]
+    [CompleteSpace G] (L : F →L[ℂ] G) (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r)
+    (w : ℂ) : cauchyTransform (fun z ↦ L (f z)) w = L (cauchyTransform f w) :=
+  L.cauchyTransform_comp_comm (integrable_sub_inv_smul_of_memLp hq hf hs w)
+
+/-- If supercritical data supported in one closed disc converge in `Lᵖ`, then their Cauchy
+transforms converge at every point. -/
+theorem tendsto_cauchyTransform_of_tendsto_eLpNorm_sub [p.HolderConjugate q] (hq : q < 2)
+    {ι : Type*} {l : Filter ι} {g : ι → ℂ → F} (hg : ∀ i, MemLp (g i) p volume)
+    (hf : MemLp f p volume) (hgs : ∀ i, support (g i) ⊆ closedBall c r)
+    (hfs : support f ⊆ closedBall c r)
+    (hlim : Tendsto (fun i ↦ eLpNorm (g i - f) p volume) l (𝓝 0)) (w : ℂ) :
+    Tendsto (fun i ↦ cauchyTransform (g i) w) l (𝓝 (cauchyTransform f w)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).const_mul
+    (Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (r + dist w c)) q volume).toReal)
+  rw [ENNReal.toReal_zero, mul_zero] at hlim
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) hlim
+  rw [← Pi.sub_apply, ← cauchyTransform_sub_of_memLp hq (hg i) (hgs i) hf hfs]
+  exact norm_cauchyTransform_le hq ((hg i).sub hf)
+    ((support_sub _ _).trans (union_subset (hgs i) hfs)) (mem_closedBall.2 le_rfl)
 
 /-- The difference of two values of the Cauchy transform of data supported in a closed disc is
 the integral over the disc of the difference of the two reciprocal kernels against the data. -/
@@ -226,5 +257,56 @@ theorem continuous_cauchyTransform_of_memLp [p.HolderConjugate q] (hq : q < 2)
     _ < ε := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
         nlinarith
+
+/-! ### Exponents above two
+
+The forms below take the exponent condition as `2 < p`, with the conjugate exponent
+`ENNReal.conjExponent p`. -/
+
+section TwoLt
+
+/-- The Cauchy transform is subtractive on `Lᵖ` data supported in closed discs, for `p > 2`. -/
+theorem cauchyTransform_sub_of_memLp_of_two_lt (hp : 2 < p) {g : ℂ → F} {c' : ℂ} {r' : ℝ}
+    (hf : MemLp f p volume) (hfs : support f ⊆ closedBall c r) (hg : MemLp g p volume)
+    (hgs : support g ⊆ closedBall c' r') :
+    cauchyTransform (f - g) = cauchyTransform f - cauchyTransform g :=
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  cauchyTransform_sub_of_memLp (q := ENNReal.conjExponent p) (ENNReal.HolderConjugate.lt_two hp)
+    hf hfs hg hgs
+
+/-- The Cauchy transform of `Lᵖ` data supported in a closed disc, for `p > 2`, commutes with
+continuous complex-linear maps of the coefficients, at every point. -/
+theorem _root_.ContinuousLinearMap.cauchyTransform_comp_comm_of_memLp_of_two_lt (hp : 2 < p)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace F] [CompleteSpace G]
+    (L : F →L[ℂ] G) (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w : ℂ) :
+    cauchyTransform (fun z ↦ L (f z)) w = L (cauchyTransform f w) :=
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  L.cauchyTransform_comp_comm_of_memLp (q := ENNReal.conjExponent p)
+    (ENNReal.HolderConjugate.lt_two hp) hf hs w
+
+/-- If `Lᵖ` data supported in one closed disc, for `p > 2`, converge in `Lᵖ`, then their Cauchy
+transforms converge at every point. -/
+theorem tendsto_cauchyTransform_of_tendsto_eLpNorm_sub_of_two_lt (hp : 2 < p) {ι : Type*}
+    {l : Filter ι} {g : ι → ℂ → F} (hg : ∀ i, MemLp (g i) p volume) (hf : MemLp f p volume)
+    (hgs : ∀ i, support (g i) ⊆ closedBall c r) (hfs : support f ⊆ closedBall c r)
+    (hlim : Tendsto (fun i ↦ eLpNorm (g i - f) p volume) l (𝓝 0)) (w : ℂ) :
+    Tendsto (fun i ↦ cauchyTransform (g i) w) l (𝓝 (cauchyTransform f w)) :=
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  tendsto_cauchyTransform_of_tendsto_eLpNorm_sub (q := ENNReal.conjExponent p)
+    (ENNReal.HolderConjugate.lt_two hp) hg hf hgs hfs hlim w
+
+/-- The Cauchy transform of `Lᵖ` data supported in a closed disc, for `p > 2`, is continuous on
+the whole plane. -/
+theorem continuous_cauchyTransform_of_memLp_of_two_lt (hp : 2 < p) (hf : MemLp f p volume)
+    (hs : support f ⊆ closedBall c r) : Continuous (cauchyTransform f) :=
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  continuous_cauchyTransform_of_memLp (q := ENNReal.conjExponent p)
+    (ENNReal.HolderConjugate.lt_two hp) hf hs
+
+end TwoLt
 
 end TauCeti

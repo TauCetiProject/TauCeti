@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Bounds
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.DegenerateDirections

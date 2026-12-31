@@ -50,6 +50,8 @@ the group that preserves the piece.
   the same when every `exp (t ξ)` normalizes `S`.
 * `TauCeti.fundamentalIntertwiningMap`: at a point `x` fixed by a subgroup `K`, the evaluation
   `ξ ↦ ξ_M(x)` as an intertwining map from the adjoint action of `K` to its action on `T_x M`.
+* `TauCeti.eval_fundamental_adjointRepresentation`: its elementwise form for the stabilizer of `x`,
+  `(Ad_k ξ)_M(x) = dk_x (ξ_M(x))`.
 * `TauCeti.map_eval_inf_fixedTangentSubspace_eq`: for a compact subgroup `K` fixing `x` and an
   `Ad(K)`-invariant subspace `𝔞`, `𝔞 · x ∩ (T_x M)^K = (𝔞 ∩ 𝔤^K) · x`.
 * `TauCeti.orbitTangent_inf_fixedTangentSubspace_eq`: the case `𝔞 = 𝔤`,
@@ -133,6 +135,21 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
 
 variable [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] [FiniteDimensional ℝ E] [CompleteSpace E']
   [IsManifold I' ∞ M]
+
+omit [FiniteDimensional ℝ E] in
+/-- **The orbit map intertwines the adjoint and tangent representations.** For `k` in the
+stabilizer of `x`, the evaluation `ξ ↦ ξ_M(x)` sends `Ad_k ξ` to `dk_x (ξ_M(x))`. This is the
+elementwise form of `TauCeti.fundamentalIntertwiningMap` for the stabilizer itself. -/
+theorem eval_fundamental_adjointRepresentation [CompleteSpace E] {x : M}
+    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
+    (k : MulAction.stabilizer G x) (ξ : GroupLieAlgebra I G) :
+    (InfinitesimalAction.fundamental I G I' M).eval x
+        ((Lie.adjointRepresentation ℝ I G).comp (MulAction.stabilizer G x).subtype k ξ) =
+      ((tangentRepresentation hd).toRepresentation : Representation ℝ _ _) k
+        ((InfinitesimalAction.fundamental I G I' M).eval x ξ) := by
+  simp only [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+    MonoidHom.comp_apply, Subgroup.coe_subtype, Lie.adjointRepresentation_apply]
+  exact (tangentRepresentation_fundamentalVectorField hd k ξ).symm
 
 omit [FiniteDimensional ℝ E] in
 variable (I) in
