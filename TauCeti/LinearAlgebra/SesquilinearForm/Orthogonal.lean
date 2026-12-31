@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -47,6 +48,8 @@ complement of `S`.
 * `Submodule.orthogonalBilin_comap_eq_map_orthogonalBilin`: for adjoint maps and two double
   orthogonal identities, the orthogonal complement of a preimage is the image of the orthogonal
   complement.
+* `Submodule.commute_projection_orthogonalBilin`: the orthogonal projection to a submodule that is
+  stable under an operator and its adjoint commutes with the operator.
 * `Submodule.quotientPairing`: the induced pairing between `M ⧸ S` and the orthogonal complement
   of `S`.
 * `Submodule.injective_quotientPairing`, `Submodule.injective_flip_quotientPairing`: criteria for
@@ -192,6 +195,19 @@ theorem orthogonalBilin_comap_eq_map_orthogonalBilin (h : ∀ x z, C (π x) z = 
     (G.comap π).orthogonalBilin B = (G.orthogonalBilin C).map ι := by
   rw [← hι, orthogonalBilin_map_eq_comap_orthogonalBilin (B := C.flip) (C := B.flip)
     fun z x ↦ (h x z).symm, hG]
+
+/-- Let `T'` be adjoint to `T` for the form `B`, and let the submodule `X` be complemented by its
+orthogonal for `B`. If `T` and `T'` preserve `X`, the orthogonal projection to `X` commutes with
+`T`. -/
+theorem commute_projection_orthogonalBilin {R R₁ M P : Type*} [CommRing R] [CommRing R₁]
+    [AddCommGroup M] [Module R₁ M] [AddCommGroup P] [Module R P] {I₁ I₂ : R₁ →+* R}
+    {B : M →ₛₗ[I₁] M →ₛₗ[I₂] P} {X : Submodule R₁ M} (hX : IsCompl X (X.orthogonalBilin B))
+    {T T' : Module.End R₁ M} (h : ∀ v w, B (T' v) w = B v (T w)) (hT : ∀ x ∈ X, T x ∈ X)
+    (hT' : ∀ x ∈ X, T' x ∈ X) : Commute (X.projection _ hX) T := by
+  rw [LinearMap.IsIdempotentElem.commute_iff (isIdempotentElem_projection _), range_projection,
+    ker_projection, Module.End.mem_invtSubmodule, Module.End.mem_invtSubmodule]
+  exact ⟨hT, fun y hy ↦ mem_orthogonalBilin.2 fun x hx ↦
+    (h x y).symm.trans (mem_orthogonalBilin.1 hy _ (hT' x hx))⟩
 
 end Adjoint
 

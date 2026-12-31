@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.FixedType
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Semisimple
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -89,9 +90,9 @@ variable [Monoid K] {Ad : Representation ℂ K (ℂ ⊗[ℝ] 𝔤₀)} [IsLieAct
 skew operators. -/
 structure IsInvariantSesqForm (A : CommutingAction M G) (P : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) : Prop where
   /-- The form is invariant under `K`. -/
-  gkModule : Representation.IsInvariantSesqForm M.ρ P
+  gkModule_ρ : Representation.IsInvariantSesqForm M.ρ P
   /-- The form is invariant under the additional action. -/
-  action : Representation.IsInvariantSesqForm A.ρ P
+  action_ρ : Representation.IsInvariantSesqForm A.ρ P
   /-- The real Lie algebra acts by skew operators. -/
   apply_one_tmul_lie (x : 𝔤₀) (v w : V) :
     P ⁅(1 : ℂ) ⊗ₜ[ℝ] x, v⁆ w = -P v ⁅(1 : ℂ) ⊗ₜ[ℝ] x, w⁆
@@ -103,9 +104,9 @@ theorem comp_compl₂ (h : A.IsInvariantSesqForm P) (q : N.Hom M)
     (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap) :
     B.IsInvariantSesqForm
       ((P.comp q.toLieModuleHom.toLinearMap).compl₂ q.toLieModuleHom.toLinearMap) where
-  gkModule := h.gkModule.comp_compl₂
+  gkModule_ρ := h.gkModule_ρ.comp_compl₂
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ q.map_ρ)
-  action := h.action.comp_compl₂
+  action_ρ := h.action_ρ.comp_compl₂
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ hq.isIntertwining)
   apply_one_tmul_lie x v w := by simp [h.apply_one_tmul_lie]
 
@@ -170,7 +171,7 @@ def orthogonal (h : A.IsInvariantSesqForm P) (U : GKSubmodule M) : GKSubmodule M
         rw [← neg_eq_zero, ← h.apply_tmulConj_lie]
         exact Submodule.mem_orthogonalBilin.1 hv _ (U.toLieSubmodule.lie_mem hu) }
   apply_mem a v hv := Submodule.mem_orthogonalBilin.2 fun u hu ↦ by
-    rw [← inv_inv a, ← h.gkModule.apply_left]
+    rw [← inv_inv a, ← h.gkModule_ρ.apply_left]
     exact Submodule.mem_orthogonalBilin.1 hv _ (U.apply_mem _ hu)
 
 @[simp]
@@ -186,7 +187,7 @@ variable [Group G] {A : CommutingAction M G} {B : CommutingAction N G}
 theorem isStable_orthogonal (h : A.IsInvariantSesqForm P) {U : GKSubmodule M}
     (hU : A.IsStable U) : A.IsStable (h.orthogonal U) :=
   A.isStable_iff.2 fun g _ hv ↦ mem_orthogonal.2 fun u hu ↦ by
-    rw [← inv_inv g, ← h.action.apply_left]
+    rw [← inv_inv g, ← h.action_ρ.apply_left]
     exact mem_orthogonal.1 hv _ (A.isStable_iff.1 hU _ hu)
 
 variable [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth]
@@ -231,14 +232,14 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   -- The projection `π` to `X` commutes with `K`, `J` and the centre, so it preserves `F`.
   have hX := IsPosDef.isCompl_orthogonalBilin P X
   let π := X.projection _ hX
-  have hπK (a : K) : Commute π (M.ρ a) := commute_projection_orthogonalBilin hX
-    (fun v w ↦ by rw [h.gkModule.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
-  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := commute_projection_orthogonalBilin hX
-    (fun v w ↦ by rw [h.action.apply_left, inv_inv]) (hXJ g g.property)
+  have hπK (a : K) : Commute π (M.ρ a) := Submodule.commute_projection_orthogonalBilin hX
+    (fun v w ↦ by rw [h.gkModule_ρ.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
+  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := Submodule.commute_projection_orthogonalBilin hX
+    (fun v w ↦ by rw [h.action_ρ.apply_left, inv_inv]) (hXJ g g.property)
     (hXJ _ (J.toSubgroup.inv_mem g.property))
   have hπZ (z : Z) : Commute π (centralAction ℂ 𝔤 V z) := by
     obtain ⟨z', hz'⟩ := h.exists_apply_centralAction z
-    exact commute_projection_orthogonalBilin hX hz' (hXZ z) (hXZ z')
+    exact Submodule.commute_projection_orthogonalBilin hX hz' (hXZ z) (hXZ z')
   rintro _ ⟨f, hf, rfl⟩
   let e : IntertwiningMap M.ρ M.ρ := ⟨π, fun a ↦ (hπK a).eq⟩
   have he (w : V) : e w = π w := congrFun (IntertwiningMap.coe_mk ..) w

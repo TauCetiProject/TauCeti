@@ -22,19 +22,21 @@ codimension in `Z`. This file takes that property as a predicate on `A` and dedu
 irreducible module `B` occurs in `A` with finite multiplicity if it has a nonzero vector of compact
 open level whose `K`-orbit is killed by an ideal of finite codimension in `Z`.
 
-Indeed, a joint intertwiner from an irreducible `B` to `A` is determined by its value at one nonzero vector
-`w`. If `w` is fixed by a compact open subgroup and its `K`-orbit is killed by an ideal of finite
-codimension in `Z`, then so is its image, and the finiteness of the fixed types bounds the dimension
-of the space of such maps. This step holds for every topological group `G`.
+Indeed, a joint intertwiner from an irreducible `B` to `A` is determined by its value at one nonzero
+vector `w`. If `w` is fixed by a compact open subgroup and its `K`-orbit is killed by an ideal of
+finite codimension in `Z`, then so is its image, and the finiteness of the fixed types bounds the
+dimension of the space of such maps. This step holds for every topological group `G`.
 
 Such a vector exists in two cases, for `G` nonarchimedean and locally compact, as the finite adelic
-group is: if `B` is admissible and `K` commutes with `Z`, since `Z` then acts on `B` through a
-finite-dimensional quotient, and if `A` is smooth and all its vectors are finite under `Z`. The
-condition on `G` is used because a vector with an open stabilizer is then fixed by a compact open
-subgroup, so a nonzero smooth action has nonzero vectors at some compact open level. Without such
-subgroups the conditions at compact open levels are empty. If `A` itself is admissible, no ideal of
-`Z` is needed, for the same `G`: each `K`-type has finite multiplicity at each compact open level.
-No assumption that the field is algebraically closed is used.
+group is. The first is that `B` is admissible and `K` commutes with `Z`, since `Z` then acts on `B`
+through a finite-dimensional quotient. The second is that `B` embeds in `A`, where `A` is smooth and
+all its vectors are finite under `Z`, since `B` then has the same properties; if `B` does not embed
+in `A`, its multiplicity is zero. The condition on `G` is used because a vector with an open
+stabilizer is then fixed by a compact open subgroup, so a nonzero smooth action has nonzero vectors
+at some compact open level. Without such subgroups the conditions at compact open levels are empty.
+If `A` itself is admissible, no ideal of `Z` is needed, for the same `G`: each `K`-type has finite
+multiplicity at each compact open level. No assumption that the field is algebraically closed is
+used.
 
 ## Main definitions
 
