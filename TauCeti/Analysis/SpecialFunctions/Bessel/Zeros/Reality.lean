@@ -14,6 +14,16 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 /-!
 # Reality of the zeros of `J_ν` for real `ν ≥ -1`
 
+## Main results
+
+* `Complex.im_eq_zero_of_besselJ_eq_zero` shows that all zeros of `J_ν` are real for `ν ≥ -1`.
+  At the endpoint we use `J_{-1} = -J_1`.
+* `TauCeti.besselJNormalized_ofReal_eq_zero_iff` identifies the zeros of `𝔧_ν` for `ν > -1`
+  as `±j_{ν,k}` for `k ≥ 1`. Their simplicity follows from
+  `TauCeti.deriv_besselJNormalized_ne_zero_of_eq_zero` in `Zeros/Basic.lean`.
+
+## Proof of reality
+
 For `ν > -1`, if `z` is a zero that is neither real nor imaginary, then `z² ≠ (conj z)²`, and the
 orthogonality relation at the two zeros `z` and `conj z` gives `∫₀¹ t |J_ν(zt)|² dt = 0`. This is
 impossible, since `J_ν` has finitely many zeros in a disc. On the imaginary axis the series of
@@ -46,7 +56,7 @@ theorem im_eq_zero_of_besselJ_eq_zero {ν : ℝ} (hν : -1 ≤ ν) {z : ℂ} (h 
   have hz0 : z ≠ 0 := fun h0 ↦ him (by rw [h0, zero_im])
   rcases eq_or_ne z.re 0 with hre | hre
   · have hzI : z = z.im * I := by simpa [hre] using (re_add_im z).symm
-    refine besselJNormalized_ofReal_mul_I_ne_zero hν z.im ?_
+    refine TauCeti.besselJNormalized_ofReal_mul_I_ne_zero hν z.im ?_
     rw [← hzI, TauCeti.besselJNormalized_eq_mul_besselJ _ hz0, h, mul_zero]
   -- `J_ν(z t)` and `J_ν(conj z t)` are conjugate, so orthogonality at `z` and `conj z` applies.
   have hconj {t : ℝ} (ht : 0 < t) : besselJ ν (conj z * t) = conj (besselJ ν (z * t)) := by
@@ -77,21 +87,6 @@ theorem im_eq_zero_of_besselJ_eq_zero {ν : ℝ} (hν : -1 ≤ ν) {z : ℂ} (h 
 end Complex
 
 namespace TauCeti
-
-/-- The zeros of `𝔧_ν` are simple, for every complex `ν` that is not a negative integer. -/
-theorem deriv_besselJNormalized_ne_zero_of_eq_zero {ν z : ℂ} (hν : Gamma (ν + 1) ≠ 0)
-    (h : besselJNormalized ν z = 0) : deriv (besselJNormalized ν) z ≠ 0 := by
-  have hz : z ≠ 0 := by
-    rintro rfl
-    exact one_ne_zero ((besselJNormalized_zero_right hν).symm.trans h)
-  have hν1 : ν + 1 ≠ 0 := fun h0 ↦ hν (by rw [h0, Gamma_zero])
-  have hν2 : Gamma (ν + 1 + 1) ≠ 0 := by
-    rw [Gamma_add_one _ hν1]
-    exact mul_ne_zero hν1 hν
-  have hJ := besselJ_add_one_ne_zero_of_eq_zero hz ((besselJNormalized_eq_zero_iff hν hz).1 h)
-  rw [deriv_besselJNormalized]
-  exact mul_ne_zero (neg_ne_zero.2 (div_ne_zero hz (mul_ne_zero two_ne_zero hν1)))
-    ((besselJNormalized_eq_zero_iff hν2 hz).not.2 hJ)
 
 /-- For real `ν > -1` the zeros of `𝔧_ν` are the points `±j_{ν,k}`, `k ≥ 1`. -/
 theorem besselJNormalized_ofReal_eq_zero_iff {ν : ℝ} (hν : -1 < ν) {z : ℂ} :

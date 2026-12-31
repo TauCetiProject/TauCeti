@@ -12,7 +12,10 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.GrowthOrder
 /-!
 # Growth of the normalized Bessel function
 
-The order bound follows by composing the regularized `₀F₁` with a quadratic polynomial.
+`Complex.orderLE_besselJNormalized` bounds the order of `𝔧_ν` by one for every complex `ν`.
+This gives the growth estimate for the Hadamard product in `Bessel/Zeros/Product.lean`
+(DLMF 10.21.15). The bound follows by composing
+the regularized `₀F₁` with a quadratic polynomial.
 -/
 
 public section
