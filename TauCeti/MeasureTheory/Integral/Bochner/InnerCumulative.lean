@@ -9,8 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # The squared norm of a cumulative integral
@@ -35,9 +38,6 @@ The form used for evolution equations is the complex one: for `f ∈ H`, the cur
 Ozawa's proof of the conservation of mass for the nonlinear Schrödinger equation, applied to
 `a(s) = S(-s) F(s)` with `S` the Schrödinger group.
 
-Along the way, `MeasureTheory.Integrable.integral_inner_left` is Mathlib's `integral_inner` with the
-integrand in the first, conjugate-linear, slot of the inner product.
-
 ## References
 
 * T. Ozawa, *Remarks on proofs of conservation laws for nonlinear Schrödinger equations*,
@@ -54,14 +54,6 @@ namespace MeasureTheory
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [NormedSpace ℝ H] [CompleteSpace H] {ρ : Measure ℝ} {a : ℝ → H}
 
-/-- Integrating `⟪f(x), y⟫` over `x` gives `⟪∫ f, y⟫`: the form of `integral_inner` with the
-integrand in the first, conjugate-linear, slot. -/
-theorem Integrable.integral_inner_left {α : Type*} {mα : MeasurableSpace α} {ν : Measure α}
-    {f : α → H} (hf : Integrable f ν) (y : H) :
-    ∫ x, ⟪f x, y⟫_𝕜 ∂ν = ⟪∫ x, f x ∂ν, y⟫_𝕜 := by
-  calc ∫ x, ⟪f x, y⟫_𝕜 ∂ν = ∫ x, conj ⟪y, f x⟫_𝕜 ∂ν := by simp_rw [inner_conj_symm]
-    _ = ⟪∫ x, f x ∂ν, y⟫_𝕜 := by rw [integral_conj, integral_inner hf, inner_conj_symm]
-
 omit [CompleteSpace H] in
 /-- **The squared norm of an integral as a cumulative pairing.** For a measure `ρ` on `ℝ` without
 atoms at points and an integrable `a : ℝ → H`,
@@ -76,53 +68,39 @@ theorem Integrable.norm_integral_sq_eq_two_mul_re_integral_inner [SFinite ρ]
   by_cases hH : CompleteSpace H
   swap
   · simp [integral_of_not_completeSpace hH]
-  -- The pairing `K(s, τ) = ⟪a τ, a s⟫` is integrable on the square.
-  set K : ℝ × ℝ → 𝕜 := fun p ↦ ⟪a p.2, a p.1⟫_𝕜 with hK_def
-  have hK : Integrable K (ρ.prod ρ) := by
-    refine (ha.norm.mul_prod ha.norm).mono'
-      ((ha.aestronglyMeasurable.comp_snd).inner (ha.aestronglyMeasurable.comp_fst))
-      (ae_of_all _ fun p ↦ ?_)
-    exact (norm_inner_le_norm _ _).trans_eq (mul_comm _ _)
-  -- Over the whole square, `K` integrates to `‖∫ a‖²`.
-  have hsq : ∫ p, K p ∂(ρ.prod ρ) = ⟪∫ s, a s ∂ρ, ∫ s, a s ∂ρ⟫_𝕜 := by
-    rw [integral_prod _ hK]
-    simp_rw [hK_def, ha.integral_inner_left]
-    exact integral_inner ha _
+  -- The pairing `K(τ, s) = ⟪a τ, a s⟫` is integrable on the square, where it integrates to
+  -- `‖∫ a‖²`.
+  set K : ℝ × ℝ → 𝕜 := fun z ↦ ⟪a z.1, a z.2⟫_𝕜
+  have hK : Integrable K (ρ.prod ρ) := ha.inner_fst_snd ha
+  have hsq : ⟪∫ s, a s ∂ρ, ∫ s, a s ∂ρ⟫_𝕜 = ∫ z, K z ∂(ρ.prod ρ) :=
+    TauCeti.inner_integral_integral_eq_integral_prod ha ha
   -- Below the diagonal, it integrates to the cumulative pairing.
-  set A : Set (ℝ × ℝ) := {p | p.2 < p.1}
-  have hA : MeasurableSet A := measurableSet_lt measurable_snd measurable_fst
-  have hbelow : ∫ p in A, K p ∂(ρ.prod ρ) = ∫ s, ⟪∫ τ in Iio s, a τ ∂ρ, a s⟫_𝕜 ∂ρ := by
-    rw [← integral_indicator hA, integral_prod _ (hK.indicator hA)]
-    refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-    dsimp only
-    rw [integral_indicator_prodMk hA s, show Prod.mk s ⁻¹' A = Iio s from rfl, hK_def]
-    dsimp only
-    exact (ha.integrableOn (s := Iio s)).integral_inner_left (𝕜 := 𝕜) _
+  set A : Set (ℝ × ℝ) := {z | z.1 < z.2}
+  have hA : MeasurableSet A := measurableSet_lt measurable_fst measurable_snd
+  have hbelow : ∫ s, ⟪∫ τ in Iio s, a τ ∂ρ, a s⟫_𝕜 ∂ρ = ∫ z in A, K z ∂(ρ.prod ρ) := by
+    rw [← TauCeti.integral_setIntegral_Iio_eq_setIntegral hK.integrableOn]
+    exact integral_congr_ae (ae_of_all _ fun s ↦ (integral_inner_left ha.integrableOn _).symm)
   -- Above the diagonal, it integrates to the conjugate, since exchanging the variables
   -- conjugates `K`.
   have hswap : MeasurableEmbedding (Prod.swap : ℝ × ℝ → ℝ × ℝ) :=
     MeasurableEquiv.prodComm.measurableEmbedding
-  have habove : ∫ p in Prod.swap ⁻¹' A, K p ∂(ρ.prod ρ) = conj (∫ p in A, K p ∂(ρ.prod ρ)) := by
-    have hK' : ∀ p, K p = conj (K p.swap) := fun p ↦ (inner_conj_symm _ _).symm
-    rw [setIntegral_congr_fun (hA.preimage measurable_swap) fun p _ ↦ hK' p,
+  have habove : ∫ z in Prod.swap ⁻¹' A, K z ∂(ρ.prod ρ) = conj (∫ z in A, K z ∂(ρ.prod ρ)) := by
+    have hK' : ∀ z, K z = conj (K z.swap) := fun z ↦ (inner_conj_symm _ _).symm
+    rw [setIntegral_congr_fun (hA.preimage measurable_swap) fun z _ ↦ hK' z,
       (Measure.measurePreserving_swap (μ := ρ) (ν := ρ)).setIntegral_preimage_emb hswap
       (fun q ↦ conj (K q)), integral_conj]
   -- The diagonal is null, so the two halves fill the square.
   have hdiag : A ∪ Prod.swap ⁻¹' A =ᵐ[ρ.prod ρ] (univ : Set (ℝ × ℝ)) := by
-    rw [ae_eq_univ, Measure.measure_prod_null (hA.union (hA.preimage measurable_swap)).compl]
-    refine ae_of_all _ fun s ↦ ?_
-    have hslice : Prod.mk s ⁻¹' (A ∪ Prod.swap ⁻¹' A)ᶜ = {s} := by
-      ext τ
-      simp [A, le_antisymm_iff, and_comm]
-    change ρ (Prod.mk s ⁻¹' _) = 0
-    rw [hslice, measure_singleton]
+    refine ae_eq_univ.2 (measure_eq_zero_iff_ae_notMem.2 ?_)
+    filter_upwards [Measure.ae_fst_ne_snd_prod ρ ρ] with z hz using
+      notMem_compl_iff.2 hz.lt_or_gt
   have hdisj : Disjoint A (Prod.swap ⁻¹' A) :=
-    disjoint_left.2 fun p h₁ h₂ ↦ lt_asymm h₁ (show p.1 < p.2 from h₂)
-  have hsplit : ∫ p, K p ∂(ρ.prod ρ) =
-      ∫ p in A, K p ∂(ρ.prod ρ) + ∫ p in Prod.swap ⁻¹' A, K p ∂(ρ.prod ρ) := by
+    disjoint_left.2 fun z h₁ h₂ ↦ lt_asymm h₁ (show z.2 < z.1 from h₂)
+  have hsplit : ∫ z, K z ∂(ρ.prod ρ) =
+      ∫ z in A, K z ∂(ρ.prod ρ) + ∫ z in Prod.swap ⁻¹' A, K z ∂(ρ.prod ρ) := by
     rw [← setIntegral_union hdisj (hA.preimage measurable_swap) hK.integrableOn hK.integrableOn,
       setIntegral_congr_set hdiag, setIntegral_univ]
-  rw [@norm_sq_eq_re_inner 𝕜, ← hsq, hsplit, habove, ← hbelow, map_add, conj_re]
+  rw [@norm_sq_eq_re_inner 𝕜, hsq, hsplit, habove, hbelow, map_add, conj_re]
   ring
 
 omit [CompleteSpace H] in

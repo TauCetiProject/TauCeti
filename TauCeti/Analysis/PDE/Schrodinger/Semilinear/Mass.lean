@@ -139,19 +139,6 @@ private theorem enorm_im_inner_le {r r' : ℝ≥0∞} [r.HolderTriple r' 1]
     _ ≤ _ := add_le_add (lintegral_enorm_mul_enorm_le (ha.sub hc) hb)
         (lintegral_enorm_mul_enorm_le hc (hb.sub hd))
 
-/-- **Hölder's inequality** for the lower integral of a product of two functions with values in
-`[0, ∞]`. -/
-private theorem lintegral_mul_le_eLpNorm_mul_eLpNorm {ρ : Measure ℝ} {p q : ℝ≥0∞}
-    [p.HolderTriple q 1] {X Y : ℝ → ℝ≥0∞} (hX : AEMeasurable X ρ) (hY : AEMeasurable Y ρ) :
-    ∫⁻ s, X s * Y s ∂ρ ≤ eLpNorm X p ρ * eLpNorm Y q ρ := by
-  have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm (p := p) (q := q) (r := 1) (μ := ρ)
-    (fun x y : ℝ≥0∞ ↦ x * y) 1
-    (fun hf hg ↦ (hf.aemeasurable.mul hg.aemeasurable).aestronglyMeasurable)
-    hX.aestronglyMeasurable hY.aestronglyMeasurable (ae_of_all _ fun s ↦ by simp)
-  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun s ↦ X s * Y s)
-    (hX.mul hY).aestronglyMeasurable, one_mul] at h
-  simpa using h
-
 /-- Pointwise in time, the gauge defect of an approximate forcing `Ψ`, represented by `F`, is
 controlled by `‖R(Ψ - Φ)(s)‖_{r₁} ‖Ψ(s)‖_{r₁'} + ‖u(s)‖_{r₁} ‖(Ψ - Φ)(s)‖_{r₁'}`, where
 `u = S(·) f - i R Φ` and `R = schrodingerRetardedL p₁ r₁' I`. -/
@@ -217,6 +204,13 @@ private theorem enorm_norm_sq_sub_norm_sq_le (hE : 0 < finrank ℝ E) (hq₁ : 2
   have hY : AEMeasurable (fun s ↦ eLpNorm (u s) r₁ volume) (volume.restrict I) :=
     ((continuous_phasePropagator_apply laplacianSymbol f).sub
       ((R Φ).continuous.const_smul Complex.I)).aestronglyMeasurable.aemeasurable_eLpNorm_Lp .rfl r₁
+  -- Hölder's inequality in time.
+  have holder {X Y : ℝ → ℝ≥0∞} (hX : AEMeasurable X (volume.restrict I))
+      (hY : AEMeasurable Y (volume.restrict I)) :
+      ∫⁻ s in I, X s * Y s ≤
+        eLpNorm X q₁ (volume.restrict I) * eLpNorm Y p₁ (volume.restrict I) :=
+    lintegral_eNorm_le_eLpNorm_one.trans
+      (eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal hX.aestronglyMeasurable hY.aestronglyMeasurable)
   -- Pointwise in time, the gauge defect is controlled by the two differences.
   have hpt := ae_enorm_im_inner_le (r₁ := r₁) f hΦ hΨF
   have hid := norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_sq_of_ae_eq hE hq₁ hn₁
@@ -246,10 +240,8 @@ private theorem enorm_norm_sq_sub_norm_sq_le (hE : 0 < finrank ℝ E) (hq₁ : 2
             eLpNorm (fun s ↦ ‖Ψ s‖ₑ) p₁ (volume.restrict I) +
           eLpNorm (fun s ↦ eLpNorm (u s) r₁ volume) q₁ (volume.restrict I) *
             eLpNorm (fun s ↦ ‖(Ψ - Φ) s‖ₑ) p₁ (volume.restrict I) :=
-        add_le_add (lintegral_mul_le_eLpNorm_mul_eLpNorm hX
-            (Lp.aestronglyMeasurable Ψ).eNorm)
-          (lintegral_mul_le_eLpNorm_mul_eLpNorm hY
-            (Lp.aestronglyMeasurable (Ψ - Φ)).eNorm)
+        add_le_add (holder hX (Lp.aestronglyMeasurable Ψ).eNorm)
+          (holder hY (Lp.aestronglyMeasurable (Ψ - Φ)).eNorm)
     _ ≤ _ := by
         rw [eLpNorm_eNorm _ (Lp.aestronglyMeasurable Ψ),
           eLpNorm_eNorm _ (Lp.aestronglyMeasurable (Ψ - Φ)),
