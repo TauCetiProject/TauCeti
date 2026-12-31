@@ -58,8 +58,8 @@ One `α` serves for all functions in a space `P` that is uniformly finite under 
 single ideal of finite codimension in `Z`
 (`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_mem_integral_mul_eq`). To see this,
 one applies the theorem to a single function on `G × S`, for a discrete group `S`, whose slices are
-the slices of all functions in `P`. If such functions have a common level and are uniformly bounded
-on compact sets, they are equicontinuous
+the slices of all functions in `P`. If such functions have a common open level and are uniformly
+bounded on compact sets, they are equicontinuous
 (`TauCeti.adelicSmoothFunctions.equicontinuous_of_integral_mul_eq`).
 
 ## References

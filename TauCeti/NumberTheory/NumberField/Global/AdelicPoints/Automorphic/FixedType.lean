@@ -19,9 +19,10 @@ killed by a given ideal in the centre of the enveloping algebra and of a given t
 Every automorphic form lies in such a space, with an open level, an ideal of finite codimension and
 a finite-dimensional type.
 
-The space is finite-dimensional if `G(K_∞)` is a real reductive group with maximal compact subgroup
-`K_∞`, as witnessed by a reductive Cartan datum, and if the quotient of `G(𝔸_K)` by `G(K)` and a
-connected central subgroup `A` of `G(K_∞)` is compact. This is the case of a reductive group `G`
+For an open level, an ideal of finite codimension and a finite-dimensional type, the space is
+finite-dimensional if `G(K_∞)` is a real reductive group with maximal compact subgroup `K_∞`, as
+witnessed by a reductive Cartan datum, and if the quotient of `G(𝔸_K)` by `G(K)` and a connected
+central subgroup `A` of `G(K_∞)` is compact. This is the case of a reductive group `G`
 anisotropic modulo its centre, with `A` the split component of the centre at infinity.
 
 ## Main definitions
@@ -146,9 +147,9 @@ theorem exists_mem_automorphicFormsOfType (hf : f ∈ d.automorphicForms) :
 /-- **Finiteness of the space of automorphic forms of a fixed type, for a compact quotient.** Let
 `C` be a reductive Cartan datum on `∏_w G(K_w)` with maximal compact subgroup `K_∞`, and let `A` be
 a connected central subgroup of `∏_w G(K_w)`. If the quotient of the adelic points by the rational
-points and `A` is compact, then the automorphic forms of level `J`, killed by an ideal of finite
-codimension in the centre of the enveloping algebra, and of a given finite-dimensional type under
-`K_∞` form a finite-dimensional space. -/
+points and `A` is compact, then the automorphic forms of an open level `J`, killed by an ideal of
+finite codimension in the centre of the enveloping algebra, and of a given finite-dimensional type
+under `K_∞` form a finite-dimensional space. -/
 theorem finiteDimensional_automorphicFormsOfType_of_compactSpace [FiniteDimensional ℂ W]
     (C : Lie.ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))
     (hC : C.fixedSubgroup = d.compactSubgroupAtInfinity)

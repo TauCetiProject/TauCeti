@@ -20,9 +20,9 @@ datum, let `D` be a locally compact group and let `Γ` be a subgroup of `G × D`
 `G` and `D` are the archimedean and the finite-adelic points of a reductive group over a number
 field, and `Γ` is the group of rational points. Let `A` be a connected subgroup of the centre of
 `G`, such as the split component of the centre. This file proves Harish-Chandra's finiteness theorem
-when the quotient of `G × D` by `Γ` and `A` is compact: the automorphic forms of a given level,
+when the quotient of `G × D` by `Γ` and `A` is compact: the automorphic forms of a given open level,
 killed by a given ideal of finite codimension in the centre of the enveloping algebra and of a given
-type under `K`, form a finite-dimensional space.
+finite-dimensional type under `K`, form a finite-dimensional space.
 
 By the compactness criterion of Borel and Harish-Chandra and of Mostow and Tamagawa, the hypothesis
 is satisfied by the reductive groups that are anisotropic modulo their centre. For the other groups
@@ -31,7 +31,7 @@ compactness of the quotient, and then uses constant terms.
 
 ## Outline of the proof
 
-Let `P` be the space in question.
+Let `P` be the space in question, for an open level `J`.
 
 1. One test function `α` on `G` satisfies `f = f * α` for all `f ∈ P`
    (`exists_lieTestFunction_forall_mem_integral_mul_eq`).
@@ -52,9 +52,10 @@ The forms are not required to transform under `A` by a character, and `Γ` need 
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace`:
-  finiteness for a space of smooth functions uniformly finite under `K` and `A`.
+  finiteness for a space of smooth functions of one open level that is left invariant under `Γ`,
+  uniformly finite under `K` and `A`, and killed by an ideal of finite codimension.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace`:
-  finiteness for automorphic forms of a fixed type.
+  finiteness for automorphic forms of a fixed open level, ideal and finite-dimensional type.
 
 ## References
 
@@ -246,8 +247,8 @@ include C in
 /-- **Finiteness of the space of automorphic forms of a fixed type, for a compact quotient.** Let
 `K` be the maximal compact subgroup of the real reductive group `G`, and let `A` be a connected
 central subgroup of `G`. Suppose that the quotient of `G × D` by `Γ` and `A` is compact. Then the
-automorphic forms of level `J`, killed by an ideal of finite codimension in the centre of the
-enveloping algebra, and of a given finite-dimensional type under `K` form a finite-dimensional
+automorphic forms of an open level `J`, killed by an ideal of finite codimension in the centre of
+the enveloping algebra, and of a given finite-dimensional type under `K` form a finite-dimensional
 space. No condition on the behaviour of the forms under `A` is needed. -/
 theorem finiteDimensional_automorphicFormsOfType_of_compactSpace {Γ : Subgroup (G × D)}
     {K : Subgroup G} (hK : C.fixedSubgroup = K) {A : Subgroup G} (hA : A ≤ Subgroup.center G)
