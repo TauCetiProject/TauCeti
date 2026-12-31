@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Disk.UpperHalf
+import TauCeti.Analysis.Complex.UnitDisc.Conjugation
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 
 /-!
@@ -13,14 +14,17 @@ import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 
 A space covered by two closed unit discs glued pointwise along their lower semicircles
 is homeomorphic to the closed unit disc. The two parametrizations are given by
-`closedUnitDiscUpperHalfHomeomorph` and its complex conjugate. The real diameter of the
-resulting disc is the image of the common lower semicircle, including its endpoints.
+`TauCeti.closedUnitDiscUpperHalfHomeomorph` and its reflection by `TauCeti.closedUnitDiscConj`.
+The real diameter of the resulting disc is the image of the common lower semicircle,
+including its endpoints.
 
 ## Main declarations
 
-* `TauCeti.closedUnitDiscSemicircleGluingHomeomorph` sends the glued space to the closed unit disc.
-* `TauCeti.coe_closedUnitDiscSemicircleGluingHomeomorph_apply_left` and
-  `TauCeti.coe_closedUnitDiscSemicircleGluingHomeomorph_apply_right` give its two parametrizations.
+* `Topology.IsClosedEmbedding.closedUnitDiscSemicircleGluingHomeomorph` sends the glued space
+  to the closed unit disc.
+* `Topology.IsClosedEmbedding.coe_closedUnitDiscSemicircleGluingHomeomorph_apply_left` and
+  `Topology.IsClosedEmbedding.coe_closedUnitDiscSemicircleGluingHomeomorph_apply_right` give
+  its two parametrizations.
 
 ## References
 
@@ -33,12 +37,14 @@ public section
 
 noncomputable section
 
-open ComplexConjugate Metric Set Topology
+open ComplexConjugate Metric Set
 
-namespace TauCeti
+namespace Topology.IsClosedEmbedding
+
+open TauCeti
 
 private def upperHalfDiscEmbedding : closedBall (0 : ℂ) 1 → closedBall (0 : ℂ) 1 :=
-  inclusion inter_subset_left ∘ closedUnitDiscUpperHalfHomeomorph
+  Set.inclusion inter_subset_left ∘ closedUnitDiscUpperHalfHomeomorph
 
 private theorem coe_upperHalfDiscEmbedding_apply (z : closedBall (0 : ℂ) 1) :
     (upperHalfDiscEmbedding z : ℂ) = (closedUnitDiscUpperHalfHomeomorph z : ℂ) :=
@@ -49,15 +55,6 @@ private theorem isClosedEmbedding_upperHalfDiscEmbedding :
   (IsClosedEmbedding.inclusion inter_subset_left
     ((isClosed_closedBall.inter (isClosed_le continuous_const Complex.continuous_im)).preimage
       continuous_subtypeVal)).comp closedUnitDiscUpperHalfHomeomorph.isClosedEmbedding
-
-private def closedUnitDiscConj : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
-  Complex.conjLIE.toHomeomorph.sets (by
-    rw [LinearIsometryEquiv.coe_toHomeomorph, LinearIsometryEquiv.preimage_closedBall, map_zero])
-
-private theorem coe_closedUnitDiscConj_apply (z : closedBall (0 : ℂ) 1) :
-    (closedUnitDiscConj z : ℂ) = conj (z : ℂ) := by
-  rw [closedUnitDiscConj, Homeomorph.subtype_apply_coe, LinearIsometryEquiv.coe_toHomeomorph,
-    Complex.conjLIE_apply]
 
 private theorem range_upperHalfDiscEmbedding :
     range upperHalfDiscEmbedding = {z : closedBall (0 : ℂ) 1 | 0 ≤ (z : ℂ).im} := by
@@ -111,7 +108,7 @@ def closedUnitDiscSemicircleGluingHomeomorph : X ≃ₜ closedBall (0 : ℂ) 1 :
 /-- On the first copy, the gluing homeomorphism gives the upper half-disc parametrization. -/
 @[simp]
 theorem coe_closedUnitDiscSemicircleGluingHomeomorph_apply_left (z : closedBall (0 : ℂ) 1) :
-    (closedUnitDiscSemicircleGluingHomeomorph hi hj hcover hglue (i z) : ℂ) =
+    (hi.closedUnitDiscSemicircleGluingHomeomorph hj hcover hglue (i z) : ℂ) =
       (closedUnitDiscUpperHalfHomeomorph z : ℂ) := by
   rw [closedUnitDiscSemicircleGluingHomeomorph, Homeomorph.ofIsClosedEmbeddings_apply_left,
     coe_upperHalfDiscEmbedding_apply]
@@ -120,9 +117,9 @@ theorem coe_closedUnitDiscSemicircleGluingHomeomorph_apply_left (z : closedBall 
 parametrization. -/
 @[simp]
 theorem coe_closedUnitDiscSemicircleGluingHomeomorph_apply_right (z : closedBall (0 : ℂ) 1) :
-    (closedUnitDiscSemicircleGluingHomeomorph hi hj hcover hglue (j z) : ℂ) =
+    (hi.closedUnitDiscSemicircleGluingHomeomorph hj hcover hglue (j z) : ℂ) =
       conj (closedUnitDiscUpperHalfHomeomorph z : ℂ) := by
   rw [closedUnitDiscSemicircleGluingHomeomorph, Homeomorph.ofIsClosedEmbeddings_apply_right,
     Function.comp_apply, coe_closedUnitDiscConj_apply, coe_upperHalfDiscEmbedding_apply]
 
-end TauCeti
+end Topology.IsClosedEmbedding
