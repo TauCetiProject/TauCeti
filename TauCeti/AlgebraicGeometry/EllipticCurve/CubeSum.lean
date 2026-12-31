@@ -180,8 +180,8 @@ theorem pointClassEquiv_mk : pointClassEquiv n h ⟦P⟧ = ⟦forward n P⟧ := 
 theorem pointClassEquiv_symm_mk :
     (pointClassEquiv n h).symm ⟦P⟧ = ⟦backward n P⟧ := by
   refine (MulAction.orbitRelQuotientCongr_symm_mk _ _ _ P).trans ?_
-  change (⟦(linearEquiv n h).symm P⟧ : PointClass R) = _
-  rw [linearEquiv_symm_apply, Units.smul_def, smul_eq _ h.unit⁻¹.isUnit]
+  rw [← LinearEquiv.toEquiv_symm, LinearEquiv.coe_toEquiv]
+  rw [linearEquiv_symm_apply, Units.smul_def, Quotient.mk''_eq_mk, smul_eq _ h.unit⁻¹.isUnit]
 
 /-- The marked flex maps to the origin at infinity. -/
 @[simp] theorem pointClassEquiv_origin :
