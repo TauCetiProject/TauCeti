@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.Etale.FlatUnramified
 
 /-!
@@ -140,8 +139,8 @@ theorem mem_integralPoints_multiplicativeGroup_iff (g : WithConv (K[T;T⁻¹] �
         (Units.map (algebraMap O K : O →* K)).comp
           (multiplicativeGroupPointsMulEquiv O K).toMonoidHom :=
     MonoidHom.ext pointsMulEquiv_integralPointsHom_multiplicativeGroup
-  rw [← range_integralPointsHom, MonoidHom.range_eq_comap_range_of_comp_eq h
-    (MulEquiv.injective _) (MulEquiv.surjective _), Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
+  rw [integralPoints_eq_comap_range h (MulEquiv.injective _) (MulEquiv.surjective _),
+    Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
 
 end Model
 

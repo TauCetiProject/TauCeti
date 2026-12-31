@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Smooth affine integral models
@@ -39,6 +40,8 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
   `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
   `SmoothModel.integralPointsHom` is the homomorphism `𝒢(O) → G(K)` with this range.
+* `TauCeti.IntegralModel.SmoothModel.integralPoints_eq_comap_range`: the integral points in terms
+  of a description of `𝒢(O) → G(K)` by another homomorphism of groups.
 * `TauCeti.IntegralModel.SmoothModel.pointsIn`: the points of a model with values in a subring `B`
   of a `K`-algebra `L`, as a subgroup of `G(L)`; `SmoothModel.integralPoints_eq_pointsIn_bot` is
   the case of the image of `O` in `K`.
@@ -139,6 +142,17 @@ theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPo
     MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
   rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
     ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+
+variable {𝒢} in
+/-- Suppose that `𝒢(O) → G(K)` is described by a homomorphism `d : N →* N'`, through a surjection
+`f : 𝒢(O) →* N` and an injection `e : G(K) →* N'`. Then a point of `G(K)` is integral exactly when
+its image under `e` lies in the range of `d`. -/
+theorem integralPoints_eq_comap_range {N N' : Type*} [Group N] [Group N']
+    {f : WithConv (𝒢.coord →ₐ[O] O) →* N} {e : WithConv (H →ₐ[K] K) →* N'} {d : N →* N'}
+    (h : e.comp 𝒢.integralPointsHom = d.comp f) (he : Function.Injective e)
+    (hf : Function.Surjective f) : 𝒢.integralPoints = d.range.comap e := by
+  rw [← range_integralPointsHom, ← MonoidHom.range_comp_of_surjective d f hf, ← h,
+    MonoidHom.range_comp, Subgroup.comap_map_eq_self_of_injective he]
 
 section PointsIn
 
