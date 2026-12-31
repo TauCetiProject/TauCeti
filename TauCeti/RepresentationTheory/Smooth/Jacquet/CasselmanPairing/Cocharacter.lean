@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.ContractingLevel
+public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic
 public import TauCeti.Topology.Algebra.PointTopology.Group
@@ -34,8 +35,9 @@ uniformizer. By uniqueness the pairing is `Representation.IntertwiningMap.cassel
 `λ(ϖ)`, for every element `ϖ ≠ 0` of the maximal ideal, and the corresponding identification of the
 Jacquet module of `V^∨` with the smooth dual of that of `V` is
 `Representation.IntertwiningMap.casselmanEquiv`. Their hypotheses are supplied by
-`BialgHom.isClosed_levi`, `BialgHom.pointsHom_mem_center_levi` and
-`TauCeti.Cocharacter.hasCofinalContractingLevels_unipotent`.
+`BialgHom.isClosed_levi`, `BialgHom.pointsHom_mem_center_levi`,
+`TauCeti.Cocharacter.hasCofinalContractingLevels_unipotent` and
+`TauCeti.Cocharacter.tendsto_inv_pow_conj_nhds_one`.
 
 ## Main results
 
@@ -93,7 +95,8 @@ theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRing k]
     ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
       pr.casselmanPairing hsurj hker l.isClosed_levi.isClosedEmbedding_subtypeVal
         (l.pointsHom_mem_center_levi t₀) (hasCofinalContractingLevels_unipotent p hp hϖ ht₀)
-        pr' hker' hsurj' (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
+        (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht₀) pr' hker' hsurj'
+        (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
           (f : Dual k V) (ρ (pointsHom E l t) v) := by
   obtain ⟨K, r, hr, hKr, hKc, hK, hKU⟩ :=
     HopfAlgebra.exists_openSubgroup_eq_map_congruenceSubgroup p
@@ -105,7 +108,8 @@ theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRing k]
   rw [← hKr] at hKl
   obtain ⟨c, hc⟩ := pr.exists_forall_mem_center_casselmanPairing_apply_eq hsurj hker
     l.isClosed_levi.isClosedEmbedding_subtypeVal (l.pointsHom_mem_center_levi t₀)
-    (hasCofinalContractingLevels_unipotent p hp hϖ ht₀) pr' hker' hsurj' K hKc
+    (hasCofinalContractingLevels_unipotent p hp hϖ ht₀)
+    (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht₀) pr' hker' hsurj' K hKc
     (hK.hasUnitProOrder hp) hKl
   -- Every element of a high enough power of the maximal ideal is divisible by `ϖ ^ c`.
   have hϖ₀ : ϖ ≠ 0 := by
@@ -152,9 +156,11 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
   have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) p hp hϖm ht₀
   have ha := l.pointsHom_mem_center_levi t₀
-  exact ⟨pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj',
-    pr.nondegenerate_casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' hW,
-    pr.casselmanPairing_map_map hsurj hker hφ ha hl pr' hker' hsurj',
+  have hN' : ∀ n ∈ unipotent E l.oppositeCocharacter, _ := fun _ ↦
+    tendsto_inv_pow_conj_nhds_one hϖm ht₀
+  exact ⟨pr.casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj',
+    pr.nondegenerate_casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj' hW,
+    pr.casselmanPairing_map_map hsurj hker hφ ha hl hN' pr' hker' hsurj',
     pr.exists_forall_casselmanPairing_pointsHom_apply_eq hsurj hker pr' hsurj' hker' p hp hϖm
       ht₀⟩
 

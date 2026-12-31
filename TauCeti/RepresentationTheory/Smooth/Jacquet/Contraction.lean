@@ -187,7 +187,7 @@ theorem map_invariantsUOperator_pow_apply
 contracts `L` uniformly, let `pr` kill the vectors `n v - v` with `n ∈ N`, and let `f` be a linear
 map on `W` that is invariant under `φ⁻¹(K)`. Then eventually averaging `ρ(φ(t i)) v` over `K` does
 not change the value of `f ∘ pr`. -/
-theorem eventually_apply_uOperator_apply_eq {X ι : Type*} [AddCommGroup X] [Module A X]
+theorem eventually_apply_uOperator_apply_eq {X ι : Type*} [AddCommMonoid X] [Module A X]
     {l : Filter ι} {t : ι → M}
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K)
@@ -241,8 +241,7 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
   · rintro ⟨k, hk⟩
     have h := pr.map_invariantsUOperator_pow_apply hker.ge hK
-      (fun c hc ↦ (hdec c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2) ha
-      (fun l hl ↦ hLK (hL l hl)) k v
+      (Subgroup.exists_mem_eq_mul hdec) ha (fun l hl ↦ hLK (hL l hl)) k v
     rw [hk, ZeroMemClass.coe_zero, map_zero] at h
     exact (J.apply_bijective (a ^ k)).1 (h.symm.trans (map_zero _).symm)
 
@@ -364,10 +363,8 @@ theorem invariantsComap_domRestrict_bijective_of_isStable (hsurj : Function.Surj
   rw [← pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hdec hLK ha haN hL hexp hT hc]
     at hcompl
   have hs := pr.invariantsComap_surjective_of_eq_smul hsurj hker.ge hK
-    (fun c hc ↦
-      let ⟨n, hn, h⟩ := hdec c hc
-      ⟨n, (Subgroup.mem_inf.1 hn).right, h⟩)
-    ha (fun l hl ↦ hLK (hL l hl)) hcon hT hc h.exists_range_pow_succ_eq
+    (Subgroup.exists_mem_eq_mul hdec) ha (fun l hl ↦ hLK (hL l hl)) hcon hT hc
+    h.exists_range_pow_succ_eq
   exact ⟨LinearMap.injective_domRestrict_iff.2 hcompl.disjoint.symm,
     (LinearMap.surjective_domRestrict_iff hs).2 hcompl.codisjoint.symm⟩
 
@@ -393,9 +390,7 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
     T.IterateColimit ≃ₗ[A] invariants (J.comp (K.comap φ).subtype) :=
   have ha' : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ := fun m hm ↦
     (Subgroup.mem_normalizer_iff''.1 ha m).1 hm
-  have hdec' : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l := fun c hc ↦
-    let ⟨n, hn, h⟩ := hdec c hc
-    ⟨n, (Subgroup.mem_inf.1 hn).right, h⟩
+  have hdec' := Subgroup.exists_mem_eq_mul hdec
   Module.End.IterateColimit.equivOfBijective (S := c • J.invariantsNormalizer ha)
     (pr.invariantsComap K)
     (by

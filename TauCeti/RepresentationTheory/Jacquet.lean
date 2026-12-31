@@ -183,24 +183,25 @@ end NormalSubgroup
 
 section Coinvariants
 
-variable {A G M V W : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
-  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W}
-  {N : Subgroup G} (pr : IntertwiningMap (ρ.comp φ) J)
-
 /-- An intertwining map `pr` out of the restriction of `ρ` along `φ` satisfies
 `pr (ρ (φ m) v) = J m (pr v)`. -/
-theorem IntertwiningMap.apply_map_apply (m : M) (v : V) : pr (ρ (φ m) v) = J m (pr v) :=
+theorem IntertwiningMap.apply_map_apply {A G M V W : Type*} [Semiring A] [Monoid G] [Monoid M]
+    [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] {ρ : Representation A G V}
+    {φ : M →* G} {J : Representation A M W} (pr : IntertwiningMap (ρ.comp φ) J) (m : M) (v : V) :
+    pr (ρ (φ m) v) = J m (pr v) :=
   -- The restriction `ρ.comp φ` sends `m` to `ρ (φ m)` by definition.
   IntertwiningMap.isIntertwining _ _ pr m v
 
 /-- Let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr (ρ (n φ(m) g) v) = J m (pr (ρ g v))`
 for `n ∈ N`. -/
-theorem IntertwiningMap.apply_mul_map_mul_apply
+theorem IntertwiningMap.apply_mul_map_mul_apply {A G M V W : Type*} [CommRing A] [Group G]
+    [Monoid M] [AddCommGroup V] [Module A V] [AddCommMonoid W] [Module A W]
+    {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W} {N : Subgroup G}
+    (pr : IntertwiningMap (ρ.comp φ) J)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {n : G} (hn : n ∈ N)
     (m : M) (g : G) (v : V) : pr (ρ (n * φ m * g) v) = J m (pr (ρ g v)) := by
-  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← pr.apply_map_apply,
-    ← sub_eq_zero, ← map_sub]
-  exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
+  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← pr.apply_map_apply]
+  exact map_apply_eq_of_coinvariantsKer_le (ρ.comp N.subtype) hN ⟨n, hn⟩ _
 
 end Coinvariants
 

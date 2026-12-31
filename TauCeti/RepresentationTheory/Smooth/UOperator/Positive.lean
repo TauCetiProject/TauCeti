@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
-public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 
 /-!
@@ -28,9 +28,10 @@ coset operators `[K φ(a) K]`, for which `K` need not be compact, are in
   operators `U_a`.
 * `Representation.invariantsUOperator_pow_of_forall_mul_mul_inv_mem`: the powers of `U_a` for a
   positive `a` with `a K_M a⁻¹ ⊆ K_M`.
-* `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_isStrictlyPositive`: for
-  strictly positive `a` with `a K_M a⁻¹ ⊆ K_M`, every vector `v` and all large `k`, the average of
-  `ρ(φ(a) ^ k) v` over `K` lies in the range of a given power of `U_a`.
+* `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid`: for
+  positive `a` with `a K_M a⁻¹ ⊆ K_M` such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly
+  to the identity, every vector `v` and all large `k`, the average of `ρ(φ(a) ^ k) v` over `K` lies
+  in the range of a given power of `U_a`.
 * `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero_of_mem_positiveSubmonoid`: for
   positive `a` with `a K_M a⁻¹ ⊆ K_M`, a `K`-invariant smooth linear form `l` is killed by the
   `k`-th power of the operator of `φ(a)⁻¹` on the smooth dual if `l ∘ ρ(φ(a) ^ k)` vanishes on
@@ -46,7 +47,7 @@ coset operators `[K φ(a) K]`, for which `K` need not be compact, are in
 
 public section
 
-open Filter
+open Filter Topology
 
 namespace Representation
 
@@ -107,19 +108,23 @@ theorem invariantsUOperator_pow_of_forall_mul_mul_inv_mem (hK : TauCeti.HasUnitP
       fun j ↦
         (Subgroup.mem_inf.1 (Subgroup.inv_pow_mul_mul_mem_of_mem_positiveSubmonoid ha j hn')).1⟩) k
 
-/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be a strictly positive element that
-conjugates `φ⁻¹(K)` into itself. For every vector `v` and all large `k`, the average of
-`ρ (φ(a) ^ k) v` over `K` lies in the range of any given power of `U = e_K ∘ ρ(φ a)` on `V^K`. -/
-theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_isStrictlyPositive
+/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be a positive element that
+conjugates `φ⁻¹(K)` into itself, such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly to the
+identity, for instance a strictly positive element
+(`Subgroup.IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem`). For every vector `v` and all
+large `k`, the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of any given power of
+`U = e_K ∘ ρ(φ a)` on `V^K`. -/
+theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid
     (hK : TauCeti.HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n')
-    (ha : K.IsStrictlyPositive N N' φ a) (haK : ∀ m ∈ K.comap φ, a * m * a⁻¹ ∈ K.comap φ)
+    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a * m * a⁻¹ ∈ K.comap φ)
+    (hcon : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U)
     (j : ℕ) (v : V) :
     ∀ᶠ k : ℕ in atTop, ∃ y : invariants (ρ.comp K.subtype),
       ((ρ.invariantsUOperator K hK (φ a) ^ j) y : V) = ρ.uOperator K hK (φ a ^ k) v := by
   obtain ⟨i, hi⟩ := eventually_atTop.1
     (eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
-      (L := (K ⊓ N' : Subgroup G)) fun _ ↦ ha.eventually_forall_inv_pow_mul_mul_mem)
+      (L := (K ⊓ N' : Subgroup G)) hcon)
   filter_upwards [eventually_ge_atTop (j + i)] with k hk
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
   -- `ρ (φ(a) ^ j)` does not see the average of `ρ (φ(a) ^ (i + r)) v` over `K`.
@@ -127,12 +132,12 @@ theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_isStrictlyPositive
       ρ y (ρ (φ a ^ (i + r)) v) = ρ (φ a ^ (i + r)) v := fun c hc ↦ by
     obtain ⟨n, hn, m, hm, n', hn', h⟩ := hdec c hc
     exact ⟨n * φ m, n', h, Subgroup.pow_mul_mul_map_mul_inv_mem_of_mem_positiveSubmonoid
-      ha.mem_positiveSubmonoid haK j hn hm, hi _ (Nat.le_add_right i r) n' hn'⟩
+      ha haK j hn hm, hi _ (Nat.le_add_right i r) n' hn'⟩
   refine ⟨⟨_, ρ.uOperator_apply_mem_invariants K hK (φ a ^ (i + r)) v⟩, ?_⟩
   calc ((ρ.invariantsUOperator K hK (φ a) ^ j) ⟨_, _⟩ : V)
       = ρ.uOperator K hK (φ a ^ j) (ρ.uOperator K hK (φ a ^ (i + r)) v) := by
-        rw [ρ.invariantsUOperator_pow_of_forall_mul_mul_inv_mem hK hdec
-          ha.mem_positiveSubmonoid haK, coe_invariantsUOperator_apply]
+        rw [ρ.invariantsUOperator_pow_of_forall_mul_mul_inv_mem hK hdec ha haK,
+          coe_invariantsUOperator_apply]
     _ = smoothAverage (ρ.comp K.subtype) hK (ρ (φ a ^ j) (ρ (φ a ^ (i + r)) v)) := by
         rw [uOperator_apply, uOperator_apply]
         exact map_apply_smoothAverage_of_factor ρ K hK (smoothAverage (ρ.comp K.subtype) hK)

@@ -36,6 +36,7 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
 * `Subgroup.exists_eq_mul_symm`: the factors can be taken in the opposite order.
+* `Subgroup.exists_mem_eq_mul`: the factorization, forgetting that the factor in `N` lies in `K`.
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid`,
   `Subgroup.inv_pow_mul_mul_mem_of_mem_positiveSubmonoid`: conjugation by the powers of a positive
@@ -135,6 +136,13 @@ theorem exists_eq_mul_symm
   obtain ⟨n, hn, m, hm, n', hn', h⟩ := h c⁻¹ (inv_mem hc)
   exact ⟨n'⁻¹, inv_mem hn', m⁻¹, inv_mem hm, n⁻¹, inv_mem hn, by
     rw [← inv_inv c, h, map_inv, mul_inv_rev, mul_inv_rev, mul_assoc]⟩
+
+/-- If every element of `K` is a product of elements of `K ∩ N`, `φ(φ⁻¹(K))` and a set `L`, it is in
+particular a product of elements of `N`, `φ(φ⁻¹(K))` and `L`. -/
+theorem exists_mem_eq_mul {L : Set G}
+    (h : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (c : G) (hc : c ∈ K) :
+    ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l :=
+  (h c hc).imp fun _ ↦ And.imp_left fun hn ↦ (mem_inf.1 hn).2
 
 /-- The factors of an Iwahori factorization can be taken in the opposite order. -/
 theorem HasIwahoriFactorization.symm (h : K.HasIwahoriFactorization N N' φ) :

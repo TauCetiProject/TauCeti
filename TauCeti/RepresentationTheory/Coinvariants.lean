@@ -90,6 +90,8 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   a bijection on coinvariants.
 * `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
   the coinvariant kernel is stable under the action, so it is a subrepresentation.
+* `Representation.map_apply_eq_of_coinvariantsKer_le`: a linear map that vanishes on the coinvariant
+  kernel is constant on orbits.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
   representation `k[X]` is the kernel of the orbit-sum map `k[X] → k[X ⧸ G]`.
 * `MonoidAlgebra.mapDomainLinearMap_orbitRel_mk_norm_ofMulAction`: over a semiring, the orbit sums
@@ -398,6 +400,13 @@ theorem coinvariantsKer_comp_of_surjective {G' : Type*} [Monoid G'] (ψ : G' →
   exact congrArg (Submodule.span k)
     ((Prod.map_surjective.2 ⟨hψ, Function.surjective_id⟩).range_comp
       fun gv : G × V => ρ gv.1 gv.2 - gv.2)
+
+/-- A linear map that vanishes on the coinvariant kernel is constant on orbits. -/
+theorem map_apply_eq_of_coinvariantsKer_le {P : Type*} [AddCommMonoid P] [Module k P]
+    {f : V →ₗ[k] P} (hf : Coinvariants.ker ρ ≤ LinearMap.ker f) (g : G) (v : V) :
+    f (ρ g v) = f v :=
+  calc f (ρ g v) = f (ρ g v - v) + f v := by rw [← map_add, sub_add_cancel]
+    _ = f v := by rw [LinearMap.mem_ker.1 (hf (Coinvariants.sub_mem_ker g v)), zero_add]
 
 /-- The coinvariant kernel is stable under the action: `ρ g (ρ h x - x)` is the difference of
 `ρ (g * h) x - x` and `ρ g x - x`. The acting monoid need not be a group. -/

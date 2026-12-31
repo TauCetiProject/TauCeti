@@ -30,7 +30,8 @@ the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
 `U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`), and conjugation by
-powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
+powers of `λ(ϖ)⁻¹` contracts `U(-λ)(E)` to the identity
+(`TauCeti.Cocharacter.tendsto_inv_pow_conj_nhds_one`), uniformly on the integral points
 (`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
 
 For the image `K` of a congruence subgroup, conjugation by `λ(ϖ)` maps `K ∩ U(λ)` into itself and
@@ -105,6 +106,14 @@ theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E
     (I := 𝓂[E] ^ m) (IsFractionRing.injective 𝒪[E] E) ht
     (Ideal.pow_mem_pow hϖ m) hn] with k hk
   exact hk.1
+
+/-- **Powers of `λ(ϖ)⁻¹` contract `U(-λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the
+maximal ideal. -/
+theorem tendsto_inv_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
+    {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l.oppositeCocharacter) :
+    Tendsto (fun k : ℕ ↦ (pointsHom E l t ^ k)⁻¹ * n * pointsHom E l t ^ k) atTop (𝓝 1) := by
+  simpa only [pointsHom_oppositeCocharacter, map_inv, inv_pow, inv_inv] using
+    tendsto_pow_conj_nhds_one hϖ ht hn
 
 /-- **Powers of `λ(ϖ)⁻¹` contract the integral points of `U(-λ)` uniformly to the identity**, for an
 element `ϖ ≠ 0` of the maximal ideal: every neighbourhood of the identity of `G(E)` contains the

@@ -106,10 +106,9 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
     (hT : ∃ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ (n + 1)) =
       LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n)) :
     Function.Surjective (pr.invariantsComap K) :=
-  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK (fun c hc ↦
-      let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
-      ⟨n, hn.2, h⟩)
-    haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
+  pr.invariantsComap_surjective_of_eq_smul hsurj hN hK
+    (Subgroup.exists_mem_eq_mul (L := (K ⊓ N' : Subgroup G)) hf.exists_eq_mul) haK
+    (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
     (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
       (K.isOpen_conjAct_smul_subgroupOf hKo _))
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT

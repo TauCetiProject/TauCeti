@@ -18,16 +18,19 @@ field, `N` and `N'` are the unipotent radicals of two opposite parabolic subgrou
 common Levi factor, and `a` is a central element of `M` that contracts `N`.
 
 A subgroup `K` is a **contracting level** if it factors as `K = (K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, for
-instance because it has an Iwahori factorization (`Subgroup.HasIwahoriFactorization`), the element
-`a` is strictly positive for `K` (`Subgroup.IsStrictlyPositive`), and conjugation by `φ(a)⁻¹`
-carries every element of `N'` into `K ∩ N'` after some power. Strictly positive means that
-conjugation by `φ(a)` maps `K ∩ N` into itself and carries every element of `N` into `K ∩ N` after
-some power, conjugation by `φ(a)⁻¹` maps `K ∩ N'` into itself, and the powers of `φ(a)⁻¹` contract
-`K ∩ N'` uniformly to the identity.
+instance because it has an Iwahori factorization (`Subgroup.HasIwahoriFactorization`), and the
+element `a` is strictly positive for `K` (`Subgroup.IsStrictlyPositive`). Strictly positive means
+that conjugation by `φ(a)` maps `K ∩ N` into itself and carries every element of `N` into `K ∩ N`
+after some power, conjugation by `φ(a)⁻¹` maps `K ∩ N'` into itself, and the powers of `φ(a)⁻¹`
+contract `K ∩ N'` uniformly to the identity.
 These are the properties of `K` used in Casselman's study of the operator `e_K ∘ ρ(φ a)` on the
 vectors of a representation fixed by `K`. The group has cofinally many of them
 (`TauCeti.HasCofinalContractingLevels`) if every neighbourhood of the identity contains a compact
 open contracting level whose pro-order is invertible in the ring of coefficients.
+
+The powers of `φ(a)` then contract every element of `N` to the identity. Nothing is assumed about
+elements of `N'` outside of `K`: that the powers of `φ(a)⁻¹` contract all of `N'` is a separate
+hypothesis where it is needed.
 
 ## Main definitions
 
@@ -37,15 +40,12 @@ open contracting level whose pro-order is invertible in the ring of coefficients
 
 ## Main results
 
-* `TauCeti.HasCofinalContractingLevels.tendsto_pow_conj_nhds_one`,
-  `TauCeti.HasCofinalContractingLevels.tendsto_inv_pow_conj_nhds_one`: the powers of `φ(a)`
-  contract `N` to the identity, and those of `φ(a)⁻¹` contract `N'`.
-* `TauCeti.HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem`,
-  `TauCeti.HasCofinalContractingLevels.eventually_forall_inv_pow_mul_mul_mem`: for every compact set
-  `K`, the powers of `φ(a)` contract `K ∩ N` uniformly to the identity, and those of `φ(a)⁻¹`
-  contract `K ∩ N'`.
+* `TauCeti.HasCofinalContractingLevels.tendsto_pow_conj_nhds_one`: the powers of `φ(a)` contract `N`
+  to the identity.
+* `TauCeti.HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem`: for every compact set
+  `K`, the powers of `φ(a)` contract `K ∩ N` uniformly to the identity.
 * `TauCeti.HasCofinalContractingLevels.symm`: the opposite pair `N'`, `N` has cofinally many
-  contracting levels for `a⁻¹`.
+  contracting levels for `a⁻¹`, if the powers of `φ(a)⁻¹` contract `N'` to the identity within `N'`.
 -/
 
 public section
@@ -57,23 +57,13 @@ namespace TauCeti
 variable {G M : Type*} [Group G] [Group M] [TopologicalSpace G]
 
 /-- A subgroup `K` is a contracting level for the subgroups `N` and `N'` and the element `a` of `M`
-if it factors as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, the element `a` is strictly positive for `K`
-(`Subgroup.IsStrictlyPositive`), and conjugation by some power of `φ(a)⁻¹` carries any given element
-of `N'` into `K ∩ N'`. The factors need not be unique; for an Iwahori factorization in the sense of
-`Subgroup.HasIwahoriFactorization` they are. -/
+if it factors as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')` and the element `a` is strictly positive for `K`
+(`Subgroup.IsStrictlyPositive`). The factors need not be unique; for an Iwahori factorization in the
+sense of `Subgroup.HasIwahoriFactorization` they are. -/
 structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* G) (a : M) : Prop
     extends K.IsStrictlyPositive N N' φ a where
   /-- The factorization of `K`. -/
   exists_eq_mul : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n'
-  /-- Conjugation by some power of `φ(a)⁻¹` carries a given element of `N'` into
-  `K ∩ N'`. -/
-  exists_inv_pow_mul_mul_mem_inf : ∀ n' ∈ N', ∃ k : ℕ, (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N'
-
-/-- The factorization of a contracting level, forgetting that the factor in `N` belongs to `K`. -/
-theorem _root_.Subgroup.IsContractingLevel.exists_mem_eq_mul {K N N' : Subgroup G} {φ : M →* G}
-    {a : M} (hK : K.IsContractingLevel N N' φ a) :
-    ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n' := fun c hc ↦
-  (hK.exists_eq_mul c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2
 
 /-- The subgroups `N` and `N'` of `G` have cofinally many contracting levels for `a` if every
 neighbourhood of the identity contains a compact open contracting level whose pro-order is
@@ -110,16 +100,6 @@ theorem HasCofinalContractingLevels.tendsto_pow_conj_nhds_one
     hKU (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_le
       (Subgroup.mem_positiveSubmonoid_iff.1 hK.mem_positiveSubmonoid).1 hk hj)).1
 
-/-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
-theorem HasCofinalContractingLevels.tendsto_inv_pow_conj_nhds_one
-    (h : HasCofinalContractingLevels A N N' φ a) {n' : G} (hn' : n' ∈ N') :
-    Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
-  obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  obtain ⟨j, hj⟩ := hK.exists_inv_pow_mul_mul_mem_inf n' hn'
-  exact (eventually_ge_atTop j).mono fun k hk ↦
-    hKU (Subgroup.mem_inf.1 (Set.inv_pow_mul_mul_mem_of_le
-      (Subgroup.mem_positiveSubmonoid_iff.1 hK.mem_positiveSubmonoid).2 hk hj)).1
-
 /-- **Uniform contraction on compact sets.** If `N` and `N'` have cofinally many contracting levels
 for `a`, then for every compact set `K` and every neighbourhood of the identity, the conjugates by
 `φ(a)ᵏ` of all elements of `K ∩ N` lie in that neighbourhood for all large `k`. -/
@@ -135,27 +115,21 @@ theorem HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem
     fun n hn ↦ (h.tendsto_pow_conj_nhds_one hn.2).eventually L.mem_nhds_one
   exact hc.mono fun k hk n hn ↦ hLU (hk n hn)
 
-/-- **The opposite pair.** If `N` and `N'` have cofinally many contracting levels for `a`, then `N'`
-and `N` have cofinally many contracting levels for `a⁻¹`. -/
+/-- **The opposite pair.** Let `N` and `N'` have cofinally many contracting levels for `a`. If the
+conjugates of every element of `N'` by the powers of `φ(a)⁻¹` converge to the identity within `N'`,
+then `N'` and `N` have cofinally many contracting levels for `a⁻¹`. -/
 theorem HasCofinalContractingLevels.symm [SeparatelyContinuousMul G]
-    (h : HasCofinalContractingLevels A N N' φ a) : HasCofinalContractingLevels A N' N φ a⁻¹ :=
-  fun U hU ↦
-    let ⟨K, hKc, hK, hKU, hKl⟩ := h U hU
-    ⟨K, hKc, hK, hKU,
-      { mem_positiveSubmonoid := Subgroup.inv_mem_positiveSubmonoid_iff.2 hKl.mem_positiveSubmonoid
-        exists_pow_mul_mul_inv_mem := by simpa using hKl.exists_inv_pow_mul_mul_mem_inf
-        exists_inv_pow_mul_mul_mem V hV := by
-          simpa using (h.eventually_forall_pow_mul_mul_inv_mem hKc hV).exists
-        exists_eq_mul := Subgroup.exists_eq_mul_symm hKl.exists_eq_mul
-        exists_inv_pow_mul_mul_mem_inf := by simpa using hKl.exists_pow_mul_mul_inv_mem }⟩
-
-/-- **Uniform contraction on compact sets**, for the opposite subgroup `N'`: the conjugates by
-`φ(a)⁻ᵏ` of all elements of `K ∩ N'` lie in a given neighbourhood of the identity for all large
-`k`, if `K` is compact. -/
-theorem HasCofinalContractingLevels.eventually_forall_inv_pow_mul_mul_mem
-    [SeparatelyContinuousMul G] (h : HasCofinalContractingLevels A N N' φ a) {K : Set G}
-    (hK : IsCompact K) {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ∩ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
-  simpa using h.symm.eventually_forall_pow_mul_mul_inv_mem hK hU
+    (h : HasCofinalContractingLevels A N N' φ a)
+    (hN' : ∀ n' ∈ N', Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝[N'] 1)) :
+    HasCofinalContractingLevels A N' N φ a⁻¹ := fun U hU ↦
+  let ⟨K, hKc, hK, hKU, hKl⟩ := h U hU
+  ⟨K, hKc, hK, hKU,
+    { mem_positiveSubmonoid := Subgroup.inv_mem_positiveSubmonoid_iff.2 hKl.mem_positiveSubmonoid
+      exists_pow_mul_mul_inv_mem n' hn' := by
+        simpa [and_comm] using
+          ((hN' n' hn').eventually (inter_mem_nhdsWithin (N' : Set G) K.mem_nhds_one)).exists
+      exists_inv_pow_mul_mul_mem V hV := by
+        simpa using (h.eventually_forall_pow_mul_mul_inv_mem hKc hV).exists
+      exists_eq_mul := Subgroup.exists_eq_mul_symm hKl.exists_eq_mul }⟩
 
 end TauCeti
