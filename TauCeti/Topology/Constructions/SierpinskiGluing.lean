@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Spectral.Taut
+public import TauCeti.Topology.Spectral.Taut.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.QuasiSeparated
 

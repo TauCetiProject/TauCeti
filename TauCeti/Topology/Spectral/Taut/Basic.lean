@@ -89,4 +89,11 @@ instance [TautSpace X] [TautSpace Y] : TautSpace (X × Y) where
     rw [← closure_prod_eq]
     exact closure_mono subset_fst_image_prod_snd_image
 
+/-- Tautness is preserved by a homeomorphism. -/
+theorem _root_.Homeomorph.tautSpace (e : X ≃ₜ Y) [TautSpace Y] : TautSpace X := by
+  let : QuasiSeparatedSpace X := QuasiSeparatedSpace.of_isOpenEmbedding e.isOpenEmbedding
+  refine ⟨fun {_} ho hc ↦ ?_⟩
+  rw [← e.isCompact_image, e.image_closure]
+  exact TautSpace.isCompact_closure_of_isOpen (e.isOpen_image.mpr ho) (e.isCompact_image.mpr hc)
+
 end TauCeti

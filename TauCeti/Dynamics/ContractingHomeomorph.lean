@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Spectral.LocallySpectral
-public import TauCeti.Topology.Spectral.Taut
+public import TauCeti.Topology.Spectral.Taut.Basic
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
