@@ -30,6 +30,8 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
 
 ## Main results
 
+* `Subgroup.finiteIndex_map_iff_of_ker_le` and its additive form: a surjection preserves and
+  reflects finite index for subgroups containing its kernel.
 * `Subgroup.index_map_mul_relIndex_ker`: the image-index factorization for groups.
 * `AddSubgroup.index_map_mul_relIndex_ker`: the same factorization for additive groups.
 * `Subgroup.index_eq_index_comap_inl_mul_index_map_snd` and
@@ -74,6 +76,14 @@ theorem finiteIndex_normalizer_map_subtype (H : Subgroup G) [H.FiniteIndex]
     rw [← comap_subtype, comap_map_eq_self_of_injective H.subtype_injective]
     infer_instance
   exact finiteIndex_of_le (le_normalizer_of_normal_subgroupOf (map_subtype_le _))
+
+/-- The image of a subgroup containing the kernel of a surjection has finite index if and
+only if the subgroup does. -/
+@[to_additive /-- The image of an additive subgroup containing the kernel of a surjection
+has finite index if and only if the subgroup does. -/]
+theorem finiteIndex_map_iff_of_ker_le {H : Subgroup G} {f : G →* G'}
+    (hf : Function.Surjective f) (h : f.ker ≤ H) : (H.map f).FiniteIndex ↔ H.FiniteIndex := by
+  simp only [finiteIndex_iff, index_map_eq _ hf h]
 
 /-- The index of a subgroup under a surjection factors into the image index and the
 relative index in the kernel. Infinite indices have the usual value zero. -/

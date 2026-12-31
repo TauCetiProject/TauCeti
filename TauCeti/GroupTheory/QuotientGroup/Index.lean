@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
@@ -50,8 +51,9 @@ in `G`. -/
 @[to_additive /-- If `N ≤ H`, the image of the additive subgroup `H` in `G ⧸ N` has finite index
 exactly when `H` has finite index in `G`. -/]
 theorem finiteIndex_map_mk'_iff_of_le {H N : Subgroup G} [N.Normal] (h : N ≤ H) :
-    (H.map (QuotientGroup.mk' N)).FiniteIndex ↔ H.FiniteIndex := by
-  simp only [finiteIndex_iff, index_map_mk'_eq_index_sup, sup_eq_left.mpr h]
+    (H.map (QuotientGroup.mk' N)).FiniteIndex ↔ H.FiniteIndex :=
+  finiteIndex_map_iff_of_ker_le (QuotientGroup.mk'_surjective N)
+    (by rwa [QuotientGroup.ker_mk'])
 
 /-- The index of the preimage of a normal subgroup `N` in a subgroup `H` is the order of the image
 of `H` in the quotient by `N`. -/

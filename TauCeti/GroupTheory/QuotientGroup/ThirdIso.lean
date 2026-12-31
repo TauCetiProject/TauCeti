@@ -140,9 +140,7 @@ cosets of `H` fixed by `g`. This value is zero for an infinite fixed set. -/
 fixed set. -/]
 theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
     Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
-      Nat.card (fixedBy (G ⧸ H) g) := by
-  symm
-  refine Nat.card_congr <| (quotientEquivQuotientMapOfLE h).subtypeEquiv fun x ↦ ?_
-  rw [mem_fixedBy, mem_fixedBy, ← quotientEquivQuotientMapOfLE_smul, Equiv.apply_eq_iff_eq]
+      Nat.card (fixedBy (G ⧸ H) g) :=
+  natCard_fixedBy_map_of_surjective (mk'_surjective N) (by rwa [ker_mk']) g
 
 end Subgroup

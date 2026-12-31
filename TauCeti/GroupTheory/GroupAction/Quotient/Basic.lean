@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Orbit-stabilizer evaluation lemmas, faithful coset actions, and quotient actions
@@ -25,6 +27,10 @@ A `G`-equivariant map `f : G ⧸ H → X` out of a coset space is determined by 
 coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particular an operator on
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
+
+A map of coset spaces induced by a homomorphism `φ : G →* G'` carries translation by `g`
+to translation by `φ g`. If `φ` is surjective and its kernel lies in `H`, the induced map
+identifies the fixed cosets of `g` with those of `φ g` modulo the image of `H`.
 
 An element of the normal core of `H`, in particular a central element of `H`, acts trivially on
 `G ⧸ H`.
@@ -56,6 +62,10 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `TauCeti.apply_smul_of_apply_mk` and `TauCeti.apply_vadd_of_apply_mk`: a map of coset spaces
+  given by `e ⟦g⟧ = ⟦φ g⟧` satisfies `e (g • u) = φ g • e u` and its additive analogue.
+* `Subgroup.natCard_fixedBy_map_of_surjective` and its additive version preserve `Nat.card` of
+  fixed cosets for surjections with kernel in the subgroup. Infinite sets count as zero.
 * `TauCeti.smul_eq_self_of_mem_of_mk_smul_eq`: if the action of `G` factors through `G ⧸ U`, then
   `U` acts trivially.
 * `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
@@ -185,6 +195,29 @@ theorem smul_eq_self_of_mem_of_mk_smul_eq {Y : Type*} [MulAction G Y] {U : Subgr
   rw [← hW, (QuotientGroup.eq_one_iff u).2 hu, one_smul]
 
 end TauCeti
+
+open MulAction in
+/-- Under a surjection whose kernel lies in `H`, the cosets of `H` fixed by `g` and the cosets
+of its image fixed by `f g` have equal `Nat.card`. Infinite fixed sets count as zero. -/
+theorem Subgroup.natCard_fixedBy_map_of_surjective {G G' : Type*} [Group G] [Group G']
+    {H : Subgroup G} {f : G →* G'} (hf : Function.Surjective f) (h : f.ker ≤ H) (g : G) :
+    Nat.card (fixedBy (G' ⧸ H.map f) (f g)) = Nat.card (fixedBy (G ⧸ H) g) := by
+  let e := TauCeti.QuotientGroup.congrOfSurjectiveOfKerLe f hf h rfl
+  have he := TauCeti.apply_smul_of_apply_mk H f e
+    (TauCeti.QuotientGroup.congrOfSurjectiveOfKerLe_mk f hf h rfl) g
+  symm
+  refine Nat.card_congr <| e.subtypeEquiv fun x ↦ ?_
+  rw [mem_fixedBy, mem_fixedBy, ← he, Equiv.apply_eq_iff_eq]
+
+/-- Under an additive surjection whose kernel lies in `H`, the cosets of `H` fixed by `g` and
+the cosets of its image fixed by `f g` have equal `Nat.card`. Infinite fixed sets count as zero. -/
+theorem AddSubgroup.natCard_fixedBy_map_of_surjective {G G' : Type*} [AddGroup G] [AddGroup G']
+    {H : AddSubgroup G} {f : G →+ G'} (hf : Function.Surjective f) (h : f.ker ≤ H) (g : G) :
+    Nat.card (AddAction.fixedBy (G' ⧸ H.map f) (f g)) = Nat.card (AddAction.fixedBy (G ⧸ H) g) :=
+  Subgroup.natCard_fixedBy_map_of_surjective (H := H.toSubgroup) (f := f.toMultiplicative)
+    hf h (Multiplicative.ofAdd g)
+
+attribute [to_additive existing] Subgroup.natCard_fixedBy_map_of_surjective
 
 namespace QuotientGroup
 

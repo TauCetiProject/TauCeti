@@ -13,9 +13,9 @@ import TauCeti.Algebra.Group.Subgroup.Map
 # Almost conjugacy of finite-index subgroups
 
 For an infinite ambient group the finite sets to count are the cosets fixed by each element.
-If a normal subgroup lies in both subgroups, passing to its quotient preserves those sets up to
-equivalence. In particular a common normal subgroup of finite index reduces the comparison to
-ordinary almost conjugacy in a finite group.
+A surjective homomorphism whose kernel lies in both subgroups preserves and reflects almost
+conjugacy of finite-index subgroups. For a finite target this gives a test by ordinary almost
+conjugacy of the images, in particular in any finite quotient by a common normal subgroup.
 -/
 
 public section
@@ -79,7 +79,7 @@ instance : Trans (AlmostConjugateOfFiniteIndex (G := G)) AlmostConjugateOfFinite
     AlmostConjugateOfFiniteIndex where
   trans := AlmostConjugateOfFiniteIndex.trans
 
-/-- The identity fixes every coset, so almost-conjugate subgroups have equal index. -/
+/-- Almost-conjugate finite-index subgroups have equal index. -/
 theorem index_eq (h : H.AlmostConjugateOfFiniteIndex K) : H.index = K.index :=
   index_eq_of_natCard_fixedBy_one_eq (h.natCard_fixedBy_eq 1)
 
@@ -91,24 +91,43 @@ theorem almostConjugateOfFiniteIndex_iff_almostConjugate [Finite G] :
   rw [almostConjugateOfFiniteIndex_iff_forall_natCard_fixedBy_eq,
     almostConjugate_iff_forall_natCard_fixedBy_eq]
 
+variable {G' : Type*} [Group G'] {f : G →* G'}
+
+/-- A surjection whose kernel lies in both subgroups preserves and reflects almost conjugacy
+of finite-index subgroups. -/
+theorem almostConjugateOfFiniteIndex_iff_map_of_surjective (hf : Function.Surjective f)
+    (h : f.ker ≤ H ⊓ K) :
+    H.AlmostConjugateOfFiniteIndex K ↔ (H.map f).AlmostConjugateOfFiniteIndex (K.map f) := by
+  obtain ⟨hH, hK⟩ := le_inf_iff.mp h
+  have fiH := finiteIndex_map_iff_of_ker_le hf hH
+  have fiK := finiteIndex_map_iff_of_ker_le hf hK
+  constructor
+  · intro e
+    refine ⟨fiH.mpr e.finiteIndex_left, fiK.mpr e.finiteIndex_right, ?_⟩
+    rw [hf.forall]
+    intro g
+    rw [natCard_fixedBy_map_of_surjective hf hH, natCard_fixedBy_map_of_surjective hf hK,
+      e.natCard_fixedBy_eq]
+  · intro e
+    refine ⟨fiH.mp e.finiteIndex_left, fiK.mp e.finiteIndex_right, fun g ↦ ?_⟩
+    simpa only [natCard_fixedBy_map_of_surjective hf hH,
+      natCard_fixedBy_map_of_surjective hf hK] using
+      e.natCard_fixedBy_eq (f g)
+
+/-- For a surjection onto a finite group whose kernel lies in both subgroups, almost conjugacy
+of finite-index subgroups is equivalent to Gassmann equivalence of their images. -/
+theorem almostConjugateOfFiniteIndex_iff_almostConjugate_map_of_surjective [Finite G']
+    (hf : Function.Surjective f) (h : f.ker ≤ H ⊓ K) :
+    H.AlmostConjugateOfFiniteIndex K ↔ (H.map f).AlmostConjugate (K.map f) :=
+  (almostConjugateOfFiniteIndex_iff_map_of_surjective hf h).trans
+    almostConjugateOfFiniteIndex_iff_almostConjugate
+
 /-- Almost conjugacy of finite-index subgroups descends to and lifts from the quotient
 by any normal subgroup contained in both subgroups, even when the quotient is infinite. -/
 theorem almostConjugateOfFiniteIndex_iff_map [N.Normal] (h : N ≤ H ⊓ K) :
     H.AlmostConjugateOfFiniteIndex K ↔
-      (H.map (mk' N)).AlmostConjugateOfFiniteIndex (K.map (mk' N)) := by
-  obtain ⟨hH, hK⟩ := le_inf_iff.mp h
-  have fiH := finiteIndex_map_mk'_iff_of_le hH
-  have fiK := finiteIndex_map_mk'_iff_of_le hK
-  constructor
-  · intro e
-    refine ⟨fiH.mpr e.finiteIndex_left, fiK.mpr e.finiteIndex_right, ?_⟩
-    rw [(mk'_surjective N).forall]
-    intro g
-    rw [natCard_fixedBy_map_mk' hH, natCard_fixedBy_map_mk' hK, e.natCard_fixedBy_eq]
-  · intro e
-    refine ⟨fiH.mp e.finiteIndex_left, fiK.mp e.finiteIndex_right, fun g ↦ ?_⟩
-    simpa only [natCard_fixedBy_map_mk' hH, natCard_fixedBy_map_mk' hK] using
-      e.natCard_fixedBy_eq (mk' N g)
+      (H.map (mk' N)).AlmostConjugateOfFiniteIndex (K.map (mk' N)) :=
+  almostConjugateOfFiniteIndex_iff_map_of_surjective (mk'_surjective N) (by rwa [ker_mk'])
 
 /-- A finite quotient by a normal subgroup contained in both subgroups tests almost
 conjugacy by the ordinary Gassmann relation in the quotient. -/
@@ -116,10 +135,10 @@ theorem almostConjugateOfFiniteIndex_iff_almostConjugate_map [N.Normal] [N.Finit
     (h : N ≤ H ⊓ K) :
     H.AlmostConjugateOfFiniteIndex K ↔
       (H.map (mk' N)).AlmostConjugate (K.map (mk' N)) :=
-  (almostConjugateOfFiniteIndex_iff_map h).trans almostConjugateOfFiniteIndex_iff_almostConjugate
+  almostConjugateOfFiniteIndex_iff_almostConjugate_map_of_surjective (mk'_surjective N)
+    (by rwa [ker_mk'])
 
-/-- A finite-index subgroup is almost conjugate to each of its conjugates.
-The quotient by its normal core reduces this to conjugacy in a finite group. -/
+/-- A finite-index subgroup is almost conjugate to each of its conjugates. -/
 @[simp]
 theorem almostConjugateOfFiniteIndex_conj_smul (g : G) (H : Subgroup G) [H.FiniteIndex] :
     H.AlmostConjugateOfFiniteIndex (MulAut.conj g • H) := by
