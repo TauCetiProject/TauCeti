@@ -379,6 +379,23 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_e
     ((KerConj.comp (j.exists_relativeGlobalWeilTransition_comp_eq_conj k) (weilProj K n)).trans
       (kerConj_globalWeilToRelative (ι.comp j) (k.comp j) (by rw [← hk, AlgHom.comp_assoc])).symm)
 
+/-- The map `W_K → W_{L/K}` of an embedding `ι : L → Kˢ` is the map of some finite Galois extension
+`M` of `K` in `Kˢ` that contains the image of `ι`, followed by the transition map along `L → M`, up
+to conjugation by an element of `C_L`. So statements about the finite Galois extensions of `K` in
+`Kˢ` transfer to all finite Galois extensions of `K`. -/
+theorem _root_.AlgHom.exists_val_comp_eq_and_globalWeilToRelative_eq_conj :
+    ∃ (M : FiniteGaloisIntermediateField K (SeparableClosure K)) (i : L →ₐ[K] M)
+      (c : IdeleClassGroup (𝓞 L) L), M.toIntermediateField.val.comp i = ι ∧
+        ∀ w, ι.globalWeilToRelative w = (relativeGlobalWeilExtension K L).inl c *
+          i.relativeGlobalWeilTransition (M.toIntermediateField.val.globalWeilToRelative w) *
+            ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+  obtain ⟨n, i, hi⟩ := exists_algHom_weilField ι
+  have h := (weilField K n).toIntermediateField.val
+    |>.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj i
+  rw [hi] at h
+  obtain ⟨c, hc⟩ := KerConj.symm h
+  exact ⟨weilField K n, i, c, hi, hc⟩
+
 end Relative
 
 /-- The image `σ` of `w ∈ W_K` in the absolute Galois group is determined by the images of `w` in
@@ -429,6 +446,14 @@ theorem eq_one_of_forall_globalWeilToRelative_eq_one {w : GlobalWeilGroup K}
       L.toIntermediateField.val.globalWeilToRelative w = 1) : w = 1 :=
   weilProj_ext fun n ↦
     ((mem_ker_globalWeilToRelative_iff K n w).1 (h _)).trans (map_one _).symm
+
+/-- An element of the global Weil group is determined by its images in the relative Weil groups. -/
+theorem eq_of_forall_globalWeilToRelative_eq {w w' : GlobalWeilGroup K}
+    (h : ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K),
+      L.toIntermediateField.val.globalWeilToRelative w =
+        L.toIntermediateField.val.globalWeilToRelative w') : w = w' :=
+  inv_mul_eq_one.1 <| eq_one_of_forall_globalWeilToRelative_eq_one K fun L ↦ by
+    rw [map_mul, map_inv, h, inv_mul_cancel]
 
 variable {K} in
 /-- **Homomorphisms with no small subgroups in their image factor through a relative Weil group.**
