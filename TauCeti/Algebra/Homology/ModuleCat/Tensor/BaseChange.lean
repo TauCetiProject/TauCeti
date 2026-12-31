@@ -34,12 +34,11 @@ variable {R S : Type u} [CommRing R] [CommRing S]
 
 /-- The derived projection formula for a ring map. Restricting the tensor product of
 the base change of `K` with `L` gives the tensor product of `K` with the restriction of `L`. -/
-noncomputable def derivedProjectionFormulaIso
+theorem nonempty_derivedProjectionFormulaIso
     (K : DerivedCategory (ModuleCat.{u} R)) (L : DerivedCategory (ModuleCat.{u} S)) :
-    (ModuleCat.restrictScalars f).mapDerivedCategory.obj
+    Nonempty ((ModuleCat.restrictScalars f).mapDerivedCategory.obj
       (((derivedTensor _).obj ((derivedExtendScalars f).obj K)).obj L) ≅
-    ((derivedTensor _).obj K).obj ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L) := by
-  refine Classical.choice ?_
+      ((derivedTensor _).obj K).obj ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L)) := by
   obtain ⟨P, π, _, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage K)
   let e : Q.obj P ≅ K := asIso (Q.map π) ≪≫ Q.objObjPreimageIso K
   let E := Q.objPreimage L
@@ -68,7 +67,8 @@ theorem isZero_homology_derivedTensor_derivedExtendScalars_iff
     IsZero ((homologyFunctor _ i).obj (((derivedTensor _).obj K).obj
       ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L))) := by
   rw [← (ModuleCat.restrictScalars f).isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
-  exact Iso.isZero_iff ((homologyFunctor _ i).mapIso (f.derivedProjectionFormulaIso K L))
+  obtain ⟨e⟩ := f.nonempty_derivedProjectionFormulaIso K L
+  exact Iso.isZero_iff ((homologyFunctor _ i).mapIso e)
 
 /-- Tor amplitude after base change is detected by the underlying modules of all
 target modules. -/
