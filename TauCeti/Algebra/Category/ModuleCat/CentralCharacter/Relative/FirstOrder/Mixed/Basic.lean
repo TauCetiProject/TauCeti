@@ -154,6 +154,8 @@ theorem mixedTransportCompIso_hom_app_hom_hom_apply
   obtain rfl : χ₃ = (-restrictCenter k Λ D).firstOrderCharacter e he χ₂ :=
     h₃ ▸ (Derivation.firstOrderCharacter_neg_firstOrderCharacter ..).symm
   subst h₁ h₂
+  -- Now the isomorphism is `eqToIso` of an equality whose two sides agree by definition, so it is
+  -- the identity.
   rfl
 
 end CompIso

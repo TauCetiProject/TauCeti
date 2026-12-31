@@ -39,6 +39,8 @@ multiplications by `1 + e ⊗ b`, which need not be coherent.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle.lift`: the equivariant lift.
 * `TauCeti.derivationLieAlgebra.FirstOrderCocycle.liftActionTransportIso`: transport in this lift
   along `f` is `T(D_f)`, as an equivariant functor, compatibly with identities and composition.
+* `TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`: a morphism from any equivariant
+  lift to this one identifies transport along `f` in that lift with `T(D_f)`, in the same way.
 
 ## References
 
@@ -436,6 +438,74 @@ theorem liftActionTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) 
   -- As for `liftActionTransportIso_hom_app_comp_transportId`, with
   -- `normalizedTransport_transportComp`.
   exact (D.normalizedTransport.{w} ha hS hz).toLiftTransportIso_transportComp_hom_app f g fg hfg M
+
+/-! ### Morphisms to the lift of a cocycle -/
+
+section Hom
+
+variable {ha hS hz}
+  {M : letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    EquivariantGroupoidLift Γ fun p ↦
+      pseudofunctor H (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory}
+  (φ : letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    M.Hom (D.lift.{w} ha hS hz))
+
+/-- **A morphism from an equivariant lift `M` to the lift of a cocycle identifies transport in `M`
+along `f` with `T(D_f)`.** -/
+noncomputable def homTransportIso {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    M.actionTransport f ≅ (D.transport.{w} f).functor :=
+  letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  φ.actionTransportIso f ≪≫ D.liftActionTransportIso.{w} ha hS hz f
+
+/-- The identification given by a morphism `φ` is the one of the transport functors of the two lifts
+by `φ`, followed by the description of transport in the lift of the cocycle. -/
+theorem homTransportIso_eq {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    D.homTransportIso φ f = φ.actionTransportIso f ≪≫ D.liftActionTransportIso.{w} ha hS hz f :=
+  (rfl)
+
+/-- The identification of transport given by a morphism of lifts is equivariant. -/
+theorem isLeftLinear_homTransportIso_hom {p q : Γ} (f : p ⟶ q) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    letI := D.leftLinearTransport.{w} ha hS hz f
+    NatTrans.IsLeftLinear (D.homTransportIso φ f).hom (Discrete H) := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  let := D.leftLinearTransport.{w} ha hS hz f
+  have := D.isLeftLinear_liftActionTransportIso_hom.{w} ha hS hz f
+  rw [homTransportIso_eq, Iso.trans_hom]
+  infer_instance
+
+/-- The identification of transport given by a morphism of lifts is compatible with identities. -/
+@[reassoc]
+theorem homTransportIso_hom_app_comp_transportId (p : Γ)
+    (N : (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    (D.homTransportIso φ (𝟙 p)).hom.app N ≫ (D.transportId p).hom.app N =
+      (M.actionTransportId p).hom.app N := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  rw [homTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Category.assoc,
+    D.liftActionTransportIso_hom_app_comp_transportId]
+  exact φ.actionTransportIso_hom_app_comp_actionTransportId p N
+
+/-- **The identification of transport given by a morphism of lifts is compatible with
+composition.** -/
+@[reassoc]
+theorem homTransportIso_transportComp_hom_app {p q r : Γ} (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
+    (hfg : f ≫ g = fg)
+    (N : (relativeDiscreteCentralCharacterModules.{w} (χ p)).FullSubcategory) :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    (M.actionTransportComp f g fg hfg).hom.app N ≫ (D.homTransportIso φ fg).hom.app N =
+      (M.actionTransport g).map ((D.homTransportIso φ f).hom.app N) ≫
+        (D.homTransportIso φ g).hom.app ((D.transport.{w} f).functor.obj N) ≫
+          (D.transportComp f g fg hfg).hom.app N := by
+  let (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+  simp only [homTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Functor.map_comp, Category.assoc]
+  rw [φ.actionTransportIso_actionTransportComp_hom_app_assoc,
+    D.liftActionTransportIso_transportComp_hom_app]
+  simp only [NatTrans.naturality_assoc]
+
+end Hom
 
 end FirstOrderCocycle
 

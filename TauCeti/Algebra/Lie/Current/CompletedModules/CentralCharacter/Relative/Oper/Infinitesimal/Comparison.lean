@@ -160,13 +160,14 @@ variable {L : ArtinianOperLift hΦ hΦs h} (φ : InfinitesimalComparison L)
 with restriction of scalars along `1 + ε D_f`.** -/
 def firstOrderTransportIso : L.infinitesimalRestriction.actionTransport f ≅
     ((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor :=
-  φ.actionTransportIso f ≪≫ infinitesimalOperLiftTransportIso hΦ hΦs h f
+  -- `infinitesimalOperLift` is by definition the lift of the cocycle, see
+  -- `infinitesimalOperLift_eq_lift`.
+  (infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f
 
-/-- The identification given by a comparison `φ` is the one of the transport functors of the two
-lifts by `φ`, followed by the description of transport in
-`TauCeti.CurrentAlgebra.infinitesimalOperLift`. -/
-theorem firstOrderTransportIso_eq : firstOrderTransportIso φ f =
-    φ.actionTransportIso f ≪≫ infinitesimalOperLiftTransportIso hΦ hΦs h f :=
+/-- The identification given by a comparison `φ` is the one given by any morphism to the lift of a
+first-order cocycle. -/
+theorem firstOrderTransportIso_eq :
+    firstOrderTransportIso φ f = (infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f :=
   (rfl)
 
 /-- The identification of the transport functors is equivariant for the loops of `SL₂` with
@@ -174,8 +175,8 @@ coefficients in `K[ε]`. -/
 instance isLeftLinear_firstOrderTransportIso_hom :
     NatTrans.IsLeftLinear (firstOrderTransportIso φ f).hom
       (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) := by
-  rw [firstOrderTransportIso_eq, Iso.trans_hom]
-  infer_instance
+  rw [firstOrderTransportIso_eq]
+  exact (infinitesimalOperCocycle hΦ hΦs h).isLeftLinear_homTransportIso_hom φ f
 
 /-- The identification of the transport functors is compatible with identities. -/
 @[reassoc]
@@ -185,9 +186,8 @@ theorem firstOrderTransportIso_hom_app_comp_transportId (p : InfinitesimalOperGr
     (firstOrderTransportIso φ (𝟙 p)).hom.app M ≫
         ((infinitesimalOperCocycle hΦ hΦs h).transportId p).hom.app M =
       (L.infinitesimalRestriction.actionTransportId p).hom.app M := by
-  rw [firstOrderTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Category.assoc,
-    infinitesimalOperLiftTransportIso_hom_app_comp_transportId]
-  exact φ.actionTransportIso_hom_app_comp_actionTransportId p M
+  rw [firstOrderTransportIso_eq]
+  exact (infinitesimalOperCocycle hΦ hΦs h).homTransportIso_hom_app_comp_transportId φ p M
 
 /-- **The identification of the transport functors is compatible with composition.** -/
 @[reassoc]
@@ -200,11 +200,8 @@ theorem firstOrderTransportIso_transportComp_hom_app (g : q ⟶ r) (fg : p ⟶ r
         (firstOrderTransportIso φ g).hom.app
             (((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor.obj M) ≫
           ((infinitesimalOperCocycle hΦ hΦs h).transportComp f g fg hfg).hom.app M := by
-  simp only [firstOrderTransportIso_eq, Iso.trans_hom, NatTrans.comp_app, Functor.map_comp,
-    Category.assoc]
-  rw [φ.actionTransportIso_actionTransportComp_hom_app_assoc,
-    infinitesimalOperLiftTransportIso_transportComp_hom_app]
-  simp only [NatTrans.naturality_assoc]
+  simp only [firstOrderTransportIso_eq]
+  exact (infinitesimalOperCocycle hΦ hΦs h).homTransportIso_transportComp_hom_app φ f g fg hfg M
 
 end InfinitesimalComparison
 

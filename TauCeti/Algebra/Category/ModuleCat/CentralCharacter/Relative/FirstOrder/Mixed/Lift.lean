@@ -96,6 +96,19 @@ noncomputable def actionTransportIsoMixedTransport :
         _ rfl) g hg ≪≫
     mixedTransportCompIso he hf h₁ h₂ h₃ h₄
 
+/-- The isomorphism between transport along a commutator path and mixed transport is composed of the
+given isomorphisms, by `TauCeti.EquivariantGroupoidLift.actionTransportIsoComp` and
+`TauCeti.EquivariantGroupoidLift.actionTransportIsoInv`, and of the isomorphism of the composite of
+the four transports with the mixed transport. -/
+theorem actionTransportIsoMixedTransport_eq :
+    letI (p : Γ) := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} (χ p) ha hS hz
+    actionTransportIsoMixedTransport he hf h i₁ i₂ i₃ i₄ g hg =
+      actionTransportIsoComp i₁ (actionTransportIsoComp i₂
+        (actionTransportIsoComp (actionTransportIsoInv i₃) (actionTransportIsoInv i₄) _ rfl)
+          _ rfl) g hg ≪≫
+        mixedTransportCompIso he hf h₁ h₂ h₃ h₄ :=
+  (rfl)
+
 /-- The isomorphism between transport along a commutator path and mixed transport is equivariant, if
 the given isomorphisms are, for inner corrections `b` of `D` and `c` of `E`. -/
 theorem isLeftLinear_actionTransportIsoMixedTransport_hom {b c : H → S ⊗[k] Λ}
@@ -127,7 +140,7 @@ theorem isLeftLinear_actionTransportIsoMixedTransport_hom {b c : H → S ⊗[k] 
   have := isLeftLinear_actionTransportIsoInv_hom i₃
   have := isLeftLinear_actionTransportIsoInv_hom i₄
   have := isLeftLinear_mixedTransportCompIso_hom.{w} ha hS hz he hf hD hE hb hc h h₁ h₂ h₃ h₄
-  rw [actionTransportIsoMixedTransport, Iso.trans_hom]
+  rw [actionTransportIsoMixedTransport_eq, Iso.trans_hom]
   infer_instance
 
 end TauCeti.derivationLieAlgebra

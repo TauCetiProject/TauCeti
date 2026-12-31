@@ -142,6 +142,22 @@ def commutatorTransportIso
     (ψ.arrowTransportIso η (operFlow_operFlow_neg _ _ _ hf)) g
     ((operFlowArrow_comp_comp_inv_comp_inv _ he hf ξ η p).trans hg)
 
+/-- The identification of transport along the commutator path is the general one of
+`TauCeti.derivationLieAlgebra.actionTransportIsoMixedTransport`, for the identifications of
+transport along the four flows. -/
+theorem commutatorTransportIso_eq
+    (g : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation K S) (operTangent K) p ⟶
+      IsomonodromyGroupoid.objEquiv _ _
+        (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p)))))
+    (hg : cotangentOperArrow c ξ p he ≫ cotangentOperArrow c η _ hf ≫
+      cotangentOperArrow c (-ξ) _ he ≫ cotangentOperArrow c (-η) _ hf = g) :
+    commutatorTransportIso φ ψ ξ η p g hg =
+      actionTransportIsoMixedTransport he hf _ (φ.arrowTransportIso ξ rfl)
+        (ψ.arrowTransportIso η rfl) (φ.arrowTransportIso ξ (operFlow_operFlow_neg _ _ _ he))
+        (ψ.arrowTransportIso η (operFlow_operFlow_neg _ _ _ hf)) g
+        ((operFlowArrow_comp_comp_inv_comp_inv _ he hf ξ η p).trans hg) :=
+  (rfl)
+
 /-- The identification of transport along the commutator path with mixed transport is equivariant
 for the loops of `SL₂` with coefficients in `S`. -/
 theorem isLeftLinear_commutatorTransportIso_hom
@@ -153,16 +169,16 @@ theorem isLeftLinear_commutatorTransportIso_hom
     letI := leftLinearMixedTransportOperSpecialLinear.{w} h he ξ hf η
       (firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
     NatTrans.IsLeftLinear (commutatorTransportIso φ ψ ξ η p g hg).hom
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) :=
-  isLeftLinear_actionTransportIsoMixedTransport_hom he hf _ (φ.arrowTransportIso ξ rfl)
-    (ψ.arrowTransportIso η rfl) (φ.arrowTransportIso ξ (operFlow_operFlow_neg _ _ _ he))
-    (ψ.arrowTransportIso η (operFlow_operFlow_neg _ _ _ hf)) g _
-    (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
-      h ξ)
-    (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
-      h η)
-    (φ.isLeftLinear_arrowTransportIso_hom ξ _) (ψ.isLeftLinear_arrowTransportIso_hom η _)
-    (φ.isLeftLinear_arrowTransportIso_hom ξ _) (ψ.isLeftLinear_arrowTransportIso_hom η _)
+      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
+  have h₁ := φ.isLeftLinear_arrowTransportIso_hom ξ (x := p) rfl
+  have h₂ := ψ.isLeftLinear_arrowTransportIso_hom η (x := operFlow c e ξ p) rfl
+  have h₃ := φ.isLeftLinear_arrowTransportIso_hom ξ
+    (operFlow_operFlow_neg c ξ (operFlow c f η (operFlow c e ξ p)) he)
+  have h₄ := ψ.isLeftLinear_arrowTransportIso_hom η
+    (operFlow_operFlow_neg c η (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p))) hf)
+  rw [leftLinearFirstOrderTransportOperSpecialLinear_eq] at h₁ h₂ h₃ h₄
+  rw [leftLinearMixedTransportOperSpecialLinear_eq, commutatorTransportIso_eq]
+  exact isLeftLinear_actionTransportIsoMixedTransport_hom he hf _ _ _ _ _ g _ _ _ h₁ h₂ h₃ h₄
 
 /-! ### The bracket -/
 
@@ -196,6 +212,14 @@ def bracketTransportIso :
     commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf
       (continuous_smul_completedOperPoisson K c) ξ η p).symm
 
+/-- The compositor of the bracket is the inverse of the identification of transport along the flow
+of `⟦ξ, η⟧`, followed by the identification of transport along the commutator path. -/
+theorem bracketTransportIso_eq : bracketTransportIso φ ψ ξ η p ω =
+    (ω.arrowTransportIso ⟦ξ, η⟧ (operFlow_commutator ξ η p he hf _).symm).symm ≪≫
+      commutatorTransportIso φ ψ ξ η p _ (operFlowArrow_completedKoszulBracket he hf
+        (continuous_smul_completedOperPoisson K c) ξ η p).symm :=
+  (rfl)
+
 /-- The compositor of the bracket given by a lift is equivariant for the loops of `SL₂` with
 coefficients in `S`. -/
 theorem isLeftLinear_bracketTransportIso_hom :
@@ -213,7 +237,7 @@ theorem isLeftLinear_bracketTransportIso_hom :
   have := isLeftLinear_commutatorTransportIso_hom φ ψ ξ η p _
     (operFlowArrow_completedKoszulBracket he hf
       (continuous_smul_completedOperPoisson K c) ξ η p).symm
-  rw [bracketTransportIso, Iso.trans_hom, Iso.symm_hom]
+  rw [bracketTransportIso_eq, Iso.trans_hom, Iso.symm_hom]
   infer_instance
 
 /-- **Compatibility of first-order comparisons with the bracket.** Let `w ξ η` be elements of `Û`

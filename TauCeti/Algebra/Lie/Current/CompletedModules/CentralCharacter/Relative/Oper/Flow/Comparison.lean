@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Action
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Flow.Lift
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Lift
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.LeftLinear
 
 /-!
@@ -16,10 +14,11 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 Let `K` be a field of characteristic zero and `S` a finite-dimensional commutative `K`-algebra. For
 an oper `p` over `S`, for `PGL₂`, let `C(p)` be the category of discrete modules over the completed
 enveloping algebra for `SL₂` at the critical level, with coefficients in `S`, on which the center
-acts through the character of `p`. A *lift* of these categories over the gauge transformations is a
-coherent system of equivalences `C(p) ≌ C(q)`, one for each gauge transformation `p ⟶ q` of opers
-over `S`, equivariant for the twists by loops of `SL₂` with coefficients in `S`. The value over a
-local Artinian algebra `R` of a relative lift (`TauCeti.CurrentAlgebra.ArtinianOperLift`) is one.
+acts through the character of `p`. A *lift* of these categories over the gauge transformations
+(`TauCeti.CurrentAlgebra.IsomonodromyOperLift`) is a coherent system of equivalences `C(p) ≌ C(q)`,
+one for each gauge transformation `p ⟶ q` of opers over `S`, equivariant for the twists by loops of
+`SL₂` with coefficients in `S`. The value over a local Artinian algebra `R` of a relative lift
+(`TauCeti.CurrentAlgebra.ArtinianLift.operValue`) is one.
 
 Let `e ∈ S` be a scalar of square zero. The flow of a continuous differential `ξ` for `e` gives a
 gauge transformation, and also the derivation `D_ξ` of the completed enveloping algebra. A
@@ -31,22 +30,24 @@ compatibly with composition. A comparison is additional data. It is not claimed 
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.IsomonodromyOperLift`: lifts over all gauge transformations between opers
-  over `S`.
-* `TauCeti.CurrentAlgebra.ArtinianLift.operValue`: the value of a relative lift over `R`.
+* `TauCeti.CurrentAlgebra.IsomonodromyOperLift.flowRestriction`: the restriction of a lift to the
+  flows for `e`.
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison`: first-order comparisons at `e`.
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.flowTransportIso`: the identification
   of the transport functors over the groupoid of flows.
+* `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.isomonodromyTransportIso`: the
+  identification of transport of the lift itself, along the images of the arrows of that groupoid.
 * `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.arrowTransportIso`: the identification
   of transport of the lift itself along the gauge transformation of a flow.
 
 ## Main results
 
-The following are in the namespace `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison`.
+* `TauCeti.CurrentAlgebra.IsomonodromyOperLift.FlowComparison.isLeftLinear_arrowTransportIso_hom`:
+  the identification of transport along the gauge transformation of a flow is equivariant.
 
-* `flowTransportIso_hom_app_comp_transportId` and `flowTransportIso_transportComp_hom_app`: the
-  identification is compatible with identities and with composition.
-* `isLeftLinear_flowTransportIso_hom` and `isLeftLinear_arrowTransportIso_hom`: it is equivariant.
+The identification over the groupoid of flows is the one given by any morphism to the lift of a
+first-order cocycle, `TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`. The results
+there show that it is equivariant and compatible with identities and with composition.
 
 ## References
 
@@ -87,17 +88,6 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
 
 attribute [local instance] specialLinearTwoLoopAction leftLinearOperFlowCocycleTransport
 
-variable (hΦ hΦs h S) in
-/-- **Lifts of the critical categories over all gauge transformations** between `PGL₂`-opers over
-`S`: coherent systems of equivalences `C(p) ≌ C(q)` for the arrows `p ⟶ q` of the isomonodromy
-groupoid, equivariant for the twists by loops of `SL₂` with coefficients in `S`. -/
-abbrev IsomonodromyOperLift : Type _ :=
-  EquivariantGroupoidLift
-    (IsomonodromyGroupoid (relativeLaurentSeriesDerivation K S) (operTangent K))
-    fun p ↦ MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer S⸨X⸩ Φ)
-      (relativeDiscreteCentralCharacterModules.{w}
-        (isomonodromyOperCharacter hΦ hΦs h p)).FullSubcategory
-
 variable [Invertible (2 : K)] [Invertible (2 : S)] {e : S}
 
 namespace IsomonodromyOperLift
@@ -106,26 +96,14 @@ variable (M : IsomonodromyOperLift.{w} hΦ hΦs h S)
 
 /-- The restriction of a lift to the flows for a scalar `e` of square zero, by the functor
 `TauCeti.ProjectiveGeneralLinear.OperFlowGroupoid.toIsomonodromyGroupoid`. -/
-def flowRestriction (he : e * e = 0) :
+-- An abbreviation, so that the results on `EquivariantGroupoidLift.pullback` apply to it, for
+-- instance the description of its transport by `pullbackActionTransportIso`.
+abbrev flowRestriction (he : e * e = 0) :
     EquivariantGroupoidLift (SugawaraOperFlowGroupoid a he) fun p ↦
       MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer S⸨X⸩ Φ)
         (relativeDiscreteCentralCharacterModules.{w}
           (operFlowCharacter hΦ hΦs h he p)).FullSubcategory :=
   M.pullback (OperFlowGroupoid.toIsomonodromyGroupoid _ he)
-
-/-- Transport in the restriction of a lift to the flows is transport of the lift along the gauge
-transformations of the flows. -/
-def flowRestrictionTransportIso {he : e * e = 0} {p q : SugawaraOperFlowGroupoid a he}
-    (g : p ⟶ q) : (flowRestriction M he).actionTransport g ≅
-      M.actionTransport ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map g) :=
-  M.pullbackActionTransportIso (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g
-
-/-- The identification of transport in the restriction to the flows is equivariant. -/
-instance isLeftLinear_flowRestrictionTransportIso_hom {he : e * e = 0}
-    {p q : SugawaraOperFlowGroupoid a he} (g : p ⟶ q) :
-    NatTrans.IsLeftLinear (flowRestrictionTransportIso M g).hom
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) :=
-  M.isLeftLinear_pullbackActionTransportIso_hom (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g
 
 /-- **First-order comparison data for a lift**, at a scalar `e` of square zero: an isomorphism of
 equivariant lifts from the restriction of the lift to the flows for `e` to the coherent system
@@ -135,68 +113,41 @@ abbrev FlowComparison (he : e * e = 0) : Type _ :=
 
 namespace FlowComparison
 
-variable {M} {he : e * e = 0} (φ : FlowComparison M he) {p q r : SugawaraOperFlowGroupoid a he}
+variable {M} {he : e * e = 0} (φ : FlowComparison M he) {p q : SugawaraOperFlowGroupoid a he}
 
 /-- A first-order comparison identifies the transport of the restricted lift along the arrow of a
 differential `ξ` with restriction of scalars along `1 + e D_ξ`. -/
-def flowTransportIso (g : p ⟶ q) :
+-- An abbreviation, so that the results on `FirstOrderCocycle.homTransportIso` apply to it: it is
+-- equivariant, and compatible with identities and composition.
+abbrev flowTransportIso (g : p ⟶ q) :
     (flowRestriction M he).actionTransport g ≅
       ((operFlowCocycle hΦ hΦs h he).transport.{w} g).functor :=
-  φ.actionTransportIso g ≪≫ (operFlowCocycle hΦ hΦs h he).liftActionTransportIso _ _ _ g
-
-/-- The identification of the transport functors is equivariant for the loops of `SL₂` with
-coefficients in `S`. -/
-instance isLeftLinear_flowTransportIso_hom (g : p ⟶ q) :
-    NatTrans.IsLeftLinear (φ.flowTransportIso g).hom
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  have := (operFlowCocycle hΦ hΦs h he).isLeftLinear_liftActionTransportIso_hom.{w}
-    isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-    baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center g
-  rw [flowTransportIso, Iso.trans_hom]
-  infer_instance
-
-/-- The identification of the transport functors is compatible with identities. -/
-@[reassoc]
-theorem flowTransportIso_hom_app_comp_transportId (p : SugawaraOperFlowGroupoid a he)
-    (N : (relativeDiscreteCentralCharacterModules.{w}
-      (operFlowCharacter hΦ hΦs h he p)).FullSubcategory) :
-    (φ.flowTransportIso (𝟙 p)).hom.app N ≫
-        ((operFlowCocycle hΦ hΦs h he).transportId p).hom.app N =
-      ((flowRestriction M he).actionTransportId p).hom.app N := by
-  rw [flowTransportIso, Iso.trans_hom, NatTrans.comp_app, Category.assoc,
-    (operFlowCocycle hΦ hΦs h he).liftActionTransportIso_hom_app_comp_transportId]
-  exact φ.actionTransportIso_hom_app_comp_actionTransportId p N
-
-/-- **The identification of the transport functors is compatible with composition.** -/
-@[reassoc]
-theorem flowTransportIso_transportComp_hom_app (f : p ⟶ q) (g : q ⟶ r) (fg : p ⟶ r)
-    (hfg : f ≫ g = fg) (N : (relativeDiscreteCentralCharacterModules.{w}
-      (operFlowCharacter hΦ hΦs h he p)).FullSubcategory) :
-    ((flowRestriction M he).actionTransportComp f g fg hfg).hom.app N ≫
-        (φ.flowTransportIso fg).hom.app N =
-      ((flowRestriction M he).actionTransport g).map ((φ.flowTransportIso f).hom.app N) ≫
-        (φ.flowTransportIso g).hom.app
-            (((operFlowCocycle hΦ hΦs h he).transport.{w} f).functor.obj N) ≫
-          ((operFlowCocycle hΦ hΦs h he).transportComp f g fg hfg).hom.app N := by
-  simp only [flowTransportIso, Iso.trans_hom, NatTrans.comp_app, Functor.map_comp, Category.assoc]
-  rw [φ.actionTransportIso_actionTransportComp_hom_app_assoc,
-    (operFlowCocycle hΦ hΦs h he).liftActionTransportIso_transportComp_hom_app]
-  simp only [NatTrans.naturality_assoc]
+  (operFlowCocycle hΦ hΦs h he).homTransportIso φ g
 
 /-! ### The transport of the lift along the gauge transformations of flows -/
 
 /-- The identification of the transport of the lift along the gauge transformation of an arrow of
-the groupoid of flows with restriction of scalars along `1 + e D_ξ`. -/
-private def valueTransportIso (g : p ⟶ q) :
+the groupoid of flows, with differential `ξ`, with restriction of scalars along `1 + e D_ξ`. -/
+def isomonodromyTransportIso (g : p ⟶ q) :
     M.actionTransport ((OperFlowGroupoid.toIsomonodromyGroupoid _ he).map g) ≅
       ((operFlowCocycle hΦ hΦs h he).transport.{w} g).functor :=
-  (flowRestrictionTransportIso M g).symm ≪≫ φ.flowTransportIso g
+  (M.pullbackActionTransportIso (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g).symm ≪≫
+    φ.flowTransportIso g
 
-private theorem isLeftLinear_valueTransportIso_hom (g : p ⟶ q) :
-    NatTrans.IsLeftLinear (φ.valueTransportIso g).hom
+/-- The identification of the transport of the lift along the gauge transformation of an arrow is
+the one of the transport of its restriction to the flows. -/
+theorem isomonodromyTransportIso_eq (g : p ⟶ q) : φ.isomonodromyTransportIso g =
+    (M.pullbackActionTransportIso (OperFlowGroupoid.toIsomonodromyGroupoid _ he) g).symm ≪≫
+      φ.flowTransportIso g :=
+  (rfl)
+
+/-- The identification of the transport of the lift along the gauge transformation of an arrow is
+equivariant. -/
+instance isLeftLinear_isomonodromyTransportIso_hom (g : p ⟶ q) :
+    NatTrans.IsLeftLinear (φ.isomonodromyTransportIso g).hom
       (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
-  rw [valueTransportIso, Iso.trans_hom, Iso.symm_hom]
+  have := (operFlowCocycle hΦ hΦs h he).isLeftLinear_homTransportIso_hom φ g
+  rw [isomonodromyTransportIso_eq, Iso.trans_hom, Iso.symm_hom]
   infer_instance
 
 section Arrow
@@ -212,7 +163,18 @@ restriction of scalars along `1 + e D_ξ`. -/
 def arrowTransportIso : M.actionTransport (operFlowArrow he ξ hxy) ≅
     (firstOrderTransportOperSpecialLinear.{w} h he ξ
       (firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h he ξ hxy)).functor :=
-  φ.valueTransportIso (OperFlowGroupoid.homMk ξ hxy)
+  -- The arrow `homMk ξ hxy` of the groupoid of flows goes to the gauge transformation
+  -- `operFlowArrow he ξ hxy`, by `OperFlowGroupoid.toIsomonodromyGroupoid_map_homMk`, and has the
+  -- differential `ξ`, by `OperFlowGroupoid.differential_homMk`, so its transport in
+  -- `operFlowCocycle` is restriction along `1 + e D_ξ`. These equalities hold by definition.
+  φ.isomonodromyTransportIso (OperFlowGroupoid.homMk ξ hxy)
+
+/-- The identification of transport along the gauge transformation of the flow of `ξ` is that of
+`isomonodromyTransportIso` for the arrow of `ξ` in the groupoid of flows. -/
+-- The types of the two sides agree by definition, as in `arrowTransportIso`.
+theorem arrowTransportIso_eq :
+    φ.arrowTransportIso ξ hxy = φ.isomonodromyTransportIso (OperFlowGroupoid.homMk ξ hxy) :=
+  (rfl)
 
 /-- The identification of transport along the gauge transformation of a flow is equivariant for the
 loops of `SL₂` with coefficients in `S`, through the corrections `b (g, ξ)`. -/
@@ -220,29 +182,16 @@ theorem isLeftLinear_arrowTransportIso_hom :
     letI := leftLinearFirstOrderTransportOperSpecialLinear.{w} h he ξ
       (firstOrderCharacter_isomonodromyOperCharacter hΦ hΦs h he ξ hxy)
     NatTrans.IsLeftLinear (φ.arrowTransportIso ξ hxy).hom
-      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) :=
-  φ.isLeftLinear_valueTransportIso_hom (OperFlowGroupoid.homMk ξ hxy)
+      (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
+  rw [leftLinearFirstOrderTransportOperSpecialLinear_eq, arrowTransportIso_eq]
+  -- The functors agree by definition, as in `arrowTransportIso`, and the equivariant structure of
+  -- `operFlowCocycle` is the one for the corrections `b (g, ξ)`, by `operFlowCocycle_correction`.
+  exact φ.isLeftLinear_isomonodromyTransportIso_hom (OperFlowGroupoid.homMk ξ hxy)
 
 end Arrow
 
 end FlowComparison
 
 end IsomonodromyOperLift
-
-/-! ### Relative lifts over Artinian coefficients -/
-
-/-- **The value over `R` of a relative lift**, as a lift of the critical categories `C_R(p)` over
-the gauge transformations between opers over `R`, for the twists by loops of `SL₂` with coefficients
-in `R`. -/
-def ArtinianLift.operValue (L : ArtinianOperLift hΦ hΦs h) (R : ArtinLocalAlg K K) :
-    IsomonodromyOperLift.{u} hΦ hΦs h ((ArtinLocalAlg.forget K K).obj R) :=
-  -- The characters `artinianOperCharacter` are by definition those of `isomonodromyOperCharacter`,
-  -- and the twisting actions of the relative lift are those by loops of `SL₂`.
-  L.val.twistLift R
-
-/-- The value over `R` of a relative lift is linear over `R`. -/
-instance ArtinianLift.isLinear_operValue (L : ArtinianOperLift hΦ hΦs h) (R : ArtinLocalAlg K K) :
-    (L.operValue R).IsLinear ((ArtinLocalAlg.forget K K).obj R) :=
-  (L.val.isLinear_twistLift_iff R ((ArtinLocalAlg.forget K K).obj R)).2 (L.isLinear.isLinear_lift R)
 
 end TauCeti.CurrentAlgebra

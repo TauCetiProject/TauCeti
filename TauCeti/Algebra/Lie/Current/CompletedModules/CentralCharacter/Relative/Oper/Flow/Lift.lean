@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.FlowGroupoid
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Lift
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.OperFamily
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Lift
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.LoopEquivariance
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Mixed
 
@@ -85,14 +85,6 @@ variable [CharZero K] {Φ : LinearMap.BilinForm K
     killingForm K (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2))))
   {e : S} (he : e * e = 0)
 
-omit [Invertible (2 : S)] in
-/-- The central character `χ_p : Z → S` of an oper `p` over `S`, as a function on the objects of the
-isomonodromy groupoid of opers over `S`. -/
-abbrev isomonodromyOperCharacter (p : IsomonodromyGroupoid (relativeLaurentSeriesDerivation K S)
-      (operTangent K)) :
-    Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S :=
-  specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv _ _).symm p)
-
 /-- The central character `χ_p : Z → S` of an oper `p` over `S`, as a function on the objects of the
 groupoid of flows. -/
 -- Written with the functor to the isomonodromy groupoid, so that pulling back the family of
@@ -126,17 +118,6 @@ theorem firstOrderCharacter_isomonodromyOperCharacter (ξ : CompletedDifferentia
     (sugawaraOuterDerivationHom_ofCompletedDifferential hΦ hΦs h ξ).symm x
 
 variable [Module.Finite K S]
-
-variable {hΦ hΦs} in
-omit [Invertible (2 : S)] [Invertible (2 : K)] in
-/-- The twisting action of the loops of `SL₂` with coefficients in `S` on the category `C(χ)` of a
-character `χ : Z → S`. -/
-abbrev specialLinearTwoLoopAction
-    (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S) :
-    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
-      (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory :=
-  relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{w} χ
-    baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
 
 attribute [local instance] specialLinearTwoLoopAction
 
