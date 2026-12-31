@@ -242,17 +242,6 @@ private theorem exists_latticeForm_mul_latticeWeight_eq (i : I) {j : I} (hj : j 
 
 variable [DecidableEq I]
 
-/-- The bilinear form of the Gram matrix is skew-symmetric. -/
-private theorem toLinearMap₂'_latticeForm_skew (x y : I → ℤ) :
-    Matrix.toLinearMap₂' ℤ B.latticeForm x y = -Matrix.toLinearMap₂' ℤ B.latticeForm y x := by
-  simp only [Matrix.toLinearMap₂'_apply, zsmul_eq_mul]
-  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [B.latticeForm_apply_eq_neg j i]
-  ring
-
 /-- Integrality of the form on the span of the mutable basis vectors against the span of the
 weighted basis vectors. -/
 private theorem den_toLinearMap₂'_latticeForm_eq_one_of_mem {x y : I → ℤ}
@@ -304,7 +293,8 @@ def latticeDatum : SkewLatticeDatum (I → ℤ) where
     simpa only [natCast_zsmul] using (Pi.basisFun ℤ I).finiteIndex_span_smul
       (w := fun i ↦ (B.latticeWeight i : ℤ)) fun i ↦ by simpa using (B.latticeWeight_pos i).ne'
   form := Matrix.toLinearMap₂' ℤ B.latticeForm
-  form_skew := B.toLinearMap₂'_latticeForm_skew
+  form_skew := Matrix.toLinearMap₂'_apply_eq_neg_of_transpose_eq_neg <|
+    Matrix.ext fun i j ↦ B.latticeForm_apply_eq_neg j i
   form_unfrozen_dualSublattice_den_eq_one := B.den_toLinearMap₂'_latticeForm_eq_one_of_mem
   form_unfrozen_inf_dualSublattice_den_eq_one := B.den_toLinearMap₂'_latticeForm_eq_one_of_mem_inf
 

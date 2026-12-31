@@ -111,6 +111,9 @@ For a star ring, `(x + b y)* K (x + b y)` expands by
 identity, a matrix `M` with `c (v* M v) = conj (r v) (r v)` for all `v` is `c M = r* r`
 (`Matrix.smul_eq_vecMulVec_of_forall`).
 
+The bilinear map of a skew-symmetric matrix is skew-symmetric
+(`Matrix.toLinearMap₂'_apply_eq_neg_of_transpose_eq_neg`).
+
 The bilinear form of a rational matrix is integral on a pair of integer vectors when every term
 of its double sum is (`Matrix.den_toLinearMap₂'_eq_one`).
 -/
@@ -1004,6 +1007,24 @@ theorem smul_eq_vecMulVec_of_forall {K : Type*} [Field K] [StarRing K]
   exact (Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)).injective (by rw [hB, map_zero])
 
 end Star
+
+section Skew
+
+variable {R S N n : Type*} [CommSemiring R] [CommSemiring S] [AddCommGroup N] [Module R N]
+  [Module S N] [SMulCommClass S R N] [Fintype n] [DecidableEq n]
+
+/-- The bilinear map of a skew-symmetric matrix (`Mᵀ = -M`) is skew-symmetric. -/
+theorem toLinearMap₂'_apply_eq_neg_of_transpose_eq_neg {M : Matrix n n N} (h : Mᵀ = -M)
+    (x y : n → S) : toLinearMap₂' R M x y = -toLinearMap₂' R M y x := by
+  simp only [toLinearMap₂'_apply]
+  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hji : M j i = -M i j := by simpa using congrFun₂ h i j
+  rw [hji, smul_neg, smul_neg, neg_neg, smul_comm (x i)]
+
+end Skew
 
 section Integrality
 
