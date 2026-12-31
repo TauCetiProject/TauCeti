@@ -45,8 +45,10 @@ def lpSectionEquiv : LpSection ℝ F V p μ ≃ₗᵢ[ℝ] LpSection ℝ F (With
   LpSection.compBundleMapEquiv p (.id μ) (.id μ)
     (fun x ↦ (toWithFiberMetricₗᵢ G hG x).toLinearIsometry)
     (fun x ↦ (toWithFiberMetricₗᵢ G hG x).symm.toLinearIsometry)
-    (isContinuousBundleMap_toWithFiberMetricₗᵢ G hG)
-    (isContinuousBundleMap_toWithFiberMetricₗᵢ_symm G hG)
+    ((isContinuousBundleMap_toWithFiberMetricₗᵢ G hG).aestronglyMeasurableBundleMap
+      aemeasurable_id)
+    ((isContinuousBundleMap_toWithFiberMetricₗᵢ_symm G hG).aestronglyMeasurableBundleMap
+      aemeasurable_id)
     (fun s x ↦ (toWithFiberMetricₗᵢ G hG x).symm_apply_apply (s x))
     (fun s x ↦ (toWithFiberMetricₗᵢ G hG x).apply_symm_apply (s x))
 
@@ -54,8 +56,10 @@ def lpSectionEquiv : LpSection ℝ F V p μ ≃ₗᵢ[ℝ] LpSection ℝ F (With
 theorem coeFn_lpSectionEquiv (u : LpSection ℝ F V p μ) :
     ∀ᵐ x ∂μ, lpSectionEquiv μ p G hG u x = toWithFiberMetric G x (u x) :=
   (LpSection.coeFn_compBundleMapEquiv (.id μ) (.id μ)
-    (isContinuousBundleMap_toWithFiberMetricₗᵢ G hG)
-    (isContinuousBundleMap_toWithFiberMetricₗᵢ_symm G hG)
+    ((isContinuousBundleMap_toWithFiberMetricₗᵢ G hG).aestronglyMeasurableBundleMap
+      aemeasurable_id)
+    ((isContinuousBundleMap_toWithFiberMetricₗᵢ_symm G hG).aestronglyMeasurableBundleMap
+      aemeasurable_id)
     (fun s x ↦ (toWithFiberMetricₗᵢ G hG x).symm_apply_apply (s x))
     (fun s x ↦ (toWithFiberMetricₗᵢ G hG x).apply_symm_apply (s x)) u).mono fun x hx ↦
       hx.trans (toWithFiberMetricₗᵢ_apply G hG x (u x))
