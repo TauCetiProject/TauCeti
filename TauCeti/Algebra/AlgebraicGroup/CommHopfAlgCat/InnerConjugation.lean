@@ -38,6 +38,7 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff`: conjugation by a point is an
   involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
+  By `CommHopfAlgCat.innerAut_eq_one_iff` the central points are those that act trivially.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
@@ -184,6 +185,13 @@ noncomputable def innerAut : WithConv (H →ₐ[R] R) →* Aut H where
 theorem innerAut_asIso (g : WithConv (H →ₐ[R] R)) :
     (H.innerAut g).asIso = H.innerConjugationIso g⁻¹ :=
   (rfl)
+
+/-- A point acts trivially by inner automorphisms exactly when it is central. -/
+@[simp]
+theorem innerAut_eq_one_iff (g : WithConv (H →ₐ[R] R)) :
+    H.innerAut g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [Aut.ext_iff, innerAut_asIso, Aut.one_asIso, innerConjugationIso_eq_refl_iff]
+  exact ⟨fun h ↦ inv_inv g ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
 
 /-- The inverse coordinate algebra map is point conjugation by the inverse point. -/
 theorem innerConjugationIso_inv_toAlgHom

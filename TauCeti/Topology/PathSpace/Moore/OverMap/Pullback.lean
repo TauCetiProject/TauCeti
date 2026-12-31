@@ -44,6 +44,8 @@ In the namespace `TauCeti.MooreOverMap`:
 
 * `replacementPullbackMap_id`, `replacementPullbackMap_comp`: functoriality.
 * `Homotopic.replacementPullbackMap`: homotopy invariance.
+* `homotopic_replacementPullbackMap_ofHomotopy`: the map of a homotopy which only moves the map of
+  parameter spaces is homotopic to a base change.
 * `mapOver_comp_replacementPullbackMap`: naturality in maps over `X`.
 * `replacementPullbackMap_comp_appendFromMap`: compatibility with appending paths.
 
@@ -163,6 +165,20 @@ theorem Homotopic.replacementPullbackMap {f g : MooreOverMap θ₀ θ₁} (h : f
       (MooreReplacement.ext (by simp [hj₂]) (by simp [hj₁, hj₂, h₀])),
     fun y ↦ Pullback.ext (by simp [hj₁, h₁])
       (MooreReplacement.ext (by simp [hj₂]) (by simp [hj₁, hj₂, h₁]))⟩⟩
+
+/-- **A homotopy which only moves the map of parameter spaces**: if `H` is the composite of `θ₁`
+with a homotopy `K` from `φ₀` to `φ`, the map `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H_d))` of homotopy
+pullbacks is homotopic to the base change `(d, x) ↦ (φ₀ d, x)` of `φ₀`. For `K` constant this says
+that the tracks of a constant homotopy can be left out. -/
+theorem homotopic_replacementPullbackMap_ofHomotopy {φ₀ φ : C(D, D')} (K : φ₀.Homotopy φ)
+    (H : θ₀.Homotopy (θ₁.comp φ)) (hH : ∀ x, H x = θ₁ (K x)) (p : C(E, X)) :
+    ((ofHomotopy φ H).replacementPullbackMap p).Homotopic (ContinuousMap.mapPullbackFst φ₀
+      (by funext d; simpa using (hH (0, d)).symm) (endpoint p)) := by
+  obtain rfl : θ₀ = θ₁.comp φ₀ := ContinuousMap.ext fun d ↦ by simpa using hH (0, d)
+  obtain rfl : H = (ContinuousMap.Homotopy.refl θ₁).comp K :=
+    ContinuousMap.Homotopy.ext fun x ↦ by simp [hH]
+  rw [← ofComp_comp_ofTrack, ← replacementPullbackMap_ofComp]
+  exact (homotopic_ofComp_comp_ofTrack K θ₁).replacementPullbackMap p
 
 /-- **Homotopy equivalences over `X` induce homotopy equivalences of homotopy pullbacks**: if `f`
 and `g` are inverse to each other up to homotopy over `X`, so are the induced maps. -/
