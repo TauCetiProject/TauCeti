@@ -169,8 +169,8 @@ the conditional expectation `μ[g | m]`. The function `f` need not be integrable
 theorem Integrable.condExp_ae_le {f g : Ω → E} (hg : Integrable g μ) (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] (hf : AEStronglyMeasurable[m] f μ) (hgf : g ≤ᵐ[μ] f) :
     μ[g | m] ≤ᵐ[μ] f := by
-  filter_upwards [hg.neg.ae_le_condExp hm hf.neg (hgf.mono fun _ ↦ neg_le_neg_iff.2), condExp_neg g m]
-    with ω h h'
+  filter_upwards [hg.neg.ae_le_condExp hm hf.neg (hgf.mono fun _ ↦ neg_le_neg_iff.2),
+    condExp_neg g m] with ω h h'
   rw [h'] at h
   exact neg_le_neg_iff.1 h
 
