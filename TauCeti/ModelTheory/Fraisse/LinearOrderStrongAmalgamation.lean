@@ -85,6 +85,16 @@ def tieLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   | .inl _, .inr _ => True
   | .inr _, .inl _ => False
 
+/-- The comparison within a cut, by cases on the two factors. -/
+theorem tieLE_def (q r : linearOrderAmalgamCarrier (B := B) g) :
+    tieLE g q r =
+      match q, r with
+      | .inl b, .inl b' => b ≤ b'
+      | .inr c, .inr c' => (c : C) ≤ c'
+      | .inl _, .inr _ => True
+      | .inr _, .inl _ => False :=
+  (rfl)
+
 /-- Comparison of two amalgam points by cuts of the base. Within one factor the original order is
 used when the cuts agree; between different factors the first factor precedes the second. -/
 def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
