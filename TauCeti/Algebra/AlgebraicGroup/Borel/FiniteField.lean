@@ -61,7 +61,7 @@ Closed subgroups are cut out by Hopf ideals, with the order reversed.
   a maximal torus over `k` exactly when it is one over a given algebraic extension.
 * `TauCeti.HopfIdeal.IsBorel.exists_conjugate_eq_of_finite`: Borel subgroups over `k` are conjugate
   under `G(k)`.
-* `TauCeti.HopfIdeal.IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: 
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: 
   maximal tori of `G` that lie in a smooth connected solvable subgroup `B` are conjugate under
   `B(k)`.
 * `TauCeti.BorelPair.nonempty_of_finite` and `TauCeti.BorelPair.exists_conjugate_eq_of_finite`:
@@ -270,9 +270,9 @@ private theorem IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot
 
 /-- **Maximal tori of `G` over a finite field `k` that lie in a smooth connected solvable subgroup
 `B` of `G` are conjugate under `B(k)`.** -/
-theorem IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite
-    {B I J : HopfIdeal k H} (hB : IsBorelCandidate k H B) (hI : IsMaximalTorus k H.obj I)
-    (hJ : IsMaximalTorus k H.obj J) (hBI : B ≤ I) (hBJ : B ≤ J) :
+theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite
+    {B I J : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I) (hJ : IsMaximalTorus k H.obj J)
+    (hB : IsBorelCandidate k H B) (hBI : B ≤ I) (hBJ : B ≤ J) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k), I.conjugate g = J := by
   refine exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
     (IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot ?_
@@ -301,8 +301,8 @@ theorem exists_conjugate_eq_of_finite (P Q : BorelPair H) :
   obtain ⟨g, hg⟩ := P.isBorel.exists_conjugate_eq_of_finite Q.isBorel
   -- The conjugate of the torus of `P` and the torus of `Q` lie in the Borel subgroup of `Q`.
   obtain ⟨b, hb, hbT⟩ :=
-    Q.isBorel.isBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite
-      (P.isMaximalTorus.conjugate g) Q.isMaximalTorus (hg ▸ conjugate_mono g P.borel_le_torus)
+    (P.isMaximalTorus.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite
+      Q.isMaximalTorus Q.isBorel.isBorelCandidate (hg ▸ conjugate_mono g P.borel_le_torus)
       Q.borel_le_torus
   exact ⟨b * g, by rw [conjugate_mul, hg, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb],
     by rw [conjugate_mul, hbT]⟩

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -53,7 +54,8 @@ theorem IsBorelCandidate.identityComponent_reduction_le {H : FiniteTypeCommHopfA
     {I : HopfIdeal k H} (hI : IsBorelCandidate k H I) :
     (reduction k H).identityComponent ≤ I := by
   have : IsReduced (H ⧸ I.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hI.smooth
-  exact identityComponent_reduction_le_of_isReduced_quotient I hI.geometricallyConnected
+  exact identityComponent_le_of_le (reduction_le_of_isReduced_quotient k H I)
+    hI.geometricallyConnected
 
 /-- Let `G` be an affine group of finite type over a perfect field `k` and `K` an extension field of
 `k`. Every smooth, geometrically connected, geometrically solvable closed subgroup of `G_K` lies in

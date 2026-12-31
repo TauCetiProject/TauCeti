@@ -485,14 +485,6 @@ section CommutativeClosed
 variable {C : Type w} [CommRing C] [HopfAlgebra R C] [Coalgebra.IsCocomm R C]
   [Module.Projective R C] (π : H →ₐc[R] C) (hπ : Function.Surjective π)
 
-/-- **A commutative closed subgroup lies in its own centralizer.** -/
-theorem centralizerHopfIdeal_le_kerOfSurjective :
-    centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
-  intro x hx
-  rw [HopfIdeal.mem_kerOfSurjective]
-  exact RingHom.mem_ker.mp
-    (centralizerHopfIdeal_toIdeal_le_ker π (HopfIdeal.mem_toIdeal.mpr hx))
-
 omit [Module.Projective R C] in
 /-- **A commutative closed subgroup `L` lies in the centralizer of each composite `L' → L → G`.** -/
 theorem centralizerHopfIdeal_comp_le_kerOfSurjective {C' : Type y} [CommRing C'] [Bialgebra R C']
@@ -502,6 +494,11 @@ theorem centralizerHopfIdeal_comp_le_kerOfSurjective {C' : Type y} [CommRing C']
   rw [HopfIdeal.mem_kerOfSurjective]
   exact RingHom.mem_ker.mp
     (centralizerHopfIdeal_comp_toIdeal_le_ker π ψ (HopfIdeal.mem_toIdeal.mpr hx))
+
+/-- **A commutative closed subgroup lies in its own centralizer.** -/
+theorem centralizerHopfIdeal_le_kerOfSurjective :
+    centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
+  simpa only [BialgHom.id_comp] using centralizerHopfIdeal_comp_le_kerOfSurjective π hπ (.id R C)
 
 end CommutativeClosed
 
@@ -531,16 +528,10 @@ theorem centralizerHopfIdeal_mkBialgHom_le_of_le {I J : HopfIdeal R H} (hJI : J 
     [Coalgebra.IsCocomm R (H ⧸ J.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)] :
     centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal : H →ₐc[R] H ⧸ I.toIdeal) ≤
       J := by
-  let ψ : H ⧸ J.toIdeal →ₐc[R] H ⧸ I.toIdeal := (CommHopfAlgCat.quotientMapOfLe (.of R H) hJI).hom
-  have hψ : ψ.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal) =
-      Bialgebra.Quotient.mkBialgHom I.toIdeal := by
-    have h := congrArg _root_.CommHopfAlgCat.Hom.hom
-      (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe (.of R H) hJI)
-    rwa [_root_.CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_mkQuotient,
-      CommHopfAlgCat.hom_mkQuotient] at h
   have h := centralizerHopfIdeal_comp_le_kerOfSurjective
-    (Bialgebra.Quotient.mkBialgHom J.toIdeal) (Bialgebra.Quotient.mkBialgHom_surjective _) ψ
-  rwa [hψ, kerOfSurjective_mkBialgHom] at h
+    (Bialgebra.Quotient.mkBialgHom J.toIdeal) (Bialgebra.Quotient.mkBialgHom_surjective _)
+    (Bialgebra.Quotient.factorBialgHom R (HopfIdeal.toIdeal_le_toIdeal.mpr hJI))
+  rwa [Bialgebra.Quotient.factorBialgHom_comp_mkBialgHom, kerOfSurjective_mkBialgHom] at h
 
 /-- For a closed subgroup `L` of `G` with ideal `J`, the rational points of `G` that centralize `L`
 are the rational points of the closed subgroup cut out by the centralizer ideal of `L`. -/
