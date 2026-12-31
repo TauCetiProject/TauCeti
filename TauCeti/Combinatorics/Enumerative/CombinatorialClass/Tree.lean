@@ -129,21 +129,21 @@ theorem equivalence_arcRootedTreeRel (n : ℕ) : Equivalence (ArcRootedTreeRel n
 /-- The class of **rooted trees**: trees on `Fin n` with a distinguished vertex, up to isomorphisms
 that preserve it. -/
 @[expose] def rootedTrees : CombinatorialClass :=
-  ⟨Σ n : ℕ, Quot (RootedTreeRel n), fun t => t.1⟩
+  sigma fun n ↦ Quot (RootedTreeRel n)
 
 /-- The class of **free trees**: trees on `Fin n` up to isomorphism. -/
 @[expose] def freeTrees : CombinatorialClass :=
-  ⟨Σ n : ℕ, Quot (FreeTreeRel n), fun t => t.1⟩
+  sigma fun n ↦ Quot (FreeTreeRel n)
 
 /-- The class of **edge-rooted trees**: trees on `Fin n` with a distinguished edge, up to
 isomorphisms that preserve it. -/
 @[expose] def edgeRootedTrees : CombinatorialClass :=
-  ⟨Σ n : ℕ, Quot (EdgeRootedTreeRel n), fun t => t.1⟩
+  sigma fun n ↦ Quot (EdgeRootedTreeRel n)
 
 /-- The class of **arc-rooted trees**: trees on `Fin n` with a distinguished oriented edge, up to
 isomorphisms that preserve the edge and its orientation. -/
 @[expose] def arcRootedTrees : CombinatorialClass :=
-  ⟨Σ n : ℕ, Quot (ArcRootedTreeRel n), fun t => t.1⟩
+  sigma fun n ↦ Quot (ArcRootedTreeRel n)
 
 /-! ### Sizes, counts and finiteness -/
 
@@ -193,19 +193,19 @@ theorem count_arcRootedTrees (n : ℕ) :
 
 /-- There are finitely many rooted trees of each size. -/
 theorem finiteSizes_rootedTrees : rootedTrees.FiniteSizes :=
-  finiteSizes_sigma fun n ↦ Quot (RootedTreeRel n)
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
 /-- There are finitely many free trees of each size. -/
 theorem finiteSizes_freeTrees : freeTrees.FiniteSizes :=
-  finiteSizes_sigma fun n ↦ Quot (FreeTreeRel n)
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
 /-- There are finitely many edge-rooted trees of each size. -/
 theorem finiteSizes_edgeRootedTrees : edgeRootedTrees.FiniteSizes :=
-  finiteSizes_sigma fun n ↦ Quot (EdgeRootedTreeRel n)
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
 /-- There are finitely many arc-rooted trees of each size. -/
 theorem finiteSizes_arcRootedTrees : arcRootedTrees.FiniteSizes :=
-  finiteSizes_sigma fun n ↦ Quot (ArcRootedTreeRel n)
+  finiteSizes_sigma_iff.2 fun _ ↦ inferInstance
 
 /-- No rooted tree has size `0`. -/
 @[simp]

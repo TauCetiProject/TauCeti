@@ -20,7 +20,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.RingHom.StandardSyntomic
@@ -765,7 +765,7 @@ private lemma isPullback_morphismRestrict_cubeFace_one_cubeConn_aux {i : Fin (n 
   have H := isPullback_morphismRestrict (cubeFace S l 1) U
   have hu : IsUnit (U.ι.appTop (cubeFaceEquation S l' 1)) := by
     rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-    exact Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen _ _ le_rfl U.ι_preimage_self.ge
+    exact (U.ι.isUnit_appLE_iff_le_preimage_basicOpen le_rfl _).mpr U.ι_preimage_self.ge
   -- On `U` the equations `z - 1` and `x - 1` differ by a unit, so they generate the same ideal.
   refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
   rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ H, Scheme.IdealSheafData.comap_comp,
