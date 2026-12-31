@@ -39,6 +39,32 @@ universe u v
 variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
   {m : ℕ}
 
+/-- A tangent vector `d` of `𝔾ₐ` takes the entries of the generic root matrix `1 + ι(1) X` to those
+of the root matrix whose parameter is the coordinate of `d`. -/
+theorem algEquivSelf_derivation_one_add_tangentMatrix_apply
+    (root : GLSymplecticFin.RootSubgroupIndex m)
+    (d : Derivation R (AdditiveGroup.coordinateHopfAlgebra R)
+      (Bialgebra.CounitAlgebra R (AdditiveGroup.coordinateHopfAlgebra R) B))
+    (a b : Fin m ⊕ Fin m) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (AdditiveGroup.coordinateHopfAlgebra R) B
+        (d ((1 + root.tangentMatrix (SymmetricAlgebra.ι R R 1)) a b)) =
+      root.tangentMatrix (AdditiveGroup.gaTangentLinearEquiv d) a b := by
+  have hconst : d ((1 : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m)
+      (AdditiveGroup.coordinateHopfAlgebra R)) a b) = 0 := by
+    classical
+    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
+  rw [Matrix.add_apply, map_add, hconst, zero_add]
+  let f : AdditiveGroup.coordinateHopfAlgebra R →+ B :=
+    ((Bialgebra.CounitAlgebra.algEquivSelf R
+      (AdditiveGroup.coordinateHopfAlgebra R) B).toAddMonoidHom).comp
+        d.toLinearMap.toAddMonoidHom
+  have hf_apply (x : AdditiveGroup.coordinateHopfAlgebra R) :
+      f x = Bialgebra.CounitAlgebra.algEquivSelf R
+        (AdditiveGroup.coordinateHopfAlgebra R) B (d x) := rfl
+  have hf := congrFun (congrFun (root.map_tangentMatrix f (SymmetricAlgebra.ι R R 1)) a) b
+  simpa only [Matrix.map_apply, hf_apply,
+    AdditiveGroup.gaTangentLinearEquiv_apply] using hf
+
 /-- The represented root-subgroup differential has the standard normalized symplectic
 matrix: a single entry for a long root and a signed pair for a short root. -/
 @[simp]
@@ -57,21 +83,7 @@ theorem tangentMatrix_derivationComp_rootSubgroup (root : GLSymplecticFin.RootSu
   simp only [coordinateMap_def, CommHopfAlgCat.hom_mkQuotient] at hcoord
   refine (congrArg (fun x => Bialgebra.CounitAlgebra.algEquivSelf R
     (AdditiveGroup.coordinateHopfAlgebra R) B (d x)) hcoord).trans ?_
-  have hconst : d ((1 : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m)
-      (AdditiveGroup.coordinateHopfAlgebra R)) a b) = 0 := by
-    classical
-    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
-  rw [Matrix.add_apply, map_add, hconst, zero_add]
-  let f : AdditiveGroup.coordinateHopfAlgebra R →+ B :=
-    ((Bialgebra.CounitAlgebra.algEquivSelf R
-      (AdditiveGroup.coordinateHopfAlgebra R) B).toAddMonoidHom).comp
-        d.toLinearMap.toAddMonoidHom
-  have hf_apply (x : AdditiveGroup.coordinateHopfAlgebra R) :
-      f x = Bialgebra.CounitAlgebra.algEquivSelf R
-        (AdditiveGroup.coordinateHopfAlgebra R) B (d x) := rfl
-  have hf := congrFun (congrFun (root.map_tangentMatrix f (SymmetricAlgebra.ι R R 1)) a) b
-  simpa only [Matrix.map_apply, hf_apply,
-    AdditiveGroup.gaTangentLinearEquiv_apply] using hf
+  exact algEquivSelf_derivation_one_add_tangentMatrix_apply root d a b
 
 /-- Every root-subgroup differential is injective over every commutative
 coefficient algebra. -/
@@ -91,6 +103,13 @@ noncomputable def rootVector (root : GLSymplecticFin.RootSubgroupIndex m) :
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) B) :=
   derivationComp (B := B) (rootSubgroupCoordinateMap (R := R) root).hom
     ((AdditiveGroup.gaTangentLinearEquiv (R := R) (B := B)).symm 1)
+
+/-- The normalized root vector is the image of the additive unit tangent vector. -/
+theorem rootVector_def (root : GLSymplecticFin.RootSubgroupIndex m) :
+    rootVector (R := R) (B := B) root =
+      derivationComp (B := B) (rootSubgroupCoordinateMap (R := R) root).hom
+        ((AdditiveGroup.gaTangentLinearEquiv (R := R) (B := B)).symm 1) :=
+  (rfl)
 
 /-- The matrix of the normalized root vector has parameter one. -/
 @[simp]

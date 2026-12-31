@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
@@ -55,6 +56,8 @@ of the coordinate morphism, and hence injectivity of that morphism.
   and the inverse determinant generate the coordinate algebra.
 * `TauCeti.GeneralLinear.coordinateHopfAlgebra_induction`: the resulting induction principle,
   checking a property on the generic entries.
+* `TauCeti.GeneralLinear.characterValue_determinantGroupLike`: the value of the determinant
+  character at a point is the determinant of the invertible matrix of the point.
 * `TauCeti.GeneralLinear.determinantCoordinateMap`: the coordinate Hopf-algebra morphism from
   `D(Multiplicative ℤ)` to `GLₙ`.
 * `TauCeti.GeneralLinear.determinantCoordinateMap_single`: its value on every group-algebra
@@ -277,6 +280,17 @@ theorem point_apply_determinantGroupLike
       congr 1
       ext i j
       simp
+
+/-- **The determinant character on points**: its value at a point is the unit-valued determinant of
+the invertible matrix of the point. -/
+@[simp]
+theorem characterValue_determinantGroupLike
+    (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    (determinantGroupLike R n).characterValue A f =
+      Matrix.GeneralLinearGroup.det (pointsMulEquiv n f) :=
+  Units.ext <| by
+    rw [GroupLike.val_characterValue, point_apply_determinantGroupLike,
+      Matrix.GeneralLinearGroup.val_det_apply, pointsMulEquiv_apply]
 
 /-- Under the diagonalizable-group and general-linear point equivalences, precomposition with
 the determinant coordinate morphism is the ordinary unit-valued matrix determinant. -/

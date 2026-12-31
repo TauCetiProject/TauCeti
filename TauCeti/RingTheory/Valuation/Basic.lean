@@ -40,6 +40,10 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
   number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
+* `Valuation.map_add_mul_eq_of_lt_of_one_le`: if `v b < v a` and `1 ≤ v q`, then
+  `v (b + a * q) = v a * v q`.
+* `Valuation.map_units_eq_one_of_one_le`: a valuation that is at least `1` on all units is `1` on
+  all units.
 * `Valuation.map_eq_of_sub_lt_max`, `Valuation.map_le_iff_of_sub_lt_max`: if
   `v (x - y) < max (v y) γ`, then `x` and `y` have the same value as soon as one of the values is at
   least `γ`, and they satisfy the same bounds `v _ ≤ d` for `γ ≤ d`.
@@ -64,6 +68,8 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 * `Valuation.eq_of_pow_eq_one_of_sub_lt_one`: in a commutative ring without zero divisors, two
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
+* `Valuation.IsNontrivial.exists_ne_zero_map_lt`: a nontrivial valuation takes nonzero values below
+  `1` and below any given nonzero value.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
 * `Valuation.map_iterate_eq_of_forall_map_eq`: if a self-map `σ` preserves `v`, then
@@ -152,6 +158,19 @@ theorem map_natCast_le_map_natCast_of_prime {ℓ n : ℕ} (hℓ : ℓ.Prime) (hn
 /-- When `x` and `y` have distinct valuations, `v (x - y) = max (v x) (v y)`. -/
 theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v x) (v y) := by
   rw [sub_eq_add_neg, v.map_add_of_distinct_val (by simpa [v.map_neg] using h), v.map_neg]
+
+/-- If `b` has smaller value than `a` and `q` has value at least `1`, then `a * q` dominates
+`b + a * q`. -/
+theorem map_add_mul_eq_of_lt_of_one_le {a b q : R} (hlt : v b < v a) (hq : 1 ≤ v q) :
+    v (b + a * q) = v a * v q := by
+  have h : v b < v (a * q) := by
+    rw [map_mul]
+    exact hlt.trans_le (le_mul_of_one_le_right' hq)
+  rw [v.map_add_eq_of_lt_right h, map_mul]
+
+/-- A valuation that is at least `1` on all units is `1` on all units. -/
+theorem map_units_eq_one_of_one_le (hv : ∀ u : Rˣ, 1 ≤ v u) (u : Rˣ) : v u = 1 :=
+  eq_one_of_mul_le_one_left (hv u) (hv u⁻¹) (by rw [← map_mul, u.mul_inv, map_one])
 
 /-- If `v (x - y) < max (v y) γ` and one of the values `v x`, `v y` is at least `γ`, then
 `v x = v y`. -/
@@ -319,6 +338,19 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
     v (x / y - 1) < 1 := by
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
+
+variable {v} in
+/-- For a nontrivial valuation there are nonzero elements whose value is smaller than `1` and than
+the value of a given nonzero element. -/
+theorem IsNontrivial.exists_ne_zero_map_lt (hv : v.IsNontrivial) {c : K} (hc : c ≠ 0) :
+    ∃ x ≠ 0, v x < v c ∧ v x < 1 := by
+  obtain ⟨t, ht0, ht⟩ := v.isNontrivial_iff_exists_lt_one.mp hv
+  rcases le_total (v c) 1 with h | h
+  · have hlt : v (c * t) < v c := by
+      rw [map_mul]
+      exact mul_lt_of_lt_one_right (v.pos_iff.mpr hc) ht
+    exact ⟨c * t, mul_ne_zero hc ht0, hlt, hlt.trans_le h⟩
+  · exact ⟨t, ht0, ht.trans_le h, ht⟩
 
 /-- For any `t : m → Rˣ` over a finite linear order `m`, there exists a dominant diagonal tuple
 `d : m → Rˣ` (meaning `i ↦ v (d i : R)` is monotone) such that `d * t` is also dominant. -/

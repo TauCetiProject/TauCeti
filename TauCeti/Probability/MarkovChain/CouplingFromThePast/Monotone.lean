@@ -226,12 +226,10 @@ theorem measureReal_backwardMap_bot_ne_top_le_height_mul
     (t : ℕ) :
     P.real {ω | backwardMap f (fun i => U i ω) t ⊥ ≠ backwardMap f (fun i => U i ω) t ⊤} ≤
       (Order.height (⊤ : S)).toNat * κ.tvBetweenStarts t := by
-  have : Fintype S := Fintype.ofFinite S
-  have htop := (Order.height_lt_card (⊤ : S)).ne_top
   refine (measureReal_backwardMap_ne_le_mul_tvDist_div_two_of_le hmono hf hindep hlaw hrep
     (bot_le : (⊥ : S) ≤ ⊤) (ℓ := (Order.height (⊤ : S)).toNat) ?_ t).trans ?_
   · intro x
-    rw [ENat.natCast_toNat htop]
+    rw [Order.natCast_toNat_height]
     exact Order.height_mono le_top
   · gcongr
     exact κ.tvDist_pow_apply_div_two_le_tvBetweenStarts ⊥ ⊤

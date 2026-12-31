@@ -94,9 +94,7 @@ theorem exists_comp_eq_of_comap_eq_ker (f : A →ₐ[k] B) (hft : f.FiniteType)
   let _ : Nontrivial (K ⊗[D] C) :=
     Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain
       D K C hp' hg
-  obtain ⟨q', -⟩ :=
-    TauCeti.exists_algHom_apply_ne_zero_of_not_isNilpotent
-      (k := K) (A := K ⊗[D] C) (K := K) (x := 1) not_isNilpotent_one
+  obtain ⟨q'⟩ := TauCeti.nonempty_algHom (k := K) (A := K ⊗[D] C) (K := K)
   let q'' : C →ₐ[D] K := (AlgHom.liftEquiv D K C K).symm q'
   let q : B →ₐ[k] K :=
     (q''.restrictScalars k).comp (Ideal.Quotient.mkₐ k P.asIdeal)

@@ -9,8 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
-import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -307,23 +307,16 @@ theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
   have hN : sin ((n + 1) * θ) = 0 := by
     rw [mul_comm, hθ, div_mul_cancel₀ _ (by positivity), mul_comm]
     simpa using sin_nat_mul_pi (j + 1)
-  -- The sum of `cos (2 θ (i + 1))` over `i < n` is `-1`.
-  have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) = -1 := by
-    have h := sin_mul_sum_cos n (2 * θ) (2 * θ)
-    rw [show 2 * θ / 2 = θ by ring, show (n : ℝ) * (2 * θ) / 2 = (n + 1) * θ - θ by ring,
-      show ((n : ℝ) - 1) * (2 * θ) / 2 + 2 * θ = (n + 1) * θ by ring, sin_sub, hN] at h
-    have hc : cos ((n + 1) * θ) ^ 2 = 1 := by rw [cos_sq', hN]; ring
-    apply mul_left_cancel₀ hs
-    linear_combination h - sin θ * hc
-  have hterm (l : Fin n) : sineVector n j l * sineVector n j l =
-      1 / 2 - cos (2 * θ * (l : ℕ) + 2 * θ) / 2 := by
-    rw [← sq, sineVector_apply, sin_sq_eq_half_sub, hθ]
-    congr 3
+  have h := sum_range_sq_mul_cos_add_mul_sin hs 0 1 (n := n + 1) (by exact_mod_cast hN)
+  -- The summand at `0` vanishes, and the remaining ones are the squared entries.
+  rw [sum_range_succ', ← Fin.sum_univ_eq_sum_range
+    (fun i ↦ (0 * cos ((i + 1 : ℕ) * θ) + 1 * sin ((i + 1 : ℕ) * θ)) ^ 2)] at h
+  have hterm (l : Fin n) : sineVector n j l = sin (((l : ℕ) + 1 : ℕ) * θ) := by
+    rw [sineVector_apply, hθ]
+    congr 1
+    push_cast
     ring
-  simp only [dotProduct, hterm]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ 1 / 2 - cos (2 * θ * i + 2 * θ) / 2)]
-  simp [sum_sub_distrib, ← Finset.sum_div, hsum]
-  ring
+  simpa [dotProduct, hterm, ← sq] using h
 
 /-- The sine vectors are pairwise orthogonal, with squared Euclidean norm `(n + 1) / 2`. -/
 theorem sineVector_dotProduct (n : ℕ) (j k : Fin n) :

@@ -10,8 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.Algebra.GroupWithZero.Divisibility
 public import TauCeti.NumberTheory.ModularForms.Basic
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
-public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
+public import TauCeti.NumberTheory.ModularForms.Degeneracy.Gamma0
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Basic
 public import TauCeti.RingTheory.PowerSeries.Support
@@ -529,20 +528,6 @@ end LevelRaise
 
 section Transport
 
-/-- Whenever `d * M ∣ N`, the `conjScale` rearrangement of a matrix `γ ∈ Γ₀(N)` lies in
-`Γ₀(M)` (and is realized by `diag(d, 1)`-conjugation when `d ≠ 0`), while preserving the
-lower-right entry: the diamond label of `γ` is read along the reduction
-`(ZMod N)ˣ → (ZMod M)ˣ`. -/
-lemma exists_conjScale_mem_Gamma0_of_dvd (d M N : ℕ) (hdvd : d * M ∣ N) (γ : ↥(Gamma0 N)) :
-    ∃ (c : ℤ) (hc : (γ : SL(2, ℤ)) 1 0 = d * c) (hm : conjScale d γ c hc ∈ Gamma0 M),
-      (Gamma0Map M).toHomUnits ⟨conjScale d γ c hc, hm⟩ =
-        ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd) ((Gamma0Map N).toHomUnits γ) := by
-  obtain ⟨t, ht⟩ :=
-    Int.natCast_mul d M ▸ mem_Gamma0_iff_dvd.mp (Gamma0_le_Gamma0_of_dvd hdvd γ.property)
-  refine ⟨_, ht.trans (mul_assoc _ _ _), mem_Gamma0_iff_dvd.mpr (by simp), ?_⟩
-  ext
-  simp [Gamma0Map_apply, ZMod.unitsMap_val, ZMod.cast_intCast ((Dvd.intro_left d rfl).trans hdvd)]
-
 /-- **Level transport for `Γ₁`**: conjugation by `diag(d, 1)` carries `Γ₁(dM)` into `Γ₁(M)`.
 This is what makes `V_d` a map `M_k(Γ₁(M)) → M_k(Γ₁(dM))`. -/
 theorem Gamma1_map_le_conjAct_scaleGL (M d : ℕ) [NeZero d] :
@@ -550,13 +535,11 @@ theorem Gamma1_map_le_conjAct_scaleGL (M d : ℕ) [NeZero d] :
       ConjAct.toConjAct (scaleGL d)⁻¹ • ((Gamma1 M).map (mapGL ℝ)) := by
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_conjAct_inv_scaleGL_iff]
-  obtain ⟨c, hc, hm, -⟩ :=
-    exists_conjScale_mem_Gamma0_of_dvd d M _ dvd_rfl ⟨γ, Gamma1_le_Gamma0 _ hγ⟩
-  refine ⟨_, mem_Gamma1_iff.mpr ⟨hm, ?_⟩, (mapGL_conjScale γ c hc).symm⟩
-  -- `conjScale` keeps the lower-right entry, whose congruence only needs reading modulo the
-  -- divisor `M` of `dM`
-  rw [conjScale_apply_one_one]
-  exact (mem_Gamma1_iff.mp (Gamma1_le_Gamma1_of_dvd (Nat.dvd_mul_left M d) hγ)).2
+  let δ := gamma0Degeneracy (dvd_refl (d * M)) ⟨γ, Gamma1_le_Gamma0 _ hγ⟩
+  refine ⟨_, mem_Gamma1_iff.mpr ⟨δ.property, ?_⟩, ?_⟩
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact (mem_Gamma1_iff.mp (Gamma1_le_Gamma1_of_dvd (Nat.dvd_mul_left M d) hγ)).2
+  · rw [coe_gamma0Degeneracy, conjScaleGamma0_apply, ← mapGL_conjScale]
 
 /-- **Level transport at a divisor.** Whenever `d * M ∣ N`, conjugation by `diag(d, 1)` carries
 `Γ₁(N)` into `Γ₁(M)`: this is what makes `V_d` a map `S_k(Γ₁(M)) → S_k(Γ₁(N))`, not only for
@@ -573,8 +556,8 @@ theorem Gamma0_map_le_conjAct_scaleGL (M d : ℕ) [NeZero d] :
       ConjAct.toConjAct (scaleGL d)⁻¹ • ((Gamma0 M).map (mapGL ℝ)) := by
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_conjAct_inv_scaleGL_iff]
-  obtain ⟨c, hc, hm, -⟩ := exists_conjScale_mem_Gamma0_of_dvd d M _ dvd_rfl ⟨γ, hγ⟩
-  exact ⟨_, hm, (mapGL_conjScale γ c hc).symm⟩
+  refine ⟨_, (gamma0Degeneracy (dvd_refl (d * M)) ⟨γ, hγ⟩).property, ?_⟩
+  rw [coe_gamma0Degeneracy, conjScaleGamma0_apply, ← mapGL_conjScale]
 
 /-- **Level transport for `Γ₀` at a divisor.** Whenever `d * M ∣ N`, conjugation by
 `diag(d, 1)` carries `Γ₀(N)` into `Γ₀(M)`: this is what makes `V_d` a map
@@ -596,6 +579,22 @@ theorem Gamma1_map_le_conjAct_scaleGL_Gamma_map (N : ℕ) [NeZero N] :
   obtain ⟨h00, h11, -⟩ := (Gamma1_mem N γ).mp (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N N) hγ)
   refine ⟨conjScale N γ (N * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
   simp [h00, h11]
+
+/-- Conjugation by `diag(d, 1)` carries `Γ(N)` into `Γ(M)` whenever `d M ∣ N`. -/
+theorem Gamma_map_le_conjAct_scaleGL_of_dvd {M d N : ℕ} [NeZero d] (h : d * M ∣ N) :
+    (Gamma N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • (Gamma M).map (mapGL ℝ) := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [mem_conjAct_inv_scaleGL_iff]
+  obtain ⟨a, b, -, e⟩ := Gamma_mem.mp (Gamma_le_Gamma_of_dvd (dvd_of_mul_left_dvd h) hγ)
+  let δ := gamma0Degeneracy h ⟨γ, Gamma_le_Gamma0 _ hγ⟩
+  refine ⟨δ, Gamma_mem.mpr ⟨?_, ?_, Gamma0_mem.mp δ.property, ?_⟩, ?_⟩
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact a
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    simp [b]
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact e
+  · rw [coe_gamma0Degeneracy, conjScaleGamma0_apply, ← mapGL_conjScale]
 
 end Transport
 
@@ -882,12 +881,6 @@ end Slash
 
 section Descent
 
-/-- Slashing by a fixed matrix can be cancelled: it is a group action, so slashing by `A⁻¹`
-undoes it. -/
-private lemma slash_left_cancel (k : ℤ) (A : GL (Fin 2) ℝ) {f g : ℍ → ℂ}
-    (h : f ∣[k] A = g ∣[k] A) : f = g := by
-  simpa [← SlashAction.slash_mul] using congrArg (· ∣[k] A⁻¹) h
-
 /-- **Eigenvalue descent**, the converse of `ModularForm.coe_levelRaise_slash_eq_smul`. If the
 level-raise of `f` is an eigenvector of the slash by `γ` with eigenvalue `z`, then `f` itself is
 an eigenvector of the slash by the conjugate matrix `conjScale d γ`, with the same eigenvalue.
@@ -901,9 +894,9 @@ lemma slash_conjScale_eq_smul_of_slash_scaleGL [NeZero d] (f : ℍ → ℂ) (γ 
     (hf : (f ∣[k] scaleGL d) ∣[k] mapGL ℝ γ = z • (f ∣[k] scaleGL d)) :
     f ∣[k] mapGL ℝ (conjScale d γ c hc) = z • f := by
   rw [slash_scaleGL_slash_mapGL f γ hc] at hf
-  refine slash_left_cancel k (scaleGL d) ?_
-  rw [hf, _root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
-    ContinuousAlgEquiv.refl_apply]
+  refine SlashAction.slash_injective k (scaleGL d) ?_
+  simpa only [_root_.ModularForm.smul_slash, σ_eq_refl_of_det_pos val_det_scaleGL_pos,
+    ContinuousAlgEquiv.refl_apply] using hf
 
 /-- **Holomorphy descent.** If `τ ↦ f (d τ)` is holomorphic on `ℍ`, then so is `f`. This is
 `UpperHalfPlane.mdifferentiable_comp_smul_iff` — holomorphy is invariant under any
@@ -929,11 +922,12 @@ theorem _root_.ModularForm.diamondOp_levelRaise {M d N : ℕ} [NeZero d]
       ModularForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd)
         (diamondOp k (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd) u) f) := by
   obtain ⟨γ, hγ⟩ := Gamma0Map_toHomUnits_surjective u
-  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
   refine DFunLike.coe_injective ?_
-  rw [coe_diamondOp k u γ hγ, ModularForm.coe_levelRaise_slash _ f γ hc,
-    ModularForm.coe_levelRaise, coe_diamondOp k _ ⟨conjScale d γ c hc, hm⟩ (heq.trans (by
-      rw [hγ]))]
+  rw [coe_diamondOp k u γ hγ, ModularForm.coe_levelRaise _ (diamondOp _ _ _),
+    coe_diamondOp k _ (gamma0Degeneracy hdvd γ)
+      (by rw [Gamma0Map_toHomUnits_gamma0Degeneracy, hγ]),
+    coe_gamma0Degeneracy, conjScaleGamma0_apply]
+  exact ModularForm.coe_levelRaise_slash _ f γ _
 
 /-- **`V_d` intertwines the diamond operators.** For `d * M ∣ N`, the diamond operator `⟨u⟩` of
 level `N` acts on a level-raised form `V_d f` as the diamond operator of level `M` at the
@@ -945,12 +939,10 @@ theorem CuspForm.diamondOpCusp_levelRaise {M d N : ℕ} [NeZero d]
     diamondOpCusp k u (CuspForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd) f) =
       CuspForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd)
         (diamondOpCusp k (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd) u) f) := by
-  obtain ⟨γ, hγ⟩ := Gamma0Map_toHomUnits_surjective u
-  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
-  refine DFunLike.coe_injective ?_
-  rw [coe_diamondOpCusp k u γ hγ, CuspForm.coe_levelRaise_slash _ f γ hc,
-    CuspForm.coe_levelRaise, coe_diamondOpCusp k _ ⟨conjScale d γ c hc, hm⟩ (heq.trans (by
-      rw [hγ]))]
+  apply CuspForm.toModularFormₗ_injective
+  simp only [CuspForm.toModularFormₗ_eq_coe, ← diamondOp_coe_cuspForm,
+    CuspForm.coe_levelRaise_toModularForm]
+  exact ModularForm.diamondOp_levelRaise hdvd k u f
 
 /-- **The nebentypus of a raised function.** For `d * M ∣ N`, the slash by `diag(d, 1)` carries
 `functionCharSpace k χ` at level `M` into that of `χ ∘ (ZMod N)ˣ → (ZMod M)ˣ` at level `N`. -/
@@ -959,9 +951,10 @@ theorem slash_scaleGL_mem_functionCharSpace_of_dvd {M d N : ℕ} [NeZero d] (hdv
     f ∣[k] scaleGL d ∈
       functionCharSpace k (χ.comp (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd))) := by
   refine (mem_functionCharSpace_iff _ _ _).mpr fun γ ↦ ?_
-  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
-  rw [slash_scaleGL_slash_mapGL f γ hc, slash_mapGL_eq_smul_of_mem_functionCharSpace hf ⟨_, hm⟩,
-    ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos, heq, MonoidHom.comp_apply]
+  have he := slash_mapGL_eq_smul_of_mem_functionCharSpace hf (gamma0Degeneracy hdvd γ)
+  rw [Gamma0Map_toHomUnits_gamma0Degeneracy, coe_gamma0Degeneracy, conjScaleGamma0_apply] at he
+  rw [MonoidHom.comp_apply, ← ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos, ← he,
+    ← slash_scaleGL_slash_mapGL]
 
 /-- **The nebentypus of a level-raise.** For `d * M ∣ N`, `V_d` carries `M_k(Γ₁(M), χ)` into
 `M_k(Γ₁(N), χ ∘ (ZMod N)ˣ → (ZMod M)ˣ)`: the character of `V_d f` at level `N` is the character

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.Basic
 public import TauCeti.Analysis.Normed.Order.Lattice.Power.SimpleFunc
 import TauCeti.Analysis.Normed.Order.Lattice.Basic
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Div
 public import TauCeti.Analysis.SpecialFunctions.Pow.Factorial
+import TauCeti.Algebra.Order.Floor.Div
 
 /-!
 # Gevrey series
@@ -35,6 +37,10 @@ differentiation, for every real order.
   `s + t`.
 * `TauCeti.IsGevrey.succ`, `TauCeti.IsGevrey.succ_nsmul_succ`: the shifted series `a (n + 1)` and
   the formal derivative `(n + 1) • a (n + 1)`.
+* `TauCeti.IsGevrey.comp_mul`, `TauCeti.IsGevrey.comp_ceilDiv`: for `r > 0`, the subsequence
+  `a (r n)` of a sequence of order `s / r` has order `s`; the sequence `a ⌈m / r⌉` of a
+  sequence of order `s` has order `s / r`; these are the index changes of the ramification
+  `x = t ^ r`.
 * `TauCeti.IsGevrey.sum_range_mul`: the Cauchy product in a seminormed ring, with or without
   a unit.
 * `TauCeti.isGevrey_mul_deriv`: the Cauchy product and the derivative of complex series.
@@ -103,6 +109,55 @@ theorem IsGevrey.succ (h : IsGevrey s a) : IsGevrey s (fun n ↦ a (n + 1)) := b
         gcongr
         exact Real.factorial_succ_rpow_le n s
     _ = C * A * (A * 2 ^ |s|) ^ n * (n ! : ℝ) ^ s := by rw [mul_pow, pow_succ]; ring
+
+/-- **Decimation.** For `r > 0`, if `a` is Gevrey of order `s / r`, the subsequence `a (r n)` is
+Gevrey of order `s`. -/
+theorem IsGevrey.comp_mul {r : ℕ} (hr : 0 < r) (h : IsGevrey (s / r) a) :
+    IsGevrey s (fun n ↦ a (r * n)) := by
+  obtain ⟨C, A, hC, hA, h⟩ := h.exists_nonneg_one_le
+  set D := (2 : ℝ) ^ |s / r|
+  refine ⟨C, A ^ r * D ^ (r * r), fun n ↦ (h (r * n)).trans ?_⟩
+  have hf := Real.factorial_mul_rpow_le r n (s / r)
+  rw [mul_div_cancel₀ s (by positivity)] at hf
+  calc C * A ^ (r * n) * ((r * n)! : ℝ) ^ (s / r)
+      ≤ C * A ^ (r * n) * (D ^ (r * r * n) * (n ! : ℝ) ^ s) := by gcongr
+    _ = _ := by rw [mul_pow, ← pow_mul, ← pow_mul]; ring
+
+/-- **Ceiling reindexing.** If `a` is Gevrey of order `s`, the sequence `m ↦ a ⌈m / r⌉` is Gevrey
+of order `s / r`. It converts a bound on the remainder of `∑ aₙ xⁿ` after `N` terms into one on
+the remainder of `∑ aₙ t^(r n)` after `m` terms in `t`, which is the remainder after
+`N = ⌈m / r⌉` terms in `x`. For `r = 0` the sequence is the constant `a 0`, of order
+`s / 0 = 0`. -/
+theorem IsGevrey.comp_ceilDiv {r : ℕ} (h : IsGevrey s a) :
+    IsGevrey (s / r) (fun m ↦ a (m ⌈/⌉ r)) := by
+  obtain rfl | hr := Nat.eq_zero_or_pos r
+  · simp only [Nat.cast_zero, div_zero, ceilDiv_zero]
+    exact isGevrey_zero_iff.2 ⟨‖a 0‖, 1, fun _ ↦ by simp⟩
+  obtain ⟨C, A, hC, hA, h⟩ := h.exists_nonneg_one_le
+  set D := (2 : ℝ) ^ |s / r|
+  have hD : 1 ≤ D := Real.one_le_rpow (by norm_num) (abs_nonneg _)
+  refine ⟨C * (A * D ^ (2 * r)) ^ r, A * D ^ (2 * r), fun m ↦ (h _).trans ?_⟩
+  -- With `N = ⌈m / r⌉`, `m ≤ r N ≤ m + r`.
+  set N := m ⌈/⌉ r
+  have hmN : m ≤ r * N := le_smul_ceilDiv hr
+  have hNm : r * N ≤ m + r := by
+    have : N * r - m < r := Nat.ceilDiv_mul_sub_lt hr
+    rw [mul_comm]
+    omega
+  have hN : N ≤ m + r := (Nat.le_mul_of_pos_left N hr).trans hNm
+  -- `(N!)^s ≤ D^(r r N) ((r N)!)^(s / r) ≤ D^(r r N) D^(r N (r N - m)) (m!)^(s / r)`.
+  have h₁ := Real.factorial_rpow_mul_le r N (s / r)
+  rw [mul_div_cancel₀ s (by positivity)] at h₁
+  have h₂ := Real.factorial_rpow_le_of_le hmN (s / r)
+  have e₁ : D ^ (r * r * N) ≤ D ^ (r * (m + r)) :=
+    pow_le_pow_right₀ hD (by rw [mul_assoc]; exact Nat.mul_le_mul_left r hNm)
+  have e₂ : D ^ (r * N * (r * N - m)) ≤ D ^ (r * (m + r)) :=
+    pow_le_pow_right₀ hD ((Nat.mul_le_mul hNm (by omega : r * N - m ≤ r)).trans_eq (mul_comm _ _))
+  calc C * A ^ N * (N ! : ℝ) ^ s
+      ≤ C * A ^ (m + r) * (D ^ (r * (m + r)) * (D ^ (r * (m + r)) * (m ! : ℝ) ^ (s / r))) := by
+        gcongr
+        exact h₁.trans (by gcongr; exact h₂.trans (by gcongr))
+    _ = _ := by ring
 
 end Norm
 

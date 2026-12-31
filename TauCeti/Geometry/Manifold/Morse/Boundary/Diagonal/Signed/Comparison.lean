@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Refl
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Generic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
@@ -52,9 +53,15 @@ and the second, for the tree with leaves `Y₁`, `Z'`, `X₂` and internal edges
 
 the middle product being that of `(X₀; Y₁, X₂)`, which is a Morse–Smale triple because the second
 tree is transverse at length zero. Here `Z` and `Z'` are auxiliary Morse data that carry only the
-unit class. No homotopy between the two cup products has to be constructed. The
-transversality of the two trees is a hypothesis; that it holds after small perturbations of the
-data is not treated here.
+unit class. No homotopy between the two cup products has to be constructed.
+
+**Generic data.** The transversality of the two trees and of the triples at their vertices holds
+after moving `Y₁`, `Y₂`, `Z` and `Z'` by diffeomorphisms arbitrarily close to the identity, by
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Generic`. So when `(X₀, Y₀)` is a
+Morse–Smale pair, arbitrarily small motions of `Y₁` and `Y₂` make the comparison maps carry the cup
+product of `(Y₀; Y₁, Y₂)` to that of `(X₀; X₁, X₂)`, without any assumption on trees
+(`exists_frequently_signedMorseCohomologyComparison_signedMorseCohomologyCupProduct`, in the
+namespace `TauCeti.IsAdaptedPseudoGradient`).
 
 ## Main declarations
 
@@ -70,6 +77,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the three identities above.
 * `IsMorseSmaleTree.signedMorseCohomologyComparison_signedMorseCohomologyCupProduct`: the
   comparison maps carry the cup product of `(Y₀; Y₁, Y₂)` to that of `(X₀; X₁, X₂)`.
+* `exists_frequently_signedMorseCohomologyComparison_signedMorseCohomologyCupProduct`: they do so
+  after arbitrarily small motions of `Y₁` and `Y₂`, with no hypothesis on trees.
 
 ## References
 
@@ -85,7 +94,7 @@ public section
 universe u v
 
 open CategoryTheory
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -368,6 +377,81 @@ theorem signedMorseCohomologyComparison_signedMorseCohomologyCupProduct
 end Naturality
 
 end IsMorseSmaleTree
+
+/-! ### Naturality for generic data -/
+
+section Generic
+
+variable {hY₀ : IsAdaptedPseudoGradient g₀ Y₀} {hY₁ : IsAdaptedPseudoGradient g₁ Y₁}
+  {hY₂ : IsAdaptedPseudoGradient g₂ Y₂}
+
+/-- **The comparison maps are multiplicative after arbitrarily small motions of the leaves.** On a
+compact boundaryless manifold `M`, let `(X₀; X₁, X₂)` be a Morse–Smale triple of Morse–Smale
+pseudo-gradients, and let `Y₀`, `Y₁` and `Y₂` be Morse–Smale pseudo-gradients such that `(X₀, Y₀)`
+is a Morse–Smale pair, all adapted to Morse functions. There are finitely many complete smooth
+vector fields `V` on `M` such that, for times `t 0` and `t 1` arbitrarily close to `0`, the
+pullbacks `Y₁'` and `Y₂'` of `Y₁` and `Y₂` under the ordered flows of `V` for the times `t 0` and
+`t 1` have the following property: `(Y₀; Y₁', Y₂')` is a Morse–Smale triple of Morse–Smale
+pseudo-gradients, `(X₁, Y₁')` and `(X₂, Y₂')` are Morse–Smale pairs, and the comparison maps `κᵢ`
+satisfy `κ₀(α ∪ β) = κ₁(α) ∪ κ₂(β)`, for all orientation data and all commutative rings of
+coefficients. No tree has to be assumed transverse. For the times `0` the ordered flow is the
+identity (`TauCeti.orderedFlowDiffeomorph_zero`). -/
+theorem exists_frequently_signedMorseCohomologyComparison_signedMorseCohomologyCupProduct
+    (hX : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hY₀' : IsMorseSmalePair hX₀ hY₀)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₀' : hY₀.IsMorseSmale) (h₁' : hY₁.IsMorseSmale) (h₂' : hY₂.IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hg₀ : IsMorse 𝓘(ℝ, E) g₀) (hg₁ : IsMorse 𝓘(ℝ, E) g₁) (hg₂ : IsMorse 𝓘(ℝ, E) g₂) :
+    ∃ (k : ℕ) (V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x)
+      (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+        fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+      (hc : ∀ i, IsCompleteVectorField (V i)),
+      ∃ᶠ t in 𝓝 (0 : Fin 2 → Fin k → ℝ),
+        let σ (i : Fin 2) := orderedFlowDiffeomorph le_top hV hc (t i)
+        ∃ (hY : IsMorseSmaleTriple hY₀ (hY₁.mpullback (σ 0)) (hY₂.mpullback (σ 1)))
+          (hXY₁ : IsMorseSmalePair hX₁ (hY₁.mpullback (σ 0)))
+          (hXY₂ : IsMorseSmalePair hX₂ (hY₂.mpullback (σ 1)))
+          (hs₁ : (hY₁.mpullback (σ 0)).IsMorseSmale) (hs₂ : (hY₂.mpullback (σ 1)).IsMorseSmale)
+          (hg₁' : IsMorse 𝓘(ℝ, E) (g₁ ∘ σ 0)) (hg₂' : IsMorse 𝓘(ℝ, E) (g₂ ∘ σ 1)),
+          ∀ (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
+            (𝔬₂ : MorseOrientation f₂ X₂) (𝔬₀' : MorseOrientation g₀ Y₀)
+            (𝔬₁' : MorseOrientation (g₁ ∘ σ 0) (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (σ 0) Y₁))
+            (𝔬₂' : MorseOrientation (g₂ ∘ σ 1) (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (σ 1) Y₂))
+            (R : Type v) [CommRing R] {i j n : ℕ} (hn : i + j = n)
+            (α : (hs₁.signedMorseCochainComplex 𝔬₁' hg₁' R).homology i)
+            (β : (hs₂.signedMorseCochainComplex 𝔬₂' hg₂' R).homology j),
+            hY₀'.signedMorseCohomologyComparison h₀ h₀' 𝔬₀ 𝔬₀' hf₀ hg₀ R n
+                (signedMorseCohomologyCupProduct hY₀ _ _ 𝔬₀' 𝔬₁' 𝔬₂' hg₀ hg₁' hg₂' R
+                  (hY.signedMorseDiagonalMap_comp_signedMorseBoundary h₀' hs₁ hs₂ hg₀ hg₁' hg₂'
+                    𝔬₀' 𝔬₁' 𝔬₂') h₀' hs₁ hs₂ i j n hn α β) =
+              signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R
+                (hX.signedMorseDiagonalMap_comp_signedMorseBoundary h₀ h₁ h₂ hf₀ hf₁ hf₂ 𝔬₀ 𝔬₁
+                  𝔬₂) h₀ h₁ h₂ i j n hn
+                (hXY₁.signedMorseCohomologyComparison h₁ hs₁ 𝔬₁ 𝔬₁' hf₁ hg₁' R i α)
+                (hXY₂.signedMorseCohomologyComparison h₂ hs₂ 𝔬₂ 𝔬₂' hf₂ hg₂' R j β) := by
+  -- The auxiliary leaves `Z` and `Z'` can be started at `X₂`.
+  obtain ⟨k, V, hV, hc, hfr⟩ :=
+    exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph
+      hX.isMorseSmalePair_right h₂ hY₀' hX₁ hY₁ hY₂ hX₂ hX₂ hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hf₂ hf₂
+  -- Keep the times of the two leaves `Y₁` and `Y₂`, which are the first two of the four.
+  have hlim : Filter.Tendsto (fun (t : Fin 4 → Fin k → ℝ) ↦ ![t 0, t 1]) (𝓝 0) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) 0 0 (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))
+  have hs {g : M → ℝ} {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hY : IsAdaptedPseudoGradient g Y}
+      (h : hY.IsMorseSmale) (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) : (hY.mpullback σ).IsMorseSmale :=
+    h.pullback (Diffeomorph.mfderiv_apply_mpullback σ (by simp) Y)
+  refine ⟨k, V, hV, hc, hlim.frequently (hfr.mono ?_)⟩
+  rintro t ⟨hT, hT', hY, hZ₀, hZ₁, hZ₂, hZ₂'⟩
+  -- Evaluate `![t 0, t 1]` at the two leaves.
+  dsimp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  refine ⟨hY, hZ₁.isMorseSmalePair_left, hZ₂.isMorseSmalePair_left, hs h₁' _, hs h₂' _,
+    (isMorse_comp_diffeomorph_iff _).2 hg₁, (isMorse_comp_diffeomorph_iff _).2 hg₂, ?_⟩
+  intro 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₀' 𝔬₁' 𝔬₂' R _ i j n hn α β
+  exact hT.signedMorseCohomologyComparison_signedMorseCohomologyCupProduct hT' hX hY hZ₀ hZ₁ hZ₂
+    hZ₂' h₀ h₁ h₂ h₀' (hs h₁' _) (hs h₂' _) (hs h₂ _) (hs h₂ _) 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₀' 𝔬₁' 𝔬₂' hf₀ hf₁ hf₂
+    hg₀ _ _ ((isMorse_comp_diffeomorph_iff _).2 hf₂) ((isMorse_comp_diffeomorph_iff _).2 hf₂) R hn
+    α β
+
+end Generic
 
 end IsAdaptedPseudoGradient
 

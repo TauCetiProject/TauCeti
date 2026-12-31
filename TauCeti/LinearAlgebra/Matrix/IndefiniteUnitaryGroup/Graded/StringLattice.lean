@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.StringMap
+import TauCeti.LinearAlgebra.Matrix.Triangular.TwoSided
 
 /-!
 # The string map on graded lattices
@@ -17,8 +19,18 @@ lattice with the target string. One only needs the lattices to be stable under t
 projections, not under projection onto the string: the string projection can separate two
 coordinates of the same grade, and need not preserve an odd glued lattice.
 
-This is the homogeneous-component step of `New.Grading.smul_map_stringMapFin_latticePlus_le`
-in `New/UpperBound/Seesaw/Frequency.lean` of [lsernau/grh-lean][short-proof].
+If a lattice map agrees with the scaled string map in all negative degrees, two Bessel elements
+transport it to a map of the moved lattices with the same agreement. When the moved lattices are
+stable under the grade projections, `TauCeti.mapsTo_smul_stringMap_of_mem_gradedBesselGroup` gives
+the scaled string map from the moved source projection into the moved target intersection.
+
+## References
+
+These are the lattice-transport and homogeneous-component steps of
+`New.Grading.smul_map_stringMapFin_latticePlus_le` with
+`New.Grading.hasDegreeGe_zero_mul_mul_sub`
+in `New/UpperBound/Seesaw/Frequency.lean` of [lsernau/grh-lean][short-proof]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Seesaw/Frequency.lean
 
@@ -76,6 +88,74 @@ theorem mapsTo_smul_stringMap_of_degreeComponent_eq {R : Type*} [Semiring R] [Mo
   simpa only [hsame] using htarget
 
 end
+
+/-! ### Transporting the lattice map by Bessel elements -/
+
+section BesselTransport
+
+open Set
+
+variable {X X' R A : Type*} [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X']
+  [Semiring R] [CommRing A] [StarRing A] [Module R A] [IsScalarTower R A A]
+  {s : ℕ} {N N' c a : A}
+
+/-- Suppose a matrix `M` sends `L` into `L'` and agrees below degree zero with `a` times the
+string map. Move the two lattices by source and target Bessel elements `g` and `δ`. If the
+moved lattices are stable under the respective grade projections, the scaled string map sends
+the string projection of the moved source into the string intersection of the moved target. -/
+theorem mapsTo_smul_stringMap_of_mem_gradedBesselGroup
+    {g : unitaryGroupOf (gradedGram X (s + 1) N)} (hg : g ∈ gradedBesselGroup X (s + 1) N)
+    {δ : unitaryGroupOf (gradedGram X' s N')} (hδ : δ ∈ gradedBesselGroup X' s N')
+    {L : Submodule R (X ⊕ Fin (s + 1) → A)} {L' : Submodule R (X' ⊕ Fin s → A)}
+    {M : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) A} (hM : MapsTo (M *ᵥ ·) L L')
+    (hcomp : ∀ i j, gradedGrade X' s i < gradedGrade X (s + 1) j →
+      M i j = (a • stringMap X X' s N c) i j)
+    (hgL : ∀ p : ℤ, MapsTo (fun v : X ⊕ Fin (s + 1) → A ↦
+      (gradedGrade X (s + 1) ⁻¹' {p}).indicator v)
+      (SetLike.coe (L.map (g.val.val.mulVecLin.restrictScalars R)))
+      (SetLike.coe (L.map (g.val.val.mulVecLin.restrictScalars R))))
+    (hδL : ∀ p : ℤ, MapsTo (fun v : X' ⊕ Fin s → A ↦
+      (gradedGrade X' s ⁻¹' {p}).indicator v)
+      (SetLike.coe (L'.map (δ.val.val.mulVecLin.restrictScalars R)))
+      (SetLike.coe (L'.map (δ.val.val.mulVecLin.restrictScalars R)))) :
+    MapsTo (fun v : Fin (s + 1) → A ↦ (a • stringMap X X' s N c) *ᵥ Sum.elim 0 v)
+      ((fun v : X ⊕ Fin (s + 1) → A ↦ v ∘ Sum.inr) ''
+        (L.map (g.val.val.mulVecLin.restrictScalars R) : Set _))
+      ((L'.map (δ.val.val.mulVecLin.restrictScalars R) : Set _) ∩ {v | ∀ i, v (.inl i) = 0}) := by
+  let G := (g⁻¹).val.val
+  let D := δ.val.val
+  let T := a • stringMap X X' s N c
+  have hG := raisesDegree_zero_iff_blockTriangular.mp
+    (raisesDegree_of_mem_gradedBesselGroup (inv_mem hg))
+  have hD := raisesDegree_zero_iff_blockTriangular.mp (raisesDegree_of_mem_gradedBesselGroup hδ)
+  have hdegree : (D * M * G).degreeComponent (gradedGrade X (s + 1)) (gradedGrade X' s) (-1) =
+      T := by
+    refine Matrix.degreeComponent_eq_iff.2 ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
+    · -- In this entry the surviving terms come from the negative degrees of `M`.
+      have hagree : (D * M * G) i j = (D * T * G) i j := by
+        refine hD.mul_mul_apply_congr hG fun k l hk hl ↦ ?_
+        simp only [Function.comp_apply, OrderDual.toDual_le_toDual] at hk hl
+        simpa only [T] using hcomp k l (by omega)
+      have hT := mul_stringMap_mul_sub_stringMap_apply_eq_zero c (inv_mem hg) hδ
+        (k := i) (l := j) (by omega)
+      rw [Matrix.sub_apply, sub_eq_zero] at hT
+      refine hagree.trans ?_
+      dsimp only [T, D, G]
+      rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, Matrix.smul_apply, hT]
+    · dsimp only [T]
+      rw [Matrix.smul_apply, stringMap_apply_eq_zero_of_ne N c (k := i) (l := j) (by omega),
+        smul_zero]
+  have hcancel (x : X ⊕ Fin (s + 1) → A) : G *ᵥ (g.val.val *ᵥ x) = x := by
+    dsimp only [G]
+    rw [Subgroup.coe_inv, mulVec_mulVec, Units.inv_mul, one_mulVec]
+  refine mapsTo_smul_stringMap_of_degreeComponent_eq (M := D * M * G) ?_ hgL hδL hdegree
+  intro y hy
+  rw [SetLike.mem_coe, Submodule.mem_map] at hy ⊢
+  obtain ⟨x, hx, rfl⟩ := hy
+  refine ⟨M *ᵥ x, hM hx, ?_⟩
+  simp only [LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec, hcancel, D]
+
+end BesselTransport
 
 open scoped Pointwise
 
