@@ -126,9 +126,10 @@ private theorem dualTensorFactors {X A B D E Y Z : C}
       (d ⊗ᵢ (ρ_ _).symm) ≪≫ (t ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) ≪≫ k =
     rightDualTensorIso X B ≪≫
       ((e.rightAdjointMate ≪≫ d ≪≫ t) ⊗ᵢ (u ≪≫ (ρ_ _).symm)) ≪≫ k := by
+  rw [← Iso.trans_assoc, rightDualTensorIso_naturality, Iso.trans_assoc]
   ext
   simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.refl_hom,
-    rightDualTensorIso_hom_naturality_assoc, tensorHom_comp_tensorHom_assoc,
+    tensorHom_comp_tensorHom_assoc,
     rightAdjointMate_id, Category.id_comp, Iso.symm_hom]
   simp only [tensorHom_id, rightUnitor_inv_naturality]
 

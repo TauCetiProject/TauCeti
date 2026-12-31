@@ -108,6 +108,17 @@ theorem rightDualTensorIso_hom_naturality {X X' Y Y' : C} [HasRightDual X] [HasR
   simp only [rightDualTensorIso, rightDualIso_hom, rightAdjointMate_eq_rightMate,
     ← rightMate_tensorHom, ← comp_rightMate, Category.id_comp, Category.comp_id]
 
+/-- Taking the right adjoint mate of a tensor of isomorphisms reverses the factors
+under the chosen right dual tensor comparisons. -/
+theorem rightDualTensorIso_naturality {X X' Y Y' : C} [HasRightDual X] [HasRightDual X']
+    [HasRightDual Y] [HasRightDual Y'] [HasRightDual (X ⊗ Y)] [HasRightDual (X' ⊗ Y')]
+    (e : X ≅ X') (d : Y ≅ Y') :
+    (e ⊗ᵢ d).rightAdjointMate ≪≫ rightDualTensorIso X Y =
+      rightDualTensorIso X' Y' ≪≫ (d.rightAdjointMate ⊗ᵢ e.rightAdjointMate) := by
+  ext
+  simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom]
+  exact rightDualTensorIso_hom_naturality e.hom d.hom
+
 /-- The comparison `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ` is compatible with the associators: the two ways of
 identifying `(X ⊗ Y ⊗ Z)ᘁ` with `Zᘁ ⊗ Yᘁ ⊗ Xᘁ` agree. -/
 @[reassoc]
