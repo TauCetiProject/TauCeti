@@ -20,7 +20,7 @@ torsion-free abelian group `G` identifies the group algebra `R[G]` with a Lauren
 transcendence degree of `R[G]` over `R` is the rank of `G`
 (`TauCeti.AddMonoidAlgebra.trdeg_eq_finrank`).
 
-Over a field these numbers are also the Krull dimensions
+Over a field, and for finitely many variables, these numbers are also the Krull dimensions
 (`TauCeti.LaurentRing.ringKrullDim_eq_natCard`, `TauCeti.AddMonoidAlgebra.ringKrullDim_eq_finrank`),
 but the Krull dimension over a domain `R` also depends on `R`. The transcendence degree bounds the
 number of algebraically independent elements.
@@ -46,12 +46,8 @@ cardinality of `K` over `R`. -/
 @[simp]
 theorem LaurentRing.trdeg_eq (R : Type u) (K : Type v) [CommRing R] [IsDomain R] :
     Algebra.trdeg R (LaurentRing R K) = lift.{u} #K := by
-  have hM : Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)) ≤
-      nonZeroDivisors (MvPolynomial K R) :=
-    Submonoid.closure_le.2 (Set.range_subset_iff.2 fun i ↦
-      mem_nonZeroDivisors_of_ne_zero (MvPolynomial.X_ne_zero i))
   have : FaithfulSMul (MvPolynomial K R) (LaurentRing R K) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 (IsLocalization.injective _ hM)
+    (faithfulSMul_iff_algebraMap_injective _ _).2 MvPolynomial.toLaurent_injective
   have : Algebra.IsAlgebraic (MvPolynomial K R) (LaurentRing R K) :=
     IsLocalization.isAlgebraic _ (Submonoid.closure (Set.range MvPolynomial.X))
   rw [← trdeg_eq_of_isAlgebraic_top (S := MvPolynomial K R), MvPolynomial.trdeg_of_isDomain]

@@ -7,25 +7,24 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.BKKNondegenerate
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.LatticePolytope.Basic
+public import TauCeti.Algebra.MvPolynomial.Laurent.SparseSystem.Basic
 import TauCeti.Algebra.MvPolynomial.Laurent.TranscendenceDegree
 
 /-!
-# Sparse systems and generic non-degeneracy
+# Generic non-degeneracy of sparse systems
 
-Let `A = (A_j)_{j ∈ ι}` be a family of finite sets of exponents in the variables `K`. The **sparse
-system** `TauCeti.LaurentRing.sparseSystem A c` with supports `A_j` and coefficient vector
-`c = (c_{j,α})`, `α ∈ A_j`, consists of the Laurent polynomials `f_j = ∑_{α ∈ A_j} c_{j,α} x^α`.
-Every system of Laurent polynomials whose supports lie in the `A_j` is of this form
-(`TauCeti.LaurentRing.sparseSystem_coeff`). A property of sparse systems holds for *generic*
-coefficients if there is a nonzero polynomial `D` in the coefficients such that the property holds
-whenever `D(c) ≠ 0`.
+Let `A = (A_j)_{j ∈ ι}` be a finite family of finite sets of exponents in finitely many variables
+`K`, and let `TauCeti.LaurentRing.sparseSystem A c` be the sparse system
+`f_j = ∑_{α ∈ A_j} c_{j,α} x^α` with supports `A_j` and coefficient vector `c`. A property of sparse
+systems holds for *generic* coefficients if there is a nonzero polynomial `D` in the coefficients
+such that the property holds whenever `D(c) ≠ 0`.
 
-This file proves that Bernstein's non-degeneracy conditions are generic. For nonempty finite sets
-`A_j` and generic coefficients, the Newton polytopes of the sparse system are the lattice polytopes
-of the `A_j`, and the system is properly non-degenerate
-(`TauCeti.LaurentRing.exists_generic_isProperlyNondegenerate`). If there are at least as many
-equations as variables, or if the Minkowski sum of the lattice polytopes has dimension less than the
-number of equations, the system is therefore non-degenerate for generic coefficients
+This file proves that Bernstein's non-degeneracy conditions are generic, for finitely many equations
+in finitely many variables. For nonempty finite sets `A_j` and generic coefficients, the Newton
+polytopes of the sparse system are the lattice polytopes of the `A_j`, and the system is properly
+non-degenerate (`TauCeti.LaurentRing.exists_generic_isProperlyNondegenerate`). If there are at least
+as many equations as variables, or if the Minkowski sum of the lattice polytopes has dimension less
+than the number of equations, the system is therefore non-degenerate for generic coefficients
 (`TauCeti.LaurentRing.exists_generic_isBKKNondegenerate`). So Bernstein's root count for
 non-degenerate systems is the root count for generic coefficients.
 
@@ -52,20 +51,16 @@ For a weight `ν`, the initial forms of the `f_j`, `j ∈ J`, form a sparse syst
 subsets of the `A_j`. There are finitely many such subsets, and the product of the corresponding
 relations and of all the coefficients is the polynomial `D`.
 
-## Main definitions
-
-* `TauCeti.LaurentRing.sparseSystem A c`: the system with supports `A j` and coefficients `c`.
-
 ## Main results
 
-* `TauCeti.LaurentRing.coeff_sparseSystem`, `TauCeti.LaurentRing.support_sparseSystem_subset`,
-  `TauCeti.LaurentRing.support_sparseSystem`: coefficients and supports of a sparse system.
-* `TauCeti.LaurentRing.sparseSystem_coeff`: every system is sparse for sets containing its supports.
+* `TauCeti.LaurentRing.newtonPolytope_sparseSystem`: if no coefficient vanishes, the Newton
+  polytopes are the lattice polytopes of the supports.
 * `TauCeti.LaurentRing.exists_ne_zero_forall_eval_eq_zero_of_finrank_lt`: solvable systems with
   too few directions have special coefficients.
-* `TauCeti.LaurentRing.exists_generic_isProperlyNondegenerate`: proper non-degeneracy is generic.
-* `TauCeti.LaurentRing.exists_generic_isBKKNondegenerate`: non-degeneracy is generic, for enough
-  equations.
+* `TauCeti.LaurentRing.exists_generic_isProperlyNondegenerate`: proper non-degeneracy is generic,
+  for finitely many equations in finitely many variables.
+* `TauCeti.LaurentRing.exists_generic_isBKKNondegenerate`: non-degeneracy is generic, for finitely
+  many equations in finitely many variables, if there are enough equations.
 
 ## References
 
@@ -86,61 +81,12 @@ namespace TauCeti.LaurentRing
 
 variable {R K ι : Type*}
 
-section CommSemiring
-
-variable [CommSemiring R]
-
-/-- The **sparse system** with supports `A j` and coefficients `c`: the Laurent polynomials
-`f j = ∑_{α ∈ A j} c_{j,α} x^α`. -/
-noncomputable def sparseSystem (A : ι → Finset (K →₀ ℤ)) (c : (Σ j, A j) → R) :
-    ι → LaurentRing R K :=
-  fun j ↦ ∑ α : A j, single (α : K →₀ ℤ) (c ⟨j, α⟩)
-
-variable {A : ι → Finset (K →₀ ℤ)} {c : (Σ j, A j) → R} {j : ι}
-
-/-- Unfolds `TauCeti.LaurentRing.sparseSystem` to the sum of its terms. -/
-theorem sparseSystem_apply (A : ι → Finset (K →₀ ℤ)) (c : (Σ j, A j) → R) (j : ι) :
-    sparseSystem A c j = ∑ α : A j, single (α : K →₀ ℤ) (c ⟨j, α⟩) :=
-  (rfl)
-
-/-- The coefficients of a sparse system at the exponents of its supports are the prescribed ones. -/
-@[simp]
-theorem coeff_sparseSystem (α : A j) : (sparseSystem A c j).coeff α = c ⟨j, α⟩ := by
-  classical
-  simp [sparseSystem_apply, coeff_sum, sum_apply, Finsupp.single_apply]
-
-/-- A sparse system has no exponents outside its supports. -/
-theorem support_sparseSystem_subset : (sparseSystem A c j).coeff.support ⊆ A j := by
-  classical
-  intro α hα
-  by_contra h
-  refine Finsupp.mem_support_iff.1 hα ?_
-  rw [sparseSystem_apply, coeff_sum, sum_apply]
-  exact Finset.sum_eq_zero fun β _ ↦ Finsupp.single_eq_of_ne fun hβ ↦ h (hβ ▸ β.property)
-
-/-- If no prescribed coefficient of `f j` vanishes, its support is the whole prescribed support. -/
-theorem support_sparseSystem (hc : ∀ α : A j, c ⟨j, α⟩ ≠ 0) :
-    (sparseSystem A c j).coeff.support = A j :=
-  support_sparseSystem_subset.antisymm fun α hα ↦
-    Finsupp.mem_support_iff.2 (coeff_sparseSystem (c := c) ⟨α, hα⟩ ▸ hc ⟨α, hα⟩)
-
-/-- Every system of Laurent polynomials is sparse for any family of finite sets containing its
-supports, with its own coefficients. -/
-theorem sparseSystem_coeff {f : ι → LaurentRing R K} (hf : ∀ j, (f j).coeff.support ⊆ A j) :
-    sparseSystem A (fun p ↦ (f p.1).coeff p.2) = f := by
-  ext j α
-  by_cases hα : α ∈ A j
-  · exact coeff_sparseSystem (⟨α, hα⟩ : A j)
-  · rw [Finsupp.notMem_support_iff.1 fun h ↦ hα (support_sparseSystem_subset h),
-      Finsupp.notMem_support_iff.1 fun h ↦ hα (hf j h)]
-
 /-- If no prescribed coefficient of `f j` vanishes, its Newton polytope is the lattice polytope of
 the prescribed support. -/
-theorem newtonPolytope_sparseSystem (hc : ∀ α : A j, c ⟨j, α⟩ ≠ 0) :
+theorem newtonPolytope_sparseSystem [Semiring R] {A : ι → Finset (K →₀ ℤ)} {c : (Σ j, A j) → R}
+    {j : ι} (hc : ∀ α : A j, c ⟨j, α⟩ ≠ 0) :
     AddMonoidAlgebra.newtonPolytope (sparseSystem A c j) = (A j).latticePolytope := by
   rw [AddMonoidAlgebra.newtonPolytope_eq_latticePolytope, support_sparseSystem hc]
-
-end CommSemiring
 
 /-! ### Solvable systems with too few directions -/
 
@@ -230,34 +176,11 @@ private theorem not_injective_solve [IsDomain R] [Fintype ι] [Finite K]
     omega
   have hle := trdeg_le_of_injective (solve R A a) hinj
   rw [← trdeg_add_eq R (MvPolynomial (FreeIndex A a) R)
-    (A := AddMonoidAlgebra _ (diffLattice A a)), AddMonoidAlgebra.trdeg_eq_finrank,
-    MvPolynomial.trdeg_of_isDomain, MvPolynomial.trdeg_of_isDomain, Cardinal.mk_fintype,
-    Cardinal.mk_fintype, Cardinal.lift_natCast, Cardinal.lift_natCast, hcard] at hle
+    (A := AddMonoidAlgebra _ (diffLattice A a))] at hle
+  simp only [AddMonoidAlgebra.trdeg_eq_finrank, MvPolynomial.trdeg_of_isDomain,
+    Cardinal.mk_fintype, Cardinal.lift_natCast, hcard] at hle
   norm_cast at hle
   omega
-
-variable {A a} in
-/-- The rank of the group generated by the differences of the exponents in each support is at most
-the dimension of the Minkowski sum of the lattice polytopes. -/
-private theorem finrank_diffLattice_le [Fintype ι] [Finite K] :
-    finrank ℤ (diffLattice A a) ≤
-      finrank ℝ (vectorSpan ℝ (∑ j, (A j).latticePolytope)) := by
-  classical
-  have := Fintype.ofFinite K
-  rw [diffLattice, ← finrank_span_image_latticePoint]
-  refine Submodule.finrank_mono (Submodule.span_le.2 ?_)
-  rintro _ ⟨_, ⟨j, α, hα, rfl⟩, rfl⟩
-  -- Moving only the `j`-th summand from `a j` to `α` moves the sum by `α - a j`.
-  have hmem (β : K →₀ ℤ) (hβ : β ∈ A j) :
-      ∑ i, latticePoint (Function.update (fun i ↦ (a i : K →₀ ℤ)) j β i) ∈
-        ∑ i, (A i).latticePolytope := by
-    refine Set.finsetSum_mem_finsetSum _ _ _ fun i _ ↦ Finset.latticePoint_mem_latticePolytope ?_
-    rcases eq_or_ne i j with rfl | hij
-    · simpa using hβ
-    · simp [hij]
-  have h := vsub_mem_vectorSpan ℝ (hmem α hα) (hmem (a j) (a j).property)
-  rwa [vsub_eq_sub, ← map_sum, ← map_sum, ← map_sub, Finset.sum_update_of_mem (Finset.mem_univ j),
-    Finset.sum_update_of_mem (Finset.mem_univ j), add_sub_add_right_eq_sub] at h
 
 end Solve
 
@@ -268,16 +191,18 @@ section Generic
 variable [CommRing R] [IsDomain R] {A : ι → Finset (K →₀ ℤ)}
 
 /-- **Solvable systems with too few directions have special coefficients.** If the Minkowski sum of
-the lattice polytopes of the nonempty finite sets `A j` has dimension less than the number of
-equations, there is a nonzero polynomial `D` in the coefficients vanishing at every coefficient
-vector `c` for which the sparse system with supports `A j` has a common zero on the torus. -/
+the lattice polytopes of finitely many nonempty finite sets `A j` of exponents in finitely many
+variables has dimension less than the number of equations, there is a nonzero polynomial `D` in the
+coefficients vanishing at every coefficient vector `c` for which the sparse system with supports
+`A j` has a common zero on the torus. -/
 theorem exists_ne_zero_forall_eval_eq_zero_of_finrank_lt [Fintype ι] [Finite K]
     (hA : ∀ j, (A j).Nonempty)
     (h : finrank ℝ (vectorSpan ℝ (∑ j, (A j).latticePolytope)) < Fintype.card ι) :
     ∃ D : MvPolynomial (Σ j, A j) R, D ≠ 0 ∧ ∀ c : (Σ j, A j) → R,
       (∃ x : K → Rˣ, ∀ j, aeval x (sparseSystem A c j) = 0) → MvPolynomial.eval c D = 0 := by
   have hinj := not_injective_solve (R := R) A (fun j ↦ ⟨_, (hA j).choose_spec⟩)
-    (finrank_diffLattice_le.trans_lt h)
+    ((finrank_span_sub_le_finrank_vectorSpan_sum_latticePolytope fun j ↦
+      (hA j).choose_spec).trans_lt h)
   rw [injective_iff_map_eq_zero] at hinj
   push Not at hinj
   obtain ⟨D, hD, hD0⟩ := hinj
@@ -301,13 +226,11 @@ private theorem exists_ne_zero_forall_not_exists_aeval_eq_zero [Finite K] (J : F
     rw [← Finset.sum_coe_sort, ← Fintype.card_coe] at hdim
     obtain ⟨D, hD0, hD⟩ := exists_ne_zero_forall_eval_eq_zero_of_finrank_lt (R := R)
       (A := fun j : J ↦ B j) (fun j ↦ hB j) hdim
-    let e : (Σ j : J, B j) → Σ j, A j := fun p ↦ ⟨p.1, p.2, hBA _ p.2.property⟩
-    have he : Function.Injective e := by
-      rintro ⟨⟨j, hj⟩, α, hα⟩ ⟨⟨j', hj'⟩, α', hα'⟩ h
-      simp only [e, Sigma.mk.injEq] at h
-      obtain ⟨rfl, h⟩ := h
-      simpa using h
-    refine ⟨MvPolynomial.rename e D, (map_ne_zero_iff _ (MvPolynomial.rename_injective e he)).2 hD0,
+    let e : (Σ j : J, B j) ↪ Σ j, A j :=
+      .sigmaMap (.subtype (· ∈ J)) fun j ↦
+        Subtype.impEmbedding (· ∈ B j) (· ∈ A j) fun _ h ↦ hBA j h
+    refine ⟨MvPolynomial.rename e D,
+      (map_ne_zero_iff _ (MvPolynomial.rename_injective e e.injective)).2 hD0,
       fun c hc g hgB hgc _ _ ⟨x, hx⟩ ↦ hc ?_⟩
     rw [MvPolynomial.eval_rename]
     refine hD _ ⟨x, fun j ↦ ?_⟩
@@ -322,10 +245,10 @@ private theorem exists_ne_zero_forall_not_exists_aeval_eq_zero [Finite K] (J : F
     rw [← hgB j, Finsupp.support_nonempty_iff]
     simpa using hg0 j
 
-/-- **Proper non-degeneracy is generic.** For nonempty finite sets `A j` of exponents there is a
-nonzero polynomial `D` in the coefficients such that, whenever `D(c) ≠ 0`, the Newton polytopes of
-the sparse system with supports `A j` and coefficients `c` are the lattice polytopes of the `A j`,
-and the system is properly non-degenerate. -/
+/-- **Proper non-degeneracy is generic.** For finitely many nonempty finite sets `A j` of exponents
+in finitely many variables there is a nonzero polynomial `D` in the coefficients such that, whenever
+`D(c) ≠ 0`, the Newton polytopes of the sparse system with supports `A j` and coefficients `c` are
+the lattice polytopes of the `A j`, and the system is properly non-degenerate. -/
 theorem exists_generic_isProperlyNondegenerate [Finite ι] [Fintype K]
     (hA : ∀ j, (A j).Nonempty) :
     ∃ D : MvPolynomial (Σ j, A j) R, D ≠ 0 ∧ ∀ c : (Σ j, A j) → R, MvPolynomial.eval c D ≠ 0 →
@@ -357,12 +280,12 @@ theorem exists_generic_isProperlyNondegenerate [Finite ι] [Fintype K]
     rw [← support_sparseSystem (c := c) fun α ↦ hc _, h]
     simp
 
-/-- **Non-degeneracy is generic.** Let `A j` be nonempty finite sets of exponents. If there are at
-least as many equations as variables, or if the Minkowski sum of the lattice polytopes of the `A j`
-has dimension less than the number of equations, there is a nonzero polynomial `D` in the
-coefficients such that, whenever `D(c) ≠ 0`, the Newton polytopes of the sparse system with supports
-`A j` and coefficients `c` are the lattice polytopes of the `A j`, and the system is
-non-degenerate. -/
+/-- **Non-degeneracy is generic.** Let `A j` be finitely many nonempty finite sets of exponents in
+finitely many variables. If there are at least as many equations as variables, or if the Minkowski
+sum of the lattice polytopes of the `A j` has dimension less than the number of equations, there is
+a nonzero polynomial `D` in the coefficients such that, whenever `D(c) ≠ 0`, the Newton polytopes of
+the sparse system with supports `A j` and coefficients `c` are the lattice polytopes of the `A j`,
+and the system is non-degenerate. -/
 theorem exists_generic_isBKKNondegenerate [Fintype ι] [Fintype K] (hA : ∀ j, (A j).Nonempty)
     (h : Fintype.card K ≤ Fintype.card ι ∨
       finrank ℝ (vectorSpan ℝ (∑ j, (A j).latticePolytope)) < Fintype.card ι) :
