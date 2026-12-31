@@ -63,7 +63,8 @@ explicit ones. `[(𝓝 m₀).IsCountablyGenerated]` is what produces the antiton
 drawn from, and `[Countable ι]` — from the variable block — is what supplies the injection
 `ι ↪ ℕ` that caps the construction. Neither is bookkeeping: without the first there is no
 sequence of neighbourhoods to index, and without the second the cap has nothing to grow along. The
-second one can be dropped for a map onto a T₁ space, see
+second one can be dropped if `N` is a T₁ space and the filter hypothesis is strengthened to the
+equality `Filter.map φ (𝓝 m₀) = 𝓝 n₀`, see
 `TauCeti.exists_lift_tendsto_cofinite_nhds_of_map_eq`. -/
 theorem exists_lift_tendsto_cofinite_nhds {m₀ : M} {n₀ : N} [(𝓝 m₀).IsCountablyGenerated]
     (φ : M → N) (hmap : 𝓝 n₀ ≤ Filter.map φ (𝓝 m₀)) (g : ι → N) (hrange : ∀ α, g α ∈ range φ)
