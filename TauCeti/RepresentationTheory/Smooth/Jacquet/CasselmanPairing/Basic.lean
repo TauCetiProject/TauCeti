@@ -224,7 +224,9 @@ theorem separatingLeft_casselmanPairing (hW : Function.Injective (Dual.eval A W)
     (pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj').SeparatingLeft := fun w h ↦ by
   have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ.continuous
   have : IsSmooth J := IsSmooth.of_surjective pr hsurj
-  refine J.smoothDualEval_injective_of_injective_eval hW (hl.hasCofinalUnitProOrder.comap hφ)
+  obtain ⟨_, hKc, hK, -⟩ :=
+    hasCofinalUnitProOrder_iff.1 (hl.hasCofinalUnitProOrder.comap hφ) _ univ_mem
+  refine J.smoothDualEval_injective_of_injective_eval hW hKc hK
     ((Subtype.ext (LinearMap.ext fun μ ↦ ?_)).trans (map_zero _).symm)
   obtain ⟨w', rfl⟩ :=
     (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.surjective μ

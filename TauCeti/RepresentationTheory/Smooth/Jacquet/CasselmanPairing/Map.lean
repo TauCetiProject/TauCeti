@@ -154,11 +154,12 @@ theorem exists_smoothDual_of_isContractingLevel (pr : IntertwiningMap (ρ.comp �
   have hμc (x) : (μ : Dual A W) (pr ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V)) =
       l ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) := hμ _ (hc.ge ⟨x, rfl⟩)
   refine ⟨μ, fun v ↦ ?_, hμc⟩
-  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hKl.exists_mem_eq_mul
-      (fun _ ↦ hKl.eventually_forall_inv_pow_conj_mem) hμK v,
+  filter_upwards [pr.eventually_apply_uOperator_apply_eq (t := (a ^ ·)) hker.ge hK
+      hKl.exists_mem_eq_mul
+      (fun _ hU ↦ by simpa only [map_pow] using! hKl.eventually_forall_inv_pow_conj_mem hU) hμK v,
     ρ.eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel hK hKl
       (fun m hm ↦ (Subgroup.mem_normalizer_iff.1 ha m).1 hm) c v] with k hk ⟨y, hy⟩
-  rw [← hk, ← hy, hμc, hy, uOperator_apply, map_pow φ]
+  rw [← hk, map_pow φ, ← hy, hμc, hy, uOperator_apply]
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK l
     (v := ρ (φ a ^ k) v) fun c ↦ hlK c c.property _
 
@@ -338,10 +339,12 @@ theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hke
   refine ⟨⟨((μ : Dual A W) ∘ₗ pr.toLinearMap) ∘ₗ smoothAverage (ρ.comp K.toSubgroup.subtype) hK,
     ρ.comp_smoothAverage_mem_smoothVectors_dual K hK _⟩,
     pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_⟩
-  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hKl.exists_mem_eq_mul
-    (fun _ ↦ hKl.eventually_forall_inv_pow_conj_mem) (f := (μ : Dual A W))
+  filter_upwards [pr.eventually_apply_uOperator_apply_eq (t := (a ^ ·)) hker.ge hK
+    hKl.exists_mem_eq_mul
+    (fun _ hU ↦ by simpa only [map_pow] using! hKl.eventually_forall_inv_pow_conj_mem hU)
+    (f := (μ : Dual A W))
     (fun m hm ↦ mem_stabilizer_smoothDual_iff.1 (hUμ (hKU hm))) v] with k hk
-  rw [← hk, uOperator_apply, map_pow φ]
+  rw [← hk, uOperator_apply]
   simp only [LinearMap.comp_apply, toLinearMap_apply]
 
 /-- **The range of validity of Casselman's formula.** Let `K` be a compact open contracting level of

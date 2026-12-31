@@ -56,9 +56,10 @@ they apply to every model of the Jacquet module.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`: the image of `V^K` under `pr`.
-* `Representation.IntertwiningMap.eventually_apply_uOperator_pow_apply_eq`: for large `k`, a
-  `φ⁻¹(K)`-invariant linear map on `V_N` has the same value at `pr (e_K (ρ(φ(a) ^ k) v))` as at
-  `a ^ k (pr v)`, for every `v` in `V`.
+* `Representation.IntertwiningMap.eventually_apply_uOperator_apply_eq`: if the conjugates
+  `φ(t i)⁻¹ L φ(t i)` shrink to the identity, for instance for the powers of `a`, then eventually a
+  `φ⁻¹(K)`-invariant linear map on `V_N` has the same value at `pr (e_K (ρ(φ(t i)) v))` as at
+  `t i (pr v)`, for every `v` in `V`.
 * `Representation.jacquetMk_invariantsComap_domRestrict_bijective_of_isStable`: for `K` compact open
   and a stable double coset operator, `pr` maps the stable range bijectively onto `(V_N)^{K_M}`.
 
@@ -174,23 +175,26 @@ theorem map_invariantsUOperator_pow_apply
   simpa only [LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply, map_pow] using
     (Module.End.pow_apply_of_comp_eq h k x).symm
 
-/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let the powers of `φ(a)⁻¹` contract `L` uniformly to the
-identity, let `pr` kill the vectors `n v - v` with `n ∈ N`, and let `f` be a linear map on `W` that
-is invariant under `φ⁻¹(K)`. For large `k`, averaging `ρ(φ(a) ^ k) v` over `K` does not change the
-value of `f ∘ pr`. -/
-theorem eventually_apply_uOperator_pow_apply_eq {X : Type*} [AddCommGroup X] [Module A X]
+/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `t i` be elements of `M` such that the conjugates
+`φ(t i)⁻¹ L φ(t i)` shrink to the identity, for instance the powers of an element whose inverse
+contracts `L` uniformly, let `pr` kill the vectors `n v - v` with `n ∈ N`, and let `f` be a linear
+map on `W` that is invariant under `φ⁻¹(K)`. Then eventually averaging `ρ(φ(t i)) v` over `K` does
+not change the value of `f ∘ pr`. -/
+theorem eventually_apply_uOperator_apply_eq {X ι : Type*} [AddCommGroup X] [Module A X]
+    {l : Filter ι} {t : ι → M}
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
-    (hcon : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ k : ℕ in atTop, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U)
+    (hcon : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ i in l, ∀ x ∈ L, (φ (t i))⁻¹ * x * φ (t i) ∈ U)
     {f : W →ₗ[A] X} (hf : ∀ m ∈ K.comap φ, ∀ w, f (J m w) = f w) (v : V) :
-    ∀ᶠ k : ℕ in atTop, f (pr (ρ.uOperator K hK (φ a ^ k) v)) = f (J (a ^ k) (pr v)) := by
-  filter_upwards [IsSmooth.eventually_forall_apply_apply_eq (ρ := ρ) hcon v] with k hk
+    ∀ᶠ i in l, f (pr (ρ.uOperator K hK (φ (t i)) v)) = f (J (t i) (pr v)) := by
+  filter_upwards [eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v) hcon]
+    with i hi
   have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) := pr.isIntertwining _ _ m x
   have h := ρ.map_smoothAverage_apply_of_exists_eq_mul hK hdec (f ∘ₗ pr.toLinearMap)
     (hN.trans (LinearMap.ker_le_ker_comp _ _))
-    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, hpr, hf m hm]) hk
-  simpa only [LinearMap.comp_apply, toLinearMap_apply, uOperator_apply, ← map_pow φ, hpr] using h
+    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, hpr, hf m hm]) hi
+  simpa only [LinearMap.comp_apply, toLinearMap_apply, uOperator_apply, hpr] using h
 
 /-- **The kernel of the projection on `V^K`.** Let `pr` have kernel `V(N)`, let `K` factor as
 `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)` and `L`, and let
@@ -216,8 +220,9 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
     have hpow := ρ.invariantsUOperator_pow K hK
-      (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem hdec hLK ha
-        (fun n hn ↦ (Subgroup.mem_inf.1 (haN n hn)).1) hL) k
+      (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem (S := (K ⊓ N : Subgroup G)) hdec
+        (fun n hn ↦ (Subgroup.mem_inf.1 (haN n hn)).1) ha
+        fun l hl k ↦ hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)) k
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
   · rintro ⟨k, hk⟩
     have h := pr.map_invariantsUOperator_pow_apply hker.ge hK

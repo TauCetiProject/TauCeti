@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Group.ContractingLevel
+import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 
 /-!
@@ -69,8 +70,8 @@ theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel
     ∀ᶠ k : ℕ in atTop, ∃ y : invariants (ρ.comp K.subtype),
       ((ρ.invariantsUOperator K hK (φ a) ^ j) y : V) = ρ.uOperator K hK (φ a ^ k) v := by
   obtain ⟨i, hi⟩ := eventually_atTop.1
-    (IsSmooth.eventually_forall_apply_apply_eq (ρ := ρ) (L := (K ⊓ N' : Subgroup G))
-      (fun _ ↦ hl.eventually_forall_inv_pow_conj_mem) v)
+    (eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v)
+      (L := (K ⊓ N' : Subgroup G)) fun _ ↦ hl.eventually_forall_inv_pow_conj_mem)
   filter_upwards [eventually_ge_atTop (j + i)] with k hk
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
   -- `ρ (φ(a) ^ j)` does not see the average of `ρ (φ(a) ^ (i + r)) v` over `K`.
@@ -98,12 +99,13 @@ theorem invariantsUOperator_smoothDual_pow_apply_eq_zero_of_isContractingLevel
     (hlK : l ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule) (ρ.smoothDual.comp K.subtype))
     {k : ℕ} (hk : ∀ x ∈ invariants (ρ.comp K.subtype), (l : Dual A V) (ρ (φ a ^ k) x) = 0) :
     (ρ.smoothDual.invariantsUOperator K hK (φ a)⁻¹ ^ k) ⟨l, hlK⟩ = 0 :=
-  ρ.invariantsUOperator_smoothDual_pow_apply_eq_zero K hK (fun c hc ↦
-    let ⟨n', hn', m, hm, n, hn, h⟩ := hl.exists_eq_mul_symm hc
-    ⟨n', φ m * n, h.trans (mul_assoc _ _ _), (Subgroup.mem_inf.1 (hl.inv_conj_mem n' hn')).1,
-      fun j ↦ by
-        simpa [mul_assoc] using K.mul_mem (hl.pow_conj_mul_mem ha j (one_mem _) hm)
-          (Subgroup.mem_inf.1 (hl.pow_conj_mem j hn)).1⟩) hlK hk
+  ρ.invariantsUOperator_smoothDual_pow_apply_eq_zero K hK (by
+    -- `K` splits for `a⁻¹`, by its factorization in the opposite order.
+    simpa using Subgroup.exists_eq_mul_forall_inv_pow_conj_mem (a := a⁻¹)
+      (S := (K ⊓ N' : Subgroup G)) (L := (K ⊓ N : Subgroup G)) (fun _ ↦ hl.exists_eq_mul_symm)
+      (fun n' (hn' : n' ∈ K ⊓ N') ↦ by simpa using (Subgroup.mem_inf.1 (hl.inv_conj_mem n' hn')).1)
+      (by simpa using ha) fun n (hn : n ∈ K ⊓ N) j ↦ by
+        simpa using (Subgroup.mem_inf.1 (hl.pow_conj_mem j hn)).1) hlK hk
 
 end Compact
 

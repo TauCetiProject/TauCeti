@@ -176,10 +176,10 @@ theorem HasCofinalContractingLevels.eventually_forall_pow_conj_mem [SeparatelyCo
     {U : Set G} (hU : U ∈ 𝓝 1) :
     ∀ᶠ k : ℕ in atTop, ∀ n ∈ K ∩ N, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ U := by
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
-  have hc := hK.eventually_forall_apply_mem (H := N) (W := L) (L := L.toSubgroup)
+  have hc := hK.eventually_forall_apply_mem (H := N) (W := L) (L := L.toSubgroup.toSubmonoid)
     (f := fun k : ℕ ↦ (MulAut.conj (φ a ^ k)).toMonoidHom) (l := atTop)
     (.of_forall fun k n hn ↦ (Subgroup.mem_inf.1 (hL.pow_conj_mem k hn)).1)
-    fun n hn ↦ (h.tendsto_pow_conj hn).eventually L.mem_nhds_one
+    fun n hn ↦ (h.tendsto_pow_conj hn.2).eventually L.mem_nhds_one
   exact hc.mono fun k hk n hn ↦ hLU (hk n hn)
 
 /-- **The opposite pair.** If `N` and `N'` have cofinally many contracting levels for `a`, then `N'`

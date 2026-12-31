@@ -67,9 +67,9 @@ case.
   `Representation.IntertwiningMap.surjective_of_forall_invariantsMap`: an intertwining map out of
   (into) a smooth representation is injective (surjective) if it is so on the invariants of every
   member of such a basis.
-* `Representation.IsSmooth.eventually_forall_apply_apply_eq`: if the conjugates `(t i)⁻¹ L (t i)`
-  shrink to the identity, then eventually `L` fixes the translate `ρ (t i) v` of a given vector `v`
-  of a smooth representation.
+* `Representation.eventually_forall_apply_apply_eq`: if the conjugates `(t i)⁻¹ L (t i)` shrink to
+  the identity, then eventually `L` fixes the translate `ρ (t i) v` of a given vector `v` with open
+  stabilizer.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
 * `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
   vector is smooth for `G` exactly when it is smooth for `H`.
@@ -419,12 +419,13 @@ theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] {H : Sub
   exact mem_stabilizer.1 this
 
 open Filter in
-/-- Let `ρ` be a smooth representation and let the conjugates `(t i)⁻¹ L (t i)` of a set `L` shrink
-to the identity. For every vector `v`, eventually `L` fixes `ρ (t i) v`. -/
-theorem IsSmooth.eventually_forall_apply_apply_eq [IsSmooth ρ] {ι : Type*} {l : Filter ι}
-    {t : ι → G} {L : Set G} (h : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ i in l, ∀ x ∈ L, (t i)⁻¹ * x * t i ∈ U)
-    (v : V) : ∀ᶠ i in l, ∀ x ∈ L, ρ x (ρ (t i) v) = ρ (t i) v := by
-  filter_upwards [h _ ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))] with i hi x hx
+/-- Let `v` be a vector with open stabilizer, and let the conjugates `(t i)⁻¹ L (t i)` of a set `L`
+shrink to the identity. Then eventually `L` fixes `ρ (t i) v`. -/
+theorem eventually_forall_apply_apply_eq {v : V} (hv : IsOpen (ρ.stabilizer v : Set G))
+    {ι : Type*} {l : Filter ι} {t : ι → G} {L : Set G}
+    (h : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ i in l, ∀ x ∈ L, (t i)⁻¹ * x * t i ∈ U) :
+    ∀ᶠ i in l, ∀ x ∈ L, ρ x (ρ (t i) v) = ρ (t i) v := by
+  filter_upwards [h _ (hv.mem_nhds (one_mem _))] with i hi x hx
   calc ρ x (ρ (t i) v) = ρ (t i) (ρ ((t i)⁻¹ * x * t i) v) := by
         simp only [map_mul, mul_apply_eq_comp, self_inv_apply]
     _ = ρ (t i) v := congrArg _ (mem_stabilizer.1 (hi x hx))
