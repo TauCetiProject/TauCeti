@@ -31,7 +31,9 @@ By the maximum principle the cylinders lie in `{r ≤ R}`
 Floer trajectories between two loops in `{r ≤ R}`, and
 `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_forall_mem_periodicSolutions`, for
 all Floer trajectories if the one-periodic orbits lie in `{r ≤ R}`), which is compact
-(`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`). So the breaking
+(`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`). By compactness, if
+all one-periodic orbits lie in `{r ≤ R}` and are nondegenerate, there are finitely many of them
+(`TauCeti.IsLiouvilleCompletion.finite_periodicSolutions_hamiltonianVectorField`). So the breaking
 theorem for Floer cylinders in a compact subset of an exact manifold
 (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking`) applies. No sequence
 escapes to infinity in `M`, no holomorphic sphere or plane bubbles off, and no energy is lost along
@@ -120,6 +122,26 @@ theorem liouvilleRadialCoordinate_le_of_forall_mem_periodicSolutions
     (fun t _ ↦ hGR _ (hu.left_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
     (fun t _ ↦ hGR _ (hu.right_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
     hu z
+
+/-- **A Hamiltonian on a Liouville completion has finitely many one-periodic orbits**, contractible
+or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is linear on
+`{r > R}` they lie there when the slope is not a period
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). -/
+theorem finite_periodicSolutions_hamiltonianVectorField (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hGR : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) (x 0)) :
+    (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1).Finite :=
+  (finite_setOf_mem_periodicSolutions_of_isCompact
+    (h.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
+      (hG.of_le (by norm_num)))
+    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) 0
+    (h.isNondegenerate.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
+      (hG.of_le (by simp)) fun x hx _ ↦ hnd x hx)).subset fun x hx ↦ ⟨hx, hGR x hx⟩
 
 /-- **Floer cylinders on a Liouville completion converge to broken trajectories.** Let `r` be the
 radial coordinate of a completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G` be a smooth
