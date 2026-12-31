@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -39,8 +39,11 @@ fibres of `G` is used.
   `Lie T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
+* `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
+  same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: hence there are finitely many roots.
 
 ## References
 
@@ -53,6 +56,7 @@ fibres of `G` is used.
 public section
 
 open TauCeti.AdditiveGroup
+open scoped TensorProduct
 
 universe u v w
 
@@ -149,6 +153,19 @@ theorem nontrivialAdjointWeights_subset_range_root :
     fun h' ↦ h (h'.resolve_left hα1))
 
 include D in
+/-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`
+has a system of root groups. -/
+theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
+    [Algebra R S] [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))] :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := fun χ hχ ↦ by
+  obtain ⟨hχ₁, hχ⟩ := Derivation.mem_nontrivialAdjointWeights.mp hχ
+  refine D.nontrivialAdjointWeights_subset_range_root
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hχ₁, fun h ↦ hχ ?_⟩)
+  rw [SplitMaximalTorus.adjointWeightSpace_baseChange, h, Submodule.baseChange_bot,
+    Submodule.map_bot]
+
+include D in
 /-- **Over a nonzero ring the nontrivial weights of `T` on `Lie G` are the roots**, if `T` has a
 system of root groups. Over the zero ring every weight space vanishes, but `P` can have roots. -/
 theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
@@ -160,5 +177,13 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
+
+include D in
+/-- **A group of finite type over a nonzero ring has only finitely many root groups**: the roots are
+the nontrivial weights of `T` on `Lie G`. -/
+theorem finite_index [Nontrivial R] : Finite ι := by
+  have h := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
+  rw [D.nontrivialAdjointWeights_eq_range_root] at h
+  exact (Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective)).mp h
 
 end TauCeti.SplitMaximalTorus.RootGroups

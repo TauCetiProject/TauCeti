@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 
 /-!
@@ -26,7 +31,9 @@ all `x_i(E)` generate is Zariski dense in `G_E`. In particular `G(E)` is Zariski
 a homomorphism from `G_E` to an affine group over `E` is determined by its values on `T(E)` and
 `x_i(E)`. As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, Zariski dense means that only the
 zero function vanishes on the subgroup. An affine group with a Zariski dense set of rational points
-is reduced, so it follows that a connected group over a field with root groups is smooth.
+is reduced, so it follows that a connected group over a field with root groups is smooth, and so is
+every connected fibre `G_k`. In `G_k` the torus is then the centralizer of each of its regular
+cocharacters.
 
 Split reductive group schemes have root groups by [SGA 3, Exposé XXII, Théorème 1.1], which is not
 proved here. The results below do not assume that `G` is reductive. Of the axioms in
@@ -49,8 +56,10 @@ of `𝔾ₘ` agree on rational points.
   `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_top` and
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext`: the case `R = E`, without base change. Over a
   field the cotangent space is always projective.
-* `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth`: a connected group of finite type over a
-  field with a split maximal torus and root groups is smooth.
+* `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth_baseChange`: a connected fibre `G_k` is
+  smooth. `TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth` is the case where `R` is a field.
+* `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`, in the same namespace: in a
+  connected fibre `G_k` the torus is the centralizer of its regular cocharacters.
 
 ## References
 
@@ -171,6 +180,75 @@ theorem bialgHom_ext_baseChange {B : Type*} [Semiring B] [Bialgebra E B] {φ ψ 
 
 end BaseChange
 
+section Fibers
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
+variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+variable (D : T.RootGroups P)
+variable (k : Type u) [Field k] [Algebra R k] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))]
+
+include D
+
+/-- **The connected fibres of a group with a split maximal torus and root groups are smooth.** Let
+`G` be of finite type over `R` with projective cotangent space. If `k` is a field over `R` and `G_k`
+is connected, then `G_k` is smooth: over an algebraic closure the rational points are Zariski dense,
+so `G_k` is geometrically reduced. -/
+theorem algebraSmooth_baseChange : Algebra.Smooth k (k ⊗[R] H) := by
+  let E := AlgebraicClosure k
+  let e := (Algebra.TensorProduct.cancelBaseChange R k E E H).toRingEquiv
+  have hconn : ConnectedSpace (PrimeSpectrum (E ⊗[k] (k ⊗[R] H))) :=
+    (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k E
+      (CommHopfAlgCat.baseChange (K := k) H)).mp (.of_connectedSpace k _)
+  have : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv e).surjective.connectedSpace
+      (PrimeSpectrum.homeomorphOfRingEquiv e).continuous
+  have : IsReduced (E ⊗[R] H) := by
+    have h := isRadical_vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[R] H →ₐ[E] E)))
+    rwa [D.vanishingIdeal_top_baseChange E, HopfIdeal.bot_toIdeal, Ideal.isRadical_bot_iff] at h
+  have : Algebra.IsGeometricallyReduced k (k ⊗[R] H) :=
+    (Algebra.isGeometricallyReduced_field_iff k (k ⊗[R] H)).mpr
+      (isReduced_of_injective e e.injective)
+  exact (smoothCommHopfAlgProperty_iff (CommHopfAlgCat.baseChange (K := k) H)).mp
+    (smoothCommHopfAlgProperty_of_geometricallyReduced k _ (.of_isGeometricallyReduced _))
+
+/-- **The torus is the centralizer of its regular cocharacters** in every connected fibre of a group
+with root groups. Let `G` be of finite type over `R` with projective cotangent space, `k` a field
+over `R` with `G_k` connected, and `ψ` a cocharacter of `T` with `⟨α, ψ⟩ ≠ 0` for every root `α`.
+Then the centralizer of `ψ` in `G_k` is `T_k`. The characteristic of `k` is arbitrary. -/
+theorem leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal ((T.baseChange k).coordinateMap.hom.cocharacter ψ) =
+      (T.baseChange k).definingIdeal := by
+  have := D.algebraSmooth_baseChange k
+  have : Algebra.Smooth k (k ⊗[R] H ⧸
+      (HopfIdeal.kerOfSurjective _ (T.baseChange k).surjective).toIdeal) := by
+    rw [← (T.baseChange k).definingIdeal_eq_kerOfSurjective]
+    exact (smoothCommHopfAlgProperty_iff _).mp
+      ((T.baseChange k).splitTorus_quotient.torus k _).smooth
+  rw [(T.baseChange k).definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective (T.baseChange k).surjective
+    (fun x hx ↦ ?_) fun χ hχ ↦ ?_
+  · -- `Lie T_k` is the scalar extension of `Lie T`, the weight space of weight `1`.
+    suffices h : Derivation.adjointWeightSpace (T.baseChange k).coordinateMap.hom 1 ≤
+        ((T.baseChange k).definingIdeal.lieSubalgebra (B := k)).toSubmodule.comap
+          (Derivation.cotangentLinearEquiv (R := k) (A := k ⊗[R] H) (B := k)).toLinearMap by
+      rw [← (T.baseChange k).definingIdeal_eq_kerOfSurjective]
+      exact h hx
+    rw [SplitMaximalTorus.adjointWeightSpace_baseChange, Submodule.map_le_iff_le_comap,
+      Submodule.baseChange_le_iff_le_comap, D.adjointWeightSpace_one, definingIdeal_baseChange]
+    rintro _ ⟨y, rfl⟩
+    refine CommHopfAlgCat.cotangentDualBaseChangeEquiv_tmul_mem_lieSubalgebra_baseChangeHopfIdeal
+      ?_ 1
+    rw [Derivation.cotangentLinearEquiv_dualCotangentMap, T.definingIdeal_eq_kerOfSurjective,
+      BialgHom.lieSubalgebra_kerOfSurjective]
+    exact ⟨_, derivationCompLieHom_apply _ _⟩
+  · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root k hχ
+    exact hψ i
+
+end Fibers
+
 section Smooth
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
@@ -178,20 +256,14 @@ variable [ConnectedSpace (PrimeSpectrum H)]
 variable {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
 /-- **A connected affine group of finite type over a field with a split maximal torus and root
-groups is smooth.** Over an algebraic closure the rational points are Zariski dense, so the group is
-geometrically reduced. -/
+groups is smooth.** -/
 theorem algebraSmooth (D : T.RootGroups P) : Algebra.Smooth k H := by
-  let E := AlgebraicClosure k
-  have : ConnectedSpace (PrimeSpectrum (E ⊗[k] H)) :=
-    (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k E H).mp
-      (.of_connectedSpace k H)
-  have : IsReduced (E ⊗[k] H) := by
-    have h := isRadical_vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[k] H →ₐ[E] E)))
-    rwa [D.vanishingIdeal_top_baseChange E, HopfIdeal.bot_toIdeal, Ideal.isRadical_bot_iff] at h
-  have : Algebra.IsGeometricallyReduced k H :=
-    (Algebra.isGeometricallyReduced_field_iff k H).mpr this
-  exact (smoothCommHopfAlgProperty_iff H).mp
-    (smoothCommHopfAlgProperty_of_geometricallyReduced k H (.of_isGeometricallyReduced H))
+  let e := Algebra.TensorProduct.lid k H
+  have : ConnectedSpace (PrimeSpectrum (k ⊗[k] H)) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv e.symm.toRingEquiv).surjective.connectedSpace
+      (PrimeSpectrum.homeomorphOfRingEquiv e.symm.toRingEquiv).continuous
+  have := D.algebraSmooth_baseChange k
+  exact .of_equiv e
 
 end Smooth
 
