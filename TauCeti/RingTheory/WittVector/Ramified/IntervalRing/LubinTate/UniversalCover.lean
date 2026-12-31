@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.UniversalCover
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Lift
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace
 public import TauCeti.Topology.Algebra.IsUniformGroup.Subalgebra
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 import TauCeti.Analysis.Normed.Group.Ultra

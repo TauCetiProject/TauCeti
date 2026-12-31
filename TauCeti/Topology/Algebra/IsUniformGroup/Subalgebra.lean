@@ -8,19 +8,15 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.Topology.Algebra.IsUniformGroup.Basic
-import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 
 /-!
-# The uniform structure on a subalgebra
+# Completeness of a subalgebra
 
-A subalgebra carries the subspace uniformity. Typeclass search does not reach the facts on
-subrings and additive subgroups from a `Subalgebra`, so they are stated here for subalgebras, as in
-`TauCeti.Topology.Algebra.IsUniformGroup.Subring` for subrings.
+A subalgebra carries the subspace uniformity. For a uniform additive group it is again a uniform
+additive group, by the general instance `AddSubgroupClass.isUniformAddGroup`.
 
 ## Main results
 
-* `Subalgebra.isUniformAddGroup`: a subalgebra of a uniform additive group is a uniform additive
-  group.
 * `Subalgebra.completeSpace_of_mem_nhds_zero`: a subalgebra of a complete algebra which is a
   neighbourhood of zero is complete.
 -/
@@ -33,11 +29,6 @@ namespace Subalgebra
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [UniformSpace A]
   (S : Subalgebra R A)
-
-/-- A subalgebra of a uniform additive group is a uniform additive group. This is
-`Subring.isUniformAddGroup` at `S.toSubring`, which has the same elements and uniformity. -/
-instance isUniformAddGroup [IsUniformAddGroup A] : IsUniformAddGroup S :=
-  inferInstanceAs (IsUniformAddGroup S.toSubring)
 
 /-- A subalgebra of a complete algebra which is a neighbourhood of zero is complete. This is
 `AddSubgroup.completeSpace_of_mem_nhds_zero` at the underlying additive subgroup, which has the same
