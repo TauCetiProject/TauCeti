@@ -52,7 +52,9 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   operator (`TauCeti.SmoothTwoForm.floerLinearization`) on the vector field `Φ' η`. In particular
   the fibre derivative of `G` along a solution `Φ(·, y)` is the zeroth-order coefficient of the
   linearized operator in the frame
-  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`).
+  (`TauCeti.SmoothTwoForm.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff`), also after
+  multiplication by a scalar, such as a factor of a conformal weight
+  (`TauCeti.SmoothTwoForm.fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff`).
 
 **Proof of the linearization formula.** The covariant linearization is the covariant derivative
 along `a ↦ Φ z (ξ z + a η z)` of the Floer operators of the maps `Φ(·, ξ + a η)`. By the first
@@ -597,6 +599,24 @@ theorem fderiv_fiberChartZerothOrder_eq_floerFrameCoeff (htor : cov.IsTorsionFre
     hΦ hi contDiffAt_const contDiffAt_const hJ hKs hKt hF
   rw [ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hi.self_of_nhds hframe, h]
   simp
+
+/-- **The fibre derivative of the rescaled zeroth-order term.** Where the map `w ↦ Φ w y` solves the
+Floer equation, the derivative in the fibre at `y` of `fiberChartZerothOrder` multiplied by a scalar
+`c`, such as the factor `ρ(z)^(-1/2)` of a conformal weight, is `c` times the zeroth-order
+coefficient of the linearized Floer operator along that map, in the frame of the chart. -/
+theorem fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff
+    (htor : cov.IsTorsionFree) {y : F}
+    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y))
+    (hi : ∀ᶠ y' in 𝓝 y, (fiberChartFrame I Φ z y').IsInvertible)
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z y))
+    (hKs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (Φ z y))
+    (hKt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (Φ z y))
+    (hF : ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z = 0) (c : ℝ) :
+    fderiv ℝ (fun y ↦ c • ω.fiberChartZerothOrder J Ks Kt Φ z y) y =
+      c • ω.floerFrameCoeff cov J Ks Kt (fun w ↦ Φ w y) (fun w ↦ fiberChartFrame I Φ w y) z := by
+  rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor hΦ hi hJ hKs hKt hF]
+  rw [← Pi.smul_def, fderiv_const_smul_field, Pi.smul_apply]
 
 end Linearization
 
