@@ -20,11 +20,11 @@ Order the index type `n` linearly. The upper triangular matrices form a Lie suba
 `TauCeti.upperTriangular R n` of `gl n R = Matrix n n R`, and the strictly upper triangular
 matrices form a Lie subalgebra `TauCeti.strictUpperTriangular R n` inside it. This is the *matrix
 unit positive system* of `gl n R`: the raising operators are the matrix units `Eᵢⱼ` with `i < j`,
-and `strictUpperTriangular R n` is the span of those. Over a domain away from characteristic two,
-that span is the sum of the root spaces of the positive roots `εᵢ - εⱼ`, `i < j`, for the diagonal
-Cartan subalgebra `TauCeti.diagonalCartan R n`; without those hypotheses the root spaces can be
-larger (in characteristic two the root space of `εᵢ - εⱼ` also contains the lowering matrix unit
-`Eⱼᵢ`), as explained in the implementation notes below.
+and `strictUpperTriangular R n` is the span of those. When `2` is regular in `R`, that span is the
+sum of the root spaces of the positive roots `εᵢ - εⱼ`, `i < j`, for the diagonal Cartan subalgebra
+`TauCeti.diagonalCartan R n`; without that hypothesis the root spaces can be larger (in
+characteristic two the root space of `εᵢ - εⱼ` also contains the lowering matrix unit `Eⱼᵢ`), as
+explained in the implementation notes below.
 
 The two subalgebras fit together in the usual way. The upper triangular matrices are the direct sum
 of the diagonal ones and the strictly upper triangular ones
@@ -67,7 +67,7 @@ subalgebra they exhaust `gl n R`
   `TauCeti.disjoint_diagonalCartan_strictUpperTriangular`: the decomposition `𝔟 = 𝔥 ⊕ 𝔫⁺`.
 * `TauCeti.upperTriangular_normalizer_eq_self`: the Borel subalgebra is self-normalizing.
 * `TauCeti.strictUpperTriangular_toSubmodule_eq_iSup`: `𝔫⁺` is spanned by the matrix units `Eᵢⱼ`
-  with `i < j`, and, over a domain away from characteristic two,
+  with `i < j`, and, when `2` is regular in `R`,
   `TauCeti.strictUpperTriangular_toSubmodule_eq_iSup_rootSpace` reads this as the sum of the root
   spaces of the positive roots.
 * `𝔫⁺` is a free module of finite rank over any commutative ring, the entries strictly above the
@@ -81,19 +81,18 @@ for `gl n R` the two differ as soon as `n` is nonempty and `R` is nontrivial, be
 scalar matrices are then central in `gl n R` and so span a further nilpotent ideal of
 `upperTriangular R n` outside `strictUpperTriangular R n`; for an empty index type, or over the
 trivial ring, `gl n R` is zero and the two agree. For a singleton index type this is the whole
-story: `upperTriangular R n` is then all of `gl n R`, which is abelian and hence its own
-nilradical, while `strictUpperTriangular R n` is zero. It is in
-`sl n R`, over a field whose characteristic does not divide the cardinality of `n`, that the strict
-upper triangle is the nilradical of the Borel: only under such a hypothesis are the scalar matrices
-really gone, since the trace of `r • 1` is `n • r`, so when the characteristic divides the
-cardinality of `n` the nonzero scalar matrices are traceless and remain central in `sl n R`. What
-makes `𝔫⁺` the right object here regardless is that it is the span of the raising matrix units
-(`TauCeti.strictUpperTriangular_toSubmodule_eq_iSup`), which over a domain away from characteristic
-two is the sum of the positive root spaces
+story: `upperTriangular R n` is then all of `gl n R`, which is abelian and hence its own nilradical,
+while `strictUpperTriangular R n` is zero. It is in `sl n R`, over a field whose characteristic does
+not divide the cardinality of `n`, that the strict upper triangle is the nilradical of the Borel:
+only under such a hypothesis are the scalar matrices really gone, since the trace of `r • 1` is
+`n • r`, so when the characteristic divides the cardinality of `n` the nonzero scalar matrices are
+traceless and remain central in `sl n R`. What makes `𝔫⁺` the right object here regardless is that
+it is the span of the raising matrix units (`TauCeti.strictUpperTriangular_toSubmodule_eq_iSup`),
+which when `2` is regular in `R` is the sum of the positive root spaces
 (`TauCeti.strictUpperTriangular_toSubmodule_eq_iSup_rootSpace`), and which is what the highest
-weight theory downstream uses. The filtration by distance above the diagonal proves that
-`𝔫⁺` is nilpotent over every commutative ring, and containment of brackets in `𝔫⁺` proves that
-the upper triangular Lie algebra is solvable.
+weight theory downstream uses. The filtration by distance above the diagonal proves that `𝔫⁺` is
+nilpotent over every commutative ring, and containment of brackets in `𝔫⁺` proves that the upper
+triangular Lie algebra is solvable.
 
 The index type carries both `[DecidableEq n]`, for the matrix units, and `[LinearOrder n]`, which
 is what "upper triangular" refers to. The decidable equality stays a hypothesis of its own rather
@@ -114,7 +113,7 @@ Mathlib `Subalgebra`, which is unital, and it cannot be read off one along
 
 Everything here holds over an arbitrary commutative ring, except for
 `TauCeti.strictUpperTriangular_toSubmodule_eq_iSup_rootSpace`, which identifies the individual
-summands with root spaces and so inherits the `[IsDomain R]` and `(2 : R) ≠ 0` hypotheses of
+summands with root spaces and so inherits the hypothesis `IsRegular (2 : R)` of
 `TauCeti.rootSpace_glWeightSub_eq_span`: in characteristic two `εᵢ - εⱼ = εⱼ - εᵢ`, so the root
 space of a positive root also contains a lowering operator and is not contained in `𝔫⁺` at all.
 
@@ -146,10 +145,10 @@ variable (R n)
 
 /-- The upper triangular matrices, as a Lie subalgebra of `gl n R = Matrix n n R`.
 
-This is the standard Borel subalgebra of `gl n R` attached to the matrix unit positive system: it
-is the sum of the diagonal Cartan subalgebra and the span of the raising matrix units `Eᵢⱼ` with
-`i < j`, which over a domain away from characteristic two is the sum of the root spaces of the
-roots `εᵢ - εⱼ` with `i < j`. -/
+This is the standard Borel subalgebra of `gl n R` attached to the matrix unit positive system: it is
+the sum of the diagonal Cartan subalgebra and the span of the raising matrix units `Eᵢⱼ` with
+`i < j`, which when `2` is regular in `R` is the sum of the root spaces of the roots `εᵢ - εⱼ` with
+`i < j`. -/
 def upperTriangular : LieSubalgebra R (Matrix n n R) :=
   lieSubalgebraOfSubalgebra R (Matrix n n R) (blockTriangularSubalgebra R R (id : n → n))
 
@@ -196,7 +195,7 @@ variable (R n)
 
 This is the positive nilpotent ideal `𝔫⁺` of the standard Borel subalgebra
 `TauCeti.upperTriangular R n`: it is the span of the raising matrix units `Eᵢⱼ` with `i < j`, with
-no Cartan part, and over a domain away from characteristic two that is the sum of the root spaces
+no Cartan part, and when `2` is regular in `R` that is the sum of the root spaces
 of the roots `εᵢ - εⱼ` with `i < j`. It is not the nilradical of `TauCeti.upperTriangular R n`,
 which is in general larger; see the implementation notes of this file. -/
 def strictUpperTriangular : LieSubalgebra R (Matrix n n R) where
@@ -387,13 +386,12 @@ theorem strictUpperTriangular_toSubmodule_eq_iSup :
     rw [Submodule.span_le, Set.singleton_subset_iff]
     exact single_mem_strictUpperTriangular hij 1
 
-/-- **`𝔫⁺` is the sum of the positive root spaces.** Over a domain, away from
-characteristic two, the root space of `εᵢ - εⱼ` is the line spanned by `Eᵢⱼ`
-(`TauCeti.rootSpace_glWeightSub_eq_span`), so
+/-- **`𝔫⁺` is the sum of the positive root spaces.** When `2` is regular, the root space of
+`εᵢ - εⱼ` is the line spanned by `Eᵢⱼ` (`TauCeti.rootSpace_glWeightSub_eq_span`), so
 `TauCeti.strictUpperTriangular_toSubmodule_eq_iSup` says exactly that `𝔫⁺` is the sum of the root
-spaces of the positive roots `εᵢ - εⱼ`, `i < j`. Both hypotheses are needed: in characteristic two
-`εᵢ - εⱼ = εⱼ - εᵢ`, so that root space also contains the lowering operator `Eⱼᵢ`. -/
-theorem strictUpperTriangular_toSubmodule_eq_iSup_rootSpace [IsDomain R] (h2 : (2 : R) ≠ 0) :
+spaces of the positive roots `εᵢ - εⱼ`, `i < j`. The hypothesis is needed: if `2 * c = 0` with
+`c ≠ 0`, then the root space of `εᵢ - εⱼ` also contains the lowering operator `c Eⱼᵢ`. -/
+theorem strictUpperTriangular_toSubmodule_eq_iSup_rootSpace (h2 : IsRegular (2 : R)) :
     (strictUpperTriangular R n).toSubmodule
       = ⨆ i : n, ⨆ j : n, ⨆ _ : i < j,
         (LieAlgebra.rootSpace (diagonalCartan R n) (glWeightSub R n i j)).toSubmodule := by

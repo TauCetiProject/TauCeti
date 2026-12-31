@@ -19,8 +19,8 @@ datum.
 `TauCeti.Algebra.Lie.Orthogonal.TypeB.Root.AllGenerators` locates all five standard root-generator
 families in their root spaces.
 
-Generalized root spaces are honest simultaneous eigenspaces over a reduced ring. Over a domain,
-a root vector is supported exactly on entries of the requested weight. Neither statement
+Generalized root spaces are honest simultaneous eigenspaces over a reduced ring. Without zero
+divisors, a root vector is supported exactly on entries of the requested weight. Neither statement
 requires characteristic zero or invertibility of two.
 
 The diagonal-operator argument follows the existing type-D construction in
@@ -257,11 +257,11 @@ theorem mem_rootSpace_typeBDiagonalCartan_of_forall
   · rw [congrArg (fun f : Module.Dual K (typeBDiagonalCartan K ι) => f A) hab]
   · rw [h a b hab, mul_zero, mul_zero]
 
-/-- Over a domain, a matrix in the split type-`B` Lie algebra belongs to the root space of `χ`
-exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
+/-- For `[NoZeroDivisors K]`, a matrix in the split type-`B` Lie algebra belongs to the root space
+of `χ` exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
 @[simp]
 theorem mem_rootSpace_typeBDiagonalCartan_iff
-    [IsDomain K]
+    [NoZeroDivisors K]
     (χ : Module.Dual K (typeBDiagonalCartan K ι))
     (X : LieAlgebra.Orthogonal.typeB ι K) :
     X ∈ LieAlgebra.rootSpace (typeBDiagonalCartan K ι) χ ↔
@@ -275,6 +275,6 @@ theorem mem_rootSpace_typeBDiagonalCartan_iff
     push Not at hcon
     exact hab ((typeBDiagonalCartanBasis (K := K) (ι := ι)).ext hcon)
   exact rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular hX a b _
-    (isRegular_iff_ne_zero.mpr (sub_ne_zero.mpr hk))
+    (IsRegular.of_ne_zero (sub_ne_zero.mpr hk))
 
 end TauCeti

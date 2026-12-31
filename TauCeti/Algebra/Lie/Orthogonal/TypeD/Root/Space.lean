@@ -21,14 +21,15 @@ Over a reduced ring, generalized root spaces are honest simultaneous eigenspaces
 element acts diagonally on the ambient matrix units. This identifies the root space with the
 corresponding weight space. The support implication from entries of the requested signed weight to
 root-space membership holds over any commutative ring; the converse implication, from root-space
-membership to entrywise support, uses the stronger hypothesis that the coefficient ring is a domain.
+membership to entrywise support, uses the stronger hypothesis that the coefficient ring has no zero
+divisors.
 
 ## Main results
 
 * `TauCeti.rootSpace_typeDDiagonalCartan_eq_weightSpace`: generalized root spaces are honest
   simultaneous eigenspaces.
-* `TauCeti.mem_rootSpace_typeDDiagonalCartan_iff`: over a domain, membership is equivalent to
-  entrywise support on positions of the requested weight.
+* `TauCeti.mem_rootSpace_typeDDiagonalCartan_iff`: without zero divisors, membership is
+  equivalent to entrywise support on positions of the requested weight.
 
 The diagonal action on ambient matrix units reduces generalized root-space membership to ordinary
 eigenvector equations over a reduced ring, after which those equations become entrywise support
@@ -473,11 +474,11 @@ theorem mem_rootSpace_typeDDiagonalCartan_of_forall
   · rw [congrArg (fun f : Module.Dual K (typeDDiagonalCartan K ι) => f A) hab]
   · rw [h a b hab, mul_zero, mul_zero]
 
-/-- Over a domain, a matrix in the split type-`D` Lie algebra belongs to the root space of `χ`
-exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
+/-- For `[NoZeroDivisors K]`, a matrix in the split type-`D` Lie algebra belongs to the root space
+of `χ` exactly when all entries whose signed coordinate difference is not `χ` vanish. -/
 @[simp]
 theorem mem_rootSpace_typeDDiagonalCartan_iff
-    [IsDomain K]
+    [NoZeroDivisors K]
     (χ : Module.Dual K (typeDDiagonalCartan K ι))
     (X : LieAlgebra.Orthogonal.typeD ι K) :
     X ∈ LieAlgebra.rootSpace (typeDDiagonalCartan K ι) χ ↔
@@ -491,6 +492,6 @@ theorem mem_rootSpace_typeDDiagonalCartan_iff
     push Not at hcon
     exact hab ((typeDDiagonalCartanBasis (K := K) (ι := ι)).ext hcon)
   exact rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular hX a b _
-    (isRegular_iff_ne_zero.mpr (sub_ne_zero.mpr hk))
+    (IsRegular.of_ne_zero (sub_ne_zero.mpr hk))
 
 end TauCeti
