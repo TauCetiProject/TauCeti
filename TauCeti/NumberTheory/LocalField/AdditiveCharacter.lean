@@ -74,7 +74,9 @@ characters of a split torus.
 * `TauCeti.addLogDeriv_eq_of_forall`, `TauCeti.ker_addLogDeriv`, `TauCeti.finrank_ker_addLogDeriv`,
   `TauCeti.addLogDeriv_surjective`: the logarithmic derivative, its kernel (a line) and its
   surjectivity.
-* `TauCeti.finrank_continuousAddHom_units`: `dim_E Hom(Kˣ, E) = 1 + [K : ℚ_p]`.
+* `TauCeti.finrank_continuousAddHom_units`: `dim_E Hom(Kˣ, E) = 1 + [K : ℚ_p]`; in particular
+  not every continuous character is smooth
+  (`TauCeti.locallyConstantAddHom_units_lt_continuousAddHom`).
 * `TauCeti.finrank_comap_addLogDeriv`: the characters whose logarithmic derivative lies in a
   subspace `V` of `Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`.
 
@@ -374,6 +376,19 @@ variable (p K E) in
 theorem finrank_continuousAddHom_units :
     finrank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K :=
   Module.finrank_eq_of_rank_eq (by rw [rank_continuousAddHom_units p K E]; norm_cast)
+
+variable (p K E) in
+include p in
+/-- Not every continuous character of `Kˣ` is smooth: the smooth line is a proper subspace of the
+`(1 + [K : ℚ_p])`-dimensional space of continuous characters. -/
+theorem locallyConstantAddHom_units_lt_continuousAddHom :
+    locallyConstantAddHom (Additive Kˣ) E E < continuousAddHom (Additive Kˣ) E E := by
+  have := charZero_of_algebra_padic p E
+  refine lt_of_le_of_ne (locallyConstantAddHom_le_continuousAddHom _ _ _) fun h ↦ ?_
+  have hK : 0 < finrank ℚ_[p] K := finrank_pos
+  have h' := finrank_continuousAddHom_units p K E
+  rw [← h, finrank_locallyConstantAddHom_units] at h'
+  omega
 
 variable (p K) in
 /-- The continuous characters of `Kˣ` whose logarithmic derivative lies in a subspace `V` of
