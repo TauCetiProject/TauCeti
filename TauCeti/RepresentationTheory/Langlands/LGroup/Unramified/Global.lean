@@ -30,8 +30,10 @@ admissible.
   class group `C_L` of an extension `L/F`. The case in mind is the relative Weil group `W_{L/F}`, an
   extension of `Gal(L/F)` by `C_L`. If `I v` are subgroups of `W` such that `I v` lies in the image
   of the local units above `v` for almost all `v`, then `ρ` is unramified on `I v` for almost all
-  `v`. This containment is a hypothesis: the file does not construct `W_{L/F}`, and it does not
-  prove the containment for the inertia groups in it.
+  `v`. This containment is a hypothesis here. For the images of inertia in `W_{L/F}` it is
+  `TauCeti.ClassFieldTheory.eventually_map_relativeLocalWeilInertia_le`, and the results for
+  `W_{L/F}` and for the global Weil group are in
+  `TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.WeilGroup`.
 
 ## Main results
 

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.UnitsLayer
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.ClassFormation
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # The fundamental class of an extension of local fields
@@ -38,6 +39,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `eq_unitsFundamentalClass_iff`, `zmultiples_unitsFundamentalClass`,
   `addOrderOf_unitsFundamentalClass`: the fundamental class is the class of invariant `1/[L:K]`,
   and it generates a group of order `[L:K]`.
+* `localArtinMap_of_unitsMap_algebraMap_eq_sum`: the cocycle formula, which computes the local Artin
+  map from a cocycle of the fundamental class.
 
 ## References
 
@@ -149,5 +152,55 @@ theorem addOrderOf_unitsFundamentalClass :
     addOrderOf (unitsFundamentalClass K L) = Module.finrank K L := by
   rw [unitsFundamentalClass, AddEquiv.addOrderOf_eq,
     ClassFormation.addOrderOf_fundamentalClass, degree_ofOpenNormal_fixingOpenNormalSubgroup]
+
+variable {K L}
+
+/-! ### The cocycle formula -/
+
+open _root_.groupCohomology TauCeti.groupCohomology in
+/-- **The cocycle formula for the local Artin map.** Let `a` be a `2`-cocycle of `Gal(L/K)` with
+values in `Lˣ` that represents the fundamental class, and let `g ∈ Gal(L/K)`. If `x ∈ Kˣ` is the
+product `∏ h, a(h, g)` in `Lˣ`, written additively, then the local Artin symbol of `x` is the class
+of `g` in `Gal(L/K)^ab`. -/
+theorem localArtinMap_of_unitsMap_algebraMap_eq_sum (ι : L →ₐ[K] SeparableClosure K)
+    {a : cocycles₂ (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)}
+    (ha : H2π _ a = unitsFundamentalClass K L) (g : Gal(L/K)) {x : Kˣ}
+    (hx : (.ofMul (Units.map (algebraMap K L : K →* L) x) :
+      Rep.ofMulDistribMulAction Gal(L/K) Lˣ) = ∑ h, a (h, g)) :
+    localArtinMap K L ι (.ofMul x) = .ofMul (Group.Abelianization.of g) := by
+  let N := NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)
+  have := Fintype.ofFinite N.Gal
+  let e := layerGalEquiv (K := K) (L := L) ι
+  -- The transport of `a` to the layer of `L/K` in the local class formation.
+  let φ : Rep.res e.toMonoidHom (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) ⟶
+      N.rep (unitsFormation K) :=
+    Rep.ofHom ⟨(layerCoefficientEquiv ι).symm.toLinearMap, fun γ ↦ LinearMap.ext fun y ↦
+      (LinearEquiv.symm_apply_eq _).2 <| by
+        refine Eq.trans ?_ (layerCoefficientEquiv_ρ ι γ _).symm
+        exact congrArg _ ((layerCoefficientEquiv ι).apply_symm_apply y).symm⟩
+  -- `φ` is by definition the inverse of `layerCoefficientEquiv ι`.
+  have hφ (y) : layerCoefficientEquiv ι (φ.hom y) = y :=
+    (layerCoefficientEquiv ι).apply_symm_apply y
+  let b : cocycles₂ (N.rep (unitsFormation K)) := mapCocycles₂ e.toMonoidHom φ a
+  have hab (h k : Gal(L/K)) : layerCoefficientEquiv ι (b (e.symm h, e.symm k)) = a (h, k) := by
+    refine (congrArg _ (mapCocycles₂_apply _ φ a _)).trans ((hφ _).trans ?_)
+    simp
+  have hb : H2π _ b = (localClassFormation K).fundamentalClass N := by
+    refine (layerCohomologyEquiv ι 2).injective ?_
+    rw [AlgHom.layerCohomologyEquiv_fundamentalClass, ← ha, layerCohomologyEquiv_apply,
+      H2π_comp_map_apply]
+    exact congrArg _ (Subtype.ext (funext fun p ↦ (mapCocycles₂_apply _ _ b p).trans <|
+      (layerCoefficientHom_apply ι _).trans (hab p.1 p.2)))
+  have key := (localClassFormation K).artinMap_groundLevelEquiv_of_eq_sum N hb (e.symm g)
+    (x := (N.groundLevelEquiv (unitsFormation K)).symm
+      (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+        (fixedField_ground_ofOpenNormal K (fixingOpenNormalSubgroup K L)) (.ofMul x))) <| by
+    refine (layerCoefficientEquiv ι).injective ?_
+    refine (layerCoefficientEquiv_groundLevel ι x).trans (Eq.trans hx ?_)
+    rw [map_sum]
+    exact Fintype.sum_equiv e.symm.toEquiv _ _ fun h ↦ (hab h g).symm
+  rw [LinearEquiv.apply_symm_apply] at key
+  rw [localArtinMap_apply, localArtinEquiv_mk, key, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+    Group.abelianizationCongr_of, MulEquiv.apply_symm_apply]
 
 end TauCeti.ClassFieldTheory

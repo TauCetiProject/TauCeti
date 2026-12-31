@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.SmallSets
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
 /-!
 # Idele classes of the local units above a place
@@ -21,8 +22,9 @@ is contained in any given neighbourhood of `1` for all but finitely many `v`.
 
 The motivation is the relative Weil group `W_{L/K}` of a finite Galois extension, an extension of
 `Gal(L/K)` by `C_L`. By local class field theory the inertia group of a place `v` that is unramified
-in `L` maps into the image of the local units above `v`; this is not proved here. With it, the
-result says that the images of these inertia groups shrink to `1`.
+in `L` maps into the image of the local units above `v`
+(`TauCeti.ClassFieldTheory.eventually_map_relativeLocalWeilInertia_le`). With it, the result says
+that the images of these inertia groups shrink to `1`.
 
 ## Main definitions
 
@@ -31,6 +33,8 @@ result says that the images of these inertia groups shrink to `1`.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.ofAdicCompletion_mem_unitIdeleClassesAbove`: the class of a local unit
+  at a place above `v` belongs to the subgroup.
 * `TauCeti.GlobalNumberFields.tendsto_unitIdeleClassesAbove`: the subgroups shrink to `1`.
 
 ## References
@@ -64,6 +68,31 @@ theorem mem_unitIdeleClassesAbove_iff {v : HeightOneSpectrum (𝓞 K)} {x : Idel
           (w.val.adicCompletionIntegers L)ˣ,
         QuotientGroup.mk (integralUnitIdele (𝓞 L) L (extendByOneIntegralUnits L _ u)) = x :=
   .rfl
+
+/-- The class of an idele that is concentrated at a place `w` above `v` and whose component there is
+a local unit lies in `unitIdeleClassesAbove L v`. -/
+theorem ofAdicCompletion_mem_unitIdeleClassesAbove (v : HeightOneSpectrum (𝓞 K))
+    (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    (u : (w.adicCompletionIntegers L)ˣ) :
+    IdeleClassGroup.ofAdicCompletion (𝓞 L) L w
+      (Units.map (algebraMap (w.adicCompletionIntegers L) (w.adicCompletion L) :
+        w.adicCompletionIntegers L →* w.adicCompletion L) u) ∈ unitIdeleClassesAbove L v := by
+  classical
+  have hw : w ∈ HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v} := by
+    simpa using HeightOneSpectrum.under_eq_iff_liesOver.2 ‹_›
+  refine mem_unitIdeleClassesAbove_iff.2 ⟨Pi.mulSingle ⟨w, hw⟩ u, congrArg _ ?_⟩
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, integralUnitIdele_apply]
+  refine congrArg _ (Units.ext (DFunLike.ext _ _ fun w' ↦ ?_))
+  rw [Units.coe_map, coe_unitsOfAdicCompletion_apply]
+  by_cases hw' : w' ∈ HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v}
+  · refine (extendByOneIntegralUnits_apply_of_mem _ hw').trans ?_
+    obtain rfl | h := eq_or_ne w' w
+    · simp
+    · rw [Pi.mulSingle_eq_of_ne (by simpa using h)]
+      simp [h]
+  · refine (extendByOneIntegralUnits_apply_of_notMem _ hw').trans ?_
+    have h : w' ≠ w := by rintro rfl; exact hw' hw
+    simp [h]
 
 variable (K L) in
 /-- **The classes of the local units above `v` shrink to `1`.** Every neighbourhood of `1` in the
