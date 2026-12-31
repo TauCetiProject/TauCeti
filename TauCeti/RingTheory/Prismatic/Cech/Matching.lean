@@ -57,8 +57,7 @@ theorem JointlyFaithfullyFlat.existsUnique_of_compatible (hf : JointlyFaithfully
     (f i).exists_bounded_pushout.{u,u,u} (f j) ((hf.isFlat i).isBounded hP)
       (ho i) (hf.isFlat j)
   have hh := h i j hb l r he
-  rw [← coe_toRingHom, ← coe_toRingHom, hl, hr] at hh
-  exact hh
+  simpa only [← coe_toRingHom, hl, hr, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using hh
 
 /-- **Gluing of Hodge–Tate sections.** The analogue of
 `TauCeti.Prism.Hom.JointlyFaithfullyFlat.existsUnique_of_compatible` for the quotients by the ideals
@@ -79,7 +78,7 @@ theorem JointlyFaithfullyFlat.existsUnique_quotient_of_compatible (hf : JointlyF
   rw [← hx, ← hy] at hh ⊢
   rw [reductionMap_mk, reductionMap_mk, Ideal.Quotient.eq, ← coe_toRingHom, ← coe_toRingHom,
     hl, hr, hI] at hh
-  rw [quotientTo_mk, quotientTo_mk]
-  exact Ideal.Quotient.eq.mpr hh
+  rw [quotientTo_mk, quotientTo_mk, Ideal.Quotient.eq]
+  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using hh
 
 end TauCeti.Prism.Hom

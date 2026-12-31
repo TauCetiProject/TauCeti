@@ -26,7 +26,10 @@ vanishes by derived completeness.
 
 ## References
 
-* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Lemma 3.7(2)–(3).
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Lemma 3.7 (2)–(3), for completely flat modules and algebras over bounded prisms. The statements
+  here for algebras flat modulo powers of an ideal, and their proofs at finite levels, are not
+  taken from the paper.
 -/
 
 public section
@@ -71,7 +74,8 @@ theorem IsRegular.algebraMap_adicCompletion_of_flat_quotient {k : ℕ} (hd : IsR
 open scoped Pointwise
 
 /-- Bounded `r`-power torsion modulo `I` passes to an algebra flat modulo every power of
-`(r) + I` if its quotient by `I` is derived `r`-complete. -/
+`(r) + I` if its quotient by `I` is derived `r`-complete. This is the ring-theoretic part of the
+boundedness statement in Bhatt and Scholze, Lemma 3.7. -/
 theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
     (hb : ∀ m (x : A), r ^ m * x ∈ I → r ^ k * x ∈ I)
     (hflat : ∀ n : ℕ, Module.Flat (A ⧸ (Ideal.span {r} ⊔ I) ^ n)
@@ -96,22 +100,25 @@ theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
       (TensorProduct.AlgebraTensorModule.cancelBaseChange A (A ⧸ U) (A ⧸ V) (A ⧸ V) T).symm
     exact Ideal.pow_mul_mem_sup_map (hb m) (Ideal.mem_iInf.mp hx (m + n))
   let g := (Ideal.Quotient.factorₐ T hL).toLinearMap
+  have hg (z : T ⧸ L) : g z = Ideal.Quotient.factor hL z := by
+    rw [AlgHom.toLinearMap_apply, Ideal.Quotient.factorₐ_apply]
   have hinj : Function.Injective g := by
     refine hc.injective_of_ker_le_of_bounded_torsion (k := k)
       (Ideal.mem_span_singleton_self p) g ?_ ?_
     · intro z hz
-      have hz' : z ∈ RingHom.ker (Ideal.Quotient.factor hL) := hz
-      rw [Ideal.Quotient.factor_ker] at hz'
+      rw [LinearMap.mem_ker, hg, ← RingHom.mem_ker, Ideal.Quotient.factor_ker] at hz
       have hle : K ≤ Ideal.span {p} ^ (k + 1) ⊔ L := iInf_le _ (k + 1)
-      have hm := Ideal.map_mono (f := Ideal.Quotient.mk L) hle hz'
+      have hm := Ideal.map_mono (f := Ideal.Quotient.mk L) hle hz
       rw [Ideal.map_sup, Ideal.map_quotient_self, sup_bot_eq, Ideal.span_singleton_pow] at hm
       rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]
       exact hm
     · intro z hz
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (hK _ x (Ideal.Quotient.eq_zero_iff_mem.mp hz))
+      rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+        Ideal.Quotient.eq_zero_iff_mem] at hz ⊢
+      exact hK _ x hz
   intro m x hx
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   apply hinj
-  rw [map_zero]
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr (hK m x (hL hx))
+  rw [map_zero, hg, Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
+  exact hK m x (hL hx)
