@@ -26,12 +26,12 @@ open scoped Topology
 namespace TauCeti.Examples.Extended
 
 /-- The infinite star: the root has infinitely many children, all of them leaves. -/
-def infiniteStar : ExtendedTree := extendedPrune fun u ↦ if u = [] then ⊤ else 0
+def infiniteStar : ExtendedTree := extendedPrune (Pi.single [] ⊤)
 
 /-- The degrees of the infinite star: `⊤` at the root and `0` elsewhere. -/
 theorem val_infiniteStar_apply (u : List ℕ) :
     infiniteStar.val u = if u = [] then ⊤ else 0 := by
-  rw [infiniteStar, val_extendedPrune_apply]
+  rw [infiniteStar, val_extendedPrune_apply, Pi.single_apply]
   by_cases hu : u = []
   · subst hu
     simp
@@ -53,20 +53,15 @@ theorem val_extendLocal_star_apply (r : ℕ) (u : List ℕ) :
 theorem tendsto_extendLocal_star :
     Tendsto (fun r ↦ extendLocal (LocalConvergence.star r).toLocallyFinite) atTop
       (𝓝 infiniteStar) := by
-  rw [tendsto_subtype_rng, tendsto_pi_nhds]
-  intro u
-  by_cases hu : u = []
-  · subst hu
-    have hfun : (fun r : ℕ ↦ (extendLocal (LocalConvergence.star r).toLocallyFinite).val []) =
-        fun r : ℕ ↦ (r : ℕ∞) := funext fun r ↦ by
-      rw [val_extendLocal_star_apply, ite_eq_left rfl]
-    rw [hfun, val_infiniteStar_apply, ite_eq_left rfl]
-    exact ENat.tendsto_natCast_nhds_top
-  · have hfun : (fun r : ℕ ↦ (extendLocal (LocalConvergence.star r).toLocallyFinite).val u) =
-        fun _ : ℕ ↦ 0 := funext fun r ↦ by
-      rw [val_extendLocal_star_apply, ite_eq_right hu]
-    rw [hfun, val_infiniteStar_apply, ite_eq_right hu]
-    exact tendsto_const_nhds
+  have hstar (r : ℕ) :
+      (extendLocal (LocalConvergence.star r).toLocallyFinite).val = Pi.single [] (r : ℕ∞) :=
+    funext fun u ↦ by rw [val_extendLocal_star_apply, Pi.single_apply]
+  have hinfinite : infiniteStar.val = Pi.single [] (⊤ : ℕ∞) :=
+    funext fun u ↦ by rw [val_infiniteStar_apply, Pi.single_apply]
+  rw [tendsto_subtype_rng]
+  simp only [hstar, hinfinite]
+  exact ((continuous_single (A := fun _ : List ℕ ↦ ℕ∞) []).tendsto ⊤).comp
+    ENat.tendsto_natCast_nhds_top
 
 -- The infinite star is not locally finite.
 example : infiniteStar ∉ range extendLocal := by

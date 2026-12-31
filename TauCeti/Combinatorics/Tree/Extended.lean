@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Address
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 public import TauCeti.Topology.Instances.ENat
-import Mathlib.Topology.Algebra.Indicator
 import TauCeti.Topology.Frontier
 
 /-!
@@ -101,13 +99,9 @@ theorem isClosed_setOf_isExtendedCanonical :
 @[continuity, fun_prop]
 theorem continuous_extendedPrune : Continuous extendedPrune := by
   refine continuous_induced_rng.2 (continuous_pi fun u ↦ ?_)
-  simp only [Function.comp_apply, val_extendedPrune_apply]
-  have h : {d : List ℕ → ℕ∞ | IsExtendedAddress d u}.indicator (fun d ↦ d u) =
-      fun d ↦ if IsExtendedAddress d u then d u else 0 := by
-    funext d
-    exact Set.indicator_apply _ _ d
-  rw [← h]
-  exact (isClopen_setOf_isExtendedAddress (u := u)).continuous_indicator (continuous_apply u)
+  simpa only [Function.comp_apply, val_extendedPrune_apply] using
+    (continuous_apply u).if (p := fun d ↦ IsExtendedAddress d u)
+      (by simp [isClopen_setOf_isExtendedAddress.frontier_eq]) continuous_const
 
 /-- Pruning a degree function to the tree of its addresses is measurable. -/
 @[fun_prop]
@@ -264,8 +258,10 @@ theorem val_subtree_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u)
 /-- The subtree at a fixed address is a continuous function of the tree. -/
 @[continuity, fun_prop]
 theorem continuous_subtree {u : List ℕ} : Continuous fun T : ExtendedTree ↦ T.subtree u := by
-  refine continuous_induced_rng.2 (continuous_pi fun v ↦ ?_)
-  simpa using continuous_val_apply (u := u ++ v)
+  refine continuous_induced_rng.2 ?_
+  convert (Pi.continuous_precomp (X := ℕ∞) (u ++ ·)).comp
+    (continuous_subtypeVal (p := IsExtendedCanonical)) using 1
+  exact funext fun T ↦ funext (val_subtree_apply T u)
 
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
@@ -285,12 +281,15 @@ theorem subtree_extendedPrune {d : List ℕ → ℕ∞} {u : List ℕ} (hu : IsE
 
 /-- A locally finite tree, seen as an extended tree with the same degrees. -/
 def extendLocal (T : LocallyFiniteTree) : ExtendedTree :=
-  ⟨fun u ↦ (T.val u : ℕ∞), isExtendedCanonical_natCast.2 T.property⟩
+  MapsTo.restrict (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞))
+    {d | IsCanonical d} {d | IsExtendedCanonical d}
+    (fun _ hd ↦ isExtendedCanonical_natCast.2 hd) T
 
 /-- `extendLocal T` has the degrees of `T`. -/
 @[simp] theorem val_extendLocal_apply (T : LocallyFiniteTree) (u : List ℕ) :
     (extendLocal T).val u = T.val u := by
-  rw [extendLocal]
+  unfold extendLocal
+  rfl
 
 /-- `extendLocal T` has the vertices of `T`. -/
 @[simp] theorem isVertex_extendLocal {T : LocallyFiniteTree} {u : List ℕ} :
@@ -315,14 +314,9 @@ of `T` at `u`. At an absent word both sides are the one-vertex tree. -/
 /-- The locally finite trees, with pointwise convergence of degrees, are a subspace of the extended
 trees. -/
 theorem isEmbedding_extendLocal : IsEmbedding extendLocal := by
-  refine (IsEmbedding.of_comp_iff (f := extendLocal) (g := Subtype.val)
-    (IsEmbedding.subtypeVal)).1 ?_
-  have h : (Subtype.val ∘ extendLocal : LocallyFiniteTree → List ℕ → ℕ∞) =
-      Pi.map (fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) ∘ Subtype.val := by
-    funext T u
-    simp only [Function.comp_apply, val_extendLocal_apply, Pi.map_apply]
-  rw [h]
-  exact (IsEmbedding.piMap fun _ ↦ ENat.isEmbedding_natCast).comp IsEmbedding.subtypeVal
+  unfold extendLocal
+  exact (IsEmbedding.piMap fun _ ↦ ENat.isEmbedding_natCast).restrict
+    (fun _ hd ↦ isExtendedCanonical_natCast.2 hd)
 
 /-- The inclusion of the locally finite trees in the extended trees is continuous. -/
 @[continuity, fun_prop]
