@@ -12,13 +12,15 @@ import Mathlib.GroupTheory.Transfer
 /-!
 # Frobenius weights under continuous induction
 
-For the supplied inertia and geometric Frobenius data of
-`Representation.IsPureOutside`, one can test triviality on inertia and purity of an
-induced representation on one coset per Frobenius orbit. For a nonzero inducing
-module and Frobenius normalizing inertia, unramifiedness requires inertia to fix
-the cosets and act trivially on the corresponding copies of the module. On an orbit of
-length `d`, the first return must be pure relative to `q ^ d`. If all return polynomials
-have integer coefficients then so does the induced polynomial.
+Let `H` be an open subgroup of `Γ`. Suppose the inducing module is nonzero and
+geometric Frobenius `F v` normalizes inertia `I v` for every `v ∉ T`. Then the induced
+representation is unramified outside `T` exactly when, for each such `v` and one coset
+`xH` per Frobenius orbit, `x⁻¹ (I v) x` lies in `H` and acts trivially on the inducing module.
+
+If `H` has finite index and the induced representation is unramified outside `T`,
+one can test purity on the first return of each orbit outside `T`, using residue
+cardinality `q v ^ d` for an orbit of length `d`. If all return polynomials have
+integer coefficients then so does the induced polynomial.
 
 In the application to an unramified place of a finite extension, the orbits correspond
 to places above it and the orbit lengths are the residue degrees. The results here use
@@ -88,9 +90,11 @@ theorem hasIntegralCharpolyOutside_ind [H.FiniteIndex] [Module.Free R V] [Module
 
 end Ring
 
-/-- **Purity of continuous induction.** For each orbit the weight stays the same and
-the residue cardinality is raised to the orbit length. This equivalence also holds
-for a zero-dimensional inducing representation. -/
+/-- **Purity of continuous induction.** Let `H` be open of finite index. The induced
+representation is pure of weight `w` outside `T` if and only if it is unramified outside
+`T` and, for every `v ∉ T` and every orbit of `F v` on `Γ ⧸ H` of length `d`, the first
+return acts purely of weight `w` relative to `q v ^ d`. This includes the case of a
+zero-dimensional inducing representation. -/
 theorem isPureOutside_ind_iff {E : Type*} [Field E] [Algebra ℚ E] [TopologicalSpace E]
     [Module E V] [ContinuousSMul E V] [FiniteDimensional E V] [H.FiniteIndex]
     (ρ : ContinuousRep H E V) [FiniteDimensional E (indV H ρ)] (hH : IsOpen (H : Set Γ))
