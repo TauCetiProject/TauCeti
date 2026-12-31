@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import TauCeti.Algebra.Colimit.Module.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -21,6 +23,10 @@ We use `Module.End.IterateColimit` on the underlying additive monoid. The result
 The theorem `LinearMap.Perfection.existsUnique_lift` gives the universal property
 for equivariant linear maps to modules with bijective Frobenius. The construction
 is functorial and kills exactly the locally nilpotent part of a module.
+
+For a Frobenius-semilinear endomorphism of a module over a commutative semiring of
+exponential characteristic `p` with additive group structure on the module, any scalar
+regular on the module is regular on its perfection (`IsSMulRegular.perfection`).
 
 This is the Frobenius module perfection of Bhatt and Lurie, *A Riemann–Hilbert
 correspondence in positive characteristic*, §§2 and 9.
@@ -396,3 +402,21 @@ public theorem of_bijective_iff : Bijective (of F) ↔ Bijective F := by
 
 end Perfection
 end LinearMap
+
+
+public section
+
+/-- If `F` is semilinear over the Frobenius of a commutative semiring of exponential
+characteristic `p`, then any scalar regular on `M` is regular on the perfection of `F`. -/
+theorem IsSMulRegular.perfection {R M : Type*} [CommSemiring R] [AddCommGroup M]
+    [Module R M] {p : ℕ} [ExpChar R p] {w : R} (hw : IsSMulRegular M w)
+    (F : M →ₛₗ[frobenius R p] M) : IsSMulRegular F.Perfection w := by
+  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr ?_
+  intro z hz
+  obtain ⟨i, x, rfl⟩ := LinearMap.Perfection.exists_eq_mk z
+  rw [LinearMap.Perfection.smul_mk, LinearMap.Perfection.mk_eq_zero_iff] at hz
+  obtain ⟨k, hk⟩ := hz
+  rw [TauCeti.iterate_map_smulₛₗ F, ← Function.iterate_add_apply, iterate_frobenius] at hk
+  exact LinearMap.Perfection.mk_eq_zero_iff.mpr ⟨k, (hw.pow _).right_eq_zero_of_smul hk⟩
+
+end
