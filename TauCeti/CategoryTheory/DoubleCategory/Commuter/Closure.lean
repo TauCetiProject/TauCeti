@@ -355,8 +355,7 @@ theorem companionCellEquiv_hcomp {a b c d e z : D}
     rw [R.apply_symm_apply, companionCellEquiv_apply]
     dsimp only [R]
     erw [Restriction.homEquiv_apply, Restriction.ofIsCartesianCell_cell,
-      PseudoDoubleCategory.vcomp_assoc K.unit β K'.counit
-        (f₂₃ := g ≫ k') (g₂₃ := j)]
+      PseudoDoubleCategory.vcomp_assoc K.unit β K'.counit (f₂₃ := g ≫ k') (g₂₃ := j)]
   have hmid :
       vcomp (vcomp (hcomp (cellId H.loose) K.unit) (hcomp α β)
         (Category.id_comp f) rfl)
@@ -370,10 +369,8 @@ theorem companionCellEquiv_hcomp {a b c d e z : D}
       PseudoDoubleCategory.vcomp_id]
   dsimp only
   erw [hE, hR, companionCellEquiv_apply, Companion.comp_unit, Companion.comp_counit]
-  dsimp only [Companion.comp, Restriction.ofIsCartesianCell,
-    Extension.ofIsOpcartesianCell]
-  let V := vcomp (leftUnitor K'.loose) K'.counit
-    (Category.id_comp k') (Category.id_comp (𝟙 z))
+  dsimp only [Companion.comp, Restriction.ofIsCartesianCell, Extension.ofIsOpcartesianCell]
+  let V := vcomp (leftUnitor K'.loose) K'.counit (Category.id_comp k') (Category.id_comp (𝟙 z))
   let Q := vcomp (hcomp H'.counit (cellId K'.loose)) V rfl (Category.comp_id (𝟙 z))
   let C := vcomp (hcomp α β) Q rfl (Category.comp_id j)
   erw [PseudoDoubleCategory.vcomp_assoc (hcomp H'.counit (cellId K'.loose))
