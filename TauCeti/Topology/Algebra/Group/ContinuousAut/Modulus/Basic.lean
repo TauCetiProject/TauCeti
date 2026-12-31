@@ -40,6 +40,8 @@ coefficients in any ring in which the indices are invertible.
 
 * `TauCeti.ContinuousAut.modulus_apply_eq_indexRatio`: the modulus can be computed with any compact
   open subgroup.
+* `TauCeti.ContinuousAut.modulus_conj_eq_one_of_mem_center`: conjugation by a central element has
+  modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
@@ -133,6 +135,12 @@ theorem modulus_apply_pos (φ : ContinuousAut N) : 0 < modulus N φ :=
 @[simp]
 theorem modulus_apply_symm (φ : ContinuousAut N) : modulus N φ.symm = (modulus N φ)⁻¹ := by
   rw [← inv_def, map_inv]
+
+/-- Conjugation by a central element has modulus `1`, because it is the identity. -/
+theorem modulus_conj_eq_one_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
+    modulus N (conj z) = 1 := by
+  rw [← ker_conj, MonoidHom.mem_ker] at hz
+  rw [hz, map_one]
 
 end TauCeti.ContinuousAut
 

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.MeasureTheory.Group.ModularCharacter
@@ -20,24 +22,27 @@ import TauCeti.Topology.Algebra.Group.Conjugacy
 
 Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)`, of its quotient by
 any normal subgroup, such as the centre, and of its subgroup `N` of upper-unitriangular matrices are
-trivial. Consequently, if `K` is moreover
-second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure,
-there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
-translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
+trivial. Consequently, if `K` is moreover second countable, as every local field is, and `GLₙ(K)`
+carries its Borel measurable structure, there is a nonzero measure on `N \ GLₙ(K)` that is finite on
+compact sets and invariant under right translation by `GLₙ(K)`. It is unique up to scaling by
+`Subgroup.exists_eq_smul_quotientMeasure`.
 
-The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
-`K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
-matrix of determinant one (`Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`). The same argument
-applies to the quotients of `GLₙ(K)`, in which the images of the scalar matrices are central. The
-modular character of `N` is invariant under conjugation by diagonal matrices, which rescales the
-transvections generating `N`. The proofs use this for infinite `K`: for a finite field all these
-groups are finite.
+The modular character of `GLₙ(K)` is trivial on the centre, hence trivial
+(`TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`). The same argument applies to the
+quotients of `GLₙ(K)`, in which the images of the scalar matrices are central. The modular character
+of `N` is invariant under conjugation by diagonal matrices, which rescales the transvections
+generating `N`. The proof uses this for infinite `K`: for a finite field `N` is finite.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
-* `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: so is its quotient by any normal
-  subgroup.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_elementarySubgroup_eq_ker_det`: for a
+  commutative ring `R` over which the transvections generate the matrices of determinant one,
+  `GLₙ(R)` is unimodular if it is a locally compact group.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: this holds if `R` has finitely many maximal
+  ideals. In particular `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det`,
+  `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: for the same rings, so is the
+  quotient of `GLₙ(R)` by any normal subgroup, if it is a locally compact group.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -53,24 +58,54 @@ open Matrix MeasureTheory Measure
 
 open scoped NNReal
 
-variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
-  [T2Space K]
+section GeneralLinearGroup
 
-/-- **The general linear group over a locally compact field is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    (modularCharacter : GL ι K →* ℝ≥0) = 1 :=
-  eq_one_of_forall_scalar fun a ↦
-    TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center a)
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [TopologicalSpace R]
 
-/-- **The quotient of the general linear group over a locally compact field by any normal subgroup
-is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (N : Subgroup (GL ι K)) [N.Normal] :
-    (modularCharacter : GL ι K ⧸ N →* ℝ≥0) = 1 :=
-  QuotientGroup.monoidHom_ext _ <| eq_one_of_forall_scalar fun a ↦
+/-- **The general linear group is unimodular** over a commutative ring over which the transvections
+generate the matrices of determinant one, if it is a locally compact group. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_elementarySubgroup_eq_ker_det
+    [IsTopologicalGroup (GL ι R)] [LocallyCompactSpace (GL ι R)]
+    (h : TauCeti.elementarySubgroup ι R = GeneralLinearGroup.det.ker) :
+    (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
+  TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar h fun _ ↦
+    TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
+
+/-- **The general linear group is unimodular** over a commutative ring with finitely many maximal
+ideals, if it is a locally compact group, for instance over a locally compact Hausdorff field. -/
+@[simp]
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one [Finite (MaximalSpectrum R)]
+    [IsTopologicalGroup (GL ι R)] [LocallyCompactSpace (GL ι R)] :
+    (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
+  modularCharacter_eq_one_of_elementarySubgroup_eq_ker_det
+    (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι)
+
+/-- **The quotient of the general linear group by any normal subgroup is unimodular** over a
+commutative ring over which the transvections generate the matrices of determinant one, if the
+quotient is a locally compact group. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det
+    (h : TauCeti.elementarySubgroup ι R = GeneralLinearGroup.det.ker) (N : Subgroup (GL ι R))
+    [N.Normal] [IsTopologicalGroup (GL ι R ⧸ N)] [LocallyCompactSpace (GL ι R ⧸ N)] :
+    (modularCharacter : GL ι R ⧸ N →* ℝ≥0) = 1 :=
+  QuotientGroup.monoidHom_ext _ <| TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar h fun c ↦
     TauCeti.modularCharacter_eq_one_of_mem_center <|
       Subgroup.map_center_le_center (QuotientGroup.mk'_surjective N)
-        (Subgroup.mem_map_of_mem _ (TauCeti.scalar_mem_center a))
+        (Subgroup.mem_map_of_mem _ (TauCeti.scalar_mem_center c))
+
+/-- **The quotient of the general linear group by any normal subgroup is unimodular** over a
+commutative ring with finitely many maximal ideals, if the quotient is a locally compact group, for
+instance over a locally compact Hausdorff field. -/
+@[simp]
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one [Finite (MaximalSpectrum R)]
+    (N : Subgroup (GL ι R)) [N.Normal] [IsTopologicalGroup (GL ι R ⧸ N)]
+    [LocallyCompactSpace (GL ι R ⧸ N)] : (modularCharacter : GL ι R ⧸ N →* ℝ≥0) = 1 :=
+  modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det
+    (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι) N
+
+end GeneralLinearGroup
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [T2Space K]
 
 namespace TauCeti.UpperUnitriangularGroup
 
