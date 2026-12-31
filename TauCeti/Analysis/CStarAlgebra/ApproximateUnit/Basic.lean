@@ -46,7 +46,9 @@ contractions forming a left approximate unit is an increasing approximate unit.
 `TauCeti.CStarAlgebra.norm_sub_mul_sq_le_of_star_mul_self_le` compares an element `y` with a
 dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for a self-adjoint contraction
 `e`. Hence a right approximate unit for `b` is one for `y`,
-`TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le`. Every closed star subalgebra carries an
+`TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le`. For contractions which need not be
+self-adjoint, `TauCeti.CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star` says that a left
+approximate unit for `z * star z` is one for `z`. Every closed star subalgebra carries an
 approximate unit of positive contractions, seen as a filter on the ambient algebra,
 `NonUnitalStarSubalgebra.exists_approximateUnit`.
 -/
@@ -282,6 +284,26 @@ theorem tendsto_mul_of_star_mul_self_le {l : Filter A} {y b : A}
   filter_upwards [he, he₁] with e he he₁
   rw [norm_sub_rev, norm_sub_rev (b * e)]
   exact Real.le_sqrt_of_sq_le (norm_sub_mul_sq_le_of_star_mul_self_le he he₁ hyb)
+
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- Along a filter of contractions, not necessarily self-adjoint, a left approximate unit for
+`z * star z` is a left approximate unit for `z`. -/
+theorem tendsto_mul_of_tendsto_mul_mul_star {l : Filter A} {z : A} (he₁ : ∀ᶠ e in l, ‖e‖ ≤ 1)
+    (h : Tendsto (· * (z * star z)) l (𝓝 (z * star z))) : Tendsto (· * z) l (𝓝 z) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero] at h ⊢
+  -- With `d = e z z⋆ - z z⋆`, `‖e z - z‖ ^ 2 = ‖d e⋆ - d‖ ≤ 2 ‖d‖`.
+  have hs : Tendsto (fun e ↦ √(2 * ‖e * (z * star z) - z * star z‖)) l (𝓝 0) := by
+    simpa using (h.const_mul 2).sqrt
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hs
+  filter_upwards [he₁] with e he₁
+  refine Real.le_sqrt_of_sq_le ?_
+  set d := e * (z * star z) - z * star z with hd
+  have hsq : (e * z - z) * star (e * z - z) = d * star e - d := by
+    simp only [hd, star_sub, star_mul]
+    noncomm_ring
+  calc ‖e * z - z‖ ^ 2 = ‖d * star e - d‖ := by rw [sq, ← CStarRing.norm_self_mul_star, hsq]
+    _ ≤ ‖d‖ * ‖star e‖ + ‖d‖ := (norm_sub_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+    _ ≤ 2 * ‖d‖ := by rw [norm_star]; nlinarith [norm_nonneg d]
 
 end TauCeti.CStarAlgebra
 

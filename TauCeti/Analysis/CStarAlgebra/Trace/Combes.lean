@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
+public import TauCeti.Topology.Semicontinuity.Envelope
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
@@ -23,27 +24,33 @@ on the compact operators of an infinite-dimensional Hilbert space the canonical 
 nonzero positive tracial functional below it, yet it is the supremum of the functionals
 `x ↦ Tr(ρx)` with `0 ≤ ρ ≤ 1` of finite rank.
 
+More generally, for every trace `τ` this supremum is the largest lower semicontinuous function below
+`τ` on `B₊`, namely `τ_*(x) = lim inf τ(y)` for `y → x` in `B₊`
+(`TauCeti.IsTrace.lowerEnvelope_eq_iSup`).
+
 A supremum of continuous functions is lower semicontinuous, which gives the reverse implication
-for any `τ : B → ℝ≥0∞` (`TauCeti.lowerSemicontinuousOn_of_forall_eq_iSup`). For the forward
-implication (`TauCeti.IsTrace.eq_iSup_of_lowerSemicontinuousOn`), fix `x ∈ B₊` and `0 < r < τ(x)`
-and separate `x` by Hahn–Banach from the closure of the convex set
+for any `τ : B → ℝ≥0∞` (`TauCeti.lowerSemicontinuousOn_of_forall_eq_iSup`), and also shows that the
+supremum is at most `τ_*(x)`. For the other inequality, fix `x ∈ B₊` and `0 < r < τ_*(x)` and
+separate `x` by Hahn–Banach from the closure of the convex set
 `C = {y : y ≤ z for some z ∈ B₊ with τ(z) ≤ r}`. As `C` contains `-B₊`, the separating real
 functional is positive, and as it is bounded on `{z ∈ B₊ : τ(z) ≤ r}`, a multiple of it lies below
 `τ`; its hermitian part, extended complex-linearly (`PositiveContinuousLinearMap.ofRealDual`), is
 the required `ω`.
 
-That `x` lies outside the closure of `C` is where lower semicontinuity and the trace property
-enter (`TauCeti.IsTrace.exists_nonneg_norm_sub_le_map_le`): if `y ≤ z` with `z ∈ B₊` and
+That `x` lies outside the closure of `C` is where the envelope and the trace property enter
+(`TauCeti.IsTrace.exists_nonneg_norm_sub_le_map_le`): if `y ≤ z` with `z ∈ B₊` and
 `‖x - y‖ ≤ ε`, then some `w ∈ B₊` with `‖w - x‖ ≤ 2ε` has `τ(w) ≤ τ(z)`. Indeed, with
 `c = k(x)` for a continuous cut-off `0 ≤ k ≤ 1` vanishing on `[0, ε]` and equal to `1` on
 `[2ε, ∞)`, the element `w = cxc - εc²` satisfies `w ≤ czc` and
-`τ(czc) = τ(z^{1/2}c²z^{1/2}) ≤ τ(z)`. Lower semicontinuity at `x` then keeps `τ > r` on the
-elements `w` built from points `y ∈ C` close to `x`, while `τ(w) ≤ τ(z) ≤ r`.
+`τ(czc) = τ(z^{1/2}c²z^{1/2}) ≤ τ(z)`. Since `r < τ_*(x)`, one has `τ > r` near `x` in `B₊`, so on
+the elements `w` built from points `y ∈ C` close to `x`, while `τ(w) ≤ τ(z) ≤ r`.
 
 ## Main results
 
 * `TauCeti.IsTrace.exists_nonneg_norm_sub_le_map_le`: a positive element within `ε` of an
   element below `z ∈ B₊` lies within `2ε` of a positive element of trace at most `τ(z)`.
+* `TauCeti.IsTrace.lowerEnvelope_eq_iSup`: the supremum of the positive functionals below a trace
+  is its lower semicontinuous envelope on `B₊`.
 * `TauCeti.IsTrace.eq_iSup_of_lowerSemicontinuousOn`: a lower semicontinuous trace is the supremum
   of the positive functionals below it.
 * `TauCeti.lowerSemicontinuousOn_of_forall_eq_iSup`: such a supremum is lower semicontinuous.
@@ -162,30 +169,30 @@ private theorem ofReal_div_mul_le (hτ : IsTrace τ) {f : StrongDual ℝ B} {r :
     _ ≤ ((r / s : ℝ≥0) : ℝ≥0∞) * s := by gcongr
     _ = r := by rw [← ENNReal.coe_mul, div_mul_cancel₀ _ hs₀.ne']
 
-/-- For a lower semicontinuous trace, `x ∈ B₊` lies outside the norm closure of
-`{y : y ≤ z for some z ∈ B₊ with τ(z) ≤ r}` whenever `r < τ(x)`. -/
-private theorem notMem_closure_le_of_lt (hτ : IsTrace τ)
-    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) {x : B} (hx : 0 ≤ x) {r : ℝ≥0∞}
-    (hrx : r < τ x) : x ∉ closure {y : B | ∃ z, 0 ≤ z ∧ τ z ≤ r ∧ y ≤ z} := by
+/-- An element `x ∈ B₊` lies outside the norm closure of `{y : y ≤ z for some z ∈ B₊ with τ(z) ≤ r}`
+whenever `r < lim inf τ(y)` for `y → x` in `B₊`. -/
+private theorem notMem_closure_le_of_lt (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x) {r : ℝ≥0∞}
+    (hrx : r < {x : B | 0 ≤ x}.lowerEnvelope τ x) :
+    x ∉ closure {y : B | ∃ z, 0 ≤ z ∧ τ z ≤ r ∧ y ≤ z} := by
   intro hmem
-  obtain ⟨δ, hδ, hball⟩ :=
-    Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 (hlsc x hx r hrx))
+  rw [Set.lowerEnvelope_def] at hrx
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 <|
+    eventually_nhdsWithin_iff.1 (eventually_lt_of_lt_liminf hrx)
   obtain ⟨y, ⟨z, hz, hzr, hyz⟩, hxy⟩ := Metric.mem_closure_iff.1 hmem (δ / 4) (by positivity)
   obtain ⟨w, hw, hwx, hwz⟩ := hτ.exists_nonneg_norm_sub_le_map_le hx hz hyz (ε := δ / 4)
     (by rw [← dist_eq_norm]; exact hxy.le)
   have hrw : r < τ w := hball (by rw [dist_eq_norm]; linarith) hw
   exact (hrw.trans_le (hwz.trans hzr)).false
 
-/-- **Separation by a positive functional.** For a lower semicontinuous trace, `x ∈ B₊` and
-`0 < r < τ(x)`, some positive functional `ω ≤ τ` on `B₊` has `r < ω(x)`. -/
-private theorem exists_positiveFunctional_lt (hτ : IsTrace τ)
-    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) {x : B} (hx : 0 ≤ x) {r : ℝ≥0} (hr : 0 < r)
-    (hrx : (r : ℝ≥0∞) < τ x) :
+/-- **Separation by a positive functional.** For `x ∈ B₊` and `0 < r < lim inf τ(y)`, where `y → x`
+in `B₊`, some positive functional `ω ≤ τ` on `B₊` has `r < ω(x)`. -/
+private theorem exists_positiveFunctional_lt (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x) {r : ℝ≥0}
+    (hr : 0 < r) (hrx : (r : ℝ≥0∞) < {x : B | 0 ≤ x}.lowerEnvelope τ x) :
     ∃ ω : B →P[ℂ] ℂ, (∀ y : B, 0 ≤ y → ENNReal.ofReal (ω y).re ≤ τ y) ∧ (r : ℝ) < (ω x).re := by
   set C : Set B := {y | ∃ z, 0 ≤ z ∧ τ z ≤ r ∧ y ≤ z}
   have h0C : ∀ p : B, p ≤ 0 → p ∈ C := fun p hp ↦ ⟨0, le_rfl, by simp [hτ.map_zero], hp⟩
   obtain ⟨f, u, hfC, hux⟩ := geometric_hahn_banach_closed_point
-    (hτ.convex_setOf_le r).closure isClosed_closure (notMem_closure_le_of_lt hτ hlsc hx hrx)
+    (hτ.convex_setOf_le r).closure isClosed_closure (notMem_closure_le_of_lt hτ hx hrx)
   have hfC' : ∀ y ∈ C, f y < u := fun y hy ↦ hfC y (subset_closure hy)
   have hu : 0 < u := by simpa using hfC' 0 (h0C 0 le_rfl)
   -- `f` is positive, since `C ⊇ -B₊`.
@@ -210,18 +217,31 @@ private theorem exists_positiveFunctional_lt (hτ : IsTrace τ)
       lt_div_iff₀ hu]
     exact mul_lt_mul_of_pos_left hux (NNReal.coe_pos.2 hr)
 
+/-- **The lower semicontinuous envelope of a trace.** For every trace `τ` and `x ∈ B₊`, the
+supremum of `ω(x)` over the positive functionals `ω` below `τ` on `B₊` is `lim inf τ(y)` for `y → x`
+in `B₊`, the value at `x` of the largest lower semicontinuous function below `τ` on `B₊`. -/
+theorem lowerEnvelope_eq_iSup (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x) :
+    {x : B | 0 ≤ x}.lowerEnvelope τ x =
+      ⨆ (ω : B →P[ℂ] ℂ) (_ : ∀ y : B, 0 ≤ y → ENNReal.ofReal (ω y).re ≤ τ y),
+        ENNReal.ofReal (ω x).re := by
+  refine le_antisymm (le_of_forall_lt fun t ht ↦ ?_) (iSup₂_le fun ω hω ↦ ?_)
+  · obtain ⟨r, htr, hrx⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 ht
+    obtain ⟨ω, hω, hωx⟩ := hτ.exists_positiveFunctional_lt hx
+      (ENNReal.coe_pos.1 (zero_le.trans_lt htr)) hrx
+    refine htr.trans_le (le_iSup₂_of_le ω hω ?_)
+    rw [← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal hωx.le
+  · have hω' : Continuous fun y : B ↦ ENNReal.ofReal (ω y).re :=
+      ENNReal.continuous_ofReal.comp (Complex.continuous_re.comp (map_continuous ω))
+    exact (hω'.lowerSemicontinuous.lowerSemicontinuousOn _).le_lowerEnvelope hω x hx
+
 /-- A lower semicontinuous trace is the supremum of the positive functionals below it on `B₊`. -/
 theorem eq_iSup_of_lowerSemicontinuousOn (hτ : IsTrace τ)
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) {x : B} (hx : 0 ≤ x) :
     τ x = ⨆ (ω : B →P[ℂ] ℂ) (_ : ∀ y : B, 0 ≤ y → ENNReal.ofReal (ω y).re ≤ τ y),
-      ENNReal.ofReal (ω x).re := by
-  refine le_antisymm (le_of_forall_lt fun t ht ↦ ?_) (iSup₂_le fun ω hω ↦ hω x hx)
-  obtain ⟨r, htr, hrx⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 ht
-  obtain ⟨ω, hω, hωx⟩ := hτ.exists_positiveFunctional_lt hlsc hx
-    (ENNReal.coe_pos.1 (zero_le.trans_lt htr)) hrx
-  refine htr.trans_le (le_iSup₂_of_le ω hω ?_)
-  rw [← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal hωx.le
+      ENNReal.ofReal (ω x).re :=
+  ((eqOn_lowerEnvelope_iff fun _ _ ↦ by isBoundedDefault).2 hlsc hx).symm.trans
+    (hτ.lowerEnvelope_eq_iSup hx)
 
 end IsTrace
 
