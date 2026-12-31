@@ -144,37 +144,11 @@ private lemma homPairMap_diff (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.
 
 open CategoryTheory.Preadditive
 
-section Restricted
-
-variable {K H : Type*} [Monoid K] [Monoid H] (M : Rep ℤ K) (N : Rep ℤ H)
-  (r : H →* K) (L : M.V →ₗ[ℤ] N.V)
-  {src : K → M.V → M.V} {tgt : H → N.V → N.V}
-  (hs : ∀ g x, M.ρ g x = src g x) (ht : ∀ g x, N.ρ g x = tgt g x)
-  (he : ∀ g x, L (src (r g) x) = tgt g (L x))
-
-/-- Transport the conjugation formulas to the restricted representation. -/
-private noncomputable def restrictedWhisker (hs : ∀ g x, M.ρ g x = src g x)
-    (ht : ∀ g x, N.ρ g x = tgt g x) (he : ∀ g x, L (src (r g) x) = tgt g (L x)) :
-    Rep.res r M ⟶ N :=
-  Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _ L fun g x ↦ by
-    refine (congrArg L (LinearMap.congr_fun (Rep.coe_res_obj_ρ' r M g) x)).trans ?_
-    exact (congrArg L (hs (r g) x)).trans ((he g x).trans (ht g (L x)).symm)
-
-/-- The pointwise constructor keeps the supplied linear map as its first field. -/
-private lemma restrictedWhisker_apply (x : M.V) :
-    (restrictedWhisker M N r L hs ht he).hom x = L x := by
-  -- Rep.hom_ofHom removes the outer wrapper. The constructor stores L definitionally.
-  unfold restrictedWhisker
-  rw [Rep.hom_ofHom]
-  rfl
-
-end Restricted
-
 /-- Whisker triples after restriction. -/
 private noncomputable def tripleMap (q : G' →* G)
     (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
     Rep.res q (S.homPairShortComplex T).X₁ ⟶ (S'.homPairShortComplex T').X₁ :=
-  restrictedWhisker _ _ q (homWhisker a.hom b.hom)
+  Rep.homFromRes _ _ q (homWhisker a.hom b.hom)
     (S.homPairShortComplex_X₁_ρ_apply T) (S'.homPairShortComplex_X₁_ρ_apply T')
     (S.homWhisker_smul T S' T' q a b)
 
@@ -182,7 +156,7 @@ private noncomputable def tripleMap (q : G' →* G)
 private noncomputable def pairMap (q : G' →* G)
     (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
     Rep.res q (S.homPairShortComplex T).X₂ ⟶ (S'.homPairShortComplex T').X₂ :=
-  restrictedWhisker _ _ q
+  Rep.homFromRes _ _ q
     ((homWhisker a.hom.τ₂ b.hom.τ₂).prodMap (homWhisker a.hom.τ₃ b.hom.τ₃))
     (S.homPairShortComplex_X₂_ρ_apply T) (S'.homPairShortComplex_X₂_ρ_apply T') fun g x ↦
       -- Restriction and projection both act at q g, so the projected maps need no cast.
@@ -198,7 +172,7 @@ private noncomputable def pairMap (q : G' →* G)
 private noncomputable def mixedMap (q : G' →* G)
     (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T') :
     Rep.res q (S.homPairShortComplex T).X₃ ⟶ (S'.homPairShortComplex T').X₃ :=
-  restrictedWhisker _ _ q (homWhisker a.hom.τ₂ b.hom.τ₃)
+  Rep.homFromRes _ _ q (homWhisker a.hom.τ₂ b.hom.τ₃)
     (S.homPairShortComplex_X₃_ρ_apply T) (S'.homPairShortComplex_X₃_ρ_apply T')
     (homWhisker_smul ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T)
       ((π₂.mapAction G').obj S') ((π₃.mapAction G').obj T') q
@@ -209,20 +183,23 @@ private noncomputable def mixedMap (q : G' →* G)
 private lemma tripleMap_apply (x : S.V ⟶ T.V) :
     (S.tripleMap q a b).hom x = a.hom ≫ x ≫ b.hom := by
   unfold tripleMap
-  erw [restrictedWhisker_apply]
+  -- erw unfolds the carrier of the restricted module to that of the original one.
+  erw [Rep.homFromRes_apply]
   exact homWhisker_apply a.hom b.hom x
 
 private lemma pairMap_apply (x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
     (S.pairMap q a b).hom x =
       (a.hom.τ₂ ≫ x.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ x.2 ≫ b.hom.τ₃) := by
   unfold pairMap
-  erw [restrictedWhisker_apply, LinearMap.prodMap_apply]
+  -- erw unfolds the carrier of the restricted module to that of the original one.
+  erw [Rep.homFromRes_apply, LinearMap.prodMap_apply]
   exact Prod.ext (homWhisker_apply _ _ x.1) (homWhisker_apply _ _ x.2)
 
 private lemma mixedMap_apply (x : S.V.X₂ ⟶ T.V.X₃) :
     (S.mixedMap q a b).hom x = a.hom.τ₂ ≫ x ≫ b.hom.τ₃ := by
   unfold mixedMap
-  erw [restrictedWhisker_apply]
+  -- erw unfolds the carrier of the restricted module to that of the original one.
+  erw [Rep.homFromRes_apply]
   exact homWhisker_apply a.hom.τ₂ b.hom.τ₃ x
 
 private lemma tripleMap_f :
@@ -309,19 +286,6 @@ lemma homPairShortComplexMap_id (S T : Action (ShortComplex C) G) :
     refine Eq.trans ?_ (Rep.id_apply (S.homPairShortComplex T).X₃ x).symm
     exact (Category.id_comp (x ≫ 𝟙 _)).trans (Category.comp_id x)
 
-private lemma whisker_assoc {D : Type*} [Category* D] {U V W X Y Z : D}
-    (i : U ⟶ V) (j : V ⟶ W) (f : W ⟶ X) (k : X ⟶ Y) (l : Y ⟶ Z) :
-    i ≫ (j ≫ f ≫ k) ≫ l = (i ≫ j) ≫ f ≫ (k ≫ l) := by
-  simp only [Category.assoc]
-
-/-- Evaluate two successive components and compare with the single composite component. -/
-private lemma compEval {K H : Type*} [Monoid K] [Monoid H] (M : Rep ℤ K) {N : Rep ℤ K}
-    {P : Rep ℤ H} (r : H →* K) (f : M ⟶ N) (g : Rep.res r N ⟶ P) (h : Rep.res r M ⟶ P)
-    (x : M.V) {y : N.V} {z w : P.V} (hf : f.hom x = y) (hg : g.hom y = z)
-    (hh : h.hom x = w) (e : z = w) : (Rep.resMap r f ≫ g).hom x = h.hom x :=
-  (M.resMap_comp_hom_apply r f g x).trans
-    ((congrArg g.hom hf).trans (hg.trans (e.trans hh.symm)))
-
 /-- Two successive changes of group and complexes induce the composite map after restriction. -/
 @[reassoc (attr := simp)]
 lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
@@ -336,7 +300,7 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
   -- Rewriting those fields directly fails at the dependent restricted endpoints.
   apply ShortComplex.hom_ext
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V ⟶ T.V ↦ ?_)
-    refine compEval (Rep.res q (S.homPairShortComplex T).X₁) r
+    refine Rep.resMap_comp_hom_apply_eq (Rep.res q (S.homPairShortComplex T).X₁) r
       (S.homPairShortComplexMap q a b).τ₁ (S'.homPairShortComplexMap r c d).τ₁
       (S.homPairShortComplexMap (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d)).τ₁ x
@@ -345,9 +309,9 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
         (a.hom ≫ x ≫ b.hom))
       (S.homPairShortComplexMap_τ₁_hom_apply (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x) ?_
-    exact whisker_assoc c.hom a.hom x b.hom d.hom
+    exact homWhisker_comp_apply c.hom a.hom x b.hom d.hom
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦ ?_)
-    refine compEval (Rep.res q (S.homPairShortComplex T).X₂) r
+    refine Rep.resMap_comp_hom_apply_eq (Rep.res q (S.homPairShortComplex T).X₂) r
       (S.homPairShortComplexMap q a b).τ₂ (S'.homPairShortComplexMap r c d).τ₂
       (S.homPairShortComplexMap (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d)).τ₂ x
@@ -356,10 +320,10 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
         (a.hom.τ₂ ≫ x.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ x.2 ≫ b.hom.τ₃))
       (S.homPairShortComplexMap_τ₂_hom_apply (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x) ?_
-    exact Prod.ext (whisker_assoc c.hom.τ₂ a.hom.τ₂ x.1 b.hom.τ₂ d.hom.τ₂)
-      (whisker_assoc c.hom.τ₃ a.hom.τ₃ x.2 b.hom.τ₃ d.hom.τ₃)
+    exact Prod.ext (homWhisker_comp_apply c.hom.τ₂ a.hom.τ₂ x.1 b.hom.τ₂ d.hom.τ₂)
+      (homWhisker_comp_apply c.hom.τ₃ a.hom.τ₃ x.2 b.hom.τ₃ d.hom.τ₃)
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V.X₂ ⟶ T.V.X₃ ↦ ?_)
-    refine compEval (Rep.res q (S.homPairShortComplex T).X₃) r
+    refine Rep.resMap_comp_hom_apply_eq (Rep.res q (S.homPairShortComplex T).X₃) r
       (S.homPairShortComplexMap q a b).τ₃ (S'.homPairShortComplexMap r c d).τ₃
       (S.homPairShortComplexMap (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d)).τ₃ x
@@ -368,7 +332,7 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
         (a.hom.τ₂ ≫ x ≫ b.hom.τ₃))
       (S.homPairShortComplexMap_τ₃_hom_apply (T := T) (q.comp r)
         (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x) ?_
-    exact whisker_assoc c.hom.τ₂ a.hom.τ₂ x b.hom.τ₃ d.hom.τ₃
+    exact homWhisker_comp_apply c.hom.τ₂ a.hom.τ₂ x b.hom.τ₃ d.hom.τ₃
 
 end Map
 

@@ -64,6 +64,19 @@ noncomputable def homWhisker (i : X' ⟶ X) (j : Y ⟶ Y') : (X ⟶ Y) →ₗ[�
 lemma homWhisker_apply (i : X' ⟶ X) (j : Y ⟶ Y') (f : X ⟶ Y) :
     homWhisker i j f = i ≫ f ≫ j := (rfl)
 
+/-- Two successive whiskerings compose the left and right morphisms in opposite orders. -/
+theorem homWhisker_comp {U Z : C} (i : U ⟶ X') (j : X' ⟶ X) (k : Y ⟶ Y') (l : Y' ⟶ Z) :
+    (homWhisker i l).comp (homWhisker j k) = homWhisker (i ≫ j) (k ≫ l) := by
+  ext f
+  simp only [LinearMap.comp_apply, homWhisker_apply, Category.assoc]
+
+/-- Evaluate the composition law on a morphism between the middle objects. -/
+theorem homWhisker_comp_apply {U Z : C} (i : U ⟶ X') (j : X' ⟶ X) (f : X ⟶ Y)
+    (k : Y ⟶ Y') (l : Y' ⟶ Z) :
+    i ≫ (j ≫ f ≫ k) ≫ l = (i ≫ j) ≫ f ≫ (k ≫ l) := by
+  simpa only [LinearMap.comp_apply, homWhisker_apply] using
+    LinearMap.congr_fun (homWhisker_comp i j k l) f
+
 end CategoryTheory.Preadditive
 
 namespace Action
