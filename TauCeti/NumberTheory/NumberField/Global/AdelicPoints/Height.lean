@@ -37,6 +37,8 @@ representation up to a constant and a power. No reductivity or connectedness of 
 ## Main results
 
 * `TauCeti.AdelicPoints.height_mul_le`, `TauCeti.AdelicPoints.height_inv`.
+* `TauCeti.AdelicPoints.height_le_of_finiteProjection_eq_one`: replacing the finite component by `1`
+  does not increase the height.
 * `TauCeti.AdelicPoints.isCompact_setOf_height_le`: heights of closed immersions are proper.
 * `TauCeti.AdelicPoints.bddAbove_range_height_iff`: the height of a closed immersion is bounded
   exactly when `G(𝔸_K)` is compact.
@@ -120,6 +122,20 @@ theorem height_mul_le (x y : AdelicPoints (𝓞 K) K H) :
     height φ (x * y) ≤ height φ x * height φ y := by
   simp only [height, map_mul]
   exact Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le _ _
+
+/-- **Replacing the finite component by `1` does not increase the height.** -/
+theorem height_le_of_finiteProjection_eq_one {x y : AdelicPoints (𝓞 K) K H}
+    (hinf : infiniteProjection (𝓞 K) K H x = infiniteProjection (𝓞 K) K H y)
+    (hfin : finiteProjection (𝓞 K) K H x = 1) : height φ x ≤ height φ y := by
+  have hi (z : AdelicPoints (𝓞 K) K H) := pointsMulEquiv_mapValue n
+    (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) (BialgHom.mapDomain φ z)
+  have hf := pointsMulEquiv_mapValue n
+    (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) (BialgHom.mapDomain φ x)
+  refine Matrix.GeneralLinearGroup.dualAugmentedHeight_le_of_map_snd_eq_one
+    ((hi x).symm.trans (.trans ?_ (hi y))) (hf.symm.trans ?_)
+  · rw [← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_mapValue_apply,
+      ← infiniteProjection_def, hinf]
+  · rw [← BialgHom.mapDomain_mapValue_apply, ← finiteProjection_def, hfin, map_one, map_one]
 
 /-- **The height is continuous.** -/
 @[fun_prop]

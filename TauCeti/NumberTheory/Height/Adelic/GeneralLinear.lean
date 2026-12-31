@@ -33,6 +33,8 @@ norm of the empty matrix is `0`.
 
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le`: the height is submultiplicative.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_inv`: it is invariant under inversion.
+* `Matrix.GeneralLinearGroup.dualAugmentedHeight_le_of_map_snd_eq_one`: replacing the finite
+  component by `1` does not increase the height.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_of_integral`: it is unchanged under right
   multiplication by a matrix that is `1` at the infinite places and integral, with integral inverse,
   at the finite places.
@@ -90,6 +92,28 @@ theorem continuous_dualAugmentedHeight : Continuous (dualAugmentedHeight : GL ι
 theorem dualAugmentedHeight_inv (g : GL ι 𝔸[K]) :
     dualAugmentedHeight g⁻¹ = dualAugmentedHeight g := by
   rw [dualAugmentedHeight, entriesAndInv_inv, adelicTupleHeight_comp_equiv, dualAugmentedHeight]
+
+/-- **Replacing the finite component by `1` does not increase the height**: every local factor
+of the height is at least `1`. -/
+theorem dualAugmentedHeight_le_of_map_snd_eq_one {g h : GL ι 𝔸[K]}
+    (hinf : map (RingHom.fst (InfiniteAdeleRing K) 𝔸ᶠ[K]) g =
+      map (RingHom.fst (InfiniteAdeleRing K) 𝔸ᶠ[K]) h)
+    (hfin : map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) g = 1) :
+    dualAugmentedHeight g ≤ dualAugmentedHeight h := by
+  have hi s : (g.entriesAndInv s).1 = (h.entriesAndInv s).1 := by
+    have he := congrFun (congrArg entriesAndInv hinf) s
+    rw [entriesAndInv_map, entriesAndInv_map] at he
+    exact he
+  have hf (v : HeightOneSpectrum (𝓞 K)) :
+      (supLocalHeight fun s ↦ (g.entriesAndInv s).2 v) = 1 := by
+    rw [← supLocalHeight_entriesAndInv_one (ι := ι) (F := v.adicCompletion K),
+      ← map_one (map (n := ι) (FiniteAdeleRing.proj K v : 𝔸ᶠ[K] →+* v.adicCompletion K)), ← hfin,
+      entriesAndInv_map, entriesAndInv_map]
+    exact congrArg _ (funext fun s ↦ (FiniteAdeleRing.proj_apply v _).symm)
+  simp only [dualAugmentedHeight, adelicTupleHeight_def, hi, hf, finprod_one, mul_one]
+  exact le_mul_of_one_le_right
+    (Finset.prod_nonneg fun _ _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _)
+    (one_le_finprod fun _ ↦ one_le_supLocalHeight _)
 
 /-- **The dual-augmented height is submultiplicative.** -/
 theorem dualAugmentedHeight_mul_le (g h : GL ι 𝔸[K]) :
