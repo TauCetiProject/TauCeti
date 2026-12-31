@@ -21,10 +21,11 @@ retraction the differential of `e ∘ r` at a point `e x` of the image is the or
 `V` onto the tangent space `de_x (T_x M)`. For a general retraction this differential is an
 idempotent with the same range, but it need not be symmetric.
 
-A compact manifold embedded in a finite-dimensional inner product space has a nearest-point
-retraction, defined on the `δ`-neighbourhood of the image for some `δ > 0`, and `e ∘ r` agrees on
-the `δ / 2`-neighbourhood with a compactly supported smooth map of the ambient space. By the
-Whitney embedding theorem every compact manifold has such an embedding into a Euclidean space.
+A compact manifold without boundary embedded in a finite-dimensional inner product space has a
+nearest-point retraction, defined on the `δ`-neighbourhood of the image for some `δ > 0`, and
+`e ∘ r` agrees on the `δ / 2`-neighbourhood with a compactly supported smooth map of the ambient
+space. By the Whitney embedding theorem every smooth compact Hausdorff manifold without boundary has
+such an embedding into a Euclidean space.
 
 ## Main results
 
@@ -32,9 +33,10 @@ Whitney embedding theorem every compact manifold has such an embedding into a Eu
   nearest-point retraction at a point of the image is the orthogonal projection onto the tangent
   space.
 * `TauCeti.exists_smoothRetractiveEmbedding_isNearestPoint`: the nearest-point retraction of an
-  embedded compact manifold, with a controlling map.
-* `TauCeti.exists_smoothRetractiveEmbedding_euclidean`: every compact manifold has a smooth
-  retractive embedding into a Euclidean space with nearest-point retraction and a controlling map.
+  embedded compact manifold without boundary, with a controlling map.
+* `TauCeti.exists_smoothRetractiveEmbedding_euclidean`: every smooth compact Hausdorff
+  manifold without boundary has a smooth retractive embedding into a Euclidean space with
+  nearest-point retraction and a controlling map.
 -/
 
 public section
@@ -52,7 +54,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace SmoothRetractiveEmbedding
 
 /-- The retraction of the smooth retractive embedding `e` sends every point `z` of its domain to a
-point `y` for which `e y` is at least distance from `z`. -/
+point `y` such that `e y` is a point of the image nearest to `z`: `dist z (e y) ≤ dist z (e y')` for
+every `y'`. -/
 def IsNearestPoint (e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V) : Prop :=
   ∀ z : e.nhd, IsMinOn (fun y ↦ dist (z : V) (e y)) univ (e.retract z)
 
@@ -122,12 +125,12 @@ theorem exists_smoothRetractiveEmbedding_isNearestPoint [FiniteDimensional ℝ V
   · -- The empty manifold is retracted on the empty set.
     refine ⟨{ nhd := ⊥
               incl := ⟨isEmptyElim, continuous_of_const isEmptyElim⟩
-              retract := ⟨fun z ↦ (z.property : False).elim,
-                continuous_of_const fun z ↦ (z.property : False).elim⟩
+              retract := ⟨fun z ↦ (Opens.mem_bot.1 z.property).elim,
+                continuous_of_const fun z ↦ (Opens.mem_bot.1 z.property).elim⟩
               retract_incl := isEmptyElim
               contMDiff_coe_incl := isEmptyElim
-              contMDiff_retract := fun z ↦ (z.property : False).elim },
-      funext isEmptyElim, fun z ↦ (z.property : False).elim, 1, one_pos, ?_⟩
+              contMDiff_retract := fun z ↦ (Opens.mem_bot.1 z.property).elim },
+      funext isEmptyElim, fun z ↦ (Opens.mem_bot.1 z.property).elim, 1, one_pos, ?_⟩
     simp [range_eq_empty]
   · obtain ⟨δ, hδ, r, hr, hrf, hmin, -⟩ :=
       exists_contMDiffOn_nearestPoint_retraction_of_injective hf hn himm hinj
@@ -137,11 +140,11 @@ theorem exists_smoothRetractiveEmbedding_isNearestPoint [FiniteDimensional ℝ V
       exact hmin z
     · rw [nhd_ofContMDiffOn, Opens.coe_mk]
 
-/-- **Compact manifolds have controlled retractive embeddings.** Every smooth compact manifold
-without boundary has a smooth embedding into a Euclidean space with a smooth nearest-point
-retraction, defined on the `δ`-neighbourhood of the image for some `δ > 0`. The embedding is
-controlled with width `δ` by a smooth map with compact support, all of whose derivatives are
-bounded. -/
+/-- **Compact manifolds have controlled retractive embeddings.** Every smooth compact
+Hausdorff manifold without boundary has a smooth embedding into a Euclidean space with a smooth
+nearest-point retraction, defined on the `δ`-neighbourhood of the image for some `δ > 0`. The
+embedding is controlled with width `δ` by a smooth map with compact support, all of whose
+derivatives are bounded. -/
 theorem exists_smoothRetractiveEmbedding_euclidean [T2Space M] [IsManifold I ∞ M] :
     ∃ (N : ℕ) (e : SmoothRetractiveEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) ∞ M
       (EuclideanSpace ℝ (Fin N))), e.IsNearestPoint ∧

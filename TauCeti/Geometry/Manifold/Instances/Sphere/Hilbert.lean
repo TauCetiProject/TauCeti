@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
@@ -39,6 +40,8 @@ or with Mathlib's structure on the sphere of a finite-dimensional space, which i
 * `TauCeti.contMDiff_coe_unitSphere`: the inclusion into `E` is analytic.
 * `ContMDiff.codRestrict_unitSphere`: a `C^m` map into `E` with values in the sphere is `C^m` as a
   map into the sphere.
+* `TauCeti.contMDiff_normalize_unitSphere`: the radial map `z ↦ z / ‖z‖` from `E ∖ {0}` to the
+  sphere is analytic.
 -/
 
 public section
@@ -129,6 +132,8 @@ instance instIsManifoldUnitSphere (v₀ : sphere (0 : E) 1) :
     IsManifold 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) ω (sphere (0 : E) 1) :=
   isManifold_of_contDiffOn _ _ _ <| by
     rintro _ _ ⟨v, rfl⟩ ⟨w, rfl⟩
+    rw [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, id_comp, comp_id,
+      OpenPartialHomeomorph.coe_trans]
     refine (contDiffOn_stereographicHyperplane v₀ w).comp
       (contDiff_coe_stereographicHyperplane_symm v₀ v).contDiffOn fun y hy ↦ innerSL_ne_one ?_
     simpa using hy
@@ -136,8 +141,10 @@ instance instIsManifoldUnitSphere (v₀ : sphere (0 : E) 1) :
 /-- The inclusion of the unit sphere into the ambient inner product space is analytic. -/
 theorem contMDiff_coe_unitSphere {m : ℕ∞ω} (v₀ : sphere (0 : E) 1) :
     ContMDiff 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) 𝓘(ℝ, E) m ((↑) : sphere (0 : E) 1 → E) :=
-  contMDiff_iff.2 ⟨continuous_subtypeVal, fun v _ ↦
-    (contDiff_coe_stereographicHyperplane_symm v₀ (-v)).contDiffOn⟩
+  contMDiff_iff.2 ⟨continuous_subtypeVal, fun v _ ↦ by
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_comp, extChartAt_coe_symm,
+      chartAt_unitSphere, modelWithCornersSelf_coe_symm, comp_id]
+    exact (contDiff_coe_stereographicHyperplane_symm v₀ (-v)).contDiffOn⟩
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ F H} {m : ℕ∞ω} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -151,8 +158,23 @@ theorem _root_.ContMDiff.codRestrict_unitSphere (v₀ : sphere (0 : E) 1) {f : M
   set y := codRestrict f (sphere (0 : E) 1) hf' x
   have hopen : IsOpen {z | innerSL ℝ ((-y : sphere (0 : E) 1) : E) z ≠ 1} :=
     isOpen_ne.preimage (innerSL ℝ _).continuous
+  have hchart : extChartAt 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) y ∘ codRestrict f (sphere (0 : E) 1) hf' =
+      (fun z : E ↦ orthogonalUnitIsometry (-y) v₀ (stereoToFun ((-y : sphere (0 : E) 1) : E) z)) ∘
+        f := by
+    ext1 z
+    rw [comp_apply, extChartAt_coe, modelWithCornersSelf_coe, id_comp, chartAt_unitSphere,
+      stereographicHyperplane_apply, val_codRestrict_apply, comp_apply]
+  rw [hchart]
   exact ((contDiffOn_stereographicHyperplane v₀ (-y)).contDiffAt (hopen.mem_nhds
     (innerSL_ne_one (x := y) (ne_neg_of_mem_unit_sphere ℝ y)))).contMDiffAt.comp x (hf x)
+
+/-- The radial projection of the punctured space onto the unit sphere is smooth for the manifold
+structure of the sphere modelled on the hyperplane orthogonal to `v₀`. -/
+theorem contMDiff_normalize_unitSphere (v₀ : sphere (0 : E) 1) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) m fun z : puncturedSpace E ↦
+      (⟨NormedSpace.normalize (z : E), mem_sphere_zero_iff_norm.2
+        (NormedSpace.norm_normalize (mem_puncturedSpace.1 z.property))⟩ : sphere (0 : E) 1) :=
+  contMDiff_normalize_compl_zero.codRestrict_unitSphere v₀ _
 
 /-- The identity of the unit sphere, as a diffeomorphism between the manifold structures modelled on
 the hyperplanes orthogonal to `v₀` and to `v₁`. -/

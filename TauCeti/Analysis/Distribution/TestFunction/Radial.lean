@@ -28,6 +28,8 @@ weak derivative of the profile `V` on `(0, ∞)`, as in
 ## Main declarations
 
 * `ContDiff.comp_norm_smul_self`: the radial vector field `x ↦ k ‖x‖ • x` is smooth.
+* `ContDiff.exists_norm_fderiv_comp_norm_smul_self_le`: its derivative is bounded when `k`
+  has compact support.
 * `TauCeti.radialTestField`: the radial test vector field `x ↦ k ‖x‖ • x` in `𝓓(⊤, E)`.
 * `TauCeti.coe_radialTestField`: as a function, it is `x ↦ k ‖x‖ • x`.
 * `TauCeti.divergenceCLM_radialTestField`: its divergence is `n k ‖x‖ + ‖x‖ k' ‖x‖`.
@@ -59,6 +61,42 @@ theorem ContDiff.comp_norm_smul_self (hk : ContDiff ℝ ∞ k) (hks : tsupport k
   · exact (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq
       (eventuallyEq_zero_comp_norm_smul_self hks)
   · exact (hk.contDiffAt.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
+
+/-- The radial vector field `z ↦ k ‖z‖ • z` has bounded derivative when `k` is smooth with compact
+support in `(0, ∞)`. -/
+theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ ∞ k)
+    (hkc : HasCompactSupport k) (hks : tsupport k ⊆ Ioi 0) :
+    ∃ C, ∀ z : E, ‖fderiv ℝ (fun y : E ↦ k ‖y‖ • y) z‖ ≤ C := by
+  obtain ⟨A, hA⟩ := hkc.exists_bound_of_continuous hk.continuous
+  obtain ⟨B, hB⟩ := (hkc.deriv.mul_right (f' := fun t ↦ t)).exists_bound_of_continuous
+    ((hk.continuous_deriv (by simp)).mul continuous_id)
+  refine ⟨A + B, fun z ↦ ?_⟩
+  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0)
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
+  rcases eq_or_ne z 0 with rfl | hz
+  · -- The field vanishes near the origin.
+    have h0 : (fun y : E ↦ k ‖y‖ • y) =ᶠ[𝓝 0] fun _ ↦ 0 :=
+      eventuallyEq_zero_comp_norm_smul_self hks
+    rw [h0.fderiv_eq, fderiv_fun_const]
+    simpa using add_nonneg hA0 hB0
+  have hnorm : HasFDerivAt (‖·‖) (fderiv ℝ (‖·‖) z) z :=
+    ((contDiffAt_norm ℝ hz).differentiableAt one_ne_zero).hasFDerivAt
+  have hle : ‖fderiv ℝ (fun y : E ↦ ‖y‖) z‖ ≤ 1 := by
+    simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E)) (x₀ := z)
+  have hd : HasFDerivAt (fun y : E ↦ k ‖y‖ • y) _ z :=
+    (((hk.differentiable (by simp)) ‖z‖).hasDerivAt.comp_hasFDerivAt z hnorm).smul
+      (hasFDerivAt_id z)
+  rw [hd.fderiv]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · refine (norm_smul_le _ _).trans ?_
+    calc ‖k ‖z‖‖ * ‖ContinuousLinearMap.id ℝ E‖ ≤ A * 1 := by
+          gcongr
+          exacts [hA _, ContinuousLinearMap.norm_id_le]
+      _ = A := mul_one A
+  · rw [ContinuousLinearMap.norm_smulRight_apply, norm_smul]
+    calc ‖deriv k ‖z‖‖ * ‖fderiv ℝ (‖·‖) z‖ * ‖z‖ ≤ ‖deriv k ‖z‖‖ * 1 * ‖z‖ := by gcongr
+      _ = ‖deriv k ‖z‖ * ‖z‖‖ := by simp
+      _ ≤ B := hB ‖z‖
 
 namespace TauCeti
 

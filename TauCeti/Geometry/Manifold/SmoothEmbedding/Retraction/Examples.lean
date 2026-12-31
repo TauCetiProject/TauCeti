@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.Sphere
+import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 
 /-!
 # Examples of smooth retractive embeddings
@@ -17,10 +18,9 @@ plane. The derivative of the resulting projection at `(t, t²)` is `v ↦ v₀ (
 tangent vector `(1, 2t)`, but for `t ≠ 0` it is not the orthogonal projection onto the tangent line,
 and the first coordinate is not a nearest-point retraction.
 
-The domain of a smooth retractive embedding need not be compact either. A nonempty Banach manifold
-modelled on an infinite-dimensional space is not locally compact, so the unit sphere of an
-infinite-dimensional inner product space, which is a smooth retract of its punctured space, is not
-compact. The unit sphere of `ℓ²` is an instance.
+The domain of a smooth retractive embedding need not be compact either. The unit sphere of an
+infinite-dimensional inner product space is a smooth retract of its punctured space, and it is not
+compact, by Riesz's theorem. The unit sphere of `ℓ²` is an instance.
 
 ## Main results
 
@@ -29,8 +29,6 @@ compact. The unit sphere of `ℓ²` is an instance.
 * `TauCeti.fderiv_projection_parabolaRetractiveEmbedding_ne_starProjection`,
   `TauCeti.not_isNearestPoint_parabolaRetractiveEmbedding`: it is not the orthogonal projection onto
   the tangent line for `t ≠ 0`, and the retraction is not a nearest-point retraction.
-* `TauCeti.not_compactSpace_unitSphere`: the unit sphere of an infinite-dimensional inner product
-  space is not compact.
 * `TauCeti.not_compactSpace_unitSphere_l2`: the unit sphere of `ℓ²` is not compact.
 -/
 
@@ -122,30 +120,13 @@ theorem not_isNearestPoint_parabolaRetractiveEmbedding (n : ℕ∞ω) :
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h2
   norm_num [Fin.sum_univ_two] at h2
 
-/-! ### Noncompact spheres -/
-
-/-- The unit sphere of an infinite-dimensional real inner product space is not compact, being a
-nonempty manifold modelled on an infinite-dimensional space. -/
-theorem not_compactSpace_unitSphere {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (hE : ¬ FiniteDimensional ℝ E) : ¬ CompactSpace (sphere (0 : E) 1) := by
-  intro hc
-  have : Nontrivial E := by
-    by_contra hnt
-    rw [not_nontrivial_iff_subsingleton] at hnt
-    exact hE inferInstance
-  obtain ⟨v₀⟩ : Nonempty (sphere (0 : E) 1) :=
-    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have : Nonempty (sphere (0 : E) 1) := ⟨v₀⟩
-  have hfin : FiniteDimensional ℝ (ℝ ∙ (v₀ : E))ᗮ :=
-    .of_locallyCompact_manifold (M := sphere (0 : E) 1) 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ)
-  have hsup := Submodule.finite_sup (ℝ ∙ (v₀ : E)) (ℝ ∙ (v₀ : E))ᗮ
-  rw [Submodule.sup_orthogonal_of_hasOrthogonalProjection] at hsup
-  exact hE (Module.finite_def.2 (Module.Finite.iff_fg.1 hsup))
+/-! ### A noncompact sphere -/
 
 /-- The unit sphere of `ℓ²` is not compact. -/
 theorem not_compactSpace_unitSphere_l2 :
     ¬ CompactSpace (sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) := by
-  refine not_compactSpace_unitSphere fun h ↦ ?_
+  intro h
+  have := finiteDimensional_of_compactSpace_sphere h
   have hb : Orthonormal ℝ fun i : ℕ ↦ lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (1 : ℝ) := by
     classical
     refine orthonormal_iff_ite.2 fun i j ↦ ?_

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Hilbert
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.NearestPoint
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.InnerProductSpace.Normalize.Cutoff
 import TauCeti.Geometry.Manifold.NormalForm.Immersion
 
@@ -40,7 +39,7 @@ ball.
 
 * `TauCeti.fderiv_projection_sphereRetractiveEmbedding_apply`: the derivative of the ambient
   retraction at `y` is `v ↦ v - ⟪y, v⟫ y`.
-* `TauCeti.range_mvfderiv_coe_sphereRetractiveEmbedding`: the tangent space at `y` is `(ℝ ∙ y)ᗮ`.
+* `TauCeti.range_mvfderiv_coe_sphere_of_contMDiff`: the tangent space at `y` is `(ℝ ∙ y)ᗮ`.
 * `TauCeti.isNearestPoint_sphereRetractiveEmbedding`: the retraction is a nearest-point retraction.
 * `TauCeti.isImmersionOfComplement_coe_unitSphere`, `TauCeti.isSmoothEmbedding_coe_unitSphere`: the
   inclusion of the sphere of a Hilbert space is a smooth embedding with one-dimensional complement.
@@ -59,14 +58,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ G H} {n : ℕ∞ω}
-
-/-- The radial projection of the punctured space onto the unit sphere is smooth for the manifold
-structure of the sphere modelled on the hyperplane orthogonal to `v₀`. -/
-theorem contMDiff_normalize_unitSphere (v₀ : sphere (0 : E) 1) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) n fun z : puncturedSpace E ↦
-      (⟨normalize (z : E), mem_sphere_zero_iff_norm.2
-        (norm_normalize (mem_puncturedSpace.1 z.property))⟩ : sphere (0 : E) 1) :=
-  contMDiff_normalize_compl_zero.codRestrict_unitSphere v₀ _
 
 section Atlas
 
@@ -135,7 +126,7 @@ theorem isNearestPoint_sphereRetractiveEmbedding :
 theorem fderiv_projection_sphereRetractiveEmbedding_apply (y : sphere (0 : E) 1) (v : E) :
     fderiv ℝ (sphereRetractiveEmbedding hcoe hr).projection y v = v - ⟪(y : E), v⟫_ℝ • (y : E) := by
   rw [show (sphereRetractiveEmbedding hcoe hr).projection = fun z ↦ ‖z‖⁻¹ • z from
-    funext (projection_sphereRetractiveEmbedding hcoe hr),
+    funext fun z ↦ by rw [projection_sphereRetractiveEmbedding, NormedSpace.normalize],
     (hasFDerivAt_inv_norm_smul_self_of_ne (ne_zero_of_mem_unit_sphere y)).fderiv]
   simp
 
@@ -151,7 +142,7 @@ theorem fderiv_projection_sphereRetractiveEmbedding (y : sphere (0 : E) 1) :
 include hcoe hr in
 /-- The tangent space of the unit sphere at `y`, as a subspace of the ambient space, is the
 hyperplane orthogonal to `y`. -/
-theorem range_mvfderiv_coe_sphereRetractiveEmbedding (hn : n ≠ 0) (y : sphere (0 : E) 1) :
+theorem range_mvfderiv_coe_sphere_of_contMDiff (hn : n ≠ 0) (y : sphere (0 : E) 1) :
     (mvfderiv I ((↑) : sphere (0 : E) 1 → E) y).range = (ℝ ∙ (y : E))ᗮ := by
   have h := (sphereRetractiveEmbedding hcoe hr).range_fderiv_projection hn y
   rw [coe_sphereRetractiveEmbedding, fderiv_projection_sphereRetractiveEmbedding] at h
@@ -224,7 +215,7 @@ theorem coe_unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 
 the unit sphere at `y` is the hyperplane orthogonal to `y`. -/
 theorem range_mvfderiv_coe_unitSphere (v₀ y : sphere (0 : E) 1) :
     (mvfderiv 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) ((↑) : sphere (0 : E) 1 → E) y).range = (ℝ ∙ (y : E))ᗮ :=
-  range_mvfderiv_coe_sphereRetractiveEmbedding (n := 1) (contMDiff_coe_unitSphere v₀)
+  range_mvfderiv_coe_sphere_of_contMDiff (n := 1) (contMDiff_coe_unitSphere v₀)
     (contMDiff_normalize_unitSphere v₀) one_ne_zero y
 
 variable [CompleteSpace E]

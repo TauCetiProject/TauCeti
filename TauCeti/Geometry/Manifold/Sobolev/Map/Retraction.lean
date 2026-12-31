@@ -23,8 +23,8 @@ retracted to a Sobolev map `r ∘ u : M → N`, and `dr ∘ Du` is a weak differ
 
 * `TauCeti.SmoothRetractiveEmbedding.isSobolevMap_comp_iff`: `e ∘ f` is a Sobolev map exactly when
   `f` is.
-* `TauCeti.IsSobolevMap.extend_comp`: the retraction of a Sobolev map with values in `U`.
-* `TauCeti.HasWeakMFDerivMap.extend_comp`: its weak differential.
+* `TauCeti.IsSobolevMap.retractExtend_comp`: the retraction of a Sobolev map with values in `U`.
+* `TauCeti.HasWeakMFDerivMap.retractExtend_comp`: its weak differential.
 -/
 
 public section
@@ -49,27 +49,28 @@ variable {E H M E' H' N E'' H'' P : Type*}
 
 /-- The retraction of a smooth retractive embedding sends a Sobolev map with values in its domain
 to a Sobolev map. -/
-theorem IsSobolevMap.extend_comp [Nonempty N] {u : M → P} (hu : IsSobolevMap I K p u)
+theorem IsSobolevMap.retractExtend_comp [Nonempty N] {u : M → P} (hu : IsSobolevMap I K p u)
     (e : SmoothRetractiveEmbedding J K n N P) (hn : 1 ≤ n) (hmem : ∀ x, u x ∈ e.nhd) :
-    IsSobolevMap I J p (e.extend ∘ u) := by
+    IsSobolevMap I J p (e.retractExtend ∘ u) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact isSobolevMap_iff.2 ⟨continuous_of_const isEmptyElim, isEmptyElim⟩
   have : CompleteSpace E'' := (hu.memW1pLoc x₀).completeSpace
   have : CompleteSpace E' := e.completeSpace (zero_lt_one.trans_le hn).ne'
-  exact hu.contMDiffOn_comp e.contMDiffOn_extend hn e.nhd.isOpen hmem
+  exact hu.contMDiffOn_comp e.contMDiffOn_retractExtend hn e.nhd.isOpen hmem
 
 /-- If `Du` is a weak differential of the continuous map `u` with values in the domain of the
 retraction `r`, then `dr ∘ Du` is a weak differential of `r ∘ u`. -/
-theorem HasWeakMFDerivMap.extend_comp [Nonempty N] {u : M → P}
+theorem HasWeakMFDerivMap.retractExtend_comp [Nonempty N] {u : M → P}
     {Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace K (u x)} (h : HasWeakMFDerivMap I K u Du)
     (hu : Continuous u) (e : SmoothRetractiveEmbedding J K n N P) (hn : 1 ≤ n)
     (hmem : ∀ x, u x ∈ e.nhd) :
-    HasWeakMFDerivMap I J (e.extend ∘ u) fun x ↦ (mfderiv K J e.extend (u x)).comp (Du x) := by
+    HasWeakMFDerivMap I J (e.retractExtend ∘ u)
+      fun x ↦ (mfderiv K J e.retractExtend (u x)).comp (Du x) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact hasWeakMFDerivMap_iff.2 isEmptyElim
   have : CompleteSpace E'' := (hasWeakMFDerivMap_iff.1 h x₀).completeSpace
   have : CompleteSpace E' := e.completeSpace (zero_lt_one.trans_le hn).ne'
-  exact h.contMDiffOn_comp hu e.contMDiffOn_extend hn e.nhd.isOpen hmem
+  exact h.contMDiffOn_comp hu e.contMDiffOn_retractExtend hn e.nhd.isOpen hmem
 
 /-- **Sobolev maps through a smooth retractive embedding.** For a smooth retractive embedding
 `e : N → P` of class `C^n`, `1 ≤ n`, a map `f : M → N` lies in `W^{1,p}_loc(M, N)` if and only if
@@ -81,7 +82,7 @@ theorem SmoothRetractiveEmbedding.isSobolevMap_comp_iff [CompleteSpace E'']
   rcases isEmpty_or_nonempty N with hN | hN
   · have : IsEmpty M := f.isEmpty
     exact isSobolevMap_iff.2 ⟨continuous_of_const isEmptyElim, isEmptyElim⟩
-  · have hcomp : e.extend ∘ e ∘ f = f := funext fun x ↦ e.extend_apply (f x)
-    simpa only [hcomp] using h.extend_comp e hn fun x ↦ e.apply_mem_nhd (f x)
+  · have hcomp : e.retractExtend ∘ e ∘ f = f := funext fun x ↦ e.retractExtend_apply (f x)
+    simpa only [hcomp] using h.retractExtend_comp e hn fun x ↦ e.apply_mem_nhd (f x)
 
 end TauCeti

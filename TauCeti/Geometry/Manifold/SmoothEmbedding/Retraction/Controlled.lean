@@ -21,10 +21,11 @@ is contained in `U`, `Q` is `C¹` on all of `F` with bounded derivative, and `Q 
 Such a `Q` is Lipschitz, so composition with it is controlled by global constants, and it sends the
 `δ / 2`-neighbourhood of the image into the image.
 
-If `M` is compact and `F` is finite-dimensional, every smooth retractive embedding is controlled, by
-a map which has compact support and is as smooth as the embedding: multiply `e ∘ r` by a cutoff. A
-bounded linear projection onto a closed subspace controls the inclusion of the subspace, with any
-width.
+If `M` is compact and `F` is finite-dimensional, every smooth retractive embedding of class `C^n`,
+`1 ≤ n`, is controlled with every width `δ > 0` for which the `δ`-neighbourhood of the image lies in
+`U`, by a compactly supported `C^m` map, for any `1 ≤ m ≤ n` with `m` finite or `∞`: multiply
+`e ∘ r` by a cutoff. A bounded linear projection onto a closed subspace controls the inclusion of
+the subspace, with any width.
 
 ## Main definitions
 
@@ -186,17 +187,17 @@ namespace Submodule
 
 open TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : Submodule ℝ F} {n : ℕ∞ω}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (p : Submodule ℝ F) {n : ℕ∞ω}
 
 /-- The inclusion of a complemented closed subspace is controlled, with any width, by the given
 bounded projection. -/
 theorem isControlledBy_smoothRetractiveEmbedding (hn : 1 ≤ n) (P : F →L[ℝ] p)
     (hP : ∀ x : p, P x = x) {δ : ℝ} (hδ : 0 < δ) :
-    (smoothRetractiveEmbedding n P hP).IsControlledBy δ fun z ↦ P z := by
-  have hproj : (smoothRetractiveEmbedding n P hP).projection = p.subtypeL.comp P :=
-    funext (projection_smoothRetractiveEmbedding P hP)
+    (p.smoothRetractiveEmbedding n P hP).IsControlledBy δ fun z ↦ P z := by
+  have hproj : (p.smoothRetractiveEmbedding n P hP).projection = p.subtypeL.comp P :=
+    funext (p.projection_smoothRetractiveEmbedding P hP)
   have h := SmoothRetractiveEmbedding.isControlledBy_projection hn
-    (nhd_smoothRetractiveEmbedding P hP) (δ := δ) (e := smoothRetractiveEmbedding n P hP)
+    (p.nhd_smoothRetractiveEmbedding P hP) (δ := δ) (e := p.smoothRetractiveEmbedding n P hP)
     ⟨‖p.subtypeL.comp P‖, fun z ↦ by rw [hproj, ContinuousLinearMap.fderiv]⟩ hδ
   rwa [hproj] at h
 

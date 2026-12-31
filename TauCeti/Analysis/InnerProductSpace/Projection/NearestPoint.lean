@@ -41,7 +41,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
 theorem IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le [InnerProductSpace 𝕜 E]
     {P : E →L[𝕜] E} (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖)
     [P.range.HasOrthogonalProjection] : P = P.range.starProjection := by
-  have hPP : ∀ y, P (P y) = P y := fun y ↦ congr($(hP.eq) y)
+  have hPP : ∀ y, P (P y) = P y := fun y ↦ by
+    rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, hP.eq]
   -- `P` vanishes on the orthogonal complement of its range.
   have hzero : ∀ w ∈ P.rangeᗮ, P w = 0 := fun w hw ↦ by
     have hinner : ⟪w, P w⟫_𝕜 = 0 :=
@@ -53,9 +54,9 @@ theorem IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le [InnerProductSpa
       (le_antisymm (by linarith) (sq_nonneg _)))
   ext x
   obtain ⟨u, hu⟩ : P.range.starProjection x ∈ P.range := Submodule.starProjection_apply_mem _ x
-  have hu' : P u = P.range.starProjection x := hu
+  rw [ContinuousLinearMap.coe_coe] at hu
   have hdiff := hzero _ (P.range.sub_starProjection_mem_orthogonal x)
-  rw [map_sub, sub_eq_zero, ← hu', hPP, hu'] at hdiff
+  rw [map_sub, sub_eq_zero, ← hu, hPP, hu] at hdiff
   exact hdiff
 
 section NormedSpace
