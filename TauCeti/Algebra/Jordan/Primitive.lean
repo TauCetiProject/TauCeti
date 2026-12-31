@@ -78,22 +78,17 @@ in the ambient algebra. -/
 theorem _root_.TauCeti.isPrimitiveIdempotent_coe_peirceOneSubalgebra_iff {c : J}
     {hc : IsIdempotentElem c} {d : peirceOneSubalgebra R hc} :
     IsPrimitiveIdempotent (d : J) ↔ IsPrimitiveIdempotent d := by
-  constructor
-  · intro hd
-    refine isPrimitiveIdempotent_of_eq_zero_or_eq (Subtype.ext hd.isIdempotentElem.eq)
-      (fun h ↦ hd.ne_zero (congrArg Subtype.val h)) fun q hq hdq _ ↦ ?_
-    exact (hd.eq_zero_or_eq (congrArg Subtype.val hq.eq) (congrArg Subtype.val hdq)
-      (congrArg Subtype.val ((mul_comm _ _).trans hdq))).imp Subtype.ext Subtype.ext
-  · intro hd
-    refine isPrimitiveIdempotent_of_eq_zero_or_eq (congrArg Subtype.val hd.isIdempotentElem.eq)
-      (fun h ↦ hd.ne_zero (Subtype.ext h)) fun q hq hdq _ ↦ ?_
-    have hcq : c * q = q :=
-      IsIdempotentElem.mul_eq_self_of_mul_eq_self
-        (congrArg Subtype.val hd.isIdempotentElem.eq) (isSMulRegular_two R J)
-        ((mem_peirceOneSubalgebra hc).mp d.property) hdq
-    exact (hd.eq_zero_or_eq (f := ⟨q, (mem_peirceOneSubalgebra hc).mpr hcq⟩)
-      (Subtype.ext hq.eq) (Subtype.ext hdq) (Subtype.ext ((mul_comm _ _).trans hdq))).imp
-      (congrArg Subtype.val) (congrArg Subtype.val)
+  refine ⟨.of_map (NonUnitalSubsemiringClass.subtype (peirceOneSubalgebra R hc))
+    Subtype.val_injective, fun hd ↦ ?_⟩
+  have hdd : IsIdempotentElem (d : J) :=
+    hd.isIdempotentElem.map (NonUnitalSubsemiringClass.subtype (peirceOneSubalgebra R hc))
+  refine isPrimitiveIdempotent_of_eq_zero_or_eq hdd (by simpa using hd.ne_zero) fun q hq hdq _ ↦ ?_
+  lift q to peirceOneSubalgebra R hc using (mem_peirceOneSubalgebra hc).mpr <|
+    hdd.mul_eq_self_of_mul_eq_self (isSMulRegular_two R J)
+      ((mem_peirceOneSubalgebra hc).mp d.property) hdq
+  have hdq' : d * q = q := Subtype.ext (by rw [NonUnitalSubalgebra.coe_mul, hdq])
+  have hqq : q * q = q := Subtype.ext (by rw [NonUnitalSubalgebra.coe_mul, hq.eq])
+  simpa using hd.eq_zero_or_eq hqq hdq' ((mul_comm q d).trans hdq')
 
 /-- In a commutative Jordan algebra over a commutative ring `R` with `2` invertible, a nonzero
 idempotent `c` is primitive iff the only idempotents of `peirceOneSubalgebra R hc` are `0` and
@@ -103,7 +98,8 @@ theorem _root_.IsIdempotentElem.isPrimitiveIdempotent_iff_forall_peirceOneSubalg
     IsPrimitiveIdempotent c ↔
       ∀ d : peirceOneSubalgebra R hc, IsIdempotentElem d → d = 0 ∨ d = 1 := by
   have : Nontrivial (peirceOneSubalgebra R hc) :=
-    ⟨1, 0, fun h ↦ hc0 ((coe_one_peirceOneSubalgebra hc).symm.trans (congrArg Subtype.val h))⟩
+    ⟨1, 0, fun h ↦ hc0 (by
+      rw [← coe_one_peirceOneSubalgebra (R := R) hc, h, NonUnitalSubalgebra.coe_zero])⟩
   rw [← isPrimitiveIdempotent_one_iff, ← isPrimitiveIdempotent_coe_peirceOneSubalgebra_iff,
     coe_one_peirceOneSubalgebra]
 

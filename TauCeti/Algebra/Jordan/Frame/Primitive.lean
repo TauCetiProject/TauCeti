@@ -52,12 +52,9 @@ theorem exists_sum_isPrimitiveIdempotent_of_isIdempotentElem (K : Type*) [CommRi
     rw [← hsum, Finset.sum_mul, Finset.sum_eq_single i, (hq.isIdempotentElem _).eq]
     · exact fun j _ hj ↦ hq.orthogonal ((Fin.castAdd_injective n m).ne hj)
     · simp
-  -- An element fixed by `ι c` has no scalar component, so it comes from `J`.
-  choose p hp using fun i ↦ show ∃ x, ι x = q (Fin.castAdd m i) from by
-    refine ⟨(q (Fin.castAdd m i)).snd, Unitization.ext ?_ (Unitization.snd_inr K _)⟩
-    have h : (ι c * q (Fin.castAdd m i)).fst = (q (Fin.castAdd m i)).fst := by rw [hfix i]
-    rw [Unitization.fst_mul] at h
-    exact (Unitization.fst_inr K _).trans ((zero_mul _).symm.trans h)
+  -- A product with `ι c` lies in the ideal `J`, so an element fixed by `ι c` comes from `J`.
+  choose p hp using fun i ↦ show ∃ x, ι x = q (Fin.castAdd m i) from
+    ⟨_, (Unitization.inr_mul_eq_inr c (q (Fin.castAdd m i))).symm.trans (hfix i)⟩
   refine ⟨n, p, fun i ↦ .of_map ι hι ((hp i).symm ▸ hq.isPrimitive _), fun i j hij ↦ hι ?_,
     fun i ↦ hι ?_, hι ?_⟩
   · rw [map_mul, hp, hp, map_zero]

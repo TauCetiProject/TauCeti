@@ -130,18 +130,6 @@ theorem isPrimitiveIdempotent_of_eq_zero_or_eq (he : IsIdempotentElem e) (h0 : e
       _ = e₂ * e₁ := by rw [he₁]
       _ = 0 := h₂₁
 
-/-- Primitivity transports along an isomorphism: a decomposition of `σ e` pulls back along
-`σ.symm` to a decomposition of `e`. -/
-theorem IsPrimitiveIdempotent.map {B : Type v} [NonUnitalNonAssocSemiring B] (σ : A ≃+* B)
-    (he : IsPrimitiveIdempotent e) : IsPrimitiveIdempotent (σ e) where
-  isIdempotentElem := he.isIdempotentElem.map σ
-  ne_zero h := he.ne_zero (by simpa using congrArg σ.symm h)
-  eq_zero_or_eq_zero_of_add {_ _} h₁ h₂ h₁₂ h₂₁ hsum :=
-    (he.eq_zero_or_eq_zero_of_add (h₁.map σ.symm) (h₂.map σ.symm)
-        (by simpa using congrArg σ.symm h₁₂) (by simpa using congrArg σ.symm h₂₁)
-        (by simpa using congrArg σ.symm hsum)).imp
-      (fun h ↦ by simpa using congrArg σ h) fun h ↦ by simpa using congrArg σ h
-
 /-- Primitivity pulls back along a homomorphism that kills no nonzero idempotent: a
 decomposition of `b` maps to a decomposition of `σ b`. -/
 theorem IsPrimitiveIdempotent.of_map_of_forall {B : Type v} [NonUnitalNonAssocSemiring B]
@@ -164,6 +152,12 @@ theorem IsPrimitiveIdempotent.of_map {B : Type v} [NonUnitalNonAssocSemiring B] 
     (h : IsPrimitiveIdempotent (σ b)) : IsPrimitiveIdempotent b :=
   of_map_of_forall σ (hσ (by rw [map_mul, h.isIdempotentElem.eq]))
     (fun _ _ h0 ↦ hσ (by rw [h0, map_zero])) h
+
+/-- Primitivity transports along an isomorphism: a decomposition of `σ e` pulls back along
+`σ.symm` to a decomposition of `e`. -/
+theorem IsPrimitiveIdempotent.map {B : Type v} [NonUnitalNonAssocSemiring B] (σ : A ≃+* B)
+    (he : IsPrimitiveIdempotent e) : IsPrimitiveIdempotent (σ e) :=
+  of_map σ.symm σ.symm.injective (by simpa using he)
 
 end NonUnitalNonAssocSemiring
 

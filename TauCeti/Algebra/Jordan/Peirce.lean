@@ -560,12 +560,6 @@ theorem finrank_peirceSpace_one_lt (hne : c ≠ 1) :
     Module.finrank K (peirceSpace K c 1) < Module.finrank K J :=
   finrank_peirceSpace_lt (by rwa [one_smul])
 
-/-- In a finite-dimensional unital commutative algebra over a field `K`, if `c ≠ 0`, then
-`peirceSpace K c 0` has smaller dimension than `J`. -/
-theorem finrank_peirceSpace_zero_lt (hne : c ≠ 0) :
-    Module.finrank K (peirceSpace K c 0) < Module.finrank K J :=
-  finrank_peirceSpace_lt (by rwa [zero_smul])
-
 /-- In a finite-dimensional unital commutative Jordan algebra over a field with `2` invertible,
 the Peirce subalgebra of an idempotent `c ≠ 1` has smaller dimension than `J`. -/
 theorem _root_.IsIdempotentElem.finrank_peirceOneSubalgebra_lt [Invertible (2 : K)] [IsCommJordan J]
