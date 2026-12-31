@@ -167,7 +167,7 @@ end TauCeti
 namespace Real
 
 /-- Hyperbolic sine maps the positive half-line onto itself. -/
-@[simp] theorem sinh_image_Ioi_zero : sinh '' Set.Ioi 0 = Set.Ioi 0 := by
+@[simp] theorem image_sinh_Ioi_zero : sinh '' Set.Ioi 0 = Set.Ioi 0 := by
   simpa using sinhOrderIso.image_Ioi 0
 
 /-- The hyperbolic cosine of a doubled inverse hyperbolic sine:

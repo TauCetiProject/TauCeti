@@ -9,7 +9,6 @@ public import TauCeti.Analysis.LaplaceTransform.OneAddSq
 public import TauCeti.Analysis.SpecialFunctions.Struve.KM
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.LaplaceTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -335,35 +334,11 @@ theorem struveK_eq_integral {ν : ℂ} {z : ℂ} (hz : 0 < z.re) :
   · exact (eventually_nhdsWithin_of_eventually_nhds
       ((lt_mem_nhds one_pos).mono fun x hx => hreal hx)).frequently
 
-/-- The substitution `t = sinh u` in the integrand of DLMF 11.5.2 at `ν = 0`. -/
-private theorem cosh_smul_exp_neg_mul_sinh (z : ℂ) (u : ℝ) :
-    Real.cosh u • (exp (-z * (Real.sinh u : ℝ)) * (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^
-      ((0 : ℂ) - 1 / 2)) = exp (-z * Real.sinh u) := by
-  have hbase : (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2) =
-      ((Real.cosh u : ℝ) : ℂ)⁻¹ := by
-    have hs : 1 + (Real.sinh u : ℂ) ^ 2 = (Real.cosh u : ℂ) ^ 2 := by
-      exact_mod_cast (Real.cosh_sq' u).symm
-    rw [hs, zero_sub, one_div, cpow_neg, sq_cpow_two_inv (by simpa using Real.cosh_pos u)]
-  rw [hbase, real_smul, mul_left_comm, mul_inv_cancel₀
-    (ofReal_ne_zero.2 (Real.cosh_pos u).ne'), mul_one]
-
-/-- The integral of DLMF 11.5.3 converges absolutely for `re z > 0`. -/
-theorem integrableOn_exp_neg_mul_sinh {z : ℂ} (hz : 0 < z.re) :
-    IntegrableOn (fun u : ℝ => exp (-z * Real.sinh u)) (Ioi 0) := by
-  have h := (integrableOn_image_iff_integrableOn_deriv_smul_of_monotoneOn measurableSet_Ioi
-    (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
-      _) (fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2))).1
-    (Real.sinh_image_Ioi_zero ▸ integrableOn_exp_neg_mul_mul_one_add_sq_cpow _ hz)
-  simpa only [cosh_smul_exp_neg_mul_sinh] using h
-
 /-- **DLMF 11.5.3**: `𝐊₀(z) = (2/π) ∫₀^∞ e^{−z sinh u} du` for `re z > 0`. -/
 theorem struveK_zero_eq_integral {z : ℂ} (hz : 0 < z.re) :
     struveK 0 z = 2 / π * ∫ u in Ioi (0 : ℝ), exp (-z * Real.sinh u) := by
-  have h := integral_image_eq_integral_deriv_smul_of_monotoneOn measurableSet_Ioi
-    (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
-      (Ioi 0)) fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ ((0 : ℂ) - 1 / 2)
-  simp only [cosh_smul_exp_neg_mul_sinh, Real.sinh_image_Ioi_zero] at h
-  rw [struveK_eq_integral hz, h]
+  rw [struveK_eq_integral hz, zero_sub,
+    integral_exp_neg_mul_mul_one_add_sq_cpow_eq_integral_exp_neg_mul_sinh]
   have hπ : (√π : ℂ) * √π = π := by exact_mod_cast Real.mul_self_sqrt Real.pi_pos.le
   simp only [cpow_zero, mul_one, zero_add, Gamma_one_half_eq_sqrt, hπ]
   rw [div_eq_mul_inv]

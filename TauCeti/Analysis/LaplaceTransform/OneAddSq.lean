@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Exp.Complex
@@ -17,7 +19,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 # Laplace integral of a complex power of `1 + t²`
 
 On the right half-plane the exponential dominates every real power of the quadratic,
-so the Laplace integral is entire in the exponent.
+so the Laplace integral is entire in the exponent. At exponent `−1/2`, the substitution `t = sinh u`
+cancels the power against the Jacobian.
 -/
 
 public section
@@ -68,5 +71,35 @@ theorem differentiable_integral_exp_neg_mul_mul_one_add_sq_cpow {z : ℂ} (hz : 
     Differentiable ℂ fun s : ℂ =>
       ∫ t in Ioi (0 : ℝ), exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ s :=
   (integrableOn_and_differentiable_integral hz).2
+
+/-- The substitution `t = sinh u` in the integrand of DLMF 11.5.2 at `ν = 0`. -/
+private theorem cosh_smul_exp_neg_mul_sinh (z : ℂ) (u : ℝ) :
+    Real.cosh u • (exp (-z * (Real.sinh u : ℝ)) * (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^
+      (-(1 / 2 : ℂ))) = exp (-z * Real.sinh u) := by
+  have hbase : (1 + ((Real.sinh u : ℝ) : ℂ) ^ 2) ^ (-(1 / 2 : ℂ)) =
+      ((Real.cosh u : ℝ) : ℂ)⁻¹ := by
+    have hs : 1 + (Real.sinh u : ℂ) ^ 2 = (Real.cosh u : ℂ) ^ 2 := by
+      exact_mod_cast (Real.cosh_sq' u).symm
+    rw [hs, one_div, cpow_neg, sq_cpow_two_inv (by simpa using Real.cosh_pos u)]
+  rw [hbase, real_smul, mul_left_comm, mul_inv_cancel₀
+    (ofReal_ne_zero.2 (Real.cosh_pos u).ne'), mul_one]
+
+/-- The integral of DLMF 11.5.3 converges absolutely for `re z > 0`. -/
+theorem integrableOn_exp_neg_mul_sinh {z : ℂ} (hz : 0 < z.re) :
+    IntegrableOn (fun u : ℝ => exp (-z * Real.sinh u)) (Ioi 0) := by
+  have h := (integrableOn_image_iff_integrableOn_deriv_smul_of_monotoneOn measurableSet_Ioi
+    (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
+      _) (fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ (-(1 / 2 : ℂ)))).1
+    (Real.image_sinh_Ioi_zero ▸ integrableOn_exp_neg_mul_mul_one_add_sq_cpow _ hz)
+  simpa only [cosh_smul_exp_neg_mul_sinh] using h
+
+/-- Substituting `t = sinh u` removes the inverse square root from the Laplace integral. -/
+theorem integral_exp_neg_mul_mul_one_add_sq_cpow_eq_integral_exp_neg_mul_sinh (z : ℂ) :
+    (∫ t in Ioi (0 : ℝ), exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ (-(1 / 2 : ℂ))) =
+      ∫ u in Ioi (0 : ℝ), exp (-z * Real.sinh u) := by
+  have h := integral_image_eq_integral_deriv_smul_of_monotoneOn measurableSet_Ioi
+    (fun u _ => (Real.hasDerivAt_sinh u).hasDerivWithinAt) (Real.sinh_strictMono.monotone.monotoneOn
+      (Ioi 0)) fun t : ℝ => exp (-z * t) * (1 + (t : ℂ) ^ 2) ^ (-(1 / 2 : ℂ))
+  simpa only [cosh_smul_exp_neg_mul_sinh, Real.image_sinh_Ioi_zero] using h
 
 end Complex
