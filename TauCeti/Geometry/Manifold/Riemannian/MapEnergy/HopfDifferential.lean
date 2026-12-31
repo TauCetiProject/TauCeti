@@ -119,11 +119,16 @@ theorem hopfDifferential_eq_zero_iff :
     hopfDifferential J f z = 0 ↔
       ⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ = 0 ∧
         ‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ = ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ := by
-  rw [Complex.ext_iff, hopfDifferential_re, hopfDifferential_im, Complex.zero_re,
-    Complex.zero_im, div_eq_zero_iff, div_eq_zero_iff, neg_eq_zero, sub_eq_zero,
-    sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
-  norm_num
-  exact and_comm
+  rw [Complex.ext_iff, hopfDifferential_re, hopfDifferential_im,
+    ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  simp [sub_eq_zero, and_comm]
+
+/-- The Dirichlet energy density of a map from `ℂ` is `e = ½(|f_x|² + |f_y|²)`. -/
+theorem mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two (f : ℂ → N) (z : ℂ) :
+    mapDirichletEnergyDensity J f z =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 + ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) / 2 := by
+  rw [mapDirichletEnergyDensity_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
+  simp
 
 /-- **Area density, energy density and the Hopf differential.** For a map `f` from `ℂ` into a
 Riemannian manifold, with `J f` its Riemannian Jacobian in any orthonormal basis of `ℂ`,
@@ -133,31 +138,15 @@ theorem riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential {ι : Type*}
     [DecidableEq ι] (b : OrthonormalBasis ι ℝ ℂ) (f : ℂ → N) (z : ℂ) :
     riemannianJacobian (I := J) b.toBasis f z ^ 2 + 4 * ‖hopfDifferential J f z‖ ^ 2 =
       mapDirichletEnergyDensity J f z ^ 2 := by
-  let D : ℂ →L[ℝ] TangentSpace J (f z) := mfderiv 𝓘(ℝ, ℂ) J f z
-  let c := Complex.orthonormalBasisOneI
-  have hpair : (fun i : Fin 2 ↦ D (c i)) = ![D 1, D Complex.I] := by
-    funext i
-    fin_cases i <;> simp [c]
-  -- The Jacobian is the norm-determinant of `D`, whose square is the Gram determinant of the
-  -- images `f_x, f_y` of the orthonormal basis `1, i`.
-  have hJ : riemannianJacobian (I := J) b.toBasis f z ^ 2 =
-      ‖D 1‖ ^ 2 * ‖D Complex.I‖ ^ 2 - ⟪D 1, D Complex.I⟫_ℝ ^ 2 := by
-    rw [riemannianJacobian_eq_normDet]
-    calc
-      D.toLinearMap.normDet ^ 2 = (Matrix.gram ℝ ![D 1, D Complex.I]).det := by
-        simpa only [RCLike.ofReal_real_eq_id, id_eq, ContinuousLinearMap.coe_coe, hpair] using
-          D.toLinearMap.normDet_sq_eq_det_gram c
-      _ = _ := by
-        rw [Matrix.real_det_gram_fin_two, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-  have hE : mapDirichletEnergyDensity J f z = (‖D 1‖ ^ 2 + ‖D Complex.I‖ ^ 2) / 2 := by
-    rw [mapDirichletEnergyDensity_eq_sum c, Fin.sum_univ_two]
-    simp [c, D]
-    -- The two sides differ only in reading the source tangent space `TangentSpace 𝓘(ℝ, ℂ) z`
-    -- as its model space `ℂ`, of which it is a type synonym.
-    rfl
-  have hφ := sixteen_mul_norm_sq_hopfDifferential (J := J) f z
-  rw [hJ, hE]
-  linear_combination hφ / 4
+  -- The Jacobian does not depend on the orthonormal basis; compute it in the basis `1, i`.
+  have hb : riemannianJacobian (I := J) b.toBasis f z =
+      riemannianJacobian (I := J) Complex.orthonormalBasisOneI.toBasis f z := by
+    rw [riemannianJacobian_eq_normDet, riemannianJacobian_eq_normDet]
+  have hJ := riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq (I := J)
+    Complex.orthonormalBasisOneI f z
+  simp only [Complex.coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one] at hJ
+  rw [hb, hJ, mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two]
+  linear_combination sixteen_mul_norm_sq_hopfDifferential (J := J) f z / 4
 
 /-- **The area density in terms of the energy density and the Hopf differential**:
 `J f = √(e² − 4|φ|²)`. -/
@@ -174,9 +163,8 @@ theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_
     riemannianJacobian (I := J) b.toBasis f z = mapDirichletEnergyDensity J f z ↔
       hopfDifferential J f z = 0 := by
   rw [← sq_eq_sq₀ (riemannianJacobian_nonneg _ _ _) (mapDirichletEnergyDensity_nonneg _ _),
-    ← riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential b, left_eq_add,
-    mul_eq_zero, pow_eq_zero_iff two_ne_zero, norm_eq_zero]
-  norm_num
+    ← riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential b, left_eq_add]
+  simp
 
 /-- If the Hopf differential of `f` vanishes almost everywhere on `s`, the area of `f` on `s`
 equals its energy there. -/
@@ -205,9 +193,8 @@ theorem ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq [IsManifold J 1 N]
   have hcont : ContinuousOn (mapDirichletEnergyDensity J f) U := by
     have h1 := hf.continuousOn_norm_mfderiv le_rfl hU (1 : ℂ)
     have hI := hf.continuousOn_norm_mfderiv le_rfl hU Complex.I
-    refine (((h1.pow 2).add (hI.pow 2)).div_const 2).congr fun z _ ↦ ?_
-    rw [mapDirichletEnergyDensity_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
-    simp
+    exact (((h1.pow 2).add (hI.pow 2)).div_const 2).congr fun z _ ↦
+      mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two f z
   have hmeas : AEMeasurable (fun z ↦ ENNReal.ofReal (mapDirichletEnergyDensity J f z))
       (volume.restrict s) :=
     ENNReal.measurable_ofReal.comp_aemeasurable
@@ -239,9 +226,8 @@ theorem hopfDifferential_mul_add_mul_conj (a b w : ℂ) :
     funext z; simp [L]
   -- Read the differential of `L` in the model space `ℂ`, where it is `L` itself.
   have hD (v : ℂ) : NormedSpace.fromTangentSpace (L w) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) L w v) = L v := by
-    rw [mfderiv_eq_fderiv, L.fderiv]
-    -- `NormedSpace.fromTangentSpace` is by definition the identity of the model space.
-    rfl
+    rw [L.mfderiv_eq]
+    exact NormedSpace.fromTangentSpace_apply _ _
   have h1 : L 1 = a + b := by simp [L]
   have hI : L Complex.I = (a - b) * Complex.I := by simp [L]; ring
   rw [hL, hopfDifferential_def, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace,

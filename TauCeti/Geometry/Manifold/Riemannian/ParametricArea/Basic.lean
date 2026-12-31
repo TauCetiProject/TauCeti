@@ -85,13 +85,13 @@ theorem riemannianJacobian_le_mapDirichletEnergyDensity
       simp only [ContinuousLinearMap.coe_coe]
       nlinarith [sq_nonneg (‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ - ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖)]
 
-/-- Equality of Jacobian and energy in dimension two says that the derivative columns
-are orthogonal and have equal length. This includes the zero derivative. -/
-theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
+/-- On a two-dimensional domain the squared Riemannian Jacobian is the Gram determinant
+`|D b₀|² |D b₁|² − ⟪D b₀, D b₁⟫²` of the derivative columns in an orthonormal basis `b₀, b₁`. -/
+theorem riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq
     (b : OrthonormalBasis (Fin 2) ℝ F) (f : F → M) (x : F) :
-    riemannianJacobian (I := I) b.toBasis f x = mapDirichletEnergyDensity I f x ↔
-      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
-        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+    riemannianJacobian (I := I) b.toBasis f x ^ 2 =
+      ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ ^ 2 * ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ ^ 2 -
+        ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ ^ 2 := by
   let D : F →L[ℝ] TangentSpace I (f x) := mfderiv 𝓘(ℝ, F) I f x
   let u := D (b 0)
   let v := D (b 1)
@@ -107,6 +107,21 @@ theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
           D.toLinearMap.normDet_sq_eq_det_gram b
       _ = _ := by
         rw [Matrix.real_det_gram_fin_two, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  exact hJ
+
+/-- Equality of Jacobian and energy in dimension two says that the derivative columns
+are orthogonal and have equal length. This includes the zero derivative. -/
+theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff
+    (b : OrthonormalBasis (Fin 2) ℝ F) (f : F → M) (x : F) :
+    riemannianJacobian (I := I) b.toBasis f x = mapDirichletEnergyDensity I f x ↔
+      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
+        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+  let D : F →L[ℝ] TangentSpace I (f x) := mfderiv 𝓘(ℝ, F) I f x
+  let u := D (b 0)
+  let v := D (b 1)
+  have hJ : riemannianJacobian (I := I) b.toBasis f x ^ 2 =
+      ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 :=
+    riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq b f x
   have hE : mapDirichletEnergyDensity I f x = (‖u‖ ^ 2 + ‖v‖ ^ 2) / 2 := by
     rw [mapDirichletEnergyDensity_eq_sum b, Fin.sum_univ_two]
     rfl
