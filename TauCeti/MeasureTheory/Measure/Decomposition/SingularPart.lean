@@ -10,6 +10,11 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 /-!
 # Densities that the singular part does not see
 
+When `μ` has a Lebesgue decomposition with respect to `ν`, the masses of the absolutely continuous
+part and of the singular part add up to the mass of `μ`
+(`MeasureTheory.Measure.lintegral_rnDeriv_add_singularPart_univ`). The other results are about
+integrals to which the singular part does not contribute.
+
 Let `g` be a density with `μ.withDensity g ≪ ν`: every `ν`-null set is `g μ`-null. The
 singular part `μ.singularPart ν` lives on a `ν`-null set, so it carries no `g`-mass either
 (`MeasureTheory.Measure.withDensity_singularPart_eq_zero`).
@@ -36,6 +41,9 @@ against it (`MeasureTheory.integrable_singularPart_of_withDensity_eNorm`) with i
 
 This is the form of the support condition of importance sampling: a proposal `ν` may miss part of
 the target `μ`, as long as the integrand vanishes there.
+
+The file also records that the singular part of an s-finite measure is s-finite
+(`MeasureTheory.Measure.singularPart.instSFinite`).
 -/
 
 public section
@@ -47,6 +55,18 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ≥0∞}
 
 namespace Measure
+
+/-- When `μ` has a Lebesgue decomposition with respect to `ν`, the masses of its absolutely
+continuous part and of its singular part add up to the mass of `μ`. -/
+theorem lintegral_rnDeriv_add_singularPart_univ (μ ν : Measure α)
+    [μ.HaveLebesgueDecomposition ν] :
+    ∫⁻ x, μ.rnDeriv ν x ∂ν + μ.singularPart ν Set.univ = μ Set.univ := by
+  conv_rhs => rw [← rnDeriv_add_singularPart μ ν]
+  simp
+
+/-- The singular part of an s-finite measure is s-finite. -/
+instance singularPart.instSFinite [SFinite μ] : SFinite (μ.singularPart ν) :=
+  sfinite_of_absolutelyContinuous (singularPart_le μ ν).absolutelyContinuous
 
 /-- If `μ.withDensity g ≪ ν`, the singular part of `μ` with respect to `ν` carries no `g`-mass. -/
 theorem withDensity_singularPart_eq_zero (h : μ.withDensity g ≪ ν) :

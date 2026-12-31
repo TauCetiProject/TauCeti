@@ -125,10 +125,9 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
           M').comp (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
             (endLiftBandChart.endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Injective (endLiftBandChart.endGluingKerMap farEndTransfer M N hQ) := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_forall_endGluingKerMap_injective
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hι₂ B C
@@ -185,10 +184,9 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
       Module.finrank ℝ (((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M').comp
         (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
           (endLiftBandChart.endGluedStabilizer ι₁ ι₂ R)).ker := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B

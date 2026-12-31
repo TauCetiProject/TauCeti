@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.BrokenLimit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
-import TauCeti.Geometry.Symplectic.Floer.Breaking.Levels
+import TauCeti.Topology.Sequences.Levels
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -51,7 +51,7 @@ the first and the last ones reach the end orbits
 (`TauCeti.SymplecticForm.tendstoUniformly_atBot_of_forall_tendstoUniformly_atBot`,
 `TauCeti.SymplecticForm.tendstoUniformly_atTop_of_forall_tendstoUniformly_atTop`). Keeping one
 limit out of each run of translates gives the levels
-(`TauCeti.Floer.exists_levels_of_translate_or_neck`). A locally uniform limit of smooth Floer
+(`TauCeti.exists_levels_of_translate_or_neck`). A locally uniform limit of smooth Floer
 trajectories with a Lipschitz bound is a `C¹` Floer trajectory whose energy is the difference of
 the actions at its ends
 (`setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_tendstoUniformly`).
@@ -214,7 +214,7 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
     fun z ↦ (hg (Fin.last m)).1.tendsto_at z
   -- Keep one normalized limit out of each run of translates.
   obtain ⟨ℓ, r, y, hy0, hyl, hy, hends', hdiv, -⟩ :=
-    Floer.exists_levels_of_translate_or_neck (P := fun x ↦ Periodic x 1 ∧
+    exists_levels_of_translate_or_neck (P := fun x ↦ Periodic x 1 ∧
         ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
       (S := fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atBot)
       (T := fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atTop) m

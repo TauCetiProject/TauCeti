@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Measure.Continuity
@@ -493,10 +494,7 @@ theorem eNorm_sum_indicatorConstLp_of_forall_measure_eq (hp₀ : p ≠ 0) (hp : 
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   rw [eNorm_sum_indicatorConstLp hp₀ hp hs hμs hd]
   simp only [hm, ← Finset.mul_sum]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), PiLp.norm_eq_sum hp',
-    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), PiLp.ofReal_norm_eq_sum hp']
 
 /-- The `L¹` norm of a sum of indicator classes of pairwise disjoint sets of finite measure is the
 sum of the norms of the constants, weighted by the measures of the sets. -/

@@ -11,6 +11,7 @@ public import TauCeti.Order.Circular.CyclicSucc
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Data.Fintype.Lattice
 import TauCeti.Algebra.Order.ToIntervalMod
 
 /-!
@@ -40,6 +41,7 @@ with the same ends.
 * `AddCircle.positiveArc_cyclicSucc_notMem` and `AddCircle.positiveArc_cyclicSucc_eq_iff`: the arcs
   from the points of a finite set to their cyclic successors do not overlap, and meet the set only
   in their ends.
+* `AddCircle.exists_positiveArc_cyclicSucc_eq`: these arcs cover the circle, for a nonempty set.
 * `AddCircle.positiveArc_trans_homotopic`: concatenation of consecutive arcs.
 -/
 
@@ -186,7 +188,7 @@ theorem positiveArc_apply (θ φ : AddCircle p) (t : I) :
     positiveArc θ φ t = θ + ((t * positiveArcLength θ φ : ℝ) : AddCircle p) :=
   (rfl)
 
-/-! ### The interiors of the arcs of a finite set -/
+/-! ### The arcs of a finite set -/
 
 section Interior
 
@@ -242,6 +244,24 @@ theorem positiveArc_cyclicSucc_eq_iff {θ θ' : s} {t t' : I} (ht₀ : 0 < t) (h
   have hlen := (key ht₀ ht₁' h).antisymm (key ht₀' ht₁ h.symm)
   obtain rfl : θ' = θ := Subtype.ext (by simpa [positiveArc_apply, hlen] using h)
   exact ⟨rfl, Subtype.ext (mul_right_cancel₀ (positiveArcLength_pos _ _).ne' hlen)⟩
+
+/-- **The arcs of a nonempty finite set cover the circle.** Every point of the circle lies on the
+positive arc from some point of the set to its cyclic successor. -/
+theorem exists_positiveArc_cyclicSucc_eq (hs : s.Nonempty) (θ : AddCircle p) :
+    ∃ (φ : s) (t : I), positiveArc (φ : AddCircle p) (s.cyclicSucc φ) t = θ := by
+  have := hs.to_subtype
+  -- Start from the point of `s` from which `θ` is reached first.
+  obtain ⟨φ, hφ⟩ :=
+    Finite.exists_min fun φ : s ↦ positiveArcLength (φ : AddCircle p) θ
+  have hle : positiveArcLength (φ : AddCircle p) θ ≤
+      positiveArcLength (φ : AddCircle p) (s.cyclicSucc φ) := by
+    by_contra! h
+    have := positiveArcLength_add_of_lt h
+    linarith [hφ (s.cyclicSucc φ), positiveArcLength_pos (φ : AddCircle p) (s.cyclicSucc φ)]
+  have hL := positiveArcLength_pos (φ : AddCircle p) (s.cyclicSucc φ)
+  refine ⟨φ, ⟨_, div_nonneg (positiveArcLength_pos (φ : AddCircle p) θ).le hL.le,
+    (div_le_one hL).2 hle⟩, ?_⟩
+  rw [positiveArc_apply, div_mul_cancel₀ _ hL.ne', coe_positiveArcLength, add_sub_cancel]
 
 end Interior
 

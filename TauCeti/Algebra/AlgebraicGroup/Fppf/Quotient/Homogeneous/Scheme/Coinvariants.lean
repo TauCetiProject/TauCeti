@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Torsor
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The spectrum of the invariants as a quotient scheme

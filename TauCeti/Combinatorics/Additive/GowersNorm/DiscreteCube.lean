@@ -27,17 +27,22 @@ and box norms are written:
 * `TauCeti.DiscreteCube.select ω x⁰ x¹`, the point of a product `∀ i, X i` whose `i`-th
   coordinate is `x¹ i` when `ω i` and `x⁰ i` otherwise.
 
-With these, the `2 ^ k`-th power of the Gowers `U^k` norm of `f : G → ℂ` is the average over
-`x : G` and `h : Fin k → G` of `∏ ω, conjPow ω (f (x + shift ω h))`, and the `2 ^ k`-th power of
-the box norm of `F : (∀ i, X i) → ℂ` is the average over `x⁰, x¹` of
-`∏ ω, conjPow ω (F (select ω x⁰ x¹))`.
+With these, for `k ≥ 1`, the `2 ^ k`-th power of the Gowers `U^k` norm of a function `f : G → ℂ` on
+a finite abelian group is the average over `x : G` and `h : Fin k → G` of
+`∏ ω, conjPow ω (f (x + shift ω h))`, and the `2 ^ k`-th power of the box norm of
+`F : (∀ i, X i) → ℂ`, for finite nonempty `X i` with their uniform probability measures, is the
+average over `x⁰, x¹` of `∏ ω, conjPow ω (F (select ω x⁰ x¹))`. For `k = 0` these averages are the
+average of `f` and the single value of `F`, which need not be real; the norms are then defined to be
+their real parts.
 
 Inductive arguments split the cube `Fin (k + 1) → Bool` along its first coordinate: a product over
 the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true ω`
 (`TauCeti.DiscreteCube.prod_cons`), and `conjPow`, `shift` and `select` are computed on
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
-`TauCeti.hammingNorm_cons`.
+`TauCeti.hammingNorm_cons`. For a cube split into two blocks of coordinates, `conjPow` and `select`
+are computed on `Fin.append ω ω'` by `TauCeti.DiscreteCube.conjPow_append` and
+`TauCeti.DiscreteCube.select_append`.
 
 A configuration of points of an abelian group indexed by the vertices is a cube `ω ↦ x + ω · h`
 exactly when each of its two-dimensional faces is a parallelogram
@@ -160,6 +165,13 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
       if b then conj (conjPow ω z) else conjPow ω z := by
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
+
+/-- On a concatenation `Fin.append ω ω'`, `conjPow` is the composition of those of the two parts. -/
+@[simp]
+theorem conjPow_append {m n : ℕ} (ω : Fin m → Bool) (ω' : Fin n → Bool) (z : ℂ) :
+    conjPow (Fin.append ω ω') z = conjPow ω (conjPow ω' z) := by
+  simp only [conjPow_apply, hammingNorm_append, Nat.even_add]
+  split_ifs <;> simp_all
 
 /-- In positive dimension, the product of the conjugates `conjPow ω z` of a fixed `z` over all the
 vertices of the cube is the real number `‖z‖ ^ 2 ^ |ι|`: half of the factors are `z` and half are
@@ -341,6 +353,16 @@ theorem select_not (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
     select (fun i ↦ !ω i) x₀ x₁ = select ω x₁ x₀ := by
   ext i
   cases h : ω i <;> simp [select_apply, h]
+
+/-- Selecting by the concatenation `Fin.append ω ω'` in a box spanned by two concatenated tuples
+selects by `ω` in the first block of coordinates and by `ω'` in the second. -/
+@[simp]
+theorem select_append {A : Type*} {m n : ℕ} (ω : Fin m → Bool) (ω' : Fin n → Bool)
+    (x₀ x₁ : Fin m → A) (y₀ y₁ : Fin n → A) :
+    select (Fin.append ω ω') (Fin.append x₀ y₀) (Fin.append x₁ y₁) =
+      Fin.append (select ω x₀ x₁) (select ω' y₀ y₁) := by
+  ext i
+  induction i using Fin.addCases <;> simp [select_apply]
 
 /-- Selecting by `Fin.cons b ω` in a box spanned by `Fin.cons a₀ x₀` and `Fin.cons a₁ x₁` selects
 `a₁` or `a₀` in the first coordinate according to `b`, and selects by `ω` in the others. -/

@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 
@@ -141,10 +141,8 @@ theorem IsReversible.forall_lpNorm_heatSemigroup_mulVec_le_iff (hrev : κ.IsReve
     have hexp : 1 ≤ Real.exp (4 * c * s) := Real.one_le_exp (mul_nonneg (by positivity) hs)
     simpa [one_add_one_eq_two] using h s hs _ (by linarith) (by linarith) f
   have hle := hmax.hasDerivWithinAt_Ici_nonpos hd.hasDerivWithinAt
-  have hnorm : 0 < lpNorm f 2 π := by
-    refine lpNorm_nonneg.lt_of_ne' fun h0 => ?_
-    obtain ⟨x, hx⟩ := ((lpNorm_eq_zero .of_discrete two_ne_zero).1 h0).exists
-    exact (hf x).ne' (by rwa [Pi.zero_apply] at hx)
+  have hnorm : 0 < lpNorm f 2 π :=
+    MemLp.lpNorm_pos_of_frequently_ne_zero .of_discrete two_ne_zero (.of_forall fun x => (hf x).ne')
   rw [heatSemigroup_zero, Matrix.one_mulVec, mul_zero, Real.exp_zero] at hle
   linarith [nonpos_of_mul_nonpos_right hle (inv_pos.2 hnorm)]
 

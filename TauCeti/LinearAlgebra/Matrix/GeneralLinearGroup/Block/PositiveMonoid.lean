@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.blockCongruenceSubgroup` and its Iwahori decomposition
--- `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`.
+-- `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 -- `TauCeti.blockDiagonal'GL`, the block-diagonal embedding with blocks of varying sizes.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
@@ -71,6 +71,13 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   block `i` of a block-diagonal matrix by `ϖ ^ a i`.
 * `TauCeti.blockCocharacter_mul_mul_inv_apply`: conjugation by `ν_a(ϖ)` multiplies the entry
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`: conjugation by `ν_a(ϖ)`
+  preserves the block unitriangular matrices.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`,
+  `TauCeti.inv_blockCocharacter_mul_mul_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
+  by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block upper
+  unitriangular matrices of level `J` to matrices of level `π ^ k J`, and conjugation by
+  `ν_a(ϖ)⁻¹` does so for the block lower unitriangular matrices.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
@@ -81,6 +88,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   parahoric monoid is exactly the union of the double cosets `𝒬 ν_a(ϖ) 𝒬` with `a` antitone.
 * `TauCeti.exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid`: an element of the monoid is
   `ϖ ^ c` times an integral matrix whose last diagonal block is invertible modulo `K`.
+* `TauCeti.mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff`: the elements of the monoid in the
+  block diagonal Levi subgroup `M` are the products `ν_a(ϖ) d` with `a` antitone and `d ∈ M(O)`.
 
 ## References
 
@@ -202,6 +211,66 @@ theorem commute_blockCocharacter {g : GL I L} (hg : g ∈ leviSubgroup b L) (ϖ 
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockCocharacter]
   exact commute_diagonal_of_apply_eq_zero (fun i j h ↦ hg i j fun e ↦ h (by rw [e])) |>.eq
+
+section Unitriangular
+
+variable {γ : Type*} [LinearOrder γ] {lev : I → γ} [Algebra O L] {J : Ideal O}
+
+/-- Conjugation by a block-central cocharacter preserves the block unitriangular matrices. -/
+theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : β → ℤ) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup lev L) :
+    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈ unitriangularSubgroup lev L := by
+  have h : blockCocharacter b ϖ a ∈ leviSubgroup lev L := by
+    rw [blockCocharacter_def]
+    exact diagGL_mem_leviSubgroup lev _
+  exact (Subgroup.mem_normalizer_iff.1
+    (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
+
+/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
+of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to
+matrices of level `π ^ k J`. -/
+theorem blockCocharacter_mul_mul_inv_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup lev L)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu] at huJ
+  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
+    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu)]
+  intro i j hij
+  obtain ⟨x, hx, hxu⟩ := huJ hij
+  obtain ⟨n, hn⟩ := Int.le.dest (hk hij)
+  have hpow : ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) = algebraMap O L (π ^ k * π ^ n) := by
+    have he : ϖ ^ (a (b i) - a (b j)) = ϖ ^ (k + n) := by
+      rw [← hn, ← Nat.cast_add, zpow_natCast]
+    simp only [he, pow_add, Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, hπ]
+  refine ⟨π ^ k * (π ^ n * x),
+    Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _) (J.mul_mem_left _ hx), ?_⟩
+  calc algebraMap O L (π ^ k * (π ^ n * x)) = ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * u i j := by
+        rw [hpow, ← hxu, ← map_mul, mul_assoc]
+    _ = _ := by rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
+
+/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
+of `lev`. Then conjugation by `ν_a(ϖ)⁻¹` maps the block lower unitriangular matrices of level `J` to
+matrices of level `π ^ k J`. -/
+theorem inv_blockCocharacter_mul_mul_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup (toDual ∘ lev) L)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    (blockCocharacter b ϖ a)⁻¹ * u * blockCocharacter b ϖ a ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -a) (k := k) hπ
+    (fun i j hij ↦ by
+      rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg]
+      exact hk (toDual_lt_toDual.1 hij)) hu huJ
+  rwa [blockCocharacter_neg, inv_inv] at h
+
+end Unitriangular
 
 section BlockDiagonal
 
@@ -358,30 +427,16 @@ theorem exists_map_mul_blockCocharacter_mul_map_eq (hK : K ≤ Ring.jacobson O) 
           GeneralLinearGroup.map (algebraMap O L) q₂ =
         GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
           GeneralLinearGroup.map (algebraMap O L) q := by
-  -- Write `q₁ = U D N` and move `N` to the right through `ν_a(ϖ)`, and `D` past it.
-  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ :=
-    BlockCongruenceSubgroup.exists_blockUDL hK hq₁
-  set d := GeneralLinearGroup.mk'' D hDdet
-  set n := GeneralLinearGroup.mk'' N hN.isUnit_det
-  have hn : n ∈ unitriangularSubgroup (toDual ∘ b) O ⊓ blockCongruenceSubgroup b ⊤ K :=
-    Subgroup.mem_inf.mpr ⟨by rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
-      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
-      ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩
+  -- Write `q₁ = u d n` and move `n` to the right through `ν_a(ϖ)`, and `d` past it.
+  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
+    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK hq₁
   obtain ⟨n', hn', hn'eq⟩ := inv_blockCocharacter_mul_map_mul_mem hπ ha hn
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
-  have hd : d ∈ blockCongruenceSubgroup b ⊤ K :=
-    blockTriangularGroup_le_blockCongruenceSubgroup (mem_blockTriangularGroup_iff.mpr hD)
   have hdν : Commute (blockCocharacter b ϖ a) (f d) :=
-    commute_blockCocharacter ((mem_leviSubgroup b).mpr fun i j hij ↦ by
-      rcases hij.lt_or_gt with h | h
-      · simp [f, d, hD' (toDual_lt_toDual.mpr h)]
-      · simp [f, d, hD h]) ϖ a
-  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
-    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''], d * n' * q₂,
-    mul_mem (mul_mem hd (Subgroup.mem_inf.mp hn').2) hq₂, ?_⟩
-  have hq : q₁ = GeneralLinearGroup.mk'' U hU.isUnit_det * d * n := Units.ext <| by
-    simpa only [d, n, Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
-  rw [hq, map_mul, map_mul, map_mul, map_mul, hn'eq]
+    commute_blockCocharacter (map_mem_leviSubgroup _ hd) ϖ a
+  refine ⟨u, hu, d * n' * q₂, mul_mem (mul_mem (blockTriangularGroup_le_blockCongruenceSubgroup
+    (leviSubgroup_le_blockTriangularGroup hd)) (Subgroup.mem_inf.mp hn').2) hq₂, ?_⟩
+  rw [map_mul, map_mul, map_mul, map_mul, hn'eq]
   simp only [mul_assoc]
   rw [← mul_assoc (blockCocharacter b ϖ a) (f d), hdν.eq]
   group
@@ -501,6 +556,53 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
       (hdet q₁) hp).mul
       (BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual (b := toDual ∘ b) (hq q₂ hq₂)
       (hdet q₂) hp)
+
+/-- **The Levi part of the positive parahoric monoid.** If `K` lies in the Jacobson radical and
+`ϖ` is the image of `π ∈ O`, an element of `GL_I(L)` lies in the positive parahoric monoid and in
+the block diagonal Levi subgroup exactly when it is `ν_a(ϖ) d` for an antitone `a` and an integral
+block diagonal matrix `d`. So the intersection of the Levi subgroup `M` with the monoid is the
+union of the single cosets `ν_a(ϖ) M(O)`. -/
+theorem mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff (hK : K ≤ Ring.jacobson O)
+    {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {g : GL I L} :
+    g ∈ positiveParahoricMonoid b K ϖ ∧ g ∈ leviSubgroup b L ↔
+      ∃ a : β → ℤ, Antitone a ∧ ∃ d ∈ leviSubgroup b O,
+        blockCocharacter b ϖ a * GeneralLinearGroup.map (algebraMap O L) d = g := by
+  refine ⟨fun ⟨hg, hgM⟩ ↦ ?_, fun ⟨a, ha, d, hd, hg⟩ ↦ hg ▸ ⟨mul_mem
+    (blockCocharacter_mem_positiveParahoricMonoid ϖ ha) (map_mem_positiveParahoricMonoid
+      (blockTriangularGroup_le_blockCongruenceSubgroup (leviSubgroup_le_blockTriangularGroup hd))
+      ϖ), mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hd)⟩⟩
+  obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg'⟩ := (mem_positiveParahoricMonoid_iff hK hπ).mp hg
+  obtain ⟨u, hu, q, hq, h⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
+  rw [h] at hg'
+  -- Write `g = u ν q` with `u` integral block upper unitriangular and `q = u₀ d n` by the Iwahori
+  -- decomposition. Moving `u₀` to the left through `ν` gives `g = u u₁ (ν d) n` with `u u₁` block
+  -- upper unitriangular. So `g⁻¹ (u u₁) = n⁻¹ (ν d)⁻¹` are two block `LDU` factorizations of one
+  -- matrix, and their middle factors `g⁻¹` and `(ν d)⁻¹` agree.
+  obtain ⟨u₀, hu₀, d, hd, n, hn, rfl⟩ :=
+    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK hq
+  obtain ⟨u₁, hu₁, hu₁eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hu₀
+  set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
+  set ν := blockCocharacter b ϖ a
+  have hνd : (ν * f d)⁻¹ ∈ leviSubgroup b L :=
+    inv_mem (mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hd))
+  have hn' := (mem_unitriangularSubgroup _).mp (inv_mem (Subgroup.mem_inf.mp hn).1)
+  have hu' := (mem_unitriangularSubgroup b).mp (mul_mem hu hu₁)
+  have e : g⁻¹ * f (u * u₁) = f n⁻¹ * (ν * f d)⁻¹ := by
+    rw [← hg', map_mul, map_mul, map_mul, map_inv, hu₁eq]
+    group
+  -- A block diagonal matrix is block triangular for both orders of the blocks.
+  have hdiag {x : GL I L} (hx : x ∈ leviSubgroup b L) :
+      x.val.BlockTriangular b ∧ x.val.BlockTriangular (toDual ∘ b) :=
+    ⟨blockTriangular_val_of_mem_leviSubgroup hx,
+      blockTriangular_val_of_mem_leviSubgroup ((leviSubgroup_toDual b L).symm ▸ hx)⟩
+  have hmid := (eq_of_blockLDU_eq blockUnitriangular_one (hdiag (inv_mem hgM)).1
+    (hdiag (inv_mem hgM)).2 (hu'.map (algebraMap O L)) (hn'.map (algebraMap O L)) (hdiag hνd).1
+    (hdiag hνd).2 blockUnitriangular_one
+    (isUnits_det_units g⁻¹) (by
+      rw [Matrix.one_mul, Matrix.mul_one]
+      simpa only [Units.val_mul, f, GeneralLinearGroup.val_map_apply] using
+        congrArg Units.val e)).2.1
+  exact ⟨a, ha, d, hd, (inv_injective (Units.ext hmid)).symm⟩
 
 end Monoid
 

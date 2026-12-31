@@ -77,7 +77,6 @@ private theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_of_forall
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -98,7 +97,7 @@ private theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_of_forall
         areaMeasure_absolutelyContinuous) huB
   refine ⟨ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt u',
     floerConformalSection_zero .., hD ▸ hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc
-      hGc hJ'c hG'c hu'm hu'B hJC hJ hJ'K hJ'u hG hG'K hG'u (fun z ↦ hKs z _) (fun z ↦ hKt z _),
+      hGc hJ'c hG'c hu'm hu'B hJC hJ hJ'K hJ'u hG hG'K hG'u (.of_forall fun z ↦ hKt z _),
     fun x ↦ ?_⟩
   -- The zeros of the section are weak solutions, since the defect of `u'` vanishes.
   rw [← zero_add (ω.floerConformalSection _ _ _ _ _ _ _),
@@ -115,7 +114,7 @@ private theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_of_forall
 the points of `U`, let `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be
 continuous in `(z, y)`, with `J` bounded, and differentiable in `y` with bounded, uniformly
 equicontinuous derivatives `J'` and `G'` continuous in `(z, y)`, and let the Hamiltonian vector
-fields of `K_s(z)` and `K_t(z)` be differentiable. Let `u`, continuous on `U` with
+field of `K_t(z)` be differentiable. Let `u`, continuous on `U` with
 `ρ^(-1/2) ∂t u` bounded there, solve the Floer equation on `U`. Then there is a map
 `S : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` with `S 0 = 0`, strictly differentiable at `0` with derivative
 the linearized operator `D_u`, whose zeros are the elements `x = (ξ, ξ_s, ξ_t)` for which `u + ξ`
@@ -132,7 +131,6 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -184,7 +182,7 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl
     hJ'u.indicator hG₀
     (fun z y ↦ (norm_indicator_apply_le (f := G') (hG'K z · y)).trans_eq
       (max_eq_left L.coe_nonneg))
-    hG'u.indicator (hK₀ hKs) (hK₀ hKt) hu huB huF'
+    hG'u.indicator (hK₀ hKt) hu huB huF'
   refine ⟨S, hS0, hD ▸ hS, fun x ↦ (hSiff x).trans (eventually_congr ?_)⟩
   filter_upwards [hUae] with z hzU
   rw [floerConformalZerothOrder_indicator, indicator_of_mem hzU, indicator_of_mem hzU]
@@ -198,8 +196,8 @@ Then a neighbourhood of `0` in the set of the `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_
 open subset of `ℝⁿ`. This is a version of
 `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floerConformal` with the conditions on
 the data and on `u` required only over `U`. Unlike that theorem, it does not assert that the chart
-sends `0` to `0`, and it needs the Hamiltonian vector fields of `K_s(z)` and `K_t(z)` to be
-differentiable on all of `V` rather than only along `u`. -/
+sends `0` to `0`, and it needs the Hamiltonian vector field of `K_t(z)` to be differentiable on all
+of `V` rather than only along `u`. -/
 theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
     (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
@@ -210,7 +208,6 @@ theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -226,7 +223,7 @@ theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
           ω.floerConformalZerothOrder ρ J Ks Kt z (u z + continuousValue p hρ x z) = 0} (Fin n → ℝ),
       ∃ h0, ⟨0, h0⟩ ∈ φ.source := by
   obtain ⟨F, hF0, hF, hiff⟩ := exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl hρ hU
-    hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu huB huF
+    hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hu huB huF
   have hk := ((ω.floerConformalW1pOperator U ρ p J Ks Kt u).finrank_ker_eq_iff_index_eq hsurj).2 hn
   have hφ : ∃ φ : OpenPartialHomeomorph {x | F x = 0} (Fin n → ℝ), ∃ h0, ⟨0, h0⟩ ∈ φ.source :=
     ⟨levelSetChartModel hF (LinearMap.range_eq_top.2 hsurj) hFred.closedComplemented_ker

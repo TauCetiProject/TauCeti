@@ -275,12 +275,13 @@ theorem homologyδ_eq_zero_iff :
 
 /-- For a fixed cycle `z`, an individual corrected lift of `v z` gives the correction
 to the connecting map. Compare the graded formula
-`ShortExact.homologyπ_homologyMap_comp_δ_of_defect` in Tau Ceti PR #71611.
+`ShortExact.homologyπ_homologyMap_comp_δ_of_defect`.
 This gives the connecting-map step of the Katz–Oda Leibniz rule once wedging with the
 differential of a base function is shown to satisfy `hlift`. For the motivating filtration
-see Katz–Oda (1968), §2, (8)–(10), cited in the Gauss–Manin roadmap §3.2(1). -/
-theorem homologyδ_homologyMap_eq_add (u : M →ₗ[S] M) (hu : u ∘ₗ d = d ∘ₗ u)
-    (v : P →ₗ[T] P) (hv : v ∘ₗ q = q ∘ₗ v) (z : ker q) (c : ker d)
+see Katz–Oda (1968), §2, (8)–(10). -/
+theorem homologyδ_homologyMap_eq_add {ρ : S →+* S} {τ : T →+* T}
+    (u : M →ₛₗ[ρ] M) (hu : u ∘ₛₗ d = d ∘ₛₗ u)
+    (v : P →ₛₗ[τ] P) (hv : v ∘ₛₗ q = q ∘ₛₗ v) (z : ker q) (c : ker d)
     (hlift : ∃ (a : M) (b b' : N), π b = z.val ∧ e b = f a ∧
       π b' = v z.val ∧ e b' = f (u a + c.val)) :
     homologyδ hd he hq hf hinj hπ hexact hπe (homologyMap v hq hq hv (q.homologyπ hq z)) =

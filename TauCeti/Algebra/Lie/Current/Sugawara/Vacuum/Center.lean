@@ -24,9 +24,10 @@ Away from the critical level, that is when `1 - 2 a c ≠ 0`, the center is the 
 coefficient `[[1]]` of the field of the quadratic Segal--Sugawara state `S₋₂|0⟩` acts by the
 Segal--Sugawara mode `S₀`, which is `(1 - 2 a c)` times the degree operator `L₀`. A central state
 is killed by this nonnegative product, so it has degree zero, and the degree zero piece of `V` is
-the vacuum line. At the critical level the state `S₋₂|0⟩` itself is central but is not a multiple
-of the vacuum. So for nontrivial `L` the center is the vacuum line exactly away from the critical
-level (`TauCeti.CurrentAlgebra.center_vacuumFormalVertexAxioms_eq_span_vacuum_iff`). Over an
+the vacuum line. At the critical level the state `S₋₂|0⟩` itself is central, and for nontrivial `L`
+it is not a multiple of the vacuum. So for nontrivial `L` the center is the vacuum line exactly away
+from the critical level
+(`TauCeti.CurrentAlgebra.center_vacuumFormalVertexAxioms_eq_span_vacuum_iff`). Over an
 algebraically closed field, when the adjoint module of `L` is irreducible (for instance for simple
 `L`), every invariant form is a multiple of the Killing form, so the dichotomy holds at every level
 (`TauCeti.CurrentAlgebra.center_vacuumFormalVertexAxioms_eq_span_vacuum_iff_of_isIrreducible`).
@@ -43,8 +44,9 @@ algebraically closed field, when the adjoint module of `L` is irreducible (for i
 
 ## References
 
-* E. Frenkel, *Langlands Correspondence for Loop Groups*, §3.3.1 and Lemma 3.3.2, for the
-  identification of the vertex center with the `L[[t]]`-invariants, and §3.1, for the Sugawara
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, §3.3.1, formula (3.3-1) and the paragraph
+  after it, for the identification of the vertex center with the `L[[t]]`-invariants, §3.3.2,
+  Proposition 3.3.3, for the center away from the critical level, and §3.1, for the Sugawara
   operators `L₀ = -t d/dt` away from the critical level.
 * E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §3.4.6 (the center of
   `V_k(g)` is trivial for `k ≠ -h∨`).
