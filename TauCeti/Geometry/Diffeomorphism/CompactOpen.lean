@@ -22,8 +22,9 @@ compositions of `Diffeomorph.continuous_toContMDiffMap` with
 `ContMDiffMap.forgetManifoldWeakWhitney`, and of the corresponding injectivity statements.
 This file determines when the forgetful map is a topological embedding.
 
-For compact discrete source manifolds and discrete targets, both the weak Whitney topology and
-the topology induced from compact-open maps are discrete, although for different reasons. In positive dimension, compactly supported
+For compact source manifolds and discrete targets, both the weak Whitney topology and the
+topology induced from compact-open maps are discrete, although for different reasons. In positive
+dimension, compactly supported
 oscillations in a chart converge to the identity in the compact-open topology while their first
 derivatives at the chart centre stay away from the derivative of the identity. Hence the
 forgetful map is not an embedding, already at differentiability order one.
@@ -50,29 +51,31 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {n : ℕ∞ω}
 
-variable [CompactSpace M] [IsManifold I n M] [IsManifold J n N]
-  [DiscreteTopology M] [DiscreteTopology N]
+variable [CompactSpace M] [IsManifold I n M] [IsManifold J n N] [DiscreteTopology N]
 
-omit [CompactSpace M] [IsManifold I n M] [IsManifold J n N]
-  [DiscreteTopology M] [DiscreteTopology N] in
+omit [CompactSpace M] [IsManifold I n M] [IsManifold J n N] [DiscreteTopology N] in
 private theorem forgetCO_injective :
     Function.Injective (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap) :=
   fun _ _ h ↦ Diffeomorph.toContMDiffMap_injective
     (ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x)
 
-/-- On diffeomorphisms with compact discrete source and discrete target, the weak Whitney
-topology is discrete. -/
+/-- On diffeomorphisms with compact source and discrete target, the weak Whitney topology is
+discrete. -/
 theorem discreteTopology_weakWhitney :
     DiscreteTopology (M ≃ₘ^n⟮I, J⟯ N) := by
-  let _ : Finite M := finite_of_compact_of_discrete
-  let _ : Finite (M ≃ₘ^n⟮I, J⟯ N) :=
-    Finite.of_injective (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toEquiv)
-      Diffeomorph.toEquiv_injective
-  infer_instance
+  cases isEmpty_or_nonempty (M ≃ₘ^n⟮I, J⟯ N)
+  · infer_instance
+  · obtain ⟨e⟩ := (inferInstance : Nonempty (M ≃ₘ^n⟮I, J⟯ N))
+    let _ : DiscreteTopology M := e.toHomeomorph.symm.discreteTopology
+    let _ : Finite M := finite_of_compact_of_discrete
+    let _ : Finite (M ≃ₘ^n⟮I, J⟯ N) :=
+      Finite.of_injective (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toEquiv)
+        Diffeomorph.toEquiv_injective
+    infer_instance
 
-omit [IsManifold I n M] [IsManifold J n N] [DiscreteTopology M] in
+omit [IsManifold I n M] [IsManifold J n N] in
 /-- The topology induced by compact-open maps is discrete on diffeomorphisms with compact
-discrete source and discrete target. -/
+source and discrete target. -/
 theorem discreteTopology_compactOpen_induced :
     @DiscreteTopology (M ≃ₘ^n⟮I, J⟯ N)
       (.induced (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap)
@@ -82,8 +85,7 @@ theorem discreteTopology_compactOpen_induced :
       ContinuousMap.compactOpen
   exact (forgetCO_injective.isEmbedding_induced).discreteTopology
 
-/-- The forgetful map is an embedding on diffeomorphisms with compact discrete source and
-discrete target. -/
+/-- The forgetful map is an embedding on diffeomorphisms with compact source and discrete target. -/
 theorem isEmbedding_toContinuousMap_of_discrete :
     Topology.IsEmbedding (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap) := by
   have h₁ := discreteTopology_weakWhitney (I := I) (J := J) (M := M) (N := N) (n := n)
@@ -91,7 +93,7 @@ theorem isEmbedding_toContinuousMap_of_discrete :
   refine ⟨⟨?_⟩, forgetCO_injective⟩
   exact h₁.eq_bot.trans h₂.eq_bot.symm
 
-omit [DiscreteTopology M] [DiscreteTopology N] in
+omit [DiscreteTopology N] in
 /-- On compact manifolds with zero-dimensional models, the forgetful map is an embedding. -/
 theorem isEmbedding_toContinuousMap_of_subsingleton [Subsingleton E] [Subsingleton E'] :
     Topology.IsEmbedding (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap) := by
@@ -183,7 +185,6 @@ private theorem norm_fderiv_oscillationMap_sub_id_le {E : Type*} [NormedAddCommG
       _ = _ := by ring
   rw [(hasFDerivAt_oscillationMap (hρ.differentiable one_ne_zero) ℓ v y z).fderiv,
     add_sub_cancel_left]
-  -- Distribute `smulRight` over the two derivative contributions.
   rw [show (((c * ε * ρ z) • Real.cos (oscillationCoordinate ε ℓ y z) • (ε⁻¹ • ℓ) +
       Real.sin (oscillationCoordinate ε ℓ y z) • (c * ε) • fderiv ℝ ρ z).smulRight v) =
     ((c * ε * ρ z) • Real.cos (oscillationCoordinate ε ℓ y z) •
