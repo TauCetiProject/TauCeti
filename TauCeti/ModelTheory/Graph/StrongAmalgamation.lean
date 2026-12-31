@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.Graph
 public import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
 import TauCeti.ModelTheory.BackAndForth.Graph
+import Mathlib.Data.Fin.Tuple.Reflection
 public import TauCeti.ModelTheory.Fraisse.StrongAmalgamation
 
 /-!
@@ -44,18 +45,11 @@ namespace FirstOrder.Language.graph
 
 open Structure
 
-private theorem comp_pair {X Y : Type*} (u : X → Y) (a b : X) :
-    u ∘ ![a, b] = ![u a, u b] := by
-  funext i
-  rcases i with ⟨i, hi⟩
-  match i, hi with
-  | 0, _ => simp
-  | 1, _ => simp
-
 private theorem map_adj_pair {X Y : Type*} [Language.graph.Structure X]
     [Language.graph.Structure Y] (u : X ↪[Language.graph] Y) (a b : X) :
     RelMap adj ![u a, u b] ↔ RelMap adj ![a, b] := by
-  rw [← comp_pair]
+  have h : ⇑u ∘ ![a, b] = ![u a, u b] := (FinVec.map_eq u ![a, b]).symm
+  rw [← h]
   exact u.map_rel adj ![a, b]
 
 /-- Convert an embedding of the graph underlying a model of the theory of simple graphs into an
@@ -69,12 +63,7 @@ private def toLanguageEmbeddingOfModel {V W : Type w} [Language.graph.Structure 
     map_fun' := fun f => isEmptyElim f
     map_rel' := fun
       | .adj, x => by
-        have hx : x = ![x 0, x 1] := by
-          funext i
-          rcases i with ⟨i, hi⟩
-          match i, hi with
-          | 0, _ => simp
-          | 1, _ => simp
+        have hx : x = ![x 0, x 1] := (FinVec.etaExpand_eq x).symm
         rw [SimpleGraph.relMap_adj]
         -- Function composition evaluates the composite at either index.
         refine e.map_rel_iff.trans ?_
@@ -87,19 +76,23 @@ variable (f : M ↪[Language.graph] N) (g : M ↪[Language.graph] P)
 
 /-- The identification of the image of `g` in `P` with the image of `f` in `N`. -/
 private noncomputable def freeAmalgamRoot :
-    (simpleGraphOfStructure P).induce (range g) ↪g simpleGraphOfStructure N where
-  toFun p := f (Classical.choose (mem_range.1 p.property))
-  inj' := by
-    intro p q h
-    have hp := Classical.choose_spec (mem_range.1 p.property)
-    have hq := Classical.choose_spec (mem_range.1 q.property)
-    exact Subtype.ext <| hp.symm.trans <| (congrArg g (f.injective h)).trans hq
-  map_rel_iff' := by
-    intro p q
-    have hp := Classical.choose_spec (mem_range.1 p.property)
-    have hq := Classical.choose_spec (mem_range.1 q.property)
-    simp only [SimpleGraph.induce_adj, simpleGraphOfStructure_adj]
-    exact (map_adj_pair f _ _).trans ((map_adj_pair g _ _).symm.trans (by rw [hp, hq]))
+    (simpleGraphOfStructure P).induce (range g) ↪g simpleGraphOfStructure N :=
+  let G₀ := (simpleGraphOfStructure N).comap f
+  let g' : G₀ ↪g simpleGraphOfStructure P :=
+    { toFun := g
+      inj' := g.injective
+      map_rel_iff' := by
+        intro a b
+        simp only [G₀, SimpleGraph.comap_adj, simpleGraphOfStructure_adj]
+        exact (map_adj_pair g a b).trans (map_adj_pair f a b).symm }
+  (SimpleGraph.Embedding.comap ⟨f, f.injective⟩ (simpleGraphOfStructure N)).comp
+    g'.isoInduceRange.symm.toEmbedding
+
+private theorem freeAmalgamRoot_apply_self (m : M) :
+    freeAmalgamRoot f g ⟨g m, mem_range_self m⟩ = f m := by
+  have h : freeAmalgamRoot f g ⟨g m, mem_range_self m⟩ =
+      f ((Equiv.ofInjective g g.injective).symm ⟨g m, mem_range_self m⟩) := rfl
+  rw [h, Equiv.ofInjective_symm_apply]
 
 /-- The free amalgam of two graph structures over embeddings of a common base: the two images of
 the base are identified, and no edges are added between the new vertices of the two factors. -/
@@ -135,34 +128,29 @@ theorem freeAmalgamInlEmbedding_apply (x : N) :
     freeAmalgamInlEmbedding f g x = .inl x :=
   freeAmalgamInl_apply (fun _ : Unit => freeAmalgamRoot f g) x
 
+private theorem freeAmalgamInrEmbedding_eq_glue (x : P) :
+    letI := (freeAmalgamGraph f g).structure
+    freeAmalgamInrEmbedding f g x =
+      freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () x :=
+  freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () x
+
 @[simp]
 theorem freeAmalgamInrEmbedding_apply_self (m : M) :
     letI := (freeAmalgamGraph f g).structure
     freeAmalgamInrEmbedding f g (g m) = .inl (f m) := by
   let := (freeAmalgamGraph f g).structure
   have hg : g m ∈ range g := mem_range_self m
-  have he : freeAmalgamInrEmbedding f g (g m) =
-      freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () (g m) :=
-    freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () (g m)
-  rw [he, freeAmalgamGlue_of_mem (fun _ : Unit => freeAmalgamRoot f g) hg]
-  -- The recovered base point is `m`, by injectivity of `g`.
-  exact congrArg Sum.inl (congrArg f (g.injective (Classical.choose_spec (mem_range.1 hg))))
+  rw [freeAmalgamInrEmbedding_eq_glue,
+    freeAmalgamGlue_of_mem (fun _ : Unit => freeAmalgamRoot f g) hg,
+    freeAmalgamRoot_apply_self]
 
 @[simp]
 theorem freeAmalgamInrEmbedding_of_notMem {x : P} (hx : x ∉ range g) :
     letI := (freeAmalgamGraph f g).structure
     freeAmalgamInrEmbedding f g x = .inr ⟨(), ⟨x, hx⟩⟩ := by
   let := (freeAmalgamGraph f g).structure
-  have he : freeAmalgamInrEmbedding f g x =
-      freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () x :=
-    freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () x
-  rw [he, freeAmalgamGlue_of_notMem (fun _ : Unit => freeAmalgamRoot f g) hx]
-
-private theorem freeAmalgamInrEmbedding_eq_glue (x : P) :
-    letI := (freeAmalgamGraph f g).structure
-    freeAmalgamInrEmbedding f g x =
-      freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () x :=
-  freeAmalgamEmbedding_apply (fun _ : Unit => freeAmalgamRoot f g) () x
+  rw [freeAmalgamInrEmbedding_eq_glue,
+    freeAmalgamGlue_of_notMem (fun _ : Unit => freeAmalgamRoot f g) hx]
 
 /-- The two embeddings of the free amalgam agree on the base. -/
 theorem freeAmalgamEmbedding_comp :
@@ -180,17 +168,23 @@ theorem range_freeAmalgam_inter :
     range (freeAmalgamInlEmbedding f g) ∩ range (freeAmalgamInrEmbedding f g) =
       range ((freeAmalgamInlEmbedding f g).comp f) := by
   let := (freeAmalgamGraph f g).structure
-  refine Subset.antisymm ?_ (range_comp_subset_inter_range f g _ _
-    (freeAmalgamEmbedding_comp f g))
-  rintro x ⟨⟨n, hn⟩, ⟨p, hp⟩⟩
-  by_cases h : p ∈ range g
-  · obtain ⟨m, rfl⟩ := h
+  have h1 : ⇑(freeAmalgamInlEmbedding f g) =
+      (Sum.inl : N → N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
+    funext (freeAmalgamInlEmbedding_apply f g)
+  have h2 : ⇑(freeAmalgamInrEmbedding f g) =
+      freeAmalgamGlue (fun _ : Unit => freeAmalgamRoot f g) () :=
+    funext (freeAmalgamInrEmbedding_eq_glue f g)
+  rw [h1, h2, range_inl_inter_range_freeAmalgamGlue]
+  ext x
+  constructor
+  · rintro ⟨⟨_, m, rfl⟩, rfl⟩
     refine ⟨m, ?_⟩
-    rw [Embedding.comp_apply, freeAmalgamInlEmbedding_apply, ← hp,
-      freeAmalgamInrEmbedding_apply_self]
-  · rw [freeAmalgamInrEmbedding_of_notMem f g h] at hp
-    rw [freeAmalgamInlEmbedding_apply] at hn
-    exact (Sum.inr_ne_inl (hp.trans hn.symm)).elim
+    rw [Embedding.comp_apply, freeAmalgamInlEmbedding_apply]
+    exact congrArg Sum.inl (freeAmalgamRoot_apply_self f g m).symm
+  · rintro ⟨m, rfl⟩
+    refine ⟨⟨g m, mem_range_self m⟩, ?_⟩
+    rw [Embedding.comp_apply, freeAmalgamInlEmbedding_apply]
+    exact congrArg Sum.inl (freeAmalgamRoot_apply_self f g m)
 
 /-- Every edge of the free amalgam is an edge of the first factor or of the second factor, and
 both factors preserve their edges. -/

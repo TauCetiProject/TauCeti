@@ -91,17 +91,6 @@ theorem StrongAmalgamation.amalgamation (h : StrongAmalgamation K) : Amalgamatio
 
 variable {I : Type*} {F : I → Bundled.{w} L.Structure}
 
-/-- Postcomposition with an equivalence takes the image of a range. -/
-private theorem range_equiv_comp {X Y Z : Type*} [L.Structure X] [L.Structure Y]
-    [L.Structure Z] (e : Y ≃[L] Z) (a : X ↪[L] Y) :
-    range (e.toEmbedding.comp a) = e '' range a := by
-  ext z
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨a x, ⟨x, rfl⟩, by rw [Embedding.comp_apply, Language.Equiv.coe_toEmbedding]⟩
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    exact ⟨x, by rw [Embedding.comp_apply, Language.Equiv.coe_toEmbedding]⟩
-
 /-- Strong amalgamation of an isomorphism closure, read on the representatives. -/
 theorem strongAmalgamation_representativeClass_iff :
     StrongAmalgamation (representativeClass F) ↔
@@ -116,7 +105,17 @@ theorem strongAmalgamation_representativeClass_iff :
     obtain ⟨l, ⟨e⟩⟩ := mem_representativeClass_iff.mp hQ
     refine ⟨l, e.toEmbedding.comp a, e.toEmbedding.comp b, ?_, ?_⟩
     · rw [Embedding.comp_assoc, hab, ← Embedding.comp_assoc]
-    · rw [Embedding.comp_assoc, range_equiv_comp, range_equiv_comp, range_equiv_comp,
+    · rw [Embedding.comp_assoc]
+      have e1 : ⇑(e.toEmbedding.comp a) = ⇑e ∘ ⇑a :=
+        funext fun _ => (Embedding.comp_apply _ _ _).trans
+          (congrFun (Language.Equiv.coe_toEmbedding e) _)
+      have e2 : ⇑(e.toEmbedding.comp b) = ⇑e ∘ ⇑b :=
+        funext fun _ => (Embedding.comp_apply _ _ _).trans
+          (congrFun (Language.Equiv.coe_toEmbedding e) _)
+      have e3 : ⇑(e.toEmbedding.comp (a.comp f)) = ⇑e ∘ ⇑(a.comp f) :=
+        funext fun _ => (Embedding.comp_apply _ _ _).trans
+          (congrFun (Language.Equiv.coe_toEmbedding e) _)
+      rw [e1, e2, e3, Set.range_comp, Set.range_comp, Set.range_comp,
         ← image_inter e.injective, hinter]
   · intro M N P f g hM hN hP
     obtain ⟨i, ⟨eM⟩⟩ := mem_representativeClass_iff.mp hM
@@ -132,34 +131,22 @@ theorem strongAmalgamation_representativeClass_iff :
       have hx := DFunLike.congr_fun hcomp (eM x)
       simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
         Language.Equiv.symm_apply_apply] using hx
-    · have hsurj : ∀ {X Y Z : Type w} [L.Structure X] [L.Structure Y] [L.Structure Z]
-          (a : Y ↪[L] Z) (e : X ≃[L] Y), range (a.comp e.toEmbedding) = range a := by
-        intro X Y Z _ _ _ a e
-        ext z
-        constructor
-        · rintro ⟨x, rfl⟩
-          exact ⟨e x, by rw [Embedding.comp_apply, Language.Equiv.coe_toEmbedding]⟩
-        · rintro ⟨y, rfl⟩
-          exact ⟨e.symm y, by
-            rw [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
-              Language.Equiv.apply_symm_apply]⟩
-      have hbase : range ((a.comp eN.toEmbedding).comp f) =
+    · have hbase : range ((a.comp eN.toEmbedding).comp f) =
           range (a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding))) := by
         have heq : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
             ((a.comp eN.toEmbedding).comp f).comp eM.symm.toEmbedding := by
           simp only [Embedding.comp_assoc]
-        rw [heq, hsurj]
-      rw [hsurj, hsurj, hinter, ← hbase]
+        rw [heq]
+        exact (EquivLike.range_comp ⇑((a.comp eN.toEmbedding).comp f) eM.symm).symm
+      change range (⇑a ∘ ⇑eN) ∩ range (⇑b ∘ ⇑eP) = _
+      rw [EquivLike.range_comp, EquivLike.range_comp, hinter, ← hbase]
 
 namespace empty
 
 /-- In the empty language, a set with at most one element embeds into any nonempty set. -/
 private def embeddingToPoint {X Y : Type w} [Language.empty.Structure X]
-    [Language.empty.Structure Y] [Subsingleton X] (y : Y) : X ↪[Language.empty] Y where
-  toFun := fun _ => y
-  inj' := fun _ _ _ => Subsingleton.elim _ _
-  map_fun' := fun f => isEmptyElim f
-  map_rel' := fun r => isEmptyElim r
+    [Language.empty.Structure Y] [Subsingleton X] (y : Y) : X ↪[Language.empty] Y :=
+  StrongHomClass.toEmbedding (⟨fun _ => y, fun _ _ _ => Subsingleton.elim _ _⟩ : X ↪ Y)
 
 private theorem embeddingToPoint_apply {X Y : Type w} [Language.empty.Structure X]
     [Language.empty.Structure Y] [Subsingleton X] (y : Y) (x : X) :
@@ -191,11 +178,8 @@ theorem amalgamation_subsingleton :
       intro m
       exact Subsingleton.elim _ _
     · -- An empty set embeds into another empty set.
-      let e : P ↪[Language.empty] N :=
-        { toFun := fun x => (hp ⟨x⟩).elim
-          inj' := fun x => (hp ⟨x⟩).elim
-          map_fun' := fun f => isEmptyElim f
-          map_rel' := fun r => isEmptyElim r }
+      let : IsEmpty P := ⟨fun x => hp ⟨x⟩⟩
+      let e : P ↪[Language.empty] N := StrongHomClass.toEmbedding Function.Embedding.ofIsEmpty
       refine ⟨N, Embedding.refl _ _, e, hN0, ?_⟩
       apply Embedding.ext
       intro m
@@ -212,11 +196,7 @@ theorem not_strongAmalgamation_subsingleton :
   let : Language.empty.Structure U := Language.emptyStructure
   rw [strongAmalgamation_iff]
   intro h
-  let e : E ↪[Language.empty] U :=
-    { toFun := fun x => Empty.elim x.down
-      inj' := fun x => Empty.elim x.down
-      map_fun' := fun f => isEmptyElim f
-      map_rel' := fun r => isEmptyElim r }
+  let e : E ↪[Language.empty] U := StrongHomClass.toEmbedding Function.Embedding.ofIsEmpty
   obtain ⟨Q, a, b, hQ, _, hinter⟩ :=
     h (.of E) (.of U) (.of U) e e inferInstanceAs (Subsingleton E)
       inferInstanceAs (Subsingleton U) inferInstanceAs (Subsingleton U)

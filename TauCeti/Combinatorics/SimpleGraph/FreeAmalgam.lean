@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import TauCeti.Data.Set.Glue
 
 /-!
 # Free amalgams of graphs
@@ -49,19 +50,21 @@ variable {ι U : Type*} {W : ι → Type*} {S : ∀ i, Set (W i)} {E : SimpleGra
 /-- The map from the vertices of `G i` to those of the free amalgam: a vertex in `S i` goes to its
 image in `E` under `F i`, and the other vertices are kept. -/
 noncomputable def freeAmalgamGlue (i : ι) (w : W i) : U ⊕ Σ i, ↥(S i)ᶜ :=
-  open Classical in if h : w ∈ S i then .inl (F i ⟨w, h⟩) else .inr ⟨i, w, h⟩
+  (S i).glue (F i) (fun x : ↥(S i)ᶜ => (⟨i, x⟩ : Σ i, ↥(S i)ᶜ)) w
 
 theorem freeAmalgamGlue_of_mem {i : ι} {w : W i} (h : w ∈ S i) :
     freeAmalgamGlue F i w = .inl (F i ⟨w, h⟩) :=
-  dite_eq_left h
+  (S i).glue_of_mem _ _ h
 
 theorem freeAmalgamGlue_of_notMem {i : ι} {w : W i} (h : w ∉ S i) :
     freeAmalgamGlue F i w = .inr ⟨i, w, h⟩ :=
-  dite_eq_right h
+  (S i).glue_of_notMem _ _ h
 
 theorem freeAmalgamGlue_eq_inl_iff {i : ι} {w : W i} {u : U} :
     freeAmalgamGlue F i w = .inl u ↔ ∃ h : w ∈ S i, F i ⟨w, h⟩ = u := by
-  by_cases h : w ∈ S i <;> simp [freeAmalgamGlue, h]
+  by_cases h : w ∈ S i
+  · simp [freeAmalgamGlue_of_mem F h, h]
+  · simp [freeAmalgamGlue_of_notMem F h, h]
 
 theorem freeAmalgamGlue_eq_inr_iff {i : ι} {w : W i} {x : Σ i, ↥(S i)ᶜ} :
     freeAmalgamGlue F i w = .inr x ↔ (⟨i, w⟩ : Σ i, W i) = ⟨x.1, x.2⟩ := by
@@ -77,14 +80,15 @@ theorem freeAmalgamGlue_eq_inr_iff {i : ι} {w : W i} {x : Σ i, ↥(S i)ᶜ} :
     cases h
     exact freeAmalgamGlue_of_notMem F hx
 
-theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue F i) := by
-  intro v w h
-  by_cases hw : w ∈ S i
-  · rw [freeAmalgamGlue_of_mem F hw, freeAmalgamGlue_eq_inl_iff] at h
-    obtain ⟨hv, h⟩ := h
-    exact congrArg Subtype.val ((F i).injective h)
-  · rw [freeAmalgamGlue_of_notMem F hw, freeAmalgamGlue_eq_inr_iff] at h
-    exact sigma_mk_injective h
+theorem freeAmalgamGlue_injective (i : ι) : Function.Injective (freeAmalgamGlue F i) :=
+  (S i).glue_injective _ _ (F i).injective (fun _ _ h => eq_of_heq (Sigma.mk.inj_iff.mp h).2)
+
+/-- The first graph meets the image of another graph in the free amalgam exactly in the image of
+the part that is glued. -/
+theorem range_inl_inter_range_freeAmalgamGlue (i : ι) :
+    Set.range (Sum.inl : U → U ⊕ Σ i, ↥(S i)ᶜ) ∩ Set.range (freeAmalgamGlue F i) =
+      Set.range (fun x : S i => (Sum.inl (F i x) : U ⊕ Σ i, ↥(S i)ᶜ)) :=
+  (S i).range_inl_inter_range_glue _ _
 
 /-- The *free amalgam* of a graph `E` and graphs `G i` along embeddings `F i` in `E` of the parts
 of `G i` on `S i`: the union of `E` and the graphs `G i`, which are disjoint outside `E`. -/

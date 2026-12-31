@@ -7,7 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Graph.StrongAmalgamation
 public import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
-import TauCeti.ModelTheory.BackAndForth.Graph
+public import TauCeti.ModelTheory.BackAndForth.Graph
 
 /-!
 # Regression examples: strong amalgamation
@@ -30,14 +30,8 @@ def graphRoot :
     Fin 1 ↪[Language.graph] Fin 2 := by
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
-  exact
-    { toFun := fun _ => 0
-      inj' := fun _ _ _ => Subsingleton.elim _ _
-      map_fun' := fun f => isEmptyElim f
-      map_rel' := fun
-        | .adj, x => by
-          rw [SimpleGraph.relMap_adj, SimpleGraph.relMap_adj]
-          simp }
+  exact SimpleGraph.Embedding.toLanguageEmbedding
+    ⟨⟨fun _ => 0, fun _ _ _ => Subsingleton.elim _ _⟩, by simp⟩
 
 private theorem graphRoot_apply (x : Fin 1) :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
@@ -45,7 +39,7 @@ private theorem graphRoot_apply (x : Fin 1) :
     graphRoot x = 0 := by
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
-  rw [graphRoot]
+  rw [graphRoot, SimpleGraph.Embedding.toLanguageEmbedding_apply]
   rfl
 
 private theorem graphRoot_range :
