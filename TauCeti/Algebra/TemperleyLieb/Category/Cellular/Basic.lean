@@ -411,6 +411,29 @@ theorem gramMatrix_cellularBasis (k : Fin (n + 1)) (t u : HalfDiagram n k) :
     rwa [map_smul, Module.Basis.repr_self, Finsupp.smul_single_one, Finsupp.single_eq_same]
       at hrepr
 
+/-- The Gram entry of the cell with every strand propagating is one. -/
+@[simp]
+theorem gramMatrix_cellularBasis_last (δ : R) (s t : HalfDiagram n n) :
+    (cellularBasis R δ n).gramMatrix (Fin.last n) s t = 1 := by
+  rw [Subsingleton.elim s (HalfDiagram.id n), Subsingleton.elim t (HalfDiagram.id n),
+    gramMatrix_cellularBasis]
+  simp only [Fin.val_last, TLDiagram.mk_glue_id_comp_mk_id_glue_zero, HalfDiagram.through_glue,
+    ↓reduceIte, pow_zero]
+
+-- Keep this as a rewrite rule for concrete strand counts. For variable n, simp already
+-- combines Matrix.det_unique with gramMatrix_cellularBasis_last.
+/-- The Gram determinant of the all-through cell is one at every loop value. -/
+theorem det_gramMatrix_cellularBasis_last (δ : R) :
+    ((cellularBasis R δ n).gramMatrix (Fin.last n)).det = 1 := by
+  simp
+
+/-- A cell of the wrong parity has empty basis and determinant one. -/
+theorem det_gramMatrix_cellularBasis_of_odd (δ : R) {k : Fin (n + 1)} (h : Odd (n + k.val)) :
+    ((cellularBasis R δ n).gramMatrix k).det = 1 := by
+  have : IsEmpty (HalfDiagram n k) := Fintype.card_eq_zero_iff.mp
+    ((card_halfDiagram n k).trans (halfCount_eq_zero_of_odd h))
+  exact Matrix.det_isEmpty
+
 end TLAlg
 
 end TauCeti

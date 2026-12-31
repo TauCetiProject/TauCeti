@@ -10,7 +10,9 @@ public import Mathlib.Topology.ExtendFrom
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Monotone
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.Topology.Instances.ENNReal
+import TauCeti.Topology.Instances.ENNReal.Dense
 
 /-!
 # The positive part of a convex function on `(0, ∞)`, with values in `ℝ≥0∞`
@@ -85,7 +87,8 @@ theorem exists_tendsto_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ
 is continuous. -/
 theorem continuous_extendFrom_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ioi 0) φ) :
     Continuous (extendFrom (Ioo 0 ∞) fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) :=
-  continuous_extendFrom ENNReal.dense_Ioo_zero_top hφ.exists_tendsto_ofReal_comp_toReal
+  continuous_extendFrom (ENNReal.image_ofReal_Ioi_zero ▸ ENNReal.dense_image_ofReal_Ioi)
+    hφ.exists_tendsto_ofReal_comp_toReal
 
 /-- If `φ` is convex on `(0, ∞)`, then the extension by continuity of its positive part from
 `(0, ∞)` to `[0, ∞]` is convex. -/
@@ -101,7 +104,7 @@ theorem extendFrom_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Io
     (f := fun p : ℝ≥0∞ × ℝ≥0∞ ↦ F (a • p.1 + b • p.2))
     (g := fun p ↦ a • F p.1 + b • F p.2) (fun ⟨x, y⟩ ⟨hx, hy⟩ ↦ ?_)
     (by fun_prop) (by fun_prop) (x := (x, y))
-    (by simp [closure_prod_eq, ENNReal.dense_Ioo_zero_top.closure_eq])
+    (by simp [closure_prod_eq, closure_Ioo ENNReal.zero_ne_top])
   have hab' : (a : ℝ) + b = 1 := mod_cast hab
   lift x to ℝ≥0 using hx.2.ne
   lift y to ℝ≥0 using hy.2.ne

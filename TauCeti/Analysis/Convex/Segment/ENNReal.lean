@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.ENNReal.Action
 public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Basic.ENNReal.Action
+
 import Mathlib.Analysis.Convex.NNReal
 
 /-!
-# Segments in `ℝ≥0∞`
+# Segments in the extended nonnegative reals
 
-For weights in `ℝ≥0`, the segment between two finite points of `ℝ≥0∞` is an interval. This is false
-if the upper end is infinite: the segment from `0` to `∞` is `{0, ∞}`. So a function on `ℝ≥0∞` which
-is convex over `ℝ≥0` satisfies the usual inequalities between finite points, and its behaviour at
-`∞` has to be deduced from continuity.
+Convexity over `ℝ≥0` in `ℝ≥0∞` is order convexity as long as the right end point is finite: every
+point of `[x, y]` is then a convex combination of `x` and `y` (`ENNReal.Icc_subset_segment`). This
+is the way to use a convex function on `ℝ≥0∞` on an order interval. The end point has to be finite,
+since every convex combination of `x` and `∞` is `x` or `∞`.
 
-## Main results
+## Provenance
 
-* `ENNReal.segment_eq_Icc`: `segment ℝ≥0 x y = Icc x y` for `x ≤ y` and `y ≠ ∞`.
+`ENNReal.Icc_subset_segment` restates `ENNReal.exists_nnreal_smul_add_eq` of Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache
+2.0, Copyright (c) 2025 Gaëtan Serré: file `Statlib/ForMathlib/ENNReal.lean` by Gaëtan Serré. The
+proof is different.
 -/
 
 public section
@@ -29,12 +33,15 @@ open scoped ENNReal NNReal
 
 namespace ENNReal
 
-/-- In `ℝ≥0∞`, the segment between two finite points, for weights in `ℝ≥0`, is an interval. -/
-theorem segment_eq_Icc {x y : ℝ≥0∞} (hxy : x ≤ y) (hy : y ≠ ∞) : segment ℝ≥0 x y = Icc x y := by
+/-- An order interval of `ℝ≥0∞` with a finite right end point is contained in the segment between
+its end points, for convex combinations with weights in `ℝ≥0`. -/
+protected theorem Icc_subset_segment {x y : ℝ≥0∞} (hy : y ≠ ∞) : Icc x y ⊆ segment ℝ≥0 x y := by
+  rintro z ⟨hxz, hzy⟩
   lift y to ℝ≥0 using hy
-  lift x to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top hxy
-  rw [← image_coe_Icc, ← NNReal.segment_eq_Icc (mod_cast hxy), segment_eq_image₂,
-    segment_eq_image₂, image_image]
-  simp only [coe_add, coe_smul]
+  lift z to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top hzy
+  lift x to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top hxz
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ :=
+    NNReal.Icc_subset_segment ⟨coe_le_coe.1 hxz, coe_le_coe.1 hzy⟩
+  exact ⟨a, b, ha, hb, hab, by simp [ENNReal.smul_def]⟩
 
 end ENNReal

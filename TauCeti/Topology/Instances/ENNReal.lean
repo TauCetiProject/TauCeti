@@ -12,7 +12,6 @@ public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Algebra.Order.Field
-import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -71,9 +70,6 @@ finitely many `ℝ≥0∞`-valued families.
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
 * `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
   `(0, ∞)` if `φ` is.
-* `ENNReal.dense_Ioo_zero_top`: `(0, ∞)` is dense in `[0, ∞]`.
-* `ContinuousOn.le_of_forall_rat_mem_Ioo`: a bound for a continuous function at the rational points
-  of an open interval of `ℝ≥0∞` holds on the closed interval.
 * `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
   of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
   (respectively `liminf f`).
@@ -469,28 +465,6 @@ theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
   ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
     (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
     fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
-
-/-- The positive finite points are dense in `ℝ≥0∞`. -/
-theorem _root_.ENNReal.dense_Ioo_zero_top : Dense (Set.Ioo (0 : ℝ≥0∞) ∞) := by
-  simp [dense_iff_closure_eq, closure_Ioo ENNReal.zero_ne_top]
-
-/-- A bound for a continuous function at the rational points of an open interval of `ℝ≥0∞` is a
-bound on the closed interval. -/
-theorem _root_.ContinuousOn.le_of_forall_rat_mem_Ioo {α : Type*} [TopologicalSpace α] [Preorder α]
-    [ClosedIicTopology α] {f : ℝ≥0∞ → α} {a b x : ℝ≥0∞} {c : α}
-    (hf : ContinuousOn f (Set.Icc a b)) (hab : a < b) (hx : x ∈ Set.Icc a b)
-    (h : ∀ q : ℚ, ENNReal.ofReal q ∈ Set.Ioo a b → f (ENNReal.ofReal q) ≤ c) : f x ≤ c := by
-  have hD : Dense (Set.range fun q : ℚ ↦ ENNReal.ofReal q) :=
-    dense_of_exists_between fun _ _ hlt ↦ by
-      obtain ⟨q, -, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
-      exact ⟨_, ⟨q, rfl⟩, hq⟩
-  set s : Set ℝ≥0∞ := Set.Ioo a b ∩ Set.range fun q : ℚ ↦ ENNReal.ofReal q
-  have hs : Set.Ioo a b ⊆ closure s := hD.open_subset_closure_inter isOpen_Ioo
-  have hxs : x ∈ closure s := closure_minimal hs isClosed_closure (closure_Ioo hab.ne ▸ hx)
-  have hsub : s ⊆ Set.Icc a b := fun _ hy ↦ Set.Ioo_subset_Icc_self hy.1
-  refine closure_minimal ?_ isClosed_Iic (((hf x hx).mono hsub).mem_closure_image hxs)
-  rintro _ ⟨_, ⟨hq, q, rfl⟩, rfl⟩
-  exact h q hq
 
 /-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
 `limsup f l`. -/

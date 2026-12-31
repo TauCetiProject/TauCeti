@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
-public import TauCeti.InformationTheory.FDivergence.DivFunction.OfReal
+public import TauCeti.InformationTheory.DivFunction.OfReal
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -72,7 +72,7 @@ example : klExampleFun ∞ = ∞ :=
 
 /-- The only zero of the Kullback–Leibler function is `1`. -/
 theorem klExampleFun_eq_zero_iff {x : ℝ≥0∞} : klExampleFun x = 0 ↔ x = 1 := by
-  refine DivFunction.apply_eq_zero_iff (a := 0) (b := 2) one_pos one_lt_two ?_
+  refine DivFunction.apply_eq_zero_iff (Ioo_mem_nhds one_pos one_lt_two) ?_
   refine (strictConvexOn_klFun.subset (Ioo_subset_Ico_self.trans Ico_subset_Ici_self)
     (convex_Ioo 0 2)).congr fun x hx ↦ ?_
   exact (DivFunction.realFun_ofReal hx.1 (klFun_nonneg hx.1.le)).symm
