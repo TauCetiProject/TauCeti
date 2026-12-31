@@ -43,38 +43,6 @@ namespace TauCeti
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ} {B C : ℝ≥0}
 
-/-- A finite projection onto any selection of signed bands costs at most the product
-of the analysis and synthesis constants, independently of the number of bands. -/
-theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_dyadicLineBand_le
-    (h : FourierMultiplierBound (.ofReal p)
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
-    (hB : UMD.CubeBound ℂ X (.ofReal p) B) (hp : 1 < p)
-    (s : Finset (Bool × ℤ)) {a : ℝ → X} (ha : Integrable a)
-    (hap : MemLp (𝓕⁻ a) (ENNReal.ofReal p) volume) :
-    eLpNorm (∑ b ∈ s, 𝓕⁻ ((dyadicLineBand b).indicator a)) (.ofReal p) volume ≤
-      ((18 * C * B) ^ 2 : ℝ≥0) * eLpNorm (𝓕⁻ a) (.ofReal p) volume := by
-  let b : Fin s.card → Bool × ℤ := fun i ↦ s.equivFin.symm i
-  have hb : Injective b := Subtype.val_injective.comp s.equivFin.symm.injective
-  let g (i : Fin s.card) := (dyadicLineBand (b i)).indicator a
-  have hi (i) : Integrable (g i) := ha.indicator (isOpen_dyadicLineBand _).measurableSet
-  have hs (i) : ∀ᵐ ξ, ξ ∉ dyadicLineBand (b i) → g i ξ = 0 :=
-    .of_forall fun _ hξ ↦ indicator_of_notMem hξ _
-  have hm (i) : MemLp (𝓕⁻ (g i)) (.ofReal p) := by
-    have hproj := h.indicator_ordConnected_id (ENNReal.one_le_ofReal.mpr hp.le)
-      (ordConnected_dyadicLineBand (b i))
-    have he : (fun ξ ↦ ((dyadicLineBand (b i)).indicator
-        (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (a ξ)) = g i := by
-      funext ξ
-      by_cases hξ : ξ ∈ dyadicLineBand (b i) <;> simp [g, hξ]
-    exact he ▸ (hproj.memLp_and_eLpNorm_le ha hap).1
-  have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb hi hs hm
-  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb ha hap
-  have he : (∑ i, 𝓕⁻ (g i)) = ∑ j ∈ s, 𝓕⁻ ((dyadicLineBand j).indicator a) :=
-    (s.equivFin.symm.sum_comp (fun j : s ↦ 𝓕⁻ ((dyadicLineBand j.val).indicator a))).trans
-      (s.sum_coe_sort fun j ↦ 𝓕⁻ ((dyadicLineBand j).indicator a))
-  rw [← he, Finset.sum_fn, sq, ENNReal.coe_mul, mul_assoc]
-  exact hl.trans (mul_le_mul_right hu _)
-
 variable [Fact (1 ≤ ENNReal.ofReal p)]
 
 /-- **Homogeneous signed dyadic decomposition.** The band operators reconstruct every
@@ -102,12 +70,11 @@ theorem exists_dyadicLineBandProjectionFamily
     have ha := fourierInvLpDomain.integrable a
     have hap := fourierInvLpDomain.memLp a
     have hsum := h.eLpNorm_sum_fourierInv_dyadicLineBand_le hB hp s ha hap
-    rw [D.partialSum_apply, fourierInvLpDomain.toLp_def, Lp.norm_def, Lp.norm_def,
-      eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-        (eventuallyEq_sum fun i _ ↦ hD i a ha hap)), eLpNorm_congr_ae hap.coeFn_toLp]
-    simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_pow, NNReal.coe_mul,
-      NNReal.coe_ofNat] using ENNReal.toReal_mono
-        (ENNReal.mul_ne_top ENNReal.coe_ne_top hap.eLpNorm_lt_top.ne) hsum
+    have hcoe := Lp.coeFn_finsetSum s (fun i ↦ D.component i (hap.toLp _))
+    rw [D.partialSum_apply, fourierInvLpDomain.toLp_def]
+    simpa only [NNReal.coe_pow, NNReal.coe_mul, NNReal.coe_ofNat] using
+      Lp.norm_le_mul_norm_of_eLpNorm_le
+        (hcoe.trans (eventuallyEq_sum fun i _ ↦ hD i a ha hap)) hap.coeFn_toLp hsum
   exact ⟨D, hnorm, hD, hbound, D.unconditional_of_dense_of_bound hd hbound⟩
 
 /-- Each homogeneous signed band belongs to one inhomogeneous block. Both signs

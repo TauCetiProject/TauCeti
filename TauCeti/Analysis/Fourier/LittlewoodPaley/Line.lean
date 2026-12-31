@@ -117,8 +117,7 @@ theorem abs_mem_Ioo_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ} (h : ξ �
   · rwa [abs_of_pos (hpos.trans h.1)]
   · rwa [abs_of_neg (neg_pos.mp (hpos.trans h.1))]
 
-/-- Finitely many signed bands cover almost all of a compact set avoiding zero.
-Only dyadic endpoints can be missed. -/
+/-- Finitely many signed bands cover almost all of a compact set avoiding zero. -/
 theorem _root_.IsCompact.exists_finset_dyadicLineBand {K : Set ℝ} (hc : IsCompact K) (h0 : 0 ∉ K) :
     ∃ s : Finset (Bool × ℤ), ∀ᵐ ξ, ξ ∈ K → ∃ b ∈ s, ξ ∈ dyadicLineBand b := by
   rcases K.eq_empty_or_nonempty with rfl | hK
@@ -289,6 +288,38 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyad
   intro i j hij
   apply hb
   simpa [Prod.ext_iff] using hij
+
+/-- A finite projection onto any selection of signed bands costs at most the product
+of the analysis and synthesis constants, independently of the number of bands. -/
+theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_dyadicLineBand_le {p : ℝ}
+    (h : FourierMultiplierBound (.ofReal p)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hB : UMD.CubeBound ℂ X (.ofReal p) B) (hp : 1 < p)
+    (s : Finset (Bool × ℤ)) {a : ℝ → X} (ha : Integrable a)
+    (hap : MemLp (𝓕⁻ a) (ENNReal.ofReal p) volume) :
+    eLpNorm (∑ b ∈ s, 𝓕⁻ ((dyadicLineBand b).indicator a)) (.ofReal p) volume ≤
+      ((18 * C * B) ^ 2 : ℝ≥0) * eLpNorm (𝓕⁻ a) (.ofReal p) volume := by
+  let b : Fin s.card → Bool × ℤ := fun i ↦ s.equivFin.symm i
+  have hb : Injective b := Subtype.val_injective.comp s.equivFin.symm.injective
+  let g (i : Fin s.card) := (dyadicLineBand (b i)).indicator a
+  have hi (i) : Integrable (g i) := ha.indicator (isOpen_dyadicLineBand _).measurableSet
+  have hs (i) : ∀ᵐ ξ, ξ ∉ dyadicLineBand (b i) → g i ξ = 0 :=
+    .of_forall fun _ hξ ↦ indicator_of_notMem hξ _
+  have hm (i) : MemLp (𝓕⁻ (g i)) (.ofReal p) := by
+    have hproj := h.indicator_ordConnected_id (ENNReal.one_le_ofReal.mpr hp.le)
+      (ordConnected_dyadicLineBand (b i))
+    have he : (fun ξ ↦ ((dyadicLineBand (b i)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (a ξ)) = g i := by
+      funext ξ
+      by_cases hξ : ξ ∈ dyadicLineBand (b i) <;> simp [g, hξ]
+    exact he ▸ (hproj.memLp_and_eLpNorm_le ha hap).1
+  have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb hi hs hm
+  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb ha hap
+  have he : (∑ i, 𝓕⁻ (g i)) = ∑ j ∈ s, 𝓕⁻ ((dyadicLineBand j).indicator a) :=
+    (s.equivFin.symm.sum_comp (fun j : s ↦ 𝓕⁻ ((dyadicLineBand j.val).indicator a))).trans
+      (s.sum_coe_sort fun j ↦ 𝓕⁻ ((dyadicLineBand j).indicator a))
+  rw [← he, Finset.sum_fn, sq, ENNReal.coe_mul, mul_assoc]
+  exact hl.trans (mul_le_mul_right hu _)
 
 /-- **Sharp Littlewood–Paley inequality on the line.** For a UMD space and `1 < p < ∞`,
 a finite sum of inverse transforms of data supported in distinct signed dyadic bands and

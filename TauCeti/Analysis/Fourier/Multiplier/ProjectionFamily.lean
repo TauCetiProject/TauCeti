@@ -22,8 +22,8 @@ the algebraic projection identities needed for sharp frequency decompositions wi
 a uniform bound on the family or any particular geometry of its frequency sets.
 
 For almost disjoint bands the individual multiplier bounds give a projection family.
-If each compact frequency set avoiding zero is covered up to a null set by finitely many
-bands, finite sums of ranges are dense for `1 < p < ∞`.
+In a nonzero frequency space, finite sums of ranges are dense for `1 < p < ∞` if each
+compact set avoiding zero is covered up to a null set by finitely many bands.
 
 ## References
 
@@ -114,8 +114,9 @@ theorem exists_projectionFamily_of_fourierMultiplierBound_indicator (hp : p ≠ 
   refine (hT i a ha hap).trans (.of_forall (Real.fourierInv_congr_ae ?_))
   exact .of_forall fun ξ ↦ by by_cases hξ : ξ ∈ S i <;> simp [hξ]
 
-/-- A Fourier projection family has dense finite sums of ranges if every compact set
-away from zero is covered almost everywhere by finitely many of the almost disjoint bands. -/
+/-- For `1 < p < ∞` on a nonzero frequency space, a Fourier projection family has dense
+finite sums of ranges if every compact set away from zero is covered almost everywhere
+by finitely many of the almost disjoint bands. -/
 theorem ProjectionFamily.dense_finiteSumsOfRanges_of_fourier [Nontrivial V]
     (D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V))) (hp : 1 < p) (ht : p ≠ ∞)
     {S : ι → Set V} (hm : ∀ i, NullMeasurableSet (S i) volume)
@@ -147,36 +148,5 @@ theorem ProjectionFamily.dense_finiteSumsOfRanges_of_fourier [Nontrivial V]
   symm
   refine (Lp.coeFn_finsetSum _ _).trans ?_
   exact (eventuallyEq_sum fun i _ ↦ hD i a (integrable a) (memLp a)).trans hf.eventuallyEq
-
-/-- A frequency projection fixes the range of every projection onto a smaller band,
-even when the inclusion only holds almost everywhere. -/
-theorem _root_.ContinuousLinearMap.apply_apply_eq_of_fourier_indicator
-    (P Q : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
-    (ht : p ≠ ∞) {S T : Set V} (hT : NullMeasurableSet T volume) (hsub : T ≤ᵐ[volume] S)
-    (hP : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
-      (P (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ (S.indicator a))
-    (hQ : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
-      (Q (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ (T.indicator a))
-    (x : Lp X p (volume : Measure V)) :
-    P (Q x) = Q x := by
-  refine (denseRange_toLp (V := V) (X := X) ht).induction_on x
-    (isClosed_eq (P.continuous.comp Q.continuous) Q.continuous) fun a ↦ ?_
-  rw [toLp_def]
-  have happ (U : Set V) (f : V → X) :
-      (fun ξ ↦ (U.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (f ξ)) = U.indicator f := by
-    funext ξ
-    by_cases hξ : ξ ∈ U <;> simp [hξ]
-  have hcomp := P.comp_apply_of_fourier Q
-    (m := T.indicator fun _ ↦ ContinuousLinearMap.id ℂ X)
-    (n := S.indicator fun _ ↦ ContinuousLinearMap.id ℂ X)
-    (by simpa only [happ] using hQ) (by simpa only [happ] using hP)
-    a (integrable a) (memLp a) (by simpa only [happ] using (integrable a).indicator₀ hT)
-  simp only [happ] at hcomp
-  refine Lp.ext (hcomp.trans (.trans (.of_forall (Real.fourierInv_congr_ae ?_))
-    (hQ a (integrable a) (memLp a)).symm))
-  filter_upwards [hsub] with ξ hξ
-  by_cases ht : ξ ∈ T
-  · simp [ht, hξ ht]
-  · simp [ht]
 
 end TauCeti
