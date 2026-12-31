@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
