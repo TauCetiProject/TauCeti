@@ -151,8 +151,7 @@ private theorem IntegrableOn.posConvolution_and_ae_integrableOn
   constructor
   · refine hp.integral_prod_left.integrableOn.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hν] with x hx h
-    change ((Ioc 0 T).indicator f ⋆[L, ν.restrict s] (Ioc 0 T).indicator g) x = _
-    rw [← posConvolution_eq_convolution_indicator_Ioc f g L _ hx.2 h,
+    rw [← convolution_def, ← posConvolution_eq_convolution_indicator_Ioc f g L _ hx.2 h,
       posConvolution_of_pos _ _ _ _ hx.1, posConvolution_of_pos _ _ _ _ hx.1,
       intervalIntegral.integral_of_le hx.1.le, intervalIntegral.integral_of_le hx.1.le,
       Measure.restrict_comm measurableSet_Ioc]
