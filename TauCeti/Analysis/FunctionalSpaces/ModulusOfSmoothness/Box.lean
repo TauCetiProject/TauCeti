@@ -34,13 +34,12 @@ As for `TauCeti.intervalModulus`, the bounds use `ρ = min 1 p` and allow quasi-
 
 ## Main results
 
-* `boxModulus_one_rpow_min_le_sum` bounds the first isotropic modulus to the power `ρ`
+* `boxModulus_order_one_rpow_min_le_sum` bounds the first isotropic modulus to the power `ρ`
   by the sum of the corresponding powers along the axes.
-* `eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff` gives the resulting equivalence of
-  the isotropic and coordinate dyadic tests using first-order differences and weights
-  `2^(nσ)`. For `0 < σ < 1` these are the Besov tests of smoothness `σ`.
-* `boxModulus_of_div_le` shows that for `r ≠ 0` the modulus is constant from scale
-  `‖b - a‖ / r` onwards.
+* `eLpNorm_mul_boxModulus_order_one_lt_top_iff` compares the weighted isotropic and
+  coordinate tests using first-order differences at arbitrary scales. The dyadic scales
+  `(2^n)⁻¹` and weights `2^(nσ)` give the Besov tests of smoothness `0 < σ < 1`.
+* `boxModulus_of_div_le` shows that the modulus is constant from scale `‖b - a‖ / r` onwards.
 * `boxModulus_mul_rpow_min_le` gives `ω_r(f, m t)^ρ ≤ m^r ω_r(f, t)^ρ` for positive integers `m`.
 * `boxModulus_mul_le` gives `ω_r(f, c t) ≤ r^e (1 + c)^(r + e) ω_r(f, t)` for `r ≠ 0`
   and real `c ≥ 0`, where `e = (1/p - 1)₊` for `p > 0`.
@@ -195,9 +194,20 @@ theorem boxModulus_mono : Monotone (boxModulus p r a b s f) :=
   fun _ _ htu ↦ boxModulus_le_iff.mpr fun _ hh ↦
     eLpNorm_fwdDiff_iter_le_boxModulus hh.1 (hh.2.trans htu)
 
-/-- For positive order the modulus is constant once the scale reaches `‖b - a‖ / r`. -/
-theorem boxModulus_of_div_le (hr : r ≠ 0) (ht : ‖b - a‖ / r ≤ t) :
+/-- At order zero and scale `t ≥ 0` the modulus is the seminorm on the whole box. -/
+@[simp]
+theorem boxModulus_order_zero (ht : 0 ≤ t) :
+    boxModulus p 0 a b s f t = eLpNorm f p (volume.restrict (Icc a b)) := by
+  refine le_antisymm (boxModulus_le_iff.mpr fun _ _ ↦ by simp) ?_
+  simpa using eLpNorm_fwdDiff_iter_le_boxModulus (r := 0) (a := a) (b := b) (p := p)
+    (h := 0) (s := s) (f := f) (by simp) (by simpa using ht)
+
+/-- The modulus is constant once the scale reaches `‖b - a‖ / r`, which is zero at order zero. -/
+theorem boxModulus_of_div_le (ht : ‖b - a‖ / r ≤ t) :
     boxModulus p r a b s f t = boxModulus p r a b s f (‖b - a‖ / r) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [Nat.cast_zero, div_zero] at ht ⊢
+    rw [boxModulus_order_zero ht, boxModulus_order_zero le_rfl]
   refine le_antisymm (boxModulus_le_iff.mpr fun h hh ↦ ?_) (boxModulus_mono ht)
   rcases le_or_gt ‖h‖ (‖b - a‖ / r) with hle | hlt
   · exact eLpNorm_fwdDiff_iter_le_boxModulus hh.1 hle
@@ -225,14 +235,6 @@ theorem boxModulus_le_modulusOfSmoothness (t : ℝ) :
 theorem boxModulus_of_nonpos (hr : r ≠ 0) (ht : t ≤ 0) : boxModulus p r a b s f t = 0 :=
   le_bot_iff.mp ((boxModulus_le_modulusOfSmoothness t).trans_eq
     (Measure.modulusOfSmoothness_of_nonpos hr ht))
-
-/-- At order zero and scale `t ≥ 0` the modulus is the seminorm on the whole box. -/
-@[simp]
-theorem boxModulus_order_zero (ht : 0 ≤ t) :
-    boxModulus p 0 a b s f t = eLpNorm f p (volume.restrict (Icc a b)) := by
-  refine le_antisymm (boxModulus_le_iff.mpr fun _ _ ↦ by simp) ?_
-  simpa using eLpNorm_fwdDiff_iter_le_boxModulus (r := 0) (a := a) (b := b) (p := p)
-    (h := 0) (s := s) (f := f) (by simp) (by simpa using ht)
 
 /-- For `p < ∞`, `r ≠ 0` and `f ∈ Lᵖ[a,b]`, the modulus tends to zero with the scale. -/
 theorem tendsto_boxModulus_zero (hp : p ≠ ∞) (hr : r ≠ 0)
@@ -334,16 +336,19 @@ theorem add_indicator_mem_Icc_of_mem_boxDiffDomain (hx : x ∈ boxDiffDomain a b
   rw [he]
   exact Set.piecewise_mem_Icc' hx.2 hx.1
 
-private theorem eLpNorm_fwdDiff_indicator_rpow_min_le_sum (hp : p ≠ 0) (f : (ι → ℝ) → F)
-    (ht : ‖h‖ ≤ t) (u : Finset ι) :
-    eLpNorm (Δ_[(u : Set ι).indicator h] f) p (volume.restrict (boxDiffDomain a b h)) ^
-      (min 1 p).toReal ≤ ∑ i ∈ u, boxModulus p 1 a b {i} f t ^ (min 1 p).toReal := by
+-- At p = 0 use power one, since the seminorm still detects failure of a.e. measurability.
+private theorem eLpNorm_fwdDiff_indicator_rpow_le_sum {ρ : ℝ} (hρ : 0 < ρ)
+    (hadd : ∀ u v : (ι → ℝ) → F, ∀ μ : Measure (ι → ℝ),
+      eLpNorm (u + v) p μ ^ ρ ≤ eLpNorm u p μ ^ ρ + eLpNorm v p μ ^ ρ)
+    (f : (ι → ℝ) → F) (ht : ‖h‖ ≤ t) (u : Finset ι) :
+    eLpNorm (Δ_[(u : Set ι).indicator h] f) p (volume.restrict (boxDiffDomain a b h)) ^ ρ ≤
+      ∑ i ∈ u, boxModulus p 1 a b {i} f t ^ ρ := by
   classical
   induction u using Finset.induction_on with
   | empty =>
     have hz : Δ_[(0 : ι → ℝ)] f = 0 := by ext; simp [fwdDiff]
     simp only [Finset.coe_empty, indicator_empty', hz, eLpNorm_zero, Finset.sum_empty,
-      ENNReal.zero_rpow_of_pos (ENNReal.toReal_min_one_pos hp), le_refl]
+      ENNReal.zero_rpow_of_pos hρ, le_refl]
   | insert i u hi ih =>
     let v := (u : Set ι).indicator h
     let w := ({i} : Set ι).indicator h
@@ -360,8 +365,8 @@ private theorem eLpNorm_fwdDiff_indicator_rpow_min_le_sum (hp : p ≠ 0) (f : (�
       ext x
       simp [fwdDiff, add_assoc]
     rw [Finset.sum_insert hi, he, hsplit]
-    refine (eLpNorm_add_rpow_min_le _ _).trans (add_le_add ?_ ih)
-    apply ENNReal.rpow_le_rpow _ ENNReal.toReal_nonneg
+    refine (hadd _ _ _).trans (add_le_add ?_ ih)
+    apply ENNReal.rpow_le_rpow _ hρ.le
     refine ((measurePreserving_add_right volume v).eLpNorm_comp_restrict_le_of_mapsTo
       measurableSet_boxDiffDomain hm _ p).trans ?_
     have hw : ‖w‖ ≤ t := by
@@ -373,22 +378,21 @@ private theorem eLpNorm_fwdDiff_indicator_rpow_min_le_sum (hp : p ≠ 0) (f : (�
 /-- The first isotropic modulus to the power `ρ = min 1 p` is bounded by the sum of the
 corresponding powers of the coordinate moduli. Together with `boxModulus_mono_set`, this
 compares first-order differences in arbitrary directions with those along the axes. -/
-theorem boxModulus_one_rpow_min_le_sum (hp : p ≠ 0) (f : (ι → ℝ) → F) (t : ℝ) :
+theorem boxModulus_order_one_rpow_min_le_sum (hp : p ≠ 0) (f : (ι → ℝ) → F) (t : ℝ) :
     boxModulus p 1 a b univ f t ^ (min 1 p).toReal ≤
       ∑ i, boxModulus p 1 a b {i} f t ^ (min 1 p).toReal := by
   refine (boxModulus_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).mpr fun h hh ↦ ?_
   simpa only [one_smul, Function.iterate_one, Finset.coe_univ, indicator_univ] using
-    eLpNorm_fwdDiff_indicator_rpow_min_le_sum (a := a) (b := b) hp f hh.2 Finset.univ
+    eLpNorm_fwdDiff_indicator_rpow_le_sum (a := a) (b := b) (p := p)
+      (ENNReal.toReal_min_one_pos hp) (fun u v _ ↦ eLpNorm_add_rpow_min_le u v) f hh.2 Finset.univ
 
-/-- For any real `σ`, the dyadic test with weights `2^(nσ)` and first-order differences
-holds on a box exactly when it holds along each coordinate axis, including for `q = ∞`.
-For `0 < σ < 1` this is the usual Besov seminorm test of smoothness `σ`. -/
-theorem eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff (hp : p ≠ 0) (q : ℝ≥0∞)
-    (f : (ι → ℝ) → F) (σ : ℝ) :
-    eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * σ) *
-      boxModulus p 1 a b univ f ((2 ^ n)⁻¹)) q .count < ∞ ↔
-    ∀ i : ι, eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * σ) *
-      boxModulus p 1 a b {i} f ((2 ^ n)⁻¹)) q .count < ∞ := by
+/-- The weighted sequence of first isotropic moduli has finite `Lᵠ` seminorm for counting
+measure exactly when each coordinate sequence does, including for `q = ∞`. Taking
+`w n = 2^(nσ)` and `τ n = (2^n)⁻¹` gives the dyadic Besov test for `0 < σ < 1`. -/
+theorem eLpNorm_mul_boxModulus_order_one_lt_top_iff (q : ℝ≥0∞) (f : (ι → ℝ) → F)
+    (w : ℕ → ℝ≥0∞) (τ : ℕ → ℝ) :
+    eLpNorm (fun n ↦ w n * boxModulus p 1 a b univ f (τ n)) q .count < ∞ ↔
+    ∀ i : ι, eLpNorm (fun n ↦ w n * boxModulus p 1 a b {i} f (τ n)) q .count < ∞ := by
   constructor
   · intro h i
     refine lt_of_le_of_lt (eLpNorm_mono_eNorm .of_discrete fun n ↦ ?_) h
@@ -399,10 +403,18 @@ theorem eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff (hp : p ≠ 0) (q : ℝ�
   rcases eq_or_ne q 0 with rfl | hq
   · rw [eLpNorm_exponent_zero .of_discrete]
     exact ENNReal.zero_lt_top
-  let u (i : ι) (n : ℕ) := (2 : ℝ≥0∞) ^ ((n : ℝ) * σ) *
-    boxModulus p 1 a b {i} f ((2 ^ n)⁻¹)
+  let u (i : ι) (n : ℕ) := w n * boxModulus p 1 a b {i} f (τ n)
   have hu : MemLp (fun n ↦ ∑ i, u i n) q .count :=
     memLp_finsetSum (f := u) Finset.univ fun i _ ↦ (memLp_iff_eLpNorm_of_ne_zero hq).mpr (h i)
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine lt_of_le_of_lt (eLpNorm_mono_eNorm .of_discrete fun n ↦ ?_) hu.eLpNorm_lt_top
+    simp only [eNorm_eq_self, u, ← Finset.mul_sum]
+    refine mul_le_mul_right (boxModulus_le_iff.mpr fun h hh ↦ ?_) _
+    simpa only [one_smul, Function.iterate_one, Finset.coe_univ, indicator_univ,
+      ENNReal.rpow_one] using
+      eLpNorm_fwdDiff_indicator_rpow_le_sum (a := a) (b := b) (p := 0) zero_lt_one
+        (fun u v μ ↦ by simpa only [ENNReal.rpow_one, ENNReal.LpAddConst_zero, one_mul] using
+          eLpNorm_add_le' (f := u) (g := v) (μ := μ) 0) f hh.2 Finset.univ
   let ρ := (min 1 p).toReal
   have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
   have hρ1 : ρ ≤ 1 := by simpa using ENNReal.toReal_mono ENNReal.one_ne_top (min_le_left 1 p)
@@ -413,7 +425,7 @@ theorem eLpNorm_two_rpow_mul_boxModulus_one_lt_top_iff (hp : p ≠ 0) (q : ℝ�
   refine eLpNorm_mono_eNorm .of_discrete fun n ↦ ?_
   simp only [eNorm_eq_self]
   rw [← ENNReal.rpow_le_rpow_iff hρ, ENNReal.mul_rpow_of_nonneg _ _ hρ.le]
-  refine (mul_le_mul_right (boxModulus_one_rpow_min_le_sum hp f _) _).trans ?_
+  refine (mul_le_mul_right (boxModulus_order_one_rpow_min_le_sum hp f _) _).trans ?_
   rw [Finset.mul_sum]
   simpa only [Finset.card_univ, u, ENNReal.mul_rpow_of_nonneg _ _ hρ.le] using
     ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum Finset.univ (fun i ↦ u i n) hρ hρ1
