@@ -74,10 +74,11 @@ noncomputable def algEquivAtPrimeOfLiesOver (T U : Type*) [CommSemiring T] [Alge
     (q : Ideal R) [q.IsPrime] [IsLocalization.AtPrime T q]
     (P : Ideal S) [P.IsPrime] [P.LiesOver q] [IsLocalization.AtPrime U P] :
     T ≃ₐ[R] U :=
-  letI := M.isLocalization_atPrime_of_liesOver U q P
+  haveI := M.isLocalization_atPrime_of_liesOver U q P
   IsLocalization.algEquiv q.primeCompl T U
 
-include M in
+/-- `Submonoid.algEquivAtPrimeOfLiesOver` sends a fraction `x / y` of `T` to the fraction in `U` of
+the images of `x` and `y` in `S`. -/
 @[simp]
 theorem algEquivAtPrimeOfLiesOver_mk' (T U : Type*) [CommSemiring T] [Algebra R T]
     [CommSemiring U] [Algebra R U] [Algebra S U] [IsScalarTower R S U]
@@ -92,7 +93,8 @@ theorem algEquivAtPrimeOfLiesOver_mk' (T U : Type*) [CommSemiring T] [Algebra R 
     ← IsScalarTower.algebraMap_apply R S U, ← (M.algEquivAtPrimeOfLiesOver T U q P).commutes,
     ← map_mul, mk'_spec, AlgEquiv.commutes]
 
-include M in
+/-- The inverse of `Submonoid.algEquivAtPrimeOfLiesOver` sends the fraction in `U` of the images in
+`S` of `x` and `y` to the fraction `x / y` of `T`. -/
 @[simp]
 theorem algEquivAtPrimeOfLiesOver_symm_mk' (T U : Type*) [CommSemiring T] [Algebra R T]
     [CommSemiring U] [Algebra R U] [Algebra S U] [IsScalarTower R S U]

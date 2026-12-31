@@ -65,7 +65,8 @@ theorem congruenceIdeal_ne_bot_of_isReduced_genericFiber (K : Type*)
     rintro _ ⟨x, hx, rfl⟩ h
     exact nonZeroDivisors.ne_zero hx (by simpa [I, RingHom.mem_ker] using h)
   -- The generic prime above I has the same local ring.
-  obtain ⟨J, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime S B I hd
+  obtain ⟨J, _, -, ⟨e⟩⟩ :=
+    S.exists_algEquiv_localization_atPrime B (Localization.AtPrime I) I hd
   have : Ring.KrullDimLE 0 (Localization.AtPrime J) :=
     .of_isLocalization J J.mem_minimalPrimes_of_krullDimLE_zero _
   exact (φ.congruenceIdeal_ne_bot_iff_isField hfg).mpr
