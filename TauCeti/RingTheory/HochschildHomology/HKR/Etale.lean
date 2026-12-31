@@ -24,8 +24,8 @@ bijective for `B` exactly when `B ⊗[A] εₙ` is bijective, where `εₙ` is t
 
 * `TauCeti.hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology`: compatibility of
   `εₙ` with the base change map `B ⊗[A] HHₙ(A, A) → HHₙ(B, B)`.
-* `KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale`: `B ⊗[A] Ω[A⁄k] → Ω[B⁄k]` is
-  bijective for `B` weakly étale over `A`.
+* `TauCeti.hochschildCommHomologyBaseChange_tmul_homologyπ_hochschildCommAntisymmetrizedCycle`: the
+  values of the base change map on classes of antisymmetrized cycles.
 * `TauCeti.formsToHochschildCommHomology_bijective_iff_baseChange`: for `B` weakly étale over `A`,
   `εₙ` is bijective for `B` exactly when its base change from `A` is.
 * `TauCeti.formsToHochschildCommHomology_bijective_of_weaklyEtale`: the étale transfer of
@@ -86,8 +86,8 @@ variable [Algebra.WeaklyEtale A B]
 variable (k A B) in
 /-- For `B` weakly étale over `A`, the differentials of `B` over `k` are the base change of those of
 `A`. This is the base change of Hochschild homology in degree one, where `HH₁` is the module of
-differentials. -/
-theorem _root_.KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale :
+differentials. The proof through `HH₁` requires the three rings to lie in one universe. -/
+private theorem mapBaseChange_bijective_of_weaklyEtale :
     Bijective (KaehlerDifferential.mapBaseChange k A B) := by
   have h : ⇑(KaehlerDifferential.mapBaseChange k A B) = hochschildCommHomologyOneEquiv k B ∘
       hochschildCommHomologyBaseChange k A B 1 ∘
@@ -110,7 +110,7 @@ theorem formsToHochschildCommHomology_bijective_iff_baseChange :
     Bijective (formsToHochschildCommHomology k B n) ↔
       Bijective ((formsToHochschildCommHomology k A n).baseChange B) := by
   have hω := DeRham.isBaseChange_pullbackTowerLinear_of_bijective
-    (KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale k A B) n
+    (mapBaseChange_bijective_of_weaklyEtale k A B) n
   have h : formsToHochschildCommHomology k B n ∘ hω.equiv =
       hochschildCommHomologyBaseChange k A B n ∘
         (formsToHochschildCommHomology k A n).baseChange B := by
