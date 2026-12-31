@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
+import TauCeti.AlgebraicGeometry.Frobenius.Affine
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
@@ -124,7 +125,7 @@ end AlgebraicGeometry.Scheme
 
 namespace TauCeti.FiniteField
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open scoped CategoryTheory.MonObj
 
 /-- **The two Frobenius maps on points agree.** Under the identification of the `K`-points of a
@@ -135,24 +136,13 @@ theorem mapMulEquiv_frobeniusPoints {k : Type u} [Field k] [Fintype k] {p a : �
     {K : Type u} [CommRing K] [Algebra k K] (x : WithConv (H →ₐ[k] K)) :
     Spec.mapMulEquiv (frobeniusPoints k 1 x) =
       qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x := by
-  rcases subsingleton_or_nontrivial K with _ | _
-  · have : Subsingleton (WithConv (H →ₐ[k] K)) := WithConv.ofConv_injective.subsingleton
-    obtain ⟨y, hy⟩ := Spec.mapMulEquiv.surjective
-      (qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x)
-    rw [← hy, Subsingleton.elim y]
-  have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-  -- The scheme Frobenius of `Spec K` is `Spec.map` of the `q`-power map of `K`.
-  have hq : (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom = iterateFrobenius K p a := by
-    ext z
-    simp [iterateFrobenius_def, ← ha]
   have hF : (Spec.map (CommRingCat.ofHom
       (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom)).asOver (Spec (.of k)) =
         qPowerFrobeniusOver k a ha _ := by
-    apply Over.OverMorphism.ext
-    simp only [OverClass.asOverHom_left, hq, Spec_map_iterateFrobenius, qPowerFrobeniusOver_left,
-      qPowerFrobenius_eq_iterated]
-    -- `rfl`: the scheme underlying `(Spec K).asOver (Spec k)` is `Spec K`.
-    rfl
+    rw [pow_one]
+    -- The object `(Spec K).asOver (Spec k)` is `Over.mk (Spec.algebraMap k K)` by definition.
+    exact Over.OverMorphism.ext ((TauCeti.AlgebraicGeometry.specOverMap_left _).symm.trans
+      congr(($(qPowerFrobeniusOver_eq_specOverMap ha K)).left).symm)
   rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, hF]
 
 end TauCeti.FiniteField
