@@ -60,7 +60,7 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
-* `TauCeti.KaehlerDeRham.logarithmicForms_mul_mem`: the wedge product of a logarithmic `m`-form
+* `TauCeti.KaehlerDeRham.mul_mem_logarithmicForms`: the wedge product of a logarithmic `m`-form
   and a logarithmic `n`-form is a logarithmic `(m + n)`-form.
 * `TauCeti.KaehlerDeRham.mem_logarithmicForms_zero_iff`: `ν(0)` consists of the functions `a`
   with `a ^ p = a`.
@@ -401,7 +401,7 @@ theorem mem_logarithmicForms_zero_iff {ω : ExteriorAlgebra S Ω[S⁄R]} :
 
 /-- The product of a logarithmic `m`-form and a logarithmic `n`-form is a logarithmic
 `(m + n)`-form. -/
-theorem logarithmicForms_mul_mem {m n : ℕ} {ω₁ ω₂ : ExteriorAlgebra S Ω[S⁄R]}
+theorem mul_mem_logarithmicForms {m n : ℕ} {ω₁ ω₂ : ExteriorAlgebra S Ω[S⁄R]}
     (h₁ : ω₁ ∈ logarithmicForms p R S m) (h₂ : ω₂ ∈ logarithmicForms p R S n) :
     ω₁ * ω₂ ∈ logarithmicForms p R S (m + n) := by
   rcases h₁ with ⟨hd₁, hc₁, he₁⟩
