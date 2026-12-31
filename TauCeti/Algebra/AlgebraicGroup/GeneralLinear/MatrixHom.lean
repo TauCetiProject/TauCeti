@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Homomorphisms between general linear groups on invertible matrices
@@ -34,8 +33,6 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.comp_matrixHom_mulVec`: so is its action on vectors; in particular an
   equality `g • v = w` with `v` and `w` over `R` is preserved by homomorphisms of `R`-algebras
   (`TauCeti.GeneralLinear.matrixHom_map_mulVec_algebraMap_comp_eq`).
-* `TauCeti.GeneralLinear.matrixHom_inv_mul_mul_mulVec_eq_iff`: which conjugates of a matrix fix a
-  vector.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -140,17 +137,6 @@ theorem matrixHom_map_mulVec_algebraMap_comp_eq {B : Type*} [CommRing B] [Algebr
   have hf (u : Fin m → R) : f ∘ algebraMap R A ∘ u = algebraMap R B ∘ u :=
     funext fun i ↦ f.commutes (u i)
   rw [← hf, ← hf, ← comp_matrixHom_mulVec, h]
-
-/-- For the action of `GLₙ(A)` on `Aᵐ` through `matrixHom φ A`, the conjugate `h⁻¹ * g * h` fixes a
-vector `v` exactly when `g` fixes `h • v`. -/
-theorem matrixHom_inv_mul_mul_mulVec_eq_iff (g h : GL (Fin n) A) (v : Fin m → A) :
-    (matrixHom φ A (h⁻¹ * g * h) : Matrix (Fin m) (Fin m) A) *ᵥ v = v ↔
-      (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
-        (matrixHom φ A h : Matrix (Fin m) (Fin m) A) *ᵥ v =
-          (matrixHom φ A h : Matrix (Fin m) (Fin m) A) *ᵥ v := by
-  simp only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec]
-  exact ⟨fun H ↦ by rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ A h) (_ *ᵥ _), H],
-    fun H ↦ by rw [H, GeneralLinearGroup.inv_mulVec_mulVec]⟩
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/

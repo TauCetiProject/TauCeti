@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Stabilizer
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SiegelProperty
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -97,7 +96,11 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
           (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) =
             (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) := by
     rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe,
-      MonoidHom.coe_range, hG, GeneralLinear.matrixHom_inv_mul_mul_mulVec_eq_iff]
+      MonoidHom.coe_range, hG]
+    simpa only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec, Units.smul_def,
+      smul_eq_mulVec] using
+      inv_smul_eq_iff (g := matrixHom φ ℝ a) (a := matrixHom φ ℝ g • matrixHom φ ℝ a •
+        (algebraMap ℚ ℝ ∘ w)) (b := algebraMap ℚ ℝ ∘ w)
   obtain ⟨C, hC, h⟩ := exists_finite_forall_exists_map_mul_mem_smul_adelicDomain hu ht hw
     fun g hg ↦ by
       rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]

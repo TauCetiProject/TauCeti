@@ -305,7 +305,6 @@ theorem range_pointsToGL :
   exact exists_congr fun x ↦ by rw [pointsToGL_apply]
 
 /-- An invertible matrix is the matrix of a point of `SLₙ` exactly when its determinant is one. -/
-@[simp]
 theorem mem_range_pointsToGL_iff {g : GL (Fin n) A} :
     g ∈ (pointsToGL R n A).range ↔ Matrix.GeneralLinearGroup.det g = 1 := by
   rw [range_pointsToGL, MonoidHom.mem_ker]
