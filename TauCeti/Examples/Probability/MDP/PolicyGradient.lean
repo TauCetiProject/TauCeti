@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import TauCeti.Examples.Probability.MDP.Alternating
 public import TauCeti.Probability.MDP.PolicyGradient.GradientDomination
 public import TauCeti.Probability.MDP.PolicyGradient.Lojasiewicz
 import TauCeti.Probability.ProbabilityMassFunction.Finite
@@ -34,9 +35,10 @@ of gradient domination (`TauCeti.MDP.objective_sub_objective_le_fderiv`) and the
   `± σ(t) (1 - σ(t)) / (1 - γ)`. The two sides of the non-uniform Łojasiewicz inequality are
   `σ(t) (1 - σ(t)) / (1 - γ)` and `√2 σ(t) (1 - σ(t)) / (1 - γ)`; the factor
   `min_s π_θ(d s | s)` cannot be dropped, and the inequality fails without `μ ≥ 0` or `ρ ≥ 0`.
-* On the alternating two-state chain `alternating`, the visitation vector from the state `true` is
-  `(1 / (1 + γ), γ / (1 + γ))`, of total mass `1`. For `γ > 0` it charges a state that the point
-  mass at `true` does not, so no distribution mismatch coefficient exists.
+* On the alternating two-state chain `MDPAlternating.alternating`, the visitation vector from the
+  state `true` is `(1 / (1 + γ), γ / (1 + γ))` (`MDPAlternating.visitation_alternating`), of total
+  mass `1`. For `γ > 0` it charges a state that the point mass at `true` does not, so no
+  distribution mismatch coefficient exists.
 
 ## References
 
@@ -531,55 +533,14 @@ end Bandit
 
 /-! ### The alternating two-state chain -/
 
-/-- The **alternating chain**: two states and one action, which moves from either state to the
-other; every reward is `0`. -/
-def alternating : MDP Bool Unit where
-  trans s _ := PMF.pure (!s)
-  reward _ _ := 0
-  rewardBound := 0
-  abs_reward_le _ _ := by simp
-
-/-- The alternating chain moves from either state to the other. -/
-@[simp]
-theorem trans_alternating (s : Bool) (a : Unit) : alternating.trans s a = PMF.pure (!s) := (rfl)
-
-/-- Every reward of the alternating chain is `0`. -/
-@[simp]
-theorem reward_alternating (s : Bool) (a : Unit) : alternating.reward s a = 0 := (rfl)
-
-/-- The reward bound of the alternating chain is `0`. -/
-@[simp]
-theorem rewardBound_alternating : alternating.rewardBound = 0 := (rfl)
-
-/-- The constant table `1` on one action is a policy, the only one of the alternating chain. -/
-theorem isChannel_one : IsChannel (fun (_ : Bool) (_ : Unit) ↦ (1 : ℝ)) where
-  nonneg _ _ := zero_le_one
-  sum_eq_one _ := by simp
-
-/-- For every `γ < 1`, the visitation vector of the alternating chain from the state `true` is
-`(1 / (1 + γ), γ / (1 + γ))`: the chain spends the discounted fractions `1 - γ`, `γ (1 - γ)`,
-`γ² (1 - γ)`, ... of its time alternately at `true` and `false`. -/
-theorem visitation_alternating {γ : ℝ≥0} (hγ : γ < 1) :
-    alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) =
-      fun s ↦ if s then 1 / (1 + γ) else γ / (1 + γ) := by
-  have h1 : (1 : ℝ) + γ ≠ 0 := by positivity
-  -- The candidate `c` solves `c (1 - γ P^π) = (1 - γ) e_true`, and `1 - γ P^π` is invertible.
-  have hc : (fun s : Bool ↦ if s then 1 / (1 + (γ : ℝ)) else γ / (1 + γ)) ᵥ*
-      (1 - (γ : ℝ) • alternating.transMatrix (fun _ _ ↦ 1)) =
-        (1 - (γ : ℝ)) • Pi.single true 1 := by
-    ext s
-    cases s <;>
-      simp [vecMul, dotProduct, PMF.pure_apply, Matrix.one_apply] <;>
-      field_simp <;> ring
-  rw [visitation_def, ← smul_vecMul, ← hc, vecMul_vecMul,
-    Ring.mul_inverse_cancel _ (isUnit_one_sub_smul_transMatrix hγ isChannel_one), vecMul_one]
+open MDPAlternating
 
 /-- The visitation vector of the alternating chain from the state `true` has total mass `1`. -/
 example {γ : ℝ≥0} (hγ : γ < 1) :
     ∑ s, alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) s = 1 := by
   have h1 : (1 : ℝ) + γ ≠ 0 := by positivity
-  rw [visitation_alternating hγ, Fintype.sum_bool]
-  simp only [ite_true, Bool.false_eq_true, ite_false]
+  rw [visitation_alternating hγ.ne, Fintype.sum_bool]
+  simp only [ite_true, Bool.true_eq_false, ite_false]
   field_simp
 
 /-- No finite distribution mismatch coefficient exists when the comparison policy visits a state
@@ -591,9 +552,9 @@ example {γ : ℝ≥0} (hγ : γ < 1) (hγ0 : γ ≠ 0) (C : ℝ) :
   intro h
   have h0 : (0 : ℝ) < γ := by positivity
   have := h false
-  rw [visitation_alternating hγ] at this
-  simp only [Bool.false_eq_true, ite_false, ne_eq, not_false_eq_true, Pi.single_eq_of_ne,
-    mul_zero] at this
+  rw [visitation_alternating hγ.ne] at this
+  simp only [Bool.true_eq_false, Bool.false_eq_true, ite_false, ne_eq, not_false_eq_true,
+    Pi.single_eq_of_ne, mul_zero] at this
   exact (div_pos h0 (by positivity)).not_ge this
 
 end TauCeti.Examples.PolicyGradient

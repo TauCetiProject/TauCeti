@@ -16,7 +16,8 @@ A randomized stationary policy `π : S → PMF A` in a Markov decision process `
 controlled transitions into a Markov chain on the states: from `s`, draw an action from `π s` and
 then the next state from `M.trans s a`. Its transition kernel is `M.stationaryKernel π`, the
 `Kernel.ofPMF` of the binds `(π s).bind (M.trans s)`, with mass `∑ a, π s a * M.trans s a s'`
-at `s'`.
+at `s'`. If every action that `π` may play at `s` leads to the state `f s`, it is the
+deterministic kernel of `f` (`MDP.stationaryKernel_eq_deterministic`).
 
 Integrating a bounded function against this kernel averages its expected next values over the
 actions (`MDP.integral_stationaryKernel`), so the Bellman evaluation operator of `π` is the mean
@@ -77,6 +78,22 @@ theorem stationaryKernel_apply (π : S → PMF A) (s : S) :
 theorem stationaryKernel_ofDet (d : S → A) :
     M.stationaryKernel (ofDet d) = Kernel.ofPMF fun s ↦ M.trans s (d s) := by
   simp only [stationaryKernel_def, ofDet_apply, PMF.pure_bind]
+
+/-- If from every state `s` each action that `π` may play leads to the state `f s`, then the state
+kernel of `π` is the deterministic kernel of `f`. -/
+theorem stationaryKernel_eq_deterministic {π : S → PMF A} {f : S → S}
+    (h : ∀ s, ∀ a ∈ (π s).support, M.trans s a = PMF.pure (f s)) :
+    M.stationaryKernel π = Kernel.deterministic f .of_discrete := by
+  rw [stationaryKernel_def, ← Kernel.ofPMF_pure]
+  congr 1
+  funext s
+  rw [← PMF.bind_const (π s) (PMF.pure (f s))]
+  ext s'
+  rw [PMF.bind_apply, PMF.bind_apply]
+  refine tsum_congr fun a ↦ ?_
+  by_cases ha : a ∈ (π s).support
+  · rw [h s a ha]
+  · rw [(PMF.apply_eq_zero_iff _ _).2 ha, zero_mul, zero_mul]
 
 variable [Fintype A]
 
