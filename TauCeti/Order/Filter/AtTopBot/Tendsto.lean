@@ -13,8 +13,9 @@ public import Mathlib.Order.Filter.AtTopBot.Tendsto
 This file collects elementary convergence lemmas for `Filter.atTop` and `Filter.atBot`:
 
 * `Filter.Tendsto.eventually_forall_lt_of_bddAbove` (and dual `eventually_forall_gt_of_bddBelow`):
-  a function tending to `atTop` eventually exceeds every element of a set bounded above, the
-  uniform version of Mathlib's `Filter.Tendsto.eventually_gt_atTop`.
+  a function with values in a preorder without top element (dually, bottom element) that tends to
+  `atTop` eventually exceeds every element of a set bounded above, the uniform version of Mathlib's
+  `Filter.Tendsto.eventually_gt_atTop`.
 * `MonotoneOn.tendsto_atTop_of_tendsto_comp` (and dual `MonotoneOn.tendsto_atBot_of_tendsto_comp`):
   if `f` is monotone on a cofinal set `s` of a linear order, with values in a preorder without top
   element (dually, coinitial and without bottom element), `g` eventually takes values in `s` along
@@ -24,9 +25,10 @@ This file collects elementary convergence lemmas for `Filter.atTop` and `Filter.
   of `WithBot ι` for a join-semilattice), at a function tending to `+∞` (dually, `-∞`) eventually
   leaves it unchanged.
 * `MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove` (and dual
-  `MonotoneOn.tendsto_atBot_atBot_of_not_bddBelow`): a function that is monotone on a set belonging
-  to `atTop` and unbounded above there tends to `atTop`, the `MonotoneOn` form of Mathlib's
-  `Filter.tendsto_atTop_atTop_of_monotone'`.
+  `MonotoneOn.tendsto_atBot_atBot_of_not_bddBelow`): a function to a linear order that is
+  monotone on a set belonging to `atTop` and unbounded above there tends to `atTop` (dually, on a
+  set belonging to `atBot` and unbounded below there, to `atBot`), the `MonotoneOn` form of
+  Mathlib's `Filter.tendsto_atTop_atTop_of_monotone'`.
 -/
 
 public section
@@ -35,10 +37,11 @@ namespace Filter
 
 variable {α β : Type*} [Preorder β]
 
-/-- If `f` tends to `atTop` along `l`, then eventually along `l` the value of `f` exceeds every
-element of a set `s` bounded above. -/
-@[to_dual eventually_forall_gt_of_bddBelow /-- If `f` tends to `atBot` along `l`, then eventually
-along `l` the value of `f` lies below every element of a set `s` bounded below. -/]
+/-- If `f`, with values in a preorder without top element, tends to `atTop` along `l`, then
+eventually along `l` the value of `f` exceeds every element of a set `s` bounded above. -/
+@[to_dual eventually_forall_gt_of_bddBelow /-- If `f`, with values in a preorder without bottom
+element, tends to `atBot` along `l`, then eventually along `l` the value of `f` lies below every
+element of a set `s` bounded below. -/]
 theorem Tendsto.eventually_forall_lt_of_bddAbove [NoTopOrder β] {f : α → β} {l : Filter α}
     (hf : Tendsto f l atTop) {s : Set β} (hs : BddAbove s) : ∀ᶠ x in l, ∀ y ∈ s, y < f x := by
   obtain ⟨b, hb⟩ := hs
@@ -78,11 +81,10 @@ theorem Tendsto.eventually_inf_coe_eq {ι : Type*} [SemilatticeInf ι] {f : α �
 end Filter
 
 open Filter in
-/-- If `f` is monotone on a set `s` belonging to `atTop`, and the values of `f` on `s` are not
-bounded above, then `f` tends to `atTop` along `atTop`. -/
-@[to_dual /-- If `f` is monotone on a set `s` belonging to
-`atBot`, and the values of `f` on `s` are not bounded below, then `f` tends to `atBot` along
-`atBot`. -/]
+/-- If `f`, with values in a linear order, is monotone on a set `s` belonging to `atTop`, and the
+values of `f` on `s` are not bounded above, then `f` tends to `atTop` along `atTop`. -/
+@[to_dual /-- If `f`, with values in a linear order, is monotone on a set `s` belonging to `atBot`,
+and the values of `f` on `s` are not bounded below, then `f` tends to `atBot` along `atBot`. -/]
 theorem MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove {α β : Type*} [Preorder α] [LinearOrder β]
     {f : α → β} {s : Set α} (hf : MonotoneOn f s) (hs : s ∈ atTop) (h : ¬BddAbove (f '' s)) :
     Tendsto f atTop atTop := by

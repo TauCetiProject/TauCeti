@@ -42,7 +42,7 @@ condition.
 * `TauCeti.exists_abs_sum_sdiff_primesLE_sq_inv_sub_log_two_le`: the reciprocal prime sum over a
   squaring block `(n, n ^ 2]` is `log 2 + O(1 / log n)`.
 * `Filter.Tendsto.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div`: the reciprocal prime sums over
-  the blocks `(B k, B (k + 1)]` tend to zero.
+  blocks `(A i, B i]` with `log (B i) / log (A i) → 1` along a filter tend to zero.
 * `Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div`: ordered sums of `f` with
   `‖f p‖ ≤ C / p` converge along `B` exactly when they converge.
 * `Filter.Tendsto.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div`: the same for ordered products
@@ -61,34 +61,31 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {B : ℕ → ℕ}
-
-/-- **Reciprocal prime sums over slowly growing blocks.** If `log B (k + 1) / log B k → 1`, then the
-sums of `1 / p` over the primes `B k < p ≤ B (k + 1)` tend to zero. The cutoffs `B k` need not tend
-to infinity: they do so along the nonempty blocks. -/
+/-- **Reciprocal prime sums over slowly growing blocks.** If `log (B i) / log (A i) → 1` along `l`,
+then the sums of `1 / p` over the primes `A i < p ≤ B i` tend to zero. The endpoints `A i` need not
+tend to infinity: they do so along the nonempty blocks. -/
 theorem _root_.Filter.Tendsto.tendsto_sum_sdiff_primesLE_inv_of_tendsto_log_div
-    (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1)) :
-    Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B (k + 1)) \ Nat.primesLE (B k), (p : ℝ)⁻¹) atTop
-      (𝓝 0) := by
+    {ι : Type*} {l : Filter ι} {A B : ι → ℕ}
+    (hlog : Tendsto (fun i ↦ Real.log (B i) / Real.log (A i)) l (𝓝 1)) :
+    Tendsto (fun i ↦ ∑ p ∈ Nat.primesLE (B i) \ Nat.primesLE (A i), (p : ℝ)⁻¹) l (𝓝 0) := by
   obtain ⟨C, hC⟩ := exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le
-  have hB := hlog.tendsto_atTop_inf_principal_lt_of_tendsto_log_div
-  have hlogB := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hB)
-  have hupper : Tendsto (fun k ↦ |Real.log (Real.log (B (k + 1)) / Real.log (B k))| +
-      C / Real.log (B k)) (atTop ⊓ 𝓟 {k | B k < B (k + 1)}) (𝓝 0) := by
+  have hA := hlog.tendsto_atTop_inf_principal_lt_of_tendsto_log_div
+  have hlogA := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hA)
+  have hupper : Tendsto (fun i ↦ |Real.log (Real.log (B i) / Real.log (A i))| +
+      C / Real.log (A i)) (l ⊓ 𝓟 {i | A i < B i}) (𝓝 0) := by
     simpa using (((Real.continuousAt_log one_ne_zero).tendsto.comp
-      (hlog.mono_left inf_le_left)).abs).add (tendsto_const_nhds.div_atTop hlogB)
-  have hsum : Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B (k + 1)) \ Nat.primesLE (B k), (p : ℝ)⁻¹)
-      (atTop ⊓ 𝓟 {k | B k < B (k + 1)}) (𝓝 0) := by
+      (hlog.mono_left inf_le_left)).abs).add (tendsto_const_nhds.div_atTop hlogA)
+  have hsum : Tendsto (fun i ↦ ∑ p ∈ Nat.primesLE (B i) \ Nat.primesLE (A i), (p : ℝ)⁻¹)
+      (l ⊓ 𝓟 {i | A i < B i}) (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
-      (.of_forall fun k ↦ sum_nonneg fun p _ ↦ by positivity) ?_
-    filter_upwards [hB.eventually_ge_atTop 2, mem_inf_of_right (mem_principal_self _)] with k hk hlt
-    have h := (abs_le.mp (hC (B k) (B (k + 1)) (by exact_mod_cast hk)
-      (by exact_mod_cast hlt.le))).2
+      (.of_forall fun i ↦ sum_nonneg fun p _ ↦ by positivity) ?_
+    filter_upwards [hA.eventually_ge_atTop 2, mem_inf_of_right (mem_principal_self _)] with i hi hlt
+    have h := (abs_le.mp (hC (A i) (B i) (by exact_mod_cast hi) (by exact_mod_cast hlt.le))).2
     simp only [Nat.floor_natCast] at h
-    linarith [le_abs_self (Real.log (Real.log (B (k + 1)) / Real.log (B k)))]
+    linarith [le_abs_self (Real.log (Real.log (B i) / Real.log (A i)))]
   -- The other blocks are empty.
-  refine (tendsto_inf_principal_nhds_iff_of_forall_eq fun k hk ↦ ?_).mp hsum
-  rw [sdiff_eq_empty_iff_subset.mpr (Nat.primesLE_mono (not_lt.mp hk)), sum_empty]
+  refine (tendsto_inf_principal_nhds_iff_of_forall_eq fun i hi ↦ ?_).mp hsum
+  rw [sdiff_eq_empty_iff_subset.mpr (Nat.primesLE_mono (not_lt.mp hi)), sum_empty]
 
 /-- **Reciprocal prime sums over squaring blocks.** There is an absolute constant `C` such that
 for every natural number `n ≥ 2`, `|∑_{n < p ≤ n ^ 2} p⁻¹ - log 2| ≤ C / log n`. So along cutoffs
@@ -104,6 +101,8 @@ theorem exists_abs_sum_sdiff_primesLE_sq_inv_sub_log_two_le :
   have h := hC n ((n ^ 2 : ℕ) : ℝ) hn2 (by push_cast; nlinarith)
   simp only [Nat.floor_natCast] at h
   simpa [Real.log_pow, mul_div_cancel_right₀ _ hlog] using h
+
+variable {B : ℕ → ℕ}
 
 /-- If the cutoffs `B k` are unbounded and `log B (k + 1) / log B k → 1`, then there are indices
 `κ n` tending to infinity with `B (κ n) ≤ n` for large `n`, for which the reciprocal prime sum over

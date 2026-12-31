@@ -29,8 +29,9 @@ This file collects utilities for `Filter.atTop`:
   `Filter.extraction_forall_of_eventually`, which meets the requirements along a subsequence
   instead.
 - **Diagonal and finite extractions:** if every extraction admits, for each `j : ℕ`, a further
-  extraction with property `P j`, then `TauCeti.extraction_forall` gives a single extraction
-  eventually contained in an extraction with each property `P j`, transferring properties via
+  extraction with property `P j`, then `TauCeti.extraction_forall` gives a single extraction that,
+  for each `j`, is eventually contained in some extraction with property `P j`, which may depend on
+  `j`. Properties are transferred via
   `TauCeti.exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le` and
   `TauCeti.eventually_of_eq_apply_of_le`. When `P j` are countably many properties of filters on
   `ℕ` stable under refinement and every extraction admits, for each `j`, a further extraction with

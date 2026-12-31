@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Stopping
+import Mathlib.Order.Int.ConditionallyCompleteOrder
+import Mathlib.Order.SuccPred.Int
 import TauCeti.MeasureTheory.Function.LpSeminorm.GeometricTail
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.HittingTime.Basic
@@ -90,7 +92,7 @@ time. -/
 private theorem isStoppingTime_firstCrossing (hf : StronglyAdapted F f) (k : ℤ) (t : ℝ≥0∞) :
     IsStoppingTime F
       (fun ω ↦ Function.hittingAfter (fun n ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k) :=
-  isStoppingTime_hittingAfter_int fun n hn ↦
+  isStoppingTime_hittingAfter_of_measurableSet fun n hn ↦
     measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
 
 /-- Where the running oscillation after `k` exceeds `t`, the first time after `k` at which the
@@ -110,7 +112,7 @@ when the oscillation exceeds `t` at `j ≥ k` and at no time in `[k, j)`. -/
 private theorem firstCrossing_eq_iff {k j : ℤ} {t : ℝ≥0∞} {ω : Ω} :
     Function.hittingAfter (fun n ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k = j ↔
       k ≤ j ∧ t < ‖f j ω - f (k - 1) ω‖ₑ ∧ ∀ i ∈ Ico k j, ¬t < ‖f i ω - f (k - 1) ω‖ₑ :=
-  hittingAfter_eq_iff_int (u := fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ)
+  Function.hittingAfter_eq_iff
 
 /-- A stopped oscillation bound controls the running oscillation itself: test it with the first
 time the oscillation exceeds `a`. -/

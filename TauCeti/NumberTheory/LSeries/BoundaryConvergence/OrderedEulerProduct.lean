@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.NumberTheory.PrimeCounting
+import TauCeti.Analysis.Normed.Field.ProdOneSubMul
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.NumberTheory.Mertens.CofinalCutoff
 import TauCeti.NumberTheory.PrimeCounting
@@ -170,24 +171,14 @@ theorem _root_.Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (B k), (1 - c p / p)⁻¹) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, (1 - c p / p)⁻¹) atTop (𝓝 L) := by
   refine hB.tendsto_prod_primesLE_comp_iff_of_tendsto_log_div hlog (C := 2) fun p hp ↦ ?_
-  -- With `w = c p / p` of norm at most `1 / 2`, `(1 - w)⁻¹ - 1 = w / (1 - w)` has norm at most
-  -- `2 ‖w‖ ≤ 2 / p`.
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
   have hw : ‖c p / p‖ ≤ 1 / p := by
     rw [norm_div, Complex.norm_natCast]
     gcongr
     exact hc p hp
   have hw2 : ‖c p / p‖ ≤ 1 / 2 := hw.trans (by gcongr)
-  have hne : 1 - c p / p ≠ 0 := Complex.one_sub_div_natCast_ne_zero hp.one_lt (hc p hp)
-  have hnorm : 1 / 2 ≤ ‖1 - c p / p‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (c p / p)
-    rw [norm_one] at this
-    linarith
-  have hid : (1 - c p / p)⁻¹ - 1 = c p / p / (1 - c p / p) := by
-    field_simp
-    ring
-  rw [hid, norm_div]
-  calc ‖c p / p‖ / ‖1 - c p / p‖ ≤ (1 / p) / (1 / 2) := by gcongr
+  calc ‖(1 - c p / p)⁻¹ - 1‖ ≤ 2 * ‖c p / p‖ := norm_inv_one_sub_sub_one_le hw2
+    _ ≤ 2 * (1 / p) := by gcongr
     _ = 2 / p := by ring
 
 end Cutoff

@@ -28,9 +28,10 @@ steps are eventually bounded by one successor takes every sufficiently large val
 
 public section
 
-/-- If `f : ι → α` starts at or below `y` at `a`, increases by at most one successor at each step
-between `a` and `b` (`a ≤ b`), and does not take the value `y` on `[a, b]`, then it is still
-strictly below `y` at `b`. No restriction is imposed on downward jumps. -/
+/-- Let `f : ι → α` be a function from a succ-archimedean partially ordered successor order to a
+partially ordered successor order. If `f` starts at or below `y` at `a`, increases by at most one
+successor at each step between `a` and `b` (`a ≤ b`), and does not take the value `y` on `[a, b]`,
+then it is still strictly below `y` at `b`. No restriction is imposed on downward jumps. -/
 theorem LE.le.lt_of_le_succ_of_forall_ne {ι α : Type*} [PartialOrder ι] [SuccOrder ι]
     [IsSuccArchimedean ι] [PartialOrder α] [SuccOrder α] {f : ι → α} {a b : ι} {y : α}
     (hab : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → f (Order.succ i) ≤ Order.succ (f i))
@@ -46,9 +47,10 @@ theorem LE.le.lt_of_le_succ_of_forall_ne {ι α : Type*} [PartialOrder ι] [Succ
     · exact ((hstep j haj hlt).trans (Order.succ_le_of_lt hjy)).lt_of_ne
         (hne _ ⟨haj.trans hj, le_rfl⟩)
 
-/-- **Discrete intermediate value theorem.** If `f : ι → α` increases by at most one successor at
-each step between `a` and `b` (`a ≤ b`), then it attains every value `y` with `f a ≤ y ≤ f b` at
-an index in `[a, b]`. No restriction is imposed on downward jumps. -/
+/-- **Discrete intermediate value theorem.** Let `f : ι → α` be a function from a succ-archimedean
+partially ordered successor order to a partially ordered successor order. If `f` increases by at
+most one successor at each step between `a` and `b` (`a ≤ b`), then it attains every value `y` with
+`f a ≤ y ≤ f b` at an index in `[a, b]`. No restriction is imposed on downward jumps. -/
 theorem LE.le.exists_mem_Icc_eq_of_le_succ {ι α : Type*} [PartialOrder ι] [SuccOrder ι]
     [IsSuccArchimedean ι] [PartialOrder α] [SuccOrder α] {f : ι → α} {a b : ι} {y : α}
     (hab : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → f (Order.succ i) ≤ Order.succ (f i))
