@@ -26,17 +26,17 @@ open Finset
 
 namespace TotalAddMonoidAlgebra
 
-variable {R P N : Type*} [Semiring R] [AddCommMonoid N] [Module R N]
+variable {R P N : Type*} [Semiring R] [AddCommMonoid N]
 
 section Add
 
 variable [Add P] [HasAntidiagonal P]
 
-/-- The coefficient family of a scalar series times a module-valued series. -/
-def convolution (x : R⟦P⟧) (f : P → N) (p : P) : N :=
+/-- Convolution of a scalar series with a coefficient family under a scalar action. -/
+def convolution [SMul R N] (x : R⟦P⟧) (f : P → N) (p : P) : N :=
   ∑ a ∈ antidiagonal p, x.coeff a.1 • f a.2
 
-theorem convolution_apply (x : R⟦P⟧) (f : P → N) (p : P) :
+theorem convolution_apply [SMul R N] (x : R⟦P⟧) (f : P → N) (p : P) :
     convolution x f p = ∑ a ∈ antidiagonal p, x.coeff a.1 • f a.2 := (rfl)
 
 /-- With scalar coefficients, the action is multiplication of series. -/
@@ -46,25 +46,26 @@ theorem convolution_coeff (x y : R⟦P⟧) : convolution x y.coeff = (x * y).coe
   simp [convolution_apply, coeff_mul]
 
 @[simp]
-theorem zero_convolution (f : P → N) : convolution (0 : R⟦P⟧) f = 0 := by
+theorem zero_convolution [SMulWithZero R N] (f : P → N) : convolution (0 : R⟦P⟧) f = 0 := by
   ext; simp [convolution_apply]
 
 @[simp]
-theorem convolution_zero (x : R⟦P⟧) : convolution x (0 : P → N) = 0 := by
+theorem convolution_zero [SMulZeroClass R N] (x : R⟦P⟧) : convolution x (0 : P → N) = 0 := by
   ext; simp [convolution_apply]
 
-theorem add_convolution (x y : R⟦P⟧) (f : P → N) :
+theorem add_convolution [Module R N] (x y : R⟦P⟧) (f : P → N) :
     convolution (x + y) f = convolution x f + convolution y f := by
   ext; simp [convolution_apply, add_smul, sum_add_distrib]
 
-theorem convolution_add (x : R⟦P⟧) (f g : P → N) :
+theorem convolution_add [DistribSMul R N] (x : R⟦P⟧) (f g : P → N) :
     convolution x (f + g) = convolution x f + convolution x g := by
   ext; simp [convolution_apply, smul_add, sum_add_distrib]
 
 end Add
 
 /-- Associativity with a module-valued last factor. -/
-theorem mul_convolution [AddSemigroup P] [HasAntidiagonal P] (x y : R⟦P⟧) (f : P → N) :
+theorem mul_convolution [Module R N] [AddSemigroup P] [HasAntidiagonal P]
+    (x y : R⟦P⟧) (f : P → N) :
     convolution (x * y) f = convolution x (convolution y f) := by
   -- Adapted from Mathlib's TotalMonoidAlgebra.nonUnitalSemiring
   -- (Algebra/TotalMonoidAlgebra/Defs.lean, 3b556f815b813d7d43e156c4ffc2c07abb413ce0).
@@ -77,8 +78,8 @@ theorem mul_convolution [AddSemigroup P] [HasAntidiagonal P] (x y : R⟦P⟧) (f
 
 /-- A series concentrated in degree zero acts coefficientwise. -/
 @[simp]
-theorem single_zero_convolution [AddZeroClass P] [HasAntidiagonal P] [DecidableEq P]
-    (r : R) (f : P → N) : convolution (single 0 r) f = r • f := by
+theorem single_zero_convolution [SMulWithZero R N] [AddZeroClass P] [HasAntidiagonal P]
+    [DecidableEq P] (r : R) (f : P → N) : convolution (single 0 r) f = r • f := by
   funext p
   rw [convolution_apply, sum_eq_single_of_mem (0, p) (by simp)]
   · simp
@@ -89,11 +90,11 @@ theorem single_zero_convolution [AddZeroClass P] [HasAntidiagonal P] [DecidableE
     simp [ha]
 
 @[simp]
-theorem one_convolution [AddZeroClass P] [HasAntidiagonal P] [DecidableEq P]
-    (f : P → N) : convolution (1 : R⟦P⟧) f = f := by
+theorem one_convolution [MulActionWithZero R N] [AddZeroClass P] [HasAntidiagonal P]
+    [DecidableEq P] (f : P → N) : convolution (1 : R⟦P⟧) f = f := by
   simp [one_def]
 
-variable [AddMonoid P] [HasAntidiagonal P] [DecidableEq P]
+variable [Module R N] [AddMonoid P] [HasAntidiagonal P] [DecidableEq P]
 
 variable (R P N) in
 /-- The module of formal series with coefficients in `N`. Use

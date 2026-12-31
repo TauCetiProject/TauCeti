@@ -8,15 +8,17 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.Algebra.TotalMonoidAlgebra.NovikovSeries
 public import TauCeti.Algebra.TotalMonoidAlgebra.Twist.Basic
-public import TauCeti.RingTheory.NovikovSeries.BaseChange
+public import TauCeti.RingTheory.NovikovSeries.Equiv
 
 /-!
 # Character twists on finite sums and Novikov series
 
-The twist of a formal series restricts to the usual character twist on the monoid algebra.
-For a period with finite sublevel sets, the same coordinate change on Novikov series
-factors into a character twist and a pushforward. The phase must be transported to the
-target exponents if it is applied after the pushforward.
+With the coefficient and exponent maps fixed to the identity, a pure phase change on
+formal series restricts to the usual character twist on the monoid algebra.
+For a period with finite sublevel sets, the general semilinear twist on Novikov series
+factors into a pushforward followed by a character twist. The character is transported
+to the target exponents by the inverse equivalence. With trivial phase this gives
+`NovikovSeries.mapRingHom`, or `NovikovSeries.domCongr` for pure reindexing.
 -/
 
 public section
@@ -25,12 +27,13 @@ open Finset TauCeti
 
 namespace TotalAddMonoidAlgebra
 
-variable {R S P Q N : Type*} [CommSemiring R] [CommSemiring S]
+variable {R S P Q : Type*} [CommSemiring R] [CommSemiring S]
   [AddMonoid P] [HasAntidiagonal P] [DecidableEq P]
   [AddMonoid Q] [HasAntidiagonal Q] [DecidableEq Q]
 
 /-- On finitely supported series a pure phase change is the character twist of the
 additive monoid algebra. -/
+@[simp]
 theorem twistAlgEquiv_ofAddMonoidAlgebraRingHom (φ : Multiplicative P →* Rˣ)
     (x : AddMonoidAlgebra R P) :
     twistAlgEquiv (.refl P) φ (ofAddMonoidAlgebraRingHom x) =
@@ -46,9 +49,11 @@ theorem toNovikovSeries_twistAlgEquiv_refl (φ : Multiplicative P →* Rˣ) (x :
       NovikovSeries.twist ((Units.coeHom R).comp φ) (toNovikovSeries R hℓ x) := by
   ext; simp
 
+variable {L : Q →+ ℝ} (hL : ∀ c : ℝ, {q | L q ≤ c}.Finite)
+
 /-- For the pulled-back period on the source, the full
 semilinear twist is Novikov pushforward followed by the transported phase. -/
-theorem toNovikovSeries_twist {L : Q →+ ℝ} (hL : ∀ c : ℝ, {q | L q ≤ c}.Finite)
+theorem toNovikovSeries_twist
     (σ : R ≃+* S) (α : P ≃+ Q) (φ : Multiplicative P →* Sˣ)
     (x : R⟦P⟧) :
     toNovikovSeries S hL (twist σ α φ x) =
@@ -64,16 +69,23 @@ theorem toNovikovSeries_twist {L : Q →+ ℝ} (hL : ∀ c : ℝ, {q | L q ≤ c
       (N := L.comp (α : P →+ Q)) (N' := L) ⟨1, one_pos, fun p ↦ by simp⟩ α.injective
       (toNovikovSeries R (fun c ↦ (hL c).preimage α.injective.injOn) x) p).symm
 
-/-- The Novikov module action agrees with convolution on the coefficient family.
-For scalar coefficients, use `NovikovSeries.smul_eq_convolution` followed by
-`NovikovSeries.convolution_smulAddHom_eq_mul` to read the left side as a product. -/
-theorem coeff_toNovikovSeries_smul [AddCommMonoid N] [Module R N]
-    (x : R⟦P⟧) (v : NovikovSeries N P ℓ) :
-    letI := NovikovSeries.module R N ℓ
-    (toNovikovSeries R hℓ x • v).coeff = convolution x v.coeff := by
-  funext p
-  rw [NovikovSeries.coeff_smul_eq_sum (s := antidiagonal p)
-    (fun a ha ↦ mem_antidiagonal.mp ha) fun _ _ h _ _ ↦ mem_antidiagonal.mpr h]
-  simp [convolution_apply]
+/-- With trivial phase the semilinear twist is Novikov pushforward along `σ` and `α`
+from the pulled-back period. -/
+theorem toNovikovSeries_twist_one (σ : R ≃+* S) (α : P ≃+ Q) (x : R⟦P⟧) :
+    toNovikovSeries S hL (twist σ α 1 x) =
+      NovikovSeries.mapRingHom σ.toRingHom (α : P →+ Q)
+        (N := L.comp (α : P →+ Q)) (N' := L) ⟨1, one_pos, fun p ↦ by simp⟩
+        (toNovikovSeries R (fun c ↦ (hL c).preimage α.injective.injOn) x) := by
+  rw [toNovikovSeries_twist]
+  ext; simp
+
+/-- With trivial phase and unchanged scalars the twist reindexes Novikov series
+from the pulled-back period along `α`. -/
+theorem toNovikovSeries_twistAlgEquiv_one (α : P ≃+ Q) (x : R⟦P⟧) :
+    toNovikovSeries R hL (twistAlgEquiv α 1 x) =
+      NovikovSeries.domCongr R α
+        (N := L.comp (α : P →+ Q)) (N' := L) ⟨1, one_pos, fun p ↦ by simp⟩
+        (toNovikovSeries R (fun c ↦ (hL c).preimage α.injective.injOn) x) := by
+  ext; simp
 
 end TotalAddMonoidAlgebra

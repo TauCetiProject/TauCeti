@@ -51,6 +51,9 @@ theorem mem_semiInvariants_iff_twistLinearEquiv :
       ∀ γ, twistLinearEquiv (α γ) (φ γ) f = (c γ)⁻¹ • f := by
   simp [semiInvariants, Submodule.mem_iInf, LinearMap.mem_eqLocus]
 
+/-- Membership is equivalent to the coefficient transformation law. The weight multiplier
+`c γ` acts directly on the coefficient after the phase, while its inverse is the eigenvalue
+of the twist. -/
 theorem mem_semiInvariants :
     f ∈ semiInvariants N α φ c ↔ ∀ γ p, f (α γ p) = c γ • φ γ (ofAdd p) • f p := by
   rw [mem_semiInvariants_iff_twistLinearEquiv]
