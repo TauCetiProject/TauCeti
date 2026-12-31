@@ -10,8 +10,8 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Dominance
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.RingTheory.Localization.IntegerMultiple
@@ -37,10 +37,8 @@ exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
   `v t u`. By minimality and the two Iwasawa decompositions, for `U` and `U⁻`, the factors `v` and
   `u` are integral. So `t` lies in the double coset, and minimality for the simple reflections makes
   `t⁻¹` dominant up to a unit.
-* *Uniqueness.* Suppose `π^l' = k π^l k'`. Localize, so that `O` is local. A Weyl
-  translate of the big cell of `𝒢(O)` contains `k'⁻¹`, and comparing the values of `Δ_a` gives
-  `⟨l, μ_a⟩ ≤ ⟨l', w μ_a⟩ ≤ ⟨l', μ_a⟩` for a Weyl-group element `w`. By symmetry
-  `⟨l, μ_a⟩ = ⟨l', μ_a⟩` for all `a`, and the weights `μ_a` separate cocharacters.
+* *Uniqueness.* If `π^l' = k π^l k'`, then each of `l` and `l'` is below the other in the dominance
+  order (`dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset`), so they are equal.
 
 ## Main definitions
 
@@ -192,63 +190,6 @@ private theorem exists_map_eq_torusCharacter_simpleRoot_zpow_neg {s : Fin t.rank
 
 /-! ### Uniqueness -/
 
-/-- If `π^l'` lies in the double coset of `π^l`, with `l'` dominant, then `⟨l, μ_a⟩ ≤ ⟨l', μ_a⟩` for
-the weights `μ_a` of the leading weight-block minors. -/
-private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] [Nontrivial K]
-    {p : O} (hp : ¬IsUnit p) {π : Kˣ} (hπ : (π : K) = f p) {l l' : Fin t.rank → ℤ}
-    (hl' : l' ∈ D.dominantCocharacters) {k k' : D.points O}
-    (h : D.torusPoints K (fun i ↦ π ^ l' i) = ψ k * D.torusPoints K (fun i ↦ π ^ l i) * ψ k')
-    (a : Fin (Nat.card (Set.range D.weight))) :
-    l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a) ≤
-      l' ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a) := by
-  -- Write `k'⁻¹ = n y` with `y` in the big cell and `n` a word in the simple Weyl representatives.
-  choose r hr using t.simplyConnectedWeylWordProd_surjective ht
-  obtain ⟨w, hw⟩ := D.exists_inv_mul_mem_range_bigCellMul O
-    (fun w ↦ ((r w).map (D.simpleWeylLift O)).prod) (fun w ↦ by
-      rw [D.list_prod_map_simpleWeylLift, ← D.weylQuotientLift_simplyConnectedWeylWordProd, hr,
-        weylSubgroupQuotientMulEquiv_weylQuotientLift]) k'⁻¹
-  rw [coe_list_prod_simpleWeylLift] at hw
-  generalize r w = w at hw
-  set n := (w.map fun i ↦ D.weylElement (t.simpleIndex ht i) O 1).prod
-  have hn : ψ n = (w.map fun i ↦ D.weylElement (t.simpleIndex ht i) K 1).prod :=
-    D.map_list_prod_weylElement f w
-  have hconj := (D.isCharacterMap_conj_inv_weylWord w K).map_apply fun i ↦ π ^ l' i
-  rw [← hn] at hconj
-  -- Evaluate `Δ_a` on `n⁻¹ π^l' n y = n⁻¹ k π^l`.
-  have hmul : D.torusPoints K (torusPointMap (w.map D.simpleReflectionCharacterMap).prod
-      fun i ↦ π ^ l' i) * ψ (n⁻¹ * k'⁻¹) =
-        ψ (n⁻¹ * k) * D.torusPoints K (fun i ↦ π ^ l i) := by
-    rw [← hconj, h]
-    simp [mul_assoc]
-  have key : (π ^ (l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
-      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))) : Kˣ) *
-        f (D.leadingBlockMinor a (n⁻¹ * k'⁻¹)) = f (D.leadingBlockMinor a (n⁻¹ * k)) *
-          (π ^ (l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)) : Kˣ) := by
-    rw [← D.leadingBlockMinor_map a f, ← D.leadingBlockMinor_map a f]
-    simpa only [leadingBlockMinor_torusPoints_mul, leadingBlockMinor_mul_torusPoints,
-      torusCharacter_torusPointMap, torusCharacter_zpow, dotProduct] using
-        congrArg (D.leadingBlockMinor a) hmul
-  obtain ⟨u, hu⟩ := D.mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor.mp hw a
-  refine le_trans ?_
-    (D.dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters hl'
-      (fun i ↦ ?_) w)
-  · -- Otherwise `f u = f (b * p ^ (j + 1))` for the unit `u` and `b = Δ_a (n⁻¹ k)`.
-    by_contra! hlt
-    obtain ⟨j, hj⟩ := Int.le.dest (Int.add_one_le_iff.mpr hlt)
-    rw [← hu, ← hj, add_assoc, zpow_add, Units.val_mul, mul_left_comm] at key
-    have hfu : f u = f (D.leadingBlockMinor a (n⁻¹ * k) * p ^ (j + 1)) := by
-      rw [(π ^ _).mul_right_inj.mp key, map_mul, map_pow, ← hπ, ← Units.val_pow_eq_pow_val,
-        ← zpow_natCast, Nat.cast_add_one, add_comm (j : ℤ)]
-    -- As `O` is local, the difference of the two arguments is a unit, in the kernel of `f`.
-    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add ((sub_add_cancel (u : O)
-      (D.leadingBlockMinor a (n⁻¹ * k) * p ^ (j + 1))).symm ▸ u.isUnit) with hd | hd
-    · have := hd.map f
-      rw [map_sub, hfu, sub_self] at this
-      exact not_isUnit_zero this
-    · exact hp ((isUnit_pow_succ_iff).mp (isUnit_of_mul_isUnit_right hd))
-  · simpa only [weightLatticeEmbedding_repr, t.coroot'_simpleIndex_apply ht] using
-      D.coroot'_leadingBlockWeight_nonneg a (simpleIndex_mem_posRoots i)
-
 /-- **The Cartan decomposition: uniqueness.** Let `f : O →+* K` be an injective homomorphism of
 commutative rings and `π` a unit of `K` that is the image of a nonunit of `O`. Dominant
 cocharacters `l` and `l'` with `π^l' = k π^l k'`, for `k` and `k'` in the image of `𝒢(O)`, are
@@ -258,40 +199,15 @@ theorem eq_of_map_mul_torusPoints_zpow_mul_map_eq (hf : Function.Injective f) {p
     (hl : l ∈ D.dominantCocharacters) (hl' : l' ∈ D.dominantCocharacters) {k k' : D.points O}
     (h : ψ k * D.torusPoints K (fun i ↦ π ^ l i) * ψ k' = D.torusPoints K (fun i ↦ π ^ l' i)) :
     l = l' := by
-  -- Localize `O` and `K` at a maximal ideal of `O` containing `p`.
-  obtain ⟨m, hm, hpm⟩ := exists_max_ideal_of_mem_nonunits hp
-  let e := algebraMap O (Localization.AtPrime m)
-  let e' := algebraMap K (Localization (m.primeCompl.map f))
-  let F : Localization.AtPrime m →+* Localization (m.primeCompl.map f) :=
-    IsLocalization.map _ f m.primeCompl.le_comap_map
-  have hF : F.comp e = e'.comp f := IsLocalization.map_comp _
-  have := (IsLocalization.map_injective_of_injective m.primeCompl (Localization.AtPrime m)
-    (Localization (m.primeCompl.map f)) hf).nontrivial
-  have hpe : ¬IsUnit (e p) := by
-    rwa [IsLocalization.AtPrime.isUnit_to_map_iff _ m, Ideal.mem_primeCompl_iff, not_not]
-  have hπ' : (Units.map (e' : K →* Localization (m.primeCompl.map f)) π).val = F (e p) := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, hπ, ← RingHom.comp_apply, ← RingHom.comp_apply, hF]
-  let κ := (D.pointsPresentation K).map (D.pointsPresentation _) e'
-  let ε := (D.pointsPresentation O).map (D.pointsPresentation _) e
-  let Φ := (D.pointsPresentation _).map (D.pointsPresentation _) F
-  have hcomp (g : D.points O) : κ (ψ g) = Φ (ε g) := by
-    rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-      ← (D.pointsPresentation O).map_comp (D.pointsPresentation _),
-      ← (D.pointsPresentation O).map_comp (D.pointsPresentation _), hF]
-  have hT (l : Fin t.rank → ℤ) : κ (D.torusPoints K fun i ↦ π ^ l i) =
-      D.torusPoints _ fun i ↦ Units.map (e' : K →* _) π ^ l i := by
-    rw [map_torusPoints]
-    simp only [RingHom.toMonoidHom_eq_coe, map_zpow]
-  replace h := congrArg κ h
-  rw [map_mul, map_mul, hcomp, hcomp, hT, hT] at h
-  have h' : D.torusPoints _ (fun i ↦ Units.map (e' : K →* _) π ^ l i) =
-      Φ ((ε k)⁻¹) * D.torusPoints _ (fun i ↦ Units.map (e' : K →* _) π ^ l' i) *
-        Φ ((ε k')⁻¹) := by
+  have h' : D.torusPoints K (fun i ↦ π ^ l i) =
+      ψ k⁻¹ * D.torusPoints K (fun i ↦ π ^ l' i) * ψ k'⁻¹ := by
     rw [← h]
     simp [mul_assoc]
-  exact D.eq_of_forall_dotProduct_leadingBlockWeight_eq fun a ↦ le_antisymm
-    (D.dotProduct_leadingBlockWeight_le hpe hπ' hl' h.symm a)
-    (D.dotProduct_leadingBlockWeight_le hpe hπ' hl h' a)
+  exact DominanceLE.antisymm
+    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hf hp hπ hl' (one_mem _)
+      (DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k⁻¹, rfl⟩, _, ⟨k'⁻¹, rfl⟩, (mul_one _).trans h'⟩))
+    (D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset hf hp hπ hl (one_mem _)
+      (DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, (mul_one _).trans h.symm⟩))
 
 end RingHom
 

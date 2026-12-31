@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
-public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
-import TauCeti.Algebra.BigOperators.Finprod
+public import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.Basic
 
 /-!
 # Constant terms of spherical functions on `GL_m`
@@ -40,7 +39,8 @@ many constant terms of `f` are nonzero.
 
 The sum defining a constant term is finite by
 `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`, and its terms do not depend on the
-chosen representatives by `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`.
+chosen representatives by `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`. It is a special
+case of the constant term `Subgroup.HeckeFunctionAlgebra.constantTerm` along a subgroup.
 
 ## References
 
@@ -64,31 +64,30 @@ value at `a` is the sum of `f (π ^ a * u)` over `u` in `N(K) ⧸ N(R)`, a sum w
 nonzero terms. For a uniformizer `π` these are the coefficients of the unnormalized Satake
 transform of `f`. -/
 noncomputable def constantTerm (π : Kˣ) :
-    (integralGL R K m).HeckeFunctionAlgebra A →ₗ[A] (m → ℤ) → A where
-  toFun f a := ∑ᶠ u : upperUnitriangularGroup m K ⧸
-      (integralGL R K m).subgroupOf (upperUnitriangularGroup m K),
-    f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL m K))
-  map_add' f f' := funext fun _ ↦ finsum_add_distrib
-    (f.finite_support_apply_mul_out _ _) (f'.finite_support_apply_mul_out _ _)
-  map_smul' c f := funext fun _ ↦ (smul_finsum' c (f.finite_support_apply_mul_out _ _)).symm
+    (integralGL R K m).HeckeFunctionAlgebra A →ₗ[A] (m → ℤ) → A :=
+  LinearMap.funLeft A A (fun a ↦ GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ∘ₗ
+    Subgroup.HeckeFunctionAlgebra.constantTerm (upperUnitriangularGroup m K)
+
+/-- The constant term at `a` is the constant term along `N(K)` at `π ^ a`. -/
+theorem constantTerm_eq_constantTerm_diagonal (π : Kˣ)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (a : m → ℤ) :
+    constantTerm π f a = Subgroup.HeckeFunctionAlgebra.constantTerm (upperUnitriangularGroup m K) f
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) :=
+  (rfl)
 
 /-- The defining sum of the constant term at `a`. -/
 theorem constantTerm_apply (π : Kˣ) (f : (integralGL R K m).HeckeFunctionAlgebra A) (a : m → ℤ) :
     constantTerm π f a = ∑ᶠ u : upperUnitriangularGroup m K ⧸
         (integralGL R K m).subgroupOf (upperUnitriangularGroup m K),
       f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL m K)) :=
-  (rfl)
+  Subgroup.HeckeFunctionAlgebra.constantTerm_apply _ f _
 
 /-- If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then only finitely many constant
 terms of a spherical function are nonzero. -/
 theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ : ¬IsUnit ϖ)
     (hπ : algebraMap R K ϖ = π) (f : (integralGL R K m).HeckeFunctionAlgebra A) :
     (Function.support (constantTerm π f)).Finite :=
-  (finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero hϖ hπ
-    (fun g _ hk ↦ f.isHeckeFunction.mul_right g hk) f.isHeckeFunction.finite_support).subset
-    fun a ha ↦ by
-      rw [Function.mem_support, constantTerm_apply] at ha
-      obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero ha
-      exact ⟨u.out, u.out.property, hu⟩
+  Subgroup.HeckeFunctionAlgebra.finite_support_constantTerm_comp _ (fun _ _ _ _ hu hu' h ↦
+    eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ hu hu' h) f
 
 end HeckeRing.GLn

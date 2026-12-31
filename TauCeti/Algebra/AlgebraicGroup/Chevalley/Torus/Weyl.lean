@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Weyl representatives normalize the actual Chevalley torus
@@ -28,7 +29,9 @@ full weight lattice.
 The `ℤ`-linear map `D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ`
 on `D.weightLattice`, induces `D.simpleReflectionTorusParameter i A` on torus points, is the
 character map of conjugation by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`,
-and equals `-1` in rank one.
+and equals `-1` in rank one. It permutes the coordinate weights of the representation
+(`TauCeti.DynkinType.ChevalleyDatum.exists_perm_coordinateWeight_eq`), whose sum is therefore zero
+(`TauCeti.DynkinType.ChevalleyDatum.sum_coordinateWeight`).
 
 ## References
 
@@ -266,6 +269,53 @@ theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing 
       (D.simpleReflectionCharacterMap i) := isCharacterMap_iff.mpr fun _ => by
   rw [MonoidHom.coe_ofClass, MulAut.conj_apply, D.weylElement_conj_torusPoints,
     D.torusPointMap_simpleReflectionCharacterMap]
+
+/-- **The simple reflections permute the coordinate weights.** The simple Weyl representative
+conjugates the generic torus point to its reflection, so the two diagonal matrices have the same
+characteristic polynomial. -/
+theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
+    ∃ e : Equiv.Perm (Fin D.dim),
+      ∀ j, D.coordinateWeight (e j) = D.simpleReflectionCharacterMap i (D.coordinateWeight j) := by
+  -- `s` is the generic torus point, over the ring of Laurent polynomials.
+  let A := AddMonoidAlgebra ℤ (Fin t.rank → ℤ)
+  let φ : Multiplicative (Fin t.rank → ℤ) →* Aˣ :=
+    (Units.map (AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ))).comp toUnits.toMonoidHom
+  let s : Fin t.rank → Aˣ := fun k ↦ φ (ofAdd (Pi.single k 1))
+  have hs (μ : Fin t.rank → ℤ) : torusCharacter s μ = φ (ofAdd μ) := by
+    simp only [torusCharacter_def, s, ← map_zpow, ← map_prod, ← ofAdd_zsmul, ← ofAdd_sum]
+    rw [← pi_eq_sum_univ' μ]
+  have hinj : Function.Injective fun μ : Fin t.rank → ℤ ↦ (torusCharacter s μ : A) := fun μ ν h ↦ by
+    simp only [hs] at h
+    exact ofAdd.injective (AddMonoidAlgebra.of_injective h)
+  have hdiag (r : Fin t.rank → Aˣ) : (D.torusPoints A r).val.val.charpoly =
+      ((Finset.univ.val.map fun j ↦ (torusCharacter r (D.coordinateWeight j) : A)).map
+        fun a ↦ Polynomial.X - Polynomial.C a).prod := by
+    rw [coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.charpoly_diagonal, Multiset.map_map, Finset.prod_eq_multiset_prod]
+    simp only [Function.comp_def]
+  have h := congrArg (fun g : D.points A ↦ g.val.val.charpoly)
+    (D.weylElement_conj_torusPoints i A s)
+  beta_reduce at h
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Units.val_mul,
+    Matrix.coe_units_inv, Matrix.charpoly_mul_comm, ← mul_assoc, ← Matrix.coe_units_inv,
+    Units.inv_mul, one_mul, hdiag, hdiag, ← torusPointMap_simpleReflectionCharacterMap] at h
+  simp only [torusCharacter_torusPointMap] at h
+  have h' := congrArg Polynomial.roots h
+  rw [Polynomial.roots_multiset_prod_X_sub_C, Polynomial.roots_multiset_prod_X_sub_C] at h'
+  obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq h'.symm
+  exact ⟨e, fun j ↦ hinj (congrFun he j)⟩
+
+/-- The coordinate weights sum to zero, since the sum is fixed by every simple reflection. -/
+theorem sum_coordinateWeight : ∑ j, D.coordinateWeight j = 0 := by
+  refine D.weightLatticeEmbedding_injective (funext fun i ↦ ?_)
+  obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i
+  have h : D.simpleReflectionCharacterMap i (∑ j, D.coordinateWeight j) =
+      ∑ j, D.coordinateWeight j := by
+    rw [map_sum, ← Equiv.sum_comp e D.coordinateWeight]
+    exact Finset.sum_congr rfl fun j _ ↦ (he j).symm
+  rw [simpleReflectionCharacterMap_apply, sub_eq_self, smul_eq_zero] at h
+  rw [map_zero, Pi.zero_apply]
+  exact h.resolve_right (D.linearIndependent_coordinateRoot_simpleIndex.ne_zero i)
 
 end
 end TauCeti.DynkinType.ChevalleyDatum

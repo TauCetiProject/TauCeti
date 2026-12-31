@@ -29,7 +29,9 @@ says that the coset `K (h * g)` depends on `h : H` only through its coset in the
 
 If a right `K`-invariant function on `G` is supported on finitely many left cosets of `K`, then on
 every translate `g H` it is supported on finitely many cosets of `K.subgroupOf H`
-(`Subgroup.finite_support_apply_mul_out`).
+(`Subgroup.finite_support_apply_mul_out`), and it is nonzero somewhere on only finitely many of the
+translates `g H` that lie in distinct sets `g H K`
+(`Subgroup.finite_setOf_exists_apply_mul_ne_zero`).
 -/
 
 public section
@@ -118,5 +120,22 @@ theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
   have hout := QuotientGroup.apply_out_mk (H := K) (f := fun x ↦ f (g * x))
     (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
   simpa only [Set.mem_preimage, Function.mem_support, inv_inv, hout] using hh
+
+/-- Let `t` be a family of elements of `G` such that the sets `t a * H * K` are disjoint. If a right
+`K`-invariant function `f` on `G` is supported on finitely many left cosets of `K`, then for only
+finitely many `a` is `f` nonzero somewhere on `t a * H`. -/
+@[to_additive /-- Let `t` be a family of elements of `G` such that the sets `t a + H + K` are
+disjoint. If a right `K`-invariant function `f` on `G` is supported on finitely many left cosets of
+`K`, then for only finitely many `a` is `f` nonzero somewhere on `t a + H`. -/]
+theorem finite_setOf_exists_apply_mul_ne_zero {Λ A : Type*} [Zero A] {K H : Subgroup G} {t : Λ → G}
+    (ht : ∀ ⦃a b u u'⦄, u ∈ H → u' ∈ H → (t a * u)⁻¹ * (t b * u') ∈ K → a = b) {f : G → A}
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) :
+    {a : Λ | ∃ u ∈ H, f (t a * u) ≠ 0}.Finite := by
+  choose! u hu using fun a (ha : a ∈ {a : Λ | ∃ u ∈ H, f (t a * u) ≠ 0}) ↦ ha
+  refine Set.Finite.of_finite_image (f := fun a ↦ ((t a * u a : G) : G ⧸ K)) (hf_fin.subset ?_)
+    fun a ha b hb hab ↦ ht (hu a ha).1 (hu b hb).1 (QuotientGroup.eq.1 hab)
+  rintro _ ⟨a, ha, rfl⟩
+  exact (QuotientGroup.apply_out_mk hf _).trans_ne (hu a ha).2
 
 end Subgroup

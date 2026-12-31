@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import Mathlib.GroupTheory.DoubleCoset
 
 /-!
 # Bi-invariant functions
@@ -24,6 +24,8 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 
 * `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
 * `Subgroup.biInvariant_iff_forall_mul_eq`: the two one-sided invariances.
+* `Subgroup.BiInvariant.eq_of_mem_doubleCoset`: a bi-invariant function is constant on double
+  cosets.
 * `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
 * `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
   double coset `K x K` fixes every bi-invariant function.
@@ -78,6 +80,12 @@ theorem biInvariant_iff_forall_mul_eq :
     K.BiInvariant f ↔ ∀ u ∈ K, ∀ x, f (u * x) = f x ∧ f (x * u) = f x :=
   ⟨fun hf _ hu x ↦ ⟨hf.mul_left x hu, hf.mul_right x hu⟩, fun hf a b x ↦ by
     rw [(hf b b.property _).2, (hf a a.property x).1]⟩
+
+/-- A bi-invariant function is constant on double cosets. -/
+theorem BiInvariant.eq_of_mem_doubleCoset (hf : K.BiInvariant f) {x y : G}
+    (h : x ∈ DoubleCoset.doubleCoset y K K) : f x = f y := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.1 h
+  exact hf ⟨a, ha⟩ ⟨b, hb⟩ y
 
 /-- Every function is bi-invariant for the trivial subgroup. -/
 @[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by

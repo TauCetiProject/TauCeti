@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.Algebra.Algebra.IsUnit
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -97,16 +97,9 @@ theorem finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero [LinearOrder m] (hϖ :
     (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
     (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
     {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
-      f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}.Finite := by
-  choose! u hu using fun a (ha : a ∈ {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
-    f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}) ↦ ha
-  refine Set.Finite.of_finite_image (f := fun a ↦
-    ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u a : GL m K) : GL m K ⧸ integralGL R K m))
-    (hf_fin.subset ?_) fun a ha b hb hab ↦
-      eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hu a ha).1 (hu b hb).1
-        (QuotientGroup.eq.1 hab)
-  rintro _ ⟨a, ha, rfl⟩
-  exact (QuotientGroup.apply_out_mk hf _).trans_ne (hu a ha).2
+      f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}.Finite :=
+  Subgroup.finite_setOf_exists_apply_mul_ne_zero (fun _ _ _ _ hu hu' h ↦
+    eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ hu hu' h) hf hf_fin
 
 /-- A function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and supported on
 finitely many cosets is nonzero at `ϖ ^ a` for only finitely many `a`. Here `R` embeds in `K`, and
