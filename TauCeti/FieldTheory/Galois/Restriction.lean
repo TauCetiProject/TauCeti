@@ -18,7 +18,9 @@ import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.Coset.Transport
 import TauCeti.GroupTheory.IsPerfect
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Restricting automorphisms along an embedding of a normal extension
@@ -113,6 +115,11 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
+* `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and
+  `L/K` separable, the norm of `L/K` is the product over representatives of the cosets of
+  `Gal(M/L)` in `Gal(M/K)`.
+* `AlgEquiv.restrictNormalHom_comp_restrictScalarsHom`: in a tower `K ⊆ E ⊆ L ⊆ M`, restriction
+  from `M` to `L` commutes with the inclusions of the automorphisms over `E` in those over `K`.
 * `MonoidHom.kerEquivOfRestrictNormalHom`: if `f : G →* G'` corresponds to restriction
   `Gal(M/K) →* Gal(L/K)` under `e : G ≃* Gal(M/K)` and an injective `e' : G' →* Gal(L/K)`, then
   `e` identifies `f.ker` with `Gal(M/L)`. When `M / L` is Galois, `Module.finrank L M` equals
@@ -663,6 +670,35 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
 
+variable {K L M} in
+/-- **The norm as a product over coset representatives.** Let `K ⊆ L ⊆ M` with `M/K` normal and
+`L/K` separable. If every element of `Gal(M/K)` is `f i * σ` for exactly one `i` in a finite type
+and exactly one `σ ∈ Gal(M/L)`, then the image of `N_{L/K} y` in `M` is the product of the
+`f i y`. -/
+theorem AlgEquiv.algebraMap_norm_eq_prod_of_bijective [Normal K M] [Algebra.IsSeparable K L]
+    {ι : Type*} [Fintype ι] {f : ι → Gal(M/K)}
+    (hf : Function.Bijective fun x : ι × Gal(M/L) ↦ f x.1 * restrictScalarsHom K x.2) (y : L) :
+    algebraMap K M (Algebra.norm K y) = ∏ i, f i (algebraMap L M y) := by
+  let H := TauCeti.embeddingSubgroup K L M
+  have hH : (restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range = H :=
+    TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup K L M
+  -- The `f i` represent the cosets of `H`, which are the embeddings of `L` into `M`.
+  have he : Function.Bijective fun i ↦ (f i : Gal(M/K) ⧸ H) :=
+    (MonoidHom.bijective_mul_iff_bijective_mk (restrictScalarsHom_injective K) hH).1 hf
+  let φ := IsScalarTower.toAlgHom K L M
+  let e : ι ≃ (L →ₐ[K] M) := (Equiv.ofBijective _ he).trans <|
+    (Subgroup.quotientEquivOfEq (TauCeti.embeddingSubgroup_def K L M)).trans
+      (TauCeti.FieldTheory.fixingSubgroupQuotientEquivAlgHom φ)
+  have hι : Fintype.card ι = Module.finrank K L := by
+    rw [← TauCeti.index_embeddingSubgroup K L M, Subgroup.index_eq_card,
+      ← Nat.card_congr (Equiv.ofBijective _ he), Nat.card_eq_fintype_card]
+  have : Nonempty ι := (hf.2 1).nonempty.map Prod.fst
+  have : FiniteDimensional K L := .of_finrank_pos (hι ▸ Fintype.card_pos)
+  have := Fintype.ofEquiv ι e
+  rw [Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq ((Fintype.card_congr e).symm.trans hι)]
+  refine (Fintype.prod_equiv e _ _ fun i ↦ ?_).symm
+  simp [e, φ]
+
 /-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open. -/
 theorem AlgEquiv.isOpen_range_restrictScalarsHom [FiniteDimensional K L] :
     IsOpen ((AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range : Set Gal(M/K)) := by
@@ -740,6 +776,17 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+/-- **Restriction commutes with restriction of scalars**: in a tower `K ⊆ E ⊆ L ⊆ M`, the two
+homomorphisms `Gal(M/E) → Gal(L/K)`, through `Gal(M/K)` and through `Gal(L/E)`, agree. -/
+theorem AlgEquiv.restrictNormalHom_comp_restrictScalarsHom (E : Type*) [Field E] [Algebra K E]
+    [Algebra E L] [Algebra E M] [IsScalarTower K E L] [IsScalarTower K E M] [IsScalarTower E L M]
+    [Normal E L] :
+    (restrictNormalHom L).comp (restrictScalarsHom K : Gal(M/E) →* Gal(M/K)) =
+      (restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).comp (restrictNormalHom L) := by
+  refine MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap L M).injective ?_
+  exact ((σ.restrictScalars K).restrictNormal_commutes L x).trans
+    (σ.restrictNormal_commutes L x).symm
 
 /-- **A tower of normal extensions is normal exactly when automorphisms extend.** For `L/K` and
 `M/L` normal, `M/K` is normal exactly when every element of `Gal(L/K)` is the restriction of an

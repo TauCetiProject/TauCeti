@@ -44,6 +44,8 @@ explicit coboundary.
   `ker (ρ(g) - 𝟙)`, whether or not `G` is finite.
 * `TauCeti.groupCohomology.isZero_H1_of_isTrivial`: `H¹(G, A) = 0` for a trivial representation `A`
   of a finite group `G` without additive torsion.
+* `TauCeti.groupCohomology.isMulCoboundary₁_of_subsingleton_H1`: if `H¹(G, M) = 0` for a
+  multiplicative group `M`, then every multiplicative `1`-cocycle is a coboundary.
 * `TauCeti.groupCohomology.shortExact_map_invariantsFunctor`: taking `G`-invariants preserves a
   short exact sequence when `H¹(G, X₁) = 0`.
 * `TauCeti.groupCohomology.isZero_H1_of_surjective_invariantsFunctor_map`: in a short exact
@@ -120,6 +122,14 @@ theorem isZero_H1_of_isTrivial [Finite G] (A : Rep k G) [A.IsTrivial] [IsAddTors
     AddMonoidHom.ext fun g ↦ (f.isOfFinAddOrder (isOfFinAddOrder_of_finite g)).eq_zero'
   (ModuleCat.isZero_of_subsingleton (ModuleCat.of k (Additive G →+ A))).of_iso <|
     H1IsoOfIsTrivial A
+
+/-- If `H¹(G, M) = 0` for a multiplicative abelian group `M` with an action of `G`, then every
+multiplicative `1`-cocycle `f : G → M` is a coboundary: `f g = g • x / x` for some `x`. -/
+theorem isMulCoboundary₁_of_subsingleton_H1 {G M : Type} [Group G] [CommGroup M]
+    [MulDistribMulAction G M] [Subsingleton (H1 (Rep.ofMulDistribMulAction G M))] {f : G → M}
+    (hf : IsMulCocycle₁ f) : IsMulCoboundary₁ f :=
+  isMulCoboundary₁_of_mem_coboundaries₁ f <|
+    (H1π_eq_zero_iff (cocyclesOfIsMulCocycle₁ hf)).1 (Subsingleton.elim _ _)
 
 variable (k G) in
 /-- Taking invariants preserves a short exact sequence of `G`-representations when the first
