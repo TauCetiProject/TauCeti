@@ -38,6 +38,9 @@ the target of `Φ`. The graph condition is open in the topology of uniform conve
 * `TauCeti.SobolevSection.mk_toSection_mapChart_symm`: the inverse sends `f` to the section
   `x ↦ Φ⁻¹ (x, f x)`.
 * `TauCeti.SobolevSection.isOpen_mapChart_source`: the source is open in `W^{1,p}(V)`.
+* `TauCeti.SobolevSection.mapChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.ofExponentLEL_mem_mapChart_source_iff`: the chart commutes with lowering
+  the exponent `p`.
 * `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_mapChart`: the chart is continuous for
   the topology of uniform convergence on the maps `M → N`.
 
@@ -155,6 +158,24 @@ theorem mapChart_apply (w : SobolevSection A volume p 1) (x : M) :
 @[simp]
 theorem mapChart_source : (mapChart (A := A) (p := p) Φ h hn hproj).source =
     {w | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ Φ.source} := (rfl)
+
+/-- **The chart does not depend on the exponent.** For `p ≤ q`, the chart on `W^{1,p}(V)` takes at
+the image of `w ∈ W^{1,q}(V)` the value of the chart on `W^{1,q}(V)` at `w`. -/
+@[simp]
+theorem mapChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : SobolevSection A volume q 1) :
+    mapChart Φ h hn hproj (A.sectionChartData.ofExponentLEL volume 1 hpq w) =
+      mapChart Φ (h.mono hpq le_rfl) hn hproj w := by
+  funext x
+  rw [mapChart_apply, mapChart_apply, toSection_ofExponentLEL hpq (h.mono hpq le_rfl)]
+
+/-- For `p ≤ q`, an element of `W^{1,q}(V)` lies in the source of the chart exactly when its image
+in `W^{1,p}(V)` does. -/
+theorem ofExponentLEL_mem_mapChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {w : SobolevSection A volume q 1} :
+    A.sectionChartData.ofExponentLEL volume 1 hpq w ∈ (mapChart Φ h hn hproj).source ↔
+      w ∈ (mapChart Φ (h.mono hpq le_rfl) hn hproj).source := by
+  simp only [mapChart_source, mem_ofPred_eq, toSection_ofExponentLEL hpq (h.mono hpq le_rfl)]
 
 /-- The source of the chart is open in the Banach space `W^{1,p}(V)`. -/
 theorem isOpen_mapChart_source : IsOpen (mapChart (A := A) (p := p) Φ h hn hproj).source := by

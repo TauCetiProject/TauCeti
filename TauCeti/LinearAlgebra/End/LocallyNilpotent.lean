@@ -514,12 +514,9 @@ theorem iSup_wordKer_eq_top_iff : ⨆ d, wordKer f d = ⊤ ↔ ∀ x, ∃ d, x �
 some fixed length vanish. -/
 theorem exists_wordKer_eq_top_iff_of_finite [Module.Finite R M] :
     (∃ d, wordKer f d = ⊤) ↔ ⨆ d, wordKer f d = ⊤ := by
-  rw [iSup_wordKer_eq_top_iff]
-  refine ⟨fun ⟨d, hd⟩ x ↦ ⟨d, hd ▸ Submodule.mem_top⟩, fun h ↦ ?_⟩
-  choose d hd using h
-  obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := R) (M := M)
-  refine ⟨t.sup d, top_le_iff.1 (ht ▸ Submodule.span_le.2 fun x hx ↦ ?_)⟩
-  exact monotone_wordKer f (Finset.le_sup hx) (hd x)
+  exact ⟨fun ⟨d, hd⟩ ↦ eq_top_mono (le_iSup (wordKer f) d) hd, fun h ↦
+    (Submodule.FG.stabilizes_of_iSup_eq Module.Finite.fg_top
+      ⟨wordKer f, monotone_wordKer f⟩ h).imp fun _ ↦ Eq.symm⟩
 
 /-- If no nonzero vector is killed by every member of the family, then no nonzero vector is killed
 by all composites of a given length. -/

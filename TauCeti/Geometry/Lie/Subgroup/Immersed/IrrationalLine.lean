@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.NumberTheory.Real.Irrational
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.Lindelof
 
@@ -39,6 +40,10 @@ express the additive groups in the multiplicative immersed-subgroup interface.
 * `TauCeti.Lie.IrrationalLine.denseRange_hom`: density for irrational slope.
 * `TauCeti.Lie.IrrationalLine.half_notMem_range`: a point outside the image.
 * `TauCeti.Lie.IrrationalLine.not_isClosed_range_hom`: nonclosedness of the image.
+* `TauCeti.Lie.IrrationalLine.injective_hom_add_const`: the translates of the line are injectively
+  parametrized for irrational slope.
+* `TauCeti.Lie.IrrationalLine.not_isEmbedding_hom_add_const`: no translate of a line of any slope
+  is embedded by its parametrization.
 * `TauCeti.Lie.IrrationalLine.not_locallyCompactSpace_subgroup`: the subtype is not locally compact.
 * `TauCeti.Lie.IrrationalLine.not_locallyConnectedSpace_subgroup`: the subtype is not locally
   connected.
@@ -193,6 +198,28 @@ theorem not_isClosed_range_hom {θ : ℝ} (hθ : Irrational θ) : ¬ IsClosed (r
   have h := denseRange_hom hθ (0, ((1 / 2 : ℝ) : C))
   rw [hc.closure_eq] at h
   exact half_notMem_range hθ h
+
+/-- For irrational slope, the translate `t ↦ (t, θ t) + p` of the line is injectively
+parametrized. -/
+theorem injective_hom_add_const {θ : ℝ} (hθ : Irrational θ) (p : P) :
+    Injective fun t ↦ hom θ t + p :=
+  fun _ _ h ↦ hom_injective hθ (add_right_cancel h)
+
+/-- The line through `p` is the translate by `p` of the line through `0`. -/
+theorem range_hom_add_const (θ : ℝ) (p : P) :
+    (range fun t ↦ hom θ t + p) = Homeomorph.addRight p '' range (hom θ) := by
+  rw [← range_comp, Homeomorph.coe_addRight, comp_def]
+
+/-- **No parametrized line in the torus is embedded.** The map `t ↦ (t, θ t) + p` is not an
+embedding for any slope `θ`: otherwise the subgroup `{(t, θ t)}` of the torus would be locally
+compact, hence closed, and `ℝ` would be compact. For irrational `θ`, where the map is injective, it
+says that the subspace topology of the torus on the line is not the topology of `ℝ`. -/
+theorem not_isEmbedding_hom_add_const (θ : ℝ) (p : P) : ¬ IsEmbedding fun t ↦ hom θ t + p := by
+  intro h
+  have he : IsEmbedding (hom θ) := (Homeomorph.addRight p).comp_isEmbedding_iff.1 h
+  have hc : IsClosedEmbedding (hom θ) :=
+    ⟨he, AddMonoidHom.isClosed_range_of_isStrictMap he.isStrictMap⟩
+  exact not_compactSpace_iff.2 inferInstance hc.compactSpace
 
 /-- The image subtype of the irrational line is not locally compact. -/
 theorem not_locallyCompactSpace_subgroup {θ : ℝ} (hθ : Irrational θ) :

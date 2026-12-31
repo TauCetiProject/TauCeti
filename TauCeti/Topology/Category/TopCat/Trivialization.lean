@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Category.TopCat.Fiber
 public import TauCeti.Topology.Category.TopCat.Monoidal
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Fibre inclusions of trivializations in `TopCat`
@@ -28,7 +29,9 @@ restriction of `p` over `S` with the first projection
 
 For the trivial product `B × F → B` itself, `TauCeti.TopCat.fstFiberHomeomorph` identifies the
 fibre of the first projection over `b` with `F`, through `(b, f) ↦ f`, with inverse the fibre
-inclusion `TopCat.prodFiberInclusion`.
+inclusion `TopCat.prodFiberInclusion`. The product is trivialized over all of `B` by
+`TopCat.fstTrivialization`, whose fibre inclusions are the slices
+`TopCat.prodFiberInclusion` (`TopCat.fstTrivialization_fiberInclusion`).
 -/
 
 public section
@@ -169,3 +172,56 @@ theorem coe_fstFiberHomeomorph_symm_apply (b : B) (f : F) :
   (rfl)
 
 end TauCeti.TopCat
+
+namespace TopCat
+
+variable {B F : TopCat.{u}}
+
+/-! ### The trivialization of a product over its first factor -/
+
+variable (B F) in
+/-- The product `B × F`, as a bundle over `B`, is trivialized over all of `B` by the identity. -/
+def fstTrivialization : Bundle.Trivialization F (fst B F) :=
+  (Homeomorph.refl (B × F)).toTrivialization fun _ ↦ rfl
+
+/-- The trivialization of `B × F → B` sends a point to its pair of coordinates. -/
+@[simp]
+theorem fstTrivialization_apply (x : ↑(B ⊗ F)) :
+    B.fstTrivialization F x = (fst B F x, snd B F x) :=
+  congrFun (Homeomorph.coe_toTrivialization (Homeomorph.refl (B × F)) fun _ ↦ rfl) x
+
+/-- The inverse of the trivialization of `B × F → B` sends a pair of coordinates to the point of
+`B × F` it describes. -/
+@[simp]
+theorem fstTrivialization_symm_apply (b : B) (f : F) :
+    (B.fstTrivialization F).toOpenPartialHomeomorph.symm (b, f) = (b, f) :=
+  congrFun ((Homeomorph.refl (B × F)).coe_toTrivialization_symm fun _ ↦ rfl) (b, f)
+
+/-- The trivialization of `B × F → B` is defined over all of `B`. -/
+@[simp]
+theorem fstTrivialization_baseSet : (B.fstTrivialization F).baseSet = Set.univ :=
+  Homeomorph.toTrivialization_baseSet (Homeomorph.refl (B × F)) fun _ ↦ rfl
+
+/-- Every point of `B` lies in the base set of the trivialization of `B × F → B`. -/
+theorem mem_baseSet_fstTrivialization (b : B) : b ∈ (B.fstTrivialization F).baseSet :=
+  fstTrivialization_baseSet.ge (Set.mem_univ b)
+
+/-- The fibre inclusion over `b` of the trivialization of `B × F → B` is the slice
+`f ↦ (b, f)`. -/
+@[simp]
+theorem fstTrivialization_fiberInclusion (b : B) (hb : b ∈ (B.fstTrivialization F).baseSet) :
+    (B.fstTrivialization F).fiberInclusion hb = prodFiberInclusion B F b := by
+  refine ConcreteCategory.hom_ext _ _ fun f ↦ ?_
+  rw [Bundle.Trivialization.fiberInclusion_apply, prodFiberInclusion_apply]
+  exact fstTrivialization_symm_apply b f
+
+/-- The inclusion of the fibre of `B × F → B` over `b` is its identification with `F` followed by
+the slice `f ↦ (b, f)`. -/
+theorem fiberι_fst_eq (b : B) :
+    (fst B F).fiberι b =
+      ((B.fstTrivialization F).fiberIso (mem_baseSet_fstTrivialization b)).hom ≫
+        prodFiberInclusion B F b := by
+  rw [← Iso.inv_comp_eq, ← Bundle.Trivialization.fiberInclusion_eq,
+    fstTrivialization_fiberInclusion]
+
+end TopCat

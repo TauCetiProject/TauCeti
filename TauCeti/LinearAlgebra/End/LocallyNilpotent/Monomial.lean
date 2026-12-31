@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Words and monomials in a commuting family of endomorphisms

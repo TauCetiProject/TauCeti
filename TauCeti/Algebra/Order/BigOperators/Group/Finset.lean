@@ -51,12 +51,16 @@ disjoint block sums.
   a nonnegative sum stays nonnegative when it drops terms that are at most each kept term.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
+* `Fintype.sum_le_mul_sum_div_add_card_mul`: a finite sum is bounded by the sum of its quotients
+  times the divisor plus the number of terms times one less than the divisor.
 * `Fintype.exists_eq_ite_of_sum_eq_one`: a family of natural numbers summing to `1` is the
   indicator of a single index.
 * `Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one`: if a nonnegative integer and a finite family
   of nonnegative integers add up to `1`, exactly one of them is `1` and the others vanish.
 * `Fintype.sum_sum_nonneg_and_eq_empty_of_le`: weights of at least `ε ≥ 0` at the points of finitely
   many finsets have a nonnegative total, and if the total is less than `ε` the finsets are empty.
+* `Fintype.sum_sum_nonneg_and_eq_empty_of_pos`: positive weights at the points of finitely many
+  finsets have a nonnegative total, and if the total is at most `0` the finsets are empty.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
 * `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
@@ -274,6 +278,16 @@ end Finset
 
 namespace Fintype
 
+/-- Writing `w i = p * (w i / p) + w i % p` bounds the sum by the sum of the quotients. -/
+theorem sum_le_mul_sum_div_add_card_mul {ι : Type*} [Fintype ι] {p : ℕ} (hp : p ≠ 0) (w : ι → ℕ) :
+    ∑ i, w i ≤ p * ∑ i, w i / p + Fintype.card ι * (p - 1) := by
+  rw [Finset.mul_sum, ← Finset.card_univ,
+    ← Finset.sum_const_nat (f := fun _ : ι ↦ p - 1) (fun _ _ ↦ rfl), ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have := Nat.div_add_mod (w i) p
+  have := Nat.mod_lt (w i) (Nat.pos_of_ne_zero hp)
+  omega
+
 /-- A family of natural numbers summing to `1` is `1` at one index and `0` elsewhere. -/
 theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℕ}
     (h : ∑ i, f i = 1) : ∃ k, ∀ i, f i = if i = k then 1 else 0 := by
@@ -314,6 +328,19 @@ theorem sum_sum_nonneg_and_eq_empty_of_le {ι α R : Type*} [Fintype ι] [AddCom
     Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_⟩
   exact (((hμ i z hz).trans (Finset.single_le_sum (h₀ i) hz)).trans
     (Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i))).not_gt hlt
+
+/-- Positive weights `μ i z` at the points `z` of finitely many finsets `Z i` have a nonnegative
+total, and if the total is at most `0`, then all the `Z i` are empty. Compared with
+`Fintype.sum_sum_nonneg_and_eq_empty_of_le`, the weights need no common positive lower bound. -/
+theorem sum_sum_nonneg_and_eq_empty_of_pos {ι α R : Type*} [Fintype ι] [AddCommMonoid R]
+    [PartialOrder R] [IsOrderedAddMonoid R] {Z : ι → Finset α} {μ : ι → α → R}
+    (hμ : ∀ i, ∀ z ∈ Z i, 0 < μ i z) :
+    0 ≤ ∑ i, ∑ z ∈ Z i, μ i z ∧ (∑ i, ∑ z ∈ Z i, μ i z ≤ 0 → ∀ i, Z i = ∅) := by
+  have h (i : ι) : 0 ≤ ∑ z ∈ Z i, μ i z := Finset.sum_nonneg fun z hz ↦ (hμ i z hz).le
+  refine ⟨Finset.sum_nonneg fun i _ ↦ h i, fun hle i ↦
+    Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_⟩
+  exact (((hμ i z hz).trans_le (Finset.single_le_sum (fun z hz ↦ (hμ i z hz).le) hz)).trans_le
+    (Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i))).not_ge hle
 
 end Fintype
 

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Algebra.Group.Hom.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Int.Cast.Basic
@@ -39,8 +38,6 @@ coordinate `i` to another coordinate.
 * `Equiv.sum_single_mul_single_apply` evaluates a double sum of products of single-coordinate
   functions. At `x`, only the pair `(σ.symm x, x)` contributes.
 * `Fintype.prod_pow_pi_single`: `∏ j, f j ^ Pi.single i a j = f i ^ a`.
-* `Fintype.sum_le_mul_sum_div_add_card_mul`: a finite sum is bounded by the sum of its quotients
-  times the divisor plus the number of terms times one less than the divisor.
 * `Fintype.sum_intCast_sub_pi_single_mul`: lowering the integer weight at `i` by `c` lowers
   `∑ j, χ j g j` by `c g i`.
 * `Nat.sum_sub_pi_single_one`: lowering a nonzero entry `f i` by `1` lowers the sum of `f` over a
@@ -82,16 +79,6 @@ public section
 open Finset
 
 variable {ι : Type*}
-
-/-- Writing `w i = p * (w i / p) + w i % p` bounds the sum by the sum of the quotients. -/
-theorem Fintype.sum_le_mul_sum_div_add_card_mul [Fintype ι] {p : ℕ} (hp : p ≠ 0) (w : ι → ℕ) :
-    ∑ i, w i ≤ p * ∑ i, w i / p + Fintype.card ι * (p - 1) := by
-  rw [Finset.mul_sum, ← smul_eq_mul (Fintype.card ι), ← Finset.card_univ, ← Finset.sum_const,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have := Nat.div_add_mod (w i) p
-  have := Nat.mod_lt (w i) (Nat.pos_of_ne_zero hp)
-  omega
 
 /-- At coordinate `x`, the product of singles indexed by `σ i` and `j` contributes only
 when `i = σ.symm x` and `j = x`. -/
@@ -139,7 +126,7 @@ theorem Finset.sum_pi_single_one_eq_card_filter {J : Type*} [DecidableEq ι]
     (s : Finset J) (x : J → ι) :
     ∑ j ∈ s, Pi.single (x j) (1 : ℕ) = fun i => (s.filter fun j => x j = i).card := by
   ext i
-  simp [Finset.sum_apply, Pi.single_apply, eq_comm, Finset.card_filter, -Finset.sum_boole]
+  simp [Finset.sum_apply, Pi.single_apply, eq_comm, Finset.card_filter]
 
 /-- The monomial with exponent vector `Pi.single i a` is the power `f i ^ a`. -/
 theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [CommMonoid M]
