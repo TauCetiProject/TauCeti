@@ -164,8 +164,8 @@ theorem IsSemisimplePoint.mapValue {g : WithConv (H →ₐ[k] K)}
             Module.End L (L ⊗[k] M)) =
           Comodule.endOfPoint M (AlgHom.mapValue (H := H) f g).ofConv :=
         Comodule.pointsAction_toLinearMap M _
-      _ = Module.End.mapValue f (Comodule.endOfPoint M g.ofConv) := by
-        apply Module.End.eq_mapValue
+      _ = LinearMap.mapValue f (Comodule.endOfPoint M g.ofConv) := by
+        apply LinearMap.eq_mapValue
         simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv] using
           (Comodule.rTensor_comp_endOfPoint (M : Type u) f g.ofConv).symm
       _ = (Module.End.mapValueGL f

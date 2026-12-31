@@ -132,7 +132,7 @@ lemma val_mapScalarExtensionAutomorphisms
     {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
     (g : scalarExtensionAutomorphisms (V := V) A) :
     ((mapScalarExtensionAutomorphisms (V := V) φ g).val : Module.End B (B ⊗[R] V)) =
-      Module.End.mapValue φ.hom (g : Module.End A (A ⊗[R] V)) := by
+      LinearMap.mapValue φ.hom (g : Module.End A (A ⊗[R] V)) := by
   simp [mapScalarExtensionAutomorphisms]
 
 /-- Scalar extension of an automorphism is characterized on pure tensors by its value on the
@@ -143,7 +143,7 @@ lemma mapScalarExtensionAutomorphisms_tmul
     (g : scalarExtensionAutomorphisms (V := V) A) (b : B) (v : V) :
     (mapScalarExtensionAutomorphisms (V := V) φ g).val (b ⊗ₜ[R] v) =
       b • scalarExtensionMap (V := V) φ (g.val (1 ⊗ₜ[R] v)) := by
-  rw [val_mapScalarExtensionAutomorphisms, scalarExtensionMap, Module.End.mapValue_tmul]
+  rw [val_mapScalarExtensionAutomorphisms, scalarExtensionMap, LinearMap.mapValue_tmul]
 
 /-- Extending an automorphism commutes with the canonical map between scalar extensions. -/
 @[simp]
@@ -154,7 +154,7 @@ lemma mapScalarExtensionAutomorphisms_apply_scalarExtensionMap
         (scalarExtensionMap (V := V) φ x) =
       scalarExtensionMap (V := V) φ (g.val x) := by
   rw [val_mapScalarExtensionAutomorphisms, scalarExtensionMap,
-    Module.End.mapValue_rTensor_apply]
+    LinearMap.mapValue_rTensor_apply]
 
 /-- A target automorphism that intertwines the canonical map with `g` is the scalar extension of
 `g`. -/
@@ -167,7 +167,7 @@ lemma eq_mapScalarExtensionAutomorphisms_of_apply_scalarExtensionMap_eq
     h = mapScalarExtensionAutomorphisms (V := V) φ g := by
   refine Units.ext ?_
   rw [val_mapScalarExtensionAutomorphisms]
-  exact Module.End.eq_mapValue φ.hom (g : Module.End A (A ⊗[R] V))
+  exact LinearMap.eq_mapValue φ.hom (g : Module.End A (A ⊗[R] V))
     (h : Module.End B (B ⊗[R] V)) (LinearMap.ext h_apply)
 
 /-- Extension of automorphisms is injective as soon as the canonical map between scalar extensions
@@ -189,7 +189,7 @@ lemma mapScalarExtensionAutomorphisms_id (A : CommAlgCat.{w} R) :
     mapScalarExtensionAutomorphisms (V := V) (𝟙 A) =
       𝟙 (scalarExtensionAutomorphisms (V := V) A) := by
   refine GrpCat.ext fun g ↦ Units.ext ?_
-  rw [val_mapScalarExtensionAutomorphisms, CommAlgCat.hom_id, Module.End.mapValue_id]
+  rw [val_mapScalarExtensionAutomorphisms, CommAlgCat.hom_id, LinearMap.mapValue_id]
   simp only [GrpCat.hom_id, MonoidHom.id_apply]
 
 /-- Extension of scalar-extension automorphisms preserves composition of value-algebra
@@ -201,7 +201,7 @@ lemma mapScalarExtensionAutomorphisms_comp
       mapScalarExtensionAutomorphisms (V := V) φ ≫
         mapScalarExtensionAutomorphisms (V := V) ψ := by
   refine GrpCat.ext fun g ↦ Units.ext ?_
-  rw [val_mapScalarExtensionAutomorphisms, CommAlgCat.hom_comp, Module.End.mapValue_comp,
+  rw [val_mapScalarExtensionAutomorphisms, CommAlgCat.hom_comp, LinearMap.mapValue_comp,
     ← val_mapScalarExtensionAutomorphisms, ← val_mapScalarExtensionAutomorphisms]
   simp only [GrpCat.hom_comp, MonoidHom.coe_comp, Function.comp_apply]
 
