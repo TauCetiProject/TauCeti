@@ -14,7 +14,7 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.RingTheory.MvPolynomial.NormCoeff
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.HasSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 

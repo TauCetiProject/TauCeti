@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Finsupp
 
 /-!
-# Uniform coefficient bounds for multivariate polynomials
+# Norm bounds for multivariate polynomials by their coefficients
 
 Over an ultrametric seminormed commutative ring, uniform bounds on the coefficients of
 multivariate polynomials are submultiplicative: each coefficient of a product is a finite sum of
@@ -21,6 +22,9 @@ norm at most `1` are closed under products and powers.
 This is the estimate that makes substituting such polynomials into restricted power series
 preserve unit-radius restrictedness and not increase the Gauss norm.
 
+Over any seminormed commutative ring with `‖1‖ = 1`, natural numbers `c` satisfy `‖c‖ ≤ c`, so a
+polynomial with natural coefficients has values of norm at most its value at the norms.
+
 ## Main results
 
 * `MvPolynomial.norm_coeff_mul_le` and `MvPolynomial.norm_coeff_pow_le`: uniform coefficient
@@ -28,6 +32,8 @@ preserve unit-radius restrictedness and not increase the Gauss norm.
 * `MvPolynomial.norm_coeff_prod_pow_le`: the coefficient bound of a product of powers is the
   product of the powers of the factors' bounds, assuming the bounds only for factors in the
   exponent's support.
+* `MvPolynomial.norm_aeval_le_aeval_norm`: for a polynomial with coefficients in `ℕ`, the norm of a
+  value is at most the value at the norms.
 
 ## References
 
@@ -83,5 +89,15 @@ theorem norm_coeff_prod_pow_le {τ : Type*} (h1 : ‖(1 : R)‖ ≤ 1) {a : σ �
     rw [Finset.prod_insert hs, Finset.prod_insert hs]
     exact norm_coeff_mul_le _ _ (norm_coeff_pow_le _ h1 (ha s (Finset.mem_insert_self s S)) _)
       (ih fun s hs ↦ ha s (Finset.mem_insert_of_mem hs)) t
+
+/-- The value of a polynomial with coefficients in `ℕ` at elements `xᵢ` has norm at most its value
+at the `‖xᵢ‖`. -/
+theorem norm_aeval_le_aeval_norm {A : Type*} [SeminormedCommRing A] [NormOneClass A]
+    (p : MvPolynomial σ ℕ) (x : σ → A) : ‖aeval x p‖ ≤ aeval (fun i ↦ ‖x i‖) p := by
+  simp only [aeval_def, eval₂_eq, ← Finsupp.prod.eq_def]
+  refine norm_sum_le_of_le _ fun d _ ↦
+    (Finsupp.norm_mul_prod_pow_le (fun _ ↦ le_rfl) d _).trans <|
+      mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg fun _ _ ↦ by positivity)
+  simpa using Nat.norm_cast_le (α := A) (p.coeff d)
 
 end MvPolynomial
