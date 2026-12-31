@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.AbsoluteVal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Exponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Purity
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.RayPrincipal
-import all TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 
 /-!
 # Conjugation-equivariant Hecke characters of ideal type (1,0)
@@ -50,8 +49,7 @@ theorem infinityType_eq_neg_single_iff :
   rw [infinityType_eq_toContinuous_iff_idealCharacter]
   refine forall_congr' fun x ↦ forall_congr' fun hx ↦ ?_
   rw [AlgebraicInfinityType.embeddingCharacter_neg, inv_apply, inv_inv]
-  rw [← Units.val_inj, AlgebraicInfinityType.embeddingCharacter, Pi.single_comp_equiv,
-    algebraicCharacter_single, pow_apply, zpow_one]
+  rw [← Units.val_inj, AlgebraicInfinityType.embeddingCharacter_single, pow_apply, zpow_one]
   simp
 
 open scoped Classical in
