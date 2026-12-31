@@ -267,7 +267,7 @@ theorem pullback_map_invariantDifferentialsMap_comp_invariantDifferentialsPullba
   have hcompL := invariantDifferentialsPullbackHom_comp (S := S) (S' := S) (S'' := S')
     (g₁ := 𝟙 S) (g₂ := g) (G := H) (G' := G) (G'' := G')
     f.left (Over.hom_commSq G H f) hunit_f p Hp hp
-  rw [(Scheme.Modules.pullbackComp_id_hom_inv_app g (invariantDifferentials H)).symm]
+  rw [(Scheme.Modules.pullbackComp_id_inv g (invariantDifferentials H)).symm]
   simp only [Category.assoc]
   rw [← hcompL]
 

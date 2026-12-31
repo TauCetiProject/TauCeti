@@ -49,7 +49,7 @@ noncomputable section
 variable {S S' : Scheme.{u}}
 
 /-- On a cartesian square, the pullback map on invariant differentials is an isomorphism. -/
-instance isIso_invariantDifferentialsPullbackHom
+theorem isIso_invariantDifferentialsPullbackHom
     (g : S' ⟶ S) (G : Over S) [MonObj G] (G' : Over S') [MonObj G']
     (p : G'.left ⟶ G.left) (H : IsPullback p G'.hom G.hom g)
     (hunit : η[G'].left ≫ p = g ≫ η[G].left) :
@@ -86,6 +86,7 @@ open Scheme.Modules
 
 /-- Naturality of the invariant-differential base-change isomorphism with respect to change of the
 monoid scheme. -/
+@[reassoc]
 theorem invariantDifferentialsBaseChangeIso_invariantDifferentialsMap
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)

@@ -224,9 +224,11 @@ theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}
   exact congrArg (fun o : MonObj (NeronModel.baseChange sq M).model => o.one)
     (baseChange_grpObj_toMonObj sq M)
 
-/-- The unit section of the base change of a Néron model projects to the base change of its unit
-section. -/
-@[simp]
+/-- The unit section of the base change, followed by the projection to `M.model`, is `g` followed
+by the unit section of `M`. -/
+-- The generated reassociation is not tagged `simp`: `simpNF` reports it as a duplicate of
+-- this lemma combined with `Category.assoc`.
+@[simp, reassoc]
 theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
@@ -234,18 +236,6 @@ theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
       g ≫ η[M.model].left := by
   rw [one_baseChange_model sq M]
   exact Over.baseChange_section_left_fst g (η[M.model])
-
-/-- The unit section of the base change of a Néron model projects to the base change of its unit
-section, followed by any morphism out of the model. -/
-@[simp]
-theorem baseChange_one_left_fst_assoc {T S T' S' : Scheme.{u}} {j : T ⟶ S}
-    {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
-    (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) {Z : Scheme.{u}}
-    (k : M.model.left ⟶ Z) :
-    η[(NeronModel.baseChange sq M).model].left ≫ pullback.fst M.model.hom g ≫ k =
-      g ≫ η[M.model].left ≫ k :=
-  (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ k) (baseChange_one_left_fst sq M)).trans (Category.assoc _ _ _)
 
 /-- The unit section of a Néron model restricts to the unit section of the generic fibre. -/
 @[reassoc (attr := simp)]

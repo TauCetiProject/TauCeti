@@ -80,8 +80,10 @@ noncomputable def affineColieSectionsIso {R B : Type u} [CommRing R] [CommRing B
     (Scheme.Modules.pullback u).mapIso (chartIso ≪≫ specIso)
   exact (AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).mapIso (p1 ≪≫ p2)
 
-/-- On underlying modules, `affineColieSectionsIso` is the chart comparison followed by the
-comparison of the relative differentials of `Spec B` with the Kähler differentials `Ω[B⁄R]`. -/
+/-- The hom of `affineColieSectionsIso` is the image under `moduleSpecΓFunctor` of the
+identification `ω_G ≅ ε^* chart^* Ω_G`, followed by the pullback along `ε` of the chart
+comparison and the comparison of the relative differentials of `Spec B` with the Kähler
+differentials `Ω[B⁄R]`. -/
 theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
     [Algebra R B] (G : Over (Spec (.of R))) [MonObj G]
     (chart : Spec (.of B) ⟶ G.left) [TauCeti.AlgebraicGeometry.FormallyEtale chart]
@@ -221,9 +223,8 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) := by
             rw [Iso.symm_hom]
   rw [hlin, ε.kerCotangentEquivTensorKaehler_toCotangent]
-  -- After the rewrites both sides are syntactically the same morphism; `rfl` closes the
-  -- remaining equality of module homomorphisms obtained by unfolding the local
-  -- `Algebra B R` instance `(ε : B →+* R).toAlgebra`.
+  -- Both sides are now the same element up to unfolding the local `Algebra B R` instance
+  -- `(ε : B →+* R).toAlgebra`, so `rfl` closes the goal.
   rfl
 
 end

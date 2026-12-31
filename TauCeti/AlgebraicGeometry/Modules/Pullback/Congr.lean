@@ -28,8 +28,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 * `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
   `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
   `𝟙 X ≫ f = f`.
-* `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_hom_inv_app`: the inverse form of
-  `Scheme.Modules.pullbackComp_id_hom`, solving the right unitality comparison for the
+* `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_inv`: the inverse form of
+  `Scheme.Modules.pullbackComp_id_hom`, solving the left unitality comparison `a ≫ 𝟙 B = a` for the
   composition isomorphism.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp`:
   the two ways of pulling a morphism back around a commutative square agree.
@@ -197,10 +197,10 @@ lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (M : X.Modules) :
     pseudofunctor_right_unitality_app]
   simp [pullbackCongr]
 
-/-- The inverse form of `pullbackComp_id_hom`: the comparison for `a ≫ 𝟙 B` identifies
-the pullback identity comparison in reverse. -/
+/-- The inverse composition comparison for `a ≫ 𝟙 B`, transported along `a ≫ 𝟙 B = a`, is the
+pullback along `a` of the inverse identity comparison `(pullbackId B).inv`. -/
 @[reassoc]
-lemma pullbackComp_id_hom_inv_app {A B : Scheme.{u}} (a : A ⟶ B) (M : B.Modules) :
+lemma pullbackComp_id_inv {A B : Scheme.{u}} (a : A ⟶ B) (M : B.Modules) :
     (pullbackCongr (Category.comp_id a)).inv.app M ≫
         (pullbackComp a (𝟙 B)).inv.app M =
       (pullback a).map ((pullbackId B).inv.app M) := by

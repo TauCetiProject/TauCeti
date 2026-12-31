@@ -229,7 +229,8 @@ noncomputable def moduleSpecΓPullbackTildeIso (M : ModuleCat.{u} R) :
     φ.moduleSpecΓPullbackIso (tilde M)
 
 /-- The forward map of `moduleSpecΓPullbackTildeIso` is the scalar-extension comparison followed
-by the pullback comparison of global sections of the tilde of `M`. -/
+by the scalar extension of the unit `M ≅ Γ(M~)` and the pullback comparison of global sections of
+the tilde of `M`. -/
 lemma moduleSpecΓPullbackTildeIso_hom (M : ModuleCat.{u} R) :
     letI : Algebra R S := φ.hom.toAlgebra
     let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=

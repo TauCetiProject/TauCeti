@@ -16,9 +16,9 @@ public import TauCeti.AlgebraicGeometry.Neron.Localization
 For a Néron model `M` of an abelian variety over a base `S`, the sheaf of invariant differentials
 is `ω_M = e^* Ω¹_{M/S}`, where `e : S → M` is the identity section; it is the module of invariant
 differentials of the group scheme `M`. This file defines the determinant of `ω_M`, the integral
-Hodge line, computes the rank of `ω_M` over a connected base. It compares invariant differentials
-with the generic fibre, with smooth base changes and localizations. The conormal comparison of an
-affine chart through the identity section is the general group-scheme API
+Hodge line, and computes the rank of `ω_M` over a connected base. It compares invariant
+differentials with the generic fibre, with smooth base changes and localizations. The conormal
+comparison of an affine chart through the identity section is the general group-scheme API
 `TauCeti.GroupScheme.affineColie` in `GroupScheme/InvariantDifferentials/Affine.lean`. It also
 proves functoriality of pullback along extended homomorphisms of Néron models.
 -/
@@ -153,6 +153,7 @@ theorem pullback_eq_invariantDifferentialsMap {B : Over T} [GrpObj B]
 
 /-- The generic fibre of the pullback along an extended homomorphism agrees with the pullback of
 the generic homomorphism. -/
+@[reassoc]
 theorem genericIso_pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
     {N : NeronModel j B} (φ : A ⟶ B) [IsMonHom φ] :
     (Scheme.Modules.pullback j).map (pullback M N φ) ≫ (genericIso M).hom =
@@ -167,6 +168,7 @@ theorem genericIso_pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
 
 /-- The pullback along an extended homomorphism is compatible with smooth base change of Néron
 models. -/
+@[reassoc]
 theorem baseChangeIso_pullback {T' S' : Scheme.{u}} {j' : T' ⟶ S'} {g' : T' ⟶ T}
     {g : S' ⟶ S} (sq : IsPullback j' g' g j) [Smooth g]
     {B : Over T} [GrpObj B] {M : NeronModel j A} {N : NeronModel j B}
@@ -197,6 +199,7 @@ theorem baseChangeIso_pullback {T' S' : Scheme.{u}} {j' : T' ⟶ S'} {g' : T' �
 
 /-- The pullback along an extended homomorphism is compatible with localization of Néron
 models. -/
+@[reassoc]
 theorem localize_pullback {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
     {A B : Over (Spec S.functionField)} [GrpObj A] [GrpObj B]
     {M : NeronModel (S.fromSpecStalk (genericPoint S)) A}
@@ -224,7 +227,8 @@ theorem localize_pullback {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S
     (IsPullback.of_hasPullback N.model.hom (S.fromSpecStalk s))
     (N.localize_one_left_fst s) ((M.localize s).extendHom (N.localize s) φ) hf
 
-/-- Pullback of invariant differentials along the identity of a model is the identity. -/
+/-- Pullback of invariant differentials along the extension of the identity of `A` is the
+identity. -/
 @[simp]
 theorem map_id (M : NeronModel j A) :
     pullback M M (𝟙 A) =
@@ -236,7 +240,8 @@ theorem map_id (M : NeronModel j A) :
     (g := 𝟙 M.model) hf (Over.one_hom_left f) (Over.one_hom_left (𝟙 M.model))]
   exact TauCeti.GroupScheme.invariantDifferentialsMap_id M.model
 
-/-- Pullback of invariant differentials is contravariantly functorial in the morphism of models. -/
+/-- Pullback of invariant differentials is contravariantly functorial in the homomorphism of
+generic group objects. -/
 theorem map_comp {B C : Over T} [GrpObj B] [GrpObj C]
     {M : NeronModel j A} {N : NeronModel j B} {P : NeronModel j C}
     (φ : A ⟶ B) (ψ : B ⟶ C) [IsMonHom φ] [IsMonHom ψ] :
@@ -260,8 +265,8 @@ theorem map_comp {B C : Over T} [GrpObj B] [GrpObj C]
   exact TauCeti.GroupScheme.invariantDifferentialsMap_comp fφ fψ
     (Over.one_hom_left fφ) (Over.one_hom_left fψ)
 
-/-- The invariant differentials of a Néron model of a smooth group object of relative dimension
-`g` have rank `g` at every point of a connected base. -/
+/-- Let `T` be nonempty and `S` connected. The invariant differentials of a Néron model over `S` of
+a smooth group object over `T` of relative dimension `g` have rank `g` at every point of `S`. -/
 theorem rank_of_smoothOfRelativeDimension {T S : Scheme.{u}} {j : T ⟶ S} {A : Over T}
     [GrpObj A] [Nonempty T] [PreconnectedSpace S] {g : ℕ}
     [SmoothOfRelativeDimension g A.hom] (M : NeronModel j A) (s : S) :
