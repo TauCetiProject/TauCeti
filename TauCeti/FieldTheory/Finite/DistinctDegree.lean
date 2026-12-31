@@ -13,7 +13,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Multiset.Filter
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RingTheory.Polynomial.Factors
-import TauCeti.RingTheory.UniqueFactorizationDomain.GCDMonoid
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
 # Distinct-degree factorization over a finite field

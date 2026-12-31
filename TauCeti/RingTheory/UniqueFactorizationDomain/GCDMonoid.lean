@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Squarefree.Basic
 
-import Mathlib.RingTheory.Radical.Basic
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
 # Gcds as products of normalized factors
@@ -23,8 +23,6 @@ duplicates, then the gcd of `P` with `f` is their product. In particular, this h
   product of the normalized factors of `f` that divide `P`, when these have no duplicates.
 * `Squarefree.gcd_eq_prod_filter_normalizedFactors`: for `f` squarefree, `gcd P f` is the product
   of the normalized factors of `f` that divide `P`.
-* `Squarefree.nodup_filter_normalizedFactors`: for `f` squarefree, the normalized factors of `f`
-  that satisfy a predicate have no duplicates.
 
 ## References
 
@@ -69,12 +67,6 @@ namespace Squarefree
 open UniqueFactorizationMonoid
 
 variable {α : Type*} [CommMonoidWithZero α] [UniqueFactorizationMonoid α]
-
-/-- If `f` is squarefree, then the normalized factors of `f` that satisfy `p` have no
-duplicates. -/
-theorem nodup_filter_normalizedFactors [NormalizationMonoid α] {f : α} (hsq : Squarefree f)
-    (p : α → Prop) [DecidablePred p] : ((normalizedFactors f).filter p).Nodup :=
-  (normalizedFactors_nodup hsq.isRadical).filter p
 
 /-- If `f` is squarefree, then `gcd P f` is the product of the normalized factors of `f` that
 divide `P`. -/

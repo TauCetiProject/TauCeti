@@ -36,6 +36,8 @@ an element, with their multiplicities, to those of its image. Mathlib's
   irreducible.
 * `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
   with multiplicative equivalences that commute with the normalizations.
+* `Squarefree.nodup_filter_normalizedFactors`: for `f` squarefree, the normalized factors of `f`
+  that satisfy a predicate have no duplicates.
 -/
 
 public section
@@ -118,3 +120,17 @@ theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
   rw [hf, normalize_normalized_factor x hx]
 
 end UniqueFactorizationMonoid
+
+namespace Squarefree
+
+open UniqueFactorizationMonoid
+
+variable {α : Type*} [CommMonoidWithZero α] [UniqueFactorizationMonoid α]
+
+/-- If `f` is squarefree, then the normalized factors of `f` that satisfy `p` have no
+duplicates. -/
+theorem nodup_filter_normalizedFactors [NormalizationMonoid α] {f : α} (hsq : Squarefree f)
+    (p : α → Prop) [DecidablePred p] : ((normalizedFactors f).filter p).Nodup :=
+  (normalizedFactors_nodup hsq.isRadical).filter p
+
+end Squarefree
