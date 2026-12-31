@@ -18,23 +18,27 @@ import TauCeti.Analysis.SpecificLimits.DyadicSum
 Let `fⱼ ∈ Lᵖ(𝕋ᵈ)`, `j ∈ ℕ`, be functions on the torus `𝕋ᵈ = UnitAddTorus d` whose weighted norms
 `2^{js} ‖fⱼ‖_p` are bounded by a sequence `w ∈ ℓ^q`. This file shows that `∑ⱼ fⱼ` converges, in the
 sense that every Fourier coefficient of the partial sums converges, to an element of the periodic
-Besov space `B^s_{p,q}(𝕋ᵈ)` of norm at most `C ‖w‖`, in two cases:
+Besov space `B^s_{p,q}(𝕋ᵈ)` of norm at most `C ‖w‖`, in three cases:
 
+* the Littlewood–Paley blocks `Δₖ fⱼ` vanish for `|j - k| ≥ L`, and `s` is any real number
+  (`UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero`);
 * the frequencies of `fⱼ` lie in the annulus `2^j a ≤ ‖n‖ ≤ 2^j b` with `a > 0` (only the upper
   bound is needed for `j = 0`), and `s` is any real number
   (`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_annulus`);
 * the frequencies of `fⱼ` lie in the ball `‖n‖ ≤ 2^j b`, and `s > 0`
   (`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_ball`).
 
-The constant `C` depends only on the bump function, on `s` and on the radii, not on `p` or `q`.
-These are the periodic counterparts of
+The constant `C` depends only on the bump function, on `s` and on `L` or the radii, not on `p` or
+`q`. These are the periodic counterparts of
+`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero`,
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_annulus` and
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_ball`, with convergence in the tempered
 distributions replaced by convergence of the Fourier coefficients.
 
 In the first case only the `fⱼ` with `|j - k| < L` contribute to the block `Δₖ ∑ⱼ fⱼ`, so its
-weighted norm is bounded by a window sum of `w`. In the second case all `fⱼ` with `j > k - L`
-contribute, and `s > 0` makes their contributions `2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
+weighted norm is bounded by a window sum of `w`; the second case is an instance of the first. In the
+third case all `fⱼ` with `j > k - L` contribute, and `s > 0` makes their contributions
+`2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
 
 ## References
 
@@ -105,6 +109,52 @@ namespace BesovSpace
 variable [Fact (1 ≤ q)]
 
 variable (φ) in
+/-- **Series of functions with almost disjoint blocks.** For `s : ℝ` and `L : ℕ` there is `C ≥ 0`,
+depending only on `φ`, `s` and `L`, with the following property for all `1 ≤ p, q ≤ ∞`. Let
+`fⱼ ∈ Lᵖ(𝕋ᵈ)` satisfy `Δₖ fⱼ = 0` whenever `|j - k| ≥ L`, and let `w ∈ ℓ^q` bound their weighted
+norms, `2^{js} ‖fⱼ‖_p ≤ wⱼ`. Then the Fourier coefficients of `∑ⱼ fⱼ` converge to those of an
+element `v` of `B^s_{p,q}(𝕋ᵈ)` with `‖v‖ ≤ C ‖w‖`. -/
+theorem exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero (s : ℝ) (L : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+      (f : ℕ → Lp ℂ p (volume : Measure (UnitAddTorus d))) (w : lp (fun _ : ℕ ↦ ℝ) q),
+      (∀ j k : ℕ, k + L ≤ j ∨ j + L ≤ k →
+        littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) = 0) →
+      (∀ j : ℕ, 2 ^ (s * j) * ‖f j‖ ≤ w j) →
+      ∃ v : BesovSpace φ s p q, HasSum (fun j ↦ mFourierCoeff (f j)) v.coeff ∧
+        ‖v‖ ≤ C * ‖w‖ := by
+  obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
+  refine ⟨K * 2 ^ (|s| * L) * (2 * L), by positivity, fun {p q} _ _ f w hL hw ↦ ?_⟩
+  -- For each frequency `n` only finitely many of the `f̂ⱼ(n)` do not vanish.
+  have hsum : HasSum (fun j ↦ mFourierCoeff (f j)) fun n ↦ ∑' j, mFourierCoeff (f j) n := by
+    refine Pi.hasSum.2 fun n ↦ Summable.hasSum ?_
+    obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
+    refine summable_of_ne_finset_zero (s := Finset.range (N + L)) fun j hj ↦ ?_
+    rw [Finset.mem_range, not_lt] at hj
+    rw [← sum_mFourierCoeff_littlewoodPaleyBlockLp (p := p) hN (mFourierCoeff (f j))]
+    refine Finset.sum_eq_zero fun k hk ↦ ?_
+    rw [hL j k (.inl (by have := Finset.mem_range.1 hk; omega)), ← mFourierCoeffCLM_apply, map_zero]
+  set c : (d → ℤ) → ℂ := fun n ↦ ∑' j, mFourierCoeff (f j) n
+  -- Only the pieces with `k - L ≤ j < k + L` contribute to the block `Δₖ`.
+  have hblock (k : ℕ) : littlewoodPaleyBlockLp φ p k c =
+      ∑ j ∈ Finset.Ico (k - L) (k + L), littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) := by
+    refine (hasSum_littlewoodPaleyBlockLp hsum k).unique (hasSum_sum_of_ne_finset_zero ?_)
+    intro j hj
+    rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hj
+    exact hL j k (by omega)
+  obtain ⟨A, hA, hAn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
+  obtain ⟨v, hv, hvn⟩ := exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le (φ := φ) (s := s)
+    (p := p) (c := c) ((K * 2 ^ (|s| * L)) • A) fun k ↦ by
+      rw [hblock, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hA]
+      refine (two_rpow_mul_norm_sum_Ico_le s (fun j ↦ hKf p k (f j)) k L).trans ?_
+      rw [max_eq_left hK]
+      gcongr with j
+      exact hw j
+  refine ⟨v, hv ▸ hsum, hvn.trans ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  calc K * 2 ^ (|s| * L) * ‖A‖ ≤ K * 2 ^ (|s| * L) * (2 * L * ‖w‖) := by gcongr
+    _ = _ := by ring
+
+variable (φ) in
 /-- **Series with spectra in dyadic annuli.** For `s : ℝ`, `a > 0` and `b` there is `C ≥ 0`,
 depending only on `φ`, `s`, `a` and `b`, with the following property for all `1 ≤ p, q ≤ ∞`. Let
 `fⱼ ∈ Lᵖ(𝕋ᵈ)` have frequencies in the annulus `2^j a ≤ ‖n‖ ≤ 2^j b`, where the lower bound is not
@@ -121,41 +171,12 @@ theorem exists_hasSum_coeff_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 <
         ‖v‖ ≤ C * ‖w‖ := by
   obtain ⟨N₁, hN₁⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_ball φ b
   obtain ⟨N₂, hN₂⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_compl_ball φ ha
-  obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
-  set L := max N₁ (N₂ + 1)
-  refine ⟨K * 2 ^ (|s| * L) * (2 * L), by positivity, fun {p q} _ _ f w hb hlow hw ↦ ?_⟩
-  -- For each frequency `n` only finitely many of the `f̂ⱼ(n)` do not vanish.
-  have hsum : HasSum (fun j ↦ mFourierCoeff (f j)) fun n ↦ ∑' j, mFourierCoeff (f j) n := by
-    refine Pi.hasSum.2 fun n ↦ Summable.hasSum ?_
-    obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (‖latticePoint n‖ / a) one_lt_two
-    refine summable_of_ne_finset_zero (s := Finset.range (M + 1)) fun j hj ↦ ?_
-    rw [Finset.mem_range, not_lt] at hj
-    refine hlow j n (by omega) (((div_lt_iff₀ ha).1 hM).trans_le ?_)
-    gcongr
-    · exact one_le_two
-    · omega
-  set c : (d → ℤ) → ℂ := fun n ↦ ∑' j, mFourierCoeff (f j) n
-  -- Only the pieces with `k - L ≤ j < k + L` contribute to the block `Δₖ`.
-  have hblock (k : ℕ) : littlewoodPaleyBlockLp φ p k c =
-      ∑ j ∈ Finset.Ico (k - L) (k + L), littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) := by
-    refine (hasSum_littlewoodPaleyBlockLp hsum k).unique (hasSum_sum_of_ne_finset_zero ?_)
-    intro j hj
-    rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hj
-    rcases hj with hj | hj
-    · exact hN₁ p (hb j) (by omega)
-    · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
-  obtain ⟨A, hA, hAn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
-  obtain ⟨v, hv, hvn⟩ := exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le (φ := φ) (s := s)
-    (p := p) (c := c) ((K * 2 ^ (|s| * L)) • A) fun k ↦ by
-      rw [hblock, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hA]
-      refine (two_rpow_mul_norm_sum_Ico_le s (fun j ↦ hKf p k (f j)) k L).trans ?_
-      rw [max_eq_left hK]
-      gcongr with j
-      exact hw j
-  refine ⟨v, hv ▸ hsum, hvn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc K * 2 ^ (|s| * L) * ‖A‖ ≤ K * 2 ^ (|s| * L) * (2 * L * ‖w‖) := by gcongr
-    _ = _ := by ring
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_eq_zero φ s (max N₁ (N₂ + 1))
+  refine ⟨C, hC0, fun {p q} _ _ f w hb hlow hw ↦ hC f w (fun j k hjk ↦ ?_) hw⟩
+  rcases hjk with hjk | hjk
+  · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
+  · exact hN₁ p (hb j) (by omega)
 
 variable (φ) in
 /-- **Series with spectra in dyadic balls.** For `s > 0` and `b` there is `C ≥ 0`, depending only
