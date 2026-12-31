@@ -40,7 +40,9 @@ The decomposition, the identification with a scalar extension and the summands b
 isomorphic hold more generally over a perfect field `k`, with `k'` the centre of the endomorphism
 ring, which need not be the whole ring. Finiteness of `k` is used for the irreducibility of the
 summands, where `k'` has to be the whole endomorphism ring. The identification with a scalar
-extension and the summands being pairwise not isomorphic do not need `L` to be a field.
+extension and the summands being pairwise not isomorphic do not need `L` to be a field. If `L` is
+only a commutative `k`-algebra, the subrepresentation at `φ` becomes irreducible under every map
+from `L` to a field, for instance to a residue field.
 
 Irreducibility under every field extension is not the predicate
 `Representation.IsAbsolutelyIrreducible`, which requires the space to be finite-dimensional.
@@ -55,7 +57,7 @@ Irreducibility under every field extension is not the predicate
 * `Representation.IsIrreducible.isInternal_baseChangeJointEigenspace_of_isAdmissible`: the
   decomposition of `L ⊗[k] ρ`, for `k` perfect.
 * `Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible`:
-  for `k` finite, the summands stay irreducible under every field extension.
+  for `k` finite, the scalar extensions of the summands to fields are irreducible.
 * `Representation.IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff_of_isAdmissible`: the
   summands are pairwise not isomorphic, for `k` perfect.
 * `Representation.IsIrreducible.isBaseChangeFactor_of_isAdmissible`: for `k` perfect, every map
@@ -222,17 +224,18 @@ end Comparison
 
 section Finite
 
-variable [Finite k] {L : Type*} [Field L] [Algebra k L]
+variable [Finite k] {L : Type*} [CommRing L] [Algebra k L]
 
 private theorem val_center_surjective (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     Function.Surjective (Subalgebra.center k (IntertwiningMap ρ ρ)).val := fun f ↦
   ⟨⟨f, center_intertwiningMap_eq_top_of_isAdmissible (ρ := ρ) hG ▸ Algebra.mem_top⟩, rfl⟩
 
-/-- **The summands of the scalar extension stay irreducible under field extensions.** Let `k` be
-finite, let `G` have a compact open subgroup, and let `φ` be an embedding of the endomorphism field
-`k'` of `ρ` into an extension `L` of `k`. Then every field extension of the subrepresentation of
-`L ⊗[k] ρ` on which `k'` acts through `φ` is irreducible; the case `L' = L` says that the
-subrepresentation itself is irreducible. These are the summands of
+/-- **The scalar extensions of the summands to fields are irreducible.** Let `k` be finite, let `G`
+have a compact open subgroup, and let `φ` be a map from the endomorphism field `k'` of `ρ` to a
+commutative `k`-algebra `L`. Then the subrepresentation of `L ⊗[k] ρ` on which `k'` acts through `φ`
+becomes irreducible after extending scalars to any field `L'` that is an `L`-algebra, for instance a
+residue field of `L`. If `L` is a field, the case `L' = L` says that the subrepresentation itself is
+irreducible, and these subrepresentations are the summands of
 `Representation.IsIrreducible.isInternal_baseChangeJointEigenspace_of_isAdmissible`, but `L` need
 not split the minimal polynomials of the elements of `k'`. -/
 theorem isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible

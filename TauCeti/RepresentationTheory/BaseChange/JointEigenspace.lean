@@ -41,9 +41,10 @@ a field `k`. The projection onto the summand is multiplication by the idempotent
 the summand is the scalar extension along `φ` of `ρ`, regarded as a representation over `E` through
 `α`.
 
-Suppose moreover that `ρ` is irreducible over a field `k`, that `L` is a field, and that `E` is a
-field consisting of all the endomorphisms of `ρ`. Then the joint eigenspaces at such `φ` stay
-irreducible under every field extension of `L`, and are pairwise not isomorphic. No finiteness is
+Suppose moreover that `ρ` is irreducible over a field `k`, and that `E` is a field consisting of all
+the endomorphisms of `ρ`. Then the joint eigenspaces at such `φ` are irreducible after extension of
+scalars along every ring homomorphism from `L` to a field, for instance to a residue field of `L` or
+to an extension of `L` if `L` is a field, and are pairwise not isomorphic. No finiteness is
 assumed of `V` or `G`, so this applies to irreducible admissible representations of `p`-adic groups
 over a finite field, whose endomorphism rings are finite fields.
 
@@ -111,8 +112,8 @@ projective over `k`. If `E` is a field, this is not needed, by
   that is central in the endomorphisms of `ρ`, and `φ.IsBaseChangeFactor`, the joint eigenspace at
   `φ` is isomorphic to the one at `ψ` only if `φ = ψ`.
 * `Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace`: if `ρ` is
-  irreducible with endomorphism field `E` and `φ.IsBaseChangeFactor`, the joint eigenspace at `φ`
-  stays irreducible under every field extension.
+  irreducible with endomorphism field `E` and `φ.IsBaseChangeFactor`, the scalar extension of the
+  joint eigenspace at `φ` to every field over `L` is irreducible.
 
 ## References
 
@@ -580,12 +581,12 @@ end Isomorphic
 
 section Irreducible
 
-variable {k E L G V : Type*} [Field k] [Field E] [Algebra k E] [Field L] [Algebra k L]
+variable {k E L G V : Type*} [Field k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
   [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
   {α : E →ₐ[k] IntertwiningMap ρ ρ}
 
-/-- The irreducibility of the field extensions of the joint eigenspace at the structure map
-`E → L`. -/
+/-- The irreducibility of the scalar extensions to fields of the joint eigenspace at the structure
+map `E → L`. -/
 private theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom
     [Algebra E L] [IsScalarTower k E L] [(IsScalarTower.toAlgHom k E L).IsBaseChangeFactor]
     (hρ : ρ.IsIrreducible) (hα : Function.Surjective α) (L' : Type*) [Field L'] [Algebra L L'] :
@@ -612,11 +613,13 @@ private theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace
   rw [hσ]
   exact fun f ↦ (hα f).imp fun e he v ↦ by rw [← hsmul, he]
 
-/-- **The joint eigenspaces stay irreducible under field extensions.** If `ρ` is irreducible, `E` is
-the field of all its endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto
-a direct factor, for instance because `L ⊗[k] E` is a finite product of copies of `L` or because `E`
-is finite and separable over `k`, then `L' ⊗[L] W` is irreducible for the joint eigenspace `W` of `L
-⊗[k] ρ` at `φ` and every field extension `L'` of `L`. -/
+/-- **The scalar extensions of the joint eigenspaces to fields are irreducible.** If `ρ` is
+irreducible, `E` is the field of all its endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is
+the projection onto a direct factor, for instance because `L ⊗[k] E` is a finite product of copies
+of `L` or because `E` is finite and separable over `k`, then `L' ⊗[L] W` is irreducible for the
+joint eigenspace `W` of `L ⊗[k] ρ` at `φ` and every field `L'` that is an `L`-algebra. Here `L` is
+any commutative `k`-algebra. So `L'` can be a residue field of `L`, or an extension of `L` if `L` is
+a field. -/
 theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace (hρ : ρ.IsIrreducible)
     (hα : Function.Surjective α) (φ : E →ₐ[k] L) [hφ : φ.IsBaseChangeFactor] (L' : Type*)
     [Field L'] [Algebra L L'] :
@@ -627,11 +630,11 @@ theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace (hρ : 
   have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := hφ
   exact hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom (L := L) hα L'
 
-/-- **The joint eigenspaces are irreducible**, if `ρ` is irreducible, `E` is the field of all its
-endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, for
-instance because `L ⊗[k] E` is a finite product of copies of `L`. -/
-theorem IsIrreducible.isIrreducible_baseChangeJointEigenspace (hρ : ρ.IsIrreducible)
-    (hα : Function.Surjective α) (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor] :
+/-- **The joint eigenspaces are irreducible**, if `L` is a field, `ρ` is irreducible, `E` is the
+field of all its endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a
+direct factor, for instance because `L ⊗[k] E` is a finite product of copies of `L`. -/
+theorem IsIrreducible.isIrreducible_baseChangeJointEigenspace {L : Type*} [Field L] [Algebra k L]
+    (hρ : ρ.IsIrreducible) (hα : Function.Surjective α) (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor] :
     IsIrreducible (V := (ρ.baseChangeJointEigenspace α φ).toSubmodule)
       (ρ.baseChangeJointEigenspace α φ).toRepresentation :=
   (baseChangeSelfEquiv _).isIrreducible
