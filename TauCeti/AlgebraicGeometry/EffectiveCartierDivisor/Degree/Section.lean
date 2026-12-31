@@ -29,7 +29,9 @@ a unique section `P` of the family
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection`,
 `TauCeti.AlgebraicGeometry.InvertibleSheaf.existsUnique_comp_eq_id_and_ker_eq_zeroIdealSheaf`),
 which only depends on the zero scheme
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_congr`).
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_congr`), and so does not change when
+the section is transported along an isomorphism of line bundles
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_hom_app`).
 This degree-one divisor–section correspondence commutes with arbitrary base change
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.zeroLocusSection_pullback_comp`).
 
@@ -203,6 +205,17 @@ theorem zeroLocusSection_congr {t : Γ(L.obj, ⊤)}
     L.zeroLocusSection f hs hL = L.zeroLocusSection f ht hL :=
   (L.eq_zeroLocusSection_iff f ht hL (L.zeroLocusSection_comp f hs hL)).2 <| by
     rw [L.ker_zeroLocusSection f hs hL, h]
+
+/-- **Transporting a section along an isomorphism of line bundles.** If `e : L ≅ K` is an
+isomorphism of line bundles of fibre degree one, the section of `f` cut out by the image under `e`
+of a section `s` of `L` is the one cut out by `s`. -/
+theorem zeroLocusSection_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj)
+    (he : ∀ y : S, (f.fiberι y).pullbackSections K.obj ⊤ (e.hom.app ⊤ s) ≠ 0)
+    (hK : ∀ y : S, letI := f.fiberOverSpecResidueField y
+      ((InvertibleSheaf.pullback (f.fiberι y)).obj K).eulerDegree (S.residueField y) = 1) :
+    K.zeroLocusSection f he hK = L.zeroLocusSection f hs hL :=
+  ((K.eq_zeroLocusSection_iff f he hK (L.zeroLocusSection_comp f hs hL)).2 <| by
+    rw [L.ker_zeroLocusSection f hs hL, L.zeroIdealSheaf_hom_app]).symm
 
 /-- **The degree-one divisor–section correspondence commutes with base change.** Let `f` be a
 smooth proper family of integral curves, `L` a line bundle of degree one on every fibre of `f` and

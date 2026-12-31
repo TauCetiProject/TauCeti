@@ -20,7 +20,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 # Nonzero sections on residue fibres
 
 On a reduced residue fibre, the pullback of a line bundle section is nonzero exactly when
-the fibre meets its nonvanishing locus. For an open morphism, this is an open condition
+the fibre meets its nonvanishing locus. Whether it is nonzero does not change under isomorphisms
+of line bundles or under base change. For an open morphism, this is an open condition
 on the base point. A section whose zero scheme is a relative effective Cartier divisor is nonzero
 on every nonempty residue fibre. The adjoint of a twisted section cutting out such
 a divisor is nonzero at each base point with nonempty residue fibre.
@@ -82,6 +83,15 @@ theorem exists_isAffineOpen_forall_pullbackSections_fiberι_ne_zero (hf : IsOpen
   refine ⟨U, hU, hyU, fun z hz h₀ ↦ ?_⟩
   have hne := (L.nonvanishingLocus_pullbackSections_fiberι_ne_bot_iff f s z).mpr (hUV hz)
   exact hne (by rw [h₀, nonvanishingLocus_zero])
+
+/-- Transporting a section along an isomorphism of line bundles does not change whether it is
+nonzero on a residue fibre. -/
+theorem pullbackSections_fiberι_hom_app_ne_zero_iff {K : InvertibleSheaf X} (e : L.obj ≅ K.obj)
+    (s : Γ(L.obj, ⊤)) (y : S) :
+    (f.fiberι y).pullbackSections K.obj ⊤ (e.hom.app ⊤ s) ≠ 0 ↔
+      (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0 := by
+  rw [← Scheme.Hom.pullbackSections_naturality]
+  exact not_congr (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1)
 
 /-- Pulling back a section along a Cartesian square pulls back its locus of nonzero residue
 fibres, since the comparison of fibres is faithfully flat. -/
