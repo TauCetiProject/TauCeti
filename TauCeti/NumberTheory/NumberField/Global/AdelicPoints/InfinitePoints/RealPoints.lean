@@ -98,7 +98,7 @@ theorem ratInfinitePointsContinuousMulEquiv_symm_apply_apply (x : WithConv (H �
     (w : InfinitePlace ℚ) :
     (ratInfinitePointsContinuousMulEquiv H).symm x h w =
       InfinitePlace.Completion.ofReal w (x h) := by
-  rw [← InfiniteAdeleRing.ratContinuousAlgEquiv_symm_apply]
+  rw [← infiniteAdeleOfReal_apply, ← InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm]
   exact congrArg (fun a : InfiniteAdeleRing ℚ ↦ a w)
     (ContinuousAlgEquiv.mapValueContinuousMulEquiv_symm_apply_apply _ x h)
 

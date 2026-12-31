@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Global.Places.Connected
 
 /-!
@@ -25,6 +25,8 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 
 ## Main results
 
+* `NumberField.InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm`: the inverse of `ℚ_∞ ≃ ℝ` is the
+  inclusion `TauCeti.infiniteAdeleOfReal ℚ` of the real infinite adeles.
 * `NumberField.AdeleRing.ratEquiv_algebraMap`: the isomorphism is diagonal on `ℚ`.
 * `NumberField.AdeleRing.continuous_ratEquiv`, `NumberField.AdeleRing.continuous_ratEquiv_symm`: the
   isomorphism is a homeomorphism.
@@ -64,16 +66,14 @@ theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
   -- uses.
   InfinitePlace.Completion.realContinuousAlgEquiv_symm_apply _ _ _
 
-/-- The inverse of `ℚ_∞ ≃ ℝ` sends a real number to its image in the completion of `ℚ` at the
-infinite place. -/
+/-- The inverse of `ℚ_∞ ≃ ℝ` is the inclusion `ℝ → ℚ_∞` of the real infinite adeles. -/
 @[simp]
-theorem ratContinuousAlgEquiv_symm_apply (r : ℝ) (w : InfinitePlace ℚ) :
-    ratContinuousAlgEquiv.symm r w = InfinitePlace.Completion.ofReal w r := by
-  have h : ratContinuousAlgEquiv.symm r =
-      (fun w ↦ InfinitePlace.Completion.ofReal w r : InfiniteAdeleRing ℚ) := by
-    rw [ContinuousAlgEquiv.symm_apply_eq, ratContinuousAlgEquiv_apply,
-      InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
-  exact congrFun h w
+theorem coe_ratContinuousAlgEquiv_symm :
+    ⇑ratContinuousAlgEquiv.symm = TauCeti.infiniteAdeleOfReal ℚ := by
+  ext1 r
+  rw [ContinuousAlgEquiv.symm_apply_eq, ratContinuousAlgEquiv_apply,
+    TauCeti.infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
 
 end NumberField.InfiniteAdeleRing
 
@@ -134,8 +134,8 @@ identification of the completion of `ℚ` at its infinite place with `ℝ`. -/
 theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
     (ratEquiv.symm p).1 Rat.infinitePlace =
       (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm p.1 := by
-  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.ratContinuousAlgEquiv_symm_apply,
-    IsometryEquiv.eq_symm_apply, InfinitePlace.Completion.isometryEquivRealOfIsReal_apply,
+  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm,
+    TauCeti.infiniteAdeleOfReal_apply, IsometryEquiv.eq_symm_apply, InfinitePlace.Completion.isometryEquivRealOfIsReal_apply,
     InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
 
 /-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
