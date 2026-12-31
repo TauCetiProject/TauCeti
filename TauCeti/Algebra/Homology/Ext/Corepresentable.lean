@@ -67,9 +67,10 @@ private lemma extAddEquivRightDerived_apply {F : C} (I : InjectiveResolution F) 
   have hψ : I.ι.f 0 ≫ ψ.f 0 = 𝟙 F ≫ J.ι.f 0 := InjectiveResolution.desc_commutes_zero (𝟙 F) J I
   have h : extAddEquivHomology G R J n x = HomologicalComplex.homologyMap
       ((G.mapHomologicalComplex _).map ψ) n (extAddEquivHomology G R I n x) := by
-    rw [extAddEquivHomology, extAddEquivHomology,
-      ← CochainComplex.extAddEquivHomologyOfResolution_comp_mk₀ _ _ _ _ _ _ _ _ hψ
-        (fun _ k ↦ Ext.subsingleton_of_injective P _ k), Ext.comp_mk₀_id]
+    conv_lhs => rw [← Ext.comp_mk₀_id x]
+    exact CochainComplex.extAddEquivHomologyOfResolution_comp_mk₀ _ _ _ _ _ _ _ _ hψ
+      (fun _ k ↦ Ext.subsingleton_of_injective P _ k) G R
+      (fun _ k ↦ Ext.subsingleton_of_injective P _ k) n x
   have hJ := InjectiveResolution.isoRightDerivedObj_inv_naturality (𝟙 F) I J ψ hψ G n
   rw [CategoryTheory.Functor.map_id, Category.comp_id] at hJ
   -- by definition, `extAddEquivRightDerived` is this composite for the chosen resolution `J`
@@ -87,8 +88,8 @@ theorem extAddEquivRightDerived_extMk {F : C} (I : InjectiveResolution F) {n : �
     (f : P ⟶ I.cocomplex.X n) (hf : f ≫ I.cocomplex.d n (n + 1) = 0)
     (c : ((G.mapHomologicalComplex _).obj I.cocomplex).cycles n)
     (hc : ((G.mapHomologicalComplex _).obj I.cocomplex).iCycles n c = R.homEquiv f) :
-    G.extAddEquivRightDerived R F n (CochainComplex.extMk.{w} I.cocomplex (I.ι.f 0)
-        I.ι_f_zero_comp_complex_d I.exact₀ I.cocomplex_exactAt_succ f hf) =
+    G.extAddEquivRightDerived R F n (I.cocomplex.extMk (I.ι.f 0) I.ι_f_zero_comp_complex_d
+        I.exact₀ I.cocomplex_exactAt_succ f hf) =
       (I.isoRightDerivedObj G n).inv
         (((G.mapHomologicalComplex _).obj I.cocomplex).homologyπ n c) := by
   rw [extAddEquivRightDerived_apply G R I, extAddEquivHomology,
