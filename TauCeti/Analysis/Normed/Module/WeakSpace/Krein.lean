@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.Analysis.Normed.Module.WeakSpace.James
+import TauCeti.Topology.Algebra.Module.Separable
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -57,14 +58,16 @@ private theorem isCompact_toWeakSpace_closure_convexHull_of_isSeparable
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
   have hsub : K ⊆ closure (convexHull ℝ K) := (subset_convexHull ℝ K).trans subset_closure
   refine (james_of_isSeparable (hne.mono hsub) isClosed_closure (convex_convexHull ℝ K).closure
-    ((hsep.span (R := ℝ)).mono
-      (convexHull_min Submodule.subset_span (Submodule.span ℝ K).convex)).closure).2 fun f ↦ ?_
+    hsep.convexHull.closure).2 fun f ↦ ?_
   obtain ⟨a, ha, hmax⟩ := f.exists_isMaxOn_re_of_isCompact_toWeakSpace hne hK
   refine ⟨a, hsub ha, ?_⟩
   -- The half-space `{y | re (f y) ≤ re (f a)}` is closed and convex, and contains `K`.
   let g : StrongDual ℝ E := RCLike.reCLM.comp (f.restrictScalars ℝ)
-  exact closure_minimal (convexHull_min hmax (convex_halfSpace_le g.toLinearMap.isLinear (g a)))
-    (isClosed_le g.continuous continuous_const)
+  have hKg : K ⊆ {y | g y ≤ g a} := fun y hy ↦ by simpa [g] using isMaxOn_iff.1 hmax y hy
+  have hle : closure (convexHull ℝ K) ⊆ {y | g y ≤ g a} :=
+    closure_minimal (convexHull_min hKg (convex_halfSpace_le g.toLinearMap.isLinear (g a)))
+      (isClosed_le g.continuous continuous_const)
+  exact isMaxOn_iff.2 fun y hy ↦ by simpa [g] using hle hy
 
 end TauCeti
 

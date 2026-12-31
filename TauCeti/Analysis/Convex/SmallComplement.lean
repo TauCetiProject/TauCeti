@@ -11,6 +11,8 @@ import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.LocallyConvex.Bounded
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Convex subsets of compact convex sets with small complement
@@ -32,9 +34,6 @@ part of this closure. By Milman's converse to the Krein–Milman theorem, the re
 a closed convex hull `K₁` that is not all of `K`, and one takes `C = r • K₁ + (1 - r) • K` for a
 small `r > 0`.
 
-A lower semicontinuous seminorm is bounded on every compact convex set
-(`Seminorm.bddAbove_image_of_isCompact_of_convex`), again by the Baire category theorem.
-
 ## References
 
 * I. Namioka and E. Asplund, *A geometric proof of Ryll-Nardzewski's fixed point theorem*,
@@ -49,51 +48,6 @@ open scoped Pointwise
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] {K : Set E}
 
-/-- A lower semicontinuous seminorm on a real topological vector space is bounded on every compact
-convex set. The seminorm need not be continuous: the norm of a normed space is lower
-semicontinuous for the weak topology, and there the statement says that weakly compact convex sets
-are bounded. -/
-theorem Seminorm.bddAbove_image_of_isCompact_of_convex {p : Seminorm ℝ E}
-    (hp : LowerSemicontinuous p) (hK : IsCompact K) (hKc : Convex ℝ K) : BddAbove (p '' K) := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have := hne.to_subtype
-  -- By Baire, `p` is bounded by some `n` on a nonempty relatively open subset of `K`.
-  obtain ⟨n, x₀, hx₀⟩ := nonempty_interior_of_iUnion_of_closed
-    (f := fun n : ℕ ↦ {x : K | p x ≤ n})
-    (fun n ↦ (hp.isClosed_preimage (n : ℝ)).preimage continuous_subtypeVal)
-    (eq_univ_of_forall fun x ↦ mem_iUnion.2 (exists_nat_ge (p x)))
-  -- By compactness, moving a fixed proportion `t > 0` of the way from `x₀` to any point of `K`
-  -- stays in this subset.
-  let m (z : unitInterval × K) : K :=
-    ⟨(1 - (z.1 : ℝ)) • (x₀ : E) + (z.1 : ℝ) • (z.2 : E),
-      hKc x₀.property z.2.property (sub_nonneg.2 z.1.property.2) z.1.property.1 (by ring)⟩
-  have hm : Continuous m := by fun_prop
-  have hev : ∀ᶠ t : unitInterval in 𝓝 0, ∀ y ∈ (univ : Set K), p (m (t, y)) ≤ n := by
-    refine isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦ ?_
-    have hy : m (0, y) = x₀ := Subtype.ext (by simp [m])
-    exact hm.continuousAt.eventually (hy ▸ mem_interior_iff_mem_nhds.1 hx₀)
-  have : (𝓝[>] (0 : unitInterval)).NeBot := nhdsGT_neBot_of_exists_gt ⟨1, zero_lt_one⟩
-  obtain ⟨t, ht, ht₀⟩ :=
-    ((hev.filter_mono (nhdsWithin_le_nhds (s := Ioi 0))).and self_mem_nhdsWithin).exists
-  have ht₀ : (0 : ℝ) < t := ht₀
-  refine ⟨(n + p x₀) / t, forall_mem_image.2 fun y hy ↦ (le_div_iff₀ ht₀).2 ?_⟩
-  calc p y * t = p ((t : ℝ) • y) := by rw [map_smul_eq_mul, Real.norm_of_nonneg ht₀.le, mul_comm]
-    _ = p (m (t, ⟨y, hy⟩) - (1 - (t : ℝ)) • (x₀ : E)) := by simp [m]
-    _ ≤ p (m (t, ⟨y, hy⟩)) + (1 - t) * p x₀ := by
-      refine (map_sub_le_add p _ _).trans_eq ?_
-      rw [map_smul_eq_mul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
-    _ ≤ n + p x₀ :=
-      add_le_add (ht ⟨y, hy⟩ trivial)
-        (mul_le_of_le_one_left (apply_nonneg p _) (by simp [t.property.1]))
-
-omit [ContinuousSMul ℝ E] in
-/-- Closed balls of a lower semicontinuous seminorm are closed. -/
-private theorem isClosed_seminormClosedBall {p : Seminorm ℝ E} (hp : LowerSemicontinuous p) (a : E)
-    (δ : ℝ) : IsClosed (p.closedBall a δ) :=
-  (hp.isClosed_preimage δ).preimage (continuous_sub_right a)
-
 omit [ContinuousSMul ℝ E] in
 /-- The Baire category step: a nonempty compact set covered by countably many closed `p`-balls of
 radius `δ` has a nonempty relatively open subset contained in one ball of radius `δ`. -/
@@ -106,7 +60,7 @@ private theorem exists_isOpen_inter_subset_closedBall {p : Seminorm ℝ E}
   have := hne.to_subtype
   obtain ⟨a, x, hx⟩ := nonempty_interior_of_iUnion_of_closed
     (f := fun a : A ↦ ((↑) : P → E) ⁻¹' p.closedBall a δ)
-    (fun a ↦ (isClosed_seminormClosedBall hp a δ).preimage continuous_subtypeVal)
+    (fun a ↦ (Seminorm.isClosed_closedBall hp a δ).preimage continuous_subtypeVal)
     (eq_univ_of_forall fun x ↦ by simpa using hPA x.property)
   obtain ⟨U, hUa, hU, hxU⟩ := mem_interior.1 hx
   obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.1 hU
@@ -213,7 +167,7 @@ theorem IsCompact.exists_isCompact_convex_ssubset_forall_seminorm_sub_lt [T2Spac
     (subset_convexHull ℝ S).trans subset_closure
   have hK₂a : closure (convexHull ℝ (P ∩ W)) ⊆ p.closedBall a (ε / 4) :=
     closure_minimal (convexHull_min hWa (p.convex_closedBall _ _))
-      (isClosed_seminormClosedBall hp _ _)
+      (Seminorm.isClosed_closedBall hp _ _)
   -- A closed convex set containing `P` contains `K`, by the Krein–Milman theorem.
   have hKM {D : Set E} (hD : IsClosed D) (hDc : Convex ℝ D) (hPD : K.extremePoints ℝ ⊆ D) :
       K ⊆ D := by

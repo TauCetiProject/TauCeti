@@ -56,18 +56,26 @@ theorem exists_mem_forall_apply_eq_of_antilipschitzWith (ρ : F) {C : ℝ≥0}
     (hQc : Convex ℝ Q) (hne : Q.Nonempty) (hmaps : ∀ s, MapsTo (ρ s) Q Q) :
     ∃ x ∈ Q, ∀ s, ρ s x = x := by
   have : LocallyConvexSpace ℝ E := NormedSpace.toLocallyConvexSpace' 𝕜
+  have hmap (s : S) (x : E) :
+      WeakSpace.map (ρ s) (toWeakSpace 𝕜 E x) = toWeakSpace 𝕜 E (ρ s x) :=
+    (WeakSpace.map_apply (ρ s) _).trans (by rw [LinearEquiv.symm_apply_apply])
   have hmapsW (s : S) : MapsTo (WeakSpace.map (ρ s)) (toWeakSpace 𝕜 E '' Q)
       (toWeakSpace 𝕜 E '' Q) :=
-    mapsTo_image_iff.2 fun x hx ↦ ⟨ρ s x, hmaps s hx, rfl⟩
+    mapsTo_image_iff.2 fun x hx ↦ ⟨ρ s x, hmaps s hx, (hmap s x).symm⟩
   let : SemigroupAction S (toWeakSpace 𝕜 E '' Q) :=
     { smul s := (hmapsW s).restrict
-      mul_smul s t x := Subtype.ext <|
-        congrArg (fun f ↦ WeakSpace.map f (x : WeakSpace 𝕜 E)) (map_mul ρ s t) }
+      mul_smul := by
+        rintro s t ⟨_, x, hx, rfl⟩
+        refine Subtype.ext ?_
+        -- Unfold the action just defined.
+        change WeakSpace.map (ρ (s * t)) (toWeakSpace 𝕜 E x) =
+          WeakSpace.map (ρ s) (WeakSpace.map (ρ t) (toWeakSpace 𝕜 E x))
+        rw [hmap, hmap, hmap, map_mul, mul_apply_eq_comp] }
   have hsmul (s : S) (x : toWeakSpace 𝕜 E '' Q) :
       ((s • x : toWeakSpace 𝕜 E '' Q) : WeakSpace 𝕜 E) = WeakSpace.map (ρ s) x := rfl
-  -- `WeakSpace.map f` is `f` conjugated by the identification `toWeakSpace`.
   have hsymm (s : S) (x : E) :
-      (toWeakSpace 𝕜 E).symm (WeakSpace.map (ρ s) (toWeakSpace 𝕜 E x)) = ρ s x := rfl
+      (toWeakSpace 𝕜 E).symm (WeakSpace.map (ρ s) (toWeakSpace 𝕜 E x)) = ρ s x := by
+    rw [hmap, LinearEquiv.symm_apply_apply]
   have : ContinuousConstSMul S (toWeakSpace 𝕜 E '' Q) :=
     ⟨fun s ↦ (WeakSpace.map (ρ s)).continuous.restrict (hmapsW s)⟩
   have hQcW : Convex ℝ (toWeakSpace 𝕜 E '' Q) :=
@@ -87,7 +95,8 @@ theorem exists_mem_forall_apply_eq_of_antilipschitzWith (ρ : F) {C : ℝ≥0}
   obtain ⟨⟨_, x, hx, rfl⟩, hfix⟩ := exists_forall_smul_eq_of_distal (S := S) hQ hQcW
     (hne.image _) (fun s x y a b ha hb hab ↦ by
       simp only [hsmul, map_add, ContinuousLinearMap.map_smul_of_tower]) hdist
-  exact ⟨x, hx, fun s ↦ (toWeakSpace 𝕜 E).injective (congrArg Subtype.val (hfix s))⟩
+  refine ⟨x, hx, fun s ↦ (toWeakSpace 𝕜 E).injective ?_⟩
+  rw [← hmap, ← hsmul s ⟨toWeakSpace 𝕜 E x, mem_image_of_mem _ hx⟩, hfix s]
 
 /-- In a real or complex Banach space, let a semigroup of continuous linear operators be uniformly
 bounded below, for instance a semigroup of linear isometries. If the orbit of a vector `x` is

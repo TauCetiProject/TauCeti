@@ -28,13 +28,10 @@ namespace TauCeti.Examples.RyllNardzewski
 
 /-- The coordinate swap of `ℂ²`. -/
 noncomputable abbrev swap : ℂ × ℂ →L[ℂ] ℂ × ℂ :=
-  (ContinuousLinearMap.snd ℂ ℂ ℂ).prod (ContinuousLinearMap.fst ℂ ℂ ℂ)
+  (LinearIsometryEquiv.prodComm ℂ ℂ ℂ).toContinuousLinearEquiv
 
 /-- The segment from `(1, 0)` to `(0, 1)` in `ℂ²`. -/
 noncomputable abbrev seg : Set (ℂ × ℂ) := segment ℝ (1, 0) (0, 1)
-
-theorem isometry_swap : Isometry swap :=
-  AddMonoidHomClass.isometry_of_norm swap fun x ↦ by simp [Prod.norm_def, max_comm]
 
 theorem mapsTo_swap : MapsTo swap seg seg := by
   rintro _ ⟨a, b, ha, hb, hab, rfl⟩
@@ -46,7 +43,7 @@ theorem exists_fixedPoint : ∃ x ∈ seg, ∀ n : Multiplicative ℕ, powersHom
   refine exists_mem_forall_apply_eq_of_antilipschitzWith (powersHom _ swap) (C := 1) (fun n ↦ ?_)
     ?_ (convex_segment _ _) ⟨_, left_mem_segment ℝ _ _⟩ fun n ↦ ?_
   · rw [powersHom_apply, FunLike.coe_pow_eq_iterate]
-    exact (isometry_swap.iterate _).antilipschitzWith
+    exact ((LinearIsometryEquiv.prodComm ℂ ℂ ℂ).isometry.iterate _).antilipschitzWith
   · exact (isCompact_segment ℝ _ _).image (toWeakSpaceCLM ℂ _).continuous
   · rw [powersHom_apply, FunLike.coe_pow_eq_iterate]
     exact mapsTo_swap.iterate _
