@@ -26,7 +26,6 @@ Heisenberg translations: its dilation factor is `1`.
 
 All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup`.
 
-* `discreteTopology_of_finite_setOf_dist_smul_lt`: a criterion for discreteness.
 * `IsParabolic.not_isLoxodromic_of_smul_eq`: a parabolic and a loxodromic element of a discrete
   subgroup have no common fixed point.
 * `IsParabolic.exists_conj_eq_toProjective_mul`: the stabilizer in `Δ` of the fixed point of a
@@ -50,37 +49,6 @@ open indefiniteUnitaryGroup Matrix.GeneralLinearGroup
 section Discrete
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
-
-/-- Only finitely many elements of a discrete subgroup of `PU(1, q)` move a point of the ball a
-bounded distance. -/
-theorem finite_setOf_dist_smul_le (Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜))
-    [DiscreteTopology Δ] (x : HyperbolicBall 𝕜 q) (r : ℝ) :
-    {γ | γ ∈ Δ ∧ dist (γ • x) x ≤ r}.Finite := by
-  have hK : IsCompact (HyperbolicBall.homeomorphBall '' closedBall x r) :=
-    (isCompact_closedBall x r).image HyperbolicBall.homeomorphBall.continuous
-  refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Δ)
-    (isCompact_singleton (x := x.toBall)) hK).image Subtype.val).subset ?_
-  rintro γ ⟨hγ, hd⟩
-  refine ⟨⟨γ, hγ⟩, ⟨γ • x.toBall, mem_image_of_mem _ (mem_singleton _), γ • x,
-    mem_closedBall.2 hd, ?_⟩, rfl⟩
-  rw [HyperbolicBall.homeomorphBall_apply, HyperbolicBall.toBall_smul]
-
-/-- **A criterion for discreteness**: a subgroup of `PU(1, q)` is discrete if only finitely many of
-its elements move some point of the ball a distance less than some `r > 0`. The converse is
-`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.finite_setOf_dist_smul_le`. -/
-theorem discreteTopology_of_finite_setOf_dist_smul_lt
-    {Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)} (x : HyperbolicBall 𝕜 q) {r : ℝ}
-    (hr : 0 < r) (h : {γ | γ ∈ Δ ∧ dist (γ • x) x < r}.Finite) : DiscreteTopology Δ := by
-  have hcont : Continuous fun γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ↦
-      dist (γ • x) x := by
-    have : Continuous fun γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ↦
-        HyperbolicBall.homeomorphBall.symm (γ • x.toBall) := by fun_prop
-    exact (this.congr fun γ ↦ HyperbolicBall.homeomorphBall.injective
-      (by simp)).dist continuous_const
-  refine discreteTopology_iff_isOpen_singleton_one.2 (isOpen_singleton_of_finite_mem_nhds 1
-    (s := {γ : Δ | dist ((γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • x) x < r}) ?_ ?_)
-  · exact (hcont.comp continuous_subtypeVal).continuousAt.eventually_lt_const (by simpa)
-  · exact (h.preimage Subtype.val_injective.injOn).subset fun γ hγ ↦ ⟨γ.property, hγ⟩
 
 variable {Δ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)} [DiscreteTopology Δ]
   {p h : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
@@ -178,11 +146,9 @@ theorem IsParabolic.exists_conj_eq_toProjective_mul (hpar : IsParabolic p) (hp :
     have h := (isLoxodromic_conj_iff (σ := σ)).not.2
       (hpar.not_isLoxodromic_of_smul_eq hp hδ hpb hδb)
     rwa [← hx, SiegelParabolic.isLoxodromic_toProjective_iff, not_not] at h
-  have hr : x.right = (x.right.1, 1) :=
-    Prod.ext rfl (Subtype.ext ((SiegelParabolic.scale_def x).symm.trans hs))
   refine ⟨x.left, x.right.1, ?_⟩
-  rw [← hx, ← SiegelParabolic.toProjective_inl, ← map_mul, ← hr,
-    SemidirectProduct.inl_left_mul_inr_right]
+  rw [← hx, ← SiegelParabolic.toProjective_inl, ← map_mul,
+    ← SiegelParabolic.eq_inl_mul_inr_of_scale_eq_one hs]
 
 end Siegel
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
-public import TauCeti.Analysis.Complex.SiegelDomain.Kernel
+public import TauCeti.Analysis.Complex.SiegelDomain.Distance
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Siegel
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
 
@@ -16,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
 Let `e` be a unitary splitting of the coordinates of the complex unit ball, with pole `b`, and let
 the parabolic group `P = N ⋊ (M × A)` of the Siegel domain act on the ball through
 `TauCeti.SiegelParabolic.toProjective`. In the coordinates of the Siegel domain the invariant
-distance is
+distance is, by `TauCeti.cosh_dist_div_sq_eq_siegelKernel`,
 
 `cosh (d(x, y) / √2) ^ 2 = ‖K(x, y)‖ ^ 2 / (ρ(x) * ρ(y))`,
 
@@ -36,8 +36,6 @@ so there is no such inclusion in the other direction.
 
 All declarations are in the namespace `TauCeti`.
 
-* `cosh_dist_div_sq_eq_siegelKernel` and `sinh_dist_div_sq_eq_siegelKernel`: the
-  distance in the coordinates of the Siegel domain.
 * `SiegelHeisenberg.cosh_dist_toProjective_of_smul_div_sq`: the displacement of a Heisenberg
   translation.
 * `SiegelHeisenberg.dist_toProjective_of_zero_smul`: the displacement of a vertical
@@ -64,64 +62,11 @@ attribute [local instance] trivialMulDistribMulAction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
-/-! ### The distance in the coordinates of the Siegel domain -/
-
-section Distance
-
-variable {q : Type*} [Fintype q] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
-
-/-- The Cayley transform maps the points of the ball to the Siegel domain. -/
-theorem siegelCayley_toBall_mem_siegelDomain (x : HyperbolicBall ℂ q) :
-    siegelCayley (e x.toBall) ∈ siegelDomain E :=
-  siegelCayley_image_ball.le
-    ⟨_, mem_ball_zero_iff.2 ((e.norm_map _).trans_lt x.norm_toBall_lt_one), rfl⟩
-
-/-- Every point of the Siegel domain is the Cayley transform of a point of the ball. -/
-theorem exists_siegelCayley_toBall_eq {z : E × ℂ} (hz : z ∈ siegelDomain E) :
-    ∃ x : HyperbolicBall ℂ q, siegelCayley (e x.toBall) = z := by
-  obtain ⟨w, hw, rfl⟩ := siegelCayley_image_ball.ge hz
-  exact ⟨⟨⟨e.symm w, by simpa using hw⟩⟩, by simp⟩
-
-/-- **The invariant distance in the coordinates of the Siegel domain**, in terms of the kernel
-`TauCeti.siegelKernel` and the heights. -/
-theorem cosh_dist_div_sq_eq_siegelKernel (x y : HyperbolicBall ℂ q) :
-    Real.cosh (dist x y / √2) ^ 2 =
-      ‖siegelKernel (siegelCayley (e x.toBall)) (siegelCayley (e y.toBall))‖ ^ 2 /
-        (siegelHeight (siegelCayley (e x.toBall)) * siegelHeight (siegelCayley (e y.toBall))) := by
-  have hs (z : HyperbolicBall ℂ q) : e z.toBall ∈ siegelCayley.source :=
-    ball_subset_siegelCayley_source
-      (mem_ball_zero_iff.2 ((e.norm_map _).trans_lt z.norm_toBall_lt_one))
-  have hn (z : HyperbolicBall ℂ q) : ‖1 - (e z.toBall).snd‖ ≠ 0 :=
-    norm_ne_zero_iff.2 (sub_ne_zero_of_ne (mem_siegelCayley_source.1 (hs z)).symm)
-  have hx := hn x
-  have hy := hn y
-  rw [HyperbolicBall.dist_def, cosh_ballDist_div_sq x.norm_toBall_lt_one y.norm_toBall_lt_one,
-    siegelKernel_siegelCayley (hs x) (hs y), siegelHeight_siegelCayley, siegelHeight_siegelCayley,
-    e.norm_map, e.norm_map, e.inner_map_map, norm_div, norm_mul, RCLike.norm_conj,
-    div_mul_div_comm, div_pow, mul_pow, div_div_div_cancel_right₀ (by positivity)]
-
-/-- The hyperbolic sine of the invariant distance in the coordinates of the Siegel domain. -/
-theorem sinh_dist_div_sq_eq_siegelKernel (x y : HyperbolicBall ℂ q) :
-    Real.sinh (dist x y / √2) ^ 2 =
-      ‖siegelKernel (siegelCayley (e x.toBall)) (siegelCayley (e y.toBall))‖ ^ 2 /
-        (siegelHeight (siegelCayley (e x.toBall)) * siegelHeight (siegelCayley (e y.toBall))) -
-          1 := by
-  rw [← cosh_dist_div_sq_eq_siegelKernel, Real.cosh_sq]
-  ring
-
-end Distance
-
 variable {q : Type*} [Fintype q] [DecidableEq q] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
 
 /-! ### Heisenberg translations -/
 
 namespace SiegelHeisenberg
-
-/-- A Heisenberg translation acts on the Siegel domain by its affine formula. -/
-theorem siegelCayley_toProjective_smul (n : SiegelHeisenberg E) (x : HyperbolicBall ℂ q) :
-    siegelCayley (e (toProjective e n • x).toBall) = n • siegelCayley (e x.toBall) := by
-  rw [← SiegelParabolic.toProjective_inl, HyperbolicBall.toBall_smul,
-    SiegelParabolic.siegelCayley_toProjective_smul, SiegelParabolic.inl_smul]
 
 /-- **The displacement of a Heisenberg translation** by `(a, t)` at a point with horizontal
 coordinate `u` and height `ρ`:
@@ -131,8 +76,8 @@ theorem cosh_dist_toProjective_of_smul_div_sq (a : E) (t : ℝ) (x : HyperbolicB
       ((siegelHeight (siegelCayley (e x.toBall)) + ‖a‖ ^ 2 / 2) ^ 2 +
         (2 * (⟪a, (siegelCayley (e x.toBall)).1⟫_ℂ).im - t / 2) ^ 2) /
           siegelHeight (siegelCayley (e x.toBall)) ^ 2 := by
-  rw [dist_comm, cosh_dist_div_sq_eq_siegelKernel e, siegelCayley_toProjective_smul,
-    siegelHeight_smul, ← sq]
+  rw [dist_comm, cosh_dist_div_sq_eq_siegelKernel e, HyperbolicBall.toBall_smul,
+    siegelCayley_toProjective_smul, siegelHeight_smul, ← sq]
   generalize siegelCayley (e x.toBall) = z
   have hre : (siegelKernel z (of a t • z)).re = siegelHeight z + ‖a‖ ^ 2 / 2 := by
     rw [re_siegelKernel, siegelHeight_smul, of_smul, sub_add_cancel_left, norm_neg]
@@ -155,7 +100,8 @@ theorem cosh_dist_toProjective_of_smul_div_sq (a : E) (t : ℝ) (x : HyperbolicB
 theorem dist_toProjective_of_zero_smul (t : ℝ) (x : HyperbolicBall ℂ q) :
     dist (toProjective e (.of 0 t) • x) x =
       √2 * Real.arsinh (|t| / (2 * siegelHeight (siegelCayley (e x.toBall)))) := by
-  have hρ := mem_siegelDomain.1 (siegelCayley_toBall_mem_siegelDomain e x)
+  have hρ := mem_siegelDomain.1
+    (indefiniteUnitaryGroup.siegelCayley_apply_mem_siegelDomain e x.toBall.property)
   have h := cosh_dist_toProjective_of_smul_div_sq e 0 t x
   set ρ := siegelHeight (siegelCayley (e x.toBall))
   set d := dist (toProjective e (.of 0 t) • x) x with hd
@@ -274,8 +220,7 @@ private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional 
   obtain ⟨a, t, U, rfl⟩ : ∃ (a : E) (t : ℝ) (U : E ≃ₗᵢ[ℂ] E),
       p = .inl (.of a t) * .inr (U, 1) := by
     refine ⟨p.left.right.toAdd, p.left.left.toAdd, p.right.1, ?_⟩
-    have hr : p.right = (p.right.1, 1) := Prod.ext rfl (Subtype.ext ((scale_def p).symm.trans hs))
-    rw [SiegelHeisenberg.of_right_left, ← hr, SemidirectProduct.inl_left_mul_inr_right]
+    rw [SiegelHeisenberg.of_right_left, ← eq_inl_mul_inr_of_scale_eq_one hs]
   let S : E →ₗ[ℂ] E := LinearMap.id - U.toLinearEquiv.toLinearMap
   have hS (u : E) : S u = u - U u := rfl
   by_cases ha : a ∈ LinearMap.range S
@@ -328,7 +273,8 @@ private theorem exists_forall_dist_lt_lt_siegelHeight [FiniteDimensional ℂ E]
   refine ⟨√2 * Real.arsinh (min (δ / √c) (δ / c)),
     mul_pos (by positivity) (Real.arsinh_pos_iff.2 (by positivity)), fun x hx ↦ ?_⟩
   by_contra! hρc
-  have hρ := mem_siegelDomain.1 (siegelCayley_toBall_mem_siegelDomain e x)
+  have hρ := mem_siegelDomain.1
+    (indefiniteUnitaryGroup.siegelCayley_apply_mem_siegelDomain e x.toBall.property)
   have hsq := sinh_dist_div_sq_eq_siegelKernel e x (toProjective e p • x)
   rw [HyperbolicBall.toBall_smul, siegelCayley_toProjective_smul, siegelHeight_smul, hs, one_pow,
     one_mul, dist_comm] at hsq

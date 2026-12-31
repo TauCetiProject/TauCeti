@@ -119,6 +119,12 @@ def scale (g : SiegelParabolic E) : ℝ := g.right.2
 
 theorem scale_def (g : SiegelParabolic E) : g.scale = (g.right.2 : ℝ) := (rfl)
 
+/-- An element with scaling factor `1` is the product of a Heisenberg translation and a rotation. -/
+theorem eq_inl_mul_inr_of_scale_eq_one {g : SiegelParabolic E} (hs : g.scale = 1) :
+    g = .inl g.left * .inr (g.right.1, 1) := by
+  have hr : g.right = (g.right.1, 1) := Prod.ext rfl (Subtype.ext ((scale_def g).symm.trans hs))
+  rw [← hr, SemidirectProduct.inl_left_mul_inr_right]
+
 theorem scale_pos (g : SiegelParabolic E) : 0 < g.scale := g.right.2.property
 
 /-- Heisenberg translations have scaling factor `1`. -/
@@ -254,8 +260,7 @@ theorem smul_zero_I_eq_iff {g : SiegelParabolic E} :
     have hn : g.left = 1 := by
       rw [smul_def, hs] at h
       exact IsCancelSMul.eq_one_of_smul (x := ((0, I) : E × ℂ)) (by simpa using h)
-    refine SemidirectProduct.ext hn ?_
-    exact Prod.ext rfl (Subtype.ext ((scale_def g).symm.trans hs))
+    exact (eq_inl_mul_inr_of_scale_eq_one hs).trans (by rw [hn, map_one, one_mul])
   · intro h
     rw [h]
     simp

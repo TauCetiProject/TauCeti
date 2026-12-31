@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 public import TauCeti.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
@@ -15,6 +16,7 @@ import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 import TauCeti.Topology.Algebra.ProperAction.Slice
+import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
 
 /-!
 # Discrete subgroups of `PU(1, q)` act properly discontinuously on the ball
@@ -29,6 +31,10 @@ discrete. The stabilizers of the points in a discrete subgroup are finite, and t
 torsion-free. Every point `x` has arbitrarily small open neighbourhoods which are invariant under
 the stabilizer `Γ_x` and disjoint from their translates by the other elements of `Γ`. The coset
 space `G ⧸ Γ` is compact exactly when the orbit space `Γ \ B` is.
+
+For the invariant metric of `B` (`TauCeti.HyperbolicBall`), only finitely many elements of a
+discrete subgroup move a given point a bounded distance. Conversely, a subgroup is discrete if only
+finitely many of its elements move some point a distance less than some `r > 0`.
 
 For `q = Fin n` and `𝕜 = ℂ` these are the discrete subgroups of the holomorphic isometry group of
 complex hyperbolic space, and for `𝕜 = ℝ` those of the isometry group of real hyperbolic space in
@@ -46,6 +52,9 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
 * `instProperlyDiscontinuousSMulBall`: a discrete subgroup acts properly discontinuously, so the
   stabilizers of the points in it are finite, by the instance
   `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`.
+* `finite_setOf_dist_smul_le`: finitely many elements of a discrete subgroup move a point of the
+  ball a bounded distance for the invariant metric.
+* `discreteTopology_of_finite_setOf_dist_smul_lt`: a criterion for discreteness.
 * `isCancelSMul_ball_of_isMulTorsionFree`: a torsion-free discrete subgroup acts freely.
 * `exists_isOpen_image_smul_eq_and_disjoint_ball`: precisely invariant neighbourhoods.
 * `compactSpace_quotient_iff_compactSpace_orbitRelQuotient_ball`: `G ⧸ Γ` is compact exactly when
@@ -117,6 +126,32 @@ theorem properlyDiscontinuousSMul_ball_iff_discreteTopology :
 instance instProperlyDiscontinuousSMulBall [DiscreteTopology Γ] :
     ProperlyDiscontinuousSMul Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :=
   (properlyDiscontinuousSMul_ball_iff_discreteTopology Γ).2 ‹_›
+
+/-- A discrete subgroup of `PU(1, q)` acts properly discontinuously on the ball with its invariant
+metric. -/
+instance instProperlyDiscontinuousSMulHyperbolicBall [DiscreteTopology Γ] :
+    ProperlyDiscontinuousSMul Γ (HyperbolicBall 𝕜 q) :=
+  HyperbolicBall.homeomorphBall.continuous.properlyDiscontinuousSMul fun γ x ↦ by
+    simp [Subgroup.smul_def]
+
+/-- Only finitely many elements of a discrete subgroup of `PU(1, q)` move a point of the ball a
+bounded distance. -/
+theorem finite_setOf_dist_smul_le [DiscreteTopology Γ] (x : HyperbolicBall 𝕜 q) (r : ℝ) :
+    {γ | γ ∈ Γ ∧ dist (γ • x) x ≤ r}.Finite :=
+  ((ProperlyDiscontinuousSMul.finite_setOf_dist_smul_le (Γ := Γ) x r).image Subtype.val).subset
+    fun γ hγ ↦ ⟨⟨γ, hγ.1⟩, hγ.2, rfl⟩
+
+variable {Γ} in
+/-- **A criterion for discreteness**: a subgroup of `PU(1, q)` is discrete if only finitely many of
+its elements move some point of the ball a distance less than some `r > 0`. The converse is
+`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.finite_setOf_dist_smul_le`. -/
+theorem discreteTopology_of_finite_setOf_dist_smul_lt (x : HyperbolicBall 𝕜 q) {r : ℝ}
+    (hr : 0 < r) (h : {γ | γ ∈ Γ ∧ dist (γ • x) x < r}.Finite) : DiscreteTopology Γ := by
+  have hcont : Continuous fun γ : Γ ↦ γ • x := by
+    have : Continuous fun γ : Γ ↦ HyperbolicBall.homeomorphBall.symm (γ • x.toBall) := by fun_prop
+    exact this.congr fun γ ↦ HyperbolicBall.homeomorphBall.injective (by simp [Subgroup.smul_def])
+  exact TauCeti.discreteTopology_of_finite_setOf_dist_smul_lt hcont hr
+    ((h.preimage Subtype.val_injective.injOn).subset fun γ hγ ↦ ⟨γ.property, hγ⟩)
 
 /-- **A torsion-free discrete subgroup of `PU(1, q)` acts freely on the open unit ball.** -/
 instance isCancelSMul_ball_of_isMulTorsionFree [DiscreteTopology Γ] [IsMulTorsionFree Γ] :

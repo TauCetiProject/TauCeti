@@ -34,13 +34,18 @@ theorem LinearIsometry.exists_abs_im_inner_apply_le [FiniteDimensional 𝕜 E] (
   have := FiniteDimensional.completeSpace 𝕜 E
   -- `S u = U u - u` has a preimage of norm at most `C * ‖S u‖`.
   let S : E →ₗ[𝕜] E := U.toLinearMap - LinearMap.id
+  have hS (v : E) : S v = U v - v := by simp [S]
   have := FiniteDimensional.completeSpace 𝕜 (LinearMap.range S)
   obtain ⟨C, hC, h⟩ := (LinearMap.toContinuousLinearMap S.rangeRestrict).exists_preimage_norm_le
     S.surjective_rangeRestrict
   refine ⟨C, hC.le, fun u ↦ ?_⟩
   obtain ⟨x, hx, hxn⟩ := h (S.rangeRestrict u)
-  have hxu : U x - x = U u - u := congrArg Subtype.val hx
-  have hxn' : ‖x‖ ≤ C * ‖U u - u‖ := hxn
+  have hxu : U x - x = U u - u := by
+    rw [← hS, ← hS]
+    simpa only [LinearMap.coe_toContinuousLinearMap', LinearMap.codRestrict_apply] using
+      congrArg Subtype.val hx
+  have hxn' : ‖x‖ ≤ C * ‖U u - u‖ := by
+    simpa only [← Submodule.norm_coe, LinearMap.codRestrict_apply, hS] using hxn
   -- The difference `u - x` is fixed by `U`, so it does not contribute to the imaginary part.
   have hw : U (u - x) = u - x := by rw [map_sub, sub_eq_sub_iff_sub_eq_sub, hxu]
   have h1 : ⟪u, U u⟫_𝕜 =

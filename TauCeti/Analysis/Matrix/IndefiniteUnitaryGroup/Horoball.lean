@@ -302,10 +302,8 @@ theorem abs_log_horosphericalHeight_sub_le {𝕜 : Type*} [RCLike 𝕜] {q : Typ
         √2 * ballDist w w' := by
     obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
     obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
-    obtain ⟨a, ha, rfl⟩ : ∃ a, ‖a‖ = 1 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) a = b := by
-      refine ⟨ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ b, ?_, ballMap_ballMap_inv_of_mem g.property hb.le⟩
-      exact mem_sphere_zero_iff_norm.1
-        (mapsTo_ballMap_sphere (inv_mem g.property) (mem_sphere_zero_iff_norm.2 hb))
+    obtain ⟨a, ha, rfl⟩ := surjOn_ballMap_sphere g.property (mem_sphere_zero_iff_norm.2 hb)
+    rw [mem_sphere_zero_iff_norm] at ha
     rw [mem_ball_zero_iff] at hx
     have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
     have hd := norm_ne_zero_iff.2 (ballMapDenom_ne_zero g.property ha.le)
@@ -333,10 +331,8 @@ theorem exists_horosphericalHeight_eq_and_ballDist_eq (hb : ‖b‖ = 1) (hw : �
   classical
   -- Move `w` to the origin, and follow the radius ending at the image `a` of `b`.
   obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
-  obtain ⟨a, ha, rfl⟩ : ∃ a, ‖a‖ = 1 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) a = b :=
-    ⟨ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ b, mem_sphere_zero_iff_norm.1
-      (mapsTo_ballMap_sphere (inv_mem g.property) (mem_sphere_zero_iff_norm.2 hb)),
-      ballMap_ballMap_inv_of_mem g.property hb.le⟩
+  obtain ⟨a, ha, rfl⟩ := surjOn_ballMap_sphere g.property (mem_sphere_zero_iff_norm.2 hb)
+  rw [mem_sphere_zero_iff_norm] at ha
   have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
   have hk : 0 < ‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) a‖ ^ 2 :=
     pow_pos (norm_pos_iff.2 (ballMapDenom_ne_zero g.property ha.le)) 2

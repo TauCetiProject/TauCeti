@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
-# Balls separated from their translates outside the stabilizer
+# Properly discontinuous actions on metric spaces
 
 For a properly discontinuous action on a locally compact metric space, every point `x` lies in a
 ball which meets none of its translates by group elements outside the stabilizer of `x`: a group
@@ -23,12 +25,19 @@ elements fixing `x` preserve every ball about `x` — the orbit space of the who
 agrees with the orbit space of the single stabilizer, which for a properly discontinuous action
 is a finite group.
 
+On a proper metric space, only finitely many elements of a properly discontinuous action move a
+given point a bounded distance. Conversely, a topological group with continuous orbit maps is
+discrete if only finitely many of its elements move some point a distance less than some `r > 0`.
+
 ## Main results
 
 * `TauCeti.eventually_smul_eq_self_of_image_smul_ball_inter_nonempty`: for every small enough
   ball about a point, a scalar moving a point of the ball into the ball fixes the centre.
 * `TauCeti.exists_ball_disjoint_smul_of_notMem_stabilizer`: a small enough ball about a point is
   disjoint from each of its translates by a group element not fixing that point.
+* `ProperlyDiscontinuousSMul.finite_setOf_dist_smul_le`: finitely many elements move a point a
+  bounded distance.
+* `TauCeti.discreteTopology_of_finite_setOf_dist_smul_lt`: a criterion for discreteness.
 -/
 
 public section
@@ -66,5 +75,22 @@ theorem exists_ball_disjoint_smul_of_notMem_stabilizer [LocallyCompactSpace X]
   by_contra hdis
   rw [not_disjoint_iff_nonempty_inter, ← image_smul] at hdis
   exact hg (MulAction.mem_stabilizer_iff.mpr (hfix g hdis))
+
+/-- Only finitely many elements of a properly discontinuous action on a proper pseudo-metric space
+move a given point a bounded distance. -/
+theorem _root_.ProperlyDiscontinuousSMul.finite_setOf_dist_smul_le {Γ X : Type*}
+    [PseudoMetricSpace X] [ProperSpace X] [SMul Γ X] [ProperlyDiscontinuousSMul Γ X] (x : X)
+    (r : ℝ) : {γ : Γ | dist (γ • x) x ≤ r}.Finite :=
+  ProperlyDiscontinuousSMul.finite_setOf_smul_mem (isCompact_closedBall x r) x
+
+/-- **A criterion for discreteness**: a topological group is discrete if it acts on a pseudo-metric
+space with a continuous orbit map at a point `x`, and only finitely many of its elements move `x` a
+distance less than some `r > 0`. -/
+theorem discreteTopology_of_finite_setOf_dist_smul_lt {Γ X : Type*} [Group Γ] [TopologicalSpace Γ]
+    [ContinuousMul Γ] [T1Space Γ] [PseudoMetricSpace X] [MulAction Γ X] {x : X}
+    (hcont : Continuous fun γ : Γ ↦ γ • x) {r : ℝ} (hr : 0 < r)
+    (h : {γ : Γ | dist (γ • x) x < r}.Finite) : DiscreteTopology Γ :=
+  discreteTopology_of_isOpen_singleton_one <| isOpen_singleton_of_finite_mem_nhds 1
+    ((hcont.dist continuous_const).continuousAt.eventually_lt_const (by simpa)) h
 
 end TauCeti

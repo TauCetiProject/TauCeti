@@ -17,10 +17,11 @@ over `E` is the restriction to the diagonal of the kernel
 
 `K((u, v), (u', v')) = i / 2 * (conj v - v') - ⟪u, u'⟫`,
 
-which is conjugate linear in the first point and holomorphic in the second. The parabolic group
-`P = N ⋊ (M × A)` multiplies `K` by the square of its dilation factor, and under the Cayley
-transform `K` corresponds to the kernel `1 - ⟪w, w'⟫` of the unit ball. So the invariant distance
-of two points of the Siegel domain is a function of `‖K(p, q)‖² / (ρ(p) ρ(q))`.
+which is antiholomorphic in the first point and holomorphic in the second. The parabolic group
+`P = N ⋊ (M × A)` multiplies `K` by the square of its dilation factor. Under the Cayley transform
+`K` corresponds to the kernel `1 - ⟪w, w'⟫` of the unit ball, up to the factor
+`1 / (conj (1 - w.snd) * (1 - w'.snd))`. So the invariant distance of two points of the Siegel
+domain is a function of `‖K(p, q)‖² / (ρ(p) ρ(q))`.
 
 The real part of `K(p, q)` is the mean of the two heights plus half the square of the horizontal
 distance.
@@ -58,6 +59,7 @@ theorem siegelKernel_def (p q : E × ℂ) :
   (rfl)
 
 /-- The kernel is Hermitian. -/
+@[simp]
 theorem conj_siegelKernel (p q : E × ℂ) : conj (siegelKernel p q) = siegelKernel q p := by
   simp only [siegelKernel_def, map_sub, map_mul, map_div₀, conj_I, conj_conj, map_ofNat,
     inner_conj_symm]
@@ -75,6 +77,7 @@ theorem re_siegelKernel (p q : E × ℂ) :
   rw [siegelKernel_def, sub_re, h1, siegelHeight_def, siegelHeight_def]
   linarith
 
+/-- The imaginary part of the kernel is `(Re p.2 - Re q.2) / 2 - Im ⟪p.1, q.1⟫`. -/
 theorem im_siegelKernel (p q : E × ℂ) :
     (siegelKernel p q).im = (p.2.re - q.2.re) / 2 - (⟪p.1, q.1⟫_ℂ).im := by
   rw [siegelKernel_def, sub_im, div_mul_eq_mul_div, div_ofNat_im, I_mul_im, sub_re, conj_re]
@@ -109,7 +112,8 @@ theorem SiegelParabolic.siegelKernel_smul_smul (g : SiegelParabolic E) (p q : E 
     map_mul, map_pow, conj_ofReal]
   ring
 
-/-- **The kernel under the Cayley transform**: it corresponds to `1 - ⟪w, w'⟫`. -/
+/-- **The kernel under the Cayley transform** `C`:
+`K(C w, C w') = (1 - ⟪w, w'⟫) / (conj (1 - w.snd) * (1 - w'.snd))`. -/
 theorem siegelKernel_siegelCayley {w w' : WithLp 2 (E × ℂ)} (hw : w ∈ siegelCayley.source)
     (hw' : w' ∈ siegelCayley.source) :
     siegelKernel (siegelCayley w) (siegelCayley w') =

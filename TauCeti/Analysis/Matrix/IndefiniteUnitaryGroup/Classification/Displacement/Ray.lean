@@ -66,7 +66,7 @@ theorem tendsto_dist_smul_of_isometry (h : γ • b = b) {σ : ℝ≥0 → Hyper
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b)) :
     Tendsto (fun s ↦ dist (γ • σ s) (σ s)) atTop
       (𝓝 (translationLength (HyperbolicBall 𝕜 q) γ)) := by
-  obtain ⟨g, v, rfl, hg⟩ := HyperbolicBall.exists_smul_radialLine_eq hσ hlim
+  obtain ⟨g, v, rfl, hg⟩ := HyperbolicBall.exists_eq_smul_radialLine hσ hlim
   have hv : (g⁻¹ * γ * g⁻¹⁻¹) • v = v := by
     rw [inv_inv, mul_smul, mul_smul, h, inv_smul_smul]
   rw [← translationLength_conj (HyperbolicBall 𝕜 q) g⁻¹ γ]

@@ -14,9 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 For a unit vector `v` of `EuclideanSpace 𝕜 q`, with `𝕜` equal to `ℝ` or `ℂ`, the curve
 `s ↦ tanh (s / √2) • v` is a geodesic line of the open ball with its invariant metric
-`TauCeti.HyperbolicBall 𝕜 q`. It passes through the centre at `s = 0` and tends to `v` at `+∞`. Up
-to the action of `PU(1, q)` there are no other geodesic rays: a geodesic ray which starts at the
-centre and tends to `v` in the closed ball is the half `s ≥ 0` of this line.
+`TauCeti.HyperbolicBall 𝕜 q`. It passes through the centre at `s = 0` and tends to `v` at `+∞`. A
+geodesic ray which starts at the centre and tends to `v` in the closed ball is the half `s ≥ 0` of
+this line. So, up to the action of `PU(1, q)`, every geodesic ray which tends to a boundary point is
+half of such a line.
 
 ## Main definitions
 
@@ -28,7 +29,7 @@ centre and tends to `v` in the closed ball is the half `s ≥ 0` of this line.
   `TauCeti.HyperbolicBall.tendsto_toBall_radialLine`: it is a geodesic line ending at `v`.
 * `TauCeti.HyperbolicBall.eq_radialLine_of_tendsto`: the uniqueness of the geodesic ray from the
   centre to a boundary point.
-* `TauCeti.HyperbolicBall.exists_smul_radialLine_eq`: every geodesic ray ending at a boundary point
+* `TauCeti.HyperbolicBall.exists_eq_smul_radialLine`: every geodesic ray ending at a boundary point
   is the image under `PU(1, q)` of half a radial line.
 
 ## References
@@ -103,9 +104,7 @@ theorem eq_radialLine_of_tendsto {v : sphere (0 : EuclideanSpace 𝕜 q) 1}
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 v))
     (s : ℝ≥0) : σ s = radialLine v s := by
   have hv : ‖(v : EuclideanSpace 𝕜 q)‖ = 1 := norm_eq_of_mem_sphere v
-  have htanh (t : ℝ≥0) : 0 ≤ tanh (t / √2) := by
-    rw [tanh_eq_sinh_div_cosh]
-    exact div_nonneg (sinh_nonneg_iff.2 (div_nonneg t.coe_nonneg (sqrt_nonneg 2))) (cosh_pos _).le
+  have htanh (t : ℝ≥0) : 0 ≤ tanh (t / √2) := Real.tanh_nonneg_iff.2 (by positivity)
   have hrad (t : ℝ≥0) :
       ‖((radialLine v t).toBall : EuclideanSpace 𝕜 q)‖ = tanh (t / √2) := by
     rw [coe_toBall_radialLine, norm_smul, hv, mul_one, RCLike.norm_ofReal, abs_of_nonneg (htanh t)]
@@ -150,7 +149,7 @@ variable [DecidableEq q]
 
 /-- **Every geodesic ray ending at a boundary point is radial up to `PU(1, q)`**: if the geodesic
 ray `σ` tends to `b`, then `σ s = γ • radialLine v s` for an element `γ` with `γ • v = b`. -/
-theorem exists_smul_radialLine_eq {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+theorem exists_eq_smul_radialLine {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
     {σ : ℝ≥0 → HyperbolicBall 𝕜 q} (hσ : Isometry σ)
     (hlim : Tendsto (fun s ↦ ((σ s).toBall : EuclideanSpace 𝕜 q)) atTop (𝓝 b)) :
     ∃ (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (v : sphere (0 : EuclideanSpace 𝕜 q) 1),

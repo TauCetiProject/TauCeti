@@ -54,17 +54,21 @@ namespace TauCeti.Matrix.indefiniteUnitaryGroup
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   {q : Type*} [Fintype q] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
 
-private theorem mem_source {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) :
+/-- The coordinates `e` map the open ball into the source of the Cayley transform. -/
+theorem apply_mem_siegelCayley_source {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) :
     e w ∈ siegelCayley.source :=
   ball_subset_siegelCayley_source (by simpa using hw)
 
-private theorem siegelCayley_mem {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) :
+/-- The Cayley transform in the coordinates `e` maps the open ball into the Siegel domain. -/
+theorem siegelCayley_apply_mem_siegelDomain {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) :
     siegelCayley (e w) ∈ siegelDomain E :=
-  (siegelCayley_isImage_ball.apply_mem_iff (mem_source e hw)).2 (by simpa using hw)
+  (siegelCayley_isImage_ball.apply_mem_iff (apply_mem_siegelCayley_source e hw)).2
+    (by simpa using hw)
 
 /-- The Cayley transform in the coordinates `e` is injective on the open ball. -/
 theorem injOn_siegelCayley_comp : InjOn (fun w ↦ siegelCayley (e w)) (ball 0 1) :=
-  fun _ hx _ hy h ↦ e.injective (siegelCayley.injOn (mem_source e hx) (mem_source e hy) h)
+  fun _ hx _ hy h ↦ e.injective (siegelCayley.injOn (apply_mem_siegelCayley_source e hx)
+    (apply_mem_siegelCayley_source e hy) h)
 
 /-- A map of the ambient space of the Siegel domain, conjugated back to the ball. -/
 private noncomputable def conjugate (f : E × ℂ → E × ℂ) (w : EuclideanSpace ℂ q) :=
@@ -75,7 +79,7 @@ variable {f f' : E × ℂ → E × ℂ}
 private theorem mapsTo_conjugate (hf : MapsTo f (siegelDomain E) (siegelDomain E)) :
     MapsTo (conjugate e f) (ball 0 1) (ball 0 1) := by
   intro w hw
-  have hn := hf (siegelCayley_mem e hw)
+  have hn := hf (siegelCayley_apply_mem_siegelDomain e hw)
   simpa only [conjugate, mem_ball_zero_iff, LinearIsometryEquiv.norm_map] using
     (siegelCayley_isImage_ball.symm_apply_mem_iff
       (siegelDomain_subset_siegelCayley_target hn)).2 hn
@@ -84,14 +88,14 @@ private theorem siegelCayley_conjugate (hf : MapsTo f (siegelDomain E) (siegelDo
     {w : EuclideanSpace ℂ q} (hw : w ∈ ball 0 1) :
     siegelCayley (e (conjugate e f w)) = f (siegelCayley (e w)) := by
   rw [conjugate, e.apply_symm_apply, siegelCayley.right_inv
-    (siegelDomain_subset_siegelCayley_target (hf (siegelCayley_mem e hw)))]
+    (siegelDomain_subset_siegelCayley_target (hf (siegelCayley_apply_mem_siegelDomain e hw)))]
 
 private theorem differentiableOn_conjugate (hf : MapsTo f (siegelDomain E) (siegelDomain E))
     (hd : DifferentiableOn ℂ f (siegelDomain E)) :
     DifferentiableOn ℂ (conjugate e f) (ball 0 1) := by
   intro w hw
-  have hw' := siegelCayley_mem e hw
-  have h := analyticOnNhd_siegelCayley _ (mem_source e hw)
+  have hw' := siegelCayley_apply_mem_siegelDomain e hw
+  have h := analyticOnNhd_siegelCayley _ (apply_mem_siegelCayley_source e hw)
   have h' := analyticOnNhd_siegelCayley_symm _ (siegelDomain_subset_siegelCayley_target (hf hw'))
   apply DifferentiableAt.differentiableWithinAt
   exact e.symm.toContinuousLinearEquiv.differentiableAt.comp w
@@ -105,7 +109,7 @@ private theorem leftInvOn_conjugate (hf : MapsTo f (siegelDomain E) (siegelDomai
   have hm := mapsTo_conjugate e hf hw
   apply injOn_siegelCayley_comp e (mapsTo_conjugate e hf' hm) hw
   simp only [siegelCayley_conjugate e hf' hm, siegelCayley_conjugate e hf hw,
-    h (siegelCayley_mem e hw)]
+    h (siegelCayley_apply_mem_siegelDomain e hw)]
 
 variable [DecidableEq q]
 
@@ -147,8 +151,8 @@ theorem siegelCayleyOnePoint_ballMap_eq {g : indefiniteUnitaryGroup (Fin 1) q �
   have hC : ContinuousOn C (closedBall 0 1) :=
     continuousOn_siegelCayleyOnePoint.comp e.continuous.continuousOn (by simp [MapsTo])
   have hcoe {x} (hx : x ∈ ball 0 1) : C x = ↑(siegelCayley (e x)) :=
-    siegelCayleyOnePoint_of_ne fun h ↦ (mem_siegelCayley_source.mp (mem_source e hx))
-      (by simp [h])
+    siegelCayleyOnePoint_of_ne fun h ↦
+      (mem_siegelCayley_source.mp (apply_mem_siegelCayley_source e hx)) (by simp [h])
   let A := f.onePointCongr
   have h : EqOn (C ∘ ballMap (g : GL (Fin 1 ⊕ q) ℂ)) (A ∘ C) (ball 0 1) := by
     intro x hx
@@ -208,6 +212,19 @@ theorem mk_eq_projectiveOfSiegelAction_iff
     exact mk_eq_mk_of_siegelCayley_ballMap_eq e fun w hw ↦ by
       rw [h w hw, (exists_lift e hd hm g).choose_spec w hw]
 
+/-- The Cayley transform intertwines the action of `G` on the ball, through
+`TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction`, with its action on the Siegel
+domain. -/
+theorem siegelCayley_projectiveOfSiegelAction_smul
+    (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E))
+    (g : G) (w : ball (0 : EuclideanSpace ℂ q) 1) :
+    siegelCayley (e (projectiveOfSiegelAction e hd hm g • w : ball (0 : EuclideanSpace ℂ q) 1)) =
+      g • siegelCayley (e w) := by
+  obtain ⟨γ, hγ⟩ := QuotientGroup.mk_surjective (projectiveOfSiegelAction e hd hm g)
+  rw [← hγ, ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball]
+  exact (mk_eq_projectiveOfSiegelAction_iff e hd hm γ g).1 hγ w w.property
+
 /-- The projective unitary representation of a group acting faithfully on the Siegel domain is
 injective. -/
 theorem projectiveOfSiegelAction_injective
@@ -249,19 +266,10 @@ theorem exists_siegelPole_eq (b : sphere (0 : EuclideanSpace ℂ q) 1) :
       siegelPole e = b := by
   let L := LinearIsometryEquiv.toSpanUnitSingleton (𝕜 := ℂ) (b : EuclideanSpace ℂ q)
     (norm_eq_of_mem_sphere b)
-  refine ⟨(ℂ ∙ (b : EuclideanSpace ℂ q)).orthogonalDecomposition.trans
+  refine ⟨((LinearIsometryEquiv.withLpProdCongr 2 (.refl ℂ _) L).trans
     ((LinearIsometryEquiv.withLpProdComm 2 ℂ _ _).trans
-      (LinearIsometryEquiv.withLpProdCongr 2 (.refl ℂ _) L.symm)), ?_⟩
-  have hmem := Submodule.mem_span_singleton_self (R := ℂ) (b : EuclideanSpace ℂ q)
-  have h1 : (ℂ ∙ (b : EuclideanSpace ℂ q)).orthogonalProjectionOnto b = L 1 := by
-    refine (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨_, hmem⟩).trans
-      (Subtype.ext ?_)
-    simp [L]
-  have h2 : (ℂ ∙ (b : EuclideanSpace ℂ q))ᗮ.orthogonalProjectionOnto b = 0 :=
-    Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero hmem
-  refine Subtype.ext ((LinearIsometryEquiv.symm_apply_eq _).2 ?_)
-  rw [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.trans_apply,
-    Submodule.orthogonalDecomposition_apply, h1, h2, LinearIsometryEquiv.withLpProdComm_apply]
-  simp
+      (ℂ ∙ (b : EuclideanSpace ℂ q)).orthogonalDecomposition.symm)).symm, Subtype.ext ?_⟩
+  rw [coe_siegelPole, LinearIsometryEquiv.symm_symm]
+  simp [L]
 
 end TauCeti
