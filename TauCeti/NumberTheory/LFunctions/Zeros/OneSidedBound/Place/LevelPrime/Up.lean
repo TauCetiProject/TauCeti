@@ -25,11 +25,13 @@ completely, so reduction at every place is a reduction `𝒪_N → (ℤ/N)^{Σ_N
 (`TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`), the case `S = Σ_N` of
 `IsDedekindDomain.FiniteAdeleRing.piIntegersToZMod`.
 
-The group `GL_{n₀}(F_N)` acts on the functions on the definite source space `X₀` coinduced from
-the source weight (the forms are their smooth vectors) by right translation through the embedding
-at the split places `Σ_N`, conjugated by the base point `δ₀ = levelLatticeShift Σ_N l`, `l` the
-marked row. So a matrix is read in a basis of the lattice
-`L₀ = δ₀ 𝒪^{n₀}` at `Σ_N`. On this representation the operator `Up` is the operator
+For any finite index type `κ`, row `l : κ` and coefficient representation `ρ` of the
+archimedean group, the group `GL_κ(F_N)` acts on the functions on the standard definite space
+`I_κ` coinduced from `ρ` (the forms are their smooth vectors) by right translation through the
+embedding at the split places `Σ_N`, conjugated by the point `δ = levelLatticeShift Σ_N l`. So a
+matrix is read in a basis of the lattice `L = δ 𝒪^κ` at `Σ_N`. For the definite source space
+`X₀ = I_{n₀}`, the source weight and the marked row `l`, the point `δ₀ = levelLatticeShift Σ_N l` is
+the base point and `L₀ = δ₀ 𝒪^{n₀}`; on this representation the operator `Up` is the operator
 `TauCeti.ThetaLift.upOperator` for `diag(1, …, 1, N⁻¹)` at the marked row, a chosen `Up`-family and
 the additive character `ψ_N(c) = ψ₀(-c/N)` of `(ℤ/N)^{Σ_N}`, where `ψ₀` is the self-dual character
 of the finite adeles of a Weil datum and `c/N` is the finite adele `TauCeti.residueOverN`; the
@@ -43,10 +45,10 @@ where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z
 ## Main definitions
 
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeReduction`: the reduction `𝒪_N → (ℤ/N)^{Σ_N}`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed`: `GL_{n₀}(F_N) → G_f`, read in a basis
-  of `L₀`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the coinduced functions on `X₀` as a
-  representation of `GL_{n₀}(F_N)`.
+* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed`: `GL_κ(F_N) → G_f`, read in a basis of
+  `L = δ 𝒪^κ`, for any finite index type `κ` and row `l : κ`.
+* `TauCeti.OneSidedBound.AdmissibleData.levelPrimeFormRep`: the functions on `I_κ` coinduced from
+  any coefficient representation, as a representation of `GL_κ(F_N)`.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUpFamily`: a chosen `Up`-family.
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeUp`: the operator `Up`.
 * `TauCeti.OneSidedBound.AdmissibleData.upIntegralForms`: the module `𝒜′`.
@@ -86,7 +88,7 @@ local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) 
 section Up
 
 variable {F : Type*} [NormedDivisionRing F] [Fact D.N.Prime] [NormedAlgebra ℚ_[D.N] F]
-  (ι : ℂ →+* F)
+  (ι : ℂ →+* F) {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 local notation "Σ_N" =>
   ((D.conjInducedLevelPlaces ι : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpectrum (𝓞 E)))
@@ -97,38 +99,38 @@ abbrev levelPrimeReduction : piIntegers E Σ_N →+* (Σ_N → ZMod D.N) :=
   piIntegersToZMod E Σ_N (fun _ hw ↦ liesOver_of_mem_conjInducedLevelPlaces (Finset.mem_coe.mp hw))
     D.ncard_primesOver_levelPrime
 
-/-- The embedding `GL_{n₀}(∏_{w ∈ Σ_N} E_w) → G_f` at the split places `Σ_N`, conjugated by the
-base point `δ₀ = levelLatticeShift Σ_N l`: a matrix `a` goes to `δ₀ i_{Σ_N}(a) δ₀⁻¹`, so `a` is read
-in a basis of the lattice `L₀ = δ₀ 𝒪^{n₀}` at `Σ_N`. -/
-def levelPrimeEmbed :
-    GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E) →* finiteAdelicUnitaryGroup E (Fin n₀) :=
-  (MulAut.conj (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow)).toMonoidHom.comp
-    (finiteAdelicUnitaryGroup.ofSplitSet E (Fin n₀) (D.conjInducedLevelPlaces ι).finite_toSet
+/-- The embedding `GL_κ(∏_{w ∈ Σ_N} E_w) → G_f` at the split places `Σ_N`, conjugated by the
+point `δ = levelLatticeShift Σ_N l` for a row `l`: a matrix `a` goes to `δ i_{Σ_N}(a) δ⁻¹`, so
+`a` is read in a basis of the lattice `L = δ 𝒪^κ` at `Σ_N`. -/
+def levelPrimeEmbed (l : κ) :
+    GL κ (∀ w : Σ_N, w.val.adicCompletion E) →* finiteAdelicUnitaryGroup E κ :=
+  (MulAut.conj (D.levelLatticeShift (D.conjInducedLevelPlaces ι) l)).toMonoidHom.comp
+    (finiteAdelicUnitaryGroup.ofSplitSet E κ (D.conjInducedLevelPlaces ι).finite_toSet
       fun _ hw ↦ Finset.mem_coe.not.mpr
         (conjPlace_notMem_conjInducedLevelPlaces (Finset.mem_coe.mp hw)))
 
-/-- The embedding at `Σ_N` in a basis of `L₀` is the embedding `i_{Σ_N}` followed by conjugation
-by `δ₀`. -/
-theorem levelPrimeEmbed_def :
-    D.levelPrimeEmbed ι =
-      (MulAut.conj (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow)).toMonoidHom.comp
-        (finiteAdelicUnitaryGroup.ofSplitSet E (Fin n₀) (D.conjInducedLevelPlaces ι).finite_toSet
+/-- The embedding at `Σ_N` in a basis of `L` is the embedding `i_{Σ_N}` followed by conjugation
+by `δ`. -/
+theorem levelPrimeEmbed_def (l : κ) :
+    D.levelPrimeEmbed ι l =
+      (MulAut.conj (D.levelLatticeShift (D.conjInducedLevelPlaces ι) l)).toMonoidHom.comp
+        (finiteAdelicUnitaryGroup.ofSplitSet E κ (D.conjInducedLevelPlaces ι).finite_toSet
           fun _ hw ↦ Finset.mem_coe.not.mpr
             (conjPlace_notMem_conjInducedLevelPlaces (Finset.mem_coe.mp hw))) :=
   (rfl)
 
-/-- The embedding at `Σ_N` in a basis of `L₀` is `a ↦ δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
-theorem levelPrimeEmbed_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E)) :
-    D.levelPrimeEmbed ι a =
-      D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow *
-        finiteAdelicUnitaryGroup.ofSplitSet E (Fin n₀) (D.conjInducedLevelPlaces ι).finite_toSet
+/-- The embedding at `Σ_N` in a basis of `L` is `a ↦ δ i_{Σ_N}(a) δ⁻¹`. -/
+theorem levelPrimeEmbed_apply (l : κ) (a : GL κ (∀ w : Σ_N, w.val.adicCompletion E)) :
+    D.levelPrimeEmbed ι l a =
+      D.levelLatticeShift (D.conjInducedLevelPlaces ι) l *
+        finiteAdelicUnitaryGroup.ofSplitSet E κ (D.conjInducedLevelPlaces ι).finite_toSet
           (fun _ hw ↦ Finset.mem_coe.not.mpr
         (conjPlace_notMem_conjInducedLevelPlaces (Finset.mem_coe.mp hw))) a *
-        (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow)⁻¹ := by
+        (D.levelLatticeShift (D.conjInducedLevelPlaces ι) l)⁻¹ := by
   rw [levelPrimeEmbed, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
 
-/-- The embedding at `Σ_N` in a basis of `L₀` is injective. -/
-theorem levelPrimeEmbed_injective : Function.Injective (D.levelPrimeEmbed ι) :=
+/-- The embedding at `Σ_N` in a basis of `L` is injective. -/
+theorem levelPrimeEmbed_injective (l : κ) : Function.Injective (D.levelPrimeEmbed ι l) :=
   (MulAut.conj _).injective.comp (finiteAdelicUnitaryGroup.ofSplitSet_injective _ _)
 
 open Classical in
@@ -155,33 +157,43 @@ theorem isUpFamily_levelPrimeUpFamily :
   exact ⟨fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.col_eq y hy,
     fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.row_eq y hy⟩
 
+section FormRep
+
+variable {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
+  (ρ : Representation A (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (1 : κ → ℤˣ)) W)
+
+/-- The functions on the standard definite space `I_κ` coinduced from a coefficient
+representation `ρ`, whose smooth vectors are the forms, as a representation of
+`GL_κ(∏_{w ∈ Σ_N} E_w)` acting by right translation in a basis of `L = δ 𝒪^κ`, where
+`δ = levelLatticeShift Σ_N l`. -/
+def levelPrimeFormRep (l : κ) : Representation A (GL κ (∀ w : Σ_N, w.val.adicCompletion E))
+    (Representation.coindV (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E κ).coefficientRep ρ)) :=
+  (Representation.coind (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
+    ((FramedHermitianSpace.standard E κ).coefficientRep ρ)).comp (D.levelPrimeEmbed ι l)
+
+/-- The action at `Σ_N` in a basis of `L` is the right translation action of `G_f` on the
+coinduced functions on `I_κ`, composed with the embedding at `Σ_N`. -/
+theorem levelPrimeFormRep_def (l : κ) :
+    D.levelPrimeFormRep ι ρ l =
+      (Representation.coind (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
+        ((FramedHermitianSpace.standard E κ).coefficientRep ρ)).comp (D.levelPrimeEmbed ι l) :=
+  (rfl)
+
+/-- A matrix `a` at `Σ_N` acts on coinduced functions on `I_κ` by right translation by
+`δ i_{Σ_N}(a) δ⁻¹`. -/
+theorem levelPrimeFormRep_apply_apply (l : κ) (a : GL κ (∀ w : Σ_N, w.val.adicCompletion E))
+    (φ : Representation.coindV (FramedHermitianSpace.standard E κ).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E κ).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E κ) :
+    (D.levelPrimeFormRep ι ρ l a φ).val g = φ.val (g * D.levelPrimeEmbed ι l a) := by
+  simp [levelPrimeFormRep]
+
+end FormRep
+
 variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
-
-/-- The functions on `X₀` coinduced from the source weight, whose smooth vectors are the forms, as
-a representation of `GL_{n₀}(∏_{w ∈ Σ_N} E_w)` acting by right translation in a basis of `L₀`. -/
-def levelPrimeFormRep : Representation ℂ (GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
-    (Representation.coindV (X₀).finiteRationalEmbedding
-      ((X₀).coefficientRep D.sourceWeightRep)) :=
-  (Representation.coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep)).comp
-    (D.levelPrimeEmbed ι)
-
-/-- The action at `Σ_N` in a basis of `L₀` is the right translation action of `G_f` on the
-coinduced functions on `X₀`, composed with the embedding at `Σ_N`. -/
-theorem levelPrimeFormRep_def :
-    D.levelPrimeFormRep ι =
-      (Representation.coind (X₀).finiteRationalEmbedding
-        ((X₀).coefficientRep D.sourceWeightRep)).comp (D.levelPrimeEmbed ι) :=
-  (rfl)
-
-/-- A matrix `a` at `Σ_N` acts on coinduced functions on `X₀` by right translation by
-`δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
-theorem levelPrimeFormRep_apply_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
-    (φ : Representation.coindV (X₀).finiteRationalEmbedding
-      ((X₀).coefficientRep D.sourceWeightRep)) (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
-    (D.levelPrimeFormRep ι a φ).val g = φ.val (g * D.levelPrimeEmbed ι a) := by
-  simp [levelPrimeFormRep]
 
 open Classical in
 /-- **The operator `Up` at the level prime** on the functions on `X₀` coinduced from the source
@@ -192,7 +204,7 @@ the vectors of `((ℤ/N)^{Σ_N})^{n₀}` whose marked entry `y_l` is a unit. -/
 def levelPrimeUp (W : WeilData (P.hostCMType (22 * D.e))) :
     Module.End ℂ (Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)) :=
-  ThetaLift.upOperator (D.levelPrimeFormRep ι)
+  ThetaLift.upOperator (D.levelPrimeFormRep ι D.sourceWeightRep D.sourceRow)
     (GeneralLinearGroup.diagonal fun i ↦ if i = D.sourceRow then
       Units.map (algebraMap E _).toMonoidHom
         (Units.mk0 (D.N : E) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) else 1)⁻¹
@@ -202,12 +214,13 @@ open Classical in
 /-- `Up` is the operator `TauCeti.ThetaLift.upOperator` of the action at `Σ_N` in a basis of
 `L₀`, for `diag(1, …, 1, N⁻¹)`, the chosen `Up`-family and the character `ψ_N`. -/
 theorem levelPrimeUp_def (W : WeilData (P.hostCMType (22 * D.e))) :
-    D.levelPrimeUp ι W = ThetaLift.upOperator (D.levelPrimeFormRep ι)
-      (GeneralLinearGroup.diagonal fun i ↦ if i = D.sourceRow then
-        Units.map (algebraMap E _).toMonoidHom
-          (Units.mk0 (D.N : E) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) else 1)⁻¹
-      D.sourceRow (D.levelPrimeUpFamily ι)
-        (W.residueAddChar (D.conjInducedLevelPlaces ι) D.N) :=
+    D.levelPrimeUp ι W =
+      ThetaLift.upOperator (D.levelPrimeFormRep ι D.sourceWeightRep D.sourceRow)
+        (GeneralLinearGroup.diagonal fun i ↦ if i = D.sourceRow then
+          Units.map (algebraMap E _).toMonoidHom
+            (Units.mk0 (D.N : E) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) else 1)⁻¹
+        D.sourceRow (D.levelPrimeUpFamily ι)
+          (W.residueAddChar (D.conjInducedLevelPlaces ι) D.N) :=
   (rfl)
 
 end Up
