@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact
-public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
+public import TauCeti.Geometry.Symplectic.Liouville.Floer.Breaking
 
 /-!
 # Moduli spaces of Floer trajectories on Liouville completions
@@ -22,11 +22,11 @@ of the moduli spaces of Floer trajectories between them. This file proves the to
 of these moduli spaces. Its results hold for every slope `a`, but only for loops in `{r ≤ R}`.
 
 By the maximum principle every trajectory between two loops in `{r ≤ R}` stays in `{r ≤ R}`
-(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory`), which
-is compact, although `M` is not. So the results for exact manifolds
-(`TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact`) apply, for the action
-`A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt` (`TauCeti.exactLoopAction`). For two loops `x₀`, `x₁` in
-`{r ≤ R}`:
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory`, in
+`TauCeti.Geometry.Symplectic.Liouville.Floer.Breaking`), which is compact, although `M` is not. So
+the results for exact manifolds (`TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact`)
+apply, for the action `A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt` (`TauCeti.exactLoopAction`). For two
+loops `x₀`, `x₁` in `{r ≤ R}`:
 
 * the energy of every trajectory from `x₀` to `x₁` is `A_G(x₀) - A_G(x₁)`, which needs neither the
   behaviour of `G` and `J` at infinity nor the loops to lie in `{r ≤ R}`
@@ -46,7 +46,6 @@ No transversality is assumed, so the moduli spaces need not be manifolds.
 
 In the namespace `TauCeti.IsLiouvilleCompletion`:
 
-* `liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory`: trajectories stay in `{r ≤ R}`.
 * `metrizableSpace_freeLoopFloerModuliSpace`: the moduli space is metrizable.
 * `exists_subseq_forall_tendsto_translationFlow`: convergence to broken trajectories.
 * `compactSpace_freeLoopFloerModuliSpace`: compactness under a gap in the action.
@@ -89,23 +88,6 @@ variable (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val =
   (hx₁R : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (x₁ t) ≤ R)
 
 include h hZ hR hG hGlin hJ hJt hJc hx₀R hx₁R
-
-/-- **Floer trajectories do not escape to infinity.** Let `r` be the radial coordinate of a
-completion of the Liouville domain `W`, let `R ≥ 1`, let `G` be a smooth Hamiltonian with
-`G_t = a r + b(t)` on `{r > R}` and let `J_t` be almost complex structures tamed by `ω` and of
-contact type on `{r > R}`. Then every Floer trajectory between two loops in `{r ≤ R}` has values in
-`{r ≤ R}`. -/
-theorem liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory {u : ℝ × ℝ → M}
-    (hu : IsFreeLoopFloerTrajectory ω G (fun t ↦ (J t).almostComplexStructureAt) x₀ x₁ u)
-    (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u z) ≤ R :=
-  h.liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv hZ hR
-    (K := fun z ↦ G z.2) (J := fun z ↦ J z.2) (a := fun _ ↦ a) (b := fun z ↦ b z.2)
-    (fun z ↦ hGlin z.2) (differentiable_const a) (fun _ ↦ monotone_const) (fun z ↦ hJc z.2)
-    (fun z x _ ↦ (hJt z.2).eval₂_nonneg x)
-    ((hu.contMDiff h.isNondegenerate hG hJ).of_le (by simp)) hu.apply_add_one
-    hu.isComplexLinearMap hx₀R hx₁R
-    (fun t _ ↦ (hu.tendsto_atBot t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
-    (fun t _ ↦ (hu.tendsto_atTop t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
 
 /-- **The moduli space of Floer trajectories on a Liouville completion is metrizable**, for two
 loops in `{r ≤ R}`. -/
