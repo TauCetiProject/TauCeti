@@ -46,6 +46,8 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 * `TauCeti.IsRoundedCholeskyUpTo.one_sub_roundingGamma_mul_sum_sq_le`: the diagonal of that
   bound, `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ` for every column `j` already computed (also in a partial
   run), which controls the size of `R̂` by the diagonal of `A`.
+* `TauCeti.IsRoundedCholeskyUpTo.apply_self_pos`: for `n u < 1/2`, every computed pivot forces a
+  positive diagonal entry of `A`.
 
 ## References
 
@@ -227,6 +229,21 @@ theorem one_sub_roundingGamma_mul_sum_sq_le (h : IsRoundedCholeskyUpTo rnd u A R
   simp only [Matrix.mul_apply, transpose_apply, map_apply, ← sq, sq_abs] at hjj
   rw [sub_mul, one_mul]
   linarith
+
+/-- For `n u < 1/2`, every pivot `r̂ⱼⱼ` already computed forces a positive diagonal entry of `A`:
+its square-root argument `s > 0` satisfies `s (1 + θ₀) = aⱼⱼ - ∑_{p<j} r̂ₚⱼ² (1 + θₚ)` with all
+`|θ| ≤ γ_j < 1`. -/
+theorem apply_self_pos (h : IsRoundedCholeskyUpTo rnd u A R k) (hn : (n : ℝ) * u < 1 / 2)
+    {j : Fin n} (hj : (j : ℕ) < k) : 0 < A j j := by
+  obtain ⟨s, hs, hpos, herr⟩ := (isRoundedCholeskyUpTo_iff.mp h).2 j hj
+  have hjn : ((j : ℕ) : ℝ) * u ≤ n * u :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast j.isLt.le) herr.nonneg
+  obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := hs.exists_eq (hjn.trans_lt (by linarith))
+  have hγ := roundingGamma_lt_one (hjn.trans_lt hn)
+  have hsum : 0 ≤ ∑ p : Fin j, R (Fin.castLE j.isLt.le p) j * R (Fin.castLE j.isLt.le p) j *
+      (1 + θ p) :=
+    Finset.sum_nonneg fun p _ ↦ mul_nonneg (mul_self_nonneg _) (by linarith [(abs_le.1 (hθ p)).1])
+  nlinarith [mul_pos hpos (show 0 < 1 + θ₀ by linarith [(abs_le.1 hθ₀).1])]
 
 end IsRoundedCholeskyUpTo
 

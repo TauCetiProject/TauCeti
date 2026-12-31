@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
@@ -106,6 +110,9 @@ the same affine change of the bilinear form of `A`.
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le_mul_map_abs`: over a linearly ordered field, a matrix
+  `M` bounded entrywise by `γ |Rᵀ| |R|`, where the columns of `R` satisfy `∑ₚ rₚⱼ² ≤ dⱼ`, has
+  quadratic form `|wᵀ M w| ≤ γ n ∑ᵢ dᵢ wᵢ²`, by the Cauchy–Schwarz inequality in each row of `R`.
 * `Matrix.indicator_dotProduct`: either factor may be restricted to a set `s` of indices.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
@@ -268,6 +275,51 @@ theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
   simp only [abs_mul]
   gcongr
   exact h i j
+
+/-- A matrix `M` bounded entrywise by `γ |Rᵀ| |R|`, where the columns of `R` satisfy
+`∑ₚ rₚⱼ² ≤ dⱼ`, has quadratic form `|wᵀ M w| ≤ γ n ∑ᵢ dᵢ wᵢ²`, with `n` the number of columns. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le_mul_map_abs {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {M : Matrix n n K} {R : Matrix m n K} {γ : K} {d : n → K}
+    (hγ : 0 ≤ γ) (hM : ∀ i j, |M i j| ≤ γ * (Rᵀ.map abs * R.map abs) i j)
+    (hcol : ∀ j, ∑ p, R p j ^ 2 ≤ d j) (w : n → K) :
+    |w ⬝ᵥ (M *ᵥ w)| ≤ γ * Fintype.card n * ∑ i, d i * w i ^ 2 := by
+  have hd (i : n) : 0 ≤ d i := (Finset.sum_nonneg fun p _ ↦ sq_nonneg (R p i)).trans (hcol i)
+  set S := ∑ i, d i * w i ^ 2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ mul_nonneg (hd i) (sq_nonneg _)
+  -- `|wᵀ M w| ≤ γ |w|ᵀ |Rᵀ| |R| |w| = γ ∑ₚ (∑ᵢ |rₚᵢ| |wᵢ|)²`
+  have h₁ : |w ⬝ᵥ (M *ᵥ w)| ≤ γ * ∑ p, (∑ i, |R p i| * |w i|) ^ 2 := by
+    refine (M.abs_dotProduct_mulVec_le_of_abs_le (B := γ • (Rᵀ.map abs * R.map abs))
+      (fun i j ↦ by simpa using hM i j) w w).trans_eq ?_
+    rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, transpose_map,
+      dotProduct_transpose_mulVec, smul_eq_mul]
+    simp only [dotProduct, mulVec, map_apply, sq]
+  -- Cauchy–Schwarz in each row: `(∑ᵢ |rₚᵢ| |wᵢ|)² ≤ (∑ᵢ rₚᵢ² / dᵢ) S`; a column with `dᵢ = 0`
+  -- vanishes
+  have h₂ (p : m) : (∑ i, |R p i| * |w i|) ^ 2 ≤ (∑ i, R p i ^ 2 / d i) * S := by
+    refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _
+      (fun i _ ↦ div_nonneg (sq_nonneg _) (hd i))
+      (fun i _ ↦ mul_nonneg (hd i) (sq_nonneg _)) fun i _ ↦ ?_
+    rw [mul_pow, sq_abs, sq_abs]
+    rcases (hd i).eq_or_lt with h0 | hpos
+    · have hR : R p i ^ 2 ≤ 0 := h0 ▸
+        (Finset.single_le_sum (fun q _ ↦ sq_nonneg (R q i)) (Finset.mem_univ p)).trans (hcol i)
+      rw [← h0]
+      nlinarith [sq_nonneg (R p i), sq_nonneg (w i)]
+    · exact le_of_eq (by field_simp [hpos.ne'])
+  -- the column bounds: `∑ₚ ∑ᵢ rₚᵢ² / dᵢ ≤ n`
+  have h₃ : ∑ p, ∑ i, R p i ^ 2 / d i ≤ Fintype.card n := by
+    rw [Finset.sum_comm]
+    calc ∑ i, ∑ p, R p i ^ 2 / d i ≤ ∑ _i : n, (1 : K) := Finset.sum_le_sum fun i _ ↦ by
+          rw [← Finset.sum_div]
+          exact div_le_one_of_le₀ (hcol i) (hd i)
+      _ = Fintype.card n := by simp
+  calc |w ⬝ᵥ (M *ᵥ w)| ≤ γ * ∑ p, (∑ i, |R p i| * |w i|) ^ 2 := h₁
+    _ ≤ γ * ((∑ p, ∑ i, R p i ^ 2 / d i) * S) := by
+        rw [Finset.sum_mul]
+        gcongr with p
+        exact h₂ p
+    _ ≤ γ * (Fintype.card n * S) := by gcongr
+    _ = γ * Fintype.card n * S := by ring
 
 /-- Restricting either factor of a dot product to a set `s` of indices gives the same value. -/
 theorem indicator_dotProduct {R : Type*} [NonUnitalNonAssocSemiring R] (s : Set m) (x y : m → R) :
