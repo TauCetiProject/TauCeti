@@ -62,7 +62,10 @@ theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n 
   have hGc : ContinuousOn (uncurry G) (Icc 0 T' ×ˢ univ) :=
     (hF.sub (continuousOn_finsetSum _ fun i _ ↦ (hA i).matrix_mulVec (hw i))).sub
       (hB.matrix_mulVec hu)
-  have hC1 := contDiffOn_uncurry_Icc_of_eq_add_integral hTT hint hder hGc hw
+  have hsub : Icc 0 T ⊆ Icc 0 T' := Icc_subset_Icc_right hTT.le
+  have hC1 := contDiffOn_uncurry_Icc_of_eq_add_integral (fun t ht ↦ hint t (hsub ht))
+    (fun t ht ↦ hder t (hsub ht)) (hGc.mono (prod_mono hsub subset_rfl))
+    fun i ↦ (hw i).mono (prod_mono hsub subset_rfl)
   refine (S.isClassicalSolution_iff F T u).2 ⟨hC1, fun t ht x ↦ ?_⟩
   have htT' : t ∈ Ioo 0 T' := ⟨ht.1, ht.2.trans hTT⟩
   have hc : ContinuousOn (fun s ↦ G s x) (Icc 0 T') :=
