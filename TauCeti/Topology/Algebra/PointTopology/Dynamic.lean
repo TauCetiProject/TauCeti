@@ -14,18 +14,20 @@ import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative ring `R`, and let `A` be
 a commutative `R`-algebra with a T1 topology. The points of the dynamic unipotent subgroup `U(λ)`
 are the points of a closed subgroup scheme, so they are closed in `G(A)`. If `A` is locally compact
-with continuous addition and multiplication and `U(λ)` is of finite type, they are a locally compact
-group.
+with continuous addition and multiplication and the base change of `U(λ)` to `A` is of finite type,
+they are a locally compact group.
 
 ## Main results
 
 * `BialgHom.isClosed_unipotent`: `U(λ)(A)` is closed in `G(A)`.
-* `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact.
+* `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the base change of
+  `U(λ)` to `A` is of finite type.
 -/
 
 public section
 
 open TauCeti TauCeti.Cocharacter TauCeti.PointTopology
+open scoped TensorProduct
 
 namespace BialgHom
 
@@ -37,10 +39,11 @@ theorem isClosed_unipotent : IsClosed (unipotent A l : Set (WithConv (H →ₐ[R
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact isClosed_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
 
-/-- The points of a dynamic unipotent subgroup of finite type, with values in a locally compact
-ring, form a locally compact group. The ambient group need not be of finite type. -/
+/-- The points of a dynamic unipotent subgroup with values in a locally compact T1 ring `A` form a
+locally compact group when the base change of the subgroup to `A` is of finite type, in particular
+when the subgroup is. The ambient group need not be of finite type. -/
 instance locallyCompactSpace_unipotent [IsTopologicalSemiring A] [LocallyCompactSpace A]
-    [Algebra.FiniteType R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] :
+    [Algebra.FiniteType A (A ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))] :
     LocallyCompactSpace (unipotent A l) := by
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal

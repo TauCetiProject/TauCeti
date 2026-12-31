@@ -32,12 +32,14 @@ zero sets of the continuous evaluations at the elements of `I`.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
 * `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: over a locally compact T1
-  ring the points of a closed subgroup of finite type are locally compact.
+  ring `A` the points of a closed subgroup are locally compact if its base change to `A` is of
+  finite type.
 -/
 
 public section
 
 open WithConv TauCeti.CommHopfAlgCat
+open scoped TensorProduct
 
 universe u
 
@@ -153,11 +155,12 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
 
-/-- The points of a closed subgroup of finite type, with values in a locally compact T1 ring, form
-a locally compact group. The ambient group need not be of finite type. -/
+/-- The points of a closed subgroup with values in a locally compact T1 ring `A` form a locally
+compact group when the base change of the subgroup to `A` is of finite type, in particular when the
+subgroup is. The ambient group need not be of finite type. -/
 instance locallyCompactSpace_quotientPointsSubgroup [IsTopologicalSemiring A]
     [LocallyCompactSpace A] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
-    [Algebra.FiniteType R (H ⧸ I.toIdeal)] :
+    [Algebra.FiniteType A (A ⊗[R] (H ⧸ I.toIdeal))] :
     LocallyCompactSpace (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
   (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding
     |>.locallyCompactSpace
