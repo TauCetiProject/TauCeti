@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
-import TauCeti.Topology.Algebra.Group.IdentityComponent
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # The identity component of the idele class group

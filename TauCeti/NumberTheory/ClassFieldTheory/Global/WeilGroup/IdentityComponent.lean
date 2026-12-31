@@ -12,7 +12,6 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.IdentityComponent
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Instances.NNReal
 
@@ -72,9 +71,9 @@ variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algeb
 `W_{L/K}`. -/
 private theorem exists_inl_eq_globalWeilToRelative (ι : L →ₐ[K] SeparableClosure K)
     {w : GlobalWeilGroup K} (hw : globalWeilToAbsolute K w = 1) :
-    ∃ c, (relativeGlobalWeilExtension K L).inl c = ι.globalWeilToRelative w := by
-  rw [← MonoidHom.mem_range, GroupExtension.range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
-    AlgHom.rightHom_globalWeilToRelative, hw, map_one]
+    ∃ c, (relativeGlobalWeilExtension K L).inl c = ι.globalWeilToRelative w :=
+  (relativeGlobalWeilExtension K L).rightHom_eq_one_iff.1 <| by
+    rw [AlgHom.rightHom_globalWeilToRelative, hw, map_one]
 
 /-- An element of `W_K` with trivial image in the absolute Galois group maps to the identity
 component of `C_L` in `W_{L/K}`, for every finite Galois extension `L/K`. -/
@@ -164,7 +163,7 @@ theorem exists_globalWeilAbsNorm_eq_one_and_globalWeilToAbsolute_eq (σ : Absolu
     exact U.mul_mem (Set.mem_smul_set_iff_inv_smul_mem.1 hw) (U.inv_mem hz)
 
 /-- **The homomorphism from the global Weil group to the absolute Galois group is surjective.** -/
-theorem surjective_globalWeilToAbsolute : Function.Surjective (globalWeilToAbsolute K) := fun σ ↦
+theorem globalWeilToAbsolute_surjective : Function.Surjective (globalWeilToAbsolute K) := fun σ ↦
   (exists_globalWeilAbsNorm_eq_one_and_globalWeilToAbsolute_eq σ).imp fun _ h ↦ h.2
 
 /-- **The homomorphism from the global Weil group to the absolute Galois group is an open quotient
@@ -195,7 +194,7 @@ def globalWeilToAbsoluteEquiv :
       (globalWeilToAbsolute K : GlobalWeilGroup K →* AbsoluteGaloisGroup K)
       ((isOpenQuotientMap_globalWeilToAbsolute K).isOpenMap.isStrictMap
         (globalWeilToAbsolute K).continuous)
-      (surjective_globalWeilToAbsolute K)
+      (globalWeilToAbsolute_surjective K)
 
 /-- The isomorphism `W_K / W_K⁰ ≃ Gal(Kˢ/K)` sends the coset of `w` to the image of `w`. -/
 @[simp]

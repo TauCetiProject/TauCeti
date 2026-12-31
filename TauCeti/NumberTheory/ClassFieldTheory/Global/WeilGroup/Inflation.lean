@@ -63,7 +63,7 @@ variable (K : Type) [Field K] [NumberField K] (H : Type*) [Monoid H] [Topologica
 theorem range_comp_globalWeilToAbsolute {H : Type*} [Monoid H] [TopologicalSpace H]
     (ψ : AbsoluteGaloisGroup K →ₜ* H) :
     Set.range (ψ.comp (globalWeilToAbsolute K)) = Set.range ψ := by
-  rw [ContinuousMonoidHom.coe_comp, (surjective_globalWeilToAbsolute K).range_comp]
+  rw [ContinuousMonoidHom.coe_comp, (globalWeilToAbsolute_surjective K).range_comp]
 
 /-- **Inflation from the absolute Galois group to the global Weil group.** Composition with
 `W_K → Gal(Kˢ/K)` identifies the continuous homomorphisms from the absolute Galois group with the
@@ -129,8 +129,9 @@ def globalWeilFiniteImageEquiv [T1Space H] :
 theorem coe_globalWeilFiniteImageEquiv_apply [T1Space H]
     (ψ : {ψ : AbsoluteGaloisGroup K →ₜ* H // (Set.range ψ).Finite}) :
     (globalWeilFiniteImageEquiv K H ψ : GlobalWeilGroup K →ₜ* H) =
-      (ψ : AbsoluteGaloisGroup K →ₜ* H).comp (globalWeilToAbsolute K) :=
-  coe_globalWeilInflationEquiv_apply K ψ.val
+      (ψ : AbsoluteGaloisGroup K →ₜ* H).comp (globalWeilToAbsolute K) := by
+  rw [globalWeilFiniteImageEquiv, Equiv.trans_apply, Equiv.subtypeSubtypeEquivSubtype_apply_coe,
+    Equiv.subtypeEquiv_apply, coe_globalWeilInflationEquiv_apply]
 
 /-- The homomorphism from the absolute Galois group that corresponds to a homomorphism `φ` from
 `W_K` with finite image has the value `φ w` at the image of `w`. -/
@@ -184,8 +185,9 @@ def globalWeilTotallyDisconnectedEquiv [TotallyDisconnectedSpace H] :
 @[simp]
 theorem globalWeilTotallyDisconnectedEquiv_apply [TotallyDisconnectedSpace H]
     (ψ : AbsoluteGaloisGroup K →ₜ* H) :
-    globalWeilTotallyDisconnectedEquiv K H ψ = ψ.comp (globalWeilToAbsolute K) :=
-  coe_globalWeilInflationEquiv_apply K ψ
+    globalWeilTotallyDisconnectedEquiv K H ψ = ψ.comp (globalWeilToAbsolute K) := by
+  rw [globalWeilTotallyDisconnectedEquiv, Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply,
+    coe_globalWeilInflationEquiv_apply]
 
 /-- For a totally disconnected target, the homomorphism from the absolute Galois group that
 corresponds to `φ : W_K → H` has the value `φ w` at the image of `w`. -/

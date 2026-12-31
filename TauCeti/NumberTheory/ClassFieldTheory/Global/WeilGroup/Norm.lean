@@ -184,9 +184,7 @@ theorem coe_relativeGlobalWeilAbsNorm_inl_ofAdicCompletion (u : HeightOneSpectru
 variable (K L) in
 /-- **The norm `W_{L/K} → ℝ>0` is a proper map.** In particular its kernel is compact. -/
 theorem isProperMap_relativeGlobalWeilAbsNorm : IsProperMap (relativeGlobalWeilAbsNorm K L) := by
-  have : (relativeGlobalWeilExtension K L).inl.range.FiniteIndex := by
-    rw [(relativeGlobalWeilExtension K L).range_inl_eq_ker_rightHom]
-    infer_instance
+  have := (relativeGlobalWeilExtension K L).finiteIndex_range_inl
   refine MonoidHom.isProperMap_of_comp_of_finiteIndex
     (isOpenEmbedding_inl_relativeGlobalWeilExtension K L).continuous
     (continuous_relativeGlobalWeilAbsNorm K L) ?_

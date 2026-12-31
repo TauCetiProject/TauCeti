@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Isometry
 import Mathlib.Topology.EMetricSpace.Weak
 import Mathlib.Topology.MetricSpace.Pseudo.Real
 import TauCeti.GroupTheory.Divisible.Units
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
@@ -107,11 +108,10 @@ instance instIsRootableByUnitsNat : IsRootableBy ℝ≥0ˣ ℕ :=
 
 /-- The group of positive real numbers is connected. -/
 instance instConnectedSpaceUnits : ConnectedSpace ℝ≥0ˣ := by
-  have : ConnectedSpace (Set.Ioi (0 : ℝ≥0)) := isConnected_iff_connectedSpace.1 isConnected_Ioi
-  have hs : Function.Surjective fun x : Set.Ioi (0 : ℝ≥0) ↦
-      Units.mk0 (x : ℝ≥0) (ne_of_gt x.property) :=
-    fun u ↦ ⟨⟨u.val, u.ne_zero.bot_lt⟩, Units.ext rfl⟩
-  exact hs.connectedSpace (Units.isEmbedding_val₀.continuous_iff.2 continuous_subtypeVal)
+  have h := (isPreconnected_Ioi (a := (0 : ℝ≥0))).preimage_units_val (by simp)
+  rw [Set.eq_univ_of_forall fun u : ℝ≥0ˣ ↦ show u ∈ Units.val ⁻¹' Set.Ioi 0 from u.ne_zero.bot_lt]
+    at h
+  exact { isPreconnected_univ := h, toNonempty := inferInstance }
 
 end NNReal
 
