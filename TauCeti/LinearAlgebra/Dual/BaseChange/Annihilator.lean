@@ -15,7 +15,7 @@ Let `A` be an `R`-algebra, `M` an `R`-module and `L` a submodule of `M` such tha
 finite projective (for instance, `M` finite projective and `L` complemented). The evaluation map
 `A ⊗[R] M^* → (A ⊗[R] M)^*` (`TauCeti.Module.Dual.baseChangeEvaluation`) carries the scalar
 extension `A L^⊥` of the dual annihilator of `L` onto the dual annihilator `(A L)^⊥` of the scalar
-extension of `L` (`TauCeti.Module.Dual.map_baseChange_dualAnnihilator`).
+extension of `L` (`Submodule.map_baseChange_dualAnnihilator`).
 
 This is the case of the quotient map `q : M → M / L` of the identification of the base change of
 the range of `q^*` with the range of the dual of the base change of `q`
@@ -35,8 +35,8 @@ variable {R M A : Type*} [CommRing R] [AddCommGroup M] [Module R M] [CommRing A]
 /-- For a submodule `L` of `M` with `M / L` finite projective, the evaluation map
 `A ⊗[R] M^* → (A ⊗[R] M)^*` carries the scalar extension `A L^⊥` of the dual annihilator of `L`
 onto the dual annihilator `(A L)^⊥` of the scalar extension of `L`. -/
-theorem map_baseChange_dualAnnihilator (L : Submodule R M) [Module.Finite R (M ⧸ L)]
-    [Module.Projective R (M ⧸ L)] :
+theorem _root_.Submodule.map_baseChange_dualAnnihilator (L : Submodule R M)
+    [Module.Finite R (M ⧸ L)] [Module.Projective R (M ⧸ L)] :
     (L.dualAnnihilator.baseChange A).map (baseChangeEvaluation (R := R) (M := M) (A := A)) =
       (L.baseChange A).dualAnnihilator := by
   rw [← L.range_dualMap_mkQ_eq,
