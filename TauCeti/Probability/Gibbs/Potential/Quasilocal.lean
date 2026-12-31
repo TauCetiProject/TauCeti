@@ -209,6 +209,6 @@ theorem IsAbsSummable.isUniformlyQuasilocal_gibbsSpecificationWith [Countable I]
     (hm : ∀ B, Measurable (Φ B)) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) :
     (gibbsSpecificationWith Γ (hΦ.isAdmissible (ρ := ρ) hm hb)).IsUniformlyQuasilocal :=
   Potential.isUniformlyQuasilocal_gibbsSpecificationWith Γ _ fun Λ ↦
-    hΦ.isQuasilocalFun_hamiltonian hb Λ
+    hΦ.isQuasilocalFun_hamiltonian Λ fun B _ _ ↦ hb B
 
 end TauCeti.Potential

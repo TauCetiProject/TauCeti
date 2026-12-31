@@ -57,7 +57,8 @@ criteria for potentials with an unbounded self-energy are stated with.
 * `TauCeti.Potential.hamiltonian_smul_finset`: the Hamiltonians of a potential invariant under a
   group acting on the sites are covariant.
 * `TauCeti.Potential.IsAbsSummable.isQuasilocalFun_hamiltonian`: the Hamiltonian of an
-  absolutely summable potential with bounded energies is quasilocal (`TauCeti.IsQuasilocalFun`):
+  absolutely summable potential is quasilocal (`TauCeti.IsQuasilocalFun`) if the energies of
+  interactions crossing the boundary of `Λ` are bounded. In particular,
   for every `ε > 0` there is a finite `Δ` such that `H_Λ` moves by at most `ε` between
   configurations that agree on `Δ`.
   Over a discrete spin space the Hamiltonian is therefore continuous
@@ -601,33 +602,33 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
   · exact Finset.mem_union_left _ (hB hi)
   · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
 
-/-- For an absolutely summable potential with bounded energies, the oscillations of
-interactions crossing any finite window have finite sum. -/
-theorem IsAbsSummable.tsum_crossing_oscENNReal_ne_top (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+/-- For an absolutely summable potential, if each interaction crossing the boundary of `Λ`
+has bounded energy, then the oscillations of these interactions have finite sum. -/
+theorem IsAbsSummable.tsum_crossing_oscENNReal_ne_top (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
+    (hb : ∀ B, ¬Disjoint B Λ → ¬B ⊆ Λ → BddAbove (range fun ω ↦ |Φ B ω|)) :
     ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, Φ.oscENNReal B ≠ ∞ := by
   refine ne_top_of_le_ne_top ((hΦ.summable_supNorm Λ).mul_left 2).tsum_ofReal_ne_top ?_
-  refine (tsum_mono_subtype Φ.oscENNReal
+  refine le_trans ?_ (tsum_mono_subtype (fun B ↦ ENNReal.ofReal (2 * Φ.supNorm B))
     (s := {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ})
-    (t := {B : Finset I | ¬Disjoint B Λ}) (fun _ h ↦ h.1)).trans ?_
+    (t := {B : Finset I | ¬Disjoint B Λ}) (fun _ h ↦ h.1))
   refine tsum_le_tsum fun B ↦ ?_
-  rw [Φ.oscENNReal_eq_ofReal_osc (hb B)]
+  rw [Φ.oscENNReal_eq_ofReal_osc (hb B B.property.1 B.property.2)]
   exact ENNReal.ofReal_le_ofReal (Φ.osc_le_two_mul_supNorm B)
 
-/-- The Hamiltonian of an absolutely summable potential with bounded energies is quasilocal: for
-every `ε > 0` there is a finite set `Δ` of sites such that `H_Λ` moves by at most `ε` between
-configurations that agree on `Δ`. -/
-theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+/-- For an absolutely summable potential, bounded energies on interactions crossing the
+boundary of `Λ` suffice for quasilocality of `H_Λ`. One-site energies may be unbounded. -/
+theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
+    (hb : ∀ B, ¬Disjoint B Λ → ¬B ⊆ Λ → BddAbove (range fun ω ↦ |Φ B ω|)) :
     IsQuasilocalFun (Φ.hamiltonian Λ) :=
-  isQuasilocalFun_hamiltonian_of_oscENNReal (hΦ.tsum_crossing_oscENNReal_ne_top hb Λ)
+  isQuasilocalFun_hamiltonian_of_oscENNReal (hΦ.tsum_crossing_oscENNReal_ne_top Λ hb)
 
-/-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential with bounded
-energies is a continuous function of the configuration, since it is quasilocal. -/
+/-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential is
+continuous if each interaction crossing the boundary of `Λ` has bounded energy. -/
 theorem IsAbsSummable.continuous_hamiltonian [TopologicalSpace S] [DiscreteTopology S]
-    (hΦ : Φ.IsAbsSummable) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
+    (hb : ∀ B, ¬Disjoint B Λ → ¬B ⊆ Λ → BddAbove (range fun ω ↦ |Φ B ω|)) :
     Continuous (Φ.hamiltonian Λ) :=
-  (hΦ.isQuasilocalFun_hamiltonian hb Λ).continuous
+  (hΦ.isQuasilocalFun_hamiltonian Λ hb).continuous
 
 variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since

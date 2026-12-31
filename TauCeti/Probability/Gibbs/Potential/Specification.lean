@@ -370,7 +370,8 @@ theorem continuous_gibbsDistribution_apply (hΦ : Φ.IsAbsSummable) (Λ : Finset
   classical
   cases nonempty_fintype S
   have hH : Continuous fun x ↦ Real.exp (-Φ.hamiltonian Λ x) :=
-    Real.continuous_exp.comp (hΦ.continuous_hamiltonian Φ.bddAbove_range_abs_apply Λ).neg
+    Real.continuous_exp.comp
+      (hΦ.continuous_hamiltonian Λ fun B _ _ ↦ Φ.bddAbove_range_abs_apply B).neg
   have hZ : Continuous (Φ.partitionFunction Λ) := by
     simp_rw [funext (Φ.partitionFunction_eq_sum_updateFinset Λ)]
     exact continuous_finsetSum _ fun ζ _ ↦ hH.comp continuous_updateFinset_left
