@@ -45,11 +45,6 @@ universe u
 
 variable {K : Type u} [Field K]
 
-/-- A line-bundle class on an abelian variety is trivial along the zero section. -/
-private lemma pullback_one_left_eq_one (A : AbelianVariety K) (c : LineBundleClass A.toScheme) :
-    pullback η[A.toOver].left c = 1 :=
-  Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
-
 /-- **Pullback along multiplication by an integer.** For a line-bundle class `c` on an abelian
 variety and an integer `n`, `[n]^* c = c ^ (n(n+1)/2) · ([-1]^* c) ^ (n(n-1)/2)`. -/
 theorem pullback_toSchemeHom_mulBy (A : AbelianVariety K) (c : LineBundleClass A.toScheme)
@@ -58,7 +53,8 @@ theorem pullback_toSchemeHom_mulBy (A : AbelianVariety K) (c : LineBundleClass A
       c ^ (n * (n + 1) / 2) * pullback ι[A.toOver].left c ^ (n * (n - 1) / 2) := by
   rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
     pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one (cubeClass_eq_one c)
-      (pullback_one_left_eq_one A c), pullback_inv_point, Over.id_left, pullback_id, pullback_id]
+      (pullback_one_left_eq_one (G := A.toOver) c), pullback_inv_point, Over.id_left, pullback_id,
+    pullback_id]
 
 /-- **Multiplication by `n` pulls a symmetric class back to its `n²`-th power.** If a line-bundle
 class `c` on an abelian variety satisfies `[-1]^* c = c`, then `[n]^* c = c ^ (n²)` for every
@@ -68,6 +64,6 @@ theorem pullback_toSchemeHom_mulBy_of_symmetric (A : AbelianVariety K)
     pullback (Hom.toSchemeHom (mulBy A n)) c = c ^ (n ^ 2) := by
   rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
     pullback_zpow_of_cubeClass_eq_one_of_symmetric (cubeClass_eq_one c)
-      (pullback_one_left_eq_one A c) hc, Over.id_left, pullback_id]
+      (pullback_one_left_eq_one (G := A.toOver) c) hc, Over.id_left, pullback_id]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

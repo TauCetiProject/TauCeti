@@ -13,8 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Prop
 /-!
 # Functoriality and properness descent for projective orbit quotients
 
-Let `G = Spec H` be an affine group scheme of finite type over an algebraically closed field `k`.
-Combining projective orbit schemes (`Comodule.isProper_projectiveOrbitToSpec_iff_isClosed`) with
+Let `G = Spec H` be an affine group scheme of finite type over a field `k`. Combining projective
+orbit schemes (`Comodule.isProper_projectiveOrbitToSpec_iff_isClosed`) with
 `CommHopfAlgCat.fppfHomogeneousQuotientSchemeMap` yields scheme-level functoriality and properness
 descent for projective orbit models of homogeneous quotients:
 
@@ -24,7 +24,7 @@ descent for projective orbit models of homogeneous quotients:
   determined by compatibility with `projectiveOrbitQuotientProjection`
   (`eq_projectiveOrbitQuotientMap_iff`), functorial in subgroup chains, and giving canonical
   comparison isomorphisms `projectiveOrbitQuotientIso`.
-* **Chevalley orbit compatibility:** When `G` is reduced (`[IsReduced H]`), on Chevalley's
+* **Chevalley orbit compatibility:** When `G` is geometrically reduced, on Chevalley's
   `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`, `projectiveOrbitQuotientProjection` is
   `toProjectiveOrbit m hm`, descended left translation is `projectiveOrbitTranslation m hm g`, and
   `projectiveOrbitQuotientMap` intertwines both.
@@ -64,7 +64,7 @@ namespace TauCeti.Comodule
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
 
 section SingleOrbit
@@ -149,14 +149,15 @@ end OrbitProjection
 
 section ChevalleySingleOrbit
 
-variable [_root_.IsReduced H] (I : HopfIdeal k H) (m : M) (hm : Module.IsUnimodular k m)
+variable [Algebra.IsGeometricallyReduced k H]
+  (I : HopfIdeal k H) (m : M) (hm : Module.IsUnimodular k m)
   (hcoset : ∀ (A : CommAlgCat.{u} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
     (QuotientGroup.mk g : HopfAlgebra.points (R := k) (H := H) A ⧸
         CommHopfAlgCat.quotientPointsSubgroup H I A) = QuotientGroup.mk h ↔
       ∃ c : Aˣ, ∀ φ : Module.Dual k M,
         h.ofConv (matrixCoefficient (C := H) φ m) = c * g.ofConv (matrixCoefficient (C := H) φ m))
 
-/-- For a reduced group `G` and Chevalley's representing isomorphism
+/-- For a geometrically reduced group `G` and Chevalley's representing isomorphism
 `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`, the descended quotient projection in
 `Over (Spec k)` is `toProjectiveOrbit` over `Spec k`. -/
 @[simp] theorem representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
@@ -167,8 +168,8 @@ variable [_root_.IsReduced H] (I : HopfIdeal k H) (m : M) (hm : Module.IsUnimodu
     rw [fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom,
       fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints])
 
-/-- For a reduced group `G` and Chevalley's representing isomorphism, the underlying scheme morphism
-of `representedQuotientProjection` is `toProjectiveOrbit`. -/
+/-- For a geometrically reduced group `G` and Chevalley's representing isomorphism, the underlying
+scheme morphism of `representedQuotientProjection` is `toProjectiveOrbit`. -/
 theorem representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_left :
     (CommHopfAlgCat.representedQuotientProjection H I
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset)).left =
@@ -176,16 +177,17 @@ theorem representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitP
   congrArg Over.Hom.left
     (representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset)
 
-/-- For a reduced group `G`, `projectiveOrbitQuotientProjection` on Chevalley's representing
-isomorphism `fppfHomogeneousQuotientIsoProjectiveOrbitPoints` is `toProjectiveOrbit`. -/
+/-- For a geometrically reduced group `G`, `projectiveOrbitQuotientProjection` on Chevalley's
+representing isomorphism `fppfHomogeneousQuotientIsoProjectiveOrbitPoints` is `toProjectiveOrbit`.
+-/
 @[simp] theorem projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
     projectiveOrbitQuotientProjection I m hm
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset) =
       toProjectiveOrbit (H := H) m hm :=
   representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_left I m hm hcoset
 
-/-- For a reduced group `G` and Chevalley's representing isomorphism, the descended left translation
-by `g ∈ G(k)` agrees with `projectiveOrbitTranslation`. -/
+/-- For a geometrically reduced group `G` and Chevalley's representing isomorphism, the descended
+left translation by `g ∈ G(k)` agrees with `projectiveOrbitTranslation`. -/
 @[simp] theorem
     representedQuotientTranslation_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom_left
     (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) :
@@ -207,8 +209,8 @@ by `g ∈ G(k)` agrees with `projectiveOrbitTranslation`. -/
   rw [TauCeti.CommHopfAlgCat.mapMulEquiv_left]
   exact (toProjectiveOrbit_projectiveOrbitTranslation_hom m hm g).symm
 
-/-- For a reduced group `G` and Chevalley's representing isomorphism, the descended inverse left
-translation by `g ∈ G(k)` agrees with `(projectiveOrbitTranslation m hm g).inv`. -/
+/-- For a geometrically reduced group `G` and Chevalley's representing isomorphism, the descended
+inverse left translation by `g ∈ G(k)` agrees with `(projectiveOrbitTranslation m hm g).inv`. -/
 @[simp] theorem
     representedQuotientTranslation_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_inv_left
     (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) :
@@ -354,7 +356,7 @@ end IsoLemmas
 
 section ChevalleySubgroupMaps
 
-variable [_root_.IsReduced H] (hJI : J ≤ I)
+variable [Algebra.IsGeometricallyReduced k H] (hJI : J ≤ I)
   (hcoset₁ : ∀ (A : CommAlgCat.{u} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
     (QuotientGroup.mk g : HopfAlgebra.points (R := k) (H := H) A ⧸
         CommHopfAlgCat.quotientPointsSubgroup H I A) = QuotientGroup.mk h ↔
@@ -366,7 +368,7 @@ variable [_root_.IsReduced H] (hJI : J ≤ I)
       ∃ c : Aˣ, ∀ φ : Module.Dual k M₂,
         h.ofConv (matrixCoefficient (C := H) φ m₂) = c * g.ofConv (matrixCoefficient (C := H) φ m₂))
 
-/-- For a reduced group `G` and Chevalley models of `G/P` and `G/Q` (`J ≤ I`),
+/-- For a geometrically reduced group `G` and Chevalley models of `G/P` and `G/Q` (`J ≤ I`),
 `projectiveOrbitQuotientMap` commutes with `toProjectiveOrbit` from `Spec H`. -/
 @[reassoc (attr := simp)] theorem toProjectiveOrbit_projectiveOrbitQuotientMap :
     toProjectiveOrbit (H := H) m₁ hm₁ ≫
@@ -380,8 +382,8 @@ variable [_root_.IsReduced H] (hJI : J ≤ I)
       J m₂ hm₂ hcoset₂,
     projectiveOrbitQuotientProjection_comp_map]
 
-/-- For a reduced group `G`, `projectiveOrbitQuotientMap` on Chevalley models is uniquely
-characterized among all scheme morphisms by compatibility with `toProjectiveOrbit`. -/
+/-- For a geometrically reduced group `G`, `projectiveOrbitQuotientMap` on Chevalley models is
+uniquely characterized among all scheme morphisms by compatibility with `toProjectiveOrbit`. -/
 theorem eq_projectiveOrbitQuotientMap_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_iff
     (f : projectiveOrbitScheme (H := H) m₁ hm₁ ⟶ projectiveOrbitScheme (H := H) m₂ hm₂) :
     f = projectiveOrbitQuotientMap hJI
@@ -392,8 +394,9 @@ theorem eq_projectiveOrbitQuotientMap_fppfHomogeneousQuotientIsoProjectiveOrbitP
     projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints,
     projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints]
 
-/-- For a reduced group `G`, on Chevalley models of `G/P` and `G/Q`, `projectiveOrbitQuotientMap`
-intertwines rational orbit translations `projectiveOrbitTranslation`. -/
+/-- For a geometrically reduced group `G`, on Chevalley models of `G/P` and `G/Q`,
+`projectiveOrbitQuotientMap` intertwines rational orbit translations `projectiveOrbitTranslation`.
+-/
 @[reassoc] theorem projectiveOrbitTranslation_hom_projectiveOrbitQuotientMap
     (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) :
     (projectiveOrbitTranslation (H := H) m₁ hm₁ g).hom ≫
@@ -411,8 +414,8 @@ intertwines rational orbit translations `projectiveOrbitTranslation`. -/
   simpa only [Over.comp_left, projectiveOrbitQuotientMap,
     representedQuotientTranslation_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom_left] using h
 
-/-- For a reduced group `G`, on Chevalley models of `G/P` and `G/Q`, `projectiveOrbitQuotientMap`
-also intertwines inverse rational orbit translations. -/
+/-- For a geometrically reduced group `G`, on Chevalley models of `G/P` and `G/Q`,
+`projectiveOrbitQuotientMap` also intertwines inverse rational orbit translations. -/
 @[reassoc] theorem projectiveOrbitTranslation_inv_projectiveOrbitQuotientMap
     (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) :
     (projectiveOrbitTranslation (H := H) m₁ hm₁ g).inv ≫
