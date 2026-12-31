@@ -40,7 +40,7 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
   exactly when the ternary form `⟨a, b, -a b⟩` is anisotropic (when `2` is invertible).
 * `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
 
-* `TauCeti.represents_weightedSumSquares_of_hilbertSymbol_eq_one`: when `2` is invertible,
+* `TauCeti.represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one`: when `2` is invertible,
   a Hilbert symbol of `1` implies that `⟨a, b, -ab⟩` represents every scalar.
 
 ## References
@@ -301,7 +301,7 @@ theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b
   exact (hsq.trans hperm).anisotropic_iff
 
 /-- If the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩` represents every scalar. -/
-theorem represents_weightedSumSquares_of_hilbertSymbol_eq_one {a b : Kˣ}
+theorem represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one {a b : Kˣ}
     (h : hilbertSymbol a b = 1) (d : K) :
     Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
   refine represents_of_nondegenerate_of_not_anisotropic _

@@ -69,10 +69,10 @@ private theorem represents_unitAtFinitePlace (hx : x ∉ Set.range (algebraMap F
   · let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     have := (hv h).isDomain
     let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
-    exact represents_weightedSumSquares_of_not_isSquare _ _
+    exact represents_weightedSumSquares_neg_mul_of_not_isSquare _ _
       (not_isSquare_algebraMap_of_isDomain_tensorProduct hx hxd (v.adicCompletion F))
   · let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
-    exact represents_weightedSumSquares_of_hilbertSymbol_eq_one (not_isRamifiedAt_iff.1 h) _
+    exact represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one (not_isRamifiedAt_iff.1 h) _
 
 omit [NumberField F] in
 /-- At a real place where `ℍ[F,a,b]` is split or `K` does not split, the form `⟨a, b, -ab⟩`
@@ -96,14 +96,15 @@ private theorem represents_unitAtRealPlace (hx : x ∉ Set.range (algebraMap F K
         simp [unitAtRealPlace_apply]⟩
     exact hre.of_isSquare_div ha.ne (Real.isSquare_iff.2 (div_nonneg_of_nonpos hd.le ha.le))
   · let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-    exact represents_weightedSumSquares_of_hilbertSymbol_eq_one (not_isRamifiedAtReal_iff.1 h) _
+    exact represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one
+      (not_isRamifiedAtReal_iff.1 h) _
 
 end Places
 
 /-- **Quadratic subfields of a quaternion algebra over a number field.** A quadratic extension `K`
 of a number field `F` embeds in `ℍ[F,a,b]` if and only if no ramified place of `ℍ[F,a,b]` splits in
-`K`: the tensor product `F_v ⊗[F] K` is a field for every finite place `v` and `ℝ ⊗[F] K` is a field
-for every real place at which `ℍ[F,a,b]` is ramified. -/
+`K`: for every finite place `v` at which `ℍ[F,a,b]` is ramified, `F_v ⊗[F] K` is a field, and
+likewise `ℝ ⊗[F] K` is a field at every ramified real place. -/
 theorem nonempty_algHom_iff_forall_isField_tensorProduct {F K : Type*} [Field F] [NumberField F]
     [Field K] [Algebra F K] (hK : Module.finrank F K = 2) (a b : Fˣ) :
     Nonempty (K →ₐ[F] ℍ[F,(a : F),(b : F)]) ↔

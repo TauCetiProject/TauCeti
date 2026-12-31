@@ -42,7 +42,7 @@ square classes, and a ternary form, which represents every unit outside one squa
 
 ## Main results
 
-* `TauCeti.represents_weightedSumSquares_of_not_isSquare`: for units `a`, `b`, the form
+* `TauCeti.represents_weightedSumSquares_neg_mul_of_not_isSquare`: for units `a`, `b`, the form
   `⟨a, b, -ab⟩` represents every nonsquare in `K`.
 
 * `TauCeti.RegularFormClass.not_anisotropic_iff_localHasse_eq_of_rank_eq_three`: the ternary
@@ -214,7 +214,8 @@ theorem neg_mem_unitValueSet_presentedForm_three_of_not_isSquare (w : Fin 3 → 
   simpa using h4
 
 /-- Over a local field, the form `⟨a, b, -ab⟩` represents every scalar that is not a square. -/
-theorem represents_weightedSumSquares_of_not_isSquare (a b : Kˣ) {d : K} (hd : ¬IsSquare d) :
+theorem represents_weightedSumSquares_neg_mul_of_not_isSquare (a b : Kˣ) {d : K}
+    (hd : ¬IsSquare d) :
     Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
   have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ IsSquare.zero)
   have h := neg_mem_unitValueSet_presentedForm_three_of_not_isSquare ![a, b, -(a * b)]
