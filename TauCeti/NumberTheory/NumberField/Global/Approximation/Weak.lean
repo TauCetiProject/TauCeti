@@ -253,9 +253,9 @@ theorem weakApproximation_denseRange
     exact hxinf w
 
 /-- **Weak approximation at finite and real places.** Let `K` be the fraction field of a
-Dedekind domain `R`, for instance a number field with its ring of integers. The diagonal image of `K`
-is dense in the product of its completions at finitely many height one primes of `R` and of `ℝ` at
-finitely many real places, embedded through the real embeddings of those places. -/
+Dedekind domain `R`, for instance a number field with its ring of integers. The diagonal image of
+`K` is dense in the product of its completions at finitely many height one primes of `R` and of `ℝ`
+at finitely many real places, embedded through the real embeddings of those places. -/
 theorem denseRange_algebraMap_embedding_of_isReal
     (S : Finset (HeightOneSpectrum R)) (T : Finset {w : InfinitePlace K // w.IsReal}) :
     DenseRange fun x : K =>
