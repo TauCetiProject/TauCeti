@@ -44,6 +44,8 @@ is `ContinuousLinearMap.IsFredholm.of_regularity`.
   the same index as `T₁`.
 * `ContinuousLinearMap.IsFredholm.surjective_iff_of_regularity`: `T₂` is onto if and only if `T₁`
   is.
+* `ContinuousLinearMap.IsFredholm.surjective_coprod_iff_of_regularity`: the same for the operators
+  `(x, μ) ↦ Tₖ x + Sₖ μ`, for maps `Sₖ` which are the inclusions of one map into `F₀`.
 
 ## References
 
@@ -189,5 +191,35 @@ theorem IsFredholm.surjective_iff_of_regularity
   have e := hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
   have := e.finiteDimensional
   exact LinearMap.surjective_iff_of_finrank_coker_eq e.finrank_eq.symm
+
+/-- **Surjectivity of extended operators with a common restriction.** In the situation of
+`ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`, let `S₁ : P → F₁` and
+`S₂ : P → F₂` be linear maps such that `S₁ μ` and `S₂ μ` are, for every `μ`, the inclusions of one
+element of `F₀`. Then `(x, μ) ↦ T₂ x + S₂ μ` is onto if and only if `(x, μ) ↦ T₁ x + S₁ μ` is. As in
+`ContinuousLinearMap.IsFredholm.surjective_iff_of_regularity` only the cokernels enter. -/
+theorem IsFredholm.surjective_coprod_iff_of_regularity {P : Type*} [AddCommGroup P] [Module 𝕜 P]
+    {S₁ : P →ₗ[𝕜] F₁} {S₂ : P →ₗ[𝕜] F₂}
+    (hT₁ : IsFredholm T₁) (hcl : IsClosed (LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) : Set F₂))
+    (hcomm₁ : ∀ x, T₁ (i₁ x) = j₁ (T₀ x))
+    (hj₁ : Function.Injective j₁) (hjd₁ : DenseRange j₁)
+    (hreg₁ : ∀ x y, T₁ x = j₁ y → ∃ x₀, i₁ x₀ = x)
+    (hcomm₂ : ∀ x, T₂ (i₂ x) = j₂ (T₀ x))
+    (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x)
+    (hS : ∀ μ, ∃ y, j₁ y = S₁ μ ∧ j₂ y = S₂ μ) :
+    Function.Surjective ((T₂ : E₂ →ₗ[𝕜] F₂).coprod S₂) ↔
+      Function.Surjective ((T₁ : E₁ →ₗ[𝕜] F₁).coprod S₁) := by
+  let e := hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
+  have he : T₂.range.mkQ ∘ₗ S₂ = e.toLinearMap ∘ₗ T₁.range.mkQ ∘ₗ S₁ := by
+    ext μ
+    obtain ⟨y, hy₁, hy₂⟩ := hS μ
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap, ← hy₁, ← hy₂]
+    exact (hT₁.cokerEquivOfRegularity_mk hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂ y).symm
+  -- The coproduct is onto exactly when `Sₖ` is onto the cokernel of `Tₖ`.
+  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top, LinearMap.range_coprod,
+    LinearMap.range_coprod, ← Submodule.map_mkQ_eq_top, ← Submodule.map_mkQ_eq_top,
+    ← LinearMap.range_comp, ← LinearMap.range_comp, he, LinearMap.range_eq_top,
+    LinearMap.range_eq_top]
+  exact EquivLike.comp_surjective (T₁.range.mkQ ∘ₗ S₁) e
 
 end ContinuousLinearMap

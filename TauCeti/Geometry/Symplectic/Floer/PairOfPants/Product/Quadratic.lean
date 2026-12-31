@@ -113,10 +113,11 @@ private theorem memLp_orthonormalJet_of_mem_floerPairsOfPants (hB : IsCompact B)
     (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x)
     (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (fun _ _ ↦ rfl) hB
     (fun _ _ _ _ ↦ imInnerSymplecticForm_compatible.tames)
-    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl)
+    (fun _ _ _ _ ↦ imInnerSymplecticForm_compatible.tames)
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
     (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
       c) (fun r y hy hy' _ ↦ ?_) (hK 1) (hK I) (hK 1) (hK I) contDiffOn_const
-    ENNReal.ofNat_ne_top hu (zero_mem_floerPairsOfPants hB₀)
+    contDiffOn_const ENNReal.ofNat_ne_top hu (zero_mem_floerPairsOfPants hB₀)
     (y := fun _ _ ↦ 0) hlim fun r v hv ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hv
   · rwa [← Pi.zero_def, sub_zero] at hj
   · -- The end orbits are the origin, which is nondegenerate.

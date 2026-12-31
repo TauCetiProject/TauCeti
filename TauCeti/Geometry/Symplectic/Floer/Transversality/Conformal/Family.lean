@@ -63,6 +63,9 @@ In the namespace `TauCeti.SymplecticForm`, for solutions in the sense of `IsConf
 * `mem_residual_setOf_forall_surjective_floerConformalExtendedOperator`: for residually many `h`,
   every pair `(q, u)` with `χ(q) ≠ 0`, whose graph of `u` meets the interior of `C` and whose
   operator `D_{q,u}` is Fredholm with `ind D_{q,u} + dim P ≤ n`, is regular.
+* `frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero`: arbitrarily
+  `C^∞`-small perturbations make a family regular, where `χ` does not vanish, for countably many
+  classes of solutions.
 * `frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator`: arbitrarily `C^∞`-small
   perturbations make a family regular for countably many classes of solutions, if the data
   prescribed where `χ` vanishes are regular.
@@ -416,6 +419,47 @@ theorem mem_residual_setOf_forall_surjective_floerConformalExtendedOperator
     ⟨hq, hx₂ hχq hC hD, hDx ▸ hF, by rw [hDx, hi]; exact hind⟩ hx₀
   rwa [hx₁] at hreg
 
+/-- **One small perturbation makes a family regular where it is perturbed.** Let the family
+`(J_q, K_{s,q}, K_{t,q})`, `q ∈ O`, the compact set `C ⊆ U × V` and the function `χ` satisfy the
+hypotheses of `mem_residual_setOf_forall_surjective_floerConformalExtendedOperator`, in the
+namespace `TauCeti.SymplecticForm`, for each of countably many triples of a reference map `wᵢ`, a
+bound `nᵢ` and an order `mᵢ ≥ max nᵢ 1` of the data. Then every neighbourhood of `0` in the space of
+smooth Hamiltonians supported in `C`, for the `C^∞` topology, contains a `k` such that, for the
+family `(J_q, K_{s,q} + χ(q) k, K_{t,q})`, the extended operator `(η, μ) ↦ D_{q,u} η + S μ` is onto
+at the pairs `(q, u)` of all the classes with `χ(q) ≠ 0`. The pairs of the `i`-th class are those of
+a solution `u` of the Floer equation at `q ∈ O` at finite `W^{1,p}` distance from `wᵢ`
+(`TauCeti.SymplecticForm.IsConformalFloerSolution`), whose graph meets the interior of `C` and whose
+linearized operator is Fredholm with `ind D_{q,u} + dim P ≤ nᵢ`. Nothing is claimed, and nothing is
+assumed, about the regularity of the data where `χ` vanishes. -/
+theorem frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero
+    [FiniteDimensional ℝ P] [UniformConvexSpace V] {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → V}
+    {B : ι → ℝ} {m n : ι → ℕ}
+    (h : ∀ i, IsCompactlyVaryingFloerFamily ω U ρ Z O a (m i) J Ks Kt) (hm : ∀ i, 1 ≤ m i)
+    (hnm : ∀ i, n i ≤ m i)
+    (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (hχ : ∀ i, ContDiffOn ℝ (m i + 2) χ O)
+    (hJJ : ∀ q ∈ O, ∀ z ∈ U, ∀ y, J q z y ∘L J q z y = -ContinuousLinearMap.id ℝ V)
+    (hw : ∀ i, ∀ z ∈ U, DifferentiableAt ℝ (w i) z)
+    (hwB : ∀ i z, ‖(√(ρ z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ B i)
+    (hwF : ∀ i, MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator (J a) (Ks a) (Kt a) (w i) z) p
+      (areaMeasure U ρ))
+    (hS : ∀ i, ContDiff ℝ (n i + 1)
+      (ω.floerConformalSection ρ (continuousValue p hρ) (J a) (Ks a) (Kt a) (w i))) :
+    ∃ᶠ k in 𝓝 (0 : 𝓓_{C}((ℝ × ℝ) × V, ℝ)), ∀ i, ∀ q ∈ O, χ q ≠ 0 → ∀ u : ℝ × ℝ → V,
+      ω.IsConformalFloerSolution U ρ p (J q) (fun z y ↦ Ks q z y + χ q * k (z, y)) (Kt q)
+        (w i) u →
+      (∃ z ∈ U, (z, u z) ∈ interior (C : Set ((ℝ × ℝ) × V))) →
+      (ω.floerConformalW1pOperator U ρ p (J q) (fun z y ↦ Ks q z y + χ q * k (z, y))
+        (Kt q) u).IsFredholm →
+      (ω.floerConformalW1pOperator U ρ p (J q) (fun z y ↦ Ks q z y + χ q * k (z, y))
+        (Kt q) u).index + Module.finrank ℝ P ≤ n i →
+      Surjective (ω.floerConformalExtendedOperator U ρ p J
+        (fun q z y ↦ Ks q z y + χ q * k (z, y)) Kt u q) :=
+  frequently_nhds_of_mem_residual_supportedInCarrier <|
+    (eventually_countable_forall (l := residual _)).2 fun i ↦
+      mem_residual_setOf_forall_surjective_floerConformalExtendedOperator (h i) (hm i) (hnm i) hρ
+        hUc hp hpt hCU (hχ i) hJJ (hw i) (hwB i) (hwF i) (hS i)
+
 /-- **One small perturbation makes a family regular for countably many classes of solutions.** Let
 the family `(J_q, K_{s,q}, K_{t,q})`, `q ∈ O`, the compact set `C ⊆ U × V` and the function `χ`
 satisfy the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalExtendedOperator`, in
@@ -464,16 +508,14 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator
         (Kt q) u).index + Module.finrank ℝ P ≤ n i →
       Surjective (ω.floerConformalExtendedOperator U ρ p J
         (fun q z y ↦ Ks q z y + χ q * k (z, y)) Kt u q) := by
-  refine frequently_nhds_of_mem_residual_supportedInCarrier <|
-    (eventually_countable_forall (l := residual _)).2 fun i ↦ ?_
-  filter_upwards [mem_residual_setOf_forall_surjective_floerConformalExtendedOperator (h i) (hm i)
-    (hnm i) hρ hUc hp hpt hCU (hχ i) hJJ (hw i) (hwB i) (hwF i) (hS i)] with b hb q hq u hu hC hD hi
+  refine (frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero h hm hnm
+    hρ hUc hp hpt hCU hχ hJJ hw hwB hwF hS).mono fun k hk i q hq u hu hC hD hi ↦ ?_
   by_cases hχq : χ q = 0
   · -- Where `χ` vanishes the data are the prescribed ones.
     refine ω.surjective_floerConformalExtendedOperator_of_surjective ?_
     simp only [hχq, zero_mul, add_zero] at hu hD hi ⊢
     exact hreg i q hq hχq u hu hC hD hi
-  · exact hb q hq hχq u hu hC hD hi
+  · exact hk i q hq hχq u hu hC hD hi
 
 /-- **One small perturbation makes the rigid pairs of a family nondegenerate.** Under the hypotheses
 of `frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator`, in the namespace

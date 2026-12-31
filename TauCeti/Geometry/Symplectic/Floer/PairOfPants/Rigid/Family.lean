@@ -15,7 +15,6 @@ import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
@@ -101,40 +100,6 @@ omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
 private theorem mapsTo_prodMk {p : P} (hp : p ∈ O) : MapsTo (Prod.mk p) thricePuncturedSphereReal
     (O ×ˢ thricePuncturedSphereReal) :=
   fun _ ↦ mk_mem_prod hp
-
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ V] in
-/-- Off the compact core the data do not depend on the parameter. -/
-private theorem data_eq_of_notMem_truncation
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
-    {p p' : P} (hp : p ∈ O) (hp' : p' ∈ O) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
-    J p z = J p' z ∧
-      K p (Complex.equivRealProdCLM.symm z) = K p' (Complex.equivRealProdCLM.symm z) := by
-  obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
-  refine ⟨?_, (eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH p hp r)
-    hr.le).trans (eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH p' hp' r)
-      hr.le).symm⟩
-  have hζ : T₀ ≤ (positiveEndCoord r z).1 := (le_max_left _ _).trans hr.le
-  have hzζ := positiveEndChart_positiveEndCoord r
-    (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
-  rw [← hzζ, hJeq p hp r _ hζ, hJeq p' hp' r _ hζ]
-
-/-- Off the compact core the parameter derivative of the family vanishes, since there the data do
-not depend on the parameter. -/
-private theorem floerParameterDeriv_eq_zero_of_notMem_truncation (hO : IsOpen O)
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
-    {p₀ : P} (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
-    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
-      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p₀ z = 0 :=
-  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
-    obtain ⟨hJq, hKq⟩ := data_eq_of_notMem_truncation hKH hJeq hq hp₀ hz hzT
-    exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩)
 
 /-- **The linearized equation of the family, globally on `S`.** Let `w_k` be Floer pairs of pants at
 parameters `p_k → p₀` that converge to a Floer pair of pants `v` at `p₀` uniformly on `S`, with
