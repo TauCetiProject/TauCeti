@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
@@ -23,8 +24,9 @@ there. The pointwise condition is also necessary for `[n]` to be étale
 
 Under the same hypothesis the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with
 the zero section, is finite and étale over `S`, being the base change of `[n]` along the zero
-section. Finiteness needs much less: `A[n]` is finite over `S` for every nonzero integer `n`, in
-every residue characteristic, and for every `n` when all fibres have dimension zero.
+section. Being finite and flat needs much less. In every residue characteristic, `A[n]` is flat over
+`S` for every integer `n`, and it is finite for every nonzero `n`, or for every `n` when all fibres
+have dimension zero. Its rank over a point where the fibre has dimension `g` is then `|n| ^ (2g)`.
 
 The proof reduces to the fibres: under the same pointwise condition `[n]` is finite and flat, so
 étaleness is detected on the fibres, and there `[n]` is multiplication by `n` on an abelian variety
@@ -44,6 +46,12 @@ dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_pullback_snd_mulBy_left_zeroSection` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.etale_pullback_snd_mulBy_left_zeroSection`: the
   `n`-torsion `A[n]` is then finite étale over the base.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.flat_pullback_snd_mulBy_left_zeroSection`: for every `n`,
+  the `n`-torsion `A[n]` is flat over the base.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_pullback_snd_mulBy_left_zeroSection`: for
+  `n ≠ 0`, the `n`-torsion `A[n]` has rank `|n| ^ (2g)`, for `g` the relative dimension.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isPullback_torsion`: for a commutative abelian scheme,
+  the torsion subgroup scheme `A[n]` is the fibre product of `[n]` with the zero section.
 
 ## References
 
@@ -123,6 +131,15 @@ theorem etale_baseChange_basicOpen_mulBy_left :
 
 /-! ### The `n`-torsion -/
 
+/-- **`A[n]` is the fibre of `[n]` over the zero section.** For a commutative abelian scheme `A`, on
+underlying schemes the square formed by the inclusion `A[n] ⟶ A` of the torsion subgroup scheme, the
+structure morphism of `A[n]`, multiplication by `n` and the zero section is a pullback square. -/
+theorem isPullback_torsion [IsCommMonObj A.toOver] (n : ℤ) :
+    IsPullback (GroupScheme.torsionι (CommGrp.mk A.toOver) n).left
+      (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom (A.mulBy n).left A.zeroSection := by
+  simpa [← mulBy_eq_zpow] using
+    (GroupScheme.isPullback_torsionι (CommGrp.mk A.toOver) n).map (Over.forget S)
+
 variable {A} in
 /-- **The `n`-torsion is finite for `n ≠ 0`**, in every residue characteristic. If `n ≠ 0` or
 every fibre of `A` has dimension zero, then the scheme-theoretic `n`-torsion `A[n]`, the fibre
@@ -132,6 +149,38 @@ theorem isFinite_pullback_snd_mulBy_left_zeroSection
     IsFinite (pullback.snd (A.mulBy n).left A.zeroSection) :=
   have := isFinite_mulBy_left hn
   inferInstance
+
+/-- **The `n`-torsion of an abelian scheme is flat.** For every integer `n`, the scheme-theoretic
+`n`-torsion `A[n]`, the fibre product of `[n]` with the zero section, is flat over the base, in
+every residue characteristic. For `n = 0` it is `A` itself. -/
+instance flat_pullback_snd_mulBy_left_zeroSection (n : ℤ) :
+    Flat (pullback.snd (A.mulBy n).left A.zeroSection) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h : (A.mulBy 0).left = A.toOver.hom ≫ A.zeroSection := by
+      rw [mulBy_zero, Hom.one_def, Over.comp_left, Over.toUnit_left]
+    have h' : pullback.snd (A.toOver.hom ≫ A.zeroSection) A.zeroSection =
+        pullback.fst _ _ ≫ A.toOver.hom := by
+      rw [← cancel_mono A.zeroSection, ← pullback.condition, Category.assoc]
+    rw [h, h']
+    infer_instance
+  · have := flat_mulBy_left (A := A) (.inl hn)
+    infer_instance
+
+variable {A} in
+/-- **The rank of the `n`-torsion.** For `n ≠ 0`, the scheme-theoretic `n`-torsion `A[n]`, the fibre
+product of `[n]` with the zero section, has rank `|n| ^ (2g)` over a point of the base where the
+fibre of `A` has dimension `g`, in every residue characteristic. More generally this holds, with
+`0⁰ = 1`, if `n ≠ 0` or every fibre of `A` has dimension zero. -/
+@[simp]
+theorem finrank_pullback_snd_mulBy_left_zeroSection
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) (s : S) :
+    (pullback.snd (A.mulBy n).left A.zeroSection).finrank s =
+      n.natAbs ^ (2 * A.relativeDimension s) := by
+  have := isFinite_mulBy_left hn
+  have := flat_mulBy_left hn
+  rw [Scheme.Hom.finrank_pullback_snd, finrank_mulBy_left hn, ← Scheme.Hom.comp_apply,
+    zeroSection_comp_toOver_hom]
+  simp
 
 variable {A} in
 /-- **The `n`-torsion is étale when no positive-dimensional fibre has residue characteristic
