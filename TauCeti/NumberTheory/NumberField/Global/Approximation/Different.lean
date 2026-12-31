@@ -9,10 +9,9 @@ public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 import TauCeti.NumberTheory.NumberField.Global.Approximation.AdelicBalls
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # Effective approximation of adeles from an element of the different
@@ -54,16 +53,6 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The discriminant is at most the norm of any nonzero element of the different. -/
-private theorem abs_discr_le_prod_of_mem_differentIdeal {d : K} (hd₀ : d ≠ 0)
-    (hd : d ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)) :
-    |(discr K : ℝ)| ≤ ∏ w : InfinitePlace K, w d ^ w.mult := by
-  have h := FractionalIdeal.absNorm_le_abs_norm_of_mem _ hd hd₀
-  rw [FractionalIdeal.coeIdeal_absNorm, absNorm_differentIdeal (K := K) (𝒪 := 𝓞 K),
-    Nat.cast_natAbs] at h
-  rw [prod_eq_abs_norm]
-  exact_mod_cast h
-
 variable (K) in
 /-- The constants `κ ≥ √[K : ℚ]` satisfy the condition of
 `TauCeti.NumberField.exists_sub_mem_integralAdeles_norm_sub_le`. -/
@@ -97,16 +86,17 @@ theorem exists_sub_mem_integralAdeles_norm_sub_le {κ : ℝ} (hκ₀ : 0 ≤ κ)
   have hκ₁ : 0 < κ := hκ₀.lt_of_ne' fun h ↦ by
     rw [h, zero_pow finrank_pos.ne', mul_zero] at hκ
     exact (pow_pos (Real.sqrt_pos.2 hr) _).not_ge hκ
+  obtain ⟨δ, hδ, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).1 hd
   obtain ⟨a, ha, haw⟩ := GlobalNumberFields.exists_mem_closedBalls (fun v ↦ y v) z (fun _ ↦ 1)
-    (fun w ↦ κ * w d) (fun _ ↦ ⟨1, one_ne_zero, norm_one⟩)
+    (fun w ↦ κ * w δ) (fun _ ↦ ⟨1, one_ne_zero, norm_one⟩)
     (fun w ↦ mul_pos hκ₁ (pos_iff.2 hd₀))
     (y.property.mono fun v hv ↦ ⟨rfl, by
       rwa [Valued.toNormedField.norm_le_one_iff, ← HeightOneSpectrum.mem_adicCompletionIntegers]⟩)
     (by
       simp_rw [finprod_one, one_mul, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
         sum_mult_eq, ← mul_assoc]
-      exact mul_le_mul hκ (abs_discr_le_prod_of_mem_differentIdeal hd₀ hd) (abs_nonneg _)
-        (by positivity))
+      exact mul_le_mul hκ (abs_discr_le_prod_of_mem_differentIdeal (by simpa using hd₀) hδ)
+        (abs_nonneg _) (by positivity))
   refine ⟨a, FiniteAdeleRing.mem_integralAdeles.2 fun v ↦ ?_, fun w ↦ ?_⟩
   · rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
       FiniteAdeleRing.sub_apply, FiniteAdeleRing.algebraMap_apply, norm_sub_rev]

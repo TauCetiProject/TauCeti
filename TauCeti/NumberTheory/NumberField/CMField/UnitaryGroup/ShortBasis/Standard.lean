@@ -18,9 +18,9 @@ the different of `E`, then for every `g ∈ G_f` there is `Y ∈ GL_n(E)` with `
 `|φ(Y_ij)| ≤ f n N` for every complex embedding `φ`
 (`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`).
 
-The columns of `Y` are the short basis of the lattice `E^n ∩ g Ô^n` of the standard space moved by
-`g`, which is definite and so has first minimum one
-(`TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_definite`).
+The columns of `Y` form a short `E`-basis of `E^n` contained in the lattice `E^n ∩ g Ô^n` of the
+standard space moved by `g`; they need not generate this lattice. The moved space is definite and so
+has first minimum one (`TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_definite`).
 
 This is `New.Space.exists_short_basis_stdSpace` in
 `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of

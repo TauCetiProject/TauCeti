@@ -19,10 +19,10 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 /-!
 # Counting Hermitian genus classes from short bases
 
-A rational basis of each point lattice with small coordinates bounds the entries of its Gram
-matrix at every infinite place. Rounding the entries of the inverse finite frame in that basis
-gives the additional mixed Gram matrix needed to distinguish classes. This turns coordinate and
-scalar approximation bounds into an explicit count for the standard definite genus. When a
+An `E`-basis of `E^n` contained in a point lattice and with small coordinates has a Gram matrix with
+bounded entries at every infinite place. Rounding the entries of the inverse finite frame in that
+basis gives the additional mixed Gram matrix needed to distinguish classes. This turns coordinate
+and scalar approximation bounds into an explicit count for the standard definite genus. When a
 positive integer `N` lies in the different of `E`, both hypotheses hold, by the short bases of
 definite spaces and the effective approximation of finite adeles.
 
@@ -43,7 +43,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-- **Counting the standard definite genus from short bases.** Let `f` be the number of infinite
 places of `E`, `n` the rank and `c = 6 N (f n)²`. Suppose that for every `g ∈ G_f` the lattice of
-the standard space moved by `(1, g)` has an `E`-basis of vectors whose coordinates `y_i` satisfy
+the standard space moved by `(1, g)` contains an `E`-basis of `E^n` whose coordinates `y_i` satisfy
 `w y_i ≤ c` at every infinite place `w`, and that every finite adele is within an integral adele
 of some `a ∈ E` with `w a ≤ (2 f)² N` at every infinite place `w`. Then the double coset space
 `Γ_f \ G_f / K` of the standard genus is finite with at most `(1 + 2 c³) ^ (4 f n²)` elements. -/

@@ -17,11 +17,12 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Minkowsk
 /-!
 # Short cusp frames with covered unipotent radical
 
-Below a bound for the lengths of a short lattice basis, a framed Hermitian space has a cusp: a
-nonzero matrix `X` of lattice vectors with `X* J X = 0`, with a complementary matrix `Y` of
-lattice vectors, such that every point `u` of the adelic unipotent radical of `x⁻¹ X` is moved by a
-rational point `γ` of that radical into the set of points within `δ` of `1` at the infinite places
-with finite part in the principal level `K(M)`: `γ * u` lies in that set.
+Below a bound for the lengths of a short `E`-basis of `E^n` contained in its lattice, a framed
+Hermitian space has a cusp: a nonzero matrix `X` of lattice vectors with `X* J X = 0`, with a
+complementary matrix `Y` of lattice vectors, such that every point `u` of the adelic unipotent
+radical of `x⁻¹ X` is moved by a rational point `γ` of that radical into the set of points within
+`δ` of `1` at the infinite places with finite part in the principal level `K(M)`: `γ * u` lies in
+that set.
 
 ## Main results
 
@@ -68,9 +69,9 @@ private theorem one_le_covering_coeff [Nonempty ι] {N M : ℕ} (hN : N ≠ 0) (
     simp [Module.finrank_pos.ne', hN, hM]
   exact_mod_cast Nat.one_le_iff_ne_zero.2 this
 
-/-- **Cusps with covered radical.** Let `b` be a rational lattice basis of `ι → E`, of size
-`n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the different of `E`,
-`M` a natural number and `0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ] N M`. If
+/-- **Cusps with covered radical.** Let `b` be an `E`-basis of `ι → E` contained in the lattice of
+`V`, of size `n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the
+different of `E`, `M` a natural number and `0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ] N M`. If
 `(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < (δ / c) ^ (n + 3)`, which forces `N ≠ 0` and `M ≠ 0`, there are
 a nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
 `X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r ≤ R`
