@@ -397,6 +397,11 @@ theorem contractibleLoops_eq_pathComponent [PathConnectedSpace X] (x : X) :
     (PathConnectedSpace.joined x γ.basepoint).map MooreFreeLoopSpace.continuous_const
   exact ⟨hc.trans, hc.symm.trans⟩
 
+/-- For a path-connected `X`, the constant loops lie in one path component of `𝓛X`. -/
+theorem const_mem_pathComponent_const [PathConnectedSpace X] (x y : X) :
+    const y ∈ pathComponent (const x) :=
+  (PathConnectedSpace.joined x y).map MooreFreeLoopSpace.continuous_const
+
 /-- For a path-connected `X`, the contractible loops `𝓛₀X` are path connected. -/
 theorem isPathConnected_contractibleLoops [PathConnectedSpace X] :
     IsPathConnected (contractibleLoops X) := by
