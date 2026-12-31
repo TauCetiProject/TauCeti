@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
-public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.Module.NatInt
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -58,9 +56,6 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
   `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
   `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
-* `Representation.invariantsUOperator_eq_zero_iff_forall_dual`: if `V^C` is projective, for instance
-  over a field, then `U_g = 0` on `V^C` if and only if the matrix coefficients of all `C`-invariant
-  linear forms and vectors vanish at `g`.
 * `Representation.commute_uOperator`: an endomorphism commuting with the action commutes with
   every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
@@ -228,28 +223,6 @@ theorem invariantsUOperator_mul_right_of_forall_apply_eq_smul {z : G} {a : A}
     ρ.invariantsUOperator C hC (t * z) = a • ρ.invariantsUOperator C hC t := by
   ext v
   simp [uOperator_mul_right_apply, ha v v.property]
-
-/-- If `V^C` is projective, for instance over a field, then the operator `U_g = e_C ∘ ρ(g)` vanishes
-on `V^C` if and only if the matrix coefficients `l (ρ(g) v)` of all `C`-invariant linear forms `l`
-and vectors `v` vanish at `g`. -/
-theorem invariantsUOperator_eq_zero_iff_forall_dual
-    [Module.Projective A (invariants (ρ.comp C.subtype))] {g : G} :
-    ρ.invariantsUOperator C hC g = 0 ↔ ∀ l ∈ invariants (ρ.dual.comp C.subtype),
-      ∀ v ∈ invariants (ρ.comp C.subtype), ρ.matrixCoefficient l v g = 0 := by
-  -- The invariant linear forms are those that vanish on the kernel of the average `e_C`.
-  simp only [← dual_comp, ← dualAnnihilator_coinvariantsKer, ← ker_smoothAverage _ hC,
-    Submodule.mem_dualAnnihilator, LinearMap.mem_ker, matrixCoefficient_apply]
-  refine ⟨fun h l hl v hv ↦ hl _ ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
-  · simpa [uOperator_apply] using congrArg Subtype.val (LinearMap.congr_fun h ⟨v, hv⟩)
-  · -- A linear form `l` on `V^C` extends to the `C`-invariant form `l ∘ e_C` on `V`.
-    let e := (isProj_smoothAverage (ρ.comp C.subtype) hC).codRestrict
-    refine (Module.forall_dual_apply_eq_zero_iff A _).1 fun l ↦ ?_
-    have he : e (ρ g v) = ρ.invariantsUOperator C hC g v :=
-      Subtype.ext (by simp [e, uOperator_apply])
-    have hker (w : V) (hw : smoothAverage (ρ.comp C.subtype) hC w = 0) : e w = 0 :=
-      Subtype.ext (by simpa [e] using hw)
-    rw [← he]
-    exact h (l ∘ₗ e) (fun w hw ↦ by rw [LinearMap.comp_apply, hker w hw, map_zero]) v v.property
 
 /-- **Multiplicativity of the operators `U_t` on `V^C`.** If every `c ∈ C` factors as `c = a * b`
 with `t a t⁻¹ ∈ C` and `t'⁻¹ b t' ∈ C`, then `U_{t t'} = U_t ∘ U_{t'}` on `V^C`. -/

@@ -19,7 +19,8 @@ Let `K` be a compact subgroup of a topological group `G`, of pro-order invertibl
 and let `U_g = e_K ∘ ρ(g)` be the operators on the invariants `V^K` of a smooth representation `ρ`
 (`Representation.invariantsUOperator`). They carry the matrix coefficients of `ρ` at level `K`:
 `U_g = 0` if and only if the coefficients of all `K`-invariant linear forms and vectors vanish at
-`g` (`Representation.invariantsUOperator_eq_zero_iff_forall_dual`).
+`g` (`Representation.invariantsUOperator_eq_zero_iff_forall_dual`, in the module
+`TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients`).
 
 Let `V_i` be pairwise non-isomorphic irreducible smooth representations, and let a subgroup `Z` act
 through the same scalars on all the `V_i^K`, for instance a central subgroup acting through one

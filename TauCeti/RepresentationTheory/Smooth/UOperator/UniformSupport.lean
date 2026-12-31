@@ -19,7 +19,8 @@ coefficients, and let `U_g = e_K ∘ ρ(g)` be the operators on the invariants `
 representation `ρ` (`Representation.invariantsUOperator`). The matrix coefficients of `ρ` for a
 `K`-invariant vector and a `K`-invariant linear form are the matrix coefficients of the operators
 `U_g`, so they all vanish at `g` if `U_g = 0`
-(`Representation.invariantsUOperator_eq_zero_iff_forall_dual`).
+(`Representation.invariantsUOperator_eq_zero_iff_forall_dual`, in the module
+`TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients`).
 
 Let `D` be a subset of `G`, let `S` be the image of a commutative monoid with finitely many
 generators `t_i`, and suppose that `K` splits along the pairs `(x, y)` with `y ∈ S`, where `x ∈ D`
