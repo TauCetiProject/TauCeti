@@ -143,7 +143,8 @@ theorem mem_range_blockDiagonal_iff [v.IsRankOneDiscrete] (hπ : v.IsUniformizer
   · rintro ⟨e, he⟩
     choose c hc using fun i ↦ exists_hasNewtonSlopes hπ.ne_zero hσπ
       (s := fun j : κ i ↦ t (e ⟨i, j⟩))
-      (TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.mpr (he i))
+      (fun j ↦ Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.mpr (he i) j
+        (Finset.mem_univ j))
     exact ⟨c, (criterion c).mpr ⟨e, hc⟩⟩
 
 /-- **Existence in a basic Levi fibre.** A class of constant slope `q` lifts precisely when

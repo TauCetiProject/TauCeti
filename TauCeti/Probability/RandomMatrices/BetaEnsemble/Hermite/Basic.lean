@@ -55,6 +55,8 @@ collisions when `β ≠ 0` and the ensemble is invariant under permutations of t
 * `TauCeti.Probability.integrable_hermiteBetaWeight` and
   `TauCeti.Probability.hermiteBetaPartition_pos`: the partition function is finite and positive.
 * `TauCeti.Probability.isProbabilityMeasure_hermiteBetaEnsemble`.
+* `TauCeti.Probability.hermiteBetaEnsemble_eq_oneBodyBetaEnsemble`: the ensemble as a beta ensemble
+  with a Gaussian one-particle weight.
 * `TauCeti.Probability.hermiteBetaEnsemble_zero_left`: for `β = 0` and `n ≠ 0` the ensemble is
   the zero measure.
 * `TauCeti.Probability.integral_hermiteBetaEnsemble_eq_integral_smul`: integrals against the
@@ -269,6 +271,21 @@ def hermiteBetaEnsemble (β : ℝ) (n : ℕ) : Measure (Fin n → ℝ) :=
 theorem betaGasMeasure_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
     betaGasMeasure n β (fun t => t ^ 2 / 2) = hermiteBetaEnsemble β n := by
   rw [hermiteBetaEnsemble]
+
+/-- The beta weight with the Gaussian one-particle weight `exp (-(r / 2) t²)` is
+`exp (-(r / 2) ∑ᵢ xᵢ²)` times the `β`-th power of the absolute Vandermonde determinant. -/
+theorem oneBodyBetaWeight_gaussian (β r : ℝ) (n : ℕ) (x : Fin n → ℝ) :
+    oneBodyBetaWeight β (fun t ↦ rexp (-(r / 2) * t ^ 2)) n x =
+      rexp (-(r / 2) * ∑ i, x i ^ 2) * |(Matrix.vandermonde x).det| ^ β := by
+  rw [oneBodyBetaWeight_def, ← Real.exp_sum, Finset.mul_sum]
+
+/-- The Hermite beta ensemble is the beta ensemble with the Gaussian one-particle weight
+`exp (-(r / 2) t²)` for `r = β n / 2`. -/
+theorem hermiteBetaEnsemble_eq_oneBodyBetaEnsemble (β : ℝ) (n : ℕ) :
+    hermiteBetaEnsemble β n =
+      oneBodyBetaEnsemble β (fun t ↦ rexp (-(β * n / 2 / 2) * t ^ 2)) n := by
+  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_eq_oneBodyBetaEnsemble]
+  ring_nf
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaEnsemble`. -/
 theorem hermiteBetaEnsemble_def (β : ℝ) (n : ℕ) :

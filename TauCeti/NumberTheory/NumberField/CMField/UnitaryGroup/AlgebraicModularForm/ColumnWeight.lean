@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.ColumnDiagram
+public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FullColumns
 public import TauCeti.NumberTheory.NumberField.CMType.WeightJumps
 import TauCeti.NumberTheory.AlgebraicWeight.Coordinates
@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 # Column weights as Young diagrams
 
 The weight `(κ, e)` with `κ τ h` columns of height `h` at the infinite place `τ` has the highest
-weights of the column diagrams `YoungDiagram.columnDiagram n (κ τ)` twisted by `e`
+weights of the column-count diagrams `YoungDiagram.ofColCounts n (κ τ)` twisted by `e`
 (`TauCeti.columnEmbeddingWeight_eq_shift`). Hence its representation on Weyl modules
 (`TauCeti.CMType.columnWeightRep`) is equivalent to the one on tableau coordinates
 (`TauCeti.CMType.schurWeightRep`). Every family of diagrams `ν` with at most `n` rows is of this
@@ -51,10 +51,10 @@ namespace TauCeti
 /-- The highest weights of `(κ, e)` are those of the column diagrams twisted by `e`. -/
 theorem columnEmbeddingWeight_eq_shift {E : Type*} [Field E] (n : ℕ)
     (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) :
-    columnEmbeddingWeight n κ e = fun τ ↦ (weightOfShape n (columnDiagram n (κ τ))).shift (e τ) :=
+    columnEmbeddingWeight n κ e = fun τ ↦ (weightOfShape n (ofColCounts n (κ τ))).shift (e τ) :=
   EmbeddingWeight.ext fun τ p ↦ by
     rw [columnEmbeddingWeight_apply_coe, columnHighestWeight_def, DominantWeight.shift_apply,
-      weightOfShape_apply, rowLen_columnDiagram]
+      weightOfShape_apply, rowLen_ofColCounts]
     push_cast
     ring
 
@@ -66,17 +66,17 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
   {n : ℕ}
 
 /-- **The two models of a column weight.** The representation of weight `(κ, e)` on tableau
-coordinates of the column diagrams is equivalent to the one on Weyl modules. -/
+coordinates of the column-count diagrams is equivalent to the one on Weyl modules. -/
 theorem nonempty_equiv_schurWeightRep_columnWeightRep (Φ : CMType E) {κ : InfinitePlace E → ℕ → ℕ}
-    {e : InfinitePlace E → ℤ} [∀ τ, DecidableEq (BoundedSSYT n (columnDiagram n (κ τ)))] :
-    Nonempty ((Φ.schurWeightRep n (fun τ ↦ columnDiagram n (κ τ)) e).Equiv
+    {e : InfinitePlace E → ℤ} [∀ τ, DecidableEq (BoundedSSYT n (ofColCounts n (κ τ)))] :
+    Nonempty ((Φ.schurWeightRep n (fun τ ↦ ofColCounts n (κ τ)) e).Equiv
       (Φ.columnWeightRep n κ e)) := by
   obtain ⟨e₀⟩ : Nonempty ((Representation.ofGL (DualWeylModule.prodSchurRep (R := ℂ)
-      (N := fun _ : InfinitePlace E ↦ n) (fun τ ↦ columnDiagram n (κ τ)) e)).Equiv
+      (N := fun _ : InfinitePlace E ↦ n) (fun τ ↦ ofColCounts n (κ τ)) e)).Equiv
         (columnEmbeddingWeight n κ e).coefficientRep) := by
     rw [columnEmbeddingWeight_eq_shift]
     exact EmbeddingWeight.nonempty_equiv_ofGL_prodSchurRep_coefficientRep
-      (fun τ ↦ colLen_zero_columnDiagram_le n (κ τ)) e
+      (fun τ ↦ colLen_zero_ofColCounts_le (by simp)) e
   refine ⟨.mk ((DualWeylModule.WeylCoord.toCoords _ _).trans e₀.toLinearEquiv) fun z ↦ ?_⟩
   ext ξ
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
@@ -100,8 +100,8 @@ theorem nonempty_equiv_schurWeightRep_columnWeightRep_columnMultiplicity (Φ : C
   classical
   obtain ⟨e₂⟩ := Φ.nonempty_equiv_schurWeightRep_columnWeightRep (n := n)
     (κ := fun τ ↦ (ν τ).columnMultiplicity) (e := fun τ ↦ e τ + (ν τ).rowLen (n - 1))
-  exact ⟨(Φ.schurWeightRepFullColumnsEquiv e (fun τ ↦ colLen_zero_columnDiagram_le n _) hν
-    fun τ _ hi ↦ (ν τ).rowLen_eq_rowLen_columnDiagram_add hi).trans e₂⟩
+  exact ⟨(Φ.schurWeightRepFullColumnsEquiv e (fun τ ↦ colLen_zero_ofColCounts_le (by simp)) hν
+    fun τ _ hi ↦ (ν τ).rowLen_eq_rowLen_ofColCounts_add hi).trans e₂⟩
 
 end Equiv
 

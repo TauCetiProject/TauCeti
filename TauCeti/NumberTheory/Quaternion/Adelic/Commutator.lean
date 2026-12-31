@@ -75,8 +75,6 @@ theorem coe_ker_units_map_normFormMonoidHom_adeleRing :
     ((Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker :
         Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) =
       closure (commutator ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) := by
-  have := IsModuleTopology.isTopologicalRing 𝔸[F]
-    ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]
   refine subset_antisymm (fun x hx ↦ ?_) (closure_minimal ?_ ?_)
   · have hx1 := (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mp hx
     rw [← Subgroup.topologicalClosure_coe, SetLike.mem_coe]

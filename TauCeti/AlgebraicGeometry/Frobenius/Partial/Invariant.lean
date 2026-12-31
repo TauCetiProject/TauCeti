@@ -41,6 +41,8 @@ morphisms are equal if they agree on a scheme surjecting onto `X`. Applied to th
   morphisms descend to `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq`: morphisms between
   base changes from `X` to `P` which commute with the partial Frobenius descend to `X`.
+* `AlgebraicGeometry.Scheme.existsUnique_snd_comp_eq_of_partialFrobenius_comp_eq`: for connected
+  `X`, morphisms which intertwine the partial Frobenius with a `q`-power Frobenius descend to `Y`.
 * `AlgebraicGeometry.Scheme.existsUnique_prod_of_partialFrobenius_comp_eq`: for connected `X` and
   `Y`, a morphism from `X ×_k Y` to a product `Z ×_k Z'`, over a product of morphisms `X ⟶ B` and
   `Y ⟶ B'` with `Z ⟶ B` and `Z' ⟶ B'` unramified, is a product of morphisms if it commutes with the
@@ -164,6 +166,22 @@ theorem existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq {W : Scheme.{u}} (w 
   · rw [Category.assoc, pullback.condition, reassoc_of% hα, pullback.condition]
   · rw [partialFrobenius_paste_vert h, reassoc_of% hact, pullback.mapSnd_fst]
 
+omit [ConnectedSpace Y] in
+/-- **Morphisms compatible with Frobenius descend.** Let `X` be connected, and let `Z` be a
+`k`-scheme and `Z ⟶ B` unramified, for instance finite étale. A morphism `u : X ×_k Y ⟶ Z` which
+intertwines the partial Frobenius `id × Frob_Y` with the `q`-power Frobenius of `Z`, and lies over a
+morphism `b : Y ⟶ B`, comes from a unique morphism `Y ⟶ Z` over `b`. -/
+theorem existsUnique_snd_comp_eq_of_partialFrobenius_comp_eq [ConnectedSpace X] (b : Y ⟶ B)
+    (u : P ⟶ Z) {z : Z ⟶ Spec (.of k)} (hub : u ≫ s = snd ≫ b)
+    (hu : partialFrobenius h ha ≫ u = u ≫ qPowerFrobenius k z a ha) :
+    ∃! v : Y ⟶ Z, v ≫ s = b ∧ snd ≫ v = u := by
+  -- `u` is invariant under the partial Frobenius in the first factor. As `Z` is unramified over
+  -- `B`, this can be checked after the surjective partial Frobenius in the second factor.
+  refine existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self h.flip ha s b u hub ?_
+  refine ext_of_surjective_of_formallyUnramified s ?_ (partialFrobenius h ha) ?_
+  · rw [Category.assoc, hub, partialFrobenius_fst_assoc]
+  · rw [partialFrobenius_comp_partialFrobenius_flip_assoc, hu, qPowerFrobenius_naturality]
+
 /-- **Morphisms between products of covers.** Let `X` and `Y` be connected, and `Z ⟶ B` and
 `Z' ⟶ B'` unramified. A morphism `X ×_k Y ⟶ Z ×_k Z'` over `B` and `B'` that commutes with the
 partial Frobenius maps in the second factor is the product of unique morphisms `X ⟶ Z` over `B` and
@@ -176,20 +194,12 @@ theorem existsUnique_prod_of_partialFrobenius_comp_eq [ConnectedSpace X] {Q Z' B
     (hα : partialFrobenius h ha ≫ α = α ≫ partialFrobenius h' ha) :
     ∃! v : (X ⟶ Z) × (Y ⟶ Z'), (v.1 ≫ s = b ∧ v.2 ≫ s' = b') ∧
       fst ≫ v.1 = α ≫ fst' ∧ snd ≫ v.2 = α ≫ snd' := by
-  -- The second component is invariant under the partial Frobenius in the first factor. As its
-  -- target is unramified over `B'`, this can be checked after the surjective partial Frobenius in
-  -- the second factor.
-  have hsnd : partialFrobenius h.flip ha ≫ α ≫ snd' = α ≫ snd' := by
-    refine ext_of_surjective_of_formallyUnramified s' ?_ (partialFrobenius h ha) ?_
-    · rw [Category.assoc, Category.assoc, hb', partialFrobenius_fst_assoc]
-    · rw [partialFrobenius_comp_partialFrobenius_flip_assoc, reassoc_of% hα, partialFrobenius_snd,
-        ← Category.assoc α, qPowerFrobenius_naturality]
   obtain ⟨v, ⟨hv, hv'⟩, hv_unique⟩ :=
     existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self h ha s b (α ≫ fst')
       (by rw [Category.assoc, hb]) (by rw [reassoc_of% hα, partialFrobenius_fst])
   obtain ⟨w, ⟨hw, hw'⟩, hw_unique⟩ :=
-    existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq_self h.flip ha s' b' (α ≫ snd')
-      (by rw [Category.assoc, hb']) hsnd
+    existsUnique_snd_comp_eq_of_partialFrobenius_comp_eq h ha s' b' (α ≫ snd') (z := g')
+      (by rw [Category.assoc, hb']) (by rw [reassoc_of% hα, partialFrobenius_snd, Category.assoc])
   exact ⟨(v, w), ⟨⟨hv, hw⟩, hv', hw'⟩, fun x hx ↦
     Prod.ext (hv_unique _ ⟨hx.1.1, hx.2.1⟩) (hw_unique _ ⟨hx.1.2, hx.2.2⟩)⟩
 

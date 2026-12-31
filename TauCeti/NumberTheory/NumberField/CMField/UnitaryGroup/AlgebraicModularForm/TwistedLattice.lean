@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.ConjugateNorm
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.IntegralGram
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
@@ -21,9 +21,13 @@ entries suffices to test integrality of each lift in the class coordinates. Comb
 `TwistedLattice.mem_integralVectors_iff` with the class-coordinate test gives integrality
 of a source vector exactly when the test succeeds for every allowed lift.
 
+At free levels with finitely many double cosets, the twisted-lattice `normSqAt` agrees with
+`levelFormNormSqAt` of the distinguished lift
+(`twistedLatticeOfLevelForms_normSqAt_eq_levelFormNormSqAt`).
+
 This is the class-coordinate construction of `New.Data.targetLattice` in
-`New/Reduction/IntegralTargetForms.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at revision `72fead1`.
+`New/Reduction/IntegralTargetForms.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
 public section
@@ -36,29 +40,17 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+
+section InnerProduct
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
   (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
-
-section Coordinates
-
-variable (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
+  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
 
 local notation "Classes" => DoubleCoset.Quotient
   (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
   (K : Set (finiteAdelicUnitaryGroup E ι))
 local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
-
-/-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
-def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
-  LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
-    ((PiLp.projₗ 2 _ i.1).comp (V.levelClassEval ρ K χ))
-
-/-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
-@[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
-    (f : Forms) (q : Classes) (j : J) :
-    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
-  simp only [levelClassCoord, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-    PiLp.projₗ_apply, levelClassEval_apply]
 
 /-- The class inner product has block diagonal Gram matrix, with one coefficient Gram matrix
 per class. No positivity condition on the whole coordinate space is needed for this identity. -/
@@ -78,9 +70,11 @@ theorem levelClassInnerProductSpace_inner_eq_dotProduct
   simpa only [Pi.star_def, levelClassCoord_apply] using
     hinner (f.val.val q.out) (g.val.val q.out)
 
-end Coordinates
+end InnerProduct
 
-variable {T J U : Type*} [One T] [Fintype J] [AddCommMonoid U] [Module ℂ U]
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
+  {T J U : Type*} [One T] [Fintype J] [AddCommMonoid U] [Module ℂ U]
   (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
   [∀ t, Fintype (DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
     (K t : Set (finiteAdelicUnitaryGroup E ι)))]
@@ -178,5 +172,18 @@ theorem twistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
     twistedLatticeOfLevelForms_coord, twistedLatticeOfLevelForms_gram, Matrix.map_kronecker,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.dotProduct_one_kronecker_mulVec,
     Complex.re_sum, Pi.star_def, levelClassCoord_apply]
+
+/-- At a free distinguished level with finitely many double cosets, the conjugate squared norm of
+`u` in `twistedLatticeOfLevelForms` equals `levelFormNormSqAt` of its distinguished lift
+`lift 1 u`. -/
+theorem twistedLatticeOfLevelForms_normSqAt_eq_levelFormNormSqAt
+    (hfree : ∀ q : Classes[1], Nat.card (mackeySubgroup q.out (K 1) V.finiteRationalPoints) = 1)
+    (σ : ℂ ≃+* ℂ) (u : U) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).normSqAt σ u =
+      V.levelFormNormSqAt ρ (K 1) (χ 1) e Q σ (lift 1 u) := by
+  rw [V.twistedLatticeOfLevelForms_normSqAt, V.levelFormNormSqAt_eq_sum_of_free _ _ _ _ _ hfree]
+  simp only [Function.comp_def]
 
 end TauCeti.FramedHermitianSpace

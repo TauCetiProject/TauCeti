@@ -74,7 +74,7 @@ with `J(C) · M = M` then shows `M = 0`, which is T-nilpotence of `J(C)`.
   Mathematics 13, Springer, 1992, Theorem 28.4, (b) ⇒ (a), pp. 315–316, for left modules over a
   ring.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Proposition (24.12), pp. 362–363, for right modules over a ring.
+  Springer, 2001, Proposition (24.12), pp. 351–352, for right modules over a ring.
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
   Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.3 and Proposition 2.7, pp. 472–474, and the
   proof that the radical of a left perfect ring is left T-nilpotent, pp. 474–475, for the converse.

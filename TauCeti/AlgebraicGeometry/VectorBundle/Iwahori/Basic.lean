@@ -294,6 +294,14 @@ theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
     (E.toFixedRankMap f).hom.hom = E.obj.map f :=
   (rfl)
 
+/-- The inclusion `E(d) ⟶ E(d + i)` of vector bundles is an elementary modification along `Dᵢ`. -/
+theorem isElementaryModification_toFixedRankMap (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
+    (h : d' = d + Finsupp.single i 1) :
+    (E.toFixedRankMap f).hom.hom.IsElementaryModification (D i).subschemeι := by
+  rw [toFixedRankMap_hom_hom]
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+  exact E.isElementaryModification_map i f h
+
 /-- The inclusions of the members of an Iwahori bundle compose. -/
 @[reassoc (attr := simp)]
 theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d ⟶ d') (g : d' ⟶ d'') :
