@@ -370,9 +370,9 @@ open Functor.OplaxMonoidal
 variable {C' : Type u₂} [Category.{v₂} C'] [MonoidalCategory C'] {G : M ⥤ C} {K : J ⥤ Comon C}
 
 /-- Conjugating the image under `F` of a coaction `b`, or taking the image of its conjugate. -/
-private theorem map_comp_map_comp_δ_comp_whiskerLeft (F : C ⥤ C') [F.OplaxMonoidal] {A Y Z : C}
+private theorem map_comp_map_comp_δ_comp_actionHomRight (F : C ⥤ C') [F.OplaxMonoidal] {A Y Z : C}
     (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (e : Y ⟶ Z) :
-    F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ◁ F.map e = F.map (a ≫ b ≫ A ◁ e) ≫ δ F A Z := by
+    F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ⊴ₗ F.map e = F.map (a ≫ b ≫ A ⊴ₗ e) ≫ δ F A Z := by
   simp
 
 /-- The image of an exhaustion under an oplax monoidal functor `F`: the `j`-th subcategory maps to
@@ -387,12 +387,12 @@ def Exhaustion.map (E : Exhaustion G K) (F : C ⥤ C') [F.OplaxMonoidal] :
   pieceForgetIso j := Functor.isoWhiskerRight (E.pieceForgetIso j) F
   coact_comp {i j} h {X} hX := by
     have key {A B Y Z : C} (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (f : A ⟶ B) (e : Y ⟶ Z) :
-        F.map a ≫ ((F.map b ≫ δ F A Y) ≫ F.map f ▷ F.obj Y) ≫ F.obj B ◁ F.map e =
-          F.map (a ≫ (b ≫ f ▷ Y) ≫ B ◁ e) ≫ δ F B Z := by
+        F.map a ≫ ((F.map b ≫ δ F A Y) ≫ F.map f ⊵ₗ F.obj Y) ≫ F.obj B ⊴ₗ F.map e =
+          F.map (a ≫ (b ≫ f ⊵ₗ Y) ≫ B ⊴ₗ e) ≫ δ F B Z := by
       simp
-    -- The coactions are those of `Functor.mapComod`, and `C'` acts on itself by the tensor product.
+    -- The coactions are those of `Functor.mapComod`, by `Functor.mapComod_obj_coact`.
     exact (key _ _ _ _).trans ((congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X))
-      (E.coact_comp h hX)).trans (map_comp_map_comp_δ_comp_whiskerLeft F _ _ _).symm)
+      (E.coact_comp h hX)).trans (map_comp_map_comp_δ_comp_actionHomRight F _ _ _).symm)
 
 variable (E : Exhaustion G K) (F : C ⥤ C')
 
@@ -418,18 +418,18 @@ the cotensorator of `F`. -/
 theorem Exhaustion.map_coact [F.OplaxMonoidal] {j : J} {X : M} (hX : (E.map F).P j X) :
     (E.map F).coact hX = F.map (E.coact ((E.map_P F j X).mp hX)) ≫ δ F (K.obj j).X (G.obj X) := by
   rw [coact_def]
-  -- The coaction is that of `Functor.mapComod`, and `C'` acts on itself by the tensor product.
-  exact (map_comp_map_comp_δ_comp_whiskerLeft F _ _ _).trans
+  -- The coaction is that of `Functor.mapComod`, by `Functor.mapComod_obj_coact`.
+  exact (map_comp_map_comp_δ_comp_actionHomRight F _ _ _).trans
     (congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X)) (E.coact_def hX).symm)
 
 /-- A fully faithful strong monoidal functor preserves fullness of the functors on the pieces. -/
-instance Exhaustion.full_piece_map [F.Monoidal] [F.Full] [F.Faithful] (j : J)
+instance Exhaustion.full_map_piece [F.Monoidal] [F.Full] [F.Faithful] (j : J)
     [(E.piece j).Full] : ((E.map F).piece j).Full :=
   -- This is the formula `Exhaustion.map_piece`.
   inferInstanceAs (E.piece j ⋙ F.mapComod (K.obj j).X).Full
 
 /-- A faithful oplax monoidal functor preserves faithfulness of the functors on the pieces. -/
-instance Exhaustion.faithful_piece_map [F.OplaxMonoidal] [F.Faithful] (j : J)
+instance Exhaustion.faithful_map_piece [F.OplaxMonoidal] [F.Faithful] (j : J)
     [(E.piece j).Faithful] : ((E.map F).piece j).Faithful :=
   -- This is the formula `Exhaustion.map_piece`.
   inferInstanceAs (E.piece j ⋙ F.mapComod (K.obj j).X).Faithful

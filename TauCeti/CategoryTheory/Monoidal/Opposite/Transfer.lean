@@ -19,7 +19,8 @@ they transfer:
 * if `C` has colimits of shape `J`, then so has `Cᴹᵒᵖ`;
 * if the tensor product of `C` preserves colimits of shape `J` in one variable, then the tensor
   product of `Cᴹᵒᵖ` preserves them in the other variable;
-* if `X` is finitely presentable in `C`, then `mop X` is finitely presentable in `Cᴹᵒᵖ`.
+* if `X` is `κ`-presentable in `C`, for a regular cardinal `κ`, then `mop X` is `κ`-presentable in
+  `Cᴹᵒᵖ`; for `κ = ℵ₀`, this is the statement for finitely presentable objects.
 -/
 
 public section
@@ -40,11 +41,11 @@ instance : (mopFunctor C).IsEquivalence :=
 instance : (unmopFunctor C).IsEquivalence :=
   (mopEquiv C).isEquivalence_inverse
 
-/-- The monoidal opposite of a finitely presentable object is finitely presentable. -/
-instance isFinitelyPresentable_mop (X : C) [IsFinitelyPresentable.{w} X] :
-    IsFinitelyPresentable.{w} (mop X) :=
+/-- The monoidal opposite of a `κ`-presentable object is `κ`-presentable. -/
+instance isCardinalPresentable_mop (X : C) (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [IsCardinalPresentable X κ] : IsCardinalPresentable (mop X) κ :=
   -- The object `mop X` is the image of `X` under the equivalence `mopFunctor C`.
-  inferInstanceAs (IsFinitelyPresentable.{w} ((mopFunctor C).obj X))
+  inferInstanceAs (IsCardinalPresentable ((mopFunctor C).obj X) κ)
 
 variable {J : Type u} [Category.{v} J]
 

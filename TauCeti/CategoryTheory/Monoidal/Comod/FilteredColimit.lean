@@ -13,8 +13,9 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 # Comodules over a filtered colimit of comonoids
 
 Let `H` be a filtered colimit of comonoid objects `K j` of a monoidal category `C`, which acts on a
-category `D` by functors preserving filtered colimits. A comodule over `H` whose underlying object
-is finitely presentable is defined at a finite stage, and so is a morphism out of it:
+category `D`, where the action preserves filtered colimits in each variable. A comodule over `H`
+whose underlying object is finitely presentable is defined at a finite stage, and so is a morphism
+out of it:
 
 * every such comodule is the corestriction of a comodule over some `K j`
   (`TauCeti.Comod.exists_essImage_corestrict_of_isColimit`);
@@ -98,8 +99,8 @@ private theorem exists_comp_actionHomLeft_actionHomRight_eq
     ∃ (k : J) (u : j ⟶ k),
       f ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) =
         g ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) :=
-  -- The objects `K i ⊙ₗ K j ⊙ₗ Y` have colimit `c.pt ⊙ₗ c.pt ⊙ₗ Y` over `J × J`, hence also over the
-  -- diagonal, which is final.
+  -- The objects `K i ⊙ₗ K j ⊙ₗ Y` have colimit `c.pt ⊙ₗ c.pt ⊙ₗ Y` over `J × J`, hence also over
+  -- the diagonal, which is final.
   exists_eq_of_preservesColimit_coyoneda_self
     ((Functor.Final.isColimitWhiskerEquiv (Functor.diag J) _).symm
       (isColimitOfPreserves₂ (MonoidalLeftAction.curriedAction C D) hc
@@ -107,8 +108,9 @@ private theorem exists_comp_actionHomLeft_actionHomRight_eq
 
 variable {M N : Comod D (K.obj j).X}
 
-/-- Let `H` be the colimit of a filtered diagram of comonoids `K`, and let `M` and `N` be comodules
-over `K j`, with `M` finitely presentable. Every morphism between their corestrictions to `H` is a
+/-- Let `H` be the colimit of a filtered diagram of comonoids `K` of shape `J`, and let `M` and `N`
+be comodules over `K j`, where the underlying object of `M` is finitely presentable and
+`- ⊙ₗ N.X` preserves colimits of shape `J`. Every morphism between their corestrictions to `H` is a
 morphism between their corestrictions to some later `K k`. -/
 theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
     [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C N.X)]
@@ -131,7 +133,8 @@ theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
   change φ ≫ N.coact ≫ (K.map u).hom ⊵ₗ N.X = (M.coact ≫ (K.map u).hom ⊵ₗ M.X) ≫ _ ⊴ₗ φ
   rw [← Category.assoc, hu, Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange]
 
-/-- Let `H` be the colimit of a filtered diagram of comonoids `K`. Every comodule over `H` whose
+/-- Let `H` be the colimit of a filtered diagram of comonoids `K` of shape `J`, where the action
+preserves colimits of shape `J` in each variable. Every comodule over `H` whose
 underlying object is finitely presentable is the corestriction of a comodule over some `K j`. -/
 theorem exists_essImage_corestrict_of_isColimit
     [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C X)]

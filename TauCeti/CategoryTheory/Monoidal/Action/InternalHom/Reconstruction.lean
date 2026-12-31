@@ -362,9 +362,6 @@ theorem RepresentableExhaustion.isEquivalence_lift_toComod
     {c : Cocone (E.endDual ⋙ ι.opMop.mapComon)} (hc : IsColimit ((Comon.forget Dᴹᵒᵖ).mapCocone c)) :
     ((ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ c.pt.X)).lift (E.toComod ι c)
       fun X => ι.opMop.obj_mem_essImage (mop (F.obj X))).IsEquivalence := by
-  -- The functor `ι.opMop` is the composite of `ι` with two equivalences.
-  have : ι.opMop.Full := by unfold Functor.opMop; infer_instance
-  have : ι.opMop.Faithful := by unfold Functor.opMop; infer_instance
   have (j : J) : (E.comodExhaustion.piece j).IsEquivalence := by
     have (X : A) : IsIso (internalHomTensorStrength (E.adj j) X (E.obj j)) := by
       rw [E.internalHomTensorStrength_eq]
