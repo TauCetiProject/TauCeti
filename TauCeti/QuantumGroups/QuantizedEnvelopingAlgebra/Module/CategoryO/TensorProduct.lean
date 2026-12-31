@@ -7,8 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
-import Mathlib.RingTheory.Finiteness.Bilinear
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
+import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
 # Tensor products in the category `O` of the quantized enveloping algebra
@@ -59,19 +59,14 @@ theorem IsCategoryO.tensor (hM : IsCategoryO D q M) (hN : IsCategoryO D q N) :
     obtain ⟨mu, hmu, h₂⟩ := hTw (nu - a) fun h0 => h (by simp [V, h0])
     exact ⟨lam, hlam, mu, hmu, h₁, h₂⟩
   refine ⟨hMt.tensor hNt, fun nu => ?_, S + T, hS.add hT, fun nu hnu => ?_⟩
-  · have hfin : {a | V nu a ≠ ⊥}.Finite := by
-      refine (hS.biUnion fun lam _ => hT.biUnion fun mu _ =>
-        ((D.linearIndependent_root.restrict_scalars' ℕ).finite_pairs_sub_mem_natSpan
-          lam mu nu).image Prod.fst).subset fun a ha => ?_
-      obtain ⟨lam, hlam, mu, hmu, h₁, h₂⟩ := hV ha
-      rw [← Submodule.span_nat_eq_addSubmonoidClosure] at h₁ h₂
-      exact Set.mem_biUnion hlam (Set.mem_biUnion hmu
-        ⟨(a, nu - a), ⟨h₁, h₂, add_sub_cancel a nu⟩, rfl⟩)
+  · have hfin : {a | V nu a ≠ ⊥}.Finite :=
+      ((D.linearIndependent_root.restrict_scalars' ℕ).finite_setOf_exists_sub_mem_natSpan
+        hS hT nu).subset fun a ha => by
+          simpa only [Set.mem_ofPred_eq, ← Submodule.span_nat_eq_addSubmonoidClosure,
+            Submodule.mem_toAddSubmonoid] using hV ha
     have := hfin.to_subtype
-    have (a : X) : Module.Finite K (V nu a) :=
-      Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp
-        (hM.finiteDimensional_weightSpace a)) (Module.Finite.iff_fg.mp
-        (hN.finiteDimensional_weightSpace _)))
+    have := hM.finiteDimensional_weightSpace
+    have := hN.finiteDimensional_weightSpace
     have hsup : Module.Finite K ↥(⨆ a, V nu a) := by
       rw [← iSup_ne_bot_subtype]
       infer_instance

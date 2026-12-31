@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-public import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # Invariants of a normal affine scheme are normal
@@ -17,9 +16,9 @@ Let `H` be a bialgebra over a commutative semiring `R`, flat as an `R`-module, a
 commutative `H`-comodule algebra: an action of the affine monoid scheme
 `G = Spec H` on the affine scheme `X = Spec A`. A quotient of invariant functions which
 lies in `A` is itself invariant (`TauCeti.ComoduleAlgebra.mem_coinvariants_of_mul_mem`, stated for
-any comodule algebra `A` that is a ring): if `b`
-and `a * b` are invariant and `b` is a non-zero-divisor, then `a` is invariant, because
-multiplication by `b ⊗ 1` is injective on `A ⊗[R] H` by flatness of `H`.
+any comodule algebra `A`, not necessarily commutative): if `b` and `a * b` are invariant and right
+multiplication by `b` is injective, then `a` is invariant, because this multiplication is a morphism
+of comodules, and injective ones reflect invariance by flatness of `H`.
 
 Consequently, if `A` is an integrally closed domain, so is the ring of invariants `A^{co H}`
 (`TauCeti.ComoduleAlgebra.isIntegrallyClosed_coinvariants`): an element of the fraction field of
@@ -47,25 +46,21 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-section Ring
+section Semiring
 
 variable {R : Type*} {H : Type*} {A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-  [Module.Flat R H] [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [Module.Flat R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- **Invariants are closed under division inside `A`**: if a non-zero-divisor `b` and `a * b` are
-invariant, then so is `a`. -/
+/-- **Invariants are closed under division inside `A`**, for a flat bialgebra `H`: if `b` and
+`a * b` are invariant and right multiplication by `b` is injective, then `a` is invariant. -/
 theorem mem_coinvariants_of_mul_mem {a b : A} (hb : b ∈ coinvariants R H A)
-    (hb0 : b ∈ nonZeroDivisors A) (hab : a * b ∈ coinvariants R H A) :
+    (hb0 : IsRightRegular b) (hab : a * b ∈ coinvariants R H A) :
     a ∈ coinvariants R H A := by
-  rw [mem_coinvariants] at hb hab ⊢
-  have hinj : Function.Injective ((LinearMap.mulRight R b).rTensor H) :=
-    Module.Flat.rTensor_preserves_injective_linearMap _ fun x y h ↦ sub_eq_zero.1 <|
-      (mul_right_mem_nonZeroDivisors_eq_zero_iff hb0).1 (by simpa [sub_mul, sub_eq_zero] using h)
-  apply hinj
-  rw [LinearMap.rTensor_mulRight_apply, LinearMap.rTensor_mulRight_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, ← hab, coact_mul, hb]
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule] at hab ⊢
+  exact ((mulRightHom b hb).mem_fixedSubcomodule_iff_of_injective
+    (fun _ _ h ↦ hb0 (by simpa only [mulRightHom_apply] using h)) a).1 (by rwa [mulRightHom_apply])
 
-end Ring
+end Semiring
 
 variable {R : Type*} {H : Type*} {A : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
   [Module.Flat R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
@@ -99,7 +94,7 @@ theorem isIntegrallyClosed_coinvariants [IsDomain A] [IsIntegrallyClosed A] :
     simpa [g] using this
   have hmem : a ∈ B :=
     mem_coinvariants_of_mul_mem (b₂ : B).property
-      (mem_nonZeroDivisors_of_ne_zero fun h ↦ hb₂ (Subtype.ext h)) (hab ▸ b₁.property)
+      (IsRegular.of_ne_zero fun h ↦ hb₂ (Subtype.ext h)).right (hab ▸ b₁.property)
   refine ⟨⟨a, hmem⟩, ψ.injective ?_⟩
   rw [IsFractionRing.lift_algebraMap (K := K) hg, ← ha]
   rfl

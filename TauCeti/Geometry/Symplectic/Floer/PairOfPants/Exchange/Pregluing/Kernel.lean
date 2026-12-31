@@ -167,8 +167,6 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
@@ -184,7 +182,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     ((positiveEndBandChart inf).contDiff_translate_chart
       (contDiff_positiveEndBandChart_chart inf) _)
     (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
-    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁)
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ)
     (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
       (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight

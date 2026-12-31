@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Field.GeneratorPerturbation
 public import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Factor
+public import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Modified.Basic
+import Mathlib.Analysis.Normed.Algebra.Ultra
 
 /-!
 # Temkin's comparison of the independence and generating degrees
@@ -25,17 +26,14 @@ algebraically independent sets. This file compares them.
   the moved family is still topologically algebraically independent, hence algebraically
   independent inside `A`. So the independence degree is at most the generating degree. This
   needs neither completeness of `L` nor any norm on `K`.
-* If `L` is moreover complete and `s` is a finite set of the least possible size such that the
-  elements algebraic over `K(s)` are dense, then `s` is topologically algebraically independent:
-  otherwise the closure of the elements algebraic over `K(s \ {x})` would be a complete
-  algebraically closed field containing `s`, hence all of `L`, and `s \ {x}` would be a smaller
-  generating set. So the two degrees agree when the generating degree is finite.
+* A finite generating set of least size is independent by invariance of algebraic radii
+  under algebraic extension and passage to the closure. Thus the two degrees agree when the
+  generating degree is finite, even if `L` is incomplete.
 
-Together with the monotonicity of the independence degree along topological embeddings of an
-algebraically closed field (`TauCeti.topologicalIndependenceDegree_le_of_isInducing`), this shows
-that a finite topological transcendence degree does not decrease in a tower of complete
-algebraically closed nonarchimedean fields. Whether this monotonicity holds for infinite degrees
-is open (Scholze, *Étale cohomology of diamonds*, Question 21.4).
+Embedding `L` into a complete algebraically closed nonarchimedean extension preserves
+independence. Hence allowing such extensions in the modified degree cannot lower a finite
+generating degree. This also gives monotonicity under topological embeddings into arbitrary
+nonarchimedean normed fields. The infinite-degree case is open (Scholze, Question 21.4).
 
 ## Main results
 
@@ -43,13 +41,14 @@ is open (Scholze, *Étale cohomology of diamonds*, Question 21.4).
   independent set has at most `topologicalTrdeg K L` elements.
 * `TauCeti.topologicalIndependenceDegree_le_topologicalTrdeg`: the independence degree is at most
   the generating degree.
-* `TauCeti.isTopAlgIndependent_of_encard_le_topologicalTrdeg`: a finite topological generating set
-  of the least possible size is topologically algebraically independent.
 * `TauCeti.topologicalIndependenceDegree_eq_of_lt_top`: **Temkin's comparison**, the two degrees
   agree when the generating degree is finite.
-* `TauCeti.topologicalTrdeg_le_of_isInducing_of_lt_top`: for a topological embedding `L → M` of
-  complete algebraically closed nonarchimedean fields over `K`, a finite `topologicalTrdeg K L` is
-  at most `topologicalTrdeg K M`.
+* `TauCeti.topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top` bounds the modified
+  degree from below without assuming the source is ultrametric.
+* `AlgHom.topologicalTrdeg_le_of_isInducing_of_lt_top` proves monotonicity for a
+  finite-degree source via the modified degree.
+* `TauCeti.modifiedTopologicalTrdeg_eq_of_lt_top` shows that allowing further complete
+  algebraically closed extensions does not lower a finite generating degree.
 
 ## References
 
@@ -100,56 +99,43 @@ theorem topologicalIndependenceDegree_le_topologicalTrdeg :
     topologicalIndependenceDegree K L ≤ topologicalTrdeg K L :=
   topologicalIndependenceDegree_le_iff.mpr fun _ hs ↦ hs.encard_le_topologicalTrdeg
 
-variable [CompleteSpace L]
-
-/-- In a complete algebraically closed nonarchimedean normed field `L`, let `s` be a finite set such
-that the elements algebraic over `K(s)` are dense, with at most `topologicalTrdeg K L` elements
-(so exactly that many). Then `s` is topologically algebraically independent over `K`. -/
-theorem isTopAlgIndependent_of_encard_le_topologicalTrdeg {s : Set L} (hfin : s.Finite)
-    (hd : Dense {y : L | IsAlgebraic (adjoin K s) y}) (hs : s.encard ≤ topologicalTrdeg K L) :
-    IsTopAlgIndependent K s := by
-  refine isTopAlgIndependent_iff.mpr fun x hx hcl ↦ ?_
-  -- The elements algebraic over `K(s \ {x})` are dense as well.
-  have hd' : Dense {y : L | IsAlgebraic (adjoin K (s \ {x})) y} := by
-    refine dense_setOf_isAlgebraic_adjoin_iff.mpr fun F hF hFc hFa ↦
-      dense_setOf_isAlgebraic_adjoin_iff.mp hd F (fun z hz ↦ ?_) hFc hFa
-    obtain rfl | hzx := eq_or_ne z x
-    · -- The algebraically closed field `F` contains every element algebraic over
-      -- `K(s \ {x}) ≤ F`, and it is closed, so it contains their closure.
-      refine closure_minimal (fun y hy ↦ ?_) hFc.isClosed hcl
-      have hyF : IsAlgebraic F y := hy.tower_top_of_subalgebra_le
-        (toSubalgebra_le_toSubalgebra.mpr (adjoin_le_iff.mpr hF))
-      obtain ⟨w, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hyF.isIntegral
-      exact w.property
-    · exact hF ⟨hz, hzx⟩
-  -- So `s \ {x}` would be a smaller generating set.
-  have hle := topologicalTrdeg_le_iff_exists_encard_le.mpr ⟨_, le_rfl, hd'⟩
-  exact ((hfin.sdiff.encard_lt_encard (Set.sdiff_singleton_ssubset.mpr hx)).trans_le
-    (hs.trans hle)).false
-
-/-- **Temkin's comparison.** In a complete algebraically closed nonarchimedean normed field `L`
-whose topological transcendence degree over `K` is finite, the topological independence degree
-equals the topological transcendence degree. Neither completeness nor algebraic closedness of `K`
-is needed. -/
+/-- **Temkin's comparison.** In an algebraically closed nonarchimedean normed field of
+finite topological transcendence degree, the independence and generating degrees agree. -/
 theorem topologicalIndependenceDegree_eq_of_lt_top (h : topologicalTrdeg K L < ⊤) :
     topologicalIndependenceDegree K L = topologicalTrdeg K L := by
   refine le_antisymm topologicalIndependenceDegree_le_topologicalTrdeg ?_
   obtain ⟨s, hs, hd⟩ := (topologicalTrdeg_le_iff_exists_encard_le (K := K) (L := L)).mp le_rfl
   have hfin : s.Finite := Set.encard_ne_top_iff.mp (hs.trans_lt h).ne
-  have hind := isTopAlgIndependent_of_encard_le_topologicalTrdeg hfin hd hs
+  have hind := hfin.isTopAlgIndependent_of_dense_of_encard_le hd hs
   exact (topologicalTrdeg_le_iff_exists_encard_le.mpr ⟨s, le_rfl, hd⟩).trans
     hind.encard_le_topologicalIndependenceDegree
 
-/-- **Finite topological transcendence degree is monotone.** Let `L` be a complete algebraically
-closed nonarchimedean normed field, `M` an algebraically closed nonarchimedean normed field, and
-`f : L →ₐ[K] M` a topological embedding, for instance an isometric embedding. If
-`topologicalTrdeg K L` is finite, it is at most `topologicalTrdeg K M`. -/
-theorem topologicalTrdeg_le_of_isInducing_of_lt_top {M : Type*} [NormedField M]
-    [IsUltrametricDist M] [IsAlgClosed M] [Algebra K M] (f : L →ₐ[K] M)
-    (hf : Topology.IsInducing f) (h : topologicalTrdeg K L < ⊤) :
-    topologicalTrdeg K L ≤ topologicalTrdeg K M := by
+omit [IsUltrametricDist L] in
+/-- A finite generating degree bounds the modified degree from below. Each admissible
+extension induces an ultrametric on the source. -/
+theorem topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top (h : topologicalTrdeg K L < ⊤) :
+    topologicalTrdeg K L ≤ modifiedTopologicalTrdeg K L := by
+  refine le_modifiedTopologicalTrdeg fun E _ _ _ _ _ _ _ ↦ ?_
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra' E
   rw [← topologicalIndependenceDegree_eq_of_lt_top h]
-  exact (topologicalIndependenceDegree_le_of_isInducing f hf).trans
-    topologicalIndependenceDegree_le_topologicalTrdeg
+  exact (topologicalIndependenceDegree_le_of_isInducing (IsScalarTower.toAlgHom K L E)
+    (algebraMap_isometry L E).isUniformInducing.isInducing).trans
+      topologicalIndependenceDegree_le_topologicalTrdeg
+
+/-- The modified and ordinary topological transcendence degrees coincide when the
+ordinary degree is finite. -/
+theorem modifiedTopologicalTrdeg_eq_of_lt_top (h : topologicalTrdeg K L < ⊤) :
+    modifiedTopologicalTrdeg K L = topologicalTrdeg K L :=
+  le_antisymm modifiedTopologicalTrdeg_le_topologicalTrdeg
+    (topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top h)
+
+omit [IsUltrametricDist L] in
+/-- Embedding an algebraically closed extension of finite generating degree into
+an ultrametric field cannot decrease its generating degree. -/
+theorem _root_.AlgHom.topologicalTrdeg_le_of_isInducing_of_lt_top {M : Type*} [NormedField M]
+    [IsUltrametricDist M] [Algebra K M] (f : L →ₐ[K] M) (hf : Topology.IsInducing f)
+    (h : topologicalTrdeg K L < ⊤) : topologicalTrdeg K L ≤ topologicalTrdeg K M := by
+  exact (topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top h).trans
+    (modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom f hf)
 
 end TauCeti

@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.IntegrationByParts
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.OfWeakDeriv
@@ -176,14 +175,9 @@ bound has to hold only frequently along the filter, for example along a subseque
 theorem exists_inclusion_eq_and_norm_le_of_tendsto_toWeakSpace (h : l ≤ k)
     {y : ι → sobolevSpace Λ k} {x : sobolevSpace Λ l} (hy : ∃ᶠ m in f, ‖y m‖ ≤ M)
     (hx : Tendsto (fun m ↦ toWeakSpace ℝ _ (inclusion h (y m))) f (𝓝 (toWeakSpace ℝ _ x))) :
-    ∃ z : sobolevSpace Λ k, inclusion h z = x ∧ ‖z‖ ≤ M := by
-  have hcl := (inclusion (Λ := Λ) h).isClosed_image_closedBall
-    surjective_inclusionInDoubleDual_of_uniformConvexSpace 0 M
-  have hw := ((convex_closedBall (0 : sobolevSpace Λ k) M).is_linear_image
-    (inclusion h).isBoundedLinearMap.toIsLinearMap).isClosed_toWeakSpace_image ℝ hcl
-  obtain ⟨_, ⟨z, hz, rfl⟩, hzx⟩ := hw.mem_of_frequently_of_tendsto
-    (hy.mono fun m hm ↦ mem_image_of_mem _ (mem_image_of_mem _ (mem_closedBall_zero_iff.2 hm))) hx
-  exact ⟨z, (toWeakSpace ℝ _).injective hzx, mem_closedBall_zero_iff.1 hz⟩
+    ∃ z : sobolevSpace Λ k, inclusion h z = x ∧ ‖z‖ ≤ M :=
+  (inclusion h).exists_apply_eq_and_norm_le_of_tendsto_toWeakSpace
+    surjective_inclusionInDoubleDual_of_uniformConvexSpace hy tendsto_const_nhds hx
 
 /-- **Lower semicontinuity of the norm of `Hᵏ_Λ`**, for convergence in `Hˡ_Λ`, `l ≤ k`: a limit in
 `Hˡ_Λ`, for example in `L²_Λ`, of functions of norm at most `M` in `Hᵏ_Λ` is in `Hᵏ_Λ`, with norm at
@@ -192,8 +186,8 @@ theorem exists_inclusion_eq_and_norm_le_of_tendsto (h : l ≤ k) {y : ι → sob
     {x : sobolevSpace Λ l} (hy : ∃ᶠ m in f, ‖y m‖ ≤ M)
     (hx : Tendsto (fun m ↦ inclusion h (y m)) f (𝓝 x)) :
     ∃ z : sobolevSpace Λ k, inclusion h z = x ∧ ‖z‖ ≤ M :=
-  exists_inclusion_eq_and_norm_le_of_tendsto_toWeakSpace h hy
-    (((toWeakSpaceCLM ℝ (sobolevSpace Λ l)).continuous.tendsto x).comp hx)
+  (inclusion h).exists_apply_eq_and_norm_le_of_tendsto
+    surjective_inclusionInDoubleDual_of_uniformConvexSpace hy tendsto_const_nhds hx
 
 /-- **Convergence in the intermediate orders**: if functions bounded in `Hᵏ_Λ` converge in `L²_Λ` to
 an element of `Hᵏ_Λ`, then they converge in `Hʲ_Λ` for every `j < k`. By

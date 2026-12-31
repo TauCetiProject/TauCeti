@@ -12,7 +12,7 @@ public import TauCeti.Order.Interval.Set.RealGrid
 import Mathlib.Data.NNRat.Encodable
 
 /-!
-# Measurability of extended distances and uniform real grids
+# Measurability of extended distances, translations and uniform real grids
 
 ## Extended distance on `ℝ≥0∞`
 
@@ -25,6 +25,11 @@ distribution of an extended-valued random variable.
 A function into `ℝ≥0∞` is measurable once its strict superlevel sets at nonnegative rational
 levels are (`ENNReal.measurable_of_measurableSet_nnratCast_lt`). This reads an extended time,
 such as the first time two labels are separated, from countably many observations.
+
+## Translations of the half-line
+
+Translation by a fixed `s : ℝ≥0` is a measurable embedding of `ℝ≥0` into itself
+(`NNReal.measurableEmbedding_const_add`).
 
 ## Uniform real grids
 
@@ -73,6 +78,10 @@ theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : Measu
     exact ⟨q, hxq, hq⟩
   rw [h]
   exact .iUnion fun q => .iUnion fun _ => hf q
+
+/-- Translation by `s` is a measurable embedding of the half-line `ℝ≥0`. -/
+theorem NNReal.measurableEmbedding_const_add (s : ℝ≥0) : MeasurableEmbedding (s + ·) :=
+  (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
 
 namespace Real
 

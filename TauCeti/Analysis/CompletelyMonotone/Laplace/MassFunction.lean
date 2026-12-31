@@ -19,7 +19,8 @@ import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 The mass function of a measure on `ℝ≥0` is its mass below a real threshold, extended by zero
 to negative thresholds. For locally finite measures it is nonnegative, nondecreasing and
 measurable, and it is continuous exactly at the points the measure does not charge. Scaling and
-dilating the measure rescale the values and the argument of its mass function. Integrability of
+dilating the measure rescale the values and the argument of its mass function, and the half-line
+masses of a restricted and rescaled measure are differences of its values. Integrability of
 a single exponential kernel implies local finiteness; the measure need not have finite total mass.
 
 The main result transfers the Laplace transform from the measure to its mass function:
@@ -107,6 +108,26 @@ theorem massFunction_map_const_mul (μ : Measure ℝ≥0) {c : ℝ≥0} (hc : c 
   ext p
   simp only [mem_preimage, mem_ofPred_eq, NNReal.coe_mul]
   rw [le_div_iff₀' (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hc))]
+
+/-- The mass which a measure `μ` on `ℝ≥0`, restricted to `[0, t s]` and rescaled by `p ↦ p / t`,
+gives to `(x, ∞)`, in terms of the mass function of `μ`. -/
+theorem measureReal_map_div_restrict_Ioi {μ : Measure ℝ≥0} {t s : ℝ} (ht : 0 < t)
+    (hfin : μ {p : ℝ≥0 | (p : ℝ) ≤ t * s} ≠ ∞) (x : ℝ) :
+    ((μ.restrict {p : ℝ≥0 | (p : ℝ) ≤ t * s}).map fun p : ℝ≥0 ↦ (p : ℝ) / t).real (Ioi x) =
+      massFunction μ (t * s) - massFunction μ (t * min x s) := by
+  have hmeas (y : ℝ) : MeasurableSet {p : ℝ≥0 | (p : ℝ) ≤ y} :=
+    measurableSet_le measurable_coe_nnreal_real measurable_const
+  have hsub : {p : ℝ≥0 | (p : ℝ) ≤ t * min x s} ⊆ {p : ℝ≥0 | (p : ℝ) ≤ t * s} := fun p hp ↦
+    le_trans hp (mul_le_mul_of_nonneg_left (min_le_right x s) ht.le)
+  rw [map_measureReal_apply (by fun_prop) measurableSet_Ioi,
+    measureReal_restrict_apply ((by fun_prop : Measurable fun p : ℝ≥0 ↦ (p : ℝ) / t)
+      measurableSet_Ioi), massFunction_def, massFunction_def,
+    ← measureReal_sdiff hsub (hmeas _) hfin]
+  congr 1
+  ext p
+  simp only [mem_inter_iff, mem_preimage, mem_Ioi, mem_ofPred_eq, Set.mem_sdiff, lt_div_iff₀' ht,
+    mul_min_of_nonneg _ _ ht.le, le_min_iff, not_and, not_le]
+  grind
 
 /-- If the mass function takes nonzero values at arbitrarily large thresholds, the measure is
 locally finite: the mass function vanishes above any threshold of infinite mass. -/
