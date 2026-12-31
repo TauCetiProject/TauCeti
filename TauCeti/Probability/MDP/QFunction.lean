@@ -36,6 +36,7 @@ measurable singletons. The last four also need finitely many actions.
 
 * `MDP.norm_maxQ_le`, `MDP.lipschitzWith_maxQ`: `maxQ` does not increase the sup norm and is
   `1`-Lipschitz.
+* `MDP.norm_maxQ_of_nonneg`: `maxQ` preserves the sup norm of a nonnegative Q-function.
 * `MDP.maxQ_qBellman`: `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`.
 * `MDP.contractingWith_qBellman`: for a countable state space with measurable singletons and
   `γ < 1`, the Q-Bellman operator is a `γ`-contraction of `BoundedFn (S × A)`.
@@ -127,6 +128,12 @@ theorem norm_maxQ_le (q : BoundedFn (S × A)) : ‖maxQ q‖ ≤ ‖q‖ :=
   lp.norm_le_of_forall_le (norm_nonneg q) fun s ↦ by
     rw [Real.norm_eq_abs, maxQ_apply]
     exact abs_iSup_apply_le q s
+
+/-- The supremum over the actions of a nonnegative Q-function has the same sup norm. -/
+theorem norm_maxQ_of_nonneg {q : BoundedFn (S × A)} (hq : ∀ sa, 0 ≤ q sa) : ‖maxQ q‖ = ‖q‖ := by
+  refine (norm_maxQ_le q).antisymm (lp.norm_le_of_forall_le (norm_nonneg _) fun ⟨s, a⟩ ↦ ?_)
+  rw [Real.norm_of_nonneg (hq _)]
+  exact (le_maxQ q s a).trans ((le_abs_self _).trans (lp.infty_abs_apply_le_norm _ s))
 
 /-- The supremum over the actions preserves pointwise inequalities. -/
 theorem maxQ_mono {q q' : BoundedFn (S × A)} (h : ∀ sa, q sa ≤ q' sa) (s : S) :
@@ -259,6 +266,11 @@ theorem qBellman_eq_self_iff (hγ : γ < 1) {q : BoundedFn (S × A)} :
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.qBellman_optimalQ hγ⟩
   rw [M.optimalQ_eq_fixedPoint hγ]
   exact ContractingWith.fixedPoint_unique _ h
+
+/-- At discount `0` the optimal Q-function is the immediate reward. -/
+@[simp]
+theorem optimalQ_zero_apply (s : S) (a : A) : M.optimalQ 0 (s, a) = M.reward s a := by
+  rw [← M.qBellman_optimalQ zero_lt_one, qBellman_zero_apply]
 
 /-- For `γ < 1` the optimal Q-function is bounded by `rewardBound / (1 - γ)`. -/
 theorem norm_optimalQ_le [Nonempty S] (hγ : γ < 1) :

@@ -43,6 +43,9 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
+* `MDP.value_eq_smul_one`, `MDP.optimalValue_eq_smul_one`: for `γ < 1`, a policy with the constant
+  mean reward `c` has the value `c / (1 - γ)`, and if the largest reward is `c` in every state then
+  so is the optimal value, whatever the transitions.
 * `MDP.le_optimalValue_of_le_bellman`, `MDP.optimalValue_le_of_bellman_le`: for `γ < 1` a
   bounded function `v` with `v ≤ T v` for the optimality operator `T` is at most the optimal
   value, and one with `T v ≤ v` is at least the optimal value.
@@ -75,6 +78,13 @@ open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti.MDP
+
+/-- The constant `c / (1 - γ)` solves the one-step equation `v = c + γ v`. -/
+private theorem add_mul_div_one_sub {γ : ℝ≥0} (hγ : γ < 1) (c : ℝ) :
+    c + γ * (c / (1 - γ)) = c / (1 - γ) := by
+  have hγ' : (1 : ℝ) - γ ≠ 0 := (sub_pos.2 (NNReal.coe_lt_one.2 hγ)).ne'
+  field_simp
+  ring
 
 section Optimality
 
@@ -252,6 +262,16 @@ theorem bellman_eq_self_iff (hγ : γ < 1) {v : BoundedFn S} :
   rw [M.optimalValue_eq_fixedPoint hγ]
   exact ContractingWith.fixedPoint_unique _ h
 
+/-- For `γ < 1`, if the largest reward is the same constant `c` in every state, then the optimal
+value is the constant `c / (1 - γ)`, whatever the transitions. -/
+theorem optimalValue_eq_smul_one (hγ : γ < 1) {c : ℝ} (hc : ∀ s, ⨆ a, M.reward s a = c) :
+    M.optimalValue γ = (c / (1 - γ) : ℝ) • 1 := by
+  refine ((M.bellman_eq_self_iff hγ).1 (lp.ext (funext fun s ↦ ?_))).symm
+  have h := M.bellman_add_smul_one γ 0 (c / (1 - γ))
+  rw [zero_add] at h
+  rw [h, lp.infty_coeFn_add_smul_one]
+  simpa [bellman_apply, hc] using add_mul_div_one_sub hγ c
+
 /-- For `γ < 1` the optimal value is bounded by `rewardBound / (1 - γ)`. -/
 theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
     ‖M.optimalValue γ‖ ≤ M.rewardBound / (1 - γ) :=
@@ -388,6 +408,18 @@ theorem bellmanEval_eq_self_iff (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.bellmanEval_value hγ π⟩
   rw [M.value_eq_fixedPoint hγ π]
   exact ContractingWith.fixedPoint_unique _ h
+
+omit [Nonempty A] in
+/-- For `γ < 1`, a policy whose mean reward is the same constant `c` in every state has the constant
+value `c / (1 - γ)`, whatever the transitions. -/
+theorem value_eq_smul_one (hγ : γ < 1) {π : S → PMF A} {c : ℝ}
+    (hc : ∀ s, ∑ a, (π s a).toReal * M.reward s a = c) :
+    M.value γ π = (c / (1 - γ) : ℝ) • 1 := by
+  refine ((M.bellmanEval_eq_self_iff hγ π).1 (lp.ext (funext fun s ↦ ?_))).symm
+  have h := M.bellmanEval_add_smul_one γ π 0 (c / (1 - γ))
+  rw [zero_add] at h
+  rw [h, lp.infty_coeFn_add_smul_one]
+  simpa [hc] using add_mul_div_one_sub hγ c
 
 omit [Nonempty A] in
 /-- For `γ < 1` the value of every policy is bounded by `rewardBound / (1 - γ)`. -/

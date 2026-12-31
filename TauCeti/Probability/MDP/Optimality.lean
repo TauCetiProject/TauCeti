@@ -29,6 +29,9 @@ policy exists.
 * `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue`,
   `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_value`: a deterministic policy is optimal if and
   only if it is greedy for `V⋆`, and if and only if it is greedy for its own value.
+* `MDP.value_ofDet_eq_optimalValue_iff_of_iSup_reward_eq`,
+  `MDP.value_zero_ofDet_eq_optimalValue_iff`: if the largest reward is the same in every state, or
+  if `γ = 0`, a deterministic policy is optimal if and only if it maximizes the immediate reward.
 
 ## References
 
@@ -84,5 +87,21 @@ theorem value_ofDet_eq_optimalValue_iff_isGreedy_value (hγ : γ < 1) (π : S �
   · have h' := (M.bellmanEval_ofDet_eq_bellman_iff γ π _).2 h
     rw [M.bellmanEval_value hγ] at h'
     exact (M.bellman_eq_self_iff hγ).1 h'.symm
+
+/-- For `γ < 1`, if the largest reward is the same constant `c` in every state, then a deterministic
+stationary policy is optimal if and only if each of its actions maximizes the immediate reward. -/
+theorem value_ofDet_eq_optimalValue_iff_of_iSup_reward_eq (hγ : γ < 1) {c : ℝ}
+    (hc : ∀ s, ⨆ a, M.reward s a = c) (π : S → A) :
+    M.value γ (ofDet π) = M.optimalValue γ ↔ ∀ s a, M.reward s a ≤ M.reward s (π s) := by
+  rw [value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue _ hγ, isGreedy_iff,
+    M.optimalValue_eq_smul_one hγ hc]
+  simp only [FunLike.coe_smul, FunLike.coe_one, expect_smul, expect_one, add_le_add_iff_right]
+
+/-- At discount `0`, a deterministic stationary policy is optimal if and only if each of its actions
+maximizes the immediate reward. -/
+theorem value_zero_ofDet_eq_optimalValue_iff (π : S → A) :
+    M.value 0 (ofDet π) = M.optimalValue 0 ↔ ∀ s a, M.reward s a ≤ M.reward s (π s) := by
+  rw [value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue _ zero_lt_one, isGreedy_iff]
+  simp only [NNReal.coe_zero, zero_mul, add_zero]
 
 end TauCeti.MDP
