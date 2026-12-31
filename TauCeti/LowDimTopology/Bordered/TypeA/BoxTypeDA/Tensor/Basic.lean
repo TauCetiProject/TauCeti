@@ -122,6 +122,12 @@ theorem mem_typeABoxTensor_iff {ψ : Y → M} :
     ψ ∈ P.typeABoxTensor Mm ↔ ∀ y, Mm.act 1 (fun _ => ιB (P.idem y)) (ψ y) = ψ y :=
   Iff.rfl
 
+/-- The row vectors of the box tensor product of `M` with the type `D` structure underlying `P` are
+those of `M ⊠_I P`. -/
+theorem toTypeD_typeABoxTensor : P.toTypeD.typeABoxTensor Mm = P.typeABoxTensor Mm := by
+  ext ψ
+  rw [mem_typeABoxTensor_iff, TypeDStructure.mem_typeABoxTensor_iff, toTypeD_idem]
+
 variable [DecidableEq Y] {P Mm}
 
 /-- **The operations of `M ⊠ P` preserve `M ⊠_I P`** when `M` is strictly unital and its
@@ -169,6 +175,20 @@ theorem coe_typeABoxTensorModule_act_apply [CharP R 2] (hMm : Mm.IsStrictlyUnita
     (n : ℕ) (a : Fin n → A) (ψ : P.typeABoxTensor Mm) :
     ((P.typeABoxTensorModule hMm hι h).act n a ψ : Y → M) = P.typeABoxAct Mm n a ψ := by
   rw [typeABoxTensorModule, UngradedAInfinityRightModule.coe_restrict_act_apply,
+    typeABoxModule_act]
+
+variable (P) in
+/-- For a differential module `M`, the operations of `M ⊠_I P` are those of
+`TauCeti.TypeDAStructure.boxModule`: `m₁ ψ = dM ψ + ψ ⬝ δ₀` and `m_{n+1}(ψ, a) = ψ ⬝ δₙ(a)`. No
+boundedness of `P` is needed, as a differential module has no operations beyond `m₂`. -/
+theorem coe_typeABoxTensorModule_toUngradedAInfinityRightModule_act_apply [CharP R 2]
+    [Module Bᵐᵒᵖ M] [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
+    (hM : IsUngradedDGRightModule dB dM) (hι : ∀ s, dB (ιB s) = 0) (n : ℕ) (a : Fin n → A)
+    (ψ : P.typeABoxTensor hM.toUngradedAInfinityRightModule) :
+    ((P.typeABoxTensorModule (hM.isStrictlyUnital_toUngradedAInfinityRightModule ιB) hι
+        (.inr ⟨2, fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le⟩)).act n a ψ :
+        Y → M) = (P.boxModule hM).act n a ψ := by
+  rw [coe_typeABoxTensorModule_act_apply, ← typeABoxModule_toUngradedAInfinityRightModule,
     typeABoxModule_act]
 
 /-- The operations of `M ⊠_I P` vanish from some arity on when those of `M` and `P` do, so that

@@ -41,8 +41,9 @@ disjunction of the two conditions, and the disjunctions pass to mapping cones, s
   operations are block triangular (`TauCeti.TypeDAStructure.typeABoxAct_cone_apply`), and since
   `C ⊠ P` is an `A∞` module, its off-diagonal components form a morphism
   (`TauCeti.UngradedAInfinityRightModuleHom.ofCone`).
-* **Functoriality.** The identity induces the identity
-  (`TauCeti.TypeDAStructure.typeABoxHom_id`), sums induce sums
+* **Functoriality.** Strict morphisms induce strict morphisms
+  (`TauCeti.TypeDAStructure.typeABoxMapOfHom_apply_of_map_add_one_eq_zero`), the identity induces
+  the identity (`TauCeti.TypeDAStructure.typeABoxHom_id`), sums induce sums
   (`TauCeti.TypeDAStructure.typeABoxHom_add`), and composites induce composites
   (`TauCeti.TypeDAStructure.typeABoxHom_comp`). For composites, the operations of `M ⊠ P` with
   inputs `a₁, …, aₙ` are the component at `n` of a differential twisted by the block matrix of
@@ -304,31 +305,42 @@ theorem typeABoxHom_map [CharP R 2] (f : UngradedAInfinityRightModuleHom Mm Mm')
 
 /-! ### Functoriality -/
 
+/-- **Strict morphisms induce strict morphisms.** If the components of `f` with algebra inputs
+vanish, so do those of `f ⊠ P`, and its first component applies the first component of `f` to the
+entries of a row vector. -/
+theorem typeABoxMapOfHom_apply_of_map_add_one_eq_zero {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : ∀ n, f.map (n + 1) = 0) (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hM' : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm'.act k = 0) (n : ℕ) (a : Fin n → A)
+    (ψ : Y → M) (y : Y) :
+    P.typeABoxMapOfHom f n a ψ y = if n = 0 then f.map 0 Fin.elim0 (ψ y) else 0 := by
+  -- Only the cut of no inputs into no block contributes, since the components of `f` with inputs
+  -- vanish; this cut exists only for `n = 0`, where it applies the first component to `ψ`.
+  have hf' : ∃ K, ∀ k, K ≤ k → f.map k = 0 := ⟨1, fun k hk => by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    exact hf k⟩
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxMapOfHom_apply _
+    (isLeftBounded_or_exists_cone_act_eq_zero hM hM' (.inr hf')) n
+  rw [hK (K + 1) K.le_succ, sum_range_succ', sum_eq_zero fun k _ => by simp [hf], zero_add]
+  -- The cut into no block: `x` is constant, so it goes from `0` to `n` only when `n = 0`.
+  split_ifs with hn
+  · subst hn
+    have hw : ∑ w : Fin 1 → Y, (if w (Fin.last 0) = y then f.map 0 Fin.elim0 (ψ (w 0)) else 0) =
+        f.map 0 Fin.elim0 (ψ y) := by
+      rw [← (Equiv.funUnique (Fin 1) Y).symm.sum_comp]
+      simp
+    simpa [Subsingleton.elim (fun _ : Fin 0 => _) (Fin.elim0 : Fin 0 → B)] using hw
+  · refine sum_eq_zero fun x _ => ite_eq_right_iff.mpr fun hx => ?_
+    exact absurd (congrArg Fin.val (hx.2.symm.trans hx.1)) (by simpa using hn)
+
 /-- **The identity induces the identity.** The components of `id ⊠ P` are those of the identity
 of `M ⊠ P`. -/
 theorem typeABoxMapOfHom_id [CharP R 2]
     (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
     P.typeABoxMapOfHom (UngradedAInfinityRightModuleHom.id Mm) n =
       (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm hM)).map n := by
-  -- Only the cut of no inputs into no block contributes, since the components of the identity
-  -- with inputs vanish; this cut exists only for `n = 0`, where it gives `ψ`.
-  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxMapOfHom_apply _
-    (isLeftBounded_or_exists_cone_act_eq_zero hM hM (.inr exists_forall_ge_id_map_eq_zero)) n
   refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => funext fun y => ?_
-  rw [hK (K + 1) K.le_succ, sum_range_succ', sum_eq_zero fun k _ => ?_, zero_add]
-  · -- The cut into no block: `x` is constant, so it goes from `0` to `n` only when `n = 0`.
-    have hw : ∑ w : Fin 1 → Y, (if w (Fin.last 0) = y then ψ (w 0) else 0) = ψ y := by
-      rw [← (Equiv.funUnique (Fin 1) Y).symm.sum_comp]
-      simp
-    cases n with
-    | zero => simpa using hw
-    | succ n =>
-      rw [id_map_add_one, _root_.zero_apply, LinearMap.zero_apply, Pi.zero_apply]
-      refine sum_eq_zero fun x _ => ite_eq_right_iff.mpr fun hx => ?_
-      have h0 : Fin.last (n + 1) = 0 := hx.2.symm.trans hx.1
-      exact absurd (congrArg Fin.val h0) (by simp)
-  · -- The components of the identity with inputs vanish.
-    simp
+  rw [P.typeABoxMapOfHom_apply_of_map_add_one_eq_zero id_map_add_one hM hM]
+  cases n <;> simp
 
 /-- **The identity morphism induces the identity morphism** of `M ⊠ P`. -/
 @[simp]
