@@ -74,8 +74,8 @@ theorem pow_mod_pow_le_pow_mul_mod_pow {p r u i : ℕ} (hpu : ¬ p ∣ u) :
 
 /-- For `¬ p ∣ u` and `p ^ r * u ≤ n`,
 `(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`. This comparison of
-binomial coefficients is used for inequalities between coefficient valuations of Eisenstein
-polynomials such as Greve–Pauli, Lemma 4.1 (c). -/
+binomial coefficients is used for inequalities between coefficient valuations of ramification
+polynomials attached to Eisenstein polynomials, such as Greve–Pauli, Lemma 4.1 (c). -/
 theorem factorization_choose_pow_le_choose_pow_mul {p r u n : ℕ} (hpu : ¬ p ∣ u)
     (hle : p ^ r * u ≤ n) :
     (n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p := by
