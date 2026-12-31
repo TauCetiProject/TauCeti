@@ -43,7 +43,7 @@ These are the cases of an étale morphism in
 
 public section
 
-open CategoryTheory Order Topology TauCeti TauCeti.AlgebraicGeometry
+open CategoryTheory TauCeti TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -63,8 +63,8 @@ theorem isLocallyConstant_fiberDimAt (f : X ⟶ Y) [Smooth f] : IsLocallyConstan
   refine IsLocallyConstant.iff_exists_open _ |>.mpr fun x ↦ ?_
   obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
   exact ⟨V, V.isOpen, hx, fun y hy ↦
-    (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hy).trans
-      (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx).symm⟩
+    (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hy).trans
+      (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx).symm⟩
 
 /-- If `f` is smooth of relative dimension `n` and surjective onto a locally Noetherian scheme `Y`,
 then `dim X = dim Y + n`. -/
@@ -79,7 +79,7 @@ theorem topologicalKrullDim_eq_add_of_smoothOfRelativeDimension (n : ℕ) [IsLoc
 theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X ⟶ Y) [Smooth f]
     (x : X) : topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) + f.fiberDimAt x := by
   obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx]
+  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx]
   exact f.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension hx
 
 /-- **Local fibre dimension of a composite.** For `f` smooth and `g` locally of finite type, the
@@ -87,7 +87,7 @@ local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g`
 theorem fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Smooth f] [LocallyOfFiniteType g] (x : X) :
     (f ≫ g).fiberDimAt x = f.fiberDimAt x + g.fiberDimAt (f x) := by
   obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx, add_comm]
+  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (d := n) (V := V) hx, add_comm]
   exact f.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension g hx
 
 end AlgebraicGeometry.Scheme.Hom
