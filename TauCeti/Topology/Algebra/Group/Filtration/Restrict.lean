@@ -136,6 +136,7 @@ theorem restrict_top (w : ℝ) : F.restrict ⊤ w = (F w).subgroupOf ⊤ := by
 
 /-- The restriction of a filtration to the whole group is the filtration itself: the
 identification `⊤ ≃ₜ* G` is filtered on every set of indices. -/
+@[simp]
 theorem isFiltered_restrict_top {S : Set ℝ} :
     IsFiltered (F.restrict ⊤) F S Subgroup.topContinuousMulEquiv :=
   isFiltered_iff.mpr fun u _ x ↦ by
