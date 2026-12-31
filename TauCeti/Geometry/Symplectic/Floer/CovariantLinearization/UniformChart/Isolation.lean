@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Conformal.Height
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Basic
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Analysis.Sobolev.Conformal.Vanishing
-import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
 /-!
 # Nondegenerate solutions of the Floer equation are isolated

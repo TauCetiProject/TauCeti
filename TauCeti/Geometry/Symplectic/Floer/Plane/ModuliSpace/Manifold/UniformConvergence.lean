@@ -11,6 +11,7 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Uniform
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
+import TauCeti.MeasureTheory.Integral.Bochner.Remainder
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
@@ -133,12 +134,9 @@ private theorem exists_eventually_setLIntegral_end_lt {δ : ℝ} (hδ : 0 < δ) 
   have hdisj : Disjoint (equivRealProdCLM.symm ⁻¹' ball (0 : ℂ) n)
       {z : ℝ × ℝ | (n : ℝ) < ‖equivRealProdCLM.symm z‖} :=
     Set.disjoint_left.2 fun z hz hzB ↦ lt_asymm hzB (mem_ball_zero_iff.1 hz)
-  have hint := (hu k).integrable
-  have hle := setIntegral_le_integral (s := equivRealProdCLM.symm ⁻¹' ball (0 : ℂ) n ∪
-    {z : ℝ × ℝ | (n : ℝ) < ‖equivRealProdCLM.symm z‖}) hint (ae_of_all _ hρ)
-  rw [setIntegral_union hdisj hB.measurableSet hint.integrableOn hint.integrableOn] at hle
-  rw [← ofReal_integral_eq_lintegral_ofReal hint.integrableOn (ae_of_all _ hρ)]
-  exact (ENNReal.ofReal_lt_ofReal_iff hδ).2 (by linarith)
+  exact (hu k).integrable.integrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add (s := univ)
+    (ae_of_all _ hρ) (subset_univ _) (subset_univ _) hB.measurableSet hdisj
+    (by rw [setIntegral_univ]; linarith)
 
 variable (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
   IsNondegenerateFixedPt I

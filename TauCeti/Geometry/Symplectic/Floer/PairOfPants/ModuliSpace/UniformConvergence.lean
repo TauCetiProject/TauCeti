@@ -10,6 +10,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.TotalEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
+import TauCeti.MeasureTheory.Integral.Bochner.Remainder
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -143,17 +144,9 @@ private theorem exists_eventually_setLIntegral_end_lt (q : Puncture) {δ : ℝ} 
     (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
   have hdisj : Disjoint (interior (D n)) B := Set.disjoint_left.2 fun z hz hzB ↦
     hzB.2.not_ge ((mem_preimage_truncation_iff.1 (interior_subset hz)).2 q)
-  have hint := (hu k).integrableOn
-  have hBi : IntegrableOn (ρ (u k)) B := hint.mono_set inter_subset_left
-  have hDi := hint.mono_set (interior_subset.trans (hDS n))
-  have hle : (∫ z in interior (D n), ρ (u k) z) + ∫ z in B, ρ (u k) z ≤
-      ∫ z in thricePuncturedSphereReal, ρ (u k) z := by
-    rw [← setIntegral_union hdisj hBm hDi hBi]
-    exact setIntegral_mono_set hint (ae_restrict_of_forall_mem hS.measurableSet (hρ k))
-      (union_subset (interior_subset.trans (hDS n)) inter_subset_left).eventuallySubset
-  rw [← ofReal_integral_eq_lintegral_ofReal hBi
-    (ae_restrict_of_forall_mem hBm fun z hz ↦ hρ k z hz.1)]
-  exact (ENNReal.ofReal_lt_ofReal_iff hδ).2 (by linarith)
+  exact (hu k).integrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add
+    (ae_restrict_of_forall_mem hS.measurableSet (hρ k)) (interior_subset.trans (hDS n))
+    inter_subset_left hBm hdisj (by linarith)
 
 variable (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
   IsNondegenerateFixedPt I
