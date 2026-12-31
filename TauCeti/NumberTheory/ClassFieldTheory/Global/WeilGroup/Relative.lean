@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupExtension.FactorSet
@@ -50,6 +51,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `exists_mem_normOne_forall_conj_inl_eq`: conjugation by an idele class is conjugation by one of
   norm one.
 * `nonempty_splitting_relativeGlobalWeilExtension_iff`: it splits only for `L = K`.
+* `eq_bot_of_disjoint_range_inl_relativeGlobalWeilExtension`: every nontrivial subgroup of
+  `W_{L/K}` meets `C_L` nontrivially.
 * `isOpenEmbedding_inl_relativeGlobalWeilExtension`: `C_L` is an open subgroup of `W_{L/K}`, with
   the topology of the idele class group.
 * `isOpenQuotientMap_rightHom_relativeGlobalWeilExtension`: the projection `W_{L/K} → Gal(L/K)` is
@@ -209,5 +212,27 @@ theorem nonempty_splitting_relativeGlobalWeilExtension_iff :
   rw [← addOrderOf_ideleClassFundamentalClass, AddMonoid.addOrderOf_eq_one_iff,
     ← cohomologyClass_relativeGlobalWeilFactorSet]
   exact FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero
+
+variable {K L} in
+/-- **Every nontrivial subgroup of `W_{L/K}` meets `C_L` nontrivially.** In other words, the
+relative Weil extension splits over no nontrivial subgroup of `Gal(L/K)`: the fundamental class
+would be killed by the index of this subgroup, but its order is `[L:K]`. -/
+theorem eq_bot_of_disjoint_range_inl_relativeGlobalWeilExtension
+    {H : Subgroup (RelativeGlobalWeilGroup K L)}
+    (h : Disjoint H (relativeGlobalWeilExtension K L).inl.range) : H = ⊥ := by
+  let S := relativeGlobalWeilExtension K L
+  have hS := inducesAction_relativeGlobalWeilExtension K L
+  have hd : (H.map S.rightHom).index • ideleClassFundamentalClass K L = 0 :=
+    (congrArg _ (cohomologyClass_factorSet_relativeGlobalWeilExtension K L _
+      (normalizeSection_one S.surjInvRightHom))).symm.trans
+      (hS.index_map_nsmul_cohomologyClass_eq_zero (M := IdeleClassGroup (𝓞 L) L) _ _ h)
+  rw [← addOrderOf_dvd_iff_nsmul_eq_zero,
+    addOrderOf_ideleClassFundamentalClass, ← IsGalois.card_aut_eq_finrank,
+    ← (H.map S.rightHom).card_mul_index] at hd
+  have hR : H.map S.rightHom = ⊥ := Subgroup.card_eq_one.1 <| Nat.dvd_one.1 <|
+    Nat.dvd_of_mul_dvd_mul_right
+      (Nat.pos_of_ne_zero (H.map S.rightHom).index_ne_zero_of_finite) (by rwa [one_mul])
+  rw [Subgroup.map_eq_bot_iff, ← S.range_inl_eq_ker_rightHom] at hR
+  exact h.eq_bot_of_le hR
 
 end TauCeti.ClassFieldTheory
