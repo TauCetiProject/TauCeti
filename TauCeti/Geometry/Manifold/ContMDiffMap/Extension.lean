@@ -22,7 +22,9 @@ closure lies in the prescribed one.
 
 The pointwise form needs only one bump function: a function that is smooth on a
 neighbourhood of a point has the germ there of a globally smooth map
-(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption.
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption; in particular
+this holds for the pullback of a smooth map along a map smooth near the point
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq_comp`).
 A smooth map on an open subset, extended arbitrarily outside it, stays smooth on that subset
 (`ContMDiffMap.contMDiffOn_extend`), and therefore agrees near any point of the open subset with
 the restriction of a global smooth map
@@ -179,6 +181,15 @@ theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq {U : Set M} {g : M → F} {
       mem_interior_iff_mem_nhds.mp <| hβ <| tsupport_smul_subset_left _ _ hy
   · filter_upwards [β.eventuallyEq_one] with y hy
     simp [hy]
+
+/-- The pullback `f ∘ φ` of a globally `C^n` vector-valued map `f` along a map `φ` that is `C^n` on
+a neighbourhood of a point agrees near that point with a globally `C^n` map. -/
+theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq_comp {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {U : Set M} {φ : M → N} {x : M} (hφ : ContMDiffOn I J n φ U)
+    (hU : U ∈ 𝓝 x) (f : C^n⟮J, N; 𝓘(ℝ, F), F⟯) :
+    ∃ G : C^n⟮I, M; 𝓘(ℝ, F), F⟯, (G : M → F) =ᶠ[𝓝 x] f ∘ φ :=
+  (f.contMDiff.comp_contMDiffOn hφ).exists_contMDiffMap_eventuallyEq hU
 
 /-- **Smooth germ extension from an open submanifold.** A `C^n` vector-valued function on an open
 submanifold `U` agrees near any point `x : U` with the restriction `G ∘ Subtype.val` of a globally
