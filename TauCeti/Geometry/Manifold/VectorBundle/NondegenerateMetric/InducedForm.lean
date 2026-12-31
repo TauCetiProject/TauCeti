@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
-import TauCeti.Geometry.Manifold.Distribution.ConstantRank
-import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 
 /-!
 # The form induced by a nondegenerate metric along a map
@@ -16,8 +13,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 Let `g` be a nondegenerate metric of any signature on `M` and let `F : S → M` be a map from a
 manifold `S`. The induced form `F^* g` on `T_y S` is `(v, w) ↦ g(dF v, dF w)`. It is symmetric. For
 an indefinite metric it may be degenerate even where `dF` is injective, for instance along a null
-hypersurface, so it is a bilinear form at each point and not a nondegenerate metric on `S`. Where
-its radical has constant dimension, the radicals form a distribution on `S`.
+hypersurface, so it is a bilinear form at each point and not a nondegenerate metric on `S`.
 
 ## Main definitions
 
@@ -29,15 +25,14 @@ its radical has constant dimension, the radicals form a distribution on `S`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isSymm_inducedForm`: it is symmetric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.mem_ker_inducedForm_iff`: its radical consists of
   the tangent vectors whose image is orthogonal to the tangent image.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isContMDiffDistribution_ker_inducedForm`: radicals
-  of constant dimension form a `C^n` distribution, for a `C^(n+1)` map and a `C^n` metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.injective_mfderiv_of_nondegenerate_inducedForm`:
+  where the induced form is nondegenerate, the differential is injective.
 -/
 
 public section
 
 noncomputable section
 
-open Module
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -72,26 +67,11 @@ theorem mem_ker_inducedForm_iff {v : TangentSpace J y} :
       ∀ w : TangentSpace J y, g (F y) (mfderiv J I F y v) (mfderiv J I F y w) = 0 := by
   simp [LinearMap.ext_iff]
 
-variable {F} in
-/-- **Radicals of constant dimension form a distribution.** Let `F : S → M` be `C^(n+1)` and let the
-metric be of class `C^k` with `n ≤ k`. If the radicals of the induced forms all have dimension `r`,
-then they form a `C^n` distribution of rank `r` on `S`. -/
-theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E'] {n : ℕ∞ω}
-    [IsManifold J (n + 1) S] (hF : ContMDiff J I (n + 1) F) (hn : n ≤ k) {r : ℕ}
-    (hr : ∀ y, finrank ℝ (LinearMap.ker (g.inducedForm J F y)) = r) :
-    letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
-    IsContMDiffDistribution J n r fun y ↦ LinearMap.ker (g.inducedForm J F y) := by
-  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
-  have := TangentBundle.contMDiffVectorBundle (n := n) (I := J) (M := S)
-  -- The induced form as a bundle map from the tangent bundle to its dual.
-  let φ (y : S) : TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ :=
-    (ContinuousLinearMap.precomp ℝ (mfderiv J I F y)).comp ((g (F y)).comp (mfderiv J I F y))
-  have hker (y : S) : (φ y).ker = LinearMap.ker (g.inducedForm J F y) := by
-    ext v
-    rw [mem_ker_inducedForm_iff]
-    simp [φ, ContinuousLinearMap.ext_iff]
-  simpa only [hker] using isContMDiffDistribution_ker (φ := φ)
-    (fun y ↦ Bundle.contMDiffAt_bilinearForm_pullback ((g.contMDiff.of_le hn) (F y)) (hF y))
-    fun y ↦ by rw [hker, hr]
+variable {g F y} in
+/-- Where the induced form is nondegenerate, the differential is injective. -/
+theorem injective_mfderiv_of_nondegenerate_inducedForm (h : (g.inducedForm J F y).Nondegenerate) :
+    Function.Injective (mfderiv J I F y) :=
+  (injective_iff_map_eq_zero _).2 fun v hv ↦ h.1 v fun w ↦ by
+    rw [inducedForm_apply, hv, map_zero, zero_apply]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

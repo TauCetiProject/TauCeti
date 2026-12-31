@@ -27,6 +27,9 @@ bijections `ι × ℕ ≃ ℕ` define Cuntz families (`TauCeti.hilbertSum.isCunt
 
 * `NonUnitalStarAlgHom.IsMultiplierNondegenerate.exists_isCuntzFamily`: Cuntz families in `𝓜(ℂ, B)`.
 * `TauCeti.MinTensorProduct.exists_isCuntzFamily_multiplier`: Cuntz families in `𝓜(A ⊗ K(H))`.
+* `TauCeti.hasCompletePair_multiplier_compactOperatorIdeal`,
+  `TauCeti.MinTensorProduct.hasCompletePair_multiplier`: `𝓜(K(H))` and `𝓜(A ⊗ K(H))` contain a
+  complete pair of isometries.
 
 ## References
 
@@ -62,3 +65,27 @@ theorem TauCeti.MinTensorProduct.exists_isCuntzFamily_multiplier (A : Type*)
     [NonUnitalCStarAlgebra A] (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) :
     ∃ s : ι → 𝓜(ℂ, MinTensorProduct A (compactOperatorIdeal ℂ H)), IsCuntzFamily s :=
   (isMultiplierNondegenerate_includeRightMultiplier A _).exists_isCuntzFamily ι hH
+
+section HasCompletePair
+
+omit [Fintype ι] [Nonempty ι]
+
+namespace TauCeti
+
+/-- For a zero or infinite-dimensional Hilbert space `H`, the multiplier algebra of `K(H)` contains
+a complete pair of isometries. -/
+theorem hasCompletePair_multiplier_compactOperatorIdeal
+    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) :
+    HasCompletePair 𝓜(ℂ, compactOperatorIdeal ℂ H) :=
+  ⟨NonUnitalStarAlgHom.isMultiplierNondegenerate_coeHom.exists_isCuntzFamily (Fin 2) hH⟩
+
+/-- For every C⋆-algebra `A` and every zero or infinite-dimensional Hilbert space `H`, the
+multiplier algebra of `A ⊗min K(H)` contains a complete pair of isometries. -/
+theorem MinTensorProduct.hasCompletePair_multiplier (A : Type*) [NonUnitalCStarAlgebra A]
+    (hH : Subsingleton H ∨ ¬ FiniteDimensional ℂ H) :
+    HasCompletePair 𝓜(ℂ, MinTensorProduct A (compactOperatorIdeal ℂ H)) :=
+  ⟨exists_isCuntzFamily_multiplier (Fin 2) A hH⟩
+
+end TauCeti
+
+end HasCompletePair

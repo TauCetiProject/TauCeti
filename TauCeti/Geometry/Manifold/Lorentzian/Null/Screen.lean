@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Hypersurface
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedMetric
 public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
