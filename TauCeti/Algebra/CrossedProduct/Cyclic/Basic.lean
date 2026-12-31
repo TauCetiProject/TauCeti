@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Pow
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
 /-!

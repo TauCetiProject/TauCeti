@@ -8,13 +8,16 @@ module
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Adjoin.PowerBasis
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.Algebra.Polynomial.XPow.Splits
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
+import TauCeti.FieldTheory.Galois.Cyclic.BaseChange
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 import TauCeti.RingTheory.MilnorK.Divisible
 import TauCeti.RingTheory.MilnorK.Homogeneous
+import TauCeti.RingTheory.MilnorK.Relations
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
@@ -31,6 +34,13 @@ killed by `[E : F]`, that it injects along every extension of degree prime to `[
 extends fixing a list of generators, and that it vanishes when `[E : F] = p` is prime, all
 polynomials over `F` of degree less than `p` split and every unit of `F` is a norm from `E`. No
 assumption is made on the characteristic.
+
+A single class involves only finitely many units, so more is true. Suppose that `[E : F] = p` is
+prime and that all polynomials over `F` of degree less than `p` split, and let `N x = 0`. There is a
+finite set `T` of units of `F` with the following property. If `E' / F'` is an extension of the same
+degree `p` with `F ⊆ F'` and `E ⊆ E'`, if `τ` is an automorphism of `E' / F'` extending `σ`, and if
+the units in `T` are norms from `E'`, then `x` maps into the image of `τ - 1`. The case of a norm
+that is onto is the one of the trivial base change.
 
 The vanishing is proved by inverting the transfer. For `n ≥ 1` the inverse should be
 
@@ -51,6 +61,9 @@ three cases, according to the polynomial `X ^ p - N(u)`.
 
 The composite of the inverse and the transfer is then compared with the quotient map on the symbols
 `{u, a₂, …, aₙ}` with `a₂, …, aₙ` in `F`, which generate `K_nᴹ(E)` by the assumption on polynomials.
+If not all units of `F` are norms, the inverse is only defined on some symbols. This suffices for a
+class `x` with `N x = 0`, because `N x = 0` is a consequence of finitely many relations between
+symbols (`TauCeti.MilnorK.exists_finset_lift_eq_zero`).
 
 ## Main results
 
@@ -59,6 +72,10 @@ The composite of the inverse and the transfer is then compared with the quotient
 * `TauCeti.MilnorK.exists_degreeMap_sub_eq_of_coprime`: if `N x = 0` and `x` maps into the image of
   `σ' - 1` over an extension `E' / E` of degree prime to `[E : F]`, where `σ'` extends `σ` and fixes
   a list of generators of `E' / E`, then `x` lies in the image of `σ - 1`.
+* `TauCeti.MilnorK.exists_finset_forall_degreeMap_sub_eq`: let `[E : F] = p` be prime and let all
+  polynomials over `F` of degree less than `p` split. If `N x = 0`, there is a finite set of units
+  of `F` such that `x` maps into the image of `τ - 1` over every extension `E' / F'` of the same
+  degree `p` in which these units are norms, for every automorphism `τ` of `E' / F'` extending `σ`.
 * `TauCeti.MilnorK.exact_degreeMap_sub_transfer`: the exact sequence
   `K_nᴹ(E) → K_nᴹ(E) → K_nᴹ(F)` with maps `σ - 1` and `N`, when the norm is onto.
 
@@ -75,7 +92,7 @@ public section
 
 open IntermediateField Module Polynomial
 
-universe u
+universe u v
 
 namespace TauCeti.MilnorK
 
@@ -323,7 +340,7 @@ private theorem steinberg_of_pow_eq [IsGalois F E] {σ : E ≃ₐ[F] E}
 the image of `σ - 1` on `K_2ᴹ(E)`. -/
 private theorem steinberg [IsGalois F E] {σ : E ≃ₐ[F] E}
     (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) (hp : (finrank F E).Prime)
-    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits) {u : Eˣ} {a : Fˣ}
+    (hF : (X ^ finrank F E - 1 : F[X]).Splits) {u : Eˣ} {a : Fˣ}
     (hab : (Algebra.normUnits F u : F) + a = 1) :
     ofUnit u * map (algebraMap F E) (ofUnit a) ∈ subOneRange σ 2 := by
   by_cases hE : ∃ β : E, β ^ finrank F E = algebraMap F E (Algebra.normUnits F u)
@@ -337,16 +354,8 @@ private theorem steinberg [IsGalois F E] {σ : E ≃ₐ[F] E}
   -- Here `X ^ p - N(u)` has a root in `F`, so it splits, and `a` is the product of the `1 - r` over
   -- its roots `r`.
   obtain ⟨r, hr⟩ := hroot
-  set f : F[X] := X ^ finrank F E - C (Algebra.normUnits F u : F) with hf
-  have hmonic : f.Monic := monic_X_pow_sub_C _ hp.ne_zero
-  have hsplits : f.Splits := by
-    obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 (show f.IsRoot r by simp [hf, hr])
-    have hq0 : q ≠ 0 := by
-      rintro rfl
-      exact hmonic.ne_zero (by rw [hq, mul_zero])
-    have hdeg := congrArg natDegree hq
-    rw [hf, natDegree_X_pow_sub_C, natDegree_mul (X_sub_C_ne_zero r) hq0, natDegree_X_sub_C] at hdeg
-    exact hq ▸ (Splits.X_sub_C r).mul (hF q (by omega))
+  have hsplits : (X ^ finrank F E - C (Algebra.normUnits F u : F)).Splits :=
+    hr ▸ hF.X_pow_sub_C_pow r
   obtain ⟨s, hs, hprod⟩ := exists_multiset_add_eq_one_and_eq_prod_snd hp.ne_zero hab hsplits
   rw [hprod]
   clear hprod
@@ -373,49 +382,173 @@ private theorem mkQ_ofUnit_mul_eq [IsGalois F E] {σ : E ≃ₐ[F] E}
     Nat.add_comm]
   exact mul_mem_subOneRange (ofUnit_mem_subOneRange hσ (by rw [_root_.map_div, huv, div_self'])) hr
 
-/-- **The inverse of the norm.** If every unit of `F` is a norm from `E`, there is a homomorphism
-from `K_{n+1}ᴹ(F)` to the quotient of `K_*ᴹ(E)` by the image of `σ - 1` that sends
-`{N(u), a₁, …, aₙ}` to the class of `{u, a₁, …, aₙ}`. -/
-private theorem exists_inverse_norm [IsGalois F E] {σ : E ≃ₐ[F] E}
+/-- **The inverse of the norm, on tuples of units.** For a function `s` from the units of `F` to the
+units of an extension `E'` of `F'`, the tuple `(c, a₁, …, aₙ)` is sent to the class of
+`{s(c), a₁, …, aₙ}` modulo the image of `τ - 1`. If `s` picks preimages under the norm of `E' / F'`,
+this inverts the norm on symbols. -/
+private noncomputable def normSection {F' E' : Type v} [Field F'] [Field E'] [Algebra F F']
+    [Algebra F' E'] (τ : E' ≃ₐ[F'] E') (s : Fˣ → E'ˣ) (n : ℕ) (g : Fin (n + 1) → Fˣ) :
+    MilnorK E' ⧸ subOneRange τ (n + 1) :=
+  (subOneRange τ (n + 1)).mkQ (ofUnit (s (g 0)) *
+    map (algebraMap F' E') (map (algebraMap F F') (symbol (List.ofFn (Fin.tail g)))))
+
+section NormSection
+
+omit [Field E] [Algebra F E] [FiniteDimensional F E]
+
+variable {F' E' : Type v} [Field F'] [Field E'] [Algebra F F'] [Algebra F' E']
+  [FiniteDimensional F' E'] [IsGalois F' E'] {τ : E' ≃ₐ[F'] E'} {s : Fˣ → E'ˣ} {n : ℕ}
+
+/-- The inverse of the norm is additive in every entry, as far as the values of `s` involved are
+preimages under the norm. -/
+private theorem normSection_update_mul (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {T : Finset Fˣ}
+    (hs : ∀ c ∈ T, Algebra.normUnits F' (s c) = Units.map (algebraMap F F' : F →* F') c)
+    (g : Fin (n + 1) → Fˣ) (i : Fin (n + 1)) {a b : Fˣ} (ha : a ∈ T) (hb : b ∈ T)
+    (hab : a * b ∈ T) :
+    normSection τ s n (Function.update g i (a * b)) =
+      normSection τ s n (Function.update g i a) + normSection τ s n (Function.update g i b) := by
+  unfold normSection
+  cases i using Fin.cases with
+  | zero =>
+    simp only [Fin.tail_update_zero, Function.update_self]
+    rw [mkQ_ofUnit_mul_eq hτ (v := s a * s b)
+      (by rw [map_mul, hs a ha, hs b hb, hs _ hab, map_mul])
+      (map_mem_degree _ (symbol_ofFn_mem_degree _)), ofUnit_mul, add_mul, map_add]
+  | succ i =>
+    simp only [Fin.tail_update_succ, symbol_ofFn_update_mul, map_add, mul_add,
+      Function.update_of_ne (Fin.succ_ne_zero i).symm]
+
+/-- The inverse of the norm satisfies the Steinberg relation, as far as the values of `s` involved
+are preimages under the norm. -/
+private theorem normSection_eq_zero (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
+    (hp : (finrank F' E').Prime) (hF : (X ^ finrank F' E' - 1 : F'[X]).Splits)
+    {g : Fin (n + 1) → Fˣ}
+    (hs : Algebra.normUnits F' (s (g 0)) = Units.map (algebraMap F F' : F →* F') (g 0))
+    {i : ℕ} (hi : i + 1 < n + 1)
+    (hg : (g ⟨i, Nat.lt_of_succ_lt hi⟩ : F) + g ⟨i + 1, hi⟩ = 1) : normSection τ s n g = 0 := by
+  rw [normSection, ← LinearMap.mem_ker, Submodule.ker_mkQ]
+  -- `Fin.tail g i` is `g i.succ` by definition; the entries of `g` are matched in this way below.
+  cases i with
+  | succ i =>
+    rw [symbol_ofFn_eq_zero_of_add_eq_one (Fin.tail g) i (by omega) hg, map_zero, map_zero,
+      mul_zero]
+    exact zero_mem _
+  | zero =>
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    have hst := steinberg hτ hp hF (u := s (g 0)) (a := Units.map (algebraMap F F' : F →* F') (g 1))
+      (by simpa [hs] using congrArg (algebraMap F F') hg)
+    have := mul_mem_subOneRange hst
+      (map_mem_degree (algebraMap F F') (symbol_ofFn_mem_degree (Fin.tail (Fin.tail g))))
+    rw [mul_assoc, ← map_mul, ← map_ofUnit, ← map_mul, ← symbol_cons, Nat.add_comm] at this
+    rwa [List.ofFn_succ]
+
+end NormSection
+
+/-! ### Comparison with the transfer -/
+
+variable (F E) in
+omit [FiniteDimensional F E] in
+/-- The operation `(y, a₁, …, aₙ) ↦ (N(y), a₁, …, aₙ)`, extended to formal combinations. -/
+private noncomputable def normTuple (n : ℕ) :
+    FreeAddCommGroup (Eˣ × (Fin n → Fˣ)) →+ FreeAddCommGroup (Fin (n + 1) → Fˣ) :=
+  FreeAddCommGroup.map fun q ↦ Fin.cons (Algebra.normUnits F q.1) q.2
+
+omit [FiniteDimensional F E] in
+/-- The transfer sends `{y, a₁, …, aₙ}` to `{N(y), a₁, …, aₙ}`. -/
+private theorem lift_symbol_normTuple {n : ℕ}
+    (e : FreeAddCommGroup (Eˣ × (Fin n → Fˣ))) :
+    FreeAddCommGroup.lift (fun g ↦ symbol (List.ofFn g)) (normTuple F E n e) =
+      (transfer F E (n + 1) (mixedSymbol F E n e) : MilnorK F) := by
+  rw [normTuple, ← FreeAddCommGroup.lift_comp]
+  refine FreeAddCommGroup.lift_unique _ ((degree F (n + 1)).subtype.toAddMonoidHom.comp
+    ((transfer F E (n + 1)).toAddMonoidHom.comp (mixedSymbol F E n))) (fun q ↦ ?_) |>.symm
+  have := coe_transfer_ofUnit_mul_map_algebraMap q.1
+    ⟨_, symbol_ofFn_mem_degree q.2⟩ (mixedSymbol F E n (.of q)) (by simp)
+  simpa [List.ofFn_succ] using this
+
+omit [FiniteDimensional F E] in
+/-- The inverse of the norm sends `(N(y), a₁, …, aₙ)` to the class of `{y, a₁, …, aₙ}`. -/
+private theorem lift_normSection_normTuple {F' E' : Type v} [Field F'] [Field E'] [Algebra F F']
+    [Algebra F' E'] [Algebra E E'] [Algebra F E'] [IsScalarTower F F' E'] [IsScalarTower F E E']
+    [FiniteDimensional F' E'] [IsGalois F' E'] {τ : E' ≃ₐ[F'] E'}
+    (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) {s : Fˣ → E'ˣ}
+    (hs : ∀ y : Eˣ, Algebra.normUnits F' (s (Algebra.normUnits F y)) =
+      Algebra.normUnits F' (Units.map (algebraMap E E' : E →* E') y)) {n : ℕ}
+    (e : FreeAddCommGroup (Eˣ × (Fin n → Fˣ))) :
+    FreeAddCommGroup.lift (normSection τ s n) (normTuple F E n e) =
+      (subOneRange τ (n + 1)).mkQ (map (algebraMap E E') (mixedSymbol F E n e : MilnorK E)) := by
+  rw [normTuple, ← FreeAddCommGroup.lift_comp]
+  refine FreeAddCommGroup.lift_unique _ ((subOneRange τ (n + 1)).mkQ.toAddMonoidHom.comp
+    ((map (algebraMap E E')).toAddMonoidHom.comp
+      ((degree E (n + 1)).subtype.toAddMonoidHom.comp (mixedSymbol F E n)))) (fun q ↦ ?_) |>.symm
+  have hsq (z : MilnorK F) : map (algebraMap E E') (map (algebraMap F E) z) =
+      map (algebraMap F' E') (map (algebraMap F F') z) := by
+    rw [map_map, map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  have := mkQ_ofUnit_mul_eq hτ (hs q.1)
+    (map_mem_degree (algebraMap F F') (symbol_ofFn_mem_degree q.2))
+  simpa [normSection, hsq, -map_symbol, -map_map] using this.symm
+
+/-! ### Vanishing of the norm obstruction -/
+
+omit [FiniteDimensional F E] in
+/-- **The norm obstruction of a class vanishes once finitely many units are norms.** Let `E / F` be
+a Galois extension of prime degree `p` with Galois group generated by `σ`, and suppose that every
+polynomial over `F` of degree less than `p` splits, which is no condition for `p = 2`. Let
+`x ∈ K_nᴹ(E)` have transfer zero. There is a finite set `T` of units of `F` such that `x` becomes
+of the form `τ y - y` in `K_nᴹ(E')` for every extension `E' / F'` of degree `p` with `F ⊆ F'` and
+`E ⊆ E'` and every automorphism `τ` of `E' / F'` extending `σ`, as soon as every element of `T` is a
+norm from `E'` to `F'`. -/
+theorem exists_finset_forall_degreeMap_sub_eq [IsGalois F E] {σ : E ≃ₐ[F] E}
     (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) (hp : (finrank F E).Prime)
-    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
-    (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) (n : ℕ) :
-    ∃ φ : degree F (n + 1) →ₗ[ℤ] MilnorK E ⧸ subOneRange σ (n + 1),
-      ∀ (u : Eˣ) (g : Fin n → Fˣ) (x : degree F (n + 1)),
-        (x : MilnorK F) = ofUnit (Algebra.normUnits F u) * symbol (List.ofFn g) →
-          φ x = (subOneRange σ (n + 1)).mkQ
-            (ofUnit u * map (algebraMap F E) (symbol (List.ofFn g))) := by
-  choose s hs using hN
-  refine ⟨degreeLift (fun g ↦ (subOneRange σ (n + 1)).mkQ
-    (ofUnit (s (g 0)) * map (algebraMap F E) (symbol (List.ofFn (Fin.tail g))))) ?_ ?_, ?_⟩
-  · intro g i a b
-    cases i using Fin.cases with
-    | zero =>
-      simp only [Fin.tail_update_zero, Function.update_self]
-      rw [mkQ_ofUnit_mul_eq hσ (v := s a * s b) (by rw [map_mul, hs, hs, hs])
-        (symbol_ofFn_mem_degree _), ofUnit_mul, add_mul, map_add]
-    | succ i =>
-      simp only [Fin.tail_update_succ, symbol_ofFn_update_mul, map_add, mul_add,
-        Function.update_of_ne (Fin.succ_ne_zero i).symm]
-  · intro g i hi hg
-    rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
-    -- `Fin.tail g i` is `g i.succ` by definition; the entries of `g` are matched in this way below.
-    cases i with
-    | succ i =>
-      rw [symbol_ofFn_eq_zero_of_add_eq_one (Fin.tail g) i (by omega) hg, map_zero, mul_zero]
-      exact zero_mem _
-    | zero =>
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      have hst := steinberg hσ hp hF (u := s (g 0)) (a := g 1) (by rw [hs]; exact hg)
-      have := mul_mem_subOneRange hst (symbol_ofFn_mem_degree (Fin.tail (Fin.tail g)))
-      rw [mul_assoc, ← map_mul, ← symbol_cons, Nat.add_comm] at this
-      rwa [List.ofFn_succ]
-  · rintro u g ⟨x, hx⟩ rfl
-    have hcons : ofUnit (Algebra.normUnits F u) * symbol (List.ofFn g) =
-        symbol (List.ofFn (Fin.cons (Algebra.normUnits F u) g : Fin (n + 1) → Fˣ)) := by
-      simp [List.ofFn_succ]
-    simp only [hcons, degreeLift_symbol, Fin.cons_zero, Fin.tail_cons]
-    exact mkQ_ofUnit_mul_eq hσ (hs _) (symbol_ofFn_mem_degree g)
+    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits) {n : ℕ}
+    {x : degree E n} (hx : transfer F E n x = 0) :
+    ∃ T : Finset Fˣ, ∀ {F' E' : Type v} [Field F'] [Field E'] [Algebra F F'] [Algebra F' E']
+      [Algebra E E'] [Algebra F E'] [IsScalarTower F F' E'] [IsScalarTower F E E']
+      (τ : E' ≃ₐ[F'] E'), finrank F' E' = finrank F E →
+        Function.Semiconj (algebraMap E E') σ τ →
+        (∀ c ∈ T, ∃ u : E', Algebra.norm F' u = algebraMap F F' c) →
+          ∃ y : degree E' n, degreeMap (τ : E' →+* E') n y - y =
+            degreeMap (algebraMap E E') n x := by
+  have : FiniteDimensional F E := .of_finrank_pos hp.pos
+  cases n with
+  | zero =>
+    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
+    have : m = 0 := by simpa [hp.ne_zero] using hx
+    exact ⟨∅, fun _ _ _ _ ↦ ⟨0, by simp [this]⟩⟩
+  | succ n =>
+    -- Write `x` as a combination `e` of symbols `{y, a₁, …, aₙ}` with `aᵢ` in `F`. Its transfer is
+    -- a combination of symbols `{N(y), a₁, …, aₙ}` that vanishes by finitely many relations.
+    obtain ⟨pb⟩ := TauCeti.Field.nonempty_powerBasis_of_finrank_prime hp
+    obtain ⟨e, rfl⟩ := mixedSymbol_surjective pb (by rwa [← pb.finrank]) n x
+    obtain ⟨T, hT⟩ := exists_finset_lift_eq_zero.{v}
+      ((lift_symbol_normTuple e).trans (congrArg Subtype.val hx))
+    refine ⟨T, fun {F' E'} _ _ _ _ _ _ _ _ τ hdeg hτ hnorm ↦ ?_⟩
+    have hσ' := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hσ
+    have : FiniteDimensional F' E' := .of_finrank_pos (hdeg ▸ hp.pos)
+    have hord := AlgEquiv.orderOf_eq_finrank_of_semiconj hσ' hdeg hτ
+    have := IsGalois.of_finrank_le_orderOf hord.ge
+    have hτ' := AlgEquiv.mem_zpowers_of_finrank_le_orderOf hord.ge
+    -- Choose a preimage under the norm for every unit of `F` that has one.
+    let s (c : Fˣ) : E'ˣ := Function.invFun (Algebra.normUnits F' : E'ˣ → F'ˣ)
+      (Units.map (algebraMap F F' : F →* F') c)
+    have hs (c : Fˣ) (hc : ∃ v : E', Algebra.norm F' v = algebraMap F F' c) :
+        Algebra.normUnits F' (s c) = Units.map (algebraMap F F' : F →* F') c :=
+      Function.invFun_eq <| mem_normGroup_iff_exists_normUnits.1 <|
+        mem_normGroup_of_norm_eq hc.choose_spec
+    -- The resulting inverse of the norm kills the transfer of `x` and sends it to the class of `x`.
+    have hzero := hT (normSection τ s n)
+      (fun g i a b _ ha hb hab ↦
+        normSection_update_mul hτ' (fun c hc ↦ hs c (hnorm c hc)) g i ha hb hab)
+      fun g i hi hg hgi ↦ normSection_eq_zero hτ' (hdeg ▸ hp)
+        (by simpa [hdeg] using
+          (splits_X_pow_sub_one_of_forall_natDegree_lt hF).map (algebraMap F F'))
+        (hs _ (hnorm _ (hg 0))) hi hgi
+    rw [lift_normSection_normTuple hτ' fun y ↦ ?_] at hzero
+    · obtain ⟨y, hy, hyx⟩ := mem_subOneRange.1 ((Submodule.Quotient.mk_eq_zero _).1 hzero)
+      exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
+    · have hy : Algebra.norm F' (algebraMap E E' y) = algebraMap F F' (Algebra.normUnits F y) := by
+        rw [Algebra.norm_algebraMap_of_semiconj hσ' hdeg hτ, Algebra.coe_normUnits]
+      exact (hs _ ⟨_, hy⟩).trans (Units.ext (by simpa using hy.symm))
 
 /-! ### The exact sequence -/
 
@@ -431,43 +564,13 @@ theorem exact_degreeMap_sub_transfer [IsGalois F E] {σ : E ≃ₐ[F] E}
     (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) (n : ℕ) :
     Function.Exact (degreeMap (σ : E →+* E) n - (LinearMap.id : degree E n →ₗ[ℤ] degree E n))
       (transfer F E n) := by
-  have : FiniteDimensional F E := .of_finrank_pos hp.pos
-  intro x
-  cases n with
-  | zero =>
-    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
-    refine ⟨fun hx ↦ ⟨0, ?_⟩, ?_⟩
-    · have : m = 0 := by simpa [hp.ne_zero] using hx
-      simp [this]
-    · rintro ⟨y, hy⟩
-      obtain ⟨k, rfl⟩ := degreeZeroEquiv.surjective y
-      rw [← hy]
-      simp
-  | succ n =>
-    obtain ⟨pb⟩ := TauCeti.Field.nonempty_powerBasis_of_finrank_prime hp
-    have hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits := by rwa [← pb.finrank]
-    constructor
-    · intro hx
-      obtain ⟨φ, hφ⟩ := exists_inverse_norm hσ hp hF hN n
-      have key : φ ∘ₗ transfer F E (n + 1) =
-          (subOneRange σ (n + 1)).mkQ ∘ₗ (degree E (n + 1)).subtype := by
-        refine degree_linearMap_ext_of_splits pb hpb fun a y x hx ↦ ?_
-        -- Up to the same sign on both sides, the entry `y` can be moved to the front.
-        have hmem := map_mem_degree (algebraMap F E) (symbol_ofFn_mem_degree a)
-        let z : degree E (n + 1) := ⟨ofUnit y * map (algebraMap F E) (symbol (List.ofFn a)),
-          Nat.add_comm 1 n ▸ SetLike.mul_mem_graded (ofUnit_mem_degree_one y) hmem⟩
-        obtain rfl : x = (-1 : ℤ) ^ n • z := Subtype.ext (by
-          rw [hx, mul_comm_of_mem_degree hmem (ofUnit_mem_degree_one y)]
-          simp [z, zsmul_eq_mul])
-        rw [map_zsmul, map_zsmul]
-        exact congrArg _ (hφ y a _ (coe_transfer_ofUnit_mul_map_algebraMap y
-          ⟨_, symbol_ofFn_mem_degree a⟩ z rfl))
-      have hmem : (x : MilnorK E) ∈ subOneRange σ (n + 1) :=
-        (Submodule.Quotient.mk_eq_zero _).1 (by simpa [hx] using (LinearMap.congr_fun key x).symm)
-      obtain ⟨y, hy, hyx⟩ := mem_subOneRange.1 hmem
-      exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
-    · rintro ⟨y, rfl⟩
-      rw [LinearMap.sub_apply, LinearMap.id_apply, map_sub, sub_eq_zero,
-        transfer_degreeMap_algEquiv]
+  refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨T, hT⟩ := exists_finset_forall_degreeMap_sub_eq.{u, u} hσ hp hF hx
+    obtain ⟨y, hy⟩ := hT σ rfl (fun _ ↦ rfl) fun c _ ↦ by
+      obtain ⟨u, rfl⟩ := hN c
+      exact ⟨u, by simp⟩
+    exact ⟨y, by simpa using hy⟩
+  · rintro ⟨y, rfl⟩
+    rw [LinearMap.sub_apply, LinearMap.id_apply, map_sub, sub_eq_zero, transfer_degreeMap_algEquiv]
 
 end TauCeti.MilnorK

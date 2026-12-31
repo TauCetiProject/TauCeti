@@ -119,8 +119,7 @@ private theorem inner_lie_cyclic
       (innerₗ (TangentSpace I (1 : G))))
     (a b c : TangentSpace I (1 : G)) :
     inner ℝ ⁅b, c⁆ a = inner ℝ ⁅a, b⁆ c := by
-  simpa only [innerₗ_apply_apply] using
-    had.apply_lie_cyclic ⟨fun x y ↦ real_inner_comm y x⟩ a b c
+  simpa only [innerₗ_apply_apply] using had.apply_lie_cyclic a b c
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun g : G ↦ TangentSpace I g)]
   {cov : CovariantDerivative I E (fun g : G ↦ TangentSpace I g)}

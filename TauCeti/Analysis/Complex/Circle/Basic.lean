@@ -21,6 +21,7 @@ public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Module.Ray
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Linear
@@ -92,6 +93,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
   `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
+* `Circle.norm_exp_neg_arg_conj_mul_mul_sub`: rotating `z` by `exp (-i arg (conj a * z))` moves it
+  to the ray through `a`, at distance `|‖z‖ - ‖a‖|` from `a`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
 * `Circle.instInfinite`: the circle is infinite.
@@ -374,6 +377,29 @@ theorem exp_neg_arg_mul_self (x : ℂ) : (exp (-Complex.arg x) : ℂ) * x = ‖x
 /-- Away from `0`, the phase `exp (-i arg x)` is `‖x‖ / x`. -/
 theorem coe_exp_neg_arg {x : ℂ} (hx : x ≠ 0) : (exp (-Complex.arg x) : ℂ) = ‖x‖ / x :=
   (eq_div_iff hx).2 (exp_neg_arg_mul_self x)
+
+/-- Rotating `z` by the opposite of the argument of `conj a * z` gives a point at distance
+`|‖z‖ - ‖a‖|` from `a`. -/
+theorem norm_exp_neg_arg_conj_mul_mul_sub (a z : ℂ) :
+    ‖(exp (-(conj a * z).arg) : ℂ) * z - a‖ = |‖z‖ - ‖a‖| := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have ha' : (‖a‖ : ℂ) ≠ 0 := by simpa using ha
+  have h₁ := exp_neg_arg_mul_self (conj a * z)
+  rw [norm_mul, Complex.norm_conj, Complex.ofReal_mul] at h₁
+  set e : ℂ := ((exp (-(conj a * z).arg) : Circle) : ℂ)
+  -- The rotated point is the nonnegative multiple `(‖z‖ / ‖a‖) a` of `a`.
+  have h₂ : e * z = ((‖z‖ / ‖a‖ : ℝ) : ℂ) * a := by
+    refine mul_left_cancel₀ (pow_ne_zero 2 ha') ?_
+    have h₃ : (‖a‖ : ℂ) ^ 2 * (e * z) = ‖a‖ * ‖z‖ * a := by
+      linear_combination a * h₁ - e * z * Complex.mul_conj' a
+    rw [h₃]
+    push_cast
+    field_simp
+  have h₄ : SameRay ℝ (e * z) a := by
+    rw [h₂, ← Complex.real_smul]
+    exact SameRay.sameRay_nonneg_smul_left a (by positivity)
+  rw [h₄.norm_sub, norm_mul, Circle.norm_coe, one_mul]
 
 /-- The phase `x ↦ exp (-i arg x)` is continuous away from `0`. -/
 theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :

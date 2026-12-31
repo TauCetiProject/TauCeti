@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.Connected.Complement
 
 /-!
 # Sets that separate two points
@@ -37,6 +38,10 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
+* `IsPreconnected.subset_left_of_subset_union_of_disjoint_closure`: a preconnected subset of the
+  union of two separated sets lies in the one that it meets.
+* `IsPreconnected.union_subset_of_compl_eq_union`: comparison of the sides of two sets that cut a
+  preconnected space.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
 * `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
@@ -185,6 +190,31 @@ theorem separates_iff_notMem_connectedComponentIn
     ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
 
 end Set
+
+/-- If a preconnected set lies in the union of two sets `u` and `v`, neither of which meets the
+closure of the other, and meets `u`, then it lies in `u`. -/
+theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Set X}
+    (hs : IsPreconnected s) (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v))
+    (hsuv : s ⊆ u ∪ v) (hsu : (s ∩ u).Nonempty) : s ⊆ u := by
+  obtain ⟨p, hps, hpu⟩ := hsu
+  refine fun q hq ↦ (hsuv hq).resolve_right fun hqv ↦ ?_
+  have h : (u ∪ v)ᶜ.Separates p q := ⟨u, v, hpu, hqv, (compl_compl _).symm, huv, hvu⟩
+  obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
+  exact hx (hsuv hxs)
+
+/-- **Comparison of sides.** In a preconnected space let the complement of a preconnected set `c` be
+the union of two sets `a` and `b`, neither of which meets the closure of the other, and let the
+complement of a set `c'` be the union of two such sets `a'` and `b'`. If `c'` lies in `a`, and
+`c ∪ b` meets `b'`, then `c ∪ b` lies in `b'`. -/
+theorem IsPreconnected.union_subset_of_compl_eq_union [PreconnectedSpace X] {a b a' b' c' : Set X}
+    (hc : IsPreconnected c) (h : cᶜ = a ∪ b) (hab : Disjoint (closure a) b)
+    (hba : Disjoint a (closure b)) (h' : c'ᶜ = a' ∪ b') (hab' : Disjoint (closure a') b')
+    (hba' : Disjoint a' (closure b')) (hc' : c' ⊆ a) (hne : ((c ∪ b) ∩ b').Nonempty) :
+    c ∪ b ⊆ b' := by
+  refine (hc.union_of_compl_eq_union h hab hba).subset_left_of_subset_union_of_disjoint_closure
+    hba'.symm hab'.symm ?_ hne
+  rw [union_comm b' a', ← h', subset_compl_comm, compl_union, h]
+  exact fun x hx ↦ ⟨.inl (hc' hx), hba.notMem_of_mem_left (hc' hx) ∘ (subset_closure ·)⟩
 
 /-- Separation is invariant under homeomorphisms. -/
 @[simp]

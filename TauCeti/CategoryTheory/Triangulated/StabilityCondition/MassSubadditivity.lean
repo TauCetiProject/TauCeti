@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
 import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
