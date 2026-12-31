@@ -214,8 +214,8 @@ of `M`, the restriction `T ↦ T|_U` (`TauCeti.BundleTest.restrictDualCLM`) of f
 tests of `V` is a continuous linear map from `𝓓'_Γ` to the functionals on the tests of `V|_U` with
 wave front set in `Γ ∩ T*U`, for the normal topologies. The set `Γ` is arbitrary. -/
 def restrictCLM (U : Opens M) : BundleDensityWaveFrontSpace F V 𝕜 Γ →L[𝕜]
-      BundleDensityWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜
-        (CotangentBundle.openInclusion U ⁻¹' Γ) :=
+    BundleDensityWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜
+      (CotangentBundle.openInclusion U ⁻¹' Γ) :=
   let A : BundleDensityWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜]
       BundleDensityWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜
         (CotangentBundle.openInclusion U ⁻¹' Γ) :=

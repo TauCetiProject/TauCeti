@@ -23,9 +23,9 @@ satisfies every invariant notion of microlocal regularity wherever `T` does
 lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
 `TauCeti.BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset`); in the second form,
 with `T ∘ ϕ` written as a composite with `TauCeti.BundleTest.mapCLM`, the manifold need not be
-Lindelöf. In particular, again on manifolds that need not be Lindelöf, the contraction
-`φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂` (`TauCeti.BundleTest.smulSectionDualCLM`) has
-wave front set in that of `T` (`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
+Lindelöf. In particular, again on manifolds that need not be Lindelöf, the contraction `φ ↦ T (φ s)`
+of `T` with a smooth section `s` of `V₂` (`TauCeti.BundleTest.smulSectionDualCLM`) has wave front
+set in that of `T` (`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
 `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential operators on
 manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model. In particular a smooth
 section `A` of the hom bundle `Hom(V, W)` acting on distributional sections
