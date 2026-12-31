@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Free.Basic
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Two
 import TauCeti.CategoryTheory.Monoidal.EqToHom
+import TauCeti.CategoryTheory.Monoidal.Free.TensorPow
 
 /-!
 # Tensor powers of the generating object of the Temperley–Lieb category
@@ -15,7 +18,8 @@ import TauCeti.CategoryTheory.Monoidal.EqToHom
 The object `of n` of the Temperley–Lieb category `TauCeti.TLCat R δ` is the `n`-th tensor power of
 `of 1`, and the isomorphisms `tensorPowAddIso` between tensor powers of `of 1` are the transports
 along equalities of objects. So a strong monoidal functor sends `of n` to the `n`-th tensor power of
-its value on `of 1`, compatibly with the addition of numbers of points.
+its value on `of 1`, compatibly with the addition of numbers of points. In particular every object
+is a tensor word in `of 1` (`TauCeti.TLCat.exists_retract_projectObj`).
 -/
 
 public section
@@ -34,6 +38,15 @@ theorem tensorPow_of_one (n : ℕ) : tensorPow (of 1 : TLCat R δ) n = of n := b
   induction n with
   | zero => rw [tensorPow_zero, tensorUnit_eq]
   | succ n ih => rw [tensorPow_succ, ih, tensorObj_of, Nat.add_comm]
+
+/-- **Every object of the Temperley–Lieb category is a retract of a tensor word in `of 1`**: `of n`
+is the `n`-th tensor power of `of 1`. This is the hypothesis of the theorems on braidings and
+generators, such as `CategoryTheory.BraidedCategory.ext_of_generators`. -/
+theorem exists_retract_projectObj (X : TLCat R δ) : ∃ S : FreeMonoidalCategory Unit,
+    Nonempty (Retract X (FreeMonoidalCategory.projectObj (fun _ ↦ of 1) S)) :=
+  ⟨tensorPow (.of ()) X.as, ⟨.ofIso <| eqToIso <| by
+    rw [FreeMonoidalCategory.projectObj_tensorPow, FreeMonoidalCategory.projectObj,
+      tensorPow_of_one, of_as]⟩⟩
 
 /-- The multiplication of tensor powers of `of 1` is the transport along the equality of objects. -/
 theorem tensorPowAddIso_of_one_hom (m n : ℕ) :

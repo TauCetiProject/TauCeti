@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.Braided.TensorClosure
+import TauCeti.Algebra.TemperleyLieb.Category.TensorPow
+import TauCeti.CategoryTheory.Monoidal.Braided.Generators
 
 /-!
 # Braided functors out of the Temperley–Lieb category
@@ -33,18 +35,9 @@ so for one strand with itself. -/
 theorem μ_comp_map_braiding_hom (h : μ F (of 1) (of 1) ≫ F.map (β_ (of 1 : TLCat R δ) (of 1)).hom =
       (β_ (F.obj (of 1)) (F.obj (of 1))).hom ≫ μ F (of 1) (of 1)) (X Y : TLCat R δ) :
     μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X := by
-  have h1 (n : ℕ) : μ F (of 1) (of n) ≫ F.map (β_ (of 1 : TLCat R δ) (of n)).hom =
-      (β_ (F.obj (of 1)) (F.obj (of n))).hom ≫ μ F (of n) (of 1) := by
-    -- `of 0` is the unit and `of (n + 1)` is `of n ⊗ of 1`, by definition
-    -- (`TLCat.tensorUnit_eq` and `TLCat.tensorObj_of`).
-    induction n with
-    | zero => exact Functor.Monoidal.μ_comp_map_braiding_tensorUnit_right_hom F (of 1)
-    | succ n ih => exact Functor.Monoidal.μ_comp_map_braiding_tensor_right_hom (Y := of n) ih h
-  -- As above, and `Y` is `of Y.as` by structure eta.
-  obtain ⟨n⟩ := X
-  induction n with
-  | zero => exact Functor.Monoidal.μ_comp_map_braiding_tensorUnit_left_hom F Y
-  | succ n ih => exact Functor.Monoidal.μ_comp_map_braiding_tensor_left_hom (X := of n) ih (h1 Y.as)
+  obtain ⟨_, ⟨r⟩⟩ := exists_retract_projectObj X
+  obtain ⟨_, ⟨s⟩⟩ := exists_retract_projectObj Y
+  exact Functor.Monoidal.μ_comp_map_braiding_hom_of_retract_projectObj (fun _ _ ↦ h) r s
 
 /-- A strong monoidal functor from the Temperley–Lieb category which respects the braiding of one
 strand with itself is braided. -/
