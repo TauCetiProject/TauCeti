@@ -110,9 +110,6 @@ private def normalizedMonomial (k j : ℕ) :
   WeightedBergmanSpace.of (fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j) (by fun_prop)
     ((memLp_pow_bergmanMeasure k j 2).const_mul _)
 
-private theorem ofReal_sqrt_choose_ne_zero (k j : ℕ) : (√((k - 1 + j).choose j) : ℂ) ≠ 0 :=
-  Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.choose_pos (Nat.le_add_left _ _)))
-
 private theorem inner_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) (j : ℕ)
     (u : weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) :
     ⟪normalizedMonomial k j, u⟫_ℂ = (√((k - 1 + j).choose j) : ℂ)⁻¹ *
@@ -133,7 +130,8 @@ private theorem inner_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) (j : ℕ)
       rw [integral_const_mul, integral_conj_pow_mul_bergmanMeasure hk (by
         simpa using WeightedBergmanSpace.differentiableOn_representative u) hint, ← mul_assoc,
         ← Complex.mul_self_ofReal_sqrt_natCast, mul_inv,
-        mul_inv_cancel_left₀ (ofReal_sqrt_choose_ne_zero k j)]
+        mul_inv_cancel_left₀
+          (Complex.ofReal_sqrt_choose_ne_zero (Nat.le_add_left j (k - 1)))]
 
 private theorem orthonormal_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) :
     Orthonormal ℂ (normalizedMonomial k) := by
@@ -148,7 +146,7 @@ private theorem orthonormal_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) :
   split_ifs with hij
   · subst hij
     rw [mul_div_assoc, div_self (Nat.cast_ne_zero.2 i.factorial_ne_zero), mul_one,
-      inv_mul_cancel₀ (ofReal_sqrt_choose_ne_zero k i)]
+      inv_mul_cancel₀ (Complex.ofReal_sqrt_choose_ne_zero (Nat.le_add_left i (k - 1)))]
   · simp
 
 variable (k : ℕ) [Fact (2 ≤ k)]
@@ -166,7 +164,8 @@ def bergmanMonomialBasis :
         (Submodule.subset_span (mem_range_self j)) hu
       rw [inner_normalizedMonomial Fact.out] at h
       exact (div_eq_zero_iff.1 ((mul_eq_zero.1 h).resolve_left
-        (inv_ne_zero (ofReal_sqrt_choose_ne_zero k j)))).resolve_right
+        (inv_ne_zero
+          (Complex.ofReal_sqrt_choose_ne_zero (Nat.le_add_left j (k - 1)))))).resolve_right
           (Nat.cast_ne_zero.2 j.factorial_ne_zero)
     have h := hasSum_taylorSeries_on_ball (c := 0) (r := 1)
       (by simpa using WeightedBergmanSpace.differentiableOn_representative u) (by simpa using hz)
