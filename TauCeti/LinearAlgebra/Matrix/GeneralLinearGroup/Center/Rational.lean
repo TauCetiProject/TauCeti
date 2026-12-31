@@ -161,7 +161,8 @@ noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
       simp [h])
     (fun ⟨g, ⟨hg, γ, hγ⟩⟩ ↦ by
       obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hg
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, scalarEquivCenter_symm_scalar, one_apply]
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        scalarEquivCenter_symm_apply_eq_iff.2 rfl, one_apply]
       rcases subsingleton_or_nontrivial A with hA | hA
       · exact (congrArg ω (Subsingleton.elim _ _)).trans (map_one ω)
       · obtain ⟨x, rfl⟩ :=
@@ -179,7 +180,7 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
   refine (Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _ ⟨_, hu⟩
     (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap F A)).range)).trans ?_
   rw [one_apply, mul_one, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    scalarEquivCenter_symm_scalar]
+    scalarEquivCenter_symm_apply_eq_iff.2 rfl]
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/
 @[simp]

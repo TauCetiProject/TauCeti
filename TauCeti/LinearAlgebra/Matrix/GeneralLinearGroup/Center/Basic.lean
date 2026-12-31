@@ -80,10 +80,11 @@ theorem coe_scalarEquivCenter_apply (u : Rˣ) :
     (scalarEquivCenter n R u : GL n R) = scalar n u :=
   (rfl)
 
+/-- The unit attached to a central matrix `z` is the unit `u` with `z = scalar n u`. -/
 @[simp]
-theorem scalarEquivCenter_symm_scalar (u : Rˣ) (h : scalar n u ∈ Subgroup.center (GL n R)) :
-    (scalarEquivCenter n R).symm ⟨scalar n u, h⟩ = u :=
-  (MulEquiv.symm_apply_eq _).2 <| Subtype.ext (coe_scalarEquivCenter_apply u).symm
+theorem scalarEquivCenter_symm_apply_eq_iff {z : Subgroup.center (GL n R)} {u : Rˣ} :
+    (scalarEquivCenter n R).symm z = u ↔ (z : GL n R) = scalar n u := by
+  rw [MulEquiv.symm_apply_eq, Subtype.ext_iff, coe_scalarEquivCenter_apply]
 
 end Nonempty
 
