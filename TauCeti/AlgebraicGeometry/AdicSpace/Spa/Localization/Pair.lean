@@ -28,11 +28,9 @@ namespace TauCeti.Huber.PairOfDefinition
 
 open ValuationSpectrum Topology
 
-universe v
-
-variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (P : PairOfDefinition A) (U : Pair A) (hP : P.ringOfDefinition ≤ U.plus)
-  (T : Finset A) (s : A) (S : Type v) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+  (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
   (hden : P.HasDenominatorPower T s S)
 
 /-- On adic spectra the structure morphism of a rational pair is an open embedding with

@@ -43,7 +43,7 @@ invariants gives `Spa(A, A⁺) / G ≅ Spa(Aᴳ, A^{+G})`. Nothing is assumed ab
 * `TauCeti.Huber.invariantPair.isOpenQuotientMap_spaComap_inclusion`: this map is surjective,
   open and a quotient map.
 * `TauCeti.Huber.invariantPair.range_spaComap_map` describes the image of an equivariant
-  morphism on invariant spectra as the image of its range in the orbit space.
+  morphism on invariant spectra by restricting the valuations in its original image to invariants.
 * `TauCeti.Huber.invariantPair.isEmbedding_spaComap_map` shows that equivariant embeddings
   on spectra descend to embeddings on invariant spectra.
 * `TauCeti.Huber.invariantPair.spaComap_inclusion_preimage_rationalSubset`: the preimage of the
@@ -195,7 +195,9 @@ variable {G P} {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing 
   (f : P.Hom V) (hf : ∀ (g : G) (a : A), f.toRingHom (g • a) = g • f.toRingHom a)
 
 omit [IsInvariantSubring G P.plus] in
-/-- Passing to fixed pairs sends the image on spectra to its image in the orbit space. -/
+/-- The image on spectra after passing to fixed pairs consists of the restrictions to invariants
+of the valuations in the image of `f.spaComap`. If `G` preserves `P.plus`, this is the image of
+that range in the orbit space of `spa P.plus`. -/
 theorem range_spaComap_map :
     Set.range (map G f hf).spaComap = (inclusion G P).spaComap '' Set.range f.spaComap := by
   rw [← (isOpenQuotientMap_spaComap_inclusion G V).surjective.range_comp

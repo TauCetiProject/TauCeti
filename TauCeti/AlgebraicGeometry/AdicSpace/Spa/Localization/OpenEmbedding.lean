@@ -60,10 +60,14 @@ universe v
 
 variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus) (T : Finset A)
-  (s : A) (S : Type v) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-  (hden : HasDenominatorPower P T s S)
+  (s : A)
 
 /-! ### `Spa (A⟨T/s⟩, A_U⁺) → Spa (A, A⁺)` is an open embedding -/
+
+section
+
+variable (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+  (hden : HasDenominatorPower P T s S)
 
 include hP in
 /-- **The range of `j : Spa (A⟨T/s⟩, A_U⁺) → Spa (A, A⁺)` is `R(T/s)`**, as a subset of
@@ -97,6 +101,11 @@ theorem isOpenEmbedding_spaComapLoc :
   rw [← val_comp_spaCompletedLocalizationHomeomorph P Aplus hP T s S hden]
   exact (isOpen_val_preimage_rationalSubset Aplus T s).isOpenEmbedding_subtypeVal.comp
     (spaCompletedLocalizationHomeomorph P Aplus hP T s S hden).isOpenEmbedding
+
+end
+
+variable (S : Type v) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+  (hden : HasDenominatorPower P T s S)
 
 /-- **The map `j : Spa (A⟨T/s⟩, A_U⁺) → Spa (A, A⁺)` as a morphism of `TopCat`**, the form in
 which a presheafed space is restricted along it. -/
