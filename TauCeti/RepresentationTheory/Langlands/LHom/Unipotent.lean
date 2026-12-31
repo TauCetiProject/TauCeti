@@ -25,7 +25,7 @@ Frobenius element is not `1`, so no class over a Frobenius element has a semisim
 is why Langlands' principle of functoriality is formulated for admissible L-homomorphisms only. For
 the absolute Galois group and complex coefficients every `ν` is zero, but for `p`-adic coefficients
 there is a nonzero `ν`, the logarithm of the cyclotomic character: see
-`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter`.
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField`.
 
 ## Main definitions
 
@@ -35,6 +35,7 @@ there is a nonzero `ν`, the logarithm of the cyclotomic character: see
 
 * `TauCeti.Langlands.LHom.ofUnipotent_comap`: its pull-back along `ι : W' → W` is the
   L-homomorphism of `ν ∘ ι`.
+* `TauCeti.Langlands.LHom.ofUnipotent_comp`: it absorbs every L-homomorphism before it.
 * `TauCeti.Langlands.LHom.isSemisimple_mapConjClass_ofUnipotent_iff`: the classes with semisimple
   image are those over the `w` with `ν w = 0`.
 * `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_iff`: the L-homomorphism is admissible exactly
@@ -62,7 +63,7 @@ universe u
 section Definition
 
 variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E]
-  {A B : _root_.CommHopfAlgCat.{u} E} {W W' : Type*} [Group W] [TopologicalSpace W] [Group W']
+  {A B C : _root_.CommHopfAlgCat.{u} E} {W W' : Type*} [Group W] [TopologicalSpace W] [Group W']
   [TopologicalSpace W'] (σ : W →* Aut A) {τ : W →* Aut B} (hτ : τ = 1)
   (φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E) (ν : W →ₜ* Multiplicative E)
 
@@ -122,6 +123,12 @@ theorem ofUnipotent_comap (ι : W' →ₜ* W) :
       (by rw [hτ, one_comp]) φ (ν.comp ι) :=
   LHom.ext (by rw [comap_hom, ofUnipotent_hom, ofUnipotent_hom]) <|
     CrossedCocycle.ext fun _ ↦ by simp
+
+/-- An L-homomorphism `ψ`, followed by the L-homomorphism of `ν`, is the L-homomorphism of `ν`. -/
+@[simp]
+theorem ofUnipotent_comp {υ : W →* Aut C} (ψ : LHom υ σ) :
+    (ofUnipotent σ hτ φ ν).comp ψ = ofUnipotent υ hτ φ ν :=
+  ofCocycle_comp ..
 
 end Definition
 

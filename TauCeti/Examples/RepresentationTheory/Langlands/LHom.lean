@@ -10,6 +10,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Coproducts
 import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 import TauCeti.NumberTheory.Padics.UnitsCharacter
@@ -156,10 +157,9 @@ example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) _,
     fun w ↦ ?_, not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
-  rw [pointsMulEquiv_ofUnipotent_cocycle,
+  rw [pointsMulEquiv_ofUnipotent_cocycle, ← upperRightHom_eq_transvectionUnit,
     ClassFieldTheory.weilUnramifiedCharacter_log_natCard_apply]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+  simp
 
 /-- **The logarithm of the global norm.** Over the Weil group of a number field, the
 L-homomorphism with complex coefficients and crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]` is not
@@ -177,9 +177,8 @@ example (K : Type) [Field K] [NumberField K] :
     not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _) _
       (AlgHom.isOpenQuotientMap_globalWeilToRelative _).surjective⟩
-  rw [pointsMulEquiv_ofUnipotent_cocycle]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+  rw [pointsMulEquiv_ofUnipotent_cocycle, ← upperRightHom_eq_transvectionUnit]
+  simp
 
 /-- **The logarithm of the cyclotomic character.** With coefficients in the algebraic closure of
 `ℚ_[p]`, the L-homomorphism over the absolute Galois group of `ℚ` with crossed cocycle
@@ -194,11 +193,10 @@ example (p : ℕ) [Fact p.Prime] :
       ¬ φ.IsAdmissible := by
   refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2)))
     ((padicUnitLogHom p _).comp (continuousLocalCyclotomicCharacter p ℚ)), fun w ↦ ?_,
-    not_isAdmissible_ofUnipotent_localCyclotomicCharacter 1 rfl
+    not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
-  rw [pointsMulEquiv_ofUnipotent_cocycle]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+  rw [pointsMulEquiv_ofUnipotent_cocycle, ← upperRightHom_eq_transvectionUnit]
+  simp
 
 end Unipotent
 

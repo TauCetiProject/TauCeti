@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 
 /-!
 # The logarithm of a `p`-adic unit

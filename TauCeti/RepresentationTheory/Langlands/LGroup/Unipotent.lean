@@ -24,8 +24,8 @@ So a nonzero continuous `ν` gives a continuous crossed cocycle `a` for which `(
 always semisimple. Over `ℂ` there is no such `ν` if `W` is profinite, and then all continuous
 crossed cocycles have semisimple values, by `TauCeti.CrossedCocycle.isSemisimple_lGroup_mk`. Over
 `ℚ_p` there is one for the absolute Galois group of a number field and for that of `ℚ_p`: see
-`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter` and
-`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_ratPadic`.
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField` and
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_padicField`.
 
 ## Main definitions
 

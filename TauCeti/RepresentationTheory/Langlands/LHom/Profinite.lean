@@ -23,7 +23,7 @@ group itself need not be admissible, and neither need one over the Galois group 
 coefficients: see
 `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard`,
 `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm` and
-`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter`.
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField`.
 
 ## Main results
 
