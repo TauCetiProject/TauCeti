@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 /-!
 # Smooth rational curves on surfaces
 
-Let `X` be a smooth projective surface over a field `k`, with canonical class
+Let `X` be a smooth proper surface over a field `k`, with canonical class
 `K = [ω_X]` for `ω_X = det Ω_{X/k}`, and let `C ⊆ X` be a smooth geometrically connected curve,
 given as an effective Cartier divisor. The adjunction formula `2g(C) - 2 = C · C + C · K` reads, for
 a smooth rational curve `C ≅ ℙ¹_k`, as `C · C + C · K = -2`.
@@ -38,7 +38,7 @@ adjunction.
 ## Main results
 
 All in the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier`, for an effective
-Cartier divisor `C` on a smooth projective surface over `k`:
+Cartier divisor `C` on a smooth proper surface over `k`:
 
 * `classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two`: if `C ≅ ℙ¹_k`, then
   `C · C + C · K = -2`.
@@ -79,14 +79,14 @@ section ProjectiveLine
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {I : X.IdealSheafData}
   (e : I.subscheme ≅ projectiveLine k) [e.hom.IsOver (Spec (.of k))]
 
-variable [X.IsProjectiveOver k] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
+variable [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   (hI : I.IsEffectiveCartier)
 
 local notation "B" => classIntersectionNumber k X
 
 include e in
 /-- **Adjunction for a smooth rational curve.** If `C = V(I)` is an effective Cartier divisor on a
-smooth projective surface `X` over `k` and `C ≅ ℙ¹_k` over `k`, then `C · C + C · K = -2`, where
+smooth proper surface `X` over `k` and `C ≅ ℙ¹_k` over `k`, then `C · C + C · K = -2`, where
 `K` is the canonical class of `X`. -/
 theorem classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
@@ -95,7 +95,6 @@ theorem classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two :
   have := e.smoothOfRelativeDimension_one_of_projectiveLine
   have := e.geometricallyConnected_of_projectiveLine
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have hg : I.subscheme.genus k = 0 :=
     (genus_eq_of_isIso k e.hom).trans (projectiveLine.genus_eq_zero k)
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber (k := k)
@@ -104,7 +103,7 @@ theorem classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two :
 
 include e in
 /-- **Smooth rational curves orthogonal to the canonical class have square `-2`.** If
-`C ≅ ℙ¹_k` is an effective Cartier divisor on a smooth projective surface over `k` with
+`C ≅ ℙ¹_k` is an effective Cartier divisor on a smooth proper surface over `k` with
 `C · K = 0`, for instance on a surface with numerically trivial canonical class, then
 `C · C = -2`. -/
 theorem classIntersectionNumber_self_eq_neg_two :
@@ -118,7 +117,7 @@ theorem classIntersectionNumber_self_eq_neg_two :
   linarith
 
 include e in
-/-- **Nodal curves have square `-2`.** On a smooth projective surface over `k` whose canonical
+/-- **Nodal curves have square `-2`.** On a smooth proper surface over `k` whose canonical
 class `K` has finite order in the Picard group, such as an Enriques surface (`2K = 0`) or a K3
 surface (`K = 0`), every smooth rational curve `C ≅ ℙ¹_k` has `C · C = -2`. -/
 theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder :
@@ -135,7 +134,7 @@ theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder :
 
 include e in
 /-- **Smooth rational curves against an anticanonical class.** If the canonical class of a
-smooth projective surface over `k` is `K = d⁻¹`, then an effective Cartier divisor
+smooth proper surface over `k` is `K = d⁻¹`, then an effective Cartier divisor
 `C ≅ ℙ¹_k` of class `c = [𝒪_X(C)]` satisfies `c · d = c · c + 2`. So a `(-1)`-curve has
 `c · d = 1`, and a `(-2)`-curve has `c · d = 0`. -/
 theorem classIntersectionNumber_eq_self_add_two_of_anticanonical {d : LineBundleClass X}
@@ -158,7 +157,7 @@ end ProjectiveLine
 section SmoothCurve
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
   [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
@@ -166,11 +165,10 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 local notation "B" => classIntersectionNumber k X
 
 /-- **Self-intersection of a smooth curve orthogonal to the canonical class.** If `C` is a smooth
-geometrically connected effective Cartier curve on a smooth projective surface over `k` with
+geometrically connected effective Cartier curve on a smooth proper surface over `k` with
 `C · K = 0`, then `C · C = 2g(C) - 2`. -/
 theorem classIntersectionNumber_self_eq_two_mul_genus_sub_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
     B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 →
       B a a = 2 * (I.subscheme.genus k : ℤ) - 2 := by
@@ -181,7 +179,7 @@ theorem classIntersectionNumber_self_eq_two_mul_genus_sub_two :
   linarith
 
 /-- **Smooth curves orthogonal to the canonical class have square at least `-2`.** If `C` is a
-smooth geometrically connected effective Cartier curve on a smooth projective surface over `k` with
+smooth geometrically connected effective Cartier curve on a smooth proper surface over `k` with
 `C · K = 0`, then `C · C ≥ -2`. -/
 theorem neg_two_le_classIntersectionNumber_self :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
@@ -193,11 +191,10 @@ theorem neg_two_le_classIntersectionNumber_self :
   omega
 
 /-- **Negative smooth curves orthogonal to the canonical class have genus zero.** If `C` is a
-smooth geometrically connected effective Cartier curve on a smooth projective surface over `k` with
+smooth geometrically connected effective Cartier curve on a smooth proper surface over `k` with
 `C · K = 0`, then `C · C < 0` exactly when `C` has genus zero. -/
 theorem classIntersectionNumber_self_neg_iff_genus_eq_zero :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
     B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → (B a a < 0 ↔ I.subscheme.genus k = 0) := by
   intro a hK
@@ -206,11 +203,10 @@ theorem classIntersectionNumber_self_neg_iff_genus_eq_zero :
   omega
 
 /-- **The square `-2` characterizes genus zero.** If `C` is a smooth geometrically connected
-effective Cartier curve on a smooth projective surface over `k` with `C · K = 0`, then
+effective Cartier curve on a smooth proper surface over `k` with `C · K = 0`, then
 `C · C = -2` exactly when `C` has genus zero. -/
 theorem classIntersectionNumber_self_eq_neg_two_iff_genus_eq_zero :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
     B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → (B a a = -2 ↔ I.subscheme.genus k = 0) := by
   intro a hK
@@ -219,7 +215,7 @@ theorem classIntersectionNumber_self_eq_neg_two_iff_genus_eq_zero :
   omega
 
 /-- **Negative smooth curves are the smooth rational curves.** Let `k` be algebraically closed and
-let `C` be a smooth connected effective Cartier curve on a smooth projective surface over `k` with
+let `C` be a smooth connected effective Cartier curve on a smooth proper surface over `k` with
 `C · K = 0`, for instance on a surface with numerically trivial canonical class. Then `C · C < 0`
 exactly when `C ≅ ℙ¹_k` over `k`, and in that case `C · C = -2`
 (`classIntersectionNumber_self_eq_neg_two`). -/
@@ -229,13 +225,9 @@ theorem classIntersectionNumber_self_neg_iff_exists_iso_projectiveLine [IsAlgClo
     B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 →
       (B a a < 0 ↔ ∃ e : I.subscheme ≅ projectiveLine k, e.hom.IsOver (Spec (.of k))) := by
   intro a hK
-  have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have := SmoothOfRelativeDimension.smooth 1 (I.subscheme ↘ Spec (.of k))
   have : IsIntegral I.subscheme :=
     GeometricallyIntegral.isIntegral_of_subsingleton (I.subscheme ↘ Spec (.of k))
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [← comp_over I.subschemeι (Spec (.of k))]
-    infer_instance
   have := IsCurveOver.of_smooth k I.subscheme
   have h := hI.classIntersectionNumber_self_neg_iff_genus_eq_zero hK
   simp only [a] at h ⊢

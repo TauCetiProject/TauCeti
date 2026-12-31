@@ -80,8 +80,8 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
 
 open TauCeti.AlgebraicGeometry.Chow
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-  [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
   [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
@@ -89,7 +89,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsPr
 local notation "B" => classIntersectionNumber k X
 
 include hI in
-/-- **Adjunction with an anticanonical class.** If the canonical class of a smooth projective
+/-- **Adjunction with an anticanonical class.** If the canonical class of a smooth proper
 surface is `K = d⁻¹`, then a smooth geometrically connected effective Cartier curve `C`
 of class `c = [𝒪_X(C)]` satisfies `2g(C) - 2 = c · c - c · d`. -/
 theorem two_mul_genus_sub_two_eq_classIntersectionNumber_sub {d : LineBundleClass X}

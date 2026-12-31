@@ -170,10 +170,7 @@ degree. -/
 theorem numProjectivePlaneEquiv_mk (hV : Module.finrank k V = 3) (a : LineBundleClass (Proj 𝒮)) :
     numProjectivePlaneEquiv hV (Additive.ofMul (Num.mk k a)) =
       picardTwistEquiv (by omega) (Additive.ofMul a) := by
-  rw [numProjectivePlaneEquiv, AddEquiv.trans_apply]
-  congr 1
-  rw [AddEquiv.symm_apply_eq, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
-    MulEquiv.ofBijective_apply, Num.mkHom_apply]
+  simp [numProjectivePlaneEquiv, MulEquiv.symm_apply_eq]
 
 /-- The identification `ℤ ≃+ Num ℙ²` sends `m` to the numerical class of `𝒪(m)`. -/
 @[simp]

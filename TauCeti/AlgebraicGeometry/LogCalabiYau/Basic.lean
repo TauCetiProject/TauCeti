@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Adjunction
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.SmoothRationalCurve
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 public import TauCeti.AlgebraicGeometry.Curves.Differentials
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.IdealSheaf
@@ -231,13 +232,12 @@ theorem classIntersectionNumber_mk_canonicalBundle_self (hD : D.IsLogCalabiYauPa
 /-- **The smooth boundary of a log Calabi–Yau surface has genus one.** If `(X, D)` is a log
 Calabi–Yau pair of dimension two whose boundary `D` is a smooth geometrically connected curve,
 then `D` has genus one: adjunction gives `2g(D) - 2 = D · (D + K_X) = 0`. -/
-theorem genus_subscheme_eq_one [X.IsProjectiveOver k] (hD : D.IsLogCalabiYauPair k 2)
+theorem genus_subscheme_eq_one (hD : D.IsLogCalabiYauPair k 2)
     [SmoothOfRelativeDimension 1 (D.subscheme ↘ Spec (.of k))]
     [GeometricallyConnected (D.subscheme ↘ Spec (.of k))] :
-    haveI := Scheme.Modules.finite_cohomology_of_isProjectiveOver
-      k (InvertibleSheaf.trivial D.subscheme).obj 1
+    haveI := hD.isProjectiveOver
     D.subscheme.genus k = 1 := by
-  have := hD.isIntegral
+  have := hD.isProjectiveOver
   have hI := hD.isEffectiveCartier
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber_sub (k := k)
     (d := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹)
@@ -255,7 +255,6 @@ theorem classIntersectionNumber_boundary_eq_self_add_two (hD : D.IsLogCalabiYauP
       B (LineBundleClass.mk hC.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hC.toInvertibleSheaf)⁻¹ +
         2 := by
   have := hD.isProjectiveOver
-  have := hD.isIntegral
   exact hC.classIntersectionNumber_eq_self_add_two_of_anticanonical e
     (by rw [inv_inv]; exact hD.mk_canonicalSheaf hI)
 

@@ -428,26 +428,24 @@ lemma lift₂_mk_mk {α : Sort*} {f : LineBundleClass S → LineBundleClass S �
 
 /-- Descend a homomorphism on the Picard group that is trivial on the numerically trivial classes
 to the group of numerical classes. -/
-def liftHom {G : Type*} [Group G] (f : LineBundleClass S →* G)
-    (hf : ∀ a, NumericallyEquivalent k S a 1 → f a = 1) : Num k S →* G :=
+def liftHom {M : Type*} [MulOneClass M] (f : LineBundleClass S →* M)
+    (hf : ∀ a, NumericallyEquivalent k S a 1 → f a = 1) : Num k S →* M :=
   Con.lift (numericalCon k S) f fun {a b} h ↦ by
     have h' : NumericallyEquivalent k S (a * b⁻¹) 1 := by
       simpa using NumericallyEquivalent.mul_right h b⁻¹
-    simpa [mul_inv_eq_one] using hf _ h'
+    rw [Con.ker_rel, ← inv_mul_cancel_right a b, map_mul, hf _ h', one_mul]
 
 @[simp]
-lemma liftHom_mk {G : Type*} [Group G] {f : LineBundleClass S →* G}
+lemma liftHom_mk {M : Type*} [MulOneClass M] {f : LineBundleClass S →* M}
     {hf : ∀ a, NumericallyEquivalent k S a 1 → f a = 1} (a : LineBundleClass S) :
     liftHom f hf (mk k a) = f a :=
-  (rfl)
+  Con.lift_mk' _ a
 
 /-- Homomorphisms on the group of numerical classes are equal if they agree on representatives. -/
 @[ext]
-lemma monoidHom_ext {G : Type*} [Monoid G] {f g : Num k S →* G}
+lemma monoidHom_ext {M : Type*} [MulOneClass M] {f g : Num k S →* M}
     (h : f.comp (mkHom k) = g.comp (mkHom k)) : f = g :=
-  MonoidHom.ext fun x ↦ by
-    obtain ⟨a, rfl⟩ := mk_surjective x
-    simpa using DFunLike.congr_fun h a
+  Con.hom_ext h
 
 variable (k S)
 
