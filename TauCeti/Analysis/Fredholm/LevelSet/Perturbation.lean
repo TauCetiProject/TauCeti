@@ -16,9 +16,9 @@ import TauCeti.Analysis.Fredholm.Stabilization.Compact
 # Generic perturbations of a Fredholm equation on a compact set
 
 Let `S : E → F` be a `Cⁿ` map between Banach spaces, `K ⊆ E` a compact set, and suppose that the
-derivative of `S` is Fredholm at every solution `x ∈ K` of `S x = y`, of index less than `n`. The
-solutions in `K` need not be nondegenerate. This file makes them nondegenerate by a small
-perturbation of the equation by constants from a given subspace `P` of `F`, under the
+derivative of `S` is Fredholm at every solution `x ∈ K` of `S x = y`, of index `i` with
+`n > max (i, 0)`. The solutions in `K` need not be nondegenerate. This file makes them nondegenerate
+by a small perturbation of the equation by constants from a given subspace `P` of `F`, under the
 transversality hypothesis that `P` and the range of the derivative span `F` at every solution in
 `K`.
 
@@ -95,8 +95,8 @@ map between Banach spaces, `K ⊆ E` compact and `P` a subspace of `F`, not assu
 that at every solution `x ∈ K` of `S x = y` the derivative of `S` is Fredholm and its range spans
 `F` together with `P`. Then there are finitely many `v i ∈ P` such that for all small `c` outside a
 nowhere dense set the derivative of `S` is onto at every solution `x ∈ K` of
-`S x + ∑ i, c i • v i = y`. As in the Sard–Smale theorem, `n` must exceed the Fredholm index at
-every solution in `K`. -/
+`S x + ∑ i, c i • v i = y`. As in the Sard–Smale theorem, `n` must exceed
+`max (i, 0)`, where `i` is the Fredholm index of the derivative, at every solution in `K`. -/
 theorem _root_.IsCompact.exists_isNowhereDense_forall_surjective_fderiv_add_sum_smul {K : Set E}
     (hK : IsCompact K) {n : ℕ∞ω} {S : E → F} (hS : ContDiff ℝ n S) {y : F} {P : Submodule ℝ F}
     (h : ∀ x ∈ K, S x = y → (fderiv ℝ S x).IsFredholm ∧ (fderiv ℝ S x).range ⊔ P = ⊤)
