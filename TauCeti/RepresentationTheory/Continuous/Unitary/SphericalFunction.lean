@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 import TauCeti.Analysis.InnerProductSpace.Continuous
-import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.Pettis.InnerProduct
 import TauCeti.RepresentationTheory.Continuous.Unitary.Averaging
 
@@ -58,8 +57,8 @@ open InnerProductSpace MeasureTheory TauCeti
 open scoped ComplexConjugate ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜] {G : Type*} [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
-  {K : Subgroup G} {ν : Measure K}
+  [SeparatelyContinuousMul G] [MeasurableSpace G]
+  {K : Subgroup G} [OpensMeasurableSpace K] {ν : Measure K}
 
 namespace ContRepresentation.IsUnitary
 
@@ -70,7 +69,7 @@ representation are the line through a unit vector `v`, and the orbit of `v` is c
 `g ↦ ⟪v, π g v⟫` is a spherical function. It is positive definite by
 `ContRepresentation.IsUnitary.posSemidef_inner_map_inv_mul`. -/
 theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
-    [MeasurableMul G] [ν.IsMulLeftInvariant] (hπ : π.IsUnitary) {v : V}
+    [MeasurableConstSMul K K] [ν.IsMulLeftInvariant] (hπ : π.IsUnitary) {v : V}
     (hc : Continuous fun g ↦ π g v)
     (hv : ‖v‖ = 1) (hfix : (π.restrict K.subtype).invariants = Submodule.span 𝕜 {v}) :
     K.IsSphericalFunction ν fun g ↦ ⟪v, π g v⟫_𝕜 := by
@@ -162,8 +161,8 @@ namespace Subgroup
 universe u v
 
 variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
-  {K : Subgroup G} {ν : Measure K} {φ : G → 𝕜}
+  [SeparatelyContinuousMul G] [MeasurableSpace G]
+  {K : Subgroup G} [OpensMeasurableSpace K] {ν : Measure K} {φ : G → 𝕜}
 
 /-- **Positive-definite spherical functions come from unitary representations**: a
 positive-definite spherical function `φ` is `g ↦ ⟪v, π g v⟫` for a strongly continuous unitary
@@ -188,7 +187,7 @@ probability measure `ν` on `K`, a function on `G` is spherical and positive def
 it is `g ↦ ⟪v, π g v⟫` for a strongly continuous unitary representation `π` on a Hilbert space
 whose `K`-fixed vectors are the line through the unit vector `v`. -/
 theorem isSphericalFunction_and_posSemidef_iff_exists_isUnitary [IsProbabilityMeasure ν]
-    [MeasurableMul G] [ν.IsMulLeftInvariant] :
+    [MeasurableConstSMul K K] [ν.IsMulLeftInvariant] :
     K.IsSphericalFunction ν φ ∧ (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef ↔
       ∃ (V : Type (max u v)) (_ : NormedAddCommGroup V) (_ : InnerProductSpace 𝕜 V)
         (_ : CompleteSpace V) (π : ContRepresentation 𝕜 G V) (v : V),
