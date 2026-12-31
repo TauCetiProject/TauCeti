@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
-import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.AlgebraicTopology.Singular.Subspace
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
@@ -463,15 +462,10 @@ theorem singularCochainPresheafComplex_X_toPlus_surjective (U : Opens X) (n : �
 separated presheaf and does not assert flasqueness after sheafification. -/
 instance singularCochainPresheafComplex_X_plus_isFlasque (n : ℕ) :
     Presheaf.IsFlasque ((Opens.grothendieckTopology X).plusObj
-      ((X.singularCochainPresheafComplex R k M).X n)) where
-  epi {U V} i := by
-    have : Epi (((Opens.grothendieckTopology X).toPlus
-        ((X.singularCochainPresheafComplex R k M).X n)).app V) :=
-      (ModuleCat.epi_iff_surjective _).2
-        (X.singularCochainPresheafComplex_X_toPlus_surjective R k M V.unop n)
-    exact CategoryTheory.epi_of_epi_fac
-      (((Opens.grothendieckTopology X).toPlus
-        ((X.singularCochainPresheafComplex R k M).X n)).naturality i).symm
+      ((X.singularCochainPresheafComplex R k M).X n)) := by
+  exact Presheaf.IsFlasque.of_epi_app ((Opens.grothendieckTopology X).toPlus _)
+    (fun V ↦ (ModuleCat.epi_iff_surjective _).2
+      (X.singularCochainPresheafComplex_X_toPlus_surjective R k M V.unop n))
 
 omit [UnivLE.{u, w}] in
 private theorem singularCochains_empty_subsingleton (n : ℕ) :
@@ -504,19 +498,9 @@ theorem singularCochainPresheafComplex_X_toSheafify_surjective
     Function.Surjective
       ((toSheafify (Opens.grothendieckTopology X)
         ((X.singularCochainPresheafComplex R k M).X n)).app (op U)) := by
-  let J := Opens.grothendieckTopology X
-  let P := (X.singularCochainPresheafComplex R k M).X n
-  let e := plusPlusIsoSheafify J (ModuleCat.{w} k) P
-  rw [← toSheafify_plusPlusIsoSheafify_hom, GrothendieckTopology.toSheafify,
-    NatTrans.comp_app, GrothendieckTopology.plusMap_toPlus]
-  change Function.Surjective (((J.toPlus P).app (op U) ≫
-    (J.toPlus (J.plusObj P)).app (op U)) ≫ e.hom.app (op U))
-  have h := ConcreteCategory.coe_comp ((J.toPlus P).app (op U) ≫
-    (J.toPlus (J.plusObj P)).app (op U)) (e.hom.app (op U))
-  rw [h, ConcreteCategory.coe_comp ((J.toPlus P).app (op U)) ((J.toPlus (J.plusObj P)).app (op U))]
-  exact (ConcreteCategory.bijective_of_isIso (e.hom.app (op U))).2.comp
-    ((X.singularCochainPresheafComplex_X_toPlusPlus_surjective R k M U n).comp
-      (X.singularCochainPresheafComplex_X_toPlus_surjective R k M U n))
+  exact Presheaf.toSheafify_surjective_of_plus X _ U
+    (X.singularCochainPresheafComplex_X_toPlus_surjective R k M U n)
+    (X.singularCochainPresheafComplex_X_toPlusPlus_surjective R k M U n)
 
 /-- Singular cochain sheaves are flasque when every open is paracompact and normal.
 Restriction lifts first to a raw cochain, which extends by the presheaf flasqueness theorem. -/
@@ -524,14 +508,13 @@ theorem singularCochainSheafComplex_X_isFlasque_of_opens_paracompact_normal
     (h : ∀ U : Opens X, ParacompactSpace U ∧ NormalSpace U) (n : ℕ) :
     Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X n) := by
   let P := (X.singularCochainPresheafComplex R k M).X n
-  let η := toSheafify (Opens.grothendieckTopology X) P
   rw [singularCochainSheafComplex_X]
-  refine ⟨fun {U V} i ↦ ?_⟩
+  change Presheaf.IsFlasque (CategoryTheory.sheafify (Opens.grothendieckTopology X) P)
+  refine Presheaf.IsFlasque.of_epi_app (toSheafify (Opens.grothendieckTopology X) P) fun V ↦ ?_
   have : ParacompactSpace V.unop := (h V.unop).1
   have : NormalSpace V.unop := (h V.unop).2
-  have : Epi (η.app V) := (ModuleCat.epi_iff_surjective _).2
+  exact (ModuleCat.epi_iff_surjective _).2
     (X.singularCochainPresheafComplex_X_toSheafify_surjective R k M V.unop n)
-  exact CategoryTheory.epi_of_epi_fac (η.naturality i).symm
 
 end Plus
 

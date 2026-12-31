@@ -733,18 +733,14 @@ end TauCeti.Topology
 
 namespace TopCat.Presheaf
 
-/-- A covering sieve of a paracompact normal open admits a locally finite open shrinking
-indexed by its arrows. The closure of each member lies in the corresponding domain. -/
-theorem cover_shrinking {X : TopCat.{u}} {U : Opens X} [ParacompactSpace U] [NormalSpace U]
-    (S : (Opens.grothendieckTopology X).Cover U) :
-    ∃ V : S.Arrow → Opens U, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set U)) ∧
-      ∀ i, closure (V i : Set U) ⊆ Subtype.val ⁻¹' (i.Y : Set X) := by
-  let A (i : S.Arrow) : Opens U := (Opens.map U.inclusion').obj i.Y
-  have hA : ⋃ i, (A i : Set U) = Set.univ := Set.iUnion_eq_univ_iff.2 fun x ↦ by
-    obtain ⟨Y, f, hf, hx⟩ := S.property x.val x.property
-    exact ⟨⟨Y, f, hf⟩, hx⟩
-  obtain ⟨V, ho, hc, hf, hv⟩ := precise_refinement (fun i ↦ (A i : Set U))
-    (fun i ↦ (A i).isOpen) hA
+/-- An indexed open cover of a paracompact normal space admits a locally finite open
+shrinking whose closures lie in the corresponding members. -/
+theorem openCover_shrinking {X : TopCat.{u}} [ParacompactSpace X] [NormalSpace X]
+    {ι : Type*} (A : ι → Opens X) (hA : IsOpenCover A) :
+    ∃ V : ι → Opens X, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set X)) ∧
+      ∀ i, closure (V i : Set X) ⊆ A i := by
+  obtain ⟨V, ho, hc, hf, hv⟩ := precise_refinement (fun i ↦ (A i : Set X))
+    (fun i ↦ (A i).isOpen) hA.iSup_set_eq_univ
   obtain ⟨W, hw, hwo, hsub⟩ := exists_iUnion_eq_closure_subset ho hf.point_finite hc
   exact ⟨fun i ↦ ⟨W i, hwo i⟩, IsOpenCover.of_sets hwo hw,
     hf.subset (fun i ↦ subset_closure.trans (hsub i)), fun i ↦ (hsub i).trans (hv i)⟩

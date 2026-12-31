@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Topology.Sheaves.CoverSystems
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
-public import Mathlib.Algebra.Category.ModuleCat.Limits
 import Mathlib.CategoryTheory.Sites.LocallyInjective
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
@@ -76,6 +76,13 @@ lemma pullbackPushforwardAdjunction_unit_app_app_comp_map [HasColimits C]
   -- Both constructions use the chosen left Kan extension and its unit.
   simp only [Functor.lanUnit, Functor.LeftExtension.mk, StructuredArrow.mk_hom_eq_self,
     StructuredArrow.mk_right, pullback, Functor.lan]
+
+/-- An objectwise epimorphic image of a flasque presheaf is flasque. -/
+theorem IsFlasque.of_epi_app {F G : Presheaf C T} (η : F ⟶ G) [F.IsFlasque]
+    (h : ∀ V, Epi (η.app V)) : G.IsFlasque where
+  epi {U V} i := by
+    have : Epi (η.app V) := h V
+    exact CategoryTheory.epi_of_epi_fac (η.naturality i).symm
 
 /-- A family of sections is compatible as soon as any two of its sections are restrictions of a
 common section over an open containing both of their domains. -/
@@ -196,10 +203,13 @@ attribute [local instance] preservesColimitsOfShape_forget_moduleCat_cover
 
 universe d d' t
 
+section Lifting
+
 variable (X : TopCat.{u}) {D : Type d} [Category.{d'} D]
   {FD : D → D → Type*} {CD : D → Type t}
   [∀ a b, FunLike (FD a b) (CD a) (CD b)] [ConcreteCategory.{t} D FD]
-  [HasLimitsOfSize.{u, u} D]
+  [∀ (P : X.Presheaf D) (V : Opens X) (S : (Opens.grothendieckTopology X).Cover V),
+    HasMultiequalizer (S.index P)]
   [∀ {V : Opens X} (S : (Opens.grothendieckTopology X).Cover V),
     PreservesLimitsOfShape (WalkingMulticospan S.shape) (forget D)]
   [∀ V : Opens X, HasColimitsOfShape ((Opens.grothendieckTopology X).Cover V)ᵒᵖ D]
@@ -241,7 +251,8 @@ theorem plus_local_agreement (P : X.Presheaf D)
   simpa only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using he
 
 /-- On a paracompact normal open, local representatives of a first-plus matching family
-become compatible on a point-neighborhood refinement. -/
+become compatible on a point-neighborhood refinement when the empty open has at most one
+section. -/
 theorem plus_refinement (P : X.Presheaf D)
     [Subsingleton (ToType (P.obj (op ⊥)))] {U : Opens X} [ParacompactSpace U] [NormalSpace U]
     (S : (Opens.grothendieckTopology X).Cover U)
@@ -273,8 +284,14 @@ theorem plus_refinement (P : X.Presheaf D)
     refine ⟨V, fun _ h ↦ i.le h, fun _ h ↦ j'.le h, ho, ?_⟩
     exact (P.map_map_apply_eq_map_map_apply _ _ i.op g.op _).trans
       ((congrArg (P.map g.op) he).trans (P.map_map_apply_eq_map_map_apply _ _ _ _ _))
+  have hA : IsOpenCover A := by
+    apply IsOpenCover.mk
+    apply top_unique
+    intro x _
+    obtain ⟨Y, f, hf, hx⟩ := S.property x.val x.property
+    exact Opens.mem_iSup.mpr ⟨⟨Y, f, hf⟩, hx⟩
   obtain ⟨W, b, hb, hw⟩ := G.exists_isCompatible_refinement_of_locally_eq
-    A (cover_shrinking S) t h
+    A (openCover_shrinking (X := TopCat.of U) A hA) t h
   let i (x : U) := F.map (homOfLE (hb x)) ≫ j (b x)
   refine ⟨W, b, i, fun x y ↦ ?_⟩
   have e : F.obj (W.opens x) ⊓ F.obj (W.opens y) ≤ F.obj (W.opens x ⊓ W.opens y) := by
@@ -291,7 +308,8 @@ theorem plus_refinement (P : X.Presheaf D)
     P.map_map_apply _ _ (Opens.infLERight (F.obj (W.opens x)) (F.obj (W.opens y))).op] at hxy
   exact hxy
 
-omit [HasLimitsOfSize.{u, u} D]
+omit [∀ (P : X.Presheaf D) (V : Opens X) (S : (Opens.grothendieckTopology X).Cover V),
+    HasMultiequalizer (S.index P)]
   [∀ {V : Opens X} (S : (Opens.grothendieckTopology X).Cover V),
     PreservesLimitsOfShape (WalkingMulticospan S.shape) (forget D)]
   [∀ V : Opens X, HasColimitsOfShape ((Opens.grothendieckTopology X).Cover V)ᵒᵖ D]
@@ -369,8 +387,9 @@ theorem toPlus_surjective_of_extension (P : X.Presheaf D)
   rw [Meq.mk_apply]
   exact (P.map_map_apply _ _ _ _).trans (hφ K)
 
-/-- If compatible families extend on presieves of U, every second-plus section over the
-paracompact normal open U lifts to a first-plus section. -/
+/-- If compatible families extend on presieves of U and the empty open has at most one
+section, every second-plus section over the paracompact normal open U lifts to a
+first-plus section. -/
 theorem toPlusPlus_surjective (P : X.Presheaf D)
     [Subsingleton (ToType (P.obj (op ⊥)))] (U : Opens X) [ParacompactSpace U] [NormalSpace U]
     (he : ∀ (S : Presieve U) (z : S.FamilyOfElements (P ⋙ forget _)),
@@ -394,5 +413,37 @@ theorem toPlusPlus_surjective (P : X.Presheaf D)
   apply plus_glue X P S s a ha φ _ I
   intro x
   refine ⟨b x, _, i x, ⟨x, W.mem_opens x, rfl⟩, hφ x⟩
+
+end Lifting
+
+variable (X : TopCat.{u}) {D : Type d} [Category.{t} D]
+  {FD : D → D → Type*} {CD : D → Type t}
+  [∀ a b, FunLike (FD a b) (CD a) (CD b)] [ConcreteCategory.{t} D FD]
+  [∀ (P : X.Presheaf D) (V : Opens X) (S : (Opens.grothendieckTopology X).Cover V),
+    HasMultiequalizer (S.index P)]
+  [∀ {V : Opens X} (S : (Opens.grothendieckTopology X).Cover V),
+    PreservesLimitsOfShape (WalkingMulticospan S.shape) (forget D)]
+  [∀ V : Opens X, HasColimitsOfShape ((Opens.grothendieckTopology X).Cover V)ᵒᵖ D]
+  [∀ V : Opens X, PreservesColimitsOfShape
+    ((Opens.grothendieckTopology X).Cover V)ᵒᵖ (forget D)]
+
+variable [(forget D).ReflectsIsomorphisms]
+  [HasWeakSheafify (Opens.grothendieckTopology X) D]
+
+/-- Surjectivity of both plus maps on an open implies surjectivity of the sheafification
+unit there. -/
+theorem toSheafify_surjective_of_plus (P : X.Presheaf D) (U : Opens X)
+    (h₁ : Function.Surjective (((Opens.grothendieckTopology X).toPlus P).app (op U)))
+    (h₂ : Function.Surjective (((Opens.grothendieckTopology X).toPlus
+      ((Opens.grothendieckTopology X).plusObj P)).app (op U))) :
+    Function.Surjective ((toSheafify (Opens.grothendieckTopology X) P).app (op U)) := by
+  let J := Opens.grothendieckTopology X
+  let e := plusPlusIsoSheafify (FD := FD) (CD := CD) J D P
+  rw [← toSheafify_plusPlusIsoSheafify_hom (FD := FD) (CD := CD) J D P,
+    GrothendieckTopology.toSheafify,
+    NatTrans.comp_app, GrothendieckTopology.plusMap_toPlus]
+  erw [NatTrans.comp_app]
+  rw [ConcreteCategory.coe_comp, ConcreteCategory.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso (e.hom.app (op U))).2.comp (h₂.comp h₁)
 
 end TopCat.Presheaf
