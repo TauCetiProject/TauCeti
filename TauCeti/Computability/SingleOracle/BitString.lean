@@ -11,8 +11,10 @@ public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
+import TauCeti.Data.List.GetD
 import TauCeti.Data.List.Infix
 
 /-!
@@ -134,17 +136,16 @@ length `2 * w.length`. When `oracleFirst = true`, oracle bits occupy even indice
 odd indices; when `oracleFirst = false`, `w` occupies even indices and oracle bits occupy odd
 indices. -/
 def joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) : List Bool :=
-  (List.range (2 * w.length)).map fun z =>
-    if z % 2 = 0 then
-      if oracleFirst then l.getD (z / 2) 0 == 1 else w.getD (z / 2) false
-    else
-      if oracleFirst then w.getD (z / 2) false else l.getD (z / 2) 0 == 1
+  if oracleFirst then
+    (l.map (· == 1)).interleaveGetD w (2 * w.length) false
+  else
+    w.interleaveGetD (l.map (· == 1)) (2 * w.length) false
 
 /-- The length of `joinBitsList oracleFirst l w` is `2 * w.length`. -/
 @[simp]
 theorem length_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) :
     (joinBitsList oracleFirst l w).length = 2 * w.length := by
-  simp [joinBitsList]
+  cases oracleFirst <;> simp [joinBitsList]
 
 /-- Coordinatewise characterization of `joinBitsList`. -/
 theorem getElem_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) {z : ℕ}
@@ -157,32 +158,25 @@ theorem getElem_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool)
         if oracleFirst then w[z / 2]'(by rw [length_joinBitsList] at hz; omega)
         else l.getD (z / 2) 0 == 1 := by
   have hw : z / 2 < w.length := by rw [length_joinBitsList] at hz; omega
-  simp only [joinBitsList, List.getElem_map, List.getElem_range]
-  cases oracleFirst <;> split_ifs <;> simp [List.getD, hw]
+  have hmap : (l.map (· == 1)).getD (z / 2) false = (l.getD (z / 2) 0 == 1) := by
+    simpa using List.getD_map (l := l) (n := z / 2) (d := 0) (f := (· == 1))
+  cases oracleFirst
+  · simp only [joinBitsList, Bool.false_eq_true, ↓reduceIte] at hz ⊢
+    rw [List.getElem_interleaveGetD _ _ _ _ hz, hmap, List.getD_eq_getElem _ _ hw]
+  · simp only [joinBitsList, ↓reduceIte] at hz ⊢
+    rw [List.getElem_interleaveGetD _ _ _ _ hz, hmap, List.getD_eq_getElem _ _ hw]
 
 /-- `joinBitsList oracleFirst` is primitive recursive in the oracle-bit prefix and word. -/
 theorem primrec₂_joinBitsList (oracleFirst : Bool) : Primrec₂ (joinBitsList oracleFirst) := by
+  have horacle : Primrec fun p : List ℕ × List Bool => p.1.map (· == 1) :=
+    list_map fst (Primrec.beq.comp snd (const 1)).to₂
   have hlen : Primrec fun p : List ℕ × List Bool => 2 * p.2.length :=
     nat_mul.comp (const 2) (list_length.comp snd)
-  have hdiv : Primrec fun q : (List ℕ × List Bool) × ℕ => q.2 / 2 :=
-    nat_div.comp snd (const 2)
-  have horacle : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.1.getD (q.2 / 2) 0 == 1 :=
-    Primrec.beq.comp ((list_getD 0).comp (fst.comp fst) hdiv) (const 1)
-  have hword : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.2.getD (q.2 / 2) false :=
-    (list_getD false).comp (snd.comp fst) hdiv
-  have hguard : Primrec fun q : (List ℕ × List Bool) × ℕ => q.2 % 2 == 0 :=
-    Primrec.beq.comp (nat_mod.comp snd (const 2)) (const 0)
-  have hbit : Primrec₂ fun (p : List ℕ × List Bool) (z : ℕ) =>
-      if z % 2 = 0 then
-        if oracleFirst then p.1.getD (z / 2) 0 == 1 else p.2.getD (z / 2) false
-      else
-        if oracleFirst then p.2.getD (z / 2) false else p.1.getD (z / 2) 0 == 1 := by
-    cases oracleFirst
-    · exact (cond hguard hword horacle).to₂.of_eq fun p z => by
-        by_cases h : z % 2 = 0 <;> simp [h]
-    · exact (cond hguard horacle hword).to₂.of_eq fun p z => by
-        by_cases h : z % 2 = 0 <;> simp [h]
-  exact list_map (list_range.comp hlen) hbit
+  cases oracleFirst
+  · exact (list_interleaveGetD.comp (pair snd (pair horacle (pair hlen (const false))))).to₂.of_eq
+      fun _ _ => by simp [joinBitsList]
+  · exact (list_interleaveGetD.comp (pair horacle (pair snd (pair hlen (const false))))).to₂.of_eq
+      fun _ _ => by simp [joinBitsList]
 
 /-- Supplying a prefix of any length `m ≥ w.length` gives the same interleaved string
 as supplying the prefix of length `w.length`. -/
