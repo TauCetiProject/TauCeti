@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 
 /-!
 # The adele ring of `ℚ`
@@ -16,6 +17,8 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 
 ## Main definitions
 
+* `NumberField.InfiniteAdeleRing.ratContinuousAlgEquiv`: the isomorphism `ℚ_∞ ≃ ℝ` of topological
+  `ℚ`-algebras.
 * `NumberField.AdeleRing.ratRealComponent`: the real component `𝔸 → ℝ` for `ℚ`.
 * `NumberField.AdeleRing.ratEquiv`: the ring isomorphism `𝔸 ≃ ℝ × 𝔸_f` for `ℚ`.
 
@@ -29,6 +32,42 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 public noncomputable section
 
 open IsDedekindDomain
+
+namespace NumberField.InfiniteAdeleRing
+
+/-- The infinite adele ring of `ℚ` is `ℝ`, as a topological `ℚ`-algebra: the only infinite place of
+`ℚ` is real. -/
+def ratContinuousAlgEquiv : InfiniteAdeleRing ℚ ≃A[ℚ] ℝ :=
+  let e : InfiniteAdeleRing ℚ ≃+* ℝ := (RingEquiv.piUnique _).trans
+    (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace)
+  { __ := AlgEquiv.ofCommutes (R := ℚ) e e.toRingHom.map_rat_algebraMap
+    continuous_toFun :=
+      (InfinitePlace.Completion.isometryEquivRealOfIsReal
+        Rat.isReal_infinitePlace).continuous.comp (continuous_apply _)
+    continuous_invFun :=
+      (Homeomorph.piUnique _).symm.continuous.comp
+        (InfinitePlace.Completion.isometryEquivRealOfIsReal
+          Rat.isReal_infinitePlace).symm.continuous }
+
+/-- The isomorphism `ℚ_∞ ≃ ℝ` is the real completion embedding at the unique infinite place. -/
+@[simp]
+theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
+    ratContinuousAlgEquiv x =
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+        (x Rat.infinitePlace) :=
+  (rfl)
+
+/-- The inverse of `ℚ_∞ ≃ ℝ` sends a real number to its image in the completion of `ℚ` at the
+infinite place. -/
+@[simp]
+theorem ratContinuousAlgEquiv_symm_apply (r : ℝ) (w : InfinitePlace ℚ) :
+    ratContinuousAlgEquiv.symm r w = InfinitePlace.Completion.ofReal w r := by
+  obtain rfl : w = Rat.infinitePlace := Subsingleton.elim _ _
+  apply (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).injective
+  rw [← ratContinuousAlgEquiv_apply, ContinuousAlgEquiv.apply_symm_apply,
+    InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
+
+end NumberField.InfiniteAdeleRing
 
 namespace NumberField.AdeleRing
 
@@ -51,20 +90,13 @@ theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
 place of `ℚ` is real. -/
 def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
   RingEquiv.prodCongr
-    ((RingEquiv.piUnique _).trans
-      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
-    (RingEquiv.refl _)
+    InfiniteAdeleRing.ratContinuousAlgEquiv.toAlgEquiv.toRingEquiv (RingEquiv.refl _)
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
 theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
-  have h (v : InfinitePlace ℚ) (hv : v.IsReal) :
-      InfinitePlace.Completion.extensionEmbeddingOfIsReal hv (x.1 v) = ratRealComponent x := by
-    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
-    exact (ratRealComponent_apply x).symm
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, RingEquiv.trans_apply,
-    InfinitePlace.Completion.ringEquivRealOfIsReal_apply, RingEquiv.piUnique_apply]
-  exact h default _
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, ratRealComponent_apply]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv_apply x.1
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]

@@ -155,6 +155,15 @@ theorem isometry_ofReal : Isometry (ofReal w) :=
 theorem continuous_ofReal : Continuous (ofReal w) :=
   (isometry_ofReal w).continuous
 
+/-- The embeddings of `ℝ` into archimedean completions are compatible with the maps of completions
+attached to an extension of fields: both sides are continuous in `r` and agree on `ℚ`. -/
+@[simp]
+theorem map_ofReal {L : Type*} [Field L] [Algebra K L] (v : InfinitePlace L) [v.LiesOver w]
+    (r : ℝ) : AbsoluteValue.Completion.map w.val v.val (ofReal w r) = ofReal v r :=
+  congrFun (Continuous.ext_on Rat.denseRange_cast
+    ((AbsoluteValue.Completion.isometry_map w.val v.val).continuous.comp (continuous_ofReal w))
+    (continuous_ofReal v) (by rintro _ ⟨q, rfl⟩; simp)) r
+
 end Completion
 
 /-- The normalized absolute value of a real number in the completion at `w` is its absolute
