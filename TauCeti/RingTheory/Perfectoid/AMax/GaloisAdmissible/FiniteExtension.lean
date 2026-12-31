@@ -32,7 +32,7 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology Filter
-open scoped TauCeti.Perfectoid.ACris
+open scoped TauCeti.Perfectoid.ACris TauCeti.GaloisRep.PeriodBase
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
@@ -68,8 +68,6 @@ theorem isPotentiallyMaxAdmissible_iff_exists_finiteDimensional [Module.Finite R
   rw [IsMaxAdmissible, Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top,
     Perfectoid.maxAdmissibleAlong_comp_iff, Filter.map_top, Subgroup.coe_subtype,
     Subtype.range_coe]
-  exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _
-    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ)) j).symm
+  exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective (PeriodBase ℓ) j).symm
 
 end TauCeti.GaloisRep

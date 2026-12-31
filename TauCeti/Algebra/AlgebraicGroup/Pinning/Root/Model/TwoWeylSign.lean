@@ -153,7 +153,7 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 theorem PinnedAction.cocharacter_twoWeylVector_comp_coordinate (w : W) :
     (N.cocharacter (twoWeylVector P b)).comp (L.coordinate w).asIso.hom.hom =
       N.cocharacter (twoWeylVector P b) := by
-  rw [L.cocharacter_comp_coordinate,
+  rw [L.cocharacter_comp_coordinate_dualGaloisAction,
     RootPairing.Base.smul_twoWeylVector_of_mem_basedAut (inv_mem (a w).property)]
 
 /-- **The action of `W` on `G'` fixes the homomorphism `ε : μ₂ → G'`.** -/
@@ -199,8 +199,8 @@ theorem PinnedAction.isTwistingElement_iff {θ : X} :
     isCentralPoint_cocharacter_iff, RootPairing.mem_corootKer, hθ]
   refine and_congr (forall_congr' fun i ↦ ?_) ?_
   · rw [map_neg, neg_eq_zero, RootPairing.flip_root']
-  · simp only [L.cocharacter_comp_coordinate, N.cocharacter_injective.eq_iff, smul_neg, neg_inj,
-      inv_smul_eq_iff, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  · simp only [L.cocharacter_comp_coordinate_dualGaloisAction, N.cocharacter_injective.eq_iff,
+      smul_neg, neg_inj, inv_smul_eq_iff, MonoidHom.comp_apply, Subgroup.subtype_apply]
     exact forall_congr' fun w ↦ eq_comm
 
 end Twisting
