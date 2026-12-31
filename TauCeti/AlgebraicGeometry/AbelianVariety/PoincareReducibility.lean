@@ -148,8 +148,9 @@ theorem exists_mul_inv_mem_orthogonalPoints [IsAffineHom (Hom.toSchemeHom i)]
     ∃ b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver,
       a * (b ≫ Hom.toOverHom i)⁻¹ ∈ orthogonalPoints i c := by
   have : IsAffineHom (Hom.toOverHom i).left := ‹_›
+  have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver (hc.pullback (Hom.toOverHom i).left)
   obtain ⟨b, hb⟩ := GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass
-    (hc.pullback (Hom.toOverHom i).left)
+    (LineBundleClass.pullback (Hom.toOverHom i).left c)
     (GroupScheme.pullback_mem_ker_mumfordClass (Hom.toOverHom i)
       (GroupScheme.pairing_toUnit_comp_id_mem_ker_mumfordClass c a))
   refine ⟨b, ?_⟩

@@ -84,12 +84,9 @@ theorem isAmple_pullback_fiberι_iff_of_isPullback {X' S' : Scheme.{u}} {f : X �
       (pullback (f.fiberι (g s')) a).IsAmple := by
   let _ : Algebra (S.residueField (g s')) (S'.residueField s') :=
     (g.residueFieldMap s').hom.toAlgebra
-  have hfib := H.isPullback_fiberBaseChangeMap s'
-  have : IsAffineHom (H.toCommSq.fiberBaseChangeMap s') :=
-    MorphismProperty.of_isPullback hfib.flip inferInstance
   rw [pullback_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι s', ← pullback_comp]
-  exact ⟨fun h ↦ IsAmple.of_isPullback_of_faithfullyFlat (R := S.residueField (g s'))
-    (S := S'.residueField s') hfib h, fun h ↦ h.pullback _⟩
+  exact isAmple_pullback_iff_of_isPullback_of_faithfullyFlat (R := S.residueField (g s'))
+    (S := S'.residueField s') (H.isPullback_fiberBaseChangeMap s')
 
 /-- A class on a proper scheme over a Noetherian local ring is ample if it is ample on the closed
 fibre. -/

@@ -293,4 +293,13 @@ theorem IsAmple.of_isPullback_of_faithfullyFlat [Module.FaithfullyFlat R S]
   exact Scheme.IsQuasiAffine.of_isPullback_of_surjective_of_flat
     ((isPullback_morphismRestrict g (L.obj.nonvanishingLocus s)).paste_vert H)
 
+/-- **Ampleness can be checked after a faithfully flat base change.** Let `R → S` be a faithfully
+flat ring map, for instance a field extension, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the
+base change. The pullback to `Y` of a line-bundle class `a` on `X` is ample exactly when `a` is. -/
+theorem isAmple_pullback_iff_of_isPullback_of_faithfullyFlat [Module.FaithfullyFlat R S]
+    (H : IsPullback g fY fX (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    {a : LineBundleClass X} : (LineBundleClass.pullback g a).IsAmple ↔ a.IsAmple :=
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  ⟨.of_isPullback_of_faithfullyFlat H, fun h ↦ h.pullback g⟩
+
 end TauCeti.AlgebraicGeometry.LineBundleClass

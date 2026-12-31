@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Opens
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Cohomology
@@ -137,8 +138,8 @@ theorem subsingleton_cohomology_succ_pullback_pow (d q : ℕ) :
       (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) (q + 1)) :=
     (Pi.basisFun κ (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt
       (by simp only [Fintype.card_fin]; omega) q.succ_pos
-  exact (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ _ (q + 1)).toEquiv.subsingleton_congr.mp
-    ((cohomologyBaseLinearEquivOfIso κ (he d).some (q + 1)).toEquiv.subsingleton_congr.mpr h)
+  exact (e.hom.subsingleton_cohomology_pullback_iff_of_isIso _ (q + 1)).mp
+    ((subsingleton_cohomology_congr (he d).some (q + 1)).mpr h)
 
 /-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has no higher cohomology. -/
 private lemma subsingleton_cohomology_succ_pullback_tensorProduct_pow (d n q : ℕ) :
