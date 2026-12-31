@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
-import TauCeti.Algebra.Bialgebra.Augmentation
+import TauCeti.RingTheory.Idempotents.Connected.Pi
 
 /-!
 # The identity component of a finite semidirect product
@@ -120,6 +120,6 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_if
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   refine ker_baseChangeMap_coordinateInl_le_ker a K ?_
     (Bialgebra.Quotient.mkBialgHom (R := K) I.toIdeal) hx
-  exact fun e he h0 ↦ he.eq_zero_of_counit_eq_zero h0
+  exact fun _ he ↦ he.eq_zero_of_algHom_apply_eq_zero (Bialgebra.counitAlgHom K _)
 
 end TauCeti.ConstantGroup

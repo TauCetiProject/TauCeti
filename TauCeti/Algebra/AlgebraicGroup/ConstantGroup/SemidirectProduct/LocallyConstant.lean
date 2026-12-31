@@ -25,8 +25,8 @@ or `Γ` is trivial, and bijective exactly when `Spec A` is connected or `Γ` is 
 if `Spec H` is the dual group of a reductive group and `Γ` is the Galois group of a splitting field,
 then the points of the finite form of the L-group in `A` are in general not `H(A) ⋊ Γ`.
 
-The projection `J → Γ_R` has the kernel `Spec H`, which is
-`TauCeti.GrpObj.Action.ker_mapDomain_coordinateRightHom` on points.
+The kernel of the projection `J → Γ_R` is `Spec H`, by
+`TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`.
 
 ## Main definitions
 
@@ -96,10 +96,7 @@ theorem ofConv_locallyConstantAction (c : LocallyConstant (PrimeSpectrum A) Γ)
           ((pointsEquivLocallyConstant (R := R)).symm c))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of R A))).symm n)) := by
     simp [locallyConstantAction]
-  rw [h, CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+  rw [h, ofConv_grpObjPointsMulEquiv_action_act]
 
 /-- A locally constant map `c` acts as `γ` on the piece of `Spec A` on which `c` has the value `γ`.
 The idempotents of `A` that belong to these pieces are the fibre idempotents of `c`. -/
