@@ -304,10 +304,7 @@ private theorem adjoinJonesProjectionRestrict_toBasicConstruction
     adjoinJonesProjectionRestrict hC
         ⟨B₀.toBasicConstruction τ x, toBasicConstruction_mem_adjoinJonesProjection x.property⟩ =
       ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) x : Module.End K A₁) :=
-  LinearMap.ext fun y ↦ Subtype.ext <| by
-    rw [coe_adjoinJonesProjectionRestrict_apply, coe_toBasicConstruction, coe_toBasicConstruction,
-      Algebra.coe_lmul_eq_mul, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', LinearMap.mul_apply',
-      MulMemClass.coe_mul]
+  LinearMap.ext fun y ↦ Subtype.ext <| by simp [coe_adjoinJonesProjectionRestrict_apply]
 
 omit [IsSemisimpleRing A₀] in
 include h₀ h₁ hB hτ in
@@ -361,12 +358,11 @@ private theorem IsCommutingSquare.range_adjoinJonesProjectionRestrict (hAB : A�
         ⟨_, (adjoinJonesProjectionRestrict_toBasicConstruction (A₀ := A₀) _ x).trans
           (coe_toBasicConstruction x)⟩⟩)
   -- The restrictions are right `A₀`-linear, so they lie in `⟨A₁, e_{A₀}⟩`.
-  rintro _ ⟨Z, rfl⟩
+  intro _ hZ
+  obtain ⟨Z, rfl⟩ := (AlgHom.mem_range _).mp hZ
   refine (mem_basicConstruction_iff ((nondegenerate_comap_val_iff hA₀₁).mpr h₀)
     (nondegenerate_comp_val_iff.mpr h₁)).mpr fun w a ha ↦ Subtype.ext ?_
-  rw [MulMemClass.coe_mul, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    coe_adjoinJonesProjectionRestrict_apply,
-    coe_adjoinJonesProjectionRestrict_apply, MulMemClass.coe_mul]
+  simp only [MulMemClass.coe_mul, coe_adjoinJonesProjectionRestrict_apply]
   exact apply_mul_of_mem_basicConstruction (Z : B₀.basicConstruction τ).property w
     (hAB ((mem_comap _ _ _).mp ha))
 
@@ -464,27 +460,18 @@ theorem IsCommutingSquare.basicConstructionTrace_adjoinJonesProjectionEquiv
   have hTop := (h.isMarkovTrace_horizontal_iff h₀ h₁ hB hτ hA hAB hspan).mpr hM
   -- The transport of `tr` along `e` is a tracial extension of `τ|A₁` with the Markov property,
   -- hence the Markov extension of `τ|A₁` by uniqueness.
-  have key := hTop.eq_basicConstructionTrace
-    (tr := B₀.basicConstructionTrace τ c ∘ₗ (B₀.adjoinJonesProjection τ A₁).val.toLinearMap ∘ₗ
-      e.symm.toLinearMap)
+  set tr := B₀.basicConstructionTrace τ c ∘ₗ (B₀.adjoinJonesProjection τ A₁).val.toLinearMap ∘ₗ
+    e.symm.toLinearMap
+  have htr (z) : tr z = B₀.basicConstructionTrace τ c (e.symm z) := rfl
+  have key := hTop.eq_basicConstructionTrace (tr := tr)
     (fun z w ↦ by
-      simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-        map_mul]
+      rw [htr, htr, map_mul, map_mul, MulMemClass.coe_mul]
       exact hM.basicConstructionTrace_mul_comm _ _)
     (fun x ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-        h.adjoinJonesProjectionEquiv_symm_toBasicConstruction, AlgHom.toLinearMap_apply, coe_val,
-        hM.basicConstructionTrace_toBasicConstruction, LinearMap.comp_apply,
-        AlgHom.toLinearMap_apply, coe_val])
+      simp [htr, e, hM.basicConstructionTrace_toBasicConstruction])
     (fun x ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul,
-        h.adjoinJonesProjectionEquiv_symm_toBasicConstruction,
-        h.adjoinJonesProjectionEquiv_symm_jonesProjection, AlgHom.toLinearMap_apply, map_mul,
-        coe_val, Subtype.coe_mk, Subtype.coe_mk,
-        hM.basicConstructionTrace_toBasicConstruction_mul_jonesProjection,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply, coe_val])
-  rw [← key, LinearMap.comp_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    AlgEquiv.symm_apply_apply, AlgHom.toLinearMap_apply, coe_val]
+      simp [htr, e, hM.basicConstructionTrace_toBasicConstruction_mul_jonesProjection])
+  rw [← key, htr, AlgEquiv.symm_apply_apply]
 
 include h₀ h₁ hB in
 /-- For a Markov trace `τ` for `B₀ ⊆ A` and a symmetric commuting square with `A₀` semisimple and
