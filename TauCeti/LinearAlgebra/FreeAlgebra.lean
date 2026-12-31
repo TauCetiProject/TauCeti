@@ -15,10 +15,11 @@ This identity converts basis evaluations into ordered word products, for instanc
 proving that word moments determine a linear functional on a free algebra.
 
 The coefficient of a word `w` in `f` is `(FreeAlgebra.basisFreeMonoid R X).repr f w`. This file
-computes the coefficients of a scalar and of a product `ι x * f`. Together these allow arguments
-that compare coefficients letter by letter from the left. It also shows that extending the scalars
-of a polynomial applies the scalar map to its coefficients, and that the value of a polynomial lies
-in every subalgebra that contains the values of the letters of its words.
+computes the coefficients of a product of generators, of a scalar and of a product `ι x * f`. The
+last two allow arguments that compare coefficients letter by letter from the left. The file also
+shows that extending the scalars of a polynomial applies the scalar map to its coefficients, and
+that the value of a polynomial lies in every subalgebra that contains the values of the letters of
+its words.
 
 ## References
 
@@ -59,6 +60,12 @@ end TauCeti
 namespace FreeAlgebra
 
 variable {R X : Type*} [CommSemiring R]
+
+/-- An ordered product of generators has coefficient one on its own word and zero on the others. -/
+@[simp]
+theorem _root_.List.basisFreeMonoid_repr_prod_map_ι (w : List X) :
+    (basisFreeMonoid R X).repr (w.map (ι R)).prod = Finsupp.single (.ofList w) 1 := by
+  rw [← (basisFreeMonoid R X).repr_self, TauCeti.basisFreeMonoid_apply, FreeMonoid.toList_ofList]
 
 /-- The product `ι x * f` has constant term zero. -/
 @[simp]
