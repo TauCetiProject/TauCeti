@@ -52,14 +52,14 @@ into a space in which the image of every nonempty open set has dense interior
 
 An irreducible subset of a locally finite union of closed sets lies in one of them
 (`IsIrreducible.exists_subset_of_subset_iUnion`,
-`IsIrreducible.exists_mem_subset_of_subset_sUnion`). Consequently, for a locally finite cover by
-irreducible closed sets (possibly with repetitions or nested members), the maximal irreducible
-subsets—equivalently, the maximal irreducible closed subsets
+`IsIrreducible.exists_mem_subset_of_subset_sUnion`). Consequently, for a set that is the
+union of a locally finite family of irreducible closed sets (possibly with repetitions or nested
+members), the maximal irreducible subsets—equivalently, the maximal irreducible closed subsets
 (`IsClosed.maximal_isClosed_and_isIrreducible_subset_iff`)—are exactly the inclusion-maximal
 members (`LocallyFinite.maximal_isIrreducible_subset_sUnion_iff`,
 `LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`,
 `LocallyFinite.maximal_isClosed_and_isIrreducible_subset_iUnion_iff`). In particular, two locally
-finite covers of the same set by irreducible closed sets have the same maximal members
+finite families of irreducible closed sets with the same union have the same maximal members
 (`LocallyFinite.setOf_maximal_mem_eq_of_sUnion_eq`), a locally finite cover of the whole space
 computes `irreducibleComponents X` (`LocallyFinite.irreducibleComponents_eq_setOf_maximal_mem`),
 and an irredundant locally finite decomposition into irreducible closed sets is unique, both as a
@@ -378,7 +378,7 @@ theorem Function.Injective.isPreirreducible_univ_of_dense_interior_image {f : X 
   obtain ⟨x', hx', hxx'⟩ := interior_subset hyW
   exact ⟨x, hx, hf hxx' ▸ hx'⟩
 
-/-! ### Locally finite covers by irreducible closed sets -/
+/-! ### Locally finite unions of irreducible closed sets -/
 
 /-- An irreducible subset of a locally finite union of closed sets is contained in one of them. -/
 theorem IsIrreducible.exists_subset_of_subset_iUnion {Z : Set X} (hZ : IsIrreducible Z)
@@ -434,9 +434,9 @@ theorem IsClosed.maximal_isClosed_and_isIrreducible_subset_iff {Y : Set X} (hY :
     (fun _ hW ↦ ⟨closure _, subset_closure, isClosed_closure, hW.1.closure,
       closure_minimal hW.2 hY⟩)).symm
 
-/-- If a locally finite family of irreducible closed sets `C i` covers a set, then its maximal
-irreducible subsets are exactly the inclusion-maximal `C i`. The family may contain repeated
-members and members contained in other members. -/
+/-- The maximal irreducible subsets of the union of a locally finite family of irreducible closed
+sets `C i` are exactly the inclusion-maximal `C i`. The family may contain repeated members and
+members contained in other members. -/
 theorem LocallyFinite.maximal_isIrreducible_subset_iUnion_iff {ι : Type*} {C : ι → Set X}
     (hC : LocallyFinite C) (hc : ∀ i, IsClosed (C i)) (hi : ∀ i, IsIrreducible (C i))
     {Z : Set X} :
@@ -450,9 +450,9 @@ theorem LocallyFinite.maximal_isIrreducible_subset_iUnion_iff {ι : Type*} {C : 
   · rintro ⟨i, rfl, h⟩
     exact ⟨⟨i, rfl⟩, by rintro _ ⟨j, rfl⟩ hj; exact h j hj⟩
 
-/-- If a locally finite family of irreducible closed sets `C i` covers a set, then its maximal
-irreducible closed subsets are exactly the inclusion-maximal `C i`. The family may contain repeated
-members and members contained in other members. -/
+/-- The maximal irreducible closed subsets of the union of a locally finite family of irreducible
+closed sets `C i` are exactly the inclusion-maximal `C i`. The family may contain repeated members
+and members contained in other members. -/
 theorem LocallyFinite.maximal_isClosed_and_isIrreducible_subset_iUnion_iff {ι : Type*}
     {C : ι → Set X} (hC : LocallyFinite C) (hc : ∀ i, IsClosed (C i))
     (hi : ∀ i, IsIrreducible (C i)) {Z : Set X} :

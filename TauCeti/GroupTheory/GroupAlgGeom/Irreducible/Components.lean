@@ -28,9 +28,10 @@ decomposition is unique (`LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAnti
 is the solution set of a finite system, and any two finite families of systems whose solution sets
 form irredundant decompositions of `Y` into irreducible sets have the same solution sets up to a
 unique bijection of the indices (`LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq`, solution sets
-being closed). More generally, if the irreducible solution sets of finitely many systems cover `Y`,
-possibly with repetitions and with members contained in others, the components of `Y` are the
-inclusion-maximal members of the cover (`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`).
+being closed). More generally, if `Y` is the union of the irreducible solution sets of
+finitely many systems, possibly with repetitions and with members contained in others, the
+components of `Y` are the inclusion-maximal solution sets
+(`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`).
 
 If the solution set of `S` is covered by those of systems `Tᵢ`, contained in it, the coordinate
 group `G_{R(S)}` embeds in `∏ᵢ G_{R(Tᵢ)}` compatibly with the coefficients, because
