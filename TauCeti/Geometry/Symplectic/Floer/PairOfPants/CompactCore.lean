@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Truncation
 
 /-!
 # Curvature control for independent perturbations on the compact core
@@ -35,6 +36,9 @@ symplectic vector space target is its specialization to the constant form
 * `Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`: a perturbation supported in the core
   leaves the datum `H_q(t) dt` beyond the height `2` on an end `q` whose longitudinal coordinate is
   at most `1` on the support.
+* `Floer.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm`: adding `h ds`, for a
+  function `h` that vanishes off a compact subset of `S × X`, to any datum that is `H_q(t) dt` far
+  out on the ends leaves it so, beyond a height that depends only on the compact set.
 * `Floer.exists_eq_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` as a one-form on `ℂ`,
   equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `Floer.exists_forall_eq_pairOfPantsPerturbation_add`: the same for a family of core
@@ -87,6 +91,29 @@ theorem pairOfPantsPerturbation_add_eq_smul_endAngularForm {M : Type*}
     linarith
   rw [perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwD) x) (congrFun (ht _ hwD) x),
     add_zero, pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+
+/-- **Perturbing over a compact part of the pair of pants keeps the ends.** Let `K` be `H_q(t) dt`
+beyond the height `T₀` on every end `q` of the pair of pants `S = ℂ ∖ {0, 1}`, and let `C` be a
+compact subset of `S × X`. Then there is a height `T₁ ≥ T₀` such that for every function `h` which
+vanishes off `C`, the perturbation `K + h ds` is `H_q(t) dt` beyond `T₁` on every end `q`. -/
+theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm {X : Type*}
+    [TopologicalSpace X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ}
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    {C : Set ((ℝ × ℝ) × X)} (hC : IsCompact C) (hCS : C ⊆ thricePuncturedSphereReal ×ˢ univ) :
+    ∃ T₁, T₀ ≤ T₁ ∧ ∀ h : (ℝ × ℝ) × X → ℝ, (∀ p ∉ C, h p = 0) →
+      ∀ q w x, T₁ ≤ q.endSign * (q.endCoord w).re →
+        K w x + perturbationOfComponents (fun z x ↦ h (z, x)) 0 w x =
+          H q (q.endCoord w).im x • q.endAngularForm w := by
+  obtain ⟨T, hT⟩ := exists_subset_preimage_truncation (hC.image continuous_fst)
+    (by rintro _ ⟨p, hp, rfl⟩; exact (hCS hp).1)
+  refine ⟨T₀ ⊔ (T + 1), le_sup_left, fun h hh q w x hw ↦ ?_⟩
+  have h0 : h (Complex.equivRealProdCLM w, x) = 0 := hh _ fun hmem ↦ by
+    have hle := (mem_truncation.1 (hT (mem_image_of_mem Prod.fst hmem))).2.2 q
+    rw [ContinuousLinearEquiv.symm_apply_apply] at hle
+    linarith [le_sup_right.trans hw]
+  rw [hKH q w x (le_sup_left.trans hw), perturbationOfComponents_eq (L := 0) (by simpa using h0)
+    (by simp), add_zero]
 
 /-- **A core-perturbed datum as a one-form.** If `δ = δ_s ds + δ_t dt` vanishes off a set `D` on
 which the signed longitudinal coordinate of the end `q` is at most `1`, then `K + δ` is a one-form

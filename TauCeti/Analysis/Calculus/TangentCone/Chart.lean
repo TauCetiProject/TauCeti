@@ -43,9 +43,9 @@ charts used to verify it.
   preimage, viewed as a subspace, and it has the dimension of the model subspace
   (`TauCeti.IsSliceChart.finrank_span_tangentConeAt`).
 * `TauCeti.IsSliceChart.map_apply_eq_zero_iff` and
-  `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: composing a slice chart with any
-  continuous linear map whose kernel is `L` cuts out `S` as its zero set and has derivative kernel
-  equal to the tangent space of `S`.
+  `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: for a linear map `q` with kernel `L`, the
+  set `S` is the zero set of `q ∘ e` on the source of the chart `e`, and the kernel of `q ∘ A`, with
+  `A` the derivative of `e`, is the tangent space of `S`.
 * `TauCeti.IsSliceChart.eventually_forall_mem_span_tangentConeAt_inner_nonneg`: near a point
   where a `C¹` flattening chart is tangent to the identity, the tangent spaces of the flattened
   set stay in the cone where a quadratic form coercive on the model subspace is nonnegative.
@@ -62,15 +62,14 @@ open Filter Set Topology
 
 namespace TauCeti.IsSliceChart
 
-/-- Composing a chart flattening `S` onto `L` with a continuous linear map `q` of kernel `L` cuts
-out `S` on the chart's source as the zero set of `q ∘ e`. -/
+/-- If the chart `e` flattens `S` onto `L` and `q` is a linear map of kernel `L`, then `S` is the
+zero set of `q ∘ e` on the source of `e`. -/
 theorem map_apply_eq_zero_iff {R E F G : Type*} [Semiring R] [TopologicalSpace E]
     [AddCommMonoid F] [Module R F] [TopologicalSpace F]
-    [AddCommMonoid G] [Module R G] [TopologicalSpace G]
-    {e : OpenPartialHomeomorph E F} {L : Submodule R F} {S : Set E}
-    (h : IsSliceChart e (L : Set F) S) {q : F →L[R] G} (hker : q.ker = L) {z : E}
+    [AddCommMonoid G] [Module R G] {e : OpenPartialHomeomorph E F} {L : Submodule R F} {S : Set E}
+    (h : IsSliceChart e (L : Set F) S) {q : F →ₗ[R] G} (hker : q.ker = L) {z : E}
     (hz : z ∈ e.source) : q (e z) = 0 ↔ z ∈ S := by
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.mem_ker, hker, ← SetLike.mem_coe, ← h.mem_iff hz]
+  rw [← LinearMap.mem_ker, hker, ← SetLike.mem_coe, ← h.mem_iff hz]
 
 end TauCeti.IsSliceChart
 
@@ -170,13 +169,12 @@ theorem span_tangentConeAt_eq_comap (h : IsSliceChart e (L : Set F) S)
   exact Submodule.span_eq (L.comap (A : E →ₗ[𝕜] F))
 
 /-- If `e` flattens `S` onto a closed subspace `L` and has invertible derivative `A` at `y ∈ S`,
-then for any continuous linear map `q` of kernel `L`, the kernel of `q ∘ A` is the tangent space
+then for any linear map `q` of kernel `L`, the kernel of `q ∘ A` is the tangent space
 of `S` at `y`. -/
 theorem ker_comp_eq_span_tangentConeAt {G : Type*} [AddCommMonoid G] [Module 𝕜 G]
-    [TopologicalSpace G] (h : IsSliceChart e (L : Set F) S) (hL : IsClosed (L : Set F))
-    (hy : y ∈ e.source) (hyS : y ∈ S) (hA : HasFDerivAt e (A : E →L[𝕜] F) y) {q : F →L[𝕜] G}
-    (hker : q.ker = L) :
-    (q.comp (A : E →L[𝕜] F)).ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) := by
+    (h : IsSliceChart e (L : Set F) S) (hL : IsClosed (L : Set F)) (hy : y ∈ e.source)
+    (hyS : y ∈ S) (hA : HasFDerivAt e (A : E →L[𝕜] F) y) {q : F →ₗ[𝕜] G} (hker : q.ker = L) :
+    (q.comp (A : E →ₗ[𝕜] F)).ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) := by
   rw [h.span_tangentConeAt_eq_comap hL hy hyS hA, ← hker]
   ext v
   simp

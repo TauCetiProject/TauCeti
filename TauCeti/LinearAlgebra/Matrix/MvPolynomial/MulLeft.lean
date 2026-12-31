@@ -11,6 +11,7 @@ public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
@@ -59,6 +60,9 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
   `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
   `Matrix.prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
+* `MvPolynomial.pderiv_prodMvPolynomialMulLeft`: the chain rule for
+  `Matrix.prodMvPolynomialMulLeft`, the multi-place analogue of
+  `Matrix.pderiv_mvPolynomialMulLeft`.
 -/
 
 public section
@@ -88,30 +92,6 @@ theorem mvPolynomialMulLeft_def (z : Matrix m' m R) :
 theorem mvPolynomialMulLeft_X (z : Matrix m' m R) (p : m' × n) :
     mvPolynomialMulLeft z (X p) = ∑ a, C (z p.1 a) * X (a, p.2) := by
   simp [mvPolynomialMulLeft_def, Matrix.mul_apply]
-
-/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
-`X i` only uses derivatives of the input polynomial in column `i.2`. -/
-theorem pderiv_mvPolynomialMulLeft [Fintype m'] (g : Matrix m' m R) (i : m × n)
-    (q : MvPolynomial (m' × n) R) :
-    pderiv i (g.mvPolynomialMulLeft q) =
-      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
-  classical
-  induction q using MvPolynomial.induction_on with
-  | C r => simp
-  | add q r hq hr => simp [hq, hr, smul_add, Finset.sum_add_distrib]
-  | mul_X q j hq =>
-    -- Only the substituted variables in the differentiated column contribute.
-    have hX : pderiv i (g.mvPolynomialMulLeft (X j)) =
-        if j.2 = i.2 then C (g j.1 i.1) else 0 := by
-      by_cases h : j.2 = i.2 <;>
-        simp [mvPolynomialMulLeft_X, pderiv_X, Pi.single_apply, Prod.ext_iff, h, mul_ite]
-    simp only [map_mul, Derivation.leibniz, hq, map_add, smul_eq_mul, smul_add, hX,
-      Finset.sum_add_distrib, Finset.mul_sum]
-    congr 1
-    · by_cases h : j.2 = i.2 <;>
-        simp [pderiv_X, Pi.single_apply, Prod.ext_iff, h, eq_comm, smul_ite,
-          smul_eq_C_mul, mul_comm]
-    · exact Finset.sum_congr rfl fun a _ ↦ mul_smul_comm _ _ _
 
 /-- Evaluating `f (z * X)` at a matrix `Y` over an `R`-algebra evaluates `f` at `z * Y`. -/
 theorem aeval_mvPolynomialMulLeft {S : Type*} [CommSemiring S] [Algebra R S] (z : Matrix m' m R)
@@ -335,5 +315,61 @@ theorem coeff_mvPolynomialMulLeft_eq_of_support_subset {m n : Type*} [Fintype m]
   have hmap : (δ.comapDomain ι hι.injOn).mapDomain ι = δ := δ.mapDomain_comapDomain ι hι hsub
   rw [← hmap, ← coeff_killCompl (hf := hι), ← coeff_killCompl (hf := hι)]
   exact congrArg (fun Q ↦ Q.coeff (δ.comapDomain ι hι.injOn)) (DFunLike.congr_fun hcomp P)
+
+end Matrix
+
+namespace MvPolynomial
+
+open Matrix Finset
+
+/-- **Chain rule for multi-place left matrix multiplication**: the derivative of
+`Matrix.prodMvPolynomialMulLeft z q` in `X ⟨τ, a, j⟩` is the sum over rows `b` of
+`C (z τ b a)` times `Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q)`; only place `τ` and
+column `j` contribute.
+
+Adapted from grh-lean revision `72fead1` (Apache 2.0); see the attribution in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FirstColsCoord`. -/
+theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
+    (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) [Fintype (m' τ)] (a : m τ) (j : n τ) :
+    pderiv ⟨τ, a, j⟩ (Matrix.prodMvPolynomialMulLeft z q) =
+      ∑ b : m' τ, C (z τ b a) * Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q) := by
+  classical
+  let e : m' τ → Σ τ : Φ, m' τ × n τ := fun b ↦ ⟨τ, b, j⟩
+  rw [prodMvPolynomialMulLeft_def,
+    pderiv_aeval_of_vars_subset _ _ (subset_union_left (s₂ := univ.image e))]
+  -- Only the substituted variables in the differentiated column contribute.
+  refine (sum_of_injOn e (fun b _ b' _ h ↦ by simpa [e] using h) (fun b _ ↦ by simp)
+    (fun p _ hp ↦ ?_) fun b _ ↦ ?_).symm
+  · obtain ⟨τ', b, j'⟩ := p
+    have hne (a' : m τ') : (⟨τ', a', j'⟩ : Σ τ : Φ, m τ × n τ) ≠ ⟨τ, a, j⟩ := by
+      intro h
+      cases h
+      exact hp ⟨b, by simp, rfl⟩
+    simp [pderiv_X_of_ne (hne _)]
+  · simp [e, pderiv_X, Pi.single_apply, mul_comm]
+
+end MvPolynomial
+
+namespace Matrix
+
+/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
+`X i` only uses derivatives of the input polynomial in column `i.2`. -/
+theorem pderiv_mvPolynomialMulLeft {R : Type*} [CommSemiring R] {m m' n : Type*}
+    [Fintype m] [Fintype m'] (g : Matrix m' m R) (i : m × n)
+    (q : MvPolynomial (m' × n) R) :
+    pderiv i (g.mvPolynomialMulLeft q) =
+      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
+  have hinj : Function.Injective (Sigma.mk (β := fun _ : Unit ↦ m × n) ()) :=
+    fun _ _ h ↦ by simpa using h
+  have hinj' : Function.Injective (Sigma.mk (β := fun _ : Unit ↦ m' × n) ()) :=
+    fun _ _ h ↦ by simpa using h
+  refine rename_injective _ hinj ?_
+  have h := pderiv_prodMvPolynomialMulLeft
+    (m := fun _ : Unit ↦ m) (m' := fun _ : Unit ↦ m') (n := fun _ : Unit ↦ n)
+    (fun _ ↦ g) (rename (Sigma.mk ()) q) () i.1 i.2
+  rw [prodMvPolynomialMulLeft_rename, pderiv_rename hinj] at h
+  simp only [pderiv_rename hinj', prodMvPolynomialMulLeft_rename] at h
+  simpa only [map_sum, map_smul, smul_eq_C_mul, map_mul, rename_C] using h
 
 end Matrix

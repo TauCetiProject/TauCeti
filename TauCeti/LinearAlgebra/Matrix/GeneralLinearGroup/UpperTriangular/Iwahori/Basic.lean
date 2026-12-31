@@ -136,6 +136,13 @@ theorem comap_generalLinearGroupMap_residue_upperUnitriangularGroup :
       iwahoriOne m R := by
   rw [comap_generalLinearGroupMap_upperUnitriangularGroup, ker_residue]
 
+/-- The kernel of change of scalars to a nontrivial ring is contained in the standard Iwahori. -/
+theorem _root_.RingHom.ker_map_le_iwahori {S : Type*} [CommRing S] [Nontrivial S] (f : R →+* S) :
+    (GeneralLinearGroup.map f : GL m R →* GL m S).ker ≤ iwahori m R := by
+  refine (MonoidHom.ker_le_comap _ (upperTriangularGroup m S)).trans ?_
+  rw [comap_generalLinearGroupMap_upperTriangularGroup]
+  exact upperTriangularCongruenceSubgroup_mono (IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top f))
+
 /-- A surjective homomorphism of local rings maps the Iwahori subgroup onto the Iwahori subgroup. -/
 theorem map_iwahori_of_surjective {S : Type*} [CommRing S] [IsLocalRing S] {f : R →+* S}
     (hf : Function.Surjective f) :

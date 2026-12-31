@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.RootSystem
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -53,6 +54,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
   dimension.
 * `LieSubmodule.toSubmodule_map_weightSpace_incl`: inclusion identifies a submodule's weight space
   with its intersection with the ambient weight space.
+* `LieSubmodule.exists_mem_weightSpace_map_mk'`: a weight vector in `N ⊔ N'` maps to a weight
+  vector of the image of `N'` in the quotient by `N`.
 * `LieSubmodule.finrank_inf_weightSpace`: that intersection has the dimension of the submodule's
   weight space.
 * `LieSubmodule.toSubmodule_map_genWeightSpace_incl`: inclusion identifies a submodule's
@@ -77,6 +80,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
   vanishes, together with a basis of the Cartan subalgebra, span the Lie algebra.
 * `LieSubalgebra.exists_nonzero_rootVectors`: a nonzero vector in each root space, with a
   nilpotency degree of its adjoint action.
+* `LieSubalgebra.isCompl_toSubmodule_posFittingComp`: the Fitting decomposition for a Cartan
+  subalgebra of a Lie algebra which is Noetherian and Artinian as a module.
 * `LieModuleHom.exists_mem_weight_of_injective`: if the weights of `N` lie in a set of linear
   forms, then so do the weights of any module embedding in `N`.
 
@@ -334,6 +339,15 @@ theorem toSubmodule_map_weightSpace_incl (N : LieSubmodule R L M) (χ : H → R)
   ext x
   simp
 
+/-- The image in `M ⧸ N` of a weight vector of `M` lying in `N ⊔ N'` is a weight vector, of the
+same weight, of the image of `N'` in `M ⧸ N`. -/
+theorem exists_mem_weightSpace_map_mk' {N N' : LieSubmodule R L M} {χ : H → R} {x : M}
+    (hx : x ∈ weightSpace M χ) (hxN : x ∈ N ⊔ N') :
+    ∃ y ∈ weightSpace (N'.map (Quotient.mk' N)) χ, (y : M ⧸ N) = Quotient.mk' N x := by
+  rw [← Quotient.comap_map_mk', mem_comap] at hxN
+  exact (toSubmodule_map_weightSpace_incl (N'.map (Quotient.mk' N)) χ).ge
+    ⟨map_weightSpace_le ((Quotient.mk' N).restrictLie H) χ ⟨x, hx, rfl⟩, hxN⟩
+
 /-- The intersection of an ambient weight space with a Lie submodule has the dimension of the
 corresponding weight space in the submodule. -/
 theorem finrank_inf_weightSpace {K : Type*} [CommRing K] [LieAlgebra K L]
@@ -533,6 +547,14 @@ end TauCeti
 namespace LieSubalgebra
 
 open LieAlgebra LieAlgebra.IsKilling LieModule
+
+/-- **The Fitting decomposition for a Cartan subalgebra**: a Cartan subalgebra `H` and its Fitting
+complement are complementary submodules of `L`. -/
+theorem isCompl_toSubmodule_posFittingComp {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [IsNoetherian R L] [IsArtinian R L] (H : LieSubalgebra R L) [H.IsCartanSubalgebra] :
+    IsCompl H.toSubmodule (posFittingComp R H L).toSubmodule := by
+  rw [← coe_toLieSubmodule, ← rootSpace_zero_eq R L H, LieSubmodule.isCompl_toSubmodule]
+  exact isCompl_genWeightSpace_zero_posFittingComp R H L
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 

@@ -181,6 +181,30 @@ theorem apply_formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I 
     τ (formEquiv (BundleTest.smulLeftCLM ρ s) x) = ρ x * τ (formEquiv s x) := by
   rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply, map_smul, smul_eq_mul]
 
+/-- The form of a sum of two test forms, at a point. -/
+theorem formEquiv_add_apply (s t : TestForm I M k) (x : M) :
+    formEquiv (s + t) x = formEquiv s x + formEquiv t x := by
+  rw [formEquiv.map_add, BundleTest.add_apply]
+
+/-- The form of a difference of test forms, at a point. -/
+theorem formEquiv_sub_apply (s t : TestForm I M k) (x : M) :
+    formEquiv (s - t) x = formEquiv s x - formEquiv t x := by
+  rw [formEquiv.map_sub, BundleTest.sub_apply]
+
+/-- The form of a finite sum of test forms, at a point. -/
+theorem formEquiv_sum_apply {κ : Type*} (t : Finset κ) (s : κ → TestForm I M k) (x : M) :
+    formEquiv (∑ i ∈ t, s i) x = ∑ i ∈ t, formEquiv (s i) x := by
+  rw [map_sum, BundleTest.sum_apply]
+
+/-- The form of a finite sum of products of test forms with smooth functions, at a point. -/
+theorem formEquiv_sum_smulLeftCLM_apply {κ : Type*} (t : Finset κ) (f : κ → C^∞⟮I, M; ℝ⟯)
+    (s : κ → TestForm I M k) (x : M) :
+    formEquiv (∑ i ∈ t, BundleTest.smulLeftCLM (f i) (s i)) x =
+      ∑ i ∈ t, f i x • formEquiv (s i) x := by
+  rw [formEquiv_sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply]
+
 /-- The test zero-form of a compactly supported smooth function `χ`: its zero-form at `x` is the
 constant `χ x`. -/
 def ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) : TestForm I M 0 :=

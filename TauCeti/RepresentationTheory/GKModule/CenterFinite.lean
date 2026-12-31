@@ -74,26 +74,9 @@ theorem finiteDimensional_quotient_ker_centralAction (hM : M.IsHarishChandraModu
   obtain ⟨W, hW, hsW⟩ := exists_finiteDimensional_subrepresentation_of_finset s
     fun v _ ↦ M.isGFinite v
   have := hM.hasFiniteMultiplicities.finiteDimensional_of_finiteDimensional W.toRepresentation
-  let T : Z →ₗ[k] IntertwiningMap W.toRepresentation M.ρ :=
-    { toFun z := ⟨(centralAction k 𝔤 V z).comp W.toSubmodule.subtype, fun g ↦
-        LinearMap.ext fun w ↦ by simpa using (hZ g z w).symm⟩
-      map_add' z z' := by ext w; simp
-      map_smul' c z := by ext w; simp }
-  have hT (z) (h : T z = 0) : centralAction k 𝔤 V z = 0 :=
-    centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ by
-      simpa [T] using congr($h ⟨v, hsW v hv⟩)
-  have hle : T.ker ≤ (centralAction k 𝔤 V).toLinearMap.ker := fun z hz ↦ hT z hz
-  have : FiniteDimensional k (centralAction k 𝔤 V).toLinearMap.range := by
-    have h₁ : FiniteDimensional k (_ ⧸ T.ker) := T.quotKerEquivRange.symm.finiteDimensional
-    have h₂ : FiniteDimensional k (_ ⧸ (centralAction k 𝔤 V).toLinearMap.ker) :=
-      Module.Finite.of_surjective _ (Submodule.factor_surjective hle)
-    exact (centralAction k 𝔤 V).toLinearMap.quotKerEquivRange.finiteDimensional
-  exact Module.Finite.of_injective
-    ((Ideal.kerLiftAlg (centralAction k 𝔤 V)).toLinearMap.codRestrict
-      (centralAction k 𝔤 V).toLinearMap.range fun z ↦ by
-        obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-        exact ⟨z, (Ideal.kerLiftAlg_mk _ z).symm⟩)
-    fun z z' h ↦ Ideal.kerLiftAlg_injective _ congr(($h).val)
+  exact finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range hZ W.subtype
+    fun z hz ↦ centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ by
+      simpa using hz ⟨v, hsW v hv⟩
 
 variable [IsAlgClosed k]
 

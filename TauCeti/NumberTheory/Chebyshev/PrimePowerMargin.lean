@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Chebyshev.PsiSubTheta
 
 /-!
@@ -99,12 +100,9 @@ theorem psi_sub_theta_lt_mul_of_two_mul_ten_pow_le {k : ℝ} (hk : 2 * 10 ^ 10 �
   -- `2 · 10 ^ 10` this is at most `2 (1 / 140000 + 35 / 7290000) k`.
   have hk0 : 0 < k := lt_of_lt_of_le (by positivity) hk
   have hl2 : 0 < log 2 := log_pos one_lt_two
-  have h42 : (4 : ℝ) = 2 ^ 2 := by norm_num
-  have hlog4 : log 4 ≤ 2 := by
-    rw [h42, log_pow, Nat.cast_ofNat]
-    linarith [log_le_sub_one_of_pos (zero_lt_two' ℝ)]
   have hθ : ∀ y : ℝ, 2 ≤ y → θ y ≤ 2 * y := fun y hy ↦
-    (theta_le_log4_mul_x (by linarith)).trans (mul_le_mul_of_nonneg_right hlog4 (by linarith))
+    (theta_le_log4_mul_x (by linarith)).trans
+      (mul_le_mul_of_nonneg_right log_four_le_two (by linarith))
   have hs : (140000 : ℝ) ≤ √k := (le_sqrt' (by norm_num)).2 (by linarith)
   have hsqrt : √k ≤ k / 140000 := by
     rw [le_div_iff₀ (by norm_num)]

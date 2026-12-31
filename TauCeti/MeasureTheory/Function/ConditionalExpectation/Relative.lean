@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
@@ -57,9 +58,10 @@ integrable. No σ-finiteness of `μ.trim hm` is assumed.
 `TauCeti.SigmaIntegrable` a normed group is enough. Completeness of `E` is not assumed in the
 section `SigmaIntegrable`, nor in the section `IsRelativeCondExp` up to
 `TauCeti.isRelativeCondExp_iff_forall_subset_setIntegral_eq`, except in
-`MeasureTheory.Integrable.isRelativeCondExp_condExp`; nor in `MeasureTheory.condExp_smul_measure`
-and `TauCeti.sigmaIntegrable_comap_iff`. It is assumed in all other results for functions with
-values in `E`, which includes the sections `IndicatorIdentities`, `Partition`, `Order` and `Tower`.
+`MeasureTheory.Integrable.isRelativeCondExp_condExp`; nor in `MeasureTheory.condExp_smul_measure`,
+`TauCeti.sigmaIntegrable_comap_iff`, and the definition, values and measurability of
+`TauCeti.condExpOnCover`. It is assumed in all other results for functions with values in `E`, which
+includes the sections `IndicatorIdentities`, `Partition`, `Order` and `Tower`.
 The trimmed measure `μ.trim hm` is assumed σ-finite for the existence of relative conditional
 expectations, for comparing them with Mathlib's `MeasureTheory.condExp` and
 `MeasureTheory.condLExp`, and for the indicator identities, the `Lᵖ` contraction, closedness under
@@ -92,16 +94,16 @@ Relative conditional expectations commute with restriction to `m`-measurable set
 (`TauCeti.isRelativeCondExp_iff_forall_subset_setIntegral_eq`).
 
 If `μ.trim hm` is σ-finite, they exist for every σ-integrable `f`
-(`TauCeti.SigmaIntegrable.exists_isRelativeCondExp`): on each set `A n` of a disjoint `m`-measurable
-cover on which `f` is integrable, take Mathlib's conditional expectation of `(A n).indicator f`
-and paste the restrictions to `A n` (`TauCeti.isRelativeCondExp_tsum_indicator_condExp`). Any two
-such pastings agree almost everywhere by uniqueness. On every `m`-measurable set `s` on which `f`
-is integrable, `s.indicator g` is Mathlib's `μ[s.indicator f | m]`
-(`TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`). Still for σ-finite `μ.trim hm`, every
-function in `Lᵖ(μ)`, `1 ≤ p ≤ ∞`, is σ-integrable (`MeasureTheory.MemLp.sigmaIntegrable`), and the
-relative conditional expectation contracts the `Lᵖ` seminorm
-(`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient measure. Consequently a
-function that is a relative conditional expectation of every term of a sequence converging in `Lᵖ`
+(`TauCeti.SigmaIntegrable.exists_isRelativeCondExp`): on the disjoint differences of an
+`m`-measurable cover `A n` on whose sets `f` is integrable, take Mathlib's conditional expectations
+of `(A n).indicator f` and glue them (`TauCeti.condExpOnCover`,
+`TauCeti.isRelativeCondExp_condExpOnCover`). Any two such functions agree almost everywhere by
+uniqueness. On every `m`-measurable set `s` on which `f` is integrable, `s.indicator g` is Mathlib's
+`μ[s.indicator f | m]` (`TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`). Still for σ-finite
+`μ.trim hm`, every function in `Lᵖ(μ)`, `1 ≤ p ≤ ∞`, is σ-integrable
+(`MeasureTheory.MemLp.sigmaIntegrable`), and the relative conditional expectation contracts the `Lᵖ`
+seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient measure. Consequently
+a function that is a relative conditional expectation of every term of a sequence converging in `Lᵖ`
 is one of its limit (`TauCeti.IsRelativeCondExp.of_tendsto_eLpNorm`). When `μ.trim hm` is σ-finite,
 every almost everywhere strongly `m`-measurable function is σ-integrable with respect to `m`
 (`MeasureTheory.AEStronglyMeasurable.sigmaIntegrable`), so for `f` almost everywhere strongly
@@ -113,9 +115,9 @@ expectations. Let `μ.trim hm` be σ-finite and let `A n` be `m`-measurable sets
 null complement, on each of which `f` is integrable. Then `g` is a relative conditional expectation
 of `f` exactly when `(A n).indicator g = μ[(A n).indicator f | m]` almost everywhere for every `n`
 (`TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`); no measurability of `g` is
-assumed. So these identities have a strongly `m`-measurable solution
-(`TauCeti.exists_stronglyMeasurable_forall_indicator_ae_eq_condExp`), and solutions along any two
-such covers agree almost everywhere (`TauCeti.ae_eq_of_forall_indicator_ae_eq_condExp`).
+assumed. So the strongly `m`-measurable function `TauCeti.condExpOnCover m μ A f` solves these
+identities, and solutions along any two such covers agree almost everywhere
+(`TauCeti.ae_eq_of_forall_indicator_ae_eq_condExp`).
 
 Without σ-finiteness a relative conditional expectation need not exist. For the σ-algebra of a
 countable partition into the fibres of a map `cell`, σ-integrability means integrability on each
@@ -161,6 +163,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
   cover of the space.
 * `TauCeti.IsRelativeCondExp hm μ f g`: `g` is a relative conditional expectation of `f` with
   respect to `m`.
+* `TauCeti.condExpOnCover m μ A f`: on `disjointed A n`, the conditional expectation
+  `μ[(A n).indicator f | m]`; zero off `⋃ n, A n`.
 
 ## Main results
 
@@ -171,7 +175,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
   inheritance of integrability.
 * `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness, for functions with values in a Banach space.
-* `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
+* `TauCeti.isRelativeCondExp_condExpOnCover`, `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`:
+  existence when `μ.trim hm` is σ-finite.
 * `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
   expectation on sets where `f` is integrable.
 * `MeasureTheory.condExp_smul_measure`: Mathlib's conditional expectation is unchanged when the
@@ -906,32 +911,63 @@ theorem _root_.MeasureTheory.condExp_smul_measure {c : ℝ≥0∞} (hc : c ≠ �
       (Measure.smul_absolutelyContinuous.ae_eq
         (condExp_ae_eq_zero_of_not_completeSpace hE hfm).symm)
 
-/-- **Existence by gluing.** Let `A n` be pairwise disjoint `m`-measurable sets covering the space,
-on each of which `f` is integrable, and let `μ.trim hm` be σ-finite. Pasting together the
-restrictions to `A n` of Mathlib's conditional expectations of `(A n).indicator f` gives a relative
-conditional expectation of `f`. Here `E` is complete. -/
-theorem isRelativeCondExp_tsum_indicator_condExp [CompleteSpace E] (hm : m ≤ m0)
-    [SigmaFinite (μ.trim hm)]
-    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n)) (hAd : Pairwise (Disjoint on A))
-    (hAU : ⋃ n, A n = univ) (hfA : ∀ n, IntegrableOn f (A n) μ) :
-    IsRelativeCondExp hm μ f fun x ↦ ∑' n, (A n).indicator (μ[(A n).indicator f | m]) x := by
-  set G : α → E := fun x ↦ ∑' n, (A n).indicator (μ[(A n).indicator f | m]) x
-  have hGA (n : ℕ) : EqOn G (μ[(A n).indicator f | m]) (A n) := fun _ hx ↦
-    hAd.tsum_indicator_apply_of_mem _ hx
-  -- `G` is the pointwise limit of the strongly `m`-measurable partial sums.
-  have hGm : StronglyMeasurable[m] G :=
-    stronglyMeasurable_of_tendsto (f := fun N x ↦
-        ∑ n ∈ Finset.range N, (A n).indicator (μ[(A n).indicator f | m]) x) atTop
-      (fun N ↦ Finset.stronglyMeasurable_fun_sum _ fun n _ ↦
-        stronglyMeasurable_condExp.indicator (hA n))
-      (tendsto_pi_nhds.2 fun x ↦ (hAd.hasSum_indicator_apply _ x).tendsto_sum_nat)
-  have hGint (n : ℕ) : IntegrableOn G (A n) μ :=
-    integrable_condExp.integrableOn.congr_fun (hGA n).symm (hm _ (hA n))
-  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
-    ⟨G, hGm.finStronglyMeasurable _, .rfl⟩ hA hAU hfA hGint).2 fun n s hs hsA ↦ ?_
-  rw [setIntegral_congr_fun (hm _ hs) ((hGA n).mono hsA),
-    setIntegral_condExp hm ((hfA n).integrable_indicator (hm _ (hA n))) hs]
-  exact setIntegral_congr_fun (hm _ hs) fun x hx ↦ indicator_of_mem (hsA hx) f
+/-- The **conditional expectation of `f` glued along the cover `A`**: on the disjoint difference
+`disjointed A n`, it is Mathlib's conditional expectation `μ[(A n).indicator f | m]`, and it
+vanishes off `⋃ n, A n`. When `m ≤ m0`, the trimmed measure `μ.trim hm` is σ-finite, the sets `A n`
+are `m`-measurable and cover the space up to a null set, and `f` is integrable on each of them, this
+is a relative conditional expectation of `f` (`TauCeti.isRelativeCondExp_condExpOnCover`). It is
+zero if either of the first two conditions fails. -/
+noncomputable def condExpOnCover (m : MeasurableSpace α) {m0 : MeasurableSpace α}
+    (μ : Measure[m0] α) (A : ℕ → Set α) (f : α → E) : α → E :=
+  fun x ↦ ∑' n, (disjointed A n).indicator (μ[(A n).indicator f | m]) x
+
+/-- On the `n`-th disjoint difference of the cover, the glued function is the conditional
+expectation of the restriction of `f` to `A n`. -/
+theorem condExpOnCover_eqOn_disjointed {A : ℕ → Set α} (n : ℕ) :
+    EqOn (condExpOnCover m μ A f) (μ[(A n).indicator f | m]) (disjointed A n) := fun _ hx ↦
+  (disjoint_disjointed A).tsum_indicator_apply_of_mem _ hx
+
+/-- Off the union of the cover, the glued function vanishes. -/
+theorem condExpOnCover_of_notMem {A : ℕ → Set α} {x : α} (hx : x ∉ ⋃ n, A n) :
+    condExpOnCover m μ A f x = 0 := by
+  rw [← iUnion_disjointed, mem_iUnion, not_exists] at hx
+  simp [condExpOnCover, indicator_of_notMem (hx _)]
+
+/-- The glued function is strongly `m`-measurable as soon as the sets of the cover are
+`m`-measurable. -/
+theorem stronglyMeasurable_condExpOnCover {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n)) :
+    StronglyMeasurable[m] (condExpOnCover m μ A f) :=
+  -- The measurable space is given explicitly, since instance synthesis would find `m0`.
+  @StronglyMeasurable.hasSum _ _ _ m _ _ _ _ _ _ _ _ _
+    (fun n ↦ stronglyMeasurable_condExp.indicator (MeasurableSet.disjointed hA n))
+    fun x ↦ (disjoint_disjointed A).hasSum_indicator_apply _ x
+
+/-- **Existence by gluing.** Let `μ.trim hm` be σ-finite and let `A n` be `m`-measurable sets, whose
+union has null complement, on each of which `f` is integrable. Then the conditional expectation of
+`f` glued along `A` is a relative conditional expectation of `f`. Here `E` is complete. -/
+theorem isRelativeCondExp_condExpOnCover [CompleteSpace E] (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
+    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) : IsRelativeCondExp hm μ f (condExpOnCover m μ A f) := by
+  have hD := MeasurableSet.disjointed hA
+  have hN := IntegrableOn.of_measure_zero (f := f) hA0
+  -- Test on the sets `disjointed A n`, each enlarged by the null complement of the union.
+  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq (A := fun n ↦
+      disjointed A n ∪ (⋃ k, A k)ᶜ)
+    ⟨_, (stronglyMeasurable_condExpOnCover hA).finStronglyMeasurable _, .rfl⟩
+    (fun n ↦ (hD n).union (MeasurableSet.iUnion hA).compl)
+    (by rw [← iUnion_union, iUnion_disjointed, union_compl_self])
+    (fun n ↦ ((hfA n).mono_set (disjointed_subset A n)).union hN)
+    fun n ↦ (integrable_condExp.integrableOn.congr_fun (condExpOnCover_eqOn_disjointed n).symm
+      (hm _ (hD n))).union (.of_measure_zero hA0)).2 fun n s hs hsA ↦ ?_
+  have hsD : (s ∩ disjointed A n : Set α) =ᵐ[μ] s := by
+    filter_upwards [mem_ae_iff.2 hA0] with x hx
+    exact ⟨And.left, fun h ↦ ⟨h, (hsA h).resolve_right (not_not.2 hx)⟩⟩
+  have hs' := hs.inter (hD n)
+  rw [← setIntegral_congr_set hsD, ← setIntegral_congr_set hsD, setIntegral_congr_fun (hm _ hs')
+    ((condExpOnCover_eqOn_disjointed n).mono inter_subset_right),
+    setIntegral_condExp hm ((hfA n).integrable_indicator (hm _ (hA n))) hs']
+  exact setIntegral_congr_fun (hm _ hs') fun x hx ↦
+    indicator_of_mem (disjointed_subset A n hx.2) f
 
 /-- **Existence of relative conditional expectations.** If the trimmed measure `μ.trim hm` is
 σ-finite, then every function that is σ-integrable with respect to `m` has a relative conditional
@@ -939,9 +975,7 @@ expectation. Here `E` is complete. -/
 theorem SigmaIntegrable.exists_isRelativeCondExp [CompleteSpace E] (hm : m ≤ m0)
     [SigmaFinite (μ.trim hm)] (hf : SigmaIntegrable m f μ) : ∃ g, IsRelativeCondExp hm μ f g := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
-  exact ⟨_, isRelativeCondExp_tsum_indicator_condExp hm (MeasurableSet.disjointed hA)
-    (disjoint_disjointed A) (by rw [iUnion_disjointed, hAU])
-    fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩
+  exact ⟨_, isRelativeCondExp_condExpOnCover hm hA (by simp [hAU]) hfA⟩
 
 section IndicatorIdentities
 
@@ -968,23 +1002,6 @@ theorem isRelativeCondExp_iff_forall_indicator_ae_eq_condExp [SigmaFinite (μ.tr
   refine hg'.congr_right ?_
   rw [← hμ]
   exact (ae_restrict_iUnion_iff _ _).2 hpiece
-
-/-- **Existence of a solution of the indicator identities.** Let `μ.trim hm` be σ-finite and let
-`A n` be `m`-measurable sets, whose union has null complement, on each of which `f` is integrable.
-Then some strongly `m`-measurable `g` satisfies, for every `n`,
-`(A n).indicator g = μ[(A n).indicator f | m]` almost everywhere. Every such `g` is a relative
-conditional expectation of `f` (`TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`).
-Here `E` is complete. -/
-theorem exists_stronglyMeasurable_forall_indicator_ae_eq_condExp (hm : m ≤ m0)
-    [SigmaFinite (μ.trim hm)] (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
-    (hfA : ∀ n, IntegrableOn f (A n) μ) :
-    ∃ g : α → E, StronglyMeasurable[m] g ∧
-      ∀ n, (A n).indicator g =ᵐ[μ] μ[(A n).indicator f | m] := by
-  obtain ⟨g, hg⟩ :=
-    (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA).exists_isRelativeCondExp hm
-  obtain ⟨g₀, hg₀, hgg₀⟩ := hg.exists_finStronglyMeasurable_trim_ae_eq
-  exact ⟨g₀, hg₀.stronglyMeasurable,
-    (isRelativeCondExp_iff_forall_indicator_ae_eq_condExp hA hA0 hfA).1 (hg.congr_right hgg₀)⟩
 
 /-- **Uniqueness of solutions of the indicator identities, for any two covers.** Let `μ.trim hm` be
 σ-finite and let `A n` and `B n` be two sequences of `m`-measurable sets, each with union of null

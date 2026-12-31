@@ -45,7 +45,6 @@ variable {G U W E C K T : Type*} [Group G] [Fintype G] [Fintype C] [Fintype K] [
   (hc : e₀ ∈ Subring.center (MonoidAlgebra ℂ G))
 
 local notation "f" => Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ
-local notation "uE" => (f : ℝ) * ((x : ℝ) * D.b) * log (D.b : ℝ) ^ 3
 local notation "gainLog" => ∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ)
 
 /-- The order-scaled central projection followed by rational gain normalization turns the
@@ -63,19 +62,19 @@ theorem normSqAt_normalizedProjectedTranslate_le
     (hclass : ∀ v, L.normSqAt σ v ≤ ∑ i, ‖ev i (v : W)‖ ^ 2)
     (hcost : log (Fintype.card C : ℝ) + 4 * log (Fintype.card G : ℝ) ≤ (x : ℝ) ^ 99)
     {H : ℝ} (v : U) (s : G)
-    (hv : ∀ i g, ‖ev i (ρ g (A v))‖ ^ 2 ≤ exp (H + 2 * gainLog + 2 * uE)) :
+    (hv : ∀ i g, ‖ev i (ρ g (A v))‖ ^ 2 ≤ exp (H + 2 * gainLog + 2 * D.errorUnit)) :
     L.normSqAt σ ((IntertwiningMap.centralAlgebraMul ρ hc).normalizedProjectedTranslate A
       ((D.inverseGainFactor loss : ℂ) * (Fintype.card G : ℂ)) s v) ≤
         exp (H + (f : ℝ) * ((x : ℝ) * D.b) * log (D.b : ℝ) ^ 4) := by
   classical
   let w := (IntertwiningMap.centralAlgebraMul ρ hc).normalizedProjectedTranslate A
     (Fintype.card G : ℂ) s v
-  have hw : L.normSqAt σ w ≤ exp (H + 2 * gainLog + 2 * uE + (x : ℝ) ^ 99) := by
+  have hw : L.normSqAt σ w ≤ exp (H + 2 * gainLog + 2 * D.errorUnit + (x : ℝ) ^ 99) := by
     refine (hclass w).trans ?_
     have hb := ρ.sum_norm_sq_card_smul_asAlgebraHom_apply_le e₀ (A v) s univ ev
       (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) (he.norm_map_coeff_le_one hc σ) (fun i _ ↦ hv i)
     have hsum : (∑ i, ‖ev i (w : W)‖ ^ 2) ≤ (Fintype.card G : ℝ) ^ 4 *
-        ((Fintype.card C : ℝ) * exp (H + 2 * gainLog + 2 * uE)) := by
+        ((Fintype.card C : ℝ) * exp (H + 2 * gainLog + 2 * D.errorUnit)) := by
       rw [← IntertwiningMap.centralAlgebraMul_apply ρ hc (ρ s (A v))] at hb
       simpa only [w, IntertwiningMap.coe_normalizedProjectedTranslate_apply, Nat.cast_smul_eq_nsmul,
         one_mul, sum_const, card_univ, nsmul_eq_mul, mul_one] using hb
@@ -98,6 +97,7 @@ theorem normSqAt_normalizedProjectedTranslate_le
   have hpos : (0 : ℝ) < (D.inverseGainFactor loss : ℝ) := by
     exact_mod_cast D.inverseGainFactor_pos loss
   have hlog := D.log_inverseGainFactor_le_of_le_allowedLoss loss hloss
+  rw [errorUnit_def, errorScale_def] at hlog hw
   -- Use the real size of `w`, so no normed-space structure on the target of the chain is needed.
   have hf : 1 ≤ (f : ℝ) := Nat.one_le_cast.mpr Fintype.card_pos
   have hbound := norm_sq_smul_le_exp_of_prime_gain_bound (b := D.b)
@@ -125,7 +125,7 @@ theorem span_short_normalizedProjectedTranslate_eq_top
     (hcost : log (Fintype.card C : ℝ) + 4 * log (Fintype.card G : ℝ) ≤ (x : ℝ) ^ 99)
     (X : Set U) {H : ℝ}
     (hspan : Submodule.span ℂ {v ∈ X | ∀ σ i g,
-      ‖ev σ i (ρ g (A v))‖ ^ 2 ≤ exp (H + 2 * gainLog + 2 * uE)} = ⊤) :
+      ‖ev σ i (ρ g (A v))‖ ^ 2 ≤ exp (H + 2 * gainLog + 2 * D.errorUnit)} = ⊤) :
     Submodule.span ℂ {v ∈ X | ∀ σ s,
       L.normSqAt σ ((IntertwiningMap.centralAlgebraMul ρ hc).normalizedProjectedTranslate A
         ((D.inverseGainFactor loss : ℂ) * (Fintype.card G : ℂ)) s v) ≤

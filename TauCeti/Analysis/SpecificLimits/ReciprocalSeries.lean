@@ -15,7 +15,8 @@ import Mathlib.Algebra.Order.Field.GeomSum
 The geometric series with ratio `(n + 2)⁻¹` starting at the exponent two sums to the difference
 `(n + 1)⁻¹ - (n + 2)⁻¹` of consecutive reciprocals, and its finite partial sums on `2 ≤ k ≤ M` for
 any base `p ≠ 1` are bounded by `1 / (p * (p - 1))`. Summing the consecutive-reciprocal differences
-over `n` telescopes to a series with sum one, or one half once its first term is dropped.
+over `n` telescopes to a series with sum one, or one half once its first term is dropped; started
+at an arbitrary real `a`, the differences `(n + a)⁻¹ - (n + a + 1)⁻¹` sum to `a⁻¹`.
 
 ## Main results
 
@@ -23,6 +24,8 @@ over `n` telescopes to a series with sum one, or one half once its first term is
   most `1 / (p * (p - 1))`.
 * `TauCeti.hasSum_inv_add_two_pow_add_two`: the geometric series with ratio `(n + 2)⁻¹`, from the
   exponent two.
+* `TauCeti.hasSum_inv_add_sub_inv_add_add_one`: for every real `a`, the reciprocal differences
+  `(n + a)⁻¹ - (n + a + 1)⁻¹` sum to `a⁻¹`.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add_two`: the telescoping series of reciprocal differences.
 * `TauCeti.hasSum_inv_add_two_sub_inv_add_three`: the same telescoping series started at `n = 1`,
   with sum `1 / 2`.
@@ -98,20 +101,40 @@ theorem hasSum_inv_add_one_sub_inv_add (m : ℕ) :
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat j)
   simpa using tendsto_const_nhds.sub hT
 
+/-- For every real `a`, the reciprocal differences `(n + a)⁻¹ - (n + a + 1)⁻¹` telescope to a
+series with sum `a⁻¹`. If `a` is one of `0, -1, -2, …`, this holds with the convention
+`0⁻¹ = 0`. -/
+theorem hasSum_inv_add_sub_inv_add_add_one (a : ℝ) :
+    HasSum (fun n : ℕ ↦ ((n : ℝ) + a)⁻¹ - ((n : ℝ) + a + 1)⁻¹) a⁻¹ := by
+  set f : ℕ → ℝ := fun n ↦ ((n : ℝ) + a)⁻¹ with hf
+  have hterm (n : ℕ) : ((n : ℝ) + a)⁻¹ - ((n : ℝ) + a + 1)⁻¹ = f n - f (n + 1) := by
+    simp only [hf, Nat.cast_add, Nat.cast_one, add_right_comm]
+  have hlim : Tendsto f atTop (𝓝 0) := tendsto_inv_atTop_zero.comp
+    (tendsto_atTop_add_const_right atTop a tendsto_natCast_atTop_atTop)
+  simp_rw [hterm]
+  -- From an index `k > -a` on, the terms are nonnegative.
+  obtain ⟨k, hk⟩ := exists_nat_gt (-a)
+  refine (hasSum_nat_add_iff' k).mp ((hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ ?_) _).mpr ?_)
+  · have hpos : 0 < ((n + k : ℕ) : ℝ) + a := by
+      push_cast
+      linarith [n.cast_nonneg (α := ℝ)]
+    rw [← hterm, sub_nonneg]
+    exact inv_anti₀ hpos (by linarith)
+  · have hsum (N : ℕ) : ∑ n ∈ range N, (f (n + k) - f (n + k + 1)) = f k - f (N + k) := by
+      simpa only [add_right_comm, zero_add] using sum_range_sub' (fun n ↦ f (n + k)) N
+    have hf0 : f 0 = a⁻¹ := by simp [hf]
+    simp_rw [hsum, sum_range_sub', hf0, sub_sub_cancel]
+    simpa using tendsto_const_nhds.sub (hlim.comp (tendsto_add_atTop_nat k))
+
 /-- The reciprocal differences `(n + 1)⁻¹ - (n + 2)⁻¹` telescope to a series with sum one. -/
 theorem hasSum_inv_add_one_sub_inv_add_two :
     HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹) 1 := by
-  simpa [add_comm, add_left_comm, add_assoc, one_add_one_eq_two] using
-    hasSum_inv_add_one_sub_inv_add 1
+  simpa [add_assoc, one_add_one_eq_two] using hasSum_inv_add_sub_inv_add_add_one 1
 
 /-- The reciprocal differences `(n + 2)⁻¹ - (n + 3)⁻¹` telescope to a series with sum `1 / 2`. -/
 theorem hasSum_inv_add_two_sub_inv_add_three :
     HasSum (fun n : ℕ ↦ ((n : ℝ) + 2)⁻¹ - ((n : ℝ) + 3)⁻¹) (1 / 2) := by
-  convert (hasSum_nat_add_iff' 1).2 hasSum_inv_add_one_sub_inv_add_two using 1
-  · ext n
-    push_cast
-    ring
-  · norm_num
+  simpa [add_assoc, two_add_one_eq_three] using hasSum_inv_add_sub_inv_add_add_one 2
 
 /-- The reciprocals of `4(n + 1)² - 1` sum to one half by telescoping over odd reciprocals. -/
 theorem hasSum_one_div_four_mul_sq_sub_one :

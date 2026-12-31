@@ -35,7 +35,9 @@ maps `W^{1,2}_0(S, F) × ℝᴺ` onto `L²(S, F)`
 `TauCeti.Floer.IsPairOfPantsFrame`). This is the linearization at `(u, 0)` of the Floer operator of
 the family of perturbations `K_s + ∑ cᵢ δKᵢ`. The map `u` may be constant on `O`. For a symplectic
 vector space in place of `M` this is
-`TauCeti.SymplecticForm.exists_surjective_floerConformalSobolevOperator_coprod_pairOfPants`.
+`TauCeti.SymplecticForm.exists_surjective_floerConformalSobolevOperator_coprod_pairOfPants`; there
+an arbitrarily small perturbation makes the operators of all solutions in a compact set onto
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Existence`).
 
 The proof applies the detection of the cokernel by Hamiltonian variations,
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_surjective_coprod_frameHamiltonianVariationsOn`, to
@@ -142,7 +144,7 @@ theorem IsPairOfPantsFrame.exists_surjective_coprod_frameHamiltonianVariationsOn
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOS : O ⊆ thricePuncturedSphereReal)
     {W : Set ((ℝ × ℝ) × M)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     ∃ (N : ℕ) (y : Fin N → Lp F 2 (volume.restrict thricePuncturedSphereReal)),
-      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn thricePuncturedSphereReal
+      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn thricePuncturedSphereReal 2
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) W) ∧
       Surjective (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
         (σ.floerFrameConformalJetCoeff cov cylindricalWeight

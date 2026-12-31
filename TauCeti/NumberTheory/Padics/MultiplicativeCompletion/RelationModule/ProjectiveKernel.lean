@@ -62,13 +62,10 @@ open _root_.Rep
 
 variable (p : ℕ) [Fact p.Prime]
 
-section LocalField
+section PadicFields
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
-  [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+variable {K L : Type} [Field K] [Field L] [Algebra K L] [Normal K L]
   [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L] [Module.Finite ℚ_[p] L]
-  [ValuativeExtension ℚ_[p] L]
 
 /-- A map from the relation module to `A(L)` which is onto on `H²(G, -)` is bijective on
 `H-hat^2(S, -)` for every `p`-subgroup `S`: a class of `A(L)` restricting to a generator on every
@@ -81,6 +78,7 @@ private theorem bijective_tateCohomology_two_res_of_surjective {ι : Type} [Fint
     (hf : Function.Surjective ((_root_.groupCohomology.functor ℤ_[p] (L ≃ₐ[K] L) 2).map f))
     (S : Subgroup (L ≃ₐ[K] L)) [Fintype S] (hS : IsPGroup p S) :
     Function.Bijective ((tateCohomologyFunctor (2 : ℤ)).map ((resFunctor S.subtype).map f)) := by
+  have : FiniteDimensional K L := .right ℚ_[p] K L
   obtain ⟨u, hu⟩ :=
     exists_zmultiples_eq_top_restriction_groupCohomology_two_padicCompletionUnits p K L
   obtain ⟨x, hx⟩ := hf u
@@ -121,7 +119,7 @@ private theorem bijective_tateCohomology_two_res_of_surjective {ι : Type} [Fint
     Nat.finite_of_card_ne_zero (hcardR ▸ Nat.card_pos.ne')
   exact (Nat.bijective_iff_surjective_and_card _).2 ⟨hsurjT, hcardR.trans hcardA.symm⟩
 
-end LocalField
+end PadicFields
 
 /-- **A relation-module surjection onto `A(L)` which is onto on `H²` has projective kernel.** Let
 `L/K` be a finite Galois extension of finite extensions of `ℚ_p`, `g` a family generating
@@ -137,19 +135,7 @@ theorem projective_ker_of_relationModule_surjective_of_h2_surjective {L K : Type
     (h2 : Function.Surjective ((_root_.groupCohomology.functor ℤ_[p] (L ≃ₐ[K] L) 2).map
       (ofModuleMonoidAlgebra.map (ModuleCat.ofHom β)))) :
     Module.Projective (MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)) (LinearMap.ker β) := by
-  have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
   have : FiniteDimensional K L := .right ℚ_[p] K L
-  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
-  -- The local-field structures of `K` and `L`; the statement does not see them.
-  let _ := algebraicExtensionValuativeRel ℚ_[p] K
-  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] K
-  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] K
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  let _ := algebraicExtensionValuativeRel ℚ_[p] L
-  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
-  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
-  have := algebraicExtension_valuativeExtension ℚ_[p] L
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
   let Λ := MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)
   let A := Rep.of (padicCompletionUnitsRepresentation p L K)
   -- The module structure of `A(L)` is that of `A.ρ.asModule`, so the unit of the equivalence

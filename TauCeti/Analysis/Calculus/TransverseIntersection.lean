@@ -81,14 +81,15 @@ theorem tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E'] [
       ((Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker : Submodule 𝕜 E) : Set E) := by
   have : IsClosed (L : Set E') := hL
   have : CompleteSpace E' :=
-    (UniformEquiv.mk A₁.toEquiv A₁.toContinuousLinearMap.uniformContinuous
-      A₁.symm.toContinuousLinearMap.uniformContinuous).completeSpace_iff.1 inferInstance
+    (completeSpace_congr (e := A₁.toEquiv) A₁.isUniformEmbedding).1 inferInstance
   let q : E' →L[𝕜] E' ⧸ L := L.mkQL
   let D : E →L[𝕜] E' ⧸ L := q.comp (A₁ : E →L[𝕜] E')
   have hker₁ : D.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) :=
     h₁.ker_comp_eq_span_tangentConeAt hL hy₁ hyS hA₁.hasFDerivAt (Submodule.ker_mkQ L)
   have hsurj₁ : D.range = ⊤ :=
     LinearMap.range_eq_top.2 (L.mkQ_surjective.comp A₁.surjective)
+  have hzero : ∀ z ∈ e₁.source, q (e₁ z) = 0 ↔ z ∈ S := fun z hz ↦
+    h₁.map_apply_eq_zero_iff (Submodule.ker_mkQ L) hz
   let Φ : E → (E' ⧸ L) × F := fun z ↦ (q (e₁ z), g z)
   have hΦ : HasStrictFDerivAt Φ (D.prod g') y := (q.hasStrictFDerivAt.comp y hA₁).prodMk hg
   have hrange : (D.prod g').range = ⊤ := by
@@ -96,11 +97,11 @@ theorem tangentConeAt_inter_preimage_zero {E' : Type*} [NormedAddCommGroup E'] [
       Submodule.prod_top]
   have hker : (D.prod g').ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker := by
     rw [ContinuousLinearMap.ker_prod, hker₁]
-  have hΦy : Φ y = 0 := Prod.ext ((h₁.map_apply_eq_zero_iff (Submodule.ker_mkQ L) hy₁).2 hyS) hgy
+  have hΦy : Φ y = 0 := Prod.ext ((hzero y hy₁).2 hyS) hgy
   have hsets : (S ∩ g ⁻¹' {0}) ∩ e₁.source = (Φ ⁻¹' {0}) ∩ e₁.source := by
     ext z
     by_cases hz : z ∈ e₁.source
-    · simp [Φ, hz, Prod.ext_iff, h₁.map_apply_eq_zero_iff (q := q) (Submodule.ker_mkQ L) hz]
+    · simp [Φ, hz, Prod.ext_iff, hzero z hz]
     · simp [hz]
   rw [← tangentConeAt_inter_nhds (e₁.open_source.mem_nhds hy₁), hsets,
     tangentConeAt_inter_nhds (e₁.open_source.mem_nhds hy₁)]
@@ -144,23 +145,24 @@ theorem tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top {E₁ E₂ : Type*}
         Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) : Submodule 𝕜 E) : Set E) := by
   have : IsClosed (L₂ : Set E₂) := hL₂
   have : CompleteSpace E₂ :=
-    (UniformEquiv.mk A₂.toEquiv A₂.toContinuousLinearMap.uniformContinuous
-      A₂.symm.toContinuousLinearMap.uniformContinuous).completeSpace_iff.1 inferInstance
+    (completeSpace_congr (e := A₂.toEquiv) A₂.isUniformEmbedding).1 inferInstance
   let q₂ : E₂ →L[𝕜] E₂ ⧸ L₂ := L₂.mkQL
   let D₂ : E →L[𝕜] E₂ ⧸ L₂ := q₂.comp (A₂ : E →L[𝕜] E₂)
   have hker₂ : D₂.ker = Submodule.span 𝕜 (tangentConeAt 𝕜 S₂ y) :=
     h₂.ker_comp_eq_span_tangentConeAt hL₂ hy₂ hyS₂ hA₂.hasFDerivAt (Submodule.ker_mkQ L₂)
   have hsurj₂ : D₂.range = ⊤ :=
     LinearMap.range_eq_top.2 (L₂.mkQ_surjective.comp A₂.surjective)
+  have hzero : ∀ z ∈ e₂.source, q₂ (e₂ z) = 0 ↔ z ∈ S₂ := fun z hz ↦
+    h₂.map_apply_eq_zero_iff (Submodule.ker_mkQ L₂) hz
   have hsets : (S₁ ∩ S₂) ∩ e₂.source = (S₁ ∩ (fun z ↦ q₂ (e₂ z)) ⁻¹' {0}) ∩ e₂.source := by
     ext z
     by_cases hz : z ∈ e₂.source
-    · simp [hz, h₂.map_apply_eq_zero_iff (q := q₂) (Submodule.ker_mkQ L₂) hz]
+    · simp [hz, hzero z hz]
     · simp [hz]
   rw [← tangentConeAt_inter_nhds (e₂.open_source.mem_nhds hy₂), hsets,
     tangentConeAt_inter_nhds (e₂.open_source.mem_nhds hy₂), ← hker₂]
   exact tangentConeAt_inter_preimage_zero h₁ hL₁ hy₁ hyS₁ hA₁ (q₂.hasStrictFDerivAt.comp y hA₂)
-    hsurj₂ ((h₂.map_apply_eq_zero_iff (Submodule.ker_mkQ L₂) hy₂).2 hyS₂) (by rwa [hker₂])
+    hsurj₂ ((hzero y hy₂).2 hyS₂) (by rwa [hker₂])
 
 /-- **The tangent space of a transverse intersection.** For two transverse sets flattened onto
 closed subspaces in a Banach space, the tangent space of `S₁ ∩ S₂` at `y`, taken intrinsically as
@@ -271,8 +273,8 @@ private theorem exists_isSliceChart_inter_of_mem {n : ℕ∞ω} (hn : n ≠ 0)
     (by rwa [hker]) (e₁.open_source.inter e₂.open_source) ⟨hy₁, hy₂⟩ hgC
   refine ⟨e, hye, hC, hCs, isSliceChart_iff.2 fun z hz ↦ ?_⟩
   rw [← hker, ← he.mem_iff hz]
-  simp [g, h₁.map_apply_eq_zero_iff (q := P₁) (Submodule.ker_projectionOntoL hC₁.symm) (hes hz).1,
-    h₂.map_apply_eq_zero_iff (q := P₂) (Submodule.ker_projectionOntoL hC₂.symm) (hes hz).2]
+  simp [g, h₁.map_apply_eq_zero_iff (q := (P₁ : E →ₗ[𝕜] C₁)) (Submodule.ker_projectionOntoL hC₁.symm) (hes hz).1,
+    h₂.map_apply_eq_zero_iff (q := (P₂ : E →ₗ[𝕜] C₂)) (Submodule.ker_projectionOntoL hC₂.symm) (hes hz).2]
 
 /-- **A transverse intersection of embedded submanifolds is an embedded submanifold.** Let
 `C^n` charts `e₁` and `e₂` (`n ≠ 0`), with inverses differentiable at the images of `y`, flatten

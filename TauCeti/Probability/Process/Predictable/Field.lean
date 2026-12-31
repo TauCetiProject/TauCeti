@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.AccumulatedEnergy
+import TauCeti.Probability.Process.TimeIntegral
 
 /-!
 # Predictable random fields and their energy
@@ -33,6 +34,10 @@ looking into the future. The field so obtained has energy at most `c`, and up to
 original field on the event where the energy up to `T` is at most `c`.
 For processes without a space variable, `TauCeti.Probability.Process.AccumulatedEnergy` has the
 corresponding energy, and a cutoff once it is infinite.
+
+An integrand with values in a general space `G` is called predictable if it is strongly measurable
+for the product of the predictable σ-algebra with the σ-algebra of `E`. For real fields this is the
+same as measurability.
 
 ## Main definitions
 
@@ -54,6 +59,13 @@ corresponding energy, and a cutoff once it is infinite.
 * `MeasureTheory.Filtration.predictable_prod_eq_generateFrom`: for a σ-finite measure on `E`, the
   products of elementary predictable sets and sets of finite measure generate the σ-algebra of the
   predictable fields.
+* `MeasureTheory.Filtration.ext_predictable_prod`: a measure on this σ-algebra which is finite on
+  these products is determined by its values there.
+* `MeasureTheory.Filtration.measurable_prodMk_predictable_prod`: the coordinates
+  `(ω, (s, z)) ↦ ((s, ω), z)` are measurable for the σ-algebra of the predictable fields.
+* `MeasureTheory.Filtration.integrable_prod_of_stronglyMeasurable_predictable`: a predictable
+  integrand whose extended norm has a finite mean integral against a measure on time and space is
+  integrable on the product with the sample space.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
   time `T`.
@@ -109,6 +121,37 @@ theorem _root_.MeasureTheory.Filtration.predictable_prod_eq_generateFrom {ι : T
   rwa [← ℱ.predictable_eq_generateFrom_elementarySets,
     ν.generateFrom_measurableSet_measure_lt_top] at h
 
+/-- The map `(ω, (s, z)) ↦ ((s, ω), z)` is measurable for the product of the predictable σ-algebra
+with the σ-algebra of `E`. -/
+theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι : Type*}
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (ℱ : Filtration ι mΩ) :
+    Measurable[_, ℱ.predictable.prod ‹MeasurableSpace E›]
+      fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
+  Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
+
+/-- Let `f` be an integrand that is strongly measurable for the product of the predictable σ-algebra
+with the σ-algebra of `E`. If its extended norm has a finite mean integral against a measure `μ` on
+`ι × E`, then `f` is integrable for the product of `P` with `μ`. So, if `μ` is s-finite, almost
+surely `f` is integrable against `μ`, and if moreover `f` has values in a normed space, its integral
+against `μ` is integrable in the sample point. If `μ` is not s-finite, the product is `0` by the
+convention of Mathlib. -/
+theorem _root_.MeasureTheory.Filtration.integrable_prod_of_stronglyMeasurable_predictable
+    {ι G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι]
+    [MeasurableSpace ι] [OpensMeasurableSpace ι] [TopologicalSpace G] [ContinuousENorm G]
+    (ℱ : Filtration ι mΩ) {P : Measure Ω} {μ : Measure (ι × E)}
+    {f : (ι × Ω) × E → G} (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f)
+    (hfin : ∫⁻ ω, ∫⁻ z, ‖f ((z.1, ω), z.2)‖ₑ ∂μ ∂P ≠ ∞) :
+    Integrable (fun q : Ω × (ι × E) ↦ f ((q.2.1, q.1), q.2.2)) (P.prod μ) := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hμ]
+  have hm : StronglyMeasurable fun q : Ω × (ι × E) ↦ f ((q.2.1, q.1), q.2.2) :=
+    hf.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
+  refine ⟨hm.aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_def, lintegral_prod _ hm.eNorm.aemeasurable]
+  exact hfin.lt_top
+
 /-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
 a π-system. -/
 theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {ι : Type*}
@@ -116,6 +159,26 @@ theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {�
     IsPiSystem (image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :=
   ℱ.isPiSystem_elementarySets.prod
     fun _ hA _ hB _ ↦ ⟨hA.1.inter hB.1, (measure_mono inter_subset_left).trans_lt hA.2⟩
+
+/-- **Uniqueness of measures on the σ-algebra of the predictable fields.** Let `ν` be a σ-finite
+measure on `E`. Two measures on the σ-algebra for which predictable fields are measurable are equal
+if they agree and are finite on the products `R ×ˢ A` of an elementary predictable set `R` and a
+measurable set `A` with `ν A < ∞`. -/
+theorem _root_.MeasureTheory.Filtration.ext_predictable_prod {ι : Type*} [LinearOrder ι]
+    [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated] (ℱ : Filtration ι mΩ) (ν : Measure E)
+    [SigmaFinite ν] {μ₁ μ₂ : @Measure ((ι × Ω) × E) (ℱ.predictable.prod inferInstance)}
+    (hfin : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) ≠ ∞)
+    (h : ∀ R ∈ ℱ.elementarySets, ∀ A, MeasurableSet A → ν A < ∞ → μ₁ (R ×ˢ A) = μ₂ (R ×ˢ A)) :
+    μ₁ = μ₂ := by
+  obtain ⟨C, hC, hCu⟩ := ℱ.isCountablySpanning_elementarySets.prod
+    ν.isCountablySpanning_measurableSet_measure_lt_top
+  refine @Measure.ext_of_generateFrom_of_iUnion _ (ℱ.predictable.prod _) _ _ _ C
+    (ℱ.predictable_prod_eq_generateFrom ν) (ℱ.isPiSystem_image2_prod_elementarySets ν) hCu hC
+    (fun n ↦ ?_) ?_
+  · obtain ⟨R, hR, A, hA, hRA⟩ := hC n
+    exact hRA ▸ hfin R hR A hA.1 hA.2
+  · rintro _ ⟨R, hR, A, hA, rfl⟩
+    exact h R hR A hA.1 hA.2
 
 namespace IsPredictableField
 
@@ -448,21 +511,13 @@ theorem IsPredictableField.measurable_integral (hg : IsPredictableField ℱ g)
   by_cases hν : SFinite ν
   swap
   · simp only [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure, measurable_const]
-  have h (ω : Ω) : ∫ z, g z.1 z.2 ω ∂(Probability.timeMeasure T).prod ν =
-      ∫ z, g (min z.1 T) z.2 ω ∂(Probability.timeMeasure T).prod ν := by
-    refine integral_congr_ae ?_
-    filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
-    rw [min_eq_left hz.2]
-  simp only [h]
-  have hg' := isPredictableField_iff.1 hg
-  have hi := measurable_inclusion_predictable (𝓕 := ℱ) (i := T)
-  -- up to the time `T` the field is measurable for the events known at the time `T`
-  let _ : MeasurableSpace Ω := ℱ T
-  have hmin : Measurable fun s : ℝ≥0 ↦ (⟨min s T, min_le_right s T⟩ : Iic T) := by fun_prop
-  have hm : Measurable fun p : (ℝ≥0 × E) × Ω ↦ g (min p.1.1 T) p.1.2 p.2 :=
-    hg'.comp ((hi.comp ((hmin.comp (measurable_fst.comp measurable_fst)).prodMk
-      measurable_snd)).prodMk (measurable_snd.comp measurable_fst))
-  exact hm.stronglyMeasurable.integral_prod_left'.measurable
+  have h := ℱ.stronglyMeasurable_setIntegral_kernel_of_progressive
+    (κ := @Kernel.const _ _ (ℱ T) _ (nnvolume.prod ν))
+    ((isPredictableField_iff.1 hg).stronglyMeasurable.mono
+      (MeasurableSpace.prod_mono ℱ.predictable_le_progressive le_rfl))
+    (measurableSet_Ioc.prod .univ) (prod_mono_left (Ioc_subset_Iic_self (a := 0) (b := T)))
+  simpa only [Kernel.const_apply, ← Measure.prod_restrict, Measure.restrict_univ,
+    ← Probability.timeMeasure_eq_nnvolume_restrict] using h.measurable
 
 omit [SFinite ν] in
 /-- If a predictable field on `(0, T] × E` is almost surely the product of a random variable `F`

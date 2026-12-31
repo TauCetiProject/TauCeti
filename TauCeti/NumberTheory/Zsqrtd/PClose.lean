@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
+import Mathlib.Algebra.GCDMonoid.FinsetLemmas
+import Mathlib.Data.Nat.GCD.BigOperators
+import Mathlib.Data.Rat.Lemmas
 import TauCeti.Analysis.Complex.GridCover
+import TauCeti.Data.Rat.Dyadic
 
 /-!
 # Closeness under a small and a divisible error
@@ -40,10 +44,14 @@ real.
 * `TauCeti.IsPClose.refl`, `TauCeti.IsPClose.symm`: `P`-closeness is reflexive and symmetric.
 * `TauCeti.IsPClose.mono`: `P`-close implies `P'`-close for `P' ≤ P`.
 * `TauCeti.isPClose_zero`: any two complex numbers are `0`-close.
+* `TauCeti.isPClose_two_zpow_zero`: `2 ^ k` is `P`-close to `0` for `|k| ≥ P`.
 * `TauCeti.IsPClose.add`, `TauCeti.IsPClose.sub`, `TauCeti.IsPClose.trans`: sums, differences and
   chains of two `P`-close pairs are `(P - 1)`-close.
 * `TauCeti.isPClose_ofReal_iff`: for real numbers, `P`-closeness is closeness with an integer
   multiple of `2 ^ P` as large error and a real small error.
+* `TauCeti.isPClose_sum_two_zpow_of_eq_sum`: replacing each rational coefficient of an integral
+  sum by the dyadic number obtained from inverting the odd part of its denominator modulo a power
+  of `2` keeps the sum `P`-close to it.
 -/
 
 public section
@@ -123,6 +131,18 @@ theorem isPClose_zero (x y : ℂ) : IsPClose 0 x y :=
   isPClose_iff_exists_norm_sub_le.2 ⟨⟨round (x - y).re, round (x - y).im⟩, by
     simpa [toComplex_def'] using Complex.norm_sub_mul_round_le (x - y) one_pos⟩
 
+/-- The power `2 ^ k` with `|k| ≥ P` is `P`-close to `0`: it is a multiple of `2 ^ P` if `k ≥ P`,
+and at most `2⁻ᴾ` if `k ≤ -P`. -/
+theorem isPClose_two_zpow_zero {k : ℤ} (hk : P ≤ |k|) : IsPClose P (2 ^ k) 0 := by
+  rcases le_abs.1 hk with hk | hk
+  · obtain ⟨m, rfl⟩ := Int.le.dest hk
+    have h : (2 : ℂ) ^ ((P : ℤ) + m) = 0 + 2 ^ P * ((2 ^ m : GaussianInt) : ℂ) := by
+      rw [← Nat.cast_add, zpow_natCast, pow_add, map_pow, map_ofNat, zero_add]
+    exact h ▸ (IsPClose.refl 0).add_two_pow_mul _
+  · refine .of_norm_sub_le ?_
+    rw [sub_zero, norm_zpow, Complex.norm_two, ← zpow_natCast, ← zpow_neg]
+    exact zpow_le_zpow_right₀ one_le_two (le_neg_of_le_neg hk)
+
 /-- The sum of two `P`-close pairs is `(P - 1)`-close. The subtraction is truncated: for `P = 0`
 the sum is `0`-close, as every pair is. -/
 theorem IsPClose.add (h : IsPClose P x y) (h' : IsPClose P x' y') :
@@ -177,5 +197,83 @@ theorem isPClose_ofReal_iff {x y : ℝ} :
       push_cast
       ring
     rwa [this, Complex.norm_real, Real.norm_eq_abs]
+
+/-! ### Rounding rational coefficients `2`-adically -/
+
+/-- Rounding one rational coefficient `2`-adically: if `c` has denominator `2 ^ b * q` and
+`q * q' - 1 = 2 ^ (P + b) * k`, then replacing `c * T` by `2 ^ (-b) * (num c * q' * T)` changes it
+by `2 ^ P * (-(num c * k * T) / q)`. -/
+private theorem mul_sub_two_zpow_mul_eq {P : ℕ} {c : ℚ} {T : ℤ} {b q : ℕ} {q' k : ℤ}
+    (hden : c.den = 2 ^ b * q) (hk : (q : ℤ) * q' - 1 = 2 ^ (P + b) * k) :
+    c * T - (2 : ℚ) ^ (-(b : ℤ)) * ((c.num * q' * T : ℤ) : ℚ) =
+      2 ^ P * (((-(c.num * k * T) : ℤ) : ℚ) / ((q : ℤ) : ℚ)) := by
+  have hc : c = (c.num : ℚ) / ((2 : ℚ) ^ b * q) := by
+    conv_lhs => rw [← Rat.num_div_den c]
+    rw [hden]
+    push_cast
+    ring
+  have hkl : ((q : ℤ) : ℚ) * q' - 1 = 2 ^ (P + b) * k := by exact_mod_cast hk
+  have hq0 : (q : ℚ) ≠ 0 := by
+    have h := c.den_ne_zero
+    rw [hden] at h
+    exact_mod_cast right_ne_zero_of_mul h
+  generalize c.num = n at hc ⊢
+  rw [hc, zpow_neg, zpow_natCast]
+  push_cast at hkl ⊢
+  field_simp
+  linear_combination (-(n : ℚ) * T) * hkl
+
+/-- Rounding the rational coefficients of an integral sum `2`-adically preserves `P`-closeness:
+if the integer `y` is `∑ l ∈ s, c l * T l` with integers `T l` and rationals `c l` whose
+denominators are `2 ^ b l * q l`, and `q' l` inverts `q l` modulo `2 ^ (P + b l)`, then `y` is
+`P`-close to `∑ l ∈ s, 2 ^ (-b l) * (num (c l) * q' l * T l)`. -/
+theorem isPClose_sum_two_zpow_of_eq_sum {ι : Type*} {P : ℕ} {s : Finset ι} {y : ℤ} {c : ι → ℚ}
+    {T : ι → ℤ} {b q : ι → ℕ} {q' k : ι → ℤ}
+    (hden : ∀ l ∈ s, (c l).den = 2 ^ b l * q l)
+    (hk : ∀ l ∈ s, (q l : ℤ) * q' l - 1 = 2 ^ (P + b l) * k l)
+    (hy : (y : ℚ) = ∑ l ∈ s, c l * T l) :
+    IsPClose P y (∑ l ∈ s, (2 : ℂ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℂ)) := by
+  rcases Nat.eq_zero_or_pos P with rfl | hP
+  · exact isPClose_zero _ _
+  -- For `P ≥ 1` the difference is `2 ^ P` times an integer, so there is no small error.
+  -- Each `q l` is odd, since `q l * q' l` is `1` modulo the even number `2 ^ (P + b l)`.
+  have hq (l : ι) (hl : l ∈ s) : Odd (q l) := by
+    have h : Odd ((q l : ℤ) * q' l) := by
+      rw [show (q l : ℤ) * q' l = 2 ^ (P + b l) * k l + 1 by linear_combination hk l hl]
+      exact ((Int.even_pow.2 ⟨even_two, by omega⟩).mul_right _).add_one
+    exact (Int.odd_natCast _).1 (Int.odd_mul.1 h).1
+  -- The difference is `2 ^ P * z` for a rational `z`.
+  set z : ℚ := ∑ l ∈ s, (-((c l).num * k l * T l) : ℤ) / ((q l : ℤ) : ℚ) with hz
+  have hdiff : (y : ℚ) - ∑ l ∈ s, (2 : ℚ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℚ) =
+      2 ^ P * z := by
+    rw [hy, hz, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun l hl => mul_sub_two_zpow_mul_eq (hden l hl) (hk l hl)
+  -- `z` has an odd denominator, as a sum of fractions with odd denominators.
+  have hodd : Odd z.den := by
+    refine Nat.coprime_two_right.1 ((Nat.coprime_prod_left_iff.2 fun l hl =>
+      Nat.coprime_two_right.2 ?_).coprime_dvd_left (Finset.Rat.den_sum_dvd_prod_den _ _))
+    rw [← Rat.divInt_eq_div]
+    exact (hq l hl).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
+  -- `z` is dyadic, as `2 ^ (-P)` times an integer minus a sum of dyadic numbers.
+  have hdyadic : (z : ℝ).IsDyadic := by
+    have hzR : (z : ℝ) = ((y : ℝ) -
+        ∑ l ∈ s, (2 : ℝ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℝ)) / 2 ^ P := by
+      have hR := congrArg (fun r : ℚ => (r : ℝ)) hdiff
+      rw [eq_div_iff (by positivity)]
+      push_cast at hR ⊢
+      linarith
+    rw [hzR]
+    exact ((Real.isDyadic_intCast _).sub (Finset.sum_induction _ Real.IsDyadic
+      (fun _ _ => Real.IsDyadic.add) Real.isDyadic_zero fun l _ =>
+        (Real.isDyadic_intCast _).two_zpow_mul _)).div_two_pow P
+  -- So `z` is an integer, and the difference is `2 ^ P` times a Gaussian integer.
+  have hzint : (z.num : ℚ) = z :=
+    (Rat.den_eq_one_iff z).1 (Rat.den_eq_one_of_isDyadic_cast_of_odd_den hdyadic hodd)
+  refine isPClose_iff.2 ⟨(z.num : GaussianInt), 0, ?_, by simp⟩
+  have hC := congrArg (fun r : ℚ => (r : ℂ)) hdiff
+  have hz' : ((z.num : ℤ) : ℂ) = ((z : ℚ) : ℂ) := by rw [← Rat.cast_intCast, hzint]
+  rw [add_zero, map_intCast, hz']
+  push_cast at hC ⊢
+  exact hC
 
 end TauCeti

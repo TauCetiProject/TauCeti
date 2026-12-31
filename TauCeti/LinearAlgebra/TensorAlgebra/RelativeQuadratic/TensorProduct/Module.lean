@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TensorProduct.External
+public import TauCeti.Algebra.TensorProduct.External.Basic
 
 /-!
 # The generating bimodule of a product of relative quadratic algebras

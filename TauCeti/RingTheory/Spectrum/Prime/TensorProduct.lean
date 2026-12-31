@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Nontrivial
+import TauCeti.RingTheory.TensorProduct.Augmentation
 import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Topology.Constructions.Basic
 
@@ -91,13 +92,10 @@ theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
   have hsurj : Function.Surjective φ := fun l ↦ ⟨1 ⊗ₜ l, by simp [φ]⟩
   have hmax : (RingHom.ker (φ : A ⊗[R] L →+* L)).IsMaximal :=
     RingHom.ker_isMaximal_of_surjective (φ : A ⊗[R] L →+* L) hsurj
-  have hε : Function.Surjective ε := fun c ↦ ⟨algebraMap R A c, ε.commutes c⟩
   -- The kernel of `φ` is that of `ε ⊗ id`, which the kernel of `ε` generates.
   have hker : RingHom.ker (φ : A ⊗[R] L →+* L) = (RingHom.ker (ε : A →+* R)).map
-      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] L) := by
-    refine Eq.trans ?_ (Algebra.TensorProduct.rTensor_ker ε hε)
-    ext z
-    simp [φ, RingHom.mem_ker]
+      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] L) :=
+    ε.ker_lid_comp_map_id_eq_map
   refine (hmax.eq_of_le y.isPrime.ne_top ?_).symm
   rw [hker, Ideal.map_le_iff_le_comap, ← hy]
   intro a ha
