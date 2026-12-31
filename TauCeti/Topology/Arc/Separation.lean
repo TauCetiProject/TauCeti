@@ -37,6 +37,10 @@ connected and contains them, and no point separates them.
 * `IsPreconnected.exists_isArcBetween_subset_of_existsUnique`: in a locally path-connected Hausdorff
   space, two points of a preconnected set that are the ends of exactly one arc are the ends of an
   arc in this set.
+* `IsPreconnected.subsingleton_closure_inter_closure_of_existsUnique`: in a locally path-connected
+  Hausdorff space, let two preconnected sets have finitely many common points. If any two distinct
+  common points of their closures are the ends of exactly one arc, then the closures have at most
+  one common point.
 
 ## References
 
@@ -49,7 +53,7 @@ open Set
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyPathConnectedSpace X] {σ s : Set X}
+variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyPathConnectedSpace X] {σ s t : Set X}
   {x y : X}
 
 /-- **Arcs and separation.** In a locally path-connected Hausdorff space, an arc from `x` to `y`
@@ -82,5 +86,25 @@ of exactly one arc are the ends of an arc in this set. -/
 theorem _root_.IsPreconnected.exists_isArcBetween_subset_of_existsUnique (hs : IsPreconnected s)
     (hx : x ∈ s) (hy : y ∈ s) (h : ∃! τ, IsArcBetween x y τ) : ∃ σ ⊆ s, IsArcBetween x y σ :=
   h.exists.imp fun _ hσ ↦ ⟨hσ.subset_of_isPreconnected_of_existsUnique h hs hx hy, hσ⟩
+
+/-- In a locally path-connected Hausdorff space, let `s` and `t` be preconnected sets with finitely
+many common points, for instance disjoint ones. If any two distinct common points of the closures of
+`s` and `t` are the ends of exactly one arc, then the closures have at most one common point. -/
+theorem _root_.IsPreconnected.subsingleton_closure_inter_closure_of_existsUnique
+    (hs : IsPreconnected s) (ht : IsPreconnected t) (hst : (s ∩ t).Finite)
+    (h : (closure s ∩ closure t).Pairwise fun a b ↦ ∃! σ, IsArcBetween a b σ) :
+    (closure s ∩ closure t).Subsingleton := by
+  intro a ha b hb
+  by_contra hab
+  obtain ⟨σ, hσ⟩ := (h ha hb hab).exists
+  -- The arc from `a` to `b` lies in `s` and in `t`, up to its ends, but it is infinite.
+  have hsub {r : Set X} (hr : IsPreconnected r) (har : a ∈ closure r) (hbr : b ∈ closure r) :
+      σ ⊆ {a, b} ∪ r :=
+    hσ.subset_of_isPreconnected_of_existsUnique (h ha hb hab)
+      (hr.subset_closure subset_union_right (union_subset (pair_subset har hbr) subset_closure))
+      (by simp) (by simp)
+  refine hσ.infinite (((toFinite {a, b}).union hst).subset ?_)
+  rw [union_inter_distrib_left]
+  exact subset_inter (hsub hs ha.1 hb.1) (hsub ht ha.2 hb.2)
 
 end TauCeti
