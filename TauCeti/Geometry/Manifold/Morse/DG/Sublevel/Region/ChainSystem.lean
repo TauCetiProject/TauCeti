@@ -191,14 +191,8 @@ DG local system by the continuation map of
 def dgMorseRegionComplexFunctorIsoOfHomotopy (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S ≅
       hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S' :=
-  NatIso.ofComponents
-    (fun 𝓕 ↦ (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationIsoOfIsUnit
-      (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T) 𝓕.isDGRightModule)
-    fun {𝓕 𝓖} ψ ↦ by
-      rw [ContinuationCocycle.continuationIsoOfIsUnit_hom,
-        ContinuationCocycle.continuationIsoOfIsUnit_hom, dgMorseRegionComplexFunctor_map,
-        dgMorseRegionComplexFunctor_map]
-      exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+  (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationNatIsoOfIsUnit
+    (loopChain_isDGAlgebra Y y₀ R) (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T)
 
 /-- The isomorphism of DG Morse complexes of a saturated region given by a homotopy of chain systems
 is the continuation map of its continuation cocycle. -/
@@ -206,8 +200,9 @@ is the continuation map of its continuation cocycle. -/
 theorem dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app (hMS : hX.IsMorseSmale)
     (T : S.Homotopy S') (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     (hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T).hom.app 𝓕 =
-      (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule :=
-  ContinuationCocycle.continuationIsoOfIsUnit_hom ..
+      (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule := by
+  rw [dgMorseRegionComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_hom,
+    ContinuationCocycle.continuationNatTrans_app]
 
 /-- The inverse of the isomorphism of DG Morse complexes of a saturated region given by a homotopy
 of chain systems is the continuation map of the inverse of its continuation cocycle. -/
@@ -219,8 +214,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_inv_app (hMS : hX.IsMorseSmale)
         ↑(hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).unit⁻¹
         (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).mul_val_inv
         (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).val_inv_mul).continuationHom
-          𝓕.isDGRightModule :=
-  ContinuationCocycle.continuationIsoOfIsUnit_inv ..
+          𝓕.isDGRightModule := by
+  rw [dgMorseRegionComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_inv,
+    ContinuationCocycle.continuationNatTrans_app]
 
 variable (S) in
 /-- The isomorphism of DG Morse complexes of a saturated region given by the zero homotopy is the

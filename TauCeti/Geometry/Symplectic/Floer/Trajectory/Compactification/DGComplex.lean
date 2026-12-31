@@ -59,10 +59,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `twistedCochainComplexXEquiv_dgFloerComplex_d`: the formula for the differential.
 * `quasiIso_dgFloerComplexFunctor_map`: a quasi-isomorphism of DG local systems induces a
   quasi-isomorphism of DG Floer complexes.
-* `floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`: the continuation cocycle of a homotopy is
-  unitriangular for the order by action.
 * `dgFloerComplexIsoOfHomotopy_refl`, `dgFloerComplexIsoOfHomotopy_trans`: the continuation
   isomorphisms of the zero homotopy and of a composite of homotopies.
+* `dgFloerComplexFunctorIsoOfHomotopy_refl`, `dgFloerComplexFunctorIsoOfHomotopy_trans`: the same
+  for the natural isomorphisms.
 
 ## References
 
@@ -198,69 +198,12 @@ theorem quasiIso_dgFloerComplexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y�
 
 end Complex
 
-/-! ### The continuation cocycle of a homotopy of chain systems -/
-
 section Continuation
 
 variable [DecidableEq (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
   {R : Type*} [CommRing R]
   {S S' S'' : TwistingChainSystem ind
     (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R}
-
-/-- **The continuation cocycle of a homotopy of chain systems is unitriangular for the order by
-action**: its entry from `x` to `y` is the Kronecker symbol when the action of `x` is at most that
-of `y`, since there are no broken trajectories from `x` to `y`. -/
-theorem floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le (T : S.Homotopy S')
-    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
-    (hxy : contractibleLoopAction ω.val H x ≤ contractibleLoopAction ω.val H y) :
-    (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).ν
-      x y = (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
-  have : IsEmpty (floerBrokenTrajectorySpace ω H J c x y) := by
-    rw [floerBrokenTrajectorySpace_eq_empty_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hxy]
-    infer_instance
-  rw [floerBarraudCorneaContinuationCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero,
-    add_zero]
-
-/-- The continuation cocycle of the zero homotopy is the Kronecker cocycle. -/
-@[simp]
-theorem floerBarraudCorneaContinuationCocycle_refl :
-    floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-        (TwistingChainSystem.Homotopy.refl S) =
-      .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
-  ext x y
-  simp
-
-/-- The continuation cocycle of a composite of homotopies of chain systems is the product of their
-continuation cocycles. -/
-@[simp]
-theorem floerBarraudCorneaContinuationCocycle_trans (T : S.Homotopy S') (T' : S'.Homotopy S'') :
-    floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-        (T.trans T'
-          (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) =
-      (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-        T).comp (loopChain_isDGAlgebra Y y₀ R)
-        (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-          T') := by
-  have h := T.continuationCocycle_trans T'
-    (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)
-    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
-      hdense hθ)
-  refine ContinuationCocycle.ext fun x y ↦ ?_
-  -- The general composition law `h`, transported along the unfolding of both sides to entries.
-  simpa only [floerBarraudCorneaContinuationCocycle_ν, ContinuationCocycle.comp_ν, Matrix.mul_apply,
-    Matrix.of_apply, TwistingChainSystem.Homotopy.continuationCocycle_ν] using congrArg (·.ν x y) h
-
-/-- **The continuation cocycle of a homotopy of chain systems is invertible**: it is unitriangular
-for the order by action
-(`TauCeti.SmoothTwoForm.floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
-theorem isUnit_floerBarraudCorneaContinuationCocycle (T : S.Homotopy S') :
-    IsUnit (Matrix.of (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
-      hdense hθ T).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le
-    (fun x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ↦
-      contractibleLoopAction ω.val H x) _
-    fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt hJ₀
-      hc hnd hdense hθ T
 
 /-! ### The continuation isomorphism of a homotopy of chain systems -/
 
@@ -334,18 +277,69 @@ theorem dgFloerComplexIsoOfHomotopy_trans (T : S.Homotopy S') (T' : S'.Homotopy 
 /-- **The continuation isomorphisms of a homotopy of chain systems are natural in the
 coefficients**: the isomorphisms `TauCeti.SmoothTwoForm.dgFloerComplexIsoOfHomotopy` induced by a
 homotopy `T` from `S` to `S'` form a natural isomorphism between the DG Floer complex functors of
-`S` and `S'`. -/
-@[simps!]
+`S` and `S'`, the natural isomorphism
+`TauCeti.ContinuationCocycle.continuationNatIsoOfIsUnit` of the continuation cocycle of `T`. -/
 def dgFloerComplexFunctorIsoOfHomotopy (T : S.Homotopy S') :
     dgFloerComplexFunctor.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S ≅
       dgFloerComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S' :=
-  NatIso.ofComponents
-    (fun 𝓕 ↦ dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕)
-    fun {𝓕 𝓖} φ ↦ by
-      simp only [dgFloerComplexFunctor_map, dgFloerComplexIsoOfHomotopy_hom]
-      exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _
-        (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T)
-        φ).symm
+  (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+    T).continuationNatIsoOfIsUnit (loopChain_isDGAlgebra Y y₀ R)
+    (isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T)
+
+/-- At a DG local system `𝓕`, the natural continuation isomorphism of a homotopy is the
+continuation isomorphism of DG Floer complexes with coefficients in `𝓕`. -/
+@[simp]
+theorem dgFloerComplexFunctorIsoOfHomotopy_hom_app (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).hom.app
+        𝓕 =
+      (dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕).hom := by
+  rw [dgFloerComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_hom,
+    ContinuationCocycle.continuationNatTrans_app, dgFloerComplexIsoOfHomotopy_hom]
+
+/-- At a DG local system `𝓕`, the inverse of the natural continuation isomorphism of a homotopy is
+the inverse of the continuation isomorphism of DG Floer complexes with coefficients in `𝓕`. -/
+@[simp]
+theorem dgFloerComplexFunctorIsoOfHomotopy_inv_app (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).inv.app
+        𝓕 =
+      (dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕).inv := by
+  rw [dgFloerComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_inv,
+    ContinuationCocycle.continuationNatTrans_app, dgFloerComplexIsoOfHomotopy_inv]
+
+variable (S) in
+/-- The natural continuation isomorphism of the zero homotopy is the identity. -/
+@[simp]
+theorem dgFloerComplexFunctorIsoOfHomotopy_refl :
+    dgFloerComplexFunctorIsoOfHomotopy.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      (TwistingChainSystem.Homotopy.refl S) = Iso.refl _ :=
+  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
+    rw [dgFloerComplexFunctorIsoOfHomotopy_hom_app, dgFloerComplexIsoOfHomotopy_refl, Iso.refl_hom,
+      Iso.refl_hom, NatTrans.id_app]
+    -- The object of `dgFloerComplexFunctor` at `𝓕` is by definition the DG Floer complex
+    -- (`dgFloerComplexFunctor_obj`), so the two identities agree; a rewrite is blocked by the
+    -- dependent type.
+    rfl
+
+/-- **The natural continuation isomorphisms compose**: the natural continuation isomorphism of a
+composite of homotopies of chain systems is the composite of their natural continuation
+isomorphisms. -/
+@[simp]
+theorem dgFloerComplexFunctorIsoOfHomotopy_trans (T : S.Homotopy S') (T' : S'.Homotopy S'') :
+    dgFloerComplexFunctorIsoOfHomotopy.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        (T.trans T'
+          (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) =
+      dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T ≪≫
+        dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T' :=
+  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
+    rw [dgFloerComplexFunctorIsoOfHomotopy_hom_app, dgFloerComplexIsoOfHomotopy_trans,
+      Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, dgFloerComplexFunctorIsoOfHomotopy_hom_app,
+      dgFloerComplexFunctorIsoOfHomotopy_hom_app]
+    -- The two sides compose the same maps, through the DG Floer complex of `S'` on the left and
+    -- through the object of `dgFloerComplexFunctor`, by definition that complex, on the right.
+    rfl
 
 end Continuation
 

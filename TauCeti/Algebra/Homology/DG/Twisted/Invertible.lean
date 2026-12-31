@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
 public import Mathlib.Data.Matrix.PEquiv
-import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -257,16 +256,13 @@ omit [GradedAlgebra 𝒜] in
 /-- **A unitriangular continuation cocycle is invertible.** Let `ν` be a continuation cocycle
 between twisting cocycles on the same generators, and `b` a ranking of the generators in a linear
 order, such as their index or their action. If `ν` is the Kronecker symbol on the pairs
-`b x ≤ b y`, then `ν - 1` is strictly block triangular for `b`, hence nilpotent, and `ν` is a
-unit. -/
+`b x ≤ b y`, then its matrix is a unit: the case of continuation cocycles of
+`Matrix.isUnit_of_apply_eq_one_of_le`. -/
 theorem isUnit_of_eq_one_of_le {α : Type*} [LinearOrder α] (b : P → α)
     {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : ContinuationCocycle m₁ m₂)
     (hν : ∀ x y, b x ≤ b y → ν.ν x y = (1 : Matrix P P A) x y) :
-    IsUnit (Matrix.of ν.ν) := by
-  have hN : IsNilpotent (Matrix.of ν.ν - 1) :=
-    Matrix.isNilpotent_of_apply_eq_zero_of_le (b := fun x ↦ OrderDual.toDual (b x)) fun x y hxy ↦ by
-      rw [Matrix.sub_apply, Matrix.of_apply, hν x y (OrderDual.toDual_le_toDual.1 hxy), sub_self]
-  simpa using hN.isUnit_add_one
+    IsUnit (Matrix.of ν.ν) :=
+  Matrix.isUnit_of_apply_eq_one_of_le b hν
 
 omit [GradedAlgebra 𝒜] in
 /-- **A continuation cocycle over a nonpositively graded algebra is invertible when it is the
