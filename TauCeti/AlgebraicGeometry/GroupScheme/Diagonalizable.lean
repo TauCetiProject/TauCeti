@@ -327,19 +327,24 @@ section Spec
 
 variable (R : Type u) [CommRing R]
 
+/-- Base change from the integers identifies the diagonalizable group of a finitely generated
+commutative group `L` with its diagonalizable group over `R`. -/
+noncomputable def diagonalizableGroupSpecIso (L : FGCommGrpCat.{u}) :
+    (Over.pullback (specULiftZIsTerminal.from (Spec (.of R)))).mapGrp.obj
+        (DiagonalizableGroup.groupScheme (ULift.{u} ℤ) L) ≅ DiagonalizableGroup.groupScheme R L :=
+  letI : Algebra (ULift.{u} ℤ) R :=
+    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
+  eqToIso (by rw [DiagonalizableGroup.groupScheme_def]) ≪≫
+    ofSpecZSpecIso R (DiagonalizableGroup.coordinateRing (ULift.{u} ℤ) L).obj
+      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso (ULift.{u} ℤ) R L) ≪≫
+    eqToIso (DiagonalizableGroup.groupScheme_def R L).symm
+
 /-- Over an affine base `Spec R`, `D_{Spec R}(M)` is the diagonalizable group scheme
 `Spec R[M]` of `TauCeti.DiagonalizableGroup.groupScheme`. -/
 noncomputable def diagonalizableSpecIso :
     diagonalizable (Spec (CommRingCat.of R)) M ≅
       DiagonalizableGroup.groupScheme R (FGCommGrpCat.of (Multiplicative M)) :=
-  letI : Algebra (ULift.{u} ℤ) R :=
-    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
-  eqToIso (by rw [diagonalizable, DiagonalizableGroup.groupScheme_def]) ≪≫
-    ofSpecZSpecIso R
-      (DiagonalizableGroup.coordinateRing (ULift.{u} ℤ) (FGCommGrpCat.of (Multiplicative M))).obj
-      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso (ULift.{u} ℤ) R
-        (FGCommGrpCat.of (Multiplicative M))) ≪≫
-    eqToIso (DiagonalizableGroup.groupScheme_def R _).symm
+  diagonalizableGroupSpecIso R (FGCommGrpCat.of (Multiplicative M))
 
 variable {M N} in
 /-- The comparison `diagonalizableSpecIso` with `Spec R[M]` is natural in the character group. -/
@@ -350,7 +355,8 @@ theorem diagonalizableSpecIso_hom_naturality (φ : N →+ M) :
         (FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative φ)) := by
   let : Algebra (ULift.{u} ℤ) R :=
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
-  rw [diagonalizableSpecIso, diagonalizableSpecIso, diagonalizableMap_def]
+  rw [diagonalizableSpecIso, diagonalizableSpecIso, diagonalizableGroupSpecIso,
+    diagonalizableGroupSpecIso, diagonalizableMap_def]
   simp only [Iso.trans_hom, eqToIso.hom, DiagonalizableGroup.groupSchemeMap_def, Functor.map_comp,
     Category.assoc, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   congr 1
@@ -424,4 +430,3 @@ theorem diagonalizableFiberIso_hom_naturality (s : S) (φ : N →+ M) :
     Category.assoc]
 
 end TauCeti.GroupScheme
-

@@ -162,6 +162,16 @@ theorem pullback_mk_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ 
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) := by
   rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_rigidifiedPicardZeroUniversalBundle]
 
+/-- The class underlying a represented point is the pullback of the universal line bundle. -/
+theorem toLineBundleClass_homEquiv' {T : Over S} (a : T ⟶ P) :
+    RigidifiedLineBundleClass.toLineBundleClass
+        ((rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a)) =
+      LineBundleClass.pullback (baseChangeMap G.hom a)
+        (LineBundleClass.mk hP.rigidifiedPicardZeroUniversalBundle.lineBundle) := by
+  rw [← hP.pullback_mk_rigidifiedPicardZeroUniversalBundle,
+    RigidifiedLineBundleClass.toLineBundleClass_pullback,
+    RigidifiedLineBundleClass.toLineBundleClass_mk]
+
 /-- Pulling the universal family back on the scheme factor realizes pullback of its
 rigidified class along the pointed morphism. -/
 theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed {X : Scheme.{u}}
@@ -208,6 +218,17 @@ theorem
   exact (hQ.mk_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed
     (η[G].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f)).trans
       (f.rigidifiedPicardZeroFunctorPullback_ι_app (op Q) (hQ.homEquiv' (𝟙 Q))).symm
+
+/-- The original morphism and its represented dual give the same underlying pullback class
+on the two factors of the universal families. -/
+theorem pullback_universalClass_dual :
+    LineBundleClass.pullback (baseChangeMap G.hom (hP.rigidifiedPicardZeroPullbackMap hQ f))
+        (LineBundleClass.mk hP.rigidifiedPicardZeroUniversalBundle.lineBundle) =
+      LineBundleClass.pullback (Over.pullbackLeftMap Q.hom f)
+        (LineBundleClass.mk hQ.rigidifiedPicardZeroUniversalBundle.lineBundle) := by
+  rw [← toLineBundleClass_homEquiv' hP, homEquiv'_rigidifiedPicardZeroPullbackMap,
+    toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app,
+    ← hQ.mk_rigidifiedPicardZeroUniversalBundle, RigidifiedLineBundleClass.toLineBundleClass_mk]
 
 /-- The two pullbacks of the universal family are isomorphic by a map carrying the first
 trivialization along the unit section to the second. -/

@@ -9,11 +9,11 @@ public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
@@ -164,6 +164,22 @@ open MonoidalCategory in
 theorem baseChangeMap_eq_whiskerRight_left (R : Over S) (φ : T' ⟶ T) :
     baseChangeMap R.hom φ = (φ ▷ R).left :=
   (baseChangeMap_def R.hom φ).trans (Over.pullback_map_left_eq_whiskerRight_left R φ)
+
+/-- Swapping the factors after base change in the first factor is base change in the second
+factor after swapping. -/
+@[reassoc]
+theorem baseChangeMap_comp_pullbackSymmetry_hom {A B : Over S} (R : Over S) (f : A ⟶ B) :
+    baseChangeMap R.hom f ≫ (pullbackSymmetry B.hom R.hom).hom =
+      (pullbackSymmetry A.hom R.hom).hom ≫ Over.pullbackLeftMap R.hom f := by
+  apply pullback.hom_ext <;> simp
+
+/-- Swapping the factors after base change in the second factor is base change in the first
+factor after swapping. -/
+@[reassoc]
+theorem pullbackLeftMap_comp_pullbackSymmetry_hom {R P : Over S} (G : Over S) (d : R ⟶ P) :
+    Over.pullbackLeftMap G.hom d ≫ (pullbackSymmetry G.hom P.hom).hom =
+      (pullbackSymmetry G.hom R.hom).hom ≫ baseChangeMap G.hom d := by
+  apply pullback.hom_ext <;> simp
 
 end BaseChangeMap
 
@@ -534,6 +550,50 @@ lemma fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv {T : Over S'} {P : 
   apply pullback.hom_ext
   · simp [fiberToBaseChange]
   · apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
+section UnitAxes
+
+open MonoidalCategory MonObj
+
+local notation "s[" A "," T "]" =>
+  baseChangeSection (Over.hom A) (Over.Hom.left η[A])
+    (Eq.trans (Over.w η[A]) Over.tensorUnit_hom) T
+local notation "k[" A "," P "]" => s[P,A] ≫ Iso.hom (pullbackSymmetry (Over.hom A) (Over.hom P))
+
+variable {G H : Over S}
+
+/-- The two unit axes agree at the common unit. -/
+theorem unitAxes_comm (G P : Over S) [MonObj G] [MonObj P] :
+    η[G].left ≫ k[G,P] = η[P].left ≫ s[G,P] := by
+  apply Limits.pullback.hom_ext
+  · simp [Category.assoc, Over.w_assoc]
+  · simp [Category.assoc, Over.w_assoc]
+
+/-- Switching the unit-parameter axis gives the original unit-section axis. -/
+theorem unitAxis_comp_pullbackSymmetry_hom (G P : Over S) [MonObj G] :
+    k[P,G] ≫ (pullbackSymmetry G.hom P.hom).hom = 𝟙 _ ≫ s[G,P] := by
+  apply Limits.pullback.hom_ext <;> simp [Category.assoc]
+
+/-- The unit-parameter axis commutes with a map in the scheme factor. -/
+theorem baseChangeSection_comp_pullbackSymmetry_hom_comp_whiskerLeft_left
+    {D : Over S} [MonObj D] (f : G ⟶ H) :
+    k[G,D] ≫ (D ◁ f).left = f.left ≫ k[H,D] := by
+  apply Limits.pullback.hom_ext <;> simp [Category.assoc, Over.w_assoc]
+
+/-- A unit-preserving map in the parameter factor leaves the unit-parameter axis unchanged. -/
+theorem baseChangeSection_comp_pullbackSymmetry_hom_comp_baseChangeMap
+    {D E : Over S} [MonObj D] [MonObj E] (d : D ⟶ E) (hd : η[D] ≫ d = η[E]) :
+    k[G,D] ≫ baseChangeMap G.hom d = 𝟙 _ ≫ k[G,E] := by
+  have h := congrArg Over.Hom.left hd
+  rw [Over.comp_left] at h
+  apply Limits.pullback.hom_ext
+  · simpa only [Category.assoc, baseChangeMap_fst, pullbackSymmetry_hom_comp_fst_assoc,
+      baseChangeSection_snd_assoc, baseChangeSection_snd, Category.id_comp,
+      pullbackSymmetry_hom_comp_fst] using
+      congrArg (G.hom ≫ ·) h
+  · simp [Category.assoc]
+
+end UnitAxes
 
 end
 

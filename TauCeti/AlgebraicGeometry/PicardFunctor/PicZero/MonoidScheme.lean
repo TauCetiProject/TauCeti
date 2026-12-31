@@ -219,6 +219,15 @@ lemma rigidifiedPicardZeroFunctorι_app_injective (T : (Over S)ᵒᵖ) :
     Function.Injective ((rigidifiedPicardZeroFunctorι G).app T) :=
   Subtype.val_injective
 
+/-- Forgetting the rigidification of a Picard-zero class is injective on each test scheme. -/
+theorem toLineBundleClass_ι_injective (T : Over S) :
+    Function.Injective (fun x : (rigidifiedPicardZeroFunctor G).obj (op T) ↦
+      RigidifiedLineBundleClass.toLineBundleClass
+        ((rigidifiedPicardZeroFunctorι G).app (op T) x)) :=
+  (RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+    (baseChangeSection_fst G.hom η[G].left _ T)).comp
+      (rigidifiedPicardZeroFunctorι_app_injective G (op T))
+
 /-- The inclusion of `Pic⁰` into the rigidified Picard functor is a monomorphism. -/
 instance rigidifiedPicardZeroFunctorι_mono : Mono (rigidifiedPicardZeroFunctorι G) :=
   suffices ∀ T, Mono ((rigidifiedPicardZeroFunctorι G).app T) from NatTrans.mono_of_mono_app _

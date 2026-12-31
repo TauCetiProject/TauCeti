@@ -430,4 +430,31 @@ theorem finrank_hopfSpec (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
   rw [hopfSpec_obj_X_hom, Scheme.Hom.finrank_comp_left_of_isIso]
   exact Scheme.Hom.finrank_SpecMap_algebraMap R H x
 
+/-- The Hopf spectrum of the base ring is the trivial group scheme. -/
+theorem hopfSpec_base_isZero {k : Type u} [CommRing k] :
+    Limits.IsZero ((hopfSpec (.of k)).obj (op (_root_.CommHopfAlgCat.of k k))) := by
+  let A := (hopfSpec (.of k)).obj (op (_root_.CommHopfAlgCat.of k k))
+  let i : Grp.trivial (Over (Spec (.of k))) ⟶ A := 0
+  have h : i.hom.hom.left = 𝟙 (Spec (.of k)) := by
+    -- The identity point of the affine group is induced by the counit.
+    change Spec.map (CommRingCat.ofHom (Bialgebra.counitAlgHom k k).toRingHom) = _
+    rw [Bialgebra.counitAlgHom_self]
+    exact CategoryTheory.Functor.map_id Scheme.Spec _
+  let F := Grp.forget₂Mon (Over (Spec (.of k))) ⋙ Mon.forget _ ⋙ Over.forget _
+  have : IsIso (F.map i) := by
+    -- The composite forgetful functor sends `i` to the underlying scheme map computed above.
+    change IsIso i.hom.hom.left
+    exact h.symm ▸ inferInstanceAs (IsIso (𝟙 (Spec (.of k))))
+  have : IsIso i := isIso_of_reflects_iso i F
+  exact (Grp.isZero_trivial _).of_iso (asIso i).symm
+
+/-- The structure morphism is an isomorphism if the coordinate ring consists of scalars. -/
+theorem isIso_hopfSpec_structure_of_bijective {k : Type u} [CommRing k]
+    (A : _root_.CommHopfAlgCat.{u} k) (h : Function.Bijective (algebraMap k A)) :
+    IsIso ((hopfSpec (.of k)).obj (op A)).X.hom := by
+  rw [hopfSpec_obj_X_hom]
+  have : IsIso (CommRingCat.ofHom (algebraMap k A)) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 h
+  infer_instance
+
 end TauCeti

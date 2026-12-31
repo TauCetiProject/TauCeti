@@ -80,6 +80,30 @@ theorem baseChangeMonObj_one_left_fst :
     η[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom = 𝟙 S' :=
   baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g)
 
+/-- Swapping the two factors of base change preserves the transported monoid structures. -/
+theorem isMonHom_pullbackSymmetryOver {U : Scheme.{u}} {H : Over S} [MonObj H] (s : U ⟶ S) :
+    let : MonObj ((Over.pullback s).obj H) := (Over.pullback s).monObjObj H
+    let e : (Over.pullback s).obj H ≅ Over.mk (pullback.fst s H.hom) :=
+      Over.isoMk (pullbackSymmetry _ _) (pullbackSymmetry_hom_comp_fst _ _)
+    IsMonHom e.hom := by
+  dsimp only
+  let F := Over.pullback s
+  let : MonObj (F.obj H) := F.monObjObj H
+  let e : F.obj H ≅ Over.mk (pullback.fst s H.hom) :=
+    Over.isoMk (pullbackSymmetry _ _) (pullbackSymmetry_hom_comp_fst _ _)
+  -- Compare the monoid objects through the canonical pullback reassociation.
+  change IsMonHom e.hom
+  exact {
+    one_hom := by
+      apply Over.OverMorphism.ext
+      apply pullback.hom_ext
+      all_goals simp [e, F]
+    mul_hom := by
+      -- Write the multiplication as the image under the monoidal pullback functor.
+      change _ ≫ e.hom = (e.hom ⊗ₘ e.hom) ≫
+        ((e.inv ⊗ₘ e.inv) ≫ _ ≫ e.hom)
+      simp [F] }
+
 /-- The multiplication on `S' ×_S G` lies over `S'`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMonObj_mul_left_fst :

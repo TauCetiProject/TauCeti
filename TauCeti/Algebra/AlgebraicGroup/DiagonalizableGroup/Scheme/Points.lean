@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
+public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
@@ -513,6 +515,40 @@ theorem uliftZPowersMulEquiv_symm_apply (M : Type u) [CommGroup M]
     (uliftZPowersMulEquiv M).symm f = f (ULift.up (Multiplicative.ofAdd 1)) := by
   rw [uliftZPowersMulEquiv]
   rfl
+
+/-- The coordinate map of a character, sending the standard generator of the Laurent group
+algebra to the group-like element `x`. -/
+noncomputable def _root_.GroupLike.characterCoordinateMap {K H : Type u}
+    [CommSemiring K] [CommSemiring H] [HopfAlgebra K H] (x : GroupLike K H) :
+    MonoidAlgebra K (ULift.{u} (Multiplicative ℤ)) →ₐc[K] H :=
+  MonoidAlgebra.liftGroupLikeBialgHom.comp
+    (MonoidAlgebra.mapDomainBialgHom K (uliftZPowersMulEquiv _ x))
+
+/-- The coordinate map at a Laurent monomial multiplies its coefficient by the given power. -/
+theorem _root_.GroupLike.characterCoordinateMap_single {K H : Type u}
+    [CommSemiring K] [CommSemiring H] [HopfAlgebra K H]
+    (x : GroupLike K H) (n : ULift.{u} (Multiplicative ℤ)) (r : K) :
+    GroupLike.characterCoordinateMap x (MonoidAlgebra.single n r) = r • (x ^ n.down.toAdd).val := by
+  obtain ⟨n⟩ := n
+  rw [GroupLike.characterCoordinateMap, BialgHom.comp_apply, MonoidAlgebra.mapDomainBialgHom_single,
+    GroupLike.liftGroupLikeBialgHom_single, uliftZPowersMulEquiv_apply]
+
+/-- A character's coordinate map sends the standard generator to its group-like element. -/
+@[simp]
+theorem _root_.GroupLike.characterCoordinateMap_generator {K H : Type u}
+    [CommSemiring K] [CommSemiring H] [HopfAlgebra K H] (x : GroupLike K H) :
+    GroupLike.characterCoordinateMap x
+      (MonoidAlgebra.single (ULift.up (Multiplicative.ofAdd (1 : ℤ))) 1) = x.val := by
+  rw [GroupLike.characterCoordinateMap_single, ULift.down_up, toAdd_ofAdd, zpow_one, one_smul]
+
+/-- The character's coordinate map determines its group-like element. -/
+theorem _root_.GroupLike.characterCoordinateMap_injective {K H : Type u}
+    [CommSemiring K] [CommSemiring H] [HopfAlgebra K H] :
+    Function.Injective (GroupLike.characterCoordinateMap (K := K) (H := H)) := by
+  intro x y h
+  apply GroupLike.val_injective
+  rw [← GroupLike.characterCoordinateMap_generator x,
+    ← GroupLike.characterCoordinateMap_generator y, h]
 
 /-- Scheme-valued points of the multiplicative group scheme are units of the value algebra,
 read off on the lifted standard generator. -/

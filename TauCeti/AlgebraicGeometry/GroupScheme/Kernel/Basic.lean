@@ -227,6 +227,37 @@ theorem kernel_hom_ext {y y' : Z ⟶ (kernel f).X}
     (h : y ≫ (kernel.ι f).hom.hom = y' ≫ (kernel.ι f).hom.hom) : y = y' :=
   (cancel_mono _).1 h
 
+variable (f) in
+/-- The point `a⁻¹ * b` of the kernel for two points with the same image. -/
+noncomputable def kernelDifference {T : Over S} (a b : T ⟶ G.X)
+    (hab : a ≫ f.hom.hom = b ≫ f.hom.hom) : T ⟶ (kernel f).X :=
+  kernelLift (a⁻¹ * b) (by
+    rw [MonObj.mul_comp, GrpObj.inv_comp, hab, inv_mul_cancel])
+
+variable (f) in
+/-- The kernel inclusion sends the difference point to the quotient of the two lifts. -/
+@[reassoc (attr := simp)]
+theorem kernelDifference_ι {T : Over S} (a b : T ⟶ G.X) (hab) :
+    kernelDifference f a b hab ≫ (kernel.ι f).hom.hom = a⁻¹ * b :=
+  kernelLift_ι _ _
+
+variable (f) in
+/-- A group-scheme homomorphism whose kernel is isomorphic to the base via its structure
+morphism is a monomorphism on underlying schemes. -/
+theorem scheme_mono_of_iso_kernel_structure [IsIso (kernel f).X.hom] :
+    Mono f.hom.hom.left := by
+  have : Mono f.hom.hom := by
+    constructor
+    intro T a b hab
+    have hr : kernelDifference f a b hab = 1 := by
+      apply Over.OverMorphism.ext
+      apply (cancel_mono (kernel f).X.hom).mp
+      rw [Over.w, Over.w]
+    have h := kernelDifference_ι f a b hab
+    rw [hr, MonObj.one_comp] at h
+    exact inv_mul_eq_one.mp h.symm
+  exact Over.mono_left_of_mono f.hom.hom
+
 /-- A point `x` of `G` with values in `Z` factors through the kernel of `f` if and only if `f`
 kills it. -/
 theorem exists_comp_kernel_ι_hom_iff (x : Z ⟶ G.X) :
