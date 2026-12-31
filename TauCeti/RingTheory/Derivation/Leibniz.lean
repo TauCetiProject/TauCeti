@@ -34,12 +34,16 @@ algebras in `TauCeti.derivationLieAlgebra`, such as those of an exterior algebra
   `f (B x y) = B (g x) y + B x (h y)`, where `B : M → N → P` is any function.
 * `Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero`: if moreover `p` is prime and `p` kills `P`,
   then `fᵖ (B x y) = B (gᵖ x) y + B x (hᵖ y)`.
+* `Module.End.pow_prime_pow_apply_of_leibniz_of_nsmul_eq_zero`: iterated `p ^ k`-th power version
+  for a general product `B : M → N → P`.
 * `Module.End.pow_apply_mul_of_leibniz`: the general Leibniz rule
   `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y` for a Leibniz endomorphism `f`.
 * `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
   endomorphism lie in a left ideal are closed under left multiplication.
 * `Module.End.pow_leibniz_of_nsmul_eq_zero`: if `p` is prime and `p` kills `A`, the `p`-th power
   of a Leibniz endomorphism satisfies the Leibniz rule.
+* `Module.End.pow_prime_pow_leibniz_of_nsmul_eq_zero`: the iterated `p ^ k`-th power version for
+  multiplication.
 -/
 
 public section
@@ -85,6 +89,22 @@ theorem pow_apply_of_leibniz_of_nsmul_eq_zero {R M N P : Type*} [Semiring R] [Ad
       fun _ ↦ hP _]
   simp [add_comm]
 
+/-- **Iterated `p`-th powers of Leibniz endomorphisms for a product `B : M → N → P` in
+characteristic `p`.** If `p` is prime, `p • z = 0` for every `z : P`, and
+`f (B x y) = B (g x) y + B x (h y)`, then `f ^ (p ^ k)` satisfies the Leibniz rule along
+`g ^ (p ^ k)` and `h ^ (p ^ k)` for every `k : ℕ`. No linearity of `B` is required. -/
+theorem pow_prime_pow_apply_of_leibniz_of_nsmul_eq_zero {R M N P : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    {f : Module.End R P} {g : Module.End R M} {h : Module.End R N} {B : M → N → P}
+    (hB : ∀ x y, f (B x y) = B (g x) y + B x (h y)) {p : ℕ} [Fact p.Prime]
+    (hP : ∀ z : P, p • z = 0) (k : ℕ) (x : M) (y : N) :
+    (f ^ (p ^ k)) (B x y) = B ((g ^ (p ^ k)) x) y + B x ((h ^ (p ^ k)) y) := by
+  induction k generalizing x y with
+  | zero => simpa using hB x y
+  | succ k ih =>
+    rw [pow_succ, pow_mul, pow_mul, pow_mul]
+    exact pow_apply_of_leibniz_of_nsmul_eq_zero ih hP x y
+
 variable {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 
 open Finset in
@@ -118,15 +138,12 @@ theorem pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
 
 /-- **Iterated `p`-th powers of a Leibniz endomorphism in characteristic `p`.** If `p` is prime
 and `p • x = 0` for every `x : A`, then `f ^ (p ^ k)` satisfies the Leibniz rule for every
-`k : ℕ`. -/
-theorem pow_prime_pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
+`k : ℕ`. Neither associativity nor commutativity of multiplication is required. -/
+theorem pow_prime_pow_leibniz_of_nsmul_eq_zero {R A : Type*} [Semiring R]
+    [NonUnitalNonAssocSemiring A] [Module R A] {f : Module.End R A}
     (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {p : ℕ} [Fact p.Prime]
     (hA : ∀ x : A, p • x = 0) (k : ℕ) (x y : A) :
-    (f ^ (p ^ k)) (x * y) = (f ^ (p ^ k)) x * y + x * (f ^ (p ^ k)) y := by
-  induction k generalizing x y with
-  | zero => simpa using hf x y
-  | succ k ih =>
-    rw [pow_succ, pow_mul]
-    exact pow_leibniz_of_nsmul_eq_zero ih hA x y
+    (f ^ (p ^ k)) (x * y) = (f ^ (p ^ k)) x * y + x * (f ^ (p ^ k)) y :=
+  pow_prime_pow_apply_of_leibniz_of_nsmul_eq_zero (B := (· * ·)) hf hA k x y
 
 end Module.End
