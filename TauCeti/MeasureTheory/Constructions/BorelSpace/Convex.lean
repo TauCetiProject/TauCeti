@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.Analysis.Convex.NNReal
+import TauCeti.Analysis.Convex.Segment.ENNReal
 
 /-!
 # Measurability of convex functions on `[0, ∞]`
@@ -28,6 +28,5 @@ theorem ConvexOn.measurable_ennreal {f : ℝ≥0∞ → ℝ≥0∞} (hf : Convex
     Measurable f := by
   refine ENNReal.measurable_of_measurable_nnreal (measurable_of_Iic fun c ↦ ?_)
   refine OrdConnected.measurableSet ⟨fun y hy z hz x hx ↦ ?_⟩
-  obtain ⟨a, b, ha, hb, hab, rfl⟩ := NNReal.Icc_subset_segment hx
-  simpa [ENNReal.smul_def] using
-    (hf.convex_le c ⟨mem_univ (y : ℝ≥0∞), hy⟩ ⟨mem_univ (z : ℝ≥0∞), hz⟩ ha hb hab).2
+  exact (hf.le_on_segment (mem_univ _) (mem_univ _) (ENNReal.Icc_subset_segment
+    ENNReal.coe_ne_top ⟨mod_cast hx.1, mod_cast hx.2⟩)).trans (max_le hy hz)
