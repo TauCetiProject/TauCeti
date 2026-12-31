@@ -21,7 +21,7 @@ differentials, up to the sign `(-1)^k`
 (`HomologicalComplex₂.rowFiltrationSpectralSequence_page_two_d`). The rows of `K` are the columns
 `K.flip.X s` of the flipped bicomplex, and the map they induce is the differential
 `K.flip.d (s + 1) s`; the statement conjugates its homology map by the identifications
-`HomologicalComplex₂.flipRowIso` of `K.flip`, which are identities.
+`HomologicalComplex₂.flipXIso`, which are identities.
 
 The sign comes from the convention `d₁ + (-1)^p d₂` for the differential of the total complex on
 the summand `(K.X p).X q`. The differential is the connecting map of the short exact sequence
@@ -144,29 +144,27 @@ private lemma totalRowHomologyIso_inv_homologyMap_totalRowι_δ_of_f (s k : ℕ)
 
 /-- The rows of `K` are the columns `K.flip.X s` of the flipped bicomplex, and the chain map
 between them induced by the vertical differentials is `K.flip.d (s + 1) s`. -/
-private lemma flipRowIso_hom_d_flipRowIso_inv_f (s p : ℕ) :
-    ((K.flip.flipRowIso (s + 1)).hom ≫ K.flip.d (s + 1) s ≫ (K.flip.flipRowIso s).inv).f p =
+private lemma flipXIso_hom_d_flipXIso_inv_f (s p : ℕ) :
+    ((K.flipXIso (s + 1)).hom ≫ K.flip.d (s + 1) s ≫ (K.flipXIso s).inv).f p =
       (K.X p).d (s + 1) s := by
-  simp only [HomologicalComplex.comp_f, flipRowIso_hom_f, flipRowIso_inv_f, flip_d_f]
-  -- The identities are those of `(K.X p).X (s + 1)` and `(K.X p).X s`, up to unfolding `flip`.
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  rw [flipXIso_hom_comp_flip_d_assoc, Iso.hom_inv_id, Category.comp_id]
+  simp
 
 /-- **The connecting map of a row and the rows above it.** For the short exact sequence
 `row s ⟶ Tot (rows ≥ s) ⟶ Tot (rows ≥ s + 1)`, the connecting map restricted to the row `s + 1`
 is, in horizontal degree `k`, `(-1)^k` times the map induced on homology by the vertical
 differentials, that is by the differential `K.flip.d (s + 1) s` of the flipped bicomplex, whose
-columns `K.flip.X s` are the rows of `K` (`HomologicalComplex₂.flipRowIso` applied to `K.flip`). -/
+columns `K.flip.X s` are the rows of `K` (`HomologicalComplex₂.flipXIso`). -/
 theorem totalRowHomologyIso_inv_homologyMap_totalRowι_δ (s k : ℕ) :
     (K.totalRowHomologyIso (s + 1) k).inv ≫
       HomologicalComplex.homologyMap (K.totalRowι (s + 1)) (k + (s + 1)) ≫
       (K.totalRowShortComplex_shortExact s).δ (k + (s + 1)) (k + s) (by simp; omega) ≫
       (K.totalRowHomologyIso s k).hom =
-    ((-1 : ℤ) ^ k) • ((HomologicalComplex.homologyMapIso (K.flip.flipRowIso (s + 1)) k).hom ≫
+    ((-1 : ℤ) ^ k) • ((HomologicalComplex.homologyMapIso (K.flipXIso (s + 1)) k).hom ≫
       HomologicalComplex.homologyMap (K.flip.d (s + 1) s) k ≫
-      (HomologicalComplex.homologyMapIso (K.flip.flipRowIso s) k).inv) :=
-  -- The rows of `K.flip.flip` are those of `K` by definition.
+      (HomologicalComplex.homologyMapIso (K.flipXIso s) k).inv) :=
   (K.totalRowHomologyIso_inv_homologyMap_totalRowι_δ_of_f s k _
-    (K.flipRowIso_hom_d_flipRowIso_inv_f s)).trans (congrArg _
+    (K.flipXIso_hom_d_flipXIso_inv_f s)).trans (congrArg _
       ((HomologicalComplex.homologyMap_comp _ _ _).trans
         (congrArg _ (HomologicalComplex.homologyMap_comp _ _ _))))
 
@@ -370,18 +368,17 @@ private lemma rowFiltrationSpectralSequence_page_two_d_of_f (p p' : ℤ) (s k : 
 `HomologicalComplex₂.rowFiltrationSpectralSequenceFirstPageXIso` with the homology of the rows in
 degree `k`, the map induced by the vertical differentials `(K.X p).d (s + 1) s`, multiplied by
 `(-1)^k`. This map is the differential `K.flip.d (s + 1) s` of the flipped bicomplex, whose columns
-`K.flip.X s` are the rows of `K` (`HomologicalComplex₂.flipRowIso` applied to `K.flip`). -/
+`K.flip.X s` are the rows of `K` (`HomologicalComplex₂.flipXIso`). -/
 theorem rowFiltrationSpectralSequence_page_two_d (p p' : ℤ) (s k : ℕ)
     (hp : p + 2 * ((s + 1 : ℕ) : ℤ) + k = 0) (hp' : p' + 2 * (s : ℤ) + k = 0) :
     (K.rowFiltrationSpectralSequenceFirstPageXIso p (s + 1) k hp).inv ≫
       (K.rowFiltrationSpectralSequence.page 2).d (p, (s + 1 : ℕ)) (p', s) ≫
       (K.rowFiltrationSpectralSequenceFirstPageXIso p' s k hp').hom =
-    ((-1 : ℤ) ^ k) • ((HomologicalComplex.homologyMapIso (K.flip.flipRowIso (s + 1)) k).hom ≫
+    ((-1 : ℤ) ^ k) • ((HomologicalComplex.homologyMapIso (K.flipXIso (s + 1)) k).hom ≫
       HomologicalComplex.homologyMap (K.flip.d (s + 1) s) k ≫
-      (HomologicalComplex.homologyMapIso (K.flip.flipRowIso s) k).inv) :=
-  -- The rows of `K.flip.flip` are those of `K` by definition.
+      (HomologicalComplex.homologyMapIso (K.flipXIso s) k).inv) :=
   (K.rowFiltrationSpectralSequence_page_two_d_of_f p p' s k hp hp' _
-    (K.flipRowIso_hom_d_flipRowIso_inv_f s)).trans (congrArg _
+    (K.flipXIso_hom_d_flipXIso_inv_f s)).trans (congrArg _
       ((HomologicalComplex.homologyMap_comp _ _ _).trans
         (congrArg _ (HomologicalComplex.homologyMap_comp _ _ _))))
 
@@ -401,11 +398,11 @@ theorem columnFiltrationSpectralSequence_page_two_d (p k : ℕ) :
   simp only [Iso.trans_inv, Iso.trans_hom, Category.assoc,
     HomologicalComplex.homologyMapIso_inv, HomologicalComplex.homologyMapIso_hom]
   rw [reassoc_of% (K.flip.rowFiltrationSpectralSequence_page_two_d_of_f _ _ p k (by omega)
-      (by omega) ((K.flipRowIso (p + 1)).hom ≫ K.d (p + 1) p ≫ (K.flipRowIso p).inv)
+      (by omega) ((K.flip.flipXIso (p + 1)).hom ≫ K.d (p + 1) p ≫ (K.flip.flipXIso p).inv)
       -- The identities are those of `(K.X (p + 1)).X q` and `(K.X p).X q`, up to unfolding
       -- `flip`.
       (fun q ↦ by
-        simp only [HomologicalComplex.comp_f, flipRowIso_hom_f, flipRowIso_inv_f, flip_X_d]
+        simp only [HomologicalComplex.comp_f, flipXIso_hom_f, flipXIso_inv_f, flip_X_d]
         exact (Category.id_comp _).trans (Category.comp_id _))),
     Preadditive.zsmul_comp, Preadditive.comp_zsmul, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp]
