@@ -24,6 +24,10 @@ presented partial function.
 
 ## Main results
 
+* `TauCeti.Oracle.Single.Code.searchStagesIndex` and its Boolean specialization
+  (`eval_searchStagesIndex_bool`, `dom_eval_searchStagesIndex_bool_iff`,
+  `eval_searchStagesIndex_bool_eq_some`): least-nonzero-stage search and least-witness search for
+  total Boolean programs, valid for arbitrary partial oracles.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
   primitive recursive function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
   uniformly for every total oracle `O`.
@@ -73,24 +77,23 @@ private theorem eval_stageSearchOutput (n : ℕ) :
   | zero => simp
   | succ n ih => simp [eval_prec_succ, ih]
 
-/-- Compile a program on paired inputs `Nat.pair x s` returning encoded optional observations.
-The compiled program on `x` returns the first present value when every earlier stage explicitly
-returns encoded `none`. -/
-def searchStages (c : Code) : Code :=
-  comp (comp stageSearchOutput c)
-    (pair (pair left right) (comp (rfind' (comp stageSearchTest c)) (pair (pair left right) zero)))
+/-- Compile a program `c` on paired inputs `Nat.pair x s` into a program on `x` searching for
+the least stage `s` at which `c` returns a nonzero value (returning `0` at every earlier
+stage). -/
+def searchStagesIndex (c : Code) : Code :=
+  comp (rfind' (comp stageSearchTest c)) (pair (pair left right) zero)
 
-/-- Compiling the search of a stage table is primitive recursive on codes. -/
-theorem primrec_searchStages : Primrec searchStages :=
-  primrec₂_comp.comp (primrec₂_comp.comp (Primrec.const stageSearchOutput) Primrec.id)
-    (primrec₂_pair.comp (Primrec.const _) <|
-      primrec₂_comp.comp (primrec_rfind'.comp <|
-        primrec₂_comp.comp (Primrec.const stageSearchTest) Primrec.id) (Primrec.const _))
+/-- Compiling least-nonzero-stage search is primitive recursive on codes. -/
+theorem primrec_searchStagesIndex : Primrec searchStagesIndex :=
+  primrec₂_comp.comp (primrec_rfind'.comp <|
+    primrec₂_comp.comp (Primrec.const stageSearchTest) Primrec.id) (Primrec.const _)
 
-private theorem eval_searchStages_index (c : Code) (x : ℕ) :
-    eval O (comp (rfind' (comp stageSearchTest c)) (pair (pair left right) zero)) x =
+/-- Evaluating `c.searchStagesIndex` on `x` searches for the least `s` at which `c` returns a
+nonzero value on `Nat.pair x s`. -/
+theorem eval_searchStagesIndex (c : Code) (x : ℕ) :
+    eval O c.searchStagesIndex x =
       Nat.rfind fun s => (eval O c (Nat.pair x s)).map (fun n => decide (n ≠ 0)) := by
-  rw [eval_comp, eval_pair_left_right_zero, PFun.some_bind, eval_rfind']
+  rw [searchStagesIndex, eval_comp, eval_pair_left_right_zero, PFun.some_bind, eval_rfind']
   simp only [Nat.add_zero, Part.map_eq_map, Part.map_id' (fun _ => rfl)]
   congr 1
   funext s
@@ -101,13 +104,24 @@ private theorem eval_searchStages_index (c : Code) (x : ℕ) :
   funext n
   by_cases h : n = 0 <;> simp [Function.comp_apply, h]
 
+/-- Compile a program on paired inputs `Nat.pair x s` returning encoded optional observations.
+The compiled program on `x` returns the first present value when every earlier stage explicitly
+returns encoded `none`. -/
+def searchStages (c : Code) : Code :=
+  comp (comp stageSearchOutput c) (pair (pair left right) c.searchStagesIndex)
+
+/-- Compiling the search of a stage table is primitive recursive on codes. -/
+theorem primrec_searchStages : Primrec searchStages :=
+  primrec₂_comp.comp (primrec₂_comp.comp (Primrec.const stageSearchOutput) Primrec.id)
+    (primrec₂_pair.comp (Primrec.const _) primrec_searchStagesIndex)
+
 private theorem eval_searchStages_bind (c : Code) (x : ℕ) :
     eval O c.searchStages x =
       (Nat.rfind fun s => (eval O c (Nat.pair x s)).map (fun n => decide (n ≠ 0))).bind
         fun s => (eval O c (Nat.pair x s)).map Nat.pred := by
   have hout : eval O stageSearchOutput = fun n => Part.some n.pred := funext eval_stageSearchOutput
   rw [searchStages, eval_comp, eval_pair_of_left_eq_some (eval_pair_left_right x),
-    eval_searchStages_index]
+    eval_searchStagesIndex]
   refine (Part.bind_map _ _ _).trans ?_
   congr 1
   funext s
@@ -150,6 +164,36 @@ theorem eval_searchStages {c : Code} {A : ℕ → Option ℕ} {x : ℕ}
   ext y
   simp only [mem_eval_searchStages, Nat.mem_rfindOpt_iff, hA, Part.mem_some_iff, encode_inj,
     eq_comm]
+
+/-- Evaluating `c.searchStagesIndex` on `a` when `c` computes a total Boolean predicate `b` on
+`Nat.pair a y` yields `Nat.rfind (fun y => Part.some (b y))`. -/
+theorem eval_searchStagesIndex_bool {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
+    eval O c.searchStagesIndex a = Nat.rfind (fun y => Part.some (b y)) := by
+  rw [eval_searchStagesIndex]
+  congr 1
+  funext y
+  rw [hc y, Part.map_some]
+  cases b y <;> rfl
+
+/-- `c.searchStagesIndex` halts on `a` iff the total Boolean predicate `b` holds at some `y`. -/
+theorem dom_eval_searchStagesIndex_bool_iff {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
+    (eval O c.searchStagesIndex a).Dom ↔ ∃ y, b y = true := by
+  rw [eval_searchStagesIndex_bool hc]
+  exact (Nat.rfind_dom (p := fun y => (Part.some (b y) : Part Bool))).trans (by simp)
+
+/-- When a witness exists, `c.searchStagesIndex` halts with the least witness `Nat.find hex`. -/
+theorem eval_searchStagesIndex_bool_eq_some {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y)))
+    (hex : ∃ y, b y = true) :
+    eval O c.searchStagesIndex a = Part.some (Nat.find hex) := by
+  classical
+  rw [eval_searchStagesIndex_bool hc, Part.eq_some_iff,
+    Nat.mem_rfind (p := fun y => (Part.some (b y) : Part Bool))]
+  refine ⟨by simp [Nat.find_spec hex], fun {m} hm => ?_⟩
+  have hmin : b m ≠ true := Nat.find_min hex hm
+  cases hb : b m <;> simp_all
 
 /-! ### Uniform prefix search over total oracles -/
 
@@ -205,16 +249,9 @@ theorem exists_code_rfind_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Pr
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
         Nat.rfind fun k => Part.some (p (n, k, (List.range k).map O)) := by
-  open Primrec in
-  obtain ⟨c, hc⟩ := exists_code_rfindOpt_answers
-    (g := fun q => bif p q then some q.2.1 else (none : Option ℕ))
-    (Primrec.cond hp (option_some.comp (fst.comp snd)) (const none))
-  refine ⟨c, fun O n => ?_⟩
-  rw [hc]
-  ext k
-  rw [Nat.mem_rfindOpt_iff,
-    Nat.mem_rfind (p := fun k => (Part.some (p (n, k, (List.range k).map O)) : Part Bool))]
-  simp
+  obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (p q))
+    (Primrec.encode.comp hp)
+  exact ⟨t.searchStagesIndex, fun O n => eval_searchStagesIndex_bool (ht O n)⟩
 
 /-- A single program whose domain on `n`, relative to every total oracle `O`, is the set of inputs
 admitting a witness `k` at which a primitive recursive predicate holds of `(n, k)` and the finite

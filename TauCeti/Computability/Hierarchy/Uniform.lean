@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Computability.SingleOracle.Uniform
 import TauCeti.Computability.SingleOracle.Combinators
-import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.SingleOracle.Primrec
+import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -22,10 +23,16 @@ This file defines the quantifier-based arithmetical pointclasses `IsSigma O n`, 
   predicate at the preceding level.
 * `IsPi` is the complementary class and `IsDelta` is the intersection.
 
-All standard basic properties, substitution closure, sectioning at a fixed oracle index, Post
-complementation (`isDelta_one_iff_isSigma_zero`), Boolean and finite-family closures, unbounded
-quantifier contraction over `ℕ` and any `Primcodable` type, monotonicity across levels, constant
-predicate lemmas, and bounded number quantifier closure are proved once here. Both
+All standard basic properties, substitution closure (both same-oracle discrete substitution and
+oracle-substituting changes of oracle family, for arbitrary indexed families of partial oracles),
+sectioning at a fixed oracle index, Post complementation (`isDelta_one_iff_isSigma_zero`),
+conjunction, disjunction, and finite union/intersection closure for all three classes, implication
+closure with a dual-class antecedent (`Π → Σ` is `Σ`, `Σ → Π` is `Π`, `Δ → Δ` is `Δ`), positive-
+level unbounded quantifier contraction (existential for `Σ⁰ₙ₊₁` and universal for `Π⁰ₙ₊₁`, over
+`ℕ` or any `Primcodable` type), monotonicity across levels, constant predicate lemmas, bounded
+number quantifier closure, and level-one halting characterizations (`isSigma_one_iff_exists_code`
+and `isPi_one_iff_exists_code` for total oracle families, with the forward direction
+`IsSigma.exists_code` for arbitrary partial oracles) are proved once here. Both
 `TauCeti.ArithmeticalHierarchy` (instantiating `ι = Unit`) and `TauCeti.ArithmeticalPointset`
 (instantiating `ι = ℕ → ℕ`) delegate to this development.
 
@@ -151,14 +158,15 @@ theorem isSigma_one_iff : IsSigma O 1 P ↔
 
 /-! ### Substitution and sectioning -/
 
-/-- `Σ⁰ₙ` is closed under uniformly computable substitution in both coordinates over a family of
-total oracles `O : ι → ℕ → ℕ`, including uniformly compiled changes of the oracle family. -/
-theorem IsSigma.preimage {O : ι → ℕ → ℕ} {P : α × ι' → Prop} (h : IsSigma O' n P)
+/-- `Σ⁰ₙ` is closed under uniformly computable substitution in both coordinates over an arbitrary
+indexed family of partial oracles `O : ι → ℕ →. ℕ`, including uniformly compiled changes of the
+oracle family. -/
+theorem IsSigma.preimage {P : α × ι' → Prop} (h : IsSigma O' n P)
     {f : β × ι → α} {F : β × ι → ι'}
-    (hf : UniformComputable (fun i => (O i : ℕ →. ℕ)) f)
+    (hf : UniformComputable O f)
     (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
-      Code.eval (O i : ℕ →. ℕ) (cF.curry (encode b)) = O' (F (b, i))) :
-    IsSigma (fun i => (O i : ℕ →. ℕ)) n (fun p => P (f p, F p)) := by
+      Code.eval (O i) (cF.curry (encode b)) = O' (F (b, i))) :
+    IsSigma O n (fun p => P (f p, F p)) := by
   induction n generalizing α β with
   | zero =>
     obtain ⟨b, hb, heq⟩ := h
@@ -167,56 +175,47 @@ theorem IsSigma.preimage {O : ι → ℕ → ℕ} {P : α × ι' → Prop} (h : 
     obtain ⟨R, hR, heq⟩ := h
     obtain ⟨cF, hcF⟩ := hF
     let f' : (β × ℕ) × ι → α × ℕ := fun q => (f (q.1.1, q.2), q.1.2)
-    have hf' : UniformComputable (fun i => (O i : ℕ →. ℕ)) f' :=
+    have hf' : UniformComputable O f' :=
       (hf.comp_fst (UniformComputable.of_computable Computable.fst)).pair
         (UniformComputable.of_computable Computable.snd)
     refine ⟨fun q => R (f' q, F (q.1.1, q.2)), ih hR hf'
       ⟨Code.comp cF (Code.pair (Code.comp Code.left Code.left) Code.right), fun q i => by
         funext k
-        have h1 : (encode q.1) ∈ Code.eval (O i : ℕ →. ℕ) (Code.comp Code.left Code.left)
+        have h1 : (encode q.1) ∈ Code.eval (O i) (Code.comp Code.left Code.left)
             (Nat.pair (encode q) k) := by
           simp only [Code.eval_comp, Code.eval_left, Nat.unpair_pair, PFun.some_bind,
             Part.mem_some_iff]
           rw [encode_prod_val, Nat.unpair_pair]
-        have h2 : k ∈ Code.eval (O i : ℕ →. ℕ) Code.right (Nat.pair (encode q) k) := by simp
+        have h2 : k ∈ Code.eval (O i) Code.right (Nat.pair (encode q) k) := by simp
         rw [Code.eval_curry, Code.eval_comp_pair h1 h2, ← Code.eval_curry, hcF q.1 i]⟩,
       fun p => heq (f p, F p)⟩
 
-/-- `Π⁰ₙ` is closed under uniformly computable substitution in both coordinates over a family of
-total oracles. -/
-theorem IsPi.preimage {O : ι → ℕ → ℕ} {P : α × ι' → Prop} (h : IsPi O' n P)
+/-- `Π⁰ₙ` is closed under uniformly computable substitution in both coordinates over an arbitrary
+indexed family of partial oracles. -/
+theorem IsPi.preimage {P : α × ι' → Prop} (h : IsPi O' n P)
     {f : β × ι → α} {F : β × ι → ι'}
-    (hf : UniformComputable (fun i => (O i : ℕ →. ℕ)) f)
+    (hf : UniformComputable O f)
     (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
-      Code.eval (O i : ℕ →. ℕ) (cF.curry (encode b)) = O' (F (b, i))) :
-    IsPi (fun i => (O i : ℕ →. ℕ)) n (fun p => P (f p, F p)) :=
+      Code.eval (O i) (cF.curry (encode b)) = O' (F (b, i))) :
+    IsPi O n (fun p => P (f p, F p)) :=
   IsSigma.preimage h hf hF
 
-/-- `Δ⁰ₙ` is closed under uniformly computable substitution in both coordinates over a family of
-total oracles. -/
-theorem IsDelta.preimage {O : ι → ℕ → ℕ} {P : α × ι' → Prop} (h : IsDelta O' n P)
+/-- `Δ⁰ₙ` is closed under uniformly computable substitution in both coordinates over an arbitrary
+indexed family of partial oracles. -/
+theorem IsDelta.preimage {P : α × ι' → Prop} (h : IsDelta O' n P)
     {f : β × ι → α} {F : β × ι → ι'}
-    (hf : UniformComputable (fun i => (O i : ℕ →. ℕ)) f)
+    (hf : UniformComputable O f)
     (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
-      Code.eval (O i : ℕ →. ℕ) (cF.curry (encode b)) = O' (F (b, i))) :
-    IsDelta (fun i => (O i : ℕ →. ℕ)) n (fun p => P (f p, F p)) :=
+      Code.eval (O i) (cF.curry (encode b)) = O' (F (b, i))) :
+    IsDelta O n (fun p => P (f p, F p)) :=
   ⟨h.1.preimage hf hF, h.2.preimage hf hF⟩
 
 /-- `Σ⁰ₙ` is closed under uniformly computable changes of the discrete coordinate keeping the
 same oracle. -/
 theorem IsSigma.preimage_fst_uniform (h : IsSigma O n P) {f : β × ι → α}
-    (hf : UniformComputable O f) : IsSigma O n (fun p => P (f p, p.2)) := by
-  induction n generalizing α β with
-  | zero =>
-    obtain ⟨b, hb, heq⟩ := h
-    exact ⟨fun p => b (f p, p.2), hb.comp_fst hf, fun p => heq (f p, p.2)⟩
-  | succ n ih =>
-    obtain ⟨R, hR, heq⟩ := h
-    let f' : (β × ℕ) × ι → α × ℕ := fun q => (f (q.1.1, q.2), q.1.2)
-    have hf' : UniformComputable O f' :=
-      (hf.comp_fst (UniformComputable.of_computable Computable.fst)).pair
-        (UniformComputable.of_computable Computable.snd)
-    exact ⟨fun q => R (f' q, q.2), ih hR hf', fun p => heq (f p, p.2)⟩
+    (hf : UniformComputable O f) : IsSigma O n (fun p => P (f p, p.2)) :=
+  h.preimage hf ⟨Code.comp Code.oracle Code.right, fun _ _ => funext fun _ => by
+    simp [Code.eval_curry, PFun.some_bind]⟩
 
 /-- `Π⁰ₙ` is closed under uniformly computable changes of the discrete coordinate keeping the
 same oracle. -/
@@ -358,13 +357,13 @@ theorem isDelta_one_iff_isSigma_zero : IsDelta O 1 P ↔ IsSigma O 0 P := by
     Code.eval_boolOr (O i) c₁ c₂ (Nat.pair (encode a) y) (b₁ ((a, y), i)) (b₂ ((a, y), i))
       (by rw [← encode_nat y, ← encode_prod_val, hc₁ (a, y) i]; exact Part.mem_some _)
       (by rw [← encode_nat y, ← encode_prod_val, hc₂ (a, y) i]; exact Part.mem_some _)
-  let cSearch := Code.boolSearch (Code.boolOr c₁ c₂)
+  let cSearch := Code.searchStagesIndex (Code.boolOr c₁ c₂)
   refine isSigma_zero_iff.2 ⟨fun p => b₁ ((p.1, Nat.find (hex p)), p.2),
     uniformComputable_iff.2
       ⟨Code.comp c₁ (Code.pair (Code.pair Code.left Code.right) cSearch), fun a i => ?_⟩,
     fun p => ⟨fun hb => (h₁ p).2 ⟨_, hb⟩, fun hp => ?_⟩⟩
   · have hfind : Nat.find (hex (a, i)) ∈ Code.eval (O i) cSearch (encode a) :=
-      (Code.eval_boolSearch_eq_some (hor a i) (hex (a, i))) ▸ Part.mem_some _
+      (Code.eval_searchStagesIndex_bool_eq_some (hor a i) (hex (a, i))) ▸ Part.mem_some _
     rw [Code.eval_comp_pair (Code.eval_pair_left_right (encode a) ▸ Part.mem_some _) hfind,
       ← encode_nat (Nat.find (hex (a, i))), ← encode_prod_val, hc₁ (a, Nat.find (hex (a, i))) i,
       encode_nat]
@@ -660,32 +659,28 @@ computable bounds. -/
 theorem IsSigma.exists_le {R : (α × ℕ) × ι → Prop} (hR : IsSigma O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsSigma O n (fun p => ∃ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by
-    simp [Nat.lt_succ_iff]
+  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
 
 /-- `Σ⁰ₙ` is closed under inclusive bounded universal number quantifiers with uniformly computable
 bounds. -/
 theorem IsSigma.forall_le {R : (α × ℕ) × ι → Prop} (hR : IsSigma O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsSigma O n (fun p => ∀ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by
-    simp [Nat.lt_succ_iff]
+  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
 
 /-- `Π⁰ₙ` is closed under inclusive bounded existential number quantifiers with uniformly
 computable bounds. -/
 theorem IsPi.exists_le {R : (α × ℕ) × ι → Prop} (hR : IsPi O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsPi O n (fun p => ∃ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by
-    simp [Nat.lt_succ_iff]
+  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
 
 /-- `Π⁰ₙ` is closed under inclusive bounded universal number quantifiers with uniformly computable
 bounds. -/
 theorem IsPi.forall_le {R : (α × ℕ) × ι → Prop} (hR : IsPi O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsPi O n (fun p => ∀ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by
-    simp [Nat.lt_succ_iff]
+  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
 
 /-- `Δ⁰ₙ` is closed under inclusive bounded existential number quantifiers with uniformly
 computable bounds. -/
@@ -700,5 +695,56 @@ theorem IsDelta.forall_le {R : (α × ℕ) × ι → Prop} (hR : IsDelta O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsDelta O n (fun p => ∀ y ≤ b p, R ((p.1, y), p.2)) :=
   isDelta_iff.2 ⟨(isDelta_iff.1 hR).1.forall_le hb, (isDelta_iff.1 hR).2.forall_le hb⟩
+
+/-! ### Level-one halting characterizations -/
+
+/-- Every `Σ⁰₁` predicate over an arbitrary indexed family of partial oracles is the halting set
+of a single oracle program on encoded discrete inputs. -/
+theorem IsSigma.exists_code (h : IsSigma O 1 P) :
+    ∃ c : Code, ∀ (a : α) (i : ι),
+      P (a, i) ↔ (Code.eval (O i) c (encode a)).Dom := by
+  obtain ⟨b, hb, heq⟩ := isSigma_one_iff.1 h
+  obtain ⟨cb, hcb⟩ := uniformComputable_iff.1 hb
+  refine ⟨Code.searchStagesIndex cb, fun a i => ?_⟩
+  have hcb' : ∀ y : ℕ, Code.eval (O i) cb (Nat.pair (encode a) y) =
+      Part.some (encode (b ((a, y), i))) := fun y => by
+    rw [← encode_nat y, ← encode_prod_val, hcb (a, y) i, encode_nat]
+  exact (heq (a, i)).trans (Code.dom_eval_searchStagesIndex_bool_iff hcb').symm
+
+private theorem isSigma_one_of_exists_code {O : ι → ℕ → ℕ} {P : α × ι → Prop}
+    (h : ∃ c : Code, ∀ (a : α) (i : ι),
+      P (a, i) ↔ (Code.eval (O i : ℕ →. ℕ) c (encode a)).Dom) :
+    IsSigma (fun i => (O i : ℕ →. ℕ)) 1 P := by
+  obtain ⟨c, hc⟩ := h
+  have hg : Primrec fun q : ℕ × ℕ × List ℕ =>
+      encode (Code.evaln (fun z => q.2.2[z]?) q.2.1 c q.1).isSome :=
+    Primrec.encode.comp <| Primrec.option_isSome.comp <|
+      Code.primrec_evaln_list.comp <|
+        (Primrec.snd.comp Primrec.snd).pair <|
+          (Primrec.fst.comp Primrec.snd).pair <| (Primrec.const c).pair Primrec.fst
+  obtain ⟨t, ht⟩ := Code.exists_code_answers_apply hg
+  let b : (α × ℕ) × ι → Bool := fun q =>
+    (Code.evaln (fun z => ((List.range q.1.2).map (O q.2))[z]?) q.1.2 c (encode q.1.1)).isSome
+  refine isSigma_one_iff.2 ⟨b, uniformComputable_iff.2 ⟨t, fun p i => ?_⟩, fun p => ?_⟩
+  · rw [encode_prod_val, encode_nat]
+    exact ht (O i) (encode p.1) p.2
+  · rw [hc p.1 p.2, Code.dom_eval_iff_exists_evaln_range_map]
+
+/-- Over a family of total oracles `O : ι → ℕ → ℕ`, a predicate is `Σ⁰₁` if and only if it is the
+halting set of a single oracle program on encoded discrete inputs. -/
+theorem isSigma_one_iff_exists_code {O : ι → ℕ → ℕ} {P : α × ι → Prop} :
+    IsSigma (fun i => (O i : ℕ →. ℕ)) 1 P ↔
+      ∃ c : Code, ∀ (a : α) (i : ι),
+        P (a, i) ↔ (Code.eval (O i : ℕ →. ℕ) c (encode a)).Dom :=
+  ⟨IsSigma.exists_code, isSigma_one_of_exists_code⟩
+
+/-- Over a family of total oracles `O : ι → ℕ → ℕ`, a predicate is `Π⁰₁` if and only if it is the
+non-halting set of a single oracle program on encoded discrete inputs. -/
+theorem isPi_one_iff_exists_code {O : ι → ℕ → ℕ} {P : α × ι → Prop} :
+    IsPi (fun i => (O i : ℕ →. ℕ)) 1 P ↔
+      ∃ c : Code, ∀ (a : α) (i : ι),
+        P (a, i) ↔ ¬ (Code.eval (O i : ℕ →. ℕ) c (encode a)).Dom := by
+  rw [← isSigma_not_iff, isSigma_one_iff_exists_code]
+  exact exists_congr fun _ => forall₂_congr fun _ _ => not_iff_comm.trans (by tauto)
 
 end TauCeti.ArithmeticalHierarchy.Uniform

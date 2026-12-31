@@ -8,11 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.TypeTwo.Join.Fin
 public import TauCeti.Computability.TypeTwo.Uniform
-import TauCeti.Computability.SingleOracle.Combinators
-import TauCeti.Computability.SingleOracle.Primrec
-import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Lightface arithmetical pointsets over Baire space
@@ -181,13 +177,8 @@ theorem isSigma_one_iff : IsSigma 1 P ↔
 theorem IsSigma.preimage (h : IsSigma n P) {f : β × (ℕ → ℕ) → α} {F : β × (ℕ → ℕ) → ℕ → ℕ}
     (hf : TypeTwo.UniformComputable f)
     (hF : TypeTwo.UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F (p.1.1, p.2) p.1.2)) :
-    IsSigma n (fun p => P (f p, F p)) := by
-  obtain ⟨cF, hcF⟩ := uniformComputable_iff.1 hF
-  refine ArithmeticalHierarchy.Uniform.IsSigma.preimage (O := id) h hf
-    ⟨cF, fun b x => funext fun k => ?_⟩
-  dsimp only [id]
-  rw [Code.eval_curry, ← encode_nat k, ← encode_prod_val, hcF (b, k) x, encode_nat, encode_nat,
-    PFun.coe_val]
+    IsSigma n (fun p => P (f p, F p)) :=
+  ArithmeticalHierarchy.Uniform.IsSigma.preimage h hf hF.exists_code_curry
 
 /-- `Π⁰ₙ` is closed under uniformly computable substitution in both coordinates. -/
 theorem IsPi.preimage (h : IsPi n P) {f : β × (ℕ → ℕ) → α} {F : β × (ℕ → ℕ) → ℕ → ℕ}
@@ -257,61 +248,31 @@ theorem IsDelta.preimage_snd (h : IsDelta n P) {F : (ℕ → ℕ) → ℕ → �
 
 /-- A `Π⁰ₙ` pointset is `Σ⁰ₙ₊₁` by adding a dummy existential quantifier. -/
 theorem IsPi.sigma_succ (hP : IsPi n P) : IsSigma (n + 1) P :=
-  isSigma_succ_iff.2 ⟨fun q => P (q.1.1, q.2), hP.preimage_fst Computable.fst, fun _ => by simp⟩
+  ArithmeticalHierarchy.Uniform.IsPi.sigma_succ hP
 
 /-- A `Σ⁰ₙ` pointset is `Π⁰ₙ₊₁` by adding a dummy universal quantifier. -/
 theorem IsSigma.pi_succ (hP : IsSigma n P) : IsPi (n + 1) P :=
-  isPi_succ_iff.2 ⟨fun q => P (q.1.1, q.2), hP.preimage_fst Computable.fst, fun _ => by simp⟩
+  ArithmeticalHierarchy.Uniform.IsSigma.pi_succ hP
 
 /-- Quantifier-free pointsets are `Σ⁰₁` by adding a dummy number variable. -/
 theorem IsSigma.one_of_zero (h : IsSigma 0 P) : IsSigma 1 P :=
-  (isPi_zero_iff.2 h).sigma_succ
+  ArithmeticalHierarchy.Uniform.IsSigma.one_of_zero h
 
 /-! ### Level-one halting characterizations -/
-
-private theorem exists_code_of_isSigma_one (h : IsSigma 1 P) :
-    ∃ c : Code, ∀ (a : α) (x : ℕ → ℕ),
-      P (a, x) ↔ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom := by
-  obtain ⟨b, hb, heq⟩ := isSigma_one_iff.1 h
-  obtain ⟨cb, hcb⟩ := uniformComputable_iff.1 hb
-  refine ⟨Code.boolSearch cb, fun a x => ?_⟩
-  have hcb' : ∀ y : ℕ, Code.eval (x : ℕ →. ℕ) cb (Nat.pair (encode a) y) =
-      Part.some (encode (b ((a, y), x))) := fun y => by
-    rw [← encode_nat y, ← encode_prod_val, hcb (a, y) x, encode_nat]
-  exact (heq (a, x)).trans (Code.dom_eval_boolSearch_iff hcb').symm
-
-private theorem isSigma_one_of_exists_code
-    (h : ∃ c : Code, ∀ (a : α) (x : ℕ → ℕ),
-      P (a, x) ↔ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom) : IsSigma 1 P := by
-  obtain ⟨c, hc⟩ := h
-  have hg : Primrec fun q : ℕ × ℕ × List ℕ =>
-      encode (Code.evaln (fun z => q.2.2[z]?) q.2.1 c q.1).isSome :=
-    Primrec.encode.comp <| Primrec.option_isSome.comp <|
-      Code.primrec_evaln_list.comp <|
-        (Primrec.snd.comp Primrec.snd).pair <|
-          (Primrec.fst.comp Primrec.snd).pair <| (Primrec.const c).pair Primrec.fst
-  obtain ⟨t, ht⟩ := Code.exists_code_answers_apply hg
-  let b : (α × ℕ) × (ℕ → ℕ) → Bool := fun q =>
-    (Code.evaln (fun z => ((List.range q.1.2).map q.2)[z]?) q.1.2 c (encode q.1.1)).isSome
-  refine isSigma_one_iff.2 ⟨b, uniformComputable_iff.2 ⟨t, fun p x => ?_⟩, fun p => ?_⟩
-  · rw [encode_prod_val, encode_nat]
-    exact ht x (encode p.1) p.2
-  · rw [hc p.1 p.2, Code.dom_eval_iff_exists_evaln_range_map]
 
 /-- A pointset is `Σ⁰₁` if and only if it is the halting set of a single oracle program on
 encoded discrete inputs against the real oracle. -/
 theorem isSigma_one_iff_exists_code : IsSigma 1 P ↔
     ∃ c : Code, ∀ (a : α) (x : ℕ → ℕ),
       P (a, x) ↔ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom :=
-  ⟨exists_code_of_isSigma_one, isSigma_one_of_exists_code⟩
+  ArithmeticalHierarchy.Uniform.isSigma_one_iff_exists_code (O := id)
 
 /-- A pointset is `Π⁰₁` if and only if it is the non-halting set of a single oracle program on
 encoded discrete inputs against the real oracle. -/
 theorem isPi_one_iff_exists_code : IsPi 1 P ↔
     ∃ c : Code, ∀ (a : α) (x : ℕ → ℕ),
-      P (a, x) ↔ ¬ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom := by
-  rw [← isSigma_not_iff, isSigma_one_iff_exists_code]
-  exact exists_congr fun c => forall₂_congr fun _ _ => not_iff_comm.trans (by tauto)
+      P (a, x) ↔ ¬ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom :=
+  ArithmeticalHierarchy.Uniform.isPi_one_iff_exists_code (O := id)
 
 /-- Multi-real form of `isSigma_one_iff_exists_code`, joining `m` reals via
 `TauCeti.TypeTwo.joinFin`. -/
@@ -378,23 +339,14 @@ theorem IsDelta.section_indicator (h : IsDelta n P) (Z : Set ℕ) :
 `TauCeti.ArithmeticalHierarchy.IsSigma ∅ n`. -/
 theorem isSigma_const_real_iff {p : α → Prop} :
     IsSigma n (fun q : α × (ℕ → ℕ) => p q.1) ↔
-      TauCeti.ArithmeticalHierarchy.IsSigma ∅ n p := by
-  constructor
-  · intro h
-    exact h.section_indicator ∅
-  · induction n generalizing α with
-    | zero =>
-      intro h
-      obtain ⟨b, hb, heq⟩ := ComputablePred.computable_iff.1
-        (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.1 h)
-      exact isSigma_zero_iff.2
-        ⟨fun q => b q.1, UniformComputable.of_computable hb, fun q => by
-          rw [congrFun heq q.1]⟩
-    | succ n ih =>
-      intro h
-      obtain ⟨r, hr, heq⟩ := TauCeti.ArithmeticalHierarchy.isSigma_succ_iff.1 h
-      refine isSigma_succ_iff.2 ⟨fun q => r q.1, ?_, fun q => heq q.1⟩
-      exact isSigma_not_iff.1 (ih (TauCeti.ArithmeticalHierarchy.isSigma_not_iff.2 hr))
+      TauCeti.ArithmeticalHierarchy.IsSigma ∅ n p :=
+  ⟨fun h => h.section_indicator ∅, fun h =>
+    ArithmeticalHierarchy.Uniform.IsSigma.preimage
+      (O := fun x : ℕ → ℕ => (x : ℕ →. ℕ))
+      (ArithmeticalHierarchy.isSigma_iff_uniform.1 h)
+      (f := Prod.fst) (F := fun _ => ())
+      UniformComputable.fst
+      ⟨Code.zero, fun _ _ => funext fun _ => by simp [Code.eval_curry]⟩⟩
 
 /-- On predicates ignoring the real coordinate, `Π⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsPi ∅ n`. -/

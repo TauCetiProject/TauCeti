@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Computability.TypeTwo.Join.Basic
 import TauCeti.Computability.TypeTwo.Composition
 
@@ -131,8 +130,7 @@ theorem unjoinFin_joinFin {m : ℕ} (xs : Fin m → ℕ → ℕ) : unjoinFin m (
     cases m with
     | zero =>
       funext i
-      fin_cases i
-      rfl
+      rw [Fin.eq_zero i, joinFin_one, unjoinFin_one, Matrix.cons_val_zero]
     | succ m =>
       rw [joinFin_add_two, unjoinFin_add_two]
       simp only [join_two_mul, join_two_mul_add_one, ih]
@@ -171,19 +169,16 @@ theorem joinFinEquiv_symm_apply {m : ℕ} (hm : 1 ≤ m) (x : ℕ → ℕ) :
 /-- Each component projection of `unjoinFin` is Type-2 computable. -/
 theorem type2Computable_unjoinFin_apply (m : ℕ) (i : Fin m) :
     Type2Computable (fun x => unjoinFin m x i) := by
-  induction m with
-  | zero => exact Fin.elim0 i
-  | succ m ih =>
-    cases m with
-    | zero =>
-      fin_cases i
-      change Type2Computable fun x => unjoinFin 1 x 0
-      simpa only [unjoinFin_one, Matrix.cons_val_zero] using type2Computable_id
-    | succ m =>
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simpa only [unjoinFin_add_two_zero] using type2Computable_even
-      · simpa only [unjoinFin_add_two_succ, Function.comp_def] using
-          (ih j).comp type2Computable_odd
+  match m with
+  | 0 => exact Fin.elim0 i
+  | 1 =>
+    rw [Fin.eq_zero i]
+    simpa only [unjoinFin_one, Matrix.cons_val_zero] using type2Computable_id
+  | m + 2 =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · simpa only [unjoinFin_add_two_zero] using type2Computable_even
+    · simpa only [unjoinFin_add_two_succ, Function.comp_def] using
+        (type2Computable_unjoinFin_apply (m + 1) j).comp type2Computable_odd
 
 /-- The iterated join of a finite family of Type-2 computable maps is Type-2 computable. -/
 theorem type2Computable_joinFin {m : ℕ} {F : Fin m → (ℕ → ℕ) → ℕ → ℕ}

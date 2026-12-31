@@ -14,9 +14,11 @@ This file proves the standard closure properties of the lightface arithmetical p
 `TauCeti.ArithmeticalPointset.IsSigma`, `IsPi`, and `IsDelta` on `α × (ℕ → ℕ)`:
 
 * Post complementation (`isDelta_one_iff_isSigma_zero`): `Δ⁰₁` coincides with `Σ⁰₀`.
-* Closure under conjunction, disjunction, implication, and finite unions and intersections.
-* Quantifier contraction for unbounded number quantifiers and quantifiers over any `Primcodable`
-  type at positive levels.
+* Closure under conjunction, disjunction, and finite unions and intersections for all three classes,
+  and under implication with a dual-class antecedent (`Π → Σ` is `Σ`, `Σ → Π` is `Π`, `Δ → Δ` is
+  `Δ`).
+* Quantifier contraction at positive levels: existential quantifiers contract in `Σ⁰ₙ₊₁` and
+  universal quantifiers contract in `Π⁰ₙ₊₁`, over `ℕ` or any `Primcodable` type.
 * Monotonicity across levels (`IsSigma.succ`, `IsPi.succ`, `IsSigma.of_le`, `IsPi.of_le`,
   `IsDelta.of_le`, and the `Δ⁰_{n+1}` inclusions).
 * Closure under bounded number quantifiers (`∃ y < b p`, `∀ y < b p`, `∃ y ≤ b p`, `∀ y ≤ b p`)

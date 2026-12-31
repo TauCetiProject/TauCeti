@@ -7,16 +7,15 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.PFun.Basic
 
 /-!
 # Uniform computability over indexed oracle families
 
-Given an indexed family of partial oracles `O : ι → ℕ →. ℕ`, a map `f : α × ι → β` between
-`Primcodable` types is **uniformly computable** (`TauCeti.Oracle.Single.UniformComputable O f`)
-when a single oracle program computes `encode (f (a, i))` on input `encode a` against the oracle
-`O i`, for every `a : α` and `i : ι`.
+Given an indexed family of partial oracles `O : ι → ℕ →. ℕ` (with an arbitrary index type `ι`), a
+map `f : α × ι → β` whose discrete input `α` and output `β` are `Primcodable` is **uniformly
+computable** (`TauCeti.Oracle.Single.UniformComputable O f`) when a single oracle program computes
+`encode (f (a, i))` on input `encode a` against the oracle `O i`, for every `a : α` and `i : ι`.
 
 Specializing `ι` to `Unit` recovers Mathlib's `ComputableIn {O₀}`
 (`uniformComputable_unit_iff_computableIn`), and specializing `ι` to `ℕ → ℕ` with the coercion
@@ -31,8 +30,9 @@ Specializing `ι` to `Unit` recovers Mathlib's `ComputableIn {O₀}`
 ## Main results
 
 * Closure under computable maps (`of_computable`), constants (`const`), projection (`fst`),
-  pairing (`pair`), postcomposition with computable maps (`comp_computable`), same-oracle
-  precomposition (`comp_fst`), and general oracle-substituting composition (`comp`).
+  pairing (`pair`), oracle-substituting composition (`comp`), same-oracle precomposition
+  (`comp_fst`), and postcomposition with computable maps (`comp_computable`), all for arbitrary
+  indexed families of partial oracles.
 * Sectioning at any index (`UniformComputable.section`) and equivalence with `ComputableIn` for
   singleton families (`uniformComputable_unit_iff_computableIn`).
 -/
@@ -95,48 +95,38 @@ theorem UniformComputable.pair {f : α × ι → β} {g : α × ι → γ}
   refine ⟨Code.pair cf cg, fun a i => ?_⟩
   rw [Code.eval_pair_of_left_eq_some (hcf a i), hcg a i, Part.map_some, encode_prod_val]
 
-/-- Postcomposing a uniformly computable map with a computable function is uniformly
-computable. -/
-theorem UniformComputable.comp_computable {f : α × ι → β} {g : β → γ}
-    (hg : Computable g) (hf : UniformComputable O f) :
-    UniformComputable O (fun p => g (f p)) := by
-  obtain ⟨cg, hcg⟩ := Code.exists_forall_eval_eq_of_partrec (Partrec.bind_decode₂_iff.1 hg.partrec)
+/-- General composition of uniformly computable maps over an arbitrary indexed family of partial
+oracles `O : ι → ℕ →. ℕ`, substituting a uniformly compiled family of oracles `O' (F (b, i))` into
+the oracle position. -/
+theorem UniformComputable.comp {f : β × ι → α} {F : β × ι → ι'}
+    {g : α × ι' → γ} (hg : UniformComputable O' g)
+    (hf : UniformComputable O f)
+    (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
+      Code.eval (O i) (cF.curry (encode b)) = O' (F (b, i))) :
+    UniformComputable O (fun p => g (f p, F p)) := by
+  obtain ⟨cg, hcg⟩ := hg
   obtain ⟨cf, hcf⟩ := hf
-  refine ⟨Code.comp cg cf, fun a i => ?_⟩
-  rw [Code.eval_comp, hcf a i, PFun.some_bind, hcg (O i)]
-  simp
+  obtain ⟨cF, hcF⟩ := hF
+  refine ⟨Code.comp (cg.substParam cF) (Code.pair (Code.pair Code.left Code.right) cf),
+    fun b i => ?_⟩
+  rw [Code.eval_comp_pair (Code.eval_pair_left_right (encode b) ▸ Part.mem_some _)
+      (hcf b i ▸ Part.mem_some _),
+    Code.eval_substParam, hcF b i, hcg (f (b, i)) (F (b, i))]
 
 /-- Precomposing a uniformly computable map with a uniformly computable discrete map while keeping
 the same oracle is uniformly computable. -/
 theorem UniformComputable.comp_fst {g : α × ι → γ} {f : β × ι → α}
     (hg : UniformComputable O g) (hf : UniformComputable O f) :
-    UniformComputable O (fun p => g (f p, p.2)) := by
-  obtain ⟨cg, hcg⟩ := hg
-  obtain ⟨cf, hcf⟩ := hf
-  refine ⟨Code.comp cg cf, fun b i => ?_⟩
-  rw [Code.eval_comp, hcf b i, PFun.some_bind, hcg (f (b, i)) i]
+    UniformComputable O (fun p => g (f p, p.2)) :=
+  hg.comp hf ⟨Code.comp Code.oracle Code.right, fun _ _ => funext fun _ => by
+    simp [Code.eval_curry, PFun.some_bind]⟩
 
-/-- General composition of uniformly computable maps over a family of total oracles `O : ι → ℕ → ℕ`,
-substituting a uniformly compiled family of oracles `O' (F (b, i))` into the oracle position. -/
-theorem UniformComputable.comp {O : ι → ℕ → ℕ} {f : β × ι → α} {F : β × ι → ι'}
-    {g : α × ι' → γ} (hg : UniformComputable O' g)
-    (hf : UniformComputable (fun i => (O i : ℕ →. ℕ)) f)
-    (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
-      Code.eval (O i : ℕ →. ℕ) (cF.curry (encode b)) = O' (F (b, i))) :
-    UniformComputable (fun i => (O i : ℕ →. ℕ)) (fun p => g (f p, F p)) := by
-  obtain ⟨cg, hcg⟩ := hg
-  obtain ⟨cf, hcf⟩ := hf
-  obtain ⟨cF, hcF⟩ := hF
-  let h : ℕ → ℕ := fun m => encode (cg.subst (cF.curry m))
-  have hh : Computable h :=
-    (Primrec.encode.comp
-      (Code.primrec₂_subst.comp (Primrec.const cg)
-        (Code.primrec₂_curry.comp (Primrec.const cF) Primrec.id))).to_comp
-  obtain ⟨ch, hch⟩ := Code.exists_code_of_computable hh
-  refine ⟨Code.comp Code.universal (Code.pair ch cf), fun b i => ?_⟩
-  rw [Code.eval_comp_pair (hch (O i : ℕ →. ℕ) (encode b) ▸ Part.mem_some _)
-      (hcf b i ▸ Part.mem_some _),
-    Code.eval_universal, ofNat_encode, Code.eval_subst, hcF b i, hcg (f (b, i)) (F (b, i))]
+/-- Postcomposing a uniformly computable map with a computable function is uniformly
+computable. -/
+theorem UniformComputable.comp_computable {f : α × ι → β} {g : β → γ}
+    (hg : Computable g) (hf : UniformComputable O f) :
+    UniformComputable O (fun p => g (f p)) :=
+  (UniformComputable.of_computable (O := O) hg).comp_fst hf
 
 /-- Fixing the oracle index of a uniformly computable map yields a function computable in that
 single oracle. -/
