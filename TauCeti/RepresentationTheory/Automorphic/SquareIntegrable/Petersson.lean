@@ -9,33 +9,34 @@ public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Basic
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Dynamics.Flow.IntegralDeriv
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
-import TauCeti.MeasureTheory.Group.TranslationDeriv
 
 /-!
 # The Petersson form
 
 Let `Δ` be a subgroup of `G × D`, where `G` is the archimedean group and `D` the group of finite
 adelic points, let `χ` be a unitary character of `Δ` and `ν` a measure on the orbit space
-`Δ \ (G × D)`. On the space `squareIntegrable I χ ν` of the smooth functions with character `χ`
-under `Δ` that are square integrable with all their derivatives, the **Petersson form** is
+`Δ \ (G × D)`. On the space `smoothSquareIntegrable I χ ν` of the smooth functions with character
+`χ` under `Δ` that are square integrable with all their derivatives, the **Petersson form** is
 
 `⟨f, f'⟩ = ∫ conj (f x) * f' x dν(x)`.
 
 It is hermitian, and positive definite if `ν` is positive on nonempty open sets. If `ν` is invariant
 under right translation, then so is the form, and the real Lie algebra of `G` acts by
 skew-adjoint operators. So the actions of a maximal compact subgroup of `G`, of the Lie algebra and
-of `D` are unitary on every space of automorphic forms contained in `squareIntegrable I χ ν`. This
-is the input for the semisimplicity of such a space.
+of `D` are unitary on every space of automorphic forms contained in `smoothSquareIntegrable I χ ν`.
+This is the input for the semisimplicity of such a space.
 
 Skew-adjointness is integration by parts: the integral of the derivative of `conj f * f'` along
 `x ↦ x exp(tX)` vanishes, because right translation preserves `ν`.
 
 The central character has to be unitary, and so does every character by which a group element acts:
-if a right translate of a nonzero `f` is `c f`, then `‖c‖ = 1`
+if `f ≠ 0` is square integrable and a right translate of `f` is `c f`, then `‖c‖ = 1`
 (`norm_eq_one_of_rightTranslate_eq_smul`). In particular the twist of a nonzero automorphic form
 with unitary central character by a character that is not unitary on the centre, such as a nonzero
-real power of the norm, is not square integrable (`mulCharacter_notMem_squareIntegrable`).
+real power of the norm, is not square integrable (`not_memLp_norm_mulCharacter`). For these two
+statements the derivatives play no role.
 
 ## Main definitions
 
@@ -49,8 +50,8 @@ real power of the norm, is not square integrable (`mulCharacter_notMem_squareInt
 * `TauCeti.adelicSmoothFunctions.peterssonForm_lie_one_tmul_left`: the real Lie algebra acts by
   skew-adjoint operators, and `TauCeti.adelicSmoothFunctions.peterssonForm_lie_left`: the adjoint of
   the action of `Z` in the complexified Lie algebra is that of `-conj Z`.
-* `TauCeti.adelicSmoothFunctions.mulCharacter_notMem_squareIntegrable`: a twist that is not unitary
-  on the centre is not square integrable.
+* `TauCeti.adelicSmoothFunctions.not_memLp_norm_mulCharacter`: a twist that is not unitary on the
+  centre is not square integrable.
 * `TauCeti.adelicSmoothFunctions.peterssonForm_mulCharacter`: multiplication by a unitary character
   preserves the form.
 
@@ -134,21 +135,22 @@ section Form
 
 variable [ContinuousConstSMul D D]
 
-/-- The product `conj f * f'` of two square-integrable functions is integrable over the orbit
-space. -/
+/-- The product `conj f * f'` of two functions in `smoothSquareIntegrable I χ ν` is integrable over
+the orbit space. -/
 theorem integrable_conj_apply_out_mul_apply_out {f f' : adelicSmoothFunctions I G D}
-    (hf : f ∈ squareIntegrable I χ ν) (hf' : f' ∈ squareIntegrable I χ ν) :
+    (hf : f ∈ smoothSquareIntegrable I χ ν) (hf' : f' ∈ smoothSquareIntegrable I χ ν) :
     Integrable (fun q : orbitRel.Quotient Δ (G × D) ↦ conj (f.val q.out) * f'.val q.out) ν := by
   refine ((memLp_norm_apply_out hf).integrable_mul (memLp_norm_apply_out hf')).mono'
-    (continuous_conj_apply_out_mul_apply_out (squareIntegrable_le_leftEquivariant I χ ν hf)
-      (squareIntegrable_le_leftEquivariant I χ ν hf')).aestronglyMeasurable (.of_forall fun q ↦ ?_)
+    (continuous_conj_apply_out_mul_apply_out (smoothSquareIntegrable_le_leftEquivariant I χ ν hf)
+      (smoothSquareIntegrable_le_leftEquivariant I χ ν hf')).aestronglyMeasurable
+    (.of_forall fun q ↦ ?_)
   simp
 
 variable (I χ ν) in
 /-- The **Petersson form** `⟨f, f'⟩ = ∫ conj f * f' dν` over the orbit space `Δ \ (G × D)`, on the
 smooth functions with unitary character `χ` under `Δ` that are square integrable with all their
 derivatives. It is conjugate linear in the first variable. -/
-def peterssonForm : squareIntegrable I χ ν →ₗ⋆[ℂ] squareIntegrable I χ ν →ₗ[ℂ] ℂ :=
+def peterssonForm : smoothSquareIntegrable I χ ν →ₗ⋆[ℂ] smoothSquareIntegrable I χ ν →ₗ[ℂ] ℂ :=
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun f f' ↦ ∫ q, conj (f.val.val q.out) * f'.val.val q.out ∂ν)
     (fun f₁ f₂ f' ↦ by
@@ -162,12 +164,12 @@ def peterssonForm : squareIntegrable I χ ν →ₗ⋆[ℂ] squareIntegrable I �
         (integrable_conj_apply_out_mul_apply_out f.property f₂.property))
     (fun c f f' ↦ by simp [mul_left_comm _ c, integral_const_mul])
 
-theorem peterssonForm_apply (f f' : squareIntegrable I χ ν) :
+theorem peterssonForm_apply (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν f f' = ∫ q, conj (f.val.val q.out) * f'.val.val q.out ∂ν :=
   (rfl)
 
 /-- The Petersson form of a function with itself is `∫ ‖f‖²`. -/
-theorem peterssonForm_self (f : squareIntegrable I χ ν) :
+theorem peterssonForm_self (f : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν f f = ((∫ q, ‖f.val.val q.out‖ ^ 2 ∂ν : ℝ) : ℂ) := by
   simp only [peterssonForm_apply, Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
 
@@ -176,27 +178,37 @@ theorem isSymm_peterssonForm : (peterssonForm I χ ν).IsSymm :=
   LinearMap.isSymm_def.mpr fun f f' ↦ by
     simp only [peterssonForm_apply, ← integral_conj, map_mul, Complex.conj_conj, mul_comm]
 
+omit [LieGroup I ∞ G] [CompleteSpace E] [BorelSpace (orbitRel.Quotient Δ (G × D))] in
+/-- The integral of `‖f‖²` over the orbit space is positive for a square-integrable `f ≠ 0` with a
+unitary character under `Δ`, if every nonempty open subset has positive measure. -/
+theorem integral_norm_sq_apply_out_pos [ν.IsOpenPosMeasure] {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftEquivariant I (Circle.toUnits.comp χ))
+    (hL : MemLp (fun q : orbitRel.Quotient Δ (G × D) ↦ ‖f.val q.out‖) 2 ν) (hf0 : f ≠ 0) :
+    0 < ∫ q : orbitRel.Quotient Δ (G × D), ‖f.val q.out‖ ^ 2 ∂ν := by
+  obtain ⟨x, hx⟩ : ∃ x, f.val x ≠ 0 := by
+    by_contra! h
+    exact hf0 (Subtype.ext (funext h))
+  refine integral_pos_of_integrable_nonneg_ne_zero (x := Quotient.mk _ x)
+    ((continuous_norm_apply_out hf).pow 2) hL.integrable_sq (fun _ ↦ sq_nonneg _) ?_
+  simpa [norm_apply_out_mk hf] using hx
+
 /-- **The Petersson form is positive definite** if every nonempty open subset of the orbit space has
 positive measure. -/
 instance isPosDef_peterssonForm [ν.IsOpenPosMeasure] : (peterssonForm I χ ν).IsPosDef where
   isSymm := isSymm_peterssonForm
   re_apply_self_pos f hf := by
-    have hχ := squareIntegrable_le_leftEquivariant I χ ν f.property
-    obtain ⟨x, hx⟩ : ∃ x, f.val.val x ≠ 0 := by
-      by_contra! h
-      exact hf (Subtype.ext (Subtype.ext (funext h)))
     rw [peterssonForm_self, RCLike.re_eq_complex_re, Complex.ofReal_re]
-    refine integral_pos_of_integrable_nonneg_ne_zero (x := Quotient.mk _ x)
-      ((continuous_norm_apply_out hχ).pow 2)
-      (memLp_norm_apply_out f.property).integrable_sq (fun _ ↦ sq_nonneg _) ?_
-    simpa [norm_apply_out_mk hχ] using hx
+    exact integral_norm_sq_apply_out_pos
+      (smoothSquareIntegrable_le_leftEquivariant I χ ν f.property)
+      (memLp_norm_apply_out f.property) fun h ↦ hf (Subtype.ext h)
 
 /-- Multiplication by a smooth unitary character preserves the Petersson form. -/
 theorem peterssonForm_mulCharacter {θ : smoothCharacters I G D} {χ' : Δ →* Circle}
     (hθ : ∀ x, ‖(θ.val x : ℂ)‖ = 1) (hχ' : ∀ δ : Δ, (χ' δ : ℂ) = θ.val δ * χ δ)
-    (f f' : squareIntegrable I χ ν) :
-    peterssonForm I χ' ν ⟨_, mulCharacter_mem_squareIntegrable hθ hχ' f.property⟩
-      ⟨_, mulCharacter_mem_squareIntegrable hθ hχ' f'.property⟩ = peterssonForm I χ ν f f' := by
+    (f f' : smoothSquareIntegrable I χ ν) :
+    peterssonForm I χ' ν ⟨_, mulCharacter_mem_smoothSquareIntegrable hθ hχ' f.property⟩
+      ⟨_, mulCharacter_mem_smoothSquareIntegrable hθ hχ' f'.property⟩ =
+        peterssonForm I χ ν f f' := by
   have h (x : G × D) : conj (θ.val x : ℂ) * θ.val x = 1 := by
     rw [Complex.conj_mul', hθ, Complex.ofReal_one, one_pow]
   simp only [peterssonForm_apply, mulCharacter_apply, map_mul]
@@ -214,36 +226,45 @@ variable [SeparatelyContinuousMul D]
 
 /-- **The Petersson form is invariant under right translation** if the measure is. -/
 theorem isInvariantSesqForm_peterssonForm :
-    (squareIntegrableRepresentation I χ ν).IsInvariantSesqForm (peterssonForm I χ ν) := by
+    (smoothSquareIntegrableRepresentation I χ ν).IsInvariantSesqForm (peterssonForm I χ ν) := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   refine Representation.isInvariantSesqForm_iff.mpr fun y f f' ↦ ?_
-  simpa only [peterssonForm_apply, coe_squareIntegrableRepresentation, rightTranslate_apply,
+  simpa only [peterssonForm_apply, coe_smoothSquareIntegrableRepresentation, rightTranslate_apply,
     MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, Prod.mul_def] using
     integral_smul_out_eq_self ν (f := fun x ↦ conj (f.val.val x) * f'.val.val x)
-      (conj_apply_smul_mul_apply_smul (squareIntegrable_le_leftEquivariant I χ ν f.property)
-        (squareIntegrable_le_leftEquivariant I χ ν f'.property)) (MulOpposite.op y)
+      (conj_apply_smul_mul_apply_smul (smoothSquareIntegrable_le_leftEquivariant I χ ν f.property)
+        (smoothSquareIntegrable_le_leftEquivariant I χ ν f'.property)) (MulOpposite.op y)
 
-/-- If a right translate of a nonzero square-integrable function is a multiple `c f`, then
-`‖c‖ = 1`. So a function on which an element of the centre acts by a scalar that is not of absolute
-value one is not square integrable. -/
+omit [CompleteSpace E] in
+/-- Let `f ≠ 0` have a unitary character under `Δ` and be square integrable. If a right translate of
+`f` is a multiple `c f`, then `‖c‖ = 1`. Nothing is assumed about the derivatives of `f`. -/
 theorem norm_eq_one_of_rightTranslate_eq_smul [ν.IsOpenPosMeasure]
-    {f : adelicSmoothFunctions I G D} (hf : f ∈ squareIntegrable I χ ν) (hf0 : f ≠ 0)
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftEquivariant I (Circle.toUnits.comp χ))
+    (hL : MemLp (fun q : orbitRel.Quotient Δ (G × D) ↦ ‖f.val q.out‖) 2 ν) (hf0 : f ≠ 0)
     {y : G × D} {c : ℂ} (hc : rightTranslate I G D y f = c • f) : ‖c‖ = 1 := by
-  let v : squareIntegrable I χ ν := ⟨f, hf⟩
-  have hv : squareIntegrableRepresentation I χ ν y v = c • v := Subtype.ext (by simpa [v] using hc)
-  refine isInvariantSesqForm_peterssonForm.norm_eq_one_of_apply_eq_smul (fun h ↦ ?_) hv
-  simpa [h] using (isPosDef_peterssonForm (I := I) (χ := χ) (ν := ν)).re_apply_self_pos v
-    (fun h ↦ hf0 (congrArg Subtype.val h))
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have hy (x : G × D) : f.val (MulOpposite.op y • x) = c * f.val x := by
+    simpa [Prod.mul_def] using congrFun (congrArg Subtype.val hc) x
+  have h := integral_smul_out_eq_self ν (f := fun x ↦ ‖f.val x‖ ^ 2)
+    (fun δ x ↦ by rw [norm_apply_smul hf]) (MulOpposite.op y)
+  simp only [hy, norm_mul, mul_pow, integral_const_mul] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1
+    ((mul_eq_right₀ (integral_norm_sq_apply_out_pos hf hL hf0).ne').1 h)
 
-/-- **Nonunitary twists are not square integrable.** Let `y` act on `f ≠ 0` by the scalar `c`. If
-`‖θ y‖ ‖c‖ ≠ 1`, then `θ f` is not square integrable, whatever its character under `Δ`. -/
-theorem mulCharacter_notMem_squareIntegrable [ν.IsOpenPosMeasure] {θ : smoothCharacters I G D}
-    {f : adelicSmoothFunctions I G D} (hf0 : f ≠ 0) {y : G × D} {c : ℂ}
-    (hc : rightTranslate I G D y f = c • f) (hθ : ‖(θ.val y : ℂ)‖ * ‖c‖ ≠ 1) :
-    mulCharacter θ f ∉ squareIntegrable I χ ν := fun hf ↦ hθ <| by
-  rw [← norm_mul]
-  refine norm_eq_one_of_rightTranslate_eq_smul hf (by simpa using hf0) (y := y) ?_
-  rw [rightTranslate_mulCharacter, hc, map_smul, smul_smul]
+omit [CompleteSpace E] in
+/-- **Nonunitary twists are not square integrable.** Let `y` act on `f ≠ 0` by the scalar `c`, and
+let `θ f` have a unitary character under `Δ`. If `‖θ y‖ ‖c‖ ≠ 1`, then `θ f` is not square
+integrable. -/
+theorem not_memLp_norm_mulCharacter [ν.IsOpenPosMeasure] {θ : smoothCharacters I G D}
+    {f : adelicSmoothFunctions I G D}
+    (hf : mulCharacter θ f ∈ leftEquivariant I (Circle.toUnits.comp χ)) (hf0 : f ≠ 0)
+    {y : G × D} {c : ℂ} (hc : rightTranslate I G D y f = c • f)
+    (hθ : ‖(θ.val y : ℂ)‖ * ‖c‖ ≠ 1) :
+    ¬MemLp (fun q : orbitRel.Quotient Δ (G × D) ↦ ‖(mulCharacter θ f).val q.out‖) 2 ν :=
+  fun hL ↦ hθ <| by
+    rw [← norm_mul]
+    refine norm_eq_one_of_rightTranslate_eq_smul hf hL (by simpa using hf0) (y := y) ?_
+    rw [rightTranslate_mulCharacter, hc, map_smul, smul_smul]
 
 end Translation
 
@@ -257,7 +278,7 @@ variable [ContinuousConstSMul D D]
 /-- **The real Lie algebra acts by skew-adjoint operators for the Petersson form**:
 `⟨X f, f'⟩ = -⟨f, X f'⟩`. -/
 theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
-    (f f' : squareIntegrable I χ ν) :
+    (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν ⁅(1 : ℂ) ⊗ₜ[ℝ] X, f⁆ f' =
       -peterssonForm I χ ν f ⁅(1 : ℂ) ⊗ₜ[ℝ] X, f'⁆ := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -266,15 +287,19 @@ theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
     simp only [Subgroup.smul_def, smul_eq_mul, Prod.mul_def]
     exact (continuous_const.mul continuous_fst).prodMk
       ((continuous_const_smul δ.val.2).comp continuous_snd)⟩
-  have hχ := squareIntegrable_le_leftEquivariant I χ ν f.property
-  have hχ' := squareIntegrable_le_leftEquivariant I χ ν f'.property
+  have hχ := smoothSquareIntegrable_le_leftEquivariant I χ ν f.property
+  have hχ' := smoothSquareIntegrable_le_leftEquivariant I χ ν f'.property
   rw [eq_neg_iff_add_eq_zero, peterssonForm_apply, peterssonForm_apply, ← integral_add
     (integrable_conj_apply_out_mul_apply_out (Subtype.property _) f'.property)
     (integrable_conj_apply_out_mul_apply_out f.property (Subtype.property _))]
   -- the integrand is the derivative of `conj f * f'` along the flow `q ↦ q exp(tX)`
-  refine (expFlow Δ X).integral_eq_zero_of_hasDerivAt (fun t ↦ Measure.ext fun s hs ↦ ?_)
+  refine (expFlow Δ X).integral_eq_zero_of_hasDerivAt (fun t ↦ ?_)
     (integrable_conj_apply_out_mul_apply_out f.property f'.property) fun q ↦ ?_
-  · rw [Measure.map_apply ((expFlow Δ X).continuous_toFun t).measurable hs]
+  · -- `MeasureTheory.map_smul` needs every right translation to be measurable. Here only those by
+    -- `G` are: multiplication on `D` is continuous in one variable only.
+    ext s hs
+    rw [Measure.map_apply ((expFlow Δ X).continuous_toFun t).measurable hs,
+      funext (expFlow_apply Δ X t)]
     exact SMulInvariantMeasure.measure_preimage_smul _ hs
   · convert hasDerivAt_conj_mul f.val f'.val X q.out using 1
     funext s
@@ -284,19 +309,20 @@ theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
 
 /-- **The adjoint of the action of the complexified Lie algebra for the Petersson form**:
 `⟨Z f, f'⟩ = -⟨f, conj Z f'⟩`, for the conjugation of `ℂ ⊗ 𝔤` that fixes `𝔤`. -/
-theorem peterssonForm_lie_left (Z : ℂ ⊗[ℝ] GroupLieAlgebra I G) (f f' : squareIntegrable I χ ν) :
+theorem peterssonForm_lie_left (Z : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν ⁅Z, f⁆ f' =
       -peterssonForm I χ ν f ⁅tmulConj (GroupLieAlgebra I G) Z, f'⁆ := by
   induction Z using TensorProduct.inductionOn with
   | tmul z X =>
-    have h (c : ℂ) (g : squareIntegrable I χ ν) :
+    have h (c : ℂ) (g : smoothSquareIntegrable I χ ν) :
         ⁅c ⊗ₜ[ℝ] X, g⁆ = c • ⁅(1 : ℂ) ⊗ₜ[ℝ] X, g⁆ := by
       rw [TensorProduct.tmul_eq_smul_one_tmul]
       exact smul_lie (L := ℂ ⊗[ℝ] GroupLieAlgebra I G) c _ g
     rw [tmulConj_tmul, h z f, h (conj z) f', LinearMap.map_smulₛₗ, LinearMap.smul_apply, map_smul,
       peterssonForm_lie_one_tmul_left, smul_neg]
   | add Z W hZ hW =>
-    have h (Z W) (g : squareIntegrable I χ ν) : ⁅Z + W, g⁆ = ⁅Z, g⁆ + ⁅W, g⁆ :=
+    have h (Z W) (g : smoothSquareIntegrable I χ ν) : ⁅Z + W, g⁆ = ⁅Z, g⁆ + ⁅W, g⁆ :=
       add_lie (L := ℂ ⊗[ℝ] GroupLieAlgebra I G) Z W g
     rw [map_add, h, h, map_add, LinearMap.add_apply, map_add, hZ, hW, neg_add]
 

@@ -429,23 +429,29 @@ theorem derivedAction_mem_leftInvariant {Γ : Subgroup (G × D)}
   exact derivedAction_mem_leftEquivariant hf X
 
 variable (I) in
-/-- Left-invariant functions as a module for the complexified Lie algebra. -/
+/-- Left-invariant functions as a module for the complexified Lie algebra, the case of the trivial
+character of `leftEquivariantLieSubmodule`. -/
 def leftInvariantLieSubmodule (Γ : Subgroup (G × D)) :
-    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
-  toSubmodule := leftInvariant I Γ
-  lie_mem {X _} hf := by
-    rw [lie_eq_derivedAction]
-    exact derivedAction_mem_leftInvariant hf X
+    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
+  leftEquivariantLieSubmodule I (1 : Γ →* ℂˣ)
+
+/-- For the trivial character, the module of equivariant functions is that of invariant ones. -/
+@[simp]
+theorem leftEquivariantLieSubmodule_one (Γ : Subgroup (G × D)) :
+    leftEquivariantLieSubmodule I (1 : Γ →* ℂˣ) = leftInvariantLieSubmodule I Γ :=
+  (rfl)
 
 @[simp]
 theorem mem_leftInvariantLieSubmodule {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariantLieSubmodule I Γ ↔ f ∈ leftInvariant I Γ :=
-  Iff.rfl
+    f ∈ leftInvariantLieSubmodule I Γ ↔ f ∈ leftInvariant I Γ := by
+  rw [← leftEquivariantLieSubmodule_one, mem_leftEquivariantLieSubmodule, leftEquivariant_one]
 
 @[simp]
 theorem leftInvariantLieSubmodule_toSubmodule (Γ : Subgroup (G × D)) :
-    (leftInvariantLieSubmodule I Γ).toSubmodule = leftInvariant I Γ := by rfl
+    (leftInvariantLieSubmodule I Γ).toSubmodule = leftInvariant I Γ := by
+  rw [← leftEquivariantLieSubmodule_one, leftEquivariantLieSubmodule_toSubmodule,
+    leftEquivariant_one]
 
 /-- Left `Γ`-invariant functions are stable under the enveloping algebra. -/
 theorem representation_mem_leftInvariant {Γ : Subgroup (G × D)}

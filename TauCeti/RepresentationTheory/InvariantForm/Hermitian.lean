@@ -78,8 +78,6 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   sesquilinear form is `ρ g⁻¹`.
 * `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`: a group-algebra element `a` with
   `a(g⁻¹) = conj (a(g))` is self-adjoint for an invariant sesquilinear form.
-* `Representation.IsInvariantSesqForm.norm_eq_one_of_apply_eq_smul`: if `ρ g v = c • v` and the
-  invariant form does not vanish at `(v, v)`, then `‖c‖ = 1`.
 * `Representation.IsInvariantSesqForm.surjective_of_apply_self_ne_zero`: **a definite invariant
   sesquilinear form on a finite-dimensional space makes every action map surjective**, so a
   representation carrying one needs no group inverses.
@@ -226,20 +224,6 @@ theorem isSymm_sumOfConjugatesSesqForm (hH : H.IsSymm) : (sumOfConjugatesSesqFor
       Finset.sum_congr rfl fun g (_ : g ∈ Finset.univ) => hH.eq (ρ g x) (ρ g y)
 
 end Monoid
-
-/-- **Eigenvalues for an invariant sesquilinear form have norm one**: if `ρ g v = c • v` and the
-invariant form does not vanish at `(v, v)`, then `‖c‖ = 1`. -/
-theorem IsInvariantSesqForm.norm_eq_one_of_apply_eq_smul {𝕜 G V : Type*} [NormedField 𝕜]
-    [StarRing 𝕜] [NormedStarGroup 𝕜] [Monoid G] [AddCommMonoid V] [Module 𝕜 V]
-    {ρ : Representation 𝕜 G V} {H : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜}
-    (hH : IsInvariantSesqForm ρ H) {g : G} {v : V} {c : 𝕜} (hv : H v v ≠ 0) (hc : ρ g v = c • v) :
-    ‖c‖ = 1 := by
-  have h := hH.apply g v v
-  simp only [hc, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul, ← mul_assoc,
-    mul_eq_right₀ hv] at h
-  have h' := congrArg (‖·‖) h
-  rw [norm_mul, starRingEnd_apply, norm_star, norm_one, ← pow_two] at h'
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1 h'
 
 section GeneratingSet
 
