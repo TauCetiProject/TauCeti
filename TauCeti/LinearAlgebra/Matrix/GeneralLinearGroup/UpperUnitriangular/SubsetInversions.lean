@@ -145,6 +145,7 @@ theorem inversionUnipotent_zero (I : Finset ι) :
   simpa using inversionUnipotent_add I (0 : (univ.inversions fun i ↦ decide (i ∈ I)) → A) 0
 
 /-- `u_I(-x) = u_I(x)⁻¹`. -/
+@[simp]
 theorem inversionUnipotent_neg (I : Finset ι)
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
     inversionUnipotent I (-x) = (inversionUnipotent I x)⁻¹ := by
@@ -157,6 +158,12 @@ theorem inversionUnipotent_injective (I : Finset ι) :
   obtain ⟨hab, ha, hb⟩ := mem_univ_inversions_decide_mem.1 hp
   simpa only [inversionUnipotent_apply_of_lt_of_mem_of_notMem _ hab ha hb] using
     congrArg (fun g : GL ι A ↦ (g : Matrix ι ι A) a b) h
+
+/-- `u_I(x) = u_I(y)` exactly when `x = y`. -/
+@[simp]
+theorem inversionUnipotent_inj {I : Finset ι} {x y : (univ.inversions fun i ↦ decide (i ∈ I)) → A} :
+    inversionUnipotent I x = inversionUnipotent I y ↔ x = y :=
+  (inversionUnipotent_injective I).eq_iff
 
 end Ring
 
