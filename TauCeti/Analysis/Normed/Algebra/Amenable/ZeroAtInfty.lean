@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Amenable.Diagonal
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 
 /-!
@@ -107,8 +108,7 @@ theorem norm_sum_single_tmul_single_le_one (F : Finset S) :
     ‖∑ s ∈ F, ((⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩ :
       ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)) : CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜))‖ ≤
       1 := by
-  have : CharZero 𝕜 :=
-    ⟨fun m n h ↦ by simpa only [norm_natCast, Nat.cast_inj] using congrArg norm h⟩
+  have := charZero_of_normSMulClass_int 𝕜
   let B : C₀(S, 𝕜) →ₗ[𝕜] C₀(S, 𝕜) →ₗ[𝕜] CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜) :=
     ContinuousLinearMap.toLinearMap₁₂ tmulL
   let x : F → C₀(S, 𝕜) := fun s ↦ single (s : S) 1
