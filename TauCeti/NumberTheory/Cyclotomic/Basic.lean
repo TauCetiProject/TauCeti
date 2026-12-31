@@ -122,8 +122,8 @@ theorem trans_of_dvd {k m : ℕ} (hkm : k ∣ m) (hm : m ≠ 0) (A B C : Type*) 
   refine Algebra.adjoin_mono ?_ hb
   rintro _ ⟨b₁, h₁, rfl⟩
   obtain ⟨d, rfl⟩ := hkm
-  change (algebraMap B C b₁) ^ (k * d) = 1
-  rw [pow_mul, ← map_pow, show b₁ ^ k = 1 from h₁, map_one, one_pow]
+  rw [Set.mem_ofPred_eq] at h₁ ⊢
+  rw [pow_mul, ← map_pow, h₁, map_one, one_pow]
 
 /-- **Roots of unity generate a cyclotomic extension of any base.** If `F / K` is
 `S`-cyclotomic, then for any field `k` with an algebra map to `F`, the roots of unity of orders

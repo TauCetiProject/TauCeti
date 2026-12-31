@@ -7,12 +7,15 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.NumberTheory.Cyclotomic.Exceptional
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.NumberTheory.Chebotarev.Density.LocalPowers
 import TauCeti.NumberTheory.Cyclotomic.PowerDescent
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Local and global `n`-th powers in a number field
@@ -37,8 +40,9 @@ Over `ℚ`, the number `16` is an eighth power in `ℚ_p` for every odd `p`, but
 * `NumberField.eq_one_of_forall_mem_range_powMonoidHom_zero`: for `n = 0` only `1` qualifies.
 * `NumberField.mem_range_powMonoidHom_of_isPrimitiveRoot`: if `μ_n ⊆ K`, an element of `Kˣ` that is
   an `n`-th power in the completions at all finite places outside a finite set is an `n`-th power.
-* `NumberField.map_mem_range_powMonoidHom_of_isPrimitiveRoot`: if `L / K` is an extension of
-  number fields with `μ_n ⊆ L`, the image in `Lˣ` of such an element of `Kˣ` is an `n`-th power.
+* `NumberField.map_mem_range_powMonoidHom`: if `L / K` is an extension of number fields and
+  `8 ∤ n` or `L` is not exceptional, the image in `Lˣ` of such an element of `Kˣ` is an `n`-th
+  power. `NumberField.map_mem_range_powMonoidHom_of_isPrimitiveRoot` is the case `μ_n ⊆ L`.
 * `NumberField.pow_torsionOrder_mem_range_powMonoidHom`: if `x ∈ Kˣ` is an `n`-th power in the
   completions at all finite places outside a finite set, then `x ^ w` is an `n`-th power in `Kˣ`.
 
@@ -123,10 +127,44 @@ theorem mem_range_powMonoidHom_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
     have h := (eq_div_iff (pow_ne_zero p hck)).1 hi
     simpa [mul_pow, ← pow_mul, mul_comm j p] using h
 
+/-- **Local `n`-th powers become global in a non-exceptional extension.** Let `L / K` be an
+extension of number fields, and let `S` be a finite set of finite places of `K`. Suppose that
+`8 ∤ n` or that `L` is not exceptional, for instance because `-1` is a square in `L`. If `x ∈ Kˣ`
+is an `n`-th power in `K_vˣ` for every finite place `v ∉ S`, then the image of `x` is an `n`-th
+power in `Lˣ`.
+
+Some condition is needed: `16` is an eighth power in `ℚ_p` for every odd prime `p`, but not in
+`ℚ`, while it is an eighth power in `ℚ(i)`, where `16 = (1 + i) ^ 8`. -/
+theorem map_mem_range_powMonoidHom {L : Type*} [Field L] [NumberField L] [Algebra K L] {n : ℕ}
+    (h : ¬ 8 ∣ n ∨ ¬ TauCeti.IsExceptional L) {S : Set (HeightOneSpectrum (𝓞 K))}
+    (hS : S.Finite) {x : Kˣ}
+    (hx : ∀ v ∉ S,
+      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
+        (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
+    Units.map (algebraMap K L).toMonoidHom x ∈ (powMonoidHom n : Lˣ →* Lˣ).range := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [eq_one_of_forall_mem_range_powMonoidHom_zero hS hx, map_one]
+    exact one_mem _
+  rw [← QuotientGroup.eq_one_iff, TauCeti.powMonoidHom_range_mk_eq_one_iff_exists_pow]
+  -- `x` is an `n`-th power in the completions of `L` outside the places above `S`
+  refine Chebotarev.exists_pow_eq_of_forall_adicCompletion hn h
+    (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) hS) fun w hw _ ↦ ?_
+  let v : HeightOneSpectrum (𝓞 K) := w.under (𝓞 K)
+  have : w.asIdeal.LiesOver v.asIdeal := Ideal.over_under w.asIdeal
+  obtain ⟨c, hc⟩ := hx v fun h ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff ..).2 h)
+  have hc' : (c : v.adicCompletion K) ^ n = algebraMap K (v.adicCompletion K) (x : K) := by
+    simpa using congrArg Units.val hc
+  refine ⟨algebraMap (v.adicCompletion K) (w.adicCompletion L) c, ?_⟩
+  rw [← map_pow, hc', ← IsScalarTower.algebraMap_apply K (v.adicCompletion K),
+    IsScalarTower.algebraMap_apply K L, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
+
 /-- **Local `n`-th powers become global over a field containing `μ_n`.** Let `L / K` be an
 extension of number fields such that `L` contains a primitive `n`-th root of unity, and let `S` be a
 finite set of finite places of `K`. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for every finite place
-`v ∉ S`, then the image of `x` is an `n`-th power in `Lˣ`. -/
+`v ∉ S`, then the image of `x` is an `n`-th power in `Lˣ`. This is the case of
+`map_mem_range_powMonoidHom` where `L` is not exceptional when `8 ∣ n`, as `-1` is a square in `L`
+then. -/
 theorem map_mem_range_powMonoidHom_of_isPrimitiveRoot {L : Type*} [Field L] [NumberField L]
     [Algebra K L] {n : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ n)
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {x : Kˣ}
@@ -137,21 +175,11 @@ theorem map_mem_range_powMonoidHom_of_isPrimitiveRoot {L : Type*} [Field L] [Num
   rcases eq_or_ne n 0 with rfl | hn
   · rw [eq_one_of_forall_mem_range_powMonoidHom_zero hS hx, map_one]
     exact one_mem _
-  have : NeZero n := ⟨hn⟩
-  -- `x` is an `n`-th power in the completions of `L` outside the places above `S`
-  refine mem_range_powMonoidHom_of_isPrimitiveRoot hζ
-    (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) hS) fun w hw ↦ ?_
-  let v : HeightOneSpectrum (𝓞 K) := w.under (𝓞 K)
-  have : w.asIdeal.LiesOver v.asIdeal := Ideal.over_under w.asIdeal
-  obtain ⟨c, hc⟩ := hx v fun h ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff ..).2 h)
-  have hc' : (c : v.adicCompletion K) ^ n = algebraMap K (v.adicCompletion K) (x : K) := by
-    simpa using congrArg Units.val hc
-  have h : algebraMap (v.adicCompletion K) (w.adicCompletion L) c ^ n =
-      algebraMap L (w.adicCompletion L) (algebraMap K L x) := by
-    rw [← map_pow, hc', ← IsScalarTower.algebraMap_apply K (v.adicCompletion K),
-      ← IsScalarTower.algebraMap_apply K L]
-  exact ⟨Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion L)).toMonoidHom c,
-    Units.ext (by simpa using h)⟩
+  refine map_mem_range_powMonoidHom (or_iff_not_imp_left.2 fun h8 ↦ ?_) hS hx
+  -- If `8 ∣ n`, then `ζ ^ (n / 4)` is a square root of `-1` in `L`.
+  obtain ⟨d, rfl⟩ := (by norm_num : 4 ∣ 8).trans (not_not.1 h8)
+  have h4 : IsPrimitiveRoot (ζ ^ d) 4 := hζ.pow (Nat.pos_of_ne_zero hn) (mul_comm 4 d)
+  exact TauCeti.IsExceptional.not_of_sqrt_neg_one_mem ⟨ζ ^ d, by rw [← sq, h4.sq_eq_neg_one]⟩
 
 /-- **Everywhere local `n`-th powers of a number field.** Let `w` be the number of roots of unity
 of `K`, and let `S` be a finite set of finite places. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for

@@ -12,8 +12,6 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Reduction
 public import TauCeti.NumberTheory.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 import TauCeti.FieldTheory.PowerDescent
-import TauCeti.NumberTheory.Chebotarev.Density.LocalPowers
-import TauCeti.NumberTheory.Cyclotomic.PowerDescent
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Powers
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -35,15 +33,14 @@ power there, `16 = (√2) ^ 8` in `ℝ`, while `16` is not an eighth power in `�
 ## Proof
 
 Only the finite places outside `T` are used: `Sha¹_T(K, μ_n)` lies in the group cut out by them.
-The odd part of `n` contributes nothing, by the local-global principle for odd exponents
-(`NumberField.Chebotarev.exists_pow_eq_of_forall_adicCompletion`), so it suffices to treat
-`n = 2 ^ r` over an exceptional `K`.
+If `8 ∤ n` or `K` is not exceptional, a local `n`-th power at these places is a global `n`-th power
+(`NumberField.map_mem_range_powMonoidHom`, a form of
+`NumberField.Chebotarev.exists_pow_eq_of_forall_adicCompletion`). In particular the odd part of `n`
+contributes nothing, so it suffices to treat `n = 2 ^ r` over an exceptional `K`.
 
-1. Let `E = K(μ₄)`. A class of `Sha¹_T(K, μ_{2 ^ r})` becomes a `2 ^ r`-th power in `E(μ_{2 ^ r})`
-   (`NumberField.map_mem_range_powMonoidHom_of_isPrimitiveRoot`), and as `E` contains a square
-   root of `-1` it descends to a `2 ^ r`-th power in `E`
-   (`TauCeti.exists_pow_eq_of_isCyclotomicExtension`). So `Sha¹_T(K, μ_n)` lies in the kernel of
-   `Kˣ ⧸ (Kˣ)ⁿ → Eˣ ⧸ (Eˣ)ⁿ` for every `n`.
+1. Let `E = K(μ₄)`. As `-1` is a square in `E`, the field `E` is not exceptional, so a class of
+   `Sha¹_T(K, μ_n)` becomes an `n`-th power in `E` (`NumberField.map_mem_range_powMonoidHom`).
+   So `Sha¹_T(K, μ_n)` lies in the kernel of `Kˣ ⧸ (Kˣ)ⁿ → Eˣ ⧸ (Eˣ)ⁿ` for every `n`.
 2. As `K` is exceptional, the nontrivial automorphism of `E / K` inverts the two-power roots of
    unity of `E` (`TauCeti.IsExceptional.exists_apply_eq_inv_and_mem_range_of_apply_eq`), and so the
    kernel of `Kˣ ⧸ (Kˣ)^{2 ^ r} → Eˣ ⧸ (Eˣ)^{2 ^ r}` has at most two elements
@@ -58,9 +55,6 @@ The odd part of `n` contributes nothing, by the local-global principle for odd e
 
 All are in the namespace `NumberField`.
 
-* `map_mem_range_powMonoidHom_of_sq_eq_neg_one`: an element of `Kˣ` that is an `n`-th power in
-  `K_v` at all finite places `v` outside a finite set is an `n`-th power in every extension of
-  number fields containing a square root of `-1`, such as `K(μ₄)`.
 * `powerClassHom_mem_powerKernel_iff`: the class of `x ∈ Kˣ` lies in `Sha¹_T(K, μ_n)` iff `x` is an
   `n`-th power in `K_v` for every place `v ∉ T`.
 * `powerKernel_mono`, `powerClassReduce_mem_powerKernel`: `Sha¹_T(K, μ_n)` grows with `T`, and
@@ -85,63 +79,6 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The case `n = 2 ^ r` of `map_mem_range_powMonoidHom_of_sq_eq_neg_one`: the root found in
-`E(μ_{2 ^ r})` descends to `E`, which contains a square root of `-1`. -/
-private theorem map_mem_range_powMonoidHom_two_pow (r : ℕ) {E : Type*} [Field E] [NumberField E]
-    [Algebra K E] (hi : ∃ i : E, i ^ 2 = -1) {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite)
-    {x : Kˣ}
-    (hx : ∀ v ∉ S,
-      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
-        (powMonoidHom (2 ^ r) : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
-    Units.map (algebraMap K E).toMonoidHom x ∈ (powMonoidHom (2 ^ r) : Eˣ →* Eˣ).range := by
-  let L := CyclotomicField (2 ^ r) E
-  obtain ⟨y, hy⟩ := map_mem_range_powMonoidHom_of_isPrimitiveRoot (L := L)
-    (IsCyclotomicExtension.zeta_spec (2 ^ r) E L) hS hx
-  obtain ⟨z, hz⟩ := TauCeti.exists_pow_eq_of_isCyclotomicExtension (p := 2) (M := E) (L := L)
-    (e := r) le_rfl (.inr hi) (x := algebraMap K E x) (y := (y : L)) <| by
-      rw [← IsScalarTower.algebraMap_apply]
-      simpa using congrArg Units.val hy
-  rw [← QuotientGroup.eq_one_iff, powMonoidHom_range_mk_eq_one_iff_exists_pow]
-  exact ⟨z, by simpa using hz⟩
-
-/-- **Local `n`-th powers become global after adjoining `i`.** Let `S` be a finite set of finite
-places of a number field `K`, and `E` an extension of `K` that is a number field containing a
-square root of `-1`, such as `K(μ₄)`. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for every finite
-place `v ∉ S`, then the image of `x` is an `n`-th power in `Eˣ`.
-
-Adjoining `i` is needed: `16` is an eighth power in `ℚ_p` for every odd prime `p`, and in
-`ℚ(i)`, where `16 = (1 + i) ^ 8`, but not in `ℚ`. -/
-theorem map_mem_range_powMonoidHom_of_sq_eq_neg_one {n : ℕ} {E : Type*} [Field E]
-    [NumberField E] [Algebra K E] (hi : ∃ i : E, i ^ 2 = -1) {S : Set (HeightOneSpectrum (𝓞 K))}
-    (hS : S.Finite) {x : Kˣ}
-    (hx : ∀ v ∉ S,
-      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
-        (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
-    Units.map (algebraMap K E).toMonoidHom x ∈ (powMonoidHom n : Eˣ →* Eˣ).range := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [eq_one_of_forall_mem_range_powMonoidHom_zero hS hx, map_one]
-    exact one_mem _
-  -- Split `n = 2 ^ r * m` with `m` odd: the `m`-th root already exists in `K`.
-  obtain ⟨r, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hn
-  have hcop : (2 ^ r).Coprime m := (Nat.coprime_two_left.2 hm).pow_left r
-  have hloc : ∀ k, k ∣ 2 ^ r * m → ∀ v ∉ S,
-      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
-        (powMonoidHom k : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range :=
-    fun k hk v hv ↦ range_powMonoidHom_le_of_dvd hk (hx v hv)
-  have hodd : x ∈ (powMonoidHom m : Kˣ →* Kˣ).range := by
-    have hm8 : ¬ 8 ∣ m := fun h8 ↦ by
-      obtain ⟨k, rfl⟩ := hm
-      omega
-    rw [← QuotientGroup.eq_one_iff, powMonoidHom_range_mk_eq_one_iff_exists_pow]
-    refine Chebotarev.exists_pow_eq_of_forall_adicCompletion (by omega) (.inl hm8) hS
-      fun w hw _ ↦ ?_
-    obtain ⟨c, hc⟩ := hloc m (dvd_mul_left _ _) w hw
-    exact ⟨c, by simpa using congrArg Units.val hc⟩
-  rw [← hcop.lcm_eq_mul, ← range_powMonoidHom_inf_range_powMonoidHom]
-  obtain ⟨z, rfl⟩ := hodd
-  exact ⟨map_mem_range_powMonoidHom_two_pow r hi hS (hloc _ (dvd_mul_right _ _)),
-    ⟨Units.map (algebraMap K E).toMonoidHom z, by simp⟩⟩
-
 open TauCeti.GlobalNumberFields in
 /-- **The power kernel** `Sha¹_T(K, μ_n)`. For a set `T` of places of `K`, finite or infinite, the
 subgroup of `Kˣ ⧸ (Kˣ)ⁿ` of the classes that are trivial in `K_vˣ ⧸ (K_vˣ)ⁿ` at every place
@@ -154,6 +91,7 @@ open TauCeti.GlobalNumberFields
 
 /-- A class lies in `Sha¹_T(K, μ_n)` exactly when it is trivial in `K_vˣ ⧸ (K_vˣ)ⁿ` for every place
 `v ∉ T`. -/
+@[simp]
 theorem mem_powerKernel_iff {n : ℕ} {T : Set (Place K)} {q : powerClassQuotient Kˣ n} :
     q ∈ powerKernel n T ↔ ∀ v ∉ T,
       q ∈ (powerClassMap n (Units.map (algebraMap K v.Completion : K →* v.Completion))).ker := by
@@ -203,16 +141,12 @@ field `K`. If `8 ∤ n` or `K` is not exceptional, then `Sha¹_T(K, μ_n)` is tr
 `Kˣ ⧸ (Kˣ)ⁿ` that is trivial in `K_vˣ ⧸ (K_vˣ)ⁿ` for every place `v ∉ T` is trivial. -/
 theorem powerKernel_eq_bot {n : ℕ} (h : ¬ 8 ∣ n ∨ ¬ IsExceptional K) {T : Set (Place K)}
     (hT : T.Finite) : powerKernel n T = ⊥ := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact powerKernel_zero_eq_bot hT
   refine (Subgroup.eq_bot_iff_forall _).2 fun q hq ↦ ?_
   obtain ⟨x, rfl⟩ := powerClassHom_surjective Kˣ n q
-  have hx := forall_mem_range_of_powerClassHom_mem_powerKernel hq
-  refine (Units.powerClassHom_eq_one_iff_exists_pow _).2 <|
-    Chebotarev.exists_pow_eq_of_forall_adicCompletion hn h
-      (hT.preimage Sum.inl_injective.injOn) fun w hw _ ↦ ?_
-  obtain ⟨c, hc⟩ := hx w hw
-  exact ⟨c, by simpa using congrArg Units.val hc⟩
+  have hx := map_mem_range_powMonoidHom (L := K) h (hT.preimage Sum.inl_injective.injOn)
+    (forall_mem_range_of_powerClassHom_mem_powerKernel hq)
+  rw [← MonoidHom.mem_ker, ker_powerClassHom, powerSubgroup_eq_range_powMonoidHom]
+  simpa using hx
 
 /-- **The Grunwald–Wang alternative.** Let `T` be a finite set of places of a number field `K`.
 The group `Sha¹_T(K, μ_n)` of classes of `Kˣ ⧸ (Kˣ)ⁿ` that are trivial in `K_vˣ ⧸ (K_vˣ)ⁿ` for
@@ -234,7 +168,6 @@ theorem natCard_powerKernel_eq_one_or_eq_two (n : ℕ) {T : Set (Place K)} (hT :
   -- Over `E = K(μ₄)`, the kernel `H` on `2 ^ r`-th power classes has at most two elements.
   let E := CyclotomicField 4 K
   have : NumberField E := IsCyclotomicExtension.numberField {4} K E
-  have hi : ∃ i : E, i ^ 2 = -1 := ⟨_, (IsCyclotomicExtension.zeta_spec 4 K E).sq_eq_neg_one⟩
   obtain ⟨ρ, hρinv, hρfix⟩ := hK.exists_apply_eq_inv_and_mem_range_of_apply_eq E
   have hE := natCard_ker_powerClassMap_eq_one_or_eq_two (n := 2 ^ r) hρfix (hρinv r)
   set H := (powerClassMap (2 ^ r) (Units.map (algebraMap K E : K →* E))).ker
@@ -245,8 +178,10 @@ theorem natCard_powerKernel_eq_one_or_eq_two (n : ℕ) {T : Set (Place K)} (hT :
     obtain ⟨x, rfl⟩ := powerClassHom_surjective Kˣ _ q
     rw [powerClassHom_mem_ker_powerClassMap_iff, powerSubgroup_eq_range_powMonoidHom,
       ← RingHom.toMonoidHom_eq_coe]
-    exact map_mem_range_powMonoidHom_of_sq_eq_neg_one hi (hT.preimage Sum.inl_injective.injOn)
-      (forall_mem_range_of_powerClassHom_mem_powerKernel hq)
+    -- `E` contains a square root of `-1`, so it is not exceptional.
+    exact map_mem_range_powMonoidHom (.inr (IsExceptional.not_of_sqrt_neg_one_mem
+      ⟨_, by rw [← sq, (IsCyclotomicExtension.zeta_spec 4 K E).sq_eq_neg_one]⟩))
+      (hT.preimage Sum.inl_injective.injOn) (forall_mem_range_of_powerClassHom_mem_powerKernel hq)
   -- The `m`-part of every class of `Sha` is trivial, so a class is determined by its `2 ^ r`-part.
   have h2 : 2 ^ r ∣ 2 ^ r * m := dvd_mul_right _ _
   have hm' : m ∣ 2 ^ r * m := dvd_mul_left _ _
