@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+-- `Algebra.IsCentral` is a hypothesis of `reducedTrace_ne_zero`.
+public import Mathlib.Algebra.Central.Defs
 -- `Mathlib.Algebra.QuadraticAlgebra.Discriminant` supplies `QuadraticAlgebra.discr`, the
 -- discriminant `c₂ ^ 2 + 4 * c₁` of `X ^ 2 - c₂ * X - c₁`, which occurs in the Gram determinant.
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
@@ -55,6 +57,8 @@ quaternion algebra over a field, `reducedTrace` is the reduced trace of the cent
 ## Main results
 
 * `QuaternionAlgebra.coe_reducedTrace`: the reduced trace of `x` is `x + star x`.
+* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra over a
+  nontrivial ring is not the zero map, in any characteristic.
 * `QuaternionAlgebra.polar_normForm_eq_reducedTraceForm`: the polar form of the norm form is
   `(x, y) ↦ trd (x * star y)`.
 * `QuaternionAlgebra.toMatrix_reducedTraceForm` and
@@ -123,6 +127,19 @@ theorem reducedTrace_mul_comm (x y : ℍ[R,c₁,c₂,c₃]) :
     reducedTrace c₁ c₂ c₃ (x * y) = reducedTrace c₁ c₂ c₃ (y * x) := by
   simp only [reducedTrace_apply, re_mul, imI_mul]
   ring
+
+/-- The reduced trace of a central quaternion algebra over a nontrivial ring is not zero. If two is
+zero in the ring, it is `x ↦ c₂ * x.imI`, and the algebra is commutative when `c₂ = 0`. -/
+theorem reducedTrace_ne_zero [Nontrivial R] [Algebra.IsCentral R ℍ[R,c₁,c₂,c₃]] :
+    reducedTrace c₁ c₂ c₃ ≠ 0 := by
+  intro h
+  have h2 : (2 : R) = 0 := by simpa using LinearMap.congr_fun h 1
+  have hc : c₂ = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h ⟨0, 1, 0, 0⟩
+  have hneg (x : R) : -x = x := by linear_combination (-x) * h2
+  have hi : (⟨0, 1, 0, 0⟩ : ℍ[R,c₁,c₂,c₃]) ∈ Subalgebra.center R ℍ[R,c₁,c₂,c₃] :=
+    Subalgebra.mem_center_iff.2 fun x ↦ by ext <;> simp [hc, hneg]
+  obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (Algebra.IsCentral.out hi)
+  simpa [algebraMap_eq] using congrArg imI hr
 
 /-- The **reduced trace pairing** `(x, y) ↦ trd (x * y)` of `ℍ[R,c₁,c₂,c₃]`. -/
 def reducedTraceForm : BilinForm R ℍ[R,c₁,c₂,c₃] :=

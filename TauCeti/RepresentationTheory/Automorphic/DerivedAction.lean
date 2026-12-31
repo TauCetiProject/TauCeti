@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
-public import TauCeti.Geometry.Lie.Adjoint.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
@@ -41,7 +41,8 @@ On a slice, the monomials in a family of real tangent vectors act as the iterate
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
 the enveloping algebra acts on constants through the augmentation (`representation_algebraMap`), and
 right translation by `y` intertwines the action with its twist by the adjoint action of the
-archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`).
+archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`, and
+`rightTranslate_centralAction` for the centre).
 
 ## References
 
@@ -235,6 +236,12 @@ theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
   intro X
   rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
 
+/-- Constants are finite under the centre of the enveloping algebra. -/
+@[simp]
+theorem isCenterFinite_algebraMap (c : ℂ) :
+    IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (algebraMap ℂ (adelicSmoothFunctions I G D) c) :=
+  .of_mem_centerEigenspace (mem_centerEigenspace.2 fun z ↦ representation_algebraMap z.val c)
+
 /-- At a real tangent vector, the action evaluates to the directional derivative
 along the corresponding left-invariant vector field on the fixed slice. -/
 @[simp]
@@ -310,6 +317,20 @@ theorem rightTranslate_derivedAction (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlge
     simp only [map_smul, LinearMap.smul_apply, rightTranslate_derivedAction_one_tmul]
   | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
 
+/-- Right translation is covariant for the complexified adjoint representation: the form of
+`rightTranslate_derivedAction` for the bracket of the Lie module. -/
+theorem rightTranslate_lie (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y ⁅X, f⁆ = ⁅Lie.complexAd I G y.1 X, rightTranslate I G D y f⁆ := by
+  rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction,
+    Lie.complexAd_apply]
+
+/-- Right translation in the finite variable commutes with the complexified Lie algebra. -/
+theorem finiteRightTranslate_lie (t : D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t ⁅X, f⁆ = ⁅X, finiteRightTranslate I G D t f⁆ := by
+  simpa using rightTranslate_lie (1, t) X f
+
 /-- Covariance of the whole enveloping action. -/
 theorem rightTranslate_representation (y : G × D)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -337,15 +358,25 @@ theorem representation_rightTranslate (y : G × D)
   rw [Representation.inv_self_apply, Prod.fst_inv] at h
   rw [← h, Representation.self_inv_apply]
 
+/-- Covariance of the action of the centre of the enveloping algebra. The adjoint action on the
+centre may be nontrivial, if the group is not connected. -/
+theorem rightTranslate_centralAction (y : G × D)
+    (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))
+    (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (centralAction ℂ _ (adelicSmoothFunctions I G D) z f) =
+      centralAction ℂ _ (adelicSmoothFunctions I G D) (Subalgebra.centerCongr
+        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)) z) (rightTranslate I G D y f) :=
+  map_centralAction_of_map_lie _ _ (fun X v ↦ by
+    rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]) z f
+
 /-- Right translation preserves finiteness under the centre of the enveloping algebra. The
 translation may act nontrivially on the centre, if the group is not connected. -/
 theorem isCenterFinite_rightTranslate
     {f : adelicSmoothFunctions I G D}
     (hf : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (y : G × D) :
     IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (rightTranslate I G D y f) :=
-  hf.map_of_map_lie ((Lie.tangentAd (I := I) y.1).baseChange ℂ) (rightTranslate I G D y)
-    fun X v ↦ by
-    rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]
+  hf.map_of_intertwining (rightTranslate I G D y) (AlgEquiv.surjective _)
+    fun z ↦ rightTranslate_centralAction y z f
 
 /-- **A finite-dimensional space of functions stable under right translation by the one-parameter
 subgroup `exp (s X)` is stable under the derivative in the direction `X`.** The derivative is a
