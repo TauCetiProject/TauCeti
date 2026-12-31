@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.PowerSeries.Coinvariants
-import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.RegularLocalRing.MinimalResolution
 
 /-!
@@ -138,31 +137,14 @@ theorem rank_eq_length_of_minimal_resolution (hϖ : Irreducible ϖ) {a₀ a₁ a
         Module.length O (QuotSMulTop ϖ (torsionBy O⟦X⟧ M X)) ∧
       (a₂ : ℕ∞) = Module.length O (torsionBy O (torsionBy O⟦X⟧ M X) ϖ) := by
   -- Reduce `0 → K → Λ^{a₀} → M → 0` and `0 → Λ^{a₂} → Λ^{a₁} → K → 0` modulo `T`, over `O`.
-  set K := LinearMap.range d₁₀
-  have hKε : Exact K.subtype ε := h₁₀.range_subtype
-  have hd₁₀ := d₁₀.surjective_rangeRestrict
-  have hreg : IsSMulRegular (Fin a₀ → O⟦X⟧) (X : O⟦X⟧) := .of_ne_zero X_ne_zero
+  obtain ⟨hα₀, hαβ, hβ, hδ, hδj, hjπ, hπ⟩ := exact_quotSMulTop_X_of_exact hd₂₁ h₂₁ h₁₀ hε
   have hmax : (Ideal.span {ϖ}).IsMaximal := hϖ.maximalIdeal_eq ▸ maximalIdeal.isMaximal O
   -- By minimality, all maps into the reductions `O^{aᵢ}` of the free modules land in `ϖ O^{aᵢ}`.
   have hα := range_quotSMulTop_map_le_smul_top hϖ.maximalIdeal_eq hm₂₁
-  have hj := range_quotSMulTop_map_le_smul_top (d := K.subtype) hϖ.maximalIdeal_eq
-    fun ⟨_, v, hv⟩ ↦ by simpa only [Submodule.subtype_apply, ← hv] using hm₁₀ v
-  have key := length_quotSMulTop_eq_of_range_le_smul_top
-    (β := (QuotSMulTop.map (X : O⟦X⟧) d₁₀.rangeRestrict).restrictScalars O)
-    (π := (QuotSMulTop.map (X : O⟦X⟧) ε).restrictScalars O)
-    (δ := (torsionByδ (X : O⟦X⟧) hKε K.injective_subtype hε).restrictScalars O)
-    (by simpa only [LinearMap.coe_restrictScalars] using
-      injective_quotSMulTop_map_of_isSMulRegular h₂₁.rangeRestrict hd₂₁ (hreg.submodule K _))
-    (by simpa only [LinearMap.coe_restrictScalars] using
-      QuotSMulTop.map_exact X h₂₁.rangeRestrict hd₁₀)
-    (by simpa only [LinearMap.coe_restrictScalars] using QuotSMulTop.map_surjective X hd₁₀)
-    (isSMulRegular_quotSMulTop_X_pi hϖ.ne_zero a₁) hα
-    (by simpa only [LinearMap.coe_restrictScalars] using
-      injective_torsionByδ hKε K.injective_subtype hε hreg)
-    (by simpa only [LinearMap.coe_restrictScalars] using
-      exact_torsionByδ_quotSMulTop_map hKε K.injective_subtype hε)
-    (by simpa only [LinearMap.coe_restrictScalars] using QuotSMulTop.map_exact X hKε hε)
-    (by simpa only [LinearMap.coe_restrictScalars] using QuotSMulTop.map_surjective X hε)
+  have hj := range_quotSMulTop_map_le_smul_top (d := (LinearMap.range d₁₀).subtype)
+    hϖ.maximalIdeal_eq fun ⟨_, v, hv⟩ ↦ by simpa only [Submodule.subtype_apply, ← hv] using hm₁₀ v
+  have key := length_quotSMulTop_eq_of_range_le_smul_top hα₀ hαβ hβ
+    (isSMulRegular_quotSMulTop_X_pi hϖ.ne_zero a₁) hα hδ hδj hjπ hπ
     (isSMulRegular_quotSMulTop_X_pi hϖ.ne_zero a₀) hj
   simpa only [length_quotSMulTop_quotSMulTop_X_pi hmax] using key
 
