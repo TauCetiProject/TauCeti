@@ -29,6 +29,8 @@ module is the Hecke ring of `(G, K)` over `A`; its multiplication is used in
   `[K x K]`, `x ∈ X`, do.
 * `Subgroup.mem_doubleCosetSpan_iff`: the span consists of the elements supported on the double
   cosets of `X`.
+* `Subgroup.fg_doubleCosetSpan_of_finite_image`: finitely many double cosets span a finitely
+  generated module.
 * `Subgroup.fg_doubleCosetSpan_subgroup`: the double cosets of the elements of a subgroup `K₀` span
   a finitely generated module if `K ∩ K₀` has finite index in `K₀`.
 -/
@@ -96,9 +98,13 @@ theorem doubleCosetSpan_univ : doubleCosetSpan K A (Set.univ : Set G) = ⊤ := b
   refine Submodule.eq_top_iff'.mpr fun F ↦ mem_doubleCosetSpan_iff.mpr fun D _ ↦ ?_
   exact ⟨(D.rep : G), Set.mem_univ _, D.mk_rep⟩
 
-/-- Finitely many double cosets span a finitely generated submodule. -/
-theorem fg_doubleCosetSpan_of_finite {X : Set G} (hX : X.Finite) : (doubleCosetSpan K A X).FG :=
-  Submodule.fg_span (hX.image _)
+/-- If the elements of `X` lie in finitely many double cosets, for example if `X` is finite, these
+double cosets span a finitely generated submodule. -/
+theorem fg_doubleCosetSpan_of_finite_image {X : Set G}
+    (hX : ((fun x ↦ HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) '' X).Finite) :
+    (doubleCosetSpan K A X).FG := by
+  rw [doubleCosetSpan_def, ← Set.image_image (single A · 1)]
+  exact Submodule.fg_span (hX.image _)
 
 variable (K A) in
 /-- If `K ∩ K₀` has finite index in a subgroup `K₀`, the double cosets of the elements of `K₀` span
@@ -106,11 +112,11 @@ a finitely generated submodule. -/
 theorem fg_doubleCosetSpan_subgroup (K₀ : Subgroup G) [K.IsFiniteRelIndex K₀] :
     (doubleCosetSpan K A (K₀ : Set G)).FG := by
   -- `[K x K]` depends only on the coset of `x` in the finite quotient `K₀ / (K ∩ K₀)`.
-  refine Submodule.fg_span ((Set.finite_range fun q : K₀ ⧸ K.subgroupOf K₀ ↦
-    single A (HeckeCoset.mk K K ⟨(q.out : G), Submonoid.mem_top _⟩) 1).subset ?_)
+  refine fg_doubleCosetSpan_of_finite_image ((Set.finite_range fun q : K₀ ⧸ K.subgroupOf K₀ ↦
+    HeckeCoset.mk K K ⟨(q.out : G), Submonoid.mem_top _⟩).subset ?_)
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K₀) ⟨x, hx⟩
-  refine ⟨((⟨x, hx⟩ : K₀) : K₀ ⧸ K.subgroupOf K₀), congrArg (single A · 1) ?_⟩
+  refine ⟨((⟨x, hx⟩ : K₀) : K₀ ⧸ K.subgroupOf K₀), ?_⟩
   exact HeckeCoset.mk_eq_mk_of_mem (mem_doubleCoset.mpr
     ⟨1, one_mem K, (k : K₀), mem_subgroupOf.mp k.property, by simp [hk]⟩)
 
