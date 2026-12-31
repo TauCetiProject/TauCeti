@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
+import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Continuous
+import TauCeti.MeasureTheory.Function.LpSection.Measurable.TotalSpace
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
@@ -28,7 +30,8 @@ to `‖V‖` gives
 
 * the **generalized boundary measure** `σ_V`
   (`TauCeti.grassmannBundle.generalizedBoundaryMeasure`), the part of `‖δV‖` singular to `‖V‖`, on
-  which `|η| = 1` almost everywhere;
+  which `|η| = 1` almost everywhere; it is the restriction of `‖δV‖` to a set of zero weight
+  (`TauCeti.grassmannBundle.exists_generalizedBoundaryMeasure_eq_restrict`);
 * the **generalized mean curvature** `H_V = -(D_{‖V‖}‖δV‖) η`
   (`TauCeti.grassmannBundle.generalizedMeanCurvature`), a measurable vector field, `‖V‖`-integrable
   on compact sets;
@@ -38,9 +41,11 @@ and the **Riesz decomposition of the first variation**
 `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`
 
 for compactly supported `C¹` fields `X`
-(`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`). Moreover
-`‖δV‖ = |H_V| ‖V‖ + σ_V` (`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The
-triple `(H_V, σ_V, η)` is determined by the decomposition
+(`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`); the existence statement,
+without reference to the definitions, is `TauCeti.grassmannBundle.exists_firstVariation_eq_riesz`.
+Moreover `‖δV‖ = |H_V| ‖V‖ + σ_V`
+(`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The triple `(H_V, σ_V, η)` is
+determined by the decomposition
 (`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`,
 `TauCeti.grassmannBundle.ae_eq_generalizedMeanCurvature`,
 `TauCeti.grassmannBundle.ae_eq_firstVariationVector_of_eq_neg_integral_add_integral`), and `V` is
@@ -183,6 +188,18 @@ theorem firstVariationMeasure_eq_withDensity_add {V : Measure (G k)}
   rw [withDensity_congr_ae ae_enorm_generalizedMeanCurvature_eq_rnDeriv,
     generalizedBoundaryMeasure_def, Measure.rnDeriv_add_singularPart]
 
+omit [T2Space M] [BorelSpace M] in
+/-- **The generalized boundary.** The generalized boundary measure is the restriction of the total
+variation measure to a measurable set `Z` of zero weight: `σ_V = ‖δV‖⌞Z`. -/
+theorem exists_generalizedBoundaryMeasure_eq_restrict (V : Measure (G k)) :
+    ∃ Z : Set M, MeasurableSet Z ∧ weight V Z = 0 ∧
+      generalizedBoundaryMeasure I V = (firstVariationMeasure I V).restrict Z := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have h := (mutuallySingular_generalizedBoundaryMeasure I V).symm
+  rw [generalizedBoundaryMeasure_def] at h ⊢
+  exact ⟨h.nullSet, h.measurableSet_nullSet, h.measure_nullSet,
+    Measure.singularPart_eq_restrict h.measure_compl_nullSet h.measure_nullSet⟩
+
 omit [T2Space M] in
 /-- The generalized mean curvature is a measurable section of the tangent bundle. -/
 theorem aestronglyMeasurableSection_generalizedMeanCurvature {V : Measure (G k)} :
@@ -243,6 +260,41 @@ theorem firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
       (integrable_inner aestronglyMeasurableSection_firstVariationVector
         ae_norm_firstVariationVector_eq_one hX hXc)]
   simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
+
+/-- **Existence of the Riesz decomposition of the first variation.** If `V` has locally bounded
+first variation, there are a vector field `H'`, `‖V‖`-integrable on compact sets, a measure `σ`,
+finite on compact sets and singular to `‖V‖`, and a vector field `η'` with `|η'| = 1` `σ`-almost
+everywhere, such that `δV(X) = -∫ ⟪H', X⟫ d‖V‖ + ∫ ⟪η', X⟫ dσ` for every compactly supported `C¹`
+vector field `X`, and `‖δV‖(U) = ∫_U |H'| d‖V‖ + σ(U)` for every open `U`. The fields are measurable
+as maps `x ↦ ⟨x, H' x⟩` and `x ↦ ⟨x, η' x⟩` into the tangent bundle. They are
+`TauCeti.grassmannBundle.generalizedMeanCurvature`,
+`TauCeti.grassmannBundle.generalizedBoundaryMeasure` and
+`TauCeti.grassmannBundle.firstVariationVector`. -/
+theorem exists_firstVariation_eq_riesz {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation I V) :
+    ∃ (H' : (x : M) → TangentSpace I x) (σ : Measure M) (η' : (x : M) → TangentSpace I x),
+      IsFiniteMeasureOnCompacts σ ∧ σ ⟂ₘ weight V ∧
+      AEStronglyMeasurable (fun x ↦ (⟨x, H' x⟩ : TangentBundle I M)) (weight V) ∧
+      AEStronglyMeasurable (fun x ↦ (⟨x, η' x⟩ : TangentBundle I M)) σ ∧
+      (∀ᵐ x ∂σ, ‖η' x‖ = 1) ∧
+      (∀ K, IsCompact K → ∫⁻ x in K, ‖H' x‖ₑ ∂weight V < ⊤) ∧
+      (∀ X : (x : M) → TangentSpace I x,
+        ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+          HasCompactSupport (β := E) X →
+            firstVariation I V X = -∫ x, ⟪H' x, X x⟫ ∂weight V + ∫ x, ⟪η' x, X x⟫ ∂σ) ∧
+      ∀ U : Set M, IsOpen U → firstVariationMass I V U =
+        ∫⁻ x in U, ‖H' x‖ₑ ∂weight V + σ U := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have := Manifold.metrizableSpace I M
+  exact ⟨generalizedMeanCurvature I V, generalizedBoundaryMeasure I V, firstVariationVector I V,
+    inferInstance, mutuallySingular_generalizedBoundaryMeasure I V,
+    aestronglyMeasurableSection_generalizedMeanCurvature.aestronglyMeasurable_totalSpaceMk,
+    aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeasure
+      |>.aestronglyMeasurable_totalSpaceMk,
+    ae_norm_firstVariationVector_eq_one_generalizedBoundaryMeasure,
+    fun _ hK ↦ setLIntegral_enorm_generalizedMeanCurvature_lt_top hK,
+    fun _ hX hXc ↦ firstVariation_eq_neg_integral_add_integral hV hX hXc,
+    fun _ hU ↦ firstVariationMass_eq_setLIntegral_add hV hU⟩
 
 /-! ### Stationary varifolds -/
 

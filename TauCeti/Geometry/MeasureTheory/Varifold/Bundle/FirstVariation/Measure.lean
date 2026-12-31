@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Mass
 public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
+import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.ContMDiffSection
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -39,7 +39,9 @@ Moreover `spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_first
 `|δV(X)| ≤ ∫ |X| dμ` for every `X` (`TauCeti.grassmannBundle.firstVariationMeasure_le`).
 
 Measurability of vector fields is that of sections of the tangent bundle,
-`TauCeti.AEStronglyMeasurableSection`: the coordinates in each bundle chart are measurable.
+`TauCeti.AEStronglyMeasurableSection`: the coordinates in each bundle chart are measurable. By
+`TauCeti.aestronglyMeasurableSection_iff_aestronglyMeasurable_totalSpaceMk` this is measurability of
+the map `x ↦ ⟨x, X x⟩` into the tangent bundle.
 
 ## References
 
