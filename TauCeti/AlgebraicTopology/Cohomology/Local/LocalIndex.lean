@@ -119,7 +119,7 @@ theorem
     [NormedAddCommGroup E'] [NormedSpace ℂ E']
     {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
     {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} k)]
-    [ModuleCat.IsStandardLinear.{w} k] (e : OpenPartialHomeomorph (E × N) (E' × N))
+    (e : OpenPartialHomeomorph (E × N) (E' × N))
     (a : E) (R M : ModuleCat.{w} k) [Module.Projective k R]
     {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, 0) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
@@ -139,7 +139,6 @@ theorem
       (TopPair.ofSubsetMap (X := TopCat.of U) (Y := TopCat.of N)
         (B := ({u}ᶜ : Set U)) (B' := ({0}ᶜ : Set N))
         (TopCat.ofHom (ContinuousMap.subtypeVal U)) (fun _ hy hz => hy (hi' hz))) d := by
-  obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} k
   dsimp only
   apply ModuleCat.hom_ext
   apply LinearMap.ext

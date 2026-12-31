@@ -628,10 +628,9 @@ projection comparison works in all degrees. -/
 theorem isZero_normalSliceCohomology_of_ne (E F : Type w) [TopologicalSpace E]
     [ContractibleSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {k : Type*} [CommRing k]
-    [Linear k (ModuleCat.{w} k)] [ModuleCat.IsStandardLinear.{w} k]
+    [Linear k (ModuleCat.{w} k)]
     (R M : ModuleCat.{w} k) [Module.Projective k R] (d : ℕ) (hd : d ≠ finrank ℝ F) :
     IsZero ((prodThomPair E F).singularCohomology R k M d) := by
-  obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} k
   let b : E := (ContractibleSpace.hequiv_unit E).some.symm ()
   have h := isZero_singularCohomology_complSingleton_of_ne R M
     (OpenPartialHomeomorph.refl F) (x := (0 : F))
@@ -713,6 +712,43 @@ theorem _root_.LinearEquiv.singularCohomologyMap_normalSliceCohomologyClass
     normalSliceFiberCohomologyClass_linearEquiv,
     normalSliceCohomologyClass_fiber]
 
+section RealThomComparison
+
+/-- The pullback of a fibre class to the trivial product agrees with the Thom class
+normalized by the same orientation and fibre class. This holds for arbitrary coefficient
+modules and includes zero-dimensional real models. -/
+theorem singularCohomologyMap_trivialThomPairIso_snd_eq_thomClassOfModel
+    (B F : Type w) [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] {k : Type*} [CommRing k]
+    (R M : ModuleCat.{w} k) [Module.Projective k R]
+    (ω : Orientation ℝ F (Fin (finrank ℝ F)))
+    (g : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularCohomology R k M (finrank ℝ F)) :
+    TopPair.singularCohomologyMap (trivialThomPairIso B F).hom _
+        (TopPair.singularCohomologyMap (prodThomPairSnd B F) _ g) =
+      (VectorBundleOrientation.trivial B ω).thomClassOfModel
+        (Fintype.card_fin _) ω g := by
+  apply VectorBundleOrientation.eq_thomClassOfModel_of_forall_exists
+  intro b
+  let e := Bundle.Trivial.trivialization B F
+  have hb : b ∈ e.baseSet := by
+    simp [e]
+  refine ⟨e, inferInstance, hb, g, Or.inl ⟨?_, rfl⟩, ?_⟩
+  · simpa only [VectorBundleOrientation.trivial_apply] using
+      (Bundle.Trivial.mapOrientation_trivialization B hb ω)
+  · rw [← TopPair.singularCohomologyMap_comp_apply,
+      fiberThomPairMap_comp_trivialThomPairIso_hom]
+    have hf : TopPair.singularCohomologyMap (prodThomPairFiberMap F b) _
+        (TopPair.singularCohomologyMap (prodThomPairSnd B F) _ g) = g := by
+      rw [← TopPair.singularCohomologyMap_comp_apply, prodThomPairFiberMap_comp_prodThomPairSnd,
+        TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
+    rw [hf]
+    have he : e.continuousLinearEquivAt ℝ b hb = ContinuousLinearEquiv.refl ℝ F :=
+      Bundle.Trivial.continuousLinearEquivAt_trivialization ℝ B F b
+    rw [he]
+    simp [ContinuousLinearEquiv.complZeroPairIso_refl]
+
+end RealThomComparison
+
 section ThomComparison
 
 variable (B : Type) [TopologicalSpace B]
@@ -720,28 +756,17 @@ variable (B : Type) [TopologicalSpace B]
 local notation "F" => N
 local notation "T" => Bundle.Trivial B F
 
-/-- The product normal class agrees with the oriented-bundle Thom class normalized
-by the complex orientation and its rational-valued fibre cohomology class. -/
+/-- The product normal class agrees with the Thom class normalized by the complex
+orientation and its rational-valued fibre cohomology class. -/
 theorem singularCohomologyMap_trivialThomPairIso_normalSliceCohomologyClass_eq_thomClassOfModel :
     TopPair.singularCohomologyMap (trivialThomPairIso B F).hom _
         (normalSliceCohomologyClass N B) =
       (VectorBundleOrientation.trivial B (normalSliceComplexOrientation N)).thomClassOfModel
         (by rw [Fintype.card_fin])
         (normalSliceComplexOrientation N) (normalSliceFiberCohomologyClass N) := by
-  apply VectorBundleOrientation.eq_thomClassOfModel_of_forall_exists
-  intro b
-  let e := Bundle.Trivial.trivialization B F
-  have hb : b ∈ e.baseSet := by
-    simp [e]
-  refine ⟨e, inferInstance, hb, normalSliceFiberCohomologyClass N, Or.inl ⟨?_, rfl⟩, ?_⟩
-  · simpa only [VectorBundleOrientation.trivial_apply] using
-      (Bundle.Trivial.mapOrientation_trivialization B hb (normalSliceComplexOrientation N))
-  · rw [← TopPair.singularCohomologyMap_comp_apply,
-      fiberThomPairMap_comp_trivialThomPairIso_hom, normalSliceCohomologyClass_fiber]
-    have he : e.continuousLinearEquivAt ℝ b hb = ContinuousLinearEquiv.refl ℝ F :=
-      Bundle.Trivial.continuousLinearEquivAt_trivialization ℝ B F b
-    rw [he]
-    simp [ContinuousLinearEquiv.complZeroPairIso_refl]
+  exact singularCohomologyMap_trivialThomPairIso_snd_eq_thomClassOfModel B N
+    (ModuleCat.of ℤ (ULift ℤ)) (ModuleCat.of ℤ ℚ)
+    (normalSliceComplexOrientation N) (normalSliceFiberCohomologyClass N)
 
 end ThomComparison
 

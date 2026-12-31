@@ -192,15 +192,20 @@ include hx in
 /-- **Local cohomology vanishes outside the dimension**: at a point with a chart to a real normed
 space of finite dimension `d`, the local cohomology `Hⁿ(M, M ∖ {x}; R, N)` vanishes for `n ≠ d`,
 for projective coefficients `R` and any coefficient module `N`. -/
-theorem isZero_singularCohomology_complSingleton_of_ne {d n : ℕ} (h : finrank ℝ E = d)
+theorem isZero_singularCohomology_complSingleton_of_ne [Linear k (ModuleCat.{w} k)]
+    {d n : ℕ} (h : finrank ℝ E = d)
     (hn : n ≠ d) :
     IsZero ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology R k N n) := by
   have hZ := isZero_singularHomology_complSingleton_of_ne R φ hx h hn
+  have := projective_singularHomology_complSingleton R φ hx
   have : Subsingleton
       ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomology R n ⟶ N) :=
     ⟨fun f g ↦ hZ.eq_of_src f g⟩
-  exact ModuleCat.isZero_of_subsingleton _ |>.of_iso
-    (singularCohomologyComplSingletonKroneckerEquiv R N φ hx n).toModuleIso
+  have : Subsingleton
+      ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology R k N n) :=
+    (TopPair.singularKronecker_bijective_of_projective_homology
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))) R N n).1.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
 
 /-- **Local cohomology in the top degree**: at a point with a chart to a real normed space of
 dimension `d`, the local cohomology `Hᵈ(M, M ∖ {x}; R, N)` is `Hom(R, N)`, for projective
