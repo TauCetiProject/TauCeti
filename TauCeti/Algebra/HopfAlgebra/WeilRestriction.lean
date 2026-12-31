@@ -58,6 +58,13 @@ composition equivalence to a bialgebra equivalence, and `WeilRestriction.pointsM
 identifies `(Res_{B/A} G)(T)` with `G(S)` along any scalar-extension equivalence `T ⊗[A] B ≃ₐ[T] S`
 compatible with `B → S`, compatibly with rational diagonals, morphisms, value maps, and towers.
 
+Weil restriction is right adjoint to base change: homomorphisms `G' → Res_{B/A} G` over `Spec A`
+correspond to homomorphisms `G'_B → G` over `Spec B` (`WeilRestriction.bialgHomEquiv`), and the
+diagonal and the universal point are the unit and the counit. Weil restriction also commutes with
+base change of `A`: for `B' = B ⊗[A] A'`, the algebra isomorphism
+`WeilRestriction.baseChangeAlgEquiv` underlies an isomorphism of affine monoid schemes
+`(Res_{B/A} G)_{A'} ≅ Res_{B'/A'} G_{B'}` (`WeilRestriction.baseChangeBialgEquiv`).
+
 ## Main declarations
 
 * `TauCeti.Algebra.WeilRestriction.instBialgebra` and
@@ -75,11 +82,14 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
   bialgebra is cocommutative.
 * `TauCeti.Algebra.WeilRestriction.mapBialgHom` and
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_mapBialgHom`: the bialgebra map of
-  Weil restrictions induced by a bialgebra map, and its effect on points.
+  Weil restrictions induced by a bialgebra map, and its effect on points;
+  `TauCeti.Algebra.WeilRestriction.mapBialgEquiv` is the version for isomorphisms.
 * `TauCeti.Algebra.WeilRestriction.universalPointBialgHom`: the universal point
   `H → B ⊗[A] WeilRestriction A B H` as a bialgebra map over `B`, the coordinate map of the
   homomorphism `(Res_{B/A} G)_B → G`, which sends the base change `B ⊗[A] g` of a point
   `g ∈ (Res_{B/A} G)(T)` to `WeilRestriction.homEquiv A B H T g ∈ G(B ⊗[A] T)`.
+* `TauCeti.Algebra.WeilRestriction.bialgHomEquiv`: bialgebra maps `WeilRestriction A B H →ₐc[A] D`
+  correspond to bialgebra maps `H →ₐc[B] B ⊗[A] D`, the adjunction with base change.
 * `TauCeti.Algebra.WeilRestriction.diagonal` and
   `TauCeti.Algebra.WeilRestriction.pointsMulEquiv_mapDomain_diagonal`: the diagonal
   `G → Res_{B/A} G_B`, which on points is base change `x ↦ B ⊗[A] x`.
@@ -90,6 +100,10 @@ compatible with `B → S`, compatibly with rational diagonals, morphisms, value 
 * `TauCeti.Algebra.WeilRestriction.pointsMulEquivOfBaseChange`: the monoid (or group) isomorphism
   `(Res_{B/A} G)(T) ≃* G(S)` induced by a scalar-extension equivalence `T ⊗[A] B ≃ₐ[T] S`, with
   diagonal, morphism, value-map, and tower compatibilities.
+* `TauCeti.Algebra.WeilRestriction.baseChangeBialgEquiv`: the bialgebra equivalence
+  `A' ⊗[A] Res_{B/A} H ≃ₐc[A'] Res_{B'/A'} (B' ⊗[B] H)` for `B' = B ⊗[A] A'`, with its effect on
+  points `WeilRestriction.pointsMulEquiv_mapDomain_baseChangeBialgEquiv` and its naturality
+  `WeilRestriction.baseChangeBialgEquiv_naturality`.
 * `TauCeti.Algebra.WeilRestriction.evalPoints`: the homomorphism `(Res_{B/A} G)(T) →* G(S)` induced
   by any homomorphism `T → S` over `A` to a `B`-algebra, natural in `T`, in `S` and in `G`.
 
@@ -371,6 +385,26 @@ theorem mapBialgHom_comp (ψ : H₂ →ₐc[B] H₃) (φ : H₁ →ₐc[B] H₂)
     rw [mapBialgHom_toAlgHom, BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
       mapBialgHom_toAlgHom, mapBialgHom_toAlgHom, map_comp]
 
+variable (A B) in
+/-- An isomorphism `H₁ ≃ₐc[B] H₂` of bialgebras induces an isomorphism of the Weil restrictions,
+given in both directions by `WeilRestriction.mapBialgHom`. -/
+noncomputable def mapBialgEquiv (e : H₁ ≃ₐc[B] H₂) :
+    WeilRestriction A B H₁ ≃ₐc[A] WeilRestriction A B H₂ :=
+  .ofBialgHom (mapBialgHom A B e.toBialgHom) (mapBialgHom A B e.symm.toBialgHom)
+    (by rw [← mapBialgHom_comp, BialgEquiv.comp_symm, mapBialgHom_id])
+    (by rw [← mapBialgHom_comp, BialgEquiv.symm_comp, mapBialgHom_id])
+
+/-- The bialgebra map underlying `WeilRestriction.mapBialgEquiv A B e` is the one induced by
+`e`. -/
+@[simp]
+theorem mapBialgEquiv_toBialgHom (e : H₁ ≃ₐc[B] H₂) :
+    (mapBialgEquiv A B e).toBialgHom = mapBialgHom A B e.toBialgHom := (rfl)
+
+/-- The inverse of `WeilRestriction.mapBialgEquiv A B e` is induced by the inverse of `e`. -/
+@[simp]
+theorem mapBialgEquiv_symm (e : H₁ ≃ₐc[B] H₂) :
+    (mapBialgEquiv A B e).symm = mapBialgEquiv A B e.symm := (rfl)
+
 /-- **`WeilRestriction.mapBialgHom` on points.** Under `WeilRestriction.pointsMulEquiv`,
 precomposition with `WeilRestriction.mapBialgHom φ` on the points of the Weil restrictions over
 `T` is precomposition with `φ` on the points of `H₂` and `H₁` over `B ⊗[A] T`. -/
@@ -480,19 +514,113 @@ theorem universalPointBialgHom_apply (h : H) :
 
 end UniversalPoint
 
+section Adjunction
+
+variable {D : Type*} [CommRing D] [Bialgebra A D] {T : Type*} [CommRing T] [Algebra A T]
+
+-- The point of `H` classified by `x ∘ f`, where `f : WeilRestriction A B H → D` classifies the
+-- bialgebra map `φ`, is the composite of `φ` with the base change `B ⊗[A] x`.
+private theorem homEquiv_comp_symm_bialgHom (φ : H →ₐc[B] B ⊗[A] D) (x : WithConv (D →ₐ[A] T)) :
+    homEquiv A B H T (x.ofConv.comp ((homEquiv A B H D).symm φ)) =
+      (BialgHom.mapDomain φ (TauCeti.AlgHom.pointsLTensor B x)).ofConv := by
+  rw [homEquiv_comp, Equiv.apply_symm_apply, BialgHom.mapDomain_apply, ofConv_toConv,
+    TauCeti.AlgHom.ofConv_pointsLTensor]
+
+private theorem toAlgHom_map_comp_universalPointBialgHom (f : WeilRestriction A B H →ₐc[A] D) :
+    (((Bialgebra.TensorProduct.map (.id B B) f).comp (universalPointBialgHom A B H) :
+      H →ₐc[B] B ⊗[A] D) : H →ₐ[B] B ⊗[A] D) = homEquiv A B H D f := by
+  rw [homEquiv_apply, BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom,
+    universalPointBialgHom_toAlgHom, BialgHom.id_toAlgHom]
+
+variable (A B H D) in
+/-- **Weil restriction is right adjoint to base change, for affine monoid and group schemes.** For
+an affine monoid (or group) scheme `G' = Spec D` over `Spec A`, homomorphisms `G' → Res_{B/A} G`
+over `Spec A` correspond to homomorphisms `G'_B → G` over `Spec B`. In coordinates, a bialgebra map
+`f : WeilRestriction A B H → D` corresponds to the composite of the universal point with
+`B ⊗[A] f`. On the underlying algebra maps this is `WeilRestriction.homEquiv`, see
+`WeilRestriction.bialgHomEquiv_toAlgHom`. -/
+noncomputable def bialgHomEquiv :
+    (WeilRestriction A B H →ₐc[A] D) ≃ (H →ₐc[B] B ⊗[A] D) where
+  toFun f := (Bialgebra.TensorProduct.map (.id B B) f).comp (universalPointBialgHom A B H)
+  invFun φ := .ofAlgHom ((homEquiv A B H D).symm φ)
+    ((homEquiv A B H A).injective <| by
+      -- both sides classify the identity point of `H`
+      rw [← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, homEquiv_comp_symm_bialgHom, map_one,
+        map_one, counitAlgHom_eq, homEquiv_counit])
+    ((homEquiv A B H _).injective <| by
+      -- both sides classify the product of the points of `H` obtained by composing `φ` with the
+      -- base changes of the two tensor-factor points of `D`
+      have h := homEquiv_comp_symm_bialgHom φ (toConv (comulAlgHom A D))
+      rw [TauCeti.Bialgebra.comulPoint_eq_include_mul, map_mul, map_mul,
+        ← TauCeti.Bialgebra.comulPoint_eq_include_mul, ofConv_toConv] at h
+      rw [comulAlgHom_eq, homEquiv_comp_comul, Algebra.TensorProduct.map_comp_includeLeft,
+        Algebra.TensorProduct.map_comp_includeRight, h]
+      simp only [homEquiv_comp, Equiv.apply_symm_apply, BialgHom.mapDomain_apply,
+        TauCeti.AlgHom.ofConv_pointsLTensor])
+  left_inv f := BialgHom.coe_toAlgHom_injective <|
+    (homEquiv A B H D).symm_apply_eq.mpr (toAlgHom_map_comp_universalPointBialgHom f)
+  right_inv φ := BialgHom.coe_toAlgHom_injective <|
+    (toAlgHom_map_comp_universalPointBialgHom _).trans ((homEquiv A B H D).apply_symm_apply _)
+
+/-- The algebra map underlying `WeilRestriction.bialgHomEquiv A B H D f` is the point of `H`
+classified by `f`. -/
+@[simp]
+theorem bialgHomEquiv_toAlgHom (f : WeilRestriction A B H →ₐc[A] D) :
+    (bialgHomEquiv A B H D f : H →ₐ[B] B ⊗[A] D) = homEquiv A B H D f :=
+  toAlgHom_map_comp_universalPointBialgHom f
+
+/-- The algebra map underlying `(WeilRestriction.bialgHomEquiv A B H D).symm φ` is the one
+classifying `φ`. -/
+@[simp]
+theorem bialgHomEquiv_symm_toAlgHom (φ : H →ₐc[B] B ⊗[A] D) :
+    ((bialgHomEquiv A B H D).symm φ : WeilRestriction A B H →ₐ[A] D) =
+      (homEquiv A B H D).symm φ :=
+  (rfl)
+
+/-- A bialgebra map `f : WeilRestriction A B H → D` corresponds to the composite of the universal
+point with `B ⊗[A] f`. -/
+theorem bialgHomEquiv_apply (f : WeilRestriction A B H →ₐc[A] D) :
+    bialgHomEquiv A B H D f =
+      (Bialgebra.TensorProduct.map (.id B B) f).comp (universalPointBialgHom A B H) :=
+  (rfl)
+
+/-- The adjunction `WeilRestriction.bialgHomEquiv` is natural in `D`: post-composing with
+`g : D → D'` corresponds to post-composing with `B ⊗[A] g`. -/
+theorem bialgHomEquiv_comp {D' : Type*} [CommRing D'] [Bialgebra A D'] (g : D →ₐc[A] D')
+    (f : WeilRestriction A B H →ₐc[A] D) :
+    bialgHomEquiv A B H D' (g.comp f) =
+      (Bialgebra.TensorProduct.map (.id B B) g).comp (bialgHomEquiv A B H D f) :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [bialgHomEquiv_toAlgHom, BialgHom.comp_toAlgHom, homEquiv_comp, BialgHom.comp_toAlgHom,
+      Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom, bialgHomEquiv_toAlgHom]
+
+/-- The adjunction `WeilRestriction.bialgHomEquiv` is natural in `H`: pre-composing with
+`WeilRestriction.mapBialgHom ψ` corresponds to pre-composing with `ψ : H' → H`. -/
+theorem bialgHomEquiv_comp_mapBialgHom {H' : Type*} [CommRing H'] [Bialgebra B H']
+    (ψ : H' →ₐc[B] H) (f : WeilRestriction A B H →ₐc[A] D) :
+    bialgHomEquiv A B H' D (f.comp (mapBialgHom A B ψ)) = (bialgHomEquiv A B H D f).comp ψ :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [bialgHomEquiv_toAlgHom, BialgHom.comp_toAlgHom, mapBialgHom_toAlgHom, homEquiv_comp_map,
+      BialgHom.comp_toAlgHom, bialgHomEquiv_toAlgHom]
+
+/-- **The adjunction on points.** Let `φ` be the coordinate map of a homomorphism `G'_B → G`. The
+corresponding homomorphism `G' → Res_{B/A} G` sends a point `x ∈ G'(T)` to the image of its base
+change `B ⊗[A] x ∈ G'_B(B ⊗[A] T)` in `G(B ⊗[A] T)`. -/
+theorem pointsMulEquiv_mapDomain_bialgHomEquiv_symm (φ : H →ₐc[B] B ⊗[A] D)
+    (x : WithConv (D →ₐ[A] T)) :
+    pointsMulEquiv A B H T (BialgHom.mapDomain ((bialgHomEquiv A B H D).symm φ) x) =
+      BialgHom.mapDomain φ (TauCeti.AlgHom.pointsLTensor B x) :=
+  WithConv.ofConv_injective <| by
+    rw [pointsMulEquiv_apply, BialgHom.mapDomain_apply, ofConv_toConv, bialgHomEquiv_symm_toAlgHom,
+      homEquiv_comp_symm_bialgHom]
+
+end Adjunction
+
 end Bialgebra
 
 section Diagonal
 
 variable [Bialgebra A H]
-
-/-- The point of the Weil restriction of `B ⊗[A] H` over `T` attached to `x : H →ₐ[A] T` is the
-base change `B ⊗[A] x`. -/
-private theorem homEquiv_comp_symm_id {T : Type*} [CommRing T] [Algebra A T] (x : H →ₐ[A] T) :
-    homEquiv A B (B ⊗[A] H) T
-        (x.comp ((homEquiv A B (B ⊗[A] H) H).symm (AlgHom.id B (B ⊗[A] H)))) =
-      Algebra.TensorProduct.lTensor B x := by
-  rw [homEquiv_comp, Equiv.apply_symm_apply, AlgHom.comp_id]
 
 variable (A B H) in
 /-- **The diagonal of the Weil restriction.** For an affine monoid (or group) scheme `G = Spec H`
@@ -503,23 +631,7 @@ map classifies the identity of `B ⊗[A] H`, viewed as a point of `B ⊗[A] H` w
 `B ⊗[A] H`, so `G → Res_{B/A} G_B` is the unit of the adjunction between base change and Weil
 restriction. -/
 noncomputable def diagonal : WeilRestriction A B (B ⊗[A] H) →ₐc[A] H :=
-  .ofAlgHom ((homEquiv A B (B ⊗[A] H) H).symm (AlgHom.id B (B ⊗[A] H)))
-    ((homEquiv A B (B ⊗[A] H) A).injective <| by
-      -- the counit of `H` is the identity point, whose base change is the identity point
-      rw [homEquiv_comp_symm_id, counitAlgHom_eq, homEquiv_counit,
-        ← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, ← TauCeti.AlgHom.ofConv_pointsLTensor,
-        map_one])
-    ((homEquiv A B (B ⊗[A] H) _).injective <| by
-      -- the left side classifies the convolution product of the base changes of the two
-      -- tensor-factor points of `H`, the right side the base change of its comultiplication point
-      simp only [comulAlgHom_eq, homEquiv_comp_comul, Algebra.TensorProduct.map_comp_includeLeft,
-        Algebra.TensorProduct.map_comp_includeRight, homEquiv_comp_symm_id]
-      -- base change of points `x ↦ B ⊗[A] x` is multiplicative for convolution
-      rw [← TauCeti.AlgHom.ofConv_pointsLTensor, ← TauCeti.AlgHom.ofConv_pointsLTensor,
-        toConv_ofConv, toConv_ofConv, ← map_mul]
-      -- the convolution product of the two tensor-factor points is the comultiplication point
-      rw [← TauCeti.Bialgebra.comulPoint_eq_include_mul, TauCeti.AlgHom.ofConv_pointsLTensor,
-        ofConv_toConv])
+  (bialgHomEquiv A B (B ⊗[A] H) H).symm (.id B (B ⊗[A] H))
 
 /-- The algebra map underlying `WeilRestriction.diagonal` is the one classifying the identity of
 `B ⊗[A] H`. -/
@@ -537,7 +649,7 @@ theorem homEquiv_diagonal :
 base change `B ⊗[A] x : B ⊗[A] H →ₐ[B] B ⊗[A] T`. -/
 theorem homEquiv_comp_diagonal {T : Type*} [CommRing T] [Algebra A T] (x : H →ₐ[A] T) :
     homEquiv A B (B ⊗[A] H) T (x.comp (diagonal A B H)) = Algebra.TensorProduct.lTensor B x := by
-  rw [diagonal_toAlgHom, homEquiv_comp_symm_id]
+  rw [homEquiv_comp, homEquiv_diagonal, AlgHom.comp_id]
 
 /-- **The diagonal as a homomorphism of points.** Under `WeilRestriction.pointsMulEquiv`, the
 homomorphism `G(T) → (Res_{B/A} G_B)(T)` induced by `WeilRestriction.diagonal` is base change
@@ -985,6 +1097,160 @@ theorem pointsMulEquivOfBaseChange_mapDomain_compBialgEquiv {A B C H T S₁ S₂
           simp [pointsMulEquivOfBaseChange, ψ₁₃]
 
 end BaseChange
+
+section BaseChangeBialgEquiv
+
+variable (A B H A' B' : Type*) [CommRing A] [CommRing B] [CommRing H] [CommRing A'] [CommRing B']
+  [Algebra A B] [Module.Finite A B] [Module.Projective A B] [Bialgebra B H]
+  [Algebra A A'] [Algebra A' B'] [Algebra A B'] [Algebra B B'] [IsScalarTower A A' B']
+  [IsScalarTower A B B'] [Algebra.IsPushout A B A' B']
+
+-- The base change `B' ⊗[B] H → B' ⊗[B] (B ⊗[A] W)` of the universal point, where
+-- `W = WeilRestriction A B H`, followed by the identifications of its target with `B' ⊗[A] W` and
+-- then with `B' ⊗[A'] (A' ⊗[A] W)`.
+private noncomputable def baseChangePointBialgHom :
+    B' ⊗[B] H →ₐc[B'] B' ⊗[A'] (A' ⊗[A] WeilRestriction A B H) :=
+  ((TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' (WeilRestriction A B H)
+      B').symm.toBialgHom.comp
+    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A B (WeilRestriction A B H)
+      B').toBialgHom).comp
+    (Bialgebra.TensorProduct.map (.id B' B') (universalPointBialgHom A B H))
+
+variable {H} in
+private theorem baseChangePointBialgHom_one_tmul (h : H) :
+    baseChangePointBialgHom A B H A' B' (1 ⊗ₜ[B] h) =
+      (Algebra.IsPushout.cancelBaseChangeAlg A B A' B' _).symm
+        (Algebra.TensorProduct.lTensor (S := B) B (Algebra.TensorProduct.includeRight :
+          WeilRestriction A B H →ₐ[A] A' ⊗[A] WeilRestriction A B H) (universalPoint A B H h)) := by
+  simp only [baseChangePointBialgHom, BialgHom.comp_apply, Bialgebra.TensorProduct.map_tmul,
+    BialgHom.id_apply, universalPointBialgHom_apply]
+  induction universalPoint A B H h with
+  | add x y hx hy => simp_all [TensorProduct.tmul_add]
+  | tmul b w => simp [Algebra.smul_def]
+
+-- The bialgebra map classified by `baseChangePointBialgHom` is the inverse of the algebra
+-- isomorphism `baseChangeAlgEquiv`.
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+private theorem bialgHomEquiv_symm_baseChangePointBialgHom
+    (hfin : Module.Finite A' B') (hproj : Module.Projective A' B') :
+    ((bialgHomEquiv A' B' (B' ⊗[B] H) (A' ⊗[A] WeilRestriction A B H)).symm
+      (baseChangePointBialgHom A B H A' B') :
+        WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] A' ⊗[A] WeilRestriction A B H) =
+      (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom := by
+  rw [bialgHomEquiv_symm_toAlgHom, Equiv.symm_apply_eq]
+  -- compare the values of the two points at `1 ⊗ h`
+  refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_)
+  have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
+    (C' := B' ⊗[B] H) (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom) h
+  rw [show (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom.comp
+      (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).toAlgHom = .id A' _ from
+    AlgEquiv.symm_comp _, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom,
+    ← AlgEquiv.symm_apply_eq] at key
+  refine Eq.trans ((baseChangePointBialgHom_one_tmul A B A' B' h).trans ?_) key
+  -- the two maps along which the universal point is base changed agree by definition, as
+  -- restricting the identity of `A' ⊗[A] W` to scalars in `A` gives the identity
+  rw [homEquiv_apply, AlgHom.comp_apply]
+  rfl
+
+/-- **The Weil restriction of an affine monoid or group scheme commutes with base change.** Let
+`B' = B ⊗[A] A'`, as expressed by `Algebra.IsPushout A B A' B'`, and let `G = Spec H` be an affine
+monoid (or group) scheme over `Spec B`. This is the isomorphism
+`(Res_{B/A} G) ×_A A' ≅ Res_{B'/A'} (G ×_B B')` of monoid (or group) schemes over `Spec A'`, in
+coordinates. Its underlying algebra isomorphism is `WeilRestriction.baseChangeAlgEquiv`. The finite
+projective hypotheses on `B'` follow from its pushout, and are filled in by default. -/
+noncomputable def baseChangeBialgEquiv (hfin : Module.Finite A' B' := .of_isPushout A B A' B')
+    (hproj : Module.Projective A' B' := .of_isPushout A B A' B') :
+    A' ⊗[A] WeilRestriction A B H ≃ₐc[A'] WeilRestriction A' B' (B' ⊗[B] H) :=
+  (BialgEquiv.ofBijective ((bialgHomEquiv A' B' (B' ⊗[B] H) (A' ⊗[A] WeilRestriction A B H)).symm
+    (baseChangePointBialgHom A B H A' B')) <| by
+      let _ : Algebra H (B' ⊗[B] H) := Algebra.TensorProduct.rightAlgebra
+      have h := congrArg DFunLike.coe
+        (bialgHomEquiv_symm_baseChangePointBialgHom A B H A' B' hfin hproj)
+      rw [BialgHom.coe_toAlgHom] at h
+      rw [h]
+      exact (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.bijective).symm
+
+variable {A B H A' B'}
+
+section Points
+
+variable {hfin : Module.Finite A' B'} {hproj : Module.Projective A' B'}
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- The algebra isomorphism underlying `WeilRestriction.baseChangeBialgEquiv` is
+`WeilRestriction.baseChangeAlgEquiv`, for the `H`-algebra structure
+`Algebra.TensorProduct.rightAlgebra` on `B' ⊗[B] H`. -/
+@[simp]
+theorem baseChangeBialgEquiv_toAlgEquiv :
+    (baseChangeBialgEquiv A B H A' B' hfin hproj : A' ⊗[A] WeilRestriction A B H ≃ₐ[A'] _) =
+      baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H) hfin hproj := by
+  refine AlgEquiv.symm_bijective.injective (AlgEquiv.coe_toAlgHom_injective ?_)
+  exact bialgHomEquiv_symm_baseChangePointBialgHom A B H A' B' hfin hproj
+
+variable {T : Type*} [CommRing T] [Algebra A' T] [Algebra A T] [IsScalarTower A A' T]
+
+-- The value of `homEquiv_comp_baseChangeAlgEquiv` at `h`, stated without the auxiliary
+-- `H`-algebra structure on `B' ⊗[B] H`.
+private theorem homEquiv_comp_baseChangeBialgEquiv_apply
+    (g : WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T) (h : H) :
+    homEquiv A B H T
+        (((g.comp (baseChangeBialgEquiv A B H A' B').toBialgHom.toAlgHom).restrictScalars A).comp
+          Algebra.TensorProduct.includeRight) h =
+      Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
+        (homEquiv A' B' (B' ⊗[B] H) T g (1 ⊗ₜ[B] h)) := by
+  let _ : Algebra H (B' ⊗[B] H) := Algebra.TensorProduct.rightAlgebra
+  have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
+    (hfin := hfin) (hproj := hproj) g) h
+  rw [← baseChangeBialgEquiv_toAlgEquiv] at key
+  exact key
+
+/-- **The base change isomorphism on points.** Let `T` be an `A'`-algebra and `x` a point of
+`Res_{B'/A'} (G ×_B B')` over `T`. The corresponding point of `Res_{B/A} G` over `T` classifies the
+point of `G` over `B ⊗[A] T` obtained from the one classified by `x` through
+`B' ⊗[A'] T ≃ B ⊗[A] T`. -/
+theorem pointsMulEquiv_mapDomain_baseChangeBialgEquiv
+    (x : WithConv (WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T)) (h : H) :
+    (pointsMulEquiv A B H T ((AlgHom.baseChangePointsMulEquiv (k := A)).symm
+      (BialgHom.mapDomain (baseChangeBialgEquiv A B H A' B').toBialgHom x))).ofConv h =
+      Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
+        ((pointsMulEquiv A' B' (B' ⊗[B] H) T x).ofConv (1 ⊗ₜ[B] h)) := by
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, ← homEquiv_comp_baseChangeBialgEquiv_apply]
+  refine DFunLike.congr_fun (congrArg _ (AlgHom.ext fun w ↦ ?_)) h
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply]
+  rfl
+
+end Points
+
+/-- `WeilRestriction.baseChangeBialgEquiv` is natural in bialgebra maps `φ : H →ₐc[B] H'`. -/
+theorem baseChangeBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra B H']
+    (φ : H →ₐc[B] H') {hfin : Module.Finite A' B'} {hproj : Module.Projective A' B'} :
+    (baseChangeBialgEquiv A B H' A' B').toBialgHom.comp
+        (Bialgebra.TensorProduct.map (.id A' A') (mapBialgHom A B φ)) =
+      (mapBialgHom A' B' (Bialgebra.TensorProduct.map (.id B' B') φ)).comp
+        (baseChangeBialgEquiv A B H A' B').toBialgHom := by
+  let _ : Algebra A (WeilRestriction A' B' (B' ⊗[B] H')) := Algebra.compHom _ (algebraMap A A')
+  have _ : IsScalarTower A A' (WeilRestriction A' B' (B' ⊗[B] H')) := .of_algebraMap_eq' rfl
+  refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <|
+    (homEquiv A B H _).injective <| AlgHom.ext fun h ↦ ?_
+  have h₁ := homEquiv_comp_baseChangeBialgEquiv_apply (A := A) (B := B) (H := H)
+    (A' := A') (B' := B') (T := WeilRestriction A' B' (B' ⊗[B] H'))
+    (mapBialgHom A' B' (Bialgebra.TensorProduct.map (.id B' B') φ) : _ →ₐ[A'] _) h
+  have h₂ := homEquiv_comp_baseChangeBialgEquiv_apply (A := A) (B := B) (H := H') (A' := A')
+    (B' := B') (T := WeilRestriction A' B' (B' ⊗[B] H')) (.id A' _) (φ h)
+  -- the left-hand side is classified by `φ`, followed by the point classifying the isomorphism
+  -- for `H'`
+  have h₃ : ((((baseChangeBialgEquiv A B H' A' B').toBialgHom.comp (Bialgebra.TensorProduct.map
+        (.id A' A') (mapBialgHom A B φ))).toAlgHom).restrictScalars A).comp
+          Algebra.TensorProduct.includeRight =
+      ((((AlgHom.id A' _).comp
+        (baseChangeBialgEquiv A B H' A' B').toBialgHom.toAlgHom).restrictScalars A).comp
+          Algebra.TensorProduct.includeRight).comp (map A B (φ : H →ₐ[B] H')) :=
+    AlgHom.ext fun w ↦ by simp
+  rw [h₃, homEquiv_comp_map]
+  refine Eq.trans h₂ (Eq.trans ?_ h₁.symm)
+  simp
+
+end BaseChangeBialgEquiv
 
 section Evaluation
 
