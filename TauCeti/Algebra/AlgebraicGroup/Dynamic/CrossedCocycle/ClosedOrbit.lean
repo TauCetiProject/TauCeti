@@ -76,6 +76,20 @@ local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 local notation "natural[" ρ "]" =>
   fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
 
+/-- A rational point of the scheme of crossed cocycles is a translate of the point of `c` if and
+only if its crossed cocycle is a gauge transform of `c`. -/
+private theorem exists_pointAct_homEquiv_symm_eq_iff {k : Type u} [CommRing k]
+    {H : _root_.CommHopfAlgCat.{u} k} {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {Γ : Type w}
+    [Monoid Γ] {η : Γ →* Q} {A : CommAlgCat.{u} k}
+    (e : (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
+      fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A)
+    {c d : CrossedCocycle ((pointsAction ρ k).comp η)} :
+    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+    (∃ g : WithConv (H →ₐ[k] k), ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct g =
+      ((e.homEquiv (Y := .of k k)).symm d).hom) ↔ ∃ g : WithConv (H →ₐ[k] k), g • c = d :=
+  -- The component of the identity `𝟙 _` at `k` sends `g` to `g`, by definition.
+  e.exists_pointAct_homEquiv_symm_eq_iff (S := .of k k) (φ := fun R ↦ pointsAction ρ R) (ν := 𝟙 _)
+
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
 
@@ -89,8 +103,8 @@ theorem IsCocharacterLimit.exists_smul_eq_of_hasClosedGaugeOrbit {Γ : Type w} [
     ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
   obtain ⟨A, e, x, hx, h⟩ := (hasClosedGaugeOrbit_def _ _ _ _).mp hc
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-  exact (e.exists_pointAct_homEquiv_symm_eq_iff).mp
-    ((e.isCocharacterLimit_oppositeCocharacter_iff.mpr hd).exists_pointAct_eq_of_isClosed_orbit hx h)
+  exact (exists_pointAct_homEquiv_symm_eq_iff e).mp <|
+    (e.isCocharacterLimit_oppositeCocharacter_iff.mpr hd).exists_pointAct_eq_of_isClosed_orbit hx h
 
 variable {X : Type x} [CommGroup X] [Group.FG X]
   {π : H →ₐc[k] MonoidAlgebra k X} {Γ : Type w} [Group Γ] [Group.FG Γ]
@@ -119,7 +133,7 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   obtain ⟨d, hd⟩ := (e.homEquiv (Y := .of k k)).symm.surjective (CommAlgCat.ofHom r)
   obtain rfl : r = ((e.homEquiv (Y := .of k k)).symm d).hom := congrArg CommAlgCat.Hom.hom hd.symm
   rw [← BialgHom.oppositeCocharacter_oppositeCocharacter l] at hr
-  exact (e.exists_pointAct_homEquiv_symm_eq_iff).mpr
+  exact (exists_pointAct_homEquiv_symm_eq_iff e).mpr
     (h _ d (e.isCocharacterLimit_oppositeCocharacter_iff.mp hr))
 
 /-- **Semisimple crossed cocycles have closed gauge orbits.** Here `G = Spec H` is of finite type

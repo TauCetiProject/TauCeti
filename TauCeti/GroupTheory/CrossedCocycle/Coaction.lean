@@ -37,6 +37,8 @@ The gauge action is a left action. The right action which gives the coaction is
   that is given by a crossed cocycle.
 * `CategoryTheory.Functor.CorepresentableBy.pointAct_homEquiv_symm_eq_iff_inv_smul_eq`: a point `g`
   moves the point of `c` to the point of `d` if and only if `(ν g)⁻¹ • c = d`.
+* `CategoryTheory.Functor.CorepresentableBy.exists_pointAct_homEquiv_symm_eq_iff`: the point of `d`
+  is a translate of the point of `c` if and only if `ν g • c = d` for some `g`.
 * `TauCeti.crossedCocycleFunctor.gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id`: the coaction
   classifies the gauge transform of the universal crossed cocycle by the inverse of the universal
   point.
@@ -175,6 +177,20 @@ theorem _root_.CategoryTheory.Functor.CorepresentableBy.pointAct_homEquiv_symm_e
       ((ν.app S).hom g)⁻¹ • c = d := by
   rw [NaturalAction.pointAct_toComoduleAlgebra, gaugeAction_act_homEquiv_symm]
   exact CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := S)).symm.injective.eq_iff
+
+variable {N φ hφ ν η} in
+/-- The point of `d` is a translate of the point of `c` if and only if `d` is the gauge transform of
+`c` by the image `ν g` of a point `g` of `Spec H`. -/
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.exists_pointAct_homEquiv_symm_eq_iff
+    {S : CommAlgCat.{a} k} {c d : CrossedCocycle ((φ S).comp η)} :
+    letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+    (∃ g : WithConv (H →ₐ[k] S),
+      ((e.homEquiv (Y := S)).symm c).hom.pointAct g = ((e.homEquiv (Y := S)).symm d).hom) ↔
+        ∃ g : WithConv (H →ₐ[k] S), (ν.app S).hom g • c = d := by
+  let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+  refine (Equiv.inv _).exists_congr fun g ↦ e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq.trans ?_
+  rw [Equiv.inv_apply]
+  exact iff_of_eq (congrArg (fun n : N.obj S ↦ n • c = d) (map_inv (ν.app S).hom g).symm)
 
 /-- Let `c` be the universal crossed cocycle, whose point is the identity of `A`. The coaction is
 the point of `Spec A` with values in `A ⊗[k] H` of the crossed cocycle `(ν g)⁻¹ • c`, where `g` is

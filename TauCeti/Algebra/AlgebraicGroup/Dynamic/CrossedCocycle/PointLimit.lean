@@ -23,8 +23,6 @@ the opposite cocharacter `λ⁻¹`.
 
 ## Main results
 
-* `CategoryTheory.Functor.CorepresentableBy.exists_pointAct_homEquiv_symm_eq_iff`: translates of
-  points are gauge transforms of crossed cocycles.
 * `CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_oppositeCocharacter_iff`: limits of
   crossed cocycles are limits of points of the representing scheme, along the opposite cocharacter.
 
@@ -77,16 +75,6 @@ private theorem pointAct_homEquiv_symm_eq_iff {c d : CrossedCocycle ((pointsActi
   -- The component of the identity `𝟙 _` at `S` sends `g` to `g`, by definition.
   e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k S) (φ := fun R ↦ pointsAction ρ R)
     (ν := 𝟙 _)
-
-/-- **Translates of points and gauge transforms.** The point of `d` is a translate of the point of `c`
-if and only if `d` is a gauge transform of
-`c`. -/
-theorem exists_pointAct_homEquiv_symm_eq_iff
-    {c d : CrossedCocycle ((pointsAction ρ S).comp η)} :
-    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-    (∃ g : WithConv (H →ₐ[k] S), ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g =
-      ((e.homEquiv (Y := .of k S)).symm d).hom) ↔ ∃ g : WithConv (H →ₐ[k] S), g • c = d :=
-  (Equiv.inv _).exists_congr fun _ ↦ pointAct_homEquiv_symm_eq_iff e
 
 /-- **Limits of crossed cocycles and limits of points.** Let `Spec A` represent the crossed cocycles
 of `Γ` with values in `Spec H`. The crossed cocycle `d` is the limit of `c` along the cocharacter
