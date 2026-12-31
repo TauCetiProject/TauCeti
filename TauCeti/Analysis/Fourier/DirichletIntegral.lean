@@ -61,13 +61,6 @@ theorem norm_integral_Ioi_sin_mul_div_smul_le (hf : BoundedVariationOn f (Ici δ
       (mul_le_mul_of_nonneg_left (add_le_add_right
         (ENNReal.toReal_mono hf (eVariationOn.mono f hs)) _) (by positivity))
 
-private theorem integrable_sin_mul_div_smul (hi : Integrable f) (T : ℝ) :
-    Integrable fun v ↦ (sin (T * v) / v) • f v := by
-  refine hi.bdd_smul |T| (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with v hv
-  rw [Real.norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.mpr hv), ← abs_mul]
-  exact abs_sin_le_abs
-
 variable [CompleteSpace E]
 
 private theorem half_error (hf : BoundedVariationOn f univ) (hi : Integrable f)
@@ -87,7 +80,7 @@ private theorem half_error (hf : BoundedVariationOn f univ) (hi : Integrable f)
     (hf.tendsto_atTop_zero_of_integrable hi) hδ hT).trans
       (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hf
         (eVariationOn.mono f (subset_univ _))) (by positivity))
-  have hk := integrable_sin_mul_div_smul hi T
+  have hk := hi.sin_mul_div_smul T
   rw [← intervalIntegral.integral_interval_add_Ioi hk.integrableOn
     (hk.integrableOn (s := Ioi δ))]
   rw [show ∀ a b : E, a + b - (π / 2) • l =
@@ -121,7 +114,7 @@ theorem norm_dirichletKernel_integral_sub_mean_le (hf : BoundedVariationOn f uni
       4 * ((eVariationOn f (Ioc x (x + δ))).toReal +
         (eVariationOn f (Ico (x - δ) x)).toReal + (eVariationOn f univ).toReal / (T * δ)) := by
   have hk : Integrable fun v ↦ (sin (T * v) / v) • f (x - v) :=
-    integrable_sin_mul_div_smul (hi.comp_sub_left x) T
+    (hi.comp_sub_left x).sin_mul_div_smul T
   have hsub : Antitone (x - ·) := fun _ _ h ↦ sub_le_sub_left h x
   have hadd : Monotone (x + ·) := fun _ _ h ↦ add_le_add_right h x
   have hleft := translated_half_error hf (φ := (x - ·)) (s := Ico (x - δ) x)
