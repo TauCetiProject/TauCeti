@@ -159,6 +159,35 @@ head reduces from level two by the inverse pivotal isomorphism. -/
   erw [dualTensorFactors]
   rfl
 
+-- Transport the head map together with the singleton whose evaluation it determines.
+private theorem transportDualHead (f : α → C) (a : α) (L : ParityWord α) {X : C}
+    {i j : ZMod 2} (h : i = j) {N : ParityWord α}
+    {hj : L.dual ++ [(a, j)] = N}
+    (e : X ≅ iteratedDual (i.val : ℤ) (f a)) (d : X ≅ iteratedDual (j.val : ℤ) (f a))
+    (he : e ≪≫ eqToIso (by rw [h]) = d) :
+    (evalDualIso f L ⊗ᵢ (e ≪≫ (ρ_ _).symm)) ≪≫
+        (evalAppendIso f L.dual [(a, i)]).symm ≪≫ eqToIso (congrArg (eval f) (by rw [h, hj])) =
+      (evalDualIso f L ⊗ᵢ (d ≪≫ (ρ_ _).symm)) ≪≫
+        (evalAppendIso f L.dual [(a, j)]).symm ≪≫ eqToIso (congrArg (eval f) hj) := by
+  subst i
+  rw [eqToIso_refl, Iso.trans_refl] at he
+  rw [he]
+
+/-- An even head turns into an odd port without a pivotal correction. -/
+@[simp high] theorem evalDualIso_cons_zero (f : α → C) (a : α) (L : ParityWord α) :
+    evalDualIso f ((a, 0) :: L) =
+      rightDualTensorIso (f a) (eval f L) ≪≫
+        (evalDualIso f L ⊗ᵢ (ρ_ _).symm) ≪≫
+        (evalAppendIso f L.dual [(a, 1)]).symm ≪≫
+        eqToIso (congrArg (eval f) (by simp)) := by
+  have index : ((((0 : ZMod 2).val : ℤ) + 1 : ℤ) : ZMod 2) = 1 := by decide
+  rw [evalDualIso_cons]
+  congr 1
+  conv_rhs => rw [← Iso.refl_trans (ρ_ (f a)ᘁ).symm]
+  apply transportDualHead f a L index
+  · erw [eqToIso_refl, Iso.trans_refl, iteratedDualParityIso_one]
+  · simp
+
 /-- An odd head turns into an even port via the inverse pivotal isomorphism. -/
 @[simp high] theorem evalDualIso_cons_one (f : α → C) (a : α) (L : ParityWord α) :
     evalDualIso f ((a, 1) :: L) =
@@ -169,25 +198,11 @@ head reduces from level two by the inverse pivotal isomorphism. -/
   have level : ((1 : ZMod 2).val : ℤ) + 1 = 2 := by decide
   have residue : ((2 : ℤ) : ZMod 2) = 0 := by decide
   have index := (congrArg (Int.cast : ℤ → ZMod 2) level).trans residue
-  -- Transport the head map together with the singleton whose evaluation it determines.
-  have transport (i : ZMod 2) (hi : i = 0)
-      (e : ((f a)ᘁ : C)ᘁ ≅ iteratedDual (i.val : ℤ) (f a))
-      (he : e ≪≫ eqToIso (by subst i; simp) = (pivotalIsoApp (f a)).symm) :
-      (evalDualIso f L ⊗ᵢ (e ≪≫ (ρ_ _).symm)) ≪≫
-        (evalAppendIso f L.dual [(a, i)]).symm ≪≫
-        eqToIso (congrArg (eval f) (show L.dual ++ [(a, i)] = dual ((a, 1) :: L) by
-          simp [hi, show (1 : ZMod 2) + 1 = 0 by decide])) =
-      (evalDualIso f L ⊗ᵢ ((pivotalIsoApp (f a)).symm ≪≫ (ρ_ _).symm)) ≪≫
-        (evalAppendIso f L.dual [(a, 0)]).symm ≪≫
-        eqToIso (congrArg (eval f) (by simp [show (1 : ZMod 2) + 1 = 0 by decide])) := by
-    subst i
-    erw [eqToIso_refl, Iso.trans_refl] at he
-    rw [he]
-    rfl
   rw [evalDualIso_cons]
   congr 1
-  apply transport _ index
-  erw [eqToIso_refl, Iso.trans_refl, iteratedDualParityIso_two]
+  apply transportDualHead f a L index
+  · erw [eqToIso_refl, Iso.trans_refl, iteratedDualParityIso_two]
+  · simp [show (1 : ZMod 2) + 1 = 0 by decide]
 
 /-- Generator isomorphisms act on chosen duals by the right adjoint mate of the inverse. -/
 @[reassoc]
@@ -327,5 +342,24 @@ contribute the substitution comparison on the tail. -/
     whiskerLeft_eqToHom, eqToHom_refl, Category.id_comp]
   -- Both sides now differ only by writing parity evaluation as its ordered tensor.
   rfl
+
+/-- Removing the trailing unit after substituting one port leaves the inverse comparison
+for the dual power of its replacement. -/
+theorem evalSubstIso_singleton_hom_comp_rightUnitor_hom (k : β → C) (F : α → ParityWord β)
+    (a : α) (p : ZMod 2) :
+    (evalSubstIso k F [(a, p)]).hom ≫ (ρ_ (iteratedRightDual p.val (eval k (F a)))).hom =
+      eqToHom (congrArg (eval k) (by simp : subst F [(a, p)] = dualPow p (F a))) ≫
+        (evalDualPowIso k p (F a)).inv := by
+  simp only [evalSubstIso_def, Iso.trans_hom, eqToIso.hom, listTensorMapIso_cons,
+    listTensorMapIso_nil, tensorIso_hom, Iso.symm_hom, Iso.refl_hom, Category.assoc]
+  erw [tensorHom_id, rightUnitor_naturality]
+  erw [reassoc_of% listTensorFlatMapIso_singleton_hom_rightUnitor_hom, eqToHom_trans_assoc]
+
+/-- On one port the inverse dual-power comparison is followed by the inverse right unitor. -/
+theorem evalSubstIso_singleton_hom (k : β → C) (F : α → ParityWord β) (a : α) (p : ZMod 2) :
+    (evalSubstIso k F [(a, p)]).hom =
+      eqToHom (congrArg (eval k) (by simp : subst F [(a, p)] = dualPow p (F a))) ≫
+        (evalDualPowIso k p (F a)).inv ≫ (ρ_ _).inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv, evalSubstIso_singleton_hom_comp_rightUnitor_hom]
 
 end TauCeti.ParityWord
