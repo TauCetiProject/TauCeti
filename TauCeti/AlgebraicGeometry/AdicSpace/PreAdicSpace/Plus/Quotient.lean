@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ResidueField
 public import TauCeti.Topology.Sheaves.QuotientNat
 
 import TauCeti.RingTheory.Ideal.Span.Comap
-import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.ValuationSubringQuotient
 
 /-!
@@ -120,9 +119,7 @@ valuation subring of the completed residue field `K(x)`. -/
 noncomputable def plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X) :
     X.plusPresheaf.stalk x →+*
       (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring :=
-  (Valued.valuationSubringToCompletion.comp
-    ((WithVal.equiv (X.valuation x).valuation).valuationSubringComap
-      (X.valuation x).valuation.valuationSubring).symm.toRingHom).comp
+  (X.valuation x).valuation.valuationSubringToCompletion.comp
     ((X.plusStalkResidue x).comp (X.plusStalkEquiv x).toRingHom)
 
 /-- Evaluation of `plusStalkCompletedResidue` in the completed residue field `K(x)`. -/
@@ -136,14 +133,11 @@ theorem coe_plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X)
         (IsLocalRing.residue _ (X.plusStalkEquiv x a).val) :
           WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion) := by
   have h1 : X.plusStalkCompletedResidue x a =
-      Valued.valuationSubringToCompletion
-        (((WithVal.equiv (X.valuation x).valuation).valuationSubringComap
-          (X.valuation x).valuation.valuationSubring).symm
-          (X.plusStalkResidue x (X.plusStalkEquiv x a))) := rfl
-  -- `WithVal.equiv.symm` is `WithVal.toVal`, and `valuationSubringComap.symm` preserves underlying
-  -- elements; chain with `exact` to avoid implicit-transparency mismatch on the stalk carrier.
+      (X.valuation x).valuation.valuationSubringToCompletion
+        (X.plusStalkResidue x (X.plusStalkEquiv x a)) := rfl
+  -- Chain with `exact` to avoid implicit-transparency mismatch on the stalk carrier.
   exact (congrArg Subtype.val h1).trans
-    ((Valued.coe_valuationSubringToCompletion _).trans
+    (((X.valuation x).valuation.coe_valuationSubringToCompletion _).trans
       (congrArg (fun k ↦ ((WithVal.toVal (X.valuation x).valuation k :
         WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion))
         (X.coe_plusStalkResidue (X.plusStalkEquiv x a))))
@@ -163,7 +157,7 @@ theorem Hom.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap
   rw [coe_plusStalkCompletedResidue, Hom.coe_completedValuationSubringMap,
     coe_plusStalkCompletedResidue, f.completedResidueFieldMap_coe x hcont,
     WithVal.map_apply, WithVal.ofVal_toVal, f.residueFieldMap_residue x,
-    ← coe_plusStalkEquiv_stalkPushforward_plusPresheafMap f x a]
+    ← f.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap x a]
 
 /-- For a locally affinoid pre-adic space `X`, a point `x`, and a germ `ϖ ∈ (𝒪_X⁺)_x` whose image
 in `𝒪_{X,x}` is a unit, the completed residue map identifies `(𝒪_X⁺)_x ⧸ (ϖ)` with `K(x)⁺ ⧸ (ϖ)`. -/
@@ -174,26 +168,18 @@ noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{u})
       (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring ⧸
         Ideal.span {X.plusStalkCompletedResidue x ϖ} :=
   let v := (X.valuation x).valuation
-  let vSubW := (Valued.v : Valuation (WithVal v) _).valuationSubring
   let ϖ' := X.plusStalkEquiv x ϖ
-  let ϖW : vSubW := ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm
-    (X.plusStalkResidue x ϖ')
-  have hϖ_ne : (ϖW : WithVal v) ≠ 0 := by
-    dsimp only [ϖW]
-    rw [RingEquiv.valuationSubringComap_symm_apply_coe, WithVal.equiv_symm_apply,
-      X.coe_plusStalkResidue ϖ']
-    exact (WithVal.toVal_eq_zero v _).not.mpr
-      ((IsLocalRing.residue_ne_zero_iff_isUnit ϖ'.val).mpr hϖ)
+  have hϖ_ne : ((X.plusStalkResidue x ϖ') :
+      IsLocalRing.ResidueField (X.toRingPresheafedSpace.presheaf.stalk x)) ≠ 0 := by
+    rw [X.coe_plusStalkResidue ϖ']
+    exact (IsLocalRing.residue_ne_zero_iff_isUnit ϖ'.val).mpr hϖ
   let ePlus := Ideal.quotientEquiv (Ideal.span {ϖ}) (Ideal.span {ϖ'}) (X.plusStalkEquiv x) (by
     rw [Ideal.map_span, Set.image_singleton]; rfl)
   let eRes := (Ideal.quotEquivOfEq (by rw [pow_one] : Ideal.span {ϖ'} = Ideal.span {ϖ' ^ 1})).trans
     ((X.plusStalkQuotientEquiv x hX hϖ 1).trans
       (Ideal.quotEquivOfEq (by rw [pow_one] :
         Ideal.span {X.plusStalkResidue x ϖ' ^ 1} = Ideal.span {X.plusStalkResidue x ϖ'})))
-  let eWith := Ideal.quotientEquiv (Ideal.span {X.plusStalkResidue x ϖ'}) (Ideal.span {ϖW})
-    ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm (by
-      rw [Ideal.map_span, Set.image_singleton]; rfl)
-  ((ePlus.trans eRes).trans eWith).trans (Valued.valuationSubringQuotientCompletionEquiv hϖ_ne)
+  (ePlus.trans eRes).trans (v.valuationSubringQuotientCompletionEquiv hϖ_ne)
 
 /-- Evaluation of `plusStalkQuotientToCompletionEquiv` on quotient classes. -/
 @[simp]
@@ -202,12 +188,13 @@ theorem plusStalkQuotientToCompletionEquiv_mk (X : PreAdicSpace.{u})
     (hϖ : IsUnit (X.plusStalkEquiv x ϖ).val) (a : X.plusPresheaf.stalk x) :
     X.plusStalkQuotientToCompletionEquiv hX x ϖ hϖ (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (X.plusStalkCompletedResidue x a) := by
+  -- `rw`/`simp only` fails at `RingEquiv.trans_apply` because `x : ↑X.toTopCat` and the underlying
+  -- carrier of `X.toRingPresheafedSpace` agree only up to semireducible unfolding, so the goal
+  -- is not type-correct at implicit transparency.
   dsimp only [plusStalkQuotientToCompletionEquiv]
   refine (RingEquiv.trans_apply _ _ _).trans ?_
   refine (congrArg _ ((RingEquiv.trans_apply _ _ _).trans ?_)).trans
-    (Valued.valuationSubringQuotientCompletionEquiv_mk _ _)
-  refine (congrArg _ ((RingEquiv.trans_apply _ _ _).trans ?_)).trans
-    (Ideal.quotientEquiv_mk _ _ _ _ _)
+    (Valuation.valuationSubringQuotientCompletionEquiv_mk _ _ _)
   refine (congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ _)).trans ?_
   refine (RingEquiv.trans_apply _ _ _).trans ?_
   refine (congrArg _ (Ideal.quotEquivOfEq_mk _ _)).trans ?_
@@ -228,7 +215,7 @@ theorem Hom.plusStalkQuotientToCompletionEquiv_quotientMap {X Y : PreAdicSpace.{
     (q : Y.plusPresheaf.stalk (f.base x) ⧸ Ideal.span {ϖY}) :
     X.plusStalkQuotientToCompletionEquiv hX x ϖX
         (by
-          rw [← hϖeq, coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
+          rw [← hϖeq, f.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
           exact hϖY.map (f.stalkMap x).hom)
         (Ideal.quotientMap (Ideal.span {ϖX})
           ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
@@ -274,7 +261,7 @@ private theorem Hom.bijective_quotientMap_plusStalk {X Y : PreAdicSpace.{u}}
       (m : Y.plusPresheaf.stalk (f.base x)) = (m : X.plusPresheaf.stalk x) := map_natCast _ m
   let eKY := Y.plusStalkQuotientToCompletionEquiv hY (f.base x) (m : _) hmY
   let eKX := X.plusStalkQuotientToCompletionEquiv hX x (m : _) (by
-    rw [← hmeq, coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
+    rw [← hmeq, f.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
     exact hmY.map (f.stalkMap x).hom)
   let eK := Ideal.quotientEquiv
     (Ideal.span {Y.plusStalkCompletedResidue (f.base x) (m : _)})

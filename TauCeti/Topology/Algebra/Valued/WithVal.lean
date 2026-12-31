@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.RingTheory.Valuation.RingEquiv
 public import TauCeti.Topology.Algebra.UniformRing
 
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
+
 /-!
 # Valued rings and their completions
 
@@ -65,6 +67,8 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.isUniformInducing_withValMap_of_isTopologicallyNilpotent`: a map of valued division
   rings with compatible valuations is uniformly inducing if some nonzero element maps to a
   topologically nilpotent element.
+* `Valuation.isTopologicallyNilpotent_of_withValMap`: a map of valued division rings with compatible
+  valuations reflects topological nilpotence.
 * `Valuation.IsEquiv.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with
   compatible valuations induces a map of completions compatible with the extended valuations.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
@@ -237,6 +241,21 @@ theorem isUniformInducing_withValMap_of_isTopologicallyNilpotent
   obtain ⟨k, hk⟩ := hnil.exists_pow_mem_of_mem_nhds hmem
   rw [Set.mem_ofPred_eq, WithVal.ofVal_pow, WithVal.ofVal_toVal, ← map_pow] at hk
   exact ⟨ϖ ^ k, pow_ne_zero k hϖ, hk.le⟩
+
+/-- A map of valued division rings with compatible valuations reflects topological nilpotence: if
+`WithVal.map v w ι a` is topologically nilpotent in `WithVal w`, then `a` is topologically
+nilpotent in `WithVal v`. -/
+theorem isTopologicallyNilpotent_of_withValMap
+    {K L Γ₀ Λ₀ : Type*} [DivisionRing K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L) (h : (w.comap ι).IsEquiv v)
+    {a : WithVal v} (ha : IsTopologicallyNilpotent (WithVal.map v w ι a)) :
+    IsTopologicallyNilpotent a := by
+  rcases eq_or_ne a.ofVal 0 with ha0 | ha0
+  · rw [(WithVal.ofVal_eq_zero v a).mp ha0]
+    exact IsTopologicallyNilpotent.zero
+  · exact (isUniformInducing_withValMap_of_isTopologicallyNilpotent v w ι h ha0
+      ha).isInducing.isTopologicallyNilpotent_map_iff.mp ha
 
 end Valuation
 

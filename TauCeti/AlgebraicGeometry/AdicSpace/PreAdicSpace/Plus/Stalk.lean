@@ -50,7 +50,7 @@ modulo `ϖⁿ` depend only on the valued residue field `(k(x), k(x)⁺)`.
 * `TauCeti.PreAdicSpace.stalkFunctor_map_plusPresheafι_injective`: the stalk of `𝒪_X⁺` at `x`
   injects into `𝒪_{X,x}`, with image `plusStalk X x`.
 * `TauCeti.PreAdicSpace.coe_plusStalkEquiv` and
-  `TauCeti.PreAdicSpace.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap`: compatibility of
+  `TauCeti.PreAdicSpace.Hom.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap`: compatibility of
   `plusStalkEquiv` with the inclusion into `𝒪_{X,x}` and with morphisms.
 * `TauCeti.PreAdicSpace.mem_plusStalk_iff`: the elements of `𝒪⁺_{X,x}` are the germs of integral
   sections.
@@ -164,7 +164,7 @@ theorem Hom.plusStalk_le_comap_stalkMap {Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x 
 
 /-- Under `plusStalkEquiv`, the stalk map of `f.plusPresheafMap` is the restriction of the stalk
 map of `f` to `plusStalk`. -/
-theorem coe_plusStalkEquiv_stalkPushforward_plusPresheafMap
+theorem Hom.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap
     {Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X) (a : Y.plusPresheaf.stalk (f.base x)) :
     (X.plusStalkEquiv x
         (((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫

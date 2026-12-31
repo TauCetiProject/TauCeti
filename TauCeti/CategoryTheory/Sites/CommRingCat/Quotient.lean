@@ -45,6 +45,7 @@ number (`TopCat.Presheaf.quotientNatSheaf`).
 * `TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_comp_quotientPresheafLift` and
   `TauCeti.CategoryTheory.Presheaf.quotientPresheaf_hom_ext`: factorization and uniqueness for
   `quotientPresheaf`.
+* `TauCeti.CategoryTheory.Presheaf.le_ker_toQuotientSheaf_app`: the sheaf projection kills `I U`.
 * `TauCeti.CategoryTheory.Presheaf.toQuotientSheaf_comp_quotientSheafLift_hom` and
   `TauCeti.CategoryTheory.Presheaf.quotientSheaf_hom_ext`: factorization and uniqueness for
   `quotientSheaf`.
@@ -164,6 +165,15 @@ theorem toQuotientSheaf_def :
     toQuotientSheaf F I hI J =
       toQuotientPresheaf F I hI ≫ CategoryTheory.toSheafify J (quotientPresheaf F I hI) :=
   (rfl)
+
+/-- The projection `toQuotientSheaf` kills the section ideals `I U`. -/
+theorem le_ker_toQuotientSheaf_app (U : Cᵒᵖ) :
+    I U ≤ RingHom.ker ((toQuotientSheaf F I hI J).app U).hom := by
+  intro s hs
+  have h0 : (toQuotientPresheaf F I hI).app U s = 0 := by
+    rw [toQuotientPresheaf_app_apply]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hs
+  rw [RingHom.mem_ker, toQuotientSheaf_def, NatTrans.comp_app, CommRingCat.comp_apply, h0, map_zero]
 
 /-- Universal property of `quotientSheaf`: a morphism `ψ : F ⟶ S.obj` into a sheaf killing `I U` on
 every object `U` factors through `toQuotientSheaf F I hI J`. -/

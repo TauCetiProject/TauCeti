@@ -113,9 +113,8 @@ theorem Hom.completedResidueFieldMap_coe {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) 
 
 private theorem withValMap_residueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
     WithVal.map (X.valuation ((𝟙 X : X ⟶ X).base x)).valuation
-      (X.valuation x).valuation ((𝟙 X : X ⟶ X).residueFieldMap x) = RingHom.id _ := by
-  ext a
-  exact (congrArg (fun φ ↦ WithVal.map _ _ φ a) (PreAdicSpace.residueFieldMap_id X x)).trans rfl
+      (X.valuation x).valuation ((𝟙 X : X ⟶ X).residueFieldMap x) = RingHom.id _ :=
+  (congrArg (WithVal.map _ _) (PreAdicSpace.residueFieldMap_id X x)).trans (WithVal.map_id _)
 
 private theorem withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
     (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
@@ -126,7 +125,11 @@ private theorem withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
         (WithVal.map (Z.valuation (g.base (f.base x))).valuation
           (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x))) := by
   ext a
-  exact (congrArg (fun φ ↦ WithVal.map _ _ φ a) (PreAdicSpace.residueFieldMap_comp f g x)).trans rfl
+  refine (congrArg (fun φ ↦ WithVal.map _ _ φ a)
+    (PreAdicSpace.residueFieldMap_comp f g x)).trans ?_
+  -- `WithVal.ofVal_toVal` is `rfl`, so the intermediate `toVal`/`ofVal` round-trip vanishes.
+  exact congrArg (fun k ↦ WithVal.toVal (X.valuation x).valuation (f.residueFieldMap x k))
+    (WithVal.ofVal_toVal (Y.valuation (f.base x)).valuation _).symm
 
 /-- The uncompleted residue-field map of the identity morphism is continuous for the valuation
 topologies. -/
@@ -149,16 +152,21 @@ theorem Hom.continuous_withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}
   rw [withValMap_residueFieldMap_comp]
   exact hf.comp hg
 
+private theorem mapRingHom_congr {A B : Type*} [Ring A] [Ring B]
+    [UniformSpace A] [UniformSpace B] [IsUniformAddGroup A] [IsUniformAddGroup B]
+    [IsTopologicalRing A] [IsTopologicalRing B]
+    {φ ψ : A →+* B} (h : φ = ψ) (hφ : Continuous φ) (hψ : Continuous ψ) :
+    UniformSpace.Completion.mapRingHom φ hφ = UniformSpace.Completion.mapRingHom ψ hψ := by
+  subst h
+  rfl
+
 /-- The completed residue-field map of the identity morphism is the identity. -/
 @[simp]
 theorem Hom.completedResidueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
     (𝟙 X : X ⟶ X).completedResidueFieldMap x (Hom.continuous_withValMap_residueFieldMap_id X x) =
-      RingHom.id _ := by
-  have heq := withValMap_residueFieldMap_id X x
-  rw [Hom.completedResidueFieldMap_def]
-  exact (by congr 1 : UniformSpace.Completion.mapRingHom _ _ =
-    UniformSpace.Completion.mapRingHom (RingHom.id _) continuous_id).trans
-      UniformSpace.Completion.mapRingHom_id
+      RingHom.id _ :=
+  (mapRingHom_congr (withValMap_residueFieldMap_id X x) _ continuous_id).trans
+    UniformSpace.Completion.mapRingHom_id
 
 /-- The completed residue-field map of a composite is the composite of the completed residue-field
 maps. -/
@@ -170,11 +178,9 @@ theorem Hom.completedResidueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
       (Y.valuation (f.base x)).valuation (g.residueFieldMap (f.base x)))) :
     (f ≫ g).completedResidueFieldMap x
       (Hom.continuous_withValMap_residueFieldMap_comp f g x hf hg) =
-      (f.completedResidueFieldMap x hf).comp (g.completedResidueFieldMap (f.base x) hg) := by
-  have heq := withValMap_residueFieldMap_comp f g x
-  rw [Hom.completedResidueFieldMap_def, Hom.completedResidueFieldMap_def,
-    Hom.completedResidueFieldMap_def, UniformSpace.Completion.mapRingHom_comp hf hg]
-  congr 1
+      (f.completedResidueFieldMap x hf).comp (g.completedResidueFieldMap (f.base x) hg) :=
+  (mapRingHom_congr (withValMap_residueFieldMap_comp f g x) _ (hf.comp hg)).trans
+    (UniformSpace.Completion.mapRingHom_comp hf hg).symm
 
 /-- `completedResidueFieldMap` is compatible with the completed valuations. -/
 theorem Hom.isEquiv_comap_completedResidueFieldMap {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X)
@@ -255,19 +261,6 @@ theorem Hom.completedValuationSubringMap_bijective_of_surjective {X Y : PreAdicS
 
 /-! ### Topological nilpotence and continuity of residue-field maps -/
 
-/-- Morphisms of pre-adic spaces reflect topological nilpotence in the valued residue fields. -/
-private theorem isTopologicallyNilpotent_of_residueFieldMap
-    {U X : PreAdicSpace.{u}} (g : U ⟶ X) (z : U)
-    {k : IsLocalRing.ResidueField (X.toRingPresheafedSpace.presheaf.stalk (g.base z))}
-    (hk : IsTopologicallyNilpotent (WithVal.toVal (U.valuation z).valuation
-      (g.residueFieldMap z k))) :
-    IsTopologicallyNilpotent (WithVal.toVal (X.valuation (g.base z)).valuation k) := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact (WithVal.toVal_zero (X.valuation (g.base z)).valuation).symm ▸
-      IsTopologicallyNilpotent.zero
-  · exact (Valuation.isUniformInducing_withValMap_of_isTopologicallyNilpotent _ _ _
-      (g.isEquiv_comap_residueFieldMap z) hk0 hk).isInducing.isTopologicallyNilpotent_map_iff.mp hk
-
 /-- In an affinoid pre-adic space `Spa(A, A⁺)`, a topologically nilpotent element of `A` maps to a
 topologically nilpotent element of the valued residue field at every point. -/
 private theorem isTopologicallyNilpotent_presentationLimit_residue
@@ -325,7 +318,20 @@ private theorem isTopologicallyNilpotent_residue_germ_of_chart
       ValuationSpectrum.presentationLimitGlobalGerm_presentationLimitSectionPullback
         P S.plus hAplus hP g hf a z]
     rfl
-  exact isTopologicallyNilpotent_of_residueFieldMap g z (hgz.symm ▸ hnilZ)
+  have hgz' : WithVal.map (X.valuation (g.base z)).valuation
+      ((ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP).valuation z).valuation
+      (g.residueFieldMap z)
+      (WithVal.toVal (X.valuation (g.base z)).valuation
+        (IsLocalRing.residue _
+          (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hf ⟨z, rfl⟩) a))) =
+      WithVal.toVal
+        ((ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP).valuation z).valuation
+        (IsLocalRing.residue _ (ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b)) := by
+    rw [WithVal.map_apply, WithVal.ofVal_toVal, hgz]
+    -- The two stalk carriers agree definitionally.
+    rfl
+  exact Valuation.isTopologicallyNilpotent_of_withValMap _ _ _
+    (g.isEquiv_comap_residueFieldMap z) (hgz'.symm ▸ hnilZ)
 
 /-- A topologically nilpotent section over an open neighborhood `U` of `x` in a locally affinoid
 pre-adic space has topologically nilpotent image in the valued residue field at `x`. -/

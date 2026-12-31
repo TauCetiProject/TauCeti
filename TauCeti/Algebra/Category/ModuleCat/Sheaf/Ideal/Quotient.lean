@@ -153,14 +153,10 @@ instance : Epi N.toQuotient :=
 /-! ### Functoriality in the ideal sheaf -/
 
 /-- The projection onto the quotient sheaf kills `N`. -/
-theorem le_idealKernel_toQuotient : N ≤ Sheaf.idealKernel N.toQuotient := by
-  refine (Sheaf.le_idealKernel_iff _ _).mpr fun U s hs ↦ ?_
-  have key (t : R.obj.obj U) (ht : t ∈ N.sections U) : N.toQuotient.hom.app U t = 0 := by
-    have h0 : N.toQuotientPresheaf.app U t = 0 := by
-      rw [toQuotientPresheaf_app_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ht
-    rw [toQuotient_hom_app_apply, h0, map_zero]
-  exact key s (mem_sections.mpr hs)
+theorem le_idealKernel_toQuotient : N ≤ Sheaf.idealKernel N.toQuotient :=
+  (Sheaf.le_idealKernel_iff _ _).mpr fun U _ hs ↦
+    TauCeti.CategoryTheory.Presheaf.le_ker_toQuotientSheaf_app R.obj (fun U ↦ N.sections U)
+      (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J U (mem_sections.mpr hs)
 
 variable {N} {N' N'' : (SheafOfModules.unit (ringCatSheaf R)).Submodule}
 
