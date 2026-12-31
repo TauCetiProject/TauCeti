@@ -49,7 +49,7 @@ Bichteler–Dellacherie theorem.
 * `MeasureTheory.norm_stoppedProcessBefore_le`: for a path with left limits, a bound of `X` at time
   `⊥` and strictly before `τ` is a bound of `X^{τ-}`.
 * `MeasureTheory.norm_stopIndicator_le_add_norm_jump`: hence a bound `c` of `X` strictly before `τ`
-  gives the bound `c + ‖X_τ - X_{τ-}‖` of `1_{τ > ⊥} X^τ`.
+  gives the bound `c + ‖X_τ - X_{τ-}‖` of `1_{τ > ⊥} X^τ`, where the jump is zero if `τ = ⊤`.
 * `MeasureTheory.StronglyAdapted.stoppedProcessBefore`: `X^{τ-}` is strongly adapted if `X` is
   strongly adapted with left limits and `τ` is a stopping time.
 
@@ -338,16 +338,20 @@ theorem norm_stoppedProcessBefore_le (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝
     (isClosed_le continuous_norm continuous_const) hX h0 h t
 
 /-- For a path of `X` with left limits, if the norm of `X` is at most `c ≥ 0` strictly before `τ`,
-then `1_{τ > ⊥} X^τ` is bounded in norm by `c` plus the norm of the jump of `X` at `τ`. -/
+then `1_{τ > ⊥} X^τ` is bounded in norm by `c` plus the norm of the jump of `X` at `τ`. This jump is
+zero where `τ = ⊤`: it is evaluated at `(τ ω).untopD ⊥`, and there is no jump at the time `⊥`. -/
 theorem norm_stopIndicator_le_add_norm_jump {E : Type*} [SeminormedAddCommGroup E] {X : ι → Ω → E}
     (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (hc : 0 ≤ c)
     (h : ∀ s : ι, s < τ ω → ‖X s ω‖ ≤ c) (t : ι) :
-    ‖stopIndicator τ X t ω‖ ≤ c + ‖stoppedValue X τ ω - stoppedValue (leftLimProcess X) τ ω‖ := by
+    ‖stopIndicator τ X t ω‖ ≤
+      c + ‖X ((τ ω).untopD ⊥) ω - leftLimProcess X ((τ ω).untopD ⊥) ω‖ := by
   rcases eq_bot_or_bot_lt (τ ω) with h0 | h0
   · simpa [stopIndicator_apply_of_eq_bot h0] using add_nonneg hc (norm_nonneg _)
-  · rw [stopIndicator_eq_indicator, indicator_of_mem h0, ← stoppedProcessBefore_add_singleJump]
-    exact norm_add_le_of_le (norm_stoppedProcessBefore_le hX (h ⊥ h0) h t)
-      (norm_singleJump_le _ _ t ω)
+  rw [stopIndicator_eq_indicator, indicator_of_mem h0, ← stoppedProcessBefore_add_singleJump]
+  refine norm_add_le_of_le (norm_stoppedProcessBefore_le hX (h ⊥ h0) h t) ?_
+  cases hτ : τ ω with
+  | top => simp [hτ]
+  | coe r => exact (norm_singleJump_le _ _ t ω).trans_eq (by simp [stoppedValue, hτ])
 
 end Bound
 
