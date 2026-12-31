@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.Convex.Hull
+public import TauCeti.Geometry.Convex.Polytope.Defs
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
@@ -35,6 +36,7 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
   finitely many lattice points.
 * `Submodule.IsLatticePolytope.image`: an affine map that sends `L` into a lattice `M` sends
   lattice polytopes for `L` to lattice polytopes for `M`.
+* `Submodule.IsLatticePolytope.isConvexPolytope`: a real lattice polytope is a convex polytope.
 * `Submodule.IsLatticePolytope.natCast_smul`: the dilates of a lattice polytope by natural numbers
   are lattice polytopes.
 * `Submodule.IsLatticePolytope.isFullLattice_comap_vectorSpan`: for `[L.IsLattice 𝕜]`, the vectors
@@ -224,3 +226,10 @@ theorem Submodule.IsLatticePolytope.finite_inter [Field 𝕜] [LinearOrder 𝕜]
     (hP : L.IsLatticePolytope 𝕜 P) : (P ∩ L).Finite := by
   obtain ⟨S, -, rfl⟩ := hP
   exact S.finite_toSet.finite_convexHull_inter 𝕜 L
+
+/-- A lattice polytope is a convex polytope. -/
+theorem Submodule.IsLatticePolytope.isConvexPolytope {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {L : Submodule ℤ E} {P : Set E} (hP : L.IsLatticePolytope ℝ P) :
+    P.IsConvexPolytope := by
+  obtain ⟨S, -, rfl⟩ := Submodule.isLatticePolytope_iff.mp hP
+  exact S.finite_toSet.isConvexPolytope_convexHull
