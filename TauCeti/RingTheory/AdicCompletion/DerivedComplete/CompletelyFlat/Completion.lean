@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
 import Mathlib.RingTheory.AdicCompletion.Completeness
@@ -56,26 +55,15 @@ namespace TauCeti.DerivedDeRham
 variable {A : Type u} [CommRing A] {I : Ideal A} {r : A} {k : ℕ}
   [Module.Finite A I] [Module.Projective A I] {M : ModuleCat.{u} A}
 
-/-- **The derived completion of a completely flat module is its classical completion.** Here `I` is
-a finitely generated projective ideal of `A`, `r ^ k` kills the `r`-power torsion of `A ⧸ I`, and
-`M` is an `(r, I)`-completely flat module. -/
-theorem IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion
-    [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-    (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
-    (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) (hK : (Ideal.span {r} ⊔ I).FG) :
-    Nonempty ((derivedCompletion (Ideal.span {r} ⊔ I) hK).obj ((singleFunctor _ 0).obj M) ≅
-      (singleFunctor _ 0).obj (.of A (AdicCompletion (Ideal.span {r} ⊔ I) M))) := by
-  let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
-  set K := Ideal.span {r} ⊔ I
-  let L := (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M)
-  have hL : IsCompletelyFlat K L :=
-    (isCompletelyFlat_derivedCompletion_iff hK).2 ((ModuleCat.isCompletelyFlat_single_iff M).2 h)
-  have hLc : derivedComplete K L := derivedComplete_derivedCompletion_obj K hK _
-  let N : ModuleCat.{u} A := (homologyFunctor (ModuleCat.{u} A) 0).obj L
-  have hN : IsAdicComplete K N := (hL.isCompletelyFlatModule_homology hLc hk).isAdicComplete
-    (derivedComplete_iff_isDerivedComplete_homology.1 hLc 0) hk
-  have ⟨e⟩ : Nonempty (L ≅ (singleFunctor _ 0).obj N) :=
-    hL.nonempty_iso_singleFunctor_homology hLc hk
+/-- If the derived `K`-completion of a module `M` is a classically `K`-complete module `N` in degree
+zero, then it is the classical completion of `M` in degree zero: `M → N` and
+`M → AdicCompletion K M` are both universal among maps from `M` to classically complete modules. -/
+private theorem nonempty_derivedCompletion_iso_adicCompletion_of_iso
+    [HasDerivedCategory.{w} (ModuleCat.{u} A)] {K : Ideal A} (hK : K.FG) {N : ModuleCat.{u} A}
+    [IsAdicComplete K N]
+    (e : (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅ (singleFunctor _ 0).obj N) :
+    Nonempty ((derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅
+      (singleFunctor _ 0).obj (.of A (AdicCompletion K M))) := by
   let F := singleFunctor (ModuleCat.{u} A) 0
   let u : M ⟶ N := F.preimage ((derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom)
   have hu : F.map u = (derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom := F.map_preimage _
@@ -108,6 +96,28 @@ theorem IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion
     change w.hom ∘ₗ v ∘ₗ AdicCompletion.of K M = LinearMap.id ∘ₗ AdicCompletion.of K M
     exact (congrArg (w.hom ∘ₗ ·) hv).trans hw'
   exact ⟨e ≪≫ F.mapIso ⟨w, ModuleCat.ofHom v, hvw, hwv⟩⟩
+
+/-- **The derived completion of a completely flat module is its classical completion.** Here `I` is
+a finitely generated projective ideal of `A`, `r ^ k` kills the `r`-power torsion of `A ⧸ I`, and
+`M` is an `(r, I)`-completely flat module. -/
+theorem IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion
+    [HasDerivedCategory.{w} (ModuleCat.{u} A)]
+    (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
+    (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) (hK : (Ideal.span {r} ⊔ I).FG) :
+    Nonempty ((derivedCompletion (Ideal.span {r} ⊔ I) hK).obj ((singleFunctor _ 0).obj M) ≅
+      (singleFunctor _ 0).obj (.of A (AdicCompletion (Ideal.span {r} ⊔ I) M))) := by
+  let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
+  set K := Ideal.span {r} ⊔ I
+  let L := (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M)
+  have hL : IsCompletelyFlat K L :=
+    (isCompletelyFlat_derivedCompletion_iff hK).2 ((ModuleCat.isCompletelyFlat_single_iff M).2 h)
+  have hLc : derivedComplete K L := derivedComplete_derivedCompletion_obj K hK _
+  let N : ModuleCat.{u} A := (homologyFunctor (ModuleCat.{u} A) 0).obj L
+  have hN : IsAdicComplete K N := (hL.isCompletelyFlatModule_homology hLc hk).isAdicComplete
+    (derivedComplete_iff_isDerivedComplete_homology.1 hLc 0) hk
+  have ⟨e⟩ : Nonempty (L ≅ (singleFunctor _ 0).obj N) :=
+    hL.nonempty_iso_singleFunctor_homology hLc hk
+  exact nonempty_derivedCompletion_iso_adicCompletion_of_iso hK e
 
 /-- The classical `(r, I)`-adic completion of an `(r, I)`-completely flat module is
 `(r, I)`-completely flat. Here `I` is finitely generated projective and `r ^ k` kills the `r`-power

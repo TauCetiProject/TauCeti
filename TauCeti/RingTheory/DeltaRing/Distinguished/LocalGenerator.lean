@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.IndZariski
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.DeltaRing.Localization
 import TauCeti.RingTheory.DeltaRing.Pi
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Pi
 import TauCeti.RingTheory.Localization.Jacobson.FaithfullyFlat
 
@@ -119,11 +120,11 @@ theorem exists_indZariski_isDistinguished (hpJ : (p : A) ∈ Ring.jacobson A)
     .pi_of_isLocalization (fun s ↦ (M s).addIdeal J) B, hflat,
     Pi.mem_ringJacobson_iff.mpr hpB, Pi.mem_ringJacobson_iff.mpr hdB, ?_,
     isDistinguished_iff.mpr (Pi.isUnit_iff.mpr fun s ↦ isDistinguished_iff.mp (hdist s))⟩
+  have hev (s : t) : (Pi.evalRingHom B s).comp (algebraMap A (∀ s, B s)) = algebraMap A (B s) :=
+    RingHom.ext fun a ↦ by rw [RingHom.comp_apply, Pi.evalRingHom_apply, Pi.algebraMap_apply]
   -- An ideal of a finite product is the product of its extensions to the factors.
-  have hpi (K : Ideal (∀ s, B s)) : Ideal.pi (fun s ↦ K.map (Pi.evalRingHom B s)) = K :=
-    Ideal.piOrderIso.symm_apply_apply K
-  rw [← hpi (I.map _), ← Ideal.pi_span]
-  exact congrArg Ideal.pi (funext fun s ↦ (Ideal.map_map _ _).trans (hd s))
+  exact (Ideal.map_eq_pi_of_map_evalRingHom I _ (fun s ↦ Ideal.span {d s}) fun s ↦ by
+    rw [hev, hd]).trans Ideal.pi_span
 
 /-- **Bhatt and Scholze, Lemma 3.1.** Let `I` be an ideal of a `δ`-ring `A` which is principal near
 each maximal ideal, with `p` and `I` in the Jacobson radical. The following are equivalent:

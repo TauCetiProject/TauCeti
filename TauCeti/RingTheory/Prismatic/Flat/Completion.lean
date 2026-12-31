@@ -85,9 +85,10 @@ include hf in
 private theorem isDeltaMap_algebraMap_adicCompletion_map :
     letI := adicCompletion (P.natCast_mem_map_span_natCast_sup B)
     IsDeltaMap p (algebraMap A
-      (AdicCompletion ((Ideal.span {(p : A)} ⊔ P.ideal).map (algebraMap A B)) B)) :=
-  letI := adicCompletion (P.natCast_mem_map_span_natCast_sup B)
-  (isDeltaMap_algebraMap_adicCompletion (P.natCast_mem_map_span_natCast_sup B)).comp hf
+      (AdicCompletion ((Ideal.span {(p : A)} ⊔ P.ideal).map (algebraMap A B)) B)) := by
+  let := adicCompletion (P.natCast_mem_map_span_natCast_sup B)
+  rw [IsScalarTower.algebraMap_eq A B (AdicCompletion _ B)]
+  exact (isDeltaMap_algebraMap_adicCompletion (P.natCast_mem_map_span_natCast_sup B)).comp hf
 
 include hf in
 /-- **Completions of completely flat `δ`-algebras are flat prisms.** Let `B` be a `δ`-algebra over a

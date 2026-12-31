@@ -12,6 +12,7 @@ import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.Localization
+import TauCeti.RingTheory.Etale.LocalIso
 
 /-!
 # Ind-Zariski algebras
@@ -24,7 +25,6 @@ ind-Zariski algebra is ind-étale, hence flat.
 
 ## Main definitions and results
 
-* `Algebra.IsLocalIso.etale`: a local isomorphism of commutative rings is étale.
 * `TauCeti.Algebra.IndZariski R S`: the `R`-algebra `S` is a small filtered colimit of local
   isomorphisms.
 * `TauCeti.Algebra.IndZariski.of_isColimit`, `TauCeti.Algebra.IndZariski.of_isLocalIso`,
@@ -54,18 +54,6 @@ open CategoryTheory Limits
 open scoped TensorProduct
 
 universe u
-
-/-- A local isomorphism of commutative rings is étale: étaleness is local on the target and
-principal localizations are étale. -/
-theorem Algebra.IsLocalIso.etale (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
-    [Algebra.IsLocalIso R S] : Algebra.Etale R S := by
-  rw [← RingHom.etale_algebraMap]
-  refine RingHom.Etale.ofLocalizationSpanTarget _ _
-    (Algebra.IsLocalIso.span_isStandardOpenImmersion_eq_top R S) fun ⟨g, hg⟩ ↦ ?_
-  rw [← IsScalarTower.algebraMap_eq]
-  refine RingHom.etale_algebraMap.mpr ?_
-  obtain ⟨r, _⟩ := (Algebra.isStandardOpenImmersion_iff _ _).mp hg
-  exact Algebra.Etale.of_isLocalizationAway r
 
 namespace TauCeti.Algebra
 

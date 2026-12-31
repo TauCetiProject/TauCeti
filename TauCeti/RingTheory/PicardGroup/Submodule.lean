@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Dual
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -28,7 +29,7 @@ are invertible (`Ideal.invertible_mul`, `Ideal.invertible_pow`).
 
 public section
 
-open scoped TensorProduct
+open scoped Pointwise TensorProduct
 
 namespace Submodule
 
@@ -87,17 +88,14 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
 
 /-- An invertible ideal is principal near each prime: it becomes principal in `A[1/s]` for some `s`
 outside the prime. -/
-theorem exists_isPrincipal_map_localizationAway {A : Type*} [CommRing A] (I : Ideal A)
+theorem exists_isPrincipal_map_localizationAway {A : Type*} [CommSemiring A] (I : Ideal A)
     [Module.Invertible A I] (m : Ideal A) [m.IsPrime] :
     ∃ s ∉ m, (I.map (algebraMap A (Localization.Away s))).IsPrincipal := by
   obtain ⟨e, he, s, hs, h⟩ := I.exists_mul_mem_span_singleton m
-  refine ⟨s, hs, algebraMap A _ e, le_antisymm ?_ ?_⟩
-  · refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
-    have hx' := Ideal.mem_map_of_mem (algebraMap A (Localization.Away s)) (h x hx)
-    rw [Ideal.map_span, Set.image_singleton, map_mul] at hx'
-    exact (Ideal.unit_mul_mem_iff_mem (Ideal.span {_})
-      (IsLocalization.Away.algebraMap_isUnit s)).mp hx'
-  · exact (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem _ he)
+  refine ⟨s, hs, algebraMap A _ e,
+    Ideal.map_algebraMap_away_eq_span_singleton (r := s) he fun x hx ↦ ?_⟩
+  obtain ⟨a, ha, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+  exact h a ha
 
 /-- An invertible ideal cancels from colon ideals: `(I J : I) = J`. Writing
 `1 = ∑ fᵢ(aᵢ)` with `aᵢ ∈ I` and `fᵢ : I → B`, an element `y` with `y I ⊆ I J` is

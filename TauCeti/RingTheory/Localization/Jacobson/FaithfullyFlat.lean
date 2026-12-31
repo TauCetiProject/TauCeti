@@ -15,14 +15,12 @@ import TauCeti.RingTheory.Flat.Pi
 # Faithfully flat covers by localizations along a closed subset
 
 Let `J` be an ideal contained in the Jacobson radical of `R`. Localizing at `S.addIdeal J`, which
-inverts the submonoid `S` and keeps the extension of `J` in the Jacobson radical, loses only
-the maximal ideals that meet `S`. A finite family of such localizations is therefore jointly
+inverts the submonoid `S` and keeps the extension of `J` in the Jacobson radical, loses no maximal
+ideals other than those that meet `S`. A finite family of such localizations is therefore jointly
 faithfully flat as soon as every maximal ideal of `R` is disjoint from one of the submonoids.
 
 ## Main results
 
-* `Submonoid.disjoint_addIdeal_iff`: an ideal containing `J` is disjoint from `S.addIdeal J` if and
-  only if it is disjoint from `S`.
 * `Submonoid.faithfullyFlat_pi_of_addIdeal`: the faithful flatness criterion.
 -/
 
@@ -31,14 +29,6 @@ public section
 namespace Submonoid
 
 variable {R : Type*} [CommRing R]
-
-/-- An ideal `m` containing `J` is disjoint from the denominators `S.addIdeal J` if and only if it
-is disjoint from `S`. -/
-theorem disjoint_addIdeal_iff (S : Submonoid R) {J m : Ideal R} (hJ : J ≤ m) :
-    Disjoint (S.addIdeal J : Set R) (m : Set R) ↔ Disjoint (S : Set R) (m : Set R) := by
-  refine ⟨fun h ↦ h.mono_left (S.le_addIdeal J), fun h ↦ Set.disjoint_left.mpr fun x hx hxm ↦ ?_⟩
-  obtain ⟨s, hs, hxs⟩ := mem_addIdeal.mp hx
-  exact Set.disjoint_left.mp h hs (by simpa using m.sub_mem hxm (hJ hxs))
 
 /-- **Faithfully flat covers by localizations along `V(J)`.** Let `J` lie in the Jacobson radical
 of `R`, let `S i` be finitely many submonoids such that every maximal ideal is disjoint from some
