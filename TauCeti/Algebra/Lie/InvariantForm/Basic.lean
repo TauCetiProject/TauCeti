@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -102,8 +103,10 @@ of their eigenvalues is a regular element.
 * `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: if `L` is Noetherian and Artinian as a
   module, an invariant form which identifies `L` with its dual identifies every Cartan subalgebra
   with its dual.
-* `LinearMap.BilinForm.lieInvariant.orthogonal_flip_ker_ad`: over a field, if `y ↦ κ (·) y` is
-  bijective onto the dual, the orthogonal complement of the centralizer of `x` is `⁅x, L⁆`;
+* `LinearMap.BilinForm.lieInvariant.orthogonal_flip_ker_ad_pow` and
+  `LinearMap.BilinForm.lieInvariant.orthogonal_flip_ker_ad`: over a field, if `y ↦ κ (·) y` is
+  bijective onto the dual, the orthogonal complement of the kernel of `(ad x) ^ n` is its range, and
+  in particular that of the centralizer of `x` is `⁅x, L⁆`;
   `LinearMap.BilinForm.lieInvariant.mem_baseChange_range_ad_iff` is the same criterion after
   extension of scalars, for a family which spans the centralizer.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
@@ -369,18 +372,29 @@ theorem bijective_compl₁₂_incl [IsNoetherian R L] [IsArtinian R L] {H : LieS
     rw [LinearMap.comp_apply, LinearMap.linearProjOfIsCompl_apply_left] at hy
     simpa [hm'] using hy
 
+/-- **The orthogonal complement of the kernel of `(ad x) ^ n` is its range**, for an invariant form
+`κ` on a Lie algebra over a field such that `y ↦ κ (·) y` is bijective onto the dual. The form need
+not be symmetric. For the Killing form this is `TauCeti.range_ad_pow_eq_orthogonal_ker_ad_pow`. -/
+theorem orthogonal_flip_ker_ad_pow {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {κ : LinearMap.BilinForm K L} (hκ : κ.lieInvariant L) (hκb : Function.Bijective κ.flip)
+    (x : L) (n : ℕ) :
+    κ.flip.orthogonal (LieAlgebra.ad K L x ^ n).ker = (LieAlgebra.ad K L x ^ n).range := by
+  rw [LieAlgebra.ad_eq_toEnd]
+  -- A skew-adjoint endomorphism `f` is by definition adjoint to `-f`.
+  have h : LinearMap.IsAdjointPair κ κ (LieModule.toEnd K L L x)
+      (-LieModule.toEnd K L L x : Module.End K L) := hκ.isSkewAdjoint_toEnd x
+  rw [← (h.pow n).orthogonal_flip_ker hκb.injective hκb.surjective, neg_pow]
+  obtain hn | hn := neg_one_pow_eq_or (Module.End K L) n <;> simp [hn, LinearMap.ker_neg]
+
 /-- **The orthogonal complement of a centralizer is the range of the adjoint action**: for an
 invariant form `κ` on a Lie algebra over a field such that `y ↦ κ (·) y` is bijective onto the dual,
-`κ z y = 0` for all `y` commuting with `x` exactly when `z` is of the form `⁅x, u⁆`. The form need
-not be symmetric. For the Killing form this is `TauCeti.range_ad_eq_orthogonal_ker_ad`. -/
+`κ z y = 0` for all `y` commuting with `x` exactly when `z` is of the form `⁅x, u⁆`. This is the
+case `n = 1` of `LinearMap.BilinForm.lieInvariant.orthogonal_flip_ker_ad_pow`. -/
 theorem orthogonal_flip_ker_ad {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     {κ : LinearMap.BilinForm K L} (hκ : κ.lieInvariant L) (hκb : Function.Bijective κ.flip)
     (x : L) :
     κ.flip.orthogonal (LieAlgebra.ad K L x).ker = (LieAlgebra.ad K L x).range := by
-  -- `LieAlgebra.ad K L` is by definition the action `LieModule.toEnd K L L` of `L` on itself.
-  have h : LinearMap.IsAdjointPair κ κ (LieAlgebra.ad K L x)
-      (-LieAlgebra.ad K L x : Module.End K L) := hκ.isSkewAdjoint_toEnd x
-  rw [← h.orthogonal_flip_ker hκb.injective hκb.surjective, LinearMap.ker_neg]
+  simpa only [pow_one] using hκ.orthogonal_flip_ker_ad_pow hκb x 1
 
 open scoped TensorProduct in
 /-- **The range of the adjoint action after extension of scalars**: for a family `p` which

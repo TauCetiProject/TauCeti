@@ -178,7 +178,8 @@ theorem LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ofEigen
     (hy : y ∈ ((LieFiltration.ofEigenspaceAd R h).layer j).baseChange A) :
     Φ.baseChange A x y = 0 := by
   suffices hle : ((LieFiltration.ofEigenspaceAd R h).layer i).baseChange A ≤
-      LinearMap.ker (LinearMap.flip (Φ.baseChange A) y) from LinearMap.mem_ker.1 (hle hx)
+      LinearMap.ker (LinearMap.flip (Φ.baseChange A) y) by
+    simpa only [LinearMap.mem_ker, LinearMap.flip_apply] using hle hx
   refine Submodule.baseChange_le_iff_le_comap.2 fun u hu ↦ ?_
   suffices hle : ((LieFiltration.ofEigenspaceAd R h).layer j).baseChange A ≤
       LinearMap.ker (Φ.baseChange A (1 ⊗ₜ u)) from LinearMap.mem_ker.1 (hle hy)

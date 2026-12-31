@@ -102,7 +102,7 @@ theorem exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e {i : ℤ} {y : B ⊗
   obtain ⟨x, hx, hxy⟩ := t.exists_mem_baseChange_layer_inf_range_ad_e_add_mem_ker_ad_e
     (-((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a : B ⊗[K] 𝔤 →+ B ⊗[K] 𝔤))
     (fun j x hx ↦ by
-      have h := neg_mem (δ.adConnection_sub_lie_mem_baseChange_layer ha hx)
+      have h := neg_mem (δ.ofDerivation_adConnection_sub_lie_mem_baseChange_layer ha hx)
       rw [neg_sub', lie_skew] at h
       rwa [neg_apply, AddMonoidHom.coe_ofClass])
     hy
@@ -123,7 +123,7 @@ theorem mem_baseChange_layer_two_of_mem_range_ad_e {x : B ⊗[K] 𝔤}
       x ∈ ((LieFiltration.ofEigenspaceAd K h).layer j).baseChange B := by
     refine hij ▸ t.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem hx ?_
     have hxf := sub_mem (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hxa)
-      (δ.adConnection_sub_lie_mem_baseChange_layer ha hxi)
+      (δ.ofDerivation_adConnection_sub_lie_mem_baseChange_layer ha hxi)
     rw [sub_sub_cancel] at hxf
     rw [← lie_skew x (1 ⊗ₜ f)]
     exact neg_mem hxf
@@ -156,13 +156,13 @@ omit [CharZero K] [FiniteDimensional K 𝔤] in
 /-- **The map `B ⊗ 𝔤 / B ⊗ F_2 → B ⊗ 𝔤 / B ⊗ F_0` induced by the adjoint connection**
 `∇ x = δ x + [a, x]`, where `a - f` lies in `B ⊗ F_0`. For a principal triple this is the map from
 `B ⊗ 𝔤 / B ⊗ 𝔫` to `B ⊗ 𝔤 / B ⊗ 𝔟`. It is `K`-linear, but in general not `B`-linear, as
-`∇ (s x) = s ∇ x + δ(s) x` for `s ∈ B`. -/
+`∇ (s x) = s ∇ x + δ(s) x` for `s ∈ B` (`Derivation.ofDerivation_adConnection_smul`). -/
 noncomputable def quotientAdConnection :
     (B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B).restrictScalars K) →ₗ[K]
       B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B).restrictScalars K :=
   Submodule.mapQ _ _ ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a).toLinearMap <|
     le_iff_mem_imp_mem.2 fun _ hx ↦
-      δ.adConnection_mem_baseChange_layer zero_le_two t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
+      δ.ofDerivation_adConnection_mem_baseChange_layer zero_le_two t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
 /-- The induced map sends the class of `x` to the class of `δ x + [a, x]`. -/
@@ -239,9 +239,10 @@ noncomputable def centralizerPairing (p : ν → (ad K 𝔤 e).ker) :
     (B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B).restrictScalars K)
       →ₗ[K] ν → B :=
   Submodule.liftQ _
-    ((LinearMap.pi fun j ↦ (κ.baseChange B).flip (1 ⊗ₜ (p j : 𝔤))).restrictScalars K) fun _ hx ↦
-      LinearMap.mem_ker.2 <| funext fun j ↦
-        t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ hx (p j).property
+    ((LinearMap.pi fun j ↦ (κ.baseChange B).flip (1 ⊗ₜ (p j : 𝔤))).restrictScalars K) <|
+      le_iff_mem_imp_mem.2 fun x hx ↦ LinearMap.mem_ker.2 <| funext fun j ↦ by
+        rw [LinearMap.restrictScalars_apply, LinearMap.pi_apply, LinearMap.BilinForm.flip_apply,
+          t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ hx (p j).property, Pi.zero_apply]
 
 /-- The pairings of the class of `x` are the pairings `κ(x, p j)`. -/
 @[simp]

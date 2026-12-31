@@ -66,6 +66,8 @@ follows by continuity.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`: the characterization of the map.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_surjective`,
   `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_zero_iff`: its image and its kernel.
+* `TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul`: every image is the class of a
+  current `x` such that `-∇ x` is tangent to the space of normal forms.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_d_restrictSlice`: the image of `du` is the class
   of `-X`, where `X` is the gradient current of an invariant extension of `u`.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson`: the Drinfeld–Sokolov bracket at an oper
@@ -165,9 +167,12 @@ theorem cotangentToAlgebroidFiber_eq_mk_iff {ξ : CompletedDifferential ν K}
 
 /-- **Every element of the algebroid fibre is the class of a continuous differential**. -/
 theorem cotangentToAlgebroidFiber_surjective :
-    Function.Surjective (cotangentToAlgebroidFiber hκ hκb p hq t) :=
-  neg_surjective.comp <| (t.algebroidFiberEquiv _ _ hκ hκb p).symm.surjective.comp
-    (CompletedDifferential.valueAt_surjective hq)
+    Function.Surjective (cotangentToAlgebroidFiber hκ hκb p hq t) := by
+  intro y
+  obtain ⟨ξ, hξ⟩ := CompletedDifferential.valueAt_surjective hq
+    (-t.algebroidFiberEquiv _ _ hκ hκb p y)
+  exact ⟨ξ, (t.algebroidFiberEquiv _ _ hκ hκb p).injective <| by
+    rw [algebroidFiberEquiv_cotangentToAlgebroidFiber, hξ, neg_neg]⟩
 
 /-- **The kernel of the map to the algebroid fibre** consists of the continuous differentials
 `∑ f_(i,j) dq_(i,j)` whose coefficients vanish at `q`. With
@@ -198,6 +203,20 @@ private theorem exists_adConnection_mem_and_forall_baseChange_apply_eq (g : ν �
   rw [← vectorFieldDerivation_one] at hy
   exact ⟨y, hy, Submodule.baseChange_mono K⸨X⸩ t.ker_ad_e_le_layer_zero hy, hyg⟩
 
+/-- **Every element of the algebroid fibre has a representative tangent to the normal forms**: the
+image of `ξ` is the class of a current `x` with `-(x' + [A, x]) = ∑ j, r j ⊗ p j` for some tuple
+`r`. In the principal case the value at `q` of the Hamiltonian vector field of `ξ` is `r`, by
+`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`. -/
+theorem exists_neg_adConnection_eq_sum_tmul (ξ : CompletedDifferential ν K) :
+    ∃ (x : currentAlgebra K 𝔤) (r : ν → K⸨X⸩), -∇ x = ∑ j, r j ⊗ₜ (p j : 𝔤) ∧
+      (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x := by
+  obtain ⟨x, hxe, hx, hxξ⟩ := exists_adConnection_mem_and_forall_baseChange_apply_eq hκ hκb p t
+    (q := q) (-CompletedDifferential.valueAt q hq ξ)
+  obtain ⟨r, hr, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p (neg_mem hxe)
+  rw [vectorFieldDerivation_one] at hx
+  exact ⟨x, r, hr, congrArg Subtype.val <| (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
+    ((t.mk_mem_ker_quotientAdConnection_iff _).2 hx)).2 fun j ↦ by rw [hxξ, Pi.neg_apply]⟩
+
 omit [FiniteDimensional K 𝔤] in
 include hκ hκb t in
 /-- Replacing `y` by another current with the same pairings `κ(y, p j)`, whose covariant derivative
@@ -207,18 +226,20 @@ private theorem residueProductPairing_adConnection_congr_right {x y y' : current
     (hx : ∇ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
     (hy : ∇ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
     (hy' : ∇ y' ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
-    (h : ∀ j, κ.baseChange K⸨X⸩ y (1 ⊗ₜ (p j : 𝔤)) = κ.baseChange K⸨X⸩ y' (1 ⊗ₜ (p j : 𝔤))) :
+    (hp : ∀ j, κ.baseChange K⸨X⸩ y (1 ⊗ₜ (p j : 𝔤)) = κ.baseChange K⸨X⸩ y' (1 ⊗ₜ (p j : 𝔤))) :
     residueProductPairing K 𝔤 κ (∇ x) y = residueProductPairing K 𝔤 κ (∇ x) y' := by
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
-  rw [← sub_eq_zero, ← map_sub, residueProductPairing_apply_eq_coeff_baseChange,
-    hκ.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer (by norm_num : (0 : ℤ) < 0 + 2) hx
-      ((t.mem_baseChange_layer_two_iff (δ := relativeLaurentSeriesDerivation K K)
-        (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb
-          p.span_range_coe ?_).2 fun j ↦ ?_),
-    HahnSeries.coeff_zero]
-  · rw [← vectorFieldDerivation_one, map_sub]
+  -- `y - y'` has weight at least `2`, so it is orthogonal to the elements of nonnegative weight.
+  have hsub : ∇ (y - y') ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩ := by
+    rw [map_sub]
     exact sub_mem hy hy'
-  · rw [map_sub, LinearMap.sub_apply, h, sub_self]
+  rw [vectorFieldDerivation_one] at hsub
+  have hyy' := (t.mem_baseChange_layer_two_iff
+    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb p.span_range_coe
+      hsub).2 fun j ↦ by rw [map_sub, LinearMap.sub_apply, hp, sub_self]
+  rw [← sub_eq_zero, ← map_sub, residueProductPairing_apply_eq_coeff_baseChange,
+    hκ.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer (by norm_num) hx hyy',
+    HahnSeries.coeff_zero]
 
 end Sl2Triple
 

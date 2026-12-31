@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.AdjointAction.Derivation
+public import Mathlib.Algebra.Lie.Derivation.BaseChange
+import TauCeti.Algebra.Lie.Derivation.BaseChange
 
 /-!
 # The adjoint connection of a Lie algebra with derivation
@@ -25,6 +27,8 @@ on the adjoint bundle. The infinitesimal gauge transformation by `x` changes `A`
 ## Main results
 
 * `LieHom.map_adConnection`: the adjoint connection is natural in the Lie algebra with derivation.
+* `Derivation.ofDerivation_adConnection_smul`: the Leibniz rule for the adjoint connection on
+  `B ⊗ 𝔤`.
 -/
 
 public section
@@ -52,5 +56,16 @@ theorem _root_.LieHom.map_adConnection {L' : Type*} [LieRing L'] [LieAlgebra K L
     (hD : D' (g x) = g (D x)) (A : L) :
     g (D.adConnection A x) = D'.adConnection (g A) (g x) := by
   simp [hD]
+
+open scoped TensorProduct in
+/-- **The Leibniz rule for the adjoint connection** on `B ⊗ 𝔤`, for a derivation `δ` of a
+commutative algebra `B`: `∇ (s x) = s ∇ x + δ(s) x`. -/
+theorem _root_.Derivation.ofDerivation_adConnection_smul {B 𝔤 : Type*} [CommRing B] [Algebra K B]
+    [LieRing 𝔤] [LieAlgebra K 𝔤] (δ : Derivation K B B) (a : B ⊗[K] 𝔤) (s : B) (x : B ⊗[K] 𝔤) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a (s • x) =
+      s • (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x + δ s • x := by
+  rw [adConnection_apply, adConnection_apply, Lie.Derivation.ofDerivation_leibniz, lie_smul,
+    smul_add]
+  abel
 
 end LieDerivation

@@ -367,7 +367,8 @@ theorem orthogonal_flip_ker {K V W : Type*} [Field K] [AddCommGroup V] [Module K
   -- `y ↦ C (·) y` maps the kernel of `g` onto that of the transpose of `f`.
   have hker : (ker g).map C.flip = (range f).dualAnnihilator := by
     rw [← ker_dualMap_eq_dualAnnihilator_range]
-    exact map_ker_eq_ker_of_comp_eq g hC hB (ext₂ fun y x ↦ h x y)
+    refine map_ker_eq_ker_of_comp_eq g hC hB (ext₂ fun y x ↦ ?_)
+    simpa only [comp_apply, dualMap_apply, BilinForm.flip_apply] using h x y
   rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := range f), ← hker]
   ext w
   simp only [BilinForm.mem_orthogonal_iff, Submodule.mem_dualCoannihilator, Submodule.mem_map,
