@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.VectorBundle.Coordinates.Apply
+import TauCeti.Topology.VectorBundle.Riemannian.LinearFamily
 
 /-!
 # Two-sided bounds for injective differentials on compact sets
@@ -50,55 +49,49 @@ theorem ContMDiffWithinAt.exists_eventually_mul_norm_le_norm_mfderivWithin_le
     ∃ α > 0, ∃ β, ∀ᶠ x in 𝓝[s] x₀, ∀ v : TangentSpace I x,
       α * ‖v‖ ≤ ‖mfderivWithin I J f s x v‖ ∧ ‖mfderivWithin I J f s x v‖ ≤ β * ‖v‖ := by
   let e := trivializationAt E (TangentSpace I) x₀
-  let e' := trivializationAt F (TangentSpace J) (f x₀)
   have hx₀e : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
-  have hy₀e : f x₀ ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f x₀)
   obtain ⟨c, hc, C, hbd⟩ := (TauCeti.isContinuousTangentNorm_norm I M).eventually_bounds e hx₀e
-  obtain ⟨c', hc', C', hbd'⟩ :=
-    (TauCeti.isContinuousTangentNorm_norm J N).eventually_bounds e' hy₀e
-  simp only [coe_normSeminorm] at hbd hbd'
-  -- The derivative read in the trivializations at `x₀` and `f x₀`.
-  let A : M → E →L[ℝ] F := inTangentCoordinates I J id f (mfderivWithin I J f s) x₀
-  have hAapply {x : M} (hx : f x ∈ e'.baseSet) (v : E) :
-      e'.symmL ℝ (f x) (A x v) = mfderivWithin I J f s x (e.symmL ℝ x v) :=
-    ContinuousLinearMap.symmL_inCoordinates_apply hx (mfderivWithin I J f s x) v
-  have hker : (A x₀).ker = ⊥ := LinearMap.ker_eq_bot'.2 fun v hv ↦ by
-    rw [ContinuousLinearMap.coe_coe] at hv
-    have h₀ : mfderivWithin I J f s x₀ (e.symmL ℝ x₀ v) = 0 := by
-      rw [← hAapply hy₀e v, hv, map_zero]
-    have hle := (hbd.self_of_nhds v).1
-    rw [hinj (h₀.trans (map_zero _).symm), norm_zero] at hle
-    exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hle hc)
-  have hA : Tendsto A (𝓝[s] x₀) (𝓝 (A x₀)) :=
-    (hf.mfderivWithin_const (m := 0) (by simp) hx₀ hs).continuousWithinAt
-  -- Near `x₀` it is bounded below with a constant `a` and above with a constant `b`.
-  obtain ⟨K, -, hK⟩ := (A x₀).exists_antilipschitzWith hker
-  rw [ContinuousLinearMap.coe_coe] at hK
-  set a : ℝ := ((K : ℝ) + 1)⁻¹
-  set b : ℝ := ‖A x₀‖ + 1
-  refine ⟨c' * a / (|C| + 1), by positivity, |C'| * b / c, ?_⟩
-  filter_upwards [hA.eventually hK.eventually_nhds_mul_norm_le_norm_apply_le,
-    nhdsWithin_le_nhds hbd, hf.continuousWithinAt.eventually hbd',
-    nhdsWithin_le_nhds (e.open_baseSet.mem_nhds hx₀e),
-    hf.continuousWithinAt.eventually (e'.open_baseSet.mem_nhds hy₀e)] with x hxA hxe hxe' hx hfx w
+  simp only [coe_normSeminorm] at hbd
+  -- The derivative, read in the trivialization at `x₀` of the source, is a family of linear maps
+  -- `E → T_{f x} N` over `s`.
+  let φ (x : s) : E →L[ℝ] TangentSpace J (f x) :=
+    (mfderivWithin I J f s x).comp (e.symmL ℝ (x : M))
+  have hsymm : ContinuousOn (fun p : M × E ↦ (⟨p.1, e.symmL ℝ p.1 p.2⟩ : TangentBundle I M))
+      (e.baseSet ×ˢ univ) :=
+    e.continuousOn_symm.congr fun p hp ↦ by simp only [e.symmL_apply hp.1]
+  have hφ (v : E) : ContinuousAt
+      (fun p : s × E ↦ TotalSpace.mk' F (f p.1) (φ p.1 p.2)) (⟨x₀, hx₀⟩, v) := by
+    have hv : ContinuousAt
+        (fun p : s × E ↦ (⟨p.1, e.symmL ℝ p.1 p.2⟩ : TangentBundle I M)) (⟨x₀, hx₀⟩, v) :=
+      (hsymm.continuousAt ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hx₀e, mem_univ v⟩)).comp
+        (f := fun p : s × E ↦ ((p.1 : M), p.2)) (by fun_prop)
+    -- By definition, `tangentMapWithin I J f s` sends `⟨x, e.symmL ℝ x v⟩` to `⟨f x, φ x v⟩`.
+    exact (hf.continuousWithinAt_tangentMapWithin (x₀ := ⟨x₀, e.symmL ℝ x₀ v⟩) hx₀ le_rfl
+      hs).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hv, .of_forall fun p ↦ p.1.property⟩)
+  have hφi : Function.Injective (φ ⟨x₀, hx₀⟩) :=
+    hinj.comp (Function.LeftInverse.injective (e.continuousLinearMapAt_symmL (R := ℝ) hx₀e))
+  obtain ⟨a, ha, b, hab⟩ := TauCeti.exists_pos_eventually_mul_norm_le_norm_le_mul_norm
+    (f := fun x : s ↦ f x) hφ hφi
+  refine ⟨a / (|C| + 1), by positivity, |b| / c, ?_⟩
+  have hab' : ∀ᶠ x in 𝓝[s] x₀, ∀ v : E, a * ‖v‖ ≤ ‖mfderivWithin I J f s x (e.symmL ℝ x v)‖ ∧
+      ‖mfderivWithin I J f s x (e.symmL ℝ x v)‖ ≤ b * ‖v‖ :=
+    (eventually_nhds_subtype_iff s ⟨x₀, hx₀⟩ _).1 hab
+  filter_upwards [hab', nhdsWithin_le_nhds hbd,
+    nhdsWithin_le_nhds (e.open_baseSet.mem_nhds hx₀e)] with x hxab hxe hx w
   -- Read `w` in the trivialization at `x₀`.
   obtain ⟨v, rfl⟩ : ∃ v, e.symmL ℝ x v = w := ⟨_, e.symmL_continuousLinearMapAt hx w⟩
-  rw [← hAapply hfx v, div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity),
-    le_div_iff₀ hc]
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity), le_div_iff₀ hc]
   constructor
-  · calc c' * a * ‖e.symmL ℝ x v‖ ≤ c' * a * ((|C| + 1) * ‖v‖) := by
+  · calc a * ‖e.symmL ℝ x v‖ ≤ a * ((|C| + 1) * ‖v‖) := by
           gcongr
           exact (hxe v).2.trans (by gcongr; linarith [le_abs_self C])
-      _ = c' * (a * ‖v‖) * (|C| + 1) := by ring
-      _ ≤ ‖e'.symmL ℝ (f x) (A x v)‖ * (|C| + 1) := by
+      _ = a * ‖v‖ * (|C| + 1) := by ring
+      _ ≤ ‖mfderivWithin I J f s x (e.symmL ℝ x v)‖ * (|C| + 1) := by gcongr; exact (hxab v).1
+  · calc ‖mfderivWithin I J f s x (e.symmL ℝ x v)‖ * c ≤ |b| * ‖v‖ * c := by
           gcongr
-          exact (mul_le_mul_of_nonneg_left (hxA v).1 hc'.le).trans (hxe' (A x v)).1
-  · calc ‖e'.symmL ℝ (f x) (A x v)‖ * c ≤ |C'| * (b * ‖v‖) * c := by
-          gcongr
-          exact (hxe' (A x v)).2.trans
-            (mul_le_mul (le_abs_self C') (hxA v).2 (norm_nonneg _) (abs_nonneg _))
-      _ = |C'| * b * (c * ‖v‖) := by ring
-      _ ≤ |C'| * b * ‖e.symmL ℝ x v‖ := by gcongr; exact (hxe v).1
+          exact (hxab v).2.trans (by gcongr; exact le_abs_self b)
+      _ = |b| * (c * ‖v‖) := by ring
+      _ ≤ |b| * ‖e.symmL ℝ x v‖ := by gcongr; exact (hxe v).1
 
 /-- **Injective differentials on a compact set are uniformly bounded above and below.** Let `f` be
 `C¹` on a compact set `s` with unique derivatives, between manifolds with continuous Riemannian
