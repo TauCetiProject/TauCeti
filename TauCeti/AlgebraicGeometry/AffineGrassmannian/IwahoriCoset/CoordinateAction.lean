@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.CoordinateAction.SemidirectProduct
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.ChangeLevel
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.CoordinateAction.Reduction
-public import TauCeti.GroupTheory.SemidirectProduct.Quotient
+public import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
 # Changes of formal coordinate on loop flags
