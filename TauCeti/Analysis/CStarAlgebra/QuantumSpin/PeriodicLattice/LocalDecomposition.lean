@@ -302,6 +302,19 @@ theorem isHermitian_zero [AddMonoid R] [StarAddMonoid R] :
     (0 : LocalDecomposition R D L S).IsHermitian :=
   fun r h1 hL x => by rw [zero_term]; exact Matrix.isHermitian_zero
 
+/-- A single-cube decomposition `single r₀ x₀ A` is termwise Hermitian whenever `A` is
+Hermitian. -/
+theorem isHermitian_single [AddMonoid R] [StarAddMonoid R] {r₀ : ℕ} {x₀ : Fin D → ZMod L}
+    {A : Matrix (periodicCube D L r₀ x₀ → S) (periodicCube D L r₀ x₀ → S) R}
+    (hA : A.IsHermitian) :
+    (single r₀ x₀ A).IsHermitian := by
+  intro r h1 hL x
+  by_cases h : r = r₀ ∧ x = x₀
+  · rcases h with ⟨rfl, rfl⟩
+    simpa using hA
+  · rw [single_term_of_ne h1 hL A (not_and_or.1 h)]
+    exact Matrix.isHermitian_zero
+
 theorem IsHermitian.add [AddMonoid R] [StarAddMonoid R]
     {O₁ O₂ : LocalDecomposition R D L S} (h₁ : O₁.IsHermitian) (h₂ : O₂.IsHermitian) :
     (O₁ + O₂).IsHermitian :=
@@ -331,6 +344,20 @@ theorem IsHermitian.smul {α : Type*} [Star α] [Star R] [SMul α R] [StarModule
 theorem isSkewHermitian_zero [SubNegZeroMonoid R] [StarAddMonoid R] :
     (0 : LocalDecomposition R D L S).IsSkewHermitian :=
   fun _ _ _ _ => by ext i j; simp
+
+/-- A single-cube decomposition `single r₀ x₀ A` is termwise skew-Hermitian whenever
+`Aᴴ = -A`. -/
+theorem isSkewHermitian_single [SubNegZeroMonoid R] [StarAddMonoid R] {r₀ : ℕ}
+    {x₀ : Fin D → ZMod L}
+    {A : Matrix (periodicCube D L r₀ x₀ → S) (periodicCube D L r₀ x₀ → S) R}
+    (hA : Aᴴ = -A) :
+    (single r₀ x₀ A).IsSkewHermitian := by
+  intro r h1 hL x
+  by_cases h : r = r₀ ∧ x = x₀
+  · rcases h with ⟨rfl, rfl⟩
+    simpa using hA
+  · rw [single_term_of_ne h1 hL A (not_and_or.1 h)]
+    exact isSkewHermitian_zero r h1 hL x
 
 theorem IsSkewHermitian.add [AddCommGroup R] [StarAddMonoid R]
     {O₁ O₂ : LocalDecomposition R D L S} (h₁ : O₁.IsSkewHermitian) (h₂ : O₂.IsSkewHermitian) :
