@@ -339,7 +339,9 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
     rw [Function.comp_apply, Function.comp_apply, ← frobeniusEquiv_symm_of hu,
       AlgEquiv.symm_apply_eq]
     refine Eq.trans ?_ (congrFun hv k).symm
-    simp [Matrix.mulVec, dotProduct]
+    refine (RingHom.map_mulVec (of hpow hπ hc hu).toRingHom _ y k).trans ?_
+    congr 1
+    exact Matrix.ext fun i j ↦ of_puncturedDiscRestrict ..
   have iter (n : ℕ) : P (q * r / q ^ n) → P (q * r) := by
     induction n with
     | zero => simp

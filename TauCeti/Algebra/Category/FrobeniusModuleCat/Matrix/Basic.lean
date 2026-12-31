@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -23,6 +25,10 @@ represents a horizontal map to a system `A′` precisely when `σ(H) A = A′ H`
 The system matrix is determined by the Frobenius of the basis vectors, and changing the basis by
 the change-of-basis matrix `G` replaces `A` by `σ(G) A G⁻¹`, with the determinant rule
 `det A′ * det G = σ (det G) * det A`.
+
+A module that is only a direct summand of `Rⁿ` has no system matrix, but its Frobenius and the
+inverse of its linearization are still given by matrices in the coordinates of `Rⁿ`
+(`TauCeti.FrobeniusModuleCat.exists_mulVec_of_comp_eq_id`).
 
 We follow the matrix convention of J. Sauloy, *Galois theory of fuchsian q-difference
 equations*, §1.1.2. The coordinate computations use `Module.Basis.baseChange` and
@@ -349,5 +355,31 @@ theorem homEquivMatrix_comp {P : FrobeniusModuleCat σ} {μ : Type*}
     (homEquivMatrix b d (f ≫ g)).val =
       (homEquivMatrix c d g).val * (homEquivMatrix b c f).val := by
   simp [LinearMap.toMatrix_comp b c d]
+
+/-- **The matrices of a Frobenius module that is a direct summand of `Rⁿ`.** Let `i : M → Rⁿ` be
+the inclusion of a direct summand with projection `p`. The endomorphism of `Rⁿ` induced by the
+Frobenius `F` of `M` is `v ↦ U σ(v)` for a matrix `U`, and there is a matrix `V`, induced by the
+inverse of the linearization, with `σ(i m) = V i(F m)` for all `m` in `M`. -/
+theorem exists_mulVec_of_comp_eq_id {n : Type*} [Fintype n] (M : FrobeniusModuleCat σ)
+    {i : M.carrier →ₗ[R] (n → R)} {p : (n → R) →ₗ[R] M.carrier} (hp : p ∘ₗ i = .id) :
+    ∃ U V : Matrix n n R, (∀ v, i (M.frobenius (p v)) = U *ᵥ (σ ∘ v)) ∧
+      ∀ m, σ ∘ i m = V *ᵥ i (M.frobenius m) := by
+  have hmat {τ : R →+* R} (T : (n → R) →ₛₗ[τ] (n → R)) :
+      ∃ U : Matrix n n R, ∀ v, T v = U *ᵥ (τ ∘ v) :=
+    ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, mulVecSemilinear_toMatrix_basisFun T]⟩
+  obtain ⟨U, hU⟩ := hmat (i ∘ₛₗ M.frobenius ∘ₛₗ p)
+  let g : M.carrier →ₛₗ[σ] (n → R) := σ.toSemilinearMap.compLeftSemilinear n ∘ₛₗ i
+  let G : (ModuleCat.extendScalars σ).obj M.carrier →ₗ[R] (n → R) :=
+    ModuleCat.ExtendScalars.liftSemilinear (RingHom.id R) σ.id_comp g
+  have hG (m : M.carrier) : G (M.linearization.inv.hom (M.frobenius m)) = σ ∘ i m :=
+    (congrArg G (M.linearization_inv_frobenius m)).trans <|
+      (ModuleCat.ExtendScalars.liftSemilinear_tmul σ.id_comp g 1 m).trans <| by
+        rw [map_one, one_smul]
+        exact funext fun k ↦ σ.toSemilinearMap.compLeftSemilinear_apply (i m) k
+  obtain ⟨V, hV⟩ := hmat (G ∘ₗ M.linearization.inv.hom ∘ₗ p)
+  refine ⟨U, V, hU, fun m ↦ ?_⟩
+  have hpi : p (i (M.frobenius m)) = M.frobenius m := LinearMap.congr_fun hp _
+  have h := hV (i (M.frobenius m))
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, hpi, hG, RingHom.coe_id, Function.id_comp] at h
 
 end TauCeti.FrobeniusModuleCat

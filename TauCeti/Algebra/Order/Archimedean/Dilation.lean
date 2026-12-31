@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.Interval.Set.OrdConnected
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Bounds that propagate along a dilation
@@ -15,9 +17,14 @@ satisfies `g (C * x) ≤ g x` for every `x ≥ x₁` and `g ≤ M` on the interv
 `g ≤ M` on the whole half-line `[x₁, ∞)`. The intervals `[x₁, C ^ (n + 1) * x₁)` exhaust this
 half-line, and the bound passes from one of them to the next by the dilation.
 
+Similarly, a property of the elements of `(0, R]` that is invariant under `u ↦ u / C`, and that
+passes to the elements between two others, holds on all of `(0, R]` if it holds at one point.
+
 ## Main statements
 
 * `TauCeti.le_of_mem_Ici_of_map_mul_le`: the bound on `[x₁, C * x₁)` extends to `[x₁, ∞)`.
+* `TauCeti.forall_mem_Ioc_of_div_iff`: a property invariant under `u ↦ u / C` spreads from one
+  point to `(0, R]`.
 -/
 
 public section
@@ -60,6 +67,28 @@ theorem le_of_mem_Ici_of_map_mul_le (hC : 1 < C) (hx₁ : 0 < x₁)
   refine key n x ⟨hx, ?_⟩
   rw [div_lt_iff₀ hx₁] at hn
   exact hn.trans_le (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hC.le n.le_succ) hx₁.le)
+
+/-- Let `P` be a property of the elements of `(0, R]` that is invariant under `u ↦ u / C`, for
+`C > 1`, and that passes to the elements between two others. If `P` holds at one point, then it
+holds on all of `(0, R]`. -/
+theorem forall_mem_Ioc_of_div_iff {P : K → Prop} {R t : K} (hC : 1 < C) (ht : t ∈ Ioc 0 R)
+    (hPt : P t) (hdiv : ∀ u ∈ Ioc 0 R, P (u / C) ↔ P u)
+    (hconn : (Ioc 0 R ∩ {u | P u}).OrdConnected) : ∀ u ∈ Ioc 0 R, P u := by
+  have hn (n : ℕ) : 0 < C ^ n := pow_pos (zero_lt_one.trans hC) n
+  have hmem {u : K} (hu : u ∈ Ioc 0 R) (n : ℕ) : u / C ^ n ∈ Ioc 0 R :=
+    ⟨div_pos hu.1 (hn n), (div_le_self hu.1.le (one_le_pow₀ hC.le)).trans hu.2⟩
+  have hpow {u : K} (hu : u ∈ Ioc 0 R) (n : ℕ) : P (u / C ^ n) ↔ P u := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, ← div_div, hdiv _ (hmem hu n), ih]
+  -- The points `t / C ^ n` tend to zero, so the property holds at all points at most `t`.
+  have hsmall (u : K) (hu : 0 < u) (hut : u ≤ t) : P u := by
+    obtain ⟨n, h⟩ := exists_div_pow_lt t hC hu
+    exact (hconn.out ⟨hmem ht n, (hpow ht n).2 hPt⟩ ⟨ht, hPt⟩ ⟨h.le, hut⟩).2
+  -- A larger point `u` is reached from `u / C ^ n ≤ t`.
+  intro u hu
+  obtain ⟨n, h⟩ := exists_div_pow_lt u hC ht.1
+  exact (hpow hu n).1 (hsmall _ (hmem hu n).1 h.le)
 
 end TauCeti
 

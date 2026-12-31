@@ -9,10 +9,9 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Twist
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 
-import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import TauCeti.Analysis.Normed.Group.Seminorm
 import TauCeti.Analysis.Normed.Ring.UnitBall
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.NormEquivalence
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -144,35 +143,6 @@ private theorem isClosed_setOf_restrict_eq {r : ℝ} (hr : 0 < r) (U : Matrix κ
     (continuous_const.matrix_mulVec
       (continuous_pi fun k ↦ continuous_puncturedDiscFrobenius.comp (continuous_apply k)))
 
-section Matrix
-
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
-
-variable {R : Type u} [CommRing R]
-
-/-- The matrices of the Frobenius of `M` and of its inverse, for `M` a direct summand of a finite
-free module. The second one is only needed on the fixed vectors. -/
-private theorem exists_matrix {σ : R ≃+* R} (M : FrobeniusModuleCat (σ : R →+* R))
-    {i : M.carrier →ₗ[R] (κ → R)} {p : (κ → R) →ₗ[R] M.carrier} (hp : p ∘ₗ i = .id) :
-    ∃ U V : Matrix κ κ R, (∀ v, i (M.frobenius (p v)) = U *ᵥ (σ ∘ v)) ∧
-      ∀ m, M.frobenius m = m → σ ∘ i m = V *ᵥ i m := by
-  have hmat {τ : R →+* R} (T : (κ → R) →ₛₗ[τ] (κ → R)) :
-      ∃ U : Matrix κ κ R, ∀ v, T v = U *ᵥ (τ ∘ v) :=
-    ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, mulVecSemilinear_toMatrix_basisFun T]⟩
-  obtain ⟨U, hU⟩ := hmat (i ∘ₛₗ M.frobenius ∘ₛₗ p)
-  -- The Frobenius of `R` cancels the inverse Frobenius of `M`, so this map is linear.
-  let T : (κ → R) →ₗ[R] (κ → R) :=
-    { toFun v := σ ∘ i (M.frobeniusEquiv.symm (p v))
-      map_add' v w := funext fun k ↦ by simp
-      map_smul' a v := funext fun k ↦ by simp [map_smulₛₗ] }
-  obtain ⟨V, hV⟩ := hmat T
-  refine ⟨U, V, hU, fun m hm ↦ ?_⟩
-  have h : σ ∘ i (M.frobeniusEquiv.symm (p (i m))) = V *ᵥ i m := hV (i m)
-  rwa [show p (i m) = m from LinearMap.congr_fun hp m,
-    (M.frobeniusEquiv.symm_apply_eq).2 (hm.symm.trans (M.frobeniusEquiv_apply m).symm)] at h
-
-end Matrix
-
 /-! ### Coordinates of fixed vectors -/
 
 /-- The coordinates of the Frobenius-fixed vectors of `M` for a linear map `i : M → ℛ^κ`, as
@@ -203,12 +173,7 @@ variable {M : FrobeniusModuleCat
 
 private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordinates e he M i) := by
   have hpi (m : M.carrier) : p (i m) = m := LinearMap.congr_fun hp m
-  -- The coercions of the Frobenius to a ring homomorphism and to a ring isomorphism are the same
-  -- map.
-  obtain ⟨U₀, V₀, hU₀, hV₀⟩ : ∃ U V : Matrix κ κ ℛ,
-      (∀ v, i (M.frobenius (p v)) = U *ᵥ (φ ∘ v)) ∧
-        ∀ m, M.frobenius m = m → φ ∘ i m = V *ᵥ i m := exists_matrix
-    (σ := (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv) M hp
+  obtain ⟨U₀, V₀, hU₀, hV₀⟩ := M.exists_mulVec_of_comp_eq_id hp
   obtain ⟨r, hr, w, hw⟩ := ExtendedRobbaRing.exists_lift
     (Sum.elim (fun a : κ × κ ↦ U₀ a.1 a.2) (fun a : κ × κ ↦ V₀ a.1 a.2))
   let U : Matrix κ κ (D r) := .of fun j k ↦ w (.inl (j, k))
@@ -216,9 +181,12 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
   have hU : U.map (of hpow hπ hc hr) = U₀ := Matrix.ext fun j k ↦ hw (.inl (j, k))
   have hV : V.map (of hpow hπ hc hr) = V₀ := Matrix.ext fun j k ↦ hw (.inr (j, k))
   have hF (x : (fixedVectors e he).obj M) := M.frobenius_fixedVectorsι e he x
+  have hV' (x : (fixedVectors e he).obj M) :
+      φ ∘ i (M.fixedVectorsι e he x) = V₀ *ᵥ i (M.fixedVectorsι e he x) := by
+    rw [hV₀, hF]
   choose y hy using fun x : (fixedVectors e he).obj M ↦
     ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec hr V
-      (v := i (M.fixedVectorsι e he x)) (by rw [hV]; exact hV₀ _ (hF x))
+      (v := i (M.fixedVectorsι e he x)) (by rw [hV]; exact hV' x)
   have hy' (x) (z : κ → D (q * r)) (hz : of hpow hπ hc (q_mul_pos hr) ∘ z =
       i (M.fixedVectorsι e he x)) : y x = z := of_comp_injective _ ((hy x).trans hz.symm)
   have hyU (x) : puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ y x =
@@ -231,7 +199,7 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
     exact funext fun k ↦ map_add _ _ _
   · refine of_comp_injective hr ?_
     simp only [AddMonoidHom.mk'_apply, of_comp_mulVec, of_comp_restrict, of_comp_frobenius, hy, hV]
-    exact hV₀ _ (hF x)
+    exact hV' x
   · -- The coordinates are the solutions of the first equation: a solution `z` is the coordinate
     -- vector of the fixed vector `p z`.
     have : Set.range y = {z | puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ z =

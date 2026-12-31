@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 public import Mathlib.Analysis.Matrix.Normed
 
-import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.Order.Archimedean.Dilation
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -71,37 +71,6 @@ local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 private theorem q_pos : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
 
 private theorem one_lt_q : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-
-/-- A property of the exponents `u ∈ (0, R]` that is invariant under `u ↦ u / Q` in both directions,
-for `Q > 1`, and that passes to the exponents between two others, holds for all of them if it holds
-for one. -/
-private theorem forall_of_forall_div {Q R t : ℝ} (hQ : 1 < Q) (ht : 0 < t) (htR : t ≤ R)
-    {P : ℝ → Prop} (hPt : P t) (down : ∀ u, 0 < u → u ≤ R → P u → P (u / Q))
-    (up : ∀ u, 0 < u → u ≤ R → P (u / Q) → P u)
-    (between : ∀ u v w, 0 < u → u ≤ w → w ≤ v → v ≤ R → P u → P v → P w) (u : ℝ) (hu : 0 < u)
-    (huR : u ≤ R) : P u := by
-  have hQ₀ : 0 < Q := one_pos.trans hQ
-  have hn (n : ℕ) : 0 < Q ^ n := pow_pos hQ₀ n
-  -- The exponents `t / Q ^ n` tend to zero, so the property holds for all exponents at most `t`.
-  have hpow (n : ℕ) : P (t / Q ^ n) := by
-    induction n with
-    | zero => simpa using hPt
-    | succ n ih =>
-      rw [pow_succ, ← div_div]
-      exact down _ (div_pos ht (hn n)) ((div_le_self ht.le (one_le_pow₀ hQ.le)).trans htR) ih
-  have hsmall (u : ℝ) (hu : 0 < u) (hut : u ≤ t) : P u := by
-    obtain ⟨n, h⟩ := exists_div_pow_lt t hQ hu
-    exact between _ _ _ (div_pos ht (hn n)) h.le hut htR (hpow n) hPt
-  -- A larger exponent `u` is reached from `u / Q ^ n ≤ t`.
-  have hlarge (n : ℕ) : ∀ u, 0 < u → u ≤ R → u / Q ^ n ≤ t → P u := by
-    induction n with
-    | zero => exact fun u hu _ hut ↦ hsmall u hu (by simpa using hut)
-    | succ n ih =>
-      refine fun u hu huR hut ↦ up u hu huR (ih _ (div_pos hu hQ₀) ?_ ?_)
-      · exact (div_le_self hu.le hQ.le).trans huR
-      · rwa [div_div, ← pow_succ']
-  obtain ⟨n, h⟩ := exists_div_pow_lt u hQ ht
-  exact hlarge n u hu huR h.le
 
 variable {κ : Type*} [Fintype κ]
 
@@ -195,8 +164,9 @@ theorem exists_forall_norm_puncturedDiscToInterval_le (h : r ≤ q * r) (M N : M
       (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
     rw [hrestrict]
     exact hC y hy
-  have between (u v w : ℝ) (hu : 0 < u) (huw : u ≤ w) (hwv : w ≤ v) (hv : v ≤ q * r) (hPu : P u)
-      (hPv : P v) : P w := fun _ _ ↦ by
+  have hconn : (Ioc 0 (q * r) ∩ {u | P u}).OrdConnected := by
+    refine ⟨fun u ⟨⟨hu, _⟩, hPu⟩ v ⟨⟨_, hv⟩, hPv⟩ w ⟨huw, hwv⟩ ↦
+      ⟨⟨hu.trans_le huw, hwv.trans hv⟩, fun _ _ ↦ ?_⟩⟩
     obtain ⟨C, hC⟩ := hPu hu (huw.trans (hwv.trans hv))
     obtain ⟨C', hC'⟩ := hPv (hu.trans_le (huw.trans hwv)) hv
     refine ⟨max C C', fun y hy ↦ (norm_comp_le_max hu huw hwv hv y).trans ?_⟩
@@ -205,9 +175,10 @@ theorem exists_forall_norm_puncturedDiscToInterval_le (h : r ≤ q * r) (M N : M
   have hPt : P t := fun _ _ ↦ ⟨1, fun y _ ↦ by
     rw [one_mul, norm_comp_eq_max hs hst htr]
     exact le_max_right _ _⟩
-  have hall := forall_of_forall_div one_lt_q (hs.trans_le hst) htr hPt down up between
-  obtain ⟨C, hC⟩ := hall _ hs' (hst'.trans htr') hs' (hst'.trans htr')
-  obtain ⟨C', hC'⟩ := hall _ (hs'.trans_le hst') htr' (hs'.trans_le hst') htr'
+  have hall := forall_mem_Ioc_of_div_iff one_lt_q ⟨hs.trans_le hst, htr⟩ hPt
+    (fun u hu ↦ ⟨up u hu.1 hu.2, down u hu.1 hu.2⟩) hconn
+  obtain ⟨C, hC⟩ := hall _ ⟨hs', hst'.trans htr'⟩ hs' (hst'.trans htr')
+  obtain ⟨C', hC'⟩ := hall _ ⟨hs'.trans_le hst', htr'⟩ (hs'.trans_le hst') htr'
   refine ⟨max C C', fun y h₁ h₂ ↦ ?_⟩
   rw [norm_comp_eq_max, max_mul_of_nonneg _ _ (norm_nonneg _)]
   exact max_le_max (hC y ⟨h₁, h₂⟩) (hC' y ⟨h₁, h₂⟩)
