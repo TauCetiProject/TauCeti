@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Basic
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Residue-field points and the fibres over them
@@ -62,9 +63,7 @@ theorem Hom.pullback_map_eq_iff_fromSpecResidueField {S : Scheme.{u}} {K : Type 
   let q := Spec.map (S.descResidueField (S.stalkClosedPointTo x))
   have : Surjective q := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
   let e := Over.pullbackCompIsoOfEq (S.descResidueField_stalkClosedPointTo_fromSpecResidueField K x)
-  refine .trans ?_ (Over.pullback q).map_injective.eq_iff
-  rw [← cancel_epi (e.hom.app X), ← e.hom.naturality, ← e.hom.naturality, cancel_mono,
-    Functor.comp_map, Functor.comp_map]
+  exact (Functor.map_eq_map_iff_of_iso e.symm).trans (Over.pullback q).map_injective.eq_iff
 
 end AlgebraicGeometry.Scheme
 

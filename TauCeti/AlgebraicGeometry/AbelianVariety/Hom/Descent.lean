@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
 import TauCeti.AlgebraicGeometry.AbelianScheme.Descent
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.SchemeBaseChange
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Fields of definition of homomorphisms of abelian varieties
@@ -71,12 +72,8 @@ private theorem baseChangeHomOfComp_homBaseChangeEquiv_eq {f : A.baseChange L �
   obtain ⟨q, rfl⟩ := Spec.map_surjective q
   let : Algebra K k := q.hom.toAlgebra
   -- `x` and `y` are the spectra of homomorphisms of `K`-algebras.
-  obtain ⟨σ, hσ⟩ := Spec.homEquivAlgHom.symm.surjective
-    (⟨x, hx⟩ : {f // f ≫ _ = Spec.map (CommRingCat.ofHom (algebraMap K k))})
-  obtain ⟨τ, hτ⟩ := Spec.homEquivAlgHom.symm.surjective
-    (⟨y, hy⟩ : {f // f ≫ _ = Spec.map (CommRingCat.ofHom (algebraMap K k))})
-  obtain rfl := congrArg Subtype.val hσ
-  obtain rfl := congrArg Subtype.val hτ
+  obtain ⟨σ, rfl⟩ := exists_algHom_SpecMap_eq (R := K) x hx
+  obtain ⟨τ, rfl⟩ := exists_algHom_SpecMap_eq (R := K) y hy
   exact (homBaseChangeEquiv_homMapField σ f).symm.trans
     ((congrArg (homBaseChangeEquiv A B k) (h k σ τ)).trans (homBaseChangeEquiv_homMapField τ f))
 
