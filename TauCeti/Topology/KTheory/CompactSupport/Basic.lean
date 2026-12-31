@@ -148,6 +148,21 @@ theorem pullback_def (f : X → X') (hf : IsProperMap f) :
       (Set.mapsTo_singleton.2 (OnePoint.map_infty f)) :=
   (rfl)
 
+/-- The pullback of the class of a triple `(A, D, σ)` along a proper map `f` is the class of the
+triple pulled back along `OnePoint.map f : X⁺ → X'⁺`. -/
+@[simp]
+theorem pullback_of (f : X → X') (hf : IsProperMap f) {A D : FiniteRankAtlas 𝕜 (OnePoint X')}
+    (σ : (FiniteRankAtlas.restrictFunctor 𝕜 (OnePoint X') {∞}).obj A ≅
+      (FiniteRankAtlas.restrictFunctor 𝕜 (OnePoint X') {∞}).obj D) :
+    pullback 𝕜 f hf (RelativeTopologicalKZero.of ⟨A, D, σ⟩) =
+      RelativeTopologicalKZero.of
+        ⟨A.pullback ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩,
+          D.pullback ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩,
+          (FiniteRankAtlas.pullbackFunctor 𝕜
+            ⟨(Set.mapsTo_singleton.2 (OnePoint.map_infty f)).restrict (OnePoint.map f) {∞} {∞},
+              (continuous_onePointMap_of_isProperMap hf).restrict _⟩).mapIso σ⟩ :=
+  RelativeTopologicalKZero.pullback_of _ _ σ
+
 /-- The difference class in `K⁰(X⁺)` of a pulled back class is the pullback of its difference class
 along `OnePoint.map f : X⁺ → X'⁺`. -/
 @[simp]
@@ -214,6 +229,25 @@ theorem extend_def (he : IsOpenEmbedding e) :
       ⟨onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id,
         continuous_onePointCollapse_coe_comp he isProperMap_id⟩
       (Set.mapsTo_singleton.2 (onePointCollapse_coe_comp_infty e id)) := (rfl)
+
+/-- The extension of the class of a triple `(A, D, σ)` along an open embedding `e` is the class of
+the triple pulled back along the collapse `X'⁺ → X⁺`, which inverts `e` on its range and sends every
+other point to `∞`. -/
+@[simp]
+theorem extend_of (he : IsOpenEmbedding e) {A D : FiniteRankAtlas 𝕜 (OnePoint X)}
+    (σ : (FiniteRankAtlas.restrictFunctor 𝕜 (OnePoint X) {∞}).obj A ≅
+      (FiniteRankAtlas.restrictFunctor 𝕜 (OnePoint X) {∞}).obj D) :
+    extend 𝕜 e he (RelativeTopologicalKZero.of ⟨A, D, σ⟩) =
+      RelativeTopologicalKZero.of
+        ⟨A.pullback ⟨onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id,
+            continuous_onePointCollapse_coe_comp he isProperMap_id⟩,
+          D.pullback ⟨onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id,
+            continuous_onePointCollapse_coe_comp he isProperMap_id⟩,
+          (FiniteRankAtlas.pullbackFunctor 𝕜
+            ⟨(Set.mapsTo_singleton.2 (onePointCollapse_coe_comp_infty e id)).restrict
+                (onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id) {∞} {∞},
+              (continuous_onePointCollapse_coe_comp he isProperMap_id).restrict _⟩).mapIso σ⟩ :=
+  RelativeTopologicalKZero.pullback_of _ _ σ
 
 /-- The difference class in `K⁰(X'⁺)` of an extended class is the pullback of its difference class
 along the collapse `X'⁺ → X⁺`, which inverts `e` on its range and sends every other point to
@@ -366,6 +400,20 @@ noncomputable def forgetSupportAddEquiv :
 @[simp]
 theorem forgetSupportAddEquiv_apply (a : CompactlySupportedTopologicalKZero 𝕜 X) :
     forgetSupportAddEquiv 𝕜 X a = forgetSupport 𝕜 X a := (rfl)
+
+/-- Forgetting the support undoes the inverse of
+`TauCeti.CompactlySupportedTopologicalKZero.forgetSupportAddEquiv`. -/
+@[simp]
+theorem forgetSupport_forgetSupportAddEquiv_symm (b : TopologicalKZero 𝕜 X) :
+    forgetSupport 𝕜 X ((forgetSupportAddEquiv 𝕜 X).symm b) = b :=
+  (forgetSupportAddEquiv 𝕜 X).apply_symm_apply b
+
+/-- The inverse of `TauCeti.CompactlySupportedTopologicalKZero.forgetSupportAddEquiv` undoes
+forgetting the support. -/
+@[simp]
+theorem forgetSupportAddEquiv_symm_forgetSupport (a : CompactlySupportedTopologicalKZero 𝕜 X) :
+    (forgetSupportAddEquiv 𝕜 X).symm (forgetSupport 𝕜 X a) = a :=
+  (forgetSupportAddEquiv 𝕜 X).symm_apply_apply a
 
 end CompactlySupportedTopologicalKZero
 
