@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
-import TauCeti.RingTheory.RingHom.Power
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
+import TauCeti.Algebra.Group.Hom.Powers
 
 /-!
 # Rational descent along maps with dense power roots
-
-For a dense function into a Huber ring, `exists_subset_rationalSubset_image_eq_of_denseRange`
-gives rational presentations containing a member of a family of finite sets whose images
-can be made arbitrarily small.
 
 Let `f : A →+* B` be a continuous homomorphism of Huber rings preserving the plus rings.
 Suppose the elements of `B` with some positive power in the range of `f` are dense.
@@ -27,7 +23,7 @@ Suppose the elements of `B` with some positive power in the range of `f` are den
 
 * P. Scholze, *Perfectoid Spaces*, Proposition 6.11(i), for rational descent along the map
   from an affinoid algebra to its completed perfection.
-* The approximation argument is adapted from the original dense-image proof in
+* The approximation in `Perturbation` adapts the original dense-image proof in
   `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange`.
 * `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis` for the inducing criterion.
 -/
@@ -38,30 +34,8 @@ namespace TauCeti.ValuationSpectrum
 
 open Topology TauCeti.Huber
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-
-open scoped Classical in
-/-- Suppose a function into a Huber ring has dense range and some member of a family of finite
-sets maps into each neighbourhood of zero. Every rational presentation with open numerator ideal
-has an equivalent presentation in the range whose numerators include the image of such a set. -/
-theorem exists_subset_rationalSubset_image_eq_of_denseRange [IsHuberRing A] {R ι : Type*}
-    {φ : R → A} (hφ : DenseRange φ) (S : ι → Finset R)
-    (hS : ∀ V ∈ 𝓝 (0 : A), ∃ i, ∀ x ∈ S i, φ x ∈ V) (Aplus : Subring A)
-    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
-    ∃ (i : ι) (G : Finset R) (p : R), S i ⊆ G ∧
-      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
-  classical
-  obtain ⟨V, hV, hpert⟩ :=
-    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Aplus (insert 0 T)
-      (by simpa using hT) s
-  obtain ⟨i, hi⟩ := hS V hV
-  obtain ⟨G, p, hG, hTG, hGT, hs⟩ :=
-    hφ.exists_finset_superset_forall_sub_mem hV (Finset.mem_insert_self 0 T) (S i) hi s
-  refine ⟨i, G, p, hG, ?_⟩
-  rw [hpert (G.image φ) (φ p) (by simpa using hTG) (by simpa using hGT) hs,
-    rationalSubset_insert_of_forall_vle Aplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
-
-variable [IsHuberRing A] {B : Type*} [CommRing B] [TopologicalSpace B]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {B : Type*} [CommRing B] [TopologicalSpace B]
 
 open scoped Classical in
 /-- Lift a presentation whose entries have positive powers in the range. If the numerators
@@ -75,7 +49,7 @@ private theorem exists_power_presentation (f : A →+* B) (G : Finset B) (s : B)
     ∃ (H : Finset A) (b : A), IsOpen (Ideal.span (H : Set A) : Set A) ∧
       rationalSubset Bplus (H.image f) (f b) = rationalSubset Bplus G s := by
   classical
-  obtain ⟨m, lift, hm, hl⟩ := RingHom.exists_common_power_lift f (insert s G)
+  obtain ⟨m, lift, hm, hl⟩ := MonoidHom.exists_common_power_lift f (insert s G)
     ((Finset.forall_mem_insert _ _ _).mpr ⟨hs, hG⟩)
   -- Include the actual powers of P, since arbitrary lifts can differ by kernel elements.
   refine ⟨P.image (· ^ m) ∪ G.image lift, lift s, ?_, ?_⟩

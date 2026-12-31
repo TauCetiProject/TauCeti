@@ -79,9 +79,8 @@ layer deferred above.
   among the numerators.
 * `TauCeti.ValuationSpectrum.rationalSubset_image_mul_right` : multiplying every numerator and
   the denominator by the same unit does not change the rational subset.
-* `TauCeti.ValuationSpectrum.basicOpenFinset_image_pow` and
-  `TauCeti.ValuationSpectrum.rationalSubset_image_pow` : raising the numerators and denominator
-  to a common positive power preserves the basic open and its restriction to the adic spectrum.
+* `TauCeti.ValuationSpectrum.rationalSubset_image_pow` : raising the numerators and denominator
+  to a common positive power preserves the rational subset.
 * `mem_spaBasicOpen_one_iff` and `isTopologicalBasis_spaBasicOpen_one` : over a field, the
   opens requiring a finite set to lie in the valuation subring form a basis.
 * `TauCeti.ValuationSpectrum.rationalSubset_singleton_one` and
@@ -287,18 +286,6 @@ theorem rationalSubset_image_mul_right (Aplus : Subring A) (T : Finset A) (s u :
     (hu : IsUnit u) :
     rationalSubset Aplus (T.image fun t ↦ t * u) (s * u) = rationalSubset Aplus T s := by
   rw [rationalSubset_def, rationalSubset_def, basicOpenFinset_image_mul_right T s u hu]
-
-omit [TopologicalSpace A] in
-open scoped Classical in
-/-- A common positive power preserves the basic open on the valuation spectrum. -/
-@[simp]
-theorem basicOpenFinset_image_pow (T : Finset A) (s : A) {m : ℕ} (hm : m ≠ 0) :
-    basicOpenFinset (T.image (· ^ m)) (s ^ m) = basicOpenFinset T s := by
-  ext v
-  have cmp (x : A) : v.toValuativeRel.vle (x ^ m) (s ^ m) ↔ v.toValuativeRel.vle x s := by
-    rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow]
-    exact pow_le_pow_iff_left₀ zero_le zero_le hm
-  simp only [mem_basicOpenFinset_iff, Finset.forall_mem_image, cmp, vle_pow_zero_iff v s hm]
 
 open scoped Classical in
 /-- Raising all entries of a rational presentation to the same positive power preserves it. -/

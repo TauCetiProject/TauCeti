@@ -7,14 +7,11 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+public import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Ring homomorphisms followed by a power map
-
-For a homomorphism of monoids, `RingHom.exists_common_power_lift` gives a common positive
-exponent for a finite set whose elements each have some positive power in the range.
 
 Let `f : A →+* B` and `g : B → A` satisfy `f (g x) = x ^ n` for some positive `n`. Then `f` is
 integral, and if `g` is a ring homomorphism then `PrimeSpectrum.comap g` is a left inverse of
@@ -30,24 +27,9 @@ public section
 
 namespace RingHom
 
-variable {A B : Type*}
+export MonoidHom (exists_common_power_lift)
 
-/-- If each element of a finite set has some positive power in the range of a monoid
-homomorphism, one positive exponent works for the entire set, with simultaneous lifts. -/
-theorem exists_common_power_lift [Monoid A] [Monoid B] {F : Type*} [FunLike F A B]
-    [MonoidHomClass F A B] (f : F) (D : Finset B)
-    (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
-    ∃ (m : ℕ) (lift : B → A), 0 < m ∧ ∀ x ∈ D, f (lift x) = x ^ m := by
-  classical
-  have hex (x : B) (hx : x ∈ D) : ∃ (n : ℕ) (a : A), 0 < n ∧ f a = x ^ n := by
-    obtain ⟨n, hn, a, ha⟩ := hD x hx
-    exact ⟨n, a, hn, ha⟩
-  choose! n a ha using hex
-  let m := ∏ x ∈ D, n x
-  refine ⟨m, fun x ↦ a x ^ (m / n x), Finset.prod_pos fun x hx ↦ (ha x hx).1, ?_⟩
-  intro x hx
-  have hd : n x ∣ m := Finset.dvd_prod_of_mem n hx
-  rw [map_pow, (ha x hx).2, ← pow_mul, Nat.mul_div_cancel' hd]
+variable {A B : Type*}
 
 /-- If every element of `B` has a positive power `x ^ n = f (g x)` in the range of `f`, then `f`
 is integral. -/

@@ -233,6 +233,15 @@ theorem mapDomain_finiteDiagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ
       finiteDiagonal R K H (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (FiniteAdeleRing R K)) g
 
+variable (R) in
+/-- A homomorphism of affine groups carries rational points to rational points, inside the finite
+adelic points. -/
+theorem range_finiteDiagonal_le_comap_mapDomain {H H' : Type*} [Semiring H] [HopfAlgebra K H]
+    [Semiring H'] [HopfAlgebra K H'] (φ : H →ₐc[K] H') :
+    (finiteDiagonal R K H').range ≤ (finiteDiagonal R K H).range.comap (BialgHom.mapDomain φ) := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_finiteDiagonal R φ g).symm⟩
+
 /-! ### The class set -/
 
 /-- **The class set** `G(K)\G(𝔸_{K,f})/U` of a subgroup `U` of the finite adelic points of

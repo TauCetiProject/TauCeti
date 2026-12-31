@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.GroupTheory.Congruence.Hom
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Group
@@ -35,6 +37,8 @@ to `H`.
   pairwise distinct.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
   under `d` have a common nonzero power.
+* `MonoidHom.exists_common_power_lift`: a common positive exponent and simultaneous lifts for
+  a finite set whose elements each have a positive power in the range.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
 -/
@@ -79,6 +83,23 @@ theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid 
         simp only [← map_pow, ← map_mul]
         congr 1
         group
+
+/-- If each element of a finite set has some positive power in the range of a monoid
+homomorphism, one positive exponent works for the entire set, with simultaneous lifts. -/
+theorem exists_common_power_lift {A B : Type*} [Monoid A] [Monoid B] {F : Type*}
+    [FunLike F A B] [MonoidHomClass F A B] (f : F) (D : Finset B)
+    (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
+    ∃ (m : ℕ) (lift : B → A), 0 < m ∧ ∀ x ∈ D, f (lift x) = x ^ m := by
+  classical
+  have hex (x : B) (hx : x ∈ D) : ∃ (n : ℕ) (a : A), 0 < n ∧ f a = x ^ n := by
+    obtain ⟨n, hn, a, ha⟩ := hD x hx
+    exact ⟨n, a, hn, ha⟩
+  choose! n a ha using hex
+  let m := ∏ x ∈ D, n x
+  refine ⟨m, fun x ↦ a x ^ (m / n x), Finset.prod_pos fun x hx ↦ (ha x hx).1, ?_⟩
+  intro x hx
+  have hd : n x ∣ m := Finset.dvd_prod_of_mem n hx
+  rw [map_pow, (ha x hx).2, ← pow_mul, Nat.mul_div_cancel' hd]
 
 /-- **Quasi-inverses.** If the range of an injective homomorphism `f : G →* H` to a commutative
 group contains the `e`-th power of every element, then there is a homomorphism `g : H →* G` such
