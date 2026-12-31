@@ -5,13 +5,11 @@ Authors: Bryan Ehrlich
 -/
 module
 
-public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Algebra.Jordan.Peirce
-public import TauCeti.Algebra.Jordan.Quadratic
 public import TauCeti.Algebra.Jordan.Spectral
-import Mathlib.Tactic.Module
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Action.Basic
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Peirce decomposition of a complete system of idempotents
@@ -593,6 +591,25 @@ theorem peirceSpace_invOf_two_sum_eq [DecidableEq ι] (hc : IsCompleteSystem c) 
     simp only [hiff]
 
 end Subsum
+
+/-- Two linear maps that agree on every Peirce block of a complete system are equal. -/
+theorem IsCompleteSystem.linearMap_ext_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem c)
+    {M : Type*} [AddCommMonoid M] [Module R M] {f g : J →ₗ[R] M}
+    (hfg : ∀ i j : ι, ∀ y ∈ peirceBlock R c s(i, j), f y = g y) : f = g :=
+  Submodule.hom_ext_of_iSup_eq_top (iSup_peirceBlock_eq_top (R := R) hc) (Sym2.ind hfg)
+
+/-- On combinations of one complete system of idempotents, `P` is multiplicative. -/
+theorem quadratic_mul_of_same_system (hc : IsCompleteSystem c) (a b : ι → R) :
+    quadratic R (∑ k, a k • c k) ∘ₗ quadratic R (∑ k, b k • c k) =
+      quadratic R ((∑ k, a k • c k) * (∑ k, b k • c k)) := by
+  classical
+  have : IsScalarTower R J J := IsScalarTower.of_commMagma R J
+  rw [hc.sum_smul_mul_sum_smul]
+  refine hc.linearMap_ext_peirceBlock fun i j y hy ↦ ?_
+  simp only [LinearMap.comp_apply, quadratic_sum_smul_of_mem_peirceBlock hc _ hy, map_smul,
+    smul_smul]
+  congr 1
+  ring
 
 end Complete
 
