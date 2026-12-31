@@ -256,24 +256,12 @@ private theorem isSigma_zero_avoidOne {j : ℕ} (X : Set ℕ) (τ₀ : List Bool
         ¬ Code.AgreesAt (Code.bitAnswers p.2) (p.1.length / j) ψ (fun _ => 1) x :=
     IsSigma.imp (isPi_zero_iff.2 (isSigma_zero_isValidExt (j := j) X τ₀ d))
       (isSigma_zero_noAgrees (j := j) X ψ M)
-  have hlen_lists : Primrec fun p : List Bool × ℕ => List.allBoolLists p.2 :=
-    Primrec.list_allBoolLists.comp Primrec.snd
-  have hstep := (hbody.preimage ((ComputableIn.fst.comp ComputableIn.fst).pair
-    ((Primrec.list_getD []).computableIn.comp
-      ((hlen_lists.computableIn.comp ComputableIn.fst).pair ComputableIn.snd)))).forall_lt
-    (Primrec.list_length.computableIn.comp hlen_lists.computableIn)
-  have hstep' : IsSigma X 0 fun p : List Bool × ℕ =>
-      ∀ τ' : List Bool, τ'.length = p.2 →
-        (τ₀ <+: τ' ∧ ∀ y < τ'.length, τ₀.length ≤ y → τ'.getD y false = true →
-          y ∈ X ∧ ((p.1.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d) →
-        ∀ x < p.1.length / j, M ≤ x →
-          ¬ Code.AgreesAt (Code.bitAnswers τ') (p.1.length / j) ψ (fun _ => 1) x :=
-    hstep.of_eq fun p => by
-      simp only [← List.mem_allBoolLists, List.forall_mem_iff_getElem]
-      exact forall_congr' fun i => forall_congr' fun hi => by rw [List.getD_eq_getElem _ _ hi]
-  exact (hstep'.forall_le hL).of_eq fun w =>
-    ⟨fun hw τ' hlen => hw τ'.length hlen τ' rfl,
-     fun hw l hl τ' hlen => hw τ' (hlen ▸ hl)⟩
+  have hstep := (hbody.preimage
+    ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)).forall_mem_list
+    (Primrec.list_allBoolLists.computableIn.comp ComputableIn.snd)
+  exact (hstep.forall_le hL).of_eq fun w =>
+    ⟨fun hw τ' hlen => hw τ'.length hlen τ' (List.mem_allBoolLists.2 rfl),
+     fun hw l hl τ' hmem => hw τ' ((List.mem_allBoolLists.1 hmem) ▸ hl)⟩
 
 /-- `avoidBlockTree` is Turing reducible to its reservoir `X`. -/
 theorem turingReducible_encodeTree_avoidBlockTree {j : ℕ} (X : Set ℕ)
