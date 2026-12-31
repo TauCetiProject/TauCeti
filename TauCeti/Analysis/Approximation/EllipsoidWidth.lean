@@ -36,7 +36,9 @@ the coordinates of `x` are its entries `x i`.
   the `n`-width of the image of the unit ball under a compact operator `T` between Hilbert spaces
   is the singular value `s_(n+1)(T)`, counted from `1`. The ellipsoid is this image for the
   operator with `T bᵢ = aᵢ bᵢ`, which is compact when `aᵢ → 0`. Theorem 2.5, p. 69, stated there
-  without proof, replaces compactness by an orthogonal basis of eigenvectors of `T T*`.
+  without proof, replaces compactness by an orthogonal basis of eigenvectors of `T T*` whose
+  eigenvalues are positive and satisfy `λ₁ ≥ … ≥ λ_(n+1) ≥ λ_k` for `k ≥ n + 1`; here they are
+  the `aᵢ²`, which are positive and nonincreasing.
 * A. Cohen and R. DeVore, *Approximation of high-dimensional parametric PDEs*, Acta Numerica 24
   (2015), (1.41), p. 11, for the definition of the Kolmogorov width.
 -/
