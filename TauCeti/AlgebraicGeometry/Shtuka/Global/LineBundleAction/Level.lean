@@ -220,14 +220,14 @@ theorem tensorEquiv_apply : tensorEquiv P φ = tensor P φ :=
 
 /-- `(tensorEquiv P).symm` undoes tensoring with `P`. -/
 @[simp]
-theorem tensorEquiv_symm_tensor : (tensorEquiv P).symm (tensor P φ) = φ :=
-  (tensorEquiv P).symm_apply_apply φ
+theorem tensorEquiv_symm_tensor : (tensorEquiv P).symm (tensor P φ) = φ := by
+  rw [← tensorEquiv_apply, Equiv.symm_apply_apply]
 
 /-- Tensoring with `P` undoes `(tensorEquiv P).symm`. -/
 @[simp]
 theorem tensor_tensorEquiv_symm (ψ : LevelStructure h (P.lineBundle ⊙ₗ E)) :
-    tensor P ((tensorEquiv P).symm ψ) = ψ :=
-  (tensorEquiv P).apply_symm_apply ψ
+    tensor P ((tensorEquiv P).symm ψ) = ψ := by
+  rw [← tensorEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The inverse of `tensorEquiv` on trivializations: untwist by the trivialization of `P`. -/
 @[simp]

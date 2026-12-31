@@ -331,7 +331,7 @@ lemma pullbackActionIsoOfCommSq_hom_app_app (L : InvertibleSheaf X) (C : Modific
     (j : Fin (k + 1)) :
     ((pullbackActionIsoOfCommSq h sq L).hom.app C).app j =
       (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).hom := by
-  rw [← InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq,
+  rw [← InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_eq_pullbackTensorIsoOfCommSq_hom,
     pullbackActionIsoOfCommSq, Iso.trans_hom, NatTrans.comp_app, comp_app,
     pullbackActionIso_hom_app_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     Functor.mapIso_hom, curriedAction_map_app, actionHomLeft_app, Iso.trans_hom, Iso.app_hom,

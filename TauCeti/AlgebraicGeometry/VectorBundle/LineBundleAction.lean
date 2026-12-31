@@ -430,8 +430,8 @@ theorem pullbackTensorIsoOfCommSq_inv (L : InvertibleSheaf X) (A : FiniteLocally
 
 /-- The isomorphism `pullbackTensorIsoOfCommSq` is the comparison `g^* (L_Q ⊗ A) ≅ g^* L_Q ⊗ g^* A`,
 followed by the isomorphism `g^* q^* L ≅ q'^* v^* L` of line bundles. -/
-theorem pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq (L : InvertibleSheaf X)
-    (A : FiniteLocallyFreeSheaf Q) :
+theorem pullbackLineBundleTensorIso_hom_comp_eq_pullbackTensorIsoOfCommSq_hom
+    (L : InvertibleSheaf X) (A : FiniteLocallyFreeSheaf Q) :
     (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso g ((pullback q).obj L) A).hom ≫
       (toFiniteLocallyFree P).map ((pullbackCompIsoOfEq sq.w).hom.app L ≫
         (pullbackCompIsoOfEq (rfl : q' ≫ v = q' ≫ v)).inv.app L) ▷ _ =
