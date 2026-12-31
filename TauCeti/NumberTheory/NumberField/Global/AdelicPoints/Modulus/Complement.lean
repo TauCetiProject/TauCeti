@@ -97,8 +97,8 @@ variable [Algebra.FiniteType K P]
 
 /-- Let `P = N ⋊ M`. The modulus `‖det Ad(x)‖` of `P` at `x = n m` is the modulus on `N` at `x`
 times the modular character of `M(𝔸_K)` at `m`. -/
-theorem adelicPoints_adjointModulus_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
-    (n : quotientPointsSubgroup P I 𝔸) (m : quotientPointsSubgroup P J 𝔸) :
+theorem adelicPoints_adjointModulus_mul_eq_mul_modularCharacter (hIJ : I.IsComplement J)
+    (hI : I.IsNormal) (n : quotientPointsSubgroup P I 𝔸) (m : quotientPointsSubgroup P J 𝔸) :
     (AdelicPoints.adjointModulus K P (n * m : AdelicPoints (𝓞 K) K P) : ℝ≥0) =
       hI.adjointModulus (n * m : AdelicPoints (𝓞 K) K P) * modularCharacter m := by
   obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
@@ -146,9 +146,9 @@ theorem conjHaarChar_quotientPointsSubgroup_eq_adjointModulus (hIJ : I.IsComplem
       Subgroup.inclusion Subgroup.le_normalizer_of_normal m := Subtype.ext hnm.symm
   -- Compare the two formulas for the modular character of `P(𝔸)` at `n m`.
   have h := hP.modularCharacter_mul Subgroup.le_normalizer_of_normal n m
-  rw [AdelicPoints.modularCharacter_eq_adjointModulus, hIJ.adelicPoints_adjointModulus_mul hI,
-    hnm, mul_right_comm] at h
-  rw [hg, map_mul, Subgroup.conjHaarChar_inclusion_le_normalizer, ← hg]
+  rw [AdelicPoints.modularCharacter_eq_adjointModulus,
+    hIJ.adelicPoints_adjointModulus_mul_eq_mul_modularCharacter hI, hnm, mul_right_comm] at h
+  rw [hg, map_mul, Subgroup.conjHaarChar_inclusion_eq_modularCharacter, ← hg]
   exact (mul_right_cancel₀ (Measure.modularCharacterFun_pos m).ne' h).symm
 
 /-- **The modular character of a semidirect product over the adeles.** Let `P = N ⋊ M`. Then
@@ -160,8 +160,7 @@ theorem modularCharacter_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
   borelize ↥(quotientPointsSubgroup P I 𝔸) ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
   rw [(hIJ.isComplement'_adelicPoints hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
-    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI,
-    Subgroup.coe_inclusion]
+    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI, Subgroup.coe_inclusion]
 
 section Measure
 

@@ -43,8 +43,8 @@ If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation 
 
 ## Main results
 
-* `Subgroup.conjHaarChar_inclusion_le_normalizer`: on `U` itself `χ` is the modular character of
-  `U`.
+* `Subgroup.conjHaarChar_inclusion_eq_modularCharacter`: on `U` itself `χ` is the modular
+  character of `U`.
 * `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
   preimage under a conjugation followed by a left translation.
 * `MeasureTheory.Measure.measure_image_normalizerConj_eq_conjHaarChar_mul`,
@@ -107,7 +107,7 @@ theorem _root_.Subgroup.conjHaarChar_pos (g : normalizer (U : Set G)) : 0 < U.co
 
 /-- On `U` itself the Haar character of conjugation is the modular character of `U`. -/
 @[simp]
-theorem _root_.Subgroup.conjHaarChar_inclusion_le_normalizer (u : U) :
+theorem _root_.Subgroup.conjHaarChar_inclusion_eq_modularCharacter (u : U) :
     U.conjHaarChar (Subgroup.inclusion le_normalizer u) = modularCharacter u := by
   rw [conjHaarChar_apply, ← mulEquivHaarChar_conj]
   congr 1
