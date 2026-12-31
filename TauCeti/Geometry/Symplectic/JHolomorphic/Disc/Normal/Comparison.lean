@@ -59,7 +59,7 @@ variable {E V P H G S X : Type*}
   [TopologicalSpace X] [ChartedSpace G X] [IsManifold I' ∞ X]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
   {f : SmoothEmbedding I I' ∞ S X} {J : SmoothAlmostComplexStructure I' X}
   {hn : (∞ : ℕ∞ω) ≠ 0} {hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E}
   {hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)}
@@ -93,8 +93,6 @@ theorem exists_pos_forall_exists_apply_eq
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have : IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y) :=
-    .of_le (n := ∞) (by simp)
   have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
   obtain ⟨δ, hδ, hw⟩ := hν.exists_pos_forall_exists_apply_eq_of_firstJet_eq (I := I) (IX := I')
     isCompact_univ
@@ -137,8 +135,6 @@ theorem tendsto_sSup_div_sSup
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   intro hZ ha hpos
-  have : IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y) :=
-    .of_le (n := ∞) (by simp)
   have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
   simp only [← normalLengthSeminorm_apply] at ha hpos ⊢
   have key := hν.tendsto_sSup_div_sSup_of_firstJet_eq (I := I) (IX := I') isCompact_univ
