@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Extension
 
 /-!
 # Convolution of measures along an action
@@ -20,9 +21,9 @@ Let `G` act on a measurable space `X` with measurable action map `(g, x) ↦ g �
 under the action map. If `g` and `x` are independent with laws `μ` and `ν`, it is the law of
 `g • x`. For `G` acting on itself by left multiplication it is Mathlib's convolution `μ ∗ₘ ν`.
 
-The convolution is also the image of `ν` under the kernel `μ.smulKernel`, which sends `x` to the
-image of `μ` under `g ↦ g • x`. This is the transition kernel of the random walk on `X` with steps
-of law `μ` acting on the left.
+For s-finite `μ` and `ν`, the convolution is also the image of `ν` under the kernel `μ.smulKernel`,
+which sends `x` to the image of `μ` under `g ↦ g • x`. This is the transition kernel of the random
+walk on `X` with steps of law `μ` acting on the left.
 
 As for products in Mathlib, the convolution with a measure `ν` that is not s-finite is zero.
 Every result has an additive form, for an additive action and `μ.vaddConv ν`.
@@ -117,9 +118,9 @@ theorem smulConv_zero (μ : Measure G) : μ.smulConv (0 : Measure X) = 0 := by
   s-finite. -/]
 instance sfinite_smulConv (μ : Measure G) (ν : Measure X) [SFinite μ] :
     SFinite (μ.smulConv ν) := by
-  by_cases hν : SFinite ν
-  · rw [smulConv_def]; infer_instance
-  · rw [smulConv_eq_zero_of_not_sfinite μ hν]; infer_instance
+  have := Measure.sFinite_prod_of_sFinite_left μ ν
+  rw [smulConv_def]
+  infer_instance
 
 /-- The convolution of finite measures is finite. -/
 @[to_additive /-- The convolution of finite measures is finite. -/]
@@ -194,10 +195,8 @@ theorem dirac_smulConv (g : G) (ν : Measure X) [SFinite ν] :
 @[to_additive /-- Convolution with a point mass on the right is the image under the orbit map of
   the point. -/]
 theorem smulConv_dirac (μ : Measure G) (x : X) : μ.smulConv (dirac x) = μ.map (· • x) := by
-  ext s hs
-  have hx : Measurable fun g : G ↦ g • x := measurable_smul_const x
-  rw [smulConv_apply _ _ hs, map_apply hx hs, ← lintegral_indicator_one (hx hs)]
-  exact lintegral_congr fun g ↦ dirac_apply' x (measurable_const_smul g hs)
+  rw [smulConv_def, prod_dirac_eq_map, map_map (by fun_prop) measurable_prodMk_right,
+    Function.comp_def]
 
 /-- The convolution of two point masses is the point mass at `g • x`. -/
 @[to_additive (attr := simp) /-- The convolution of two point masses is the point mass at
@@ -308,7 +307,8 @@ noncomputable def smulKernel (μ : Measure G) [SFinite μ] : Kernel X X where
     (measurable_smul.comp measurable_swap)
 
 /-- The kernel of `μ` sends `x` to the image of `μ` under the orbit map of `x`. -/
-@[to_additive /-- The kernel of `μ` sends `x` to the image of `μ` under the orbit map of `x`. -/]
+@[to_additive (attr := simp) /-- The kernel of `μ` sends `x` to the image of `μ` under the orbit
+  map of `x`. -/]
 theorem smulKernel_apply (μ : Measure G) [SFinite μ] (x : X) :
     μ.smulKernel x = μ.map (· • x) :=
   (rfl)
@@ -332,9 +332,18 @@ instance isMarkovKernel_smulKernel (μ : Measure G) [IsProbabilityMeasure μ] :
     IsMarkovKernel (μ.smulKernel : Kernel X X) :=
   ⟨fun x ↦ by rw [smulKernel_apply]; infer_instance⟩
 
-/-- The image of `ν` under the kernel of `μ` is the convolution of `μ` and `ν`. -/
-@[to_additive (attr := simp) /-- The image of `ν` under the kernel of `μ` is the convolution of `μ`
-  and `ν`. -/]
+/-- The kernel of an s-finite measure is s-finite. -/
+@[to_additive /-- The kernel of an s-finite measure is s-finite. -/]
+instance isSFiniteKernel_smulKernel (μ : Measure G) [SFinite μ] :
+    IsSFiniteKernel (μ.smulKernel : Kernel X X) := by
+  refine ⟨fun n ↦ (sfiniteSeq μ n).smulKernel, fun n ↦ inferInstance, ?_⟩
+  ext1 x
+  simp only [Kernel.sum_apply, smulKernel_apply, ← map_sum (measurable_smul_const x).aemeasurable,
+    sum_sfiniteSeq]
+
+/-- For s-finite `μ` and `ν`, the image of `ν` under the kernel of `μ` is their convolution. -/
+@[to_additive (attr := simp) /-- For s-finite `μ` and `ν`, the image of `ν` under the kernel of `μ`
+  is their convolution. -/]
 theorem bind_smulKernel (μ : Measure G) (ν : Measure X) [SFinite μ] [SFinite ν] :
     ν.bind μ.smulKernel = μ.smulConv ν := by
   ext s hs
@@ -352,6 +361,8 @@ convolution of measures on the monoid. -/
 theorem smulConv_eq_mconv [Monoid G] (μ ν : Measure G) : μ.smulConv ν = μ ∗ₘ ν := by
   simp only [smulConv_def, mconv, smul_eq_mul]
 
+section
+
 variable [Monoid G] [MulAction G X] [MeasurableSMul₂ G X]
 
 /-- The point mass at `1` is a left unit for the convolution with s-finite measures. -/
@@ -366,7 +377,9 @@ theorem smulKernel_dirac_one : ((dirac (1 : G)).smulKernel : Kernel X X) = Kerne
   ext1 x
   rw [smulKernel_apply, ← smulConv_dirac, dirac_one_smulConv, Kernel.id_apply]
 
-variable [MeasurableMul₂ G]
+end
+
+variable [Monoid G] [SemigroupAction G X] [MeasurableSMul₂ G X] [MeasurableMul₂ G]
 
 /-- Convolution along an action is associative: acting by `μ₁ ∗ₘ μ₂` is acting by `μ₂` and then by
 `μ₁`. -/
@@ -401,11 +414,12 @@ section Integral
 variable {G X F : Type*} [MeasurableSpace G] [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X]
   {μ : Measure G} {ν : Measure X} [SFinite ν] {f : X → F}
 
-/-- A function is integrable for the convolution if and only if its translates by almost every
-element of `G` are integrable for `ν` and the integrals of their norms are integrable for `μ`. -/
-@[to_additive /-- A function is integrable for the convolution if and only if its translates by
-  almost every element of `G` are integrable for `ν` and the integrals of their norms are integrable
-  for `μ`. -/]
+/-- An a.e. strongly measurable function for the convolution is integrable if and only if its
+translates by almost every element of `G` are integrable for `ν` and the integrals of their norms
+are integrable for `μ`. -/
+@[to_additive /-- An a.e. strongly measurable function for the convolution is integrable if and only
+  if its translates by almost every element of `G` are integrable for `ν` and the integrals of their
+  norms are integrable for `μ`. -/]
 theorem integrable_smulConv_iff [SeminormedAddCommGroup F]
     (hf : AEStronglyMeasurable f (μ.smulConv ν)) :
     Integrable f (μ.smulConv ν) ↔
@@ -435,10 +449,7 @@ theorem integral_smulConv (hf : Integrable f (μ.smulConv ν)) :
   have hK : AEMeasurable (fun g : G ↦ ν.map (g • ·)) μ :=
     (TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry measurable_smul).aemeasurable
   rw [Measure.smulConv_eq_bind] at hf ⊢
-  rw [Measure.integral_bind hK hf]
-  refine integral_congr_ae ?_
-  filter_upwards [((Measure.integrable_bind_iff hK hf.1).1 hf).1] with g hg
-  exact integral_map (measurable_const_smul g).aemeasurable hg.1
+  exact Measure.integral_bind_map hK (.of_forall fun g ↦ (measurable_const_smul g).aemeasurable) hf
 
 /-- Integrals against the convolution are iterated integrals, with the acting variable inside. -/
 @[to_additive /-- Integrals against the convolution are iterated integrals, with the acting variable

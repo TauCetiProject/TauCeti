@@ -219,16 +219,21 @@ end SMul
 
 section Monoid
 
-variable [Monoid G] [MulAction G X] [MeasurableSMul₂ G X] {ν : Measure X}
+variable [Monoid G] {ν : Measure X}
 
 /-- Every s-finite measure is stationary for the point mass at `1`. -/
 @[to_additive (attr := simp) /-- Every s-finite measure is stationary for the point mass at
   `0`. -/]
-theorem isSMulStationary_dirac_one (ν : Measure X) [SFinite ν] :
+theorem isSMulStationary_dirac_one [MulAction G X] [MeasurableSMul₂ G X]
+    (ν : Measure X) [SFinite ν] :
     (dirac (1 : G)).IsSMulStationary ν :=
   isSMulStationary_def.2 (dirac_one_smulConv ν)
 
 variable [MeasurableMul₂ G]
+
+section
+
+variable [SemigroupAction G X] [MeasurableSMul₂ G X]
 
 /-- A measure stationary for `μ₁` and `μ₂` is stationary for their convolution. -/
 @[to_additive /-- A measure stationary for `μ₁` and `μ₂` is stationary for their convolution. -/]
@@ -241,10 +246,15 @@ theorem IsSMulStationary.mconv {μ₁ μ₂ : Measure G} [SFinite μ₂] (h₁ :
   power of `μ`. -/]
 theorem IsSMulStationary.mconvolutionPower {μ : Measure G} [SFinite μ] (h : μ.IsSMulStationary ν)
     (n : ℕ) : (μ.mconvolutionPower n).IsSMulStationary ν := by
-  have := h.sfinite
   induction n with
-  | zero => simp only [mconvolutionPower_zero, isSMulStationary_dirac_one]
+  | zero =>
+    rw [mconvolutionPower_zero, isSMulStationary_def, ← h.smulConv_eq, ← smulConv_assoc,
+      dirac_one_mconv]
   | succ n ih => simpa only [mconvolutionPower_succ] using ih.mconv h
+
+end
+
+variable [MulAction G X] [MeasurableSMul₂ G X]
 
 /-- The kernel of the `n`-th convolution power of `μ` is the `n`-th power of the kernel of `μ`: the
 random walk with steps of law `μ`, started at `x`, has the law `(μ.mconvolutionPower n).map (· • x)`
