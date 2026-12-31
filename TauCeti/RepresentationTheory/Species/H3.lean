@@ -111,16 +111,16 @@ def h₃Order : Bool → Bool → List (Fin 3)
   | false, false => [0, 1, 2]
 
 /-- For the chain `0 → 1 → 2` the order starts at vertex 2. -/
-@[simp] theorem h₃Order_true_true : h₃Order true true = [2, 1, 0] := rfl
+@[simp] theorem h₃Order_true_true : h₃Order true true = [2, 1, 0] := (rfl)
 
 /-- For two arrows into the middle vertex the order starts there. -/
-@[simp] theorem h₃Order_true_false : h₃Order true false = [1, 0, 2] := rfl
+@[simp] theorem h₃Order_true_false : h₃Order true false = [1, 0, 2] := (rfl)
 
 /-- For two arrows out of the middle vertex the order visits both ends first. -/
-@[simp] theorem h₃Order_false_true : h₃Order false true = [0, 2, 1] := rfl
+@[simp] theorem h₃Order_false_true : h₃Order false true = [0, 2, 1] := (rfl)
 
 /-- For the chain `2 → 1 → 0` the order starts at vertex 0. -/
-@[simp] theorem h₃Order_false_false : h₃Order false false = [0, 1, 2] := rfl
+@[simp] theorem h₃Order_false_false : h₃Order false false = [0, 1, 2] := (rfl)
 
 /-- The order visits each vertex exactly once. -/
 theorem h₃Order_perm (a b : Bool) : (h₃Order a b).Perm [0, 1, 2] := by
