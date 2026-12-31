@@ -42,6 +42,8 @@ If the coset type `μ` of `g` has `ℓ` parts, then `K g K` is the union of
 ## Main results
 
 * `TauCeti.PerfectMatching.card_centralizer`: the centralizer of `D` has order `2 ^ n * n !`.
+* `TauCeti.PerfectMatching.parts_cosetType_sumCongr`: relative to a disjoint sum of matchings, the
+  coset type of a block permutation is the union of the coset types of its blocks.
 * `TauCeti.PerfectMatching.isGelfandPair_centralizer`: the centralizer of a perfect matching is
   a Gelfand subgroup of the group of permutations.
 * `TauCeti.PerfectMatching.card_doubleCosetQuotient_centralizer`: there are as many double cosets as
@@ -149,6 +151,17 @@ theorem cosetType_inv (g : Perm α) : D.cosetType hα g⁻¹ = D.cosetType hα g
   ext1
   rw [parts_cosetType, parts_cosetType, ← unionCycleType_congr g, ← congr_mul, mul_inv_cancel,
     Perm.one_def, congr_refl, unionCycleType_comm]
+
+/-- **The coset type is additive on block permutations**: relative to the matching `D ⊕ E` of
+`α ⊕ β`, which pairs points within each summand, the permutation acting by `g` on `α` and by `h` on
+`β` has as coset type the union of the coset types of `g` relative to `D` and of `h` relative to
+`E`. -/
+theorem parts_cosetType_sumCongr {β : Type*} [Fintype β] {m : ℕ} (E : PerfectMatching β)
+    (hβ : Fintype.card β = 2 * m) (g : Perm α) (h : Perm β) :
+    ((D.sumCongr E).cosetType (n := n + m) (by rw [Fintype.card_sum, hα, hβ, mul_add])
+        (Perm.sumCongr g h)).parts =
+      (D.cosetType hα g).parts + (E.cosetType hβ h).parts := by
+  rw [parts_cosetType, parts_cosetType, parts_cosetType, congr_sumCongr, unionCycleType_sumCongr]
 
 /-- Every partition of `n` is the coset type of a permutation. -/
 theorem cosetType_surjective : Function.Surjective (D.cosetType hα) := fun μ ↦ by
