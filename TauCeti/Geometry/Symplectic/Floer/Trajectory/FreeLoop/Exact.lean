@@ -70,6 +70,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFreeLoopFloerTrajectory.range_exactLoopAction`: its values along a trajectory.
 * `freeLoopFloerTrajectorySpace_self`: the only trajectory from an orbit to itself is stationary.
 * `isProperMap_translationFlow_freeLoopFloerTrajectorySpace`: the translations act properly.
+* `exists_tendsto_translationFlow_of_exactLoopAction_eq`: the translates on a level of convergent
+  trajectories converge.
 * `metrizableSpace_freeLoopFloerModuliSpace`: the moduli space is metrizable.
 * `exists_subseq_forall_tendsto_translationFlow_freeLoop`: convergence to broken trajectories.
 * `compactSpace_freeLoopFloerModuliSpace`: compactness under a gap in the action.
@@ -440,6 +442,44 @@ theorem isProperMap_translationFlow_freeLoopFloerTrajectorySpace :
       have hu' := mem_freeLoopFloerTrajectorySpace.1 hu
       have h := hu'.exactLoopAction_lt hω hα hH hJ hJt hne
       exact exists_translationFlow_eq hω hα hH hJ hJt ⟨by linarith, by linarith⟩ hu
+
+omit huQ in
+/-- **Translates on a level of convergent trajectories converge.** Let trajectories `v a` from `x₀`
+to `x₁` tend to a trajectory `g` from `y₀` to `y₁`, all with values in the compact set `Q`, and let
+`c` lie strictly between the actions of the ends of both. If `w a` is the translate of `v a` whose
+loop at `s = 0` has action `c`, then the `w a` tend to the translate of `g` with this property. The
+ends `y₀`, `y₁` may differ from `x₀`, `x₁`, as they do when the `v a` converge to a level of a
+broken trajectory. -/
+theorem exists_tendsto_translationFlow_of_exactLoopAction_eq {y₀ y₁ : ℝ → M} {ι : Type*}
+    {l : Filter ι} {v w : ι → C(ℝ × ℝ, M)} {g : C(ℝ × ℝ, M)}
+    (hc : c ∈ Ioo (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀))
+    (hc' : c ∈ Ioo (exactLoopAction α.val H y₁) (exactLoopAction α.val H y₀))
+    (hv : ∀ a, v a ∈ freeLoopFloerTrajectorySpace ω H J x₀ x₁) (hvQ : ∀ a z, v a z ∈ Q)
+    (hg : g ∈ freeLoopFloerTrajectorySpace ω H J y₀ y₁) (hgQ : ∀ z, g z ∈ Q)
+    (hlim : Tendsto v l (𝓝 g))
+    (hw : ∀ a, exactLoopAction α.val H (fun t ↦ w a (0, t)) = c ∧
+      ∃ s, translationFlow ((1, 0) : ℝ × ℝ) s (v a) = w a) :
+    ∃ s, exactLoopAction α.val H (fun t ↦ translationFlow ((1, 0) : ℝ × ℝ) s g (0, t)) = c ∧
+      Tendsto w l (𝓝 (translationFlow ((1, 0) : ℝ × ℝ) s g)) := by
+  -- The action is continuous on the space of all cylinders with values in `Q`, and it decreases
+  -- strictly along the trajectories of both kinds, which all cross the level.
+  refine Flow.exists_tendsto_flow_of_apply_eq_of_mem
+    (S := (freeLoopFloerTrajectorySpace ω H J x₀ x₁ ∪ freeLoopFloerTrajectorySpace ω H J y₀ y₁) ∩
+      floerCylinderSpace ω H J Q)
+    (f := fun u : C(ℝ × ℝ, M) ↦ exactLoopAction α.val H fun t ↦ u (0, t))
+    (fun t ↦ ((isInvariant_translationFlow_freeLoopFloerTrajectorySpace t).union_union
+      (isInvariant_translationFlow_freeLoopFloerTrajectorySpace t)).inter_inter
+        (isInvariant_translationFlow_floerCylinderSpace t))
+    ((hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt 0).mono inter_subset_right)
+    (fun u hu ↦ hu.1.elim
+      (strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_apply hc))
+      (strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_apply hc')))
+    (fun u hu ↦ hu.1.elim (exists_translationFlow_eq hω hα hH hJ hJt hc)
+      (exists_translationFlow_eq hω hα hH hJ hJt hc'))
+    ⟨.inr hg, (mem_freeLoopFloerTrajectorySpace.1 hg).mem_floerCylinderSpace hgQ⟩
+    (.of_forall fun a ↦
+      ⟨.inl (hv a), (mem_freeLoopFloerTrajectorySpace.1 (hv a)).mem_floerCylinderSpace (hvQ a)⟩)
+    hlim hw
 
 end Slice
 

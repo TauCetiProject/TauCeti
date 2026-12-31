@@ -70,9 +70,13 @@ Hence, when `φ'(c) ≠ 0`, `H` has a `1`-periodic orbit on the level `c > R` ex
 a closed orbit of period `φ'(c)`, on any level
 (`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff`). For a Hamiltonian
 linear at infinity with a slope `a ≠ 0` that is not such a period, all `1`-periodic orbits lie in
-a compact set (`TauCeti.IsLinearAtInfinity.exists_isCompact_forall_mem`). This is the condition on
-the slopes imposed in the construction of symplectic homology; finiteness of the generators of the
-Floer complexes additionally needs a nondegeneracy assumption on the orbits, not treated here.
+a compact set (`TauCeti.IsLinearAtInfinity.exists_isCompact_forall_mem`); for a time-dependent
+`G_t = a r + b(t)` on `{r > R}` they lie in `{r ≤ R}`
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). This is the condition on
+the slopes imposed in the construction of symplectic homology. If moreover the orbits are
+nondegenerate, there are finitely many of them, so that the Floer complexes they generate are
+finitely generated (`TauCeti.IsLiouvilleCompletion.finite_periodicSolutions_hamiltonianVectorField`,
+in `TauCeti.Geometry.Symplectic.Liouville.Floer.Breaking`).
 
 ## Main results
 
@@ -85,12 +89,16 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
 * `TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_hamiltonianVectorField_liouvilleRadialCoordinate`:
   the Liouville flow preserves `X_r` on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_eq_of_isMIntegralCurve`: the orbits
-  of a radial Hamiltonian stay on the levels of `r`.
+  of a radial Hamiltonian stay on the levels of `r`;
+  `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_eq_of_forall_hasMFDerivAt`: so do those
+  of a time-dependent one.
 * `IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate`:
   the orbits of `X_r` on a level `c > 1` are determined by their initial point.
 * `TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff`: if `φ'(c) ≠ 0`, the
   `1`-periodic orbits of `φ ∘ r` on the level `c` correspond to the closed orbits of `X_r` of period
   `φ'(c)`.
+* `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`: if the slope is not a
+  period of `X_r`, the `1`-periodic orbits of `G_t = a r + b(t)` on `{r > R}` lie in `{r ≤ R}`.
 * `TauCeti.IsLinearAtInfinity.exists_isCompact_forall_mem`: the `1`-periodic orbits of a
   Hamiltonian linear at infinity whose slope is not a period of `X_r` lie in a compact set.
 
@@ -294,11 +302,32 @@ theorem isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq (h : IsLiouvilleCompl
   rintro rfl
   exact hc
 
+/-- **Orbits of time-dependent radial Hamiltonians stay on the levels of the radial coordinate.** On
+a completion, let the Hamiltonians `G t` agree with `ψ t ∘ r` on the region `{r > R}`, `R ≥ 1`, with
+`ψ t` differentiable on `(R, ∞)`. Then a solution of `γ' t = X_{G t}(γ t)` which meets the region
+`{r > R}` stays on the level of `r` it meets it on: the radial coordinate is a radial function on
+that region (`TauCeti.SmoothTwoForm.IsNondegenerate.mem_and_apply_eq_of_forall_hasMFDerivAt`). -/
+theorem liouvilleRadialCoordinate_eq_of_forall_hasMFDerivAt (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R) {G : ℝ → M → ℝ} {ψ : ℝ → ℝ → ℝ}
+    (hG : ∀ t y, R < liouvilleRadialCoordinate Z W y →
+      G t y = ψ t (liouvilleRadialCoordinate Z W y))
+    (hψ : ∀ t, DifferentiableOn ℝ (ψ t) (Ioi R)) {γ : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (ω.hamiltonianVectorField (G t) (γ t)))) {t₀ : ℝ}
+    (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) (t : ℝ) :
+    liouvilleRadialCoordinate Z W (γ t) = liouvilleRadialCoordinate Z W (γ t₀) :=
+  (h.isNondegenerate.mem_and_apply_eq_of_forall_hasMFDerivAt
+    (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
+    (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
+      (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hy)).mdifferentiableAt
+        (by simp))
+    (fun t y hy ↦ hG t y hy) (fun t _ hy ↦ (hψ t).differentiableAt (Ioi_mem_nhds hy)) hγ ht₀
+    (h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀) t).2
+
 /-- **Orbits of radial Hamiltonians stay on the levels of the radial coordinate.** On a
 completion, let `F` agree with `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` differentiable
 on `(R, ∞)`. Then an integral curve of the Hamiltonian vector field of `F` which meets the region
-`{r > R}` stays on the level of `r` it meets it on: the radial coordinate is a radial function on
-that region (`TauCeti.SmoothTwoForm.IsNondegenerate.mem_and_apply_eq_of_isMIntegralCurve`). -/
+`{r > R}` stays on the level of `r` it meets it on. -/
 theorem liouvilleRadialCoordinate_eq_of_isMIntegralCurve (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     (hF : ∀ y, R < liouvilleRadialCoordinate Z W y → F y = φ (liouvilleRadialCoordinate Z W y))
@@ -306,13 +335,8 @@ theorem liouvilleRadialCoordinate_eq_of_isMIntegralCurve (h : IsLiouvilleComplet
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField F)) {t₀ : ℝ}
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) (t : ℝ) :
     liouvilleRadialCoordinate Z W (γ t) = liouvilleRadialCoordinate Z W (γ t₀) :=
-  (h.isNondegenerate.mem_and_apply_eq_of_isMIntegralCurve
-    (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
-    (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
-      (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hy)).mdifferentiableAt
-        (by simp))
-    (fun y hy ↦ hF y hy) (fun _ hy ↦ hφ.differentiableAt (Ioi_mem_nhds hy)) hγ ht₀
-    (h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀) t).2
+  h.liouvilleRadialCoordinate_eq_of_forall_hasMFDerivAt hZ hR (G := fun _ ↦ F) (ψ := fun _ ↦ φ)
+    (fun _ ↦ hF) (fun _ ↦ hφ) hγ ht₀ t
 
 /-- **Uniqueness of the orbits of the radial field.** Two integral curves of the radial field
 `X_r` which agree at time `0` agree everywhere, as soon as the first stays on a level `c > 1` of
@@ -358,6 +382,43 @@ theorem exists_periodic_hamiltonianVectorField_iff (h : IsLiouvilleCompletion ω
         (by simp))
     (fun y hy ↦ hF y hy) hφ hφc
 
+/-- **One-periodic orbits of time-dependent Hamiltonians linear at infinity do not enter the end**
+when the slope is not a period. On a completion, let `G_t = a r + b(t)` on the region `{r > R}`,
+`R ≥ 1`, with `a ≠ 0`, and suppose that the Hamiltonian vector field `X_r` of the radial coordinate
+has no `a`-periodic integral curve on some level `c' > 1` (equivalently, on any such level). Then
+every `1`-periodic solution of `γ' t = X_{G t}(γ t)` lies in `{r ≤ R}`. -/
+theorem liouvilleRadialCoordinate_le_of_periodic (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R) {G : ℝ → M → ℝ} {a : ℝ} {b : ℝ → ℝ}
+    (hG : ∀ t y, R < liouvilleRadialCoordinate Z W y →
+      G t y = a * liouvilleRadialCoordinate Z W y + b t)
+    (ha : a ≠ 0) {c' : ℝ} (hc' : 1 < c')
+    (hper : ¬∃ δ : ℝ → M,
+      IsMIntegralCurve δ (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)) ∧
+        Periodic δ a ∧ ∀ t, liouvilleRadialCoordinate Z W (δ t) = c')
+    {γ : ℝ → M} (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (ω.hamiltonianVectorField (G t) (γ t))))
+    (hγ1 : Periodic γ 1) (t : ℝ) : liouvilleRadialCoordinate Z W (γ t) ≤ R := by
+  by_contra! hlt
+  have hderiv (d s : ℝ) : deriv (fun s ↦ a * s + d) s = a := by simp [deriv_add_const]
+  have hdiff (d s : ℝ) : DifferentiableAt ℝ (fun s ↦ a * s + d) s := by fun_prop
+  -- The orbit stays on the level `c = r (γ t) > R`.
+  have hlevel := h.liouvilleRadialCoordinate_eq_of_forall_hasMFDerivAt hZ hR
+    (ψ := fun t s ↦ a * s + b t) hG (fun t s _ ↦ (hdiff _ s).differentiableWithinAt) hγ hlt
+  -- There the fields `X_{G s}` all agree with that of `a r`, of which it is a `1`-periodic orbit.
+  have hγ' : IsMIntegralCurve γ
+      (ω.hamiltonianVectorField fun y ↦ a * liouvilleRadialCoordinate Z W y + 0) := fun s ↦ by
+    have hs : R < liouvilleRadialCoordinate Z W (γ s) := (hlevel s).symm ▸ hlt
+    have h₁ := h.hamiltonianVectorField_eq_smul_of_lt hZ hR (φ := fun s' ↦ a * s' + b s) (hG s) hs
+      (hdiff _ _)
+    have h₂ := h.hamiltonianVectorField_eq_smul_of_lt hZ hR (φ := fun s' ↦ a * s' + 0)
+      (F := fun y ↦ a * liouvilleRadialCoordinate Z W y + 0) (fun _ _ ↦ rfl) hs (hdiff _ _)
+    rw [hderiv] at h₁ h₂
+    exact h₂.symm ▸ h₁ ▸ hγ s
+  have := (h.exists_periodic_hamiltonianVectorField_iff hZ hR (φ := fun s ↦ a * s + 0)
+    (fun _ _ ↦ rfl) hlt (hdiff _ _) (by rwa [hderiv]) hc').1 ⟨γ, hγ', hγ1, hlevel⟩
+  rw [hderiv] at this
+  exact hper this
+
 end IsLiouvilleCompletion
 
 /-- **Periodic orbits of Hamiltonians linear at infinity lie in a compact set** when the slope is
@@ -378,23 +439,9 @@ theorem IsLinearAtInfinity.exists_isCompact_forall_mem {E H M : Type*} [NormedAd
     ∃ K : Set M, IsCompact K ∧ ∀ γ : ℝ → M, IsMIntegralCurve γ (ω.hamiltonianVectorField F) →
       Periodic γ 1 → ∀ t, γ t ∈ K := by
   obtain ⟨R₀, b, hb⟩ := (h.isLinearAtInfinity_iff hZ).1 hF
-  set R := max R₀ 1
-  have hFR : ∀ y, R < liouvilleRadialCoordinate Z W y →
-      F y = (fun s ↦ a * s + b) (liouvilleRadialCoordinate Z W y) :=
-    fun y hy ↦ hb y ((le_max_left _ _).trans hy.le)
-  have hderiv : ∀ s, deriv (fun s ↦ a * s + b) s = a := fun s ↦ by
-    simp [deriv_add_const]
-  have hdiff : ∀ s, DifferentiableAt ℝ (fun s ↦ a * s + b) s := fun s ↦ by fun_prop
-  refine ⟨{y | liouvilleRadialCoordinate Z W y ≤ R},
-    h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R, fun γ hγ hγ1 t ↦ ?_⟩
-  by_contra hlt
-  rw [mem_ofPred_eq, not_le] at hlt
-  -- The orbit stays on the level `c = r (γ t) > R`, where it is a `1`-periodic orbit of `F`.
-  have hlevel := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ (le_max_right _ _) hFR
-    (fun s _ ↦ (hdiff s).differentiableWithinAt) hγ hlt
-  refine hper ?_
-  have := (h.exists_periodic_hamiltonianVectorField_iff hZ (le_max_right _ _) hFR hlt (hdiff _)
-    (by rwa [hderiv]) hc').1 ⟨γ, hγ, hγ1, hlevel⟩
-  rwa [hderiv] at this
+  exact ⟨{y | liouvilleRadialCoordinate Z W y ≤ max R₀ 1},
+    h.isCompact_setOf_liouvilleRadialCoordinate_le hZ _, fun γ hγ hγ1 ↦
+      h.liouvilleRadialCoordinate_le_of_periodic hZ (le_max_right _ _) (G := fun _ ↦ F)
+        (b := fun _ ↦ b) (fun _ y hy ↦ hb y ((le_max_left _ _).trans hy.le)) ha hc' hper hγ hγ1⟩
 
 end TauCeti
