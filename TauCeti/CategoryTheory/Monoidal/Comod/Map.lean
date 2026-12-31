@@ -46,24 +46,6 @@ section Oplax
 
 variable [F.OplaxMonoidal] (K : C) [ComonObj K]
 
-/-! The action of a monoidal category on itself is the tensor product, by definition. The next three
-lemmas write the axioms of comodules for this action in terms of the tensor product. -/
-
-variable {K} in
-private theorem coact_counit_self (M : Comod C K) : M.coact ≫ ε[K] ▷ M.X = (λ_ M.X).inv := by
-  simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso] using M.coact_counit
-
-variable {K} in
-private theorem coact_comul_self (M : Comod C K) :
-    M.coact ≫ Δ[K] ▷ M.X = M.coact ≫ K ◁ M.coact ≫ (α_ K K M.X).inv := by
-  simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
-    selfLeftAction_actionAssocIso] using M.coact_comul
-
-variable {K} in
-private theorem hom_coact_self {M N : Comod C K} (f : M ⟶ N) :
-    f.hom ≫ N.coact = M.coact ≫ K ◁ f.hom := by
-  simpa only [selfLeftAction_actionHomRight] using f.hom_coact
-
 /-- Comultiplying after the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
 private theorem map_comp_comul {X : C} (c : X ⟶ K ⊗ X) :
     (F.map c ≫ δ F K X) ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
@@ -86,15 +68,15 @@ def mapComod : Comod C K ⥤ Comod D (F.obj K) where
     { X := F.obj M.X
       coact := F.map M.coact ≫ δ F K M.X
       coact_counit := by
-        simp [← coact_counit_self M]
+        simp [← Comod.coact_counit_self M, -Comod.coact_counit_self]
       coact_comul := by
         simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
           selfLeftAction_actionAssocIso, obj.Δ_def]
-        rw [map_comp_comul, map_comp_whiskerLeft, coact_comul_self] }
+        rw [map_comp_comul, map_comp_whiskerLeft, Comod.coact_comul_self] }
   map {M N} f :=
     { hom := F.map f.hom
       hom_coact := by
-        rw [selfLeftAction_actionHomRight, ← F.map_comp_assoc, hom_coact_self, F.map_comp,
+        rw [selfLeftAction_actionHomRight, ← F.map_comp_assoc, Comod.Hom.hom_coact_self, F.map_comp,
           Category.assoc, Category.assoc, δ_natural_right] }
   map_id M := Comod.hom_ext (F.map_id _)
   map_comp f g := Comod.hom_ext (F.map_comp _ _)
@@ -113,7 +95,9 @@ def mapComodCorestrictIso {K L : C} [ComonObj K] [ComonObj L] (f : K ⟶ L) [IsC
         change 𝟙 (F.obj M.X) ≫ (F.map M.coact ≫ δ F K M.X) ≫ F.map f ⊵ₗ F.obj M.X =
           (F.map (M.coact ≫ f ⊵ₗ M.X) ≫ δ F L M.X) ≫ F.obj L ⊴ₗ 𝟙 (F.obj M.X)
         simp)
-    fun g => Comod.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+    -- Both composites act by `F.map g.hom`, by `mapComod_map_hom` and `Comod.corestrict_map_hom`. As
+    -- above, the underlying objects in the types keep `simp` from cancelling the identities.
+    fun g => Comod.hom_ext ((Category.comp_id (F.map g.hom)).trans (Category.id_comp _).symm)
 
 /-- The comparison with corestriction is the identity on underlying objects. -/
 @[simp]
@@ -142,7 +126,7 @@ instance [F.Full] [F.Faithful] : (F.mapComod K).Full where
         (F.map M.coact ≫ δ F K M.X) ≫ F.obj K ◁ F.map f := by
       rw [hf]
       -- The coactions are those of `mapComod_obj_coact`.
-      exact hom_coact_self g
+      exact g.hom_coact_self
     rw [selfLeftAction_actionHomRight, ← cancel_mono (δ F K N.X), F.map_comp, F.map_comp,
       Category.assoc, Category.assoc, h, Category.assoc, δ_natural_right]
 
@@ -155,10 +139,10 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
   let d : F.obj X ⟶ F.obj K ⊗ F.obj X := (N.transport e).coact
   -- The counit and the comultiplication of `F.obj K` are the images of those of `K`.
   have hd₁ : d ≫ (F.map ε[K] ≫ η F) ▷ F.obj X = (λ_ (F.obj X)).inv :=
-    coact_counit_self (N.transport e)
+    Comod.coact_counit_self (N.transport e)
   have hd₂ : d ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
       d ≫ F.obj K ◁ d ≫ (α_ (F.obj K) (F.obj K) (F.obj X)).inv :=
-    coact_comul_self (N.transport e)
+    Comod.coact_comul_self (N.transport e)
   obtain ⟨c, hc⟩ := F.map_surjective (d ≫ LaxMonoidal.μ F K X)
   replace hc : F.map c ≫ δ F K X = d := by simp [hc]
   let M : Comod C K :=

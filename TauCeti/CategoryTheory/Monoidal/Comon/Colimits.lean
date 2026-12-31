@@ -50,7 +50,9 @@ noncomputable instance forgetCreatesColimitsOfShape : CreatesColimitsOfShape J (
   -- The forgetful functor from comonoids of `C` is the opposite of that from monoids of `Cᵒᵖ`.
   createsColimitsOfShapeOfNatIso (F := (Comon_EquivMon_OpOp C).functor ⋙ (Mon.forget Cᵒᵖ).leftOp)
     (NatIso.ofComponents (fun X => Iso.refl X.X) fun {X Y} f => by
-      -- `Comon_EquivMon_OpOp` sends `f` to `f.hom.op`, which `leftOp` turns back into `f.hom`.
+      -- `Comon_EquivMon_OpOp` sends `f` to `f.hom.op`, which `leftOp` turns back into `f.hom`. Its
+      -- source and target are then `unop (op X.X)` and `unop (op Y.X)` in the types of the
+      -- morphisms, so `simp` cannot cancel the identities of `X.X` and `Y.X`.
       change f.hom ≫ 𝟙 Y.X = 𝟙 X.X ≫ f.hom
       rw [Category.comp_id, Category.id_comp])
 

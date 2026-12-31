@@ -247,6 +247,9 @@ noncomputable def comodExhaustion : Comod.Exhaustion (F ⋙ mopFunctor A) E.endD
   monotone := E.monotone
   exists_mem := E.exists_mem
   piece j := internalHomRightComodFunctor (E.adj j) (E.pairing j)
+  -- Both functors act on morphisms by `(F.map f.hom).mop`, by `internalHomRightComodFunctor_map_hom`
+  -- and `Comod.forget_map`. The objects are values of composite functors, so rewriting with these
+  -- lemmas is not type correct.
   pieceForgetIso j := NatIso.ofComponents (fun X => Iso.refl (mop (F.obj X.obj))) fun f =>
     (Category.comp_id (F.map f.hom).mop).trans (Category.id_comp (F.map f.hom).mop).symm
   coact_comp {i j} h {X} hX := by
@@ -378,6 +381,7 @@ theorem RepresentableExhaustion.isEquivalence_lift_toComod
       infer_instance
     exact isCardinalPresentable_of_iso e _
   · intro j N hN
+    rw [Comod.Exhaustion.map_piece]
     exact (Functor.essImage_comp_apply_of_essSurj (F := E.comodExhaustion.piece j)
       (G := ι.opMop.mapComod _)).2 ((ι.opMop.essImage_mapComod_iff _ N).2 hN)
 

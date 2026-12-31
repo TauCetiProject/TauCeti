@@ -74,6 +74,31 @@ structure Hom (M N : Comod D H) where
 
 attribute [reassoc (attr := simp)] Hom.hom_coact
 
+section Self
+
+/-! The axioms for comodules in `C` itself, on which `C` acts by the tensor product. -/
+
+/-- The counit axiom for a comodule in `C` itself, in terms of the tensor product. -/
+@[reassoc (attr := simp)]
+theorem coact_counit_self (M : Comod C H) : M.coact ≫ ε[H] ▷ M.X = (λ_ M.X).inv := by
+  simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso] using M.coact_counit
+
+/-- Coassociativity of a comodule in `C` itself, in terms of the tensor product. -/
+@[reassoc (attr := simp)]
+theorem coact_comul_self (M : Comod C H) :
+    M.coact ≫ Δ[H] ▷ M.X = M.coact ≫ H ◁ M.coact ≫ (α_ H H M.X).inv := by
+  simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
+    selfLeftAction_actionAssocIso] using M.coact_comul
+
+/-- A morphism of comodules in `C` itself commutes with the coactions, in terms of the tensor
+product. -/
+@[reassoc (attr := simp)]
+theorem Hom.hom_coact_self {M N : Comod C H} (f : Hom M N) :
+    f.hom ≫ N.coact = M.coact ≫ H ◁ f.hom := by
+  simpa only [selfLeftAction_actionHomRight] using f.hom_coact
+
+end Self
+
 @[simps id_hom comp_hom]
 instance : Category (Comod D H) where
   Hom := Hom
