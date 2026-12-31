@@ -500,7 +500,7 @@ theorem isClosedEmbedding_laurentCover_of_isUniform :
       hden₂).hasBasis_nhds_zero_completion.mem_of_mem (i := 0) trivial)
   -- its preimage consists of power-bounded elements, so it is bounded and `ρ` is inducing
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  have hind : IsInducing ρ := isInducing_of_isBounded_preimage hϖ hρ hV <|
+  have hind : IsInducing ρ := isInducing_of_isBounded_preimage hϖ hρ.continuousAt hV <|
     IsUniform.isBounded_setOf_isPowerBounded.subset fun a ha ↦ by
       simp only [ρ, Set.mem_preimage, Set.mem_prod, RingHom.prod_apply, toCompletionLoc_apply,
         SetLike.mem_coe, coe_mem_completionIdealImage_iff, localizationUniform_idealImage,

@@ -70,8 +70,9 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
   `TauCeti.Huber.IsPowerBounded.map_of_isPseudoUniformizer`: out of a topological monoid with zero
   admitting a pseudouniformiser, any morphism continuous at zero preserves boundedness and
   power-boundedness.
-* `TauCeti.Huber.isInducing_of_isBounded_preimage`: a continuous ring homomorphism out of a ring
-  with a pseudouniformiser is inducing if some neighbourhood of `0` has bounded preimage.
+* `TauCeti.Huber.isInducing_of_isBounded_preimage`: a ring homomorphism which is continuous at `0`,
+  out of a ring with a pseudouniformiser, is inducing if some neighbourhood of `0` has bounded
+  preimage.
 * `TauCeti.Huber.IsHuberRing.toNonarchimedeanRing`: a Huber ring is nonarchimedean.
 * `TauCeti.Huber.IsHuberRing.isCountablyGenerated_nhds_zero`: its neighbourhoods of zero are
   countably generated. With the previous bullet these are exactly the two hypotheses Henkel's open
@@ -273,20 +274,31 @@ theorem IsPowerBounded.map_of_isPseudoUniformizer {A B F : Type*} [MonoidWithZer
   rintro _ ⟨n, rfl⟩
   exact ⟨a ^ n, ⟨n, rfl⟩, map_pow φ a n⟩
 
-/-- **A continuous ring homomorphism with bounded preimage of some neighbourhood of `0` is
-inducing**, if its source has a pseudouniformiser. -/
+/-- **A ring homomorphism which is continuous at `0`, with bounded preimage of some neighbourhood of
+`0`, is inducing**, if its source has a pseudouniformiser. Of the topologies, only continuity of
+translations is used, and continuity of left multiplications of the target. -/
 theorem isInducing_of_isBounded_preimage {A D : Type*} [Ring A] [TopologicalSpace A]
-    [IsTopologicalAddGroup A] [Ring D] [TopologicalSpace D] [IsTopologicalAddGroup D]
-    [SeparatelyContinuousMul D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
-    (hψ : Continuous ψ) {V : Set D} (hV : V ∈ 𝓝 0) (hb : IsBounded (ψ ⁻¹' V)) : IsInducing ψ := by
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
-    (le_antisymm (by simpa using hψ.tendsto 0 |>.le_comap) fun U hU ↦ ?_)
+    [ContinuousConstVAdd A A] [Ring D] [TopologicalSpace D] [ContinuousConstVAdd D D]
+    [ContinuousConstSMul D D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
+    (hψ : ContinuousAt ψ 0) {V : Set D} (hV : V ∈ 𝓝 0) (hb : IsBounded (ψ ⁻¹' V)) :
+    IsInducing ψ := by
+  -- By translation, it suffices to compare the neighbourhoods of `0`.
+  suffices h : 𝓝 (0 : A) = comap ψ (𝓝 0) by
+    refine isInducing_iff_nhds.mpr fun x ↦ ?_
+    have hx := (Homeomorph.vadd (-x)).nhds_eq_comap x
+    have hψx := (Homeomorph.vadd (-ψ x)).nhds_eq_comap (ψ x)
+    simp only [Homeomorph.vadd_apply, vadd_eq_add, neg_add_cancel] at hx hψx
+    rw [hx, h, hψx, comap_comap, comap_comap]
+    congr 1
+    ext y
+    simp
+  refine le_antisymm (by simpa using hψ.tendsto.le_comap) fun U hU ↦ ?_
   -- As `ψ⁻¹(V)` is bounded, `U` contains `ϖ ^ n ψ⁻¹(V)` for some `n`. This contains the preimage of
   -- `ψ(ϖ ^ n) V`, which is a neighbourhood of `0`.
   obtain ⟨n, hn⟩ := hb.exists_pow_mul_subset hϖ.isTopologicallyNilpotent hU
   obtain ⟨w, hw⟩ := (hϖ.isUnit.pow n).exists_right_inv
   refine Filter.mem_comap.mpr ⟨(ψ w * ·) ⁻¹' V,
-    (continuous_const_mul _).tendsto' 0 0 (mul_zero _) hV, fun s hs ↦ ?_⟩
+    (continuous_const_smul (ψ w)).tendsto' 0 0 (smul_zero _) hV, fun s hs ↦ ?_⟩
   have h := hn (Set.mul_mem_mul rfl (show w * s ∈ ψ ⁻¹' V by rwa [Set.mem_preimage, map_mul]))
   rwa [← mul_assoc, hw, one_mul] at h
 

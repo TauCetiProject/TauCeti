@@ -450,12 +450,13 @@ private theorem exists_eq_divBy_and_norm_le_one
 /-- **The localization topology is induced from the subinterval**: along the extension
 `B_[r,s][1/s₀] → B_[r',s']` of the restriction map. -/
 theorem isInducing_lift_intervalRingRestrict
-    (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
-    @Topology.IsInducing _ _ (P.locTopology T s₀ (Localization.Away s₀)
+    (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) {S : Type*}
+    [CommRing S] [Algebra B S] [IsLocalization.Away s₀ S] :
+    @Topology.IsInducing _ _ (P.locTopology T s₀ S
         (hasDenominatorPower_annulusNumerators_intervalRing P _)) _
       (IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing h.isUnit).map res) :
-        Localization.Away s₀ → B') := by
-  set ψ : Localization.Away s₀ →+* B' :=
+        S → B') := by
+  set ψ : S →+* B' :=
     IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing h.isUnit).map res)
   have hψ (x : B) : ψ (algebraMap B _ x) = res x := IsLocalization.Away.lift_eq _ _ x
   -- We may use the unit ball as the ring of definition.
@@ -464,20 +465,18 @@ theorem isInducing_lift_intervalRingRestrict
   rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
     (hasDenominatorPower_annulusNumerators_intervalRing P₀ _)]
   have hϖ := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-  let _ := P₀.locTopology T s₀ (Localization.Away s₀)
-    (hasDenominatorPower_annulusNumerators_intervalRing P₀ _)
+  let _ := P₀.locTopology T s₀ S (hasDenominatorPower_annulusNumerators_intervalRing P₀ _)
   refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _
     (hϖ.map (P₀.continuous_algebraMap_locTopology _ _ _ _)) ψ
     ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm).continuousAt
     (fun t ht ↦ ?_)
     (Metric.closedBall_mem_nhds 0 (pow_pos hc.1 (a + a'))) fun y hy ↦ ?_
   · obtain ⟨x, hx, hx1⟩ :=
-      exists_eq_divBy_and_norm_le_one (S := Localization.Away s₀) h₁ h₁₂ h₂ h ht
+      exists_eq_divBy_and_norm_le_one (S := S) h₁ h₁₂ h₂ h ht
     rwa [isPowerBounded_iff_norm_le_one_intervalRing, ← hx, hψ]
   · -- As `s₀` is a unit, `y` comes from `B_[r,s]`. Write it as `π ^ (a + a') x`, where `x` has norm
     -- at most `1` on the subinterval.
-    let e := IsLocalization.atUnit B (Localization.Away s₀) s₀
-      (isUnit_annulusDenominator_intervalRing h.isUnit)
+    let e := IsLocalization.atUnit B S s₀ (isUnit_annulusDenominator_intervalRing h.isUnit)
     obtain ⟨y, rfl⟩ : ∃ y', algebraMap B _ y' = y :=
       (e.surjective y).imp fun y' hy' ↦ (e.commutes y').symm.trans hy'
     obtain ⟨w, hw⟩ := (hϖ.isUnit.pow (a + a')).exists_right_inv
@@ -486,16 +485,17 @@ theorem isInducing_lift_intervalRingRestrict
     rw [Set.mem_preimage, hψ, mem_closedBall_zero_iff, map_mul, map_pow,
       AlgHom.map_algebraMap, norm_algebraMap_self_pow_mul_intervalRing,
       mul_le_iff_le_one_right (pow_pos hc.1 _)] at hy
-    obtain ⟨hu, hv⟩ := exists_mem_comap (S := Localization.Away s₀) h.isUnit fun t ht ↦
-      P₀.divBy_mem_locSubring T s₀ (Localization.Away s₀) ht
+    obtain ⟨hu, hv⟩ := exists_mem_comap (S := S) h.isUnit fun t ht ↦
+      P₀.divBy_mem_locSubring T s₀ S ht
     refine algebraMap_pow_mul_mem_of_norm_intervalRingRestrict_le_one h₁ h₁₂ h₂ h
       (fun x hx ↦ P₀.algebraMap_mem_locSubring _ _ _ ?_) hu hv hy
     rwa [hP₀, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one_intervalRing]
 
 /-- Restriction has dense image, hence so has its extension to `B_[r,s][1/s₀]`. -/
-theorem denseRange_lift_intervalRingRestrict (hϖ : IsUnit ϖ) :
+theorem denseRange_lift_intervalRingRestrict (hϖ : IsUnit ϖ) {S : Type*} [CommRing S]
+    [Algebra B S] [IsLocalization.Away s₀ S] :
     DenseRange (IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing hϖ).map res) :
-        Localization.Away s₀ → B') := by
+        S → B') := by
   refine (denseRange_intervalRingRestrict (hr := hr) (hs := hs) (hc := hc) (hpow := hpow)
     (hπ := hπ) h₁ h₁₂ h₂).mono ?_
   rintro _ ⟨x, rfl⟩

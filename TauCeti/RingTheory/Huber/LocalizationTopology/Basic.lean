@@ -450,7 +450,7 @@ Dividing such a combination by `s` therefore puts it in `A₀[F/s] ⊆ A₀[T/s]
 
 This is the bridge from the admissibility condition on a rational subset, stated as openness of
 `T · A`, to the standing hypothesis needed to construct its topological coordinate ring. -/
-theorem hasDenominatorPower_of_isOpen_span [IsTopologicalRing A]
+theorem hasDenominatorPower_of_isOpen_span [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hT : IsOpen (Ideal.span T : Set A)) :

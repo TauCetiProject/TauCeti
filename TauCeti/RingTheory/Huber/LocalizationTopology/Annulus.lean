@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 /-!
 # The presentation of an annulus as a rational subset
 
-Let `f, g` be elements of a commutative ring `A` and `a, b, a', b'` natural numbers. The locus
+Let `f, g` be elements of a commutative semiring `A` and `a, b, a', b'` natural numbers. The locus
 `|f ^ b| ≤ |g ^ a|`, `|g ^ a'| ≤ |f ^ b'|` where neither `f` nor `g` vanishes is an annulus. Over a
 common denominator, it is given by the inequalities `|t| ≤ |s₀|` for `t ∈ T`, where
 
@@ -45,7 +45,9 @@ namespace TauCeti.Huber
 
 open TauCeti.Localization
 
-variable {A : Type*} [CommRing A]
+section Semiring
+
+variable {A : Type*} [CommSemiring A]
 
 /-- **The numerators `{f ^ (b + b'), g ^ (a + a')}`** of the annulus `|f ^ b| ≤ |g ^ a|`,
 `|g ^ a'| ≤ |f ^ b'|`. Over `annulusDenominator f g a b' = g ^ a f ^ b'` they give the fractions
@@ -71,7 +73,7 @@ theorem annulusDenominator_def : annulusDenominator f g a b' = g ^ a * f ^ b' :=
 
 section Fractions
 
-variable (S : Type*) [CommRing S] [Algebra A S]
+variable (S : Type*) [CommSemiring S] [Algebra A S]
 
 variable (f g a) in
 /-- Inverting the denominator `g ^ a f ^ b'` inverts `f`, if `b' ≠ 0`. -/
@@ -130,7 +132,9 @@ theorem divBy_annulusDenominator_right_eq
 
 end Fractions
 
-variable [TopologicalSpace A]
+end Semiring
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] {f g : A} {a b a' b' : ℕ}
 
 /-- **The numerators of an annulus span an open ideal** of a Huber ring in which the ideal `(g, f)`
 is open: they are powers of `f` and `g`. -/
@@ -144,9 +148,9 @@ theorem PairOfDefinition.isOpen_span_annulusNumerators [SeparatelyContinuousAdd 
 
 /-- **The presentation of an annulus satisfies the standing hypothesis of the localisation
 topology**, for every pair of definition of a Huber ring in which the ideal `(g, f)` is open. -/
-theorem PairOfDefinition.hasDenominatorPower_annulusNumerators [IsTopologicalRing A]
-    (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A)) (S : Type*) [CommRing S]
-    [Algebra A S] [IsLocalization.Away (annulusDenominator f g a b') S] :
+theorem PairOfDefinition.hasDenominatorPower_annulusNumerators [SeparatelyContinuousAdd A]
+    [SeparatelyContinuousMul A] (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A))
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away (annulusDenominator f g a b') S] :
     P.HasDenominatorPower (annulusNumerators f g a b a' b') (annulusDenominator f g a b') S :=
   P.hasDenominatorPower_of_isOpen_span _ _ _ (P.isOpen_span_annulusNumerators h)
 

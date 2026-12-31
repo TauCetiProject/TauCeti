@@ -440,10 +440,11 @@ theorem isUnit_toIntervalRing_annulusDenominator (hϖ : IsUnit (algebraMap R A �
 
 /-- **`W_π(R)[1/s₀]` is dense in `B_[r,s]`**, for every power-multiplicative ring seminorm `f` of
 `A = R[1/ϖ]` which is at most `1` on `R`. No perfectness is needed. -/
-theorem denseRange_lift_toIntervalRing [IsLocalization.Away ϖ A] :
+theorem denseRange_lift_toIntervalRing [IsLocalization.Away ϖ A] {S : Type*} [CommRing S]
+    [Algebra (W R) S] [IsLocalization.Away s₀ S] :
     DenseRange (IsLocalization.Away.lift s₀
       (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hρ hσ hf
-        (IsLocalization.Away.algebraMap_isUnit ϖ)) : Localization.Away s₀ → B) :=
+        (IsLocalization.Away.algebraMap_isUnit ϖ)) : S → B) :=
   denseRange_of_apply_algebraMap (ϖ := ϖ) _ fun x ↦ IsLocalization.Away.lift_eq _ _ x
 
 end Bounded
@@ -463,14 +464,13 @@ variable [IsLocalization.Away ϖ A]
 include hI hπR hR hrs in
 /-- **The localisation topology of a window is induced from `B_[r,s]`**, along the extension
 `W_π(R)[1/s₀] → B_[r,s]` of `toIntervalRing`. -/
-theorem isInducing_lift_toIntervalRing :
-    @Topology.IsInducing _ _ (P.locTopology T s₀ (Localization.Away s₀)
+theorem isInducing_lift_toIntervalRing {S : Type*} [CommRing S] [Algebra (W R) S]
+    [IsLocalization.Away s₀ S] :
+    @Topology.IsInducing _ _ (P.locTopology T s₀ S
         (P.hasDenominatorPower_annulusNumerators hI.isOpen _)) _
       (IsLocalization.Away.lift s₀
         (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hρ hσ h.map_algebraMap_le_one
-          (IsLocalization.Away.algebraMap_isUnit ϖ)) :
-        Localization.Away s₀ → B) := by
-  set S := Localization.Away s₀
+          (IsLocalization.Away.algebraMap_isUnit ϖ)) : S → B) := by
   set ψ : S →+* B := IsLocalization.Away.lift s₀
     (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hρ hσ h.map_algebraMap_le_one
       (IsLocalization.Away.algebraMap_isUnit ϖ))

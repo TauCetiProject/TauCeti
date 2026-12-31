@@ -51,9 +51,9 @@ a nonzero nilpotent element is not uniform.
   `p`-adic Hodge theory*, Lemma 3.21).
 * `TauCeti.Huber.IsUniform.isAdicComplete_span_singleton`: in a complete Hausdorff uniform Huber
   ring, `A°` is `a`-adically complete for every pseudouniformiser `a ∈ A°`.
-* `TauCeti.Huber.isInducing_of_isBounded_preimage_powerBoundedSubring`: a continuous ring
-  homomorphism `ψ : A → D` out of a ring with a pseudouniformiser is inducing if `ψ⁻¹(D°)` is
-  bounded.
+* `TauCeti.Huber.isInducing_of_isBounded_preimage_powerBoundedSubring`: a ring homomorphism
+  `ψ : A → D` which is continuous at `0`, out of a ring with a pseudouniformiser, is inducing if
+  `ψ⁻¹(D°)` is bounded.
 
 Discrete rings are uniform (`TauCeti.Huber.IsUniform.of_discreteTopology`), and so are normed
 division rings, by `TauCeti.Huber.IsUniform.of_normedDivisionRing` in
@@ -139,12 +139,12 @@ theorem IsUniform.isBounded_powerBoundedSubring [IsUniform A] :
 
 end Nonarchimedean
 
-/-- **A continuous homomorphism with bounded preimage of the power-bounded elements is inducing**,
-if its source has a pseudouniformiser and its target is a Huber ring. -/
+/-- **A ring homomorphism which is continuous at `0`, with bounded preimage of the power-bounded
+elements, is inducing**, if its source has a pseudouniformiser and its target is a Huber ring. -/
 theorem isInducing_of_isBounded_preimage_powerBoundedSubring {A D : Type*} [Ring A]
-    [TopologicalSpace A] [IsTopologicalAddGroup A] [CommRing D] [TopologicalSpace D]
+    [TopologicalSpace A] [ContinuousConstVAdd A A] [CommRing D] [TopologicalSpace D]
     [IsTopologicalRing D] [IsHuberRing D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
-    (hψ : Continuous ψ) (hb : IsBounded (ψ ⁻¹' powerBoundedSubring D)) : IsInducing ψ :=
+    (hψ : ContinuousAt ψ 0) (hb : IsBounded (ψ ⁻¹' powerBoundedSubring D)) : IsInducing ψ :=
   isInducing_of_isBounded_preimage hϖ hψ ((isOpen_powerBoundedSubring D).mem_nhds (zero_mem _)) hb
 
 section ReducedQuotient

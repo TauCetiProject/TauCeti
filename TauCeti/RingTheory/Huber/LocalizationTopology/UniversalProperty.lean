@@ -288,7 +288,7 @@ element, some neighbourhood of `0` in `B` has its preimage inside the ring of de
 any pseudouniformizer of `A`; for a general Huber ring `A`, it can be the image of a topologically
 nilpotent divisor of a power of `s`. -/
 theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [TopologicalSpace B]
-    [NonarchimedeanAddGroup B] [SeparatelyContinuousMul B] [SeparatelyContinuousMul A]
+    [NonarchimedeanAddGroup B] [ContinuousConstSMul B B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A)
     (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) {u : S}
@@ -300,7 +300,7 @@ theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [Topologi
   let _ := locTopology P T s S hden
   have _ := isTopologicalRing_locTopology P T s S hden
   exact isInducing_of_isBounded_preimage hu
-    (continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f hf hpow) hU
+    (continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f hf hpow).continuousAt hU
     ((isBounded_locSubring P T s S hden).subset hUD)
 
 end PairOfDefinition
