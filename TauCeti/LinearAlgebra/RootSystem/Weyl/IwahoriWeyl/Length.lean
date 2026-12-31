@@ -44,6 +44,11 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum` and `RootPairing.Base.iwahoriWeylBruhatLE_iff_forall`:
   the length and the Bruhat order in terms of the irreducible components.
 * `RootPairing.Base.iwahoriWeylLength_eq_zero_iff`: the elements of length zero are those of `Ω`.
+* `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
+  `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
+  of the affine Weyl group changes the length by one.
+* `RootPairing.Base.exists_iwahoriWeylLength_inclusion_simple_mul_add_one`: an element of positive
+  length is shortened by some simple reflection.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
@@ -147,6 +152,34 @@ theorem iwahoriWeylLength_eq_sum (f : P.extendedAffineWeylGroup) :
   simp only [iwahoriWeylLength_mulEquiv, extendedAffineWeylGroupComponentHom_mulEquiv,
     extendedAffineLength_mulEquiv, componentAffineWeylCoxeterSystem_length]
 
+/-- The image of the simple reflection at a node of a component `C` in the extended affine Weyl
+group of `C` is the affine simple reflection at that node. -/
+@[simp]
+theorem extendedAffineWeylGroupComponentHom_inclusion_simple_self
+    (C : P.rationalRootSystem.Component)
+    (k : Option (b.rationalBase.componentBase C).support) :
+    P.extendedAffineWeylGroupComponentHom C
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple ⟨C, k⟩)) =
+      (b.rationalBase.componentBase C).extendedAffineSimple k := by
+  refine Subtype.ext ?_
+  rw [← coe_affineWeylGroupComponentEquiv_apply,
+    affineWeylGroupComponentEquiv_componentAffineWeylCoxeterSystem_simple, Pi.mulSingle_eq_same,
+    extendedAffineSimple_def, Subgroup.coe_inclusion]
+
+/-- The image of the simple reflection at a node of a component in the extended affine Weyl group of
+another component is trivial. -/
+@[simp]
+theorem extendedAffineWeylGroupComponentHom_inclusion_simple_of_ne
+    {C : P.rationalRootSystem.Component} {s : b.AffineDynkinNode} (hs : C ≠ s.1) :
+    P.extendedAffineWeylGroupComponentHom C
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) = 1 := by
+  refine Subtype.ext ?_
+  rw [← coe_affineWeylGroupComponentEquiv_apply,
+    affineWeylGroupComponentEquiv_componentAffineWeylCoxeterSystem_simple,
+    Pi.mulSingle_eq_of_ne hs, Subgroup.coe_one, Subgroup.coe_one]
+
 /-- **The elements of length zero are those of `Ω`.** -/
 @[simp]
 theorem iwahoriWeylLength_eq_zero_iff (f : P.extendedAffineWeylGroup) :
@@ -200,6 +233,52 @@ theorem iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul
       b.iwahoriWeylLength f := by
   rw [← iwahoriWeylLength_inv, mul_inv_rev, ← map_inv,
     iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer, iwahoriWeylLength_inv]
+
+/-- Left multiplication by a simple reflection of the affine Weyl group changes the length by
+one. -/
+theorem iwahoriWeylLength_inclusion_simple_mul (s : b.AffineDynkinNode)
+    (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) = b.iwahoriWeylLength f + 1 ∨
+      b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) + 1 = b.iwahoriWeylLength f := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  rw [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
+    iwahoriWeylLength_mulEquiv, iwahoriWeylLength_mulEquiv]
+  simpa using b.componentAffineWeylCoxeterSystem.length_simple_mul x.left s
+
+/-- Right multiplication by a simple reflection of the affine Weyl group changes the length by
+one. -/
+theorem iwahoriWeylLength_mul_inclusion_simple (f : P.extendedAffineWeylGroup)
+    (s : b.AffineDynkinNode) :
+    b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) = b.iwahoriWeylLength f + 1 ∨
+      b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) + 1 = b.iwahoriWeylLength f := by
+  rw [← b.iwahoriWeylLength_inv (f * _), mul_inv_rev, ← map_inv, CoxeterSystem.inv_simple,
+    ← b.iwahoriWeylLength_inv f]
+  exact b.iwahoriWeylLength_inclusion_simple_mul s f⁻¹
+
+/-- An element of positive length is shortened by left multiplication by some simple reflection of
+the affine Weyl group. -/
+theorem exists_iwahoriWeylLength_inclusion_simple_mul_add_one {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f ≠ 0) :
+    ∃ s, b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple s) * f) + 1 = b.iwahoriWeylLength f := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
+    iwahoriWeylLength_mulEquiv] at hf ⊢
+  obtain ⟨s, hs⟩ := b.componentAffineWeylCoxeterSystem.exists_leftDescent_of_ne_one
+    (mt (CoxeterSystem.length_eq_zero_iff _).2 hf)
+  exact ⟨s, by simpa using (CoxeterSystem.isLeftDescent_iff _).1 hs⟩
+
+/-- The reflection in a simple root, as an element of the Iwahori–Weyl group, is one of the simple
+reflections of the affine Weyl group. -/
+theorem exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx {i : ι} (hi : i ∈ b.support) :
+    ∃ s, Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple s) =
+        P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) :=
+  ⟨⟨P.rationalRootSystem.componentOf i, some ⟨⟨i, rfl⟩, by simpa using hi⟩⟩, Subtype.ext (by simp)⟩
 
 /-- Conjugation by an element of `Ω` preserves the Coxeter length on the affine Weyl group. -/
 @[simp]

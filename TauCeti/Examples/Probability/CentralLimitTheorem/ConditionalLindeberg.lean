@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Approximation.Poisson.LeCam
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
 import TauCeti.Probability.Process.Filtration.Natural
 
@@ -191,8 +192,7 @@ private lemma integral_comp_bernoulliArray {E : Type*} [NormedAddCommGroup E] [N
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (φ : ℝ → E) (n j : ℕ) :
     ∫ ω, φ (bernoulliArray U n j ω) ∂μ =
       (n : ℝ)⁻¹ • φ (1 - (n : ℝ)⁻¹) + (1 - (n : ℝ)⁻¹) • φ (-(n : ℝ)⁻¹) := by
-  exact ((hasLaw_bernoulliArray (hlaw j) n).integral_comp
-    (integrable_bernoulliMeasure _ _ _ φ).1).trans (integral_bernoulliMeasure _ _ _ φ)
+  exact (hasLaw_bernoulliArray (hlaw j) n).integral_comp_bernoulliMeasure φ
 
 /-- In the Lindeberg sums of the Bernoulli array, the value `-1/n` contributes at most `1/n`, so
 its contribution tends to `0`. -/

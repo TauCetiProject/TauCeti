@@ -88,6 +88,17 @@ theorem two_smul_latticeDotAction_add (w : P.weylGroup) (x : M) :
   rw [latticeDotAction_def, smul_add, smul_comm w (2 : R) x, smul_sub, sub_eq_iff_eq_add.mp h]
   abel
 
+/-- **The weight `w (2ρ) - 2ρ` is even**: its half is `w ⬝ 0`. -/
+theorem two_smul_latticeDotAction_zero (w : P.weylGroup) :
+    (2 : R) • latticeDotAction P b w 0 = w • twoWeylVector P b - twoWeylVector P b := by
+  simp [eq_sub_iff_add_eq]
+
+/-- `2 ⟨w ⬝ 0, y⟩ = ⟨w (2ρ), y⟩ - ⟨2ρ, y⟩` for every coweight `y`. -/
+theorem two_mul_toLinearMap_latticeDotAction_zero (w : P.weylGroup) (y : N) :
+    2 * P.toLinearMap (latticeDotAction P b w 0) y =
+      P.toLinearMap (w • twoWeylVector P b) y - P.toLinearMap (twoWeylVector P b) y := by
+  simpa using congr(P.toLinearMap $(two_smul_latticeDotAction_zero P b w) y)
+
 /-- When `2` is invertible, so that `ρ` is a weight, this is the dot action `w(x + ρ) - ρ`. -/
 theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x : M) :
     latticeDotAction P b w x = dotAction P b w x := by

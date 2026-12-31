@@ -16,6 +16,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Topology.Path.Extend.Basic
 
 /-!
@@ -69,6 +70,8 @@ not belong to any particular application.
   integrand changes by at most `δ`.
 * `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
   absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
+* `TauCeti.intervalIntegral.abs_integral_sq_sub_integral_sq_le`: for `|f|, |g| ≤ M` and
+  `|f - g| ≤ δ` on `uIoc a b`, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ |b - a|`.
 * `TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le`: if `0 ≤ β` and `y ≤ Y` on
   `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
@@ -509,6 +512,27 @@ theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
     _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
       (Real.norm_eq_abs (f t)).trans_le (hf t ht)
 
+/-- For functions `f` and `g` that are bounded by `M` in absolute value on `uIoc a b` and
+`δ`-close there, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ |b - a|`. -/
+theorem abs_integral_sq_sub_integral_sq_le {f g : ℝ → ℝ} {a b M δ : ℝ}
+    (hf : AEStronglyMeasurable f (volume.restrict (uIoc a b)))
+    (hg : AEStronglyMeasurable g (volume.restrict (uIoc a b)))
+    (hfM : ∀ x ∈ uIoc a b, |f x| ≤ M) (hgM : ∀ x ∈ uIoc a b, |g x| ≤ M)
+    (hfg : ∀ x ∈ uIoc a b, |f x - g x| ≤ δ) :
+    |(∫ x in a..b, f x ^ 2) - ∫ x in a..b, g x ^ 2| ≤ 2 * M * δ * |b - a| := by
+  have hint : ∀ h : ℝ → ℝ, AEStronglyMeasurable h (volume.restrict (uIoc a b)) →
+      (∀ x ∈ uIoc a b, |h x| ≤ M) → IntervalIntegrable (fun x ↦ h x ^ 2) volume a b :=
+    fun h hm hM ↦ intervalIntegrable_iff.2 <|
+      IntegrableOn.of_bound measure_Ioc_lt_top (hm.pow 2) (M ^ 2) <|
+        (ae_restrict_mem measurableSet_uIoc).mono fun x hx ↦ by
+          rw [Real.norm_eq_abs, abs_pow]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hM x hx) 2
+  rw [← _root_.intervalIntegral.integral_sub (hint f hf hfM) (hint g hg hgM)]
+  refine abs_integral_le_of_abs_le_const fun x hx ↦ ?_
+  rw [sq_sub_sq, abs_mul]
+  exact mul_le_mul ((abs_add_le _ _).trans (by linarith [hfM x hx, hgM x hx])) (hfg x hx)
+    (abs_nonneg _) (by linarith [abs_nonneg (f x), hfM x hx])
+
 /-- If `0 ≤ β` and `y ≤ Y` on `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`. -/
 theorem integral_mul_le_mul_of_le_of_integral_le {y β : ℝ → ℝ} {μ : Measure ℝ} {a b B Y : ℝ}
     (hab : a ≤ b) (hβ : IntervalIntegrable β μ a b)
@@ -775,6 +799,23 @@ theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [Normed
   filter_upwards [Measure.ae_ne μ a] with t hta ht
   rw [uIoc_of_ge hb] at ht
   exact hF t (lt_of_le_of_ne ht.2 hta)
+
+/-- Let `s` be an interval with greatest point `b`, and let `μ` vanish on singletons.
+For `x ∈ s`, integrating over `Ici x` against the restriction of `μ` to `s` with density
+`ENNReal.ofReal ∘ w` gives the interval integral of `max (w t) 0 • φ t` from `x` to `b`. -/
+theorem setIntegral_Ici_withDensity_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {s : Set ℝ} {w : ℝ → ℝ} {b x : ℝ}
+    (hs : s.OrdConnected) (hb : IsGreatest s b) (hw : AEMeasurable w (μ.restrict s))
+    (hx : x ∈ s) (φ : ℝ → E) :
+    ∫ t in Ici x, φ t ∂(μ.restrict s).withDensity (fun t => ENNReal.ofReal (w t)) =
+      ∫ t in x..b, max (w t) 0 • φ t ∂μ := by
+  have hIcc : Icc x b ⊆ s := hs.out hx hb.1
+  have hIci : Ici x ∩ s = Icc x b :=
+    Subset.antisymm (fun t ht => ⟨ht.1, hb.2 ht.2⟩) fun t ht => ⟨ht.1, hIcc ht⟩
+  rw [restrict_withDensity measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici, hIci,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+      (hw.mono_measure (Measure.restrict_mono hIcc le_rfl)) φ,
+    intervalIntegral.integral_of_le (hb.2 hx), ← integral_Icc_eq_integral_Ioc]
 
 /-- For a measure vanishing on singletons, integrating from `a` on the right half-line
 agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/
