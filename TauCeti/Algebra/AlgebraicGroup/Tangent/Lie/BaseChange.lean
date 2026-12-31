@@ -79,6 +79,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   comparison is natural in `H`, trivial along the identity of `R`, and composes in stages.
 * `Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul_congr`: morphisms whose
   differentials agree at a tangent vector still do so after base change.
+* `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeEquiv`: along
+  the inverse tower identification, base change maps the coefficients of `z`.
 
 ## References
 
@@ -671,5 +673,32 @@ theorem dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_
       cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul, smul_eq_mul, one_mul,
       map_mul, IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_apply R S T]
     ring
+
+/-- **The comparison of Lie algebras composes in stages, along the inverse tower identification.**
+For a tower `R → S → T`, let `z` be an element of the scalar extension to `S` of the Lie algebra of
+`Spec H`. Extending the corresponding tangent vector of `Spec (S ⊗[R] H)` to
+`Spec (T ⊗[S] (S ⊗[R] H))` agrees, across `T ⊗[R] H ≃ T ⊗[S] (S ⊗[R] H)`, with mapping the
+coefficients of `z` to `T`. -/
+theorem dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeEquiv
+    {T : Type*} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+    [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+    (z : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    dualCotangentMap (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom
+        (cotangentDualBaseChangeEquiv S T (S ⊗[R] H)
+          (1 ⊗ₜ cotangentDualBaseChangeEquiv R S H z)) =
+      cotangentDualBaseChangeEquiv R T H
+        (TensorProduct.map (IsScalarTower.toAlgHom R S T).toLinearMap .id z) := by
+  refine Bialgebra.dual_ext_cotangentMap_one_tmul fun y ↦ ?_
+  rw [dualCotangentMap_apply_cotangentMap, BialgEquiv.coe_toBialgHom,
+    Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
+    cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, one_mul]
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw => simp only [map_add, LinearMap.add_apply, hz, hw]
+  | tmul s x =>
+    rw [TensorProduct.map_tmul, cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap,
+      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, map_mul,
+      ← IsScalarTower.algebraMap_apply]
+    simp
 
 end Derivation
