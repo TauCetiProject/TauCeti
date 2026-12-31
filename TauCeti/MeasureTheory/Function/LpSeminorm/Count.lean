@@ -23,7 +23,9 @@ resulting comparison with Mathlib's sequence spaces `lp`: for `p ≠ 0`, `f` lie
 when its counting-measure seminorm is finite, and for `1 ≤ p` and `f ∈ lp` the seminorm is the `lp`
 norm. The membership comparison is the countable case of
 `MeasureTheory.AEStronglyMeasurable.memLp_count_iff`, since on a countable type every function is
-strongly measurable.
+strongly measurable. The statements about natural exponents and real sums need no countability,
+since for `n ≠ 0` a function with finite `L^n` seminorm for the counting measure has countable
+support.
 
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp`.
@@ -238,23 +240,29 @@ end TauCeti
 
 namespace MeasureTheory
 
+omit [Countable α] in
 /-- For a natural exponent `n ≠ 0`, the `L^n` seminorm of `f` for the counting measure is finite
 exactly when `∑ y, ‖f y‖ ^ n` converges. -/
 theorem eLpNorm_count_lt_top_iff_summable {n : ℕ} (hn : n ≠ 0) (f : α → E) :
     eLpNorm f n count < ∞ ↔ Summable fun y ↦ ‖f y‖ ^ n := by
-  rw [← memℓp_iff_eLpNorm_count_lt_top (Nat.cast_ne_zero.2 hn),
+  rw [← memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 hn),
+    memLp_count_iff_memℓp (ENNReal.natCast_ne_top n),
     memℓp_gen_iff (by simpa using Nat.pos_of_ne_zero hn)]
   simp
 
+omit [Countable α] in
 /-- For a natural exponent `n ≠ 0`, if `∑ y, ‖f y‖ ^ n` converges, its value is the `n`-th power of
 the `L^n` seminorm of `f` for the counting measure. -/
 theorem eLpNorm_count_pow_eq_ofReal_tsum {n : ℕ} (hn : n ≠ 0) {f : α → E}
     (hf : Summable fun y ↦ ‖f y‖ ^ n) :
     eLpNorm f n count ^ n = ENNReal.ofReal (∑' y, ‖f y‖ ^ n) := by
-  rw [eLpNorm_count_eq_tsum (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n), one_div,
-    ENNReal.toReal_natCast, ENNReal.rpow_inv_natCast_pow hn]
+  have hmeas : AEStronglyMeasurable f count :=
+    aestronglyMeasurable_of_eLpNorm_lt_top ((eLpNorm_count_lt_top_iff_summable hn f).2 hf)
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)
+    hmeas, lintegral_count, one_div, ENNReal.toReal_natCast, ENNReal.rpow_inv_natCast_pow hn]
   simpa using TauCeti.tsum_eNorm_rpow_eq_ofReal (s := n) n.cast_nonneg (by simpa using hf)
 
+omit [Countable α] in
 /-- An inequality `‖g‖ₙ ≤ ε ‖f‖ₙ` between seminorms for the counting measure, written with real
 sums: if `∑ y, ‖f y‖ ^ n` converges, then so does `∑ y, ‖g y‖ ^ n`, and it is at most `ε ^ n`
 times as large. -/
