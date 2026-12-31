@@ -22,9 +22,10 @@ the presentation, and it is zero if `S` is formally smooth over `R`.
 
 Suppose that `S` has a formally smooth presentation `P` over `R` such that `S ⊗[P] Ω[P⁄R]` is finite
 and `I/I²` is finite projective (`TauCeti.Algebra.HasFiniteProjectiveConormal`), for instance that
-`S` is syntomic. Then the linear maps from `H¹(L^∨)` to an `S`-module `N` are the elements of `H⁻¹(N ⊗ L)`.
-For an algebra `S → T` over `R`, this gives a map from `H¹(L^∨)` for `T` to `T ⊗[S] H¹(L^∨)` for
-`S`. The map is transitive in towers, and it is bijective if `T` is smooth over `S`.
+`S` is syntomic. Then the linear maps from `H¹(L^∨)` to an `S`-module `N` are the elements of
+`H⁻¹(N ⊗ L)`. For an algebra `S → T` over `R`, this gives a map from `H¹(L^∨)` for `T` to
+`T ⊗[S] H¹(L^∨)` for `S`. The map is transitive in towers, and it is bijective if `T` is smooth over
+`S`.
 
 Here `H⁻¹(N ⊗ L)` is the kernel of `N ⊗ I/I² → N ⊗ (S ⊗[P] Ω[P⁄R])`
 (`Algebra.Extension.coeffH1Cotangent`), for any formally smooth presentation. No comparison with the

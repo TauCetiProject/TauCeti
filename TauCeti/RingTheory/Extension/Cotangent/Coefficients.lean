@@ -430,7 +430,8 @@ variable {T N P₁ P₂}
 from a third presentation, which may present an algebra over which `S` is an algebra. -/
 theorem equivOfFormallySmooth_map {R₀ S₀ : Type*} [CommRing R₀] [CommRing S₀] [Algebra R₀ S₀]
     [Algebra R₀ R] [Algebra R₀ S] [IsScalarTower R₀ R S] [Algebra S₀ S] [Module S₀ N]
-    [IsScalarTower S₀ S N] [Algebra S₀ T] [IsScalarTower S₀ T N] {P : Extension.{w''} R₀ S₀} (f : P.Hom P₁) (g : P.Hom P₂) (x : P.coeffH1Cotangent T N) :
+    [IsScalarTower S₀ S N] [Algebra S₀ T] [IsScalarTower S₀ T N] {P : Extension.{w''} R₀ S₀}
+    (f : P.Hom P₁) (g : P.Hom P₂) (x : P.coeffH1Cotangent T N) :
     equivOfFormallySmooth T N P₁ P₂ (coeffH1Cotangent.map T N f x) =
       coeffH1Cotangent.map T N g x := by
   rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
