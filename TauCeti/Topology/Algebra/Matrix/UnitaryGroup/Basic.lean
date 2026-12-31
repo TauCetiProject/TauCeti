@@ -55,6 +55,8 @@ function of `g`, and every matrix preserving the form is invertible.
   `unitary (Matrix m m α) ≃ₜ* unitary α` for `[Unique m]`.
 * `Matrix.UnitaryGroup.conjStarAlgAutCLE`: the continuous linear equivalence induced by
   unitary conjugation on the matrix space.
+* `Matrix.unitaryGroupOf.frameContinuousMulEquiv`: the change of frame `g ↦ b⁻¹ g b` between the
+  unitary groups of congruent forms, as a multiplicative homeomorphism.
 
 ## Main results
 
@@ -303,6 +305,33 @@ theorem unitaryGroupOf.continuous_frameEquiv {R : Type*} [Semiring R] [StarRing 
   (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
     fun g ↦ inv_mul_mul_mem_unitaryGroupOf hx g.property).congr fun g ↦
     Subtype.ext (coe_frameEquiv hx g).symm
+
+/-- The change of frame `g ↦ b⁻¹ g b` (`Matrix.unitaryGroupOf.frameEquiv`) between unitary groups
+of congruent forms, as an isomorphism of topological groups. -/
+def unitaryGroupOf.frameContinuousMulEquiv {R : Type*} [Semiring R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
+    (hx : star (b : Matrix n n R) * A * b = A') : unitaryGroupOf A ≃ₜ* unitaryGroupOf A' where
+  __ := frameEquiv hx
+  continuous_toFun := continuous_frameEquiv hx
+  continuous_invFun := continuous_induced_rng.2 <|
+    ((continuous_const.mul continuous_subtypeVal).mul continuous_const).congr fun g ↦
+      (coe_frameEquiv_symm hx g).symm
+
+/-- `frameContinuousMulEquiv` acts as `frameEquiv`. -/
+@[simp]
+theorem unitaryGroupOf.frameContinuousMulEquiv_apply {R : Type*} [Semiring R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
+    (hx : star (b : Matrix n n R) * A * b = A') (g : unitaryGroupOf A) :
+    frameContinuousMulEquiv hx g = frameEquiv hx g :=
+  (rfl)
+
+/-- The inverse of `frameContinuousMulEquiv` acts as the inverse of `frameEquiv`. -/
+@[simp]
+theorem unitaryGroupOf.frameContinuousMulEquiv_symm_apply {R : Type*} [Semiring R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
+    (hx : star (b : Matrix n n R) * A * b = A') (g : unitaryGroupOf A') :
+    (frameContinuousMulEquiv hx).symm g = (frameEquiv hx).symm g :=
+  (rfl)
 
 /-- The topology of `unitaryGroupOf A` is induced by its matrix entries: for an invertible
 form matrix `A`, the inverse is the continuous function `g ↦ A⁻¹ * star g * A`. -/
