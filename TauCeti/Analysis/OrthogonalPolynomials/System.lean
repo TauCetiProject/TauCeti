@@ -94,6 +94,15 @@ structure IsOrthogonal (μ : Measure ℝ) (p : ℕ → ℝ[X]) : Prop where
   /-- Distinct members of the system are orthogonal. -/
   pairing_eq_zero : ∀ m n, m ≠ n → pairing μ (p m) (p n) = 0
 
+/-- Reflecting the variable in every polynomial of an orthogonal system gives an orthogonal
+system for the pushforward of the measure under negation. -/
+theorem IsOrthogonal.comp_neg_X (hp : IsOrthogonal μ p) :
+    IsOrthogonal (μ.map (MeasurableEquiv.neg ℝ)) fun n => (p n).comp (-X) := by
+  refine ⟨fun n => natDegree_comp_neg_X.trans (hp.natDegree_eq n),
+    fun n h => hp.ne_zero n (comp_neg_X_eq_zero_iff.mp h), fun m n hmn => ?_⟩
+  rw [pairing_def, integral_map_equiv]
+  simpa [eval_comp, pairing_def] using hp.pairing_eq_zero m n hmn
+
 /-- The squared norm `h_n = ⟨p n, p n⟩ = ∫ p_n(x)² dμ(x)` of the `n`-th member of a sequence of
 polynomials (DLMF 18.2.5). -/
 noncomputable def normSq (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) : ℝ :=

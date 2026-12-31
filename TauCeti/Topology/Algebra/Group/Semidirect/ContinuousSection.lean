@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 
@@ -14,6 +15,8 @@ public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 A lift of a continuous homomorphism `η : Γ →ₜ* Q` to `H ⋊[β] Q` amounts to a continuous
 crossed cocycle for the pullback action. The topology on the semidirect product is the
 product topology, so the prescribed second coordinate is already continuous.
+Restriction changes the source by precomposition. Projection identifies sections of
+the pulled back product with lifts of the prescribed second coordinate.
 
 In the application to L-groups [Buzzard–Gee, arXiv:1009.0785, §§2.1, 3.2], `H` is the
 group of points of the dual group and `Γ` is an absolute Galois group. Taking `η` to be
@@ -127,44 +130,55 @@ theorem continuous_cocycle (s : ContinuousLift β η) : Continuous (cocycle s) :
 `η` with continuous homomorphisms into the kernel, even for a monoid source. -/
 def continuousMonoidHomEquiv (h : ∀ g x, β (η g) x = x) :
     (Γ →ₜ* H) ≃ ContinuousLift β η := by
-  refine Equiv.trans
-    { toFun := fun r ↦
-        ⟨CrossedCocycle.ofMonoidHom r.toMonoidHom (fun g d ↦ h g (r d)), by
-          rw [funext (CrossedCocycle.ofMonoidHom_apply _ _)]
-          exact r.continuous⟩
-      invFun := fun c ↦
-        { toFun := c.val
-          map_one' := c.val.apply_one
-          map_mul' := fun g d ↦ by
-            rw [c.val.apply_mul, MonoidHom.comp_apply]
-            exact congrArg (c.val g * ·) (h g (c.val d))
-          continuous_toFun := c.property }
-      left_inv := ?_
-      right_inv := ?_ }
-    (equiv β η)
-  · intro r
-    apply ContinuousMonoidHom.ext
-    intro g
-    exact CrossedCocycle.ofMonoidHom_apply (α := β.comp (η : Γ →* Q))
-      r.toMonoidHom (fun a b ↦ h a (r b)) g
-  · intro c
-    apply Subtype.ext
-    apply CrossedCocycle.ext
-    intro g
-    rw [CrossedCocycle.ofMonoidHom_apply]
-    -- The inverse homomorphism has the underlying function of the cocycle as its toFun.
-    rfl
+  let e := CrossedCocycle.mapEquiv (α := β.comp (η : Γ →* Q)) (α' := 1)
+    (MulEquiv.refl H) h
+  let e' : {c : CrossedCocycle (β.comp (η : Γ →* Q)) // Continuous c} ≃
+      {c : CrossedCocycle (1 : Γ →* MulAut H) // Continuous c} :=
+    e.subtypeEquiv fun c ↦
+      (CrossedCocycle.continuous_mapEquiv_iff (c := c) (β := 1) (e := MulEquiv.refl H)
+        h continuous_id continuous_id).symm
+  exact (e'.trans CrossedCocycle.equivContinuousMonoidHom).symm.trans (equiv β η)
 
 @[simp] theorem continuousMonoidHomEquiv_apply_left (h : ∀ g x, β (η g) x = x)
     (r : Γ →ₜ* H) (g : Γ) :
-    ((continuousMonoidHomEquiv h r).val g).left = r g :=
-  (equiv_apply_left (β := β) (η := η) _ g).trans
-    (CrossedCocycle.ofMonoidHom_apply r.toMonoidHom (fun a b ↦ h a (r b)) g)
+    ((continuousMonoidHomEquiv h r).val g).left = r g := by
+  rw [continuousMonoidHomEquiv, Equiv.trans_apply, equiv_apply_left, Equiv.symm_trans_apply,
+    Equiv.subtypeEquiv_symm]
+  exact (CrossedCocycle.mapEquiv_symm_apply (α := β.comp (η : Γ →* Q)) (α' := 1)
+    (MulEquiv.refl H) h (CrossedCocycle.equivContinuousMonoidHom.symm r).val g).trans
+    (CrossedCocycle.equivContinuousMonoidHom_symm_apply r g)
 
 @[simp] theorem continuousMonoidHomEquiv_symm_apply (h : ∀ g x, β (η g) x = x)
     (s : ContinuousLift β η) (g : Γ) :
-    (continuousMonoidHomEquiv h).symm s g = (s.val g).left :=
-  equiv_symm_apply s g
+    (continuousMonoidHomEquiv h).symm s g = (s.val g).left := by
+  rw [continuousMonoidHomEquiv, Equiv.symm_trans_apply, Equiv.symm_symm_apply,
+    Equiv.trans_apply, CrossedCocycle.equivContinuousMonoidHom_apply]
+  exact (CrossedCocycle.mapEquiv_apply (α := β.comp (η : Γ →* Q)) (α' := 1)
+    (MulEquiv.refl H) h s.cocycle g).trans (s.cocycle_apply g)
+
+variable {Δ : Type*} [Monoid Δ] [TopologicalSpace Δ]
+
+/-- Precomposing a lift of `η` with `f` gives a lift of the composite. -/
+def restrict (f : Δ →ₜ* Γ) (s : ContinuousLift β η) : ContinuousLift β (η.comp f) :=
+  ⟨s.val.comp f, MonoidHom.ext fun g ↦ s.right_apply (f g)⟩
+
+@[simp] theorem restrict_val (f : Δ →ₜ* Γ) (s : ContinuousLift β η) :
+    (restrict f s).val = s.val.comp f :=
+  (rfl)
+
+@[simp] theorem restrict_id (s : ContinuousLift β η) :
+    restrict (ContinuousMonoidHom.id Γ) s = s := by
+  apply ext
+  intro g
+  rw [restrict_val, ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_id,
+    id_eq]
+
+theorem restrict_comp {Λ : Type*} [Monoid Λ] [TopologicalSpace Λ]
+    (f : Δ →ₜ* Γ) (k : Λ →ₜ* Δ) (s : ContinuousLift β η) :
+    restrict (f.comp k) s = restrict k (restrict f s) := by
+  apply ext
+  intro g
+  simp only [restrict_val, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 end ContinuousLift
 
@@ -225,6 +239,66 @@ def splittingEquiv (μ : Γ →* MulAut H) :
     (splittingEquiv_apply ((splittingEquiv μ).symm t)).symm.trans
       ((congrArg Subtype.val ((splittingEquiv μ).apply_symm_apply t)).trans
         (CrossedCocycle.toSplitting_toCrossedCocycle t.val).symm)
+
+variable {Q Δ : Type*} [Group Q] [Group Δ] [TopologicalSpace Q] [TopologicalSpace Δ]
+  {β : Q →* MulAut H} {η : Γ →ₜ* Q}
+
+/-- Sections of `H ⋊[β ∘ η] Γ` correspond to lifts of `η` to `H ⋊[β] Q`.
+For an L-group this projects a section to the form defined by the quotient `η`. -/
+def project (β : Q →* MulAut H) (η : Γ →ₜ* Q) :
+    ContinuousSection (β.comp (η : Γ →* Q)) ≃ ContinuousLift β η :=
+  (equiv _).symm.trans (ContinuousLift.equiv β η)
+
+@[simp] theorem project_left (β : Q →* MulAut H) (η : Γ →ₜ* Q)
+    (s : ContinuousSection (β.comp (η : Γ →* Q))) (g : Γ) :
+    ((project β η s).val g).left = (s.val g).left :=
+  (ContinuousLift.equiv_apply_left (β := β) (η := η) ((equiv _).symm s) g).trans
+    ((DFunLike.congr_fun (equiv_symm_val s) g).trans (ContinuousLift.cocycle_apply s g))
+
+@[simp] theorem project_symm_left (t : ContinuousLift β η) (g : Γ) :
+    (((project β η).symm t).val g).left = (t.val g).left := by
+  rw [← project_left β η ((project β η).symm t), Equiv.apply_symm_apply]
+
+/-- Pull back a section along `f` to the new source. The action is pulled back along `f`
+and the second coordinate becomes the identity of the new source. -/
+def restrict (f : Δ →ₜ* Γ) (s : ContinuousSection μ) :
+    ContinuousSection (μ.comp (f : Δ →* Γ)) :=
+  -- The index (ContinuousMonoidHom.id Γ).comp f reduces to f, so the restriction is a lift
+  -- of f. The lemmas restrict_left and project_restrict use this same identification.
+  (project μ f).symm (ContinuousLift.restrict f s)
+
+@[simp] theorem restrict_left (f : Δ →ₜ* Γ) (s : ContinuousSection μ) (g : Δ) :
+    ((restrict f s).val g).left = (s.val (f g)).left := by
+  exact (project_symm_left (β := μ) (η := f) (ContinuousLift.restrict f s) g).trans
+    (congrArg (fun r : Δ →ₜ* H ⋊[μ] Γ ↦ (r g).left) (ContinuousLift.restrict_val f s))
+
+@[simp] theorem restrict_id (s : ContinuousSection μ) :
+    restrict (ContinuousMonoidHom.id Γ) s = s :=
+  ContinuousLift.ext fun g ↦ restrict_left _ _ g
+
+theorem restrict_comp (f : Δ →ₜ* Γ) (k : Q →ₜ* Δ) (s : ContinuousSection μ) :
+    restrict (f.comp k) s = restrict k (restrict f s) := by
+  apply ContinuousLift.ext
+  intro g
+  exact (restrict_left (f.comp k) s g).trans
+    ((restrict_left k (restrict f s) g).trans (restrict_left f s (k g))).symm
+
+/-- Projecting a restricted section recovers its composite with the restricting map. -/
+theorem project_restrict (f : Δ →ₜ* Γ) (s : ContinuousSection μ) :
+    (project μ f (restrict f s)).val = s.val.comp f := by
+  exact (congrArg Subtype.val ((project μ f).apply_symm_apply
+    (ContinuousLift.restrict f s))).trans (ContinuousLift.restrict_val f s)
+
+/-- Projecting to a fixed quotient after changing the source gives the restriction of
+the projected lift. -/
+theorem project_comp_restrict (β : Q →* MulAut H) (η : Γ →ₜ* Q) (f : Δ →ₜ* Γ)
+    (s : ContinuousSection (β.comp (η : Γ →* Q))) :
+    project β (η.comp f) (restrict f s) = ContinuousLift.restrict f (project β η s) := by
+  apply ContinuousLift.ext
+  intro g
+  rw [ContinuousLift.restrict_val]
+  exact (project_left β (η.comp f) (restrict f s) g).trans
+    ((restrict_left f s g).trans (project_left β η s (f g)).symm)
 
 end ContinuousSection
 

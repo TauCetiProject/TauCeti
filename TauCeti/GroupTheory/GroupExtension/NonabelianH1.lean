@@ -28,7 +28,7 @@ classifies `GroupExtension.ContinuousConjClasses` when a splitting is continuous
 when its difference with `s` is continuous. This holds for a semidirect product with
 the product topology and its canonical splitting, even for a discontinuous action.
 Indeed, the difference is the first coordinate
-(`GroupExtension.Splitting.sectionDiff_inr_splitting_apply`), and the second is the identity.
+(`GroupExtension.Section.sectionDiff_inr_splitting_apply`), and the second is the identity.
 
 For an extension of topological groups with `S.inl` inducing and `s` continuous, the
 criterion holds by continuity of multiplication and inversion
@@ -389,8 +389,8 @@ theorem continuous_ofCocycle [ContinuousMul E] (hinl : Continuous S.inl) (hs : C
   ((hinl.comp f.continuous).mul hs).congr fun g ↦ (s.ofCocycle_apply hact f g).symm
 
 /-- Classify continuous splittings by their difference with a reference splitting whenever
-continuity can be tested on this difference. For a semidirect product this uses the product
-topology alone, even if the action is discontinuous. -/
+continuity can be tested on this difference. For the canonical splitting of a semidirect
+product the product topology suffices, even if the action is discontinuous. -/
 noncomputable def continuousNonabelianH1EquivOf
     (hp : ∀ t : S.Splitting, Continuous t ↔ Continuous (sectionDiff t.toSection s.toSection)) :
     S.ContinuousConjClasses ≃ NonabelianH1 G N :=
