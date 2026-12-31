@@ -315,7 +315,7 @@ lemma limπ_cohomologyToLim (k n : ℕ) (x : cohomology L k) :
       (cohomologyPullback (c.ι.app n) L k).hom x := by
   rw [cohomologyToLim_def, cohomologyPullback_eq]
   -- The leg of the cone at `n` is the restriction to `F n`.
-  exact ComplexTower.limπ_coneHomologyToLim (cochainComplexCone c L) k n x
+  exact ComplexTower.limπ_coneHomologyToLim _ (cochainComplexCone c L) k n x
 
 /-- The `n`-th component of the image of a class under the map from cohomology to the limit of the
 cohomology of the stages is its pullback to the stage `F n`. -/
@@ -325,7 +325,7 @@ lemma coe_cohomologyToLim_apply (k : ℕ) (x : cohomology L k) (n : ℕ) :
       (cohomologyPullback (c.ι.app n) L k).hom x := by
   rw [cohomologyToLim_def, cohomologyPullback_eq]
   -- The leg of the cone at `n` is the restriction to `F n`.
-  exact ComplexTower.coe_coneHomologyToLim_apply (cochainComplexCone c L) k x n
+  exact ComplexTower.coe_coneHomologyToLim_apply _ (cochainComplexCone c L) k x n
 
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
   (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
@@ -350,19 +350,19 @@ lemma limOneToCohomology_def (k : ℕ) :
 /-- The connecting map of the Milnor sequence of cohomology is injective. -/
 theorem limOneToCohomology_injective (k : ℕ) :
     Function.Injective (limOneToCohomology L hc hK k) :=
-  ComplexTower.limOneToConeHomology_injective _ _ _
+  ComplexTower.limOneToConeHomology_injective _ _ _ _
 
 /-- **The Milnor sequence of cohomology with values in a local system** is exact in the middle: the
 image of `lim¹ₙ Hᵏ(F n; L)` is the kernel of the map `Hᵏ⁺¹(X; L) → limₙ Hᵏ⁺¹(F n; L)`. -/
 theorem exact_limOneToCohomology_cohomologyToLim (k : ℕ) :
     Function.Exact (limOneToCohomology L hc hK k) (cohomologyToLim L (k + 1)) :=
-  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _
+  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _ _
 
 include hc hK in
 /-- The map from cohomology with values in `L` to the limit of the cohomology of the stages is
 surjective. -/
 theorem cohomologyToLim_surjective (k : ℕ) : Function.Surjective (cohomologyToLim L k) :=
-  ComplexTower.coneHomologyToLim_surjective (isLimitCochainComplexCone L hc hK)
+  ComplexTower.coneHomologyToLim_surjective _ (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k
 
 include hc hK in
@@ -371,7 +371,7 @@ of the cohomology modules of the stages in degree `k` vanishes. -/
 theorem cohomologyToLim_bijective (k : ℕ)
     [Subsingleton ((cochainComplexTower c L).homology k).limOne] :
     Function.Bijective (cohomologyToLim L (k + 1)) :=
-  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) (k + 1)
     fun i hi ↦ by
@@ -381,7 +381,7 @@ theorem cohomologyToLim_bijective (k : ℕ)
 include hc hK in
 /-- In degree zero there is no `lim¹` term: `H⁰(X; L)` is the limit of the `H⁰(F n; L)`. -/
 theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0) :=
-  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) 0
     fun i hi ↦ absurd hi (by simp)
