@@ -55,7 +55,7 @@ def jacobianIdealMap :
       P ⧸ Ideal.span {f} :=
   (Algebra.TensorProduct.basis (P ⧸ Ideal.span {f}) b).detContraction
     (mapBaseChange_surjective K P _ Ideal.Quotient.mk_surjective)
-    ((ker_mapBaseChange_quotient_span {f}).trans (by rw [Set.image_singleton]))
+    ((ker_mapBaseChange_quotient_span {f}).trans (by rw [Set.image_singleton])).le
 
 /-- The value of the Jacobian ideal map on the exterior product of the images of
 `w₁, …, wₙ : Ω[P⁄K]` is the determinant of `df, w₁, …, wₙ` in the given basis. -/

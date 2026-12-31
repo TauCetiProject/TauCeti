@@ -75,15 +75,15 @@ theorem imageIdealSheaf_jacobianIdealHom :
 /-- The image of `jacobianIdealHom` is the `n`-th Fitting ideal sheaf of the relative differentials.
 In particular it depends only on the hypersurface as a scheme over `R`. -/
 theorem imageIdealSheaf_jacobianIdealHom_eq_fittingIdeal
-    [LocallyOfFiniteType (Spec (.of (P ⧸ Ideal.span {f})) ↘ Spec (.of R))] :
+    (hA : ∀ U : (Spec (.of (P ⧸ Ideal.span {f}))).affineOpens,
+      Module.Finite Γ(Spec (.of (P ⧸ Ideal.span {f})), U)
+        Γ((Spec (.of (P ⧸ Ideal.span {f}))).relativeDifferentials R, U)) :
     (jacobianIdealHom f b).imageIdealSheaf =
-      ((Spec (.of (P ⧸ Ideal.span {f}))).relativeDifferentials R).fittingIdeal
-        (fun _ ↦ inferInstance) n := by
+      ((Spec (.of (P ⧸ Ideal.span {f}))).relativeDifferentials R).fittingIdeal hA n := by
   have : Module.Finite (P ⧸ Ideal.span {f}) Ω[(P ⧸ Ideal.span {f})⁄R] :=
     have := Module.Finite.of_basis (Algebra.TensorProduct.basis (P ⧸ Ideal.span {f}) b)
     .of_surjective _ (mapBaseChange_surjective R P _ Ideal.Quotient.mk_surjective)
-  rw [imageIdealSheaf_jacobianIdealHom, ← range_jacobianIdealMap,
-    range_jacobianIdealMap_eq_fittingIdeal]
+  rw [jacobianIdealHom, imageIdealSheaf_specFormsHomUnit, range_jacobianIdealMap_eq_fittingIdeal]
   exact (fittingIdeal_relativeDifferentials_Spec R (.of (P ⧸ Ideal.span {f})) _ n).symm
 
 /-- **The top differentials of a hypersurface over its smooth locus.** The morphism
@@ -94,7 +94,7 @@ theorem isIso_pullback_smoothLocusOfDim_ι_jacobianIdealHom
         (jacobianIdealHom f b) ≫
       (pullbackObjUnitIso (smoothLocusOfDim R (Spec (.of (P ⧸ Ideal.span {f}))) n).ι).hom) :=
   isIso_pullback_smoothLocusOfDim_ι_of_imageIdealSheaf_eq_fittingIdeal R _
-    (imageIdealSheaf_jacobianIdealHom_eq_fittingIdeal f b)
+    (imageIdealSheaf_jacobianIdealHom_eq_fittingIdeal f b fun _ ↦ inferInstance)
 
 end
 
