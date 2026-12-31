@@ -12,7 +12,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Irreducible.Density
+import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # Operators that are scalar on invariant vectors
@@ -78,12 +78,9 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_
   let ev : IntertwiningMap ρ ρ →ₗ[k] invariants (ρ.comp φ) :=
     ((IntertwiningMap.toLinearMapl ρ ρ).flip (v : V)).codRestrict _
       fun f ↦ by simpa using ((f.res φ).invariantsMap v).property
-  have : FiniteDimensional k (IntertwiningMap ρ ρ) := by
-    refine .of_injective ev fun f f' h ↦ IntertwiningMap.toLinearMap_injective _ _ ?_
-    refine LinearMap.ext_on_range
-      (IsIrreducible.span_range_apply_eq_top (ρ := ρ) (Subtype.coe_ne_coe.2 hv)) fun g ↦ ?_
-    have hv' : f v = f' v := congrArg Subtype.val h
-    simp [f.isIntertwining, f'.isIntertwining, hv']
+  have : FiniteDimensional k (IntertwiningMap ρ ρ) :=
+    .of_injective ev fun f f' h ↦ evalIntertwiningMap_injective (Subtype.coe_ne_coe.2 hv) <|
+      Subtype.ext (by simpa [ev] using congrArg Subtype.val h)
   exact algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
 
 open scoped MonoidAlgebra in

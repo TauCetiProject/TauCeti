@@ -186,8 +186,9 @@ include hne
 
 /-- **The support bounds the sum of the dimensions of the invariants.** Let `V_i` be finitely many
 pairwise non-isomorphic irreducible smooth representations such that `Z` acts through the same
-scalars on all the `V_i^K`. If `U_g = e_K ∘ ρ_i(g)` vanishes on every `V_i^K` for `g ∉ Ω`, then
-`∑ i, dim V_i^K` is at most the number of double cosets `K g (K ⊔ Z)` that meet `Ω`. -/
+scalars on all the `V_i^K`. If `Ω` meets only finitely many double cosets `K g (K ⊔ Z)`, and
+`U_g = e_K ∘ ρ_i(g)` vanishes on every `V_i^K` for `g ∉ Ω`, then `∑ i, dim V_i^K` is at most the
+number of these double cosets. -/
 theorem sum_finrank_invariants_le_ncard [Fintype ι] :
     ∑ i, finrank k (invariants ((ρ i).comp K.subtype)) ≤
       (DoubleCoset.mk K (K ⊔ Z) '' Ω).ncard := by

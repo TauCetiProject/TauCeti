@@ -87,6 +87,8 @@ taking invariants under it.
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
   by the original intertwining map on the underlying types.
+* `Representation.exists_end_asModule_apply_eq`: if the intertwining endomorphisms are scalars, then
+  every linear endomorphism of `V` is linear over `End_{k[G]}(V)`.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
@@ -277,6 +279,21 @@ theorem equivLinearMapAsModule_apply
     (f : IntertwiningMap ρ σ) (x : ρ.asModule) :
     equivLinearMapAsModule ρ σ f x = (f (x : V) : W) :=
   (rfl)
+
+open scoped MonoidAlgebra in
+/-- If the intertwining endomorphisms of `ρ` are scalars, then every linear endomorphism of the
+space `V` of the representation is an endomorphism of `V` as a module over `End_{k[G]}(V)`. -/
+theorem _root_.Representation.exists_end_asModule_apply_eq {k G V : Type*} [CommSemiring k]
+    [Monoid G] [AddCommMonoid V] [Module k V] {ρ : Representation k G V}
+    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) (f : V →ₗ[k] V) :
+    ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
+      ∀ v, F (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (f v) := by
+  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := by
+    rw [← (IntertwiningMap.equivAlgEnd (ρ := ρ)).toAlgHom.comp_algebraMap, RingHom.coe_comp]
+    exact (IntertwiningMap.equivAlgEnd (ρ := ρ)).surjective.comp hEnd
+  exact ⟨(ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h, fun v ↦ by
+    simp only [LinearMap.extendScalarsOfSurjective_apply, LinearEquiv.conj_apply_apply,
+      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]⟩
 
 section codRestrict
 
