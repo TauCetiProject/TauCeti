@@ -11,8 +11,9 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Localization
 /-!
 # Lie derivatives of forms on a localization
 
-`Submonoid.exists_smul_eq_map_deRhamLieDeriv` clears denominators for a form and its Lie
-derivative. The Leibniz rule gives the numerator of the derivative over the squared denominator.
+`Submonoid.exists_smul_eq_map_and_sq_smul_deRhamLieDeriv_eq_map` clears denominators for a form
+and its Lie derivative. The Leibniz rule gives the numerator of the derivative over the
+squared denominator.
 -/
 
 public section
@@ -25,7 +26,7 @@ variable {R A B k l : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing k]
 
 /-- For compatible derivations, a denominator for a form gives a squared
 denominator for its Lie derivative, with explicit numerator. -/
-theorem Submonoid.exists_smul_eq_map_deRhamLieDeriv
+theorem Submonoid.exists_smul_eq_map_and_sq_smul_deRhamLieDeriv_eq_map
     [Algebra A B] [IsScalarTower R A B] (S : Submonoid A) [IsLocalization S B]
     (hP : ∀ r : R, KaehlerDifferential.D R A (P (algebraMap R A r)) = 0)
     (h : ∀ a, algebraMap A B (P a) = Q (algebraMap A B a)) (ω : ExteriorAlgebra B Ω[B⁄R]) :

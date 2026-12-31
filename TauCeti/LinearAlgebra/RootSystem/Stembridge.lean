@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
-import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # Stembridge's lemma: a dominant positive-root step
@@ -34,6 +34,8 @@ statement to `P.flip` and `b.flip`.
 
 * `RootPairing.stembridge_step`: **Stembridge's lemma**, the existence of a positive root `β`
   with `lam + β` dominant and `mu - (lam + β) ∈ Q⁺`.
+* `RootPairing.rootLE_dominant_induction`: the resulting induction principle for the dominant
+  weights below a dominant weight `mu`.
 
 ## References
 
@@ -129,5 +131,41 @@ theorem stembridge_step {lam mu : M} (hlam : lam ∈ dominantChamber P b)
     rw [hsum, map_sub, sub_nonneg]
     exact (P.coroot'_sum_nsmul_root_nonpos b hk (by omega)).trans
       ((mem_dominantChamber P b mu).mp hmu k hk)
+
+/-- **Induction on the dominant weights below `mu`.** Let `mu` be dominant. A property of weights
+which holds for `mu`, and which holds for a dominant weight `lam` whenever it holds for a dominant
+weight `lam + β ≤ mu` with `β` a positive root, holds for all dominant weights `lam ≤ mu`. -/
+@[elab_as_elim]
+theorem rootLE_dominant_induction {mu : M} (hmu : mu ∈ dominantChamber P b) {motive : M → Prop}
+    (self : motive mu)
+    (step : ∀ (lam : M) (i : ι), lam ∈ dominantChamber P b → b.IsPos i →
+      lam + P.root i ∈ dominantChamber P b → P.rootLE b (lam + P.root i) mu →
+        motive (lam + P.root i) → motive lam)
+    {lam : M} (hlam : lam ∈ dominantChamber P b) (hle : P.rootLE b lam mu) : motive lam := by
+  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp hle
+  -- Induct on the number of simple roots in `mu - lam`.
+  induction hN : ∑ j ∈ b.support, n j using Nat.strong_induction_on generalizing lam n with
+  | _ N ih =>
+  obtain rfl | hne := eq_or_ne lam mu
+  · exact self
+  obtain ⟨i, hi, hdom, hcone⟩ := P.stembridge_step b hlam hmu hne
+    ((P.rootLE_iff_sub_mem_posRootCone b).mp hle)
+  rw [← P.rootLE_iff_sub_mem_posRootCone b] at hcone
+  obtain ⟨m, hm⟩ := (P.rootLE_iff_exists_nat b).mp hcone
+  refine step lam i hlam hi hdom hcone (ih _ ?_ hdom hcone m hm rfl)
+  obtain ⟨g, hg⟩ := (mem_posRootCone P b).mp
+    (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi))
+  -- The simple roots are linearly independent, so the coefficients of `α_i` and of the remaining
+  -- difference add up to those of `mu - lam`.
+  have hnm : ∀ j ∈ b.support, n j = g j + m j := fun j hj ↦ by
+    have h := linearIndepOn_finset_iff.mp b.linearIndepOn_root (fun j ↦ (n j - g j - m j : R))
+      (by simp only [sub_smul, Finset.sum_sub_distrib, Nat.cast_smul_eq_nsmul, ← hn, ← hg, ← hm]
+          abel) j hj
+    rw [sub_sub, sub_eq_zero] at h
+    exact_mod_cast h
+  obtain ⟨j, hj, hgj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hg ▸ P.ne_zero i)
+  rw [← hN, Finset.sum_congr rfl hnm, Finset.sum_add_distrib, lt_add_iff_pos_left]
+  exact Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
+    ⟨j, hj, Nat.pos_of_ne_zero fun h ↦ hgj (by rw [h, zero_smul])⟩
 
 end RootPairing

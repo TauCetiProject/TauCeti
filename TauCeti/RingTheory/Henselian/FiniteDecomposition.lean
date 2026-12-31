@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Henselian.Strict
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.Smooth.Basic
 
 import TauCeti.RingTheory.Henselian.Idempotent
 import TauCeti.RingTheory.Henselian.Ideal
+import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.Ideal.Quotient.Radical
+import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
 # Finite algebras over henselian local rings
@@ -20,11 +24,16 @@ complete family of orthogonal idempotents of the algebra. The resulting factors 
 henselian local, and strictly henselian if the base is strictly henselian. For the zero
 algebra the family of factors is empty.
 
+Over a strictly henselian base this gives sections: a faithfully flat smooth algebra acquires a
+section over every algebra that is finite over the base.
+
 ## Main declarations
 
 * TauCeti.HenselianLocalRing.exists_algEquiv_pi_henselianLocalRing gives the product decomposition.
 * TauCeti.HenselianLocalRing.exists_algEquiv_pi_strictlyHenselianLocalRing gives the same
   decomposition with strictly henselian factors over a strictly henselian base.
+* TauCeti.IsStrictlyHenselianLocalRing.nonempty_algHom_of_smooth_of_faithfullyFlat gives points of
+  a faithfully flat smooth algebra in finite algebras over a strictly henselian local ring.
 
 ## References
 
@@ -33,7 +42,7 @@ algebra the family of factors is empty.
 
 public section
 
-open IsLocalRing
+open IsLocalRing TensorProduct
 
 namespace TauCeti.HenselianLocalRing
 
@@ -94,3 +103,30 @@ theorem exists_algEquiv_pi_strictlyHenselianLocalRing [IsStrictlyHenselianLocalR
   exact IsStrictlyHenselianLocalRing.of_isIntegral R (S ⧸ J i)
 
 end TauCeti.HenselianLocalRing
+
+/-- Let `S` be a finite algebra over a strictly henselian local ring `R`. Every faithfully flat
+smooth algebra `C` over a ring `B` has a `B`-algebra homomorphism to `S`, for every `B`-algebra
+structure on `S`. -/
+theorem TauCeti.IsStrictlyHenselianLocalRing.nonempty_algHom_of_smooth_of_faithfullyFlat
+    (R S B C : Type*) [CommRing R] [IsStrictlyHenselianLocalRing R] [CommRing S] [Algebra R S]
+    [Module.Finite R S] [CommRing B] [Algebra B S] [CommRing C] [Algebra B C] [Algebra.Smooth B C]
+    [Module.FaithfullyFlat B C] : Nonempty (C →ₐ[B] S) := by
+  obtain ⟨ι, _, J, hJ, ⟨e⟩⟩ :=
+    HenselianLocalRing.exists_algEquiv_pi_strictlyHenselianLocalRing (R := R) S
+  -- The case of a strictly henselian local ring `T`: a point of the closed fibre of `T ⊗[B] C`
+  -- lifts to a section. The `B`-algebra structure is a homomorphism `φ` here, because `B` acts on
+  -- the factors of `S` through `e`, which need not be the action through the quotient maps.
+  have key (T : Type _) [CommRing T] [IsStrictlyHenselianLocalRing T] (φ : B →+* T) :
+      ∃ f : C →+* T, f.comp (algebraMap B C) = φ := by
+    let := φ.toAlgebra
+    have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := T)
+    have : Nontrivial (ResidueField T ⊗[B] C) := Module.FaithfullyFlat.rTensor_nontrivial B C _
+    obtain ⟨y, -⟩ := Algebra.Smooth.exists_algHom_apply_ne_zero (k := ResidueField T)
+      (ResidueField T) (one_ne_zero (α := ResidueField T ⊗[B] C))
+    obtain ⟨f, -⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := T)
+      ((y.restrictScalars B).comp Algebra.TensorProduct.includeRight)
+    exact ⟨f, f.comp_algebraMap.trans φ.algebraMap_toAlgebra⟩
+  choose f hf using fun i ↦ key (S ⧸ J i)
+    ((Pi.evalRingHom _ i).comp (e.toRingHom.comp (algebraMap B S)))
+  refine ⟨{ e.symm.toRingHom.comp (RingHom.pi f) with commutes' := fun b ↦ ?_ }⟩
+  exact e.injective <| (e.apply_symm_apply _).trans <| funext fun i ↦ congr($(hf i) b)

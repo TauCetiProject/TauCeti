@@ -22,7 +22,10 @@ cover function and `L = F(W)(y)`, `y ^ m = f`, the function field of the cyclic 
 file constructs `C_m` as a regular proper curve over `F`, with its reflection
 `w(P, Y) = (-P, Y⁻¹)`. If `m` is invertible in `F`, it has the rational point `(O, 1)`, which the
 reflection fixes, and it has genus `m` if moreover `m ∣ n`. If in addition `F` is perfect, then
-`C_m` is smooth and geometrically integral.
+`C_m` is smooth and geometrically integral. For `F` perfect and `m` invertible in `F`, and any
+finite extension `M` of `F`, the curve `C_m ⊗ M` carries the rotations `u_ζ(P, Y) = (P, ζ Y)` over
+`M`, for `ζ` an `m`-th root of unity of `M`; they are automorphisms that compose as the roots of
+unity multiply.
 
 Suppose moreover that `F` is perfect, that `m` is invertible in `F`, and that `F` contains `ξ + ξ⁻¹`
 for a primitive `N`-th root of unity `ξ` of a finite Galois extension `M / F`, with `N > 2`. The
@@ -41,6 +44,7 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 * `WeierstrassCurve.Affine.coverCurveReflection`: its reflection.
 * `WeierstrassCurve.Affine.coverCurveOriginPoint` and `WeierstrassCurve.Affine.coverCurveOrigin`:
   its rational point `(O, 1)`, as a closed point and as a section of `C_m ⟶ Spec F`.
+* `WeierstrassCurve.Affine.coverCurveBaseChangeRotation`: the rotation `u_ζ` of `C_m ⊗ M`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurve`: the reflection twist `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveFunctionFieldEquiv`: its function field.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveReflection`: its reflection.
@@ -56,6 +60,11 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 * `WeierstrassCurve.Affine.map_toPlace_coverCurveOriginPoint` and
   `WeierstrassCurve.Affine.coverCurveOrigin_apply`: the point `(O, 1)` of `C_m` lies at the place
   `WeierstrassCurve.Affine.coverOriginPlace` of `L`.
+* `WeierstrassCurve.Affine.functionFieldMap_coverCurveBaseChangeRotation`: `u_ζ` pulls `y` back to
+  `ζ y`.
+* `WeierstrassCurve.Affine.coverCurveBaseChangeRotation_comp` and
+  `WeierstrassCurve.Affine.inv_coverCurveBaseChangeRotation`: `u_ζ` followed by `u_η` is `u_(ζ η)`,
+  and the inverse of `u_ζ` is `u_ζ⁻¹`.
 * `baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq` and
   `baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq_inv` in
   `WeierstrassCurve.Affine`: the behaviour of `φ` under conjugation.
@@ -299,6 +308,85 @@ theorem coe_coverReflectionTwistCurveFunctionFieldEquiv_apply
             (coverCurve hgen hy hS hR hnegR).toScheme.functionField ⊗[F] M) := by
   rw [coverReflectionTwistCurveFunctionFieldEquiv, AlgEquiv.trans_apply,
     AlgEquiv.coe_quadraticTwistCongr_apply]
+
+section BaseChangeRotation
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+/-- The rotation by `ζ` of `F(C_m) ⊗[F] M`, over `M`: the rotation of `L ⊗[F] M` sending `y ⊗ c` to
+`y ⊗ ζ c`, transported along the identification `F(C_m) ≃ L`. -/
+private noncomputable def baseChangeRotationAlgEquiv (ζ : rootsOfUnity m M) :
+    (coverCurve hgen hy hS hR hnegR).toScheme.functionField ⊗[F] M ≃ₐ[M]
+      (coverCurve hgen hy hS hR hnegR).toScheme.functionField ⊗[F] M :=
+  haveI : NeZero m := .of_neZero_natCast F
+  .ofCommutes
+    ((Algebra.TensorProduct.congr (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
+        (1 : M ≃ₐ[F] M)).trans <|
+      ((kummerRotationBaseChange F hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
+          ζ).restrictScalars F).trans <|
+        (Algebra.TensorProduct.congr (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
+          (1 : M ≃ₐ[F] M)).symm).toRingEquiv
+    fun c ↦ by
+      simp [Algebra.TensorProduct.right_algebraMap_apply, Algebra.TensorProduct.congr_apply,
+        AlgEquiv.aut_one]
+
+/-- **The rotation `u_ζ` of `C_m` over `M`**, for an `m`-th root of unity `ζ` of `M`: the
+automorphism `(P, Y) ↦ (P, ζ Y)` of `C_m ⊗ M` over `M`, which pulls the function `y` back to
+`ζ y`. -/
+noncomputable def coverCurveBaseChangeRotation (ζ : rootsOfUnity m M) :
+    (coverCurve hgen hy hS hR hnegR).baseChange M ⟶ (coverCurve hgen hy hS hR hnegR).baseChange M :=
+  (baseChangeIsoOfAlgEquiv (baseChangeRotationAlgEquiv hgen hy hS hR hnegR ζ)).hom
+
+/-- **The rotation `u_ζ` of `C_m ⊗ M` pulls functions back by the rotation of `L ⊗[F] M`** sending
+`y ⊗ c` to `y ⊗ ζ c`. -/
+@[simp]
+theorem functionFieldMap_coverCurveBaseChangeRotation (ζ : rootsOfUnity m M)
+    (z : (coverCurve hgen hy hS hR hnegR).toScheme.functionField ⊗[F] M) :
+    haveI : NeZero m := .of_neZero_natCast F
+    (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ).hom.functionFieldMap
+        ((coverCurve hgen hy hS hR hnegR).functionFieldBaseChangeEquiv M z) =
+      (coverCurve hgen hy hS hR hnegR).functionFieldBaseChangeEquiv M
+        ((Algebra.TensorProduct.congr (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
+          (1 : M ≃ₐ[F] M)).symm
+          (kummerRotationBaseChange F hy hgen
+            (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) ζ
+            (Algebra.TensorProduct.congr (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
+              (1 : M ≃ₐ[F] M) z))) := by
+  rw [coverCurveBaseChangeRotation, functionFieldMap_baseChangeIsoOfAlgEquiv_hom]
+  simp [baseChangeRotationAlgEquiv]
+
+/-- **The rotation `u_1` of `C_m ⊗ M` is the identity.** -/
+@[simp]
+theorem coverCurveBaseChangeRotation_one :
+    coverCurveBaseChangeRotation hgen hy hS hR hnegR (1 : rootsOfUnity m M) = 𝟙 _ := by
+  refine hom_ext (baseChange_hom_ext_of_functionFieldMap (by simp only [comp_over]) fun z ↦ ?_)
+  simp only [functionFieldMap_coverCurveBaseChangeRotation, map_one, AlgEquiv.one_apply,
+    AlgEquiv.symm_apply_apply, id_hom, Scheme.Hom.functionFieldMap_id, CommRingCat.id_apply]
+
+/-- **The rotations of `C_m ⊗ M` compose as the roots of unity multiply**: `u_ζ` followed by `u_η`
+is `u_(ζ η)`. -/
+@[reassoc (attr := simp)]
+theorem coverCurveBaseChangeRotation_comp (ζ η : rootsOfUnity m M) :
+    coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ ≫
+        coverCurveBaseChangeRotation hgen hy hS hR hnegR η =
+      coverCurveBaseChangeRotation hgen hy hS hR hnegR (ζ * η) := by
+  refine hom_ext (baseChange_hom_ext_of_functionFieldMap (by simp only [comp_over]) fun z ↦ ?_)
+  simp only [comp_hom, Scheme.Hom.functionFieldMap_comp, CommRingCat.comp_apply,
+    functionFieldMap_coverCurveBaseChangeRotation, AlgEquiv.apply_symm_apply, map_mul,
+    AlgEquiv.mul_apply]
+
+/-- The rotations of `C_m ⊗ M` are automorphisms: the inverse of `u_ζ` is `u_ζ⁻¹`. -/
+instance (ζ : rootsOfUnity m M) : IsIso (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ) :=
+  ⟨coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹, by simp, by simp⟩
+
+/-- **The inverse of the rotation `u_ζ` of `C_m ⊗ M` is `u_ζ⁻¹`.** -/
+@[simp]
+theorem inv_coverCurveBaseChangeRotation (ζ : rootsOfUnity m M) :
+    inv (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ) =
+      coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹ :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
+end BaseChangeRotation
 
 variable [IsGalois F M]
 
