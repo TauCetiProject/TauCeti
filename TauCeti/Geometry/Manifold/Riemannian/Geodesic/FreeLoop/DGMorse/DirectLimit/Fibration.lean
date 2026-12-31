@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit
 import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
@@ -122,14 +122,10 @@ open scoped Classical in
 private theorem homologyMap_hom_comp_stageHomologyMap (n : ℕ) :
     homologyMap ((S.directMapDatum n).hom.app (fibrationLocalSystem k p γ₀)) (-m) ≫
       S.stageHomologyMap p m (n + 1) = S.stageHomologyMap p m n := by
-  have h : ((MooreReplacement.proj p).comp (ContinuousMap.pullbackSnd _
-      (MooreReplacement.endpoint p))).comp (MooreReplacementPullback.mapTrack p
-        (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀))) =
-      (MooreReplacement.proj p).comp (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)) :=
-    ContinuousMap.ext fun y ↦ by simp
   rw [stageHomologyMap, stageHomologyMap,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
-    ← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp, h]
+    ← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
+    MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
 
 /-- **The fibration comparison of the free loop space.** For a map `p : Z → 𝓛M`, this is the map
 from the DG Morse homology of the free loop space, with coefficients in the DG local system of `p`
@@ -243,17 +239,18 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
         (((cyclicDiscreteEnergyCocone hr S.sqrt_two_mul_cutoff_lt).pullbackFunctor
           (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
             cubicalHomology k m).map (homOfLE n.le_succ) := by
-  have h : (cubicalHomology k m).map (TopCat.ofHom (MooreReplacementPullback.mapTrack p
-      (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)))) =
+  have h : (cubicalHomology k m).map (TopCat.ofHom ((MooreOverMap.ofHomotopy _
+      (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n
+        (pathComponent γ₀))).replacementPullbackMap p)) =
       (cubicalHomology k m).map (TopCat.ofHom (ContinuousMap.mapPullbackFst _
         (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr S.sqrt_two_mul_cutoff_lt n
           (pathComponent γ₀))) (MooreReplacement.endpoint p))) := by
     rw [cubicalHomology_map, cubicalHomology_map]
     -- The tracks of the constant homotopy can be left out.
     exact TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
-      (MooreReplacementPullback.homotopic_mapTrack_mapPullbackFst p (.refl _) _ (fun x ↦ by
+      (MooreOverMap.homotopic_replacementPullbackMap_ofHomotopy (.refl _) _ (fun x ↦ by
         rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex,
-          ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply])).some m
+          ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply]) p).some m
   rw [stageHomologyIso_hom, stageHomologyIso_hom,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
     Category.assoc, ← cubicalHomology_map, Functor.comp_map _ (cubicalHomology k m), h,
