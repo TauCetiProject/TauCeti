@@ -44,8 +44,9 @@ Borel subgroup.
 
 ## Main results
 
-* `TauCeti.FiniteTypeCommHopfAlgCat.splitsOverUnramified_iff`: the extension may be taken to be any
-  finite subextension of the maximal unramified extension.
+* `TauCeti.FiniteTypeCommHopfAlgCat.splitsOverUnramified_iff`: a group splits over an unramified
+  extension exactly when it has a split maximal torus over some finite subextension of the maximal
+  unramified extension of `k` in `AlgebraicClosure k`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.SplitsOverUnramified.of_iso` and
   `TauCeti.FiniteTypeCommHopfAlgCat.IsUnramifiedReductive.of_iso`: invariance under isomorphism.
 * `TauCeti.TorusCommHopfAlgCat.splitsOverUnramified_iff_isUnramified` and

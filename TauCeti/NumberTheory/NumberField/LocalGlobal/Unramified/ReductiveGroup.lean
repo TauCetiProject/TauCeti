@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 
 /-!
 # Groups over a number field are unramified at almost all places
