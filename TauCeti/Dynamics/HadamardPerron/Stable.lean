@@ -51,9 +51,6 @@ family but has no inverse sequence, so it gets no stable family from this theore
   surjective expanding block.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronStableFamily`: existence and uniqueness of the
   stable family.
-* `TauCeti.HadamardPerron.exists_uniform_isHadamardPerronStableFamily`: uniform `(γ, δ)` depending
-  only on `(r₁, r')`, independent of the ambient spaces, splittings, and linear blocks (requiring
-  only surjectivity of the expanding reversed block).
 
 ## References
 
@@ -297,34 +294,5 @@ theorem exists_isHadamardPerronStableFamily {E F : Submodule ℝ V} [CompleteSpa
   exact ⟨δ₀, hδ₀, fun δ hδ ↦ ⟨(H' δ hδ).rate_gap, fun A B r Φ hΦ ↦
     exists_isHadamardPerronStableFamily_of_rateConditions hEF (H' δ hδ) hΦ
       fun n ↦ (B n).symm.surjective⟩⟩
-
-/-- **Uniform slope and perturbation bounds for the stable Hadamard–Perron theorem.** For any
-rates `0 < r₁ < r' < 1`, there exist `γ ∈ (0, 1)` and `δ > 0`, depending only on `r₁` and `r'`,
-satisfying `RateConditions r₁⁻¹ r₁ γ δ`, `stableRate r₁ γ δ < 1`, and
-`√(1 + γ²) / unstableRate r₁⁻¹ γ δ ≤ r'`, such that for every orthogonal decomposition `V = E ⊕ F`
-into complete subspaces and every sequence of bijections `Φ n` whose inverses satisfy
-`IsC1PerturbedSplit F E (B' n) (A' n) r₁⁻¹ r₁ δ r (Φ n).symm` with every `B' n` surjective, there
-exists a stable family of graph maps `ψ n : F → E`, unique on `ball 0 r`. -/
-theorem exists_uniform_isHadamardPerronStableFamily.{u}
-    {r₁ r' : ℝ} (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1) :
-    ∃ γ δ : ℝ≥0, 0 < γ ∧ γ < 1 ∧ 0 < δ ∧
-      RateConditions r₁⁻¹ r₁ γ δ ∧
-      stableRate r₁ γ δ < 1 ∧
-      Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate r₁⁻¹ γ δ ≤ r' ∧
-      ∀ {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-        {E F : Submodule ℝ V} [CompleteSpace E] [CompleteSpace F],
-        Eᗮ = F →
-        ∀ (B' : ℤ → F →L[ℝ] F) (A' : ℤ → E →L[ℝ] E) (r : ℝ) (Φ : ℤ → V ≃ V),
-          (∀ n, IsC1PerturbedSplit F E (B' n) (A' n) r₁⁻¹ r₁ δ r (Φ n).symm) →
-          (∀ n, Surjective (B' n)) →
-          ∃ ψ, IsHadamardPerronStableFamily E F r γ
-              (stableRate r₁ γ δ) (unstableRate r₁⁻¹ γ δ) Φ ψ ∧
-            ∀ χ, IsHadamardPerronStableFamily E F r γ
-              (stableRate r₁ γ δ) (unstableRate r₁⁻¹ γ δ) Φ χ →
-              ∀ n, EqOn (χ n) (ψ n) (ball 0 r) := by
-  obtain ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr⟩ :=
-    exists_uniform_stable_rates hr₁0 hr₁' hr'1
-  exact ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr, fun hEF B' A' r Φ hΦ hB' ↦
-    exists_isHadamardPerronStableFamily_of_rateConditions hEF hRC hΦ hB'⟩
 
 end TauCeti.HadamardPerron

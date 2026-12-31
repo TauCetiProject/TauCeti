@@ -73,7 +73,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   Lipschitz on the chart target, including at boundary and corner points.
 * `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_riemannianEDist` and
   `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_dist`: local bi-Lipschitz comparisons
-  between an extended chart and the Riemannian extended distance or a metric truncating it at `1`.
+  between an extended chart and the Riemannian extended distance or a pseudometric agreeing with it
+  at distances `< 1`.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -653,13 +654,13 @@ theorem exists_open_biLipschitz_extChartAt_riemannianEDist
   · rw [ENNReal.ofReal_mul hCpos.le, ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
     exact hrev.trans (mul_le_mul' hK₂C' le_rfl)
 
-/-- Local bi-Lipschitz comparison between `extChartAt I p` and a pseudometric truncating
-`Manifold.riemannianEDist I` at `1`. -/
+/-- Local bi-Lipschitz comparison between `extChartAt I p` and a pseudometric agreeing with
+`Manifold.riemannianEDist I` at distances `< 1`. -/
 theorem exists_open_biLipschitz_extChartAt_dist
     {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    (hd : ∀ x y : M, edist x y = min 1 (Manifold.riemannianEDist I x y))
+    (hd : ∀ x y : M, dist x y < 1 → edist x y = Manifold.riemannianEDist I x y)
     {p q : M} (hq : q ∈ (extChartAt I p).source) :
     ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
@@ -674,13 +675,8 @@ theorem exists_open_biLipschitz_extChartAt_dist
     calc dist y z ≤ dist y q + dist z q := dist_triangle_right y z q
       _ < 1 / 2 + 1 / 2 := add_lt_add (Metric.mem_ball.1 hy.2) (Metric.mem_ball.1 hz.2)
       _ = 1 := by norm_num
-  have hlt1 : Manifold.riemannianEDist I y z < 1 := by
-    have hed : edist y z < 1 := by
-      simpa only [ENNReal.ofReal_one] using edist_lt_ofReal.2 hdist_lt
-    rw [hd y z, min_lt_iff] at hed
-    exact hed.resolve_left (lt_irrefl 1)
   have hdeq : dist y z = (Manifold.riemannianEDist I y z).toReal := by
-    rw [dist_edist, hd, min_eq_right hlt1.le]
+    rw [dist_edist, hd y z hdist_lt]
   obtain ⟨hlo, hup⟩ := hbi y hy.1 z hz.1
   rw [hdeq]
   exact ⟨(ENNReal.ofReal_le_iff_le_toReal (hup.trans_lt ENNReal.ofReal_lt_top).ne).1 hlo,

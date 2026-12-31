@@ -52,7 +52,8 @@ fibres but do not depend on the norm; nothing is claimed about how it varies wit
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
 * `IsCompact.exists_trivialization_norm_bounds`: uniform operator-norm bounds for an atlas
-  trivialization and its inverse over a compact subset of its base set.
+  trivialization and its inverse over a compact subset of its base set in a normed vector bundle
+  with continuous fibre norms.
 * `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
   Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 * `TauCeti.fiberNormedAddCommGroup` and `TauCeti.fiberNormedSpace`: a norm on a fibre inducing its
@@ -309,6 +310,44 @@ end IsContinuousFiberNorm
 
 end General
 
+section Normed
+
+variable {B : Type*} [TopologicalSpace B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- Over a compact subset of the base set of an atlas trivialization in a normed vector bundle
+whose fibre norms form a continuous fibre norm, the trivialization and its inverse have uniformly
+bounded operator norms. -/
+theorem _root_.IsCompact.exists_trivialization_norm_bounds
+    {K : Set B} (hK : IsCompact K) (hν : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b))
+    (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
+    (hKbase : K ⊆ e.baseSet) :
+    ∃ M₀ : ℝ, 1 ≤ M₀ ∧ ∀ x ∈ K,
+      ‖e.continuousLinearMapAt ℝ x‖ ≤ M₀ ∧ ‖e.symmL ℝ x‖ ≤ M₀ := by
+  obtain ⟨M₀, hM₀⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+    (p := fun M₀ y ↦ ‖e.continuousLinearMapAt ℝ y‖ ≤ M₀ ∧ ‖e.symmL ℝ y‖ ≤ M₀)
+    (fun _ _ hab _ h ↦ ⟨h.1.trans hab, h.2.trans hab⟩) fun x hx ↦ by
+      obtain ⟨c, hc, C, hbd⟩ := hν.eventually_bounds e (hKbase hx)
+      refine ⟨max c⁻¹ (max 0 C), ?_⟩
+      refine (?_ : ∀ᶠ y in nhds x, _).filter_mono nhdsWithin_le_nhds
+      filter_upwards [e.open_baseSet.mem_nhds (hKbase hx), hbd] with y hybase hy
+      refine ⟨ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_,
+        ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+      · have h1 := (hy (e.continuousLinearMapAt ℝ y w)).1
+        rw [e.symmL_continuousLinearMapAt hybase w] at h1
+        have hle : ‖e.continuousLinearMapAt ℝ y w‖ ≤ c⁻¹ * ‖w‖ := by
+          rwa [le_inv_mul_iff₀ hc]
+        exact hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
+      · exact (hy v).2.trans
+          (mul_le_mul_of_nonneg_right ((le_max_right 0 C).trans (le_max_right _ _))
+            (norm_nonneg v))
+  exact ⟨max 1 M₀, le_max_left _ _, fun x hx ↦
+    ⟨(hM₀ x hx).1.trans (le_max_right _ _), (hM₀ x hx).2.trans (le_max_right _ _)⟩⟩
+
+end Normed
+
 section Trivial
 
 variable (B : Type*) [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -383,34 +422,6 @@ theorem isContinuousFiberNorm_norm :
         _ ≤ ε * ‖v‖ := by gcongr
     rw [abs_le]
     constructor <;> nlinarith [norm_nonneg (e.symmL ℝ b₀ v), norm_nonneg (e.symmL ℝ b v)]
-
-/-- Over a compact subset of the base set of an atlas trivialization in a continuous Riemannian
-vector bundle, the trivialization and its inverse have uniformly bounded operator norms. -/
-theorem _root_.IsCompact.exists_trivialization_norm_bounds
-    {K : Set B} (hK : IsCompact K) (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
-    (hKbase : K ⊆ e.baseSet) :
-    ∃ M₀ : ℝ, 1 ≤ M₀ ∧ ∀ x ∈ K,
-      ‖e.continuousLinearMapAt ℝ x‖ ≤ M₀ ∧ ‖e.symmL ℝ x‖ ≤ M₀ := by
-  obtain ⟨M₀, hM₀⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
-    (p := fun M₀ y ↦ ‖e.continuousLinearMapAt ℝ y‖ ≤ M₀ ∧ ‖e.symmL ℝ y‖ ≤ M₀)
-    (fun _ _ hab _ h ↦ ⟨h.1.trans hab, h.2.trans hab⟩) fun x hx ↦ by
-      obtain ⟨c, hc, C, hbd⟩ :=
-        (isContinuousFiberNorm_norm F E).eventually_bounds e (hKbase hx)
-      refine ⟨max c⁻¹ (max 0 C), ?_⟩
-      refine (?_ : ∀ᶠ y in nhds x, _).filter_mono nhdsWithin_le_nhds
-      filter_upwards [e.open_baseSet.mem_nhds (hKbase hx), hbd] with y hybase hy
-      refine ⟨ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_,
-        ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
-      · have h1 := (hy (e.continuousLinearMapAt ℝ y w)).1
-        rw [e.symmL_continuousLinearMapAt hybase w] at h1
-        have hle : ‖e.continuousLinearMapAt ℝ y w‖ ≤ c⁻¹ * ‖w‖ := by
-          rwa [le_inv_mul_iff₀ hc]
-        exact hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
-      · exact (hy v).2.trans
-          (mul_le_mul_of_nonneg_right ((le_max_right 0 C).trans (le_max_right _ _))
-            (norm_nonneg v))
-  exact ⟨max 1 M₀, le_max_left _ _, fun x hx ↦
-    ⟨(hM₀ x hx).1.trans (le_max_right _ _), (hM₀ x hx).2.trans (le_max_right _ _)⟩⟩
 
 end Riemannian
 

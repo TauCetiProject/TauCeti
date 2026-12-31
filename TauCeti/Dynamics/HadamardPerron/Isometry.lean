@@ -235,7 +235,7 @@ theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
           have hcast : n + ((L + 1 : ℕ) : ℤ) = n + L + 1 := by push_cast; ring
           have hfwd : ((U (n + L)).symm.toEquiv.trans
               ((Φ (n + L)).trans (U (n + L + 1)).toEquiv)) (zs L) =
-              U (n + L + 1) ((Φ (n + L)) ((U (n + L)).symm (zs L))) := rfl
+              U (n + L + 1) ((Φ (n + L)) ((U (n + L)).symm (zs L))) := by simp
           rw [hcast, ← horb L, hfwd, LinearIsometryEquiv.symm_apply_apply])
         (fun L ↦ by simpa only [LinearIsometryEquiv.norm_map] using hdecay L)⟩
 

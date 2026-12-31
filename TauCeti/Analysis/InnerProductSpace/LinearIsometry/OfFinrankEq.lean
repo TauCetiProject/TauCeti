@@ -65,8 +65,10 @@ theorem nonempty_linearIsometry_of_not_finiteDimensional (hF : ¬FiniteDimension
   nonempty_linearIsometry_of_finrank_le_rank
     (Cardinal.natCast_lt_aleph0.le.trans (not_lt.1 (mt rank_lt_aleph0_iff.1 hF)))
 
-/-- Orthogonal sum of two linear isometric equivalences between complementary orthogonal
-decompositions of finite-dimensional inner product spaces over `𝕜`. -/
+/-- Given two complementary orthogonal decompositions `V₁ = E₁ ⊕ F₁` and `V₂ = E₂ ⊕ F₂` of
+finite-dimensional inner product spaces over `𝕜` whose corresponding summands have equal
+dimensions, there exists a linear isometric equivalence `V₁ ≃ₗᵢ[𝕜] V₂` carrying `E₁` onto
+`E₂` and `F₁` onto `F₂`. -/
 theorem exists_linearIsometryEquiv_orthogonal
     {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [FiniteDimensional 𝕜 V₁]
     [NormedAddCommGroup V₂] [InnerProductSpace 𝕜 V₂] [FiniteDimensional 𝕜 V₂]
