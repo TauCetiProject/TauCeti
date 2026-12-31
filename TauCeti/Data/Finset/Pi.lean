@@ -45,6 +45,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
   restrictions of a glued function.
 * `Equiv.piFinsetUnion_symm_apply`: the inverse of `Equiv.piFinsetUnion` takes restrictions.
 * `Equiv.restrict₂_piFinsetUnion_assoc`: associativity of gluing.
+* `Equiv.piFinsetUniv`: identification of dependent functions on `Finset.univ` with dependent
+  functions on the whole finite type.
 * `TauCeti.exists_eq_comp_restrict_of_forall_eq`: a function on a set of dependent functions that
   depends only on the coordinates in a finite set factors through the restriction to it.
 -/
@@ -163,6 +165,33 @@ theorem extendByZero₂_pos_iff {i : t} :
 end ExtendByZeroPreorder
 
 end Finset
+
+namespace Equiv
+
+/-- Dependent functions on `Finset.univ : Finset ι` identify with dependent functions on `ι`. -/
+def piFinsetUniv {ι : Type*} [Fintype ι] (π : ι → Type*) :
+    (∀ i : (Finset.univ : Finset ι), π i) ≃ ∀ i : ι, π i where
+  toFun f i := f ⟨i, Finset.mem_univ i⟩
+  invFun f i := f i.val
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem piFinsetUniv_apply {ι : Type*} [Fintype ι] (π : ι → Type*)
+    (f : ∀ i : (Finset.univ : Finset ι), π i) (i : ι) :
+    piFinsetUniv π f i = f ⟨i, Finset.mem_univ i⟩ := (rfl)
+
+@[simp]
+theorem piFinsetUniv_symm_apply {ι : Type*} [Fintype ι] (π : ι → Type*)
+    (f : ∀ i : ι, π i) (i : (Finset.univ : Finset ι)) :
+    (piFinsetUniv π).symm f i = f i.val := (rfl)
+
+@[simp]
+theorem restrict₂_piFinsetUniv_symm {ι : Type*} [Fintype ι] (π : ι → Type*)
+    (s : Finset ι) (f : ∀ i : ι, π i) :
+    Finset.restrict₂ (Finset.subset_univ s) ((piFinsetUniv π).symm f) = s.restrict f := (rfl)
+
+end Equiv
 
 namespace Equiv
 

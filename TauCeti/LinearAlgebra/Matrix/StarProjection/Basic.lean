@@ -50,10 +50,14 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.diagonal_ite_one_zero_apply`, `Matrix.diagonal_ite_one_zero_mulVec_single`,
-  `Matrix.star_diagonal_ite_one_zero`,
+  `Matrix.star_diagonal_ite_one_zero`, `Matrix.diagonal_ite_one_zero_eq_indicator`,
   `Matrix.diagonal_ite_eq_mul_diagonal_ite_eq`, and `Matrix.sum_diagonal_ite_eq`: basic entry,
-  action, star, orthogonality, and resolution-of-identity lemmas for `0`/`1` diagonal predicate
-  and level-set projectors.
+  action, star, indicator conversion, orthogonality, and resolution-of-identity lemmas for `0`/`1`
+  diagonal predicate and level-set projectors.
+* `IsStarProjection.mul_mulVec_eq_self_iff` and `Matrix.sum_one_sub_mulVec_eq_zero_iff`:
+  over a star-ordered proper star ring, fixed-point characterization of a product of two matrix
+  star projections (without commutation) and null-vector characterization of a finite sum of
+  complements `1 - P i`.
 * `Matrix.isStarProjection_fin_two_of_one_zero_zero_zero`: the matrix `diag(1, 0)` is a star
   projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
@@ -184,9 +188,20 @@ theorem diagonal_ite_eq_mul_diagonal_ite_eq {α : Type*} [NonAssocSemiring R] [D
     split_ifs <;> simp_all
 
 omit [Fintype m] [Fintype n] in
+/-- A diagonal `0`/`1` projector defined by a decidable predicate `p` equals the indicator
+diagonal of `{z | p z}`. -/
+theorem diagonal_ite_one_zero_eq_indicator [Zero R] [One R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] :
+    (diagonal fun z => if p z then (1 : R) else 0) =
+      diagonal ({z | p z}.indicator (1 : m → R)) := by
+  congr 1; ext z
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
+
+omit [Fintype m] [Fintype n] in
 /-- The diagonal level-set projectors of a function `f : m → α` into a finite type resolve the
 identity. -/
-theorem sum_diagonal_ite_eq {α : Type*} [NonAssocSemiring R] [DecidableEq m] [Fintype α]
+@[simp]
+theorem sum_diagonal_ite_eq {α : Type*} [AddCommMonoid R] [One R] [DecidableEq m] [Fintype α]
     [DecidableEq α] (f : m → α) :
     ∑ h : α, (diagonal fun z => if f z = h then (1 : R) else 0) = 1 := by
   ext x y
@@ -264,6 +279,53 @@ theorem mul_conjTranspose_mul_self_eq_of_isStarProjection {v : Matrix n m R}
   rw [conjTranspose_mul_self_eq_zero, sub_eq_zero] at hx
   rwa [Matrix.mul_assoc]
 
+omit [Fintype m] in
+/-- Over a star-ordered proper star ring, a vector is fixed by the product `P * Q` of two matrix
+star projections if and only if it is fixed by both `P` and `Q`, with no commutation hypothesis. -/
+theorem _root_.IsStarProjection.mul_mulVec_eq_self_iff {P Q : Matrix n n R}
+    (hP : IsStarProjection P) (hQ : IsStarProjection Q) (ψ : n → R) :
+    (P * Q) *ᵥ ψ = ψ ↔ P *ᵥ ψ = ψ ∧ Q *ᵥ ψ = ψ := by
+  refine ⟨fun h => ?_, fun ⟨hPψ, hQψ⟩ => by rw [← mulVec_mulVec, hQψ, hPψ]⟩
+  have hPψ : P *ᵥ ψ = ψ := by
+    calc P *ᵥ ψ = P *ᵥ ((P * Q) *ᵥ ψ) := by rw [h]
+      _ = (P * P * Q) *ᵥ ψ := by rw [mulVec_mulVec, Matrix.mul_assoc]
+      _ = ψ := by rw [hP.isIdempotentElem.eq, h]
+  refine ⟨hPψ, ?_⟩
+  have hPφ : P *ᵥ (ψ - Q *ᵥ ψ) = 0 := by
+    rw [mulVec_sub, mulVec_mulVec, hPψ, h, sub_self]
+  have hQφ : Q *ᵥ (ψ - Q *ᵥ ψ) = 0 := by
+    rw [mulVec_sub, mulVec_mulVec, hQ.isIdempotentElem.eq, sub_self]
+  have hdot : star (ψ - Q *ᵥ ψ) ⬝ᵥ (ψ - Q *ᵥ ψ) = 0 := by
+    rw [star_sub, sub_dotProduct, star_mulVec, ← dotProduct_mulVec, ← star_eq_conjTranspose,
+      hQ.isSelfAdjoint.star_eq, hQφ, dotProduct_zero, sub_zero]
+    conv_lhs => arg 1; arg 1; rw [← hPψ]
+    rw [star_mulVec, ← dotProduct_mulVec, ← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq,
+      hPφ, dotProduct_zero]
+  exact (sub_eq_zero.mp (dotProduct_star_self_eq_zero.mp hdot)).symm
+
 end StarOrderedRing
+
+omit [Fintype m] in
+/-- Over a star-ordered proper star ring, a finite sum of complements `1 - P i` of matrix star
+projections annihilates `ψ` if and only if every `P i` for `i ∈ s` fixes `ψ`. -/
+theorem sum_one_sub_mulVec_eq_zero_iff {ι : Type*} [Ring R] [StarRing R] [PartialOrder R]
+    [StarOrderedRing R] [IsProperStar R] [DecidableEq n] (s : Finset ι)
+    {P : ι → Matrix n n R} (hP : ∀ i ∈ s, IsStarProjection (P i)) (ψ : n → R) :
+    (∑ i ∈ s, (1 - P i)) *ᵥ ψ = 0 ↔ ∀ i ∈ s, P i *ᵥ ψ = ψ := by
+  refine ⟨fun h => ?_, fun h => by
+    rw [sum_mulVec]
+    exact Finset.sum_eq_zero fun i hi => by rw [sub_mulVec, one_mulVec, h i hi, sub_self]⟩
+  have hterm (i : ι) (hi : i ∈ s) :
+      star ψ ⬝ᵥ ((1 - P i) *ᵥ ψ) = star ((1 - P i) *ᵥ ψ) ⬝ᵥ ((1 - P i) *ᵥ ψ) := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
+      (hP i hi).one_sub.isSelfAdjoint.star_eq, (hP i hi).one_sub.isIdempotentElem.eq]
+  have hsum : ∑ i ∈ s, star ((1 - P i) *ᵥ ψ) ⬝ᵥ ((1 - P i) *ᵥ ψ) = 0 := by
+    rw [← Finset.sum_congr rfl hterm, ← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
+  intro i hi
+  have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
+    dotProduct_star_self_nonneg ((1 - P j) *ᵥ ψ)).mp hsum i hi
+  have hsub : (1 - P i) *ᵥ ψ = 0 := dotProduct_star_self_eq_zero.mp h0
+  rw [sub_mulVec, one_mulVec, sub_eq_zero] at hsub
+  exact hsub.symm
 
 end Matrix

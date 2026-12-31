@@ -12,6 +12,9 @@ public import Mathlib.RingTheory.Idempotents
 import Mathlib.Algebra.Order.Ring.Idempotent
 import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Order.Disjointed
+import TauCeti.Algebra.Ring.Commute
+import TauCeti.Algebra.Star.BigOperators
+import TauCeti.Data.Finset.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -147,44 +150,12 @@ section CommutingFamily
 variable {R ι : Type*} [Ring R] [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] in
-private theorem commute_ite_one_sub_left {x : R} {P : ι → R} (S : Finset ι) {i : ι}
-    (hx : Commute x (P i)) : Commute x (if i ∈ S then 1 - P i else P i) := by
-  split_ifs
-  · exact (Commute.one_right x).sub_right hx
-  · exact hx
-
-omit [Fintype ι] in
 /-- For a pairwise commuting family `P : ι → R` and a subset `S : Finset ι`, the selected
 factors `if i ∈ S then 1 - P i else P i` pairwise commute. -/
 theorem commute_ite_one_sub {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
     (S : Finset ι) (i j : ι) :
     Commute (if i ∈ S then 1 - P i else P i) (if j ∈ S then 1 - P j else P j) :=
-  commute_ite_one_sub_left S (commute_ite_one_sub_left S (hcomm j i)).symm
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem star_noncommProd_of_isSelfAdjoint [StarRing R] (s : Finset ι) (f : ι → R)
-    (comm : (s : Set ι).Pairwise fun i j => Commute (f i) (f j))
-    (hsa : ∀ i ∈ s, star (f i) = f i) :
-    star (s.noncommProd f comm) = s.noncommProd f comm := by
-  induction s using Finset.cons_induction with
-  | empty =>
-    rw [Finset.noncommProd_empty, star_one]
-  | cons a s ha ih =>
-    rw [Finset.noncommProd_cons, star_mul,
-      ih (comm.mono (by simp)) (fun i hi => hsa i (Finset.mem_cons_of_mem hi)),
-      hsa a (Finset.mem_cons_self a s)]
-    exact (Finset.noncommProd_commute s f _ (f a) fun i hi =>
-      (comm (Finset.mem_cons_of_mem hi) (Finset.mem_cons_self a s)
-        (fun h => ha (h ▸ hi))).symm).symm.eq
-
-private def finsetEquivBool : Finset ι ≃ (ι → Bool) where
-  toFun S i := decide (i ∉ S)
-  invFun σ := Finset.univ.filter fun i => !σ i
-  left_inv S := by
-    ext i
-    simp
-  right_inv σ := funext fun i => by
-    cases h : σ i <;> simp [h]
+  ((hcomm i j).ite_one_sub_left (i ∈ S)).ite_one_sub_right (j ∈ S)
 
 private abbrev closureCommRing {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) :
     CommRing (Subring.closure (Set.range P)) :=
@@ -214,7 +185,7 @@ private theorem subtype_prod_ite_eq_projSector {P : ι → R}
     (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) :
     let := closureCommRing hcomm
     (Subring.closure (Set.range P)).subtype
-      (∏ i, if finsetEquivBool S i then
+      (∏ i, if Equiv.finsetEquivNotMemBool S i then
           (⟨P i, Subring.subset_closure ⟨i, rfl⟩⟩ : Subring.closure (Set.range P))
         else 1 - ⟨P i, Subring.subset_closure ⟨i, rfl⟩⟩) =
       projSector P hcomm S := by
@@ -222,19 +193,20 @@ private theorem subtype_prod_ite_eq_projSector {P : ι → R}
   let := closureCommRing hcomm
   let A := Subring.closure (Set.range P)
   let e : ι → A := fun i => ⟨P i, Subring.subset_closure ⟨i, rfl⟩⟩
-  have h1 : (∏ i, if finsetEquivBool S i then e i else 1 - e i) =
-      Finset.univ.noncommProd (fun i => if finsetEquivBool S i then e i else 1 - e i)
+  have h1 : (∏ i, if Equiv.finsetEquivNotMemBool S i then e i else 1 - e i) =
+      Finset.univ.noncommProd (fun i => if Equiv.finsetEquivNotMemBool S i then e i else 1 - e i)
         (fun _ _ _ _ _ => mul_comm _ _) :=
     (Finset.noncommProd_eq_prod Finset.univ _).symm
   refine (congrArg A.subtype h1).trans ?_
   have hmap := Finset.map_noncommProd Finset.univ
-    (fun i => if finsetEquivBool S i then e i else 1 - e i)
+    (fun i => if Equiv.finsetEquivNotMemBool S i then e i else 1 - e i)
     (fun _ _ _ _ _ => mul_comm _ _) A.subtype
   refine hmap.trans ?_
   refine Finset.noncommProd_congr rfl (fun i _ => ?_) _
-  by_cases hi : i ∈ S <;> simp [finsetEquivBool, hi, e]
+  by_cases hi : i ∈ S <;> simp [hi, e]
 
 /-- The sector elements of a finite pairwise commuting family sum to `1`. -/
+@[simp]
 theorem sum_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) :
     ∑ S : Finset ι, projSector P hcomm S = 1 := by
   let := closureCommRing hcomm
@@ -244,7 +216,7 @@ theorem sum_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) :
     have h := Fintype.prod_sum fun i (b : Bool) => if b then e i else 1 - e i
     simpa using h.symm
   have hmap := congrArg A.subtype hsum
-  rw [map_sum, map_one, ← (finsetEquivBool (ι := ι)).sum_comp] at hmap
+  rw [map_sum, map_one, ← (Equiv.finsetEquivNotMemBool (α := ι)).sum_comp] at hmap
   refine (Finset.sum_congr rfl fun S _ => ?_).trans hmap
   exact (subtype_prod_ite_eq_projSector hcomm S).symm
 
@@ -257,10 +229,10 @@ theorem completeOrthogonalIdempotents_projSector {P : ι → R}
   let A := Subring.closure (Set.range P)
   let e : ι → A := fun i => ⟨P i, Subring.subset_closure ⟨i, rfl⟩⟩
   have he : ∀ i, IsIdempotentElem (e i) := fun i => Subtype.ext (hidem i).eq
-  have h := (CompleteOrthogonalIdempotents.equiv (finsetEquivBool (ι := ι))).mpr
+  have h := (CompleteOrthogonalIdempotents.equiv (Equiv.finsetEquivNotMemBool (α := ι))).mpr
     ((completeOrthogonalIdempotents_prod_ite he).map A.subtype)
   have heq : (A.subtype ∘ fun σ : ι → Bool => ∏ i, if σ i then e i else 1 - e i) ∘
-      finsetEquivBool = projSector P hcomm :=
+      Equiv.finsetEquivNotMemBool = projSector P hcomm :=
     funext fun S => subtype_prod_ite_eq_projSector hcomm S
   rwa [heq] at h
 
@@ -268,7 +240,7 @@ theorem completeOrthogonalIdempotents_projSector {P : ι → R}
 theorem commute_projSector_right {x : R} {P : ι → R}
     (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) (hx : ∀ i, Commute x (P i)) :
     Commute x (projSector P hcomm S) :=
-  Finset.noncommProd_commute _ _ _ x fun i _ => commute_ite_one_sub_left S (hx i)
+  Finset.noncommProd_commute _ _ _ x fun i _ => (hx i).ite_one_sub_right (i ∈ S)
 
 /-- Every sector element of a finite pairwise commuting family of star projections is a star
 projection. -/
@@ -277,42 +249,46 @@ theorem isStarProjection_projSector [StarRing R] {P : ι → R}
     IsStarProjection (projSector P hcomm S) := by
   refine ⟨(completeOrthogonalIdempotents_projSector hcomm fun i =>
     (hstar i).isIdempotentElem).idem S, ?_⟩
-  refine star_noncommProd_of_isSelfAdjoint Finset.univ _ _ fun i _ => ?_
-  split_ifs
-  · exact (hstar i).one_sub.isSelfAdjoint.star_eq
-  · exact (hstar i).isSelfAdjoint.star_eq
+  rw [IsSelfAdjoint, projSector_def]
+  exact (Finset.star_noncommProd Finset.univ (fun i => if i ∈ S then 1 - P i else P i)
+    (fun i _ j _ _ => commute_ite_one_sub hcomm S i j)).trans <|
+    Finset.noncommProd_congr rfl (fun i _ => by
+      split_ifs
+      · exact (hstar i).one_sub.isSelfAdjoint.star_eq
+      · exact (hstar i).isSelfAdjoint.star_eq) _
 
 /-- Each chosen factor `1 - P i` (for `i ∈ S`) or `P i` (for `i ∉ S`) absorbs
 `projSector P hcomm S`. -/
 theorem ite_mul_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
-    (hidem : ∀ i, IsIdempotentElem (P i)) (S : Finset ι) (i : ι) :
+    (S : Finset ι) {i : ι} (hi : IsIdempotentElem (P i)) :
     (if i ∈ S then 1 - P i else P i) * projSector P hcomm S = projSector P hcomm S := by
   let := closureCommRing hcomm
   let A := Subring.closure (Set.range P)
   let e : ι → A := fun j => ⟨P j, Subring.subset_closure ⟨j, rfl⟩⟩
-  have he : IsIdempotentElem (e i) := Subtype.ext (hidem i).eq
-  have h := congrArg A.subtype (ite_mul_prod_ite (finsetEquivBool S) (Finset.mem_univ i) he)
+  have he : IsIdempotentElem (e i) := Subtype.ext hi.eq
+  have h := congrArg A.subtype
+    (ite_mul_prod_ite (Equiv.finsetEquivNotMemBool S) (Finset.mem_univ i) he)
   rw [map_mul, subtype_prod_ite_eq_projSector hcomm S] at h
-  by_cases hi : i ∈ S <;> simpa [finsetEquivBool, hi, e] using h
+  by_cases hmem : i ∈ S <;> simpa [hmem, e] using h
 
 /-- Action of `P i` on `projSector P hcomm S`: it preserves the sector when `i ∉ S` and annihilates
 it when `i ∈ S`. -/
 theorem mul_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
-    (hidem : ∀ i, IsIdempotentElem (P i)) (S : Finset ι) (i : ι) :
+    (S : Finset ι) {i : ι} (hi : IsIdempotentElem (P i)) :
     P i * projSector P hcomm S = if i ∈ S then 0 else projSector P hcomm S := by
-  have h := ite_mul_projSector hcomm hidem S i
-  by_cases hi : i ∈ S
-  · simp only [hi, ↓reduceIte] at h ⊢
-    rw [← h, ← mul_assoc, (hidem i).mul_one_sub_self, zero_mul]
-  · simpa [hi] using h
+  have h := ite_mul_projSector hcomm S hi
+  by_cases hmem : i ∈ S
+  · simp only [hmem, ↓reduceIte] at h ⊢
+    rw [← h, ← mul_assoc, hi.mul_one_sub_self, zero_mul]
+  · simpa [hmem] using h
 
 /-- Action of `1 - P i` on `projSector P hcomm S`: it preserves the sector when `i ∈ S` and
 annihilates it when `i ∉ S`. -/
 theorem one_sub_mul_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
-    (hidem : ∀ i, IsIdempotentElem (P i)) (S : Finset ι) (i : ι) :
+    (S : Finset ι) {i : ι} (hi : IsIdempotentElem (P i)) :
     (1 - P i) * projSector P hcomm S = if i ∈ S then projSector P hcomm S else 0 := by
-  rw [sub_mul, one_mul, mul_projSector hcomm hidem S i]
-  by_cases hi : i ∈ S <;> simp [hi]
+  rw [sub_mul, one_mul, mul_projSector hcomm S hi]
+  by_cases hmem : i ∈ S <;> simp [hmem]
 
 end CommutingFamily
 

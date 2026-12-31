@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
+public import TauCeti.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
-import TauCeti.Data.Finset.Pi
-import TauCeti.Data.Finset.Update
 
 /-!
 # Local algebras of a quantum spin system
@@ -31,10 +30,10 @@ injective when there is at least one basis state, and compatible:
 `QuantumSpin.commute_inclusion_inclusion`, and the trace of their product in the local algebra of
 the union of the two regions is the product of their traces,
 `QuantumSpin.trace_inclusion_mul_inclusion`. For a finite set of sites `L`,
-`QuantumSpin.inclusionUniv` reindexes the inclusion of a region `Λ : Finset L` into `Finset.univ`
-to land directly in `Matrix (L → S) (L → S) R`, `QuantumSpin.reindex_inclusionUniv` identifies it
+`Finset.inclusionUniv` reindexes the inclusion of a region `Λ : Finset L` into `Finset.univ`
+to land directly in `Matrix (L → S) (L → S) R`, `Finset.reindex_inclusionUniv` identifies it
 with `x ⊗ₖ 1` under the splitting of configurations into `Λ` and its complement, and
-`QuantumSpin.diagonal_mem_range_inclusionUniv` characterizes diagonal operators supported on `Λ`.
+`Finset.diagonal_mem_range_inclusionUniv_iff` characterizes diagonal operators supported on `Λ`.
 
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints and preserves positive semidefiniteness, sends
@@ -273,98 +272,6 @@ theorem trace_inclusion_mul_inclusion {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ
     diag_apply]
 
 end Inclusion
-
-section UnivInclusion
-
-variable [Fintype L] [DecidableEq S] [CommSemiring R] [StarRing R]
-
-/-- Configurations of `Finset.univ : Finset L` identify with configurations of `L`. -/
-private def univConfigurationEquiv : (↥(Finset.univ : Finset L) → S) ≃ (L → S) :=
-  (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
-
-omit [DecidableEq L] [Fintype S] [DecidableEq S] in
-private theorem restrict₂_univConfigurationEquiv_symm (Λ : Finset L) (σ : L → S) :
-    Finset.restrict₂ (π := fun _ => S) (Finset.subset_univ Λ) (univConfigurationEquiv.symm σ) =
-      Λ.restrict σ :=
-  (rfl)
-
-/-- The inclusion of the local algebra of a region `Λ : Finset L` into the full-lattice algebra
-`Matrix (L → S) (L → S) R`, obtained by reindexing `QuantumSpin.inclusion (Finset.subset_univ Λ)`
-along `Finset.univ ≃ L`. -/
-def inclusionUniv (Λ : Finset L) :
-    Matrix (Λ → S) (Λ → S) R →⋆ₐ[R] Matrix (L → S) (L → S) R :=
-  (reindexStarAlgEquiv R R univConfigurationEquiv).toStarAlgHom.comp
-    (inclusion (Finset.subset_univ Λ))
-
-/-- The matrix entries of `inclusionUniv Λ x`: `x (σ|_Λ) (τ|_Λ)` when `σ` and `τ` agree outside
-`Λ`, and `0` otherwise. -/
-theorem inclusionUniv_apply (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) (σ τ : L → S) :
-    inclusionUniv Λ x σ τ =
-      if ∀ i ∉ Λ, σ i = τ i then x (Λ.restrict σ) (Λ.restrict τ) else 0 := by
-  simp only [inclusionUniv, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
-    coe_reindexStarAlgEquiv, reindex_apply, submatrix_apply, inclusion_apply,
-    restrict₂_univConfigurationEquiv_symm]
-  exact if_congr ⟨fun h i hi => h ⟨i, Finset.mem_univ i⟩ hi, fun h i hi => h i hi⟩ rfl rfl
-
-/-- Splitting a configuration of `L` into its restrictions to `Λ` and to the complement of `Λ`,
-the inclusion `inclusionUniv Λ x` is the Kronecker product `x ⊗ₖ 1`. -/
-theorem reindex_inclusionUniv (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) :
-    reindex (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S)
-      (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S) (inclusionUniv Λ x) = x ⊗ₖ 1 := by
-  ext ⟨a, b⟩ ⟨c, d⟩
-  have hres (u : Λ → S) (w : {i // i ∉ Λ} → S) :
-      Λ.restrict ((Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S).symm (u, w)) = u := by
-    funext i
-    simp [Equiv.piEquivPiSubtypeProd_symm_apply, i.property]
-  rw [reindex_apply, submatrix_apply, inclusionUniv_apply, hres, hres]
-  simp only [kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero]
-  refine if_congr ⟨fun h => funext fun i => ?_, fun h i hi => ?_⟩ rfl rfl
-  · simpa [Equiv.piEquivPiSubtypeProd_symm_apply, i.property] using h i i.property
-  · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hi, h]
-
-/-- Compatibility of `inclusionUniv` with regional inclusions `inclusion`. -/
-@[simp]
-theorem inclusionUniv_inclusion {Λ₁ Λ₂ : Finset L} (h : Λ₁ ⊆ Λ₂)
-    (x : Matrix (Λ₁ → S) (Λ₁ → S) R) :
-    inclusionUniv Λ₂ (inclusion h x) = inclusionUniv Λ₁ x := by
-  simp only [inclusionUniv, StarAlgHom.comp_apply, inclusion_inclusion]
-
-/-- When there is at least one basis state, `inclusionUniv Λ` is injective. -/
-theorem inclusionUniv_injective [Nonempty S] (Λ : Finset L) :
-    Function.Injective (inclusionUniv (R := R) (S := S) Λ) :=
-  (reindexStarAlgEquiv R R univConfigurationEquiv).injective.comp
-    (inclusion_injective (Finset.subset_univ Λ))
-
-/-- Operators included from disjoint regions via `inclusionUniv` commute. -/
-theorem commute_inclusionUniv_inclusionUniv {Λ₁ Λ₂ : Finset L} (h : Disjoint Λ₁ Λ₂)
-    (x : Matrix (Λ₁ → S) (Λ₁ → S) R) (y : Matrix (Λ₂ → S) (Λ₂ → S) R) :
-    Commute (inclusionUniv Λ₁ x) (inclusionUniv Λ₂ y) := by
-  rw [inclusionUniv, inclusionUniv, StarAlgHom.comp_apply, StarAlgHom.comp_apply]
-  exact (commute_inclusion_inclusion (Finset.subset_univ Λ₁) (Finset.subset_univ Λ₂) h x y).map
-    (reindexStarAlgEquiv R R univConfigurationEquiv).toStarAlgHom
-
-/-- A diagonal operator whose diagonal entries depend only on the coordinates in `Λ` lies in the
-range of `inclusionUniv Λ`. -/
-theorem diagonal_mem_range_inclusionUniv [Nonempty S] (Λ : Finset L) (d : (L → S) → R)
-    (hd : ∀ σ τ : L → S, (∀ i ∈ Λ, σ i = τ i) → d σ = d τ) :
-    diagonal d ∈ Set.range (inclusionUniv (R := R) Λ) := by
-  refine ⟨diagonal fun σ => d (Function.updateFinset (fun _ => Classical.arbitrary S) Λ σ), ?_⟩
-  ext x y
-  rw [inclusionUniv_apply]
-  by_cases hxy : x = y
-  · subst hxy
-    simp only [forall_true_iff, ↓reduceIte, diagonal_apply_eq]
-    exact hd _ _ fun i hi => by simp [hi]
-  · simp only [diagonal_apply_ne _ hxy]
-    split_ifs with hoff
-    · have hne : Λ.restrict x ≠ Λ.restrict y := fun h => hxy <| funext fun i => by
-        by_cases hi : i ∈ Λ
-        · exact congrFun h ⟨i, hi⟩
-        · exact hoff i hi
-      exact diagonal_apply_ne _ hne
-    · rfl
-
-end UnivInclusion
 
 section PartialTrace
 
@@ -606,3 +513,108 @@ theorem expectation_inclusion_mul_mul_inclusion (h : Λ ⊆ Λ') (a b : Matrix (
 end Expectation
 
 end TauCeti.QuantumSpin
+
+namespace Finset
+
+variable {L S R : Type*} [Fintype L] [DecidableEq L] [Fintype S] [DecidableEq S]
+  [CommSemiring R] [StarRing R]
+
+/-- The inclusion of the local algebra of a region `Λ : Finset L` into the full-lattice algebra
+`Matrix (L → S) (L → S) R`, obtained by reindexing `QuantumSpin.inclusion (Finset.subset_univ Λ)`
+along `Equiv.piFinsetUniv`. -/
+def inclusionUniv (Λ : Finset L) :
+    Matrix (Λ → S) (Λ → S) R →⋆ₐ[R] Matrix (L → S) (L → S) R :=
+  (reindexStarAlgEquiv R R (Equiv.piFinsetUniv fun _ : L => S)).toStarAlgHom.comp
+    (TauCeti.QuantumSpin.inclusion (Finset.subset_univ Λ))
+
+/-- Defining formula for `Finset.inclusionUniv` in terms of `TauCeti.QuantumSpin.inclusion` and
+`Equiv.piFinsetUniv`. -/
+theorem inclusionUniv_def (Λ : Finset L) :
+    Λ.inclusionUniv (S := S) (R := R) =
+      (reindexStarAlgEquiv R R (Equiv.piFinsetUniv fun _ : L => S)).toStarAlgHom.comp
+        (TauCeti.QuantumSpin.inclusion (Finset.subset_univ Λ)) :=
+  (rfl)
+
+/-- The matrix entries of `Λ.inclusionUniv x`: `x (σ|_Λ) (τ|_Λ)` when `σ` and `τ` agree outside
+`Λ`, and `0` otherwise. -/
+theorem inclusionUniv_apply (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) (σ τ : L → S) :
+    Λ.inclusionUniv x σ τ =
+      if ∀ i ∉ Λ, σ i = τ i then x (Λ.restrict σ) (Λ.restrict τ) else 0 := by
+  simp only [inclusionUniv_def, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+    coe_reindexStarAlgEquiv, reindex_apply, submatrix_apply, TauCeti.QuantumSpin.inclusion_apply,
+    Equiv.restrict₂_piFinsetUniv_symm, Equiv.piFinsetUniv_symm_apply]
+  exact if_congr ⟨fun h i hi => h ⟨i, Finset.mem_univ i⟩ hi, fun h i hi => h i hi⟩ rfl rfl
+
+/-- Splitting a configuration of `L` into its restrictions to `Λ` and to the complement of `Λ`,
+the inclusion `Λ.inclusionUniv x` is the Kronecker product `x ⊗ₖ 1`. -/
+theorem reindex_inclusionUniv (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) :
+    reindex (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S)
+      (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S) (Λ.inclusionUniv x) = x ⊗ₖ 1 := by
+  ext ⟨a, b⟩ ⟨c, d⟩
+  have hres (u : Λ → S) (w : {i // i ∉ Λ} → S) :
+      Λ.restrict ((Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S).symm (u, w)) = u := by
+    funext i
+    simp [Equiv.piEquivPiSubtypeProd_symm_apply, i.property]
+  rw [reindex_apply, submatrix_apply, inclusionUniv_apply, hres, hres]
+  simp only [kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero]
+  refine if_congr ⟨fun h => funext fun i => ?_, fun h i hi => ?_⟩ rfl rfl
+  · simpa [Equiv.piEquivPiSubtypeProd_symm_apply, i.property] using h i i.property
+  · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hi, h]
+
+/-- Compatibility of `Finset.inclusionUniv` with regional inclusions
+`TauCeti.QuantumSpin.inclusion`. -/
+@[simp]
+theorem inclusionUniv_inclusion {Λ₁ Λ₂ : Finset L} (h : Λ₁ ⊆ Λ₂)
+    (x : Matrix (Λ₁ → S) (Λ₁ → S) R) :
+    Λ₂.inclusionUniv (TauCeti.QuantumSpin.inclusion h x) = Λ₁.inclusionUniv x := by
+  simp only [inclusionUniv_def, StarAlgHom.comp_apply, TauCeti.QuantumSpin.inclusion_inclusion]
+
+/-- When there is at least one basis state, `Λ.inclusionUniv` is injective. -/
+theorem inclusionUniv_injective [Nonempty S] (Λ : Finset L) :
+    Function.Injective (Λ.inclusionUniv (R := R) (S := S)) :=
+  (reindexStarAlgEquiv R R (Equiv.piFinsetUniv fun _ : L => S)).injective.comp
+    (TauCeti.QuantumSpin.inclusion_injective (Finset.subset_univ Λ))
+
+/-- Operators included from disjoint regions via `Finset.inclusionUniv` commute. -/
+theorem commute_inclusionUniv_inclusionUniv {Λ₁ Λ₂ : Finset L} (h : Disjoint Λ₁ Λ₂)
+    (x : Matrix (Λ₁ → S) (Λ₁ → S) R) (y : Matrix (Λ₂ → S) (Λ₂ → S) R) :
+    Commute (Λ₁.inclusionUniv x) (Λ₂.inclusionUniv y) := by
+  rw [inclusionUniv_def, inclusionUniv_def, StarAlgHom.comp_apply, StarAlgHom.comp_apply]
+  exact (TauCeti.QuantumSpin.commute_inclusion_inclusion
+    (Finset.subset_univ Λ₁) (Finset.subset_univ Λ₂) h x y).map
+    (reindexStarAlgEquiv R R (Equiv.piFinsetUniv fun _ : L => S)).toStarAlgHom
+
+/-- A diagonal operator lies in the range of `Λ.inclusionUniv` if and only if its diagonal entries
+depend only on the coordinates in `Λ`. -/
+theorem diagonal_mem_range_inclusionUniv_iff (Λ : Finset L) (d : (L → S) → R) :
+    diagonal d ∈ Set.range (Λ.inclusionUniv (S := S) (R := R)) ↔
+      DependsOn d (Λ : Set L) := by
+  constructor
+  · rintro ⟨x, hx⟩ σ τ hστ
+    have hres : Λ.restrict σ = Λ.restrict τ := funext fun i => hστ i i.property
+    have hσ : Λ.inclusionUniv (S := S) (R := R) x σ σ = d σ := by
+      simpa using congrFun (congrFun hx σ) σ
+    have hτ : Λ.inclusionUniv (S := S) (R := R) x τ τ = d τ := by
+      simpa using congrFun (congrFun hx τ) τ
+    rw [inclusionUniv_apply, ite_eq_left fun _ _ => rfl] at hσ hτ
+    rw [← hσ, ← hτ, hres]
+  · intro hd
+    obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hd
+    refine ⟨diagonal (g ∘ Λ.equivToSet.piCongrLeft fun _ : Λ => S), ?_⟩
+    ext x y
+    rw [inclusionUniv_apply]
+    by_cases hxy : x = y
+    · subst hxy
+      simp only [forall_true_iff, ↓reduceIte, diagonal_apply_eq, Function.comp_apply]
+      exact congrArg g
+        (congrFun (Finset.piCongrLeft_comp_restrict (s := Λ) (π := fun _ => S)) x)
+    · simp only [diagonal_apply_ne _ hxy]
+      split_ifs with hoff
+      · have hne : Λ.restrict x ≠ Λ.restrict y := fun h => hxy <| funext fun i => by
+          by_cases hi : i ∈ Λ
+          · exact congrFun h ⟨i, hi⟩
+          · exact hoff i hi
+        exact diagonal_apply_ne _ hne
+      · rfl
+
+end Finset

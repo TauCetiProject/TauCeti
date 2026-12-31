@@ -106,15 +106,19 @@ theorem lift_average_mul {A : Type*} [Semiring A] [Algebra k A] (ρ : G →* A) 
 
 /-- If `ρ : G →* A` sends inverses to adjoints, the image of `average k G` under `ρ` is a star
 projection. -/
-theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarRing k] [StarRing A]
-    [Algebra k A] [StarModule k A] (ρ : G →* A) (hρ : ∀ g, star (ρ g) = ρ g⁻¹) :
+theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarRing A]
+    [Algebra k A] (ρ : G →* A) (hρ : ∀ g, star (ρ g) = ρ g⁻¹) :
     IsStarProjection (lift k A G ρ (average k G)) := by
-  have hinv : star (⅟(Fintype.card G : k)) = ⅟(Fintype.card G : k) :=
-    ((IsSelfAdjoint.invOf_iff (Fintype.card G : k)).2 (.natCast _)).star_eq
   refine ⟨(isIdempotentElem_average k G).map _, ?_⟩
-  rw [IsSelfAdjoint, average, map_smul, map_sum, star_smul, star_sum, hinv]
-  simp_rw [of_apply, lift_single, one_smul, hρ]
-  exact congrArg _ (Equiv.sum_comp (Equiv.inv G) ρ)
+  set x := lift k A G ρ (average k G)
+  have hsum : (Fintype.card G : k) • x = ∑ g : G, ρ g := by
+    simp [x, average, map_smul, map_sum, smul_smul]
+  have hstar : (Fintype.card G : k) • star x = (Fintype.card G : k) • x := by
+    rw [Nat.cast_smul_eq_nsmul k, ← star_nsmul, ← Nat.cast_smul_eq_nsmul k, hsum, star_sum]
+    simp_rw [hρ]
+    exact Equiv.sum_comp (Equiv.inv G) ρ
+  rw [IsSelfAdjoint]
+  simpa only [invOf_smul_smul] using congrArg (⅟(Fintype.card G : k) • ·) hstar
 
 /-- Under a representation `φ : A →ₐ[k] Module.End k M`, the fixed points of the image of
 `average k G` under `ρ` are precisely the vectors fixed by every `ρ g`. -/

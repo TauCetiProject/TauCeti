@@ -22,7 +22,7 @@ walks.
 
 For the Serre graph `SerreGraph.ofEnds src tgt` of a directed multigraph, dart lists are words
 `w : List (E × Bool)` whose reversal is Mathlib's `FreeGroup.invRev`; this file also defines the
-edge support `SerreGraph.edgeSupport w` and proves its simp lemmas under concatenation, reversal,
+edge support `List.edgeSupport w` and proves its simp lemmas under concatenation, reversal,
 and rotation.
 -/
 
@@ -35,7 +35,7 @@ section General
 variable (Γ : SerreGraph)
 
 /-- The underlying directed multigraph of a Serre graph, forgetting the edge reversal. -/
-@[expose] def toMultiDigraph : MultiDigraph Γ.V Γ.E where
+def toMultiDigraph : MultiDigraph Γ.V Γ.E where
   src := Γ.src
   tgt := Γ.tgt
 
@@ -47,21 +47,13 @@ theorem toMultiDigraph_src (d : Γ.E) : Γ.toMultiDigraph.src d = Γ.src d :=
 theorem toMultiDigraph_tgt (d : Γ.E) : Γ.toMultiDigraph.tgt d = Γ.tgt d :=
   (rfl)
 
-/-- `w` is a walk from `u` to `v` in `Γ.toMultiDigraph` iff consecutive darts are composable: `u`
-followed by the targets of `w` equals the sources of `w` followed by `v`. -/
-theorem isWalk_toMultiDigraph_iff_cons_map_tgt {u v : Γ.V} {w : List Γ.E} :
-    Γ.toMultiDigraph.IsWalk u v w ↔ u :: w.map Γ.tgt = w.map Γ.src ++ [v] := by
-  induction w generalizing u with
-  | nil => simp [MultiDigraph.isWalk_nil]
-  | cons d l ih =>
-    simp only [MultiDigraph.isWalk_cons, toMultiDigraph_src, toMultiDigraph_tgt, ih,
-      List.map_cons, List.cons_append, List.cons.injEq, eq_comm]
-
 /-- A word is a walk from `u` to `v` in `Γ.toMultiDigraph` iff it is the dart list of a path from
 `u` to `v` in `Γ`. -/
 theorem isWalk_toMultiDigraph_iff_exists_path {u v : Γ.V} {w : List Γ.E} :
     Γ.toMultiDigraph.IsWalk u v w ↔ ∃ p : Γ.Path u v, Path.darts Γ p = w := by
-  rw [isWalk_toMultiDigraph_iff_cons_map_tgt]
+  rw [MultiDigraph.isWalk_iff_cons_map_tgt,
+    List.map_congr_left (fun d _ => toMultiDigraph_tgt Γ d),
+    List.map_congr_left (fun d _ => toMultiDigraph_src Γ d)]
   exact ⟨exists_path_darts_eq Γ w, fun ⟨p, hp⟩ => hp ▸ Path.cons_map_tgt_darts Γ p⟩
 
 /-- Reversing a walk from `u` to `v` in `Γ.toMultiDigraph` yields a walk from `v` to `u`. -/
@@ -103,47 +95,6 @@ section OfEnds
 
 variable {V E : Type*}
 
-/-- The finite set of underlying edges appearing in a boundary word. -/
-def edgeSupport [DecidableEq E] (w : List (E × Bool)) : Finset E :=
-  (w.map Prod.fst).toFinset
-
-@[simp]
-theorem mem_edgeSupport_iff [DecidableEq E] {w : List (E × Bool)} {e : E} :
-    e ∈ edgeSupport w ↔ ∃ d ∈ w, d.1 = e := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_nil [DecidableEq E] :
-    edgeSupport ([] : List (E × Bool)) = ∅ := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_cons [DecidableEq E] (d : E × Bool) (w : List (E × Bool)) :
-    edgeSupport (d :: w) = insert d.1 (edgeSupport w) := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_append [DecidableEq E] (w₁ w₂ : List (E × Bool)) :
-    edgeSupport (w₁ ++ w₂) = edgeSupport w₁ ∪ edgeSupport w₂ := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_invRev [DecidableEq E] (w : List (E × Bool)) :
-    edgeSupport (FreeGroup.invRev w) = edgeSupport w := by
-  ext e
-  simp only [mem_edgeSupport_iff, FreeGroup.invRev, List.mem_reverse, List.mem_map]
-  constructor
-  · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
-    exact ⟨d, hd, rfl⟩
-  · rintro ⟨d, hd, rfl⟩
-    exact ⟨(d.1, !d.2), ⟨d, hd, rfl⟩, rfl⟩
-
-@[simp]
-theorem edgeSupport_rotate [DecidableEq E] (w : List (E × Bool)) (k : ℕ) :
-    edgeSupport (w.rotate k) = edgeSupport w := by
-  ext e
-  simp [mem_edgeSupport_iff, List.mem_rotate]
-
 /-- Reversing a walk in `(ofEnds src tgt).toMultiDigraph` via `FreeGroup.invRev` swaps its
 endpoints. -/
 @[simp]
@@ -166,3 +117,50 @@ theorem isClosedWalk_toMultiDigraph_ofEnds_invRev_iff {src tgt : E → V} {w : L
 end OfEnds
 
 end TauCeti.SerreGraph
+
+namespace List
+
+variable {E : Type*}
+
+/-- The finite set of underlying edges appearing in a boundary word. -/
+def edgeSupport [DecidableEq E] (w : List (E × Bool)) : Finset E :=
+  (w.map Prod.fst).toFinset
+
+@[simp]
+theorem mem_edgeSupport_iff [DecidableEq E] {w : List (E × Bool)} {e : E} :
+    e ∈ w.edgeSupport ↔ ∃ d ∈ w, d.1 = e := by
+  simp [edgeSupport]
+
+@[simp]
+theorem edgeSupport_nil [DecidableEq E] :
+    ([] : List (E × Bool)).edgeSupport = ∅ := by
+  simp [edgeSupport]
+
+@[simp]
+theorem edgeSupport_cons [DecidableEq E] (d : E × Bool) (w : List (E × Bool)) :
+    (d :: w).edgeSupport = insert d.1 w.edgeSupport := by
+  simp [edgeSupport]
+
+@[simp]
+theorem edgeSupport_append [DecidableEq E] (w₁ w₂ : List (E × Bool)) :
+    (w₁ ++ w₂).edgeSupport = w₁.edgeSupport ∪ w₂.edgeSupport := by
+  simp [edgeSupport]
+
+@[simp]
+theorem edgeSupport_invRev [DecidableEq E] (w : List (E × Bool)) :
+    (FreeGroup.invRev w).edgeSupport = w.edgeSupport := by
+  ext e
+  simp only [mem_edgeSupport_iff, FreeGroup.invRev, List.mem_reverse, List.mem_map]
+  constructor
+  · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
+    exact ⟨d, hd, rfl⟩
+  · rintro ⟨d, hd, rfl⟩
+    exact ⟨(d.1, !d.2), ⟨d, hd, rfl⟩, rfl⟩
+
+@[simp]
+theorem edgeSupport_rotate [DecidableEq E] (w : List (E × Bool)) (k : ℕ) :
+    (w.rotate k).edgeSupport = w.edgeSupport := by
+  ext e
+  simp [mem_edgeSupport_iff, List.mem_rotate]
+
+end List

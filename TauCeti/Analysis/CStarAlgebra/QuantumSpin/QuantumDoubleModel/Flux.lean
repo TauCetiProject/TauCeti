@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Gauge
 public import TauCeti.Combinatorics.Graph.Serre.Path.Walk
@@ -20,7 +19,7 @@ Building on the edge operators, gauge operators, and vertex gauge projectors in
 `TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Gauge` and the Serre-graph walk API
 in `TauCeti.Combinatorics.Graph.Serre.Path.Walk`, this file introduces based holonomies,
 Kitaev's flux operators `B_h(v, p)` and flux projectors `B(p)`, gauge-flux covariance, and the
-edge-support theorem for flux operators in `TauCeti.QuantumSpin.inclusionUniv`.
+edge-support theorem for flux operators in `Finset.inclusionUniv`.
 
 ## Holonomy
 
@@ -54,8 +53,7 @@ For any walk `w` from `u` to `v`, `diagonal_mul_gaugeOp` yields the open-walk co
 
 ## Support in native local algebras
 
-The flux operators and projectors of `w` lie in the range of
-`QuantumSpin.inclusionUniv (SerreGraph.edgeSupport w)`.
+The flux operators and projectors of `w` lie in the range of `w.edgeSupport.inclusionUniv`.
 
 ## References
 
@@ -97,8 +95,9 @@ theorem stepVal_mk_not (z : E → G) (e : E) (b : Bool) :
 theorem stepVal_one (d : E × Bool) : stepVal (1 : E → G) d = 1 := by
   cases d with | mk e f => cases f <;> simp
 
-/-- Under a gauge transformation `a`, a single oriented step transforms by conjugating with the
-gauge values at its endpoints. -/
+/-- Under a gauge transformation `a`, a single oriented step transforms by multiplying on the left
+by the gauge value at its source and on the right by the inverse of the gauge value at its target
+(which is conjugation when the two endpoints coincide). -/
 theorem stepVal_gaugePerm (src tgt : E → V) (a : V → G) (z : E → G) (d : E × Bool) :
     stepVal (gaugePerm src tgt a z) d =
       a ((SerreGraph.ofEnds src tgt).src d) * stepVal z d *
@@ -111,6 +110,11 @@ theorem stepVal_gaugePerm (src tgt : E → V) (a : V → G) (z : E → G) (d : E
 free-group evaluation sending each edge `e` to `(z e)⁻¹`. -/
 def pathHolonomy (z : E → G) (w : List (E × Bool)) : G :=
   FreeGroup.lift (fun e => (z e)⁻¹) (FreeGroup.mk w)
+
+/-- Defining free-group evaluation formula for `pathHolonomy`. -/
+theorem pathHolonomy_def (z : E → G) (w : List (E × Bool)) :
+    pathHolonomy z w = FreeGroup.lift (fun e => (z e)⁻¹) (FreeGroup.mk w) :=
+  (rfl)
 
 /-- The holonomy of `w` is the ordered product of the step values along `w`. -/
 theorem pathHolonomy_eq_prod_map_stepVal (z : E → G) (w : List (E × Bool)) :
@@ -166,14 +170,14 @@ theorem pathHolonomy_rotate_eq_one_iff (z : E → G) (w : List (E × Bool)) (k :
   rw [List.rotate_eq_drop_append_take_mod, ← pathHolonomy_append_eq_one_comm,
     List.take_append_drop]
 
-/-- The holonomy of `w` depends only on the labels of edges in `SerreGraph.edgeSupport w`. -/
+/-- The holonomy of `w` depends only on the labels of edges in `w.edgeSupport`. -/
 theorem pathHolonomy_congr [DecidableEq E] {z z' : E → G} {w : List (E × Bool)}
-    (h : ∀ e ∈ SerreGraph.edgeSupport w, z e = z' e) :
+    (h : ∀ e ∈ w.edgeSupport, z e = z' e) :
     pathHolonomy z w = pathHolonomy z' w := by
   rw [pathHolonomy_eq_prod_map_stepVal, pathHolonomy_eq_prod_map_stepVal]
   congr 1
   refine List.map_congr_left fun ⟨e, f⟩ hd => ?_
-  have he : z e = z' e := h e (SerreGraph.mem_edgeSupport_iff.mpr ⟨(e, f), hd, rfl⟩)
+  have he : z e = z' e := h e (List.mem_edgeSupport_iff.mpr ⟨(e, f), hd, rfl⟩)
   cases f <;> simp [he]
 
 /-- Under a gauge transformation `a`, the holonomy along a walk from `u` to `v` transforms as
@@ -241,15 +245,11 @@ theorem faceOp_mul_faceOp [DecidableEq E] [Fintype G] (w : List (E × Bool)) (h 
 /-- Every flux operator `B_h(v, p)` is an orthogonal projection. -/
 theorem isStarProjection_faceOp [DecidableEq E] [Fintype G] (w : List (E × Bool)) (h : G) :
     IsStarProjection (faceOp w h) := by
-  have heq : faceOp w h =
-      diagonal ({z : E → G | pathHolonomy z w = h}.indicator (1 : (E → G) → ℂ)) := by
-    rw [faceOp_def]
-    congr 1; ext z
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-  rw [heq]
+  rw [faceOp_def, Matrix.diagonal_ite_one_zero_eq_indicator]
   exact Matrix.isStarProjection_diagonal_indicator_one {z : E → G | pathHolonomy z w = h}
 
 /-- The flux operators of a boundary word resolve the identity. -/
+@[simp]
 theorem sum_faceOp [Fintype G] (w : List (E × Bool)) : ∑ h : G, faceOp w h = 1 :=
   Matrix.sum_diagonal_ite_eq (fun z => pathHolonomy z w)
 
@@ -317,10 +317,8 @@ private theorem listProd_stepProj_eq_diagonal [DecidableEq E] [Fintype G]
         ((List.ofFn fun i : Fin w.length =>
           fun z : E → G => if stepVal z (w.get i) = gs i then (1 : ℂ) else 0).prod) := by
     rw [map_list_prod]
-    simp only [stepProj_eq_diagonal, List.map_ofFn, Function.comp_def]
-    rfl
-  rw [hmap]
-  change diagonal _ = diagonal _
+    simp only [stepProj_eq_diagonal, List.map_ofFn, Function.comp_def, Matrix.diagonalRingHom_apply]
+  rw [hmap, Matrix.diagonalRingHom_apply]
   congr 1; ext z
   rw [List.prod_ofFn, Finset.prod_apply, Fintype.prod_boole]
   simp
@@ -396,7 +394,8 @@ theorem faceProj_rotate (w : List (E × Bool)) (k : ℕ) :
   exact if_congr (pathHolonomy_rotate_eq_one_iff z w k) rfl rfl
 
 /-- Gauge-flux covariance: for any walk `w` from `u` to `v`, moving `faceOp w h` past
-`gaugeOp src tgt a` conjugates `h` to `a u * h * (a v)⁻¹` (left by `a u`, right by `(a v)⁻¹`). -/
+`gaugeOp src tgt a` sends `h` to `a u * h * (a v)⁻¹` (left multiplication by `a u` and right
+multiplication by `(a v)⁻¹`, which is conjugation when `u = v`). -/
 theorem gaugeOp_mul_faceOp [DecidableEq E] [Fintype G] (src tgt : E → V) (a : V → G) {u v : V}
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk u v w) (h : G) :
     gaugeOp src tgt a * faceOp w h =
@@ -460,17 +459,17 @@ section LocalSupport
 
 variable [DecidableEq E] [Fintype G]
 
-/-- `faceOp w h` is supported on `SerreGraph.edgeSupport w`. -/
+/-- `faceOp w h` is supported on `w.edgeSupport`. -/
 theorem faceOp_mem_range_inclusionUniv (w : List (E × Bool)) (h : G) :
-    faceOp w h ∈
-      Set.range (QuantumSpin.inclusionUniv (R := ℂ) (S := G) (SerreGraph.edgeSupport w)) :=
-  QuantumSpin.diagonal_mem_range_inclusionUniv (SerreGraph.edgeSupport w) _ fun z z' hz => by
-    rw [pathHolonomy_congr hz]
+    faceOp w h ∈ Set.range (w.edgeSupport.inclusionUniv (R := ℂ) (S := G)) := by
+  rw [faceOp_def, Finset.diagonal_mem_range_inclusionUniv_iff]
+  intro z z' hz
+  dsimp only
+  rw [pathHolonomy_congr hz]
 
-/-- `faceProj w` is supported on `SerreGraph.edgeSupport w`. -/
+/-- `faceProj w` is supported on `w.edgeSupport`. -/
 theorem faceProj_mem_range_inclusionUniv (w : List (E × Bool)) :
-    faceProj (G := G) w ∈
-      Set.range (QuantumSpin.inclusionUniv (R := ℂ) (S := G) (SerreGraph.edgeSupport w)) :=
+    faceProj (G := G) w ∈ Set.range (w.edgeSupport.inclusionUniv (R := ℂ) (S := G)) :=
   faceOp_mem_range_inclusionUniv w (1 : G)
 
 end LocalSupport

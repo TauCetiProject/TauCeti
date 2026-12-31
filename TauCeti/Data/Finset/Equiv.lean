@@ -17,6 +17,9 @@ Relabelling indices transports complements and the range of a family restricted 
 For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
 (`Equiv.Finset.sdiffSum`).
 
+On a finite type with decidable equality, finite subsets correspond to Boolean functions via
+complemented membership (`Equiv.finsetEquivNotMemBool`).
+
 The elements of a finset can be numbered by some `Fin m`, with maps defined on the whole types
 (`Finset.exists_fin_leftInvOn`).
 
@@ -75,6 +78,26 @@ theorem Finset.sdiffSum_symm_apply_of_notMem (hst : s ⊆ t) (htu : t ⊆ u) {x 
     (Finset.sdiffSum hst htu).symm x =
       .inl ⟨x, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 x.property).1, hx⟩⟩ := by
   simp [Equiv.symm_apply_eq]
+
+/-- Finite subsets of a finite type `α` correspond to Boolean functions `α → Bool` via
+complemented membership: `S ↦ fun a => decide (a ∉ S)`. -/
+def finsetEquivNotMemBool {α : Type*} [Fintype α] [DecidableEq α] :
+    Finset α ≃ (α → Bool) where
+  toFun S a := decide (a ∉ S)
+  invFun σ := Finset.univ.filter fun a => !σ a
+  left_inv S := by ext a; simp
+  right_inv σ := funext fun a => by cases h : σ a <;> simp [h]
+
+@[simp]
+theorem finsetEquivNotMemBool_apply {α : Type*} [Fintype α] [DecidableEq α]
+    (S : Finset α) (a : α) :
+    finsetEquivNotMemBool S a = decide (a ∉ S) := (rfl)
+
+@[simp]
+theorem mem_finsetEquivNotMemBool_symm {α : Type*} [Fintype α] [DecidableEq α]
+    (σ : α → Bool) (a : α) :
+    a ∈ finsetEquivNotMemBool.symm σ ↔ σ a = false := by
+  simp [finsetEquivNotMemBool]
 
 end Equiv
 

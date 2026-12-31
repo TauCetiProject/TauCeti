@@ -35,6 +35,7 @@ is determined by the multidigraph (`TauCeti.MultiDigraph.IsRegularOfDegree.uniqu
 * `TauCeti.MultiDigraph`: a multidigraph with explicit vertex and edge types.
 * `TauCeti.MultiDigraph.outEdges`, `TauCeti.MultiDigraph.inEdges`: the edges leaving, respectively
   entering, a vertex.
+* `TauCeti.MultiDigraph.incidentEdges`: the edges incident to a vertex (source or target).
 * `TauCeti.MultiDigraph.outDegree`, `TauCeti.MultiDigraph.inDegree`: their numbers.
 * `TauCeti.MultiDigraph.IsRegularOfDegree`, `TauCeti.MultiDigraph.IsRegular`: regularity.
 
@@ -74,6 +75,9 @@ def outEdges (v : V) : Finset E := {e | G.src e = v}
 /-- The edges entering `v`, that is, the edges with target `v`. -/
 def inEdges (v : V) : Finset E := {e | G.tgt e = v}
 
+/-- The edges incident to `v`, that is, the edges with source or target `v`. -/
+def incidentEdges (v : V) : Finset E := {e | G.src e = v ∨ G.tgt e = v}
+
 @[simp]
 theorem mem_outEdges {v : V} {e : E} : e ∈ G.outEdges v ↔ G.src e = v := by
   simp [outEdges]
@@ -81,6 +85,10 @@ theorem mem_outEdges {v : V} {e : E} : e ∈ G.outEdges v ↔ G.src e = v := by
 @[simp]
 theorem mem_inEdges {v : V} {e : E} : e ∈ G.inEdges v ↔ G.tgt e = v := by
   simp [inEdges]
+
+@[simp]
+theorem mem_incidentEdges {v : V} {e : E} : e ∈ G.incidentEdges v ↔ G.src e = v ∨ G.tgt e = v := by
+  simp [incidentEdges]
 
 /-- The out-degree of `v` is the number of edges leaving `v`, counting parallel edges separately;
 a loop at `v` counts once. -/

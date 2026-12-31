@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Analysis.Matrix.Order
-public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.GroundProjector
 public import TauCeti.RingTheory.Idempotents.Refinement
 import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Algebra.Spectrum.Idempotents
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Refinement
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Commuting Hamiltonian and integer spectrum of the quantum double model
@@ -60,47 +59,6 @@ namespace TauCeti.QuantumDoubleModel
 
 variable {V E F G : Type*}
 
-section Helpers
-
-/-- A sum of complements `1 - P i` of star projections kills `ψ` iff every `P i` fixes `ψ`. -/
-private theorem sum_one_sub_mulVec_eq_zero_iff {ι n : Type*} [Fintype ι] [Fintype n]
-    [DecidableEq n] {P : ι → Matrix n n ℂ} (hP : ∀ i, IsStarProjection (P i)) (ψ : n → ℂ) :
-    (∑ i : ι, (1 - P i)) *ᵥ ψ = 0 ↔ ∀ i : ι, P i *ᵥ ψ = ψ := by
-  classical
-  have hpsd (i : ι) : (1 - P i).PosSemidef := (hP i).one_sub.nonneg.posSemidef
-  constructor
-  · intro h i
-    have hrem : ((∑ j : ι, (1 - P j)) - (1 - P i)).PosSemidef := by
-      rw [← Finset.sum_erase_eq_sub (Finset.mem_univ i)]
-      exact posSemidef_sum _ fun j _ => hpsd j
-    have hi : (1 - P i) *ᵥ ψ = 0 := (hpsd i).mulVec_eq_zero_of_posSemidef_sub hrem h
-    rw [sub_mulVec, one_mulVec, sub_eq_zero] at hi
-    exact hi.symm
-  · intro h
-    rw [sum_mulVec]
-    exact Finset.sum_eq_zero fun i _ => by rw [sub_mulVec, one_mulVec, h i, sub_self]
-
-/-- Characterization of the fixed vectors of a commuting-family sector projector. -/
-private theorem projSector_mulVec_eq_self_iff {ι n : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype n] [DecidableEq n] {P : ι → Matrix n n ℂ}
-    (hcomm : ∀ i j, Commute (P i) (P j)) (hidem : ∀ i, IsIdempotentElem (P i))
-    (S : Finset ι) (ψ : n → ℂ) :
-    projSector P hcomm S *ᵥ ψ = ψ ↔
-      ∀ i : ι, P i *ᵥ ψ = if i ∈ S then 0 else ψ := by
-  constructor
-  · intro h i
-    rw [← h, mulVec_mulVec, mul_projSector hcomm hidem S i]
-    by_cases hi : i ∈ S <;> simp [hi, h]
-  · intro h
-    rw [projSector_def]
-    refine Finset.noncommProd_induction _ _ _ (fun x => x *ᵥ ψ = ψ)
-      (fun x y hx hy => by rw [← mulVec_mulVec, hy, hx]) (one_mulVec ψ) fun i _ => ?_
-    by_cases hi : i ∈ S
-    · simp [hi, sub_mulVec, one_mulVec, h i]
-    · simp [hi, h i]
-
-end Helpers
-
 section HamiltonianAndSpectrum
 
 variable [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
@@ -141,35 +99,16 @@ theorem commute_vertexProj_hamiltonian (src tgt : E → V) {bdry : F → List (E
   · exact Commute.sum_right _ _ _ fun p _ =>
       (Commute.one_right _).sub_right (commute_vertexProj_faceProj src tgt v (hbdry p))
 
-/-- If every face boundary is a closed walk, every flux projector commutes with `hamiltonian`. -/
-theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) (p : F) :
+/-- If the boundary word of face `p` is a closed walk, `B(p)` commutes with `hamiltonian`. -/
+theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)} {p : F}
+    (hp : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     Commute (faceProj (G := G) (bdry p)) (hamiltonian G src tgt bdry) := by
   rw [hamiltonian_def]
   refine Commute.add_right ?_ ?_
   · exact Commute.sum_right _ _ _ fun v _ =>
-      (Commute.one_right _).sub_right (commute_vertexProj_faceProj src tgt v (hbdry p)).symm
+      (Commute.one_right _).sub_right (commute_vertexProj_faceProj src tgt v hp).symm
   · exact Commute.sum_right _ _ _ fun q _ =>
       (Commute.one_right _).sub_right (commute_faceProj (bdry p) (bdry q))
-
-/-- If every face boundary is a closed walk, `hamiltonian` annihilates `groundProj`. -/
-theorem hamiltonian_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
-    hamiltonian G src tgt bdry * groundProj G src tgt bdry = 0 := by
-  rw [hamiltonian_def, Matrix.add_mul, Finset.sum_mul, Finset.sum_mul]
-  have hv (v : V) : (1 - vertexProj G src tgt v) * groundProj G src tgt bdry = 0 := by
-    rw [Matrix.sub_mul, Matrix.one_mul, vertexProj_mul_groundProj, sub_self]
-  have hf (p : F) : (1 - faceProj (G := G) (bdry p)) * groundProj G src tgt bdry = 0 := by
-    rw [Matrix.sub_mul, Matrix.one_mul, faceProj_mul_groundProj src tgt hbdry p, sub_self]
-  simp [hv, hf]
-
-/-- If every face boundary is a closed walk, `groundProj` commutes with `hamiltonian`. -/
-theorem commute_groundProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
-    Commute (groundProj G src tgt bdry) (hamiltonian G src tgt bdry) :=
-  ((isHermitian_hamiltonian src tgt bdry).isSelfAdjoint.commute_of_mul_eq_zero
-    (isStarProjection_groundProj src tgt hbdry).isSelfAdjoint
-    (hamiltonian_mul_groundProj src tgt hbdry)).symm
 
 /-- A vector is annihilated by `hamiltonian` iff it is fixed by every `A(v)` and every `B(p)`. -/
 theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (E × Bool))
@@ -185,7 +124,8 @@ theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (E
   have hP : ∀ i : V ⊕ F, IsStarProjection (P i) :=
     Sum.forall.mpr
       ⟨isStarProjection_vertexProj src tgt, fun p => isStarProjection_faceProj (bdry p)⟩
-  rw [hH, sum_one_sub_mulVec_eq_zero_iff hP ψ, Sum.forall]
+  rw [hH, Matrix.sum_one_sub_mulVec_eq_zero_iff Finset.univ (fun i _ => hP i) ψ]
+  simp only [Finset.mem_univ, forall_true_left, Sum.forall]
   rfl
 
 /-- If every face boundary is a closed walk, `ker H = range P`, the common fixed-point space of all
@@ -204,14 +144,15 @@ theorem ker_hamiltonian_eq_range_groundProj (src tgt : E → V) {bdry : F → Li
   ext ψ
   rw [LinearMap.mem_ker, LinearMap.IsIdempotentElem.mem_range_iff hidem, mulVecLin_apply,
     mulVecLin_apply, hamiltonian_mulVec_eq_zero_iff,
-    groundProj_mulVec_eq_self_iff src tgt hbdry]
+    groundProj_mulVec_eq_self_iff src tgt bdry]
 
-/-- If every face boundary is a closed walk, the kernel of Kitaev's Hamiltonian is nontrivial. -/
+/-- The kernel of Kitaev's Hamiltonian is nontrivial whenever every face boundary is a closed
+walk. -/
 theorem ker_hamiltonian_ne_bot (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     LinearMap.ker (hamiltonian G src tgt bdry).mulVecLin ≠ ⊥ := by
   rw [ker_hamiltonian_eq_range_groundProj src tgt hbdry]
-  exact range_groundProj_ne_bot src tgt hbdry
+  exact range_groundProj_ne_bot src tgt bdry
 
 variable (G) in
 /-- The vertex excitation-sector projector with violations precisely on `S_V`. -/
@@ -226,12 +167,14 @@ noncomputable def faceSectorProj (bdry : F → List (E × Bool)) (S_F : Finset F
   projSector (fun p => faceProj (G := G) (bdry p))
     (fun p q => commute_faceProj (bdry p) (bdry q)) S_F
 
-private theorem vertexSectorProj_eq_projSector (src tgt : E → V) (S_V : Finset V) :
+/-- Expresses `vertexSectorProj` directly as a `TauCeti.projSector`. -/
+theorem vertexSectorProj_eq_projSector (src tgt : E → V) (S_V : Finset V) :
     vertexSectorProj G src tgt S_V =
       projSector (vertexProj G src tgt) (commute_vertexProj src tgt) S_V :=
   (rfl)
 
-private theorem faceSectorProj_eq_projSector [DecidableEq F] (bdry : F → List (E × Bool))
+/-- Expresses `faceSectorProj` directly as a `TauCeti.projSector`. -/
+theorem faceSectorProj_eq_projSector [DecidableEq F] (bdry : F → List (E × Bool))
     (S_F : Finset F) :
     faceSectorProj (G := G) bdry S_F =
       projSector (fun p => faceProj (G := G) (bdry p))
@@ -327,7 +270,9 @@ theorem faceSectorProj_mulVec_eq_self_iff (bdry : F → List (E × Bool)) (S_F :
     (fun p => (isStarProjection_faceProj (bdry p)).isIdempotentElem) S_F ψ
 
 variable (G) in
-/-- The joint excitation-sector projector with vertex violations `S_V` and face violations `S_F`. -/
+/-- The product `vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F`. When every face
+boundary is a closed walk, this is the joint orthogonal excitation-sector projector with vertex
+violations `S_V` and face violations `S_F` (`isStarProjection_sectorProj`). -/
 noncomputable def sectorProj (src tgt : E → V) (bdry : F → List (E × Bool))
     (S_V : Finset V) (S_F : Finset F) : Matrix (E → G) (E → G) ℂ :=
   vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F
@@ -338,14 +283,16 @@ theorem sectorProj_def (src tgt : E → V) (bdry : F → List (E × Bool))
       vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F :=
   (rfl)
 
-/-- The sector with no violations is the ground projector. -/
+/-- The operator for empty violation sets is `groundProj`. -/
+@[simp]
 theorem sectorProj_empty (src tgt : E → V) (bdry : F → List (E × Bool)) :
     sectorProj G src tgt bdry ∅ ∅ = groundProj G src tgt bdry := by
   classical
   rw [sectorProj_def, groundProj_eq_noncommProd, vertexSectorProj_eq_projSector,
     faceSectorProj_eq_projSector, projSector_empty, projSector_empty]
 
-/-- The joint excitation-sector projectors resolve the identity. -/
+/-- The operators `sectorProj G src tgt bdry S_V S_F` sum to `1`. -/
+@[simp]
 theorem sum_sectorProj (src tgt : E → V) (bdry : F → List (E × Bool)) :
     ∑ S_V : Finset V, ∑ S_F : Finset F, sectorProj G src tgt bdry S_V S_F = 1 := by
   classical
@@ -394,8 +341,7 @@ theorem one_sub_vertexProj_mul_vertexSectorProj (src tgt : E → V) (S_V : Finse
     (1 - vertexProj G src tgt v) * vertexSectorProj G src tgt S_V =
       if v ∈ S_V then vertexSectorProj G src tgt S_V else 0 := by
   rw [vertexSectorProj_eq_projSector]
-  exact one_sub_mul_projSector _ (fun w => (isStarProjection_vertexProj src tgt w).isIdempotentElem)
-    S_V v
+  exact one_sub_mul_projSector _ S_V (isStarProjection_vertexProj src tgt v).isIdempotentElem
 
 theorem one_sub_faceProj_mul_faceSectorProj (bdry : F → List (E × Bool)) (S_F : Finset F)
     (p : F) :
@@ -403,32 +349,21 @@ theorem one_sub_faceProj_mul_faceSectorProj (bdry : F → List (E × Bool)) (S_F
       open scoped Classical in if p ∈ S_F then faceSectorProj bdry S_F else 0 := by
   classical
   rw [faceSectorProj_eq_projSector]
-  exact one_sub_mul_projSector _
-    (fun q => (isStarProjection_faceProj (G := G) (bdry q)).isIdempotentElem) S_F p
+  exact one_sub_mul_projSector (P := fun q => faceProj (G := G) (bdry q)) _ S_F (i := p)
+    (isStarProjection_faceProj (bdry p)).isIdempotentElem
 
-/-- If every face boundary is a closed walk, a vector is fixed by `sectorProj S_V S_F` iff each
-`A(v)` kills it for `v ∈ S_V` and fixes it otherwise, and each `B(p)` kills it for `p ∈ S_F` and
-fixes it otherwise. -/
-theorem sectorProj_mulVec_eq_self_iff (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p))
+/-- A vector is fixed by `sectorProj S_V S_F` iff each `A(v)` kills it for `v ∈ S_V` and fixes it
+otherwise, and each `B(p)` kills it for `p ∈ S_F` and fixes it otherwise. -/
+theorem sectorProj_mulVec_eq_self_iff (src tgt : E → V) (bdry : F → List (E × Bool))
     (S_V : Finset V) (S_F : Finset F) (ψ : (E → G) → ℂ) :
     sectorProj G src tgt bdry S_V S_F *ᵥ ψ = ψ ↔
       (∀ v : V, vertexProj G src tgt v *ᵥ ψ = if v ∈ S_V then 0 else ψ) ∧
       (∀ p : F, faceProj (G := G) (bdry p) *ᵥ ψ =
         open scoped Classical in if p ∈ S_F then 0 else ψ) := by
-  classical
-  have hcomm := commute_vertexSectorProj_faceSectorProj (G := G) src tgt hbdry S_V S_F
-  rw [← vertexSectorProj_mulVec_eq_self_iff src tgt S_V ψ,
-    ← faceSectorProj_mulVec_eq_self_iff bdry S_F ψ]
-  constructor
-  · intro h
-    refine ⟨?_, ?_⟩
-    · rw [← h, sectorProj_def, mulVec_mulVec, ← Matrix.mul_assoc,
-        (isStarProjection_vertexSectorProj src tgt S_V).isIdempotentElem.eq]
-    · rw [← h, sectorProj_def, mulVec_mulVec, hcomm.eq, ← Matrix.mul_assoc,
-        (isStarProjection_faceSectorProj bdry S_F).isIdempotentElem.eq]
-  · rintro ⟨hv, hf⟩
-    rw [sectorProj_def, ← mulVec_mulVec, hf, hv]
+  rw [sectorProj_def,
+    (isStarProjection_vertexSectorProj src tgt S_V).mul_mulVec_eq_self_iff
+      (isStarProjection_faceSectorProj bdry S_F) ψ,
+    vertexSectorProj_mulVec_eq_self_iff, faceSectorProj_mulVec_eq_self_iff]
 
 /-- If every face boundary is a closed walk, the Hamiltonian `H` acts by the scalar `#S_V + #S_F`
 on the range of `sectorProj G src tgt bdry S_V S_F`. Thus that range lies in the corresponding
@@ -449,26 +384,25 @@ theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (E × 
   have hF : ∑ p : F, (1 - faceProj (G := G) (bdry p)) *
       (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F) =
       (S_F.card : ℂ) • (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F) := by
-    have hswap (p : F) : (1 - faceProj (G := G) (bdry p)) * vertexSectorProj G src tgt S_V =
-        vertexSectorProj G src tgt S_V * (1 - faceProj (bdry p)) := by
-      rw [vertexSectorProj_eq_projSector]
-      exact (commute_projSector_right _ S_V fun v =>
-        (Commute.one_left _).sub_left
-          (commute_vertexProj_faceProj (G := G) src tgt v (hbdry p)).symm).eq
-    calc ∑ p : F, (1 - faceProj (G := G) (bdry p)) *
-            (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F)
-        = ∑ p : F, vertexSectorProj G src tgt S_V *
-            ((1 - faceProj (G := G) (bdry p)) * faceSectorProj bdry S_F) :=
-          Finset.sum_congr rfl fun p _ => by
-            rw [← Matrix.mul_assoc, hswap p, Matrix.mul_assoc]
-      _ = ∑ p : F, if p ∈ S_F then vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F
-            else 0 :=
-          Finset.sum_congr rfl fun p _ => by
-            rw [one_sub_faceProj_mul_faceSectorProj]
-            by_cases hp : p ∈ S_F <;> simp [hp]
-      _ = (S_F.card : ℂ) • (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F) := by
-          simp [Finset.sum_ite_mem, ← Nat.cast_smul_eq_nsmul ℂ]
+    rw [(commute_vertexSectorProj_faceSectorProj src tgt hbdry S_V S_F).eq]
+    simp_rw [← Matrix.mul_assoc, one_sub_faceProj_mul_faceSectorProj, ite_mul, zero_mul,
+      Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℂ]
   rw [hV, hF, ← add_smul, Nat.cast_add]
+
+/-- If every face boundary is a closed walk, `hamiltonian` annihilates `groundProj`. -/
+theorem hamiltonian_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
+    hamiltonian G src tgt bdry * groundProj G src tgt bdry = 0 := by
+  simpa only [sectorProj_empty, Finset.card_empty, add_zero, Nat.cast_zero, zero_smul] using
+    hamiltonian_mul_sectorProj src tgt hbdry ∅ ∅
+
+/-- If every face boundary is a closed walk, `groundProj` commutes with `hamiltonian`. -/
+theorem commute_groundProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
+    Commute (groundProj G src tgt bdry) (hamiltonian G src tgt bdry) :=
+  ((isHermitian_hamiltonian src tgt bdry).isSelfAdjoint.commute_of_mul_eq_zero
+    (isStarProjection_groundProj src tgt hbdry).isSelfAdjoint
+    (hamiltonian_mul_groundProj src tgt hbdry)).symm
 
 /-- Spectral decomposition of `H` (when every face boundary is a closed walk): the sum of the
 sector projectors weighted by their energies `#S_V + #S_F`. -/
@@ -532,7 +466,7 @@ theorem zero_mem_spectrum_real_hamiltonian (src tgt : E → V)
   rw [spectrum_real_hamiltonian src tgt hbdry]
   refine ⟨∅, ∅, ?_, by simp⟩
   rw [sectorProj_empty]
-  exact groundProj_ne_zero src tgt hbdry
+  exact groundProj_ne_zero src tgt bdry
 
 /-- Spectral gap (when every face boundary is a closed walk): every element of
 `spectrum ℝ (hamiltonian G src tgt bdry)` is either `0` or at least `1`. -/

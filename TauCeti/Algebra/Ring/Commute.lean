@@ -66,6 +66,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 * `Commute.one_sub_add_sub_mul`: `1 - (b + c - b * c * a) * a = (1 - b * a) * (1 - c * a)` when `a`
   commutes with `c`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
+* `Commute.ite_one_sub_left`, `Commute.ite_one_sub_right`: commutation with
+  `if p then 1 - x else x`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
   for `k < h`, with `dⱼ = 0` for `j < h`.
@@ -162,6 +164,22 @@ theorem one_sub_pow_right (h : Commute x u) (n : ℕ) : Commute x (1 - u ^ n) :=
   (h.symm.one_sub_pow_left n).symm
 
 end OneSubPow
+
+section IteOneSub
+
+variable {A : Type*} [NonAssocRing A] {x y : A} (p : Prop) [Decidable p]
+
+/-- An element commuting with `y` commutes with `if p then 1 - y else y`, on the right. -/
+theorem ite_one_sub_right (h : Commute x y) : Commute x (if p then 1 - y else y) := by
+  split_ifs
+  · exact (Commute.one_right x).sub_right h
+  · exact h
+
+/-- An element commuting with `y` commutes with `if p then 1 - x else x`, on the left. -/
+theorem ite_one_sub_left (h : Commute x y) : Commute (if p then 1 - x else x) y :=
+  (h.symm.ite_one_sub_right p).symm
+
+end IteOneSub
 
 /-- Let `C` commute with `u`, and let `Wₖ` satisfy `C W₀ = d₀` and `C Wₖ₊₁ = dₖ₊₁ + u Wₖ` for
 `k < h`. If `dⱼ = 0` for `j < h`, then `C ^ (h + 1) W_h = C ^ h d_h`. -/

@@ -47,6 +47,15 @@ theorem isWalk_nil : G.IsWalk v w [] ↔ v = w :=
 theorem isWalk_cons : G.IsWalk v w (e :: l) ↔ G.src e = v ∧ G.IsWalk (G.tgt e) w l :=
   ⟨fun h ↦ by cases h with | cons _ h => exact ⟨rfl, h⟩, fun ⟨h, hl⟩ ↦ h ▸ .cons e hl⟩
 
+/-- `l` is a walk from `u` to `v` in `G` iff consecutive edges are composable: `u` followed by the
+targets of `l` equals the sources of `l` followed by `v`. -/
+theorem isWalk_iff_cons_map_tgt :
+    G.IsWalk u v l ↔ u :: l.map G.tgt = l.map G.src ++ [v] := by
+  induction l generalizing u with
+  | nil => simp [isWalk_nil]
+  | cons e l ih =>
+    simp only [isWalk_cons, ih, List.map_cons, List.cons_append, List.cons.injEq, eq_comm]
+
 /-- A concatenation of two lists of edges is a walk exactly when the two lists are walks that meet
 at a vertex. -/
 theorem isWalk_append : G.IsWalk v w (l ++ l') ↔ ∃ u, G.IsWalk v u l ∧ G.IsWalk u w l' := by
