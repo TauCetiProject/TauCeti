@@ -36,9 +36,11 @@ Combined with the weak Nullstellensatz, the pointwise criterion gives an identit
 if every point of a projective hypersurface over an algebraically closed extension `K` of `k`
 lying in a standard affine chart is nonsingular, then in that chart the equation and its partial
 derivatives generate the unit ideal of the polynomial ring over `k`
-(`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`). Conversely, the unit ideal on every
-chart gives a nonzero gradient at every nonzero geometric zero of the homogeneous polynomial
-(`MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff`).
+(`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`). Over a coefficient ring `R` the same holds
+when the points over every field over `R` are nonsingular
+(`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field`). Conversely, over a field
+the unit ideal on every chart gives a nonzero gradient at every nonzero geometric zero of the
+homogeneous polynomial (`MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff`).
 
 ## References
 
@@ -46,6 +48,8 @@ chart gives a nonzero gradient at every nonzero geometric zero of the homogeneou
 -/
 
 public section
+
+universe u
 
 namespace TauCeti
 
@@ -273,6 +277,40 @@ theorem eval_pderiv_eq_neg_sum_dehomogenize (i : Fin (n + 1))
       -∑ j : Fin n, a j * eval a (pderiv j (dehomogenize i p)) := by
   exact eq_neg_of_add_eq_zero_left (eval_pderiv_add_sum_dehomogenize i hp a ha)
 
+/-- **Nonsingularity of a projective hypersurface over a ring, chart by chart**: let `p` be
+homogeneous over `R`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate
+`1`, for every field `K` over `R`, some partial derivative of `p` is nonzero. Then in the `i`-th
+standard affine chart the equation and its partial derivatives generate the unit ideal of
+`R[X₁, …, Xₙ]`. Fields in the universe of `R` suffice. When `R` is a field it is enough to test one
+algebraically closed extension: see `TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`. -/
+theorem span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field {R : Type u} [CommRing R]
+    {p : MvPolynomial (Fin (n + 1)) R} {d : ℕ} (hp : p.IsHomogeneous d) (i : Fin (n + 1))
+    (hsm : ∀ (K : Type u) [Field K] [Algebra R K] (a : Fin n → K),
+      aeval (i.insertNth 1 a) p = 0 → ∃ l, aeval (i.insertNth 1 a) (pderiv l p) ≠ 0) :
+    Ideal.span (insert (dehomogenize i p) (Set.range fun j ↦ pderiv j (dehomogenize i p))) =
+      ⊤ := by
+  by_contra h
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
+  let := Ideal.Quotient.field m
+  -- Test the hypothesis at the tautological point of the residue field of `m`.
+  let a : Fin n → MvPolynomial (Fin n) R ⧸ m := fun j ↦ Ideal.Quotient.mk m (X j)
+  have heval (q : MvPolynomial (Fin n) R) : aeval a q = Ideal.Quotient.mk m q :=
+    (DFunLike.congr_fun (aeval_unique (Ideal.Quotient.mkₐ R m)) q).symm
+  have hzero {q : MvPolynomial (Fin n) R} (hq : q ∈ insert (dehomogenize i p)
+      (Set.range fun j ↦ pderiv j (dehomogenize i p))) : aeval a q = 0 := by
+    rw [heval, Ideal.Quotient.eq_zero_iff_mem]
+    exact hle (Ideal.subset_span hq)
+  have hmap (q : MvPolynomial (Fin n) R) :
+      eval a (map (algebraMap R (MvPolynomial (Fin n) R ⧸ m)) q) = aeval a q := by
+    rw [← aeval_eq_eval, aeval_map_algebraMap]
+  obtain ⟨l, hl⟩ := hsm _ a (by rw [← aeval_dehomogenize]; exact hzero (Set.mem_insert _ _))
+  obtain ⟨j, hj⟩ := (exists_eval_pderiv_ne_zero_iff_dehomogenize i
+    (hp.map (algebraMap R (MvPolynomial (Fin n) R ⧸ m))) a
+      (by rw [← map_dehomogenize, hmap]; exact hzero (Set.mem_insert _ _))).mp
+    ⟨l, by rwa [pderiv_map, ← aeval_eq_eval, aeval_map_algebraMap]⟩
+  rw [← map_dehomogenize, pderiv_map, hmap] at hj
+  exact hj (hzero (Set.mem_insert_of_mem _ ⟨j, rfl⟩))
+
 end CommRing
 
 section Semifield
@@ -321,11 +359,11 @@ section Field
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
 
-/-- **Nonsingularity of a projective hypersurface, chart by chart**: let `p` be homogeneous over
-`k`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate `1`, for an
-algebraically closed extension `K` of `k`, some partial derivative of `p` is nonzero. Then in the
-`i`-th standard affine chart the equation and its partial derivatives generate the unit ideal of
-`k[X₁, …, Xₙ]`. -/
+/-- **Nonsingularity of a projective hypersurface over a field, chart by chart**: let `p` be
+homogeneous over `k`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate
+`1`, for an algebraically closed extension `K` of `k`, some partial derivative of `p` is nonzero.
+Then in the `i`-th standard affine chart the equation and its partial derivatives generate the unit
+ideal of `k[X₁, …, Xₙ]`. -/
 theorem span_insert_range_pderiv_dehomogenize_eq_top {p : MvPolynomial (Fin (n + 1)) k} {d : ℕ}
     (hp : p.IsHomogeneous d) (i : Fin (n + 1))
     (hsm : ∀ a : Fin n → K, aeval (i.insertNth 1 a) p = 0 →

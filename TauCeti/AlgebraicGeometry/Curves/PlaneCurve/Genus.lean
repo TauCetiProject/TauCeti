@@ -77,7 +77,7 @@ private theorem exists_affine_coordinates :
     ∃ (i : Fin 3) (x y : (projectivePlaneCurve hG).functionField),
       (Transcendental k x ∨ Transcendental k y) ∧ k⟮x, y⟯ = ⊤ ∧
         aeval (i.insertNth 1 ![x, y]) G = 0 := by
-  obtain ⟨i, hi⟩ := exists_not_dvd_X (G := G) Fact.out
+  obtain ⟨i, hi⟩ := projectiveHypersurface.exists_not_dvd_X (G := G) Fact.out
   have := isDomain_quotient_dehomogenize hG hi
   let A := MvPolynomial (Fin 2) k ⧸ Ideal.span {dehomogenize i G}
   -- The coordinate ring of the chart maps into the function field through its fraction field.
