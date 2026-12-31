@@ -209,8 +209,7 @@ theorem hasSatakeParameter_comp_mapEquiv_iff
   have he : (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* GL (Fin n) K) =
       (MulAut.conj u).toMonoidHom.comp (MonoidHom.id (GL (Fin n) K)) :=
     MonoidHom.ext fun g ↦ Units.ext (hu g)
-  rw [he]
-  exact (ρ.compConjEquiv (MonoidHom.id _) u).hasSatakeParameter_iff.symm
+  rw [he, ← (ρ.compConjEquiv (MonoidHom.id _) u).hasSatakeParameter_iff, MonoidHom.comp_id]
 
 /-- **The Satake parameter and the Hecke eigenvalues.** The diagonal matrix with entries `zⱼ` is a
 Satake parameter of `ρ` exactly if the Hecke algebra acts on the fixed vectors through a character

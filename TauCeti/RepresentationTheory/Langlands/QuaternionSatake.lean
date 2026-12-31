@@ -18,13 +18,15 @@ import TauCeti.RepresentationTheory.Langlands.SatakeParameter.LinearCharacter
 
 Let `D = ℍ[F,a,b]` be a quaternion algebra over a number field `F`. The group `Dˣ` is an inner form
 of `GL₂`, and at a finite place `v` where `D` splits, a representation of `Dˣ` over the finite
-adeles has Satake parameters in `GL₂(ℂ)` (`Representation.HasSplitSatakeParameterAt`).
+adeles that is spherical at `v` has Satake parameters in `GL₂(ℂ)`
+(`Representation.HasSplitSatakeParameterAt`).
 
 The one-dimensional automorphic representations of `Dˣ` are `μ ∘ Nrd` for the Hecke characters `μ`
 of `F` (`TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_comp_normIdeleClass`). At a split
 place `v` a matrix presentation of `D` carries the reduced norm to the determinant, so `μ ∘ Nrd` has
-the parameters of the representation `μ ∘ det` of `GL₂`. These are `μ(ϖ_v) q_v^{1/2}` and
-`μ(ϖ_v) q_v^{-1/2}`, the parameters of the isobaric sum `μ |·|^{1/2} ⊞ μ |·|^{-1/2}`.
+the parameters of the representation `μ ∘ det` of `GL₂`. They exist if `μ` is unramified at `v`, and
+are then `μ(ϖ_v) q_v^{1/2}` and `μ(ϖ_v) q_v^{-1/2}`, the parameters of the isobaric sum
+`μ |·|^{1/2} ⊞ μ |·|^{-1/2}`.
 
 Over `ℚ`, no newform `f` has parameters of this shape at almost all primes. So a one-dimensional
 representation of `Dˣ`, automorphic or not, is not a weak transfer of the cuspidal representation of
@@ -42,8 +44,9 @@ reason why the target of a functorial transfer is assumed to be quasi-split, whi
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.hasSplitSatakeParameterAt_normRepresentation_iff`: the
   Satake parameters of `μ ∘ Nrd`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.eventually_hasSplitSatakeParameterAt_iff`:
-  at almost all places `μ ∘ Nrd` and `μ ∘ det` have the same Satake parameters.
+* `HeckeCharacter.eventually_hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation`, in
+  the namespace `TauCeti.GlobalNumberFields`: at almost all places `μ ∘ Nrd` and `μ ∘ det` have the
+  same Satake parameters.
 * `TauCeti.Langlands.not_eventually_exists_hasSplitSatakeParameterAt_newform`: no one-dimensional
   representation of `Dˣ` has the Satake parameters of a newform at almost all primes.
 
@@ -117,14 +120,24 @@ theorem hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation (μ :
 
 /-- **The representations `μ ∘ Nrd` of `Dˣ` and `μ ∘ det` of `GL₂` have the same Satake parameters
 at almost all places**, namely at the places where `D = ℍ[F,a,b]` splits. -/
-theorem eventually_hasSplitSatakeParameterAt_iff (μ : HeckeCharacter F)
-    (a b : Fˣ) :
+theorem eventually_hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation
+    (μ : HeckeCharacter F) (a b : Fˣ) :
     ∀ᶠ v in cofinite, ∀ t : GL (Fin 2) ℂ,
       (μ.normRepresentation (a : F) (b : F)).HasSplitSatakeParameterAt v t ↔
         (μ.detRepresentation (Fin 2)).HasSatakeParameterAt v t := by
   filter_upwards [(finite_setOf_isRamifiedAt a b).eventually_cofinite_notMem] with v hv t
   rw [hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation]
   exact and_iff_right hv
+
+/-- The representation `μ ∘ Nrd` of `Dˣ`, for `D = ℍ[F,a,b]`, has a Satake parameter at the finite
+place `v` exactly if `D` splits at `v` and `μ` is unramified at `v`. -/
+theorem exists_hasSplitSatakeParameterAt_normRepresentation_iff (μ : HeckeCharacter F)
+    {a b : Fˣ} {v : HeightOneSpectrum (𝓞 F)} :
+    (∃ t : GL (Fin 2) ℂ, (μ.normRepresentation (a : F) (b : F)).HasSplitSatakeParameterAt v t) ↔
+      ¬ IsRamifiedAt a b v ∧ μ.conductorExponent v = 0 := by
+  simp only [hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation, exists_and_left,
+    Representation.exists_hasSatakeParameterAt_iff,
+    exists_hasSphericalCharacter_detRepresentation_iff]
 
 section
 
@@ -142,15 +155,6 @@ theorem hasSplitSatakeParameterAt_normRepresentation_iff (μ : HeckeCharacter F)
           t.val.charpoly.roots = Langlands.heckeSatake v {(μ, 1)} := by
   rw [hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation,
     Langlands.hasSatakeParameterAt_detRepresentation_iff]
-
-/-- The representation `μ ∘ Nrd` of `Dˣ`, for `D = ℍ[F,a,b]`, has a Satake parameter at the finite
-place `v` exactly if `D` splits at `v` and `μ` is unramified at `v`. -/
-theorem exists_hasSplitSatakeParameterAt_normRepresentation_iff (μ : HeckeCharacter F) :
-    (∃ t : GL (Fin 2) ℂ, (μ.normRepresentation (a : F) (b : F)).HasSplitSatakeParameterAt v t) ↔
-      ¬ IsRamifiedAt a b v ∧ μ.conductorExponent v = 0 := by
-  simp only [hasSplitSatakeParameterAt_normRepresentation_iff_detRepresentation, exists_and_left,
-    Representation.exists_hasSatakeParameterAt_iff,
-    exists_hasSphericalCharacter_detRepresentation_iff]
 
 end
 

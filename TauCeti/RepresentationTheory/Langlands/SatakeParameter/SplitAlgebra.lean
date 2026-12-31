@@ -18,7 +18,7 @@ parameters of the representation of `GL_n(K)` do not depend on `e`, and they are
 representation of `Aˣ`. If `A` is not split, there are no parameters.
 
 This is how a representation of an inner form of `GL_n` over a global field gets a conjugacy class
-in `GL_n(ℂ)` at the places where the inner form splits.
+in `GL_n(ℂ)` at the places where the inner form splits and the representation is spherical.
 
 ## Main definitions
 
@@ -69,16 +69,22 @@ theorem hasSplitSatakeParameter_iff :
       HasSatakeParameter R (ρ.comp (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* Aˣ)) t :=
   .rfl
 
+/-- Restriction along two isomorphisms of algebras is restriction along their composite. -/
+private theorem comp_mapEquiv_comp_mapEquiv {C : Type*} [Semiring C] [Algebra K C]
+    (e : C ≃ₐ[K] B) (f : B ≃ₐ[K] A) :
+    (ρ.comp (Units.mapEquiv f.toMulEquiv : Bˣ →* Aˣ)).comp
+        (Units.mapEquiv e.toMulEquiv : Cˣ →* Bˣ) =
+      ρ.comp (Units.mapEquiv (e.trans f).toMulEquiv : Cˣ →* Aˣ) :=
+  MonoidHom.ext fun _ ↦ congrArg ρ (Units.ext (by simp))
+
 /-- **The Satake parameters do not depend on the splitting**: every isomorphism `M_n(K) ≃ A`
 computes them. -/
 theorem hasSplitSatakeParameter_iff_of_algEquiv (e : Matrix (Fin n) (Fin n) K ≃ₐ[K] A) :
     ρ.HasSplitSatakeParameter R K t ↔
       HasSatakeParameter R (ρ.comp (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* Aˣ)) t := by
   refine ⟨fun ⟨e', h⟩ ↦ ?_, fun h ↦ ⟨e, h⟩⟩
-  rw [← hasSatakeParameter_comp_mapEquiv_iff (e'.trans e.symm)]
-  convert h using 1
-  ext g : 1
-  exact congrArg ρ (Units.ext (e.apply_symm_apply _))
+  have he : (e'.trans e.symm).trans e = e' := AlgEquiv.ext fun x ↦ by simp
+  rwa [← hasSatakeParameter_comp_mapEquiv_iff (e'.trans e.symm), comp_mapEquiv_comp_mapEquiv, he]
 
 /-- For the matrix algebra itself these are the Satake parameters of a representation of
 `GL_n(K)`. -/
@@ -133,7 +139,7 @@ theorem apply_unitsMap_eq_one_and_det_eq (h : ρ.HasSplitSatakeParameter R K t) 
       GeneralLinearGroup.det t = ω π := by
   obtain ⟨e, h⟩ := h
   refine h.apply_unitsMap_eq_one_and_det_eq (fun z v ↦ ?_) hϖ hπ
-  rw [← hω]
+  rw [← hω, MonoidHom.comp_apply]
   exact congrArg (ρ · v) (Units.ext (e.commutes _))
 
 end HasSplitSatakeParameter
@@ -147,11 +153,10 @@ theorem Equiv.hasSplitSatakeParameter_iff (e : ρ.Equiv σ) :
 @[simp]
 theorem hasSplitSatakeParameter_comp_mapEquiv_iff (f : B ≃ₐ[K] A) :
     HasSplitSatakeParameter R K (ρ.comp (Units.mapEquiv f.toMulEquiv : Bˣ →* Aˣ)) t ↔
-      ρ.HasSplitSatakeParameter R K t :=
-  ⟨fun ⟨e, h⟩ ↦ ⟨e.trans f, h⟩, fun ⟨e, h⟩ ↦ (hasSplitSatakeParameter_iff_of_algEquiv
-    (e.trans f.symm)).2 <| by
-      convert h using 1
-      ext g : 1
-      exact congrArg ρ (Units.ext (f.apply_symm_apply _))⟩
+      ρ.HasSplitSatakeParameter R K t := by
+  simp only [hasSplitSatakeParameter_iff, comp_mapEquiv_comp_mapEquiv]
+  refine ⟨fun ⟨e, h⟩ ↦ ⟨e.trans f, h⟩, fun ⟨e, h⟩ ↦ ⟨e.trans f.symm, ?_⟩⟩
+  have he : (e.trans f.symm).trans f = e := AlgEquiv.ext fun x ↦ by simp
+  rwa [he]
 
 end Representation

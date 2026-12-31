@@ -151,14 +151,11 @@ theorem prod_map_heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (μ : He
     Complex.ofReal_ne_zero.2 (one_pos.trans v.one_lt_sqrt_absNorm).ne'
   have hq : (Ideal.absNorm v.asIdeal : ℂ) = (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ 2 := by
     rw [Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
-  have key := congrArg (Multiset.map fun z ↦ X - C ((μ (primeIdeleClass K v) : ℂ) * z))
-    (map_pow_mul_zpow_twistString hq0 n)
-  simp only [Multiset.map_map, Function.comp_def, mul_left_comm (μ (primeIdeleClass K v) : ℂ),
-    ← hq] at key
-  rw [heckeSatake_singleton, Multiset.map_map, Finset.prod_eq_multiset_prod, Finset.range_val,
-    ← key]
-  -- the two sides differ by the evaluation of a composite and of the components of `(μ, n)`
-  rfl
+  have key := congrArg (Multiset.map fun z ↦ X - C z)
+    (map_pow_mul_mul_zpow_twistString hq0 (μ (primeIdeleClass K v) : ℂ) n)
+  simp only [Multiset.map_map, Function.comp_def, ← hq] at key
+  simp only [heckeSatake_singleton, Multiset.map_map, Function.comp_def,
+    Finset.prod_eq_multiset_prod, Finset.range_val, key]
 
 /-- **A block of dimension at least two is never scalar.** For `n ≥ 1` the parameters of the block
 `(μ, n)` at any finite place `v` differ from `n + 1` copies of `χ(ϖ_v)`: they contain

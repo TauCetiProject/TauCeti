@@ -95,8 +95,8 @@ private theorem re_le_one_of_le_norm_sq (f : Newform N k) {a A B : HeightOneSpec
   exact hadd ▸ hav hmul
 
 /-- **The normalised Satake parameters of a newform are not a pair `c √p`, `c / √p`** at almost all
-primes `p`, for any choice of the numbers `c = c(p)`. Such pairs are the Satake parameters of the
-one-dimensional representations of `GL₂(ℚ_p)`. -/
+primes `p`, for any choice of the numbers `c = c(p)`. For `c ≠ 0` such pairs are the Satake
+parameters of the unramified one-dimensional representations of `GL₂(ℚ_p)`. -/
 theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_twistString
     (f : Newform N k) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, ∃ c : ℂ,

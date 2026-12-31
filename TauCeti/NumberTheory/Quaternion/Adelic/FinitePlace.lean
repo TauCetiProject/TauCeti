@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.Map
+public import TauCeti.Algebra.Quaternion.RestrictedProduct
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 
 /-!
@@ -50,38 +50,42 @@ namespace TauCeti.QuaternionAlgebra
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] (a b : K) (v : HeightOneSpectrum R)
 
-/-- The component at the finite place `v` of a quaternion over the finite adeles. -/
+/-- The component at the finite place `v` of a quaternion over the finite adeles. This is
+`TauCeti.QuaternionAlgebra.evalRestrictedProduct` for the restricted product `𝔸ᶠ`, with values in
+the quaternion algebra over `K_v` with the parameters `a` and `b`. -/
 def finiteAdeleProj :
     ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] →+*
       ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b] :=
-  map _ 0 _ (FiniteAdeleRing.proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-    (AlgHomClass.commutes (FiniteAdeleRing.proj K v) a) (map_zero _)
-    (AlgHomClass.commutes (FiniteAdeleRing.proj K v) b)
+  -- `FiniteAdeleRing R K` is by definition the restricted product of the completions
+  evalRestrictedProduct v
+
+/-- The component at `v` is the component of a quaternion over a restricted product. -/
+theorem finiteAdeleProj_eq_evalRestrictedProduct :
+    finiteAdeleProj a b v = (evalRestrictedProduct v :
+      ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] →+*
+        ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) :=
+  (rfl)
 
 /-- The component at `v` is read off the coordinates. -/
 theorem finiteAdeleProj_apply
     (x : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]) :
     finiteAdeleProj a b v x = ⟨x.re v, x.imI v, x.imJ v, x.imK v⟩ :=
-  QuaternionAlgebra.ext ((re_map ..).trans (FiniteAdeleRing.proj_apply ..))
-    ((imI_map ..).trans (FiniteAdeleRing.proj_apply ..))
-    ((imJ_map ..).trans (FiniteAdeleRing.proj_apply ..))
-    ((imK_map ..).trans (FiniteAdeleRing.proj_apply ..))
+  QuaternionAlgebra.ext (re_evalRestrictedProduct v x) (imI_evalRestrictedProduct v x)
+    (imJ_evalRestrictedProduct v x) (imK_evalRestrictedProduct v x)
 
 variable {a b} in
 /-- A quaternion over the finite adeles is determined by its components. -/
 theorem ext_finiteAdeleProj
     {x y : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]}
-    (h : ∀ v, finiteAdeleProj a b v x = finiteAdeleProj a b v y) : x = y := by
-  simp only [finiteAdeleProj_apply, QuaternionAlgebra.mk.injEq] at h
-  exact QuaternionAlgebra.ext (FiniteAdeleRing.ext K fun v ↦ (h v).1)
-    (FiniteAdeleRing.ext K fun v ↦ (h v).2.1) (FiniteAdeleRing.ext K fun v ↦ (h v).2.2.1)
-    (FiniteAdeleRing.ext K fun v ↦ (h v).2.2.2)
+    (h : ∀ v, finiteAdeleProj a b v x = finiteAdeleProj a b v y) : x = y :=
+  ext_evalRestrictedProduct h
 
 /-- The reduced norm of the component at `v` is the component at `v` of the reduced norm. -/
 theorem normForm_finiteAdeleProj
     (x : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]) :
-    normForm _ 0 _ (finiteAdeleProj a b v x) = normForm _ 0 _ x v :=
-  (normForm_map ..).trans (FiniteAdeleRing.proj_apply ..)
+    normForm _ 0 _ (finiteAdeleProj a b v x) = normForm _ 0 _ x v := by
+  simp [finiteAdeleProj_apply, normForm_apply, FiniteAdeleRing.algebraMap_apply_eq_algebraMap,
+    -FiniteAdeleRing.algebraMap_apply]
 
 /-- The quaternion over the finite adeles with **component `x` at the place `v`** and `1` at every
 other place, as a multiplicative map. -/

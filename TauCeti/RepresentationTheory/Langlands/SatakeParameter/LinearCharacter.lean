@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.SplitAlgebra
 public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
@@ -66,13 +65,9 @@ private theorem roots_charpoly_eq_of_hasSatakeParameter {χ : Kˣ →* ℂˣ} {�
   -- compare the roots of both sides, which are those of `t` multiplied by `√q ^ n`
   have hroots := congrArg Polynomial.roots hP
   rw [roots_scaleRoots _ (pow_ne_zero n hq).isUnit, roots_prod_X_sub_C_map] at hroots
-  have key := congrArg (Multiset.map fun z ↦ (χ π : ℂ) * z) (map_pow_mul_zpow_twistString hq n)
-  simp only [Multiset.map_map, Function.comp_def, mul_left_comm (χ π : ℂ),
-    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast] at key
   refine Multiset.map_injective (mul_right_injective₀ (pow_ne_zero n hq)) (hroots.symm.trans ?_)
-  rw [Finset.range_val, ← key, Multiset.map_map]
-  -- the two sides differ by the evaluation of a composite
-  rfl
+  simp only [Multiset.map_map, Function.comp_def, map_pow_mul_mul_zpow_twistString hq,
+    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast, Finset.range_val]
 
 /-- **The Satake parameters of `χ ∘ det`.** For a character `χ` of `Kˣ`, the representation
 `χ ∘ det` of `GL_{n + 1}(K)` has the Satake parameter `t` exactly if it is trivial on
@@ -104,12 +99,10 @@ theorem HasSatakeParameter.exists_roots_charpoly_eq {ψ : GL (Fin (n + 1)) K →
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   have hπ1 : (π : K) ≠ 1 := fun h1 ↦ hϖ.ne_one <|
     IsFractionRing.injective R K (hπ.trans (h1.trans (map_one _).symm))
-  -- the commutator subgroup is the kernel of the determinant, so `ψ` factors through `det`
-  obtain ⟨χ, rfl, -⟩ := (MonoidHom.existsUnique_comp_eq_iff_ker_le ψ GeneralLinearGroup.det
-    GeneralLinearGroup.det_surjective).2 <| by
-      rw [← GeneralLinearGroup.commutator_eq_ker_det π.ne_zero hπ1]
-      exact Group.Abelianization.commutator_le_ker ψ
-  exact ⟨χ π, roots_charpoly_eq_of_hasSatakeParameter hϖ hπ h⟩
+  -- the determinant is the abelianization of `GL_{n + 1}(K)`, so `ψ` factors through it
+  have hdet := GeneralLinearGroup.isAbelianization_det (ι := Fin (n + 1)) π.ne_zero hπ1
+  rw [← hdet.lift_comp ψ] at h
+  exact ⟨hdet.lift ψ π, roots_charpoly_eq_of_hasSatakeParameter hϖ hπ h⟩
 
 /-- **The Satake parameters of a character of `Aˣ`**, for a `K`-algebra `A` isomorphic to
 `M_{n + 1}(K)`, have eigenvalues `c q ^ (n / 2 - j)`, `0 ≤ j ≤ n`, for some number `c`. -/
