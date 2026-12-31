@@ -51,6 +51,9 @@ solution for which `α` has no zero satisfies `|α| > δ` everywhere.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.exists_forall_projected_estimates`: the bounds on `P χ`, `χ - P χ` and
+  their derivatives, and the Weitzenböck inequality for `|P χ|²`, for the projection `P` to the
+  canonical line.
 * `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_canonicalLine`: Taubes's coarse estimates
   for the curvature of the canonical line, and the bound on the total defect energy.
 * `TauCeti.SeibergWitten.exists_forall_canonicalLine_estimates`: the bounds on `β`, `∇α`, `∇β` and
@@ -168,7 +171,7 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hω hΩω
 `TauCeti.SeibergWitten.IsCoarselyBounded`**, with one constant for all solutions with
 `r ≥ r₀`: bounds on `∇'P`, `χ` and `∇ᴾ(χ - P χ)`, the refined bound on `|χ - P χ|²`, Taubes's
 gradient bound, and the Weitzenböck inequality for `|P χ|²`. -/
-private theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V x}
+theorem exists_forall_projected_estimates {P : Π x : M, V x →L[ℝ] V x}
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
     (hPadj : ∀ x u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ) (hPP : ∀ x s, P x (P x s) = P x s)
