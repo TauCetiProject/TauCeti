@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -225,15 +226,11 @@ theorem Complex.im_conj_mul_faddeeva_I_mul_neg {z : ℂ} (hre : 0 ≤ z.re) (him
     rw [normSq_eq_conj_mul_self]
     linear_combination (-(2 * conj z * z / π) * ∫ t in Ioi (0 : ℝ), g t) * I_sq
   have hint : IntegrableOn g (Ioi 0) := by
-    refine Integrable.integrableOn (((integrable_exp_neg_mul_sq one_pos).div_const
-      (z ^ 2).im).mono' ?_ (.of_forall fun t ↦ ?_))
-    · exact (Continuous.div (by fun_prop) (by fun_prop) hne).aestronglyMeasurable
-    · rw [hg, norm_div, Complex.norm_exp]
-      have h1 : (z ^ 2).im ≤ ‖z ^ 2 + (t : ℂ) ^ 2‖ := by
-        refine le_trans (le_of_eq ?_) ((le_abs_self _).trans (abs_im_le_norm _))
-        simp [← ofReal_pow]
-      gcongr
-      simp [← ofReal_pow]
+    refine Integrable.integrableOn (((integrable_inv_ofReal_sq_add_sq hre.ne').bdd_mul (c := 1)
+      (f := fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (by fun_prop) (.of_forall fun t ↦ ?_)).congr
+      (.of_forall fun t ↦ ?_))
+    · simp [Complex.norm_exp, ← ofReal_pow, sq_nonneg]
+    · simp only [hg, div_eq_mul_inv, add_comm]
   have him_g (t : ℝ) : 0 < -(g t).im := by
     have h : -(g t).im = Real.exp (-t ^ 2) * ((z ^ 2).im / normSq (z ^ 2 + (t : ℂ) ^ 2)) := by
       simp only [hg, ← ofReal_pow, ← ofReal_neg, ← ofReal_exp, div_eq_mul_inv, im_ofReal_mul,
