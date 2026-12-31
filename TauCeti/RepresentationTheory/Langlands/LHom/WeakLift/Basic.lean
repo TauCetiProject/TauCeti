@@ -54,6 +54,8 @@ two forms above.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_isConj`: if there are Frobenius elements at almost
   all places, then two weak lifts have the same Satake parameters up to conjugation at almost all
   places.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSemisimple`: a weak lift can exist only if the
+  matrices `φ(t_v, w)` are semisimple at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
   nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
   Satake parameter at almost all `v` is the class of `r(Fr_v)`.
@@ -140,6 +142,15 @@ theorem IsWeakLift.eventually_exists_hasSatakeParameterAt (h : φ.IsWeakLift Φ 
     ∀ᶠ v in cofinite, ∃ s, P.HasSatakeParameterAt v s := by
   filter_upwards [h, hΦ] with v ⟨t, _, h⟩ ⟨w, hw⟩
   exact ⟨_, h w hw⟩
+
+/-- **The parameters of a weak lift are semisimple**: if `π` has a weak lift along `φ`, then at
+almost all places the matrices `φ(t, w)`, for the Satake parameters `t` of `π` and the Frobenius
+elements `w`, are semisimple. For an L-homomorphism `φ` that is not admissible this can fail for
+every `π`. -/
+theorem IsWeakLift.eventually_isSemisimple (h : φ.IsWeakLift Φ π P) :
+    ∀ᶠ v in cofinite, ∀ t, π.HasSatakeParameterAt v t →
+      ∀ w ∈ Φ v, Module.End.IsSemisimple (φ.generalLinearHom (t, w)).val.mulVecLin :=
+  (isWeakLift_iff_forall.1 h).2.mono fun _ h t ht w hw ↦ (h t ht w hw).isSemisimple
 
 /-- **Weak lifts are unique at almost all places**: if there are Frobenius elements at almost all
 places, then the Satake parameters of two weak lifts of `π` along `φ` are conjugate at almost all
