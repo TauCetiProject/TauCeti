@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Transfer
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.AlgebraicExtension
@@ -72,8 +71,7 @@ Merkurjev–Suslin theorem for `K` and `n` reduces to these fields and to prime 
 * `TauCeti.galoisSymbolMod_two_bijective_of_forall_cyclotomicField`: the reduction to prime levels
   over cyclotomic extensions.
 * `TauCeti.galoisSymbolMod_bijective_of_forall_finrank_eq_pow`: the reduction, at a prime level `p`
-  and in every degree `h ≥ 1`, to fields containing a primitive `p`-th root of unity all of whose
-  finite extensions have `p`-power degree.
+  and in every degree `h ≥ 1`, to fields all of whose finite extensions have `p`-power degree.
 * `TauCeti.galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow`: the reduction of the
   Merkurjev–Suslin theorem at every level to such fields.
 
@@ -268,25 +266,22 @@ section PrimeToClosure
 
 /-- **Reduction to fields whose finite extensions have `p`-power degree**, at a prime level `p` and
 in every degree `h ≥ 1`. The Galois symbol `K_hᴹ(K)/p → Hʰ(G_K, μₚ^{⊗h})` is bijective if it is
-bijective over every algebraic extension `L` of `K` that contains a primitive `p`-th root of unity
-and all of whose finite extensions have `p`-power degree. -/
+bijective over every algebraic extension `L` of `K` all of whose finite extensions have `p`-power
+degree. Such an `L` contains a primitive `p`-th root of unity
+(`TauCeti.exists_isPrimitiveRoot_of_forall_finrank_eq_pow`). -/
 theorem galoisSymbolMod_bijective_of_forall_finrank_eq_pow {p : ℕ} (hp : IsUnit (p : K))
     (hp' : p.Prime) (hh : h ≠ 0)
     (H : ∀ (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
-      (∃ ζ : L, IsPrimitiveRoot ζ p) →
       (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
         ∃ k, finrank L M = p ^ k) →
       Function.Bijective (galoisSymbolMod hpL hh)) :
     Function.Bijective (galoisSymbolMod hp hh) := by
   obtain ⟨L, hL⟩ := exists_maximal_isPExtension {p}ᶜ K (AlgebraicClosure K)
   have : Algebra.IsAlgebraic K L := hL.prop.isAlgebraic
-  have : NeZero (p : K) := ⟨hp.ne_zero⟩
-  have : NeZero p := ⟨hp'.ne_zero⟩
   have hcop (E : IntermediateField K L) (_ : FiniteDimensional K E) : p.Coprime (finrank K E) :=
     hp'.coprime_iff_not_dvd.2
       ((isPNumber_compl_singleton_iff hp').1 (hL.prop.isPNumber_finrank E)).2
   have HL := H L (by simpa using hp.map (algebraMap K L))
-    (exists_isPrimitiveRoot_of_maximal_isPExtension hL le_rfl)
     fun M _ _ _ ↦ exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure hL M
   exact ⟨galoisSymbolMod_injective_of_forall_coprime_finrank hp L hh hcop HL.1,
     galoisSymbolMod_surjective_of_forall_coprime_finrank hp L hh hcop HL.2⟩
@@ -294,11 +289,10 @@ theorem galoisSymbolMod_bijective_of_forall_finrank_eq_pow {p : ℕ} (hp : IsUni
 /-- **Reduction of the Merkurjev–Suslin theorem to fields whose finite extensions have prime power
 degree.** The Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective if, for every prime `p`
 dividing `n`, the Galois symbol modulo `p` is bijective over every algebraic extension `L` of `K`
-that contains a primitive `p`-th root of unity and all of whose finite extensions have `p`-power
-degree. -/
+all of whose finite extensions have `p`-power degree. -/
 theorem galoisSymbolMod_two_bijective_of_forall_finrank_eq_pow
     (H : ∀ p : ℕ, p.Prime → p ∣ n → ∀ (L : Type u) [Field L] [Algebra K L]
-      [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)), (∃ ζ : L, IsPrimitiveRoot ζ p) →
+      [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
       (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
         ∃ k, finrank L M = p ^ k) →
       Function.Bijective (galoisSymbolMod hpL (h := 2) two_ne_zero)) :

@@ -7,12 +7,13 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -41,8 +42,6 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
   finite extension of a prime-to-`p` closure inside `E` has `p`-power degree.
 * `TauCeti.mem_of_maximal_isPExtension_of_aeval_eq_zero`: a prime-to-`p` closure in `E` contains the
   roots in `E` of its nonzero polynomials of degree less than `p`.
-* `TauCeti.exists_isPrimitiveRoot_of_maximal_isPExtension`: a prime-to-`p` closure in `E`
-  contains a primitive `n`-th root of unity when `E` has enough of them and `0 < n ≤ p`.
 * `TauCeti.exists_pow_eq_of_maximal_isPExtension`: a prime-to-`p` closure in a separably closed
   field contains `n`-th roots of its elements when `n < p` is nonzero in the field.
 * `TauCeti.maximal_isPExtension_compl_singleton_iff`: for a prime `p` and `E / F` normal, the
@@ -52,6 +51,10 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
   algebraic closure, every finite field extension of a prime-to-`p` closure has `p`-power degree.
 * `TauCeti.exists_natDegree_eq_pow_of_forall_finrank_eq_pow`: if every finite extension of `F` has
   `p`-power degree, so has every irreducible polynomial over `F`.
+* `TauCeti.isAlgClosed_of_forall_finrank_eq_pow`,
+  `TauCeti.exists_isPrimitiveRoot_of_forall_finrank_eq_pow`: if every finite extension of `F` has
+  `p`-power degree, then `F` is algebraically closed unless `p` is prime, and `F` contains a
+  primitive `p`-th root of unity if `p` is invertible in `F`.
 * `TauCeti.exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure`: equivalently, every
   irreducible polynomial over such a closure has `p`-power degree.
 * `TauCeti.irreducible_map_of_isPExtension_compl_singleton`: an irreducible polynomial of degree
@@ -75,9 +78,9 @@ public section
 open Module IntermediateField
 open scoped Polynomial
 
-universe u
-
 namespace TauCeti
+
+universe u
 
 variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 
@@ -111,25 +114,6 @@ theorem mem_of_maximal_isPExtension_of_aeval_eq_zero {p : ℕ}
       ⟨finrank_pos, fun q _ hq ↦ ((Nat.le_of_dvd finrank_pos hq).trans_lt hlt).ne⟩
   obtain ⟨y, rfl⟩ := mem_bot.1 (adjoin_simple_eq_bot_iff.1 hbot)
   exact y.property
-
-/-- **Roots of unity.** If `K` is a prime-to-`p` closure of `F` in a field `E` that contains a
-primitive `n`-th root of unity, and `0 < n ≤ p`, then `K` contains a primitive `n`-th root of unity.
-In particular, if `E` is separably closed and `p` is nonzero in `E`, then `K` contains a primitive
-`p`-th root of unity. -/
-theorem exists_isPrimitiveRoot_of_maximal_isPExtension {p n : ℕ} [HasEnoughRootsOfUnity E n]
-    [NeZero n]
-    (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) (hn : n ≤ p) :
-    ∃ ζ : K, IsPrimitiveRoot ζ n := by
-  obtain rfl | hn1 := (Nat.one_le_iff_ne_zero.2 (NeZero.ne n)).eq_or_lt
-  · exact ⟨1, .one⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E n
-  -- `ζ` is a root of the cyclotomic polynomial, whose degree is less than `n`
-  have hζK : ζ ∈ K := mem_of_maximal_isPExtension_of_aeval_eq_zero hK
-    (Polynomial.cyclotomic_ne_zero n K)
-    (by rw [Polynomial.natDegree_cyclotomic]; exact (Nat.totient_lt n hn1).trans_le hn)
-    (by simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using
-      hζ.isRoot_cyclotomic (NeZero.pos n))
-  exact ⟨⟨ζ, hζK⟩, IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ⟩
 
 /-- **Roots of order less than `p`.** If `K` is a prime-to-`p` closure of `F` in a separably closed
 field `E`, and `n < p` is nonzero in `E`, then every element of `K` has an `n`-th root in `K`. -/
@@ -262,15 +246,15 @@ theorem exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgClos
   obtain ⟨n, hn⟩ := exists_finrank_eq_pow_of_maximal_isPExtension hK φ.fieldRange
   exact ⟨n, e.toLinearEquiv.finrank_eq.trans hn⟩
 
-/-- **Irreducible polynomials over a field whose finite extensions have `p`-power degree** have
-`p`-power degree. -/
-theorem exists_natDegree_eq_pow_of_forall_finrank_eq_pow {F : Type u} [Field F] {p : ℕ}
-    (hF : ∀ (M : Type u) [Field M] [Algebra F M] [FiniteDimensional F M], ∃ k, finrank F M = p ^ k)
+open Polynomial in
+/-- If every finite extension of `F` has degree a power of `p`, then so does every irreducible
+polynomial over `F`. -/
+theorem exists_natDegree_eq_pow_of_forall_finrank_eq_pow {F : Type u} [Field F]
+    (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     {f : F[X]} (hf : Irreducible f) : ∃ k, f.natDegree = p ^ k := by
   have := Fact.mk hf
   have := (AdjoinRoot.powerBasis hf.ne_zero).finite
-  obtain ⟨k, hk⟩ := hF (AdjoinRoot f)
-  exact ⟨k, by rw [← hk, (AdjoinRoot.powerBasis hf.ne_zero).finrank, AdjoinRoot.powerBasis_dim]⟩
+  simpa [(AdjoinRoot.powerBasis hf.ne_zero).finrank] using hF (AdjoinRoot f)
 
 open Polynomial in
 /-- **Irreducible polynomials over a prime-to-`p` closure in an algebraic closure** have `p`-power
@@ -279,7 +263,7 @@ theorem exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure [IsAlgCl
     (hK : Maximal (fun M : IntermediateField F E ↦ IsPExtension {p}ᶜ F M) K) {f : K[X]}
     (hf : Irreducible f) : ∃ n, f.natDegree = p ^ n :=
   exists_natDegree_eq_pow_of_forall_finrank_eq_pow
-    (fun M _ _ _ ↦ exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure hK M) hf
+    (fun L _ _ _ ↦ exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure hK L) hf
 
 open Polynomial in
 /-- **Irreducible polynomials of degree `p` stay irreducible over a prime-to-`p` extension.** Let
@@ -416,6 +400,34 @@ theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E
       (mt IntermediateField.finrank_eq_one_iff.1 hs)
     exact ⟨lift M, .of_algEquiv (liftAlgEquiv M),
       (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩
+
+/-- If every finite extension of `F` has degree a power of `p`, and `p` is not prime, then `F` is
+algebraically closed. -/
+theorem isAlgClosed_of_forall_finrank_eq_pow {F : Type u} [Field F]
+    (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
+    (hp : ¬p.Prime) : IsAlgClosed F :=
+  .of_finiteDimensional_imp_finrank_eq_one F fun E _ _ _ ↦
+    not_imp_comm.1 (prime_of_forall_finrank_eq_pow (E := E) hF) hp
+
+open Polynomial in
+/-- If every finite extension of `F` has degree a power of `p`, and `p` is invertible in `F`, then
+`F` contains a primitive `p`-th root of unity: the cyclotomic polynomial of a prime `p` has degree
+`p - 1`, so it splits over `F`. -/
+theorem exists_isPrimitiveRoot_of_forall_finrank_eq_pow {F : Type u} [Field F]
+    (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
+    (hpF : IsUnit (p : F)) : ∃ ζ : F, IsPrimitiveRoot ζ p := by
+  have : NeZero (p : F) := ⟨hpF.ne_zero⟩
+  by_cases hp : p.Prime
+  · have hdeg : (cyclotomic p F).natDegree = p - 1 := by
+      rw [natDegree_cyclotomic, Nat.totient_prime hp]
+    have hs : (cyclotomic p F).Splits :=
+      .of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow
+        (fun _ ↦ exists_natDegree_eq_pow_of_forall_finrank_eq_pow hF) (by have := hp.pos; omega)
+    obtain ⟨ζ, hζ⟩ := hs.exists_eval_eq_zero
+      (natDegree_pos_iff_degree_pos.1 (by have := hp.two_le; omega)).ne'
+    exact ⟨ζ, isRoot_cyclotomic_iff.1 hζ⟩
+  · have := isAlgClosed_of_forall_finrank_eq_pow hF hp
+    exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot F p
 
 /-- The condition that every finite extension has `p`-power degree passes to finite extensions. -/
 theorem exists_finrank_eq_pow_of_forall_finrank_eq_pow [FiniteDimensional F E]
