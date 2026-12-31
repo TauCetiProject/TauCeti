@@ -10,7 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 
 /-!
 # The absolute root datum of the general linear group
@@ -47,23 +48,6 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- The reflection in a diagonal root of `GL_n` is induced by a rational point normalizing the
-diagonal torus, the permutation matrix of a transposition. -/
-private theorem exists_mem_weylGroup_reflection {n : ℕ} (p : DiagonalRootIndex.{u} n) :
-    ∃ w : MulAut (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)),
-      w ∈ BialgHom.weylGroup (splitMaximalTorus k n).coordinateMap.hom
-        (splitMaximalTorus k n).surjective ∧
-      ∀ x, w (Multiplicative.ofAdd x) =
-        Multiplicative.ofAdd ((diagonalRootDatum.{u} n).reflection p x) := by
-  let w := (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := k)).symm
-    (RootPairing.weylGroup.ofIdx _ p)
-  have hw := w.property
-  simp only [← splitMaximalTorus_coordinateMap] at hw
-  refine ⟨_, hw, fun x ↦ ?_⟩
-  rw [← RootPairing.Equiv.reflection_smul, ← RootPairing.weylGroup.ofIdx_smul,
-    ← MulEquiv.apply_symm_apply (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := k))
-      (RootPairing.weylGroup.ofIdx _ p), diagonalTorusWeylGroupMulEquivWeylGroup_smul, ofAdd_toAdd]
-
 /-- **The absolute root datum of `GL_{n+1}`** over a field, for the diagonal torus, with the
 standard base. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
@@ -80,7 +64,7 @@ noncomputable def absoluteRootData (n : ℕ) :
     (by
       rw [splitMaximalTorus_coordinateMap]
       exact range_ofAdd_diagonalRootDatum_root_eq_nontrivialAdjointWeights)
-    (by exact fun p _ ↦ exists_mem_weylGroup_reflection k p)
+    (by exact fun p _ ↦ (rootGroups k (n + 1)).exists_mem_weylGroup_reflection p)
 
 /-- The torus of the absolute root datum is the diagonal torus. -/
 @[simp]

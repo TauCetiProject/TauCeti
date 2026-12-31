@@ -27,6 +27,7 @@ normalizing points over `S` than over `R`. The corresponding comparison of the a
 ## Main results
 
 * `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change.
+* `BialgHom.weylGroup_le_weylGroup_of_baseChange`: the same when the characters are not relabelled.
 
 ## References
 
@@ -73,5 +74,19 @@ theorem conj_mem_weylGroup_of_baseChange
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, BialgHom.coe_toAlgHom,
     AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.includeRight_apply, ← map_inv,
     TauCeti.HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, h, hx, hy]
+
+/-- **The Weyl group can only grow under base change.** If `πS` is the base change of `π`, with the
+same characters, then the Weyl group of `π` is contained in that of `πS`. -/
+theorem weylGroup_le_weylGroup_of_baseChange
+    {π : H →ₐc[R] MonoidAlgebra R M} (hπ : Function.Surjective π)
+    {πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M} (hπS : Function.Surjective πS)
+    (h : ∀ x, πS (1 ⊗ₜ x) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π x)) :
+    weylGroup π hπ ≤ weylGroup πS hπS := by
+  intro w hw
+  have := conj_mem_weylGroup_of_baseChange hπ hπS (.refl M)
+    (fun x ↦ by rw [h, MonoidAlgebra.domCongr_refl, AlgEquiv.coe_refl, id_eq]) hw
+  have he : (MulEquiv.refl M).symm.trans (MulEquiv.trans w (.refl M)) = w :=
+    MulEquiv.ext fun x ↦ by simp
+  rwa [he] at this
 
 end BialgHom

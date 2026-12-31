@@ -37,6 +37,11 @@ that of `T`
 (`BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`), so `w` is
 trivial.
 
+## Main definitions
+
+* `BialgHom.weylGroupEquiv`: the resulting isomorphism of the Weyl group of `T` with that of `P`,
+  over any base ring with connected spectrum over which the two groups agree.
+
 ## Main results
 
 * `BialgHom.exists_mem_posRoots_eq_ofAdd_root`: the nontrivial adjoint weights on which a
@@ -103,6 +108,47 @@ theorem map_weylGroup_le_weylGroup [ConnectedSpace (PrimeSpectrum R)]
   rw [RootPairing.weylGroup, Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
   rintro _ ⟨i, rfl⟩
   exact hrefl i
+
+/-- **The identification of the Weyl group of `T` with the Weyl group of `P`**, when the two are the
+same group of automorphisms of the characters. It is characterized by the actions on the characters
+(`BialgHom.weylGroupEquiv_smul`). -/
+noncomputable def weylGroupEquiv [ConnectedSpace (PrimeSpectrum R)] {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M))) :
+    weylGroup π hπ ≃* P.weylGroup :=
+  have hinj : Function.Injective (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) :=
+    fun a b hab ↦ FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦ Multiplicative.ofAdd.injective <| by
+      simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        ← Multiplicative.ofAdd_smul] using DFunLike.congr_fun hab (.ofAdd x)
+  (MulEquiv.subgroupCongr h).trans (P.weylGroup.equivMapOfInjective _ hinj).symm
+
+/-- The element of the Weyl group of the torus which corresponds to an element of the Weyl group of
+the root datum acts on the characters in the same way. -/
+@[simp]
+theorem coe_weylGroupEquiv_symm_apply [ConnectedSpace (PrimeSpectrum R)]
+    {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)))
+    (v : P.weylGroup) (x : M) :
+    ((weylGroupEquiv h).symm v).val (.ofAdd x) = .ofAdd (v • x) := by
+  have hv : ((weylGroupEquiv h).symm v).val =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) v := by
+    rw [weylGroupEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+      MulEquiv.subgroupCongr_symm_apply]
+    exact Subgroup.coe_equivMapOfInjective_apply ..
+  rw [hv, MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, Subgroup.smul_def]
+
+/-- The element of the Weyl group of the root datum which corresponds to an element of the Weyl
+group of the torus acts on the characters in the same way. -/
+@[simp]
+theorem weylGroupEquiv_smul [ConnectedSpace (PrimeSpectrum R)] {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)))
+    (w : weylGroup π hπ) (x : M) :
+    weylGroupEquiv h w • x = (w.val (.ofAdd x)).toAdd := by
+  rw [← toAdd_ofAdd (weylGroupEquiv h w • x), ← coe_weylGroupEquiv_symm_apply h,
+    MulEquiv.symm_apply_apply]
 
 end General
 
