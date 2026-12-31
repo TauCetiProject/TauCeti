@@ -16,6 +16,7 @@ import TauCeti.Probability.InfinitelyDivisible.Convergence
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Interior
 
 /-!
 # The Laplace exponent of an infinitely divisible law
@@ -59,6 +60,8 @@ Poisson with exponential jumps of mean `1`, the law of `1 - C` has `∫ e^{-s x}
 
 ## Main results
 
+* `TauCeti.Measure.ext_of_eqOn_logLaplace`: a nonzero measure that integrates `e^{-s x}` for every
+  `s > 0` is determined by its Laplace exponent on `(0, ∞)`.
 * `TauCeti.LevyTriplet.integrable_levyLaplaceIntegrand`: the integrand is `ν`-integrable for
   `s ≥ 0` when `ν` is carried by `[0, ∞)`.
 * `TauCeti.LevyTriplet.integrableOn_levyLaplaceIntegrand_Icc`: the integrand is `ν`-integrable over
@@ -124,6 +127,24 @@ theorem logLaplace_eq_log_mgf (μ : Measure ℝ) (s : ℝ) :
 @[simp]
 theorem logLaplace_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] : logLaplace μ 0 = 0 := by
   rw [logLaplace_def, neg_zero, cgf_zero]
+
+/-- **A measure on `ℝ` is determined by its Laplace exponent on `(0, ∞)`.** If two nonzero measures
+integrate `e^{-s x}` for every `s > 0` and their Laplace exponents agree on `(0, ∞)`, then they are
+equal. Neither measure is assumed finite. -/
+theorem Measure.ext_of_eqOn_logLaplace {μ ν : Measure ℝ} [NeZero μ] [NeZero ν]
+    (hμ : ∀ s, 0 < s → Integrable (fun x ↦ Real.exp (-s * x)) μ)
+    (hν : ∀ s, 0 < s → Integrable (fun x ↦ Real.exp (-s * x)) ν)
+    (h : EqOn (logLaplace μ) (logLaplace ν) (Ioi 0)) : μ = ν := by
+  have hint (ρ : Measure ℝ) (hρ : ∀ s, 0 < s → Integrable (fun x ↦ Real.exp (-s * x)) ρ) {t : ℝ}
+      (ht : t < 0) : Integrable (fun x ↦ Real.exp (t * id x)) ρ := by
+    simpa using hρ (-t) (neg_pos.2 ht)
+  refine Measure.ext_of_mgf_of_mem_interior (c := -1)
+    (interior_maximal (fun _ ht ↦ hint μ hμ ht) isOpen_Iio (by norm_num)) ?_
+  filter_upwards [Iio_mem_nhds (by norm_num : (-1 : ℝ) < 0)] with t ht
+  have hlog := h (neg_pos.2 ht)
+  rw [logLaplace_eq_log_mgf, logLaplace_eq_log_mgf, neg_neg] at hlog
+  exact Real.log_injOn_pos (mgf_pos' (NeZero.ne μ) (hint μ hμ ht))
+    (mgf_pos' (NeZero.ne ν) (hint ν hν ht)) hlog
 
 /-- The integrand `e^{-s x} - 1 + s x 1_{|x| ≤ 1}` of the Laplace exponent of a triplet, the
 Lévy–Khintchine integrand at the imaginary frequency `i s`. -/

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -45,6 +46,8 @@ The last statement is the infinitesimal input to the comparison of `G`-stable an
 * `Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: its rational points are the
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
+* `Submodule.stabilizerHopfIdeal_le_iff_forall_mapsTo`: a closed subgroup lies in the stabilizer
+  exactly when its points over every value algebra `A` preserve `A ⊗ W`.
 * `Submodule.stabilizerHopfIdeal_eq_bot_iff`: it vanishes exactly when `W` is a subcomodule.
 * `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective morphism of representations
   does not change stabilizers.
@@ -309,6 +312,20 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint (W : S
       (W.baseChange A).map (Comodule.endOfPoint M g.ofConv) = W.baseChange A := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
     stabilizerHopfIdeal_le_ker_iff]
+
+/-- The closed subgroup cut out by `J` is contained in the stabilizer of `W` exactly when its points
+over every value algebra `A` map the scalar extension `A ⊗ W` into itself. -/
+theorem stabilizerHopfIdeal_le_iff_forall_mapsTo (W : Submodule k M) (J : HopfIdeal k H) :
+    W.stabilizerHopfIdeal H ≤ J ↔ ∀ (A : CommAlgCat.{v} k),
+      ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) J A,
+        Set.MapsTo (Comodule.endOfPoint M g.ofConv) (W.baseChange A) (W.baseChange A) := by
+  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := .of k H) _ _).trans
+    (forall_congr' fun A ↦ ?_)
+  have key (g : WithConv (H →ₐ[k] A)) :=
+    W.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint g
+  refine ⟨fun h g hg ↦ Set.mapsTo_iff_image_subset.mpr ((key g).mp (h hg)).le, fun h g hg ↦ ?_⟩
+  exact (key g).mpr (Comodule.map_endOfPoint_eq_of_mapsTo M g g⁻¹ (mul_inv_cancel g) _ (h g hg)
+    (h g⁻¹ (inv_mem hg)))
 
 /-- A rational point lies in the stabilizer of `W` exactly when its action carries `W` onto
 itself. -/
