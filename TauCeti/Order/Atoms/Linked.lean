@@ -185,7 +185,9 @@ theorem OrderIso.exists_equiv_nonempty_isAtom_equiv {ι κ : Type*} {P : ι → 
   have hE (x) : Function.update ⊥ (E x).1 (E x).2.val = e (Function.update ⊥ x.1 x.2.val) := by
     rw [← TauCeti.coe_sigmaAtomEquiv_apply, ← TauCeti.coe_sigmaAtomEquiv_apply]
     simp [E]
-  refine E.exists_equiv_nonempty_equiv_of_fst_eq_iff fun x y => ?_
-  rw [← TauCeti.reflTransGen_linkedAtoms_update_iff (hQ _) (E x).2.property (E y).2.property, hE,
-    hE, TauCeti.reflTransGen_linkedAtoms_map_iff,
-    TauCeti.reflTransGen_linkedAtoms_update_iff (hP _) x.2.property y.2.property]
+  have hfst (x y) : (E x).1 = (E y).1 ↔ x.1 = y.1 := by
+    rw [← TauCeti.reflTransGen_linkedAtoms_update_iff (hQ _) (E x).2.property (E y).2.property, hE,
+      hE, TauCeti.reflTransGen_linkedAtoms_map_iff,
+      TauCeti.reflTransGen_linkedAtoms_update_iff (hP _) x.2.property y.2.property]
+  obtain ⟨σ, -, hσ⟩ := E.exists_equiv_nonempty_equiv_of_fst_eq_iff hfst
+  exact ⟨σ, hσ⟩
