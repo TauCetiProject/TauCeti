@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -31,7 +32,9 @@ This file adds its right inverse: for a spanning family it is surjective on ever
 a σ-compact base a family spanning a finite-rank `C^k` real bundle admits `C^k` coefficient maps
 `d` with `∑ j, d x v j • t j x = v` (`TauCeti.exists_contMDiff_coeff_of_span`). Over a compact
 base, this gives finitely many `C^k` sections `t j` and `C^k` sections `c j` of the dual bundle with
-`∑ j, c j x v • t j x = v` (`TauCeti.exists_fin_contMDiffSection_sum_smul_eq`).
+`∑ j, c j x v • t j x = v` (`TauCeti.exists_fin_contMDiffSection_sum_smul_eq`). In particular the
+`C^k` sections are the combinations of the `t j` with `C^k` coefficient functions
+(`TauCeti.exists_fin_contMDiffSection_forall_eq_sum_smul`).
 
 ## References
 
@@ -134,5 +137,19 @@ theorem exists_fin_contMDiffSection_sum_smul_eq [IsManifold I ∞ M] {k : ℕ∞
       (d x), fun x ↦ (contMDiff_const_trivialHom
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j) x).clm_bundle_comp (hd x)⟩,
     hdt⟩
+
+omit [IsManifold I n M] [ContMDiffVectorBundle n F V I] in
+/-- **Finite generation of the module of sections.** Over a compact manifold, the `C^k` sections of
+a finite-rank `C^k` real vector bundle are the combinations, with `C^k` coefficient functions, of
+finitely many of them. -/
+theorem exists_fin_contMDiffSection_forall_eq_sum_smul [IsManifold I ∞ M] {k : ℕ∞}
+    [ContMDiffVectorBundle k F V I] :
+    ∃ (m : ℕ) (t : Fin m → ContMDiffSection I F k V), ∀ σ : ∀ x, V x,
+      ContMDiff I (I.prod 𝓘(ℝ, F)) k (fun x ↦ TotalSpace.mk' F x (σ x)) →
+        ∃ f : Fin m → M → ℝ, (∀ j, ContMDiff I 𝓘(ℝ) k (f j)) ∧ σ = ∑ j, f j • ⇑(t j) := by
+  obtain ⟨m, t, c, h⟩ := exists_fin_contMDiffSection_sum_smul_eq (I := I) (F := F) (V := V) (k := k)
+  refine ⟨m, t, fun σ hσ ↦ ⟨fun j x ↦ c j x (σ x),
+    fun j x ↦ ((c j).contMDiff x).clm_bundle_apply_scalar (hσ x), funext fun x ↦ ?_⟩⟩
+  simpa using (h x (σ x)).symm
 
 end TauCeti
