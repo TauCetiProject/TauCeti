@@ -41,45 +41,36 @@ universe u v w
 variable {R : Type u} {H : Type v} {K : Type w}
   [CommRing R] [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
 
-/-- If the homomorphism presented by `φ` maps the points of the closed subgroup of `J` with values
-in `K ⧸ J` to points of the closed subgroup of `I`, then `φ` maps `I` into `J`. -/
-private theorem map_mem_of_forall_mapDomain_mem {φ : H →ₐc[R] K} {I : HopfIdeal R H}
-    {J : HopfIdeal R K}
-    (h : ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of R K) J (.of R (K ⧸ J.toIdeal)),
-      φ.mapDomain g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of R H) I (.of R (K ⧸ J.toIdeal)))
-    {a : H} (ha : a ∈ I) : φ a ∈ J := by
-  -- Apply this to the universal point of the closed subgroup of `J`.
-  have hu := h _ (CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of R K) J
-    (.of R (K ⧸ J.toIdeal)) (.id R _))
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hu
-  simpa [Ideal.Quotient.eq_zero_iff_mem] using hu a ha
-
 /-- **A homomorphism `G' → G` maps the dynamic parabolic subgroup of a cocharacter of `G'` to that
 of the resulting cocharacter of `G`.** In coordinates: if `φ` presents the homomorphism, then `φ h`
 vanishes on the subgroup of `G'` when `h` vanishes on the subgroup of `G`. The homomorphism need
 not be a closed immersion. -/
 theorem map_mem_parabolicDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
-    {h : H} (hh : h ∈ parabolicDefiningHopfIdeal (l.comp φ)) : φ h ∈ parabolicDefiningHopfIdeal l :=
-  map_mem_of_forall_mapDomain_mem (fun g hg ↦ by
-    rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hg ⊢
-    exact mapDomain_mem_parabolic φ l hg) hh
+    {h : H} (hh : h ∈ parabolicDefiningHopfIdeal (l.comp φ)) :
+    φ h ∈ parabolicDefiningHopfIdeal l := by
+  -- Map the universal point of the dynamic parabolic subgroup of `l`.
+  have h1 := mapDomain_mem_parabolic φ l (toConv_comp_mkₐ_mem_parabolic l (.id R _))
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using (mem_parabolic_iff_toIdeal_le_ker _ _).mp h1 hh
 
 /-- **A homomorphism `G' → G` maps the dynamic Levi subgroup of a cocharacter of `G'` to that of the
 resulting cocharacter of `G`**, in the coordinates of `map_mem_parabolicDefiningHopfIdeal`. -/
 theorem map_mem_leviDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
-    {h : H} (hh : h ∈ leviDefiningHopfIdeal (l.comp φ)) : φ h ∈ leviDefiningHopfIdeal l :=
-  map_mem_of_forall_mapDomain_mem (fun g hg ↦ by
-    rw [quotientPointsSubgroup_leviDefiningHopfIdeal] at hg ⊢
-    exact mapDomain_mem_levi φ l hg) hh
+    {h : H} (hh : h ∈ leviDefiningHopfIdeal (l.comp φ)) : φ h ∈ leviDefiningHopfIdeal l := by
+  rw [leviDefiningHopfIdeal_def, HopfIdeal.mem_sup] at hh ⊢
+  obtain ⟨a, ha, b, hb, rfl⟩ := hh
+  rw [oppositeCocharacter_comp] at hb
+  exact ⟨φ a, map_mem_parabolicDefiningHopfIdeal φ l ha, φ b,
+    map_mem_parabolicDefiningHopfIdeal φ _ hb, (map_add φ a b).symm⟩
 
 /-- **A homomorphism `G' → G` maps the dynamic unipotent subgroup of a cocharacter of `G'` to that
 of the resulting cocharacter of `G`**, in the coordinates of
 `map_mem_parabolicDefiningHopfIdeal`. -/
 theorem map_mem_unipotentDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R)
-    {h : H} (hh : h ∈ (l.comp φ).unipotentDefiningHopfIdeal) : φ h ∈ l.unipotentDefiningHopfIdeal :=
-  map_mem_of_forall_mapDomain_mem (fun g hg ↦ by
-    rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hg ⊢
-    exact mapDomain_mem_unipotent φ l hg) hh
+    {h : H} (hh : h ∈ (l.comp φ).unipotentDefiningHopfIdeal) :
+    φ h ∈ l.unipotentDefiningHopfIdeal := by
+  -- Map the universal point of the dynamic unipotent subgroup of `l`.
+  have h1 := mapDomain_mem_unipotent φ l (l.toConv_comp_mkₐ_mem_unipotent (.id R _))
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using (mem_unipotent_iff_toIdeal_le_ker _ _).mp h1 hh
 
 /-- The dynamic parabolic of a closed subgroup is the scheme-theoretic inverse image
 of the ambient dynamic parabolic. -/

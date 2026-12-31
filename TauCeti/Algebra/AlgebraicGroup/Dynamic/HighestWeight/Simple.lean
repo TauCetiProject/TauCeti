@@ -43,8 +43,9 @@ the sense of `BialgHom.IsHighestWeight`. Representations are comodules over `H`,
   (`BialgHom.exists_eq_smul_id_of_isSimpleOrder`). A simple representation is finite-dimensional
   by `TauCeti.Comodule.finite_of_isSimpleOrder`.
 * Two simple representations are isomorphic exactly when they have the same highest weight
-  (`BialgHom.IsHighestWeight.iff_exists_bijective`). It is enough that one of them is simple and
-  the dimension of the other is not larger
+  (`BialgHom.IsHighestWeight.iff_exists_bijective`). A finite-dimensional representation with a
+  highest weight vector of the same weight as a simple one, and of no larger dimension, is
+  isomorphic to it
   (`BialgHom.IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le`).
 * A highest weight vector of a simple representation `L`, of a weight fixed by an endomorphism `σ`
   of `G` that preserves `ψ`, is fixed by a morphism from `L` to its twist by `σ`

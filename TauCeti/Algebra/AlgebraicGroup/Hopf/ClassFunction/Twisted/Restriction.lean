@@ -35,9 +35,10 @@ injectivity it is enough that the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`,
 is injective. For surjectivity it is enough that there are a set `Δ` of characters, for instance the
 dominant ones, that meets the orbit of every character fixed by `f` under
 `weylGroupOfFixedPoints σ π`, and an integral height, nonnegative on the fixed characters in `Δ`,
-for which each of these is the leading character of a twisted class function. In characteristic zero, injectivity for reductive
-groups is proved in `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`.
-Surjectivity for the torus of a based root datum is proved, under explicit hypotheses, in
+for which each of these is the leading character of a twisted class function. In characteristic
+zero, injectivity for reductive groups is proved in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`. Surjectivity for the torus of
+a based root datum is proved, under explicit hypotheses, in
 `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.HighestWeight`.
 
 ## Main definitions
