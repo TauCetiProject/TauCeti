@@ -117,16 +117,8 @@ theorem ballMap_zero_eq_zero_iff {g : indefiniteUnitaryGroup (Fin 1) q ℂ} {p :
 /-- The image of the parabolic group fixes the pole. -/
 @[simp]
 theorem toProjective_smul_siegelPole (p : SiegelParabolic E) :
-    toProjective e p • siegelPole e = siegelPole e := by
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e p)
-  have hb := sphere_subset_closedBall (siegelPole e).property
-  have h := siegelCayleyOnePoint_ballMap_eq e (Homeomorph.smul p)
-    ((mk_eq_toProjective_iff e g p).1 hg) hb
-  rw [← hg, ← MulAction.mem_stabilizer_iff, mk_mem_stabilizer_sphere_iff]
-  rw [apply_siegelPole, siegelCayleyOnePoint_toLp_zero_one, OnePoint.map_infty] at h
-  by_contra hne
-  rw [siegelCayleyOnePoint_of_ne fun h' ↦ hne (e.injective (by rw [h', apply_siegelPole]))] at h
-  exact OnePoint.coe_ne_infty _ h
+    toProjective e p • siegelPole e = siegelPole e :=
+  projectiveOfSiegelAction_smul_siegelPole e _ _ p
 
 /-- An element of `U(1, q)` fixing the origin and the pole is a rotation. -/
 private theorem exists_mk_eq_toProjective_inr {g : indefiniteUnitaryGroup (Fin 1) q ℂ}

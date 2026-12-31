@@ -101,12 +101,7 @@ theorem ballMap_eq_self_iff {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
 /-- Heisenberg translations fix the pole. -/
 @[simp]
 theorem toProjective_smul_siegelPole (n : SiegelHeisenberg E) :
-    toProjective e n • siegelPole e = siegelPole e := by
-  by_cases hn : n = 1
-  · rw [hn, map_one, one_smul]
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e n)
-  refine Subtype.ext ?_
-  rw [← hg, ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_sphere]
-  exact (ballMap_eq_self_iff e hg hn (sphere_subset_closedBall (siegelPole e).property)).2 rfl
+    toProjective e n • siegelPole e = siegelPole e :=
+  projectiveOfSiegelAction_smul_siegelPole e _ _ n
 
 end TauCeti.SiegelHeisenberg

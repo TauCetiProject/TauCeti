@@ -150,7 +150,7 @@ theorem discreteTopology_of_finite_setOf_dist_smul_lt (x : HyperbolicBall 𝕜 q
   have hcont : Continuous fun γ : Γ ↦ γ • x := by
     have : Continuous fun γ : Γ ↦ HyperbolicBall.homeomorphBall.symm (γ • x.toBall) := by fun_prop
     exact this.congr fun γ ↦ HyperbolicBall.homeomorphBall.injective (by simp [Subgroup.smul_def])
-  exact TauCeti.discreteTopology_of_finite_setOf_dist_smul_lt hcont hr
+  exact TauCeti.discreteTopology_of_finite_setOf_dist_smul_lt hcont.continuousAt hr
     ((h.preimage Subtype.val_injective.injOn).subset fun γ hγ ↦ ⟨γ.property, hγ⟩)
 
 /-- **A torsion-free discrete subgroup of `PU(1, q)` acts freely on the open unit ball.** -/

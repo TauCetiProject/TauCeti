@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.BallDist
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Horoballs of the unit ball
@@ -127,10 +128,8 @@ theorem horosphericalHeight_tanh_smul_self {b : V} (hb : ‖b‖ = 1) (s : ℝ) 
     field_simp
     rw [Real.sq_sqrt zero_le_two]
     ring
-  have hc := Real.cosh_pos (s / √2)
-  rw [horosphericalHeight_smul_self hb (Real.tanh_lt_one _), hs, Real.exp_sub,
-    ← Real.cosh_add_sinh, ← Real.cosh_sub_sinh, Real.tanh_eq_sinh_div_cosh, one_add_div hc.ne',
-    one_sub_div hc.ne', div_div_div_cancel_right₀ hc.ne']
+  rw [horosphericalHeight_smul_self hb (Real.tanh_lt_one _), Real.one_add_tanh, Real.one_sub_tanh,
+    div_div_div_cancel_right₀ (Real.cosh_pos _).ne', ← Real.exp_sub, hs]
 
 /-- Every positive number is the height of a point of the open ball. -/
 theorem exists_horosphericalHeight_eq {b : V} (hb : ‖b‖ = 1) {c : ℝ} (hc : 0 < c) :

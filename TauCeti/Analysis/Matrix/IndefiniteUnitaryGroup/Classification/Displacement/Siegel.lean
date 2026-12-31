@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
-public import TauCeti.Analysis.Complex.SiegelDomain.Distance
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Siegel
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Siegel.Distance
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
 
 /-!
@@ -191,25 +191,27 @@ theorem tendsto_dist_toProjective_smul (p : SiegelParabolic E) {u : E} {v : ℂ}
 
 /-! ### Points of small displacement -/
 
+/-- The action of an element `n U` of `M ⬝ N`: rotate the horizontal coordinate by `U`, then
+translate by `n`. -/
+private theorem inl_mul_inr_smul (n : SiegelHeisenberg E) (U : E ≃ₗᵢ[ℂ] E) (w : E × ℂ) :
+    (.inl n * .inr (U, 1) : SiegelParabolic E) • w = n • (U w.1, w.2) := by
+  simp [mul_smul]
+
 /-- If the horizontal part `a` of an element `(a, t) U` of `M ⬝ N` is of the form `u₀ - U u₀`, a
 Heisenberg translation conjugates the element to `(0, τ) U`. -/
 private theorem exists_smul_smul_eq (U : E ≃ₗᵢ[ℂ] E) (u₀ : E) (t : ℝ) :
     ∃ τ : ℝ, ∀ w : E × ℂ,
       (.inl (.of (u₀ - U u₀) t) * .inr (U, 1) : SiegelParabolic E) •
         SiegelHeisenberg.of u₀ 0 • w = SiegelHeisenberg.of u₀ 0 • (U w.1, w.2 + τ) := by
-  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, (SiegelHeisenberg.of u₀ 0)⁻¹ * .of (u₀ - U u₀) t * .of (U u₀) 0 =
-      SiegelHeisenberg.of 0 τ := by
-    rw [SiegelHeisenberg.inv_of, SiegelHeisenberg.of_mul_of, SiegelHeisenberg.of_mul_of]
+  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, SiegelHeisenberg.of (u₀ - U u₀) t * .of (U u₀) 0 =
+      .of u₀ 0 * .of 0 τ := by
+    simp_rw [← inv_mul_eq_iff_eq_mul, SiegelHeisenberg.inv_of, SiegelHeisenberg.of_mul_of]
     exact ⟨_, SiegelHeisenberg.of_inj.2 ⟨by abel, rfl⟩⟩
   refine ⟨τ, fun w ↦ ?_⟩
   have h1 : ((U (SiegelHeisenberg.of u₀ 0 • w).1, (SiegelHeisenberg.of u₀ 0 • w).2) : E × ℂ) =
       SiegelHeisenberg.of (U u₀) 0 • (U w.1, w.2) := by
     simp [SiegelHeisenberg.of_smul]
-  have h2 : SiegelHeisenberg.of (0 : E) τ • ((U w.1, w.2) : E × ℂ) = (U w.1, w.2 + τ) :=
-    SiegelHeisenberg.of_zero_smul τ _
-  rw [mul_smul, inl_smul, inr_smul, Positive.val_one, ofReal_one, one_smul, one_pow, one_mul,
-    h1, ← mul_smul, ← h2, ← hτ, ← mul_smul, mul_assoc,
-    mul_inv_cancel_left]
+  rw [inl_mul_inr_smul, h1, smul_smul, hτ, mul_smul, SiegelHeisenberg.of_zero_smul]
 
 /-- An element of `M ⬝ N` without fixed point in the Siegel domain moves the horizontal coordinate
 of every point by at least `δ`, or the kernel of the point and its image has imaginary part at
@@ -222,7 +224,7 @@ private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional 
     refine ⟨p.left.right.toAdd, p.left.left.toAdd, p.right.1, ?_⟩
     rw [SiegelHeisenberg.of_right_left, ← eq_inl_mul_inr_of_scale_eq_one hs]
   let S : E →ₗ[ℂ] E := LinearMap.id - U.toLinearEquiv.toLinearMap
-  have hS (u : E) : S u = u - U u := rfl
+  have hS (u : E) : S u = u - U u := by simp [S]
   by_cases ha : a ∈ LinearMap.range S
   · obtain ⟨u₀, rfl⟩ := ha
     obtain ⟨τ, hτ⟩ := exists_smul_smul_eq U u₀ t
@@ -241,7 +243,8 @@ private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional 
     rw [SiegelHeisenberg.siegelKernel_smul_smul, im_siegelKernel]
     simp only [SiegelHeisenberg.of_smul, add_sub_add_right_eq_sub, not_le, lt_min_iff] at hz
     obtain ⟨hz1, hz2⟩ := hz
-    have h1 : |(⟪w.1, U w.1⟫_ℂ).im| ≤ C * ‖U w.1 - w.1‖ ^ 2 := hCU w.1
+    have h1 : |(⟪w.1, U w.1⟫_ℂ).im| ≤ C * ‖U w.1 - w.1‖ ^ 2 := by
+      simpa only [LinearIsometryEquiv.coe_toLinearIsometry, RCLike.im_eq_complex_im] using hCU w.1
     have h2 : C * ‖U w.1 - w.1‖ ^ 2 ≤ |τ| / 4 := by
       rw [lt_div_iff₀ (by positivity)] at hz2
       nlinarith [norm_nonneg (U w.1 - w.1), mul_nonneg hC (norm_nonneg (U w.1 - w.1))]
@@ -258,8 +261,8 @@ private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional 
     have hcl : IsClosed (LinearMap.range S : Set E) := Submodule.isClosed_of_finiteDimensional _
     refine ⟨infDist a (LinearMap.range S), (hcl.notMem_iff_infDist_pos ⟨0, zero_mem _⟩).1 ha,
       fun z ↦ .inl ((infDist_le_dist_of_mem (LinearMap.mem_range_self S z.1)).trans_eq ?_)⟩
-    rw [mul_smul, inl_smul, inr_smul, SiegelHeisenberg.of_smul, hS, dist_eq_norm]
-    simp only [Positive.val_one, ofReal_one, one_smul]
+    rw [inl_mul_inr_smul, SiegelHeisenberg.of_smul, hS, dist_eq_norm]
+    dsimp only
     congr 1
     abel
 

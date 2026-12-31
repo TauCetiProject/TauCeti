@@ -59,7 +59,9 @@ theorem cosh_dist_div_sq_eq_siegelKernel (x y : HyperbolicBall ℂ q) :
     e.norm_map, e.norm_map, e.inner_map_map, norm_div, norm_mul, RCLike.norm_conj,
     div_mul_div_comm, div_pow, mul_pow, div_div_div_cancel_right₀ (by positivity)]
 
-/-- The hyperbolic sine of the invariant distance in the coordinates of the Siegel domain. -/
+/-- The invariant distance in the coordinates of the Siegel domain, in terms of the hyperbolic sine:
+`sinh (d(x, y) / √2) ^ 2 = ‖K(x, y)‖ ^ 2 / (ρ(x) * ρ(y)) - 1`, where `K` is the kernel
+`TauCeti.siegelKernel` and `ρ` is the height `TauCeti.siegelHeight`. -/
 theorem sinh_dist_div_sq_eq_siegelKernel (x y : HyperbolicBall ℂ q) :
     Real.sinh (dist x y / √2) ^ 2 =
       ‖siegelKernel (siegelCayley (e x.toBall)) (siegelCayley (e y.toBall))‖ ^ 2 /

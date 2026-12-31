@@ -19,6 +19,9 @@ geodesic ray which starts at the centre and tends to `v` in the closed ball is t
 this line. So, up to the action of `PU(1, q)`, every geodesic ray which tends to a boundary point is
 half of such a line.
 
+Over `ℂ` this line corresponds to the radial line `TauCeti.ComplexUnitBall.radialLine` of the ball
+as a complex manifold (`TauCeti.ComplexUnitBall.homeomorphHyperbolicBall_radialLine`).
+
 ## Main definitions
 
 * `TauCeti.HyperbolicBall.radialLine`: the geodesic line `s ↦ tanh (s / √2) • v`.

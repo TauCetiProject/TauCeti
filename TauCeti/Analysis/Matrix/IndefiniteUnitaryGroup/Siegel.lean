@@ -42,6 +42,8 @@ injective when the action is faithful.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.mk_eq_projectiveOfSiegelAction_iff`: the representatives
   of the image of an element, and
   `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_injective`: faithfulness.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_smul_siegelPole`: the image of a
+  group acting by homeomorphisms of the ambient space fixes the pole.
 * `TauCeti.exists_siegelPole_eq`: every boundary point is the pole of a unitary splitting.
 -/
 
@@ -245,6 +247,8 @@ end TauCeti.Matrix.indefiniteUnitaryGroup
 
 namespace TauCeti
 
+open Matrix Matrix.indefiniteUnitaryGroup
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   {q : Type*} [Fintype q] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
 
@@ -258,6 +262,25 @@ theorem coe_siegelPole : (siegelPole e : EuclideanSpace ℂ q) = e.symm (toLp 2 
 @[simp]
 theorem apply_siegelPole : e (siegelPole e : EuclideanSpace ℂ q) = toLp 2 (0, 1) := by
   rw [coe_siegelPole, e.apply_symm_apply]
+
+/-- **A group acting on the Siegel domain fixes the pole**: if it acts by biholomorphisms of the
+domain which are restrictions of homeomorphisms of the ambient space, its image in `PU(1, q)` fixes
+the boundary point sent to infinity. -/
+theorem Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_smul_siegelPole [DecidableEq q]
+    {G : Type*} [Group G] [MulAction G (E × ℂ)] [ContinuousConstSMul G (E × ℂ)]
+    (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E)) (g : G) :
+    projectiveOfSiegelAction e hd hm g • siegelPole e = siegelPole e := by
+  obtain ⟨γ, hγ⟩ := QuotientGroup.mk_surjective (projectiveOfSiegelAction e hd hm g)
+  have h := siegelCayleyOnePoint_ballMap_eq e (Homeomorph.smul g)
+    ((mk_eq_projectiveOfSiegelAction_iff e hd hm γ g).1 hγ)
+    (sphere_subset_closedBall (siegelPole e).property)
+  rw [← hγ, ← MulAction.mem_stabilizer_iff,
+    ProjectiveIndefiniteUnitaryGroup.mk_mem_stabilizer_sphere_iff]
+  rw [apply_siegelPole, siegelCayleyOnePoint_toLp_zero_one, OnePoint.map_infty] at h
+  by_contra hne
+  rw [siegelCayleyOnePoint_of_ne fun h' ↦ hne (e.injective (by rw [h', apply_siegelPole]))] at h
+  exact OnePoint.coe_ne_infty _ h
 
 /-- **Every boundary point is the pole of a unitary splitting** of the coordinates of the ball,
 with horizontal space the orthogonal complement of its span. -/

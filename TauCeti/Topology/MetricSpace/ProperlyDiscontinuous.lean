@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.ConstMulAction.DiscreteTopology
 
 /-!
 # Properly discontinuous actions on metric spaces
@@ -26,8 +26,9 @@ agrees with the orbit space of the single stabilizer, which for a properly disco
 is a finite group.
 
 On a proper metric space, only finitely many elements of a properly discontinuous action move a
-given point a bounded distance. Conversely, a topological group with continuous orbit maps is
-discrete if only finitely many of its elements move some point a distance less than some `r > 0`.
+given point a bounded distance. Conversely, a T₁ (equivalently, Hausdorff) topological group with
+continuous orbit maps is discrete if only finitely many of its elements move some point a distance
+less than some `r > 0`.
 
 ## Main results
 
@@ -83,14 +84,14 @@ theorem _root_.ProperlyDiscontinuousSMul.finite_setOf_dist_smul_le {Γ X : Type*
     (r : ℝ) : {γ : Γ | dist (γ • x) x ≤ r}.Finite :=
   ProperlyDiscontinuousSMul.finite_setOf_smul_mem (isCompact_closedBall x r) x
 
-/-- **A criterion for discreteness**: a topological group is discrete if it acts on a pseudo-metric
-space with a continuous orbit map at a point `x`, and only finitely many of its elements move `x` a
-distance less than some `r > 0`. -/
+/-- **A criterion for discreteness**: a T₁ (equivalently, Hausdorff) topological group is discrete
+if it acts on a pseudo-metric space with an orbit map at a point `x` which is continuous at `1`, and
+only finitely many of its elements move `x` a distance less than some `r > 0`. This is
+`TauCeti.discreteTopology_of_finite_setOf_smul_mem` for a ball. -/
 theorem discreteTopology_of_finite_setOf_dist_smul_lt {Γ X : Type*} [Group Γ] [TopologicalSpace Γ]
-    [ContinuousMul Γ] [T1Space Γ] [PseudoMetricSpace X] [MulAction Γ X] {x : X}
-    (hcont : Continuous fun γ : Γ ↦ γ • x) {r : ℝ} (hr : 0 < r)
+    [SeparatelyContinuousMul Γ] [T1Space Γ] [PseudoMetricSpace X] [MulAction Γ X] {x : X}
+    (hcont : ContinuousAt (fun γ : Γ ↦ γ • x) 1) {r : ℝ} (hr : 0 < r)
     (h : {γ : Γ | dist (γ • x) x < r}.Finite) : DiscreteTopology Γ :=
-  discreteTopology_of_isOpen_singleton_one <| isOpen_singleton_of_finite_mem_nhds 1
-    ((hcont.dist continuous_const).continuousAt.eventually_lt_const (by simpa)) h
+  discreteTopology_of_finite_setOf_smul_mem hcont (ball_mem_nhds x hr) h
 
 end TauCeti

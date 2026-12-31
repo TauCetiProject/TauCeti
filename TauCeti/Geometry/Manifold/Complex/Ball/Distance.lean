@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.GeodesicRay
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 public import TauCeti.Geometry.Manifold.Complex.Ball.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
@@ -423,13 +424,26 @@ theorem isometry_map {p : Type*} [Fintype p] (L : EuclideanSpace ℂ p →ₗᵢ
   Isometry.of_dist_eq fun x y ↦ by
     simp only [dist_def, ballDist_def, coe_map, L.norm_map, L.inner_map_map]
 
+/-- The radial lines of the ball as a complex manifold are those of the ball with its invariant
+metric, `TauCeti.HyperbolicBall.radialLine`. Since
+`TauCeti.ComplexUnitBall.isometryEquivHyperbolicBall` is by definition this homeomorphism, results
+on distances along the lines can be transferred. -/
+@[simp]
+theorem homeomorphHyperbolicBall_radialLine (v : Metric.sphere (0 : EuclideanSpace ℂ q) 1)
+    (s : ℝ) : homeomorphHyperbolicBall (radialLine v s) = HyperbolicBall.radialLine v s :=
+  HyperbolicBall.ext <| Subtype.ext <| by
+    rw [coe_toBall_homeomorphHyperbolicBall, coe_radialLine, HyperbolicBall.coe_toBall_radialLine]
+    exact (Complex.coe_smul _ _).symm
+
 /-- **The radial lines are geodesic lines**: isometric embeddings of `ℝ`. -/
 theorem isometry_radialLine (v : Metric.sphere (0 : EuclideanSpace ℂ q) 1) :
-    Isometry (radialLine v) :=
-  Isometry.of_dist_eq fun s t ↦ by
-    rw [dist_def, coe_radialLine, coe_radialLine, Real.dist_eq, ← Complex.coe_smul,
-      ← Complex.coe_smul]
-    exact ballDist_tanh_smul (𝕜 := ℂ) (norm_eq_of_mem_sphere v) s t
+    Isometry (radialLine v) := by
+  have h : radialLine v = isometryEquivHyperbolicBall.symm ∘ HyperbolicBall.radialLine v :=
+    funext fun s ↦ by
+      rw [Function.comp_apply, isometryEquivHyperbolicBall_symm_apply,
+        ← homeomorphHyperbolicBall_radialLine, Homeomorph.symm_apply_apply]
+  rw [h]
+  exact isometryEquivHyperbolicBall.symm.isometry.comp (HyperbolicBall.isometry_radialLine v)
 
 end EuclideanSpace
 
