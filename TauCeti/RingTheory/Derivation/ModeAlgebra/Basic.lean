@@ -526,6 +526,28 @@ theorem mapEquiv_symm_mode (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) (
     (mapEquiv e he).symm ((modes E).mode m w) = (modes D).mode m (e.symm w) :=
   map_mode (e.symm : W →ₐ[k] V) _ m w
 
+/-- The homomorphism underlying `mapEquiv e` is the one induced by `e`. -/
+theorem coe_mapEquiv (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) :
+    (mapEquiv e he : D.ModeAlgebra →A[k] E.ModeAlgebra) =
+      map (e : V →ₐ[k] W) fun v ↦ by simp [he] := by
+  ext; simp
+
+@[simp]
+theorem mapEquiv_refl : mapEquiv (D := D) (E := D) .refl (fun _ ↦ by simp) = .refl k _ :=
+  ContinuousAlgEquiv.coe_injective <| by ext; simp
+
+/-- The inverse of `mapEquiv e` is induced by the inverse of `e`. -/
+theorem mapEquiv_symm (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) :
+    (mapEquiv e he).symm =
+      mapEquiv e.symm fun w ↦ by rw [e.symm_apply_eq, he, e.apply_symm_apply] :=
+  ContinuousAlgEquiv.coe_injective <| by ext; simp
+
+/-- The induced isomorphisms are compatible with composition. -/
+theorem mapEquiv_trans {U : Type*} [CommRing U] [Algebra k U] {F : Derivation k U U}
+    (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) (f : W ≃ₐ[k] U) (hf : ∀ w, f (E w) = F (f w)) :
+    mapEquiv (e.trans f) (fun v ↦ by simp [he, hf]) = (mapEquiv e he).trans (mapEquiv f hf) :=
+  ContinuousAlgEquiv.coe_injective <| by ext; simp
+
 /-! ### Derivations -/
 
 /-- Two continuous derivations of the completed mode algebra with values in a Hausdorff module are

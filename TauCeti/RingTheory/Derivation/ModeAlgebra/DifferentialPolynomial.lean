@@ -154,6 +154,14 @@ theorem modeAlgebraEquiv_mode (m : ℤ) (P : DifferentialPolynomial k ι) :
     modeAlgebraEquiv k ι ((ModeAlgebra.modes (deriv k ι)).mode m P) = mode m P :=
   ModeAlgebra.lift_mode _ m P
 
+variable (k ι) in
+/-- The homomorphism underlying the comparison is the one attached to the mode family of the
+functions `P[m]`. -/
+theorem coe_modeAlgebraEquiv :
+    (modeAlgebraEquiv k ι : (deriv k ι).ModeAlgebra →A[k] LaurentCoordinateAlgebra ι k) =
+      ModeAlgebra.lift (modeFamily k ι) := by
+  ext; simp
+
 @[simp]
 theorem modeAlgebraEquiv_symm_mode (m : ℤ) (P : DifferentialPolynomial k ι) :
     (modeAlgebraEquiv k ι).symm (mode m P) = (ModeAlgebra.modes (deriv k ι)).mode m P := by
