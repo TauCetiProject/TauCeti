@@ -28,7 +28,7 @@ uniformity the image of `R` is open, bounded and integrally closed.
 * `TauCeti.Huber.exists_pair_away_of_isReduced_quotient` uses regularity of `x`
   and reducedness of `R/(x)` to obtain integral closedness.
 * `TauCeti.Huber.exists_pair_powerSeries` applies this to a reduced noetherian coefficient ring.
-* `TauCeti.Huber.exists_pair_intPowerSeries` applies this to the coefficient pair
+  For the coefficient pair in A1.2, use `TauCeti.Huber.exists_pair_powerSeries ℤ` for
   `(ℤ⟦X⟧[1/X], ℤ⟦X⟧)`.
 
 ## References
@@ -96,7 +96,7 @@ theorem exists_pair_away_of_isReduced_quotient {R : Type*} [CommRing R] [IsNoeth
 
 /-- For a reduced noetherian commutative ring `S`, the localization of `S⟦X⟧` at `X`
 is a complete Hausdorff strongly noetherian Tate ring in the away uniformity.
-The image of `S⟦X⟧` is a plus ring. -/
+The image of `S⟦X⟧` is a plus ring. For the coefficient pair in A1.2, take `S = ℤ`. -/
 theorem exists_pair_powerSeries (S : Type*) [CommRing S] [IsNoetherianRing S] [IsReduced S] :
     let A := Localization.Away (PowerSeries.X : PowerSeries S)
     letI := awayUniformSpace (PowerSeries.X : PowerSeries S) A
@@ -108,15 +108,5 @@ theorem exists_pair_powerSeries (S : Type*) [CommRing S] [IsNoetherianRing S] [I
     (PowerSeries.quotientSpanXAlgEquiv S S).injective
   exact exists_pair_away_of_isReduced_quotient (PowerSeries.X : PowerSeries S)
     (Localization.Away PowerSeries.X) (PowerSeries.X_mem_nonZeroDivisors S)
-
-/-- The integer Laurent series coefficient pair in the away uniformity at `X`. -/
-theorem exists_pair_intPowerSeries :
-    let A := Localization.Away (PowerSeries.X : PowerSeries ℤ)
-    letI := awayUniformSpace (PowerSeries.X : PowerSeries ℤ) A
-    letI := isTopologicalRing_awayTopology (π := (PowerSeries.X : PowerSeries ℤ)) (A := A)
-    letI := nonarchimedeanRing_awayTopology (π := (PowerSeries.X : PowerSeries ℤ)) (A := A)
-    ∃ _ : IsTateRing A, ∃ P : Pair A, P.plus = (algebraMap (PowerSeries ℤ) A).range ∧
-      CompleteSpace A ∧ T2Space A ∧ IsStronglyNoetherian A := by
-  exact exists_pair_powerSeries ℤ
 
 end TauCeti.Huber
