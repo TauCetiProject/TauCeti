@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Algebra.Hom
-public import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import TauCeti.Algebra.QuasiBialgebra.Basic
 
 /-!
 # Descent of bialgebras and their homomorphisms
@@ -29,7 +28,7 @@ public section
 
 namespace AlgHom
 
-open Bialgebra Coalgebra
+open Bialgebra Coalgebra TauCeti
 open scoped TensorProduct
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
@@ -40,28 +39,17 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring
 
 /-- A surjective algebra map transports the bialgebra axioms to compatible operations.
 
-The descent of the coalgebra axioms adapts Robert Hawkins' proof for ideal quotients in
-[Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean)
-to general surjective algebra maps. -/
+The ideal quotient instance in Robert Hawkins'
+[Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean#L57-L65)
+is the model for the statement. Here the laws descend with trivial associator. -/
 noncomputable abbrev bialgebraOfSurjective : Bialgebra R B := by
-  have hδlin : δ.toLinearMap ∘ₗ q.toLinearMap =
-      TensorProduct.map q.toLinearMap q.toLinearMap ∘ₗ comul := by
-    rw [← AlgHom.comp_toLinearMap, hδ]
-    simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      TensorProduct.AlgebraTensorModule.map_eq, toLinearMap_comulAlgHom]
-  have hεlin : ε.toLinearMap ∘ₗ q.toLinearMap = counit := by
-    rw [← AlgHom.comp_toLinearMap, hε, toLinearMap_counitAlgHom]
-  refine .ofAlgHom δ ε ?_ ?_ ?_ <;>
-    refine (AlgHom.cancel_right hq).mp (AlgHom.toLinearMap_injective ?_) <;>
-    simp only [coassoc_simps, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      hδlin, hεlin]
-  · simp [coassoc_simps]
-  · rw [CoassocSimps.map_counit_comp_comul_left]
-    ext x
-    simp
-  · rw [CoassocSimps.map_counit_comp_comul_right]
-    ext x
-    simp
+  let t : QuasiData R B := ⟨δ, ε, 1⟩
+  have h : (QuasiData.ofBialgebra R A).IsHom t q := by
+    refine ⟨?_, ?_, ?_⟩
+    · simpa only [QuasiData.ofBialgebra_comul] using hδ.symm
+    · simpa only [QuasiData.ofBialgebra_counit] using hε
+    · simp [t]
+  exact (h.isQuasiBialgebra hq (QuasiData.isQuasiBialgebra_ofBialgebra R A)).toBialgebra rfl
 
 /-- The descended coproduct is the given algebra map. -/
 @[simp] theorem bialgebraOfSurjective_comulAlgHom :
