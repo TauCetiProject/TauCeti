@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 import TauCeti.Analysis.PDE.DiracType.UniqueContinuation
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 import TauCeti.Geometry.Manifold.DifferentialOperator.ConnectionExpansion
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -89,8 +90,8 @@ private theorem fderiv_toLp_comp_extChartAt_symm {α : Type*} [Finite α] (u : �
         mvfderiv I (u a) ((extChartAt I q).symm x) (e ((extChartAt I q).symm x)) := by
   have := Fintype.ofFinite α
   have hd (a : α) : DifferentiableAt ℝ (u a ∘ (extChartAt I q).symm) x :=
-    (((u a).contMDiff.contDiffOn_comp_extChartAt_symm q).contDiffAt hx).differentiableAt
-      (by simp)
+    (((u a).contDiffOn_comp_extend_symm (IsManifold.chart_mem_maximalAtlas q)).contDiffAt
+      hx).differentiableAt (by simp)
   have hf : DifferentiableAt ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x :=
     differentiableAt_euclidean.2 hd
   ext a
@@ -294,7 +295,8 @@ private theorem contDiffOn_symbolMatrix_comp_extChartAt_symm
   refine contDiffOn_clm_apply.2 fun v ↦ contDiffOn_euclidean.2 fun b ↦ ?_
   simp only [symbolMatrix_apply]
   exact ContDiffOn.sum fun a _ ↦
-    ((contMDiff_symbolCoeff e (s a) (t b)).contDiffOn_comp_extChartAt_symm q).mul contDiffOn_const
+    (ContMDiffMap.contDiffOn_comp_extend_symm ⟨_, contMDiff_symbolCoeff e (s a) (t b)⟩
+      (IsManifold.chart_mem_maximalAtlas q)).mul contDiffOn_const
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' W]
@@ -333,8 +335,8 @@ private theorem IsDiracType.apply_eq_zero_of_mapsTo [Finite ι] [Finite α] [Fin
       (n := ∞) (by simp)).mono fun w hw ↦ ⟨interior_maximal hUt hU hw, mem_univ _⟩).of_le
         (by simp))
     (u := fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x))
-    (contDiffOn_euclidean.2 fun a ↦ (((u a).contMDiff.contDiffOn_comp_extChartAt_symm q).mono
-      hUt).of_le (by simp))
+    (contDiffOn_euclidean.2 fun a ↦ (((u a).contDiffOn_comp_extend_symm
+      (IsManifold.chart_mem_maximalAtlas q)).mono hUt).of_le (by simp))
     (fun y hy ↦ ⟨L + Fintype.card α * C, ?_⟩) hz ?_ hx
   · rw [hexp _ (hUA hx)]
     exact Finset.sum_eq_zero fun a _ ↦ by
@@ -377,8 +379,8 @@ private theorem IsDiracType.eventually_eq_zero_of_mem_closure (hD : IsDiracType 
   have hC : ∀ᶠ y in 𝓝 q, ∀ a, ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) y‖ ≤
       ∑ a, ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) q‖ + 1 := by
     refine eventually_all.2 fun a ↦ ?_
-    have hc : Continuous fun y ↦ ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) y‖ := by
-      simpa only [norm_eq_sqrt_real_inner] using (ContMDiffSection.continuous_inner _ _).sqrt
+    have hc : Continuous fun y ↦ ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) y‖ :=
+      ((D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a)).contMDiff.continuous.norm_bundle
     refine (hc.continuousAt.eventually_lt continuousAt_const ?_).mono fun y hy ↦ hy.le
     exact lt_add_of_le_of_pos (Finset.single_le_sum (f := fun a ↦
       ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) q‖) (fun _ _ ↦ norm_nonneg _)
@@ -452,11 +454,9 @@ theorem IsDiracType.eq_zero_of_ae_apply_add_eq_zero [PreconnectedSpace M] [Measu
   obtain ⟨L, t, ht, hL⟩ := hB x
   refine ⟨L, ?_⟩
   -- The bound `‖D σ‖ ≤ L ‖σ‖` holds almost everywhere near `x`, and both sides are continuous.
-  have hDσ : Continuous fun y ↦ ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ y‖ := by
-    simpa only [norm_eq_sqrt_real_inner] using (ContMDiffSection.continuous_inner _ _).sqrt
-  have hσc : Continuous fun y ↦ L * ‖σ y‖ := by
-    simpa only [norm_eq_sqrt_real_inner] using
-      (ContMDiffSection.continuous_inner σ σ).sqrt.const_mul L
+  have hDσ : Continuous fun y ↦ ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ y‖ :=
+    ((D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ).contMDiff.continuous.norm_bundle
+  have hσc : Continuous fun y ↦ L * ‖σ y‖ := σ.contMDiff.continuous.norm_bundle.const_mul L
   have hae : (fun y ↦ min (L * ‖σ y‖) ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ y‖)
       =ᵐ[μ.restrict (interior t)]
         fun y ↦ ‖(D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ y‖ := by
