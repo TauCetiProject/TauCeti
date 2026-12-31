@@ -111,9 +111,9 @@ smooth family of linear maps `ϕ x : V (f x) → U x`, for a bundle `V` over `Y`
 the pushforward along `f` of the transpose `T ∘ ϕ`, a functional on the tests of `f*V`.
 
 For `U = B₁*` and `V = B₂*` the duals of vector bundles over `X` and `Y`, `T` is a distribution
-density with values in `B₁` and `f_*^ϕ T` is one with values in `B₂`. The family `ϕ` then comes from
-a bundle morphism `B₁ → f*B₂` (`Bundle.Pullback.precompAlong`), which is applied to `T`
-before pushing forward. -/
+density with values in `B₁` and `f_*^ϕ T` is one with values in `B₂`. A bundle morphism
+`A : B₁ → f*B₂` gives such a family, its fibrewise transposes `τ ↦ τ ∘ A x`
+(`Bundle.Pullback.precompAlong f A`), and then `A` is applied to `T` before pushing forward. -/
 def mapPushforward (hT : IsProperOnSupport ⇑T f) : BundleTest J F V →L_c[ℝ] W :=
   pushforward ((mapCLM ϕ hϕ).precompCompactConvergenceCLM W T)
     (hT.mono (dsupport_precompCompactConvergenceCLM_mapCLM_subset ϕ hϕ T))

@@ -19,14 +19,17 @@ nontrivially normed field `𝕜`. Bundle maps
 bundles `V ⊠ W` and `V' ⊠ W'` over `M × N` (`TauCeti.ExternalTensor`), which over `(x, y)` is the
 tensor product `TauCeti.ExternalTensor.mapL (A x) (B y)`, sending `v ⊗ w` to `A x v ⊗ B y w`. It is
 the tensor product `TauCeti.bundleTensorMap` of the pullbacks of `A` and `B` to `M × N`, so it is
-`C^n` when `A` and `B` are, for the Euclidean product model `I.prodWithLp J` of `M × N`
-(`TauCeti.ExternalTensor.contMDiff_mapL`). For the product model `I.prod J` this is stated for
-families of linear maps inducing `C^n` maps of total spaces
+`C^n` when `A` and `B` are, for every model of `M × N` for which the two projections are `C^n`
+(`TauCeti.ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd`), in particular for the Euclidean
+product model `I.prodWithLp J` (`TauCeti.ExternalTensor.contMDiff_mapL`). For the product model
+`I.prod J` this is also stated for families of linear maps inducing `C^n` maps of total spaces
 (`TauCeti.ExternalTensor.contMDiff_totalSpace_map`).
 
 ## Main declarations
 
-* `TauCeti.ExternalTensor.contMDiff_mapL`: `A ⊠ B` is `C^n` when `A` and `B` are.
+* `TauCeti.ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd`: `A ⊠ B` is `C^n` when `A` and
+  `B` are, for any model of `M × N` with `C^n` projections.
+* `TauCeti.ExternalTensor.contMDiff_mapL`: the same for the Euclidean product model.
 * `TauCeti.ExternalTensor.contMDiff_totalSpace_map`: the same for maps of total spaces and the
   product model `I.prod J`.
 -/
@@ -65,7 +68,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The external tensor product `A ⊠ B` of `C^n` bundle maps is a `C^n` bundle map from `V ⊠ W` to
 `V' ⊠ W'`, for every model of `M × N` for which the two projections are `C^n`. -/
-private theorem contMDiff_mapL_of_contMDiff_fst_snd {EP : Type*} [NormedAddCommGroup EP]
+theorem ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd {EP : Type*} [NormedAddCommGroup EP]
     [NormedSpace 𝕜 EP] {IP : ModelWithCorners 𝕜 EP (ModelProd H H')}
     (hfst : ContMDiff IP I n (Prod.fst : M × N → M))
     (hsnd : ContMDiff IP J n (Prod.snd : M × N → N))
@@ -113,7 +116,7 @@ theorem ExternalTensor.contMDiff_mapL {A : ∀ x, V x →L[𝕜] V' x} {B : ∀ 
         (E := fun p ↦ ExternalTensor 𝕜 V W p →L[𝕜] ExternalTensor 𝕜 V' W' p) p
         (ExternalTensor.mapL (A p.1) (B p.2))) :=
   -- The projections are `C^n` for the Euclidean product model.
-  contMDiff_mapL_of_contMDiff_fst_snd
+  ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd
     ((WithLp.prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
       contMDiff_fst)
     ((WithLp.prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
@@ -140,6 +143,6 @@ theorem ExternalTensor.contMDiff_totalSpace_map {φ : ∀ x, V x →ₗ[𝕜] V'
     (by simpa only [fiberCLM_apply] using hψ)
   simpa only [ExternalTensor.mapL_apply, toLinearMap_fiberCLM] using
     (contMDiff_hom_bundle_iff _).1
-      (contMDiff_mapL_of_contMDiff_fst_snd contMDiff_fst contMDiff_snd hA hB)
+      (ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd contMDiff_fst contMDiff_snd hA hB)
 
 end TauCeti

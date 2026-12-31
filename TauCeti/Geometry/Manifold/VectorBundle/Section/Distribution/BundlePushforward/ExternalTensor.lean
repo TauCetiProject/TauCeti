@@ -41,9 +41,9 @@ and `g` on that of `T`, then `f × g` is proper on the support of `S ⊠ T`
 of `TauCeti.BundleTest.pushforward_tensorProduct`, whose tests are scalar.
 
 The same holds for the pushforward through bundle morphisms
-(`TauCeti.BundleTest.Pullback.mapPushforward`). For functionals `S` and `T` on the tests of any
-bundles `V₀` over `M` and `W₀` over `N`, and smooth families of linear maps `ϕ x : V (f x) → V₀ x`
-and `ψ y : W (g y) → W₀ y`,
+(`TauCeti.BundleTest.Pullback.mapPushforward`). For functionals `S` and `T` on the tests of
+smooth vector bundles of finite rank `V₀` over `M` and `W₀` over `N`, and smooth families of linear
+maps `ϕ x : V (f x) → V₀ x` and `ψ y : W (g y) → W₀ y`,
 
 `(f × g)_*^(ϕ ⊗ ψ) (S ⊠ T) = f_*^ϕ S ⊠ g_*^ψ T`
 
