@@ -15,8 +15,6 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.MeanValue.PowerMajorant
 import TauCeti.Analysis.Complex.UniformLimit
-import TauCeti.Analysis.ODE.Gronwall.Segment
-import TauCeti.Topology.Connected.Basic
 
 /-!
 # Holomorphic solutions of differential equations in a complex time variable
@@ -28,14 +26,11 @@ radius `r ≤ a` with `r M ≤ b`, taking values in `ball y₀ b`
 (`DifferentiableOn.exists_eq_forall_mem_ball_hasDerivAt`). No Lipschitz bound is assumed: Cauchy's
 estimate gives one on every smaller ball of states.
 
-Solutions are unique: two solutions of `y' = f (t, y)` on a disc `ball t₀ r` which agree at `t₀`
-and whose values at each time `t` of the disc lie in a set `s t` on which `f (t, ·)` is
-`L`-Lipschitz agree on the whole disc (`TauCeti.eqOn_ball_of_hasDerivAt_of_lipschitzOnWith`). The
-same holds on a preconnected open set `U` of times: two solutions on `U` which agree at one point of
-`U`, and satisfy the Lipschitz and range hypotheses at every time of `U`, agree on `U`
-(`IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith`). There the Lipschitz constant
-only has to be locally uniform in time. Uniqueness uses neither the holomorphy of `f` nor the
-completeness of `F`.
+Solutions are unique: two solutions on a preconnected open set of times which agree at one time of
+it, and whose values at each time `t` lie in a set on which `f (t, ·)` is Lipschitz with a constant
+locally uniform in `t`, agree on the whole set. This is not specific to complex time or to
+holomorphic `f`; it is `IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith` in
+`TauCeti.Analysis.ODE.Gronwall.Uniqueness`.
 
 The local solutions of these equations are the holomorphic horizontal sections of a holomorphic
 connection over a one-dimensional base, written in a product chart: the horizontal section through
@@ -76,8 +71,7 @@ converge uniformly as well, so the limit has derivative `f (t, y t)`
 `ball t₀ r'` with `r' < r`: there the iterates stay in a ball `ball y₀ b'` with `b' < b`, on which
 Cauchy's estimate bounds the Lipschitz constant
 (`TauCeti.norm_image_sub_le_of_forall_mem_ball_norm_le`). The iterates do not depend on the disc, so
-neither do their limits. Uniqueness on a disc is Grönwall's inequality along the segments from `t₀`
-(`TauCeti.norm_le_norm_mul_exp_of_norm_deriv_le`).
+neither do their limits.
 
 ## References
 
@@ -93,51 +87,6 @@ open scoped NNReal
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-section Uniqueness
-
-variable {f : ℂ × F → F} {s : ℂ → Set F} {L : ℝ≥0} {t₀ : ℂ} {r : ℝ} {y z : ℂ → F}
-
-/-- **Uniqueness of solutions on a disc.** Let `f (t, ·)` be `L`-Lipschitz on a set `s t` for every
-time `t` of the disc `ball t₀ r`. Two solutions `y` and `z` of `y' = f (t, y)` on the disc, with
-values in `s t` at each time `t`, which agree at `t₀` agree on the whole disc. -/
-theorem eqOn_ball_of_hasDerivAt_of_lipschitzOnWith
-    (hL : ∀ t ∈ ball t₀ r, LipschitzOnWith L (fun x ↦ f (t, x)) (s t))
-    (hy : ∀ t ∈ ball t₀ r, HasDerivAt y (f (t, y t)) t ∧ y t ∈ s t)
-    (hz : ∀ t ∈ ball t₀ r, HasDerivAt z (f (t, z t)) t ∧ z t ∈ s t) (h₀ : y t₀ = z t₀) :
-    EqOn y z (ball t₀ r) := by
-  intro t ht
-  have hseg := (convex_ball t₀ r).segment_subset (mem_ball_self (pos_of_mem_ball ht)) ht
-  have hd := fun x hx ↦ (hy x (hseg hx)).1.sub (hz x (hseg hx)).1
-  have key := norm_le_norm_mul_exp_of_norm_deriv_le (f := y - z) (K := L)
-    (fun x hx ↦ (hd x hx).differentiableAt) fun x hx ↦ by
-      rw [(hd x hx).deriv]
-      exact (hL x (hseg hx)).norm_sub_le (hy x (hseg hx)).2 (hz x (hseg hx)).2
-  simpa [h₀, sub_eq_zero] using key
-
-/-- **Uniqueness of solutions on a preconnected open set.** Let `f (t, ·)` be Lipschitz on a set
-`s t` for the times `t` of a preconnected open set `U ⊆ ℂ`, with a constant that is locally uniform
-in `t`. Two solutions `y` and `z` of `y' = f (t, y)` on `U`, with values in `s t` at each time `t`,
-which agree at one time `t₁ ∈ U` agree on `U`. -/
-theorem _root_.IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith {U : Set ℂ}
-    (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hL : ∀ t ∈ U, ∃ L : ℝ≥0, ∀ᶠ t' in 𝓝 t, LipschitzOnWith L (fun x ↦ f (t', x)) (s t'))
-    (hy : ∀ t ∈ U, HasDerivAt y (f (t, y t)) t ∧ y t ∈ s t)
-    (hz : ∀ t ∈ U, HasDerivAt z (f (t, z t)) t ∧ z t ∈ s t) {t₁ : ℂ} (ht₁ : t₁ ∈ U)
-    (h₁ : y t₁ = z t₁) : EqOn y z U := by
-  have h := hUc.eqOn_const_of_eventually_eq (f := y - z) ht₁
-    (fun t ht ↦ ((hy t ht).1.sub (hz t ht).1).continuousAt) fun t ht hyz ↦ ?_
-  · exact fun t ht ↦ sub_eq_zero.1 (by simpa [h₁] using h ht)
-  -- Solutions agreeing at a time of `U` agree near it, on a disc inside `U` with one constant `L`.
-  · obtain ⟨L, hLt⟩ := hL t ht
-    obtain ⟨ε, hε, hεU⟩ := Metric.eventually_nhds_iff_ball.1 (hLt.and (hU.eventually_mem ht))
-    filter_upwards [ball_mem_nhds t hε] with x hx
-    have := eqOn_ball_of_hasDerivAt_of_lipschitzOnWith (fun x hx ↦ (hεU x hx).1)
-      (fun x hx ↦ hy x (hεU x hx).2) (fun x hx ↦ hz x (hεU x hx).2)
-      (sub_eq_zero.1 (by simpa [h₁] using hyz)) hx
-    simp [h₁, this]
-
-end Uniqueness
 
 section Existence
 
