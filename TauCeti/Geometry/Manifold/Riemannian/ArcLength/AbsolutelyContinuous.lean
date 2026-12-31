@@ -231,8 +231,9 @@ theorem isOrientedChangeOfParameter_integral_norm_curveVelocity_Icc (hab : a ≤
 /-- Let `γ` be locally absolutely continuous on an interval with nonzero velocity at almost every
 parameter. If `γ = δ ∘ σ` on this interval, with `σ` the arc length of `γ`, then `δ` has unit speed
 at almost every parameter. -/
-theorem ae_norm_curveVelocity_eq_one (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
-    (hs : s.OrdConnected) (h0 : ∀ᵐ t, t ∈ s → curveVelocity I γ t ≠ 0) (ht₀ : t₀ ∈ s)
+theorem ae_norm_curveVelocity_eq_one_of_eqOn_comp_integral
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected)
+    (h0 : ∀ᵐ t, t ∈ s → curveVelocity I γ t ≠ 0) (ht₀ : t₀ ∈ s)
     (hδ : EqOn γ (δ ∘ fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s) :
     ∀ᵐ y, y ∈ (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) '' s → ‖curveVelocity I δ y‖ = 1 := by
   have hσ := h.isOrientedChangeOfParameter_integral_norm_curveVelocity hs h0 ht₀
@@ -265,7 +266,7 @@ theorem exists_unit_speed_reparametrization (h : IsLocallyAbsolutelyContinuousCu
   obtain ⟨ψ, -, hl, -⟩ := hσ.exists_inverse
   have hδ : EqOn γ ((γ ∘ ψ) ∘ fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s :=
     fun x hx ↦ congrArg γ (hl hx).symm
-  have hunit := h.ae_norm_curveVelocity_eq_one hs h0 ht₀ hδ
+  have hunit := h.ae_norm_curveVelocity_eq_one_of_eqOn_comp_integral hs h0 ht₀ hδ
   refine ⟨γ ∘ ψ, hδ, ?_, hunit⟩
   have hac := (IsOrientedReparametrization.isLocallyAbsolutelyContinuousCurveOn_iff (I := I)
     (isOrientedReparametrization_iff.2 ⟨_, hσ, hδ⟩)).1 h
