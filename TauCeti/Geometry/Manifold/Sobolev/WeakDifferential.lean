@@ -31,12 +31,14 @@ The definition uses neither a metric nor a measure on `M`, and `u` need not be c
 * On a `C¹` manifold modelled on a finite-dimensional space, changing `u` or `Du` on a null set
   of `M` (`TauCeti.Manifold.ae`) gives a weak differential (`TauCeti.HasWeakMFDerivFun.congr_ae`,
   `TauCeti.HasWeakMFDerivFun.congr_ae_deriv`), and a `C¹` function has the weak differential
-  `mfderiv u` (`ContMDiff.hasWeakMFDerivFun_mfderiv`).
+  `mfderiv u` (`ContMDiff.hasWeakMFDerivFun_mfderiv`), which is also `mvfderiv u`
+  (`ContMDiff.hasWeakMFDerivFun_mvfderiv`).
 * On such a manifold, possibly with boundary, the weak differentials of two functions agree almost
   everywhere on the set where the functions agree, which need not be open
   (`TauCeti.HasWeakMFDerivFun.ae_eq_on_eq`): in each chart the chart expressions agree almost
   everywhere on this set in the interior of the chart target, `dφ⁻¹_y` is invertible there, and the
-  rest of the chart target lies in the frontier of the convex set `range I`, which is null. In
+  rest of the chart target lies in the frontier of the convex set `range I`, which is null
+  (`TauCeti.ae_eq_on_of_chartWeakMFDeriv_ae_eq_on`, for any two fields of linear maps). In
   particular, two weak differentials of a function agree almost everywhere
   (`TauCeti.HasWeakMFDerivFun.ae_eq`).
 
@@ -225,15 +227,19 @@ theorem HasWeakMFDerivFun.congr_ae_deriv (hu : HasWeakMFDerivFun I u Du)
   exact congrArg (·.comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y))
     (hy (interior_subset hyΩ))
 
-/-- **Locality on equality sets.** On a `C¹` manifold, possibly with boundary, the weak
-differentials of two functions agree almost everywhere on the set where the functions agree. -/
-theorem HasWeakMFDerivFun.ae_eq_on_eq (hu : HasWeakMFDerivFun I u Du)
-    (hv : HasWeakMFDerivFun I v Dv) : ∀ᶠ x in Manifold.ae I M, u x = v x → Du x = Dv x := by
+/-- Two fields of linear maps `T_xM → F` agree almost everywhere on the set where `P` holds if, in
+every preferred chart, their chart expressions agree almost everywhere on this set in the interior
+of the chart target. The manifold may have a boundary. -/
+theorem ae_eq_on_of_chartWeakMFDeriv_ae_eq_on {P : M → Prop}
+    (h : ∀ x : M, ∀ᵐ y ∂volume.restrict (interior (extChartAt I x).target),
+      P ((extChartAt I x).symm y) →
+        chartWeakMFDeriv I (chartAt H x) Du y = chartWeakMFDeriv I (chartAt H x) Dv y) :
+    ∀ᶠ x in Manifold.ae I M, P x → Du x = Dv x := by
   refine Manifold.ae_iff.2 <| isNullSet_iff_forall_exists_nhds.2 fun x _ ↦
     ⟨(chartAt H x).source, (chartAt H x).open_source.mem_nhds (mem_chart_source H x), ?_⟩
   refine isNullSet_of_measure_extend_image_eq_zero inter_subset_right
     (IsManifold.chart_mem_maximalAtlas x) volume ?_
-  have hae := (ae_restrict_iff' isOpen_interior.measurableSet).1 ((hu x).ae_eq_on_eq (hv x))
+  have hae := (ae_restrict_iff' isOpen_interior.measurableSet).1 (h x)
   -- The chart target differs from its interior by a null set.
   have hbd := (chartAt H x).measure_diff_interior_extend_eq_zero (I := I) isOpen_univ volume
   simp only [preimage_univ, inter_univ] at hbd
@@ -241,7 +247,7 @@ theorem HasWeakMFDerivFun.ae_eq_on_eq (hu : HasWeakMFDerivFun I u Du)
   rintro _ ⟨z, ⟨hz, hzs⟩, rfl⟩
   have hzs' : z ∈ (extChartAt I x).source := by rwa [extChartAt_source]
   have hzt := (extChartAt I x).map_source hzs'
-  refine or_iff_not_imp_right.2 fun hy' h ↦ hz fun huv ↦ ?_
+  refine or_iff_not_imp_right.2 fun hy' h ↦ hz fun hP ↦ ?_
   have hy : extChartAt I x z ∈ interior (extChartAt I x).target := not_not.1 fun hy ↦ hy' ⟨hzt, hy⟩
   -- The differential of the inverse chart is surjective, so it can be cancelled.
   have hsurj : Function.Surjective
@@ -256,8 +262,14 @@ theorem HasWeakMFDerivFun.ae_eq_on_eq (hu : HasWeakMFDerivFun I u Du)
     ext w
     obtain ⟨w, rfl⟩ := hsurj w
     have hl := (extChartAt I x).left_inv hzs'
-    exact congrArg (· w) (h hy ((congrArg u hl).trans (huv.trans (congrArg v hl).symm)))
+    exact congrArg (· w) (h hy (hl.symm ▸ hP))
   rwa [(extChartAt I x).left_inv hzs'] at key
+
+/-- **Locality on equality sets.** On a `C¹` manifold, possibly with boundary, the weak
+differentials of two functions agree almost everywhere on the set where the functions agree. -/
+theorem HasWeakMFDerivFun.ae_eq_on_eq (hu : HasWeakMFDerivFun I u Du)
+    (hv : HasWeakMFDerivFun I v Dv) : ∀ᶠ x in Manifold.ae I M, u x = v x → Du x = Dv x :=
+  ae_eq_on_of_chartWeakMFDeriv_ae_eq_on fun x ↦ (hu x).ae_eq_on_eq (hv x)
 
 /-- **Uniqueness.** On a `C¹` manifold, possibly with boundary, two weak differentials of a
 function agree almost everywhere. -/
@@ -289,6 +301,13 @@ theorem _root_.ContMDiff.hasWeakMFDerivFun_mfderiv [CompleteSpace F]
   refine hC1.hasWeakFDerivOn_fderiv.congr_ae_deriv ?_
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with y hy
   exact hcomp y hy
+
+/-- A `C¹` function has the weak differential `mvfderiv`, the differential with values in `F`. -/
+theorem _root_.ContMDiff.hasWeakMFDerivFun_mvfderiv [CompleteSpace F]
+    (hu : ContMDiff I 𝓘(ℝ, F) 1 u) : HasWeakMFDerivFun I u (fun x ↦ mvfderiv I u x) :=
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `F` with `F`,
+  -- which is the identity by definition.
+  hu.hasWeakMFDerivFun_mfderiv.congr_deriv fun _ ↦ rfl
 
 end Atlas
 

@@ -13,6 +13,8 @@ import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -41,6 +43,11 @@ compact set is covered by finitely many of the neighbourhoods. This holds for ev
 * `TauCeti.tendstoLpLocMFDeriv_of_forall_exists_eqOn`: it depends on the fields near each point.
 * `TauCeti.TendstoLpLocMFDeriv.add`, `TauCeti.TendstoLpLocMFDeriv.finsetSum`: sums of convergent
   families converge.
+* `TauCeti.TendstoLpLocMFDeriv.neg`, `TauCeti.TendstoLpLocMFDeriv.sub`,
+  `TauCeti.TendstoLpLocMFDeriv.const_smul`, `TauCeti.TendstoLpLocMFDeriv.clm_comp`: convergence is
+  preserved by negation, differences, scalar multiples and postcomposition with a continuous linear
+  map.
+* `TauCeti.TendstoLpLocMFDeriv.ae_eq`: for `p ≠ 0` the limit is unique up to null sets of `M`.
 * `TauCeti.TendstoLpLocMFDeriv.mono_exponent`: the exponent may be decreased.
 * `TauCeti.TendstoLpLocMFDeriv.congr_ae`: the fields may be changed on null sets.
 * `TauCeti.tendstoLpLocMFDeriv_modelWithCornersSelf_iff`: the meaning on a normed space.
@@ -61,11 +68,11 @@ open scoped ENNReal Manifold Topology
 
 namespace TauCeti
 
-variable {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
+variable {E H M F G ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {l : Filter ι}
-  {D D' : ι → (x : M) → TangentSpace I x →L[ℝ] F} {D₀ D₀' : (x : M) → TangentSpace I x →L[ℝ] F}
-  {e e' : OpenPartialHomeomorph M H}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {p : ℝ≥0∞}
+  {l : Filter ι} {D D' : ι → (x : M) → TangentSpace I x →L[ℝ] F}
+  {D₀ D₀' : (x : M) → TangentSpace I x →L[ℝ] F} {e e' : OpenPartialHomeomorph M H}
 
 variable (I) in
 /-- The fields `D i` of linear maps `T_xM → F` converge to `D₀` in `Lᵖ_loc` along the filter `l`: in
@@ -111,6 +118,42 @@ theorem TendstoLpLocMFDeriv.add (h : TendstoLpLocMFDeriv I p D l D₀)
     exact add_sub_add_comm ..
   simp only [hsum]
   exact tendsto_eLpNorm_add_of_tendsto (h e he K hK hKe) (h' e he K hK hKe)
+
+/-- Postcomposition with a continuous linear map `L : F → G` preserves convergence in `Lᵖ_loc`. -/
+theorem TendstoLpLocMFDeriv.clm_comp (h : TendstoLpLocMFDeriv I p D l D₀) (L : F →L[ℝ] G) :
+    TendstoLpLocMFDeriv I p (fun i x ↦ L.comp (D i x)) l fun x ↦ L.comp (D₀ x) := by
+  refine tendstoLpLocMFDeriv_iff.2 fun e he K hK hKe ↦ ?_
+  let A : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] G := L.postcomp E
+  have hle (i : ι) : eLpNorm (chartWeakMFDeriv I e (fun x ↦ L.comp (D i x)) -
+      chartWeakMFDeriv I e fun x ↦ L.comp (D₀ x)) p (volume.restrict K) ≤
+        ‖A‖ₑ * eLpNorm (chartWeakMFDeriv I e (D i) - chartWeakMFDeriv I e D₀) p
+          (volume.restrict K) := by
+    refine (congrArg (eLpNorm · p (volume.restrict K)) (funext fun y ↦ ?_)).trans_le
+      (A.eLpNorm_comp_le (u := chartWeakMFDeriv I e (D i) - chartWeakMFDeriv I e D₀))
+    rw [Pi.sub_apply, chartWeakMFDeriv_clm_comp, chartWeakMFDeriv_clm_comp, Pi.sub_apply,
+      ContinuousLinearMap.postcomp_apply, ContinuousLinearMap.comp_sub]
+  have hlim := ENNReal.Tendsto.const_mul (a := ‖A‖ₑ) (h e he K hK hKe) (.inr eNorm_ne_top)
+  rw [mul_zero] at hlim
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle
+
+/-- Scalar multiplication preserves convergence in `Lᵖ_loc`. -/
+theorem TendstoLpLocMFDeriv.const_smul (h : TendstoLpLocMFDeriv I p D l D₀) (c : ℝ) :
+    TendstoLpLocMFDeriv I p (fun i ↦ c • D i) l (c • D₀) := by
+  have hc := h.clm_comp (c • .id ℝ F)
+  simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp] at hc
+  exact hc
+
+/-- Negation preserves convergence in `Lᵖ_loc`. -/
+theorem TendstoLpLocMFDeriv.neg (h : TendstoLpLocMFDeriv I p D l D₀) :
+    TendstoLpLocMFDeriv I p (fun i ↦ -D i) l (-D₀) := by
+  simpa only [neg_smul, one_smul] using h.const_smul (-1)
+
+/-- The difference of two families converging in `Lᵖ_loc` converges to the difference of the
+limits. -/
+theorem TendstoLpLocMFDeriv.sub (h : TendstoLpLocMFDeriv I p D l D₀)
+    (h' : TendstoLpLocMFDeriv I p D' l D₀') :
+    TendstoLpLocMFDeriv I p (fun i ↦ D i - D' i) l (D₀ - D₀') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- A constant family converges in `Lᵖ_loc`. -/
 theorem tendstoLpLocMFDeriv_const : TendstoLpLocMFDeriv I p (fun _ : ι ↦ D₀) l D₀ :=
@@ -233,6 +276,29 @@ theorem TendstoLpLocMFDeriv.congr_ae [IsManifold I 1 M] (h : TendstoLpLocMFDeriv
     ae_restrict_of_ae (Manifold.ae_extend_of_ae (hD i) he volume),
     ae_restrict_of_ae (Manifold.ae_extend_of_ae hD₀ he volume)] with y hy h₁ h₂
   simp only [Pi.sub_apply, chartWeakMFDeriv_apply, h₁ (hKe hy), h₂ (hKe hy)]
+
+omit [I.Boundaryless] in
+/-- **Uniqueness of limits.** For `p ≠ 0`, two limits in `Lᵖ_loc` of the same family agree almost
+everywhere on `M`. -/
+theorem TendstoLpLocMFDeriv.ae_eq [IsManifold I 1 M] [l.NeBot] (hp : p ≠ 0)
+    (h : TendstoLpLocMFDeriv I p D l D₀) (h' : TendstoLpLocMFDeriv I p D l D₀') :
+    ∀ᶠ x in Manifold.ae I M, D₀ x = D₀' x := by
+  have key (x : M) : ∀ᵐ y ∂volume.restrict (interior (extChartAt I x).target),
+      chartWeakMFDeriv I (chartAt H x) D₀ y = chartWeakMFDeriv I (chartAt H x) D₀' y := by
+    have he : chartAt H x ∈ IsManifold.maximalAtlas I 1 M := IsManifold.chart_mem_maximalAtlas x
+    -- The interior of the chart target is a countable union of compact sets.
+    have hσ : IsSigmaCompact (interior (extChartAt I x).target) := by
+      have := (isOpen_interior (s := (extChartAt I x).target)).locallyCompactSpace
+      exact isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance
+    obtain ⟨K, hK, hKU⟩ := hσ
+    rw [← hKU, ae_restrict_iUnion_iff]
+    intro n
+    have hKe : K n ⊆ (extChartAt I x).target :=
+      (subset_iUnion K n).trans (hKU.trans_subset interior_subset)
+    exact ae_eq_of_tendsto_eLpNorm_sub hp le_rfl (h _ he _ (hK n) hKe)
+      (h' _ he _ (hK n) hKe)
+  exact (ae_eq_on_of_chartWeakMFDeriv_ae_eq_on (P := fun _ ↦ True) fun x ↦
+    (key x).mono fun _ hy _ ↦ hy).mono fun _ hx ↦ hx trivial
 
 /-- **Convergence in `Lᵖ_loc` depends on the fields near each point.** If every point
 has a neighbourhood on which the fields `D i` and `D₀` agree with fields `D' i` and `D₀'` such that

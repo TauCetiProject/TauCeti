@@ -261,10 +261,8 @@ private theorem isLocalizedApprox_of_contMDiffOn [CompleteSpace F] [T2Space M]
   have hχV : tsupport χ ⊆ V := (closure_mono hχW).trans hWV
   have hv : ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ χ x • u x := contMDiff_of_tsupport fun x hx ↦
     χ.contMDiff.contMDiffAt.smul (huat (hχV (tsupport_smul_subset_left _ _ hx)))
-  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `F` with `F`,
-  -- which is the identity by definition.
   have hvD : HasWeakMFDerivFun I (fun x ↦ χ x • u x) fun x ↦ mvfderiv I (fun x ↦ χ x • u x) x :=
-    (hv.of_le (by simp)).hasWeakMFDerivFun_mfderiv.congr_deriv fun _ ↦ rfl
+    (hv.of_le (by simp)).hasWeakMFDerivFun_mvfderiv
   refine tendstoLpLocMFDeriv_const.congr_ae (fun _ ↦ .of_forall fun _ ↦ rfl) ?_
   filter_upwards [hDu.ae_eq_on_eq hvD] with x hx
   by_cases hxρ : x ∈ tsupport ρ
