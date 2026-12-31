@@ -5,9 +5,12 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -76,6 +79,25 @@ theorem integral_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : 
     ∫ ω, ∑ i, w i * Y i ω ∂P = w ⬝ᵥ fun i ↦ ∫ ω, Y i ω ∂P := by
   rw [integral_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)]
   simp [dotProduct, integral_const_mul]
+
+section
+
+open scoped Matrix
+
+variable {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ] {P : Measure Ω}
+  {β : Ω → EuclideanSpace ℝ κ}
+
+/-- The mean of an integrable variable plus a linear trend is the sum of their means. -/
+theorem Integrable.integral_dotProduct_add {X : Ω → ℝ} (hX : Integrable X P)
+    (hβ : Integrable β P) (v : κ → ℝ) :
+    (∫ ω, v ⬝ᵥ WithLp.ofLp (β ω) + X ω ∂P) =
+      v ⬝ᵥ WithLp.ofLp (∫ ω, β ω ∂P) + ∫ ω, X ω ∂P := by
+  have hv := hβ.const_inner (𝕜 := ℝ) (WithLp.toLp 2 v)
+  have h := integral_add hv hX
+  rw [integral_inner hβ] at h
+  simpa only [← EuclideanSpace.ofLp_dotProduct_ofLp, WithLp.ofLp_toLp] using h
+
+end
 
 open scoped Matrix in
 /-- If the entrywise products `Fᵢ Gⱼ` are integrable, the integral of the bilinear expression

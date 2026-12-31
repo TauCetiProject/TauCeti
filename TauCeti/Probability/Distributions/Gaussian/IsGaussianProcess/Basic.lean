@@ -328,11 +328,11 @@ theorem indepFun_iff_covariance_eq_zero {S : Type*} {X : S → Ω → ℝ} {Y : 
     simp [covariance_mul_const_left, covariance_mul_const_right, h s t]⟩
 
 /-- The value of a Gaussian field at `x₀` and its values at the sites are jointly Gaussian. -/
-theorem hasGaussianLaw_eval_prodMk {ι : Type*} [Finite ι] {Z : T → Ω → ℝ}
+theorem hasGaussianLaw_eval_prodMk {ι : Type*} [Finite ι] [NormedSpace ℝ E] {Z : T → Ω → E}
     (hZ : IsGaussianProcess Z P) (x : ι → T) (x₀ : T) :
     HasGaussianLaw (fun ω ↦ (Z x₀ ω, fun i ↦ Z (x i) ω)) P := by
   have := Fintype.ofFinite ι
-  let L : (Unit ⊕ ι → ℝ) →L[ℝ] ℝ × (ι → ℝ) :=
+  let L : (Unit ⊕ ι → E) →L[ℝ] E × (ι → E) :=
     (ContinuousLinearMap.proj (Sum.inl ())).prod
       (ContinuousLinearMap.pi fun i ↦ .proj (Sum.inr i))
   exact (hZ.comp_right (Sum.elim (fun _ : Unit ↦ x₀) x)).hasGaussianLaw_pi.map_fun L

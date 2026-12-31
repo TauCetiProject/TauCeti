@@ -9,8 +9,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Statistics.Spatial.Kriging.Conditional
 public import TauCeti.Statistics.Spatial.Kriging.Universal
 
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury
 import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.RandomField.GaussianField.Basic
@@ -41,8 +44,9 @@ and its mean squared error.
   nonsingular `𝐊`. Its variant `condDistrib_bayesKriging_of_isUnit_det` requires only nonsingular
   `𝐊ₐ` and both allow positive semidefinite `V`.
 * `Matrix.IsSymm.tendsto_bayesKriging`: for symmetric `K` and `V` with `V` and `FᵀK⁻¹F` invertible,
-  the limiting mean and variance are the predictor and mean squared error of
-  `TauCeti.isBLUP_universalKriging`.
+  the two expressions converge to the universal kriging formulas. For covariance data satisfying
+  the hypotheses of `TauCeti.isBLUP_universalKriging`, these give the predictor and its mean
+  squared error.
 
 ## References
 
@@ -156,8 +160,8 @@ section Limit
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- For `a ≠ 0` the weights and the variance of Bayesian kriging are those of universal kriging with
-`(a²V)⁻¹ + FᵀK⁻¹F` in place of `FᵀK⁻¹F`. -/
+/-- For `a ≠ 0`, the Bayesian weight and variance formulas reduce to the universal kriging formulas
+with `(a²V)⁻¹ + FᵀK⁻¹F` in place of `FᵀK⁻¹F`. -/
 private theorem bayesKriging_eq {K : Matrix ι ι ℝ} (hK : K.IsSymm) (hKu : IsUnit K.det)
     {F : Matrix ι κ ℝ} {V : Matrix κ κ ℝ} (hV : V.IsSymm) (hVu : IsUnit V.det) {a : ℝ}
     (ha : a ≠ 0) (hS : IsUnit ((a ^ 2 • V)⁻¹ + Fᵀ * K⁻¹ * F).det) (k : ι → ℝ) (k₀ : ℝ)
@@ -176,15 +180,16 @@ private theorem bayesKriging_eq {K : Matrix ι ι ℝ} (hK : K.IsSymm) (hKu : Is
     simp only [Ka, Matrix.mul_smul, Matrix.smul_mul]
   have hka : ka = k + F *ᵥ ((a ^ 2 • V) *ᵥ f₀) := by
     simp only [ka, smul_mulVec, mulVec_smul]
-  refine ⟨by rw [hKa, hka, inv_add_mul_mul_mulVec_add hKu hC hS], ?_⟩
+  refine ⟨by rw [hKa, hka, hKu.inv_add_mul_mul_mulVec_add hC hS], ?_⟩
   have h := hK.dotProduct_mulVec_sub_dotProduct_inv_add_mul_mul (hV.smul _) hKu hC hS k f₀
   rw [← hKa, ← hka, smul_mulVec, dotProduct_smul, smul_eq_mul] at h
   linear_combination h
 
-/-- **The flat-prior limit of Bayesian kriging**: as `a → ∞`, the predictive mean converges at every
-data vector `z` to the universal kriging predictor `w ⬝ z`, and the predictive variance to the
-universal kriging mean squared error `k₀ − kᵀK⁻¹k + gᵀ(FᵀK⁻¹F)⁻¹g`, where `g = f₀ − FᵀK⁻¹k` and
-`w = K⁻¹k + K⁻¹F(FᵀK⁻¹F)⁻¹g`. The limits do not depend on the prior mean `μ` and matrix `V`.
+/-- **The flat-prior limit of Bayesian kriging**. As `a → ∞`, the mean and variance formulas
+converge at every data vector `z` to `w ⬝ z` and `k₀ − kᵀK⁻¹k + gᵀ(FᵀK⁻¹F)⁻¹g`, respectively,
+where `g = f₀ − FᵀK⁻¹k` and `w = K⁻¹k + K⁻¹F(FᵀK⁻¹F)⁻¹g`. The limits are independent of `μ` and
+`V`. For covariance data satisfying the hypotheses of `TauCeti.isBLUP_universalKriging`, they
+give the universal kriging predictor and its mean squared error.
 
 The matrix `FᵀK⁻¹F` is invertible if `K` is positive definite and `F` has full column rank
 (`Matrix.PosDef.isUnit_det_transpose_mul_inv_mul`). -/
@@ -214,7 +219,8 @@ theorem _root_.Matrix.IsSymm.tendsto_bayesKriging
   set M := Fᵀ * K⁻¹ * F
   set S : ℝ → Matrix κ κ ℝ := fun a ↦ (a ^ 2 • V)⁻¹ + M
   have hSM : Tendsto S atTop (𝓝 M) := by
-    simpa only [zero_add] using V.tendsto_inv_sq_smul.add_const M
+    simpa only [S, Function.comp_apply, zero_add] using
+      (V.tendsto_inv_smul.comp (tendsto_pow_atTop two_ne_zero)).add_const M
   have hSi : Tendsto (fun a ↦ (S a)⁻¹ *ᵥ g) atTop (𝓝 (M⁻¹ *ᵥ g)) :=
     ((continuous_id.matrix_mulVec continuous_const).tendsto _).comp
       ((continuousAt_id.matrix_inv hF.ne_zero).tendsto.comp hSM)
@@ -229,7 +235,8 @@ theorem _root_.Matrix.IsSymm.tendsto_bayesKriging
       (continuous_const.matrix_mulVec continuous_id)).tendsto _).comp hSi).const_add _
   constructor
   · -- The limiting weights are unbiased, so the prior mean `μ` drops out.
-    have h0 : w ⬝ᵥ z = f₀ ⬝ᵥ μ + w ⬝ᵥ (z - F *ᵥ μ) := universalKriging_dotProduct_eq hF k f₀ μ z
+    have h0 : w ⬝ᵥ z = f₀ ⬝ᵥ μ + w ⬝ᵥ (z - F *ᵥ μ) :=
+      F.dotProduct_eq_of_transpose_mulVec_eq (hF.transpose_mulVec_universalKriging k f₀) μ z
     rw [h0]
     refine Tendsto.congr' ?_ (((continuous_id.dotProduct continuous_const).tendsto w |>.comp
       hlim).const_add _)

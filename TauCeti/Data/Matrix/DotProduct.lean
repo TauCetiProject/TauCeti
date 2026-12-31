@@ -166,6 +166,14 @@ end RingHom
 
 namespace Matrix
 
+/-- For any unbiased weights, adding the target trend back to the prediction from centred
+data recovers the prediction from the original data. -/
+theorem dotProduct_eq_of_transpose_mulVec_eq {ι κ R : Type*} [Fintype ι] [Fintype κ]
+    [CommRing R] (F : Matrix ι κ R)
+    {w : ι → R} {f₀ : κ → R} (hw : Fᵀ *ᵥ w = f₀) (μ : κ → R) (z : ι → R) :
+    w ⬝ᵥ z = f₀ ⬝ᵥ μ + w ⬝ᵥ (z - F *ᵥ μ) := by
+  rw [dotProduct_sub, ← dotProduct_transpose_mulVec, hw, dotProduct_comm μ, add_sub_cancel]
+
 /-- Adding a scalar multiple of the identity adds that scalar times the sum of squares
 to the matrix's quadratic expression. -/
 theorem sum_sum_add_scalar_identity_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]

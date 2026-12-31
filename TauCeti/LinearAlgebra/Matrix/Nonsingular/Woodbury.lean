@@ -21,7 +21,7 @@ has a limit as `C⁻¹ → 0` if `V A⁻¹ U` is invertible.
 
 ## Main results
 
-* `Matrix.inv_add_mul_mul_mulVec_add`: this formula for the solution.
+* `IsUnit.inv_add_mul_mul_mulVec_add`: this formula for the solution.
 * `Matrix.IsSymm.dotProduct_mulVec_sub_dotProduct_inv_add_mul_mul`: for symmetric matrices
   and `V = Uᵀ`, the value `c ⬝ C c - r ⬝ (A + U C Uᵀ)⁻¹ r` at `r = b + U C c`.
 
@@ -38,21 +38,23 @@ namespace Matrix
 variable {ι κ R : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] [CommRing R]
   {A : Matrix ι ι R} {U : Matrix ι κ R} {C : Matrix κ κ R} {V : Matrix κ ι R}
 
+private theorem woodbury_correction (hC : IsUnit C.det)
+    (hS : IsUnit (C⁻¹ + V * A⁻¹ * U).det) (g : κ → R) :
+    let v := (C⁻¹ + V * A⁻¹ * U)⁻¹ *ᵥ g
+    v + C *ᵥ (V *ᵥ (A⁻¹ *ᵥ (U *ᵥ v))) = C *ᵥ g := by
+  intro v
+  have h : (C⁻¹ + V * A⁻¹ * U) *ᵥ v = g := mulVec_nonsing_inv_mulVec hS _
+  rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec] at h
+  rw [← h, mulVec_add, mulVec_nonsing_inv_mulVec hC]
+
 /-- The vector `A⁻¹ b + A⁻¹ U S⁻¹ (c - V A⁻¹ b)`, with `S = C⁻¹ + V A⁻¹ U`, solves the linear system
 with matrix `A + U C V` and right-hand side `b + U C c`. -/
 private theorem add_mul_mul_mulVec_eq (hA : IsUnit A.det) (hC : IsUnit C.det)
     (hS : IsUnit (C⁻¹ + V * A⁻¹ * U).det) (b : ι → R) (c : κ → R) :
     (A + U * C * V) *ᵥ (A⁻¹ *ᵥ b + A⁻¹ *ᵥ (U *ᵥ ((C⁻¹ + V * A⁻¹ * U)⁻¹ *ᵥ
       (c - V *ᵥ (A⁻¹ *ᵥ b))))) = b + U *ᵥ (C *ᵥ c) := by
-  set S := C⁻¹ + V * A⁻¹ * U with hSdef
   set g := c - V *ᵥ (A⁻¹ *ᵥ b) with hg
-  have h1 : S⁻¹ *ᵥ g + C *ᵥ (V *ᵥ (A⁻¹ *ᵥ (U *ᵥ (S⁻¹ *ᵥ g)))) = C *ᵥ g := by
-    have h : 1 + C * (V * A⁻¹ * U) = C * S := by rw [hSdef, Matrix.mul_add, mul_nonsing_inv _ hC]
-    calc _ = (1 + C * (V * A⁻¹ * U)) *ᵥ (S⁻¹ *ᵥ g) := by
-          rw [add_mulVec, one_mulVec]
-          simp only [mulVec_mulVec, Matrix.mul_assoc]
-      _ = _ := by
-          rw [h, mulVec_mulVec, Matrix.mul_assoc, mul_nonsing_inv _ hS, Matrix.mul_one]
+  have h1 := woodbury_correction hC hS g
   have h2 := congrArg (U *ᵥ ·) h1
   simp only [hg, mulVec_add, mulVec_sub] at h2
   simp only [hg, add_mulVec, mulVec_add, ← mulVec_mulVec, mulVec_nonsing_inv_mulVec hA, mulVec_sub]
@@ -60,7 +62,7 @@ private theorem add_mul_mul_mulVec_eq (hA : IsUnit A.det) (hC : IsUnit C.det)
 
 /-- **Solution of a linear system with a low-rank update.** If `A`, `C` and `S = C⁻¹ + V A⁻¹ U` are
 invertible, then `(A + U C V)⁻¹ (b + U C c) = A⁻¹ b + A⁻¹ U S⁻¹ (c - V A⁻¹ b)`. -/
-theorem inv_add_mul_mul_mulVec_add (hA : IsUnit A.det) (hC : IsUnit C.det)
+theorem _root_.IsUnit.inv_add_mul_mul_mulVec_add (hA : IsUnit A.det) (hC : IsUnit C.det)
     (hS : IsUnit (C⁻¹ + V * A⁻¹ * U).det) (b : ι → R) (c : κ → R) :
     (A + U * C * V)⁻¹ *ᵥ (b + U *ᵥ (C *ᵥ c)) =
       A⁻¹ *ᵥ b + A⁻¹ *ᵥ (U *ᵥ ((C⁻¹ + V * A⁻¹ * U)⁻¹ *ᵥ (c - V *ᵥ (A⁻¹ *ᵥ b)))) := by
@@ -79,8 +81,8 @@ theorem IsSymm.dotProduct_mulVec_sub_dotProduct_inv_add_mul_mul (hAs : A.IsSymm)
     c ⬝ᵥ (C *ᵥ c) - (b + U *ᵥ (C *ᵥ c)) ⬝ᵥ ((A + U * C * Uᵀ)⁻¹ *ᵥ (b + U *ᵥ (C *ᵥ c))) =
       (c - Uᵀ *ᵥ (A⁻¹ *ᵥ b)) ⬝ᵥ ((C⁻¹ + Uᵀ * A⁻¹ * U)⁻¹ *ᵥ (c - Uᵀ *ᵥ (A⁻¹ *ᵥ b))) -
         b ⬝ᵥ (A⁻¹ *ᵥ b) := by
-  rw [inv_add_mul_mul_mulVec_add hA hC hS]
-  set S := C⁻¹ + Uᵀ * A⁻¹ * U with hSdef
+  rw [hA.inv_add_mul_mul_mulVec_add hC hS]
+  set S := C⁻¹ + Uᵀ * A⁻¹ * U
   set u := Uᵀ *ᵥ (A⁻¹ *ᵥ b) with hu
   set v := S⁻¹ *ᵥ (c - u)
   have hAi : A⁻¹.IsSymm := hAs.inv
@@ -89,14 +91,10 @@ theorem IsSymm.dotProduct_mulVec_sub_dotProduct_inv_add_mul_mul (hAs : A.IsSymm)
   -- `b ⬝ A⁻¹ U v = u ⬝ v`
   have h1 : b ⬝ᵥ (A⁻¹ *ᵥ (U *ᵥ v)) = u ⬝ᵥ v := by
     rw [hAi.dotProduct_mulVec_comm, hU, hu]
-  have h2 : C⁻¹ *ᵥ v + Uᵀ *ᵥ (A⁻¹ *ᵥ (U *ᵥ v)) = c - u := by
-    have h : S *ᵥ v = c - u := mulVec_nonsing_inv_mulVec hS _
-    rw [hSdef, add_mulVec] at h
-    simpa only [mulVec_mulVec, Matrix.mul_assoc] using h
   have h3 (y : ι → R) : (U *ᵥ (C *ᵥ c)) ⬝ᵥ y = c ⬝ᵥ (C *ᵥ (Uᵀ *ᵥ y)) := by
     rw [hU, hCs.dotProduct_mulVec_comm]
   have h4 : C *ᵥ (Uᵀ *ᵥ (A⁻¹ *ᵥ (U *ᵥ v))) = C *ᵥ (c - u) - v := by
-    rw [← h2, mulVec_add, mulVec_nonsing_inv_mulVec hC, add_sub_cancel_left]
+    exact eq_sub_of_add_eq' (woodbury_correction hC hS (c - u))
   rw [add_dotProduct, dotProduct_add, dotProduct_add, h1, h3, h3, h4, ← hu]
   simp only [mulVec_sub, dotProduct_sub, sub_dotProduct]
   ring

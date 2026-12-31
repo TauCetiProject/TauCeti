@@ -78,21 +78,13 @@ namespace IsBestAffinePredictor
 
 variable {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ} {w : ι → ℝ}
 
-private theorem hasGaussianLaw_residual (c : ℝ) (w : ι → ℝ)
-    (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
-    HasGaussianLaw (fun ω ↦ (ψ ω - c - ∑ i, w i * Y i ω, fun i ↦ Y i ω)) P := by
-  let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
-    AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
-  have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
-  simpa only [hg, sub_add_eq_sub_sub] using hG.hasGaussianLaw_sub_affineMap g
-
 /-- For jointly Gaussian `(ψ, Y)`, the error `ψ − c − ∑ wᵢ Yᵢ` of a best affine predictor is
 independent of the observations `Y`. -/
 theorem indepFun_sub (h : IsBestAffinePredictor P Y ψ c w)
     (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
     IndepFun (fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω) (fun ω i ↦ Y i ω) P := by
   have := hG.isProbabilityMeasure
-  have hE := hasGaussianLaw_residual c w hG
+  have hE := hG.hasGaussianLaw_sub_sum c w
   -- View the error as a family indexed by `Unit`, to use independence of uncorrelated families.
   have hE' := hE.map_fun
     ((ContinuousLinearMap.pi fun _ : Unit ↦ .fst ℝ ℝ (ι → ℝ)).prod (.snd ℝ ℝ (ι → ℝ)))
@@ -197,7 +189,7 @@ theorem condDistrib_ae_eq [IsFiniteMeasure P] (h : IsBestAffinePredictor P Y ψ 
   -- The error is Gaussian with mean zero and variance the mean squared error.
   set e : Ω → ℝ := fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω with he
   have he0 : P[e] = 0 := by simpa using h.integral_mul_eq_zero hYL hψ 1 0
-  have heG : HasGaussianLaw e P := (hasGaussianLaw_residual c w hG).fst
+  have heG : HasGaussianLaw e P := (hG.hasGaussianLaw_sub_sum c w).fst
   have heL := heG.hasLaw_gaussianReal
   rw [he0, variance_of_integral_eq_zero heG.aemeasurable he0] at heL
   have hsplit : ψ = fun ω ↦ (c + ∑ i, w i * Y i ω) + e ω := by ext ω; simp only [he]; ring
