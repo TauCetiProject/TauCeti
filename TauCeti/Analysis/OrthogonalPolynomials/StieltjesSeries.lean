@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
@@ -130,10 +131,8 @@ theorem analyticOnNhd_slitPlane_stieltjesFun (hpos : ∀ᵐ u ∂μ, 0 ≤ u) :
   refine DifferentiableOn.analyticOnNhd (fun z hz ↦ ?_) isOpen_slitPlane
   -- Transport the integral to `ℝ≥0`, where the kernel `1 / (w + x)` is known to be holomorphic.
   have hmap (w : ℂ) : ∫ x : ℝ≥0, (w + ((x : ℝ) : ℂ))⁻¹ ∂μ.map Real.toNNReal =
-      ∫ u, (w + (u : ℂ))⁻¹ ∂μ := by
-    rw [integral_map (by fun_prop) (by fun_prop)]
-    refine integral_congr_ae ?_
-    filter_upwards [hpos] with u hu using by rw [Real.coe_toNNReal u hu]
+      ∫ u, (w + (u : ℂ))⁻¹ ∂μ :=
+    integral_map_toNNReal_of_ae_nonneg hpos fun u : ℝ ↦ (w + (u : ℂ))⁻¹
   have hd := analyticOnNhd_stieltjesExtension (μ := μ.map Real.toNNReal) (a := 0) (b := 0)
     _ (inv_mem_slitPlane_iff.2 hz)
   have hz0 := slitPlane_ne_zero hz
