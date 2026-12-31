@@ -164,14 +164,8 @@ section Hom
 /-- For smooth `V`, an intertwining map `V → W^∨` is the same as an intertwining map `V → W^*`:
 the image of a smooth vector is smooth. -/
 def intertwiningMapSmoothDualEquiv [IsSmooth ρ] :
-    IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap ρ σ.dual where
-  toFun f := σ.dual.smoothVectors.subtype.comp f
-  invFun f := f.codRestrict σ.dual.smoothVectors fun v ↦
-    f.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
-  map_add' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  map_smul' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  left_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ Subtype.ext (by simp)
-  right_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
+    IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap ρ σ.dual :=
+  (IntertwiningMap.liftSmoothVectorsEquiv ρ σ.dual).symm
 
 @[simp]
 theorem intertwiningMapSmoothDualEquiv_apply [IsSmooth ρ] (f : IntertwiningMap ρ σ.smoothDual)

@@ -82,13 +82,8 @@ def WhittakerCoinvariants.dualEquivCoind (ρ : Representation k G V) [IsSmooth �
     {H : Type*} [Monoid H] (φ : H →* G) (ψ : H →* kˣ) :
     Dual k (WhittakerCoinvariants (ρ.comp φ) ψ) ≃ₗ[k]
       IntertwiningMap ρ ((ofLinearCharacter ψ).coind φ).smoothVectors.toRepresentation :=
-  ((dualEquiv _ ψ).trans (coindLiftEquiv φ ρ (ofLinearCharacter ψ))).trans
-    { toFun f := f.liftSmoothVectors
-      invFun f := (Subrepresentation.subtype _).comp f
-      map_add' _ _ := by ext; simp
-      map_smul' _ _ := by ext; simp
-      left_inv f := f.subtype_comp_liftSmoothVectors
-      right_inv f := (IntertwiningMap.liftSmoothVectors_unique _ f rfl).symm }
+  dualEquiv _ ψ ≪≫ₗ coindLiftEquiv φ ρ (ofLinearCharacter ψ) ≪≫ₗ
+    IntertwiningMap.liftSmoothVectorsEquiv ρ _
 
 /-- The function on `G` attached to a linear form `ℓ` on `V_{H,ψ}` and a vector `v` is
 `g ↦ ℓ [ρ g v]`. -/

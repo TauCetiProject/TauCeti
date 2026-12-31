@@ -117,8 +117,10 @@ theorem exists_isSmoothCharacter_notMem_coinvariantsKer (hK : Directed (· ≤ �
     obtain ⟨i, hi⟩ := (mem_coinvariantsKer_comp_subtype_iff_of_directed _ hK hN.symm).1 h
     exact ρ.notMem_coinvariantsKer_comp_subtype hs hχ (hk i) hi
 
-/-- The spans `V(χ)` of the vectors `ρ n v - χ n • v`, for `χ` running through the smooth
-characters, have zero intersection. -/
+/-- Let `N` be a commutative group that is the union of a directed family of subgroups whose
+pro-orders are invertible in the separably closed field `k`. For a smooth representation of `N`, the
+spans `V(χ)` of the vectors `ρ n v - χ n • v`, for `χ` running through the smooth characters, have
+zero intersection. -/
 theorem iInf_coinvariantsKer_charTwist_inv_eq_bot (hK : Directed (· ≤ ·) K)
     (hN : ⨆ i, K i = ⊤) (hk : ∀ i, HasUnitProOrder k (K i)) :
     ⨅ (χ : N →* kˣ) (_ : IsSmoothCharacter χ), Coinvariants.ker (charTwist χ⁻¹ ρ) = ⊥ := by
@@ -127,8 +129,9 @@ theorem iInf_coinvariantsKer_charTwist_inv_eq_bot (hK : Directed (· ≤ ·) K)
   exact h ((Submodule.mem_iInf _).1 ((Submodule.mem_iInf _).1 hv χ) hχ)
 
 /-- **A smooth representation of `N` with no nontrivial smooth character in its quotients is
-trivial.** If for every smooth character `χ ≠ 1` the largest quotient of `V` on which `N` acts
-through `χ` is zero, then `N` acts trivially on `V`. -/
+trivial.** Let `N` be a commutative group that is the union of a directed family of subgroups whose
+pro-orders are invertible in the separably closed field `k`. If for every smooth character `χ ≠ 1`
+the largest quotient of `V` on which `N` acts through `χ` is zero, then `N` acts trivially on `V`. -/
 theorem isTrivial_of_forall_subsingleton_coinvariants (hK : Directed (· ≤ ·) K)
     (hN : ⨆ i, K i = ⊤) (hk : ∀ i, HasUnitProOrder k (K i))
     (h : ∀ χ : N →* kˣ, IsSmoothCharacter χ → χ ≠ 1 →

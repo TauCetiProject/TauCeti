@@ -77,7 +77,7 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwin
   obtain ⟨c, hgc⟩ := h ((ρ g).intertwiningMap_of_isIntertwiningMap ρ ρ fun g' w ↦ by
     rcases eq_or_ne g g' with rfl | hg
     · rfl
-    · exact LinearMap.congr_fun (hc hg) w)
+    · simpa using LinearMap.congr_fun (hc hg).eq w)
   exact ⟨c, by simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hgc v).symm⟩
 
 omit [FiniteDimensional k V] in
@@ -97,7 +97,7 @@ theorem IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one {G :
     refine ⟨c, h.forall_apply_eq_smul_of_hasEigenvalue (ρ g) (fun g' w ↦ ?_) hgc⟩
     rcases eq_or_ne g g' with rfl | hg
     · rfl
-    · exact LinearMap.congr_fun (hc hg) w
+    · simpa using LinearMap.congr_fun (hc hg).eq w
   choose c hc using hscalar
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   refine ⟨ρ.unitHomOfJointEigenvector c v hv fun g ↦ Module.End.mem_eigenspace_iff.mpr (hc g v),

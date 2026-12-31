@@ -142,19 +142,9 @@ theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [Group C] [TopologicalS
     obtain ⟨⟨c, w⟩, rfl⟩ := hx
     refine ⟨stabilizer σ (σ c w) ⊓ stabilizer σ w,
       (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer _), fun T' hT' _ ↦ ?_⟩
-    have : T'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-    -- The relative norm of a vector fixed by `T'` depends only on the orbit of the vector.
-    have key {x : V} (hx : T' ≤ stabilizer σ x) : relNorm σ T' x =
-        (T'.index / Nat.card (range fun g : C ↦ σ g x)) • ∑ᶠ y ∈ range fun g : C ↦ σ g x, y := by
-      have : (stabilizer σ x).FiniteIndex := Subgroup.finiteIndex_of_le hx
-      rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hx fun h ↦ mem_stabilizer.1 h.property,
-        natCard_range_eq_index_stabilizer, finsum_mem_range_eq_finsum_out, finsum_eq_sum_of_fintype,
-        relNorm_apply, ← Subgroup.relIndex_mul_index hx,
-        Nat.mul_div_cancel _ (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero)]
-    have horbit : (range fun g : C ↦ σ g (σ c w)) = range fun g : C ↦ σ g w := by
-      simpa [Function.comp_def] using
-        (Group.mulRight_bijective c).surjective.range_comp fun g : C ↦ σ g w
-    rw [map_sub, key (hT'.trans inf_le_left), key (hT'.trans inf_le_right), horbit, sub_self]
+    rw [map_sub, sub_eq_zero]
+    exact relNorm_apply_apply σ (fun t ↦ mem_stabilizer.1 (hT' t.property).2)
+      fun t ↦ mem_stabilizer.1 (hT' t.property).1
   | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
   | add x y _ _ hx hy =>
     obtain ⟨S, hS, hSx⟩ := hx
