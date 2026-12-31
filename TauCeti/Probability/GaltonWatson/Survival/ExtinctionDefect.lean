@@ -12,10 +12,10 @@ public import TauCeti.Topology.Order.Monotone.JointContinuity
 # The generating-function defect and its Laplace limit
 
 This module proves the fixed-scale limit `n D (y / B n) → y ^ α` for the generating-function
-defect `D u = f (1 - u) - (1 - u)` when the Łukasiewicz walk of a critical offspring law has the
+defect `D u = f (1 - u) - (1 - u)` when the Łukasiewicz walk of an offspring law has the
 spectrally positive `α`-stable limit `S₀(α, 1, s_α, m_α)` with Laplace exponent `λ ^ α`, for
-`1 < α < 2`, along a positive norming. A nondegenerate stable limit excludes the point mass at one,
-which ensures strict positivity of the defect for a critical offspring law.
+`1 < α < 2`, along a positive norming. The stable limit forces criticality of the offspring law and
+excludes the point mass at one, which ensures strict positivity of the defect.
 
 ## References
 
@@ -31,11 +31,54 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- **Fixed-scale defect limit.** For a critical offspring law `ν` whose Łukasiewicz walk has the
+/-- The scalar logarithm limit `-B n * log (1 - y / B n) → y` for `B n → ∞` and `y > 0`. -/
+private theorem tendsto_neg_mul_log_one_sub_div {B : ℕ → ℝ} {y : ℝ}
+    (hBtop : Tendsto B atTop atTop) :
+    Tendsto (fun n : ℕ => -B n * Real.log (1 - y / B n)) atTop (𝓝 y) := by
+  have h := ((Real.tendsto_mul_log_one_add_div_atTop (-y)).comp hBtop).neg
+  rw [neg_neg] at h
+  refine h.congr' ?_
+  filter_upwards with n
+  simp only [Function.comp_apply]
+  have harg : (1 : ℝ) + (-y) / B n = 1 - y / B n := by ring
+  rw [harg]
+  ring
+/-- The change of variables expressing the defect at `u` through the exponential remainder of the
+centered offspring walk at scale `B`. -/
+private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : 0 < B) (hu0 : 0 < u) (hu1 : u < 1) :
+    ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
+      expNegRemainder (-B * Real.log (1 - u)) (((ω 0 : ℝ) - 1) / B)
+        ∂(Measure.infinitePi fun _ : ℕ => ν) := by
+  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
+  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
+  have hIIDeval : HasLaw (fun ω : ℕ → ℕ => ω 0) ν P :=
+    (Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν).hasLaw 0
+  have hD := ν.pgfDefect_eq_mul_integral hcrit hu0 hu1
+  have hp : (∫ ω : ℕ → ℕ, expNegRemainder (-Real.log (1 - u)) (X 0 ω) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    have h := hIIDeval.integral_comp
+      (f := fun k : ℕ => expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1))
+      (Measurable.of_discrete.aestronglyMeasurable)
+    simpa [Function.comp_def, P, X] using h
+  have hscale : (∫ ω : ℕ → ℕ, expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    rw [← hp]
+    apply integral_congr_ae
+    filter_upwards with ω
+    simp only [expNegRemainder_def]
+    have h1 : -(-B * Real.log (1 - u)) * (X 0 ω / B) =
+        -(-Real.log (1 - u)) * X 0 ω := by field_simp [hB.ne']
+    have h2 : (-B * Real.log (1 - u)) * (X 0 ω / B) =
+        (-Real.log (1 - u)) * X 0 ω := by field_simp [hB.ne']
+    rw [h1, h2]
+  rw [hD, hscale]
+/-- **Fixed-scale defect limit.** For an offspring law `ν` whose Łukasiewicz walk has the
 spectrally positive `α`-stable limit `S₀(α, 1, s_α, m_α)`, with Laplace exponent `λ ^ α` and
-`1 < α < 2`, along the positive norming `B`, `n D (y / B n) → y ^ α` for every fixed `y > 0`. -/
+`1 < α < 2`, along the positive norming `B`, `n D (y / B n) → y ^ α` for every fixed `y > 0`. The
+convergence hypothesis forces criticality of `ν`. -/
 theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ}
-    {B : ℕ → ℝ} (hα : α ∈ Ioo 1 2) (hcrit : ν.offspringMean = 1)
+    {B : ℕ → ℝ} (hα : α ∈ Ioo 1 2)
     (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi
@@ -45,54 +88,44 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
   have hQprob : IsProbabilityMeasure Q :=
-    isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp) _ _
+    isProbabilityMeasure_spectrallyPositiveStableMeasure hα
   let : IsProbabilityMeasure Q := hQprob
-  have hconvQ := tendstoInDistribution_sum_centered_infinitePi hα hconv
+  have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
+    (by simpa only [Q] using hconv)
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
     simpa only [P, X] using hhiid.identDistrib i 0
-  have hconvQ' : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
-      atTop id (fun _ : ℕ => P) Q := by
-    simpa only [P, X, Q] using hconvQ
-  have hIIDeval : HasLaw (fun ω : ℕ → ℕ => ω 0) ν P :=
-    (Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν).hasLaw 0
-  have hint_cast : Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ)) P := by
-    have h := hIIDeval.integrable_comp
-      (f := fun k : ℕ => (k : ℝ))
-      (MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one hcrit)
-    simpa only [Function.comp_def, P] using h
-  have hX0int : Integrable (X 0) P := by
-    have h : Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) P :=
-      hint_cast.sub (integrable_const (1 : ℝ))
-    exact h
+  obtain ⟨hBtop, hX0int, _⟩ :=
+    ProbabilityTheory.iIndepFun.tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure
+      hindep hident hα hB (by simpa only [P, X, Q] using hconvQ)
+  have hcrit : ν.offspringMean = 1 := offspringMean_eq_one_of_tendsto_stableMeasure hα hB hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω :=
     ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
-  have hBtop : Tendsto B atTop atTop :=
-    tendsto_norming_atTop_of_centered_infinitePi hα hB hconv
   let T : ℕ → ℝ → ℝ := fun n z =>
-    (n : ℝ) * ∫ ω, laplaceKernel z (X 0 ω / B n) ∂P
+    (n : ℝ) * ∫ ω, expNegRemainder z (X 0 ω / B n) ∂P
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by
     intro z hz
-    have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_laplaceKernel hindep
-      hident hlower hα hB hconvQ' hz
+    have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_expNegRemainder hindep
+      hident hlower hα hB hconvQ hz
     simpa only [T, Q] using h
   have hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n) (Set.Ioi (0 : ℝ)) := by
     filter_upwards [hB] with n hBn
     intro z hz w hw hzw
     have hz0 : 0 < z := hz
     have hw0 : 0 < w := hw
-    have hzint : Integrable (fun ω => laplaceKernel z (X 0 ω / B n)) P :=
-      hX0int.laplaceKernel_comp (b := -1) hlower hBn hz0.le
-    have hwint : Integrable (fun ω => laplaceKernel w (X 0 ω / B n)) P :=
-      hX0int.laplaceKernel_comp (b := -1) hlower hBn hw0.le
-    have hle : (∫ ω, laplaceKernel z (X 0 ω / B n) ∂P) ≤
-        (∫ ω, laplaceKernel w (X 0 ω / B n) ∂P) :=
+    have hzint : Integrable (fun ω => expNegRemainder z (X 0 ω / B n)) P :=
+      (hX0int.div_const (B n)).expNegRemainder_comp (b := (-1) / B n)
+        (hlower.mono fun ω h => div_le_div_of_nonneg_right h hBn.le) hz0.le
+    have hwint : Integrable (fun ω => expNegRemainder w (X 0 ω / B n)) P :=
+      (hX0int.div_const (B n)).expNegRemainder_comp (b := (-1) / B n)
+        (hlower.mono fun ω h => div_le_div_of_nonneg_right h hBn.le) hw0.le
+    have hle : (∫ ω, expNegRemainder z (X 0 ω / B n) ∂P) ≤
+        (∫ ω, expNegRemainder w (X 0 ω / B n) ∂P) :=
       integral_mono_ae hzint hwint (Eventually.of_forall fun ω =>
-        monotoneOn_laplaceKernel (X 0 ω / B n) hz0.le hw0.le hzw)
+        monotoneOn_expNegRemainder (X 0 ω / B n) hz0.le hw0.le hzw)
     dsimp only [T]
     exact mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg n)
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
@@ -102,69 +135,24 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hBtop
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
-  have hratio : Tendsto (fun n : ℕ => -Real.log (1 - y / B n) / (y / B n)) atTop (𝓝 1) := by
-    have h := (((Real.tendsto_mul_log_one_add_div_atTop (-y)).comp hBtop).neg).div_const y
-    have hlim : Tendsto (fun n : ℕ => -(B n * Real.log (1 + (-y) / B n)) / y) atTop (𝓝 1) := by
-      have hval : (-(-y)) / y = 1 := by field_simp [hy.ne']
-      simpa only [Function.comp_apply, hval] using h
-    refine hlim.congr' ?_
-    filter_upwards [hB] with n hBn
-    have hBn' : (B n) ≠ 0 := hBn.ne'
-    field_simp [hy.ne', hBn']
-    ring_nf
-  have hzlim : Tendsto z atTop (𝓝 y) := by
-    have h := hratio.const_mul y
-    rw [mul_one] at h; refine h.congr' ?_
-    filter_upwards [hu_event, hB] with n _hn hBn; dsimp only [z]
-    field_simp [hy.ne', hBn.ne']
+  have hzlim : Tendsto z atTop (𝓝 y) :=
+    tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
-    have hI : Set.Ioo (y / 2) (2 * y) ∈ 𝓝 y :=
-      Ioo_mem_nhds (by linarith) (by linarith)
-    have hgcont : ContinuousAt (fun z : ℝ => z ^ α) y :=
-      Real.continuousAt_rpow_const y α (Or.inl hy.ne')
-    have hlt : ∃ᶠ s in 𝓝[<] y, Tendsto (fun n : ℕ => T n s) atTop (𝓝 (s ^ α)) := by
-      have hpos : ∀ᶠ s : ℝ in 𝓝[<] y, 0 < s :=
-        (eventually_gt_nhds hy).filter_mono nhdsWithin_le_nhds
-      exact (hpos.mono fun s hs => hphi s hs).frequently
-    have hgt : ∃ᶠ s in 𝓝[>] y, Tendsto (fun n : ℕ => T n s) atTop (𝓝 (s ^ α)) := by
-      have hpos : ∀ᶠ s : ℝ in 𝓝[>] y, 0 < s :=
-        (eventually_gt_nhds hy).filter_mono nhdsWithin_le_nhds
-      exact (hpos.mono fun s hs => hphi s hs).frequently
-    have hjoint := TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn
-      (f := fun z : ℝ => fun n : ℕ => T n z) (g := fun z : ℝ => z ^ α)
-      (I := Set.Ioo (y / 2) (2 * y)) hI
+    refine TauCeti.tendsto_at_moving_point_of_eventually_monotoneOn
+      (f := fun z : ℝ => fun n : ℕ => T n z) (g := fun z : ℝ => z ^ α) hy
       (hTmono.mono fun n hn => hn.mono fun z hz => lt_trans (by linarith : 0 < y / 2) hz.1)
-      hgcont hlt hgt
-    have hcomp := hjoint.comp (hzlim.prodMk tendsto_id)
-    refine hcomp.congr' ?_
-    filter_upwards with n
-    simp only [Function.comp_apply, Function.uncurry, id_eq]
+      hphi (Real.continuousAt_rpow_const y α (Or.inl hy.ne')) hzlim tendsto_id
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos
-    have hD := ν.pgfDefect_eq_mul_integral hcrit (div_pos hy hBpos) hn.2
-    have hi_eq : (∫ k : ℕ, laplaceKernel (-Real.log (1 - y / B n)) ((k : ℝ) - 1) ∂ν) =
-        ∫ ω, laplaceKernel (z n) (X 0 ω / B n) ∂P := by
-      have hp : (∫ ω : ℕ → ℕ, laplaceKernel (-Real.log (1 - y / B n)) (X 0 ω) ∂P) =
-          ∫ k : ℕ, laplaceKernel (-Real.log (1 - y / B n)) ((k : ℝ) - 1) ∂ν := by
-        have h := hIIDeval.integral_comp
-          (f := fun k : ℕ => laplaceKernel (-Real.log (1 - y / B n)) ((k : ℝ) - 1))
-          (Measurable.of_discrete.aestronglyMeasurable)
-        simpa [Function.comp_def, X] using h
-      rw [← hp]
-      apply integral_congr_ae
-      filter_upwards with ω
-      have hz_eq : z n = B n * (-Real.log (1 - y / B n)) := by dsimp only [z]; ring
+    have h := pgfDefect_eq_mul_integral_infinitePi hcrit hBpos (div_pos hy hBpos) hn.2
+    have h' : ν.pgfDefect (y / B n) = (1 - y / B n) *
+        ∫ ω, expNegRemainder (z n) (X 0 ω / B n) ∂P := by
+      have hz_eq : z n = -B n * Real.log (1 - y / B n) := by dsimp only [z]
       rw [hz_eq]
-      simp only [TauCeti.laplaceKernel_def]
-      have h1 : -(B n * -Real.log (1 - y / B n)) * (X 0 ω / B n) =
-          -(-Real.log (1 - y / B n)) * X 0 ω := by field_simp [hBpos.ne']
-      have h2 : (B n * -Real.log (1 - y / B n)) * (X 0 ω / B n) =
-          (-Real.log (1 - y / B n)) * X 0 ω := by field_simp [hBpos.ne']
-      rw [h1, h2]
-    have hval : ν.pgfDefect (y / B n) =
-        (1 - y / B n) * (∫ ω, laplaceKernel (z n) (X 0 ω / B n) ∂P) := by
-      rw [hD, hi_eq]
-    rw [hval]; dsimp only [T]; ring
+      simpa only [P, X] using h
+    rw [h']
+    dsimp only [T]
+    ring
   have hlim_mul : Tendsto (fun n : ℕ => (1 - y / B n) * T n (z n)) atTop (𝓝 (y ^ α)) := by
     have h1 : Tendsto (fun n : ℕ => 1 - y / B n) atTop (𝓝 1) := by
       simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hu0

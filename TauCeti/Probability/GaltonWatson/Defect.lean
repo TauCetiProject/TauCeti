@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
-public import TauCeti.Analysis.SpecialFunctions.Exp.LaplaceKernel
+public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
 import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # The generating-function defect
 
-For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the generating-function defect
-at `1 - u` is `D u = f (1 - u) - (1 - u)`. This module establishes the elementary defect API:
-continuity, convexity, monotonicity under `ν.offspringMean ≤ 1`, strict positivity away from the
-point mass at `1`, the exact Laplace representation for critical laws, the monotonicity of
-`D u / u`, and the recurrence satisfied by the iterates of `f` at `0`.
+For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the defect at `1 - u` is
+`D u = f (1 - u) - (1 - u)`. This module gives its continuity, convexity, monotonicity under
+`ν.offspringMean ≤ 1`, positivity away from the point mass at `1`, Laplace representation for
+critical laws, monotonicity of `D u / u`, and recurrence for the iterates of `f` at `0`.
 -/
 public section
 noncomputable section
@@ -102,10 +101,11 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
       Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
 /-- For a critical offspring law and `0 < u < 1`,
-`D u = (1 - u) ∫ k, laplaceKernel (-log (1 - u)) (k - 1) dν(k)`. -/
+`D u = (1 - u) ∫ k, expNegRemainder (-log (1 - u)) (k - 1) dν(k)`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
-    pgfDefect ν u = (1 - u) * ∫ k : ℕ, laplaceKernel (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    pgfDefect ν u = (1 - u) * ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+  -- Stage 1: change variable to `t = -log (1 - u)` and record integrability.
   set t : ℝ := -Real.log (1 - u) with ht_def
   have h1u : 0 < 1 - u := by linarith
   have htu : Real.exp (-t) = 1 - u := by rw [ht_def, neg_neg, Real.exp_log h1u]
@@ -125,6 +125,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   have hint_exp : Integrable (fun k : ℕ => Real.exp ((-t) * ((k : ℝ) - 1))) ν :=
     TauCeti.integrable_exp_mul_of_ge (-t) (-1) (by linarith) hXmeas
       (ae_of_all _ fun k => by linarith [Nat.cast_nonneg (α := ℝ) k])
+  -- Stage 2: identify the exponential integral with the generating function at `1 - u`.
   have hmgf_exp : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν =
       Real.exp t * pgf id ν (1 - u) := by
     have hsub := ProbabilityTheory.mgf_sub_const (μ := ν) (X := fun k : ℕ => (k : ℝ))
@@ -137,6 +138,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
             rw [← htu]
             congr 1
             simpa only [id_eq] using (pgf_exp id ν (-t)).symm
+  -- Stage 3: rewrite the defect using the exponential integral.
   have hdef : pgfDefect ν u = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by
     unfold pgfDefect
     calc pgf id ν (1 - u) - (1 - u)
@@ -146,6 +148,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
             rw [hmgf_exp, ← htu]
       _ = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by
             rw [← htu]; ring
+  -- Stage 4: subtract the critical linear term, whose integral vanishes, to obtain the remainder.
   have hint_exp1 : Integrable (fun k : ℕ => Real.exp ((-t) * ((k : ℝ) - 1)) - 1) ν :=
     hint_exp.sub (integrable_const (1 : ℝ))
   have hint_tlin : Integrable (fun k : ℕ => t * ((k : ℝ) - 1)) ν := hint_lin.const_mul t
@@ -157,7 +160,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     rw [integral_add hint_exp1 hint_tlin, hlin0, add_zero]
   rw [hdef]
   congr 1
-  simp only [laplaceKernel_def]
+  simp only [expNegRemainder_def]
   rw [hleft, hright]
 /-- For an offspring law of mean at most one, the quotient `D u / u` is nondecreasing on
 `[0, 1]`. -/

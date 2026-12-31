@@ -12,17 +12,18 @@ import Mathlib.Tactic.Positivity
 /-!
 # Plateau cutoffs on the real line
 
-The continuous cutoff `plateauCutoff δ M` is the product of a linear ramp rising from `0` to `1`
-between `δ / 2` and `δ` in `|r|` and a linear cutoff falling from `1` to `0` between `M` and
-`M + 1`. It is even, takes values in `[0, 1]`, and equals `1` for `δ ≤ |r| ≤ M` when `δ > 0`.
+The continuous cutoff `plateauCutoff δ M` is the product of a ramp rising from `0` to `1` between
+`δ / 2` and `δ` in `|r|` and a cutoff falling from `1` to `0` between `M` and `M + 1`. It is even,
+takes values in `[0, 1]`, and for `δ > 0` equals `1` when `δ ≤ |r| ≤ M`. Such cutoffs remove small
+and large jumps when passing to vague convergence away from the origin.
 -/
 public section
 noncomputable section
 open Set
 open scoped Topology
 namespace TauCeti
-/-- A continuous plateau cutoff equal to `0` near `0`, `1` on `[δ, M]` in absolute value, and `0`
-for `|r| ≥ M + 1`. -/
+/-- For `δ > 0`, a continuous plateau cutoff equal to `0` near `0`, `1` on `[δ, M]` in absolute
+value, and `0` for `|r| ≥ M + 1`. -/
 noncomputable def plateauCutoff (δ M r : ℝ) : ℝ :=
   (Set.projIcc (0 : ℝ) 1 zero_le_one ((|r| - δ / 2) / (δ / 2)) : ℝ) *
     (Set.projIcc (0 : ℝ) 1 zero_le_one (M + 1 - |r|) : ℝ)
@@ -64,7 +65,7 @@ theorem plateauCutoff_eq_zero_of_abs_lt {δ M r : ℝ} (hr : |r| < δ / 2) :
   have h0 := Set.projIcc_of_le_left (a := (0 : ℝ)) (b := 1) zero_le_one hquot
   rw [h0]
   simp
-/-- The plateau cutoff `plateauCutoff δ M` equals `1` for `δ ≤ |r| ≤ M`. -/
+/-- For `δ > 0`, the plateau cutoff `plateauCutoff δ M` equals `1` for `δ ≤ |r| ≤ M`. -/
 theorem plateauCutoff_eq_one_of_le_abs_of_abs_le {δ M r : ℝ} (hδ : 0 < δ) (hdr : δ ≤ |r|)
     (hrM : |r| ≤ M) : plateauCutoff δ M r = 1 := by
   unfold plateauCutoff

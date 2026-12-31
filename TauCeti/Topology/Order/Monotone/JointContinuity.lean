@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Order.LeftRight
@@ -135,5 +136,29 @@ theorem continuousAt_uncurry_of_antitoneOn (hI : I ∈ 𝓝 t)
     ContinuousAt (uncurry f) (t, x) := by
   rw [ContinuousAt, nhds_prod_eq]
   exact tendsto_uncurry_nhds_prod_of_antitoneOn hI hanti ht hlt hgt
+
+/-- **Moving-point limit of eventually monotone functions.** Let `f · n` be eventually monotone
+on a neighbourhood of `c > 0`, let `f y n → g y` for every `y > 0` as `n → ∞`, and let `g` be
+continuous at `c`. If `x j → c` and `nidx j → ∞`, then `f (x j) (nidx j) → g c`. -/
+theorem tendsto_at_moving_point_of_eventually_monotoneOn {ι : Type*} {l : Filter ι}
+    {f : ℝ → ℕ → ℝ} {g : ℝ → ℝ} {c : ℝ} {x : ι → ℝ} {nidx : ι → ℕ} (hc : 0 < c)
+    (hmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (fun y => f y n) (Ioo (c / 2) (2 * c)))
+    (hpoint : ∀ y : ℝ, 0 < y → Tendsto (fun n : ℕ => f y n) atTop (𝓝 (g y)))
+    (hg : ContinuousAt g c) (hx : Tendsto x l (𝓝 c)) (hn : Tendsto nidx l atTop) :
+    Tendsto (fun j => f (x j) (nidx j)) l (𝓝 (g c)) := by
+  have hI : Ioo (c / 2) (2 * c) ∈ 𝓝 c := Ioo_mem_nhds (by linarith) (by linarith)
+  have hlt : ∃ᶠ s in 𝓝[<] c, Tendsto (fun n : ℕ => f s n) atTop (𝓝 (g s)) := by
+    have hpos : ∀ᶠ s : ℝ in 𝓝[<] c, 0 < s :=
+      (eventually_gt_nhds hc).filter_mono nhdsWithin_le_nhds
+    exact (hpos.mono fun s hs => hpoint s hs).frequently
+  have hgt : ∃ᶠ s in 𝓝[>] c, Tendsto (fun n : ℕ => f s n) atTop (𝓝 (g s)) := by
+    have hpos : ∀ᶠ s : ℝ in 𝓝[>] c, 0 < s :=
+      (eventually_gt_nhds hc).filter_mono nhdsWithin_le_nhds
+    exact (hpos.mono fun s hs => hpoint s hs).frequently
+  have hjoint := tendsto_uncurry_nhds_prod_of_monotoneOn
+    (f := fun s : ℝ => fun n : ℕ => f s n) (g := g) (I := Ioo (c / 2) (2 * c))
+    hI hmono hg hlt hgt
+  have hcomp := hjoint.comp (hx.prodMk hn)
+  exact hcomp.congr fun j => rfl
 
 end TauCeti

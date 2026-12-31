@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure.StableTriplet
-public import TauCeti.Probability.Moments.LaplaceKernel
+public import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
+public import TauCeti.Probability.Moments.ExpNegRemainder
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 public import TauCeti.Analysis.SpecialFunctions.PlateauCutoff
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
@@ -18,159 +18,27 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 /-!
 # Laplace asymptotics for normalized i.i.d. sums
 
-Cutoff and truncation estimates and the fixed-scale Laplace expansion for normalized sums of
-independent identically distributed real random variables in a stable domain of attraction.
+Cutoff and truncation estimates and the fixed-scale Laplace expansion for sums of i.i.d. random
+variables in a stable domain of attraction.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div`: the truncated first
-  moment of the summands, normalized by the norming constants, converges to the drift of the
-  affine-scaled Lévy triplet.
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div_sq`: the corresponding
-  truncated second moment converges to the Gaussian variance plus the truncated second moment of
-  the Lévy measure.
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_laplaceKernel`: for `0 < y`,
-  `n E[exp (-y X 0 / B n) - 1 + y X 0 / B n] → y ^ α`.
+* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_expNegRemainder`: for `0 < y`,
+  `n E[expNegRemainder y (X 0 / B n)] → y ^ α`, with `X 0` almost surely bounded below by some
+  constant `m`. The truncated-moment limits used here live in
+  `TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments`.
 -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
-namespace ProbabilityTheory.iIndepFun
-open TauCeti TauCeti.Probability
-/-- **First truncated moment.** Under stable convergence of the normalized sums
-`(∑ i < n, X i) / B n` to a stable law `ν` with Lévy triplet `T`, `n` times the truncated first
-moment `E[Real.truncate (c * B n) (X 0) / B n]` converges to `c` times the drift of the
-`c⁻¹`-scaled triplet `T`. -/
-theorem tendsto_natCast_mul_integral_truncate_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    {T : LevyTriplet} (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T) {B : ℕ → ℝ}
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun n : ℕ => n * ∫ ω, Real.truncate (c * B n) (X 0 ω) / B n ∂P) atTop
-      (𝓝 (c * (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift)) := by
-  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
-  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  have hνc : IsStableLaw νc := by
-    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, add_zero] using h
-  have hTc : HasLevyTriplet νc Tc := by
-    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, Tc, add_zero] using h
-  have hconv_c : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop
-      id (fun _ => P) νc := by
-    simpa only [νc, Function.comp_def] using
-      (tendstoInDistribution_div_mul (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω)
-        (B := B) (l := atTop) (c := c) hconv)
-  have hconv_c' : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / (c * B
-      n)) atTop id (fun _ => P) νc := by
-    simpa using hconv_c
-  have h := hindep.tendsto_natCast_mul_integral_truncate_sub_div (b := fun _ => (0 : ℝ))
-    (a := fun n => c * B n) hident hνc hTc hconv_c'
-  -- Rewrite the absolute truncation level `|c * B n|` and cancel the scaling factor `c`.
-  have hlim : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n)) atTop
-      (𝓝 Tc.drift) := by
-    refine h.congr' ?_
-    filter_upwards [hB] with n hBn
-    simp only [sub_zero, abs_of_pos (mul_pos hc hBn)]
-  have hcpos : c ≠ 0 := hc.ne'
-  have h2 := hlim.const_mul c
-  refine h2.congr' ?_
-  filter_upwards [hB] with n hBn
-  have hBn' : (B n) ≠ 0 := hBn.ne'
-  rw [integral_div]; field_simp [hcpos, hBn']
-/-- **Second truncated moment.** Under stable convergence of the normalized sums
-`(∑ i < n, X i) / B n` to a stable law `ν` with Lévy triplet `T`, `n` times the truncated second
-moment `E[(Real.truncate (c * B n) (X 0) / B n) ^ 2]` converges to the Gaussian variance plus the
-integral of `r ^ 2` over `[-c, c]` against the Lévy measure of `T`. -/
-theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    {T : LevyTriplet} (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T) {B : ℕ → ℝ}
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (c * B n) (X 0 ω) / B n) ^ 2 ∂P) atTop
-      (𝓝 ((T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure)) := by
-  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
-  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  have hνc : IsStableLaw νc := by
-    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, add_zero] using h
-  have hTc : HasLevyTriplet νc Tc := by
-    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, Tc, add_zero] using h
-  have hconv_c : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop
-      id (fun _ => P) νc := by
-    simpa only [νc, Function.comp_def] using
-      (tendstoInDistribution_div_mul (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω)
-        (B := B) (l := atTop) (c := c) hconv)
-  have hconv_c' : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / (c * B
-      n)) atTop id (fun _ => P) νc := by
-    simpa using hconv_c
-  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  -- First moment and variance of the truncated summands.
-  have hmean : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n))
-      atTop (𝓝 Tc.drift) := by
-    have h := hindep.tendsto_natCast_mul_integral_truncate_sub_div (b := fun _ => (0 : ℝ))
-      (a := fun n => c * B n) hident hνc hTc hconv_c'
-    refine h.congr' ?_
-    filter_upwards [hB] with n hBn
-    simp only [sub_zero, abs_of_pos (mul_pos hc hBn)]
-  have hvar : Tendsto (fun n : ℕ => n * Var[fun ω => Real.truncate (c * B n) (X 0 ω); P] / (c * B n)
-      ^ 2) atTop (𝓝 Tc.truncVar) := by
-    have h := hindep.tendsto_natCast_mul_variance_truncate_div_sq (b := fun _ => (0 : ℝ))
-      (a := fun n => c * B n) hident hνc hTc hconv_c'
-    refine h.congr' ?_
-    filter_upwards [hB] with n hBn
-    simp only [abs_of_pos (mul_pos hc hBn)]
-  -- The squared mean term vanishes after normalization.
-  have hmean_lim : Tendsto (fun n : ℕ => ((n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n))
-      ^ 2 / n) atTop (𝓝 0) := by
-    have h2 : Tendsto (fun n : ℕ => (((n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n)) ^
-        2) / n) atTop (𝓝 0) := by
-      have hsq := (hmean.pow 2).div_atTop tendsto_natCast_atTop_atTop
-      simpa using hsq
-    exact h2
-  have hcTc : c ^ 2 * Tc.truncVar =
-      (T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure := by
-    have h := truncVar_mapAffine T hc
-    dsimp only [Tc]
-    rw [h]; field_simp [hc.ne']
-  have hlim0 : Tendsto (fun n : ℕ => c ^ 2 * (n * Var[fun ω => Real.truncate (c * B n) (X 0 ω); P] /
-      (c * B n) ^ 2 + ((n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n)) atTop
-      (𝓝 (c ^ 2 * Tc.truncVar)) := by
-    simpa only [add_zero] using (hvar.add hmean_lim).const_mul (c ^ 2)
-  have hlim : Tendsto (fun n : ℕ => c ^ 2 * (n * Var[fun ω => Real.truncate (c * B n) (X 0 ω); P] /
-      (c * B n) ^ 2 + ((n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n)) atTop
-      (𝓝 ((T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure)) := by
-    rw [← hcTc]; exact hlim0
-  -- Expand the variance and the scaled second moment algebraically.
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop 0, hB] with n hn hBn
-  have hnR : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hY : MemLp (fun ω => Real.truncate (c * B n) (X 0 ω)) 2 P :=
-    hX.memLp_truncate_comp (c * B n) 2
-  have hvar_eq : Var[fun ω => Real.truncate (c * B n) (X 0 ω); P] = (∫ ω, (Real.truncate (c * B n)
-      (X 0 ω)) ^ 2 ∂P) - (∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) ^ 2 := by
-    rw [variance_eq_sub hY, Pi.pow_def]
-  have hint_sq : ∫ ω, (Real.truncate (c * B n) (X 0 ω) / B n) ^ 2 ∂P = (∫ ω, (Real.truncate (c * B
-      n) (X 0 ω)) ^ 2 ∂P) / (B n) ^ 2 := by
-    have hfun : (fun ω => (Real.truncate (c * B n) (X 0 ω) / B n) ^ 2) = fun ω => (Real.truncate (c
-        * B n) (X 0 ω)) ^ 2 * (B n)⁻¹ ^ 2 := by
-      funext ω; field_simp [hBn.ne']
-    rw [hfun, integral_mul_const]; field_simp [hBn.ne']
-  rw [hvar_eq, hint_sq]; field_simp [hBn.ne', hnR.ne', hc.ne']; ring
-end ProbabilityTheory.iIndepFun
 namespace TauCeti.Probability
-/-- The product of the Laplace kernel and the plateauCutoff is bounded. -/
-private theorem laplaceKernel_mul_plateauCutoff_bounded {y δ M : ℝ} :
-    ∃ C : ℝ, ∀ r : ℝ, |laplaceKernel y r * plateauCutoff δ M r| ≤ C := by
-  let f : ℝ → ℝ := fun r => |laplaceKernel y r * plateauCutoff δ M r|
+/-- The product of the exponential remainder and the plateauCutoff is bounded. -/
+private theorem expNegRemainder_mul_plateauCutoff_bounded {y δ M : ℝ} :
+    ∃ C : ℝ, ∀ r : ℝ, |expNegRemainder y r * plateauCutoff δ M r| ≤ C := by
+  let f : ℝ → ℝ := fun r => |expNegRemainder y r * plateauCutoff δ M r|
   have hcont : Continuous f := by
-    have hphi : Continuous fun r : ℝ => laplaceKernel y r := continuous_laplaceKernel y
+    have hphi : Continuous fun r : ℝ => expNegRemainder y r := continuous_expNegRemainder y
     exact (hphi.mul (continuous_plateauCutoff δ M)).abs
   have hsupp : Function.support f ⊆ Set.Icc (-(|M + 1|)) |M + 1| := by
     intro r hr
@@ -194,7 +62,7 @@ end TauCeti.Probability
 namespace ProbabilityTheory.iIndepFun
 open TauCeti TauCeti.Probability
 /-- Cutoff-regularized Laplace integrals converge to the corresponding Lévy-measure integral. -/
-private theorem tendsto_natCast_mul_integral_laplaceKernel_mul_plateauCutoff {Ω : Type*}
+private theorem tendsto_natCast_mul_integral_expNegRemainder_mul_plateauCutoff {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ}
     (hα : α ∈ Ioo 1 2)
@@ -202,17 +70,17 @@ private theorem tendsto_natCast_mul_integral_laplaceKernel_mul_plateauCutoff {Ω
     {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) {y : ℝ}
-    {δ M : ℝ} (hδ : 0 < δ) : Tendsto (fun n : ℕ => n * ∫ ω, laplaceKernel y (X 0 ω / B n) *
+    {δ M : ℝ} (hδ : 0 < δ) : Tendsto (fun n : ℕ => n * ∫ ω, expNegRemainder y (X 0 ω / B n) *
       plateauCutoff δ M (X 0 ω / B n) ∂P) atTop
-      (𝓝 (∫ r, laplaceKernel y r * plateauCutoff δ M r ∂(stableTriplet α hα).levyMeasure)) := by
+      (𝓝 (∫ r, expNegRemainder y r * plateauCutoff δ M r
+        ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
-  let T := stableTriplet α hα
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
+  let T := spectrallyPositiveStableTriplet α hα
   have hQprob : IsProbabilityMeasure Q :=
-    isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp) _ _
+    isProbabilityMeasure_spectrallyPositiveStableMeasure hα
   let : IsProbabilityMeasure Q := hQprob
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  have hT := hasLevyTriplet_stableTriplet hα
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   let ρ : ℕ → Measure ℝ := fun n =>
     (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
   have hconv_zero : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
@@ -223,11 +91,11 @@ private theorem tendsto_natCast_mul_integral_laplaceKernel_mul_plateauCutoff {Ω
   have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by unfold ρ; infer_instance
   have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
     hrows.tendstoAwayFromZero_of_iid tendsto_id hT
-  let f : ℝ → ℝ := fun r => laplaceKernel y r * plateauCutoff δ M r
+  let f : ℝ → ℝ := fun r => expNegRemainder y r * plateauCutoff δ M r
   have hcont : Continuous f := by
-    have hphi : Continuous fun r : ℝ => laplaceKernel y r := continuous_laplaceKernel y
+    have hphi : Continuous fun r : ℝ => expNegRemainder y r := continuous_expNegRemainder y
     exact hphi.mul (continuous_plateauCutoff δ M)
-  obtain ⟨C, hC⟩ := laplaceKernel_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
+  obtain ⟨C, hC⟩ := expNegRemainder_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
   have hvan : ∀ r, |r| < δ / 2 → f r = 0 := by
     intro r hr; simp [f, plateauCutoff_eq_zero_of_abs_lt hr]
   have hfin := hav.tendsto_integral (f := f) hcont hC (half_pos hδ) hvan
@@ -262,9 +130,39 @@ private theorem neg_le_div_of_lower_bound {x b m M : ℝ} (hlow : m ≤ x) (hb0 
       have hdiv : m / b = m * b⁻¹ := div_eq_mul_inv _ _
       rw [hdiv]; linarith
   linarith
+/-- The large-jump integral of `X 0 / B n` is `X 0 / B n` minus its truncation at `M * B n`. -/
+private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m M : ℝ}
+    (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {n : ℕ} (hn : 1 ≤ B n) (hM1 : 1 < M) (hMlow : -M ≤ m) :
+    (fun ω : Ω => (X 0 ω / B n) *
+        ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n))) =ᵐ[P]
+      fun ω : Ω => X 0 ω / B n - Real.truncate (M * B n) (X 0 ω) / B n := by
+  have hMpos : 0 < M := lt_trans zero_lt_one hM1
+  have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
+  filter_upwards [hlower] with ω hlow
+  have hRlow : -M ≤ X 0 ω / B n :=
+    neg_le_div_of_lower_bound hlow hBpos hn hM1 hMlow
+  by_cases hgt : M < X 0 ω / B n
+  · have hXeq : (X 0 ω / B n) * B n = X 0 ω := by field_simp [hBpos.ne']
+    have hXpos : 0 < X 0 ω := by
+      have hq : 0 < X 0 ω / B n := lt_trans hMpos hgt
+      have hm := mul_pos hq hBpos
+      rwa [hXeq] at hm
+    have htr0 : Real.truncate (M * B n) (X 0 ω) = 0 := by
+      apply Real.truncate_of_lt_abs
+      rw [abs_of_pos hXpos]; have hm := mul_lt_mul_of_pos_right hgt hBpos; rwa [hXeq] at hm
+    rw [indicator_of_mem (mem_Ioi.mpr hgt), htr0]; simp
+  · have hle : X 0 ω / B n ≤ M := le_of_not_gt hgt
+    have htrX : Real.truncate (M * B n) (X 0 ω) = X 0 ω := by
+      apply Real.truncate_of_abs_le
+      have hRabs : |X 0 ω / B n| ≤ M := abs_le.mpr ⟨hRlow, hle⟩
+      calc |X 0 ω| = |(X 0 ω / B n) * B n| := by field_simp [hBpos.ne']
+        _ = |X 0 ω / B n| * B n := by rw [abs_mul, abs_of_pos hBpos]
+        _ ≤ M * B n := mul_le_mul_of_nonneg_right hRabs hBpos.le
+    rw [indicator_of_notMem (by simpa [mem_Ioi] using hgt), htrX]; simp
 /-- Far-jump truncation limit: `n` times the integral of `(X 0 / B n)` over its large values
 converges to the tail first moment of the stable Lévy measure. -/
-private theorem laplaceKernel_far_tendsto {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+private theorem expNegRemainder_far_tendsto {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX0int : Integrable (X 0) P)
     (hmean : ∫ ω, X 0 ω ∂P = 0) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {α : ℝ} (hα : α ∈ Ioo 1 2)
@@ -275,85 +173,64 @@ private theorem laplaceKernel_far_tendsto {Ω : Type*} [MeasurableSpace Ω] {P :
     (hM1 : 1 < M) (hMlow : -M ≤ m) :
     Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) *
       ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) ∂P) atTop
-      (𝓝 (∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure)) := by
+      (𝓝 (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
+  -- Stage 1: collect the truncation and moment limits from the general truncated-moment theorem.
   have hMpos : 0 < M := lt_trans zero_lt_one hM1
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
   have hQstable : IsStableLaw Q := by
-    dsimp only [Q]; exact (isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-      (stableScale_pos hαIoc) (stableLocation α)).isStableLaw
-  have hT := hasLevyTriplet_stableTriplet hα
+    simpa only [Q] using (isStableLawWithIndex_spectrallyPositiveStableMeasure hα).isStableLaw
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   have htruncM : Tendsto (fun n : ℕ => n * ∫ ω, Real.truncate (M * B n) (X 0 ω) / B n ∂P) atTop
-      (𝓝 (M * ((stableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hMpos)) 0).drift)) := by
+      (𝓝 (M * ((spectrallyPositiveStableTriplet α hα).mapAffine
+        (ne_of_gt (inv_pos.mpr hMpos)) 0).drift)) := by
     simpa only [Q] using
       (ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div hindep hident hQstable
         hT hB hconv hMpos)
-  have hclosed := mul_mapAffine_drift_stableTriplet hα hMpos
-  have hlim_eq : -(M * ((stableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hMpos)) 0).drift) =
-      ∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure := by
+  have hclosed := mul_mapAffine_drift_spectrallyPositiveStableTriplet hα hMpos
+  have hlim_eq : -(M * ((spectrallyPositiveStableTriplet α hα).mapAffine
+      (ne_of_gt (inv_pos.mpr hMpos)) 0).drift) =
+      ∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
     rw [hclosed]; ring
   rw [← hlim_eq]
+  -- Stage 2: rewrite the large-jump integral using the a.e. truncation identity.
   refine htruncM.neg.congr' ?_
   filter_upwards [hB1] with n hn
-  have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
+  have hae := ae_div_mul_indicator_eq_sub_truncate_div (X := X) (B := B) hlower hn hM1 hMlow
   have hRint : Integrable (fun ω : Ω => X 0 ω / B n) P :=
     hX0int.div_const _
   have htrunc_int : Integrable (fun ω : Ω => Real.truncate (M * B n) (X 0 ω) / B n) P :=
     ((hX.memLp_truncate_comp (M * B n) 2).integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)).div_const _
-  have hae : (fun ω : Ω => (X 0 ω / B n) * (Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n))
-      =ᵐ[P] fun ω : Ω => X 0 ω / B n - Real.truncate (M * B n) (X 0 ω) / B n := by
-    filter_upwards [hlower] with ω hlow
-    have hRlow : -M ≤ X 0 ω / B n :=
-      neg_le_div_of_lower_bound hlow hBpos hn hM1 hMlow
-    by_cases hgt : M < X 0 ω / B n
-    · have hXeq : (X 0 ω / B n) * B n = X 0 ω := by
-        field_simp [hBpos.ne']
-      have hXpos : 0 < X 0 ω := by
-        have hq : 0 < X 0 ω / B n := lt_trans hMpos hgt
-        have hm := mul_pos hq hBpos
-        rwa [hXeq] at hm
-      have htr0 : Real.truncate (M * B n) (X 0 ω) = 0 := by
-        apply Real.truncate_of_lt_abs
-        rw [abs_of_pos hXpos]; have hm := mul_lt_mul_of_pos_right hgt hBpos; rwa [hXeq] at hm
-      rw [indicator_of_mem (mem_Ioi.mpr hgt), htr0]; simp
-    · have hle : X 0 ω / B n ≤ M := le_of_not_gt hgt
-      have htrX : Real.truncate (M * B n) (X 0 ω) = X 0 ω := by
-        apply Real.truncate_of_abs_le
-        have hRabs : |X 0 ω / B n| ≤ M := abs_le.mpr ⟨hRlow, hle⟩
-        calc |X 0 ω| = |(X 0 ω / B n) * B n| := by
-              field_simp [hBpos.ne']
-          _ = |X 0 ω / B n| * B n := by rw [abs_mul, abs_of_pos hBpos]
-          _ ≤ M * B n := mul_le_mul_of_nonneg_right hRabs hBpos.le
-      rw [indicator_of_notMem (by simpa [mem_Ioi] using hgt), htrX]; simp
+  -- Stage 3: evaluate the integral by linearity and centeredness.
   have hval : (∫ ω : Ω, (X 0 ω / B n) * (Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n) ∂P) =
       -∫ ω : Ω, Real.truncate (M * B n) (X 0 ω) / B n ∂P := by
     rw [integral_congr_ae hae, integral_sub hRint htrunc_int]
     have hRzero : (∫ ω : Ω, X 0 ω / B n ∂P) = 0 := by rw [integral_div, hmean, zero_div]
     rw [hRzero, zero_sub]
   rw [hval]; ring
-private theorem abs_laplaceKernel_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy : 0 < y)
+private theorem abs_expNegRemainder_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy : 0 < y)
     (hδpos : 0 < δ)
     (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (hrlow : -M ≤ r) :
-    |laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r| ≤
+    |expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r| ≤
       y ^ 2 * ((Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) r) +
         y * ((Ioi M).indicator (fun r : ℝ => r) r) := by
   let Nδ : ℝ → ℝ := (Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2)
   let Ftail : ℝ → ℝ := (Ioi M).indicator (fun r : ℝ => r)
   -- Fold the two indicator abbreviations into the goal.
-  change |laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r| ≤ y ^ 2 * Nδ r + y * Ftail r
-  have hfact : laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r =
-      laplaceKernel y r * (1 - plateauCutoff δ M r) := by ring
+  change |expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r| ≤
+    y ^ 2 * Nδ r + y * Ftail r
+  have hfact : expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r =
+      expNegRemainder y r * (1 - plateauCutoff δ M r) := by ring
+  -- Case 1: near the origin, use the quadratic bound for the exponential remainder.
   by_cases hnear : |r| ≤ δ
   · have hyR : |y * r| ≤ 1 := by
       rw [abs_mul, abs_of_pos hy]
       calc y * |r| ≤ y * δ := mul_le_mul_of_nonneg_left hnear hy.le
         _ ≤ 1 := hyδ
-    have hphi : |laplaceKernel y r| ≤ y ^ 2 * r ^ 2 :=
-      abs_laplaceKernel_le hyR
+    have hphi : |expNegRemainder y r| ≤ y ^ 2 * r ^ 2 :=
+      abs_expNegRemainder_le hyR
     have hN : Nδ r = r ^ 2 := by
       unfold Nδ
       have hmem : r ∈ Icc (-δ) δ := abs_le.mp hnear
@@ -373,6 +250,7 @@ private theorem abs_laplaceKernel_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy 
       (mul_nonneg (sq_nonneg y) (sq_nonneg r))
     simpa only [mul_one] using hmul
   · have hδle : δ < |r| := lt_of_not_ge hnear
+    -- Case 2: on the plateau the cutoff is `1`, so the difference vanishes.
     by_cases hmid : |r| ≤ M
     · have hc1 : plateauCutoff δ M r = 1 :=
         plateauCutoff_eq_one_of_le_abs_of_abs_le hδpos hδle.le hmid
@@ -385,7 +263,8 @@ private theorem abs_laplaceKernel_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy 
         have hnot : r ∉ Ioi M := by simp only [mem_Ioi, not_lt]; linarith [hmid, le_abs_self r]
         rw [indicator_of_notMem hnot]
       rw [hc1, mul_one, sub_self, abs_zero, hN0, hF0, mul_zero, mul_zero, add_zero]
-    · have hfarM : M < |r| := lt_of_not_ge hmid
+    · -- Case 3: in the far tail use the linear bound `expNegRemainder ≤ y * r`.
+      have hfarM : M < |r| := lt_of_not_ge hmid
       have hrpos : 0 < r := by
         by_contra hnot
         have hle : r ≤ 0 := le_of_not_gt hnot
@@ -397,9 +276,9 @@ private theorem abs_laplaceKernel_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy 
         have hnot : r ∉ Icc (-δ) δ := by
           intro hmem; have habs := abs_le.mpr ⟨hmem.1, hmem.2⟩; linarith [hδ1, hM1, hfarM]
         rw [indicator_of_notMem hnot]
-      have hphi_nonneg : 0 ≤ laplaceKernel y r := laplaceKernel_nonneg y r
-      have hphi_le : laplaceKernel y r ≤ y * r :=
-        laplaceKernel_le_mul (mul_nonneg hy.le hrpos.le)
+      have hphi_nonneg : 0 ≤ expNegRemainder y r := expNegRemainder_nonneg y r
+      have hphi_le : expNegRemainder y r ≤ y * r :=
+        expNegRemainder_le_mul (mul_nonneg hy.le hrpos.le)
       have hcabs : |1 - plateauCutoff δ M r| ≤ 1 := by
         rw [abs_of_nonneg (sub_nonneg.mpr (plateauCutoff_le_one δ M r))]
         linarith [plateauCutoff_nonneg δ M r]
@@ -407,26 +286,26 @@ private theorem abs_laplaceKernel_sub_mul_plateauCutoff_le {y δ M r : ℝ} (hy 
       rw [abs_of_nonneg hphi_nonneg]
       have hmul := mul_le_mul hphi_le hcabs (abs_nonneg _) (mul_nonneg hy.le hrpos.le)
       nlinarith [hmul]
-private theorem laplaceKernel_T_point_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
+private theorem expNegRemainder_T_point_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
     (hδpos : 0 < δ) (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) :
-    ∀ᵐ r ∂(stableTriplet α hα).levyMeasure,
-      |laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r| ≤
+    ∀ᵐ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure,
+      |expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r| ≤
         y ^ 2 * ((Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) r) +
           y * ((Ioi M).indicator (fun r : ℝ => r) r) := by
-  filter_upwards [ae_nonneg_levyMeasure_stableTriplet hα] with r hr
-  exact abs_laplaceKernel_sub_mul_plateauCutoff_le hy hδpos hδ1 hM1 hyδ (by linarith [hM1])
-private theorem laplaceKernel_P_point_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  filter_upwards [ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα] with r hr
+  exact abs_expNegRemainder_sub_mul_plateauCutoff_le hy hδpos hδ1 hM1 hyδ (by linarith [hM1])
+private theorem expNegRemainder_P_point_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {y δ M : ℝ} (hy : 0 < y)
   (hδpos : 0 < δ) (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hMlow : -M ≤ m) (hyδ : y * δ ≤ 1) {n : ℕ}
   (hn : 1 ≤ B n) : ∀ᵐ ω ∂P,
-      |laplaceKernel y (X 0 ω / B n) - laplaceKernel y (X 0 ω / B n) *
+      |expNegRemainder y (X 0 ω / B n) - expNegRemainder y (X 0 ω / B n) *
         plateauCutoff δ M (X 0 ω / B n)| ≤
       y ^ 2 * (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 +
         y * ((X 0 ω / B n) * (Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) := by
   filter_upwards [hlower] with ω hlow
   have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
   have hRlow : -M ≤ X 0 ω / B n := neg_le_div_of_lower_bound hlow hBpos hn hM1 hMlow
-  have hscalar := abs_laplaceKernel_sub_mul_plateauCutoff_le hy hδpos hδ1 hM1 hyδ hRlow
+  have hscalar := abs_expNegRemainder_sub_mul_plateauCutoff_le hy hδpos hδ1 hM1 hyδ hRlow
   have htrunc : Real.truncate (δ * B n) (X 0 ω) / B n =
       Real.truncate δ (X 0 ω / B n) := by
     have hX : X 0 ω = B n * (X 0 ω / B n) := by field_simp [hBpos.ne']
@@ -441,21 +320,22 @@ private theorem laplaceKernel_P_point_bound {Ω : Type*} [MeasurableSpace Ω] {P
       (X 0 ω / B n) * ((Ioi M).indicator (fun _ : ℝ => (1 : ℝ)) (X 0 ω / B n)) := by
     by_cases hmem : X 0 ω / B n ∈ Ioi M <;> simp [hmem]
   simpa only [hnear_eq, hfar_eq] using hscalar
-private theorem laplaceKernel_T_int_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
+private theorem expNegRemainder_T_int_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
     (hδpos : 0 < δ) (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) :
-    |(∫ r : ℝ, laplaceKernel y r ∂(stableTriplet α hα).levyMeasure) -
-      ∫ r : ℝ, laplaceKernel y r * plateauCutoff δ M r ∂(stableTriplet α hα).levyMeasure| ≤
-      y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2 ∂(stableTriplet α hα).levyMeasure) +
-        y * (∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure) := by
-  let T := stableTriplet α hα
+    |(∫ r : ℝ, expNegRemainder y r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) -
+      ∫ r : ℝ, expNegRemainder y r * plateauCutoff δ M r
+        ∂(spectrallyPositiveStableTriplet α hα).levyMeasure| ≤
+      y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2 ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) +
+        y * (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) := by
+  let T := spectrallyPositiveStableTriplet α hα
   let Nδ : ℝ → ℝ := (Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2)
   let Ftail : ℝ → ℝ := (Ioi M).indicator (fun r : ℝ => r)
-  have hφ_cont : Continuous (laplaceKernel y) := continuous_laplaceKernel y
-  have hφ_int : Integrable (laplaceKernel y) T.levyMeasure := by
-    have h := integrable_laplaceKernel_stableTriplet hα hy.le
+  have hφ_cont : Continuous (expNegRemainder y) := continuous_expNegRemainder y
+  have hφ_int : Integrable (expNegRemainder y) T.levyMeasure := by
+    have h := integrable_expNegRemainder_spectrallyPositiveStableTriplet hα hy.le
     simpa only [T] using h
-  obtain ⟨Cval, hcut_bound⟩ := laplaceKernel_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
-  have hf_int : Integrable (fun r => laplaceKernel y r * plateauCutoff δ M r) T.levyMeasure := by
+  obtain ⟨Cval, hcut_bound⟩ := expNegRemainder_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
+  have hf_int : Integrable (fun r => expNegRemainder y r * plateauCutoff δ M r) T.levyMeasure := by
     refine T.integrable_of_norm_le (C := Cval)
       ((hφ_cont.mul (continuous_plateauCutoff δ M)).measurable.aestronglyMeasurable)
       (ae_of_all _ fun r => ?_) ?_
@@ -471,14 +351,14 @@ private theorem laplaceKernel_T_int_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y �
     exact (integrable_indicator_iff measurableSet_Icc).2 hsub
   have hFtail_int : Integrable Ftail T.levyMeasure := by
     have hI : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure :=
-      integrableOn_id_stableTriplet_Ioi_one hα
+      integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos
     have hsub : IntegrableOn (fun r : ℝ => r) (Ioi M) T.levyMeasure :=
       hI.mono_set (Ioi_subset_Ioi (le_of_lt hM1))
     exact (integrable_indicator_iff measurableSet_Ioi).2 hsub
   have hT_point : ∀ᵐ r ∂T.levyMeasure,
-      |laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r| ≤
+      |expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r| ≤
         y ^ 2 * Nδ r + y * Ftail r := by
-    have h := laplaceKernel_T_point_bound hα hy hδpos hδ1 hM1 hyδ
+    have h := expNegRemainder_T_point_bound hα hy hδpos hδ1 hM1 hyδ
     simpa only [T, Nδ, Ftail] using h
   have hN_eq : (∫ r, Nδ r ∂T.levyMeasure) = (∫ r in Icc (-δ) δ, r ^ 2 ∂T.levyMeasure) := by
     simpa only [Nδ] using integral_indicator (μ := T.levyMeasure) (f := fun r : ℝ => r ^ 2)
@@ -490,32 +370,33 @@ private theorem laplaceKernel_T_int_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y �
     (hN_int.const_mul (y ^ 2)).add (hFtail_int.const_mul y)
   rw [← integral_sub hφ_int hf_int]
   have hle := norm_integral_le_of_norm_le
-    (f := fun r => laplaceKernel y r - laplaceKernel y r * plateauCutoff δ M r) hrhs (by
+    (f := fun r => expNegRemainder y r - expNegRemainder y r * plateauCutoff δ M r) hrhs (by
       filter_upwards [hT_point] with r hr
       simpa only [Real.norm_eq_abs] using hr)
   rw [integral_add (hN_int.const_mul (y ^ 2)) (hFtail_int.const_mul y), integral_const_mul,
     integral_const_mul, hN_eq, hF_eq] at hle
   simpa only [Real.norm_eq_abs] using hle
-private theorem laplaceKernel_P_abs_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+private theorem expNegRemainder_P_abs_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hX0int : Integrable (X 0) P)
   {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {B : ℕ → ℝ} {y δ M : ℝ} (hy : 0 < y) (hδpos
   : 0 < δ) (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hMlow : -M ≤ m) (hyδ : y * δ ≤ 1) {n : ℕ}
   (hn : 1 ≤ B n) :
-  |(∫ ω : Ω, laplaceKernel y (X 0 ω / B n) ∂P) -
-      ∫ ω : Ω, laplaceKernel y (X 0 ω / B n) * plateauCutoff δ M (X 0 ω / B n) ∂P| ≤
+  |(∫ ω : Ω, expNegRemainder y (X 0 ω / B n) ∂P) -
+      ∫ ω : Ω, expNegRemainder y (X 0 ω / B n) * plateauCutoff δ M (X 0 ω / B n) ∂P| ≤
     y ^ 2 * (∫ ω : Ω, (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 ∂P) +
       y * (∫ ω : Ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ))
         (X 0 ω / B n)) ∂P) := by
   have hX : AEMeasurable (X 0) P := hX0int.aemeasurable
   have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
-  have hφ_cont : Continuous (laplaceKernel y) := continuous_laplaceKernel y
-  obtain ⟨Cval, hcut_bound⟩ := laplaceKernel_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
+  have hφ_cont : Continuous (expNegRemainder y) := continuous_expNegRemainder y
+  obtain ⟨Cval, hcut_bound⟩ := expNegRemainder_mul_plateauCutoff_bounded (y := y) (δ := δ) (M := M)
   have hR_int : Integrable (fun ω : Ω => X 0 ω / B n) P :=
     hX0int.div_const _
-  have hφR_int : Integrable (fun ω : Ω => laplaceKernel y (X 0 ω / B n)) P :=
-    hX0int.laplaceKernel_comp (b := m) hlower hBpos hy.le
+  have hφR_int : Integrable (fun ω : Ω => expNegRemainder y (X 0 ω / B n)) P :=
+    (hX0int.div_const (B n)).expNegRemainder_comp (b := m / B n)
+      (hlower.mono fun ω h => div_le_div_of_nonneg_right h hBpos.le) hy.le
   have hfR_int :
-      Integrable (fun ω : Ω => laplaceKernel y (X 0 ω / B n) *
+      Integrable (fun ω : Ω => expNegRemainder y (X 0 ω / B n) *
         plateauCutoff δ M (X 0 ω / B n)) P := by
     refine Integrable.of_bound (C := Cval) ?_ (ae_of_all _ fun ω => ?_)
     · exact (((hφ_cont.mul (continuous_plateauCutoff δ M)).measurable.comp_aemeasurable
@@ -529,31 +410,32 @@ private theorem laplaceKernel_P_abs_bound {Ω : Type*} [MeasurableSpace Ω] {P :
       (hX.div_const (B n)).nullMeasurableSet_preimage measurableSet_Ioi
     refine (hR_int.indicator₀ hset).congr (Eventually.of_forall fun ω => ?_)
     by_cases hmem : X 0 ω / B n ∈ Ioi M <;> simp [hmem]
-  have hP_point_ae := laplaceKernel_P_point_bound (X := X) (B := B) hlower hy hδpos hδ1 hM1 hMlow
+  have hP_point_ae := expNegRemainder_P_point_bound (X := X) (B := B) hlower hy hδpos hδ1 hM1 hMlow
     hyδ hn
   have hrhs : Integrable (fun ω : Ω => y ^ 2 * (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 + y * ((X
     0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)))) P :=
     (hnearR_int.const_mul (y ^ 2)).add (hfarR_int.const_mul y)
   rw [← integral_sub hφR_int hfR_int]
   have hle := norm_integral_le_of_norm_le
-    (f := fun ω => laplaceKernel y (X 0 ω / B n) -
-      laplaceKernel y (X 0 ω / B n) * plateauCutoff δ M (X 0 ω / B n))
+    (f := fun ω => expNegRemainder y (X 0 ω / B n) -
+      expNegRemainder y (X 0 ω / B n) * plateauCutoff δ M (X 0 ω / B n))
     hrhs (by
       filter_upwards [hP_point_ae] with ω hω
       simpa only [Real.norm_eq_abs] using hω)
   rw [integral_add (hnearR_int.const_mul (y ^ 2)) (hfarR_int.const_mul y),
     integral_const_mul, integral_const_mul] at hle
   simpa only [Real.norm_eq_abs] using hle
-private theorem laplaceKernel_exists_good_parameters {α : ℝ} (hα : α ∈ Ioo 1 2) {m : ℝ} {y : ℝ}
+private theorem expNegRemainder_exists_good_parameters {α : ℝ} (hα : α ∈ Ioo 1 2) {m : ℝ} {y : ℝ}
     (hy : 0 < y) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ M : ℝ, 0 < δ ∧ y * δ ≤ 1 ∧ δ ≤ 1 ∧ 1 < M ∧ -M ≤ m ∧
-      2 * y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2 ∂(stableTriplet α hα).levyMeasure) < ε / 8 ∧
-      y * (|∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure| +
-        (∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure)) < ε / 8 := by
-  let T := stableTriplet α hα
+      2 * y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2
+        ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) < ε / 8 ∧
+      y * (|∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure| +
+        (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) < ε / 8 := by
+  let T := spectrallyPositiveStableTriplet α hα
   let L2 : ℝ → ℝ := fun δ => ∫ r in Icc (-δ) δ, r ^ 2 ∂T.levyMeasure
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
-  have hsec_zero := tendsto_integral_sq_stableTriplet_Icc_zero hα
+  have hsec_zero := LevyTriplet.tendsto_integral_sq_levyMeasure_Icc_zero T
   have htail_zero : Tendsto (fun M : ℝ => ∫ r in Ioi M, r ∂T.levyMeasure) atTop (𝓝 0) := by
     have h := tendsto_integral_Ioi_zero (μ := T.levyMeasure) (f := fun r : ℝ => r) tendsto_id
     simpa only [id_eq, T] using h
@@ -593,50 +475,16 @@ private theorem laplaceKernel_exists_good_parameters {α : ℝ} (hα : α ∈ Io
   obtain ⟨δ, hδpos, hyδ, hδ1, hδerr⟩ := Filter.Eventually.exists hδevent
   obtain ⟨M, hM1, hMlow, hMerr⟩ := Filter.Eventually.exists hMevent
   exact ⟨δ, M, hδpos, hyδ, hδ1, hM1, hMlow, hδerr, hMerr⟩
-/-- Stable convergence of normalized sums implies that the norming tends to infinity, the summand
-is integrable, and its mean vanishes. -/
-private theorem tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ}
-    (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))]
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) :
-    Tendsto B atTop atTop ∧ Integrable (X 0) P ∧ ∫ ω, X 0 ω ∂P = 0 := by
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
-  have hstableQ : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-      (stableScale_pos hαIoc) (stableLocation α)
-  have hndegQ : ¬ IsDegenerate (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    not_isDegenerate_stableMeasure (α := α) (β := 1)
-      (stableScale_pos hαIoc) (stableLocation α)
-  have hconv0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P)
-      (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-    simpa only [sub_zero] using hconv
-  have hBtop : Tendsto B atTop atTop :=
-    hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hndegQ hconv0
-  have hX0int : Integrable (X 0) P := by
-    have h := hindep.memLp_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ)) hident
-      hstableQ hconv0 hα.1 0
-    exact memLp_one_iff_integrable.mp (by simpa using h)
-  have hmean : ∫ ω, X 0 ω ∂P = 0 := by
-    have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)
-      (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int hndegQ hconv0
-    have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
-    exact tendsto_nhds_unique hcent hzero
-  exact ⟨hBtop, hX0int, hmean⟩
 end TauCeti.Probability
 namespace ProbabilityTheory.iIndepFun
 open TauCeti TauCeti.Probability
 /-- **Laplace expansion.** Let `X 0, X 1, …` be independent identically distributed real random
-variables with `X 0 ≥ -1` a.s., and let the normalized sums converge in distribution to
-`S₀(α, 1, s_α, m_α)`, the spectrally positive stable law with Laplace exponent `λ ^ α`, for
-`1 < α < 2`, along eventually positive norming constants `B n`. Then
-`n E[laplaceKernel y (X 0 / B n)] → y ^ α` for every `y > 0`. Integrability and centering of `X 0`
+variables with `X 0` almost surely bounded below by some constant `m`, and let the normalized sums
+converge in distribution to `S₀(α, 1, s_α, m_α)`, the spectrally positive stable law with Laplace
+exponent `λ ^ α`, for `1 < α < 2`, along eventually positive norming constants `B n`. Then
+`n E[expNegRemainder y (X 0 / B n)] → y ^ α` for every `y > 0`. Integrability and centering of `X 0`
 and divergence of `B n` are not assumed; they are consequences of the convergence hypothesis. -/
-theorem tendsto_natCast_mul_integral_laplaceKernel {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {α : ℝ}
     (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
@@ -644,22 +492,18 @@ theorem tendsto_natCast_mul_integral_laplaceKernel {Ω : Type*} [MeasurableSpace
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))
     {y : ℝ} (hy : 0 < y) :
-    Tendsto (fun n : ℕ => n * ∫ ω, laplaceKernel y (X 0 ω / B n) ∂P) atTop (𝓝 (y ^ α)) := by
-  -- Stage 1: consequences of stable convergence.
+    Tendsto (fun n : ℕ => n * ∫ ω, expNegRemainder y (X 0 ω / B n) ∂P) atTop (𝓝 (y ^ α)) := by
   obtain ⟨hBtop, hX0int, hmean⟩ :=
     tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure hindep hident hα hB hconv
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
   have hQstable : IsStableLaw (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    (isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-      (stableScale_pos hαIoc) (stableLocation α)).isStableLaw
-  have hT := hasLevyTriplet_stableTriplet hα
+    (isStableLawWithIndex_spectrallyPositiveStableMeasure hα).isStableLaw
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   -- Stage 2: choose cutoff parameters and collect the four limit/error facts.
   rw [Metric.tendsto_atTop]; intro ε hε; rw [← Filter.eventually_atTop]; obtain ⟨δ, M, hδpos, hyδ,
     hδ1, hM1, hMlow, hδerr, hMerr⟩ :=
-    laplaceKernel_exists_good_parameters (m := m) hα hy hε
-  let T := stableTriplet α hα
-  let φ : ℝ → ℝ := laplaceKernel y
+    expNegRemainder_exists_good_parameters (m := m) hα hy hε
+  let T := spectrallyPositiveStableTriplet α hα
+  let φ : ℝ → ℝ := expNegRemainder y
   let L2 : ℝ → ℝ := fun δ => ∫ r in Icc (-δ) δ, r ^ 2 ∂T.levyMeasure
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
   let Lmean : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
@@ -671,18 +515,18 @@ theorem tendsto_natCast_mul_integral_laplaceKernel {Ω : Type*} [MeasurableSpace
     simpa [L2, T] using hsecond δ hδpos
   have hfar : Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ))
     (X 0 ω / B n)) ∂P) atTop (𝓝 (Lmean M)) := by
-    have h := laplaceKernel_far_tendsto hindep hident hX0int hmean hlower hα hBtop hconv hM1
+    have h := expNegRemainder_far_tendsto hindep hident hX0int hmean hlower hα hBtop hconv hM1
       hMlow
     simpa only [Lmean, T] using h
-  have hcutlim := tendsto_natCast_mul_integral_laplaceKernel_mul_plateauCutoff (y := y) (δ := δ)
+  have hcutlim := tendsto_natCast_mul_integral_expNegRemainder_mul_plateauCutoff (y := y) (δ := δ)
     (M := M) hindep hident hα hconv hδpos
   have hphi_int : (∫ r : ℝ, φ r ∂T.levyMeasure) = y ^ α := by
-    have h := integral_laplaceKernel_stableTriplet_eq hα hy.le
+    have h := integral_expNegRemainder_spectrallyPositiveStableTriplet_eq hα hy.le
     simpa only [φ, T] using h
   have hT_int_bound : |(∫ r : ℝ, φ r ∂T.levyMeasure) -
       ∫ r : ℝ, φ r * plateauCutoff δ M r ∂T.levyMeasure| ≤
       y ^ 2 * L2 δ + y * Ltail M := by
-    have h := laplaceKernel_T_int_bound hα hy hδpos hδ1 hM1 hyδ
+    have h := expNegRemainder_T_int_bound hα hy hδpos hδ1 hM1 hyδ
     simpa only [φ, T, L2, Ltail] using h
   have hP_abs_bound : ∀ (n : ℕ) (hn : 1 ≤ B n), |(∫ ω : Ω, φ (X 0 ω / B n) ∂P) -
       ∫ ω : Ω, φ (X 0 ω / B n) * plateauCutoff δ M (X 0 ω / B n) ∂P| ≤
@@ -690,7 +534,7 @@ theorem tendsto_natCast_mul_integral_laplaceKernel {Ω : Type*} [MeasurableSpace
         y * (∫ ω : Ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ))
           (X 0 ω / B n)) ∂P) := by
     intro n hn
-    have h := laplaceKernel_P_abs_bound hX0int hlower hy hδpos hδ1 hM1 hMlow hyδ hn
+    have h := expNegRemainder_P_abs_bound hX0int hlower hy hδpos hδ1 hM1 hMlow hyδ hn
     simpa only [φ] using h
   have hcut_event : ∀ᶠ n : ℕ in atTop, |(n : ℝ) * (∫ ω : Ω, φ (X 0 ω / B n) *
       plateauCutoff δ M (X 0 ω / B n) ∂P) -

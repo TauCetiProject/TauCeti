@@ -102,6 +102,23 @@ theorem truncate_eq_indicator_Ioc_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
   ext x
   simp [truncate_apply]
 
+/-- A nonnegative number is its truncation at `c` plus the tail indicator over `(c, ∞)`. -/
+theorem truncate_add_indicator_Ioi_eq_self_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    truncate c x + (Ioi c).indicator (fun y : ℝ => y) x = x := by
+  rw [truncate_eq_indicator_Ioc_of_nonneg c hx]
+  rcases hx.eq_or_lt with rfl | hx0
+  · simp
+  · by_cases hxc : c < x
+    · have hnot : x ∉ Ioc 0 c := fun h => not_lt_of_ge h.2 hxc
+      have hmem : x ∈ Ioi c := mem_Ioi.mpr hxc
+      rw [indicator_of_notMem hnot, indicator_of_mem hmem]
+      simp
+    · have hle : x ≤ c := le_of_not_gt hxc
+      have hmem : x ∈ Ioc 0 c := mem_Ioc.mpr ⟨hx0, hle⟩
+      have hnot : x ∉ Ioi c := not_lt.mpr hle
+      rw [indicator_of_mem hmem, indicator_of_notMem hnot]
+      simp
+
 /-- Truncation is an odd function of the observation. -/
 @[simp] theorem truncate_neg (c x : ℝ) : truncate c (-x) = -truncate c x := by
   simp only [truncate_apply, abs_neg]

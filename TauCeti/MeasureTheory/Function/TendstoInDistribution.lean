@@ -574,29 +574,26 @@ theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [Measurabl
 
 end BoundedInProbability
 
-/-- Scaling the norming constants by `c` scales the limit law by the inverse factor
+/-- Scaling the norming constants by `c` scales the limit random variable by the inverse factor
 `x ↦ c⁻¹ * x`. The identity is valid also when `c = 0` or the norming vanishes. -/
-theorem tendstoInDistribution_div_mul {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {Y : ι → Ω → ℝ} {B : ι → ℝ} {l : Filter ι} {c : ℝ}
-    {Q : Measure ℝ} [IsProbabilityMeasure Q]
-    (hconv : TendstoInDistribution (fun i ω => Y i ω / B i) l id (fun _ : ι => P) Q) :
-    TendstoInDistribution (fun i ω => Y i ω / (c * B i)) l id (fun _ : ι => P)
-      (Q.map fun x : ℝ => c⁻¹ * x) := by
+protected theorem TendstoInDistribution.div_const_mul {ι Ω' : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {m' : MeasurableSpace Ω'} {μ : (i : ι) → Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι}
+    {Y : (i : ι) → Ω i → ℝ} {Z : Ω' → ℝ} {B : ι → ℝ} {c : ℝ}
+    (h : TendstoInDistribution (fun i ω => Y i ω / B i) l Z μ μ') :
+    TendstoInDistribution (fun i ω => Y i ω / (c * B i)) l (fun ω => c⁻¹ * Z ω) μ μ' := by
   have key (x b : ℝ) : c⁻¹ * (x / b) = x / (c * b) := by
     by_cases hc : c = 0
     · simp [hc]
     by_cases hb : b = 0
     · simp [hb]
     field_simp [hc, hb]
-  have hcomp := hconv.continuous_comp (g := fun x : ℝ => c⁻¹ * x) (by fun_prop)
-  refine hcomp.congr_map (fun i => ?_) aemeasurable_id (Eventually.of_forall fun i => ?_) ?_
-  · have hinner : AEMeasurable (fun ω => Y i ω / B i) P :=
-      hconv.forall_aemeasurable i
-    have hg : Measurable (fun x : ℝ => c⁻¹ * x) := by fun_prop
-    refine (hg.comp_aemeasurable hinner).congr (Eventually.of_forall fun ω => ?_)
+  have hcomp := h.continuous_comp (g := fun x : ℝ => c⁻¹ * x) (by fun_prop)
+  have hg : Measurable (fun x : ℝ => c⁻¹ * x) := by fun_prop
+  refine hcomp.congr' (fun i => ?_) (Eventually.of_forall fun i => ?_) (.of_forall fun _ => rfl)
+  · refine (hg.comp_aemeasurable (h.forall_aemeasurable i)).congr (Eventually.of_forall fun ω => ?_)
     simp only [Function.comp_apply, key]
-  · refine Measure.map_congr (Eventually.of_forall fun ω => ?_)
+  · filter_upwards with ω
     simp only [Function.comp_apply, key]
-  · simp
 
 end MeasureTheory

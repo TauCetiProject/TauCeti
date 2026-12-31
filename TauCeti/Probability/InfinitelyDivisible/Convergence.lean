@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.Probability.InfinitelyDivisible.Affine
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
@@ -382,6 +382,26 @@ theorem truncVar_def : T.truncVar = T.gaussVar + ∫ x in Icc (-1) 1, x ^ 2 ∂T
 /-- The truncated second moment is nonnegative. -/
 theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
+
+/-- For any Lévy triplet `T` and `c > 0`, the truncated variance of the affine image by
+`x ↦ c⁻¹ x` is `(c⁻¹) ^ 2` times the Gaussian variance plus the second moment over `[-c, c]`. -/
+theorem mapAffine_truncVar {c : ℝ} (hc : 0 < c) :
+    ((T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).truncVar) =
+      c⁻¹ ^ 2 * (T.gaussVar + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure) := by
+  rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
+    LevyTriplet.mapAffine_levyMeasure]
+  have hmeas : Measurable (fun x : ℝ => c⁻¹ * x) := measurable_const.mul measurable_id
+  have hval : (∫ x in Icc (-1) 1, x ^ 2 ∂T.levyMeasure.map (c⁻¹ * ·)) =
+      c⁻¹ ^ 2 * ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure := by
+    rw [setIntegral_map measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
+    have hpre : (fun x : ℝ => c⁻¹ * x) ⁻¹' Icc (-1) 1 = Icc (-c) c := by
+      simpa only [div_inv_eq_mul, mul_one, one_mul, neg_one_mul] using
+        (Set.preimage_const_mul_Icc₀ (-1) (1 : ℝ) (inv_pos.mpr hc))
+    rw [hpre]
+    have hfun : (fun x : ℝ => (c⁻¹ * x) ^ 2) = fun x => c⁻¹ ^ 2 * x ^ 2 := by funext x; ring
+    rw [hfun, integral_const_mul]
+  rw [hval]
+  ring
 
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=

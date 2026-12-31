@@ -7,61 +7,62 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
-# The Laplace remainder kernel
+# The second-order exponential remainder
 
-For real `y` and `r`, the kernel `laplaceKernel y r = exp (-y r) - 1 + y r` is the second-order
-Taylor remainder of the exponential. This file records its defining equation, its vanishing on
-both coordinate axes, its nonnegativity, its monotonicity in `y` on `[0, ∞)`, the linear bound
-on `y r ≥ 0`, and the quadratic upper bound for `|laplaceKernel y r|` when `|y r| ≤ 1`.
+For real `y` and `r`, `expNegRemainder y r = exp (-y r) - 1 + y r` is the second-order Taylor
+remainder of the exponential, whose integral against the spectrally positive stable Lévy measure
+is `y ^ α` and whose expectation gives the generating-function defect expansion. We record its
+defining equation, nonnegativity, monotonicity in `y` on `[0, ∞)`, linear bound on `y r ≥ 0`, and
+quadratic bound when `|y r| ≤ 1`.
 -/
 public section
 noncomputable section
 open Set
 open scoped Topology
 namespace TauCeti
-/-- The Laplace kernel `exp (-y r) - 1 + y r`. -/
-def laplaceKernel (y r : ℝ) : ℝ := Real.exp ((-y) * r) - 1 + y * r
-/-- The defining equation of the Laplace kernel. -/
-theorem laplaceKernel_def (y r : ℝ) :
-    laplaceKernel y r = Real.exp ((-y) * r) - 1 + y * r := (rfl)
-/-- The Laplace kernel vanishes when its second argument is zero. -/
+/-- The second-order exponential remainder `exp (-y r) - 1 + y r`. -/
+def expNegRemainder (y r : ℝ) : ℝ := Real.exp ((-y) * r) - 1 + y * r
+/-- The defining equation of the exponential remainder. -/
+theorem expNegRemainder_def (y r : ℝ) :
+    expNegRemainder y r = Real.exp ((-y) * r) - 1 + y * r := (rfl)
+/-- The exponential remainder vanishes when its second argument is zero. -/
 @[simp]
-theorem laplaceKernel_zero_right (y : ℝ) : laplaceKernel y 0 = 0 := by
-  simp [laplaceKernel]
-/-- The Laplace kernel vanishes when its first argument is zero. -/
+theorem expNegRemainder_zero_right (y : ℝ) : expNegRemainder y 0 = 0 := by
+  simp [expNegRemainder]
+/-- The exponential remainder vanishes when its first argument is zero. -/
 @[simp]
-theorem laplaceKernel_zero_left (r : ℝ) : laplaceKernel 0 r = 0 := by
-  simp [laplaceKernel]
-/-- The Laplace kernel is nonnegative. -/
-theorem laplaceKernel_nonneg (y r : ℝ) : 0 ≤ laplaceKernel y r := by
-  rw [laplaceKernel_def]
+theorem expNegRemainder_zero_left (r : ℝ) : expNegRemainder 0 r = 0 := by
+  simp [expNegRemainder]
+/-- The exponential remainder is nonnegative. -/
+theorem expNegRemainder_nonneg (y r : ℝ) : 0 ≤ expNegRemainder y r := by
+  rw [expNegRemainder_def]
   linarith [Real.add_one_le_exp ((-y) * r)]
-/-- For `0 ≤ y r`, the Laplace kernel is bounded above by `y r`. -/
-theorem laplaceKernel_le_mul {y r : ℝ} (h : 0 ≤ y * r) : laplaceKernel y r ≤ y * r := by
-  rw [laplaceKernel_def]
+/-- For `0 ≤ y r`, the exponential remainder is bounded above by `y r`. -/
+theorem expNegRemainder_le_mul {y r : ℝ} (h : 0 ≤ y * r) : expNegRemainder y r ≤ y * r := by
+  rw [expNegRemainder_def]
   have hexp : Real.exp ((-y) * r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
   linarith
 /-- Quadratic bound for the second-order exponential remainder `exp (-y r) - 1 + y r`. -/
-theorem abs_laplaceKernel_le {y r : ℝ} (h : |y * r| ≤ 1) :
-    |laplaceKernel y r| ≤ y ^ 2 * r ^ 2 := by
+theorem abs_expNegRemainder_le {y r : ℝ} (h : |y * r| ≤ 1) :
+    |expNegRemainder y r| ≤ y ^ 2 * r ^ 2 := by
   have h1 : |(-y) * r| ≤ 1 := by simpa only [abs_mul, abs_neg] using h
   have h' := Real.abs_exp_sub_one_sub_id_le h1
   have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - (-y) * r := by ring
-  rw [laplaceKernel_def, heq]
+  rw [expNegRemainder_def, heq]
   exact h'.trans_eq (by ring)
-/-- The Laplace kernel is continuous in its second argument. -/
+/-- The exponential remainder is continuous in its second argument. -/
 @[fun_prop]
-theorem continuous_laplaceKernel (y : ℝ) : Continuous (fun r : ℝ => laplaceKernel y r) := by
-  have h : (fun r : ℝ => laplaceKernel y r) =
+theorem continuous_expNegRemainder (y : ℝ) : Continuous (fun r : ℝ => expNegRemainder y r) := by
+  have h : (fun r : ℝ => expNegRemainder y r) =
       fun r : ℝ => Real.exp ((-y) * r) - 1 + y * r := by
-    funext r; exact laplaceKernel_def y r
+    funext r; exact expNegRemainder_def y r
   rw [h]; fun_prop
-/-- The Laplace kernel is monotone in its first argument on `[0, ∞)`. -/
-theorem monotoneOn_laplaceKernel (r : ℝ) :
-    MonotoneOn (fun y : ℝ => laplaceKernel y r) (Set.Ici (0 : ℝ)) := by
+/-- The exponential remainder is monotone in its first argument on `[0, ∞)`. -/
+theorem monotoneOn_expNegRemainder (r : ℝ) :
+    MonotoneOn (fun y : ℝ => expNegRemainder y r) (Set.Ici (0 : ℝ)) := by
   intro y hy z _ hyz
-  change laplaceKernel y r ≤ laplaceKernel z r
-  rw [laplaceKernel_def, laplaceKernel_def]
+  change expNegRemainder y r ≤ expNegRemainder z r
+  rw [expNegRemainder_def, expNegRemainder_def]
   have hexp : Real.exp ((-z) * r) = Real.exp ((-y) * r) * Real.exp ((-(z - y)) * r) := by
     rw [← Real.exp_add]; congr 1; ring
   have hineq : 1 + (-(z - y)) * r ≤ Real.exp ((-(z - y)) * r) := by
