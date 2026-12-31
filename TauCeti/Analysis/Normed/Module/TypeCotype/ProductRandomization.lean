@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.Probability.RandomSums.Norm.Comparison
 
 /-!
 # Independent entries versus products of independent families
@@ -29,6 +30,14 @@ admissible (`TauCeti.TypeCotype.lawNorm_le_alphaPlus_mul`,
 `TauCeti.TypeCotype.doubleNorm_le_alphaMinus_mul`) and they are characterized by the finite
 tests (`TauCeti.TypeCotype.alphaPlus_le_iff`, `TauCeti.TypeCotype.alphaMinus_le_iff`).
 
+For an arbitrary law every finite constant strictly above `αₛ⁺` or `αₛ⁻` is still an admissible
+multiplier (`TauCeti.TypeCotype.lawNorm_le_mul_of_alphaPlus_lt`,
+`TauCeti.TypeCotype.doubleNorm_le_mul_of_alphaMinus_lt`). Suppose that the random norms of single
+sums for two laws `μ` and `ν` are comparable, with multiplier `A` from `ν` to `μ` and `B` from `μ`
+to `ν`. Then `αₛ⁺` for `μ` is at most `A B²` times `αₛ⁺` for `ν`, and `αₛ⁻` for `μ` is at most
+`A² B` times `αₛ⁻` for `ν` (`TauCeti.TypeCotype.alphaPlus_le_mul_of_lawNorm_le`,
+`TauCeti.TypeCotype.alphaMinus_le_mul_of_lawNorm_le`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -38,7 +47,7 @@ tests (`TauCeti.TypeCotype.alphaPlus_le_iff`, `TauCeti.TypeCotype.alphaMinus_le_
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
 
@@ -97,7 +106,84 @@ theorem alphaMinus_le_of_forall {C : ℝ≥0∞}
   rw [alphaMinus_def]
   exact iSup_le fun k ↦ iSup_le fun l ↦ iSup_le fun x ↦ ENNReal.div_le_of_le_mul (h k l x)
 
+/-- For every coefficient law, each finite constant strictly above `αₛ⁺` is an admissible
+multiplier. The strict inequality covers arrays for which both random norms vanish or are
+infinite, where the ratio carries no information. -/
+theorem lawNorm_le_mul_of_alphaPlus_lt {C : ℝ≥0∞} (h : alphaPlus E ν s < C) (hC : C ≠ ∞)
+    (x : Fin k × Fin l → E) : lawNorm ν s x ≤ C * doubleNorm ν s x :=
+  (ENNReal.div_le_iff_le_mul (.inr hC) (.inr h.bot_lt.ne')).1 ((div_le_alphaPlus x).trans h.le)
+
+/-- For every coefficient law, each finite constant strictly above `αₛ⁻` is an admissible
+multiplier. The strict inequality covers arrays for which both random norms vanish or are
+infinite, where the ratio carries no information. -/
+theorem doubleNorm_le_mul_of_alphaMinus_lt {C : ℝ≥0∞} (h : alphaMinus E ν s < C) (hC : C ≠ ∞)
+    (x : Fin k × Fin l → E) : doubleNorm ν s x ≤ C * lawNorm ν s x :=
+  (ENNReal.div_le_iff_le_mul (.inr hC) (.inr h.bot_lt.ne')).1 ((div_le_alphaMinus x).trans h.le)
+
 end NormedField
+
+section ChangeLaw
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {μ ν : Measure 𝕜} [SigmaFinite μ] [SigmaFinite ν] {s : ℝ≥0∞} {A B : ℝ≥0}
+
+/-- **Changing the law in `αₛ⁺`.** If on single random sums the norm for `μ` is at most `A` times
+the norm for `ν`, and the norm for `ν` is at most `B` times the norm for `μ`, then `αₛ⁺` for `μ`
+is at most `A B²` times `αₛ⁺` for `ν`. -/
+theorem alphaPlus_le_mul_of_lawNorm_le
+    (hμν : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ s x ≤ A * lawNorm ν s x)
+    (hνμ : ∀ (n : ℕ) (x : Fin n → E), lawNorm ν s x ≤ B * lawNorm μ s x) :
+    alphaPlus E μ s ≤ A * B ^ 2 * alphaPlus E ν s := by
+  rw [alphaPlus_def]
+  refine iSup_le fun k ↦ iSup_le fun l ↦ iSup_le fun x ↦ ?_
+  have hx := lawNorm_le_mul_of_forall_fin hμν x
+  rcases eq_or_ne B 0 with rfl | hB
+  · have h0 : lawNorm ν s x = 0 := by simpa using lawNorm_le_mul_of_forall_fin hνμ x
+    have h1 : lawNorm μ s x = 0 := by simpa [h0] using hx
+    simp [h1]
+  have hB₀ : (B : ℝ≥0∞) ^ 2 ≠ 0 := by simpa using hB
+  calc lawNorm μ s x / doubleNorm μ s x
+      ≤ A * lawNorm ν s x / doubleNorm μ s x := ENNReal.div_le_div_right hx _
+    _ = A * B ^ 2 * (lawNorm ν s x / (B ^ 2 * doubleNorm μ s x)) := by
+        rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ (by finiteness), mul_div_assoc,
+          mul_assoc]
+    _ ≤ A * B ^ 2 * (lawNorm ν s x / doubleNorm ν s x) := by
+        gcongr
+        exact doubleNorm_le_sq_mul_of_lawNorm_le hνμ le_rfl x
+    _ ≤ A * B ^ 2 * alphaPlus E ν s := by
+        gcongr
+        exact div_le_alphaPlus x
+
+/-- **Changing the law in `αₛ⁻`.** If on single random sums the norm for `μ` is at most `A` times
+the norm for `ν`, and the norm for `ν` is at most `B` times the norm for `μ`, then `αₛ⁻` for `μ`
+is at most `A² B` times `αₛ⁻` for `ν`. -/
+theorem alphaMinus_le_mul_of_lawNorm_le
+    (hμν : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ s x ≤ A * lawNorm ν s x)
+    (hνμ : ∀ (n : ℕ) (x : Fin n → E), lawNorm ν s x ≤ B * lawNorm μ s x) :
+    alphaMinus E μ s ≤ A ^ 2 * B * alphaMinus E ν s := by
+  rw [alphaMinus_def]
+  refine iSup_le fun k ↦ iSup_le fun l ↦ iSup_le fun x ↦ ?_
+  have hx := doubleNorm_le_sq_mul_of_lawNorm_le hμν le_rfl x
+  rcases eq_or_ne B 0 with rfl | hB
+  · have h0 : doubleNorm ν s x = 0 := by
+      simpa using doubleNorm_le_sq_mul_of_lawNorm_le hνμ le_rfl x
+    have h1 : doubleNorm μ s x = 0 := by simpa [h0] using hx
+    simp [h1]
+  have hB₀ : (B : ℝ≥0∞) ≠ 0 := by simpa using hB
+  calc doubleNorm μ s x / lawNorm μ s x
+      ≤ A ^ 2 * doubleNorm ν s x / lawNorm μ s x := ENNReal.div_le_div_right hx _
+    _ = A ^ 2 * B * (doubleNorm ν s x / (B * lawNorm μ s x)) := by
+        rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ (by finiteness), mul_div_assoc,
+          mul_assoc]
+    _ ≤ A ^ 2 * B * (doubleNorm ν s x / lawNorm ν s x) := by
+        gcongr
+        exact lawNorm_le_mul_of_forall_fin hνμ x
+    _ ≤ A ^ 2 * B * alphaMinus E ν s := by
+        gcongr
+        exact div_le_alphaMinus x
+
+end ChangeLaw
 
 section UnitLaw
 

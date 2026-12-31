@@ -40,7 +40,9 @@ at most their product:
 * `TauCeti.TypeCotype.maskConst_le_maskConst_full`: `Δₛ ≤ αₛ`;
 * `TauCeti.TypeCotype.alphaPlus_le_maskConst_full`: `αₛ⁺ ≤ αₛ`;
 * `TauCeti.TypeCotype.alphaMinus_le_maskConst_full`: `αₛ⁻ ≤ αₛ`;
-* `TauCeti.TypeCotype.maskConst_full_le_alphaPlus_mul_alphaMinus`: `αₛ ≤ αₛ⁺ αₛ⁻`.
+* `TauCeti.TypeCotype.maskConst_full_le_alphaPlus_mul_alphaMinus`: `αₛ ≤ αₛ⁺ αₛ⁻`. The same bound
+  for every symmetric probability law, such as a standard Gaussian law, is
+  `TauCeti.TypeCotype.maskConst_full_le_alphaPlus_mul_alphaMinus_of_symmetricLaw`.
 
 The two lower bounds average over independent entry multipliers: by
 `MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`, the random norm with independent entry
@@ -450,6 +452,31 @@ theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : IsUnitLaw ν) (hs : 1 
         gcongr
         exact lawNorm_le_alphaPlus_mul hν.ae_norm_eq_one x
     _ = alphaPlus E ν s * alphaMinus E ν s * doubleNorm ν s x := by ring
+
+/-- **The upper bound `αₛ ≤ αₛ⁺ αₛ⁻` for symmetric laws.** For `1 ≤ s ≤ ∞` and a probability law
+invariant under every scalar of norm one, possibly unbounded and possibly with infinite `s`-th
+moment, the full mask constant is at most the product of the two comparison constants. The
+hypotheses exclude only the indeterminate products `0 * ∞` and `∞ * 0`. -/
+theorem maskConst_full_le_alphaPlus_mul_alphaMinus_of_symmetricLaw (hν : SymmetricLaw 𝕜 id ν)
+    (hs : 1 ≤ s) (h₁ : alphaPlus E ν s ≠ 0 ∨ alphaMinus E ν s ≠ ∞)
+    (h₂ : alphaPlus E ν s ≠ ∞ ∨ alphaMinus E ν s ≠ 0) :
+    maskConst E .full ν s ≤ alphaPlus E ν s * alphaMinus E ν s := by
+  -- Finite constants strictly above `αₛ⁺` and `αₛ⁻` are admissible for every law.
+  refine ENNReal.le_mul_of_forall_lt h₁ h₂ fun A hA B hB ↦ ?_
+  rcases eq_or_ne A ∞ with rfl | hA'
+  · simp [ENNReal.top_mul hB.bot_lt.ne']
+  rcases eq_or_ne B ∞ with rfl | hB'
+  · simp [ENNReal.mul_top hA.bot_lt.ne']
+  refine maskConst_le_of_forall fun k x a ha ↦ ?_
+  calc doubleNorm ν s (a • x) ≤ B * lawNorm ν s (a • x) :=
+        doubleNorm_le_mul_of_alphaMinus_lt hB hB' _
+    _ ≤ B * lawNorm ν s x := by
+        gcongr
+        simpa using lawNorm_smul_le_of_forall_norm_le hν hs (M := 1) ha x
+    _ ≤ B * (A * doubleNorm ν s x) := by
+        gcongr
+        exact lawNorm_le_mul_of_alphaPlus_lt hA hA' x
+    _ = A * B * doubleNorm ν s x := by ring
 
 end UnitLaw
 

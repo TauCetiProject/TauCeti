@@ -10,12 +10,10 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Gaussian
-import TauCeti.Analysis.Normed.Module.TypeCotype.Symmetric
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate.Gaussian
 import TauCeti.Analysis.Normed.Operator.RBounded.Moment
-import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
@@ -183,35 +181,19 @@ private theorem exists_cot_lt_top_of_forall_familyBound_le (hu : IsUnitLaw u)
 
 /-- **Finite Gaussian bounds give finite R-bounds under finite cotype.** Let `u` be a unit
 probability law and `g` the standard Gaussian law. If `X` has finite cotype `q` for `u`, with
-`2 ≤ q < ∞`, then every family of operators from `X` to `Y` with finite `g`-bound has finite
+`q < ∞`, then every family of operators from `X` to `Y` with finite `g`-bound has finite
 `u`-bound, both at second moments. The space `Y` is arbitrary and may be zero, and neither space
 needs to be complete. -/
 theorem familyBound_two_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
-    (hg : IsStandardGaussianLaw g) {q : ℝ≥0∞} (hq : 2 ≤ q) (hq' : q < ∞)
+    (hg : IsStandardGaussianLaw g) {q : ℝ≥0∞} (hq : q < ∞)
     (hcot : TypeCotype.cot X u q q < ∞) {S : Set (X →L[𝕜] Y)} (hS : familyBound g 2 2 S < ∞) :
     familyBound u 2 2 S < ∞ := by
-  have := hg.isProbabilityMeasure
-  obtain ⟨a, rfl⟩ : ∃ a : ℝ, q = .ofReal a := ⟨q.toReal, (ENNReal.ofReal_toReal hq'.ne).symm⟩
-  have ha : 2 ≤ a := by simpa using hq
-  have h1 : (1 : ℝ≥0∞) ≤ .ofReal a := one_le_two.trans hq
-  have hone : eLpNorm id 1 g ≠ 0 := hg.eLpNorm_id_ne_zero one_ne_zero
-  -- Finite cotype for `u` gives finite Gaussian cotype.
-  have hcotg : TypeCotype.cot X g (.ofReal a) (.ofReal a) ≠ ∞ :=
-    (ENNReal.lt_top_of_mul_ne_top_right ((TypeCotype.eLpNorm_mul_cot_le_cot (E := X)
-      hg.symmetricLaw hu.ae_norm_eq_one h1).trans_lt hcot).ne
-        (hg.eLpNorm_id_ne_zero (zero_lt_one.trans_le h1).ne')).ne
-  lift TypeCotype.cot X g (.ofReal a) (.ofReal a) to ℝ≥0 using hcotg with A hA
-  have hmix : familyBound u 2 (.ofReal a) S < ∞ :=
-    ENNReal.lt_top_of_mul_ne_top_right ((eLpNorm_one_mul_familyBound_le_of_cot_le hu hg
-      (by linarith) hA.ge one_le_two S).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        ((familyBound_mono_exponent le_rfl hq).trans_lt hS))).ne hone
-  -- Kahane's inequality on `X` lowers the input moment from `a` to two.
-  have hK := hu.momentBound_mul_div (E := X) one_le_two ha
-  rw [ENNReal.ofReal_ofNat] at hK
-  refine (familyBound_le_mul_of_momentBound (s := 2) (r := .ofReal a) (A := 1) (.inr ?_)
-    (momentBound_iff.2 fun n x ↦ by simp) hK).trans_lt ?_
-  · simp [hu.eLpNorm_id (zero_lt_one.trans_le h1).ne']
-  · exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hmix) ENNReal.coe_lt_top
+  obtain ⟨A, hA⟩ := TypeCotype.exists_lawNorm_le_mul_of_cot_lt_top hg hu hq.ne hcot
+    (s := 2) ENNReal.ofNat_ne_top
+  obtain ⟨B, hB⟩ :=
+    TypeCotype.exists_lawNorm_le_mul_of_isStandardGaussianLaw (E := Y) hg hu one_le_two
+  exact (familyBound_le_mul_of_lawNorm_le (.inr (hg.eLpNorm_id_ne_zero two_ne_zero))
+    hB hA S).trans_lt (by finiteness)
 
 /-- **Gaussian bounds control R-bounds exactly under finite cotype.** Let `u` be a unit probability
 law, `g` the standard Gaussian law, and `Y` a fixed nonzero normed space, for instance the scalar
@@ -222,8 +204,8 @@ theorem forall_familyBound_two_lt_top_iff_exists_cot_lt_top [Nontrivial Y] (hu :
     (hg : IsStandardGaussianLaw g) :
     (∀ S : Set (X →L[𝕜] Y), familyBound g 2 2 S < ∞ → familyBound u 2 2 S < ∞) ↔
       ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ TypeCotype.cot X u q q < ∞ := by
-  refine ⟨fun h ↦ ?_, fun ⟨q, hq, hq', hcot⟩ S hS ↦
-    familyBound_two_lt_top_of_cot_lt_top hu hg hq hq' hcot hS⟩
+  refine ⟨fun h ↦ ?_, fun ⟨q, _, hq, hcot⟩ S hS ↦
+    familyBound_two_lt_top_of_cot_lt_top hu hg hq hcot hS⟩
   have := hg.isProbabilityMeasure
   have := hg.symmetricLaw.isNegInvariant
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
