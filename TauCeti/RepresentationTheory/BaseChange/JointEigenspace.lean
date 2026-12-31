@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
+import TauCeti.RepresentationTheory.BaseChange.AsModule
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.Intertwining.EndCenter
 import TauCeti.RingTheory.Etale.EmbeddingEigenspace
@@ -161,17 +162,6 @@ private theorem smul_eq_of_mem (hα : ∀ e v, α e v = e • v) {x : L ⊗[k] V
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_baseChangeJointEigenspace hα] at hx
   exact AlgHom.mem_jointEigenspace _ |>.1 hx t
 
-/-- The action of `L ⊗[k] E` commutes with the group. -/
-private theorem smul_baseChange_apply (hα : ∀ e v, α e v = e • v) (t : L ⊗[k] E) (g : G)
-    (x : L ⊗[k] V) : t • baseChange L ρ g x = baseChange L ρ g (t • x) := by
-  let f : V →ₗ[E] V :=
-    { __ := (ρ g).toAddMonoidHom
-      map_smul' e v := by simpa [hα] using ((α e).isIntertwining _ _ g v).symm }
-  have hf : f.restrictScalars k = ρ g := rfl
-  have h (y : L ⊗[k] V) : baseChange L ρ g y = TauCeti.CentralBaseChange.map L f y := by
-    rw [baseChange_apply, ← hf, TauCeti.CentralBaseChange.coe_map, LinearMap.baseChange_eq_lTensor]
-  rw [h, h, map_smul]
-
 variable [φ.IsBaseChangeFactor]
 
 private theorem factorIdempotent_smul_mem (hα : ∀ e v, α e v = e • v) (x : L ⊗[k] V) :
@@ -197,7 +187,8 @@ noncomputable def baseChangeJointEigenspaceProjection :
   { toLinearMap := (TauCeti.CentralBaseChange.lsmul k L E V φ.factorIdempotent).codRestrict _
       (factorIdempotent_smul_mem (α := α) fun _ _ ↦ rfl)
     isIntertwining' g := LinearMap.ext fun x ↦ Subtype.ext <|
-      smul_baseChange_apply (α := α) (fun _ _ ↦ rfl) φ.factorIdempotent g x }
+      ρ.centralBaseChange_lsmul_baseChange_apply
+        (fun e v ↦ ((α e).isIntertwining _ _ g v).symm) φ.factorIdempotent x }
 
 variable {ρ α φ}
 

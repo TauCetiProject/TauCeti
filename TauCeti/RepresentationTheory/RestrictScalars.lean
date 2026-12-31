@@ -32,6 +32,8 @@ taken in `Rep ℤ G`.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
+* `Representation.isSimpleOrder_subrepresentation_of_restrictScalars`: a representation over `k` has
+  exactly two subrepresentations if its restriction to `R` has exactly two.
 * `Representation.IsIrreducible.of_restrictScalars`: for compatible fields `R` and `k`, a
   representation over `k` is irreducible if its restriction to `R` is irreducible.
 -/
@@ -111,11 +113,14 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
 
-/-- A representation over a field `k` that is irreducible after restricting its scalars to a
-compatible field `R` is irreducible: a stable `k`-subspace is a stable `R`-subspace. -/
-theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [SMul R k]
-    [Monoid G] [AddCommGroup V] [Module k V] [Module R V] [IsScalarTower R k V]
-    {ρ : Representation k G V} (h : (ρ.restrictScalars R).IsIrreducible) : ρ.IsIrreducible := by
+/-- A representation over `k` has exactly two subrepresentations if its restriction to a compatible
+semiring `R` has exactly two: a stable `k`-submodule is a stable `R`-submodule. Over fields, this is
+`Representation.IsIrreducible.of_restrictScalars`. -/
+theorem isSimpleOrder_subrepresentation_of_restrictScalars {k G V : Type*} [Semiring k] [Monoid G]
+    [AddCommMonoid V] [Module k V] (R : Type*) [Semiring R] [Module R V] [SMul R k]
+    [IsScalarTower R k V] {ρ : Representation k G V}
+    (h : IsSimpleOrder (Subrepresentation (ρ.restrictScalars R))) :
+    IsSimpleOrder (Subrepresentation ρ) := by
   let F (W : Subrepresentation ρ) : Subrepresentation (ρ.restrictScalars R) :=
     ⟨W.toSubmodule.restrictScalars R, fun g _ hv ↦ W.apply_mem_toSubmodule g hv⟩
   have hF : Function.Injective F := fun W W' hW ↦ Subrepresentation.toSubmodule_injective <|
@@ -128,5 +133,12 @@ theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [
     ⟨⊥, ⊤, fun hW ↦ bot_ne_top (hbot.symm.trans (congr(F $hW).trans htop))⟩
   exact ⟨fun W ↦ (eq_bot_or_eq_top (F W)).imp (fun hW ↦ hF (hW.trans hbot.symm))
     fun hW ↦ hF (hW.trans htop.symm)⟩
+
+/-- A representation over a field `k` that is irreducible after restricting its scalars to a
+compatible field `R` is irreducible. -/
+theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [SMul R k]
+    [Monoid G] [AddCommGroup V] [Module k V] [Module R V] [IsScalarTower R k V]
+    {ρ : Representation k G V} (h : (ρ.restrictScalars R).IsIrreducible) : ρ.IsIrreducible :=
+  isSimpleOrder_subrepresentation_of_restrictScalars R h
 
 end Representation

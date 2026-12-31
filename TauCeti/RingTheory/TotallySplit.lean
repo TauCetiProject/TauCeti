@@ -241,6 +241,12 @@ theorem evalAlgHom_comp_tensorProductEquivPiBaseChange (φ : A →ₐ[K] Ω) :
   intro t a
   simp [liftEquivRight_apply]
 
+/-- The `φ`-coordinate of the splitting is the evaluation at `φ`. -/
+theorem tensorProductEquivPi_apply (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPi K Ω A t φ = liftEquivRight K Ω A Ω φ t := by
+  simpa using
+    AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange (T := Ω) φ) t
+
 section Transport
 
 variable {U : Type*} [CommRing U] [Algebra K U] [Algebra Ω U] [IsScalarTower K Ω U]

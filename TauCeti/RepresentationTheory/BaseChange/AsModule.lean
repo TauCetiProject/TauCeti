@@ -21,12 +21,17 @@ action of `A[G]` on `A ⊗[R] V` through `ρ.baseChange A`. They correspond unde
 `A ⊗[R] R[G] ≃ A[G]` and `ρ.asModule ≃ V`. This file records this comparison, and its consequences
 for generalized eigenspaces and for the Noetherian property.
 
+It also records that, if an `R`-algebra `E` acts on `V` by operators commuting with `ρ`, then the
+action of `A ⊗[R] E` on `A ⊗[R] V` commutes with `ρ.baseChange A`.
+
 ## Main results
 
 * `Representation.baseChange_asModuleEquiv_lsmul`: the extension of the action of `a : R[G]` on
   `ρ.asModule` corresponds to the extension of its action on `V`.
 * `Representation.baseChange_asModuleEquiv_centralBaseChange_lsmul`: the action of `A ⊗[R] R[G]` on
   `A ⊗[R] ρ.asModule` corresponds to the action of `A[G]` on `A ⊗[R] V`.
+* `Representation.centralBaseChange_lsmul_baseChange_apply`: the action of `A ⊗[R] E` on `A ⊗[R] V`
+  commutes with `ρ.baseChange A g`, if the action of `E` on `V` commutes with `ρ g`.
 * `Representation.map_genEigenspace_baseChange_lsmul`,
   `Representation.map_biInf_genEigenspace_baseChange_lsmul_of`: under the same identification, the
   generalized eigenspaces of the two actions correspond, and so do the joint ones of a set of
@@ -73,6 +78,24 @@ theorem baseChange_asModuleEquiv_centralBaseChange_lsmul (ρ : Representation R 
     simp only [TauCeti.CentralBaseChange.lsmul_tmul, LinearMap.smul_apply, map_smul,
       baseChange_asModuleEquiv_lsmul, MonoidAlgebra.tensorCommAlgEquivL_tmul,
       asAlgebraHom_baseChange_mapAlgHom]
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+
+/-- If an `R`-algebra `E` acts on `V` by operators commuting with `ρ g`, for instance by
+intertwining endomorphisms of `ρ`, then the action of `A ⊗[R] E` on `A ⊗[R] V` commutes with
+`ρ.baseChange A g`. -/
+theorem centralBaseChange_lsmul_baseChange_apply {E : Type*} [Semiring E] [Algebra R E] [Module E V]
+    [IsScalarTower R E V] (ρ : Representation R G V) {g : G}
+    (h : ∀ (e : E) (v : V), ρ g (e • v) = e • ρ g v) (t : A ⊗[R] E) (x : A ⊗[R] V) :
+    TauCeti.CentralBaseChange.lsmul R A E V t (ρ.baseChange A g x) =
+      ρ.baseChange A g (TauCeti.CentralBaseChange.lsmul R A E V t x) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a e =>
+    have he : Algebra.lsmul R R V e ∘ₗ ρ g = ρ g ∘ₗ Algebra.lsmul R R V e :=
+      LinearMap.ext fun v ↦ (h e v).symm
+    have he' := LinearMap.congr_fun (congrArg (LinearMap.baseChange A) he) x
+    simp only [LinearMap.baseChange_comp, LinearMap.comp_apply] at he'
+    simp only [TauCeti.CentralBaseChange.lsmul_tmul, LinearMap.smul_apply, baseChange_apply,
+      map_smul, he']
   | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
 
 /-- Under the identification of `ρ.asModule` with `V`, the generalized eigenspaces of the extension

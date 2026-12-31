@@ -82,7 +82,9 @@ variable [φ.IsBaseChangeFactor]
 noncomputable def factorIdempotent : L ⊗[K] A :=
   (IsBaseChangeFactor.exists_one_tmul_mul_eq (φ := φ)).choose
 
+-- Run before `liftEquivRight` is unfolded to `Algebra.TensorProduct.lift`.
 /-- The idempotent at `φ` has value `1` at `φ`. -/
+@[simp↓]
 theorem liftEquivRight_factorIdempotent :
     liftEquivRight K L A L φ φ.factorIdempotent = 1 :=
   (IsBaseChangeFactor.exists_one_tmul_mul_eq (φ := φ)).choose_spec.2
@@ -94,6 +96,7 @@ theorem mul_factorIdempotent (t : L ⊗[K] A) :
     (IsBaseChangeFactor.exists_one_tmul_mul_eq (φ := φ)).choose_spec.1) t
 
 /-- `1 ⊗ a` acts on the idempotent at `φ` as `φ a`. -/
+@[simp]
 theorem one_tmul_mul_factorIdempotent (a : A) :
     (1 : L) ⊗ₜ[K] a * φ.factorIdempotent = φ a • φ.factorIdempotent := by
   simp [mul_factorIdempotent]
@@ -188,12 +191,6 @@ namespace TauCeti.Algebra.IsFiniteSplit
 variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [IsDomain L]
   [Algebra K L] [_root_.Algebra.IsFiniteSplit L (L ⊗[K] A)] (φ : A →ₐ[K] L)
 
-/-- The `φ`-coordinate of the splitting is the evaluation at `φ`. -/
-theorem tensorProductEquivPi_apply (t : L ⊗[K] A) :
-    tensorProductEquivPi K L A t φ = liftEquivRight K L A L φ t := by
-  simpa using
-    AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange (T := L) φ) t
-
 private theorem one_tmul_mul_tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)]
     (a : A) : (1 : L) ⊗ₜ[K] a * (tensorProductEquivPi K L A).symm (Pi.single φ 1) =
       φ a • (tensorProductEquivPi K L A).symm (Pi.single φ 1) := by
@@ -211,5 +208,12 @@ theorem tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)] :
     (tensorProductEquivPi K L A).symm (Pi.single φ 1) = φ.factorIdempotent :=
   AlgHom.eq_factorIdempotent (one_tmul_mul_tensorProductEquivPi_symm_single_one φ) <| by
     rw [← tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]
+
+/-- Over a splitting domain, the coordinates of the idempotent at `φ` are `1` at `φ` and `0` at
+every other point. -/
+@[simp]
+theorem tensorProductEquivPi_factorIdempotent [DecidableEq (A →ₐ[K] L)] :
+    tensorProductEquivPi K L A φ.factorIdempotent = Pi.single φ 1 := by
+  rw [← tensorProductEquivPi_symm_single_one, AlgEquiv.apply_symm_apply]
 
 end TauCeti.Algebra.IsFiniteSplit
