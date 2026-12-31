@@ -126,6 +126,15 @@ theorem _root_.Module.Basis.equivFun_symm_mem_semiInvariants_iff {ι : Type*} [F
     map_smul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, ← b.equivFun_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- Over a ring, the semi-invariants are the kernel of the difference between the
+coaction followed by tensoring with `f` and the map sending `v` to `v ⊗ g`. -/
+theorem semiInvariants_eq_ker {R C D : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [Coalgebra R C] [AddCommGroup D] [Module R D] (f : C →ₗ[R] D) (g : D)
+    (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V] :
+    f.semiInvariants g V =
+      ker (f.lTensor V ∘ₗ coact (R := R) (C := C) - (TensorProduct.mk R V D).flip g) :=
+  eqLocus_eq_ker_sub _ _
+
 end LinearMap
 
 namespace TauCeti.Comodule.Hom

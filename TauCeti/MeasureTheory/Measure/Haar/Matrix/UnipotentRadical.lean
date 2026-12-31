@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 
 /-!
@@ -23,6 +24,9 @@ is the affine map `X ↦ u X + (u - 1)`, whose linear part has determinant `1`.
 
 * `MeasureTheory.Measure.isHaarMeasure_map_unitriangularHomeomorph_symm`: the image of an additive
   Haar measure on `𝔫` is a Haar measure on `N`.
+* `MeasureTheory.Measure.isHaarMeasure_map_blockUnipotentHomeomorph`: for two blocks and any
+  commutative topological ring, the image of an additive Haar measure on the rectangular matrices
+  `X` under `X ↦ [[1, X], [0, 1]]` is a Haar measure on `N`.
 -/
 
 public section
@@ -70,5 +74,26 @@ theorem isHaarMeasure_map_unitriangularHomeomorph_symm {m α : Type*} [Fintype m
   have : IsFiniteMeasureOnCompacts (μ.map e.symm) :=
     Measure.IsFiniteMeasureOnCompacts.map μ e.symm
   exact {}
+
+/-- **Haar measure on the unipotent radical of a maximal parabolic subgroup.** Over a commutative
+topological ring, the image of an additive Haar measure on the matrices `X` under
+`X ↦ [[1, X], [0, 1]]` is a Haar measure on the block upper unitriangular group for two blocks. -/
+theorem isHaarMeasure_map_blockUnipotentHomeomorph {m : Type*} [Fintype m] [DecidableEq m]
+    {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    (p : m → Prop) [DecidablePred p]
+    [MeasurableSpace (Matrix {i // p i} {i // ¬ p i} R)]
+    [BorelSpace (Matrix {i // p i} {i // ¬ p i} R)]
+    [MeasurableSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) R)]
+    [BorelSpace (unitriangularSubgroup (fun i ↦ decide (¬ p i)) R)]
+    (μ : Measure (Matrix {i // p i} {i // ¬ p i} R)) [μ.IsAddHaarMeasure] :
+    (μ.map (blockUnipotentHomeomorph R p)).IsHaarMeasure :=
+  -- `Multiplicative M` is `M` with the same topology and measurable sets, and `μ` is read as a
+  -- measure on it
+  let e : Multiplicative (Matrix {i // p i} {i // ¬ p i} R) ≃ₜ*
+      unitriangularSubgroup (fun i ↦ decide (¬ p i)) R :=
+    { blockUnipotentHomeomorph R p with map_mul' := blockUnipotentHomeomorph_add p }
+  let ν : Measure (Multiplicative (Matrix {i // p i} {i // ¬ p i} R)) := μ
+  have : ν.IsHaarMeasure := instIsHaarMeasureMultiplicative μ
+  e.isHaarMeasure_map ν
 
 end MeasureTheory.Measure

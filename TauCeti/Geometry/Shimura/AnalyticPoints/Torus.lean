@@ -109,6 +109,13 @@ theorem finite_of_torus (hD : torusCommHopfAlgProperty ℚ D.G.obj)
     AdelicPoints.finite_doubleCosetQuotient_finiteDiagonal ℤ hD hK
   .of_equiv _ (equivDoubleCosets K).symm
 
+/-- The Shimura variety of a torus datum is finite at every level. -/
+instance (T : TorusCommHopfAlgCat ℚ)
+    (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
+    (K : (PureDatum.ofTorus T h).Level) :
+    Finite (AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup) :=
+  finite_of_torus T.property K.isOpen
+
 -- The analytic points of a torus datum at an open level form a finite set.
 example (T : TorusCommHopfAlgCat ℚ)
     (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)

@@ -55,6 +55,15 @@ theorem mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{w} k)
         (positivePolynomialLoopToPolynomialLoop k H).app R a = g :=
   Iff.rfl
 
+/-- The polynomial level subgroup decreases as the defining ideal increases. -/
+theorem polynomialIwahoriLoopSubgroup_antitone (R : CommAlgCat.{w} k) :
+    Antitone fun J : HopfIdeal k H ↦ polynomialIwahoriLoopSubgroup H J R := by
+  intro I J hIJ g hg
+  obtain ⟨a, ha, rfl⟩ := (mem_polynomialIwahoriLoopSubgroup_iff H J R g).mp hg
+  refine (mem_polynomialIwahoriLoopSubgroup_iff H I R _).mpr ⟨a, ?_, rfl⟩
+  rw [mem_positivePolynomialLoopPreimage_iff] at ha ⊢
+  exact CommHopfAlgCat.quotientPointsSubgroup_antitone H R hIJ ha
+
 /-- Inclusion of a positive polynomial loop detects membership in the polynomial Iwahori. -/
 @[simp]
 theorem positivePolynomialLoopToPolynomialLoop_mem_polynomialIwahoriLoopSubgroup
