@@ -56,8 +56,9 @@ private theorem integrable_indicator : Integrable ((Icc 1 2).indicator (1 : ℝ 
   (integrableOn_const (by simp)).integrable_indicator measurableSet_Icc
 
 /-- The symbol `𝓕 1_{[1, 2]}` is smooth. -/
-theorem contDiff_symbol : ContDiff ℝ ∞ symbol :=
-  integrable_indicator.contDiff_fourier_of_hasCompactSupport
+theorem contDiff_symbol : ContDiff ℝ ∞ symbol := by
+  rw [symbol_def]
+  exact integrable_indicator.contDiff_fourier_of_hasCompactSupport
     (HasCompactSupport.of_support_subset_isCompact isCompact_Icc support_indicator_subset)
 
 /-- The symbol `𝓕 1_{[1, 2]}` is bounded by `1`. -/
@@ -73,10 +74,12 @@ theorem memLp_symbol : MemLp symbol ∞ volume :=
 theorem abs_mul_norm_deriv_symbol_le (ξ : ℝ) : |ξ| * ‖deriv symbol ξ‖ ≤ 4 := by
   have hd : HasDerivAt symbol (deriv symbol ξ) ξ :=
     (contDiff_symbol.differentiable (by simp)).differentiableAt.hasDerivAt
+  have hξ : HasDerivAt (fun ξ : ℝ ↦ (ξ : ℂ)) 1 ξ := by
+    simpa using (hasDerivAt_id ξ).ofReal_comp
   -- Differentiate `2πi ξ m ξ = 𝐞 (-ξ) - 𝐞 (-2ξ)`.
   have h₁ : HasDerivAt (fun ξ : ℝ ↦ (2 * π * Complex.I * ξ) * symbol ξ)
       (2 * π * Complex.I * 1 * symbol ξ + 2 * π * Complex.I * ξ * deriv symbol ξ) ξ :=
-    ((Complex.ofRealCLM.hasDerivAt (x := ξ)).const_mul (2 * π * Complex.I)).mul hd
+    (hξ.const_mul (2 * π * Complex.I)).mul hd
   have h₂ (c : ℝ) : HasDerivAt (fun ξ : ℝ ↦ (𝐞 (-(c * ξ)) : ℂ))
       ((-c) • (2 * π * Complex.I * 𝐞 (-(c * ξ)))) ξ := by
     have hc : HasDerivAt (fun ξ : ℝ ↦ -(c * ξ)) (-c) ξ := by
@@ -84,7 +87,9 @@ theorem abs_mul_norm_deriv_symbol_le (ξ : ℝ) : |ξ| * ‖deriv symbol ξ‖ �
     exact HasDerivAt.scomp (g₁ := fun x : ℝ ↦ (𝐞 x : ℂ)) (h := fun ξ : ℝ ↦ -(c * ξ)) ξ
       (hasDerivAt_fourierChar (-(c * ξ))) hc
   have h₃ := h₁.unique (((h₂ 1).sub (h₂ 2)).congr_of_eventuallyEq
-    (.of_forall fun ξ ↦ two_pi_mul_I_mul_fourier_indicator_Icc_one one_le_two ξ))
+    (.of_forall fun ξ ↦ by
+      rw [symbol_def]
+      exact two_pi_mul_I_mul_fourier_indicator_Icc_one one_le_two ξ))
   have h₄ : ξ * deriv symbol ξ = 2 * 𝐞 (-(2 * ξ)) - 𝐞 (-(1 * ξ)) - symbol ξ := by
     refine mul_left_cancel₀ Complex.two_pi_I_ne_zero ?_
     simp only [Complex.real_smul] at h₃
@@ -117,6 +122,7 @@ theorem ae_fourierMultiplierCLM_eq_integral {m : Lp ℂ ∞ (volume : Measure �
     (hm : m =ᵐ[volume] symbol) (f : Lp F 2 (volume : Measure ℝ)) :
     ∀ᵐ x, Lp.fourierMultiplierCLM F m f x =
       ∫ y, (Icc 1 2).indicator (1 : ℝ → ℂ) (x - y) • f y := by
+  rw [symbol_def] at hm
   have h := Lp.coeFn_addConvolutionL_toL1_toLp integrable_indicator (Lp.memLp f)
   rw [Lp.toLp_coeFn, addConvolutionL_toL1_eq_fourierMultiplierCLM integrable_indicator hm] at h
   filter_upwards [h] with x hx
@@ -177,10 +183,10 @@ theorem not_hasStandardKernel_fourierMultiplierCLM [Nontrivial F]
     h.continuousOn_uncurry.continuousAt
       ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds two_ne_zero)
   obtain ⟨ρ, hρ, hKρ⟩ := Metric.continuousAt_iff.1 hK (1 / 3) (by norm_num)
-  set r := min ρ 1 / 3
+  set r := min ρ 1 / 3 with hrdef
   have hr : 0 < r := by positivity
-  have hr1 : 3 * r ≤ 1 := by linarith [min_le_right ρ 1, show r = min ρ 1 / 3 from rfl]
-  have hrρ : 3 * r ≤ ρ := by linarith [min_le_left ρ 1, show r = min ρ 1 / 3 from rfl]
+  have hr1 : 3 * r ≤ 1 := by linarith [min_le_right ρ 1, hrdef]
+  have hrρ : 3 * r ≤ ρ := by linarith [min_le_left ρ 1, hrdef]
   have hc {x y : ℝ} (hx : |x - 2| < 2 * r) (hy : y ∈ ball (0 : ℝ) r) :
       ‖K x y - K 2 0‖ ≤ 1 / 3 := by
     rw [← dist_eq_norm]
