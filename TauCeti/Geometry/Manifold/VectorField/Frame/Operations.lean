@@ -26,6 +26,7 @@ operations on the function `f`.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
+* `TauCeti.frameDeriv_mul`: the product rule.
 * `TauCeti.frameDeriv_const_smul`, `TauCeti.frameDerivWord_const_smul`: derivatives commute with
   multiplication by a constant.
 * `TauCeti.tsupport_frameDerivWord_subset`: iterated derivatives do not enlarge supports.
@@ -133,6 +134,16 @@ theorem frameDeriv_clm_comp (V : ι → Π x : M, TangentSpace I x) (j : ι) (L 
     frameDeriv I V j (L ∘ f) = L ∘ frameDeriv I V j f :=
   funext fun x ↦ by
     rw [comp_apply, frameDeriv_apply, frameDeriv_apply, L.mvfderiv_comp_apply (hf x)]
+
+/-- **The product rule** for the derivative along a vector field, for functions with values in a
+normed algebra. -/
+theorem frameDeriv_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
+    (V : ι → Π x : M, TangentSpace I x) (j : ι) {f g : M → A}
+    (hf : MDifferentiable I 𝓘(𝕜, A) f) (hg : MDifferentiable I 𝓘(𝕜, A) g) :
+    frameDeriv I V j (f * g) = f * frameDeriv I V j g + frameDeriv I V j f * g := by
+  funext x
+  rw [frameDeriv_apply, ← smul_eq_mul f g, mvfderiv_smul_algebra (hf x) (hg x)]
+  simp [frameDeriv_apply]
 
 /-- The derivative along a vector field commutes with multiplication by a constant. -/
 theorem frameDeriv_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
