@@ -26,7 +26,8 @@ namespace TauCeti.Examples
 example : ¬ IsMulCommutative (GL (Fin 2) (ZMod 3)) ∧
     (-1 : GL (Fin 2) (ZMod 3)) ∈ Subgroup.center (GL (Fin 2) (ZMod 3)) ∧
       orderOf (-1 : GL (Fin 2) (ZMod 3)) = 2 := by
-  refine ⟨fun h ↦ ?_, Subgroup.mem_center_iff.2 fun g ↦ by simp, orderOf_eq_prime (by simp) ?_⟩
+  refine ⟨fun h ↦ ?_, GeneralLinearGroup.mem_center_iff_entries.2 (by simp),
+    orderOf_eq_prime (by simp) ?_⟩
   · have h01 : (-1 : ZMod 3) = 1 := by
       simpa using congrArg (fun g : GL (Fin 2) (ZMod 3) ↦ g 0 1)
         (mul_comm' (GL2Borel.mk (-1) 1 0) (GL2Borel.mk 1 1 (1 : ZMod 3)))

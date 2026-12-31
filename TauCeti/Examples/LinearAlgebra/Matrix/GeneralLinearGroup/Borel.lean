@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TriangularForm
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 
 /-!
-# An example of a triangular form over a small finite field
+# An example of conjugation in the Borel subgroup of `GL₂(𝔽₅)`
 
-The example fixes the direction of the diagonal ratio: over `𝔽₅`, conjugating by
+The example fixes the direction of the diagonal ratio in
+`TauCeti.GL2Borel.unipotentHom_eq_conj`: over `𝔽₅`, conjugating by
 `diag(2, 1)` multiplies the upper right entry of a unipotent matrix by `2`, and not by its inverse
 `3`.
 -/
