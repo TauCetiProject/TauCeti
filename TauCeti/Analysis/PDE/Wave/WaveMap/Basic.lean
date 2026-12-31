@@ -106,17 +106,18 @@ end API
 
 /-- **Wave maps into a hypersurface.** Let `N = {g = 0}` with `g` of class `C²` at every point of
 `N` and `∇g ≠ 0` on `N`. A smooth map `u` into `N` is a wave map exactly when
-`Pu = -|∇g(u)|⁻² (∇²g(u)(∂ₜu, ∂ₜu) - Σᵢ ∇²g(u)(∂ᵢu, ∂ᵢu)) ∇g(u)`. -/
+`Pu = -|∇g(u)|⁻² (∇²g(u)(∂ₜu, ∂ₜu) - Σᵢ ∇²g(u)(∂ᵢu, ∂ᵢu)) ∇g(u)`, with `∂ᵢ` the derivatives along
+any orthonormal basis of `E`. -/
 theorem isWaveMapOn_setOf_eq_zero_iff {g : EuclideanSpace ℝ (Fin m) → ℝ}
     (hg : ∀ z, g z = 0 → ContDiffAt ℝ 2 g z) (hg0 : ∀ z, g z = 0 → ∇ g z ≠ 0)
     {I : Set ℝ} (hI : IsOpen I)
     {u : ℝ → E → EuclideanSpace ℝ (Fin m)} (hu : ContDiffOn ℝ ∞ (Function.uncurry u) (I ×ˢ univ))
-    (h0 : ∀ t ∈ I, ∀ x, g (u t x) = 0) :
+    (h0 : ∀ t ∈ I, ∀ x, g (u t x) = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
     IsWaveMapOn {z | g z = 0} I u ↔ ∀ t ∈ I, ∀ x, waveOp u t x =
       -((‖∇ g (u t x)‖ ^ 2)⁻¹ *
         (fderiv ℝ (fderiv ℝ g) (u t x) (timeDeriv u t x) (timeDeriv u t x) -
-          ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))
-            (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i)))) • ∇ g (u t x) := by
+          ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (b i))
+            (fderiv ℝ (u t) x (b i)))) • ∇ g (u t x) := by
   have hgu (t : ℝ) (ht : t ∈ I) (x : E) := hg _ (h0 t ht x)
   -- the tangent cone of `N` at `u t x` is the hyperplane `∇g(u)ᗮ`
   have hcone (t : ℝ) (ht : t ∈ I) (x : E) :
@@ -128,8 +129,7 @@ theorem isWaveMapOn_setOf_eq_zero_iff {g : EuclideanSpace ℝ (Fin m) → ℝ}
     (hu.of_le (by norm_num)).contDiffAt ((hI.prod isOpen_univ).mem_nhds ⟨ht, trivial⟩)
   have hP (t : ℝ) (ht : t ∈ I) (x : E) := (hgu t ht x).fderiv_apply_waveOp_of_comp_eq
     ((hC t ht x).comp t (contDiffAt_id.prodMk contDiffAt_const)) (hC t ht x).uncurry_left
-    (eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ h0 s hs x) (Eventually.of_forall (h0 t ht))
-    (stdOrthonormalBasis ℝ E)
+    (eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ h0 s hs x) (Eventually.of_forall (h0 t ht)) b
   refine ⟨fun h t ht x ↦ ?_, fun h ↦ .of_inner_waveOp_eq_zero hu h0 fun t ht x v hv ↦ ?_⟩
   · -- `Pu` is orthogonal to `∇g(u)ᗮ`, so it is its own projection onto the line of `∇g(u)`
     have hmem : waveOp u t x ∈ ℝ ∙ ∇ g (u t x) := by
