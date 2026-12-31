@@ -182,8 +182,9 @@ theorem orderUnitNorm_le_orderUnitNorm_of_mem_squareCone_of_squareConeLe (hx : x
   let _ := squareConePartialOrder ℝ J
   have := isOrderedAddMonoid_squareConePartialOrder ℝ J
   have := isOrderedModule_squareConePartialOrder ℝ J
-  exact (isArchimedeanOrderUnit_one J).toIsOrderUnit.orderUnitSeminorm_le_of_le_of_nonneg
-    (squareConePartialOrder_le_iff.2 hxy) (squareConePartialOrder_nonneg_iff.2 hx)
+  exact IsOrderUnit.orderUnitSeminorm_le_orderUnitSeminorm_of_le_of_nonneg
+    (isArchimedeanOrderUnit_one J).toIsOrderUnit (squareConePartialOrder_le_iff.2 hxy)
+    (squareConePartialOrder_nonneg_iff.2 hx)
 
 /-- The order-unit norm of a square is the square of the order-unit norm. -/
 theorem orderUnitNorm_mul_self (x : J) : orderUnitNorm J (x * x) = orderUnitNorm J x ^ 2 := by
