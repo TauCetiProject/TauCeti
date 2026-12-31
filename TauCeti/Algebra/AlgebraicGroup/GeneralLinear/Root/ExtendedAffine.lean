@@ -10,16 +10,17 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
-public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
@@ -73,14 +74,19 @@ The coordinates also give:
   determinants of its diagonal blocks
   (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`) and of the whole matrix
   (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
-  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), that
-  conjugate elements have `σ`-conjugate lifts
-  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`), and a sufficient condition on the
-  entries of an integral matrix for its conjugate by a lift to be integral
-  (`TauCeti.GeneralLinear.exists_map_eq_iwahoriWeylLift_mul_map_mul_inv`) and to be upper
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
+  sufficient condition on the entries of an integral matrix for its conjugate by a lift to be
+  integral (`TauCeti.GeneralLinear.exists_map_eq_iwahoriWeylLift_mul_map_mul_inv`) and to be upper
   triangular modulo an ideal
   (`iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup`,
   `iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le`);
+* if `σ u = u`, the map from the conjugacy classes of the group to the `σ`-conjugacy classes of
+  `GL_n` (`TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`), for which the translation by `x` is lifted
+  to the diagonal matrix with entries `u ^ x i`. In particular conjugate elements then have
+  `σ`-conjugate lifts (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`). If `σ` also
+  preserves a `ℤᵐ⁰`-valued valuation, the Kottwitz invariant of the image of a class is `ord u`
+  times the coordinate sum of its Kottwitz class
+  (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset`), and its special
@@ -150,6 +156,16 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inl (a : Fin n → Multiplicativ
   apply Subtype.ext
   ext x i
   simp [add_comm, Equiv.Perm.one_def]
+
+/-- The coordinates of a cocharacter translation: its permutation is trivial. -/
+@[simp]
+theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_cocharacterTranslation
+    (x : Multiplicative (ULift.{u} (Fin n) → ℤ)) :
+    (diagonalExtendedAffineWeylGroupMulEquiv n).symm
+        ((diagonalRootDatum n).cocharacterTranslation x) =
+      SemidirectProduct.inl fun i ↦ .ofAdd (x.toAdd (.up i)) := by
+  rw [MulEquiv.symm_apply_eq, diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  simp only [toAdd_ofAdd, ULift.up_down, ofAdd_toAdd]
 
 /-- The finite Weyl subgroup of the diagonal root datum corresponds to the permutation factor. -/
 @[simp]
@@ -776,20 +792,85 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
   have : Units.map (f : k →* k) u = u := Units.ext hu
   rw [map_iwahoriWeylLift, this]
 
+end Lift
+
+/-! ### The map on conjugacy classes -/
+
+section Classes
+
+open MonoidHom
+
+variable {R : Type*} [CommRing R] {σ : R →+* R} {u : Rˣ} (hu : σ u = u)
+
+variable (n σ) in
+/-- The map from the conjugacy classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
+classes of `GL_n(R)`, for an element `u` fixed by `σ`. The class of the translation by `x` is sent
+to the class of the diagonal matrix with entries `u ^ x i`. So this map is given by the lifts for
+`u⁻¹`, as `TauCeti.GeneralLinear.iwahoriWeylLift u` has the entries `u ^ (-x i)`. If `σ` preserves a
+`ℤᵐ⁰`-valued valuation with `ord u = 1`, this is the sign for which the map preserves Kottwitz
+classes and, over a field, Newton points. -/
+noncomputable def mapIwahoriWeylLiftInv :
+    (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses →
+      (Matrix.GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=
+  TwistedConjClasses.map ((iwahoriWeylLift u⁻¹).comp
+    (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).symm.toMonoidHom) (by
+      have h : Units.map (σ : R →* R) u = u := Units.ext hu
+      ext1 g
+      simp [h])
+
+/-- The class of `f` is sent to the class of its lift for `u⁻¹`. -/
+@[simp]
+theorem mapIwahoriWeylLiftInv_mk (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup) :
+    mapIwahoriWeylLiftInv n σ hu (.mk _ f) =
+      .mk _ (iwahoriWeylLift u⁻¹ ((diagonalExtendedAffineWeylGroupMulEquiv n).symm f)) := by
+  simp [mapIwahoriWeylLiftInv]
+
+include hu in
 /-- **Conjugate elements of the Iwahori–Weyl group have `σ`-conjugate lifts.** Here `σ` fixes the
 element `u` which defines the lifts. -/
-theorem mk_iwahoriWeylLift_eq_of_mk_eq {σ : k →+* k} {u : kˣ} (hu : σ u = u)
+theorem mk_iwahoriWeylLift_eq_of_mk_eq
     {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
-    (h : MonoidHom.TwistedConjClasses.mk (.id _)
-        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) =
+    (h : TwistedConjClasses.mk (.id _) (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) =
       .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w')) :
-    MonoidHom.TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
+    TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
       .mk _ (iwahoriWeylLift u w') := by
-  simpa using congrArg (MonoidHom.TwistedConjClasses.map ((iwahoriWeylLift u).comp
-    (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).symm.toMonoidHom) (by
-      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
+  have hu' : σ (u⁻¹ : Rˣ) = (u⁻¹ : Rˣ) := map_units_inv_of_map_eq hu
+  simpa only [mapIwahoriWeylLiftInv_mk, MulEquiv.symm_apply_apply, inv_inv] using
+    congrArg (mapIwahoriWeylLiftInv n σ hu') h
 
-end Lift
+/-- The image of the class of `f` has the Kottwitz invariant `(∑ i, x i) * ord u`, where `x` is the
+translation part of `f`. -/
+theorem kottwitzInvariant_mapIwahoriWeylLiftInv_mk {v : Valuation R ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
+    (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup) :
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLiftInv n σ hu (.mk _ f)) =
+      (∑ i, f.val 0 i) * v.ord (u : R) := by
+  have hord : v.ord ((u⁻¹ : Rˣ) : R) = -v.ord (u : R) := by simp [Valuation.ord_def, map_units_inv]
+  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, f.val 0 i :=
+    Equiv.ulift.{u}.symm.sum_comp (f.val 0)
+  rw [mapIwahoriWeylLiftInv_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
+    hord, neg_mul_neg, ← hsum]
+  simp
+
+/-- **The map on classes and the Kottwitz classes.** Let `σ` preserve the valuation. If the Kottwitz
+class of `c` in `π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` has the
+Kottwitz invariant `(∑ i, x i) * ord u`. So the map preserves Kottwitz classes if `ord u = 1`. The
+group `π₁(GL_n)` arises here as the coinvariants for any monoid `Γ` which acts trivially. -/
+theorem kottwitzInvariant_mapIwahoriWeylLiftInv {Γ : Type*} [Monoid Γ] {v : Valuation R ℤᵐ⁰}
+    (hv : ∀ x, v (σ x) = v x)
+    {c : (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses}
+    {x : ULift.{u} (Fin n) → ℤ}
+    (h : RootPairing.twistedConjClassesToCoinvariants
+      (μ := (1 : Γ →* (diagonalRootDatum.{u} n).Aut)) (fun _ ↦ rfl) c =
+        (diagonalRootDatum.{u} n).hodgeSharp 1 x) :
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLiftInv n σ hu c) =
+      (∑ i, x i) * v.ord (u : R) := by
+  obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
+  rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
+    hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
+  have hsum : ∑ i, f.val 0 i = ∑ i, x i := by simpa [sub_eq_zero] using h
+  rw [kottwitzInvariant_mapIwahoriWeylLiftInv_mk, hsum]
+
+end Classes
 
 section Integral
 

@@ -51,6 +51,8 @@ fixed by that element.
   class.
 * `RootPairing.extendedAffineWeylGroupToCoinvariants`: the Kottwitz homomorphism of `N ⋊ W`.
 * `RootPairing.twistedConjClassesToCoinvariants`: the Kottwitz class of a `σ`-conjugacy class.
+* `RootPairing.Base.twistedConjClassesInvariants`: the pair of the two invariants of a
+  `σ`-conjugacy class.
 
 ## Main results
 
@@ -483,6 +485,37 @@ theorem baseChange_hodgeSharp_twistedConjClassesNewtonPoint (hp : ∀ g, g ∈ p
   obtain ⟨w, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective σ c
   rw [twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk,
     b.baseChange_hodgeSharp_dominantNewtonPoint hσ (exists_isNormTranslation (hp w))]
+
+/-- **The two invariants of a `σ`-conjugacy class** of the Iwahori–Weyl group: the pair of its
+dominant Newton point and its Kottwitz class. Here every element of `N ⋊ W` is periodic under `σ`,
+and the Kottwitz homomorphism is invariant under `σ`. -/
+noncomputable def twistedConjClassesInvariants (hp : ∀ g, g ∈ periodicPts σ)
+    (c : σ.TwistedConjClasses) :
+    (ℚ ⊗[ℤ] N) × Coinvariants (P.fundamentalGroupRepresentation μ) :=
+  (b.twistedConjClassesNewtonPoint hp c, twistedConjClassesToCoinvariants hσ c)
+
+/-- The first invariant is the dominant Newton point. -/
+@[simp]
+theorem fst_twistedConjClassesInvariants (hp : ∀ g, g ∈ periodicPts σ)
+    (c : σ.TwistedConjClasses) :
+    (b.twistedConjClassesInvariants hσ hp c).1 = b.twistedConjClassesNewtonPoint hp c :=
+  (rfl)
+
+/-- The second invariant is the Kottwitz class. -/
+@[simp]
+theorem snd_twistedConjClassesInvariants (hp : ∀ g, g ∈ periodicPts σ)
+    (c : σ.TwistedConjClasses) :
+    (b.twistedConjClassesInvariants hσ hp c).2 = twistedConjClassesToCoinvariants hσ c :=
+  (rfl)
+
+/-- The invariants of the class of `w` are the dominant Newton point of `w` and the class of the
+translation part of `w`. -/
+@[simp]
+theorem twistedConjClassesInvariants_mk (hp : ∀ g, g ∈ periodicPts σ)
+    (w : P.extendedAffineWeylGroup) :
+    b.twistedConjClassesInvariants hσ hp (MonoidHom.TwistedConjClasses.mk σ w) =
+      (b.dominantNewtonPoint σ w, P.hodgeSharp μ (w.val 0)) :=
+  Prod.ext (by simp) (by simp)
 
 end Base
 

@@ -204,12 +204,12 @@ private lemma root'_iterate_succ_lt (H : IsAdaptedPoint b h p z) {m : ℕ} {j : 
   have hz := fundamentalAlcove_subset_closedFundamentalAlcove P b H.mem_alcove
   -- No hyperplane separates `hⁱ z` from `hⁱ p`.
   have h₀ : n ≤ P.root' j p := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
-    (H.root'_iterate_apply 0) hz H.mem_closedAlcove hj
+    (H.root'_iterate_apply 0 j) hz H.mem_closedAlcove hj
   have h₁ := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
-    (H.root'_iterate_apply (m + 1)) hz H.mem_closedAlcove
+    (H.root'_iterate_apply (m + 1) j) hz H.mem_closedAlcove
     ((not_lt.mp hge).lt_of_ne' (H.root'_iterate_ne _ _ _))
   have h₂ := b.root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast
-    (H.root'_iterate_apply m) hz H.mem_closedAlcove hlt
+    (H.root'_iterate_apply m j) hz H.mem_closedAlcove hlt
   have hm : 0 < (m : R) := by
     rcases m.eq_zero_or_pos with rfl | hm
     · exact absurd hj hlt.not_gt
