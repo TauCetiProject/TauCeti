@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.CoordinateAction.SemidirectProduct
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.ChangeLevel
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.CoordinateAction.Reduction
+public import TauCeti.GroupTheory.SemidirectProduct.Quotient
 
 /-!
 # Changes of formal coordinate on loop flags
@@ -18,7 +19,8 @@ at zero. For a Borel this gives the action on Iwahori cosets, and for a finite p
 gives the compatible action on the corresponding partial flags. We work on actual cosets
 over arbitrary coefficient algebras, before sheafification.
 
-The semidirect product of loops and coordinates acts on flags by
+With `open scoped SemidirectProduct.AffineAction`, the semidirect product of loops and
+coordinates acts on flags by
 `(a, φ) • [g] = [a ρ_φ(g)]`. Over a fixed Grassmannian coset the resulting action on the
 finite flag fibre is given by reduction of the arc `g⁻¹ a ρ_φ(g)` at zero.
 -/
@@ -26,7 +28,7 @@ finite flag fibre is given by reduction of the arc `g⁻¹ a ρ_φ(g)` at zero.
 public section
 
 open CategoryTheory Opposite WithConv
-open scoped PowerSeries
+open scoped PowerSeries SemidirectProduct.AffineAction
 
 universe u
 
@@ -60,23 +62,7 @@ instance instQuotientActionIwahoriLoopSubgroup :
     MulAction.QuotientAction (FormalCoordinate R) (iwahoriLoopSubgroup H J R) :=
   MulAction.quotientAction_of_smul_mem fun φ _ ↦ (smul_mem_iwahoriLoopSubgroup_iff H J R φ).mpr
 
-@[simp]
-theorem iwahoriCosetProjection_coordinate_smul (φ : FormalCoordinate R)
-    (q : IwahoriCoset H J R) :
-    iwahoriCosetProjection H J R (φ • q) = φ • iwahoriCosetProjection H J R q := by
-  induction q using Quotient.inductionOn with | _ g =>
-    simp only [MulAction.Quotient.smul_mk, iwahoriCosetProjection_mk]
-
-@[simp]
-theorem iwahoriCosetMap_app_coordinate_smul {I : HopfIdeal k H} (h : I ≤ J)
-    (φ : FormalCoordinate R)
-    (q : IwahoriCoset H J R) :
-    (iwahoriCosetMap H h).app (op (op R)) (φ • q) =
-      HSMul.hSMul (β := IwahoriCoset H I R) φ ((iwahoriCosetMap H h).app (op (op R)) q) := by
-  induction q using Quotient.inductionOn with | _ g =>
-    rw [MulAction.Quotient.smul_mk, iwahoriCosetMap_app_mk, iwahoriCosetMap_app_mk,
-      MulAction.Quotient.smul_mk]
-
+/-- Extending coefficients intertwines substitution with the transported coordinate. -/
 @[simp]
 theorem iwahoriCosetPresheaf_map_coordinate_smul {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (φ : FormalCoordinate R)
@@ -86,7 +72,7 @@ theorem iwahoriCosetPresheaf_map_coordinate_smul {R S : CommAlgCat.{u} k} (f : R
         ((iwahoriCosetPresheaf H J).map f.op.op q) := by
   induction q using Quotient.inductionOn with | _ g =>
     rw [MulAction.Quotient.smul_mk, iwahoriCosetPresheaf_map_mk, iwahoriCosetPresheaf_map_mk,
-      MulAction.Quotient.smul_mk]
+      MulAction.Quotient.smul_mk, loopGroup_map_apply, loopGroup_map_apply]
     exact congrArg QuotientGroup.mk (LaurentSeries.mapValue_mapAlgHom_smul f.hom φ g)
 
 /-- Coordinates fix the finite flag fibre over the base Grassmannian point pointwise. -/
@@ -99,25 +85,6 @@ theorem smul_constantIwahoriCoset (φ : FormalCoordinate R)
       ← constantIwahoriCoset_mk_positiveLoopEvalZero, positiveLoopEvalZero_smul,
       positiveLoopEvalZero_constantPositiveLoop, constantIwahoriCoset_mk]
 
-/-- The extended loop group acts by inverse substitution followed by left translation. -/
-instance instMulActionLoopSemidirectProductIwahoriCoset :
-    MulAction ((loopGroup k H).obj R ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate R)
-      (IwahoriCoset H J R) where
-  smul x q := x.left • x.right • q
-  one_smul q :=
-    (congrArg (fun y : IwahoriCoset H J R ↦ (1 : (loopGroup k H).obj R) • y)
-      (one_smul (FormalCoordinate R) q)).trans (one_smul _ q)
-  mul_smul x y q :=
-    (mul_smul x.left (x.right • y.left) ((x.right * y.right) • q)).trans <| by
-      rw [mul_smul, ← smul_distrib_smul x.right y.left]
-      rfl
-
-/-- The two factors of the extended action, in order of application from right to left. -/
-theorem loopSemidirectProduct_smul_iwahoriCoset
-    (x : (loopGroup k H).obj R ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate R)
-    (q : IwahoriCoset H J R) :
-    x • q = x.left • x.right • q := (rfl)
-
 /-- Base change intertwines the extended action with the coefficient map on
 `LG ⋊ Aut(O)`. -/
 @[simp]
@@ -129,36 +96,12 @@ theorem iwahoriCosetPresheaf_map_loopSemidirectProduct_smul
       HSMul.hSMul (α := (loopGroup k H).obj S ⋊[MulDistribMulAction.toMulAut _ _]
         FormalCoordinate S) (β := IwahoriCoset H J S)
         ((loopSemidirectProduct k H).map f x) ((iwahoriCosetPresheaf H J).map f.op.op q) := by
-  rw [loopSemidirectProduct_smul_iwahoriCoset, iwahoriCosetPresheaf_map_smul,
+  rw [SemidirectProduct.smul_quotient, iwahoriCosetPresheaf_map_smul,
     iwahoriCosetPresheaf_map_coordinate_smul]
-  -- Both projections of the semidirect product map are coefficient maps.
-  rfl
-
-/-- A loop flag is fixed exactly when the displacement of its representative lies in
-the level subgroup. -/
-theorem loopSemidirectProduct_smul_mk_eq_iff
-    (x : (loopGroup k H).obj R ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate R)
-    (g : (loopGroup k H).obj R) :
-    x • (QuotientGroup.mk g : IwahoriCoset H J R) = QuotientGroup.mk g ↔
-      g⁻¹ * (x.left * (x.right • g)) ∈ iwahoriLoopSubgroup H J R := by
-  rw [loopSemidirectProduct_smul_iwahoriCoset, MulAction.Quotient.smul_mk,
-    MulAction.Quotient.smul_mk, smul_eq_mul, eq_comm, QuotientGroup.eq]
-
-/-- An arc acts on the finite flag fibre through its value at zero. -/
-@[simp]
-theorem positiveLoopToLoop_smul_constantIwahoriCoset (b : WithConv (H →ₐ[k] R⟦X⟧))
-    (q : WithConv (H →ₐ[k] R) ⧸ CommHopfAlgCat.quotientPointsSubgroup H J R) :
-    dsimp% ((positiveLoopToLoop k H).app R).hom b • constantIwahoriCoset H J R q =
-      constantIwahoriCoset H J R (positiveLoopEvalZero k H R b • q) := by
-  induction q using Quotient.inductionOn with | _ a =>
-    rw [← positiveLoopEvalZero_constantPositiveLoop a,
-      constantIwahoriCoset_mk_positiveLoopEvalZero]
-    -- On representatives the left action multiplies the two included arcs.
-    refine (congrArg QuotientGroup.mk
-      (map_mul ((positiveLoopToLoop k H).app R).hom b (constantPositiveLoop k H R a)).symm).trans ?_
-    refine (constantIwahoriCoset_mk_positiveLoopEvalZero H J R
-      (b * constantPositiveLoop k H R a)).symm.trans ?_
-    rw [map_mul, MulAction.Quotient.smul_mk, smul_eq_mul]
+  have action := SemidirectProduct.smul_quotient (G := (loopGroup k H).obj S)
+    (M := FormalCoordinate S) (K := iwahoriLoopSubgroup H J S)
+  rw [action ((loopSemidirectProduct k H).map f x), loopSemidirectProduct_map_apply (H := H) f x,
+    loopGroup_map_apply k H f x.left]
 
 /-- A flag over the loop coset of `g` is fixed precisely when the displacement of `g`
 is an arc whose reduction fixes the finite flag. This separates the condition on the
@@ -171,7 +114,7 @@ theorem loopSemidirectProduct_smul_smul_constantIwahoriCoset_eq_iff
       ∃ b : WithConv (H →ₐ[k] R⟦X⟧),
         ((positiveLoopToLoop k H).app R).hom b = g⁻¹ * (x.left * (x.right • g)) ∧
           positiveLoopEvalZero k H R b • q = q := by
-  rw [loopSemidirectProduct_smul_iwahoriCoset, smul_distrib_smul x.right,
+  rw [SemidirectProduct.smul_quotient, smul_distrib_smul x.right,
     smul_constantIwahoriCoset, ← mul_smul, ← inv_smul_eq_iff, ← mul_smul]
   constructor
   · intro h
