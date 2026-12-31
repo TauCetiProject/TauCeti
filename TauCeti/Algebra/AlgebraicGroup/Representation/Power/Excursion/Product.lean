@@ -104,6 +104,7 @@ variable {J : Type} [Finite J]
 /-- At the concatenated tuple, the operator of the external tensor product is the product
 of the two operators. The maps on the diagonal subgroup use the comparison
 `PowerRep.diagonalExternalTensorIso` after restriction to the subgroup. -/
+@[simp↓]
 theorem excursion_externalTensor (V : PowerRep R H I) (W : PowerRep R H J)
     (γ : I → Γ) (γ' : J → Γ)
     (a : 𝟙_ _ ⟶ (P).obj ((D I).obj V)) (b : (P).obj ((D I).obj V) ⟶ 𝟙_ _)

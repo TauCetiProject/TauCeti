@@ -204,6 +204,15 @@ theorem eLpNorm_comp_log_multHaar {ε : Type*} [TopologicalSpace ε] [Continuous
     (Real.continuous_exp.measurableEmbedding Real.exp_injective).eLpNorm_map_measure]
   simp [Function.comp_def]
 
+/-- The substitution `x = e^{-u}` for `Lᵖ` norms, without measurability assumptions. -/
+theorem eLpNorm_comp_exp_neg {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (φ : ℝ → E) (p : ℝ≥0∞) :
+    eLpNorm (fun u ↦ φ (Real.exp (-u))) p volume = eLpNorm φ p multHaar := by
+  have he : MeasurableEmbedding fun u : ℝ ↦ Real.exp (-u) :=
+    (Real.continuous_exp.comp continuous_neg).measurableEmbedding
+      (Real.exp_injective.comp neg_injective)
+  rw [← map_volume_exp_neg, he.eLpNorm_map_measure, Function.comp_def]
+
 /-- The exponential is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on
 `(0, ∞)`: preimages under `Real.exp` of null subsets of `(0, ∞)` are null. -/
 theorem quasiMeasurePreserving_exp :

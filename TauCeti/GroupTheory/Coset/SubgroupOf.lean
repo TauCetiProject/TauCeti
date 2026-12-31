@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Support
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The coset space of a subgroup inside the coset space of the group
@@ -24,6 +26,10 @@ For `M ≤ H` the fibre of the projection `G ⧸ M → G ⧸ H` over the coset o
 For right cosets, that is orbits of the left multiplication action, `Subgroup.quotientMk_out_mul`
 says that the coset `K (h * g)` depends on `h : H` only through its coset in the orbit space of
 `K.subgroupOf H`.
+
+If a right `K`-invariant function on `G` is supported on finitely many left cosets of `K`, then on
+every translate `g H` it is supported on finitely many cosets of `K.subgroupOf H`
+(`Subgroup.finite_support_apply_mul_out`).
 -/
 
 public section
@@ -95,5 +101,22 @@ theorem quotientMk_out_mul {K H : Subgroup G} (h : H) (g : G) :
     (MulAction.mem_orbit_iff.2 ⟨⟨(a : H), mem_subgroupOf.1 a.property⟩, ?_⟩)).symm
   conv_rhs => rw [← ha]
   simp [Subgroup.smul_def, mul_assoc]
+
+/-- Let `f` be right `K`-invariant and supported on finitely many left cosets of `K`. For a subgroup
+`H` and `g : G`, only finitely many cosets of `K.subgroupOf H` in `H` contribute to the sum of
+`f (g * h)` over `h ∈ H ⧸ K.subgroupOf H`. -/
+@[to_additive /-- Let `f` be right `K`-invariant and supported on finitely many left cosets of `K`.
+For a subgroup `H` and `g : G`, only finitely many cosets of `K.addSubgroupOf H` in `H` contribute
+to the sum of `f (g + h)` over `h ∈ H ⧸ K.addSubgroupOf H`. -/]
+theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
+    {f : G → A} (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite := by
+  refine ((QuotientGroup.finite_support_comp_inv_mul hf hf_fin g⁻¹).preimage
+    (f := fun h : H ⧸ K.subgroupOf H ↦ ((h.out : G) : G ⧸ K)) fun _ _ _ _ h ↦
+      QuotientGroup.eq_of_out_inv_mul_out_mem (QuotientGroup.eq.1 h)).subset fun h hh ↦ ?_
+  have hout := QuotientGroup.apply_out_mk (H := K) (f := fun x ↦ f (g * x))
+    (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
+  simpa only [Set.mem_preimage, Function.mem_support, inv_inv, hout] using hh
 
 end Subgroup
