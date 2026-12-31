@@ -115,13 +115,16 @@ theorem fiberMetric_apply (z : V) (v w : ℂ) :
   -- `simp` does not apply this lemma, whose left side is conjugate-linear in `v`, over `ℝ`.
   exact congrArg _ (innerSL_apply_apply ℝ v w)
 
+/-- The function `z ↦ B (z, z)` of an Appell–Humbert datum is real smooth. -/
+theorem contDiff_form_apply_self {n : ℕ∞ω} : ContDiff ℝ n fun z ↦ D.form z z := by
+  simpa using
+    ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp D.form).contDiff_apply_self (n := n)
+
 /-- The metric `exp (-Re B (z, z)) Re (conj v w)` depends smoothly on `z`. -/
 theorem contDiff_fiberMetric : ContDiff ℝ ∞ D.fiberMetric := by
-  have h : ContDiff ℝ ∞ fun z ↦ D.form z z :=
-    ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp D.form).contDiff.clm_apply contDiff_id
   refine contDiff_clm_apply_iff.2 fun v ↦ contDiff_clm_apply_iff.2 fun w ↦ ?_
   simp only [fiberMetric_apply]
-  exact (reCLM.contDiff.comp h).neg.exp.mul contDiff_const
+  exact (reCLM.contDiff.comp D.contDiff_form_apply_self).neg.exp.mul contDiff_const
 
 /-- The metric is invariant under the factor of automorphy. -/
 theorem fiberMetric_add_factor_mul_factor_mul (l : L) (z : V) (v w : ℂ) :

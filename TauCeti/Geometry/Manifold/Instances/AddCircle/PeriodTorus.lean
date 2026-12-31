@@ -76,12 +76,19 @@ def orbitRelQuotientPeriodTorus (a b : L) :
     exact TauCeti.isLocalDiffeomorph_addQuotientMk.contMDiff.comp
       (ContinuousLinearMap.contDiff _).contMDiff⟩
 
+/-- The underlying function of the torus of two periods, in terms of the lifts of the maps
+`s ↦ s a` and `t ↦ t b` to the circle. -/
+private theorem coe_orbitRelQuotientPeriodTorus (a b : L) :
+    ⇑(L.orbitRelQuotientPeriodTorus a b) = fun x : UnitAddCircle × UnitAddCircle ↦
+      (L.periodic_mk_smul a).lift x.1 + (L.periodic_mk_smul b).lift x.2 :=
+  rfl
+
 /-- The torus of the periods `a, b` sends `(s, t)` to the class of `s a + t b`. -/
 @[simp]
 theorem orbitRelQuotientPeriodTorus_coe (a b : L) (s t : ℝ) :
     L.orbitRelQuotientPeriodTorus a b ((s : UnitAddCircle), (t : UnitAddCircle)) =
-      _root_.Quotient.mk (AddAction.orbitRel L E) (s • (a : E) + t • (b : E)) :=
-  congrFun (L.lift_add_lift_comp_prodMap a b) (s, t)
+      _root_.Quotient.mk (AddAction.orbitRel L E) (s • (a : E) + t • (b : E)) := by
+  simp [coe_orbitRelQuotientPeriodTorus, Periodic.lift_coe, L.orbitRelQuotient_mk_add]
 
 /-- **The derivative of the torus of two periods** is `(u, v) ↦ u a + v b`, with the tangent spaces
 of `E / L` identified with `E` by the projection. -/
@@ -98,7 +105,8 @@ theorem mfderiv_orbitRelQuotientPeriodTorus_apply (a b : L) (x : UnitAddCircle �
   have h₂ := (L.hasMFDerivAt_orbitRelQuotient_mk (𝕜 := ℝ) (A z)).comp z A.hasMFDerivAt
   have hc : (L.orbitRelQuotientPeriodTorus a b) ∘
       Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle) =
-      _root_.Quotient.mk (AddAction.orbitRel L E) ∘ A := L.lift_add_lift_comp_prodMap a b
+      _root_.Quotient.mk (AddAction.orbitRel L E) ∘ A := by
+    rw [coe_orbitRelQuotientPeriodTorus, lift_add_lift_comp_prodMap]
   rw [hc] at h₁
   exact congr($(hasMFDerivAt_unique h₁ h₂) v)
 

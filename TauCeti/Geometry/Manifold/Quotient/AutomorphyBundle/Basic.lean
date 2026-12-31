@@ -98,6 +98,11 @@ theorem contMDiffAt_section_automorphyCore_iff {y : E}
     {σ : ∀ x, (hp.automorphyCore J hJ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt IE 𝓘(𝕜, F) m (hp.automorphySectionEquiv J hJ σ : E → F) y :=
+  -- The general lemma asks for a smooth bundle with the fibre action
+  -- `VectorBundleCore.moduleFiberRestrictScalars 𝕜`. For `𝕜₀ = 𝕜` this is by definition the
+  -- action `VectorBundleCore.moduleFiber` of the core, for which the instance is known: both are
+  -- the action of `𝕜` on `F`. Instance search does not unfold the two actions far enough to
+  -- identify them, so the instance is given explicitly.
   hp.contMDiffAt_section_automorphyCore_iff_restrictScalars (𝕜₀ := 𝕜) J hJ hpd hm
     (hbundle := inferInstanceAs (ContMDiffVectorBundle m F (hp.automorphyCore J hJ).Fiber IB))
 

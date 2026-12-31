@@ -61,7 +61,7 @@ theorem ddbarForm_neg_re_form_apply (z u v : V) :
     ddbarForm V (fun w ↦ -(D.form w w).re) z ![u, v] = 2 * π * D.riemannForm u v := by
   obtain ⟨R, hR⟩ : ∃ R : V →L[ℝ] V →L[ℝ] ℝ, ∀ a b, R a b = -(D.form a b).re :=
     ⟨-(ContinuousLinearMap.compL ℝ V ℂ ℝ reCLM).comp
-      ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp D.form), fun _ _ ↦ rfl⟩
+      ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp D.form), fun _ _ ↦ by simp⟩
   have hI (a b : V) : (D.form a (I • b)).re = -(D.form a b).im := by simp
   rw [ddbarForm_modelSpace_apply, funext fun w ↦ (hR w w).symm]
   simp only [im_leviForm_apply, R.fderiv_fderiv_apply_self, add_apply,
@@ -119,8 +119,7 @@ theorem lineCurvatureForm_lineBundleConnection_apply (x : AddAction.orbitRel.Quo
     rw [Function.comp_apply, D.norm_sq_lineBundle, hw]
     simp
   have hsmooth : ContDiff ℝ 2 fun w ↦ -(D.form w w).re :=
-    (reCLM.contDiff.comp (((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp
-      D.form).contDiff.clm_apply contDiff_id)).neg
+    (reCLM.contDiff.comp D.contDiff_form_apply_self).neg
   have hu : ContMDiffAt 𝓘(ℝ, V) 𝓘(ℝ) 2 (fun x ↦ Real.log (‖σ x‖ ^ 2))
       (_root_.Quotient.mk (AddAction.orbitRel L V) z) := by
     rw [← (isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, V)) (n := 2) z).contMDiffAt_comp_iff le_rfl]
