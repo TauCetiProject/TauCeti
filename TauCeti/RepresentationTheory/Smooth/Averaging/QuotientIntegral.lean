@@ -54,7 +54,7 @@ local ingredient in the computation of the Jacquet module of a compactly induced
 * `Representation.quotientIntegral_apply_apply_eq_smul`: for `P` normalizing `N` and `H ∩ N`
   and `p ∈ P`, if an endomorphism `T` of `W` satisfies `F (ρ p (ρ n f)) = T (F (ρ n f))` for
   `n ∈ N`, then the integral of `ρ p f` is `T` of the integral of `f`, scaled by
-  `TauCeti.HaarMeasureWithValues.relConjModulus`.
+  `TauCeti.HaarMeasureWithValues.quotientConjModulus`.
 * `Representation.quotientIntegral_map`: the integral is natural in the representation and in `F`.
 * `Representation.exists_forall_map_apply_averageOver_eq_zero`: let `ev : E → V` be equivariant for
   a smooth representation `σ` of `H ∩ N`, let `n ↦ ev (ρ n f)` have compact support modulo `H ∩ N`,
@@ -323,13 +323,13 @@ theorem quotientIntegral_congr {f g : E} (h : ∀ n : N, F (ρ n f) = F (ρ n g)
 
 /-- **Equivariance of the integral.** Let `P` normalize `N` and `H ∩ N`, let `p ∈ P`, and let `T`
 be an endomorphism of `W` with `F (ρ p (ρ n f)) = T (F (ρ n f))` for all `n ∈ N`. Then the integral
-of `ρ p f` is `T` of the integral of `f`, scaled by the relative conjugation modulus. -/
+of `ρ p f` is `T` of the integral of `f`, scaled by the quotient conjugation modulus. -/
 theorem quotientIntegral_apply_apply_eq_smul [SeparatelyContinuousMul G] {P : Subgroup G}
     (hPN : P ≤ Subgroup.normalizer (N : Set G))
     (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)) (p : P)
     (T : W →ₗ[A] W) {f : E} (hT : ∀ n : N, F (ρ p (ρ n f)) = T (F (ρ n f))) :
     quotientIntegral ρ F hN hf hF hH h₀ (ρ p f) =
-      relConjModulus hPN hPM hH h₀ p • T (quotientIntegral ρ F hN hf hF hH h₀ f) := by
+      quotientConjModulus hPN hPM hH h₀ p • T (quotientIntegral ρ F hN hf hF hH h₀ f) := by
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ F hN hf isCompact_empty f f
   -- compute the left side on `p U p⁻¹` and the right side on `U`
   have hl := quotientIntegral_eq ρ F hN hf hF hH h₀ (hU.smul_compactOpenSubgroup _)

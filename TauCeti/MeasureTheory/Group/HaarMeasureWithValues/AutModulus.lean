@@ -40,6 +40,8 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 * `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
   moduli do not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.autModulus_mul_natCast`: comparison with the rational modulus.
+* `TauCeti.HaarMeasureWithValues.conjModulus_apply_of_mem`: on `N` itself, the modulus of
+  conjugation is the inverse of the character of right translation.
 * `TauCeti.HaarMeasureWithValues.conjModulus_apply_eq_one_of_mem`: the modulus of conjugation is
   trivial on the compact open subgroups of `N`.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_conjModulus`: the modulus of conjugation on a
@@ -240,14 +242,21 @@ theorem conjModulus_eq {U₁ : OpenSubgroup N} (hU₁ : IsCompact (U₁ : Set N)
     (h₁ : HasUnitProOrder A U₁) : conjModulus A hP hU₀ h = conjModulus A hP hU₁ h₁ := by
   rw [conjModulus, conjModulus, autModulus_eq hU₀ h hU₁ h₁]
 
+/-- On the elements of `N`, the conjugation modulus is the inverse of the character of right
+translation of `N`. -/
+theorem conjModulus_apply_of_mem {p : P} (hp : (p : G) ∈ N) :
+    conjModulus A hP hU₀ h p = (rightTranslationCharacter A hU₀ h ⟨p, hp⟩)⁻¹ := by
+  rw [conjModulus_apply, N.normalizerConj_eq_conj (g := Subgroup.inclusion hP p) hp,
+    autModulus_conj]
+  -- `Subgroup.inclusion hP p` has by definition the same underlying element as `p`
+  rfl
+
 /-- The conjugation modulus with coefficients is trivial on the elements of `N` that lie in a
 compact open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
 theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
     (hpU : ⟨p, hp⟩ ∈ U) : conjModulus A hP hU₀ h p = 1 := by
-  rw [conjModulus_apply, N.normalizerConj_eq_conj (g := Subgroup.inclusion hP p) hp,
-    autModulus_conj]
-  exact inv_eq_one.2 <|
-    rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU
+  rw [conjModulus_apply_of_mem hP hU₀ h hp, inv_eq_one]
+  exact rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU
 
 end Conj
 

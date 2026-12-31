@@ -170,7 +170,8 @@ theorem exists_finite_forall_apply_eq_of_mem_compactInduction {f : σ.coindV H.s
 
 /-- **Compactly induced vectors with a prescribed value.** For a compact open subgroup `K` and
 `g ∈ G`, every vector `v` fixed by `H ∩ g K g⁻¹` is the value at `g` of a `K`-fixed vector of
-`c-Ind_H^G σ` whose support is contained in the image of `g K`. -/
+`c-Ind_H^G σ` that vanishes outside `H g K`, that is, whose support modulo `H` is contained in the
+image of `g K` under `x ↦ x⁻¹ H`. -/
 theorem exists_mem_compactInduction_le_stabilizer_val_eq {K : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) (g : G) {v : V}
     (hv : ∀ h : H, g⁻¹ * h * g ∈ K → σ h v = v) :

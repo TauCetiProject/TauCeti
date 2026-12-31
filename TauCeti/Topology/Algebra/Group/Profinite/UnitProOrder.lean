@@ -506,8 +506,9 @@ theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [Topologic
   exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
     ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
 
-/-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
-pro-order. -/
+/-- In a totally disconnected topological group, the trace of a compact open subgroup of invertible
+pro-order on any subgroup has invertible pro-order. If the compact open subgroup is known to be
+nonarchimedean, then `TauCeti.HasUnitProOrder.comap` applies in any group with a topology. -/
 theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
