@@ -100,32 +100,62 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- **Null sets meet almost every sphere in a null set.** If `N` is Lebesgue-null, then for almost
+every radius `r` the slice `N ∩ sphere c r` is null for `(n - 1)`-dimensional Hausdorff measure.
+No measurability of `N` is needed. -/
+theorem ae_euclideanHausdorffMeasure_inter_sphere_eq_zero (c : E) {N : Set E}
+    (hN : volume N = 0) : ∀ᵐ r : ℝ, μHE[finrank ℝ E - 1] (N ∩ sphere c r) = 0 := by
+  have hne : ∀ᵐ r : ℝ, r ≠ 0 := by simp [ae_iff, measure_singleton]
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · filter_upwards [hne] with r hr
+    rw [sphere_eq_empty_of_subsingleton hr, inter_empty, measure_empty]
+  -- Spheres about `c` are the fibers of the `1`-Lipschitz map `x ↦ dist x c`, so Eilenberg's
+  -- inequality shows that almost every fiber of a null set is null.
+  have hN' : μHE[finrank ℝ ℝ + (finrank ℝ E - 1)] N = 0 := by
+    rwa [finrank_self, add_comm, Nat.sub_add_cancel finrank_pos,
+      InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+  have hfib (r : ℝ) : N ∩ (fun x ↦ dist x c) ⁻¹' {r} = N ∩ sphere c r := by
+    ext x
+    simp [dist_eq_norm]
+  simpa only [hfib] using
+    (LipschitzWith.dist_left c).lipschitzOnWith.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero
+      volume hN'
+
 /-- **Integration in polar coordinates against Hausdorff measure.** In a nontrivial real inner
-product space of dimension `n`, the integral of a measurable nonnegative function is the integral
-over the radii `r ∈ (0, ∞)` of its integrals against `(n - 1)`-dimensional Hausdorff measure on
-the spheres `sphere c r`. -/
+product space of dimension `n`, the integral of an almost everywhere measurable nonnegative function
+is the integral over the radii `r ∈ (0, ∞)` of its integrals against `(n - 1)`-dimensional Hausdorff
+measure on the spheres `sphere c r`. -/
 theorem lintegral_eq_lintegral_Ioi_setLIntegral_sphere [Nontrivial E] (c : E)
-    {f : E → ℝ≥0∞} (hf : Measurable f) :
+    {f : E → ℝ≥0∞} (hf : AEMeasurable f) :
     ∫⁻ x, f x = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
-  have hfc : Measurable fun x ↦ f (c + x) := hf.comp (measurable_const_add c)
+  -- On almost every sphere `f` agrees almost everywhere with a measurable function `g`.
+  obtain ⟨g, hg, hfg⟩ := hf
+  have hsphere : ∀ᵐ r : ℝ, ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      ∫⁻ y in sphere c r, g y ∂μHE[finrank ℝ E - 1] := by
+    filter_upwards [ae_euclideanHausdorffMeasure_inter_sphere_eq_zero c (ae_iff.1 hfg)] with r hr
+    refine lintegral_congr_ae (ae_iff.2 ?_)
+    rwa [Measure.restrict_apply' isClosed_sphere.measurableSet]
+  have hgc : Measurable fun x ↦ g (c + x) := hg.comp (measurable_const_add c)
   -- Translate to the origin, pass to polar coordinates, and swap the two integrals.
-  rw [← lintegral_add_left_eq_self f c,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi hfc.aemeasurable,
+  rw [lintegral_congr_ae hfg, lintegral_congr_ae (ae_restrict_of_ae hsphere),
+    ← lintegral_add_left_eq_self g c,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi hgc.aemeasurable,
     lintegral_lintegral_swap (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f, ← ENNReal.ofReal_pow (le_of_lt hr),
+  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr g, ← ENNReal.ofReal_pow (le_of_lt hr),
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
 
 /-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
-real inner product space of dimension `n`, the integral of a measurable nonnegative function over
-the ball `ball c R` is the integral over the radii `r ∈ (0, R)` of its integrals against
-`(n - 1)`-dimensional Hausdorff measure on the spheres `sphere c r`. -/
+real inner product space of dimension `n`, the integral over the ball `ball c R` of a nonnegative
+function almost everywhere measurable there is the integral over the radii `r ∈ (0, R)` of its
+integrals against `(n - 1)`-dimensional Hausdorff measure on the spheres `sphere c r`. -/
 theorem setLIntegral_ball_eq_lintegral_Ioo_setLIntegral_sphere [Nontrivial E] (c : E) (R : ℝ)
-    {f : E → ℝ≥0∞} (hf : Measurable f) :
+    {f : E → ℝ≥0∞} (hf : AEMeasurable f (volume.restrict (ball c R))) :
     ∫⁻ x in ball c R, f x =
       ∫⁻ r in Ioo 0 R, ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
   rw [← lintegral_indicator measurableSet_ball,
-    lintegral_eq_lintegral_Ioi_setLIntegral_sphere c (hf.indicator measurableSet_ball),
+    lintegral_eq_lintegral_Ioi_setLIntegral_sphere c
+      ((aemeasurable_indicator_iff measurableSet_ball).2 hf),
     ← Ioi_inter_Iio, inter_comm (Ioi _), ← restrict_restrict measurableSet_Iio,
     ← lintegral_indicator measurableSet_Iio]
   -- On the sphere of radius `r`, the truncation agrees with `f` if `r < R` and vanishes otherwise.
@@ -243,27 +273,6 @@ theorem _root_.ContinuousOn.setIntegral_sphere {φ : E → F} {c : E} {r₁ r₂
   refine ((continuousOn_id.pow (finrank ℝ E - 1)).smul hI).congr fun s hs ↦ ?_
   exact setIntegral_sphere_eq_smul_integral_toSphere c (hr₁.trans_le hs.1) φ
 
-/-- **Null sets meet almost every sphere in a null set.** If `N` is Lebesgue-null, then for almost
-every radius `r` the slice `N ∩ sphere c r` is null for `(n - 1)`-dimensional Hausdorff measure.
-No measurability of `N` is needed. -/
-theorem ae_euclideanHausdorffMeasure_inter_sphere_eq_zero (c : E) {N : Set E}
-    (hN : volume N = 0) : ∀ᵐ r : ℝ, μHE[finrank ℝ E - 1] (N ∩ sphere c r) = 0 := by
-  have hne : ∀ᵐ r : ℝ, r ≠ 0 := by simp [ae_iff, measure_singleton]
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · filter_upwards [hne] with r hr
-    rw [sphere_eq_empty_of_subsingleton hr, inter_empty, measure_empty]
-  -- Spheres about `c` are the fibers of the `1`-Lipschitz map `x ↦ dist x c`, so Eilenberg's
-  -- inequality shows that almost every fiber of a null set is null.
-  have hN' : μHE[finrank ℝ ℝ + (finrank ℝ E - 1)] N = 0 := by
-    rwa [finrank_self, add_comm, Nat.sub_add_cancel finrank_pos,
-      InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-  have hfib (r : ℝ) : N ∩ (fun x ↦ dist x c) ⁻¹' {r} = N ∩ sphere c r := by
-    ext x
-    simp [dist_eq_norm]
-  simpa only [hfib] using
-    (LipschitzWith.dist_left c).lipschitzOnWith.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero
-      volume hN'
-
 /-- Lebesgue-a.e. equal sets have, for almost every radius `r`, the same
 `(n - 1)`-dimensional Hausdorff measure on the sphere `sphere c r`. No measurability of the sets
 is needed. -/
@@ -288,7 +297,7 @@ theorem volume_inter_ball_eq_lintegral_Ioo_euclideanHausdorffMeasure_inter_spher
   have ht : MeasurableSet t := measurableSet_toMeasurable _ _
   have hst : s =ᵐ[volume] t := hs.toMeasurable_ae_eq.symm
   have h := setLIntegral_ball_eq_lintegral_Ioo_setLIntegral_sphere c R
-    (measurable_one.indicator ht)
+    (measurable_one.indicator ht).aemeasurable
   simp_rw [lintegral_indicator_one ht, Measure.restrict_apply ht] at h
   rw [measure_congr (hst.inter Filter.EventuallyEqSet.rfl), h]
   exact lintegral_congr_ae (ae_restrict_of_ae

@@ -314,7 +314,8 @@ theorem
       exact hv.2 (zero_mem_nonterminalMinimizingVectors hRpos)
     rw [he, measure_empty]
   · exact μ.addHaar_eq_zero_of_isRadialGraph
-      (measurableSet_minimizingVectors.diff measurableSet_nonterminalMinimizingVectors)
+      (measurableSet_minimizingVectors.diff
+        measurableSet_nonterminalMinimizingVectors).nullMeasurableSet
       isRadialGraph_minimizingVectors_sdiff_nonterminalMinimizingVectors
 
 end TauCeti.Manifold

@@ -389,8 +389,7 @@ theorem setLIntegral_ball_curvatureSine_pow {F : Type*} [NormedAddCommGroup F]
   have hmeas : Measurable
       (fun x : F ↦ ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (n - 1))) :=
     ((measurable_curvatureSine_mul_norm_sq κ).pow_const _).ennreal_ofReal
-  rw [setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo
-    (hmeas.indicator measurableSet_ball)]
+  rw [setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo hmeas.aemeasurable]
   have hray (u : Metric.sphere (0 : F) 1) :
       ∫⁻ t in Ioo (0 : ℝ) r, ENNReal.ofReal (t ^ (n - 1)) *
           ENNReal.ofReal (curvatureSine (κ * ‖t • (u : F)‖ ^ 2) 1 ^ (n - 1)) =

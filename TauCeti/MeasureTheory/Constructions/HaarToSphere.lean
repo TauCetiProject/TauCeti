@@ -85,7 +85,7 @@ Public formalization references:
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
   `TauCeti.setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo` is the `ℝ≥0∞` version,
-  requiring measurability only of the ball indicator of the density.
+  requiring almost everywhere measurability of the density only on the ball.
 * `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
   `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
   the sphere integrals at every smaller radius gives the same bound on the ball integral.
@@ -677,15 +677,17 @@ theorem setIntegral_eq_integral_toSphere_integral_Ioo {s : Set E} (hs : Measurab
   dsimp only
   rw [indicator_smul_apply (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
 
-/-- Polar integration of a nonnegative function over a measurable set whose positive radial
-sections are the intervals `(0, τ u)`. The integral may be infinite. -/
-theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : MeasurableSet s)
+/-- Polar integration of a nonnegative function, almost everywhere measurable on `s`, over a
+null-measurable set `s` whose positive radial sections are the intervals `(0, τ u)`. The integral
+may be infinite. -/
+theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : NullMeasurableSet s μ)
     {τ : sphere (0 : E) 1 → ℝ}
     (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
-    {g : E → ℝ≥0∞} (hg : Measurable (s.indicator g)) :
+    {g : E → ℝ≥0∞} (hg : AEMeasurable g (μ.restrict s)) :
     ∫⁻ x in s, g x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ t in Ioo 0 (τ u),
       ENNReal.ofReal (t ^ (Module.finrank ℝ E - 1)) * g (t • (u : E))) ∂μ.toSphere := by
-  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg.aemeasurable]
+  rw [← lintegral_indicator₀ hs,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi ((aemeasurable_indicator_iff₀ hs).2 hg)]
   apply lintegral_congr
   intro u
   rw [← show Ioo 0 (τ u) ∩ Ioi 0 = Ioo 0 (τ u) from inter_eq_left.mpr fun _ h ↦ h.1,
@@ -695,17 +697,17 @@ theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : Measu
   dsimp only
   rw [indicator_mul_right (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
 
-/-- Polar integration on a ball for a density measurable on that ball. -/
+/-- Polar integration on a ball for a density almost everywhere measurable on that ball. -/
 theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
     {μ : Measure F} [μ.IsAddHaarMeasure] {g : F → ℝ≥0∞} {r : ℝ}
-    (hg : Measurable ((Metric.ball (0 : F) r).indicator g)) :
+    (hg : AEMeasurable g (μ.restrict (Metric.ball (0 : F) r))) :
     ∫⁻ x in Metric.ball (0 : F) r, g x ∂μ =
       ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
         ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
           ∂μ.toSphere := by
-  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball
+  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball.nullMeasurableSet
     (τ := fun _ ↦ r) (fun u t ht ↦ ?_) hg
   rw [mem_ball_zero_iff, norm_smul_of_mem_sphere ht.le u]
 
@@ -843,17 +845,17 @@ theorem IsRadialGraph.mono {A B : Set E} (hA : IsRadialGraph A) (h : B ⊆ A) :
     IsRadialGraph B :=
   fun u hu r₁ r₂ h₁ h₂ hr₁ hr₂ ↦ hA u hu r₁ r₂ h₁ h₂ (h hr₁) (h hr₂)
 
-/-- In a nontrivial space, a measurable set with almost-everywhere volume-null positive-ray
+/-- In a nontrivial space, a null-measurable set with almost-everywhere volume-null positive-ray
 slices is Haar-null. -/
 theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_ae_ray_notMem
     [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    {A : Set E} (hAmeas : MeasurableSet A)
+    {A : Set E} (hAmeas : NullMeasurableSet A μ)
     (hslice : ∀ᵐ ω : sphere (0 : E) 1 ∂μ.toSphere,
       volume {t : ℝ | 0 < t ∧ t • (ω : E) ∈ A} = 0) :
     μ A = 0 := by
-  rw [← lintegral_indicator_one hAmeas,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi
-      (measurable_one.indicator hAmeas).aemeasurable]
+  rw [← lintegral_indicator_one₀ hAmeas,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := A.indicator 1)
+      ((aemeasurable_indicator_iff₀ hAmeas).2 aemeasurable_one)]
   apply lintegral_eq_zero_of_ae_eq_zero
   filter_upwards [hslice] with ω hω
   apply lintegral_eq_zero_of_ae_eq_zero
@@ -861,10 +863,10 @@ theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_ae_ray_notMem
     ae_restrict_mem measurableSet_Ioi] with t ht htpos
   simp only [indicator_of_notMem fun h ↦ ht ⟨htpos, h⟩, mul_zero, Pi.zero_apply]
 
-/-- In a nontrivial space, a measurable radial graph has zero additive Haar measure. -/
+/-- In a nontrivial space, a null-measurable radial graph has zero additive Haar measure. -/
 theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_isRadialGraph
     [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    {A : Set E} (hAmeas : MeasurableSet A) (hray : IsRadialGraph A) :
+    {A : Set E} (hAmeas : NullMeasurableSet A μ) (hray : IsRadialGraph A) :
     μ A = 0 := by
   refine μ.addHaar_eq_zero_of_ae_ray_notMem hAmeas (.of_forall fun ω ↦ ?_)
   -- Each positive-ray slice of a radial graph has at most one point.

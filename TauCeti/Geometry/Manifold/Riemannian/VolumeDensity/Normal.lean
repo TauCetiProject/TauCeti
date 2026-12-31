@@ -281,12 +281,9 @@ theorem riemannianVolume_ball_eq_lintegral_toSphere [I.Boundaryless]
     intro x hx
     apply hsub
     rwa [mem_ball_zero_iff, A.norm_map, ← mem_ball_zero_iff]
-  have hg : Measurable ((Metric.ball (0 : F) r).indicator g) := by
-    classical
-    rw [← Set.piecewise_eq_indicator]
-    exact (ENNReal.continuous_ofReal.comp_continuousOn
-      (hD.comp A.continuous.continuousOn hmap)).measurable_piecewise
-        continuousOn_const measurableSet_ball
+  have hg : AEMeasurable g (volume.restrict (Metric.ball (0 : F) r)) :=
+    (ENNReal.continuous_ofReal.comp_continuousOn
+      (hD.comp A.continuous.continuousOn hmap)).aemeasurable measurableSet_ball
   rw [h.riemannianVolume_ball_eq_setLIntegral_normDet A hsub]
   exact setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo hg
 

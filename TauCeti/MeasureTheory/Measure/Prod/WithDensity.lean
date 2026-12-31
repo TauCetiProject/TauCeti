@@ -21,6 +21,8 @@ sections of `f` into conditional densities. Only the second reference measure mu
   integrates `f` over the vertical section of `W`.
 * `MeasureTheory.lintegral_prod_withDensity_left`: an integral for a product whose first factor has
   a density is a weighted iterated integral.
+* `MeasureTheory.Measure.prod_withDensity_right_non_measurable`: a density on the second factor,
+  measurable or not, is a density on the product.
 * `MeasureTheory.Measure.withDensity_prod_apply`, `MeasureTheory.Measure.fst_withDensity_prod`,
   `MeasureTheory.Measure.snd_withDensity_prod`,
   `MeasureTheory.Measure.fst_withDensity_restrict_prod`,
@@ -53,6 +55,21 @@ theorem lintegral_prod_withDensity_left {w : α → ℝ≥0∞} (hw : AEMeasurab
   simp only [Pi.mul_apply]
 
 namespace Measure
+
+/-- A density on the second factor of a product measure is a density on the product, measurable or
+not. Mathlib's `MeasureTheory.prod_withDensity_right₀` assumes that `g` is almost everywhere
+measurable. -/
+theorem prod_withDensity_right_non_measurable (g : β → ℝ≥0∞) :
+    μ.prod (ν.withDensity g) = (μ.prod ν).withDensity fun z ↦ g z.2 := by
+  obtain ⟨g', hg', hg'g, h⟩ := exists_measurable_le_withDensity_eq ν g
+  refine le_antisymm ?_ (Measure.le_iff.2 fun s hs ↦ ?_)
+  · -- `ν.withDensity g` has a measurable density `g' ≤ g`.
+    rw [← h, prod_withDensity_right hg']
+    exact withDensity_mono (ae_of_all _ fun z ↦ hg'g z.2)
+  · -- The lower integral over the product is at most the iterated one.
+    rw [withDensity_apply _ hs, ← lintegral_indicator hs, prod_apply hs]
+    refine (lintegral_prod_le _).trans (lintegral_mono fun x ↦ ?_)
+    rw [lintegral_indicator_prodMk hs, withDensity_apply _ (measurable_prodMk_left hs)]
 
 /-- The mass assigned to a measurable set by a joint density is the integral of the
 masses of its vertical sections. -/

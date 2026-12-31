@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
 # The uniform law on the unit sphere
@@ -26,7 +27,7 @@ is empty and there is no probability law on it.
 The uniform law is invariant under linear isometries, so its embedded mean vanishes. It is also
 the law of the direction of a standard Gaussian vector, and that direction is independent of the
 Gaussian radius, which has the chi law with `d` degrees of freedom. More generally, the joint
-law of direction and radius of any finite measure with a radial density against Lebesgue measure
+law of direction and radius of any measure with a radial density against Lebesgue measure
 is the product of the uniform law and the radius law; for a probability measure this says the
 direction is uniform and independent of the radius. The direction is read through
 `TauCeti.sphereDirection e`, which sends a nonzero vector `x` to `‖x‖⁻¹ • x` and the origin to an
@@ -34,7 +35,7 @@ assigned point `e` of the sphere; the origin is a null set for these laws, so th
 for every choice of `e`.
 
 The radial factorization comes from the polar-coordinate formula
-`TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`, which is Mathlib's
+`TauCeti.lintegral_eq_lintegral_prod_toSphere`, which is Mathlib's
 `MeasureTheory.Measure.measurePreserving_homeomorphUnitSphereProd` read on integrals.
 
 ## Main definitions
@@ -51,7 +52,7 @@ The radial factorization comes from the polar-coordinate formula
   change of variables for integrals.
 * `TauCeti.Probability.integral_coe_uniformSphereMeasure`: the embedded mean is zero.
 * `TauCeti.Probability.map_sphereDirection_prod_norm_withDensity`: the joint law of direction
-  and radius of a finite radial density is the product of the uniform law and the radius law.
+  and radius of a radial density is the product of the uniform law and the radius law.
 * `TauCeti.Probability.stdGaussian_map_sphereDirection_prod_norm`: the direction and radius of a
   standard Gaussian vector are independent, uniform on the sphere and chi distributed.
 * `MeasureTheory.AEStronglyMeasurable.uniformSphereMeasure_of_posHomog`: a positively
@@ -250,58 +251,44 @@ section Radial
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **Polar factorization of a radial law.** If a finite measure has a density against Lebesgue
-measure depending only on the norm, then the joint law of its direction and its radius is the
-product of the uniform law on the sphere and the law of the radius. For a probability measure this
-says that the direction is uniform on the sphere and independent of the radius; in general the
-direction marginal is the uniform law scaled by the total mass. The assigned direction `e` of the
-origin is irrelevant since the origin is a null set. -/
-theorem map_sphereDirection_prod_norm_withDensity (e : sphere (0 : E) 1) {φ : ℝ → ℝ≥0∞}
-    (hφ : Measurable φ) [IsFiniteMeasure ((volume : Measure E).withDensity fun x ↦ φ ‖x‖)] :
+/-- **Polar factorization of a radial law.** If a measure has a density against Lebesgue measure
+depending only on the norm, measurable or not, then the joint law of its direction and its radius is
+the product of the uniform law on the sphere and the law of the radius. For a probability measure
+this says that the direction is uniform on the sphere and independent of the radius; for a finite
+measure the direction marginal is the uniform law scaled by the total mass. The assigned direction
+`e` of the origin is irrelevant since the origin is a null set. -/
+theorem map_sphereDirection_prod_norm_withDensity (e : sphere (0 : E) 1) (φ : ℝ → ℝ≥0∞) :
     ((volume : Measure E).withDensity fun x ↦ φ ‖x‖).map (fun x ↦ (sphereDirection e x, ‖x‖)) =
       (uniformSphereMeasure E).prod
         (((volume : Measure E).withDensity fun x ↦ φ ‖x‖).map (‖·‖)) := by
   have : Nontrivial E := ⟨⟨e, 0, ne_zero_of_mem_sphere one_ne_zero e⟩⟩
   set ν := (volume : Measure E).withDensity fun x ↦ φ ‖x‖
-  set Φ : E → sphere (0 : E) 1 × ℝ := fun x ↦ (sphereDirection e x, ‖x‖)
-  have hΦ : Measurable Φ := (measurable_sphereDirection e).prodMk measurable_norm
-  -- In polar coordinates, the mass of a product set factors into a sphere part and a radial part.
-  set K : Set ℝ → ℝ≥0∞ := fun t ↦
-    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * t.indicator φ r
-  have key : ∀ s t, MeasurableSet s → MeasurableSet t →
-      ν (Φ ⁻¹' (s ×ˢ t)) = (volume : Measure E).toSphere s * K t := by
-    intro s t hs ht
-    have hst : MeasurableSet (Φ ⁻¹' (s ×ˢ t)) := hΦ (hs.prod ht)
-    rw [withDensity_apply _ hst, ← lintegral_indicator hst,
-      lintegral_eq_lintegral_toSphere_lintegral_Ioi
-        (f := (Φ ⁻¹' (s ×ˢ t)).indicator fun x ↦ φ ‖x‖)
-        ((hφ.comp measurable_norm).indicator hst).aemeasurable,
-      mul_comm ((volume : Measure E).toSphere s),
-      ← lintegral_indicator_const hs]
-    refine lintegral_congr fun u ↦ ?_
-    rw [← setLIntegral_congr_fun measurableSet_Ioi (f := fun r ↦
-      s.indicator (fun _ ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * t.indicator φ r) u)]
-    · by_cases hu : u ∈ s <;> simp [hu, K]
-    · intro r hr
-      have hr : 0 < r := mem_Ioi.1 hr
-      have hnr : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
-      have hΦr : Φ (r • (u : E)) = (u, r) := by simp [Φ, sphereDirection_smul_of_pos e hr, hnr]
-      by_cases hu : u ∈ s <;> by_cases ht : r ∈ t <;> simp [hΦr, hnr, hu, ht]
-  have hnorm : ∀ t, (‖·‖) ⁻¹' t = Φ ⁻¹' (univ ×ˢ t) := fun t ↦ by ext; simp [Φ]
-  have hσ₀ : (volume : Measure E).toSphere univ ≠ 0 :=
-    Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
-  -- The uniform law times the total surface mass recovers the surface measure.
-  have hσ : ∀ s, uniformSphereMeasure E s * (volume : Measure E).toSphere univ =
-      (volume : Measure E).toSphere s := fun s ↦ by
-    rw [uniformSphereMeasure_def, _root_.smul_apply, smul_eq_mul, ← ENNReal.div_eq_inv_mul,
-      ENNReal.div_mul_cancel hσ₀ (measure_ne_top _ _)]
-  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
-  have hprod : (ν.map Φ) (s ×ˢ t) = (volume : Measure E).toSphere s * K t := by
-    rw [Measure.map_apply hΦ (hs.prod ht), key s t hs ht]
-  have hrad : (ν.map (‖·‖)) t = (volume : Measure E).toSphere univ * K t := by
-    rw [Measure.map_apply measurable_norm ht, hnorm, key univ t .univ ht]
-  rw [hprod, hrad, ← hσ s]
-  ring
+  set σ := (volume : Measure E).toSphere
+  have hΦ : Measurable fun x : E ↦ (sphereDirection e x, ‖x‖) :=
+    (measurable_sphereDirection e).prodMk measurable_norm
+  -- In polar coordinates the joint law is the product of the surface measure and a radial measure.
+  set ρ := ((Measure.volumeIoiPow (Module.finrank ℝ E - 1)).withDensity fun r ↦ φ r).map
+    ((↑) : Ioi (0 : ℝ) → ℝ)
+  have hjoint : ν.map (fun x ↦ (sphereDirection e x, ‖x‖)) = σ.prod ρ := by
+    have hc : Measurable (Prod.map id (↑) : sphere (0 : E) 1 × Ioi (0 : ℝ) → _ × ℝ) :=
+      measurable_id.prodMap measurable_subtypeVal
+    ext s hs
+    rw [← Measure.map_id (μ := σ), Measure.map_prod_map _ _ measurable_id measurable_subtypeVal,
+      Measure.prod_withDensity_right_non_measurable, Measure.map_apply hc hs,
+      withDensity_apply _ (hc hs), ← lintegral_indicator (hc hs), Measure.map_apply hΦ hs,
+      withDensity_apply _ (hΦ hs), ← lintegral_indicator (hΦ hs),
+      lintegral_eq_lintegral_prod_toSphere]
+    refine lintegral_congr fun p ↦ ?_
+    have hp : 0 < (p.2 : ℝ) := p.2.property
+    have hnp := norm_smul_of_mem_sphere hp.le p.1
+    exact indicator_eq_indicator (by
+      rw [mem_preimage, mem_preimage, sphereDirection_smul_of_pos e hp, hnp]; rfl) (by rw [hnp])
+  have hnorm : ν.map (‖·‖) = σ univ • ρ := by
+    rw [← Measure.map_snd_prod, ← hjoint, Measure.map_map measurable_snd hΦ]
+    rfl
+  rw [hjoint, hnorm, uniformSphereMeasure_def, Measure.prod_smul_left, Measure.prod_smul_right,
+    smul_smul, ENNReal.inv_mul_cancel (Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _))
+      (measure_ne_top _ _), one_smul]
 
 /-- **The direction of a standard Gaussian vector is uniform and independent of its radius.**
 The pair of the direction and the norm of a standard Gaussian vector has the product of the
@@ -312,12 +299,10 @@ theorem stdGaussian_map_sphereDirection_prod_norm (e : sphere (0 : E) 1) :
   set d := Module.finrank ℝ E
   set φ : ℝ → ℝ≥0∞ := fun r ↦
     ENNReal.ofReal ((2 * Real.pi) ^ (-(d : ℝ) / 2) * Real.exp (-r ^ 2 / 2))
-  have hφ : Measurable φ := by fun_prop
   have hG : stdGaussian E = (volume : Measure E).withDensity fun x ↦ φ ‖x‖ :=
     stdGaussian_eq_withDensity_norm E
-  have : IsFiniteMeasure ((volume : Measure E).withDensity fun x ↦ φ ‖x‖) := hG ▸ inferInstance
   rw [← stdGaussian_map_norm E, hG]
-  exact map_sphereDirection_prod_norm_withDensity e hφ
+  exact map_sphereDirection_prod_norm_withDensity e φ
 
 /-- **The direction of a standard Gaussian vector is uniform on the sphere.** -/
 theorem stdGaussian_map_sphereDirection (e : sphere (0 : E) 1) :

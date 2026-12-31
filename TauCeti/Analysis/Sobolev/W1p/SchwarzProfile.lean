@@ -183,7 +183,7 @@ theorem lintegral_enorm_deriv_toReal_schwarzProfile_le (u : W1p (volume : Measur
         setLIntegral_mono_ae' measurableSet_Ioi (ae_enorm_deriv_toReal_schwarzProfile_mul_le u)
     _ = ∫⁻ x, ‖G x‖ₑ :=
         (lintegral_eq_lintegral_Ioi_setLIntegral_sphere 0
-          (Lp.stronglyMeasurable _).measurable.eNorm).symm
+          (Lp.stronglyMeasurable _).measurable.eNorm.aemeasurable).symm
     _ ≤ ∫⁻ x, ‖W1p.gradient u x‖ₑ := by
         rw [← ofReal_integral_norm_eq_lintegral_eNorm (W1p.integrable_gradient _),
           ← ofReal_integral_norm_eq_lintegral_eNorm (W1p.integrable_gradient _)]

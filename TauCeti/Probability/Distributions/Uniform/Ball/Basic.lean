@@ -389,14 +389,12 @@ theorem map_sphereDirection_prod_uniformBallMeasure (e : sphere (0 : E) 1) (c : 
   simp only [Function.comp_def, add_sub_cancel_left]
   -- The centered uniform law has a radial density.
   set φ : ℝ → ℝ≥0∞ := (Iio r).indicator fun _ ↦ (volume (ball (0 : E) r))⁻¹
-  have hφ : Measurable φ := measurable_const.indicator measurableSet_Iio
   have h₀ : uniformBallMeasure (0 : E) r = volume.withDensity fun x ↦ φ ‖x‖ := by
     rw [uniformBallMeasure_eq_withDensity hr.ne']
     congr 1
     funext x
     by_cases hx : ‖x‖ < r <;> simp [pdf.uniformPDF, φ, indicator, hx]
-  have : IsFiniteMeasure ((volume : Measure E).withDensity fun x ↦ φ ‖x‖) := h₀ ▸ inferInstance
-  have hjoint := map_sphereDirection_prod_norm_withDensity e hφ
+  have hjoint := map_sphereDirection_prod_norm_withDensity e φ
   rw [← h₀] at hjoint
   have hrad := map_norm_sub_div_uniformBallMeasure (0 : E) hr
   simp only [sub_zero] at hrad
