@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Central.Matrix
 public import Mathlib.Algebra.Central.Basic
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.LittleWedderburn
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
+import Mathlib.LinearAlgebra.Matrix.Unique
 
 /-!
 # Wedderburn-Artin for central simple algebras
@@ -39,6 +42,8 @@ the failure being exactly that its structure map is not surjective.
   simple algebras**. A finite-dimensional central simple `K`-algebra `A` is
   `Matrix (Fin n) (Fin n) D` for a finite-dimensional **central** division `K`-algebra `D`, and
   `finrank K A = n ^ 2 * finrank K D`.
+* `IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix`: a simple `K`-algebra whose dimension is
+  `p ^ 2` for a prime `p` is a division algebra or isomorphic to `Matrix (Fin p) (Fin p) K`.
 * `IsSimpleRing.exists_algEquiv_matrix_of_forall_nonempty_algEquiv`: over a field whose
   finite-dimensional central division algebras are all the field itself, every
   finite-dimensional central simple algebra is a full matrix algebra over that field. It is the
@@ -100,6 +105,27 @@ theorem exists_algEquiv_matrix_centralDivisionRing [Algebra.IsCentral K A] [IsSi
   refine ⟨n, hn, D, hD, hDalg, Algebra.IsCentral.of_matrix K D (Fin n), hDfin, ?_, ⟨e⟩⟩
   rw [e.toLinearEquiv.finrank_eq, Module.finrank_matrix, Fintype.card_fin]
   ring
+
+variable {K A} in
+/-- **A simple algebra whose dimension is the square of a prime `p` is a division algebra or the
+algebra of `p × p` matrices over the base field.** It need not be central. -/
+theorem isDomain_or_nonempty_algEquiv_matrix [IsSimpleRing A] {p : ℕ} (hp : p.Prime)
+    (h : Module.finrank K A = p ^ 2) :
+    IsDomain A ∨ Nonempty (A ≃ₐ[K] Matrix (Fin p) (Fin p) K) := by
+  have : FiniteDimensional K A := .of_finrank_pos (h ▸ pow_pos hp.pos 2)
+  have := IsArtinianRing.of_finite K A
+  obtain ⟨n, _, D, _, _, _, ⟨e⟩⟩ :=
+    exists_algEquiv_matrix_divisionRing_finite K A
+  have hr : n ^ 2 * Module.finrank K D = p ^ 2 := by
+    rw [← h, e.toLinearEquiv.finrank_eq, Module.finrank_matrix, Fintype.card_fin]
+    ring
+  rcases (Nat.dvd_prime hp).1 ((Nat.pow_dvd_pow_iff two_ne_zero).1 ⟨_, hr.symm⟩) with rfl | rfl
+  · exact .inl ((e.toMulEquiv.trans
+      (Matrix.uniqueRingEquiv (m := Fin 1) (A := D)).toMulEquiv).isDomain D)
+  · have hD : Module.finrank K D = 1 :=
+      Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos 2) (hr.trans (mul_one _).symm)
+    exact .inr ⟨e.trans (AlgEquiv.ofBijective (Algebra.ofId K D)
+      (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 hD)).symm.mapMatrix⟩
 
 /-- **A field whose central division algebras are all itself splits every central simple
 algebra.** Given the Wedderburn presentation `A ≃ₐ Mₙ(D)`, the hypothesis collapses `D` to `K`.

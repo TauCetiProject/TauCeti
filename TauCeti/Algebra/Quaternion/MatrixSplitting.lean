@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.Algebra.Quaternion.SquareSplit
+import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RingTheory.Henselian.BinaryForm
 
@@ -20,6 +21,10 @@ A matrix presentation identifies the reduced trace with matrix trace, even in ch
 two. Matrix trace duality then makes the reduced trace pairing perfect. Its Gram determinant
 (see Voight, *Quaternion Algebras*, §15.2) detects the resulting obstruction over the base ring,
 which can disappear after extension to the fraction field.
+
+A matrix presentation also provides an element of every reduced trace and reduced norm
+(`QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix`) and a nonzero element of
+square zero (`QuaternionAlgebra.exists_ne_zero_mul_self_eq_zero_of_algEquiv_matrix`).
 
 For a symbol algebra, `QuaternionAlgebra.isUnit_of_algEquiv_matrix` forces two and both
 parameters to be units. When the first parameter is a square these conditions suffice,
@@ -68,6 +73,31 @@ theorem isPerfPair_reducedTraceForm_of_algEquiv_matrix
     obtain ⟨x, rfl⟩ := e.surjective M
     refine ⟨x, LinearMap.ext fun y => ?_⟩
     simpa [← map_mul] using (hM (e y)).symm
+
+/-- A split quaternion algebra contains an element of every reduced trace and reduced norm. -/
+theorem exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix
+    (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) (t n : R) :
+    ∃ x, reducedTrace c₁ c₂ c₃ x = t ∧ normForm c₁ c₂ c₃ x = n := by
+  refine ⟨e.symm (TauCeti.companionFinTwo t n), ?_, ?_⟩
+  · rw [← trace_apply_eq_reducedTrace_of_algEquiv_matrix e, e.apply_symm_apply,
+      TauCeti.trace_companionFinTwo]
+  · rw [← det_apply_eq_normForm_of_algEquiv_matrix e, e.apply_symm_apply,
+      TauCeti.det_companionFinTwo]
+
+/-- A split quaternion algebra contains a nonzero element whose square, reduced trace and reduced
+norm are all `0`. -/
+theorem exists_ne_zero_mul_self_eq_zero_of_algEquiv_matrix [Nontrivial R]
+    (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) :
+    ∃ n : ℍ[R,c₁,c₂,c₃], n ≠ 0 ∧ n * n = 0 ∧ reducedTrace c₁ c₂ c₃ n = 0 ∧
+      normForm c₁ c₂ c₃ n = 0 := by
+  have hM : Matrix.single 0 1 1 ≠ (0 : Matrix (Fin 2) (Fin 2) R) :=
+    fun h ↦ one_ne_zero (α := R) (by simpa using congrFun₂ h 0 1)
+  refine ⟨e.symm (Matrix.single 0 1 1), by simpa using hM, ?_, ?_, ?_⟩
+  · rw [← map_mul, Matrix.single_mul_single_of_ne _ _ _ _ (by simp), map_zero]
+  · rw [← trace_apply_eq_reducedTrace_of_algEquiv_matrix e, e.apply_symm_apply,
+      Matrix.trace_single_eq_of_ne _ _ _ (by simp)]
+  · rw [← det_apply_eq_normForm_of_algEquiv_matrix e, e.apply_symm_apply, Matrix.det_fin_two]
+    simp
 
 /-- A symbol algebra can split over the base ring only if two and both parameters
 are units there. In particular no symbol algebra splits over the integers. -/

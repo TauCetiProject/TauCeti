@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Adelic.Place
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
+import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.Algebra.Quaternion.Matching.Basic
+import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
@@ -48,14 +50,14 @@ elements of `D(F_u)ˣ` lying in `H` form a normal subgroup.
 
 If `D` is a division algebra, the first step is that every `x ∈ D¹(𝔸_F)` is a limit of conjugates of
 elements of `H`. Local elements of reduced norm `1` are conjugate when their reduced traces agree
-and are not `±2`. The traces near that of `x` form an open set, so additive strong approximation
-supplies a trace `t ∈ F`, which by the Hasse-Minkowski theorem is the trace of an element of
-`D¹(F)`. As `Dˣ 𝔸_Fˣ \ D(𝔸_F)ˣ` is compact, the conjugates of `H` form a closed set, so `x` itself
+and are not `±2`. At each place the reduced traces of the elements of reduced norm `1` near `x` contain a
+nonempty open set that avoids `±2`, so additive strong approximation supplies a `t ∈ F` lying in all
+these sets, which by the Hasse-Minkowski theorem is the trace of an element of `D¹(F)`. As `Dˣ 𝔸_Fˣ \ D(𝔸_F)ˣ` is compact, the conjugates of `H` form a closed set, so `x` itself
 is conjugate to an element of `H`. For `x` supported at one place, normality gives `x ∈ H`.
 
 If `D` is the matrix algebra, then `H` contains the unipotents `1 + t n` for `t ∈ 𝔸_F` and `n ∈ D`
 of square zero, again by additive strong approximation. A normal subgroup of `D(F_u)ˣ` containing
-such an element contains `D¹(F_u)`.
+an element `1 + t n` with `t n ≠ 0` contains `D¹(F_u)`.
 
 ## References
 
@@ -79,7 +81,6 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ}
 
 /-! ### Local conjugacy -/
 
-omit [NumberField F] in
 /-- A rational quaternion of reduced norm `1` and reduced trace `t ≠ ±2` is conjugate over an
 extension `K` of `F` to every quaternion of reduced norm `1` and reduced trace `t`. -/
 private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
@@ -88,12 +89,15 @@ private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
     (hz : reducedTrace _ 0 _ z = algebraMap F K t) (hz1 : normForm _ 0 _ z = 1) :
     ∃ g : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ,
       g.val * map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y * g⁻¹.val = z := by
-  have h0 (c : Fˣ) : algebraMap F K c ≠ 0 := (map_ne_zero (algebraMap F K)).2 c.ne_zero
+  have := charZero_of_injective_algebraMap (algebraMap F K).injective
+  have := isSimpleRing_of_j_sq_mul_discr_ne_zero (a := algebraMap F K a) (b := 0)
+    (c := algebraMap F K b) (by simp [QuadraticAlgebra.discr_def])
   have hx : reducedTrace _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) =
       algebraMap F K t := by rw [reducedTrace_map, hy]
-  obtain ⟨g, hg⟩ := isConj_of_reducedTrace_eq_of_sq_ne_four (h0 a) (h0 b)
-    (by rw [normForm_map, hy1, map_one]) hz1 (hx.trans hz.symm)
-    fun h ↦ h4 ((algebraMap F K).injective (by rw [map_pow, ← hx, h, map_ofNat]))
+  have hx1 : normForm _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) = 1 := by
+    rw [normForm_map, hy1, map_one]
+  obtain ⟨g, hg⟩ := isConj_of_reducedTrace_eq_of_normForm_eq (hx.trans hz.symm) (hx1.trans hz1.symm)
+    fun h ↦ h4 ((algebraMap F K).injective (by rw [map_pow, ← hx, h, hx1, mul_one, map_ofNat]))
   exact ⟨g, (Units.mul_inv_eq_iff_eq_mul _).2 hg.eq⟩
 
 /-! ### Choosing a rational element -/
@@ -451,9 +455,8 @@ private theorem ker_le_comap_of_forall_exists_conj_mem {L : Type*} [CommRing L] 
   rw [hEJ, ← Subgroup.mem_comap] at hg
   exact (hH.mem_comm_iff.trans (by rw [inv_mul_cancel_left])).1 hg
 
-/-- **The case of a division algebra.** As `Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact, the conjugates of the closure
-of `D¹(F) D¹(F_v)` form a closed set, so they exhaust the units of reduced norm `1`. Applied to a
-unit supported at one place this shows, by normality, that the unit itself lies in the closure. -/
+/-- **The case of a division algebra.** If `D` is a division algebra that splits at the finite place
+`v₀`, then the closure of `D¹(F) D¹(F_{v₀})` contains `D¹(𝔸_F)`. -/
 private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : HeightOneSpectrum (𝓞 F)}
     (h₀ : ¬IsRamifiedAt a b v₀) :
     (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker ≤
@@ -461,6 +464,7 @@ private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : Hei
   have hn := (range_le_normalizer (a := a) (b := b) v₀).trans
     (Subgroup.normalizer_le_normalizer_topologicalClosure _)
   have hcl := (normOneRationalSplit a b v₀).isClosed_topologicalClosure
+  -- the conjugates of the closure form a closed set, so they exhaust the units of reduced norm `1`
   have hconj (x) (hx : x ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
       (algebraMap F 𝔸[F] b))).ker) :
       ∃ g, g * x * g⁻¹ ∈ (normOneRationalSplit a b v₀).topologicalClosure :=
@@ -473,6 +477,19 @@ private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : Hei
       normForm_finitePlaceEmbedding_eq_one (normal_comap_finite hcl (le_sup_left.trans hn) v) hconj
 
 /-! ### Split algebras -/
+
+omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
+  [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
+/-- Cutting the adelic unipotent `1 + t n` at the place `i` gives `1 + (e t) n`, where `e` is the
+idempotent at `i`. -/
+private theorem unitsMap_cut_oneAddSMul (i : InfinitePlace F ⊕ HeightOneSpectrum (𝓞 F))
+    {n : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]} (hn : n * n = 0) (t : 𝔸[F]) :
+    Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem i).cut
+        (Units.oneAddSMul 𝔸[F] hn (.ofAdd t)) =
+      Units.oneAddSMul 𝔸[F] hn (.ofAdd (AdeleRing.placeIdempotent F i * t)) := by
+  ext1
+  simp only [Units.coe_map, Units.coe_oneAddSMul, IsIdempotentElem.cut_apply, toAdd_ofAdd]
+  module
 
 /-- The closure of `D¹(F) D¹(F_v)` contains the adelic unipotents `1 + t n` for rational `n`, since
 `F + F_v` is dense in the adeles. -/
@@ -506,8 +523,7 @@ private theorem oneAddSMul_mem (v₀ : HeightOneSpectrum (𝓞 F)) {n : ℍ[F,(a
       obtain rfl | hv := eq_or_ne v v₀
       · simp
       · simp [h2 v hv]
-    rw [unitsMap_finitePlaceEmbedding_evalFinitePlace, IsIdempotentElem.unitsMap_cut_oneAddSMul,
-      toAdd_ofAdd, hs']
+    rw [unitsMap_finitePlaceEmbedding_evalFinitePlace, unitsMap_cut_oneAddSMul, hs']
 
 omit [NumberField F] in
 /-- A normal subgroup of the unit group of `ℍ[K,a,b]` containing `1 + n` for a nonzero element `n`
@@ -569,11 +585,11 @@ private theorem ker_le_comap_of_oneAddSMul_mem {L : Type*} [Field L] [CharZero L
       H.comap (Units.map J) := by
   refine ker_le_of_mem hn0 hnt hnn
     (u := Units.map E.toMonoidHom (Units.oneAddSMul 𝔸[F] hN (.ofAdd 1))) ?_ (by simp [hE])
-  rw [Subgroup.mem_comap, hJE, IsIdempotentElem.unitsMap_cut_oneAddSMul]
+  rw [Subgroup.mem_comap, hJE, unitsMap_cut_oneAddSMul]
   exact h _
 
-/-- **The case of a split algebra.** The closure of `D¹(F) D¹(F_v)` contains nontrivial unipotents
-supported at any one place, hence by normality all units of reduced norm `1` supported there. -/
+/-- **The case of a split algebra.** If `D` is isomorphic to `M₂(F)`, then the closure of
+`D¹(F) D¹(F_{v₀})` contains `D¹(𝔸_F)`, for every finite place `v₀`. -/
 private theorem ker_le_of_algEquiv_matrix
     (e : ℍ[F,(a : F),(b : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) (v₀ : HeightOneSpectrum (𝓞 F)) :
     (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker ≤

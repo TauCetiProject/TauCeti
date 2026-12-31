@@ -19,7 +19,7 @@ file proves that the reduced traces of the elements of `U` contain a nonempty op
 that avoids `±2` (`QuaternionAlgebra.exists_isOpen_forall_exists_reducedTrace_eq`). The scalars
 `±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. If also
 `b ≠ 0`, then away from trace `±2` the reduced trace determines the conjugacy class of a quaternion
-of reduced norm `1` (`QuaternionAlgebra.isConj_of_reducedTrace_eq_of_sq_ne_four`).
+of reduced norm `1` (`QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq`).
 
 An element `p + q` with `p` a scalar and `q` a pure quaternion of nonzero norm `1 - p²` can be moved
 to `p' + λ q` for `p'` near `p`, where `λ² = (1 - p'²) / (1 - p²)` has a solution near `1` by the

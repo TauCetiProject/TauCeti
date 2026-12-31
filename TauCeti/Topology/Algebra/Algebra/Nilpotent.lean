@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.Algebra.Algebra.SquareZeroUnit
+public import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import Mathlib.Topology.Algebra.Constructions
 

@@ -114,9 +114,12 @@ theorem ker_units_map_normFormMonoidHom_le_of_normal {K : Type*} [Field K] {c₁
     rw [map_mul, map_mul]
     exact Subgroup.mem_center_iff.1 (h ⟨x, hx, rfl⟩) (E y)
   · intro x hx
-    obtain ⟨y, hy, hxy⟩ := h (x := E x) <| Units.ext <|
-      (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
+    have hx2 : E x ∈ (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker := by
+      rw [MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
+        Units.coe_mapEquiv]
+      exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
         ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
+    obtain ⟨y, hy, hxy⟩ := h hx2
     exact E.injective hxy ▸ hy
 
 end Split

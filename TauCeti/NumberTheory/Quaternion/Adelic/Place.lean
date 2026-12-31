@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Quaternion.RestrictedProduct
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Idempotent
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
 
@@ -33,7 +34,14 @@ at a place embed in the adelic points by the component `1` at every other place.
   components, and families of components that are integral at almost all places can be glued.
 * `TauCeti.QuaternionAlgebra.normForm_evalInfinitePlace`,
   `TauCeti.QuaternionAlgebra.normForm_evalFinitePlace`,
-  `TauCeti.QuaternionAlgebra.normForm_finitePart`: the reduced norms of the components.
+  `TauCeti.QuaternionAlgebra.normForm_finitePart`: the reduced norms of the components. The lemmas
+  `reducedTrace_*` are the analogues for the reduced trace.
+* `TauCeti.QuaternionAlgebra.normForm_finitePlaceEmbedding`,
+  `TauCeti.QuaternionAlgebra.normForm_infinitePlaceEmbedding`: the reduced norm of an embedded local
+  point.
+* `TauCeti.QuaternionAlgebra.equivTuple_evalRestrictedProduct_finitePart`: the component at a finite
+  place is the component of the finite part as a quaternion over a restricted product
+  (`TauCeti.QuaternionAlgebra.evalRestrictedProduct`).
 * `TauCeti.QuaternionAlgebra.map_proj_finitePart`: the finite part has the same components at the
   finite places.
 * `TauCeti.QuaternionAlgebra.mul_unitsMap_finitePlaceEmbedding_mul_inv`,
@@ -76,6 +84,82 @@ noncomputable def finitePart :
 
 variable {a b}
 
+@[simp]
+theorem re_evalInfinitePlace (w : InfinitePlace F)
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalInfinitePlace a b w x).re = x.re.1 w := by
+  rw [evalInfinitePlace, re_map]
+  simp
+
+@[simp]
+theorem imI_evalInfinitePlace (w : InfinitePlace F)
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalInfinitePlace a b w x).imI = x.imI.1 w := by
+  rw [evalInfinitePlace, imI_map]
+  simp
+
+@[simp]
+theorem imJ_evalInfinitePlace (w : InfinitePlace F)
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalInfinitePlace a b w x).imJ = x.imJ.1 w := by
+  rw [evalInfinitePlace, imJ_map]
+  simp
+
+@[simp]
+theorem imK_evalInfinitePlace (w : InfinitePlace F)
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalInfinitePlace a b w x).imK = x.imK.1 w := by
+  rw [evalInfinitePlace, imK_map]
+  simp
+
+@[simp]
+theorem re_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalFinitePlace a b v x).re = x.re.2 v := by
+  rw [evalFinitePlace, re_map]
+  simp
+
+@[simp]
+theorem imI_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalFinitePlace a b v x).imI = x.imI.2 v := by
+  rw [evalFinitePlace, imI_map]
+  simp
+
+@[simp]
+theorem imJ_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalFinitePlace a b v x).imJ = x.imJ.2 v := by
+  rw [evalFinitePlace, imJ_map]
+  simp
+
+@[simp]
+theorem imK_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (evalFinitePlace a b v x).imK = x.imK.2 v := by
+  rw [evalFinitePlace, imK_map]
+  simp
+
+@[simp]
+theorem re_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (finitePart a b x).re = x.re.2 := by
+  rw [finitePart, re_map, RingHom.coe_snd]
+
+@[simp]
+theorem imI_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (finitePart a b x).imI = x.imI.2 := by
+  rw [finitePart, imI_map, RingHom.coe_snd]
+
+@[simp]
+theorem imJ_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (finitePart a b x).imJ = x.imJ.2 := by
+  rw [finitePart, imJ_map, RingHom.coe_snd]
+
+@[simp]
+theorem imK_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    (finitePart a b x).imK = x.imK.2 := by
+  rw [finitePart, imK_map, RingHom.coe_snd]
+
 /-- The coordinates of the component at `w` are the components of the coordinates. -/
 @[simp]
 theorem equivTuple_evalInfinitePlace (w : InfinitePlace F)
@@ -97,6 +181,28 @@ theorem equivTuple_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
 theorem equivTuple_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) (k : Fin 4) :
     equivTuple _ _ _ (finitePart a b x) k = (equivTuple _ _ _ x k).2 := by
   rw [finitePart, equivTuple_map, RingHom.coe_snd]
+
+/-- The reduced trace of the component at `w` is the component of the reduced trace. -/
+@[simp]
+theorem reducedTrace_evalInfinitePlace (w : InfinitePlace F)
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    reducedTrace _ 0 _ (evalInfinitePlace a b w x) = (reducedTrace _ 0 _ x).1 w := by
+  rw [evalInfinitePlace, reducedTrace_map]
+  simp
+
+/-- The reduced trace of the component at `v` is the component of the reduced trace. -/
+@[simp]
+theorem reducedTrace_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    reducedTrace _ 0 _ (evalFinitePlace a b v x) = (reducedTrace _ 0 _ x).2 v := by
+  rw [evalFinitePlace, reducedTrace_map]
+  simp
+
+/-- The reduced trace of the finite part is the finite part of the reduced trace. -/
+@[simp]
+theorem reducedTrace_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
+    reducedTrace _ 0 _ (finitePart a b x) = (reducedTrace _ 0 _ x).2 := by
+  rw [finitePart, reducedTrace_map, RingHom.coe_snd]
 
 /-- The reduced norm of the component at `w` is the component of the reduced norm. -/
 @[simp]
@@ -138,21 +244,36 @@ theorem exists_unitsMap_finitePart_eq
     exact map_extendByOne ..
   · rw [hx, add_sub_cancel]
 
+/-- The component at `v` has the coordinates of the component at `v` of the finite part, a
+quaternion over a restricted product. -/
+theorem equivTuple_evalRestrictedProduct_finitePart (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) (k : Fin 4) :
+    equivTuple _ _ _ (evalRestrictedProduct v (finitePart a b x)) k =
+      equivTuple _ _ _ (evalFinitePlace a b v x) k := by
+  -- The finite adele ring is by definition a restricted product.
+  exact (equivTuple_evalRestrictedProduct v (finitePart a b x) k).trans <|
+    (congrArg (fun t : FiniteAdeleRing (𝓞 F) F ↦ t v) (equivTuple_finitePart x k)).trans
+      (equivTuple_evalFinitePlace v x k).symm
+
 /-- An adelic quaternion is determined by its components. -/
 theorem ext_evalPlace {x y : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]}
     (hinf : ∀ w, evalInfinitePlace a b w x = evalInfinitePlace a b w y)
     (hfin : ∀ v, evalFinitePlace a b v x = evalFinitePlace a b v y) : x = y := by
+  have h : finitePart a b x = finitePart a b y := ext_evalRestrictedProduct fun v ↦
+    (equivTuple _ _ _).injective <| funext fun k ↦ by
+      rw [equivTuple_evalRestrictedProduct_finitePart, hfin,
+        equivTuple_evalRestrictedProduct_finitePart]
   refine (equivTuple _ _ _).injective (funext fun k ↦ AdeleRing.ext (fun w ↦ ?_) fun v ↦ ?_)
   · rw [← equivTuple_evalInfinitePlace, hinf, equivTuple_evalInfinitePlace]
-  · rw [← equivTuple_evalFinitePlace, hfin, equivTuple_evalFinitePlace]
+  · rw [← equivTuple_finitePart, h, equivTuple_finitePart]
 
 /-- An adelic quaternion has integral coordinates at almost all finite places. -/
 theorem eventually_forall_equivTuple_evalFinitePlace_mem
     (y : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
     ∀ᶠ v in cofinite, ∀ k, equivTuple _ _ _ (evalFinitePlace a b v y) k ∈
       v.adicCompletionIntegers F := by
-  simp only [equivTuple_evalFinitePlace]
-  exact eventually_all.2 fun k ↦ (equivTuple _ _ _ y k).2.eventually
+  simpa only [equivTuple_evalRestrictedProduct_finitePart] using
+    eventually_forall_equivTuple_evalRestrictedProduct_mem (finitePart a b y)
 
 /-- A family of local quaternions, almost all with integral coordinates, comes from an adelic
 quaternion. -/
@@ -163,14 +284,18 @@ theorem exists_evalPlace_eq
     (hy : ∀ᶠ v in cofinite, ∀ k, equivTuple _ _ _ (y v) k ∈ v.adicCompletionIntegers F) :
     ∃ z : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b],
       (∀ w, evalInfinitePlace a b w z = x w) ∧ ∀ v, evalFinitePlace a b v z = y v := by
-  let f (k : Fin 4) : FiniteAdeleRing (𝓞 F) F :=
-    RestrictedProduct.mk (fun v ↦ equivTuple _ _ _ (y v) k) (hy.mono fun v hv ↦ hv k)
-  refine ⟨(equivTuple _ _ _).symm fun k ↦ (fun w ↦ equivTuple _ _ _ (x w) k, f k),
+  obtain ⟨f, hf⟩ := exists_forall_evalRestrictedProduct_eq
+    (a := algebraMap F (FiniteAdeleRing (𝓞 F) F) a) (b := 0)
+    (c := algebraMap F (FiniteAdeleRing (𝓞 F) F) b)
+    (fun v ↦ (equivTuple _ _ _).symm (equivTuple _ _ _ (y v)))
+    (by simpa only [Equiv.apply_symm_apply] using hy)
+  refine ⟨(equivTuple _ _ _).symm fun k ↦ (fun w ↦ equivTuple _ _ _ (x w) k, equivTuple _ _ _ f k),
     fun w ↦ (equivTuple _ _ _).injective (funext fun k ↦ ?_),
     fun v ↦ (equivTuple _ _ _).injective (funext fun k ↦ ?_)⟩
   · rw [equivTuple_evalInfinitePlace, Equiv.apply_symm_apply]
   · rw [equivTuple_evalFinitePlace, Equiv.apply_symm_apply]
-    exact RestrictedProduct.mk_apply ..
+    -- The finite adele ring is by definition a restricted product.
+    exact (equivTuple_evalRestrictedProduct v f k).symm.trans (by rw [hf, Equiv.apply_symm_apply])
 
 /-- A family of units of the local quaternion algebras, almost all with integral coordinates
 together with their inverses, comes from an adelic unit. -/
@@ -235,6 +360,7 @@ theorem evalInfinitePlace_finitePlaceEmbedding (w : InfinitePlace F) (v : Height
   map_extendByOne_eq_one _ _ _ _ _ _ (fun y ↦ by simp) _ _ _ _
 
 /-- The embedding at a finite place is `1` at the other finite places. -/
+@[simp]
 theorem evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpectrum (𝓞 F)} (h : u ≠ v)
     (x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
     evalFinitePlace a b u (finitePlaceEmbedding a b v x) = 1 :=
@@ -249,6 +375,7 @@ theorem evalFinitePlace_infinitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F)) 
   map_extendByOne_eq_one _ _ _ _ _ _ (fun y ↦ by classical simp) _ _ _ _
 
 /-- The embedding at an infinite place is `1` at the other infinite places. -/
+@[simp]
 theorem evalInfinitePlace_infinitePlaceEmbedding_of_ne {u w : InfinitePlace F} (h : u ≠ w)
     (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
     evalInfinitePlace a b u (infinitePlaceEmbedding a b w x) = 1 :=
@@ -382,7 +509,7 @@ theorem unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpec
     Units.map (evalFinitePlace a b u).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
       1 := by
   ext1
-  simp [evalFinitePlace_finitePlaceEmbedding_of_ne h]
+  simp [h]
 
 /-- The component at `w` of a rational unit, as a unit. -/
 theorem unitsMap_evalInfinitePlace_adelicUnitEmbedding (w : InfinitePlace F)
@@ -468,24 +595,63 @@ instance normal_map_unitsMap_infinitePlaceEmbedding (w : InfinitePlace F)
     exact ⟨_, (‹N.Normal›).conj_mem d hd _,
       (mul_unitsMap_infinitePlaceEmbedding_mul_inv w g d).symm⟩
 
+/-- The reduced norm of the embedding at a finite place `v` is the adele with component the reduced
+norm at `v` and `1` at every other place. -/
+@[simp]
+theorem normForm_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
+    normForm _ 0 _ (finitePlaceEmbedding a b v x) =
+      AdeleRing.single F v (normForm _ 0 _ x) + (1 - AdeleRing.single F v 1) :=
+  normForm_extendByOne ..
+
+/-- The reduced norm of the embedding at an infinite place `w` is the adele with component the
+reduced norm at `w` and `1` at every other place. -/
+@[simp]
+theorem normForm_infinitePlaceEmbedding (w : InfinitePlace F)
+    (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
+    normForm _ 0 _ (infinitePlaceEmbedding a b w x) =
+      AdeleRing.infiniteSingle F w (normForm _ 0 _ x) + (1 - AdeleRing.infiniteSingle F w 1) :=
+  normForm_extendByOne ..
+
 /-- The embedding at a finite place preserves reduced norm `1`. -/
 theorem normForm_finitePlaceEmbedding_eq_one {v : HeightOneSpectrum (𝓞 F)}
     {x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]}
     (hx : normForm _ 0 _ x = 1) : normForm _ 0 _ (finitePlaceEmbedding a b v x) = 1 := by
-  refine (normForm_extendByOne ..).trans ?_
-  rw [hx, add_sub_cancel]
+  rw [normForm_finitePlaceEmbedding, hx, add_sub_cancel]
 
 /-- The embedding at an infinite place preserves reduced norm `1`. -/
 theorem normForm_infinitePlaceEmbedding_eq_one {w : InfinitePlace F}
     {x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]}
     (hx : normForm _ 0 _ x = 1) : normForm _ 0 _ (infinitePlaceEmbedding a b w x) = 1 := by
-  refine (normForm_extendByOne ..).trans ?_
-  rw [hx, add_sub_cancel]
+  rw [normForm_infinitePlaceEmbedding, hx, add_sub_cancel]
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
 
+/-- The component at an infinite place is continuous for the module topologies. -/
+@[fun_prop]
+theorem continuous_evalInfinitePlace (w : InfinitePlace F)
+    [TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
+    [IsModuleTopology w.Completion
+      ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]] :
+    Continuous (evalInfinitePlace a b w) :=
+  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F w.Completion a) 0
+    (algebraMap F w.Completion b)
+  continuous_map _ _ _ _ _ _ _ (AdeleRing.infiniteProj F w).continuous
+
+/-- The component at a finite place is continuous for the module topologies. -/
+@[fun_prop]
+theorem continuous_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
+    [TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
+    [IsModuleTopology (v.adicCompletion F)
+      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]] :
+    Continuous (evalFinitePlace a b v) :=
+  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F (v.adicCompletion F) a) 0
+    (algebraMap F (v.adicCompletion F) b)
+  continuous_map _ _ _ _ _ _ _ (AdeleRing.proj F v).continuous
+
 /-- The embedding at a finite place is continuous for the module topologies. -/
+@[fun_prop]
 theorem continuous_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     [TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
     [IsModuleTopology (v.adicCompletion F)
@@ -494,6 +660,7 @@ theorem continuous_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
   continuous_extendByOne _ _ _ _ _ _ _ _ (AdeleRing.single F v).continuous
 
 /-- The embedding at an infinite place is continuous for the module topologies. -/
+@[fun_prop]
 theorem continuous_infinitePlaceEmbedding (w : InfinitePlace F)
     [TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
     [IsModuleTopology w.Completion
@@ -502,6 +669,7 @@ theorem continuous_infinitePlaceEmbedding (w : InfinitePlace F)
   continuous_extendByOne _ _ _ _ _ _ _ _ (AdeleRing.infiniteSingle F w).continuous
 
 /-- Taking the finite part is continuous for the module topologies. -/
+@[fun_prop]
 theorem continuous_finitePart
     [TopologicalSpace ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
     [IsModuleTopology (FiniteAdeleRing (𝓞 F) F)
