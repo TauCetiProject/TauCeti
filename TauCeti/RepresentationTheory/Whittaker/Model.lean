@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible
@@ -77,6 +78,8 @@ character `ψ`.
   support of a Whittaker function of a smooth representation on the diagonal torus.
 * `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
   can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
+* `Representation.IsWhittakerGeneric.not_moduleFinite`: for `n ≥ 1` and `ψ ≠ 1`, a smooth generic
+  representation over a nondiscrete topological division ring is not finite-dimensional.
 
 ## References
 
@@ -590,6 +593,27 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
+
+/-- **A smooth generic representation is not finite-dimensional.** Let `D` be a nondiscrete
+topological division ring, `n ≥ 1` and `ψ ≠ 1`. A smooth representation of `GLₙ₊₁(D)` on a finitely
+generated module has open kernel, so the elementary matrices act trivially and there is no nonzero
+Whittaker functional for `ψ`. -/
+theorem IsWhittakerGeneric.not_moduleFinite {D : Type*} [DivisionRing D] [TopologicalSpace D]
+    [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] [NoZeroDivisors k] [NeZero n]
+    {ρ : Representation k (GL (Fin (n + 1)) D) V} [IsSmooth ρ] {ψ : AddChar D kˣ}
+    (h : ρ.IsWhittakerGeneric ψ) (hψ : ψ ≠ 1) : ¬ Module.Finite k V := fun _ ↦ by
+  refine not_isWhittakerGeneric_of_forall_apply_eq_self (fun u hu v ↦ ?_) hψ h
+  have hE := elementarySubgroup_le_of_normal_of_isOpen (IsSmooth.isOpen_ker (ρ := ρ))
+  -- The unitriangular matrices are products of transvections.
+  have hu' : (⟨u, hu⟩ : upperUnitriangularGroup (Fin (n + 1)) D) ∈ superdiagonalSubgroup 1 :=
+    superdiagonalSubgroup_one.ge (Subgroup.mem_top _)
+  rw [superdiagonalSubgroup_eq_closure] at hu'
+  have hker := (Subgroup.closure_le (ρ.ker.comap (upperUnitriangularGroup _ D).subtype)).2
+    (fun g hg ↦ by
+      obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
+      rw [Subgroup.coe_comap, Set.mem_preimage, Subgroup.coe_subtype, coe_transvection]
+      exact hE (transvectionUnit_mem_elementarySubgroup hij.ne c)) hu'
+  exact LinearMap.congr_fun (MonoidHom.mem_ker.1 hker) v
 
 variable [IsTopologicalRing R]
 

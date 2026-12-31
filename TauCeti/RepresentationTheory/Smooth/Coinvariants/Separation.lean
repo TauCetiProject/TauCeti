@@ -9,8 +9,9 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import Mathlib.FieldTheory.SeparableClosure
-import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
+import TauCeti.RepresentationTheory.LinearCharacter.TwistedAugmentation
+import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # Smooth characters separate the vectors of a smooth representation
@@ -52,83 +53,6 @@ namespace Representation
 
 variable {k N V ι : Type*} [Field k] [CommGroup N] [AddCommGroup V] [Module k V]
 
-/-- Suppose that `k` is separably closed and that every element of the commutative group `N` has a
-power, with exponent nonzero in `k`, that fixes the nonzero vector `v`. Then some character `χ` of
-`N` extends to an algebra homomorphism `k[N] → k` vanishing on the annihilator of `v`. -/
-private theorem exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero [IsSepClosed k]
-    (ρ : Representation k N V) {v : V} (hv : v ≠ 0)
-    (hpow : ∀ n : N, ∃ j : ℕ, (j : k) ≠ 0 ∧ (ρ n ^ j) v = v) :
-    ∃ χ : N →* kˣ, ∀ r : MonoidAlgebra k N, ρ.asAlgebraHom r v = 0 →
-      MonoidAlgebra.lift k k N ((Units.coeHom k).comp χ) r = 0 := by
-  let I : Ideal (MonoidAlgebra k N) :=
-    { carrier := {r | ρ.asAlgebraHom r v = 0}
-      add_mem' := fun {a b} ha hb ↦ by simp_all
-      zero_mem' := by simp
-      smul_mem' := fun c x hx ↦ by simp_all }
-  have hI : I ≠ ⊤ := fun h ↦ hv <| by
-    simpa [I] using show (1 : MonoidAlgebra k N) ∈ I from h ▸ Submodule.mem_top
-  obtain ⟨m, hm, hIm⟩ := I.exists_le_maximal hI
-  let _ : Field (MonoidAlgebra k N ⧸ m) := Ideal.Quotient.field m
-  let π : MonoidAlgebra k N →ₐ[k] MonoidAlgebra k N ⧸ m := Ideal.Quotient.mkₐ k m
-  -- The group elements become roots of unity in the residue field, so it is separable over `k`.
-  have hsep : Algebra.IsSeparable k (MonoidAlgebra k N ⧸ m) := by
-    refine (separableClosure.eq_top_iff _ _).1 (eq_top_iff.2 fun x hx ↦ ?_)
-    clear hx
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mkₐ_surjective k m x
-    induction r using MonoidAlgebra.induction_on with
-    | of n =>
-      obtain ⟨j, hj, hn⟩ := hpow n
-      have hI : MonoidAlgebra.of k N n ^ j - 1 ∈ I := by simp [I, hn]
-      have h1 : π (MonoidAlgebra.of k N n ^ j - 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm hI)
-      rw [map_sub, map_one, map_pow] at h1
-      refine mem_separableClosure_iff.2 ?_
-      exact (Polynomial.separable_X_pow_sub_C (1 : k) hj one_ne_zero).of_dvd
-        (minpoly.dvd _ _ (by simpa [π] using h1))
-    | add f g hf hg => exact map_add (Ideal.Quotient.mkₐ k m) f g ▸ add_mem hf hg
-    | smul r f hf =>
-      exact map_smul (Ideal.Quotient.mkₐ k m) r f ▸ IntermediateField.smul_mem _ hf
-  let e := AlgEquiv.ofBijective (Algebra.ofId k (MonoidAlgebra k N ⧸ m))
-    (IsSepClosed.algebraMap_bijective _ _)
-  let φ : MonoidAlgebra k N →ₐ[k] k := e.symm.toAlgHom.comp π
-  refine ⟨((φ : MonoidAlgebra k N →* k).comp (MonoidAlgebra.of k N)).toHomUnits, fun r hr ↦ ?_⟩
-  have h : MonoidAlgebra.lift k k N ((Units.coeHom k).comp
-      ((φ : MonoidAlgebra k N →* k).comp (MonoidAlgebra.of k N)).toHomUnits) = φ :=
-    MonoidAlgebra.algHom_ext (fun n ↦ by simp) (Subsingleton.elim _ _)
-  have h0 : π r = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm hr)
-  rw [h]
-  simp [φ, h0]
-
-/-- A vector in the span of the vectors `σ c w - w` has zero relative norm over every sufficiently
-small subgroup of finite index, for a smooth representation `σ` of a commutative group. -/
-private theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [CommGroup C] [TopologicalSpace C]
-    (σ : Representation k C V) [IsSmooth σ] {v : V} (hv : v ∈ Coinvariants.ker σ) :
-    ∃ T : Subgroup C, IsOpen (T : Set C) ∧
-      ∀ T' ≤ T, ∀ [Fintype (C ⧸ T')], relNorm σ T' v = 0 := by
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨⟨c, w⟩, rfl⟩ := hx
-    refine ⟨stabilizer σ w, IsSmooth.isOpen_stabilizer w, fun T' hT' _ ↦ ?_⟩
-    have h : relNorm σ T' (σ c w) = σ c (relNorm σ T' w) := by
-      rw [relNorm_apply, relNorm_apply, map_sum]
-      exact Finset.sum_congr rfl fun q _ ↦ by
-        rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_comm]
-    rw [map_sub, h, relNorm_apply_eq_self σ (fun t ↦ mem_stabilizer.1 (hT' t.property)), sub_self]
-  | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨S, hS, hSx⟩ := hx
-    obtain ⟨T, hT, hTy⟩ := hy
-    refine ⟨S ⊓ T, hS.inter hT, fun T' hT' _ ↦ ?_⟩
-    rw [map_add, hSx T' (hT'.trans inf_le_left), hTy T' (hT'.trans inf_le_right), add_zero]
-  | smul r x _ hx =>
-    obtain ⟨T, hT, hTx⟩ := hx
-    exact ⟨T, hT, fun T' hT' _ ↦ by rw [map_smul, hTx T' hT', smul_zero]⟩
-
-/-- An open subgroup of a commutative group of pro-order invertible in the field `k` has finite
-index, invertible in `k`. Compactness is not needed. -/
-private theorem natCast_index_ne_zero {C : Type*} [CommGroup C] [TopologicalSpace C]
-    (hC : HasUnitProOrder k C) {T : Subgroup C} (hT : IsOpen (T : Set C)) : (T.index : k) ≠ 0 :=
-  (hC.isUnit_index_openNormalSubgroup ⟨⟨T, hT⟩, inferInstance⟩).ne_zero
-
 variable [TopologicalSpace N] [SeparatelyContinuousMul N] (ρ : Representation k N V) [IsSmooth ρ]
 
 /-- Let `C` be a subgroup of pro-order invertible in `k`, and `χ` a smooth character whose extension
@@ -143,7 +67,8 @@ private theorem notMem_coinvariantsKer_comp_subtype {χ : N →* kˣ} (hs : IsSm
   intro hv
   have := hs.inv.isSmooth_charTwist ρ
   obtain ⟨T, hT, h⟩ := exists_isOpen_forall_relNorm_eq_zero _ hv
-  have hindex := natCast_index_ne_zero hC hT
+  have hindex : (T.index : k) ≠ 0 :=
+    (hC.isUnit_index_openNormalSubgroup ⟨⟨T, hT⟩, inferInstance⟩).ne_zero
   have : T.FiniteIndex := ⟨fun h ↦ hindex (by simp [h])⟩
   have := Fintype.ofFinite (C ⧸ T)
   have h0 := h T le_rfl
@@ -173,7 +98,8 @@ theorem exists_isSmoothCharacter_notMem_coinvariantsKer (hK : Directed (· ≤ �
     | inr _ =>
       obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ Subgroup.mem_top n)
       let T := stabilizer (ρ.comp (K i).subtype) v
-      refine ⟨T.index, natCast_index_ne_zero (hk i) (IsSmooth.isOpen_stabilizer v), ?_⟩
+      refine ⟨T.index, ((hk i).isUnit_index_openNormalSubgroup
+        ⟨⟨T, IsSmooth.isOpen_stabilizer v⟩, inferInstance⟩).ne_zero, ?_⟩
       simpa using mem_stabilizer.1 (T.pow_index_mem (⟨n, hi⟩ : K i))
   obtain ⟨χ, hχ⟩ := ρ.exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero hv hpow
   -- The character is trivial on the open stabilizer of `v`.
@@ -183,18 +109,11 @@ theorem exists_isSmoothCharacter_notMem_coinvariantsKer (hK : Directed (· ≤ �
     have h := hχ (MonoidAlgebra.of k N n - 1) (by simpa [sub_eq_zero] using hn)
     exact Units.ext (by simpa [sub_eq_zero] using h)
   refine ⟨χ, hs, fun h ↦ ?_⟩
-  rw [← coinvariantsKer_comp_of_surjective _ _ htop,
-    coinvariantsKer_comp_subtype_eq_iSup _ hN.symm] at h
+  rw [← coinvariantsKer_comp_of_surjective _ _ htop] at h
   cases isEmpty_or_nonempty ι with
-  | inl _ => exact hv (by simpa using h)
+  | inl _ => exact hv (by simpa [coinvariantsKer_comp_subtype_eq_iSup _ hN.symm] using h)
   | inr _ =>
-    have hdir : Directed (· ≤ ·) fun i ↦
-        Coinvariants.ker ((charTwist χ⁻¹ ρ).comp (K i).subtype) :=
-      hK.mono_comp (· ≤ ·)
-        (g := fun H : Subgroup N ↦ Coinvariants.ker ((charTwist χ⁻¹ ρ).comp H.subtype))
-        fun _ _ h ↦ coinvariantsKer_comp_le ((charTwist χ⁻¹ ρ).comp (Subgroup.subtype _))
-          (Subgroup.inclusion h)
-    obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _ hdir).1 h
+    obtain ⟨i, hi⟩ := (mem_coinvariantsKer_comp_subtype_iff_of_directed _ hK hN.symm).1 h
     exact ρ.notMem_coinvariantsKer_comp_subtype hs hχ (hk i) hi
 
 /-- The spans `V(χ)` of the vectors `ρ n v - χ n • v`, for `χ` running through the smooth

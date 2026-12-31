@@ -52,6 +52,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
+* `Representation.exists_isOpen_forall_relNorm_eq_zero`: for any topological group, compact or not, a
+  vector of that span has zero relative norm over every small enough subgroup of finite index.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
   particular with every linear endomorphism commuting with the action
   (`Representation.commute_smoothAverage`).
@@ -127,6 +129,44 @@ theorem exists_le_mem_invariants {A G V : Type*} [CommRing A] [Group G] [Topolog
       v ∈ invariants (ρ.comp (K : Subgroup G).subtype) := by
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (U ⊓ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩)
   exact ⟨K, hKc, hKu, hK.trans inf_le_left, fun k ↦ mem_stabilizer.1 (hK k.property).2⟩
+
+/-- The vectors `v` and `σ c v` have the same orbit. -/
+private theorem range_apply_apply {C : Type*} [Group C] (σ : Representation A C V) (c : C) (v : V) :
+    (range fun g ↦ σ g (σ c v)) = range fun g ↦ σ g v := by
+  simpa [Function.comp_def] using (Equiv.mulRight c).surjective.range_comp fun g ↦ σ g v
+
+/-- A vector in the span of the vectors `σ c w - w` has zero relative norm over every sufficiently
+small subgroup of finite index, for a smooth representation `σ`. The group need not be compact, and
+the index need not be invertible. -/
+theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [Group C] [TopologicalSpace C]
+    (σ : Representation A C V) [IsSmooth σ] {v : V} (hv : v ∈ Coinvariants.ker σ) :
+    ∃ T : Subgroup C, IsOpen (T : Set C) ∧
+      ∀ T' ≤ T, ∀ [Fintype (C ⧸ T')], relNorm σ T' v = 0 := by
+  induction hv using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨⟨c, w⟩, rfl⟩ := hx
+    refine ⟨stabilizer σ (σ c w) ⊓ stabilizer σ w,
+      (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer w), fun T' hT' _ ↦ ?_⟩
+    have : T'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    -- The relative norm of a vector `x` fixed by `T'` only depends on the orbit of `x`.
+    have key {x : V} (hx : T' ≤ stabilizer σ x) : relNorm σ T' x =
+        (T'.index / Nat.card (range fun g ↦ σ g x)) • ∑ᶠ y ∈ range fun g ↦ σ g x, y := by
+      have : (stabilizer σ x).FiniteIndex := Subgroup.finiteIndex_of_le hx
+      rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hx fun h ↦ mem_stabilizer.1 h.property,
+        natCard_range_eq_index_stabilizer, finsum_mem_range_eq_finsum_out, finsum_eq_sum_of_fintype,
+        relNorm_apply, ← Subgroup.relIndex_mul_index hx,
+        Nat.mul_div_cancel _ (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero)]
+    rw [map_sub, key (hT'.trans inf_le_left), key (hT'.trans inf_le_right), range_apply_apply,
+      sub_self]
+  | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨S, hS, hSx⟩ := hx
+    obtain ⟨T, hT, hTy⟩ := hy
+    refine ⟨S ⊓ T, hS.inter hT, fun T' hT' _ ↦ ?_⟩
+    rw [map_add, hSx T' (hT'.trans inf_le_left), hTy T' (hT'.trans inf_le_right), add_zero]
+  | smul r x _ hx =>
+    obtain ⟨T, hT, hTx⟩ := hx
+    exact ⟨T, hT, fun T' hT' _ ↦ by rw [map_smul, hTx T' hT', smul_zero]⟩
 
 section Compact
 
@@ -237,12 +277,7 @@ theorem smoothAverage_comp_smoothAverage :
 @[simp]
 theorem smoothAverage_apply_apply (k : K) (v : V) :
     σ.smoothAverage hK (σ k v) = σ.smoothAverage hK v := by
-  have : (range fun g : K ↦ σ g (σ k v)) = range fun g : K ↦ σ g v := by
-    conv_rhs => rw [← (Equiv.mulRight k).surjective.range_comp]
-    congr 1
-    funext g
-    simp only [Function.comp_apply, Equiv.coe_mulRight, map_mul, mul_apply_eq_comp]
-  rw [smoothAverage_apply, smoothAverage_apply, this]
+  rw [smoothAverage_apply, smoothAverage_apply, range_apply_apply]
 
 /-- The difference between the average of a vector and the vector lies in the span of the
 vectors `σ k x - x`. -/

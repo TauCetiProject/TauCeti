@@ -95,23 +95,21 @@ theorem _root_.DenseRange.elementarySubgroup_le_topologicalClosure_range_map {A 
   exact ⟨transvectionUnit hij a, f.unitsMap_mapMatrix_transvectionUnit hij a⟩
 
 /-- **An open normal subgroup of `GLₙ` over a nondiscrete topological division ring contains the
-elementary subgroup.** It contains `1 + a Eᵢⱼ` for `a` near `0`, and conjugation by diagonal
-matrices rescales `a`. -/
+elementary subgroup.** It contains `1 + t Eᵢⱼ` for some `t ≠ 0`, and conjugation by diagonal
+matrices rescales `t` to any other nonzero coefficient. Multiplication on `D` need not be
+continuous. -/
 theorem elementarySubgroup_le_of_normal_of_isOpen {D : Type*} [DivisionRing D] [TopologicalSpace D]
-    [ContinuousNeg D] [SeparatelyContinuousMul D] [(𝓝[≠] (0 : D)).NeBot]
-    {N : Subgroup (GL n D)} [N.Normal] (hN : IsOpen (N : Set (GL n D))) :
-    elementarySubgroup n D ≤ N := by
+    [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] {N : Subgroup (GL n D)} [N.Normal]
+    (hN : IsOpen (N : Set (GL n D))) : elementarySubgroup n D ≤ N := by
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_
-  have hc : Continuous fun t : D ↦ transvectionUnit hij (t * c) :=
-    (continuous_transvectionUnit hij).comp (continuous_mul_const c)
-  have hnhds : ∀ᶠ t in 𝓝[≠] (0 : D), transvectionUnit hij (t * c) ∈ N :=
-    nhdsWithin_le_nhds ((hN.preimage hc).mem_nhds (by simp))
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hnhds : ∀ᶠ t in 𝓝[≠] (0 : D), transvectionUnit hij t ∈ N :=
+    nhdsWithin_le_nhds ((hN.preimage (continuous_transvectionUnit hij)).mem_nhds (by simp))
   obtain ⟨t, ht, ht0 : t ≠ 0⟩ := (hnhds.and self_mem_nhdsWithin).exists
   have h := ‹N.Normal›.conj_mem _ ht
-    (GeneralLinearGroup.diagonal (Pi.mulSingle i (Units.mk0 t ht0)⁻¹))
-  rwa [diagGL_mul_transvectionUnit_mul_inv, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hij.symm,
-    inv_one, Units.val_one, mul_one, Units.val_inv_eq_inv_val, Units.val_mk0,
-    inv_mul_cancel_left₀ ht0] at h
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i (Units.mk0 c hc * (Units.mk0 t ht0)⁻¹)))
+  simpa [diagGL_mul_transvectionUnit_mul_inv, Pi.mulSingle_eq_of_ne hij.symm, ht0] using h
 
 end TauCeti
 
