@@ -12,7 +12,7 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import TauCeti.LinearAlgebra.Pi.FunLeft
+import TauCeti.LinearAlgebra.Pi.FunLeft.Basic
 
 /-!
 # Block tuples and the telescoping decomposition of a tuple
