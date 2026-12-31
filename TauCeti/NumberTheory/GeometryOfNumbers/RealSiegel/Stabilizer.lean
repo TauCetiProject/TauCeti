@@ -56,24 +56,11 @@ open scoped Pointwise
 
 namespace TauCeti.RealSiegel
 
-open GeneralLinear (matrixHom)
+open GeneralLinear (matrixHom matrixHom_map_mulVec_algebraMap_comp_eq)
 
 variable {m n : ℕ} {t : ℝ}
   {φ : GeneralLinear.coordinateHopfAlgebra ℚ m →ₐc[ℚ] GeneralLinear.coordinateHopfAlgebra ℚ n}
   {w : Fin m → ℚ} {a : GL (Fin n) ℝ}
-
-/-- An equality `y • w = q` over a `ℚ`-algebra `A`, with rational `w` and `q`, is preserved by every
-ring homomorphism `A → B`. -/
-private theorem map_mulVec_algebraMap_comp_eq {A B : Type*} [CommRing A] [Algebra ℚ A] [CommRing B]
-    [Algebra ℚ B] (f : A →+* B) {y : GL (Fin n) A} {q : Fin m → ℚ}
-    (h : (matrixHom φ A y : Matrix (Fin m) (Fin m) A) *ᵥ (algebraMap ℚ A ∘ w) =
-      algebraMap ℚ A ∘ q) :
-    (matrixHom φ B (GeneralLinearGroup.map f y) : Matrix (Fin m) (Fin m) B) *ᵥ
-      (algebraMap ℚ B ∘ w) = algebraMap ℚ B ∘ q := by
-  have hf (v : Fin m → ℚ) : f.toRatAlgHom ∘ algebraMap ℚ A ∘ v = algebraMap ℚ B ∘ v :=
-    funext fun i ↦ f.toRatAlgHom.commutes (v i)
-  have := GeneralLinear.comp_matrixHom_mulVec φ f.toRatAlgHom y (algebraMap ℚ A ∘ w)
-  rwa [h, hf, hf, RingHom.toRatAlgHom_toRingHom, eq_comm] at this
 
 /-- **Rational points of a closed orbit in an adelic Siegel domain.** Let `φ` be a representation of
 `GLₙ` on `ℚᵐ`, let `w` be a vector of `ℚᵐ` whose orbit under `GLₙ(ℝ)` is closed, and let `a` be a
@@ -108,9 +95,11 @@ theorem finite_setOf_exists_mem_adelicDomain_mulVec_eq (u : ℝ) (ht : 0 < t)
       Rat.cast_injective (congrFun h i)).subset ?_
   rintro q ⟨y, hy, hq⟩
   obtain ⟨⟨s, hs, hsy⟩, hy⟩ := mem_adelicDomain_iff.1 hy
-  refine ⟨⟨s, hs, ?_⟩, q, hmem q ⟨_, hy, map_mulVec_algebraMap_comp_eq _ hq⟩, rfl⟩
-  have h := map_mulVec_algebraMap_comp_eq AdeleRing.ratRealComponent hq
-  rw [← hsy] at h
+  refine ⟨⟨s, hs, ?_⟩, q, hmem q ⟨_, hy, by
+    simpa using matrixHom_map_mulVec_algebraMap_comp_eq φ
+      (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)).toRatAlgHom hq⟩, rfl⟩
+  have h := matrixHom_map_mulVec_algebraMap_comp_eq φ AdeleRing.ratRealComponent.toRatAlgHom hq
+  rw [RingHom.toRatAlgHom_toRingHom, ← hsy] at h
   dsimp only at h ⊢
   rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, ← op_smul_eq_mul, h]
   exact funext fun i ↦ eq_ratCast _ (q i)
@@ -153,7 +142,8 @@ theorem exists_finite_forall_exists_map_mul_mem_smul_adelicDomain {u : ℝ} (hu 
   · have h := inv_mulVec_mulVec (matrixHom φ ℚ (d q)) w
     rwa [hq, hqδ, ← map_inv, mulVec_mulVec, ← Units.val_mul, ← map_mul] at h
   · rw [map_mul, Units.val_mul, ← mulVec_mulVec, hx]
-    exact (GeneralLinear.comp_matrixHom_mulVec φ (Algebra.ofId ℚ (AdeleRing ℤ ℚ)) δ w).symm
+    simpa using matrixHom_map_mulVec_algebraMap_comp_eq φ (Algebra.ofId ℚ (AdeleRing ℤ ℚ))
+      (g := δ) (v := w) (w := q) (by simp [hqδ])
   · rw [map_mul, mul_assoc]
     -- The Siegel domain grows when `t` decreases.
     exact smul_mem_smul_set (adelicDomain_mono

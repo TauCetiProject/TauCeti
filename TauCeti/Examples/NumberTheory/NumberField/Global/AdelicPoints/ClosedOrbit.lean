@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
@@ -27,6 +27,7 @@ public section
 
 open Matrix NumberField Set
 open TauCeti TauCeti.AdelicPoints TauCeti.GeneralLinear TauCeti.PointTopology TauCeti.RealSiegel
+open TauCeti.SpecialLinear (closedImmersion mem_range_onPoints_closedImmersion_iff)
 open scoped Pointwise
 
 namespace TauCeti.ClosedOrbitExample
@@ -66,33 +67,12 @@ theorem matrixHom_detRep_mulVec {A : Type} [CommRing A] [Algebra ℚ A] (g : GL 
     simp [mulVec, dotProduct, detRep, coordinateBialgHomOfMultiplicative_X, h1, h2,
       -determinantGroupLike_val, -GroupLike.val_inv]
 
-/-- The standard closed immersion `SLₙ → GLₙ` over `ℚ`. -/
-noncomputable abbrev slImmersion :
-    ClosedImmersion ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n) where
-  dim := n
-  coord := (SpecialLinear.coordinateMap ℚ n).hom
-  surjective := CommHopfAlgCat.mkQuotient_surjective _ _
-
-/-- The points of `SLₙ` are the matrices of determinant one. -/
-theorem mem_range_onPoints_slImmersion_iff {A : Type} [CommRing A] [Algebra ℚ A]
-    (g : GL (Fin n) A) : g ∈ ((slImmersion n).onPoints A).range ↔ GeneralLinearGroup.det g = 1 := by
-  refine (slImmersion n).mem_range_onPoints_iff.trans ?_
-  have h := SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff ℚ n
-    ((generalLinearToPoint (R := ℚ) n g).ofConv : coordinateHopfAlgebra ℚ n →+* A)
-  rw [RingHom.coe_coe, point_apply_determinantGroupLike, pointToGeneralLinear_generalLinearToPoint,
-    ← GeneralLinearGroup.val_det_apply, Units.val_eq_one] at h
-  rw [← h]
-  refine forall_congr' fun x ↦ ?_
-  rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-  -- Membership in the kernel of a homomorphism is by definition vanishing of the value.
-  rfl
-
 /-- `SLₙ` is the stabilizer of `(1, 1)`. -/
-theorem mem_range_onPoints_slImmersion_iff_mulVec_eq (A : Type) [CommRing A] [Algebra ℚ A]
-    (g : GL (Fin n) A) : g ∈ ((slImmersion n).onPoints A).range ↔
+theorem mem_range_onPoints_closedImmersion_iff_mulVec_eq (A : Type) [CommRing A] [Algebra ℚ A]
+    (g : GL (Fin n) A) : g ∈ ((closedImmersion ℚ n).onPoints A).range ↔
       (matrixHom (detRep n) A g : Matrix (Fin 2) (Fin 2) A) *ᵥ (algebraMap ℚ A ∘ (1 : Fin 2 → ℚ)) =
         algebraMap ℚ A ∘ (1 : Fin 2 → ℚ) := by
-  rw [mem_range_onPoints_slImmersion_iff, matrixHom_detRep_mulVec]
+  rw [mem_range_onPoints_closedImmersion_iff, matrixHom_detRep_mulVec]
   refine ⟨fun h ↦ ?_, fun h ↦ Units.ext ?_⟩
   · ext i
     fin_cases i <;> simp [h]
@@ -110,7 +90,7 @@ theorem isClosed_range_matrixHom_detRep_mulVec :
       (algebraMap ℚ ℝ ∘ (1 : Fin 2 → ℚ))) = {v | v 0 * v 1 = 1} := by
     ext v
     simp only [matrixHom_detRep_mulVec]
-    refine ⟨?_, fun hv ↦ ?_⟩
+    refine ⟨?_, fun hv : v 0 * v 1 = 1 ↦ ?_⟩
     · rintro ⟨g, rfl⟩
       exact (GeneralLinearGroup.det g).mul_inv
     · obtain ⟨g, hg⟩ := GeneralLinearGroup.det_surjective (n := Fin n) (Units.mkOfMulEqOne _ _ hv)
@@ -118,16 +98,16 @@ theorem isClosed_range_matrixHom_detRep_mulVec :
       dsimp only
       rw [hg]
       ext i
-      fin_cases i <;> rfl
+      fin_cases i <;> simp [inv_eq_of_mul_eq_one_right hv]
   rw [h]
   exact isClosed_eq (by fun_prop) continuous_const
 
 /-- `SLₙ(ℝ)` is stable under transposition. -/
-theorem star_mem_map_conj_one_range_onPoints_slImmersion (g : GL (Fin n) ℝ)
-    (hg : g ∈ ((slImmersion n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom) :
-    star g ∈ ((slImmersion n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom := by
+theorem star_mem_map_conj_one_range_onPoints_closedImmersion (g : GL (Fin n) ℝ)
+    (hg : g ∈ ((closedImmersion ℚ n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom) :
+    star g ∈ ((closedImmersion ℚ n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom := by
   rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, inv_one, one_mul, mul_one,
-    mem_range_onPoints_slImmersion_iff] at hg ⊢
+    mem_range_onPoints_closedImmersion_iff] at hg ⊢
   refine Units.ext ?_
   rw [GeneralLinearGroup.val_det_apply, Units.coe_star, star_eq_conjTranspose, det_conjTranspose,
     ← GeneralLinearGroup.val_det_apply, hg, Units.val_one, star_one]
@@ -135,21 +115,21 @@ theorem star_mem_map_conj_one_range_onPoints_slImmersion (g : GL (Fin n) ℝ)
 /-- `SLₙ(𝔸) = SLₙ(ℚ) Ω`. -/
 theorem exists_finite_range_diagonal_mul_eq_univ : ∃ C : Set (GL (Fin n) ℚ), C.Finite ∧
     ((diagonal ℤ ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n)).range : Set _) *
-      (slImmersion n).onPoints (AdeleRing ℤ ℚ) ⁻¹' (⋃ c ∈ C,
+      (closedImmersion ℚ n).onPoints (AdeleRing ℤ ℚ) ⁻¹' (⋃ c ∈ C,
         GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) c •
           adelicDomain (MulOpposite.op (1 : GL (Fin n) ℝ) • standardDomain n (1 / 2) (√2)⁻¹)) =
             univ :=
-  exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ (e := slImmersion n)
-    (mem_range_onPoints_slImmersion_iff_mulVec_eq n) (isClosed_range_matrixHom_detRep_mulVec n)
-    (star_mem_map_conj_one_range_onPoints_slImmersion n) le_rfl le_rfl
+  exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ (e := closedImmersion ℚ n)
+    (mem_range_onPoints_closedImmersion_iff_mulVec_eq n) (isClosed_range_matrixHom_detRep_mulVec n)
+    (star_mem_map_conj_one_range_onPoints_closedImmersion n) le_rfl le_rfl
 
 /-- `SLₙ(ℚ)\SLₙ(𝔸_f)/U` is finite for every open subgroup `U`. -/
 theorem finite_classSet
     {U : Subgroup (FiniteAdelicPoints ℤ ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))}
     (hU : IsOpen (U : Set (FiniteAdelicPoints ℤ ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n)))) :
     Finite (ClassSet U) :=
-  finite_classSet_of_isClosed_orbit (e := slImmersion n)
-    (mem_range_onPoints_slImmersion_iff_mulVec_eq n) (isClosed_range_matrixHom_detRep_mulVec n)
-    (star_mem_map_conj_one_range_onPoints_slImmersion n) hU
+  finite_classSet_of_isClosed_orbit (e := closedImmersion ℚ n)
+    (mem_range_onPoints_closedImmersion_iff_mulVec_eq n) (isClosed_range_matrixHom_detRep_mulVec n)
+    (star_mem_map_conj_one_range_onPoints_closedImmersion n) hU
 
 end TauCeti.ClosedOrbitExample

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Adelic
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Overlap
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 
 /-!
@@ -28,6 +31,10 @@ finiteness half of the statement that such a set, once its translates by `G(ℚ)
 fundamental set. The matrix `a` is there because, for reductive `G`, one first conjugates `G(ℝ)`
 into a self-adjoint group.
 
+The main example of such a set `Ω` in `G(𝔸)` is the part of `G(𝔸)` in finitely many translates
+`c (Σ a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of `GLₙ`: the finite components of its
+elements form a set with compact closure.
+
 The proof separates the two components. If `γ x = y` with `x` and `y` in `Ω`, then the finite
 component of `γ` is `y_f x_f⁻¹`, which lies in a compact set, so the denominators of `γ` and `γ⁻¹`
 are bounded; and the real components show that `γ c₁ Σ` meets `c₂ Σ` for some `c₁` and `c₂` in a
@@ -38,6 +45,11 @@ finite set. Only finitely many rational matrices satisfy both conditions.
 * `TauCeti.AdelicPoints.finite_setOf_map_smul_inter_nonempty`: the Siegel property for `GLₙ(𝔸)`.
 * `TauCeti.AdelicPoints.finite_setOf_diagonal_smul_inter_nonempty`: the Siegel property for the
   adelic points of an affine group with a closed immersion into `GLₙ`.
+* `TauCeti.AdelicPoints.isCompact_closure_finiteProjection_image_preimage_adelicDomain`: the finite
+  components of the points of `G(𝔸)` in finitely many translates of an adelic Siegel domain form a
+  set with compact closure.
+* `TauCeti.AdelicPoints.finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty`: the Siegel
+  property for this part of `G(𝔸)`.
 
 ## References
 
@@ -47,7 +59,8 @@ finite set. Only finitely many rational matrices satisfy both conditions.
 
 public section
 
-open IsDedekindDomain Matrix NumberField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField Set
+open TauCeti.PointTopology TauCeti.RealSiegel
 open scoped Pointwise
 
 namespace TauCeti.AdelicPoints
@@ -92,16 +105,6 @@ theorem finite_setOf_map_smul_inter_nonempty {n : ℕ} {Ω : Set (GL (Fin n) (Ad
   rw [map_mul, mul_smul, mul_assoc]
   exact Set.smul_mem_smul_set h₁
 
-/-- The finite component of the matrix of an adelic point is the matrix of its finite component. -/
-theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra ℚ H]
-    (e : GeneralLinear.ClosedImmersion ℚ H) (x : AdelicPoints ℤ ℚ H) :
-    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ))
-      (e.onPoints (AdeleRing ℤ ℚ) x) =
-        e.onPoints (FiniteAdeleRing ℤ ℚ) (finiteProjection ℤ ℚ H x) := by
-  rw [finiteProjection_def, e.onPoints_mapValue]
-  -- `AlgHom.snd` has the underlying ring homomorphism `RingHom.snd` by definition
-  rfl
-
 /-- **The Siegel property for the adelic points of an affine group.** Let `G = Spec H` be an affine
 group over `ℚ` with a closed immersion `e` into `GLₙ`, and let `Ω` be a set in `G(𝔸)`. Suppose that
 the finite components of its elements lie in a compact set, and that the real components of their
@@ -124,5 +127,54 @@ theorem finite_setOf_diagonal_smul_inter_nonempty {H : Type*} [Semiring H] [Bial
   · rintro γ ⟨_, ⟨x, hx, rfl⟩, hy⟩
     refine ⟨_, ⟨_, ⟨x, hx, rfl⟩, ?_⟩, ⟨_, hy, rfl⟩⟩
     simp only [smul_eq_mul, map_mul, diagonal_def, e.onPoints_mapValue, Algebra.toRingHom_ofId]
+
+variable {H : Type*} [Semiring H] [Bialgebra ℚ H] (e : GeneralLinear.ClosedImmersion ℚ H)
+
+/-- **The finite projection of an adelic Siegel domain is relatively compact.** Let `G = Spec H` be
+an affine group over `ℚ` with a closed immersion into `GLₙ`, let `𝔖` be a set in `GLₙ(ℝ)`, and let
+`C` be a finite subset of `GLₙ(ℚ)`. The finite components of the points of `G(𝔸)` that lie in the
+union of the sets `c (𝔖 × GLₙ(ℤ̂))`, for `c` in `C`, form a set with compact closure. -/
+theorem isCompact_closure_finiteProjection_image_preimage_adelicDomain
+    {C : Set (GL (Fin e.dim) ℚ)} (hC : C.Finite) (𝔖 : Set (GL (Fin e.dim) ℝ)) :
+    IsCompact (closure (finiteProjection ℤ ℚ H '' (e.onPoints (AdeleRing ℤ ℚ) ⁻¹'
+      ⋃ c ∈ C, GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) c • adelicDomain 𝔖))) := by
+  have := (e.isEmbedding_onPoints (FiniteAdeleRing ℤ ℚ)).t2Space
+  refine IsCompact.closure_of_subset ((e.isClosedEmbedding_onPoints
+    (FiniteAdeleRing ℤ ℚ)).isCompact_preimage (hC.isCompact_biUnion fun c _ ↦
+      (isCompact_range_integralGL (R := ℤ) ℚ (Fin e.dim)).smul
+        (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) c))) ?_
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨c, hc, y, hy, hyx⟩ := mem_iUnion₂.1 hx
+  refine mem_iUnion₂.2 ⟨c, hc, _, (mem_adelicDomain_iff.1 hy).2, ?_⟩
+  rw [← map_snd_onPoints, ← hyx]
+  dsimp only
+  rw [smul_eq_mul, smul_eq_mul, map_mul, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, Subsingleton.elim (RingHom.comp _ _)
+      (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))]
+
+/-- **The Siegel property for the part of `G(𝔸)` in an adelic Siegel domain.** Let `G = Spec H` be
+an affine group over `ℚ` with a closed immersion into `GLₙ`, let `C` be a finite subset of
+`GLₙ(ℚ)`, and let `Ω` consist of the points of `G(𝔸)` in the union of the sets
+`c (Σₙ(u, t) a × GLₙ(ℤ̂))` for `c` in `C`, with `0 < t`. Then `γ Ω` meets `Ω` for only finitely many
+`γ` in `G(ℚ)`. -/
+theorem finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty
+    {C : Set (GL (Fin e.dim) ℚ)} (hC : C.Finite) (u : ℝ) {t : ℝ} (ht : 0 < t)
+    (a : GL (Fin e.dim) ℝ) :
+    {γ : WithConv (H →ₐ[ℚ] ℚ) | (diagonal ℤ ℚ H γ • (e.onPoints (AdeleRing ℤ ℚ) ⁻¹' ⋃ c ∈ C,
+        GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) c •
+          adelicDomain (MulOpposite.op a • standardDomain e.dim u t)) ∩
+      e.onPoints (AdeleRing ℤ ℚ) ⁻¹' ⋃ c ∈ C,
+        GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) c •
+          adelicDomain (MulOpposite.op a • standardDomain e.dim u t)).Nonempty}.Finite := by
+  refine finite_setOf_diagonal_smul_inter_nonempty e
+    (isCompact_closure_finiteProjection_image_preimage_adelicDomain e hC _)
+    (fun x hx ↦ subset_closure (mem_image_of_mem _ hx)) hC u ht a fun x hx ↦ ?_
+  obtain ⟨c, hc, y, hy, hyx⟩ := mem_iUnion₂.1 hx
+  obtain ⟨⟨s, hs, hsy⟩, -⟩ := mem_adelicDomain_iff.1 hy
+  refine ⟨c, hc, s, hs, ?_⟩
+  dsimp only at hyx hsy ⊢
+  rw [← hyx, smul_eq_mul, smul_eq_mul, map_mul, ← hsy, op_smul_eq_mul, mul_assoc,
+    mul_inv_cancel_right, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ)]
 
 end TauCeti.AdelicPoints
