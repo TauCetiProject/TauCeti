@@ -325,7 +325,8 @@ theorem transition [Algebra L M] [IsScalarTower K L M]
     (h : IsLocalWeilMap κ φ)
     (hκ : ∀ x : L, κ' (algebraMap L _ x) = κ (algebraMap M _ (algebraMap L M x))) :
     IsLocalWeilMap κ' ((relativeGlobalWeilTransition K L M : _ →* _).comp φ) := by
-  -- We may assume that `w` is the place below `u`, and that `κ'` is the restriction of `κ` to `L_w`.
+  -- We may assume that `w` is the place `w₀` below `u`, and that `κ'` is the restriction of `κ` to
+  -- `L_{w₀}`.
   let w₀ := u.under (𝓞 L)
   have : u.asIdeal.LiesOver w₀.asIdeal := inferInstance
   have : w₀.asIdeal.LiesOver v.asIdeal := .tower_bot u.asIdeal w₀.asIdeal v.asIdeal
