@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 
@@ -152,7 +153,7 @@ theorem pointsAction_cocharacterTwist_torusPoints (κ : Q →* kˣ) (R : Type*) 
       pointsAction L.coordinate R q (M.torusPoints t) := by
   rw [pointsAction_cocharacterTwist_apply, L.pointsAction_torusPoints, M.cocharacterPoints_apply,
     mul_inv_eq_iff_eq_mul, ← map_mul, ← map_mul]
-  exact congrArg M.torusPoints (MonoidHom.ext fun x ↦ by rw [mul_apply, mul_apply, mul_comm])
+  exact congrArg M.torusPoints (mul_comm (G := Multiplicative X →* Rˣ) _ _)
 
 /-- The twisted action preserves the Borel subgroup. -/
 @[simp]
@@ -220,7 +221,6 @@ abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
 theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q) (i : b.support) :
     Derivation.dualCotangentMap (L.twoWeylTwist κ q).asIso.inv.hom (M.simpleRootVector i) =
       κ q ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a q) i) := by
-  have := M.isReduced
   rw [dualCotangentMap_cocharacterTwist_simpleRootVector,
     toLinearMap_root_twoWeylVector_flip P b i.property, zpow_ofNat]
 
@@ -262,7 +262,6 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff {y y' : Y}
 theorem twoWeylTwist_eq_of_sq_eq [Finite ι] {κ κ' : Q →* kˣ} (h : ∀ q, κ q ^ 2 = κ' q ^ 2) :
     L.twoWeylTwist κ = L.twoWeylTwist κ' :=
   (L.cocharacterTwist_eq_cocharacterTwist_iff _ _ κ κ').mpr fun q i hi ↦ by
-    have := M.isReduced
     rw [toLinearMap_root_twoWeylVector_flip P b hi, zpow_ofNat, zpow_ofNat, h]
 
 end IsDomain
@@ -311,7 +310,6 @@ theorem eq_twoWeylTwist {ρ : Q →* Aut H} {κ : Q →* kˣ}
       κ q ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a q) i)) :
     ρ = L.twoWeylTwist κ :=
   L.eq_cocharacterTwist _ htorus fun q i ↦ by
-    have := M.isReduced
     rw [hroot, toLinearMap_root_twoWeylVector_flip P b i.property, zpow_ofNat]
 
 end TwoWeyl
@@ -329,7 +327,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 theorem isCentralPoint_cocharacterPoints_twoWeylVector
     (M : p.torus.RootModel p.borel b) {ε : kˣ} (hε : ε ^ 2 = 1) :
     HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
-  have := M.isReduced
   rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
   intro i hi
   rw [cocharacterHom_apply, toAdd_ofAdd, toLinearMap_root_twoWeylVector_flip P b hi, zpow_ofNat, hε]
