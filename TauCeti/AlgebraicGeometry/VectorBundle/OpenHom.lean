@@ -467,6 +467,17 @@ theorem tensorOpenHom_def (K : FiniteLocallyFreeSheaf X)
       δ (pullback (ι U)) K E ≫ (pullback (ι U)).obj K ◁ f ≫ μ (pullback (ι U)) K F := by
   rw [tensorOpenHom, Functor.tensorObjHom_def, id_tensorHom]
 
+/-- The morphism of modules underlying `tensorOpenHom K f` is the tensor product of `K|_U` with the
+one underlying `f`, conjugated by the tensor comparisons of restriction to `U`. -/
+theorem toModuleHom_tensorOpenHom (K : FiniteLocallyFreeSheaf X)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    toModuleHom (tensorOpenHom K f) =
+      δ (Scheme.Modules.pullback (ι U)) K.obj E.obj ≫
+        (Scheme.Modules.pullback (ι U)).obj K.obj ◁ toModuleHom f ≫
+          μ (Scheme.Modules.pullback (ι U)) K.obj F.obj := by
+  rw [toModuleHom_def, toModuleHom_def, tensorOpenHom_def]
+  simp [← id_tensorHom]
+
 @[simp]
 lemma tensorOpenHom_id (K E : FiniteLocallyFreeSheaf X) :
     tensorOpenHom K (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by

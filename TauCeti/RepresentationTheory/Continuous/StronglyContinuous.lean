@@ -46,7 +46,9 @@ continuous representations.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
   `‖π g v‖ ≤ C * ‖v‖`, for a real Banach space and any normed scalar field.
 * `ContRepresentation.continuous_apply_prod`: a strongly continuous representation of a weakly
-  locally compact monoid on a real Banach space is jointly continuous.
+  locally compact monoid on a real Banach space is jointly continuous;
+  `ContRepresentation.continuous_restrict_apply_prod` is the same for its restriction along a
+  continuous homomorphism from such a monoid.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
@@ -224,6 +226,13 @@ theorem continuous_apply_prod [WeaklyLocallyCompactSpace G] (hπ : ∀ v, Contin
       ((continuous_snd.sub (continuous_const (y := v₀))).norm.tendsto (g₀, v₀)).const_mul C
   exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
     (eventually_of_mem (prod_mem_nhds hK univ_mem) fun p hp ↦ hC p.1 hp.1 _) hlim
+
+/-- The action of a weakly locally compact monoid `K` through a continuous homomorphism to `G` is
+jointly continuous, for a strongly continuous representation of `G` on a real Banach space. -/
+theorem continuous_restrict_apply_prod {K : Type*} [Monoid K] [TopologicalSpace K]
+    [WeaklyLocallyCompactSpace K] {j : K →* G} (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hj : Continuous j) : Continuous fun p : K × V ↦ π.restrict j p.1 p.2 :=
+  continuous_apply_prod fun v ↦ (hπ v).comp hj
 
 end LocalBoundReal
 

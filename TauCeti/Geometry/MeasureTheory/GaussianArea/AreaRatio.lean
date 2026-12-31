@@ -1,0 +1,198 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.MeasureTheory.GaussianArea.Basic
+public import TauCeti.Geometry.MeasureTheory.VolumeGrowth
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Geometry.MeasureTheory.GaussianArea.AffineSubspace
+import TauCeti.Geometry.MeasureTheory.GaussianArea.Radial
+
+/-!
+# Bounded area ratios and finite entropy
+
+The area ratios of a measure `μ`, read in dimension `k`, are the numbers `R⁻ᵏ μ (B_R(y))` for all
+centres `y` and all radii `R > 0`. They control the Colding–Minicozzi entropy `λ(μ)`, and are
+controlled by it: with `ω_k` the volume of the unit ball of `ℝᵏ`,
+
+* if all area ratios are at most `Λ`, then `λ(μ) ≤ Λ / ω_k`;
+* conversely, when open sets are measurable, `R⁻ᵏ μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) λ(μ)`.
+
+So, when open sets are measurable, the entropy is finite exactly when the area ratios are bounded,
+and the same holds uniformly for families of measures, such as the time slices of a mean curvature
+flow. The first bound is an equality for a nonempty `k`-dimensional affine subspace, whose area
+ratios are at most `ω_k` and whose entropy is `1`.
+
+Bounded area ratios are `TauCeti.HasBoundedAreaRatios`, defined in
+`TauCeti.Geometry.MeasureTheory.VolumeGrowth` for families of measures.
+
+## Main results
+
+* `MeasureTheory.Measure.coldingMinicozziEntropy_le_div_of_measure_ball_le`: a bound on the area
+  ratios bounds the entropy.
+* `MeasureTheory.Measure.measure_ball_le_mul_coldingMinicozziEntropy`: the entropy bounds the area
+  ratios.
+* `TauCeti.iSup_coldingMinicozziEntropy_le_div_of_measure_ball_le` and
+  `TauCeti.measure_ball_le_mul_iSup_coldingMinicozziEntropy`: the same two bounds for
+  a family of measures.
+* `MeasureTheory.Measure.coldingMinicozziEntropy_lt_top_iff` and
+  `TauCeti.hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top`: finite
+  entropy is bounded area ratios, for a measure and for a family.
+* `AffineSubspace.not_hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict` and
+  `TauCeti.not_hasBoundedAreaRatios_volume`: a nonempty affine subspace, and Lebesgue
+  measure, have unbounded area ratios in every dimension other than their own.
+
+## References
+
+* T. H. Colding and W. P. Minicozzi II, *Generic mean curvature flow I; generic singularities*,
+  Annals of Mathematics, equations (0.5)–(0.6).
+* J. D. Lotay, F. Schulze and G. Székelyhidi, *Ancient solutions and translators of Lagrangian mean
+  curvature flow*, Publ. Math. IHÉS 140 (2024), §2.2 (bounded area ratios).
+-/
+
+public section
+
+open MeasureTheory Metric Module Real TauCeti
+open scoped ENNReal NNReal
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {k : ℕ}
+
+section Bounds
+
+variable {μ : Measure X}
+
+/-- **Area ratios about a point bound the Gaussian areas about it.** If `μ (B_R(y)) ≤ Λ Rᵏ` for
+every radius `R > 0`, then `F_{y,t}(μ) ≤ Λ / ω_k` for every `t > 0`. -/
+theorem gaussianArea_le_div_of_measure_ball_le {y : X} {Λ : ℝ≥0∞}
+    (h : ∀ R, 0 < R → μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k) {t : ℝ} (ht : 0 < t) :
+    μ.gaussianArea k y t ≤ Λ / unitBallVolume k := by
+  -- Compare with Lebesgue measure on `ℝᵏ`, whose balls have mass `ω_k Rᵏ` and whose Gaussian
+  -- areas are `1`.
+  refine (gaussianArea_le_mul_of_measure_ball_le k (ν := volume)
+    (y := (0 : EuclideanSpace ℝ (Fin k))) (c := Λ / unitBallVolume k)
+    (fun R hR ↦ ?_) ht).trans_eq ?_
+  · rw [volume_ball_eq_unitBallVolume_mul _ hR, finrank_euclideanSpace_fin, ← mul_assoc,
+      ENNReal.div_mul_cancel (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)]
+    exact h R hR
+  · simp [gaussianArea_volume k _ ht]
+
+/-- **Bounded area ratios bound the entropy.** If `μ (B_R(y)) ≤ Λ Rᵏ` for every centre `y` and
+every radius `R > 0`, then the entropy of `μ` in dimension `k` is at most `Λ / ω_k`. -/
+theorem coldingMinicozziEntropy_le_div_of_measure_ball_le {Λ : ℝ≥0∞}
+    (h : ∀ y R, 0 < R → μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k) :
+    μ.coldingMinicozziEntropy k ≤ Λ / unitBallVolume k :=
+  (coldingMinicozziEntropy_le_iff _ _).2 fun y _ ↦ gaussianArea_le_div_of_measure_ball_le (h y)
+
+/-- **The entropy bounds the masses of closed balls**: when open sets are measurable,
+`μ (closedBall y R)` is at most `(4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every `R > 0`. -/
+theorem measure_closedBall_le_mul_coldingMinicozziEntropy [OpensMeasurableSpace X] (μ : Measure X)
+    (k : ℕ) (y : X) {R : ℝ} (hR : 0 < R) :
+    μ (closedBall y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
+      ENNReal.ofReal R ^ k * μ.coldingMinicozziEntropy k := by
+  have hR₂ : 0 < R ^ 2 := by positivity
+  have h := (ofReal_mul_measure_closedBall_le_gaussianArea μ k y R hR₂.le).trans
+    (gaussianArea_le_coldingMinicozziEntropy μ k y hR₂)
+  have hpow : (4 * π * R ^ 2) ^ (-(k : ℝ) / 2) = ((4 * π) ^ ((k : ℝ) / 2) * R ^ k)⁻¹ := by
+    rw [neg_div, rpow_neg (by positivity), mul_rpow (by positivity) (by positivity),
+      sq_rpow_div_two hR.le, rpow_natCast]
+  have hexp : exp (-(R ^ 2) / (4 * R ^ 2)) = (exp (1 / 4))⁻¹ := by
+    rw [← exp_neg]
+    congr 1
+    field_simp
+  rwa [hpow, hexp, ← mul_inv, ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top,
+    mul_right_comm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hR.le] at h
+
+/-- **The entropy bounds the area ratios**: when open sets are measurable,
+`μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every centre `y` and every radius `R`. -/
+theorem measure_ball_le_mul_coldingMinicozziEntropy [OpensMeasurableSpace X] (μ : Measure X)
+    (k : ℕ) (y : X) (R : ℝ) :
+    μ (ball y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
+      ENNReal.ofReal R ^ k * μ.coldingMinicozziEntropy k := by
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 hR]
+  · exact (measure_mono ball_subset_closedBall).trans
+      (measure_closedBall_le_mul_coldingMinicozziEntropy μ k y hR)
+
+end Bounds
+
+end MeasureTheory.Measure
+
+/-! ### Families of measures -/
+
+namespace TauCeti
+
+open MeasureTheory.Measure
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {k : ℕ} {ι : Sort*}
+  {μ : ι → Measure X}
+
+/-- **Uniformly bounded area ratios bound the entropy of a family.** If `μ_i (B_R(y)) ≤ Λ Rᵏ` for
+every index `i`, every centre `y` and every radius `R > 0`, then the entropy of the family, the
+supremum of the entropies of its members, is at most `Λ / ω_k`. -/
+theorem iSup_coldingMinicozziEntropy_le_div_of_measure_ball_le {Λ : ℝ≥0∞}
+    (h : ∀ i y R, 0 < R → μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k) :
+    ⨆ i, (μ i).coldingMinicozziEntropy k ≤ Λ / unitBallVolume k :=
+  iSup_le fun i ↦ coldingMinicozziEntropy_le_div_of_measure_ball_le (h i)
+
+/-- **The entropy of a family bounds the area ratios of its members**: when open sets are
+measurable, `μ_i (B_R(y))` is at most `(4π)^(k/2) exp (1/4) Rᵏ` times the supremum of the entropies,
+for every index `i`, every centre `y` and every radius `R`. -/
+theorem measure_ball_le_mul_iSup_coldingMinicozziEntropy [OpensMeasurableSpace X]
+    (μ : ι → Measure X) (k : ℕ) (i : ι) (y : X) (R : ℝ) :
+    μ i (ball y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
+      ENNReal.ofReal R ^ k * ⨆ j, (μ j).coldingMinicozziEntropy k := by
+  refine (measure_ball_le_mul_coldingMinicozziEntropy (μ i) k y R).trans ?_
+  gcongr
+  exact le_iSup (fun j ↦ (μ j).coldingMinicozziEntropy k) i
+
+/-- **Bounded area ratios and finite entropy.** When open sets are measurable, a family of measures
+has bounded area ratios in dimension `k` exactly when its entropy, the supremum of the entropies of
+its members, is finite. -/
+theorem hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top [OpensMeasurableSpace X] :
+    HasBoundedAreaRatios μ k ↔ ⨆ i, (μ i).coldingMinicozziEntropy k < ∞ := by
+  constructor
+  · intro h
+    obtain ⟨Λ, hΛ⟩ := hasBoundedAreaRatios_iff.1 h
+    exact (iSup_coldingMinicozziEntropy_le_div_of_measure_ball_le fun i y R _ ↦
+      hΛ i y R).trans_lt (ENNReal.div_lt_top ENNReal.coe_ne_top (unitBallVolume_ne_zero k))
+  · exact fun h ↦ .of_measure_ball_le (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h.ne) fun i y R _ ↦
+      (measure_ball_le_mul_iSup_coldingMinicozziEntropy μ k i y R).trans_eq (mul_right_comm _ _ _)
+
+/-- Lebesgue measure on a Euclidean space, read in a dimension other than that of the space, has
+unbounded area ratios. -/
+theorem not_hasBoundedAreaRatios_volume {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nonempty ι]
+    (hk : k ≠ finrank ℝ E) : ¬ HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) k := by
+  rw [hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top, iSup_const,
+    coldingMinicozziEntropy_volume_eq_top hk]
+  exact lt_irrefl _
+
+end TauCeti
+
+/-- **Finite entropy is bounded area ratios.** When open sets are measurable, a measure has finite
+entropy in dimension `k` exactly when there is `Λ < ∞` with `μ (B_R(y)) ≤ Λ Rᵏ` for every centre `y`
+and every radius `R`. -/
+theorem MeasureTheory.Measure.coldingMinicozziEntropy_lt_top_iff {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {k : ℕ} :
+    μ.coldingMinicozziEntropy k < ∞ ↔
+      ∃ Λ : ℝ≥0, ∀ y R, μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k := by
+  rw [← hasBoundedAreaRatios_const_iff (ι := Unit),
+    hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top, iSup_const]
+
+/-- A nonempty affine subspace, read in a dimension other than its own, has unbounded area
+ratios. -/
+theorem AffineSubspace.not_hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict {ι : Sort*}
+    [Nonempty ι] {V Q : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace Q]
+    [NormedAddTorsor V Q] [MeasurableSpace Q] [BorelSpace Q] (P : AffineSubspace ℝ Q) [Nonempty P]
+    [FiniteDimensional ℝ P.direction] {k : ℕ} (hk : k ≠ finrank ℝ P.direction) :
+    ¬ HasBoundedAreaRatios
+      (fun _ : ι ↦ μHE[finrank ℝ P.direction].restrict (P : Set Q)) k := by
+  rw [hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top, iSup_const,
+    P.coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict_eq_top hk]
+  exact lt_irrefl _

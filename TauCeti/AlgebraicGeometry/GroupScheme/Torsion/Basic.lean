@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Zpow
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
@@ -247,11 +248,9 @@ theorem torsionInclusion_zpow : torsionInclusion G m n ^ m = 1 := by
 /-- The torsion transition is the base change of multiplication by `m` on `G`. -/
 theorem isPullback_torsionMulBy :
     IsPullback (torsionι G (m * n)) (torsionMulBy G m n)
-      (𝟙 G.X ^ m) (torsionι G n) := by
-  refine (IsPullback.of_right ?_ ?_ (isPullback_torsionι G n).flip).flip
-  · simpa [GrpObj.comp_zpow, ← zpow_mul, mul_comm n m] using
-      (isPullback_torsionι G (m * n)).flip
-  · simp [GrpObj.comp_zpow]
+      (𝟙 G.X ^ m) (torsionι G n) :=
+  GrpObj.isPullback_id_zpow (torsionMulBy_torsionι G m n) (isPullback_torsionι G n)
+    (isPullback_torsionι G (m * n))
 
 /-- The scheme-theoretic kernel of `G[mn] ⟶ G[n]` is the included `G[m]`. -/
 theorem isPullback_torsionInclusion :

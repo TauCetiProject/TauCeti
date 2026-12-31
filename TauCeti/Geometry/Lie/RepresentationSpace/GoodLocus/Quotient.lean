@@ -9,12 +9,11 @@ public import TauCeti.Geometry.Lie.Adjoint.ConjAct
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Lie.RepresentationSpace.GoodLocus.Basic
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Effective
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Topology.Algebra.PointwiseTopology.ConjugacyClass
 import TauCeti.Geometry.Lie.Adjoint.WordMap
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.ProperAction.SubMulAction
 
 /-!
@@ -44,14 +43,13 @@ the charts are given by the quotient manifold theorem for actions with a single 
 orbit of `ρ` corresponds to the space of coboundaries.
 
 The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy classes
-(`TauCeti.Lie.isOpenEmbedding_homGoodModuliToConjugacyClass`).
+(`TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus`).
 
 ## Main definitions
 
 * `TauCeti.Lie.homGoodModuli`: the quotient of the good locus by conjugation.
 * `TauCeti.Lie.homGoodModuliChartedSpace`: its smooth atlas.
 * `TauCeti.Lie.homGoodModuliTangentEquiv`: its tangent spaces as first cohomology groups.
-* `TauCeti.Lie.homGoodModuliToConjugacyClass`: its map to the space of all conjugacy classes.
 
 ## Main results
 
@@ -88,37 +86,6 @@ variable (G Γ : Type*) [Group G] [Group Γ] in
 `Hom(Γ, G)`. -/
 abbrev homGoodModuli : Type _ := orbitRel.Quotient (ConjAct G) (homGoodLocus G Γ)
 
-variable (G Γ : Type*) [Group G] [Group Γ] in
-/-- The map from the moduli space of good representations to the space of all conjugacy classes. -/
-def homGoodModuliToConjugacyClass : homGoodModuli G Γ → MonoidHom.ConjugacyClass Γ G :=
-  (homGoodLocus G Γ).subtype.orbitRelQuotientMap
-
-@[simp]
-theorem homGoodModuliToConjugacyClass_mk {G Γ : Type*} [Group G] [Group Γ]
-    (ρ : homGoodLocus G Γ) :
-    homGoodModuliToConjugacyClass G Γ (Quotient.mk _ ρ) = ρ.val.conjugacyClass :=
-  ((homGoodLocus G Γ).subtype.orbitRelQuotientMap_mk ρ).trans
-    (MonoidHom.quotient_mk_eq_conjugacyClass _)
-
-/-- Good representations with the same conjugacy class are the same point of the moduli space. -/
-theorem homGoodModuliToConjugacyClass_injective (G Γ : Type*) [Group G] [Group Γ] :
-    Injective (homGoodModuliToConjugacyClass G Γ) :=
-  (homGoodLocus G Γ).subtype.orbitRelQuotientMap_injective Subtype.val_injective surjective_id
-
-/-- **A conjugacy class comes from the moduli space of good representations exactly when its members
-are in the good locus.** -/
-theorem conjugacyClass_mem_range_homGoodModuliToConjugacyClass {G Γ : Type*} [Group G] [Group Γ]
-    {ρ : Γ →* G} :
-    ρ.conjugacyClass ∈ range (homGoodModuliToConjugacyClass G Γ) ↔ ρ ∈ homGoodLocus G Γ := by
-  refine ⟨?_, fun hρ ↦ ⟨Quotient.mk _ ⟨ρ, hρ⟩, homGoodModuliToConjugacyClass_mk _⟩⟩
-  rintro ⟨q, hq⟩
-  induction q using Quotient.inductionOn with | h σ =>
-  rw [homGoodModuliToConjugacyClass_mk, ← MonoidHom.quotient_mk_eq_conjugacyClass,
-    ← MonoidHom.quotient_mk_eq_conjugacyClass,
-    MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq] at hq
-  obtain ⟨k, hk⟩ := hq
-  exact hk ▸ (homGoodLocus G Γ).smul_mem k σ.property
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
@@ -134,16 +101,10 @@ variable {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Bounda
 include hB hB' e in
 /-- **The moduli space of good representations is open in the space of all conjugacy classes** of
 representations of a closed surface group. -/
-theorem isOpenEmbedding_homGoodModuliToConjugacyClass :
-    IsOpenEmbedding (homGoodModuliToConjugacyClass G Γ) := by
+theorem isOpenEmbedding_toConjugacyClass_homGoodLocus :
+    IsOpenEmbedding (homGoodLocus G Γ).toConjugacyClass :=
   have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
-  refine ⟨(homGoodLocus G Γ).subtype.isEmbedding_orbitRelQuotientMap .subtypeVal surjective_id, ?_⟩
-  have h : range (homGoodModuliToConjugacyClass G Γ) =
-      Quotient.mk (orbitRel (ConjAct G) (Γ →* G)) '' (homGoodLocus G Γ : Set (Γ →* G)) :=
-    (homGoodLocus G Γ).subtype.range_orbitRelQuotientMap.trans
-      (congrArg _ Subtype.range_coe)
-  rw [h]
-  exact isOpenMap_quotient_mk'_mul (Γ := ConjAct G) _ (isOpen_homGoodLocus hB hB' e)
+  SubMulAction.isOpenEmbedding_toConjugacyClass (isOpen_homGoodLocus hB hB' e)
 
 variable (I G Γ g) in
 /-- The model space of the moduli space of good representations, a Euclidean space of dimension

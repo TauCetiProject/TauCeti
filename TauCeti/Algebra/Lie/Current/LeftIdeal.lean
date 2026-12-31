@@ -118,7 +118,9 @@ nonzero element of `U(t⁻¹ L[t⁻¹])` never maps into `I₀`
   smoothness of the current action.
 * `TauCeti.CurrentAlgebra.smoothModules_orderLeftIdeal_natCast`: smoothness for the `I_n` of
   natural orders is smoothness for all the `I_N`.
-* `TauCeti.CurrentAlgebra.smoothModules_quotient_orderLeftIdeal`: each `U / I_N` is smooth.
+* `TauCeti.CurrentAlgebra.smoothModules_quotient_orderLeftIdeal`,
+  `TauCeti.CurrentAlgebra.smoothModules_natCast_quotient_orderLeftIdeal`: each `U / I_N` is smooth,
+  for all the left ideals `I_M` and for those of natural orders.
 * `TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`: the level comparison
   matches the left ideals.
 * `TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`: over a field, `⋂_N I_N = 0`.
@@ -448,6 +450,15 @@ theorem smoothModules_quotient_orderLeftIdeal (N : ℤ) :
   refine ⟨M, fun x hx ↦ ?_⟩
   rw [← Submodule.Quotient.mk_smul, smul_eq_mul, Submodule.Quotient.mk_eq_zero]
   exact hM x hx
+
+variable (Φ hΦ hΦs a) in
+/-- **Each quotient `U / I_N` is smooth** for the left ideals `I_n` of natural orders, so the
+completed enveloping algebra `Û` acts on it via `TauCeti.ModuleTower.limSmul`. -/
+theorem smoothModules_natCast_quotient_orderLeftIdeal (N : ℤ) :
+    smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
+      (ModuleCat.of UK (UK ⧸ orderLeftIdeal Φ hΦ hΦs a N)) :=
+  (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).ge _
+    (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a N)
 
 end LeftIdeal
 

@@ -14,10 +14,9 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Algebra.Quaternion.ComplexSubfield
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The archimedean Weil groups
@@ -581,15 +580,14 @@ theorem abelianizationEquiv_symm_norm (w : WeilGroupReal) :
 
 /-- The commutator subgroup of `W_ℝ` is closed. -/
 theorem isClosed_commutator : IsClosed (commutator WeilGroupReal : Set WeilGroupReal) := by
-  rw [← ker_norm, MonoidHom.coe_ker]
-  exact isClosed_singleton.preimage continuous_norm
+  refine TopologicalAbelianization.isClosed_commutator_of_ker_le normHom ?_
+  rw [toMonoidHom_normHom, ker_norm]
 
 /-- **The topological abelianization of `W_ℝ` is `ℝˣ`**, through the norm. -/
 def topologicalAbelianizationEquiv : TopologicalAbelianization WeilGroupReal ≃ₜ* ℝˣ :=
-  (Subgroup.quotientContinuousMulEquivOfEq
-      (isClosed_commutator.subgroup_topologicalClosure_eq.trans ker_norm.symm)).trans
-    (ContinuousMulEquiv.quotientKerEquivOfSurjective norm isQuotientMap_norm.isStrictMap
-      norm_surjective)
+  TopologicalAbelianization.equivOfIsQuotientMap normHom isQuotientMap_normHom <| by
+    rw [toMonoidHom_normHom, ker_norm]
+    exact Subgroup.le_topologicalClosure _
 
 /-- `topologicalAbelianizationEquiv` sends the class of `w` to its norm. -/
 @[simp]

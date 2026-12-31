@@ -65,7 +65,7 @@ private theorem lintegral_radialLogProfile_norm_sq_div {b : ℝ} {m : ℕ}
     ∫⁻ x, ‖radialLogProfile b g ‖x‖‖ₑ ^ 2 / ‖x‖ₑ ^ m ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖g t‖ₑ ^ 2 := by
   rw [← funext fun t ↦ ENNReal.rpow_two ‖g t‖ₑ, ← lintegral_radialLogProfile_norm_rpow_mul μ
-    hg.measurable (a := b) (w := -m) (by linarith)]
+    hg.aemeasurable (a := b) (w := -m) (by linarith)]
   refine lintegral_congr_ae ?_
   filter_upwards [μ.ae_ne 0] with x hx
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx

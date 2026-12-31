@@ -143,6 +143,9 @@ other shape is not assumed admissible: an equivalence makes the other summand ir
       (unitaryHoweSummand m n μ) g =
       (schurFunctor m μ).character (Unitary.toUnits g.1) *
         (schurFunctor n μ).character (Unitary.toUnits g.2) := by
+  -- Instance search does not recover freeness through the tensor power's additive monoid.
+  have := Module.Free.of_divisionRing ℂ (weylModuleOfShape ℂ m μ).toSubmodule
+  have := Module.Free.of_divisionRing ℂ (weylModuleOfShape ℂ n μ).toSubmodule
   rw [unitaryHoweSummand_def, char_externalTensor (V := (weylModuleOfShape ℂ m μ).toSubmodule)
     (W := (weylModuleOfShape ℂ n μ).toSubmodule), character_comp, character_comp,
     Function.comp_apply, Function.comp_apply, FDRep.character_of, FDRep.character_of]

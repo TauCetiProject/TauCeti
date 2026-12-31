@@ -20,6 +20,7 @@ The monoid `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
 * `TauCeti.TwoSidedAct.mem_stabilizer_iff`: `(h, k)` stabilizes `g` iff `φ h * g = g * ψ k`.
 * `TauCeti.TwoSidedAct.mulEquivStabilizerOne`: for one injective map on both sides,
   the stabilizer of the identity is the diagonal copy of the source group.
+* `MonoidHom.twoSidedActToCoset`: projection to the cosets of the right image.
 * `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
 -/
 
@@ -95,6 +96,53 @@ theorem mem_orbit_iff {x y : TwoSidedAct φ ψ} :
 end TwoSidedAct
 
 end Group
+
+end TauCeti
+
+namespace MonoidHom
+
+open TauCeti
+
+variable {H K G : Type*} [Monoid H] [Group K] [Group G]
+
+section
+
+variable (φ : H →* G) (ψ : K →* G)
+
+/-- Forget the right action by passing to cosets of its image. The remaining action
+on the cosets is left multiplication through `φ`. -/
+def twoSidedActToCoset :
+    letI := MulAction.compHom (G ⧸ ψ.range) φ
+    TwoSidedAct φ ψ →ₑ[MonoidHom.fst H K] G ⧸ ψ.range := by
+  letI := MulAction.compHom (G ⧸ ψ.range) φ
+  exact {
+    toFun x := QuotientGroup.mk x.val
+    map_smul' p x := by
+      rw [TwoSidedAct.val_smul, MulAction.compHom_smul_def, MulAction.Quotient.smul_mk, smul_eq_mul]
+      exact QuotientGroup.mk_mul_of_mem _ (ψ.range.inv_mem ⟨p.2, rfl⟩) }
+
+-- Simplify before the range of a subgroup inclusion reduces to the subgroup.
+@[simp↓]
+theorem twoSidedActToCoset_apply (x : TwoSidedAct φ ψ) :
+    twoSidedActToCoset φ ψ x = QuotientGroup.mk x.val := (rfl)
+
+/-- A left label moves one coset to another exactly when it can be completed
+by a right label moving the chosen representatives. -/
+theorem smul_twoSidedActToCoset_eq_iff (x y : TwoSidedAct φ ψ) (h : H) :
+    letI := MulAction.compHom (G ⧸ ψ.range) φ
+    h • twoSidedActToCoset φ ψ x = twoSidedActToCoset φ ψ y ↔ ∃ k : K, (h, k) • x = y := by
+  let := MulAction.compHom (G ⧸ ψ.range) φ
+  rw [twoSidedActToCoset_apply, twoSidedActToCoset_apply, MulAction.compHom_smul_def,
+    MulAction.Quotient.smul_mk, smul_eq_mul, eq_comm, QuotientGroup.eq]
+  exact exists_congr fun k ↦ by
+    rw [TwoSidedAct.ext_iff, TwoSidedAct.val_smul, mul_inv_eq_iff_eq_mul,
+      eq_inv_mul_iff_mul_eq, eq_comm]
+
+end
+
+end MonoidHom
+
+namespace TauCeti
 
 section Group
 

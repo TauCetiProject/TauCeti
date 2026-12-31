@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import TauCeti.Combinatorics.AssociationScheme.Krein
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
@@ -28,6 +29,17 @@ numbers that characterizes metric schemes. It depends on the order of the idempo
 * `TauCeti.isCometric_of_range_mul_range_eq`: if `V_j` denotes the column space of
   `E_0 + ⋯ + E_j` and the pointwise products of `V_1` and `V_j` span `V_(j+1)` for every `j < d`,
   then the scheme is cometric.
+* `TauCeti.IsCometric.kreinParam_eq_zero_of_add_lt`: in a cometric scheme, `q^k_ij = 0` whenever
+  `k > i + j`.
+* `TauCeti.IsCometric.range_mul_range_le`: in a cometric scheme, write `V_t` for the column space
+  of the sum of the `E_l` with `l ≤ t`. Then the pointwise products of `V_s` and `V_t` lie in
+  `V_(s+t)`.
+
+The vanishing of the Krein parameters comes from the Krein matrices `B_a`, with entry `q^k_aj` in
+row `k` and column `j`. They commute; the cometric conditions say that `B_1` is an unreduced upper
+Hessenberg matrix; and the first column of `B_i` is the `i`th unit vector. An intertwiner of
+Hessenberg matrices whose first column vanishes below row `i` vanishes below the `i`th
+subdiagonal, so `q^k_ij = 0` for `k > i + j`.
 
 ## References
 
@@ -104,5 +116,62 @@ theorem isCometric_of_range_mul_range_eq {X : Type*} [Fintype X] [DecidableEq X]
   refine ext_of_mulVec_single fun x ↦ ?_
   rw [zero_mulVec, ← (hE.complete.idem k).eq, ← mulVec_mulVec]
   exact hle (hmem le_rfl _)
+
+open Matrix in
+/-- **The Krein parameters of a cometric scheme.** If the scheme is cometric for the order of the
+family `E`, then `q^k_ij = 0` whenever `k > i + j`: entrywise multiplication by `E_i` raises the
+index of a primitive idempotent by at most `i`. -/
+theorem IsCometric.kreinParam_eq_zero_of_add_lt {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
+    {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ} (hc : IsCometric rel E)
+    (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E) {i j k : Fin (d + 1)}
+    (hk : (i : ℕ) + j < k) : kreinParam rel E i j k = 0 := by
+  -- `B_1` is upper Hessenberg, `B_1 B_i = B_i B_1`, and the first column of `B_i` is `e_i`.
+  have hH : (kreinMatrix rel E 1).IsUpperHessenberg := by
+    rw [isUpperHessenberg_fin_iff]
+    intro a b hab
+    rw [kreinMatrix_apply]
+    exact hc.1 b a hab
+  have hW := hH.apply_eq_zero_of_mul_eq_mul (r := i) hH (commute_kreinMatrix h hE 1 i).eq
+    (fun a ha ↦ by
+      rw [kreinMatrix_apply, kreinParam_zero_right h hE, ite_eq_right_iff]
+      rintro rfl
+      omega)
+    (fun a b hab _ ↦ by
+      rw [kreinMatrix_apply]
+      exact hc.2 b a hab)
+    (i := k) (j := j) (by omega)
+  rwa [kreinMatrix_apply] at hW
+
+open Finset Matrix in
+/-- **Products of eigenspaces in a cometric scheme.** Let the scheme be cometric for the order of
+the family `E`, and write `V_t` for the column space of the sum of the `E_l` with `l ≤ t`, which is
+the whole space once `t ≥ d`. Then the pointwise product of a function in `V_s` and one in `V_t`
+lies in `V_(s+t)`. -/
+theorem IsCometric.range_mul_range_le {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
+    {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ} (hc : IsCometric rel E)
+    (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E) (s t : ℕ) :
+    LinearMap.range (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ s), E l).mulVecLin *
+        LinearMap.range (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ t), E l).mulVecLin ≤
+      LinearMap.range
+        (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ s + t), E l).mulVecLin := by
+  rw [Submodule.mul_le]
+  rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+  rw [mulVecLin_apply, mulVecLin_apply]
+  obtain ⟨w, hw⟩ : ∃ w, w = (∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ s), E l) *ᵥ u *
+      ((∑ l ∈ univ.filter (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ t), E l) *ᵥ v) := ⟨_, rfl⟩
+  rw [← hw]
+  -- `E_k` kills each product `E_a u * E_b v` with `a ≤ s`, `b ≤ t` and `k > s + t`
+  have hk0 (k : Fin (d + 1)) (hk : ¬(k : ℕ) ≤ s + t) : E k *ᵥ w = 0 := by
+    rw [hw, sum_mulVec, sum_mulVec, sum_mul_sum, mulVec_sum]
+    refine sum_eq_zero fun a ha ↦ ?_
+    rw [mulVec_sum]
+    refine sum_eq_zero fun b hb ↦ ?_
+    rw [mem_filter] at ha hb
+    exact (kreinParam_eq_zero_iff h hE a b k).1
+      (hc.kreinParam_eq_zero_of_add_lt h hE (by omega)) u v
+  refine LinearMap.mem_range.2 ⟨w, ?_⟩
+  conv_rhs => rw [← one_mulVec w, ← hE.complete.complete, sum_mulVec,
+    ← sum_filter_add_sum_filter_not univ (fun l : Fin (d + 1) ↦ (l : ℕ) ≤ s + t)]
+  rw [sum_eq_zero fun k hk ↦ hk0 k (mem_filter.1 hk).2, add_zero, mulVecLin_apply, sum_mulVec]
 
 end TauCeti
