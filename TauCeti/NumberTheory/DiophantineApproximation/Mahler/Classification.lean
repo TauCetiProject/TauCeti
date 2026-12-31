@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
+import Mathlib.Analysis.Asymptotics.LinearGrowth
 import Mathlib.Tactic.FinCases
 import TauCeti.NumberTheory.DiophantineApproximation.Wirsing
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Mahler and Koksma classes
@@ -46,7 +48,7 @@ theorem _root_.Liouville.isUNumber {ξ : ℝ} (h : Liouville ξ) : IsUNumber ξ 
 
 /-- Mahler's invariant is the upper limit of the Mahler exponents divided by degree. -/
 def mahlerInvariant (ξ : ℝ) : ℝ≥0∞ :=
-  limsup (fun n : ℕ ↦ mahlerExponent n ξ / n) atTop
+  LinearGrowth.linearGrowthSup (mahlerExponent · ξ)
 
 theorem mahlerInvariant_def (ξ : ℝ) :
     mahlerInvariant ξ = limsup (fun n : ℕ ↦ mahlerExponent n ξ / n) atTop :=
@@ -55,7 +57,7 @@ theorem mahlerInvariant_def (ξ : ℝ) :
 /-- Koksma's invariant of `ξ` is the limsup of `algebraicApproximationExponent n ξ / n`
 as `n → ∞`. It measures approximation of `ξ` by algebraic numbers of degree at most `n`. -/
 def koksmaInvariant (ξ : ℝ) : ℝ≥0∞ :=
-  limsup (fun n : ℕ ↦ algebraicApproximationExponent n ξ / n) atTop
+  LinearGrowth.linearGrowthSup (algebraicApproximationExponent · ξ)
 
 theorem koksmaInvariant_def (ξ : ℝ) :
     koksmaInvariant ξ = limsup (fun n : ℕ ↦ algebraicApproximationExponent n ξ / n) atTop :=
@@ -72,15 +74,13 @@ theorem koksmaInvariant_le_mahlerInvariant (ξ : ℝ) :
 theorem _root_.IsAlgebraic.mahlerInvariant_eq_zero {ξ : ℝ} (h : IsAlgebraic ℚ ξ) :
     mahlerInvariant ξ = 0 := by
   let d := (minpoly ℚ ξ).natDegree - 1
-  have hd := ENNReal.Tendsto.const_mul (a := (d : ℝ≥0∞)) ENNReal.tendsto_inv_nat_nhds_zero
-    (.inr (ENNReal.natCast_ne_top d))
   rw [mahlerInvariant_def]
   refine le_antisymm ?_ bot_le
   calc
     _ ≤ limsup (fun n : ℕ ↦ (d : ℝ≥0∞) / n) atTop :=
       limsup_le_limsup (Eventually.of_forall fun n ↦
         ENNReal.div_le_div_right (h.mahlerExponent_le n) _)
-    _ = 0 := by simpa only [div_eq_mul_inv, mul_zero] using hd.limsup_eq
+    _ = 0 := (ENNReal.tendsto_const_div_atTop_nhds_zero_nat (ENNReal.natCast_ne_top d)).limsup_eq
 
 /-- The Mahler invariant of a transcendental real number is at least one. -/
 theorem _root_.Transcendental.one_le_mahlerInvariant {ξ : ℝ} (h : Transcendental ℚ ξ) :
