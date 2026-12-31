@@ -21,7 +21,9 @@ unit under a surjective homomorphism is an increasing approximate unit of the ta
 norm of a positive functional, from a C⋆-algebra to its quotients.
 
 Since an increasing approximate unit eventually lies in the closed unit ball, two-sided
-compressions `e * a * e` converge to `a` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`),
+compressions `e * a * e` converge to `a` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`,
+and `Filter.IsIncreasingApproximateUnit.tendsto_star_mul_mul` for `star e * a * e`; also
+`Filter.IsIncreasingApproximateUnit.tendsto_star_mul` for `star e * a`),
 the convergence `e * a → a` is uniform for `a` in a compact set
 (`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_right`), and so is the convergence
 `a * e → a` (`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_left`). This controls
@@ -89,6 +91,19 @@ theorem tendsto_mul_self {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a 
     Tendsto (fun e => e * a * e) l (𝓝 a) :=
   TauCeti.tendsto_mul_mul_of_isBoundedUnder ⟨1, eventually_map.mpr hl.eventually_norm⟩
     (hl.tendsto_mul_right a) (hl.tendsto_mul_left a)
+
+/-- Along an increasing approximate unit, `star e * a` tends to `a`, the adjoint of
+`star a * e → star a`. -/
+theorem tendsto_star_mul {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
+    Tendsto (fun e => star e * a) l (𝓝 a) := by
+  simpa only [star_mul, star_star] using (hl.tendsto_mul_left (star a)).star
+
+/-- Along an increasing approximate unit, the compression `star e * a * e` tends to `a`. -/
+theorem tendsto_star_mul_mul {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
+    Tendsto (fun e => star e * a * e) l (𝓝 a) :=
+  TauCeti.tendsto_mul_mul_of_isBoundedUnder
+    ⟨1, eventually_map.mpr (hl.eventually_norm.mono fun _ he => (norm_star _).trans_le he)⟩
+    (hl.tendsto_star_mul a) (hl.tendsto_mul_left a)
 
 /-- Along an increasing approximate unit, `e * a → a` uniformly for `a` in a compact set. -/
 theorem tendstoUniformlyOn_mul_right {l : Filter A} (hl : l.IsIncreasingApproximateUnit)

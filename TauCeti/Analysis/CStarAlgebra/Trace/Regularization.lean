@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.Density
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 
 /-!
 # The lower semicontinuous regularization of a trace
@@ -21,7 +20,7 @@ semicontinuous on `B₊` (`TauCeti.IsTrace.lowerSemicontinuousOn_traceRegulariza
 `τ(e⋆xe) = τ(x^{1/2}ee⋆x^{1/2})` and `x^{1/2}ee⋆x^{1/2} ≤ x`.
 
 Now let `τ` be densely defined. Then the dense left ideal `𝔫_τ` contains an increasing approximate
-unit `f` of `B` (`Submodule.exists_isIncreasingApproximateUnit_of_dense`), and along any such
+unit `f` of `B` (`TauCeti.IsTrace.exists_isIncreasingApproximateUnit`), and along any such
 approximate unit `τ(f⋆xf) → τ'(x)` for `x ∈ B₊` (`TauCeti.IsTrace.tendsto_traceRegularization`):
 for `e ∈ 𝔫_τ` with `‖e‖ ≤ 1`, continuity of `y ↦ τ(e⋆ye)` gives
 `τ(e⋆xe) = lim τ(e⋆x^{1/2}ff⋆x^{1/2}e)`, and by the trace identity each term is
@@ -90,123 +89,52 @@ theorem traceRegularization_def (x : B) :
   (rfl)
 
 omit [PartialOrder B] [StarOrderedRing B] in
+/-- `τ'(x) ≤ c` iff every compression `τ(e⋆xe)` by a contraction `e ∈ 𝔫_τ` is at most `c`. -/
+theorem traceRegularization_le_iff {x : B} {c : ℝ≥0∞} :
+    traceRegularization τ x ≤ c ↔ ∀ e ∈ sqIntegrable τ, ‖e‖ ≤ 1 → τ (star e * x * e) ≤ c := by
+  simp only [traceRegularization_def, iSup_le_iff, and_imp]
+
+omit [PartialOrder B] [StarOrderedRing B] in
+/-- `c < τ'(x)` iff some compression `τ(e⋆xe)` by a contraction `e ∈ 𝔫_τ` exceeds `c`. -/
+theorem lt_traceRegularization_iff {x : B} {c : ℝ≥0∞} :
+    c < traceRegularization τ x ↔ ∃ e ∈ sqIntegrable τ, ‖e‖ ≤ 1 ∧ c < τ (star e * x * e) := by
+  simp only [traceRegularization_def, lt_iSup_iff, exists_prop, and_assoc]
+
+omit [PartialOrder B] [StarOrderedRing B] in
 /-- Each compression `τ(e⋆xe)` by a contraction `e ∈ 𝔫_τ` lies below `τ'(x)`. -/
 theorem map_star_mul_mul_le_traceRegularization {e : B} (he : e ∈ sqIntegrable τ) (he₁ : ‖e‖ ≤ 1)
     (x : B) : τ (star e * x * e) ≤ traceRegularization τ x :=
-  (le_iSup₂_of_le (f := fun e (_ : e ∈ sqIntegrable τ ∧ ‖e‖ ≤ 1) ↦ τ (star e * x * e)) e
-    ⟨he, he₁⟩ le_rfl).trans_eq (traceRegularization_def x).symm
+  traceRegularization_le_iff.1 le_rfl e he he₁
 
 namespace IsTrace
 
-/-- **Lipschitz bound for compressions.** For `v, w ∈ B₊`,
-`τ(d⋆vd) ≤ τ(d⋆wd) + ‖v - w‖ τ(d⋆d)`, since `d⋆(v - w)d ≤ ‖v - w‖ d⋆d`. -/
-theorem map_star_mul_mul_le_add (hτ : IsTrace τ) (d : B) {v w : B} (hv : 0 ≤ v) (hw : 0 ≤ w) :
-    τ (star d * v * d) ≤ τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
-  have hle : star d * v * d ≤ star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d) := by
-    have h := CStarAlgebra.star_left_conjugate_le_norm_smul d (v - w)
-      (hv.isSelfAdjoint.sub hw.isSelfAdjoint)
-    rw [mul_sub, sub_mul] at h
-    rw [coe_nnNorm, ← sub_le_iff_le_add']
-    exact h
-  calc τ (star d * v * d)
-      ≤ τ (star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d)) :=
-        hτ.mono (star_left_conjugate_nonneg hv d) hle
-    _ = τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
-        rw [hτ.map_add_of_nonneg (star_left_conjugate_nonneg hw d)
-          (smul_nonneg (NNReal.coe_nonneg _) (star_mul_self_nonneg d)),
-          hτ.map_nnreal_smul_of_nonneg _ (star_mul_self_nonneg d)]
-
-/-- **Continuity of compressions.** For `d ∈ 𝔫_τ`, the map `v ↦ τ(d⋆vd)` is continuous on
-`B₊`. -/
-theorem tendsto_map_star_mul_mul (hτ : IsTrace τ) {d : B} (hd : d ∈ sqIntegrable τ) {ι : Type*}
-    {l : Filter ι} {v : ι → B} {w : B} (hv : ∀ᶠ i in l, 0 ≤ v i) (hvw : Tendsto v l (𝓝 w)) :
-    Tendsto (fun i ↦ τ (star d * v i * d)) l (𝓝 (τ (star d * w * d))) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hw : 0 ≤ w := ge_of_tendsto hvw hv
-  have hC : τ (star d * d) ≠ ∞ := (mem_sqIntegrable.1 hd).ne
-  have hfin : τ (star d * w * d) ≠ ∞ := by
-    refine ne_top_of_le_ne_top (b := (‖w‖₊ : ℝ≥0∞) * τ (star d * d))
-      (ENNReal.mul_ne_top ENNReal.coe_ne_top hC)
-      ((hτ.map_star_mul_mul_le_add d hw le_rfl).trans_eq ?_)
-    simp [hτ.map_zero]
-  -- The Lipschitz constants `‖v i - w‖ τ(d⋆d)` tend to zero.
-  have hε : Tendsto (fun i ↦ (‖v i - w‖₊ : ℝ≥0∞) * τ (star d * d)) l (𝓝 0) := by
-    have h : Tendsto (fun i ↦ (‖v i - w‖₊ : ℝ≥0∞)) l (𝓝 0) := by
-      rw [← ENNReal.coe_zero, ENNReal.tendsto_coe, ← NNReal.tendsto_coe]
-      simpa using tendsto_iff_norm_sub_tendsto_zero.1 hvw
-    simpa using ENNReal.Tendsto.mul_const h (Or.inr hC)
-  rw [ENNReal.tendsto_nhds hfin]
-  intro ε hε₀
-  filter_upwards [hv, hε.eventually (Iic_mem_nhds (pos_iff_ne_zero.2 hε₀.ne'))] with i hvi hi
-  refine ⟨tsub_le_iff_right.2 ?_, ?_⟩
-  · calc τ (star d * w * d) ≤ τ (star d * v i * d) + ‖w - v i‖₊ * τ (star d * d) :=
-          hτ.map_star_mul_mul_le_add d hw hvi
-      _ ≤ τ (star d * v i * d) + ε := by
-          rw [show ‖w - v i‖₊ = ‖v i - w‖₊ from NNReal.eq (norm_sub_rev _ _)]
-          gcongr
-  · exact (hτ.map_star_mul_mul_le_add d hvi hw).trans (by gcongr)
+/-- Compression by a contraction `d`: `τ(d⋆(b⋆b)d) ≤ τ(bb⋆)`, by
+`TauCeti.IsTrace.map_star_mul_mul_le_right` and the trace identity. -/
+private theorem map_star_mul_star_mul_self_mul_le (hτ : IsTrace τ) (b : B) {d : B}
+    (hd : ‖d‖ ≤ 1) : τ (star d * (star b * b) * d) ≤ τ (b * star b) := by
+  have hdd : ‖d * star d‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_one, coe_nnNorm, CStarRing.norm_self_mul_star]
+    nlinarith [norm_nonneg d]
+  calc τ (star d * (star b * b) * d) = τ (star (b * d) * (b * d)) := by
+        simp only [star_mul, mul_assoc]
+    _ ≤ ‖d * star d‖₊ * τ (star b * b) := hτ.map_star_mul_mul_le_right b d
+    _ ≤ τ (star b * b) := mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 hdd)
+    _ = τ (b * star b) := hτ.map_star_mul_self b
 
 /-- The exchange behind the regularization: for a contraction `d`, the trace identity turns the
 compression of `(f⋆c)⋆(f⋆c)` by `d` into the compression of `c(dd⋆)c⋆ ≤ cc⋆` by `f`. -/
 private theorem map_star_mul_star_mul_mul_le (hτ : IsTrace τ) (f c : B) {d : B} (hd : ‖d‖ ≤ 1) :
     τ (star d * (star (star f * c) * (star f * c)) * d) ≤ τ (star f * (c * star c) * f) := by
-  have hdd : ‖d * star d‖ ≤ 1 := by
-    rw [CStarRing.norm_self_mul_star]
-    nlinarith [norm_nonneg d]
-  have hle : c * (d * star d) * star c ≤ c * star c :=
-    (CStarAlgebra.star_right_conjugate_le_norm_smul c (d * star d)).trans
-      (smul_le_of_le_one_left (mul_star_self_nonneg c) hdd)
-  calc τ (star d * (star (star f * c) * (star f * c)) * d)
-      = τ (star (star f * c * d) * (star f * c * d)) := by
-        simp only [star_mul, star_star, mul_assoc]
-    _ = τ ((star f * c * d) * star (star f * c * d)) := hτ.map_star_mul_self _
-    _ = τ (star f * (c * (d * star d) * star c) * f) := by
-        simp only [star_mul, star_star, mul_assoc]
-    _ ≤ τ (star f * (c * star c) * f) :=
-        hτ.mono (star_left_conjugate_nonneg (star_right_conjugate_nonneg
-          (mul_star_self_nonneg d) c) f) (star_left_conjugate_le_conjugate hle f)
+  simpa only [star_mul, star_star, mul_assoc] using
+    hτ.map_star_mul_star_mul_self_mul_le (star f * c) hd
 
-/-- Along an increasing approximate unit, `(f⋆c)⋆(f⋆c) = c⋆ff⋆c → c⋆c`. -/
-private theorem tendsto_star_mul_star_mul {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    (c : B) : Tendsto (fun f ↦ star (star f * c) * (star f * c)) l (𝓝 (star c * c)) := by
-  have h : Tendsto (fun f ↦ star f * c) l (𝓝 c) :=
-    (hl.tendsto_mul_right c).congr' <| hl.eventually_nonneg.mono fun f hf ↦ by
-      simp only [hf.isSelfAdjoint.star_eq]
-  exact h.star.mul h
-
-/-- A densely defined trace has an increasing approximate unit of `B` lying in the dense left
-ideal `𝔫_τ`. -/
-theorem exists_isIncreasingApproximateUnit (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
-    ∃ l : Filter B, l.IsIncreasingApproximateUnit ∧ ∀ᶠ e in l, e ∈ sqIntegrable τ := by
-  obtain ⟨l, hl, hlτ⟩ := hτ.sqIntegrableSubmodule.exists_isIncreasingApproximateUnit_of_dense
-    (fun a _ hy ↦ hτ.mem_sqIntegrableSubmodule.2
-      (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hy)))
-    (by simpa only [hτ.coe_sqIntegrableSubmodule] using
-      hτ.dense_sqIntegrable_of_isDenselyDefined hd)
-  exact ⟨l, hl, hlτ.mono fun _ ↦ hτ.mem_sqIntegrableSubmodule.1⟩
-
-/-- **The regularization lies below the trace** on `B₊`. -/
+/-- **The regularization lies below the trace** on `B₊`: with `s = x^{1/2}`,
+`τ(e⋆xe) = τ(e⋆(s⋆s)e) ≤ τ(ss⋆) = τ(x)`. -/
 theorem traceRegularization_le (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x) :
     traceRegularization τ x ≤ τ x := by
-  rw [traceRegularization_def]
-  refine iSup₂_le fun e he ↦ ?_
-  set s := CFC.sqrt x
-  have hs : star s = s := (CFC.sqrt_nonneg x).isSelfAdjoint.star_eq
-  have hss : s * s = x := CFC.sqrt_mul_sqrt_self x hx
-  have hee : ‖e * star e‖ ≤ 1 := by
-    rw [CStarRing.norm_self_mul_star]
-    nlinarith [norm_nonneg e, he.2]
-  -- `τ(e⋆xe) = τ((se)(se)⋆)` with `(se)(se)⋆ = s(ee⋆)s ≤ x`.
-  have hle : s * e * star (s * e) ≤ x := by
-    have h := (CStarAlgebra.star_right_conjugate_le_norm_smul s (e * star e)).trans
-      (smul_le_of_le_one_left (mul_star_self_nonneg s) hee)
-    simpa only [star_mul, hs, hss, mul_assoc] using h
-  calc τ (star e * x * e) = τ (star (s * e) * (s * e)) := by
-        rw [← hss]
-        simp only [star_mul, hs, mul_assoc]
-    _ = τ (s * e * star (s * e)) := hτ.map_star_mul_self _
-    _ ≤ τ x := hτ.mono (mul_star_self_nonneg _) hle
+  refine traceRegularization_le_iff.2 fun e _ he₁ ↦ ?_
+  have h := hτ.map_star_mul_star_mul_self_mul_le (CFC.sqrt x) he₁
+  rwa [(CFC.sqrt_nonneg x).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self x hx] at h
 
 /-- **Lower semicontinuity of the regularization** on `B₊`, as a supremum of maps that are
 continuous on `B₊`. -/
@@ -226,14 +154,13 @@ theorem tendsto_traceRegularization (hτ : IsTrace τ) {l : Filter B}
   have hss : s * s = x := CFC.sqrt_mul_sqrt_self x hx
   refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
   · -- A compression `τ(d⋆xd)` above `b` is a limit of the minorants `τ(d⋆s(ff⋆)sd) ≤ τ(f⋆xf)`.
-    obtain ⟨d, hb⟩ := lt_iSup_iff.1 hb
-    obtain ⟨hd, hb⟩ := lt_iSup_iff.1 hb
-    have hlim := hτ.tendsto_map_star_mul_mul hd.1
+    obtain ⟨d, hd, hd₁, hb⟩ := lt_traceRegularization_iff.1 hb
+    have hlim := hτ.tendsto_map_star_mul_mul hd
       (Eventually.of_forall fun f ↦ star_mul_self_nonneg (star f * s))
-      (by simpa [hs, hss] using tendsto_star_mul_star_mul hl s)
+      (by simpa [hs, hss] using (hl.tendsto_star_mul s).star.mul (hl.tendsto_star_mul s))
     filter_upwards [hlim.eventually (lt_mem_nhds hb)] with f hf
     exact hf.trans_le (by
-      simpa [hs, hss] using hτ.map_star_mul_star_mul_mul_le f s hd.2)
+      simpa [hs, hss] using hτ.map_star_mul_star_mul_mul_le f s hd₁)
   · filter_upwards [hlτ, hl.eventually_norm] with f hf hf₁
     exact (map_star_mul_mul_le_traceRegularization hf hf₁ x).trans_lt hb
 
@@ -243,12 +170,12 @@ lower semicontinuous on `B₊` and lies below `τ` there lies below `τ'`
 theorem le_traceRegularization (hτ : IsTrace τ) (hd : IsDenselyDefined τ) {σ : B → ℝ≥0∞}
     (hσ : LowerSemicontinuousOn σ {x | 0 ≤ x}) (hστ : ∀ x : B, 0 ≤ x → σ x ≤ τ x) {x : B}
     (hx : 0 ≤ x) : σ x ≤ traceRegularization τ x := by
-  obtain ⟨l, hl, hlτ⟩ := hτ.exists_isIncreasingApproximateUnit hd
+  obtain ⟨l, hl, hlτ⟩ :=
+    hτ.exists_isIncreasingApproximateUnit (hτ.dense_sqIntegrable_of_isDenselyDefined hd)
   have := hl.neBot
   -- The positive compressions `f⋆xf` tend to `x`, and `σ(f⋆xf) ≤ τ(f⋆xf) ≤ τ'(x)`.
   have hv : Tendsto (fun f ↦ star f * x * f) l (𝓝[{x | 0 ≤ x}] x) :=
-    tendsto_nhdsWithin_iff.2 ⟨(hl.tendsto_mul_self x).congr' <|
-      hl.eventually_nonneg.mono fun f hf ↦ by simp only [hf.isSelfAdjoint.star_eq],
+    tendsto_nhdsWithin_iff.2 ⟨hl.tendsto_star_mul_mul x,
       Eventually.of_forall fun f ↦ star_left_conjugate_nonneg hx f⟩
   refine le_of_forall_lt fun b hb ↦ ?_
   obtain ⟨f, hf, hfτ, hf₁⟩ := ((hv.eventually (hσ x hx b hb)).and
@@ -260,16 +187,18 @@ theorem le_traceRegularization (hτ : IsTrace τ) (hd : IsDenselyDefined τ) {σ
 Proposition 4.12). -/
 theorem isTrace_traceRegularization (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
     IsTrace (traceRegularization τ) := by
-  obtain ⟨l, hl, hlτ⟩ := hτ.exists_isIncreasingApproximateUnit hd
+  obtain ⟨l, hl, hlτ⟩ :=
+    hτ.exists_isIncreasingApproximateUnit (hτ.dense_sqIntegrable_of_isDenselyDefined hd)
   have := hl.neBot
   -- `τ'(a⋆a) ≤ τ'(aa⋆)`: compressions of `a⋆a` are limits of compressions of `a⋆ff⋆a`, which the
   -- trace identity bounds by compressions of `aa⋆` by `f`.
   have key (a : B) : traceRegularization τ (star a * a) ≤ traceRegularization τ (a * star a) := by
-    refine iSup₂_le fun e he ↦ le_of_tendsto (hτ.tendsto_map_star_mul_mul he.1
-      (Eventually.of_forall fun f ↦ star_mul_self_nonneg (star f * a))
-      (tendsto_star_mul_star_mul hl a)) ?_
+    refine traceRegularization_le_iff.2 fun e he he₁ ↦ le_of_tendsto
+      (hτ.tendsto_map_star_mul_mul he
+        (Eventually.of_forall fun f ↦ star_mul_self_nonneg (star f * a))
+        ((hl.tendsto_star_mul a).star.mul (hl.tendsto_star_mul a))) ?_
     filter_upwards [hlτ, hl.eventually_norm] with f hf hf₁
-    exact (hτ.map_star_mul_star_mul_mul_le f a he.2).trans
+    exact (hτ.map_star_mul_star_mul_mul_le f a he₁).trans
       (map_star_mul_mul_le_traceRegularization hf hf₁ _)
   refine ⟨fun x y hx hy ↦ ?_, fun c x hx ↦ ?_, fun a ↦ ?_⟩
   · refine tendsto_nhds_unique (hτ.tendsto_traceRegularization hl hlτ (add_nonneg hx hy))

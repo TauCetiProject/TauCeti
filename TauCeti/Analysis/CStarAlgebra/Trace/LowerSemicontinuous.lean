@@ -40,6 +40,8 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
 
 * `TauCeti.IsTrace.iSup_eq_of_monotone`, `TauCeti.IsTrace.tendsto_comp_of_monotone`: continuity
   along increasing nets of positive elements of a lower semicontinuous trace.
+* `TauCeti.IsTrace.tendsto_map_star_mul_mul`: for `d ∈ 𝔫_τ`, the compression `v ↦ τ(d⋆vd)` is
+  continuous on `B₊`, for every trace `τ`.
 * `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
 * `LowerSemicontinuousOn.comp_nonUnitalStarAlgHom`: lower semicontinuity on the positive cone
@@ -155,6 +157,37 @@ theorem tendsto_comp_of_monotone (hτ : IsTrace τ) (hlsc : LowerSemicontinuousO
     Tendsto (fun i ↦ τ (f i)) atTop (𝓝 (τ x)) := by
   rw [← hτ.iSup_eq_of_monotone hlsc hf hf₀ hx]
   exact tendsto_atTop_iSup fun i j hij ↦ hτ.mono (hf₀ i) (hf hij)
+
+/-- **Continuity of compressions.** For `d ∈ 𝔫_τ`, the map `v ↦ τ(d⋆vd)` is continuous on
+`B₊`, being Lipschitz there (`TauCeti.IsTrace.map_star_mul_mul_le_add`). -/
+theorem tendsto_map_star_mul_mul (hτ : IsTrace τ) {d : B} (hd : d ∈ sqIntegrable τ) {ι : Type*}
+    {l : Filter ι} {v : ι → B} {w : B} (hv : ∀ᶠ i in l, 0 ≤ v i) (hvw : Tendsto v l (𝓝 w)) :
+    Tendsto (fun i ↦ τ (star d * v i * d)) l (𝓝 (τ (star d * w * d))) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hw : 0 ≤ w := ge_of_tendsto hvw hv
+  have hC : τ (star d * d) ≠ ∞ := (mem_sqIntegrable.1 hd).ne
+  have hfin : τ (star d * w * d) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (b := (‖w‖₊ : ℝ≥0∞) * τ (star d * d))
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top hC)
+      ((hτ.map_star_mul_mul_le_add d hw le_rfl).trans_eq ?_)
+    simp [hτ.map_zero]
+  -- The Lipschitz constants `‖v i - w‖ τ(d⋆d)` tend to zero.
+  have hε : Tendsto (fun i ↦ (‖v i - w‖₊ : ℝ≥0∞) * τ (star d * d)) l (𝓝 0) := by
+    have h : Tendsto (fun i ↦ (‖v i - w‖₊ : ℝ≥0∞)) l (𝓝 0) := by
+      rw [← ENNReal.coe_zero, ENNReal.tendsto_coe, ← NNReal.tendsto_coe]
+      simpa using tendsto_iff_norm_sub_tendsto_zero.1 hvw
+    simpa using ENNReal.Tendsto.mul_const h (Or.inr hC)
+  rw [ENNReal.tendsto_nhds hfin]
+  intro ε hε₀
+  filter_upwards [hv, hε.eventually (Iic_mem_nhds (pos_iff_ne_zero.2 hε₀.ne'))] with i hvi hi
+  refine ⟨tsub_le_iff_right.2 ?_, ?_⟩
+  · calc τ (star d * w * d) ≤ τ (star d * v i * d) + ‖w - v i‖₊ * τ (star d * d) :=
+          hτ.map_star_mul_mul_le_add d hw hvi
+      _ ≤ τ (star d * v i * d) + ε := by
+          rw [show ‖w - v i‖₊ = ‖v i - w‖₊ from NNReal.eq (norm_sub_rev _ _)]
+          gcongr
+  · exact (hτ.map_star_mul_mul_le_add d hvi hw).trans (by gcongr)
 
 end IsTrace
 
