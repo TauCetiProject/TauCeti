@@ -49,6 +49,11 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.diagonal_ite_one_zero_apply`, `Matrix.diagonal_ite_one_zero_mulVec_single`,
+  `Matrix.star_diagonal_ite_one_zero`, `Matrix.isStarProjection_diagonal_ite_one_zero`,
+  `Matrix.diagonal_ite_eq_mul_diagonal_ite_eq`, and `Matrix.sum_diagonal_ite_eq`: basic entry,
+  action, star, orthogonality, and resolution-of-identity lemmas for `0`/`1` diagonal predicate
+  and level-set projectors.
 * `Matrix.isStarProjection_fin_two_of_one_zero_zero_zero`: the matrix `diag(1, 0)` is a star
   projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
@@ -135,6 +140,68 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+omit [Fintype m] [Fintype n] in
+/-- Entry formula for the diagonal `0`/`1` projector defined by a decidable predicate `p`. -/
+theorem diagonal_ite_one_zero_apply [Zero R] [One R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] (x y : m) :
+    (diagonal fun z => if p z then (1 : R) else 0) x y = if x = y ∧ p x then 1 else 0 := by
+  by_cases hxy : x = y <;> simp [hxy]
+
+omit [Fintype n] in
+/-- Action of a diagonal `0`/`1` projector on a standard basis vector `Pi.single z 1`. -/
+theorem diagonal_ite_one_zero_mulVec_single [NonAssocSemiring R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] (z : m) :
+    (diagonal fun x => if p x then (1 : R) else 0) *ᵥ Pi.single z 1 =
+      if p z then Pi.single z 1 else 0 := by
+  ext x
+  by_cases hz : p z <;> by_cases hx : x = z <;> simp [hz, hx]
+
+omit [Fintype m] [Fintype n] in
+/-- Every diagonal `0`/`1` projector is self-adjoint. -/
+theorem star_diagonal_ite_one_zero [NonAssocSemiring R] [StarRing R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] :
+    star (diagonal fun z => if p z then (1 : R) else 0) =
+      diagonal fun z => if p z then 1 else 0 := by
+  rw [star_eq_conjTranspose, diagonal_conjTranspose]
+  congr 1; ext z
+  by_cases hz : p z <;> simp [hz]
+
+omit [Fintype n] in
+/-- Every diagonal `0`/`1` projector is a star projection. -/
+theorem isStarProjection_diagonal_ite_one_zero [NonAssocSemiring R] [StarRing R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] :
+    IsStarProjection (diagonal fun z => if p z then (1 : R) else 0) :=
+  isStarProjection_diagonal_iff.2 fun z => by
+    by_cases hz : p z <;> simp [hz, IsStarProjection.one, IsStarProjection.zero]
+
+omit [Fintype n] in
+/-- Orthogonality and idempotence of diagonal level-set projectors of a function `f : m → α`. -/
+theorem diagonal_ite_eq_mul_diagonal_ite_eq {α : Type*} [NonAssocSemiring R] [DecidableEq m]
+    [DecidableEq α] (f : m → α) (h k : α) :
+    (diagonal fun z => if f z = h then (1 : R) else 0) *
+      (diagonal fun z => if f z = k then (1 : R) else 0) =
+      if h = k then diagonal fun z => if f z = h then 1 else 0 else 0 := by
+  split_ifs with hk
+  · subst hk
+    rw [diagonal_mul_diagonal]
+    congr 1; ext x
+    by_cases h1 : f x = h <;> simp [h1]
+  · ext x y
+    simp only [diagonal_mul_diagonal, diagonal_apply]
+    split_ifs <;> simp_all
+
+omit [Fintype m] [Fintype n] in
+/-- The diagonal level-set projectors of a function `f : m → α` into a finite type resolve the
+identity. -/
+theorem sum_diagonal_ite_eq {α : Type*} [NonAssocSemiring R] [DecidableEq m] [Fintype α]
+    [DecidableEq α] (f : m → α) :
+    ∑ h : α, (diagonal fun z => if f z = h then (1 : R) else 0) = 1 := by
+  ext x y
+  by_cases hxy : x = y
+  · subst hxy
+    simp [Matrix.sum_apply]
+  · simp [Matrix.sum_apply, one_apply_ne hxy, hxy]
 
 /-- The matrix `diag(1, 0)` is a star projection. -/
 theorem isStarProjection_fin_two_of_one_zero_zero_zero [NonAssocSemiring R] [StarRing R] :

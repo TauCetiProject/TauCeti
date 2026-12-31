@@ -27,6 +27,7 @@ independence assumptions.
 
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
+* `Fintype.inv_card_smul_sum_const`: the division-semiring form when `(#ι : R) ≠ 0`.
 * `Finset.expect_le_sup'`: the mean over a nonempty finset is at most its `Finset.sup'`.
 * `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
@@ -53,6 +54,14 @@ theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [h : Invertible (Fintype.
   let : Invertible ((Finset.univ : Finset ι).card : R) :=
     h.copy _ (congrArg Nat.cast Finset.card_univ)
   exact Finset.invOf_card_smul_sum_const (R := R) Finset.univ v
+
+/-- Averaging a constant over a finite type in a module over a division semiring where `#ι ≠ 0`
+returns it. -/
+theorem Fintype.inv_card_smul_sum_const {ι R M : Type*} [Fintype ι] [DivisionSemiring R]
+    [AddCommMonoid M] [Module R M] (hι : (Fintype.card ι : R) ≠ 0) (v : M) :
+    (Fintype.card ι : R)⁻¹ • ∑ _i : ι, v = v := by
+  have : Invertible (Fintype.card ι : R) := invertibleOfNonzero hι
+  simpa only [invOf_eq_inv] using Fintype.invOf_card_smul_sum_const (R := R) v
 
 end Invertible
 
