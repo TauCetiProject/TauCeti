@@ -112,9 +112,9 @@ space contains such a family, which gives coordinates on the space.
   finite-dimensional space are among the coordinates of a linear isomorphism with `Kⁿ`.
 * `Module.Dual.exists_ne_zero_apply_nonpos`: in a module of rank greater than one over a linearly
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
-* `Module.Dual.exists_ne_apply_nonneg_of_finrank_le_add_two`: if `U` has codimension at most two
-  in `W`, three functionals vanishing on `U` cannot each vanish on its own one of three vectors of
-  `W` and be negative on the other two.
+* `Module.Dual.exists_ne_apply_nonneg_of_finrank_le_add_two`: if `W` is finite-dimensional and `U`
+  has codimension at most two in `W`, three functionals vanishing on `U` cannot each vanish on its
+  own one of three vectors of `W` and be negative on the other two.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
 * `Module.Dual.exists_finset_forall_eq_of_separating_ker`: if a family of functionals separates
@@ -861,9 +861,9 @@ theorem exists_ne_zero_apply_nonpos {K V : Type*} [DivisionRing K] [LinearOrder 
   · exact ⟨v₀, hv₀_ne, hv₀_f₁.le, h2⟩
   · exact ⟨-v₀, neg_ne_zero.mpr hv₀_ne, by simp [hv₀_f₁], by simpa using h2⟩
 
-/-- Let `U` have codimension at most two in `W`. If three functionals vanish on `U` and each
-vanishes on its own one of three vectors of `W`, then some functional is nonnegative on the vector
-of another. -/
+/-- Let `W` be finite-dimensional and let `U` have codimension at most two in `W`. If three
+functionals vanish on `U` and each vanishes on its own one of three vectors of `W`, then some
+functional is nonnegative on the vector of another. -/
 theorem exists_ne_apply_nonneg_of_finrank_le_add_two {K V : Type*} [DivisionRing K] [LinearOrder K]
     [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {U W : Submodule K V}
     [FiniteDimensional K W] (hUW : U ≤ W) (hd : finrank K W ≤ finrank K U + 2)

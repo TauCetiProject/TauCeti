@@ -15,10 +15,10 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 /-!
 # Exposed facets containing a common ridge
 
-A nonempty exposed subset of codimension two of a set `P` lies in at most two exposed subsets of
-codimension one (`IsExposed.encard_setOf_facet_containing_le_two`). The set `P` need not be convex.
-For a convex polyhedron there are exactly two; see
-`TauCeti.Analysis.Convex.Polyhedron.Face.Ridge`.
+Let `P` be a set with finite-dimensional affine hull. A nonempty exposed subset of codimension two
+of `P` lies in at most two exposed subsets of codimension one
+(`IsExposed.encard_setOf_facet_containing_le_two`). The set `P` need not be convex. If `P` is a
+convex polyhedron, there are exactly two; see `TauCeti.Analysis.Convex.Polyhedron.Face.Ridge`.
 -/
 
 public section
@@ -31,7 +31,9 @@ variable {𝕜 V : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜] [IsStrictOrdere
   [TopologicalSpace 𝕜] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] {P Q : Set V}
 
 /-- **A ridge lies in at most two facets.** A nonempty exposed subset of codimension two of a set
-is contained in at most two exposed subsets of codimension one. The set need not be convex. -/
+with finite-dimensional affine hull is contained in at most two exposed subsets of codimension one.
+The set need not be convex. Its affine hull is finite-dimensional by `hqd`, which makes its
+`finrank` positive. -/
 theorem encard_setOf_facet_containing_le_two (hQ : IsExposed 𝕜 P Q) (hne : Q.Nonempty)
     (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 2 = finrank 𝕜 (vectorSpan 𝕜 P)) :
     {G | IsExposed 𝕜 P G ∧ finrank 𝕜 (vectorSpan 𝕜 G) + 1 = finrank 𝕜 (vectorSpan 𝕜 P) ∧

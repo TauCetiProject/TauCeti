@@ -57,8 +57,8 @@ namespace IsConvexPolytope
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {P : Set E}
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
 
-/-- Every proper inclusion of faces `F ⊂ G` of a convex polytope factors through a face `H ⊇ F`
-whose rank is one less than that of `G`. -/
+/-- Every proper inclusion of faces `F ⊂ G` of a convex polytope in a finite-dimensional space
+factors through a face `H ⊇ F` whose rank is one less than that of `G`. -/
 theorem exists_le_lt_faceRank_add_one_eq (hP : IsConvexPolytope P) {F G : Face P} (h : F < G) :
     ∃ H : Face P, F ≤ H ∧ H < G ∧ faceRank (H : Set E) + 1 = faceRank (G : Set E) := by
   rcases (F : Set E).eq_empty_or_nonempty with hF | hF
@@ -77,22 +77,24 @@ theorem exists_le_lt_faceRank_add_one_eq (hP : IsConvexPolytope P) {F G : Face P
       exact ⟨H, bot_le, hH⟩
   · exact hP.isConvexPolyhedron.exists_le_lt_faceRank_add_one_eq_of_nonempty hF h
 
-/-- If a face of a convex polytope covers another, its rank is one more. -/
+/-- If a face of a convex polytope in a finite-dimensional space covers another, its rank is one
+more. -/
 theorem faceRank_eq_add_one_of_covBy (hP : IsConvexPolytope P) {F G : Face P} (h : F ⋖ G) :
     faceRank (G : Set E) = faceRank (F : Set E) + 1 := by
   obtain ⟨H, hFH, hHG, hr⟩ := hP.exists_le_lt_faceRank_add_one_eq h.lt
   obtain rfl : F = H := hFH.eq_of_not_lt fun hlt => h.2 hlt hHG
   exact hr.symm
 
-/-- The face lattice of a convex polytope is graded by the rank of the faces. -/
+/-- The face lattice of a convex polytope in a finite-dimensional space is graded by the rank of the
+faces. -/
 @[instance_reducible]
 noncomputable def gradeMinOrderFace (hP : IsConvexPolytope P) : GradeMinOrder ℕ (Face P) :=
   have : _root_.Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
   .ofCovBy (fun F => faceRank (F : Set E)) (fun F hF => by simp [isMin_iff_eq_bot.mp hF])
     fun _ _ => hP.faceRank_eq_add_one_of_covBy
 
-/-- In every grading of the face lattice of a convex polytope by natural numbers in which the empty
-face has grade zero, the grade of a face is its rank. -/
+/-- If the face lattice of a convex polytope in a finite-dimensional space is graded by natural
+numbers with the empty face in grade zero, the grade of a face is its rank. -/
 theorem grade_eq_faceRank [GradeMinOrder ℕ (Face P)] (hP : IsConvexPolytope P) (F : Face P) :
     grade ℕ F = faceRank (F : Set E) :=
   have : _root_.Finite (Face P) := hP.finite_setOf_isExposed.to_subtype
@@ -125,8 +127,9 @@ private theorem ncard_Ioo_bot_eq_two (hP : IsConvexPolytope P) {G : Face P}
     · exact (singleton_nonempty x).ne_empty (congrArg Subtype.val he)
     · simp [← he] at hr
 
-/-- **The diamond property.** If the ranks of two faces `F ⊆ G` of a convex polytope differ by two,
-there are exactly two faces strictly between `F` and `G`. -/
+/-- **The diamond property.** If the ranks of two faces `F ⊆ G` of a convex polytope in a
+finite-dimensional space differ by two, there are exactly two faces strictly between `F` and
+`G`. -/
 theorem ncard_Ioo_eq_two (hP : IsConvexPolytope P) {F G : Face P} (h : F ≤ G)
     (hr : faceRank (G : Set E) = faceRank (F : Set E) + 2) : (Ioo F G).ncard = 2 := by
   rcases (F : Set E).eq_empty_or_nonempty with hF | hF
@@ -134,8 +137,8 @@ theorem ncard_Ioo_eq_two (hP : IsConvexPolytope P) {F G : Face P} (h : F ≤ G)
     exact hP.ncard_Ioo_bot_eq_two (by simpa using hr)
   · exact hP.isConvexPolyhedron.ncard_Ioo_eq_two_of_nonempty hF h hr
 
-/-- The face lattice of a convex polytope is thin: every interval of length two has exactly four
-elements. -/
+/-- The face lattice of a convex polytope in a finite-dimensional space is thin: every interval of
+length two has exactly four elements. -/
 theorem isThin_face (hP : IsConvexPolytope P) : IsThin (Face P) :=
   isThin_iff_ncard_Ioo.mpr fun _ _ _ hxy hyz =>
     hP.ncard_Ioo_eq_two (hxy.le.trans hyz.le) <| by

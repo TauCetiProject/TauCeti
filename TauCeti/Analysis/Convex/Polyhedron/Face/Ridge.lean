@@ -14,11 +14,11 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 /-!
 # Exposed facets at a polyhedral ridge
 
-An exposed facet can separate a nonempty exposed face from any point of the
-polyhedron outside that face. Applied to a facet of a facet, this supplies
-the second incident facet. No third facet contains the ridge
-(`IsExposed.encard_setOf_facet_containing_le_two`), so a nonempty exposed face of codimension two
-lies in exactly two facets (`IsExposed.ncard_setOf_facet_containing_eq_two`). The arguments use
+The polyhedra in this file have finite-dimensional affine hull. In such a polyhedron an exposed
+facet can separate a nonempty exposed face from any point of the polyhedron outside that face.
+Applied to a facet of a facet, this supplies the second incident facet. No third facet contains the
+ridge (`IsExposed.encard_setOf_facet_containing_le_two`), so a nonempty exposed face of codimension
+two lies in exactly two facets (`IsExposed.ncard_setOf_facet_containing_eq_two`). The arguments use
 relative dimension and allow unbounded polyhedra and lineality.
 
 ## Attribution
@@ -38,8 +38,8 @@ namespace IsExposed
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {P F G Q : Set V}
 
-/-- A nonempty exposed face can be separated from a point of the polyhedron outside it
-by an exposed facet containing the face. -/
+/-- A nonempty exposed face of a polyhedron with finite-dimensional affine hull can be separated
+from a point of the polyhedron outside it by an exposed facet containing the face. -/
 theorem exists_facet_containing_of_notMem [FiniteDimensional ℝ (vectorSpan ℝ P)]
     (hF : IsExposed ℝ P F) (hP : TauCeti.IsConvexPolyhedron P) (hne : F.Nonempty)
     {y : V} (hy : y ∈ P) (hyF : y ∉ F) :
@@ -54,8 +54,8 @@ theorem exists_facet_containing_of_notMem [FiniteDimensional ℝ (vectorSpan ℝ
   rw [hspan, inf_comm]
   exact Module.Dual.finrank_ker_inf_add_one hnonzero
 
-/-- A nonempty facet of an exposed facet of a polyhedron is its intersection with a
-different exposed facet of the polyhedron. -/
+/-- In a polyhedron with finite-dimensional affine hull, a nonempty facet of an exposed facet is
+the intersection of that facet with a different exposed facet of the polyhedron. -/
 theorem exists_second_facet_at_ridge [FiniteDimensional ℝ (vectorSpan ℝ P)]
     (hF : IsExposed ℝ P F) (hQ : IsExposed ℝ F Q) (hP : TauCeti.IsConvexPolyhedron P)
     (hne : Q.Nonempty)
@@ -73,7 +73,8 @@ theorem exists_second_facet_at_ridge [FiniteDimensional ℝ (vectorSpan ℝ P)]
     (by omega) hqd⟩
 
 /-- **A ridge lies in exactly two facets.** A nonempty exposed face of codimension two of a convex
-polyhedron is contained in exactly two exposed facets of the polyhedron. -/
+polyhedron with finite-dimensional affine hull is contained in exactly two exposed facets of the
+polyhedron. The affine hull is finite-dimensional by `hqd`, which makes its `finrank` positive. -/
 theorem ncard_setOf_facet_containing_eq_two (hQ : IsExposed ℝ P Q)
     (hP : TauCeti.IsConvexPolyhedron P) (hne : Q.Nonempty)
     (hqd : finrank ℝ (vectorSpan ℝ Q) + 2 = finrank ℝ (vectorSpan ℝ P)) :
