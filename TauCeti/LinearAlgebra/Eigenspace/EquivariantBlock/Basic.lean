@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -77,9 +76,6 @@ The typical example is the space of cusp forms of level `U`, with the full Hecke
 * `AlgHom.apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero`: let `R` be a domain and `M`
   torsion-free over `R`. If a map from `V` to `M` is nonzero on the block for `χ`, then `χ` gives
   the eigenvalues on `M`.
-* `AlgHom.fgContinuous_apply_of_mem_maxGenCharSubmodule`: over a field, if a family of operators is
-  FG-continuous on a nonzero vector of the block for a character, then so are the values of the
-  character.
 
 The span of the blocks, the decomposition into blocks, the sum of the multiplicities and the
 existence of a block also have versions over an algebraically closed field, with the suffix
@@ -520,19 +516,6 @@ theorem exists_occursAt_of_isAlgClosed [IsAlgClosed K] [FiniteDimensional K (M �
     [Nontrivial (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
     ∃ χ : A →ₐ[K] K, ρ.OccursAt χ M :=
   exists_occursAt hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
-
-/-- **A character is continuous if its operators are continuous on a vector of its block.** Let `v`
-be a nonzero vector of the block for the character `χ`. If a family `ρ (s x)` of operators is
-FG-continuous on `v`, then `χ (s x)` is FG-continuous in `x`. -/
-theorem fgContinuous_apply_of_mem_maxGenCharSubmodule {R X : Type*} [CommSemiring R]
-    [TopologicalSpace R] [TopologicalSpace X] [Algebra R K] [Module R V] [IsScalarTower R K V]
-    {χ : A →ₐ[K] K} {v : V} (hv : v ∈ ρ.maxGenCharSubmodule χ) (hv₀ : v ≠ 0) {s : X → A}
-    (hs : TauCeti.FGContinuous R fun x ↦ ρ (s x) v) :
-    TauCeti.FGContinuous R fun x ↦ χ (s x) := by
-  obtain ⟨l, hl⟩ := exists_dual_apply_eq_of_mem_maxGenCharSpace _
-    (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
-  simp only [← hl]
-  exact hs.map (l.restrictScalars R)
 
 end Field
 

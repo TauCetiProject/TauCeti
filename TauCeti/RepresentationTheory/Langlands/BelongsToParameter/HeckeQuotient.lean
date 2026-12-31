@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.FGContinuous
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Quotient
 public import TauCeti.RepresentationTheory.Langlands.BelongsToParameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
