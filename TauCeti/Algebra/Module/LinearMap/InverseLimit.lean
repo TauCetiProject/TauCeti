@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.RingTheory.AdicCompletion.Basic
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.Torsion.ScalarAction
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # The inverse limit of a module along an endomorphism
@@ -34,12 +37,20 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
 
 * `Module.End.pow_apply_inverseLimit_coe_add`: `φ ^ k` carries `xₙ₊ₖ` to `xₙ`.
 * `Module.End.inverseLimit_ext`: coordinates of large index determine an element.
+* `Module.End.exists_pow_apply_inverseLimit_coe_eq_zero_iff`: one coordinate is killed by a power
+  of `φ` exactly when the zeroth coordinate is.
+* `Module.End.exists_inverseLimit_coe_zero_eq`: if every element of a submodule is the image
+  under `φ` of an element of it, then every element of the submodule is the zeroth coordinate of an
+  element of the inverse limit.
 * `Module.End.inverseLimit_coe_zero_surjective`: if `φ` is surjective, every element of `M` is the
   zeroth coordinate of an element of the inverse limit.
 * `Module.End.inverseLimit_coe_zero_bijective`: if `φ` is bijective, the zeroth coordinate
   identifies the inverse limit with `M`.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
+* `Module.End.exists_smul_inverseLimit_eq`: over a ring precomplete for the powers of `a`, if `t` is
+  in the inverse limit along `a`, `t₀ = 0` and only multiples of `aⁿ` kill `tₙ`, then every element
+  of the inverse limit whose coordinates are multiples of those of `t` is a multiple of `t`.
 -/
 
 public section
@@ -88,13 +99,34 @@ theorem inverseLimit_ext {x y : φ.inverseLimit} (N : ℕ)
   rw [← pow_apply_inverseLimit_coe_add x n N, ← pow_apply_inverseLimit_coe_add y n N,
     h _ (Nat.le_add_left N n)]
 
+/-- The coordinate of index `n` of an element of the inverse limit is killed by a power of `φ`
+exactly when its zeroth coordinate is. -/
+theorem exists_pow_apply_inverseLimit_coe_eq_zero_iff (x : φ.inverseLimit) (n : ℕ) :
+    (∃ k, (φ ^ k) ((x : ℕ → M) n) = 0) ↔ ∃ k, (φ ^ k) ((x : ℕ → M) 0) = 0 := by
+  have h := pow_apply_inverseLimit_coe_add x 0 n
+  rw [Nat.zero_add] at h
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k + n, ?_⟩⟩
+  · rw [← h, ← mul_apply_eq_comp, ← pow_add, add_comm, pow_add, mul_apply_eq_comp, hk,
+      map_zero]
+  · rw [pow_add, mul_apply_eq_comp, h, hk]
+
+/-- If every element of a submodule `N` of `M` is the image under `φ` of an element of `N`, then
+every element of `N` is the zeroth coordinate of an element of the inverse limit. -/
+theorem exists_inverseLimit_coe_zero_eq {N : Submodule R M} (hN : N ≤ N.map φ) {y : M}
+    (hy : y ∈ N) : ∃ x : φ.inverseLimit, (x : ℕ → M) 0 = y := by
+  have h (z : N) : ∃ w : N, φ w = z := by
+    obtain ⟨w, hw, hwz⟩ := Submodule.mem_map.1 (hN z.property)
+    exact ⟨⟨w, hw⟩, hwz⟩
+  choose g hg using h
+  exact ⟨⟨fun n ↦ (g^[n] ⟨y, hy⟩ : N), mem_inverseLimit.2 fun n ↦ by
+    rw [Function.iterate_succ_apply', hg]⟩, rfl⟩
+
 /-- If `φ` is surjective, every element of `M` is the zeroth coordinate of an element of the
 inverse limit. -/
 theorem inverseLimit_coe_zero_surjective (hφ : Function.Surjective φ) :
-    Function.Surjective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := by
-  intro z
-  obtain ⟨x, h0, hx⟩ := TauCeti.exists_forall_smul_succ_eq (a := φ) (by simpa using hφ) z
-  exact ⟨⟨x, mem_inverseLimit.2 (by simpa using hx)⟩, h0⟩
+    Function.Surjective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := fun _ ↦
+  exists_inverseLimit_coe_zero_eq (N := ⊤)
+    (by rw [Submodule.map_top, LinearMap.range_eq_top.2 hφ]) Submodule.mem_top
 
 /-- If `φ` is bijective, the zeroth coordinate is a bijection from the inverse limit to `M`. -/
 theorem inverseLimit_coe_zero_bijective (hφ : Function.Bijective φ) :
@@ -161,5 +193,38 @@ theorem bijective_smul_inverseLimit (a : R) :
   simp
 
 end Scalar
+
+section Precomplete
+
+variable [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Let `R` be precomplete for the powers of a scalar `a`, and let `t` be an element of the inverse
+limit along multiplication by `a` with `t₀ = 0` such that only multiples of `aⁿ` kill `tₙ`. If each
+coordinate of `y` is a multiple of the same coordinate of `t`, then `y` is a multiple of `t`. -/
+theorem exists_smul_inverseLimit_eq {a : R} [IsPrecomplete (Ideal.span {a}) R]
+    {t y : (algebraMap R (End R M) a).inverseLimit} (ht₀ : (t : ℕ → M) 0 = 0)
+    (ht : ∀ (n : ℕ) (c : R), c • (t : ℕ → M) n = 0 → a ^ n ∣ c)
+    (hy : ∀ n, ∃ c : R, c • (t : ℕ → M) n = (y : ℕ → M) n) : ∃ c : R, c • t = y := by
+  choose c hc using hy
+  have hsucc (x : (algebraMap R (End R M) a).inverseLimit) (n : ℕ) :
+      a • (x : ℕ → M) (n + 1) = (x : ℕ → M) n := by
+    simpa only [Module.algebraMap_end_apply] using apply_inverseLimit_coe_succ x n
+  -- Both `c n` and `c (n + 1)` carry `t n` to `y n`, so they agree modulo `a ^ n`.
+  have hcauchy (n : ℕ) : c (n + 1) - c n ∈ Ideal.span {a} ^ n • (⊤ : Submodule R R) := by
+    rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+    refine ht n _ ?_
+    rw [sub_smul, hc, ← hsucc t, smul_comm, hc, hsucc, sub_self]
+  obtain ⟨b, hb⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem hcauchy
+  refine ⟨b, inverseLimit_ext 0 fun n _ ↦ ?_⟩
+  -- The limit `b` agrees with `c n` modulo `a ^ n`, which kills `t n`.
+  have hmem := hb n
+  rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow] at hmem
+  have htn := pow_apply_inverseLimit_coe_add t 0 n
+  rw [Nat.zero_add, ht₀, ← map_pow, Module.algebraMap_end_apply] at htn
+  rw [Submodule.coe_smul, Pi.smul_apply, ← hc]
+  simpa only [RingHom.id_apply] using ((RingHom.id R).smul_eq_of_sub_mem_span hmem
+    (by simpa only [Set.forall_mem_singleton, RingHom.id_apply] using htn)).symm
+
+end Precomplete
 
 end Module.End

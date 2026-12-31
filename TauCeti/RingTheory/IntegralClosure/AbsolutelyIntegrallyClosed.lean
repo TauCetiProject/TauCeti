@@ -18,6 +18,7 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.Subring.Basic
 
@@ -259,17 +260,8 @@ theorem isAbsolutelyIntegrallyClosed_iff_isAlgClosed {K : Type*} [Field K] :
 root `a : A` with `f a = x`. -/
 theorem IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero
     [IsAbsolutelyIntegrallyClosed A] [IsDomain B] (f : A →+* B) {p : A[X]} (hp : p.Monic) {x : B}
-    (hx : p.eval₂ f x = 0) : ∃ a : A, p.IsRoot a ∧ f a = x := by
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp (IsAbsolutelyIntegrallyClosed.splits hp)
-  rw [hp.leadingCoeff, map_one, one_mul] at hm
-  have h0 := congrArg (eval₂ f x) hm
-  rw [hx, eval₂_multiset_prod] at h0
-  simp only [Multiset.map_map, Function.comp_def, eval₂_sub, eval₂_X, eval₂_C] at h0
-  obtain ⟨a, ha, hax⟩ := Multiset.mem_map.mp (Multiset.prod_eq_zero_iff.mp h0.symm)
-  refine ⟨a, ?_, (sub_eq_zero.mp hax).symm⟩
-  rw [IsRoot, hm, eval_multiset_prod]
-  exact Multiset.prod_eq_zero (Multiset.mem_map.mpr
-    ⟨X - C a, Multiset.mem_map.mpr ⟨a, ha, rfl⟩, by simp⟩)
+    (hx : p.eval₂ f x = 0) : ∃ a : A, p.IsRoot a ∧ f a = x :=
+  (IsAbsolutelyIntegrallyClosed.splits hp).exists_isRoot_of_eval₂_eq_zero f (by simp [hp]) hx
 
 /-- An absolutely integrally closed ring is integrally closed in any integral domain into which it
 embeds via an injective algebra map. -/
