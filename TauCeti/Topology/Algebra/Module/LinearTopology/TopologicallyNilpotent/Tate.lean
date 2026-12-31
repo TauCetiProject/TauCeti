@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Basic
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.LaurentSeries
-import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Basic
 
 /-!
 # Topologically nilpotent endomorphisms of Tate modules
@@ -29,11 +29,6 @@ the `R`-module structure and for which `X` acts by `T`.
 
 ## Main results
 
-* `ContinuousLinearMap.IsTopologicallyNilpotent.eventually_map_pow_le`: the powers of a
-  topologically nilpotent endomorphism contract submodules which are finitely generated modulo every
-  open submodule.
-* `ContinuousLinearMap.IsTopologicallyNilpotent.subset_closure_of_le_sup_map`: a topological form of
-  Nakayama's lemma for such submodules.
 * `Filter.HasBasis.isTopologicallyNilpotent_iff_isTateLattice`,
   `TauCeti.IsTate.isTopologicallyNilpotent_iff_isTateLattice`: the criterion in terms of lattices.
 * `TauCeti.IsTate.isTopologicallyNilpotent_iff_existsUnique_module`: topologically nilpotent
@@ -51,61 +46,6 @@ public section
 
 open ContinuousLinearMap Filter Topology PowerSeries
 open scoped PowerSeries.WithPiTopology LaurentSeries
-
-/-- Let `T` be a topologically nilpotent endomorphism of a linearly topologized module and let `K`
-be a submodule which is finitely generated modulo every open submodule, for example the image of a
-lattice under a continuous linear map. Then the submodules `Tⁿ K` tend to zero: every open submodule
-`U` contains `Tⁿ K` for all sufficiently large `n`. -/
-theorem ContinuousLinearMap.IsTopologicallyNilpotent.eventually_map_pow_le {R M : Type*} [Ring R]
-    [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
-    [IsLinearTopology R M] {T : M →L[R] M} (hT : T.IsTopologicallyNilpotent) {K : Submodule R M}
-    (hK : ∀ V : Submodule R M, IsOpen (V : Set M) → (K.map V.mkQ).FG) {U : Submodule R M}
-    (hU : IsOpen (U : Set M)) :
-    ∀ᶠ n : ℕ in atTop, K.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) ≤ U := by
-  have := IsLinearTopology.isTopologicalAddGroup R (M := M)
-  -- `Tⁿ` maps some open `V` into `U`, and `K` is finitely generated modulo `V`.
-  obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp
-    (hT.eventually_forall_pow_apply_mem (hU.mem_nhds U.zero_mem))
-  obtain ⟨s, hs⟩ := hK V hV
-  have hsU : ∀ᶠ n : ℕ in atTop,
-      ∀ q ∈ s, q ∈ (U.comap (T ^ n : M →L[R] M).toLinearMap).map V.mkQ := by
-    refine (Finset.eventually_all s).mpr fun q _ ↦ ?_
-    obtain ⟨m, rfl⟩ := V.mkQ_surjective q
-    filter_upwards [(hT.tendsto_pow_apply m).eventually (hU.mem_nhds U.zero_mem)] with n hn
-    exact Submodule.mem_map_of_mem hn
-  filter_upwards [hsU] with n hn
-  have hle := hs ▸ Submodule.span_le.mpr hn
-  rw [LinearMap.map_le_map_iff, Submodule.ker_mkQ, sup_eq_left.mpr fun m hm ↦ hVU hm n] at hle
-  exact Submodule.map_le_iff_le_comap.mpr hle
-
-/-- **A topological form of Nakayama's lemma.** Let `T` be a topologically nilpotent endomorphism of
-a linearly topologized module, and let `K` be a submodule which is finitely generated modulo every
-open submodule. If `P` is a `T`-stable submodule with `K ⊆ P + T K`, then `K` is contained in the
-closure of `P`. -/
-theorem ContinuousLinearMap.IsTopologicallyNilpotent.subset_closure_of_le_sup_map {R M : Type*}
-    [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
-    [IsLinearTopology R M] {T : M →L[R] M} (hT : T.IsTopologicallyNilpotent) {K P : Submodule R M}
-    (hK : ∀ V : Submodule R M, IsOpen (V : Set M) → (K.map V.mkQ).FG)
-    (hP : ∀ x ∈ P, T x ∈ P) (hKP : K ≤ P ⊔ K.map (T : M →ₗ[R] M)) :
-    (K : Set M) ⊆ closure P := by
-  have := IsLinearTopology.isTopologicalAddGroup R (M := M)
-  -- By induction, `K ⊆ P + Tⁿ K` for all `n`.
-  have hKn (n : ℕ) : K ≤ P ⊔ K.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) := by
-    induction n with
-    | zero => exact le_sup_of_le_right fun x hx ↦ ⟨x, hx, by simp⟩
-    | succ n ih =>
-      refine hKP.trans (sup_le le_sup_left ?_)
-      rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨y, hy, _, ⟨z, hz, rfl⟩, rfl⟩ := Submodule.mem_sup.mp (ih hx)
-      exact Submodule.mem_sup.mpr ⟨T y, hP y hy, (T ^ (n + 1)) z, ⟨z, hz, rfl⟩, by
-        simp only [pow_succ', mul_def, comp_apply, map_add, coe_coe]⟩
-  refine fun x hx ↦ mem_closure_iff_nhds.mpr fun t ht ↦ ?_
-  have ht' : (fun u ↦ x - u) ⁻¹' t ∈ 𝓝 (0 : M) :=
-    (continuous_const.sub continuous_id).continuousAt (by simpa using ht)
-  obtain ⟨U, hU, hUt⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp ht'
-  obtain ⟨n, hn⟩ := (hT.eventually_map_pow_le hK hU).exists
-  obtain ⟨y, hy, u, hu, rfl⟩ := Submodule.mem_sup.mp (hKn n hx)
-  exact ⟨y, by simpa using hUt (hn hu), hy⟩
 
 /-- **Topological nilpotence in terms of lattices.** Let `M` be a topological module in which the
 lattices form a basis of neighbourhoods of zero. An endomorphism `T` of `M` is topologically

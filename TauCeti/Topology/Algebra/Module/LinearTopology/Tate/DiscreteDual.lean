@@ -50,11 +50,11 @@ topology of its own and `R` is not assumed to carry one. Its topology is that of
   a basis of neighbourhoods of zero.
 * `TauCeti.DiscreteDual.isTateLattice_dualAnnihilator_supported`: in the dual of a free module, the
   functionals vanishing on finitely many basis vectors form a lattice.
-* `TauCeti.DiscreteDual.isTateLattice_top`: the dual of a free module is a lattice in itself.
+* `TauCeti.DiscreteDual.isTateLattice_top`: the dual of a projective module is a lattice in itself.
 * `TauCeti.DiscreteDual.hasSum_apply_single_smul_coord`,
   `TauCeti.DiscreteDual.continuousLinearMap_ext_coord`: functionals on a free module are convergent
-  sums of multiples of the coordinate functionals, so a continuous linear map on the dual is
-  determined by its values on these.
+  sums of multiples of the coordinate functionals, so a continuous linear map from the dual
+  to a Hausdorff module is determined by its values on these.
 
 ## References
 
@@ -290,11 +290,20 @@ theorem isTateLattice_dualAnnihilator_supported {J : Type*} {s : Set J}
     refine ⟨dualMap ρ g, mem_dualAnnihilator_supported.mpr fun k hk ↦ ?_, rfl⟩
     simp [hρ (k := k) (by simp [hk])]
 
-/-- The dual of a free module is a lattice in itself. -/
-theorem isTateLattice_top {J : Type*} :
-    (⊤ : Submodule R (DiscreteDual R (J →₀ R))).IsTateLattice := by
-  convert isTateLattice_dualAnnihilator_supported (R := R) (J := J) Set.finite_empty
-  simp [Submodule.ext_iff]
+/-- The dual of a projective module is a lattice in itself. -/
+theorem isTateLattice_top [Module.Projective R Q] :
+    (⊤ : Submodule R (DiscreteDual R Q)).IsTateLattice := by
+  have hfree : (⊤ : Submodule R (DiscreteDual R (Q →₀ R))).IsTateLattice := by
+    convert isTateLattice_dualAnnihilator_supported (R := R) (J := Q) Set.finite_empty
+    simp [Submodule.ext_iff]
+  -- The dual of a projective module is a quotient of the dual of a free module.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R Q›
+  have hsurj : Submodule.map (dualMap s).toLinearMap ⊤ = ⊤ := by
+    refine Submodule.map_top _ |>.trans (LinearMap.range_eq_top.mpr fun f ↦
+      ⟨dualMap (Finsupp.linearCombination R id) f, ?_⟩)
+    ext q
+    simpa using congr(f ($hs q))
+  exact ⟨isOpen_univ, fun U hU _ ↦ hsurj ▸ hfree.fg_map_map_mkQ (dualMap s) hU⟩
 
 end Map
 
@@ -371,10 +380,10 @@ variable [AddCommGroup N] [Module R N] [UniformSpace N] [IsUniformAddGroup N]
 
 private theorem exists_hasSum_apply_single_smul {c : J → N} (hc : Tendsto c cofinite (𝓝 0)) :
     ∃ φ : DiscreteDual R (J →₀ R) →L[R] N, ∀ f, HasSum (fun j ↦ f (.single j 1) • c j) (φ f) := by
-  refine ContinuousLinearMap.exists_hasSum_of_tendsto_cofinite (fun j ↦
+  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite (fun j ↦
     { toLinearMap := ((linearEquiv R (J →₀ R)).toLinearMap.flip (.single j 1)).smulRight (c j)
       cont := ((isLocallyConstant_apply (R := R) (Finsupp.single j 1)).comp
-        (· • c j)).continuous })
+        (· • c j)).continuous.congr fun f ↦ by simp })
     (fun f ↦ IsLinearTopology.tendsto_smul_zero R _ _ hc) fun U hU ↦ ?_
   obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp hU
   -- If `f` vanishes on the finitely many basis vectors `j` with `c j ∉ V`, all terms lie in `V`.
@@ -421,12 +430,13 @@ theorem hasSum_apply_single_smul_coord (f : DiscreteDual R (J →₀ R)) :
   rw [← mul_one a, ← smul_eq_mul, ← Finsupp.smul_single, map_smul, map_smul]
   congr 1
   have hk := h.map ((linearEquiv R (J →₀ R)).toLinearMap.flip (.single k 1))
-    (isLocallyConstant_apply (Finsupp.single k 1)).continuous
+    ((isLocallyConstant_apply (Finsupp.single k 1)).continuous.congr fun f ↦ by simp)
   refine hk.unique ?_
   convert hasSum_single k fun j hj ↦ ?_ using 1 <;> simp [*]
 
-/-- A continuous linear map on the dual of a free module is determined by its values on the
-coordinate functionals. -/
+/-- A continuous linear map from the dual of a free module to a Hausdorff module is determined by
+its values on the coordinate functionals. -/
+@[ext]
 theorem continuousLinearMap_ext_coord {N : Type*} [AddCommMonoid N] [Module R N]
     [TopologicalSpace N] [T2Space N] {φ ψ : DiscreteDual R (J →₀ R) →L[R] N}
     (h : ∀ j, φ (coord R j) = ψ (coord R j)) : φ = ψ := by

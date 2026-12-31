@@ -88,8 +88,10 @@ theorem exists_lift_tendsto_cofinite_nhds_of_map_eq {m₀ : M} {n₀ : N} [T1Spa
     ∃ f : ι → M, (∀ α, φ (f α) = g α) ∧ Tendsto f (Filter.cofinite : Filter ι) (𝓝 m₀) := by
   classical
   have : (𝓝 n₀).IsCountablyGenerated := hmap ▸ inferInstance
-  have hφ : φ m₀ = n₀ :=
-    pure_le_nhds_iff.mp (hmap ▸ Filter.map_mono (pure_le_nhds m₀) : pure (φ m₀) ≤ 𝓝 n₀)
+  have hφ : φ m₀ = n₀ := by
+    have h := Filter.map_mono (m := φ) (pure_le_nhds m₀)
+    rw [Filter.map_pure, hmap] at h
+    exact pure_le_nhds_iff.mp h
   have : Countable {α | g α ≠ n₀} := by
     simpa [ker_nhds, Set.compl_def] using hg.countable_compl_preimage_ker.to_subtype
   obtain ⟨f, hf, hf₀⟩ := exists_lift_tendsto_cofinite_nhds φ hmap.ge
@@ -98,8 +100,9 @@ theorem exists_lift_tendsto_cofinite_nhds_of_map_eq {m₀ : M} {n₀ : N} [T1Spa
   refine ⟨fun α ↦ if h : g α ≠ n₀ then f ⟨α, h⟩ else m₀, fun α ↦ ?_, fun U hU ↦ ?_⟩
   · by_cases h : g α = n₀ <;> simp [h, hf, hφ]
   · -- The exceptional indices all lie in the countable set, where `f` tends to `m₀`.
-    refine Filter.mem_map.mpr
-      (((hf₀.eventually_mem hU).image Subtype.val).subset fun α hα ↦ ?_)
+    refine Filter.mem_map.mpr (Filter.mem_cofinite.mpr
+      (((Filter.eventually_cofinite.mp (hf₀.eventually_mem hU)).image Subtype.val).subset
+        fun α hα ↦ ?_))
     by_cases h : g α = n₀
     · simp [h, mem_of_mem_nhds hU] at hα
     · exact ⟨⟨α, h⟩, fun hU' ↦ hα (by simpa [h] using hU'), rfl⟩

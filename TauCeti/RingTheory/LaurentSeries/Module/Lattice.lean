@@ -26,7 +26,8 @@ The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the c
 For the topology in which the lattices form a basis of neighbourhoods of zero, `R⟦X⟧` with the
 `X`-adic topology is an open topological subspace of `HahnModule ℤ R R`
 (`HahnModule.isOpenEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩`
-restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
+restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`),
+and each Laurent series acts continuously (`Continuous.continuousConstSMul_laurentSeries`).
 -/
 
 public section
@@ -428,6 +429,13 @@ theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*}
   letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
   ⟨(hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)).congr fun p ↦ by
     simp [MulAction.compHom_smul_def]⟩
+
+/-- In a jointly continuous action of `R⸨X⸩` on a topological space, each Laurent series acts
+continuously. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
+theorem _root_.Continuous.continuousConstSMul_laurentSeries {M : Type*} [TopologicalSpace M]
+    [SMul R⸨X⸩ M] (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (of R).symm p.1 • p.2) :
+    ContinuousConstSMul R⸨X⸩ M :=
+  ⟨fun f ↦ (hc.comp (.prodMk_right (of R f))).congr fun _ ↦ by simp⟩
 
 end Topology
 

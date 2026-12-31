@@ -383,8 +383,8 @@ theorem IsTate.hasBasis_isTateLattice [IsTate R M] :
   exact hsV g hg
 
 /-- The identity of a Tate module is the sum of a continuous endomorphism with values in a lattice
-and a continuous endomorphism with open kernel. For an elementary Tate module `P × Q*` these are the
-projections onto `Q*` and onto `P`, if `Q` is free. -/
+and a continuous endomorphism with open kernel. For an elementary Tate module `P × Q*` one can take
+the projections onto `Q*` and onto `P`. -/
 theorem IsTate.exists_add_eq_id [IsTate R M] :
     ∃ a b : M →L[R] M, (∀ m, a m + b m = m) ∧
       (∃ L : Submodule R M, L.IsTateLattice ∧ ∀ m, a m ∈ L) ∧ IsOpen (b.ker : Set M) := by

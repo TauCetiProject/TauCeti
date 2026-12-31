@@ -16,28 +16,30 @@ import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 /-!
 # Sums of equicontinuous families of continuous linear maps
 
-Let `N` be a complete linearly topologized module and `g i : M → N` a family of continuous linear
-maps which tends to zero pointwise along the cofinite filter. Then the series `∑ i, g i m` converges
-for every `m`, since `N` is nonarchimedean. If the family is equicontinuous at zero, then its sum is
-a continuous linear map too. No norm is needed. Convergence alone does not suffice: on the finitely
-supported sequences with the topology of coordinatewise convergence, the sum of the coordinate
-functionals is discontinuous.
+Let `N` be a complete Hausdorff linearly topologized module and `g i : M → N` a family of continuous
+linear maps which tends to zero pointwise along the cofinite filter. Then the series `∑ i, g i m`
+converges for every `m`, since `N` is nonarchimedean. If the family is equicontinuous at zero, then
+its sum is a continuous linear map too. No norm is needed. Convergence alone does not suffice: on
+the finitely supported sequences with the topology of coordinatewise convergence, the sum of the
+coordinate functionals is discontinuous.
 
 ## Main results
 
-* `ContinuousLinearMap.exists_hasSum_of_tendsto_cofinite`: the sum of a family of continuous linear
-  maps which is equicontinuous at zero and tends to zero pointwise.
+* `TauCeti.exists_continuousLinearMap_hasSum_of_tendsto_cofinite`: the sum of a family of
+  continuous linear maps which is equicontinuous at zero and tends to zero pointwise.
 -/
 
 public section
 
 open Filter Topology
 
-/-- Let the continuous linear maps `g i : M → N` into a complete linearly topologized module tend to
-zero pointwise along the cofinite filter, and let them be equicontinuous at zero: every
-neighbourhood of zero contains `g i m` for all `i`, for all `m` near zero. Then the series
+namespace TauCeti
+
+/-- Let the continuous linear maps `g i : M → N` into a complete Hausdorff linearly topologized
+module tend to zero pointwise along the cofinite filter, and let them be equicontinuous at zero:
+every neighbourhood of zero contains `g i m` for all `i`, for all `m` near zero. Then the series
 `∑ i, g i m` converge, and some continuous linear map has them as its values. -/
-theorem ContinuousLinearMap.exists_hasSum_of_tendsto_cofinite {R M N ι : Type*} [Ring R]
+theorem exists_continuousLinearMap_hasSum_of_tendsto_cofinite {R M N ι : Type*} [Ring R]
     [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M] [AddCommGroup N]
     [Module R N] [UniformSpace N] [IsUniformAddGroup N] [IsLinearTopology R N] [CompleteSpace N]
     [T2Space N] (g : ι → M →L[R] N) (h₀ : ∀ m, Tendsto (g · m) cofinite (𝓝 0))
@@ -56,3 +58,5 @@ theorem ContinuousLinearMap.exists_hasSum_of_tendsto_cofinite {R M N ι : Type*}
   refine (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff.mpr fun U hU ↦ ?_
   filter_upwards [h U (hU.mem_nhds U.zero_mem)] with m hm
   exact tsum_mem (U.toAddSubgroup.isClosed_of_isOpen hU) hm
+
+end TauCeti

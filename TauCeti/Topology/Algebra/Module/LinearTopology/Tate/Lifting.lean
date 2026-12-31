@@ -51,8 +51,8 @@ theorem IsTate.exists_comp_eq [AddCommGroup M] [Module R M] [TopologicalSpace M]
   obtain ⟨g₁, hg₁⟩ := Module.projective_lifting_property π.toLinearMap
     (f ∘L r ∘L .inl R (I →₀ R) (DiscreteDual R (J →₀ R))).toLinearMap hs
   let f₂ := f ∘L r ∘L .inr R (I →₀ R) (DiscreteDual R (J →₀ R))
-  have hmap : map π (𝓝 0) = 𝓝 0 :=
-    le_antisymm (π.continuous.tendsto' 0 0 (map_zero π)) (by simpa using hπ.nhds_le (0 : N))
+  have hmap : map π (𝓝 0) = 𝓝 0 := by
+    simpa using hπ.map_nhds_eq (x := 0) π.continuous.continuousAt
   obtain ⟨d, hd, hd0⟩ := exists_lift_tendsto_cofinite_nhds_of_map_eq π hmap _ (fun _ ↦ hs _)
     ((f₂.continuous.tendsto' 0 0 (map_zero _)).comp
       (DiscreteDual.tendsto_coord_cofinite (R := R) (J := J)))
@@ -61,8 +61,9 @@ theorem IsTate.exists_comp_eq [AddCommGroup M] [Module R M] [TopologicalSpace M]
   refine ⟨(ContinuousLinearMap.coprod ⟨g₁, continuous_of_discreteTopology⟩
     (DiscreteDual.ofNullFamily d hd0)) ∘L i, ?_⟩
   ext m
-  have h₁ : π (g₁ (i m).1) = f (r ((i m).1, 0)) := LinearMap.congr_fun hg₁ _
-  have h₂ : π (DiscreteDual.ofNullFamily d hd0 (i m).2) = f (r (0, (i m).2)) := congr($hg₂ _)
+  have h₁ : π (g₁ (i m).1) = f (r ((i m).1, 0)) := by simpa using LinearMap.congr_fun hg₁ (i m).1
+  have h₂ : π (DiscreteDual.ofNullFamily d hd0 (i m).2) = f (r (0, (i m).2)) := by
+    simpa [f₂] using congr($hg₂ (i m).2)
   have hri : r (i m) = m := ContinuousLinearMap.leftInverse_of_comp h m
   simp only [comp_apply, coprod_apply, coe_mk', map_add, h₁, h₂]
   simp [← map_add, hri]

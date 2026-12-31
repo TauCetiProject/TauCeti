@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Topology.Algebra.Module.LinearTopology.EquicontinuousSum
 import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Lifting
-import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Tate
+import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Basic
 
 /-!
 # Equivariant maps out of Tate modules with a topologically nilpotent endomorphism
@@ -21,8 +21,9 @@ inverse, and `S` one of a complete Hausdorff linearly topologized module `N` wit
 inverse. The main case is that of topologically nilpotent automorphisms. We show that the equation
 `S φ - φ T = ψ` has a solution `φ : M → N` for every continuous linear map `ψ : M → N`. It follows
 that a continuous linear map `M → N'` commuting with automorphisms lifts along an equivariant open
-surjection `N → N'` to a map commuting with the automorphisms, if `N` is first countable: some lift
-exists because Tate modules are projective, and solving the equation corrects it. In other words,
+surjection `N → N'` to a map commuting with the automorphisms, if `N` is first countable and `N'` is
+Hausdorff: some lift exists because Tate modules are projective, and solving the equation corrects
+it. In other words,
 `M` is projective among modules with a topologically nilpotent automorphism too.
 
 To solve the equation, write the identity of `M` as `a + b`, where `a` takes values in a lattice and
@@ -66,8 +67,8 @@ private theorem exists_hasSum_pow_apply_pow_succ (T' : M →L[R] M) (hS : S.IsTo
       ∀ᶠ n : ℕ in atTop, ∀ m, (S ^ n) (g m) ∈ U := by
     filter_upwards [hS.eventually_map_pow_le hK hU] with n hn m
     exact hn (Submodule.mem_map_of_mem (hg m))
-  refine exists_hasSum_of_tendsto_cofinite (fun n : ℕ ↦ (S ^ n) ∘L g ∘L (T' ^ (n + 1)))
-    (fun m ↦ ?_) fun V hV ↦ ?_
+  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite
+    (fun n : ℕ ↦ (S ^ n) ∘L g ∘L (T' ^ (n + 1))) (fun m ↦ ?_) fun V hV ↦ ?_
   · rw [Nat.cofinite_eq_atTop]
     refine (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff.mpr fun U hU' ↦ ?_
     filter_upwards [hU U hU'] with n hn using hn _
@@ -89,10 +90,10 @@ private theorem exists_hasSum_pow_succ_apply_pow (S' : N →L[R] N) (hT : T.IsTo
     ∃ φ : M →L[R] N, ∀ m, HasSum (fun n : ℕ ↦ (S' ^ (n + 1)) (g ((T ^ n) m))) (φ m) := by
   have := IsTate.isTopologicalAddGroup R M
   have h0 {n : ℕ} {m : M} (h : (T ^ n) m ∈ g.ker) : ((S' ^ (n + 1)) ∘L g ∘L (T ^ n)) m = 0 := by
-    have : g ((T ^ n) m) = 0 := h
+    have : g ((T ^ n) m) = 0 := by simpa using h
     simp [this]
-  refine exists_hasSum_of_tendsto_cofinite (fun n : ℕ ↦ (S' ^ (n + 1)) ∘L g ∘L (T ^ n))
-    (fun m ↦ ?_) fun V hV ↦ ?_
+  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite
+    (fun n : ℕ ↦ (S' ^ (n + 1)) ∘L g ∘L (T ^ n)) (fun m ↦ ?_) fun V hV ↦ ?_
   · rw [Nat.cofinite_eq_atTop]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [(hT.tendsto_pow_apply m).eventually (hg.mem_nhds g.ker.zero_mem)] with n hn
@@ -117,8 +118,8 @@ theorem exists_apply_sub_apply_eq (hT : T.IsTopologicallyNilpotent) (hT' : T' * 
     (fun V hV ↦ hL.fg_map_map_mkQ ψ hV) fun m ↦ Submodule.mem_map_of_mem (ha m)
   obtain ⟨φ₂, h₂⟩ := exists_hasSum_pow_succ_apply_pow S' hT (g := ψ ∘L b)
     (Submodule.isOpen_mono (LinearMap.ker_le_ker_comp _ _) hb)
-  have hTT (m : M) : T' (T m) = m := congr($hT' m)
-  have hSS (x : N) : S (S' x) = x := congr($hS' x)
+  have hTT (m : M) : T' (T m) = m := by simpa using congr($hT' m)
+  have hSS (x : N) : S (S' x) = x := by simpa using congr($hS' x)
   have hpow {A : N →L[R] N} (hA : ∀ x ∈ K, A x ∈ K) (n : ℕ) {x : N} (hx : x ∈ K) :
       (A ^ n) x ∈ K := by
     rw [FunLike.coe_pow_eq_iterate]
@@ -138,27 +139,25 @@ theorem exists_apply_sub_apply_eq (hT : T.IsTopologicallyNilpotent) (hT' : T' * 
     have : ψ m = ψ (a m) + ψ (b m) := by rw [← map_add, hab]
     simp only [sub_apply, map_sub, e₁, e₂, this]
     abel
-  · exact hK.mem_of_tendsto (h₂ m) <| .of_forall fun s ↦
-      K.sum_mem fun n _ ↦ hpow hSK' _ (hψ _)
-  · exact hK.mem_of_tendsto (h₁ m) <| .of_forall fun s ↦
-      K.sum_mem fun n _ ↦ hpow hSK _ (hψ _)
+  · exact HasSum.mem hK (fun _ ↦ hpow hSK' _ (hψ _)) (h₂ m)
+  · exact HasSum.mem hK (fun _ ↦ hpow hSK _ (hψ _)) (h₁ m)
 
 /-- **Equivariant lifting.** Let `T` be a topologically nilpotent endomorphism with a left inverse
-of a Tate module `M`, and `S` a topologically nilpotent automorphism of a complete first countable
-Hausdorff linearly topologized module `N`. Let `π : N → N'` be a surjective open continuous linear
-map which intertwines `S` with an injective endomorphism `S₀` of `N'`. Then every continuous linear
+of a Tate module `M`, and `S` a topologically nilpotent endomorphism with a right inverse of a
+complete first countable Hausdorff linearly topologized module `N`. Let `π : N → N'` be a surjective
+open continuous linear map to a Hausdorff module, which intertwines `S` with an injective
+endomorphism `S₀` of `N'`. Then every continuous linear
 map `f : M → N'` which intertwines `T` with `S₀` lifts to a continuous linear map `M → N` which
 intertwines `T` with `S`. -/
 theorem exists_comp_eq_of_semiconj [(𝓝 (0 : N)).IsCountablyGenerated] {N' : Type*} [AddCommGroup N']
     [Module R N'] [TopologicalSpace N'] [T2Space N'] (hT : T.IsTopologicallyNilpotent)
-    (hT' : T' * T = 1) (hS : S.IsTopologicallyNilpotent) (hS' : IsUnit S) {S₀ : N' →ₗ[R] N'}
+    (hT' : T' * T = 1) (hS : S.IsTopologicallyNilpotent) (hS' : S * S' = 1) {S₀ : N' →ₗ[R] N'}
     (hS₀ : Function.Injective S₀) {π : N →L[R] N'} (hπ : IsOpenMap π)
     (hs : Function.Surjective π) (hπS : Function.Semiconj π S S₀) {f : M →L[R] N'}
     (hf : Function.Semiconj f T S₀) :
     ∃ g : M →L[R] N, π ∘L g = f ∧ Function.Semiconj g T S := by
   obtain ⟨g, rfl⟩ := IsTate.exists_comp_eq hπ hs f
-  obtain ⟨S', hS'⟩ := hS'.exists_right_inv
-  have hSS (x : N) : S (S' x) = x := congr($hS' x)
+  have hSS (x : N) : S (S' x) = x := by simpa using congr($hS' x)
   -- The error `S g - g T` takes values in the kernel of `π`.
   obtain ⟨φ, hφ, hφπ⟩ := exists_apply_sub_apply_eq hT hT' hS hS' (K := π.ker) π.isClosed_ker
     (fun x hx ↦ by simp_all [hπS.eq])

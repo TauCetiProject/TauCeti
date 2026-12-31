@@ -301,8 +301,7 @@ theorem isTopologicallyNilpotent_and_isUnit_iff_existsUnique_module :
     exact ⟨hT.laurentSeriesModule hb, ⟨hT.isScalarTower_laurentSeriesModule hb,
       hT.continuous_smul_laurentSeriesModule hb ho, hT.single_one_smul_laurentSeriesModule hb⟩,
       fun _ ⟨_, hc, h⟩ ↦ hT.eq_laurentSeriesModule hb (fun _ ↦ hc.comp (.prodMk_left _)) h⟩
-  · have : ContinuousConstSMul R⸨X⸩ M := ⟨fun f ↦
-      (hc.comp (.prodMk_right (HahnModule.of R f))).congr fun _ ↦ by simp⟩
+  · have := hc.continuousConstSMul_laurentSeries
     exact ⟨hc.isTopologicallyNilpotent_laurentSeries_smul h,
       isUnit_of_continuousConstSMul_laurentSeries h⟩
 
