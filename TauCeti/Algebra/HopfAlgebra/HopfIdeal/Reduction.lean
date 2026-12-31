@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.Algebra.Bialgebra.Connected
 
 /-!
 # Reduction of commutative Hopf algebras
@@ -32,6 +35,8 @@ commutative-algebra input.
   reduced quotient.
 * `BialgHom.map_reduction_le`: a morphism of Hopf algebras maps the reduction into the
   reduction.
+* `AlgEquiv.reduction_toIdeal_eq_ker`: in a product of a connected and a reduced affine group, the
+  reduced factor is the reduction.
 
 ## References
 
@@ -110,3 +115,20 @@ theorem _root_.BialgHom.map_reduction_le [IsReduced ((H ⧸ nilradical H) ⊗[R]
   map_le_iff.mpr fun _ hx ↦ (mem_reduction R K).mpr (((mem_reduction R H).mp hx).map f)
 
 end TauCeti.HopfIdeal
+
+/-- **Uniqueness of the reduced factor.** Let `G = Spec H` be an affine group over a reduced ring of
+Krull dimension at most zero, for instance a field, such that the tensor square of
+`H ⧸ nilradical H` is reduced, so that `HopfIdeal.reduction` is defined. If `G` is, as a scheme, the
+product of a connected affine monoid with integral coordinate algebra, for instance a finite
+connected group, and a reduced affine monoid, then the reduced factor is the reduction of `G`. The
+isomorphism need not be compatible with multiplication. -/
+theorem AlgEquiv.reduction_toIdeal_eq_ker {k H N E : Type*} [CommRing k] [IsReduced k]
+    [Ring.KrullDimLE 0 k] [CommRing H] [HopfAlgebra k H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] [CommRing N] [Bialgebra k N]
+    [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
+    [IsReduced E] (e : H ≃ₐ[k] N ⊗[k] E) :
+    (TauCeti.HopfIdeal.reduction k H).toIdeal =
+      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight
+        (R := k) (H₁ := N) (H₂ := E)).toAlgHom.comp e.toAlgHom).toRingHom :=
+  (TauCeti.HopfIdeal.reduction_toIdeal k H).trans
+    (e.toAlgHom.nilradical_eq_ker_projectRight_comp e.injective)
