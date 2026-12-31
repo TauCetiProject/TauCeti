@@ -83,6 +83,8 @@ variable {R : Type*} [Semiring R]
 `g ↦ (e(g_∞), g_f)` from `GLₙ(𝔸)` to `Rˣ × GLₙ(𝔸_f)`. -/
 def adelicGLToUnitsProd (e : Matrix ι ι (InfiniteAdeleRing K) →+* R) :
     GL ι 𝔸[K] →* Rˣ × GL ι 𝔸ᶠ[K] :=
+  -- `𝔸[K]` is by definition the product `K_∞ × 𝔸_f`, with the product ring structure and topology,
+  -- so that `GeneralLinearGroup.prodEquiv` and its lemmas apply here and below.
   ((Units.map (e : Matrix ι ι (InfiniteAdeleRing K) →* R)).prodMap (MonoidHom.id _)).comp
     (GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K]).toMonoidHom
 
@@ -97,8 +99,8 @@ theorem adelicGLToUnitsProd_apply (e : Matrix ι ι (InfiniteAdeleRing K) →+* 
 
 /-- The homomorphism `adelicGLToUnitsProd e` is continuous if `e` is. -/
 @[fun_prop]
-theorem continuous_adelicGLToUnitsProd [TopologicalSpace R] {e : Matrix ι ι (InfiniteAdeleRing K) →+* R}
-    (he : Continuous e) :
+theorem continuous_adelicGLToUnitsProd [TopologicalSpace R]
+    {e : Matrix ι ι (InfiniteAdeleRing K) →+* R} (he : Continuous e) :
     Continuous (adelicGLToUnitsProd e : GL ι 𝔸[K] → Rˣ × GL ι 𝔸ᶠ[K]) :=
   ((Continuous.units_map _ he).prodMap continuous_id).comp
     (GeneralLinearGroup.continuous_prodEquiv (R := InfiniteAdeleRing K) (S := 𝔸ᶠ[K]))
@@ -247,10 +249,11 @@ private theorem exists_norm_sum_adelicGLToUnitsProd_le [FiniteDimensional ℝ R]
     · rw [Prod.snd_mul, ht2, mul_zero]
   simp only [hval]
   -- bound the iterated derivatives along `Y` at the points between `g` and `g k e_{ab}(N t) k⁻¹`
-  refine (adelicSmoothFunctions.norm_sum_choose_mul_apply_mul_expUnit_le Y f x.1 x.2 N
+  refine (adelicSmoothFunctions.norm_alternating_sum_apply_mul_expUnit_le Y f x.1 x.2 N
     (B := C * ‖Y‖ ^ N * (C₀ * (dualAugmentedHeight g *
       (dualAugmentedHeight k * B * dualAugmentedHeight k)) ^ A₀) ^ n) fun s hs ↦ ?_).trans ?_
-  · let ts : 𝔸[K] := ((fun w ↦ s • t.1 w : ∀ w : InfinitePlace K, w.Completion), 0)
+  · -- an adele is by definition a pair, and an infinite adele a family over the completions
+    let ts : 𝔸[K] := ((fun w ↦ s • t.1 w : ∀ w : InfinitePlace K, w.Completion), 0)
     have hts : ts ∈ closedAdeleBox K N := by
       refine mem_closedAdeleBox.2 ⟨fun w ↦ ?_, zero_mem _⟩
       rw [norm_smul, Real.norm_of_nonneg hs.1]

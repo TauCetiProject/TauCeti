@@ -29,7 +29,7 @@ A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`.
   `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul`: the same at every `s`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap`: the
   bracket with a real matrix `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`.
-* `TauCeti.adelicSmoothFunctions.norm_sum_choose_mul_apply_mul_expUnit_le`: iterated
+* `TauCeti.adelicSmoothFunctions.norm_alternating_sum_apply_mul_expUnit_le`: iterated
   differences along `s ↦ x exp (s X)` are bounded by iterated derivatives.
 
 ## Implementation notes
@@ -85,7 +85,7 @@ theorem hasDerivAt_apply_mul_expUnit_smul_zero (X : R)
 algebra `R`, the alternating `N`-th difference of `s ↦ f (x exp (s X), t)` at the integers
 `0, …, N` is bounded by any bound for the `N`-th iterated derivative of `f` along `X` at the points
 `(x exp (s X), t)` with `0 ≤ s ≤ N`. -/
-theorem norm_sum_choose_mul_apply_mul_expUnit_le (X : R)
+theorem norm_alternating_sum_apply_mul_expUnit_le (X : R)
     (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ D) (x : Rˣ) (t : D) (N : ℕ) {B : ℝ}
     (hB : ∀ s ∈ Set.Icc (0 : ℝ) N, ‖(((derivedAction 𝓘(ℝ, R) Rˣ D
       (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ))) ^ N) f).val (x * expUnit (s • X), t)‖ ≤ B) :
@@ -95,7 +95,7 @@ theorem norm_sum_choose_mul_apply_mul_expUnit_le (X : R)
   have hexp (r : ℝ) : expUnit (r • X) = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ)
       (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
   simp only [hexp] at hB ⊢
-  exact norm_sum_choose_mul_apply_mul_mulInvariantExp_le (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t N hB
+  exact norm_alternating_sum_apply_mul_mulInvariantExp_le (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t N hB
 
 end Units
 

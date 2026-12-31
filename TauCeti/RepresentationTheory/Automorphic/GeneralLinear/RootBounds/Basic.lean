@@ -20,11 +20,11 @@ function `F` transforms under a conjugate of this root subgroup by a character o
 
 `F (g k e_{ab}(t) k⁻¹) = ψ(t c) F(g)` for all `t ∈ 𝔸`,
 
-where `ψ` is a nontrivial continuous character of `𝔸 / K`. This file proves that `F(g)` is then small if `c` is
-large: `‖F(g)‖ H(c)ᴺ` is at most a constant times `‖k‖ᴬ ‖g‖ᴹ`, for every `N`, with an exponent
-`M` of `‖g‖` that does not depend on `N`. Here `H(c)` is the relative height of `c` and `‖g‖` the
-dual-augmented height of an adelic matrix. This is the estimate behind the absolute convergence of
-Fourier expansions of smooth automorphic functions along unipotent subgroups.
+where `ψ` is a nontrivial continuous character of `𝔸 / K`. This file proves that `F(g)` is then
+small if `c` is large: `‖F(g)‖ H(c)ᴺ` is at most a constant times `‖k‖ᴬ ‖g‖ᴹ`, for every `N`, with
+an exponent `M` of `‖g‖` that does not depend on `N`. Here `H(c)` is the relative height of `c` and
+`‖g‖` the dual-augmented height of an adelic matrix. This is the estimate behind the absolute
+convergence of Fourier expansions of smooth automorphic functions along unipotent subgroups.
 
 The hypothesis on `F` is `TauCeti.GlobalNumberFields.HasRootBounds F M`. It collects what the
 argument uses of a smooth function of uniform moderate growth: a bound for `F`, bounds for its
@@ -187,10 +187,8 @@ theorem HasRootBounds.exists_mulHeight₁_le (hF : HasRootBounds F M) {a₀ : K}
   have hy := mulHeight₁_le_pow_finrank_of_isIntegral hint (c := C₁ * D ^ 2 * B)
     (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hC₁1 (one_le_pow₀ hD1)) hB)
     fun w ↦ by
-      have hwD : w (D : K) = D := by
-        rw [← InfinitePlace.norm_embedding_eq, map_natCast, Complex.norm_natCast]
       rw [show (m : K) * (a₀ * (d * D ^ 2) * c) = m * d * D ^ 2 * (a₀ * c) by ring, map_mul,
-        map_mul, map_pow, hwD]
+        map_mul, map_pow, InfinitePlace.map_natCast]
       gcongr
       exacts [hC₁ w, hcB w]
   have hcy : c = m * (a₀ * (d * D ^ 2) * c) * ((m * (a₀ * d))⁻¹ * ((D : K) ^ 2)⁻¹) := by

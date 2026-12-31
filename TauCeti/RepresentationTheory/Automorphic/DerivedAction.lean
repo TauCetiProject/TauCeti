@@ -45,7 +45,7 @@ the enveloping algebra acts on constants through the augmentation (`representati
 right translation by `y` intertwines the action with its twist by the adjoint action of the
 archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`).
 Iterated differences along `s ↦ x exp(s X)` are bounded by iterated derivatives
-(`norm_sum_choose_mul_apply_mul_mulInvariantExp_le`).
+(`norm_alternating_sum_apply_mul_mulInvariantExp_le`).
 
 ## References
 
@@ -296,7 +296,7 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
 /-- **Iterated differences along a one-parameter subgroup.** The alternating `N`-th difference of
 `s ↦ f (x exp(s X), t)` at the integers `0, …, N` is bounded by any bound for the `N`-th iterated
 derivative of `f` along `X` at the points `(x exp(s X), t)` with `0 ≤ s ≤ N`. -/
-theorem norm_sum_choose_mul_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I G)
+theorem norm_alternating_sum_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I G)
     (f : adelicSmoothFunctions I G D) (x : G) (t : D) (N : ℕ) {B : ℝ} :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     (∀ s ∈ Set.Icc (0 : ℝ) N, ‖((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ N) f).val

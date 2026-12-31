@@ -31,9 +31,10 @@ corresponding sums, finite sums, products, differences, and negatives of compone
 `NumberField.AdeleRing.snd_sum`, `NumberField.AdeleRing.fst_sub`,
 `NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
 that the components of a natural number are that number (`NumberField.AdeleRing.fst_natCast`,
-`NumberField.AdeleRing.snd_natCast`), that an adele is determined by its components (`NumberField.AdeleRing.ext`), and that the embeddings
-of a completion at an infinite place into the infinite adele ring and into the adele ring are
-continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
+`NumberField.AdeleRing.snd_natCast`), that an adele is determined by its components
+(`NumberField.AdeleRing.ext`), and that the embeddings of a completion at an infinite place into the
+infinite adele ring and into the adele ring are continuous
+(`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
 `NumberField.AdeleRing.continuous_ofCompletion`), as is the embedding of a completion at a finite
 place into the adele ring (`NumberField.AdeleRing.continuous_ofAdicCompletion`).
 

@@ -196,7 +196,8 @@ theorem mulHeight_le_pow_finrank_of_forall_le {y : ι → 𝓞 K} (hy : y ≠ 0)
     fun w _ ↦ pow_le_pow_left₀ (hM w) (ciSup_le fun i ↦ hc i w) _
 
 /-- An algebraic integer `x` of a number field `K` with absolute value at most `c` at every infinite
-place, where `1 ≤ c`, has multiplicative height at most `c ^ [K : ℚ]`. -/
+place, where `1 ≤ c`, has multiplicative height at most `c ^ [K : ℚ]`. The logarithmic form, with
+the house of `x` in place of `c`, is `NumberField.logHeight₁_le_finrank_mul_posLog_house`. -/
 theorem mulHeight₁_le_pow_finrank_of_isIntegral {x : K} (hx : IsIntegral ℤ x) {c : ℝ} (hc : 1 ≤ c)
     (h : ∀ w : InfinitePlace K, w x ≤ c) : mulHeight₁ x ≤ c ^ finrank ℚ K := by
   obtain ⟨y, rfl⟩ : ∃ y : 𝓞 K, (y : K) = x := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).1 hx

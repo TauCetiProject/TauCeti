@@ -84,8 +84,8 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
 * `TauCeti.GlobalNumberFields.isIntegral_mul_of_forall_adeleAddChar_mulShift_eq_one`,
   `TauCeti.GlobalNumberFields.exists_adeleAddChar_mulShift_eq_neg_one`: for `c ∈ K`, the values of
-  `ψ (a ·)`, `a ∈ K`, on `c` times small finite adeles bound the denominator of `c`, and its values on
-  `c` times small infinite adeles detect the archimedean absolute values of `c`.
+  `ψ (a ·)`, `a ∈ K`, on `c` times small finite adeles bound the denominator of `c`, and its values
+  on `c` times small infinite adeles detect the archimedean absolute values of `c`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
   totally complex field.
 * `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_mul`: over a totally complex field,
@@ -475,6 +475,8 @@ theorem exists_adeleAddChar_mulShift_eq_neg_one {ψ : AddChar 𝔸[K] Circle} {a
       ψ (t * algebraMap K 𝔸[K] c) = -1 := by
   classical
   have hw : 0 < w (a * c) := InfinitePlace.pos_iff.2 hc
+  -- An adele is by definition a pair of an infinite and a finite adele, and an infinite adele is by
+  -- definition a family over the completions, so the lemmas on `Pi.single` apply to `t`.
   let t : 𝔸[K] :=
     (Pi.single w (algebraMap K (InfiniteAdeleRing K) (((2 * w.mult : ℚ)⁻¹ : ℚ) * (a * c)⁻¹) w), 0)
   have ht : t.1 w = algebraMap K (InfiniteAdeleRing K) (((2 * w.mult : ℚ)⁻¹ : ℚ) * (a * c)⁻¹) w :=
@@ -487,8 +489,9 @@ theorem exists_adeleAddChar_mulShift_eq_neg_one {ψ : AddChar 𝔸[K] Circle} {a
       have h1 : (1 : ℝ) ≤ 2 * w'.mult := by
         have : (1 : ℝ) ≤ w'.mult := by exact_mod_cast w'.mult_pos
         linarith
-      rw [← InfinitePlace.norm_embedding_eq, map_ratCast]
-      simpa [abs_of_pos (zero_lt_one.trans_le h1)] using inv_le_one_of_one_le₀ h1
+      rw [InfinitePlace.map_ratCast, ← Rat.norm_cast_real, Real.norm_of_nonneg (by positivity)]
+      push_cast
+      exact inv_le_one_of_one_le₀ h1
     · rw [ht' h, norm_zero]
       positivity
   · -- the only component of `a t c` that is not zero is the one at `w`, which is `(2 [K_w : ℝ])⁻¹`
