@@ -138,7 +138,8 @@ private theorem dualCotangentMap_injective
     rw [iSup_subtype, iSup_univ, (isInternal_adjointWeightSpace _).submodule_iSup_eq_top]
     exact Submodule.mem_top
   intro x y hxy
-  exact congrArg Subtype.val (@hinj ⟨x, htop x⟩ ⟨y, htop y⟩ hxy)
+  exact congrArg Subtype.val (@hinj ⟨x, htop x⟩ ⟨y, htop y⟩
+    (by simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hxy))
 
 /-- The differential is surjective if `T' → T` is an isogeny and the roots of `T` go to roots of
 `T'`. -/
@@ -157,11 +158,10 @@ private theorem dualCotangentMap_surjective
   obtain ⟨y, hy, hy₀⟩ := (Submodule.ne_bot_iff _).mp hne
   have hy' := φ.hom.dualCotangentMap_mem_adjointWeightSpace _ _ hy
   -- As `p` is injective, the weight space of `p α` is that of `α`.
-  have hpre : p ⁻¹' {p α} = {α} := by
-    ext β
-    simp [hp.eq_iff]
-  rw [h, adjointWeightSpace_mapDomainBialgHom_comp, hpre] at hy'
-  simp only [Set.mem_singleton_iff, iSup_iSup_eq_left] at hy'
+  let := adjointComodule (R := k) (H := H)
+  rw [h, adjointWeightSpace_eq_weightSpace, BialgHom.comp_toCoalgHom,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hp,
+    ← adjointWeightSpace_eq_weightSpace] at hy'
   obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH (α := α.toAdd)
     (fun h0 ↦ hα₁ (Multiplicative.toAdd.injective h0)) hy'
     (fun h0 ↦ hy₀ (dualCotangentMap_injective h hp hH' (h0.trans (map_zero _).symm))) hx

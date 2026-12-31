@@ -172,13 +172,9 @@ theorem mapDomain_quotientCoordinateMap {A : Type*} [CommSemiring A] [Algebra k 
   have h : BialgHom.mapDomain (A := A) (MonoidAlgebra.mapDomainBialgHom k (M.quotientCharacter S))
       (DiagonalizableGroup.pointsMulEquiv.symm χ) = M.torusPointsMulEquiv
         (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) := by
-    refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
-    have hx := M.pointsMulEquiv_torusPointsMulEquiv
-      (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) x.toAdd
-    rw [ofAdd_toAdd] at hx
-    rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
-      DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
-    simp [-ofAdd_toAdd]
+    rw [torusPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.monoidHomCongrLeft_apply,
+      ← DiagonalizableGroup.pointsMap, DiagonalizableGroup.pointsMap_pointsMulEquiv_symm_apply]
+    exact congrArg _ (MonoidHom.ext fun x ↦ by rw [← ofAdd_toAdd x]; simp [-ofAdd_toAdd])
   rw [h]
   ext f
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
@@ -228,19 +224,20 @@ theorem torusPoints_mem_range_mapDomain_quotientCoordinateMap_iff {A : Type*} [C
     M.torusPoints t ∈ MonoidHom.range
       (G := WithConv (MonoidAlgebra k (Multiplicative (X ⧸ S)) →ₐ[k] A))
       (BialgHom.mapDomain (A := A) (M.quotientCoordinateMap S)) ↔ ∀ x ∈ S, t (.ofAdd x) = 1 := by
-  constructor
-  · intro ht x hx
-    rw [← M.torusPoints_injective (M.torusPoints_quotientPointsMulEquiv_symm S ⟨_, ht⟩)]
-    simp [(Submodule.Quotient.mk_eq_zero S).mpr hx]
-  · intro ht
-    let χ := (S.liftQ t.toAdditiveRight.toIntLinearMap fun x hx ↦ by
-      rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight,
-        Function.comp_apply, Function.comp_apply, ht x hx, ofMul_one]).toAddMonoidHom.toMultiplicativeLeft
-    have hχ : χ.comp S.mkQ.toAddMonoidHom.toMultiplicative = t := by
-      ext x
-      simp [χ]
-    rw [← hχ, ← coe_quotientPointsMulEquiv_apply]
-    exact SetLike.coe_mem _
+  rw [quotientCoordinateMap, BialgHom.mapDomain_comp, ← DiagonalizableGroup.pointsMap,
+    torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  refine (SetLike.ext_iff.mp (MonoidHom.range_comp T.coordinateMap.hom.mapDomain
+      (DiagonalizableGroup.pointsMap (A := A) (M.quotientCharacter S))) _).trans <|
+    (Subgroup.mem_map_iff_mem (BialgHom.mapDomain_injective_of_surjective _ T.surjective)).trans <|
+    (DiagonalizableGroup.mem_range_pointsMap_iff (M.quotientCharacter_surjective S)).trans ?_
+  rw [ker_quotientCharacter, Subgroup.map_le_iff_le_comap]
+  have key (x : X) : DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv (k := k) t).ofConv
+      (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
+    rw [← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
+      LinearEquiv.symm_apply_apply]
+  -- Membership in the image of `S` and in the kernel are these statements, up to `ofAdd`.
+  exact ⟨fun h x hx ↦ (key x).symm.trans (h (x := .ofAdd x) hx),
+    fun h x hx ↦ (key x.toAdd).trans (h x.toAdd hx)⟩
 
 end Quotient
 
