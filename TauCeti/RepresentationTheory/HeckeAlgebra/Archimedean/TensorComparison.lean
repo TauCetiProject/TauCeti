@@ -180,8 +180,9 @@ private def toDistribution :
 private theorem toDistribution_tmul
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (a : CompactHeckeAlgebra ℂ K) :
     toDistribution I J K (.tmul _ u a) =
-      ofEnvelopingAlgebra u * haarDensity I K (toContinuousMap ℂ K a) :=
-  (BalancedExtension.lift_tmul ..).trans (enveloping_smul_def _ _)
+      ofEnvelopingAlgebra u * haarDensity I K (toContinuousMap ℂ K a) := by
+  rw [toDistribution, LinearMap.restrictScalars_apply, BalancedExtension.lift_tmul,
+    enveloping_smul_def, LinearMap.coe_mk, AddHom.coe_mk]
 
 variable (I J K) in
 /-- **The comparison map** `U(𝔤_ℂ) ⊗_{U(𝔨_ℂ)} R(K) → H(𝔤, K)`, which sends `u ⊗ a` to the
@@ -213,6 +214,15 @@ theorem coe_ofHeckeTensor_smul (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
   induction t using BalancedExtension.induction_on with
   | tmul v a => simp [mul_assoc]
   | add s t hs ht => simp only [smul_add, map_add, NonUnitalSubalgebra.coe_add, hs, ht, mul_add]
+
+/-- The comparison map is equivariant for the action of the Lie algebra of `G` by left
+multiplication. -/
+@[simp]
+theorem coe_ofHeckeTensor_lie (x : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (t : HeckeTensor ℂ (complexLieSubtype I J K)) :
+    (ofHeckeTensor I J K ⁅x, t⁆ : CompactlySupportedDistribution I G) =
+      ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.ι ℂ x) * ofHeckeTensor I J K t := by
+  rw [← BalancedExtension.LieAction.ι_smul (R := ℂ), coe_ofHeckeTensor_smul]
 
 /-- The comparison map is equivariant for right multiplication by the Hecke algebra of `K`. -/
 @[simp]
@@ -296,23 +306,12 @@ theorem ofHeckeTensor_injective : Function.Injective (ofHeckeTensor I J K) := by
 variable {M : Type*} [AddCommGroup M] [Module (Unitization ℂ (archimedeanHeckeAlgebra I K)) M]
   [Module ℂ M] [IsScalarTower ℂ (Unitization ℂ (archimedeanHeckeAlgebra I K)) M]
 
-omit [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K] in
-variable (J) in
-/-- The `(𝔤, K)`-module of a nondegenerate module is compatible with the homomorphism `𝔨 → 𝔤_ℂ`, for
-every Lie group structure on `K`. -/
-theorem isCompatible_gkModule_complexLieSubtype
-    (hM : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) M) :
-    (gkModule hM).IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) := by
-  rw [coe_complexLieSubtype]
-  exact isCompatible_gkModule hM
-    (Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtypeVal)
-
 /-- **The two actions agree**: `U(𝔤_ℂ) ⊗_{U(𝔨_ℂ)} R(K)` acts on the `(𝔤, K)`-module of a
 nondegenerate `H(𝔤, K)`-module through the comparison map. -/
 @[simp]
 theorem heckeTensorAction_gkModule (hM : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) M)
     (t : HeckeTensor ℂ (complexLieSubtype I J K)) (v : GKCarrier hM) :
-    (isCompatible_gkModule_complexLieSubtype J hM).heckeTensorAction t v =
+    (isCompatible_gkModule_complexLieSubtype hM J).heckeTensorAction t v =
       ((ofHeckeTensor I J K t : archimedeanHeckeAlgebra I K) :
         Unitization ℂ (archimedeanHeckeAlgebra I K)) • v := by
   induction t using BalancedExtension.induction_on with

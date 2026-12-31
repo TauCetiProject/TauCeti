@@ -60,8 +60,10 @@ theorem exists_contMDiffMap_apply_ne [FiniteDimensional ℝ E] [IsManifold I ∞
   obtain ⟨f, -, hf⟩ := (SmoothBumpFunction.nhds_basis_support (I := I)
     (isOpen_compl_singleton.mem_nhds h)).mem_iff.1 (isOpen_compl_singleton.mem_nhds h)
   let g : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨f, f.contMDiff⟩
-  have hx : g x = 1 := f.eq_one
-  have hy : g y = 0 := Function.notMem_support.1 fun hy ↦ hf hy rfl
+  have hx : g x = 1 := by rw [ContMDiffMap.coeFn_mk, f.eq_one]
+  have hy : g y = 0 := by
+    rw [ContMDiffMap.coeFn_mk]
+    exact Function.notMem_support.1 fun hy ↦ hf hy (mem_singleton y)
   exact ⟨ContMDiffMap.ofReal g, by simp [hx, hy]⟩
 
 variable (I J M N) in

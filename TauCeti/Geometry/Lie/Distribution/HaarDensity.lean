@@ -103,6 +103,7 @@ theorem haarDensity_injective : Function.Injective (haarDensity I K) := by
       mul_mem' := by
         rintro _ _ ⟨f, rfl⟩ ⟨g, rfl⟩
         exact ⟨f * g, by ext; simp [restrict_apply]⟩ }
+  rw [FunLike.coe_zero]
   refine a.continuous.eq_zero_of_separatesPoints_of_forall_integral_mul_eq_zero
     (μ := haarProb K) S ?_ (fun x y hxy ↦ ?_) ?_
   · rintro _ ⟨f, rfl⟩

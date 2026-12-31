@@ -80,14 +80,8 @@ theorem coe_liftBaseChange_complexLieSubtype :
 
 /-- The homomorphism `𝔨 → 𝔤_ℂ` is injective. -/
 theorem complexLieSubtype_injective : Function.Injective (complexLieSubtype I J K) := by
-  have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype K).ker := by
-    rw [(MonoidHom.ker_eq_bot_iff _).2 Subtype.val_injective]
-    infer_instance
-  have hinj : Function.Injective (K.subtype.groupLieAlgebraMap J I) := fun X Y h ↦ by
-    rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at h
-    exact ContinuousMonoidHom.injective_mfderiv_of_discreteTopology_ker (I := J) (I' := I)
-      (ContinuousMonoidHom.subgroupSubtype K) 1 h
   rw [← LieHom.coe_toLinearMap, coe_complexLieSubtype, LieAlgebra.coe_includeRight]
-  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp hinj
+  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
+    (Lie.injective_groupLieAlgebraMap_subtype K)
 
 end TauCeti

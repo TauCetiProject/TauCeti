@@ -24,15 +24,15 @@ multiplication is a bijection `U(A) ⊗ U(H) → U(L)`, so the map `a ⊗ w ↦ 
 `U(A) ⊗ W ≃ U(L) ⊗_{U(H)} W` of left `U(A)`-modules. In particular the induced module is free over
 `U(A)` whenever `W` is free over `R`, and a basis of `W` gives a basis of it.
 
-If the complement `A` is only a submodule, then the induced module still consists of the sums of
-elements `x ⊗ w`, with `x` an ordered monomial in generators of `A`. This is stated for the
-extension of scalars along `U(H) → U(L)` for any homomorphism `H → L`, and for any family which
-spans `L` together with its range. It needs no freeness.
-
 For a semisimple Lie algebra, `H` a Borel subalgebra and `A` the opposite nilradical `n⁻`, this is
 the freeness over `U(n⁻)` of the modules induced from the Borel subalgebra. For the module `W = R`
 of a character of `H`, with the induced module presented as a quotient of `U(L)`, it is
 `LieAlgebra.LieCharacter.cyclicEquivOfIsCompl`.
+
+If the complement `A` is only a submodule, then the induced module still consists of the sums of
+elements `x ⊗ w`, with `x` an ordered monomial in generators of `A`. This is stated for the
+extension of scalars along `U(H) → U(L)` for any homomorphism `H → L`, and for any family which
+spans `L` together with its range. It needs no freeness.
 
 ## Main definitions
 
