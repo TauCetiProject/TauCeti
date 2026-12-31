@@ -40,8 +40,8 @@ of the Jack polynomials. That uses Sekiguchi's operators as well
 ## Main results
 
 * `TauCeti.Jack.eq_of_laplaceBeltrami_eq_smul`: over any commutative ring, the eigenvalue of an
-  eigenvector `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)`, with `c_λ` regular, is
-  `α n(λ') - n(λ) + (N - 1) |λ|`.
+  eigenvector `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)`, with `c_λ` regular and `λ` of
+  at most `N` parts, is `α n(λ') - n(λ) + (N - 1) |λ|`.
 * `TauCeti.Jack.existsUnique_jack_of_jackContentSum_ne`: existence and uniqueness of the
   triangular eigenvector when the `α`-content sum of `λ` differs from those of the partitions it
   strictly dominates.

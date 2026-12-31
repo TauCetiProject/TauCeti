@@ -47,9 +47,10 @@ dominance (`Nat.Partition.lex_lt_of_strictlyDominates`), picks the term to compa
 
 * `TauCeti.eq_of_apply_sum_smul_msymm_eq_smul`: the eigenvalue of an eigenvector
   `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of a triangular operator, with `c_λ` regular, is the diagonal
-  coefficient at `λ`.
-* `TauCeti.apply_sum_smul_msymm_eq_smul_of_comm`: such an eigenvector is an eigenvector of every
-  triangular operator commuting with the given one at it.
+  coefficient at `λ`, if `λ` has at most as many parts as the alphabet has letters.
+* `TauCeti.apply_sum_smul_msymm_eq_smul_of_comm`: over a commutative ring, such an eigenvector is an
+  eigenvector of every triangular operator commuting with the given one at it, when the diagonal
+  coefficient of the given operator at `λ` differs by regular elements from those strictly below it.
 * `TauCeti.sum_smul_msymm_eq_of_apply_eq_smul`: over a commutative ring, uniqueness of such an
   eigenvector with a given leading coefficient, when the diagonal coefficient at `λ` differs by
   regular elements from those strictly below it.
