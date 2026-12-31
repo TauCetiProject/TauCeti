@@ -82,12 +82,8 @@ private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgeb
       (↑(HeckeAlgebra.ofCompactlySupported (μ := μ)
         (compactlySupportedRep A G G A g f.toCompactlySupported)) :
         Unitization A (HeckeAlgebra μ)) • m := by
-  have htmul (hH) : (TensorOverSelf.mulLinearEquiv hH hM).symm
-      ((f : Unitization A (HeckeAlgebra μ)) • m) =
-        BalancedTensorProduct.tmul A (Unitization A (HeckeAlgebra μ)) f m := by
-    rw [LinearEquiv.symm_apply_eq, TensorOverSelf.mulLinearEquiv_apply, TensorOverSelf.mulMap_tmul]
   simp only [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    htmul, TensorOverSelf.lift_tmul, translatedAction_apply]
+    TensorOverSelf.mulLinearEquiv_symm_apply_smul, TensorOverSelf.lift_tmul, translatedAction_apply]
 
 /-- The group representation on a nondegenerate Hecke module, obtained by translating
 any local unit of the vector being acted on. -/
