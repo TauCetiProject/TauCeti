@@ -123,22 +123,13 @@ private theorem finite_and_bettiNumber_sublevel_le (n : ℕ) :
         (ModuleCat.of K K)).obj (TopCat.of {x | f x ≤ c})) ∧
       bettiNumber K {x | f x ≤ c} n ≤
         ∑ j with (∀ x, f (i j x) ≤ c) ∧ r j ≤ n, bettiNumber K (S j) (n - r j) := by
-  -- A regular value `a ≤ c` below all values of `f`.
-  obtain ⟨a₀, ha₀⟩ := (isCompact_range h.contMDiff.continuous).bddBelow
-  have ha (x : M) : min a₀ c - 1 < f x := by
-    linarith [ha₀ (mem_range_self x), min_le_left a₀ c]
-  have hac : min a₀ c - 1 ≤ c := by linarith [min_le_right a₀ c]
-  generalize min a₀ c - 1 = a at ha hac
-  have hra : IsRegularValue I 𝓘(ℝ) f a :=
-    isRegularValue_iff.2 fun x hx ↦ absurd hx (ha x).ne'
-  have hcpt : IsCompact (f ⁻¹' Icc a c) :=
-    (isClosed_Icc.preimage h.contMDiff.continuous).isCompact
+  -- A regular value `a ≤ c` below all values of `f`, so that the band `[a, c]` is the sublevel.
+  obtain ⟨a, hac, hE, hcpt, hra⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I)
+    h.contMDiff.continuous (isClosed_le h.contMDiff.continuous continuous_const).isCompact
+  have ha (x : M) : a < f x := not_le.1 fun hx ↦ hE.elim ⟨x, hx⟩
   have hle := h.finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass hn K hac hcpt
     hra hc hdim hK n
   have := h.finite_singularHomology_sublevelPair K hac hcpt hra hc n
-  -- The band `[a, c]` is the sublevel, since `{f ≤ a}` is empty.
-  have : IsEmpty (sublevelPair f hac).snd :=
-    ⟨fun x : {x : M | f x ≤ a} ↦ (ha x).not_ge x.property⟩
   let e := ((sublevelPair f hac).singularHomologyIsoOfIsEmpty (ModuleCat.of K K) n).toLinearEquiv
   have hs : {j | (∀ x, f (i j x) ∈ Ioc a c) ∧ r j ≤ n} =
       ↑({j | (∀ x, f (i j x) ≤ c) ∧ r j ≤ n} : Finset ι) := by
