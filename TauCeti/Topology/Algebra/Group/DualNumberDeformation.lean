@@ -118,28 +118,27 @@ continuous characters `G →* R[ε]ˣ` reducing to `δ` modulo `ε`. -/
 def continuousDualNumberDeformationEquiv {G : Type*} [Monoid G] [TopologicalSpace G]
     [IsTopologicalRing R] (δ : G →* Rˣ) (hδ : Continuous δ) :
     continuousAddHom (Additive G) R R ≃
-      {δ' : G →* (DualNumber R)ˣ //
-        Continuous δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ} :=
-  δ.dualNumberDeformationSubtypeEquiv (P := (· ∈ continuousAddHom (Additive G) R R)) fun ψ ↦ by
-    rw [mem_continuousAddHom, continuous_dualNumberDeformation_iff, and_iff_right hδ]
+      {δ' : LiftThrough (Units.map (fstHom R R R : DualNumber R →* R)) δ // Continuous δ'.val} :=
+  δ.dualNumberDeformationEquiv.subtypeEquiv fun ψ ↦ by
+    rw [mem_continuousAddHom, coe_dualNumberDeformationEquiv_apply,
+      continuous_dualNumberDeformation_iff, and_iff_right hδ]
 
 @[simp]
 theorem coe_continuousDualNumberDeformationEquiv_apply {G : Type*} [Monoid G] [TopologicalSpace G]
     [IsTopologicalRing R] (δ : G →* Rˣ) (hδ : Continuous δ)
     (ψ : continuousAddHom (Additive G) R R) :
-    (δ.continuousDualNumberDeformationEquiv hδ ψ : G →* (DualNumber R)ˣ) =
-      δ.dualNumberDeformation ψ :=
-  δ.coe_dualNumberDeformationSubtypeEquiv_apply _ ψ
+    (δ.continuousDualNumberDeformationEquiv hδ ψ).val.val = δ.dualNumberDeformation ψ :=
+  δ.coe_dualNumberDeformationEquiv_apply ψ
 
 /-- The inverse of `δ.continuousDualNumberDeformationEquiv hδ` is the unrestricted inverse
 `δ.dualNumberDeformationEquiv.symm`. -/
 @[simp]
 theorem coe_continuousDualNumberDeformationEquiv_symm_apply {G : Type*} [Monoid G]
     [TopologicalSpace G] [IsTopologicalRing R] (δ : G →* Rˣ) (hδ : Continuous δ)
-    (δ' : {δ' : G →* (DualNumber R)ˣ //
-      Continuous δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) :
+    (δ' : {δ' : LiftThrough (Units.map (fstHom R R R : DualNumber R →* R)) δ //
+      Continuous δ'.val}) :
     ((δ.continuousDualNumberDeformationEquiv hδ).symm δ' : Additive G →+ R) =
-      δ.dualNumberDeformationEquiv.symm ⟨δ', δ'.property.right⟩ :=
-  δ.coe_dualNumberDeformationSubtypeEquiv_symm_apply _ δ'
+      δ.dualNumberDeformationEquiv.symm δ'.val :=
+  (rfl)
 
 end MonoidHom

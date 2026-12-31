@@ -222,30 +222,28 @@ constant `ψ` onto the locally algebraic characters `Kˣ →* A[ε]ˣ` reducing 
 def locallyAlgebraicDualNumberDeformationEquiv {δ : Kˣ →* Aˣ}
     (hδ : IsLocallyAlgebraicCharacter F E δ) :
     locallyConstantAddHom (Additive Kˣ) A A ≃
-      {δ' : Kˣ →* (DualNumber A)ˣ // IsLocallyAlgebraicCharacter F E δ' ∧
-        (Units.map (fstHom A A A : DualNumber A →* A)).comp δ' = δ} :=
-  δ.dualNumberDeformationSubtypeEquiv (P := (· ∈ locallyConstantAddHom (Additive Kˣ) A A))
-    fun ψ ↦ by
-      rw [mem_locallyConstantAddHom, isLocallyAlgebraicCharacter_dualNumberDeformation_iff,
-        and_iff_right hδ]
+      {δ' : MonoidHom.LiftThrough (Units.map (fstHom A A A : DualNumber A →* A)) δ //
+        IsLocallyAlgebraicCharacter F E δ'.val} :=
+  δ.dualNumberDeformationEquiv.subtypeEquiv fun ψ ↦ by
+    rw [mem_locallyConstantAddHom, MonoidHom.coe_dualNumberDeformationEquiv_apply,
+      isLocallyAlgebraicCharacter_dualNumberDeformation_iff, and_iff_right hδ]
 
 @[simp]
 theorem coe_locallyAlgebraicDualNumberDeformationEquiv_apply {δ : Kˣ →* Aˣ}
     (hδ : IsLocallyAlgebraicCharacter F E δ) (ψ : locallyConstantAddHom (Additive Kˣ) A A) :
-    (locallyAlgebraicDualNumberDeformationEquiv hδ ψ : Kˣ →* (DualNumber A)ˣ) =
-      δ.dualNumberDeformation ψ :=
-  δ.coe_dualNumberDeformationSubtypeEquiv_apply _ ψ
+    (locallyAlgebraicDualNumberDeformationEquiv hδ ψ).val.val = δ.dualNumberDeformation ψ :=
+  δ.coe_dualNumberDeformationEquiv_apply ψ
 
 /-- The inverse of `locallyAlgebraicDualNumberDeformationEquiv hδ` is the unrestricted inverse
 `δ.dualNumberDeformationEquiv.symm`. -/
 @[simp]
 theorem coe_locallyAlgebraicDualNumberDeformationEquiv_symm_apply {δ : Kˣ →* Aˣ}
     (hδ : IsLocallyAlgebraicCharacter F E δ)
-    (δ' : {δ' : Kˣ →* (DualNumber A)ˣ // IsLocallyAlgebraicCharacter F E δ' ∧
-      (Units.map (fstHom A A A : DualNumber A →* A)).comp δ' = δ}) :
+    (δ' : {δ' : MonoidHom.LiftThrough (Units.map (fstHom A A A : DualNumber A →* A)) δ //
+      IsLocallyAlgebraicCharacter F E δ'.val}) :
     ((locallyAlgebraicDualNumberDeformationEquiv hδ).symm δ' : Additive Kˣ →+ A) =
-      δ.dualNumberDeformationEquiv.symm ⟨δ', δ'.property.right⟩ :=
-  δ.coe_dualNumberDeformationSubtypeEquiv_symm_apply _ δ'
+      δ.dualNumberDeformationEquiv.symm δ'.val :=
+  (rfl)
 
 end Deformation
 

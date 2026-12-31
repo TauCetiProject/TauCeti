@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.Units
+public import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # First-order deformations of characters
@@ -27,8 +28,6 @@ deformation problem of `δ`. Products of deformations add the parameters
 (`MonoidHom.inv_dualNumberDeformation`), restriction along `H →* G` restricts them
 (`MonoidHom.dualNumberDeformation_comp`), and the coefficient change
 `ε ↦ c ε` multiplies them by `c` (`MonoidHom.unitsMap_map_comp_dualNumberDeformation`).
-Restricting `ψ` and the deformation by matching conditions gives
-`MonoidHom.dualNumberDeformationSubtypeEquiv`.
 
 This is the normalization `ψ ↦ δ (1 + ε ψ)` under which, for a `p`-adic field `K`, the
 self-extensions of a locally analytic character `δ` of `Kˣ` (resp. of the diagonal torus `T(K)`)
@@ -43,9 +42,7 @@ the restriction to continuous characters is
 
 * `MonoidHom.dualNumberDeformation δ ψ`: the deformation `δ (1 + ε ψ)`.
 * `MonoidHom.dualNumberDeformationEquiv δ`: the bijection between the additive characters and the
-  characters with values in `R[ε]ˣ` that reduce to `δ`.
-* `MonoidHom.dualNumberDeformationSubtypeEquiv δ h`: its restriction to directions and lifts
-  satisfying conditions `P` and `Q` with `P ψ ↔ Q (δ (1 + ε ψ))`.
+  lifts of `δ` to `R[ε]ˣ` (`MonoidHom.LiftThrough`), the characters that reduce to `δ`.
 
 ## Main results
 
@@ -220,8 +217,7 @@ theorem dualNumberDeformation_injective (δ : G →* Rˣ) :
 The characters `G →* R[ε]ˣ` reducing to `δ` modulo `ε` are exactly the `δ (1 + ε ψ)`, each for a
 unique `ψ`. -/
 def dualNumberDeformationEquiv (δ : G →* Rˣ) :
-    (Additive G →+ R) ≃
-      {δ' : G →* (DualNumber R)ˣ // (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ} :=
+    (Additive G →+ R) ≃ LiftThrough (Units.map (fstHom R R R : DualNumber R →* R)) δ :=
   Equiv.ofBijective (fun ψ ↦ ⟨δ.dualNumberDeformation ψ, by simp⟩)
     ⟨fun _ _ h ↦ δ.dualNumberDeformation_injective (congrArg Subtype.val h), fun ⟨δ', hδ'⟩ ↦
       let ⟨ψ, hψ⟩ := exists_dualNumberDeformation_eq δ'
@@ -235,8 +231,7 @@ theorem coe_dualNumberDeformationEquiv_apply (δ : G →* Rˣ) (ψ : Additive G 
 /-- The deformation in the direction attached to a lift `δ'` of `δ` is `δ'`. -/
 @[simp]
 theorem dualNumberDeformation_dualNumberDeformationEquiv_symm_apply (δ : G →* Rˣ)
-    (δ' : {δ' : G →* (DualNumber R)ˣ //
-      (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) :
+    (δ' : LiftThrough (Units.map (fstHom R R R : DualNumber R →* R)) δ) :
     δ.dualNumberDeformation (δ.dualNumberDeformationEquiv.symm δ') = δ' :=
   congrArg Subtype.val (δ.dualNumberDeformationEquiv.apply_symm_apply δ')
 
@@ -244,42 +239,13 @@ theorem dualNumberDeformation_dualNumberDeformationEquiv_symm_apply (δ : G →*
 `ψ(g) = δ(g)⁻¹ · b` of `δ'(g) = δ(g) + b ε`. -/
 @[simp]
 theorem dualNumberDeformationEquiv_symm_apply (δ : G →* Rˣ)
-    (δ' : {δ' : G →* (DualNumber R)ˣ //
-      (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) (x : Additive G) :
+    (δ' : LiftThrough (Units.map (fstHom R R R : DualNumber R →* R)) δ) (x : Additive G) :
     δ.dualNumberDeformationEquiv.symm δ' x =
       ((δ x.toMul)⁻¹ : Rˣ) * ((δ' : G →* (DualNumber R)ˣ) x.toMul : DualNumber R).snd := by
   have h := congrArg (fun χ : G →* (DualNumber R)ˣ ↦ (χ x.toMul : DualNumber R).snd)
     (δ.dualNumberDeformation_dualNumberDeformationEquiv_symm_apply δ')
   simp only [snd_dualNumberDeformation_apply, ofMul_toMul] at h
   rw [← h, Units.inv_mul_cancel_left]
-
-/-- The restriction of `δ.dualNumberDeformationEquiv` to the directions satisfying `P` and the
-lifts satisfying `Q`, when `δ (1 + ε ψ)` satisfies `Q` exactly when `ψ` satisfies `P`. -/
-def dualNumberDeformationSubtypeEquiv (δ : G →* Rˣ) {P : (Additive G →+ R) → Prop}
-    {Q : (G →* (DualNumber R)ˣ) → Prop} (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ)) :
-    {ψ // P ψ} ≃ {δ' : G →* (DualNumber R)ˣ //
-      Q δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ} :=
-  (δ.dualNumberDeformationEquiv.subtypeEquiv (q := fun δ' ↦ Q δ'.val) h).trans <|
-    (Equiv.subtypeSubtypeEquivSubtypeInter _ Q).trans (Equiv.subtypeEquivRight fun _ ↦ and_comm)
-
-@[simp]
-theorem coe_dualNumberDeformationSubtypeEquiv_apply (δ : G →* Rˣ)
-    {P : (Additive G →+ R) → Prop} {Q : (G →* (DualNumber R)ˣ) → Prop}
-    (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ)) (ψ : {ψ // P ψ}) :
-    (δ.dualNumberDeformationSubtypeEquiv h ψ : G →* (DualNumber R)ˣ) =
-      δ.dualNumberDeformation ψ :=
-  (rfl)
-
-/-- The inverse of the restricted equivalence is the unrestricted inverse. -/
-@[simp]
-theorem coe_dualNumberDeformationSubtypeEquiv_symm_apply (δ : G →* Rˣ)
-    {P : (Additive G →+ R) → Prop} {Q : (G →* (DualNumber R)ˣ) → Prop}
-    (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ))
-    (δ' : {δ' : G →* (DualNumber R)ˣ //
-      Q δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) :
-    ((δ.dualNumberDeformationSubtypeEquiv h).symm δ' : Additive G →+ R) =
-      δ.dualNumberDeformationEquiv.symm ⟨δ', δ'.property.right⟩ :=
-  (rfl)
 
 /-- `δ (1 + ε ψ)` is trivial at `g` exactly when `δ(g) = 1` and `ψ(g) = 0`. -/
 @[simp]
