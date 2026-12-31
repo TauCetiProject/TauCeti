@@ -29,7 +29,8 @@ import Mathlib.Algebra.Category.Ring.FilteredColimits
 
 The holomorphic structure sheaf of a complex manifold assigns to an open set `U` the ring
 of complex analytic maps `U → ℂ`. Its sections are Mathlib's `ContMDiffMap` at regularity
-`ω`, so their pointwise ring and complex vector space structures are reused directly.
+`ω` (`holomorphicStructureSheaf.sectionsRingEquiv`), so their pointwise ring and complex vector
+space structures are reused directly.
 On a complex curve, these sections are precisely the manifold-differentiable functions.
 
 On a compact connected complex manifold, the constant-section map is an algebra
@@ -282,6 +283,22 @@ def ofContMDiff {U : Opens X} (f : U → ℂ)
 theorem ofContMDiff_apply {U : Opens X} (f : U → ℂ)
     (hf : ContMDiff I 𝓘(ℂ) ω f) (x : U) :
     ofContMDiff f hf x = f x := (rfl)
+
+variable (I X) in
+/-- The ring of sections of the structure sheaf over `U` is the ring of bundled complex analytic
+functions on `U`. -/
+def sectionsRingEquiv (U : Opens X) :
+    (holomorphicStructureSheaf I X).obj.obj (op (α := Opens X) U) ≃+* C^ω⟮I, U; ℂ⟯ :=
+  RingEquiv.refl C^ω⟮I, U; ℂ⟯
+
+@[simp]
+theorem sectionsRingEquiv_apply_apply {U : Opens X}
+    (f : (holomorphicStructureSheaf I X).obj.obj (op (α := Opens X) U)) (x : U) :
+    sectionsRingEquiv I X U f x = toFun I X (op U) f x := (rfl)
+
+@[simp]
+theorem sectionsRingEquiv_symm_apply_apply {U : Opens X} (f : C^ω⟮I, U; ℂ⟯) (x : U) :
+    toFun I X (op U) ((sectionsRingEquiv I X U).symm f) x = f x := (rfl)
 
 /-- Holomorphic functions on a complex curve give sections of its structure sheaf. -/
 def ofMDifferentiable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]

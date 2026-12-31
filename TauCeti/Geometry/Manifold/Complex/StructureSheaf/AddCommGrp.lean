@@ -104,6 +104,8 @@ theorem comap_comp_map_comap :
       (comap hf) = comap (hg.comp hf) := by
   ext U : 3
   refine AddCommGrpCat.ext fun h ↦ holomorphicStructureSheafModules.ext fun x ↦ ?_
+  -- By definition, the component of the composite over `U` is `(comap hg).hom.app U` followed by
+  -- `(comap hf).hom.app (g⁻¹ U)`, which `rw` does not see.
   refine (comap_app_apply hf (U := (Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop)
     ((comap hg).hom.app U h) x).trans ?_
   exact (comap_app_apply hg h _).trans (comap_app_apply (U := U.unop) (hg.comp hf) h x).symm

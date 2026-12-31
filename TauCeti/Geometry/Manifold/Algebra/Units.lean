@@ -7,17 +7,20 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Units of the algebra of `C^n` functions
 
-Let `R` be a complete normed algebra. Its group of units `Rˣ` is an open subset of `R` and a Lie
-group. A `C^n` function `f : M → R` whose values are units is therefore a `C^n` map `M → Rˣ`, and
-its pointwise inverse is again `C^n`. So the units of the algebra of `C^n` functions `M → R` are the
-`C^n` maps from `M` to `Rˣ`.
+Let `R` be a normed algebra in which geometric series converge, for example a complete one or a
+normed field. Its units form an open subset on which inversion is smooth, so a `C^n` function
+`f : M → R` is a unit of the algebra of `C^n` functions exactly when all its values are units. If
+`R` is complete, then `Rˣ` is a Lie group, and the units of the algebra of `C^n` functions `M → R`
+are the `C^n` maps from `M` to `Rˣ`.
 
 ## Main declarations
 
+* `ContMDiffMap.isUnit_iff_forall_isUnit`: a `C^n` function is a unit exactly when its values are.
 * `ContMDiffMap.unitsMulEquiv`: the group isomorphism
   `C^n⟮I, M; 𝓘(𝕜, R), R⟯ˣ ≃* C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯`.
 -/
@@ -32,8 +35,20 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
-  {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R] [CompleteSpace R]
-  [ContMDiffRing 𝓘(𝕜, R) n R]
+  {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R] [ContMDiffRing 𝓘(𝕜, R) n R]
+
+/-- A `C^n` function is a unit of the algebra of `C^n` functions exactly when all its values are
+units. -/
+theorem isUnit_iff_forall_isUnit [HasSummableGeomSeries R] {f : C^n⟮I, M; 𝓘(𝕜, R), R⟯} :
+    IsUnit f ↔ ∀ x, IsUnit (f x) := by
+  refine ⟨fun hf x ↦ ?_, fun hf ↦ ?_⟩
+  · simpa only [evalAlgHom_apply] using hf.map (evalAlgHom x)
+  let g : C^n⟮I, M; 𝓘(𝕜, R), R⟯ := ⟨fun x ↦ Ring.inverse (f x), fun x ↦
+    (contDiffAt_ringInverse 𝕜 (hf x).unit).contMDiffAt.comp x (f.contMDiff x)⟩
+  exact ⟨⟨f, g, ext fun x ↦ Ring.mul_inverse_cancel _ (hf x),
+    ext fun x ↦ Ring.inverse_mul_cancel _ (hf x)⟩, rfl⟩
+
+variable [CompleteSpace R]
 
 /-- The invertible elements of the algebra of `C^n` functions `M → R` are the `C^n` maps from `M` to
 the Lie group `Rˣ`. -/

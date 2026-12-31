@@ -298,14 +298,13 @@ theorem pullbackIdIso_hom_app_eq_counit_app (F : X.Sheaf A) :
     (Category.id_comp _)
 
 /-- The counit of `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*` is, after the identification `f⁻¹ g⁻¹ ≅ (f ≫ g)⁻¹` of
-`TopCat.Sheaf.pullbackCompIsoOfEq`, the counit of `g⁻¹ ⊣ g_*` followed by that of `f⁻¹ ⊣ f_*`. The
+`TopCat.Sheaf.pullbackCompIsoOfEq`, the counit of the composite of `g⁻¹ ⊣ g_*` and `f⁻¹ ⊣ f_*`. The
 direct image `(f ≫ g)_* F` is `g_* f_* F` by definition
 (`TopCat.Sheaf.pushforward_obj_of_eq_comp`). -/
 theorem pullbackCompIsoOfEq_inv_app_comp_counit_app (f : X ⟶ Y) (g : Y ⟶ Z) (F : X.Sheaf A) :
     (pullbackCompIsoOfEq A (Eq.refl (f ≫ g))).inv.app ((pushforward A (f ≫ g)).obj F) ≫
-        (pullback A f).map
-          ((pullbackPushforwardAdjunction A g).counit.app ((pushforward A f).obj F)) ≫
-        (pullbackPushforwardAdjunction A f).counit.app F =
+        ((pullbackPushforwardAdjunction A g).comp
+          (pullbackPushforwardAdjunction A f)).counit.app F =
       (pullbackPushforwardAdjunction A (f ≫ g)).counit.app F := by
   let adjf := pullbackPushforwardAdjunction A f
   let adjg := pullbackPushforwardAdjunction A g
@@ -320,7 +319,6 @@ theorem pullbackCompIsoOfEq_inv_app_comp_counit_app (f : X ⟶ Y) (g : Y ⟶ Z) 
       (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X))).trans ?_
     ext U : 3
     exact (Functor.sheafPushforwardContinuousComp'_hom_app_hom_app ..).trans (F.obj.map_id _)
-  refine (congrArg (_ ≫ ·) (Adjunction.comp_counit_app adjg adjf F).symm).trans ?_
   refine (conjugateEquiv_counit (adjg.comp adjf) adj _ F).symm.trans ?_
   refine (congrArg (fun a ↦ (pullback A (f ≫ g)).map a ≫ adj.counit.app F) h).trans ?_
   exact (congrArg (· ≫ adj.counit.app F) (CategoryTheory.Functor.map_id _ _)).trans

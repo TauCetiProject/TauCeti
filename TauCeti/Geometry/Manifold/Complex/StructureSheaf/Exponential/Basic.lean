@@ -42,8 +42,8 @@ Exactness is also stated on stalks. On a compact complex manifold holomorphic fu
 constant, so `𝒪(X) ⟶ 𝒪(X)ˣ` is surjective and `H¹(X, ℤ_X) ⟶ H¹(X, 𝒪)` is injective.
 
 The connecting maps `Hⁿ(X, 𝒪ˣ) ⟶ Hⁿ⁺¹(X, ℤ_X)` are `CategoryTheory.Sheaf.H.δ` of
-`TauCeti.holomorphicUnitsSheaf.exponentialShortComplex_shortExact`, and the exactness of the long
-sequence is given by `CategoryTheory.Sheaf.H.exact_map_map`,
+`TauCeti.holomorphicAddCommGrpSheaf.exponentialShortComplex_shortExact`, and the exactness of the
+long sequence is given by `CategoryTheory.Sheaf.H.exact_map_map`,
 `CategoryTheory.Sheaf.H.exact_map_δ` and `CategoryTheory.Sheaf.H.exact_δ_map`. Functoriality in `X`
 is in `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Exponential.Pullback`.
 
@@ -53,18 +53,18 @@ inclusion `TauCeti.holomorphicAddCommGrpSheaf.ofLocallyConstant I X : ℤ_X ⟶ 
 
 ## Main definitions
 
-* `TauCeti.holomorphicUnitsSheaf.expTwoPiIMul I X`: the morphism `𝒪 ⟶ 𝒪ˣ`, `f ↦ exp(2πif)`.
-* `TauCeti.holomorphicUnitsSheaf.exponentialShortComplex I X`: the exponential sequence.
+* `TauCeti.holomorphicAddCommGrpSheaf.expTwoPiIMul I X`: the morphism `𝒪 ⟶ 𝒪ˣ`, `f ↦ exp(2πif)`.
+* `TauCeti.holomorphicAddCommGrpSheaf.exponentialShortComplex I X`: the exponential sequence.
 
 ## Main results
 
-* `TauCeti.holomorphicUnitsSheaf.isLocallySurjective_expTwoPiIMul`, `expTwoPiIMul_app_surjective`,
-  `expTwoPiIMul_app_surjective_of_compactSpace`: holomorphic logarithms exist locally, over simply
-  connected open sets, and over compact open sets.
-* `TauCeti.holomorphicUnitsSheaf.expTwoPiIMul_app_eq_zero_iff`: the kernel of `expTwoPiIMul`.
-* `TauCeti.holomorphicUnitsSheaf.exponentialShortComplex_shortExact`: the exponential sequence is
-  short exact.
-* `TauCeti.holomorphicUnitsSheaf.stalkFunctor_map_exact`,
+* `TauCeti.holomorphicAddCommGrpSheaf.isLocallySurjective_expTwoPiIMul`,
+  `expTwoPiIMul_app_surjective`, `expTwoPiIMul_app_surjective_of_compactSpace`: holomorphic
+  logarithms exist locally, over simply connected open sets, and over compact open sets.
+* `TauCeti.holomorphicAddCommGrpSheaf.expTwoPiIMul_app_eq_zero_iff`: the kernel of `expTwoPiIMul`.
+* `TauCeti.holomorphicAddCommGrpSheaf.exponentialShortComplex_shortExact`: the exponential sequence
+  is short exact.
+* `TauCeti.holomorphicAddCommGrpSheaf.exact_stalkFunctor_map_ofLocallyConstant_expTwoPiIMul`,
   `stalkFunctor_map_expTwoPiIMul_surjective`: it is exact on stalks, together with
   `TauCeti.holomorphicAddCommGrpSheaf.stalkFunctor_map_ofLocallyConstant_injective`.
 * `TauCeti.holomorphicAddCommGrpSheaf.map_ofLocallyConstant_one_injective`: on a compact complex
@@ -92,9 +92,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
   (X : Type) [TopologicalSpace X] [ChartedSpace H X]
 
-namespace holomorphicUnitsSheaf
+namespace holomorphicAddCommGrpSheaf
 
-open holomorphicStructureSheaf holomorphicAddCommGrpSheaf
+open holomorphicStructureSheaf
 
 /-- The homomorphism `𝒪(U) → 𝒪(U)ˣ`, `f ↦ exp(2πif)`, over an open set `U`. -/
 def expTwoPiIMulAddHom (U : Opens X) : (holomorphicStructureSheafModules I X).obj.obj (op U) →+
@@ -212,8 +212,8 @@ theorem isLocallySurjective_expTwoPiIMul :
   refine ⟨W, hWU, ⟨holomorphicStructureSheafModules.ofContMDiff _
     (hψ.contMDiffOn_localInverse.comp_contMDiff
       (g.contMDiff.comp (contMDiff_inclusion hWU)) hmem), ?_⟩, hxW⟩
-  refine expTwoPiIMul_app_eq_of_forall _ (Units.map
-    ((holomorphicStructureSheaf I X).obj.map (homOfLE hWU).op).hom.toMonoidHom t.toMul) fun y ↦ ?_
+  refine (expTwoPiIMul_app_eq_of_forall _ _ fun y ↦ ?_).trans
+    (Sheaf.additiveUnitsFunctor_obj_map_apply _ _ (homOfLE hWU).op t).symm
   rw [holomorphicStructureSheafModules.ofContMDiff_apply]
   refine (hψ.localInverse_right_inv (hmem y)).trans (Units.ext ?_)
   exact (val_unitsMulEquiv_apply t.toMul _).trans <|
@@ -273,7 +273,7 @@ theorem exponentialShortComplex_shortExact : (exponentialShortComplex I X).Short
 
 /-- **Exactness on stalks at `𝒪`.** The germ of `exp(2πif)` at `x` is trivial exactly when the germ
 of `f` at `x` is that of a locally constant integer-valued function. -/
-theorem stalkFunctor_map_exact (x : X) :
+theorem exact_stalkFunctor_map_ofLocallyConstant_expTwoPiIMul (x : X) :
     Function.Exact
       ((TopCat.Presheaf.stalkFunctor AddCommGrpCat (X := TopCat.of X) x).map
         (ofLocallyConstant I X).hom)
@@ -314,8 +314,7 @@ theorem expTwoPiIMul_app_surjective_of_compactSpace {U : Opens X} [CompactSpace 
 
 /-- On a compact complex manifold the map `H¹(X, ℤ_X) → H¹(X, 𝒪)` of the exponential sequence is
 injective. -/
-theorem _root_.TauCeti.holomorphicAddCommGrpSheaf.map_ofLocallyConstant_one_injective
-    [CompactSpace X] :
+theorem map_ofLocallyConstant_one_injective [CompactSpace X] :
     Function.Injective (Sheaf.H.map (ofLocallyConstant I X) 1) := by
   refine (exponentialShortComplex_shortExact I X).sheafHMap_f_injective 0 1 rfl fun y ↦ ?_
   have : CompactSpace (⊤ : Opens X) := isCompact_iff_compactSpace.1 isCompact_univ
@@ -326,6 +325,6 @@ theorem _root_.TauCeti.holomorphicAddCommGrpSheaf.map_ofLocallyConstant_one_inje
 
 end CompactSpace
 
-end holomorphicUnitsSheaf
+end holomorphicAddCommGrpSheaf
 
 end TauCeti

@@ -87,8 +87,11 @@ lemma map_cohomologyComap (φ : G ⟶ (Sheaf.pushforward AddCommGrpCat.{u} f).ob
 lemma equiv₀_cohomologyComap (φ : G ⟶ (Sheaf.pushforward AddCommGrpCat.{u} f).obj F)
     (x : CategoryTheory.Sheaf.H G 0) :
     CategoryTheory.Sheaf.H.equiv₀ F isTerminalTop (f.cohomologyComap φ 0 x) =
-      φ.hom.app (op ⊤) (CategoryTheory.Sheaf.H.equiv₀ G isTerminalTop x) :=
-  (CategoryTheory.Sheaf.H.equiv₀_lerayEdge_sheafAdjunctionContinuous (Opens.map f)
+      φ.hom.app (op ⊤) (CategoryTheory.Sheaf.H.equiv₀ G isTerminalTop x) := by
+  rw [cohomologyComap_apply]
+  -- `Sheaf.pullbackPushforwardAdjunction` is `Functor.sheafAdjunctionContinuous` for `Opens.map f`,
+  -- and `f⁻¹ ⊤` is `⊤`, both by definition.
+  exact (CategoryTheory.Sheaf.H.equiv₀_lerayEdge_sheafAdjunctionContinuous (Opens.map f)
     isTerminalTop isTerminalTop F _).trans
     (CategoryTheory.Sheaf.H.equiv₀_naturality isTerminalTop φ x).symm
 
@@ -147,20 +150,15 @@ theorem cohomologyComap_cohomologyComap {Z : TopCat.{u}} (g : Y ⟶ Z)
           (CategoryTheory.Sheaf.H.lerayEdge adjg cg E' n y) =
         CategoryTheory.Sheaf.H.lerayEdge adj c E n y :=
     calc
-      _ = CategoryTheory.Sheaf.H.map (adjf.counit.app E) n
-            (CategoryTheory.Sheaf.H.pullback _ cf _ n
-              (CategoryTheory.Sheaf.H.map (adjg.counit.app E') n
-                (CategoryTheory.Sheaf.H.pullback _ cg _ n y))) :=
-        (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).trans
-          (congrArg _ (congrArg _ (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _)))
-      _ = CategoryTheory.Sheaf.H.map
-            ((Sheaf.pullback _ f).map (adjg.counit.app E') ≫ adjf.counit.app E) n
+      _ = CategoryTheory.Sheaf.H.lerayEdge (adjg.comp adjf)
+            (cf ≫ (Sheaf.pullback AddCommGrpCat.{u} f).map cg) E n y :=
+        (CategoryTheory.Sheaf.H.lerayEdge_comp_apply adjg cg adjf cf E n y).symm
+      _ = CategoryTheory.Sheaf.H.map ((adjg.comp adjf).counit.app E) n
             (CategoryTheory.Sheaf.H.pullback _ cf _ n
               (CategoryTheory.Sheaf.H.pullback _ cg _ n y)) :=
-        (congrArg _ (CategoryTheory.Sheaf.H.pullback_naturality _ _ _ _)).trans
-          (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm
-      _ = CategoryTheory.Sheaf.H.map
-            ((Sheaf.pullback _ f).map (adjg.counit.app E') ≫ adjf.counit.app E) n
+        (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).trans
+          (congrArg _ (CategoryTheory.Sheaf.H.pullback_comp_apply _ cg _ cf _ n y))
+      _ = CategoryTheory.Sheaf.H.map ((adjg.comp adjf).counit.app E) n
             (CategoryTheory.Sheaf.H.map
               ((Sheaf.pullbackCompIsoOfEq _ (Eq.refl (f ≫ g))).inv.app _) n
               (CategoryTheory.Sheaf.H.pullback _ c _ n y)) := by

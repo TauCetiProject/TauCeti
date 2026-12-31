@@ -22,12 +22,12 @@ The pullbacks of holomorphic functions and of nowhere vanishing holomorphic func
 
 ## Main definitions
 
-* `TauCeti.holomorphicUnitsSheaf.exponentialShortComplexComap`: the morphism of exponential
+* `TauCeti.holomorphicAddCommGrpSheaf.exponentialShortComplexComap`: the morphism of exponential
   sequences.
 
 ## Main results
 
-* `TauCeti.holomorphicUnitsSheaf.cohomologyComap_δ`: the connecting maps
+* `TauCeti.holomorphicAddCommGrpSheaf.cohomologyComap_δ`: the connecting maps
   `Hⁿ(-, 𝒪ˣ) ⟶ Hⁿ⁺¹(-, ℤ)` commute with pullback along holomorphic maps.
 
 ## References
@@ -49,10 +49,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] {f : X → Y} (hf : ContMDiff I J ω f)
 
-namespace holomorphicUnitsSheaf
+namespace holomorphicAddCommGrpSheaf
 
-open holomorphicStructureSheaf holomorphicAddCommGrpSheaf
+open holomorphicStructureSheaf
 
+-- The body is exposed because `@[simps]` proves the lemmas on the components by unfolding it.
 /-- **The exponential sequence is functorial.** Pullback along a holomorphic map `f : X → Y` is a
 morphism from the exponential sequence of `Y` to the direct image of that of `X`. -/
 @[expose, simps τ₁ τ₂ τ₃]
@@ -61,7 +62,7 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
       (TopCat.Sheaf.pushforward AddCommGrpCat.{0} (TopCat.ofHom ⟨f, hf.continuous⟩)) where
   τ₁ := ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩
   τ₂ := holomorphicAddCommGrpSheaf.comap hf
-  τ₃ := comap hf
+  τ₃ := holomorphicUnitsSheaf.comap hf
   -- In the proofs of commutativity, the components of composites and of direct images unfold to
   -- those of the maps of sheaves, through `forget₂` and `Sheaf.additiveUnitsFunctor`. `rw` does
   -- not see this, so the lemmas on values are applied as terms.
@@ -79,7 +80,7 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
     refine AddCommGrpCat.ext fun g ↦ Additive.toMul.injective <| Units.ext <| ext fun x ↦ ?_
     refine (expTwoPiIMul_app_apply
       ((holomorphicAddCommGrpSheaf.comap hf).hom.app U g) x).trans (Eq.trans ?_
-      ((comap_app_apply hf (U := U.unop) (@Additive.toMul
+      ((holomorphicUnitsSheaf.comap_app_apply hf (U := U.unop) (@Additive.toMul
         ((holomorphicStructureSheaf J Y).obj.obj U)ˣ ((expTwoPiIMul J Y).hom.app U g)) x).trans
           (expTwoPiIMul_app_apply g _)).symm)
     exact congrArg (fun z ↦ Complex.exp (2 * π * Complex.I * z))
@@ -93,9 +94,9 @@ theorem cohomologyComap_δ (n : ℕ) (x : (holomorphicUnitsSheaf J Y).H n) :
         ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩ (n + 1)
         (Sheaf.H.δ (exponentialShortComplex_shortExact J Y) n (n + 1) rfl x) =
       Sheaf.H.δ (exponentialShortComplex_shortExact I X) n (n + 1) rfl
-        ((TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap (comap hf) n x) :=
+        ((TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap (holomorphicUnitsSheaf.comap hf) n x) :=
   TopCat.Hom.cohomologyComap_δ _ _ _ (exponentialShortComplexComap hf) n (n + 1) rfl x
 
-end holomorphicUnitsSheaf
+end holomorphicAddCommGrpSheaf
 
 end TauCeti
