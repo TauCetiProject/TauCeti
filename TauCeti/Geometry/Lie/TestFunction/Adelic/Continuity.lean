@@ -73,7 +73,7 @@ theorem continuous_finiteConvolutionRight (k : compactlySupported ℂ Gf ℂ) :
   rw [h]
   exact continuous_map (by simpa using continuous_id) _
 
-variable [I.Boundaryless] [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
+variable [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]
 
 /-- With the second factor fixed, convolution of adelic test functions is continuous. -/
