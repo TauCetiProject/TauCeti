@@ -18,12 +18,14 @@ The bounds of a function along a ray by the integral of the norm of its derivati
 module `TauCeti.Analysis.Calculus.SegmentIncrement`) are equalities for a real function that is
 monotone in the norm, continuous along the closed segment or half-line of integration and
 differentiable at its interior points. Differentiability at the origin is not needed, so the results
-apply to functions such as `exp (-‖x‖)` on the line.
+apply to functions such as `exp (-‖x‖)` on the line. The result for nonincreasing functions does not
+restrict the value at the origin, so away from it that result applies to singular functions such as
+`exp (-‖x‖) / ‖x‖`.
 
 ## Main results
 
 * `TauCeti.enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm`: for functions nonincreasing in the
-  norm that tend to zero along the ray.
+  norm away from the origin that tend to zero along the ray.
 * `TauCeti.enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm`: for functions nondecreasing in the
   norm that vanish at the origin.
 -/
@@ -37,13 +39,13 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ω : E}
 
-/-- Let `u` be a real function that is nonincreasing in the norm and tends to zero along a unit
-vector `ω`, and let `r ≥ 0`. If `u` is differentiable at `t ω` for `t > r` and `t ↦ u (t ω)` is
-continuous from the right at `r`, then `‖u (r ω)‖` is the integral over `t ≥ r` of the norm of the
-derivative of `u` at `t ω`. This is the equality case of
+/-- Let `u` be a real function that is nonincreasing in the norm away from the origin and tends to
+zero along a unit vector `ω`, and let `r ≥ 0`. If `u` is differentiable at `t ω` for `t > r` and
+`t ↦ u (t ω)` is continuous from the right at `r`, then `‖u (r ω)‖` is the integral over `t ≥ r` of
+the norm of the derivative of `u` at `t ω`. This is the equality case of
 `TauCeti.enorm_apply_smul_le_lintegral_Ici`. -/
 theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ}
-    (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
+    (hanti : ∀ x y, 0 < ‖x‖ → ‖x‖ ≤ ‖y‖ → u y ≤ u x) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
     (hc : ContinuousWithinAt (fun t : ℝ ↦ u (t • ω)) (Ici r) r)
     (hd : ∀ t ∈ Ioi r, DifferentiableAt ℝ u (t • ω))
     (hlim : Tendsto (fun t : ℝ ↦ u (t • ω)) atTop (𝓝 0)) :
@@ -81,8 +83,8 @@ theorem enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm {u : E → ℝ}
     (hd : ∀ t ∈ Ioo 0 r, DifferentiableAt ℝ u (t • ω)) :
     ‖u (r • ω)‖ₑ = ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (t • ω)‖ₑ := by
   have hnorm {t : ℝ} (ht : 0 < t) : ‖fderiv ℝ u (t • ω)‖ = fderiv ℝ u (t • ω) ω := by
-    rw [norm_fderiv_eq_fderiv_of_monotone_norm hmono, NormedSpace.normalize_smul_of_pos ht,
-      NormedSpace.normalize_eq_self_of_norm_eq_one hω]
+    rw [norm_fderiv_eq_fderiv_of_monotone_norm fun x y _ ↦ hmono x y,
+      NormedSpace.normalize_smul_of_pos ht, NormedSpace.normalize_eq_self_of_norm_eq_one hω]
   have hpos {t : ℝ} (ht : 0 < t) : 0 ≤ fderiv ℝ u (t • ω) ω := (norm_nonneg _).trans_eq (hnorm ht)
   have hderiv (t : ℝ) (ht : t ∈ Ioo 0 r) :
       HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by

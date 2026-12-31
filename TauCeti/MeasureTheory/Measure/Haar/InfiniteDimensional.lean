@@ -29,7 +29,7 @@ positive radius have infinite measure for every translation-invariant measure th
 nonempty open sets, in particular for every additive Haar measure. -/
 theorem measure_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E]
-    [BorelSpace E] (μ : Measure E) [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure]
+    [OpensMeasurableSpace E] (μ : Measure E) [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure]
     (hE : ¬FiniteDimensional 𝕜 E) (x : E) {r : ℝ} (hr : 0 < r) : μ (ball x r) = ∞ := by
   -- Scale a bounded sequence of points at mutual distance at least `1` into the ball.
   obtain ⟨R, f, hR, hfR, hf⟩ := exists_seq_norm_le_one_le_norm_sub hE
@@ -44,7 +44,16 @@ theorem measure_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [Nontriviall
     rw [add_halves, dist_add_left, dist_eq_norm, ← smul_sub, norm_smul]
     exact le_mul_of_one_le_right hc0.le (hf hmn)
   have hcenter (y : E) : μ (ball y (‖c‖ / 2)) = μ (ball 0 (‖c‖ / 2)) := by
-    rw [← measure_preimage_add μ y, preimage_add_ball, sub_self]
+    -- Translations are a.e. measurable: otherwise `μ`, its own image, would be a Dirac mass.
+    have hy : AEMeasurable (y + ·) μ := by
+      by_contra h
+      obtain ⟨p, hp⟩ : ∃ p, μ = dirac p := ⟨_, (map_add_left_eq_self μ y).symm.trans
+        (map_of_not_aemeasurable_of_ne_zero h (NeZero.ne μ))⟩
+      have : Nontrivial E := not_subsingleton_iff_nontrivial.1 fun _ ↦ hE inferInstance
+      refine isOpen_compl_singleton.measure_ne_zero μ (exists_ne p) ?_
+      simp [hp, dirac_apply' _ isOpen_compl_singleton.measurableSet]
+    conv_lhs => rw [← map_add_left_eq_self μ y]
+    rw [map_apply_of_aemeasurable hy measurableSet_ball, preimage_add_ball, sub_self]
   refine top_unique ?_
   calc ∞ = ∑' _ : ℕ, μ (ball 0 (‖c‖ / 2)) :=
         (ENNReal.tsum_const_eq_top_of_ne_zero (measure_ball_pos μ 0 (half_pos hc0)).ne').symm

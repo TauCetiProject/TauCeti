@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.DerivativeTest
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.Analysis.Calculus.DerivativeTest
 
 On a real normed space, the operator norm of the derivative of a real function that is monotone in
 the norm is, up to sign, its outward radial derivative: moving outwards along a ray increases the
-norm at least as fast as any other motion.
+norm at least as fast as any other motion. Monotonicity is only needed away from the origin, so the
+results apply to functions with a singularity there, such as `exp (-‖x‖) / ‖x‖`.
 
 ## Main results
 
@@ -25,19 +27,26 @@ norm at least as fast as any other motion.
 
 public section
 
+open scoped Topology
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A function that is nonincreasing in the norm has its steepest descent along the outward radial
-direction: the operator norm of its derivative is minus its outward radial derivative. At the
-origin and at points of nondifferentiability both sides vanish. -/
+/-- A function that is nonincreasing in the norm away from the origin has its steepest descent along
+the outward radial direction: the operator norm of its derivative is minus its outward radial
+derivative. At the origin and at points of nondifferentiability both sides vanish. -/
 theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
-    (hv : ∀ x y, ‖x‖ ≤ ‖y‖ → v y ≤ v x) (x : E) :
+    (hv : ∀ x y, 0 < ‖x‖ → ‖x‖ ≤ ‖y‖ → v y ≤ v x) (x : E) :
     ‖fderiv ℝ v x‖ = -fderiv ℝ v x (NormedSpace.normalize x) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · have h0 : IsLocalMax v 0 := .of_forall fun y ↦ hv 0 y (by simp)
-    simp [h0.fderiv_eq_zero]
+  · -- `v` is even, so its derivative at the origin vanishes.
+    have heven : Function.Even v := fun y ↦ by
+      rcases eq_or_ne y 0 with rfl | hy
+      · rw [neg_zero]
+      have hy' := norm_pos_iff.2 hy
+      exact (hv _ _ hy' (norm_neg y).ge).antisymm (hv _ _ (by rwa [norm_neg]) (norm_neg y).le)
+    simp [heven.fderiv_zero]
   by_cases hd : DifferentiableAt ℝ v x
   swap
   · simp [fderiv_zero_of_not_differentiableAt hd]
@@ -52,9 +61,13 @@ theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
         rw [add_smul, mul_smul, hωx, NormedSpace.norm_smul_normalize]
       rw [hray, norm_smul, hω, mul_one, Real.norm_of_nonneg (by positivity)]
       simpa [norm_smul, abs_of_nonneg ht] using norm_add_le x (t • w)
-    have hmin : IsMinOn (fun t : ℝ ↦ v (x + t • w) - v (x + t • (‖w‖ • ω))) (Set.Ici 0) 0 :=
-      fun t ht ↦ by simpa using hv _ _ (hnorm ht)
-    simpa using hmin.isLocalMinOn.hasDerivWithinAt_Ici_nonneg
+    -- For small `t` the point `x + t • w` is not the origin, so the monotonicity applies.
+    have hne : ∀ᶠ t : ℝ in 𝓝 0, x + t • w ≠ 0 :=
+      ContinuousAt.eventually_ne (by fun_prop) (by simpa using hx)
+    have hmin : IsLocalMinOn (fun t : ℝ ↦ v (x + t • w) - v (x + t • (‖w‖ • ω))) (Set.Ici 0) 0 := by
+      filter_upwards [nhdsWithin_le_nhds hne, self_mem_nhdsWithin] with t htw ht
+      simpa using hv _ _ (norm_pos_iff.2 htw) (hnorm ht)
+    simpa using hmin.hasDerivWithinAt_Ici_nonneg
       ((hline w).sub (hline (‖w‖ • ω))).hasDerivWithinAt
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ ?_ fun w ↦ ?_) ?_
   · simpa [hω] using key (-ω)
@@ -65,14 +78,14 @@ theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
     constructor <;> linarith
   · simpa [hω] using (neg_le_abs _).trans ((fderiv ℝ v x).le_opNorm ω)
 
-/-- A function that is nondecreasing in the norm has its steepest ascent along the outward radial
-direction: the operator norm of its derivative is its outward radial derivative. At the
-origin and at points of nondifferentiability both sides vanish. -/
+/-- A function that is nondecreasing in the norm away from the origin has its steepest ascent along
+the outward radial direction: the operator norm of its derivative is its outward radial derivative.
+At the origin and at points of nondifferentiability both sides vanish. -/
 theorem norm_fderiv_eq_fderiv_of_monotone_norm {v : E → ℝ}
-    (hv : ∀ x y, ‖x‖ ≤ ‖y‖ → v x ≤ v y) (x : E) :
+    (hv : ∀ x y, 0 < ‖x‖ → ‖x‖ ≤ ‖y‖ → v x ≤ v y) (x : E) :
     ‖fderiv ℝ v x‖ = fderiv ℝ v x (NormedSpace.normalize x) := by
   simpa [fderiv_fun_neg] using
     norm_fderiv_eq_neg_fderiv_of_antitone_norm (v := fun y ↦ -v y)
-      (fun x y h ↦ neg_le_neg (hv x y h)) x
+      (fun x y hx h ↦ neg_le_neg (hv x y hx h)) x
 
 end TauCeti

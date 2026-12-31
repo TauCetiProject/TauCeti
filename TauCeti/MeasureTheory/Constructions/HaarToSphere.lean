@@ -60,6 +60,8 @@ Public formalization references:
   transport to the product of the unit sphere and the positive half-line is integrable.
 * `MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul`: for an integrable function,
   the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray is integrable.
+* `TauCeti.lintegral_eq_lintegral_prod_toSphere`: the lower integral of any `[0, ∞]`-valued
+  function, measurable or not, is that of its transport to the same product.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
@@ -173,6 +175,17 @@ theorem ae_volumeIoiPow_iff (k : ℕ) (P : ℝ → Prop) :
     imp_iff_right (ENNReal.ofReal_pos.mpr (pow_pos t.property _)).ne')).trans ?_
   exact (ae_restrict_iff_subtype measurableSet_Ioi).symm.trans (ae_restrict_iff' measurableSet_Ioi)
 
+/-- The lower integral of `f : E → ℝ≥0∞`, measurable or not, is the lower integral of
+`(u, r) ↦ f (r • u)` against the product of the surface measure on the unit sphere and the radial
+measure on `(0, ∞)`. -/
+theorem lintegral_eq_lintegral_prod_toSphere (f : E → ℝ≥0∞) :
+    ∫⁻ x, f x ∂μ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f ((p.2 : ℝ) • (p.1 : E))
+      ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+  rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
+    (homeomorphUnitSphereProd E).measurableEmbedding]
+  simp only [homeomorphUnitSphereProd_snd_smul_fst]
+  rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
+
 /-- **Integration in polar coordinates**, for nonnegative functions. A measurable function
 `f : E → ℝ≥0∞` on a finite-dimensional real normed space is integrated by first integrating along
 each ray `r ↦ r • u`, against the radial Jacobian `r ^ (d - 1)`, and then over the unit sphere
@@ -180,19 +193,11 @@ against `μ.toSphere`. No integrability hypothesis is needed. -/
 theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • (u : E))) ∂μ.toSphere := by
-  calc ∫⁻ x, f x ∂μ = ∫⁻ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
-        rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
-    _ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f ((p.2 : ℝ) • (p.1 : E))
-          ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
-        rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
-          (homeomorphUnitSphereProd E).measurableEmbedding]
-        refine lintegral_congr fun x ↦ ?_
-        exact (congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)).symm
-    _ = _ := by
-        have hm : Measurable fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ (p.2 : ℝ) • (p.1 : E) := by
-          fun_prop
-        refine (lintegral_prod _ (hf.comp hm).aemeasurable).trans (lintegral_congr fun u ↦ ?_)
-        exact lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
+  have hm : Measurable fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ (p.2 : ℝ) • (p.1 : E) := by
+    fun_prop
+  rw [lintegral_eq_lintegral_prod_toSphere]
+  refine (lintegral_prod _ (hf.comp hm).aemeasurable).trans ?_
+  exact lintegral_congr fun u ↦ lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
 
 /-- **Integration in polar coordinates against a power weight**, for nonnegative functions: for
 a measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with the radial
@@ -216,14 +221,10 @@ analogue of Mathlib's `MeasureTheory.integral_fun_norm_addHaar`, which stays mea
 theorem lintegral_fun_norm_addHaar (f : ℝ → ℝ≥0∞) :
     ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
-  calc ∫⁻ x, f ‖x‖ ∂μ = ∫⁻ x : ({0}ᶜ : Set E), f ‖(x : E)‖ ∂(μ.comap Subtype.val) := by
-        rw [lintegral_subtype_comap (measurableSet_singleton _).compl fun x ↦ f ‖x‖,
-          restrict_compl_singleton]
-    _ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f p.2
+  calc ∫⁻ x, f ‖x‖ ∂μ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f p.2
           ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
-        rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
-          (homeomorphUnitSphereProd E).measurableEmbedding]
-        simp only [homeomorphUnitSphereProd_apply_snd_coe]
+        rw [lintegral_eq_lintegral_prod_toSphere fun x ↦ f ‖x‖]
+        exact lintegral_congr fun p ↦ by rw [norm_smul_of_mem_sphere (le_of_lt p.2.property) p.1]
     _ = (∫⁻ r : Ioi (0 : ℝ), f r ∂(Measure.volumeIoiPow (Module.finrank ℝ E - 1))) *
           ∫⁻ _ : sphere (0 : E) 1, 1 ∂μ.toSphere := by
         rw [← lintegral_prod_swap, ← lintegral_prod_mul_of_ne_top_right aemeasurable_const

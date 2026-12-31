@@ -198,7 +198,7 @@ example [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measu
   refine ⟨fun h ↦ by simpa using congrFun h 0, ?_⟩
   simpa [abs_of_pos (sub_pos.2 hs)] using hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (μ := μ)
     hs (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
-    hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap
+    hasCompactSupport_cap.is_zero_at_infty fun _ _ _ ↦ cap_le_cap
 
 end Cap
 
@@ -309,7 +309,7 @@ example :
   rw [← lintegral_cap_div_norm]
   exact (hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (E := ℝ³) (s := 0) (by norm_num)
     (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
-    hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap).symm
+    hasCompactSupport_cap.is_zero_at_infty fun _ _ _ ↦ cap_le_cap).symm
 
 end Integrals
 
