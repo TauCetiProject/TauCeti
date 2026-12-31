@@ -200,6 +200,12 @@ def trans (e : M.Iso N) (e' : N.Iso T) : M.Iso T where
   lineEquiv := e.lineEquiv.trans e'.lineEquiv
   pairing_equiv Λ m n := by simp
 
+/-- An isomorphism of polarized chains is determined by its isomorphism of chains and its
+isomorphism of lines. -/
+theorem ext_toIso {e e' : M.Iso N} (h : e.toIso = e'.toIso) (hl : e.lineEquiv = e'.lineEquiv) :
+    e = e' :=
+  Iso.ext (congrArg ELDatum.PeriodicSystem.Iso.equiv h) hl
+
 @[simp]
 theorem symm_symm (e : M.Iso N) : e.symm.symm = e :=
   rfl
@@ -351,8 +357,12 @@ noncomputable def Iso.baseChange {M : PolarizedModuleChain.{u, w, x} D R}
 theorem Iso.baseChange_refl (M : PolarizedModuleChain.{u, w, x} D R) (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
     (refl M).baseChange S = refl (M.baseChange S) :=
-  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_refl (P := M.toPeriodicSystem) S))
-    (LinearEquiv.baseChange_one (R := R) (A := S) (M := M.line))
+  Iso.ext_toIso (ELDatum.PeriodicSystem.Iso.baseChange_refl (P := M.toPeriodicSystem) S)
+    (by
+      rw [Iso.baseChange_lineEquiv, refl_lineEquiv, ← LinearEquiv.one_eq_refl,
+        LinearEquiv.baseChange_one, LinearEquiv.one_eq_refl, refl_lineEquiv]
+      -- the line of the extended chain is `S ⊗[R] M.line` by definition (`baseChange_line`)
+      rfl)
 
 @[simp]
 theorem Iso.baseChange_trans {M : PolarizedModuleChain.{u, w, x} D R}
@@ -369,6 +379,23 @@ theorem Iso.baseChange_symm {M : PolarizedModuleChain.{u, w, x} D R}
     e.symm.baseChange S = (e.baseChange S).symm :=
   Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_symm S e.toIso))
     (LinearEquiv.baseChange_symm (A := S) (e := e.lineEquiv))
+
+/-- An isomorphism between extensions of scalars of polarized chains is determined by its values on
+the vectors `1 ⊗ m` of the modules and `1 ⊗ l` of the line. -/
+@[ext high]
+theorem Iso.ext_baseChange {M : PolarizedModuleChain.{u, w, x} D R}
+    {N : PolarizedModuleChain.{u, w', x'} D R} {S : Type v} [CommRing S] [Algebra O S]
+    [Algebra R S] [IsScalarTower O R S] {e e' : (M.baseChange S).Iso (N.baseChange S)}
+    (h : ∀ Λ (m : M.obj Λ),
+      e.equiv Λ (M.toBaseChange S Λ m) = e'.equiv Λ (M.toBaseChange S Λ m))
+    (hl : ∀ l : M.line, e.lineEquiv (1 ⊗ₜ[R] l) = e'.lineEquiv (1 ⊗ₜ[R] l)) : e = e' := by
+  -- the lines of the extended chains are `S ⊗[R] M.line` and `S ⊗[R] N.line` by definition
+  have hl' : (e.lineEquiv.toLinearMap : S ⊗[R] M.line →ₗ[S] S ⊗[R] N.line) =
+      e'.lineEquiv.toLinearMap :=
+    (LinearMap.liftBaseChangeEquiv (M := M.line) (N := S ⊗[R] N.line) S).symm.injective
+      (LinearMap.ext hl)
+  exact ext_toIso (ELDatum.PeriodicSystem.Iso.ext_baseChange h)
+    (LinearEquiv.toLinearMap_injective hl')
 
 /-- Extension of scalars of a polarized chain along the identity of `R` does not change it. -/
 @[expose, simps toIso lineEquiv]

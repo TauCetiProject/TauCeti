@@ -22,11 +22,11 @@ an `R`-algebra `A` to a commutative `R`-algebra `B`. Scalar extension of `M` is 
 LinearMap.rTensor M f.toLinearMap : A ⊗[R] M → B ⊗[R] M.
 ```
 
-An `A`-linear endomorphism of `A ⊗[R] M` transports along this comparison to a unique
-`B`-linear endomorphism of `B ⊗[R] M`. This file constructs that transport, `mapValue`, proves
-that the transport square characterizes it, and records that it is additive and multiplicative
-in the endomorphism, and functorial in the value algebra. It also transports the two
-compatibilities needed for monoidal arguments: naturality in `M` and the tensor comparison
+An `A`-linear map `A ⊗[R] M → A ⊗[R] N` transports along these comparisons to a unique
+`B`-linear map `B ⊗[R] M → B ⊗[R] N`. This file constructs that transport, `mapValue`, proves
+that the transport square characterizes it, and records that it is functorial in the map and in
+the value algebra, and that on endomorphisms it is additive and multiplicative. It also transports
+the two compatibilities needed for monoidal arguments: naturality in `M` and the tensor comparison
 `(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`. The scalar-endomorphism, polynomial-evaluation,
 and tensor-comparison results additionally require `A` to be commutative.
 
@@ -38,9 +38,13 @@ morphism of value algebras; the two are compatible in
 
 * `TauCeti.rTensor_lcoeff_one_X_smul`: extracting the coefficient of `X` inverts multiplying
   the comparison map `A ⊗[R] M → A[X] ⊗[R] M` by `X`.
-* `Module.End.mapValue`: the transported endomorphism.
+* `Module.End.mapValue`: the transported linear map, in particular the transported endomorphism.
 * `Module.End.mapValue_comp_rTensor`: the defining transport square.
 * `Module.End.eq_mapValue`: the transport square characterizes the transport.
+* `Module.End.mapValue_linearMap_comp`, `Module.End.mapValue_linearMap_id`,
+  `Module.End.mapValue_comp`, `Module.End.mapValue_id`: functoriality in the linear map and in the
+  value algebra.
+* `Module.End.mapValue_baseChange`: transport of the scalar extension of a linear map.
 * `Module.End.mapValue_algebraMap`: transport preserves scalar endomorphisms.
 * `Module.End.mapValue_aeval`: polynomial evaluation commutes with transport.
 * `Module.End.mapsTo_mapValue_baseChange`: if an endomorphism maps the scalar extension of `P` into
@@ -89,26 +93,26 @@ section Semiring
 
 variable [Semiring A] [Algebra R A]
 
-/-- Base change of an endomorphism of a scalar extension along a morphism `f : A →ₐ[R] B` of
-value algebras: the unique `B`-linear endomorphism of `B ⊗[R] M` compatible with `φ` along the
-comparison map. -/
-noncomputable def mapValue (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) :
-    Module.End B (B ⊗[R] M) :=
+/-- Base change of a linear map between scalar extensions, for instance of an endomorphism of a
+scalar extension, along a morphism `f : A →ₐ[R] B` of value algebras: the unique `B`-linear map
+`B ⊗[R] M → B ⊗[R] N` compatible with `φ : A ⊗[R] M → A ⊗[R] N` along the comparison maps. -/
+noncomputable def mapValue (f : A →ₐ[R] B) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
+    B ⊗[R] M →ₗ[B] B ⊗[R] N :=
   LinearMap.liftBaseChange B
-    (LinearMap.rTensor M f.toLinearMap ∘ₗ φ.restrictScalars R ∘ₗ TensorProduct.mk R A M 1)
+    (LinearMap.rTensor N f.toLinearMap ∘ₗ φ.restrictScalars R ∘ₗ TensorProduct.mk R A M 1)
 
-/-- Evaluation of a base-changed endomorphism on a pure tensor. -/
+/-- Evaluation of a base-changed linear map on a pure tensor. -/
 @[simp]
-theorem mapValue_tmul (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) (b : B) (m : M) :
-    mapValue f φ (b ⊗ₜ[R] m) = b • LinearMap.rTensor M f.toLinearMap (φ (1 ⊗ₜ[R] m)) := by
+theorem mapValue_tmul (f : A →ₐ[R] B) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) (b : B) (m : M) :
+    mapValue f φ (b ⊗ₜ[R] m) = b • LinearMap.rTensor N f.toLinearMap (φ (1 ⊗ₜ[R] m)) := by
   simp [mapValue]
 
-/-- The transport square defining base change of an endomorphism: transporting and then
+/-- The transport square defining base change of a linear map: transporting and then
 comparing scalar extensions agrees with comparing and then applying the original
-endomorphism. -/
-theorem mapValue_comp_rTensor (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) :
+linear map. -/
+theorem mapValue_comp_rTensor (f : A →ₐ[R] B) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
     (mapValue f φ).restrictScalars R ∘ₗ LinearMap.rTensor M f.toLinearMap =
-      LinearMap.rTensor M f.toLinearMap ∘ₗ φ.restrictScalars R := by
+      LinearMap.rTensor N f.toLinearMap ∘ₗ φ.restrictScalars R := by
   refine TensorProduct.ext' fun a m ↦ ?_
   have hsmul : φ (a ⊗ₜ[R] m) = a • φ (1 ⊗ₜ[R] m) := by
     rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
@@ -118,27 +122,43 @@ theorem mapValue_comp_rTensor (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M
 
 /-- Evaluation form of the transport square. -/
 @[simp]
-theorem mapValue_rTensor_apply (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M))
+theorem mapValue_rTensor_apply (f : A →ₐ[R] B) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N)
     (z : A ⊗[R] M) :
     mapValue f φ (LinearMap.rTensor M f.toLinearMap z) =
-      LinearMap.rTensor M f.toLinearMap (φ z) :=
+      LinearMap.rTensor N f.toLinearMap (φ z) :=
   LinearMap.congr_fun (mapValue_comp_rTensor f φ) z
 
 /-- The transport square characterizes base change of an endomorphism: the comparison map
 generates `B ⊗[R] M` over `B`. -/
-theorem eq_mapValue (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M))
-    (ψ : Module.End B (B ⊗[R] M))
+theorem eq_mapValue (f : A →ₐ[R] B) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N)
+    (ψ : B ⊗[R] M →ₗ[B] B ⊗[R] N)
     (h : ψ.restrictScalars R ∘ₗ LinearMap.rTensor M f.toLinearMap =
-      LinearMap.rTensor M f.toLinearMap ∘ₗ φ.restrictScalars R) :
+      LinearMap.rTensor N f.toLinearMap ∘ₗ φ.restrictScalars R) :
     ψ = mapValue f φ := by
   refine LinearMap.ext_of_comp_rTensor f fun x ↦ ?_
   exact (LinearMap.congr_fun h x).trans (LinearMap.congr_fun (mapValue_comp_rTensor f φ) x).symm
+
+/-- Base change is functorial in the linear map: it turns composition into composition. -/
+@[simp]
+theorem mapValue_linearMap_comp {P : Type*} [AddCommMonoid P] [Module R P] (f : A →ₐ[R] B)
+    (ψ : A ⊗[R] N →ₗ[A] A ⊗[R] P) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
+    mapValue f (ψ ∘ₗ φ) = mapValue f ψ ∘ₗ mapValue f φ := by
+  refine (eq_mapValue f (ψ ∘ₗ φ) (mapValue f ψ ∘ₗ mapValue f φ) ?_).symm
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    mapValue_rTensor_apply]
 
 /-- Base change preserves the identity endomorphism. -/
 @[simp]
 theorem mapValue_one (f : A →ₐ[R] B) :
     mapValue f (1 : Module.End A (A ⊗[R] M)) = 1 :=
   (eq_mapValue f 1 1 rfl).symm
+
+/-- Base change preserves the identity linear map. -/
+@[simp]
+theorem mapValue_linearMap_id (f : A →ₐ[R] B) :
+    mapValue f (LinearMap.id : A ⊗[R] M →ₗ[A] A ⊗[R] M) = LinearMap.id :=
+  mapValue_one f
 
 /-- Base change is multiplicative: it turns composition into composition. -/
 @[simp]
@@ -224,15 +244,12 @@ theorem mapValueGL_coe (f : A →ₐ[R] B) (φ : LinearMap.GeneralLinearGroup A 
 /-- Base change along a composite of morphisms of value algebras is the composite of base
 changes. -/
 @[simp]
-theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (φ : Module.End A (A ⊗[R] M)) :
+theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
     mapValue (g.comp f) φ = mapValue g (mapValue f φ) := by
   refine (eq_mapValue (g.comp f) φ (mapValue g (mapValue f φ)) ?_).symm
   refine LinearMap.ext fun z ↦ ?_
-  have hrt : LinearMap.rTensor M (g.comp f).toLinearMap =
-      LinearMap.rTensor M g.toLinearMap ∘ₗ LinearMap.rTensor M f.toLinearMap := by
-    rw [AlgHom.comp_toLinearMap, LinearMap.rTensor_comp]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply, hrt,
-    mapValue_rTensor_apply]
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply, mapValue_rTensor_apply]
 
 /-- Base change preserves naturality in the module: a square over `A` transports to the
 corresponding square over `B`. -/
@@ -279,10 +296,17 @@ theorem mapValue_aeval (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) (p :
 
 /-- Base change along the identity morphism of value algebras is the identity. -/
 @[simp]
-theorem mapValue_id (φ : Module.End A (A ⊗[R] M)) :
+theorem mapValue_id (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
     mapValue (AlgHom.id R A) φ = φ := by
   refine (eq_mapValue (AlgHom.id R A) φ φ ?_).symm
   simp [LinearMap.rTensor_id]
+
+/-- Base change of the scalar extension to `A` of an `R`-linear map `u : M → N` is its scalar
+extension to `B`. -/
+@[simp]
+theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M →ₗ[R] N) :
+    mapValue f (u.baseChange A) = u.baseChange B :=
+  (eq_mapValue f _ _ (TensorProduct.ext' fun a m ↦ by simp)).symm
 
 /-- Base change preserves the tensor comparison: a tensor-compatibility square over `A`
 transports to the corresponding square over `B`. -/

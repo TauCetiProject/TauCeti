@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.Chain
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.AlgHom
+public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 
 /-!
 # Extension of scalars of isomorphisms of polarized chains along maps of algebras
@@ -17,7 +17,7 @@ values in lines `L` and `L'`. For a homomorphism `g : S → S'` of `R`-algebras,
 `S ⊗ M ≃ S ⊗ N` of polarized chains over `S` extends to an isomorphism `S' ⊗ M ≃ S' ⊗ N` over `S'`:
 on the modules it is the extension of scalars `TauCeti.ELDatum.PeriodicSystem.Iso.mapAlgHom` of the
 isomorphism of chains, and on the lines the extension of scalars
-`LinearEquiv.baseChangeAlgHom` of the similitude factor `S ⊗ L ≃ S ⊗ L'`. So the isomorphisms
+`LinearEquiv.mapValue` of the similitude factor `S ⊗ L ≃ S ⊗ L'`. So the isomorphisms
 between the extensions of scalars of `M` and `N` form a functor of the `R`-algebra `S`, and an
 isomorphism `S ⊗ M ≃ S ⊗ N` has a value `M ≃ N` at every `R`-point `S → R`.
 
@@ -32,14 +32,17 @@ isomorphism `S ⊗ M ≃ S ⊗ N` has a value `M ≃ N` at every `R`-point `S �
 
 ## Main results
 
-* `TauCeti.PELDatum.PolarizedModuleChain.baseChange_pairing_baseChangeMap`: the polarizations of the
-  extended chains are compatible with the maps `s ⊗ m ↦ g s ⊗ m`.
-* `TauCeti.PELDatum.PolarizedModuleChain.Iso.ext_baseChange`: an isomorphism out of an extension of
-  scalars is determined by its values on the vectors `1 ⊗ m` and `1 ⊗ l`.
+* `TauCeti.PELDatum.Polarization.baseChange_pairing_baseChangeMap`: the extensions of scalars of a
+  polarization are compatible with the maps `s ⊗ m ↦ g s ⊗ m` and `s ⊗ l ↦ g s ⊗ l`.
+* `TauCeti.PELDatum.Polarization.baseChange_pairing_mapAlgHom_equiv`: the extensions of scalars
+  along `g` of isomorphisms carrying one polarization to another still do so.
 * `TauCeti.PELDatum.PolarizedModuleChain.Iso.ofPoint_baseChange`: the value at every `R`-point of
   the extension of scalars of `e : M ≃ N` is `e`.
 * `TauCeti.PELDatum.PolarizedModuleChain.Iso.baseChange_ofPoint`: the extension of scalars to `S'`
   of the value of `e` at `g : S → R` is the extension of scalars of `e` along `S → R → S'`.
+* `TauCeti.PELDatum.PolarizedModuleChain.Iso.ofPoint_mapAlgHom`, `ofPoint_refl`, `ofPoint_symm`,
+  `ofPoint_trans`: taking values at points is compatible with extension of scalars and with the
+  groupoid operations.
 -/
 
 public section
@@ -69,14 +72,6 @@ variable {P : PeriodicSystem.{u, w} D.toELDatum R} {Q : PeriodicSystem.{u, w'} D
   [∀ Λ, Module.Finite R (Q.obj Λ)] [∀ Λ, Module.Projective R (Q.obj Λ)]
   {L : Type x} [AddCommGroup L] [Module R L] {L' : Type x'} [AddCommGroup L'] [Module R L']
 
-/-- The extension of scalars of a polarization on the vectors `1 ⊗ m`. -/
-@[simp]
-theorem baseChange_pairing_toBaseChange (ψ : D.Polarization P L) (Λ : D.Lattice) (m : P.obj Λ)
-    (n : P.obj (D.dual Λ)) :
-    (ψ.baseChange S).pairing Λ (P.toBaseChange S Λ m) (P.toBaseChange S (D.dual Λ) n) =
-      1 ⊗ₜ[R] ψ.pairing Λ m n := by
-  rw [toBaseChange_apply, toBaseChange_apply, baseChange_pairing_tmul_tmul, mul_one]
-
 /-- The extensions of scalars of a polarization are compatible with the maps `s ⊗ m ↦ g s ⊗ m` and
 `s ⊗ l ↦ g s ⊗ l`, for a homomorphism `g : S → S'` of `R`-algebras. -/
 @[simp]
@@ -101,7 +96,7 @@ theorem baseChange_pairing_mapAlgHom_equiv (ψ : D.Polarization P L) (φ : D.Pol
     (g : S →ₐ[R] S') (Λ : D.Lattice) (m : (P.baseChange S').obj Λ)
     (n : (P.baseChange S').obj (D.dual Λ)) :
     (φ.baseChange S').pairing Λ ((e.mapAlgHom g).equiv Λ m) ((e.mapAlgHom g).equiv (D.dual Λ) n) =
-      u.baseChangeAlgHom g ((ψ.baseChange S').pairing Λ m n) := by
+      u.mapValue g ((ψ.baseChange S').pairing Λ m n) := by
   induction m using baseChange_induction with
   | add m m' hm hm' => simp only [map_add, LinearMap.add_apply, hm, hm']
   | smul s m =>
@@ -125,33 +120,12 @@ namespace Iso
 variable {M : PolarizedModuleChain.{u, w, x} D R} {N : PolarizedModuleChain.{u, w', x'} D R}
   {T : PolarizedModuleChain.{u, w'', x''} D R}
 
-omit [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule] in
-/-- An isomorphism of polarized chains is determined by its isomorphism of chains and its
-isomorphism of lines. -/
-theorem ext_toIso {e e' : M.Iso N} (h : e.toIso = e'.toIso) (hl : e.lineEquiv = e'.lineEquiv) :
-    e = e' :=
-  Iso.ext (congrArg PeriodicSystem.Iso.equiv h) hl
-
-/-- An isomorphism between extensions of scalars of polarized chains is determined by its values on
-the vectors `1 ⊗ m` of the modules and `1 ⊗ l` of the line. -/
-@[ext high]
-theorem ext_baseChange {e e' : (M.baseChange S).Iso (N.baseChange S)}
-    (h : ∀ Λ (m : M.obj Λ),
-      e.equiv Λ (M.toBaseChange S Λ m) = e'.equiv Λ (M.toBaseChange S Λ m))
-    (hl : ∀ l : M.line, e.lineEquiv (1 ⊗ₜ[R] l) = e'.lineEquiv (1 ⊗ₜ[R] l)) : e = e' := by
-  -- the lines of the extended chains are `S ⊗[R] M.line` and `S ⊗[R] N.line` by definition
-  have hl' : (e.lineEquiv.toLinearMap : S ⊗[R] M.line →ₗ[S] S ⊗[R] N.line) =
-      e'.lineEquiv.toLinearMap :=
-    (LinearMap.liftBaseChangeEquiv (M := M.line) (N := S ⊗[R] N.line) S).symm.injective
-      (LinearMap.ext hl)
-  exact ext_toIso (PeriodicSystem.Iso.ext_baseChange h) (LinearEquiv.toLinearMap_injective hl')
-
 /-- The extension of scalars along a homomorphism `g : S → S'` of `R`-algebras of an isomorphism
 `e : S ⊗ M ≃ S ⊗ N` of polarized chains. -/
 def mapAlgHom (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S)) :
     (M.baseChange S').Iso (N.baseChange S') where
   toIso := e.toIso.mapAlgHom g
-  lineEquiv := e.lineEquiv.baseChangeAlgHom g
+  lineEquiv := e.lineEquiv.mapValue g
   -- the polarizations of the extended chains are the extensions of scalars of those of `M` and `N`
   -- by definition (`baseChange_polarization`)
   pairing_equiv :=
@@ -164,7 +138,7 @@ theorem toIso_mapAlgHom (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseCh
 
 @[simp]
 theorem lineEquiv_mapAlgHom (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S)) :
-    (e.mapAlgHom g).lineEquiv = e.lineEquiv.baseChangeAlgHom g :=
+    (e.mapAlgHom g).lineEquiv = e.lineEquiv.mapValue g :=
   (rfl)
 
 @[simp]
@@ -172,32 +146,32 @@ theorem mapAlgHom_algHomId (e : (M.baseChange S).Iso (N.baseChange S)) :
     e.mapAlgHom (.id R S) = e :=
   -- the lines of the extended chains are tensor products by definition, here and below
   ext_toIso (PeriodicSystem.Iso.mapAlgHom_algHomId e.toIso)
-    (LinearEquiv.baseChangeAlgHom_id_left e.lineEquiv)
+    (LinearEquiv.mapValue_id e.lineEquiv)
 
 @[simp]
 theorem mapAlgHom_mapAlgHom (g : S →ₐ[R] S') (g' : S' →ₐ[R] S'')
     (e : (M.baseChange S).Iso (N.baseChange S)) :
     (e.mapAlgHom g).mapAlgHom g' = e.mapAlgHom (g'.comp g) :=
   ext_toIso (PeriodicSystem.Iso.mapAlgHom_mapAlgHom g g' e.toIso)
-    (LinearEquiv.baseChangeAlgHom_baseChangeAlgHom g g' e.lineEquiv)
+    (LinearEquiv.mapValue_comp g g' e.lineEquiv).symm
 
 @[simp]
 theorem mapAlgHom_refl (g : S →ₐ[R] S') :
     (refl (M.baseChange S)).mapAlgHom g = refl (M.baseChange S') :=
-  ext_toIso (PeriodicSystem.Iso.mapAlgHom_refl g) (LinearEquiv.baseChangeAlgHom_refl g)
+  ext_toIso (PeriodicSystem.Iso.mapAlgHom_refl g) (LinearEquiv.mapValue_refl g)
 
 @[simp]
 theorem mapAlgHom_symm (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S)) :
     e.symm.mapAlgHom g = (e.mapAlgHom g).symm :=
   ext_toIso (PeriodicSystem.Iso.mapAlgHom_symm g e.toIso)
-    (LinearEquiv.baseChangeAlgHom_symm g e.lineEquiv).symm
+    (LinearEquiv.mapValue_symm g e.lineEquiv).symm
 
 @[simp]
 theorem mapAlgHom_trans (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S))
     (e' : (N.baseChange S).Iso (T.baseChange S)) :
     (e.trans e').mapAlgHom g = (e.mapAlgHom g).trans (e'.mapAlgHom g) :=
   ext_toIso (PeriodicSystem.Iso.mapAlgHom_trans g e.toIso e'.toIso)
-    (LinearEquiv.baseChangeAlgHom_trans g e.lineEquiv e'.lineEquiv)
+    (LinearEquiv.mapValue_trans g e.lineEquiv e'.lineEquiv)
 
 @[simp]
 theorem mapAlgHom_one (g : S →ₐ[R] S') :
@@ -218,7 +192,7 @@ theorem mapAlgHom_inv (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (M.baseChan
 theorem mapAlgHom_baseChange (g : S →ₐ[R] S') (e : M.Iso N) :
     (e.baseChange S).mapAlgHom g = e.baseChange S' :=
   ext_toIso (PeriodicSystem.Iso.mapAlgHom_baseChange g e.toIso)
-    (LinearEquiv.baseChangeAlgHom_baseChange g e.lineEquiv)
+    (LinearEquiv.mapValue_baseChange g e.lineEquiv)
 
 variable (M) in
 /-- Extension of scalars along `g : S → S'`, as a homomorphism between the groups of automorphisms
@@ -240,8 +214,8 @@ theorem lineEquiv_mapAlgHom_one_tmul (g : S →ₐ[R] S') (e : (M.baseChange S).
     (e.mapAlgHom g).lineEquiv (1 ⊗ₜ[R] l) =
       g.toLinearMap.rTensor N.line (e.lineEquiv (1 ⊗ₜ[R] l)) :=
   -- the lines of the extended chains are tensor products by definition
-  (LinearEquiv.baseChangeAlgHom_apply g e.lineEquiv _).trans <|
-    (LinearMap.baseChangeAlgHom_tmul g e.lineEquiv.toLinearMap 1 l).trans (one_smul S' _)
+  (LinearEquiv.mapValue_apply g e.lineEquiv _).trans <|
+    (Module.End.mapValue_tmul g e.lineEquiv.toLinearMap 1 l).trans (one_smul S' _)
 
 /-- The extension of scalars of `e` along `g` commutes with `g ⊗ id` on the lines. -/
 theorem lineEquiv_mapAlgHom_rTensor (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S))
@@ -249,8 +223,8 @@ theorem lineEquiv_mapAlgHom_rTensor (g : S →ₐ[R] S') (e : (M.baseChange S).I
     (e.mapAlgHom g).lineEquiv (g.toLinearMap.rTensor M.line x) =
       g.toLinearMap.rTensor N.line (e.lineEquiv x) :=
   -- the lines of the extended chains are tensor products by definition
-  (LinearEquiv.baseChangeAlgHom_apply g e.lineEquiv _).trans <|
-    LinearMap.baseChangeAlgHom_rTensor g e.lineEquiv.toLinearMap x
+  (LinearEquiv.mapValue_apply g e.lineEquiv _).trans <|
+    Module.End.mapValue_rTensor_apply g e.lineEquiv.toLinearMap x
 
 /-- The isomorphism `M ≃ N` which is the value of an isomorphism `e : S ⊗ M ≃ S ⊗ N` at an
 `R`-point `g : S → R` of the `R`-algebra `S`. -/
@@ -270,6 +244,7 @@ theorem toIso_ofPoint (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChang
       (PeriodicSystem.Iso.ofPoint_equiv_apply g e.toIso Λ m).symm
 
 /-- The value of `e` at an `R`-point `g` acts on the line by `l ↦ g (e (1 ⊗ l))`. -/
+@[simp]
 theorem lineEquiv_ofPoint_apply (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S))
     (l : M.line) :
     (ofPoint g e).lineEquiv l =
@@ -313,6 +288,44 @@ theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.base
     | tmul s l => simp [Algebra.algebraMap_eq_smul_one, smul_tmul']
   rw [lineEquiv_ofPoint_apply]
   exact key _
+
+/-- The value at an `R`-point `g'` of the extension of scalars of `e` along `g` is the value of `e`
+at the composite `S → S' → R`. -/
+@[simp]
+theorem ofPoint_mapAlgHom (g : S →ₐ[R] S') (g' : S' →ₐ[R] R)
+    (e : (M.baseChange S).Iso (N.baseChange S)) :
+    ofPoint g' (e.mapAlgHom g) = ofPoint (g'.comp g) e := by
+  simp [ofPoint]
+
+@[simp]
+theorem ofPoint_refl (g : S →ₐ[R] R) : ofPoint g (refl (M.baseChange S)) = refl M := by
+  simp [ofPoint]
+
+@[simp]
+theorem ofPoint_symm (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S)) :
+    ofPoint g e.symm = (ofPoint g e).symm := by
+  simp [ofPoint]
+
+@[simp]
+theorem ofPoint_trans (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S))
+    (e' : (N.baseChange S).Iso (T.baseChange S)) :
+    ofPoint g (e.trans e') = (ofPoint g e).trans (ofPoint g e') := by
+  simp [ofPoint]
+
+@[simp]
+theorem ofPoint_one (g : S →ₐ[R] R) :
+    ofPoint g (1 : (M.baseChange S).Iso (M.baseChange S)) = 1 := by
+  rw [one_def, one_def, ofPoint_refl]
+
+@[simp]
+theorem ofPoint_mul (g : S →ₐ[R] R) (e e' : (M.baseChange S).Iso (M.baseChange S)) :
+    ofPoint g (e * e') = ofPoint g e * ofPoint g e' := by
+  rw [mul_def, mul_def, ofPoint_trans]
+
+@[simp]
+theorem ofPoint_inv (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (M.baseChange S)) :
+    ofPoint g e⁻¹ = (ofPoint g e)⁻¹ := by
+  rw [inv_def, inv_def, ofPoint_symm]
 
 end Iso
 

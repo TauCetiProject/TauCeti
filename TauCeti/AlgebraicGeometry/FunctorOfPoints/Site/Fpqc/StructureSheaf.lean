@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.AlgHom
+public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 import Mathlib.Algebra.Category.AlgCat.Limits
 import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Category.CommAlgCat.Basic
@@ -49,8 +49,8 @@ vectors descend along faithfully flat maps by exactness of the Amitsur complex.
 * `TauCeti.CommAlgCat.isSheaf_tensorPresheaf_fpqcTopology`: `R ↦ R ⊗ M` is an fpqc sheaf.
 * `TauCeti.CommAlgCat.existsUnique_rTensor_unop_eq_of_mem_fpqcTopology`: compatible families of
   vectors of the modules `R ⊗ M` glue uniquely along an fpqc covering sieve.
-* `TauCeti.CommAlgCat.existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology` and
-  `TauCeti.CommAlgCat.existsUnique_linearEquiv_baseChangeAlgHom_eq_of_mem_fpqcTopology`: compatible
+* `TauCeti.CommAlgCat.existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology` and
+  `TauCeti.CommAlgCat.existsUnique_linearEquiv_mapValue_eq_of_mem_fpqcTopology`: compatible
   families of linear maps, and of linear equivalences, `R' ⊗ M → R' ⊗ N` glue uniquely along an
   fpqc covering sieve.
 
@@ -192,19 +192,19 @@ theorem rTensor_unop_ext_of_mem_fpqcTopology {k : Type u} [CommRing k]
 `M` and `N`, a family of `R'`-linear maps `a f : R' ⊗ M → R' ⊗ N`, one for each `f : R ⟶ R'` in the
 sieve, which is compatible with extension of scalars, comes from a unique `R`-linear map
 `R ⊗ M → R ⊗ N`. -/
-theorem existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology {k : Type u} [CommRing k]
+theorem existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology {k : Type u} [CommRing k]
     {X : (_root_.CommAlgCat.{u} k)ᵒᵖ} {S : Sieve X} (hS : S ∈ fpqcTopology k X) {M N : Type u}
     [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
     (a : ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X), S f →
       Y.unop ⊗[k] M →ₗ[Y.unop] Y.unop ⊗[k] N)
     (ha : ∀ ⦃Y Z : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : S f),
-      a (g ≫ f) (S.downward_closed hf g) = (a f hf).baseChangeAlgHom g.unop.hom) :
+      a (g ≫ f) (S.downward_closed hf g) = Module.End.mapValue g.unop.hom (a f hf)) :
     ∃! c : X.unop ⊗[k] M →ₗ[X.unop] X.unop ⊗[k] N, ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄
-      (f : Y ⟶ X) (hf : S f), c.baseChangeAlgHom f.unop.hom = a f hf := by
+      (f : Y ⟶ X) (hf : S f), Module.End.mapValue f.unop.hom c = a f hf := by
   -- Glue the images of the vectors `1 ⊗ m`; the glued map is linear because it is so locally.
   have key (m : M) := (existsUnique_rTensor_unop_eq_of_mem_fpqcTopology hS
     (fun Y f hf ↦ a f hf (1 ⊗ₜ[k] m)) fun Y Z f g hf ↦ by
-      rw [ha f g hf, LinearMap.baseChangeAlgHom_tmul, one_smul]).exists
+      rw [ha f g hf, Module.End.mapValue_tmul, one_smul]).exists
   choose c hc using key
   let c' : M →ₗ[k] X.unop ⊗[k] N :=
     { toFun := c
@@ -218,36 +218,37 @@ theorem existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology {k : Type
   · refine (LinearMap.liftBaseChangeEquiv _).symm.injective <| LinearMap.ext fun m ↦
       rTensor_unop_ext_of_mem_fpqcTopology hS fun Y f hf ↦ ?_
     have h := congrArg (fun φ ↦ φ (1 ⊗ₜ[k] m)) (hd f hf)
-    simp only [LinearMap.baseChangeAlgHom_tmul, one_smul] at h
+    simp only [Module.End.mapValue_tmul, one_smul] at h
     simp [c', hc m f hf, h]
 
 /-- **Compatible families of linear equivalences glue.** For an fpqc covering sieve of `R` and
 `k`-modules `M` and `N`, a family of `R'`-linear equivalences `a f : R' ⊗ M ≃ R' ⊗ N`, one for each
 `f : R ⟶ R'` in the sieve, which is compatible with extension of scalars, comes from a unique
 `R`-linear equivalence `R ⊗ M ≃ R ⊗ N`. -/
-theorem existsUnique_linearEquiv_baseChangeAlgHom_eq_of_mem_fpqcTopology {k : Type u} [CommRing k]
+theorem existsUnique_linearEquiv_mapValue_eq_of_mem_fpqcTopology {k : Type u} [CommRing k]
     {X : (_root_.CommAlgCat.{u} k)ᵒᵖ} {S : Sieve X} (hS : S ∈ fpqcTopology k X) {M N : Type u}
     [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
     (a : ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X), S f →
       Y.unop ⊗[k] M ≃ₗ[Y.unop] Y.unop ⊗[k] N)
     (ha : ∀ ⦃Y Z : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : S f),
-      a (g ≫ f) (S.downward_closed hf g) = (a f hf).baseChangeAlgHom g.unop.hom) :
+      a (g ≫ f) (S.downward_closed hf g) = (a f hf).mapValue g.unop.hom) :
     ∃! c : X.unop ⊗[k] M ≃ₗ[X.unop] X.unop ⊗[k] N, ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄
-      (f : Y ⟶ X) (hf : S f), c.baseChangeAlgHom f.unop.hom = a f hf := by
+      (f : Y ⟶ X) (hf : S f), c.mapValue f.unop.hom = a f hf := by
   -- Glue the maps and their inverses. The composites are identities along the sieve.
   have hext {M N : Type u} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
       {c d : X.unop ⊗[k] M →ₗ[X.unop] X.unop ⊗[k] N}
       (h : ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X), S f →
-        c.baseChangeAlgHom f.unop.hom = d.baseChangeAlgHom f.unop.hom) : c = d :=
-    (existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology hS
-      (fun _ f _ ↦ d.baseChangeAlgHom f.unop.hom) fun _ _ f g _ ↦ by
-        rw [LinearMap.baseChangeAlgHom_baseChangeAlgHom]; rfl).unique h fun _ _ _ ↦ rfl
-  obtain ⟨c, hc, -⟩ := existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology hS
+        Module.End.mapValue f.unop.hom c = Module.End.mapValue f.unop.hom d) : c = d :=
+    (existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology hS
+      (fun _ f _ ↦ Module.End.mapValue f.unop.hom d) fun _ _ f g _ ↦ by
+        simp only [unop_comp, _root_.CommAlgCat.hom_comp, Module.End.mapValue_comp]).unique h
+      fun _ _ _ ↦ rfl
+  obtain ⟨c, hc, -⟩ := existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology hS
     (fun Y f hf ↦ (a f hf).toLinearMap) fun Y Z f g hf ↦ by
-      rw [ha f g hf, LinearEquiv.coe_baseChangeAlgHom]
-  obtain ⟨d, hd, -⟩ := existsUnique_linearMap_baseChangeAlgHom_eq_of_mem_fpqcTopology hS
+      rw [ha f g hf, LinearEquiv.coe_mapValue]
+  obtain ⟨d, hd, -⟩ := existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology hS
     (fun Y f hf ↦ (a f hf).symm.toLinearMap) fun Y Z f g hf ↦ by
-      rw [ha f g hf, LinearEquiv.baseChangeAlgHom_symm, LinearEquiv.coe_baseChangeAlgHom]
+      rw [ha f g hf, LinearEquiv.mapValue_symm, LinearEquiv.coe_mapValue]
   refine ⟨.ofLinearMap c d (hext fun Y f hf ↦ ?_) (hext fun Y f hf ↦ ?_),
     fun Y f hf ↦ LinearEquiv.toLinearMap_injective ?_,
     fun e he ↦ LinearEquiv.toLinearMap_injective (hext fun Y f hf ↦ ?_)⟩
