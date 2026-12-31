@@ -183,6 +183,7 @@ theorem pi_rootHom (k : κ) (i : ι k) :
   exact h _ (e.indexEquiv.symm_apply_apply _)
 
 /-- The root space of a root of the factor `k` is trivialized in the product as in this factor. -/
+@[simp]
 theorem coe_pi_rootSpaceEquiv_apply [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))]
     (k : κ) (i : ι k) (c : R) :
     ((pi D e).rootSpaceEquiv (e.indexEquiv ⟨k, i⟩) c :

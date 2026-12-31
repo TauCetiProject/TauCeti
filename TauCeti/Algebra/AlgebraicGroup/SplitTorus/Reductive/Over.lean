@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # A split torus is reductive over a ring
@@ -19,6 +20,9 @@ base (`TauCeti.SplitTorus.algebraSmooth_coordinateRing`, from
 `TauCeti.GroupScheme.algebraSmooth_monoidAlgebra`), and its geometric fibers are split tori
 over fields (`TauCeti.DiagonalizableGroup.baseChangeCoordinateRingIso`), which are reductive
 (`TauCeti.splitTorusCommHopfAlgProperty.reductive`).
+
+The trivial group is the split torus of rank zero, so it is reductive
+(`TauCeti.reductiveCommHopfAlgPropertyOver_of_surjective_algebraMap`).
 
 ## References
 
@@ -55,3 +59,20 @@ theorem reductiveCommHopfAlgPropertyOver_coordinateRing (R : Type u) [CommRing R
     (DiagonalizableGroup.baseChangeCoordinateRingIso R k _).symm hsplit.reductive
 
 end TauCeti.SplitTorus
+
+namespace TauCeti
+
+universe u
+
+/-- A finite-type affine group scheme whose coordinate ring is the base ring, that is, the trivial
+group, is reductive. -/
+theorem reductiveCommHopfAlgPropertyOver_of_surjective_algebraMap {R : Type u} [CommRing R]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} R} (hH : Function.Surjective (algebraMap R H)) :
+    reductiveCommHopfAlgPropertyOver R H :=
+  -- The trivial group is the split torus of rank zero.
+  (reductiveCommHopfAlgPropertyOver R).prop_of_iso
+    (rankZeroSplitTorusIso R ≪≫ ObjectProperty.isoMk _
+      (_root_.CommHopfAlgCat.isoMk (Bialgebra.counitBialgEquivOfSurjective hH).symm))
+    (SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing R 0)
+
+end TauCeti

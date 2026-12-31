@@ -21,9 +21,10 @@ components has weight `χ` for the action through the projection to the factor.
 
 Suppose that `D(N)` acts on the factor `i` through a homomorphism `D(N) → D(M i)`, given by an
 injective map `q i : M i → N`. Then the nontrivial weights of the product are the images `q i α` of
-the nontrivial weights `α` of the factors. If moreover the images of different `q i` meet only in the
-trivial character, then for a nontrivial character `α` of `D(M i)` only the factor `i` contributes to
-the weight `q i α`, so the weight space of the product at `q i α` is that of `G i` at `α`.
+the nontrivial weights `α` of the factors. If moreover the images of different `q i` meet only in
+the trivial character, then for a nontrivial character `α` of `D(M i)` only the factor `i`
+contributes to the weight `q i α`, so the weight space of the product at `q i α` is that of `G i`
+at `α`.
 
 The product of split maximal tori (`TauCeti.SplitMaximalTorus.pi`) is of this form. Its character
 lattice is the product of those of the factors, and `q i` extends a character by zero. This gives
@@ -139,8 +140,8 @@ theorem adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
 
 /-- **The nontrivial weights of a product**, for a diagonalizable group. Let the homomorphism
 `D(N) → ∏ i, G i` with coordinate map `π` have components `D(N) → D(M i) → G i`, given by injective
-homomorphisms `q i : M i → N`. The nontrivial weights of `D(N)` on the Lie algebra of the product are
-the characters `q i α`, for `α` a nontrivial weight of `D(M i)` on the Lie algebra of `G i`. -/
+homomorphisms `q i : M i → N`. The nontrivial weights of `D(N)` on the Lie algebra of the product
+are the characters `q i α`, for `α` a nontrivial weight of `D(M i)` on the Lie algebra of `G i`. -/
 theorem mem_nontrivialAdjointWeights_iff_exists_factor
     (hπ : ∀ i, π.comp (includeFactor.{u, w} R H i).hom =
       (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i))

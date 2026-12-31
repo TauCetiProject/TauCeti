@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
-import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # Finite products of reductive group schemes
@@ -19,8 +18,6 @@ product of the empty family is the trivial group, which is the split torus of ra
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgPropertyOver_of_surjective_algebraMap`: the trivial group is
-  reductive.
 * `TauCeti.reductiveCommHopfAlgPropertyOver.iteratedTensorProduct`: a finite product of reductive
   group schemes is reductive.
 
@@ -36,17 +33,6 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
-
-/-- A finite-type affine group scheme whose coordinate ring is the base ring, that is, the trivial
-group, is reductive. -/
-theorem reductiveCommHopfAlgPropertyOver_of_surjective_algebraMap {R : Type u} [CommRing R]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} R} (hH : Function.Surjective (algebraMap R H)) :
-    reductiveCommHopfAlgPropertyOver R H :=
-  -- The trivial group is the split torus of rank zero.
-  (reductiveCommHopfAlgPropertyOver R).prop_of_iso
-    (rankZeroSplitTorusIso R ≪≫ ObjectProperty.isoMk _
-      (_root_.CommHopfAlgCat.isoMk (Bialgebra.counitBialgEquivOfSurjective hH).symm))
-    (SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing R 0)
 
 /-- **A finite product of reductive group schemes over a ring is reductive.** The product of the
 empty family is the trivial group. -/

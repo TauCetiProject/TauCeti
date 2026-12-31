@@ -39,7 +39,8 @@ coordinate algebra and its base change in terms of the factors.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pi_iff`: a tangent vector is tangent to `∏ i, N i` exactly
   when each component is tangent to `N i`.
 * `TauCeti.HopfIdeal.smooth_quotient_pi`: a product of smooth closed subgroups is smooth.
-* `TauCeti.HopfIdeal.map_baseChangeHopfIdeal_pi`: products of closed subgroups commute with base change.
+* `TauCeti.HopfIdeal.map_baseChangeHopfIdeal_pi`: products of closed subgroups commute with base
+  change.
 
 ## References
 
@@ -74,9 +75,8 @@ the projection of `N`. -/
 theorem pi_le_iff {I : ∀ i, HopfIdeal R (H i)}
     {J : HopfIdeal R (iteratedTensorProduct.{u, w} R H)} :
     pi.{u, w} I ≤ J ↔ ∀ i, ∀ x ∈ I i, (includeFactor.{u, w} R H i).hom x ∈ J := by
-  rw [pi_def]
-  exact ⟨fun h i ↦ map_le_iff.1 (le_trans (le_sSup (Set.mem_range_self i)) h), fun h ↦
-    sSup_le (Set.forall_mem_range.2 fun i ↦ map_le_iff.2 (h i))⟩
+  rw [pi_def, iSup, sSup_le_iff, Set.forall_mem_range]
+  exact forall_congr' fun i ↦ map_le_iff
 
 /-- A function in the ideal of a factor, read on the product, vanishes on the product subgroup. -/
 theorem includeFactor_mem_pi {I : ∀ i, HopfIdeal R (H i)} {i : ι} {x : H i} (hx : x ∈ I i) :
@@ -119,7 +119,7 @@ noncomputable def quotientPiIso (I : ∀ i, HopfIdeal R (H i)) :
 /-- The identification of the coordinate algebra of a product of closed subgroups is induced by the
 product of the quotient maps. -/
 @[reassoc (attr := simp)]
-theorem mkQuotient_quotientPiIso_hom (I : ∀ i, HopfIdeal R (H i)) :
+theorem mkQuotient_comp_quotientPiIso_hom (I : ∀ i, HopfIdeal R (H i)) :
     mkQuotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I) ≫ (quotientPiIso I).hom =
       iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i) :=
   Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
@@ -142,8 +142,8 @@ theorem map_projectFactor_pi (I : ∀ i, HopfIdeal R (H i)) (i : ι) :
   have h (x : H i) : (projectFactor.{u, w} R H i).hom ((includeFactor.{u, w} R H i).hom x) = x :=
     congr($(includeFactor_projectFactor_self.{u, w} R H i).hom x)
   refine le_antisymm ?_ fun x hx ↦ h x ▸ mem_map_of_mem _ (includeFactor_mem_pi hx)
-  rw [pi_def, map_iSup]
-  refine sSup_le (Set.forall_mem_range.2 fun j ↦ ?_)
+  rw [pi_def, map_iSup, iSup, sSup_le_iff, Set.forall_mem_range]
+  intro j
   rw [map_map]
   refine map_le_iff.2 fun y hy ↦ ?_
   obtain rfl | hj := eq_or_ne j i

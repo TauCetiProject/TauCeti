@@ -85,6 +85,7 @@ theorem IsBorelOver.pi {R : Type u} [CommRing R] {H : ι → _root_.CommHopfAlgC
         .of k (iteratedTensorProduct.{u, u} k fun i ↦
           CommHopfAlgCat.baseChange (K := k) (H i)) :=
     ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H)
-  exact .of_map_eq e (map_baseChangeHopfIdeal_pi.{u, u, u} k I) (.pi fun i ↦ (hI i).geometricFiber k)
+  exact .of_map_eq e (map_baseChangeHopfIdeal_pi.{u, u, u} k I)
+    (.pi fun i ↦ (hI i).geometricFiber k)
 
 end TauCeti.HopfIdeal
