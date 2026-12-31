@@ -53,7 +53,8 @@ pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. This holds 
 * `Representation.finrank_spherical_le_one`: the bound for an irreducible admissible representation
   of `GL_n` of a nonarchimedean local field.
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
-  without admissibility.
+  without admissibility; `Representation.finrank_spherical_eq_one_of_uncountable`: the invariants
+  are a line if they are nonzero, and smoothness need not be assumed.
 
 ## References
 
@@ -129,5 +130,18 @@ theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
     Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
   rank_invariants_integralGL_le_one_of_uncountable
     (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ)
+
+/-- **The spherical line of an unramified representation of `GL_n`.** Let `F` be a nonarchimedean
+local field and `k` an uncountable algebraically closed field of characteristic zero, such as `ℂ`.
+If an irreducible representation of `GL_n(F)` over `k` has a nonzero vector fixed by `GL_n(𝒪[F])`,
+then the fixed vectors form a line. Smoothness is not a hypothesis, since it follows from the
+existence of such a vector. -/
+theorem finrank_spherical_eq_one_of_uncountable [Uncountable k]
+    (h : invariants (ρ.comp (integralGL 𝒪[F] F n).subtype) ≠ ⊥) :
+    Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) = 1 := by
+  have := IsIrreducible.isSmooth_of_invariants_ne_bot ‹_› (isOpen_integralGL_integer F n) h
+  have := Submodule.nontrivial_iff_ne_bot.2 h
+  exact Module.rank_eq_one_iff_finrank_eq_one.1 <|
+    ρ.rank_spherical_le_one_of_uncountable.antisymm (Cardinal.one_le_iff_pos.2 rank_pos)
 
 end Representation
