@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -12,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
@@ -52,6 +54,8 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
+* `HeckeRing.GLn.diagonal_mul_upperRightHom_mem_center_sup_integralGL_integer_iff`: membership of an
+  upper triangular matrix in `Z GL₂(𝒪)`, where `Z` is the centre of `GL₂(F)`.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
@@ -239,6 +243,67 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+
+/-- The determinant of a matrix in `GL_m(𝒪)`, for the ring of integers `𝒪` of a valuation, has
+valuation `1`. -/
+theorem valuation_det_eq_one_of_mem_integralGL_integer {m F Γ₀ : Type*} [Fintype m] [DecidableEq m]
+    [Field F] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
+    (hg : g ∈ integralGL v.integer F m) : v (g : Matrix m m F).det = 1 := by
+  obtain ⟨u, hu⟩ := exists_det_eq_algebraMap_of_mem_integralGL hg
+  rw [hu]
+  exact (Valuation.integer.integers v).valuation_unit u
+
+/-- The matrix `!![1, x; 0, 1]` lies in `GL₂(𝒪)`, for the ring of integers `𝒪` of a valuation,
+exactly when `x ∈ 𝒪`. -/
+theorem upperRightHom_mem_integralGL_integer_iff {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {x : F} :
+    (GeneralLinearGroup.upperRightHom x : GL (Fin 2) F) ∈ integralGL v.integer F (Fin 2) ↔
+      v x ≤ 1 := by
+  rw [mem_integralGL_integer_iff, ← AddChar.map_neg_eq_inv]
+  simp [Fin.forall_fin_two, Valuation.mem_integer_iff]
+
+/-- For a valuation `v` of a field `F` with ring of integers `𝒪`, the matrix
+`diag(t₀, t₁) !![1, x; 0, 1]` is a scalar multiple of a matrix in `GL₂(𝒪)` exactly when
+`v(t₀) = v(t₁)` and `x ∈ 𝒪`. -/
+theorem diagonal_mul_upperRightHom_mem_center_sup_integralGL_integer_iff {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {t : Fin 2 → Fˣ} {x : F} :
+    GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x ∈
+        Subgroup.center (GL (Fin 2) F) ⊔ integralGL v.integer F (Fin 2) ↔
+      v (t 0) = v (t 1) ∧ v x ≤ 1 := by
+  constructor
+  · intro h
+    obtain ⟨z, hz, i, hi, h⟩ := Subgroup.mem_sup_of_normal_left.1 h
+    rw [GeneralLinearGroup.center_eq_range_scalar] at hz
+    obtain ⟨c, rfl⟩ := hz
+    have hK (a b) : v (i a b) ≤ 1 := (mem_integralGL_integer_iff.1 hi).1 a b
+    have e (a b) : (c : F) * i a b =
+        (GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x :
+          GL (Fin 2) F) a b := by
+      rw [← h]
+      simp
+    have e00 : (c : F) * i 0 0 = t 0 := by simpa [Matrix.mul_apply] using e 0 0
+    have e01 : (c : F) * i 0 1 = t 0 * x := by simpa [Matrix.mul_apply] using e 0 1
+    have e10 : i 1 0 = 0 := by simpa [Matrix.mul_apply] using e 1 0
+    have e11 : (c : F) * i 1 1 = t 1 := by simpa [Matrix.mul_apply] using e 1 1
+    have hdet : v (i 0 0) * v (i 1 1) = 1 := by
+      have := valuation_det_eq_one_of_mem_integralGL_integer hi
+      rwa [Matrix.det_fin_two, e10, mul_zero, sub_zero, map_mul] at this
+    have h0 : v (i 0 0) = 1 := (hK 0 0).antisymm (hdet ▸ mul_le_of_le_one_right' (hK 1 1))
+    have h1 : v (i 1 1) = 1 := by rwa [h0, one_mul] at hdet
+    have hx : x * i 0 0 = i 0 1 :=
+      mul_left_cancel₀ c.ne_zero (by linear_combination x * e00 - e01)
+    refine ⟨by rw [← e00, ← e11, map_mul, map_mul, h0, h1], ?_⟩
+    simpa [h0] using (congr_arg v hx).trans_le (hK 0 1)
+  · rintro ⟨ht, hx⟩
+    have h : GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x =
+        GeneralLinearGroup.scalar (Fin 2) (t 0) * (GeneralLinearGroup.diagonal ![1, t 1 / t 0] *
+          GeneralLinearGroup.upperRightHom x) := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, mul_div_cancel₀]
+    rw [h]
+    refine Subgroup.mul_mem_sup (by simp [GeneralLinearGroup.center_eq_range_scalar])
+      (mul_mem (diagGL_mem_integralGL_integer_iff.2 (by simp [Fin.forall_fin_two, ht]))
+        (upperRightHom_mem_integralGL_integer_iff.2 hx))
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
