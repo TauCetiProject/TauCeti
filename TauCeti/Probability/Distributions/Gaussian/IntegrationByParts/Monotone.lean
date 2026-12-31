@@ -30,11 +30,6 @@ value of `∫ φ dg` are `0` by convention, so that the identity holds for every
 * `TauCeti.Probability.lintegral_gaussianPDF_stieltjesFunction_lt_top_iff`:
   `∫ φ dg < ∞` if and only if `(Z - m) g(Z)` is integrable.
 * `TauCeti.Probability.covariance_gaussianReal_of_monotone`: `Cov(g(Z), Z) = v ∫ φ dg`.
-
-## References
-
-* H. Chernoff and I. R. Savage, *Asymptotic normality and efficiency of certain nonparametric test
-  statistics*, Ann. Math. Statist. 29 (1958), 972–994, for the Chernoff–Savage inequality.
 -/
 
 public section
