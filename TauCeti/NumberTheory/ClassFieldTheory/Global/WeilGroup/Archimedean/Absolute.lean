@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 
 /-!
@@ -96,9 +97,7 @@ private theorem exists_globalComplexWeilMap (τ : SeparableClosure K →+* ℂ) 
     (fun L ↦ relativeComplexWeilMap K (τ.comp (L.toIntermediateField.val : L →+* _)))
     fun L M h ↦ ⟨1, fun z ↦ by
       rw [AlgHom.relativeGlobalWeilTransition_relativeComplexWeilMap, map_one, one_mul, inv_one,
-        mul_one]
-      -- Both embeddings of `L` are the restriction of `τ`.
-      rfl⟩
+        mul_one, RingHom.comp_assoc, ← AlgHom.comp_toRingHom, IntermediateField.val_comp_inclusion]⟩
   refine ⟨φ, fun L z ↦ ?_⟩
   obtain ⟨c, hc⟩ := hφ L
   rw [hc, inl_mul_relativeComplexWeilMap_mul_inv]
@@ -217,9 +216,10 @@ private theorem exists_globalRealWeilMap
           (relativeGlobalWeilExtension K L).inl c *
             relativeRealWeilMap (isReal_comp_comp hτ L.toIntermediateField.val) x *
               ((relativeGlobalWeilExtension K L).inl c)⁻¹ :=
-  exists_forall_globalWeilToRelative_eq_conj _ fun _ M h ↦
-    (IntermediateField.inclusion h).exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj
-      (isReal_comp_comp hτ M.toIntermediateField.val)
+  exists_forall_globalWeilToRelative_eq_conj _ fun _ M h ↦ by
+    simpa only [RingHom.comp_assoc, ← AlgHom.comp_toRingHom, IntermediateField.val_comp_inclusion]
+      using AlgHom.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj
+        (IntermediateField.inclusion h) (isReal_comp_comp hτ M.toIntermediateField.val)
 
 /-- **The local Weil map `W_ℝ → W_K` at a real place** `v` of `K`. It depends on a complex embedding
 `τ` of `Kˢ` above `v`. On `W_ℂ = ℂˣ` it is the local Weil map of `τ`
@@ -345,7 +345,8 @@ theorem exists_eq_conj_globalRealWeilMap {φ : WeilGroupReal →* GlobalWeilGrou
   -- Apply the transition map to `W_{L/K}`.
   obtain ⟨c, hc⟩ := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj i
   obtain ⟨d, -, hd⟩ := i.exists_relativeGlobalWeilTransition_inl_eq (a * b⁻¹)
-  have hi : ι.comp i = L.toIntermediateField.val := AlgHom.ext fun _ ↦ rfl
+  have hi : ι.comp i = L.toIntermediateField.val :=
+    IntermediateField.val_comp_inclusion hLM
   refine ⟨c⁻¹ * d * c, fun x ↦ ?_⟩
   have h := congrArg i.relativeGlobalWeilTransition (hab x)
   rw [map_mul, map_mul, map_inv, hd, hc, hc, hi, mul_inv_eq_iff_eq_mul,

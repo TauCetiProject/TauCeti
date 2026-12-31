@@ -115,7 +115,7 @@ theorem FiniteGaloisIntermediateField.exists_le_and_not_isReal_comp_val {K Ω : 
       ¬ComplexEmbedding.IsReal (τ.comp (M.toIntermediateField.val : M →+* Ω)) := by
   obtain ⟨y, hy⟩ := DFunLike.exists_ne (mt ComplexEmbedding.isReal_iff.2 hτ)
   have hyM : y ∈ (L ⊔ .adjoin K {y}).toIntermediateField :=
-    le_sup_right (a := L.toIntermediateField) (subset_adjoin K {y} rfl)
+    adjoin_simple_le_iff.1 le_sup_right
   refine ⟨L ⊔ .adjoin K {y}, le_sup_left, fun h ↦ hy ?_⟩
   rw [ComplexEmbedding.isReal_iff, ← ComplexEmbedding.conjugate_comp] at h
   simpa only [RingHom.comp_apply, RingHom.coe_coe, IntermediateField.val_mk] using
