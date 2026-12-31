@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 
-import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.RingTheory.Localization.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.FixedRatio
 import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
@@ -27,11 +28,11 @@ pair (`TauCeti.GaloisRep.IsWeilPair ℓ s m`), meaning that `s⁻¹` acts on the
 (`WittVector.map_frobeniusFixedSubring_eq_of_residue_comp_eq`). Consequently `frobGal ℓ m s a = a`
 (`TauCeti.GaloisRep.frobGal_eq_self_of_eventually_eq`).
 
-Applied coordinatewise along a `ℚ_ℓ`-basis of a `ℚ_ℓ`-vector space `V`, this shows that for any
-homomorphism `j : Γ →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` whose image contains a neighborhood of `1` and any Weil
-pair `(j s, m)`, the identity endomorphism of `B_max ⊗ V` is a linear Frobenius of `(s, m)` on the
-trivial representation (`TauCeti.GaloisRep.isLinearFrob_trivial`). Therefore every polynomial over
-a scalar ring `R` vanishing at `1` kills `(s, m)` on the trivial representation
+Applied coordinatewise along a `ℚ_ℓ`-basis of `ℚ_ℓ ⊗[ℤ_ℓ] V` for any `ℤ_ℓ`-module `V`, this shows
+that for any homomorphism `j : Γ →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` whose image contains a neighborhood of `1` and
+any Weil pair `(j s, m)`, the identity endomorphism of `B_max ⊗ V` is a linear Frobenius of `(s, m)`
+on the trivial representation (`TauCeti.GaloisRep.isLinearFrob_trivial`). Therefore every polynomial
+over a scalar ring `R` vanishing at `1` kills `(s, m)` on the trivial representation
 (`TauCeti.GaloisRep.isKilledBy_trivial`).
 
 ## Main results
@@ -117,16 +118,15 @@ theorem frobGal_eq_self_of_eventually_eq {s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] P
       (algebraMap (BMaxPlus ℓ (periodRootSystem ℓ)) (BMax ℓ))).pow r
   exact hℓ.mul_left_cancel hmul
 
-/-- On the trivial representation of `Γ` on a `ℚ_ℓ`-vector space `V`, if `Set.range j ∈ 𝓝 1` and
+/-- On the trivial representation of `Γ` on a `ℤ_ℓ`-module `V`, if `Set.range j ∈ 𝓝 1` and
 `(j s, m)` is a Weil pair, then the identity endomorphism of `B_max ⊗ V` is a linear Frobenius
 of `(s, m)`. -/
-theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V]
+theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} (hj : Set.range j ∈ 𝓝 1)
     {s : Γ} {m : ℕ} (hs : IsWeilPair ℓ (j s) m) :
     IsLinearFrob j (Representation.trivial ℤ_[ℓ] Γ V) s m 1 := by
-  let b := Module.Basis.ofVectorSpace ℚ_[ℓ] V
-  let e := (IsLocalization.moduleTensorEquiv (nonZeroDivisors ℤ_[ℓ]) ℚ_[ℓ] (BMax ℓ) V).symm
+  let b := Module.Basis.ofVectorSpace ℚ_[ℓ] (ℚ_[ℓ] ⊗[ℤ_[ℓ]] V)
+  let e := (TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) (BMax ℓ) V).symm
   have hmap (φ : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) (i) :
       (b.baseChange (BMax ℓ)).repr (e (TensorProduct.map φ.toLinearMap LinearMap.id x)) i =
         φ ((b.baseChange (BMax ℓ)).repr (e x) i) := by
@@ -135,11 +135,14 @@ theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module
         TensorProduct.map φ'.toLinearMap LinearMap.id (e x) := by
       induction x using TensorProduct.inductionOn with
       | tmul r v =>
-        simp [e, φ', IsLocalization.moduleTensorEquiv, TensorProduct.equivOfCompatibleSMul]
+        simp only [e, φ', TensorProduct.map_tmul, LinearMap.id_coe, id_eq,
+          TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
+          AlgHom.toLinearMap_apply, AlgHom.extendScalarsOfIsLocalization_apply]
       | add x y hx hy => simp only [map_add, hx, hy]
     rw [he, ← b.map_baseChange_repr φ'.toLinearMap]
-    rfl
-  have htriv (g : Γ) : Representation.trivial ℤ_[ℓ] Γ V g = LinearMap.id := rfl
+    simp only [φ', AlgHom.toLinearMap_apply, AlgHom.extendScalarsOfIsLocalization_apply]
+  have htriv (g : Γ) : Representation.trivial ℤ_[ℓ] Γ V g = LinearMap.id :=
+    Representation.isTrivial_def _ g
   rw [isLinearFrob_iff]
   intro d hd
   rw [mem_potentialPeriods_iff] at hd
@@ -164,12 +167,11 @@ theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module
     exact hσ g rfl
   exact (e.injective ((b.baseChange (BMax ℓ)).repr.injective hcoord)).symm
 
-/-- On the trivial representation of `Γ` on a `ℚ_ℓ`-vector space `V` with compatible `R`-module
-structure, if `Set.range j ∈ 𝓝 1` and `(j s, m)` is a Weil pair, then every polynomial `P ∈ R[X]`
-with `P.eval 1 = 0` kills `(s, m)`. -/
-theorem isKilledBy_trivial {Γ V R : Type*} [Monoid Γ] [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V] [Semiring R] [Module R V]
-    [SMulCommClass R ℤ_[ℓ] V]
+/-- On the trivial representation of `Γ` on a `ℤ_ℓ`-module `V` with compatible `R`-module structure,
+if `Set.range j ∈ 𝓝 1` and `(j s, m)` is a Weil pair, then every polynomial `P ∈ R[X]` with
+`P.eval 1 = 0` kills `(s, m)`. -/
+theorem isKilledBy_trivial {Γ V R : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
+    [Semiring R] [Module R V] [SMulCommClass R ℤ_[ℓ] V]
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} (hj : Set.range j ∈ 𝓝 1)
     {s : Γ} {m : ℕ} (hs : IsWeilPair ℓ (j s) m) {P : Polynomial R} (hP : P.eval 1 = 0) :
     IsKilledBy j (Representation.trivial ℤ_[ℓ] Γ V) s m P := by

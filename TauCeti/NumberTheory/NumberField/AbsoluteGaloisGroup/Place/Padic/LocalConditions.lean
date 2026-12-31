@@ -392,11 +392,6 @@ theorem polyKillsAt_trivial [NumberField K] (hP : P.eval 1 = 0) :
   refine ⟨fun hℓ ↦ (polyKillsAt_trivial_of_valuation_eq_one hℓ hP).aeval_eq_zero hℓ,
     fun L hs k hk ↦ ?_⟩
   rw [restrictScalars_decompRep_trivial]
-  let : Module ℚ_[ℓ] V := Module.compHom V (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ))
-  have : IsScalarTower ℚ_[ℓ] (PadicAlgCl ℓ) V := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V := IsScalarTower.of_algebraMap_smul fun r v ↦ by
-    rw [← algebraMap_smul (PadicAlgCl ℓ),
-      ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ), algebraMap_smul]
   exact isKilledBy_trivial
     ((L.isOpenEmbedding_toGal K).isOpen_range.mem_nhds ⟨1, map_one _⟩) hk hP
 

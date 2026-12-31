@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-
-import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
 # Inertia acting through the roots of a label
