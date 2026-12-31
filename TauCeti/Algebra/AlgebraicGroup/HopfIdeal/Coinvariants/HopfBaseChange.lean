@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 
 /-!
 # Scalar extension of normal affine quotients
@@ -20,10 +21,9 @@ the coordinate inclusions defining the quotient projections.
 
 The comparison is stated for a flat extension `k → K` of commutative rings, under the flatness
 hypotheses that make the coinvariants over `k` a Hopf algebra
-(`TauCeti.CommHopfAlgCat.coinvariants`). Over fields these hypotheses hold automatically. If the
-sequence `1 → N → G → G ⧸ N → 1` is exact, the extension need not be flat
-(`TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`, for any exact sequence
-`1 → N → G → Q → 1`).
+(`TauCeti.CommHopfAlgCat.coinvariants`). Over fields these hypotheses hold automatically. If `N` is
+the kernel of a faithfully flat homomorphism `G → Q`, for instance of `G → G ⧸ N`, then the
+extension need not be flat (`CommHopfAlgCat.Hom.coinvariantsBaseChangeIsoOfKernelEq`).
 
 Consequently, the assertion that the quotient projection has kernel exactly `N` is preserved
 and reflected by every field extension. This allows the exact-kernel theorem for a normal
@@ -152,34 +152,37 @@ to the coinvariants of `J`. Contravariantly, this identifies `(G/N)_K` with `G_K
 `N_K = N'`, as happens for subgroups such as the radicals that are defined by a universal
 property. -/
 def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange (K := K) H)}
-    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
-    baseChange (K := K) (coinvariants hI) ≅ coinvariants hJ :=
+    (h : baseChangeHopfIdeal (K := K) I = J) :
+    haveI : Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants) :=
+      h ▸ inferInstance
+    baseChange (K := K) (coinvariants hI) ≅
+      coinvariants (h ▸ isNormal_baseChangeHopfIdeal hI : J.IsNormal) :=
   coinvariantsBaseChangeIso (K := K) hI ≪≫
-    eqToIso (coinvariants_eq_of_eq (isNormal_baseChangeHopfIdeal (K := K) hI) hJ h)
+    eqToIso (coinvariants_eq_of_eq (isNormal_baseChangeHopfIdeal (K := K) hI) h)
 
 /-- The comparison `coinvariantsBaseChangeIsoOfEq` commutes with the quotient coordinate
 inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)}
-    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
-    (coinvariantsBaseChangeIsoOfEq hI hJ h).hom ≫ coinvariantsι hJ =
+    {J : HopfIdeal K (baseChange (K := K) H)} (h : baseChangeHopfIdeal (K := K) I = J) :
+    haveI : Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants) :=
+      h ▸ inferInstance
+    (coinvariantsBaseChangeIsoOfEq hI h).hom ≫
+        coinvariantsι (h ▸ isNormal_baseChangeHopfIdeal hI : J.IsNormal) =
       baseChangeMap (K := K) (coinvariantsι hI) := by
   rw [coinvariantsBaseChangeIsoOfEq, Iso.trans_hom, eqToIso.hom, Category.assoc,
-    eqToHom_comp_coinvariantsι _ hJ h, coinvariantsBaseChangeIso_hom_comp_coinvariantsι]
+    eqToHom_comp_coinvariantsι _ h, coinvariantsBaseChangeIso_hom_comp_coinvariantsι]
 
 /-- The inverse of the comparison `coinvariantsBaseChangeIsoOfEq` commutes with the quotient
 coordinate inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)}
-    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
-    (coinvariantsBaseChangeIsoOfEq hI hJ h).inv ≫ baseChangeMap (K := K) (coinvariantsι hI) =
-      coinvariantsι hJ := by
-  rw [← coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι hI hJ h, Iso.inv_hom_id_assoc]
+    {J : HopfIdeal K (baseChange (K := K) H)} (h : baseChangeHopfIdeal (K := K) I = J) :
+    haveI : Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants) :=
+      h ▸ inferInstance
+    (coinvariantsBaseChangeIsoOfEq hI h).inv ≫ baseChangeMap (K := K) (coinvariantsι hI) =
+      coinvariantsι (h ▸ isNormal_baseChangeHopfIdeal hI : J.IsNormal) := by
+  rw [← coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι hI h, Iso.inv_hom_id_assoc]
 
 end Flat
 
@@ -188,60 +191,69 @@ section Exact
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
 variable {R : Type u} [CommRing R] {Q H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
-  {p : Q ⟶ H}
 
-namespace IsShortExact
+section
 
-variable (h : IsShortExact p (mkQuotient H I)) (S : Type w) [CommRing S] [Algebra R S]
+variable (f : Q ⟶ H) (hf : (f.hom.toAlgHom : Q →+* H).FaithfullyFlat)
+  (hker : kernelHopfIdeal f = I) (S : Type w) [CommRing S] [Algebra R S]
 
-include h
+include hf hker
 
-/-- If `1 → N → G → Q → 1` is exact, then the functions on `G_S` are faithfully flat over those
-invariant under `N_S`, for every extension of scalars `R → S`. -/
-theorem faithfullyFlat_coinvariants_baseChangeHopfIdeal :
+private theorem faithfullyFlat_baseChangeMap_and_kernelHopfIdeal_eq :
+    (baseChangeMap (K := S) f).hom.toAlgHom.toRingHom.FaithfullyFlat ∧
+      kernelHopfIdeal (baseChangeMap (K := S) f) = baseChangeHopfIdeal (K := S) I :=
+  ⟨((isShortExact_mkQuotient_kernelHopfIdeal f hf).baseChange S).faithfullyFlat, by
+    rw [← baseChangeHopfIdeal_kernelHopfIdeal, hker]⟩
+
+/-- If a closed subgroup `N` of `G` is the kernel of a faithfully flat homomorphism `G → Q`, then
+the functions on `G_S` are faithfully flat over those invariant under `N_S`, for every extension of
+scalars `R → S`. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq :
     Module.FaithfullyFlat (baseChangeHopfIdeal (K := S) I).coinvariants
-      (CommHopfAlgCat.baseChange (K := S) H) :=
-  (baseChangeMap (K := S) p).faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
-    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap S)
+      (baseChange (K := S) H) :=
+  have h := faithfullyFlat_baseChangeMap_and_kernelHopfIdeal_eq f hf hker S
+  (baseChangeMap (K := S) f).faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq h.1 h.2
 
-variable [Module.Flat S (CommHopfAlgCat.baseChange (K := S) H)]
+variable [Module.Flat S (baseChange (K := S) H)]
 
-/-- **An exact quotient commutes with every base change**: if `1 → N → G → Q → 1` is exact, then
-`Q_S ≅ G_S ⧸ N_S` for every `R`-algebra `S`, flat or not, for which `G_S` is flat over `S`. This
-holds if `G` is flat over `R`, and also if `S` is a field. For `Q = G ⧸ N` this says that
-`(G ⧸ N)_S ≅ G_S ⧸ N_S`; the sequence is then exact for instance if `N` is finite locally free
-(`isShortExact_coinvariantsι_mkQuotient_of_finite`). -/
-def coinvariantsBaseChangeIso :
-    haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    CommHopfAlgCat.baseChange (K := S) Q ≅
-      coinvariants (isNormal_baseChangeHopfIdeal (K := S) h.isNormal) :=
-  haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-  haveI hbij := (baseChangeMap (K := S) p).bijective_liftCoinvariants_of_faithfullyFlat
-    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap S)
+/-- **A faithfully flat quotient commutes with every base change**: if a closed subgroup `N` of `G`
+is the kernel of a faithfully flat homomorphism `G → Q`, then `Q_S ≅ G_S ⧸ N_S` for every
+`R`-algebra `S`, flat or not, for which `G_S` is flat over `S`. This holds if `G` is flat over `R`,
+and also if `S` is a field. An exact sequence `1 → N → G → Q → 1` gives the hypotheses by
+`IsShortExact.faithfullyFlat` and `IsShortExact.kerOfSurjective_eq_kernelHopfIdeal`. For `Q = G ⧸ N`
+the statement is `(G ⧸ N)_S ≅ G_S ⧸ N_S`; the hypotheses then hold for instance if `N` is finite
+locally free (`faithfullyFlat_coinvariantsι_of_finite`,
+`kernelHopfIdeal_coinvariantsι_of_finite`). -/
+def _root_.CommHopfAlgCat.Hom.coinvariantsBaseChangeIsoOfKernelEq :
+    haveI := f.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq hf hker S
+    baseChange (K := S) Q ≅ coinvariants
+      (isNormal_baseChangeHopfIdeal (K := S) (hker ▸ isNormal_kernelHopfIdeal f : I.IsNormal)) :=
+  haveI := f.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq hf hker S
+  have h := faithfullyFlat_baseChangeMap_and_kernelHopfIdeal_eq f hf hker S
+  haveI hbij := (baseChangeMap (K := S) f).bijective_liftCoinvariants_of_faithfullyFlat h.1 h.2
   haveI := (isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.surjective
-  asIso (liftCoinvariants (isNormal_baseChangeHopfIdeal (K := S) h.isNormal)
-    (baseChangeMap (K := S) p) (h.kernelHopfIdeal_baseChangeMap S).le)
+  asIso (liftCoinvariants _ (baseChangeMap (K := S) f) h.2.le)
 
 /-- The isomorphism `Q_S ≅ G_S ⧸ N_S` is compatible with the projections from `G_S`. -/
 @[reassoc (attr := simp)]
-theorem coinvariantsBaseChangeIso_hom_comp_coinvariantsι :
-    haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    (h.coinvariantsBaseChangeIso S).hom ≫
-        coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) h.isNormal) =
-      baseChangeMap (K := S) p :=
-  haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-  liftCoinvariants_comp_coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) h.isNormal) _ _
+theorem _root_.CommHopfAlgCat.Hom.coinvariantsBaseChangeIsoOfKernelEq_hom_comp_coinvariantsι :
+    haveI := f.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq hf hker S
+    (f.coinvariantsBaseChangeIsoOfKernelEq hf hker S).hom ≫ coinvariantsι
+        (isNormal_baseChangeHopfIdeal (K := S) (hker ▸ isNormal_kernelHopfIdeal f : I.IsNormal)) =
+      baseChangeMap (K := S) f :=
+  haveI := f.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq hf hker S
+  liftCoinvariants_comp_coinvariantsι _ _ _
 
 /-- The inverse of the isomorphism `Q_S ≅ G_S ⧸ N_S` is compatible with the projections from
 `G_S`. -/
 @[reassoc (attr := simp)]
-theorem coinvariantsBaseChangeIso_inv_comp_baseChangeMap :
-    haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    (h.coinvariantsBaseChangeIso S).inv ≫ baseChangeMap (K := S) p =
-      coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) h.isNormal) := by
-  rw [Iso.inv_comp_eq, coinvariantsBaseChangeIso_hom_comp_coinvariantsι]
+theorem _root_.CommHopfAlgCat.Hom.coinvariantsBaseChangeIsoOfKernelEq_inv_comp_baseChangeMap :
+    haveI := f.faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelEq hf hker S
+    (f.coinvariantsBaseChangeIsoOfKernelEq hf hker S).inv ≫ baseChangeMap (K := S) f = coinvariantsι
+      (isNormal_baseChangeHopfIdeal (K := S) (hker ▸ isNormal_kernelHopfIdeal f : I.IsNormal)) := by
+  rw [Iso.inv_comp_eq, coinvariantsBaseChangeIsoOfKernelEq_hom_comp_coinvariantsι]
 
-end IsShortExact
+end
 
 end Exact
 

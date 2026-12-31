@@ -28,7 +28,7 @@ algebra `I.coinvariants`. We prove that `G → G ⧸ N` has the expected propert
   when `N` is.
 
 By exactness the formation of `G ⧸ N` commutes with every base change `R → S`, flat or not
-(`TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`).
+(`CommHopfAlgCat.Hom.coinvariantsBaseChangeIsoOfKernelEq`).
 
 Over a field, Takeuchi's theorem shows for every normal closed subgroup `N`, finite or not, that
 `G → G ⧸ N` is faithfully flat (`TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι`) with kernel
@@ -52,12 +52,11 @@ closed immersion.
 * `TauCeti.HopfIdeal.canonicalMap_bijective_of_finite`: `G → G ⧸ N` is a torsor under `N`.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite`: the kernel of `G → G ⧸ N` is
   `N`.
-* `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient_of_finite`,
+* `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_finite`,
+  `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient_of_finite`,
   `TauCeti.CommHopfAlgCat.isIsogeny_coinvariantsι_of_finite`,
   `TauCeti.CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite`: the quotient is a short exact
   sequence, an isogeny, and a central isogeny when `N` is central.
-* `TauCeti.CommHopfAlgCat.coinvariantsι_comp_surjective_iff_of_finite`: which finite homomorphisms
-  to `G`, for instance inclusions of closed subgroups, become closed immersions into `G ⧸ N`.
 
 ## References
 
@@ -160,12 +159,22 @@ theorem kernelHopfIdeal_coinvariantsι_of_finite (hI : I.IsNormal) :
     I.canonicalMap_bijective_of_finite
 
 /-- **The sequence `1 → N → G → G ⧸ N → 1` is exact**, for a finite locally free normal subgroup
-`N`. -/
+`N`, given by any closed immersion `N → G`, with coordinate map `i`. -/
+theorem isShortExact_coinvariantsι_of_finite (hI : I.IsNormal) (i : H ⟶ K)
+    (hi : Function.Surjective i.hom) (hker : HopfIdeal.kerOfSurjective i.hom hi = I) :
+    IsShortExact (coinvariantsι hI) i where
+  faithfullyFlat := faithfullyFlat_coinvariantsι_of_finite hI
+  surjective := hi
+  ker_eq := by
+    rw [kernelHopfIdeal_coinvariantsι_of_finite, ← hker, HopfIdeal.kerOfSurjective_toIdeal]
+    rfl
+
+/-- **The sequence `1 → N → G → G ⧸ N → 1` is exact**, for a finite locally free normal subgroup
+`N`, given by the Hopf ideal `I`. -/
 theorem isShortExact_coinvariantsι_mkQuotient_of_finite (hI : I.IsNormal) :
-    IsShortExact (coinvariantsι hI) (mkQuotient H I) := by
-  have h := isShortExact_mkQuotient_kernelHopfIdeal (coinvariantsι hI)
-    (faithfullyFlat_coinvariantsι_of_finite hI)
-  rwa [kernelHopfIdeal_coinvariantsι_of_finite hI] at h
+    IsShortExact (coinvariantsι hI) (mkQuotient H I) :=
+  isShortExact_coinvariantsι_of_finite hI _ (mkQuotient_surjective H I) <| by
+    simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
 
 /-- The projection `G → G ⧸ N` by a finite locally free normal subgroup is an isogeny. -/
 theorem isIsogeny_coinvariantsι_of_finite (hI : I.IsNormal) : IsIsogeny (coinvariantsι hI) :=
@@ -177,17 +186,6 @@ theorem isCentralIsogeny_coinvariantsι_of_finite (hI : I.IsCentral) :
   have h := isIsogeny_coinvariantsι_of_finite hI.isNormal
   rw [isCentralIsogeny_iff, kernelHopfIdeal_coinvariantsι_of_finite]
   exact ⟨h.finite, h.faithfullyFlat, hI⟩
-
-/-- For a finite homomorphism `Spec K → G`, for instance the inclusion of a closed subgroup, the
-composite with the projection from `G` to its quotient by a finite locally free normal subgroup `N`
-is a closed immersion exactly when the inverse image of `N` in `Spec K` is trivial. -/
-theorem coinvariantsι_comp_surjective_iff_of_finite (hI : I.IsNormal) (g : H ⟶ K)
-    (hg : g.hom.toAlgHom.Finite) :
-    Function.Surjective (coinvariantsι hI ≫ g).hom ↔ I.map g.hom = HopfIdeal.augmentation R K := by
-  rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite,
-    kernelHopfIdeal_comp, kernelHopfIdeal_coinvariantsι_of_finite]
-  rw [_root_.CommHopfAlgCat.hom_comp]
-  exact AlgHom.Finite.comp hg (isIsogeny_coinvariantsι_of_finite hI).finite
 
 end CommHopfAlgCat
 

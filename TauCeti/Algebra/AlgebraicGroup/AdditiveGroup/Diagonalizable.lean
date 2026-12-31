@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finite
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
@@ -56,6 +58,9 @@ when `N` is of finite type, and then it is zero by Nakayama's lemma
 * `TauCeti.HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup
   `𝕍(M) ⊆ G` meets a closed subgroup of `G` whose functions are spanned by characters trivially, if
   the intersection is of finite type, for instance if `M` is finite.
+* `CommHopfAlgCat.Hom.comp_surjective_of_groupLikeSetSpan_eq_top`: a closed
+  subgroup `𝕍(M) ⊆ G` embeds under every finite homomorphism `G → Q` whose kernel has functions
+  spanned by characters.
 * `TauCeti.CommHopfAlgCat.coinvariantsι_comp_surjective_of_groupLikeSetSpan_quotient_eq_top`: a
   closed subgroup `𝕍(M) ⊆ G` embeds in the quotient of `G` by a finite locally free normal subgroup
   whose functions are spanned by characters.
@@ -132,26 +137,41 @@ end TauCeti.HopfIdeal
 
 namespace TauCeti.CommHopfAlgCat
 
+/-- **A closed subgroup `𝕍(M) ⊆ G` embeds under a finite homomorphism whose kernel has functions
+spanned by characters.** Let `f : G → Q` be a finite homomorphism of affine groups, for instance an
+isogeny, such that the functions on its kernel are spanned by characters. Let `M` be any `R`-module,
+for instance `M = R`, for which `𝕍(M) = 𝔾ₐ`. If `x : 𝕍(M) → G` is a closed immersion, then so is the
+composite `𝕍(M) → G → Q`. -/
+theorem _root_.CommHopfAlgCat.Hom.comp_surjective_of_groupLikeSetSpan_eq_top
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {Q H : _root_.CommHopfAlgCat R}
+    (f : Q ⟶ H) (hf : f.hom.toAlgHom.Finite)
+    (hker : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (kernelHopfIdeal f).toIdeal)
+      Set.univ = ⊤)
+    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)} (hx : Function.Surjective x.hom) :
+    Function.Surjective (f ≫ x).hom := by
+  have hfin : (f ≫ x).hom.toAlgHom.Finite := by
+    rw [_root_.CommHopfAlgCat.hom_comp]
+    exact AlgHom.Finite.comp (.of_surjective x.hom.toAlgHom hx) hf
+  -- The intersection of `𝕍(M)` with the kernel of `f` is the kernel of `f ∘ x`, so it is finite.
+  have : Module.Finite R (SymmetricAlgebra R M ⧸ ((kernelHopfIdeal f).map x.hom).toIdeal) := by
+    rw [← kernelHopfIdeal_comp]
+    exact moduleFinite_quotient_kernelHopfIdeal hfin
+  rw [(f ≫ x).surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite hfin, kernelHopfIdeal_comp]
+  exact HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hker
+
 /-- **A closed subgroup `𝕍(M) ⊆ G` embeds in the quotient by a subgroup whose functions are spanned
 by characters.** Let `N` be a finite locally free normal subgroup of a flat affine group `G`, with
-functions spanned by its characters. Let `M` be any `R`-module, for instance `M = R`, for which
-`𝕍(M) = 𝔾ₐ`. If `x : 𝕍(M) → G` is a closed immersion, then so is the composite
-`𝕍(M) → G → G ⧸ N`. -/
+functions spanned by its characters. If `x : 𝕍(M) → G` is a closed immersion, then so is the
+composite `𝕍(M) → G → G ⧸ N`. -/
 theorem coinvariantsι_comp_surjective_of_groupLikeSetSpan_quotient_eq_top {R M : Type*} [CommRing R]
     [AddCommMonoid M] [Module R M] {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H}
     [Module.Flat R H] [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
     (hI : I.IsNormal)
     {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)} (hx : Function.Surjective x.hom)
     (hN : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :
-    Function.Surjective (coinvariantsι hI ≫ x).hom := by
-  -- The intersection of `𝕍(M)` and `N` is finite, being a closed subgroup of `N`.
-  have hle : I.toIdeal ≤ (I.map x.hom).toIdeal.comap x.hom.toAlgHom :=
-    fun _ hy ↦ HopfIdeal.mem_map_of_mem x.hom hy
-  have : Module.Finite R (SymmetricAlgebra R M ⧸ (I.map x.hom).toIdeal) :=
-    .of_surjective (Ideal.quotientMapₐ _ x.hom.toAlgHom hle).toLinearMap
-      (Ideal.quotientMap_surjective (H := hle) hx)
-  exact (coinvariantsι_comp_surjective_iff_of_finite hI x
-    (AlgHom.Finite.of_surjective x.hom.toAlgHom hx)).mpr <|
-      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hN
+    Function.Surjective (coinvariantsι hI ≫ x).hom :=
+  (coinvariantsι hI).comp_surjective_of_groupLikeSetSpan_eq_top
+    (isIsogeny_coinvariantsι_of_finite hI).finite
+    (by rwa [kernelHopfIdeal_coinvariantsι_of_finite]) hx
 
 end TauCeti.CommHopfAlgCat

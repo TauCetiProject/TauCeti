@@ -237,15 +237,13 @@ theorem kerOfSurjective_le_diagonalizableKernel :
 instance moduleFinite_quotient_diagonalizableKernel [Finite (X ⧸ p.range)] :
     Module.Finite R (H ⧸ (π.diagonalizableKernel hπ p).toIdeal) := by
   rw [diagonalizableKernel_def]
-  exact .equiv (HopfIdeal.kerLiftBialgEquiv (π.diagonalizableKernelMap p)
-    (π.diagonalizableKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+  infer_instance
 
 /-- The coordinate algebra of `D(X ⧸ p(Y))` is a free module over the base. -/
 instance moduleFree_quotient_diagonalizableKernel :
     Module.Free R (H ⧸ (π.diagonalizableKernel hπ p).toIdeal) := by
   rw [diagonalizableKernel_def]
-  exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.diagonalizableKernelMap p)
-    (π.diagonalizableKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+  infer_instance
 
 /-- **The closed subgroup `D(X ⧸ p(Y))` of `G` commutes with base change.** -/
 theorem baseChangeHopfIdeal_diagonalizableKernel {R H X Y : Type*} [CommRing R] [CommRing H]

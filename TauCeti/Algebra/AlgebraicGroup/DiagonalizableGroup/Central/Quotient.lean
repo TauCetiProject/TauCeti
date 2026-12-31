@@ -214,14 +214,9 @@ finite and normal in `G`. -/
 theorem isShortExact_coinvariantsι_diagonalizableKernelMap {Y : Type*} [CommGroup Y] (p : Y →* X)
     [Finite (X ⧸ p.range)] (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
-      (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) where
-  faithfullyFlat := CommHopfAlgCat.faithfullyFlat_coinvariantsι_of_finite hI
-  surjective := π.diagonalizableKernelMap_surjective hπ p
-  ker_eq := by
-    ext h
-    rw [mem_ker_toAlgHom_toRingHom, _root_.CommHopfAlgCat.hom_ofHom,
-      CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite, HopfIdeal.mem_toIdeal,
-      mem_diagonalizableKernel]
+      (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) :=
+  CommHopfAlgCat.isShortExact_coinvariantsι_of_finite hI _
+    (π.diagonalizableKernelMap_surjective hπ p) (π.diagonalizableKernel_def hπ p).symm
 
 variable (hp : Function.Injective p)
 

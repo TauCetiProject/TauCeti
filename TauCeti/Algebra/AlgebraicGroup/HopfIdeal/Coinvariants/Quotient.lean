@@ -164,21 +164,20 @@ noncomputable abbrev coinvariants (hI : I.IsNormal) : _root_.CommHopfAlgCat.{v} 
 noncomputable abbrev coinvariantsι (hI : I.IsNormal) : coinvariants hI ⟶ H :=
   hopfSubalgebraι hI.isHopfSubalgebra_coinvariants
 
-/-- Equal normal Hopf ideals have equal coinvariant coordinate Hopf algebras. -/
-theorem coinvariants_eq_of_eq {J : HopfIdeal R H}
-    [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
-    coinvariants hI = coinvariants hJ := by
+/-- A Hopf ideal equal to a normal Hopf ideal has the same coinvariant coordinate Hopf algebra. -/
+theorem coinvariants_eq_of_eq {J : HopfIdeal R H} (hI : I.IsNormal) (hIJ : I = J) :
+    haveI : Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants) := hIJ ▸ inferInstance
+    coinvariants hI = coinvariants (hIJ ▸ hI : J.IsNormal) := by
   subst hIJ
   rfl
 
 /-- Transporting the coinvariants object along an equality of normal Hopf ideals commutes with the
 coordinate quotient inclusion. -/
 @[reassoc (attr := simp)]
-theorem eqToHom_comp_coinvariantsι {J : HopfIdeal R H}
-    [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
-    (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
-    eqToHom (coinvariants_eq_of_eq hI hJ hIJ) ≫ coinvariantsι hJ = coinvariantsι hI := by
+theorem eqToHom_comp_coinvariantsι {J : HopfIdeal R H} (hI : I.IsNormal) (hIJ : I = J) :
+    haveI : Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants) := hIJ ▸ inferInstance
+    eqToHom (coinvariants_eq_of_eq hI hIJ) ≫ coinvariantsι (hIJ ▸ hI : J.IsNormal) =
+      coinvariantsι hI := by
   subst hIJ
   simp
 

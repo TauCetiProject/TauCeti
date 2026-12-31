@@ -20,7 +20,7 @@ Let `π : C → R[X]` be a surjective coalgebra morphism. This file proves that 
 occurs as a weight of the regular comodule of `C` after corestriction along `π`. When `C` is the
 coordinate ring of an affine group `G` and `π` presents a closed diagonalizable subgroup `D(X)`,
 this says that the character of `D(X)` given by any `x : X` is a weight of `D(X)` on the functions
-on `G`. The functions of weight `1` are those invariant under right translation by `D(X)`.
+on `G`.
 
 The weight submodules of the regular comodule determine `π`, which need not be surjective, because
 `π` sends a vector `c` of weight `x` to `ε(c) • x`. In particular, a homomorphism `D(X) → G` is
