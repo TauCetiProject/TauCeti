@@ -20,7 +20,7 @@ explicit method with four stages does. Its stability function is the Taylor poly
 four of the exponential, `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`.
 
 For a field that is `L`-Lipschitz in the state, the increment function is Lipschitz with constant
-`L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)`, `x = h L`, the value of
+`L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)`, `x = |h| L`, the value of
 `TauCeti.ButcherTableau.explicitLipschitzConst` for this tableau. With the defect bound
 `C h ^ 5` of a field of class `C⁴`, the convergence theorem then bounds the global error on a mesh
 with steps at most `hmax` by
@@ -40,9 +40,9 @@ with steps at most `hmax` by
 * `TauCeti.ButcherTableau.stabilityFunction_rk4`: its stability function.
 * `TauCeti.ButcherTableau.explicitLipschitzConst_rk4`: the Lipschitz constant of its increment
   function.
-* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_rk4_le`: for a field of class `C⁴` its
-  defect is `O(h ^ 5)` and its global error `O(hmax ^ 4)`, with the Lipschitz constant above in
-  the Grönwall bound.
+* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_rk4_le`: for a field of class `C⁴` that is
+  Lipschitz in the state, one constant `C` bounds the defect by `C h ^ 5` and the global error by
+  the Grönwall bound above, which is `O(hmax ^ 4)` when `y₀ = y a`.
 
 ## References
 

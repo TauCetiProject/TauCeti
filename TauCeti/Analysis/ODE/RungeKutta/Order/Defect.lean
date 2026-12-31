@@ -61,7 +61,8 @@ tree with `s + 1` vertices.
 * `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_le_of_orderConditions`: for an explicit
   tableau with `c = A 𝟙` that satisfies the order conditions through `p ≤ 4`, and a field of
   class `C^p` that is Lipschitz in the state, one constant `C` bounds the defect by
-  `C h ^ (p + 1)` and the global error of the method by a Grönwall bound that is `O(hmax ^ p)`.
+  `C h ^ (p + 1)` and the global error of the method by a Grönwall bound that is `O(hmax ^ p)`
+  when `y₀ = y a`.
 * `TauCeti.ButcherTableau.hasOrder_iff_hasLocalOrder`: for an explicit tableau the uniform and the
   local order coincide.
 * `TauCeti.ButcherTableau.HasOrder.treeConditions`: an explicit tableau of order `p` satisfies the
