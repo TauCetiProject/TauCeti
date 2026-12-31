@@ -27,6 +27,7 @@ and cancellation, with no counit or antipode among the data.
 public section
 
 open ContinuousMap Submodule
+open TauCeti (dense_span_mul_comp_fst_iff dense_span_mul_comp_snd_iff)
 
 variable {X 𝕜 : Type*} [TopologicalSpace X] [RCLike 𝕜]
 
@@ -62,7 +63,7 @@ theorem AlgHom.existsUnique_group_iff [Nonempty X] (Δ : C(X, 𝕜) →ₐ[𝕜]
       { mul_assoc := by
           intro x y z
           by_contra hne
-          obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hne
+          obtain ⟨f, hf⟩ := Ne.exists_continuousMap_apply_ne (𝕜 := 𝕜) hne
           exact hf (by simpa [hΔ] using hassoc f x y z) }
     have : ContinuousMul X := ⟨p.continuous⟩
     have he (f : C(X, 𝕜)) : Δ f = f.comp (ContinuousMap.fst * ContinuousMap.snd) :=
@@ -77,5 +78,5 @@ theorem AlgHom.existsUnique_group_iff [Nonempty X] (Δ : C(X, 𝕜) →ₐ[𝕜]
     apply Group.ext
     funext x y
     by_contra hne
-    obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hne
+    obtain ⟨f, hf⟩ := Ne.exists_continuousMap_apply_ne (𝕜 := 𝕜) hne
     exact hf ((hH f x y).symm.trans (hΔ f x y))

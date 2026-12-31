@@ -22,8 +22,8 @@ For topological spaces `X` and `Y` and a topological commutative star ring `R`,
 
 For Tychonoff `X` and `Y` and `RCLike 𝕜`, the Stone–Weierstrass theorem shows that it
 has dense range (`TauCeti.denseRange_continuousMapTensorHom`), and therefore so does Mathlib's
-`ContinuousMap.tensorHom` (`ContinuousMap.denseRange_tensorHom_of_rclike`); Mathlib proves the
-latter for a totally disconnected `X` (`ContinuousMap.denseRange_tensorHom`).
+`ContinuousMap.tensorHom` (`ContinuousMap.denseRange_tensorHom_of_rclike`). Mathlib proves
+`ContinuousMap.denseRange_tensorHom` for compact Hausdorff totally disconnected `X` and compact `Y`.
 -/
 
 public section

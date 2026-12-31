@@ -11,7 +11,7 @@ public import TauCeti.Topology.Separation.CompletelyRegular
 /-!
 # Density of products of pullbacks
 
-For two observables on a Tychonoff space, products of functions of the individual observables
+For two continuous maps from a Tychonoff space to Tychonoff spaces, products of pullbacks
 span a dense subspace precisely when the pair determines the input. For a continuous
 multiplication, pairing the product with the first or second projection characterizes left
 or right cancellation respectively by density of the corresponding span.
@@ -19,22 +19,22 @@ or right cancellation respectively by density of the corresponding span.
 
 public section
 
-namespace ContinuousMap
-
-open Submodule
+open ContinuousMap
+open Submodule (span)
 
 variable {X Y Z 𝕜 : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
   [T35Space X] [T35Space Y] [T35Space Z] [RCLike 𝕜]
 
-/-- The products of pullbacks along two continuous maps span a dense subspace if and only
-if the two maps jointly separate points. Density uses uniform convergence on compact sets. -/
-theorem dense_span_mul_comp_iff (p : C(X, Y)) (q : C(X, Z)) :
+/-- When the domain and both codomains are Tychonoff, products of pullbacks span a dense
+subspace for uniform convergence on compact sets if and only if the two continuous maps
+jointly separate points. -/
+theorem ContinuousMap.dense_span_mul_comp_iff (p : C(X, Y)) (q : C(X, Z)) :
     Dense (span 𝕜 {u : C(X, 𝕜) | ∃ f : C(Y, 𝕜), ∃ g : C(Z, 𝕜),
       u = f.comp p * g.comp q} : Set C(X, 𝕜)) ↔ Function.Injective (p.prodMk q) := by
   constructor
   · intro hd x y hxy
     by_contra hne
-    obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hne
+    obtain ⟨f, hf⟩ := Ne.exists_continuousMap_apply_ne (𝕜 := 𝕜) hne
     have he : (evalCLM 𝕜 x : C(X, 𝕜) →L[𝕜] 𝕜) = evalCLM 𝕜 y := by
       refine ContinuousLinearMap.ext_on hd ?_
       rintro _ ⟨v, w, rfl⟩
@@ -56,11 +56,13 @@ theorem dense_span_mul_comp_iff (p : C(X, Y)) (q : C(X, Z)) :
       intro x y hne
       by_cases hp : p x = p y
       · have hq : q x ≠ q y := fun h ↦ hne (hinj (by simp only [prod_eval, hp, h]))
-        obtain ⟨g, hg⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hq
+        obtain ⟨g, hg⟩ := hq.exists_continuousMap_apply_ne (𝕜 := 𝕜)
         exact ⟨_, ⟨1, g, rfl⟩, by simpa using hg⟩
-      · obtain ⟨f, hf⟩ := exists_apply_ne_of_ne (𝕜 := 𝕜) hp
+      · obtain ⟨f, hf⟩ := Ne.exists_continuousMap_apply_ne (𝕜 := 𝕜) hp
         exact ⟨_, ⟨f, 1, rfl⟩, by simpa using hf⟩
     exact S.dense_span_of_separatesPoints hs hsep
+
+namespace TauCeti
 
 variable [Mul X] [ContinuousMul X]
 
@@ -90,4 +92,4 @@ theorem dense_span_mul_comp_snd_iff :
   · rintro h a b c d ⟨he, rfl⟩
     exact ⟨h.mul_right_cancel b he, rfl⟩
 
-end ContinuousMap
+end TauCeti
