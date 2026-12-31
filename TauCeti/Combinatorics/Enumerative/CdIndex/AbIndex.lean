@@ -18,9 +18,11 @@ import TauCeti.Data.Finset.Image
 /-!
 # The ab-index of a graded poset
 
-Let `P` be a finite bounded poset graded by `ℕ`, of rank `n = grade ℕ ⊤`. Its **ab-index** is the
-noncommutative polynomial `Ψ_P(a, b) = ∑_{S ⊆ (0, n)} β(S) u_S`, where `β = flagH P` is the flag
-h-vector and `u_S = e₁ ⋯ e_{n-1}` is the word with `e_i = b` for `i ∈ S` and `e_i = a` otherwise.
+Let `P` be a finite bounded poset graded by `ℕ` with `grade ℕ ⊥ = 0`, of rank `n = grade ℕ ⊤`. Its
+**ab-index** is the noncommutative polynomial `Ψ_P(a, b) = ∑_{S ⊆ (0, n)} β(S) u_S`, where
+`β = flagH P` is the flag h-vector and `u_S = e₁ ⋯ e_{n-1}` is the word with `e_i = b` for `i ∈ S`
+and `e_i = a` otherwise. The definition `TauCeti.abIndex` does not require `grade ℕ ⊥ = 0`; without
+this normalisation its value depends on the grading and need not be the ab-index of the poset.
 
 The substitution `a ↦ a + b` turns the flag h-vector into the flag f-vector:
 `Ψ_P(a + b, b) = ∑_S α(S) u_S`. Since `α(S)` counts chains, `Ψ_P(a, b)` is a sum over the chains
@@ -41,7 +43,8 @@ the substitutions are instances of the general statements.
 * `TauCeti.abWord a b n S`: the word `e₁ ⋯ e_{n-1}` with `e_i = b` for `i ∈ S` and `e_i = a`
   otherwise.
 * `TauCeti.flagPolynomial R n`: the linear polynomial encoding of functions on rank sets.
-* `TauCeti.abIndex P R`: the ab-index of `P`, with coefficients in `R`.
+* `TauCeti.abIndex P R`: the ab-index of `P`, with coefficients in `R`, for `P` graded with
+  `grade ℕ ⊥ = 0`.
 * `TauCeti.abChainSum a b u`: the sum of the words of the grade sets of the chains from `⊥` to `u`.
 
 ## Main results
@@ -337,9 +340,16 @@ theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : 
       ∑ S ∈ (Ioo 0 n).powerset, flagF P S • abWord a b n S := by
   simp only [sum_smul_abWord_add_self_left, sum_powerset_flagH, natCast_zsmul]
 
-/-- The **ab-index** of a bounded graded poset `P` of rank `n = grade ℕ ⊤`, with coefficients
+/-- The **ab-index** of a finite bounded graded poset `P` with `grade ℕ ⊥ = 0`, with coefficients
 in `R`: the noncommutative polynomial `∑_{S ⊆ (0, n)} β(S) u_S` in the letters `a = ι 0` and
-`b = ι 1`, where `β` is the flag h-vector of `P`. -/
+`b = ι 1`, where `n = grade ℕ ⊤` is the rank and `β` is the flag h-vector of `P`.
+
+This is the ab-index of Stanley (*Enumerative Combinatorics*, Volume 1, §3.17) only when the grade
+of `⊥` is `0`, as it is under `GradeMinOrder ℕ P`: in §3.1 the rank function is `0` on minimal
+elements. The definition assumes only `GradeOrder ℕ P`, which allows `⊥` to have any grade, and it
+always takes the grade of `⊤` as `n`. When the grade of `⊥` is not `0`, the value depends on the
+grading and not only on the order. For example, the two-element chain has ab-index `1`, which is the
+value for the grades `0` and `1`, but for the grades `1` and `2` the value is `a`. -/
 noncomputable def abIndex (R : Type*) [CommRing R] [OrderTop P] : FreeAlgebra R (Fin 2) :=
   ∑ S ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset,
     flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S
@@ -365,7 +375,7 @@ theorem _root_.OrderIso.abIndex_eq {Q : Type*} [PartialOrder Q] [GradeOrder ℕ 
 
 end FlagVectors
 
-/-- Encoding the flag h-vector of a graded poset gives its ab-index. -/
+/-- Encoding the flag h-vector of a graded poset gives `abIndex`. -/
 @[simp]
 theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
@@ -373,7 +383,7 @@ theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
   simp only [flagPolynomial_apply, abIndex_def, Int.cast_smul_eq_zsmul]
 
 /-- Encoding the flag h-vector of a graded poset, extended by zero outside the interior rank sets,
-gives its ab-index. -/
+gives `abIndex`. -/
 @[simp]
 theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
@@ -382,7 +392,8 @@ theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ 
   rw [← flagPolynomial_flagH, flagPolynomial_eq_iff]
   exact fun S hS => ite_eq_left hS
 
-/-- The ab-index is homogeneous of degree one less than the rank. -/
+/-- The value of `abIndex` is homogeneous of degree one less than the grade of `⊤`, which is the
+rank when `⊥` has grade `0`. -/
 theorem abIndex_mem_wordSpan (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
     abIndex P R ∈ wordSpan R (ι R) (fun _ => 1) (grade ℕ (⊤ : P) - 1) := by
