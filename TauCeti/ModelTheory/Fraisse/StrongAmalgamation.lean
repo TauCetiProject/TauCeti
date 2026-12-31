@@ -83,10 +83,10 @@ theorem range_comp_subset_inter_range {M N P Q : Type*} [L.Structure M] [L.Struc
 intersection condition is discarded. -/
 theorem StrongAmalgamation.amalgamation (h : StrongAmalgamation K) : Amalgamation K := by
   rw [strongAmalgamation_iff] at h
-  intro M N P MN MP hM hN hP
-  obtain ⟨Q, NQ, PQ, hQ, hcomp, _⟩ := h M N P MN MP hM hN hP
   -- Mathlib's amalgamation asks for the commuting square without the intersection condition.
   unfold Amalgamation
+  intro M N P MN MP hM hN hP
+  obtain ⟨Q, NQ, PQ, hQ, hcomp, _⟩ := h M N P MN MP hM hN hP
   exact ⟨Q, NQ, PQ, hQ, hcomp⟩
 
 variable {I : Type*} {F : I → Bundled.{w} L.Structure}
