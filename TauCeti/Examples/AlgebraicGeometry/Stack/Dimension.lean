@@ -35,7 +35,7 @@ open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry StackInGroupoids SchPseu
 variable (K : Type u) [Field K]
 
 /-- The stack of the spectrum of a field has dimension zero. -/
-theorem dim_ofScheme_spec_field : dim (ofScheme (Spec (.of K))).toSchPseudofunctor = 0 := by
+theorem dim_ofScheme_Spec_field : dim (ofScheme (Spec (.of K))).toSchPseudofunctor = 0 := by
   rw [dim_ofScheme]
   simp
 

@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.WithTop
-public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
-public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.Order.Interval.Set.OrderIso
 public import Mathlib.Order.Interval.Set.WithBotTop
 public import Mathlib.Order.WithBotTop
@@ -21,10 +18,6 @@ isomorphism `WithBotTop α ≃o WithBotTop β`, which fixes the endpoints, carri
 onto the old elements. In a nonempty order without endpoints, an order-dense subset stays
 order-dense in `WithBotTop α`.
 
-If `α` has an addition or a zero, so does `WithBotTop α`, and the coercion preserves them. For
-`α = ℤ` this gives the extended integers `EInt`, where adding an integer is invertible and so
-preserves suprema.
-
 ## Main results
 
 * `WithBotTop.range_coe`: the range of `WithBotTop.coe : α → WithBotTop α` is `Set.Ioo ⊥ ⊤`.
@@ -32,10 +25,6 @@ preserves suprema.
   `WithBotTop α ≃o WithBotTop β` restricts to an order isomorphism `α ≃o β`.
 * `WithBotTop.forall_lt_exists_mem_image_coe`: in a nonempty preorder without least or
   greatest element, the image of an order-dense subset is order-dense in `WithBotTop α`.
-* `WithBotTop.coe_add`, `WithBotTop.coe_zero`: the coercion to `WithBotTop ι` preserves sums and
-  zero.
-* `WithBotTop.add_coe_neg_cancel_right`: adding an integer can be undone.
-* `WithBotTop.iSup_add_coe`: adding an integer preserves suprema of extended integers.
 -/
 
 public section
@@ -102,37 +91,5 @@ theorem forall_lt_exists_mem_image_coe [NoMinOrder α] [NoMaxOrder α] [Nonempty
   obtain ⟨d, hd, had, hdb⟩ := hD a b hab
   exact ⟨_, mem_image_of_mem _ hd, hxa.trans_lt (coe_lt_coe.2 had),
     (coe_lt_coe.2 hdb).trans_le hby⟩
-
-end WithBotTop
-
-namespace WithBotTop
-
-/-- The coercion `ι → WithBotTop ι` preserves sums. -/
-@[simp]
-theorem coe_add {ι : Type*} [Add ι] (a b : ι) : ((a + b : ι) : WithBotTop ι) = a + b := (rfl)
-
-/-- The coercion `ι → WithBotTop ι` preserves zero. -/
-@[simp]
-theorem coe_zero {ι : Type*} [Zero ι] : ((0 : ι) : WithBotTop ι) = 0 := (rfl)
-
-/-- Adding an integer to an extended integer and subtracting it again. -/
-theorem add_coe_neg_cancel_right (e : EInt) (n : ℤ) :
-    e + (n : EInt) + ((-n : ℤ) : EInt) = e := by
-  rw [add_assoc, ← coe_add, add_neg_cancel, coe_zero, add_zero]
-
-/-- Adding an integer preserves suprema of extended integers. -/
-theorem iSup_add_coe {ι : Sort*} (e : ι → EInt) (n : ℤ) :
-    (⨆ i, e i) + (n : EInt) = ⨆ i, (e i + (n : EInt)) := by
-  -- Adding `n` is left adjoint to adding `-n`.
-  have h : GaloisConnection (fun a : EInt ↦ a + (n : EInt)) (fun a ↦ a + ((-n : ℤ) : EInt)) := by
-    intro a b
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [← add_coe_neg_cancel_right a n]
-      exact add_le_add_left h _
-    · have hb := add_coe_neg_cancel_right b (-n)
-      rw [neg_neg] at hb
-      rw [← hb]
-      exact add_le_add_left h _
-  exact h.l_iSup
 
 end WithBotTop

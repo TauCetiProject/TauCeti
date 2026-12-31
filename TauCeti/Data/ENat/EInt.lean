@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
-public import TauCeti.Order.WithBotTop
+public import TauCeti.Algebra.Order.Monoid.WithBotTop
 
 /-!
 # Extended natural numbers with bottom as extended integers
@@ -20,8 +20,8 @@ take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type i
 
 * `ENat.WithBot.toEInt`: the embedding `WithBot ℕ∞ → EInt`.
 * `ENat.WithBot.toEInt_add`, `ENat.WithBot.toEInt_le_toEInt`: it preserves sums and the order.
-* `ENat.WithBot.coe_add_coe_natCast`: adding a natural number commutes with the coercion of
-  `ℤ ∪ {∞}` to the extended integers.
+* `ENat.WithBot.coe_add_natCast_eq_coe_add_toEInt`: adding a natural number commutes with
+  the coercion of `ℤ ∪ {∞}` to the extended integers.
 * `ENat.WithBot.toEInt_iSup`: it preserves suprema.
 -/
 
@@ -51,7 +51,6 @@ theorem toEInt_natCast_eq_coe_coe (n : ℕ) :
     toEInt n = (((n : ℤ) : WithTop ℤ) : EInt) := (rfl)
 
 /-- On extended natural numbers the embedding is the map `ℕ∞ → ℤ ∪ {∞}`. -/
-@[simp]
 theorem toEInt_coe_enat (n : ℕ∞) :
     toEInt n = ((n.map ((↑) : ℕ → ℤ) : WithTop ℤ) : EInt) := (rfl)
 
@@ -74,7 +73,7 @@ theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e
   exact WithBot.map_add _ d e
 
 /-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
-theorem coe_add_coe_natCast (d : WithTop ℤ) (n : ℕ) :
+theorem coe_add_natCast_eq_coe_add_toEInt (d : WithTop ℤ) (n : ℕ) :
     ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
   rw [toEInt_natCast_eq_coe_coe, WithBot.coe_add]
 

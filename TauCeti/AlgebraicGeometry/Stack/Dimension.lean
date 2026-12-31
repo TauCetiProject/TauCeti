@@ -128,8 +128,8 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
     whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} a b)), hs,
     pointSetOfHom_ofSheafMap_yoneda_map, hsw, htw] at h₂
   have h := congrArg toEInt (h₁.symm.trans h₂)
-  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_coe_natCast, ← coe_add_coe_natCast,
-    WithBot.coe_inj, add_right_comm] at h
+  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_natCast_eq_coe_add_toEInt,
+    ← coe_add_natCast_eq_coe_add_toEInt, WithBot.coe_inj, add_right_comm] at h
   exact WithTop.add_right_cancel WithTop.coe_ne_top (WithTop.add_right_cancel WithTop.coe_ne_top h)
 
 open Classical in
@@ -224,8 +224,8 @@ theorem dimAt_eq_add_relDimAt_of_pointSetOfHom_eq [IsLocallyNoetherian V]
       relDimAt_snd hb', pointSetMap_pointSetOfHom, hh, pointSetOfHom_ofSheafMap_yoneda_map, hhw]
   have h₁ := dimAt_add_relDimAt hc w
   rw [h.topologicalKrullDimAt_eq_add_fiberDimAt, hhw, toEInt_add, ← dimAt_add_relDimAt hb v, hv,
-    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_coe_natCast, WithBot.coe_inj,
-    add_right_comm] at h₁
+    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_natCast_eq_coe_add_toEInt,
+    WithBot.coe_inj, add_right_comm] at h₁
   exact WithTop.add_right_cancel WithTop.coe_ne_top h₁
 
 /-- **Dimension along a smooth morphism** to a stack with a smooth atlas by a locally Noetherian
@@ -316,7 +316,7 @@ theorem dim_eq_add_of_relDimAt_eq [IsLocallyNoetherian V]
     (hf : RepresentableProperty Spaces.SmoothSpace f) (hs : Function.Surjective (pointSetMap f))
     {g : ℕ} (hg : ∀ p, relDimAt f p = g) : dim X = dim Y + ((g : ℤ) : EInt) := by
   rw [dim_def, dim_def, WithBotTop.iSup_add_coe, ← hs.iSup_comp]
-  simp_rw [dimAt_eq_add_relDimAt hb hf, hg, coe_add_coe_natCast, toEInt_natCast]
+  simp_rw [dimAt_eq_add_relDimAt hb hf, hg, coe_add_natCast_eq_coe_add_toEInt, toEInt_natCast]
 
 /-- If a locally Noetherian scheme `U` is a smooth atlas of `X` of relative dimension `g` at every
 point, then `dim U = dim X + g`. This applies to the atlas `U ⟶ [U/G]` for a smooth group `G` of
