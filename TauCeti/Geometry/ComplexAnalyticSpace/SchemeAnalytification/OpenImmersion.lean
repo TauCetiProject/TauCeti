@@ -259,6 +259,10 @@ theorem exists_mem_range_map_base {ι : Type*} {V : ι → LocallyOfFiniteTypeCo
   obtain ⟨i, hi⟩ := hj ((comparison Y).left.base x)
   exact ⟨i, (range_map_base (j i)).ge hi⟩
 
+
+
 end complexSchemeAnalytification
+
+
 
 end TauCeti

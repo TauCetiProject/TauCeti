@@ -8,6 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GlueMorphisms
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Open subschemes of fibre products
@@ -22,7 +25,13 @@ For a cartesian square `X' = X ×_S S'`, the fibre products `U ×_W W'` of affin
 If the images of a family of morphisms together are dense, so are those of their pullbacks along an
 open morphism, such as an open immersion.
 
+The forgetful functor from schemes to locally ringed spaces preserves pullbacks. The proof
+uses affine-cover reductions following Mathlib.AlgebraicGeometry.Pullbacks and
+`Scheme.Pullback.hasPullback_of_cover`.
+
 ## Main results
+
+* `CategoryTheory.IsPullback.toLRSHom`: the forgetful functor preserves pullback squares.
 
 * `AlgebraicGeometry.Scheme.Pullback.exists_isOpenImmersion_pullback_of_isOpenImmersion`: the open
   immersion of `V ×_U U'` into `X ×_S U'`, compatible with both projections.
@@ -122,3 +131,118 @@ theorem Scheme.Hom.dense_iUnion_range_pullback_snd {X U : Scheme.{u}} (o : U ⟶
     hy.preimage ho
 
 end AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Pullback
+
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+
+universe u
+
+private theorem isPullback_toLRSHom_of_openCover
+    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (𝒰 : X.OpenCover) (hw : a ≫ f = b ≫ g)
+    (hloc : ∀ i, IsPullback (pullback.snd a (𝒰.f i)).toLRSHom
+      (pullback.fst a (𝒰.f i) ≫ b).toLRSHom (𝒰.f i ≫ f).toLRSHom g.toLRSHom) :
+    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
+  let U (i : 𝒰.I₀) : TopologicalSpace.Opens (X.toLocallyRingedSpace) := (𝒰.f i).opensRange
+  have hU : ⨆ i, U i = ⊤ := 𝒰.iSup_opensRange
+  let D (i : 𝒰.I₀) := (𝒰.X i).toLocallyRingedSpace
+  let j (i : 𝒰.I₀) := (𝒰.f i).toLRSHom
+  have hj (i : 𝒰.I₀) : Set.range (j i).base = (U i : Set (X.toLocallyRingedSpace)) :=
+    (Scheme.Hom.coe_opensRange (𝒰.f i)).symm
+  let P (i : 𝒰.I₀) := (pullback a (𝒰.f i)).toLocallyRingedSpace
+  let k (i : 𝒰.I₀) := (pullback.fst a (𝒰.f i)).toLRSHom
+  let c (i : 𝒰.I₀) := (pullback.snd a (𝒰.f i)).toLRSHom
+  let d (i : 𝒰.I₀) := (pullback.fst a (𝒰.f i) ≫ b).toLRSHom
+  have hc (i : 𝒰.I₀) : IsPullback (k i) (c i) a.toLRSHom (j i) :=
+    (IsPullback.of_hasPullback _ _).map Scheme.forgetToLocallyRingedSpace
+  have hd (i : 𝒰.I₀) : IsPullback (c i) (d i) (j i ≫ f.toLRSHom) g.toLRSHom := by
+    simpa only [c, d, j, ← Scheme.Hom.comp_toLRSHom] using hloc i
+  have hk (i : 𝒰.I₀) : k i ≫ b.toLRSHom = d i := (Scheme.Hom.comp_toLRSHom _ _).symm
+  have hw' : a.toLRSHom ≫ f.toLRSHom = b.toLRSHom ≫ g.toLRSHom := by
+    simpa only [← Scheme.Hom.comp_toLRSHom] using congrArg Scheme.Hom.toLRSHom hw
+  exact LocallyRingedSpace.isPullback_of_openCover U hU a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom
+    D j hj P k c d hc hd hk hw'
+
+
+open Opposite
+private theorem isPullback_toLRSHom_of_isAffine
+    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    [IsAffine X] [IsAffine Y] [IsAffine Z] (h : IsPullback a b f g) :
+    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
+  have : IsAffine W := .of_isPullback h
+  have : Spec.toLocallyRingedSpace.IsRightAdjoint :=
+    ΓSpec.locallyRingedSpaceAdjunction.isRightAdjoint
+  have hp := isPushout_appTop_of_isPullback h
+  have hl := Spec.toLocallyRingedSpace.map_isPullback hp.op.flip
+  let E := Scheme.forgetToLocallyRingedSpace
+  refine hl.of_iso'
+    (E.mapIso W.isoSpec) (E.mapIso X.isoSpec) (E.mapIso Y.isoSpec) (E.mapIso Z.isoSpec)
+    ?_ ?_ ?_ ?_
+  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality a)
+  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality b)
+  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality f)
+  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality g)
+
+
+private theorem isPullback_restrict
+    {W X Y Z X' : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback a b f g) (j : X' ⟶ X) :
+    IsPullback (pullback.snd a j) (pullback.fst a j ≫ b) (j ≫ f) g :=
+  ((IsPullback.of_hasPullback a j).paste_horiz h.flip).flip
+
+private theorem isPullback_toLRSHom_of_affine_left
+    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    [IsAffine X] [IsAffine Z] (h : IsPullback a b f g) :
+    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
+  apply IsPullback.flip
+  apply isPullback_toLRSHom_of_openCover Y.affineCover h.flip.w
+  intro i
+  have : IsAffine (Y.affineCover.X i) := Y.isAffine_affineCover i
+  exact isPullback_toLRSHom_of_isAffine (isPullback_restrict h.flip (Y.affineCover.f i))
+
+private theorem isPullback_toLRSHom_of_affine_base
+    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    [IsAffine Z] (h : IsPullback a b f g) :
+    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
+  apply isPullback_toLRSHom_of_openCover X.affineCover h.w
+  intro i
+  have : IsAffine (X.affineCover.X i) := X.isAffine_affineCover i
+  exact isPullback_toLRSHom_of_affine_left (isPullback_restrict h (X.affineCover.f i))
+
+
+
+private theorem isPullback_toLRSHom_of_affine_open
+    {W X Y Z Z' : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback a b f g) (j : Z' ⟶ Z) [IsOpenImmersion j] [IsAffine Z'] :
+    IsPullback (pullback.snd a (pullback.fst f j)).toLRSHom
+      (pullback.fst a (pullback.fst f j) ≫ b).toLRSHom
+      (pullback.fst f j ≫ f).toLRSHom g.toLRSHom := by
+  let x := pullback.fst f j
+  let xz := pullback.snd f j
+  let c := pullback.snd a x
+  let d := pullback.fst a x ≫ b
+  have hi := (IsPullback.of_hasPullback a x).lift_of_comp_eq h.flip
+    (.of_hasPullback g j) (pullback.condition (f := f) (g := j)).symm
+  have ha := isPullback_toLRSHom_of_affine_base hi.flip
+  have hb : IsPullback (pullback.fst g j).toLRSHom (pullback.snd g j).toLRSHom
+      g.toLRSHom j.toLRSHom :=
+    (IsPullback.of_hasPullback g j).map Scheme.forgetToLocallyRingedSpace
+  have hp := (ha.flip.paste_horiz hb).flip
+  simpa only [← Scheme.Hom.comp_toLRSHom, IsPullback.lift_fst, pullback.condition,
+    x, xz, c, d] using hp
+
+/-- The forgetful functor from schemes to locally ringed spaces preserves pullback squares.
+The proof follows the affine-cover reduction in Mathlib.AlgebraicGeometry.Pullbacks,
+including `Scheme.Pullback.hasPullback_of_cover`. -/
+theorem _root_.CategoryTheory.IsPullback.toLRSHom
+    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback a b f g) :
+    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
+  apply isPullback_toLRSHom_of_openCover (Z.affineCover.pullback₁ f) h.w
+  intro i
+  have : IsAffine (Z.affineCover.X i) := Z.isAffine_affineCover i
+  have : IsOpenImmersion (Z.affineCover.f i) := Z.affineCover.map_prop i
+  exact isPullback_toLRSHom_of_affine_open h (Z.affineCover.f i)
+
+end AlgebraicGeometry.Scheme.Pullback
