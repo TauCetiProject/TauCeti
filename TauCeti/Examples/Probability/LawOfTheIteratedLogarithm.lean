@@ -26,6 +26,9 @@ variables, and let `a n = √(2 n log log n)`.
   returns infinitely often to every neighbourhood of `1` and of `-1`: the cluster set is an
   interval, not the pair of the two extreme limits. On the smaller scale `√n` the sums are almost
   surely unbounded in both directions.
+* With weights `2 ^ k`, the sum of squares `B n` diverges, but the ratio in Kolmogorov's growth
+  condition tends to infinity. The weighted sums divided by `√(2 B n log log B n)` tend to zero
+  for every sign sequence.
 * For centred Gaussian variables of variance `v` the cluster set is `[-√v, √v]`. For `v > 0`
   these variables are not bounded.
 * For variables that vanish almost surely, the only cluster point is `0`.
@@ -62,6 +65,76 @@ example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) (hindep : iIndepFun X P
   ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib
     (fun k ↦ (hlaw k).identDistrib (hlaw 0)) (hlaw 0).integral_rademacherMeasure hindep
     (by simp [(hlaw 0).integral_pow_rademacherMeasure])
+
+section TwoPow
+
+variable {B : ℕ → ℝ} (hB : ∀ n, B n = ∑ i ∈ range n, ((2 : ℝ) ^ i) ^ 2)
+
+include hB
+
+private theorem two_pow_sq_eq_three_mul_add_one (n : ℕ) :
+    ((2 : ℝ) ^ n) ^ 2 = 3 * B n + 1 := by
+  rw [hB]
+  simp_rw [← pow_mul, mul_comm _ 2, pow_mul]
+  norm_num [geom_sum_eq (by norm_num : (4 : ℝ) ≠ 1)]
+  ring
+
+/-- For weights `2 ^ i`, the variance clock `B n = (4 ^ n - 1) / 3` tends to infinity. -/
+theorem tendsto_sum_two_pow_sq_atTop : Tendsto B atTop atTop := by
+  refine tendsto_atTop_mono (fun n ↦ ?_) tendsto_natCast_atTop_atTop
+  rw [hB]
+  simpa using sum_le_sum (s := range n) fun i _ ↦
+    one_le_pow₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := i)) (n := 2)
+
+/-- The weights `2 ^ k` violate Kolmogorov's growth condition. The ratio tends to infinity. -/
+theorem tendsto_two_pow_div_sqrt_div_log_log_atTop :
+    Tendsto (fun k : ℕ ↦ (2 : ℝ) ^ k / √(B (k + 1) / log (log (B (k + 1)))))
+      atTop atTop := by
+  have ht := tendsto_sum_two_pow_sq_atTop hB
+  have hl := tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp (tendsto_log_atTop.comp ht))
+  have hb (n : ℕ) : 0 ≤ B n := by rw [hB]; positivity
+  refine tendsto_atTop_mono' atTop ?_
+    ((hl.comp (tendsto_add_atTop_nat 1)).atTop_div_const (by norm_num : (0 : ℝ) < 2))
+  filter_upwards [(ht.comp (tendsto_add_atTop_nat 1)).eventually
+    (eventually_gt_atTop 0)] with k hk
+  have hupper : √(B (k + 1)) ≤ 2 ^ k * 2 := by
+    rw [← pow_succ, sqrt_le_iff]
+    exact ⟨by positivity, by rw [two_pow_sq_eq_three_mul_add_one hB]; linarith [hb (k + 1)]⟩
+  have hpos : 0 < B (k + 1) := hk
+  simp only [Function.comp_apply]
+  rw [sqrt_div (hb _), div_div_eq_mul_div, div_le_div_iff₀ (by norm_num) (by positivity)]
+  exact (mul_le_mul_of_nonneg_left hupper (sqrt_nonneg _)).trans_eq (by ring)
+
+open scoped Topology in
+/-- A counterexample to the law of the iterated logarithm without the growth condition.
+With weights `2 ^ i`, the normalised sums tend to zero for every sequence bounded in absolute
+value by one, in particular for every path of signs. -/
+theorem tendsto_sum_two_pow_mul_div_sqrt_two_mul_log_log_zero_of_abs_le_one
+    (x : ℕ → ℝ) (hx : ∀ i, |x i| ≤ 1) :
+    Tendsto (fun n ↦ (∑ i ∈ range n, 2 ^ i * x i) /
+      √(2 * B n * log (log (B n)))) atTop (𝓝 0) := by
+  have ht := tendsto_sum_two_pow_sq_atTop hB
+  have hl := tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp (tendsto_log_atTop.comp ht))
+  rw [tendsto_zero_iff_abs_tendsto_zero]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (hl.const_div_atTop 2) (.of_forall fun _ ↦ abs_nonneg _) ?_
+  filter_upwards [ht.eventually (eventually_gt_atTop 1)] with n hn
+  have hsum : |∑ i ∈ range n, 2 ^ i * x i| ≤ 2 ^ n := by
+    refine (abs_sum_le_sum_abs _ _).trans
+      ((sum_le_sum (g := fun i ↦ (2 : ℝ) ^ i) fun i _ ↦ ?_).trans ?_)
+    · rw [abs_mul, abs_of_pos (by positivity : 0 < (2 : ℝ) ^ i)]
+      exact mul_le_of_le_one_right (by positivity) (hx i)
+    · norm_num [geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
+  have hlow : (2 : ℝ) ^ n ≤ 2 * √(2 * B n) := by
+    rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, sq_sqrt (by positivity),
+      two_pow_sq_eq_three_mul_add_one hB]
+    linarith
+  simp only [Function.comp_apply, abs_div, abs_of_nonneg (sqrt_nonneg _)]
+  rw [sqrt_mul (by positivity), ← div_div]
+  exact div_le_div_of_nonneg_right ((div_le_iff₀ (by positivity)).2
+    (hsum.trans hlow)) (sqrt_nonneg _)
+
+end TwoPow
 
 /-! ### Gaussian and degenerate variables -/
 
