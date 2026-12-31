@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Compact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -30,7 +31,11 @@ quasi-compact if `Z` is (`QuasiCompactStack.compactSpace_pointSet_source`).
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack`: quasi-compact morphisms of stacks.
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack.compactSpace_pointSet`: affine schemes `T` may be
   replaced by quasi-compact ones.
-* `TauCeti.AlgebraicGeometry.quasiCompactStack_ofSchemeMap_iff`: agreement with schemes.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_ofSchemeMap_iff`,
+  `TauCeti.AlgebraicGeometry.quasiCompactStack_ofSheafMap_iff`: agreement with schemes and with
+  algebraic spaces.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_iff_representableProperty`: for a morphism
+  representable by algebraic spaces, quasi-compactness is that of its base changes to schemes.
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack.baseChange`,
   `TauCeti.AlgebraicGeometry.QuasiCompactStack.comp`: base change and composition.
 * `TauCeti.AlgebraicGeometry.quasiCompactStack_snd_iff`: locality on the target, for smooth
@@ -52,7 +57,7 @@ open scoped Pseudofunctor.StrongTrans
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry TauCeti.Stack SchPseudofunctor
-open StackInGroupoids (ofScheme ofSchemeMap)
+open StackInGroupoids (ofScheme ofSheaf ofSheafMap ofSchemeMap)
 
 universe u
 
@@ -234,27 +239,62 @@ theorem QuasiCompactStack.comp {f : X ⟶ Y} (hf : QuasiCompactStack f) {g : Y �
     (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g b f)
     (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g b f).symm).1 h)
 
+/-- **Agreement with algebraic spaces.** The morphism of stacks induced by a morphism `α` of fppf
+sheaves, for instance of algebraic spaces, is quasi-compact exactly when `α` is. -/
+theorem quasiCompactStack_ofSheafMap_iff {F G : Sheaf Scheme.fppfTopology.{u} (Type u)}
+    (α : F ⟶ G) :
+    QuasiCompactStack (X := (ofSheaf F).toSchPseudofunctor) (Y := (ofSheaf G).toSchPseudofunctor)
+      (ofSheafMap α) ↔ Spaces.QuasiCompactSpace α.hom := by
+  -- The 2-fibre product with a scheme `T` over `G` is the stack of the fibre product `F ×_G T`.
+  have key {T : Scheme.{u}} (t : Scheme.fppfTopology.yoneda.obj T ⟶ G) :
+      CompactSpace (pointSet (twoFiberProduct.{u + 1, u} (ofSheafMap α) (ofSheafMap t))) ↔
+        CompactSpace (Spaces.pointSet (pullback α.hom t.hom)) := by
+    have sq := IsPullback.of_hasPullback α t
+    obtain ⟨φ, _, -⟩ := StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSheafMap sq
+    -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+    have sq' : IsPullback (pullback.fst α t).hom (pullback.snd α t).hom α.hom t.hom :=
+      sq.map (sheafToPresheaf Scheme.fppfTopology (Type u))
+    let e := Spaces.pointSet.homeomorphOfStack (pullback α t)
+    refine (compactSpace_pointSet_iff_of_isEquivalence φ).symm.trans ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+    · have := e.compactSpace
+      exact (Spaces.SurjectiveOnPoints.of_isIso sq'.isoPullback.hom).compactSpace
+    · have := (Spaces.SurjectiveOnPoints.of_isIso sq'.isoPullback.inv).compactSpace
+      exact e.symm.compactSpace
+  rw [Spaces.QuasiCompactSpace.iff_forall_isAffine]
+  refine ⟨fun h T _ t ↦ (key ⟨t⟩).1 (h _), fun h T _ y ↦ ?_⟩
+  obtain ⟨t, rfl⟩ :=
+    StackInGroupoids.exists_ofSheafMap_eq (F := Scheme.fppfTopology.yoneda.obj T) y
+  exact (key t).2 (h t.hom)
+
 /-- **Agreement with schemes.** The morphism of stacks induced by a morphism of schemes `g` is
 quasi-compact exactly when `g` is. -/
 @[simp]
 theorem quasiCompactStack_ofSchemeMap_iff {g : U ⟶ V} :
-    QuasiCompactStack (ofSchemeMap g) ↔ QuasiCompact g := by
-  -- The 2-fibre product with a scheme `T` over `V` is the stack of the scheme `U ×_V T`.
-  have key {T : Scheme.{u}} (t : T ⟶ V) :
-      CompactSpace (pointSet (twoFiberProduct.{u + 1, u} (ofSchemeMap g) (ofSchemeMap t))) ↔
-        CompactSpace ↥(pullback g t) := by
-    obtain ⟨φ, _, -⟩ :=
-      StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSchemeMap
-        (.of_hasPullback g t)
-    exact (compactSpace_pointSet_iff_of_isEquivalence φ).symm.trans
-      compactSpace_pointSet_ofScheme_iff
-  refine ⟨fun h ↦ quasiCompact_iff_forall_isAffineOpen.2 fun W hW ↦ ?_, fun _ T _ y ↦ ?_⟩
-  · have : IsAffine W := hW
-    have := (key W.ι).1 (h (ofSchemeMap W.ι))
-    have hr : Set.range (pullback.fst g W.ι) = (g ⁻¹ᵁ W : Set U) := by
-      rw [Scheme.Hom.coe_preimage, Scheme.Pullback.range_fst, Scheme.Opens.range_ι]
-    exact hr ▸ isCompact_range (pullback.fst g W.ι).continuous
-  · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq y
-    exact (key t).2 inferInstance
+    QuasiCompactStack (ofSchemeMap g) ↔ QuasiCompact g :=
+  (quasiCompactStack_ofSheafMap_iff (Scheme.fppfTopology.yoneda.map g)).trans
+    Spaces.QuasiCompactSpace.yoneda_map_iff
+
+/-- **Agreement on representable morphisms.** Let `f : X ⟶ Y` be representable by algebraic spaces.
+Then `f` is quasi-compact exactly when its base changes to schemes, which are morphisms of algebraic
+spaces, are quasi-compact. -/
+theorem quasiCompactStack_iff_representableProperty {f : X ⟶ Y} (hf : IsRepresentableBySpaces f) :
+    QuasiCompactStack f ↔ RepresentableProperty Spaces.QuasiCompactSpace f := by
+  -- `α` presents the base change of `f` to `T`.
+  have key {T : Scheme.{u}} {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
+      {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
+      (φ : (ofSheaf F).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} y f)
+      [∀ S, (φ.app S).toFunctor.IsEquivalence] {α : F ⟶ Scheme.fppfTopology.yoneda.obj T}
+      (hα : φ ≫ twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap α) :
+      QuasiCompactStack (twoFiberProduct.fst.{u + 1, u} y f) ↔ Spaces.QuasiCompactSpace α.hom :=
+    (quasiCompactStack_iff_of_sourceEquiv φ (eqToIso hα.symm)).symm.trans
+      (quasiCompactStack_ofSheafMap_iff α)
+  refine ⟨fun h ↦ (representableProperty_iff _ _).2 ⟨hf, fun _ y _ φ _ _ hα ↦
+    (key φ hα).1 (h.baseChange y)⟩, fun h T _ y ↦ ?_⟩
+  obtain ⟨F, φ, α, -, _, hα, hP⟩ := (representableProperty_iff_forall_exists f).1 h y
+  have : CompactSpace (ofScheme T).toSchPseudofunctor.pointSet :=
+    compactSpace_pointSet_ofScheme_iff.2 inferInstance
+  have := ((key φ hα).2 hP).compactSpace_pointSet_source
+    ⟨T, _, StackInGroupoids.smoothAtlas_id T⟩
+  exact (compactSpace_pointSet_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} f y)).2 this
 
 end TauCeti.AlgebraicGeometry

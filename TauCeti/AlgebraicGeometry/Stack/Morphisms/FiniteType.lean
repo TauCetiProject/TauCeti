@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FiniteType
 public import TauCeti.AlgebraicGeometry.Stack.Morphisms.QuasiCompact
-public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal
+public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal.Representable
 
 /-!
 # Morphisms of stacks of finite type
@@ -18,7 +19,11 @@ smooth atlases (`SmoothLocal`). The morphism `f` need not be representable by al
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteTypeStack`: morphisms of stacks of finite type.
-* `TauCeti.AlgebraicGeometry.finiteTypeStack_ofSchemeMap_iff`: agreement with schemes.
+* `TauCeti.AlgebraicGeometry.finiteTypeStack_ofSchemeMap_iff`,
+  `TauCeti.AlgebraicGeometry.finiteTypeStack_ofSheafMap_iff`: agreement with schemes and with
+  algebraic spaces.
+* `TauCeti.AlgebraicGeometry.finiteTypeStack_iff_representableProperty`: for a morphism
+  representable by algebraic spaces, being of finite type is tested on its base changes to schemes.
 * `TauCeti.AlgebraicGeometry.FiniteTypeStack.baseChange`,
   `TauCeti.AlgebraicGeometry.FiniteTypeStack.comp`: base change and composition.
 * `TauCeti.AlgebraicGeometry.finiteTypeStack_snd_iff`: locality on the target, for smooth surjective
@@ -40,7 +45,7 @@ open scoped Pseudofunctor.StrongTrans
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry TauCeti.Stack
-open StackInGroupoids (ofScheme ofSchemeMap)
+open StackInGroupoids (ofScheme ofSheaf ofSheafMap ofSchemeMap)
 
 universe u
 
@@ -66,6 +71,29 @@ theorem finiteTypeStack_ofSchemeMap_iff {g : U ⟶ V} :
     FiniteTypeStack (ofSchemeMap g) ↔ LocallyOfFiniteType g ∧ QuasiCompact g :=
   finiteTypeStack_iff.trans (and_congr (smoothLocal_ofSchemeMap_iff (P := @LocallyOfFiniteType))
     quasiCompactStack_ofSchemeMap_iff)
+
+/-- **Agreement on representable morphisms.** Let `f : X ⟶ Y` be representable by algebraic spaces,
+where `Y` has a smooth atlas. Then `f` is of finite type exactly when its base changes to schemes,
+which are morphisms of algebraic spaces, are locally of finite type and quasi-compact. -/
+theorem finiteTypeStack_iff_representableProperty {f : X ⟶ Y} (hf : IsRepresentableBySpaces f)
+    (hY : ∃ (V : Scheme.{u}) (v : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas v) :
+    FiniteTypeStack f ↔ RepresentableProperty
+      (Spaces.LocallyOfFiniteTypeSpace ⊓ Spaces.QuasiCompactSpace) f := by
+  rw [finiteTypeStack_iff, representableProperty_inf_iff, Spaces.locallyOfFiniteTypeSpace_def,
+    smoothLocal_iff_representableProperty (P := @LocallyOfFiniteType) hf hY,
+    quasiCompactStack_iff_representableProperty hf]
+
+/-- **Agreement with algebraic spaces.** The morphism of stacks induced by a morphism `α` of
+algebraic spaces is of finite type exactly when `α` is locally of finite type and quasi-compact. -/
+theorem finiteTypeStack_ofSheafMap_iff {F G : Sheaf Scheme.fppfTopology.{u} (Type u)}
+    (hF : Spaces.IsAlgebraicSpace F.obj) (hG : Spaces.IsAlgebraicSpace G.obj) (α : F ⟶ G) :
+    FiniteTypeStack (X := (ofSheaf F).toSchPseudofunctor) (Y := (ofSheaf G).toSchPseudofunctor)
+      (ofSheafMap α) ↔
+        Spaces.LocallyOfFiniteTypeSpace α.hom ∧ Spaces.QuasiCompactSpace α.hom := by
+  rw [Spaces.locallyOfFiniteTypeSpace_def]
+  exact finiteTypeStack_iff.trans (and_congr
+    (smoothLocal_ofSheafMap_iff (P := @LocallyOfFiniteType) hF hG α)
+    (quasiCompactStack_ofSheafMap_iff α))
 
 /-- Being of finite type is invariant under equivalences of the source over the target. -/
 theorem finiteTypeStack_iff_of_sourceEquiv {X' : SchPseudofunctor.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y}
