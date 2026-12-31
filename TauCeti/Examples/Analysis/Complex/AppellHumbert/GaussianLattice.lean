@@ -20,7 +20,8 @@ The lattice `L = ℤ + iℤ` in `ℂ` has covolume `1`, so its Hermitian form `Z
   semicharacter for `E`, so `(H, α)` is an Appell–Humbert datum;
 * `E (1, i) = -1` and `E (i, 1) = 1`, so the homological polarizing form `-E` takes the value `1` on
   the positively oriented pair `(1, i)`;
-* the datum is positive, and the zero datum, that of the trivial line bundle, is not;
+* the datum is positive, unlike the zero datum, that of the trivial line bundle
+  (`TauCeti.AppellHumbertData.not_isPositive_zero`);
 * the invariant metric is `exp (-π |z|²)`;
 * changing `α` with `H` fixed does not change the Riemann form, and changes the factor of
   automorphy by a unitary character of `L`.
@@ -118,10 +119,6 @@ theorem riemannForm_datum_I_one (s t : ℝ) : (datum s t).riemannForm I 1 = 1 :=
 /-- The datum is positive. -/
 theorem isPositive_datum (s t : ℝ) : (datum s t).IsPositive :=
   ZLattice.isPositive_appellHumbertData _
-
-/-- The zero datum, which is that of the trivial line bundle, is not positive. -/
-theorem not_isPositive_zero : ¬ (0 : AppellHumbertData gaussianLattice).IsPositive := fun h ↦ by
-  simpa using h.pos one_ne_zero
 
 /-- **The invariant metric is `exp (-π |z|²)`**: for a theta function `θ` of the datum, the function
 `|θ (z)|² exp (-π |z|²)` is periodic for the Gaussian lattice. -/
