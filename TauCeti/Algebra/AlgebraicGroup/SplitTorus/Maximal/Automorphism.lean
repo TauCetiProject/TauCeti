@@ -8,18 +8,23 @@ module
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Automorphisms of a group with a split maximal torus
 
 Let `T` be a parametrized split maximal torus (`TauCeti.SplitMaximalTorus`) of an affine group `G`
 over a ring `R`. This file defines two subgroups of the automorphism group of `G`: the automorphisms
-which preserve `T`, and those which restrict to the identity on `T`. An automorphism of the first
-kind acts on the character lattice of `T`, and the second group is the kernel of this action.
+which preserve the closed subgroup `T`, and those which restrict to the identity on `T`. If the
+spectrum of `R` is connected, then an automorphism of the first kind acts on the character lattice
+of `T`, and the second group is the kernel of this action. Over a disconnected base the action on
+the characters can differ between the components, so it need not be given by one automorphism of the
+lattice.
 
-A rational point of `G` which normalizes `T` gives an automorphism of the first kind by conjugation.
-Its action on the characters is the one that defines the Weyl group (`BialgHom.weylGroup`). A
-rational point of `T` gives an automorphism of the second kind.
+Conjugation by a rational point of `G` is an automorphism of the first kind exactly when the point
+normalizes `T`. Over a base with connected spectrum, its action on the characters is the one that
+defines the Weyl group (`BialgHom.weylGroup`). A rational point of `T` gives an automorphism of the
+second kind.
 
 Automorphisms are taken on the coordinate Hopf algebra `H` of `G`, so the group `Aut H` is the
 opposite of the group of automorphisms of `G`. The product `σ * τ` in `Aut H` is the composite of
@@ -28,16 +33,19 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.stabilizerAut`: the subgroup of the automorphisms which preserve `T`.
-  Over a base with connected spectrum they are the automorphisms which preserve the closed subgroup
-  (`TauCeti.SplitMaximalTorus.mem_stabilizerAut_iff_comapOfSurjective_eq`).
-* `TauCeti.SplitMaximalTorus.characterAction`: their action on the character lattice, determined by
+  Over a base with connected spectrum they are the automorphisms which transport `T` to one of its
+  reparametrizations (`TauCeti.SplitMaximalTorus.mem_stabilizerAut_iff_exists_eq_reindex`).
+* `TauCeti.SplitMaximalTorus.characterAction`: their action on the character lattice, over a base
+  with connected spectrum, determined by
   `TauCeti.SplitMaximalTorus.comapOfIso_eq_reindex_characterAction`.
 * `TauCeti.SplitMaximalTorus.fixingAut`: the subgroup of the automorphisms which are the identity on
   `T`, with `TauCeti.SplitMaximalTorus.ker_characterAction`.
 * `TauCeti.SplitMaximalTorus.comapOfIso_eq_comapOfIso_iff`: two isomorphisms have the same
   restriction to `T` exactly when they differ by such an automorphism.
-* `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso_inv_eq_reindex`: the automorphism given
-  by a point which normalizes `T`.
+* `TauCeti.SplitMaximalTorus.innerAut_mem_stabilizerAut_iff`: conjugation by a point preserves `T`
+  exactly when the point normalizes `T`.
+* `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso_inv_eq_reindex`: the action on the
+  characters of conjugation by a point which normalizes `T`.
 
 ## References
 
@@ -57,27 +65,31 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
   (T : SplitMaximalTorus R H r)
 
 /-- **The automorphisms of a group which preserve a split maximal torus**, as a subgroup of the
-automorphism group of the coordinate Hopf algebra: the automorphisms which transport the
-parametrized torus to one of its reparametrizations by an automorphism of the character lattice. -/
+automorphism group of the coordinate Hopf algebra: the automorphisms which transport the torus to a
+torus with the same closed subgroup. -/
 def stabilizerAut : Subgroup (Aut H) where
-  carrier := {σ | ∃ φ, T.comapOfIso σ.asIso = T.reindex φ}
-  one_mem' := ⟨AddEquiv.refl _, by rw [Aut.one_asIso, comapOfIso_refl, reindex_refl]⟩
-  mul_mem' := fun ⟨φ, hφ⟩ ⟨ψ, hψ⟩ ↦ ⟨ψ.trans φ, by
-    rw [Aut.mul_asIso, comapOfIso_trans_eq_reindex hφ hψ]⟩
-  inv_mem' := fun ⟨φ, hφ⟩ ↦ ⟨φ.symm, by rw [Aut.inv_asIso, comapOfIso_symm_eq_reindex hφ]⟩
+  carrier := {σ | (T.comapOfIso σ.asIso).definingIdeal = T.definingIdeal}
+  one_mem' := by rw [Set.mem_ofPred_eq, Aut.one_asIso, comapOfIso_refl]
+  mul_mem' {σ τ} hσ hτ := by
+    rw [Set.mem_ofPred_eq] at hσ hτ ⊢
+    rw [Aut.mul_asIso, ← comapOfIso_comapOfIso, definingIdeal_comapOfIso, hσ,
+      ← definingIdeal_comapOfIso, hτ]
+  inv_mem' {σ} hσ := by
+    rw [Set.mem_ofPred_eq] at hσ ⊢
+    rw [Aut.inv_asIso, definingIdeal_comapOfIso, ← hσ, ← definingIdeal_comapOfIso,
+      comapOfIso_comapOfIso, Iso.symm_self_id, comapOfIso_refl, hσ]
 
-/-- An automorphism preserves `T` if it transports `T` to a reparametrization of `T`. -/
+/-- An automorphism preserves `T` if it transports `T` to a torus with the same closed subgroup. -/
 @[simp]
 theorem mem_stabilizerAut_iff {σ : Aut H} :
-    σ ∈ T.stabilizerAut ↔ ∃ φ, T.comapOfIso σ.asIso = T.reindex φ := Iff.rfl
+    σ ∈ T.stabilizerAut ↔ (T.comapOfIso σ.asIso).definingIdeal = T.definingIdeal := Iff.rfl
 
-/-- Over a base with connected spectrum, an automorphism preserves `T` exactly when it preserves the
-closed subgroup which `T` parametrizes. -/
-theorem mem_stabilizerAut_iff_comapOfSurjective_eq [ConnectedSpace (PrimeSpectrum R)] {σ : Aut H} :
-    σ ∈ T.stabilizerAut ↔ T.definingIdeal.comapOfSurjective σ.asIso.hom.hom
-      (ConcreteCategory.bijective_of_isIso σ.asIso.hom).2 = T.definingIdeal := by
-  rw [mem_stabilizerAut_iff, ← definingIdeal_comapOfIso, eq_comm,
-    definingIdeal_eq_iff_exists_reindex_eq]
+/-- Over a base with connected spectrum, an automorphism preserves `T` exactly when it transports
+the parametrized torus to one of its reparametrizations by an automorphism of the character
+lattice. -/
+theorem mem_stabilizerAut_iff_exists_eq_reindex [ConnectedSpace (PrimeSpectrum R)] {σ : Aut H} :
+    σ ∈ T.stabilizerAut ↔ ∃ φ, T.comapOfIso σ.asIso = T.reindex φ := by
+  rw [mem_stabilizerAut_iff, eq_comm, definingIdeal_eq_iff_exists_reindex_eq]
   exact exists_congr fun φ ↦ eq_comm
 
 /-- **The automorphisms of a group which restrict to the identity on a split maximal torus.** -/
@@ -97,7 +109,7 @@ theorem mem_fixingAut_iff {σ : Aut H} : σ ∈ T.fixingAut ↔ T.comapOfIso σ.
 
 /-- An automorphism which is the identity on `T` preserves `T`. -/
 theorem fixingAut_le_stabilizerAut : T.fixingAut ≤ T.stabilizerAut := fun _ hσ ↦
-  ⟨.refl _, (T.mem_fixingAut_iff.mp hσ).trans T.reindex_refl.symm⟩
+  T.mem_stabilizerAut_iff.mpr (congrArg definingIdeal (T.mem_fixingAut_iff.mp hσ))
 
 /-- **Two isomorphisms have the same restriction to a split maximal torus** exactly when they differ
 by an automorphism which is the identity on this torus. -/
@@ -114,17 +126,18 @@ theorem comapOfIso_eq_comapOfIso_iff {L : CommHopfAlgCat.{u} R} [Algebra.FiniteT
 
 section CharacterAction
 
+variable [ConnectedSpace (PrimeSpectrum R)]
+
 private theorem exists_reindex_eq (σ : T.stabilizerAut) :
     ∃ φ, T.comapOfIso (σ : Aut H).asIso = T.reindex φ :=
-  T.mem_stabilizerAut_iff.mp σ.property
-
-variable [Nontrivial R]
+  T.mem_stabilizerAut_iff_exists_eq_reindex.mp σ.property
 
 /-- **The action on the character lattice** of the automorphisms which preserve a split maximal
-torus. The lattice automorphism of `σ` is the unique `φ` with `T.comapOfIso σ = T.reindex φ`
-(`TauCeti.SplitMaximalTorus.toAdd_characterAction_eq_iff`). -/
+torus, over a base with connected spectrum. The lattice automorphism of `σ` is the unique `φ` with
+`T.comapOfIso σ = T.reindex φ` (`TauCeti.SplitMaximalTorus.toAdd_characterAction_eq_iff`). -/
 noncomputable def characterAction :
     T.stabilizerAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) :=
+  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   MonoidHom.mk' (fun σ ↦ .ofAdd (T.exists_reindex_eq σ).choose) fun σ τ ↦ by
     rw [← ofAdd_add, AddAut.add_def]
     refine congrArg Multiplicative.ofAdd (T.reindex_injective ?_)
@@ -142,6 +155,7 @@ theorem comapOfIso_eq_reindex_characterAction (σ : T.stabilizerAut) :
 transports it. -/
 theorem toAdd_characterAction_eq_iff {σ : T.stabilizerAut} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)} :
     (T.characterAction σ).toAdd = φ ↔ T.comapOfIso (σ : Aut H).asIso = T.reindex φ := by
+  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   rw [comapOfIso_eq_reindex_characterAction, reindex_inj]
 
 /-- **The kernel of the action on the characters** consists of the automorphisms which are the
@@ -155,6 +169,15 @@ theorem ker_characterAction :
 end CharacterAction
 
 section Inner
+
+/-- **Conjugation by a rational point preserves `T`** exactly when the point normalizes `T`. -/
+theorem innerAut_mem_stabilizerAut_iff {g : WithConv (H →ₐ[R] R)} :
+    H.innerAut g ∈ T.stabilizerAut ↔
+      g ∈ BialgHom.normalizerPoints (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+        T.coordinateMap.hom T.surjective := by
+  rw [← inv_mem_iff, ← map_inv, mem_stabilizerAut_iff, CommHopfAlgCat.innerAut_asIso, inv_inv,
+    definingIdeal_comapOfIso_innerConjugationIso, definingIdeal_eq_kerOfSurjective,
+    BialgHom.mem_normalizerPoints]
 
 /-- The inner automorphism of a rational point of `T` is the identity on `T`. -/
 theorem innerAut_mapDomain_mem_fixingAut

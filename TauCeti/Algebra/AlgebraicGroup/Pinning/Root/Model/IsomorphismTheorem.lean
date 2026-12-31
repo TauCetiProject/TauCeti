@@ -372,7 +372,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRi
 
 /-- The action on the characters of an automorphism which preserves the torus is an automorphism of
 the root datum. -/
-private theorem exists_aut [Nontrivial R] (σ : T.stabilizerAut) :
+private theorem exists_aut (σ : T.stabilizerAut) :
     ∃ e : P.Aut, ∀ x, M.characterEquiv (e • x) =
       (T.characterAction σ).toAdd (M.characterEquiv x) := by
   obtain ⟨e, he⟩ :=
@@ -386,7 +386,6 @@ split maximal torus**, over any base ring with connected spectrum. It is the aut
 same action on the weight lattice
 (`TauCeti.SplitMaximalTorus.RootModel.characterEquiv_stabilizerAutHom_smul`). -/
 noncomputable def stabilizerAutHom : T.stabilizerAut →* P.Aut :=
-  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   .mk' (fun σ ↦ (M.exists_aut σ).choose) fun σ τ ↦ by
     refine eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_
     rw [(M.exists_aut _).choose_spec, mul_smul, (M.exists_aut σ).choose_spec,
@@ -396,7 +395,7 @@ noncomputable def stabilizerAutHom : T.stabilizerAut →* P.Aut :=
 /-- The automorphism of the root datum induced by `σ` acts on the weight lattice as `σ` acts on the
 characters of the torus. -/
 @[simp]
-theorem characterEquiv_stabilizerAutHom_smul [Nontrivial R] (σ : T.stabilizerAut) (x : X) :
+theorem characterEquiv_stabilizerAutHom_smul (σ : T.stabilizerAut) (x : X) :
     M.characterEquiv (M.stabilizerAutHom σ • x) =
       (T.characterAction σ).toAdd (M.characterEquiv x) :=
   (M.exists_aut σ).choose_spec x
@@ -406,7 +405,6 @@ the torus to which `σ` transports it. -/
 theorem stabilizerAutHom_eq_iff {σ : T.stabilizerAut} {e : P.Aut} :
     M.stabilizerAutHom σ = e ↔
       T.comapOfIso (σ : Aut H).asIso = T.reindex (M.characterCongr M e) := by
-  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   simp only [← toAdd_characterAction_eq_iff, eq_characterCongr_iff,
     ← characterEquiv_stabilizerAutHom_smul, M.characterEquiv.injective.eq_iff,
     ← RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply_eq_smul]
@@ -471,7 +469,6 @@ automorphism acts on the characters of the torus. -/
 theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
     M.characterEquiv ((M.pinnedAutHom σ : P.Aut) • x) =
       (p.characterAction σ).toAdd (M.characterEquiv x) := by
-  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   rw [coe_pinnedAutHom, characterEquiv_stabilizerAutHom_smul, p.torus_characterAction_inclusion]
 
 /-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its

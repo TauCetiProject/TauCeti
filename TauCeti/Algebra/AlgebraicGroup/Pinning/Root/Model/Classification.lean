@@ -194,7 +194,8 @@ theorem comapOfIso_eq_reindex_iff_existsUnique {f g : H ≅ L}
 automorphism of the group which preserves the split maximal torus. -/
 theorem stabilizerAutHom_surjective : Function.Surjective M.stabilizerAutHom := fun e ↦ by
   obtain ⟨f, hf⟩ := M.exists_comapOfIso_eq_reindex M hH hB hBT hH hB hBT e
-  exact ⟨⟨.of f, T.mem_stabilizerAut_iff.mpr ⟨_, hf⟩⟩, M.stabilizerAutHom_eq_iff.mpr hf⟩
+  exact ⟨⟨.of f, T.mem_stabilizerAut_iff_exists_eq_reindex.mpr ⟨_, hf⟩⟩,
+    M.stabilizerAutHom_eq_iff.mpr hf⟩
 
 /-- **The automorphisms of a reductive group which preserve a split maximal torus `T`, modulo those
 which are the identity on `T`, are the automorphisms of the root datum**, over a field of

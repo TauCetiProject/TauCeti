@@ -84,7 +84,8 @@ theorem mem_pinnedAut_iff {σ : Aut H} :
 /-- A pinned automorphism preserves the split maximal torus of the pinning. -/
 theorem pinnedAut_le_stabilizerAut : P.pinnedAut ≤ P.torus.stabilizerAut := fun _ hσ ↦ by
   obtain ⟨φ, hφ⟩ := P.mem_pinnedAut_iff.mp hσ
-  exact P.torus.mem_stabilizerAut_iff.mpr ⟨φ, by rw [← comapOfIso_torus, hφ, reindex_torus]⟩
+  rw [SplitMaximalTorus.mem_stabilizerAut_iff, ← comapOfIso_torus, hφ, reindex_torus,
+    SplitMaximalTorus.definingIdeal_reindex]
 
 /-- **The action of the pinned automorphisms on the character lattice** of the split maximal torus:
 the restriction of `TauCeti.SplitMaximalTorus.characterAction`. The lattice automorphism of `σ` is
@@ -92,12 +93,11 @@ the unique `φ` with `P.comapOfIso σ = P.reindex φ` (`TauCeti.Pinning.toAdd_ch
 -/
 noncomputable def characterAction :
     P.pinnedAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) :=
-  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   P.torus.characterAction.comp (Subgroup.inclusion P.pinnedAut_le_stabilizerAut)
 
 /-- The action of a pinned automorphism on the characters is its action as an automorphism which
 preserves the torus. -/
-theorem torus_characterAction_inclusion [Nontrivial R] (σ : P.pinnedAut) :
+theorem torus_characterAction_inclusion (σ : P.pinnedAut) :
     P.torus.characterAction (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ) =
       P.characterAction σ :=
   (rfl)
@@ -106,7 +106,6 @@ theorem torus_characterAction_inclusion [Nontrivial R] (σ : P.pinnedAut) :
 by the action on characters. -/
 theorem comapOfIso_torus_eq_reindex_characterAction (σ : P.pinnedAut) :
     P.torus.comapOfIso (σ : Aut H).asIso = P.torus.reindex (P.characterAction σ).toAdd :=
-  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   P.torus.comapOfIso_eq_reindex_characterAction
     (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ)
 
