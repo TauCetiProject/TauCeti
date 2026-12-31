@@ -28,8 +28,9 @@ map has real dimension twice its complex dimension
 (`LinearMap.finrank_range_restrictScalars_eq_two_mul`), also when transported to a real-linear
 map along real isomorphisms (`LinearMap.finrank_range_eq_two_mul_of_comp_eq`), and its cokernel
 has even real dimension (`LinearMap.even_finrank_quotient_range_restrictScalars`). It also records
-`Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ` and the dimension count
-`Matrix.finrank_real_matrix_complex : finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2`.
+`Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ`, the dimension count
+`Matrix.finrank_real_matrix_complex : finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2`, and the
+threshold bound `Matrix.two_mul_finrank_real_matrix_complex_lt`.
 -/
 
 public section
@@ -138,3 +139,10 @@ theorem Matrix.finrank_real_matrix_complex (n : Type*) [Fintype n] :
     Module.finrank ℝ (Matrix n n ℂ) = 2 * Fintype.card n ^ 2 := by
   rw [Module.finrank_matrix, Complex.finrank_real_complex]
   ring
+
+/-- A natural number `N > 4 |n|²` exceeds twice the real dimension of `M_n(ℂ)`, viewed in `ℝ`. -/
+theorem Matrix.two_mul_finrank_real_matrix_complex_lt {n : Type*} [Fintype n] {N : ℕ}
+    (hN : 4 * Fintype.card n ^ 2 < N) :
+    (2 * Module.finrank ℝ (Matrix n n ℂ) : ℝ) < (N : ℝ) := by
+  rw [Matrix.finrank_real_matrix_complex]
+  exact_mod_cast (by omega : 2 * (2 * Fintype.card n ^ 2) < N)
