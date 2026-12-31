@@ -10,6 +10,9 @@ public import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Measurability of Boolean indicators
+
+The Boolean indicator of a measurable set is measurable, written as `Set.boolIndicator` or as
+`x ↦ decide (x ∈ s)`.
 -/
 
 public section
@@ -27,3 +30,8 @@ theorem MeasurableSet.measurable_boolIndicator {s : Set X} (hs : MeasurableSet s
     exact hs.compl
   · rw [preimage_boolIndicator_true]
     exact hs
+
+/-- The indicator `x ↦ decide (x ∈ s)` of a measurable set `s` is measurable. -/
+theorem MeasurableSet.measurable_decide_mem {s : Set X} [DecidablePred (· ∈ s)]
+    (hs : MeasurableSet s) : Measurable fun x ↦ decide (x ∈ s) :=
+  measurable_to_bool (by simpa [preimage] using hs)
