@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.DeckAction
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Comp
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 
 /-!
 # Pulled-back Cauchy–Riemann operators commute with the deck action
@@ -19,7 +18,7 @@ instance `Γ` is a group of deck transformations of a branched cover `φ`. Let `
 `φ*V`. For a multiple cover `u = v ∘ φ` of a pseudoholomorphic curve, `W` is the generalized normal
 bundle of `u` and `V` that of `v`. Then `Γ` acts on sections of `W` by `η ↦ η ∘ g⁻¹`
 (`TauCeti.deckSectionRepresentation`) and on `W`-valued one-forms by `θ ↦ θ ∘ d(g⁻¹)`
-(`TauCeti.deckFormRepresentation`).
+(`TauCeti.deckFormRepresentation`), for the isomorphisms `Ψ x` with scalars restricted to `ℝ`.
 
 If `Γ` acts by pseudoholomorphic maps, the action on one-forms preserves the type `(0,1)`. If also
 `φ` is pseudoholomorphic, and `D'` is an operator on `W` which corresponds under `Ψ` to the pullback
@@ -56,7 +55,8 @@ variable {E E' H H' M N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Form
 
-variable [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+variable [∀ y, Module ℝ (V y)] [∀ y, IsScalarTower ℝ ℂ (V y)]
+  [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, IsTopologicalAddGroup (W x)]
   [∀ x, ContinuousConstSMul ℝ (W x)] [ContMDiffConstSMul I 1 Γ M]
   {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
 
@@ -66,13 +66,14 @@ theorem isZeroOneForm_deckFormRepresentation [IsManifold I ∞ M]
     {j : SmoothAlmostComplexStructure I M} {g : Γ} {x : M}
     (hg : IsPseudoholomorphicAt j j (fun x : M ↦ g⁻¹ • x) x)
     {θ : ∀ x, TangentSpace I x →L[ℝ] W x} (hθ : j.IsZeroOneForm (θ (g⁻¹ • x))) :
-    j.IsZeroOneForm (deckFormRepresentation I hφ Ψ g θ x) := by
+    j.IsZeroOneForm (deckFormRepresentation I hφ (fun x ↦ (Ψ x).restrictScalars' ℝ) g θ x) := by
   -- The moved form is the pullback of `θ` along `g⁻¹`, followed by the complex linear fibre map.
-  have h : deckFormRepresentation I hφ Ψ g θ x =
+  have h : deckFormRepresentation I hφ (fun x ↦ (Ψ x).restrictScalars' ℝ) g θ x =
       ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ).comp
         (formPullback I I (fun x : M ↦ g⁻¹ • x) θ x) := by
     ext v
-    rw [deckFormRepresentation_apply]
+    rw [deckFormRepresentation_apply, deckFiberEquiv_restrictScalars',
+      ContinuousLinearEquiv.coe_restrictScalars']
     -- The fibre of the pullback of `W` along `g⁻¹` at `x` is `W (g⁻¹ • x)` by definition.
     exact congrArg (deckFiberEquiv hφ Ψ g x) (formPullback_apply θ x v).symm
   rw [h]
@@ -114,20 +115,24 @@ theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
           cauchyRiemannOperatorPullback F j φ D (fun y ↦ Ψ y (s y)) x v)
     {g : Γ} (hg : IsPseudoholomorphic j j fun x : M ↦ g⁻¹ • x) {s : ∀ x, W x} {x : M}
     (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
-    D' (deckSectionRepresentation hφ Ψ g s) x = deckFormRepresentation I hφ Ψ g (D' s) x := by
+    D' (deckSectionRepresentation hφ (fun x ↦ (Ψ x).restrictScalars' ℝ) g s) x =
+      deckFormRepresentation I hφ (fun x ↦ (Ψ x).restrictScalars' ℝ) g (D' s) x := by
   have := FiniteDimensional.completeSpace ℝ F
+  have hsx (y : M) : Ψ y (deckSectionRepresentation hφ (fun x ↦ (Ψ x).restrictScalars' ℝ) g s y) =
+      fiberCast (R := ℂ) (E := V) (hφ g⁻¹ y) (Ψ (g⁻¹ • y) (s (g⁻¹ • y))) := by
+    rw [deckSectionRepresentation_apply, deckFiberEquiv_restrictScalars',
+      ContinuousLinearEquiv.coe_restrictScalars', apply_deckFiberEquiv]
   ext v
   apply (Ψ x).injective
   rw [hD' _ x (mdifferentiableAt_deckSectionRepresentation hφ (by simp) g (hΨ _) (hΨ _) hs),
-    deckFormRepresentation_apply, apply_deckFiberEquiv, hD' s _ hs]
+    deckFormRepresentation_apply, deckFiberEquiv_restrictScalars',
+    ContinuousLinearEquiv.coe_restrictScalars', apply_deckFiberEquiv, hD' s _ hs]
   have hΨs := ((hΨ _).mdifferentiableAt (by simp)).clm_bundle_apply hs
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at hΨs
   let a : C^∞⟮I, M; I, M⟯ := ⟨fun x ↦ g⁻¹ • x, contMDiff_const_smul g⁻¹⟩
   refine Eq.trans ?_ (hD.cauchyRiemannOperatorPullback_fiberCast_apply (a := a) (φ' := φ) hφj hg
     (hφ g⁻¹) hΨs v)
   exact congrArg (fun t : Π y, ((φ : M → N) *ᵖ V) y ↦
-    cauchyRiemannOperatorPullback F j φ D t x v)
-    (funext fun y ↦ (congrArg (Ψ y) (deckSectionRepresentation_apply hφ Ψ g s y)).trans
-      (apply_deckFiberEquiv hφ Ψ g y (s (g⁻¹ • y))))
+    cauchyRiemannOperatorPullback F j φ D t x v) (funext hsx)
 
 end TauCeti

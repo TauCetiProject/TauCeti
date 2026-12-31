@@ -18,8 +18,8 @@ Let `u : S → N` be a nonconstant smooth pseudoholomorphic curve from a connect
 `φ`. The generalized normal bundle `N_(u ∘ φ)` is `φ*N_u` (`TauCeti.generalizedNormalCompEquiv`), so
 `Γ` acts on its sections by `η ↦ η ∘ g⁻¹` and on `N_(u ∘ φ)`-valued one-forms by `θ ↦ θ ∘ d(g⁻¹)`.
 These are the actions `TauCeti.deckSectionRepresentation` and `TauCeti.deckFormRepresentation` of a
-pullback bundle. The normal Cauchy–Riemann operator `D_(u ∘ φ)^N` commutes with them, as it is the
-pullback of `D_u^N`.
+pullback bundle, for the real linear maps underlying the isomorphisms. The normal Cauchy–Riemann
+operator `D_(u ∘ φ)^N` commutes with them, as it is the pullback of `D_u^N`.
 
 On a closed surface `S'`, for a finite group `Γ` and `1 < p < ∞`, the realization
 `W^{k+1,p} → W^{k,p}` of `D_(u ∘ φ)^N` is block diagonal for the isotypic decompositions
@@ -118,8 +118,10 @@ theorem generalizedNormalCauchyRiemannOperator_deckSectionRepresentation {g : Γ
     letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
     letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
     generalizedNormalCauchyRiemannOperator hJuφ hneφ
-        (deckSectionRepresentation hinv (generalizedNormalCompEquiv hJu hne hφ hneφ) g ν) x =
-      deckFormRepresentation 𝓘(ℝ, ℂ) hinv (generalizedNormalCompEquiv hJu hne hφ hneφ) g
+        (deckSectionRepresentation hinv
+          (fun y ↦ (generalizedNormalCompEquiv hJu hne hφ hneφ y).restrictScalars' ℝ) g ν) x =
+      deckFormRepresentation 𝓘(ℝ, ℂ) hinv
+        (fun y ↦ (generalizedNormalCompEquiv hJu hne hφ hneφ y).restrictScalars' ℝ) g
         (generalizedNormalCauchyRiemannOperator hJuφ hneφ ν) x := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle

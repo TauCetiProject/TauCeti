@@ -35,13 +35,6 @@ smooth complex bundle a smooth vector bundle over the real base.
 * `ContMDiff.clm_bundle_coe_restrictScalars` and `ContMDiff.clm_bundle_coe_symm_restrictScalars`:
   if a `C^n` bundle isomorphism is complex linear in every fibre, then it and its inverse, as
   families of complex linear maps with scalars restricted to `ℝ`, are `C^n`.
-* `ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply`: the inverse of such an isomorphism
-  carries `C^n` families of vectors to `C^n` families, within a set at a point and over any base
-  map; the versions at a point, on a set and everywhere follow. For the isomorphism itself this is
-  Mathlib's `ContMDiffWithinAt.clm_bundle_apply`.
-* `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply`: the inverse of an isomorphism which is
-  `C^n` at a point, for some `n ≠ 0`, carries families of vectors differentiable at that point to
-  such families, over any base map.
 
 The proof of the first result writes each complex Hom transition as the complex-linear part
 (`ContinuousLinearMap.complexLinearPartL`) of the real Hom transition applied to the scalar
@@ -148,112 +141,6 @@ theorem ContMDiff.clm_bundle_coe_restrictScalars {Φ : ∀ x, V x ≃L[ℂ] W x}
         ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
   simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
 
-section BaseMap
-
-/-! Families of complex linear isomorphisms `Φ p : V (b p) ≃L[ℂ] W (b p)` over a base map `b`. -/
-
-variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-  {K : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] {b : P → B}
-  {Φ : ∀ p, V (b p) ≃L[ℂ] W (b p)} {s : Set P} {p₀ : P}
-
-/-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms, over a
-base map `b`, form a family which is `C^n` within a set at a point, then so do the inverses
-`(Φ p).symm`, as complex linear maps with scalars restricted to `ℝ`. -/
-theorem ContMDiffWithinAt.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffWithinAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) s p₀) :
-    ContMDiffWithinAt K (I.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun p ↦
-      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) (b p)
-        (((Φ p).symm : W (b p) →L[ℂ] V (b p)).restrictScalars ℝ)) s p₀ := by
-  have h := hΦ.clm_bundle_inverse ContinuousLinearMap.isInvertible_equiv
-  simp only [ContinuousLinearMap.inverse_equiv] at h
-  simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
-    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using h
-
-/-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms, over a
-base map `b`, form a family which is `C^n` at a point, then so do the inverses `(Φ p).symm`, as
-complex linear maps with scalars restricted to `ℝ`. -/
-theorem ContMDiffAt.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀) :
-    ContMDiffAt K (I.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun p ↦
-      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) (b p)
-        (((Φ p).symm : W (b p) →L[ℂ] V (b p)).restrictScalars ℝ)) p₀ :=
-  ContMDiffWithinAt.clm_bundle_coe_symm_restrictScalars hΦ
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` within a set at a point,
-then the inverses carry families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffWithinAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) s p₀)
-    {v : ∀ p, W (b p)}
-    (hv : ContMDiffWithinAt K (I.prod 𝓘(ℝ, G)) n (fun p ↦ TotalSpace.mk' G (b p) (v p)) s p₀) :
-    ContMDiffWithinAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
-      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) s p₀ := by
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
-    hΦ.clm_bundle_coe_symm_restrictScalars.clm_bundle_apply hv
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` at a point,
-then the inverses carry families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffAt.contMDiffAt_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
-    {v : ∀ p, W (b p)}
-    (hv : ContMDiffAt K (I.prod 𝓘(ℝ, G)) n (fun p ↦ TotalSpace.mk' G (b p) (v p)) p₀) :
-    ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
-      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) p₀ :=
-  ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply hΦ hv
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` on a set,
-then the inverses carry families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffOn.contMDiffOn_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffOn K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) s)
-    {v : ∀ p, W (b p)}
-    (hv : ContMDiffOn K (I.prod 𝓘(ℝ, G)) n (fun p ↦ TotalSpace.mk' G (b p) (v p)) s) :
-    ContMDiffOn K (I.prod 𝓘(ℝ, F)) n (fun p ↦
-      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) s :=
-  fun p hp ↦ (hΦ p hp).contMDiffWithinAt_clm_bundle_symm_apply (hv p hp)
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n`,
-then the inverses carry families of vectors that are `C^n` to such families. -/
-theorem ContMDiff.contMDiff_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiff K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))))
-    {v : ∀ p, W (b p)}
-    (hv : ContMDiff K (I.prod 𝓘(ℝ, G)) n (fun p ↦ TotalSpace.mk' G (b p) (v p))) :
-    ContMDiff K (I.prod 𝓘(ℝ, F)) n (fun p ↦
-      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) :=
-  fun p ↦ (hΦ p).contMDiffAt_clm_bundle_symm_apply (hv p)
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` at a point, `n ≠ 0`,
-then the inverses carry families of vectors that are differentiable there to such families. -/
-theorem ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply [CompleteSpace F]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-    (hΦ : ContMDiffAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
-    (hn : n ≠ 0) {v : ∀ p, W (b p)}
-    (hv : MDifferentiableAt K (I.prod 𝓘(ℝ, G)) (fun p ↦ TotalSpace.mk' G (b p) (v p)) p₀) :
-    MDifferentiableAt K (I.prod 𝓘(ℝ, F)) (fun p ↦
-      TotalSpace.mk' F (b p) ((Φ p).symm (v p))) p₀ := by
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
-    (hΦ.clm_bundle_coe_symm_restrictScalars.mdifferentiableAt hn).clm_bundle_apply hv
-
-end BaseMap
-
 /-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms form a
 `C^n` family, then so do the inverses `(Φ x).symm`, as complex linear maps with scalars restricted
 to `ℝ`. -/
@@ -264,8 +151,9 @@ theorem ContMDiff.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
     ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n fun x ↦
       TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
-        (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) :=
-  fun x ↦ (hΦ x).clm_bundle_coe_symm_restrictScalars
+        (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) := by
+  simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ.clm_bundle_equiv_symm
 
 /-- The complex linear parts of a smooth family of real linear maps between complex vector
 bundles form a smooth family. -/

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Geometry.Manifold.Notation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Equiv
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 
 /-!
@@ -159,6 +160,7 @@ theorem contMDiffCovariantDerivativeOn_sectionTransport {k : WithTop ℕ∞} {u 
     ContMDiffCovariantDerivativeOn G k (sectionTransport Φ D) u where
   contMDiff {σ} hσ := by
     have hτ := hΦ.contMDiffOn.contMDiffOn_clm_bundle_symm_apply hσ
+    simp only [ContinuousLinearEquiv.coe_restrictScalars'_symm] at hτ
     simp only [sectionTransport_apply]
     exact fun x hx ↦ ((hΦ.clm_bundle_coe_restrictScalars x).of_le
       le_self_add).contMDiffWithinAt.clm_bundle_comp (hDs.contMDiff hτ x hx)
@@ -184,7 +186,9 @@ theorem IsRealCauchyRiemannOperator.transport_of_contMDiff
       TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
     IsRealCauchyRiemannOperator G j (sectionTransport Φ D) :=
-  hD.transport fun _ x ↦ (hΦ x).mdifferentiableAt_clm_bundle_symm_apply (by simp)
+  hD.transport fun _ x hσ ↦ by
+    simpa only [ContinuousLinearEquiv.coe_restrictScalars'_symm] using
+      (hΦ x).mdifferentiableAt_clm_bundle_symm_apply (by simp) hσ
 
 end Transport
 

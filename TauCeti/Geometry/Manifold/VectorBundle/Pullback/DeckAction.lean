@@ -12,20 +12,23 @@ public import TauCeti.Topology.VectorBundle.FiberCast
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Equiv
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 /-!
 # The action of a deck group on the sections and one-forms of a pulled-back bundle
 
 Let a group `Γ` act on a manifold `M`, and let `φ : M → N` be invariant, `φ (g • x) = φ x`; for
-instance `Γ` is a group of deck transformations of a branched cover `φ`. Let `V` be a complex vector
+instance `Γ` is a group of deck transformations of a branched cover `φ`. Let `V` be a real vector
 bundle over `N`, and let `W` be a bundle over `M` with isomorphisms `Ψ x : W x ≃ V (φ x)` onto the
 pullback `φ*V`. The case `W = φ*V` is `Ψ x = 1`. The fibres of `W` over `g⁻¹ • x` and `x` are both
 identified with `V (φ x)`, so `Γ` acts on sections of `W` by `η ↦ η ∘ g⁻¹`
 (`TauCeti.deckSectionRepresentation`) and on `W`-valued one-forms by `θ ↦ θ ∘ d(g⁻¹)`
 (`TauCeti.deckFormRepresentation`). The fibres are identified by
-`TauCeti.deckFiberEquiv : W (g⁻¹ • x) ≃ W x`.
+`TauCeti.deckFiberEquiv : W (g⁻¹ • x) ≃ W x`, which are linear over any semiring over which the
+isomorphisms `Ψ x` are. For complex bundles and complex linear `Ψ x`, the actions are those for the
+isomorphisms `(Ψ x).restrictScalars' ℝ`, and they are fibrewise complex linear by
+`TauCeti.deckFiberEquiv_restrictScalars'`.
 
 The sections pulled back from `V` are invariant (`TauCeti.deckSectionRepresentation_symm_comp`).
 Conversely, when `Γ` is transitive on the fibres of `φ`, every invariant section is pulled back from
@@ -70,34 +73,49 @@ namespace TauCeti
 variable {E E' H H' M N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H] [TopologicalSpace H']
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E' H'}
-  {V : N → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℂ (V y)] [∀ y, TopologicalSpace (V y)]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℂ (W x)] [∀ x, TopologicalSpace (W x)]
+  {V : N → Type*} [∀ y, AddCommGroup (V y)] [∀ y, TopologicalSpace (V y)]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, TopologicalSpace (W x)]
   {Γ : Type*} [Group Γ] [MulAction Γ M]
 
 /-! ### The fibre maps -/
 
 section Fiber
 
-variable {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
+variable {R : Type*} [Semiring R] [∀ y, Module R (V y)] [∀ x, Module R (W x)]
+  {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[R] (φ *ᵖ V) x)
 
 /-- The identification of the fibres over `g⁻¹ • x` and `x` of a bundle `W` isomorphic to the
 pullback of `V` along an invariant map `φ`: both are identified with `V (φ x)`. -/
-def deckFiberEquiv (g : Γ) (x : M) : W (g⁻¹ • x) ≃L[ℂ] W x :=
-  (Ψ (g⁻¹ • x)).trans ((fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x)).trans (Ψ x).symm)
+def deckFiberEquiv (g : Γ) (x : M) : W (g⁻¹ • x) ≃L[R] W x :=
+  (Ψ (g⁻¹ • x)).trans ((fiberCast (R := R) (E := V) (hφ g⁻¹ x)).trans (Ψ x).symm)
 
 /-- Read in `V`, the fibre map `TauCeti.deckFiberEquiv` is the identification of the fibres of `V`
 over the equal points `φ (g⁻¹ • x)` and `φ x`. -/
 @[simp]
 theorem apply_deckFiberEquiv (g : Γ) (x : M) (w : W (g⁻¹ • x)) :
-    Ψ x (deckFiberEquiv hφ Ψ g x w) = fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x) (Ψ (g⁻¹ • x) w) :=
+    Ψ x (deckFiberEquiv hφ Ψ g x w) = fiberCast (R := R) (E := V) (hφ g⁻¹ x) (Ψ (g⁻¹ • x) w) :=
   (Ψ x).apply_symm_apply _
+
+/-- Restricting the scalars of the isomorphisms `Ψ x` restricts the scalars of the fibre maps
+`TauCeti.deckFiberEquiv`. -/
+theorem deckFiberEquiv_restrictScalars' (S : Type*) [Semiring S] [∀ y, Module S (V y)]
+    [∀ x, Module S (W x)] [∀ x, LinearMap.CompatibleSMul (W x) ((φ *ᵖ V) x) S R]
+    [∀ x y, LinearMap.CompatibleSMul (W x) (W y) S R] (g : Γ) (x : M) :
+    deckFiberEquiv hφ (fun x ↦ (Ψ x).restrictScalars' S) g x =
+      (deckFiberEquiv hφ Ψ g x).restrictScalars' S := by
+  ext w
+  apply (Ψ x).injective
+  have h := apply_deckFiberEquiv hφ (fun x ↦ (Ψ x).restrictScalars' S) g x w
+  simp only [ContinuousLinearEquiv.coe_restrictScalars'] at h ⊢
+  rw [h, apply_deckFiberEquiv]
+  exact (fiberCast_apply (E := V) _ _).trans (fiberCast_apply (E := V) _ _).symm
 
 private theorem deckFiberEquiv_one (s : ∀ x, W x) (x : M) :
     deckFiberEquiv hφ Ψ 1 x (s ((1 : Γ)⁻¹ • x)) = s x := by
   apply (Ψ x).injective
   rw [apply_deckFiberEquiv]
   have hx : (1 : Γ)⁻¹ • x = x := by rw [inv_one, one_smul]
-  exact fiberCast_apply_section_comp (E := V) (f := φ) hx _ fun x ↦ Ψ x (s x)
+  exact fiberCast_apply_section_comp (R := R) (E := V) (f := φ) hx _ fun x ↦ Ψ x (s x)
 
 private theorem deckFiberEquiv_mul (g h : Γ) (s : ∀ x, W x) (x : M) :
     deckFiberEquiv hφ Ψ (g * h) x (s ((g * h)⁻¹ • x)) =
@@ -106,10 +124,10 @@ private theorem deckFiberEquiv_mul (g h : Γ) (s : ∀ x, W x) (x : M) :
   rw [apply_deckFiberEquiv, apply_deckFiberEquiv, apply_deckFiberEquiv]
   have hx : (g * h)⁻¹ • x = h⁻¹ • g⁻¹ • x := by rw [mul_inv_rev, mul_smul]
   -- Both sides are the value at `h⁻¹ • g⁻¹ • x`, read in `V (φ x)`.
-  have h₁ := fiberCast_apply_section_comp (R := ℂ) (E := V) (f := φ) hx (by rw [hx])
+  have h₁ := fiberCast_apply_section_comp (R := R) (E := V) (f := φ) hx (by rw [hx])
     fun x ↦ Ψ x (s x)
-  refine Eq.trans ?_ (congrArg (fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x))
-    (congrArg (fiberCast (R := ℂ) (E := V) (hφ h⁻¹ (g⁻¹ • x))) h₁))
+  refine Eq.trans ?_ (congrArg (fiberCast (R := R) (E := V) (hφ g⁻¹ x))
+    (congrArg (fiberCast (R := R) (E := V) (hφ h⁻¹ (g⁻¹ • x))) h₁))
   exact ((DFunLike.congr_fun (fiberCast_trans _ _) _).trans
     (DFunLike.congr_fun (fiberCast_trans _ _) _)).symm
 
@@ -119,19 +137,17 @@ end Fiber
 
 section Section
 
-variable [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
-  {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
+variable [∀ y, Module ℝ (V y)] [∀ x, Module ℝ (W x)]
+  {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℝ] (φ *ᵖ V) x)
 
 /-- **The deck action on sections**: the action `η ↦ η ∘ g⁻¹` of `Γ` on the sections of a bundle
 `W` isomorphic to the pullback of `V` along an invariant map `φ`, with the fibres over `g⁻¹ • x` and
-`x` identified by `TauCeti.deckFiberEquiv`. It is by complex linear maps, and is recorded as a
-representation over `ℝ` because Cauchy–Riemann operators are only real linear. -/
+`x` identified by `TauCeti.deckFiberEquiv`. -/
 def deckSectionRepresentation : Representation ℝ Γ (∀ x, W x) where
   toFun g :=
     { toFun := fun s x ↦ deckFiberEquiv hφ Ψ g x (s (g⁻¹ • x))
       map_add' := fun _ _ ↦ funext fun _ ↦ map_add _ _ _
-      map_smul' := fun c _ ↦ funext fun x ↦
-        ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ).map_smul c _ }
+      map_smul' := fun c _ ↦ funext fun x ↦ (deckFiberEquiv hφ Ψ g x).map_smul c _ }
   map_one' := LinearMap.ext fun s ↦ funext fun x ↦ deckFiberEquiv_one hφ Ψ s x
   map_mul' g h := LinearMap.ext fun s ↦ funext fun x ↦ deckFiberEquiv_mul hφ Ψ g h s x
 
@@ -146,7 +162,7 @@ theorem deckSectionRepresentation_smul (g : Γ) (f : M → ℝ) (s : ∀ x, W x)
       (fun x ↦ f (g⁻¹ • x)) • deckSectionRepresentation hφ Ψ g s := by
   funext x
   simp only [deckSectionRepresentation_apply, Pi.smul_apply']
-  exact LinearMap.map_smul_of_tower (deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →ₗ[ℂ] W x) _ _
+  exact (deckFiberEquiv hφ Ψ g x).map_smul _ _
 
 /-- **Sections pulled back from the base are invariant** under the deck action. -/
 theorem deckSectionRepresentation_symm_comp (g : Γ) (t : ∀ y, V y) :
@@ -155,7 +171,7 @@ theorem deckSectionRepresentation_symm_comp (g : Γ) (t : ∀ y, V y) :
   funext x
   apply (Ψ x).injective
   rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
-  exact ((congrArg (fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x))
+  exact ((congrArg (fiberCast (R := ℝ) (E := V) (hφ g⁻¹ x))
     ((Ψ (g⁻¹ • x)).apply_symm_apply _)).trans (fiberCast_apply_section (hφ g⁻¹ x) t)).trans
       ((Ψ x).apply_symm_apply _).symm
 
@@ -167,14 +183,14 @@ theorem exists_forall_eq_symm_of_deckSectionRepresentation_eq
     ∃ t : ∀ y, V y, ∀ x, s x = (Ψ x).symm (t (φ x)) := by
   classical
   refine ⟨fun y ↦ if hy : ∃ x, φ x = y then
-    fiberCast (R := ℂ) (E := V) hy.choose_spec (Ψ hy.choose (s hy.choose)) else 0, fun x ↦ ?_⟩
+    fiberCast (R := ℝ) (E := V) hy.choose_spec (Ψ hy.choose (s hy.choose)) else 0, fun x ↦ ?_⟩
   have hy : ∃ x', φ x' = φ x := ⟨x, rfl⟩
   obtain ⟨g, hg⟩ := hΓ hy.choose x hy.choose_spec
   have hx : g⁻¹ • x = hy.choose := inv_smul_eq_iff.2 hg.symm
   have hsx := congrArg (Ψ x) (congrFun (h g) x)
   rw [deckSectionRepresentation_apply, apply_deckFiberEquiv] at hsx
   -- The values of `s` at the equal points `g⁻¹ • x` and `hy.choose` agree in `V (φ x)`.
-  have hc := fiberCast_apply_section_comp (R := ℂ) (E := V) (f := φ) hx (by rw [hx])
+  have hc := fiberCast_apply_section_comp (R := ℝ) (E := V) (f := φ) hx (by rw [hx])
     fun x ↦ Ψ x (s x)
   refine (Ψ x).injective (hsx.symm.trans (Eq.trans ?_ ((Ψ x).apply_symm_apply _).symm))
   beta_reduce
@@ -188,9 +204,9 @@ end Section
 section Form
 
 variable [TopologicalSpace M] [ChartedSpace H M]
-  [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ y, Module ℝ (V y)] [∀ x, Module ℝ (W x)] [∀ x, IsTopologicalAddGroup (W x)]
   [∀ x, ContinuousConstSMul ℝ (W x)]
-  {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
+  {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℝ] (φ *ᵖ V) x)
 
 variable (I) in
 /-- **The deck action on one-forms**: the action `θ ↦ θ ∘ d(g⁻¹)` of `Γ` on `W`-valued one-forms,
@@ -199,12 +215,12 @@ with the fibres over `g⁻¹ • x` and `x` identified by `TauCeti.deckFiberEqui
 def deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] :
     Representation ℝ Γ (∀ x, TangentSpace I x →L[ℝ] W x) where
   toFun g :=
-    { toFun := fun θ x ↦ ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ) ∘L
+    { toFun := fun θ x ↦ (deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℝ] W x) ∘L
         (θ (g⁻¹ • x)) ∘L (mfderiv I I (fun y : M ↦ g⁻¹ • y) x)
       map_add' := fun _ _ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦
         (deckFiberEquiv hφ Ψ g x).map_add _ _
       map_smul' := fun c _ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦
-        ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ).map_smul c _ }
+        (deckFiberEquiv hφ Ψ g x).map_smul c _ }
   map_one' := by
     refine LinearMap.ext fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
     -- The tangent spaces at `(1 : Γ)⁻¹ • x` and `x` are compared as the model space `E`:
@@ -245,7 +261,7 @@ theorem deckFormRepresentation_smul (g : Γ) (f : M → ℝ) (θ : ∀ x, Tangen
   funext x
   ext v
   simp only [deckFormRepresentation_apply, Pi.smul_apply', _root_.smul_apply]
-  exact LinearMap.map_smul_of_tower (deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →ₗ[ℂ] W x) _ _
+  exact (deckFiberEquiv hφ Ψ g x).map_smul _ _
 
 end Form
 
@@ -255,15 +271,15 @@ variable [TopologicalSpace M] [TopologicalSpace N] [ChartedSpace H' N]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [∀ y, Module ℝ (V y)]
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
-  [∀ y, IsScalarTower ℝ ℂ (V y)] [VectorBundle ℝ F V]
+  [VectorBundle ℝ F V]
   [TopologicalSpace (TotalSpace F W)] [FiberBundle F W] [∀ x, Module ℝ (W x)]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-  [∀ x, IsScalarTower ℝ ℂ (W x)] [VectorBundle ℝ F W]
+  [VectorBundle ℝ F W]
 
 section Smooth
 
 variable [ChartedSpace H M] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M] {φ : C^n⟮I, M; J, N⟯}
-  (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) {Ψ : ∀ x, W x ≃L[ℂ] ((φ : M → N) *ᵖ V) x}
+  (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) {Ψ : ∀ x, W x ≃L[ℝ] ((φ : M → N) *ᵖ V) x}
 
 /-- The fibre maps `TauCeti.deckFiberEquiv` preserve `Cⁿ` regularity at a point: if `b` is a map to
 `M` which is `Cⁿ` at `p₀`, and `w p` is a vector over `g⁻¹ • b p` depending `Cⁿ` on `p` at `p₀`,
@@ -274,10 +290,10 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
     [TopologicalSpace P] [ChartedSpace H'' P] (g : Γ) {b : P → M} {p₀ : P}
     (hΨ₁ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • b p₀))
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • b p₀))
     (hΨ₂ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (b p₀))
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (b p₀))
     (hb : ContMDiffAt K I n b p₀) {w : ∀ p, W (g⁻¹ • b p)}
     (hw : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (g⁻¹ • b p) (w p)) p₀) :
     ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
@@ -286,7 +302,7 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
     (contMDiff_const_smul (I := I) (n := n) g⁻¹).contMDiffAt.comp p₀ hb
   -- Read in `V` along `φ`, the image is the original vector.
   have h₁ := (hΨ₁.comp p₀ hgb).clm_bundle_apply hw
-  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at h₁
+  simp only [ContinuousLinearEquiv.coe_coe] at h₁
   have h₂ := (Pullback.contMDiffAt_lift φ φ.contMDiff.contMDiffAt).comp p₀ h₁
   have h₃ : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
       TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) (b p)
@@ -295,7 +311,7 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
       ⟨hb, h₂.congr_of_eventuallyEq (.of_forall fun p ↦ ?_)⟩
     dsimp only [Function.comp_apply]
     rw [apply_deckFiberEquiv]
-    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ (b p)) _
+    exact mk_fiberCast (R := ℝ) (E := V) (hφ g⁻¹ (b p)) _
   simpa only [ContinuousLinearEquiv.symm_apply_apply] using
     (hΨ₂.comp p₀ hb).contMDiffAt_clm_bundle_symm_apply (b := b) (Φ := fun p ↦ Ψ (b p)) h₃
 
@@ -304,10 +320,10 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
 theorem contMDiffAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {x : M}
     (hΨ₁ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
     (hΨ₂ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
     {s : ∀ x, W x}
     (hs : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
     ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun x ↦
@@ -324,10 +340,10 @@ theorem contMDiffAt_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : �
     (hnm : n + 1 ≤ m) (g : Γ) {x : M}
     (hΨ₁ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
     (hΨ₂ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
     {θ : ∀ x, TangentSpace I x →L[ℝ] W x}
     (hθ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) (g⁻¹ • x)) :
@@ -348,16 +364,16 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (hn : n �
     {x : M}
     (hΨ₁ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) (g⁻¹ • x))
     (hΨ₂ : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-        ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
+        (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x)) x)
     {s : ∀ x, W x}
     (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x)) x := by
   have h₁ := (hΨ₁.mdifferentiableAt hn).clm_bundle_apply hs
-  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at h₁
+  simp only [ContinuousLinearEquiv.coe_coe] at h₁
   have h₂ : MDifferentiableAt I (J.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F (φ x) (Ψ x (s x))) (g⁻¹ • x) :=
     (Pullback.mdifferentiableAt_lift φ (φ.contMDiff.mdifferentiableAt hn)).comp _ h₁
@@ -370,13 +386,13 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (hn : n �
       (h₃.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_))
     dsimp only [Function.comp_apply]
     rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
-    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ y) _
+    exact mk_fiberCast (R := ℝ) (E := V) (hφ g⁻¹ y) _
   simpa only [ContinuousLinearEquiv.symm_apply_apply] using
     hΨ₂.mdifferentiableAt_clm_bundle_symm_apply hn h₄
 
 variable (hΨ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n fun x ↦
     TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-      ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x))
+      (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x))
 
 include hΨ
 
@@ -417,10 +433,10 @@ section SmoothSectionMap
 
 variable [ChartedSpace E M] [ContMDiffConstSMul 𝓘(ℝ, E) ∞ Γ M] [CompleteSpace F]
   {φ : C^∞⟮𝓘(ℝ, E), M; J, N⟯}
-  (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) {Ψ : ∀ x, W x ≃L[ℂ] ((φ : M → N) *ᵖ V) x}
+  (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) {Ψ : ∀ x, W x ≃L[ℝ] ((φ : M → N) *ᵖ V) x}
   (hΨ : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℝ] F)) ∞ fun x ↦
     TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x
-      ((Ψ x).restrictScalars' ℝ : W x →L[ℝ] ((φ : M → N) *ᵖ V) x))
+      (Ψ x : W x →L[ℝ] ((φ : M → N) *ᵖ V) x))
 
 include hΨ
 
