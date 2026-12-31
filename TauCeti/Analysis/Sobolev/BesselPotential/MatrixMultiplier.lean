@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 
@@ -195,7 +196,10 @@ theorem MemSobolev.smulLeftCLM_of_norm_iteratedFDeriv_le_natCeil (hp : 1 < p) (h
     (hbd : ∀ n ≤ ⌈|s|⌉₊, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {f : 𝓢'(E, F)} (hf : MemSobolev s p f) :
     MemSobolev s p (TemperedDistribution.smulLeftCLM F g f) :=
-  hf.map_of_forall_intCast hp hp_top hp hp_top _ fun _ hk _ hu ↦
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hF : TauCeti.UMD.beta ℝ F p ≠ ∞ :=
+    TauCeti.UMD.beta_ne_top_iff.mpr (TauCeti.UMD.exists_cubeBound_hilbert hp hp_top)
+  hf.map_of_forall_intCast hp hp_top hp hp_top hF hF _ fun _ hk _ hu ↦
     hu.smulLeftCLM_of_norm_iteratedFDeriv_le_intCast hp hp_top fun n hn ↦ hbd n (hn.trans hk)
 
 /-- **Schwartz multipliers preserve `H^{s,p}`, for every real `s`.** For `1 < p < ∞`,

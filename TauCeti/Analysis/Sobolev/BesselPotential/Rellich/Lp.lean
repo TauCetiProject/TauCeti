@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
@@ -324,8 +325,10 @@ theorem isCompactOperator_inclusion_comp_smulLeftCLMOfOneLt (hp : 1 < p) (hp_top
     simp only [θ]
     field_simp
     ring
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   obtain ⟨C, hle⟩ := exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (E := E)
-    (F := F) hp hp_top ha.le h.le hθ hrθ
+    (F := F) hp hp_top (TauCeti.UMD.beta_ne_top_iff.mpr
+      (TauCeti.UMD.exists_cubeBound_hilbert hp hp_top)) ha.le h.le hθ hrθ
   refine IsCompactOperator.of_norm_le_mul_rpow_mul_rpow (hbelow (N - 1) (sub_one_lt N))
     (smulLeftCLMOfOneLt hp hp_top φ)
     (T := (inclusion h.le ∘L smulLeftCLMOfOneLt hp hp_top φ :
