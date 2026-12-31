@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
-import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -41,6 +40,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 ## Main results
 
 * `TauCeti.integral_skewHermiteFunction_mul_meanPrimitive`: skew-orthogonality.
+* `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero_of_even`: `∫ φᵢ ε φⱼ = 0` for
+  `i` and `j` of the same parity.
 * `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero`: `ε φ₂ₘ` is orthogonal to
   `φ₀, …, φ₂ₘ₋₁`.
 * `TauCeti.integral_dilatedHermiteFunction_mul_setIntegral_Iic`:
@@ -51,6 +52,7 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 * `TauCeti.skewHermiteKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
   upper right one, minus `sign(x - y) / 2`.
 * `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points.
+* `TauCeti.dilatedHermiteFunction_eq_meanPrimitive`: the ladder relation of the functions `ε φₖ`.
 
 ## References
 
@@ -110,9 +112,26 @@ theorem continuous_skewHermiteFunction (c : ℝ) (i : Fin m ⊕ Fin m) :
   · exact continuous_deriv_dilatedHermiteFunction c _
   · exact continuous_dilatedHermiteFunction c _
 
-private theorem dilatedHermiteFunction_two_mul_neg (c : ℝ) (k : ℕ) (x : ℝ) :
-    dilatedHermiteFunction c (2 * k) (-x) = dilatedHermiteFunction c (2 * k) x := by
-  rw [dilatedHermiteFunction_neg, (even_two_mul k).neg_one_pow, one_mul]
+/-- For `i` and `j` of the same parity, `∫ φ'ᵢ φⱼ = 0`: the integrand is odd. -/
+theorem integral_deriv_dilatedHermiteFunction_mul_dilatedHermiteFunction_eq_zero (c : ℝ) {i j : ℕ}
+    (h : Even (i + j)) :
+    ∫ x, deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x = 0 := by
+  refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
+  have hd := congrArg (fun f : ℝ → ℝ ↦ deriv f x) (funext (dilatedHermiteFunction_neg c i))
+  simp only [deriv_comp_neg, deriv_const_mul_field'] at hd
+  rw [← neg_eq_iff_eq_neg.2 hd.symm, dilatedHermiteFunction_neg]
+  linear_combination -(deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x) *
+    ((pow_add (-1 : ℝ) i j).symm.trans h.neg_one_pow)
+
+/-- For `i` and `j` of the same parity, `∫ φᵢ ε φⱼ = 0`: the integrand is odd. -/
+theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero_of_even (c : ℝ) {i j : ℕ}
+    (h : Even (i + j)) :
+    ∫ x, dilatedHermiteFunction c i x * meanPrimitive (dilatedHermiteFunction c j) x = 0 := by
+  refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
+  rw [dilatedHermiteFunction_neg, meanPrimitive_apply_neg (dilatedHermiteFunction_neg c j)]
+  linear_combination -(dilatedHermiteFunction c i x *
+    meanPrimitive (dilatedHermiteFunction c j) x) *
+      ((pow_add (-1 : ℝ) i j).symm.trans h.neg_one_pow)
 
 /-- **Skew-orthogonality.** In the functions `φ'₂ₖ`, `φ₂ₖ`, the skew form `(f, g) ↦ ∫ f · ε g` has
 the canonical matrix `Matrix.J`. -/
@@ -125,12 +144,10 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
     rw [integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc, Matrix.one_apply]
     exact if_congr (by omega) rfl rfl
   rcases i with i | i <;> rcases j with j | j
-  · -- The derivative of an even function is odd.
-    simp only [skewHermiteFunction_inl, meanPrimitive_deriv_dilatedHermiteFunction, Matrix.J,
+  · simp only [skewHermiteFunction_inl, meanPrimitive_deriv_dilatedHermiteFunction, Matrix.J,
       fromBlocks_apply₁₁, Matrix.zero_apply]
-    refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-    rw [dilatedHermiteFunction_two_mul_neg, deriv_neg_eq_neg_of_eventually_even
-      (.of_forall (dilatedHermiteFunction_two_mul_neg c i)), neg_mul]
+    exact integral_deriv_dilatedHermiteFunction_mul_dilatedHermiteFunction_eq_zero c
+      ((even_two_mul _).add (even_two_mul _))
   · rw [integral_mul_meanPrimitive (integrable_skewHermiteFunction c _)
       (integrable_skewHermiteFunction c _)]
     simp only [skewHermiteFunction_inl, skewHermiteFunction_inr,
@@ -140,12 +157,9 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
   · simp only [skewHermiteFunction_inl, skewHermiteFunction_inr,
       meanPrimitive_deriv_dilatedHermiteFunction, Matrix.J, fromBlocks_apply₂₁]
     exact horth i j
-  · -- The mean primitive of an even function is odd.
-    simp only [skewHermiteFunction_inr, Matrix.J, fromBlocks_apply₂₂, Matrix.zero_apply]
-    refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-    rw [dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1) fun y ↦ by
-      rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
-    ring
+  · simp only [skewHermiteFunction_inr, Matrix.J, fromBlocks_apply₂₂, Matrix.zero_apply]
+    exact integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero_of_even c
+      ((even_two_mul _).add (even_two_mul _))
 
 /-- For `0 < c` and even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀`
 this is a case of the skew-orthogonality, and the ladder relation and `ε φ' = φ` propagate it. -/
@@ -328,8 +342,9 @@ private theorem skewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ τ :
     Finset.mem_univ, ite_true, mul_neg]
   rw [neg_add_eq_sub, ← Finset.sum_sub_distrib]
 
-/-- The ladder relations of the dilated Hermite functions and of their mean primitives. -/
-private theorem dilatedHermiteFunction_eq_meanPrimitive (c : ℝ) (k : ℕ) (x : ℝ) :
+/-- **The ladder relation of the mean primitives**:
+`φₖ = c √(k / 2) ε φₖ₋₁ - c √((k + 1) / 2) ε φₖ₊₁` for the dilated Hermite functions `φₖ`. -/
+theorem dilatedHermiteFunction_eq_meanPrimitive (c : ℝ) (k : ℕ) (x : ℝ) :
     dilatedHermiteFunction c k x =
       c * √(k / 2) * meanPrimitive (dilatedHermiteFunction c (k - 1)) x -
         c * √((k + 1) / 2) * meanPrimitive (dilatedHermiteFunction c (k + 1)) x := by
@@ -406,28 +421,9 @@ one**, apart from its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀�
 theorem skewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 1 1 =
       (∫ t in y..x, skewHermiteKernel c m t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
-  -- on the diagonal the entry vanishes, by skewness
-  have h0 : skewHermiteKernel c m y y 1 1 = 0 :=
-    self_eq_neg.1 (congrFun₂ (skewHermiteKernel_transpose c m y y) 1 1)
-  have hincr (k : ℕ) (a : ℝ) : ∫ t in y..x, dilatedHermiteFunction c k t * a =
-      meanPrimitive (dilatedHermiteFunction c k) x * a -
-        meanPrimitive (dilatedHermiteFunction c k) y * a := by
-    rw [intervalIntegral.integral_mul_const,
-      ← (integrable_dilatedHermiteFunction c k).meanPrimitive_sub_meanPrimitive, sub_mul]
-  rw [skewHermiteKernel_apply_one_one, sub_self, sign_zero, SignType.coe_zero, zero_div,
-    sub_zero] at h0
-  have h01 (t : ℝ) : skewHermiteKernel c m t y 0 1 =
-      ∑ k ∈ range (2 * m), dilatedHermiteFunction c k t * dilatedHermiteFunction c k y +
-        dilatedHermiteFunction c (2 * m - 1) t *
-          (c * √m * meanPrimitive (dilatedHermiteFunction c (2 * m)) y) := by
-    rw [skewHermiteKernel_apply_zero_one]
-    ring
-  simp only [h01]
-  rw [skewHermiteKernel_apply_one_one, intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _),
-    intervalIntegral.integral_finsetSum fun k _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _]
-  simp only [hincr, sum_sub_distrib]
-  linear_combination h0
+  simp only [skewHermiteKernel_def]
+  refine correctedPairKernel_apply_one_one_eq_integral (Matrix.J_transpose _ _) _
+    (fun i ↦ (integrable_skewHermiteFunction c i).intervalIntegrable) fun i ↦ ?_
+  rw [(integrable_skewHermiteFunction c i).meanPrimitive_sub_meanPrimitive]
 
 end TauCeti

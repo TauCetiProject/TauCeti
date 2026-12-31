@@ -64,19 +64,8 @@ theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure
     {f : (Fin k → ℝ) → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ H, ∑ a : Fin k ↪ Fin (2 * m), f (orderedEigenvalues H ∘ a) ∂goeMeasure (2 * m) =
       ∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian (goeKernel m) y) := by
-  let F : (Fin (2 * m) → ℝ) → ℝ≥0∞ := fun x ↦ ∑ a : Fin k ↪ Fin (2 * m), f (x ∘ a)
-  have hF : Measurable F := Finset.measurable_fun_sum _ fun a _ ↦ hf.comp (by fun_prop)
-  have hFσ (σ : Equiv.Perm (Fin (2 * m))) (x : Fin (2 * m) → ℝ) : F (x ∘ σ) = F x :=
-    -- Reindexing by `a ↦ σ ∘ a`: `(x ∘ σ) ∘ a = x ∘ (σ ∘ a)`.
-    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
-      ext i
-      simp
-  have h : IdentDistrib (F ∘ orderedEigenvalues) F (goeMeasure (2 * m))
-      (hermiteBetaEnsemble 1 (2 * m)) :=
-    ⟨(hF.comp continuous_orderedEigenvalues.measurable).aemeasurable, hF.aemeasurable,
-      map_comp_orderedEigenvalues_goeMeasure hF hFσ⟩
-  refine h.lintegral_eq.trans ?_
-  rw [(isConsistentDensity_hermiteBetaEnsemble_one m).lintegral_sum_embedding_comp hf, volume_pi]
+  rw [lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble hf,
+    (isConsistentDensity_hermiteBetaEnsemble_one m).lintegral_sum_embedding_comp hf, volume_pi]
 
 /-- **The density of the GOE eigenvalues.** For the GOE of size `2m`, the expected number of
 eigenvalues in a measurable window `B` is the integral over `B` of the diagonal `K(x, x)₀₁` of the

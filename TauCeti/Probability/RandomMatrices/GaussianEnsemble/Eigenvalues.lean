@@ -60,6 +60,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble` in the
+  namespace `TauCeti.Probability`: sums of a function of `k` eigenvalues have the same expectation
+  as for the Hermite ensemble at `β = 1`.
 * `TauCeti.Probability.identDistrib_particleCount_orderedEigenvalues_goeMeasure`: the number of GOE
   eigenvalues in a window has the law of the number of particles of the Hermite ensemble at
   `β = 1` in it.
@@ -254,6 +257,26 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
   rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
     map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
+
+/-- **Statistics of `k` of the GOE eigenvalues.** For the GOE of size `n` with eigenvalues `λ` and
+every measurable `f ≥ 0`, the expected sum of `f (λ ∘ a)` over the injective choices `a` of `k`
+indices is the expected sum of `f (x ∘ a)` for the particles `x` of the Hermite ensemble at
+`β = 1`. -/
+theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble {k : ℕ}
+    {f : (Fin k → ℝ) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ H, ∑ a : Fin k ↪ Fin n, f (orderedEigenvalues H ∘ a) ∂goeMeasure n =
+      ∫⁻ x, ∑ a : Fin k ↪ Fin n, f (x ∘ a) ∂hermiteBetaEnsemble 1 n := by
+  let F : (Fin n → ℝ) → ℝ≥0∞ := fun x ↦ ∑ a : Fin k ↪ Fin n, f (x ∘ a)
+  have hF : Measurable F := Finset.measurable_fun_sum _ fun a _ ↦ hf.comp (by fun_prop)
+  have hFσ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) : F (x ∘ σ) = F x :=
+    -- Reindexing by `a ↦ σ ∘ a`: `(x ∘ σ) ∘ a = x ∘ (σ ∘ a)`.
+    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
+      ext i
+      simp
+  have h : IdentDistrib (F ∘ orderedEigenvalues) F (goeMeasure n) (hermiteBetaEnsemble 1 n) :=
+    ⟨(hF.comp continuous_orderedEigenvalues.measurable).aemeasurable, hF.aemeasurable,
+      map_comp_orderedEigenvalues_goeMeasure hF hFσ⟩
+  exact h.lintegral_eq
 
 /-- **Eigenvalue counts of the GOE.** The number of GOE eigenvalues, counted with multiplicity, in a
 measurable window has the law of the number of particles of the Hermite ensemble at `β = 1` in

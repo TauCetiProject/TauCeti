@@ -39,6 +39,10 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
 
 ## Main results
 
+* `TauCeti.Probability.det_hermiteEnsembleFunction_mul_sign_det_vandermonde`: the density of the
+  ensemble of any number of particles as a determinant times a sign.
+* `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_hermiteBetaEnsemble`: the Pfaffians of a
+  kernel are consistent densities as soon as the Pfaffian at `n` points is `n!` times the density.
 * `TauCeti.Probability.kernelPfaffian_goeKernel`: the density is `pf [K(xᵢ, xⱼ)] / (2m)!`.
 * `TauCeti.Probability.isConsistentDensity_hermiteBetaEnsemble_one`,
   `TauCeti.Probability.sum_map_comp_hermiteBetaEnsemble_one`: the correlation functions.
@@ -162,36 +166,60 @@ theorem kernelPfaffian_goeKernel_eq_zero_of_lt (hk : 2 * m < k) (x : Fin k → �
 
 /-! ### The density -/
 
+/-- **The determinant of the Hermite functions and the density at `β = 1`.** For the first `n`
+Hermite functions `φᵢ` at the scale of the ensemble of `n` particles, `det [φᵢ(xⱼ)]` times the sign
+of the Vandermonde determinant of `x` is a multiple of the density of the ensemble at `β = 1`. -/
+theorem det_hermiteEnsembleFunction_mul_sign_det_vandermonde {n : ℕ} (x : Fin n → ℝ) :
+    det (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) *
+        SignType.sign (vandermonde x).det =
+      (∏ i : Fin n, √(√(n / 2)) / √((i : ℕ)! * √π)) * (∏ j : Fin n, √n ^ (j : ℕ)) *
+        hermiteBetaPartition 1 n * hermiteBetaPDFReal 1 n x := by
+  have he : ∏ j, rexp (-(n * x j ^ 2 / 4)) = rexp (-(1 * n / 4) * ∑ i, x i ^ 2) := by
+    rw [← exp_sum, Finset.mul_sum]
+    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
+  rw [det_hermiteEnsembleFunction, he, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, rpow_one,
+    ← self_mul_sign, mul_assoc _ (hermiteBetaPartition 1 n),
+    mul_inv_cancel_left₀ (hermiteBetaPartition_pos one_pos n).ne']
+  ring
+
 /-- **The Hermite ensemble at `β = 1` is Pfaffian**: for an even number `2m` of particles, its
 density times `(2m)!` is the Pfaffian `pf [K(xᵢ, xⱼ)]` of the GOE kernel. -/
 theorem kernelPfaffian_goeKernel (m : ℕ) (x : Fin (2 * m) → ℝ) :
     kernelPfaffian (goeKernel m) x = (2 * m)! * hermiteBetaPDFReal 1 (2 * m) x := by
-  -- The Pfaffian is a multiple of the density.
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, ∀ x : Fin (2 * m) → ℝ,
-      kernelPfaffian (goeKernel m) x = b * hermiteBetaPDFReal 1 (2 * m) x := by
-    obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
-    refine ⟨a * ((∏ i : Fin (2 * m), √(√((2 * m : ℕ) / 2)) / √((i : ℕ)! * √π)) *
-      ∏ j : Fin (2 * m), √(2 * m : ℕ) ^ (j : ℕ)) * hermiteBetaPartition 1 (2 * m), fun x ↦ ?_⟩
-    have he : ∏ j, rexp (-((2 * m : ℕ) * x j ^ 2 / 4)) =
-        rexp (-(1 * (2 * m : ℕ) / 4) * ∑ i, x i ^ 2) := by
-      rw [← exp_sum, Finset.mul_sum]
-      exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
-    have hdet := det_hermiteEnsembleFunction x
-    simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction] at hdet
-    rw [goeKernel_def, ha, hdet, he, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, rpow_one,
-      ← det_vandermonde_mul_pfaffian_of_sign_sub (even_two_mul m) x]
-    rw [mul_assoc (a * _) (hermiteBetaPartition 1 (2 * m)),
-      mul_inv_cancel_left₀ (hermiteBetaPartition_pos one_pos (2 * m)).ne']
-    ring
-  -- Gaudin's lemma for Pfaffians evaluates the total mass, which fixes the constant.
-  have hi : Integrable (fun x : Fin (2 * m) → ℝ ↦ kernelPfaffian (goeKernel m) x)
-      (Measure.pi fun _ ↦ volume) := by
-    simp_rw [hb, ← volume_pi]
-    exact (integrable_hermiteBetaPDFReal 1 (2 * m)).const_mul b
-  have h := (isPfaffianProjectionKernel_goeKernel m).integral_kernelPfaffian hi le_rfl
-  simp_rw [hb, ← volume_pi, integral_const_mul, integral_hermiteBetaPDFReal one_pos, mul_one,
-    Nat.descFactorial_self] at h
-  rw [hb, h]
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
+  -- The Pfaffian is a multiple of the density, and Gaudin's lemma fixes the constant.
+  have h := det_hermiteEnsembleFunction_mul_sign_det_vandermonde (n := 2 * m)
+  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
+  exact (isPfaffianProjectionKernel_goeKernel m).kernelPfaffian_eq_factorial_mul
+    (by rw [← volume_pi, integral_hermiteBetaPDFReal one_pos])
+    (fun x ↦ by
+      rw [goeKernel_def, ha, pfaffian_of_sign_sub (even_two_mul m), mul_assoc, h, ← mul_assoc]) x
+
+/-- **Consistent densities from a Pfaffian projection kernel.** If the Pfaffian of a Pfaffian
+projection kernel `K` of rank `n` at `n` points is `n!` times the density of the Hermite beta
+ensemble of `n` particles and its Pfaffians at more points vanish, the ensemble has the consistent
+densities `pf [K(yᵢ, yⱼ)]`. -/
+theorem _root_.TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_hermiteBetaEnsemble {n : ℕ}
+    {β : ℝ} {K : ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hK : IsPfaffianProjectionKernel K volume n)
+    (hKm : ∀ σ τ, Measurable fun p : ℝ × ℝ ↦ K p.1 p.2 σ τ)
+    (h0 : ∀ k > n, ∀ x : Fin k → ℝ, kernelPfaffian K x = 0)
+    (hpdf : ∀ x : Fin n → ℝ, kernelPfaffian K x = n ! * hermiteBetaPDFReal β n x) :
+    IsConsistentDensity (hermiteBetaEnsemble β n) volume
+      fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) := by
+  have hcard : Fintype.card (Fin n) = n := Fintype.card_fin _
+  have h := (hcard.symm ▸ hK :
+    IsPfaffianProjectionKernel K volume (Fintype.card (Fin n))).isConsistentDensity hKm
+    (fun x ↦ hpdf x ▸ mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg β _ x))
+    fun k hk x ↦ h0 k (hcard ▸ hk) x
+  convert h using 1
+  have hf : (n ! : ℝ≥0∞) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  rw [hcard, hermiteBetaEnsemble_def, ← volume_pi, ← withDensity_smul _
+    (measurable_kernelPfaffian hKm).ennreal_ofReal]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, hpdf, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+    ENNReal.ofReal_natCast, ENNReal.inv_mul_cancel_left hf (ENNReal.natCast_ne_top _),
+    hermiteBetaPDF_def]
 
 /-- The Pfaffians of the GOE kernel are nonnegative. -/
 theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
@@ -208,21 +236,10 @@ theorem kernelPfaffian_goeKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
 `pf [K(yᵢ, yⱼ)]` for the GOE kernel `K`. -/
 theorem isConsistentDensity_hermiteBetaEnsemble_one (m : ℕ) :
     IsConsistentDensity (hermiteBetaEnsemble 1 (2 * m)) volume
-      fun _ y ↦ ENNReal.ofReal (kernelPfaffian (goeKernel m) y) := by
-  have hcard : Fintype.card (Fin (2 * m)) = 2 * m := Fintype.card_fin _
-  have h := (hcard.symm ▸ isPfaffianProjectionKernel_goeKernel m :
-    IsPfaffianProjectionKernel (goeKernel m) volume (Fintype.card (Fin (2 * m)))
-    ).isConsistentDensity (measurable_goeKernel m) (kernelPfaffian_goeKernel_nonneg m)
-    fun k hk x ↦ kernelPfaffian_goeKernel_eq_zero_of_lt (hcard ▸ hk) x
-  convert h using 1
-  have hf : ((2 * m)! : ℝ≥0∞) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
-  rw [hcard, hermiteBetaEnsemble_def, ← volume_pi, ← withDensity_smul _
-    (measurable_kernelPfaffian (measurable_goeKernel m)).ennreal_ofReal]
-  congr 1
-  funext x
-  rw [Pi.smul_apply, smul_eq_mul, kernelPfaffian_goeKernel, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast, ENNReal.inv_mul_cancel_left hf (ENNReal.natCast_ne_top _),
-    hermiteBetaPDF_def]
+      fun _ y ↦ ENNReal.ofReal (kernelPfaffian (goeKernel m) y) :=
+  (isPfaffianProjectionKernel_goeKernel m).isConsistentDensity_hermiteBetaEnsemble
+    (measurable_goeKernel m) (fun _ hk ↦ kernelPfaffian_goeKernel_eq_zero_of_lt hk)
+    (kernelPfaffian_goeKernel m)
 
 /-- **The correlation functions of the Hermite ensemble at `β = 1` are Pfaffians.** For `2m`
 particles, the sum over the injective choices `a` of `k` labels of the laws of the particles

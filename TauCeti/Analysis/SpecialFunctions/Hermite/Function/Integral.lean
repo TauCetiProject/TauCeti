@@ -25,7 +25,9 @@ that `(2n)^{1/4} ∫ ψₙ → 2` along the even `n`.
 * `TauCeti.integral_dilatedHermiteFunction_eq_zero_of_odd`: the integrals of the dilates of the odd
   Hermite functions vanish.
 * `TauCeti.integral_hermiteFunction_two_mul`: `∫ ψ₂ₖ = (-1)ᵏ √(2π) ψ₂ₖ(0)`.
-* `TauCeti.integral_hermiteFunction_two_mul_pos`: the integrals `∫ ψ₂ₖ` are positive.
+* `TauCeti.integral_hermiteFunction_two_mul_pos`,
+  `TauCeti.integral_dilatedHermiteFunction_two_mul_pos`: the integrals of the even Hermite functions
+  and of their dilates are positive.
 * `TauCeti.wallisW_mul_integral_hermiteFunction_pow_four`: the Wallis identity.
 * `TauCeti.tendsto_rpow_mul_integral_hermiteFunction`: the asymptotics `(4k)^{1/4} ∫ ψ₂ₖ → 2`.
 -/
@@ -42,6 +44,13 @@ theorem integral_dilatedHermiteFunction_eq_zero_of_odd (c : ℝ) {n : ℕ} (hn :
     ∫ x, dilatedHermiteFunction c n x = 0 :=
   MeasureTheory.integral_eq_zero_of_odd
     (.of_forall fun x ↦ by rw [dilatedHermiteFunction_neg, hn.neg_one_pow, neg_one_mul])
+
+/-- The integral of the derivative of a dilated Hermite function vanishes. -/
+theorem integral_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
+    ∫ x, deriv (dilatedHermiteFunction c k) x = 0 :=
+  integral_eq_zero_of_hasDerivAt_of_integrable
+    (fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).differentiableAt.hasDerivAt)
+    (integrable_deriv_dilatedHermiteFunction c k) (integrable_dilatedHermiteFunction c k)
 
 /-- **The integral of an even Hermite function in terms of its value at the origin**:
 `∫ ψ₂ₖ = (-1)ᵏ √(2π) ψ₂ₖ(0)`, since `ψ₂ₖ` is an eigenfunction of the Fourier transform. -/
@@ -69,6 +78,14 @@ theorem integral_hermiteFunction_two_mul_pos (k : ℕ) : 0 < ∫ x, hermiteFunct
     mul_mul_mul_comm]
   exact mul_pos hc (mul_pos (by positivity) (div_pos (exp_pos _)
     (sqrt_factorial_mul_sqrt_pi_pos _)))
+
+/-- For a scale `c > 0`, the integral of an even dilated Hermite function is positive. -/
+theorem integral_dilatedHermiteFunction_two_mul_pos (hc : 0 < c) (m : ℕ) :
+    0 < ∫ x, dilatedHermiteFunction c (2 * m) x := by
+  simp only [dilatedHermiteFunction_def]
+  rw [integral_const_mul, Measure.integral_comp_mul_left (hermiteFunction (2 * m)) c, smul_eq_mul]
+  have := integral_hermiteFunction_two_mul_pos m
+  positivity
 
 /-- **The Wallis identity for the integrals of the Hermite functions**:
 `Wₖ (2k + 1) (∫ ψ₂ₖ)⁴ = 4 π`, where `Wₖ` is the partial Wallis product `Real.Wallis.W k`. -/

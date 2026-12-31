@@ -43,6 +43,8 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 * `TauCeti.kernelPfaffian_diagonal_mul_mul_diagonal`: a gauge change of the kernel by diagonal
   matrices multiplies the Pfaffian by their determinants at the points.
 * `TauCeti.kernelPfaffian_cons`: the dependence of the Pfaffian on one of the points.
+* `TauCeti.kernelPfaffian_cons_of_apply_one_eq_zero`: a point at which the second rows of the blocks
+  vanish splits off.
 * `TauCeti.kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt`,
   `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq`: the Pfaffians of the kernels
   `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
@@ -170,6 +172,15 @@ theorem kernelPfaffian_cons (K : E → E → Matrix (Fin 2) (Fin 2) R) {k : ℕ}
   · fin_cases p <;> simp
   · exact absurd hpq Sum.Lex.not_inr_lt_inl
   · simp
+
+/-- If the second rows of the blocks `K(z, xᵢ)` vanish, adding the point `z` to the points `x`
+multiplies the Pfaffian of the kernel `K` by `K(z, z)₀₁`. -/
+theorem kernelPfaffian_cons_of_apply_one_eq_zero {K : E → E → Matrix (Fin 2) (Fin 2) R} {k : ℕ}
+    {z : E} {x : Fin k → E} (h : ∀ i τ, K z (x i) 1 τ = 0) :
+    kernelPfaffian K (Fin.cons z x : Fin (k + 1) → E) = K z z 0 1 * kernelPfaffian K x := by
+  have h0 : (fun q : Fin k ×ₗ Fin 2 ↦ K z (x (ofLex q).1) 1 (ofLex q).2) = 0 :=
+    funext fun q ↦ h _ _
+  rw [kernelPfaffian_cons, h0, mulVec_zero, dotProduct_zero, add_zero]
 
 /-- The Pfaffian of a kernel at one point is the upper right entry of the diagonal block there. -/
 theorem kernelPfaffian_fin_one (K : E → E → Matrix (Fin 2) (Fin 2) R) (x : Fin 1 → E) :
