@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
-import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Embeddings into parabolically induced representations

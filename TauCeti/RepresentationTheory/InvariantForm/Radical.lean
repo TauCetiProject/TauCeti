@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
-import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple

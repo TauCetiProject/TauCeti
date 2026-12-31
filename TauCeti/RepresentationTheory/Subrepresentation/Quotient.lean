@@ -48,6 +48,9 @@ complement.
 
 ## Main results
 
+* `Subrepresentation.ker_mkQ`: the kernel of the quotient map is the subrepresentation.
+* `Subrepresentation.isSimpleOrder_quotient_iff_isCoatom`: over any ring, the quotient has exactly
+  two subrepresentations if and only if the subrepresentation is a coatom.
 * `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
   with the quotient map.
 * `Subrepresentation.ker_le_ker_quotient`: elements acting trivially also act trivially on each
@@ -140,6 +143,15 @@ theorem mk_mem_comapMkQOrderIso_symm_iff (ρ' : Subrepresentation ρ) (T : Set.I
     (Submodule.Quotient.mk w : W ⧸ ρ'.toSubmodule) ∈ ρ'.comapMkQOrderIso.symm T ↔ w ∈ T.val := by
   conv_rhs => rw [← ρ'.comapMkQOrderIso.apply_symm_apply T, coe_comapMkQOrderIso_apply, mem_comap,
     coe_mkQ, Submodule.mkQ_apply]
+
+/-- **The quotient by a subrepresentation is simple exactly when the subrepresentation is maximal**,
+that is, a coatom of the lattice of subrepresentations. Over a field, the left side is
+`Representation.IsIrreducible σ.quotient` by definition. This is the counterpart for quotients of
+`Representation.isIrreducible_toRepresentation_of_isAtom`, and the analogue for representations of
+`isSimpleModule_iff_isCoatom`. -/
+theorem isSimpleOrder_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
+    IsSimpleOrder (Subrepresentation σ.quotient) ↔ IsCoatom σ :=
+  σ.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
 
 section liftQ
 

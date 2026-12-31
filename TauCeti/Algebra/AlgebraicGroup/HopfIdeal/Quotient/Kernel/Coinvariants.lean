@@ -175,10 +175,14 @@ theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
   have hrange (x : M) : g.hom.toAlgHom x ∈ f.hom.toAlgHom.range := by
     rw [← coinvariants_kernelHopfIdeal_eq_range f hf]
     exact (HopfIdeal.forall_hom_mem_coinvariants_iff g).mpr hg x
-  let ψ : M →ₐ[R] H := (AlgEquiv.ofInjective f.hom.toAlgHom hf.injective).symm.toAlgHom.comp
-    (g.hom.toAlgHom.codRestrict f.hom.toAlgHom.range hrange)
-  have hψ : f.hom.toAlgHom.comp ψ = g.hom.toAlgHom := AlgHom.ext fun x ↦
-    congrArg Subtype.val ((AlgEquiv.ofInjective f.hom.toAlgHom hf.injective).apply_symm_apply _)
+  have hinj : Function.Injective f.hom.toAlgHom := hf.injective
+  let e := AlgEquiv.ofInjective f.hom.toAlgHom hinj
+  let g' := g.hom.toAlgHom.codRestrict f.hom.toAlgHom.range hrange
+  let ψ : M →ₐ[R] H := e.symm.toAlgHom.comp g'
+  have hψ : f.hom.toAlgHom.comp ψ = g.hom.toAlgHom := AlgHom.ext fun x ↦ by
+    have hx : ψ x = e.symm (g' x) := by rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+    rw [AlgHom.comp_apply, hx, ← AlgEquiv.ofInjective_apply _ hinj, AlgEquiv.apply_symm_apply,
+      AlgHom.coe_codRestrict]
   -- `f ⊗ f` is injective, so `ψ` is compatible with the comultiplications because `f` and `g` are.
   have hff : Function.Injective (Algebra.TensorProduct.map f.hom.toAlgHom f.hom.toAlgHom) :=
     (hf.tensorProductMap hf).injective
@@ -187,6 +191,7 @@ theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     (AlgHom.cancel_left hff |>.mp <| by
       rw [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, hψ, BialgHom.map_comp_comulAlgHom,
         ← AlgHom.comp_assoc, BialgHom.map_comp_comulAlgHom, AlgHom.comp_assoc, hψ]))
+  -- By definition, the map underlying `ψ₀ ≫ f` is the composite of `ψ` and `f`.
   have hψ₀ : ψ₀ ≫ f = g := _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦
     DFunLike.congr_fun hψ x
   exact ⟨ψ₀, hψ₀, fun ψ hψ ↦ _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦

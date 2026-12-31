@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Rank
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.RepresentationTheory.Irreducible.Quotient
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # The form radical of a Specht module and the modules `D^μ`

@@ -50,12 +50,15 @@ theorem TauCeti.ContinuousAut.exists_modulus_apply_eq_zpow_of_isProP {N : Type*}
     let V : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩
     have := V.finiteIndex_toSubgroup
     hK.exists_index_eq_pow V
-  obtain ⟨m, hm⟩ := key (hU.of_equiv (φ.subgroupMap U)) (hc.image φ.continuous) ho
-  obtain ⟨n, hn⟩ := key (H := U.map φ.toMonoidHom) hU hc (φ.toHomeomorph.isOpenMap _ ho)
+  -- `φ.subgroupMap U` is an isomorphism onto the image of `U` under the same map `φ`, whose
+  -- coercion to a monoid homomorphism is `φ.toMulEquiv.toMonoidHom` by definition.
+  have hφU : IsProP p (U.map φ.toMulEquiv.toMonoidHom) := hU.of_equiv (φ.subgroupMap U)
+  obtain ⟨m, hm⟩ := key hφU (hc.image φ.continuous) ho
+  obtain ⟨n, hn⟩ := key (H := U.map φ.toMulEquiv.toMonoidHom) hU hc
+    (φ.toHomeomorph.isOpenMap _ ho)
   refine ⟨m - n, (modulus_apply_eq_indexRatio φ ho hc).trans ?_⟩
-  rw [Subgroup.indexRatio_def, zpow_sub₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero),
-    zpow_natCast, zpow_natCast, ← Nat.cast_pow, ← Nat.cast_pow]
-  exact congrArg₂ (fun a b : ℕ ↦ (a : ℚ≥0) / b) hm hn
+  rw [Subgroup.indexRatio_def, hm, hn, zpow_sub₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero),
+    zpow_natCast, zpow_natCast, Nat.cast_pow, Nat.cast_pow]
 
 /-- If a locally profinite subgroup `N` of `G` has a compact open pro-`p` subgroup, then the
 conjugation modulus `mod_N` takes values in the integral powers of `p`. -/

@@ -178,6 +178,7 @@ theorem unipotentRadical_bot : (⊥ : HopfIdeal k G).unipotentRadical =
   have h := FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal
     (FiniteTypeCommHopfAlgCat.quotientBotIso G).symm
   simp only [CategoryTheory.Iso.symm_hom, FiniteTypeCommHopfAlgCat.quotientBotIso_inv] at h
+  -- The quotient maps of `G` and of `G.obj` have the same underlying bialgebra map by definition.
   exact (unipotentRadical_def _).trans h
 
 /-- **Unipotent radicals of images.** Let `f` be the coordinate map of a homomorphism `G → Q`, and
@@ -213,7 +214,8 @@ theorem unipotentRadical_comapOfSurjective (f : G.obj ⟶ Q.obj) (hf : Function.
   rw [mem_unipotentRadical, mem_comapOfSurjective, mem_unipotentRadical,
     ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e,
     mem_comapOfSurjective]
-  -- The isomorphism `e` sends the class of `x` to the class of `f x`.
+  -- The isomorphism `e` sends the class of `x` to the class of `f x`, because it is by definition
+  -- `quotientIsoOfSurjective` on the underlying Hopf algebras. The last step uses the same fact.
   have h : e.hom.hom.hom ((CommHopfAlgCat.mkQuotient G.obj (J.comapOfSurjective f.hom hf)).hom x) =
       (CommHopfAlgCat.mkQuotient Q.obj J).hom (f.hom x) := by
     rw [CommHopfAlgCat.mkQuotient_apply, CommHopfAlgCat.mkQuotient_apply]
