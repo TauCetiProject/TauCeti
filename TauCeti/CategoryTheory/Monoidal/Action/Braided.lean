@@ -82,6 +82,11 @@ attribute [local instance] braidedRightAction
 @[simp] theorem braidedRightAction_actionHomRight (m : M) {X Y : B} (f : X ⟶ Y) :
     m ⊴ᵣ f = f ⊵ₗ m := rfl
 
+@[simp] theorem braidedRightAction_actionHom {m n : M} {X Y : B} (f : m ⟶ n) (g : X ⟶ Y) :
+    f ⊙ᵣₘ g = g ⊙ₗₘ f := by
+  simp only [MonoidalRightAction.actionHom_def', braidedRightAction_actionHomRight,
+    braidedRightAction_actionHomLeft, MonoidalLeftAction.actionHom_def]
+
 /-- The right associator splits the action of a tensor product in reverse order. -/
 @[simp] theorem braidedRightAction_actionAssocIso_hom (m : M) (X Y : B) :
     (αᵣ m X Y).hom = (β_ Y X).inv ⊵ₗ m ≫ (αₗ Y X m).hom :=
@@ -110,36 +115,51 @@ open LaxLeftLinear OplaxLeftLinear LaxRightLinear OplaxRightLinear
 variable {N : Type*} [Category* N] [MonoidalLeftAction B N] (F : M ⥤ N)
 
 variable (B) in
-/-- A left module functor intertwines the induced right actions with the same lineators.
-The associativity laws are those of the restriction to the monoidal opposite, with the
-two actors interchanged. -/
+/-- A lax left module functor intertwines the induced right actions with the same lax
+lineator. Restriction to the monoidal opposite interchanges the two actors. -/
 @[instance_reducible]
-def braidedRightLinear [F.LeftLinear B] : F.RightLinear B :=
+def braidedLaxRightLinear [F.LaxLeftLinear B] : F.LaxRightLinear B :=
   letI := (unmopFunctor B).restrictMonoidalLeftAction M
   letI := (unmopFunctor B).restrictMonoidalLeftAction N
-  letI := (unmopFunctor B).restrictLeftLinear F
+  letI := (unmopFunctor B).restrictLaxLeftLinear F
   { μᵣ m X := μₗ F (mop X) m
     μᵣ_naturality_right m _ _ f := μₗ_naturality_left F f.mop m
     μᵣ_naturality_left f X := μₗ_naturality_right F (mop X) f
     μᵣ_associativity m X Y := μₗ_associativity F (mop Y) (mop X) m
-    μᵣ_unitality m := μₗ_unitality F (C := Bᴹᵒᵖ) m
-    δᵣ m X := δₗ F (mop X) m
+    μᵣ_unitality m := μₗ_unitality F (C := Bᴹᵒᵖ) m }
+
+variable (B) in
+/-- An oplax left module functor intertwines the induced right actions with the same
+oplax lineator. -/
+@[instance_reducible]
+def braidedOplaxRightLinear [F.OplaxLeftLinear B] : F.OplaxRightLinear B :=
+  letI := (unmopFunctor B).restrictMonoidalLeftAction M
+  letI := (unmopFunctor B).restrictMonoidalLeftAction N
+  letI := (unmopFunctor B).restrictOplaxLeftLinear F
+  { δᵣ m X := δₗ F (mop X) m
     δᵣ_naturality_right m _ _ f := δₗ_naturality_left F f.mop m
     δᵣ_naturality_left f X := δₗ_naturality_right F (mop X) f
     δᵣ_associativity m X Y := δₗ_associativity F (mop Y) (mop X) m
-    δᵣ_unitality_inv m := δₗ_unitality_inv F (C := Bᴹᵒᵖ) m
-    μᵣ_comp_δᵣ m X := LeftLinear.μₗ_comp_δₗ F (mop X) m
-    δᵣ_comp_μᵣ m X := LeftLinear.δₗ_comp_μₗ F (mop X) m }
+    δᵣ_unitality_inv m := δₗ_unitality_inv F (C := Bᴹᵒᵖ) m }
 
-@[simp] theorem braidedRightLinear_μᵣ [F.LeftLinear B] (m : M) (X : B) :
-    letI := F.braidedRightLinear B
+@[simp] theorem braidedLaxRightLinear_μᵣ [F.LaxLeftLinear B] (m : M) (X : B) :
+    letI := F.braidedLaxRightLinear B
     μᵣ F m X = μₗ F X m := by
-  exact (unmopFunctor B).restrictLeftLinear_μₗ F (mop X) m
+  exact (unmopFunctor B).restrictLaxLeftLinear_μₗ F (mop X) m
 
-@[simp] theorem braidedRightLinear_δᵣ [F.LeftLinear B] (m : M) (X : B) :
-    letI := F.braidedRightLinear B
+@[simp] theorem braidedOplaxRightLinear_δᵣ [F.OplaxLeftLinear B] (m : M) (X : B) :
+    letI := F.braidedOplaxRightLinear B
     δᵣ F m X = δₗ F X m := by
-  exact (unmopFunctor B).restrictLeftLinear_δₗ F (mop X) m
+  exact (unmopFunctor B).restrictOplaxLeftLinear_δₗ F (mop X) m
+
+variable (B) in
+/-- A left module functor intertwines the induced right actions with the same mutually
+inverse lineators. -/
+@[instance_reducible]
+def braidedRightLinear [F.LeftLinear B] : F.RightLinear B :=
+  { F.braidedLaxRightLinear B, F.braidedOplaxRightLinear B with
+    μᵣ_comp_δᵣ m X := by simp
+    δᵣ_comp_μᵣ m X := by simp }
 
 end Functor
 
@@ -209,15 +229,15 @@ end Left
 
 -- Fixing the left actor instead, the very same crossing is the oplax lineator
 -- of positive alpha-induction, transported to the induced right action.
-private noncomputable local instance actionLeftRightLinear (X : B) :
-    (actionLeft M X).RightLinear B :=
+private noncomputable local instance actionLeftOplaxRightLinear (X : B) :
+    (actionLeft M X).OplaxRightLinear B :=
   letI := actionLeftLeftLinear M X
-  (actionLeft M X).braidedRightLinear B
+  (actionLeft M X).braidedOplaxRightLinear B
 
 private theorem δᵣ_actionLeft_eq_braidedMiddleIso_hom (X : B) (m : M) (Y : B) :
     δᵣ (actionLeft M X) m Y = (braidedMiddleIso X m Y).hom := by
-  unfold actionLeftRightLinear
-  rw [Functor.braidedRightLinear_δᵣ, braidedMiddleIso_hom]
+  unfold actionLeftOplaxRightLinear
+  rw [Functor.braidedOplaxRightLinear_δᵣ, braidedMiddleIso_hom]
   exact actionLeftLeftLinear_δₗ X Y m
 
 /-- Naturality of the middle constraint in the right actor. -/
@@ -249,14 +269,14 @@ open Functor.LaxLeftLinear Functor.LaxRightLinear
 
 variable {N : Type*} [Category* N] [MonoidalLeftAction B N]
 
-/-- A left module functor with the induced right lineators respects the middle constraint.
-This is the mixed compatibility required of a bimodule functor. -/
-@[reassoc] theorem Functor.braidedRightLinear_map_braidedMiddleIso_hom
-    (F : M ⥤ N) [F.LeftLinear B] (X : B) (m : M) (Y : B) :
-    letI := F.braidedRightLinear B
+/-- A lax left module functor with the induced right lineator respects the middle constraint.
+This is the mixed compatibility required of a lax bimodule functor. -/
+@[reassoc] theorem Functor.braidedLaxRightLinear_map_braidedMiddleIso_hom
+    (F : M ⥤ N) [F.LaxLeftLinear B] (X : B) (m : M) (Y : B) :
+    letI := F.braidedLaxRightLinear B
     X ⊴ₗ μᵣ F m Y ≫ μₗ F X (m ⊙ᵣ Y) ≫ F.map (braidedMiddleIso X m Y).hom =
       (braidedMiddleIso X (F.obj m) Y).hom ≫ μₗ F X m ⊵ᵣ Y ≫ μᵣ F (X ⊙ₗ m) Y := by
-  simp only [braidedMiddleIso_hom, Functor.braidedRightLinear_μᵣ,
+  simp only [braidedMiddleIso_hom, Functor.braidedLaxRightLinear_μᵣ,
     MonoidalRightAction.braidedRightAction_actionObj,
     MonoidalRightAction.braidedRightAction_actionHomLeft, map_comp, Category.assoc]
   rw [μₗ_associativity_inv_assoc, ← μₗ_naturality_left_assoc, μₗ_associativity]
@@ -285,31 +305,39 @@ of alpha-induction from the monoidal opposite is precisely this comparison. -/
 theorem unmopFunctor_comp_alphaInductionMinus_μ_val_app (X Y : Bᴹᵒᵖ) (m : M) :
     (μ (unmopFunctor B ⋙ alphaInductionMinus R B M) X Y).val.app m =
       (αᵣ m Y.unmop X.unmop).inv := by
-  rw [Functor.LaxMonoidal.comp_μ, ModuleFunctor.comp_val, NatTrans.comp_app,
-    alphaInductionMinus_μ_val_app, alphaInductionMinus_map_val, curriedAction_map_app,
-    unmopFunctor_μ, MonoidalRightAction.braidedRightAction_actionAssocIso_inv]
+  -- Evaluate the composite before reducing the tensorator inside the dependent map.
+  simp only [Functor.LaxMonoidal.comp_μ, ModuleFunctor.comp_val, NatTrans.comp_app]
+  simp only [alphaInductionMinus_μ_val_app, alphaInductionMinus_map_val, curriedAction_map_app]
+  simp only [unmopFunctor_μ, MonoidalRightAction.braidedRightAction_actionAssocIso_inv]
+  -- The remaining object projections of unmopFunctor are definitionally unmop.
   rfl
 
 /-- The unit comparison of alpha-induction from the monoidal opposite is the inverse
 right action unitor. -/
 theorem unmopFunctor_comp_alphaInductionMinus_ε_val_app (m : M) :
     (ε (unmopFunctor B ⋙ alphaInductionMinus R B M)).val.app m = (ρᵣ[B] m).inv := by
-  rw [Functor.LaxMonoidal.comp_ε, ModuleFunctor.comp_val, NatTrans.comp_app,
-    alphaInductionMinus_ε_val_app, alphaInductionMinus_map_val, curriedAction_map_app,
-    unmopFunctor_ε, MonoidalRightAction.braidedRightAction_actionUnitIso]
-  exact (congrArg ((λₗ[B] m).inv ≫ ·) (id_actionHomLeft (𝟙_ B) m)).trans
-    (Category.comp_id _)
+  simp only [Functor.LaxMonoidal.comp_ε, ModuleFunctor.comp_val, NatTrans.comp_app]
+  simp only [alphaInductionMinus_ε_val_app, alphaInductionMinus_map_val, curriedAction_map_app]
+  simp only [unmopFunctor_ε, MonoidalRightAction.braidedRightAction_actionUnitIso]
+  -- Expose the action objects hidden by the bundled functors so id_actionHomLeft matches.
+  change (λₗ[B] m).inv ≫ 𝟙 (𝟙_ B) ⊵ₗ m = (λₗ[B] m).inv
+  simp
 
 end Action
 
 section Regular
 
-variable (B) [Preadditive B] [Linear R B]
-  [∀ X : B, (actionLeft B X).Additive] [∀ X : B, (actionLeft B X).Linear R]
+variable (B) [Preadditive B] [∀ X : B, (actionLeft B X).Additive]
 
-section Comparison
+/-- The braiding transports additivity of left tensoring to right tensoring. -/
+local instance actionRightAdditiveOfBraided (X : B) : (actionRight B X).Additive :=
+  Functor.additive_of_iso (F := actionLeft B X) (tensorLeftIsoTensorRight X)
 
-variable [∀ X : B, (actionRight B X).Additive] [∀ X : B, (actionRight B X).Linear R]
+variable [Linear R B] [∀ X : B, (actionLeft B X).Linear R]
+
+/-- The braiding transports linearity of left tensoring to right tensoring. -/
+local instance actionRightLinearOfBraided (X : B) : (actionRight B X).Linear R :=
+  Functor.linear_of_iso R (F := actionLeft B X) (tensorLeftIsoTensorRight X)
 
 /-- On the regular module, the right action induced by the braiding is isomorphic to
 ordinary right tensoring. The components are morphisms of left module functors. -/
@@ -330,6 +358,10 @@ noncomputable def regularBraidedActionIso :
           (β_ X.unmop (Y ⊗ Z)).hom = Y ◁ (β_ X.unmop Z).hom ≫ (α_ Y Z X.unmop).inv
       simp [braiding_tensor_right_hom]⟩) (fun f ↦ by
     ext Z
+    simp only [ModuleFunctor.comp_val, NatTrans.comp_app, Functor.comp_map,
+      ModuleFunctor.regularEquivalence_functor_map_val_app]
+    simp only [alphaInductionMinus_map_val, curriedAction_map_app]
+    -- On the regular module the left action on morphisms is right whiskering.
     exact braiding_naturality_left f.unmop Z)
 
 @[simp] theorem regularBraidedActionIso_hom_app_val_app (X : Bᴹᵒᵖ) (m : B) :
@@ -363,15 +395,8 @@ instance : NatTrans.IsMonoidal (regularBraidedActionIso R B).hom where
         (α_ m Y.unmop X.unmop).hom
     simp [braiding_tensor_left_hom, braiding_tensor_right_hom]
 
-end Comparison
-
 /-- Negative alpha-induction on the regular module is an equivalence. -/
 instance isEquivalence_alphaInductionMinus_regular : (alphaInductionMinus R B B).IsEquivalence := by
-  -- Right tensoring inherits additivity and linearity from left tensoring.
-  have (X : B) : (actionRight B X).Additive :=
-    Functor.additive_of_iso (F := actionLeft B X) (tensorLeftIsoTensorRight X)
-  have (X : B) : (actionRight B X).Linear R :=
-    Functor.linear_of_iso R (F := actionLeft B X) (tensorLeftIsoTensorRight X)
   have : (unmopFunctor B).IsEquivalence := (mopEquiv B).isEquivalence_inverse
   have := Functor.isEquivalence_of_iso (regularBraidedActionIso R B).symm
   exact Functor.isEquivalence_of_comp_left (unmopFunctor B) _
