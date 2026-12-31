@@ -584,9 +584,7 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
   -- The orbits at the ends of `w_R` are those of `u` on the ends other than `q`, and `y` on `q`.
   have hx' : ∀ p t, HasDerivAt (update x q y p)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (update x q y p t)) t :=
-    (forall_update_iff x fun p xp ↦ ∀ t, HasDerivAt xp
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (xp t)) t).2
-      ⟨hy, fun p _ ↦ hx p⟩
+    ω.hasDerivAt_update_hamiltonianVectorField (fun p _ ↦ hx p) hy
   have hnd' : ∀ p, IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1)
       (update x q y p 0) :=

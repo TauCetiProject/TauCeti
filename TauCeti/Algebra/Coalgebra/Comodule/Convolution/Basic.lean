@@ -5,16 +5,29 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # The convolution algebra acts on a comodule
 
-Contracting a right coaction against a linear functional gives an endomorphism of the
-comodule. Coassociativity makes this an algebra homomorphism from the convolution algebra
-of the coalgebra's dual. Comodule morphisms intertwine these actions. Restricting this
-homomorphism to counit-valued derivations gives the differentiated action of an affine group.
+Contracting a right coaction against a linear functional `f` gives an endomorphism `m ↦ f ⇀ m` of
+the underlying module of the comodule. Coassociativity makes this an algebra homomorphism from the
+convolution algebra of the coalgebra's dual. Comodule morphisms intertwine these actions.
+Restricting this homomorphism to counit-valued derivations gives the differentiated action of an
+affine group.
+
+In general `m ↦ f ⇀ m` is not an endomorphism of the comodule.
+
+## Main results
+
+* `WithConv.coact_convolutionAction`: the coaction of `f ⇀ m` is that of `m`, with `f` acting on the
+  coalgebra.
+* `TauCeti.Comodule.convolutionAction_eq_self_iff`: the vectors fixed by `f` in terms of the
+  coaction.
+* `CoalgHom.corestrictCoact_convolutionAction_convPrecomp`: functionals pulled back along a
+  coalgebra map `C → D` to a cocommutative coalgebra act by endomorphisms of the `D`-comodule.
 
 ## References
 
@@ -82,5 +95,39 @@ theorem Hom.map_convolutionAction (f : Hom R C M N) (g : WithConv (C →ₗ[R] R
   rw [convolutionAction_apply, convolutionAction_apply, ← f.map_coact_apply]
   simpa using (LinearMap.tensorComponent_map g.ofConv f.toLinearMap LinearMap.id
     (coact (R := R) (C := C) m)).symm
+
+/-- The coaction of `f ⇀ m` is obtained from the coaction of `m` by letting `f` act on `C`, which
+is a comodule over itself. -/
+theorem _root_.WithConv.coact_convolutionAction (f : WithConv (C →ₗ[R] R)) (m : M) :
+    coact (R := R) (C := C) (convolutionAction f m) =
+      (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) := by
+  have hf : convolutionAction (M := C) f =
+      LinearMap.tensorComponent f.ofConv ∘ₗ Coalgebra.comul :=
+    LinearMap.ext fun c ↦ by rw [convolutionAction_apply, instSelf_coact, LinearMap.comp_apply]
+  rw [convolutionAction_apply, ← coactComponent_apply, coact_coactComponent, hf]
+
+/-- The vectors fixed by a functional `f` are those whose coaction is fixed by the action of `f` on
+the coalgebra. -/
+theorem convolutionAction_eq_self_iff {f : WithConv (C →ₗ[R] R)} {m : M} :
+    convolutionAction f m = m ↔
+      (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) = coact m := by
+  rw [← f.coact_convolutionAction, coact_inj]
+
+/-- Let `π : C → D` be a coalgebra map to a cocommutative coalgebra. The action of a functional
+pulled back along `π` commutes with the coaction of `D`. For a homomorphism from a commutative
+group, this says that distributions on it act by endomorphisms of its representations. -/
+theorem _root_.CoalgHom.corestrictCoact_convolutionAction_convPrecomp {D : Type*} [AddCommMonoid D]
+    [Module R D] [Coalgebra R D] [Coalgebra.IsCocomm R D] (π : C →ₗc[R] D)
+    (ψ : WithConv (D →ₗ[R] R)) (m : M) :
+    corestrictCoact π (convolutionAction (π.convPrecomp ψ) m) =
+      (convolutionAction (M := M) (π.convPrecomp ψ)).rTensor D (corestrictCoact π m) := by
+  let : Comodule R D M := Corestrict (M := M) π
+  have h : convolutionAction (M := M) (π.convPrecomp ψ) =
+      coactComponent (R := R) (C := D) ψ.ofConv := LinearMap.ext fun m ↦ by
+    simp [convolutionAction_apply, coactComponent_apply, LinearMap.tensorComponent_map]
+  have hψ := ψ.ofConv.lid_rTensor_comp_comul_of_isCocomm
+  rw [h, ← corestrict_coact]
+  exact (ψ.ofConv.coactComponentEndOfCentral (M := M) hψ).coact_apply_of_toLinearMap_eq
+    (LinearMap.coactComponentEndOfCentral_toLinearMap _ hψ) m
 
 end TauCeti.Comodule

@@ -51,6 +51,8 @@ finitely generated modules over an arbitrary ring is finitely generated
 
 ## Main results
 
+* `CategoryTheory.Functor.bijective_map_biprod_desc_iff`: test bijectivity after applying a
+  functor to modules by combining the two component maps.
 * `CategoryTheory.Functor.map_π_map_ι_apply`: the biproduct identity `ιₖ ≫ πⱼ = δₖⱼ` on elements of
   the values of a functor to modules that preserves zero morphisms.
 * `CategoryTheory.Functor.sum_map_ι_map_π_apply`: for an additive functor `F` to modules and a
@@ -368,6 +370,23 @@ noncomputable def mapBiprodLinearEquiv : F.obj (X ⊞ Y) ≃ₗ[R] F.obj X × F.
   apply (F.mapBiprodLinearEquiv X Y).injective
   rw [LinearEquiv.apply_symm_apply, mapBiprodLinearEquiv_apply]
   simp [← ModuleCat.comp_apply, ← F.map_comp]
+
+/-- A map out of a binary biproduct becomes bijective under `F` exactly when the two
+component maps together give a bijection from the product of the underlying modules. -/
+theorem bijective_map_biprod_desc_iff {Z : C} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    Function.Bijective (F.map (biprod.desc f g)).hom ↔
+      Function.Bijective ((F.map f).hom.coprod (F.map g).hom) := by
+  let e := F.mapBiprodLinearEquiv X Y
+  have h : ⇑(F.map (biprod.desc f g)).hom ∘ e.symm =
+      ⇑((F.map f).hom.coprod (F.map g).hom) := by
+    funext x
+    simp only [Function.comp_apply, e, Functor.mapBiprodLinearEquiv_symm_apply, _root_.map_add,
+      LinearMap.coprod_apply]
+    simp only [← ModuleCat.comp_apply, ← Functor.map_comp,
+      biprod.inl_desc, biprod.inr_desc]
+  refine (Function.Bijective.of_comp_iff (F.map (biprod.desc f g)).hom
+    e.symm.bijective).symm.trans ?_
+  rw [h]
 
 end CategoryTheory.Functor
 

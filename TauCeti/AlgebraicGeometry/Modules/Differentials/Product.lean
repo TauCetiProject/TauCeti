@@ -25,10 +25,6 @@ The proof reduces to the affine opens `p⁻¹ U ∩ q⁻¹ V` of `P`, for `U` an
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff`:
-  sections of a morphism out of a direct sum.
-* `CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE`: the coordinate ring of
-  `p⁻¹ U ∩ q⁻¹ V` is the pushout of the coordinate rings of `U` and `V`.
 * `CategoryTheory.IsPullback.isIso_biprod_desc_cotangentMap`: the decomposition of `Ω_{P/R}`.
 
 ## References

@@ -122,20 +122,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_if
         ((sectionsFunctor U).map ψ).hom) := by
   let F := sectionsFunctor U
   have := preservesBinaryBiproducts_of_preservesBiproducts F
-  let e := F.mapBiprodLinearEquiv M N
-  have h : ⇑(F.map (biprod.desc φ ψ)).hom ∘ e.symm =
-      ⇑((F.map φ).hom.coprod (F.map ψ).hom) := by
-    funext x
-    simp only [Function.comp_apply, e, Functor.mapBiprodLinearEquiv_symm_apply, map_add,
-      LinearMap.coprod_apply]
-    simp only [← ModuleCat.comp_apply, ← Functor.map_comp,
-      biprod.inl_desc, biprod.inr_desc]
   have happ : ⇑(F.map (biprod.desc φ ψ)).hom = (biprod.desc φ ψ).app U :=
     funext (sectionsFunctor_map_hom_apply U _)
   rw [← happ]
-  refine (Function.Bijective.of_comp_iff (F.map (biprod.desc φ ψ)).hom
-    e.symm.bijective).symm.trans ?_
-  rw [h]
+  exact F.bijective_map_biprod_desc_iff M N φ ψ
 
 end Biproduct
 

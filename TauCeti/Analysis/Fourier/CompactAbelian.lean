@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.Topology.Algebra.AddChar
 
 import Mathlib.Analysis.Normed.Module.Dual
@@ -19,6 +20,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
@@ -48,6 +50,9 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
 * `AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
   Banach space vanishes if its Fourier coefficients vanish at every character respecting its
   quasi-periods.
+* `AddChar.eq_zero_of_forall_quotientMean_addChar_smul_eq_zero`: the same for a continuous function
+  on a group `G` invariant under a normal subgroup `H` with compact quotient, with Fourier
+  coefficients written as means over `G ⧸ H`.
 * `AddChar.hasSum_addChar_smul_continuousMap` and `AddChar.hasSum_addChar_mul`: uniform and
   pointwise Fourier inversion for continuous functions with summable Fourier coefficients.
 
@@ -80,11 +85,12 @@ section CompactAbelian
 
 variable {G I : Type*} [AddGroup G] [TopologicalSpace G]
 
-/-- **Stone–Weierstrass density for a separating character family.** On a compact topological
-additive group `G`, if an additive family `χ : AddChar I (AddChar G Circle)` of continuous
-characters separates points of `G`, then the `ℂ`-linear span of `{x ↦ (χ i x : ℂ) | i : I}` is
-dense in `C(G, ℂ)`. -/
-theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
+/-- **Stone–Weierstrass density for a separating character family.** Let `G` be an additive group
+with a topology. If an additive family `χ : AddChar I (AddChar G Circle)` of continuous characters
+separates points of `G`, then the `ℂ`-linear span of `{x ↦ (χ i x : ℂ) | i : I}` is dense in
+`C(G, ℂ)` for uniform convergence on compact sets, which is uniform convergence if `G` is
+compact. -/
+theorem dense_span_range_addCharContinuousMap [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Dense (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by
@@ -232,6 +238,30 @@ theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [Measurable
     hasSum_apply h x
 
 end CompactAbelian
+
+/-- **Fourier uniqueness for periodic functions.** Let `H` be a normal subgroup of a topological
+additive group `G` with compact quotient, and let `χ` be a homomorphism from an additive group `I`
+to the group of characters of `G ⧸ H`, whose values `χ i` are continuous and separate the points of
+`G ⧸ H`. A continuous function `F` on `G` with values in a complex Banach space, invariant under
+`H`, is zero if for every `i` the mean over `G ⧸ H` of `x ↦ χ i x • F x` is zero. -/
+theorem eq_zero_of_forall_quotientMean_addChar_smul_eq_zero {G I E : Type*} [AddGroup G]
+    [TopologicalSpace G] [IsTopologicalAddGroup G] {H : AddSubgroup G} [H.Normal]
+    [CompactSpace (G ⧸ H)] [AddGroup I] [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    (χ : AddChar I (AddChar (G ⧸ H) Circle)) (hcont : ∀ i, Continuous (χ i))
+    (hsep : ∀ q, (∀ i, χ i q = 1) → q = 0) {F : G → E} (hF : Continuous F)
+    (hper : ∀ x, ∀ h ∈ H, F (x + h) = F x)
+    (hmean : ∀ i, H.quotientMean (fun x ↦ (χ i (x : G ⧸ H) : ℂ) • F x) = 0) : F = 0 := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have : (Measure.addHaarMeasure ⊤ : Measure (G ⧸ H)).IsAddRightInvariant :=
+    Measure.isAddRightInvariant_of_isAddHaarMeasure_of_isFiniteMeasure _
+  have hzero : QuotientAddGroup.liftPeriodic H F hper = 0 :=
+    eq_zero_of_forall_integral_addChar_smul_eq_zero χ (Measure.addHaarMeasure ⊤) hcont hsep
+      (QuotientAddGroup.continuous_liftPeriodic hF hper) fun i _ ↦ by
+      rw [← AddSubgroup.quotientMean_comp_mk H, ← hmean i]
+      simp only [Function.comp_def, QuotientAddGroup.liftPeriodic_mk]
+  funext x
+  simpa using congrFun hzero (x : G ⧸ H)
 
 end AddChar
 
