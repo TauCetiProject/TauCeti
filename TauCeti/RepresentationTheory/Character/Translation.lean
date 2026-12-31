@@ -96,9 +96,12 @@ theorem exists_submodule_translate_sub_character_div (c : K) :
 end Field
 
 /-- A group is finite if it has a representation over a Noetherian commutative ring whose
-character has nonzero `finsum`. In Clifford theory, this shows that if an irreducible character
-of `G` lies over an irreducible character of `N` in the sense of
-`TauCeti.irreducibleCharactersOver`, then `N` is finite. -/
+character has nonzero `finsum`. No freeness or finite generation of `V` is assumed. Since
+`finsum` is zero on functions of infinite support, the hypothesis requires finite support
+and a nonzero sum of the character values on that support.
+
+In Clifford theory, this shows that `N` is finite whenever an irreducible character of `G`
+lies over an irreducible character of `N` in the sense of `TauCeti.irreducibleCharactersOver`. -/
 theorem finite_of_finsum_character_ne_zero {K H V : Type*} [CommRing K] [IsNoetherianRing K]
     [Group H] [AddCommGroup V] [Module K V] (τ : Representation K H V)
     (h : ∑ᶠ g, τ.character g ≠ 0) : Finite H := by
