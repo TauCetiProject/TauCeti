@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -29,8 +30,9 @@ algebraic group, which has finitely many connected components.
   `TauCeti.Lie.lie_eq_zero_of_forall_mem_center` and
   `TauCeti.Lie.one_tmul_lie_eq_zero_of_forall_mem_center`: the generator of a central one-parameter
   subgroup is fixed by the adjoint action, and central in the Lie algebra and its complexification.
-* `TauCeti.Lie.exists_mulInvariantExp_eq_of_mem_ambientConnectedComponentOfOne_center`: the elements
-  of the identity component of the centre are exponentials of such generators.
+* `TauCeti.Lie.exists_mulInvariantExp_eq_of_mem_ambientConnectedComponentOfOne_center` and
+  `TauCeti.Lie.mulInvariantExp_smul_mem_ambientConnectedComponentOfOne_center`: the elements of the
+  identity component of the centre are exactly the exponentials of such generators.
 * `TauCeti.Lie.le_ambientConnectedComponentOfOne_center_sup_inf`: a central subgroup with finitely
   many connected components lies in `Z° · (Z ∩ K)`.
 -/
@@ -76,11 +78,12 @@ algebra. -/
 theorem one_tmul_lie_eq_zero_of_forall_mem_center {X : GroupLieAlgebra I G}
     (hX : ∀ t : ℝ, mulInvariantExp (I := I) (t • X) ∈ Subgroup.center G)
     (Y : ℂ ⊗[ℝ] GroupLieAlgebra I G) : ⁅(1 : ℂ) ⊗ₜ[ℝ] X, Y⁆ = 0 := by
-  induction Y with
-  | tmul c Y =>
-    rw [LieAlgebra.ExtendScalars.bracket_tmul, lie_eq_zero_of_forall_mem_center hX,
-      TensorProduct.tmul_zero]
-  | add Y Y' h h' => exact (lie_add ((1 : ℂ) ⊗ₜ[ℝ] X) Y Y').trans (by rw [h, h', add_zero])
+  have h : X ∈ LieModule.maxTrivSubmodule ℝ (GroupLieAlgebra I G) (GroupLieAlgebra I G) :=
+    (LieModule.mem_maxTrivSubmodule ℝ _ _ X).2 fun Y ↦ by
+      rw [← lie_skew, lie_eq_zero_of_forall_mem_center hX, neg_zero]
+  have h' := LieModule.baseChange_maxTrivSubmodule_le ℝ ℂ _ _
+    (Submodule.tmul_mem_baseChange_of_mem (1 : ℂ) h)
+  exact (lie_skew _ _).symm.trans (neg_eq_zero.2 ((LieModule.mem_maxTrivSubmodule ℂ _ _ _).1 h' Y))
 
 /-- An element of the identity component of the centre is the exponential of the generator of a
 central one-parameter subgroup. -/
@@ -101,6 +104,17 @@ theorem exists_mulInvariantExp_eq_of_mem_ambientConnectedComponentOfOne_center
   refine ⟨_, fun t ↦ ?_, (lieExp_eq_mulInvariantExp X).symm⟩
   rw [← lieExp_smul_eq_mulInvariantExp]
   exact hC ((mem_lieSubalgebraOfSubgroup hcl).1 hX t)
+
+omit [FiniteDimensional ℝ E] in
+/-- The exponentials of the generator of a central one-parameter subgroup lie in the identity
+component of the centre. Conversely, see
+`exists_mulInvariantExp_eq_of_mem_ambientConnectedComponentOfOne_center`. -/
+theorem mulInvariantExp_smul_mem_ambientConnectedComponentOfOne_center [CompleteSpace E]
+    [IsTopologicalGroup G] {X : GroupLieAlgebra I G}
+    (hX : ∀ t : ℝ, mulInvariantExp (I := I) (t • X) ∈ Subgroup.center G) (t : ℝ) :
+    mulInvariantExp (I := I) (t • X) ∈ (Subgroup.center G).ambientConnectedComponentOfOne :=
+  Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
+    X.continuous_mulInvariantExp_smul hX (x₀ := 0) (by simp) t
 
 /-! ### Maximal compact subgroups -/
 
@@ -132,10 +146,8 @@ theorem le_ambientConnectedComponentOfOne_center_sup_inf [IsTopologicalGroup G] 
   have hyn : y ^ n = z ^ n := by
     rw [← hXz, ← mulInvariantExp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
       mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'), one_smul]
-  have hy : y ∈ (Subgroup.center G).ambientConnectedComponentOfOne := by
-    have h := Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
-      X.continuous_mulInvariantExp_smul hX (x₀ := 0) (by simp) (n : ℝ)⁻¹
-    exact h
+  have hy : y ∈ (Subgroup.center G).ambientConnectedComponentOfOne :=
+    mulInvariantExp_smul_mem_ambientConnectedComponentOfOne_center hX _
   have hyc : y ∈ Subgroup.center G := hX _
   have hwc : y⁻¹ * z ∈ Subgroup.center G := mul_mem (inv_mem hyc) (hC hz)
   have hwn : (y⁻¹ * z) ^ n = 1 := by

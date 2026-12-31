@@ -95,8 +95,8 @@ def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
 theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, ratRealComponent_apply]
-  exact InfiniteAdeleRing.ratEquiv_apply x.1
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, ratRealComponent_apply,
+    AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv, InfiniteAdeleRing.ratEquiv_apply]
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]

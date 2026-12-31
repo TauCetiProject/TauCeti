@@ -8,19 +8,19 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.KFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Subquotient
-public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Geometry.Lie.Subgroup.Center.Exponential
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.ConnectedComponents
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Central characters of irreducible subquotients of automorphic forms
 
 Let `G = Spec H` be a smooth affine group over a number field `K`, with centre `Z`, and let `L` be a
-maximal compact subgroup of `∏_{w | ∞} G(K_w)`. The `L`-finite smooth functions on
+maximal compact subgroup of `∏_{w | ∞} G(K_w)`. The `L`-finite smooth functions of finite level on
 `∏_w G(K_w) × G(𝔸_{K,f})` are a `(𝔤, L)`-module with a commuting action of `G(𝔸_{K,f})`, but not a
 representation of `G(𝔸_K)`. They are nevertheless stable under right translation by `Z(𝔸_K)`: by
 `TauCeti.AdelicPoints.infinitePlacesFiniteContinuousMulEquiv_mem_jointCenter` the archimedean part
@@ -98,10 +98,9 @@ theorem infinitePlacesFiniteContinuousMulEquiv_mem_jointCenter
     (Subgroup.mem_map_of_mem _ (centerPoints_le_center (𝓞 K) K H hz))
   let e' := infinitePointsContinuousMulEquiv K H
   let C₀ := quotientPointsSubgroup H (centerDefiningIdeal H) (CommAlgCat.of K (InfiniteAdeleRing K))
-  have hC₀ : C₀ ≤ Subgroup.center (InfinitePoints K H) := fun x hx ↦
-    HopfAlgebra.center_le_center <| HopfAlgebra.mem_center.mpr <|
-      isCentralPoint_of_mem_quotientPointsSubgroup H _ (isCentral_centerDefiningIdeal H)
-        (CommAlgCat.of K (InfiniteAdeleRing K)) hx
+  have hC₀ : C₀ ≤ Subgroup.center (InfinitePoints K H) :=
+    (centerPointsSubgroup_eq_center H (CommAlgCat.of K (InfiniteAdeleRing K))).le.trans
+      HopfAlgebra.center_le_center
   let C := C₀.map (e' : InfinitePoints K H →* ∀ w, InfiniteLocalPoints K H w)
   have hC : C ≤ Subgroup.center (∀ w, InfiniteLocalPoints K H w) :=
     (Subgroup.map_mono hC₀).trans (Subgroup.map_center_le_center e'.surjective)
@@ -211,6 +210,13 @@ theorem isStable_centerPointsAction {U : GKSubmodule (compactFiniteModule L)}
 
 /-! ### The central character -/
 
+omit [Algebra.Smooth K H] in
+/-- The group `G(𝔸_{K,f})` has a compact open subgroup. -/
+private theorem exists_openSubgroup_isCompact [Algebra.FiniteType K H] :
+    ∃ J : OpenSubgroup (FiniteAdelicPoints (𝓞 K) K H),
+      IsCompact (J : Set (FiniteAdelicPoints (𝓞 K) K H)) :=
+  NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup.ex_mem
+
 section CentralCharacter
 
 variable {W : Type*} [AddCommGroup W] [Module ℂ W]
@@ -229,7 +235,7 @@ def centralCharacter
     (h : B.IsIrreducibleAdmissibleSubquotientOf
       ((compactFiniteAction L).submodule U₀ hU₀)) :
     centerPoints (𝓞 K) K H →* ℂˣ :=
-  (adelicSmoothFunctions.centralCharacter (CompactOpenSubgroup.exists_openSubgroup_isCompact _)
+  (adelicSmoothFunctions.centralCharacter exists_openSubgroup_isCompact
     hc₀ h).comp (centerPointsToJointCenter hL)
 
 variable
@@ -268,7 +274,7 @@ theorem map_centerPointsAction_eq_centralCharacter_smul (z : centerPoints (𝓞 
     (u : U.toLieSubmodule) :
     q (((centerPointsAction L).submodule U (isStable_centerPointsAction hL hU hc)).ρ z u) =
       centralCharacter hL hc₀ h z • q u := by
-  rw [centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
+  rw [centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact,
     MonoidHom.comp_apply, ← map_jointCenterAction_eq_centralCharacter_smul _ hc₀ h hc hq]
   refine congrArg q (Subtype.ext ?_)
   exact (GKModule.CommutingAction.submodule_ρ_apply_coe _ _ _ z u).trans <|
@@ -307,7 +313,7 @@ theorem centralCharacter_eq_of_exists_ne_zero
       ((compactFiniteAction L).submodule U₀' hU₀'))
     {p : N.Hom N'} (hp : B.ρ.IsIntertwiningMap B'.ρ p.toLieModuleHom.toLinearMap)
     (hp₀ : ∃ w, p w ≠ 0) : centralCharacter hL hc₀ h = centralCharacter hL hc₀' h' := by
-  have hD := CompactOpenSubgroup.exists_openSubgroup_isCompact (FiniteAdelicPoints (𝓞 K) K H)
+  have hD := exists_openSubgroup_isCompact (K := K) (H := H)
   rw [centralCharacter_def hL hc₀ h hD, centralCharacter_def hL hc₀' h' hD,
     adelicSmoothFunctions.centralCharacter_eq_of_exists_ne_zero hD hc₀ h hc₀' h' hp hp₀]
 
@@ -322,7 +328,7 @@ theorem centralCharacter_diagonal_eq_one
     (hγ : γ ∈ quotientPointsSubgroup H (centerDefiningIdeal H) (CommAlgCat.of K K)) :
     centralCharacter hL hc₀ h
       ⟨diagonal (𝓞 K) K H γ, (diagonal_mem_centerPoints_iff γ).2 hγ⟩ = 1 := by
-  rw [centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
+  rw [centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact,
     MonoidHom.comp_apply]
   refine centralCharacter_eq_one_of_mem _ hc₀ h hinv ?_
   rw [coe_centerPointsToJointCenter_apply]
@@ -335,7 +341,7 @@ theorem centralCharacter_eq_of_hasCentralCharacter {χ : centerPoints (𝓞 K) K
       f.val.val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H x)) :
     centralCharacter hL hc₀ h = χ := by
   refine MonoidHom.ext fun z ↦ Units.ext ?_
-  rw [centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
+  rw [centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact,
     MonoidHom.comp_apply]
   refine val_centralCharacter_eq_of_forall_apply_mul _ hc₀ h fun f hf x ↦ ?_
   obtain ⟨x, rfl⟩ := (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).surjective x
@@ -356,8 +362,8 @@ theorem gkModule_ρ_apply_eq_centralCharacter_smul {z : centerPoints (𝓞 K) K 
       (jointCenter_le_center _ (centerPointsToJointCenter hL z).property))).1
   have hz'' : centerPointsToJointCenter hL z = ⟨_, map_mem_jointCenter ha⟩ := Subtype.ext hz'
   rw [adelicSmoothFunctions.gkModule_ρ_apply_eq_centralCharacter_smul
-      (CompactOpenSubgroup.exists_openSubgroup_isCompact _) hc₀ h ha,
-    centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
+      exists_openSubgroup_isCompact hc₀ h ha,
+    centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact,
     MonoidHom.comp_apply, hz'']
 
 /-- **The central character on the exponentials at infinity**: let the archimedean component of
@@ -374,26 +380,30 @@ theorem val_centralCharacter_eq_exp {z : centerPoints (𝓞 K) K H}
     (centralCharacter hL hc₀ h z : ℂ) = Complex.exp c := by
   have hz' : centerPointsToJointCenter hL z = ⟨_, mulInvariantExp_mem_jointCenter hX⟩ :=
     Subtype.ext ((coe_centerPointsToJointCenter_apply hL z).trans hz)
-  rw [centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
+  rw [centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact,
     MonoidHom.comp_apply, hz', val_centralCharacter_mulInvariantExp _ hc₀ h hX hc]
 
 /-! ### The finite adelic part -/
+
+/-- An element of `Z(𝔸_K)` with trivial archimedean component corresponds to the central element
+`(1, d)` of `∏_w G(K_w) × G(𝔸_{K,f})`, where `d` is its finite component. -/
+private theorem centerPointsToJointCenter_eq_of_infiniteProjection_eq_one
+    {z : centerPoints (𝓞 K) K H} (hz : infiniteProjection (𝓞 K) K H z = 1) :
+    ∃ hd : finiteProjection (𝓞 K) K H z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H),
+      centerPointsToJointCenter hL z = ⟨_, one_mk_mem_jointCenter hd⟩ := by
+  refine ⟨by simpa using (mem_jointCenter.1 (centerPointsToJointCenter hL z).property).2,
+    Subtype.ext (Prod.ext (funext fun v ↦ ?_) ?_)⟩
+  · simp [infinitePlaceProjection_apply, hz]
+  · simp
 
 /-- **The central character on the finite adelic part of the centre** is the character through which
 it acts on `B`. -/
 theorem ρ_finiteProjection_apply_eq_centralCharacter_smul {z : centerPoints (𝓞 K) K H}
     (hz : infiniteProjection (𝓞 K) K H z = 1) (w : W) :
     B.ρ (finiteProjection (𝓞 K) K H z) w = centralCharacter hL hc₀ h z • w := by
-  have hd : finiteProjection (𝓞 K) K H z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H) := by
-    simpa using (mem_jointCenter.1 (centerPointsToJointCenter hL z).property).2
-  have hz' : centerPointsToJointCenter hL z = ⟨_, one_mk_mem_jointCenter hd⟩ := by
-    refine Subtype.ext (Prod.ext (funext fun v ↦ ?_) ?_)
-    · simp [infinitePlaceProjection_apply, hz]
-    · simp
-  rw [ρ_apply_eq_centralCharacter_smul (CompactOpenSubgroup.exists_openSubgroup_isCompact _) hc₀ h
-      hd,
-    centralCharacter_def hL hc₀ h (CompactOpenSubgroup.exists_openSubgroup_isCompact _),
-    MonoidHom.comp_apply, hz']
+  obtain ⟨hd, hz'⟩ := centerPointsToJointCenter_eq_of_infiniteProjection_eq_one hL hz
+  rw [ρ_apply_eq_centralCharacter_smul exists_openSubgroup_isCompact hc₀ h hd,
+    centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact, MonoidHom.comp_apply, hz']
 
 /-- **The central character is smooth on the finite adelic part of the centre**: it is trivial on
 the elements of `Z(𝔸_K)` with trivial archimedean component whose finite component lies in a
@@ -402,14 +412,12 @@ theorem exists_openSubgroup_centralCharacter_eq_one :
     ∃ J : OpenSubgroup (FiniteAdelicPoints (𝓞 K) K H), ∀ z : centerPoints (𝓞 K) K H,
       infiniteProjection (𝓞 K) K H z = 1 → finiteProjection (𝓞 K) K H z ∈ J →
         centralCharacter hL hc₀ h z = 1 := by
-  have := h.isIrreducible.nontrivial
-  have := h.isAdmissible.isSmooth
-  obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  obtain ⟨J, hJ⟩ := (Representation.isSmooth_iff_exists_openSubgroup (ρ := B.ρ)).1 inferInstance w
-  refine ⟨J, fun z hz hzJ ↦ Units.ext (smul_left_injective ℂ hw ?_)⟩
-  have h1 := Representation.mem_stabilizer.1 (hJ hzJ)
-  rw [ρ_finiteProjection_apply_eq_centralCharacter_smul hL hc₀ h hz] at h1
-  simpa [Units.smul_def] using h1
+  obtain ⟨J, hJ⟩ := adelicSmoothFunctions.exists_openSubgroup_centralCharacter_eq_one
+    exists_openSubgroup_isCompact hc₀ h
+  refine ⟨J, fun z hz hzJ ↦ ?_⟩
+  obtain ⟨hd, hz'⟩ := centerPointsToJointCenter_eq_of_infiniteProjection_eq_one hL hz
+  rw [centralCharacter_def hL hc₀ h exists_openSubgroup_isCompact, MonoidHom.comp_apply, hz',
+    hJ _ hd hzJ]
 
 end CentralCharacter
 

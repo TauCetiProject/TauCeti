@@ -27,8 +27,9 @@ group is the exponential of the derivative along `X` in this sense.
 
 * `Module.End.IsExpOf.of_injective`: the relation passes to stable subspaces.
 * `Module.End.IsExpOf.apply_mem`: `T` preserves every finite-dimensional subspace stable under `A`.
-* `Module.End.IsExpOf.map_apply_eq_smul`: if `A` acts by the scalar `c` on a quotient of a subspace,
-  then `T` acts on it by `exp c`.
+* `Module.End.IsExpOf.map_apply_eq_smul`: if `A` acts by the scalar `c` on a quotient of a subspace
+  `U`, then `T` acts by `exp c` on the image of every finite-dimensional subspace of `U` stable
+  under `A`.
 -/
 
 public section

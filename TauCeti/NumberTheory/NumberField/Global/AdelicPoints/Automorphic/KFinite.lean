@@ -12,9 +12,10 @@ public import TauCeti.RepresentationTheory.Automorphic.KFinite
 # The joint module of compact-finite functions on the adelic points
 
 Let `G = Spec H` be a smooth affine group over a number field `K` and let `L` be a subgroup of
-`∏_{w | ∞} G(K_w)`, such as a maximal compact subgroup. The `L`-finite smooth functions on
-`∏_w G(K_w) × G(𝔸_{K,f})` are a `(𝔤, L)`-module with a commuting action of `G(𝔸_{K,f})`. This file
-names these objects, which are the case of the adelic points in
+`∏_{w | ∞} G(K_w)`, such as a maximal compact subgroup. The `L`-finite smooth functions of
+finite level on `∏_w G(K_w) × G(𝔸_{K,f})` are a `(𝔤, L)`-module with a commuting action of
+`G(𝔸_{K,f})`. Finite level means right invariance under one open subgroup of `G(𝔸_{K,f})`. This
+file names these objects, which are the case of the adelic points in
 `TauCeti.RepresentationTheory.Automorphic.KFinite`. Spaces of automorphic forms are contained in
 this module, and their elements are finite under the centre of the enveloping algebra.
 
@@ -23,7 +24,7 @@ this module, and their elements are finite under the centre of the enveloping al
 * `TauCeti.AdelicPoints.InfiniteLieAlgebra`, `TauCeti.AdelicPoints.infiniteAdjoint`: the
   complexified Lie algebra of `∏_w G(K_w)` and its adjoint representation.
 * `TauCeti.AdelicPoints.compactFiniteModule`, `TauCeti.AdelicPoints.compactFiniteAction`: the
-  `(𝔤, L)`-module of `L`-finite functions with its action of `G(𝔸_{K,f})`.
+  `(𝔤, L)`-module of `L`-finite functions of finite level with its action of `G(𝔸_{K,f})`.
 
 ## Main statements
 
@@ -67,14 +68,15 @@ abbrev infiniteAdjoint :
 
 variable (L : Subgroup (∀ w, InfiniteLocalPoints K H w))
 
-/-- The `(𝔤, L)`-module of the `L`-finite smooth functions on `∏_w G(K_w) × G(𝔸_{K,f})`, for a
-subgroup `L` of `∏_w G(K_w)`. -/
+/-- The `(𝔤, L)`-module of the `L`-finite smooth functions of finite level on
+`∏_w G(K_w) × G(𝔸_{K,f})`, for a subgroup `L` of `∏_w G(K_w)`. -/
 abbrev compactFiniteModule :
     GKModule ((infiniteAdjoint K H).comp L.subtype) (kFiniteFunctions (infinitePointsModel K H)
       (FiniteAdelicPoints (𝓞 K) K H) L.subtype) :=
   kFiniteModule (infinitePointsModel K H) (FiniteAdelicPoints (𝓞 K) K H) L.subtype
 
-/-- The action of `G(𝔸_{K,f})` on the `L`-finite smooth functions by right translation. -/
+/-- The action of `G(𝔸_{K,f})` on the `L`-finite smooth functions of finite level by right
+translation. -/
 abbrev compactFiniteAction :
     (compactFiniteModule L).CommutingAction (FiniteAdelicPoints (𝓞 K) K H) :=
   kFiniteAction (infinitePointsModel K H) (FiniteAdelicPoints (𝓞 K) K H) L.subtype

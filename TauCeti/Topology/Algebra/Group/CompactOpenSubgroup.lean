@@ -307,14 +307,6 @@ instance : Nonempty (CompactOpenSubgroup G) :=
   let ⟨U, _⟩ := (nhds_one_hasBasis (G := G)).ex_mem
   ⟨U⟩
 
-variable (G) in
-/-- A locally profinite group has a compact open subgroup, as an open subgroup that is compact. -/
-@[to_additive /-- A locally profinite additive group has a compact open additive subgroup, as an
-open additive subgroup that is compact. -/]
-theorem exists_openSubgroup_isCompact : ∃ U : OpenSubgroup G, IsCompact (U : Set G) :=
-  let ⟨U⟩ := (inferInstance : Nonempty (CompactOpenSubgroup G))
-  ⟨U.toOpenSubgroup, U.isCompact⟩
-
 end NonarchimedeanGroup
 
 /-! ### Neighbourhood bases are initial -/
