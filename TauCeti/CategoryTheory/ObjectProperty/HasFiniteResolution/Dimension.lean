@@ -34,16 +34,23 @@ open scoped Classical in
 noncomputable def resolutionDimension (X : C) : WithBot ℕ∞ :=
   if IsZero X then ⊥ else ↑(leastENatBound fun n ↦ P.hasFiniteResolutionOfLength n X)
 
+open scoped Classical in
+/-- On nonzero objects the resolution dimension is the infimum in `ℕ∞` of the
+possible resolution lengths. On zero objects it is `⊥`. -/
+theorem resolutionDimension_def (X : C) :
+    P.resolutionDimension X =
+      if IsZero X then ⊥ else ↑(leastENatBound fun n ↦ P.hasFiniteResolutionOfLength n X) := (rfl)
+
 /-- Only zero objects have resolution dimension `⊥`. -/
 @[simp]
 theorem resolutionDimension_eq_bot_iff : P.resolutionDimension X = ⊥ ↔ IsZero X := by
-  simp [resolutionDimension]
+  simp [resolutionDimension_def]
 
 /-- A natural value is the least length of a resolution of a nonzero object. -/
 theorem resolutionDimension_eq_natCast_iff :
     P.resolutionDimension X = d ↔ ¬ IsZero X ∧
       IsLeast {n : ℕ | P.hasFiniteResolutionOfLength n X} d := by
-  rw [resolutionDimension, ← WithBot.coe_natCast]
+  rw [resolutionDimension_def, ← WithBot.coe_natCast]
   split
   · next hX => simp [hX]
   · next hX =>
@@ -56,7 +63,7 @@ of a finite resolution. -/
 @[simp]
 theorem resolutionDimension_eq_top_iff [P.Nonempty] :
     P.resolutionDimension X = ⊤ ↔ ¬ P.hasFiniteResolution X := by
-  rw [resolutionDimension, hasFiniteResolution_iff]
+  rw [resolutionDimension_def, hasFiniteResolution_iff]
   split
   · next hX =>
       exact iff_of_false bot_ne_top
@@ -68,7 +75,7 @@ admits a resolution of at most the given length. The zero object need not
 admit a resolution by objects of the class. -/
 theorem resolutionDimension_le_iff_isZero_or_exists :
     P.resolutionDimension X ≤ d ↔ IsZero X ∨ ∃ n ≤ d, P.hasFiniteResolutionOfLength n X := by
-  rw [resolutionDimension, ← WithBot.coe_natCast]
+  rw [resolutionDimension_def, ← WithBot.coe_natCast]
   split
   · next hX => exact iff_of_true bot_le (.inl hX)
   · next hX => rw [or_iff_right hX, WithBot.coe_le_coe, leastENatBound_le_iff]
@@ -78,7 +85,7 @@ variable [P.IsClosedUnderIsomorphisms]
 /-- Resolution dimension is invariant under isomorphism when `P` is. -/
 theorem resolutionDimension_eq_of_iso (e : X ≅ Y) :
     P.resolutionDimension X = P.resolutionDimension Y := by
-  rw [resolutionDimension, resolutionDimension, e.isZero_iff]
+  rw [resolutionDimension_def, resolutionDimension_def, e.isZero_iff]
   congr 3
   exact funext fun _ ↦ propext (prop_iff_of_iso _ e)
 
