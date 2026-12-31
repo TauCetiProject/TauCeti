@@ -26,7 +26,9 @@ Hamilton equations `q' = ∂H/∂p`, `p' = -∂H/∂q`.
 
 The characteristic contraction equation determines the field uniquely, and the field vanishes
 off the topological support of `H`
-(`TauCeti.SymplecticForm.hamiltonianVectorField_eq_zero_of_notMem_tsupport`). Since `dH(X_H) = 0`, a
+(`TauCeti.SymplecticForm.hamiltonianVectorField_eq_zero_of_notMem_tsupport`), in particular off
+every closed set off which `H` vanishes
+(`TauCeti.SymplecticForm.hamiltonianVectorField_eq_zero_of_forall_notMem`). Since `dH(X_H) = 0`, a
 differentiable Hamiltonian is constant along every integral curve of `X_H`
 (`TauCeti.SymplecticForm.apply_eq_of_hasDerivWithinAt_hamiltonianVectorField`), and so is every
 differentiable function Poisson-commuting with it
@@ -138,6 +140,14 @@ theorem hamiltonianVectorField_eq_zero_iff (ω : SymplecticForm V) (H : V → �
 theorem hamiltonianVectorField_eq_zero_of_notMem_tsupport (ω : SymplecticForm V) {H : V → ℝ}
     {x : V} (hx : x ∉ tsupport H) : ω.hamiltonianVectorField H x = 0 :=
   (ω.hamiltonianVectorField_eq_zero_iff H x).2 (fderiv_of_notMem_tsupport ℝ hx)
+
+/-- The Hamiltonian vector field of a Hamiltonian that vanishes off a closed set `S` vanishes off
+`S`. -/
+theorem hamiltonianVectorField_eq_zero_of_forall_notMem (ω : SymplecticForm V) {H : V → ℝ}
+    {S : Set V} (hS : IsClosed S) (hH : ∀ y ∉ S, H y = 0) {x : V} (hx : x ∉ S) :
+    ω.hamiltonianVectorField H x = 0 :=
+  ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦
+    hx (closure_minimal (Function.support_subset_iff'.2 hH) hS h)
 
 /-- The Hamiltonian vector field `X_{K z}` of a family `K` of Hamiltonians vanishes at every point
 `(z, x)` off the topological support of the family. -/

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Components
-import TauCeti.AlgebraicGeometry.Cohomology.Clopen
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
+import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.BranchTwist
 import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Vanishing
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ClosedPoint
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
@@ -97,24 +97,15 @@ theorem subsingleton_cohomology_one_blowup_of_two_mul_genus_sub_two_lt
       LineBundleClass.intersectionNumber K (X.blowupComponent (X.dualGraphVertexEquiv p w)).ι
         (LineBundleClass.mk N)) :
     Subsingleton (Cohomology N.obj 1) := by
-  let := X.singularLocusBlowupOver K
-  let e := X.dualGraphVertexEquiv p
-  have := Fintype.ofEquiv _ e
-  -- `X^ν` is the disjoint union of its components, each a smooth proper curve.
-  rw [(cohomologyClopenCoverLinearEquiv _ K (X.iSup_blowupComponent_eq_top K)
-    (X.pairwise_disjoint_blowupComponent K) N.obj 1).toEquiv.subsingleton_congr]
-  have (v : irreducibleComponents (X.singularLocus K).blowup) : Subsingleton (Cohomology
-      ((Modules.restrictFunctor (X.blowupComponent v).ι).obj N.obj) 1) := by
-    rw [Modules.subsingleton_cohomology_congr
-      ((Modules.restrictFunctorIsoPullback (X.blowupComponent v).ι).app N.obj) 1,
-      ← InvertibleSheaf.pullback_obj_obj]
-    refine
-      InvertibleSheaf.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
-        (k := K) ((InvertibleSheaf.pullback (X.blowupComponent v).ι).obj N) ?_
-    have hv := h (e.symm v)
-    rwa [X.dualGraph_genus, e.apply_symm_apply, LineBundleClass.intersectionNumber_mk,
-      Scheme.genus_def] at hv
-  infer_instance
+  -- Each component of `X^ν` is a smooth proper curve.
+  refine X.subsingleton_cohomology_blowup_of_blowupComponent _ 1 fun v ↦ ?_
+  rw [← InvertibleSheaf.pullback_obj_obj]
+  refine
+    InvertibleSheaf.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
+      (k := K) ((InvertibleSheaf.pullback (X.blowupComponent v).ι).obj N) ?_
+  have hv := h ((X.dualGraphVertexEquiv p).symm v)
+  rwa [X.dualGraph_genus, Equiv.apply_symm_apply, LineBundleClass.intersectionNumber_mk,
+    Scheme.genus_def] at hv
 
 /-- Let `X` be a prestable curve over a separably closed field, `ν : X^ν ⟶ X` its
 normalization, `J` the ideal of the points of `X^ν` over the nodes and `L` a line bundle on `X`.
@@ -129,15 +120,9 @@ theorem subsingleton_cohomology_one_pullback_tensor_comap_singularLocus (L : Inv
     Subsingleton (Cohomology
       (((InvertibleSheaf.pullback (X.singularLocus K).blowupToBase).obj L).obj ⊗
         ((X.singularLocus K).comap (X.singularLocus K).blowupToBase).sheaf) 1) := by
-  have hJ := (X.singularLocus K).isEffectiveCartier_comap_blowupToBase
-  rw [← hJ.subsingleton_cohomology_tensor_sheaf_iff]
-  refine X.subsingleton_cohomology_one_blowup_of_two_mul_genus_sub_two_lt p _ fun w ↦ ?_
-  -- The degree of `ν^* L ⊗ J` on `w` is `deg_w L - val(w)`.
-  rw [LineBundleClass.mk_tensorProduct, ← LineBundleClass.pullback_mk,
-    LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_pullback,
-    X.intersectionNumber_blowupComponent_comap_singularLocus p, Equiv.symm_apply_apply]
-  linarith [h w]
+  refine X.subsingleton_cohomology_pullback_tensor_of_branchTwist L 1 fun v ↦ ?_
+  obtain ⟨w, rfl⟩ := (X.dualGraphVertexEquiv p).surjective v
+  exact X.subsingleton_cohomology_one_branchTwist_of_lt p L w (h w)
 
 /-- **Vanishing of `H¹` in large degree.** Let `X` be a prestable curve over a separably closed
 field `K`, with any family `p` of marked points in its smooth locus, and let `L` be a line bundle

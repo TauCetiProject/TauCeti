@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
+public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
+public import TauCeti.RingTheory.Derivation.Lie
+
+/-!
+# Differentiation of complex smooth functions on a Lie group
+
+Let `G` be a real Lie group. The complexified Lie algebra acts on the complex-valued smooth
+functions on `G` by left-invariant vector fields, that is, by differentiating right translation.
+This is a Lie module structure, so the enveloping algebra acts through
+`TauCeti.UniversalEnvelopingAlgebra.representation`. Its operators commute with left translation
+`TauCeti.smoothLeftTranslate`. So for a subgroup `Δ` of `G` they preserve
+`TauCeti.smoothLeftInvariant`, the smooth functions on `Δ \ G`.
+
+## Main results
+
+* `TauCeti.Lie.smoothLeftTranslate_representation`: the enveloping algebra commutes with left
+  translation.
+* `TauCeti.Lie.representation_mem_smoothLeftInvariant`: the enveloping algebra preserves left
+  invariance.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff LieGroup Manifold TensorProduct
+open VectorField
+
+namespace TauCeti.Lie
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [LieGroup I ∞ G] [CompleteSpace E]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The complexified Lie algebra acts on complex smooth functions by left-invariant derivations. -/
+instance instLieRingModuleSmoothFunction :
+    LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  LieRingModule.compLieHom _
+    ((Derivation.toLinearMapLieHom ℂ _).comp (complexLeftInvariantDerivation I G))
+
+/-- The action of the complexified Lie algebra on complex smooth functions is complex linear. -/
+instance instLieModuleSmoothFunction :
+    LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  LieModule.compLieHom _
+    ((Derivation.toLinearMapLieHom ℂ _).comp (complexLeftInvariantDerivation I G))
+
+/-- The bracket of the Lie algebra with a function is the left-invariant derivation. -/
+theorem lie_eq_complexLeftInvariantDerivation (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⁅X, f⁆ = complexLeftInvariantDerivation I G X f :=
+  LinearMap.congr_fun (Derivation.toLinearMapLieHom_apply _) f
+
+/-- Differentiation by left-invariant vector fields commutes with left translation. -/
+theorem smoothLeftTranslate_lie (g : G) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothLeftTranslate I G g ⁅X, f⁆ = ⁅X, smoothLeftTranslate I G g f⁆ := by
+  simp only [lie_eq_complexLeftInvariantDerivation]
+  induction X using TensorProduct.inductionOn with
+  | tmul z X =>
+    simp only [TensorProduct.tmul_eq_smul_one_tmul z X, map_smul, smul_apply]
+    congr 1
+    ext x
+    have h : ⇑(smoothLeftTranslate I G g f) = f ∘ (g⁻¹ * ·) :=
+      funext (smoothLeftTranslate_apply g f)
+    rw [smoothLeftTranslate_apply, complexLeftInvariantDerivation_one_tmul_apply,
+      complexLeftInvariantDerivation_one_tmul_apply, h,
+      mvfderiv_comp_apply x (f.contMDiff.mdifferentiableAt (by simp))
+        ((contMDiff_mul_left (I := I) (n := ∞)).mdifferentiableAt (by simp)),
+      mfderiv_mul_left_mulInvariantVectorField]
+  | add X Y hX hY => simp only [map_add, add_apply, hX, hY]
+
+/-- **The enveloping algebra commutes with left translation.** -/
+theorem smoothLeftTranslate_representation (g : G)
+    (u : _root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothLeftTranslate I G g (UniversalEnvelopingAlgebra.representation ℂ _ _ u f) =
+      UniversalEnvelopingAlgebra.representation ℂ _ _ u (smoothLeftTranslate I G g f) :=
+  UniversalEnvelopingAlgebra.map_representation _ _ _ _
+    { toLinearMap := smoothLeftTranslate I G g, map_lie' := smoothLeftTranslate_lie g _ _ } u f
+
+/-- Left invariant functions are stable under the complexified Lie algebra. -/
+theorem lie_mem_smoothLeftInvariant {Δ : Subgroup G} {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : f ∈ smoothLeftInvariant I Δ) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    ⁅X, f⁆ ∈ smoothLeftInvariant I Δ := by
+  rw [mem_smoothLeftInvariant_iff_smoothLeftTranslate_eq] at hf ⊢
+  exact fun δ hδ ↦ by rw [smoothLeftTranslate_lie, hf δ hδ]
+
+/-- Left invariant functions are stable under the enveloping algebra. -/
+theorem representation_mem_smoothLeftInvariant {Δ : Subgroup G} {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : f ∈ smoothLeftInvariant I Δ)
+    (u : _root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    UniversalEnvelopingAlgebra.representation ℂ _ _ u f ∈ smoothLeftInvariant I Δ := by
+  rw [mem_smoothLeftInvariant_iff_smoothLeftTranslate_eq] at hf ⊢
+  exact fun δ hδ ↦ by rw [smoothLeftTranslate_representation, hf δ hδ]
+
+end TauCeti.Lie

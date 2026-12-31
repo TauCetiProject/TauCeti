@@ -97,6 +97,8 @@ requiring the reference measure itself to be sigma-finite.
   defines.
 * `AEMeasurable.mul_of_withDensity`: a function almost everywhere measurable for a weighted
   measure, multiplied by the weight, is almost everywhere measurable for the reference measure.
+* `MeasureTheory.isProbabilityMeasure_withDensity`: a density of total mass `1` defines a
+  probability measure.
 * `MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`: a weight equal to one on a measurable set
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
@@ -507,6 +509,11 @@ theorem rnDeriv_map_affine (μ : Measure E) [μ.IsAddHaarMeasure] (A : E ≃L[�
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- A density of total mass `1` defines a probability measure. -/
+theorem isProbabilityMeasure_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (h : ∫⁻ x, f x ∂μ = 1) : IsProbabilityMeasure (μ.withDensity f) :=
+  ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, h]⟩
 
 /-- **A measure-preserving embedding preserves pulled-back weights.** Unlike
 `MeasureTheory.MeasurePreserving.withDensity_comp`, no measurability of the weight `g` is needed. -/
