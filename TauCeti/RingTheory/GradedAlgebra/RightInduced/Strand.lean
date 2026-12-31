@@ -108,8 +108,10 @@ variable (D : Coefficient k S₀) (n : ℕ)
 
 /-- The quadratic strand with its ambient right degree-zero action. -/
 def rightStrand : Submodule S₀ᵐᵒᵖ (word G D n).space where
-  __ := quadraticStrand G D n
-  smul_mem' s _ := smul_mem_quadraticStrand G D n s
+  carrier := quadraticStrand G D n
+  add_mem' := (quadraticStrand G D n).add_mem
+  zero_mem' := (quadraticStrand G D n).zero_mem
+  smul_mem' s x hx := smul_mem_quadraticStrand G D n s (x := x) hx
 
 @[simp] theorem mem_rightStrand (x : (word G D n).space) :
     x ∈ rightStrand G D n ↔ x ∈ quadraticStrand G D n := Iff.rfl
