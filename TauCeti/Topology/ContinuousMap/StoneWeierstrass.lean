@@ -55,8 +55,9 @@ theorem Submonoid.dense_span_of_separatesPoints (S : Submonoid C(X, 𝕜))
       (x := f))).mpr fun ⟨K, ε⟩ ⟨hK, hε⟩ ↦ ?_
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let r := (⟨Subtype.val, continuous_subtypeVal⟩ : C(K, X)).compStarAlgHom' 𝕜 𝕜
-  have hr (u : C(X, 𝕜)) (x : K) : r u x = u x := rfl
-  have hlin : ⇑r.toLinearMap = ⇑r := rfl
+  have hr (u : C(X, 𝕜)) (x : K) : r u x = u x := by simp [r]
+  have hlin : ⇑r.toLinearMap = ⇑r := by
+    rw [AlgHom.coe_toLinearMap, StarAlgHom.coe_toAlgHom]
   have hd := (S.map r).dense_span_of_separatesPoints_of_compactSpace (by
     rintro _ ⟨u, hu, rfl⟩
     exact ⟨star u, hstar u hu, map_star r u⟩) (by
@@ -70,6 +71,7 @@ theorem Submonoid.dense_span_of_separatesPoints (S : Submonoid C(X, 𝕜))
     exact hv
   obtain ⟨u, hu, rfl⟩ := hm
   rw [hlin] at hvf
-  refine ⟨u, hu, fun x hx ↦ ?_⟩
-  change dist (f x) (u x) < ε
+  refine ⟨u, hu, ?_⟩
+  simp only [SetRel.mem_ball, SetRel.mem_inv, Set.mem_ofPred_eq]
+  intro x hx
   simpa only [hr] using (dist_apply_le_dist (⟨x, hx⟩ : K)).trans_lt hvf
