@@ -147,7 +147,8 @@ theorem sobolevSource_shearCurve (f : sobolevSpace Γ 2) (ht : t ∈ Ioo t₁ t�
     shearSystem.sobolevSource t₁ t₂ (shearCurve f) t = 0 := by
   have hd : sobolevTimeDeriv t₁ t₂ (shearCurve f) t =
       WithLp.toLp 2 ![-inclusion zero_le_one (weakDeriv 0 f), 0] :=
-    ((isSobolevCurve_shearCurve f t₁ t₂).hasDerivAt ht).unique (hasDerivAt_shearCurve f t)
+    sobolevTimeDeriv_eq_of_hasDerivWithinAt (ht.1.trans ht.2) (Ioo_subset_Icc_self ht)
+      (hasDerivAt_shearCurve f t).hasDerivWithinAt
   have h₁ : (mulL (fun _ ↦ (1 : ℝ)) : sobolevSpace Γ 0 →L[ℝ] sobolevSpace Γ 0) = .id ℝ _ := mulL_one
   rw [LinearSystem.sobolevSource_def, LinearSystem.sobolevApply_def, hd]
   ext1 j

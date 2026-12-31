@@ -59,7 +59,34 @@ theorem toField_ae_eq_iff {v w : sobolevSpaceVec Λ k N} :
 theorem toField_add_ae_eq (v w : sobolevSpaceVec Λ k N) :
     toField (v + w) =ᵐ[volume] fun x ↦ toField v x + toField w x := by
   filter_upwards [ae_all_iff.2 fun j ↦ AEEqFun.coeFn_add (v j).val (w j).val] with x hx
-  exact funext hx
+  ext j
+  rw [toField_apply, PiLp.add_apply, Submodule.coe_add, hx, Pi.add_apply, Pi.add_apply,
+    toField_apply, toField_apply]
+
+/-- The values of a scalar multiple. -/
+theorem toField_smul_ae_eq (c : ℝ) (w : sobolevSpaceVec Λ k N) :
+    toField (c • w) =ᵐ[volume] fun x ↦ c • toField w x := by
+  filter_upwards [ae_all_iff.2 fun j ↦ AEEqFun.coeFn_smul c (w j).val] with x hx
+  ext j
+  rw [toField_apply, PiLp.smul_apply, Submodule.coe_smul, hx, Pi.smul_apply, Pi.smul_apply,
+    toField_apply]
+
+/-- The values of the zero element. -/
+theorem toField_zero_ae_eq :
+    toField (0 : sobolevSpaceVec Λ k N) =ᵐ[volume] fun _ ↦ 0 := by
+  filter_upwards [toField_smul_ae_eq 0 (0 : sobolevSpaceVec Λ k N)] with x hx
+  simpa only [zero_smul] using hx
+
+/-- The values of the negative of an element. -/
+theorem toField_neg_ae_eq (w : sobolevSpaceVec Λ k N) :
+    toField (-w) =ᵐ[volume] fun x ↦ -toField w x := by
+  simpa only [neg_one_smul] using toField_smul_ae_eq (-1) w
+
+/-- The values of a difference. -/
+theorem toField_sub_ae_eq (v w : sobolevSpaceVec Λ k N) :
+    toField (v - w) =ᵐ[volume] fun x ↦ toField v x - toField w x := by
+  filter_upwards [toField_add_ae_eq v (-w), toField_neg_ae_eq w] with x h₁ h₂
+  rw [sub_eq_add_neg, h₁, h₂, sub_eq_add_neg]
 
 /-- The values of a finite sum. -/
 theorem toField_finsetSum_ae_eq {ι : Type*} (s : Finset ι) (w : ι → sobolevSpaceVec Λ k N) :
@@ -71,11 +98,12 @@ theorem toField_finsetSum_ae_eq {ι : Type*} (s : Finset ι) (w : ι → sobolev
   rfl -- `toField_apply`, under the sum
 
 /-- The field given by a mixed Sobolev field `u` is `u`. -/
-theorem MemSobolev.toField_toSobolevSpaceVec (hF : IsAddFundamentalDomain Λ F volume)
+theorem MemSobolev.toField_toSobolevSpaceVec_ae_eq (hF : IsAddFundamentalDomain Λ F volume)
     {u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hu : MemSobolev Λ (sobolevNormSqVec F k) u) :
     toField (hu.toSobolevSpaceVec hF : sobolevSpaceVec Λ k N) =ᵐ[volume] u := by
   filter_upwards [ae_all_iff.2 fun j ↦ hu.coeFn_toSobolevSpaceVec hF j] with x hx
-  exact funext hx
+  ext j
+  rw [toField_apply, hx]
 
 variable (N) in
 /-- The inclusion `Hᵏ_Λ(ℝᴺ) → Hˡ_Λ(ℝᴺ)` for `l ≤ k`. -/

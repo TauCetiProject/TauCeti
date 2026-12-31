@@ -109,7 +109,7 @@ namespace LinearSystem.HasBoundedPeriodicCoeffs
 theorem sobolevEnergy_eq_setIntegral (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
     (hF : IsAddFundamentalDomain Λ F volume) (ht : t ∈ Icc t₁ t₂) (w : sobolevSpaceVec Λ 0 N) :
     S.sobolevEnergy t w = ∫ x in F, toField w x ⬝ᵥ (S.A0 t x *ᵥ toField w x) :=
-  inner_mulVecL_right hF (hS.isMultiplier_A0 ht) w w
+  inner_mulVecL_eq_setIntegral hF (hS.isMultiplier_A0 ht) w w
 
 /-- The energy bounds the squared `L²` norm if `A⁰ ≥ lowerBound` at the time `t`. -/
 theorem mul_norm_sq_le_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {lowerBound : ℝ}
@@ -151,7 +151,7 @@ private theorem inner_mulVecL_energyMatrix (hS : S.HasBoundedPeriodicCoeffs Λ t
       matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x - (S.B t x)ᵀ :=
     funext (S.energyMatrix_def t)
   have hBt : ⟪w, mulVecL (fun x ↦ (S.B t x)ᵀ) w⟫_ℝ = ⟪w, mulVecL (S.B t) w⟫_ℝ := by
-    rw [← inner_mulVecL_left, real_inner_comm]
+    rw [← inner_mulVecL_left_eq_right_transpose, real_inner_comm]
   rw [hK, mulVecL_sub (M := fun x ↦ matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x)
       (M' := fun x ↦ (S.B t x)ᵀ) (fun a b ↦ (hsum a b).sub (hB a b)) (fun a b ↦ hB b a),
     mulVecL_sub hsum hB,
@@ -173,7 +173,7 @@ private theorem two_mul_inner_mulVecL_weakDerivVec (hS : S.HasBoundedPeriodicCoe
   have hDx : (fun x ↦ of fun a b ↦ fderiv ℝ (fun y ↦ S.A j t y a b) x
       (EuclideanSpace.single j 1)) = matDx (S.A j) j t :=
     funext fun x ↦ by ext a b; rw [matDx_apply, of_apply]
-  rw [hDx, inner_mulVecL_left (S.A j t) (inclusionVec N zero_le_one w), hsym',
+  rw [hDx, inner_mulVecL_left_eq_right_transpose (S.A j t) (inclusionVec N zero_le_one w), hsym',
     real_inner_comm (inclusionVec N zero_le_one w), real_inner_comm (inclusionVec N zero_le_one w)]
     at h
   rw [two_mul, h]
@@ -189,22 +189,18 @@ theorem hasDerivAt_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
       (⟪inclusionVec N zero_le_one (W t),
           mulVecL (S.energyMatrix t) (inclusionVec N zero_le_one (W t))⟫_ℝ +
         2 * ⟪inclusionVec N zero_le_one (W t), S.sobolevSource t₁ t₂ W t⟫_ℝ) t := by
-  obtain ⟨C, hC⟩ := hS.exists_bound_A0
   obtain ⟨D, hD⟩ := hS.exists_bound_matDt_A0
-  have hI := Icc_mem_nhds ht.1 ht.2
-  have hO := Ioo_mem_nhds ht.1 ht.2
   have hW' := hW.hasDerivAt ht
-  have hA := hasDerivAt_mulVecL (Q' := matDt S.A0)
-    (fun a b ↦ eventually_of_mem hI fun r hr ↦ hS.isMultiplier_A0 hr a b)
-    (fun a b ↦ eventually_of_mem hI fun r hr ↦ .of_forall fun x ↦ hC r hr x a b)
-    (hS.isMultiplier_matDt_A0 ht)
-    (fun a b ↦ eventually_of_mem hO fun r hr x ↦ hS.hasDerivAt_A0 hr x a b)
-    (fun a b ↦ eventually_of_mem hO fun r hr x ↦ hD r hr x a b) hW'
+  have hA := hasDerivAt_mulVecL (Q' := matDt S.A0) (Ioo_mem_nhds ht.1 ht.2)
+    (fun a b ↦ eventually_of_mem (Icc_mem_nhds ht.1 ht.2) fun r hr ↦ hS.isMultiplier_A0 hr a b)
+    (fun a b ↦ .of_forall fun x r hr ↦ hS.hasDerivAt_A0 hr x a b)
+    (fun a b ↦ .of_forall fun x r hr ↦ hD r hr x a b) hW'
   refine (hW'.inner ℝ hA).congr_deriv ?_
   have hsymm : ⟪sobolevTimeDeriv t₁ t₂ W t,
       mulVecL (S.A0 t) (inclusionVec N zero_le_one (W t))⟫_ℝ =
       ⟪inclusionVec N zero_le_one (W t), mulVecL (S.A0 t) (sobolevTimeDeriv t₁ t₂ W t)⟫_ℝ := by
-    rw [real_inner_comm, inner_mulVecL_left, show (fun x ↦ (S.A0 t x)ᵀ) = S.A0 t from funext hsym₀]
+    rw [real_inner_comm, inner_mulVecL_left_eq_right_transpose,
+      show (fun x ↦ (S.A0 t x)ᵀ) = S.A0 t from funext hsym₀]
   rw [hsymm, hS.inner_mulVecL_energyMatrix ht, sobolevSource_def, sobolevApply_def]
   simp only [inner_add_right, inner_sum, mul_add, Finset.mul_sum,
     fun j ↦ hS.two_mul_inner_mulVecL_weakDerivVec ht j (hsym j) (W t), Finset.sum_neg_distrib]
@@ -221,7 +217,7 @@ theorem hasDerivAt_setIntegral_dotProduct_A0 (hS : S.HasBoundedPeriodicCoeffs Λ
       ((∫ x in F, toField (W t) x ⬝ᵥ (S.energyMatrix t x *ᵥ toField (W t) x)) +
         2 * ∫ x in F, toField (W t) x ⬝ᵥ toField (S.sobolevSource t₁ t₂ W t) x) t := by
   have h := hS.hasDerivAt_sobolevEnergy hW ht hsym₀ hsym
-  rw [inner_mulVecL_right hF (hS.isMultiplier_energyMatrix ht),
+  rw [inner_mulVecL_eq_setIntegral hF (hS.isMultiplier_energyMatrix ht),
     inner_eq_setIntegral_dotProduct hF, toField_inclusionVec] at h
   refine h.congr_of_eventuallyEq ?_
   filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs

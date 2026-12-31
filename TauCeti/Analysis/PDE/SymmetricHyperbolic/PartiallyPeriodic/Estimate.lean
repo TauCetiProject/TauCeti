@@ -47,13 +47,16 @@ variable {n N : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTo
 
 namespace LinearSystem.HasBoundedPeriodicCoeffs
 
-/-- The square root of the energy bounds the `L²` norm if `A⁰ ≥ lowerBound > 0` at the time `t`. -/
+/-- The square root of the energy bounds the `L²` norm if `A⁰ ≥ lowerBound` at the time `t`. -/
 theorem sqrt_mul_norm_le_sqrt_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
-    {lowerBound : ℝ} (hl : 0 < lowerBound) (ht : t ∈ Icc t₁ t₂)
+    {lowerBound : ℝ} (ht : t ∈ Icc t₁ t₂)
     (h : ∀ x, ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
     (w : sobolevSpaceVec Λ 0 N) : √lowerBound * ‖w‖ ≤ √(S.sobolevEnergy t w) := by
+  rcases le_total lowerBound 0 with hl | hl
+  · rw [Real.sqrt_eq_zero_of_nonpos hl, zero_mul]
+    exact Real.sqrt_nonneg _
   refine Real.le_sqrt_of_sq_le ?_
-  rw [mul_pow, Real.sq_sqrt hl.le]
+  rw [mul_pow, Real.sq_sqrt hl]
   exact hS.mul_norm_sq_le_sobolevEnergy ht h w
 
 /-- The derivative of the energy in terms of the energy: for a source `g`,
@@ -74,7 +77,7 @@ private theorem abs_energyDeriv_le (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂
       (by linarith [hS.mul_norm_sq_le_sobolevEnergy ht' h w]) hκ0
   have h₂ : ‖w‖ ≤ (√lowerBound)⁻¹ * √(S.sobolevEnergy t w) := by
     rw [inv_mul_eq_div, le_div_iff₀ (Real.sqrt_pos.2 hl), mul_comm]
-    exact hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hl ht' h w
+    exact hS.sqrt_mul_norm_le_sqrt_sobolevEnergy ht' h w
   have h₃ : |⟪w, g⟫_ℝ| ≤ (√lowerBound)⁻¹ * √(S.sobolevEnergy t w) * ‖g‖ :=
     (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
   calc _ ≤ |⟪w, mulVecL (S.energyMatrix t) w⟫_ℝ| + 2 * |⟪w, g⟫_ℝ| :=
@@ -120,7 +123,7 @@ theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsS
       refine (Real.sqrt_le_sqrt (hS.sobolevEnergy_le_mul_norm_sq hs (hupper s hs) _)).trans_eq ?_
       rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
     refine le_of_mul_le_mul_left
-      ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hl ht (hlower t ht) _).trans (key.trans ?_)) hl'
+      ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy ht (hlower t ht) _).trans (key.trans ?_)) hl'
     have h₁ : √lowerBound * √(upperBound / lowerBound) = √upperBound := by
       rw [Real.sqrt_div' _ hl.le, mul_div_cancel₀ _ hl'.ne']
     have h₂ : √lowerBound * lowerBound⁻¹ = (√lowerBound)⁻¹ := by
@@ -153,7 +156,7 @@ theorem eqOn_of_sobolevSource_eq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) 
       intervalIntegral.integral_zero
     have hr' : r ∈ Ioo t₁ t₂ :=
       ⟨(le_min hs.1 ht.1).trans_lt hr.1, hr.2.trans_le (max_le hs.2 ht.2)⟩
-    simp only [S.sobolevSource_sub hV hW hr', hVW hr', sub_self, norm_zero]
+    simp only [S.sobolevSource_sub hV hW, hVW hr', sub_self, norm_zero]
   rw [hint, h, sub_self, map_zero, norm_zero, abs_zero, mul_zero, mul_zero, add_zero, mul_zero]
     at key
   exact sub_eq_zero.1 (inclusionVec_injective zero_le_one

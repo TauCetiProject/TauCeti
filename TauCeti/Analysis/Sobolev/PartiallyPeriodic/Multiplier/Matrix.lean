@@ -26,7 +26,8 @@ multipliers: dependence on a parameter and integration by parts.
 ## Main results
 
 * `TauCeti.PartiallyPeriodicSobolev.toField_mulVecL_ae_eq`: the values of `mulVecL M w` are `M w`.
-* `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_left`: the adjoint of `mulVecL M` is `mulVecL Mᵀ`.
+* `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_left_eq_right_transpose`: the adjoint of
+  `mulVecL M` is `mulVecL Mᵀ`.
 * `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_self_le`: a pointwise bound of the quadratic form
   of `M` bounds the quadratic form of `mulVecL M`.
 * `TauCeti.PartiallyPeriodicSobolev.tendsto_mulVecL`,
@@ -73,7 +74,7 @@ theorem toField_mulVecL_ae_eq (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j)
   simp only [toField_apply, h₁, h₂, mulVec, dotProduct]
 
 /-- The bilinear form of `mulVecL M` as an integral over any fundamental domain. -/
-theorem inner_mulVecL_right (hF : IsAddFundamentalDomain Λ F volume)
+theorem inner_mulVecL_eq_setIntegral (hF : IsAddFundamentalDomain Λ F volume)
     (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) (v w : sobolevSpaceVec Λ 0 N) :
     ⟪v, mulVecL M w⟫_ℝ = ∫ x in F, toField v x ⬝ᵥ (M x *ᵥ toField w x) := by
   rw [inner_eq_setIntegral_dotProduct hF]
@@ -90,12 +91,32 @@ theorem integrableOn_dotProduct_mulVec (hF : IsAddFundamentalDomain Λ F volume)
   rw [hx]
 
 /-- **The adjoint of multiplication by `M`** is multiplication by the transpose of `M`. -/
-theorem inner_mulVecL_left (M : EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
-    (v w : sobolevSpaceVec Λ 0 N) :
+theorem inner_mulVecL_left_eq_right_transpose
+    (M : EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ) (v w : sobolevSpaceVec Λ 0 N) :
     ⟪mulVecL M v, w⟫_ℝ = ⟪v, mulVecL (fun x ↦ (M x)ᵀ) w⟫_ℝ := by
   simp only [PiLp.inner_apply, mulVecL_apply, sum_inner, inner_sum, transpose_apply,
-    inner_mulL_comm]
+    inner_mulL_left_eq_right]
   exact Finset.sum_comm
+
+/-- Matrix fields that agree almost everywhere have the same multiplication operator. -/
+theorem mulVecL_congr_ae (h : M =ᵐ[volume] M') :
+    (mulVecL M : sobolevSpaceVec Λ 0 N →L[ℝ] sobolevSpaceVec Λ 0 N) = mulVecL M' := by
+  have hij (i j : Fin N) : (fun x ↦ M x i j) =ᵐ[volume] fun x ↦ M' x i j :=
+    h.mono fun x hx ↦ congr($hx i j)
+  refine ContinuousLinearMap.ext fun w ↦ PiLp.ext fun i ↦ ?_
+  simp only [mulVecL_apply, fun j ↦ mulL_congr_ae (Λ := Λ) (hij i j)]
+
+/-- Multiplication by a product of matrix fields is the composition of the operators. -/
+theorem mulVecL_mul (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j)
+    (hM' : ∀ i j, IsMultiplier Λ fun x ↦ M' x i j) :
+    (mulVecL (fun x ↦ M x * M' x) : sobolevSpaceVec Λ 0 N →L[ℝ] sobolevSpaceVec Λ 0 N) =
+      mulVecL M ∘L mulVecL M' := by
+  have hMM' (i j : Fin N) : IsMultiplier Λ fun x ↦ (M x * M' x) i j := by
+    simpa only [Matrix.mul_apply] using .sum fun r _ ↦ (hM i r).mul (hM' r j)
+  refine ContinuousLinearMap.ext fun w ↦ toField_ae_eq_iff.1 ?_
+  filter_upwards [toField_mulVecL_ae_eq hMM' w, toField_mulVecL_ae_eq hM (mulVecL M' w),
+    toField_mulVecL_ae_eq hM' w] with x h₁ h₂ h₃
+  rw [h₁, ContinuousLinearMap.comp_apply, h₂, h₃, mulVec_mulVec]
 
 /-- Multiplication by a sum of matrix fields. -/
 theorem mulVecL_add (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j)
@@ -164,7 +185,8 @@ theorem inner_mulVecL_self_le (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) 
     (hκ : ∀ᵐ x, ∀ ξ : Fin N → ℝ, ξ ⬝ᵥ (M x *ᵥ ξ) ≤ κ * (ξ ⬝ᵥ ξ)) (w : sobolevSpaceVec Λ 0 N) :
     ⟪w, mulVecL M w⟫_ℝ ≤ κ * ‖w‖ ^ 2 := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  rw [inner_mulVecL_right hF hM, norm_sq_eq_setIntegral_dotProduct hF, ← integral_const_mul]
+  rw [inner_mulVecL_eq_setIntegral hF hM, norm_sq_eq_setIntegral_dotProduct hF,
+    ← integral_const_mul]
   exact integral_mono_ae (integrableOn_dotProduct_mulVec hF hM w w)
     ((integrableOn_toField_dotProduct hF w w).const_mul κ)
     (ae_restrict_of_ae (hκ.mono fun x hx ↦ hx _))
@@ -175,7 +197,8 @@ theorem le_inner_mulVecL_self (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) 
     (hκ : ∀ᵐ x, ∀ ξ : Fin N → ℝ, κ * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (M x *ᵥ ξ)) (w : sobolevSpaceVec Λ 0 N) :
     κ * ‖w‖ ^ 2 ≤ ⟪w, mulVecL M w⟫_ℝ := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  rw [inner_mulVecL_right hF hM, norm_sq_eq_setIntegral_dotProduct hF, ← integral_const_mul]
+  rw [inner_mulVecL_eq_setIntegral hF hM, norm_sq_eq_setIntegral_dotProduct hF,
+    ← integral_const_mul]
   exact integral_mono_ae ((integrableOn_toField_dotProduct hF w w).const_mul κ)
     (integrableOn_dotProduct_mulVec hF hM w w) (ae_restrict_of_ae (hκ.mono fun x hx ↦ hx _))
 
@@ -187,39 +210,39 @@ uniformly bounded entries and converge almost everywhere to `M`, and `w s → w�
 theorem tendsto_mulVecL {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     {Q : ι → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {w : ι → sobolevSpaceVec Λ 0 N}
     {w₀ : sobolevSpaceVec Λ 0 N} {C : ℝ} (hQ : ∀ i j, ∀ᶠ s in l, IsMultiplier Λ fun x ↦ Q s x i j)
-    (hC : ∀ i j, ∀ᶠ s in l, ∀ᵐ x, |Q s x i j| ≤ C) (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j)
+    (hC : ∀ i j, ∀ᶠ s in l, ∀ᵐ x, |Q s x i j| ≤ C)
     (hlim : ∀ i j, ∀ᵐ x, Tendsto (fun s ↦ Q s x i j) l (𝓝 (M x i j))) (hw : Tendsto w l (𝓝 w₀)) :
     Tendsto (fun s ↦ mulVecL (Q s) (w s)) l (𝓝 (mulVecL M w₀)) := by
   refine (PiLp.continuousLinearEquiv 2 ℝ _).toHomeomorph.isInducing.tendsto_nhds_iff.2
     (tendsto_pi_nhds.2 fun i ↦ ?_)
   simp only [Function.comp_def, ContinuousLinearEquiv.coe_toHomeomorph,
     PiLp.coe_continuousLinearEquiv, mulVecL_apply]
-  exact tendsto_finsetSum _ fun j _ ↦ tendsto_mulL (hQ i j) (hC i j) (hM i j) (hlim i j)
+  exact tendsto_finsetSum _ fun j _ ↦ tendsto_mulL (hQ i j) (hC i j) (hlim i j)
     (((PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin N ↦ sobolevSpace Λ 0) j).continuous.tendsto _).comp hw)
 
 /-- **Continuity of matrix multiplication in a parameter**: if the entries of `Q s`, for `s ∈ T`,
-are uniformly bounded multipliers and are continuous in `s` at every point of space, and `w` is
-continuous on `T` in `L²_Λ(ℝᴺ)`, then so is `s ↦ Q s (w s)`. -/
+are uniformly bounded multipliers and are continuous in `s` at almost every point of space, and `w`
+is continuous on `T` in `L²_Λ(ℝᴺ)`, then so is `s ↦ Q s (w s)`. -/
 theorem continuousOn_mulVecL {X : Type*} [TopologicalSpace X] [FirstCountableTopology X] {T : Set X}
     {Q : X → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {w : X → sobolevSpaceVec Λ 0 N}
     {C : ℝ} (hQ : ∀ s ∈ T, ∀ i j, IsMultiplier Λ fun x ↦ Q s x i j)
-    (hC : ∀ s ∈ T, ∀ x i j, |Q s x i j| ≤ C) (hcont : ∀ x i j, ContinuousOn (fun s ↦ Q s x i j) T)
+    (hC : ∀ s ∈ T, ∀ i j, ∀ᵐ x, |Q s x i j| ≤ C)
+    (hcont : ∀ i j, ∀ᵐ x, ContinuousOn (fun s ↦ Q s x i j) T)
     (hw : ContinuousOn w T) : ContinuousOn (fun s ↦ mulVecL (Q s) (w s)) T := fun s hs ↦
   tendsto_mulVecL
     (fun i j ↦ eventually_of_mem self_mem_nhdsWithin fun r hr ↦ hQ r hr i j)
-    (fun i j ↦ eventually_of_mem self_mem_nhdsWithin fun r hr ↦ .of_forall fun x ↦ hC r hr x i j)
-    (hQ s hs) (fun i j ↦ .of_forall fun x ↦ hcont x i j s hs) (hw s hs)
+    (fun i j ↦ eventually_of_mem self_mem_nhdsWithin fun r hr ↦ hC r hr i j)
+    (fun i j ↦ (hcont i j).mono fun _ hx ↦ hx s hs) (hw s hs)
 
-/-- **The product rule for matrix multiplication operators**: if near `t` the entries of `Q s` are
-uniformly bounded multipliers with a uniformly bounded pointwise derivative `Q' s` in `s`, and `w`
-is a curve in `L²_Λ(ℝᴺ)` differentiable at `t`, then `(Q w)' = Q w' + Q' w` at `t`. -/
+/-- **The product rule for matrix multiplication operators**: if the entries of `Q s` are
+multipliers for `s` near `t` and have, at almost every point of space, a uniformly bounded
+derivative `Q' s` in `s` on a fixed neighbourhood `U` of `t`, and `w` is a curve in `L²_Λ(ℝᴺ)`
+differentiable at `t`, then `(Q w)' = Q w' + Q' w` at `t`. -/
 theorem hasDerivAt_mulVecL {Q Q' : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    {w : ℝ → sobolevSpaceVec Λ 0 N} {w' : sobolevSpaceVec Λ 0 N} {t C D : ℝ}
-    (hQ : ∀ i j, ∀ᶠ s in 𝓝 t, IsMultiplier Λ fun x ↦ Q s x i j)
-    (hC : ∀ i j, ∀ᶠ s in 𝓝 t, ∀ᵐ x, |Q s x i j| ≤ C)
-    (hQ't : ∀ i j, IsMultiplier Λ fun x ↦ Q' t x i j)
-    (hderiv : ∀ i j, ∀ᶠ s in 𝓝 t, ∀ x, HasDerivAt (fun r ↦ Q r x i j) (Q' s x i j) s)
-    (hD : ∀ i j, ∀ᶠ s in 𝓝 t, ∀ x, |Q' s x i j| ≤ D) (hw : HasDerivAt w w' t) :
+    {w : ℝ → sobolevSpaceVec Λ 0 N} {w' : sobolevSpaceVec Λ 0 N} {t D : ℝ}
+    {U : Set ℝ} (hU : U ∈ 𝓝 t) (hQ : ∀ i j, ∀ᶠ s in 𝓝 t, IsMultiplier Λ fun x ↦ Q s x i j)
+    (hderiv : ∀ i j, ∀ᵐ x, ∀ s ∈ U, HasDerivAt (fun r ↦ Q r x i j) (Q' s x i j) s)
+    (hD : ∀ i j, ∀ᵐ x, ∀ s ∈ U, |Q' s x i j| ≤ D) (hw : HasDerivAt w w' t) :
     HasDerivAt (fun s ↦ mulVecL (Q s) (w s)) (mulVecL (Q t) w' + mulVecL (Q' t) (w t)) t := by
   suffices h : HasDerivAt (fun s i ↦ mulVecL (Q s) (w s) i)
       (fun i ↦ (mulVecL (Q t) w' + mulVecL (Q' t) (w t)) i) t from
@@ -227,8 +250,7 @@ theorem hasDerivAt_mulVecL {Q Q' : ℝ → EuclideanSpace ℝ (Fin n) → Matrix
       sobolevSpace Λ 0).symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t h
   refine hasDerivAt_pi.2 fun i ↦ ?_
   simp only [PiLp.add_apply, mulVecL_apply, ← Finset.sum_add_distrib]
-  exact HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_mulL (hQ i j) (hC i j) (hQ't i j) (hderiv i j)
-    (hD i j)
+  exact HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_mulL hU (hQ i j) (hderiv i j) (hD i j)
     ((PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin N ↦ sobolevSpace Λ 0) j).hasFDerivAt.comp_hasDerivAt t hw)
 
 /-! ### Integration by parts -/
