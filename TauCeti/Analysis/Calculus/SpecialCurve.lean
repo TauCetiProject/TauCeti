@@ -74,30 +74,16 @@ private def curveDeriv (z : ℕ → X) (i : ℕ) (s : ℝ) : X :=
 omit [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℝ X] in
 /-- If only the first `N` bump functions can be nonzero at `s`, the curve is a finite sum. -/
 private theorem curveDeriv_eq_sum (z : ℕ → X) (i : ℕ) {N : ℕ} {s : ℝ}
-    (hs : ∀ j, N ≤ j → 1 / 2 ≤ |4 ^ j * s - 1|) :
+    (hs : ∀ j, N ≤ j → ∀ i, iteratedDeriv i (geometricBump j) s = 0) :
     curveDeriv z i s = ∑ j ∈ Finset.range N, iteratedDeriv i (geometricBump j) s • z j := by
   rw [curveDeriv, Finset.sum_eq_single (geometricBumpIndex s) (fun j _ hj ↦ ?_) fun h ↦ ?_]
   · rw [iteratedDeriv_geometricBump_eq_zero_of_ne i hj, zero_smul]
-  · rw [iteratedDeriv_geometricBump_eq_zero i (hs _ (by simpa using h)), zero_smul]
-
-/-- Near a time `t ≠ 0` only finitely many bump functions are nonzero. -/
-private theorem exists_eventually_forall_le_abs {t : ℝ} (ht : t ≠ 0) :
-    ∃ N : ℕ, ∀ᶠ s in 𝓝 t, ∀ j, N ≤ j → 1 / 2 ≤ |4 ^ j * s - 1| := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (3 / |t|) (by norm_num : (1 : ℝ) < 4)
-  have ht' : 0 < |t| := abs_pos.2 ht
-  refine ⟨N, ((isOpen_lt continuous_const continuous_abs).eventually_mem
-    (half_lt_self ht')).mono fun s hs j hj ↦ ?_⟩
-  have h₁ : (3 : ℝ) < 4 ^ j * |t| := (div_lt_iff₀ ht').1 <|
-    hN.trans_le (pow_le_pow_right₀ (by norm_num) hj)
-  have h₂ : (4 : ℝ) ^ j * (|t| / 2) ≤ 4 ^ j * |s| := by gcongr; exact le_of_lt hs
-  have h₃ := abs_sub_abs_le_abs_sub ((4 : ℝ) ^ j * s) 1
-  rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 4 ^ j), abs_one] at h₃
-  linarith
+  · rw [hs _ (by simpa using h) i, zero_smul]
 
 /-- Away from the time `0`, the difference quotients of the curves converge. -/
 private theorem tendsto_slope_curveDeriv_of_ne_zero (z : ℕ → X) (i : ℕ) {t : ℝ} (ht : t ≠ 0) :
     Tendsto (slope (curveDeriv z i) t) (𝓝[≠] t) (𝓝 (curveDeriv z (i + 1) t)) := by
-  obtain ⟨N, hN⟩ := exists_eventually_forall_le_abs ht
+  obtain ⟨N, hN⟩ := exists_eventually_forall_iteratedDeriv_geometricBump_eq_zero ht
   rw [curveDeriv_eq_sum z (i + 1) hN.self_of_nhds]
   have hd (j : ℕ) : HasDerivAt (iteratedDeriv i (geometricBump j))
       (iteratedDeriv (i + 1) (geometricBump j) t) t := by

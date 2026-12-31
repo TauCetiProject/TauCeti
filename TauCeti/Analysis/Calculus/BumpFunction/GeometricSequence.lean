@@ -33,6 +33,8 @@ used in the special curve lemma of Kriegl and Michor.
 
 * `TauCeti.iteratedDeriv_geometricBump_eq_zero`, `TauCeti.eq_of_abs_four_pow_mul_sub_one_lt`: the
   supports of the bump functions, and their disjointness.
+* `TauCeti.exists_eventually_forall_iteratedDeriv_geometricBump_eq_zero`: the supports shrink to
+  `0`.
 * `TauCeti.exists_abs_iteratedDeriv_geometricBump_le`: the bounds for the derivatives.
 
 ## References
@@ -97,6 +99,21 @@ theorem geometricBump_eq_zero {j : ℕ} {s : ℝ} (h : 1 / 2 ≤ |4 ^ j * s - 1|
 @[simp]
 theorem geometricBump_zero (j : ℕ) : geometricBump j 0 = 0 :=
   geometricBump_eq_zero (by norm_num)
+
+/-- The supports of the bump functions shrink to `0`: near a point `t ≠ 0`, all but finitely many
+of the bump functions vanish together with all their derivatives. -/
+theorem exists_eventually_forall_iteratedDeriv_geometricBump_eq_zero {t : ℝ} (ht : t ≠ 0) :
+    ∃ N : ℕ, ∀ᶠ s in 𝓝 t, ∀ j, N ≤ j → ∀ i, iteratedDeriv i (geometricBump j) s = 0 := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (3 / |t|) (by norm_num : (1 : ℝ) < 4)
+  have ht' : 0 < |t| := abs_pos.2 ht
+  refine ⟨N, ((isOpen_lt continuous_const continuous_abs).eventually_mem
+    (half_lt_self ht')).mono fun s hs j hj i ↦ iteratedDeriv_geometricBump_eq_zero i ?_⟩
+  have h₁ : (3 : ℝ) < 4 ^ j * |t| := (div_lt_iff₀ ht').1 <|
+    hN.trans_le (pow_le_pow_right₀ (by norm_num) hj)
+  have h₂ : (4 : ℝ) ^ j * (|t| / 2) ≤ 4 ^ j * |s| := by gcongr; exact le_of_lt hs
+  have h₃ := abs_sub_abs_le_abs_sub ((4 : ℝ) ^ j * s) 1
+  rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 4 ^ j), abs_one] at h₃
+  linarith
 
 /-- The `i`-th derivative of the `j`-th bump function is bounded by `(4ʲ)ⁱ C`, where `C` does not
 depend on `j`. -/
