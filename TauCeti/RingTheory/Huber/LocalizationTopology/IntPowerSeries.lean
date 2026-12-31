@@ -24,6 +24,8 @@ morphisms, even if the target plus ring is unbounded.
 
 ## Main results
 
+* `TauCeti.Huber.powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis`
+  identifies the power-bounded subring with the image of the integer power series ring.
 * `TauCeti.Huber.Pair.exists_hom_intPowerSeries` constructs evaluation at a
   pseudouniformizer of a complete Hausdorff Huber pair for any source pair with this basis.
 * `TauCeti.Huber.Pair.hom_ext_intPowerSeries` shows that the image of `X` determines
@@ -45,7 +47,7 @@ namespace TauCeti.Huber
 
 /-- Under the away neighborhood basis the power-bounded elements are precisely the
 image of the integer power series ring. -/
-private theorem powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis {L : Type*}
+theorem powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis {L : Type*}
     [CommRing L] [Algebra ℤ⟦X⟧ L] [IsLocalization.Away (X : ℤ⟦X⟧) L]
     [TopologicalSpace L] [NonarchimedeanAddGroup L]
     (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True)
