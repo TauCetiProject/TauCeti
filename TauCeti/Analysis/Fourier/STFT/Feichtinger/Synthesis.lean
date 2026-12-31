@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.ChangeOfWindow
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Invariance
 import TauCeti.MeasureTheory.Function.L1Space.RepresentableOperator
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
@@ -163,10 +164,16 @@ def analysisL1 (g : FeichtingerAlgebra E) : FeichtingerAlgebra E →L[ℂ] M :=
         L1.norm_of_fun_eq_integral_norm (integrable_stft_toL2 g f)] using
         integral_norm_stft_toL2_le g f
 
+/-- Analysis sends `f` to the `L¹` class of its coefficient `V_g f`. -/
+theorem analysisL1_apply (g f : FeichtingerAlgebra E) :
+    analysisL1 g f = (integrable_stft_toL2 g f).toL1 _ :=
+  (rfl)
+
 /-- The image under analysis is represented by the continuous coefficient. -/
 theorem coeFn_analysisL1 (g f : FeichtingerAlgebra E) :
     ⇑(analysisL1 g f) =ᵐ[volume] stft g.toL2 f.toL2 := by
-  simpa [analysisL1] using (integrable_stft_toL2 g f).coeFn_toL1
+  rw [analysisL1_apply]
+  exact (integrable_stft_toL2 g f).coeFn_toL1
 
 /-- The `L¹` norm of the analysis of `f` is `∫ |V_g f(z)| dz`. -/
 theorem norm_analysisL1 (g f : FeichtingerAlgebra E) :
@@ -213,21 +220,8 @@ theorem inv_sq_norm_toL2_smul_synthesis_analysisL1 {g : FeichtingerAlgebra E} (h
 theorem synthesis_mem_topologicalClosure_span (g : FeichtingerAlgebra E) (F : M) :
     synthesis g F ∈
       (Submodule.span ℂ (Set.range fun z ↦ shift z g)).topologicalClosure := by
-  set V := (Submodule.span ℂ (Set.range fun z ↦ shift z g)).topologicalClosure
-  have : CompleteSpace V :=
-    (Submodule.isClosed_topologicalClosure _).completeSpace_coe
-  -- The orbit, viewed as a continuous bounded orbit in the closed span.
-  let u : E × E → V := fun z ↦ ⟨shift z g,
-    Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨z, rfl⟩)⟩
-  have hu : MemLp u ∞ :=
-    memLp_top_of_bound ((continuous_shift g).subtype_mk _).aestronglyMeasurable ‖g‖
-      (.of_forall fun z ↦ ((shift z).norm_map g).le)
-  have hint : Integrable (fun z ↦ F z • u z) := (L1.integrable_coeFn F).smul_of_top_left hu
   rw [synthesis_apply]
-  have h := V.subtypeL.integral_comp_comm hint
-  simp only [map_smul, Submodule.subtypeL_apply] at h
-  rw [h]
-  exact (∫ z, F z • u z).property
+  exact integral_smul_mem_topologicalClosure_span (F ·) (fun z ↦ shift z g) id
 
 /-- **Density of shifts.** The linear span of the time-frequency shifts of a nonzero window
 `g ∈ S₀(E)` is dense in Feichtinger's algebra. -/
