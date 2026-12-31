@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.FixedType
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Semisimple
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
-import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -90,9 +90,9 @@ variable [Monoid K] {Ad : Representation ℂ K (ℂ ⊗[ℝ] 𝔤₀)} [IsLieAct
 skew operators. -/
 structure IsInvariantSesqForm (A : CommutingAction M G) (P : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) : Prop where
   /-- The form is invariant under `K`. -/
-  gkModule_ρ : Representation.IsInvariantSesqForm M.ρ P
+  isInvariantSesqForm_gkModule_ρ : Representation.IsInvariantSesqForm M.ρ P
   /-- The form is invariant under the additional action. -/
-  action_ρ : Representation.IsInvariantSesqForm A.ρ P
+  isInvariantSesqForm_action_ρ : Representation.IsInvariantSesqForm A.ρ P
   /-- The real Lie algebra acts by skew operators. -/
   apply_one_tmul_lie (x : 𝔤₀) (v w : V) :
     P ⁅(1 : ℂ) ⊗ₜ[ℝ] x, v⁆ w = -P v ⁅(1 : ℂ) ⊗ₜ[ℝ] x, w⁆
@@ -104,9 +104,9 @@ theorem comp_compl₂ (h : A.IsInvariantSesqForm P) (q : N.Hom M)
     (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap) :
     B.IsInvariantSesqForm
       ((P.comp q.toLieModuleHom.toLinearMap).compl₂ q.toLieModuleHom.toLinearMap) where
-  gkModule_ρ := h.gkModule_ρ.comp_compl₂
+  isInvariantSesqForm_gkModule_ρ := h.isInvariantSesqForm_gkModule_ρ.comp_compl₂
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ q.map_ρ)
-  action_ρ := h.action_ρ.comp_compl₂
+  isInvariantSesqForm_action_ρ := h.isInvariantSesqForm_action_ρ.comp_compl₂
     (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ hq.isIntertwining)
   apply_one_tmul_lie x v w := by simp [h.apply_one_tmul_lie]
 
@@ -171,7 +171,7 @@ def orthogonal (h : A.IsInvariantSesqForm P) (U : GKSubmodule M) : GKSubmodule M
         rw [← neg_eq_zero, ← h.apply_tmulConj_lie]
         exact Submodule.mem_orthogonalBilin.1 hv _ (U.toLieSubmodule.lie_mem hu) }
   apply_mem a v hv := Submodule.mem_orthogonalBilin.2 fun u hu ↦ by
-    rw [← inv_inv a, ← h.gkModule_ρ.apply_left]
+    rw [← inv_inv a, ← h.isInvariantSesqForm_gkModule_ρ.apply_left]
     exact Submodule.mem_orthogonalBilin.1 hv _ (U.apply_mem _ hu)
 
 @[simp]
@@ -187,7 +187,7 @@ variable [Group G] {A : CommutingAction M G} {B : CommutingAction N G}
 theorem isStable_orthogonal (h : A.IsInvariantSesqForm P) {U : GKSubmodule M}
     (hU : A.IsStable U) : A.IsStable (h.orthogonal U) :=
   A.isStable_iff.2 fun g _ hv ↦ mem_orthogonal.2 fun u hu ↦ by
-    rw [← inv_inv g, ← h.action_ρ.apply_left]
+    rw [← inv_inv g, ← h.isInvariantSesqForm_action_ρ.apply_left]
     exact mem_orthogonal.1 hv _ (A.isStable_iff.1 hU _ hu)
 
 variable [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth]
@@ -231,9 +231,9 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   have hX := IsPosDef.isCompl_orthogonalBilin P X
   let π := X.projection _ hX
   have hπK (a : K) : Commute π (M.ρ a) := commute_projection_orthogonalBilin hX
-    (fun v w ↦ by rw [h.gkModule_ρ.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
+    (fun v w ↦ by rw [h.isInvariantSesqForm_gkModule_ρ.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
   have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := commute_projection_orthogonalBilin hX
-    (fun v w ↦ by rw [h.action_ρ.apply_left, inv_inv]) (hXJ g g.property)
+    (fun v w ↦ by rw [h.isInvariantSesqForm_action_ρ.apply_left, inv_inv]) (hXJ g g.property)
     (hXJ _ (J.toSubgroup.inv_mem g.property))
   have hπZ (z : Z) : Commute π (centralAction ℂ 𝔤 V z) := by
     obtain ⟨z', hz'⟩ := h.exists_apply_centralAction z

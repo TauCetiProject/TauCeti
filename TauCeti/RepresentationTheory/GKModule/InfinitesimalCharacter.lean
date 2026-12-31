@@ -101,7 +101,7 @@ theorem exists_algEquiv_map_centralAction {K : Type*} [Group K] {Ad : Representa
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
   refine ⟨Subalgebra.centerCongr (mapEquiv k e), fun z ↦ ?_, map_centralAction_of_map_lie e (M.ρ a)
     fun x v ↦ (M.map_lie a x v).trans (by rw [LieEquiv.ofBijective_apply, Ad.toLieHom_apply])⟩
-  have he : e.toLieHom = Ad.toLieHom a := rfl
+  have he : e.toLieHom = Ad.toLieHom a := LieHom.ext fun x ↦ LieEquiv.ofBijective_apply _ _ x
   rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
   exact Subalgebra.centerCongr_apply_coe _ z
 

@@ -57,6 +57,9 @@ invariant Hermitian form.
   `mapSemilinear`.
 * `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_toLinearMap`: on homomorphisms of Lie algebras
   it is `map`.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_id` and
+  `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_comp`: the identity and composition laws of
+  `mapSemilinear`.
 * `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_mem_center`: if the range of the map of Lie
   algebras spans the target, the centre is mapped into the centre.
 -/
@@ -392,6 +395,14 @@ identity, is `map`. -/
 theorem mapSemilinear_toLinearMap (f : LieHom R L M) :
     mapSemilinear f.toLinearMap f.map_lie = (map R f).toRingHom :=
   ((mapSemilinear_unique _ f.map_lie (map R f).toRingHom (map R f).commutes).1 (map_ι R f)).symm
+
+/-- The identity of a Lie algebra induces the identity of its enveloping algebra. -/
+@[simp]
+theorem mapSemilinear_id :
+    mapSemilinear (LinearMap.id : L →ₗ[R] L) (fun _ _ ↦ rfl) =
+      RingHom.id (_root_.UniversalEnvelopingAlgebra R L) :=
+  ((mapSemilinear_unique _ _ _ fun r ↦ RingHom.id_apply (algebraMap R _ r)).1
+    fun x ↦ by rw [RingHom.id_apply, LinearMap.id_apply]).symm
 
 /-- Composition of semilinear maps becomes composition of the induced homomorphisms. -/
 theorem mapSemilinear_comp {T : Type*} [CommRing T] {σ : S →+* T} {ω : R →+* T}
