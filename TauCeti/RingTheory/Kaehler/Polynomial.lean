@@ -193,11 +193,4 @@ theorem subsingleton_kaehlerDifferential_of_adjoin_eq_iff :
   rw [(kaehlerDifferentialEquivOfAdjoinEq f hS).toEquiv.subsingleton_congr,
     Ideal.Quotient.subsingleton_iff, Ideal.span_singleton_eq_top]
 
-/-- `R[X]` is formally unramified over `S = R[f]` if and only if `derivative f` is a unit in
-`R[X]`. -/
-theorem formallyUnramified_of_adjoin_eq_iff :
-    Algebra.FormallyUnramified S R[X] ↔ IsUnit (derivative f) :=
-  ⟨fun _ ↦ (subsingleton_kaehlerDifferential_of_adjoin_eq_iff f hS).mp inferInstance,
-    fun h ↦ ⟨(subsingleton_kaehlerDifferential_of_adjoin_eq_iff f hS).mpr h⟩⟩
-
 end Polynomial
