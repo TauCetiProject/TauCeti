@@ -46,8 +46,9 @@ form a tensor derivation, and so do the semisimple parts.
   the original point action.
 * `TauCeti.Tannaka.fgPointSemisimplePartTensorIso_mul_fgPointUnipotentPartTensorIso`: the same
   factorization among tensor automorphisms.
-* `TauCeti.Tannaka.exists_isNilpotent_isSemisimple`: a tensor derivation over a perfect field is the
-  sum of a componentwise nilpotent and a componentwise semisimple one that commute.
+* `TauCeti.Tannaka.exists_isNilpotent_isSemisimple_tensorDerivations`: a tensor derivation over a
+  perfect field is the sum of a componentwise nilpotent and a componentwise semisimple one that
+  commute.
 
 ## References
 
@@ -439,7 +440,7 @@ variable {k : Type u} [CommRing k] {H : Type v} [Ring H] [Bialgebra k H]
 /-- **The Jordan decomposition of a tensor derivation.** Over a perfect field, the nilpotent parts
 of the components of a tensor derivation form a tensor derivation, and so do the semisimple
 parts. -/
-theorem exists_isNilpotent_isSemisimple (D : tensorDerivations k H K) :
+theorem exists_isNilpotent_isSemisimple_tensorDerivations (D : tensorDerivations k H K) :
     ∃ N S : tensorDerivations k H K, D = N + S ∧ ∀ M,
       IsNilpotent (N.val M) ∧ (S.val M).IsSemisimple ∧ Commute (N.val M) (S.val M) := by
   let _ (M : FGComoduleCat.{u, v, u} k H) : AddCommGroup M := Module.addCommMonoidToAddCommGroup k

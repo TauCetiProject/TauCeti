@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.JordanChevalley.Prod
+public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
-import TauCeti.LinearAlgebra.End.Nilpotent.Basic
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Additive
 

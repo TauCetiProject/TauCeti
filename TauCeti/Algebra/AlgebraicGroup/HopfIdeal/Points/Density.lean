@@ -222,11 +222,7 @@ theorem vanishingIdeal_top_eq_bot_of_charZero {k H : Type u} [Field k] [CharZero
   refine lieSubalgebra_antitone (fun x hx ↦ ?_)
     (Set.subset_lieSubalgebra_algebraicHullHopfIdeal {s} (Set.mem_singleton s))
   rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff (H := .of k H), ← mem_bot (R := k)]
-  refine hT.le ((mem_vanishingIdeal _ _).mpr fun g ↦ ?_)
-  rw [← BialgHom.mapDomain_apply_apply]
-  exact (mem_vanishingIdeal _ x).mp hx ⟨BialgHom.mapDomain
-    (CommHopfAlgCat.mkQuotient (.of k H) (Set.algebraicHullHopfIdeal {s})).hom g.val,
-    Subgroup.mem_top _⟩
+  exact hT.le (mem_vanishingIdeal_map.mp (vanishingIdeal_antitone le_top hx))
 
 end CharZero
 

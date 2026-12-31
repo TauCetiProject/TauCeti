@@ -29,7 +29,7 @@ The proof is Tannakian. The tangent vectors are the tensor derivations of the fo
 finite-dimensional representations (`TauCeti.Tannaka.tensorDerivationsLieEquivDerivation`). The
 nilpotent parts of the components of a tensor derivation form again a tensor derivation, and so do
 the semisimple parts, because the additive Jordan–Chevalley decomposition is functorial and
-compatible with tensor products (`TauCeti.Tannaka.exists_isNilpotent_isSemisimple`).
+compatible with tensor products (`TauCeti.Tannaka.exists_isNilpotent_isSemisimple_tensorDerivations`).
 
 The analogous decomposition of points is in
 `TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic`.
@@ -65,7 +65,7 @@ private theorem exists_isNilpotent_isSemisimple_differential_aux {k H : Type u} 
         IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) n) ∧
         (Comodule.differential (R := k) (H := H) (M := M) s).IsSemisimple := by
   let e := Tannaka.tensorDerivationsLieEquivDerivation k H k
-  obtain ⟨N, S, h, hNS⟩ := Tannaka.exists_isNilpotent_isSemisimple (e.symm d)
+  obtain ⟨N, S, h, hNS⟩ := Tannaka.exists_isNilpotent_isSemisimple_tensorDerivations (e.symm d)
   refine ⟨e N, e S, ?_, ?_, fun M _ _ _ _ ↦ ?_⟩
   · rw [← map_add, ← h, LieEquiv.apply_symm_apply]
   · have hlie : ⁅N, S⁆ = 0 := Subtype.ext <| funext fun M ↦ by
