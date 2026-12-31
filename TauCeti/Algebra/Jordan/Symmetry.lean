@@ -81,7 +81,7 @@ variable {K J : Type*} [CommRing K] [NonAssocCommRing J]
 attribute [local instance] IsScalarTower.of_commMagma
 
 -- For s = p + q - 1, the error s² - a² annihilates both idempotents.
-private theorem sub_smul_one_mul_eq_zero (hp : IsIdempotentElem p)
+private theorem _root_.IsIdempotentElem.sub_smul_one_mul_eq_zero (hp : IsIdempotentElem p)
     (hq : IsIdempotentElem q) (hpq : quadratic K p q = a ^ 2 • p) :
     ((p + q - 1) * (p + q - 1) - a ^ 2 • (1 : J)) * p = 0 := by
   rw [quadratic_apply, hp.eq] at hpq
@@ -113,15 +113,15 @@ private theorem exchange_mul_self {s c : J}
 
 /-- If `Q(p)q = a² p` and `Q(q)p = a² q` for idempotents `p` and `q`, with `a` and `1 + a` units,
 there is an element `u` of square one with `Q(u)p = q`. This needs no cancellation of `2`. -/
-theorem exists_mul_self_eq_one_and_quadratic_apply_eq (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) (hpq : quadratic K p q = a ^ 2 • p)
+theorem _root_.IsIdempotentElem.exists_mul_self_eq_one_and_quadratic_apply_eq
+    (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) (hpq : quadratic K p q = a ^ 2 • p)
     (hqp : quadratic K q p = a ^ 2 • q) (hd : IsUnit (a * (1 + a))) :
     ∃ u : J, u * u = 1 ∧ quadratic K u p = q := by
   let s := p + q - 1
   let c := s * s - a ^ 2 • (1 : J)
-  have hcp : c * p = 0 := sub_smul_one_mul_eq_zero hp hq hpq
+  have hcp : c * p = 0 := hp.sub_smul_one_mul_eq_zero hq hpq
   have hcq : c * q = 0 := by
-    simpa only [add_comm q p] using sub_smul_one_mul_eq_zero hq hp hqp
+    simpa only [add_comm q p] using hq.sub_smul_one_mul_eq_zero hp hqp
   have hsc : s * c = -c := by
     rw [mul_comm s c]
     dsimp only [s]

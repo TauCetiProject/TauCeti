@@ -66,8 +66,8 @@ theorem exists_mul_self_eq_one_and_smul_eq_of_trace_mul_pos [LinearOrder K] [IsS
   obtain ⟨b, hb⟩ := IsRealClosed.exists_eq_pow_of_nonneg h.le two_ne_zero
   have ha : 0 < |b| := abs_pos.mpr (by rintro rfl; simp [hb] at h)
   have hab : trace (A.val * B.val) = |b| ^ 2 := by rw [sq_abs, hb]
-  obtain ⟨u, hu, hAB⟩ := exists_mul_self_eq_one_and_quadratic_apply_eq
-    (isIdempotentElem_of_mem_cayleyPlane A.property)
+  have hA := isIdempotentElem_of_mem_cayleyPlane A.property
+  obtain ⟨u, hu, hAB⟩ := hA.exists_mul_self_eq_one_and_quadratic_apply_eq
     (isIdempotentElem_of_mem_cayleyPlane B.property)
     (a := |b|) (by rw [quadratic_apply_of_mem_cayleyPlane A.property, hab])
     (by rw [quadratic_apply_of_mem_cayleyPlane B.property, mul_comm, hab])
