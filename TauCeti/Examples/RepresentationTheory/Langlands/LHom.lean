@@ -19,6 +19,7 @@ import TauCeti.RepresentationTheory.Langlands.LHom.MultiplicativeGroup
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
 import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent.Padic
 import TauCeti.RepresentationTheory.Langlands.LHom.Weil.Global
+import TauCeti.RepresentationTheory.Langlands.LHom.Weil.Local
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
@@ -43,8 +44,8 @@ Checks for the L-homomorphisms `(f, a)` between L-groups over a topological grou
 * Inflation from the absolute Galois group of a nonarchimedean local field or a number field to its
   Weil group is injective on L-homomorphisms, and the inflations of L-homomorphisms with complex
   coefficients are admissible.
-* Over the Weil group of a number field, the L-homomorphism `w ↦ (!![1, log ‖w‖; 0, 1], w)` with
-  complex coefficients is not admissible.
+* Over the Weil group of a nonarchimedean local field or a number field, the L-homomorphism
+  `w ↦ (!![1, log ‖w‖; 0, 1], w)` with complex coefficients is not admissible.
 * With coefficients in the algebraic closure of `ℚ_[p]`, the L-homomorphism
   `w ↦ (!![1, log χ(w); 0, 1], w)` over the absolute Galois group of `ℚ` is not admissible, where
   `χ` is the cyclotomic character.
@@ -142,8 +143,27 @@ section Unipotent
 
 open scoped NNReal
 
-/-- **The logarithm of the norm.** Over the Weil group of a number field, the L-homomorphism with
-complex coefficients and crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]` is not admissible. -/
+/-- **The logarithm of the local norm.** Over the Weil group of a nonarchimedean local field, the
+L-homomorphism with complex coefficients and crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]` is not
+admissible. -/
+example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] :
+    ∃ φ : LHom (1 : ClassFieldTheory.WeilGroup K →* Aut (of ℂ ℂ))
+        (1 : ClassFieldTheory.WeilGroup K →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)),
+      (∀ w, (GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) : Matrix (Fin 2) (Fin 2) ℂ) =
+        !![1, (Real.log (ClassFieldTheory.weilAbsNorm K w : ℝˣ) : ℂ); 0, 1]) ∧
+      ¬ φ.IsAdmissible := by
+  refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) _,
+    fun w ↦ ?_, not_isAdmissible_ofUnipotent_log_weilAbsNorm 1 rfl
+      (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
+  rw [pointsMulEquiv_ofUnipotent_cocycle,
+    ClassFieldTheory.weilUnramifiedCharacter_log_natCard_apply]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+
+/-- **The logarithm of the global norm.** Over the Weil group of a number field, the
+L-homomorphism with complex coefficients and crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]` is not
+admissible. -/
 example (K : Type) [Field K] [NumberField K] :
     ∃ φ : LHom (1 : ClassFieldTheory.GlobalWeilGroup K →* Aut (of ℂ ℂ))
         (1 : ClassFieldTheory.GlobalWeilGroup K →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)),
