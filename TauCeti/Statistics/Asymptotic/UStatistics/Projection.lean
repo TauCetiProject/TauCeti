@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Samples.UStatistic
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -39,6 +40,8 @@ kernel are `TauCeti.memLp_integral_finCons`, `TauCeti.integral_integral_finCons`
   of a degenerate kernel whose index sets share at most one index;
   `MeasureTheory.Measure.integral_comp_mul_comp_le_of_degenerate` bounds every product term, and
   `MeasureTheory.Measure.integral_sq_sum_comp_le_of_degenerate` the second moment of their sum.
+* `MeasureTheory.Measure.eLpNorm_natCast_mul_uStatistic_two_le_of_degenerate`: for a degenerate
+  kernel `r` of order two, `‖n Uₙ‖₂ ≤ 4 ‖r‖₂` for every `n`.
 * `MeasureTheory.Measure.memLp_and_degenerate_uStatistic_kernel`: `r` is square integrable and
   degenerate.
 * `MeasureTheory.Measure.hajekProjection_uStatistic_sub_integral_ae_eq`: for `n ≥ m + 1`,
@@ -343,6 +346,64 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E)
           Fintype.card_fin, nsmul_eq_mul]
         push_cast
         ring
+
+/-- **Second moment of a degenerate U-statistic of order two.** If both partial integrals of the
+kernel `r` vanish almost everywhere, then `n Uₙ` has `L²` norm at most `4 ‖r‖₂` for every sample
+size `n`. The kernel need not be symmetric, and the bound is trivial if it is not in `L²`. -/
+theorem eLpNorm_natCast_mul_uStatistic_two_le_of_degenerate (P : Measure E)
+    [IsProbabilityMeasure P] {r : E → E → ℝ}
+    (h₁ : ∀ᵐ a ∂P, ∫ b, r a b ∂P = 0) (h₂ : ∀ᵐ b ∂P, ∫ a, r a b ∂P = 0) (n : ℕ) :
+    eLpNorm (fun x ↦ (n : ℝ) * uStatistic 2 n (fun w ↦ r (w 0) (w 1)) x) 2
+      (Measure.pi fun _ : Fin n ↦ P) ≤ 4 * eLpNorm (uncurry r) 2 (P.prod P) := by
+  rcases lt_or_ge n 2 with hn | hn
+  · simp [uStatistic_of_lt _ _ hn]
+  by_cases hr : MemLp (uncurry r) 2 (P.prod P)
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt_top_iff] at hr
+    simp [hr]
+  have hmp := measurePreserving_finTwoArrow P
+  set R : (Fin 2 → E) → ℝ := fun w ↦ r (w 0) (w 1)
+  have hR : MemLp R 2 (Measure.pi fun _ ↦ P) := hr.comp_measurePreserving hmp
+  have hV : ∫ w, R w ^ 2 ∂(Measure.pi fun _ ↦ P) = ∫ z, uncurry r z ^ 2 ∂(P.prod P) :=
+    hmp.integral_comp' fun z ↦ uncurry r z ^ 2
+  -- Integration over the one remaining coordinate is integration against `P`.
+  have hone (g : E → ℝ) : ∫ z : Fin 1 → E, g (z 0) ∂(Measure.pi fun _ ↦ P) = ∫ b, g b ∂P :=
+    (measurePreserving_funUnique P (Fin 1)).integral_comp' g
+  have hdeg (j₀ : Fin 2) : ∀ᵐ a ∂P,
+      ∫ z, R (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin 1 ↦ P) = 0 := by
+    match j₀ with
+    | 0 => exact h₁.mono fun a ha ↦ (hone (r a)).trans ha
+    | 1 => exact h₂.mono fun b hb ↦ (hone (r · b)).trans hb
+  have hsum := integral_sq_sum_comp_le_of_degenerate (n := n) P R hR hdeg
+  have hD : n.descFactorial 2 = n * (n - 1) := by simp [Nat.descFactorial, mul_comm]
+  have hn1 : (1 : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_sub_one_of_lt hn
+  have hn2 : (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 := by
+    exact_mod_cast (Nat.sub_add_cancel (by omega)).symm
+  have hV0 : 0 ≤ ∫ z, uncurry r z ^ 2 ∂(P.prod P) := integral_nonneg fun _ ↦ sq_nonneg _
+  have hint : ∫ x, ‖(n : ℝ) * uStatistic 2 n R x‖ ^ 2 ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      4 ^ 2 * ∫ z, uncurry r z ^ 2 ∂(P.prod P) := by
+    simp only [Real.norm_eq_abs, sq_abs, uStatistic_def, hD, mul_pow, integral_const_mul]
+    rw [hV, hD] at hsum
+    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsum (by positivity))
+      (by positivity)).trans ?_
+    have hq : (n : ℝ) ^ 2 * (((n * (n - 1) : ℕ) : ℝ)⁻¹ ^ 2 * (((n * (n - 1) : ℕ) : ℝ) * 8)) ≤
+        4 ^ 2 := by
+      push_cast
+      have h0 : (n : ℝ) ≠ 0 := by positivity
+      have h1 : ((n - 1 : ℕ) : ℝ) ≠ 0 := by positivity
+      calc _ = 8 * ((n : ℝ) / ((n - 1 : ℕ) : ℝ)) := by field_simp
+        _ ≤ 8 * 2 := by
+          gcongr
+          rw [div_le_iff₀ (by positivity)]
+          linarith
+        _ = 4 ^ 2 := by norm_num
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right hq hV0)
+    norm_num
+    ring
+  refine (((memLp_uStatistic hR).const_mul _).eLpNorm_two_le_ofReal_mul_sqrt zero_le_four
+    hint).trans_eq ?_
+  rw [hr.eLpNorm_two_eq_ofReal_sqrt_integral, ENNReal.ofReal_mul zero_le_four]
+  simp only [Real.norm_eq_abs, sq_abs, ENNReal.ofReal_ofNat]
 
 /-- **Second moment of the Hájek remainder.** For a symmetric square-integrable kernel `h` of
 order `m + 1` under `P`, with mean `θ` and first projection `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, the

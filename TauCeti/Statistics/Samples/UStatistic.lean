@@ -44,6 +44,8 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
 * `TauCeti.uStatistic_eq_expect`: the same as a finite average `𝔼 f, h (x ∘ f)`.
 * `TauCeti.uStatistic_one`: for `m = 1` it is the average `𝔼 i, h (x i)`, the sample mean of `h`
   for `0 < n` (and `0` for the empty sample).
+* `TauCeti.uStatistic_two_mul`: for the kernel `g(a) g(b)` it is
+  `((∑ᵢ g(xᵢ))² - ∑ᵢ g(xᵢ)²) / (n (n - 1))`.
 * `TauCeti.uStatistic_add`, `TauCeti.uStatistic_sub`, `TauCeti.uStatistic_neg`,
   `TauCeti.uStatistic_smul`, `TauCeti.uStatistic_sum`, `TauCeti.uStatistic_zero_kernel`,
   `TauCeti.uStatistic_const`: the U-statistic is linear in the kernel, and for `m ≤ n` a constant
@@ -65,6 +67,8 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
 The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Asymptotics/Basic.lean`, and the measure-preservation argument for unbiasedness from
 `CKSD/Asymptotics/UStatistics/Projection.lean`, as is the U-statistic of `h(z) - θ - ∑ⱼ g(zⱼ)`.
+The U-statistic of a product kernel is taken from the finite-rank identity in
+`CKSD/Asymptotics/UStatistics/Limits.lean`.
 
 ## References
 
@@ -118,6 +122,17 @@ theorem uStatistic_two_eq_sum_offDiag (h : E → E → ℝ) (x : Fin n → E) :
   congr 1
   ext p
   simp
+
+/-- For the product kernel `(a, b) ↦ g a * g b` the U-statistic of order two is
+`((∑ᵢ g(xᵢ))² - ∑ᵢ g(xᵢ)²) / (n (n - 1))`. -/
+theorem uStatistic_two_mul (g : E → ℝ) (x : Fin n → E) :
+    uStatistic 2 n (fun w ↦ g (w 0) * g (w 1)) x = ((n * (n - 1) : ℕ) : ℝ)⁻¹ *
+      ((∑ i, g (x i)) ^ 2 - ∑ i, g (x i) ^ 2) := by
+  rw [uStatistic_two_eq_sum_offDiag fun a b ↦ g a * g b]
+  congr 1
+  rw [eq_sub_iff_add_eq', sq, Finset.sum_mul_sum, ← Finset.sum_product',
+    ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag _), Finset.sum_diag]
+  simp only [sq]
 
 /-- The U-statistic as the finite average `𝔼 f, h (x ∘ f)` over the embeddings
 `f : Fin m ↪ Fin n`; there are `n.descFactorial m` of them (`Fintype.card_embedding_eq`). For
