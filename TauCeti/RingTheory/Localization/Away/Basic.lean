@@ -73,6 +73,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `f` carries `R` into `R'` and `T` into `T'`.
 * `IsLocalization.Away.of_dvd_pow_of_dvd_pow`: inverting `x` also localizes away from `g` when
   each of `g` and `x` divides a power of the other.
+* `IsLocalization.Away.algebraMap_surjective_of_sq_dvd`: if `s ^ 2 ∣ s`, a localization of `A` away
+  from `s` is a quotient of `A`.
 * `IsLocalization.Away.map_symm_algebraMap`: a bijective map of arbitrary away-localizations
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
@@ -570,6 +572,18 @@ theorem of_dvd_pow_of_dvd_pow {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   have : IsLocalization M B := IsLocalization.of_le (Submonoid.powers g) M le_sup_right hMB
   exact (IsLocalization.isLocalization_iff_of_isLocalization M (Submonoid.powers g) B).mp
     inferInstance
+
+/-- If `s ^ 2` divides `s`, the map from `A` to its localization away from `s` is surjective. -/
+theorem algebraMap_surjective_of_sq_dvd {A S : Type*} [CommSemiring A]
+    [CommSemiring S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
+    Function.Surjective (algebraMap A S) := by
+  obtain ⟨t, ht⟩ := h
+  -- The localization is also the one away from `s * t`, which is idempotent.
+  have he : s = s * t * s := ht.trans (by ring)
+  have : IsLocalization.Away (s * t) S :=
+    .of_dvd_pow_of_dvd_pow (x := s) (m := 1) (n := 1) ⟨s, by rwa [pow_one]⟩ ⟨t, pow_one _⟩
+  refine algebraMap_surjective_of_isIdempotentElem (s * t) ?_
+  rw [IsIdempotentElem, ← mul_assoc, ← he]
 
 /-- If the induced map on arbitrary away-localizations is bijective, its inverse sends
 `b` to `a/t` whenever `f a = f t * b`. This computes the inverse of the actual localized map,
