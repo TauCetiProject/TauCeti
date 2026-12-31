@@ -119,8 +119,6 @@ theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
   let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := L) (Nat.card G)
   have := hρ.finiteDimensional
   have := hσ.finiteDimensional
-  have := hρ.isIrreducible
-  have := hσ.isIrreducible
   have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hρ).isIrreducible
   have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hσ).isIrreducible
   -- Over `L` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
