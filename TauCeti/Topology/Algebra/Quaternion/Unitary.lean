@@ -169,6 +169,7 @@ theorem unitaryContinuousMulEquivSpecialUnitaryGroup_symm_apply
   rfl
 
 /-- The homomorphism from the nonzero Hamilton quaternions to `GL₂(ℂ)` is continuous. -/
+@[fun_prop]
 theorem continuous_unitsToGL : Continuous unitsToGL := by
   have h : Continuous (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ) :=
     toComplexMatrix.toLinearMap.continuous_of_finiteDimensional
@@ -176,6 +177,7 @@ theorem continuous_unitsToGL : Continuous unitsToGL := by
   exact h.units_map _
 
 /-- The homomorphism from `SU(2)` to the nonzero Hamilton quaternions is continuous. -/
+@[fun_prop]
 theorem continuous_specialUnitaryGroupToUnits : Continuous specialUnitaryGroupToUnits := by
   refine Units.isEmbedding_val₀.continuous_iff.2 ?_
   refine (continuous_subtypeVal.comp

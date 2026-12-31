@@ -45,7 +45,10 @@ theorem isIrreducible_comp_iff_of_forall_exists_mem_center (ρ : Representation 
         rw [map_mul, mul_apply_eq_comp, hc]
         exact S.toSubmodule.smul_mem c (S.apply_mem_toSubmodule h hv) }
   refine (eq_bot_or_eq_top T).imp (fun h ↦ ?_) fun h ↦ ?_ <;>
-    exact Subrepresentation.toSubmodule_injective
-      (congrArg (fun U : Subrepresentation ρ ↦ U.toSubmodule) h)
+    apply Subrepresentation.toSubmodule_injective
+  · simpa only [T, Subrepresentation.toSubmodule_bot] using
+      congrArg Subrepresentation.toSubmodule h
+  · simpa only [T, Subrepresentation.toSubmodule_top] using
+      congrArg Subrepresentation.toSubmodule h
 
 end Representation

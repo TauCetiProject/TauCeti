@@ -76,11 +76,13 @@ theorem hamiltonSymPower_apply_apply (q : ℍ[ℝ]ˣ) (v : Sym[ℂ]^n(Fin 2 → 
 theorem charTwist_hamiltonSymPower (t : ℂ) :
     Representation.charTwist (normCpowCharacter ℍ[ℝ] (2 * t)).toMonoidHom (hamiltonSymPower n s) =
       hamiltonSymPower n (s + t) := by
-  refine MonoidHom.ext fun q ↦ LinearMap.ext fun v ↦ ?_
-  have hq : (‖(q : ℍ[ℝ])‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 q.ne_zero)
-  rw [Representation.charTwist_apply_apply, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass, coe_normCpowCharacter_apply, hamiltonSymPower_apply_apply,
-    hamiltonSymPower_apply_apply, smul_smul, ← Complex.cpow_add _ _ hq, mul_add, add_comm]
+  have h : (normCpowCharacter ℍ[ℝ] (2 * t)).toMonoidHom *
+      (normCpowCharacter ℍ[ℝ] (2 * s)).toMonoidHom =
+        (normCpowCharacter ℍ[ℝ] (2 * (s + t))).toMonoidHom := by
+    rw [mul_add, add_comm, normCpowCharacter_add]
+    refine MonoidHom.ext fun q ↦ ?_
+    simp only [mul_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  rw [hamiltonSymPower, hamiltonSymPower, Representation.charTwist_charTwist, h]
 
 open scoped Matrix.Norms.Operator in
 /-- **The matrix coefficients of `Symⁿ ⊗ Nrdˢ` are continuous** on `ℍˣ`. -/
@@ -108,9 +110,10 @@ theorem hamiltonSymPower_intCast (m : ℤ) :
       (Representation.charTwist (GeneralLinearGroup.det ^ m) (symPowerRep ℂ 2 n)).comp
         unitsToGL := by
   refine MonoidHom.ext fun q ↦ LinearMap.ext fun v ↦ ?_
-  rw [hamiltonSymPower_apply_apply, MonoidHom.comp_apply, Representation.charTwist_apply_apply,
-    pow_apply, Units.val_zpow_eq_zpow_val, det_unitsToGL, ← zpow_natCast, ← _root_.zpow_mul,
-    ← Complex.cpow_intCast, Int.cast_mul, Int.cast_natCast, Nat.cast_ofNat]
+  have h : (‖(q : ℍ[ℝ])‖ : ℂ) ^ (2 * m : ℂ) = ((‖(q : ℍ[ℝ])‖ : ℂ) ^ 2) ^ m := by
+    rw [Complex.cpow_mul_int, Complex.cpow_ofNat]
+  rw [hamiltonSymPower_apply_apply, h, MonoidHom.comp_apply, Representation.charTwist_apply_apply,
+    pow_apply, Units.val_zpow_eq_zpow_val, det_unitsToGL]
 
 /-- An element of `SU(2)` acts on `Symⁿ ⊗ Nrdˢ` as it does on `Symⁿ`. -/
 @[simp]
@@ -138,12 +141,19 @@ theorem isIrreducible_hamiltonSymPower : (hamiltonSymPower n s).IsIrreducible :=
 theorem hamiltonSymPower_map_algebraMap_apply (t : ℝˣ) (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
     hamiltonSymPower n s (Units.map (algebraMap ℝ ℍ[ℝ]) t) v =
       (realUnitsCharacter (n + 2 * s) n t : ℂ) • v := by
-  have h := coe_realUnitsCharacter_intCast n t
-  rw [hamiltonSymPower_apply_apply, unitsToGL_map_algebraMap, symPowerRep_scalar, smul_smul,
-    ← add_zero (n : ZMod 2), realUnitsCharacter_add, mul_apply, Units.val_mul]
-  push_cast at h
-  rw [h]
-  simp [mul_comm]
+  have hadd : realUnitsCharacter (n + 2 * s) n =
+      realUnitsCharacter n n * realUnitsCharacter (2 * s) 0 := by
+    rw [← realUnitsCharacter_add, add_zero]
+  have hn : (realUnitsCharacter n n t : ℂ) = ((t : ℝ) : ℂ) ^ n := by
+    exact_mod_cast coe_realUnitsCharacter_intCast n t
+  have hs : (realUnitsCharacter (2 * s) 0 t : ℂ) = (‖(t : ℝ)‖ : ℂ) ^ (2 * s) := by
+    rw [realUnitsCharacter_zero_right, coe_normCpowCharacter_apply]
+  have ht : ‖(Units.map (algebraMap ℝ ℍ[ℝ]) t : ℍ[ℝ]ˣ).val‖ = ‖(t : ℝ)‖ := by
+    simp
+  have ht' : ((Units.map (algebraMap ℝ ℂ) t : ℂˣ) : ℂ) = ((t : ℝ) : ℂ) := by
+    simp
+  rw [hamiltonSymPower_apply_apply, unitsToGL_map_algebraMap, symPowerRep_scalar, smul_smul, ht,
+    ht', hadd, mul_apply, Units.val_mul, hn, hs, mul_comm]
 
 /-- For integers `n` and `m`, a real number `t` acts on `Symⁿ ⊗ detᵐ` by `t ^ (n + 2m)`. -/
 theorem hamiltonSymPower_intCast_map_algebraMap_apply (m : ℤ) (t : ℝˣ)
