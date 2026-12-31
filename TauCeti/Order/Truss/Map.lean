@@ -47,7 +47,6 @@ variable {T : Type u} {S : Type v} {U : Type w} [PartialOrder T] [PartialOrder S
 
 /-- A **map of 1-trusses**: a function monotone for the face orders and for the frame
 orders. -/
-@[expose]
 structure Hom (t : OneTruss T) (s : OneTruss S) where
   /-- The underlying function of a map of 1-trusses. -/
   toFun : T → S
@@ -67,6 +66,13 @@ instance : FunLike (t.Hom s) T S where
     cases f
     cases g
     congr
+
+/-- Applying a map of 1-trusses `f` between the 1-trusses `t` and `s` to an element `a`
+gives the value of its underlying function `f.toFun` at `a`. The partial orders on the
+carriers are the face orders of `t` and `s`. -/
+lemma _root_.TauCeti.OneTruss.Hom_apply (f : t.Hom s) (a : T) : f a = f.toFun a :=
+  -- The coercion of a map to a function is its underlying function.
+  (rfl)
 
 @[simp]
 lemma coe_mk (f : T → S) (hf hs) : ⇑(mk f hf hs : t.Hom s) = f :=
