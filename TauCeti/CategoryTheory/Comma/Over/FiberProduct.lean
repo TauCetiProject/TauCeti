@@ -18,6 +18,8 @@ functor `Over S ⥤ Over S ⥤ C` sending `X` and `T` to the fibre product `T ×
 is base change along `X ⟶ S` followed by the forgetful functor, so it preserves pullbacks
 (`CategoryTheory.Over.preservesLimitsOfShape_fiberProduct_obj`), but not the final object `S`. For a
 morphism `f : X ⟶ Y` over `S` it gives the morphisms `T ×_S X ⟶ T ×_S Y`, which are natural in `T`.
+For a morphism `T ⟶ T'` over `S`, the morphism `T ×_S X ⟶ T' ×_S X` is its base change
+(`CategoryTheory.Over.isPullback_fiberProduct_obj_map`).
 
 The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is natural in `T`
 (`CategoryTheory.Over.fiberProduct_obj_map_comp_fiberProductSnd`) and in `X`
@@ -73,6 +75,18 @@ lemma fiberProduct_obj_map_comp_fst (X : Over S) {T T' : Over S} (g : T ⟶ T') 
     ((fiberProduct S).obj X).map g ≫ pullback.fst T'.hom X.hom =
       pullback.fst T.hom X.hom ≫ g.left :=
   pullback.lift_fst _ _ _
+
+/-- The morphism `T ×_S X ⟶ T' ×_S X` induced by `g : T ⟶ T'` is the base change of `g` along
+`T' ×_S X ⟶ T'`. -/
+lemma isPullback_fiberProduct_obj_map (X : Over S) {T T' : Over S} (g : T ⟶ T') :
+    IsPullback (((fiberProduct S).obj X).map g) (pullback.fst T.hom X.hom)
+      (pullback.fst T'.hom X.hom) g.left := by
+  refine .of_right ?_ (fiberProduct_obj_map_comp_fst X g)
+    (IsPullback.of_hasPullback T'.hom X.hom).flip
+  have h : ((fiberProduct S).obj X).map g ≫ pullback.snd T'.hom X.hom =
+      pullback.snd T.hom X.hom := pullback.lift_snd _ _ _
+  rw [h, Over.w]
+  exact (IsPullback.of_hasPullback T.hom X.hom).flip
 
 /-- The projection of the fibre product `T ×_S X` to the factor `X`. -/
 noncomputable def fiberProductSnd (X T : Over S) : ((fiberProduct S).obj X).obj T ⟶ X.left :=

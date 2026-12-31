@@ -568,12 +568,10 @@ variable (f : Y.Hom X) (Z : Substack X)
 /-- The *inverse image* of a substack `Z` of `X` under `f : Y ⟶ X`: the substack of the objects of
 `Y` whose image under `f` belongs to `Z`. -/
 def comap : Substack Y where
-  prop S := (Z.prop S).inverseImage (f.app S).toFunctor
-  isClosedUnderMapObj := ⟨fun {_ _ y} hy g ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g y).symm (Z.map_obj hy g)⟩
-  isClosedUnderIsomorphisms := ⟨fun _ ↦ inferInstance⟩
-  isLocal := ⟨fun {_ y _} hR h ↦ Z.isLocal.prop_of_covering hR fun _ g hg ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g.op.toLoc y) (h g hg)⟩
+  toObjectProperty := Z.toObjectProperty.inverseImage f
+  isClosedUnderMapObj := inferInstance
+  isClosedUnderIsomorphisms := inferInstance
+  isLocal := inferInstance
 
 /-- An object belongs to the inverse image of `Z` when its image belongs to `Z`. -/
 @[simp]

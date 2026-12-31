@@ -21,7 +21,8 @@ stack.
 
 For a strong transformation `η : G ⟶ F`, membership in the essential images of the components of `η`
 is stable under pullback and invariant under isomorphism. It is local when `η` has fully faithful
-components, `G` is a stack and `F` is a prestack.
+components, `G` is a stack and `F` is a prestack. The inverse image under `η` of a local property
+invariant under isomorphism is local.
 
 The class `IsLocal` and the theorem that `P.fullsubcategory` is a stack carry out the plan stated by
 Joël Riou in the TODO of `Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty`.
@@ -32,6 +33,8 @@ Joël Riou in the TODO of `Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectP
   on a covering sieve.
 * `CategoryTheory.Pseudofunctor.ObjectProperty.isStack_fullsubcategory`: the full subpseudofunctor
   of a stack on a local property is a stack.
+* `CategoryTheory.Pseudofunctor.ObjectProperty.isLocal_inverseImage`: inverse images of local
+  properties under strong transformations are local.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocal_essImageObjectProperty`: the essential image of
   a fully faithful transformation from a stack to a prestack is local.
 
@@ -86,6 +89,24 @@ instance isStack_fullsubcategory [P.IsClosedUnderIsomorphisms] [P.IsLocal J] [F.
         ⟨⟨z, IsLocal.prop_of_covering hR fun V f hf ↦ ?_⟩, ⟨Iso.refl _⟩⟩
     obtain ⟨N, ⟨e⟩⟩ := hz ⟨Over.mk f, hf⟩
     exact (P.prop _).prop_of_iso e N.property
+
+omit [P.IsClosedUnderMapObj] in
+/-- For a property invariant under isomorphism, pullback along a composite and iterated pullback
+have it at the same time. -/
+lemma prop_map_comp_iff [P.IsClosedUnderIsomorphisms] {U V W : C} (g : V ⟶ U) (f : W ⟶ V)
+    (M : F.obj (.mk (op U))) :
+    P.prop _ ((F.map (f ≫ g).op.toLoc).toFunctor.obj M) ↔
+      P.prop _ ((F.map f.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj M)) :=
+  (P.prop _).prop_iff_of_iso (F.compIso g.op f.op (f ≫ g).op rfl M)
+
+/-- The inverse image of a local property under a strong transformation is local. -/
+instance isLocal_inverseImage {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans G F)
+    (P : F.ObjectProperty) [P.IsClosedUnderIsomorphisms] [P.IsLocal J] :
+    (P.inverseImage η).IsLocal J where
+  prop_of_covering {_ x _} hR h := (P.inverseImage_prop_iff η _).mpr <|
+    IsLocal.prop_of_covering (P := P) hR fun _ g hg ↦
+      (P.prop _).prop_of_iso (η.naturalityObjIso g.op.toLoc x)
+        ((P.inverseImage_prop_iff η _).mp (h g hg))
 
 end ObjectProperty
 

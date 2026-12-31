@@ -26,6 +26,8 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.pullback`: restriction to smaller opens
   and pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_iff_of_flat`: bounds on the poles can
+  be tested on a flat covering;
 * `TauCeti.AlgebraicGeometry.ModificationChain.exists_forall_isPoleBounded_pullback_iff`: bounds on
   the poles are closed conditions on the base of a family;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: if
@@ -159,6 +161,22 @@ theorem isPoleBounded.pullback {C : ModificationChain n U} (hC : isPoleBounded I
       ((ModificationChain.pullback g h).obj C) := fun j ↦ by
   rw [pullback_obj_modification_hom, pullback_obj_modification_inv]
   exact ⟨(hC j).1.pullbackOpenHom g (h j), (hC j).2.pullbackOpenHom g (h j)⟩
+
+/-- **Bounds on poles are local for flat coverings.** Let the opens `U_j` be scheme-theoretically
+dense with quasi-compact inclusions, and let `g i : X' i ⟶ X` be a jointly surjective family of flat
+morphisms, for instance an open covering. A chain has poles bounded by the `I_j` and `J_j` if and
+only if, for every `i`, its pullback to `X' i` has poles bounded by their inverse images. -/
+theorem isPoleBounded_iff_of_flat [∀ j, QuasiCompact (ι (U j))]
+    [∀ j, IsSchemeTheoreticallyDominant (ι (U j))] {C : ModificationChain n U} {A : Type*}
+    {X' : A → Scheme.{u}} {g : ∀ i, X' i ⟶ X} [∀ i, Flat (g i)]
+    (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) {W : ∀ i, Fin k → (X' i).Opens}
+    (hW : ∀ i j, W i j = g i ⁻¹ᵁ U j) : isPoleBounded I J C ↔
+      ∀ i, isPoleBounded (fun j ↦ (I j).comap (g i)) (fun j ↦ (J j).comap (g i))
+        ((ModificationChain.pullback (g i) fun j ↦ (hW i j).le).obj C) := by
+  simp only [isPoleBounded_iff, pullback_obj_modification_hom, pullback_obj_modification_inv]
+  rw [forall_comm]
+  refine forall_congr' fun j ↦ (and_congr ?_ ?_).trans forall_and.symm
+  all_goals exact hasPolesBoundedBy_iff_of_flat hg fun i ↦ hW i j
 
 /-- **Bounds on poles multiply along a chain.** If the poles of a chain are bounded by the
 ideal sheaves `I_l` and `J_l`, then those of the composite `E_a ⤳ E_b` are bounded by the product of

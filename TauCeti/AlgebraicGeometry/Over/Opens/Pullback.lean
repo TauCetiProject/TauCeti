@@ -24,7 +24,10 @@ Let `X` and `T` be schemes over `B`. For an open subscheme `V` of `X`, the preim
 * `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_map`,
   `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_fiberProduct_map_app`: it is compatible with
   the morphisms to `T ×_B X`;
-* `TauCeti.AlgebraicGeometry.commSq_preimageSndIso`: it is natural in `X` and `V`.
+* `TauCeti.AlgebraicGeometry.commSq_preimageSndIso`: it is natural in `X` and `V`;
+* `TauCeti.AlgebraicGeometry.commSq_preimageSndIso_obj_map`: it is natural in `T`, the preimages of
+  `V` being compatible with base change by
+  `TauCeti.AlgebraicGeometry.preimage_snd_eq_preimage_fiberProduct_obj_map`.
 -/
 
 public section
@@ -68,6 +71,20 @@ lemma preimageSndIso_hom_comp_fiberProduct_map_app (V : X.left.Opens) :
 
 section Functoriality
 
+/-- A formal lemma for the two naturality statements below: both composites of the square agree
+after the monomorphism `ι`. It is stated for arbitrary objects, and `Mono ι` is an explicit
+argument, because the values of `Over.fiberProduct B` are the fibre products `pullback T.hom X.hom`
+only by definition. -/
+private lemma commSq_of_mono_comp_eq {C : Type*} [Category* C] {a b c d e f : C} {r : a ⟶ d}
+    {π' : a ≅ b} {q : b ⟶ c} {π : d ≅ c} {i : c ⟶ e} {ι : d ⟶ e} {i' : b ⟶ f} {ι' : a ⟶ f}
+    {G : f ⟶ e} (hι : Mono ι) (h₁ : q ≫ i = i' ≫ G) (h₂ : π.hom ≫ i = ι) (h₃ : π'.hom ≫ i' = ι')
+    (h₄ : r ≫ ι = ι' ≫ G) : CommSq r π'.hom π.hom q := by
+  refine ⟨?_⟩
+  rw [← Iso.eq_comp_inv, ← cancel_mono ι, h₄, ← h₂, ← h₃]
+  simp [h₁]
+
+section Right
+
 variable {Y : Over B} (g : Y ⟶ X) {V : X.left.Opens} {W : Y.left.Opens} (h : W ≤ g.left ⁻¹ᵁ V)
 
 include h in
@@ -93,18 +110,44 @@ lemma commSq_preimageSndIso :
   have hsq := congr_app (congrArg (Over.fiberProduct B).map
     (Scheme.overOpensMap_comp_overOpensι g h)) T
   simp only [Functor.map_comp, NatTrans.comp_app] at hsq
-  -- Both composites agree after the open immersion of the preimage of `V`. This is stated for
-  -- arbitrary objects, and the instance of `Mono` is supplied by hand, because the values of
-  -- `Over.fiberProduct B` are the fibre products `pullback T.hom X.hom` only by definition.
-  have key {C : Type _} [Category C] {a b c d e f : C} {r : a ⟶ d} {π' : a ≅ b} {q : b ⟶ c}
-      {π : d ≅ c} {i : c ⟶ e} {ι : d ⟶ e} {i' : b ⟶ f} {ι' : a ⟶ f} {G : f ⟶ e}
-      (hι : Mono ι) (h₁ : q ≫ i = i' ≫ G) (h₂ : π.hom ≫ i = ι) (h₃ : π'.hom ≫ i' = ι')
-      (h₄ : r ≫ ι = ι' ≫ G) : r ≫ π.hom = π'.hom ≫ q := by
-    rw [← Iso.eq_comp_inv, ← cancel_mono ι, h₄, ← h₂, ← h₃]
-    simp [h₁]
-  exact ⟨key (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _))) hsq
+  exact commSq_of_mono_comp_eq
+    (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _))) hsq
     (preimageSndIso_hom_comp_fiberProduct_map_app T V)
-    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (Scheme.Hom.resLE_comp_ι _ _)⟩
+    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (Scheme.Hom.resLE_comp_ι _ _)
+
+end Right
+
+section Left
+
+variable (X) {T} {T' : Over B} (g : T' ⟶ T) (V : X.left.Opens)
+
+/-- For a morphism `g : T' ⟶ T` over `B`, the preimage of `V` in `T' ×_B X` is the preimage of its
+preimage in `T ×_B X`. -/
+lemma preimage_snd_eq_preimage_fiberProduct_obj_map :
+    pullback.snd T'.hom X.hom ⁻¹ᵁ V =
+      (((Over.fiberProduct B).obj X).map g) ⁻¹ᵁ (pullback.snd T.hom X.hom ⁻¹ᵁ V) := by
+  have hg : ((Over.fiberProduct B).obj X).map g ≫ pullback.snd T.hom X.hom =
+      pullback.snd T'.hom X.hom := by
+    rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
+    exact Over.fiberProduct_obj_map_comp_fiberProductSnd X g
+  exact (congrArg (fun q : pullback T'.hom X.hom ⟶ X.left ↦ q ⁻¹ᵁ V) hg).symm.trans
+    (Scheme.Hom.comp_preimage _ _ V)
+
+/-- The identification of the preimage of `V` with `T ×_B V` is natural in `T`: for a morphism
+`g : T' ⟶ T` over `B`, the restriction of `T' ×_B X ⟶ T ×_B X` to the preimages of `V` corresponds
+to `T' ×_B V ⟶ T ×_B V`. -/
+lemma commSq_preimageSndIso_obj_map :
+    CommSq (Scheme.Hom.resLE (((Over.fiberProduct B).obj X).map g) _ _
+        (preimage_snd_eq_preimage_fiberProduct_obj_map X g V).le)
+      (preimageSndIso T' V).hom (preimageSndIso T V).hom
+      (((Over.fiberProduct B).obj (Scheme.overOpens X V)).map g) :=
+  commSq_of_mono_comp_eq
+    (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _)))
+    (((Over.fiberProduct B).map (Scheme.overOpensι X V)).naturality g)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T' V) (Scheme.Hom.resLE_comp_ι _ _)
+
+end Left
 
 end Functoriality
 

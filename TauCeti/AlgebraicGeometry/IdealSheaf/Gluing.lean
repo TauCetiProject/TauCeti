@@ -31,6 +31,10 @@ through the glued closed subscheme exactly when its restrictions over the member
 through the closed subschemes of the `J i`
 (`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected_le_ker_iff`).
 
+Consequently a condition on morphisms to a scheme is representable by a closed subscheme if it is so
+over the members of an open cover
+(`AlgebraicGeometry.Scheme.IdealSheafData.exists_forall_iff_le_ker_of_iSup_eq_top`).
+
 This locally directed gluing is the ideal-sheaf analogue of Mathlib's
 `AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`, and follows it in reducing
 compatibility on the pairwise intersections `𝒰.X i ×_X 𝒰.X j` to the transition maps, by
@@ -287,6 +291,32 @@ theorem existsUnique_comap_eq_of_isOpenImmersion {Z : ι → Scheme.{u}} (j : �
       Iso.hom_inv_id, comap_id] using h
   refine ⟨J, hJ', fun J' hJ' ↦ huniq J' fun i ↦ ?_⟩
   rw [← Scheme.Hom.isoOpensRange_inv_comp (j i), comap_comp, hJ']
+
+/-- **Closed conditions are local on the target.** Let `P` be a property of morphisms to `X` which
+can be tested on the inverse images of the members of an open cover `U` of `X`. If for every `i` the
+morphisms to `U i` with `P` are those which factor through a closed subscheme of `U i`, then the
+morphisms to `X` with `P` are those which factor through a closed subscheme of `X`. -/
+theorem exists_forall_iff_le_ker_of_iSup_eq_top {U : ι → X.Opens} (hU : ⨆ i, U i = ⊤)
+    {P : ∀ ⦃T : Scheme.{u}⦄, (T ⟶ X) → Prop}
+    (hP : ∀ ⦃T : Scheme.{u}⦄ (g : T ⟶ X), P g ↔ ∀ i, P ((g ⁻¹ᵁ U i).ι ≫ g))
+    (h : ∀ i, ∃ K : (U i).toScheme.IdealSheafData, ∀ ⦃T : Scheme.{u}⦄ (r : T ⟶ (U i).toScheme),
+      P (r ≫ (U i).ι) ↔ K ≤ r.ker) :
+    ∃ K : X.IdealSheafData, ∀ ⦃T : Scheme.{u}⦄ (g : T ⟶ X), P g ↔ K ≤ g.ker := by
+  choose K hK using h
+  have hcomp {Y Z W : Scheme.{u}} (L : Y.IdealSheafData) (a : Z ⟶ Y) (r : W ⟶ Z) :
+      L.comap a ≤ r.ker ↔ L ≤ (r ≫ a).ker := by
+    rw [le_ker_iff_comap_eq_bot, le_ker_iff_comap_eq_bot, comap_comp]
+  obtain ⟨J, hJ, -⟩ := existsUnique_comap_ι_eq U K (fun i j W a b hab ↦
+    eq_of_forall_le_ker_iff fun r ↦ by
+      rw [hcomp, hcomp, ← hK, ← hK, Category.assoc, Category.assoc, hab]) hU
+  refine ⟨J, fun T g ↦ (hP g).trans ?_⟩
+  have hT : TopologicalSpace.IsOpenCover fun i ↦ g ⁻¹ᵁ U i := .mk <| by
+    rw [← Scheme.Hom.preimage_iSup, hU, Scheme.Hom.preimage_top]
+  refine Iff.trans ?_ (g.le_ker_iff_of_openCover J (T.openCoverOfIsOpenCover _ hT)).symm
+  refine forall_congr' fun i ↦ ?_
+  -- The members of the cover are the inclusions `(g ⁻¹ᵁ U i).ι` by definition.
+  change _ ↔ J ≤ ((g ⁻¹ᵁ U i).ι ≫ g).ker
+  rw [← morphismRestrict_ι, hK, ← hcomp, hJ]
 
 section LocallyDirected
 

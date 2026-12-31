@@ -26,6 +26,7 @@ those strong transformations to depend functorially on `α`
 
 ## Main results
 
+* `CategoryTheory.Pseudofunctor.isoMapOfCommSq_flip`: flipping a square inverts its isomorphism;
 * `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerLeft_mapId'` and
   `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerLeft_mapComp'`: the square
   isomorphisms are compatible with identity and composite top and bottom edges;
@@ -61,6 +62,13 @@ lemma mapComp'_hom_comp_whiskerLeft_mapId'_hom {X Y : B₀} (e : Y ⟶ Y) (he : 
       (ρ_ _).inv := by
   subst he
   simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
+
+/-- The square isomorphism of the flipped square is the inverse of the square isomorphism. -/
+lemma isoMapOfCommSq_flip {X₁ X₂ Y₁ Y₂ : B₀} {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂}
+    {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :
+    F.isoMapOfCommSq sq.flip = (F.isoMapOfCommSq sq).symm := by
+  ext
+  simp [isoMapOfCommSq_eq _ sq _ rfl, isoMapOfCommSq_eq _ sq.flip _ sq.w.symm]
 
 /-- For a commutative square whose top and bottom edges are identities, the square isomorphism
 `F t ≫ F u ≅ F u ≫ F b` is the composite of the unit comparisons of the top and bottom edges with
