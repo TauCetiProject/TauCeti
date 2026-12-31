@@ -72,7 +72,8 @@ variable {W : Type*} [AddCommMonoid W] [Module k W] [Module R W]
 
 /-- An intertwining map between representations over `k`, read as an intertwining map between their
 restrictions to `R`. The underlying function is unchanged. -/
-def IntertwiningMap.restrictScalars (f : IntertwiningMap ρ σ) :
+-- Exposed because `Rep.restrictScalars` is, and its comparison maps are the identity by `rfl`.
+@[expose] def IntertwiningMap.restrictScalars (f : IntertwiningMap ρ σ) :
     IntertwiningMap (ρ.restrictScalars R) (σ.restrictScalars R) where
   toLinearMap := f.toLinearMap.restrictScalars R
   isIntertwining' g := LinearMap.ext fun v ↦ by

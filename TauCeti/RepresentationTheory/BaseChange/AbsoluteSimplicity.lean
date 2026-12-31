@@ -71,13 +71,11 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
     (baseChange L ρ).IsIrreducible := by
   have := hρ.nontrivial
   have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).1 hρ
-  have hEnd' : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := fun f ↦
-    (hEnd ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)).imp fun c hc ↦ by
-      rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)), hc, AlgEquiv.apply_symm_apply]
   let e := ρ.asModuleEquiv.baseChange k L _ _
   refine ⟨fun W ↦ ?_⟩
   -- An `L[G]`-submodule is stable under the action of `k[G]` on `V`.
-  have hW := TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem hEnd'
+  have hW := TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem
+    (IntertwiningMap.algebraMap_end_asModule_surjective_iff.2 hEnd)
     (W.toSubmodule.comap e.toLinearMap) fun r x hx ↦ by
       rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, baseChange_asModuleEquiv_lsmul,
         ← asAlgebraHom_baseChange_mapAlgHom]
@@ -118,9 +116,8 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     IsSimpleModule L[G] (baseChange L ρ).asModule := by
   have hρ : ρ.IsIrreducible := (irreducible_iff_isSimpleModule_asModule ρ).mpr inferInstance
   refine (irreducible_iff_isSimpleModule_asModule _).mp
-    (hρ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_)
-  obtain ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
-    (IntertwiningMap.equivAlgEnd ρ f)
-  exact ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
+    (hρ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective ?_)
+  exact IntertwiningMap.algebraMap_end_asModule_surjective_iff.1
+    (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
 
 end Representation

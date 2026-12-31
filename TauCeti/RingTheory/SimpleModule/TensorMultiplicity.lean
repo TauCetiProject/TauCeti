@@ -235,8 +235,9 @@ theorem eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem {L : Type*} [DivisionRin
     { W.toAddSubmonoid.comap (TensorProduct.comm k S L).toLinearMap with
       smul_mem' a x hx := by
         have h (x : S ⊗[k] L) : TensorProduct.comm k S L (a • x) =
-            (Algebra.lsmul k k S a).baseChange L (TensorProduct.comm k S L x) :=
-          (LinearMap.lTensor_comm (Algebra.lsmul k k S a) x).symm
+            (Algebra.lsmul k k S a).baseChange L (TensorProduct.comm k S L x) := by
+          rw [AlgebraTensorModule.smul_eq_lsmul_rTensor, LinearMap.baseChange_eq_lTensor,
+            LinearMap.lTensor_comm]
         exact (congrArg (· ∈ W) (h x)).mpr (hW a _ hx) }
   have hP (x : S ⊗[k] L) : x ∈ P ↔ TensorProduct.comm k S L x ∈ W := Iff.rfl
   by_cases h : P.multiplicitySubspace = ⊥
