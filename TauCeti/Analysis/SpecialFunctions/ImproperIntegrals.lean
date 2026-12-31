@@ -187,37 +187,28 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
 Bochner integral vanishes when `‖f‖` is not integrable on `(R, ∞)`. -/
 theorem integral_Ioi_norm_le_of_le_inv_one_add_pow {E : Type*} [SeminormedAddCommGroup E]
     {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : -1 < R)
-    (hbound : ∀ u ∈ Ioi R, ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :
+    (hbound : ∀ᵐ u ∂volume.restrict (Ioi R), ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :
     ∫ u in Ioi R, ‖f u‖ ≤ D / (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1)) := by
-  have h1R : 0 < 1 + R := by linarith
-  have hD : 0 ≤ D := by
-    have hpt := hbound (R + 1) (lt_add_one R)
-    have hpos : 0 < ((1 + (R + 1)) ^ (k + 2))⁻¹ := inv_pos.2 (pow_pos (by linarith) _)
-    have hmul : 0 ≤ D * ((1 + (R + 1)) ^ (k + 2))⁻¹ := (norm_nonneg _).trans hpt
-    exact nonneg_of_mul_nonneg_left hmul hpos
-  by_cases hfn : IntegrableOn (fun u ↦ ‖f u‖) (Ioi R)
-  · have hint : IntegrableOn (fun u : ℝ ↦ ((1 + u) ^ (k + 2))⁻¹) (Ioi R) := by
-      have h := (integrableOn_Ioi_inv_pow_iff (n := k + 2) (c := R + 1)).2
-        ⟨by omega, by linarith⟩
-      rw [← integrableOn_Ioi_comp_add_right_iff] at h
-      exact h.congr_fun (fun u _ ↦ by dsimp only; rw [add_comm u 1]) measurableSet_Ioi
-    have hval : ∫ u in Ioi R, ((1 + u) ^ (k + 2))⁻¹ =
-        (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
-      calc ∫ u in Ioi R, ((1 + u) ^ (k + 2))⁻¹
-          = ∫ u in Ioi R, ((u + 1) ^ (k + 2))⁻¹ :=
-            setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ by rw [add_comm]
-        _ = ∫ u in Ioi (R + 1), (u ^ (k + 2))⁻¹ :=
-            integral_comp_add_right_Ioi (fun u : ℝ ↦ (u ^ (k + 2))⁻¹) R 1
-        _ = (((k + 1 : ℕ) : ℝ) * (R + 1) ^ (k + 1))⁻¹ :=
-            integral_Ioi_inv_pow_succ (k + 1) (by linarith)
-        _ = (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [add_comm R 1]
-    calc ∫ u in Ioi R, ‖f u‖
-        ≤ ∫ u in Ioi R, D * ((1 + u) ^ (k + 2))⁻¹ :=
-          setIntegral_mono_on hfn (hint.const_mul D) measurableSet_Ioi hbound
-      _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [integral_const_mul, hval]
-      _ = D / (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1)) := by rw [div_eq_mul_inv]
-  · rw [integral_undef hfn]
-    positivity
+  have hint : IntegrableOn (fun u : ℝ ↦ ((1 + u) ^ (k + 2))⁻¹) (Ioi R) := by
+    have h := (integrableOn_Ioi_inv_pow_iff (n := k + 2) (c := R + 1)).2
+      ⟨by omega, by linarith⟩
+    rw [← integrableOn_Ioi_comp_add_right_iff] at h
+    exact h.congr_fun (fun u _ ↦ by dsimp only; rw [add_comm u 1]) measurableSet_Ioi
+  have hval : ∫ u in Ioi R, ((1 + u) ^ (k + 2))⁻¹ =
+      (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
+    calc ∫ u in Ioi R, ((1 + u) ^ (k + 2))⁻¹
+        = ∫ u in Ioi R, ((u + 1) ^ (k + 2))⁻¹ :=
+          setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ by rw [add_comm]
+      _ = ∫ u in Ioi (R + 1), (u ^ (k + 2))⁻¹ :=
+          integral_comp_add_right_Ioi (fun u : ℝ ↦ (u ^ (k + 2))⁻¹) R 1
+      _ = (((k + 1 : ℕ) : ℝ) * (R + 1) ^ (k + 1))⁻¹ :=
+          integral_Ioi_inv_pow_succ (k + 1) (by linarith)
+      _ = (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [add_comm R 1]
+  calc ∫ u in Ioi R, ‖f u‖
+      ≤ ∫ u in Ioi R, D * ((1 + u) ^ (k + 2))⁻¹ :=
+        integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hint.const_mul D) hbound
+    _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [integral_const_mul, hval]
+    _ = D / (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1)) := by rw [div_eq_mul_inv]
 
 /-- **The integral of a natural inverse power over a bounded interval**:
 `k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.

@@ -22,9 +22,10 @@ relates it explicitly to Mathlib's `-2π` forward transform `𝓕`
 (`TauCeti.physFourier_eq_fourier`) and `+2π` inverse transform `𝓕⁻`
 (`TauCeti.physFourier_eq_fourierInv`), records its zero-frequency value
 (`TauCeti.physFourier_zero`), establishes its scaling rule for arbitrary real dilations
-(`TauCeti.physFourier_comp_mul`), decomposes functions of definite parity over `(0, ∞)`
-(`TauCeti.physFourier_eq_integral_Ioi_add_smul`), and records that modulation by `exp (i ω t)`
-preserves integrability (`TauCeti.integrable_cexp_smul_of_integrable`).
+(`TauCeti.physFourier_comp_mul`), decomposes functions of almost-everywhere definite parity
+over `(0, ∞)` (`TauCeti.physFourier_eq_integral_Ioi_add_smul`), and records that modulation by
+`exp (i ω t)` preserves integrability with respect to any measure on `ℝ`
+(`TauCeti.integrable_cexp_smul_iff`).
 -/
 
 public section
@@ -83,78 +84,47 @@ theorem physFourier_comp_mul (f : ℝ → E) (c ω : ℝ) :
   simp only [smul_eq_mul, div_eq_mul_inv]
   ring
 
-/-- Multiplying an integrable function `f : ℝ → E` by `t ↦ exp (i ω t)` preserves
-integrability. -/
-theorem integrable_cexp_smul_of_integrable (ω : ℝ) {f : ℝ → E} (hf : Integrable f) :
-    Integrable (fun t : ℝ ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) := by
-  refine (TauCeti.integrable_exp_neg_inner_smul hf (-ω)).congr (.of_forall fun t ↦ ?_)
-  simp only [RCLike.inner_apply, conj_trivial, Complex.ofReal_mul, Complex.ofReal_neg,
-    neg_mul, neg_neg]
+/-- Multiplying `f : ℝ → E` by `t ↦ exp (i ω t)` preserves integrability with respect to any
+measure `μ` on `ℝ`. -/
+theorem integrable_cexp_smul_iff {μ : Measure ℝ} (ω : ℝ) {f : ℝ → E} :
+    Integrable (fun t : ℝ ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) μ ↔
+      Integrable f μ := by
+  have h := VectorFourier.fourierIntegral_convergent_iff (μ := μ) (f := f)
+    Real.continuous_probChar (L := LinearMap.mul ℝ ℝ) continuous_mul (-ω)
+  refine (integrable_congr (.of_forall fun t ↦ ?_)).trans h
+  change Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t =
+    (Real.probChar (-(t * -ω)) : ℂ) • f t
+  rw [Real.probChar_apply]
   congr 2
+  push_cast
   ring
 
-/-- For a function `f : ℝ → E` satisfying `f (-t) = s • f t` (such as `s = 1` for even functions
-and `s = -1` for odd functions), the physical-frequency Fourier transform splits over `(0, ∞)` as
-`∫_{t > 0} exp (i ω t) • f t + s • ∫_{t > 0} exp (-i ω t) • f t`. No integrability hypothesis is
-needed: if `f` is not integrable then all three integrals vanish. -/
-theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ} (hs : ∀ t, f (-t) = s • f t)
+/-- For a function `f : ℝ → E` satisfying `f (-t) = s • f t` almost everywhere (such as `s = 1`
+for even functions and `s = -1` for odd functions), the physical-frequency Fourier transform splits
+over `(0, ∞)` as `∫_{t > 0} exp (i ω t) • f t + s • ∫_{t > 0} exp (-i ω t) • f t`. No
+integrability hypothesis is needed: if `f` is not integrable then all three integrals vanish. -/
+theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ} (hs : ∀ᵐ t, f (-t) = s • f t)
     (ω : ℝ) :
     physFourier f ω =
       (∫ t in Set.Ioi (0 : ℝ), Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) +
       s • ∫ t in Set.Ioi (0 : ℝ), Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) • f t := by
-  have hunmod (ξ : ℝ) (g : ℝ → E) :
-      (fun t : ℝ ↦ Complex.exp (Complex.I * (((-ξ) * t : ℝ) : ℂ)) •
-        (Complex.exp (Complex.I * ((ξ * t : ℝ) : ℂ)) • g t)) = g := funext fun t ↦ by
-    rw [smul_smul, ← Complex.exp_add]
-    have : Complex.I * (((-ξ) * t : ℝ) : ℂ) + Complex.I * ((ξ * t : ℝ) : ℂ) = 0 := by
-      push_cast; ring
-    rw [this, Complex.exp_zero, one_smul]
   by_cases hf : Integrable f
-  · have hpos := integrable_cexp_smul_of_integrable ω hf
-    have hneg := integrable_cexp_smul_of_integrable (-ω) hf
+  · have hpos := (integrable_cexp_smul_iff ω).2 hf
+    have hneg := (integrable_cexp_smul_iff (-ω)).2 hf
     have hsneg : IntegrableOn (fun t : ℝ ↦
         s • (Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) • f t)) (Set.Ioi 0) :=
       hneg.integrableOn.smul s
     rw [physFourier_def, MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg hpos,
       ← integral_smul, ← integral_add hpos.integrableOn hsneg]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    simp only [hs, mul_neg, neg_mul, smul_comm s]
+    refine integral_congr_ae (ae_restrict_of_ae (hs.mono fun t ht ↦ ?_))
+    simp only [ht, mul_neg, neg_mul, smul_comm s]
   · have hnot_full : ¬Integrable (fun t : ℝ ↦
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) := fun h ↦
-      hf (hunmod ω f ▸ integrable_cexp_smul_of_integrable (-ω) h)
+        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) :=
+      mt (integrable_cexp_smul_iff ω).1 hf
     have hnot_Ioi (ξ : ℝ) : ¬IntegrableOn (fun t : ℝ ↦
-        Complex.exp (Complex.I * ((ξ * t : ℝ) : ℂ)) • f t) (Set.Ioi 0) := fun h ↦ by
-      have hfIoi : IntegrableOn f (Set.Ioi 0) := by
-        rw [IntegrableOn]
-        have hcont : Continuous fun t : ℝ ↦ Complex.exp (Complex.I * (((-ξ) * t : ℝ) : ℂ)) := by
-          fun_prop
-        have hmul : Integrable (fun t : ℝ ↦
-            Complex.exp (Complex.I * (((-ξ) * t : ℝ) : ℂ)) •
-              (Complex.exp (Complex.I * ((ξ * t : ℝ) : ℂ)) • f t))
-            (volume.restrict (Set.Ioi 0)) :=
-          h.norm.mono' (hcont.aestronglyMeasurable.smul h.aestronglyMeasurable)
-            (.of_forall fun t ↦ by
-              rw [norm_smul,
-                show Complex.I * (((-ξ) * t : ℝ) : ℂ) = (((-ξ) * t : ℝ) : ℂ) * Complex.I by ring,
-                Complex.norm_exp_ofReal_mul_I, one_mul])
-        rwa [hunmod ξ f] at hmul
-      have hfIio : IntegrableOn f (Set.Iio 0) := by
-        have hmp := (Measure.measurePreserving_neg (volume : Measure ℝ)).restrict_preimage_emb
-          measurableEmbedding_neg (Set.Ioi (0 : ℝ))
-        rw [Set.neg_preimage, Set.neg_Ioi, neg_zero] at hmp
-        have hcomp : IntegrableOn (fun t : ℝ ↦ f (-t)) (Set.Iio 0) :=
-          (hmp.integrable_comp_emb measurableEmbedding_neg).2 hfIoi
-        have hne : s ≠ 0 := fun hs0 ↦ by
-          have : f = 0 := funext fun t ↦ by simpa [hs0] using hs (-t)
-          exact hf (this ▸ integrable_zero _ _ _)
-        have h1 : IntegrableOn (fun t : ℝ ↦ s • f t) (Set.Iio 0) :=
-          hcomp.congr_fun (fun t _ ↦ hs t) measurableSet_Iio
-        have h2 : IntegrableOn (fun t : ℝ ↦ s⁻¹ • (s • f t)) (Set.Iio 0) := h1.smul s⁻¹
-        exact h2.congr_fun (fun t _ ↦ inv_smul_smul₀ hne (f t)) measurableSet_Iio
-      have hunion : Set.Ioi (0 : ℝ) ∪ Set.Iio 0 = {0}ᶜ := Set.union_comm _ _ ▸ Set.Iio_union_Ioi
-      have hcompl : IntegrableOn f {0}ᶜ := hunion ▸ hfIoi.union hfIio
-      rw [IntegrableOn, restrict_compl_singleton] at hcompl
-      exact hf hcompl
+        Complex.exp (Complex.I * ((ξ * t : ℝ) : ℂ)) • f t) (Set.Ioi 0) := fun h ↦
+      hf ((MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul hs).2
+        ((integrable_cexp_smul_iff ξ).1 h))
     rw [physFourier_def, integral_undef hnot_full, integral_undef (hnot_Ioi ω),
       integral_undef (hnot_Ioi (-ω)), smul_zero, add_zero]
 

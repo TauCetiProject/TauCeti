@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
-public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Matrix.OperatorMonotone.DaleckiiKrein
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
@@ -19,9 +15,9 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 # Isolated spectral bands and band projectors of Hermitian matrices
 
 For a square matrix `H : Matrix n n 𝕜` over an `RCLike` scalar field `𝕜`, a spectral window
-`[a, b]`, and a margin `γ`, the predicate `Matrix.IsIsolatedBand H a b γ` asserts that the real
-spectrum of `H` is separated from the entire window `[a, b]` by at least `γ`: every real eigenvalue
-of `H` lies in `[a, b]`, is at most `a - γ`, or is at least `b + γ`.
+`[a, b]`, and a margin `γ`, the predicate `Matrix.IsIsolatedBand H a b γ` asserts that every
+out-of-band point of `spectrum ℝ H` is separated from the window `[a, b]` by at least `γ`: every
+real eigenvalue of `H` lies in `[a, b]`, is at most `a - γ`, or is at least `b + γ`.
 
 The associated matrix `H.bandProjector a b = cfc ((Set.Icc a b).indicator 1) H` is the orthogonal
 spectral projector onto the eigenvalues of `H` in `[a, b]` when `H` is Hermitian (and evaluates to
@@ -29,8 +25,8 @@ the junk value `0` of the real continuous functional calculus when `H` is not He
 
 ## Main definitions
 
-* `Matrix.IsIsolatedBand`: separation of `spectrum ℝ H` from the entire interval `[a, b]` by at
-  least `γ`.
+* `Matrix.IsIsolatedBand`: separation of the out-of-band points of `spectrum ℝ H` from the
+  interval `[a, b]` by at least `γ`.
 * `Matrix.bandProjector`: the spectral projector `cfc ((Set.Icc a b).indicator 1) H` for Hermitian
   `H` (and `0` for non-Hermitian `H`).
 
@@ -41,17 +37,20 @@ the junk value `0` of the real continuous functional calculus when `H` is not He
 * `Matrix.IsIsolatedBand.mem_Icc_iff_widened` and `Matrix.IsIsolatedBand.hasDerivAt_indicator`:
   stability of spectral membership under widening `[a, b]` to `[a₀ - γ / 2, b₀ + γ / 2]` when
   `|a - a₀|, |b - b₀| < γ / 2`, and local constancy of the widened indicator at every eigenvalue.
-* `Matrix.IsHermitian.bandProjector_eq_iff`, `Matrix.IsHermitian.trace_bandProjector_eq_card`,
-  and `Matrix.IsHermitian.rank_bandProjector_eq_card`: window-equality characterization, trace, and
-  rank of a band projector for Hermitian `H`.
+* `Matrix.star_bandProjector`, `Matrix.conjTranspose_bandProjector`,
+  `Matrix.transpose_bandProjector`, `Matrix.bandProjector_mul_comm`,
+  `Matrix.IsHermitian.bandProjector_mulVec_of_mulVec_eq_smul`,
+  `Matrix.IsHermitian.bandProjector_eq_iff`, `Matrix.IsHermitian.trace_bandProjector_eq_card`,
+  and `Matrix.IsHermitian.rank_bandProjector_eq_card`: adjoint normal forms, commutation with `H`,
+  action on eigenvectors, window-equality characterization, trace, and rank of a band projector.
 * `Matrix.bandProjector_eventuallyEq_fixed` and `Matrix.hasDerivWithinAt_bandProjector`: local
   agreement with a fixed widened window over any topological parameter space, and differentiability
   via the entrywise Daleckii–Krein formula.
 * `Matrix.eigenvalues_mem_Icc_iff_of_isPreconnected`, `Matrix.card_eigenvalues_mem_Icc_eq`,
   `Matrix.trace_bandProjector_eq`, `Matrix.rank_bandProjector_eq`, and
   `Matrix.bandProjector_eq_of_eq_initial`: continuity-only invariance of eigenvalue membership,
-  multiplicity, trace, rank, and window-endpoint agreement along any preconnected gapped family
-  over a topological space `X`.
+  the total in-band eigenvalue count (counted with multiplicity), trace, rank, and window-endpoint
+  agreement along any preconnected gapped family over a topological space `X`.
 -/
 
 public section
@@ -65,8 +64,8 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- The real spectrum of `H` is separated from the entire interval `[a, b]` by at least `γ`:
-every eigenvalue in `spectrum ℝ H` lies in `[a, b]`, or is `≤ a - γ`, or is `≥ b + γ`. -/
+/-- Every out-of-band point of `spectrum ℝ H` is separated from the interval `[a, b]` by at least
+`γ`: every eigenvalue in `spectrum ℝ H` lies in `[a, b]`, or is `≤ a - γ`, or is `≥ b + γ`. -/
 def IsIsolatedBand (H : Matrix n n 𝕜) (a b γ : ℝ) : Prop :=
   ∀ lam ∈ spectrum ℝ H, lam ∈ Set.Icc a b ∨ lam ≤ a - γ ∨ b + γ ≤ lam
 
@@ -194,9 +193,33 @@ theorem isHermitian_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
   (isStarProjection_bandProjector H a b).isSelfAdjoint.isHermitian
 
 @[simp]
+theorem star_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
+    star (H.bandProjector a b) = H.bandProjector a b :=
+  (isStarProjection_bandProjector H a b).isSelfAdjoint.star_eq
+
+@[simp]
+theorem conjTranspose_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
+    (H.bandProjector a b)ᴴ = H.bandProjector a b :=
+  (isHermitian_bandProjector H a b).eq
+
+@[simp]
+theorem transpose_bandProjector (H : Matrix n n ℝ) (a b : ℝ) :
+    (H.bandProjector a b)ᵀ = H.bandProjector a b := by
+  simpa [conjTranspose_eq_transpose_of_trivial] using conjTranspose_bandProjector H a b
+
+@[simp]
 theorem bandProjector_mul_self (H : Matrix n n 𝕜) (a b : ℝ) :
     H.bandProjector a b * H.bandProjector a b = H.bandProjector a b :=
   (isStarProjection_bandProjector H a b).isIdempotentElem
+
+/-- Every band projector commutes with its matrix `H` (for non-Hermitian `H` it is `0`). -/
+theorem bandProjector_mul_comm (H : Matrix n n 𝕜) (a b : ℝ) :
+    H.bandProjector a b * H = H * H.bandProjector a b := by
+  by_cases hH : H.IsHermitian
+  · rw [bandProjector_def, hH.cfc_mul, hH.mul_cfc]
+    exact cfc_congr fun x _ ↦ mul_comm _ x
+  · rw [bandProjector_def, cfc_apply_of_not_predicate H (mt IsSelfAdjoint.isHermitian hH),
+      zero_mul, mul_zero]
 
 /-- Replacing the window `[a, b]` by any window `[a', b']` that captures the same spectral points
 of `H` leaves `bandProjector` unchanged. -/
@@ -226,27 +249,32 @@ theorem star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary
     e.symm_apply_apply (diagonal (RCLike.ofReal ∘
       (Set.Icc a b).indicator (1 : ℝ → ℝ) ∘ hH.eigenvalues))
 
+/-- A band projector of a Hermitian matrix fixes eigenvectors with eigenvalue in `[a, b]` and
+annihilates eigenvectors with eigenvalue outside `[a, b]`. -/
+theorem bandProjector_mulVec_of_mulVec_eq_smul {H : Matrix n n 𝕜} (hH : H.IsHermitian) (a b : ℝ)
+    {μ : ℝ} {v : n → 𝕜} (hv : H *ᵥ v = (μ : 𝕜) • v) :
+    H.bandProjector a b *ᵥ v = if μ ∈ Set.Icc a b then v else 0 := by
+  have he : toEuclideanLin H (WithLp.toLp 2 v) = (μ : 𝕜) • WithLp.toLp 2 v := by
+    rw [Matrix.toLpLin_apply, hv, WithLp.toLp_smul]
+  have hact := hH.toEuclideanLin_cfc_apply_of_apply_eq_smul
+    ((Set.Icc a b).indicator (1 : ℝ → ℝ)) he
+  rw [← bandProjector_def, Matrix.toLpLin_apply] at hact
+  have hmul := congrArg WithLp.ofLp hact
+  rw [WithLp.ofLp_toLp, WithLp.ofLp_smul, WithLp.ofLp_toLp] at hmul
+  rw [hmul]
+  by_cases hmem : μ ∈ Set.Icc a b <;> simp [hmem]
+
 /-- For a Hermitian matrix `H`, two windows yield the same band projector if and only if they
 contain the same real eigenvalues of `H`. -/
 theorem bandProjector_eq_iff {H : Matrix n n 𝕜} (hH : H.IsHermitian) {a b a' b' : ℝ} :
     H.bandProjector a b = H.bandProjector a' b' ↔
       ∀ lam ∈ spectrum ℝ H, lam ∈ Set.Icc a b ↔ lam ∈ Set.Icc a' b' := by
-  constructor
-  · intro h0 lam hlam
-    rw [hH.spectrum_real_eq_range_eigenvalues] at hlam
-    obtain ⟨i, rfl⟩ := hlam
-    have hdiag := congrArg
-      (fun X ↦ star (hH.eigenvectorUnitary : Matrix n n 𝕜) * X *
-        (hH.eigenvectorUnitary : Matrix n n 𝕜)) h0
-    rw [hH.star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary,
-      hH.star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary] at hdiag
-    have hi := congrArg (fun M : Matrix n n 𝕜 ↦ M i i) hdiag
-    simp only [diagonal_apply_eq] at hi
-    by_cases h1 : hH.eigenvalues i ∈ Set.Icc a b <;>
-      by_cases h2 : hH.eigenvalues i ∈ Set.Icc a' b' <;>
-      simp [h1, h2] at hi ⊢
-  · intro h
-    exact (bandProjector_congr_window h).symm
+  refine ⟨fun h0 lam hlam ↦ ?_, fun h ↦ (bandProjector_congr_window h).symm⟩
+  have heq := eqOn_of_cfc_eq_cfc h0 (H.finite_real_spectrum.continuousOn _)
+    (H.finite_real_spectrum.continuousOn _) hH.isSelfAdjoint hlam
+  rw [← Set.indicator_eq_one_iff_mem (M₀ := ℝ) (s := Set.Icc a b),
+    ← Set.indicator_eq_one_iff_mem (M₀ := ℝ) (s := Set.Icc a' b')]
+  exact ⟨fun h ↦ heq.symm.trans h, fun h ↦ heq.trans h⟩
 
 /-- The trace of `H.bandProjector a b` equals the number of eigenvalues of `H` in `[a, b]`, counted
 with multiplicity. -/
@@ -327,54 +355,46 @@ theorem eigenvalues_mem_Icc_iff_of_isPreconnected {X : Type*} [TopologicalSpace 
     {s₀ s : X} (hs₀ : s₀ ∈ S) (hs : s ∈ S) (i : n) :
     (hH s hs).eigenvalues i ∈ Set.Icc (a s) (b s) ↔
       (hH s₀ hs₀).eigenvalues i ∈ Set.Icc (a s₀) (b s₀) := by
-  classical
-  let p : S → Bool := fun x ↦
-    decide ((hH x.val x.property).eigenvalues i ∈ Set.Icc (a x.val) (b x.val))
   have hHsub : Continuous (fun x : S ↦ (⟨H x.val, hH x.val x.property⟩ :
       {A : Matrix n n 𝕜 // A.IsHermitian})) :=
     (continuousOn_iff_continuous_domRestrict.1 hHcont).subtype_mk fun x ↦ hH x.val x.property
-  have heig_cont : Continuous (fun x : S ↦ (hH x.val x.property).eigenvalues i) :=
+  have heig : Continuous (fun x : S ↦ (hH x.val x.property).eigenvalues i) :=
     ((continuous_apply i).comp (continuous_eigenvalues (n := n) (𝕜 := 𝕜))).comp hHsub
-  have hloc : IsLocallyConstant p := by
-    rw [IsLocallyConstant.iff_eventually_eq]
-    intro x
-    have ha_ev : ∀ᶠ y : S in 𝓝 x, |a y.val - a x.val| < γ / 3 := by
-      simpa [Metric.mem_ball, Real.dist_eq] using
-        (continuousOn_iff_continuous_domRestrict.1 hacont).continuousAt.tendsto.eventually
-          (Metric.ball_mem_nhds (a x.val) (by linarith : 0 < γ / 3))
-    have hb_ev : ∀ᶠ y : S in 𝓝 x, |b y.val - b x.val| < γ / 3 := by
-      simpa [Metric.mem_ball, Real.dist_eq] using
-        (continuousOn_iff_continuous_domRestrict.1 hbcont).continuousAt.tendsto.eventually
-          (Metric.ball_mem_nhds (b x.val) (by linarith : 0 < γ / 3))
-    have he_ev : ∀ᶠ y : S in 𝓝 x,
-        |(hH y.val y.property).eigenvalues i - (hH x.val x.property).eigenvalues i| < γ / 3 := by
-      simpa [Metric.mem_ball, Real.dist_eq] using
-        heig_cont.continuousAt.tendsto.eventually
-          (Metric.ball_mem_nhds ((hH x.val x.property).eigenvalues i) (by linarith : 0 < γ / 3))
-    filter_upwards [ha_ev, hb_ev, he_ev] with y ha hb hdiff
-    rw [abs_lt] at ha hb hdiff
-    have hiff : (hH y.val y.property).eigenvalues i ∈ Set.Icc (a y.val) (b y.val) ↔
-        (hH x.val x.property).eigenvalues i ∈ Set.Icc (a x.val) (b x.val) := by
-      rcases hgap x.val x.property _ ((hH x.val x.property).eigenvalues_mem_spectrum_real i) with
-        hx0 | hle | hge
-      · rcases hgap y.val y.property _ ((hH y.val y.property).eigenvalues_mem_spectrum_real i) with
-          hy0 | hl | hg
-        · exact iff_of_true hy0 hx0
-        · exfalso; linarith [hx0.1]
-        · exfalso; linarith [hx0.2]
-      · exact iff_of_false (fun hy ↦ by linarith [hy.1]) (fun hx ↦ by linarith [hx.1])
-      · exact iff_of_false (fun hy ↦ by linarith [hy.2]) (fun hx ↦ by linarith [hx.2])
-    simp only [p, decide_eq_decide]
-    exact hiff
+  have ha : Continuous (fun x : S ↦ a x.val) := continuousOn_iff_continuous_domRestrict.1 hacont
+  have hb : Continuous (fun x : S ↦ b x.val) := continuousOn_iff_continuous_domRestrict.1 hbcont
+  let g : S → ℝ := fun x ↦
+    min ((hH x.val x.property).eigenvalues i - a x.val)
+      (b x.val - (hH x.val x.property).eigenvalues i)
+  have hg : Continuous g := (heig.sub ha).min (hb.sub heig)
+  have hcases (x : S) :
+      ((hH x.val x.property).eigenvalues i ∈ Set.Icc (a x.val) (b x.val) ∧ 0 ≤ g x) ∨
+      ((hH x.val x.property).eigenvalues i ∉ Set.Icc (a x.val) (b x.val) ∧ g x ≤ -γ) := by
+    rcases hgap x.val x.property _ ((hH x.val x.property).eigenvalues_mem_spectrum_real i) with
+      hmem | hle | hge
+    · exact Or.inl ⟨hmem, le_min (by linarith [hmem.1]) (by linarith [hmem.2])⟩
+    · exact Or.inr ⟨fun hm ↦ by linarith [hm.1], min_le_of_left_le (by linarith)⟩
+    · exact Or.inr ⟨fun hm ↦ by linarith [hm.2], min_le_of_right_le (by linarith)⟩
+  have hiff (x : S) :
+      (hH x.val x.property).eigenvalues i ∈ Set.Icc (a x.val) (b x.val) ↔ -γ / 2 < g x := by
+    rcases hcases x with ⟨hm, hge⟩ | ⟨hn, hle⟩
+    · exact iff_of_true hm (by linarith)
+    · exact iff_of_false hn (by linarith)
+  have hne (x : S) : g x ≠ -γ / 2 := by
+    rcases hcases x with ⟨_, hge⟩ | ⟨_, hle⟩ <;> linarith
   have : PreconnectedSpace S := isPreconnected_iff_preconnectedSpace.1 hS
-  have heq : p ⟨s, hs⟩ = p ⟨s₀, hs₀⟩ := hloc.apply_eq_of_isPreconnected isPreconnected_univ
-    (Set.mem_univ _) (Set.mem_univ _)
-  simpa only [p, decide_eq_decide] using heq
+  rw [show (hH s hs).eigenvalues i ∈ Set.Icc (a s) (b s) ↔ -γ / 2 < g ⟨s, hs⟩ from hiff ⟨s, hs⟩,
+    show (hH s₀ hs₀).eigenvalues i ∈ Set.Icc (a s₀) (b s₀) ↔ -γ / 2 < g ⟨s₀, hs₀⟩ from
+      hiff ⟨s₀, hs₀⟩]
+  rcases isPreconnected_univ.mapsTo_Ioi_or_Iio (b := -γ / 2) hg.continuousOn
+    (fun x _ ↦ hne x) with hpos | hneg
+  · exact iff_of_true (hpos (Set.mem_univ _)) (hpos (Set.mem_univ _))
+  · exact iff_of_false (not_lt.2 (le_of_lt (hneg (Set.mem_univ _))))
+      (not_lt.2 (le_of_lt (hneg (Set.mem_univ _))))
 
-/-- **Eigenvalue multiplicity preservation.** Along any continuous Hermitian family `H` on a
-preconnected subset `S` of a topological space with continuous window endpoints `a`, `b` and uniform
-window separation `γ > 0`, the number of eigenvalues of `H s` in `[a s, b s]`, counted with
-multiplicity, is constant for `s₀, s ∈ S`. -/
+/-- **Preservation of total in-band eigenvalue count.** Along any continuous Hermitian family `H`
+on a preconnected subset `S` of a topological space with continuous window endpoints `a`, `b` and
+uniform window separation `γ > 0`, the total number of eigenvalues of `H s` in `[a s, b s]`,
+counted with multiplicity, is constant for `s₀, s ∈ S`. -/
 theorem card_eigenvalues_mem_Icc_eq {X : Type*} [TopologicalSpace X] {γ : ℝ} (hγ : 0 < γ)
     {H : X → Matrix n n 𝕜} {a b : X → ℝ} {S : Set X} (hS : IsPreconnected S)
     (hH : ∀ s ∈ S, (H s).IsHermitian)
@@ -414,16 +434,17 @@ theorem rank_bandProjector_eq {X : Type*} [TopologicalSpace X] {γ : ℝ} (hγ :
 
 /-- **Window-endpoint independence.** Along a continuous Hermitian family `H` on a preconnected
 subset `S` of a topological space, two pairs of continuous window endpoints `(a, b)` and `(a', b')`
-both having uniform window separation `γ > 0` on `S` that select the same band projector at
+with uniform window separations `γ > 0` and `γ' > 0` on `S` that select the same band projector at
 `s₀ ∈ S` select the same band projector at every `s ∈ S`. -/
-theorem bandProjector_eq_of_eq_initial {X : Type*} [TopologicalSpace X] {γ : ℝ} (hγ : 0 < γ)
+theorem bandProjector_eq_of_eq_initial {X : Type*} [TopologicalSpace X] {γ γ' : ℝ}
+    (hγ : 0 < γ) (hγ' : 0 < γ')
     {H : X → Matrix n n 𝕜} {a b a' b' : X → ℝ} {S : Set X} (hS : IsPreconnected S)
     (hH : ∀ s ∈ S, (H s).IsHermitian)
     (hHcont : ContinuousOn H S)
     (hacont : ContinuousOn a S) (hbcont : ContinuousOn b S)
     (ha'cont : ContinuousOn a' S) (hb'cont : ContinuousOn b' S)
     (hgap : ∀ s ∈ S, (H s).IsIsolatedBand (a s) (b s) γ)
-    (hgap' : ∀ s ∈ S, (H s).IsIsolatedBand (a' s) (b' s) γ)
+    (hgap' : ∀ s ∈ S, (H s).IsIsolatedBand (a' s) (b' s) γ')
     {s₀ s : X} (hs₀ : s₀ ∈ S) (hs : s ∈ S)
     (h0 : (H s₀).bandProjector (a' s₀) (b' s₀) = (H s₀).bandProjector (a s₀) (b s₀)) :
     (H s).bandProjector (a' s) (b' s) = (H s).bandProjector (a s) (b s) := by
@@ -432,7 +453,7 @@ theorem bandProjector_eq_of_eq_initial {X : Type*} [TopologicalSpace X] {γ : �
   rw [(hH s hs).spectrum_real_eq_range_eigenvalues] at hlam
   obtain ⟨i, rfl⟩ := hlam
   rw [eigenvalues_mem_Icc_iff_of_isPreconnected hγ hS hH hHcont hacont hbcont hgap hs₀ hs i,
-    eigenvalues_mem_Icc_iff_of_isPreconnected hγ hS hH hHcont ha'cont hb'cont hgap' hs₀ hs i,
+    eigenvalues_mem_Icc_iff_of_isPreconnected hγ' hS hH hHcont ha'cont hb'cont hgap' hs₀ hs i,
     hinit _ ((hH s₀ hs₀).eigenvalues_mem_spectrum_real i)]
 
 end Matrix

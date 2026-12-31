@@ -27,18 +27,20 @@ import TauCeti.Topology.Instances.Matrix.Trace
 # Differentiation of matrix curves
 
 The transpose and the trace commute with differentiation (`HasDerivAt.matrix_transpose`,
-`HasDerivAt.matrix_trace`), and a curve of finite matrices is differentiable (within a set) if and
+`HasDerivAt.matrix_trace`), and a curve of matrices is differentiable (within a set) if and
 only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivAt_iff_entries`,
 with the entrywise constructors `Matrix.hasDerivWithinAt_of_entries`,
-`Matrix.hasDerivAt_of_entries`). The inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
-matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_entries`).
-Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
-(`Matrix.hasDerivWithinAt_mul_of_entries`) and constant sandwiching
+`Matrix.hasDerivAt_of_entries` for finite matrices under the `L∞` operator norm). The inverse has
+derivative `-A⁻¹ * A' * A⁻¹` at an invertible matrix (`HasDerivAt.matrix_inv`, and entrywise
+`Matrix.hasDerivWithinAt_inv_of_entries`). Entrywise derivatives obey the product rule
+`(A B)' = A' B + A B'` (`Matrix.hasDerivWithinAt_mul_of_entries`) and constant sandwiching
 `(L M R)' = L M' R` (`Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries`). Along a set with
-unique derivative at `t`, the derivative of a curve of Hermitian matrices is Hermitian
-(`Matrix.isHermitian_of_hasDerivWithinAt`). These rules apply to finite matrix curves over a
-nontrivially normed field. Matrices carry the operator norm, and no completeness assumption is
-needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
+unique derivative at `t`, the derivative of a curve of Hermitian matrices is Hermitian, provided
+the parameter field has trivial star as for real parameters
+(`Matrix.isHermitian_of_hasDerivWithinAt`).
+These rules apply to matrix curves over a nontrivially normed field (with finiteness where the
+operator norm or matrix multiplication is used). Matrices carry the operator norm when finite, and
+no completeness assumption is needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
 `A' G B + A G' B + A G B'` vanishes everywhere is constant
 (`Matrix.mul_mul_eq_of_hasDerivAt_of_entries`).
 
@@ -225,6 +227,62 @@ theorem posSemidef_sub_of_hasDerivAt_of_entries {𝕜 ι : Type*} [RCLike 𝕜] 
     fun t ht ↦ (hpos t ht).re_dotProduct_nonneg v
   simpa [sub_mulVec, dotProduct_sub] using hmono ha hb hab
 
+/-- A curve of matrices has derivative `M'` within `s` at `t` if and only if every entry has
+derivative `M' i j` within `s` at `t`, for the default product topology on matrices (which agrees
+definitionally with the operator and `ℓ²` operator norm topologies on finite matrices). -/
+theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {s : Set 𝕜} {t : 𝕜} :
+    HasDerivWithinAt M M' s t ↔
+      ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
+  simp only [hasDerivWithinAt_iff_hasFDerivWithinAt, hasFDerivWithinAt_iff_isLittleOTVS]
+  refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)
+    (f := fun x' : 𝕜 ↦ (M x' - M t - (ContinuousLinearMap.toSpanSingleton 𝕜 M') (x' - t)))).trans ?_
+  refine forall_congr' fun i ↦ ?_
+  exact Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)
+    (f := fun x' : 𝕜 ↦ (M x' i - M t i - (ContinuousLinearMap.toSpanSingleton 𝕜 (M' i)) (x' - t)))
+
+/-- A curve of matrices has derivative `M'` at `t` if and only if every entry has derivative
+`M' i j` at `t`. -/
+theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {t : 𝕜} :
+    HasDerivAt M M' t ↔ ∀ i j, HasDerivAt (fun τ ↦ M τ i j) (M' i j) t := by
+  simp_rw [← hasDerivWithinAt_univ, hasDerivWithinAt_iff_entries]
+
+/-- The derivative within `s` at `t` of a curve of matrices that are Hermitian on `s` is
+Hermitian, provided `s` has unique derivative at `t` and the parameter field `𝕜` has trivial
+star (as for real parameters). -/
+theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
+    [StarRing 𝕜] [TrivialStar 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
+    [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R]
+    {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
+    (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
+    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian := by
+  have hHt : (H t).IsHermitian := by
+    have : (nhdsWithin t s).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hs.mem_closure
+    have htend : Filter.Tendsto H (nhdsWithin t s) (nhds (H t)) :=
+      tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦
+        (hasDerivWithinAt_iff_entries.1 hHd i j).continuousWithinAt.tendsto
+    have hmem : H t ∈ closure {X : Matrix n n R | X.IsHermitian} :=
+      mem_closure_of_tendsto htend (Filter.eventually_of_mem self_mem_nhdsWithin hH)
+    rwa [Matrix.isClosed_setOfPred_isHermitian.closure_eq] at hmem
+  have hstar_lin :
+      ((starL' 𝕜 : Matrix n n R ≃L[𝕜] Matrix n n R).toContinuousLinearMap ∘L
+        ContinuousLinearMap.toSpanSingleton 𝕜 H') =
+      ContinuousLinearMap.toSpanSingleton 𝕜 (star H') := by
+    ext
+    simp
+  have hstar : HasFDerivWithinAt (fun τ ↦ star (H τ))
+      (ContinuousLinearMap.toSpanSingleton 𝕜 (star H')) s t := by
+    rw [← hstar_lin]
+    exact (starL' 𝕜 : Matrix n n R ≃L[𝕜] Matrix n n R).toContinuousLinearMap.hasFDerivAtFilter.comp
+      hHd.hasFDerivWithinAt Filter.tendsto_map
+  have hsame : HasDerivWithinAt H (star H') s t :=
+    hstar.congr (fun τ hτ ↦ (hH τ hτ).isSelfAdjoint.star_eq.symm)
+      hHt.isSelfAdjoint.star_eq.symm
+  exact IsSelfAdjoint.isHermitian (hs.eq_deriv s hsame hHd)
+
 /-- **A matrix curve is differentiated entrywise.** If every entry of a matrix curve `A` has
 derivative given by the corresponding entry of `A'` at `t` within `s`, then `A` has derivative `A'`
 there, for the `L∞` operator norm on matrices. That norm induces the entrywise topology
@@ -360,69 +418,8 @@ theorem hasDerivWithinAt_inv_of_entries {s : Set 𝕜}
     (i j : ι) :
     HasDerivWithinAt (fun τ ↦ (A τ)⁻¹ i j) ((-((A t)⁻¹ * A' * (A t)⁻¹)) i j) s t := by
   -- Differentiate `A` as a matrix curve, invert, and read off the entries.
-  have h := (ofContinuousLinearEquiv 𝕜).symm.hasFDerivAt.comp_hasDerivWithinAt t <|
-    ((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t
-      (hasDerivWithinAt_of_entries hA)
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
-    coe_ofContinuousLinearEquiv_symm] at h
-  exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h i) j
+  exact hasDerivWithinAt_iff_entries.1
+    (((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t
+      (hasDerivWithinAt_of_entries hA)) i j
 
 end Matrix
-
-section EntrywiseIff
-
-namespace Matrix
-
-/-- A curve of finite matrices has derivative `M'` within `s` at `t` if and only if every entry
-has derivative `M' i j` within `s` at `t`. The statement uses the default entrywise topology on
-matrices, which agrees with the operator and `ℓ²` operator norm topologies. -/
-theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Finite m] [Finite n]
-    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {s : Set 𝕜} {t : 𝕜} :
-    HasDerivWithinAt M M' s t ↔
-      ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
-  constructor
-  · intro h i j
-    have := Fintype.ofFinite m
-    have := Fintype.ofFinite n
-    have h' := (ofContinuousLinearEquiv 𝕜).symm.hasFDerivAt.comp_hasDerivWithinAt t h
-    simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
-      coe_ofContinuousLinearEquiv_symm] at h'
-    exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h' i) j
-  · exact hasDerivWithinAt_of_entries
-
-/-- A curve of finite matrices has derivative `M'` at `t` if and only if every entry has derivative
-`M' i j` at `t`. -/
-theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Finite m] [Finite n]
-    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {t : 𝕜} :
-    HasDerivAt M M' t ↔ ∀ i j, HasDerivAt (fun τ ↦ M τ i j) (M' i j) t := by
-  simp_rw [← hasDerivWithinAt_univ, hasDerivWithinAt_iff_entries]
-
-/-- The derivative within `s` at `t` of a curve of finite matrices that are Hermitian on `s` is
-Hermitian, provided `s` has unique derivative at `t`. -/
-theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
-    [StarRing 𝕜] [TrivialStar 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
-    [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R] [Finite n]
-    {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
-    (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
-    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian := by
-  have hHd' := hasDerivWithinAt_iff_entries.1 hHd
-  have : (nhdsWithin t s).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hs.mem_closure
-  ext i j
-  have hconj : HasDerivWithinAt (fun τ ↦ star (H τ j i)) (star (H' j i)) s t :=
-    (hHd' j i).star
-  have heq_t : star (H t j i) = H t i j :=
-    tendsto_nhds_unique hconj.continuousWithinAt.tendsto
-      ((hHd' i j).continuousWithinAt.tendsto.congr' <|
-        Filter.eventually_of_mem self_mem_nhdsWithin fun τ hτ ↦ by
-          simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun (hH τ hτ).eq i) j).symm)
-  have hsame : HasDerivWithinAt (fun τ ↦ H τ i j) (star (H' j i)) s t :=
-    hconj.congr (fun τ hτ ↦ by
-        simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun (hH τ hτ).eq i) j).symm)
-      heq_t.symm
-  exact (hsame.derivWithin hs).symm.trans ((hHd' i j).derivWithin hs)
-
-end Matrix
-
-end EntrywiseIff

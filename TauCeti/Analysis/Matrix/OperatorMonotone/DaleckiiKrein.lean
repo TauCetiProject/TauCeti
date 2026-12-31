@@ -10,11 +10,9 @@ public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.DSlope.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.FunctionalCalculus.Deriv
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -34,10 +32,13 @@ Let `M : ℝ → Matrix n n 𝕜` be Hermitian on `s`, with `t₀ ∈ s` and ent
 `f` be differentiable at every eigenvalue of `M t₀`. Then each entry of `t ↦ cfc f (M t)` has
 derivative within `s` at `t₀` equal to the corresponding entry of `U (L ⊙ (Uᴴ M' U)) Uᴴ`, where
 `L` is the Loewner matrix of `f` at `λ` and `⊙` is the Hadamard product
-(`Matrix.hasDerivWithinAt_cfc_of_entries`, and its unrestricted version
-`Matrix.hasDerivAt_cfc_of_entries`). Specializing to the line `M t = A + t • H` gives
-`Matrix.IsHermitian.hasDerivAt_cfc_add_smul`, and specializing to `M t = diag(x) + t • H` with
-arbitrary real points `x` gives `Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul`. This is the
+(`Matrix.hasDerivWithinAt_cfc_of_entries`, and its local version
+`Matrix.hasDerivAt_cfc_of_entries` requiring Hermiticity only in a neighborhood of `t₀`).
+For a curve passing through a real diagonal matrix `diagonal (RCLike.ofReal ∘ x)` with arbitrary
+(not necessarily sorted) points `x`, `Matrix.hasDerivWithinAt_cfc_diagonal_of_entries` gives the
+entrywise derivative `L ⊙ M'`. Specializing to the lines `M t = A + t • H` and
+`M t = diag(x) + t • H` gives `Matrix.IsHermitian.hasDerivAt_cfc_add_smul` and
+`Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul`. This is the
 first-order input to Loewner's characterization of matrix monotone functions by positivity of their
 Loewner matrices.
 
@@ -188,93 +189,6 @@ theorem _root_.Matrix.IsHermitian.hasDerivWithinAt_aeval_of_entries {M : ℝ →
     (star (u : Matrix n n 𝕜)) hP a b
   exact h.congr (fun t _ ↦ by rw [hconj t]) (by rw [hconj t₀])
 
-/-- If `g` vanishes to first order at every eigenvalue of `M t₀`, then `t ↦ cfc g (M t)` has
-entrywise derivative zero within `s` at `t₀`. -/
-private theorem hasDerivWithinAt_cfc_of_eq_zero_of_entries {M : ℝ → Matrix n n 𝕜}
-    {M' : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} (ht₀ : t₀ ∈ s)
-    (hM : ∀ t ∈ s, (M t).IsHermitian)
-    (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀) {g : ℝ → ℝ}
-    (hg0 : ∀ i, g ((hM t₀ ht₀).eigenvalues i) = 0)
-    (hg : ∀ i, HasDerivAt g 0 ((hM t₀ ht₀).eigenvalues i)) (a b : n) :
-    HasDerivWithinAt (fun t ↦ cfc g (M t) a b) 0 s t₀ := by
-  classical
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  let eig (t : ℝ) (k : n) : ℝ :=
-    if ht : t ∈ s then (hM t ht).eigenvalues k else (hM t₀ ht₀).eigenvalues k
-  have hO (k : n) : (fun t ↦ eig t k - eig t₀ k) =O[𝓝[s] t₀] fun t ↦ t - t₀ := by
-    have h := isBigO_eigenvalues₀_sub_within ht₀ hM fun i j ↦ (hM' i j).differentiableWithinAt
-    refine (isBigO_pi.1 h (e.symm k)).congr_left fun t ↦ ?_
-    simp only [Pi.sub_apply, eig, dite_eq_left ht₀]
-    split_ifs with ht
-    · rw [(hM t ht).eigenvalues₀_equivOfCardEq_symm k,
-        (hM t₀ ht₀).eigenvalues₀_equivOfCardEq_symm k]
-    · simp
-  have ho (k : n) : (fun t ↦ g (eig t k)) =o[𝓝[s] t₀] fun t ↦ t - t₀ := by
-    have hsub : Tendsto (fun t : ℝ ↦ t - t₀) (𝓝[s] t₀) (𝓝 0) :=
-      tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right t₀).tendsto' t₀ 0 (sub_self t₀))
-    have hT := (((hO k).trans_tendsto hsub).add_const (eig t₀ k)).congr fun t ↦ sub_add_cancel _ _
-    have hlo : g =o[𝓝 (eig t₀ k)] fun y ↦ y - eig t₀ k := by
-      simpa [eig, dite_eq_left ht₀, hg0 k] using hasDerivAt_iff_isLittleO.1 (hg k)
-    exact (hlo.comp_tendsto (by simpa only [zero_add] using hT)).trans_isBigO (hO k)
-  have hcfc0 : cfc g (M t₀) = 0 := by
-    rw [cfc_congr (g := 0) fun x hx ↦ ?_, cfc_zero]
-    obtain ⟨i, rfl⟩ := (hM t₀ ht₀).spectrum_real_eq_range_eigenvalues ▸ hx
-    exact hg0 i
-  rw [hasDerivWithinAt_iff_isLittleO]
-  simp only [hcfc0, Matrix.zero_apply, sub_zero, smul_zero]
-  have hsum : (fun t ↦ ∑ k : n,
-      (if ht : t ∈ s then
-        ((hM t ht).eigenvectorUnitary : Matrix n n 𝕜) a k *
-          star (((hM t ht).eigenvectorUnitary : Matrix n n 𝕜) b k)
-      else 0) * ((g (eig t k) : ℝ) : 𝕜)) =o[𝓝[s] t₀] fun t ↦ t - t₀ :=
-    IsLittleO.fun_sum fun k _ ↦ by
-      have hb : (fun t ↦ if ht : t ∈ s then
-            ((hM t ht).eigenvectorUnitary : Matrix n n 𝕜) a k *
-              star (((hM t ht).eigenvectorUnitary : Matrix n n 𝕜) b k)
-          else 0) =O[𝓝[s] t₀] fun _ ↦ (1 : ℝ) := by
-        refine IsBigO.of_bound 1 (Eventually.of_forall fun t ↦ ?_)
-        rw [norm_one, mul_one]; split_ifs with ht
-        · rw [norm_mul, norm_star]
-          exact (mul_le_mul (entry_norm_bound_of_unitary (hM t ht).eigenvectorUnitary.property a k)
-            (entry_norm_bound_of_unitary (hM t ht).eigenvectorUnitary.property b k) (norm_nonneg _)
-            zero_le_one).trans_eq (one_mul 1)
-        · simp
-      simpa [one_mul] using
-        hb.mul_isLittleO (IsLittleO.of_norm_left (by simpa using (ho k).norm_left))
-  refine hsum.congr' (eventually_of_mem self_mem_nhdsWithin fun t ht ↦ ?_) (.refl _ _)
-  dsimp only; rw [(hM t ht).cfc_apply g a b]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp only [eig, dite_eq_left ht]; ring
-
-/-- Along a Hermitian curve `M`, the functional calculus of `f` has entrywise derivative within `s`
-at `t₀` equal to that of any polynomial agreeing with `f` to first order at the eigenvalues of
-`M t₀`. -/
-private theorem hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries
-    {M : ℝ → Matrix n n 𝕜} {M' D : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} {f : ℝ → ℝ} {p : ℝ[X]}
-    (ht₀ : t₀ ∈ s) (hM : ∀ t ∈ s, (M t).IsHermitian)
-    (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀)
-    (hf : ∀ x ∈ spectrum ℝ (M t₀), DifferentiableAt ℝ f x)
-    (hp : ∀ i, p.eval ((hM t₀ ht₀).eigenvalues i) = f ((hM t₀ ht₀).eigenvalues i) ∧
-      p.derivative.eval ((hM t₀ ht₀).eigenvalues i) = deriv f ((hM t₀ ht₀).eigenvalues i))
-    (hD : ∀ a b, HasDerivWithinAt (fun t ↦ aeval (M t) p a b) (D a b) s t₀) (a b : n) :
-    HasDerivWithinAt (fun t ↦ cfc f (M t) a b) (D a b) s t₀ := by
-  set g : ℝ → ℝ := fun x ↦ f x - p.eval x
-  have hsplit (t : ℝ) (ht : t ∈ s) :
-      cfc f (M t) a b = aeval (M t) p a b + cfc g (M t) a b := by
-    have hfin := (M t).finite_real_spectrum
-    have h := cfc_add (a := M t) (fun x ↦ p.eval x) g (hfin.continuousOn _) (hfin.continuousOn _)
-    rw [cfc_polynomial p (M t) (hM t ht).isSelfAdjoint] at h
-    have hfg : (fun x ↦ p.eval x + g x) = f := funext fun x ↦ by simp [g]
-    rw [hfg] at h
-    exact congrFun (congrFun h a) b
-  have hrem := hasDerivWithinAt_cfc_of_eq_zero_of_entries ht₀ hM hM' (g := g)
-    (fun i ↦ by simp [g, (hp i).1])
-    (fun i ↦ by
-      have h := (hf _ ((hM t₀ ht₀).eigenvalues_mem_spectrum_real i)).hasDerivAt.sub
-        (p.hasDerivAt ((hM t₀ ht₀).eigenvalues i))
-      rwa [(hp i).2, sub_self] at h) a b
-  exact (((hD a b).add hrem).congr_deriv (add_zero _)).congr (fun t ht ↦ hsplit t ht)
-    (hsplit t₀ ht₀)
-
 /-- **The entrywise Daleckii–Krein formula along a curve.** Let `M : ℝ → Matrix n n 𝕜` be
 Hermitian on `s`, with `t₀ ∈ s` and entrywise derivative `M'` within `s` at `t₀`. If `f : ℝ → ℝ`
 is differentiable at every eigenvalue of `M t₀`, then each entry of `t ↦ cfc f (M t)` has
@@ -295,26 +209,51 @@ theorem _root_.Matrix.hasDerivWithinAt_cfc_of_entries {M : ℝ → Matrix n n �
   have hpoly := (hM t₀ ht₀).hasDerivWithinAt_aeval_of_entries hM' p
   rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
     fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
-  exact hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM hM' hf hp hpoly a b
+  refine Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
+    (fun i j ↦ (hM' i j).differentiableWithinAt) hf (fun x hx ↦ ?_) (hpoly a b)
+  obtain ⟨i, rfl⟩ := (hM t₀ ht₀).spectrum_real_eq_range_eigenvalues ▸ hx
+  exact hp i
 
-/-- **The entrywise Daleckii–Krein formula along an unrestricted curve.** Let
-`M : ℝ → Matrix n n 𝕜` be everywhere Hermitian with entrywise derivative `M'` at `t₀`. If
-`f : ℝ → ℝ` is differentiable at every eigenvalue of `M t₀`, then each entry of
+/-- **The entrywise Daleckii–Krein formula along a locally Hermitian curve.** Let
+`M : ℝ → Matrix n n 𝕜` be Hermitian in a neighborhood of `t₀` with entrywise derivative `M'` at
+`t₀`. If `f : ℝ → ℝ` is differentiable at every eigenvalue of `M t₀`, then each entry of
 `t ↦ cfc f (M t)` has derivative at `t₀` equal to the corresponding entry of
 `U (L ⊙ (Uᴴ M' U)) Uᴴ`. -/
 theorem _root_.Matrix.hasDerivAt_cfc_of_entries {M : ℝ → Matrix n n 𝕜} {M' : Matrix n n 𝕜}
-    {t₀ : ℝ} {f : ℝ → ℝ} (hM : ∀ t, (M t).IsHermitian)
+    {t₀ : ℝ} {f : ℝ → ℝ} (hM : ∀ᶠ t in 𝓝 t₀, (M t).IsHermitian)
     (hM' : ∀ a b, HasDerivAt (fun t ↦ M t a b) (M' a b) t₀)
     (hf : ∀ x ∈ spectrum ℝ (M t₀), DifferentiableAt ℝ f x) (a b : n) :
     HasDerivAt (fun t ↦ cfc f (M t) a b)
-      ((((hM t₀).eigenvectorUnitary : Matrix n n 𝕜) *
-        (loewnerMatrix f (hM t₀).eigenvalues ⊙
-          (star ((hM t₀).eigenvectorUnitary : Matrix n n 𝕜) * M' *
-            ((hM t₀).eigenvectorUnitary : Matrix n n 𝕜))) *
-        star ((hM t₀).eigenvectorUnitary : Matrix n n 𝕜)) a b) t₀ :=
-  hasDerivWithinAt_univ.1 <|
-    Matrix.hasDerivWithinAt_cfc_of_entries (Set.mem_univ t₀) (fun t _ ↦ hM t)
-      (fun i j ↦ (hM' i j).hasDerivWithinAt) hf a b
+      ((((hM.self_of_nhds).eigenvectorUnitary : Matrix n n 𝕜) *
+        (loewnerMatrix f (hM.self_of_nhds).eigenvalues ⊙
+          (star ((hM.self_of_nhds).eigenvectorUnitary : Matrix n n 𝕜) * M' *
+            ((hM.self_of_nhds).eigenvectorUnitary : Matrix n n 𝕜))) *
+        star ((hM.self_of_nhds).eigenvectorUnitary : Matrix n n 𝕜)) a b) t₀ :=
+  (Matrix.hasDerivWithinAt_cfc_of_entries (s := {t | (M t).IsHermitian}) hM.self_of_nhds
+    (fun _ ht ↦ ht) (fun i j ↦ (hM' i j).hasDerivWithinAt) hf a b).hasDerivAt hM
+
+/-- **The entrywise Daleckii–Krein formula at a diagonal matrix along a curve.** Let
+`M : ℝ → Matrix n n 𝕜` be Hermitian on `s` with `t₀ ∈ s`, `M t₀ = diagonal (RCLike.ofReal ∘ x)`,
+and entrywise derivative `M'` within `s` at `t₀`. If `f : ℝ → ℝ` is differentiable at every `x i`,
+then each entry of `t ↦ cfc f (M t)` has derivative within `s` at `t₀` equal to `(L ⊙ M') a b`,
+where `L` is the Loewner matrix of `f` at the arbitrary (not necessarily sorted) points `x`. -/
+theorem _root_.Matrix.hasDerivWithinAt_cfc_diagonal_of_entries {M : ℝ → Matrix n n 𝕜}
+    {M' : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} {x : n → ℝ} {f : ℝ → ℝ}
+    (ht₀ : t₀ ∈ s) (hM : ∀ t ∈ s, (M t).IsHermitian)
+    (hM₀ : M t₀ = diagonal (RCLike.ofReal ∘ x))
+    (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀)
+    (hf : ∀ i, DifferentiableAt ℝ f (x i)) (a b : n) :
+    HasDerivWithinAt (fun t ↦ cfc f (M t) a b) ((loewnerMatrix f x ⊙ M') a b) s t₀ := by
+  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
+  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM' p
+  rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
+    fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
+  have hspec : spectrum ℝ (M t₀) = Set.range x := by
+    rw [hM₀, spectrum_real_diagonal_ofReal]
+  refine Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
+    (fun i j ↦ (hM' i j).differentiableWithinAt) ?_ (fun y hy ↦ ?_) (hpoly a b)
+  · rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i
+  · rw [hspec] at hy; obtain ⟨i, rfl⟩ := hy; exact hp i
 
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative
@@ -334,8 +273,8 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_add_smul {A H : Matrix n n 𝕜
     simpa [Matrix.add_apply, Matrix.smul_apply] using h.hasDerivWithinAt (s := Set.univ)
   have hAeq : A + (0 : ℝ) • H = A := by simp
   refine Matrix.hasDerivAt_iff_entries.2 fun a b ↦ ?_
-  have h := Matrix.hasDerivAt_cfc_of_entries hM (fun i j ↦ hasDerivWithinAt_univ.1 (hM' i j))
-    (by simpa [hAeq] using hf) a b
+  have h := Matrix.hasDerivAt_cfc_of_entries (Filter.Eventually.of_forall hM)
+    (fun i j ↦ hasDerivWithinAt_univ.1 (hM' i j)) (by simpa [hAeq] using hf) a b
   have hcongr : (hM 0).eigenvectorUnitary = hA.eigenvectorUnitary ∧
       (hM 0).eigenvalues = hA.eigenvalues := by
     have : ∀ (B : Matrix n n 𝕜) (hB : B.IsHermitian), B = A →
@@ -360,23 +299,8 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul {x : n → �
   have hM' (a b : n) : HasDerivWithinAt (fun t : ℝ ↦ (D + t • H) a b) (H a b) Set.univ 0 := by
     have h := ((hasDerivAt_id (0 : ℝ)).smul_const (H a b)).const_add (D a b)
     simpa [Matrix.add_apply, Matrix.smul_apply] using h.hasDerivWithinAt (s := Set.univ)
-  have hspec : spectrum ℝ D = Set.range x := spectrum_real_diagonal_ofReal (𝕜 := 𝕜) x
-  have hDeq : D + (0 : ℝ) • H = D := by simp
-  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
-  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x (A := fun t : ℝ ↦ D + t • H)
-    (by simp [D]) hM' p
-  rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
-    fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
-  refine Matrix.hasDerivAt_iff_entries.2 fun a b ↦ hasDerivWithinAt_univ.1 ?_
-  refine hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries (Set.mem_univ 0)
-    (fun t _ ↦ hM t) hM' ?_ (fun k ↦ ?_) hpoly a b
-  · rw [hDeq, hspec]; rintro _ ⟨i, rfl⟩; exact hf i
-  · have hmem : (hM 0).eigenvalues k ∈ spectrum ℝ D := by
-      have hm := (hM 0).eigenvalues_mem_spectrum_real k
-      have hspec_eq : spectrum ℝ (D + (0 : ℝ) • H) = spectrum ℝ D := congrArg (spectrum ℝ) hDeq
-      exact hspec_eq ▸ hm
-    rw [hspec] at hmem
-    obtain ⟨i, hi⟩ := hmem
-    exact hi ▸ hp i
+  exact Matrix.hasDerivAt_iff_entries.2 fun a b ↦ hasDerivWithinAt_univ.1 <|
+    Matrix.hasDerivWithinAt_cfc_diagonal_of_entries (Set.mem_univ 0) (fun t _ ↦ hM t)
+      (by simp [D]) hM' hf a b
 
 end TauCeti
