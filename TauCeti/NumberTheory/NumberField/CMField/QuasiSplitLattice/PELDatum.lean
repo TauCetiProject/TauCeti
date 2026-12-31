@@ -53,39 +53,42 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable (F : Type*) [Field F] (n : ℕ)
+variable (R : Type*) [CommRing R] (n : ℕ)
 
 /-! ### The standard complex structure -/
 
-/-- **The standard complex structure on `F^(2n)`**: the `F`-linear map with matrix `-J`, for the
-antidiagonal matrix `J` of the skew-hermitian form. -/
-def quasiSplitComplexStructure : (Fin (n + n) → F) →ₗ[F] (Fin (n + n) → F) :=
-  (-JAntidiag n F).mulVecLin
+/-- **The standard complex structure on `R^(2n)`**, for a commutative ring `R`: the `R`-linear map
+`J` with matrix `-Q`, for the antidiagonal matrix `Q = TauCeti.JAntidiag n R`. For a CM field `R`,
+the matrix `Q` is that of the skew-hermitian form. -/
+def quasiSplitComplexStructure : (Fin (n + n) → R) →ₗ[R] (Fin (n + n) → R) :=
+  (-JAntidiag n R).mulVecLin
 
-variable {F n}
+variable {R n}
 
-theorem quasiSplitComplexStructure_apply (x : Fin (n + n) → F) :
-    quasiSplitComplexStructure F n x = -(JAntidiag n F *ᵥ x) := by
+theorem quasiSplitComplexStructure_apply (x : Fin (n + n) → R) :
+    quasiSplitComplexStructure R n x = -(JAntidiag n R *ᵥ x) := by
   simp [quasiSplitComplexStructure]
 
 /-- The first `n` coordinates of `J x` are `(J x)_i = -x_(2n-1-i)`, for `0 ≤ i < n`. -/
 @[simp]
-theorem quasiSplitComplexStructure_castAdd (x : Fin (n + n) → F) (i : Fin n) :
-    quasiSplitComplexStructure F n x (i.castAdd n) = -x (i.rev.addNat n) := by
+theorem quasiSplitComplexStructure_castAdd (x : Fin (n + n) → R) (i : Fin n) :
+    quasiSplitComplexStructure R n x (i.castAdd n) = -x (i.rev.addNat n) := by
   simp [quasiSplitComplexStructure_apply]
 
 /-- The last `n` coordinates of `J x` are `(J x)_(n+i) = x_(n-1-i)`, for `0 ≤ i < n`. -/
 @[simp]
-theorem quasiSplitComplexStructure_addNat (x : Fin (n + n) → F) (i : Fin n) :
-    quasiSplitComplexStructure F n x (i.addNat n) = x (i.rev.castAdd n) := by
+theorem quasiSplitComplexStructure_addNat (x : Fin (n + n) → R) (i : Fin n) :
+    quasiSplitComplexStructure R n x (i.addNat n) = x (i.rev.castAdd n) := by
   simp [quasiSplitComplexStructure_apply]
 
 /-- The standard complex structure has square `-1`. -/
 @[simp]
-theorem quasiSplitComplexStructure_quasiSplitComplexStructure (x : Fin (n + n) → F) :
-    quasiSplitComplexStructure F n (quasiSplitComplexStructure F n x) = -x := by
+theorem quasiSplitComplexStructure_quasiSplitComplexStructure (x : Fin (n + n) → R) :
+    quasiSplitComplexStructure R n (quasiSplitComplexStructure R n x) = -x := by
   ext k
   refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) k <;> simp [Fin.natAdd_eq_addNat]
+
+variable {F : Type*} [Field F]
 
 section Pairing
 
@@ -133,8 +136,9 @@ variable [NumberField F] [IsCMField F] [NeZero n] (D : UnitarySimilitudeDatum F 
 def pelDatum : IntegralPELDatum (StarOrder.integralClosure F) (Fin (n + n) → F) :=
   .ofRatComplexStructure (fun _ ↦ semisimpleReducedTrace_mul_star_pos)
     D.ofRingOfIntegers ((quasiSplitComplexStructure F n).restrictScalars ℚ)
-    quasiSplitComplexStructure_quasiSplitComplexStructure
-    (fun a x ↦ map_smul (quasiSplitComplexStructure F n) a x)
+    (fun x ↦ by simp)
+    -- rewriting keeps the type of this proof as stated, so that `simp` can unfold the datum
+    (fun a x ↦ by rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, map_smul])
     (by simpa using quasiSplitPairing_quasiSplitComplexStructure_quasiSplitComplexStructure)
     (by simpa using fun _ ↦ quasiSplitPairing_quasiSplitComplexStructure_self_pos)
 
@@ -145,8 +149,8 @@ theorem lattice_pelDatum : D.pelDatum.lattice = D.ofRingOfIntegers :=
 /-- The complex structure of the datum is the real extension of the standard one. -/
 @[simp]
 theorem pelDatum_J_tmul (r : ℝ) (x : Fin (n + n) → F) :
-    D.pelDatum.J (r ⊗ₜ[ℚ] x) = r ⊗ₜ[ℚ] quasiSplitComplexStructure F n x :=
-  LinearMap.congr_fun (IntegralPELDatum.ofRatComplexStructure_J_toLinearMap ..) (r ⊗ₜ[ℚ] x)
+    D.pelDatum.J (r ⊗ₜ[ℚ] x) = r ⊗ₜ[ℚ] quasiSplitComplexStructure F n x := by
+  simp [pelDatum]
 
 /-- **The lattice of the PEL datum of a unitary similitude datum is self-dual.** -/
 theorem dualIndex_pelDatum : D.pelDatum.lattice.dualIndex = 1 := by

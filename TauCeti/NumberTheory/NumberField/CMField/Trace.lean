@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.RingTheory.Semisimple.Trace.Reduced
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
@@ -29,6 +30,8 @@ a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : 
 
 * `NumberField.IsCMField.trace_complexConj`: `Tr_{K/ℚ}(conj x) = Tr_{K/ℚ}(x)`.
 * `NumberField.IsCMField.trace_mul_star_pos`: `0 < Tr_{K/ℚ}(x · conj x)` for `x ≠ 0`.
+* `NumberField.IsCMField.semisimpleReducedTrace_mul_star_pos`: the same for the reduced trace of the
+  semisimple `ℚ`-algebra `K`.
 * `NumberField.IsCMField.trace_algebraMap_maximalRealSubfield`: `Tr_{K/ℚ}(y) = 2 Tr_{K⁺/ℚ}(y)`
   for `y ∈ K⁺`.
 * `NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj`: the relative trace
@@ -69,6 +72,13 @@ theorem trace_mul_star_pos {x : K} (hx : x ≠ 0) : 0 < Algebra.trace ℚ K (x *
   have : Nonempty (K →ₐ[ℚ] ℂ) := ⟨IsAlgClosed.lift⟩
   exact Finset.sum_pos (fun σ _ ↦ Complex.normSq_pos.mpr ((map_ne_zero σ).mpr hx))
     Finset.univ_nonempty
+
+/-- **Complex conjugation is a positive involution of a CM field**, for the reduced trace of the
+semisimple `ℚ`-algebra `K`. -/
+theorem semisimpleReducedTrace_mul_star_pos {x : K} (hx : x ≠ 0) :
+    0 < TauCeti.Algebra.semisimpleReducedTrace ℚ K (x * star x) := by
+  rw [TauCeti.Algebra.semisimpleReducedTrace_eq_trace]
+  exact trace_mul_star_pos hx
 
 /-- `Tr_{K/ℚ}(x · conj x)` is nonnegative. -/
 theorem trace_mul_star_nonneg (x : K) : 0 ≤ Algebra.trace ℚ K (x * star x) := by

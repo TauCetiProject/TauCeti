@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.IntegralOrder.Star.Order
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.RingTheory.Etale.Reduced
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.IntegralOrder.Etale
 
 /-!
@@ -43,8 +44,7 @@ protected def integralClosure : StarOrder E :=
   ofSubalgebra (_root_.integralClosure ℤ E) IntegralOrder.integralClosure_isOrder_of_etale <|
     SetLike.ext fun x ↦ by
       rw [Subalgebra.mem_star_iff, mem_integralClosure_iff, mem_integralClosure_iff]
-      exact ⟨fun h ↦ by simpa [starRingEnd_apply] using h.map (starRingEnd E).toIntAlgHom,
-        fun h ↦ h.map (starRingEnd E).toIntAlgHom⟩
+      exact ⟨fun h ↦ by simpa using h.star, fun h ↦ h.star⟩
 
 @[simp]
 theorem toSubalgebra_integralClosure :
