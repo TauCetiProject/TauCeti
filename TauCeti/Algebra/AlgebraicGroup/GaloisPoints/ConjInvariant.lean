@@ -77,7 +77,7 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
 section Centralizer
 
-variable (S : Set (WithConv (H →ₐ[R] R))) (L : Type*) [CommRing L] [Algebra R L]
+variable {S : Set (WithConv (H →ₐ[R] R))} (L : Type*) [CommRing L] [Algebra R L]
 
 /-- The image of the centralizer of a set `S` of rational points in `G(L)` is the centralizer of the
 image of `S` in `G(L)`. -/
@@ -119,7 +119,7 @@ theorem exists_cocycle_map_mkPointCentralizer_eq [TopologicalSpace Gal(L/R)]
     ∃ c : NonabelianH1.Cocycle Gal(L/R)
       (GaloisPoints R (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) L),
       ∀ γ, map L (mkPointCentralizer {g}) (c γ) = (equiv R H L y)⁻¹ * γ • equiv R H L y :=
-  ⟨.connecting (fun γ x ↦ map_smul _ γ x) (isEmbedding_map_mkPointCentralizer {g} L)
+  ⟨.connecting (fun γ x ↦ map_smul _ γ x) (isEmbedding_map_mkPointCentralizer L)
     (equiv R H L y) (NonabelianH1.inv_mul_smul_mem_range_of_smul_mul_mul_inv_eq
       (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer_singleton L) fun γ ↦ by
         have hy' : equiv R H L y * ofRational R H L g * (equiv R H L y)⁻¹ =
@@ -153,7 +153,7 @@ noncomputable def conjInvariant
     -- This is `GaloisPoints.map_smul`. The bare term has a type with `γ` in place of
     -- `ContinuousMonoidHom.id _ γ`, and then `rw` does not recognize
     -- `NonabelianH1.conjInvariant` in the proofs below.
-    (fun γ x ↦ by simp) (isEmbedding_map_mkPointCentralizer {g} L)
+    (fun γ x ↦ by simp) (isEmbedding_map_mkPointCentralizer L)
     ⟨_, ofRational_mem_fixedConjClass_iff.2 h⟩
 
 variable
@@ -165,7 +165,7 @@ theorem conjInvariant_def :
     conjInvariant g g' h =
       NonabelianH1.conjInvariant (fun γ ↦ smul_ofRational γ g)
         (range_map_mkPointCentralizer_singleton L) (fun γ x ↦ GaloisPoints.map_smul _ γ x)
-        (isEmbedding_map_mkPointCentralizer {g} L) ⟨_, ofRational_mem_fixedConjClass_iff.2 h⟩ :=
+        (isEmbedding_map_mkPointCentralizer L) ⟨_, ofRational_mem_fixedConjClass_iff.2 h⟩ :=
   (rfl)
 
 /-- **The value of the invariant.** If `y * g * y⁻¹ = g'`, then `inv(g, g')` is the class of the
@@ -226,7 +226,7 @@ theorem exists_conjInvariant_eq {z : NonabelianH1 Gal(L/R)
       (AlgHom.mapValue (Algebra.ofId R L) g')), conjInvariant g g' h = z := by
   obtain ⟨⟨x, hx⟩, rfl⟩ := (NonabelianH1.map_eq_one_iff_mem_range_conjInvariant
     (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer_singleton L)
-    (fun γ x ↦ GaloisPoints.map_smul _ γ x) (isEmbedding_map_mkPointCentralizer {g} L)).1 hz
+    (fun γ x ↦ GaloisPoints.map_smul _ γ x) (isEmbedding_map_mkPointCentralizer L)).1 hz
   obtain ⟨g', rfl⟩ := mem_range_ofRational_iff.2 (mem_fixedConjClass_iff.1 hx).2
   exact ⟨g', ofRational_mem_fixedConjClass_iff.1 hx, conjInvariant_def _⟩
 

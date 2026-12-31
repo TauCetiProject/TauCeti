@@ -11,8 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NewtonKerne
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NormCoinvariants
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.GaloisCohomology
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
-import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Finiteness
 
 /-!
@@ -34,9 +32,9 @@ with trivial Newton point, which is the torsion subgroup of `B(T)`. Under the is
 with the coinvariants of the Galois group on the cocharacters of `T`, this is the torsion subgroup
 of a finitely generated group. So `H¹(E, T)` is finite.
 
-For a homomorphism from `T` to an affine group `G`, the results on `H¹(E, T) → H¹(E, G)` assume that
-the action of `Gal(E^{ur}/E)` on the discrete group `G(E^{ur})` is continuous. This holds if `G` is
-of finite type.
+For a homomorphism from `T` to an affine group `G`, the results on the kernel of
+`H¹(E, T) → H¹(E, G)` assume that the action of `Gal(E^{ur}/E)` on the discrete group `G(E^{ur})` is
+continuous. This holds if `G` is of finite type.
 
 ## Main definitions
 
@@ -57,6 +55,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 * `mapDomain_galoisH1ToKottwitzSet`: the map to `B(T)` is natural in `T`.
 * `image_galoisH1ToKottwitzSet_setOf_map_eq_one`: for a closed subgroup `T` of an affine group `G`,
   the kernel of `H¹(E, T) → H¹(E, G)` maps onto the fibre of `B(T) → B(G)` over the class of `1`.
+* `setOf_mapDomain_eq_mk_one_eq_torsion`: if `H¹(E, G)` is trivial, this fibre is the torsion
+  subgroup of `B(T)`.
 * `H¹(E, T)` is finite. This is an instance.
 
 ## References
@@ -147,24 +147,51 @@ theorem mapDomain_galoisH1ToKottwitzSet {T T' : TorusCommHopfAlgCat.{u} E}
 
 section Fiber
 
-variable {T} {H : Type*} [Semiring H] [HopfAlgebra E H]
-  [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
-  (φ : H →ₐc[E] T.obj)
+variable {T} {H : Type*} [Semiring H] [HopfAlgebra E H] (φ : H →ₐc[E] T.obj)
+
+/-- The statement of `mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff`, if the comparison map of `G`
+is injective. -/
+private theorem mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff_of_injective
+    (hinj : Function.Injective (nonabelianH1ToKottwitzSet E H)) {z : GaloisH1 E T.obj} :
+    AlgHom.TwistedConjClasses.mapDomain _ φ (galoisH1ToKottwitzSet T z) = .mk _ 1 ↔
+      GaloisH1.map φ z = 1 := by
+  obtain ⟨z, rfl⟩ := T.unramifiedH1MulEquivGaloisH1.surjective z
+  have τ : Unramified E →ₐ[E] SeparableClosure E := IsSepClosed.lift
+  rw [T.unramifiedH1MulEquivGaloisH1_apply τ, galoisH1ToKottwitzSet_infl,
+    mapDomain_nonabelianH1ToKottwitzSet, ← nonabelianH1ToKottwitzSet_one, hinj.eq_iff,
+    GaloisH1.map_def, GaloisPoints.map_infl, GaloisPoints.infl_eq_one_iff]
+
+variable {φ} in
+/-- The statement of `image_galoisH1ToKottwitzSet_setOf_map_eq_one`, if the comparison map of `G`
+is injective. -/
+private theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one_of_injective
+    (hinj : Function.Injective (nonabelianH1ToKottwitzSet E H)) (hφ : Function.Surjective φ) :
+    galoisH1ToKottwitzSet T '' {z | GaloisH1.map φ z = 1} =
+      {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} := by
+  ext c
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff_of_injective φ hinj).2 hz
+  · have hc' : c ∈ KottwitzSet.newtonKernel E T.obj := by
+      rw [← KottwitzSet.mapDomain_mem_newtonKernel_iff hφ, Set.mem_ofPred.1 hc,
+        ← nonabelianH1ToKottwitzSet_one]
+      exact nonabelianH1ToKottwitzSet_mem_newtonKernel _
+    rw [← range_galoisH1ToKottwitzSet] at hc'
+    obtain ⟨z, rfl⟩ := hc'
+    exact ⟨z, (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff_of_injective φ hinj).1 hc, rfl⟩
 
 /-- **The kernel of `H¹(E, T) → H¹(E, G)` inside `B(T)`.** Let `T → G` be a homomorphism from a
 torus to an affine group, given by a morphism `φ` of coordinate rings. The Galois action on
 `G(E^{ur})` is assumed to be continuous, which holds if `G` is of finite type. A class in `H¹(E, T)`
 becomes trivial in `H¹(E, G)` exactly when its image in `B(T)` maps to the class of `1` in
 `B(G)`. -/
-theorem mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff {z : GaloisH1 E T.obj} :
+theorem mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff
+    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
+    {z : GaloisH1 E T.obj} :
     AlgHom.TwistedConjClasses.mapDomain _ φ (galoisH1ToKottwitzSet T z) = .mk _ 1 ↔
-      GaloisH1.map φ z = 1 := by
-  obtain ⟨z, rfl⟩ := T.unramifiedH1MulEquivGaloisH1.surjective z
-  have τ : Unramified E →ₐ[E] SeparableClosure E := IsSepClosed.lift
-  rw [T.unramifiedH1MulEquivGaloisH1_apply τ, galoisH1ToKottwitzSet_infl,
-    mapDomain_nonabelianH1ToKottwitzSet, ← nonabelianH1ToKottwitzSet_one,
-    (nonabelianH1ToKottwitzSet_injective E H).eq_iff, GaloisH1.map_def, GaloisPoints.map_infl,
-    GaloisPoints.infl_eq_one_iff]
+      GaloisH1.map φ z = 1 :=
+  mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff_of_injective φ
+    (nonabelianH1ToKottwitzSet_injective E H)
 
 variable {φ}
 
@@ -172,30 +199,25 @@ variable {φ}
 torus, is the image of the kernel of `H¹(E, T) → H¹(E, G)`. A homomorphism `T → G` with a nontrivial
 kernel can have a larger fibre: for `G = 1` it is all of `B(T)`. The Galois action on `G(E^{ur})` is
 assumed to be continuous, which holds if `G` is of finite type. -/
-theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one (hφ : Function.Surjective φ) :
+theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one
+    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
+    (hφ : Function.Surjective φ) :
     galoisH1ToKottwitzSet T '' {z | GaloisH1.map φ z = 1} =
-      {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} := by
-  ext c
-  refine ⟨?_, fun hc ↦ ?_⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff φ).2 hz
-  · have hc' : c ∈ KottwitzSet.newtonKernel E T.obj := by
-      rw [← KottwitzSet.mapDomain_mem_newtonKernel_iff hφ, Set.mem_ofPred.1 hc,
-        ← nonabelianH1ToKottwitzSet_one]
-      exact nonabelianH1ToKottwitzSet_mem_newtonKernel _
-    rw [← range_galoisH1ToKottwitzSet] at hc'
-    obtain ⟨z, rfl⟩ := hc'
-    exact ⟨z, (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff φ).1 hc, rfl⟩
+      {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} :=
+  image_galoisH1ToKottwitzSet_setOf_map_eq_one_of_injective
+    (nonabelianH1ToKottwitzSet_injective E H) hφ
 
 /-- If `H¹(E, G)` is trivial, for instance for `G = SL_n`, the fibre of `B(T) → B(G)` over the class
-of `1` is the torsion subgroup of `B(T)`, for every closed subgroup `T` of `G` that is a torus. The
-Galois action on `G(E^{ur})` is assumed to be continuous, which holds if `G` is of finite type. -/
+of `1` is the torsion subgroup of `B(T)`, for every closed subgroup `T` of `G` that is a torus. -/
 theorem setOf_mapDomain_eq_mk_one_eq_torsion [Subsingleton (GaloisH1 E H)]
     (hφ : Function.Surjective φ) :
     {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} =
       (CommGroup.torsion (KottwitzSet E T.obj) : Set (KottwitzSet E T.obj)) := by
-  rw [← image_galoisH1ToKottwitzSet_setOf_map_eq_one hφ, ← range_galoisH1ToKottwitzSet_eq_torsion,
-    MonoidHom.coe_range, ← Set.image_univ]
+  have τ : Unramified E →ₐ[E] SeparableClosure E := IsSepClosed.lift
+  have := (GaloisPoints.infl_injective H τ).subsingleton
+  rw [← image_galoisH1ToKottwitzSet_setOf_map_eq_one_of_injective
+      (Function.injective_of_subsingleton _) hφ,
+    ← range_galoisH1ToKottwitzSet_eq_torsion, MonoidHom.coe_range, ← Set.image_univ]
   exact congrArg _ (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)
 
 end Fiber
