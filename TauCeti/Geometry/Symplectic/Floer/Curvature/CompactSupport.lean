@@ -35,6 +35,8 @@ constant form `TauCeti.SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.contMDiff_hamiltonianCurvature_family`: the curvature of a
   jointly `C^(n+1)` family is jointly `C^n` in the parameter, the domain point and the target
   point.
+* `SmoothTwoForm.IsNondegenerate.continuous_hamiltonianCurvature`: the curvature of a single `C¹`
+  one-form is jointly continuous in the domain point and the target point.
 * `SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_comp`: for a one-form which is
   `C¹` over an open set `U` of the domain, the curvature along a map continuous on `U` is
   continuous on `U`.
@@ -107,6 +109,22 @@ theorem IsNondegenerate.contMDiff_hamiltonianCurvature_family (hω : ω.IsNondeg
       (g := fun p : N × (ℝ × ℝ) ↦ Kt p.1 p.2) hKs hKt)).congr fun _ ↦
     hamiltonianCurvature_def _ _ _ _ _
 
+/-- For a nondegenerate two-form on a finite-dimensional manifold, the curvature of a jointly `C¹`
+Hamiltonian one-form is jointly continuous in the domain point and the target point. -/
+theorem IsNondegenerate.continuous_hamiltonianCurvature (hω : ω.IsNondegenerate)
+    {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) :
+    Continuous fun r : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature Ks Kt r.1 r.2 := by
+  -- Regard the one-form as a family which is constant in a real parameter.
+  have h {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) :
+      ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (0 + 1)
+        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ K q.1.2 q.2) := by
+    rw [zero_add]
+    exact hK.comp (contMDiff_fst.snd.prodMk contMDiff_snd)
+  exact (hω.contMDiff_hamiltonianCurvature_family (n := 0) (by simp) (Ks := fun _ : ℝ ↦ Ks)
+    (Kt := fun _ : ℝ ↦ Kt) (h hKs) (h hKt)).continuous.comp
+      (((continuous_const (y := (0 : ℝ))).prodMk continuous_fst).prodMk continuous_snd)
+
 /-- For a nondegenerate two-form on a finite-dimensional manifold and a Hamiltonian one-form which
 is jointly `C¹` at every point of `U × M`, for an open set `U` of the domain, the curvature
 evaluated along a map continuous on `U` is continuous on `U`. -/
@@ -137,14 +155,7 @@ theorem IsNondegenerate.continuousOn_hamiltonianCurvature_comp (hω : ω.IsNonde
       have hev : (uncurry fun z x ↦ χ z * K z x) =ᶠ[𝓝 (z, x)] fun _ ↦ (0 : ℝ) :=
         ((continuous_fst.tendsto (z, x)).eventually h0).mono fun p hp ↦ by simp [uncurry, hp]
       exact contMDiffAt_const.congr_of_eventuallyEq hev
-  have hc : Continuous fun q : (ℝ × (ℝ × ℝ)) × M ↦ ω.hamiltonianCurvature
-      (fun z x ↦ χ z * Ks z x) (fun z x ↦ χ z * Kt z x) q.1.2 q.2 :=
-    (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, ℝ)) (n := 0) (by simp)
-      (Ks := fun _ z x ↦ χ z * Ks z x) (Kt := fun _ z x ↦ χ z * Kt z x)
-      (by simpa [Function.comp_def] using
-        (hcut Ks hKs).comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      (by simpa [Function.comp_def] using
-        (hcut Kt hKt).comp (contMDiff_fst.snd.prodMk contMDiff_snd))).continuous
+  have hc := hω.continuous_hamiltonianCurvature (hcut Ks hKs) (hcut Kt hKt)
   -- On the ball where the bump function is `1` the two curvatures agree.
   have heq : ∀ᶠ z in 𝓝 z₀, ω.hamiltonianCurvature (fun z x ↦ χ z * Ks z x)
       (fun z x ↦ χ z * Kt z x) z (u z) = ω.hamiltonianCurvature Ks Kt z (u z) := by
@@ -156,9 +167,9 @@ theorem IsNondegenerate.continuousOn_hamiltonianCurvature_comp (hω : ω.IsNonde
         χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hw)
     rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (Ks' := Ks) (Kt' := Kt)
       (hone.mono fun w hw ↦ by simp [hw]) (hone.mono fun w hw ↦ by simp [hw])]
-  exact ((hc.comp_continuousOn ((continuousOn_const.prodMk continuousOn_id).prodMk hu)
-    (f := fun z ↦ (((0 : ℝ), z), u z))) z₀ hz₀).congr_of_eventuallyEq
-    (eventually_nhdsWithin_of_eventually_nhds (heq.mono fun _ h ↦ h.symm)) heq.self_of_nhds.symm
+  exact ((hc.comp_continuousOn (continuousOn_id.prodMk hu) (f := fun z ↦ (z, u z))) z₀
+    hz₀).congr_of_eventuallyEq
+      (eventually_nhdsWithin_of_eventually_nhds (heq.mono fun _ h ↦ h.symm)) heq.self_of_nhds.symm
 
 /-- For a nondegenerate two-form on a finite-dimensional manifold, a jointly `C¹` family
 supported in a common compact domain set has a finite integrated curvature bound, uniform over
@@ -209,17 +220,9 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact (hω : ω.I
     (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0) {u : ℝ × ℝ → M}
     (hu : ContinuousOn u D) :
     Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z) := by
-  -- The curvature is jointly continuous: regard the one-form as a family constant in a real
-  -- parameter.
-  have hc : Continuous fun q : (ℝ × (ℝ × ℝ)) × M ↦ ω.hamiltonianCurvature Ks Kt q.1.2 q.2 :=
-    (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, ℝ)) (n := 0) (by simp)
-      (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
-      (by simpa [Function.comp_def] using hKs.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      (by simpa [Function.comp_def] using hKt.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      ).continuous
   refine IntegrableOn.integrable_of_forall_notMem_eq_zero
-    ((hc.comp_continuousOn ((continuousOn_const.prodMk continuousOn_id).prodMk hu)
-      (s := D) (f := fun z ↦ (((0 : ℝ), z), u z))).integrableOn_compact hD) fun z hz ↦ ?_
+    (((hω.continuous_hamiltonianCurvature hKs hKt).comp_continuousOn (continuousOn_id.prodMk hu)
+      (s := D) (f := fun z ↦ (z, u z))).integrableOn_compact hD) fun z hz ↦ ?_
   exact ω.hamiltonianCurvature_eq_zero_of_notMem hD.isClosed hs ht hz (u z)
 
 /-- **Changing the perturbation inside a compact region preserves integrable curvature.** Let the

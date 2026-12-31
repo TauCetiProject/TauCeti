@@ -77,7 +77,7 @@ through `TauCeti.Perfectoid.untilt.tiltEquiv` (`TauCeti.Perfectoid.MarkedUntilt.
   ideal of `ofPrimitive ξ` is `(ξ)`.
 
 * `TauCeti.Perfectoid.MarkedUntilt.mapIsomorphismClasses` extends primitive ideals along a
-  morphism of perfect complete Hausdorff Tate pairs of characteristic `p` with nonzero target.
+  morphism of perfect complete Hausdorff Tate pairs of characteristic `p`.
   Under these hypotheses, `coe_isomorphismClassesEquiv_mapIsomorphismClasses` gives the ideal,
   `mapIsomorphismClasses_id` and `mapIsomorphismClasses_comp` give the identity and composition
   laws, and `mapIsomorphismClasses_ofPrimitive` computes the image of the class of a primitive
@@ -502,16 +502,17 @@ section MapIsomorphismClasses
 variable {R S : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
   [IsTateRing R] [CompleteSpace R] [T2Space R] [CharP R p] [PerfectRing R p]
   [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
-  [IsTateRing S] [CompleteSpace S] [T2Space S] [CharP S p] [PerfectRing S p] [Nontrivial S]
+  [IsTateRing S] [CompleteSpace S] [T2Space S] [CharP S p] [PerfectRing S p]
   {P : Pair R} {Q : Pair S}
 
-/-- A morphism of perfect complete Hausdorff Tate pairs of characteristic `p` with nonzero
-target sends a marked untilt class to the class classified by the extension of its primitive
-ideal along the Witt vector map on plus rings. -/
+/-- A morphism of perfect complete Hausdorff Tate pairs of characteristic `p` sends
+a marked untilt class to the class classified by the extension of its primitive ideal along the
+Witt vector map on plus rings. -/
 noncomputable def mapIsomorphismClasses (f : Pair.Hom P Q)
     (x : Quotient (isIsomorphicSetoid (MarkedUntilt p P))) :
     Quotient (isIsomorphicSetoid (MarkedUntilt p Q)) := by
-  letI : Nontrivial R := f.toRingHom.domain_nontrivial
+  letI : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  letI : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   let g := f.toRingHom.restrict P.plus Q.plus f.map_mem_plus
   refine (isomorphismClassesEquiv p Q).symm
     ⟨(isomorphismClassesEquiv p P x).val.map (WittVector.map g), ?_⟩
@@ -520,22 +521,24 @@ noncomputable def mapIsomorphismClasses (f : Pair.Hom P Q)
     continuous_subtypeVal).subtype_mk (fun x ↦ f.map_mem_plus _ x.property)), ?_⟩
   rw [h, Ideal.map_span, Set.image_singleton]
 
-variable [Nontrivial R]
-
-/-- For a morphism `f` between nonzero pairs as above, the ideal of the image of `x` is the
+/-- For a morphism `f` between pairs as above, the ideal of the image of `x` is the
 extension of its ideal along the Witt vector map on plus rings. -/
+@[simp]
 theorem coe_isomorphismClassesEquiv_mapIsomorphismClasses (f : Pair.Hom P Q)
     (x : Quotient (isIsomorphicSetoid (MarkedUntilt p P))) :
+    letI : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+    letI : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
     (isomorphismClassesEquiv p Q (mapIsomorphismClasses f x)).val =
       (isomorphismClassesEquiv p P x).val.map
         (WittVector.map (f.toRingHom.restrict P.plus Q.plus f.map_mem_plus)) := by
   rw [mapIsomorphismClasses, Equiv.apply_symm_apply]
 
-/-- On a nonzero pair as above, the identity morphism acts as the identity on marked untilt
+/-- On a pair as above, the identity morphism acts as the identity on marked untilt
 classes. -/
 @[simp]
 theorem mapIsomorphismClasses_id :
     mapIsomorphismClasses (p := p) (Pair.Hom.id P) = id := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   funext x
   apply (isomorphismClassesEquiv p P).injective
   apply Subtype.ext
@@ -549,14 +552,17 @@ theorem mapIsomorphismClasses_id :
   rw [h, WittVector.map_id, Ideal.map_id]
 
 variable {T : Type*} [CommRing T] [UniformSpace T] [IsUniformAddGroup T] [IsTopologicalRing T]
-  [IsTateRing T] [CompleteSpace T] [T2Space T] [CharP T p] [PerfectRing T p] [Nontrivial T]
+  [IsTateRing T] [CompleteSpace T] [T2Space T] [CharP T p] [PerfectRing T p]
   {U : Pair T}
 
-/-- For morphisms `f` and `g` between nonzero pairs as above, the action of their composite
+/-- For morphisms `f` and `g` between pairs as above, the action of their composite
 on marked untilt classes is the composite of their actions. -/
 theorem mapIsomorphismClasses_comp (g : Pair.Hom Q U) (f : Pair.Hom P Q) :
     mapIsomorphismClasses (p := p) (g.comp f) =
       mapIsomorphismClasses g ∘ mapIsomorphismClasses f := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial T := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   funext x
   apply (isomorphismClassesEquiv p U).injective
   apply Subtype.ext
@@ -572,8 +578,9 @@ theorem mapIsomorphismClasses_comp (g : Pair.Hom Q U) (f : Pair.Hom P Q) :
     simp only [RingHom.coe_restrict_apply, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
   rw [h, WittVector.map_comp]
 
-/-- For a morphism `f` between nonzero pairs as above and a primitive Witt vector `ξ`,
+/-- For a morphism `f` between pairs as above and a primitive Witt vector `ξ`,
 the class of `ofPrimitive ξ` maps to the class of the untilt along the image of `ξ`. -/
+@[simp]
 theorem mapIsomorphismClasses_ofPrimitive (f : Pair.Hom P Q)
     (ξ : WittVector p P.plus) [hξ : Fact ξ.IsPrimitive] :
     let g := f.toRingHom.restrict P.plus Q.plus f.map_mem_plus
@@ -582,6 +589,8 @@ theorem mapIsomorphismClasses_ofPrimitive (f : Pair.Hom P Q)
         (fun x ↦ f.map_mem_plus _ x.property))⟩
     mapIsomorphismClasses f (Quotient.mk _ (ofPrimitive ξ)) =
       Quotient.mk _ (ofPrimitive (WittVector.map g ξ)) := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   dsimp only
   apply (isomorphismClassesEquiv p Q).injective
   apply Subtype.ext

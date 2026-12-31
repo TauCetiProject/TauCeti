@@ -190,18 +190,12 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
         hσ.symplecticSliceRepresentation (fun g _ ↦ hG g) g (S z) := by
   obtain ⟨D, hD⟩ := chart.isInvertible_mfderiv (by simp) hx
   -- The extension by zero `ℂ^s → ℂⁿ`, read back in `T_x M` through the chart.
-  let ext : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ]
-      EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    let e := LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Function.Embedding.subtype (· ∈ s))
-    e.toLinearMap.prodMap e.toLinearMap
-  have hext (z) : ext z = realExtension 0 z := by
-    ext k <;> by_cases hk : k ∈ s <;> simp [ext, hk, Function.extend_val_apply]
   let j : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] TangentSpace I' x :=
-    D.symm.toLinearMap ∘ₗ ext
+    D.symm.toLinearMap ∘ₗ coordExtend s
   have hDj (z) : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
       (j z) = realExtension 0 z := by
     rw [← hD]
-    exact (D.apply_symm_apply (ext z)).trans (hext z)
+    exact (D.apply_symm_apply (coordExtend s z)).trans (coordExtend_apply z)
   -- `ℂ^s` lies in `W^σ`, since the orbit directions have no coordinates in `s`.
   have hjU (z) : j z ∈ (hσ.symplecticFormAt x).orthogonal
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) := by
@@ -236,8 +230,7 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
   rw [hDj] at h₁
   simp only [tangentRepresentation_apply]
   rw [hDj]
-  refine Eq.trans (Prod.ext (PiLp.ext fun k ↦ ?_) (PiLp.ext fun k ↦ ?_)) h₁.symm <;>
-    by_cases hk : k ∈ s <;> simp [hk]
+  exact (realExtension_zero_weightRotation _ z).trans h₁.symm
 
 omit [CompactSpace G] [T2Space M] [FaithfulSMul G M] in
 /-- **The dimension of the symplectic slice of a symplectic toric manifold.** Let a commutative
@@ -419,42 +412,6 @@ end Slice
 
 section Compare
 
-omit [TopologicalSpace G] [CompactSpace G] in
-/-- If the characters at a first point separate the elements of its stabilizer, an element `η` of
-the common isotropy algebra whose weights at the first point all lie in `2πℤ` has all its weights
-at a second point in `2πℤ`: its exponential is `1`. -/
-private theorem circleExp_eq_one_of_forall_circleExp_eq_one {F : Type*} {K₁ K₂ : Subgroup G}
-    {ι₁ ι₂ : Type*} {χ₁ : ι₁ → K₁ →* Circle} {χ₂ : ι₂ → K₂ →* Circle} {β₁ : ι₁ → F → ℝ}
-    {β₂ : ι₂ → F → ℝ} {exp : F → G} (h₁ : ∀ η, exp η ∈ K₁) (h₂ : ∀ η, exp η ∈ K₂)
-    (hχ₁ : ∀ k η, χ₁ k ⟨exp η, h₁ η⟩ = Circle.exp (β₁ k η))
-    (hχ₂ : ∀ l η, χ₂ l ⟨exp η, h₂ η⟩ = Circle.exp (β₂ l η))
-    (hfaith : ∀ g, (∀ k, χ₁ k g = 1) → g = 1) {η : F} (hη : ∀ k, Circle.exp (β₁ k η) = 1)
-    (l : ι₂) : Circle.exp (β₂ l η) = 1 := by
-  have h : (⟨exp η, h₁ η⟩ : K₁) = 1 := hfaith _ fun k ↦ (hχ₁ k η).trans (hη k)
-  have hv : exp η = 1 := congrArg Subtype.val h
-  have h' : (⟨exp η, h₂ η⟩ : K₂) = 1 := Subtype.ext hv
-  rw [← hχ₂, h', map_one]
-
-omit [TopologicalSpace G] [CompactSpace G] in
-/-- **Faithful weight models with a common exponential have the same kernel.** If the characters
-at two points separate the elements of their stabilizers, and are read on a common space `F`
-through the same exponential with real weights `β₁` and `β₂`, then the same elements of `F` act
-trivially through the two weight models. -/
-private theorem weightRotation_eq_id_iff_of_faithful {F : Type*} {K₁ K₂ : Subgroup G}
-    {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] {χ₁ : ι₁ → K₁ →* Circle} {χ₂ : ι₂ → K₂ →* Circle}
-    {β₁ : ι₁ → F → ℝ} {β₂ : ι₂ → F → ℝ} {exp : F → G} (h₁ : ∀ η, exp η ∈ K₁)
-    (h₂ : ∀ η, exp η ∈ K₂) (hχ₁ : ∀ k η, χ₁ k ⟨exp η, h₁ η⟩ = Circle.exp (β₁ k η))
-    (hχ₂ : ∀ l η, χ₂ l ⟨exp η, h₂ η⟩ = Circle.exp (β₂ l η))
-    (hfaith₁ : ∀ g, (∀ k, χ₁ k g = 1) → g = 1) (hfaith₂ : ∀ g, (∀ l, χ₂ l g = 1) → g = 1)
-    (η : F) : weightRotation (fun k ↦ β₁ k η) = ContinuousLinearMap.id ℝ _ ↔
-      weightRotation (fun l ↦ β₂ l η) = ContinuousLinearMap.id ℝ _ := by
-  have key (θ : ℝ) : (∃ m : ℤ, m * (2 * Real.pi) = θ) ↔ Circle.exp θ = 1 := by
-    rw [Circle.exp_eq_one]
-    exact exists_congr fun m ↦ eq_comm
-  simp only [weightRotation_eq_id_iff, key]
-  exact ⟨circleExp_eq_one_of_forall_circleExp_eq_one h₁ h₂ hχ₁ hχ₂ hfaith₁,
-    circleExp_eq_one_of_forall_circleExp_eq_one h₂ h₁ hχ₂ hχ₁ hfaith₂⟩
-
 variable [PreconnectedSpace G]
   {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℝ, E₁) ∞ M₁] [T2Space M₁]
@@ -515,13 +472,6 @@ theorem exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq
     h₁.exists_linearEquiv_symplecticSlice_weightRotation hσ₁ hdim₁ x₁ hF₁
   obtain ⟨ι₂, _, χ₂, β₂, S₂, hS₂, hS₂g, hχ₂, hfaith₂, hbij₂, hcone₂⟩ :=
     h₂.exists_linearEquiv_symplecticSlice_weightRotation hσ₂ hdim₂ x₂ hF₂
-  -- The same elements of `F` act trivially through the two weight models, as both are faithful.
-  have hker := weightRotation_eq_id_iff_of_faithful (χ₁ := fun k ↦ (χ₁ k).toMonoidHom)
-    (χ₂ := fun l ↦ (χ₂ l).toMonoidHom) (β₁ := fun k η ↦ β₁ k η) (β₂ := fun l η ↦ β₂ l η)
-    (exp := fun η : F ↦ mulInvariantExp (I := I) (η : E))
-    (fun η ↦ mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E₁)) ⟨(η : E), (hF₁ (η : E)).2 η.property⟩)
-    (fun η ↦ mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E₂)) ⟨(η : E), (hF₂ (η : E)).2 η.property⟩)
-    (fun k η ↦ hχ₁ k _ η rfl) (fun l η ↦ hχ₂ l _ η rfl) hfaith₁ hfaith₂
   -- The two weight models have the same moment image, the local cone read on `F`.
   have hrange : range (weightMomentMap β₁) = range (weightMomentMap β₂) := by
     ext w
@@ -530,16 +480,26 @@ theorem exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq
     rw [← hνw, ← hcone₁, ← hcone₂, hcone]
   have hcard : Fintype.card ι₂ ≤ finrank ℝ F :=
     ((LinearEquiv.ofBijective _ hbij₂).finrank_eq.trans (by simp)).ge
-  -- So the weights, hence the characters, agree up to relabelling.
-  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_range_weightMomentMap_eq hbij₁ hcard hker hrange
+  -- Both characters are faithful on the common stabilizer `exp F`, so they agree up to order.
+  have hstab := stabilizer_eq_of_convexHull_range_eventuallyEq h₁ hσ₁ hdim₁.le h₂ hσ₂ hdim₂.le hμ
+    hconv
+  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_faithful_of_range_weightMomentMap_eq
+    (χ := fun k ↦ (χ₁ k).toMonoidHom)
+    (χ' := fun l ↦ (χ₂ l).toMonoidHom.comp (MulEquiv.subgroupCongr hstab).toMonoidHom)
+    (exp := fun η : F ↦ ⟨mulInvariantExp (I := I) (η : E), mulInvariantExp_mem_stabilizer
+      (I' := 𝓘(ℝ, E₁)) ⟨(η : E), (hF₁ (η : E)).2 η.property⟩⟩)
+    (fun g ↦ (h₁.toIsMomentMap.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ₁
+      h₁.mpullback_smul hdim₁.le g.property).elim fun ξ ⟨hξ, hξg⟩ ↦
+        ⟨⟨ξ, (hF₁ ξ).1 hξ⟩, Subtype.ext hξg⟩)
+    (fun k η ↦ hχ₁ k _ η rfl) (fun l η ↦ hχ₂ l _ η (MulEquiv.subgroupCongr_apply hstab _))
+    hfaith₁ (fun g hg ↦ (MulEquiv.subgroupCongr hstab).injective
+      ((hfaith₂ _ hg).trans (map_one _).symm)) hbij₁ hcard hrange
   have hθ (g : G) (hg₁ : g ∈ MulAction.stabilizer G x₁) (hg₂ : g ∈ MulAction.stabilizer G x₂) :
       (fun k ↦ Complex.arg (χ₁ k ⟨g, hg₁⟩)) ∘ e.symm = fun l ↦ Complex.arg (χ₂ l ⟨g, hg₂⟩) := by
-    obtain ⟨ξ, hξ, rfl⟩ :=
-      h₁.toIsMomentMap.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ₁
-        h₁.mpullback_smul hdim₁.le hg₁
     funext l
-    rw [comp_apply, hχ₂ l ⟨_, hg₂⟩ ⟨ξ, hξ⟩ rfl, hχ₁ _ ⟨_, hg₁⟩ ⟨ξ, hξ⟩ rfl, ← he (e.symm l),
-      e.apply_symm_apply]
+    refine congrArg (fun u : Circle ↦ Complex.arg u) ((he (e.symm l) ⟨g, hg₁⟩).symm.trans ?_)
+    rw [e.apply_symm_apply]
+    exact congrArg (χ₂ l) (Subtype.ext (MulEquiv.subgroupCongr_apply hstab _))
   exact ⟨S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂,
     (hS₁.symm.trans (SymplecticForm.isSymplectomorphism_iff.2
       (stdSymplecticForm_weightReindex e))).trans hS₂, fun g hg₁ hg₂ ↦
