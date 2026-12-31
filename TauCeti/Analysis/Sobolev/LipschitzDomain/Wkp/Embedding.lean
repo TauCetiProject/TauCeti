@@ -39,6 +39,8 @@ model space `WithLp 2 (ℝ × E)` with a uniform Lipschitz constant is a Lipschi
   derivative.
 * `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`: the embedding
   `W^{k+1,p}(Ω) →L[ℝ] W^{1,q}(Ω)` for `1/p - k/n ≤ 1/q ≤ 1/p`, `q < ∞`.
+* `TauCeti.Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain`: the embedding
+  `W^{k+1,p}(Ω) →L[ℝ] W^{1,(k+1)p}(Ω)` for `n ≤ (k + 1) p`, `1 ≤ p ≤ ∞`.
 * `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`: for the same
   exponents, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`.
 * `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain`: the
@@ -169,17 +171,48 @@ theorem Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain [Nontrivial F] (k : ℕ) {
   · rw [ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 hk) (ENNReal.natCast_ne_top k),
       add_tsub_cancel_of_le hq₂]
 
-/-- **The value and the weak gradient in `L^q` on bounded Lipschitz domains.** If `Ω` is a
+/-- **The embedding `W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)` on bounded Lipschitz domains.** If `Ω` is a
 bounded Lipschitz domain in a nontrivial `F` of dimension `n` with an additive Haar measure `μ`,
+`1 ≤ p ≤ ∞` and `n ≤ (k + 1) p`, then inclusion is a continuous linear map
+`W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)`, preserving the value. For `p < ∞` this is the case
+`q = (k + 1) p` of `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`; for `p = ∞` it
+forgets the derivatives of order greater than one. -/
+theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain [Nontrivial F] (k : ℕ)
+    [Fact (1 ≤ ((k : ℝ≥0∞) + 1) * p)] (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hb : IsBounded (Ω : Set F)) :
+    ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω ((k + 1) * p),
+      ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)]
+        Wkp.value (k + 1) u := by
+  suffices h : ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], q = (k + 1) * p →
+      ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω q,
+        ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)] Wkp.value (k + 1) u from h _ rfl
+  intro q _ hq
+  rcases eq_or_ne p ∞ with rfl | hp
+  · obtain rfl : q = ∞ := by rw [hq, ENNReal.mul_top (by simp)]
+    exact ⟨Wkp.firstOrderL k, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
+  rw [← Nat.cast_add_one] at hkp hq
+  subst hq
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
+  exact Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain k
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ hb
+
+/-- **The value and the weak gradient in `L^q` on bounded Lipschitz domains.** If `Ω` is a
+bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`,
 `1 ≤ p` and `1/p - k/n ≤ 1/q ≤ 1/p` with `q < ∞`,
 then the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`. -/
-theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain [Nontrivial F] (k : ℕ)
+theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain (k : ℕ)
     {q : ℝ≥0∞} (hq : q ≠ ∞) (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹)
     (hq₂ : q⁻¹ ≤ p⁻¹) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p (k + 1)) :
     MemLp (Wkp.value (k + 1) u) q (mu.restrict (Ω : Set F)) ∧
       MemLp (W1p.gradient (Wkp.firstOrder k u)) q
         (mu.restrict (Ω : Set F)) := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · -- In dimension zero the restricted measure is finite and the space is finite.
+    have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+      isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+    exact ⟨.of_discrete, .of_discrete⟩
   let _ : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans (ENNReal.inv_le_inv.1 hq₂)⟩
   obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hq hq₁ hq₂ hΩ hb
   -- Weak gradients are determined by the values, across exponents.
@@ -192,15 +225,14 @@ theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain [Nont
   exact ⟨(Lp.memLp (W1p.value (T u))).ae_eq (hT u), (Lp.memLp (W1p.gradient (T u))).ae_eq hg⟩
 
 /-- **The value and the weak gradient in `L^{(k+1)p}` on bounded Lipschitz domains.** If `Ω` is
-a bounded Lipschitz domain in a nontrivial `F` of dimension `n` with an additive Haar measure `μ`,
+a bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`,
 `1 ≤ p ≤ ∞` and `n ≤ (k + 1) p`, then
 the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^{(k+1)p}(Ω)`. For `p < ∞` this
 is the case `q = (k + 1) p` of
 `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`; for `p = ∞` both
 functions are in `L^∞(Ω)` already. For `k = 1` it is the embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` for
 `n ≤ 2 p`. -/
-theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain [Nontrivial F]
-    (k : ℕ)
+theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain (k : ℕ)
     (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
     (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p (k + 1)) :

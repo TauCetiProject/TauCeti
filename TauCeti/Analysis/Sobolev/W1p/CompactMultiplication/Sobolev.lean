@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
 public import TauCeti.Analysis.Sobolev.W1p.CompactMultiplication.Basic
-import TauCeti.Analysis.Sobolev.W1p.Exponent
 
 /-!
 # Compact multiplication by Sobolev coefficients at every exponent
@@ -133,16 +132,14 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
     ∃ M : W1p volume Ω q →L[ℝ] Lp ℝ q (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))),
       (∀ u, M u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))]
         fun x => W1p.value u x • Wkp.value (m + 1) α x) ∧ IsCompactOperator M := by
-  -- The value and the weak gradient of `α` lie in `L^{(m+1)p}(Ω)`, so `α` is in `W^{1,(m+1)p}(Ω)`.
-  obtain ⟨hv, hg⟩ := Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain
-    (mu := volume) m hnp hΩ.isLipschitzDomain hb α
+  -- Lower the order of `α` to `W^{1,(m+1)p}(Ω)`.
   have : Fact (1 ≤ ((m : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
-  rw [← Wkp.value_firstOrder] at hv
-  obtain ⟨v, hv₁, -⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (Wkp.firstOrder m α) hv hg
+  obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (mu := volume) m hnp
+    hΩ.isLipschitzDomain hb
   refine (W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith (q := q) hΩ hb
-    hnp v).imp fun M hM => ⟨fun u => ?_, hM.2⟩
-  filter_upwards [hM.1 u, hv₁] with x h₁ h₂
-  rw [h₁, h₂, Wkp.value_firstOrder]
+    hnp (T α)).imp fun M hM => ⟨fun u => ?_, hM.2⟩
+  filter_upwards [hM.1 u, hT α] with x h₁ h₂
+  rw [h₁, h₂]
 
 end LipschitzDomain
 

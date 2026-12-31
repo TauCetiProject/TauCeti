@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
 public import TauCeti.Data.ENNReal.Mul
-import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -196,15 +195,14 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {k : ℕ}
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     simp at hkp)
-  -- View the function in `W^{1,k p}(Ω)` and use the first-order representative, `n < k p`.
+  -- Lower the order to `W^{1,k p}(Ω)` and use the first-order representative, `n < k p`.
   rw [Nat.cast_add_one] at hkp
-  obtain ⟨hv, hg⟩ :=
-    Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain j hkp.le hΩ hb u
   have : Fact (1 ≤ ((j : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
-  rw [← Wkp.value_firstOrder] at hv ⊢
-  obtain ⟨v, hv₁, -⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (Wkp.firstOrder j u) hv hg
-  obtain ⟨f, hf, hvf⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hkp hΩ hb v
-  exact ⟨f, hf, hv₁.symm.trans hvf⟩
+  obtain ⟨T, hT⟩ :=
+    Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (mu := mu) j hkp.le hΩ hb
+  obtain ⟨f, hf, hTf⟩ :=
+    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hkp hΩ hb (T u)
+  exact ⟨f, hf, (hT u).symm.trans hTf⟩
 
 /-- **The Sobolev embedding `W^{2,p} → W^{1,2p}` on a Euclidean Lipschitz domain.** Let `U` be a
 bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
