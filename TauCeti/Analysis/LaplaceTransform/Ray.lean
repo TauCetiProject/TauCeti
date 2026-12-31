@@ -58,6 +58,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
   `α₁ < arg t < α₂` (with `-π ≤ α₁` and `α₂ ≤ π`), is `O(|t|^{a - 1})` (with `0 < a`) at `0`
   and `O(exp (σ |t|))` at infinity on its closed subsectors, then the integral along the ray of each
   direction `θ` in the sector converges absolutely for `σ < Re w`, with `w = z e^{iθ}`.
+  `TauCeti.integrableOn_cexp_neg_mul_smul_ray_of_norm_le` gives the same along a single ray on
+  which `q` is continuous and bounded by `K exp (σ r)`.
 * `TauCeti.eqOn_rayLaplace`: under the same hypotheses with `q` holomorphic on the sector,
   the Laplace integrals along any two rays of the sector agree on the intersection of their
   strips. So the integrals along the rays of the sector glue to one holomorphic function on the
@@ -401,6 +403,26 @@ theorem integrableOn_cexp_neg_mul_smul_ray {q : ℂ → E} {α₁ α₂ σ a θ 
       _ = M * (r ^ (a - 1) * Real.exp (-(w.re - σ) * r) + Real.exp (-(w.re - σ) * r)) := by
         rw [show -(w.re - σ) * r = -(w.re * r) + σ * r by ring, Real.exp_add]
         ring
+
+/-- **Absolute convergence along a ray under an exponential bound.** If `q` is continuous along
+the open ray of argument `θ` and `‖q (r e^{iθ})‖ ≤ K exp (σ r)` there, then the integral
+`∫₀^∞ exp (-w r) q (r e^{iθ}) dr` converges absolutely for `σ < Re w`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_of_norm_le {q : ℂ → E} {θ K σ : ℝ}
+    (hq : ContinuousOn (fun r : ℝ => q (r * cexp (θ * I))) (Ioi 0))
+    (hbound : ∀ r : ℝ, 0 < r → ‖q (r * cexp (θ * I))‖ ≤ K * Real.exp (σ * r)) {w : ℂ}
+    (hw : σ < w.re) :
+    IntegrableOn (fun r : ℝ => cexp (-(w * r)) • q (r * cexp (θ * I))) (Ioi 0) := by
+  refine ((exp_neg_integrableOn_Ioi 0 (sub_pos.2 hw)).const_mul K).mono'
+    (((by fun_prop : Continuous fun r : ℝ => cexp (-(w * r))).continuousOn.smul
+      hq).aestronglyMeasurable measurableSet_Ioi)
+    ((ae_restrict_mem measurableSet_Ioi).mono fun r (hr : 0 < r) => ?_)
+  rw [norm_smul, norm_exp, neg_re, re_mul_ofReal]
+  calc Real.exp (-(w.re * r)) * ‖q (r * cexp (θ * I))‖
+      ≤ Real.exp (-(w.re * r)) * (K * Real.exp (σ * r)) :=
+        mul_le_mul_of_nonneg_left (hbound r hr) (Real.exp_pos _).le
+    _ = K * Real.exp (-(w.re - σ) * r) := by
+      rw [show -(w.re - σ) * r = -(w.re * r) + σ * r by ring, Real.exp_add]
+      ring
 
 /-! ### The logarithmic coordinate along the ray -/
 
