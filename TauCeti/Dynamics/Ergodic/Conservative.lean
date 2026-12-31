@@ -53,7 +53,7 @@ The inverse of a conservative automorphism is conservative when it is nonsingula
 (`MeasureTheory.Conservative.symm`), and the Birkhoff sums of a function that is positive almost
 everywhere diverge almost everywhere under a conservative map
 (`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`). Under a conservative self-map on a
-space with measurable singletons, every nonperiodic point has measure zero
+point-separating measurable space, every nonperiodic point has measure zero
 (`MeasureTheory.Conservative.measure_singleton_eq_zero_of_notMem_periodicPts`).
 
 For a projection from a second-countable subspace, `Conservative.ae_exists_lift_return`
@@ -133,16 +133,21 @@ theorem symm {α : Type*} [MeasurableSpace α] {μ : Measure α} {e : α ≃ᵐ 
   refine ⟨e^[m] x, hmx, m, hm, ?_⟩
   rwa [Function.LeftInverse.iterate e.symm_apply_apply m x]
 
-/-- Under a conservative self-map on a space with measurable singletons, every nonperiodic point
+/-- Under a conservative self-map on a point-separating measurable space, every nonperiodic point
 has measure zero. -/
 theorem measure_singleton_eq_zero_of_notMem_periodicPts {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] {μ : Measure α} {f : α → α} (hf : Conservative f μ) {x : α}
-    (hx : x ∉ Function.periodicPts f) : μ {x} = 0 := by
-  by_contra hne
-  obtain ⟨y, hy, m, hm, hmy⟩ := hf.exists_mem_iterate_mem' (measurableSet_singleton x) hne
-  rw [mem_singleton_iff] at hy hmy
-  exact hx ⟨m, Nat.pos_of_ne_zero hm,
-    by simpa only [Function.IsPeriodicPt, Function.IsFixedPt, hy] using hmy⟩
+    [MeasurableSpace.SeparatesPoints α] {μ : Measure α} {f : α → α} (hf : Conservative f μ)
+    {x : α} (hx : x ∉ Function.periodicPts f) : μ {x} = 0 := by
+  choose s hsm hxs hfx using fun n : ℕ ↦
+    MeasurableSpace.exists_measurableSet_of_ne (x := x) (y := f^[n + 1] x) fun h ↦
+      hx ⟨n + 1, Nat.succ_pos n, h.symm⟩
+  have htm : MeasurableSet (⋂ n, s n) := MeasurableSet.iInter hsm
+  refine measure_mono_null (fun y hy ↦ ?_)
+    (hf.measure_mem_forall_ge_image_notMem_eq_zero htm.nullMeasurableSet 1)
+  rw [mem_singleton_iff.mp hy]
+  refine ⟨mem_iInter.mpr hxs, fun m hm hmem ↦ ?_⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  exact hfx n (mem_iInter.mp hmem n)
 
 /-- The Birkhoff sums of an almost everywhere positive function under a conservative map diverge
 almost everywhere. -/
