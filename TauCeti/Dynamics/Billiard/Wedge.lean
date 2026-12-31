@@ -297,21 +297,19 @@ theorem wedgeIsometry_apply (u : Circle) (α : ℝ) (j : ℤ) (r β : ℝ) :
     wedgeIsometry u α j (r * (u * Circle.exp β : Circle)) =
       r * (u * Circle.exp (j * α + (j.negOnePow : ℤ) * β) : Circle) := by
   by_cases hj : Even j
-  · rw [wedgeIsometry_of_even u α hj, Int.negOnePow_even j hj, rotation_apply,
-      Units.val_one, Int.cast_one, one_mul,
-      Circle.exp_add]
-    push_cast
+  · rw [wedgeIsometry_of_even u α hj, Int.negOnePow_even j hj, rotation_apply]
+    simp only [Units.val_one, Int.cast_one, one_mul, Circle.exp_add, Circle.coe_mul]
     ring
-  · rw [wedgeIsometry_of_not_even u α hj,
-      Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj), Complex.conjReflection_apply,
-      map_mul (starRingEnd ℂ), Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, mul_left_comm,
-      ← Circle.coe_mul]
-    congr 2
-    rw [Circle.exp_add, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul,
-      Circle.exp_neg, mul_inv, pow_two]
-    calc u * u * Circle.exp (j * α) * (u⁻¹ * (Circle.exp β)⁻¹)
-        = (u * u⁻¹) * (u * (Circle.exp (j * α) * (Circle.exp β)⁻¹)) := by ac_rfl
-      _ = _ := by rw [mul_inv_cancel, one_mul]
+  · have h : u ^ 2 * Circle.exp (j * α) * (u * Circle.exp β)⁻¹ =
+        u * Circle.exp (j * α + -β) := by
+      rw [Circle.exp_add, Circle.exp_neg, mul_inv_eq_iff_eq_mul, pow_two, mul_mul_mul_comm u _ u,
+        inv_mul_cancel_right]
+    rw [wedgeIsometry_of_not_even u α hj, Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj),
+      Complex.conjReflection_apply]
+    simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul, ← h,
+      map_mul (starRingEnd ℂ) (r : ℂ), Complex.conj_ofReal, ← Circle.coe_inv_eq_conj,
+      Circle.coe_mul (_ * _) (_⁻¹)]
+    ring
 
 /-- Reflection in the line at angle `ε α / 2` from the bisector, `ε` odd, leads from the wedge
 isometry `w_j` to `w_{j ± ε}`. For `ε = ±1` this is the reflection in a side of the sector, and

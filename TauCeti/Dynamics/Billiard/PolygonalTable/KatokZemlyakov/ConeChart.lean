@@ -118,11 +118,13 @@ private theorem wedgeLabel_inv_mul_mem_isotropy_iff (h : T.IsVertexRadius v u α
       k = wedgeLabel h j ∨ (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α (j + δ) := by
   have hsj := Int.isUnit_iff.1 (j.negOnePow.isUnit.mul (Int.isUnit_iff.2 hδ))
   rw [ht, ← mul_assoc, ← Int.cast_mul] at hx
-  rw [h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj hr hx, inv_mul_eq_one,
-    eq_comm (a := wedgeLabel h j), Subgroup.coe_mul, Subgroup.coe_inv, coe_wedgeLabel,
-    inv_mul_eq_iff_eq_mul,
-    wedgeIsometry_mul_conjReflection u α (Int.odd_of_eq_one_or_eq_neg_one hsj), ← mul_assoc,
-    Int.units_coe_mul_self, one_mul]
+  have hw : wedgeIsometry u α (j + δ) =
+      wedgeLabel h j * conjReflection (u ^ 2 * Circle.exp (((j.negOnePow : ℤ) * δ : ℤ) * α)) := by
+    rw [coe_wedgeLabel, wedgeIsometry_mul_conjReflection u α (Int.odd_of_eq_one_or_eq_neg_one hsj),
+      ← mul_assoc, Int.units_coe_mul_self, one_mul]
+  rw [h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj hr hx, inv_mul_eq_one, hw,
+    eq_comm (a := wedgeLabel h j)]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_mul_eq_iff_eq_mul]
 
 /-- Two different copies containing the angle `t` are neighbours, and `t` is the angle of their
 common side. -/
@@ -196,12 +198,13 @@ private theorem exists_turn_eq_point (h : T.IsVertexRadius v u α ρ) {k : T.ref
   have hβ := (h.mem_carrier_iff x hx).1 x.property
   have hxv := Complex.eq_add_norm_mul_exp_arg v x u
   set β := (((x : ℂ) - v) / u).arg
-  have ht : j * α + (j.negOnePow : ℤ) * β - j * α = (j.negOnePow : ℤ) * β := by ring
+  have hk : wedgeLabel h j = k := Subtype.ext ((coe_wedgeLabel h j).trans hj.symm)
+  have ht : ((j.negOnePow : ℤ) : ℝ) * (j * α + (j.negOnePow : ℤ) * β - j * α) = β := by
+    rw [add_sub_cancel_left, ← mul_assoc, Int.cast_units_mul_self, one_mul]
   refine ⟨j * α + (j.negOnePow : ℤ) * β, ?_⟩
   rw [turn_eq_wedgePoint h (j := j) ⟨norm_nonneg _, by rwa [← mem_ball_iff_norm]⟩
-    (by rwa [ht, abs_mul, abs_unit_intCast, one_mul]), wedgePoint, ht, ← mul_assoc,
-    Int.cast_units_mul_self, one_mul, ← hxv,
-    toCarrier_coe, Subtype.ext ((coe_wedgeLabel h j).trans hj.symm)]
+    (by rwa [add_sub_cancel_left, abs_mul, abs_unit_intCast, one_mul]), wedgePoint, hk, ht, ← hxv,
+    toCarrier_coe]
 
 /-- At distance `0` turning does nothing. -/
 private theorem turn_zero (h : T.IsVertexRadius v u α ρ) (t t' : ℝ) : turn h 0 t = turn h 0 t' := by
@@ -574,17 +577,21 @@ theorem exists_isConeChart (g : T.reflectionGroup) {x : T.carrier}
   set ψ : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ :=
     (Homeomorph.smul g'⁻¹).transOpenPartialHomeomorph
       (φ.transHomeomorph (rotation b).toHomeomorph)
-  -- The values and the domain of the composition `ψ`, by definition.
-  have hψa (p) : ψ p = b * φ (g'⁻¹ • p) := rfl
-  have hψs (p) : p ∈ ψ.source ↔ g'⁻¹ • p ∈ φ.source := Iff.rfl
+  -- The values and the domain of the composition `ψ`.
+  have hψa (p) : ψ p = b * φ (g'⁻¹ • p) := by simp [ψ, rotation_apply]
+  have hψs (p) : p ∈ ψ.source ↔ g'⁻¹ • p ∈ φ.source := by simp [ψ]
   have hval (k : T.reflectionGroup) (y : T.carrier) (hy : T.mirrorStructure.point k y ∈ ψ.source) :
       ψ (T.mirrorStructure.point k y) ^ m / m = (k : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) := by
     rw [hψs, MirrorStructure.smul_point] at hy
     have h₁ := (hφ _ _ hy).2.2
-    rw [hψa, MirrorStructure.smul_point, mul_pow, ← Circle.coe_pow, hb, Circle.coe_mul,
-      mul_div_assoc, mul_assoc, h₁, ← rotation_apply, ← ha,
-      ← Function.comp_apply (f := (g' : ℂ ≃ₗᵢ[ℝ] ℂ)),
-      ← LinearIsometryEquiv.coe_mul, ← Subgroup.coe_mul, mul_inv_cancel_left]
+    have hk : (k : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) =
+        a * ((g'⁻¹ * k : T.reflectionGroup) : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) := by
+      rw [← rotation_apply, ← ha]
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv, LinearIsometryEquiv.coe_mul,
+        LinearIsometryEquiv.coe_inv, Function.comp_apply, LinearIsometryEquiv.apply_symm_apply]
+    have hb' : (b : ℂ) ^ m = a * u := by exact_mod_cast congrArg Circle.coeHom hb
+    rw [hψa, MirrorStructure.smul_point, hk, ← h₁, mul_pow, hb']
+    ring
   have hfin : Finite (T.mirrorStructure.isotropy x) := Nat.finite_of_card_ne_zero (by
     rw [h.natCard_isotropy hmn hα]
     lia)

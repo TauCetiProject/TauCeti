@@ -59,8 +59,7 @@ theorem exists_coneAngle_lShape :
     T.mirrorStructure.proj p = ⟨_, hc j₀⟩}.ncard = 1 by lia)
   have hmem (p : T.KatokZemlyakovSurface) (hp : T.mirrorStructure.proj p = ⟨_, hc j₀⟩) :
       p = q := by
-    have : p ∈ ({q} : Set T.KatokZemlyakovSurface) := hq ▸ hp
-    exact this
+    rwa [← mem_singleton_iff, ← hq, mem_ofPred_eq]
   have hproj : T.mirrorStructure.proj (T.mirrorStructure.point 1 ⟨_, hc j₀⟩) = ⟨_, hc j₀⟩ :=
     MirrorStructure.proj_point _ _ _
   refine ⟨⟨T.mirrorStructure.point 1 ⟨_, hc j₀⟩, by
