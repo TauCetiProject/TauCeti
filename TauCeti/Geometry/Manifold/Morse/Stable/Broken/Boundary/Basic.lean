@@ -51,8 +51,8 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
 * **The boundary is closed.** A Morse function on a compact manifold has finitely many critical
   points, so the boundary is a finite union of images of compact spaces
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isClosed_morseBrokenTrajectorySpaceBoundary`).
-* **The interior is the space of unparametrized trajectories.** For a Morse function and levels
-  separating the critical values, the space of unparametrized trajectories from `x` to `y`, the
+* **The interior is the space of unparametrized trajectories.** For levels separating the
+  critical values, the space of unparametrized trajectories from `x` to `y`, the
   quotient of `W^u(x) ∩ W^s(y)` by the flow, embeds onto the complement of the boundary, which is
   open (`TauCeti.IsAdaptedPseudoGradient.exists_isOpenEmbedding_orbitQuotient`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`). Under
@@ -336,8 +336,8 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
   · obtain ⟨hxy, hne⟩ := hne
     have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
     obtain ⟨L, hL, C, -⟩ := h.exists_isManifold_orbitQuotient hf hxy' hne
-    obtain ⟨j, hj, hrange⟩ := hX.exists_isOpenEmbedding_orbitQuotient hf hc
-      (fun a b hab ↦ exists_mem_Ioo_of_Ioo_subset_closure_range hab (hdense b a)) hxy
+    obtain ⟨j, hj, hrange⟩ := hX.exists_isOpenEmbedding_orbitQuotient hc
+      (fun a b hab ↦ exists_mem_Ioo_of_Ioo_subset_closure_range hab (hdense b a)) hxy'
     have hdL : Module.finrank ℝ L = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
       rw [finrank_euclideanSpace_fin]
       have := hd (by omega)

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.SequentialCompactness
 public import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Space
 import TauCeti.Dynamics.Flow.BrokenOrbit.Chain
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.Order.Interval.Set.Basic
 

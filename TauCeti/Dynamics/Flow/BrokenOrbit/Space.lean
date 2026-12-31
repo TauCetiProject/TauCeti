@@ -51,10 +51,10 @@ on time also fit, if the time is adjoined to `X` as a coordinate in `[-∞, ∞]
 about the flow near its rest points, so nothing is said here about charts of the space of broken
 orbits, or about which broken orbits are limits of unbroken ones.
 
-The construction and the proofs follow those of `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`
-in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`, carried over to a general flow
-with a strict Lyapunov function. The part common to both is in
-`TauCeti.Dynamics.Flow.BrokenOrbit.Chain`.
+The general argument on chains of orbits is in `TauCeti.Dynamics.Flow.BrokenOrbit.Chain`; this file
+applies it to the orbits between the rest points of a flow with a strict Lyapunov function. The
+other instance is `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`, in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification`.
 
 ## Main definitions
 
@@ -253,9 +253,7 @@ variable {k : ℕ} {y : Fin (k + 1) → X} {z : Fin k → X}
 
 /-- **The Lyapunov function drops along a broken orbit.** -/
 theorem strictAnti_apply (h : IsBrokenOrbit φ y z) : StrictAnti fun j ↦ f (y j) :=
-  Fin.strictAnti_iff_succ_lt.2 fun j ↦
-    have hj := apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf (h.ne j) (h.rel j)
-    hj.1.trans hj.2
+  strictAnti_of_isOrbitChain h (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf)
 
 /-- **A broken orbit passes exactly once through each level** between its ends that is not a value
 at one of its rest points. -/
@@ -280,13 +278,12 @@ end IsBrokenOrbit
 /-- The Lyapunov function drops from `p` to `q` if the space of broken orbits from `p` to `q` has a
 point. -/
 theorem apply_lt_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
-    (hw : w ∈ brokenOrbitSpace φ f c p q) : f q < f p := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := mem_brokenOrbitSpace.1 hw
-  exact h.strictAnti_apply hlt hf (Fin.pos_iff_ne_zero.2 fun hk ↦ hpq (congrArg y hk).symm)
+    (hw : w ∈ brokenOrbitSpace φ f c p q) : f q < f p :=
+  lt_of_mem_brokenRecords hw (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf)
 
 /-- The space of broken orbits from `p` to `q` is empty if `f p ≤ f q`. -/
 theorem brokenOrbitSpace_eq_empty_of_le (h : f p ≤ f q) : brokenOrbitSpace φ f c p q = ∅ :=
-  eq_empty_of_forall_notMem fun _ hw ↦ (apply_lt_of_mem_brokenOrbitSpace hlt hf hw).not_ge h
+  brokenRecords_eq_empty_of_le (apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf) h
 
 /-! ### Unparametrized orbits -/
 

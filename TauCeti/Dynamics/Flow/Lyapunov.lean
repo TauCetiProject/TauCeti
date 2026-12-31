@@ -66,7 +66,8 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
   strict Lyapunov function the closure bounds are strict away from rest points.
 * `Flow.strictAnti_apply_of_mem_unstableSet_inter_stableSet` and
   `Flow.apply_mem_Ioo_of_mem_unstableSet_inter_stableSet`: a strict Lyapunov function decreases
-  strictly along an orbit between different points, with values strictly between those at the ends.
+  strictly along an orbit between different points, and if it is continuous its values there lie
+  strictly between those at the ends.
 * `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
@@ -205,8 +206,8 @@ theorem strictAnti_apply_of_mem_unstableSet_inter_stableSet
   strictAnti_apply_of_not_forall_eq hlt
     (not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx)
 
-/-- The values of a strict Lyapunov function along an orbit between different points lie strictly
-between its values at these points. -/
+/-- The values of a continuous strict Lyapunov function along an orbit between different points lie
+strictly between its values at these points. -/
 theorem apply_mem_Ioo_of_mem_unstableSet_inter_stableSet
     (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hg : Continuous g) (hpq : p ≠ q)
     (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : g x ∈ Ioo (g q) (g p) :=

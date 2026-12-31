@@ -54,7 +54,7 @@ uniqueness of the chain of a record, assume that the levels *separate* the value
 ## Main results
 
 * `Flow.brokenRecordsComp_assoc`, `Flow.isClosedEmbedding_brokenRecordsComp`: composition is
-  associative, and a closed embedding if the spaces of records are compact.
+  associative, and a closed embedding if `X` is Hausdorff and the spaces of records are compact.
 * `Flow.exists_tendsto_record_of_forall_tendsto`: points on the levels of orbits converge to points
   of a chain if they do on each orbit of the chain.
 * `Flow.IsConnectingRelation.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem`: for levels
@@ -68,10 +68,10 @@ uniqueness of the chain of a record, assume that the levels *separate* the value
   records is compact.
 * `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion`: for levels avoiding and separating
   the values at the ends, the boundary is the union of the images of the composition maps.
-* `Flow.isOpenEmbedding_quotientRecord`: the unparametrized orbits from `p` to `q`, represented on
-  each level strictly between `A q` and `A p` by homeomorphisms onto level slices, form an open
-  subspace of the space of records if the boundary is closed and there is such a level as soon as
-  there is an orbit from `p` to `q`.
+* `Flow.isOpenEmbedding_quotientRecord`: the unparametrized orbits of an invariant set `S` of all
+  points whose orbits run from `p` to `q`, represented on each level strictly between `A q` and
+  `A p` by homeomorphisms onto level slices, form an open subspace of the space of records if the
+  boundary is closed and there is such a level as soon as there is an orbit from `p` to `q`.
 
 ## References
 
@@ -266,7 +266,8 @@ theorem isEmbedding_brokenRecordsComp : IsEmbedding (brokenRecordsComp (c := c) 
     ((isEmbedding_concatLevelRecords h.1.le h.2.le hr).comp
       (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal))
 
-/-- **The composition maps are closed embeddings** if the spaces of records are compact. -/
+/-- **The composition maps are closed embeddings** if `X` is Hausdorff and the spaces of records
+are compact. -/
 theorem isClosedEmbedding_brokenRecordsComp [T2Space X] [CompactSpace (brokenRecords φ f A R c p r)]
     [CompactSpace (brokenRecords φ f A R c r q)] :
     IsClosedEmbedding (brokenRecordsComp (c := c) φ f R hr h) :=
@@ -332,6 +333,33 @@ theorem IsOrbitChain.exists_tendsto_mem_brokenRecords {k : ℕ} {y : Fin (k + 1)
     (fun j i ↦ hy j i) hlim hw
   exact ⟨w₀, ⟨hpq, k, y, z, h, rfl, rfl, hw₀⟩, hlim⟩
 
+/-! ### Values along chains -/
+
+omit [TopologicalSpace X] in
+/-- The values of `A` decrease strictly along a chain, if the values of `f` along an orbit between
+different ends lie strictly between the values of `A` at the ends. -/
+theorem strictAnti_of_isOrbitChain {k : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
+    (h : IsOrbitChain R y z) (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) :
+    StrictAnti fun j ↦ A (y j) :=
+  Fin.strictAnti_iff_succ_lt.2 fun j ↦
+    have hj := hA (h.ne j) (h.rel j)
+    hj.1.trans hj.2
+
+/-- If there is a record of a chain from `p` to `q`, and the values of `f` along an orbit between
+different ends lie strictly between the values of `A` at the ends, then `A q < A p`. -/
+theorem lt_of_mem_brokenRecords {w : c ⁻¹' Ioo (A q) (A p) → X}
+    (hw : w ∈ brokenRecords φ f A R c p q)
+    (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) : A q < A p := by
+  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
+  exact strictAnti_of_isOrbitChain h hA (Fin.pos_iff_ne_zero.2 fun hk ↦ hpq (congrArg y hk).symm)
+
+/-- There are no records of chains from `p` to `q` if `A p ≤ A q`, when the values of `f` along an
+orbit between different ends lie strictly between the values of `A` at the ends. -/
+theorem brokenRecords_eq_empty_of_le
+    (hA : ∀ {a b x}, a ≠ b → R a b x → f x ∈ Ioo (A b) (A a)) (h : A p ≤ A q) :
+    brokenRecords φ f A R c p q = ∅ :=
+  eq_empty_of_forall_notMem fun _ hw ↦ (lt_of_mem_brokenRecords hw hA).not_ge h
+
 /-! ### Connecting relations -/
 
 /-- **Connecting relations.** The properties of the relation `R a b x`, "the orbit of `x` runs from
@@ -367,12 +395,6 @@ variable {k : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
 theorem mem {a b : Y} {x : X} (h : R a b x) : a ∈ P ∧ b ∈ P :=
   ⟨hR.left_mem h, hR.right_mem h⟩
 
-/-- The values of `A` decrease strictly along a chain. -/
-theorem strictAnti_of_isOrbitChain (h : IsOrbitChain R y z) : StrictAnti fun j ↦ A (y j) :=
-  Fin.strictAnti_iff_succ_lt.2 fun j ↦
-    have hj := hR.apply_mem_Ioo (h.ne j) (h.rel j)
-    hj.1.trans hj.2
-
 /-- The values of `f` along the `j`-th orbit of a chain lie strictly between those of `A` at the
 `j`-th and the next end. -/
 theorem apply_flow_mem_Ioo (h : IsOrbitChain R y z) (j : Fin k) (t : ℝ) :
@@ -383,28 +405,10 @@ theorem apply_flow_mem_Ioo (h : IsOrbitChain R y z) (j : Fin k) (t : ℝ) :
 `j`-th orbit. -/
 theorem eq_of_apply_flow_mem_Ioo (h : IsOrbitChain R y z) {i j : Fin k} {t : ℝ}
     (hij : f (φ t (z i)) ∈ Ioo (A (y j.succ)) (A (y j.castSucc))) : i = j :=
-  (hR.strictAnti_of_isOrbitChain h).antitone.eq_of_mem_Ioo_of_mem_Icc_fin
+  (strictAnti_of_isOrbitChain h hR.apply_mem_Ioo).antitone.eq_of_mem_Ioo_of_mem_Icc_fin
     (hR.apply_flow_mem_Ioo h i t) (Ioo_subset_Icc_self hij)
 
 end Chain
-
-section Mem
-
-variable {w : c ⁻¹' Ioo (A q) (A p) → X} (hw : w ∈ brokenRecords φ f A R c p q)
-
-include hw
-
-/-- If there is a record of a chain from `p` to `q`, then `A q < A p`. -/
-theorem lt_of_mem_brokenRecords : A q < A p := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
-  exact hR.strictAnti_of_isOrbitChain h
-    (Fin.pos_iff_ne_zero.2 fun hk ↦ hpq (congrArg y hk).symm)
-
-end Mem
-
-/-- There are no records of chains from `p` to `q` if `A p ≤ A q`. -/
-theorem brokenRecords_eq_empty_of_le (h : A p ≤ A q) : brokenRecords φ f A R c p q = ∅ :=
-  eq_empty_of_forall_notMem fun _ hw ↦ (hR.lt_of_mem_brokenRecords hw).not_ge h
 
 /-! ### A record determines its chain -/
 
@@ -417,8 +421,8 @@ theorem exists_eq_cast_of_forall_exists_flow_eq {k k' : ℕ} {y : Fin (k + 1) �
     (H : ∀ j, ∃ j' t t', φ t' (z' j') = φ t (z j)) :
     ∃ e : k = k', (∀ j, y j = y' (Fin.cast (congrArg (· + 1) e) j)) ∧
       ∀ j, ∃ t, φ t (z j) = z' (Fin.cast e j) := by
-  have hA := hR.strictAnti_of_isOrbitChain h
-  have hA' := hR.strictAnti_of_isOrbitChain h'
+  have hA := strictAnti_of_isOrbitChain h hR.apply_mem_Ioo
+  have hA' := strictAnti_of_isOrbitChain h' hR.apply_mem_Ioo
   induction k generalizing k' with
   | zero =>
     obtain _ | k' := k'
@@ -447,8 +451,9 @@ theorem exists_eq_cast_of_forall_exists_flow_eq {k k' : ℕ} {y : Fin (k + 1) �
           ((hR.left_unique (hR.flow (h.rel j.succ) s) h₃).trans h0.symm))) ?_
         exact (Fin.castSucc_pos (Fin.succ_pos j)).ne'
       | succ j' => exact ⟨j', s, s', hs⟩
-    obtain ⟨rfl, hy, hz⟩ := ih h.tail h'.tail h1 hl H' (hR.strictAnti_of_isOrbitChain h.tail)
-      (hR.strictAnti_of_isOrbitChain h'.tail)
+    obtain ⟨rfl, hy, hz⟩ := ih h.tail h'.tail h1 hl H'
+      (strictAnti_of_isOrbitChain h.tail hR.apply_mem_Ioo)
+      (strictAnti_of_isOrbitChain h'.tail hR.apply_mem_Ioo)
     refine ⟨rfl, Fin.cases h0 hy, Fin.cases ⟨-t' + t, ?_⟩ hz⟩
     rw [φ.map_add, ← ht, ← φ.map_add, neg_add_cancel, φ.map_zero_apply, Fin.cast_refl, id]
 
@@ -469,7 +474,7 @@ theorem exists_eq_cast_of_forall_flow_eq {k k' : ℕ} {y : Fin (k + 1) → Y} {z
     ∃ e : k = k', (∀ j, y j = y' (Fin.cast (congrArg (· + 1) e) j)) ∧
       ∀ j, ∃ t, φ t (z j) = z' (Fin.cast e j) := by
   subst hy0 hyl
-  have hA := hR.strictAnti_of_isOrbitChain h
+  have hA := strictAnti_of_isOrbitChain h hR.apply_mem_Ioo
   refine hR.exists_eq_cast_of_forall_exists_flow_eq h h' hy0'.symm hyl'.symm fun j ↦ ?_
   -- On a level between the ends of the `j`-th orbit of the first chain, the record is a point of
   -- this orbit and of an orbit of the second chain.
@@ -501,7 +506,7 @@ theorem brokenRecordsComp_mem_brokenRecordsBoundary (hr : ∀ i, c i ≠ A r)
   -- an end of value at least `A r`.
   have h₁ := hR.flow hx t
   rw [ht, ← ht'] at h₁
-  have hle := (hR.strictAnti_of_isOrbitChain hb).antitone (Fin.le_last j.succ)
+  have hle := (strictAnti_of_isOrbitChain hb hR.apply_mem_Ioo).antitone (Fin.le_last j.succ)
   exact (h.1.trans_le hle).ne (congrArg A (hR.right_unique h₁ (hR.flow (hb.rel j) t')))
 
 section Levels
@@ -522,7 +527,7 @@ theorem mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem
   · refine .inl ⟨hpq, z 0, hb.rel 0, fun i ↦ ⟨(hw i).1, ?_⟩⟩
     obtain ⟨-, j, t, ht⟩ := hw i
     exact ⟨t, by rwa [Fin.fin_one_eq_zero j] at ht⟩
-  · have hanti := hR.strictAnti_of_isOrbitChain hb
+  · have hanti := strictAnti_of_isOrbitChain hb hR.apply_mem_Ioo
     have h : A (y 1) ∈ Ioo (A (y (Fin.last (k + 2)))) (A (y 0)) :=
       ⟨hanti (by simp [Fin.lt_def]), hanti Fin.zero_lt_one⟩
     -- The orbit through a level is the first one exactly above the value at `y 1`.
@@ -687,8 +692,8 @@ theorem coe_quotientRecord_mem_unbrokenRecords (m : Quotient (orbitRelOn φ S)) 
   simpa only [← coe_quotientRecord_apply hS hpq e he] using
     coe_levelSlice_mem_unbrokenRecords hS hpq e he m
 
-/-- The records of the unparametrized orbits form the complement of the boundary, if `S` consists of
-all points whose orbits run from `p` to `q`. -/
+/-- The records of the unparametrized orbits form the complement of the boundary, if `S` is
+invariant and consists of all points whose orbits run from `p` to `q`. -/
 theorem range_quotientRecord (hS' : ∀ x, R p q x → x ∈ S) (hinv : IsInvariant φ S) :
     range (quotientRecord hS hpq e he c) = (brokenRecordsBoundary φ f A R c p q)ᶜ := by
   ext w
@@ -722,9 +727,9 @@ theorem isEmbedding_quotientRecord (hlev : (c ⁻¹' Ioo (A q) (A p)).Nonempty) 
     funext fun m ↦ coe_quotientRecord_apply hS hpq e he m ⟨i, hi⟩
   exact h ▸ IsEmbedding.subtypeVal.comp (e (c i) hi).isEmbedding
 
-/-- **The space of unparametrized orbits is an open subspace of the space of records**, if the
-boundary is closed and there is a level strictly between `A q` and `A p` as soon as there is an
-orbit from `p` to `q`. -/
+/-- **The space of unparametrized orbits is an open subspace of the space of records**, if `S` is
+invariant and consists of all points whose orbits run from `p` to `q`, the boundary is closed, and
+there is a level strictly between `A q` and `A p` as soon as there is an orbit from `p` to `q`. -/
 theorem isOpenEmbedding_quotientRecord (hS' : ∀ x, R p q x → x ∈ S) (hinv : IsInvariant φ S)
     (hlev : S.Nonempty → (c ⁻¹' Ioo (A q) (A p)).Nonempty)
     (hcl : IsClosed (brokenRecordsBoundary φ f A R c p q)) :

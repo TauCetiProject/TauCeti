@@ -315,8 +315,8 @@ theorem IsBrokenFloerTrajectory.strictAnti_contractibleLoopAction {k : ℕ}
     {x : Fin (k + 1) → ℝ → M} {z : Fin k → C(ℝ × ℝ, M)}
     (h : IsBrokenFloerTrajectory ω H J x z) :
     StrictAnti fun j ↦ contractibleLoopAction ω.val H (x j) :=
-  (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt
-    hJ₀).strictAnti_of_isOrbitChain h
+  Flow.strictAnti_of_isOrbitChain h
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo
 
 /-- The action drops from `x₀` to `x₁` if the compactified moduli space from `x₀` to `x₁` has a
 point. -/
@@ -324,16 +324,16 @@ theorem contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace
     {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
     contractibleLoopAction ω.val H x₁ < contractibleLoopAction ω.val H x₀ :=
-  (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt
-    hJ₀).lt_of_mem_brokenRecords hw
+  Flow.lt_of_mem_brokenRecords hw
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo
 
 /-- The compactified moduli space from `x₀` to `x₁` is empty if the action of `x₀` is at most that
 of `x₁`. -/
 theorem floerBrokenTrajectorySpace_eq_empty_of_le
     (h : contractibleLoopAction ω.val H x₀ ≤ contractibleLoopAction ω.val H x₁) :
     floerBrokenTrajectorySpace ω H J c x₀ x₁ = ∅ :=
-  (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt
-    hJ₀).brokenRecords_eq_empty_of_le h
+  Flow.brokenRecords_eq_empty_of_le
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo h
 
 section Levels
 
