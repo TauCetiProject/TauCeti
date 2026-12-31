@@ -59,7 +59,9 @@ theorem map_add_map_eq_map_update [DecidableEq ι] (f g : ∀ i, s i →ₗ[R] t
   rw [PiTensorProduct.map_update_add, Function.update_eq_self,
     ← Function.eq_update_iff.2 ⟨rfl, fun i hi ↦ (h i hi).symm⟩]
 
-/-- An endomorphism `f` acting in the slot `j` changes only that entry of a pure tensor. -/
+/-- An endomorphism `f` acting in the slot `j` changes only that entry of a pure tensor. This
+precedes `PiTensorProduct.map_tprod` as a simp lemma, which leaves a family with an update. -/
+@[simp high]
 theorem map_update_tprod [DecidableEq ι] (j : ι) (f : s j →ₗ[R] s j) (v : ∀ i, s i) :
     PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f) (PiTensorProduct.tprod R v) =
       PiTensorProduct.tprod R (Function.update v j (f (v j))) := by

@@ -20,6 +20,8 @@ tensor product `⨂ i, V i` in the slot `j`, as
 `PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f)`. This file collects facts about
 this action. The stability result and the contractions need a finite index type.
 
+* The endomorphisms of `V i` which preserve a set of tensors when they act in the slot `i` form a
+  submonoid (`TauCeti.PiTensorProduct.slotStabilizer`).
 * A set of tensors which is stable under `f i` acting in the slot `i`, for every `i`, is stable
   under the tensor map of the family `f`
   (`TauCeti.PiTensorProduct.mapsTo_map_of_mapsTo_map_update`).
@@ -32,6 +34,8 @@ this action. The stability result and the contractions need a finite index type.
   (`TauCeti.PiTensorProduct.exists_contractExcept_ne_zero`). Over a field they also detect whether
   a tensor lies in the tensor product of given subspaces
   (`TauCeti.PiTensorProduct.mem_range_map_subtype_iff`).
+* A linear map between tensor products induces linear maps between the factors, by contraction of
+  its values on tensors which vary in one slot (`TauCeti.PiTensorProduct.factorMap`).
 -/
 
 public section
@@ -44,6 +48,25 @@ open Function Module _root_.PiTensorProduct
 
 variable {ι R : Type*} [DecidableEq ι] [CommSemiring R] {V : ι → Type*}
   [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+
+/-- The endomorphisms of `V i` which preserve a set `P` of tensors when they act in the slot `i`. -/
+def slotStabilizer (P : Set (⨂[R] i, V i)) (i : ι) : Submonoid (Module.End R (V i)) where
+  carrier := {f | Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i f)) P P}
+  one_mem' x hx := by simpa [Module.End.one_eq_id, PiTensorProduct.map_id] using hx
+  mul_mem' {f g} hf hg x hx := by
+    have h : update (fun _ ↦ LinearMap.id) i (f * g) = fun j ↦
+        (update (fun _ ↦ LinearMap.id) i f j : V j →ₗ[R] V j) ∘ₗ
+          update (fun _ ↦ LinearMap.id) i g j := by
+      funext j
+      obtain rfl | hj := eq_or_ne j i <;> simp [*, Module.End.mul_eq_comp]
+    rw [h, PiTensorProduct.map_comp]
+    exact hf (hg hx)
+
+/-- An endomorphism is in the stabilizer exactly when its action in the slot `i` preserves `P`. -/
+@[simp]
+theorem mem_slotStabilizer {P : Set (⨂[R] i, V i)} {i : ι} {f : Module.End R (V i)} :
+    f ∈ slotStabilizer P i ↔ Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i f)) P P :=
+  Iff.rfl
 
 /-- A set of tensors which is stable under `f i` acting in the slot `i`, for every `i`, is stable
 under the tensor map of the family `f`. -/
@@ -101,7 +124,9 @@ theorem contractExcept_tprod (φ : ∀ i, Dual R (V i)) (j : ι) (v : ∀ i, V i
   rw [contractExcept, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap, h, LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
 
-/-- The contraction of all slots but `j` of a pure tensor whose entry in the slot `j` is `w`. -/
+/-- The contraction of all slots but `j` of a pure tensor whose entry in the slot `j` is `w`. This
+precedes `contractExcept_tprod` as a simp lemma, which leaves a product with an update. -/
+@[simp high]
 theorem contractExcept_tprod_update (φ : ∀ i, Dual R (V i)) (j : ι) (v : ∀ i, V i) (w : V j) :
     contractExcept φ j (tprod R (update v j w)) = (∏ i ∈ Finset.univ.erase j, φ i (v i)) • w := by
   rw [contractExcept_tprod, update_self]
@@ -117,6 +142,16 @@ theorem contractExcept_map {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ 
     (g := f j ∘ₗ contractExcept (fun i ↦ φ i ∘ₗ f i) j)
     (PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ ?_) x
   simp
+
+/-- If `f j` maps `P` into `Q`, then the tensor map of the family `f` maps the tensors whose
+contractions to the slot `j` all lie in `P` to tensors whose contractions all lie in `Q`. -/
+theorem map_mem_iInf_comap_contractExcept {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
+    [∀ i, Module R (W i)] {j : ι} {P : Submodule R (V j)} {Q : Submodule R (W j)}
+    {f : ∀ i, V i →ₗ[R] W i} (hf : P ≤ Q.comap (f j)) {x : ⨂[R] i, V i}
+    (hx : x ∈ ⨅ φ, P.comap (contractExcept φ j)) :
+    map f x ∈ ⨅ φ, Q.comap (contractExcept φ j) := by
+  simp only [Submodule.mem_iInf, Submodule.mem_comap, contractExcept_map] at hx ⊢
+  exact fun φ ↦ hf (hx _)
 
 /-- The contraction of all slots but `j` does not depend on the form given in the slot `j`. -/
 theorem contractExcept_congr {φ ψ : ∀ i, Dual R (V i)} {j : ι} (h : ∀ i ≠ j, φ i = ψ i) :
@@ -199,6 +234,40 @@ theorem mem_range_map_subtype_iff {k : Type*} [Field k] {V : ι → Type*}
     mapsTo_map_of_mapsTo_map_update (P := {x}) (fun j y hy ↦ by rw [hy]; exact hslot j) rfl
   rw [← hx, map_comp]
   exact ⟨_, rfl⟩
+
+section FactorMap
+
+variable {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
+
+/-- A linear map between tensor products induces linear maps between the factors: put `w` into the
+slot `j` of a fixed pure tensor, apply the map, and contract the other slots against linear
+forms. -/
+noncomputable def factorMap (T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i) (v : ∀ i, V i)
+    (φ : ∀ i, Dual R (W i)) (j : ι) : V j →ₗ[R] W j :=
+  contractExcept φ j ∘ₗ T ∘ₗ (tprod R).toLinearMap v j
+
+/-- The value of the induced map at `w` is the contraction of the image of a pure tensor with entry
+`w` in the slot `j`. -/
+@[simp]
+theorem factorMap_apply (T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i) (v : ∀ i, V i)
+    (φ : ∀ i, Dual R (W i)) (j : ι) (w : V j) :
+    factorMap T v φ j w = contractExcept φ j (T (tprod R (update v j w))) :=
+  (rfl)
+
+/-- If `T` intertwines `f` and `g` acting in the slot `j`, then the induced map of the factors
+intertwines `f` and `g`. -/
+theorem factorMap_apply_apply {T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i} {j : ι}
+    {f : V j →ₗ[R] V j} {g : W j →ₗ[R] W j}
+    (h : ∀ x, T (map (update (fun _ ↦ LinearMap.id) j f) x) =
+      map (update (fun _ ↦ LinearMap.id) j g) (T x))
+    (v : ∀ i, V i) (φ : ∀ i, Dual R (W i)) (w : V j) :
+    factorMap T v φ j (f w) = g (factorMap T v φ j w) := by
+  have hw : tprod R (update v j (f w)) =
+      map (update (fun _ ↦ LinearMap.id) j f) (tprod R (update v j w)) := by
+    rw [map_update_tprod, update_self, update_idem]
+  rw [factorMap_apply, factorMap_apply, hw, h, contractExcept_map_update]
+
+end FactorMap
 
 end Contract
 

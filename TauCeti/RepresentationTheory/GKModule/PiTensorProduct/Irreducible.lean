@@ -66,33 +66,18 @@ variable {ι : Type*} [DecidableEq ι] {k K L : Type*} [Field k] [Monoid K] [Lie
 
 /-! ### Irreducibility -/
 
-/-- The operators on the factor `i` which preserve a subspace `N` of the tensor product when they
-act in the slot `i`. -/
-private def slotStabilizer (N : Submodule k (⨂[k] i, V i)) (i : ι) :
-    Submonoid (Module.End k (V i)) where
-  carrier := {f | ∀ x ∈ N, PiTensorProduct.map (update (fun _ ↦ LinearMap.id) i f) x ∈ N}
-  one_mem' x hx := by simpa [Module.End.one_eq_id, PiTensorProduct.map_id] using hx
-  mul_mem' {f g} hf hg x hx := by
-    have h : update (fun _ ↦ LinearMap.id) i (f * g) = fun j ↦
-        (update (fun _ ↦ LinearMap.id) i f j : V j →ₗ[k] V j) ∘ₗ
-          update (fun _ ↦ LinearMap.id) i g j := by
-      funext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*, Module.End.mul_eq_comp]
-    rw [h, PiTensorProduct.map_comp]
-    exact hf _ (hg x hx)
-
 /-- The operators on the factor `i` that preserve `N`, as a representation on that factor. -/
-private def slotRep (N : Submodule k (⨂[k] i, V i)) (i : ι) :
+private def slotRep (N : Set (⨂[k] i, V i)) (i : ι) :
     Representation k (slotStabilizer N i) (V i) :=
   (slotStabilizer N i).subtype
 
-private theorem slotRep_mk_apply {N : Submodule k (⨂[k] i, V i)} {i : ι} {f : Module.End k (V i)}
+private theorem slotRep_mk_apply {N : Set (⨂[k] i, V i)} {i : ι} {f : Module.End k (V i)}
     (hf : f ∈ slotStabilizer N i) (v : V i) : slotRep N i ⟨f, hf⟩ v = f v :=
   rfl
 
 /-- If the operators of the pair on an irreducible factor preserve `N`, then the operators that
 preserve `N` act irreducibly on that factor. -/
-private theorem isIrreducible_slotRep {N : Submodule k (⨂[k] i, V i)} {i : ι}
+private theorem isIrreducible_slotRep {N : Set (⨂[k] i, V i)} {i : ι}
     (hρ : ∀ h, (M i).ρ h ∈ slotStabilizer N i)
     (hlie : ∀ Y, LieModule.toEnd k (𝔤 i) (V i) Y ∈ slotStabilizer N i)
     (hM : (M i).IsIrreducible) :
@@ -119,7 +104,7 @@ private theorem isIrreducible_slotRep {N : Submodule k (⨂[k] i, V i)} {i : ι}
 /-- If the operators of the pair on a factor preserve `N` and the factor has only scalar
 endomorphisms, then only scalars commute with all operators that preserve `N`. -/
 private theorem algebraMap_intertwiningMap_slotRep_surjective
-    {N : Submodule k (⨂[k] i, V i)} {i : ι}
+    {N : Set (⨂[k] i, V i)} {i : ι}
     (hρ : ∀ h, (M i).ρ h ∈ slotStabilizer N i)
     (hlie : ∀ Y, LieModule.toEnd k (𝔤 i) (V i) Y ∈ slotStabilizer N i)
     (hEnd : ∀ f : (M i).Hom (M i), ∃ c : k, ∀ v, f v = c • v) :
@@ -157,40 +142,32 @@ theorem isIrreducible_tensor (hc : Surjective p.compact) (hl : Surjective p.lie)
     exact nontrivial_of_ne _ _ (PiTensorProduct.tprod_ne_zero hv)
   refine IsIrreducible.mk fun P hP ↦ ?_
   let N : Submodule k (⨂[k] i, V i) := P.toLieSubmodule.toSubmodule
-  have hρ (i : ι) (h : G i) : (M i).ρ h ∈ slotStabilizer N i := fun x hx ↦ by
+  have hρ (i : ι) (h : G i) : (M i).ρ h ∈ slotStabilizer (N : Set (⨂[k] i, V i)) i := by
+    refine mem_slotStabilizer.2 fun x hx ↦ ?_
     obtain ⟨g, hg⟩ := hc (Pi.mulSingle i h)
     rw [← p.tensor_ρ_of_compact_eq_mulSingle M hg]
     exact P.apply_mem g hx
-  have hlie (i : ι) (Y : 𝔤 i) : LieModule.toEnd k (𝔤 i) (V i) Y ∈ slotStabilizer N i :=
-    fun x hx ↦ by
-      obtain ⟨X, hX⟩ := hl (Pi.single i Y)
-      rw [← p.lie_of_lie_eq_single hX]
-      exact P.toLieSubmodule.lie_mem hx
+  have hlie (i : ι) (Y : 𝔤 i) :
+      LieModule.toEnd k (𝔤 i) (V i) Y ∈ slotStabilizer (N : Set (⨂[k] i, V i)) i := by
+    refine mem_slotStabilizer.2 fun x hx ↦ ?_
+    obtain ⟨X, hX⟩ := hl (Pi.single i Y)
+    rw [← p.lie_of_lie_eq_single hX]
+    exact P.toLieSubmodule.lie_mem hx
   have hirr :=
     Representation.isIrreducible_piExternalTensor_of_algebraMap_intertwiningMap_surjective
-      (slotRep N) (fun i ↦ isIrreducible_slotRep (hρ i) (hlie i) (hM i)) <| hEnd.anti fun i hi h ↦
+      (slotRep (N : Set (⨂[k] i, V i)))
+      (fun i ↦ isIrreducible_slotRep (hρ i) (hlie i) (hM i)) <| hEnd.anti fun i hi h ↦
       hi (algebraMap_intertwiningMap_slotRep_surjective (hρ i) (hlie i) h)
-  let S : Subrepresentation (Representation.piExternalTensor (slotRep N)) :=
+  let S : Subrepresentation (Representation.piExternalTensor (slotRep (N : Set (⨂[k] i, V i)))) :=
     { toSubmodule := N
       apply_mem_toSubmodule := fun f x hx ↦ by
         rw [Representation.piExternalTensor_apply]
-        exact mapsTo_map_of_mapsTo_map_update (P := (N : Set (⨂[k] i, V i)))
-          (fun i y hy ↦ (f i).property y hy) hx }
+        exact mapsTo_map_of_mapsTo_map_update (fun i ↦ mem_slotStabilizer.1 (f i).property) hx }
   have hS (x : ⨂[k] i, V i) : x ∈ S ↔ x ∈ P := Iff.rfl
   refine GKSubmodule.ext fun x ↦ ?_
   obtain h | h := eq_bot_or_eq_top S
   · exact absurd (GKSubmodule.ext fun y ↦ by simp [← hS, h]) hP
   · simp [← hS, h]
-
-omit [∀ i, LieRingModule (𝔤 i) (V i)] [∀ i, LieModule k (𝔤 i) (V i)] in
-/-- The tensors whose contractions to the slot `j` all lie in `P` are stable under a tensor product
-of maps whose `j`-th factor preserves `P`. -/
-private theorem map_mem_iInf_comap {j : ι} {P : Submodule k (V j)} {f : ∀ i, V i →ₗ[k] V i}
-    (hf : ∀ v ∈ P, f j v ∈ P) {x : ⨂[k] i, V i}
-    (hx : x ∈ ⨅ φ, P.comap (contractExcept φ j)) :
-    PiTensorProduct.map f x ∈ ⨅ φ, P.comap (contractExcept φ j) := by
-  simp only [Submodule.mem_iInf, Submodule.mem_comap, contractExcept_map] at hx ⊢
-  exact fun φ ↦ hf _ (hx _)
 
 /-- For a submodule `N` of the factor `j`, some submodule of the tensor product contains the pure
 tensors with given nonzero entries outside the slot `j` exactly when their entry in the slot `j`
@@ -208,14 +185,14 @@ private theorem exists_submodule_tprod_update_mem_iff {j : ι} (N : GKSubmodule 
     ⨅ φ, N.toLieSubmodule.toSubmodule.comap (contractExcept φ j)
   have hlie (X : L) {x : ⨂[k] i, V i} (hx : x ∈ S) : ⁅X, x⁆ ∈ S := by
     rw [p.lie_eq_sum_map_update]
-    refine S.sum_mem fun i _ ↦ map_mem_iInf_comap (fun v hv ↦ ?_) hx
+    refine S.sum_mem fun i _ ↦ map_mem_iInf_comap_contractExcept (fun v hv ↦ ?_) hx
     obtain rfl | hi := eq_or_ne j i
     · rw [update_self]
       exact N.toLieSubmodule.lie_mem hv
     · rwa [update_of_ne hi]
   have hρ (g : K) {x : ⨂[k] i, V i} (hx : x ∈ S) : (p.tensor M).ρ g x ∈ S := by
     rw [tensor_ρ_apply]
-    exact map_mem_iInf_comap (fun v hv ↦ N.apply_mem _ hv) hx
+    exact map_mem_iInf_comap_contractExcept (fun v hv ↦ N.apply_mem _ hv) hx
   refine ⟨⟨{ S with lie_mem := hlie _ }, hρ⟩, fun w ↦ ?_⟩
   have hS : PiTensorProduct.tprod k (update v j w) ∈ S ↔
       ∀ ψ : ∀ i, Module.Dual k (V i), (∏ i ∈ Finset.univ.erase j, ψ i (v i)) • w ∈ N := by
@@ -274,19 +251,8 @@ theorem hasFiniteMultiplicities_tensor (hc : Surjective p.compact)
     letI := p.lieRingModule V
     letI := p.lieModule V
     (p.tensor M).ρ.HasFiniteMultiplicities := by
-  by_cases hV : ∀ i, Nontrivial (V i)
-  · exact (p.hasFiniteMultiplicities_tensor_iff hc).2 hM
-  · -- If a factor is zero, then so is the tensor product.
-    simp only [not_forall, not_nontrivial_iff_subsingleton] at hV
-    obtain ⟨i, hi⟩ := hV
-    have h0 (v : ∀ i, V i) : PiTensorProduct.tprod k v = 0 :=
-      (PiTensorProduct.tprod k).map_coord_zero i (Subsingleton.elim _ _)
-    have : Subsingleton (⨂[k] i, V i) :=
-      subsingleton_of_forall_eq 0 fun x ↦ by
-        induction x using PiTensorProduct.induction_on with
-        | smul_tprod r v => rw [h0, smul_zero]
-        | add x y hx hy => rw [hx, hy, add_zero]
-    exact Representation.hasFiniteMultiplicities_of_finiteDimensional _
+  rw [tensor_ρ, Representation.hasFiniteMultiplicities_comp_iff_of_surjective _ hc]
+  exact .piExternalTensor (fun i ↦ (M i).isGFinite) hM
 
 /-- **A tensor product is irreducible and admissible exactly when all its factors are**, over an
 algebraically closed field and for a pair mapping onto the product of the pairs. -/

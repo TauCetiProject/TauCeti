@@ -31,6 +31,8 @@ each factor.
 
 ## Main statements
 
+* `Representation.HasFiniteMultiplicities.piExternalTensor`: an external tensor product of locally
+  finite representations with finite multiplicities has finite multiplicities.
 * `Representation.hasFiniteMultiplicities_piExternalTensor_iff`: an external tensor product of
   nonzero locally finite representations has finite multiplicities exactly when its factors do.
 -/
@@ -81,7 +83,8 @@ private theorem finiteDimensional_intertwiningMap_of_piExternalTensor
   refine Module.Finite.of_injective Ψ ((injective_iff_map_eq_zero Ψ).2 fun f h0 ↦ ?_)
   ext u
   by_contra hu
-  let s (i : ι) : (S i).toSubmodule := if hi : i = j then hi ▸ u else ⟨v i, hvS i hi⟩
+  let s : ∀ i, (S i).toSubmodule :=
+    Function.update (fun i ↦ if hi : i = j then 0 else ⟨v i, hvS i hi⟩) j u
   have hs (i : ι) : F f i (s i) ≠ 0 := by
     obtain rfl | hi := eq_or_ne i j
     · simpa [F, s] using hu
@@ -90,6 +93,40 @@ private theorem finiteDimensional_intertwiningMap_of_piExternalTensor
   rw [← PiTensorProduct.map_tprod]
   exact DFunLike.congr_fun h0 (PiTensorProduct.tprod k s)
 
+/-- An external tensor product of a finite family of locally finite representations with finite
+multiplicities has finite multiplicities. The factors may be zero. -/
+theorem HasFiniteMultiplicities.piExternalTensor (hf : ∀ i, ∀ v, (ρ i).IsGFinite v)
+    (h : ∀ i, (ρ i).HasFiniteMultiplicities) :
+    (Representation.piExternalTensor ρ).HasFiniteMultiplicities := by
+  classical
+  have := Fintype.ofFinite ι
+  refine (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_
+  have := hU.nontrivial
+  obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
+  -- As a representation of `G j`, `U` has a finite-dimensional subrepresentation `S j` which
+  -- contains `u`. The values at `u` of the equivariant maps from `S j` to `ρ j` form `P j`.
+  choose S hS huS using fun j ↦ (isGFinite_iff_exists_subrepresentation _ _).1
+    (((U.isGFinite_toRepresentation_iff u).2 (isGFinite_piExternalTensor hf _)).comp
+      (MonoidHom.mulSingle G j))
+  let P (j : ι) : Submodule k (V j) := LinearMap.range
+    ((IntertwiningMap.toLinearMapl (S j).toRepresentation (ρ j)).flip ⟨u, huS j⟩)
+  have (j : ι) : FiniteDimensional k (P j) := by
+    have := (h j).finiteDimensional_of_finiteDimensional (W := (S j).toSubmodule)
+      (S j).toRepresentation
+    exact LinearMap.finiteDimensional_range _
+  let e : IntertwiningMap U.toRepresentation (Representation.piExternalTensor ρ) →ₗ[k]
+      ⨂[k] i, V i :=
+    (IntertwiningMap.toLinearMapl _ _).flip u
+  have he : Function.Injective e := (injective_iff_map_eq_zero e).2 fun f hf0 ↦
+    (IsIrreducible.injective_or_eq_zero f).resolve_left fun hinj ↦
+      hu (hinj (hf0.trans (map_zero f).symm))
+  refine Module.Finite.of_injective
+    (e.codRestrict (LinearMap.range (PiTensorProduct.map fun j ↦ (P j).subtype)) fun f ↦
+      TauCeti.PiTensorProduct.mem_range_map_subtype_iff.2 fun j φ ↦
+        ⟨((piExternalTensorContract ρ φ j).comp (f.res (MonoidHom.mulSingle G j))).comp
+          (S j).subtype, ?_⟩) fun f g hfg ↦ he congr(($hfg).val)
+  simp [e]
+
 /-- **Finite multiplicities of external tensor products.** An external tensor product of a finite
 family of nonzero locally finite representations has finite multiplicities exactly when each factor
 does. -/
@@ -97,48 +134,22 @@ theorem hasFiniteMultiplicities_piExternalTensor_iff (hf : ∀ i, ∀ v, (ρ i).
     [∀ i, Nontrivial (V i)] :
     (piExternalTensor ρ).HasFiniteMultiplicities ↔ ∀ i, (ρ i).HasFiniteMultiplicities := by
   classical
-  have := Fintype.ofFinite ι
-  refine ⟨fun h j ↦ (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_, fun h ↦
-    (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_⟩
-  · choose v hv using fun i ↦ exists_ne (0 : V i)
-    choose T hT hvT using fun i ↦ (isGFinite_iff_exists_subrepresentation _ _).1 (hf i (v i))
-    have := hU.nontrivial
-    obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
-    have hUfin : FiniteDimensional k U.toSubmodule :=
-      hU.finiteDimensional_of_isGFinite ((U.isGFinite_toRepresentation_iff u).2 (hf j u)) hu
-    have (i : ι) : FiniteDimensional k (Function.update T j U i).toSubmodule := by
-      obtain rfl | hi := eq_or_ne i j
-      · rwa [Function.update_self]
-      · rw [Function.update_of_ne hi]
-        exact hT i
-    have := finiteDimensional_intertwiningMap_of_piExternalTensor h (j := j)
-      (Function.update T j U) (fun i _ ↦ hv i) fun i hi ↦ by
-        rw [Function.update_of_ne hi]
-        exact hvT i
-    rwa [Function.update_self] at this
-  · have := hU.nontrivial
-    obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
-    -- As a representation of `G j`, `U` has a finite-dimensional subrepresentation `S j` which
-    -- contains `u`. The values at `u` of the equivariant maps from `S j` to `ρ j` form `P j`.
-    choose S hS huS using fun j ↦ (isGFinite_iff_exists_subrepresentation _ _).1
-      (((U.isGFinite_toRepresentation_iff u).2 (isGFinite_piExternalTensor hf _)).comp
-        (MonoidHom.mulSingle G j))
-    let P (j : ι) : Submodule k (V j) := LinearMap.range
-      ((IntertwiningMap.toLinearMapl (S j).toRepresentation (ρ j)).flip ⟨u, huS j⟩)
-    have (j : ι) : FiniteDimensional k (P j) := by
-      have := (h j).finiteDimensional_of_finiteDimensional (W := (S j).toSubmodule)
-        (S j).toRepresentation
-      exact LinearMap.finiteDimensional_range _
-    let e : IntertwiningMap U.toRepresentation (piExternalTensor ρ) →ₗ[k] ⨂[k] i, V i :=
-      (IntertwiningMap.toLinearMapl _ _).flip u
-    have he : Function.Injective e := (injective_iff_map_eq_zero e).2 fun f hf0 ↦
-      (IsIrreducible.injective_or_eq_zero f).resolve_left fun hinj ↦
-        hu (hinj (hf0.trans (map_zero f).symm))
-    refine Module.Finite.of_injective
-      (e.codRestrict (LinearMap.range (PiTensorProduct.map fun j ↦ (P j).subtype)) fun f ↦
-        TauCeti.PiTensorProduct.mem_range_map_subtype_iff.2 fun j φ ↦
-          ⟨((piExternalTensorContract ρ φ j).comp (f.res (MonoidHom.mulSingle G j))).comp
-            (S j).subtype, ?_⟩) fun f g hfg ↦ he congr(($hfg).val)
-    simp [e]
+  refine ⟨fun h j ↦ (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_, .piExternalTensor hf⟩
+  choose v hv using fun i ↦ exists_ne (0 : V i)
+  choose T hT hvT using fun i ↦ (isGFinite_iff_exists_subrepresentation _ _).1 (hf i (v i))
+  have := hU.nontrivial
+  obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
+  have hUfin : FiniteDimensional k U.toSubmodule :=
+    hU.finiteDimensional_of_isGFinite ((U.isGFinite_toRepresentation_iff u).2 (hf j u)) hu
+  have (i : ι) : FiniteDimensional k (Function.update T j U i).toSubmodule := by
+    obtain rfl | hi := eq_or_ne i j
+    · rwa [Function.update_self]
+    · rw [Function.update_of_ne hi]
+      exact hT i
+  have := finiteDimensional_intertwiningMap_of_piExternalTensor h (j := j)
+    (Function.update T j U) (fun i _ ↦ hv i) fun i hi ↦ by
+      rw [Function.update_of_ne hi]
+      exact hvT i
+  rwa [Function.update_self] at this
 
 end Representation

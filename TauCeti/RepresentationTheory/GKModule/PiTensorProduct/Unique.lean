@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Basic
-import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Irreducible
 import TauCeti.RepresentationTheory.GKModule.Schur
 
@@ -57,35 +56,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k K L : Type*} [Field k] [M
   {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   [∀ i, LieRingModule (𝔤 i) (W i)] [∀ i, LieModule k (𝔤 i) (W i)]
   {N : ∀ i, GKModule (α i) (W i)}
-
-/-- A linear map between tensor products induces linear maps between the factors: put `w` into the
-slot `j` of a fixed pure tensor, apply the map, and contract the other slots against linear
-forms. -/
-private def factorMap (T : (⨂[k] i, V i) →ₗ[k] ⨂[k] i, W i) (v : ∀ i, V i)
-    (φ : ∀ i, Module.Dual k (W i)) (j : ι) : V j →ₗ[k] W j :=
-  contractExcept φ j ∘ₗ T ∘ₗ (PiTensorProduct.tprod k).toLinearMap v j
-
-omit [∀ i, LieRingModule (𝔤 i) (V i)] [∀ i, LieModule k (𝔤 i) (V i)]
-  [∀ i, LieRingModule (𝔤 i) (W i)] [∀ i, LieModule k (𝔤 i) (W i)] in
-private theorem factorMap_apply (T : (⨂[k] i, V i) →ₗ[k] ⨂[k] i, W i) (v : ∀ i, V i)
-    (φ : ∀ i, Module.Dual k (W i)) (j : ι) (w : V j) :
-    factorMap T v φ j w = contractExcept φ j (T (PiTensorProduct.tprod k (update v j w))) :=
-  rfl
-
-omit [∀ i, LieRingModule (𝔤 i) (V i)] [∀ i, LieModule k (𝔤 i) (V i)]
-  [∀ i, LieRingModule (𝔤 i) (W i)] [∀ i, LieModule k (𝔤 i) (W i)] in
-/-- If `T` intertwines `f` and `g` acting in the slot `j`, then the induced map of the factors
-intertwines `f` and `g`. -/
-private theorem factorMap_apply_apply {T : (⨂[k] i, V i) →ₗ[k] ⨂[k] i, W i} {j : ι}
-    {f : V j →ₗ[k] V j} {g : W j →ₗ[k] W j}
-    (h : ∀ x, T (PiTensorProduct.map (update (fun _ ↦ LinearMap.id) j f) x) =
-      PiTensorProduct.map (update (fun _ ↦ LinearMap.id) j g) (T x))
-    (v : ∀ i, V i) (φ : ∀ i, Module.Dual k (W i)) (w : V j) :
-    factorMap T v φ j (f w) = g (factorMap T v φ j w) := by
-  have hw : PiTensorProduct.tprod k (update v j (f w)) = PiTensorProduct.map
-      (update (fun _ ↦ LinearMap.id) j f) (PiTensorProduct.tprod k (update v j w)) := by
-    rw [map_update_tprod, update_self, update_idem]
-  rw [factorMap_apply, factorMap_apply, hw, h, contractExcept_map_update]
 
 /-- **The irreducible factors of a tensor product are unique.** If there is a nonzero morphism
 between the tensor products of two families of modules, then their factors at `j` are isomorphic if
