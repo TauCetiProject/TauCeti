@@ -76,12 +76,11 @@ variable (X : SmoothRep.{max b v w} A H) (b : B)
 theorem indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((indFunctorExtendScalarsIso.{u, b, v, w} B hs).hom.app X).hom.hom (b ⊗ₜ[A] f)).val.val g =
       b ⊗ₜ[A] f.val.val g := by
-  rw [indFunctorExtendScalarsIso, Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app,
-    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom,
-    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-    cIndFunctorIsoIndFunctor_hom_app_apply, extendScalars_map_hom, Rep.extendScalars_map_hom_tmul,
+  -- The option `-proj` keeps `simp` from unfolding the functors, which are abbreviations.
+  simp -proj only [indFunctorExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.symm_hom, comp_hom_hom_apply]
+  rw [cIndFunctorIsoIndFunctor_hom_app_apply, extendScalars_map_hom, Rep.extendScalars_map_hom_tmul,
     cIndFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val,
     cIndFunctorIsoIndFunctor_inv_app_apply]
 
@@ -123,10 +122,10 @@ variable (W : SmoothRep.{max b v w} A M) (b : B)
 theorem parabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((parabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ).hom.app W).hom.hom
       (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g := by
-  rw [parabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-    Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-    indFunctor_map_hom_hom_apply_val_val]
+  simp -proj only [parabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, comp_hom_hom_apply]
+  rw [indFunctor_map_hom_hom_apply_val_val]
   -- The second factor is induced by an identity of modules. It is composed as an equation, since
   -- `rw` does not see that inflation along `φ` keeps the module.
   exact (resFunctorExtendScalarsIso_hom_app_hom_hom_apply.{max v w} B φ W _).trans

@@ -93,13 +93,11 @@ variable (W : SmoothRep.{max b v w} A M) (b : B)
 theorem twistedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((twistedParabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ hδ hε h).hom.app W).hom.hom
       (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g := by
-  rw [twistedParabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app,
+  -- The option `-proj` keeps `simp` from unfolding the functors, which are abbreviations.
+  simp -proj only [twistedParabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-    Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-    indFunctor_map_hom_hom_apply_val_val, ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
-    IntertwiningMap.comp_apply, twist_map_hom_hom_apply]
+    Functor.whiskerLeft_app, comp_hom_hom_apply]
+  rw [indFunctor_map_hom_hom_apply_val_val, comp_hom_hom_apply, twist_map_hom_hom_apply]
   -- The second factor is induced by two identities of modules. They are composed as equations,
   -- since `rw` does not see that inflation along `φ` keeps the module.
   exact (resFunctorExtendScalarsIso_hom_app_hom_hom_apply.{max v w} B φ W _).trans <|

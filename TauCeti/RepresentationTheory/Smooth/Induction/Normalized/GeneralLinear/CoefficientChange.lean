@@ -104,7 +104,7 @@ theorem normalizedParabolicIndGLExtendScalarsIso_inv_app_hom_hom_apply_eq
       c ⊗ₜ[A] f := by
   have := (t2Space_and_exists_section (F := F) b).1
   unfold normalizedParabolicIndGLExtendScalarsIso
-  exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{u, b, max v v', max v v', w} B
-    _ (continuousLeviProjection b F) _ _ _ r W c f F' hF
+  exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{u, b, max v v', max v v',
+    w} B _ (continuousLeviProjection b F) _ _ _ r W c f F' hF
 
 end TauCeti.SmoothRep

@@ -45,6 +45,7 @@ private noncomputable def twistExtendScalarsAppIso {χ : G →* Aˣ} (hχ : IsSm
   mkIso (LinearEquiv.refl B (B ⊗[A] V.obj)) fun g ↦ by
     obtain rfl : (Units.map (algebraMap A B : A →* B)).comp χ = ψ :=
       MonoidHom.ext fun g ↦ Units.ext (h g).symm
+    -- The actions on the two objects are by definition the two sides of `baseChange_charTwist`.
     exact LinearMap.ext fun x ↦ congr($(baseChange_charTwist B χ V.obj.ρ) g x)
 
 private theorem twistExtendScalarsAppIso_hom_hom_hom_apply {χ : G →* Aˣ}
@@ -63,13 +64,12 @@ noncomputable def twistExtendScalarsIso {χ : G →* Aˣ} (hχ : IsSmoothCharact
     twist.{max v w} χ hχ ⋙ extendScalars.{w} B ≅ extendScalars.{w} B ⋙ twist ψ hψ :=
   NatIso.ofComponents (twistExtendScalarsAppIso B hχ hψ h)
     fun {V W} f ↦ extendScalars_hom_ext B fun b v ↦ by
-      -- Both composites send `b ⊗ v` to `b ⊗ f v`.
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+      -- Both composites send `b ⊗ v` to `b ⊗ f v`. The option `-proj` keeps `simp` from unfolding
+      -- the functors, which are abbreviations.
+      simp -proj only [comp_hom_hom_apply, Functor.comp_map, extendScalars_map_hom]
+      rw [twist_map_hom_hom_apply, extendScalars_map_hom,
         twistExtendScalarsAppIso_hom_hom_hom_apply, twistExtendScalarsAppIso_hom_hom_hom_apply,
-        Functor.comp_map, Functor.comp_map, twist_map_hom_hom_apply, extendScalars_map_hom,
-        extendScalars_map_hom, Rep.extendScalars_map_hom_tmul, Rep.extendScalars_map_hom_tmul,
-        twist_map_hom_hom_apply]
+        Rep.extendScalars_map_hom_tmul, Rep.extendScalars_map_hom_tmul, twist_map_hom_hom_apply]
 
 variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ} (hψ : IsSmoothCharacter ψ)
   (h : ∀ g, (ψ g : B) = algebraMap A B (χ g)) (V : SmoothRep.{max v w} A G) (x : B ⊗[A] V.obj)

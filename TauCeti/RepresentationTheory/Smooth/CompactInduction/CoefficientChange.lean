@@ -170,6 +170,8 @@ private noncomputable def cIndFunctorExtendScalarsAppIso (X : SmoothRep.{max b v
       (cIndFunctor.{b, v, max b w} B H).obj ((extendScalars.{max v w} B).obj X) :=
   mkIso (.ofBijective (X.obj.ρ.compactInductionBaseChange B).toLinearMap
       (hs.elim fun _ h ↦ X.obj.ρ.compactInductionBaseChange_bijective_of_section B h.1 h.2))
+    -- The actions on the two objects are by definition those of the source and the target of
+    -- `compactInductionBaseChange`.
     fun g ↦ (X.obj.ρ.compactInductionBaseChange B).isIntertwining' g
 
 private theorem cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply (X : SmoothRep.{max b v w} A H)
@@ -190,15 +192,14 @@ noncomputable def cIndFunctorExtendScalarsIso :
   NatIso.ofComponents (cIndFunctorExtendScalarsAppIso.{u, b, v, w} B hs)
     fun {X Y} f ↦ extendScalars_hom_ext B fun b k ↦ by
       refine cIndFunctor_obj_ext.{b, v, max b w} fun g ↦ ?_
-      -- Both composites send `b ⊗ k` to `g ↦ b ⊗ f (k g)`.
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-        Functor.comp_map, Functor.comp_map, cIndFunctor_map_hom_hom_apply_val_val,
-        extendScalars_map_hom, extendScalars_map_hom, Rep.extendScalars_map_hom_tmul,
+      -- Both composites send `b ⊗ k` to `g ↦ b ⊗ f (k g)`. The option `-proj` keeps `simp` from
+      -- unfolding the functors, which are abbreviations.
+      simp -proj only [comp_hom_hom_apply, Functor.comp_map, extendScalars_map_hom]
+      rw [cIndFunctor_map_hom_hom_apply_val_val, extendScalars_map_hom,
         cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply,
         cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply, compactInductionBaseChange_tmul_apply,
-        compactInductionBaseChange_tmul_apply, Rep.extendScalars_map_hom_tmul,
-        cIndFunctor_map_hom_hom_apply_val_val]
+        Rep.extendScalars_map_hom_tmul, Rep.extendScalars_map_hom_tmul,
+        compactInductionBaseChange_tmul_apply, cIndFunctor_map_hom_hom_apply_val_val]
 
 variable (X : SmoothRep.{max b v w} A H)
 
