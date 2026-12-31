@@ -21,6 +21,7 @@ import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Lipschitz bounds for softmax
@@ -286,9 +287,7 @@ theorem isLeast_lipschitzWith_sigmoid_sub :
       funext fun z ↦ by rw [← sum_softmax z, Fin.sum_univ_two]; ring
     simpa [h] using (LipschitzWith.const (1 : ℝ)).sub hK
   exact inv_two_le_of_lipschitzWith_softmax (Fintype.card_fin 2).ge <|
-    LipschitzWith.of_dist_le_mul fun z w ↦
-      (dist_pi_le_iff (mul_nonneg K.coe_nonneg dist_nonneg)).2 <|
-        Fin.forall_fin_two.2 ⟨h0.dist_le_mul z w, hK.dist_le_mul z w⟩
+    LipschitzWith.pi (f := fun i z ↦ softmax z i) (Fin.forall_fin_two.2 ⟨h0, hK⟩)
 
 /-! ### The Euclidean norm -/
 
