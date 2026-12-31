@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -73,6 +74,8 @@ moments are dominated by those of a measure for which it is finite.
 * `ProbabilityTheory.HasLaw.integrableExpSet_comp` and
   `ProbabilityTheory.HasLaw.integrableExpSet_eq` — exponential-integrability domains transport
   along a random variable with a prescribed law, for general observables and the identity.
+* `MeasureTheory.Integrable.expNegRemainder_comp` — for an integrable variable bounded below a.e.
+  and `y ≥ 0`, `ω ↦ expNegRemainder y (X ω)` is integrable; the Laplace-defect integrand.
 -/
 
 public section
@@ -347,3 +350,21 @@ theorem integrableExpSet_eq {X : Ω → ℝ} {μ : Measure ℝ} (hX : HasLaw X �
   simpa only [Function.id_comp] using hX.integrableExpSet_comp (f := id) aemeasurable_id
 
 end ProbabilityTheory.HasLaw
+
+namespace MeasureTheory
+
+/-- For finite `P`, integrable `X` almost surely bounded below by `b`, and `0 ≤ y`,
+`ω ↦ expNegRemainder y (X ω)` is integrable. -/
+theorem Integrable.expNegRemainder_comp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X : Ω → ℝ} (hXint : Integrable X P) {b : ℝ}
+    (hlower : ∀ᵐ ω ∂P, b ≤ X ω) {y : ℝ} (hy : 0 ≤ y) :
+    Integrable (fun ω : Ω => TauCeti.expNegRemainder y (X ω)) P := by
+  have hXmeas : AEMeasurable X P := hXint.aemeasurable
+  have hexp : Integrable (fun ω : Ω => Real.exp ((-y) * (X ω))) P :=
+    TauCeti.integrable_exp_mul_of_ge (-y) b (by linarith) hXmeas hlower
+  have h := (hexp.sub (integrable_const (1 : ℝ))).add (hXint.const_mul y)
+  refine h.congr ?_
+  filter_upwards with ω
+  simp only [Pi.add_apply, Pi.sub_apply, TauCeti.expNegRemainder_def]
+
+end MeasureTheory

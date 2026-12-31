@@ -28,8 +28,8 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace MeasureTheory.Measure
-private noncomputable def pgfDefectRatioInv (ν : Measure ℕ) (t : ℝ) : ℝ :=
-  ν.pgfDefect ((max 1 t)⁻¹) / (max 1 t)⁻¹
+private noncomputable def pgfDefectRatioInv (ν : Measure ℕ) (t : ℝ) : ℝ := ν.pgfDefect ((max 1 t)⁻¹)
+    / (max 1 t)⁻¹
 private theorem pgfDefectRatioInv_eq_of_one_le {ν : Measure ℕ} {t : ℝ} (ht : 1 ≤ t) :
     pgfDefectRatioInv ν t = t * ν.pgfDefect t⁻¹ := by
   unfold pgfDefectRatioInv
@@ -51,8 +51,8 @@ private theorem pgfDefectRatioInv_antitone {ν : Measure ℕ} [IsProbabilityMeas
 end MeasureTheory.Measure
 namespace TauCeti.Probability
 open MeasureTheory.Measure
-private theorem isRegularlyVarying_pgfDefectRatioInv {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    {α : ℝ} (hmean : ν.offspringMean ≤ 1)
+private theorem isRegularlyVarying_pgfDefectRatioInv {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
+    ℝ} (hmean : ν.offspringMean ≤ 1)
     (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
       (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α))) : IsRegularlyVarying (1 - α) (pgfDefectRatioInv ν) := by
   have hD := isRegularlyVarying_pgfDefect_inv hmean hDvar
@@ -62,6 +62,15 @@ private theorem isRegularlyVarying_pgfDefectRatioInv {ν : Measure ℕ} [IsProba
   refine hmul.congr ?_
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
   exact (pgfDefectRatioInv_eq_of_one_le ht).symm
+private theorem pgfDefectRatioInv_div_eq {ν : Measure ℕ} {n B sn : ℝ} (hBn1 : 1 ≤ B) (hsn1 : 1 ≤
+    sn⁻¹) (hn : n ≠ 0) :
+    ((n * ν.pgfDefect (1 / B)) / ((n * ν.pgfDefect sn) / (B * sn))) =
+      pgfDefectRatioInv ν B / pgfDefectRatioInv ν sn⁻¹ := by
+  have hBnpos : 0 < B := lt_of_lt_of_le zero_lt_one hBn1
+  have hsnpos : 0 < sn := inv_pos.mp (lt_of_lt_of_le zero_lt_one hsn1)
+  rw [pgfDefectRatioInv_eq_of_one_le (ν := ν) hBn1, pgfDefectRatioInv_eq_of_one_le (ν := ν) hsn1]
+  field_simp [hBnpos.ne', hsnpos.ne', hn]
+
 private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} (hα : 1 < α) (hmean : ν.offspringMean ≤ 1)
     (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ)
@@ -78,10 +87,10 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0
   have hcrit0 : ν.offspringMean ≠ 0 := by simp [hcrit]
-  have hs_pos (j : ℕ) : 0 < s j := by
-    simpa only [s] using one_sub_iterate_pgf_zero_pos hcrit0 j
+  have hs_pos (j : ℕ) : 0 < s j := by simpa only [s] using one_sub_iterate_pgf_zero_pos hcrit0 j
   have hs_le_one (j : ℕ) : s j ≤ 1 := by
-    simpa only [s] using one_sub_iterate_pgf_zero_le_one (ν := ν) j
+    simp only [s]
+    linarith [(iterate_pgf_zero_mem_Icc (ν := ν) j).1]
   have hs_tendsto0 : Tendsto s atTop (𝓝 0) := by
     simpa only [s] using tendsto_one_sub_iterate_pgf_zero (ν := ν) hcrit.le h1
   let t : ℕ → ℝ := fun n => B n * s (k n)
@@ -134,21 +143,11 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
         ((n : ℝ) * ν.pgfDefect (1 / B n)) / ((n : ℝ) * ν.pgfDefect (s (k n)) / t n) =
           pgfDefectRatioInv ν (B n) / pgfDefectRatioInv ν ((s (k n))⁻¹) := by
       filter_upwards [hB1, hsn1, eventually_gt_atTop (0 : ℕ)] with n hBn1 hsn1 hn
-      have hBnpos : 0 < B n := lt_of_lt_of_le zero_lt_one hBn1
-      have hsnpos : 0 < s (k n) := hs_pos (k n)
       have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
-      have hV1 : pgfDefectRatioInv ν (B n) = B n * ν.pgfDefect (1 / B n) := by
-        rw [pgfDefectRatioInv_eq_of_one_le hBn1, one_div]
-      have hV2 : pgfDefectRatioInv ν ((s (k n))⁻¹) = ν.pgfDefect (s (k n)) / s (k n) := by
-        rw [pgfDefectRatioInv_eq_of_one_le hsn1, inv_inv, div_eq_mul_inv, mul_comm]
-      have hDspos : ν.pgfDefect (s (k n)) ≠ 0 :=
-        (ν.pgfDefect_pos hcrit.le h1 ⟨hsnpos, hs_le_one (k n)⟩).ne'
-      rw [hV1, hV2]
       dsimp only [t]
-      field_simp [hBnpos.ne', hsnpos.ne', hnR, hDspos]
+      exact pgfDefectRatioInv_div_eq hBn1 hsn1 hnR
     have hlim := hD1.div hRel (one_div_ne_zero hApos.ne')
-    have hlimval : 1 / (1 / ((α - 1) * δ)) = (α - 1) * δ := by
-      field_simp [hApos.ne']
+    have hlimval : 1 / (1 / ((α - 1) * δ)) = (α - 1) * δ := by field_simp [hApos.ne']
     rw [hlimval] at hlim
     exact hlim.congr' hEq_event
   -- Stage 3: invert the regularly varying scale function to obtain `t n → L`.
@@ -184,7 +183,6 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
     {k : ℕ → ℕ} (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) * B n / n) atTop (𝓝 δ)) :
     Tendsto (fun n : ℕ ↦ B n * (1 - (pgf id ν)^[k n] 0)) atTop
       (𝓝 (((α - 1) * δ) ^ (-1 / (α - 1)))) := by
-  -- Stage 1: derive positivity of the norming, criticality and the stable-limit consequences.
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := by
     have hpos : ∀ᶠ n : ℕ in atTop, 0 < (k n : ℝ) * B n / n := hk.eventually (Ioi_mem_nhds hδ)
     filter_upwards [eventually_gt_atTop 0, hpos] with n hn hkn
@@ -209,7 +207,6 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
   have hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
       (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α)) :=
     fun c hc => tendsto_pgfDefect_mul_div_nhdsGT_zero hcrit.le hBtop hBconsecutive hDlim hc
-  -- Stage 2: the index `k n` tends to infinity.
   have hk_tendsto : Tendsto k atTop atTop := by
     have hprod_k := hndivB.atTop_mul_pos hδ hk
     have hk_real : Tendsto (fun n : ℕ => (k n : ℝ)) atTop atTop := by
@@ -219,7 +216,6 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
       have hBn' := hBn.ne'
       field_simp [hnR, hBn']
     exact (tendsto_natCast_atTop_iff (R := ℝ)).1 hk_real
-  -- Stage 3: transfer the iterate asymptotic along `k` to the moving index and rescale.
   have ht := tendsto_mul_one_sub_iterate_pgf_zero hα.1 hcrit.le hBtop hδ hDlim hDvar hk_tendsto hk
   exact ht
 end TauCeti.Probability

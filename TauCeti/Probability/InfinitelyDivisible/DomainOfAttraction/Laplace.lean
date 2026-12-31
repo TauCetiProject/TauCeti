@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
 public import TauCeti.Probability.Distributions.Stable.Classification
-public import TauCeti.Probability.Moments.IntegrableExpNegRemainder
+public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
-public import TauCeti.Topology.UrysohnsLemma
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
@@ -35,16 +35,15 @@ private theorem neg_le_div_of_lower_bound {x b m M : ℝ} (hlow : m ≤ x)
       linarith [hM1]
     · have hmneg : m ≤ 0 := le_of_not_ge hm
       have hbinv : b⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hb1
-      have hmul : m ≤ m * b⁻¹ := by
-        simpa using mul_le_mul_of_nonpos_left hbinv hmneg
+      have hmul : m ≤ m * b⁻¹ := by simpa using mul_le_mul_of_nonpos_left hbinv hmneg
       have hdiv : m / b = m * b⁻¹ := div_eq_mul_inv _ _
       rw [hdiv]
       linarith
   linarith
 /-- If `X 0 ≥ m ≥ -M` a.e., `M > 1` and `B n ≥ 1`, then a.e. the part of `X 0 / B n` above `M`
 equals `X 0 / B n` minus the truncation of `X 0` at `M * B n` divided by `B n`. -/
-private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m M : ℝ}
+private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [MeasurableSpace Ω] {P :
+    Measure Ω} {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m M : ℝ}
     (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {n : ℕ} (hn : 1 ≤ B n) (hM1 : 1 < M) (hMlow : -M ≤ m) :
     (fun ω : Ω => (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n))) =ᵐ[P]
       fun ω : Ω => X 0 ω / B n - Real.truncate (M * B n) (X 0 ω) / B n := by
@@ -79,14 +78,14 @@ private theorem tendsto_natCast_mul_integral_div_mul_indicator_Ioi {Ω : Type*} 
     [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX0int : Integrable (X 0) P)
     (hmean : ∫ ω, X 0 ω ∂P = 0) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {α : ℝ} (hα : α ∈ Ioo 1 2)
-    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))]
     {B : ℕ → ℝ} (hBtop : Tendsto B atTop atTop)
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) {M : ℝ}
+    (hconv : (letI : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+        (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure;
+      TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+        (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))) {M : ℝ}
     (hM1 : 1 < M) (hMlow : -M ≤ m) : Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) *
       ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) ∂P) atTop
       (𝓝 (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
-  -- Stage 1: collect the truncation and moment limits from the general truncated-moment theorem.
   have hMpos : 0 < M := lt_trans zero_lt_one hM1
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
@@ -95,13 +94,14 @@ private theorem tendsto_natCast_mul_integral_div_mul_indicator_Ioi {Ω : Type*} 
   have hQstable : IsStableLaw Q := by
     simpa only [Q] using
       (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isStableLaw
+  let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   have htruncM : Tendsto (fun n : ℕ => n * ∫ ω, Real.truncate (M * B n) (X 0 ω) / B n ∂P) atTop
       (𝓝 (M * ((spectrallyPositiveStableTriplet α hα).mapAffine
         (ne_of_gt (inv_pos.mpr hMpos)) 0).drift)) := by
     have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_const_mul_sub_div
       (a := B) (b := fun _ : ℕ => (0 : ℝ)) hindep hident hQstable hT
-      (by simpa only [sub_zero] using hconv) hMpos
+      hconv.sub_zero_const hMpos
     refine h.congr' ?_
     filter_upwards [hB] with n hBn
     simp only [sub_zero, abs_of_pos hBn]
@@ -114,14 +114,12 @@ private theorem tendsto_natCast_mul_integral_div_mul_indicator_Ioi {Ω : Type*} 
     rw [hclosed]
     ring
   rw [← hlim_eq]
-  -- Stage 2: rewrite the large-jump integral using the a.e. truncation identity.
   refine htruncM.neg.congr' ?_
   filter_upwards [hB1] with n hn
   have hae := ae_div_mul_indicator_eq_sub_truncate_div (X := X) (B := B) hlower hn hM1 hMlow
   have hRint : Integrable (fun ω : Ω => X 0 ω / B n) P := hX0int.div_const _
   have htrunc_int : Integrable (fun ω : Ω => Real.truncate (M * B n) (X 0 ω) / B n) P :=
     ((hX.memLp_truncate_comp (M * B n) 2).integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)).div_const _
-  -- Stage 3: evaluate the integral by linearity and centeredness.
   have hval : (∫ ω : Ω, (X 0 ω / B n) * (Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n) ∂P) =
       -∫ ω : Ω, Real.truncate (M * B n) (X 0 ω) / B n ∂P := by
     rw [integral_congr_ae hae, integral_sub hRint htrunc_int]
@@ -129,8 +127,8 @@ private theorem tendsto_natCast_mul_integral_div_mul_indicator_Ioi {Ω : Type*} 
     rw [hRzero, zero_sub]
   rw [hval]
   ring
-private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 < y)
-    (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (hrlow : -M ≤ r)
+private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 < y) (hδ1 : δ ≤ 1) (hM1
+    : 1 < M) (hyδ : y * δ ≤ 1) (hrlow : -M ≤ r)
     (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1) (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     |expNegRemainder y r - expNegRemainder y r * χ r| ≤
       y ^ 2 * ((Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) r) +
@@ -139,6 +137,9 @@ private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 <
   set Ftail : ℝ → ℝ := (Ioi M).indicator (fun r : ℝ => r) with hFtail
   have hfact : expNegRemainder y r - expNegRemainder y r * χ r =
       expNegRemainder y r * (1 - χ r) := by ring
+  have hcabs : |1 - χ r| ≤ 1 := by
+    rw [abs_of_nonneg (sub_nonneg.mpr (hχ01 r).2)]
+    linarith [(hχ01 r).1]
   -- Case 1: near the origin, use the quadratic bound and the cutoff bound.
   by_cases hnear : |r| ≤ δ
   · have hyR : |y * r| ≤ 1 := by
@@ -157,9 +158,6 @@ private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 <
         have hδM : δ ≤ M := by linarith [hδ1, hM1]
         linarith [le_abs_self r, hnear, hδM]
       rw [indicator_of_notMem hnot]
-    have hcabs : |1 - χ r| ≤ 1 := by
-      rw [abs_of_nonneg (sub_nonneg.mpr (hχ01 r).2)]
-      linarith [(hχ01 r).1]
     rw [hfact, abs_mul, hN, hF0, mul_zero, add_zero]
     have hmul := mul_le_mul hphi hcabs (abs_nonneg (1 - χ r))
       (mul_nonneg (sq_nonneg y) (sq_nonneg r))
@@ -199,16 +197,13 @@ private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 <
       have hphi_nonneg : 0 ≤ expNegRemainder y r := expNegRemainder_nonneg y r
       have hphi_le : expNegRemainder y r ≤ y * r :=
         expNegRemainder_le_mul (mul_nonneg hy.le hrpos.le)
-      have hcabs : |1 - χ r| ≤ 1 := by
-        rw [abs_of_nonneg (sub_nonneg.mpr (hχ01 r).2)]
-        linarith [(hχ01 r).1]
       rw [hfact, abs_mul, hN0, hF]
       simp only [mul_zero, zero_add]
       rw [abs_of_nonneg hphi_nonneg]
       have hmul := mul_le_mul hphi_le hcabs (abs_nonneg _) (mul_nonneg hy.le hrpos.le)
       nlinarith [hmul]
-private theorem ae_abs_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2)
-    {y δ M : ℝ} (hy : 0 < y)
+private theorem ae_abs_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ
+    M : ℝ} (hy : 0 < y)
     (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
     (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     ∀ᵐ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure,
@@ -218,8 +213,8 @@ private theorem ae_abs_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α : ℝ} 
   filter_upwards [ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα] with r hr
   exact abs_expNegRemainder_sub_mul_cutoff_le hy hδ1 hM1 hyδ (by linarith [hM1]) χ hχ01
     hχplateau
-private theorem ae_abs_expNegRemainder_div_sub_mul_cutoff_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω}
+private theorem ae_abs_expNegRemainder_div_sub_mul_cutoff_le {Ω : Type*} [MeasurableSpace Ω] {P :
+    Measure Ω}
   {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {y δ M : ℝ} (hy : 0 < y)
   (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hMlow : -M ≤ m) (hyδ : y * δ ≤ 1) {n : ℕ}
   (hn : 1 ≤ B n) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
@@ -263,8 +258,8 @@ private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le {Ω : Type*} [Mea
   rw [integral_add (hN_int.const_mul (y ^ 2)) (hF_int.const_mul y), integral_const_mul,
     integral_const_mul] at hle
   simpa only [Real.norm_eq_abs] using hle
-private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α : ℝ}
-    (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
+private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1
+    2) {y δ M : ℝ} (hy : 0 < y)
     (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
     (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     |(∫ r : ℝ, expNegRemainder y r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) -
@@ -357,7 +352,7 @@ private theorem exists_integral_sq_lt_and_integral_Ioi_lt {α : ℝ} (hα : α �
   let T := spectrallyPositiveStableTriplet α hα
   let L2 : ℝ → ℝ := fun δ => truncSecondMoment T.levyMeasure δ
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
-  have hsec_zero := LevyTriplet.tendsto_integral_sq_levyMeasure_Icc_zero T
+  have hsec_zero := LevyTriplet.tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero T
   have htail_zero : Tendsto (fun M : ℝ => ∫ r in Ioi M, r ∂T.levyMeasure) atTop (𝓝 0) := by
     have h := tendsto_integral_Ioi_zero (μ := T.levyMeasure) (f := fun r : ℝ => r) tendsto_id
     simpa only [id_eq, T] using h
@@ -398,8 +393,8 @@ private theorem exists_integral_sq_lt_and_integral_Ioi_lt {α : ℝ} (hα : α �
   obtain ⟨δ, hδpos, hyδ, hδ1, hδerr⟩ := Filter.Eventually.exists hδevent
   obtain ⟨M, hM1, hMlow, hMerr⟩ := Filter.Eventually.exists hMevent
   exact ⟨δ, M, hδpos, hyδ, hδ1, hM1, hMlow, hδerr, hMerr⟩
-private theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt y ε : ℝ}
-    (hy : 0 < y) (hcut : |(n : ℝ) * Fp - F0| < ε / 4)
+private theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt y ε : ℝ} (hy : 0 < y)
+    (hcut : |(n : ℝ) * Fp - F0| < ε / 4)
     (hnear : (n : ℝ) * N < L2 + ε / (8 * y ^ 2)) (hfar : (n : ℝ) * F < |Lt| + ε / (8 * y))
     (hEFp : |E - Fp| ≤ y ^ 2 * N + y * F) (hE0F0 : |E0 - F0| ≤ y ^ 2 * L2 + y * Lt)
     (hδerr : 2 * y ^ 2 * L2 < ε / 8) (hMerr : y * (|Lt| + Lt) < ε / 8) :
@@ -414,8 +409,7 @@ private theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt
     have h2 : dist ((n : ℝ) * E) ((n : ℝ) * Fp) = (n : ℝ) * |E - Fp| := by
       rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hn0]
     have h3 : dist ((n : ℝ) * Fp) F0 = |(n : ℝ) * Fp - F0| := Real.dist_eq _ _
-    have h4 : dist F0 E0 = |E0 - F0| := by
-      rw [Real.dist_eq, abs_sub_comm]
+    have h4 : dist F0 E0 = |E0 - F0| := by rw [Real.dist_eq, abs_sub_comm]
     rw [h1, h2, h3, h4] at h
     linarith
   have hnear' : y ^ 2 * ((n : ℝ) * N) < y ^ 2 * L2 + ε / 8 := by
@@ -426,21 +420,52 @@ private theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt
     have h := mul_lt_mul_of_pos_left hfar hy
     have heq : y * (ε / (8 * y)) = ε / 8 := by field_simp [hy.ne']
     rwa [mul_add, heq] at h
-  have hnear_sum : y ^ 2 * ((n : ℝ) * N) + y ^ 2 * L2 < ε / 4 := by
-    linarith [hnear', hδerr]
-  have hfar_sum : y * ((n : ℝ) * F) + y * Lt < ε / 4 := by
-    linarith [hfar', hMerr]
+  have hnear_sum : y ^ 2 * ((n : ℝ) * N) + y ^ 2 * L2 < ε / 4 := by linarith [hnear', hδerr]
+  have hfar_sum : y * ((n : ℝ) * F) + y * Lt < ε / 4 := by linarith [hfar', hMerr]
   have hEFp' : (n : ℝ) * |E - Fp| ≤ y ^ 2 * ((n : ℝ) * N) + y * ((n : ℝ) * F) := by
     calc (n : ℝ) * |E - Fp| ≤ (n : ℝ) * (y ^ 2 * N + y * F) := mul_le_mul_of_nonneg_left hEFp hn0
       _ = y ^ 2 * ((n : ℝ) * N) + y * ((n : ℝ) * F) := by ring
   have hbound : |(n : ℝ) * E - E0| ≤
       |(n : ℝ) * Fp - F0| + (y ^ 2 * ((n : ℝ) * N) + y ^ 2 * L2) +
-        (y * ((n : ℝ) * F) + y * Lt) := by
-    linarith [htri, hEFp', hE0F0]
+        (y * ((n : ℝ) * F) + y * Lt) := by linarith [htri, hEFp', hE0F0]
   linarith [hbound, hcut, hnear_sum, hfar_sum, hε]
 end TauCeti.Probability
 namespace ProbabilityTheory.iIndepFun
 open TauCeti TauCeti.Probability
+private theorem exists_cutoff_annulus_abs {δ M : ℝ} (hδ : 0 < δ) : ∃ χ : C(ℝ, ℝ), HasCompactSupport
+    (χ : ℝ → ℝ) ∧ (∀ r, 0 ≤ χ r ∧ χ r ≤ 1) ∧
+      (∀ r, |r| < δ / 2 → χ r = 0) ∧ (∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) := by
+  obtain ⟨χf, hχcd, hχcs, hχ0f, -, hχ1f, hχ01f⟩ :=
+    TauCeti.exists_contDiff_cutoff_annulus (E := ℝ) hδ M
+  let χ : C(ℝ, ℝ) := ⟨χf, hχcd.continuous⟩
+  refine ⟨χ, hχcs, fun r => hχ01f r,
+    fun r hr => hχ0f r (by simpa [Real.norm_eq_abs] using hr), fun r hr1 hr2 =>
+      hχ1f r (by simpa [Real.norm_eq_abs] using hr1) (by simpa [Real.norm_eq_abs] using hr2)⟩
+
+private theorem tendsto_natCast_mul_integral_truncate_sq_div {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω}
+    [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ} (hα : α ∈ Ioo 1 2)
+    {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hconv : (letI : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+        (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure;
+      TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+        (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))))
+    {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (c * B n) (X 0 ω) / B n) ^ 2 ∂P) atTop
+      (𝓝 (truncSecondMoment (spectrallyPositiveStableTriplet α hα).levyMeasure c)) := by
+  have hQindex : IsStableLawWithIndex α
+      (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
+  let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hQindex.isProbabilityMeasure
+  have hlim := tendsto_natCast_mul_integral_truncate_const_mul_div_sq hindep hident
+    hQindex.isStableLaw (hasLevyTriplet_spectrallyPositiveStableTriplet hα) hconv hc
+  rw [spectrallyPositiveStableTriplet_gaussVar, NNReal.coe_zero, zero_add] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hB] with n hBn
+  simp only [abs_of_pos hBn]
+
 /-- **Laplace expansion:** let `X 0, X 1, …` be i.i.d. real summands bounded below, let
 `1 < α < 2`, let `B n` be eventually positive, and suppose that the sums `(∑ i < n, X i) / B n`
 converge in distribution to the spectrally positive stable law
@@ -449,21 +474,22 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
     [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {α : ℝ}
     (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))]
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))
+    (hconv : (letI : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+        (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure;
+      TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+        (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))))
     {y : ℝ} (hy : 0 < y) :
     Tendsto (fun n : ℕ => n * ∫ ω, expNegRemainder y (X 0 ω / B n) ∂P) atTop (𝓝 (y ^ α)) := by
   -- Stage 1: norming, integrability and mean consequences of convergence in distribution.
   have hQindex : IsStableLawWithIndex α
       (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
     isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
-  have hQstable : IsStableLaw (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    hQindex.isStableLaw
+  let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hQindex.isProbabilityMeasure
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id
-      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-    simpa only [sub_zero] using hconv
+      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hconv.sub_zero_const
   have hBtop : Tendsto B atTop atTop :=
     hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hQindex.not_isDegenerate
       hconv0
@@ -479,37 +505,24 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
   rw [← Filter.eventually_atTop]
   obtain ⟨δ, M, hδpos, hyδ, hδ1, hM1, hMlow, hδerr, hMerr⟩ :=
     exists_integral_sq_lt_and_integral_Ioi_lt (m := m) hα hy hε
-  obtain ⟨χf, hχcd, hχcs, hχ0f, -, hχ1f, hχ01f⟩ :=
-    TauCeti.exists_contDiff_cutoff_annulus (E := ℝ) hδpos M
-  let χ : C(ℝ, ℝ) := ⟨χf, hχcd.continuous⟩
-  have hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1 := fun r => hχ01f r
-  have hχ0 : ∀ r, |r| < δ / 2 → χ r = 0 := fun r hr => hχ0f r (by simpa [Real.norm_eq_abs] using hr)
-  have hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1 := fun r hr1 hr2 =>
-    hχ1f r (by simpa [Real.norm_eq_abs] using hr1) (by simpa [Real.norm_eq_abs] using hr2)
+  obtain ⟨χ, hχcs, hχ01, hχ0, hχplateau⟩ := exists_cutoff_annulus_abs (M := M) hδpos
   let T := spectrallyPositiveStableTriplet α hα
   let φ : ℝ → ℝ := expNegRemainder y
   let L2 : ℝ → ℝ := fun δ => truncSecondMoment T.levyMeasure δ
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
   have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
-  have hsecond := fun c (hc : 0 < c) =>
-    tendsto_natCast_mul_integral_truncate_const_mul_div_sq hindep hident hQstable hT hconv hc
   have hnear : Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 ∂P) atTop
     (𝓝 (L2 δ)) := by
-    have hlim := hsecond δ hδpos
-    rw [spectrallyPositiveStableTriplet_gaussVar, NNReal.coe_zero, zero_add] at hlim
-    have hcongr : ∀ᶠ n : ℕ in atTop,
-        (n : ℝ) * ∫ ω, (Real.truncate (δ * |B n|) (X 0 ω) / B n) ^ 2 ∂P =
-          (n : ℝ) * ∫ ω, (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 ∂P := by
-      filter_upwards [hB] with n hBn
-      simp only [abs_of_pos hBn]
-    simpa only [L2, T] using hlim.congr' hcongr
+      simpa only [L2, T] using
+      tendsto_natCast_mul_integral_truncate_sq_div hindep hident hα hB hconv hδpos
   have hfar : Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ))
     (X 0 ω / B n)) ∂P) atTop (𝓝 (Ltail M)) := by
     have h := tendsto_natCast_mul_integral_div_mul_indicator_Ioi hindep hident hX0int hmean hlower
       hα hBtop hconv hM1 hMlow
     simpa only [Ltail, T] using h
   let fcut : ℝ → ℝ := fun r => expNegRemainder y r * χ r
-  have hfcut_cont : Continuous fcut := (continuous_expNegRemainder_right y).mul χ.continuous
+  have hfcut_cont : Continuous fcut := (Continuous.expNegRemainder (f := fun _ : ℝ => y)
+    continuous_const continuous_id).mul χ.continuous
   have hC_exists : ∃ C : ℝ, ∀ r : ℝ, |fcut r| ≤ C := by
     have hcs : HasCompactSupport fcut := hχcs.mul_left
     obtain ⟨C, hC⟩ := hfcut_cont.bounded_above_of_compact_support hcs

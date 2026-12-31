@@ -224,6 +224,14 @@ theorem TendstoInDistribution.div_const_mul {ι : Type*} {l : Filter ι}
     (hcomp.forall_aemeasurable i).congr (Eventually.of_forall fun ω => hkey i ω)
   exact hcomp.congr' hY (Eventually.of_forall fun i => Eventually.of_forall fun ω => hkey i ω)
     (Eventually.of_forall fun _ => rfl)
+/-- Convergence in distribution is unchanged by inserting a zero centering. -/
+theorem TendstoInDistribution.sub_zero_const {ι : Type*} {l : Filter ι}
+    {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : (i : ι) → Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'}
+    {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Y : (i : ι) → Ω i → ℝ} {a : ι → ℝ} {Z : Ω' → ℝ}
+    (h : TendstoInDistribution (fun i ω => Y i ω / a i) l Z μ μ') :
+    TendstoInDistribution (fun i ω => (Y i ω - (0 : ℝ)) / a i) l Z μ μ' := by
+  simpa only [sub_zero] using h
 /-- Pushing the law of an almost everywhere measurable `V` forward along a continuous map `g`, as a
 finite measure, gives the law of `g ∘ V`. -/
 private lemma toFiniteMeasure_map_toProbabilityMeasure_map {Ω₀ F : Type*} {m₀ : MeasurableSpace Ω₀}

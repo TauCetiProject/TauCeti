@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.GroupWithZero
-public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Ring.Basic
 import Mathlib.Algebra.BigOperators.Field
 public import TauCeti.Analysis.SpecificLimits.GeometricSubsequence
@@ -32,9 +31,9 @@ convolution with one of its factors.
 * `Filter.Tendsto.sum_mul_apply_sub_div_apply`: the limit of `(∑_{j ∈ s} a j * u (k - j)) / u k`.
 * `Filter.Tendsto.sum_mul_apply_sub_div_apply_of_tendsto_div`: the same for
   `(∑_{j ∈ s} a j * v (k - j)) / u k`, where `v k / u k` converges.
-* `TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one`: a sequence `B → ∞` with consecutive ratio
-  `B (n + 1) / B n → 1` can be inverted along any `u j → 0⁺`; there is `nidx : ι → ℕ` with
-  `nidx → ∞` and `B (nidx j) * u j → 1`.
+* `TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one`: a sequence `B` unbounded above with
+  consecutive ratio `B (n + 1) / B n → 1` can be inverted along any `u j → 0⁺`; there is
+  `nidx : ι → ℕ` with `nidx → ∞` and `B (nidx j) * u j → 1`.
 -/
 
 public section
@@ -68,7 +67,8 @@ theorem apply_add_div_apply (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (�
 theorem apply_sub_div_apply [T1Space 𝕜] [ContinuousInv₀ 𝕜]
     (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (𝓝 l)) (hl : l ≠ 0) (m : ℕ) :
     Tendsto (fun k ↦ u (k - m) / u k) atTop (𝓝 (l ^ m)⁻¹) := by
-  have hne : ∀ᶠ k in atTop, u k ≠ 0 := (hu.eventually_ne hl).mono fun k hk h0 ↦ hk (by simp [h0])
+  have hne : ∀ᶠ k in atTop, u k ≠ 0 :=
+    (hu.eventually_ne hl).mono fun k hk h0 ↦ hk (by simp [h0])
   refine (((apply_add_div_apply hu hne m).comp (tendsto_sub_atTop_nat m)).inv₀
     (pow_ne_zero m hl)).congr' ?_
   filter_upwards [eventually_ge_atTop m] with k hk
@@ -131,10 +131,10 @@ theorem sum_mul_apply_sub_div_apply {𝕜 : Type*} [DivisionSemiring 𝕜] [Topo
 
 end Filter.Tendsto
 namespace TauCeti
-/-- If `B → ∞`, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then there is `nidx : ι → ℕ` with
-`nidx → ∞` along `l` and `B (nidx j) * u j → 1` along `l`. -/
+/-- If `B` is unbounded above, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then there is
+`nidx : ι → ℕ` with `nidx → ∞` along `l` and `B (nidx j) * u j → 1` along `l`. -/
 theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ}
-    (hBtop : Tendsto B atTop atTop)
+    (hB : ¬ BddAbove (Set.range B))
     (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
     (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
       Tendsto (fun j => B (nidx j) * u j) l (𝓝 1) := by
@@ -148,14 +148,10 @@ theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {
     · exact hj
     · norm_num
   have hu'_tendsto0 : Tendsto u' l (𝓝 0) := hu0.congr' (hu'_eq.mono fun j hj => hj.symm)
-  have hBunb : ¬ BddAbove (Set.range B) := by
-    rintro ⟨M, hM⟩
-    obtain ⟨n, hn⟩ := (hBtop.eventually (eventually_ge_atTop (M + 1))).exists
-    linarith [hM ⟨n, rfl⟩, hn]
   have hv : Tendsto (fun j : ι => (u' j)⁻¹) l atTop := (tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp
       (tendsto_nhdsWithin_iff.2 ⟨hu'_tendsto0, Eventually.of_forall hu'_pos⟩)
   obtain ⟨nidx, hnidx_tendsto, hratio_lim, -, -⟩ :=
-    exists_tendsto_atTop_tendsto_div_nhds_one hBunb hBratio hv
+    exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio hv
   refine ⟨nidx, hnidx_tendsto, ?_⟩
   have hprod : Tendsto (fun j => B (nidx j) * u' j) l (𝓝 1) := by
     simpa only [div_inv_eq_mul] using hratio_lim

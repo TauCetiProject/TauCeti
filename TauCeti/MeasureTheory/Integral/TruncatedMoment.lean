@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Truncated moments
@@ -46,6 +47,8 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 * `TauCeti.truncSecondMoment_add_sq_mul_measureReal`: the layer-cake formula, for a finite measure,
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
+* `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
+* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²` is integrable.
 -/
 
 public section
@@ -292,5 +295,61 @@ theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
   have he : MeasurableEmbedding (· - c : ℝ → ℝ) := (MeasurableEquiv.subRight c).measurableEmbedding
   rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
     add_comm x c]
+
+/-- The truncated second moment of a dilation: the image of `μ` under `y ↦ a y` has truncated
+second moment `a²` times that of `μ` at level `|a|⁻¹ * x`. -/
+theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
+    truncSecondMoment (μ.map (a * ·)) x = a ^ 2 * truncSecondMoment μ (|a|⁻¹ * x) := by
+  by_cases ha : a = 0
+  · subst a
+    have h1 : μ.map ((0 : ℝ) * ·) = μ.map fun _ : ℝ => 0 := by simp
+    have h2 : (0 : ℝ) ^ 2 * truncSecondMoment μ (|(0 : ℝ)|⁻¹ * x) = 0 := by
+      rw [sq, zero_mul, zero_mul]
+    rw [h1, h2, truncSecondMoment_def]
+    by_cases hx : x < 0
+    · rw [Icc_eq_empty_of_lt (by linarith), Measure.restrict_empty, integral_zero_measure]
+    · have h0mem : (0 : ℝ) ∈ Icc (-x) x := ⟨by linarith, by linarith⟩
+      rw [setIntegral_map measurableSet_Icc (by fun_prop) measurable_const.aemeasurable,
+        show (fun _ : ℝ => (0 : ℝ)) ⁻¹' Icc (-x) x = univ by ext y; simp [h0mem], integral_const]
+      simp
+  · have hmeas : Measurable fun y : ℝ => a * y := measurable_const.mul measurable_id
+    rw [truncSecondMoment_def, truncSecondMoment_def,
+      setIntegral_map measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
+    have hpre : (fun y : ℝ => a * y) ⁻¹' Icc (-x) x = Icc (-(|a|⁻¹ * x)) (|a|⁻¹ * x) := by
+      ext y
+      simp only [Set.mem_preimage, Set.mem_Icc, ← abs_le, ← abs_le, abs_mul]
+      have hapos : 0 < |a| := abs_pos.mpr ha
+      refine ⟨fun h => ?_, fun h => ?_⟩
+      · rw [inv_mul_eq_div, le_div_iff₀ hapos]; linarith [mul_comm |y| |a|]
+      · have h2 := mul_le_mul_of_nonneg_left h hapos.le
+        rwa [← mul_assoc, mul_inv_cancel₀ hapos.ne', one_mul] at h2
+    rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
+      integral_const_mul]
+
+/-- The truncated second moment tends to `0` at `0⁺` when `y²` is integrable on `[-1, 1]`. -/
+theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ)
+    (hint : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-1 : ℝ) 1) μ) :
+    Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  simp_rw [truncSecondMoment_def]
+  have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
+    refine .of_forall fun x => ?_
+    by_cases hx : x = 0
+    · subst hx; filter_upwards [self_mem_nhdsWithin] with c hc; simp [hc.le]
+    · have hpos : 0 < |x| := abs_pos.mpr hx
+      filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+        (eventually_lt_nhds hpos)] with c hc
+      have hnot : x ∉ Icc (-c) c := fun h => by
+        have hc' : c < |x| := hc
+        linarith [abs_le.mpr ⟨h.1, h.2⟩, hc']
+      simp [hnot, hx]
+  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-1 : ℝ) 1 := by
+    filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+      (eventually_lt_nhds zero_lt_one)] with c hc
+    have hc' : c < 1 := hc
+    exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
+  have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
+    measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
+    (measurableSet_singleton 0) hmem hsub
+  simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
 
 end TauCeti

@@ -309,41 +309,10 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
 
 /-- The truncated second moment of the Lévy measure of any Lévy triplet vanishes as the
 truncation shrinks. -/
-theorem tendsto_integral_sq_levyMeasure_Icc_zero (T : LevyTriplet) :
-    Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-  have hfun : (fun c : ℝ => truncSecondMoment T.levyMeasure c) =
-      fun c : ℝ => ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure :=
-    funext fun c => truncSecondMoment_def _ _
-  rw [hfun]
-  have hf : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-1 : ℝ) 1) T.levyMeasure :=
-    (integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq
-  have hmeas : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), MeasurableSet (Icc (-c) c) :=
-    Eventually.of_forall fun c => measurableSet_Icc
-  have hmem : ∀ᵐ x ∂T.levyMeasure,
-      ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
-    refine .of_forall fun x => ?_
-    by_cases hx : x = 0
-    · subst hx
-      filter_upwards [self_mem_nhdsWithin] with c hc
-      simp [hc.le]
-    · have hxabs : 0 < |x| := abs_pos.mpr hx
-      filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
-        (eventually_lt_nhds hxabs)] with c hc
-      have hnot : x ∉ Icc (-c) c := by
-        intro hmem
-        have hc' : c < |x| := hc
-        have : |x| ≤ c := abs_le.mpr ⟨hmem.1, hmem.2⟩
-        linarith
-      simp [hnot, hx]
-  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-1 : ℝ) 1 := by
-    filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
-      (eventually_lt_nhds zero_lt_one)] with c hc
-    intro x hx
-    have hc' : c < 1 := hc
-    exact ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
-  have h := hf.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
-    measurableSet_Icc hmeas (measurableSet_singleton 0) hmem hsub
-  simpa only [setIntegral_measure_zero _ T.measure_zero] using h
+theorem tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero (T : LevyTriplet) :
+    Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+  tendsto_truncSecondMoment_nhdsGT_zero T.levyMeasure
+    ((integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq)
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
     Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=

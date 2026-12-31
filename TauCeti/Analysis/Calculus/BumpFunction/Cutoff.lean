@@ -94,8 +94,9 @@ angle `θ` rising from `0` to `π / 2` across an annulus gives the IMS-type part
 `[-r, r]` and vanishes outside `(-R, R)` (`TauCeti.exists_contDiff_cutoff_id`); in any normed space
 with smooth bumps, a smooth map into `ball x ε` is the identity on `closedBall x r` and constant
 outside `ball x ε` (`TauCeti.exists_contDiff_cutoff_self`). On an inner product
-space, a smooth, even, compactly supported cutoff equals one on the annulus `r ≤ ‖ξ‖ ≤ R` and
-vanishes on the ball of radius `r / 2` (`TauCeti.exists_contDiff_cutoff_annulus`). Smooth plateaus
+space, a smooth, even, compactly supported cutoff with values in `[0, 1]` equals one on the
+annulus `r ≤ ‖ξ‖ ≤ R` and vanishes on the ball of radius `r / 2`
+(`TauCeti.exists_contDiff_cutoff_annulus`). Smooth plateaus
 supported in `[c - r - 1, c + r + 1]` have `L²` mass at least `2 r` and derivative energy bounded
 independently of `c` and `r` (`TauCeti.exists_forall_contDiff_plateau`). The squared gradient of a
 function supported in a closed ball with bounded gradient there has integral at most the squared
@@ -1106,8 +1107,8 @@ theorem exists_contDiff_cutoff_self [NormedSpace ℝ E] [HasContDiffBump E] (x :
 
 open Metric in
 /-- **A smooth cutoff of an annulus.** For `0 < r` and any `R`, some smooth, even, compactly
-supported `χ : E → ℝ` equals `1` on the annulus `r ≤ ‖ξ‖ ≤ R` and vanishes on the ball of radius
-`r / 2`. It is a bump function of `‖ξ‖²`. -/
+supported `χ : E → ℝ` with values in `[0, 1]` equals `1` on the annulus `r ≤ ‖ξ‖ ≤ R` and vanishes
+on the ball of radius `r / 2`. It is a bump function of `‖ξ‖²`. -/
 theorem exists_contDiff_cutoff_annulus [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ}
     (hr : 0 < r) (R : ℝ) :
     ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ (∀ ξ, ‖ξ‖ < r / 2 → χ ξ = 0) ∧

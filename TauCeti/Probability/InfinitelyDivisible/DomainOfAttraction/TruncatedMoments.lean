@@ -120,22 +120,6 @@ private theorem hasLevyTriplet_and_tendstoInDistribution_div_const_mul {Ω : Typ
       rfl
     · simp only [id_eq, νc, Measure.map_id]
   exact ⟨by simpa only [νc, Tc] using hTc, by simpa only [νc] using hconv_c⟩
-private theorem mapAffine_levyMeasure_setOf_abs_eq_one {T : LevyTriplet} {c : ℝ} (hc : 0 < c)
-    (h : T.levyMeasure {x | |x| = c} = 0) :
-    (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).levyMeasure {x | |x| = 1} = 0 := by
-  rw [LevyTriplet.mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
-    (measurableSet_eq_fun (by fun_prop) measurable_const)]
-  have hpre : (fun x : ℝ => c⁻¹ * x) ⁻¹' {x | |x| = 1} = {x | |x| = c} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, abs_mul, abs_inv, abs_of_pos hc]
-    constructor
-    · intro hx
-      field_simp [hc.ne'] at hx
-      linarith
-    · intro hx
-      rw [hx]
-      field_simp [hc.ne']
-  rw [hpre, h]
 /-- Truncating the centred row `(x - b / n) / a` at level `1`, after a shift by `b / (n a)`, is
 truncating `x` at level `|a|`. -/
 private theorem truncate_one_sub_div_add {n : ℕ} (a b x : ℝ) :
@@ -267,7 +251,10 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_cente
   let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
   obtain ⟨hTc, hconv_c⟩ := hasLevyTriplet_and_tendstoInDistribution_div_const_mul
     (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω - b n) (a := a) hT hconv hc
-  have hc1' : Tc.levyMeasure {x | |x| = 1} = 0 := mapAffine_levyMeasure_setOf_abs_eq_one hc hc1
+  have hc1' : Tc.levyMeasure {x | |x| = 1} = 0 := by
+    rw [LevyTriplet.mapAffine_levyMeasure_setOf_abs_eq _ (ne_of_gt (inv_pos.mpr hc)) 0 1,
+      show (1 : ℝ) / |c⁻¹| = c by rw [abs_of_pos (inv_pos.mpr hc), one_div, inv_inv]]
+    exact hc1
   have hbc : Tendsto (fun n : ℕ => b n / (n * (c * a n))) atTop (𝓝 0) := by
     have h := hb.div_const c
     rw [zero_div] at h
@@ -297,7 +284,10 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
   let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
   obtain ⟨hTc, hconv_c⟩ := hasLevyTriplet_and_tendstoInDistribution_div_const_mul
     (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω) (a := B) hT hconv hc
-  have hc1' : Tc.levyMeasure {x | |x| = 1} = 0 := mapAffine_levyMeasure_setOf_abs_eq_one hc hc1
+  have hc1' : Tc.levyMeasure {x | |x| = 1} = 0 := by
+    rw [LevyTriplet.mapAffine_levyMeasure_setOf_abs_eq _ (ne_of_gt (inv_pos.mpr hc)) 0 1,
+      show (1 : ℝ) / |c⁻¹| = c by rw [abs_of_pos (inv_pos.mpr hc), one_div, inv_inv]]
+    exact hc1
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   -- First moment and variance of the truncated summands.
   have hmean0 : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / B n)
@@ -305,7 +295,7 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
     simpa only [sub_zero, Tc] using
       tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_centering
         (a := B) (b := fun _ : ℕ => (0 : ℝ)) hindep hident hT
-        (by simpa only [sub_zero] using hconv)
+        hconv.sub_zero_const
         (by simpa only [zero_div] using tendsto_const_nhds (x := (0 : ℝ))) hc hc1
   have hmean : Tendsto
       (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n))
@@ -322,7 +312,7 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure
         (c * B n) ^ 2) atTop (𝓝 Tc.truncVar) := by
     have h := hindep.tendsto_natCast_mul_variance_truncate_div_sq_of_levyMeasure
       (a := fun n => c * B n) (b := fun _ : ℕ => (0 : ℝ)) hident hTc hc1'
-      (by simpa only [sub_zero] using hconv_c)
+      hconv_c.sub_zero_const
     refine h.congr fun n => ?_
     rw [abs_mul, abs_of_pos hc]
   -- The squared mean term vanishes after normalization.
@@ -432,7 +422,8 @@ expectation of a bounded continuous function vanishing near `0` converges to its
 theorem tendsto_natCast_mul_integral_comp_div {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet} (hT : HasLevyTriplet ν T)
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet}
+    (hT : HasLevyTriplet ν T)
     {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) ν)
@@ -443,8 +434,8 @@ theorem tendsto_natCast_mul_integral_comp_div {Ω : Type*}
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   let ρ : ℕ → Measure ℝ := fun n => (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
   have hconv_zero : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
-    atTop id (fun _ => P) ν := by
-    simpa only [sub_zero] using hconv
+    atTop id (fun _ => P) ν :=
+    hconv.sub_zero_const
   have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := B) (b
     := fun _ => (0 : ℝ))).1 hconv_zero
   have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by

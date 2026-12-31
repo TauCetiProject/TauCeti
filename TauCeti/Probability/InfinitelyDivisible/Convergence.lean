@@ -389,26 +389,11 @@ theorem truncVar_nonneg : 0 ≤ T.truncVar :=
 theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) : (T.mapAffine ha d).truncVar =
       a ^ 2 * (T.gaussVar + truncSecondMoment T.levyMeasure |a|⁻¹) := by
   rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
-    LevyTriplet.mapAffine_levyMeasure, truncSecondMoment_def]
-  have hmeas : Measurable (fun x : ℝ => a * x) := measurable_const.mul measurable_id
-  have hval : (∫ x in Icc (-1) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
-      a ^ 2 * ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure := by
-    rw [setIntegral_map measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
-    have habs_pos : 0 < |a| := abs_pos.mpr ha
-    have hpre : (fun x : ℝ => a * x) ⁻¹' Icc (-1) 1 = Icc (-|a|⁻¹) |a|⁻¹ := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_Icc, ← abs_le, abs_mul]
-      constructor
-      · intro h
-        rw [inv_eq_one_div, le_div_iff₀ habs_pos]
-        linarith [mul_comm |a| |x|]
-      · intro h
-        rw [inv_eq_one_div, le_div_iff₀ habs_pos] at h
-        linarith [mul_comm |a| |x|]
-    rw [hpre]
-    have hfun : (fun x : ℝ => (a * x) ^ 2) = fun x => a ^ 2 * x ^ 2 := by funext x; ring
-    rw [hfun, integral_const_mul]
-  rw [hval]
+    LevyTriplet.mapAffine_levyMeasure]
+  have hval : (∫ x in Icc (-1 : ℝ) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
+      truncSecondMoment (T.levyMeasure.map (a * ·)) 1 := by
+    rw [truncSecondMoment_def]
+  rw [hval, truncSecondMoment_map_mul T.levyMeasure a 1, mul_one]
   ring
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=

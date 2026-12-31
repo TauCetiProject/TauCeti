@@ -8,8 +8,8 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # The second-order exponential remainder
-For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`; we record its defining equation,
-nonnegativity, monotonicity, scaling, and linear and quadratic bounds. -/
+For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`; it is the Laplace-defect
+integrand, and we record its defining equation and its linear and quadratic bounds. -/
 public section
 noncomputable section
 open Set
@@ -22,12 +22,10 @@ theorem expNegRemainder_def (y r : ℝ) :
     expNegRemainder y r = Real.exp ((-y) * r) - 1 + y * r := (rfl)
 /-- The exponential remainder vanishes when its second argument is zero. -/
 @[simp]
-theorem expNegRemainder_zero_right (y : ℝ) : expNegRemainder y 0 = 0 := by
-  simp [expNegRemainder]
+theorem expNegRemainder_zero_right (y : ℝ) : expNegRemainder y 0 = 0 := by simp [expNegRemainder]
 /-- The exponential remainder vanishes when its first argument is zero. -/
 @[simp]
-theorem expNegRemainder_zero_left (r : ℝ) : expNegRemainder 0 r = 0 := by
-  simp [expNegRemainder]
+theorem expNegRemainder_zero_left (r : ℝ) : expNegRemainder 0 r = 0 := by simp [expNegRemainder]
 /-- The exponential remainder is nonnegative. -/
 theorem expNegRemainder_nonneg (y r : ℝ) : 0 ≤ expNegRemainder y r := by
   rw [expNegRemainder_def]
@@ -57,18 +55,11 @@ theorem expNegRemainder_mul_div (y r B : ℝ) (hB : B ≠ 0) :
   congr 1 <;> field_simp [hB]
 /-- The exponential remainder is continuous jointly in its two arguments. -/
 @[fun_prop]
-theorem continuous_expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
-    (hf : Continuous f) (hg : Continuous g) :
+theorem _root_.Continuous.expNegRemainder {X : Type*} [TopologicalSpace X] {f g : X → ℝ} (hf :
+    Continuous f) (hg : Continuous g) :
     Continuous (fun x => expNegRemainder (f x) (g x)) := by
   simp_rw [expNegRemainder_def]
   fun_prop
-/-- The exponential remainder is continuous in its second argument. -/
-@[fun_prop]
-theorem continuous_expNegRemainder_right (y : ℝ) :
-    Continuous (fun r : ℝ => expNegRemainder y r) := by
-  have h : (fun r : ℝ => expNegRemainder y r) = fun r : ℝ => Real.exp ((-y) * r) - 1 + y * r := by
-    funext r; exact expNegRemainder_def y r
-  rw [h]; fun_prop
 /-- The exponential remainder is monotone in its first argument on `[0, ∞)`. -/
 theorem monotoneOn_expNegRemainder_left (r : ℝ) :
     MonotoneOn (fun y : ℝ => expNegRemainder y r) (Set.Ici (0 : ℝ)) := by

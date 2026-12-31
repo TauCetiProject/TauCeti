@@ -64,7 +64,6 @@ theorem abs_mul_indicator_sub_indicator_le {r : ℝ} (hr : 0 < r) (x : ℝ) :
       max 1 r / min 1 r ^ 2 * min 1 (x ^ 2) := by
   have hm : 0 < min 1 r := lt_min one_pos hr
   simp only [indicator_apply, mem_Icc, ← abs_le, Pi.one_apply]
-  -- Where both indicators agree the left side vanishes; otherwise `min 1 r < |x| ≤ max 1 r`.
   have key {s s' : ℝ} (hs : |x| ≤ s) (hs' : s' < |x|) (hss : min 1 r ≤ s') (hsM : s ≤ max 1 r) :
       |x| ≤ max 1 r / min 1 r ^ 2 * min 1 (x ^ 2) := by
     have hx2 : min 1 r ^ 2 ≤ min 1 (x ^ 2) := by
@@ -213,6 +212,20 @@ theorem coe_mapAffine_gaussVar : ((T.mapAffine ha d).gaussVar : ℝ) = a ^ 2 * T
 @[simp]
 theorem mapAffine_levyMeasure : (T.mapAffine ha d).levyMeasure = T.levyMeasure.map (a * ·) :=
   (rfl)
+
+/-- The Lévy measure of `T.mapAffine ha d` assigns the same mass to `{|x| = r}` as `T.levyMeasure`
+does to `{|x| = r / |a|}`. -/
+theorem mapAffine_levyMeasure_setOf_abs_eq (T : LevyTriplet) {a : ℝ} (ha : a ≠ 0) (d r : ℝ) :
+    (T.mapAffine ha d).levyMeasure {x | |x| = r} = T.levyMeasure {x | |x| = r / |a|} := by
+  rw [mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
+    (measurableSet_eq_fun (by fun_prop) measurable_const)]
+  congr 1
+  ext x
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, abs_mul]
+  have hapos : 0 < |a| := abs_pos.mpr ha
+  constructor
+  · intro h; rw [eq_div_iff hapos.ne', mul_comm]; exact h
+  · intro h; rw [h]; field_simp [hapos.ne']
 
 /-- The exponent of the affine-image triplet: `ψ'(t) = ψ(a t) + i d t`. -/
 @[simp]

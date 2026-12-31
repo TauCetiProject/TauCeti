@@ -9,6 +9,7 @@ public import TauCeti.Topology.Order.Monotone.JointContinuity
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 /-!
 # The generating-function defect and its Laplace limit
 If the centered sums divided by an eventually positive norming `B n` converge to
@@ -48,6 +49,18 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
     rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
       expNegRemainder_mul_div _ _ B hB]
   rw [hD, hscale]
+private theorem monotoneOn_integral_expNegRemainder_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure
+    Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+    (hX0int : Integrable (X 0) P) {b : ℝ} (hb : 0 < b) (hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω) :
+    MonotoneOn (fun z : ℝ => ∫ ω, expNegRemainder z (X 0 ω / b) ∂P) (Set.Ioi (0 : ℝ)) := by
+  have hlower_div : ∀ᵐ ω ∂P, (-1) / b ≤ X 0 ω / b :=
+    hlower.mono fun ω h => div_le_div_of_nonneg_right h hb.le
+  have hint (z : ℝ) (hz : 0 ≤ z) : Integrable (fun ω => expNegRemainder z (X 0 ω / b)) P :=
+    (hX0int.div_const b).expNegRemainder_comp (b := (-1) / b) hlower_div hz
+  intro z hz w hw hzw
+  exact integral_mono_ae (hint z hz.le) (hint w hw.le)
+    (Eventually.of_forall fun ω => monotoneOn_expNegRemainder_left (X 0 ω / b) hz.le hw.le hzw)
+
 /-- **Fixed-scale defect limit:** if the centered sums divided by an eventually positive `B n`
 converge to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then `n D (y / B n) → y ^ α` for `y > 0`. -/
 theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ}
@@ -70,16 +83,12 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
     simpa only [P, X] using hhiid.identDistrib i 0
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
     (by simpa only [Q] using hconv)
-  have hconvQ0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id
-      (fun _ : ℕ => P) Q := by
-    simpa only [P, X, sub_zero] using hconvQ
   have hBtop : Tendsto B atTop atTop :=
     tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
     iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
-      hindep hident hQstable hα.1 hconvQ0 0
+      hindep hident hQstable hα.1 hconvQ 0
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
@@ -91,25 +100,15 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by
     intro z hz
     have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_expNegRemainder hindep
-      hident hlower hα hB (by simpa only [Q] using hconvQ) hz
+      hident hlower hα hB
+        (by simpa only [P, X, Q, sub_zero] using hconvQ) hz
     simpa only [T, Q] using h
   have hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n) (Set.Ioi (0 : ℝ)) := by
     filter_upwards [hB] with n hBn
     intro z hz w hw hzw
-    have hz0 : 0 < z := hz
-    have hw0 : 0 < w := hw
-    have hzint : Integrable (fun ω => expNegRemainder z (X 0 ω / B n)) P :=
-      (hX0int.div_const (B n)).expNegRemainder_comp (b := (-1) / B n)
-        (hlower.mono fun ω h => div_le_div_of_nonneg_right h hBn.le) hz0.le
-    have hwint : Integrable (fun ω => expNegRemainder w (X 0 ω / B n)) P :=
-      (hX0int.div_const (B n)).expNegRemainder_comp (b := (-1) / B n)
-        (hlower.mono fun ω h => div_le_div_of_nonneg_right h hBn.le) hw0.le
-    have hle : (∫ ω, expNegRemainder z (X 0 ω / B n) ∂P) ≤
-        (∫ ω, expNegRemainder w (X 0 ω / B n) ∂P) :=
-      integral_mono_ae hzint hwint (Eventually.of_forall fun ω =>
-        monotoneOn_expNegRemainder_left (X 0 ω / B n) hz0.le hw0.le hzw)
     dsimp only [T]
-    exact mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg n)
+    exact mul_le_mul_of_nonneg_left
+      (monotoneOn_integral_expNegRemainder_div hX0int hBn hlower hz hw hzw) (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
     filter_upwards [hBtop.eventually_gt_atTop y] with n hn

@@ -16,8 +16,10 @@ have negligible relative overshoot. This gives deterministic block endpoints for
 in which accumulated variance, rather than the number of summands, is the natural clock.
 
 The selected indices are monotone and tend to infinity. They need not be strictly increasing
-at the first few levels, and zero terms in the original sequence are allowed. Conversely, a
-sequence asymptotic to the levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
+at the first few levels, and zero terms in the original sequence are allowed. The same first
+crossings exist for any levels `v → ∞` along any filter, not only geometric levels
+(`TauCeti.exists_tendsto_atTop_tendsto_div_nhds_one`). Conversely, a sequence asymptotic to the
+levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
 (`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of the accumulated variances at
 consecutive block endpoints.
 -/
