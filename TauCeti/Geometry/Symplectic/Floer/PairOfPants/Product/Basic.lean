@@ -459,7 +459,8 @@ theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H 
         (periodic_comp_endSign_mul (periodicOrbitsIn.periodic (x r))),
       intCast_floerDegree (hHs r) (hL r) (x r) (hnd r _ (periodicOrbitsIn.periodic (x r))
         (periodicOrbitsIn.hasDerivAt (x r)) (periodicOrbitsIn.apply_mem (x r))),
-      ω.orbitConleyZehnderIndex_congr _ _ (hHs r) (periodicOrbitsIn.continuous (x r)) rfl
+      ω.orbitConleyZehnderIndex_congr _ _ (hHs r) (periodicOrbitsIn.continuous (x r))
+        (fun _ ↦ rfl)
         (funext fun t ↦ by simp only [Function.comp_apply, endSign_mul_endSign_mul])]
   simp only [Puncture.sum_univ, h, endSign_zero, endSign_one, endSign_inf]
   ring
