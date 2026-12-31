@@ -7,14 +7,17 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
-# Closed Weil restrictions on an open cover of the source
+# Closed Weil restrictions on open covers
 
 To test whether a family lies in a closed subscheme it suffices to test each
 member of an open cover of the family. The resulting ideal on the base is the
 sum of the ideals from the cover. In particular any projection from a product
-over a field admits this construction, even when neither factor is affine.
+over a field admits this construction, even when neither factor is affine. For a cover of the
+target, representing ideals on each open agree on overlaps and glue to the representing ideal.
 -/
 
 public section
@@ -45,6 +48,39 @@ theorem isWeilRestriction_iSup_of_openCover (𝒰 : Y.OpenCover)
     simp only [hi]
     refine ⟨fun hle ↦ ?_, fun hle i ↦ hle.trans (Scheme.Hom.le_ker_comp _ _)⟩
     exact (Scheme.Hom.le_ker_iff_of_openCover _ _ (𝒰.pullback₁ (pullback.snd t g))).2 hle
+
+variable {X : Scheme.{u}} (f : X ⟶ S) in
+/-- If closed Weil restriction represents the containment condition after restriction to
+each open of a cover of the target, it represents the condition over the target itself. -/
+theorem isWeilRestriction_of_target_openCover (I : X.IdealSheafData) (𝒰 : S.OpenCover)
+    (J : ∀ i, (𝒰.X i).IdealSheafData)
+    (hJ : ∀ i, (J i).IsWeilRestriction (pullback.fst (𝒰.f i) f)
+      (I.comap (pullback.snd (𝒰.f i) f))) :
+    (I.weilRestriction f).IsWeilRestriction f I := by
+  obtain ⟨K, hK, _⟩ := existsUnique_comap_eq_of_isOpenImmersion 𝒰.f 𝒰.iSup_opensRange J
+    fun i j _ a b hab ↦ by
+      apply eq_of_forall_le_ker_iff
+      intro T t
+      rw [← le_map_iff_comap_le, map_ker, ← le_map_iff_comap_le, map_ker,
+        (hJ i).le_ker_iff_comp, (hJ j).le_ker_iff_comp,
+        Category.assoc, Category.assoc, hab]
+  have h : K.IsWeilRestriction f I := by
+    constructor
+    intro T t
+    let 𝒱 := 𝒰.pullback₁ t
+    rw [t.le_ker_iff_of_openCover K 𝒱,
+      (pullback.snd t f).le_ker_iff_of_openCover I (𝒱.pullback₂ (pullback.fst t f))]
+    refine forall_congr' fun i ↦ ?_
+    let g := 𝒰.f i
+    let p := pullback.fst t g
+    let q := pullback.snd t g
+    have w : p ≫ t = q ≫ g := pullback.condition
+    -- Expand the pulled-back cover maps to expose the composites for the kernel rewrites.
+    change K ≤ (p ≫ t).ker ↔ I ≤ (pullback.snd p (pullback.fst t f) ≫ pullback.snd t f).ker
+    rw [w, ← map_ker, le_map_iff_comap_le, hK i, (hJ i).le_ker_iff_comp q, ← w,
+      ← pullbackRightPullbackFstIso_inv_snd_snd, Scheme.Hom.ker_comp_of_isIso]
+  rw [h.weilRestriction_eq]
+  exact h
 
 variable {X P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y}
 

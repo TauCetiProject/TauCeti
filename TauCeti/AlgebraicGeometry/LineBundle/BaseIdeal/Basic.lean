@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -20,6 +21,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
+import TauCeti.CategoryTheory.Monoidal.Epi
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import TauCeti.Topology.Sets.Closeds
 
@@ -42,6 +44,8 @@ bundle to a functional `F ⊗ L∨ ⟶ 𝒪_X` (`InvertibleSheaf.dualEvaluation`
 factors through `J ⊗ L`, where `J` is the image ideal of this functional, by an epimorphism
 (`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
 free module, `J` is the base ideal of the family.
+If those sections generate `I ⊗ L`, the resulting base ideal is `I`
+(`InvertibleSheaf.baseIdeal_eq_of_epi_twist`).
 For a map of line bundles, `InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit` computes this
 image ideal after pullback. The ideal vanishes precisely when the map pulls back to zero
 (`InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit_eq_bot_iff`).
@@ -450,6 +454,16 @@ instance epi_toImageIdealSheafTensor (ev : F ⟶ L.obj) : Epi (L.toImageIdealShe
   exact T.functor.epi_of_epi_map ((@epi_comp_iff_of_isIso _ _ _ _ _ _ _
     (α_ _ L.obj D ≪≫ whiskerLeftIso _ e ≪≫ ρ_ _).isIso_hom).mp hepi)
 
+/-- Pairing the inclusion of the twist `I ⊗ L` with the dual of `L` recovers the inclusion
+of `I`, after contracting `L` with its dual. -/
+theorem dualEvaluation_sheafιUnit_whiskerRight (I : X.IdealSheafData) :
+    L.dualEvaluation (I.sheafιUnit ▷ L.obj ≫ (λ_ L.obj).hom) =
+      ((α_ I.sheaf L.obj _).hom ≫ I.sheaf ◁ (ihom.ev L.obj).app _ ≫ (ρ_ I.sheaf).hom) ≫
+        I.sheafιUnit := by
+  simp only [dualEvaluation_def, comp_whiskerRight, leftUnitor_whiskerRight, Category.assoc,
+    ← leftUnitor_naturality, associator_naturality_left_assoc, ← whisker_exchange_assoc,
+    Functor.id_obj, unitors_equal, rightUnitor_naturality]
+
 /-- A map to a line bundle is epi if it is epi after pullback to every residue field. -/
 theorem epi_of_forall_epi_pullback_fromSpecResidueField {T : Scheme.{u}}
     (N : InvertibleSheaf T) {M : T.Modules} [M.IsQuasicoherent] (a : M ⟶ N.obj)
@@ -524,6 +538,27 @@ theorem baseIdeal_eq_imageIdealSheaf_dualEvaluation {ι : Type u} (s : ι → Γ
   rw [L.zeroIdealSheaf_eq_imageIdealSheaf_dualEvaluation, ← ιFree_sectionEvaluation]
   exact congrArg (fun φ : 𝟙_ X.Modules ⊗ D ⟶ 𝟙_ X.Modules ↦ φ.imageIdealSheaf)
     (L.dualEvaluation_comp (SheafOfModules.ιFree i) (L.obj.sectionEvaluation s))
+
+/-- If a family generates the twist `I ⊗ L`, its images in `L` have base ideal `I`. -/
+theorem baseIdeal_eq_of_epi_twist (I : X.IdealSheafData) {ι : Type u}
+    (π : (SheafOfModules.free (R := X.ringCatSheaf) ι : X.Modules) ⟶ I.sheaf ⊗ L.obj) [Epi π] :
+    let a := π ≫ I.sheafιUnit ▷ L.obj ≫ (λ_ L.obj).hom
+    L.baseIdeal (fun i ↦ L.obj.unitHomEquivTop (SheafOfModules.ιFree i ≫ a)) = I := by
+  dsimp only
+  rw [L.baseIdeal_eq_imageIdealSheaf_dualEvaluation, sectionEvaluation_unitHomEquivTop]
+  let G : X.Modules := SheafOfModules.free ι
+  let a : G ⟶ I.sheaf ⊗ L.obj := π
+  -- Expose the generating map as the first factor for `dualEvaluation_comp`.
+  change (L.dualEvaluation (a ≫ I.sheafιUnit ▷ L.obj ≫ (λ_ L.obj).hom)).imageIdealSheaf = I
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  let e := (α_ I.sheaf L.obj D) ≪≫ whiskerLeftIso I.sheaf L.evaluationDualIsoSheaf ≪≫ ρ_ I.sheaf
+  have hD : (ihom.ev L.obj).app (𝟙_ X.Modules) = L.evaluationDualIsoSheaf.hom :=
+    L.evaluationDualIsoSheaf_hom.symm
+  rw [L.dualEvaluation_comp a, L.dualEvaluation_sheafιUnit_whiskerRight,
+    hD, ← Category.assoc, Scheme.IdealSheafData.sheafιUnit_def]
+  have : Epi a := ‹Epi π›
+  have : Epi (a ▷ D) := TauCeti.epi_whiskerRight a D
+  exact Hom.imageIdealSheaf_comp_sheafι_of_epi (a ▷ D ≫ e.hom)
 
 /-- A family of sections has unit base ideal exactly when its evaluation on the free module is
 an epimorphism. -/

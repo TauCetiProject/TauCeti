@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import Mathlib.CategoryTheory.Adjunction.Additive
 
 /-!
 # The base change morphism for the pushforward of modules
@@ -50,6 +51,8 @@ immersion, no hypothesis on `f` or on the sheaf is needed
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
   `f^* N`, it turns the pullback of the unit of `f^* ⊣ f_*` into the unit of `f'^* ⊣ f'_*` followed
   by the identification `f'^* g^* N ≅ g'^* f^* N`. This is how it enters descent theory.
+* `CategoryTheory.CommSq.pullback_map_adjunct_section_eq_zero_iff`: under a monic
+  comparison, an adjoint section vanishes after pullback if and only if the section does.
 * `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_horiz_comp`: the base change morphism of
   two squares placed side by side is the composite of their base change morphisms, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_congr` compares the base change morphisms
@@ -375,6 +378,20 @@ lemma _root_.CategoryTheory.CommSq.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp
   rw [ha, ← Category.assoc ((pullback g).map ((pullbackPushforwardAdjunction f).unit.app N)),
     pullback_map_unit_comp_pushforwardBaseChange_app]
   simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
+
+open Limits in
+/-- If the base change map is monic, the pullback of the adjoint of a global section vanishes
+exactly when the pullback of the section vanishes. -/
+theorem _root_.CategoryTheory.CommSq.pullback_map_adjunct_section_eq_zero_iff
+    (w : CommSq f' g' g f) {N : X.Modules} (s : 𝟙_ X.Modules ⟶ N)
+    [Mono ((pushforwardBaseChange w.flip).app N)] :
+    (Scheme.Modules.pullback g).map ((pullbackPushforwardAdjunction f).homEquiv _ _
+      ((pullbackObjUnitIso f).hom ≫ s)) = 0 ↔ (Scheme.Modules.pullback g').map s = 0 := by
+  rw [← comp_eq_zero_iff_of_mono ((pushforwardBaseChange w.flip).app N),
+    ← w.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map, Functor.map_comp,
+    ← Category.assoc, pullbackCompIsoOfCommSq_hom_app_unit_comp]
+  rw [← (pullbackPushforwardAdjunction f').homAddEquiv_zero, Equiv.apply_eq_iff_eq,
+    comp_eq_zero_iff_of_epi]
 
 /-- On a commutative square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂` (such as
 the diagonal of `X ×_S X`), the base change morphism `f^* f_* M ⟶ p₂_* p₁^* M` followed by

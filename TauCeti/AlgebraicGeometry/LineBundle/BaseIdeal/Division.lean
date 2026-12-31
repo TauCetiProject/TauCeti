@@ -81,12 +81,8 @@ private theorem dualEvaluation_idealTwistInclusion (hI : I.IsEffectiveCartier) :
     L.dualEvaluation (L.idealTwistInclusion hI) =
       ((L.idealTwistIso hI).hom ▷ _ ≫ (α_ _ _ _).hom ≫ I.sheaf ◁ (ihom.ev L.obj).app _ ≫
         (ρ_ _).hom) ≫ I.sheafιUnit := by
-  -- Move `I ⟶ 𝒪_X` past the unitors and the evaluation by naturality. The evaluation lands in
-  -- `(𝟭 X.Modules).obj (𝟙_ X.Modules)`, which `Functor.id_obj` unfolds.
-  simp only [dualEvaluation_def, idealTwistInclusion_def, comp_whiskerRight,
-    leftUnitor_whiskerRight, Category.assoc, ← leftUnitor_naturality,
-    associator_naturality_left_assoc, ← whisker_exchange_assoc, Functor.id_obj, unitors_equal,
-    rightUnitor_naturality]
+  rw [idealTwistInclusion_def, dualEvaluation_comp, dualEvaluation_sheafιUnit_whiskerRight]
+  simp only [Category.assoc]
 
 /-- **Division by an effective Cartier divisor.** A morphism `ev : F ⟶ L` from a quasicoherent
 module factors through the inclusion `L(-D) ⟶ L` exactly when the image ideal of its pairing

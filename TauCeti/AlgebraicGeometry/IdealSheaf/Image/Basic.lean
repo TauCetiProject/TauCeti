@@ -366,3 +366,13 @@ theorem imageIdealSheaf_sheafι {X : Scheme.{u}} (I : X.IdealSheafData) :
     (congrArg (fun J : Ideal Γ(X, U.val) ↦ (J : Set Γ(X, U.val))) (I.sections_eq_ideal U))
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Modules.Hom
+
+/-- Precomposing an ideal sheaf's inclusion with an epimorphism does not change its image. -/
+@[simp]
+theorem imageIdealSheaf_comp_sheafι_of_epi {X : Scheme.{u}} {G : X.Modules} [G.IsQuasicoherent]
+    {I : X.IdealSheafData} (g : G ⟶ I.sheaf) [Epi g] : (g ≫ I.sheafι).imageIdealSheaf = I :=
+  (imageIdealSheaf_comp_of_epi I.sheafι g).trans I.imageIdealSheaf_sheafι
+
+end AlgebraicGeometry.Scheme.Modules.Hom
