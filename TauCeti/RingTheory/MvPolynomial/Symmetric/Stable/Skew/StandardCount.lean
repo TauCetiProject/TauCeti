@@ -153,27 +153,17 @@ theorem SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount
       ∑ ν : (outer.card - inner.card).Partition,
         Nat.card (LRTableau inner outer (YoungDiagram.ofPartition ν)) *
           standardCount (YoungDiagram.ofPartition ν) := by
-  -- Pair the Littlewood–Richardson expansion `s_(λ/μ) = ∑_ν c^λ_(μν) s_ν` with `h_1ⁿ`.
-  have h := hallInner_skewSchur_of_stableHsymm_one_pow (R := ℤ) inner outer
+  -- Take the squarefree coefficient of `s_(λ/μ) = ∑_ν c^λ_(μν) s_ν`.
+  have h := YoungDiagram.squarefreeCoeff_skewSchur (R := ℤ) inner outer
   obtain hlt | hle := lt_or_ge outer.card inner.card
-  · rw [skewSchur_eq_zero_of_card_lt hlt, map_zero, LinearMap.zero_apply] at h
+  · rw [skewSchur_eq_zero_of_card_lt hlt, map_zero] at h
     rw [Nat.cast_eq_zero.mp h.symm, eq_comm]
     refine Finset.sum_eq_zero fun ν _ => ?_
     have := isEmpty_lrTableau_of_card_ne (inner := inner) (outer := outer)
       (μ := YoungDiagram.ofPartition ν) (by rw [YoungDiagram.card_ofPartition]; omega)
     rw [Nat.card_of_isEmpty, zero_mul]
-  have hν (ν : (outer.card - inner.card).Partition) :
-      SymmetricFunction.hallInner ℤ (of _ (outer.card - inner.card) (stableSchur ℤ ν))
-          (of _ 1 (stableHsymm ℤ 1) ^ (outer.card - inner.card)) =
-        standardCount (YoungDiagram.ofPartition ν) := by
-    have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
-    have h' := hallInner_skewSchur_of_stableHsymm_one_pow (R := ℤ) ⊥ (YoungDiagram.ofPartition ν)
-    rwa [skewSchur_bot, of_stableSchur_shapePartition_ofPartition, YoungDiagram.card_ofPartition,
-      hbot, Nat.sub_zero, Fintype.card_congr (SkewStandardYoungTableau.botEquiv _),
-      ← standardCount_def] at h'
-  rw [skewSchur_eq_sum_natCard_lrTableau (Nat.sub_add_cancel hle), map_sum, LinearMap.sum_apply]
-    at h
-  simp only [map_nsmul, LinearMap.smul_apply, hν] at h
+  rw [skewSchur_eq_sum_natCard_lrTableau (Nat.sub_add_cancel hle), map_sum] at h
+  simp only [map_nsmul, squarefreeCoeff_of_stableSchur] at h
   rw [← Nat.cast_inj (R := ℤ), ← h]
   push_cast
   simp only [nsmul_eq_mul]
