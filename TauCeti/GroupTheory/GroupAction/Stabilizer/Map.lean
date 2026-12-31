@@ -44,15 +44,15 @@ theorem stabilizerMap_injective (f : X →ₑ[σ] Y) (hσ : Function.Injective �
   Subtype.ext <| hσ <| by
     rw [← f.coe_stabilizerMap_apply h g, hgg', f.coe_stabilizerMap_apply h g']
 
-/-- If `σ` is surjective and `f` is injective, the homomorphism of stabilizers induced by `σ` is
-surjective. -/
-theorem stabilizerMap_surjective (f : X →ₑ[σ] Y) (hσ : Function.Surjective σ)
-    (hf : Function.Injective f) {x : X} {y : Y} (h : f x = y) :
-    Function.Surjective (f.stabilizerMap h) := by
+/-- If `σ` is surjective and `f` is injective on the orbit of `x`, the homomorphism of stabilizers
+induced by `σ` is surjective. -/
+theorem stabilizerMap_surjective (f : X →ₑ[σ] Y) (hσ : Function.Surjective σ) {x : X} {y : Y}
+    (hf : Set.InjOn f (orbit G x)) (h : f x = y) : Function.Surjective (f.stabilizerMap h) := by
   subst h
   rintro ⟨k, hk⟩
   obtain ⟨g, rfl⟩ := hσ k
-  exact ⟨⟨g, hf ((map_smulₛₗ f g x).trans hk)⟩, Subtype.ext (f.coe_stabilizerMap_apply rfl _)⟩
+  have hg : g • x = x := hf (mem_orbit x g) (mem_orbit_self x) ((map_smulₛₗ f g x).trans hk)
+  exact ⟨⟨g, hg⟩, Subtype.ext (f.coe_stabilizerMap_apply rfl _)⟩
 
 /-- The kernel of the homomorphism of stabilizers induced by `σ` consists of the elements of the
 stabilizer that lie in the kernel of `σ`. -/
