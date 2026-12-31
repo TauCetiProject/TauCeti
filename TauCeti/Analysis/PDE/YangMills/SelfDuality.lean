@@ -58,8 +58,9 @@ lemmas `Orientation.vectorFormHodgeStar_innerₗ`,
 ## Main results
 
 * `Orientation.wedgeDensity_eq_sub`: `⋆⟨F ∧ F⟩ = |F⁺|² - |F⁻|²`.
-* `Orientation.abs_wedgeDensity_le`: the pointwise Bogomol'nyi inequality `|⋆⟨F ∧ F⟩| ≤ |F|²` in
-  coordinates, and `Orientation.abs_wedgeDensity_eq_iff`: its equality case.
+* `LinearMap.BilinForm.abs_wedgeDensity_le`: the pointwise Bogomol'nyi inequality
+  `|⋆⟨F ∧ F⟩| ≤ |F|²` in coordinates, and `Orientation.abs_wedgeDensity_eq_iff`: its equality
+  case.
 * `ContinuousMultilinearMap.bilinearWedgePow_eq_wedgeDensity`: the comparison with the
   characteristic form `f(T ∧ T)`, and `ContinuousMultilinearMap.abs_bilinearWedgePow_le`: the
   Bogomol'nyi inequality for it.
@@ -168,18 +169,6 @@ theorem wedgeDensity_eq_sub {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
   rw [o.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl he hB,
     o.vectorFormInner_vectorFormHodgeStar_right_eq_sub even_two hkl]
 
-omit [Fact (finrank ℝ E = 4)] he in
-variable (e) in
-/-- **The pointwise Bogomol'nyi inequality in a frame**: for a symmetric positive semidefinite `B`
-and an orthonormal basis indexed by `Fin 4`, of either orientation, `|⋆⟨F ∧ F⟩| ≤ |F|²`. -/
-theorem abs_wedgeDensity_le {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
-    (hB' : B.IsNonneg) (F : ⋀[ℝ]^2 E →ₗ[ℝ] V) :
-    |B.wedgeDensity e F| ≤ vectorFormInner B 2 F F := by
-  have hE : finrank ℝ E = 4 := finrank_eq_card_basis e.toBasis
-  have : Fact (finrank ℝ E = 4) := ⟨hE⟩
-  rw [wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hE.symm rfl hB]
-  exact abs_vectorFormInner_vectorFormHodgeStar_le _ even_two hE.symm hB' F
-
 omit he in
 variable (e) in
 /-- **The equality case of the Bogomol'nyi inequality in a frame**: for a symmetric positive
@@ -277,6 +266,22 @@ theorem vectorFormInner_smulRight_innerₗ_ιMulti_zero_one_vectorFormHodgeStar
 
 end Orientation
 
+/-! ### The pointwise inequality in a frame -/
+
+namespace LinearMap.BilinForm
+
+/-- **The pointwise Bogomol'nyi inequality in a frame**: for a symmetric positive semidefinite `B`
+and an orthonormal basis indexed by `Fin 4`, of either orientation, `|⋆⟨F ∧ F⟩| ≤ |F|²`. -/
+theorem abs_wedgeDensity_le (e : OrthonormalBasis (Fin 4) ℝ E) {B : LinearMap.BilinForm ℝ V}
+    (hB : B.IsSymm) (hB' : B.IsNonneg) (F : ⋀[ℝ]^2 E →ₗ[ℝ] V) :
+    |B.wedgeDensity e F| ≤ vectorFormInner B 2 F F := by
+  have hE : finrank ℝ E = 4 := finrank_eq_card_basis e.toBasis
+  have : Fact (finrank ℝ E = 4) := ⟨hE⟩
+  rw [e.toBasis.orientation.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hE.symm rfl hB]
+  exact e.toBasis.orientation.abs_vectorFormInner_vectorFormHodgeStar_le even_two hE.symm hB' F
+
+end LinearMap.BilinForm
+
 /-! ### Characteristic forms of degree four -/
 
 namespace ContinuousMultilinearMap
@@ -304,9 +309,8 @@ theorem abs_bilinearWedgePow_le (hf : ∀ x y, f ![x, y] = B x y) (hB : B.IsSymm
     (hB' : B.IsNonneg) (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w)
     (e : OrthonormalBasis (Fin 4) ℝ E) :
     |f.bilinearWedgePow T e| ≤ LinearMap.BilinForm.vectorFormInner B 2 T' T' := by
-  have : Fact (finrank ℝ E = 4) := ⟨by simp [finrank_eq_card_basis e.toBasis]⟩
   rw [bilinearWedgePow_eq_wedgeDensity hf hB hT]
-  exact Orientation.abs_wedgeDensity_le (o := e.toBasis.orientation) rfl hB hB' T'
+  exact LinearMap.BilinForm.abs_wedgeDensity_le e hB hB' T'
 
 end ContinuousMultilinearMap
 
