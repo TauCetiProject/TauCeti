@@ -9,7 +9,7 @@ public import Mathlib.Data.NNRat.Encodable
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Laplace
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Rational
 public import TauCeti.Analysis.PositiveDefinite.SemigroupGroup.Time.Slice.Measure
-import TauCeti.Basic.ENNReal.NNRat
+import TauCeti.Topology.Instances.NNRat
 
 /-!
 # The fibrewise spatial densities of a Berg--Christensen--Ressel positive-definite function
@@ -187,25 +187,6 @@ theorem measurable_timeSliceDensity (F : ℝ≥0 × V → ℂ) (t : ℝ≥0) :
     Measurable (timeSliceDensity F t) :=
   Measurable.iSup fun _ ↦ Measure.measurable_rnDeriv _ _
 
-/-- A sequence of rational times decreasing to a given time. -/
-private theorem exists_seq_nnrat_tendsto (t : ℝ≥0) :
-    ∃ r : ℕ → ℚ≥0, (∀ n, t < (r n : ℝ≥0)) ∧
-      Tendsto (fun n ↦ (((r n : ℝ≥0)) : ℝ)) atTop (𝓝 (t : ℝ)) := by
-  have hlt : ∀ n : ℕ, ∃ r : ℚ≥0, t < (r : ℝ≥0) ∧
-      ((r : ℝ≥0) : ℝ) < (t : ℝ) + 1 / ((n : ℝ) + 1) := by
-    intro n
-    have hgap : t < t + 1 / ((n : ℝ≥0) + 1) := lt_add_of_pos_right t (by positivity)
-    obtain ⟨q, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_nnrat_btwn.1 (ENNReal.coe_lt_coe.2 hgap)
-    rw [← ENNReal.coe_nnratCast, ENNReal.coe_lt_coe] at hq₁ hq₂
-    exact ⟨q, hq₁, by exact_mod_cast NNReal.coe_lt_coe.2 hq₂⟩
-  choose r hr₁ hr₂ using hlt
-  refine ⟨r, hr₁, ?_⟩
-  have hup : Tendsto (fun n : ℕ ↦ (t : ℝ) + 1 / ((n : ℝ) + 1)) atTop (𝓝 ((t : ℝ) + 0)) :=
-    tendsto_const_nhds.add tendsto_one_div_add_atTop_nhds_zero_nat
-  rw [add_zero] at hup
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
-    (fun n ↦ (NNReal.coe_lt_coe.2 (hr₁ n)).le) fun n ↦ (hr₂ n).le
-
 /-- The right-continuous density is dominated by the Radon--Nikodym derivative at the same time. -/
 theorem timeSliceDensity_le_rnDeriv (hFpd : IsSemigroupGroupPD F) (hFcont : Continuous F)
     (hFbdd : Bornology.IsBounded (range F)) (t : ℝ≥0) :
@@ -233,14 +214,15 @@ theorem timeSliceDensity_ae_eq_rnDeriv (hFpd : IsSemigroupGroupPD F) (hFcont : C
         (bochnerMeasure fun a ↦ F (0, a)) q ∂(bochnerMeasure fun a ↦ F (0, a))
       ≤ ∫⁻ q, timeSliceDensity F t q ∂(bochnerMeasure fun a ↦ F (0, a)) := by
     rw [Measure.lintegral_rnDeriv (hac t), hmass t]
-    obtain ⟨r, hr, hrt⟩ := exists_seq_nnrat_tendsto t
+    obtain ⟨r, -, hr, hrt⟩ := NNRat.denseRange_cast_nnreal.exists_seq_strictAnti_tendsto
+      NNRat.cast_strictMono.monotone t
     have hstep : ∀ n, ENNReal.ofReal ((F (((r n : ℝ≥0)), 0)).re)
         ≤ ∫⁻ q, timeSliceDensity F t q ∂(bochnerMeasure fun a ↦ F (0, a)) := by
       intro n
       rw [← hmass, ← Measure.lintegral_rnDeriv (hac _)]
       exact lintegral_mono fun q ↦ rnDeriv_le_timeSliceDensity F (hr n) q
     have hFt : Tendsto (fun n ↦ F (((r n : ℝ≥0)), 0)) atTop (𝓝 (F (t, 0))) :=
-      (hFcont.tendsto (t, 0)).comp ((NNReal.tendsto_coe.1 hrt).prodMk_nhds tendsto_const_nhds)
+      (hFcont.tendsto (t, 0)).comp (hrt.prodMk_nhds tendsto_const_nhds)
     exact le_of_tendsto
       ((ENNReal.continuous_ofReal.tendsto _).comp ((Complex.continuous_re.tendsto _).comp hFt))
       (Eventually.of_forall hstep)

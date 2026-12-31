@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Measurability of functions which are semicontinuous on a set
@@ -19,9 +20,10 @@ applies to convex functions which are only controlled on a closed set of values.
 
 * `LowerSemicontinuousOn.aemeasurable`: a function which is lower semicontinuous on a measurable set
   `s` is almost everywhere measurable for the restrictions of measures to `s`.
-* `LowerSemicontinuousOn.aemeasurable_map`, `LowerSemicontinuousOn.comp_aemeasurable`: if moreover
-  `g` is almost everywhere measurable with values in `s`, then `f` is almost everywhere measurable
-  for the image measure by `g`, and `f ∘ g` is almost everywhere measurable.
+* `LowerSemicontinuousOn.aemeasurable_map`: if moreover `g` is almost everywhere measurable with
+  values in `s`, then `f` is almost everywhere measurable for the image measure by `g`.
+* `LowerSemicontinuousOn.comp_aemeasurable`: in the same situation `f ∘ g` is almost everywhere
+  measurable, even if `s` is not measurable.
 -/
 
 public section
@@ -46,9 +48,13 @@ theorem LowerSemicontinuousOn.aemeasurable_map {Ω : Type*} {_ : MeasurableSpace
   rw [← Measure.restrict_eq_self_of_ae_mem ((ae_map_iff hg hs).2 hgs)]
   exact hf.aemeasurable hs
 
-/-- If `f` is lower semicontinuous on a measurable set `s` and `g` is almost everywhere measurable
-with values in `s`, then `f ∘ g` is almost everywhere measurable. -/
+/-- If `f` is lower semicontinuous on a set `s` and `g` is almost everywhere measurable with values
+in `s`, then `f ∘ g` is almost everywhere measurable. The set `s` need not be measurable. -/
 theorem LowerSemicontinuousOn.comp_aemeasurable {Ω : Type*} {_ : MeasurableSpace Ω}
-    {μ : Measure Ω} {g : Ω → δ} (hf : LowerSemicontinuousOn f s) (hs : MeasurableSet s)
-    (hg : AEMeasurable g μ) (hgs : ∀ᵐ ω ∂μ, g ω ∈ s) : AEMeasurable (f ∘ g) μ :=
-  (hf.aemeasurable_map hs hg hgs).comp_aemeasurable hg
+    {μ : Measure Ω} {g : Ω → δ} (hf : LowerSemicontinuousOn f s) (hg : AEMeasurable g μ)
+    (hgs : ∀ᵐ ω ∂μ, g ω ∈ s) : AEMeasurable (f ∘ g) μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact aemeasurable_zero_measure
+  obtain ⟨g', hg', hgg'⟩ := hg.exists_measurable_subtype hgs (hgs.exists.imp' g fun _ h ↦ h)
+  exact ((lowerSemicontinuous_restrict_iff.2 hf).measurable.comp hg').aemeasurable.congr
+    (hgg'.fun_comp f).symm

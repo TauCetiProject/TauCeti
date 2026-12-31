@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Data.NNRat.Encodable
 import TauCeti.Analysis.Convex.Function.ENNReal
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Semicontinuous
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 
 /-!
@@ -49,10 +50,9 @@ variable {Ω : Type*} {m m₁ m₀ : MeasurableSpace Ω} {P : Measure[m₀] Ω} 
 
 /-- The inequalities `p x + q ≤ φ x + r x + u` on `s` with nonnegative rational coefficients pass to
 the conditional expectation, all of them outside one null set. The conditional expectation of the
-sum `φ ∘ X + r X` splits as soon as one of the two terms is almost everywhere measurable. -/
+sum `φ ∘ X + r X` splits because `φ ∘ X` is almost everywhere measurable; `X` need not be. -/
 private lemma ae_forall_affine_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
-    (h : AEMeasurable[m₀] X P ∨ AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P)
-    (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
+    (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∀ᵐ ω ∂P, ∀ p q r u : ℚ≥0, (∀ x ∈ s, p * x + q ≤ φ x + r * x + u) →
       p * P⁻[X | m] ω + q ≤ P⁻[fun ω ↦ φ (X ω) | m] ω + r * P⁻[X | m] ω + u := by
   refine ae_all_iff.2 fun p ↦ ae_all_iff.2 fun q ↦ ae_all_iff.2 fun r ↦ ae_all_iff.2 fun u ↦
@@ -64,7 +64,7 @@ private lemma ae_forall_affine_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.tri
     filter_upwards [hXs] with ω hω using hle _ hω
   have hadd : P⁻[(fun ω ↦ φ (X ω)) + (r : ℝ≥0∞) • X | m] =ᵐ[P]
       P⁻[fun ω ↦ φ (X ω) | m] + P⁻[(r : ℝ≥0∞) • X | m] :=
-    h.elim (fun hX ↦ condLExp_add_right _ (hX.const_smul _)) (condLExp_add_left _)
+    condLExp_add_left _ hφX
   filter_upwards [condLExp_mono (mΩ := m) hle', condLExp_smul' (mΩ := m) X (hne p),
     condLExp_smul' (mΩ := m) X (hne r),
     condLExp_add_right (mΩ := m) ((p : ℝ≥0∞) • X) (aemeasurable_const (b := (q : ℝ≥0∞))),
@@ -80,7 +80,7 @@ measurable. -/
 theorem Convex.condLExp_mem (hs : Convex ℝ≥0 s) (hsc : IsClosed s) (hm : m ≤ m₀)
     [SigmaFinite (P.trim hm)] (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∀ᵐ ω ∂P, P⁻[X | m] ω ∈ s := by
-  filter_upwards [ae_forall_affine_condLExp_le (φ := fun _ ↦ 0) hm (.inr aemeasurable_const) hXs]
+  filter_upwards [ae_forall_affine_condLExp_le (φ := fun _ ↦ 0) hm aemeasurable_const hXs]
     with ω hω
   by_contra hmem
   obtain ⟨p, q, r, u, hle, hlt⟩ := (convexOn_const 0 hs).exists_nnrat_affine_le_of_lt
@@ -93,22 +93,24 @@ namespace ConvexOn
 /-- **Conditional Jensen inequality for `[0, ∞]`-valued functions.** Let `φ` be convex and lower
 semicontinuous on a closed set `s ⊆ [0, ∞]`, and let `X` take its values in `s`. Then
 `φ (E[X | m]) ≤ E[φ ∘ X | m]` almost everywhere. No integrability is assumed, and `φ` may take the
-value `∞`. -/
+value `∞`. Only `φ ∘ X` has to be almost everywhere measurable; if `X` is, this holds by
+`LowerSemicontinuousOn.comp_aemeasurable`. -/
 theorem map_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
-    (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] (hX : AEMeasurable[m₀] X P)
-    (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
+    (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     (fun ω ↦ φ (P⁻[X | m] ω)) ≤ᵐ[P] P⁻[fun ω ↦ φ (X ω) | m] := by
-  filter_upwards [ae_forall_affine_condLExp_le (φ := φ) hm (.inl hX) hXs] with ω hω
+  filter_upwards [ae_forall_affine_condLExp_le (φ := φ) hm hφX hXs] with ω hω
   by_contra! hlt
   obtain ⟨p, q, r, u, hle, hlt'⟩ := hφ.exists_nnrat_affine_le_of_lt hlsc hs hlt.ne_top fun _ ↦ hlt
   exact (hω p q r u hle).not_gt hlt'
 
-/-- Conditioning decreases the integral of a convex function: `∫⁻ φ (E[X | m]) ≤ ∫⁻ φ ∘ X`. -/
+/-- Conditioning decreases the integral of a convex function: `∫⁻ φ (E[X | m]) ≤ ∫⁻ φ ∘ X`. Only
+`φ ∘ X` has to be almost everywhere measurable. -/
 theorem lintegral_comp_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
-    (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] (hX : AEMeasurable[m₀] X P)
-    (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
+    (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∫⁻ ω, φ (P⁻[X | m] ω) ∂P ≤ ∫⁻ ω, φ (X ω) ∂P :=
-  (lintegral_mono_ae (hφ.map_condLExp_le hlsc hs hm hX hXs)).trans_eq (lintegral_condLExp hm P _)
+  (lintegral_mono_ae (hφ.map_condLExp_le hlsc hs hm hφX hXs)).trans_eq (lintegral_condLExp hm P _)
 
 /-- The integral `∫⁻ φ (E[X | m])` of a convex function of a conditional expectation is monotone in
 the sub-σ-algebra `m`. The function `X` need not be measurable. -/
@@ -124,7 +126,8 @@ theorem lintegral_comp_condLExp_mono (hφ : ConvexOn ℝ≥0 s φ) (hlsc : Lower
           with ω hω
         rw [hω]
     _ ≤ ∫⁻ ω, φ (P⁻[X | m₁] ω) ∂P :=
+        have hmem := hφ.1.condLExp_mem hs hm₁ hXs
         hφ.lintegral_comp_condLExp_le hlsc hs (hle.trans hm₁)
-          (measurable_condLExp' _ _ _).aemeasurable (hφ.1.condLExp_mem hs hm₁ hXs)
+          (hlsc.comp_aemeasurable (measurable_condLExp' _ _ _).aemeasurable hmem) hmem
 
 end ConvexOn

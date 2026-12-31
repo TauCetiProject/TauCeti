@@ -11,6 +11,8 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Basic.ENNReal.NNRat
 import TauCeti.Basic.NNReal.NNRat
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Affine inequalities for convex functions on `[0, ∞]`
@@ -48,11 +50,12 @@ open scoped ENNReal NNReal Topology
 variable {s : Set ℝ≥0∞} {φ : ℝ≥0∞ → ℝ≥0∞}
 
 /-- The function on `ℝ` which is `φ` on the nonnegative reals in `s`, and `⊤` elsewhere. -/
-private noncomputable def realExtension (s : Set ℝ≥0∞) (φ : ℝ≥0∞ → ℝ≥0∞) (x : ℝ) : EReal :=
-  open scoped Classical in if 0 ≤ x ∧ ENNReal.ofReal x ∈ s then φ (ENNReal.ofReal x) else ⊤
+private noncomputable def realExtension (s : Set ℝ≥0∞) (φ : ℝ≥0∞ → ℝ≥0∞) : ℝ → EReal :=
+  open scoped Classical in
+  (Ici 0 ∩ ENNReal.ofReal ⁻¹' s).piecewise (fun x ↦ (φ (ENNReal.ofReal x) : EReal)) ⊤
 
 private lemma realExtension_ne_bot (x : ℝ) : realExtension s φ x ≠ ⊥ := by
-  unfold realExtension
+  unfold realExtension piecewise
   split_ifs <;> simp
 
 private lemma realExtension_le_coe_iff {x c : ℝ} :
@@ -63,28 +66,22 @@ private lemma realExtension_le_coe_iff {x c : ℝ} :
     · rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal, max_eq_left hc]
       simp [hc]
     · simpa [hc.not_ge] using (EReal.coe_neg'.2 hc).trans_le (EReal.coe_ennreal_nonneg z)
-  unfold realExtension
+  unfold realExtension piecewise
   split_ifs with h
-  · simp [key, h]
-  · simp only [top_le_iff, EReal.coe_ne_top, false_iff]
-    tauto
+  · simp [key, h.1.out, h.2.out]
+  · simp only [Pi.top_apply, top_le_iff, EReal.coe_ne_top, false_iff]
+    exact fun hx ↦ h ⟨hx.1, hx.2.1⟩
 
 private lemma lowerSemicontinuous_realExtension (hs : IsClosed s)
     (hlsc : LowerSemicontinuousOn φ s) : LowerSemicontinuous (realExtension s φ) := by
-  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun c ↦ ?_
-  induction c with
-  | bot => simp [preimage, realExtension_ne_bot]
-  | top => simp
-  | coe c =>
-    obtain ⟨v, hv, hsv⟩ := lowerSemicontinuousOn_iff_preimage_Iic.1 hlsc (ENNReal.ofReal c)
-    have hpre : realExtension s φ ⁻¹' Iic (c : EReal) =
-        {x | 0 ≤ x} ∩ ENNReal.ofReal ⁻¹' (s ∩ φ ⁻¹' Iic (ENNReal.ofReal c)) ∩ {_x | 0 ≤ c} := by
-      ext x
-      simp only [mem_preimage, mem_Iic, realExtension_le_coe_iff, mem_inter_iff, mem_ofPred_eq]
-      tauto
-    rw [hpre, hsv]
-    exact (isClosed_Ici.inter ((hs.inter hv).preimage ENNReal.continuous_ofReal)).inter
-      isClosed_const
+  have hK : IsClosed (Ici 0 ∩ ENNReal.ofReal ⁻¹' s) :=
+    isClosed_Ici.inter (hs.preimage ENNReal.continuous_ofReal)
+  have h : LowerSemicontinuousOn (fun x ↦ (φ (ENNReal.ofReal x) : EReal))
+      (Ici 0 ∩ ENNReal.ofReal ⁻¹' s) :=
+    continuous_coe_ennreal_ereal.comp_lowerSemicontinuousOn
+      (hlsc.comp ENNReal.continuous_ofReal.continuousOn fun _ hx ↦ hx.2)
+      EReal.coe_ennreal_strictMono.monotone
+  classical exact h.lowerSemicontinuous_piecewise_top hK
 
 private lemma convex_epigraph_realExtension (hφ : ConvexOn ℝ≥0 s φ) :
     Convex ℝ {p : ℝ × ℝ | realExtension s φ p.1 ≤ p.2} := by
@@ -182,14 +179,9 @@ theorem ConvexOn.apply_top_le (hφ : ConvexOn ℝ≥0 s φ) (h : ∞ ∈ s) (hne
   have h2 : φ ∞ ≤ (2⁻¹ : ℝ≥0) * φ x + (2⁻¹ : ℝ≥0) * φ ∞ := by
     simpa [ENNReal.smul_def, ENNReal.mul_top] using
       hφ.2 hx h (zero_le (a := (2⁻¹ : ℝ≥0))) (zero_le (a := (2⁻¹ : ℝ≥0))) (by norm_num)
-  by_contra! hlt
-  lift φ ∞ to ℝ≥0 using hne with z
-  lift φ x to ℝ≥0 using hlt.ne_top with w
-  norm_cast at h2 hlt
-  rw [← NNReal.coe_le_coe] at h2
-  rw [← NNReal.coe_lt_coe] at hlt
-  push_cast at h2
-  linarith
+  simp only [ENNReal.coe_inv_two, ← ENNReal.div_eq_inv_mul] at h2
+  exact (ENNReal.le_mul_two_of_le_add_div_two hne h2).trans_eq
+    (ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top)
 
 /-- A convex lower semicontinuous function which is infinite at `∞`, if `∞ ∈ s`, and finite at some
 point of `s`, grows at least linearly on `s`. -/
