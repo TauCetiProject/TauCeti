@@ -112,10 +112,11 @@ theorem generalizedBoundaryMeasure_def (V : Measure (G k)) :
 
 /-- The **generalized mean curvature** `H_V` of a varifold `V` on a Riemannian manifold: the vector
 field `-(D_{‖V‖}‖δV‖) η`, where `D_{‖V‖}‖δV‖` is the Radon–Nikodym derivative of the total variation
-measure with respect to the weight and `η` is the polar vector field of `δV`. If `V` has locally
-bounded first variation, then `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`
-(`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`; Simon, *Lectures on
-Geometric Measure Theory*, 39.4). -/
+measure with respect to the weight and `η` is the polar vector field of `δV`. Under the hypotheses
+of `TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral` (`M` smooth, Hausdorff,
+second countable and without boundary, with its Borel σ-algebra, and `V` finite on compact sets with
+locally bounded first variation), `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V` for every compactly
+supported `C¹` field `X` (Simon, *Lectures on Geometric Measure Theory*, 39.4). -/
 def generalizedMeanCurvature (V : Measure (G k)) : (x : M) → TangentSpace I x := fun x ↦
   -((firstVariationMeasure I V).rnDeriv (weight V) x).toReal • firstVariationVector I V x
 

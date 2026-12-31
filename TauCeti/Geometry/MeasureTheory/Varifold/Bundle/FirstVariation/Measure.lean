@@ -90,20 +90,26 @@ private def Represents (V : Measure (G k)) (μ : Measure M) (η : (x : M) → Ta
     ∀ U : Set M, IsOpen U → μ U = firstVariationMass I V U
 
 open scoped Classical in
-/-- The **total variation measure** `‖δV‖` of the first variation of a varifold `V` with locally
-bounded first variation: the Radon measure with `‖δV‖(U) = sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` for
-`U` open (`TauCeti.grassmannBundle.firstVariationMeasure_apply`). It is `0` by convention when `V`
-does not have locally bounded first variation. -/
+/-- The **total variation measure** `‖δV‖` of the first variation of a varifold `V`. If `M` is
+smooth, Hausdorff, second countable and without boundary, with its Borel σ-algebra, and `V` is
+finite on compact sets and has locally bounded first variation, it is the Radon measure with
+`‖δV‖(U) = sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` for `U` open
+(`TauCeti.grassmannBundle.firstVariationMeasure_apply`). In general it is `0` by convention when
+`δV` is not represented by such a measure and a unit field, in particular when `V` does not have
+locally bounded first variation, and only the inequality `≤` holds for `U` open
+(`TauCeti.grassmannBundle.firstVariationMeasure_le_firstVariationMass`). -/
 def firstVariationMeasure (V : Measure (G k)) : Measure M :=
   if h : ∃ p : Measure M × ((x : M) → TangentSpace I x), Represents I V p.1 p.2
   then h.choose.1 else 0
 
 open scoped Classical in
-/-- The **polar vector field** `η` of the first variation of a varifold `V` with locally bounded
-first variation: the measurable field of norm one `‖δV‖`-almost everywhere with
-`δV(X) = ∫ ⟪η, X⟫ d‖δV‖` (`TauCeti.grassmannBundle.firstVariation_eq_integral_inner`). It is
-determined `‖δV‖`-almost everywhere, and is `0` by convention when `V` does not have locally bounded
-first variation. -/
+/-- The **polar vector field** `η` of the first variation of a varifold `V`. Under the hypotheses of
+`TauCeti.grassmannBundle.firstVariation_eq_integral_inner` (`M` smooth, Hausdorff, second countable
+and without boundary, with its Borel σ-algebra, and `V` finite on compact sets with locally bounded
+first variation), it is the measurable field of norm one `‖δV‖`-almost everywhere with
+`δV(X) = ∫ ⟪η, X⟫ d‖δV‖`, and is determined `‖δV‖`-almost everywhere. In general it is `0` by
+convention when `δV` has no such representation, in particular when `V` does not have locally
+bounded first variation. -/
 def firstVariationVector (V : Measure (G k)) : (x : M) → TangentSpace I x :=
   if h : ∃ p : Measure M × ((x : M) → TangentSpace I x), Represents I V p.1 p.2
   then h.choose.2 else 0
@@ -158,8 +164,10 @@ theorem firstVariationVector_of_not_hasLocallyBoundedFirstVariation
   exact hV (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
 
 /-- **The total variation measure is at most the total first variation.** `‖δV‖(U)` is at most
-`sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` for every open `U` and every varifold `V`. If `V` has locally
-bounded first variation, the two agree (`TauCeti.grassmannBundle.firstVariationMeasure_apply`). -/
+`sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` for every open `U` and every varifold `V`. The two agree
+under the hypotheses of `TauCeti.grassmannBundle.firstVariationMeasure_apply`: `M` is smooth,
+Hausdorff, second countable and without boundary, with its Borel σ-algebra, and `V` is finite on
+compact sets and has locally bounded first variation. -/
 theorem firstVariationMeasure_le_firstVariationMass (V : Measure (G k)) {U : Set M}
     (hU : IsOpen U) : firstVariationMeasure I V U ≤ firstVariationMass I V U := by
   by_cases h : ∃ p : Measure M × ((x : M) → TangentSpace I x), Represents I V p.1 p.2
