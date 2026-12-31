@@ -19,7 +19,7 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.LocalMul
 import TauCeti.Geometry.Lie.Exponential.Smoothness
-import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # The cutoff star product and the composition of quantizations
@@ -98,6 +98,8 @@ Schwartz functions are continuous linear maps.
   star product is a jointly continuous bilinear map on Schwartz symbols.
 * `TauCeti.rescaledStarProduct_comp_smul`: the defining identity `(a ⋆_h b)_h = a_h ⋆ b_h`.
 * `TauCeti.rescaledStarProduct_eq_integral`: `a ⋆_h b` as a double integral.
+* `TauCeti.rescaledStarProduct_smul_left`, `TauCeti.rescaledStarProduct_smul_right`: homogeneity
+  of `a ⋆_h b` in each factor.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`: the rescaled
   composition law `Op_h(a, χ) Op_h(b, χ) = Op_h(a ⋆_h b, χ')`.
 * `TauCeti.exists_mem_nhds_rescaledStarProduct_eq_mul`,
@@ -392,11 +394,8 @@ theorem exists_mem_nhds_continuous_starProduct :
     infer_instance
   -- The cutoff `χ ⊗ χ`, a real test function on `Ω`.
   let U : Opens (E × E) := ⟨Ω, hΩ⟩
-  have hψsupp : tsupport (fun p : E × E ↦ χ p.1 * χ p.2) ⊆ tsupport χ ×ˢ tsupport χ := by
-    simpa only [smul_eq_mul, mul_comm] using tsupport_snd_smul_fst_subset χ χ
   let ψ : 𝓓(U, ℝ) := ⟨fun p ↦ χ p.1 * χ p.2, (hχ.comp contDiff_fst).mul (hχ.comp contDiff_snd),
-    (hχc.isCompact.prod hχc.isCompact).of_isClosed_subset (isClosed_tsupport _) hψsupp,
-    hψsupp.trans hχΩ⟩
+    hasCompactSupport_fst_mul_snd hχc hχc, (tsupport_fst_mul_snd_subset χ χ).trans hχΩ⟩
   have hψ (p : E × E) : ψ p = χ p.1 * χ p.2 := rfl
   -- `S F = 𝓕⁻ (m_♯ ((χ ⊗ χ) F))`, a continuous real-linear map.
   let S : 𝓢(E × E, ℂ) →L[ℝ] 𝓢(E, ℂ) :=
@@ -488,6 +487,24 @@ theorem rescaledStarProduct_zero_right (χ : E → ℝ) (h : ℝ) (a : E → ℂ
     rescaledStarProduct G χ h a 0 = 0 := by
   ext η
   simp [rescaledStarProduct_def, ← Pi.zero_def]
+
+/-- The rescaled star product is homogeneous in its left factor:
+`(c • a) ⋆_h b = c • (a ⋆_h b)`. -/
+@[simp]
+theorem rescaledStarProduct_smul_left (χ : E → ℝ) (h : ℝ) (c : ℂ) (a b : E → ℂ) :
+    rescaledStarProduct G χ h (c • a) b = c • rescaledStarProduct G χ h a b := by
+  ext η
+  simp only [rescaledStarProduct_def, Pi.smul_apply]
+  rw [← Pi.smul_def, starProduct_smul_left, Pi.smul_apply]
+
+/-- The rescaled star product is homogeneous in its right factor:
+`a ⋆_h (c • b) = c • (a ⋆_h b)`. -/
+@[simp]
+theorem rescaledStarProduct_smul_right (χ : E → ℝ) (h : ℝ) (c : ℂ) (a b : E → ℂ) :
+    rescaledStarProduct G χ h a (c • b) = c • rescaledStarProduct G χ h a b := by
+  ext η
+  simp only [rescaledStarProduct_def, Pi.smul_apply]
+  rw [← Pi.smul_def, starProduct_smul_right, Pi.smul_apply]
 
 /-- **The rescaled star product as a double integral**: for `h ≠ 0`,
 `(a ⋆_h b)(η) = ∫∫ χ(h x) 𝓕 a(x) χ(h y) 𝓕 b(y) 𝐞 ⟪h x ∗ h y, h⁻¹ η⟫ dx dy`, where

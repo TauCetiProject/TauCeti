@@ -230,11 +230,8 @@ theorem continuous_prodSMul : Continuous fun p : 𝓢(D, 𝕜) × 𝓢(E, F) ↦
     fun z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le_sup ψ u n z).trans ?_
   rw [mul_assoc]
   gcongr
-  -- A finite supremum of seminorms is at most their sum.
   all_goals
-    refine Seminorm.finset_sup_apply_le ?_ fun _ hi ↦
-      Finset.single_le_sum (fun _ _ ↦ apply_nonneg _ _) hi
-    exact Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _
+    exact (Seminorm.finset_sup_le_sum _ _ _).trans_eq (by rw [FunLike.coe_sum, Finset.sum_apply])
 
 section RCLike
 

@@ -584,12 +584,10 @@ theorem eq_complexFiberIntegralCLM_iff {φ : 𝓓(Ω, ℂ)} {ψ : 𝓓(Ω', ℂ)
 theorem tsupport_complexFiberIntegralCLM_subset (φ : 𝓓(Ω, ℂ)) :
     tsupport (complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ) ⊆ f '' tsupport φ := by
   -- Off `f '' supp φ`, the fibre integrals of the real and imaginary parts both vanish.
-  have hsub (g : 𝓓(Ω, ℝ)) (hg : ∀ x, φ x = 0 → g x = 0) :
-      tsupport (fiberIntegralCLM μ ν f hf hfΩ hsurj g) ⊆ f '' tsupport φ :=
-    (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj g).trans (image_mono (closure_mono
-      fun x hx h0 ↦ hx (hg x h0)))
-  have hr := hsub (postcompCLM (𝕜 := ℝ) Complex.reCLM φ) fun x h0 ↦ by simp [h0]
-  have hi := hsub (postcompCLM (𝕜 := ℝ) Complex.imCLM φ) fun x h0 ↦ by simp [h0]
+  have hr := (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj _).trans
+    (image_mono (tsupport_postcompCLM_subset (𝕜 := ℝ) Complex.reCLM φ))
+  have hi := (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj _).trans
+    (image_mono (tsupport_postcompCLM_subset (𝕜 := ℝ) Complex.imCLM φ))
   refine closure_minimal (fun y hy ↦ ?_) (φ.hasCompactSupport.isCompact.image_of_continuousOn
     (hf.continuousOn.mono φ.tsupport_subset)).isClosed
   by_contra hyK
