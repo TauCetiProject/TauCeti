@@ -290,7 +290,7 @@ private lemma eq_of_monotone_bijective_sing {f g : t.sing → s.sing}
     simp only [g', ofα_toα, ofβ_toβ]
   exact congrArg Subtype.val (hf_eq.trans ((congrArg ofβ hfa).trans hg_eq.symm))
 
-/-- An invertible bordism of finite 1-trusses has bijective singular and regular functions. -/
+/-- Two finite 1-trusses connected by an invertible bordism have the same number of elements. -/
 private lemma card_eq_of_isInvertible (h : t.IsBordism s R) (hinv : h.IsInvertible) :
     Nat.card T = Nat.card S := by
   obtain ⟨hsing, hreg⟩ := h.bijective_singFun_regFun_of_isInvertible hinv
@@ -379,6 +379,7 @@ variable {X Y : TBord}
 noncomputable def Hom.ofIso (f : X.truss.Iso Y.truss) : X ⟶ Y :=
   ⟨f.rel, f.isBordism_rel⟩
 
+/-- The underlying relation of the morphism of `TBord` induced by an isomorphism `φ` of 1-trusses is the relation `φ a ⊴ b`. -/
 @[simp]
 lemma Hom.ofIso_rel (f : X.truss.Iso Y.truss) : (Hom.ofIso f).rel = f.rel :=
   -- The morphism is defined to carry this relation.
