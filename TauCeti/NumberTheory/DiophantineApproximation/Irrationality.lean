@@ -11,7 +11,7 @@ import TauCeti.Data.Rat.Cast.Order
 /-!
 # Irrationality from small integer linear forms
 
-`TauCeti.irrational_of_tendsto_abs_sub_mul` shows that `α` is irrational if the errors
+`Filter.Tendsto.irrational_of_abs_sub_mul` shows that `α` is irrational if the errors
 `|x - α y|` for integers `x` and `y` tend to zero and are frequently nonzero. The proof uses
 the imported bound `Rat.inv_den_le_abs_sub_mul` for rational `r`, which gives
 `|x - r y| ≥ 1 / r.den` whenever `x ≠ r y`.
@@ -44,7 +44,7 @@ theorem Irrational.eventually_forall_lt_of_abs_mul_sub_le {θ : ℝ} (hθ : Irra
 /-- **Irrationality criterion.** If the errors `|x - α y|` of integer approximations tend to
 zero and are frequently nonzero, then `α` is irrational. In particular this applies to
 positive denominators with `x / y ≠ α`. -/
-theorem TauCeti.irrational_of_tendsto_abs_sub_mul {ι : Type*} {l : Filter ι} {α : ℝ}
+theorem Filter.Tendsto.irrational_of_abs_sub_mul {ι : Type*} {l : Filter ι} {α : ℝ}
     {x y : ι → ℤ} (h : Tendsto (fun i ↦ |(x i : ℝ) - α * y i|) l (𝓝 0))
     (hne : ∃ᶠ i in l, (x i : ℝ) ≠ α * y i) : Irrational α := by
   by_contra hrat
