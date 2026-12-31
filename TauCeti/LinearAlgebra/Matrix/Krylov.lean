@@ -167,8 +167,9 @@ theorem mul_krylovMatrix [Semiring R] {A B P : Matrix (Fin n) (Fin n) R} (h : P 
 
 /-- Scaling the starting vector scales the Krylov matrix: `K(A, c x) = c K(A, x)`. -/
 @[simp]
-theorem krylovMatrix_smul [CommSemiring R] (A : Matrix (Fin n) (Fin n) R) (c : R)
-    (x : Fin n → R) : krylovMatrix A (c • x) = c • krylovMatrix A x := by
+theorem krylovMatrix_smul {S : Type*} [Semiring R] [DistribSMul S R] [SMulCommClass S R R]
+    (A : Matrix (Fin n) (Fin n) R) (c : S) (x : Fin n → R) :
+    krylovMatrix A (c • x) = c • krylovMatrix A x := by
   ext i j
   simp [mulVec_smul]
 
