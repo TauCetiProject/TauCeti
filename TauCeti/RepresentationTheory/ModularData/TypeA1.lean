@@ -625,7 +625,8 @@ theorem dimension_eq_qInt (k : ℕ) (a : Labels k) :
 /-- Every quantum dimension of type A1 at level `k` is positive. -/
 theorem dimension_pos (k : ℕ) (a : Labels k) : 0 < dimension k a := by
   have h := qInt_two_mul_cos_pi_div_pos (m := k + 2) (n := a.val + 1) a.val.succ_pos (by omega)
-  rwa [dimension_eq_qInt, angle_def, ← Nat.cast_ofNat, ← Nat.cast_add]
+  rw [dimension_eq_qInt, angle_def]
+  exact_mod_cast h
 
 /-- **The unnormalized `S`-matrix entries are quantum integers**,
 `S a b = [(a + 1) (b + 1)]_q = (q ^ n - q ^ (-n)) / (q - q⁻¹)` with `n = (a + 1) (b + 1)` and
