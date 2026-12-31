@@ -59,13 +59,13 @@ private theorem compApply_apply (π : ContRepresentation R G V) (T : V →L[ℝ]
 
 end CompApply
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {R : Type*} [Ring R] {V : Type*} [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module ℝ V] [ContinuousSMul ℝ V] [Module R V]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {π : ContRepresentation R G V} {D : V → GroupLieAlgebra I G →ₗ[ℝ] V}
+  {π : ContRepresentation R G V}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold BoundarylessModel.interiorChartedSpace
@@ -74,13 +74,15 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 `t⁻¹ (π (exp (t X)) v - v)` converge to `w`, then `g ↦ T (π g v)` has derivative `T (π y w)` at
 every `y` along the line `t ↦ y * exp (t X)`, for every continuous real linear map `T` to a normed
 space. -/
-theorem hasDerivAt_comp_orbit {v w : V} {X : GroupLieAlgebra I G}
+theorem hasDerivAt_comp_orbit [CompleteSpace E] {v w : V} {X : GroupLieAlgebra I G}
     (h : Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
     (T : V →L[ℝ] F) (y : G) :
     HasDerivAt (fun t : ℝ ↦ T (π (y * mulInvariantExp (I := I) (t • X)) v)) (T (π y w)) 0 := by
   rw [hasDerivAt_iff_tendsto_slope_zero]
   refine (((compApply π T y).continuous.tendsto _).comp h).congr fun t ↦ ?_
   simp [compApply_apply, map_smul, map_sub, map_mul]
+
+variable [FiniteDimensional ℝ E] {D : V → GroupLieAlgebra I G →ₗ[ℝ] V}
 
 /-- `contMDiff_comp_orbit` for a boundaryless model with corners. -/
 private theorem contMDiff_comp_orbit_of_boundaryless [I.Boundaryless]

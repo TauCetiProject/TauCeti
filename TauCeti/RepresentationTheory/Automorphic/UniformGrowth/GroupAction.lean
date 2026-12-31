@@ -339,8 +339,8 @@ private theorem hasDerivAt_toSmooth_mul_mulInvariantExp [T2Space G]
       ((toSmooth I H Γ J N (lieDeriv I H Γ J N f X)).val
         (x * (mulInvariantExp (I := I) (s • X), 1))) s := by
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul X (toSmooth I H Γ J N f) x.1 x.2 s
-  simpa only [Prod.mul_def, mul_one, lieDeriv_apply, toSmooth_representation, representation_ι_apply,
-    lie_eq_derivedAction] using h
+  simpa only [Prod.mul_def, mul_one, lieDeriv_apply, toSmooth_representation,
+    representation_ι_apply, lie_eq_derivedAction] using h
 
 /-- The values of a translate: `(R(g) f) x = f (x * (g, 1))`. -/
 private theorem toSmooth_contRepresentation_val (g : G) (f : UniformGrowthStage I H Γ J N)

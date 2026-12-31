@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Module.Bases.NormBounds
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 
 /-!
@@ -84,14 +85,14 @@ private theorem hasFDerivAt_comp_mul_mulInvariantExp
   let b : Module.Basis _ ℝ (GroupLieAlgebra I G) := Module.finBasis ℝ (GroupLieAlgebra I G)
   -- The coordinates of `v` are bounded by a multiple of `‖v‖`.
   obtain ⟨K, hK₀, hK⟩ : ∃ K > 0, ∀ v : E, ∑ j, ‖b.repr v j‖ ≤ K * ‖v‖ := by
-    choose C hC₀ hC using fun j ↦
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (b.coord j)).bound
-    refine ⟨∑ j, C j + 1, add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun j _ ↦ (hC₀ j).le) one_pos,
-      fun v ↦ ?_⟩
-    calc ∑ j, ‖b.repr v j‖ ≤ ∑ j, C j * ‖v‖ := Finset.sum_le_sum fun j _ ↦ hC j v
+    let bE : Module.Basis _ ℝ E := b
+    let L := bE.equivFunL.toContinuousLinearMap
+    refine ⟨Module.finrank ℝ (GroupLieAlgebra I G) * ‖L‖ + 1, by positivity, fun v ↦ ?_⟩
+    calc ∑ j, ‖b.repr v j‖ ≤ Finset.univ.card • (‖L‖ * ‖v‖) :=
+          Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ bE.norm_repr_le_opNorm_equivFunL_mul j v
       _ ≤ _ := by
-        rw [← Finset.sum_mul]
-        exact mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v)
+        rw [Finset.card_fin, nsmul_eq_mul, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg v)
   refine .of_isLittleO <| isLittleO_iff.2 fun c hc₀ ↦ ?_
   -- Close to `g` the derivatives along all lines differ little from those at `g`.
   have hnear := hf.and <| eventually_all.2 fun j ↦
@@ -139,12 +140,9 @@ theorem mdifferentiableAt_of_hasDerivAt_mul_mulInvariantExp
   have hg₀ : Tendsto (fun y ↦ g⁻¹ * y) (𝓝 g) (𝓝 1) := by
     simpa using hg.continuousAt.tendsto
   have h := (hasFDerivAt_comp_mul_mulInvariantExp hf hc).differentiableAt.mdifferentiableAt
-  rw [← inv_mul_cancel g] at hlog hlog₀
-  rw [← hlog₀] at h
-  refine ((h.comp _ hlog).comp g hg).congr_of_eventuallyEq ?_
+  refine ((h.comp_of_eq _ hlog hlog₀).comp_of_eq _ hg (inv_mul_cancel g)).congr_of_eventuallyEq ?_
   filter_upwards [hg₀.eventually hinv] with y hy
-  have hy' : mulInvariantExp (I := I) (G := G)
-      (he.localInverse (g⁻¹ * y) : GroupLieAlgebra I G) = g⁻¹ * y := hy
-  simp only [Function.comp_apply, hy', mul_inv_cancel_left]
+  rw [Function.comp_apply, id_eq] at hy
+  simp only [Function.comp_apply, hy, mul_inv_cancel_left]
 
 end TauCeti
