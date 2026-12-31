@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
+import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
 /-!
@@ -40,15 +41,9 @@ noncomputable def detRep :
     coordinateHopfAlgebra ℚ 2 →ₐc[ℚ] coordinateHopfAlgebra ℚ n :=
   let d : Fin 2 → GroupLike ℚ (coordinateHopfAlgebra ℚ n) :=
     ![determinantGroupLike ℚ n, (determinantGroupLike ℚ n)⁻¹]
-  coordinateBialgHomOfMultiplicative ℚ 2 (Matrix.diagonal fun i ↦ (d i).val)
-    (by
-      simp only [diagonal_map, map_zero, diagonal_mul_diagonal, Bialgebra.comulAlgHom_apply,
-        (d _).isGroupLikeElem_val.comul_eq_tmul_self, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-        mul_one])
-    (by
-      simp only [diagonal_map, map_zero, Bialgebra.counitAlgHom_apply,
-        (d _).isGroupLikeElem_val.counit_eq_one, diagonal_one])
+  letI := Comodule.ofGroupLike (Pi.basisFun ℚ (Fin 2)) (fun i ↦ (d i).val)
+    fun i ↦ (d i).isGroupLikeElem_val
+  Comodule.coordinateBialgHom (Pi.basisFun ℚ (Fin 2))
 
 /-- A matrix `g` sends `(1, 1)` to `(det g, (det g)⁻¹)`. -/
 theorem matrixHom_detRep_mulVec {A : Type} [CommRing A] [Algebra ℚ A] (g : GL (Fin n) A) :
@@ -65,7 +60,8 @@ theorem matrixHom_detRep_mulVec {A : Type} [CommRing A] [Algebra ℚ A] (g : GL 
       pointToGeneralLinear_generalLinearToPoint]
   ext i
   fin_cases i <;>
-    simp [mulVec, dotProduct, detRep, coordinateBialgHomOfMultiplicative_X, h1, h2,
+    simp [mulVec, dotProduct, detRep, Comodule.coordinateBialgHom_X,
+      Comodule.coefficientMatrix_ofGroupLike, h1, h2,
       -determinantGroupLike_val, -GroupLike.val_inv]
 
 /-- `SLₙ` is the stabilizer of `(1, 1)`. -/
@@ -94,7 +90,8 @@ theorem isClosed_range_matrixHom_detRep_mulVec :
     simp only [matrixHom_detRep_mulVec]
     refine ⟨?_, fun hv : v 0 * v 1 = 1 ↦ ?_⟩
     · rintro ⟨g, rfl⟩
-      exact (GeneralLinearGroup.det g).mul_inv
+      simpa only [mem_ofPred_eq, cons_val_zero, cons_val_one] using
+        (GeneralLinearGroup.det g).mul_inv
     · obtain ⟨g, hg⟩ := GeneralLinearGroup.det_surjective (n := Fin n) (Units.mkOfMulEqOne _ _ hv)
       refine ⟨g, ?_⟩
       dsimp only

@@ -147,9 +147,7 @@ theorem isCompact_closure_finiteProjection_image_preimage_adelicDomain
   obtain ⟨c, hc, hx⟩ := mem_iUnion₂.1 hx
   rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
     map_algebraMap_mul_mem_adelicDomain_iff, map_snd_onPoints] at hx
-  refine mem_iUnion₂.2 ⟨c, hc, ?_⟩
-  rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv]
-  exact hx.2
+  exact mem_iUnion₂.2 ⟨c, hc, mem_smul_set_iff_inv_smul_mem.2 (by simpa using hx.2)⟩
 
 /-- **The Siegel property for the part of `G(𝔸)` in an adelic Siegel domain.** Let `G = Spec H` be
 an affine group over `ℚ` with a closed immersion into `GLₙ`, let `C` be a finite subset of

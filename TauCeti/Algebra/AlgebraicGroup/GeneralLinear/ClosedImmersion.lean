@@ -158,7 +158,8 @@ theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
       map_zero]
   · let : Ring H := Algebra.semiringToRing k
     obtain ⟨y, hy⟩ := (Set.ext_iff.1 (AlgHom.range_comp_right_of_surjective (R := R)
-      (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective) _).2 hg
+      (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective) _).2 fun a ha ↦
+        hg a (by simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom] using ha)
     refine ⟨toConv y, (pointsMulEquiv (R := k) e.dim).symm.injective ?_⟩
     rw [pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, generalLinearToPoint_onPoints,
       ofConv_toConv]

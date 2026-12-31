@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -298,11 +299,9 @@ theorem coe_pointsToGL (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
 /-- The points of `SLₙ` as invertible matrices form the kernel of the determinant. -/
 theorem range_pointsToGL :
     (pointsToGL R n A).range = (Matrix.GeneralLinearGroup.det : GL (Fin n) A →* Aˣ).ker := by
-  rw [← Matrix.SpecialLinearGroup.range_toGL_eq_ker_det]
-  ext g
-  rw [MonoidHom.mem_range, MonoidHom.mem_range,
-    (pointsMulEquiv (R := R) (A := A) n).surjective.exists]
-  exact exists_congr fun x ↦ by rw [pointsToGL_apply]
+  rw [pointsToGL,
+    MonoidHom.range_comp_of_surjective _ _ (pointsMulEquiv (R := R) (A := A) n).surjective,
+    Matrix.SpecialLinearGroup.range_toGL_eq_ker_det]
 
 /-- An invertible matrix is the matrix of a point of `SLₙ` exactly when its determinant is one. -/
 theorem mem_range_pointsToGL_iff {g : GL (Fin n) A} :
