@@ -548,6 +548,71 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_m
 
 end WithRationalHom
 
+section Model
+
+variable (B : FiniteLocallyFreeSheaf X) (M : FrobeniusModuleCat σ.hom.functionFieldMap.hom)
+    (e : ((genericFiber X).obj B).obj ≅ M.carrier)
+
+/-- Realize a difference module on a bundle with a prescribed generic fiber identification. -/
+-- Expose the bundle projection in dependent statements about the model.
+@[expose]
+def ofGenericFiberIso : RationalDifferenceConnection σ :=
+  mk B <| (finiteProjectiveModules X.functionField).isoMk <|
+    e ≪≫ M.linearization.symm ≪≫
+      (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso e.symm ≪≫
+        genericFiberPullbackIso σ.hom B
+
+@[simp] theorem ofGenericFiberIso_bundle : (ofGenericFiberIso B M e).bundle = B := rfl
+
+/-- The connection arrow on a bundle model transports the inverse linearization through
+the chosen identification of the generic fiber. -/
+theorem ofGenericFiberIso_connectionIso_hom_hom :
+    (ofGenericFiberIso B M e).connectionIso.hom.hom =
+      e.hom ≫ M.linearization.inv ≫
+        (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map e.inv ≫
+          (genericFiberPullbackIso σ.hom B).hom := by
+  simp only [ofGenericFiberIso, mk_connectionIso, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+  -- The model has underlying bundle B, so the two pullbacks coincide definitionally.
+  rfl
+
+/-- Transport the linearization of the difference module to the prescribed bundle. -/
+@[simp] theorem ofGenericFiberIso_genericLinearization_hom :
+    (ofGenericFiberIso B M e).genericLinearization.hom =
+      (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map e.hom ≫ M.linearization.hom ≫
+        e.inv := by
+  let c : ((genericFiber X).obj B).obj ≅
+      ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj B)).obj :=
+    (finiteProjectiveModules X.functionField).ι.mapIso (ofGenericFiberIso B M e).connectionIso
+  let p := genericFiberPullbackIso σ.hom B
+  let d := (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso e
+  have hc : c.hom = e.hom ≫ M.linearization.inv ≫ d.inv ≫ p.hom :=
+    ofGenericFiberIso_connectionIso_hom_hom B M e
+  -- The linearization first uses the pullback comparison p and then the inverse
+  -- of the connection c after forgetting finite projectivity.
+  change p.hom ≫ c.inv = d.hom ≫ M.linearization.hom ≫ e.inv
+  rw [Iso.comp_inv_eq, hc]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+
+/-- The isomorphism of difference modules from the generic fiber of `ofGenericFiberIso B M e`
+to `M` with underlying linear isomorphism `e`. -/
+def toFrobeniusModuleOfGenericFiberIso :
+    (ofGenericFiberIso B M e).toFrobeniusModule.obj ≅ M :=
+  FrobeniusModuleCat.isoMk e <| ((Iso.eq_comp_inv e).mp <|
+    (ofGenericFiberIso_genericLinearization_hom B M e).trans (Category.assoc _ _ _).symm).symm
+
+@[simp] theorem toFrobeniusModuleOfGenericFiberIso_hom_hom_f :
+    (toFrobeniusModuleOfGenericFiberIso B M e).hom.hom.f = e.hom := by
+  unfold toFrobeniusModuleOfGenericFiberIso
+  exact FrobeniusModuleCat.isoMk_hom_hom_f _ _
+
+@[simp] theorem toFrobeniusModuleOfGenericFiberIso_inv_hom_f :
+    (toFrobeniusModuleOfGenericFiberIso B M e).inv.hom.f = e.inv := by
+  unfold toFrobeniusModuleOfGenericFiberIso
+  exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
+
+end Model
+
 section Equivalence
 
 variable (σ) in
@@ -557,12 +622,7 @@ as a rational difference connection on the trivial bundle `𝒪_X^I`. -/
 @[expose]
 def ofBasis (M : FrobeniusModuleCat σ.hom.functionFieldMap.hom) {I : Type u} [Finite I]
     (b : Module.Basis I X.functionField M.carrier) : RationalDifferenceConnection σ :=
-  mk (FiniteLocallyFreeSheaf.free X I) <|
-    (finiteProjectiveModules X.functionField).isoMk <|
-      genericFiberFreeIsoOfBasis b ≪≫ M.linearization.symm ≪≫
-        (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso
-            (genericFiberFreeIsoOfBasis b).symm ≪≫
-          genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)
+  ofGenericFiberIso (FiniteLocallyFreeSheaf.free X I) M (genericFiberFreeIsoOfBasis b)
 
 /-- The underlying bundle of `ofBasis σ M b` is the trivial bundle `𝒪_X^I`. -/
 @[simp]
@@ -580,10 +640,7 @@ theorem ofBasis_connectionIso_hom_hom (M : FrobeniusModuleCat σ.hom.functionFie
         (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
           (genericFiberFreeIsoOfBasis b).inv ≫
         (genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)).hom := by
-  simp only [ofBasis, mk_connectionIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
-  -- The source and target of the composite are computed from the trivial bundle in `ofBasis`.
-  rfl
+  exact ofGenericFiberIso_connectionIso_hom_hom _ M (genericFiberFreeIsoOfBasis b)
 
 /-- The generic linearization of `ofBasis σ M b` is `M.linearization`, transported along the
 identification of the generic fiber of `𝒪_X^I` with `M` given by `b`. -/
@@ -593,21 +650,8 @@ theorem ofBasis_genericLinearization_hom (M : FrobeniusModuleCat σ.hom.function
     (ofBasis σ M b).genericLinearization.hom =
       (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
           (genericFiberFreeIsoOfBasis b).hom ≫
-        M.linearization.hom ≫ (genericFiberFreeIsoOfBasis b).inv := by
-  let c : ((genericFiber X).obj (FiniteLocallyFreeSheaf.free X I)).obj ≅
-      ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj
-        (FiniteLocallyFreeSheaf.free X I))).obj :=
-    (finiteProjectiveModules X.functionField).ι.mapIso (ofBasis σ M b).connectionIso
-  let p := genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)
-  let e := (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso
-    (genericFiberFreeIsoOfBasis b)
-  have hc : c.hom = (genericFiberFreeIsoOfBasis b).hom ≫ M.linearization.inv ≫ e.inv ≫ p.hom :=
-    ofBasis_connectionIso_hom_hom M b
-  -- The trivial bundle in `ofBasis` gives the source of `p`. Cancel the connection
-  -- isomorphism by composing with `c.hom` to use the forward formula `hc`.
-  change p.hom ≫ c.inv = e.hom ≫ M.linearization.hom ≫ (genericFiberFreeIsoOfBasis b).inv
-  rw [Iso.comp_inv_eq, hc]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+        M.linearization.hom ≫ (genericFiberFreeIsoOfBasis b).inv :=
+  ofGenericFiberIso_genericLinearization_hom _ M (genericFiberFreeIsoOfBasis b)
 
 variable (σ) in
 /-- The generic fiber of `ofBasis σ M b` is canonically isomorphic to `M` as a difference
@@ -615,9 +659,7 @@ module over `(k(X), σ_K)`. -/
 def toFrobeniusModuleOfBasisIso (M : FrobeniusModuleCat σ.hom.functionFieldMap.hom)
     {I : Type u} [Finite I] (b : Module.Basis I X.functionField M.carrier) :
     (ofBasis σ M b).toFrobeniusModule.obj ≅ M :=
-  FrobeniusModuleCat.isoMk (genericFiberFreeIsoOfBasis b) <|
-    ((Iso.eq_comp_inv (genericFiberFreeIsoOfBasis b)).mp <|
-      (ofBasis_genericLinearization_hom M b).trans (Category.assoc _ _ _).symm).symm
+  toFrobeniusModuleOfGenericFiberIso _ M (genericFiberFreeIsoOfBasis b)
 
 /-- The forward `k(X)`-linear map of `toFrobeniusModuleOfBasisIso` is the basis identification
 `(genericFiberFreeIsoOfBasis b).hom`. -/
@@ -626,8 +668,7 @@ theorem toFrobeniusModuleOfBasisIso_hom_hom_f
     (M : FrobeniusModuleCat σ.hom.functionFieldMap.hom) {I : Type u} [Finite I]
     (b : Module.Basis I X.functionField M.carrier) :
     (toFrobeniusModuleOfBasisIso σ M b).hom.hom.f = (genericFiberFreeIsoOfBasis b).hom := by
-  unfold toFrobeniusModuleOfBasisIso
-  exact FrobeniusModuleCat.isoMk_hom_hom_f _ _
+  exact toFrobeniusModuleOfGenericFiberIso_hom_hom_f _ _ _
 
 /-- The inverse `k(X)`-linear map of `toFrobeniusModuleOfBasisIso` is the basis identification
 `(genericFiberFreeIsoOfBasis b).inv`. -/
@@ -636,8 +677,7 @@ theorem toFrobeniusModuleOfBasisIso_inv_hom_f
     (M : FrobeniusModuleCat σ.hom.functionFieldMap.hom) {I : Type u} [Finite I]
     (b : Module.Basis I X.functionField M.carrier) :
     (toFrobeniusModuleOfBasisIso σ M b).inv.hom.f = (genericFiberFreeIsoOfBasis b).inv := by
-  unfold toFrobeniusModuleOfBasisIso
-  exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
+  exact toFrobeniusModuleOfGenericFiberIso_inv_hom_f _ _ _
 
 variable (σ) in
 /-- Realize a finite-dimensional difference module over `(k(X), σ_K)` on a trivial vector bundle

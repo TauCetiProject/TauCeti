@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Lubin–Tate division fields
@@ -91,6 +92,11 @@ on `f`.
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModuleHom`: for two Lubin–Tate polynomials
   `f` and `g`, the homomorphism `[a]_(f, g)` maps roots of the iterates of `g` to roots of the
   iterates of `f`.
+* `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`: over a complete local ring
+  with an endomorphism `φ`, let `P` be a Lubin–Tate polynomial and `Q` a polynomial, both with
+  coefficients fixed by `φ`. A series `θ` with `θ(0) = 0`, invertible linear coefficient and
+  `Q(θ) = θ^φ(P)` maps the roots of the iterates of `P` to roots of the iterates of `Q` of the same
+  exact level.
 * `TauCeti.IsLubinTatePolynomial.map_iterate_eq_X_pow_of_not_faithfulSMul`,
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
@@ -109,6 +115,7 @@ on `f`.
   division field.
 * `TauCeti.IsLubinTatePolynomial.divisionField_eq_divisionField`: the division fields depend on
   `π`, but not on `f`.
+* `TauCeti.IsLubinTatePolynomial.finrank_divisionField_succ`: the degree of the division fields.
 * `TauCeti.finrank_adjoin_primitive_lubinTate_root`: both statements over a nonarchimedean local
   field, inside an algebraic closure.
 
@@ -266,6 +273,46 @@ theorem faithfulSMul_of_aeval_iterate_ne_zero {B : Type*} [CommRing B] [IsDomain
   exact ht' (by rw [eq_zero_of_pow_eq_zero ht, hf.aeval_zero_iterate])
 
 end Degree
+
+/-! ### Torsion levels under solutions of the semilinear interpolation problem -/
+
+/-- **A semilinear solution preserves torsion levels.** Let `A` be a complete local ring, `P` a
+Lubin–Tate polynomial and `Q` a polynomial over `A`, `φ` an endomorphism of `A` fixing their
+coefficients, and `θ` a series with `θ(0) = 0` and invertible linear coefficient `a` such that
+`Q(θ) = θ^φ(P)`, where `θ^φ` is `θ` with `φ` applied to its coefficients. Then a root `t` of some
+iterate of `P` is a root of the `k`-th iterate of `P` exactly when `θ(t)` is a root of the `k`-th
+iterate of `Q`. -/
+theorem aeval_aevalRoot_iterate_eq_zero_iff {A B : Type*} [CommRing A] [IsLocalRing A]
+    [IsAdicComplete (maximalIdeal A) A] [CommRing B] [Algebra A B] {φ : A →+* A} {c : A} {q : ℕ}
+    {P Q : A[X]} (hP : IsLubinTatePolynomial c q P) (hPφ : P.map φ = P) (hQφ : Q.map φ = Q)
+    {a : A} (ha : IsUnit a) {θ : PowerSeries A}
+    (hθ : IsSemilinearLubinTateInterpolant φ (Q : PowerSeries A) (P : PowerSeries A)
+      (fun _ : Unit ↦ a) θ) (k : ℕ) {m : ℕ} {t : B} (ht : aeval t (P.comp^[m] X) = 0) :
+    aeval ((hP.isDistinguishedAt_iterate m).aevalRoot ht θ) (Q.comp^[k] X) = 0 ↔
+      aeval t (P.comp^[k] X) = 0 := by
+  have H := hP.isDistinguishedAt_iterate m
+  induction k generalizing a θ t with
+  | zero =>
+    obtain ⟨hθ₀, hθ₁, -⟩ := isSemilinearLubinTateInterpolant_unit_iff.mp hθ
+    simpa using (H.associated_aevalRoot ht hθ₀ (hθ₁ ▸ ha)).eq_zero_iff.symm
+  | succ k ih =>
+    obtain ⟨hθ₀, -, hθe⟩ := isSemilinearLubinTateInterpolant_unit_iff.mp hθ
+    have hP₀ := hP.isLubinTateSeries
+    have hsucc (R : A[X]) (s : B) (j : ℕ) :
+        aeval s (R.comp^[j + 1] X) = aeval (aeval s R) (R.comp^[j] X) := by
+      rw [Function.iterate_succ_apply, comp_X, aeval_iterate_comp]
+    -- `Q(θ(t)) = θ^φ(P(t))`, and `θ^φ` satisfies the same hypotheses as `θ`
+    have ht' : aeval (H.aevalRoot ht (P : PowerSeries A)) (P.comp^[m] X) = 0 := by
+      rw [H.aevalRoot_coe, ← hsucc]
+      exact hP.aeval_iterate_eq_zero_of_le m.le_succ ht
+    have hθ' : IsSemilinearLubinTateInterpolant φ (Q : PowerSeries A) (P : PowerSeries A)
+        (fun _ : Unit ↦ φ a) (θ.map φ) := by
+      rw [PowerSeries.map_eq_mvPowerSeries_map]
+      simpa only [← polynomial_map_coe, hQφ, hPφ] using
+        hθ.map φ rfl hP₀.constantCoeff_eq_zero
+    rw [hsucc, hsucc, H.aeval_aevalRoot ht Q (.of_constantCoeff_zero' hθ₀), hθe,
+      H.aevalRoot_subst ht H hP₀.hasSubst ht', ← H.aevalRoot_coe ht]
+    exact ih (ha.map φ) hθ' ht'
 
 /-! ### All roots of the iterate are polynomials in a primitive root -/
 
@@ -678,6 +725,16 @@ theorem monotone_divisionField {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
     (hf : IsLubinTatePolynomial π q f) : Monotone (divisionField K L f) := fun _ _ h ↦
   divisionField_le_iff.mpr fun _ hs ↦ mem_divisionField (hf.aeval_iterate_eq_zero_of_le h hs)
 
+/-- If every root in `L` of the `(m + 1)`-st iterate is a root of the `m`-th, then the division
+fields of levels `m + 1` and `m` in `L` agree. -/
+theorem divisionField_succ_eq_of_forall {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ}
+    {f : O[X]} (K : Type*) {L : Type*} [Field K] [Field L] [Algebra O L] [Algebra K L]
+    (hf : IsLubinTatePolynomial π q f) {m : ℕ}
+    (h : ∀ s : L, aeval s (f.comp^[m + 1] X) = 0 → aeval s (f.comp^[m] X) = 0) :
+    divisionField K L f (m + 1) = divisionField K L f m :=
+  (divisionField_le_iff.mpr fun s hs ↦ mem_divisionField (h s hs)).antisymm
+    (hf.monotone_divisionField K L m.le_succ)
+
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O[X]}
   (K : Type*) {L : Type*} [Field K] [Algebra O K] [Field L] [Algebra O L] [Algebra K L]
   [IsScalarTower O K L]
@@ -717,6 +774,29 @@ theorem divisionField_eq_divisionField
     divisionField K L f m = divisionField K L g m :=
   (divisionField_le_divisionField K hπ hf hg m).antisymm
     (divisionField_le_divisionField K hπ hg hf m)
+
+omit [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] hπ hf in
+variable (L) in
+/-- The division fields of a Lubin–Tate polynomial are finite extensions of `K`. -/
+theorem finiteDimensional_divisionField [IsLocalRing O] {q : ℕ}
+    (hf : IsLubinTatePolynomial π q f) (m : ℕ) : FiniteDimensional K (divisionField K L f m) := by
+  have hm := (hf.isMonicOfDegree_iterate m).monic
+  have : Finite {s : L | aeval s (f.comp^[m] X) = 0} :=
+    ((f.comp^[m] X).rootSet_finite L).subset fun s hs ↦
+      mem_rootSet'.mpr ⟨(hm.map (algebraMap O L)).ne_zero, hs⟩
+  rw [divisionField_def]
+  exact finiteDimensional_adjoin fun s hs ↦ .tower_top (R := O) ⟨_, hm, hs⟩
+
+/-- **The degree of the division fields**: if the `(m + 1)`-st iterate of `f` splits over `L`, then
+the division field of level `m + 1` has degree `(q - 1) q ^ m` over `K`. -/
+theorem finrank_divisionField_succ [IsFractionRing O K] {m : ℕ}
+    (hL : ((f.comp^[m + 1] X).map (algebraMap O L)).Splits) :
+    Module.finrank K (divisionField K L f (m + 1)) =
+      (Nat.card (ResidueField O) - 1) * Nat.card (ResidueField O) ^ m := by
+  have : FaithfulSMul O L := .trans O K L
+  obtain ⟨t, ht, ht'⟩ := hf.exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hL
+  rw [hf.divisionField_eq_adjoin_simple K hπ ht ht', hf.finrank_adjoin_eq hπ ht ht',
+    Nat.add_sub_cancel]
 
 end IsLubinTatePolynomial
 

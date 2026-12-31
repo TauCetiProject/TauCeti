@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Squarefree
+import TauCeti.Data.Rat.PrimitiveDenominator
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.SplittingField.Basic
@@ -35,11 +36,17 @@ conic fields in characteristic not two:
   roots `±√a`, `±√b`, `±√β`, `±z √b / √β` of `(X² - a)(X² - b)(X⁴ - 2x X² + b z²)`, whose quartic
   factor is split by `TauCeti.map_X_pow_four_sub_add_eq_mul`; for `β = 0`, `F = K(√a, √b)`;
 * `TauCeti.IsConicFieldOf.swap`: `F` is also the conic field of `(b, a)` at `(2x, 2z, 2y)`;
+* `TauCeti.IsConicFieldOf.mul_add_sq`: multiplying `β` by the square of a nonzero element of
+  `K(√a)` does not change the conic field;
 * `TauCeti.IsConicFieldOf.isCyclic_algEquiv_adjoin_mul` and
   `TauCeti.IsConicFieldOf.finrank_adjoin_mul`: for any square roots `sa, sb` of `a, b` in `F`,
   the extension `F / K(sa sb)` is cyclic of degree four;
 * `TauCeti.IsConicFieldOf.finrank_eq_of_squarefree`: for squarefree integers `a, b ≠ 1`, the
   degree over `ℚ` is `8`, or `4` when `a = b`.
+
+For integers `a`, `b`, every nonzero rational point of the conic is a rational multiple of a
+primitive integral one
+(`TauCeti.exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`).
 
 The key point is that `β` is not a square in `E = K(√a, √b)`
 (`TauCeti.notMem_adjoin_pair_of_sq_eq`): `β β' = b z²` for the conjugate `β' = x - y √a`,
@@ -79,6 +86,20 @@ theorem isConicFieldOf_iff :
       ∃ sa sb r : F, sa ^ 2 = algebraMap K F a ∧ sb ^ 2 = algebraMap K F b ∧
         r ^ 2 = algebraMap K F x + algebraMap K F y * sa ∧ adjoin K {sa, sb, r} = ⊤ :=
   Iff.rfl
+
+/-! ### Primitive integral points -/
+
+/-- **Primitive integral points.** For integers `a`, `b`, a nonzero rational point of the conic
+`x² - a y² - b z² = 0` is a nonzero rational multiple of an integral point whose coordinates
+generate the unit ideal of `ℤ`. -/
+theorem exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero {a b : ℤ} {x y z : ℚ}
+    (hne : (x, y, z) ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
+    ∃ (q : ℚ) (X Y Z : ℤ), q ≠ 0 ∧ x = q * X ∧ y = q * Y ∧ z = q * Z ∧
+      X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0 ∧ ∃ u v w : ℤ, u * X + v * Y + w * Z = 1 := by
+  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hprim⟩ := Rat.exists_eq_mul_intCast_primitive hne
+  refine ⟨q, X, Y, Z, hq, rfl, rfl, rfl, ?_, hprim⟩
+  have h : q ^ 2 * ((X : ℚ) ^ 2 - a * Y ^ 2 - b * Z ^ 2) = 0 := by linear_combination hpt
+  exact_mod_cast (mul_eq_zero.mp h).resolve_left (pow_ne_zero 2 hq)
 
 /-! ### Square roots on the conic -/
 
@@ -342,6 +363,47 @@ theorem swap [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare 
   rw [eq_top_iff, ← htop, adjoin_le_iff]
   rintro w (rfl | rfl | rfl)
   exacts [hsa', subset_adjoin _ _ (by simp), hrM]
+
+/-- **Changing the point by a square of `K(√a)`.** Let `F` be the conic field of `(a, b)` at
+`(x, y, z)`, and let `u² - a v² ≠ 0`. Multiplying `β = x + y √a` by `(u + v √a)²` and `z` by
+`u² - a v²` gives another point of the conic of `(a, b)`, with the same conic field `F`. -/
+theorem mul_add_sq (h : IsConicFieldOf a b x y z F) {u v : K} (huv : u ^ 2 - a * v ^ 2 ≠ 0) :
+    IsConicFieldOf a b (x * (u ^ 2 + a * v ^ 2) + 2 * a * y * u * v)
+      (y * (u ^ 2 + a * v ^ 2) + 2 * x * u * v) (z * (u ^ 2 - a * v ^ 2)) F := by
+  obtain ⟨hne, hpt, sa, sb, r, hsa, hsb, hr, htop⟩ := h
+  set c : F := algebraMap K F u + algebraMap K F v * sa with hc
+  have hc0 : c ≠ 0 := fun h0 ↦ huv <| (algebraMap K F).injective <| by
+    simp only [map_sub, map_mul, map_pow, map_zero]
+    linear_combination (algebraMap K F u - algebraMap K F v * sa) * h0 +
+      algebraMap K F v ^ 2 * hsa
+  refine ⟨fun h0 ↦ hne ?_, by linear_combination (u ^ 2 - a * v ^ 2) ^ 2 * hpt,
+    sa, sb, r * c, hsa, hsb, ?_, ?_⟩
+  · -- The change of coordinates `(x, y) ↦ (x', y')` has determinant `(u² - a v²)²`.
+    simp only [Prod.mk_eq_zero] at h0 ⊢
+    obtain ⟨hx, hy, hz⟩ := h0
+    have hN := pow_ne_zero 2 huv
+    refine ⟨(mul_eq_zero.mp ?_).resolve_right hN, (mul_eq_zero.mp ?_).resolve_right hN,
+      (mul_eq_zero.mp hz).resolve_right huv⟩
+    · linear_combination (u ^ 2 + a * v ^ 2) * hx - 2 * a * u * v * hy
+    · linear_combination (u ^ 2 + a * v ^ 2) * hy - 2 * u * v * hx
+  · simp only [map_add, map_mul, map_pow, map_ofNat, hc]
+    linear_combination (algebraMap K F u + algebraMap K F v * sa) ^ 2 * hr +
+      (algebraMap K F x * algebraMap K F v ^ 2 + 2 * algebraMap K F y * algebraMap K F u *
+        algebraMap K F v + algebraMap K F y * algebraMap K F v ^ 2 * sa) * hsa
+  · have hmem {s : F} (hs : s ∈ ({sa, sb, r * c} : Set F)) : s ∈ adjoin K {sa, sb, r * c} :=
+      subset_adjoin K _ hs
+    have hcM : c ∈ adjoin K {sa, sb, r * c} := add_mem (IntermediateField.algebraMap_mem _ u)
+      (mul_mem (IntermediateField.algebraMap_mem _ v) (hmem (by simp)))
+    rw [eq_top_iff, ← htop, adjoin_le_iff]
+    rintro w (rfl | rfl | rfl)
+    exacts [hmem (by simp), hmem (by simp),
+      by simpa [hc0] using div_mem (hmem (s := _ * c) (by simp)) hcM]
+
+/-- **Twisting by a square.** The conic field of `(a, b)` at `(x, y, z)` is also the conic field at
+`(c² x, c² y, c² z)` for `c ≠ 0`. -/
+theorem sq_mul (h : IsConicFieldOf a b x y z F) {c : K} (hc : c ≠ 0) :
+    IsConicFieldOf a b (c ^ 2 * x) (c ^ 2 * y) (c ^ 2 * z) F := by
+  convert h.mul_add_sq (u := c) (v := 0) (by simpa using hc) using 1 <;> ring
 
 /-- In characteristic not two, for `a, b` not squares and any square roots `sa, sb` of `a, b` in a
 conic field `F`, the degree `[F : K(sa sb)]` is `4`: the field `K(sa sb)` has degree `1` over `K`

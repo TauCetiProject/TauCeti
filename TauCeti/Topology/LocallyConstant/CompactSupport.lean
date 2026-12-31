@@ -63,8 +63,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
   the indicators `1_K • m` of compact open sets.
 * `LocallyConstant.compactlySupported.surjective_of_forall_compactOpenIndicator`: consequently, a
   linear map into `C_c^∞(X, M)` whose range contains every `1_K • m` is surjective.
-* `LocallyConstant.comap_subtypeVal_compactOpenIndicator`: restricting `1_W • m` to a subspace
-  gives the indicator of the compact open set that `W` cuts out of it.
+* `LocallyConstant.comap_subtypeVal_compactOpenIndicator`: if `W` cuts out a compact open subset
+  `K` of a subspace, then restricting `1_W • m` to the subspace gives `1_K • m`.
 * `LocallyConstant.map_compactOpenIndicator`: composing `1_K • m` with a map preserving `0` gives
   the indicator `1_K • f m`.
 * `LocallyConstant.compactlySupported_eq_top`, `LocallyConstant.compactlySupported_eq_bot`: every
@@ -180,8 +180,9 @@ theorem compactOpenIndicator_zero (K : CompactOpens X) :
 theorem compactOpenIndicator_bot (m : M) : compactOpenIndicator (⊥ : CompactOpens X) m = 0 :=
   ext fun x => compactOpenIndicator_of_notMem (by simp [← SetLike.mem_coe]) m
 
-/-- The restriction of the indicator `1_W • m` to a subspace `Z` is the indicator `1_K • m` of the
-compact open subset `K` of `Z` that `W` cuts out of `Z`. -/
+/-- If `W` cuts out a compact open subset `K` of a subspace `Z`, then the restriction of the
+indicator `1_W • m` to `Z` is the indicator `1_K • m`. The trace of `W` on `Z` is always open. It is
+compact when `Z` is closed, but not for every `Z`. -/
 theorem comap_subtypeVal_compactOpenIndicator {Z : Set X} {W : CompactOpens X}
     {K : CompactOpens Z} (h : Subtype.val ⁻¹' (W : Set X) = (K : Set Z)) (m : M) :
     (compactOpenIndicator W m).comap ⟨Subtype.val, continuous_subtypeVal⟩ =

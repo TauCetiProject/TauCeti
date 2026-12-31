@@ -108,6 +108,20 @@ theorem hasProd_charPowerSeries_diagonal [CompleteSpace R] {d : ι → R}
   exact TauCeti.tendsto_gaussNorm_charPowerSeries_sub_charPowerSeries_of_tendstoUniformly hbound
     (norm_diagonal_apply_le d) hdn hunif r.property
 
+/-- Removing the initial entry of a null diagonal splits off its linear Fredholm factor. -/
+theorem charPowerSeries_diagonal_succ [CompleteSpace R] {d : ℕ → R} (hd : Tendsto d atTop (𝓝 0)) :
+    (diagonal d).charPowerSeries =
+      (1 - PowerSeries.C (d 0) * PowerSeries.X) * (diagonal fun i ↦ d (i + 1)).charPowerSeries := by
+  have ht := hd.comp (tendsto_add_atTop_nat 1)
+  rw [← Nat.cofinite_eq_atTop] at hd ht
+  have hp := hasProd_charPowerSeries_diagonal (d := fun i ↦ d (i + 1)) ht
+  have he := (hasProd_charPowerSeries_diagonal hd).unique
+    (HasProd.zero_mul (f := fun i ↦ IsEntire.polynomialHom
+      (1 - Polynomial.C (d i) * Polynomial.X)) hp)
+  simpa only [Subring.coe_mul, IsEntire.coe_polynomialHom, Polynomial.coe_sub,
+    Polynomial.coe_one, Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_X] using
+    congrArg Subtype.val he
+
 end Normed
 
 end Matrix

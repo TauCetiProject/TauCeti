@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.UniformConvergence
@@ -27,14 +30,17 @@ and values in a Banach space, and let `g` be `C¹` on an open set containing the
 Then `g ∘ u` has weak derivative `x ↦ Dg(u x) ∘ Du x` on `Ω`. No integrability exponent enters:
 `Du` is only locally integrable, and continuity of `u` makes `Dg ∘ u` locally bounded. The
 domain-dependent form `x ↦ g(x, u x)` follows by composing with the graph map `x ↦ (x, u x)`.
-The same formula holds with no continuity of `u` when `g` is `C¹` and globally Lipschitz.
+The same formula holds with no continuity of `u` when `g` is `C¹` and globally Lipschitz, and
+therefore also when `g` is `C¹` and `u` is essentially bounded with values in a finite-dimensional
+space.
 
-One of the two hypotheses, continuity of `u` or a global Lipschitz bound on `g`, is needed. When
-neither holds the statement fails in general: in the plane, the function `u = -log |z|` has the
-locally integrable weak derivative `-z / |z|²` near `0`, but for `g = exp (2 ·)` the composition
-`g ∘ u = |z|⁻²` is not even locally integrable there. Continuity also matters for the `W^{1,p}`
-form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in `W^{1,4/3}` near `0`, but `u²` does
-not, since its derivative has size `|z|^{-9/5}` and `(9/5)(4/3) > 2`.
+The chain rule is therefore proved when `u` is continuous, when `u` is bounded or when `g` is
+globally Lipschitz. When none of these holds it fails in general: in the plane, the function
+`u = -log |z|` has the locally integrable weak derivative `-z / |z|²` near `0`, but for
+`g = exp (2 ·)` the composition `g ∘ u = |z|⁻²` is not even locally integrable there. Continuity
+also matters for the `W^{1,p}` form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in
+`W^{1,4/3}` near `0`, but `u²` does not, since its derivative has size `|z|^{-9/5}` and
+`(9/5)(4/3) > 2`.
 
 ## Proof
 
@@ -58,7 +64,11 @@ and continuous.
 * `TauCeti.HasWeakFDerivOn.contDiff_comp`: the same for globally `C¹` maps `g`.
 * `TauCeti.HasWeakFDerivOn.contDiff_comp_of_lipschitzWith`: the weak chain rule for a `C¹`,
   globally Lipschitz `g` and an arbitrary weakly differentiable `u`.
+* `TauCeti.HasWeakFDerivOn.contDiff_comp_of_memLp_top`: the weak chain rule for a `C¹` map `g` and
+  an essentially bounded `u`.
 * `TauCeti.HasWeakFDerivOn.contDiffOn_comp_graph`: the weak chain rule for `x ↦ g(x, u x)`.
+* `TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_comp_graph_eLpNorm_le`: an `Lᵖ` bound for its
+  weak derivative when `Dg` is bounded.
 * `TauCeti.HasWeakFDerivOn.sq`: the check `D(u²) = 2u Du` for continuous real `u`.
 
 ## References
@@ -285,6 +295,27 @@ theorem HasWeakFDerivOn.contDiff_comp_of_lipschitzWith (hu : HasWeakFDerivOn μ 
   hasWeakFDerivOn_iff_forall_isCompact_closure.2 fun V hVc hVΩ =>
     hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure hu hg hgK V hVc hVΩ
 
+/-- **The weak chain rule for bounded maps.** If `u` is essentially bounded on `Ω` with values in a
+finite-dimensional space and has weak derivative `Du` there, and `g` is `C¹`, then `g ∘ u` has weak
+derivative `x ↦ Dg(u x) ∘ Du x` on `Ω`. Neither continuity of `u` nor a global bound on `Dg` is
+needed, since only the values of `g` on a bounded set matter. -/
+theorem HasWeakFDerivOn.contDiff_comp_of_memLp_top [FiniteDimensional ℝ F]
+    (hu : HasWeakFDerivOn μ Ω u Du) (hub : MemLp u ∞ (μ.restrict Ω)) (hg : ContDiff ℝ 1 g) :
+    HasWeakFDerivOn μ Ω (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) := by
+  -- Replace `g` by a compactly supported function that agrees with it near the values of `u`.
+  set R := (eLpNorm u ∞ (μ.restrict Ω)).toReal
+  obtain ⟨g', δ, hδ, hg', hg'c, hgg'⟩ :=
+    (isCompact_closedBall (0 : F) R).exists_contDiff_hasCompactSupport_eqOn_thickening 1
+      fun x _ => hg.contDiffAt
+  obtain ⟨K, hK⟩ := hg'.lipschitzWith_of_hasCompactSupport hg'c one_ne_zero
+  have hR : ∀ᵐ x ∂μ.restrict Ω, g' =ᶠ[𝓝 (u x)] g := by
+    filter_upwards [hub.ae_mem_closedBall_of_eLpNorm_top_le hub.eLpNorm_ne_top le_rfl] with x hx
+    exact hgg'.eventuallyEq_of_mem (isOpen_thickening.mem_nhds (self_subset_thickening hδ _ hx))
+  refine ((hu.contDiff_comp_of_lipschitzWith hg' hK).congr_ae
+    (hR.mono fun x hx => hx.eq_of_nhds)).congr_ae_deriv ?_
+  filter_upwards [hR] with x hx
+  rw [hx.fderiv_eq]
+
 end Core
 
 section Pair
@@ -313,6 +344,35 @@ theorem HasWeakFDerivOn.contDiffOn_comp_graph {u : E → F}
       (by rw [hD]; exact locallyIntegrableOn_const _) fun x _ => differentiableAt_id
     rwa [hD] at h
   exact (hid.prodMk hu).contDiffOn_comp (continuousOn_id.prodMk huc) hW hg huW
+
+/-- **An `Lᵖ` bound for the weak chain rule with domain dependence.** If `u` is continuous on `Ω`
+with weak derivative `Du`, and `g` is `C¹` with derivative bounded by `C` on an open set `W`
+containing the graph of `u` over `Ω`, then `x ↦ g (x, u x)` has a weak derivative on `Ω` whose
+`Lᵖ` norm is at most `C (‖1‖_{Lᵖ(Ω)} + ‖Du‖_{Lᵖ(Ω)})`. -/
+theorem HasWeakFDerivOn.exists_hasWeakFDerivOn_comp_graph_eLpNorm_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : E → F} {Du : E → E →L[ℝ] F} {g : E × F → H} {W : Set (E × F)} {C : ℝ≥0}
+    (hu : HasWeakFDerivOn μ Ω u Du) (huc : ContinuousOn u Ω) (hW : IsOpen W)
+    (hg : ContDiffOn ℝ 1 g W) (hC : ∀ q ∈ W, ‖fderiv ℝ g q‖ ≤ C)
+    (huW : ∀ x ∈ (Ω : Set E), (x, u x) ∈ W) :
+    ∃ D : E → E →L[ℝ] H, HasWeakFDerivOn μ Ω (fun x ↦ g (x, u x)) D ∧
+      eLpNorm D p (μ.restrict Ω) ≤
+        C * (eLpNorm (fun _ : E ↦ (1 : ℝ)) p (μ.restrict Ω) + eLpNorm Du p (μ.restrict Ω)) := by
+  have hgu := hu.contDiffOn_comp_graph huc hW hg huW
+  refine ⟨_, hgu, ?_⟩
+  refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (g := fun x ↦ (1 : ℝ) + ‖Du x‖) (c := C)
+    (hgu.locallyIntegrableOn_deriv.aestronglyMeasurable)
+    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx ↦ ?_) p).trans ?_
+  · rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    gcongr
+    · exact hC _ (huW x hx)
+    · rw [Real.norm_of_nonneg (by positivity), ContinuousLinearMap.opNorm_prod]
+      refine (Prod.norm_mk _ _).le.trans (max_le ?_ (by linarith [norm_nonneg (Du x)]))
+      exact ContinuousLinearMap.norm_id_le.trans (by linarith [norm_nonneg (Du x)])
+  · rw [ENNReal.smul_def, smul_eq_mul]
+    refine mul_le_mul_right ((eLpNorm_add_le Fact.out).trans ?_) _
+    exact add_le_add le_rfl
+      (eLpNorm_norm _ hu.locallyIntegrableOn_deriv.aestronglyMeasurable).le
 
 end Pair
 

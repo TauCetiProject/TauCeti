@@ -21,11 +21,12 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 
 Let `Q = ∑ Qᵢ Xⁱ` be a polynomial of degree at most `d` over a ring `R`, and let `f : ℤ → R` satisfy
 the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every integer `n`. Put
-`F = ∑_{n ≥ 0} f(n) Xⁿ` and `G = ∑_{n ≥ 1} f(-n) Xⁿ`. Over a field, if `Q(0) ≠ 0`, both series are
-rational functions, and Popoviciu's reciprocity says that `G(x) = -F(1/x)`. This file proves the
-form with denominators cleared, over every ring: if `Q * F` is the polynomial `P`, then the product
-of the reflection `x ^ d Q(1/x)` and `G` is the negative of the reflection `x ^ d P(1/x)`. The
-reflection of a polynomial at `d` is `Polynomial.reflect d`.
+`F = ∑_{n ≥ 0} f(n) Xⁿ` and `G = ∑_{n ≥ 1} f(-n) Xⁿ`. Over a field, if `Q ≠ 0`, both series are
+rational functions, and Popoviciu's reciprocity says that `G(x) = -F(1/x)`
+(`TauCeti.ratFunc_negSeries`, in `TauCeti.RingTheory.PowerSeries.Rational.Reciprocity`). This file
+proves the form with denominators cleared, over every ring: if `Q * F` is the polynomial `P`, then
+the product of the reflection `x ^ d Q(1/x)` and `G` is the negative of the reflection
+`x ^ d P(1/x)`. The reflection of a polynomial at `d` is `Polynomial.reflect d`.
 
 For `Q = (1 - X) ^ (p + 1)` the recurrence says that the forward difference of order `p + 1` of `f`
 vanishes. This holds for the values of a polynomial of degree at most `p`, and the reciprocity
@@ -38,6 +39,8 @@ computes the generating function of its values at the negative integers.
 ## Main results
 
 * `TauCeti.coe_reflect_mul_negSeries`: Popoviciu's reciprocity, with denominators cleared.
+  `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq`: the polynomial `P` exists, with
+  degree less than `d`.
 * `TauCeti.one_sub_X_pow_mul_negSeries`: the case of functions on `ℤ` with vanishing forward
   difference of order `p + 1`.
 * `TauCeti.one_sub_X_pow_mul_negSeries_eval`: the case of polynomials.
@@ -52,8 +55,10 @@ computes the generating function of its values at the negative integers.
   Apache 2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `negSeries` in
   `EnumerativeCombinatorics/Definitions.lean` and
   `negSeries_mul_reflect_natDegree_eq_neg_reflect` in
-  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`. The statement of
-  `TauCeti.one_sub_X_pow_mul_negSeries_eval` is adapted from `mk_eval_neg_mul_one_sub_X_pow` in
+  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`. The existence of `P` in
+  `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq` is adapted from
+  `exists_degree_lt_natDegree_mk_mul_eq_of_satisfiesRecurrenceInt` in the same file. The statement
+  of `TauCeti.one_sub_X_pow_mul_negSeries_eval` is adapted from `mk_eval_neg_mul_one_sub_X_pow` in
   `EnumerativeCombinatorics/PPartition/Reciprocity.lean`.
 -/
 
@@ -172,13 +177,26 @@ theorem coe_reflect_mul_negSeries {Q P : R[X]} {d : ℕ} {f : ℤ → R} (hQ : Q
       rw [coeff_X_pow_mul', coeff_mk]
       split_ifs <;> first | omega | simp | (congr 2; omega)
     · rw [Polynomial.revAt_eq_self_of_lt hn, sum_eq_zero fun i _ ↦ ite_eq_left (by omega)]
-      refine (coeff_coe_mul_mk_eq_zero_iff hQ _).2 (fun m ↦ ?_) n hn.le
-      rw [← hf m]
-      exact sum_congr rfl fun i hi ↦ by rw [Nat.cast_sub (by grind), Nat.cast_add]
+      exact (coeff_coe_mul_mk_eq_zero_iff hQ _).2 (sum_coeff_mul_natCast_eq_zero fun m ↦ hf m)
+        n hn.le
   rw [map_neg, Polynomial.coeff_coe, hPn, coeff_coe_reflect_mul_negSeries hQ,
     eq_neg_iff_add_eq_zero, ← sum_add_distrib]
   refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
   split_ifs <;> simp
+
+/-- Popoviciu's reciprocity, with denominators cleared and the numerators provided. Let `Q` be a
+polynomial of degree at most `d` and let `f` be a function on `ℤ` with
+`∑_{i ≤ d} Qᵢ f(n + d - i) = 0` for every integer `n`. Then there is a polynomial `P` of degree less
+than `d` with `Q * ∑_{n ≥ 0} f(n) Xⁿ = P`, and the product of the reflection `x ^ d Q(1/x)` and
+`∑_{n ≥ 1} f(-n) Xⁿ` is the negative of the reflection `x ^ d P(1/x)`. -/
+theorem exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq {Q : R[X]} {d : ℕ} {f : ℤ → R}
+    (hQ : Q.natDegree ≤ d)
+    (hf : ∀ n : ℤ, ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) = 0) :
+    ∃ P : R[X], P.degree < d ∧ (Q : R⟦X⟧) * mk (fun n : ℕ ↦ f n) = P ∧
+      (Q.reflect d : R⟦X⟧) * negSeries f = -(P.reflect d : R⟦X⟧) := by
+  obtain ⟨P, hPd, hP⟩ :=
+    (exists_coe_mul_mk_eq_iff hQ (f ·)).2 (sum_coeff_mul_natCast_eq_zero fun n ↦ hf n)
+  exact ⟨P, hPd, hP, coe_reflect_mul_negSeries hQ hf hP⟩
 
 /-- **Reciprocity for vanishing differences**. Let `f` be a function on `ℤ` whose forward difference
 of order `p + 1` vanishes. If `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then

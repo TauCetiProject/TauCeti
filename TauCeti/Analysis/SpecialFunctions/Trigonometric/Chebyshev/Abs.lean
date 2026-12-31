@@ -163,7 +163,7 @@ theorem hasSum_abs_chebyshevCoeff_abs_tail (n : ℕ) :
   have hs : Summable fun k ↦ ‖chebyshevCoeff (fun x : ℝ ↦ |x|) k‖ := by
     simpa only [Real.norm_eq_abs] using summable_abs_chebyshevCoeff_abs
   have h := (ContinuousOn.hasSum_sub_chebyshevProj (f := fun x : ℝ ↦ |x|)
-    continuous_abs.continuousOn hs n (x := 0) ⟨by norm_num, by norm_num⟩).neg
+    continuous_abs.continuousOn hs.of_norm n (x := 0) ⟨by norm_num, by norm_num⟩).neg
   simp only [smul_eq_mul, abs_zero, zero_sub, neg_neg, chebyshevProj_abs_apply_zero] at h
   convert h using 2 with k
   rw [eval_zero_T_mul_chebyshevCoeff_abs (by omega), neg_neg]

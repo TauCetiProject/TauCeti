@@ -38,6 +38,8 @@ properties and proves the invariances and the examples that the proof of Rado's 
 ## Main results
 
 * `Matrix.isPartitionRegular_iff`, `Matrix.columnsCondition_iff`: the definitions unfolded.
+* `Matrix.IsPartitionRegular.exists_mono`: monochromatic solutions for colourings with colours in
+  any finite type.
 * `Matrix.isPartitionRegular_congr`: partition regularity depends only on the solutions of
   `A x = 0`. `Matrix.columnsCondition_congr_linearMap`: the columns condition is unchanged by a
   linear map applied to the columns that is injective on their span.
@@ -97,6 +99,15 @@ theorem columnsCondition_iff {A : Matrix ι κ ℚ} : A.ColumnsCondition ↔
     ∃ (t : ℕ) (b : κ → Fin t), ∀ s : Fin t,
       ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}) :=
   Iff.rfl
+
+/-- A partition regular system has a monochromatic positive solution for every colouring with
+colours in an arbitrary finite type. -/
+theorem IsPartitionRegular.exists_mono {A : Matrix ι κ ℚ} (hA : A.IsPartitionRegular)
+    {κ'' : Type*} [Finite κ''] (χ : ℕ → κ'') :
+    ∃ x : κ → ℕ, (∀ i, 0 < x i) ∧ A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i j, χ (x i) = χ (x j) := by
+  obtain ⟨r, ⟨e⟩⟩ := Finite.exists_equiv_fin κ''
+  obtain ⟨x, hx, hAx, hχ⟩ := hA r (e ∘ χ)
+  exact ⟨x, hx, hAx, fun i j ↦ e.injective (hχ i j)⟩
 
 /-! ### Changing the matrix -/
 

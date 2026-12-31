@@ -25,8 +25,9 @@ has matrix entries `ContinuousLinearMap.piLpEntry T i j : E →L[𝕜] F`, and `
 (`ContinuousLinearMap.apply_eq_sum_piLpEntry`), so it is determined by them
 (`ContinuousLinearMap.ext_piLpEntry`). Every family of entries arises from the operator
 `ContinuousLinearMap.ofPiLpEntries`, which allows rectangular families of entries and has the norm
-bounds of `ContinuousLinearMap.norm_ofPiLpEntries_le_iff`. Entries compute products as matrix
-products (`ContinuousLinearMap.piLpEntry_mul`) and adjoints as conjugate transposes
+bounds of `ContinuousLinearMap.norm_ofPiLpEntries_le_iff`. Entries compute composites and products
+as matrix products (`ContinuousLinearMap.piLpEntry_comp`, `ContinuousLinearMap.piLpEntry_mul`) and
+adjoints as conjugate transposes
 (`ContinuousLinearMap.piLpEntry_star`), and are bounded in norm by the operator
 (`ContinuousLinearMap.norm_piLpEntry_le`); the adjoint formula reads coordinates off through
 `PiLp.inner_single_left`. The amplification of `s` has `s` on the diagonal
@@ -118,6 +119,16 @@ theorem ext_piLpEntry [Finite κ]
   ext w i
   simp only [apply_eq_sum_piLpEntry, h]
 
+/-- The matrix entries of a composite are the matrix products of the entries. The three Hilbert sums
+may have different index types. -/
+theorem piLpEntry_comp {G l : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [DecidableEq l]
+    [Fintype κ] (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (U : PiLp 2 (fun _ : l => G) →L[𝕜] PiLp 2 (fun _ : κ => E)) (i : ι) (k : l) :
+    (T ∘L U).piLpEntry i k = ∑ j, T.piLpEntry i j ∘L U.piLpEntry j k := by
+  ext g
+  rw [piLpEntry_apply, comp_apply, apply_eq_sum_piLpEntry T, sum_apply]
+  simp only [comp_apply, piLpEntry_apply]
+
 /-- Every matrix entry of an operator between Hilbert sums has norm at most that of the
 operator. -/
 theorem norm_piLpEntry_le [Fintype ι] [Fintype κ]
@@ -142,11 +153,9 @@ theorem piLpEntry_one (i j : ι) :
 
 /-- The matrix entries of a product are the matrix products of the entries. -/
 theorem piLpEntry_mul [Fintype ι]
-    (T U : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
-    (i k : ι) : (T * U).piLpEntry i k = ∑ j, T.piLpEntry i j * U.piLpEntry j k := by
-  ext h
-  rw [piLpEntry_apply, mul_apply_eq_comp, apply_eq_sum_piLpEntry T, sum_apply]
-  simp only [mul_apply_eq_comp, piLpEntry_apply]
+    (T U : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => E))
+    (i k : ι) : (T * U).piLpEntry i k = ∑ j, T.piLpEntry i j * U.piLpEntry j k :=
+  piLpEntry_comp T U i k
 
 /-- Right multiplication by a block-diagonal operator multiplies column `j` on the right by its
 `(j, j)` entry. -/
