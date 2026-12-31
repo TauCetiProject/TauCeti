@@ -47,6 +47,7 @@ private theorem map_singleLabelPolynomial_coefficientTranslationHom (a : R) :
     (singleLabelPolynomial R N).map (coefficientTranslationHom R N a).toRingHom =
       Polynomial.taylor (C a) (singleLabelPolynomial R N) := by
   nontriviality R
+  rw [coefficientTranslationHom, AlgHom.toRingHom_eq_coe]
   apply map_singleLabelPolynomial_coefficientSpecialization R N
   · simpa [Polynomial.Monic] using singleLabelPolynomial_monic R N
   · simp
@@ -161,10 +162,13 @@ theorem coefficientTranslation_X (a : R) (i : Fin N) :
   have hmap : (singleLabelPolynomial R N).map e.toRingHom =
       ∏ j : Fin N, (Polynomial.X - Polynomial.C (X j)) := by
     simpa only [e, AlgHom.toRingHom_eq_coe] using map_singleLabelPolynomial_aeval_esymm R N
+  have hshift :
+      (e.comp (coefficientTranslation R N a).toAlgHom) (X i) =
+        aeval (fun j : Fin N ↦ X j - C a) (esymm (Fin N) R (i.val + 1)) := by
+    rw [comp_coefficientTranslation, MvPolynomial.algebraMap_eq, hmap, hsplit,
+      coefficientSpecialization_prod_X_sub_C, aeval_X]
   apply he
-  rw [← AlgEquiv.toAlgHom_apply, coefficientTranslation_toAlgHom, ← AlgHom.comp_apply,
-    comp_coefficientTranslationHom, MvPolynomial.algebraMap_eq, hmap, hsplit,
-    coefficientSpecialization_prod_X_sub_C, aeval_X, ← heval]
+  rw [← AlgEquiv.toAlgHom_apply, ← AlgHom.comp_apply, hshift, ← heval]
   rw [show (fun j : Fin N ↦ X j - C a) = X + (-C a : MvPolynomial (Fin N) R) • 1 by
     ext j
     simp [sub_eq_add_neg], TauCeti.eval_add_smul_one_esymm]
@@ -201,13 +205,17 @@ theorem coefficientSpecialization_taylor_X {S : Type*} [CommRing S] [Algebra R S
     _ = φ (X l) := by
       simp only [P, coe_coefficientSpecializationEquiv_apply,
         coefficientSpecialization_map_singleLabelPolynomial]
+  have hcoeff (j : ℕ) :
+      ψ ((chernPolynomial (X : Fin N → MvPolynomial (Fin N) S)).coeff j) =
+        (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j := by
+    rw [← AlgHom.coe_toRingHom ψ, ← Polynomial.coeff_map, RingHom.map_chernPolynomial]
+    simp only [AlgHom.coe_toRingHom, hX]
   have h := congrArg ψ (coefficientTranslation_X S N a i)
   rw [← AlgEquiv.toAlgHom_apply, ← AlgHom.comp_apply, comp_coefficientTranslation, hpoly,
     Algebra.algebraMap_self_apply, coefficientSpecialization_X] at h
   rw [coefficientSpecialization_X]
   simpa only [map_sum, map_nsmul, map_mul, map_pow, map_neg, ← MvPolynomial.algebraMap_eq,
-    AlgHom.commutes, Algebra.algebraMap_self_apply, ← AlgHom.coe_toRingHom ψ,
-    ← Polynomial.coeff_map, RingHom.map_chernPolynomial, AlgHom.coe_toRingHom, hX] using h
+    AlgHom.commutes, Algebra.algebraMap_self_apply, hcoeff] using h
 
 /-- Translating by a parameter of degree `d` preserves the degree `(i+1) • d` of each
 elementary generator. Take `d = 2` for foam grading and `d = -2` for quantum grading. -/
