@@ -76,6 +76,14 @@ theorem fullSymbol_map_comp_map_eq_id_iff {f : X ⟶ Y} {g : Y ⟶ X} :
   rw [MorphismIdeal.quotientFunctor_map_comp_map_eq_id_iff, mem_smoothingIdeal_hom_iff,
     toLinearMap_sub, toLinearMap_comp, toLinearMap_id]
 
+/-- For a submodule `S` of operators containing those of order `-∞`, the full symbol of `f` is the
+full symbol of an operator in `S` exactly when `f ∈ S`. -/
+theorem fullSymbol_map_mem_map_iff {S : Submodule ℂ (X ⟶ Y)}
+    (hS : ∀ f ∈ (smoothingIdeal n M).hom X Y, f ∈ S) {f : X ⟶ Y} :
+    (fullSymbol n M).map f ∈ S.map ((fullSymbol n M).mapLinearMap ℂ) ↔ f ∈ S :=
+  SetLike.ext_iff.1 (Submodule.comap_map_eq_self (f := (fullSymbol n M).mapLinearMap ℂ) (p := S)
+    fun g hg ↦ hS g ((smoothingIdeal n M).quotientFunctor_map_eq_zero_iff.1 hg)) f
+
 /-! ### Orders of full symbols -/
 
 /-- The **full symbols of order `m`**, `S^m(X, Y) = Ψ^m(X, Y) / Ψ^{-∞}(X, Y)`: the classes modulo
@@ -91,11 +99,8 @@ theorem mem_fullSymbolsOfOrder_iff {a : (fullSymbol n M).obj X ⟶ (fullSymbol n
 /-- **The full symbol detects the order.** -/
 @[simp]
 theorem fullSymbol_map_mem_fullSymbolsOfOrder_iff {f : X ⟶ Y} :
-    (fullSymbol n M).map f ∈ fullSymbolsOfOrder m X Y ↔ f ∈ homOfOrder m X Y := by
-  refine ⟨fun ⟨g, hg, hgf⟩ ↦ ?_, fun hf ↦ ⟨f, hf, rfl⟩⟩
-  have h : f - g ∈ (smoothingIdeal n M).hom X Y :=
-    (smoothingIdeal n M).quotientFunctor_map_eq_iff.1 hgf.symm
-  simpa using add_mem (mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1 h m) hg
+    (fullSymbol n M).map f ∈ fullSymbolsOfOrder m X Y ↔ f ∈ homOfOrder m X Y :=
+  fullSymbol_map_mem_map_iff fun _ hf ↦ mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1 hf m
 
 /-- Full symbols of order `m - k`, `k ∈ ℕ`, have order `m`. -/
 theorem fullSymbolsOfOrder_le (k : ℕ) (hk : m' = m - k) :
