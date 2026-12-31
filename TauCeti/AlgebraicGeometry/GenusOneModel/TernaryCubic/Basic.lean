@@ -70,6 +70,7 @@ noncomputable def rep : Representation R (Rˣ × GL (Fin 3) R) (homogeneousSubmo
 
 variable {R}
 
+/-- The underlying polynomial of the transformed cubic is a scaled linear substitution. -/
 @[simp]
 theorem coe_rep_apply (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     (rep R g U : MvPolynomial (Fin 3) R) =
@@ -82,6 +83,7 @@ variable (R) in
 noncomputable def scalar : Rˣ →* Rˣ × GL (Fin 3) R :=
   ((powMonoidHom 3).comp (MonoidHom.id Rˣ)⁻¹).prod (GeneralLinearGroup.scalar (Fin 3))
 
+/-- The central torus pairs the inverse cube of a unit with its scalar matrix. -/
 @[simp]
 theorem scalar_apply (t : Rˣ) : scalar R t = (t⁻¹ ^ 3, GeneralLinearGroup.scalar (Fin 3) t) :=
   (rfl)
@@ -111,6 +113,7 @@ noncomputable def det : Rˣ × GL (Fin 3) R →* Rˣ :=
 
 variable {R}
 
+/-- The determinant character multiplies the scalar by the matrix determinant. -/
 @[simp]
 theorem det_apply (g : Rˣ × GL (Fin 3) R) : det R g = g.1 * GeneralLinearGroup.det g.2 :=
   (rfl)
