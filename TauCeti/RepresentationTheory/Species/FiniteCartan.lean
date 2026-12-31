@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Species.TitsForm
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
+import TauCeti.Algebra.Order.Module.Rat
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Geometric
 
@@ -21,8 +23,9 @@ This identifies the positive definite Tits forms without choosing an orientation
 or assuming looplessness. At a loop the corresponding diagonal entry of the
 polar matrix is nonpositive.
 
-The coordinates of the form can lie in any linearly ordered field, independently
-of the ground field of the species. In particular the real and rational tests agree.
+The coordinates of the form can lie in any linearly ordered commutative rational
+algebra, independently of the ground field of the species. The rational Euler
+form becomes isometric to the Euler form in these coordinates after base change.
 
 ## Reference
 
@@ -38,28 +41,25 @@ namespace TauCeti.FieldSpecies
 
 variable {k ι : Type*} [Field k] [Fintype ι] [DecidableEq ι] (S : FieldSpecies k ι)
 
-private theorem titsForm_posDef_iff_rat {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] :
+private theorem titsForm_posDef_iff_rat {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Algebra ℚ R] :
     (S.titsForm (R := R)).PosDef ↔ (S.titsForm (R := ℚ)).PosDef := by
+  have := SMulPosStrictMono.rat R
   let b := (Pi.basisFun ℚ ι).baseChange R
   have hM : LinearMap.BilinForm.toMatrix b ((S.eulerForm (R := ℚ)).baseChange R) =
-      LinearMap.BilinForm.toMatrix' (S.eulerForm (R := R)) := by
-    rw [LinearMap.BilinForm.toMatrix_baseChange, LinearMap.BilinForm.toMatrix_basisFun,
-      toMatrix'_eulerForm, toMatrix'_eulerForm]
+      LinearMap.BilinForm.toMatrix (Pi.basisFun R ι) (S.eulerForm (R := R)) := by
+    simp only [b, LinearMap.BilinForm.toMatrix_baseChange, LinearMap.BilinForm.toMatrix_basisFun,
+      toMatrix'_eulerForm]
     ext i j
     by_cases h : i = j <;> simp [h]
   rw [titsForm_eq, titsForm_eq,
-    ← LinearMap.BilinForm.posDef_toQuadraticMap_baseChange_iff (K := R) (S.eulerForm (R := ℚ)),
-    LinearMap.BilinForm.posDef_toQuadraticMap_iff, LinearMap.BilinForm.posDef_toQuadraticMap_iff,
-    b.equivFun.symm.surjective.forall]
-  refine forall_congr' fun x ↦ ?_
-  rw [b.equivFun.symm.map_ne_zero_iff, ← LinearMap.BilinForm.dotProduct_toMatrix_mulVec, hM,
-    ← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
+    ← LinearMap.BilinForm.posDef_toQuadraticMap_baseChange_iff (K := R) (S.eulerForm (R := ℚ))]
+  exact (b.isometryEquivOfToMatrixEq _ hM).posDef_toQuadraticMap_iff
 
 /-- The Tits form is positive definite exactly when the Cartan matrix is of finite
 type. This also covers the empty species and allows loops in the input. -/
-theorem titsForm_posDef_iff_isFiniteType {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] :
+theorem titsForm_posDef_iff_isFiniteType {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Algebra ℚ R] :
     (S.titsForm (R := R)).PosDef ↔ IsFiniteType S.cartanMatrix := by
   let d : ι → ℚ := fun i ↦ finrank k (S.D i)
   have hd (i : ι) : 0 < d i := Nat.cast_pos.mpr Module.finrank_pos

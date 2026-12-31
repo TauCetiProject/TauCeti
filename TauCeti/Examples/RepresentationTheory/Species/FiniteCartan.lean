@@ -28,8 +28,8 @@ public section
 namespace TauCeti.FieldSpecies
 
 /-- The Tits form of the real–complex species is positive definite. -/
-theorem titsForm_realComplex_posDef {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] :
+theorem titsForm_realComplex_posDef {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Algebra ℚ R] :
     ((ofDivisionAlgebra ℝ ℂ).titsForm (R := R)).PosDef := by
   rw [titsForm_posDef_iff_isFiniteType]
   have h := isFiniteType_cartanMatrix_B 2
