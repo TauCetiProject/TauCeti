@@ -23,8 +23,9 @@ The hyperbolic cosecant `(sinh x)⁻¹` is integrable on every half-line `(a, �
 kernel `(2 sinh (x / 2))⁻¹` (`TauCeti.integral_Ioi_inv_two_mul_sinh_half`), it evaluates the tail
 of the archimedean integral over all places in explicit formulae for discriminant bounds.
 
-The factor `1 - (cosh x)⁻¹` cancels the singularity at zero. The resulting integral over
-`(0, ∞)` is `log 2` (`TauCeti.integral_Ioi_one_sub_inv_cosh_div_sinh`).
+The factor `1 - (cosh x)⁻¹` cancels the singularity at zero. By
+`TauCeti.integral_Ioi_one_sub_inv_cosh_div_sinh`, the integral over `(a, ∞)` is
+`log (1 + (cosh a)⁻¹)` for every real `a`, giving `log 2` at `a = 0`.
 -/
 
 public section
@@ -64,27 +65,34 @@ theorem integral_Ioi_inv_two_mul_sinh_half {a : ℝ} (ha : 0 < a) :
   ring_nf
 
 open Filter Real Topology in
-/-- The integral of `(1 - (cosh x)⁻¹) / sinh x` over the positive half-line is `log 2`.
-The numerator cancels the singularity at zero. -/
-theorem integral_Ioi_one_sub_inv_cosh_div_sinh :
-    (∫ x in Ioi (0 : ℝ), (1 - (cosh x)⁻¹) / sinh x) = log 2 := by
-  have hd (x : ℝ) (hx : x ∈ Ioi (0 : ℝ)) :
+/-- For any real lower endpoint `a`, the integral of `(1 - (cosh x)⁻¹) / sinh x` over
+`(a, ∞)` is `log (1 + (cosh a)⁻¹)`. The numerator cancels the singularity at zero. -/
+theorem integral_Ioi_one_sub_inv_cosh_div_sinh (a : ℝ) :
+    (∫ x in Ioi a, (1 - (cosh x)⁻¹) / sinh x) = log (1 + (cosh a)⁻¹) := by
+  have hd (x : ℝ) :
       HasDerivAt (fun t ↦ -log (1 + (cosh t)⁻¹)) ((1 - (cosh x)⁻¹) / sinh x) x := by
     have hc : 0 < 1 + (cosh x)⁻¹ := by positivity
     refine (((hasDerivAt_inv_cosh x).const_add 1).log hc.ne').neg.congr_deriv ?_
     rw [tanh_eq_sinh_div_cosh]
-    field_simp [(sinh_pos_iff.mpr hx).ne']
+    by_cases hx : x = 0
+    · simp [hx]
+    field_simp [sinh_ne_zero.mpr hx]
     nlinarith [cosh_sq_sub_sinh_sq x]
   have ht : Tendsto (fun t ↦ -log (1 + (cosh t)⁻¹)) atTop (𝓝 0) := by
     simpa using ((tendsto_cosh_atTop.inv_tendsto_atTop.const_add 1).log
       (by norm_num : (1 : ℝ) + 0 ≠ 0)).neg
-  have hc : Continuous (fun t ↦ -log (1 + (cosh t)⁻¹)) :=
-    (Continuous.log (continuous_const.add
-      (continuous_cosh.inv₀ (fun _ ↦ (cosh_pos _).ne')))
-      (fun t ↦ (by positivity : 0 < 1 + (cosh t)⁻¹).ne')).neg
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg hc.continuousWithinAt hd _ ht]
-  · norm_num
-  · exact fun x hx ↦ div_nonneg (sub_nonneg.mpr (inv_le_one_of_one_le₀ (one_le_cosh x)))
-      (sinh_pos_iff.mpr hx).le
+  have hp : IntegrableOn (fun x ↦ (1 - (cosh x)⁻¹) / sinh x) (Ioi 0) :=
+    integrableOn_Ioi_deriv_of_nonneg' (fun x _ ↦ hd x)
+      (fun x hx ↦ div_nonneg (sub_nonneg.mpr (inv_le_one_of_one_le₀ (one_le_cosh x)))
+        (sinh_pos_iff.mpr hx).le) ht
+  -- Oddness gives integrability on the other half-line.
+  have hn : IntegrableOn (fun x ↦ (1 - (cosh x)⁻¹) / sinh x) (Iic 0) := by
+    rw [integrableOn_Iic_iff_integrableOn_Iio]
+    rw [← neg_zero] at hp
+    simpa [div_neg] using (hp.comp_neg_Iio (c := 0)).neg
+  have hi := hn.union hp
+  rw [Iic_union_Ioi, integrableOn_univ] at hi
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun x _ ↦ hd x) hi.integrableOn ht, zero_sub,
+    neg_neg]
 
 end TauCeti

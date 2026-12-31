@@ -327,9 +327,9 @@ theorem log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (h
       simp only [f, g, poitouTestFunction_def, div_zero, odlyzkoKernel_zero, one_div]
       rw [div_div, ← div_eq_mul_inv, mul_comm (sinh _)]
     simp_rw [heq]
-    rw [integral_div, ← integral_Ioi_one_sub_inv_cosh_div_sinh]
-    simpa only [smul_eq_mul, inv_mul_eq_div, zero_mul] using
-      integral_comp_mul_right_Ioi' g 0 (by norm_num : 0 < (2 : ℝ)⁻¹)
+    rw [integral_div, ← inv_mul_eq_div, ← smul_eq_mul,
+      integral_comp_mul_right_Ioi' g 0 (by norm_num : 0 < (2 : ℝ)⁻¹), zero_mul]
+    simpa [one_add_one_eq_two] using integral_Ioi_one_sub_inv_cosh_div_sinh 0
   have hi (c : ℝ) : IntegrableOn (f c) (Ioi 0) :=
     integrableOn_one_sub_poitouTestFunction_div_sinh c
   have hp : 0 < ∫ x in Ioi 0, f b x - f 0 x := by
