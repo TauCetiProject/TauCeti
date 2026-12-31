@@ -64,6 +64,10 @@ these points (`TauCeti.Toric.mem_localModelMonoid_iff`). -/
 def localModelMonoid : AddSubmonoid (N × ℤ) :=
   AddSubmonoid.closure {x | (∃ σ ∈ C, x.1 ∈ σ) ∧ φ x.1 ≤ x.2}
 
+theorem localModelMonoid_def :
+    localModelMonoid C φ = AddSubmonoid.closure {x | (∃ σ ∈ C, x.1 ∈ σ) ∧ φ x.1 ≤ x.2} :=
+  (rfl)
+
 /-- A lattice point on or above the graph of `φ` over the support lies in the local model monoid. -/
 theorem mk_mem_localModelMonoid {m : N} {h : ℤ} (hm : ∃ σ ∈ C, m ∈ σ) (hh : φ m ≤ h) :
     (m, h) ∈ localModelMonoid C φ :=
@@ -272,6 +276,7 @@ theorem centralFibreEquiv_mk (hφ : IsStrictlyConvexAdditive C φ) (hC : C.Nonem
 
 /-- The inverse of the central fibre isomorphism sends the monomial `z^m` of a point `m` of the
 support to the class of the monomial `z^(m, φ m)` on the graph. -/
+@[simp]
 theorem centralFibreEquiv_symm_monomial (hφ : IsStrictlyConvexAdditive C φ) (hC : C.Nonempty)
     {m : N} (hm : ∃ σ ∈ C, m ∈ σ) :
     (centralFibreEquiv R hφ hC).symm (FanRing.monomial R C m) =
@@ -310,5 +315,20 @@ theorem IsStrictlyConvexOnFan.centralFibreEquiv_mk {𝕜 V : Type*} [Semifield �
     hφ.centralFibreEquiv R hfin hconv hC (Ideal.Quotient.mk _ x) =
       centralFibreHom R (hφ.isStrictlyConvexAdditive hfin hconv) x := by
   rw [IsStrictlyConvexOnFan.centralFibreEquiv, Toric.centralFibreEquiv_mk]
+
+/-- The inverse of the central fibre isomorphism on a family of cones sends the monomial `z^m` of a
+lattice point `m` of the support to the class of the monomial `z^(m, φ m)` on the graph. -/
+@[simp]
+theorem IsStrictlyConvexOnFan.centralFibreEquiv_symm_monomial {𝕜 V : Type*} [Semifield 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommMonoid V] [Module 𝕜 V] {i : N →+ V}
+    {C : Set (PointedCone 𝕜 V)} (hφ : IsStrictlyConvexOnFan i C φ) (hfin : C.Finite)
+    (hconv : Convex 𝕜 (⋃ σ ∈ C, (σ : Set V))) (hC : C.Nonempty) {m : N}
+    (hm : ∃ σ ∈ C, i m ∈ σ) :
+    (hφ.centralFibreEquiv R hfin hconv hC).symm (FanRing.monomial R _ m) =
+      Ideal.Quotient.mk _ (AddMonoidAlgebra.single ⟨(m, φ m), mk_mem_localModelMonoid
+        (exists_mem_latticePointsFamily.2 <|
+          hm.imp fun _ h ↦ ⟨h.1, PointedCone.mem_latticePoints.2 h.2⟩) le_rfl⟩ 1) :=
+  Toric.centralFibreEquiv_symm_monomial _ _ <| exists_mem_latticePointsFamily.2 <|
+    hm.imp fun _ h ↦ ⟨h.1, PointedCone.mem_latticePoints.2 h.2⟩
 
 end TauCeti.Toric
