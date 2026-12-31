@@ -54,7 +54,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- `d!` times the volume of the zonotope spanned by the family `a` is the sum of the volumes of the
 parallelepipeds spanned by the `d`-tuples of members of `a`, repetitions allowed. -/
-private theorem factorial_mul_volume_real_parallelepiped (a : ι → E) :
+theorem factorial_mul_volume_real_parallelepiped (a : ι → E) :
     (finrank ℝ E).factorial * volume.real (parallelepiped ℝ a) =
       ∑ w : Fin (finrank ℝ E) → ι, volume.real (parallelepiped ℝ (a ∘ w)) := by
   -- Read `E` in the coordinates of an orthonormal basis, which preserve volume.
@@ -78,13 +78,6 @@ private theorem factorial_mul_volume_real_parallelepiped (a : ι → E) :
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [← hvol, haw, ← mixedVolume_segment_zero, Function.comp_def]
 
-/-- The volume of the parallelepiped spanned by a `d`-tuple is the square root of its Gram
-determinant. -/
-private theorem volume_real_parallelepiped_fin (v : Fin (finrank ℝ E) → E) :
-    volume.real (parallelepiped ℝ v) = √(Matrix.gram ℝ v).det := by
-  rw [measureReal_def, volume_parallelepiped v (Fintype.card_fin _),
-    ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
-
 /-- **The volume of a zonotope.** For a finite family `a` of vectors in a real inner product space
 of dimension `d`, the volume of the zonotope `∑ i, [0, a i]`, which is `parallelepiped ℝ a`, is the
 sum over the `d`-element sets `s` of indices of the square root of the Gram determinant of the
@@ -99,7 +92,7 @@ theorem volume_real_parallelepiped_eq_sum_powersetCard [DecidableEq ι] (a : ι 
   -- A tuple with a repeated index spans a null parallelepiped.
   have hzero (w : {w : Fin (finrank ℝ E) → ι // ¬ Function.Injective w}) :
       volume.real (parallelepiped ℝ (a ∘ w.val)) = 0 := by
-    rw [volume_real_parallelepiped_fin, Real.sqrt_eq_zero']
+    rw [volume_real_parallelepiped _ (Fintype.card_fin _), Real.sqrt_eq_zero']
     by_contra hdet
     exact w.property
       (Matrix.linearIndependent_of_det_gram_ne_zero (not_le.1 hdet).ne').injective.of_comp
@@ -108,12 +101,10 @@ theorem volume_real_parallelepiped_eq_sum_powersetCard [DecidableEq ι] (a : ι 
   -- An injective tuple enumerates its image, and the Gram determinant ignores the order.
   let f : Fin (finrank ℝ E) ↪ ι := ⟨w.val, w.property⟩
   let σ : Fin (finrank ℝ E) ≃ (Set.powersetCard.ofFinEmb _ ι f).val :=
-    Equiv.ofBijective (fun k ↦ ⟨f k, by simp⟩)
-      ⟨fun k l h ↦ f.injective (congrArg Subtype.val h), fun i ↦ by
-        obtain ⟨k, hk⟩ := (Set.powersetCard.mem_ofFinEmb_iff_mem_range _ _ f i).1 i.property
-        exact ⟨k, Subtype.ext hk⟩⟩
-  rw [volume_real_parallelepiped_fin, ← Matrix.det_submatrix_equiv_self σ, Matrix.submatrix_gram]
-  simp only [Function.comp_def, σ, f, Equiv.ofBijective_apply, Function.Embedding.coeFn_mk]
+    (Equiv.subtypeUnivEquiv Finset.mem_univ).symm.trans (Finset.univ.equivMap f)
+  rw [volume_real_parallelepiped _ (Fintype.card_fin _), ← Matrix.det_submatrix_equiv_self σ,
+    Matrix.submatrix_gram]
+  rfl
 
 /-- **The volume of a Minkowski sum of segments.** In a real inner product space of dimension `d`,
 the volume of `∑ i, [x i, y i]` is the sum over the `d`-element sets `s` of indices of the square
