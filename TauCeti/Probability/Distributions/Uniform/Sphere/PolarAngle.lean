@@ -192,4 +192,31 @@ theorem integrable_comp_inner_uniformSphereMeasure_iff {F : Type*} [NormedAddCom
   simp only [← smul_smul]
   exact integrable_smul_iff (polarConstant_pos hd).ne' _
 
+/-- **The polar-angle formula for an arbitrary vector.** In dimension `d ≥ 2`, for every `ξ : E`,
+the uniform mean of `f(⟪ξ, x⟫)` over the unit sphere is
+`c_d ∫_{-1}^1 (1 - t²) ^ ((d - 3) / 2) f(|ξ| t) dt`. -/
+theorem integral_comp_inner_uniformSphereMeasure_eq_intervalIntegral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hd : 2 ≤ finrank ℝ E) (ξ : E) {f : ℝ → F}
+    (hf : AEStronglyMeasurable (fun t ↦ f (‖ξ‖ * t)) (volume.restrict (Ioo (-1) 1))) :
+    ∫ x : sphere (0 : E) 1, f ⟪ξ, (x : E)⟫ ∂uniformSphereMeasure E =
+      polarConstant (finrank ℝ E) •
+        ∫ t in (-1 : ℝ)..1,
+          (1 - t ^ 2) ^ (((finrank ℝ E : ℝ) - 3) / 2) • f (‖ξ‖ * t) := by
+  have : Nontrivial E :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (M := E)
+      (lt_of_lt_of_le (by decide : 0 < 2) hd)
+  obtain ⟨η, hη, hinner⟩ :
+      ∃ η : E, ‖η‖ = 1 ∧ ∀ x : E, ⟪ξ, x⟫ = ‖ξ‖ * ⟪η, x⟫ := by
+    by_cases hξ : ξ = 0
+    · obtain ⟨η, hη⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
+      exact ⟨η, hη, by simp [hξ]⟩
+    · refine ⟨‖ξ‖⁻¹ • ξ, norm_smul_inv_norm hξ, fun x ↦ ?_⟩
+      rw [real_inner_smul_left]
+      field_simp
+  simp_rw [hinner]
+  rw [integral_comp_inner_uniformSphereMeasure (E := E) hd hη
+    (f := fun t : ℝ ↦ f (‖ξ‖ * t)) hf,
+    intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo]
+
 end TauCeti.Probability
