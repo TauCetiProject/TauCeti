@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Algebra.Order.Round
 import TauCeti.Data.Rat.Cast.Order
 
 /-!

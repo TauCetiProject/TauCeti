@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Order.Ring.Cast
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Rat.Cast.CharZero
-import Mathlib.Data.Rat.Lemmas
 
 /-!
 # Order properties of casts from `ℚ` into ordered fields
