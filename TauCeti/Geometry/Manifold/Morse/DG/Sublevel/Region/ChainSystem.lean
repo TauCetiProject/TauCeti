@@ -224,13 +224,9 @@ identity. -/
 @[simp]
 theorem dgMorseRegionComplexFunctorIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) :
     hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS (.refl S) =
-      Iso.refl _ :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_refl,
-      ContinuationCocycle.continuationHom_refl, Iso.refl_hom, NatTrans.id_app]
-    -- The object of `dgMorseRegionComplexFunctor` at `𝓕` is by definition the twisted complex of
-    -- the region cocycle, so the two identities agree; a rewrite is blocked by the dependent type.
-    rfl
+      Iso.refl _ := by
+  simp only [dgMorseRegionComplexFunctorIsoOfHomotopy, regionHomotopyCocycle_refl]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_refl _
 
 /-- **The isomorphism of DG Morse complexes of a saturated region given by a composite of
 homotopies is the composite of their isomorphisms.** -/
@@ -242,16 +238,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
     hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
       hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T ≪≫
-        hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T' :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [Iso.trans_hom, NatTrans.comp_app, dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
-      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
-      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_trans,
-      ContinuationCocycle.continuationHom_comp]
-    -- The two sides compose the same maps, in the category of twisted complexes on the left and
-    -- through `dgMorseRegionComplexFunctor`, whose objects are by definition the twisted
-    -- complexes, on the right.
-    rfl
+        hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T' := by
+  simp only [dgMorseRegionComplexFunctorIsoOfHomotopy, regionHomotopyCocycle_trans]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_comp ..
 
 end Homotopy
 

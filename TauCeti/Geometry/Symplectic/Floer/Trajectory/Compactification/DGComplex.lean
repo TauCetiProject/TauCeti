@@ -314,14 +314,9 @@ variable (S) in
 @[simp]
 theorem dgFloerComplexFunctorIsoOfHomotopy_refl :
     dgFloerComplexFunctorIsoOfHomotopy.{uM} hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-      (TwistingChainSystem.Homotopy.refl S) = Iso.refl _ :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [dgFloerComplexFunctorIsoOfHomotopy_hom_app, dgFloerComplexIsoOfHomotopy_refl, Iso.refl_hom,
-      Iso.refl_hom, NatTrans.id_app]
-    -- The object of `dgFloerComplexFunctor` at `𝓕` is by definition the DG Floer complex
-    -- (`dgFloerComplexFunctor_obj`), so the two identities agree; a rewrite is blocked by the
-    -- dependent type.
-    rfl
+      (TwistingChainSystem.Homotopy.refl S) = Iso.refl _ := by
+  simp only [dgFloerComplexFunctorIsoOfHomotopy, floerBarraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_refl _
 
 /-- **The natural continuation isomorphisms compose**: the natural continuation isomorphism of a
 composite of homotopies of chain systems is the composite of their natural continuation
@@ -332,14 +327,10 @@ theorem dgFloerComplexFunctorIsoOfHomotopy_trans (T : S.Homotopy S') (T' : S'.Ho
         (T.trans T'
           (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) =
       dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T ≪≫
-        dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T' :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [dgFloerComplexFunctorIsoOfHomotopy_hom_app, dgFloerComplexIsoOfHomotopy_trans,
-      Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, dgFloerComplexFunctorIsoOfHomotopy_hom_app,
-      dgFloerComplexFunctorIsoOfHomotopy_hom_app]
-    -- The two sides compose the same maps, through the DG Floer complex of `S'` on the left and
-    -- through the object of `dgFloerComplexFunctor`, by definition that complex, on the right.
-    rfl
+        dgFloerComplexFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+          T' := by
+  simp only [dgFloerComplexFunctorIsoOfHomotopy, floerBarraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_comp ..
 
 end Continuation
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The DG Morse complex
@@ -229,8 +230,8 @@ chain systems graded by the Morse index: it is unitriangular for the order by in
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
 theorem isUnit_barraudCorneaContinuationCocycle (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     IsUnit (Matrix.of (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le
-    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _ fun _ _ hxy ↦
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) fun _ _ hxy ↦
       hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
         (by exact_mod_cast hxy)
 

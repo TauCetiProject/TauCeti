@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Strict sublevel and superlevel DG Morse complexes
@@ -732,10 +733,10 @@ include hMS in
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaStrictSublevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaStrictSublevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le
-    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | f x < b} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | f x < b} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x)
     fun x y hxy ↦ by
-      rw [barraudCorneaStrictSublevelContinuationCocycle_ν,
+      rw [Matrix.of_apply, barraudCorneaStrictSublevelContinuationCocycle_ν,
         hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
           (by exact_mod_cast hxy)]
       simp only [Matrix.one_apply, Subtype.val_inj]
@@ -745,10 +746,10 @@ include hMS in
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaSuperlevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le
-    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x)
     fun x y hxy ↦ by
-      rw [barraudCorneaSuperlevelContinuationCocycle_ν,
+      rw [Matrix.of_apply, barraudCorneaSuperlevelContinuationCocycle_ν,
         hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
           (by exact_mod_cast hxy)]
       simp only [Matrix.one_apply, Subtype.val_inj]

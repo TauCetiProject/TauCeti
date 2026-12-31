@@ -32,7 +32,7 @@ The main source of invertible continuation cocycles is unitriangularity. Let `mP
 the same generators, and let `b` be a ranking of the generators in a linear order, for instance
 their index, or their action in Floer theory. If `ν x y` is the Kronecker symbol whenever
 `b x ≤ b y`, then `ν - 1` is strictly block triangular for `b`, hence nilpotent, and `ν` is a unit
-(`TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`). For the ranking by the index `ind`, over an
+(`Matrix.isUnit_of_apply_eq_one_of_le`). For the ranking by the index `ind`, over an
 algebra concentrated in cohomological degrees `≤ 0`, such as the chains on a based loop space, the
 entries with `ind x < ind y` vanish for degree reasons, so it suffices that `ν` is the Kronecker
 symbol on pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is the case
@@ -79,8 +79,6 @@ continuation cocycle between two twisting cocycles that are equal, possibly only
   bijection and of its inverse compose to the Kronecker cocycles.
 * `TauCeti.ContinuationCocycle.isIso_continuationHom_ofEq`: the Kronecker cocycle between equal
   twisting cocycles induces an isomorphism of twisted complexes.
-* `TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`: a unitriangular continuation cocycle is
-  invertible.
 * `TauCeti.ContinuationCocycle.isUnit_of_nonpos`: over a nonpositively graded algebra, it suffices
   that the cocycle is the Kronecker symbol on pairs of equal index.
 
@@ -253,18 +251,6 @@ theorem continuationIso_inv (ν : ContinuationCocycle mP mQ) (μ : Matrix Q P A)
 /-! ### Unitriangular continuation cocycles -/
 
 omit [GradedAlgebra 𝒜] in
-/-- **A unitriangular continuation cocycle is invertible.** Let `ν` be a continuation cocycle
-between twisting cocycles on the same generators, and `b` a ranking of the generators in a linear
-order, such as their index or their action. If `ν` is the Kronecker symbol on the pairs
-`b x ≤ b y`, then its matrix is a unit: the case of continuation cocycles of
-`Matrix.isUnit_of_apply_eq_one_of_le`. -/
-theorem isUnit_of_eq_one_of_le {α : Type*} [LinearOrder α] (b : P → α)
-    {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : ContinuationCocycle m₁ m₂)
-    (hν : ∀ x y, b x ≤ b y → ν.ν x y = (1 : Matrix P P A) x y) :
-    IsUnit (Matrix.of ν.ν) :=
-  Matrix.isUnit_of_apply_eq_one_of_le b hν
-
-omit [GradedAlgebra 𝒜] in
 /-- **A continuation cocycle over a nonpositively graded algebra is invertible when it is the
 Kronecker symbol on the pairs of equal index.** Over an algebra concentrated in cohomological
 degrees `≤ 0`, the entries `ν x y` with `ind x < ind y` vanish for degree reasons, so `ν` is
@@ -273,8 +259,10 @@ theorem isUnit_of_nonpos {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : Contin
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
     (hν : ∀ x y, ind x = ind y → ν.ν x y = (1 : Matrix P P A) x y) :
     IsUnit (Matrix.of ν.ν) := by
-  refine isUnit_of_eq_one_of_le ind ν fun x y hxy ↦ hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
-  rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt, Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hlt).false]
+  refine Matrix.isUnit_of_apply_eq_one_of_le ind fun x y hxy ↦
+    hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
+  rw [Matrix.of_apply, ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt,
+    Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hlt).false]
 
 /-- **The continuation isomorphism of a continuation cocycle whose matrix is a unit**, for
 twisting cocycles on the same generators: the continuation maps of `ν` and of its inverse
