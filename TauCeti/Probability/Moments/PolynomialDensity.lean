@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Determinacy
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Function.Lp.PolynomialDense
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -18,7 +18,8 @@ import TauCeti.Topology.Instances.ENNReal
 A theorem of M. Riesz relates the uniqueness in the Hamburger moment problem to polynomial
 approximation: a measure `μ` on `ℝ` with finite moments is moment-determinate if and only if the
 polynomials are dense in `L²((1 + x²) μ)`. This file defines the density of the polynomials in
-`L²(μ)` and proves that density in `L²((1 + x²) μ)` implies determinacy.
+`L²(μ)`, verifies it for finite measures on compact intervals (the approximation theorem of
+Weierstrass) and proves that density in `L²((1 + x²) μ)` implies determinacy.
 
 The proof compares resolvent transforms. Two measures with the same moments give the same `L²` norm
 to every polynomial. If polynomials `qₙ` converge to `(x - z)⁻¹` in `L²((1 + x²) μ)`, where `z` is
@@ -36,6 +37,8 @@ transform.
 
 * `MeasureTheory.Measure.polynomialsDense_iff_exists_tendsto`: density in terms of sequences of
   polynomials.
+* `MeasureTheory.Measure.polynomialsDense_of_ae_mem_Icc`: the polynomials are dense in `L²(μ)` for a
+  finite measure `μ` that is concentrated on a compact interval.
 * `MeasureTheory.Measure.IsMomentDeterminate.of_polynomialsDense`: a measure with finite moments is
   moment-determinate if the polynomials are dense in `L²((1 + x²) μ)`.
 
@@ -78,6 +81,37 @@ theorem polynomialsDense_iff_exists_tendsto {μ : Measure ℝ} : μ.PolynomialsD
     exact ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   · exact (hp.eventually_lt_const hε).exists.imp' p fun _ ↦ id
 
+/-- The polynomials are dense in `L²(μ)` for every finite measure `μ` on `ℝ` that is concentrated
+on a compact interval. -/
+theorem polynomialsDense_of_ae_mem_Icc {μ : Measure ℝ} [IsFiniteMeasure μ] {a b : ℝ}
+    (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) : μ.PolynomialsDense := by
+  refine polynomialsDense_iff.2 fun f hf ε hε ↦ ?_
+  have hr : μ.restrict (Set.Icc a b) = μ := restrict_eq_self_of_ae_mem hμ
+  obtain ⟨η, hη, hadd⟩ := exists_Lp_half ℂ μ 2 hε.ne'
+  -- Approximate the real and the imaginary part by real polynomials.
+  obtain ⟨p, hp⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (μ := μ) (a := a) (b := b)
+    ENNReal.ofNat_ne_top (hr.symm ▸ hf.re) hη.ne'
+  obtain ⟨q, hq⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (μ := μ) (a := a) (b := b)
+    ENNReal.ofNat_ne_top (hr.symm ▸ hf.im) hη.ne'
+  rw [hr] at hp hq
+  refine ⟨p.map (algebraMap ℝ ℂ) + C Complex.I * q.map (algebraMap ℝ ℂ), ?_⟩
+  have hpm : AEStronglyMeasurable (fun x ↦ RCLike.re (f x) - p.eval x) μ :=
+    hf.re.aestronglyMeasurable.sub (by fun_prop)
+  have hqm : AEStronglyMeasurable (fun x ↦ RCLike.im (f x) - q.eval x) μ :=
+    hf.im.aestronglyMeasurable.sub (by fun_prop)
+  have hev (r : ℝ[X]) (x : ℝ) : (r.map (algebraMap ℝ ℂ)).eval (x : ℂ) = (r.eval x : ℝ) := by
+    rw [← Complex.coe_algebraMap, eval_map, eval₂_at_apply]
+  have h := hadd (fun x ↦ ((RCLike.re (f x) - p.eval x : ℝ) : ℂ))
+    (fun x ↦ Complex.I * ((RCLike.im (f x) - q.eval x : ℝ) : ℂ))
+    ((eLpNorm_congr_norm_ae (Complex.continuous_ofReal.comp_aestronglyMeasurable hpm) hpm
+      (.of_forall fun x ↦ Complex.norm_real _)).trans_le hp.le)
+    ((eLpNorm_congr_norm_ae
+      ((Complex.continuous_ofReal.comp_aestronglyMeasurable hqm).const_mul _) hqm
+      (.of_forall fun x ↦ by
+        rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real])).trans_le hq.le)
+  refine (congrArg (eLpNorm · 2 μ) (funext fun x ↦ ?_)).trans_lt h
+  simp only [Pi.add_apply, eval_add, eval_mul, eval_C, hev]
+  apply Complex.ext <;> simp
 end MeasureTheory.Measure
 
 namespace TauCeti
