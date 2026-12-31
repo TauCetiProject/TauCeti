@@ -82,9 +82,10 @@ section Unital
 variable {A : Type*} [CStarAlgebra A]
 
 /-- A unital simple C⋆-algebra is algebraically simple: the closure of a proper two-sided ideal is
-proper, because the units form an open set. -/
+proper. -/
 theorem IsCStarSimple.isSimpleRing (h : IsCStarSimple A) : IsSimpleRing A :=
   have := h.nontrivial
+  -- The closure of a proper ideal is proper because the units form an open set.
   .of_eq_bot_or_eq_top <| TwoSidedIdeal.eq_bot_or_eq_top_of_forall_isClosed Units.isOpen
     h.eq_bot_or_eq_top
 
@@ -99,13 +100,13 @@ section Hereditary
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
 /-- **Hereditary subalgebras of simple C⋆-algebras are simple**: a nonzero closed hereditary
-`⋆`-subalgebra `B` of a simple C⋆-algebra is simple. A closed ideal `K` of `B` is the restriction
-of the closed ideal of `A` that it generates, which is `⊥` or `⊤`. -/
+`⋆`-subalgebra `B` of a simple C⋆-algebra is simple. -/
 theorem IsCStarSimple.of_isHereditary (h : IsCStarSimple A) {B : NonUnitalStarSubalgebra ℂ A}
     [IsClosed (B : Set A)] (hB : IsHereditary B) (hB0 : B ≠ ⊥) : IsCStarSimple B := by
   refine ⟨NonUnitalStarSubalgebra.nontrivial_iff_ne_bot.mpr hB0, fun K hK ↦ ?_⟩
-  have := hK
-  rw [← B.restrictIdeal_inducedClosedIdeal hB K]
+  -- A closed ideal `K` of `B` is the restriction of the closed ideal of `A` that it generates,
+  -- which is `⊥` or `⊤`.
+  rw [← B.restrictIdeal_inducedClosedIdeal hB K (hK := hK)]
   rcases h.eq_bot_or_eq_top _ (B.isClosed_inducedClosedIdeal K) with hK' | hK'
   · exact .inl (hK' ▸ B.restrictIdeal_bot)
   · exact .inr (hK' ▸ B.restrictIdeal_top)

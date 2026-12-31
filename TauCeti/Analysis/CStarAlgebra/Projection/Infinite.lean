@@ -108,19 +108,22 @@ theorem IsInfiniteProjection.ne_zero [IsProperStar R] {p : R} (hp : IsInfinitePr
 theorem not_isInfiniteProjection_zero [IsProperStar R] : ¬ IsInfiniteProjection (0 : R) :=
   fun h ↦ h.ne_zero rfl
 
-/-- A commutative ring has no infinite projection, since `v⋆v = vv⋆` for every `v`. -/
+/-- A commutative ring has no infinite projection. -/
+@[simp]
 theorem not_isInfiniteProjection_of_isMulCommutative [IsMulCommutative R] (p : R) :
     ¬ IsInfiniteProjection p := by
+  -- `v⋆v = vv⋆` for every `v`.
   rintro ⟨-, v, hv, -, hne⟩
   exact hne (by rw [mul_comm' v, hv])
 
 variable [StarOrderedRing R] [IsProperStar R]
 
 /-- **Infiniteness passes up to larger projections**: if `q ≤ p` are projections and `q` is
-infinite, then so is `p`. If `v⋆v = q` and `vv⋆ < q`, then `w = v + (p - q)` has `w⋆w = p` and
-`ww⋆ = vv⋆ + (p - q) < p`. -/
+infinite, then so is `p`. -/
 theorem IsInfiniteProjection.of_le {p q : R} (hq : IsInfiniteProjection q)
     (hp : IsStarProjection p) (hqp : q ≤ p) : IsInfiniteProjection p := by
+  -- If `v⋆v = q` and `vv⋆ < q`, then `w = v + (p - q)` has `w⋆w = p` and
+  -- `ww⋆ = vv⋆ + (p - q) < p`.
   obtain ⟨hqq, v, hv, hvq, hne⟩ := hq
   have hpq : p * q = q := (hqq.le_iff_mul_eq_right hp).mp hqp
   have hqp' : q * p = q := (hqq.le_iff_mul_eq_left hp).mp hqp

@@ -21,19 +21,22 @@ the Kirchberg algebras of the classification theory are the separable nuclear on
 ## Main results
 
 * `TauCeti.IsHereditary.isInfiniteProjection_coe_iff`: a projection of a hereditary
-  `⋆`-subalgebra `B` is infinite in `B` exactly when it is infinite in the ambient algebra, because
-  every witness of infiniteness lies in the corner of the projection, hence in `B`.
+  `⋆`-subalgebra `B` is infinite in `B` exactly when it is infinite in the ambient algebra.
 * `TauCeti.IsPurelyInfiniteSimple.isInfiniteProjection`: in a purely infinite simple C⋆-algebra
-  every nonzero projection `p` is infinite. The corner `p A p` is a nonzero hereditary
-  C⋆-subalgebra, so it contains an infinite projection `q ≤ p`, and then `p` is infinite
-  (`TauCeti.IsInfiniteProjection.of_le`). In particular the unit of a unital purely infinite simple
+  every nonzero projection is infinite. In particular the unit of a unital purely infinite simple
   C⋆-algebra is infinite (`TauCeti.IsPurelyInfiniteSimple.isInfiniteProjection_one`).
 * `TauCeti.IsPurelyInfiniteSimple.of_isHereditary`: a nonzero closed hereditary C⋆-subalgebra of
   a purely infinite simple C⋆-algebra is purely infinite simple; in particular so is every corner
   `p A p` of a nonzero projection `p`.
 * `TauCeti.not_isPurelyInfiniteSimple_of_isMulCommutative`: no commutative C⋆-algebra is purely
-  infinite simple, since a commutative ring has no infinite projection. For instance `ℂ` is simple
-  but not purely infinite.
+  infinite simple. For instance `ℂ` is simple but not purely infinite.
+
+## Implementation notes
+
+The definition takes the order on `A` as a parameter `[PartialOrder A]`, and heredity and
+infiniteness are computed in that order. It is Rørdam's notion when the order is the C⋆-order,
+that is, under `[StarOrderedRing A]`, which every result after the definition assumes except
+the commutative non-example.
 
 ## References
 
@@ -50,7 +53,8 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
 
 variable (A) in
 /-- A C⋆-algebra is **purely infinite simple** if it is simple and every nonzero closed hereditary
-C⋆-subalgebra contains an infinite projection. -/
+C⋆-subalgebra contains an infinite projection. Heredity and infiniteness are taken with respect to
+the given order on `A`; this is the C⋆-notion when `[StarOrderedRing A]` holds. -/
 structure IsPurelyInfiniteSimple : Prop where
   /-- A purely infinite simple C⋆-algebra is simple. -/
   isCStarSimple : IsCStarSimple A
@@ -64,10 +68,12 @@ theorem isPurelyInfiniteSimple_iff : IsPurelyInfiniteSimple A ↔ IsCStarSimple 
       ∃ p ∈ B, IsInfiniteProjection p :=
   ⟨fun h ↦ ⟨h.isCStarSimple, h.exists_isInfiniteProjection⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
-/-- **Commutative C⋆-algebras are not purely infinite simple**: a commutative ring has no infinite
-projection, while a purely infinite simple C⋆-algebra, being nonzero, has one. -/
+/-- **Commutative C⋆-algebras are not purely infinite simple**, for any order on `A`. -/
+@[simp]
 theorem not_isPurelyInfiniteSimple_of_isMulCommutative [IsMulCommutative A] :
     ¬ IsPurelyInfiniteSimple A := fun h ↦ by
+  -- A commutative ring has no infinite projection, while the nonzero closed hereditary
+  -- subalgebra `⊤` contains one.
   have := h.isCStarSimple.nontrivial
   obtain ⟨a, ha⟩ := exists_ne (0 : A)
   obtain ⟨p, -, hp⟩ := h.exists_isInfiniteProjection ⊤ (by simp)
@@ -78,8 +84,7 @@ theorem not_isPurelyInfiniteSimple_of_isMulCommutative [IsMulCommutative A] :
 variable [StarOrderedRing A]
 
 /-- **Infiniteness in a hereditary subalgebra**: a projection `p` of a hereditary `⋆`-subalgebra
-`B` is infinite in `B` exactly when it is infinite in `A`. A witness `v` of infiniteness in `A`
-satisfies `v = p v p`, so it lies in `B`. -/
+`B` is infinite in `B` exactly when it is infinite in `A`. -/
 theorem IsHereditary.isInfiniteProjection_coe_iff {B : NonUnitalStarSubalgebra ℂ A}
     (hB : IsHereditary B) {p : B} : IsInfiniteProjection (p : A) ↔ IsInfiniteProjection p := by
   have hproj : IsStarProjection (p : A) ↔ IsStarProjection p := by
@@ -119,23 +124,19 @@ theorem isInfiniteProjection_one {A : Type*} [CStarAlgebra A] [PartialOrder A] [
 
 /-- **Hereditary subalgebras of purely infinite simple C⋆-algebras are purely infinite simple**:
 a nonzero closed hereditary `⋆`-subalgebra `B` of a purely infinite simple C⋆-algebra is purely
-infinite simple. A nonzero closed hereditary subalgebra of `B` is one of `A`, and an infinite
-projection of `A` lying in `B` is infinite in `B`. -/
+infinite simple. -/
 theorem of_isHereditary (h : IsPurelyInfiniteSimple A) {B : NonUnitalStarSubalgebra ℂ A}
     [hBc : IsClosed (B : Set A)] (hB : IsHereditary B) (hB0 : B ≠ ⊥) :
     IsPurelyInfiniteSimple B := by
+  -- A nonzero closed hereditary subalgebra of `B` is one of `A`, and an infinite projection of `A`
+  -- lying in `B` is infinite in `B`.
   refine ⟨h.isCStarSimple.of_isHereditary hB hB0, fun C hCc hC hC0 ↦ ?_⟩
   let C' := C.map (NonUnitalStarSubalgebraClass.subtype B)
   have hC'c : IsClosed (C' : Set A) := by
     rw [NonUnitalStarSubalgebra.coe_map]
     exact hBc.isClosedMap_subtypeVal _ hCc
-  have hC'0 : C' ≠ ⊥ := by
-    have := NonUnitalStarSubalgebra.nontrivial_iff_ne_bot.mpr hC0
-    obtain ⟨⟨c, hcC⟩, hc0⟩ := exists_ne (0 : C)
-    refine NonUnitalStarSubalgebra.nontrivial_iff_ne_bot.mp
-      ⟨⟨(c : A), c, hcC, rfl⟩, 0, fun h ↦ hc0 ?_⟩
-    have hc : (c : A) = 0 := congrArg Subtype.val h
-    exact Subtype.ext (Subtype.ext hc)
+  have hC'0 : C' ≠ ⊥ := fun h ↦ hC0 <| NonUnitalStarSubalgebra.map_injective Subtype.val_injective
+    (h.trans (NonUnitalStarAlgebra.map_bot _).symm)
   obtain ⟨_, ⟨q, hqC, rfl⟩, hq⟩ := h.exists_isInfiniteProjection C' hC'c
     (NonUnitalStarSubalgebra.isHereditary_map_subtype hB hC) hC'0
   exact ⟨q, hqC, hB.isInfiniteProjection_coe_iff.mp hq⟩
