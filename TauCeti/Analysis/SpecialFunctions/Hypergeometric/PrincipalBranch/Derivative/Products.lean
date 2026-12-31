@@ -325,13 +325,6 @@ theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (
 
 The formulas as printed in DLMF, for `F(a, b; c; z) = Γ(c) 𝐅(a, b; c; z)`. -/
 
-/-- The factor `Γ(c)` of `F(a, b; c; ·)` in front of a product with a function `g`. -/
-private theorem mul_gaussHypergeometric_eq (g : ℂ → ℂ) (a b c : ℂ) :
-    (fun t => g t * gaussHypergeometric a b c t) =
-      fun t => Gamma c * (g t * regularizedGaussHypergeometric a b c t) := by
-  funext t
-  rw [gaussHypergeometric_def, mul_left_comm]
-
 /-- **DLMF 15.5.3**: `(z d/dz z)ⁿ (z^{a - 1} F(a, b; c; z))
 = (a)ₙ z^{a + n - 1} F(a + n, b; c; z)`. At `c ∈ {0, -1, -2, …}` both sides are `0`. -/
 theorem iterate_mul_deriv_mul_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : ℂ)
@@ -340,7 +333,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : �
         (fun t => t ^ (a - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval a *
         (z ^ (a + n - 1) * gaussHypergeometric (a + n) b c z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (a - 1)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (a - 1)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
     iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
     gaussHypergeometric_def]
@@ -354,7 +347,7 @@ theorem iteratedDeriv_cpow_mul_gaussHypergeometric (n : ℕ) (a b : ℂ)
     iteratedDeriv n (fun t => t ^ (c - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) *
         (z ^ (c - n - 1) * gaussHypergeometric a b (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1)), iteratedDeriv_const_mul_field,
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1)) (·), iteratedDeriv_const_mul_field,
     iteratedDeriv_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁, gaussHypergeometric_def,
     Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
   ring
@@ -368,7 +361,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_gaussHypergeometric (n :
         (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - a) * (z ^ (c - a + n - 1) * (1 - z) ^ (a - n + b - c) *
         gaussHypergeometric (a - n) b c z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - a - 1) * (1 - t) ^ (a + b - c)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
     iterate_mul_deriv_mul_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
     gaussHypergeometric_def]
@@ -383,7 +376,8 @@ theorem iteratedDeriv_one_sub_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : �
       (ascPochhammer ℂ n).eval (c - a) * (ascPochhammer ℂ n).eval (c - b) /
           (ascPochhammer ℂ n).eval c *
         ((1 - z) ^ (a + b - c - n) * gaussHypergeometric a b (c + n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a + b - c)), iteratedDeriv_const_mul_field,
+  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a + b - c)) (·),
+    iteratedDeriv_const_mul_field,
     iteratedDeriv_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz,
     gaussHypergeometric_def, Gamma_eq_Gamma_add_div_ascPochhammer n c]
   ring
@@ -398,7 +392,7 @@ theorem iterate_one_sub_mul_deriv_one_sub_cpow_mul_gaussHypergeometric (n : ℕ)
       (-1) ^ n * (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval (c - b) /
           (ascPochhammer ℂ n).eval c *
         ((1 - z) ^ (a + n - 1) * gaussHypergeometric (a + n) b (c + n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a - 1)),
+  rw [mul_gaussHypergeometric_eq (fun t => (1 - t) ^ (a - 1)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => 1 - t),
     iterate_one_sub_mul_deriv_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz,
     gaussHypergeometric_def, Gamma_eq_Gamma_add_div_ascPochhammer n c]
@@ -413,7 +407,7 @@ theorem iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_gaussHypergeometric 
         (fun t => t ^ (c - 1) * (1 - t) ^ (b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) * (z ^ (c - n - 1) * (1 - z) ^ (b - c + n) *
         gaussHypergeometric (a - n) b (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (b - c)) (·),
     TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => 1 - t),
     iterate_one_sub_mul_deriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz
       hz₁, gaussHypergeometric_def, Gamma_eq_ascPochhammer_mul_Gamma_sub hc]
@@ -428,7 +422,7 @@ theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_gaussHypergeometric (n : ℕ) (a
         (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval (c - n) * (z ^ (c - n - 1) * (1 - z) ^ (a + b - c - n) *
         gaussHypergeometric (a - n) (b - n) (c - n) z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c)),
+  rw [mul_gaussHypergeometric_eq (fun t => t ^ (c - 1) * (1 - t) ^ (a + b - c)) (·),
     iteratedDeriv_const_mul_field,
     iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
     gaussHypergeometric_def, Gamma_eq_ascPochhammer_mul_Gamma_sub hc]

@@ -819,6 +819,20 @@ theorem one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (s : ℂ) :
     ← h₂]
   ring
 
+open scoped Real in
+/-- Shifted Gamma reflection with the sine factor cleared at all nonpole arguments. -/
+theorem Gamma_mul_Gamma_mul_sin_pi_mul_div_pi {s : ℂ} (hs : ∀ k : ℕ, s + 1 ≠ -k)
+    (hs' : ∀ k : ℕ, -s + 1 ≠ -k) :
+    Gamma (s + 1) * Gamma (-s + 1) * (sin (π * s) / π) = s := by
+  have h := one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (-s + 1)
+  rw [show (2 : ℂ) - (-s + 1) = s + 1 by ring, mul_add, mul_one, sin_add_pi, mul_neg, sin_neg,
+    neg_neg] at h
+  have := Gamma_ne_zero hs
+  have := Gamma_ne_zero hs'
+  rw [← h]
+  field_simp
+  ring
+
 /-- `Γ(1/3) Γ(2/3) = 2π/√3`, by the reflection formula. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds :
     Gamma (1 / 3) * Gamma (2 / 3) = 2 * Real.pi / (Real.sqrt 3 : ℂ) := by
