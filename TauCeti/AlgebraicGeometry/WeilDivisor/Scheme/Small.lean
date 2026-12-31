@@ -133,7 +133,7 @@ theorem weilDivisorEquivOfIsSmall_principalDivisor_functionFieldMap
   refine WeilDivisor.ext fun y ↦ ?_
   have := f.isIso_stalkMap_of_mem_isoLocus
     (x := (f.codimensionOnePointEquivOfIsSmall.symm y : X))
-    (by simpa using f.mem_isoLocus_of_isSmall y.property.le)
+    (by simpa using f.mem_isoLocus_of_isSmall_of_coheight_le_one y.property.le)
   -- `f` preserves the order of vanishing at a point where its stalk map is an isomorphism.
   simp
 

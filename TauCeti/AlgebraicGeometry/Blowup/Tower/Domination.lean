@@ -39,10 +39,10 @@ The source `W` has dimension at most two, since a modification does not raise di
 isomorphism away from finitely many closed points of `X`, its centre. The points `η` of `W` of
 codimension one over the centre are finitely many, since they lie outside the nonempty open
 preimage of the iso locus of `p`
-(`AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one`), and each has a
+(`AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one`), and each has a
 discrete valuation ring as local ring because `W` is normal. The non-closed ones among them are the
 generic points of the curves that `p` contracts, each specializing to a closed point of its fibre
-(`AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_exceptionalLocus`). One regular point
+(`AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_preimage_centre`). One regular point
 tower `T : Z ⟶ X` separates all of these non-closed points: for each of them the canonical
 morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not a closed point
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`).
@@ -93,21 +93,18 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
   have hW : topologicalKrullDim W ≤ 2 := (IsModification.topologicalKrullDim_le p).trans hX
   -- The points of codimension one over the centre of `p` are finitely many. The non-closed ones
   -- are the generic points of contracted curves.
-  have hSfin := p.finite_setOf_mem_exceptionalLocus_coheight_eq_one
+  have hSfin := p.finite_setOf_mem_preimage_centre_coheight_eq_one
   -- One regular point tower `T` separates the non-closed ones.
   obtain ⟨n, Z, T, hT, hlift⟩ :=
     p.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes
-      (S := {η ∈ p.exceptionalLocus | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)})
+      (S := {η ∈ p ⁻¹' p.centre | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)})
       (hSfin.subset fun η hη ↦ ⟨hη.1, hη.2.1⟩)
       (fun η hη ↦ IsNormalScheme.isDiscreteValuationRing_stalk η hη.2.1)
-      (fun η hη ↦ p.exists_specializes_ne_of_mem_exceptionalLocus hX hη.1 hη.2.2)
-      (fun _ _ ↦ inferInstance) (fun η hη ↦ p.ringKrullDim_stalk_eq_two_of_mem_centre hX
-        (p.mem_exceptionalLocus_iff_mem_centre.mp hη.1))
+      (fun η hη ↦ p.exists_specializes_ne_of_mem_preimage_centre hX hη.1 hη.2.2)
+      (fun _ _ ↦ inferInstance) (fun η hη ↦ p.ringKrullDim_stalk_eq_two_of_mem_centre hX hη.1)
   have := hT.isRegular
   have := hT.isModification_toBase
   have : IsNoetherian Z := isNoetherian_of_finiteType T.toBase
-  have (w : CodimensionOnePoint W) : IsDiscreteValuationRing (W.presheaf.stalk (w : W)) :=
-    IsNormalScheme.isDiscreteValuationRing_stalk _ w.property
   obtain ⟨g, hg⟩ := p.exists_comp_eq_of_forall_lift_not_isClosed hW T.toBase
     fun η hη h1 hcl ↦ hlift η ⟨hη, h1, hcl⟩
   exact ⟨n, Z, T, g, hT, hg⟩

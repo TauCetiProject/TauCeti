@@ -48,6 +48,8 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
 * `pushforwardWeilDivisor_strictTransformWeilDivisor`: the pushforward of the strict transform of
   `D` is `D`.
+* `mem_support_pushforwardWeilDivisor` and `mem_support_strictTransformWeilDivisor`: the components
+  of `f_* D` and of the strict transform of `D`.
 * `pushforwardWeilDivisor_eq_zero_iff`: `f_* D` vanishes exactly when every component of `D` is
   contracted.
 * `weilDivisorEquivOfIsSmall_apply` and `weilDivisorEquivOfIsSmall_symm_apply`: for small `f`, the
@@ -116,6 +118,23 @@ theorem coeff_pushforwardWeilDivisor (D : SchemeWeilDivisor X) (y : CodimensionO
     (f.pushforwardWeilDivisor D).coeff y = D.coeff (f.strictTransformCodimensionOnePoint y) :=
   WeilDivisor.coeff_pullback _ D y
 
+/-- The components of `f_* D` are the prime divisors whose strict transforms are components of
+`D`. -/
+@[simp high, grind =]
+theorem mem_support_pushforwardWeilDivisor {D : SchemeWeilDivisor X} {y : CodimensionOnePoint Y} :
+    y ∈ (f.pushforwardWeilDivisor D).support ↔
+      f.strictTransformCodimensionOnePoint y ∈ D.support :=
+  WeilDivisor.mem_support_pullback _
+
+/-- The components of the strict transform of `D` are the strict transforms of the components of
+`D`. -/
+@[simp high, grind =]
+theorem mem_support_strictTransformWeilDivisor {D : SchemeWeilDivisor Y}
+    {x : CodimensionOnePoint X} :
+    x ∈ (f.strictTransformWeilDivisor D).support ↔
+      ∃ y ∈ D.support, f.strictTransformCodimensionOnePoint y = x :=
+  WeilDivisor.mem_support_pushforward_of_injective f.strictTransformCodimensionOnePoint_injective
+
 /-- The coefficient of the strict transform of `D` at the strict transform of `y` is the coefficient
 of `D` at `y`. -/
 @[simp]
@@ -145,7 +164,7 @@ coefficient of `D` at its image. -/
 theorem coeff_strictTransformWeilDivisor_of_notMem_exceptionalLocus (D : SchemeWeilDivisor Y)
     {x : CodimensionOnePoint X} (hx : (x : X) ∉ f.exceptionalLocus) :
     (f.strictTransformWeilDivisor D).coeff x =
-      D.coeff ⟨f x, CodimensionOnePoint.coheight_apply_eq_one hx⟩ := by
+      D.coeff ⟨f x, f.coheight_apply_eq_one_of_notMem_exceptionalLocus hx⟩ := by
   rw [← f.coeff_strictTransformWeilDivisor_strictTransformCodimensionOnePoint,
     f.strictTransformCodimensionOnePoint_eq_iff.mpr rfl]
 
@@ -163,10 +182,10 @@ theorem pushforwardWeilDivisor_ofPoint_strictTransformCodimensionOnePoint
   WeilDivisor.pullback_ofPoint f.strictTransformCodimensionOnePoint_injective y
 
 /-- The pushforward of a prime divisor that is not contracted is its image. -/
-theorem pushforwardWeilDivisor_ofPoint {x : CodimensionOnePoint X}
+theorem pushforwardWeilDivisor_ofPoint_of_notMem_exceptionalLocus {x : CodimensionOnePoint X}
     (hx : (x : X) ∉ f.exceptionalLocus) :
     f.pushforwardWeilDivisor (.ofPoint x) =
-      .ofPoint ⟨f x, CodimensionOnePoint.coheight_apply_eq_one hx⟩ := by
+      .ofPoint ⟨f x, f.coheight_apply_eq_one_of_notMem_exceptionalLocus hx⟩ := by
   rw [← f.pushforwardWeilDivisor_ofPoint_strictTransformCodimensionOnePoint,
     f.strictTransformCodimensionOnePoint_eq_iff.mpr rfl]
 

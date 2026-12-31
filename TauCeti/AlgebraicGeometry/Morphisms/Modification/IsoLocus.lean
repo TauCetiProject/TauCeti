@@ -19,10 +19,10 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Normal
+import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
-import TauCeti.Topology.Sober
 
 
 /-!
@@ -70,13 +70,11 @@ away from finitely many closed points, at each of which one shows it factors thr
   it is finite.
 * `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
   each centre point of a normal surface has dimension two.
-* `AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_exceptionalLocus`: over a normal
+* `AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_preimage_centre`: over a normal
   surface, a point over the centre that is not closed specializes to a different point of its
   fibre.
-* `AlgebraicGeometry.Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus`: for a modification with
-  locally Noetherian source, the points of the exceptional locus have codimension at least one.
-* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one`: from a
-  Noetherian source, only finitely many points of codimension one lie over the centre.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one`: from an
+  irreducible Noetherian source, only finitely many points of codimension one lie over the centre.
 
 ## References
 
@@ -234,14 +232,13 @@ scheme of dimension at most two, a point `x` over the centre which is not closed
 different point `x'` over the same point: a closed point of the closure of `x`, which lies over
 `f x` since the centre consists of closed points. Such `x` is, for instance, the generic point of a
 curve contracted by `f`. -/
-theorem exists_specializes_ne_of_mem_exceptionalLocus [IsLocallyNoetherian Y]
-    (hY : topologicalKrullDim Y ≤ 2) {x : X} (hx : x ∈ f.exceptionalLocus)
+theorem exists_specializes_ne_of_mem_preimage_centre [IsLocallyNoetherian Y]
+    (hY : topologicalKrullDim Y ≤ 2) {x : X} (hx : x ∈ f ⁻¹' f.centre)
     (hcl : ¬ IsClosed ({x} : Set X)) : ∃ x', x ⤳ x' ∧ x ≠ x' ∧ f x' = f x := by
   have := LocallyOfFiniteType.isLocallyNoetherian f
   obtain ⟨x', h, hx'cl⟩ := Scheme.exists_specializes_closedPoint x
   exact ⟨x', h, fun he ↦ hcl (he ▸ hx'cl),
-    (h.map f.continuous).mem_closed (f.centre_subset_closedPoints hY
-      (f.mem_exceptionalLocus_iff_mem_centre.mp hx)) rfl⟩
+    (h.map f.continuous).mem_closed (f.centre_subset_closedPoints hY hx) rfl⟩
 
 end Normal
 
@@ -262,37 +259,18 @@ lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsR
     (f.two_le_coheight_of_mem_centre hy)
   rw [h2, WithBot.coe_ofNat]
 
-/-- The points of the exceptional locus of a modification with locally Noetherian source have
-codimension at least one: the exceptional locus contains no generic point of a component. -/
-theorem Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus {X Y : Scheme.{u}}
-    [IsLocallyNoetherian X] (f : X ⟶ Y) [IsModification f] {x : X}
-    (hx : x ∈ f.exceptionalLocus) : 1 ≤ coheight x :=
-  f.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset
-    ((f ⁻¹ᵁ f.isoLocus).genericPoints_subset_of_dense
-      (IsModification.witness_isoLocus f).dense_preimage) hx
-
 /-- **A modification lies over its centre at only finitely many points of codimension one.** For a
-modification `f : X ⟶ Y` from a scheme with Noetherian underlying space, the points of codimension
-one of `X` over the centre of `f` are finitely many: the preimage of the iso locus is dense, so it
-contains the generic points of `X`, and hence they are generic points of components of the
-exceptional locus. If `X` is reduced and `Y` is a normal surface, these are the generic points of
-the curves contracted by `f`, together with finitely many closed points. -/
-theorem Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one {X Y : Scheme.{u}}
-    [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
-    {x ∈ f.exceptionalLocus | coheight x = 1}.Finite := by
-  have : QuasiSober f.exceptionalLocus :=
-    f.isClosed_exceptionalLocus.isClosedEmbedding_subtypeVal.quasiSober
-  have hgen : genericPoints X ⊆ f ⁻¹ᵁ f.isoLocus :=
-    Dense.genericPoints_subset (IsModification.witness_isoLocus f).dense_preimage
-      (f ⁻¹ᵁ f.isoLocus).isOpen
-  refine ((genericPoints.finite (X := f.exceptionalLocus)
-    NoetherianSpace.finite_irreducibleComponents).image Subtype.val).subset ?_
-  rintro x ⟨hx, h1⟩
-  -- The points of the exceptional locus have positive coheight, so `x` is maximal among them.
-  have hmax := (coheight_eq_coe_iff_maximal_le_coheight (n := 1)).mp h1
-  exact ⟨⟨x, hx⟩, isMax_iff_mem_genericPoints.mp fun y hxy ↦ (subtype_specializes_iff _ _).mpr <|
-    Scheme.le_iff_specializes.mp <| hmax.le_of_ge
-      (f.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset hgen y.property) <|
-      Scheme.le_iff_specializes.mpr ((subtype_specializes_iff _ _).mp hxy), rfl⟩
+modification `f : X ⟶ Y` from an irreducible scheme with Noetherian underlying space, the points of
+codimension one of `X` over the centre of `f` are finitely many: they lie outside the preimage of
+the iso locus, a nonempty open since it contains the generic point. Over a normal surface these are
+the generic points of the curves contracted by `f`, together with finitely many closed points. -/
+theorem Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one {X Y : Scheme.{u}}
+    [IrreducibleSpace X] [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
+    {x ∈ f ⁻¹' f.centre | coheight x = 1}.Finite := by
+  have : Nonempty (f ⁻¹ᵁ f.isoLocus) :=
+    ⟨⟨genericPoint X, f.mem_preimage.mpr (f.map_genericPoint_mem_isoLocus f)⟩⟩
+  exact ((CodimensionOnePoint.finite_setOfPred_notMem (f ⁻¹ᵁ f.isoLocus)).image
+    Subtype.val).subset fun x ⟨hx, h1⟩ ↦
+      ⟨⟨x, h1⟩, fun h ↦ f.mem_isoLocus_iff_notMem_centre.mp (f.mem_preimage.mp h) hx, rfl⟩
 
 end AlgebraicGeometry

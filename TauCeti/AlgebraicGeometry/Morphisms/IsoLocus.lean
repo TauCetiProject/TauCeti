@@ -251,12 +251,11 @@ theorem mem_exceptionalLocus_iff_mem_centre (f : X ⟶ Y) {x : X} :
 theorem isClosed_exceptionalLocus (f : X ⟶ Y) : IsClosed f.exceptionalLocus :=
   f.isClosed_centre.preimage f.continuous
 
-/-- A set of points of `X` is carried into the iso locus of `f` exactly when it avoids the
-exceptional locus of `f`. -/
+/-- A set of points of `X` is carried into the iso locus of `f` exactly when it avoids the preimage
+of the centre of `f`. -/
 theorem image_subset_isoLocus_iff (f : X ⟶ Y) {s : Set X} :
-    f '' s ⊆ f.isoLocus ↔ Disjoint s f.exceptionalLocus := by
-  rw [exceptionalLocus_def, ← compl_centre, Set.image_subset_iff, Set.preimage_compl,
-    Set.subset_compl_iff_disjoint_right]
+    f '' s ⊆ f.isoLocus ↔ Disjoint s (f ⁻¹' f.centre) := by
+  rw [← compl_centre, Set.image_subset_iff, Set.preimage_compl, Set.subset_compl_iff_disjoint_right]
 
 /-- A morphism is injective on the preimage of its iso locus. -/
 theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=

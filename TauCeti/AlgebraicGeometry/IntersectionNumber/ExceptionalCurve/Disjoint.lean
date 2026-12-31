@@ -42,8 +42,9 @@ contracted to reach the minimal model.
 * `IsExceptionalCurveOfFirstKind.map_of_image_subset_isoLocus`, in the namespace
   `AlgebraicGeometry.Scheme.IdealSheafData`: the image of an exceptional curve of the first kind
   with closed image in the iso locus is an exceptional curve of the first kind.
-* `IsExceptionalCurveOfFirstKind.map_of_disjoint_exceptionalLocus`, in the same namespace: the same
-  for a universally closed morphism and a curve disjoint from its exceptional locus.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind.map_of_disjoint_centre`:
+  the same for a universally closed morphism and a curve disjoint from the preimage of its
+  centre.
 
 ## References
 
@@ -100,10 +101,10 @@ theorem map_of_image_subset_isoLocus (hE : E.IsExceptionalCurveOfFirstKind) (f :
 
 /-- **Exceptional curves disjoint from a contraction.** If `E` is an exceptional curve of the
 first kind on `X` and `f : X ⟶ Y` is universally closed, for instance proper, with `E` disjoint
-from the exceptional locus of `f`, then the image `E.map f` is an exceptional curve of the
+from the preimage of the centre of `f`, then the image `E.map f` is an exceptional curve of the
 first kind on `Y`. -/
-theorem map_of_disjoint_exceptionalLocus (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y)
-    [UniversallyClosed f] (hd : Disjoint (E.support : Set X) f.exceptionalLocus) :
+theorem map_of_disjoint_centre (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y)
+    [UniversallyClosed f] (hd : Disjoint (E.support : Set X) (f ⁻¹' f.centre)) :
     (E.map f).IsExceptionalCurveOfFirstKind :=
   hE.map_of_image_subset_isoLocus f (f.isClosedMap _ E.support.isClosed)
     (f.image_subset_isoLocus_iff.mpr hd)

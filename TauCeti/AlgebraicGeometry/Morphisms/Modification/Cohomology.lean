@@ -27,7 +27,7 @@ Let `X` be a normal integral scheme and `g : Y ⟶ X` a modification from a redu
 which Lipman's resolution of two-dimensional schemes rests: the first cohomology of the structure
 sheaf can only grow along modifications with reduced source of a normal surface.
 
-For a modification `p : X ⟶ Spec A` of a Noetherian local domain `A` of
+For a modification `p : X ⟶ Spec A` from a reduced scheme `X` of a Noetherian local domain `A` of
 dimension two, the closed fibre has dimension at most one, so when `X` is projective over `A`, or
 more generally has an affine morphism to a projective spectrum, quasi-coherent cohomology on `X`
 vanishes in degrees at least two
@@ -35,7 +35,7 @@ vanishes in degrees at least two
 The map `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence of a morphism
 `g : X' ⟶ X` (`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap`) is surjective once
 `H²(X, g_* N) = 0`. For `X` as above
-(with an affine morphism to a projective spectrum), `g` quasi-compact and
+(reduced, with an affine morphism to a projective spectrum), `g` quasi-compact and
 quasi-separated and `N` quasi-coherent, `g_* N` is quasi-coherent, so this holds
 (`IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`). When moreover `X` is
 normal and integral, `g` is a modification from a reduced scheme and `N = 𝒪_{X'}`, then
@@ -59,11 +59,11 @@ the step of Stacks, Lemma 54.8.4 (0BG0), which deduces `R¹ g_* 𝒪_{X'} = 0` f
   injective on the first cohomology of the structure sheaf along a modification with reduced
   source of a normal integral scheme.
 * `IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`: on a
-  modification of a Noetherian local domain `A` with an affine morphism to a
+  modification from a reduced scheme of a Noetherian local domain `A` with an affine morphism to a
   projective spectrum, quasi-coherent cohomology vanishes in every positive degree at least
   `dim A`.
-* `IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`: on such a modification of a
-  local ring of dimension at most two, `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` is
+* `IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`: on such a modification (from
+  a reduced scheme) of a local ring of dimension at most two, `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` is
   surjective for every quasi-compact quasi-separated `g : X' ⟶ X` and quasi-coherent `N`.
 * `IsModification.isZero_higherDirectImage_one_of_isAffineHom_to_proj`: on such a modification of a
   local ring of dimension at most two, if `g : X' ⟶ X` is quasi-compact, quasi-separated and affine
@@ -99,12 +99,12 @@ theorem cohomologyPullback_unit_one_injective [IsReduced Y] [IsIntegral X] [IsNo
 open TauCeti.AlgebraicGeometry.Scheme.Modules in
 /-- **Cohomology of a projective modification of a local scheme vanishes from its dimension
 on.**
-Let `A` be a Noetherian local domain and `p : X ⟶ Spec A` a modification with an affine morphism to
-a projective spectrum, as for a scheme projective over `A`. Then every quasi-coherent sheaf on `X`
-has vanishing cohomology in each degree `q ≠ 0` with `dim A ≤ q`. For `dim A = 2` these are the
-degrees `q ≥ 2`. -/
+Let `A` be a Noetherian local domain and `p : X ⟶ Spec A` a modification from a reduced scheme
+with an affine morphism to a projective spectrum, as for a scheme projective over `A`. Then every
+quasi-coherent sheaf on `X` has vanishing cohomology in each degree `q ≠ 0` with `dim A ≤ q`. For
+`dim A = 2` these are the degrees `q ≥ 2`. -/
 theorem subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj {A : Type u}
-    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A]
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
     (p : X ⟶ Spec (.of A)) [IsModification p]
     {B : Type u} {σ : Type*} [CommRing B] [SetLike σ B] [AddSubgroupClass σ B] {𝒜 : ℕ → σ}
     [GradedRing 𝒜]
@@ -125,7 +125,7 @@ theorem subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj {A : T
 open TauCeti.AlgebraicGeometry.Scheme.Modules in
 /-- **The five-term map onto `H⁰(X, R¹ g_* N)` is surjective over a projective modification of a
 local surface.** Let `A` be a Noetherian local domain of dimension at most two and
-`p : X ⟶ Spec A` a modification with an affine morphism to a projective
+`p : X ⟶ Spec A` a modification from a reduced scheme with an affine morphism to a projective
 spectrum, as for a scheme projective over `A`. Then for every quasi-compact quasi-separated
 morphism `g : Y ⟶ X` and every quasi-coherent `N` on `Y`, the map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)`
 of the five-term exact sequence (`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap`) is surjective:
@@ -142,7 +142,7 @@ spectrum; exactness on the left and in the middle is
 `lerayEdge_comp_cohomologyMap_one_injective` and
 `exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap`; the support of `R¹ g_* 𝒪` is not proved"]
 theorem lerayFiveTermMap_surjective_of_isAffineHom_to_proj {A : Type u}
-    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A]
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
     (p : X ⟶ Spec (.of A)) [IsModification p]
     {B : Type u} {σ : Type*} [CommRing B] [SetLike σ B] [AddSubgroupClass σ B] {𝒜 : ℕ → σ}
     [GradedRing 𝒜] (f : X ⟶ Proj 𝒜) [IsAffineHom f] (hA : ringKrullDim A ≤ 2)
@@ -155,14 +155,14 @@ theorem lerayFiveTermMap_surjective_of_isAffineHom_to_proj {A : Type u}
 open TauCeti.AlgebraicGeometry.Scheme.Modules in
 /-- **A morphism affine away from one point of a projective modification of a local surface has no
 `R¹` when it has no `H¹`.** Let `A` be a Noetherian local domain of dimension at most two and
-`p : X ⟶ Spec A` a modification with an affine morphism to a projective
+`p : X ⟶ Spec A` a modification from a reduced scheme with an affine morphism to a projective
 spectrum. Let `g : Y ⟶ X` be quasi-compact and quasi-separated, and affine over an open `U` of `X`
 containing every point other than `x`. For a quasi-coherent `N` on `Y` with `H¹(Y, N) = 0`, the
 higher direct image `R¹ g_* N` vanishes. -/
 @[stacks 0BG0 "the step `H¹(X', 𝒪_{X'}) = 0 ⟹ R¹ g_* 𝒪_{X'} = 0` of the proof, for `X` with an
 affine morphism to a projective spectrum"]
 theorem isZero_higherDirectImage_one_of_isAffineHom_to_proj {A : Type u}
-    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A]
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
     (p : X ⟶ Spec (.of A)) [IsModification p]
     {B : Type u} {σ : Type*} [CommRing B] [SetLike σ B] [AddSubgroupClass σ B] {𝒜 : ℕ → σ}
     [GradedRing 𝒜] (f : X ⟶ Proj 𝒜) [IsAffineHom f] (hA : ringKrullDim A ≤ 2)

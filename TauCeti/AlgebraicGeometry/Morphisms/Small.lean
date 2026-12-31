@@ -48,9 +48,10 @@ For modifications, which are either small or divisorial when the source is local
 * `AlgebraicGeometry.Scheme.Hom.isSmall_iff_not_isDivisorial_of_genericPoints_subset`: if the
   generic points of `X` lie over the iso locus of `f`, then `f` is small exactly when it is not
   divisorial.
-* `AlgebraicGeometry.Scheme.Hom.apply_mem_isoLocus_of_isSmall`: a small morphism is an isomorphism
-  near every point of its image of codimension at most one in the target; if it is surjective, this
-  covers every such point (`AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_isSmall`).
+* `AlgebraicGeometry.Scheme.Hom.apply_mem_isoLocus_of_isSmall_of_coheight_le_one`: a small morphism
+  is an isomorphism near every point of its image of codimension at most one in the target.
+* `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_isSmall_of_coheight_le_one`: a surjective small
+  morphism is an isomorphism near every point of codimension at most one in the target.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isSmall`: a dominant small morphism of
   irreducible schemes induces an isomorphism of generic stalks.
 * `AlgebraicGeometry.Scheme.Hom.isSmall_comp_iff`: for `f` surjective onto a reduced scheme, `f ≫ g`
@@ -138,13 +139,6 @@ theorem IsSmall.of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y]
     rw [f.exceptionalLocus_comp g]
     exact Or.inl hx
 
-/-- If the generic point `x` of a prime divisor lies outside the exceptional locus of `f`, then its
-image `f x` has codimension one, so the closure of `f x` is a prime divisor. -/
-theorem CodimensionOnePoint.coheight_apply_eq_one {f : X ⟶ Y} {x : CodimensionOnePoint X}
-    (hx : (x : X) ∉ f.exceptionalLocus) : coheight (f x) = 1 := by
-  rw [f.mem_exceptionalLocus_iff, not_not] at hx
-  rw [f.coheight_apply_of_mem_isoLocus hx, x.property]
-
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -152,6 +146,13 @@ namespace AlgebraicGeometry.Scheme.Hom
 open TauCeti.AlgebraicGeometry
 
 variable {X Y Z : Scheme.{u}}
+
+/-- If the generic point `x` of a prime divisor lies outside the exceptional locus of `f`, then its
+image `f x` has codimension one, so the closure of `f x` is a prime divisor. -/
+theorem coheight_apply_eq_one_of_notMem_exceptionalLocus (f : X ⟶ Y) {x : CodimensionOnePoint X}
+    (hx : (x : X) ∉ f.exceptionalLocus) : coheight (f x) = 1 := by
+  rw [f.mem_exceptionalLocus_iff, not_not] at hx
+  rw [f.coheight_apply_of_mem_isoLocus hx, x.property]
 
 /-- The generic point of a prime divisor does not lie in the exceptional locus of a small
 morphism. -/
@@ -161,7 +162,7 @@ theorem notMem_exceptionalLocus_of_isSmall (f : X ⟶ Y) [IsSmall f]
 
 /-- **A small morphism is an isomorphism in codimension one.** If `f : X ⟶ Y` is small and `f x₀`
 has codimension at most one in `Y`, then `f` is an isomorphism over a neighbourhood of `f x₀`. -/
-theorem apply_mem_isoLocus_of_isSmall (f : X ⟶ Y) [IsSmall f] {x₀ : X}
+theorem apply_mem_isoLocus_of_isSmall_of_coheight_le_one (f : X ⟶ Y) [IsSmall f] {x₀ : X}
     (h₀ : coheight (f x₀) ≤ 1) : f x₀ ∈ f.isoLocus := by
   -- Let `x` be a generic point of the fibre through `x₀`. It is enough that it has codimension at
   -- most one, for then it is not exceptional.
@@ -193,10 +194,10 @@ theorem apply_mem_isoLocus_of_isSmall (f : X ⟶ Y) [IsSmall f] {x₀ : X}
 
 /-- A surjective small morphism `f : X ⟶ Y` is an isomorphism over a neighbourhood of every point of
 `Y` of codimension at most one. -/
-theorem mem_isoLocus_of_isSmall (f : X ⟶ Y) [Surjective f] [IsSmall f] {y : Y}
+theorem mem_isoLocus_of_isSmall_of_coheight_le_one (f : X ⟶ Y) [Surjective f] [IsSmall f] {y : Y}
     (hy : coheight y ≤ 1) : y ∈ f.isoLocus := by
   obtain ⟨x, rfl⟩ := f.surjective y
-  exact f.apply_mem_isoLocus_of_isSmall hy
+  exact f.apply_mem_isoLocus_of_isSmall_of_coheight_le_one hy
 
 /-- **Smallness of a composite.** For `f : X ⟶ Y` surjective onto a reduced scheme, for instance a
 modification of a reduced scheme, and any `g : Y ⟶ Z`, the composite `f ≫ g` is small exactly when
@@ -209,7 +210,7 @@ theorem isSmall_comp_iff (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y
   obtain ⟨x, rfl⟩ := f.surjective y
   -- If `f x` had codimension at most one, then so would `x`, which is exceptional for `f ≫ g`.
   by_contra! hlt
-  have hiso := f.apply_mem_isoLocus_of_isSmall
+  have hiso := f.apply_mem_isoLocus_of_isSmall_of_coheight_le_one
     (le_of_lt_add_one (hlt.trans_eq one_add_one_eq_two.symm))
   rw [f.coheight_apply_of_mem_isoLocus hiso] at hlt
   exact hlt.not_ge (IsSmall.two_le_coheight (f ≫ g) x (f.exceptionalLocus_comp g ▸ .inr hy))
@@ -229,14 +230,14 @@ closure of its image. -/
 noncomputable def codimensionOnePointEquivOfIsSmall (f : X ⟶ Y) [Surjective f] [IsSmall f] :
     CodimensionOnePoint X ≃ CodimensionOnePoint Y :=
   .ofBijective (f.codimensionOneMap fun x hx ↦
-      CodimensionOnePoint.coheight_apply_eq_one
+      f.coheight_apply_eq_one_of_notMem_exceptionalLocus
         (f.notMem_exceptionalLocus_of_isSmall ⟨x, hx⟩)) <| by
     refine ⟨fun x x' h ↦ Subtype.ext (f.injOn_preimage_isoLocus ?_ ?_ ?_), fun y ↦ ?_⟩
     · simpa using f.notMem_exceptionalLocus_of_isSmall x
     · simpa using f.notMem_exceptionalLocus_of_isSmall x'
     · simpa using congrArg Subtype.val h
     · obtain ⟨x, hx⟩ := f.surjective y
-      have hiso := f.mem_isoLocus_of_isSmall y.property.le
+      have hiso := f.mem_isoLocus_of_isSmall_of_coheight_le_one y.property.le
       exact ⟨⟨x, by rw [← f.coheight_apply_of_mem_isoLocus (hx ▸ hiso), hx, y.property]⟩,
         Subtype.ext ((f.codimensionOneMap_apply _ _).trans hx)⟩
 

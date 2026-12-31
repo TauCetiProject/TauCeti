@@ -104,12 +104,12 @@ theorem strictTransformCodimensionOnePoint_notMem_exceptionalLocus (y : Codimens
 theorem coheight_apply_eq_one_iff_notMem_exceptionalLocus {x : CodimensionOnePoint X} :
     coheight (f x) = 1 ↔ (x : X) ∉ f.exceptionalLocus :=
   ⟨fun h ↦ by simpa using f.mem_isoLocus_of_valuationRing (⟨f x, h⟩ : CodimensionOnePoint Y),
-    CodimensionOnePoint.coheight_apply_eq_one⟩
+    f.coheight_apply_eq_one_of_notMem_exceptionalLocus⟩
 
 /-- **The strict transforms are the prime divisors that are not contracted.** -/
 theorem mem_range_strictTransformCodimensionOnePoint_iff {x : CodimensionOnePoint X} :
     x ∈ Set.range f.strictTransformCodimensionOnePoint ↔ (x : X) ∉ f.exceptionalLocus := by
-  refine ⟨?_, fun h ↦ ⟨⟨f x, CodimensionOnePoint.coheight_apply_eq_one h⟩,
+  refine ⟨?_, fun h ↦ ⟨⟨f x, f.coheight_apply_eq_one_of_notMem_exceptionalLocus h⟩,
     f.strictTransformCodimensionOnePoint_eq_iff.mpr rfl⟩⟩
   rintro ⟨y, rfl⟩
   exact f.strictTransformCodimensionOnePoint_notMem_exceptionalLocus y

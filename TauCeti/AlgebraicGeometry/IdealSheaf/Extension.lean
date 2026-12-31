@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
 /-!
@@ -27,8 +26,8 @@ When the image of an open immersion contains the entire support of a closed subs
 restriction gives an isomorphic closed subscheme, extending it back recovers the original ideal
 sheaf, and restriction preserves finiteness and the rank of a finite flat closed subscheme.
 
-Taking the schematic closure of a closed subscheme that is quasi-compact over the target preserves
-avoidance of an open subset (`Scheme.IdealSheafData.disjoint_support_map_iff`). Combined with the
+Taking schematic closure along any quasi-compact morphism preserves avoidance of an open subset
+of the ambient scheme (`Scheme.IdealSheafData.disjoint_support_map_iff`). Combined with the
 fact that the closure across a quasi-compact open immersion restricts back to the original
 closed subscheme (`Scheme.IdealSheafData.comap_map_of_flat_of_mono`, proved in
 `TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange` along any flat monomorphism
@@ -170,13 +169,12 @@ lemma finrank_comap_subschemeι_comp_of_support_subset_range {S : Scheme.{u}}
 end Restriction
 
 /-- A schematic image avoids an open subset precisely when the original closed subscheme
-avoids its inverse image. The morphism need not be an immersion, and only its restriction to the
-closed subscheme has to be quasi-compact. -/
-theorem disjoint_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y)
-    [QuasiCompact (I.subschemeι ≫ f)] (U : Y.Opens) :
+avoids its inverse image. The morphism need not be an immersion. -/
+theorem disjoint_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f]
+    (U : Y.Opens) :
     Disjoint (U : Set Y) ((I.map f).support : Set Y) ↔
       Disjoint (f ⁻¹' (U : Set Y)) (I.support : Set X) := by
-  rw [map, Scheme.Hom.support_ker, range_subschemeι_comp]
+  rw [support_map, TopologicalSpace.Closeds.coe_closure]
   constructor
   · intro h
     exact Set.disjoint_image_right.mp (h.mono_right subset_closure)

@@ -285,8 +285,8 @@ private theorem exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme [M.I
   have : IsNoetherian W := isNoetherian_of_finiteType p
   -- The points of codimension one over the centre of `p` are finitely many. The non-closed ones
   -- are the generic points of contracted curves.
-  have hSfin := p.finite_setOf_mem_exceptionalLocus_coheight_eq_one
-  let S := {η ∈ p.exceptionalLocus | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)}
+  have hSfin := p.finite_setOf_mem_preimage_centre_coheight_eq_one
+  let S := {η ∈ p ⁻¹' p.centre | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)}
   have : Finite S := (hSfin.subset fun η (hη : η ∈ S) ↦ ⟨hη.1, hη.2.1⟩).to_subtype
   have (η : S) : IsDiscreteValuationRing (W.presheaf.stalk η.val) :=
     IsNormalScheme.isDiscreteValuationRing_stalk η.val η.property.2.1
@@ -296,7 +296,7 @@ private theorem exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme [M.I
       -- `η` specializes to another point over the same closed point of `X`, so `κ(η)` contains an
       -- element transcendental over `κ(p η)`.
       obtain ⟨y, hyη, hne, hfy⟩ :=
-        p.exists_specializes_ne_of_mem_exceptionalLocus hX η.property.1 η.property.2.2
+        p.exists_specializes_ne_of_mem_preimage_centre hX η.property.1 η.property.2.2
       obtain ⟨_, hw⟩ := p.exists_transcendental_of_specializes hyη hne hfy
       exact p.exists_ratio_of_transcendental η.val hw
   -- That sequence factors through `p`.
@@ -304,8 +304,6 @@ private theorem exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme [M.I
   have := hf.isNormalScheme_total
   have := isModification_hom f
   have := N.isNoetherian_total
-  have (w : CodimensionOnePoint W) : IsDiscreteValuationRing (W.presheaf.stalk (w : W)) :=
-    IsNormalScheme.isDiscreteValuationRing_stalk _ w.property
   obtain ⟨g, hg⟩ := p.exists_comp_eq_of_forall_lift_not_isClosed hW f.hom
     fun η hη h1 hcl ↦ hlift ⟨η, hη, h1, hcl⟩
   exact ⟨N, f, g, hf, hg⟩

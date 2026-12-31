@@ -140,7 +140,8 @@ theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] (hne : (I.support : Se
       ((hcomap y).mpr hx)
   refine ⟨w, ?_, w.property⟩
   by_contra h
-  simpa [CodimensionOnePoint.coheight_apply_eq_one h] using hI _ ((hcomap w).mp hw)
+  simpa [I.blowupToBase.coheight_apply_eq_one_of_notMem_exceptionalLocus h] using
+    hI _ ((hcomap w).mp hw)
 
 /-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
 closure of a point `p` of codimension at least two is divisorial. In particular it is not small,

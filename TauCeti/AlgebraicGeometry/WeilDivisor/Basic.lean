@@ -30,7 +30,8 @@ support is finite.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
 * `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
-  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
+  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map,
+  and `mem_support_pushforward_of_injective` the support.
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
@@ -220,6 +221,14 @@ lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
     (D : WeilDivisor X) (x : X) :
     coeff (pushforward f D) (f x) = coeff D x := by
   simp only [coeff_eq_apply, pushforward_apply, Finsupp.mapDomain_apply_of_injective hf]
+
+/-- The support of the pushforward of a divisor along an injective map consists of the images of the
+points in the support of the divisor. -/
+@[simp high]
+lemma mem_support_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
+    {D : WeilDivisor X} {y : Y} : y ∈ (pushforward f D).support ↔ ∃ x ∈ D.support, f x = y := by
+  classical
+  rw [pushforward_apply, Finsupp.mapDomain_support_of_injective hf, Finset.mem_image]
 
 lemma pushforward_zero (f : X → Y) : pushforward f (0 : WeilDivisor X) = 0 :=
   map_zero (pushforward f)
