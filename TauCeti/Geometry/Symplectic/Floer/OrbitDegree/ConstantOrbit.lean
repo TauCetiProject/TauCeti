@@ -46,7 +46,7 @@ theorem floerDegree_eq_morseIndex_sub_finrank (hω : ∀ v w, ω v w = (inner �
     {x : ω.periodicOrbitsIn (fun _ ↦ H) K} (hx : x.val = fun _ ↦ p) :
     floerDegree hH x = (morseIndex H p : ℤ) - Module.finrank ℂ F := by
   rw [floerDegree_def, ω.orbitConleyZehnderIndex_congr hH (periodicOrbitsIn.continuous x) hH
-    continuous_const rfl hx, orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank hω hH
+    continuous_const (fun _ ↦ rfl) hx, orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank hω hH
     hp.hessianQuadraticForm_nondegenerate h2π]
   exact_mod_cast Int.floor_intCast ((morseIndex H p : ℤ) - Module.finrank ℂ F)
 

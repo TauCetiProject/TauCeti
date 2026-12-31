@@ -35,7 +35,7 @@ Together these are the implications (d) ⇒ (i) ⇒ (a) ⇒ (b) of Rudin's chara
 connected plane domains, where (d) is connectedness of the complement in the Riemann sphere and (i)
 the existence of holomorphic square roots. The topological input,
 that the complement of an open set with preconnected frontier is preconnected, is
-`TauCeti.isPreconnected_compl_of_isPreconnected_frontier`.
+`IsOpen.isPreconnected_compl_of_isPreconnected_frontier`.
 
 Conversely, a simply connected open set has no holes. On a simply connected open set `U` every
 zero-free continuous function has a continuous logarithm, by Mathlib's
