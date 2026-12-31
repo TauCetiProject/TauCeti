@@ -14,7 +14,6 @@ import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
-import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
 # The idempotent of a scalar extension at a point
@@ -165,16 +164,11 @@ instance isBaseChangeFactor_of_isFiniteSplit [Algebra.IsFiniteSplit L (L ⊗[K] 
     φ.IsBaseChangeFactor :=
   φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
 
-end Semiring
-
-variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [Algebra K L]
-  (φ : A →ₐ[K] L)
-
 section Module
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
 
-variable {M : Type*} [AddCommGroup M] [Module K M] [Module A M] [IsScalarTower K A M] [Algebra A L]
+variable {M : Type*} [AddCommMonoid M] [Module K M] [Module A M] [IsScalarTower K A M] [Algebra A L]
   [IsScalarTower K A L] [(IsScalarTower.toAlgHom K A L).IsBaseChangeFactor]
 
 /-- **The idempotent at the structure map kills the kernel of the canonical map.** Let `L` be an
@@ -187,38 +181,24 @@ theorem factorIdempotent_smul_eq_zero_iff {x : L ⊗[K] M} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa [h] using (TensorProduct.mapOfCompatibleSMul_smul
       (IsScalarTower.toAlgHom K A L).factorIdempotent x).symm
-  rw [← LinearMap.mem_ker, ← TauCeti.embeddingKernel_eq_ker] at h
-  suffices hle : TauCeti.embeddingKernel M (IsScalarTower.toAlgHom K A L) ≤ LinearMap.ker
-      (TauCeti.CentralBaseChange.lsmul K L A M (IsScalarTower.toAlgHom K A L).factorIdempotent) from
-    LinearMap.mem_ker.1 (hle h)
-  refine TauCeti.embeddingKernel_le_iff.2 fun a m ↦ ?_
-  -- The idempotent is balanced over `A`, so it kills the generators.
-  rw [LinearMap.mem_ker, map_sub, sub_eq_zero, eq_comm, ← TauCeti.CentralBaseChange.smul_def,
-    ← TauCeti.CentralBaseChange.smul_def]
+  -- The idempotent is balanced over `A`, so its action factors through `L ⊗[A] M`.
   let p := (IsScalarTower.toAlgHom K A L).factorIdempotent
-  calc p • ((1 : L) ⊗ₜ[K] (a • m))
-    _ = ((1 : L) ⊗ₜ[K] a * p) • ((1 : L) ⊗ₜ[K] m) := by simp [mul_comm _ p, mul_smul]
-    _ = (IsScalarTower.toAlgHom K A L a • p) • ((1 : L) ⊗ₜ[K] m) := by
-      rw [one_tmul_mul_factorIdempotent]
-    _ = p • (IsScalarTower.toAlgHom K A L a ⊗ₜ[K] m) := by
-      rw [smul_assoc, ← smul_comm, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  let f : M →ₗ[A] L ⊗[K] M :=
+    { toFun m := p • ((1 : L) ⊗ₜ[K] m)
+      map_add' m n := by rw [TensorProduct.tmul_add, smul_add]
+      map_smul' a m := by
+        calc p • ((1 : L) ⊗ₜ[K] (a • m))
+          _ = ((1 : L) ⊗ₜ[K] a * p) • ((1 : L) ⊗ₜ[K] m) := by simp [mul_comm _ p, mul_smul]
+          _ = a • p • ((1 : L) ⊗ₜ[K] m) := by
+            rw [one_tmul_mul_factorIdempotent, smul_assoc, IsScalarTower.toAlgHom_apply,
+              algebraMap_smul] }
+  have hf : f.liftBaseChange L ∘ₗ TensorProduct.mapOfCompatibleSMul A K L L M =
+      TauCeti.CentralBaseChange.lsmul K L A M p := by
+    ext m
+    simp [f, TauCeti.CentralBaseChange.smul_def]
+  rw [TauCeti.CentralBaseChange.smul_def, ← hf, LinearMap.comp_apply, h, map_zero]
 
 end Module
-
-/-- **Every point of an unramified algebra is a direct factor.** If `A` is unramified over `K` and
-essentially of finite type, for instance a finite separable field extension of `K`, then the
-evaluation of `L ⊗[K] A` at a point in any `K`-algebra `L` is the projection onto a direct
-factor. -/
-instance isBaseChangeFactor_of_formallyUnramified [Algebra.FormallyUnramified K A]
-    [Algebra.EssFiniteType K A] : φ.IsBaseChangeFactor :=
-  φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
-
-/-- **Every embedding of a finite separable field extension is a direct factor.** -/
-instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [Algebra F E]
-    [Algebra.IsSeparable F E] [Algebra.EssFiniteType F E] [CommRing L] [Algebra F L]
-    (φ : E →ₐ[F] L) : φ.IsBaseChangeFactor :=
-  have := Algebra.FormallyUnramified.of_isSeparable F E
-  φ.isBaseChangeFactor_of_formallyUnramified
 
 section Split
 
@@ -245,5 +225,23 @@ theorem tensorProductEquivPi_factorIdempotent [DecidableEq (A →ₐ[K] L)] :
   rw [← tensorProductEquivPi_symm_single_one, AlgEquiv.apply_symm_apply]
 
 end Split
+
+end Semiring
+
+/-- **Every point of an unramified algebra is a direct factor.** If `A` is unramified over `K` and
+essentially of finite type, for instance a finite separable field extension of `K`, then the
+evaluation of `L ⊗[K] A` at a point in any `K`-algebra `L` is the projection onto a direct
+factor. -/
+instance isBaseChangeFactor_of_formallyUnramified {K A L : Type*} [CommRing K] [CommRing A]
+    [Algebra K A] [CommRing L] [Algebra K L] (φ : A →ₐ[K] L) [Algebra.FormallyUnramified K A]
+    [Algebra.EssFiniteType K A] : φ.IsBaseChangeFactor :=
+  φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
+
+/-- **Every embedding of a finite separable field extension is a direct factor.** -/
+instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [Algebra F E]
+    [Algebra.IsSeparable F E] [Algebra.EssFiniteType F E] [CommRing L] [Algebra F L]
+    (φ : E →ₐ[F] L) : φ.IsBaseChangeFactor :=
+  have := Algebra.FormallyUnramified.of_isSeparable F E
+  φ.isBaseChangeFactor_of_formallyUnramified
 
 end AlgHom

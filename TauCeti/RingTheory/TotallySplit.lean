@@ -31,10 +31,10 @@ has exactly `finrank K A` characters (`Algebra.IsFiniteSplit.card_algHom_eq_finr
 algebra of functions on them (`Algebra.IsFiniteSplit.pi_id_bijective`); this holds over every
 commutative ring `K` with preconnected prime spectrum.
 
-More generally, let `K` be a commutative ring and let `Ω` be a commutative `K`-algebra such that the
-prime spectrum of `Ω` is preconnected, for instance a field, a domain or a local ring. If `Ω` splits
-a commutative `K`-algebra `A`, meaning that `Ω ⊗[K] A` is totally split, evaluation identifies this
-tensor product with the algebra of `Ω`-valued functions on the points `A →ₐ[K] Ω`
+More generally, let `K` be a commutative semiring and let `Ω` be a commutative `K`-algebra such that
+the prime spectrum of `Ω` is preconnected, for instance a field, a domain or a local ring. If `Ω`
+splits a commutative `K`-algebra `A`, meaning that `Ω ⊗[K] A` is totally split, evaluation
+identifies this tensor product with the algebra of `Ω`-valued functions on the points `A →ₐ[K] Ω`
 (`tensorProductEquivPi`). After extending scalars to any `Ω`-algebra `T`, evaluation sends `t ⊗ a`
 to the function `φ ↦ t * algebraMap Ω T (φ a)` (`tensorProductEquivPiBaseChange`). The corresponding
 decomposition of algebra maps into `A ⊗[K] T` is `algHomTensorProductEquivPi`, with its evaluation
@@ -125,12 +125,8 @@ private theorem Algebra.IsFiniteSplit.exists_equiv_algHom (K A : Type*) [CommRin
     ∃ (n : ℕ) (e : A ≃ₐ[K] (Fin n → K)) (i : Fin n ≃ (A →ₐ[K] K)), ∀ j a, i j a = e a j := by
   have : ConnectedSpace (PrimeSpectrum K) := { toNonempty := inferInstance }
   obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
-  let i : Fin n ≃ ((Fin n → K) →ₐ[K] K) :=
-    .ofBijective (Pi.evalAlgHom K fun _ ↦ K) ⟨Pi.evalAlgHom_injective K (Fin n) K, fun φ ↦ by
-      obtain ⟨j, ψ, rfl⟩ := φ.exists_eq_comp_piEvalAlgHom_of_connected
-      exact ⟨j, by rw [Subsingleton.elim ψ (AlgHom.id K K), AlgHom.id_comp]⟩⟩
-  have hi (j : Fin n) : i j = Pi.evalAlgHom K (fun _ ↦ K) j := Equiv.ofBijective_apply _ _ _
-  exact ⟨n, e, i.trans (e.symm.arrowCongr AlgEquiv.refl), fun j a ↦ by simp [hi]⟩
+  exact ⟨n, e, (Pi.evalAlgHomEquivOfConnected K (Fin n)).trans
+    (e.symm.arrowCongr AlgEquiv.refl), fun j a ↦ by simp⟩
 
 /-- **A totally split algebra has as many characters as its rank.** If the prime spectrum of `K` is
 preconnected, for instance if `K` is a field or a domain, and `A` is isomorphic to a finite product
@@ -189,8 +185,8 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable (K Ω A : Type*) [CommRing K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
-  [Algebra K Ω] [CommRing A] [Algebra K A]
+variable (K Ω A : Type*) [CommSemiring K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
+  [Algebra K Ω] [CommSemiring A] [Algebra K A]
 
 /-- If the prime spectrum of `Ω` is preconnected, for instance if `Ω` is a domain, an algebra that
 becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/

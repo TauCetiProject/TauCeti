@@ -46,8 +46,8 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable {K Ω A T : Type*} [CommRing K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
-  [CommRing A] [CommRing T]
+variable {K Ω A T : Type*} [CommSemiring K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
+  [CommSemiring A] [CommRing T]
   [Algebra K Ω] [Algebra K A] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
   [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
 

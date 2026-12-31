@@ -315,8 +315,8 @@ section Split
 
 open TauCeti.Algebra.IsFiniteSplit
 
-variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L]
-  [PreconnectedSpace (PrimeSpectrum L)] [Algebra k L] [Monoid G] [AddCommGroup V] [Module k V]
+variable {k E L G V : Type*} [CommSemiring k] [CommSemiring E] [Algebra k E] [CommRing L]
+  [PreconnectedSpace (PrimeSpectrum L)] [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V]
   [Algebra.IsFiniteSplit L (L ⊗[k] E)]
   (ρ : Representation k G V) (α : E →ₐ[k] IntertwiningMap ρ ρ)
 
@@ -401,9 +401,9 @@ end Split
 
 section Twist
 
-variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommGroup V] [Module k V] [Module E V] [IsScalarTower k E V] [Algebra E L]
-  [IsScalarTower k E L]
+variable {k E L G V : Type*} [CommSemiring k] [CommSemiring E] [Algebra k E] [CommRing L]
+  [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V] [Module E V] [IsScalarTower k E V]
+  [Algebra E L] [IsScalarTower k E L]
 
 variable (ρ : Representation k G V) (α : E →ₐ[k] IntertwiningMap ρ ρ) (σ : Representation E G V)
 
@@ -497,10 +497,10 @@ theorem baseChangeJointEigenspaceEquivBaseChange_symm_tmul (hα : ∀ e v, α e 
 
 end Twist
 
-section Isomorphic
+section Faithful
 
-variable {k E L G V : Type*} [CommRing k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+variable {k E L G V : Type*} [CommSemiring k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
+  [Monoid G] [AddCommMonoid V] [Module k V] {ρ : Representation k G V}
   {α : E →ₐ[k] IntertwiningMap ρ ρ}
 
 /-- **The coefficient ring acts faithfully on a joint eigenspace**, if `V` is nonzero, `E` is a
@@ -517,13 +517,17 @@ theorem faithfulSMul_baseChangeJointEigenspace [Nontrivial V] (φ : E →ₐ[k] 
   have : IsScalarTower k E L := IsScalarTower.of_algHom φ
   -- The structure map `E → L` is `φ` by definition.
   have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := hφ
+  -- A module over the field `E` is an additive group, so `L ⊗[E] V` is free over `L` and nonzero.
+  have : FaithfulSMul L (L ⊗[E] V) :=
+    letI := Module.addCommMonoidToAddCommGroup E (M := V)
+    inferInstance
   refine ⟨fun {a b} hab ↦ eq_of_smul_eq_smul (α := L ⊗[E] V) fun y ↦ ?_⟩
   obtain ⟨x, rfl⟩ := TensorProduct.mapOfCompatibleSMul_surjective E k L L V y
-  have h := congrArg Subtype.val
-    (hab ⟨_, factorIdempotent_smul_mem (φ := φ) (α := α) (fun _ _ ↦ rfl) x⟩)
-  rw [← sub_eq_zero, ← map_smul, ← map_smul, ← map_sub, ← AlgHom.factorIdempotent_smul_eq_zero_iff,
-    smul_sub, sub_eq_zero, smul_comm, smul_comm _ b]
-  exact h
+  -- The canonical map sends the projection of `x` onto the joint eigenspace to the image of `x`.
+  have h := congrArg (fun z ↦ TensorProduct.mapOfCompatibleSMul E k L L V z.val)
+    (hab ⟨(IsScalarTower.toAlgHom k E L).factorIdempotent • x,
+      factorIdempotent_smul_mem (φ := φ) (fun _ _ ↦ rfl) x⟩)
+  simpa [TensorProduct.mapOfCompatibleSMul_smul] using h
 
 /-- **The joint eigenspace at `φ` is nonzero**, if `V` and `L` are, `E` is a field and the
 evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor. Neither irreducibility of
@@ -536,6 +540,14 @@ theorem nontrivial_baseChangeJointEigenspace [Nontrivial V] [Nontrivial L]
   have := not_nontrivial_iff_subsingleton.1 h
   exact zero_ne_one (eq_of_smul_eq_smul (α := (ρ.baseChangeJointEigenspace α φ).toSubmodule)
     fun _ ↦ Subsingleton.elim ((0 : L) • _) _)
+
+end Faithful
+
+section Isomorphic
+
+variable {k E L G V : Type*} [CommRing k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
+  [Monoid G] [AddCommMonoid V] [Module k V] {ρ : Representation k G V}
+  {α : E →ₐ[k] IntertwiningMap ρ ρ}
 
 /-- **Different joint eigenspaces are not isomorphic**, if `V` is nonzero, `E` is a field commuting
 with all the endomorphisms of `ρ`, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto
