@@ -64,8 +64,9 @@ under the jump.
   `TauCeti.SecondOrderArithmetic.models_arithCA_of_isJumpIdeal`, and
   `TauCeti.SecondOrderArithmetic.models_arithCA_iff_isJumpIdeal`: every `ω`-model of `Σ⁰₁`
   comprehension is a jump ideal and every jump ideal satisfies arithmetical comprehension
-  (for the equivalence of `arithCA` with `sigma0kCA k` for `k ≥ 1` in arbitrary models, see
-  `TauCeti.SecondOrderArithmetic.models_arithCA_iff_sigma0kCA` in `Subsystems.ACA0`).
+  (for the equivalence of `arithCA` with `sigma0kCA k` for `k ≥ 1` in models satisfying
+  `basicAxioms` and `setInd`, see `TauCeti.SecondOrderArithmetic.models_arithCA_iff_sigma0kCA`
+  in `Subsystems.ACA0`).
 * `TauCeti.SecondOrderArithmetic.models_RCA0_iff_isTuringIdeal` and
   `TauCeti.SecondOrderArithmetic.omegaModel_models_RCA0_iff`: the `ω`-models of `RCA₀` are
   exactly the Turing ideals.
@@ -76,8 +77,8 @@ under the jump.
 * `TauCeti.SecondOrderArithmetic.models_ACA0_iff_isJumpIdeal` and
   `TauCeti.SecondOrderArithmetic.omegaModel_models_ACA0_iff`: the `ω`-models of `ACA₀` are
   exactly the jump ideals (for the equivalence of `ACA₀` with `sigma0kCA k` for `k ≥ 1` in
-  arbitrary models, see `TauCeti.SecondOrderArithmetic.models_ACA0_iff_sigma0kCA` in
-  `Subsystems.ACA0`).
+  models satisfying `basicAxioms` and `setInd`, see
+  `TauCeti.SecondOrderArithmetic.models_ACA0_iff_sigma0kCA` in `Subsystems.ACA0`).
 * `TauCeti.SecondOrderArithmetic.arithModel_models_ACA0`,
   `TauCeti.SecondOrderArithmetic.ARITH_subset_sets_of_models_ACA0`, and
   `TauCeti.SecondOrderArithmetic.isLeast_sets_models_ACA0`: `(ℕ, ARITH)` is the least
