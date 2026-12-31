@@ -47,7 +47,8 @@ see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`.
 
 ## References
 
-* B. Conrad, *Reductive Group Schemes* (2014), §5.1 (pinnings) and Chapter 7 (quasi-split forms).
+* B. Conrad, *Reductive Group Schemes* (2014), Definition 6.1.1 (pinnings) and Chapter 7
+  (quasi-split forms).
 -/
 
 public section

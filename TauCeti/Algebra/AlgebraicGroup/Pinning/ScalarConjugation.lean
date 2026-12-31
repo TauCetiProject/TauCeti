@@ -45,7 +45,7 @@ vectors are permuted by every `σ`; see
 
 ## References
 
-* B. Conrad, *Reductive Group Schemes* (2014), §5.1 and Chapter 7.
+* B. Conrad, *Reductive Group Schemes* (2014), Definition 6.1.1 and Chapter 7.
 -/
 
 public section
