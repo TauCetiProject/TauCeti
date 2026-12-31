@@ -193,16 +193,18 @@ private theorem exists_eq_mul_of_mem_doubleCoset (hK : K ≤ Ring.jacobson O)
 /-- If `x` is block upper unitriangular over `L`, `a` is antitone and `ν_a(ϖ)⁻¹ x ν_a(ϖ) ∈ 𝒬`,
 then `x` is integral. -/
 private theorem mem_map_of_inv_blockCocharacter_mul_mul_mem
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
+    (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
     {x : GL I L} (hx : x ∈ unitriangularSubgroup b L)
     (h : (blockCocharacter b ϖ a)⁻¹ * x * blockCocharacter b ϖ a ∈
       (blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) :
     x ∈ (unitriangularSubgroup b O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  obtain ⟨q, -, hq⟩ := h
-  have hqU : q ∈ unitriangularSubgroup b O := by
-    rw [← comap_generalLinearGroupMap_unitriangularSubgroup b hO, Subgroup.mem_comap, hq]
-    exact conj_mem_unitriangularSubgroup
-      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup _ _)) hx
+  have hy : (blockCocharacter b ϖ a)⁻¹ * x * blockCocharacter b ϖ a ∈
+      (unitriangularSubgroup b O).map (GeneralLinearGroup.map (algebraMap O L)) := by
+    rw [map_generalLinearGroupMap_unitriangularSubgroup]
+    exact ⟨conj_mem_unitriangularSubgroup
+      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup _ _)) hx,
+      Subgroup.map_le_range _ _ h⟩
+  obtain ⟨q, hqU, hq⟩ := hy
   obtain ⟨u, hu, hueq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hqU
   refine ⟨u, hu, ?_⟩
   rw [hueq, hq]
@@ -262,7 +264,7 @@ theorem mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter
     convert this using 1
     simp only [x, map_inv]
     group
-  obtain ⟨m, hm, hmeq⟩ := mem_map_of_inv_blockCocharacter_mul_mul_mem hO hπ ha' hx' h'
+  obtain ⟨m, hm, hmeq⟩ := mem_map_of_inv_blockCocharacter_mul_mul_mem hπ ha' hx' h'
   rw [← hf] at hmeq
   have hxQ : x ∈ Q := by
     have := mul_mem (mul_mem (hNQ hw) (hNQ hm)) (hNQ (inv_mem hw'))

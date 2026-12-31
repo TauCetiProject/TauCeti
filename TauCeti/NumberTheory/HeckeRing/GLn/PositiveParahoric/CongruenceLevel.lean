@@ -115,24 +115,10 @@ private theorem inv_blockCocharacter_mul_mul_mem_of_mem {x : GL I L}
       (blockCongruenceSubgroup b J K).map (GeneralLinearGroup.map (algebraMap O L))) :
     (blockCocharacter b ϖ a)⁻¹ * x * blockCocharacter b ϖ a ∈
       (unitriangularSubgroup b O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  obtain ⟨q, -, hq⟩ := h
-  obtain ⟨u, hu, rfl⟩ := hx
-  have hu' : GeneralLinearGroup.map (algebraMap O L) u ∈ unitriangularSubgroup b L := by
-    simpa using ((mem_unitriangularSubgroup b).1 hu).map (algebraMap O L)
-  have hy := conj_mem_unitriangularSubgroup
-    (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup ϖ a)) hu'
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hy
-  -- `q` need not be unitriangular, so replace its entries on and below the diagonal blocks by
-  -- those of `1`; the image is unchanged, as there the image of `q` agrees with `1` already
-  let U : Matrix I I O := of fun i j ↦ if b i < b j then q i j else (1 : Matrix I I O) i j
-  have hU : U.BlockUnitriangular b :=
-    blockUnitriangular_iff_forall_le.2 fun i j hji ↦ by simp [U, not_lt.2 hji]
-  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup b).2 hU, ?_⟩
-  ext i j
-  by_cases hij : b i < b j
-  · simp [U, hij, ← hq]
-  · simpa [U, hij, Matrix.one_apply, apply_ite (algebraMap O L)] using
-      (hy i j (not_lt.1 hij)).symm
+  rw [map_generalLinearGroupMap_unitriangularSubgroup] at hx ⊢
+  exact ⟨conj_mem_unitriangularSubgroup
+    (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup ϖ a)) hx.1,
+    Subgroup.map_le_range _ _ h⟩
 
 /-- **Coset systems of a positive double coset at every level `P_b(J, K)`.** Let `K ⊓ J` lie in
 the Jacobson radical, let `ϖ` be the image of `π ∈ O` and `a` be antitone. A coset system for
