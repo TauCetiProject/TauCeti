@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Analysis.Sobolev.Local.MollificationAbs
-public import TauCeti.Geometry.Manifold.Sobolev.SmoothApproximation
+public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder.SmoothApproximation
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Check: smooth approximation of the absolute value
@@ -60,14 +61,14 @@ not converge to `sign x` in `L^∞_loc`, along any nontrivial filter. -/
 theorem not_tendstoLpLocMFDeriv_top_abs {ι : Type*} {l : Filter ι} [l.NeBot] {v : ι → ℝ → ℝ}
     (hv : ∀ i, ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) 1 (v i)) :
     ¬TendstoLpLocMFDeriv 𝓘(ℝ, ℝ) ∞ (fun i x ↦ mvfderiv 𝓘(ℝ, ℝ) (v i) x) l signForm := fun h ↦ by
-  have hlim := (tendstoLpLocMFDeriv_modelWithCornersSelf_iff le_top).1 h _
+  have hlim := tendstoLpLocMFDeriv_modelWithCornersSelf_iff.1 h _
     (isCompact_closedBall (0 : ℝ) 1)
   obtain ⟨i, hi⟩ := (hlim.eventually_lt_const one_pos).exists
   refine (one_le_eLpNorm_sub_signForm (g := fderiv ℝ (v i))
     ((hv i).contDiff.continuous_fderiv one_ne_zero).continuousAt
     (closedBall_mem_nhds (0 : ℝ) one_pos)).not_gt (lt_of_eq_of_lt ?_ hi)
   have hd : fderiv ℝ (v i) = fun x ↦ mvfderiv 𝓘(ℝ, ℝ) (v i) x := funext fun x ↦
-    (mvfderiv_eq_fderiv (𝕜 := ℝ) (f := v i) (x := x)).symm
+    ContinuousLinearMap.ext fun w ↦ (mvfderiv_eq_fderiv_apply (v i) x w).symm
   exact congrArg (fun g : ℝ → ℝ →L[ℝ] ℝ ↦ eLpNorm (g - signForm) ∞ _) hd
 
 end TauCeti.Examples

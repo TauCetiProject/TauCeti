@@ -84,6 +84,13 @@ variable (e : OpenPartialHomeomorph M H) (y : E)
     chartWeakMFDeriv I e (0 : (x : M) → TangentSpace I x →L[ℝ] F) y = 0 :=
   ContinuousLinearMap.zero_comp _
 
+variable {e y} in
+/-- The chart expression of a field vanishes at the points where the field does. -/
+theorem chartWeakMFDeriv_eq_zero (h : Du ((e.extend I).symm y) = 0) :
+    chartWeakMFDeriv I e Du y = 0 := by
+  rw [chartWeakMFDeriv_apply, h]
+  exact ContinuousLinearMap.zero_comp _
+
 /-- The chart expression preserves addition. -/
 @[simp] theorem chartWeakMFDeriv_add :
     chartWeakMFDeriv I e (Du + Dv) y = chartWeakMFDeriv I e Du y + chartWeakMFDeriv I e Dv y :=

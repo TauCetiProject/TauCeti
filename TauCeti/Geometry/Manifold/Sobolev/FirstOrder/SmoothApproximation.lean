@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
-import TauCeti.MeasureTheory.Function.LpSeminorm.LimitAdd
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Smooth approximation of continuous Sobolev functions on a manifold
@@ -29,16 +29,17 @@ If `u` is already smooth on an open neighbourhood `V` of a closed set `A`, the `
 chosen equal to `u` on one neighbourhood of `A`, whose closure lies in `V`. This relative version is
 `TauCeti.MemW1pLocM.exists_seq_contMDiff_tendsto_rel`.
 
-For `p < 1` the statement follows from the case `p = 1`, since weak differentials are locally
-integrable by definition. For `1 ≤ p` the proof mollifies `u` in charts, multiplies by the functions
-of a smooth partition of unity, and adds up. In the differential of the sum, the terms in which a
-derivative falls on the partition of unity converge since the mollifications converge uniformly on
-compact subsets of the charts. One member of the partition of unity is supported in `V` and there
-`u` itself is used; the other members vanish near `A`.
+The proof mollifies `u` in charts, multiplies by the functions of a smooth partition of unity, and
+adds up, as in the proof of the Meyers–Serrin theorem in Evans, §5.3.2. In the differential of the
+sum, the terms in which a derivative falls on the partition of unity converge, and their limits
+cancel since the functions of the partition of unity add up to `1`. The relative version follows the
+proof of the Whitney approximation theorem for functions in Lee, Theorem 6.21: one member of the
+partition of unity is supported in `V` and there `u` itself is used; the other members vanish near
+`A`.
 
 The exponent `p = ∞` is excluded: a locally uniform limit of derivatives of `C¹` functions is
-continuous. `TauCeti.Examples.Geometry.Manifold.Sobolev.SmoothApproximation` treats `u(x) = |x|` on
-the line.
+continuous. `TauCeti.Examples.Geometry.Manifold.Sobolev.FirstOrder.SmoothApproximation` treats
+`u(x) = |x|` on the line.
 
 ## Main results
 
@@ -50,7 +51,10 @@ the line.
 
 ## References
 
-* L. C. Evans, *Partial Differential Equations*, Appendix C.4 (mollifiers).
+* L. C. Evans, *Partial Differential Equations*, §5.3.2, Theorem 2 (global approximation by smooth
+  functions, for the gluing), and Appendix C.4 (mollifiers).
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer, 2013, Theorem 6.21 (Whitney
+  approximation for functions, for the error functions and the agreement near a closed set).
 -/
 
 public section
@@ -79,13 +83,49 @@ private structure IsLocalizedApprox (p : ℝ≥0∞) (u : M → F)
   tendsto : TendstoLpLocMFDeriv I p (fun j x ↦ mvfderiv I (g j) x) atTop
     (fun x ↦ ρ x • Du x + (mvfderiv I ρ x).smulRight (u x))
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The members of an approximation of `ρ • u` vanish where `ρ` does. -/
+private theorem IsLocalizedApprox.eq_zero_of_eq_zero {ρ : M → ℝ} {η : ℕ → M → ℝ} {g : ℕ → M → F}
+    (hg : IsLocalizedApprox I p u Du ρ η g) (j : ℕ) {x : M} (hx : ρ x = 0) : g j x = 0 := by
+  simpa [hx] using hg.norm_sub_le j x
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The members of an approximation of `ρ • u` are supported in the support of `ρ`. -/
+private theorem IsLocalizedApprox.support_subset {ρ : M → ℝ} {η : ℕ → M → ℝ} {g : ℕ → M → F}
+    (hg : IsLocalizedApprox I p u Du ρ η g) (j : ℕ) : support (g j) ⊆ support ρ :=
+  fun _ hx h ↦ hx (hg.eq_zero_of_eq_zero j h)
+
 omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [IsManifold I ∞ M] in
-/-- The expression `ρ • Du + dρ ⊗ u` vanishes where `ρ` and `dρ` do. -/
-private theorem zero_smul_add_zero_smulRight {x : M} (A : TangentSpace I x →L[ℝ] F) (b : F) :
-    (0 : ℝ) • A + (0 : TangentSpace I x →L[ℝ] ℝ).smulRight b = 0 := by
+/-- The differential of `ρ • f` vanishes off the topological support of `ρ`. -/
+private theorem mvfderiv_smul_eq_zero_of_notMem_tsupport {ρ : M → ℝ} {x : M} (hx : x ∉ tsupport ρ)
+    (f : M → F) : mvfderiv I (fun x ↦ ρ x • f x) x = 0 :=
+  (notMem_tsupport_iff_eventuallyEq.1 fun h ↦
+    hx (tsupport_smul_subset_left ρ f h)).mvfderiv_eq.trans mvfderiv_zero
+
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The expression `ρ • A + dρ ⊗ b` vanishes off the topological support of `ρ`. -/
+private theorem smul_add_smulRight_eq_zero_of_notMem_tsupport {ρ : M → ℝ} {x : M}
+    (hx : x ∉ tsupport ρ) (A : TangentSpace I x →L[ℝ] F) (b : F) :
+    ρ x • A + (mvfderiv I ρ x).smulRight b = 0 := by
+  rw [(notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq, mvfderiv_zero,
+    image_eq_zero_of_notMem_tsupport hx]
   ext v
   simp
+
+omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [ChartedSpace H M]
+  [IsManifold I ∞ M] in
+/-- The image in a chart of a compact subset of its source is a compact subset of its target. -/
+private theorem isCompact_extend_image {e : OpenPartialHomeomorph M H} {s : Set M}
+    (hs : IsCompact s) (hse : s ⊆ e.source) :
+    IsCompact (e.extend I '' s) ∧ e.extend I '' s ⊆ (e.extend I).target := by
+  rw [← e.extend_source (I := I)] at hse
+  exact ⟨hs.image_of_continuousOn (e.continuousOn_extend.mono hse),
+    ((e.extend I).mapsTo.mono_left hse).image_subset⟩
 
 omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] [IsManifold I ∞ M] in
@@ -121,7 +161,7 @@ private theorem chartWeakMFDeriv_mvfderiv_smul_sub {e : OpenPartialHomeomorph M 
 a chart `e`. If smooth functions `w j` on the model converge to `u` in `Lᵖ` on the image of the
 support, and their derivatives to `Du`, then the differentials of `ρ • (w j ∘ e)` converge in
 `Lᵖ_loc` to `ρ • Du + dρ ⊗ u`. -/
-private theorem tendstoLpLocMFDeriv_smul_of_chart (hp : 1 ≤ p) {e : OpenPartialHomeomorph M H}
+private theorem tendstoLpLocMFDeriv_smul_of_chart {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I ∞ M) {ρ : M → ℝ} (hρ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ρ)
     (hρc : IsCompact (tsupport ρ)) (hρe : tsupport ρ ⊆ e.source) {w : ℕ → E → F}
     (hw : ∀ j, ContDiff ℝ ∞ (w j))
@@ -134,17 +174,13 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart (hp : 1 ≤ p) {e : OpenPartia
       (fun x ↦ ρ x • Du x + (mvfderiv I ρ x).smulRight (u x)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have he₁ : e ∈ IsManifold.maximalAtlas I 1 M := IsManifold.maximalAtlas_subset_of_le (by simp) he
-  have hsource : tsupport ρ ⊆ (e.extend I).source := by rwa [e.extend_source]
-  have hs : IsCompact (e.extend I '' tsupport ρ) :=
-    hρc.image_of_continuousOn (e.continuousOn_extend.mono hsource)
-  have hst : e.extend I '' tsupport ρ ⊆ (e.extend I).target :=
-    ((e.extend I).mapsTo.mono_left hsource).image_subset
+  obtain ⟨hs, hst⟩ := isCompact_extend_image (I := I) hρc hρe
   have hopen : IsOpen (e.extend I).target := e.isOpen_extend_target
   have hr : ContDiffOn ℝ ∞ (ρ ∘ (e.extend I).symm) (e.extend I).target :=
     ContMDiffMap.contDiffOn_comp_extend_symm ⟨ρ, hρ⟩ he
   have hlim := tendsto_eLpNorm_smul_add_smulRight_zero (μ := volume) hs (hr.continuousOn.mono hst)
     ((hr.continuousOn_fderiv_of_isOpen hopen (by simp)).mono hst) hwD hwLp
-  refine tendstoLpLocMFDeriv_of_forall_exists hp fun x ↦ ?_
+  refine tendstoLpLocMFDeriv_of_forall_exists fun x ↦ ?_
   by_cases hx : x ∈ e.source
   · refine ⟨e, he₁, hx, (e.extend I).target,
       hopen.mem_nhds ((e.extend I).map_source (e.extend_source (I := I) ▸ hx)),
@@ -171,21 +207,18 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart (hp : 1 ≤ p) {e : OpenPartia
       (isClosed_tsupport ρ).isOpen_compl
     refine ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, mem_chart_source H x, _,
       hΩ.mem_nhds ⟨mem_extChartAt_target x, by
-        simpa only [mem_preimage, mem_compl_iff, ← extChartAt.eq_1, extChartAt_to_inv] using hxρ⟩,
+        rwa [mem_preimage, (chartAt H x).extend_left_inv (mem_chart_source H x)]⟩,
       (tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr fun j ↦ ?_⟩
     refine ((eLpNorm_congr_ae ?_).trans (eLpNorm_zero (ε := E →L[ℝ] F))).symm
     filter_upwards [ae_restrict_mem hΩ.measurableSet] with y hy
-    have h₁ := (notMem_tsupport_iff_eventuallyEq.1 hy.2).mvfderiv_eq (I := I) |>.trans mvfderiv_zero
-    have h₂ := (notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy.2 (tsupport_smul_subset_left ρ
-      (fun x ↦ w j (e.extend I x)) h)).mvfderiv_eq (I := I) |>.trans mvfderiv_zero
-    refine (congrArg₂ (· - ·) (chartWeakMFDeriv_eq_zero h₂) (chartWeakMFDeriv_eq_zero ?_)).trans
-      (sub_zero 0)
-    rw [h₁, image_eq_zero_of_notMem_tsupport hy.2]
-    exact zero_smul_add_zero_smulRight _ _
+    refine (congrArg₂ (· - ·) (chartWeakMFDeriv_eq_zero ?_) (chartWeakMFDeriv_eq_zero ?_)).trans
+      (sub_zero (0 : E →L[ℝ] F))
+    · exact mvfderiv_smul_eq_zero_of_notMem_tsupport hy.2 _
+    · exact smul_add_smulRight_eq_zero_of_notMem_tsupport hy.2 _ _
 
 /-- **Approximation in one chart.** For a smooth function `ρ` with compact support in the source of
 a chart, `ρ • u` is approximated by the products of `ρ` with mollifications of `u` in the chart. -/
-private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : 1 ≤ p) (hp' : p ≠ ⊤)
+private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : p ≠ ⊤)
     (hu : MemW1pLocM I p u) (hDu : HasWeakMFDerivFun I u Du) (hcont : Continuous u)
     {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I ∞ M) {ρ : M → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ρ) (hρ0 : ∀ x, 0 ≤ ρ x) (hρc : IsCompact (tsupport ρ))
@@ -193,14 +226,10 @@ private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : 1 ≤ 
     (hηpos : ∀ j x, 0 < η j x) : ∃ g : ℕ → M → F, IsLocalizedApprox I p u Du ρ η g := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have he₁ : e ∈ IsManifold.maximalAtlas I 1 M := IsManifold.maximalAtlas_subset_of_le (by simp) he
-  have hsource : tsupport ρ ⊆ (e.extend I).source := by rwa [e.extend_source]
-  have hs : IsCompact (e.extend I '' tsupport ρ) :=
-    hρc.image_of_continuousOn (e.continuousOn_extend.mono hsource)
-  have hst : e.extend I '' tsupport ρ ⊆ (e.extend I).target :=
-    ((e.extend I).mapsTo.mono_left hsource).image_subset
+  obtain ⟨hs, hst⟩ := isCompact_extend_image (I := I) hρc hρe
   -- Mollify `u` in the chart, and pass to a subsequence satisfying the error bounds.
   obtain ⟨w, hw, hwLp, hwD, hwu⟩ := (hu.memW1pLoc_extend he₁).exists_seq_contDiff_tendsto
-    (hDu.hasWeakFDerivOn_extend he₁) hp' (hs.isClosed.closure_eq.symm ▸ hs)
+    (hDu.hasWeakFDerivOn_extend he₁) hp (hs.isClosed.closure_eq.symm ▸ hs)
     (hs.isClosed.closure_eq.symm ▸ hst)
   have hsub (j : ℕ) : ∃ n ≥ j, ∀ x ∈ tsupport ρ, ‖w n (e.extend I x) - u x‖ ≤ η j x := by
     obtain ⟨c, hc, hcη⟩ : ∃ c > 0, ∀ x ∈ tsupport ρ, c ≤ η j x := by
@@ -213,7 +242,7 @@ private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : 1 ≤ 
         (eventually_ge_atTop j)).exists
     refine ⟨n, hnj, fun x hx ↦ ?_⟩
     have h := hn _ (mem_image_of_mem _ hx)
-    rw [comp_apply, (e.extend I).left_inv (hsource hx), dist_comm, dist_eq_norm] at h
+    rw [comp_apply, e.extend_left_inv (hρe hx), dist_comm, dist_eq_norm] at h
     exact h.le.trans (hcη x hx)
   choose φ hφj hφ using hsub
   have hφlim : Tendsto φ atTop atTop := tendsto_atTop_mono hφj tendsto_id
@@ -221,7 +250,7 @@ private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : 1 ≤ 
     contMDiff_of_tsupport fun x hx ↦ hρ.contMDiffAt.smul <| (hw _).contMDiff.contMDiffAt.comp x
       (e.contMDiffAt_extend he (hρe (tsupport_smul_subset_left _ _ hx)))
   refine ⟨fun j x ↦ ρ x • w (φ j) (e.extend I x), hg, fun j x ↦ ?_,
-    tendstoLpLocMFDeriv_smul_of_chart hp he hρ hρc hρe (fun _ ↦ hw _) hg (hwLp.comp hφlim)
+    tendstoLpLocMFDeriv_smul_of_chart he hρ hρc hρe (fun _ ↦ hw _) hg (hwLp.comp hφlim)
       (hwD.comp hφlim)⟩
   rw [← smul_sub, norm_smul, Real.norm_of_nonneg (hρ0 x)]
   by_cases hx : ρ x = 0
@@ -263,24 +292,19 @@ private theorem isLocalizedApprox_of_contMDiffOn [CompleteSpace F] [T2Space M]
     rw [mvfderiv_fun_smul (hρ.mdifferentiableAt (by simp))
       ((huat (hρV hxρ)).mdifferentiableAt (by simp)), hx hnear.self_of_nhds.symm,
       Filter.EventuallyEq.mvfderiv_eq hnear]
-  · rw [(notMem_tsupport_iff_eventuallyEq.1 hxρ).mvfderiv_eq, mvfderiv_zero,
-      image_eq_zero_of_notMem_tsupport hxρ, (notMem_tsupport_iff_eventuallyEq.1 fun h ↦
-        hxρ (tsupport_smul_subset_left _ _ h)).mvfderiv_eq, mvfderiv_zero]
-    exact (zero_smul_add_zero_smulRight _ _).symm
+  · rw [mvfderiv_smul_eq_zero_of_notMem_tsupport hxρ,
+      smul_add_smulRight_eq_zero_of_notMem_tsupport hxρ]
 
 /-- **Gluing.** Approximations of `ρ i • u`, for the functions `ρ i` of a smooth partition of
 unity, add up to an approximation of `u`. -/
-private theorem exists_seq_of_isLocalizedApprox {ι : Type*} (hp : 1 ≤ p)
+private theorem exists_seq_of_isLocalizedApprox {ι : Type*}
     (ρ : SmoothPartitionOfUnity ι I M univ) {η : ℕ → M → ℝ} {g : ι → ℕ → M → F}
     (hg : ∀ i, IsLocalizedApprox I p u Du (ρ i) η (g i)) :
     (∀ j, ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ ∑ᶠ i, g i j x) ∧
       (∀ j x, ‖∑ᶠ i, g i j x - u x‖ ≤ η j x) ∧
       TendstoLpLocMFDeriv I p (fun j x ↦ mvfderiv I (fun x ↦ ∑ᶠ i, g i j x) x) atTop Du := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hg0 {i : ι} {x : M} (j : ℕ) (hx : ρ i x = 0) : g i j x = 0 := by
-    simpa [hx] using (hg i).norm_sub_le j x
-  have hsupp (j : ℕ) (i : ι) : support (g i j) ⊆ support (ρ i) :=
-    fun x hx h ↦ hx (hg0 j h)
+  have hsupp (j : ℕ) (i : ι) : support (g i j) ⊆ support (ρ i) := (hg i).support_subset j
   refine ⟨fun j ↦ contMDiff_finsum (fun i ↦ (hg i).contMDiff j)
     (ρ.locallyFinite.subset (hsupp j)), fun j x ↦ ?_, ?_⟩
   · obtain ⟨t, ht⟩ := ρ.toPartitionOfUnity.exists_finset_nhds x
@@ -290,7 +314,7 @@ private theorem exists_seq_of_isLocalizedApprox {ι : Type*} (hp : 1 ≤ p)
             Finset.sum_sub_distrib, ← Finset.sum_smul, h1, one_smul]
       _ ≤ ∑ i ∈ t, ρ i x * η j x := norm_sum_le_of_le _ fun i _ ↦ (hg i).norm_sub_le j x
       _ = η j x := by rw [← Finset.sum_mul, h1, one_mul]
-  · refine tendstoLpLocMFDeriv_of_forall_exists_eqOn hp fun x ↦ ?_
+  · refine tendstoLpLocMFDeriv_of_forall_exists_eqOn fun x ↦ ?_
     -- Near `x`, only the functions with indices in one finite set `t` contribute.
     obtain ⟨t, ht⟩ := ρ.toPartitionOfUnity.exists_finset_nhds x
     refine ⟨_, ht.eventually_nhds, _, _, .finsetSum (s := t) fun i _ ↦ (hg i).tendsto,
@@ -316,9 +340,14 @@ private theorem exists_seq_of_isLocalizedApprox {ι : Type*} (hp : 1 ≤ p)
 
 variable [T2Space M] [SigmaCompactSpace M]
 
-/-- The relative approximation theorem for `1 ≤ p < ∞`. -/
-private theorem exists_seq_contMDiff_tendsto_rel_of_one_le (hu : MemW1pLocM I p u)
-    (hDu : HasWeakMFDerivFun I u Du) (hcont : Continuous u) (hp : 1 ≤ p) (hp' : p ≠ ⊤)
+/-- **Relative smooth approximation of continuous Sobolev functions.** Let `p < ∞`, let
+`u ∈ W^{1,p}_loc(M; F)` be continuous with weak differential `Du`, and suppose that `u` is smooth on
+an open neighbourhood `V` of a closed set `A`. For positive continuous functions `ε j` there are
+smooth functions `v j` with `‖v j x - u x‖ < ε j x` at every point, whose differentials converge to
+`Du` in `Lᵖ_loc`, and which all agree with `u` on one open neighbourhood `V'` of `A` with closure in
+`V`. -/
+theorem MemW1pLocM.exists_seq_contMDiff_tendsto_rel (hu : MemW1pLocM I p u)
+    (hDu : HasWeakMFDerivFun I u Du) (hcont : Continuous u) (hp : p ≠ ⊤)
     {A V : Set M} (hA : IsClosed A) (hV : IsOpen V) (hAV : A ⊆ V)
     (huV : ContMDiffOn I 𝓘(ℝ, F) ∞ u V) {ε : ℕ → M → ℝ} (hε : ∀ j, Continuous (ε j))
     (hεpos : ∀ j x, 0 < ε j x) :
@@ -327,7 +356,7 @@ private theorem exists_seq_contMDiff_tendsto_rel_of_one_le (hu : MemW1pLocM I p 
       ∃ V' : Set M, IsOpen V' ∧ A ⊆ V' ∧ closure V' ⊆ V ∧ ∀ j, EqOn (v j) u V' := by
   rcases isEmpty_or_nonempty M with hM | hM
   · exact ⟨fun _ ↦ u, fun _ x ↦ hM.elim x, fun _ x ↦ hM.elim x,
-      tendstoLpLocMFDeriv_of_forall_exists hp fun x ↦ hM.elim x, univ, isOpen_univ,
+      tendstoLpLocMFDeriv_of_forall_exists fun x ↦ hM.elim x, univ, isOpen_univ,
       subset_univ A, fun x ↦ hM.elim x, fun _ _ _ ↦ rfl⟩
   have := hDu.completeSpace
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
@@ -354,12 +383,12 @@ private theorem exists_seq_contMDiff_tendsto_rel_of_one_le (hu : MemW1pLocM I p 
     | some x =>
       have hsub : tsupport (ρ (some x)) ⊆ K x :=
         (hρ (some x)).trans (sdiff_subset.trans interior_subset)
-      obtain ⟨g, hg⟩ := exists_isLocalizedApprox_of_chart hp hp' hu hDu hcont
+      obtain ⟨g, hg⟩ := exists_isLocalizedApprox_of_chart hp hu hDu hcont
         (IsManifold.chart_mem_maximalAtlas x) (ρ (some x)).contMDiff (ρ.nonneg _)
         ((hKc x).of_isClosed_subset (isClosed_tsupport _) hsub) (hsub.trans (hKe x)) hη hηpos
       exact ⟨g, hg, nofun⟩
   choose g hg hgnone using hpiece
-  obtain ⟨hsmooth, hbound, hlim⟩ := exists_seq_of_isLocalizedApprox hp ρ hg
+  obtain ⟨hsmooth, hbound, hlim⟩ := exists_seq_of_isLocalizedApprox ρ hg
   refine ⟨_, hsmooth, fun j x ↦ (hbound j x).trans_lt (half_lt_self (hεpos j x)), hlim,
     V', hV', hAV', hV'V, fun j x hx ↦ ?_⟩
   -- On `V'` only the member `none` of the partition of unity is nonzero.
@@ -367,33 +396,13 @@ private theorem exists_seq_contMDiff_tendsto_rel_of_one_le (hu : MemW1pLocM I p 
     (hρ (some y) h).2 (subset_closure hx)
   have hg0 (o : Option M) (ho : o ≠ none) : g o j x = 0 := by
     obtain ⟨y, rfl⟩ := Option.ne_none_iff_exists'.1 ho
-    simpa [hρ0 y] using (hg (some y)).norm_sub_le j x
+    exact (hg (some y)).eq_zero_of_eq_zero j (hρ0 y)
   have h1 : ρ none x = 1 := by
     rw [← ρ.sum_eq_one (mem_univ x), finsum_eq_single _ none]
     intro o ho
     obtain ⟨y, rfl⟩ := Option.ne_none_iff_exists'.1 ho
     exact hρ0 y
   simp only [finsum_eq_single _ none hg0, hgnone none rfl, h1, one_smul]
-
-/-- **Relative smooth approximation of continuous Sobolev functions.** Let `p < ∞`, let
-`u ∈ W^{1,p}_loc(M; F)` be continuous with weak differential `Du`, and suppose that `u` is smooth on
-an open neighbourhood `V` of a closed set `A`. For positive continuous functions `ε j` there are
-smooth functions `v j` with `‖v j x - u x‖ < ε j x` at every point, whose differentials converge to
-`Du` in `Lᵖ_loc`, and which all agree with `u` on one open neighbourhood `V'` of `A` with closure in
-`V`. -/
-theorem MemW1pLocM.exists_seq_contMDiff_tendsto_rel (hu : MemW1pLocM I p u)
-    (hDu : HasWeakMFDerivFun I u Du) (hcont : Continuous u) (hp : p ≠ ⊤)
-    {A V : Set M} (hA : IsClosed A) (hV : IsOpen V) (hAV : A ⊆ V)
-    (huV : ContMDiffOn I 𝓘(ℝ, F) ∞ u V) {ε : ℕ → M → ℝ} (hε : ∀ j, Continuous (ε j))
-    (hεpos : ∀ j x, 0 < ε j x) :
-    ∃ v : ℕ → M → F, (∀ j, ContMDiff I 𝓘(ℝ, F) ∞ (v j)) ∧ (∀ j x, ‖v j x - u x‖ < ε j x) ∧
-      TendstoLpLocMFDeriv I p (fun j x ↦ mvfderiv I (v j) x) atTop Du ∧
-      ∃ V' : Set M, IsOpen V' ∧ A ⊆ V' ∧ closure V' ⊆ V ∧ ∀ j, EqOn (v j) u V' := by
-  rcases le_total 1 p with h1 | h1
-  · exact exists_seq_contMDiff_tendsto_rel_of_one_le hu hDu hcont h1 hp hA hV hAV huV hε hεpos
-  · obtain ⟨v, hv, hvu, hlim, hrel⟩ := exists_seq_contMDiff_tendsto_rel_of_one_le hu.memW1pLocM_one
-      hDu hcont le_rfl ENNReal.one_ne_top hA hV hAV huV hε hεpos
-    exact ⟨v, hv, hvu, hlim.mono_exponent h1, hrel⟩
 
 /-- **Smooth approximation of continuous Sobolev functions.** Let `p < ∞` and let
 `u ∈ W^{1,p}_loc(M; F)` be continuous with weak differential `Du`. For positive continuous functions

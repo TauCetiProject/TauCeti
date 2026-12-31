@@ -26,10 +26,10 @@ Let `M` be a boundaryless `C¹` manifold modelled on a finite-dimensional real n
 every compact subset `K` of the chart target. This is `TauCeti.TendstoLpLocMFDeriv`. No Riemannian
 metric on `M` is involved.
 
-For `1 ≤ p` it suffices to test one chart around each point, on one neighbourhood in the chart
+It suffices to test one chart around each point, on one neighbourhood in the chart
 (`TauCeti.tendstoLpLocMFDeriv_of_forall_exists`): on compact sets a change of charts has bounded
 derivative and Jacobian bounded below, so it changes `Lᵖ` norms by at most a constant factor, and a
-compact set is covered by finitely many of the neighbourhoods.
+compact set is covered by finitely many of the neighbourhoods. This holds for every exponent `p`.
 
 ## Main definitions
 
@@ -44,9 +44,6 @@ compact set is covered by finitely many of the neighbourhoods.
 * `TauCeti.TendstoLpLocMFDeriv.mono_exponent`: the exponent may be decreased.
 * `TauCeti.TendstoLpLocMFDeriv.congr_ae`: the fields may be changed on null sets.
 * `TauCeti.tendstoLpLocMFDeriv_modelWithCornersSelf_iff`: the meaning on a normed space.
-* `TauCeti.chartWeakMFDeriv_mvfderiv`: the chart expression of the differential of a function is the
-  derivative of its representative.
-* `TauCeti.chartWeakMFDeriv_smul_add_smulRight`: the product rule for chart expressions.
 * `TauCeti.TendstoLpLocMFDeriv.tendsto_eLpNorm_fderiv_sub`: convergence of the differentials of
   differentiable functions, read as convergence of the derivatives of their representatives.
 
@@ -135,57 +132,8 @@ theorem TendstoLpLocMFDeriv.finsetSum {κ : Type*} {s : Finset κ}
     exact (h a (Finset.mem_insert_self a t)).add
       (ih fun k hk ↦ h k (Finset.mem_insert_of_mem hk))
 
-omit [MeasureSpace E] in
-/-- The chart expression of a field vanishes at the points where the field does. -/
-theorem chartWeakMFDeriv_eq_zero {y : E} (h : D₀ ((e.extend I).symm y) = 0) :
-    chartWeakMFDeriv I e D₀ y = 0 := by
-  rw [chartWeakMFDeriv_apply, h]
-  exact ContinuousLinearMap.zero_comp _
-
-variable [I.Boundaryless]
-
-omit [MeasureSpace E] in
-/-- **Transition law for chart expressions.** On the overlap of two charts, the chart expression in
-`e'` is that in `e` read through the chart change `Φ = e ∘ e'⁻¹` and composed with its
-derivative. -/
-theorem chartWeakMFDeriv_comp_fderiv_transition (he : e ∈ IsManifold.maximalAtlas I 1 M)
-    (he' : e' ∈ IsManifold.maximalAtlas I 1 M) {y : E}
-    (hy : y ∈ (e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) :
-    (chartWeakMFDeriv I e D₀ ((e.extend I ∘ (e'.extend I).symm) y)).comp
-      (fderiv ℝ (e.extend I ∘ (e'.extend I).symm) y) = chartWeakMFDeriv I e' D₀ y := by
-  have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
-  rw [chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F),
-    chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F)]
-  exact chartTangentHom_comp_fderiv_transition he he' _ D₀ (hΩ.interior_eq.symm ▸ hy)
-
-omit [MeasureSpace E] in
-/-- The chart expression of the differential of a function is the derivative of its representative
-in the chart. -/
-theorem chartWeakMFDeriv_mvfderiv (he : e ∈ IsManifold.maximalAtlas I 1 M) {u : M → F} {y : E}
-    (hy : y ∈ (e.extend I).target)
-    (hu : MDifferentiableAt I 𝓘(ℝ, F) u ((e.extend I).symm y)) :
-    chartWeakMFDeriv I e (fun x ↦ mvfderiv I u x) y = fderiv ℝ (u ∘ (e.extend I).symm) y := by
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (e.extend I).symm y :=
-    e.mdifferentiableAt_extend_symm_of_mem_interior one_ne_zero he
-      ((e.isOpen_extend_target (I := I)).interior_eq.symm ▸ hy)
-  have h := mfderiv_comp y hu hsymm
-  rw [mfderiv_eq_fderiv] at h
-  exact (chartWeakMFDeriv_apply e y).trans h.symm
-
-omit [MeasureSpace E] in
-/-- **Product rule for chart expressions.** The chart expression of `ρ • D₀ + dρ ⊗ u` is
-`ρ • D₀ + D(ρ) ⊗ u`, with `ρ`, `u` and `D₀` read in the chart. -/
-theorem chartWeakMFDeriv_smul_add_smulRight (he : e ∈ IsManifold.maximalAtlas I 1 M) {ρ : M → ℝ}
-    {u : M → F} {y : E} (hy : y ∈ (e.extend I).target)
-    (hρ : MDifferentiableAt I 𝓘(ℝ, ℝ) ρ ((e.extend I).symm y)) :
-    chartWeakMFDeriv I e (fun x ↦ ρ x • D₀ x + (mvfderiv I ρ x).smulRight (u x)) y =
-      (ρ ∘ (e.extend I).symm) y • chartWeakMFDeriv I e D₀ y +
-        (fderiv ℝ (ρ ∘ (e.extend I).symm) y).smulRight ((u ∘ (e.extend I).symm) y) := by
-  rw [← chartWeakMFDeriv_mvfderiv he hy hρ]
-  simp only [chartWeakMFDeriv_apply]
-  exact ContinuousLinearMap.add_comp ..
-
-variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+variable [I.Boundaryless] [FiniteDimensional ℝ E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure]
 
 /-- Change of charts for one point: convergence of the chart expressions in `Lᵖ` of a neighbourhood
 of `e x` gives convergence in `Lᵖ` of a neighbourhood of `e' x`. -/
@@ -231,10 +179,10 @@ private theorem exists_mem_nhds_tendsto_of_chart (he : e ∈ IsManifold.maximalA
       chartWeakMFDeriv_comp_fderiv_transition he he' (hSΩ hz)]
   · gcongr
 
-/-- **Convergence in `Lᵖ_loc` is local.** Let `1 ≤ p`. If around every point `x` there is a chart
+/-- **Convergence in `Lᵖ_loc` is local.** If around every point `x` there is a chart
 `e` of the `C¹` maximal atlas and a neighbourhood of `e x` on which the chart expressions converge
 in `Lᵖ`, then the fields converge in `Lᵖ_loc`. -/
-theorem tendstoLpLocMFDeriv_of_forall_exists (hp : 1 ≤ p)
+theorem tendstoLpLocMFDeriv_of_forall_exists
     (h : ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas I 1 M, x ∈ e.source ∧ ∃ K ∈ 𝓝 (e.extend I x),
       Tendsto (fun i ↦ eLpNorm (chartWeakMFDeriv I e (D i) - chartWeakMFDeriv I e D₀) p
         (volume.restrict K)) l (𝓝 0)) :
@@ -245,18 +193,16 @@ theorem tendstoLpLocMFDeriv_of_forall_exists (hp : 1 ≤ p)
     (fun s t hst ht ↦ ?_) (fun s t hs ht ↦ ?_) fun y hy ↦ ?_
   · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ ↦ zero_le)
       fun i ↦ eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl)
-  · have hadd := hs.add ht
-    rw [add_zero] at hadd
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hadd (fun _ ↦ zero_le)
-      fun i ↦ (eLpNorm_mono_measure _ (Measure.restrict_union_le _ _)).trans
-        (eLpNorm_add_measure_le _ hp)
+  · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_eLpNorm_add_measure_of_tendsto hs ht) (fun _ ↦ zero_le)
+      fun i ↦ eLpNorm_mono_measure _ (Measure.restrict_union_le _ _)
   · obtain ⟨e, he, hxe, K, hK, hlim⟩ := h ((e'.extend I).symm y)
     obtain ⟨S, hS, hSlim⟩ := exists_mem_nhds_tendsto_of_chart he he' ⟨hKe' hy, hxe⟩ hK hlim
     exact ⟨S, mem_nhdsWithin_of_mem_nhds hS, hSlim⟩
 
-/-- On a normed space seen as a manifold over itself, and for `1 ≤ p`, convergence in `Lᵖ_loc` is
+/-- On a normed space seen as a manifold over itself, convergence in `Lᵖ_loc` is
 convergence in `Lᵖ(K)` for every compact set `K`. -/
-theorem tendstoLpLocMFDeriv_modelWithCornersSelf_iff (hp : 1 ≤ p)
+theorem tendstoLpLocMFDeriv_modelWithCornersSelf_iff
     {D : ι → E → E →L[ℝ] F} {D₀ : E → E →L[ℝ] F} :
     TendstoLpLocMFDeriv 𝓘(ℝ, E) p D l D₀ ↔ ∀ K : Set E, IsCompact K →
       Tendsto (fun i ↦ eLpNorm (D i - D₀) p (volume.restrict K)) l (𝓝 0) := by
@@ -270,7 +216,7 @@ theorem tendstoLpLocMFDeriv_modelWithCornersSelf_iff (hp : 1 ≤ p)
     exact ContinuousLinearMap.comp_id _
   have hchart (T : E → E →L[ℝ] F) :
       chartWeakMFDeriv 𝓘(ℝ, E) (OpenPartialHomeomorph.refl E) T = T := funext (hchart' T)
-  refine ⟨fun h K hK ↦ ?_, fun h ↦ tendstoLpLocMFDeriv_of_forall_exists hp fun x ↦
+  refine ⟨fun h K hK ↦ ?_, fun h ↦ tendstoLpLocMFDeriv_of_forall_exists fun x ↦
     ⟨_, he, mem_univ x, closedBall _ 1, closedBall_mem_nhds _ one_pos, ?_⟩⟩
   · simpa only [hchart] using h _ he K hK (by simp)
   · simpa only [hchart] using h _ (isCompact_closedBall _ 1)
@@ -288,15 +234,15 @@ theorem TendstoLpLocMFDeriv.congr_ae [IsManifold I 1 M] (h : TendstoLpLocMFDeriv
     ae_restrict_of_ae (Manifold.ae_extend_of_ae hD₀ he volume)] with y hy h₁ h₂
   simp only [Pi.sub_apply, chartWeakMFDeriv_apply, h₁ (hKe hy), h₂ (hKe hy)]
 
-/-- **Convergence in `Lᵖ_loc` depends on the fields near each point.** Let `1 ≤ p`. If every point
+/-- **Convergence in `Lᵖ_loc` depends on the fields near each point.** If every point
 has a neighbourhood on which the fields `D i` and `D₀` agree with fields `D' i` and `D₀'` such that
 `D' i → D₀'` in `Lᵖ_loc`, then `D i → D₀` in `Lᵖ_loc`. -/
-theorem tendstoLpLocMFDeriv_of_forall_exists_eqOn [IsManifold I 1 M] (hp : 1 ≤ p)
+theorem tendstoLpLocMFDeriv_of_forall_exists_eqOn [IsManifold I 1 M]
     (h : ∀ x : M, ∃ U ∈ 𝓝 x, ∃ (D' : ι → (x : M) → TangentSpace I x →L[ℝ] F)
       (D₀' : (x : M) → TangentSpace I x →L[ℝ] F), TendstoLpLocMFDeriv I p D' l D₀' ∧
         ∀ z ∈ U, D₀ z = D₀' z ∧ ∀ i, D i z = D' i z) :
     TendstoLpLocMFDeriv I p D l D₀ := by
-  refine tendstoLpLocMFDeriv_of_forall_exists hp fun x ↦ ?_
+  refine tendstoLpLocMFDeriv_of_forall_exists fun x ↦ ?_
   obtain ⟨U, hU, D', D₀', hlim, heq⟩ := h x
   have he : chartAt H x ∈ IsManifold.maximalAtlas I 1 M := IsManifold.chart_mem_maximalAtlas x
   refine ⟨chartAt H x, he, mem_chart_source H x, ?_⟩
