@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
-public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Complex.AppellHumbert.InvariantMetric
 
 /-!
 # Checks for Appell–Humbert data on the Gaussian lattice
 
-On the lattice `L = ℤ + iℤ` in `ℂ`, with the Hermitian form `H (z, w) = z conj(w)` and
-`E = Im H`:
+The lattice `L = ℤ + iℤ` in `ℂ` has covolume `1`, so its Hermitian form `ZLattice.hermitianForm` is
+`H (z, w) = z conj(w)`. With `E = Im H`:
 
 * for real numbers `s` and `t`, the function `α (a + b i) = (-1) ^ (a b) exp (2πi (s a + t b))` is a
   semicharacter for `E`, so `(H, α)` is an Appell–Humbert datum;
@@ -33,21 +33,26 @@ open scoped ComplexConjugate Real
 
 namespace TauCeti.AppellHumbertExamples
 
-/-- The Gaussian lattice `ℤ + iℤ` in `ℂ`. -/
-def gaussianLattice : Submodule ℤ ℂ where
-  carrier := {z | (∃ a : ℤ, z.re = a) ∧ ∃ b : ℤ, z.im = b}
-  zero_mem' := ⟨⟨0, by simp⟩, 0, by simp⟩
-  add_mem' := by
-    rintro z w ⟨⟨a, ha⟩, b, hb⟩ ⟨⟨c, hc⟩, d, hd⟩
-    exact ⟨⟨a + c, by simp [ha, hc]⟩, b + d, by simp [hb, hd]⟩
-  smul_mem' := by
-    rintro n z ⟨⟨a, ha⟩, b, hb⟩
-    exact ⟨⟨n * a, by simp [ha]⟩, n * b, by simp [hb]⟩
+/-- The Gaussian lattice `ℤ + iℤ` in `ℂ`, the lattice of the period pair `(1, i)`. -/
+noncomputable abbrev gaussianLattice : Submodule ℤ ℂ :=
+  (PeriodPair.ofReal 1 I one_ne_zero (by simp)).lattice
 
 /-- A complex number is in the Gaussian lattice if and only if its real and imaginary parts are
 integers. -/
+@[simp]
 theorem mem_gaussianLattice {z : ℂ} :
-    z ∈ gaussianLattice ↔ (∃ a : ℤ, z.re = a) ∧ ∃ b : ℤ, z.im = b := Iff.rfl
+    z ∈ gaussianLattice ↔ (∃ a : ℤ, z.re = a) ∧ ∃ b : ℤ, z.im = b := by
+  rw [PeriodPair.mem_lattice]
+  constructor
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨⟨a, by simp⟩, b, by simp⟩
+  · rintro ⟨⟨a, ha⟩, b, hb⟩
+    exact ⟨a, b, by apply Complex.ext <;> simp [ha, hb]⟩
+
+/-- The Gaussian lattice has covolume `1`. -/
+@[simp]
+theorem covolume_gaussianLattice : ZLattice.covolume gaussianLattice = 1 := by
+  simp [PeriodPair.covolume_lattice]
 
 /-- The function `α (a + b i) = (-1) ^ (a b) exp (2πi (s a + t b))` on the Gaussian lattice. -/
 noncomputable def semichar (s t : ℝ) (l : gaussianLattice) : Circle :=
@@ -59,61 +64,60 @@ theorem semichar_def (s t : ℝ) (l : gaussianLattice) :
       Circle.exp (π * ((l : ℂ).re * (l : ℂ).im) + 2 * π * (s * (l : ℂ).re + t * (l : ℂ).im)) :=
   (rfl)
 
+/-- **The semicharacter law** `α (l + m) = (-1) ^ E (l, m) α (l) α (m)` on the Gaussian lattice. -/
+theorem isAppellHumbertMultiplier_semichar (s t : ℝ) :
+    ZLattice.IsAppellHumbertMultiplier gaussianLattice (semichar s t) := fun l m n hn ↦ by
+  obtain ⟨⟨a, ha⟩, b, hb⟩ := mem_gaussianLattice.1 l.property
+  obtain ⟨⟨c, hc⟩, d, hd⟩ := mem_gaussianLattice.1 m.property
+  have hn' : (n : ℝ) = b * c - a * d := by
+    rw [← hn, ZLattice.im_hermitianForm, covolume_gaussianLattice]
+    simp [ha, hb, hc, hd]
+    ring
+  -- The exponents differ by `2πi a d`.
+  have h : semichar s t (l + m) =
+      Circle.exp (n * π) * semichar s t l * semichar s t m *
+        Circle.exp (2 * π * (a * d : ℤ)) := by
+    simp only [semichar_def, ← Circle.exp_add, Submodule.coe_add, add_re, add_im, ha, hb, hc,
+      hd, hn']
+    congr 1
+    push_cast
+    ring
+  rw [h, Circle.exp_two_pi_mul_int, mul_one, Circle.exp_intCast_mul]
+  simp only [Circle.coe_mul, Circle.coe_zpow, Circle.coe_exp, exp_pi_mul_I]
+
 /-- **The Appell–Humbert datum** `(H, α)` on the Gaussian lattice, for `H (z, w) = z conj(w)` and
 `α (a + b i) = (-1) ^ (a b) exp (2πi (s a + t b))`. -/
 noncomputable def datum (s t : ℝ) : AppellHumbertData gaussianLattice :=
-  .ofHermitian (innerSLFlip ℂ) (fun u v ↦ by simp [mul_comm])
-    (fun l m ↦ by
-      obtain ⟨⟨a, ha⟩, b, hb⟩ := mem_gaussianLattice.1 l.property
-      obtain ⟨⟨c, hc⟩, d, hd⟩ := mem_gaussianLattice.1 m.property
-      exact ⟨b * c - a * d, by simp [ha, hb, hc, hd]; ring⟩)
-    (semichar s t)
-    (fun l m n hn ↦ by
-      obtain ⟨⟨a, ha⟩, b, hb⟩ := mem_gaussianLattice.1 l.property
-      obtain ⟨⟨c, hc⟩, d, hd⟩ := mem_gaussianLattice.1 m.property
-      have hn' : (n : ℝ) = b * c - a * d := by
-        rw [← hn]
-        simp [ha, hb, hc, hd]
-        ring
-      -- The exponents differ by `2πi a d`.
-      have h : semichar s t (l + m) =
-          Circle.exp (n * π) * semichar s t l * semichar s t m *
-            Circle.exp (2 * π * (a * d : ℤ)) := by
-        simp only [semichar_def, ← Circle.exp_add, Submodule.coe_add, add_re, add_im, ha, hb, hc,
-          hd, hn']
-        congr 1
-        push_cast
-        ring
-      rw [h, Circle.exp_two_pi_mul_int, mul_one, Circle.exp_intCast_mul]
-      simp only [Circle.coe_mul, Circle.coe_zpow, Circle.coe_exp, exp_pi_mul_I])
+  ZLattice.appellHumbertData gaussianLattice (semichar s t) (isAppellHumbertMultiplier_semichar s t)
 
 /-- The semicharacter of the datum is `α`. -/
+@[simp]
 theorem semichar_datum (s t : ℝ) : (datum s t).semichar = semichar s t :=
-  AppellHumbertData.semichar_ofHermitian _ _ _ _ _
+  ZLattice.semichar_appellHumbertData _
 
 /-- The form of the datum is `B (u, z) = π z conj(u)`. -/
-theorem form_datum (s t : ℝ) (u z : ℂ) : (datum s t).form u z = π * (z * conj u) :=
-  (AppellHumbertData.form_ofHermitian_apply _ _ _ _ _ u z).trans (by simp)
+@[simp]
+theorem form_datum (s t : ℝ) (u z : ℂ) : (datum s t).form u z = π * (z * conj u) := by
+  simp [datum, mul_comm z]
 
 /-- The Riemann form of the datum is `E (u, v) = Im (u conj(v))`; it does not depend on the
 semicharacter. -/
+@[simp]
 theorem riemannForm_datum (s t : ℝ) (u v : ℂ) :
-    (datum s t).riemannForm u v = (u * conj v).im :=
-  (AppellHumbertData.riemannForm_ofHermitian_apply _ _ _ _ _ u v).trans (by simp)
+    (datum s t).riemannForm u v = (u * conj v).im := by
+  rw [datum, ZLattice.riemannForm_appellHumbertData_apply, covolume_gaussianLattice, div_one]
 
 /-- `E (1, i) = -1`: the form `-E` has the value `1` on the positively oriented pair `(1, i)`. -/
 theorem riemannForm_datum_one_I (s t : ℝ) : (datum s t).riemannForm 1 I = -1 := by
-  simp [riemannForm_datum]
+  simp
 
 /-- `E (i, 1) = 1`. -/
 theorem riemannForm_datum_I_one (s t : ℝ) : (datum s t).riemannForm I 1 = 1 := by
-  simp [riemannForm_datum]
+  simp
 
 /-- The datum is positive. -/
 theorem isPositive_datum (s t : ℝ) : (datum s t).IsPositive :=
-  (AppellHumbertData.isPositive_iff _).2 fun u hu ↦ by
-    rw [riemannForm_datum, smul_eq_mul, mul_assoc, mul_conj, I_mul_im, ofReal_re]
-    exact normSq_pos.2 hu
+  ZLattice.isPositive_appellHumbertData _
 
 /-- The zero datum, which is that of the trivial line bundle, is not positive. -/
 theorem not_isPositive_zero : ¬ (0 : AppellHumbertData gaussianLattice).IsPositive := fun h ↦ by
@@ -133,10 +137,11 @@ character `a + b i ↦ exp (2πi (s a + t b))` of the lattice. -/
 theorem factor_datum (s t : ℝ) (l : gaussianLattice) (z : ℂ) :
     (datum s t).factor l z =
       Circle.exp (2 * π * (s * (l : ℂ).re + t * (l : ℂ).im)) * (datum 0 0).factor l z := by
-  have h : semichar s t l =
-      Circle.exp (2 * π * (s * (l : ℂ).re + t * (l : ℂ).im)) * semichar 0 0 l := by
-    simp only [semichar_def, zero_mul, add_zero, mul_zero, ← Circle.exp_add]
-    rw [add_comm]
-  simp only [AppellHumbertData.factor_def, form_datum, semichar_datum, h, Circle.coe_mul, mul_assoc]
+  have h : (datum s t).form = (datum 0 0).form := by
+    ext u
+    simp
+  rw [AppellHumbertData.factor_eq_semichar_div_mul_factor_of_form_eq _ _ h, semichar_datum,
+    semichar_datum, semichar_def, semichar_def, ← Circle.exp_sub]
+  simp
 
 end TauCeti.AppellHumbertExamples

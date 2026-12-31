@@ -38,6 +38,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule �
   (D : AppellHumbertData L)
 
 /-- The absolute value of the factor of automorphy is `exp (Re B (l, z) + Re B (l, l) / 2)`. -/
+@[simp]
 theorem norm_factor (l : L) (z : V) :
     ‖D.factor l z‖ = Real.exp ((D.form l z).re + (D.form l l).re / 2) := by
   rw [factor_def, norm_mul, Circle.norm_coe, one_mul, norm_exp, add_re, div_ofNat_re]
