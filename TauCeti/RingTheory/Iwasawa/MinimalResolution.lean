@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Torsion.Regular
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
+import TauCeti.RingTheory.PowerSeries.Coinvariants
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.RegularLocalRing.MinimalResolution
 
@@ -43,12 +44,19 @@ multiplication by `ϖ` then read off `d₀`, `d₁` and `d₂`
 two holds over every regular local ring of dimension at most two
 (`TauCeti.IsRegularLocalRing.exists_minimal_resolution`).
 
+The resolution also gives the rank identity `rank_Λ(M) + rank_O(H₁) = rank_O(H₀)` of NSW (5.3.20)
+(`TauCeti.Iwasawa.rank_add_rank_torsionBy_X_eq_rank_quotSMulTop_X`), the special case for Iwasawa
+modules of `PowerSeries.rank_add_rank_torsionBy_X_eq_rank_quotSMulTop_X_of_exact`. For a torsion
+module `M` it says that the invariants and the coinvariants have the same rank over `O`.
+
 ## Main results
 
 * `TauCeti.Iwasawa.rank_eq_length_of_minimal_resolution`: the ranks of any minimal free
   resolution of length two are given by the formulas above.
 * `TauCeti.Iwasawa.exists_minimal_resolution`: every finitely generated `Λ`-module has a minimal
   free resolution of length two with these ranks.
+* `TauCeti.Iwasawa.rank_add_rank_torsionBy_X_eq_rank_quotSMulTop_X`: the rank identity
+  `rank_Λ(M) + rank_O(H₁) = rank_O(H₀)`.
 
 ## References
 
@@ -195,6 +203,18 @@ theorem exists_minimal_resolution (hϖ : Irreducible ϖ) (M : Type*) [AddCommGro
     rw [← ENat.toNat_natCast a₁, e₁, ENat.toNat_add hne₁ hne₂]
   subst h₀ h₁ h₂
   exact ⟨d₂₁, d₁₀, ε, h⟩
+
+/-- **The rank identity for Iwasawa modules** (NSW (5.3.20)). Let `O` be a discrete valuation ring
+and `M` a finitely generated `Λ = O⟦T⟧`-module, with coinvariants `H₀ = M ⧸ TM` and invariants
+`H₁ = M[T]`. Then `rank_Λ(M) + rank_O(H₁) = rank_O(H₀)`. -/
+theorem rank_add_rank_torsionBy_X_eq_rank_quotSMulTop_X (M : Type*) [AddCommGroup M]
+    [Module O⟦X⟧ M] [Module.Finite O⟦X⟧ M] [Module O M] [IsScalarTower O O⟦X⟧ M] :
+    Module.rank O⟦X⟧ M + Module.rank O (torsionBy O⟦X⟧ M X) =
+      Module.rank O (QuotSMulTop (X : O⟦X⟧) M) := by
+  obtain ⟨_, _, _, _, _, _, hd₂₁, h₂₁, h₁₀, hε, -⟩ :=
+    TauCeti.IsRegularLocalRing.exists_minimal_resolution
+      (TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O)).le M
+  exact PowerSeries.rank_add_rank_torsionBy_X_eq_rank_quotSMulTop_X_of_exact hd₂₁ h₂₁ h₁₀ hε
 
 end Existence
 
