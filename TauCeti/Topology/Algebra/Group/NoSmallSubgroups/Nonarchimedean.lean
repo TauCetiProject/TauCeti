@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 A continuous homomorphism `f : G →ₜ* G'` into a topological group with no small subgroups kills
 every subgroup of `G` close enough to `1`
-(`ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`). When `G` is
+(`MonoidHom.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`). When `G` is
 nonarchimedean, every neighbourhood of `1` contains an open subgroup, so the kernel of `f` is open.
 This applies to circle-valued characters, and to characters with values in the units of a normed
 ring such as `ℂˣ`, which are therefore smooth. If `G` is also compact, for example profinite, then
@@ -48,7 +48,8 @@ subgroups are all killed. -/
 additive group with no small additive subgroups have open kernel.** -/]
 theorem isOpen_ker_of_nonarchimedean {G' : Type*} [Group G'] [TopologicalSpace G']
     (f : G →ₜ* G') (hG' : TauCeti.HasNoSmallSubgroups G') : IsOpen (f.ker : Set G) := by
-  obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hG'
+  obtain ⟨N, hN, hNker⟩ :=
+    f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups f.continuous.continuousAt hG'
   obtain ⟨H, hH⟩ := NonarchimedeanGroup.is_nonarchimedean N hN
   exact Subgroup.isOpen_mono (hNker H.toSubgroup hH) H.isOpen
 

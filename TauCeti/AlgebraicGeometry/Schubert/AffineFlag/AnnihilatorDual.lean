@@ -115,7 +115,7 @@ theorem comap_flagIncidence_flagGrassmannianProductDualIso_hom :
     (I.map (Scheme.ΓSpecIso (.of A)).inv.hom)) ?_
   simpa only [flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductDualIso_hom,
     incidenceLocus_baseChangeDualEquiv] using
-    (iSup_fin_rev_lt fun i j ↦
+    (Fin.rev_involutive.surjective.iSup_swap_congr (fun _ _ ↦ Fin.rev_lt_rev) fun i j ↦
       (flagGrassmannianProductHomEquiv g i).incidenceLocus (flagGrassmannianProductHomEquiv g j))
 
 /-- The annihilator isomorphism of flag schemes over `Spec R`. -/

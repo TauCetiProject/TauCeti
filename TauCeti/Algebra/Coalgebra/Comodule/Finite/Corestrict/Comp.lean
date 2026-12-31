@@ -21,6 +21,8 @@ For example, restriction of representations along a map of finite sets is such a
 
 * `TauCeti.FGComoduleCat.corestrictCongr`: `corestrict f ≅ corestrict g` for `f = g`.
 * `TauCeti.FGComoduleCat.corestrictId`: `corestrict (CoalgHom.id R C) ≅ 𝟭 _`.
+* `CoalgHom.corestrictCompIsoOfEq`: `corestrict f ⋙ corestrict g ≅ corestrict h` for
+  `g.comp f = h`.
 
 ## Main results
 
@@ -118,6 +120,33 @@ variable {C : Type v} {D : Type w} {E : Type y}
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
 variable [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
+/-- If `h` is the composite of `f` and `g`, then corestriction along `f` followed by corestriction
+along `g` is corestriction along `h`. The components are identity maps. -/
+def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {h : C →ₗc[R] E} (e : g.comp f = h) :
+    corestrict.{u, v, w, x} f ⋙ corestrict g ≅ corestrict h :=
+  (f.corestrictCompIso g).symm ≪≫ corestrictCongr e
+
+/-- The components of `CoalgHom.corestrictCompIsoOfEq` are the identity linear map. -/
+@[simp]
+theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g e).hom.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_inv_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
+
+/-- The components of the inverse of `CoalgHom.corestrictCompIsoOfEq` are the identity linear
+map. -/
+@[simp]
+theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g e).inv.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_hom_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/

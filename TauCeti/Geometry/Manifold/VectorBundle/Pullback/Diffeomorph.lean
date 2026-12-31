@@ -165,6 +165,17 @@ theorem formPullback_const_smul {R : Type*} [CommSemiring R] [Algebra ℝ R] [To
   -- The scalar action on the pullback fibre at `x` is the one on `V (f x)`.
   rfl
 
+/-- **Pullback of tangent forms is functorial**: the pullback along `f ∘ a` at `x` is the pullback
+along `f` at `a x`, composed with the differential of `a`. -/
+theorem formPullback_comp_apply {E'' H'' L : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace L]
+    [ChartedSpace H'' L] {a : L → M} {x : L} (hf : MDifferentiableAt I J f (a x))
+    (ha : MDifferentiableAt K I a x) (η : ∀ y, TangentSpace J y →L[ℝ] V y)
+    (v : TangentSpace K x) :
+    formPullback K J (f ∘ a) η x v = formPullback I J f η (a x) (mfderiv K I a x v) :=
+  -- Both sides are values of `η (f (a x))`.
+  congrArg (η (f (a x))) (congrArg (fun T ↦ T v) (mfderiv_comp x hf ha))
+
 end FormPullback
 
 /-- The pullback along a smooth map `f` of a tangent form field which is `C^n` at `f x` is `C^n` at

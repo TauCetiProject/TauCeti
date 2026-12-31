@@ -43,10 +43,7 @@ a finite Galois group is bijective. -/
 theorem liftBaseChange_invariants_bijective_of_isGaloisGroup :
     Function.Bijective (ρ.invariants.subtype.liftBaseChange L) := by
   have := IsGaloisGroup.faithful (G := G) (B := L) k
-  exact liftBaseChange_invariants_bijective_of_span_eq_top hsemi
-    (liftBaseChange_injective_of_invariant (ρ := ρ) (f := ρ.invariants.subtype)
-      Subtype.val_injective)
-    (span_invariants_eq_top hsemi)
+  exact liftBaseChange_invariants_bijective_of_span_eq_top hsemi (span_invariants_eq_top hsemi)
 
 /-- The invariant space has the same cardinal rank over the base field as the semilinear
 representation has over the extension field. -/

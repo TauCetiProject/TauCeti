@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Induced
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVariety.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -44,8 +45,9 @@ closed immersion, and the simple reflections are induced by elements of the Weyl
 
 Under these hypotheses the bound contains the `L⁺G`-orbit of `t^lam` for every dominant `lam ≤ μ`.
 This is because the weights of `∇(ν)`, paired with a dominant coweight, lie between those of `w₀ ν`
-and `ν`. The relation to the closed Schubert variety of `μ`, the closure of the orbit of `t^μ`, is
-not treated here. For `GL_n` the bounds on the exterior powers of the standard representation are
+and `ν`. As the bound is closed, it also contains the closure of the orbit of `t^lam`, the affine
+Schubert variety of `lam`. Whether the bound of `μ` equals the affine Schubert variety of `μ` is not
+treated here. For `GL_n` the bounds on the exterior powers of the standard representation are
 studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
 
 ## Main definitions
@@ -66,6 +68,8 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
   dominant cocharacters in the bound.
 * `TauCeti.HopfAlgebra.positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE`: the bound
   of `μ` contains the orbit of `t^lam` if `lam` is dominant and `lam ≤ μ`.
+* `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`: it
+  then also contains the closure of this orbit.
 
 ## References
 
@@ -249,14 +253,9 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
     LinearMap.pairing_coweightCocharacter, neg_neg]
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
   · -- Both `ν` and `w₀ ν` are weights of the induced representation.
-    obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp
-      ((BialgHom.isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
-        hne).mpr rfl)
-    have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
-      (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩
-    have hν' :=
-      (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr hν
-    exact ⟨(h _ hν').1, (h _ hν).2⟩
+    have hw {y : M} (hy : y ∈ MulAction.orbit P.weylGroup ν) :=
+      h y (BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit hπ hW hχ hne hy)
+    exact ⟨(hw (MulAction.mem_orbit _ _)).1, (hw (MulAction.mem_orbit_self _)).2⟩
   · have hne : π.oppositeParabolicInduced ψ χ ≠ ⊥ := fun h₀ ↦ hy <| by
       have : Subsingleton (π.oppositeParabolicInduced ψ χ) :=
         Submodule.subsingleton_iff_eq_bot.mpr (Subcomodule.toSubmodule_eq_bot.mpr h₀)
@@ -286,6 +285,17 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE
       finkelbergMirkovicBound b π ψ μ :=
   (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound hroot hψ hW hlam fun _ _ ↦ le_rfl).trans
     (finkelbergMirkovicBound_mono_of_rootLE π ψ h)
+
+/-- **The affine Schubert variety of `lam` lies in the Finkelberg–Mirković bound of `μ`**, under the
+standing hypotheses of this section, if `lam` is dominant and `μ - lam` is a sum of simple coroots:
+the closure of the orbit of `t^lam` satisfies the bounds of `μ`. In particular the affine Schubert
+variety of a dominant coweight `μ` lies in the Finkelberg–Mirković bound of `μ`. -/
+theorem positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE
+    (h : P.flip.rootLE b.flip lam μ) :
+    positiveLoopOrbitClosure (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
+      finkelbergMirkovicBound b π ψ μ :=
+  (positiveLoopOrbitClosure_le_iff (isClosedSubfunctor_finkelbergMirkovicBound b π ψ μ)).mpr
+    (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE hroot hψ hW hlam h)
 
 end Orbit
 

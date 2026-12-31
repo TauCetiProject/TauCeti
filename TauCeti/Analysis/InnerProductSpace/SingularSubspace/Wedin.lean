@@ -14,7 +14,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 
 Let `A, B : E →ₗ[𝕜] F` be linear maps between finite-dimensional real or complex inner product
 spaces, `a ≥ 0` and `δ` real. Let `V_B`, `U_B` be the right and left singular subspaces of `B`
-for the singular values at least `a + δ`, and `V_A`, `U_A` those of `A` for the singular values
+for the singular values at least `|a + δ|`, and `V_A`, `U_A` those of `A` for the singular values
 above `a`. Wedin's theorem bounds both directed sines by the perturbation:
 
 `δ * max ‖sin Θ(V_B, V_A)‖ ‖sin Θ(U_B, U_A)‖ ≤ ‖B - A‖`,
@@ -29,7 +29,7 @@ be any sets of squared singular values contained in `[(a + δ)², ∞)` for `B` 
 ## Proof outline
 
 With `P`, `P'` the projections onto `V_Aᗮ` and `U_Aᗮ`, the adjoint `B†` expands
-`U_B` by at least `a + δ`, `A†` maps `U_Aᗮ` into `V_Aᗮ` with norm at most `a`, and the singular
+`U_B` by at least `|a + δ|`, `A†` maps `U_Aᗮ` into `V_Aᗮ` with norm at most `a`, and the singular
 subspace projections intertwine `B†`. Hence `(a + δ) ‖P_(U_B) P'‖ ≤ a ‖P_(V_B) P‖ + ‖B - A‖`,
 and the same with the roles of the left and right subspaces exchanged; the two inequalities
 together give the bound.
@@ -151,7 +151,7 @@ end LinearMap
 open scoped Matrix.Norms.L2Operator in
 /-- **Wedin's `sin Θ` theorem** for matrices. Let `A`, `B` be `m × n` matrices over `ℝ` or `ℂ`,
 `a ≥ 0` and `δ` real. Let `V_B`, `U_B` be the right and left singular subspaces of `B` for the
-singular values at least `a + δ`, and `V_A`, `U_A` those of `A` for the singular values above
+singular values at least `|a + δ|`, and `V_A`, `U_A` those of `A` for the singular values above
 `a`. Then `δ * max ‖sin Θ(V_B, V_A)‖ ‖sin Θ(U_B, U_A)‖ ≤ ‖B - A‖` in the spectral norm. -/
 theorem Matrix.mul_max_norm_sinThetaMap_singularSubspace_le {𝕜 : Type*} [RCLike 𝕜]
     {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] (A B : Matrix m n 𝕜) {a δ : ℝ}

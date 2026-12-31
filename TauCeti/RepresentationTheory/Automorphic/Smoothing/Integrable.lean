@@ -32,7 +32,6 @@ integral sign.
 * `TauCeti.AdelicSchwartzFunction.exists_integrable_forall_norm_mul_le`: the locally uniform
   domination.
 * `TauCeti.AdelicSchwartzFunction.integrable_mul`: absolute convergence.
-* `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_norm`: `K ^ k * ‖Φ‖` is integrable.
 
 ## References
 
@@ -110,15 +109,5 @@ theorem integrable_mul (hφm : AEStronglyMeasurable φ (μ.prod ν))
   obtain ⟨b, hb, h⟩ := Φ.exists_integrable_forall_norm_mul_le hK hφ isCompact_singleton (ν := ν)
   exact hb.mono' (Φ.continuous.aestronglyMeasurable.mul hφm)
     (.of_forall fun p ↦ by simpa using h 1 rfl p)
-
-omit hφ in
-/-- **Integrability against powers of the height.** If some negative power of `K (·, 1)` is
-`μ`-integrable, then `K ^ k * ‖Φ‖` is integrable for `μ × ν`, for every natural number `k`. -/
-theorem integrable_pow_mul_norm (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (k : ℕ) :
-    Integrable (fun p ↦ K p ^ k * ‖Φ p‖) (μ.prod ν) :=
-  (integrable_mul hK (N := k) (φ := fun p ↦ ((K p ^ k : ℝ) : ℂ))
-    (isBigO_of_le ⊤ fun p ↦ by simp)
-    (Complex.continuous_ofReal.comp (K.continuous.pow k)).aestronglyMeasurable Φ).norm.congr
-      (.of_forall fun p ↦ by simp [abs_of_nonneg (K.nonneg p), mul_comm])
 
 end TauCeti.AdelicSchwartzFunction
