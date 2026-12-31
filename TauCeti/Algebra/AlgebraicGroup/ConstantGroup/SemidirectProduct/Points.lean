@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
 /-!
@@ -94,8 +93,8 @@ def semidirectPoint :
 variable {A}
 
 -- Not `@[simp]`: the lemmas below on `semidirectPoint` and `coordinateInl` are not in `simp` normal
--- form. In their left sides `simp` rewrites the carrier of `(action ρ).coordinateHopfAlgebra` to the
--- tensor product `H ⊗[R] coordinateRing R Γ`.
+-- form. In their left sides `simp` rewrites the carrier of `(action ρ).coordinateHopfAlgebra` to
+-- the tensor product `H ⊗[R] coordinateRing R Γ`.
 
 /-- The point with components `n` and `γ` sends a function from `Γ` to `H` to the value of `n` at
 its `γ`-component. -/

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.Algebra.Bialgebra.Augmentation
 
 /-!
 # The identity component of a finite semidirect product
@@ -45,10 +45,10 @@ variable {k : Type u} [CommRing k] {Γ : Type u} [Group Γ] [Finite Γ]
 open TauCeti.CommHopfAlgCat
 
 /-- **Homomorphisms from a semidirect product to a finite constant group.** Let `0` be the only
-idempotent of `H` with counit `0`, for example let `Spec H` be connected. Then every homomorphism
-from a semidirect product `Spec H ⋊ Spec K` to a finite constant group factors uniquely through the
-projection to `Spec K`. If `Spec K` is a finite constant group, then it is in this sense the
-component group of the semidirect product. -/
+idempotent of `H` with counit `0`. By `IsIdempotentElem.eq_zero_of_counit_eq_zero` this holds if
+`Spec H` is connected. Then every homomorphism from a semidirect product `Spec H ⋊ Spec K` to a
+finite constant group factors uniquely through the projection to `Spec K`. If `Spec K` is a finite
+constant group, then it is in this sense the component group of the semidirect product. -/
 theorem coordinateRightHom_comp_bijective {K : _root_.CommHopfAlgCat.{u} k}
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
     (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := k) e = 0 → e = 0)
@@ -120,12 +120,7 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_if
     HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := K) (H := S)
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
-  refine ker_baseChangeMap_coordinateInl_le_ker a K ?_
+  exact ker_baseChangeMap_coordinateInl_le_ker a K (fun _ he ↦ he.eq_zero_of_counit_eq_zero)
     (Bialgebra.Quotient.mkBialgHom (R := K) I.toIdeal) hx
-  intro e he h0
-  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | h
-  · exact h
-  · rw [h, _root_.Bialgebra.counit_one] at h0
-    exact (one_ne_zero h0).elim
 
 end TauCeti.ConstantGroup

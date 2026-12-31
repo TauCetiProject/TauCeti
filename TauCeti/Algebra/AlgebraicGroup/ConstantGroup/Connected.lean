@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Morphisms from connected affine groups to finite constant groups
@@ -100,10 +100,7 @@ theorem bialgHom_eq_unit_comp_counit_of_preconnectedSpace
     (f : coordinateRing k G →ₐc[k] H) :
     f = (Bialgebra.unitBialgHom k H).comp
       (Bialgebra.counitBialgHom k (coordinateRing k G)) :=
-  bialgHom_eq_unit_comp_counit G (fun e he h0 ↦ by
-    rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
-    · exact h
-    · simpa using congrArg (algebraMap k H) h0) f
+  bialgHom_eq_unit_comp_counit G (fun _ he ↦ he.eq_zero_of_counit_eq_zero) f
 
 /-- A connected affine group's map to a finite constant group sends every
 algebra-valued point to the identity. The spectrum of `H` can also be empty. -/
