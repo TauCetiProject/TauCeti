@@ -25,6 +25,8 @@ of the diagonal entries gives a matrix with unit diagonal.
 * `Matrix.unitDiagonalScaling_eq_diagonal_mul_mul_diagonal`: for a nonnegative diagonal the scaling
   is `S * A * S` with `S` the diagonal matrix of the reciprocals `(√(A i i))⁻¹` (with `0⁻¹ = 0`);
   for a positive diagonal `S = D⁻¹` with `D` the diagonal matrix of the square roots.
+* `Matrix.dotProduct_unitDiagonalScaling_mulVec`: for a nonnegative diagonal the quadratic form of
+  the scaling at `v` is that of `A` at `D⁻¹ v`.
 -/
 
 public section
@@ -70,5 +72,16 @@ theorem unitDiagonalScaling_eq_diagonal_mul_mul_diagonal [Fintype ι] [Decidable
   rw [unitDiagonalScaling_apply, mul_diagonal, diagonal_mul, Real.sqrt_mul (h i),
     div_eq_mul_inv, mul_inv]
   ac_rfl
+
+/-- For a nonnegative diagonal, the quadratic form of the unit diagonal scaling at `v` is the
+quadratic form of `A` at the vector `D⁻¹ v` of entries `v i / √(A i i)`. -/
+theorem dotProduct_unitDiagonalScaling_mulVec [Fintype ι] (A : Matrix ι ι ℝ)
+    (h : ∀ i, 0 ≤ A i i) (v : ι → ℝ) :
+    v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v) =
+      (fun i ↦ v i / Real.sqrt (A i i)) ⬝ᵥ (A *ᵥ fun i ↦ v i / Real.sqrt (A i i)) := by
+  simp only [dotProduct, mulVec, unitDiagonalScaling_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Real.sqrt_mul (h i), div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_inv]
+  ring
 
 end Matrix

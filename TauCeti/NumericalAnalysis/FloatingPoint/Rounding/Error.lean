@@ -216,6 +216,12 @@ theorem roundingGamma_le_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u ≤ 1 / 2) 
   rw [roundingGamma_def, div_le_one (by linarith)]
   linarith
 
+/-- `γ_k < 1` when `2 k u < 1`. -/
+theorem roundingGamma_lt_one {u : ℝ} {k : ℕ} (hk : (k : ℝ) * u < 1 / 2) :
+    roundingGamma u k < 1 := by
+  rw [roundingGamma_def, div_lt_one (by linarith)]
+  linarith
+
 /-- `γ_k γ_j ≤ γ_{min(k,j)}` when `0 ≤ u` and `max(k, j) u ≤ 1/2`. -/
 theorem roundingGamma_mul_roundingGamma_le {u : ℝ} {j k : ℕ} (hu : 0 ≤ u)
     (h : ((max j k : ℕ) : ℝ) * u ≤ 1 / 2) :
