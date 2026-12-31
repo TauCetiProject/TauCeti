@@ -26,10 +26,11 @@ integral of the single function `mixtureFun f ∘ p` for `μ + ν`: the singular
 restriction of `μ` to the set `{p = 1}`. This formula has no hypothesis of absolute continuity and
 treats the two measures in the same way.
 
-For a convex `f` the mixture function is convex on `[0, 1]`. If moreover `f` is continuous on
-`[0, ∞)`, which convexity does not imply, then the mixture function is continuous. For such an `f` a
-divergence is the integral of a continuous convex function of a density with values in `[0, 1]`, to
-which the conditional Jensen inequality and convergence theorems apply directly.
+If `f` is convex on `[0, ∞)`, then the mixture function, which does not depend on the value `f ∞`,
+is convex on `[0, 1]`. If moreover `f` is continuous on `[0, ∞)`, which convexity does not imply,
+then the mixture function is continuous. For such an `f` a divergence is the integral of a
+continuous convex function of a density with values in `[0, 1]`, to which the conditional Jensen
+inequality and convergence theorems apply directly.
 
 ## Main definitions
 
@@ -41,7 +42,8 @@ which the conditional Jensen inequality and convergence theorems apply directly.
   `f`-divergence as a single integral for `μ + ν`.
 * `TauCeti.mixtureFun_mono`, `TauCeti.mixtureFun_const_mul`, `ConvexOn.mixtureFun_add`: monotonicity
   and linearity in `f`.
-* `ConvexOn.convexOn_mixtureFun`: the mixture function of a convex `f` is convex on `[0, 1]`.
+* `ConvexOn.convexOn_mixtureFun`: the mixture function is convex on `[0, 1]` if `f` is convex on
+  `[0, ∞)`.
 * `ConvexOn.continuous_mixtureFun`: it is continuous if `f` is also continuous on `[0, ∞)`.
 * `ConvexOn.mixtureFun_le`: the mixture function lies below its chord on `[0, 1]`.
 * `ConvexOn.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le`: the divergence is at most
@@ -177,16 +179,16 @@ namespace ConvexOn
 
 variable {f g : ℝ≥0∞ → ℝ≥0∞}
 
-/-- The mixture function is additive on convex functions. -/
-theorem mixtureFun_add (hf : ConvexOn ℝ≥0 univ f) (hg : ConvexOn ℝ≥0 univ g) (p : ℝ≥0∞) :
+/-- The mixture function is additive on functions which are convex on `[0, ∞)`. -/
+theorem mixtureFun_add (hf : ConvexOn ℝ≥0 (Iio ∞) f) (hg : ConvexOn ℝ≥0 (Iio ∞) g) (p : ℝ≥0∞) :
     mixtureFun (f + g) p = mixtureFun f p + mixtureFun g p := by
   rcases lt_or_ge p 1 with hp | hp
   · simp only [mixtureFun_of_lt_one hp, Pi.add_apply, mul_add]
   · simp only [mixtureFun_of_one_le hp, hf.derivAtTop_add hg]
 
-/-- The mixture function of a convex function which is continuous on `[0, ∞)` is continuous. At `1`
-this is the convergence of `f y / y` to the slope at infinity of `f`. -/
-theorem continuous_mixtureFun (hf : ConvexOn ℝ≥0 univ f) (hc : ContinuousOn f (Iio ∞)) :
+/-- The mixture function of a function which is convex and continuous on `[0, ∞)` is continuous.
+At `1` this is the convergence of `f y / y` to the slope at infinity of `f`. -/
+theorem continuous_mixtureFun (hf : ConvexOn ℝ≥0 (Iio ∞) f) (hc : ContinuousOn f (Iio ∞)) :
     Continuous (mixtureFun f) := by
   have hsub : Continuous fun q : ℝ≥0∞ ↦ 1 - q := ENNReal.continuous_sub_left ENNReal.one_ne_top
   have hdiv {p : ℝ≥0∞} (hp : p < 1) : p / (1 - p) < ∞ :=
@@ -223,7 +225,7 @@ theorem continuous_mixtureFun (hf : ConvexOn ℝ≥0 univ f) (hc : ContinuousOn 
 
 /-- Convexity of the mixture function between two points of `[0, 1)`, written with the weights
 `pᵢ + qᵢ = 1`. -/
-private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 univ f) {u v p₁ p₂ q₁ q₂ : ℝ≥0}
+private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 (Iio ∞) f) {u v p₁ p₂ q₁ q₂ : ℝ≥0}
     (huv : u + v = 1) (h₁ : p₁ + q₁ = 1) (h₂ : p₂ + q₂ = 1) (hq₁ : q₁ ≠ 0) (hq₂ : q₂ ≠ 0) :
     mixtureFun f ↑(u * p₁ + v * p₂) ≤ u * mixtureFun f p₁ + v * mixtureFun f p₂ := by
   have hq : u * q₁ + v * q₂ ≠ 0 := by
@@ -235,8 +237,9 @@ private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 univ f) {u v p�
   rw [mixtureFun_of_add_eq_one (mod_cast hsum) (ENNReal.coe_ne_zero.2 hq),
     mixtureFun_of_add_eq_one (mod_cast h₁) (ENNReal.coe_ne_zero.2 hq₁),
     mixtureFun_of_add_eq_one (mod_cast h₂) (ENNReal.coe_ne_zero.2 hq₂)]
-  have h := hf.add_mul_apply_div_le (u * q₁) (v * q₂) (mem_univ (p₁ / q₁ : ℝ≥0∞))
-    (mem_univ (p₂ / q₂ : ℝ≥0∞))
+  have h := hf.add_mul_apply_div_le (u * q₁) (v * q₂)
+    (ENNReal.div_lt_top (ENNReal.coe_ne_top (r := p₁)) (ENNReal.coe_ne_zero.2 hq₁))
+    (ENNReal.div_lt_top (ENNReal.coe_ne_top (r := p₂)) (ENNReal.coe_ne_zero.2 hq₂))
   have hcancel (w p : ℝ≥0) {q : ℝ≥0} (hq : q ≠ 0) :
       ((w * q : ℝ≥0) : ℝ≥0∞) * (p / q) = (w * p : ℝ≥0) := by
     rw [← ENNReal.coe_div hq, ← ENNReal.coe_mul, mul_assoc, mul_div_cancel₀ _ hq]
@@ -244,7 +247,7 @@ private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 univ f) {u v p�
   simpa only [ENNReal.coe_add, ENNReal.coe_mul, mul_assoc] using h
 
 /-- Convexity of the mixture function between a point of `[0, 1)` and the point `1`. -/
-private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 univ f) {u v p q : ℝ≥0}
+private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 (Iio ∞) f) {u v p q : ℝ≥0}
     (huv : u + v = 1) (hpq : p + q = 1) (hq : q ≠ 0) :
     mixtureFun f ↑(u * p + v) ≤ u * mixtureFun f p + v * derivAtTop f := by
   rcases eq_or_ne u 0 with rfl | hu
@@ -268,8 +271,8 @@ private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 univ f) {u v p q : 
         rw [mul_add, mul_left_comm _ (derivAtTop f), hc, ENNReal.coe_mul]
         ring
 
-/-- The mixture function of a convex function is convex on `[0, 1]`. -/
-theorem convexOn_mixtureFun (hf : ConvexOn ℝ≥0 univ f) :
+/-- The mixture function of a function which is convex on `[0, ∞)` is convex on `[0, 1]`. -/
+theorem convexOn_mixtureFun (hf : ConvexOn ℝ≥0 (Iio ∞) f) :
     ConvexOn ℝ≥0 (Iic 1) (mixtureFun f) := by
   refine ⟨convex_Iic 1, fun x hx y hy u v _ _ huv ↦ ?_⟩
   have hx' : x ≤ 1 := hx
@@ -289,9 +292,9 @@ theorem convexOn_mixtureFun (hf : ConvexOn ℝ≥0 univ f) :
   · exact hf.mixtureFun_le_of_ne_zero huv hx1 hy1 (tsub_pos_of_lt hxlt).ne'
       (tsub_pos_of_lt hylt).ne'
 
-/-- The mixture function of a convex function lies below its chord on `[0, 1]`. The point `p` is
-given by two weights `p + q = 1`. -/
-theorem mixtureFun_le (hf : ConvexOn ℝ≥0 univ f) {p q : ℝ≥0∞} (hpq : p + q = 1) :
+/-- The mixture function of a function which is convex on `[0, ∞)` lies below its chord on `[0, 1]`.
+The point `p` is given by two weights `p + q = 1`. -/
+theorem mixtureFun_le (hf : ConvexOn ℝ≥0 (Iio ∞) f) {p q : ℝ≥0∞} (hpq : p + q = 1) :
     mixtureFun f p ≤ q * f 0 + p * derivAtTop f := by
   lift p to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hpq ▸ le_self_add)
   lift q to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hpq ▸ le_add_self)
@@ -299,9 +302,9 @@ theorem mixtureFun_le (hf : ConvexOn ℝ≥0 univ f) {p q : ℝ≥0∞} (hpq : p
   simpa using hf.mixtureFun_mul_add_le (p := 0) (q := 1) ((add_comm q p).trans hpq)
     (zero_add 1) one_ne_zero
 
-/-- For a convex `f` and σ-finite measures, the `f`-divergence of `μ` from `ν` is at most
+/-- For `f` convex on `[0, ∞)` and σ-finite measures, the `f`-divergence of `μ` from `ν` is at most
 `f 0 * ν(X) + f'(∞) * μ(X)`, which is its value when `μ` and `ν` are mutually singular. -/
-theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le (hf : ConvexOn ℝ≥0 univ f)
+theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le (hf : ConvexOn ℝ≥0 (Iio ∞) f)
     {α : Type*} [MeasurableSpace α] (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
     ∫⁻ x, f (μ.rnDeriv ν x) ∂ν + derivAtTop f * μ.singularPart ν univ ≤
       f 0 * ν univ + derivAtTop f * μ univ := by

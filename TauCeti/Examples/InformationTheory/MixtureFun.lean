@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import TauCeti.InformationTheory.FDivergence.MixtureFun
 import Mathlib.Tactic.FieldSimp
+import TauCeti.InformationTheory.Hellinger.Fun.Basic
 
 /-!
 # Worked examples: slopes at infinity and mixture functions
@@ -85,13 +86,11 @@ example :
     derivAtTop (fun x ↦ if x = ∞ then ∞ else ENNReal.ofReal ((√x.toReal - 1) ^ 2)) = 1 := by
   have h : recessionConstant (fun x ↦ (√x - 1) ^ 2) = ((1 : ℝ) : EReal) := by
     refine recessionConstant_eq_of_tendsto (EReal.tendsto_coe.2 ?_)
-    have hlim : Tendsto (fun s : ℝ ↦ (1 - (√s)⁻¹) ^ 2) atTop (𝓝 1) := by
-      simpa using ((tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop).const_sub 1).pow 2
+    have hlim := tendsto_hellingerFun_div_atTop_of_lt_one (a := 1 / 2) (by norm_num)
+    rw [show (1 / 2 / (1 - 1 / 2) : ℝ) = 1 by norm_num] at hlim
     refine hlim.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with s hs
-    have h0 : √s ≠ 0 := (Real.sqrt_pos.2 hs).ne'
-    nth_rw 3 [← Real.sq_sqrt hs.le]
-    field_simp
+    filter_upwards [eventually_ge_atTop 0] with s hs
+    rw [hellingerFun_one_half hs]
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := fun x ↦ (√x - 1) ^ 2), h]
   · rw [EReal.real_coe_toENNReal, ENNReal.ofReal_one]
   · filter_upwards [eventually_ge_atTop 0] with x hx

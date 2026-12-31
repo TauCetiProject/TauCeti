@@ -19,14 +19,17 @@ The *slope at infinity* of `f : ℝ≥0∞ → ℝ≥0∞` is the upper limit `f
 through finite values, an element of `ℝ≥0∞`. It is the weight that an `f`-divergence
 `∫⁻ f (dμ/dν) dν + f'(∞) * μₛ(X)` gives to the part `μₛ` of `μ` singular to `ν`.
 
-For a function which is convex, with weights in `ℝ≥0`, the upper limit is a limit, and `f` grows at
-most at the rate `f'(∞)`: `f x ≤ f y + f'(∞) * (x - y)` for `y ≤ x < ∞`. The function `f` may be
-infinite at finite points; its slope at infinity is then `∞` as soon as `f` is finite somewhere
-below.
+For a function which is convex on `[0, ∞)`, with weights in `ℝ≥0`, the upper limit is a limit, and
+`f` grows at most at the rate `f'(∞)`: `f x ≤ f y + f'(∞) * (x - y)` for `y ≤ x < ∞`. The function
+`f` may be infinite at finite points; its slope at infinity is then `∞` as soon as `f` is finite
+somewhere below.
 
-Convexity over `ℝ≥0` does not control the value `f ∞` by the finite values: the function equal to
-`0` on `[0, ∞)` and to `∞` at `∞` is convex, and its slope at infinity is `0`. The bounds on `f` are
-therefore about finite points, and the one which includes `∞` assumes that `f` is continuous there.
+The slope at infinity does not depend on the value `f ∞`, so the results assume convexity only on
+`[0, ∞)`, that is, on `Iio ∞`. A function which is convex on `[0, ∞]` is convex there, by
+`ConvexOn.subset`. Even convexity on `[0, ∞]` does not control `f ∞` by the finite values: the
+function equal to `0` on `[0, ∞)` and to `∞` at `∞` is convex, and its slope at infinity is `0`. The
+bounds on `f` are therefore about finite points, and the one which includes `∞` assumes that `f` is
+continuous there.
 
 The slope at infinity of a real function is `TauCeti.recessionConstant`, with values in `EReal`.
 `TauCeti.derivAtTop_eq_toENNReal_recessionConstant` compares the two.
@@ -37,8 +40,8 @@ The slope at infinity of a real function is `TauCeti.recessionConstant`, with va
 
 ## Main results
 
-* `ConvexOn.tendsto_div_derivAtTop`, `ConvexOn.tendsto_div_sub_derivAtTop`: for a convex `f`,
-  `f y / y` and `f y / (y - a)`, for `a ≠ ∞`, tend to the slope at infinity.
+* `ConvexOn.tendsto_div_derivAtTop`, `ConvexOn.tendsto_div_sub_derivAtTop`: for `f` convex on
+  `[0, ∞)`, `f y / y` and `f y / (y - a)`, for `a ≠ ∞`, tend to the slope at infinity.
 * `ConvexOn.tendsto_ofReal_rightDeriv_derivAtTop`: so does the right derivative of the real function
   of `f`, if `f` is finite at large finite points. Without this hypothesis the real function is `0`
   where `f` is infinite, and its right derivative tends to `0` while the slope can be `∞`.
@@ -57,7 +60,7 @@ declarations `DivFunction.derivAtTop`, `DivFunction.tendsto_div_sub_nhdsLT_top`,
 `DivFunction.le_add_derivAtTop`, `DivFunction.apply_add_le` and the lemmas on sums, multiples and
 order. That file is adapted from testing-lower-bounds
 (https://github.com/RemyDegenne/testing-lower-bounds). The statements are made here for any convex
-function, not only for one that vanishes at `1`, with different proofs.
+function on `[0, ∞)`, not only for one that vanishes at `1`, with different proofs.
 -/
 
 public section
@@ -70,8 +73,8 @@ namespace TauCeti
 variable {f g : ℝ≥0∞ → ℝ≥0∞}
 
 /-- The slope at infinity `f'(∞)` of a function `f : ℝ≥0∞ → ℝ≥0∞`: the upper limit of `f y / y` as
-`y → ∞` through finite values. It does not depend on the value `f ∞`. For a convex `f` it is a limit
-(`ConvexOn.tendsto_div_derivAtTop`). -/
+`y → ∞` through finite values. It does not depend on the value `f ∞`. If `f` is convex on `[0, ∞)`,
+it is a limit (`ConvexOn.tendsto_div_derivAtTop`). -/
 noncomputable def derivAtTop (f : ℝ≥0∞ → ℝ≥0∞) : ℝ≥0∞ := limsup (fun y ↦ f y / y) (𝓝[<] ∞)
 
 theorem derivAtTop_def (f : ℝ≥0∞ → ℝ≥0∞) :
@@ -120,7 +123,7 @@ namespace ConvexOn
 variable {f g : ℝ≥0∞ → ℝ≥0∞}
 
 /-- The growth bound with the lower limit of `f z / z`; the upper limit is then the same. -/
-private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hyx : y ≤ x)
+private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 (Iio ∞) f) {x y : ℝ≥0∞} (hyx : y ≤ x)
     (hx : x ≠ ∞) : f x ≤ f y + liminf (fun z ↦ f z / z) (𝓝[<] ∞) * (x - y) := by
   set L := liminf (fun z ↦ f z / z) (𝓝[<] ∞)
   rcases hyx.eq_or_lt with rfl | hlt
@@ -139,7 +142,7 @@ private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y 
     calc (z - y) / z * f x = (z - y) * f x / z := ENNReal.mul_div_right_comm.symm
       _ ≤ ((z - x) * f y + (x - y) * f z) / z := by
         gcongr
-        exact hf.sub_mul_apply_le (mem_univ y) (mem_univ z) hyx hxz.le hz.ne
+        exact hf.sub_mul_apply_le (hyx.trans_lt hx.lt_top) hz hyx hxz.le hz.ne
       _ = (z - x) / z * f y + f z / z * (x - y) := by
         rw [ENNReal.add_div, ENNReal.mul_div_right_comm, mul_comm (x - y),
           ENNReal.mul_div_right_comm]
@@ -153,8 +156,9 @@ private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y 
       (tendsto_id.mono_left nhdsWithin_le_nhds) (Or.inr (ENNReal.sub_ne_top hx))
   exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono key)
 
-/-- For a convex `f`, `f y / y` tends to the slope at infinity of `f` as `y → ∞`. -/
-theorem tendsto_div_derivAtTop (hf : ConvexOn ℝ≥0 univ f) :
+/-- If `f` is convex on `[0, ∞)`, then `f y / y` tends to the slope at infinity of `f` as
+`y → ∞`. -/
+theorem tendsto_div_derivAtTop (hf : ConvexOn ℝ≥0 (Iio ∞) f) :
     Tendsto (fun y ↦ f y / y) (𝓝[<] ∞) (𝓝 (derivAtTop f)) := by
   by_cases h : ∃ y, y ≠ ∞ ∧ f y ≠ ∞
   · obtain ⟨y, hy, hfy⟩ := h
@@ -179,8 +183,9 @@ theorem tendsto_div_derivAtTop (hf : ConvexOn ℝ≥0 univ f) :
       simp [h y (ne_of_lt hy), ENNReal.top_div_of_ne_top (ne_of_lt hy)]
     rwa [derivAtTop_eq_of_tendsto htop]
 
-/-- For a convex `f` and any `a ≠ ∞`, `f y / (y - a)` tends to the slope at infinity of `f`. -/
-theorem tendsto_div_sub_derivAtTop (hf : ConvexOn ℝ≥0 univ f) {a : ℝ≥0∞} (ha : a ≠ ∞) :
+/-- If `f` is convex on `[0, ∞)`, then for any `a ≠ ∞`, `f y / (y - a)` tends to the slope at
+infinity of `f` as `y → ∞`. -/
+theorem tendsto_div_sub_derivAtTop (hf : ConvexOn ℝ≥0 (Iio ∞) f) {a : ℝ≥0∞} (ha : a ≠ ∞) :
     Tendsto (fun y ↦ f y / (y - a)) (𝓝[<] ∞) (𝓝 (derivAtTop f)) := by
   have h : Tendsto (fun y ↦ f y / y / ((y - a) / y)) (𝓝[<] ∞) (𝓝 (derivAtTop f)) := by
     simpa using ENNReal.Tendsto.div hf.tendsto_div_derivAtTop (Or.inr one_ne_zero)
@@ -191,15 +196,15 @@ theorem tendsto_div_sub_derivAtTop (hf : ConvexOn ℝ≥0 univ f) {a : ℝ≥0�
   rw [div_eq_mul_inv, ENNReal.inv_div (Or.inl hy.2.ne) (Or.inl hy0),
     ENNReal.div_mul_div_cancel hy0 hy.2.ne]
 
-/-- A convex function grows at most at the rate of its slope at infinity between finite points:
+/-- A function which is convex on `[0, ∞)` grows there at most at the rate of its slope at infinity:
 `f x ≤ f y + f'(∞) * (x - y)` for `y ≤ x < ∞`. -/
-theorem apply_le_add_derivAtTop_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hyx : y ≤ x)
+theorem apply_le_add_derivAtTop_mul_sub (hf : ConvexOn ℝ≥0 (Iio ∞) f) {x y : ℝ≥0∞} (hyx : y ≤ x)
     (hx : x ≠ ∞) : f x ≤ f y + derivAtTop f * (x - y) := by
   simpa only [hf.tendsto_div_derivAtTop.liminf_eq] using hf.apply_le_add_liminf_mul_sub hyx hx
 
-/-- If a convex function is continuous at `∞`, then `f x ≤ f y + f'(∞) * (x - y)` for all `y ≤ x`,
-including `x = ∞`. -/
-theorem apply_le_add_derivAtTop_mul_sub_of_continuousAt (hf : ConvexOn ℝ≥0 univ f)
+/-- If a function is convex on `[0, ∞)` and continuous at `∞`, then
+`f x ≤ f y + f'(∞) * (x - y)` for all `y ≤ x`, including `x = ∞`. -/
+theorem apply_le_add_derivAtTop_mul_sub_of_continuousAt (hf : ConvexOn ℝ≥0 (Iio ∞) f)
     (hc : ContinuousAt f ∞) {x y : ℝ≥0∞} (hyx : y ≤ x) :
     f x ≤ f y + derivAtTop f * (x - y) := by
   rcases eq_or_ne x ∞ with rfl | hx
@@ -213,32 +218,33 @@ theorem apply_le_add_derivAtTop_mul_sub_of_continuousAt (hf : ConvexOn ℝ≥0 u
     simpa [h0] using hf.apply_le_add_derivAtTop_mul_sub hz.1.le hz.2.ne
   · simp [ENNReal.top_sub hy, ENNReal.mul_top h0]
 
-/-- For a convex `f` and an increment `y ≠ ∞`, `f (x + y) ≤ f x + f'(∞) * y`. -/
-theorem apply_add_le_add_derivAtTop_mul (hf : ConvexOn ℝ≥0 univ f) (x : ℝ≥0∞) {y : ℝ≥0∞}
+/-- If `f` is convex on `[0, ∞)`, then for an increment `y ≠ ∞`,
+`f (x + y) ≤ f x + f'(∞) * y`. -/
+theorem apply_add_le_add_derivAtTop_mul (hf : ConvexOn ℝ≥0 (Iio ∞) f) (x : ℝ≥0∞) {y : ℝ≥0∞}
     (hy : y ≠ ∞) : f (x + y) ≤ f x + derivAtTop f * y := by
   rcases eq_or_ne x ∞ with rfl | hx
   · simp
   simpa [ENNReal.add_sub_cancel_left hx] using
     hf.apply_le_add_derivAtTop_mul_sub (le_self_add : x ≤ x + y) (ENNReal.add_ne_top.2 ⟨hx, hy⟩)
 
-/-- The slope at infinity is additive on convex functions. -/
-theorem derivAtTop_add (hf : ConvexOn ℝ≥0 univ f) (hg : ConvexOn ℝ≥0 univ g) :
+/-- The slope at infinity is additive on functions which are convex on `[0, ∞)`. -/
+theorem derivAtTop_add (hf : ConvexOn ℝ≥0 (Iio ∞) f) (hg : ConvexOn ℝ≥0 (Iio ∞) g) :
     derivAtTop (f + g) = derivAtTop f + derivAtTop g := by
   refine derivAtTop_eq_of_tendsto ?_
   simpa only [Pi.add_apply, ENNReal.add_div] using
     hf.tendsto_div_derivAtTop.add hg.tendsto_div_derivAtTop
 
-/-- If a convex function is finite at `y` and infinite at a finite `x ≥ y`, its slope at infinity is
-`∞`. -/
-theorem derivAtTop_eq_top (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hyx : y ≤ x) (hx : x ≠ ∞)
+/-- If a function which is convex on `[0, ∞)` is finite at `y` and infinite at a finite `x ≥ y`, its
+slope at infinity is `∞`. -/
+theorem derivAtTop_eq_top (hf : ConvexOn ℝ≥0 (Iio ∞) f) {x y : ℝ≥0∞} (hyx : y ≤ x) (hx : x ≠ ∞)
     (hfy : f y ≠ ∞) (hfx : f x = ∞) : derivAtTop f = ∞ := by
   by_contra h
   exact ENNReal.add_ne_top.2 ⟨hfy, ENNReal.mul_ne_top h (ENNReal.sub_ne_top hx)⟩
     (top_le_iff.1 (hfx ▸ hf.apply_le_add_derivAtTop_mul_sub hyx hx))
 
-/-- The slope at infinity of a convex function which is finite at some finite point vanishes if and
-only if the function is nonincreasing on `[0, ∞)`. -/
-theorem derivAtTop_eq_zero_iff (hf : ConvexOn ℝ≥0 univ f) {y : ℝ≥0∞} (hy : y ≠ ∞)
+/-- The slope at infinity of a function which is convex on `[0, ∞)` and finite at some finite point
+vanishes if and only if the function is nonincreasing on `[0, ∞)`. -/
+theorem derivAtTop_eq_zero_iff (hf : ConvexOn ℝ≥0 (Iio ∞) f) {y : ℝ≥0∞} (hy : y ≠ ∞)
     (hfy : f y ≠ ∞) : derivAtTop f = 0 ↔ AntitoneOn f (Iio ∞) := by
   refine ⟨fun h x _ z hz hxz ↦ ?_, fun h ↦ derivAtTop_eq_of_tendsto ?_⟩
   · simpa [h] using hf.apply_le_add_derivAtTop_mul_sub hxz hz.ne
@@ -247,16 +253,16 @@ theorem derivAtTop_eq_zero_iff (hf : ConvexOn ℝ≥0 univ f) {y : ℝ≥0∞} (
     filter_upwards [Ioo_mem_nhdsLT hy.lt_top] with z hz
     exact ENNReal.div_le_div_right (h hy.lt_top hz.2 hz.1.le) z
 
-/-- If a convex function is finite at large finite points, its right derivative tends to its slope
-at infinity. -/
-theorem tendsto_ofReal_rightDeriv_derivAtTop (hf : ConvexOn ℝ≥0 univ f)
+/-- If a function which is convex on `[0, ∞)` is finite at large finite points, its right derivative
+tends to its slope at infinity. -/
+theorem tendsto_ofReal_rightDeriv_derivAtTop (hf : ConvexOn ℝ≥0 (Iio ∞) f)
     (h : ∀ᶠ x in atTop, f (ENNReal.ofReal x) ≠ ∞) :
     Tendsto (fun x ↦ ENNReal.ofReal
       (derivWithin (fun y ↦ (f (ENNReal.ofReal y)).toReal) (Ioi x) x)) atTop
       (𝓝 (derivAtTop f)) := by
   obtain ⟨a, ha⟩ := eventually_atTop.1 (h.and (eventually_ge_atTop 0))
   have hconv := hf.convexOn_toReal_comp_ofReal (convex_Ici a) (Ici_subset_Ici.2 (ha a le_rfl).2)
-    (mapsTo_univ _ _) fun x hx ↦ (ha x hx).1
+    (fun _ _ ↦ ENNReal.ofReal_lt_top) fun x hx ↦ (ha x hx).1
   rw [derivAtTop_eq_toENNReal_recessionConstant
     (h.mono fun x hx ↦ (ENNReal.ofReal_toReal hx).symm)]
   simpa only [Function.comp_def, EReal.real_coe_toENNReal] using

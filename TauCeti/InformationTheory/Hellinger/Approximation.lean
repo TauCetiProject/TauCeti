@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.InformationTheory.Hellinger.DataProcessing
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.Probability.Martingale.DensityProcess.Map
 
 /-!
@@ -58,10 +59,8 @@ private lemma ae_tendsto_rnDeriv_map_rpow_mul_rpow (α : ℝ)
       (𝓝 (P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α))) := by
   filter_upwards [P.ae_tendsto_rnDeriv_map_of_iSup_comap_eq (P + Q) hmono hsup,
     Q.ae_tendsto_rnDeriv_map_of_iSup_comap_eq (P + Q) hmono hsup,
-    Measure.rnDeriv_add' P Q (P + Q), Measure.rnDeriv_self (P + Q),
-    P.rnDeriv_ne_top (P + Q), Q.rnDeriv_ne_top (P + Q)] with x hp hq hadd hself hptop hqtop
-  have hsum : P.rnDeriv (P + Q) x + Q.rnDeriv (P + Q) x = 1 := by
-    rw [← hself, hadd, Pi.add_apply]
+    Measure.ae_rnDeriv_add_rnDeriv_eq_one P Q,
+    P.rnDeriv_ne_top (P + Q), Q.rnDeriv_ne_top (P + Q)] with x hp hq hsum hptop hqtop
   -- A product tends to the product of the limits unless it has the form `0 * ∞`. The two powers
   -- have this form only where both densities vanish or one of them is infinite.
   refine ENNReal.Tendsto.mul ((ENNReal.continuous_rpow_const.tendsto _).comp hp) ?_
