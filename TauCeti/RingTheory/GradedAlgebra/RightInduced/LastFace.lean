@@ -74,8 +74,9 @@ theorem lastFace_op_smul (s : S₀ᵐᵒᵖ)
   induction z using BalancedTensorProduct.induction_on with
   | ht w b =>
     apply inclusion_injective G W 2
+    have hb : ((s • b : V) : A) = (b : A) * s.unop := G.coe_pieceRightModule_smul s.unop b
     rw [smul_tmul_right, inclusion_op_smul, inclusion_lastFace_tmul, inclusion_lastFace_tmul,
-      G.coe_pieceRightModule_smul s.unop, op_mul, mul_smul]
+      hb, op_mul, mul_smul]
   | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 /-- Multiplication of the last pair commutes with changing the initial coefficient. -/

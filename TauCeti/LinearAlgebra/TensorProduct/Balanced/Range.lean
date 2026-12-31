@@ -57,7 +57,10 @@ theorem range_map {Q : Type*} [AddCommGroup Q] [Module k Q] [Module S Q]
 /-- The range of `f ⊗ 1` is spanned by pure tensors from the range of `f`. -/
 theorem range_rTensor [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ] (f : M →ₗ[Sᵐᵒᵖ] P) :
     (rTensor k N f).range = Submodule.map₂ (mk k S) (f.restrictScalars k).range ⊤ := by
-  rw [rTensor_eq_map, range_map, LinearMap.range_id]
+  rw [rTensor_eq_map]
+  simpa only [LinearMap.range_id] using
+    range_map (f.restrictScalars k) (LinearMap.id : N →ₗ[k] N)
+      (fun s m ↦ f.map_smul (op s) m) (fun _ _ ↦ rfl)
 
 end
 
