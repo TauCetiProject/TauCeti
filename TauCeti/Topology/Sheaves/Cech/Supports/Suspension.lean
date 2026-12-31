@@ -471,7 +471,6 @@ theorem cylinderSlice_comp_fst (Z : TopCat.{u}) (t : EReal) :
 
 /-- The slice `Z × {t}` of the cylinder `Z × EReal` is the set of points with second coordinate
 `t`. -/
-@[simp]
 theorem range_cylinderSlice (Z : TopCat.{u}) (t : EReal) :
     Set.range (cylinderSlice Z t) = {z | z.2 = t} := by
   ext ⟨y, s⟩
