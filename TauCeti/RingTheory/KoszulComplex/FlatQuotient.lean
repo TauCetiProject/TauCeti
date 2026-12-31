@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.KoszulComplex.DegreeOne
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Regular.Flat
 import TauCeti.RingTheory.Flat.Fiber.FinitePresentation
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Localization
