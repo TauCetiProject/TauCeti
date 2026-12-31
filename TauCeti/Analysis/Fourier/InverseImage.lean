@@ -13,7 +13,6 @@ import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
-import TauCeti.Analysis.Fourier.Integrable
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.ZeroAtInfty
@@ -132,8 +131,12 @@ theorem exists_coe_eq_iff {g : V → E} :
     exact ⟨v, L1.integrable_coeFn v, by
       rw [← Real.Lp.coe_fourierTransformInv, ← Real.Lp.fourierTransformInvCLM_apply, hv, coe_toBCF]⟩
   · rintro ⟨v, hv, rfl⟩
-    exact ⟨(Real.Lp.fourierTransformInvCLM V E).toLinearMap.rangeRestrict (hv.toL1 v),
-      Real.Lp.fourierTransformInv_toLp (memLp_one_iff_integrable.2 hv)⟩
+    have hv' := memLp_one_iff_integrable.2 hv
+    -- `toBCF` is the inclusion of the range, so every value of the transform is attained.
+    obtain ⟨f, hf⟩ : ∃ f, toBCF f = Real.Lp.fourierTransformInvCLM V E hv'.toLp :=
+      ⟨(Real.Lp.fourierTransformInvCLM V E).toLinearMap.rangeRestrict hv'.toLp, rfl⟩
+    exact ⟨f, by
+      rw [← coe_toBCF, hf, Real.Lp.fourierTransformInvCLM_apply, Real.Lp.fourierTransformInv_toLp]⟩
 
 /-- Elements of `𝓕⁻(L¹(V; E))` are continuous and, by the Riemann–Lebesgue lemma, vanish at
 infinity. -/
@@ -173,20 +176,30 @@ def datumₗᵢ : FourierInvL1 V E ≃ₗᵢ[ℂ] Lp E 1 (volume : Measure V) :=
 theorem datumₗᵢ_apply (f : FourierInvL1 V E) : datumₗᵢ V E f = datum f := (rfl)
 
 @[simp]
-theorem datumₗᵢ_symm_apply (v : Lp E 1 (volume : Measure V)) :
+theorem _root_.MeasureTheory.Lp.fourierInvL1Datumₗᵢ_symm_apply (v : Lp E 1 (volume : Measure V)) :
     (datumₗᵢ V E).symm v = datum.symm v := (rfl)
+
+/-- The element with datum `v` has norm `‖v‖₁`. -/
+@[simp]
+theorem _root_.MeasureTheory.Lp.norm_fourierInvL1Datum_symm (v : Lp E 1 (volume : Measure V)) :
+    ‖datum.symm v‖ = ‖v‖ := by
+  rw [← norm_datum, LinearEquiv.apply_symm_apply]
 
 instance : CompleteSpace (FourierInvL1 V E) := (datumₗᵢ V E).toIsometryEquiv.completeSpace
 
 /-- The element with datum `v` is the inverse Fourier transform of `v`. -/
 @[simp]
-theorem coe_datum_symm (v : Lp E 1 (volume : Measure V)) : ⇑(datum.symm v) = 𝓕⁻ (v : V → E) :=
-  Real.Lp.coe_fourierTransformInv v
+theorem _root_.MeasureTheory.Lp.coe_fourierInvL1Datum_symm (v : Lp E 1 (volume : Measure V)) :
+    ⇑(datum.symm v) = 𝓕⁻ (v : V → E) := by
+  have h : toBCF (datum.symm v) = Real.Lp.fourierTransformInvCLM V E v :=
+    LinearEquiv.ofInjective_apply (Real.Lp.fourierTransformInvCLM V E).toLinearMap
+      (h := Real.Lp.fourierTransformInvCLM_injective) v
+  rw [← coe_toBCF, h, Real.Lp.fourierTransformInvCLM_apply, Real.Lp.coe_fourierTransformInv]
 
 /-- Every element is the inverse Fourier transform of its datum. -/
 @[simp]
 theorem fourierInv_datum (f : FourierInvL1 V E) : 𝓕⁻ (datum f : V → E) = f := by
-  rw [← coe_datum_symm, LinearEquiv.symm_apply_apply]
+  rw [← Lp.coe_fourierInvL1Datum_symm, LinearEquiv.symm_apply_apply]
 
 /-- **Uniqueness of the datum.** An integrable function `v` represents the datum of `f` exactly
 when `f = 𝓕⁻ v`. -/
@@ -331,7 +344,7 @@ theorem _root_.ContinuousLinearMap.norm_convolutionFourierInvL1_apply_le (B : F 
     refine (BoundedContinuousFunction.norm_toLpTop_le volume _).trans
       (((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun ξ ↦ ?_).trans
         (B.norm_compLp_le u))
-    rw [L1.norm_eq_integral_norm]
+    rw [L1.norm_eq_integral_norm, Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply]
     exact Real.norm_fourier_le_integral_norm _ _
   rw [← norm_datum, datum_convolution, ← norm_datum f,
     BoundedContinuousFunction.operatorMulLpL_apply]
@@ -350,7 +363,8 @@ theorem dense_fourierInv_contDiff_hasCompactSupport :
     ENNReal.one_ne_top).preimage (datumₗᵢ V E).toHomeomorph.isOpenMap
   refine h.mono ?_
   rintro f ⟨ψ, hψ, hψc, hψd⟩
-  exact ⟨ψ, hψd, hψc, (datum_ae_eq_iff f (hψd.continuous.integrable_of_hasCompactSupport hψc)).1 hψ⟩
+  exact ⟨ψ, hψd, hψc, (datum_ae_eq_iff f (hψd.continuous.integrable_of_hasCompactSupport hψc)).1
+    (by simpa using hψ)⟩
 
 /-- Smooth compactly supported functions are dense in `𝓕⁻(L¹(V; E))`. -/
 theorem dense_contDiff_hasCompactSupport :
@@ -359,14 +373,16 @@ theorem dense_contDiff_hasCompactSupport :
     ENNReal.one_ne_top).preimage (datumₗᵢ V E).toHomeomorph.isOpenMap
   refine h.mono ?_
   rintro f ⟨φ, hφ, hφf⟩
-  have hd : (𝓕⁻ φ).toLp 1 volume = datum f := hφf
-  -- The datum of `f` is `𝓕⁻ φ`, so `f = 𝓕⁻ (𝓕⁻ φ)` is the reflection of `φ`.
+  have hd : (𝓕⁻ φ).toLp 1 volume = datum f := by simpa using hφf
+  -- The datum of `f` is `𝓕⁻ φ`, so `f = 𝓕⁻ (𝓕⁻ φ)`.
+  have hinv : 𝓕⁻ ((𝓕⁻ φ : 𝓢(V, E)) : V → E) = f := by
+    have hae := (𝓕⁻ φ).coeFn_toLp (p := 1) one_ne_zero volume
+    rw [hd] at hae
+    exact (datum_ae_eq_iff f (𝓕⁻ φ).integrable).1 hae
+  -- Applying `𝓕⁻` twice reflects `φ`.
   have hf : ⇑f = φ ∘ Homeomorph.neg V := by
     ext x
-    rw [← fourierInv_datum f, ← hd,
-      Real.fourierInv_congr_ae ((𝓕⁻ φ).coeFn_toLp one_ne_zero volume),
-      Real.fourierInv_eq_fourier_neg, ← SchwartzMap.fourier_coe,
-      FourierTransform.fourier_fourierInv_eq, Function.comp_apply, Homeomorph.coe_neg]
+    simp [← hinv, Real.fourierInv_eq_fourier_neg, ← SchwartzMap.fourier_coe]
   refine ⟨?_, ?_⟩ <;> rw [hf]
   · exact (φ.smooth ⊤).comp contDiff_neg
   · exact HasCompactSupport.comp_homeomorph hφ _
