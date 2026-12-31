@@ -21,7 +21,7 @@ In characteristic zero, the characteristic polynomial determines the full cycle 
 identity on `p` points have the same characteristic polynomial `X ^ p - 1 = (X - 1) ^ p`.
 For the stronger hypothesis of an equivalence of representations, see
 `Representation.Equiv.fullCycleType_toPerm_eq` in
-`TauCeti.RepresentationTheory.OfMulAction.QuotientToInvariants`.
+`TauCeti.RepresentationTheory.OfMulAction.CycleType`.
 
 ## Main results
 

@@ -19,14 +19,22 @@ free module `k[X/G]` on the orbits: the class of a point goes to its orbit. In p
 integral coinvariants of a permutation module are torsion-free. This fails for general lattices:
 for the sign action of `ℤ/2` on `ℤ`, the coinvariants are `ℤ/2`.
 
+For a normal subgroup `I` of `G`, taking `I`-coinvariants sends an equivalence of permutation
+representations to an equivalence of `G ⧸ I`-representations on the orbit modules. Unlike the
+construction using invariant orbit sums, this works even for infinite orbits.
+
 ## Main definitions
 
 * `Representation.ofMulActionCoinvariantsEquiv`: the isomorphism `k[X]_G ≃ k[X/G]`.
+* `Representation.Equiv.ofMulActionOrbitRelQuotientViaCoinvariants`: descent of an equivalence
+  to the permutation representations on the `I`-orbits.
 * `Representation.ofMulActionCoinvariantsLift`: the linear map out of `k[X]_G` determined by a
   function on `X` which is constant on the orbits.
 
 ## Main results
 
+* `Representation.Equiv.ofMulActionOrbitRelQuotientViaCoinvariants_single_mk`: the image of
+  a basis term at an orbit, computed using any representative.
 * `Representation.IsPermutation.isAddTorsionFree_coinvariants`: the coinvariants of a permutation
   representation are torsion-free if `k` is.
 -/
@@ -65,6 +73,50 @@ theorem ofMulActionCoinvariantsEquiv_symm_single (x : X) (r : k) :
     (ofMulActionCoinvariantsEquiv k G X).symm (single (Quotient.mk (orbitRel G X) x) r) =
       Coinvariants.mk _ (single x r) := by
   rw [LinearEquiv.symm_apply_eq, ofMulActionCoinvariantsEquiv_mk, mapDomainLinearMap_single]
+
+namespace Equiv
+
+variable {Y : Type*} [MulAction G Y] (e : (ofMulAction k G X).Equiv (ofMulAction k G Y))
+  (I : Subgroup G) [I.Normal]
+
+/-- **Descent to orbit spaces by coinvariants.** The equivalence induced by `e` on
+`I`-coinvariants intertwines the quotient group actions on the orbit modules. Neither the
+sets nor their `I`-orbits need to be finite. -/
+noncomputable def ofMulActionOrbitRelQuotientViaCoinvariants :
+    (ofMulAction k (G ⧸ I) (orbitRel.Quotient I X)).Equiv
+      (ofMulAction k (G ⧸ I) (orbitRel.Quotient I Y)) := by
+  let f : (ofMulAction k I X).IntertwiningMap (ofMulAction k I Y) :=
+    ⟨e.toLinearMap, fun i ↦ by
+      rw [ofMulAction_subgroup I, ofMulAction_subgroup I]
+      exact e.isIntertwining' (i : G)⟩
+  let E := (ofMulActionCoinvariantsEquiv k I X).symm ≪≫ₗ
+    LinearEquiv.ofBijective _ (f.coinvariantsMap_bijective e.toLinearEquiv.bijective) ≪≫ₗ
+    ofMulActionCoinvariantsEquiv k I Y
+  refine .mk E fun q ↦ ?_
+  induction q using QuotientGroup.induction_on with | H g => ?_
+  refine (MonoidAlgebra.basis _ k).ext fun ω ↦ ?_
+  induction ω using Quotient.inductionOn with | h x => ?_
+  have hg : f (single (g • x) 1) = ofMulAction k G Y g (f (single x 1)) := by
+    rw [← ofMulAction_single]
+    exact e.toIntertwiningMap.isIntertwining _ _ g _
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
+    ofMulAction_single, orbitRel.Quotient.mk_smul_mk]
+  simp only [E, LinearEquiv.trans_apply, ofMulActionCoinvariantsEquiv_symm_single,
+    LinearEquiv.ofBijective_apply, Coinvariants.map_mk, ofMulActionCoinvariantsEquiv_mk, hg]
+  generalize f (single x 1) = v
+  induction v using MonoidAlgebra.induction_linear <;> simp [*]
+
+/-- The image of a single term at the orbit of `x` is obtained by applying `e` at `x` and
+summing the resulting coefficients over each `I`-orbit of `Y`. -/
+@[simp]
+theorem ofMulActionOrbitRelQuotientViaCoinvariants_single_mk (x : X) (r : k) :
+    e.ofMulActionOrbitRelQuotientViaCoinvariants I (single ⟦x⟧ r) =
+      mapDomainLinearMap k k (Quotient.mk (orbitRel I Y)) (e (single x r)) := by
+  simp only [ofMulActionOrbitRelQuotientViaCoinvariants, mk_apply, LinearEquiv.trans_apply,
+    ofMulActionCoinvariantsEquiv_symm_single, LinearEquiv.ofBijective_apply, Coinvariants.map_mk,
+    ofMulActionCoinvariantsEquiv_mk, IntertwiningMap.coe_mk, coe_toLinearMap]
+
+end Equiv
 
 section Lift
 

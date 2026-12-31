@@ -6,37 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Partition
-public import TauCeti.RepresentationTheory.OfMulAction
 public import TauCeti.RepresentationTheory.CharacterTable.FixedPointCount
-import TauCeti.RepresentationTheory.Charpoly
-import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.OfMulAction.Charpoly
+public import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
+import TauCeti.RepresentationTheory.OfMulAction.CycleType
 
 /-!
 # Cycle types and orbit spaces of equivalent permutation representations
 
-Let a group `D` act on finite types `X` and `Y`. Over any nontrivial commutative ring `k`, an
-equivalence of the permutation representations `k[X]` and `k[Y]` gives equal fixed-point counts
-as natural numbers. These counts give an equivalence over `ℚ`, where the characteristic
-polynomial of each element determines its full cycle type.
-
-For a normal subgroup `I` of `D`, an equivalence `k[X] ≃ k[Y]` induces an equivalence
+Let a group `D` act on `X` and `Y`, and let `I` be a normal subgroup of `D`. Over a commutative
+ring `k`, an equivalence of permutation representations `k[X] ≃ k[Y]` induces an equivalence
 `k[X/I] ≃ k[Y/I]` of the permutation representations of `D ⧸ I` on the `I`-orbits. There are
 two ways to descend to the orbit spaces.
 
 For finite `X` and `Y`, the orbit sums identify `k[X/I]` with the representation of `D ⧸ I`
-on the `I`-invariants of `k[X]` (`TauCeti.orbitSumEquiv`). An
-equivalence of representations of `D` restricts to the `I`-invariants and is an equivalence of
-the quotient representations there (`Representation.Equiv.quotientToInvariants`, built from the
-restriction `Representation.Equiv.res`). Finally the orbit sums of `Y` identify the
-`I`-invariants of `k[Y]` with `k[Y/I]`.
+on the `I`-invariants of `k[X]` (`TauCeti.orbitSumEquiv`), and similarly for `Y`. Restricting
+the given equivalence to the `I`-invariants gives an equivalence of these quotient
+representations (`Representation.Equiv.quotientToInvariants`).
 
 For arbitrary `X` and `Y`, the `I`-coinvariants are free on all `I`-orbits, even infinite ones
-(`Representation.ofMulActionCoinvariantsEquiv`). Thus for nontrivial `k`, as soon as the orbit
-spaces are finite, each element of `D ⧸ I` has the same full cycle type on `X/I` and `Y/I`.
-When `X` and `Y` are finite, the converse over `ℚ` shows that it suffices that each element of
-`D` fixes as many points of `X` as of `Y`.
+(`Representation.Equiv.ofMulActionOrbitRelQuotientViaCoinvariants`). Thus for nontrivial `k`,
+if the orbit spaces are finite, each element of `D ⧸ I` has the same full cycle type on `X/I`
+and `Y/I` by `Representation.Equiv.fullCycleType_toPerm_eq`. When `X` and `Y` are finite,
+equal fixed-point counts on `X` and `Y` alone suffice, as they give an equivalence over `ℚ`.
 
 The motivating instance is the arithmetic of Gassmann triples. There `D` and `I` are the
 decomposition and inertia groups of a prime in a Galois group `G`, and `X` and `Y` are the coset
@@ -53,8 +45,6 @@ The fixed-point counts on `X` and `Y` determine the full cycle type of Frobenius
 
 ## Main results
 
-* `Representation.Equiv.fullCycleType_toPerm_eq`: over a nontrivial commutative ring, equivalent
-  permutation representations have equal full cycle types at every group element.
 * `Representation.Equiv.coeff_ofMulActionOrbitRelQuotient`: the coefficient of the induced
   equivalence at the orbit of `y` is the coefficient at `y` of the image of the corresponding
   orbit-constant vector.
@@ -81,18 +71,6 @@ public section
 open MulAction Representation
 
 namespace Representation.Equiv
-
-/-- **Equivalent permutation representations have the same full cycle types.** Over a nontrivial
-commutative ring, every group element acts on the two finite sets with the same multiset of cycle
-lengths, including a part of size one for each fixed point. -/
-theorem fullCycleType_toPerm_eq {R G X Y : Type*} [CommRing R] [Nontrivial R] [Group G]
-    [MulAction G X] [MulAction G Y] [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-    (e : (ofMulAction R G X).Equiv (ofMulAction R G Y)) (g : G) :
-    (toPerm g : Equiv.Perm X).fullCycleType = (toPerm g : Equiv.Perm Y).fullCycleType := by
-  have h := TauCeti.natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction R ⟨e⟩
-  obtain ⟨eℚ⟩ := (TauCeti.nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq ℚ).2 h
-  simpa only [charpoly_ofMulAction_eq, Equiv.Perm.charpoly_lmapDomain_eq_iff] using
-    eℚ.charpoly_apply_eq g
 
 variable {k D X Y : Type*} [CommRing k] [Group D] [MulAction D X] [MulAction D Y]
   [Finite X] [Finite Y]
@@ -166,7 +144,6 @@ theorem natCard_fixedBy_orbitRelQuotient_eq
   natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction ℚ
     ((nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq ℚ).2 h) I d
 
-open MonoidAlgebra in
 /-- **Cycle types on orbit spaces of equivalent permutation representations.** Over a nontrivial
 commutative ring `k`, if the permutation representations `k[X]` and `k[Y]` of `D` are equivalent
 and a normal subgroup `I` has finitely many orbits on each set, every element of `D ⧸ I` acts
@@ -182,29 +159,7 @@ theorem fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
     (toPerm d : Equiv.Perm (orbitRel.Quotient I X)).fullCycleType =
       (toPerm d : Equiv.Perm (orbitRel.Quotient I Y)).fullCycleType := by
   obtain ⟨e⟩ := h
-  let f : (ofMulAction k I X).IntertwiningMap (ofMulAction k I Y) :=
-    ⟨e.toLinearMap, fun i ↦ by
-      rw [ofMulAction_subgroup I, ofMulAction_subgroup I]
-      exact e.isIntertwining' (i : D)⟩
-  let E := (ofMulActionCoinvariantsEquiv k I X).symm ≪≫ₗ
-    LinearEquiv.ofBijective _ (f.coinvariantsMap_bijective e.toLinearEquiv.bijective) ≪≫ₗ
-    ofMulActionCoinvariantsEquiv k I Y
-  have hE (x : X) : E (single ⟦x⟧ 1) =
-      mapDomainLinearMap k k (Quotient.mk (orbitRel I Y)) (f (single x 1)) := by
-    simp only [E, LinearEquiv.trans_apply, ofMulActionCoinvariantsEquiv_symm_single,
-      LinearEquiv.ofBijective_apply, Coinvariants.map_mk, ofMulActionCoinvariantsEquiv_mk]
-  refine Representation.Equiv.fullCycleType_toPerm_eq (R := k) (.mk E ?_) d
-  intro q
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  refine (MonoidAlgebra.basis _ k).ext fun ω ↦ ?_
-  induction ω using Quotient.inductionOn with | h x => ?_
-  have hg : f (single (g • x) 1) = ofMulAction k D Y g (f (single x 1)) := by
-    rw [← ofMulAction_single]
-    exact e.toIntertwiningMap.isIntertwining _ _ g _
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
-    ofMulAction_single, orbitRel.Quotient.mk_smul_mk, hE, hg]
-  generalize f (single x 1) = v
-  induction v using MonoidAlgebra.induction_linear <;> simp [*]
+  exact (e.ofMulActionOrbitRelQuotientViaCoinvariants I).fullCycleType_toPerm_eq d
 
 /-- **Equal fixed-point counts imply equal cycle types on orbit spaces.** For a group `D` acting on
 finite types `X` and `Y` such that every element of `D` fixes as many points of `X` as of `Y`, and
