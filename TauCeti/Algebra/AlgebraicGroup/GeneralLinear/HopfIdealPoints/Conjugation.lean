@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 
 /-!
 # Points of a conjugate of a closed subgroup of `GLₙ`
@@ -40,15 +41,8 @@ theorem hopfIdealPointsSubgroup_conjugate {R : Type u} [CommRing R] {n : ℕ}
     hopfIdealPointsSubgroup n (I.conjugate a) A =
       MulAut.conj (Matrix.GeneralLinearGroup.map (algebraMap R A) (pointsMulEquiv n a)) •
         hopfIdealPointsSubgroup n I A := by
-  have ha : Matrix.GeneralLinearGroup.map (algebraMap R A) (pointsMulEquiv n a) =
-      pointsMulEquiv n (AlgHom.mapValue (Algebra.ofId R A) a) :=
-    (pointsMulEquiv_mapValue n (Algebra.ofId R A) a).symm
-  ext g
-  obtain ⟨x, rfl⟩ := (pointsMulEquiv (R := R) n).surjective g
-  rw [pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff,
-    CommHopfAlgCat.quotientPointsSubgroup_conjugate, ha,
-    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-    MulAut.smul_def, MulAut.smul_def, MulAut.conj_inv_apply, MulAut.conj_inv_apply,
-    ← pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, map_mul, map_mul, map_inv]
+  rw [← map_pointsMulEquiv_quotientPointsSubgroup, ← map_pointsMulEquiv_quotientPointsSubgroup,
+    CommHopfAlgCat.quotientPointsSubgroup_conjugate, Subgroup.map_conj_smul, MonoidHom.coe_ofClass,
+    pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
 
 end TauCeti.GeneralLinear

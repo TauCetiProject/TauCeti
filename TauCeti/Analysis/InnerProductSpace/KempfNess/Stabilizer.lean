@@ -16,8 +16,8 @@ Let `G` be a monoid with an operation `star`, such as `GLₙ(ℂ)` with the conj
 `T g`. Suppose that `v` has least norm in its orbit. If every `star g * g` has a square root of the
 form `star h * h` in `G`, then the stabilizer of `v` is stable under `star`
 (`Representation.apply_star_eq_self_of_forall_norm_le`). This is the step of the Kempf–Ness theory
-which shows that the stabilizers of minimal vectors are again self-adjoint groups. No topology on
-`G` and no completeness of `E` is needed.
+which shows that the stabilizer of a minimal vector is stable under `star`. No topology on `G` and
+no completeness of `E` is needed.
 
 The function `g ↦ ‖T g v‖` is logarithmically convex in the positive element `star g * g`. The form
 used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s` is the midpoint
@@ -32,6 +32,8 @@ used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s`
 
 ## References
 
+* G. Kempf and L. Ness, *The length of vectors in representation spaces*, in Algebraic Geometry
+  (Copenhagen 1978), Lecture Notes in Math. 732, Springer, 1979, 233–243.
 * R. W. Richardson and P. J. Slodowy, *Minimum vectors for real reductive algebraic groups*,
   J. London Math. Soc. (2) 42 (1990), 409–429.
 -/

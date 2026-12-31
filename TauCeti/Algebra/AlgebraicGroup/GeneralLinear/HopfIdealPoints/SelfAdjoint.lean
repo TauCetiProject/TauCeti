@@ -54,8 +54,9 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem :
   constructor
   · intro hI g hg
     have hstar : star g = GeneralLinearGroup.map (starRingEnd ℂ)
-        (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop :=
-      Units.ext rfl
+        (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop := by
+      ext i j
+      simp [Units.coe_star]
     rw [hstar]
     exact hconj (unop_transposeMulEquiv_mem_hopfIdealPointsSubgroup hI hg)
   · intro h

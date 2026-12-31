@@ -17,10 +17,10 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SelfAdjoint
-import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AdjointCompatible
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
 import TauCeti.Analysis.InnerProductSpace.KempfNess.Stabilizer
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
@@ -63,6 +63,8 @@ reduced and defined over `ℝ`, it is stable under transpose.
 
 ## References
 
+* G. Kempf and L. Ness, *The length of vectors in representation spaces*, in Algebraic Geometry
+  (Copenhagen 1978), Lecture Notes in Math. 732, Springer, 1979, 233–243.
 * G. D. Mostow, *Self-adjoint groups*, Ann. of Math. 62 (1955), 44–55.
 * A. Borel and Harish-Chandra, *Arithmetic subgroups of algebraic groups*, Ann. of Math. 75 (1962),
   485–535, §§1–2.
@@ -109,7 +111,9 @@ private theorem exists_representation_inner_star_left {q : GL (Fin m) ℂ}
         ∀ g u, T g (WithLp.toLp 2 (q.val *ᵥ u)) =
           WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ g).val *ᵥ u) := by
   let ψ : GL (Fin n) ℂ →* GL (Fin m) ℂ := (MulAut.conj q).toMonoidHom.comp (matrixHom φ ℂ)
-  have hψ (g) : ψ g = q * matrixHom φ ℂ g * q⁻¹ := rfl
+  have hψ (g) : ψ g = q * matrixHom φ ℂ g * q⁻¹ := by
+    simp only [ψ, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      MulAut.conj_apply]
   let T : Representation ℂ (GL (Fin n) ℂ) (EuclideanSpace ℂ (Fin m)) :=
     { toFun g := toEuclideanLin (ψ g).val
       map_one' := by ext; simp
@@ -121,9 +125,10 @@ private theorem exists_representation_inner_star_left {q : GL (Fin m) ℂ}
   · rw [hT, toLpLin_apply, hψ]
     simp [mulVec_mulVec, Matrix.mul_assoc]
 
-/-- **A minimal vector has a self-adjoint stabilizer.** Let `φ` be a representation of `GLₙ` on `ℝᵐ`
-and `w` a real vector whose orbit under `GLₙ(ℂ)` is closed. There is a real matrix `a` such that the
-stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate transpose. -/
+/-- **The stabilizer of a minimal vector is stable under conjugate transpose.** Let `φ` be a
+representation of `GLₙ` on `ℝᵐ` and `w` a real vector whose orbit under `GLₙ(ℂ)` is closed. There is
+a real matrix `a` such that the stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate
+transpose. -/
 theorem exists_forall_star_matrixHom_mulVec_eq {w : Fin m → ℝ}
     (h : IsClosed (Set.range fun g ↦
       (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :
@@ -143,8 +148,9 @@ theorem exists_forall_star_matrixHom_mulVec_eq {w : Fin m → ℝ}
   have hTv (g) : T g v =
       WithLp.toLp 2 (Q.val *ᵥ (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w')) := hTQ g _
   have hmap (X : GL (Fin m) ℝ) (x : Fin m → ℝ) :
-      (map (algebraMap ℝ ℂ) X).val *ᵥ (Complex.ofReal ∘ x) = Complex.ofReal ∘ (X.val *ᵥ x) :=
-    map_ofReal_mulVec _ _
+      (map (algebraMap ℝ ℂ) X).val *ᵥ (Complex.ofReal ∘ x) = Complex.ofReal ∘ (X.val *ᵥ x) := by
+    rw [val_map_apply, Complex.coe_algebraMap]
+    exact map_ofReal_mulVec _ _
   have hnorm (x : Fin m → ℝ) :
       ‖(WithLp.toLp 2 (Complex.ofReal ∘ x) : EuclideanSpace ℂ (Fin m))‖ =
         ‖(WithLp.toLp 2 x : EuclideanSpace ℝ (Fin m))‖ := by
@@ -161,8 +167,9 @@ theorem exists_forall_star_matrixHom_mulVec_eq {w : Fin m → ℝ}
     have hQc : map (starRingEnd ℂ) Q = Q := by ext; simp [hQ]
     have hu : starRingEnd ℂ ∘ Complex.ofReal ∘ w' = Complex.ofReal ∘ w' := by ext; simp
     have hcm (M : GL (Fin m) ℂ) (y : Fin m → ℂ) :
-        starRingEnd ℂ ∘ (M.val *ᵥ y) = (map (starRingEnd ℂ) M).val *ᵥ (starRingEnd ℂ ∘ y) :=
-      funext (RingHom.map_mulVec _ _ _)
+        starRingEnd ℂ ∘ (M.val *ᵥ y) = (map (starRingEnd ℂ) M).val *ᵥ (starRingEnd ℂ ∘ y) := by
+      rw [val_map_apply]
+      exact funext (RingHom.map_mulVec _ _ _)
     have h1 : T (map (starRingEnd ℂ) g) v = WithLp.toLp 2 (starRingEnd ℂ ∘ (T g v).ofLp) := by
       rw [hTv, hTv, ← map_starRingEnd_matrixHom, hcm, hcm, hQc, hu]
     rw [h1]
@@ -186,18 +193,6 @@ variable {n : ℕ} {V : Type*} [AddCommGroup V] [Module ℝ V]
   [Comodule ℝ (coordinateHopfAlgebra ℝ n) V] [TopologicalSpace (ℂ ⊗[ℝ] V)]
   [IsModuleTopology ℂ (ℂ ⊗[ℝ] V)] {v : V}
 
-omit [TopologicalSpace (ℂ ⊗[ℝ] V)] [IsModuleTopology ℂ (ℂ ⊗[ℝ] V)] in
-/-- In coordinates given by a basis `b` of `V`, a complex point of `GLₙ` acts on a vector of `V` by
-its matrix. -/
-private theorem matrixHom_coordinateBialgHom_mulVec {m : ℕ} (b : Module.Basis (Fin m) ℝ V)
-    (g : GL (Fin n) ℂ) (x : V) :
-    (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b) ℂ g).val *ᵥ
-        (Complex.ofReal ∘ b.equivFun x) =
-      (b.baseChange ℂ).equivFun
-        (Comodule.endOfPoint V ((pointsMulEquiv (R := ℝ) n).symm g).ofConv (1 ⊗ₜ[ℝ] x)) := by
-  rw [matrixHom_apply]
-  exact Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec b _ x
-
 /-- An orbit which is closed in `ℂ ⊗ V` is closed in the coordinates given by a basis of `V`. -/
 private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
     (b : Module.Basis (Fin m) ℝ V)
@@ -211,6 +206,7 @@ private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
     congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) x
   have h := e.toHomeomorph.isClosedMap _ hv
   rw [← Set.range_comp] at h
+  rw [← Complex.coe_algebraMap]
   convert h using 1
   refine Set.Subset.antisymm ?_ ?_
   · rintro _ ⟨g, rfl⟩
@@ -237,25 +233,9 @@ private theorem exists_comapOfSurjective_conjugate_eq_of_finite [Module.Finite �
   refine ⟨(pointsMulEquiv n).symm a, ?_⟩
   rw [comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,
     ← Comodule.stabilizerHopfIdeal_basePointsRepresentation]
-  have hbase : (matrixHom φ ℝ a).val *ᵥ b.equivFun v =
-      b.equivFun (Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℝ n) V
-        ((pointsMulEquiv n).symm a) v) := by
-    rw [matrixHom_apply]
-    exact Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec_equivFun b _ v
-  have hone (x : V) : Complex.ofReal ∘ b.equivFun x = (b.baseChange ℂ).equivFun (1 ⊗ₜ[ℝ] x) := by
-    ext i
-    simp
-  have hmem (g : GL (Fin n) ℂ) (x : V) :
-      g ∈ hopfIdealPointsSubgroup n
-          (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ n) x) ℂ ↔
-        (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ b.equivFun x) =
-          Complex.ofReal ∘ b.equivFun x := by
-    obtain ⟨y, rfl⟩ := (pointsMulEquiv (R := ℝ) n).surjective g
-    rw [matrixHom_coordinateBialgHom_mulVec, hone, (b.baseChange ℂ).equivFun.injective.eq_iff,
-      MulEquiv.symm_apply_apply, pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff]
-    exact Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint x y
   intro g hg
-  rw [hmem, ← hbase] at hg ⊢
+  rw [mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec b,
+    ← matrixHom_coordinateBialgHom_mulVec_equivFun, Complex.coe_algebraMap] at hg ⊢
   exact ha g hg
 
 /-- **The stabilizer of a vector with closed orbit is conjugate to a transpose-stable group.** If

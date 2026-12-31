@@ -115,6 +115,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   for all matrices `Q`, `S` and `T`;
 * `Matrix.PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt` — for positive-definite `W` with
   `A ≤ W`, the sandwich `A^{1/2} W⁻¹ A^{1/2}` is at most `1`;
+* `Matrix.PosDef.exists_posDef_mul_self_eq` — every positive-definite matrix is the square of an
+  invertible positive-definite matrix;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
   matrix is `C * Cᵀ` for an invertible `C`.
 -/
@@ -623,7 +625,14 @@ theorem PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt [DecidableEq ι] {A W : 
       simpa [CFC.sqrt_mul_sqrt_self A hA] using hWA))
   rwa [conjTranspose_sqrt] at h
 
-/-! ### The square-root factorization over the reals -/
+/-! ### The square-root factorization in the general linear group -/
+
+/-- A positive definite matrix is the square of a positive definite invertible matrix. -/
+theorem PosDef.exists_posDef_mul_self_eq [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
+    ∃ c : GL ι 𝕜, (c : Matrix ι ι 𝕜).PosDef ∧ (c : Matrix ι ι 𝕜) * c = A := by
+  have h := hA.isStrictlyPositive.sqrt
+  exact ⟨h.isUnit.unit, isStrictlyPositive_iff_posDef.1 h,
+    CFC.sqrt_mul_sqrt_self A hA.isStrictlyPositive.nonneg⟩
 
 /-- Every positive-definite real matrix is `C * Cᵀ` for an invertible `C`, namely its square
 root, which is symmetric. Congruence by that `C` is what absorbs a positive-definite scale
@@ -631,13 +640,7 @@ matrix into the positive-definite cone. -/
 theorem PosDef.exists_generalLinearGroup_mul_transpose_eq [DecidableEq ι]
     {T : Matrix ι ι ℝ} (hT : T.PosDef) :
     ∃ C : Matrix.GeneralLinearGroup ι ℝ, (C : Matrix ι ι ℝ) * (C : Matrix ι ι ℝ)ᵀ = T := by
-  have hsq : CFC.sqrt T * CFC.sqrt T = T := CFC.sqrt_mul_sqrt_self T hT.posSemidef.nonneg
-  have htr : (CFC.sqrt T)ᵀ = CFC.sqrt T := by
-    rw [← Matrix.conjTranspose_eq_transpose_of_trivial, conjTranspose_sqrt]
-  have hdet : (CFC.sqrt T).det ≠ 0 := fun h => by
-    have hpos := hT.det_pos
-    rw [← hsq, Matrix.det_mul, h, mul_zero] at hpos
-    exact lt_irrefl 0 hpos
-  exact ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero _ hdet, by simpa [htr] using hsq⟩
+  obtain ⟨C, hC, hCT⟩ := hT.exists_posDef_mul_self_eq
+  exact ⟨C, by rw [← conjTranspose_eq_transpose_of_trivial, hC.isHermitian.eq, hCT]⟩
 
 end Matrix

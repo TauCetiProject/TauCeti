@@ -68,36 +68,34 @@ private theorem exists_forall_conj_mem_unitarySubgroup :
   -- `H = star b * b` is preserved by the image of the unitary group, and so is its conjugate.
   have hH (u) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
       star (matrixHom φ ℂ u) * (star b * b) * matrixHom φ ℂ u = star b * b := by
-    refine Units.ext ((Units.conj_mem_unitarySubgroup_iff b _).1 (hb ?_))
-    exact Subgroup.smul_mem_pointwise_smul _ _ _ (Subgroup.mem_map_of_mem _ hu)
+    have h := hb (Subgroup.smul_mem_pointwise_smul _ _ _ (Subgroup.mem_map_of_mem _ hu))
+    rw [MulAut.smul_def, Units.conj_mem_unitarySubgroup_iff] at h
+    ext1
+    rwa [Units.val_mul, Units.val_mul, Units.val_mul, Units.coe_star, Units.coe_star]
   have hσσ (x : GL (Fin n) ℂ) : map (starRingEnd ℂ) (map (starRingEnd ℂ) x) = x := by ext; simp
   have hσu (u : GL (Fin n) ℂ) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
       map (starRingEnd ℂ) u ∈ unitarySubgroup (GL (Fin n) ℂ) := by
     rw [mem_unitarySubgroup_iff_starInv_eq, starInv_apply] at hu ⊢
-    rw [GeneralLinearGroup.star_map (fun _ ↦ rfl), ← map_inv, hu]
+    rw [GeneralLinearGroup.star_map (fun _ ↦ by simp), ← map_inv, hu]
   have hHσ (u) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
       star (matrixHom φ ℂ u) * map (starRingEnd ℂ) (star b * b) * matrixHom φ ℂ u =
         map (starRingEnd ℂ) (star b * b) := by
     have h := congrArg (GeneralLinearGroup.map (starRingEnd ℂ)) (hH _ (hσu u hu))
-    rwa [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ rfl), map_starRingEnd_matrixHom,
-      hσσ] at h
+    rwa [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp),
+      map_starRingEnd_matrixHom, hσσ] at h
   let S : Matrix (Fin m) (Fin m) ℂ := ((star b * b : GL (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ) +
     ((map (starRingEnd ℂ) (star b * b) : GL (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ)
   have hS : S.PosDef := by
     refine (Units.isStrictlyPositive_star_mul b).posDef.add ?_
-    rw [map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ rfl)]
+    rw [map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp)]
     exact (Units.isStrictlyPositive_star_mul _).posDef
-  have hSre : (S.map Complex.re).map (algebraMap ℝ ℂ) = S := by
+  have hSre : S.map (starRingEnd ℂ) = S := by
     ext i j
-    have hij : S i j = ((2 * ((star b * b : GL (Fin m) ℂ) i j).re : ℝ) : ℂ) := Complex.add_conj _
-    rw [map_apply, map_apply, hij, Complex.ofReal_re, Complex.coe_algebraMap]
-  obtain ⟨q, hq, hqS⟩ := hS.map_re.exists_posDef_mul_self_eq
+    simp only [S, Matrix.map_apply, Matrix.add_apply, GeneralLinearGroup.map_apply, map_add,
+      Complex.conj_conj, add_comm]
+  obtain ⟨q, hQ⟩ := hS.exists_star_map_mul_map_eq hSre
+  rw [Units.val_mul, Units.coe_star] at hQ
   refine ⟨q, fun u hu ↦ ?_⟩
-  have hQ : star (map (algebraMap ℝ ℂ) q).val * (map (algebraMap ℝ ℂ) q).val = S := by
-    have hqs : star q = q := Units.ext hq.isHermitian.eq
-    rw [← Units.coe_star, GeneralLinearGroup.star_map (fun _ ↦ (Complex.conj_ofReal _).symm), hqs,
-      ← Units.val_mul, ← map_mul, ← hSre, ← hqS]
-    rfl
   rw [← MulAut.conj_apply, Units.conj_mem_unitarySubgroup_iff, hQ]
   have h1 := congrArg Units.val (hH u hu)
   have h2 := congrArg Units.val (hHσ u hu)
@@ -189,26 +187,30 @@ theorem exists_forall_star_conj_matrixHom :
     existsUnique_pos_antitone_and_eq_unitary_mul_diagonal_mul_unitary g
   let ψ : GL (Fin n) ℂ →* GL (Fin m) ℂ :=
     (MulAut.conj (map (algebraMap ℝ ℂ) q)).toMonoidHom.comp (matrixHom φ ℂ)
-  change star (ψ g) = ψ (star g)
+  have hψq (g) : ψ g = map (algebraMap ℝ ℂ) q * matrixHom φ ℂ g * (map (algebraMap ℝ ℂ) q)⁻¹ := by
+    simp only [ψ, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      MulAut.conj_apply]
+  rw [← hψq, ← hψq]
   have hψ (u) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) : star (ψ u) = ψ (star u) := by
     have h1 := (mem_unitarySubgroup_iff_starInv_eq _).1 hu
     have h2 := (mem_unitarySubgroup_iff_starInv_eq _).1 (hq u hu)
     rw [starInv_apply, inv_eq_iff_eq_inv] at h1 h2
-    rw [h1, map_inv]
-    exact h2
+    rw [h1, map_inv, hψq, h2]
   let t (i : Fin n) : ℂˣ := Units.mk0 (d i : ℂ) (by exact_mod_cast (hd i).ne')
-  have ht (i) : star (t i) = t i := Units.ext (Complex.conj_ofReal _)
-  have hU : Unitary.toUnits U ∈ unitarySubgroup (GL (Fin n) ℂ) :=
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (SetLike.coe_mem _)
-  have hV : Unitary.toUnits V ∈ unitarySubgroup (GL (Fin n) ℂ) :=
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (SetLike.coe_mem _)
+  have ht (i) : star (t i) = t i := Units.ext <| by simp [t, Units.coe_star]
+  have hW (W : unitaryGroup (Fin n) ℂ) : Unitary.toUnits W ∈ unitarySubgroup (GL (Fin n) ℂ) := by
+    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, Unitary.val_toUnits_apply]
+    exact W.property
   have hg' : g = Unitary.toUnits U * GeneralLinearGroup.diagonal t * Unitary.toUnits V :=
-    Units.ext hg
+    Units.ext <| by
+      rw [Units.val_mul, Units.val_mul, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
+        coe_diagonal_apply]
+      exact hg
   have hdt : star (GeneralLinearGroup.diagonal t : GL (Fin n) ℂ) = GeneralLinearGroup.diagonal t :=
     Units.ext <| by simp [star_eq_conjTranspose, diagonal_conjTranspose, t]
-  have hψt : star (ψ (GeneralLinearGroup.diagonal t)) = ψ (GeneralLinearGroup.diagonal t) :=
-    star_conj_matrixHom_diagonal φ hq t ht
+  have hψt : star (ψ (GeneralLinearGroup.diagonal t)) = ψ (GeneralLinearGroup.diagonal t) := by
+    rw [hψq, star_conj_matrixHom_diagonal φ hq t ht]
   rw [hg']
-  simp only [map_mul, star_mul, hψ _ hU, hψ _ hV, hψt, hdt]
+  simp only [map_mul, star_mul, hψ _ (hW _), hψt, hdt]
 
 end TauCeti.GeneralLinear

@@ -9,11 +9,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Polar
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
-# Positive square roots in `GLₙ` and real midpoints
+# Real midpoints in the space of positive definite matrices
 
 The matrices `star g * g`, for `g` in `GLₙ(𝕜)` with `𝕜 = ℝ` or `ℂ`, are the positive definite
 matrices, and each of them is the square of a unique positive definite matrix. In the
@@ -28,8 +29,8 @@ positive definite matrix, of the form `star s * s` for a real matrix `s`. This i
 
 ## Main results
 
-* `Matrix.PosDef.exists_posDef_mul_self_eq`: a positive definite matrix has a positive definite
-  square root in `GLₙ`.
+* `Matrix.PosDef.exists_star_map_mul_map_eq`: a complex positive definite matrix with real entries
+  is `star s * s` for a real matrix `s`.
 * `Matrix.GeneralLinearGroup.exists_star_mul_self_mul_self_eq`: `star g * g` is the square of some
   `star h * h`.
 * `Matrix.GeneralLinearGroup.exists_real_star_mul_self_eq`: the midpoint of `star g * g` and
@@ -45,11 +46,24 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-/-- A positive definite matrix is the square of a positive definite invertible matrix. -/
-theorem PosDef.exists_posDef_mul_self_eq {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
-    ∃ c : GL ι 𝕜, (c : Matrix ι ι 𝕜).PosDef ∧ (c : Matrix ι ι 𝕜) * c = A := by
-  have h := hA.isStrictlyPositive.sqrt
-  exact ⟨h.isUnit.unit, h.posDef, CFC.sqrt_mul_sqrt_self A hA.isStrictlyPositive.nonneg⟩
+/-- A complex positive definite matrix with real entries is `star s * s` for a real invertible
+matrix `s`. -/
+theorem PosDef.exists_star_map_mul_map_eq {A : Matrix ι ι ℂ} (hA : A.PosDef)
+    (hre : A.map (starRingEnd ℂ) = A) :
+    ∃ s : GL ι ℝ, ((star (GeneralLinearGroup.map (algebraMap ℝ ℂ) s) *
+      GeneralLinearGroup.map (algebraMap ℝ ℂ) s : GL ι ℂ) : Matrix ι ι ℂ) = A := by
+  obtain ⟨s, hs, hsA⟩ := hA.map_re.exists_posDef_mul_self_eq
+  have hss : star s = s :=
+    Units.ext ((Units.coe_star s).trans hs.isHermitian.isSelfAdjoint.star_eq)
+  have hT : Aᵀ = A := by
+    ext i j
+    have h := congrFun (congrFun hre j) i
+    rw [map_apply, starRingEnd_apply, hA.isHermitian.apply] at h
+    exact h.symm
+  refine ⟨s, ?_⟩
+  rw [GeneralLinearGroup.star_map (fun _ ↦ by simp), hss, ← map_mul,
+    GeneralLinearGroup.val_map_apply, Units.val_mul, hsA, Complex.coe_algebraMap,
+    hA.isHermitian.map_re_map_ofReal hT]
 
 namespace GeneralLinearGroup
 
@@ -60,7 +74,8 @@ theorem exists_star_mul_self_mul_self_eq (g : GL ι 𝕜) :
   obtain ⟨h, hh, hhc⟩ := hc.exists_posDef_mul_self_eq
   have hs : star h * h = c := Units.ext <| by rw [Units.val_mul, Units.coe_star, ← hhc,
     star_eq_conjTranspose, hh.isHermitian.eq]
-  exact ⟨h, by rw [hs]; exact Units.ext hcg⟩
+  exact ⟨h, Units.ext <| by
+    rw [hs, Units.val_mul, hcg, Units.val_mul, Units.coe_star]⟩
 
 /-- If the entrywise conjugate of `k` is `k⁻¹` and `c` is the positive definite square root of
 `star k * k`, then `star k * c' * k = c`, where `c'` is the entrywise conjugate of `c`. -/
@@ -70,12 +85,13 @@ private theorem star_mul_map_mul_eq_self {k c : GL ι ℂ} (hk : map (starRingEn
   set c' : GL ι ℂ := map (starRingEnd ℂ) c with hc'
   have hc'p : (c' : Matrix ι ι ℂ).PosDef := by
     have h : (c' : Matrix ι ι ℂ) = (c : Matrix ι ι ℂ)ᵀ := by
-      conv_rhs => rw [← hc.isHermitian.eq]
-      rfl
+      ext i j
+      rw [hc', GeneralLinearGroup.map_apply, starRingEnd_apply, hc.isHermitian.apply,
+        transpose_apply]
     exact h ▸ hc.transpose
   have h1 : (k * star k)⁻¹ = c' * c' := by
-    rw [hc', ← map_mul, hck, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ rfl), hk, star_inv,
-      _root_.mul_inv_rev]
+    rw [hc', ← map_mul, hck, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp), hk,
+      star_inv, _root_.mul_inv_rev]
   -- Both sides are positive definite, and their squares agree.
   have hsq : star k * c' * k * (star k * c' * k) = c * c := by
     calc _ = star k * c' * (k * star k) * c' * k := by group
@@ -102,18 +118,18 @@ theorem exists_real_star_mul_self_eq (g : GL ι ℂ) :
   obtain ⟨c, hc, hck⟩ := (Units.isStrictlyPositive_star_mul k).posDef.exists_posDef_mul_self_eq
   replace hck : c * c = star k * k := Units.ext hck
   have hrσ : map (starRingEnd ℂ) (star g * c * g) = star g * c * g := by
-    rw [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ rfl), hk, star_mul]
+    rw [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp), hk, star_mul]
     conv_rhs => rw [← star_mul_map_mul_eq_self hσk hc hck]
     group
-  obtain ⟨s, hs, hsr⟩ := (hc.conjTranspose_mul_mul_same
-    (mulVec_injective_of_isUnit g.isUnit)).map_re.exists_posDef_mul_self_eq
-  refine ⟨s, c, Units.ext hc.isHermitian.eq, Units.ext (Matrix.ext fun i j ↦ ?_), ?_⟩
-  · have hss : star s = s := Units.ext hs.isHermitian.eq
-    rw [GeneralLinearGroup.star_map (fun _ ↦ (Complex.conj_ofReal _).symm), ← map_mul, hss,
-      GeneralLinearGroup.map_apply, Units.val_mul, hsr]
-    exact Complex.conj_eq_iff_re.1 (congrArg (fun x : GL ι ℂ ↦ x i j) hrσ)
-  · rw [hk, star_mul, hck]
-    group
+  have hpos : ((star g * c * g : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
+    rw [Units.val_mul, Units.val_mul, Units.coe_star, star_eq_conjTranspose]
+    exact hc.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit g.isUnit)
+  obtain ⟨s, hs⟩ := hpos.exists_star_map_mul_map_eq
+    (by rw [← GeneralLinearGroup.val_map_apply, hrσ])
+  refine ⟨s, c, Units.ext ((Units.coe_star c).trans hc.isHermitian.isSelfAdjoint.star_eq),
+    Units.ext hs, ?_⟩
+  rw [hk, star_mul, hck]
+  group
 
 end GeneralLinearGroup
 

@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+
+/-!
+# The matrices of a representation of `GLₙ` in a basis
+
+Let `M` be a representation of `GLₙ` over a commutative ring `R` with a basis `b` indexed by
+`Fin m`. In this basis it is a homomorphism `GLₙ → GLₘ`, which on invertible matrices over a
+commutative `R`-algebra `A` is `TauCeti.GeneralLinear.matrixHom` of
+`TauCeti.Comodule.coordinateBialgHom b`. This file states that its values are the matrices of the
+action on `A ⊗ M`, and describes the stabilizer of a vector by these matrices.
+
+## Main results
+
+* `TauCeti.GeneralLinear.matrixHom_coordinateBialgHom_mulVec`: the matrix of `g` in `GLₙ(A)`
+  acts on the coordinate vector of `v` as `g` acts on `1 ⊗ v`.
+* `TauCeti.GeneralLinear.matrixHom_coordinateBialgHom_mulVec_equivFun`: the same for `g` in
+  `GLₙ(R)`, acting on `M`.
+* `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec`: over
+  a field, `g` lies in the stabilizer of `v` exactly when its matrix fixes the coordinate vector
+  of `v`.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 4.
+-/
+
+public section
+
+open Matrix WithConv
+open scoped TensorProduct
+
+namespace TauCeti.GeneralLinear
+
+variable {m n : ℕ}
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+  [Comodule R (coordinateHopfAlgebra R n) M]
+
+omit [Comodule R (coordinateHopfAlgebra R n) M] in
+/-- The coordinate vector of `v`, read in `A`, is the coordinate vector of `1 ⊗ v`. -/
+private theorem algebraMap_comp_equivFun (A : Type*) [CommRing A] [Algebra R A]
+    (b : Module.Basis (Fin m) R M) (v : M) :
+    algebraMap R A ∘ b.equivFun v = (b.baseChange A).equivFun (1 ⊗ₜ[R] v) := by
+  ext i
+  simp [Algebra.smul_def]
+
+/-- The matrix of an element `g` of `GLₙ(A)` in the basis `b` acts on the coordinate vector of `v`
+as `g` acts on `1 ⊗ v` in `A ⊗ M`. -/
+theorem matrixHom_coordinateBialgHom_mulVec {A : Type*} [CommRing A] [Algebra R A]
+    (b : Module.Basis (Fin m) R M) (g : GL (Fin n) A) (v : M) :
+    (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R n) b) A g).val *ᵥ
+        (algebraMap R A ∘ b.equivFun v) =
+      (b.baseChange A).equivFun
+        (Comodule.endOfPoint M ((pointsMulEquiv (R := R) n).symm g).ofConv (1 ⊗ₜ[R] v)) := by
+  rw [matrixHom_apply, BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
+    ← Comodule.toMatrix_endOfPoint b, algebraMap_comp_equivFun, Module.Basis.equivFun_apply,
+    Module.Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr]
+
+/-- The matrix of an element `g` of `GLₙ(R)` in the basis `b` acts on the coordinate vector of `v`
+as `g` acts on `v`. -/
+theorem matrixHom_coordinateBialgHom_mulVec_equivFun (b : Module.Basis (Fin m) R M)
+    (g : GL (Fin n) R) (v : M) :
+    (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R n) b) R g).val *ᵥ
+        b.equivFun v =
+      b.equivFun (Comodule.basePointsRepresentation (H := coordinateHopfAlgebra R n) M
+        ((pointsMulEquiv n).symm g) v) := by
+  rw [matrixHom_apply, Comodule.mapDomain_coordinateBialgHom, ← pointsMulEquiv_symm_apply,
+    MulEquiv.apply_symm_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
+    MonoidHom.coe_toHomUnits, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
+    LinearMap.toMatrix_mulVec_repr]
+
+end CommRing
+
+section Field
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+  [Comodule k (coordinateHopfAlgebra k n) V]
+
+/-- **The stabilizer of a vector in coordinates.** An element `g` of `GLₙ(A)` lies in the stabilizer
+of `v` exactly when its matrix in the basis `b` fixes the coordinate vector of `v`. -/
+theorem mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec
+    {A : Type*} [CommRing A] [Algebra k A] (b : Module.Basis (Fin m) k V) (g : GL (Fin n) A)
+    (v : V) :
+    g ∈ hopfIdealPointsSubgroup n
+        (Comodule.stabilizerHopfIdeal k (coordinateHopfAlgebra k n) v) A ↔
+      (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra k n) b) A g).val *ᵥ
+        (algebraMap k A ∘ b.equivFun v) = algebraMap k A ∘ b.equivFun v := by
+  obtain ⟨x, rfl⟩ := (pointsMulEquiv (R := k) n).surjective g
+  rw [matrixHom_coordinateBialgHom_mulVec, algebraMap_comp_equivFun,
+    (b.baseChange A).equivFun.injective.eq_iff, MulEquiv.symm_apply_apply,
+    pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff]
+  exact Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint v x
+
+end Field
+
+end TauCeti.GeneralLinear
