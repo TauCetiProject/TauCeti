@@ -17,7 +17,7 @@ algebra truncated at degree two. It carries the homogeneous norm
 `‖(a, A)‖ = max ‖a‖ (max √‖A‖ √‖-A + a ⊗ a‖)`, in which the second level counts with the
 exponent `1 / 2`; the last term is `√` of the norm of the second level of `(a, A)⁻¹`, which makes
 the norm symmetric. The distance `dist g h = ‖g⁻¹ * h‖` is invariant under left translations,
-induces the product topology, and is proper, hence complete.
+induces the product topology, makes the group a topological group, and is proper, hence complete.
 
 Chen's relation says exactly that the increments `(X t - X s, XX s t)` of a level-2 rough path are
 the increments `(𝐗 s)⁻¹ * 𝐗 t` of a path `𝐗` in this group, and the two Hölder bounds together say
@@ -37,6 +37,8 @@ to level-2 rough paths.
   `TauCeti.RoughPath.StepTwoGroup.norm_level₂_le`,
   `TauCeti.RoughPath.StepTwoGroup.norm_le_add_sqrt`: the comparison `‖a‖ ≤ ‖(a, A)‖`,
   `‖A‖ ≤ ‖(a, A)‖ ^ 2` and `‖(a, A)‖ ≤ ‖a‖ + √‖A‖`.
+* `TauCeti.RoughPath.StepTwoGroup.enorm_rpow_le`:
+  `‖(a, A)‖ ^ q ≤ 2 ^ q (‖a‖ ^ q + ‖A‖ ^ (q / 2))`, the form used for moments.
 * `TauCeti.RoughPath.inv_stepTwoPath_mul_stepTwoPath`: under Chen's relation the increment of
   `stepTwoPath X XX` over `[s, t]` is `(X t - X s, XX s t)`.
 * `TauCeti.isHolderRoughPath_of_dist_le`: an `α`-Hölder path in the group gives an `α`-Hölder
@@ -187,6 +189,21 @@ theorem norm_le_add_sqrt (g : StepTwoGroup d) : ‖g‖ ≤ ‖g.level₁‖ + �
     _ ≤ (‖g.level₁‖ + √‖g.level₂‖) ^ 2 := by
         nlinarith [Real.sq_sqrt (norm_nonneg g.level₂), mul_nonneg h₁ h₂]
 
+/-- The `q`-th power of the homogeneous norm of `(a, A)` is at most
+`2 ^ q (‖a‖ ^ q + ‖A‖ ^ (q / 2))`. -/
+theorem enorm_rpow_le {q : ℝ} (hq : 0 ≤ q) (g : StepTwoGroup d) :
+    ‖g‖ₑ ^ q ≤ 2 ^ q * (‖g.level₁‖ₑ ^ q + ‖g.level₂‖ₑ ^ (q / 2)) := by
+  have hle : ‖g‖ₑ ≤ ‖g.level₁‖ₑ + ‖g.level₂‖ₑ ^ (1 / 2 : ℝ) := by
+    rw [← ofReal_norm', ← ofReal_norm, ← ofReal_norm,
+      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num), ← Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_add (norm_nonneg _) (Real.sqrt_nonneg _)]
+    exact ENNReal.ofReal_le_ofReal g.norm_le_add_sqrt
+  have hsq : ‖g.level₂‖ₑ ^ (q / 2) = (‖g.level₂‖ₑ ^ (1 / 2 : ℝ)) ^ q := by
+    rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
+  rw [hsq]
+  exact (ENNReal.rpow_le_rpow hle hq).trans
+    (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hq)
+
 /-- The first level is a continuous function on the group. -/
 @[fun_prop]
 theorem continuous_level₁ : Continuous (level₁ : StepTwoGroup d → Vec d) := by
@@ -227,6 +244,22 @@ theorem continuous_mk : Continuous fun p : Vec d × Ten2 d ↦ (⟨p.1, p.2⟩ :
   rw [dist_comm, dist_eq_norm_inv_mul]
   refine (norm_le_add_sqrt _).trans_eq ?_
   rw [level₂_inv_mul, level₁_mul, level₁_inv, neg_add_eq_sub]
+
+/-- Multiplication and inversion are continuous for the homogeneous distance. This is not automatic,
+since the distance is invariant under left translations only. -/
+instance : IsTopologicalGroup (StepTwoGroup d) where
+  continuous_mul := by
+    have h : Continuous fun p : StepTwoGroup d × StepTwoGroup d ↦
+        (p.1.level₁ + p.2.level₁, p.1.level₂ + p.2.level₂ + outer p.1.level₁ p.2.level₁) :=
+      (by fun_prop : Continuous _).prodMk (.add (by fun_prop)
+        (continuous_outer.comp (.prodMk (by fun_prop) (by fun_prop))))
+    exact continuous_mk.comp h
+  continuous_inv := by
+    have h : Continuous fun g : StepTwoGroup d ↦
+        (-g.level₁, -g.level₂ + outer g.level₁ g.level₁) :=
+      continuous_level₁.neg.prodMk (continuous_level₂.neg.add
+        (continuous_outer.comp (continuous_level₁.prodMk continuous_level₁)))
+    exact continuous_mk.comp h
 
 /-- The group is homeomorphic to the product of its two levels. -/
 def homeomorphProd (d : ℕ) : StepTwoGroup d ≃ₜ Vec d × Ten2 d where

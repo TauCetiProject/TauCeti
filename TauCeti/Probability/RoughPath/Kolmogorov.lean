@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-public import TauCeti.Analysis.RoughPath.HolderRoughPath
-import TauCeti.Analysis.RoughPath.StepTwoGroup
+public import Mathlib.Probability.Process.Kolmogorov
+public import TauCeti.Analysis.RoughPath.StepTwoGroup
 import TauCeti.Probability.Process.Kolmogorov.Chentsov
 
 /-!
@@ -18,7 +17,7 @@ Let `X` be a process with values in `ℝ^d` and `XX` a two-parameter process wit
 `ℝ^d ⊗ ℝ^d`, related by Chen's relation. If the moments of the increments satisfy
 `E ‖X t - X s‖ ^ q ≤ C (t - s) ^ (β q)` and `E ‖XX s t‖ ^ (q / 2) ≤ C (t - s) ^ (β q)` on `[0, T]`
 with `β > 1 / q`, then `(X, XX)` has a modification whose sample paths are `α`-Hölder rough paths
-for every `α ∈ (0, β - 1 / q)`. This is the criterion by which random rough paths, such as the
+for every `α ∈ [0, β - 1 / q)`. This is the criterion by which random rough paths, such as the
 lifts of Brownian motion and of Gaussian processes, are constructed.
 
 The proof regards `(X, XX)` as a process in the step-2 group `RoughPath.StepTwoGroup d` with its
@@ -27,6 +26,8 @@ exponents `q` and `β q`, and the Kolmogorov–Chentsov theorem applies.
 
 ## Main results
 
+* `TauCeti.isAEKolmogorovProcess_stepTwoPath`: the moment bounds of the criterion give the
+  Kolmogorov condition, with an explicit constant, for the associated process in the step-2 group.
 * `TauCeti.exists_modification_isHolderRoughPath`: the Kolmogorov criterion for rough paths.
 
 ## References
@@ -48,21 +49,6 @@ open RoughPath
 
 variable {d : ℕ} {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {q β C T : ℝ}
 
-/-- The `q`-th power of the homogeneous norm of `(a, A)` is at most
-`2 ^ q (‖a‖ ^ q + ‖A‖ ^ (q / 2))`. -/
-private theorem enorm_rpow_le (hq : 0 ≤ q) (g : StepTwoGroup d) :
-    ‖g‖ₑ ^ q ≤ 2 ^ q * (‖g.level₁‖ₑ ^ q + ‖g.level₂‖ₑ ^ (q / 2)) := by
-  have hle : ‖g‖ₑ ≤ ‖g.level₁‖ₑ + ‖g.level₂‖ₑ ^ (1 / 2 : ℝ) := by
-    rw [← ofReal_norm', ← ofReal_norm, ← ofReal_norm,
-      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num), ← Real.sqrt_eq_rpow,
-      ← ENNReal.ofReal_add (norm_nonneg _) (Real.sqrt_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal g.norm_le_add_sqrt
-  have hsq : ‖g.level₂‖ₑ ^ (q / 2) = (‖g.level₂‖ₑ ^ (1 / 2 : ℝ)) ^ q := by
-    rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
-  rw [hsq]
-  exact (ENNReal.rpow_le_rpow hle hq).trans
-    (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hq)
-
 /-- The two moment bounds of the Kolmogorov criterion give a moment bound for the homogeneous
 distance of the associated path in the step-2 group. -/
 private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
@@ -78,7 +64,7 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         refine lintegral_mono_ae ?_
         filter_upwards [hchen] with ω hω
         rw [eDist_eq_eNorm_inv_mul, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) hω]
-        exact enorm_rpow_le hq _
+        exact StepTwoGroup.enorm_rpow_le hq _
     _ = 2 ^ q * (∫⁻ ω, ‖X t ω - X s ω‖ₑ ^ q ∂P + ∫⁻ ω, ‖XX s t ω‖ₑ ^ (q / 2) ∂P) := by
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq (by simp)),
           lintegral_add_left' (hXm.eNorm.pow_const q)]
@@ -86,9 +72,11 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         rw [two_mul (ENNReal.ofReal _)]
         gcongr
 
-/-- Stopping the associated path in the step-2 group at time `T` gives a process on `ℝ≥0` that
-satisfies the Kolmogorov condition with exponents `q` and `β q`. -/
-private theorem isAEKolmogorovProcess_stepTwoPath (hq : 0 < q) (hβ : 0 < β) (hT : 0 ≤ T)
+/-- Under the hypotheses of the Kolmogorov criterion for rough paths, stopping the path
+`stepTwoPath X XX` in the step-2 group at time `T` gives a process on `ℝ≥0` that satisfies the
+Kolmogorov condition with exponents `q` and `β q` and constant `2 ^ (q + 1) max(C, 0)`. Quantitative
+results on processes satisfying the Kolmogorov condition therefore apply to `(X, XX)`. -/
+theorem isAEKolmogorovProcess_stepTwoPath (hq : 0 < q) (hβ : 0 < β) (hT : 0 ≤ T)
     {X : ℝ → Ω → Vec d} {XX : ℝ → ℝ → Ω → Ten2 d}
     (hXm : ∀ t ∈ Icc 0 T, AEMeasurable (X t) P)
     (hXXm : ∀ t ∈ Icc 0 T, AEMeasurable (XX 0 t) P)
@@ -144,7 +132,7 @@ satisfy Chen's relation on `[0, T]`, almost surely for each triple of times, and
 `E ‖X t - X s‖ ^ q ≤ C (t - s) ^ (β q)`, `E ‖XX s t‖ ^ (q / 2) ≤ C (t - s) ^ (β q)` for
 `0 ≤ s ≤ t ≤ T`, where `q > 0` and `β > 1 / q`. Then there are measurable modifications `X'` of `X`
 and `XX'` of `XX` on `[0, T]` such that every sample path of `(X', XX')` is an `α`-Hölder rough
-path on `[0, T]`, simultaneously for all `α ∈ (0, β - 1 / q)`.
+path on `[0, T]`, simultaneously for all `α ∈ [0, β - 1 / q)`.
 
 The measure need not be finite. Only almost everywhere measurability of `X t` and `XX 0 t` is
 assumed, for `t ∈ [0, T]`; almost everywhere measurability of `XX s t` for each pair `s, t ∈ [0, T]`
@@ -163,7 +151,7 @@ theorem exists_modification_isHolderRoughPath (hq : 0 < q) (hβ : 1 / q < β)
       (∀ t, Measurable (X' t)) ∧ (∀ s t, Measurable (XX' s t)) ∧
       (∀ t ∈ Icc 0 T, X' t =ᵐ[P] X t) ∧
       (∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, XX' s t =ᵐ[P] XX s t) ∧
-      ∀ ω α, 0 < α → α < β - 1 / q →
+      ∀ ω α, 0 ≤ α → α < β - 1 / q →
         IsHolderRoughPath α T (fun t ↦ X' t ω) (fun s t ↦ XX' s t ω) := by
   rcases lt_or_ge T 0 with hT | hT
   · have hempty (t : ℝ) (ht : t ∈ Icc 0 T) : False := (ht.1.trans ht.2).not_gt hT
@@ -186,24 +174,18 @@ theorem exists_modification_isHolderRoughPath (hq : 0 < q) (hβ : 1 / q < β)
     fun s t ω ↦ ((Z s.toNNReal ω)⁻¹ * Z t.toNNReal ω).level₂,
     fun t ↦ StepTwoGroup.continuous_level₁.measurable.comp (hZm _), fun s t ↦ ?_,
     fun t ht ↦ ?_, fun s hs t ht ↦ ?_, fun ω α hα hαβ ↦ ?_⟩
-  · simp only [StepTwoGroup.level₂_inv_mul]
-    have h₁ (t : ℝ) : Measurable fun ω ↦ (Z t.toNNReal ω).level₁ :=
-      StepTwoGroup.continuous_level₁.measurable.comp (hZm _)
-    have h₂ (t : ℝ) : Measurable fun ω ↦ (Z t.toNNReal ω).level₂ :=
-      StepTwoGroup.continuous_level₂.measurable.comp (hZm _)
-    exact ((h₂ t).sub (h₂ s)).sub
-      (continuous_outer.measurable.comp ((h₁ s).prodMk ((h₁ t).sub (h₁ s))))
+  · exact StepTwoGroup.continuous_level₂.measurable.comp ((hZm _).inv.mul (hZm _))
   · filter_upwards [hZ' t ht] with ω hω
     rw [hω, level₁_stepTwoPath]
   · filter_upwards [hZ' s hs, hZ' t ht, hchen 0 h0 s hs t ht] with ω h₁ h₂ h₃
     rw [h₁, h₂, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) h₃]
   · have hαq : ((α.toNNReal : ℝ≥0) : ℝ) < (β * q - 1) / q := by
-      rwa [Real.coe_toNNReal α hα.le, sub_div, mul_div_cancel_right₀ _ hq.ne']
+      rwa [Real.coe_toNNReal α hα, sub_div, mul_div_cancel_right₀ _ hq.ne']
     obtain ⟨K, hK⟩ := hZh ω α.toNNReal hαq T.toNNReal
     refine isHolderRoughPath_of_dist_le (Z := fun t ↦ Z t.toNNReal ω) (C := K)
       fun s hs t ht ↦ ?_
     have h := hK.dist_le (Real.toNNReal_le_toNNReal hs.2) (Real.toNNReal_le_toNNReal ht.2)
     rwa [NNReal.dist_eq, Real.coe_toNNReal s hs.1, Real.coe_toNNReal t ht.1,
-      Real.coe_toNNReal α hα.le, abs_sub_comm] at h
+      Real.coe_toNNReal α hα, abs_sub_comm] at h
 
 end TauCeti
