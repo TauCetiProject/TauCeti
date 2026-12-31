@@ -43,8 +43,9 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.two_mul_sum_lowestKType`: since the entries of `2ρ_r` sum to zero for a symmetric
   relation (`TauCeti.sum_twoRhoOn_eq_zero`), the lowest `K`-type and `l / 2` have the same sum.
-* `TauCeti.lowestKType_two_mul_sub`: reflecting `l` to `2 c - l` reflects its lowest `K`-type to
-  `c - Λ`.
+* `TauCeti.lowestKType_two_mul_sub`, `TauCeti.paramAddRho_neg`, `TauCeti.lowestKType_neg`:
+  reflecting `l` to `2 c - l` reflects its lowest `K`-type to `c - Λ`, and in particular negating
+  `l` negates `paramAddRho l` and `lowestKType s l`.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
 * `TauCeti.abs_lowestKType_le_abs_add`: `|lowestKType s l a| ≤ |l a| + 2 card n`.
@@ -231,5 +232,29 @@ theorem lowestKType_two_mul_sub {α : Type*} [DecidableEq α] (s : n → α) {l 
   have h₂ := two_mul_lowestKType s hl a hpar
   rw [hrho, hrho] at h₁
   omega
+
+/-- Negating an injective `l` negates `paramAddRho l` at every index `a` where `l a` has the parity
+of `card n - 1`. -/
+theorem paramAddRho_neg {l : n → ℤ} (hl : l.Injective) (a : n)
+    (hpar : Even (l a + Fintype.card n - 1)) :
+    paramAddRho (-l) a = -paramAddRho l a := by
+  have hpar_neg : Even ((-l) a + Fintype.card n - 1) := by
+    obtain ⟨m, hm⟩ := hpar
+    exact ⟨Fintype.card n - 1 - m, by simp only [Pi.neg_apply]; omega⟩
+  have hnl : Function.Injective (-l) := neg_injective.comp hl
+  have h1 := two_mul_paramAddRho hl a hpar
+  have h2 := two_mul_paramAddRho hnl a hpar_neg
+  have h3 := twoRhoOn_neg l (fun _ _ ↦ True) a
+  rw [h3] at h2
+  simp only [Pi.neg_apply] at h2 ⊢
+  omega
+
+/-- Negating an injective `l` negates `lowestKType s l` at every index `a` where `l a` has the
+parity of `card n - 1`. -/
+theorem lowestKType_neg {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ} (hl : l.Injective)
+    (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
+    lowestKType s (-l) a = -lowestKType s l a := by
+  have h := lowestKType_two_mul_sub s hl 0 a hpar
+  rwa [show (fun i ↦ 2 * (0 : ℤ) - l i) = -l by ext i; simp, zero_sub] at h
 
 end TauCeti

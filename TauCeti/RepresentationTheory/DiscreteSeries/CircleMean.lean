@@ -550,9 +550,8 @@ theorem IsHolOfWeight.integral_mul_conj_principalMinorProd {ε : n → ℤˣ} {o
   let T (θ : UnitAddCircle) : TauCeti.Fock.maxCompact ε :=
     TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i
   have hT_cont : Continuous T :=
-    Continuous.subtype_mk
-      ((continuous_subtypeVal.comp (continuous_circle_diagTorus ε o)).congr fun θ ↦ Units.ext
-        (by simp [TauCeti.Fock.val_diagTorus, TauCeti.Fock.diagTorusK_val])) _
+    (TauCeti.Fock.continuous_diagTorusK ε).comp
+      (continuous_pi fun i ↦ AddCircle.continuous_toCircle.zpow (o i))
   have hint_cont : Continuous fun k : TauCeti.Fock.maxCompact ε ↦
       F (ιK k) * conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w) :=
     hF_cont.mul (Complex.continuous_conj.comp
