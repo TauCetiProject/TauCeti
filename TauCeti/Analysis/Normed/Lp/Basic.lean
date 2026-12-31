@@ -31,7 +31,9 @@ extended norms), and the squared ℓ² norm is the sum of their squares (`lp.has
 with the real coordinate formula
 `lp.norm_sq_eq_tsum_sq`); `lp.ofCoeffs` assembles a coefficient family into `lp E p`; for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
-have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`), and a sequence
+dominated by a multiple of a real sequence in `ℓᵖ` lies in `ℓᵖ`, with a bound on its norm
+(`lp.exists_eq_and_norm_le_of_forall_norm_le_mul`); the sequence
 `lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
 `ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
 is the sum of the `p`-th powers of the extended norms of the coordinates
@@ -290,6 +292,18 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
       rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← norm_ne_zero_iff, h i, norm_ne_zero_iff]
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
+
+/-- **Domination by a multiple of a real `ℓᵖ` sequence.** For `p ≠ 0` and `0 ≤ K`, if the entries
+of a family `f` satisfy `‖f j‖ ≤ K w j` for some real sequence `w ∈ ℓᵖ`, then `f` is the family of
+entries of an element of `ℓᵖ` of norm at most `K ‖w‖`. -/
+theorem exists_eq_and_norm_le_of_forall_norm_le_mul (hp : p ≠ 0) {K : ℝ} (hK : 0 ≤ K)
+    (w : lp (fun _ : ι ↦ ℝ) p) {f : ∀ i, E i} (h : ∀ j, ‖f j‖ ≤ K * w j) :
+    ∃ f' : lp E p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * ‖w‖ := by
+  have hle (j : ι) : ‖f j‖ ≤ (K • w) j := by
+    simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using h j
+  refine ⟨⟨f, (lp.memℓp (K • w)).mono hle⟩, fun _ ↦ rfl, ?_⟩
+  calc _ ≤ ‖K • w‖ := lp.norm_mono hp fun j ↦ (hle j).trans (Real.le_norm_self _)
+    _ = K * ‖w‖ := by rw [lp.norm_const_smul hp, Real.norm_of_nonneg hK]
 
 -- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
 -- the same norm as `f`, so `simp` uses it here.

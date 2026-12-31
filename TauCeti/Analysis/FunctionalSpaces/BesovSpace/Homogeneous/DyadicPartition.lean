@@ -81,16 +81,11 @@ theorem IsHomogeneousDyadicPartition.exists_lp_eq_smul_and_norm_le
   obtain ⟨K, L, hK, hKL⟩ :=
     hψ.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le (F := F) hψ' s
   refine ⟨K * (2 * L), by positivity, fun {p q} _ _ {u} v hv ↦ ?_⟩
-  have h2 (j : ℤ) : (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
-  have hnorm (j : ℤ) (g : Lp F p (volume : Measure E)) :
-      2 ^ (s * j) * ‖g‖ = ‖(((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • g‖ := by
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity)]
-  -- Divide out the weights, compare the unweighted blocks, and put the weights back.
-  obtain ⟨f', hf', hle⟩ := hKL (fun k : ℤ ↦ (((2 : ℝ) ^ (s * k) : ℝ) : ℂ)⁻¹ • v k) fun k ↦ by
-    rw [Lp.toTemperedDistribution_smul, hv, inv_smul_smul₀ (h2 k)]
-  simp only [hnorm, smul_inv_smul₀ (h2 _)] at hle
+  obtain ⟨f', hf', hle⟩ := exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le
+    (fun k : ℤ ↦ by positivity) (fun j : ℤ ↦ by positivity)
+    (fun j a ↦ K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, a (j + i)) hKL (fun k ↦ v k) hv
   obtain ⟨v', hv', hv'n⟩ := lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_add hK v hle
-  exact ⟨v', fun j ↦ by rw [hv', Lp.toTemperedDistribution_smul, hf'], hv'n⟩
+  exact ⟨v', fun j ↦ by rw [hv', hf'], hv'n⟩
 
 namespace HomogeneousBesovSpace
 
@@ -104,15 +99,6 @@ private theorem coe_weightedBlocks_apply' (u : HomogeneousBesovSpace F φ s p q)
 
 variable [Fact (1 ≤ q)]
 
-private theorem exists_lp_eq_smul (hψ : IsHomogeneousDyadicFamily ψ)
-    (u : HomogeneousBesovSpace F φ s p q) :
-    ∃ v : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q,
-      ∀ j : ℤ, (v j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-        fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
-  obtain ⟨C, -, hC⟩ :=
-    φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F) hψ s
-  exact (hC u.weightedBlocks (coe_weightedBlocks_apply' u)).imp fun _ hv ↦ hv.1
-
 /-- The linear map `u ↦ (2^{js} ψⱼ(D) u)ⱼ` from a homogeneous Besov space into sequences of
 tempered distributions. -/
 private def weightedDyadicBlocksPi (ψ : ℤ → E → ℝ) :
@@ -120,40 +106,16 @@ private def weightedDyadicBlocksPi (ψ : ℤ → E → ℝ) :
   LinearMap.pi fun j : ℤ ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
     ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ toDistrₗ F φ s p q)
 
-private theorem weightedDyadicBlocksPi_mem_range (hψ : IsHomogeneousDyadicFamily ψ)
-    (u : HomogeneousBesovSpace F φ s p q) :
-    weightedDyadicBlocksPi ψ u ∈ LinearMap.range
-      (lp.toTemperedDistributionPi (ι := ℤ) (F := F) (μ := volume) (p := p) (q := q)) :=
-  (exists_lp_eq_smul hψ u).imp fun _ hv ↦
-    funext fun j ↦ by simpa [weightedDyadicBlocksPi, toDistrₗ_apply] using hv j
-
-/-- The weighted blocks for a homogeneous dyadic family, as a linear map: the linear map
-`u ↦ (2^{js} ψⱼ(D) u)ⱼ` into sequences of tempered distributions, factored through the injective
-inclusion of `ℓ^q(ℤ, Lᵖ)`. -/
-private def weightedDyadicBlocksₗ (hψ : IsHomogeneousDyadicFamily ψ) :
-    HomogeneousBesovSpace F φ s p q →ₗ[ℂ] lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q :=
-  LinearMap.codRestrictOfInjective (weightedDyadicBlocksPi ψ) lp.toTemperedDistributionPi
-    lp.toTemperedDistributionPi_injective (weightedDyadicBlocksPi_mem_range hψ)
-
-private theorem coe_weightedDyadicBlocksₗ_apply (hψ : IsHomogeneousDyadicFamily ψ)
-    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
-    (weightedDyadicBlocksₗ hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
-  rw [← lp.toTemperedDistributionPi_apply]
-  refine (congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _
-    lp.toTemperedDistributionPi_injective (weightedDyadicBlocksPi_mem_range hψ) u) j).trans ?_
-  simp [weightedDyadicBlocksPi, toDistrₗ_apply]
-
-private theorem exists_norm_weightedDyadicBlocksₗ_le (hψ : IsHomogeneousDyadicFamily ψ)
-    (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-      (u : HomogeneousBesovSpace F φ s p q), ‖weightedDyadicBlocksₗ hψ u‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC0, hC⟩ :=
+private theorem exists_lp_eq_weightedDyadicBlocksPi_and_norm_le (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
+      ∃ v : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q,
+        (∀ j, (v j : 𝓢'(E, F)) = weightedDyadicBlocksPi ψ u j) ∧ ‖v‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, -, hC⟩ :=
     φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F) hψ s
-  refine ⟨C, hC0, fun {p q} _ _ u ↦ ?_⟩
+  refine ⟨C, fun u ↦ ?_⟩
   obtain ⟨v, hv, hvn⟩ := hC u.weightedBlocks (coe_weightedBlocks_apply' u)
-  rwa [lp.ext_toTemperedDistribution fun j ↦ (coe_weightedDyadicBlocksₗ_apply hψ u j).trans
-    (hv j).symm, ← norm_weightedBlocks]
+  exact ⟨v, fun j ↦ by simpa [weightedDyadicBlocksPi, toDistrₗ_apply] using hv j,
+    by rwa [← norm_weightedBlocks]⟩
 
 /-- **The blocks of a homogeneous dyadic family on a homogeneous Besov space:** the continuous
 linear map `u ↦ (2^{js} ψⱼ(D) u)ⱼ` from `\dot B^s_{p,q}` to `ℓ^q(ℤ, Lᵖ)`, for any smooth homogeneous
@@ -162,16 +124,8 @@ seminorm of `\dot B^s_{p,q}`
 (`TauCeti.HomogeneousBesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`). -/
 def weightedDyadicBlocks (hψ : IsHomogeneousDyadicFamily ψ) :
     HomogeneousBesovSpace F φ s p q →L[ℂ] lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q :=
-  (weightedDyadicBlocksₗ hψ).mkContinuousOfExistsBound <| by
-    obtain ⟨C, -, hC⟩ := exists_norm_weightedDyadicBlocksₗ_le (F := F) hψ φ s
-    exact ⟨C, fun u ↦ hC u⟩
-
-/-- `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks` agrees with the linear map it is built
-from. -/
-private theorem weightedDyadicBlocks_apply_eq (hψ : IsHomogeneousDyadicFamily ψ)
-    (u : HomogeneousBesovSpace F φ s p q) :
-    weightedDyadicBlocks hψ u = weightedDyadicBlocksₗ hψ u :=
-  LinearMap.mkContinuousOfExistsBound_apply _ _ u
+  lp.liftToTemperedDistributionCLM (weightedDyadicBlocksPi ψ)
+    (exists_lp_eq_weightedDyadicBlocksPi_and_norm_le hψ)
 
 /-- The `j`-th entry of `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks` is the `Lᵖ` function
 `2^{js} ψⱼ(D) u`. -/
@@ -180,8 +134,7 @@ theorem coe_weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
     (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     (weightedDyadicBlocks hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
-  rw [weightedDyadicBlocks_apply_eq]
-  exact coe_weightedDyadicBlocksₗ_apply hψ u j
+  simp [weightedDyadicBlocks, weightedDyadicBlocksPi, toDistrₗ_apply]
 
 /-- The entries `2^{js} ψⱼ(D) u` characterise
 `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`. -/
@@ -226,12 +179,14 @@ theorem exists_norm_weightedDyadicBlocks_le_and_norm_le (hψ : IsHomogeneousDyad
       ‖weightedDyadicBlocks hψ.toIsHomogeneousDyadicFamily u‖ ≤ C * ‖u‖ ∧
         ‖u‖ ≤ C * ‖weightedDyadicBlocks hψ.toIsHomogeneousDyadicFamily u‖ := by
   obtain ⟨C₁, h₁, hC₁⟩ :=
-    exists_norm_weightedDyadicBlocksₗ_le (F := F) hψ.toIsHomogeneousDyadicFamily φ s
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F)
+      hψ.toIsHomogeneousDyadicFamily s
   obtain ⟨C₂, -, hC₂⟩ := hψ.exists_lp_eq_smul_and_norm_le (F := F)
     φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily s
   refine ⟨max C₁ C₂, le_max_of_le_left h₁, fun {p q} _ _ u ↦ ⟨?_, ?_⟩⟩
-  · rw [weightedDyadicBlocks_apply_eq]
-    exact (hC₁ u).trans (by gcongr; exact le_max_left _ _)
+  · obtain ⟨v, hv, hvn⟩ := hC₁ u.weightedBlocks (coe_weightedBlocks_apply' u)
+    rw [(weightedDyadicBlocks_eq_iff _).2 hv, ← norm_weightedBlocks]
+    exact hvn.trans (by gcongr; exact le_max_left _ _)
   · obtain ⟨v, hv, hvn⟩ := hC₂ (weightedDyadicBlocks hψ.toIsHomogeneousDyadicFamily u)
       (coe_weightedDyadicBlocks_apply _ u)
     rw [← norm_weightedBlocks, ← weightedDyadicBlocks_littlewoodPaley,

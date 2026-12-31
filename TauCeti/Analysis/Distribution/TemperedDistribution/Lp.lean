@@ -123,13 +123,19 @@ function by a function of temperate growth multiplies the function pointwise
 * `BoundedContinuousFunction.toTemperedDistribution_toLpTop_injective`: for a measure positive on
   open sets, a bounded continuous function is determined by its tempered distribution, which is
   integration against it (`BoundedContinuousFunction.toTemperedDistribution_toLpTop_apply`).
-* `TemperedDistribution.exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico`: operators `Tⱼ`, `j ∈ ℤ`,
+* `TemperedDistribution.exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le`: a comparison of
+  the weighted norms of two families of `Lᵖ` functions, given as tempered distributions, is a
+  comparison of the norms of the weighted families.
+* `TemperedDistribution.exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico`: maps `Tⱼ`, `j ∈ ℤ`,
   bounded on `Lᵖ` with norm at most `C 2^{jt}`, applied to a tempered distribution `u` with
   `Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for `Lᵖ` functions `fₖ`, give `Lᵖ` functions whose weighted
   norms are bounded by window sums of those of the `fₖ`.
 * `lp.ext_toTemperedDistribution` and `lp.toTemperedDistributionPi`: an element of `ℓ^q(ι, Lᵖ)` is
   determined by the tempered distributions of its entries, which form an injective linear map
   into sequences of tempered distributions.
+* `lp.liftToTemperedDistributionCLM`: a linear map into sequences of tempered distributions whose
+  values are represented in `ℓ^q(ι, Lᵖ)`, with a norm bound, as a continuous linear map into
+  `ℓ^q(ι, Lᵖ)`.
 
 ## References
 
@@ -686,18 +692,41 @@ open scoped ENNReal SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E} [μ.HasTemperateGrowth]
 
-/-- **Operators localised in frequency act on weighted `Lᵖ` pieces.** Let `Tⱼ`, `j ∈ ℤ`, be
-operators on tempered distributions that are bounded on `Lᵖ` with norm at most `C 2^{jt}`, and let
-`fₖ`, `k ∈ ℤ`, be `Lᵖ` functions, such as the blocks of a tempered distribution `u`. If
+/-- **Moving weights into `Lᵖ` families.** Let `Uₖ` and `U'ⱼ` be tempered distributions and `wₖ > 0`
+weights, and suppose that whenever the `Uₖ` are `Lᵖ` functions `fₖ`, the `U'ⱼ` are `Lᵖ` functions
+`f'ⱼ` with `wⱼ ‖f'ⱼ‖_p ≤ Bⱼ (wₖ ‖fₖ‖_p)ₖ`. Then whenever the `wₖ Uₖ` are `Lᵖ` functions `vₖ`, the
+`wⱼ U'ⱼ` are `Lᵖ` functions `v'ⱼ` with `‖v'ⱼ‖_p ≤ Bⱼ (‖vₖ‖_p)ₖ`. -/
+theorem exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le {ι κ : Type*} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {w : ι → ℝ} (hw : ∀ k, 0 < w k) {w' : κ → ℝ} (hw' : ∀ j, 0 ≤ w' j)
+    {U : ι → 𝓢'(E, F)} {U' : κ → 𝓢'(E, F)} (B : κ → (ι → ℝ) → ℝ)
+    (h : ∀ f : ι → Lp F p μ, (∀ k, U k = f k) → ∃ f' : κ → Lp F p μ, (∀ j, U' j = f' j) ∧
+      ∀ j, w' j * ‖f' j‖ ≤ B j fun k ↦ w k * ‖f k‖)
+    (v : ι → Lp F p μ) (hv : ∀ k, (v k : 𝓢'(E, F)) = (w k : ℂ) • U k) :
+    ∃ v' : κ → Lp F p μ, (∀ j, (v' j : 𝓢'(E, F)) = (w' j : ℂ) • U' j) ∧
+      ∀ j, ‖v' j‖ ≤ B j fun k ↦ ‖v k‖ := by
+  have hw0 (k : ι) : (w k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hw k).ne'
+  have hnorm {c : ℝ} (hc : 0 ≤ c) (g : Lp F p μ) : c * ‖g‖ = ‖(c : ℂ) • g‖ := by
+    rw [norm_smul, Complex.norm_of_nonneg hc]
+  -- Divide out the weights, compare the unweighted families, and put the weights back.
+  obtain ⟨f', hf', hle⟩ := h (fun k ↦ (w k : ℂ)⁻¹ • v k) fun k ↦ by
+    rw [Lp.toTemperedDistribution_smul, hv, inv_smul_smul₀ (hw0 k)]
+  refine ⟨fun j ↦ (w' j : ℂ) • f' j, fun j ↦ by rw [Lp.toTemperedDistribution_smul, hf'],
+    fun j ↦ ?_⟩
+  simpa only [hnorm (hw' j), hnorm (hw _).le, smul_inv_smul₀ (hw0 _)] using hle j
+
+/-- **Maps localised in frequency act on weighted `Lᵖ` pieces.** Let `Tⱼ`, `j ∈ ℤ`, be maps
+between spaces of tempered distributions that are bounded on `Lᵖ` with norm at most `C 2^{jt}`, and
+let `fₖ`, `k ∈ ℤ`, be `Lᵖ` functions, such as the blocks of a tempered distribution `u`. If
 `Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for every `j`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
 `2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
 theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (s : ℝ) {t C : ℝ} {L : ℕ}
-    {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [CompleteSpace F']
+    {T : ℤ → 𝓢'(E, F) → 𝓢'(E, F')} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hC : ∀ (j : ℤ) (f : Lp F p μ),
-      ∃ g : Lp F p μ, T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
+      ∃ g : Lp F' p μ, T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
     {u : 𝓢'(E, F)} (f : ℤ → Lp F p μ)
     (hf : ∀ j : ℤ, T j u = ∑ k ∈ Finset.Ico (j - L) (j + L), T j (f k : 𝓢'(E, F))) :
-    ∃ f' : ℤ → Lp F p μ, (∀ j, T j u = f' j) ∧
+    ∃ f' : ℤ → Lp F' p μ, (∀ j, T j u = f' j) ∧
       ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
         ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
   choose g hg hgC using fun j k ↦ hC j (f k)
@@ -706,7 +735,7 @@ theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (s : ℝ) {t C : ℝ} {
       congr 1 <;> ring
     rw [hf j, hI, ← Finset.sum_Ico_add]
     simp_rw [hg]
-    exact (map_sum (Lp.toTemperedDistributionCLM F μ p) _ _).symm
+    exact (map_sum (Lp.toTemperedDistributionCLM F' μ p) _ _).symm
   · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
     set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
     have hc : ‖c‖ = 2 ^ (-(t * j)) := Complex.norm_of_nonneg (by positivity)
@@ -750,5 +779,35 @@ theorem toTemperedDistributionPi_apply (v : lp (fun _ : ι ↦ Lp F p μ) q) (j 
 theorem toTemperedDistributionPi_injective [FiniteDimensional ℝ E] :
     Function.Injective (toTemperedDistributionPi (ι := ι) (F := F) (μ := μ) (p := p) (q := q)) :=
   fun _ _ h ↦ ext_toTemperedDistribution fun j ↦ congrFun h j
+
+variable [FiniteDimensional ℝ E] [Fact (1 ≤ q)] {X : Type*} [SeminormedAddCommGroup X]
+  [NormedSpace ℂ X]
+
+/-- **Lifting a linear map to `ℓ^q(ι, Lᵖ)`.** Let `T` be a linear map from a seminormed space `X`
+into sequences of tempered distributions. If every `T x` is the sequence of entries of some
+`v ∈ ℓ^q(ι, Lᵖ)` with `‖v‖ ≤ C ‖x‖`, then `x ↦ v` is a continuous linear map `X → ℓ^q(ι, Lᵖ)`. -/
+noncomputable def liftToTemperedDistributionCLM (T : X →ₗ[ℂ] (ι → 𝓢'(E, F)))
+    (hT : ∃ C : ℝ, ∀ x, ∃ v : lp (fun _ : ι ↦ Lp F p μ) q,
+      (∀ j, (v j : 𝓢'(E, F)) = T x j) ∧ ‖v‖ ≤ C * ‖x‖) :
+    X →L[ℂ] lp (fun _ : ι ↦ Lp F p μ) q :=
+  have hmem (x : X) :
+      T x ∈ LinearMap.range (toTemperedDistributionPi (F := F) (μ := μ) (p := p) (q := q)) :=
+    let ⟨_, hC⟩ := hT
+    (hC x).imp fun _ hv ↦ funext hv.1
+  (LinearMap.codRestrictOfInjective T toTemperedDistributionPi toTemperedDistributionPi_injective
+    hmem).mkContinuousOfExistsBound <| hT.imp fun _ hC x ↦ by
+      obtain ⟨v, hv, hvn⟩ := hC x
+      rwa [toTemperedDistributionPi_injective
+        ((LinearMap.codRestrictOfInjective_comp_apply ..).trans (funext hv).symm)]
+
+/-- The entries of `lp.liftToTemperedDistributionCLM T hT x` are the tempered distributions
+`T x j`. -/
+@[simp]
+theorem coe_liftToTemperedDistributionCLM_apply {T : X →ₗ[ℂ] (ι → 𝓢'(E, F))}
+    (hT : ∃ C : ℝ, ∀ x, ∃ v : lp (fun _ : ι ↦ Lp F p μ) q,
+      (∀ j, (v j : 𝓢'(E, F)) = T x j) ∧ ‖v‖ ≤ C * ‖x‖) (x : X) (j : ι) :
+    (liftToTemperedDistributionCLM T hT x j : 𝓢'(E, F)) = T x j := by
+  rw [liftToTemperedDistributionCLM, LinearMap.mkContinuousOfExistsBound_apply,
+    ← toTemperedDistributionPi_apply, LinearMap.codRestrictOfInjective_comp_apply]
 
 end lp

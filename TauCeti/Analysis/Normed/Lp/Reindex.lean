@@ -36,11 +36,10 @@ a sum of `2 L` shifts, lie in `ℓᵖ`, and for `1 ≤ p` their norm is at most 
 they give an element of `ℓᵖ` with these entries and norm bound
 (`lp.exists_eq_sum_Ico_sub_add_and_norm_le`); a sequence whose entries are bounded by `K` times the
 window sums of the norms of a sequence `v ∈ ℓᵖ` lies in `ℓᵖ`, with norm at most `K (2 L) ‖v‖`
-(`lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add`), as does any sequence dominated by
-a multiple of a real sequence in `ℓᵖ` (`lp.exists_eq_and_norm_le_of_forall_norm_le_mul`). Over an
-additive group the sums `j ↦ ∑_{i ∈ S} f (j + i)` of finitely many shifts lie in `ℓᵖ` for every
-exponent (`Memℓp.sum_add`) and satisfy the bound `#S ‖f‖` (`lp.exists_eq_sum_add_and_norm_le`), and
-a sequence dominated by such sums of the norms lies in `ℓᵖ`
+(`lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add`). Over an additive group the sums
+`j ↦ ∑_{i ∈ S} f (j + i)` of finitely many shifts lie in `ℓᵖ` for every exponent (`Memℓp.sum_add`)
+and satisfy the bound `#S ‖f‖` (`lp.exists_eq_sum_add_and_norm_le`), and a sequence dominated by
+such sums of the norms lies in `ℓᵖ`
 (`lp.exists_eq_and_norm_le_of_forall_norm_le_sum_add`). So over `ℤ` the window sums
 `j ↦ ∑_{-L ≤ i < L} f (j + i)` satisfy the same bound `2 L ‖f‖`
 (`lp.exists_eq_sum_Ico_add_and_norm_le`), and so do the sequences they dominate
@@ -232,27 +231,14 @@ theorem lp.exists_eq_sum_Ico_sub_add_and_norm_le [Fact (1 ≤ p)] (f : lp (fun _
   have h (j : ℕ) : f' j = ∑ k ∈ Finset.Ico (j - L) (j + L), f k := by simp [f']
   exact ⟨f', h, lp.norm_le_of_forall_eq_sum_Ico_sub_add L h⟩
 
-/-- **Domination by a multiple of a real `ℓᵖ` sequence.** For `p ≠ 0` and `0 ≤ K`, if the entries
-of a sequence `f` satisfy `‖f j‖ ≤ K w j` for some real sequence `w ∈ ℓᵖ`, then `f` is the sequence
-of entries of an element of `ℓᵖ` of norm at most `K ‖w‖`. -/
-theorem lp.exists_eq_and_norm_le_of_forall_norm_le_mul {H : Type*} [NormedAddCommGroup H]
-    (hp : p ≠ 0) {K : ℝ} (hK : 0 ≤ K) (w : lp (fun _ : ι ↦ ℝ) p) {f : ι → H}
-    (h : ∀ j, ‖f j‖ ≤ K * w j) :
-    ∃ f' : lp (fun _ : ι ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * ‖w‖ := by
-  have hle (j : ι) : ‖f j‖ ≤ (K • w) j := by
-    simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using h j
-  refine ⟨⟨f, (lp.memℓp (K • w)).mono hle⟩, fun _ ↦ rfl, ?_⟩
-  calc _ ≤ ‖K • w‖ := lp.norm_mono hp fun j ↦ (hle j).trans (Real.le_norm_self _)
-    _ = K * ‖w‖ := by rw [lp.norm_const_smul hp, Real.norm_of_nonneg hK]
-
 /-- **Domination by window sums.** For `1 ≤ p` and `0 ≤ K`, if the entries of a sequence `f` satisfy
 `‖f j‖ ≤ K ∑_{j - L ≤ k < j + L} ‖v k‖` for some `v ∈ ℓᵖ`, then `f` is the sequence of entries of an
 element of `ℓᵖ` of norm at most `K (2 L) ‖v‖`. -/
 theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add [Fact (1 ≤ p)]
-    {H : Type*} [NormedAddCommGroup H] {K : ℝ} (hK : 0 ≤ K) {L : ℕ}
-    (v : lp (fun _ : ℕ ↦ G) p) {f : ℕ → H}
+    {V H : ℕ → Type*} [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedAddCommGroup (H i)] {K : ℝ}
+    (hK : 0 ≤ K) {L : ℕ} (v : lp V p) {f : ∀ i, H i}
     (h : ∀ j, ‖f j‖ ≤ K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖v k‖) :
-    ∃ f' : lp (fun _ : ℕ ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
+    ∃ f' : lp H p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
   -- The window sums of the norms of the entries of `v`, as an element of `ℓᵖ`.
   obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm v) L
   obtain ⟨f', hf', hf'n⟩ := lp.exists_eq_and_norm_le_of_forall_norm_le_mul
@@ -695,9 +681,10 @@ theorem Memℓp.sum_add {α : Type*} [Add α] [IsRightCancelAdd α] {f : α → 
 and some `v ∈ ℓᵖ`, then `f` is the sequence of entries of an element of `ℓᵖ` of norm at most
 `K #S ‖v‖`. -/
 theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_add {α : Type*} [AddGroup α] [Fact (1 ≤ p)]
-    {H : Type*} [NormedAddCommGroup H] {K : ℝ} (hK : 0 ≤ K) (v : lp (fun _ : α ↦ G) p)
-    (S : Finset α) {f : α → H} (h : ∀ j, ‖f j‖ ≤ K * ∑ i ∈ S, ‖v (j + i)‖) :
-    ∃ f' : lp (fun _ : α ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * S.card * ‖v‖ := by
+    {V H : α → Type*} [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedAddCommGroup (H i)] {K : ℝ}
+    (hK : 0 ≤ K) (v : lp V p) (S : Finset α) {f : ∀ i, H i}
+    (h : ∀ j, ‖f j‖ ≤ K * ∑ i ∈ S, ‖v (j + i)‖) :
+    ∃ f' : lp H p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * S.card * ‖v‖ := by
   -- The sums of shifts of the norms of the entries of `v`, as an element of `ℓᵖ`.
   obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_add_and_norm_le (lp.toNorm v) S
   obtain ⟨f', hf', hf'n⟩ := lp.exists_eq_and_norm_le_of_forall_norm_le_mul
@@ -711,10 +698,10 @@ entries of an element of `ℓᵖ(ℤ)` of norm at most `K (2 L) ‖v‖`. This i
 `lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add`, and the window case of
 `lp.exists_eq_and_norm_le_of_forall_norm_le_sum_add`. -/
 theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_add [Fact (1 ≤ p)]
-    {H : Type*} [NormedAddCommGroup H] {K : ℝ} (hK : 0 ≤ K) {L : ℕ}
-    (v : lp (fun _ : ℤ ↦ G) p) {f : ℤ → H}
+    {V H : ℤ → Type*} [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedAddCommGroup (H i)] {K : ℝ}
+    (hK : 0 ≤ K) {L : ℕ} (v : lp V p) {f : ∀ i, H i}
     (h : ∀ j, ‖f j‖ ≤ K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, ‖v (j + i)‖) :
-    ∃ f' : lp (fun _ : ℤ ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
+    ∃ f' : lp H p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
   simpa only [card_Ico_neg_natCast] using
     lp.exists_eq_and_norm_le_of_forall_norm_le_sum_add hK v (Finset.Ico (-(L : ℤ)) L) h
 
