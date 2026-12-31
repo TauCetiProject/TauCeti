@@ -34,6 +34,8 @@ the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self
 
 ## Main results
 
+* `TauCeti.adZeroKummerDual_smul`: it carries a scalar of `k` to the precomposition with that
+  scalar.
 * `TauCeti.adZeroKummerDual_bijective`: it is bijective when `k` is finite and `n` is nonzero in
   `k`.
 -/
@@ -82,6 +84,21 @@ theorem adZeroKummerDual_apply (m m' : M) :
     (adZeroKummerDual hψ hζ m).toAddMonoidHom m' =
       hζ.kummerCoeffTrivialization (adZeroTraceDual p (ψ m) (ψ m')) :=
   (rfl)
+
+/-- **The Kummer duality carries scalars to their transposes.** When `M` is a `k`-module identified
+with `ad⁰ ρ` by a `k`-linear `ψ`, the image of `a • m` in `Hom(M, μ_p)` is the image of `m`
+precomposed with multiplication by `a`, since `tr (a X Y) = tr (X a Y)`. -/
+@[simp]
+theorem adZeroKummerDual_smul [Module k M] [SMulCommClass k (AbsoluteGaloisGroup K) M]
+    {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap n k k)}
+    (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+      ψ.toAddEquiv (absoluteGaloisGroupRestrictEquiv K σ • m) =
+        adZeroRepresentation ρ σ (ψ.toAddEquiv m)) (a : k) (m : M) :
+    adZeroKummerDual hψ hζ (a • m) = InternalHom.precomp (AbsoluteGaloisGroup K)
+      (SMulCommClass.toDistribMulActionHom (AbsoluteGaloisGroup K) M a)
+        (adZeroKummerDual hψ hζ m) := by
+  ext m'
+  simp [InternalHom.toAddMonoidHom_precomp]
 
 end CommRing
 

@@ -21,10 +21,10 @@ import TauCeti.Probability.RandomProjection.Gaussian
 
 Let `B` be a random `m × N` matrix such that, for each fixed vector `x`, the squared length
 `‖B x‖²` is close to `‖x‖²` with high probability:
-`P(|‖B x‖² - ‖x‖²| > t ‖x‖²) ≤ 2 exp (-c t² m)` for `0 < t < 1`. Nothing else is assumed about `B`:
-its entries need not be independent. Then `B` preserves the lengths of all `s`-sparse vectors at
-once: for `0 < δ < 1` its restricted isometry constant `δₛ` is at most `δ`, except with probability
-at most `ε`, as soon as
+`P(|‖B x‖² - ‖x‖²| > t ‖x‖²) ≤ 2 exp (-c t² m)` for `0 < t < 1`, with `c > 0`. Nothing else is
+assumed about `B`: its entries need not be independent. Then `B` nearly preserves the lengths of all
+`s`-sparse vectors at once: for `s ≤ N`, `0 < δ < 1` and `ε > 0` its restricted isometry constant
+`δₛ` is at most `δ`, except with probability at most `ε`, as soon as
 
 `m ≥ (2 / (3c)) δ⁻² (s (9 + 2 log (N / s)) + 2 log (2 / ε))`.
 
@@ -73,8 +73,9 @@ variable {Ω m ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Fintype m] [F
   [DecidableEq ι]
 
 /-- **Gram deviation on one set of columns.** Let `B` be a random matrix and `S` a set of columns.
-If for every unit vector `x` supported on `S` the probability that `‖B x‖²` differs from `1` by
-more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the Gram matrix
+Let `t ≥ 0` and `p ≥ 0`. If for every unit vector `x` supported on `S` the probability that `‖B x‖²`
+differs from `1` by more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the
+Gram matrix
 `B_Sᵀ B_S` differs from the identity by more than `(1 - 2η)⁻¹ t` is at most `(1 + 2 / η) ^ #S * p`
 (Foucart–Rauhut, proof of Thm 9.9). -/
 theorem measureReal_lt_restrictedGramDeviation_le [IsFiniteMeasure μ] {B : Ω → Matrix m ι ℝ}
@@ -129,7 +130,8 @@ theorem measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation
         gcongr
 
 /-- **Restricted isometry constants from a tail bound at each sparse vector.** Let `B` be a random
-matrix with `N ≥ s` columns. If for every `s`-sparse unit vector `x` the probability that `‖B x‖²`
+matrix with `N ≥ s` columns, and let `t ≥ 0` and `p ≥ 0`. If for every `s`-sparse unit vector `x`
+the probability that `‖B x‖²`
 differs from `1` by more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the
 restricted isometry constant `δₛ` of `B` exceeds `(1 - 2η)⁻¹ t` is at most
 `(e N / s) ^ s * ((1 + 2 / η) ^ s * p)`. -/

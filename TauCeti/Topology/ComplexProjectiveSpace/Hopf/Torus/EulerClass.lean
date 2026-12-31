@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.LinearAlgebra.Multilinear.Basic
 import TauCeti.RepresentationTheory.Compact.Commutative
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.VectorBundle.Associated.EulerClass.Weight
@@ -56,6 +59,12 @@ for some integer weights,
 For the isotropy representation at an isolated fixed point of a torus action these products of
 weights are the normal Euler classes that localization inverts.
 
+Over a single `CPⁿ` every first Chern class is a multiple of `c`. So for a principal `G`-bundle
+`P → CPⁿ`, for any topological group `G`, and a representation `V` with a basis of weight vectors
+whose characters have lines of classes `a₀ c, …, a_r c`, the product of the weights is a multiple of
+a power of `c`: `e(P ×_G V) = (∏ⱼ aⱼ) cʳ⁺¹`
+(`TauCeti.ComplexProjectiveSpace.uliftIntegralCohomologyEquiv_complexEulerClass_associatedBundle`).
+
 Under the convention `x · t = t • x` the line of the coordinate character `t ↦ tᵢ` is the pulled
 back tautological line `pᵢ^* O(-1)`, so `uᵢ = -pᵢ^* h` for the positive hyperplane class
 `h = c₁(O(1))`: a weight line of character `t ↦ ∏ᵢ tᵢ ^ aᵢ` has Euler class
@@ -83,6 +92,9 @@ the pullback of the Euler class on the next one
 * `TauCeti.ComplexProjectiveSpace.exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear`:
   every finite-dimensional complex representation of the torus has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`
   for some integer weights `a⁰, …, aʳ`.
+* `TauCeti.ComplexProjectiveSpace.uliftIntegralCohomologyEquiv_complexEulerClass_associatedBundle`:
+  the Euler class of a bundle over `CPⁿ` associated with a representation is the product of its
+  weights times a power of `c`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_map_inclusion`: the Euler
   classes of a representation on the finite models are compatible with their inclusions.
 
@@ -270,5 +282,36 @@ theorem complexEulerClass_torusModel_pi_line [Fintype ι] {r : ℕ} {L : Fin (r 
           (hopfLineFirstChernClass n) := by
   rw [PrincipalBundle.complexEulerClass_associatedBundle_pi_line _ _ hL hsmul]
   simp only [characterFirstChernClass_torusModel_prod_zpow]
+
+section Weights
+
+variable {N r : ℕ} {G : Type} [Group G] [TopologicalSpace G]
+  {P : ComplexProjectiveSpace N → Type} [TopologicalSpace (TotalSpace G P)]
+  [∀ x, TopologicalSpace (P x)] [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
+
+/-- **The Euler class of an associated bundle over `CPᴺ` in terms of weights.** Let `P` be a
+principal `G`-bundle over `CPᴺ` and `V` a complex representation of `G` with a basis `b₀, …, b_r`
+on which `G` acts through characters `χ₀, …, χ_r`. If the line of `χⱼ` has first Chern class `aⱼ c`,
+for `c` the first Chern class of the Hopf line, then `e(P ×_G V) = (∏ⱼ aⱼ) cʳ⁺¹`, read in unit
+coefficients. For the Hopf bundle and `χⱼ(z) = z ^ aⱼ` this is the equivariant Euler class of the
+representation of the circle with weights `a₀, …, a_r`. -/
+theorem uliftIntegralCohomologyEquiv_complexEulerClass_associatedBundle
+    [NormedSpace ℝ V] [IsScalarTower ℝ ℂ V] (b : Basis (Fin (r + 1)) ℂ V)
+    (χ : Fin (r + 1) → G →ₜ* Circle)
+    (hb : ∀ (g : G) j, g • b j = (χ j g : ℂ) • b j) (a : Fin (r + 1) → ℤ)
+    (ha : ∀ j, PrincipalBundle.characterFirstChernClass P (χ j) = a j • hopfLineFirstChernClass N)
+    (hV : finrank ℂ V = r + 1) :
+    (TopCat.of (ComplexProjectiveSpace N)).uliftIntegralCohomologyEquiv (2 * r + 2)
+        (complexEulerClass V (AssociatedBundle G P V) hV) =
+      (∏ j, a j) • TopCat.singularCohomologyPow (k := ℤ)
+        ((TopCat.of (ComplexProjectiveSpace N)).uliftIntegralCohomologyEquiv 2
+          (hopfLineFirstChernClass N)) (r + 1) (by omega : (r + 1) * 2 = 2 * r + 2) := by
+  rw [PrincipalBundle.complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
+    P b χ hb hV, funext ha, MultilinearMap.map_zsmul_univ, map_zsmul,
+    TopCat.uliftIntegralCohomologyEquiv_degreeTwoCupMultilinear_const]
+
+end Weights
 
 end TauCeti.ComplexProjectiveSpace
