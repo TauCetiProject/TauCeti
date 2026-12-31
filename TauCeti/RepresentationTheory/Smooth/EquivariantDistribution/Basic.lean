@@ -60,12 +60,6 @@ abbrev eigendistributionKer (χ : H →* kˣ) : Submodule k (compactlySupported 
 
 variable {χ : H →* kˣ}
 
-variable (χ) in
-/-- The functions `h • f - χ h • f` lie in the eigendistribution kernel. -/
-theorem apply_sub_smul_mem_eigendistributionKer (h : H) (f : compactlySupported k X k) :
-    compactlySupportedRep k H X k h f - (χ h : k) • f ∈ eigendistributionKer X χ :=
-  apply_sub_smul_mem_coinvariantsKer_charTwist_inv h f
-
 /-- A linear map `T` on the test functions vanishes on the eigendistribution kernel if and only if
 it is `χ`-equivariant, that is, `T (h • f) = χ h • T f` for all `h` and `f`. -/
 theorem eigendistributionKer_le_ker_iff {M : Type*} [AddCommGroup M] [Module k M]

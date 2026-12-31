@@ -185,6 +185,16 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : CompactOpen
     rw [h₁]
     exact relNorm_sub_smul_mem hχ L e'
 
+/-- In the situation of the previous lemma, a subspace which contains the eigendistribution kernel
+contains the indicator of `K • x` if and only if it contains that of `C`. -/
+private theorem orbitIndicator_mem_iff [CharZero k] {K : CompactOpenSubgroup H}
+    (hχ : ∀ h ∈ K, χ h = 1) {x : X} {C : CompactOpens X} (hx : x ∈ C)
+    (hC : ∀ y ∈ C, ∃ g ∈ K, g • x = y) {M : Submodule k (compactlySupported k X k)}
+    (hM : eigendistributionKer X χ ≤ M) : orbitIndicator k K x ∈ M ↔ openIndicator k C ∈ M := by
+  obtain ⟨a, b, ha, hb, h⟩ := exists_smul_orbitIndicator_sub_mem hχ hx hC
+  rw [← M.smul_mem_iff hb, ← M.smul_mem_iff (x := openIndicator k C) ha]
+  exact ⟨fun h' ↦ (M.sub_mem_iff_right h').1 (hM h), fun h' ↦ (M.sub_mem_iff_left h').1 (hM h)⟩
+
 /-- Modulo the eigendistribution kernel, the indicator of `K₁ • y` is a multiple of the indicator
 of `K₂ • x`, for any two points and any compact open subgroups in the kernel of `χ`. -/
 private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : CompactOpenSubgroup H}
@@ -200,17 +210,13 @@ private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : CompactOpe
     simpa [mul_comm (χ h)] using hχ₁ _ (hmem.1 hg)
   set M := Submodule.span k {orbitIndicator k K₂ x} ⊔ eigendistributionKer X χ
   have hD : eigendistributionKer X χ ≤ M := le_sup_right
-  have h₁ : orbitIndicator k (K₂ ⊓ K₃) x ∈ M := by
-    obtain ⟨a, b, ha, -, h'⟩ := exists_smul_orbitIndicator_sub_mem hχ₂
-      (C := orbitOpens (K₂ ⊓ K₃) x) (self_mem_orbitOpens _ x) fun y hy ↦
-        (mem_orbitOpens.1 hy).imp fun g ⟨hg, h'⟩ ↦ ⟨((CompactOpenSubgroup.mem_inf _ _).1 hg).1, h'⟩
-    refine (M.smul_mem_iff ha).1 ((M.sub_mem_iff_right (M.smul_mem b ?_)).1 (hD h'))
-    exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)
-  have h₂ : orbitIndicator k K₃ x ∈ M := by
-    obtain ⟨a, b, -, hb, h'⟩ := exists_smul_orbitIndicator_sub_mem hχ₃
-      (C := orbitOpens (K₂ ⊓ K₃) x) (self_mem_orbitOpens _ x) fun y hy ↦
-        (mem_orbitOpens.1 hy).imp fun g ⟨hg, h'⟩ ↦ ⟨((CompactOpenSubgroup.mem_inf _ _).1 hg).2, h'⟩
-    exact (M.smul_mem_iff hb).1 ((M.sub_mem_iff_left (M.smul_mem a h₁)).1 (hD h'))
+  have h₁ : orbitIndicator k (K₂ ⊓ K₃) x ∈ M :=
+    (orbitIndicator_mem_iff hχ₂ (self_mem_orbitOpens _ x) (fun y hy ↦ (mem_orbitOpens.1 hy).imp
+      fun g ⟨hg, h'⟩ ↦ ⟨((CompactOpenSubgroup.mem_inf _ _).1 hg).1, h'⟩) hD).1
+        (Submodule.mem_sup_left (Submodule.mem_span_singleton_self _))
+  have h₂ : orbitIndicator k K₃ x ∈ M :=
+    (orbitIndicator_mem_iff hχ₃ (self_mem_orbitOpens _ x) (fun y hy ↦ (mem_orbitOpens.1 hy).imp
+      fun g ⟨hg, h'⟩ ↦ ⟨((CompactOpenSubgroup.mem_inf _ _).1 hg).2, h'⟩) hD).2 h₁
   have h₃ : compactlySupportedRep k H X k h (orbitIndicator k K₃ x) =
       orbitIndicator k K₁ (h • x) :=
     compactlySupportedRep_orbitIndicator h fun z ↦ ⟨fun ⟨g, hg, h'⟩ ↦
@@ -218,7 +224,7 @@ private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : CompactOpe
       ⟨h⁻¹ * g * h, by simpa [hmem, mul_assoc] using hg, by simp [mul_smul, h']⟩⟩
   rw [← h₃]
   exact (M.sub_mem_iff_left (M.smul_mem ((χ h : kˣ) : k) h₂)).1
-    (hD (apply_sub_smul_mem_eigendistributionKer χ h _))
+    (hD (apply_sub_smul_mem_coinvariantsKer_charTwist_inv h _))
 
 end Indicator
 
@@ -342,8 +348,6 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃
     have hzC : τ z ∈ C ↔ z ∈ C := by
       rw [hC, hC, hττ, and_comm]
     simp only [compactlySupported.congrLeftₗ_apply, hz, e, openIndicator_apply, hzC]
-  obtain ⟨a, b, -, hb, h⟩ := exists_smul_orbitIndicator_sub_mem (fun h hh ↦ hKχ hh) (C := C)
-    ((hC x).2 ⟨hxO, by rwa [hx]⟩) fun y hy ↦ mem_orbitOpens.1 hy.1
   -- the functions `f` with `f - f ∘ τ` in the kernel form a subspace containing `e` and the kernel
   let S : Submodule k (compactlySupported k X k) := (eigendistributionKer X χ).comap
     (LinearMap.id - (compactlySupported.congrLeftₗ k k τ).toLinearMap)
@@ -351,7 +355,8 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃
     sub_mem hd (congrLeftₗ_mem_eigendistributionKer hτ hθ hd)
   have heS : e ∈ S := by simp [S, he]
   have hOS : orbitIndicator k K x ∈ S :=
-    (S.smul_mem_iff hb).1 ((S.sub_mem_iff_left (S.smul_mem a heS)).1 (hS h))
+    (orbitIndicator_mem_iff (fun h hh ↦ hKχ hh) ((hC x).2 ⟨hxO, by rwa [hx]⟩)
+      (fun y hy ↦ mem_orbitOpens.1 ((hC y).1 hy).1) hS).2 heS
   exact sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hOS) hS
     (mem_span_orbitIndicator_sup hχ (fun h hh ↦ hKχ hh) x f)
 
