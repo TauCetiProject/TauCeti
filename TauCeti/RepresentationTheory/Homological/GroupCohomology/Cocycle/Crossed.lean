@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.Group.Hom.Lift.Cocycle
-public import TauCeti.GroupTheory.CrossedCocycle.Lift
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
