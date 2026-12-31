@@ -58,6 +58,8 @@ factor is a closed immersion that is not an isomorphism.
   variety is surjective.
 * `AbelianVariety.IsSimple.dim_le_of_ne_one`: a simple abelian variety has dimension at most that
   of the source of any nonzero homomorphism into it.
+* `AbelianVariety.IsSimple.dim_eq_zero_or_exists_iso_of_eq_comp`: an abelian subvariety contained in
+  a simple abelian subvariety is zero-dimensional or equal to it.
 * `AbelianVariety.IsSimple.isIsogeny_iff_ne_one`: a homomorphism into a simple abelian variety of
   dimension at least that of the source is an isogeny exactly when it is nonzero.
 * `AbelianVariety.IsSimple.isDomain_end`: the endomorphism ring of a simple abelian variety is a
@@ -205,6 +207,16 @@ theorem IsSimple.dim_le_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1)
     B.dim ≤ A.dim :=
   have := hB.surjective_of_ne_one hf
   dim_le_of_surjective f
+
+/-- A closed immersion of abelian varieties that factors through a homomorphism `j` from a simple
+abelian variety `A` has zero-dimensional source, or is `j` up to an isomorphism of the sources. -/
+theorem IsSimple.dim_eq_zero_or_exists_iso_of_eq_comp (hA : IsSimple A) {C : AbelianVariety K}
+    {i : B ⟶ C} [hi : IsClosedImmersion (Hom.toSchemeHom i)] {p : B ⟶ A} {j : A ⟶ C}
+    (h : i = p ≫ j) : B.dim = 0 ∨ ∃ e : B ≅ A, i = e.hom ≫ j := by
+  have : IsClosedImmersion (Hom.toSchemeHom p ≫ Hom.toSchemeHom j) := by
+    rwa [← Hom.toSchemeHom_comp, ← h]
+  refine (hA.dim_eq_zero_or_isIso p (IsClosedImmersion.of_comp _ (Hom.toSchemeHom j))).imp_right
+    fun (_ : IsIso p) ↦ ⟨asIso p, h⟩
 
 /-- A homomorphism into a simple abelian variety whose dimension is at least that of the source
 is an isogeny exactly when it is nonzero. For endomorphisms of a simple abelian variety the
