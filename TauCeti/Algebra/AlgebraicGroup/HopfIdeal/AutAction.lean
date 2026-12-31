@@ -49,8 +49,8 @@ section Basic
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
 
-/-- An automorphism `e` of the coordinate ring `H` sends a Hopf ideal `I` to its inverse image under
-`e⁻¹`. -/
+/-- An automorphism `e` of the coordinate Hopf algebra `H` sends a Hopf ideal `I` to its inverse
+image under `e⁻¹`. -/
 noncomputable instance instSMulAut : SMul (Aut H) (HopfIdeal R H) where
   smul e I :=
     I.comapOfSurjective e.asIso.inv.hom (ConcreteCategory.bijective_of_isIso e.asIso.inv).2
@@ -67,9 +67,9 @@ theorem mem_aut_smul_iff {e : Aut H} {I : HopfIdeal R H} {x : H} :
     x ∈ e • I ↔ e.asIso.inv.hom x ∈ I := by
   rw [aut_smul_eq_comapOfSurjective, mem_comapOfSurjective]
 
-/-- The group of automorphisms of the coordinate ring `H` acts on the Hopf ideals of `H`: `e • I` is
-the inverse image of `I` under `e⁻¹`. If `I` cuts out the closed subgroup `K` of `G = Spec H`, then
-`e • I` cuts out the image of `K` under the automorphism `x ↦ x ∘ e⁻¹` of `G`. -/
+/-- The group of automorphisms of the coordinate Hopf algebra `H` acts on the Hopf ideals of `H`:
+`e • I` is the inverse image of `I` under `e⁻¹`. If `I` cuts out the closed subgroup `K` of
+`G = Spec H`, then `e • I` cuts out the image of `K` under the automorphism `x ↦ x ∘ e⁻¹` of `G`. -/
 noncomputable instance instMulActionAut : MulAction (Aut H) (HopfIdeal R H) where
   one_smul I := by
     ext x
@@ -92,18 +92,10 @@ theorem aut_smul_le_aut_smul_iff (e : Aut H) {I J : HopfIdeal R H} : e • I ≤
   rw [aut_smul_eq_comapOfSurjective, aut_smul_eq_comapOfSurjective,
     comapOfSurjective_le_comapOfSurjective_iff]
 
-/-- Automorphisms fix the zero ideal, which cuts out the whole group. -/
-@[simp]
-theorem aut_smul_bot (e : Aut H) : e • (⊥ : HopfIdeal R H) = ⊥ :=
-  le_bot_iff.mp <| by
-    rw [← aut_smul_le_aut_smul_iff e⁻¹, inv_smul_smul]
-    exact bot_le
-
-/-- The closed subgroup cut out by `e • I` is reduced exactly when the one cut out by `I` is. -/
-theorem isReduced_quotient_aut_smul_iff (e : Aut H) (I : HopfIdeal R H) :
-    IsReduced (CommHopfAlgCat.quotient H (e • I)) ↔ IsReduced (CommHopfAlgCat.quotient H I) := by
-  rw [aut_smul_eq_comapOfSurjective]
-  exact _root_.CommHopfAlgCat.Hom.isReduced_quotient_comapOfSurjective_iff e.asIso.inv _ I
+/-- Automorphisms act on Hopf ideals by monotone maps. In particular they fix the zero ideal, which
+cuts out the whole group, by `smul_bot`. -/
+instance instCovariantClassAut : CovariantClass (Aut H) (HopfIdeal R H) HSMul.hSMul LE.le where
+  elim e _ _ h := (aut_smul_le_aut_smul_iff e).mpr h
 
 /-- **The action on points.** Let `Θ` act on `G = Spec H` through `ρ`. If `I` cuts out the closed
 subgroup `K`, then `ρ θ • I` cuts out `θ K`: the point `θ x` lies in the closed subgroup cut out by
@@ -135,7 +127,10 @@ closed subgroup cut out by `I` onto the points of the one cut out by `ρ θ • 
 @[simp]
 theorem pointsAction_smul_quotientPointsSubgroup {Θ : Type w} [Monoid Θ] (ρ : Θ →* Aut H)
     (θ : Θ) (I : HopfIdeal R H) (A : Type w') [CommRing A] [Algebra R A] :
-    pointsAction ρ A θ • quotientPointsSubgroup H I (CommAlgCat.of R A) =
+    -- The type of the subgroups is given explicitly. The inferred type is
+    -- `Subgroup (HopfAlgebra.points (CommAlgCat.of R A))`, and then `simp` does not use the lemma.
+    HSMul.hSMul (β := Subgroup (WithConv (H →ₐ[R] A))) (γ := Subgroup (WithConv (H →ₐ[R] A)))
+        (pointsAction ρ A θ) (quotientPointsSubgroup H I (CommAlgCat.of R A)) =
       quotientPointsSubgroup H (ρ θ • I) (CommAlgCat.of R A) := by
   ext x
   rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.inv_def,

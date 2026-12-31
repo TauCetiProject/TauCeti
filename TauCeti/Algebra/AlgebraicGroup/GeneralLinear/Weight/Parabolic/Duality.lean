@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 
 /-!
 # Duality of partial flag varieties of `GLₙ₊₁`
@@ -207,27 +208,17 @@ the coordinate Hopf algebra of `GLₙ₊₁`. -/
 theorem reverseInverseTransposeCoordinateIso_mul_self :
     (.of (reverseInverseTransposeCoordinateIso R n) : Aut (coordinateHopfAlgebra R (n + 1))) *
       .of (reverseInverseTransposeCoordinateIso R n) = 1 := by
-  let θ : coordinateHopfAlgebra R (n + 1) →ₐ[R] coordinateHopfAlgebra R (n + 1) :=
-    (reverseInverseTransposeCoordinateIso R n).hom.hom
-  -- It suffices to compare the images of the generic matrix under both sides.
-  have h : θ.comp θ = AlgHom.id R _ := by
-    apply toConv_injective
-    apply (pointsMulEquiv (n + 1)).injective
-    have hθ := pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso (R := R) (n := n)
-      (coordinateHopfAlgebra R (n + 1))
-    refine (hθ (toConv θ)).trans ?_
-    have h1 := hθ (toConv (AlgHom.id R _))
-    rw [ofConv_toConv, AlgHom.id_comp] at h1
-    rw [h1]
-    ext i j
-    simp
   ext1
-  apply Iso.ext
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  simpa only [Aut.mul_asIso, Aut.one_asIso, Iso.trans_hom, Iso.refl_hom,
+  refine Iso.ext <| TauCeti.CommHopfAlgCat.hom_ext_of_apply_points
+    (fun _ ↦ pointsMulEquiv (n + 1)) (fun _ ↦ (pointsMulEquiv (n + 1)).injective) fun A x ↦ ?_
+  simp only [Aut.mul_asIso, Aut.one_asIso, Iso.trans_hom, Iso.refl_hom,
     _root_.CommHopfAlgCat.hom_comp, TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id,
-    BialgHom.comp_toAlgHom, BialgHom.id_toAlgHom] using h
+    BialgHom.comp_toAlgHom, BialgHom.id_toAlgHom, AlgHom.comp_id, ← AlgHom.comp_assoc]
+  refine (pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso A (toConv
+    (x.ofConv.comp (reverseInverseTransposeCoordinateIso R n).hom.hom.toAlgHom))).trans ?_
+  rw [pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso]
+  ext i j
+  simp
 
 variable (R) in
 /-- **The reversed inverse transpose on weight parabolics**, stated for the action

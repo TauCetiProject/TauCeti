@@ -1016,11 +1016,13 @@ open scoped Pointwise in
 `P` by `x` applies the action of `x.right` and then conjugation by `x.left` to `P ∩ N`. -/
 theorem comap_inl_conj_smul (x : N ⋊[φ] Q) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj x • P).comap inl = MulAut.conj x.left • φ x.right • P.comap inl := by
+  -- The inclusion of `N` intertwines the action of `x` on `N` with conjugation by `x`.
+  have h (n : N) : (MulAut.conj x)⁻¹ • (inl n : N ⋊[φ] Q) =
+      inl ((MulAut.conj x.left * φ x.right)⁻¹ • n) := by
+    rw [inv_smul_eq_iff, MulAut.smul_def, MulAut.conj_apply, mul_inl_mul_inv]
+    simp [mul_assoc]
   ext n
-  obtain ⟨n, rfl⟩ := (MulAut.conj x.left * φ x.right).surjective n
-  rw [← mul_smul, ← MulAut.smul_def, Subgroup.smul_mem_pointwise_smul_iff, Subgroup.mem_comap,
-    Subgroup.mem_comap, MulAut.smul_def, MulAut.mul_apply, MulAut.conj_apply, ← mul_inl_mul_inv,
-    ← MulAut.conj_apply, ← MulAut.smul_def, Subgroup.smul_mem_pointwise_smul_iff]
+  simp [← mul_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, h, -mul_inv_rev]
 
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor commutes with intersecting a subgroup with the

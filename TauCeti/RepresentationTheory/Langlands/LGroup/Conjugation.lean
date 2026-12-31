@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.RepresentationTheory.Langlands.LGroup.StableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
-import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The conjugation action of the L-group and normalizers of closed subgroups
@@ -33,8 +31,12 @@ preserves `N`. For `W = 1` this is `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_
   the points of `G` in any `k`-algebra.
 * `TauCeti.Langlands.LGroup.comap_inl_conj_smul`: the intersection of a conjugate subgroup of the
   L-group with `G(k)`.
-* `TauCeti.Langlands.LGroup.mem_normalizer_map_inl_iff`: an element of the L-group normalizes the
-  points of a reduced closed subgroup of `G` exactly when its action on `G` preserves the subgroup.
+* `TauCeti.Langlands.LGroup.mem_semidirectSubgroup_iff_conjAut_smul_eq`: for a stable closed
+  subgroup `Q` of `G` that is its own normalizer on rational points, the elements of `Q(k) ⋊ W` are
+  those whose action on `G` preserves `Q`.
+* `TauCeti.Langlands.LGroup.mem_normalizer_map_inl_iff`: over an algebraically closed field `k`, an
+  element of the L-group normalizes `N(k)`, for a reduced closed subgroup `N` of finite type of `G`,
+  exactly when its action on `G` preserves `N`.
 
 ## References
 
@@ -110,28 +112,45 @@ theorem comap_inl_conj_smul {P : Subgroup (LGroup σ k)} {I : HopfIdeal k H}
     (hPI : P.comap inl = quotientPointsSubgroup H I (CommAlgCat.of k k)) (x : LGroup σ k) :
     (MulAut.conj x • P).comap inl =
       quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) := by
-  rw [SemidirectProduct.comap_inl_conj_smul, hPI,
-    HopfIdeal.pointsAction_smul_quotientPointsSubgroup, conjAut_smul,
-    quotientPointsSubgroup_conjugate, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+  simp [SemidirectProduct.comap_inl_conj_smul, hPI, conjAut_smul]
 
-variable {σ} in
+variable {σ}
+
+/-- An element `x` of the L-group normalizes `P(k)`, for a closed subgroup `P` of `G`, exactly when
+`P` and its image under the action of `x` on `G` have the same points in `k`. -/
+theorem mem_normalizer_map_inl_iff_quotientPointsSubgroup_eq (I : HopfIdeal k H) (x : LGroup σ k) :
+    x ∈ Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
+        (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k)) ↔
+      quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) =
+        quotientPointsSubgroup H I (CommAlgCat.of k k) := by
+  -- The inclusion of `G(k)` intertwines the action of `x` on `G(k)` with conjugation by `x`.
+  have h : (MulAut.conj x : LGroup σ k →* LGroup σ k).comp inl =
+      (inl : _ →* LGroup σ k).comp (pointsAction (conjAut σ) k x).toMonoidHom :=
+    MonoidHom.ext fun g ↦ mul_inl_mul_inv_eq σ x g
+  rw [Subgroup.mem_normalizer_iff_map_conj_eq, Subgroup.map_map, h, ← Subgroup.map_map,
+    (Subgroup.map_injective inl_injective).eq_iff,
+    ← HopfIdeal.pointsAction_smul_quotientPointsSubgroup]
+  -- The pointwise action of `MulAut G` on subgroups is defined as `Subgroup.map`.
+  rfl
+
 /-- An element of the L-group that preserves a closed subgroup `P` of `G` normalizes `P(k)`. -/
 theorem mem_normalizer_map_inl_of_smul_eq {I : HopfIdeal k H} {x : LGroup σ k}
     (h : conjAut σ x • I = I) :
     x ∈ Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
       (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k)) := by
-  rw [Subgroup.mem_normalizer_iff]
-  refine fun y ↦ ⟨?_, ?_⟩
-  · rintro ⟨g, hg, rfl⟩
-    rw [mul_inl_mul_inv_eq]
-    refine Subgroup.mem_map_of_mem _ ?_
-    simpa only [h] using (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff
-      (conjAut σ) x I k g).mpr hg
-  · rintro ⟨g, hg, hgy⟩
-    refine ⟨(pointsAction (conjAut σ) k x).symm g,
-      (HopfIdeal.pointsAction_symm_mem_quotientPointsSubgroup_iff (conjAut σ) x I k g).mpr
-        (h.symm ▸ hg), ?_⟩
-    rw [← mul_right_inj x, ← mul_left_inj x⁻¹, mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply, hgy]
+  rw [mem_normalizer_map_inl_iff_quotientPointsSubgroup_eq, h]
+
+/-- Let `Q` be a stable closed subgroup of `G` such that every element of `G(k)` whose conjugation
+action preserves `Q` lies in `Q(k)`; this holds if `Q(k)` is its own normalizer in `G(k)`. Then
+`Q(k) ⋊ W` consists of the elements of the L-group whose action on `G` preserves `Q`. -/
+theorem mem_semidirectSubgroup_iff_conjAut_smul_eq {Q : HopfIdeal k H}
+    (hQ : ∀ g : WithConv (H →ₐ[k] k), Q.conjugate g = Q →
+      g ∈ quotientPointsSubgroup H Q (CommAlgCat.of k k))
+    (hQσ : Q.IsStable σ) (x : LGroup σ k) :
+    x ∈ hQσ.semidirectSubgroup k ↔ conjAut σ x • Q = Q := by
+  rw [conjAut_smul, HopfIdeal.isStable_iff_forall_smul_eq.mp hQσ,
+    HopfIdeal.IsStable.mem_semidirectSubgroup]
+  exact ⟨HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup Q, hQ _⟩
 
 end Conjugation
 
@@ -140,9 +159,9 @@ section Normalizer
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
   {σ : W →* Aut H}
 
-/-- **The normalizer of a closed subgroup in the L-group.** Let `P` be a reduced closed subgroup of
-finite type of `G`, cut out by `I`. An element of the L-group normalizes `P(k)` exactly when its
-action on `G` preserves `P`. -/
+/-- **The normalizer of a closed subgroup in the L-group.** Let `k` be algebraically closed, and let
+`P` be a reduced closed subgroup of finite type of `G`, cut out by `I`. An element of the L-group
+normalizes `P(k)` exactly when its action on `G` preserves `P`. -/
 theorem mem_normalizer_map_inl_iff [IsAlgClosed k] (I : HopfIdeal k H)
     [Algebra.FiniteType k (CommHopfAlgCat.quotient H I)]
     [IsReduced (CommHopfAlgCat.quotient H I)] (x : LGroup σ k) :
@@ -153,13 +172,9 @@ theorem mem_normalizer_map_inl_iff [IsAlgClosed k] (I : HopfIdeal k H)
   have key {y : LGroup σ k} (hy : y ∈ Subgroup.normalizer
       (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
         (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k))) :
-      conjAut σ y • I ≤ I := by
-    refine HopfIdeal.le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_
-    have h := Subgroup.mem_normalizer_iff.mp hy (inl ((pointsAction (conjAut σ) k y).symm g))
-    rw [mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply, Subgroup.mem_map_iff_mem inl_injective,
-      Subgroup.mem_map_iff_mem inl_injective,
-      HopfIdeal.pointsAction_symm_mem_quotientPointsSubgroup_iff] at h
-    exact h.mpr hg
+      conjAut σ y • I ≤ I :=
+    HopfIdeal.le_of_quotientPointsSubgroup_le (K := k)
+      ((mem_normalizer_map_inl_iff_quotientPointsSubgroup_eq I y).mp hy).ge
   refine ⟨fun hx ↦ le_antisymm (key hx) ?_, mem_normalizer_map_inl_of_smul_eq⟩
   rw [← HopfIdeal.aut_smul_le_aut_smul_iff (conjAut σ x)⁻¹, inv_smul_smul, ← map_inv]
   exact key (inv_mem hx)
