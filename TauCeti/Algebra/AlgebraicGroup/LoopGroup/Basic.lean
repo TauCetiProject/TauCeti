@@ -151,6 +151,13 @@ theorem positiveLoopToLoop_def :
       Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H)) :=
   (rfl)
 
+/-- The inclusion of positive loops into loops, as a morphism of presheaves of groups on the
+affine site. -/
+noncomputable abbrev positiveLoopToLoopPresheaf :
+    unopUnop (CommAlgCat.{u} k) ⋙ positiveLoopGroup k H ⟶
+      unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H :=
+  Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k)) (positiveLoopToLoop k H)
+
 /-- The homomorphism `L⁺G(R) → LG(R)` composes a positive loop with `R⟦t⟧ → R⸨t⸩`. -/
 lemma positiveLoopToLoop_app_apply (R : CommAlgCat.{w} k) (g : (positiveLoopGroup k H).obj R) :
     (positiveLoopToLoop k H).app R g = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g :=
