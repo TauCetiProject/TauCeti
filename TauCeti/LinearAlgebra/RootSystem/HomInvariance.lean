@@ -46,6 +46,8 @@ weight-space vectors.
   kernel is the preimage of the target central kernel under the weight map.
 * `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
   the target central kernel.
+* `RootPairing.Equiv.coweightEquiv_symm_coroot`: the inverse of the coweight map of an equivalence
+  carries coroots to the coroots matched by the index bijection.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
   which the source root pairing takes values. `RootPairing.Hom.isValuedIn_source` is the converse.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
@@ -280,6 +282,14 @@ theorem Equiv.map_corootKer (e : P.Equiv P₂) :
     P.corootKer.map e.weightMap = P₂.corootKer := by
   rw [← e.toHom.comap_corootKer,
     Submodule.map_comap_eq_of_surjective e.bijective_weightMap.surjective]
+
+/-- The inverse of the coweight map of an equivalence `e` of root pairings carries the coroot
+`αᵢ^∨` to the coroot with index `e.indexEquiv i`. -/
+@[simp]
+theorem Equiv.coweightEquiv_symm_coroot (e : P.Equiv P₂) (i : ι) :
+    e.coweightEquiv.symm (P.coroot i) = P₂.coroot (e.indexEquiv i) := by
+  rw [LinearEquiv.symm_apply_eq, coweightEquiv_apply, Hom.coroot_coweightMap_apply,
+    _root_.Equiv.symm_apply_apply]
 
 /-- Pushing a base forward along an equivalence of root pairings reindexes its `S`-valued Cartan
 matrix, without requiring `S → R` to be injective: `RootPairing.pairingIn` is chosen solely from

@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchinson
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # Examples of graph-directed systems
@@ -59,17 +60,9 @@ noncomputable def goldenMean : GraphIFS (Fin 2) (Fin 3) ℝ where
   tgt := ![0, 1, 0]
 
 /-- The iterated function system `x ↦ x/2`, `x ↦ x/4 + 1/2` on `ℝ`, with the ratios `1/2`, `1/4`. -/
-noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ where
-  toFun := ![fun x ↦ x / 2, fun x ↦ x / 4 + 1 / 2]
-  ratio := ![1 / 2, 1 / 4]
-  ratio_pos i := by fin_cases i <;> simp
-  ratio_lt_one i := by
-    fin_cases i
-    · exact NNReal.half_lt_self one_ne_zero
-    · exact NNReal.coe_lt_coe.1 (by norm_num)
-  lipschitz i := by
-    refine .of_dist_le_mul fun x y ↦ le_of_eq ?_
-    fin_cases i <;> simp [Real.dist_eq, ← sub_div, abs_div] <;> ring
+noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ :=
+  smulAddIFS (𝕜 := ℝ) ![1 / 2, 1 / 4] ![0, 1 / 2] (by simp [Fin.forall_fin_two])
+    (by norm_num [Fin.forall_fin_two])
 
 @[simp]
 theorem coe_goldenMean :
@@ -89,12 +82,18 @@ theorem goldenMean_tgt : goldenMean.tgt = ![0, 1, 0] :=
   (rfl)
 
 @[simp]
-theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] :=
-  (rfl)
+theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] := by
+  ext i x
+  fin_cases i <;> simp [goldenMeanIFS] <;> ring
 
 @[simp]
-theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] :=
-  (rfl)
+theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] := by
+  ext i
+  fin_cases i <;> simp [goldenMeanIFS]
+
+/-- The maps `x ↦ x/2`, `x ↦ x/4 + 1/2` form a similarity system. -/
+theorem isSimilarity_goldenMeanIFS : goldenMeanIFS.IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The golden-mean system is a similarity system. -/
 theorem isSimilarity_goldenMean : goldenMean.IsSimilarity where
