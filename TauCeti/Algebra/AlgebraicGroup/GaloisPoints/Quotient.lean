@@ -28,11 +28,13 @@ equivariant for the group `Γ` of `k`-automorphisms of `L`. Consequently two cla
 `H¹(Γ, G(L))` have the same image in `H¹(Γ, (G/Z)(L))` exactly when they differ by the action of a
 class of `H¹(Γ, Z(L))`.
 
-For a homomorphism `G → Q` with kernel `N`, central or not, a rational point of `Q` that lifts to
-`G(L)` for a Galois extension `L/k` defines a class in `H¹(Γ, N(L))`, which is trivial exactly when
-the point lifts to `G(k)`. So `G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is
-trivial. If `k` is perfect and `L` is its algebraic closure, the first condition holds for every
-quotient homomorphism. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
+Now let `L` be a commutative ring and `k` the subring fixed by the group `Γ` of `k`-automorphisms of
+`L`, for instance a Galois extension `L/k` of fields. For a homomorphism `G → Q` of affine groups
+over `k` with kernel `N`, central or not, a rational point of `Q` that lifts to `G(L)` defines a
+class in `H¹(Γ, N(L))`, which is trivial exactly when the point lifts to `G(k)`. So `G(k) → Q(k)` is
+surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect field and `L` is
+its algebraic closure, the first condition holds for every quotient homomorphism of groups of finite
+type. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
 
 ## Main declarations
 
@@ -206,13 +208,16 @@ end Projection
 
 section Rational
 
-/-- **Rational points lift if the kernel has trivial `H¹`.** Let `f` be the coordinate map of a
-homomorphism `G → Q` of affine groups over `k` with kernel `N`, and let `L/k` be a Galois extension,
-finite or infinite, such that `Gal(L/k)` acts continuously on the discrete group `G(L)`, for
-instance with `G` of finite type or `L/k` finite. If `G(L) → Q(L)` is surjective and
-`H¹(Gal(L/k), N(L))` is trivial, then `G(k) → Q(k)` is surjective. -/
-theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [Field k]
-    {H K : _root_.CommHopfAlgCat.{v} k} (L : Type w) [Field L] [Algebra k L] [IsGalois k L]
+/-- **Rational points lift if the kernel has trivial `H¹`.** Let `L` be a commutative ring and `k` a
+subring that consists of the elements fixed by the group `Γ` of `k`-automorphisms of `L`. The main
+example is a Galois extension `L/k` of fields, finite or infinite. Let `f` be the coordinate map of
+a homomorphism `G → Q` of affine groups over `k` with kernel `N`, and give `Γ` a topology for which
+it acts continuously on the discrete group `G(L)`. For a Galois extension of fields the Krull
+topology has this property if `G` is of finite type or `L/k` is finite. If `G(L) → Q(L)` is
+surjective and `H¹(Γ, N(L))` is trivial, then `G(k) → Q(k)` is surjective. -/
+theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [CommRing k]
+    {H K : _root_.CommHopfAlgCat.{v} k} (L : Type w) [CommRing L] [Algebra k L] [FaithfulSMul k L]
+    [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [TopologicalSpace (L ≃ₐ[k] L)]
     [ContinuousSMul (L ≃ₐ[k] L) (GaloisPoints k K L)] (f : H ⟶ K)
     (hs : Function.Surjective (map L f.hom))
     [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
@@ -235,22 +240,20 @@ theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [Field k]
     ((GaloisPoints.map_ofRational f.hom x).symm.trans hxy)⟩
 
 /-- **Quotients by groups with trivial `H¹` are surjective on rational points** over a perfect field
-`k`. Let `f` be the coordinate map of a homomorphism `G → Q` of affine groups, where `G` is of
-finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and the kernel `N` has
-trivial `H¹(Gal(L/k), N(L))` for the algebraic closure `L` of `k`, then `G(k) → Q(k)` is surjective.
--/
-theorem Hom.mapDomain_surjective_of_subsingleton_nonabelianH1 {k : Type u} [Field k]
-    [PerfectField k] {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K] (f : H ⟶ K)
-    (hf : Function.Injective f.hom)
-    [Subsingleton (NonabelianH1 (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
-      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f))
-        (AlgebraicClosure k)))] :
+`k`. Let `L/k` be an algebraically closed Galois extension, that is, an algebraic closure of the
+perfect field `k`, and let `f` be the coordinate map of a homomorphism `G → Q` of affine groups,
+where `G` is of finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and
+the kernel `N` has trivial `H¹(Gal(L/k), N(L))`, then `G(k) → Q(k)` is surjective. -/
+theorem Hom.mapDomain_surjective_of_subsingleton_nonabelianH1 {k : Type u} [Field k] (L : Type w)
+    [Field L] [Algebra k L] [IsAlgClosed L] [IsGalois k L] {H K : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k K] (f : H ⟶ K) (hf : Function.Injective f.hom)
+    [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
+      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))] :
     Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
   have := CommHopfAlgCat.finiteType_of_injective f hf
-  have : IsGalois k (AlgebraicClosure k) := ⟨⟩
-  refine f.mapDomain_surjective_of_map_surjective (AlgebraicClosure k) fun y ↦ ?_
+  refine f.mapDomain_surjective_of_map_surjective L fun y ↦ ?_
   obtain ⟨y, rfl⟩ := (equiv k H _).surjective y
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective (AlgebraicClosure k) f hf y
+  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective L f hf y
   exact ⟨equiv k K _ x, map_equiv f.hom x⟩
 
 end Rational

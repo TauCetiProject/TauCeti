@@ -150,6 +150,6 @@ theorem mapDomain_surjective_of_unipotent_kernel {H K : _root_.CommHopfAlgCat.{u
     (hker : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient K (kernelHopfIdeal f))) :
     Function.Surjective (BialgHom.mapDomain (A := k) f.hom) :=
   have := hker.subsingleton_nonabelianH1 (AlgebraicClosure k)
-  f.mapDomain_surjective_of_subsingleton_nonabelianH1 hf
+  f.mapDomain_surjective_of_subsingleton_nonabelianH1 (AlgebraicClosure k) hf
 
 end CommHopfAlgCat.Hom

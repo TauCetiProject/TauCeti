@@ -126,11 +126,10 @@ theorem HopfAlgebra.exists_openSubgroup_isCompact_isProP_of_field {E : Type*} [F
   obtain ⟨e⟩ : Nonempty (GeneralLinear.ClosedImmersion E H) := inferInstance
   obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP E (Fin e.dim) p
   have hg := e.isClosedEmbedding_onPoints E
-  have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
   refine ⟨J.comap (e.onPoints E) hg.continuous, hg.isCompact_preimage hJc,
-    IsProP.of_isInducing (G := J.toSubgroup) (IsProP.top hJ)
-      (f := (e.onPoints E).subgroupComap J.toSubgroup) ?_ le_top⟩
-  -- By definition, `subgroupComap` restricts the domain and the codomain of the function.
-  exact .codRestrict (hg.isInducing.comp .subtypeVal) _
+    hJ.of_isInducing hJc (f := (e.onPoints E).comp (J.toSubgroup.comap (e.onPoints E)).subtype)
+      (hg.isInducing.comp .subtypeVal) ?_⟩
+  rintro _ ⟨x, rfl⟩
+  exact x.property
 
 end TauCeti

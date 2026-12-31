@@ -150,7 +150,7 @@ theorem HopfIdeal.exists_monotone_compactSpace_hasUnitProOrder_unipotentRadicalP
 nonarchimedean local field that is trivial on every compact subgroup of `S`, such as a modulus
 character, is trivial on the elements of `S` that lie in some unipotent closed subgroup of finite
 type. The rational points of that subgroup need not be contained in `S`. -/
-theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_quotientPointsSubgroup {M : Type*} [Monoid M]
+theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_quotientPointsSubgroup {M : Type*} [MulOneClass M]
     {H : _root_.CommHopfAlgCat.{v} F} {S : Subgroup (WithConv (H →ₐ[F] F))}
     (hS : IsClosed (S : Set (WithConv (H →ₐ[F] F)))) (χ : S →* M)
     (hχ : ∀ K : Subgroup S, IsCompact (K : Set S) → ∀ g ∈ K, χ g = 1) {I : HopfIdeal F H}
@@ -169,7 +169,7 @@ theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_quotientPointsSubgroup {M : Typ
 nonarchimedean local field that is trivial on every compact subgroup of `S`, such as a modulus
 character, is trivial on the elements of `S` that lie in the unipotent radical of some closed
 subgroup. -/
-theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
+theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints {M : Type*} [MulOneClass M]
     {G : FiniteTypeCommHopfAlgCat.{u, u} F} {S : Subgroup (WithConv (G →ₐ[F] F))}
     (hS : IsClosed (S : Set (WithConv (G →ₐ[F] F)))) (χ : S →* M)
     (hχ : ∀ K : Subgroup S, IsCompact (K : Set S) → ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : S}
@@ -181,7 +181,7 @@ theorem _root_.MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints {M : Typ
 /-- A homomorphism on the rational points of an affine group over a nonarchimedean local field that
 is trivial on every compact subgroup, such as an unramified character, is trivial on the rational
 points of each unipotent closed subgroup of finite type. -/
-theorem _root_.MonoidHom.apply_eq_one_of_mem_quotientPointsSubgroup {M : Type*} [Monoid M]
+theorem _root_.MonoidHom.apply_eq_one_of_mem_quotientPointsSubgroup {M : Type*} [MulOneClass M]
     {H : _root_.CommHopfAlgCat.{v} F} (χ : WithConv (H →ₐ[F] F) →* M)
     (hχ : ∀ K : Subgroup (WithConv (H →ₐ[F] F)), IsCompact (K : Set (WithConv (H →ₐ[F] F))) →
       ∀ g ∈ K, χ g = 1) {I : HopfIdeal F H} [Algebra.FiniteType F (CommHopfAlgCat.quotient H I)]
@@ -195,7 +195,7 @@ theorem _root_.MonoidHom.apply_eq_one_of_mem_quotientPointsSubgroup {M : Type*} 
 /-- A homomorphism on the rational points of an affine group over a nonarchimedean local field that
 is trivial on every compact subgroup, such as an unramified character, is trivial on the rational
 points of the unipotent radical of each closed subgroup. -/
-theorem _root_.MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints {M : Type*} [Monoid M]
+theorem _root_.MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints {M : Type*} [MulOneClass M]
     {G : FiniteTypeCommHopfAlgCat.{u, u} F} (χ : WithConv (G →ₐ[F] F) →* M)
     (hχ : ∀ K : Subgroup (WithConv (G →ₐ[F] F)), IsCompact (K : Set (WithConv (G →ₐ[F] F))) →
       ∀ g ∈ K, χ g = 1) (I : HopfIdeal F G) {g : WithConv (G →ₐ[F] F)}
