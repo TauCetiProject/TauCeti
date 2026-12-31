@@ -139,27 +139,15 @@ theorem internalEndOne_comp_map_transition :
   -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
   exact this.symm.trans (Category.comp_id (internalEndOne (E.adj i)))
 
-/-- The unit of the internal endomorphisms of `E.obj j`, with target written in terms of `F`. -/
-private noncomputable def endOne (j : J) : 𝟙_ A ⟶ F.obj (E.obj j).obj :=
-  (internalEndOne (E.adj j) :)
-
-@[reassoc]
-private theorem endOne_comp_map_transition : E.endOne j ≫ F.map (E.transition h).hom = E.endOne i :=
-  E.internalEndOne_comp_map_transition h
-
-/-- Morphisms out of `E.obj j` in the `j`-th subcategory agree when they agree on the unit. -/
-private theorem obj_hom_ext {Y : (E.P j).FullSubcategory} {f g : E.obj j ⟶ Y}
-    (h : E.endOne j ≫ F.map f.hom = E.endOne j ≫ F.map g.hom) : f = g :=
-  -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
-  hom_ext_of_internalEndOne_comp (E.adj j) h
-
 /-- The transition morphism for `j ≤ j` is the identity. -/
 @[simp]
 theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.obj j).obj := by
   -- The inclusion of `E.P j` in itself is the identity on objects.
-  have : (E.transition (le_refl j) : E.obj j ⟶ E.obj j) = 𝟙 (E.obj j) := E.obj_hom_ext <| by
-    rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.id_hom, F.map_id,
-      Category.comp_id]
+  have : (E.transition (le_refl j) : E.obj j ⟶ E.obj j) = 𝟙 (E.obj j) :=
+    hom_ext_of_internalEndOne_comp (E.adj j) <| by
+      rw [Functor.map_id, Category.comp_id]
+      -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
+      exact E.internalEndOne_comp_map_transition (le_refl j)
   exact congrArg (fun f => f.hom) this
 
 /-- The transition morphisms compose. -/
@@ -169,10 +157,13 @@ theorem transition_trans_hom {k : J} (h' : j ≤ k) :
   -- the inclusion of `E.P i` in `E.P k`.
   have : E.transition (h.trans h') =
       E.transition h' ≫ (ObjectProperty.ιOfLE (E.monotone h')).map (E.transition h) :=
-    E.obj_hom_ext <| by
-      rw [E.endOne_comp_map_transition, ObjectProperty.FullSubcategory.comp_hom, F.map_comp,
-        E.endOne_comp_map_transition_assoc, ObjectProperty.ιOfLE_map, ObjectProperty.homMk_hom,
-        E.endOne_comp_map_transition]
+    hom_ext_of_internalEndOne_comp (E.adj k) <| by
+      rw [Functor.map_comp]
+      -- The functor `(E.P k).ι ⋙ F` is `F` on the underlying objects and morphisms, and the
+      -- inclusion of `E.P j` in `E.P k` does not change the underlying morphisms.
+      exact (E.internalEndOne_comp_map_transition (h.trans h')).trans
+        ((E.internalEndOne_comp_map_transition_assoc h' _).trans
+          (E.internalEndOne_comp_map_transition h)).symm
   exact congrArg (fun f => f.hom) this
 
 /-- The transition morphism is the one for which the comparison of internal Homs is the identity: on
@@ -387,9 +378,8 @@ theorem RepresentableExhaustion.isEquivalence_lift_toComod
       infer_instance
     exact isCardinalPresentable_of_iso e _
   · intro j N hN
-    obtain ⟨N', ⟨e⟩⟩ := (ι.opMop.essImage_mapComod_iff _ N).2 hN
-    exact ⟨(E.comodExhaustion.piece j).objPreimage N',
-      ⟨(ι.opMop.mapComod _).mapIso ((E.comodExhaustion.piece j).objObjPreimageIso N') ≪≫ e⟩⟩
+    exact (Functor.essImage_comp_apply_of_essSurj (F := E.comodExhaustion.piece j)
+      (G := ι.opMop.mapComod _)).2 ((ι.opMop.essImage_mapComod_iff _ N).2 hN)
 
 /-- The equivalence of `RepresentableExhaustion.isEquivalence_lift_toComod`, for the colimit of the
 comonoids `ι.obj (E.dual j)`. This colimit exists as soon as `D` has colimits of shape `J`. -/

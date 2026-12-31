@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Comod.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Bifunctor
 public import Mathlib.CategoryTheory.Presentable.Finite
 
 /-!
@@ -77,16 +78,6 @@ variable [IsFiltered J] {X : D} [IsFinitelyPresentable.{w} X]
 
 include hc
 
-omit [MonoidalLeftAction C D] in
-/-- Let `G : C ⥤ D` preserve the colimit of the `K j`. Two morphisms `X ⟶ G (K j)` which agree over
-the colimit agree at a finite stage. -/
-private theorem exists_comp_map_eq (G : C ⥤ D) [PreservesColimitsOfShape J G]
-    (f g : X ⟶ G.obj (K.obj j).X) (h : f ≫ G.map (coproj c j) = g ≫ G.map (coproj c j)) :
-    ∃ (k : J) (u : j ⟶ k), f ≫ G.map (K.map u).hom = g ≫ G.map (K.map u).hom :=
-  have := (isCardinalFiltered_aleph0_iff.{w} J).2 inferInstance
-  IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{w} (isColimitOfPreserves G hc)
-    f g h
-
 variable {Y : D}
 
 /-- Two morphisms `X ⟶ K j ⊙ₗ Y` which agree over the colimit agree at a finite stage. -/
@@ -94,17 +85,8 @@ private theorem exists_comp_actionHomLeft_eq
     [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C Y)] (f g : X ⟶ (K.obj j).X ⊙ₗ Y)
     (h : f ≫ coproj c j ⊵ₗ Y = g ≫ coproj c j ⊵ₗ Y) :
     ∃ (k : J) (u : j ⟶ k), f ≫ (K.map u).hom ⊵ₗ Y = g ≫ (K.map u).hom ⊵ₗ Y :=
-  exists_comp_map_eq hc (MonoidalLeftAction.actionRight C Y) f g h
-
-/-- Two morphisms `X ⟶ A ⊙ₗ K j ⊙ₗ Y` which agree over the colimit agree at a finite stage. -/
-private theorem exists_comp_actionHomRight_actionHomLeft_eq {A : C}
-    [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C Y)]
-    [PreservesColimitsOfShape J (MonoidalLeftAction.actionLeft D A)]
-    (f g : X ⟶ A ⊙ₗ (K.obj j).X ⊙ₗ Y)
-    (h : f ≫ A ⊴ₗ (coproj c j ⊵ₗ Y) = g ≫ A ⊴ₗ (coproj c j ⊵ₗ Y)) :
-    ∃ (k : J) (u : j ⟶ k), f ≫ A ⊴ₗ ((K.map u).hom ⊵ₗ Y) = g ≫ A ⊴ₗ ((K.map u).hom ⊵ₗ Y) :=
-  exists_comp_map_eq hc
-    (MonoidalLeftAction.actionRight C Y ⋙ MonoidalLeftAction.actionLeft D A) f g h
+  exists_eq_of_preservesColimit_coyoneda_self
+    (isColimitOfPreserves (MonoidalLeftAction.actionRight C Y) hc) f g h
 
 /-- Two morphisms `X ⟶ K j ⊙ₗ K j ⊙ₗ Y` which agree over the colimit agree at a finite stage. -/
 private theorem exists_comp_actionHomLeft_actionHomRight_eq
@@ -115,26 +97,13 @@ private theorem exists_comp_actionHomLeft_actionHomRight_eq
       g ≫ coproj c j ⊵ₗ _ ≫ c.pt.X ⊴ₗ (coproj c j ⊵ₗ Y)) :
     ∃ (k : J) (u : j ⟶ k),
       f ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) =
-        g ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) := by
-  -- First pass to a finite stage in the left factor, then in the right factor.
-  obtain ⟨k, u, hu⟩ := exists_comp_actionHomLeft_eq hc
-    (f ≫ (K.obj j).X ⊴ₗ (coproj c j ⊵ₗ Y)) (g ≫ (K.obj j).X ⊴ₗ (coproj c j ⊵ₗ Y)) (by
-      rwa [Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange])
-  obtain ⟨l, v, hv⟩ := exists_comp_actionHomRight_actionHomLeft_eq hc
-    (f ≫ (K.map u).hom ⊵ₗ _) (g ≫ (K.map u).hom ⊵ₗ _) (by
-      rwa [Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange,
-        ← Category.assoc, ← Category.assoc] at hu)
-  -- Then compare the two stages.
-  obtain ⟨m, a, b, hab⟩ := IsFiltered.span u v
-  have key (f : X ⟶ (K.obj j).X ⊙ₗ (K.obj j).X ⊙ₗ Y) :
-      f ≫ (K.map (u ≫ a)).hom ⊵ₗ _ ≫ (K.obj m).X ⊴ₗ ((K.map (v ≫ b)).hom ⊵ₗ Y) =
-        ((f ≫ (K.map u).hom ⊵ₗ _) ≫ (K.obj k).X ⊴ₗ ((K.map v).hom ⊵ₗ Y)) ≫
-          (K.map a).hom ⊵ₗ _ ≫ (K.obj m).X ⊴ₗ ((K.map b).hom ⊵ₗ Y) := by
-    simp only [K.map_comp, Comon.comp_hom', MonoidalLeftAction.comp_actionHomLeft,
-      MonoidalLeftAction.actionHomRight_comp, Category.assoc,
-      MonoidalLeftAction.action_exchange_assoc]
-  rw [← hab] at key
-  exact ⟨m, u ≫ a, by rw [key, key, hv]⟩
+        g ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) :=
+  -- The objects `K i ⊙ₗ K j ⊙ₗ Y` have colimit `c.pt ⊙ₗ c.pt ⊙ₗ Y` over `J × J`, hence also over the
+  -- diagonal, which is final.
+  exists_eq_of_preservesColimit_coyoneda_self
+    ((Functor.Final.isColimitWhiskerEquiv (Functor.diag J) _).symm
+      (isColimitOfPreserves₂ (MonoidalLeftAction.curriedAction C D) hc
+        (isColimitOfPreserves (MonoidalLeftAction.actionRight C Y) hc))) f g h
 
 variable {M N : Comod D (K.obj j).X}
 

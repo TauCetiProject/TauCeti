@@ -353,17 +353,13 @@ theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X
 pieces are moreover fully faithful, then `M` is equivalent to the category of comodules over the
 colimit whose underlying object satisfies `Q`. -/
 theorem isEquivalence_lift_glue [∀ j, (E.piece j).Full] [∀ j, (E.piece j).Faithful] :
-    ((Q.inverseImage (forget D c.pt.X)).lift (E.glue c) hG).IsEquivalence where
-  faithful :=
-    Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ (E.glue c) hG)
-  full :=
-    have (X : M) : IsFinitelyPresentable.{w} (G.obj X) := hQ _ (hG X)
-    have := E.full_glue hc
-    Functor.Full.of_comp_faithful_iso (ObjectProperty.liftCompιIso _ (E.glue c) hG)
-  essSurj :=
-    { mem_essImage N := by
-        obtain ⟨X, ⟨e⟩⟩ := (E.essImage_glue_iff hc hQ hG hE N.obj).2 N.property
-        exact ⟨X, ⟨ObjectProperty.isoMk _ e⟩⟩ }
+    ((Q.inverseImage (forget D c.pt.X)).lift (E.glue c) hG).IsEquivalence := by
+  have (X : M) : IsFinitelyPresentable.{w} (G.obj X) := hQ _ (hG X)
+  have := E.full_glue hc
+  refine (ObjectProperty.isEquivalence_lift_iff _ _ _).2 ?_
+  rw [ObjectProperty.isoClosure_eq_self]
+  ext N
+  exact E.essImage_glue_iff hc hQ hG hE N
 
 end Exhaustion
 
