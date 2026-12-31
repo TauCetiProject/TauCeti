@@ -48,7 +48,6 @@ local notation "Ω" => SmoothForm I B ℝ 2
 
 variable [IsManifold I ∞ B]
   [RiemannianBundle (fun x : B ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ EB (fun x : B ↦ TangentSpace I x)]
   [CompactSpace B] [MeasurableSpace B] [BorelSpace B] [SecondCountableTopology B]
   (o : Manifold.Orientation I B (Fin (2 + 2)))
   {F : Type*} {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
@@ -57,14 +56,12 @@ variable [IsManifold I ∞ B]
   (A : s.DetConnection I)
 
 open compactlySupportedForms
-local instance : IsContinuousRiemannianBundle EB
-    (fun x : B ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := EB)
-    (V := fun x : B ↦ TangentSpace I x)
-
 local notation "L" => (toL2Form I B 2 ∘ₗ
   (LinearEquiv.toLinearMap (ofCompactSpace I B 2)))
+
+section
+
+variable [IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace I x)]
 
 /-- The signed coordinate relative to the curvature of `A`, using the real coefficients
 of imaginary forms. The normal `γ` need not have unit length. -/
@@ -74,17 +71,6 @@ def wallCoordinate (γ η : Ω) : ℝ :=
 /-- The coordinate is the real L² pairing of the curvature difference with the normal. -/
 theorem wallCoordinate_def (γ η : Ω) :
     wallCoordinate A γ η = ⟪L (A.isConnectionForm.circleCurvature - η), L γ⟫_ℝ := (rfl)
-
-/-- The wall coordinate as an integral, including for nonclosed perturbations. -/
-theorem wallCoordinate_eq_integralTopForm (γ η : Ω) :
-    wallCoordinate A γ η = integralTopForm o (fun x ↦
-      alternatingFormInner (TangentSpace I x) 2
-        ((A.isConnectionForm.circleCurvature - η).val x) (γ.val x) • riemannianVolumeForm o x) := by
-  rw [wallCoordinate_def]
-  simpa only [coe_ofCompactSpace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    (integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
-      (ofCompactSpace I B 2 (A.isConnectionForm.circleCurvature - η))
-      (ofCompactSpace I B 2 γ)).symm
 
 /-- Translating the perturbation subtracts its displacement paired with the normal. -/
 theorem wallCoordinate_add (γ η ξ : Ω) :
@@ -162,6 +148,27 @@ theorem surjective_wallCoordinate {V : Type*} [AddCommMonoid V] [Module ℝ V]
   rw [div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hn))]
   exact add_sub_cancel _ _
 
+end
+
+variable [IsContMDiffRiemannianBundle I ∞ EB (fun x : B ↦ TangentSpace I x)]
+
+local instance : IsContinuousRiemannianBundle EB
+    (fun x : B ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := EB)
+    (V := fun x : B ↦ TangentSpace I x)
+
+/-- The wall coordinate as an integral, including for nonclosed perturbations. -/
+theorem wallCoordinate_eq_integralTopForm (γ η : Ω) :
+    wallCoordinate A γ η = integralTopForm o (fun x ↦
+      alternatingFormInner (TangentSpace I x) 2
+        ((A.isConnectionForm.circleCurvature - η).val x) (γ.val x) • riemannianVolumeForm o x) := by
+  rw [wallCoordinate_def]
+  simpa only [coe_ofCompactSpace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+    (integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
+      (ofCompactSpace I B 2 (A.isConnectionForm.circleCurvature - η))
+      (ofCompactSpace I B 2 γ)).symm
+
 variable [T2Space B]
 
 variable {γ : SmoothForm I B ℝ 2}
@@ -232,7 +239,7 @@ theorem mem_reducibleWall_iff_wallCoordinate_eq_zero {η : Ω} :
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [ContinuousAdd V] [ContinuousSMul ℝ V]
 
-include hc hs hb hne in
+include hc hs hb in
 /-- **The positive chamber** is the connected component through each of its points in the
 complement of the reducible wall. Only continuity of the scalar coordinate is needed. -/
 theorem connectedComponentIn_compl_reducibleWall_of_pos (φ : V →ₗ[ℝ] Ω)
@@ -240,12 +247,15 @@ theorem connectedComponentIn_compl_reducibleWall_of_pos (φ : V →ₗ[ℝ] Ω)
     {η : V} (hη : 0 < wallCoordinate A γ (φ η)) :
     connectedComponentIn {θ : V | φ θ ∉ s.reducibleWall o} η =
       {θ : V | 0 < wallCoordinate A γ (φ θ)} := by
+  have hne : γ ≠ 0 := by
+    rintro rfl
+    simp at hη
   have he (θ : V) := mem_reducibleWall_iff_wallCoordinate_eq_zero o A hc hs hb hne (η := φ θ)
   exact connectedComponentIn_eq_of_lt (convex_pos_wallCoordinate A φ γ).isPreconnected
     (fun θ hθ h ↦ (ne_of_gt hθ) ((he θ).1 h)) hη hη hw.continuousOn
     (fun θ hθ ↦ mt (he θ).2 hθ) (fun _ _ h ↦ h)
 
-include hc hs hb hne in
+include hc hs hb in
 /-- **The negative chamber** is the other component of the wall complement. -/
 theorem connectedComponentIn_compl_reducibleWall_of_neg (φ : V →ₗ[ℝ] Ω)
     (hw : Continuous (fun η : V ↦ wallCoordinate A γ (φ η)))
@@ -258,7 +268,7 @@ theorem connectedComponentIn_compl_reducibleWall_of_neg (φ : V →ₗ[ℝ] Ω)
   have hη' : 0 < wallCoordinate A (-γ) (φ η) := by simpa using hη
   simpa only [wallCoordinate_neg, neg_pos] using
     connectedComponentIn_compl_reducibleWall_of_pos o A (Submodule.neg_mem _ hc)
-      (Submodule.neg_mem _ hs) hb (neg_ne_zero.mpr hne) φ hw' hη'
+      (Submodule.neg_mem _ hs) hb φ hw' hη'
 
 include hc hs hb hne in
 /-- Two parameters can be joined without encountering a reducible precisely
@@ -277,9 +287,9 @@ theorem joinedIn_compl_reducibleWall_iff (φ : V →ₗ[ℝ] Ω)
       hp.subset_connectedComponentIn
         (mem_pathComponentIn_self h.source_mem) pathComponentIn_subset h
     rcases lt_or_gt_of_ne ((hoff η).1 h.source_mem) with hη | hη
-    · rw [connectedComponentIn_compl_reducibleWall_of_neg o A hc hs hb hne φ hw hη] at hm
+    · rw [connectedComponentIn_compl_reducibleWall_of_neg o A hc hs hb φ hw hη] at hm
       exact mul_pos_of_neg_of_neg hη hm
-    · rw [connectedComponentIn_compl_reducibleWall_of_pos o A hc hs hb hne φ hw hη] at hm
+    · rw [connectedComponentIn_compl_reducibleWall_of_pos o A hc hs hb φ hw hη] at hm
       exact mul_pos hη hm
   · intro h
     rcases mul_pos_iff.mp h with ⟨hη, hθ⟩ | ⟨hη, hθ⟩
