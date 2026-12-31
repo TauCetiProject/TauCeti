@@ -12,9 +12,9 @@ public import Mathlib.CategoryTheory.CommSq
 
 If the cospan `X ⟶ Z ⟵ Y` of a commutative square lies over a base object `S`, then the two
 projections out of the apex induce the same morphism to `S`.
-The boundary of two vertically stacked squares also commutes when their composite sides
-are given by equal morphisms. Conversely, the top square commutes when the bottom square and the
-boundary do and the vertical sides of the bottom square are isomorphisms.
+The boundary of two vertically stacked commutative squares also commutes, with the composite
+sides replaced by any morphisms equal to them. Conversely, the top square commutes when the bottom
+square and the boundary do and the vertical sides of the bottom square are isomorphisms.
 
 Let `P` and `Q` be objects over `U`, lying over `X` and `Y` over `M`, compatibly with a morphism
 `U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to `Y`
