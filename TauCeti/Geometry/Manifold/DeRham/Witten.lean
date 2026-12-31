@@ -67,6 +67,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
+* `TauCeti.wittenExtDerivₗ_expSMulEquiv_sub`: multiplication by `e^{(s - t) f}` carries `d_s` to
+  `d_t`.
 * `TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`: `α` is `d_t`-exact
   exactly when `e^{t f} α` is exact.
 * `TauCeti.expSMulEquiv_mem_closedForms_iff`: `e^{t f} α` is closed exactly when `d_t α = 0`.
@@ -212,6 +214,16 @@ theorem _root_.ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg (f g : C^∞⟮I,
   have h (x : M) : t * f x + -t * g x = t * (f - g) x := by
     rw [ContMDiffMap.coe_sub, Pi.sub_apply]
     ring
+  refine (expSMulEquiv (k + 1) f t).injective ?_
+  rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_wittenExtDerivₗ]
+
+/-- **Change of parameter**: multiplication by `e^{(s - t) f}` carries the Witten differential `d_s`
+to `d_t`. -/
+theorem wittenExtDerivₗ_expSMulEquiv_sub (f : C^∞⟮I, M; ℝ⟯) (s t : ℝ) (φ : SmoothForm I M ℝ k) :
+    wittenExtDerivₗ f t k (expSMulEquiv k f (s - t) φ) =
+      expSMulEquiv (k + 1) f (s - t) (wittenExtDerivₗ f s k φ) := by
+  have h (x : M) : t * f x + (s - t) * f x = s * f x := by ring
   refine (expSMulEquiv (k + 1) f t).injective ?_
   rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
     expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_wittenExtDerivₗ]
