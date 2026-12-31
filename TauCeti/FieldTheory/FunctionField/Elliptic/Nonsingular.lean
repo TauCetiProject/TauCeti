@@ -78,7 +78,7 @@ theorem adjoin_div_eq_top_of_isSingular (hF : IsFunctionField k F) (hP : P.degre
     {x₀ y₀ : k} (hs : W.toAffine.IsSingular x₀ y₀) :
     k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ = ⊤ :=
   Affine.adjoin_div_eq_top_of_isSingular hs h.equation
-    (fun hx ↦ h.transcendental_x (hx ▸ isAlgebraic_algebraMap x₀)) (h.adjoin_eq_top hF hP)
+    (h.adjoin_eq_top hF hP)
 
 /-- **A Weierstrass equation with a rational singular point defines a rational function
 field**: if `W` has a singular point over `k`, then `F` has genus zero. -/

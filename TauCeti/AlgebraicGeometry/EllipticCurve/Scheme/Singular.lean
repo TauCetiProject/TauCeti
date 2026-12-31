@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Normalization
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Singular
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
-import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 
 /-!
 # The projective model of a singular Weierstrass curve is a rational curve
@@ -57,9 +54,12 @@ For the nodal cubic:
 
 The function field of `W.projModel` carries two `k`-algebra structures: the one transported from
 the affine function field (`WeierstrassCurve.projModelFunctionFieldAlgebra`) and the one defined by
-the structure morphism (`AlgebraicGeometry.Scheme.functionFieldBaseAlgebra`). They agree up to the
-isomorphism `WeierstrassCurve.projModelFunctionFieldBaseAlgEquiv`. This file uses the second, the
-structure for which the curve theory (normalization genus, the projective line) is stated.
+the structure morphism (`AlgebraicGeometry.Scheme.functionFieldBaseAlgebra`). Their structure
+maps coincide (`WeierstrassCurve.projModelFunctionFieldEquiv_baseRingToFunctionField`), but the
+instances are not syntactically the same. The equivalence
+`WeierstrassCurve.projModelFunctionFieldBaseAlgEquiv` compares the second structure with the affine
+function field. This file uses the second structure, for which the curve theory (normalization
+genus, the projective line) is stated.
 
 ## References
 
@@ -99,16 +99,23 @@ theorem projModelFunctionFieldEquiv_ratFuncEquivProjModelFunctionFieldOfIsSingul
   rw [← projModelFunctionFieldBaseAlgEquiv_apply, ratFuncEquivProjModelFunctionFieldOfIsSingular,
     AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply]
 
+/-- The inverse projective slope isomorphism is the affine inverse after identifying the
+projective and affine function fields. -/
+@[simp]
+theorem ratFuncEquivProjModelFunctionFieldOfIsSingular_symm_apply
+    (hs : W.toAffine.IsSingular x₀ y₀) (f : W.projModel.functionField) :
+    (W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs).symm f =
+      (Affine.ratFuncEquivFunctionFieldOfIsSingular hs).symm (W.projModelFunctionFieldEquiv f) := by
+  simp only [ratFuncEquivProjModelFunctionFieldOfIsSingular, AlgEquiv.symm_trans_apply,
+    AlgEquiv.symm_symm, projModelFunctionFieldBaseAlgEquiv_apply]
+
 /-- **A singular projective Weierstrass cubic has normalization genus zero**: if `W` has a singular
 point over `k`, the normalization of `W.projModel` has `dim_k H¹(E^ν, 𝒪) = 0`, the genus of
 `k(X)`. -/
 theorem normalizationGenus_projModel_of_isSingular (hs : W.toAffine.IsSingular x₀ y₀) :
-    W.projModel.normalizationGenus k = 0 := by
-  let e := W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs
-  rw [Scheme.normalizationGenus_eq_genus_functionField
-      (isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k) (X := W.projModel)),
-    ← TauCeti.genus_ratFunc k]
-  exact TauCeti.genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+    W.projModel.normalizationGenus k = 0 :=
+  Scheme.normalizationGenus_eq_zero_of_algEquiv
+    (W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs)
 
 /-- **The normalization of a singular projective Weierstrass cubic is the projective line**: if
 `W` has a singular point over `k`, the normalization of `W.projModel` in its function field is
