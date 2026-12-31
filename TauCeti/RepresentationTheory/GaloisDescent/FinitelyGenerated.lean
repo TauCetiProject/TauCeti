@@ -103,31 +103,12 @@ private theorem semilinearEnd_apply
     (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v) (g : Gal(Ω/E)) (v : V) :
     semilinearEnd hsemi g v = ρ g v := rfl
 
-/-- The span of the vectors fixed over `K` is stable under the automorphisms over `K`. -/
-private theorem apply_mem_span_fixedBy
+/-- A vector fixed over `K` is a fixed point of `semilinearEnd hsemi g` for `g` fixing `K`. -/
+private theorem isFixedPt_semilinearEnd
     (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
     {K : IntermediateField E Ω} {g : Gal(Ω/E)} (hg : g ∈ K.fixingSubgroup) {v : V}
-    (hv : v ∈ Submodule.span Ω (fixedBy ρ K : Set V)) :
-    ρ g v ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-  refine Submodule.mapsTo_span (f := semilinearEnd hsemi g) (fun w hw ↦ ?_) hv
-  rwa [semilinearEnd_apply, mem_stabilizer.mp (mem_invariants_comp_subtype_iff.mp hw hg)]
-
-/-- In a basis of vectors fixed over `K`, a vector fixed over `K` has coordinates in `K`. -/
-private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
-    (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
-    {K : IntermediateField E Ω} {ι : Type*} (b : Module.Basis ι Ω V)
-    (hb : ∀ i, b i ∈ fixedBy ρ K) {v : V} (hv : v ∈ fixedBy ρ K) (i : ι) : b.repr v i ∈ K := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap E K).injective
-  obtain ⟨a, ha⟩ := (TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed (K := K) (b.repr v i)).2
-    fun τ ↦ by
-      have hτ := K.restrictScalars_mem_fixingSubgroup τ
-      have hF {x : V} (hx : x ∈ fixedBy ρ K) :
-          Function.IsFixedPt (semilinearEnd hsemi (τ.restrictScalars E)) x :=
-        (semilinearEnd_apply hsemi _ x).trans
-          (mem_stabilizer.mp (mem_invariants_comp_subtype_iff.mp hx hτ))
-      simpa [Function.IsFixedPt] using
-        (b.isFixedPt_iff_forall_repr fun j ↦ hF (hb j)).mp (hF hv) i
-  exact ha ▸ a.property
+    (hv : v ∈ fixedBy ρ K) : Function.IsFixedPt (semilinearEnd hsemi g) v :=
+  (semilinearEnd_apply hsemi g v).trans (mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg))
 
 /-- The field `K(t)`, as an intermediate field of `Ω / E`. -/
 private abbrev adj (K : IntermediateField E Ω) (t : Ω) : IntermediateField E Ω :=
@@ -269,16 +250,18 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
   let b := Module.Basis.ofSpan hspan.ge
   have hb (i) : b i ∈ fixedBy ρ (adj K t) := Module.Basis.ofSpan_subset hspan.ge ⟨i, rfl⟩
   set y := ρ σ w with hyw
-  have hy : y ∈ fixedBy ρ (adj K (σ t)) := by
-    refine ρ.invariants_comp_subtype_antitone (fun g hg ↦ ?_)
-      ((ρ.map_invariants_comp_subtype σ _).le (Submodule.mem_map_of_mem hw))
-    exact ⟨σ⁻¹ * g * σ, inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple hσ hg,
-      by simp [mul_assoc]⟩
-  have hrepr (i) : b.repr y i ∈ adj (adj K t) (σ t) :=
-    repr_mem hsemi b
-      (fun i ↦ ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone (hle _ _)) (hb i))
-      (ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone <|
-        TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le (hle K t) {σ t}) hy) i
+  have hy : y ∈ fixedBy ρ (adj K (σ t)) := ρ.invariants_comp_subtype_antitone
+    (fun g hg ↦ Subgroup.mem_map.2 ⟨σ⁻¹ * g * σ,
+      inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple hσ hg, by simp [mul_assoc]⟩)
+    ((ρ.map_invariants_comp_subtype σ _).le (Submodule.mem_map_of_mem hw))
+  have hrepr (i) : b.repr y i ∈ adj (adj K t) (σ t) := by
+    have : CharZero (adj (adj K t) (σ t)) :=
+      charZero_of_injective_algebraMap (algebraMap E _).injective
+    rw [← fixedField_fixingSubgroup (adj (adj K t) (σ t)), mem_fixedField_iff]
+    exact fun g hg ↦ (b.isFixedPt_iff_forall_repr fun j ↦
+      isFixedPt_semilinearEnd hsemi (fixingSubgroup_antitone (hle _ _) hg) (hb j)).1
+        (isFixedPt_semilinearEnd hsemi (fixingSubgroup_antitone
+          (TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le (hle K t) {σ t}) hg) hy) i
   obtain ⟨q, P, hq, hsy⟩ :=
     b.exists_aeval_smul_eq_sum_of_repr_mem fun i ↦ (mem_restrictScalars E).1 (hrepr i)
   let d : Ω[X] := q.map (algebraMap _ Ω)
@@ -301,13 +284,14 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
   have hinf : ((K : Set Ω) \ {x | IsRoot d x}).Infinite := by
     have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap E Ω).injective
     refine Set.Infinite.sdiff (Set.infinite_of_injective_forall_mem
-      (Nat.cast_injective (R := Ω)) fun n ↦ _root_.natCast_mem K n) (finite_setOfPred_isRoot ?_)
-    rintro h
-    exact hq (by rw [← hd, h, eval_zero])
+      (Nat.cast_injective (R := Ω)) fun n ↦ _root_.natCast_mem K n)
+      (finite_setOfPred_isRoot fun h ↦ hq (by rw [← hd, h, eval_zero]))
   have hys : y ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
     rw [← inv_smul_smul₀ hq y, hsy, ← hU]
     exact Submodule.smul_mem _ _ (PolynomialModule.eval_mem_of_infinite hinf hUK _)
-  simpa [hyw, ← mul_apply_eq_comp, ← map_mul] using apply_mem_span_fixedBy hsemi (inv_mem hσ) hys
+  have hw' := Submodule.mapsTo_span (f := semilinearEnd hsemi σ⁻¹)
+    (fun v hv ↦ by rwa [isFixedPt_semilinearEnd hsemi (inv_mem hσ) hv]) hys
+  simpa [semilinearEnd_apply, hyw, ← mul_apply_eq_comp, ← map_mul] using hw'
 
 /-- The step from `K(x)` to `K` for `x` algebraic over `K`. -/
 private theorem mem_span_of_adj_algebraic
