@@ -104,11 +104,16 @@ def automorphicFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) wher
         (kFiniteFunctions I D K.subtype).toSubmodule.subtype
       lie_mem {X f} hf := by
         obtain ⟨C, rfl⟩ := hK
-        exact mem_automorphicForms.2 ((mem_automorphicForms.1 hf).lie C X) }
+        rw [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
+          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, Submodule.subtype_apply,
+          mem_automorphicForms] at hf ⊢
+        rw [LieSubmodule.coe_bracket]
+        exact hf.lie C X }
   apply_mem k f hf := by
-    refine mem_automorphicForms.2 ?_
-    rw [Submodule.subtype_apply, coe_kFiniteModule_ρ_apply]
-    exact (mem_automorphicForms.1 hf).rightTranslate_mk H.nonneg k 1
+    rw [LieSubmodule.mem_mk_iff', Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
+    rw [mem_automorphicForms] at hf ⊢
+    rw [coe_kFiniteModule_ρ_apply, Subgroup.subtype_apply]
+    exact hf.rightTranslate_mk H.nonneg k 1
       (H.hasModerateGrowth_self_comp_mul_right _)
 
 variable {hK H Γ}
@@ -164,14 +169,15 @@ theorem coe_automorphicFormsAction_ρ_apply (t : D)
 theorem realization_automorphicFormsAction_ρ (t : D)
     (f : (automorphicFormsGKSubmodule hK H Γ).toLieSubmodule) :
     realization _ ((automorphicFormsAction hK H Γ).ρ t f) =
-      finiteRightTranslate I G D t (realization (automorphicFormsGKSubmodule hK H Γ) f) :=
-  realization_submodule_kFiniteAction_ρ _ _ t f
+      finiteRightTranslate I G D t (realization (automorphicFormsGKSubmodule hK H Γ) f) := by
+  rw [automorphicFormsAction_def, realization_submodule_kFiniteAction_ρ]
 
 /-- Every automorphic form has an open level, so the action of the finite adelic points on
 automorphic forms is smooth. -/
 instance isSmooth_automorphicFormsAction [SeparatelyContinuousMul D] :
-    (automorphicFormsAction hK H Γ).ρ.IsSmooth :=
-  (isSubquotientOf_submodule (kFiniteAction I D K.subtype) _
+    (automorphicFormsAction hK H Γ).ρ.IsSmooth := by
+  rw [automorphicFormsAction_def]
+  exact (isSubquotientOf_submodule (kFiniteAction I D K.subtype) _
     isStable_automorphicFormsGKSubmodule).isSmooth
 
 /-- Every vector of the joint module of automorphic forms is finite under the centre of the
@@ -214,10 +220,13 @@ def cuspFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) where
         (kFiniteFunctions I D K.subtype).toSubmodule.subtype
       lie_mem {X f} hf := by
         obtain ⟨C, rfl⟩ := hK
+        rw [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
+          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
+        rw [LieSubmodule.coe_bracket]
         exact lie_mem_cuspForms C hf X }
   apply_mem k f hf := by
     rw [LieSubmodule.mem_mk_iff', Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
-    rw [coe_kFiniteModule_ρ_apply]
+    rw [coe_kFiniteModule_ρ_apply, Subgroup.subtype_apply]
     exact rightTranslate_mk_mem_cuspForms hf k 1
 
 variable {hK H Γ N}
@@ -271,13 +280,14 @@ theorem coe_cuspFormsAction_ρ_apply (t : D)
 theorem realization_cuspFormsAction_ρ (t : D)
     (f : (cuspFormsGKSubmodule hK H Γ N).toLieSubmodule) :
     realization _ ((cuspFormsAction hK H Γ N).ρ t f) =
-      finiteRightTranslate I G D t (realization (cuspFormsGKSubmodule hK H Γ N) f) :=
-  realization_submodule_kFiniteAction_ρ _ _ t f
+      finiteRightTranslate I G D t (realization (cuspFormsGKSubmodule hK H Γ N) f) := by
+  rw [cuspFormsAction_def, realization_submodule_kFiniteAction_ρ]
 
 /-- Every cusp form has an open level, so the action of the finite adelic points on cusp forms is
 smooth. -/
-instance isSmooth_cuspFormsAction : (cuspFormsAction hK H Γ N).ρ.IsSmooth :=
-  (isSubquotientOf_submodule (kFiniteAction I D K.subtype) _
+instance isSmooth_cuspFormsAction : (cuspFormsAction hK H Γ N).ρ.IsSmooth := by
+  rw [cuspFormsAction_def]
+  exact (isSubquotientOf_submodule (kFiniteAction I D K.subtype) _
     isStable_cuspFormsGKSubmodule).isSmooth
 
 /-- Every vector of the joint module of cusp forms is finite under the centre of the enveloping
@@ -314,8 +324,9 @@ def automorphicFormsConstantTermHom :
       fun f ↦ mem_leftInvariantLieSubmodule.2 (isAutomorphicForm_realization f).left)
   have ht (f) : t f = constantTerm I Γ N
       ⟨realization (automorphicFormsGKSubmodule hK H Γ) f,
-        (isAutomorphicForm_realization f).left⟩ :=
-    constantTermLieModuleHom_apply _
+        (isAutomorphicForm_realization f).left⟩ := by
+    rw [LieModuleHom.comp_apply, constantTermLieModuleHom_apply]
+    simp only [LieModuleHom.codRestrict_apply]
   have hta (f) : IsAutomorphicForm (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) K H (t f) :=
     (ht f).symm ▸ IsAutomorphicForm.constantTerm_groupHeight
       (f := ⟨_, (isAutomorphicForm_realization f).left⟩) (isAutomorphicForm_realization f)
@@ -324,10 +335,10 @@ def automorphicFormsConstantTermHom :
     { toLieModuleHom := t.codRestrict (kFiniteFunctions I D K.subtype) fun f ↦
         mem_kFiniteFunctions.2 (hta f).compactFinite
       map_ρ k f := Subtype.ext <| by
-        rw [coe_kFiniteModule_ρ_apply]
-        refine (ht _).trans (.trans ?_ (congrArg (rightTranslate I G D (k.val, 1)) (ht f)).symm)
-        rw [rightTranslate_constantTerm]
-        exact congrArg _ (Subtype.ext (realization_submodule_ρ _ k f)) }
+        rw [coe_kFiniteModule_ρ_apply, LieModuleHom.codRestrict_apply,
+          LieModuleHom.codRestrict_apply, ht, ht, Subgroup.subtype_apply,
+          rightTranslate_constantTerm]
+        simp only [realization_submodule_ρ, Subgroup.subtype_apply] }
   q.codRestrict _ fun f ↦ mem_automorphicFormsGKSubmodule.2 (hta f)
 
 /-- As a function, the image of `f` is the constant term of `f`. -/
@@ -336,8 +347,9 @@ theorem realization_automorphicFormsConstantTermHom
     realization (automorphicFormsGKSubmodule hK H _) (automorphicFormsConstantTermHom hK H Γ N f) =
       constantTerm I Γ N ⟨realization (automorphicFormsGKSubmodule hK H Γ) f,
         (isAutomorphicForm_realization f).left⟩ := by
-  rw [realization_apply, automorphicFormsConstantTermHom, Hom.codRestrict_apply_coe]
-  exact constantTermLieModuleHom_apply _
+  rw [realization_apply, automorphicFormsConstantTermHom, Hom.codRestrict_apply_coe, Hom.coe_mk]
+  simp only [LieModuleHom.codRestrict_apply, LieModuleHom.comp_apply,
+    constantTermLieModuleHom_apply]
 
 @[simp]
 theorem coe_automorphicFormsConstantTermHom
@@ -489,8 +501,10 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter
         (isAutomorphicForm_characterUnit_iff.2 ⟨hΓ, hχ⟩))
 
 omit [SeparatelyContinuousMul D] in
-/-- **A character of the automorphic quotient occurs once** in the space of automorphic forms: a
-smooth character of `G × D` that is trivial on `Γ` and has moderate growth. -/
+/-- **A character of the automorphic quotient has multiplicity one** in the space of automorphic
+forms: for a smooth character of `G × D` that is trivial on `Γ` and has moderate growth, the joint
+intertwiners from it to the automorphic forms form a one-dimensional space. This counts embeddings,
+not occurrences as a subquotient. -/
 theorem multiplicity_automorphicFormsAction_ofCharacter_eq_one
     (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)) :
     (automorphicFormsAction hK H Γ).multiplicity
