@@ -38,6 +38,8 @@ projection to one of the circles to a cocycle which is not a coboundary.
 * `IsOpen.exists_continuousOn_eq_add`, the cocycle theorem: on a unicoherent, locally connected
   space every cocycle of a cover by two open sets, with values in a totally disconnected group, is a
   coboundary.
+* `IsOpen.exists_continuousOn_inter_eq_add`: the same on a subset that is unicoherent and locally
+  connected as a subspace, for two open sets of the ambient space covering it.
 * `TauCeti.unicoherentSpace_iff_forall_exists_continuousOn_eq_add`: for a nontrivial totally
   disconnected group, a connected, locally connected space is unicoherent if and only if all these
   cocycles are coboundaries.
@@ -330,6 +332,26 @@ theorem IsOpen.exists_continuousOn_eq_add [UnicoherentSpace X] [LocallyConnected
   refine ⟨s.a, s.b, ?_, ?_, fun x hx ↦ s.eq_add x (huniv ▸ mem_univ x) hx.1 hx.2⟩
   · simpa only [huniv, univ_inter] using s.continuousOn_a
   · simpa only [huniv, univ_inter] using s.continuousOn_b
+
+/-- **Cocycle theorem on a subspace.** Let two open sets `U` and `V` cover a subset `s` which is
+unicoherent and locally connected as a subspace, and let `g` be a function to a totally disconnected
+group which is continuous on `s ∩ (U ∩ V)`. Then there are `a` continuous on `s ∩ U` and `b`
+continuous on `s ∩ V` with `b = a + g` on `s ∩ (U ∩ V)`. The ambient space need be neither
+unicoherent nor locally connected. -/
+theorem IsOpen.exists_continuousOn_inter_eq_add {s : Set X} [UnicoherentSpace s]
+    [LocallyConnectedSpace s] [AddGroup G] [TotallyDisconnectedSpace G] (hU : IsOpen U)
+    (hV : IsOpen V) (hsUV : s ⊆ U ∪ V) (hg : ContinuousOn g (s ∩ (U ∩ V))) :
+    ∃ a b : X → G, ContinuousOn a (s ∩ U) ∧ ContinuousOn b (s ∩ V) ∧
+      ∀ x ∈ s ∩ (U ∩ V), b x = a x + g x := by
+  rw [← Subtype.image_preimage_val, Topology.IsInducing.subtypeVal.continuousOn_image_iff] at hg
+  obtain ⟨a, b, ha, hb, hab⟩ := (hU.preimage continuous_subtypeVal).exists_continuousOn_eq_add
+    (hV.preimage continuous_subtypeVal) (preimage_val_eq_univ_of_subset hsUV) hg
+  -- Extend the solution on the subspace to functions on the whole space.
+  obtain ⟨a, rfl⟩ := Subtype.val_injective.surjective_comp_right a
+  obtain ⟨b, rfl⟩ := Subtype.val_injective.surjective_comp_right b
+  refine ⟨a, b, ?_, ?_, fun x hx ↦ hab ⟨x, hx.1⟩ hx.2⟩
+  · rwa [← Subtype.image_preimage_val, Topology.IsInducing.subtypeVal.continuousOn_image_iff]
+  · rwa [← Subtype.image_preimage_val, Topology.IsInducing.subtypeVal.continuousOn_image_iff]
 
 /-- Let `A` be a nontrivial totally disconnected group, for example `ZMod 2` or `ℤ`. A connected,
 locally connected space is unicoherent if and only if, for every two open sets `U` and `V` covering

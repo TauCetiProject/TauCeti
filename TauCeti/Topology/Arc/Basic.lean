@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.Topology.Path
 public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
-import Mathlib.Topology.Subpath
 import TauCeti.Topology.Connected.Arcwise
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Arcs as sets with two endpoints
@@ -40,6 +39,8 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   point form a Jordan curve.
 * `TauCeti.IsArcBetween.minimal_isPreconnected`: in a Hausdorff space, an arc is minimal among the
   preconnected sets that contain both its endpoints.
+* `TauCeti.IsArcBetween.locallyPathConnectedSpace`: an arc that is Hausdorff as a subspace is
+  locally path-connected.
 * `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
 * `TauCeti.IsJordanCurve.nontrivial_inter_frontier`: a Jordan curve that has points in the interior
@@ -125,6 +126,14 @@ theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
 /-- An arc in a T1 space has infinitely many points. -/
 theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
   h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
+
+/-- An arc that is Hausdorff as a subspace, for example any arc in a Hausdorff space, is locally
+path-connected, and so locally connected. -/
+theorem locallyPathConnectedSpace [T2Space σ] (h : IsArcBetween x y σ) :
+    LocallyPathConnectedSpace σ := by
+  obtain ⟨e, -⟩ := Path.exists_injective_path_range_eq_iff_exists_homeomorph.1
+    (isArcBetween_iff.1 h)
+  exact e.isOpenEmbedding.locallyPathConnectedSpace
 
 /-- **An arc is irreducible between its endpoints**: in a Hausdorff space it is minimal among the
 preconnected sets that contain both. By `Minimal.and_left` and `TauCeti.IsArcBetween.isClosed` it is
