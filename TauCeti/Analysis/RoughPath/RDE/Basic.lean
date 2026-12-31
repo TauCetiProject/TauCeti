@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.RoughPath.RoughIntegral.ContinuousIntegrand
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
@@ -25,13 +27,15 @@ equation* `dY = f(Y) dX`, `Y 0 = ξ`, on `[0, T]` when `(Y, f(Y))` is controlled
 When the driver is the canonical lift of a `C¹` path `X`, this is the ordinary differential
 equation `Y' t = f(Y t) (X' t)`, with one-sided derivatives at the ends of `[0, T]`. Both
 directions allow incomplete `W` and assume a bounded `rdeDeriv f Y`. The converse also assumes
-that `f(Y)` is Lipschitz in time. Local Lipschitz regularity of `f` along the trajectory suffices
-for both directions. From the rough equation to the ordinary one,
+that `f(Y)` is β-Hölder in time for `0 < β ≤ 1` and `α ≤ β`. Local Lipschitz regularity of `f`
+along the trajectory suffices for both directions when `α ≤ 1`.
+From the rough equation to the ordinary one,
 the rough integral is the Riemann integral
 `∫_0^t f(Y r) (X' r) dr`, because `f(Y)` is continuous and `Df(Y) ∘ f(Y)` is bounded on `[0, T]`,
 and the fundamental theorem of calculus applies. If `W` is not complete, this integral is taken in
 the completion of `W`, and the equation itself forces its values to lie in `W`. For the converse,
-`f(Y)` is Lipschitz on `[0, T]`, so the increments `Y v - Y u` are within `O((v - u) ^ 2)` of the
+a bounded derivative of `X` suffices.
+The increments `Y v - Y u` are within `O((v - u) ^ (β + 1))` of the
 compensated increments, and the uniqueness half of the sewing lemma applies.
 
 ## Main declarations
@@ -282,56 +286,65 @@ theorem hasDerivWithinAt_of_isRDESolution_canonicalLift (hα : 0 < α)
     (hY.continuousOn_canonicalLift hα hX hX')
   exact hasDerivWithinAt_of_isRDESolution_canonicalLift_of_bounded hα hb hX hX' hY
 
-/-- A solution of the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`, for a `C¹`
-path `X` and `f(Y)` Lipschitz in time, is controlled by `X` with Gubinelli derivative `f(Y)`
-at exponent one. -/
-private theorem isControlled_of_hasDerivWithinAt
-    {K : ℝ≥0} (hf : LipschitzOnWith K (f ∘ Y) (Icc 0 T))
+/-- The ODE gives a remainder of order `β + 1`, even for discontinuous bounded `X'`. -/
+private theorem norm_remainder_le_of_hasDerivWithinAt
+    {K β M : ℝ≥0} (hf : HolderOnWith K β (f ∘ Y) (Icc 0 T))
     (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
-    (hX' : ContinuousOn X' (Icc 0 T))
-    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
-    IsControlled 1 T X Y fun s ↦ f (Y s) := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
-  have hLip (s : ℝ) (hs : s ∈ Icc 0 T) (t : ℝ) (ht : t ∈ Icc 0 T) :
-      ‖f (Y t) - f (Y s)‖ ≤ K * |t - s| := hf.norm_sub_le ht hs
-  refine ⟨⟨K, by simpa using hLip⟩, K * M, fun s hs t ht ↦ ?_⟩
+    (hX' : ∀ r ∈ Icc 0 T, ‖X' r‖₊ ≤ M)
+    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t)
+    (s : ℝ) (hs : s ∈ Icc 0 T) (t : ℝ) (ht : t ∈ Icc 0 T) :
+    ‖Y t - Y s - f (Y s) (X t - X s)‖ ≤ (K : ℝ) * M * |t - s| ^ ((β : ℝ) + 1) := by
   have hsub : uIcc s t ⊆ Icc 0 T := uIcc_subset_Icc hs ht
   -- The remainder `r ↦ Y r - f(Y s) (X r)` has derivative `(f(Y r) - f(Y s)) (X' r)`.
   have h := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun r ↦ Y r - f (Y s) (X r)) (C := K * |t - s| * M)
+    (f := fun r ↦ Y r - f (Y s) (X r)) (C := K * |t - s| ^ (β : ℝ) * M)
     (fun r hr ↦ ((hY r (hsub hr)).mono hsub).sub ((f (Y s)).hasFDerivAt.comp_hasDerivWithinAt r
       ((hX r (hsub hr)).mono hsub)))
     (fun r hr ↦ by
       rw [← sub_apply]
-      refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul ((hLip s hs r (hsub hr)).trans
-        (mul_le_mul_of_nonneg_left (abs_sub_left_of_mem_uIcc hr) K.coe_nonneg)) (hM r (hsub hr))
-        (norm_nonneg _) (by positivity))) left_mem_uIcc right_mem_uIcc
-  rw [mul_one, Real.rpow_two]
+      have hdist : dist r s ≤ |t - s| := by
+        rw [Real.dist_eq]
+        exact abs_sub_left_of_mem_uIcc hr
+      have h := hf.dist_le_of_le (hsub hr) hs hdist
+      rw [dist_eq_norm] at h
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul h (NNReal.coe_le_coe.mpr (hX' r (hsub hr))) (norm_nonneg _) (by positivity)))
+    left_mem_uIcc right_mem_uIcc
   calc ‖Y t - Y s - f (Y s) (X t - X s)‖
       = ‖Y t - f (Y s) (X t) - (Y s - f (Y s) (X s))‖ := by rw [map_sub]; congr 1; abel
-    _ ≤ K * |t - s| * M * |t - s| := h
-    _ = K * M * |t - s| ^ 2 := by ring
+    _ ≤ K * |t - s| ^ (β : ℝ) * M * |t - s| := h
+    _ = _ := by rw [Real.rpow_add_one' (abs_nonneg _) (by positivity)]; ring
 
-/-- A solution of the ordinary differential equation `Y' t = f(Y t) (X' t)`, `Y 0 = ξ`, on
-`[0, T]`, for a `C¹` path `X` with `f(Y)` Lipschitz in time and `rdeDeriv f Y` bounded, solves the
-rough differential equation driven by the canonical lift of `X`, for every exponent `α ≤ 1`. -/
-theorem isRDESolution_canonicalLift_of_hasDerivWithinAt_of_lipschitzOnWith (hα : α ≤ 1)
-    {K : ℝ≥0} (hf : LipschitzOnWith K (f ∘ Y) (Icc 0 T))
+/-- An ODE solution for a driver with bounded derivative solves the rough equation when
+`f(Y)` is β-Hölder in time and `rdeDeriv f Y` is bounded. -/
+theorem isRDESolution_canonicalLift_of_hasDerivWithinAt_of_holderOnWith
+    {K β M : ℝ≥0} (hβ : 0 < β) (hβ1 : β ≤ 1) (hα : α ≤ β)
+    (hf : HolderOnWith K β (f ∘ Y) (Icc 0 T))
     (hb : ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C)
     (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
-    (hX' : ContinuousOn X' (Icc 0 T)) (hY₀ : Y 0 = ξ)
+    (hX' : ∀ r ∈ Icc 0 T, ‖X' r‖₊ ≤ M) (hY₀ : Y 0 = ξ)
     (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
     IsRDESolution α T f X (canonicalLift X) ξ Y := by
-  have hctrl := isControlled_of_hasDerivWithinAt hf hX hX' hY
+  have hR := norm_remainder_le_of_hasDerivWithinAt hf hX hX' hY
+  have hβ' : (β : ℝ) ≤ 1 := by exact_mod_cast hβ1
+  have hctrl : IsControlled β T X Y (f ∘ Y) := by
+    refine ⟨⟨K, fun s hs t ht ↦ ?_⟩,
+      (K : ℝ) * M * T ^ ((β : ℝ) + 1 - 2 * β), fun s hs t ht ↦ ?_⟩
+    · simpa only [dist_eq_norm, Real.norm_eq_abs] using hf.dist_le ht hs
+    · rw [mul_assoc]
+      refine (hR s hs t ht).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+      exact Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
+        (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2) (by linarith) (by positivity)
   refine isRDESolution_iff.2 ⟨hctrl.of_exponent_le hα, fun t ht ↦ ?_⟩
-  obtain ⟨R, hR⟩ := hctrl.remainder
-  obtain ⟨_, hLip⟩ :=
-    (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc hX hX'
-  obtain ⟨A, hA⟩ := (holder_bounds_canonicalLift le_rfl hLip).2
+  have hLip := (convex_Icc 0 T).lipschitzOnWith_of_nnNorm_hasDerivWithin_le hX hX'
+  obtain ⟨A, hA⟩ := (holder_bounds_canonicalLift
+    (show ((β : ℝ) + 1) / 2 ≤ 1 by linarith) hLip).2
+  rw [mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] at hA
   obtain ⟨C, hC⟩ := hb
-  -- The increments of `Y` are additive and within `O((v - u) ^ 2)` of the compensated ones.
-  rw [roughIntegral_def, ← eq_sewing (I := fun u v ↦ Y v - Y u) (a := 0) (b := T) (γ := 2 * 1)
-    (K := R + d ^ 2 * C * A) (by norm_num) (fun u v w _ _ _ _ ↦ by abel) (fun u v hu huv hv ↦ ?_)
+  -- The increments of `Y` are additive and within `O((v - u) ^ (β + 1))` of the compensated ones.
+  rw [roughIntegral_def, ← eq_sewing (I := fun u v ↦ Y v - Y u) (a := 0) (b := T) (γ := (β : ℝ) + 1)
+    (K := (K : ℝ) * M + d ^ 2 * C * A) (by simpa using hβ)
+    (fun u v w _ _ _ _ ↦ by abel) (fun u v hu huv hv ↦ ?_)
     le_rfl ht.1 ht.2, hY₀, add_sub_cancel]
   have huI : u ∈ Icc 0 T := ⟨hu, huv.trans hv⟩
   have hvI : v ∈ Icc 0 T := ⟨hu.trans huv, hv⟩
@@ -345,26 +358,30 @@ theorem isRDESolution_canonicalLift_of_hasDerivWithinAt_of_lipschitzOnWith (hα 
   exact hC u huI
 
 /-- A solution of the ordinary differential equation `Y' t = f(Y t) (X' t)`, `Y 0 = ξ`, on
-`[0, T]`, for a `C¹` path `X` and `f` locally Lipschitz along `Y`, solves the rough differential
-equation driven by the canonical lift of `X`, for every exponent `α ≤ 1`. -/
-theorem isRDESolution_canonicalLift_of_hasDerivWithinAt (hα : α ≤ 1)
+`[0, T]`, for `X` with bounded derivative and `f` locally Lipschitz along `Y`, solves the rough
+differential equation driven by the canonical lift of `X`, for every exponent `α ≤ 1`. -/
+theorem isRDESolution_canonicalLift_of_hasDerivWithinAt {M : ℝ≥0} (hα : α ≤ 1)
     (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
     (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
-    (hX' : ContinuousOn X' (Icc 0 T)) (hY₀ : Y 0 = ξ)
+    (hX' : ∀ r ∈ Icc 0 T, ‖X' r‖₊ ≤ M) (hY₀ : Y 0 = ξ)
     (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
     IsRDESolution α T f X (canonicalLift X) ξ Y := by
   have hYc := HasDerivWithinAt.continuousOn hY
   obtain ⟨_, hK, hb⟩ := exists_lipschitzOnWith_and_norm_rdeDeriv_le hf hYc
-  obtain ⟨_, hL⟩ := (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc hY
-    ((hK.continuousOn.comp hYc (mapsTo_image Y _)).clm_apply hX')
-  exact isRDESolution_canonicalLift_of_hasDerivWithinAt_of_lipschitzOnWith hα
-    (hK.comp hL (mapsTo_image Y _)) hb hX hX' hY₀ hY
+  obtain ⟨D, hD⟩ := isCompact_Icc.bddAbove_image
+    (hK.continuousOn.comp hYc (mapsTo_image Y _)).nnNorm
+  have hL := (convex_Icc 0 T).lipschitzOnWith_of_nnNorm_hasDerivWithin_le hY
+    (C := D * M) fun r hr ↦ ((f (Y r)).le_opNNNorm _).trans
+      (mul_le_mul' (hD (mem_image_of_mem _ hr)) (hX' r hr))
+  exact isRDESolution_canonicalLift_of_hasDerivWithinAt_of_holderOnWith one_pos le_rfl
+    (by simpa using hα) (hK.comp hL (mapsTo_image Y _)).holderOnWith hb hX hX' hY₀ hY
 
-/-- For `0 < α ≤ 1`, a `C¹` path `X` with `f(Y)` Lipschitz in time and `rdeDeriv f Y` bounded,
+/-- For `0 < α ≤ β ≤ 1`, a `C¹` path `X` with `f(Y)` β-Hölder in time and `rdeDeriv f Y` bounded,
 the rough equation driven by the canonical lift of `X` is equivalent to the ordinary equation
 `Y' t = f(Y t) (X' t)`, `Y 0 = ξ`, on `[0, T]`. -/
-theorem isRDESolution_canonicalLift_iff_of_lipschitzOnWith (hα : 0 < α) (hα1 : α ≤ 1) (hT : 0 ≤ T)
-    {K : ℝ≥0} (hf : LipschitzOnWith K (f ∘ Y) (Icc 0 T))
+theorem isRDESolution_canonicalLift_iff_of_holderOnWith {K β : ℝ≥0}
+    (hα : 0 < α) (hαβ : α ≤ β) (hβ1 : β ≤ 1) (hT : 0 ≤ T)
+    (hf : HolderOnWith K β (f ∘ Y) (Icc 0 T))
     (hb : ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C)
     (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
     (hX' : ContinuousOn X' (Icc 0 T)) :
@@ -372,8 +389,11 @@ theorem isRDESolution_canonicalLift_iff_of_lipschitzOnWith (hα : 0 < α) (hα1 
       Y 0 = ξ ∧ ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t :=
   ⟨fun h ↦ ⟨h.apply_zero hT (canonicalLift_self X 0),
     hasDerivWithinAt_of_isRDESolution_canonicalLift_of_bounded hα hb hX hX' h⟩,
-    fun h ↦ isRDESolution_canonicalLift_of_hasDerivWithinAt_of_lipschitzOnWith hα1 hf hb
-      hX hX' h.1 h.2⟩
+    fun h ↦ by
+      obtain ⟨M, hM⟩ := isCompact_Icc.bddAbove_image hX'.nnNorm
+      exact isRDESolution_canonicalLift_of_hasDerivWithinAt_of_holderOnWith
+        (NNReal.coe_pos.mp (hα.trans_le hαβ)) hβ1 hαβ hf hb hX
+        (fun _ hr ↦ hM (mem_image_of_mem _ hr)) h.1 h.2⟩
 
 /-- For `0 < α ≤ 1`, a `C¹` path `X` and `f` locally Lipschitz along `Y`,
 the rough equation driven by the canonical lift of `X` is equivalent to the ordinary equation
@@ -386,6 +406,9 @@ theorem isRDESolution_canonicalLift_iff (hα : 0 < α) (hα1 : α ≤ 1) (hT : 0
       Y 0 = ξ ∧ ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t :=
   ⟨fun h ↦ ⟨h.apply_zero hT (canonicalLift_self X 0),
     hasDerivWithinAt_of_isRDESolution_canonicalLift hα hf hX hX' h⟩,
-    fun h ↦ isRDESolution_canonicalLift_of_hasDerivWithinAt hα1 hf hX hX' h.1 h.2⟩
+    fun h ↦ by
+      obtain ⟨M, hM⟩ := isCompact_Icc.bddAbove_image hX'.nnNorm
+      exact isRDESolution_canonicalLift_of_hasDerivWithinAt hα1 hf hX
+        (fun _ hr ↦ hM (mem_image_of_mem _ hr)) h.1 h.2⟩
 
 end TauCeti
