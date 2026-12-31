@@ -19,6 +19,27 @@ interval into an odd number of parts. This applies at every level of the triadic
 
 public section
 
+namespace TauCeti
+
+variable {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] [FloorRing R]
+
+/-- Rounding to the nearest integer preserves weak inequalities. -/
+theorem round_mono : Monotone (round : R → ℤ) := by
+  intro a b hab
+  rw [round_eq_div, round_eq_div]
+  exact Int.ediv_le_ediv (by decide)
+    (add_le_add_left (Int.floor_mono (mul_le_mul_of_nonneg_left hab zero_le_two)) _)
+
+/-- Coordinatewise rounding stays in every closed integer box containing the point.
+In particular a coordinate fixed on a face remains fixed. -/
+theorem round_mem_Icc {ι : Type*} {x : ι → R} {l u : ι → ℤ}
+    (hx : x ∈ Set.Icc (fun i ↦ (l i : R)) (fun i ↦ (u i : R))) :
+    (fun i ↦ round (x i)) ∈ Set.Icc l u := by
+  exact ⟨fun i ↦ by simpa using round_mono (hx.1 i),
+    fun i ↦ by simpa using round_mono (hx.2 i)⟩
+
+end TauCeti
+
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
   {n : ℕ}
 

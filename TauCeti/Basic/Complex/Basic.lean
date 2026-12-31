@@ -37,6 +37,9 @@ the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (ev
 `(1 + I) / 2 * (1 + (-I) ^ n)` simplifies to `1` or `I` according to `n % 4`
 (`Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd`).
 
+Multiplication by `-I` rotates `a * I` to `a` (`Complex.neg_I_mul_mul_I`) and `y ± a * I` to
+`±a - I * y` (`Complex.neg_I_mul_add_mul_I`, `Complex.neg_I_mul_sub_mul_I`).
+
 For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
 (`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
 
@@ -124,6 +127,20 @@ theorem one_add_I_div_two_mul_one_add_neg_I_pow_of_odd {n : ℕ} (hn : Odd n) :
     ring
   · simp [Complex.ext_iff, I_pow_three]
     ring
+
+/-- `-I * (a * I) = a`. -/
+theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
+  rw [neg_mul, mul_left_comm, I_mul_I, mul_neg_one, neg_neg]
+
+/-- `-I * (y + a * I) = a - I * y`. -/
+theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
+  rw [mul_add, neg_I_mul_mul_I]
+  ring
+
+/-- `-I * (y - a * I) = -a - I * y`. -/
+theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
+  rw [mul_sub, neg_I_mul_mul_I]
+  ring
 
 /-- For every `z : ℂ`, `{t : ℝ | 1 - (t : ℂ) * z = 0}` contains at most one real number. -/
 theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :

@@ -46,6 +46,8 @@ is absorbed by the left invariance of `μ^c_{A'}`.
 * `Matrix.unitaryGroupOf.measurePreserving_transport`,
   `Matrix.unitaryGroupOf.measurePreserving_transport_of_mul_self_eq_one`: the cases
   `|det A| = |det A'|` and that of two Hermitian involutions.
+* `Matrix.unitaryGroupOf.measurePreserving_frameEquiv`: the change of frame `g ↦ b⁻¹ g b`
+  preserves the Cayley measure when `|det A| = |det A'|`.
 
 ## Provenance
 
@@ -55,6 +57,11 @@ the statement is for Hermitian involutions and the normalised Haar measure, and 
 computed on tangent vectors at every point of the chart; here the forms are any invertible
 Hermitian matrices, the measure is built from any additive Haar measure, and the map is reduced to
 a linear congruence in Cayley coordinates followed by a left translation.
+`Matrix.unitaryGroupOf.measurePreserving_frameEquiv` is adapted from
+`New.DiscreteSeries.measurePreserving_frameEquiv` in `src/Lib/Weil/Periods/Grading.lean` of the
+same repository (revision `72fead102f663d5c7a407964a13dc0cf9d977207`), generalised from sign-form
+involutions and the normalised Haar measure to any Hermitian matrices with equal determinant
+modulus and any additive Haar measure on skew-Hermitian matrices.
 
 ## References
 
@@ -140,6 +147,28 @@ theorem measurePreserving_transport_of_mul_self_eq_one (hA : A.IsHermitian) (hAA
     MeasurePreserving (transport ht hb hab) (cayleyMeasure A μ) (cayleyMeasure A' μ) := by
   exact measurePreserving_transport μ hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩ ht hb hab
     (by rw [norm_det_eq_one_of_mul_self_eq_one hAA, norm_det_eq_one_of_mul_self_eq_one hA'A'])
+
+/-- **Change of frame preserves the Cayley measure** when `|det A| = |det A'|`: for Hermitian
+matrices `A` and `A'` with `bᴴ A b = A'` and `‖A.det‖ = ‖A'.det‖`, the frame identification
+`g ↦ b⁻¹ g b` carries the Cayley measure of `A` to that of `A'`. -/
+theorem measurePreserving_frameEquiv (hA : A.IsHermitian)
+    (hx : star (b : Matrix n n ℂ) * A * b = A') (hdet : ‖A.det‖ = ‖A'.det‖) :
+    MeasurePreserving (frameEquiv hx) (cayleyMeasure A μ) (cayleyMeasure A' μ) := by
+  have hb : star (b : Matrix n n ℂ) * ((1 : ℝ) • A) * b = A' := by rwa [one_smul]
+  by_cases hA' : IsUnit A
+  · have hab : b⁻¹ * b ∈ unitaryGroupOf A' := by rw [inv_mul_cancel]; exact one_mem _
+    have hfun : ⇑(transport (one_ne_zero (α := ℝ)) hb hab) = ⇑(frameEquiv hx) := funext fun g ↦ by
+      rw [transport_eq_frameEquiv hx, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
+    rw [← hfun]
+    exact measurePreserving_transport μ hA hA' one_ne_zero hb hab hdet
+  · have hA'' : ¬ IsUnit A' := fun h ↦ hA' <|
+      isUnit_of_star_mul_smul_mul_eq h (inv_ne_zero one_ne_zero)
+        (star_inv_mul_smul_mul_inv one_ne_zero hb)
+    have hmeas : Measurable (frameEquiv hx) := (continuous_frameEquiv hx).measurable
+    refine ⟨hmeas, ?_⟩
+    rw [cayleyMeasure_eq_of_not_isUnit μ hA', cayleyMeasure_eq_of_not_isUnit μ hA'',
+      Measure.map_map hmeas measurable_const]
+    simp only [Function.comp_def, map_one]
 
 end Measure
 

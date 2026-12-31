@@ -29,6 +29,8 @@ identified in the completion, which is Hausdorff.
   `A`-module, built from `TauCeti.InteriorTensor.core` (`PosSemidefCStarModule.Core`).
 * `TauCeti.InteriorTensorProduct E φ`: its completion, a Hilbert `A`-module (`CStarModule A`,
   `CompleteSpace`).
+* `TauCeti.InteriorTensorProduct.instModuleMulOpposite`: over a unital C⋆-algebra `C`, an
+  interior tensor product with a right Hilbert `C`-module is a right `C`-module.
 * `TauCeti.InteriorTensorProduct.ofTensor : E ⊗[ℂ] F →ₗ[ℂ] E ⊗_B F` and `tmul`, with
   `inner_ofTensor_ofTensor`, `inner_tmul_tmul`, `smul_ofTensor`, `coeff_smul_tmul`.
 * `TauCeti.InteriorTensorProduct.op_smul_tmul`: the balancing identity
@@ -258,6 +260,14 @@ noncomputable instance instSMul : SMul A (InteriorTensorProduct E φ) :=
 
 noncomputable instance instCStarModule : CStarModule A (InteriorTensorProduct E φ) :=
   inferInstanceAs (CStarModule A (Completion (Pre E φ)))
+
+/-- Over a unital C⋆-algebra `C`, the interior tensor product `E ⊗_B G` with a right Hilbert
+`C`-module `G` is a right `C`-module. This is `CStarModule.module`. It is an instance for right
+modules only, so that for `C = ℂ` it does not compete with the complex vector space structure. -/
+noncomputable instance instModuleMulOpposite {C G : Type*} [CStarAlgebra C] [PartialOrder C]
+    [StarOrderedRing C] [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Cᵐᵒᵖ G] [CStarModule Cᵐᵒᵖ G]
+    (ψ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ G G) : Module Cᵐᵒᵖ (InteriorTensorProduct E ψ) :=
+  CStarModule.module Cᵐᵒᵖ (InteriorTensorProduct E ψ)
 
 /-- The algebraic tensor product `E ⊗[ℂ] F` mapped into the interior tensor product. -/
 noncomputable def ofTensor : E ⊗[ℂ] F →ₗ[ℂ] InteriorTensorProduct E φ :=
