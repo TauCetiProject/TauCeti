@@ -63,9 +63,9 @@ integration by parts formula are continuous in `v`. It therefore suffices by den
 `v` to be the restriction of a test function `φ` and apply the divergence theorem to `φ w`.
 
 For two first-order Sobolev functions with finite conjugate exponents, directional integration
-by parts pairs their traces on the frontier of a bounded Lipschitz domain in dimension at least
-two, or on the facets of a simplex in every positive dimension. Both formulas follow by density
-from the respective divergence theorems.
+by parts pairs their traces on the frontier of a bounded Lipschitz domain, or on the facets of a
+simplex, in every positive dimension. Both formulas follow by density from the respective
+divergence theorems.
 
 For a function in `W^{2,p}` and a test in `W^{1,q}` with finite conjugate exponents, integration
 by parts on a simplex gives one boundary term per facet. The normal derivative on each facet
@@ -340,11 +340,11 @@ private theorem integrationByParts_of_divergence [p.HolderConjugate q] (e : E)
     simp only [add_apply, smul_apply, smul_eq_mul, mul_comm]
   exact (hL (u, v)).symm.trans (congrFun heq (u, v))
 
-/-- **Directional integration by parts on a bounded Lipschitz domain** in dimension at least
-two. The boundary term pairs the traces of two first-order Sobolev functions with finite
+/-- **Directional integration by parts on a bounded Lipschitz domain** in every positive
+dimension. The boundary term pairs the traces of two first-order Sobolev functions with finite
 conjugate exponents, weighted by the component of the outer normal in direction `e`. -/
 theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
-    (hn : 2 ≤ finrank ℝ E) [p.HolderConjugate q] (e : E)
+    [p.HolderConjugate q] (e : E)
     (u : W1p volume Ω p) (v : W1p volume Ω q) :
     (∫ x in Ω, W1p.directionalProductIntegrand e u v x) =
       ∫ x in frontier (Ω : Set E), ⟪e, outerNormal volume ⊤ Ω x⟫ *
@@ -372,7 +372,7 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
   refine integrationByParts_of_divergence hΩ hb hp hq e R (by unfold R; fun_prop) u v ?_
   intro φ ψ _ _ hφ hψ
   -- Apply the divergence theorem to the product times the constant direction.
-  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb
     (φ := fun x ↦ (φ x * ψ x) • e)
     (fun _ _ ↦ (((φ.contDiff.mul ψ.contDiff).smul contDiff_const).of_le (by simp)).contDiffAt)
   rw [hR, hdiv]
