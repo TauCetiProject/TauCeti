@@ -69,8 +69,7 @@ include h
 `x ^ i y ^ j` have a pole of order `i q + j (q + 1)` there and are regular elsewhere. -/
 theorem isPoleNumber_of_mem_closure_of_ord_x_neg (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0)
     {n : ℕ} (hn : n ∈ AddSubmonoid.closure ({q, q + 1} : Set ℕ)) : P.IsPoleNumber n := by
-  have hreg : ∀ Q : Place K F, Q ≠ P → 0 ≤ Q.ord x := fun Q hQ ↦
-    not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg hq).unique hlt hP)
+  have hreg : ∀ Q : Place K F, Q ≠ P → 0 ≤ Q.ord x := fun _ ↦ h.ord_x_nonneg_of_ne hq hP
   have hx : P.IsPoleNumber q := (P.isPoleNumber_iff q).mpr
     ⟨x, h.transcendental_x.ne_zero, h.ord_x_eq_of_ord_x_neg hq hP, hreg⟩
   have hy : P.IsPoleNumber (q + 1) := (P.isPoleNumber_iff (q + 1)).mpr

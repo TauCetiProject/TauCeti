@@ -95,29 +95,18 @@ private theorem ord_y : P.ord y = -4 := by
   push_cast at this
   linarith
 
-private theorem ord_x_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord x :=
-  not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg (by norm_num)).unique hlt hP)
-
 private theorem ord_y_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord y :=
-  h.ord_y_nonneg_of_ord_x_nonneg (by norm_num) (h.ord_x_nonneg hP hQ)
+  h.ord_y_nonneg_of_ord_x_nonneg (by norm_num) (h.ord_x_nonneg_of_ne (by norm_num) hP hQ)
 
 private theorem sup_poles :
     Divisor.poles h.isFunctionField (Units.mk0 x h.transcendental_x.ne_zero) ⊔
       Divisor.poles h.isFunctionField (Units.mk0 y h.transcendental_y.ne_zero) =
       (4 : ℤ) • WeilDivisor.ofPoint P := by
   rw [Divisor.poles_eq_natCast_zsmul_ofPoint_of_ord_eq_neg (n := 3) h.isFunctionField
-      (by simpa using h.ord_x hP) fun _ hQ ↦ h.ord_x_nonneg hP hQ,
+      (by simpa using h.ord_x hP) fun _ ↦ h.ord_x_nonneg_of_ne (by norm_num) hP,
     Divisor.poles_eq_natCast_zsmul_ofPoint_of_ord_eq_neg (n := 4) h.isFunctionField
       (by simpa using h.ord_y hP) fun _ hQ ↦ h.ord_y_nonneg hP hQ]
   exact sup_eq_right.mpr (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P) (by norm_num))
-
-/-- The functions `x ^ 4, y, x ^ 3, x, 1` are linearly independent over `K`: their orders at
-`P_∞` are `-12, -4, -9, -3, 0`. -/
-theorem linearIndependent_pow_four_y_pow_three_x_one :
-    LinearIndependent K ![x ^ 4, y, x ^ 3, x, (1 : F)] := by
-  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
-  · fin_cases i <;> simp [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero]
-  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow, h.ord_x hP, h.ord_y hP]
 
 variable (hchar : (3 : K) = 0)
 include hchar
@@ -170,7 +159,7 @@ theorem mem_riemannRochSpace_three_zsmul_ofPoint_iff {f : F} :
       ((P.mem_weierstrassGaps_iff n).mp (by
         rw [h.weierstrassGaps_eq_of_three hchar hP]
         interval_cases n <;> simp)).2.2)
-    (by rw [h.ord_x hP]; norm_num) fun _ hQ ↦ h.ord_x_nonneg hP hQ
+    (by rw [h.ord_x hP]; norm_num) fun _ ↦ h.ord_x_nonneg_of_ne (by norm_num) hP
   rw [Nat.cast_ofNat] at hspan
   rw [hspan, Submodule.mem_span_pair]
   simp only [Algebra.smul_def, mul_one]

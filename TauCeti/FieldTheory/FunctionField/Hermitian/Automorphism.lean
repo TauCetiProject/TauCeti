@@ -25,9 +25,9 @@ that **`Aut(F / K)` is finite**, over every field of characteristic `3`, perfect
 
 The proof is an orbit–stabilizer count at `P_∞`.
 
-* *Riemann–Roch spaces at infinity.* The functions `1, x, y` have pole orders `0, 3, 4` at `P_∞`
-  and no other poles, so `L(4 P_∞)` is spanned by them. The divisor `4 P_∞` has degree
-  `4 = 2g - 2` and dimension `3 = g`, so it is canonical. These facts are proved in
+* *Riemann–Roch spaces at infinity.* The curve is a smooth plane quartic in characteristic `3`,
+  and the line at infinity cuts out `4 P_∞`. So `4 P_∞` is canonical and
+  `L(4 P_∞) = K + K x + K y`; also `L(3 P_∞) = K + K x`. These facts are proved in
   `TauCeti.FieldTheory.FunctionField.Hermitian.RiemannRoch`.
 * *The stabilizer.* An automorphism `σ` fixing `P_∞` maps `L(3 P_∞) = K + K x` and
   `L(4 P_∞) = K + K x + K y` to themselves. Writing `σ x = λ x + μ` and `σ y = ν y + ρ x + τ` and
@@ -48,17 +48,19 @@ elements found above. This file proves finiteness, not this order.
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.exists_apply_eq_of_smul_eq`: the automorphisms fixing `P_∞`
+* `TauCeti.IsHermitianCoordinates.exists_apply_eq_of_three_of_smul_eq`: the automorphisms fixing
+  `P_∞`
   are affine substitutions `x ↦ λ x + μ`, `y ↦ λ ^ 4 y + λ μ ^ 3 x + τ`, with `λ ^ 8 = 1`,
   `μ ^ 9 = μ` and `τ ^ 3 + τ = μ ^ 4`; hence
-  `TauCeti.IsHermitianCoordinates.finite_stabilizer`.
+  `TauCeti.IsHermitianCoordinates.finite_stabilizer_of_three`.
 * `TauCeti.IsHermitianCoordinates.exists_eq_neg_pow_three_of_four_le_ord`: if `y + β x + α`
   vanishes to order at least `4` at a place where `x` is regular, then `β = -a ^ 3` for some `a`
   with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`.
 * `TauCeti.IsHermitianCoordinates.exists_ord_sub_mul_add_eq_four_of_divisorClass_eq`: a place
   `Q ≠ P_∞` with `4 Q` canonical is a zero of order `4` of some `y - a ^ 3 x + α` with
-  `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`; hence `TauCeti.IsHermitianCoordinates.finite_orbit`.
-* `TauCeti.IsHermitianCoordinates.finite_algEquiv`: **the automorphism group of
+  `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`; hence
+  `TauCeti.IsHermitianCoordinates.finite_orbit_of_three`.
+* `TauCeti.IsHermitianCoordinates.finite_algEquiv_of_three`: **the automorphism group of
   `y ^ 3 + y = x ^ 4` in characteristic `3` is finite.**
 
 ## References
@@ -141,15 +143,12 @@ private theorem exists_ord_aeval_eq_multiplicity {Q : Place K F} (hQ : 0 ≤ Q.o
 
 /-- **A function `y + β x + α` vanishing to order `4` at a place where `x` is regular.** If
 `y + β x + α` vanishes to order at least `4` at a place where `x` is regular, then `β = -a ^ 3`
-for some `a : K` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`.
-
-In characteristic `3`, `f = y + β x + α` satisfies `f ^ 3 + f = p(x)` for the monic quartic
-`p = X ^ 4 + β ^ 3 X ^ 3 + β X + (α ^ 3 + α)`. As `F / K(x)` is unramified at the place, `p` has a
-root of multiplicity `4`, so `p = (X - a) ^ 4 = X ^ 4 - a X ^ 3 - a ^ 3 X + a ^ 4`. -/
+for some `a : K` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`, in characteristic `3`. -/
 theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord x) {α β : K}
     (hf : 4 ≤ Q.ord (y + algebraMap K F β * x + algebraMap K F α)) :
     ∃ a : K, β = -a ^ 3 ∧ a ^ 9 = a ∧ α ^ 3 + α = a ^ 4 := by
   set f := y + algebraMap K F β * x + algebraMap K F α with hf_def
+  -- In characteristic `3`, `f ^ 3 + f = p(x)` for the monic quartic `p` below.
   set p : K[X] := X ^ 4 + C (β ^ 3) * X ^ 3 + C β * X + C (α ^ 3 + α) with hp_def
   have hpm : p.Monic := by rw [hp_def]; monicity!
   have hpd : p.natDegree = 4 := by rw [hp_def]; compute_degree!
@@ -198,6 +197,18 @@ end Unramified
 
 /-! ### The stabilizer of the pole of `x` -/
 
+/-- The functions `x ^ 4, y, x ^ 3, x, 1` are linearly independent over `K`. -/
+private theorem linearIndependent_pow_four_y_pow_three_x_one :
+    LinearIndependent K ![x ^ 4, y, x ^ 3, x, (1 : F)] := by
+  -- Their orders at the pole `P_∞` of `x` are `-12, -4, -9, -3, 0`.
+  obtain ⟨P, hP⟩ := (h.existsUnique_ord_x_neg (by norm_num)).exists
+  have hx := h.ord_x_eq_of_ord_x_neg (by norm_num) hP
+  have hy := h.ord_y_eq_of_ord_x_neg (by norm_num) hP
+  norm_num at hx hy
+  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
+  · fin_cases i <;> simp [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero]
+  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow]
+
 section Infinity
 
 variable {P : Place K F} (hP : P.ord x < 0)
@@ -209,7 +220,7 @@ include hchar
 /-- **The automorphisms fixing `P_∞`** (Stichtenoth 1973): an automorphism `σ` of `F / K` with
 `σ P_∞ = P_∞` is an affine substitution `x ↦ λ x + μ`, `y ↦ λ ^ 4 y + λ μ ^ 3 x + τ` with
 `λ ^ 8 = 1`, `μ ^ 9 = μ` and `τ ^ 3 + τ = μ ^ 4`. -/
-theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
+theorem exists_apply_eq_of_three_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
     ∃ l m t : K, l ^ 8 = 1 ∧ m ^ 9 = m ∧ t ^ 3 + t = m ^ 4 ∧
       σ x = algebraMap K F l * x + algebraMap K F m ∧
       σ y = algebraMap K F (l ^ 4) * y + algebraMap K F (l * m ^ 3) * x + algebraMap K F t := by
@@ -239,7 +250,7 @@ theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
       (algebraMap K F m ^ 3 + (algebraMap K F l * x) ^ 3) *
         (algebraMap K F m + algebraMap K F l * x) := by
     rw [pow_succ, add_pow_char]
-  have hcoef := Fintype.linearIndependent_iff.mp (h.linearIndependent_pow_four_y_pow_three_x_one hP)
+  have hcoef := Fintype.linearIndependent_iff.mp h.linearIndependent_pow_four_y_pow_three_x_one
     ![c ^ 3 - l ^ 4, c - c ^ 3, r ^ 3 - l ^ 3 * m, r - l * m ^ 3, t ^ 3 + t - m ^ 4] (by
       simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
@@ -258,10 +269,9 @@ theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
   · have : l ^ 3 * (m ^ 9 - m) = 0 := by linear_combination e2
     exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left (pow_ne_zero _ hl))
 
-/-- **The stabilizer of `P_∞` is finite**: by
-`TauCeti.IsHermitianCoordinates.exists_apply_eq_of_smul_eq` its elements are determined by
-finitely many choices of constants. -/
-theorem finite_stabilizer : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
+/-- **The stabilizer of `P_∞` is finite**: only finitely many automorphisms of `F / K` fix the
+pole `P_∞` of `x`, in characteristic `3`. -/
+theorem finite_stabilizer_of_three : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
   classical
   let T : Set (K × K × K) :=
     {u | u.1 ^ 8 = 1 ∧ u.2.1 ^ 9 = u.2.1 ∧ u.2.2 ^ 3 + u.2.2 = u.2.1 ^ 4}
@@ -276,7 +286,7 @@ theorem finite_stabilizer : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := b
   refine Finite.of_injective (β := g '' T)
     (fun σ ↦ ⟨((σ : F ≃ₐ[K] F) x, (σ : F ≃ₐ[K] F) y), ?_⟩) fun σ τ hστ ↦ ?_
   · obtain ⟨l, m, t, hl, hm, ht, hx, hy⟩ :=
-      h.exists_apply_eq_of_smul_eq hP hchar (MulAction.mem_stabilizer_iff.mp σ.property)
+      h.exists_apply_eq_of_three_of_smul_eq hP hchar (MulAction.mem_stabilizer_iff.mp σ.property)
     exact ⟨(l, m, t), ⟨hl, hm, ht⟩, by rw [hx, hy]⟩
   · simp only [Subtype.mk.injEq, Prod.mk.injEq] at hστ
     exact Subtype.ext (TauCeti.IntermediateField.algEquiv_ext_of_adjoin_eq_top h.adjoin_eq_top
@@ -285,15 +295,15 @@ theorem finite_stabilizer : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := b
 /-! ### The orbit of the pole of `x` -/
 
 /-- **Places `Q` with `4 Q` canonical.** If `Q ≠ P_∞` and `4 Q` is canonical, then `Q` is a zero
-of order `4` of a function `y - a ^ 3 x + α` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`: the
-divisor `4 Q - 4 P_∞` is principal, so `Q` is a zero of order `4` of some `f ∈ L(4 P_∞)`, which
-`TauCeti.IsHermitianCoordinates.exists_eq_neg_pow_three_of_four_le_ord` puts in this shape. -/
+of order `4` of a function `y - a ^ 3 x + α` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`, in
+characteristic `3`. -/
 theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : Q ≠ P)
     (hcan : (Place.orderSystem h.isFunctionField).divisorClass ((4 : ℤ) • WeilDivisor.ofPoint Q) =
       canonicalClass h.isFunctionField (h.isIntegrallyClosedIn (by norm_num))) :
     ∃ a α : K, a ^ 9 = a ∧ α ^ 3 + α = a ^ 4 ∧
       Q.ord (y - algebraMap K F (a ^ 3) * x + algebraMap K F α) = 4 := by
   have hF := h.isFunctionField
+  -- `4 Q - 4 P_∞` is principal, the divisor of some `z ∈ L(4 P_∞)` vanishing to order `4` at `Q`.
   obtain ⟨z, hz⟩ := (Divisor.linearlyEquivalent_iff hF).mp <|
     (Place.orderSystem hF).divisorClass_eq_iff.mp
       (hcan.trans (h.divisorClass_four_zsmul_ofPoint_eq_canonicalClass hP hchar).symm)
@@ -321,8 +331,7 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
     rw [← hz', map_div₀, map_div₀, map_inv₀]
     field_simp
     ring
-  have hxQ : 0 ≤ Q.ord x :=
-    not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg (by norm_num)).unique hlt hP)
+  have hxQ : 0 ≤ Q.ord x := h.ord_x_nonneg_of_ne (by norm_num) hP hQ
   have hord : Q.ord (y + algebraMap K F (b₀ / c₀) * x + algebraMap K F (a₀ / c₀)) = 4 := by
     rw [hf, Q.ord_mul ((_root_.map_ne_zero _).mpr (inv_ne_zero hc₀)) z.ne_zero,
       Place.ord_algebraMap, hzQ, zero_add]
@@ -330,13 +339,14 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
   refine ⟨a, a₀ / c₀, ha, hα, ?_⟩
   rwa [hβ, map_neg, neg_mul, ← sub_eq_add_neg] at hord
 
-/-- **The orbit of `P_∞` is finite**: an automorphism `σ` moves `P_∞` to a place `Q` with `4 Q`
-canonical, and such places are among the zeros of finitely many functions. -/
-theorem finite_orbit : (MulAction.orbit (F ≃ₐ[K] F) P).Finite := by
+/-- **The orbit of `P_∞` is finite**: the automorphisms of `F / K` move the pole `P_∞` of `x` to
+only finitely many places, in characteristic `3`. -/
+theorem finite_orbit_of_three : (MulAction.orbit (F ≃ₐ[K] F) P).Finite := by
   refine ((Set.finite_singleton P).union
     ((finite_setOf_pow_eq_self_and_pow_add_self_eq_pow (q := 3) (by norm_num)).biUnion fun u _ ↦
     Place.finite_setOf_ord_pos h.isFunctionField
       (y - algebraMap K F (u.1 ^ 3) * x + algebraMap K F u.2))).subset ?_
+  -- `σ • P_∞` is `P_∞` or a place `Q` with `4 Q` canonical.
   rintro _ ⟨σ, rfl⟩
   by_cases hQ : σ • P = P
   · exact Or.inl hQ
@@ -351,11 +361,11 @@ end Infinity
 /-- **The automorphism group of the Hermitian curve `y ^ 3 + y = x ^ 4` is finite** in
 characteristic `3` (Stichtenoth 1973; over the algebraic closure of `𝔽₃` it is `PGU₃(3)`, of
 order `6048`). The gap sequence at `P_∞` is `1, 2, 5`, so the finiteness theorem through
-Weierstrass points does not apply; instead the orbit and the stabilizer of `P_∞` are both
-finite. -/
-theorem finite_algEquiv (hchar : (3 : K) = 0) : Finite (F ≃ₐ[K] F) := by
+Weierstrass points does not apply to it. -/
+theorem finite_algEquiv_of_three (hchar : (3 : K) = 0) : Finite (F ≃ₐ[K] F) := by
   obtain ⟨P, hP⟩ := (h.existsUnique_ord_x_neg (by norm_num)).exists
-  have := h.finite_stabilizer hP hchar
-  exact (finite_iff_finite_orbit_of_finite_stabilizer P).mpr (h.finite_orbit hP hchar)
+  -- The orbit and the stabilizer of `P_∞` are both finite.
+  have := h.finite_stabilizer_of_three hP hchar
+  exact (finite_iff_finite_orbit_of_finite_stabilizer P).mpr (h.finite_orbit_of_three hP hchar)
 
 end TauCeti.IsHermitianCoordinates

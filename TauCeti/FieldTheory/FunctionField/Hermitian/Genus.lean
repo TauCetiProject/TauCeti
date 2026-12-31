@@ -32,6 +32,7 @@ and the genus is `q(q - 1)/2`. For `y ^ 3 + y = x ^ 4` in characteristic `3` the
 
 * `TauCeti.IsHermitianCoordinates.isIntegrallyClosedIn`: `K` is the exact constant field.
 * `TauCeti.IsHermitianCoordinates.existsUnique_ord_x_neg`: `x` has exactly one pole.
+* `TauCeti.IsHermitianCoordinates.ord_x_nonneg_of_ne`: `x` is regular away from its pole.
 * `TauCeti.IsHermitianCoordinates.degree_eq_one_of_ord_x_neg`,
   `TauCeti.IsHermitianCoordinates.ord_y_eq_of_ord_x_neg` and
   `TauCeti.IsHermitianCoordinates.ord_x_eq_of_ord_x_neg`: the pole of `x` is rational, and `y` and
@@ -119,6 +120,12 @@ have exactly one place at which `x` has a pole. -/
 theorem existsUnique_ord_x_neg (hq : 1 < q) : ∃! P : Place K F, P.ord x < 0 := by
   obtain ⟨P, hP⟩ := Place.exists_ord_neg h.isFunctionField h.transcendental_x
   exact ⟨P, hP, (h.degree_eq_one_and_ord_x_eq_and_unique hq hP).2.2⟩
+
+/-- **`x` is regular away from its pole**: for Hermitian coordinates with `q > 1`, `x` has no pole
+at any place other than its pole `P`. -/
+theorem ord_x_nonneg_of_ne (hq : 1 < q) {P Q : Place K F} (hP : P.ord x < 0) (hQ : Q ≠ P) :
+    0 ≤ Q.ord x :=
+  not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg hq).unique hlt hP)
 
 /-- **The pole of `x` is rational**: for Hermitian coordinates with `q > 1`, the place at which `x`
 has its pole has degree one. -/

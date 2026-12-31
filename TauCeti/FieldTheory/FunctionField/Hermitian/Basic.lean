@@ -79,14 +79,14 @@ structure IsHermitianCoordinates (K : Type*) {F : Type*} [Field K] [Field F] [Al
   equation : y ^ q + y = x ^ (q + 1)
 
 /-- **The Hermitian parameters form a finite set.** For `q > 1`, the pairs `(a, b)` of elements
-of an integral domain with `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)` form a finite set: `a`
-is a root of `X ^ (q ^ 2) - X`, and for each `a` the element `b` is a root of
-`X ^ q + X - a ^ (q + 1)`. When `q` is a power of the characteristic of a field `K`, these pairs
-parametrize the translations `x ↦ x + a`, `y ↦ y + a ^ q x + b` of the Hermitian curve. -/
+of an integral domain with `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)` form a finite set.
+When `q` is a power of the characteristic of a field `K`, these pairs parametrize the
+translations `x ↦ x + a`, `y ↦ y + a ^ q x + b` of the Hermitian curve. -/
 theorem finite_setOf_pow_eq_self_and_pow_add_self_eq_pow {K : Type*} [CommRing K] [IsDomain K]
     {q : ℕ} (hq : 1 < q) :
     {u : K × K | u.1 ^ (q ^ 2) = u.1 ∧ u.2 ^ q + u.2 = u.1 ^ (q + 1)}.Finite := by
   classical
+  -- `a` is a root of `X ^ (q ^ 2) - X`, and then `b` is a root of `X ^ q + X - a ^ (q + 1)`.
   have ha : {a : K | a ^ (q ^ 2) = a}.Finite := by
     simpa only [pow_one] using
       finite_setOf_pow_eq_pow (K := K) (n := 1) (Nat.one_lt_pow two_ne_zero hq).ne'
