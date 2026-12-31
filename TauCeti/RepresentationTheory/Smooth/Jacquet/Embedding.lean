@@ -17,15 +17,20 @@ import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
 Let `φ : P → M` be a quotient homomorphism of topological groups with kernel `N`, for instance the
 projection of a parabolic subgroup onto its Levi quotient. If the Jacquet module `X_N` of a smooth
-representation `X` of `P` is nonzero and finitely generated, then `X` has an irreducible quotient on
-which `N` acts trivially. If `P` is a cocompact subgroup of `G`, Frobenius reciprocity turns this
-into an embedding of an irreducible smooth representation of `G` into a parabolically induced
-representation. The coefficients are an arbitrary commutative ring.
+representation `X` of `P` is nonzero and each of its proper subrepresentations lies in a maximal
+one, for instance because it is finitely generated, then `X` has an irreducible quotient on which
+`N` acts trivially. If `P` is a subgroup of `G`, Frobenius reciprocity turns this into an embedding
+of an irreducible smooth representation of `G` into a parabolically induced representation. If
+`G ⧸ P` is compact, the Jacquet module is finitely generated. The coefficients are an arbitrary
+commutative ring.
 
 ## Main results
 
-* `TauCeti.SmoothRep.exists_surjective_intertwiningMap_charTwist`: a nonzero finitely generated
-  Jacquet module has an irreducible quotient.
+* `TauCeti.SmoothRep.exists_surjective_intertwiningMap_charTwist`: a nonzero Jacquet module, each
+  of whose proper subrepresentations lies in a maximal one, has an irreducible quotient.
+* `TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd_of_isCoatomic`: an irreducible smooth
+  representation of `G` whose Jacquet module has this property embeds into the parabolic induction
+  of an irreducible representation of `M`.
 * `TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`: if `G ⧸ P` is compact, an
   irreducible smooth representation of `G` with a nonzero Jacquet module embeds into the parabolic
   induction of an irreducible representation of `M`.
@@ -48,15 +53,15 @@ universe w u v v'
 variable {A : Type u} [CommRing A] {M : Type v'} [Group M] [TopologicalSpace M]
 
 /-- **Irreducible quotients of Jacquet modules.** Let `φ : P → M` be a quotient homomorphism with
-kernel `N`, and let `X` be a smooth representation of `P` whose Jacquet module `X_N` is nonzero and
-finitely generated, for instance because `X` is. Then `X_N` has an irreducible quotient. The
-statement allows a twist by a smooth character `δ` of `P` that is trivial on `N`: there are an
-irreducible smooth representation `σ` of `M` and a surjection from `X` to `δ ⊗ σ`, with `σ` inflated
-to `P`. -/
+kernel `N`, and let `X` be a smooth representation of `P` whose Jacquet module `X_N` is nonzero.
+Suppose that each proper subrepresentation of `X_N` lies in a maximal one, for instance because
+`X_N` is finitely generated. Then `X_N` has an irreducible quotient. The statement allows a twist by
+a smooth character `δ` of `P` that is trivial on `N`: there are an irreducible smooth representation
+`σ` of `M` and a surjection from `X` to `δ ⊗ σ`, with `σ` inflated to `P`. -/
 theorem exists_surjective_intertwiningMap_charTwist {P : Type v} [Group P] [TopologicalSpace P]
     [SeparatelyContinuousMul P] {φ : P →ₜ* M} (hφ : IsQuotientMap φ) {δ : P →* Aˣ}
     (hδ : IsSmoothCharacter δ) (hδφ : ∀ p, φ p = 1 → δ p = 1) (X : SmoothRep.{w} A P)
-    [Module.Finite A[P] (X.obj.ρ.toCoinvariants (φ : P →* M).ker).asModule]
+    [IsCoatomic (Subrepresentation (X.obj.ρ.toCoinvariants (φ : P →* M).ker))]
     [Nontrivial (Coinvariants (X.obj.ρ.comp (φ : P →* M).ker.subtype))] :
     ∃ (σ : SmoothRep.{w} A M) (_ : IsSimpleOrder (Subrepresentation σ.obj.ρ))
       (π : X.obj.ρ.IntertwiningMap (charTwist δ (σ.obj.ρ.comp (φ : P →* M)))),
@@ -87,34 +92,31 @@ theorem exists_surjective_intertwiningMap_charTwist {P : Type v} [Group P] [Topo
       (congrArg (· ∘ₗ π.toLinearMap) (DFunLike.congr_fun hT' p).symm)⟩, hπ⟩
 
 /-- **Irreducible representations with a nonzero Jacquet module embed into a parabolically induced
-representation.** Let `P` be a cocompact subgroup of a topological group `G`, let `φ : P → M` be
-a quotient homomorphism with kernel `N`, and let `X` be an irreducible smooth representation of `G`
-with `X_N ≠ 0`. Then `X` embeds into the representation parabolically induced from an irreducible
-smooth representation `σ` of `M`. The induction may be twisted by any smooth character `δ` of `P`
-that is trivial on `N`: for `δ = 1` it is unnormalised, and for `δ = δ_P^{1/2}` it is normalized.
-Evaluation at `1` maps `X` onto `σ`, so `σ` is, up to the twist, a quotient of `X_N`. -/
-theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {P : Subgroup G} [CompactSpace (G ⧸ P)] {φ : P →ₜ* M}
+representation**, for a subgroup `P` that need not be cocompact. Let `P` be a subgroup of a
+topological group `G`, let `φ : P → M` be a quotient homomorphism with kernel `N`, and let `X` be an
+irreducible smooth representation of `G` with `X_N ≠ 0`. Suppose that each proper
+`P`-subrepresentation of `X_N` lies in a maximal one, for instance because `X_N` is finitely
+generated. Then `X` embeds into the representation parabolically induced from an irreducible smooth
+representation `σ` of `M`, twisted by any smooth character `δ` of `P` that is trivial on `N`.
+Evaluation at `1` maps `X` onto `σ`. If `G ⧸ P` is compact, the condition on `X_N` holds, see
+`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`. -/
+theorem exists_injective_hom_twistedParabolicInd_of_isCoatomic {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {P : Subgroup G} {φ : P →ₜ* M}
     (hφ : IsQuotientMap φ) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ) (hδφ : ∀ p, φ p = 1 → δ p = 1)
     (X : SmoothRep.{max v w} A G)
     [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    [IsCoatomic (Subrepresentation (toCoinvariants (X.obj.ρ.comp P.subtype) (φ : P →* M).ker))]
     [Nontrivial (Coinvariants ((X.obj.ρ.comp P.subtype).comp (φ : P →* M).ker.subtype))] :
     ∃ (σ : SmoothRep.{max v w} A M) (_ : IsSimpleOrder (Subrepresentation σ.obj.ρ))
       (f : X ⟶ (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj σ),
       Function.Injective f.hom.hom ∧ Function.Surjective fun x ↦ (f.hom.hom x).val.val 1 := by
   have : IsSimpleModule A[G] X.obj.ρ.asModule := (isSimpleModule_iff _ _).mpr
     (Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.mp ‹_›)
-  -- `X` is finitely generated over `P`, so its Jacquet module is.
-  let ρ : Representation A P X.obj := X.obj.ρ.comp P.subtype
-  have : IsSmooth ρ := inferInstance
-  have : Module.Finite A[P] ρ.asModule :=
-    X.obj.ρ.finite_asModule_comp_subtype_of_compactSpace_quotient P
-  have : Module.Finite A[P] (ρ.toCoinvariants (φ : P →* M).ker).asModule :=
-    finite_asModule_of_surjective (ρ.toCoinvariantsMkQ _) (Coinvariants.mk_surjective _)
-  obtain ⟨σ, hσ, π, hπ⟩ := exists_surjective_intertwiningMap_charTwist hφ hδ hδφ (.of ρ)
-  -- By definition, the restriction of `X` to `P` has the action `ρ` (`Rep.res_obj_ρ`), and `P` acts
-  -- on the twist of the inflation of `σ` by `charTwist δ (σ ∘ φ)` (`resFunctor_obj_obj`,
-  -- `twist_obj_obj_ρ_apply`).
+  obtain ⟨σ, hσ, π, hπ⟩ :=
+    exists_surjective_intertwiningMap_charTwist hφ hδ hδφ (.of (X.obj.ρ.comp P.subtype))
+  -- By definition, the restriction of `X` to `P` has the action `X.obj.ρ.comp P.subtype`
+  -- (`Rep.res_obj_ρ`), and `P` acts on the twist of the inflation of `σ` by `charTwist δ (σ ∘ φ)`
+  -- (`resFunctor_obj_obj`, `twist_obj_obj_ρ_apply`).
   let Y := (twist δ hδ).obj ((resFunctor A φ).obj σ)
   let f := resIndHomEquiv X Y (Rep.ofHom π)
   have hf (x) : (f.hom.hom x).val.val 1 = π x :=
@@ -134,5 +136,30 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
   rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, IntertwiningMap.coe_zero,
     Pi.zero_apply]
   exact map_zero (indEvalOne P Y).hom
+
+/-- **Irreducible representations with a nonzero Jacquet module embed into a parabolically induced
+representation.** Let `P` be a cocompact subgroup of a topological group `G`, let `φ : P → M` be
+a quotient homomorphism with kernel `N`, and let `X` be an irreducible smooth representation of `G`
+with `X_N ≠ 0`. Then `X` embeds into the representation parabolically induced from an irreducible
+smooth representation `σ` of `M`. The induction may be twisted by any smooth character `δ` of `P`
+that is trivial on `N`: for `δ = 1` it is unnormalised, and for `δ = δ_P^{1/2}` it is normalized.
+Evaluation at `1` maps `X` onto `σ`, so `σ` is, up to the twist, a quotient of `X_N`. -/
+theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {P : Subgroup G} [CompactSpace (G ⧸ P)] {φ : P →ₜ* M}
+    (hφ : IsQuotientMap φ) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ) (hδφ : ∀ p, φ p = 1 → δ p = 1)
+    (X : SmoothRep.{max v w} A G)
+    [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    [Nontrivial (Coinvariants ((X.obj.ρ.comp P.subtype).comp (φ : P →* M).ker.subtype))] :
+    ∃ (σ : SmoothRep.{max v w} A M) (_ : IsSimpleOrder (Subrepresentation σ.obj.ρ))
+      (f : X ⟶ (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj σ),
+      Function.Injective f.hom.hom ∧ Function.Surjective fun x ↦ (f.hom.hom x).val.val 1 := by
+  -- `X` is finitely generated over `P`, so its Jacquet module is.
+  have : IsSimpleModule A[G] X.obj.ρ.asModule := (isSimpleModule_iff _ _).mpr
+    (Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.mp ‹_›)
+  have : Module.Finite A[P] (asModule (X.obj.ρ.comp P.subtype)) :=
+    X.obj.ρ.finite_asModule_comp_subtype_of_compactSpace_quotient P
+  have : Module.Finite A[P] (toCoinvariants (X.obj.ρ.comp P.subtype) (φ : P →* M).ker).asModule :=
+    finite_asModule_of_surjective (toCoinvariantsMkQ _ _) (Coinvariants.mk_surjective _)
+  exact exists_injective_hom_twistedParabolicInd_of_isCoatomic hφ hδ hδφ X
 
 end TauCeti.SmoothRep

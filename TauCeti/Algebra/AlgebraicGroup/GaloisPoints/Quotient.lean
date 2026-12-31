@@ -9,11 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Action
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
-# Quotients by central closed subgroups on points and on nonabelian `H¹`
+# Quotients by closed subgroups on points and on nonabelian `H¹`
 
 Let `G` be an affine group of finite type over a field `k`, with coordinate Hopf algebra `H`, let
 `Z` be a central closed subgroup and `G/Z` the quotient. For an algebraically closed
@@ -25,17 +28,28 @@ equivariant for the group `Γ` of `k`-automorphisms of `L`. Consequently two cla
 `H¹(Γ, G(L))` have the same image in `H¹(Γ, (G/Z)(L))` exactly when they differ by the action of a
 class of `H¹(Γ, Z(L))`.
 
+For a homomorphism `G → Q` with kernel `N`, central or not, a rational point of `Q` that lifts to
+`G(L)` for a Galois extension `L/k` defines a class in `H¹(Γ, N(L))`, which is trivial exactly when
+the point lifts to `G(k)`. So `G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is
+trivial. Over a perfect field and for `L = k̄` the first condition holds for every quotient
+homomorphism. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
+
 ## Main declarations
 
 * `CommHopfAlgCat.quotientGaloisPointsHom`: the inclusion on points of a closed subgroup.
 * `CommHopfAlgCat.galoisPointsMap_eq_one_iff`: the kernel on points of any morphism.
 * `CommHopfAlgCat.galoisPointsMap_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
+* `CommHopfAlgCat.isGroupExtension_quotientGaloisPointsHom_of_surjective`: homomorphisms that are
+  surjective on points.
+* `CommHopfAlgCat.Hom.mapDomain_surjective_of_map_surjective`,
+  `CommHopfAlgCat.Hom.mapDomain_surjective_of_subsingleton_nonabelianH1`: surjectivity on rational
+  points if the kernel has trivial `H¹`.
 * `TauCeti.GaloisPoints.isGroupExtension_quotientGaloisPointsHom`: normal quotients.
 * `TauCeti.GaloisPoints.map_coinvariantsι_eq_map_iff`: the fibre theorem for a central subgroup.
 
 ## References
 
-* J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.7.
+* J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.4 and I.5.7.
 -/
 
 public section
@@ -158,29 +172,85 @@ end Kernel
 section Projection
 
 variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k)
-  {I : HopfIdeal k H} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
+  {I : HopfIdeal k H} (L : Type w)
+
+/-- A homomorphism that is surjective on `L`-valued points gives an equivariant extension on these
+points when the closed subgroup is its kernel on points. -/
+theorem isGroupExtension_quotientGaloisPointsHom_of_surjective [CommRing L] [Algebra k L]
+    {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H) (hs : Function.Surjective (map L f.hom))
+    (hker : ∀ g : GaloisPoints k H L,
+      map L f.hom g = 1 ↔ g ∈ Set.range (quotientGaloisPointsHom H I L)) :
+    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) where
+  map_smul_left := quotientGaloisPointsHom_smul H I L
+  map_smul_right σ g := GaloisPoints.map_smul _ σ g
+  isEmbedding :=
+    (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
+      (quotientGaloisPointsHom H I L).continuous
+      (quotientGaloisPointsHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
+  surjective := hs
+  mulExact := hker
 
 /-- A finite-type projection surjective on prime spectra gives an equivariant extension on
 points over an algebraically closed field when the closed subgroup is its kernel on points. -/
 theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
-    {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
+    [Field L] [Algebra k L] [IsAlgClosed L] {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
     (hfinite : f.hom.toAlgHom.FiniteType)
     (hs : Function.Surjective (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom))
     (hker : ∀ g : GaloisPoints k H L,
       map L f.hom g = 1 ↔ g ∈ Set.range (quotientGaloisPointsHom H I L)) :
-    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) := by
-  exact {
-    map_smul_left := quotientGaloisPointsHom_smul H I L
-    map_smul_right σ g := GaloisPoints.map_smul _ σ g
-    isEmbedding :=
-      (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (quotientGaloisPointsHom H I L).continuous
-        (quotientGaloisPointsHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
-    surjective := map_surjective_of_comap_surjective L f hfinite hs
-    mulExact := hker
-  }
+    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientGaloisPointsHom H I L) (map L f.hom) :=
+  H.isGroupExtension_quotientGaloisPointsHom_of_surjective L f
+    (map_surjective_of_comap_surjective L f hfinite hs) hker
 
 end Projection
+
+section Rational
+
+/-- **Rational points lift if the kernel has trivial `H¹`.** Let `f` be the coordinate map of a
+homomorphism `G → Q` of affine groups over `k`, with kernel `N` and `G` of finite type, and let
+`L/k` be a Galois extension, finite or infinite. If `G(L) → Q(L)` is surjective and
+`H¹(Gal(L/k), N(L))` is trivial, then `G(k) → Q(k)` is surjective. -/
+theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [Field k]
+    {H K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k K] (L : Type w) [Field L]
+    [Algebra k L] [IsGalois k L] (f : H ⟶ K) (hs : Function.Surjective (map L f.hom))
+    [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
+      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))] :
+    Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
+  have hE := K.isGroupExtension_quotientGaloisPointsHom_of_surjective
+    (I := CommHopfAlgCat.kernelHopfIdeal f) L f hs fun g ↦
+      (galoisPointsMap_eq_one_iff L f g).trans (K.mem_range_quotientGaloisPointsHom_iff _ L g).symm
+  have : Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (Multiplicative (Additive
+      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L)))) :=
+    (NonabelianH1.mapEquiv (ContinuousMulEquiv.multiplicativeAdditive
+      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))
+      fun σ x ↦ by simp).injective.subsingleton
+  intro y
+  obtain ⟨x, hx, hxy⟩ := (hE.connecting_eq_one_iff
+    (c := ⟨GaloisPoints.ofRational k H L y, fun σ ↦ GaloisPoints.smul_ofRational σ y⟩)).mp
+      (Subsingleton.elim _ _)
+  obtain ⟨x, rfl⟩ := GaloisPoints.mem_range_ofRational_iff.mpr hx
+  exact ⟨x, GaloisPoints.ofRational_injective k H L
+    ((GaloisPoints.map_ofRational f.hom x).symm.trans hxy)⟩
+
+/-- **Quotients by groups with trivial `H¹` are surjective on rational points** over a perfect field
+`k`. Let `f` be the coordinate map of a homomorphism `G → Q` of affine groups, where `G` is of
+finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and the kernel `N`
+satisfies `H¹(Gal(k̄/k), N(k̄)) = 1`, then `G(k) → Q(k)` is surjective. -/
+theorem Hom.mapDomain_surjective_of_subsingleton_nonabelianH1 {k : Type u} [Field k]
+    [PerfectField k] {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K] (f : H ⟶ K)
+    (hf : Function.Injective f.hom)
+    [Subsingleton (NonabelianH1 (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
+      (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f))
+        (AlgebraicClosure k)))] :
+    Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
+  have := CommHopfAlgCat.finiteType_of_injective f hf
+  have : IsGalois k (AlgebraicClosure k) := ⟨⟩
+  refine f.mapDomain_surjective_of_map_surjective (AlgebraicClosure k) fun y ↦ ?_
+  obtain ⟨y, rfl⟩ := (equiv k H _).surjective y
+  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective (AlgebraicClosure k) f hf y
+  exact ⟨equiv k K _ x, map_equiv f.hom x⟩
+
+end Rational
 
 end CommHopfAlgCat
 
