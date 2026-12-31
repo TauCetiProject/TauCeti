@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -64,6 +66,8 @@ through `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub` and
 * `ProbabilityTheory.Kernel.regenerativeVariance_nonneg`: `0 ≤ σ²_x(f)`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_mul_variance`: for `π`-integrable `f`,
   `σ²_x(f)` is `π {x}` times the variance of the cycle sum of `f₀`.
+* `ProbabilityTheory.Kernel.IsRecurrent.memLp_two_cycleSum_of_finite_support`: finite support
+  suffices for square integrability of the cycle sum at a recurrent state.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state of a chain on a
   countable state space, for `h` whose absolute cycle sum is square integrable,
   `E_x (cycleSum x h)² = ∫ h (2 c - h) ∂λ_x`, where `c y = E_y cycleSum x h`.
@@ -183,15 +187,13 @@ private theorem tsum_setLIntegral_cycleBound_eq {b : α → ℝ≥0∞} (hb : Me
           MeasureTheory.lintegral_const, measure_univ, mul_one]
 
 variable {κ x} in
-/-- At a recurrent state, the terms `cycleBound` before the first return, summed over the times, are
-dominated by three times the second moment of the cycle sum of `b`. -/
-private theorem tsum_setLIntegral_cycleBound_le (hx : κ.IsRecurrent x) {b : α → ℝ≥0∞}
+/-- Integrate the sum of the bounds along one cycle by summing the restricted integrals. -/
+private theorem tsum_setLIntegral_cycleBound_eq_lintegral (hx : κ.IsRecurrent x) {b : α → ℝ≥0∞}
     (hb : Measurable b) :
     ∑' k : ℕ, ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1},
-        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ ≤
-      3 * ∫⁻ w, cycleSum x b w ^ 2 ∂markovChainLaw (Measure.dirac x) κ := by
-  have hB : Measurable (cycleSum x b) :=
-    (stronglyMeasurable_cycleSum x hb.stronglyMeasurable).measurable
+        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ w, ∑ k ∈ range ((Function.hittingAfter w {x} 1).untopD 0),
+        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ := by
   have hS : ∀ k : ℕ, MeasurableSet {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1} :=
     fun k => measurableSet_lt measurable_const
       (measurable_hittingAfter_coord (measurableSet_singleton x) 1)
@@ -201,11 +203,27 @@ private theorem tsum_setLIntegral_cycleBound_le (hx : κ.IsRecurrent x) {b : α 
     fun k => (Measurable.indicator ((measurable_cycleBound x hb).comp
       (measurable_shift_iterate k)) (hS k)).aemeasurable
   simp_rw [← lintegral_indicator (hS _)]
-  rw [← lintegral_tsum hmeas, ← lintegral_const_mul _ (hB.pow_const 2)]
+  rw [← lintegral_tsum hmeas]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
+  rw [(hasSum_indicator_lt_hittingAfter hn.symm _).tsum_eq, ← hn, WithTop.untopD_coe]
+
+variable {κ x} in
+/-- At a recurrent state, the terms `cycleBound` before the first return, summed over the times, are
+dominated by three times the second moment of the cycle sum of `b`. -/
+private theorem tsum_setLIntegral_cycleBound_le (hx : κ.IsRecurrent x) {b : α → ℝ≥0∞}
+    (hb : Measurable b) :
+    ∑' k : ℕ, ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1},
+        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ ≤
+      3 * ∫⁻ w, cycleSum x b w ^ 2 ∂markovChainLaw (Measure.dirac x) κ := by
+  have hB : Measurable (cycleSum x b) :=
+    (stronglyMeasurable_cycleSum x hb.stronglyMeasurable).measurable
+  rw [tsum_setLIntegral_cycleBound_eq_lintegral hx hb, ← lintegral_const_mul _ (hB.pow_const 2)]
   refine lintegral_mono_ae ?_
   filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
-  rw [(hasSum_indicator_lt_hittingAfter hn.symm _).tsum_eq]
+  rw [← hn, WithTop.untopD_coe]
   simpa only [cycleBound, shift_iterate_apply, zero_add] using
     sum_mul_two_mul_cycleSum_shift_iterate_add_le hn.symm b
 
@@ -267,6 +285,56 @@ private theorem eNorm_mul_two_mul_cycleSum_sub_le (v : ℕ → α) :
   unfold cycleBound
   gcongr
   exact eNorm_cycleSum_le x h v
+
+omit [Countable α] in
+/-- For a finitely supported weight, only finitely many starting states contribute to the
+integrated bound. At each reachable one the expected remaining weight is finite. -/
+private theorem lintegral_cycleBound_lt_top (hx : κ.IsRecurrent x) {b : α → ℝ≥0∞}
+    (hm : Measurable b) (hb : ∀ y, b y < ∞) (hs : (Function.support b).Finite) :
+    ∫⁻ w, ∑ k ∈ range ((Function.hittingAfter w {x} 1).untopD 0),
+      cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ < ∞ := by
+  have hfin (g : α → ℝ≥0∞) (hg : Function.support g ⊆ Function.support b)
+      (hreach : ∀ y, κ.Reaches x y → g y < ∞) : ∫⁻ y, g y ∂κ.cycleOccupation x < ∞ := by
+    have hsub : Function.support g ⊆ (hs.toFinset : Set α) := by simpa using hg
+    rw [← setLIntegral_eq_of_support_subset hsub, lintegral_finset]
+    refine ENNReal.sum_lt_top.mpr fun y _ => ?_
+    by_cases hy : κ.Reaches x y
+    · exact ENNReal.mul_lt_top (hreach y hy)
+        (hx.cycleOccupation_singleton_lt_top_of_reaches (hx.reaches_of_reaches hy))
+    · simp [cycleOccupation_singleton_eq_zero_of_not_reaches hy]
+  have hfirst := hfin b Set.Subset.rfl (fun y _ => hb y)
+  rw [← tsum_setLIntegral_cycleBound_eq_lintegral hx hm, tsum_setLIntegral_cycleBound_eq κ x hm]
+  refine hfin _ (Function.support_mul_subset_left _ _) fun y hy => ?_
+  have hC := lintegral_cycleSum_lt_top_of_reaches hm.aemeasurable hfirst.ne hy
+  exact ENNReal.mul_lt_top (hb y) (ENNReal.add_lt_top.mpr
+    ⟨ENNReal.mul_lt_top (by norm_num) hC, hb y⟩)
+
+omit [Countable α] in
+/-- At a recurrent state, the sum of a finitely supported observable over one return cycle is
+square integrable. In particular this holds for every observable on a finite state space. -/
+theorem IsRecurrent.memLp_two_cycleSum_of_finite_support {E : Type*} [SeminormedAddCommGroup E]
+    (hx : κ.IsRecurrent x) {f : α → E} (hf : (Function.support f).Finite) :
+    MemLp (cycleSum x f) 2 (markovChainLaw (Measure.dirac x) κ) := by
+  have hfmeas := StronglyMeasurable.of_countable_support hf.countable
+  have hm := stronglyMeasurable_cycleSum x hfmeas
+  refine hm.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mpr ?_
+  have hs : (Function.support fun y => ‖f y‖ₑ).Finite :=
+    hf.subset (Function.support_comp_subset (g := fun z : E => ‖z‖ₑ) eNorm_zero f)
+  refine (lintegral_mono_ae ?_).trans_lt
+    (lintegral_cycleBound_lt_top hx hfmeas.eNorm (fun y => by simp) hs)
+  filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
+  rw [← hn, WithTop.untopD_coe]
+  calc
+    ‖cycleSum x f w‖ₑ ^ 2 ≤ ‖cycleSum x (fun y => ‖f y‖) w ^ 2‖ₑ := by
+      rw [eNorm_pow, eNorm_cycleSum_norm]
+      gcongr
+      exact eNorm_cycleSum_le x f w
+    _ ≤ _ := by
+      rw [cycleSum_sq_eq_sum hn.symm]
+      refine (eNorm_sum_le _ _).trans (sum_le_sum fun k _ => ?_)
+      simpa only [shift_iterate_apply, zero_add, eNorm_norm] using
+        eNorm_mul_two_mul_cycleSum_sub_le (x := x) (h := fun y => ‖f y‖) ((shift α)^[k] w)
 
 private theorem measurable_mul_two_mul_cycleSum_sub :
     Measurable fun v : ℕ → α => h (v 0) * (2 * cycleSum x h v - h (v 0)) := by

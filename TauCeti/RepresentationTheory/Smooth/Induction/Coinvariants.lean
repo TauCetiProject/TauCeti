@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Res
+import TauCeti.RepresentationTheory.Smooth.Coinvariants
 
 /-!
 # Frobenius reciprocity through coinvariants for smooth parabolic induction
@@ -51,6 +52,8 @@ a parabolic subgroup `B = M N`), inflating `Z` along the continuous quotient hom
 * `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_comp`,
   `TauCeti.SmoothRep.quotientToCoinvariantsIndHomEquiv_symm_comp`: naturality of
   `quotientToCoinvariantsIndHomEquiv` in `Z` and `X`.
+* `Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero`: the `N`-coinvariants of `X`
+  vanish if and only if every map from `X` to a representation induced from `B ⧸ N` is zero.
 
 ## References
 
@@ -197,5 +200,27 @@ theorem quotientToCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
   (congrArg (Rep.quotientToCoinvariantsHomEquiv N _ Z.obj).symm
     (resIndHomEquiv_symm_comp f F)).trans
     (Rep.quotientToCoinvariantsHomEquiv_symm_comp N Z.obj _ _)
+
+/-- **Vanishing of coinvariants through induced representations.** For a subgroup `B ≤ G` and a
+normal subgroup `N ◁ B`, the `N`-coinvariants of a smooth representation `X` of `G` are zero if and
+only if, for every smooth representation `Z` of `B ⧸ N`, every `G`-equivariant map from `X` to
+`Ind_B^G (Inf_{B ⧸ N}^B Z)` is zero. -/
+theorem _root_.Subgroup.subsingleton_coinvariants_iff_forall_hom_ind_eq_zero (N : Subgroup B)
+    [N.Normal] (X : SmoothRep.{max v w} A G) :
+    Subsingleton (Coinvariants ((X.obj.ρ.comp B.subtype).comp N.subtype)) ↔
+      ∀ (Z : SmoothRep.{max v w} A (B ⧸ N)) (F : X ⟶ (indFunctor A B).obj
+        ((resFunctor A (QuotientTopGroup.mk N)).obj Z)), F = 0 := by
+  -- `quotientToCoinvariantsIndHomEquiv` is stated with the homomorphism which is the definition of
+  -- `QuotientTopGroup.mk N`. The underlying module of `Rep.quotientToCoinvariants` is by definition
+  -- the module of coinvariants.
+  refine (Rep.isZero_iff ((Rep.res B.subtype X.obj).quotientToCoinvariants N)).symm.trans
+    ⟨fun h Z F ↦ (quotientToCoinvariantsIndHomEquiv N).symm.injective (h.eq_of_src _ _),
+      fun h ↦ (Limits.IsZero.iff_id_eq_zero _).mpr ?_⟩
+  -- Test on the map adjoint to the identity of the coinvariants. That identity is a map to `Z.obj`,
+  -- because `Z.obj` is `(Rep.res B.subtype X.obj).quotientToCoinvariants N` by definition
+  -- (`quotientToCoinvariantsFunctor_obj_obj`, `resFunctor_obj_obj`).
+  let Z : SmoothRep.{max v w} A (B ⧸ N) := (quotientToCoinvariantsFunctor A N).obj
+    ((resFunctor A (ContinuousMonoidHom.subgroupSubtype B)).obj X)
+  exact (quotientToCoinvariantsIndHomEquiv N (Z := Z)).injective ((h Z _).trans (h Z _).symm)
 
 end TauCeti.SmoothRep

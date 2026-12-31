@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Logic.Propositional.MinimalImplicate
+public import TauCeti.Logic.Propositional.UnitResolution
+
+import TauCeti.Logic.Propositional.Propagation.Resolution
 
 /-!
 # Horn clauses and infima of models
 
 Models of Horn clauses are closed under pointwise infima of nonempty families.
 The infimum of all models of a satisfiable Horn clause set is consequently its least model.
+By `infModels_eq_true_iff_unitDerivable`, its true variables are exactly those whose
+positive unit clauses are unit derivable.
 
 Over finitely many variables, closure under binary conjunction already suffices for
 Horn definability.
@@ -152,6 +157,38 @@ theorem models_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) 
 theorem isLeast_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     IsLeast {τ | Models τ S} (infModels S) :=
   ⟨models_infModels hHorn hSat, fun _ hτ ↦ infModels_le hτ⟩
+
+/-- The least model of a satisfiable Horn clause set makes a variable true exactly when
+its positive unit clause is unit derivable. -/
+theorem infModels_eq_true_iff_unitDerivable [DecidableEq V] (hHorn : ∀ C ∈ S, C.IsHorn)
+    (hSat : Satisfiable S) (v : V) : infModels S v = true ↔ UnitDerivable S {(v, true)} := by
+  classical
+  have hm := models_infModels hHorn hSat
+  suffices infModels S v = true ↔ Propagated S ∅ (v, true) by
+    simpa only [Set.image_empty, Set.union_empty] using this.trans propagated_iff_unitDerivable
+  refine ⟨fun hv ↦ ?_, fun hp ↦ hp.apply_eq hm (by simp)⟩
+  -- The assignment that sets just the propagated positive literals to true is a model.
+  let σ := fun w ↦ decide (Propagated S ∅ (w, true))
+  have hσ : Models σ S := by
+    apply models_iff.mpr
+    intro C hC
+    by_contra hf
+    rw [satisfies_iff] at hf
+    push Not at hf
+    -- If σ falsifies C, all its negative literals are false in every model.
+    have hp (w : V) (hw : (w, false) ∈ C) : Propagated S ∅ (w, true) := by
+      simpa [σ] using hf (w, false) hw
+    -- The least model must then satisfy the unique positive literal, which propagates.
+    obtain ⟨⟨w, b⟩, hw, he⟩ := satisfies_iff.mp (hm.satisfies hC)
+    cases b
+    · exact Bool.false_ne_true (he.symm.trans ((hp w hw).apply_eq hm (by simp)))
+    · apply hf (w, true) hw
+      apply decide_eq_true
+      refine .unit hC hw ?_
+      rintro ⟨u, _ | _⟩ hu hne
+      · exact hp u hu
+      · exact (hne (by simp [(hHorn C hC).eq_of_mem hu hw])).elim
+  exact of_decide_eq_true ((infModels_eq_true_iff v).mp hv σ hσ)
 
 /-! ## Horn formulas from closure under conjunction -/
 

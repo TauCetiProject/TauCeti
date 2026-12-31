@@ -46,6 +46,9 @@ The units of a local ring `R`, finite or not, act on every `R`-module `M`. If `M
 units with different residues act differently, so a module with finitely many automorphisms can be
 nonzero only if the residue field is finite.
 
+An infinite local ring, commutative or not, has infinitely many units, whatever its residue field
+is.
+
 ## Main results
 
 * `TauCeti.IsLocalRing.card_eq_card_maximalIdeal_mul_card_residueField`: `#R = #𝔪 · q`, for any
@@ -61,6 +64,7 @@ nonzero only if the residue field is finite.
   residue field has more than `b + 1` elements, finitely or infinitely many.
 * `TauCeti.IsLocalRing.finite_residueField_of_finite_linearEquiv`: a local ring with a nonzero
   module having finitely many automorphisms has finite residue field.
+* `TauCeti.IsLocalRing.infinite_units`: an infinite local ring has infinitely many units.
 
 ## Provenance
 
@@ -188,5 +192,14 @@ theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
   obtain ⟨s, rfl⟩ := residue_surjective r
   rw [Finset.mem_insert, not_or, residue_eq_zero_iff, notMem_maximalIdeal] at hr
   exact ⟨hr.1.unit, hr.2⟩
+
+/-- An infinite local ring has infinitely many units. The ring need not be commutative. -/
+instance infinite_units {R : Type*} [Ring R] [IsLocalRing R] [Infinite R] : Infinite Rˣ := by
+  -- for each `r`, one of `r` and `1 - r` is a unit
+  have hsurj : Function.Surjective
+      (Sum.elim (fun u : Rˣ ↦ (u : R)) fun u : Rˣ ↦ 1 - (u : R)) := fun r ↦ by
+    obtain ⟨u, hu⟩ | ⟨u, hu⟩ := IsLocalRing.isUnit_or_isUnit_one_sub_self r
+    exacts [⟨.inl u, hu⟩, ⟨.inr u, by simp [hu]⟩]
+  simpa using infinite_sum.1 (Infinite.of_surjective _ hsurj)
 
 end TauCeti.IsLocalRing

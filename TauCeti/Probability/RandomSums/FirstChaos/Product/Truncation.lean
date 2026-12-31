@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Product
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Data.Fintype.Pi
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Independence.FinsetProd
 
 /-!
@@ -42,6 +44,11 @@ large truncations are contractive, at two exponents and for two Banach spaces si
 (`TauCeti.BiorthogonalAt.frequently_norm_truncation_le_of_ae_eq_finsetProd`). This applies to
 products of one coordinate from each of finitely many families of independent coordinates with a
 common unit law (`MeasureTheory.Measure.IsUnitLaw.frequently_norm_truncation_le`).
+
+For two families on two s-finite measure spaces, the products `a i ⊗ c j` have the products of the
+tests as biorthogonal tests on the product space. There the truncation to a finite rectangle `t × u`
+is bounded on the whole Bochner space by the product of the norms of the truncations to `t` and to
+`u` (`TauCeti.BiorthogonalAt.norm_truncation_prod_le`), without independence or centering.
 
 ## References
 
@@ -146,5 +153,58 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.frequently_norm_truncation_le [Fi
     (fun i ↦ .of_forall fun ω ↦ (i.prod_finsetGraph fun q ↦ z q ω).symm)
 
 end Frequently
+
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+/-- **Truncating to a rectangle of products.** On a product measure space, the truncation to the
+products `a i ⊗ c j` with `i ∈ t` and `j ∈ u` has norm at most the product of the norms of the
+truncations to `t` and to `u`, on the whole Bochner space. -/
+theorem BiorthogonalAt.norm_truncation_prod_le [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] {S : Type*} [MeasurableSpace S] {ν : Measure S}
+    [SFinite μ] [SFinite ν] {a b : ι → Ω → 𝕜} {c d : κ → S → 𝕜} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (h : BiorthogonalAt a b p μ) (h' : BiorthogonalAt c d p ν) (t : Finset ι) (u : Finset κ) :
+    ‖(h.prod h').truncation E (t ×ˢ u)‖ ≤ ‖h.truncation E t‖ * ‖h'.truncation E u‖ := by
+  -- The truncation is the coordinate operator of the products, indexed by `t × u`.
+  have heq : (firstChaos (h.prod h').coord E).subtypeL.comp ((h.prod h').truncation E (t ×ˢ u)) =
+      finiteCoordinateOperator
+        (fun k : t × u ↦ Lp.prodMul (h.coord k.1) (h'.coord k.2))
+        (fun k : t × u ↦ Lp.prodMul ((h.memLp_right k.1).toLp (b k.1))
+          ((h'.memLp_right k.2).toLp (d k.2))) := by
+    ext1 f
+    refine ((h.prod h').coe_truncation_apply (t ×ˢ u) f).trans ?_
+    rw [Finset.sum_product, finiteCoordinateOperator_apply, Fintype.sum_prod_type,
+      ← Finset.sum_coe_sort t]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← Finset.sum_coe_sort u]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [h.coord_prod h']
+    congr 2
+    refine integral_congr_ae ?_
+    filter_upwards [Lp.coeFn_prodMul ((h.memLp_right i).toLp (b i)) ((h'.memLp_right j).toLp (d j)),
+      ae_of_ae_fst (ν := ν) (h.memLp_right i).coeFn_toLp,
+      ae_of_ae_snd (μ := μ) (h'.memLp_right j).coeFn_toLp] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  rw [h.norm_truncation, h'.norm_truncation,
+    ← (firstChaos (h.prod h').coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp]
+  exact (congrArg norm heq).trans_le (norm_finiteCoordinateOperator_prodMul_le
+    (fun i : t ↦ h.coord i) (fun i : t ↦ (h.memLp_right i).toLp (b i))
+    (fun j : u ↦ h'.coord j) (fun j : u ↦ (h'.memLp_right j).toLp (d j)))
+
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+/-- The norm of the finite projection for double random sums is at most the square of the norm for
+single random sums. -/
+theorem BiorthogonalAt.enorm_truncation_prod_univ_le [Fintype ι] [SFinite μ] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] {K : ℝ≥0∞}
+    (hK : ‖h.truncation E Finset.univ‖ₑ ≤ K) :
+    ‖(h.prod h).truncation E Finset.univ‖ₑ ≤ K ^ 2 := by
+  have hle := h.norm_truncation_prod_le h (E := E) Finset.univ Finset.univ
+  rw [Finset.univ_product_univ] at hle
+  calc ‖(h.prod h).truncation E Finset.univ‖ₑ
+      = ENNReal.ofReal ‖(h.prod h).truncation E Finset.univ‖ := (ofReal_norm _).symm
+    _ ≤ ENNReal.ofReal (‖h.truncation E Finset.univ‖ * ‖h.truncation E Finset.univ‖) :=
+        ENNReal.ofReal_le_ofReal hle
+    _ = ‖h.truncation E Finset.univ‖ₑ ^ 2 := by
+        rw [ENNReal.ofReal_mul (norm_nonneg (h.truncation E Finset.univ)), ofReal_norm, sq]
+    _ ≤ K ^ 2 := by gcongr
 
 end TauCeti
