@@ -14,7 +14,7 @@ For a continuous open ring map `f : A →+* B`, `TateNormDatum.map` sends a norm
 `A` to one on `B` with the image ring of definition, the mapped pseudouniformizer
 and the same radius. The projection laws are `TateNormDatum.map_ringOfDefinition`,
 `TateNormDatum.map_pseudoUniformizer` and `TateNormDatum.map_radius`.
-The laws `TateNormDatum.map_id` and `TateNormDatum.map_comp` cover identity and composition.
+The laws `TateNormDatum.map_id` and `TateNormDatum.map_map` cover identity and composition.
 
 For topological rings, `TateNormDatum.tateNorm_map_apply_le` bounds the resulting gauge
 on `f x` by the original gauge on `x`. By `TateNormDatum.tateNorm_map_lt_iff`, each open
@@ -80,7 +80,7 @@ theorem map_id : d.map (RingHom.id A) continuous_id IsOpenMap.id = d := by
   · exact map_radius d _ continuous_id IsOpenMap.id
 
 /-- Successive continuous open maps give the datum of their composite. -/
-theorem map_comp {C : Type*} [CommRing C] [TopologicalSpace C]
+theorem map_map {C : Type*} [CommRing C] [TopologicalSpace C]
     (g : B →+* C) (hc' : Continuous g) (ho' : IsOpenMap g) :
     (d.map f hc ho).map g hc' ho' = d.map (g.comp f) (hc'.comp hc) (ho'.comp ho) := by
   apply TateNormDatum.ext

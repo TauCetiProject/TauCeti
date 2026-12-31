@@ -428,6 +428,11 @@ theorem rightTranslate_one_mk (t : D) :
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
+/-- Translating twice is translating by the product. -/
+theorem rightTranslate_rightTranslate (y z : G × D) (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (rightTranslate I G D z f) = rightTranslate I G D (y * z) f := by
+  rw [map_mul, mul_apply_eq_comp]
+
 /-- Right translations in the finite and in the archimedean variable commute. -/
 theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
     finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =
@@ -457,6 +462,11 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
     Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
+/-- A function which is left invariant under `Γ` is left invariant under every subgroup of `Γ`. -/
+theorem leftInvariant_antitone :
+    Antitone (leftInvariant I : Subgroup (G × D) → Submodule ℂ (adelicSmoothFunctions I G D)) :=
+  fun _ _ hΓ _ hf ↦ mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf γ (hΓ hγ)
+
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
@@ -477,8 +487,7 @@ theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
 /-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
 theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
     (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
-  ⟨mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.1 γ (hΓ hγ),
-    level_antitone hJ hf.2⟩
+  ⟨leftInvariant_antitone hΓ hf.1, level_antitone hJ hf.2⟩
 
 /-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
 theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}
