@@ -20,6 +20,7 @@ restricts to a module for each `(𝔤 i, G i)`, on the same space: this is
 
 * `TauCeti.GKModule.ProductHom.factorLieRingModule`: the restriction of the Lie algebra action.
 * `TauCeti.GKModule.ProductHom.factor`: the restriction of a module to the factor at `i`.
+* `TauCeti.GKModule.ProductHom.factorHom`: the restriction of a morphism, which is the same map.
 
 ## Main statements
 
@@ -96,6 +97,50 @@ theorem factor_ρ (i : ι) :
     letI := p.factorLieModule hl V i
     (p.factor hc hl M i).ρ = M.ρ.comp (p.compactMulSingle hc i) :=
   M.restrict_ρ _ _ (lieSingle_ad hc hl i)
+
+variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule L W] [LieModule k L W]
+  {M} {N : GKModule Ad W}
+
+/-- The restriction of a morphism to the factor at `i`: this is `TauCeti.GKModule.Hom.restrict` for
+the inclusions of the factor. -/
+def factorHom (f : M.Hom N) (i : ι) :
+    letI := p.factorLieRingModule hl V i
+    letI := p.factorLieModule hl V i
+    letI := p.factorLieRingModule hl W i
+    letI := p.factorLieModule hl W i
+    (p.factor hc hl M i).Hom (p.factor hc hl N i) :=
+  f.restrict (p.compactMulSingle hc i) (p.lieSingle hl i) (lieSingle_ad hc hl i)
+
+/-- The restriction of a morphism to a factor is the same map. -/
+@[simp]
+theorem coe_factorHom (f : M.Hom N) (i : ι) :
+    letI := p.factorLieRingModule hl V i
+    letI := p.factorLieModule hl V i
+    letI := p.factorLieRingModule hl W i
+    letI := p.factorLieModule hl W i
+    ⇑(p.factorHom hc hl f i) = f :=
+  f.coe_restrict _ _ (lieSingle_ad hc hl i)
+
+/-- The restriction of the identity to a factor is the identity. -/
+@[simp]
+theorem factorHom_id (M : GKModule Ad V) (i : ι) :
+    letI := p.factorLieRingModule hl V i
+    letI := p.factorLieModule hl V i
+    p.factorHom hc hl (Hom.id M) i = Hom.id (p.factor hc hl M i) :=
+  Hom.restrict_id M _ _ (lieSingle_ad hc hl i)
+
+/-- Restriction to a factor is compatible with the composition of morphisms. -/
+@[simp]
+theorem factorHom_comp {U : Type*} [AddCommGroup U] [Module k U] [LieRingModule L U]
+    [LieModule k L U] {P : GKModule Ad U} (q : N.Hom P) (f : M.Hom N) (i : ι) :
+    letI := p.factorLieRingModule hl V i
+    letI := p.factorLieModule hl V i
+    letI := p.factorLieRingModule hl W i
+    letI := p.factorLieModule hl W i
+    letI := p.factorLieRingModule hl U i
+    letI := p.factorLieModule hl U i
+    p.factorHom hc hl (q.comp f) i = (p.factorHom hc hl q i).comp (p.factorHom hc hl f i) :=
+  q.restrict_comp f _ _ (lieSingle_ad hc hl i)
 
 end Field
 

@@ -18,8 +18,9 @@ summing over the factors. Tensor products of local morphisms preserve
 identities and composition.
 
 If a pair is identified with a product of pairs, each factor is included in it
-(`TauCeti.GKModule.ProductHom.compactMulSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), and
-the inclusions of distinct factors commute.
+(`TauCeti.GKModule.ProductHom.compactMulSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), the
+inclusions of distinct factors commute, and every element is the product, or the sum, of its
+components.
 
 For applications to number fields, the finite index set consists of the
 infinite places. Diagonal maps also give tensor products for a single pair.
@@ -133,6 +134,13 @@ theorem lie_lieSingle_lieSingle_of_ne {i j : ι} (hij : i ≠ j) (X : 𝔤 i) (Y
 theorem commute_compactMulSingle_of_ne {i j : ι} (hij : i ≠ j) (g : G i) (h : G j) :
     Commute (p.compactMulSingle hc i g) (p.compactMulSingle hc j h) :=
   hc.1 <| by simpa using (Pi.mulSingle_commute hij g h).eq
+
+/-- An element of the compact group is the product of its components. -/
+theorem noncommProd_compactMulSingle_compact [Fintype ι] (g : K) :
+    Finset.univ.noncommProd (fun i ↦ p.compactMulSingle hc i (p.compact g i))
+      (fun _ _ _ _ hij ↦ commute_compactMulSingle_of_ne hc hij _ _) = g :=
+  hc.1 <| (Finset.map_noncommProd _ _ _ p.compact).trans <| by
+    simpa only [compact_compactMulSingle] using Finset.noncommProd_mulSingle (p.compact g)
 
 /-- An element of the Lie algebra is the sum of its components. -/
 theorem sum_lieSingle_lie [Fintype ι] (X : L) : ∑ i, p.lieSingle hl i (p.lie X i) = X :=
