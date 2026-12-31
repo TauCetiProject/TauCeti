@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Real.OfDigits
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Data.Fin.StrictMono
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hausdorff dimension of digit sets with many admissible digits
@@ -22,6 +24,8 @@ the digit set has Hausdorff dimension at least `log k / log R`.
 
 * `TauCeti.log_div_log_le_dimH_ofDigits_prefixRestricted`: the lower bound
   `log k / log R ≤ dimH` for the digit set of `D` when every `D w` has at least `k` elements.
+* `HolderOnWith.coe_le_dimH_of_subset_image`: a Hölder map on `s` whose image contains a set of
+  reals with nonempty interior has exponent at most `dimH s`.
 
 ## Implementation notes
 
@@ -44,6 +48,21 @@ public section
 
 open scoped NNReal ENNReal
 
+/-- A Hölder map on `s` whose image contains a set of reals with nonempty interior has exponent
+at most `dimH s`. -/
+theorem HolderOnWith.coe_le_dimH_of_subset_image {X : Type*} [EMetricSpace X] {C r : ℝ≥0}
+    {f : X → ℝ} {s : Set X} {t : Set ℝ} (hf : HolderOnWith C r f s) (ht : (interior t).Nonempty)
+    (hts : t ⊆ f '' s) : (r : ℝ≥0∞) ≤ dimH s := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  have h1 : dimH t = 1 := by simpa using Real.dimH_of_nonempty_interior ht
+  have h3 : (1 : ℝ≥0∞) ≤ dimH s / r :=
+    h1.symm.le.trans ((dimH_mono hts).trans (hf.dimH_image_le (pos_iff_ne_zero.2 hr)))
+  rwa [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hr))
+    (Or.inl ENNReal.coe_ne_top), one_mul] at h3
+
+open Real (digitVal)
+
 namespace TauCeti
 
 variable {R k : ℕ}
@@ -57,14 +76,6 @@ private def liftWord (e : List (Fin R) → Fin k ↪o Fin R) (i : ℕ → Fin k)
 private def liftDigit (e : List (Fin R) → Fin k ↪o Fin R) (i : ℕ → Fin k) (n : ℕ) : Fin R :=
   e (liftWord e i n) (i n)
 
-/-- The integer whose base-`b` digits are the first `n` digits of `a`. -/
-private def digitVal {b : ℕ} (a : ℕ → Fin b) : ℕ → ℤ
-  | 0 => 0
-  | n + 1 => b * digitVal a n + ((a n : ℕ) : ℤ)
-
-private theorem digitVal_succ {b : ℕ} (a : ℕ → Fin b) (n : ℕ) :
-    digitVal a (n + 1) = b * digitVal a n + ((a n : ℕ) : ℤ) := rfl
-
 private theorem liftWord_eq_ofFn (e : List (Fin R) → Fin k ↪o Fin R) (i : ℕ → Fin k) (n : ℕ) :
     liftWord e i n = List.ofFn fun j : Fin n ↦ liftDigit e i j := by
   induction n with
@@ -75,30 +86,31 @@ private theorem liftWord_eq_ofFn (e : List (Fin R) → Fin k ↪o Fin R) (i : �
     -- both sides unfold to `liftWord e i n ++ [liftDigit e i n]`
     rfl
 
-private theorem sum_ofDigitsTerm_eq_digitVal {b : ℕ} (hb : b ≠ 0) (a : ℕ → Fin b) (n : ℕ) :
-    ∑ j ∈ Finset.range n, Real.ofDigitsTerm a j = (digitVal a n : ℝ) / (b : ℝ) ^ n := by
-  have : (b : ℝ) ≠ 0 := by exact_mod_cast hb
-  induction n with
-  | zero => simp [digitVal]
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    simp only [Real.ofDigitsTerm, digitVal_succ]
-    push_cast
-    field_simp
-    ring
-
-private theorem digitVal_le_ofDigits {b : ℕ} (hb : b ≠ 0) (a : ℕ → Fin b) (n : ℕ) :
-    (digitVal a n : ℝ) * ((b : ℝ) ^ n)⁻¹ ≤ Real.ofDigits a ∧
-      Real.ofDigits a ≤ ((digitVal a n : ℝ) + 1) * ((b : ℝ) ^ n)⁻¹ := by
-  have h := sum_ofDigitsTerm_eq_digitVal hb a n
-  rw [div_eq_mul_inv] at h
-  refine ⟨h ▸ Real.sum_ofDigitsTerm_le_ofDigits a n, ?_⟩
-  rw [add_mul, one_mul, ← h]
-  exact Real.ofDigits_le_sum_ofDigitsTerm_add a n
+/-- The step of `digitVal_sub_le_digitVal_liftDigit_sub` for equal admissible prefixes: the same
+order embedding chooses the next digit of both sequences. -/
+private theorem liftDigit_step_of_liftWord_eq (e : List (Fin R) → Fin k ↪o Fin R)
+    {i i' : ℕ → Fin k} {n : ℕ} (hwe : liftWord e i n = liftWord e i' n) (A B : ℤ) :
+    (A + ((liftDigit e i n : ℕ) : ℤ) = A + ((liftDigit e i' n : ℕ) : ℤ) →
+      liftDigit e i n = liftDigit e i' n ∧ B + ((i n : ℕ) : ℤ) = B + ((i' n : ℕ) : ℤ)) ∧
+    (A + ((liftDigit e i n : ℕ) : ℤ) < A + ((liftDigit e i' n : ℕ) : ℤ) →
+      0 < B + ((i' n : ℕ) : ℤ) - (B + ((i n : ℕ) : ℤ)) ∧
+      B + ((i' n : ℕ) : ℤ) - (B + ((i n : ℕ) : ℤ)) ≤
+        A + ((liftDigit e i' n : ℕ) : ℤ) - (A + ((liftDigit e i n : ℕ) : ℤ))) := by
+  have hd : liftDigit e i n = e (liftWord e i' n) (i n) := by rw [← hwe, liftDigit]
+  have hd' : liftDigit e i' n = e (liftWord e i' n) (i' n) := by rw [liftDigit]
+  rw [hd, hd']
+  set f := e (liftWord e i' n)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hxy : f (i n) = f (i' n) := Fin.ext (by omega)
+    exact ⟨hxy, by rw [f.injective hxy]⟩
+  · have hii : i n < i' n := f.lt_iff_lt.1 (by rw [Fin.lt_def]; omega)
+    have h3 := (Fin.val_strictMono.comp f.strictMono).add_sub_le_nat hii.le
+    simp only [Function.comp_apply] at h3
+    constructor <;> omega
 
 /-- Equal values of the admissible prefixes force equal index prefixes, and a gap between the
 former bounds the gap between the latter. -/
-private theorem digitVal_sub_le_digitVal_liftDigit_sub (hkR : k ≤ R)
+private theorem digitVal_sub_le_digitVal_liftDigit_sub
     (e : List (Fin R) → Fin k ↪o Fin R) (n : ℕ)
     (i i' : ℕ → Fin k) :
     (digitVal (liftDigit e i) n = digitVal (liftDigit e i') n →
@@ -107,15 +119,18 @@ private theorem digitVal_sub_le_digitVal_liftDigit_sub (hkR : k ≤ R)
       0 < digitVal i' n - digitVal i n ∧
         digitVal i' n - digitVal i n ≤
           digitVal (liftDigit e i') n - digitVal (liftDigit e i) n) := by
+  have hkR : k ≤ R := by simpa using Fintype.card_le_of_embedding (e []).toEmbedding
   induction n generalizing i i' with
-  | zero => simp [digitVal, liftWord]
+  | zero => simp [Real.digitVal_zero, liftWord]
   | succ n ih =>
     obtain ⟨h1, h2⟩ := ih i i'
     obtain ⟨-, h2'⟩ := ih i' i
-    have hd : liftDigit e i n = e (liftWord e i n) (i n) := rfl
-    have hd' : liftDigit e i' n = e (liftWord e i' n) (i' n) := rfl
-    have hw : liftWord e i (n + 1) = liftWord e i n ++ [liftDigit e i n] := rfl
-    have hw' : liftWord e i' (n + 1) = liftWord e i' n ++ [liftDigit e i' n] := rfl
+    have hd : liftDigit e i n = e (liftWord e i n) (i n) := by rw [liftDigit]
+    have hd' : liftDigit e i' n = e (liftWord e i' n) (i' n) := by rw [liftDigit]
+    have hw : liftWord e i (n + 1) = liftWord e i n ++ [liftDigit e i n] := by
+      simp only [liftWord, liftDigit]
+    have hw' : liftWord e i' (n + 1) = liftWord e i' n ++ [liftDigit e i' n] := by
+      simp only [liftWord, liftDigit]
     have hb2 := (e (liftWord e i n)).strictMono.val_apply_add_sub_le (i n)
     have hb1' := (e (liftWord e i' n)).strictMono.val_le_val_apply (i' n)
     rw [← hd] at hb2
@@ -128,7 +143,7 @@ private theorem digitVal_sub_le_digitVal_liftDigit_sub (hkR : k ≤ R)
     have hk0 : (0 : ℤ) ≤ k := by positivity
     have hkR' : (k : ℤ) ≤ R := by exact_mod_cast hkR
     have hb2z : ((liftDigit e i n : ℕ) : ℤ) + (k - (i n : ℕ)) ≤ R := by omega
-    simp only [digitVal_succ, hw, hw']
+    simp only [Real.digitVal_succ, hw, hw']
     -- Compare the values of the admissible prefixes at `n`. In the two strict cases the gap
     -- only grows; in the equal case the same embedding chooses the digit at `n`.
     rcases lt_trichotomy (digitVal (liftDigit e i) n) (digitVal (liftDigit e i') n) with
@@ -144,37 +159,10 @@ private theorem digitVal_sub_le_digitVal_liftDigit_sub (hkR : k ≤ R)
       exfalso
       linarith
     · obtain ⟨hwe, hGe⟩ := h1 heq
-      have he : e (liftWord e i n) = e (liftWord e i' n) := by rw [hwe]
-      constructor
-      · intro h
-        have hdd : liftDigit e i n = liftDigit e i' n := by
-          apply Fin.ext
-          have : ((liftDigit e i n : ℕ) : ℤ) = liftDigit e i' n := by rw [heq] at h; linarith
-          exact_mod_cast this
-        have hii : i n = i' n := by
-          apply (e (liftWord e i' n)).injective
-          calc e (liftWord e i' n) (i n) = e (liftWord e i n) (i n) := by rw [he]
-            _ = liftDigit e i' n := hdd
-            _ = e (liftWord e i' n) (i' n) := rfl
-        exact ⟨by rw [hwe, hdd], by rw [hGe, hii]⟩
-      · intro h
-        have hlt' : liftDigit e i n < liftDigit e i' n := by
-          rw [Fin.lt_def]
-          have : ((liftDigit e i n : ℕ) : ℤ) < liftDigit e i' n := by rw [heq] at h; linarith
-          exact_mod_cast this
-        have hii : i n < i' n := by
-          rw [hd, hd', ← he] at hlt'
-          exact (e (liftWord e i n)).lt_iff_lt.1 hlt'
-        have h3 := (Fin.val_strictMono.comp (e (liftWord e i n)).strictMono).add_sub_le_nat hii.le
-        simp only [Function.comp_apply] at h3
-        -- `liftDigit e i' n` is by definition `e (liftWord e i' n) (i' n)`
-        have h4 : ((e (liftWord e i n) (i' n) : ℕ) : ℤ) = liftDigit e i' n := by rw [he]; rfl
-        have h5 : ((e (liftWord e i n) (i n) : ℕ) : ℤ) = liftDigit e i n := rfl
-        have h6 : ((i n : ℕ) : ℤ) < (i' n : ℕ) := by exact_mod_cast hii
-        have h3z : ((i' n : ℕ) : ℤ) - (i n : ℕ) ≤
-            ((liftDigit e i' n : ℕ) : ℤ) - (liftDigit e i n : ℕ) := by rw [← h5]; omega
-        rw [hGe, heq]
-        constructor <;> linarith
+      obtain ⟨s1, s2⟩ := liftDigit_step_of_liftWord_eq e hwe
+        ((R : ℤ) * digitVal (liftDigit e i') n) ((k : ℤ) * digitVal i' n)
+      rw [hGe, heq]
+      exact ⟨fun h ↦ ⟨by rw [hwe, (s1 h).1], (s1 h).2⟩, s2⟩
     · have hG := h2' hgt
       have h3 : 0 ≤ (R : ℤ) * (digitVal (liftDigit e i) n - digitVal (liftDigit e i') n - 1) :=
         mul_nonneg hR0 (by linarith [hG.1, hG.2])
@@ -184,18 +172,26 @@ private theorem digitVal_sub_le_digitVal_liftDigit_sub (hkR : k ≤ R)
 
 /-- If two admissible sequences have values at distance at most `R⁻ⁿ`, their index sequences
 have values at distance at most `3 k⁻ⁿ`. -/
-private theorem abs_ofDigits_sub_le_of_liftDigit (hk : 2 ≤ k) (hkR : k ≤ R)
+private theorem abs_ofDigits_sub_le_of_liftDigit
     (e : List (Fin R) → Fin k ↪o Fin R) (i i' : ℕ → Fin k) (n : ℕ)
     (h : |Real.ofDigits (liftDigit e i) - Real.ofDigits (liftDigit e i')| ≤ ((R : ℝ) ^ n)⁻¹) :
     |Real.ofDigits i - Real.ofDigits i'| ≤ 3 * ((k : ℝ) ^ n)⁻¹ := by
-  have hR : R ≠ 0 := by omega
-  have hk0 : k ≠ 0 := by omega
-  obtain ⟨hx1, hx2⟩ := digitVal_le_ofDigits hR (liftDigit e i) n
-  obtain ⟨hx1', hx2'⟩ := digitVal_le_ofDigits hR (liftDigit e i') n
-  obtain ⟨hy1, hy2⟩ := digitVal_le_ofDigits hk0 i n
-  obtain ⟨hy1', hy2'⟩ := digitVal_le_ofDigits hk0 i' n
-  have hc : 0 < ((R : ℝ) ^ n)⁻¹ := by positivity
-  have hd : 0 < ((k : ℝ) ^ n)⁻¹ := by positivity
+  have hR : (0 : ℝ) < R := by
+    have := (liftDigit e i 0).isLt
+    exact_mod_cast (show 0 < R by omega)
+  have hk0 : (0 : ℝ) < k := by
+    have := (i 0).isLt
+    exact_mod_cast (show 0 < k by omega)
+  have hx1 := Real.digitVal_mul_inv_pow_le_ofDigits (liftDigit e i) n
+  have hx2 := Real.ofDigits_le_digitVal_add_one_mul_inv_pow (liftDigit e i) n
+  have hx1' := Real.digitVal_mul_inv_pow_le_ofDigits (liftDigit e i') n
+  have hx2' := Real.ofDigits_le_digitVal_add_one_mul_inv_pow (liftDigit e i') n
+  have hy1 := Real.digitVal_mul_inv_pow_le_ofDigits i n
+  have hy2 := Real.ofDigits_le_digitVal_add_one_mul_inv_pow i n
+  have hy1' := Real.digitVal_mul_inv_pow_le_ofDigits i' n
+  have hy2' := Real.ofDigits_le_digitVal_add_one_mul_inv_pow i' n
+  have hc : 0 < ((R : ℝ) ^ n)⁻¹ := inv_pos.2 (pow_pos hR n)
+  have hd : 0 < ((k : ℝ) ^ n)⁻¹ := inv_pos.2 (pow_pos hk0 n)
   rw [abs_le] at h ⊢
   obtain ⟨hl, hu⟩ := h
   have hgap : ∀ (A B : ℤ) (y y' : ℝ), (A : ℝ) * ((R : ℝ) ^ n)⁻¹ ≤ y' →
@@ -207,8 +203,8 @@ private theorem abs_ofDigits_sub_le_of_liftDigit (hk : 2 ≤ k) (hkR : k ≤ R)
   have hX := hgap _ _ _ _ hx1' hx2 (by linarith)
   have hX' := hgap _ _ _ _ hx1 hx2' (by linarith)
   have hG : digitVal i' n - digitVal i n ≤ 2 ∧ digitVal i n - digitVal i' n ≤ 2 := by
-    obtain ⟨h1, h2⟩ := digitVal_sub_le_digitVal_liftDigit_sub hkR e n i i'
-    obtain ⟨-, h2'⟩ := digitVal_sub_le_digitVal_liftDigit_sub hkR e n i' i
+    obtain ⟨h1, h2⟩ := digitVal_sub_le_digitVal_liftDigit_sub e n i i'
+    obtain ⟨-, h2'⟩ := digitVal_sub_le_digitVal_liftDigit_sub e n i' i
     rcases lt_trichotomy (digitVal (liftDigit e i) n) (digitVal (liftDigit e i') n) with
       hlt | heq | hgt
     · obtain ⟨h4, h5⟩ := h2 hlt
@@ -226,11 +222,19 @@ private theorem abs_ofDigits_sub_le_of_liftDigit (hk : 2 ≤ k) (hkR : k ≤ R)
 
 /-- The Hölder estimate: the index values differ by at most `3 k |x - x'| ^ (log k / log R)`,
 where `x` and `x'` are the values of the admissible sequences. -/
-private theorem abs_ofDigits_sub_le_liftDigit_rpow (hk : 2 ≤ k) (hkR : k ≤ R)
+private theorem abs_ofDigits_sub_le_liftDigit_rpow
     (e : List (Fin R) → Fin k ↪o Fin R) (i i' : ℕ → Fin k) :
     |Real.ofDigits i - Real.ofDigits i'| ≤ 3 * k *
       |Real.ofDigits (liftDigit e i) - Real.ofDigits (liftDigit e i')| ^
         (Real.log k / Real.log R) := by
+  rcases lt_or_ge k 2 with hk | hk
+  · obtain rfl : i = i' := funext fun j ↦ Fin.ext <| by
+      have := (i j).isLt
+      have := (i' j).isLt
+      omega
+    rw [sub_self, abs_zero]
+    positivity
+  have hkR : k ≤ R := by simpa using Fintype.card_le_of_embedding (e []).toEmbedding
   have hk1 : (1 : ℝ) < k := by exact_mod_cast (show 1 < k by omega)
   have hR1 : (1 : ℝ) < R := by exact_mod_cast (show 1 < R by omega)
   have hR0 : (0 : ℝ) < R := by linarith
@@ -238,20 +242,15 @@ private theorem abs_ofDigits_sub_le_liftDigit_rpow (hk : 2 ≤ k) (hkR : k ≤ R
   have hlogR := Real.log_pos hR1
   have hs : 0 < Real.log k / Real.log R := div_pos (Real.log_pos hk1) hlogR
   have hRs : (R : ℝ) ^ (Real.log k / Real.log R) = k := by
-    rw [Real.rpow_def_of_pos hR0]
-    have : Real.log R * (Real.log k / Real.log R) = Real.log k := by field_simp
-    rw [this, Real.exp_log hk0]
+    rw [Real.log_div_log]
+    exact Real.rpow_logb hR0 hR1.ne' hk0
   have hpow : ∀ m : ℕ, (((R : ℝ)⁻¹) ^ m) ^ (Real.log k / Real.log R) = ((k : ℝ)⁻¹) ^ m := by
     intro m
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_comm,
       Real.rpow_mul (by positivity), Real.inv_rpow hR0.le, hRs, Real.rpow_natCast]
   have hδ1 : |Real.ofDigits (liftDigit e i) - Real.ofDigits (liftDigit e i')| ≤ 1 := by
-    have := Real.ofDigits_nonneg (liftDigit e i)
-    have := Real.ofDigits_nonneg (liftDigit e i')
-    have := Real.ofDigits_le_one (liftDigit e i)
-    have := Real.ofDigits_le_one (liftDigit e i')
-    rw [abs_le]
-    constructor <;> linarith
+    simpa using abs_sub_le_of_le_of_le (Real.ofDigits_nonneg (liftDigit e i))
+      (Real.ofDigits_le_one _) (Real.ofDigits_nonneg (liftDigit e i')) (Real.ofDigits_le_one _)
   have hkinv : (k : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hk1
   rcases (abs_nonneg (Real.ofDigits (liftDigit e i) - Real.ofDigits (liftDigit e i'))).eq_or_lt
     with h0 | hpos
@@ -259,12 +258,12 @@ private theorem abs_ofDigits_sub_le_liftDigit_rpow (hk : 2 ≤ k) (hkR : k ≤ R
     by_contra! hne
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (by positivity : 0 < |Real.ofDigits i -
       Real.ofDigits i'| / 3) hkinv
-    have := abs_ofDigits_sub_le_of_liftDigit hk hkR e i i' n (by rw [← h0]; positivity)
+    have := abs_ofDigits_sub_le_of_liftDigit e i i' n (by rw [← h0]; positivity)
     rw [← inv_pow] at this
     linarith
   · obtain ⟨n, hn1, hn2⟩ := exists_nat_pow_near_of_lt_one hpos hδ1 (inv_pos.2 hR0)
       (inv_lt_one_of_one_lt₀ hR1)
-    have h4 := abs_ofDigits_sub_le_of_liftDigit hk hkR e i i' n (by rwa [← inv_pow])
+    have h4 := abs_ofDigits_sub_le_of_liftDigit e i i' n (by rwa [← inv_pow])
     calc |Real.ofDigits i - Real.ofDigits i'| ≤ 3 * ((k : ℝ) ^ n)⁻¹ := h4
       _ = 3 * k * ((k : ℝ)⁻¹) ^ (n + 1) := by
         rw [pow_succ, ← inv_pow]
@@ -304,24 +303,21 @@ theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
       Real.ofDigits (Function.invFun x (x i'))| ≤
         3 * k * |x i - x i'| ^ (Real.log k / Real.log R) := by
     intro i i'
-    have h := abs_ofDigits_sub_le_liftDigit_rpow hk hkR e (Function.invFun x (x i))
+    have h := abs_ofDigits_sub_le_liftDigit_rpow e (Function.invFun x (x i))
       (Function.invFun x (x i'))
     rwa [← hx, ← hx, hinv, hinv] at h
   -- The map `x i ↦ Real.ofDigits i` is Hölder on the range of `x` and its image contains `[0, 1)`.
-  have hr : 0 < (Real.log k / Real.log R).toNNReal := Real.toNNReal_pos.2 hs
   have hhold : HolderOnWith (3 * k) (Real.log k / Real.log R).toNNReal
-      (fun t ↦ Real.ofDigits (Function.invFun x t)) (Set.range x) := by
-    rintro _ ⟨i, rfl⟩ _ ⟨i', rfl⟩
-    rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hs.le]
-    -- move the power and the constant inside `ENNReal.ofReal`
-    rw [ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hs.le, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal ((hest i i').trans_eq (by simp))
+      (fun t ↦ Real.ofDigits (Function.invFun x t)) (Set.range x) :=
+    HolderOnWith.of_dist_le (by
+      rintro _ ⟨i, rfl⟩ _ ⟨i', rfl⟩
+      rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hs.le]
+      exact (hest i i').trans_eq (by simp))
   have himage : Set.Ico (0 : ℝ) 1 ⊆
       (fun t ↦ Real.ofDigits (Function.invFun x t)) '' Set.range x := by
     intro z hz
     refine ⟨x (Real.digits z k), ⟨_, rfl⟩, ?_⟩
-    have h := abs_ofDigits_sub_le_liftDigit_rpow hk hkR e (Function.invFun x (x (Real.digits z k)))
+    have h := abs_ofDigits_sub_le_liftDigit_rpow e (Function.invFun x (x (Real.digits z k)))
       (Real.digits z k)
     rw [← hx, ← hx, hinv] at h
     -- the right side vanishes, so the two index sequences have the same value
@@ -330,24 +326,11 @@ theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
     change Real.ofDigits (Function.invFun x (x (Real.digits z k))) = z
     rw [h]
     exact Real.ofDigits_digits (by omega) hz
-  -- Compare dimensions.
-  have h1 : dimH (Set.Ico (0 : ℝ) 1) = 1 := by
-    rw [Real.dimH_of_nonempty_interior]
-    · simp
-    · rw [interior_Ico]
-      exact ⟨1 / 2, by norm_num, by norm_num⟩
-  have h3 : (1 : ℝ≥0∞) ≤ dimH (Set.range x) / ((Real.log k / Real.log R).toNNReal : ℝ≥0∞) :=
-    h1.symm.le.trans ((dimH_mono himage).trans (hhold.dimH_image_le hr))
-  have h4 : ((Real.log k / Real.log R).toNNReal : ℝ≥0∞) ≤ dimH (Set.range x) := by
-    rwa [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hr.ne'))
-      (Or.inl ENNReal.coe_ne_top), one_mul] at h3
-  refine h4.trans (dimH_mono ?_)
+  refine (hhold.coe_le_dimH_of_subset_image
+    (by rw [interior_Ico]; exact ⟨1 / 2, by norm_num, by norm_num⟩) himage).trans (dimH_mono ?_)
   rintro _ ⟨i, rfl⟩
   refine ⟨liftDigit e i, fun n ↦ ?_, (hx i).symm⟩
-  rw [← liftWord_eq_ofFn]
-  -- `liftDigit` is not reducible for `rw [he]`, so unfold it by `change`
-  change e (liftWord e i n) (i n) ∈ D (liftWord e i n)
-  rw [he]
+  rw [← liftWord_eq_ofFn, liftDigit, he]
   exact Finset.orderEmbOfCardLe_mem _ _ _
 
 end TauCeti

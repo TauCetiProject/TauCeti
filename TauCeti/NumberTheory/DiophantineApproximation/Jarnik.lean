@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.NumberTheory.DiophantineApproximation.BadlyApproximable
 import TauCeti.Analysis.Real.OfDigits
+import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
 import TauCeti.Topology.MetricSpace.HausdorffDimension.OfDigits
 
 /-!
@@ -54,8 +55,11 @@ private def Far (R : ℕ) (w : List (Fin R)) (d : Fin R) : Prop :=
       ((R : ℝ) ^ (w.length + 1))⁻¹ / 2 ≤ |Real.ofDigits ω - a / q|
 
 /-- Two digits that are not admissible after the same word differ by at most one. -/
-private theorem le_add_one_of_not_far (hR : 2 ≤ R) {w : List (Fin R)} {d d' : Fin R}
+private theorem le_add_one_of_not_far {w : List (Fin R)} {d d' : Fin R}
     (hd : ¬Far R w d) (hd' : ¬Far R w d') : (d' : ℕ) ≤ d + 1 := by
+  rcases lt_or_ge R 2 with hR | hR
+  · have := d'.isLt
+    omega
   simp only [Far, not_forall, not_le] at hd hd'
   obtain ⟨ω, hω, rfl, q, a, hq, hq2, hx⟩ := hd
   obtain ⟨ω', hω', rfl, q', a', hq', hq2', hx'⟩ := hd'
@@ -68,56 +72,29 @@ private theorem le_add_one_of_not_far (hR : 2 ≤ R) {w : List (Fin R)} {d d' : 
     field_simp
   have hagree : ∀ j < n, ω j = ω' j := fun j hj ↦ (hω j hj).trans (hω' j hj).symm
   have hclose := Real.abs_ofDigits_sub_ofDigits_le hagree
-  -- Step 1: both fractions are the same, since two different fractions with such denominators
-  -- are farther apart than the window around the expansions beginning with `w`.
+  -- Step 1: both fractions are the same, since they are closer than `R² H⁻¹`.
+  have hR2 : (R : ℝ) + 1 ≤ R ^ 2 := by
+    have : (2 : ℝ) ≤ R := by exact_mod_cast hR
+    nlinarith
   have hfr : (a : ℝ) / q = a' / q' := by
-    by_contra hne
-    have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
-    have hq0' : (0 : ℝ) < q' := by exact_mod_cast hq'
-    have hm : a * q' - a' * q ≠ 0 := by
-      intro h0
-      apply hne
-      rw [div_eq_div_iff hq0.ne' hq0'.ne']
-      exact_mod_cast (by linarith : a * q' = a' * q)
-    have hm1 : (1 : ℝ) ≤ |((a * q' - a' * q : ℤ) : ℝ)| := by exact_mod_cast Int.one_le_abs hm
-    have heq : (a : ℝ) / q - a' / q' = ((a * q' - a' * q : ℤ) : ℝ) / (q * q') := by
-      push_cast
-      field_simp
-    have hlow : 1 / ((q : ℝ) * q') ≤ |(a : ℝ) / q - a' / q'| := by
-      rw [heq, abs_div, abs_of_pos (by positivity : (0 : ℝ) < q * q')]
-      exact div_le_div_of_nonneg_right hm1 (by positivity)
-    have hqq : (q : ℝ) * q' * R ^ 2 < H := by
-      have h1 : (R : ℝ) ^ 2 * q ^ 2 < H := by rw [hH]; exact_mod_cast hq2
-      have h2 : (R : ℝ) ^ 2 * q' ^ 2 < H := by rw [hH]; exact_mod_cast hq2'
-      by_contra! hc
-      nlinarith [mul_lt_mul'' h1 h2 (by positivity) (by positivity),
-        mul_self_le_mul_self hH0.le hc]
-    have hup : |(a : ℝ) / q - a' / q'| < (R + 1) * H⁻¹ := by
-      have t1 := abs_sub_le ((a : ℝ) / q) (Real.ofDigits ω) (a' / q')
-      have t2 := abs_sub_le (Real.ofDigits ω) (Real.ofDigits ω') (a' / q')
-      have t3 := abs_sub_comm ((a : ℝ) / q) (Real.ofDigits ω)
-      rw [hRn] at hclose
-      linarith
-    have hR2 : (R : ℝ) + 1 ≤ R ^ 2 := by
-      have : (2 : ℝ) ≤ R := by exact_mod_cast hR
-      nlinarith
-    have hlt : (R + 1) * H⁻¹ < 1 / ((q : ℝ) * q') := by
-      rw [← div_eq_mul_inv, div_lt_div_iff₀ hH0 (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_right hR2 (by positivity : (0 : ℝ) ≤ q * q')]
+    have key := div_eq_div_of_abs_div_sub_div_lt (K := ℝ) (a := a) (a' := a') (c := (R : ℝ))
+      (H := H) (q := (q : ℤ)) (q' := (q' : ℤ)) (by exact_mod_cast hq) (by exact_mod_cast hq')
+    push_cast at key
+    refine key (by rw [hH]; exact_mod_cast hq2) (by rw [hH]; exact_mod_cast hq2') ?_
+    have t1 := abs_sub_le ((a : ℝ) / q) (Real.ofDigits ω) (a' / q')
+    have t2 := abs_sub_le (Real.ofDigits ω) (Real.ofDigits ω') (a' / q')
+    have t3 := abs_sub_comm ((a : ℝ) / q) (Real.ofDigits ω)
+    have t4 : ((R : ℝ) + 1) * H⁻¹ ≤ R ^ 2 / H := by
+      rw [div_eq_mul_inv]
+      exact mul_le_mul_of_nonneg_right hR2 (inv_pos.2 hH0).le
+    rw [hRn] at hclose
     linarith
   -- Step 2: digits two apart give expansions at least `H⁻¹` apart, but both expansions lie
   -- within `H⁻¹ / 2` of the same fraction.
   by_contra! hlt
-  have hS : ∑ j ∈ Finset.range n, Real.ofDigitsTerm ω j =
-      ∑ j ∈ Finset.range n, Real.ofDigitsTerm ω' j :=
-    Finset.sum_congr rfl fun j hj ↦ by
-      simp only [Real.ofDigitsTerm, hagree j (Finset.mem_range.1 hj)]
-  have ht : ∀ ν : ℕ → Fin R, Real.ofDigitsTerm ν n = ((ν n : ℕ) : ℝ) * H⁻¹ := fun ν ↦ by
-    simp [Real.ofDigitsTerm, hH]
-  have hu := Real.ofDigits_le_sum_ofDigitsTerm_add ω (n + 1)
-  have hl := Real.sum_ofDigitsTerm_le_ofDigits ω' (n + 1)
-  rw [Finset.sum_range_succ, ht, ← hH] at hu
-  rw [Finset.sum_range_succ, ht] at hl
+  have h := Real.ofDigits_add_le_ofDigits (a := ω) (a' := ω') (n := n)
+    fun j hj ↦ (hagree j hj).le
+  rw [← hH] at h
   have hlt' : ((ω n : ℕ) : ℝ) + 2 ≤ (ω' n : ℕ) := by
     exact_mod_cast (show (ω n : ℕ) + 2 ≤ ω' n by omega)
   have hgap := mul_le_mul_of_nonneg_right hlt' (inv_pos.2 hH0).le
@@ -126,7 +103,7 @@ private theorem le_add_one_of_not_far (hR : 2 ≤ R) {w : List (Fin R)} {d d' : 
   linarith
 
 /-- At most two digits are not admissible after any word. -/
-private theorem sub_two_le_card_filter_far (hR : 2 ≤ R) (w : List (Fin R))
+private theorem sub_two_le_card_filter_far (w : List (Fin R))
     [DecidablePred (Far R w)] :
     R - 2 ≤ (Finset.univ.filter (Far R w)).card := by
   set s := Finset.univ.filter (Far R w)
@@ -139,7 +116,7 @@ private theorem sub_two_le_card_filter_far (hR : 2 ≤ R) (w : List (Fin R))
         intro y hy
         obtain ⟨d, hd, rfl⟩ := Finset.mem_map.1 hy
         exact Finset.mem_Icc.2 ⟨Finset.min'_le _ _ hd,
-          le_add_one_of_not_far hR (hnf _ (Finset.min'_mem _ _)) (hnf d hd)⟩
+          le_add_one_of_not_far (hnf _ (Finset.min'_mem _ _)) (hnf d hd)⟩
       calc sᶜ.card = (sᶜ.map Fin.valEmbedding).card := (Finset.card_map _).symm
         _ ≤ _ := Finset.card_le_card hsub
         _ = 2 := by rw [Nat.card_Icc]; omega
@@ -182,7 +159,7 @@ theorem dimH_setOf_badlyApproximable : dimH {x : ℝ | BadlyApproximable x} = 1 
     intro R hR
     classical
     refine (log_div_log_le_dimH_ofDigits_prefixRestricted (fun w ↦ Finset.univ.filter (Far R w))
-      fun w ↦ sub_two_le_card_filter_far hR w).trans (dimH_mono ?_)
+      fun w ↦ sub_two_le_card_filter_far w).trans (dimH_mono ?_)
     rintro _ ⟨ω, hω, rfl⟩
     exact badlyApproximable_ofDigits_of_forall_far hR fun n ↦ (Finset.mem_filter.1 (hω n)).2
   have hlim : Filter.Tendsto (fun j : ℕ ↦ ENNReal.ofReal (1 - 1 / (j : ℝ))) Filter.atTop

@@ -25,6 +25,10 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.ofDigits_const_zero`: the all-zero digit sequence has value `0`.
 * `Real.sum_ofDigitsTerm_le_ofDigits`, `Real.ofDigits_le_sum_ofDigitsTerm_add`: the value of a
   digit sequence lies between its `n`-th partial sum and that partial sum plus `b⁻ⁿ`.
+* `Real.digitVal`, `Real.sum_ofDigitsTerm_eq_digitVal`: the `n`-th partial sum is the integer
+  `Real.digitVal a n` over `bⁿ`.
+* `Real.digitVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_digitVal_add_one_mul_inv_pow`: the
+  value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.digitVal a n`.
 * `Real.ofDigits_add_le_ofDigits`: quantitative lexicographic comparison of `Real.ofDigits`.
 * `Real.ofDigits_le_ofDigits_of_lt`: lexicographic monotonicity of `Real.ofDigits`.
 * `Real.ofDigits_lt_ofDigits_of_add_one_lt`: strict lexicographic monotonicity when the first
@@ -61,6 +65,46 @@ theorem ofDigits_le_sum_ofDigitsTerm_add (a : ℕ → Fin b) (n : ℕ) :
     ofDigits a ≤ ∑ i ∈ Finset.range n, ofDigitsTerm a i + ((b : ℝ) ^ n)⁻¹ := by
   rw [ofDigits_eq_sum_add_ofDigits a n]
   exact add_le_add_right (mul_le_of_le_one_right (by positivity) (ofDigits_le_one _)) _
+
+/-- The integer whose base-`b` digits are the first `n` digits of `a`, most significant first. -/
+def digitVal (a : ℕ → Fin b) : ℕ → ℤ
+  | 0 => 0
+  | n + 1 => b * digitVal a n + ((a n : ℕ) : ℤ)
+
+@[simp]
+theorem digitVal_zero (a : ℕ → Fin b) : digitVal a 0 = 0 := by
+  simp [digitVal]
+
+theorem digitVal_succ (a : ℕ → Fin b) (n : ℕ) :
+    digitVal a (n + 1) = b * digitVal a n + ((a n : ℕ) : ℤ) := by
+  simp [digitVal]
+
+/-- The `n`-th partial sum of a digit sequence is the integer `digitVal a n` over `bⁿ`. -/
+theorem sum_ofDigitsTerm_eq_digitVal (a : ℕ → Fin b) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ofDigitsTerm a j = (digitVal a n : ℝ) / (b : ℝ) ^ n := by
+  have hb : (b : ℝ) ≠ 0 := by
+    have := (a 0).isLt
+    exact_mod_cast (show b ≠ 0 by omega)
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih]
+    simp only [ofDigitsTerm, digitVal_succ]
+    push_cast
+    field_simp
+    ring
+
+/-- The value of a digit sequence is at least `digitVal a n * b⁻ⁿ`. -/
+theorem digitVal_mul_inv_pow_le_ofDigits (a : ℕ → Fin b) (n : ℕ) :
+    (digitVal a n : ℝ) * ((b : ℝ) ^ n)⁻¹ ≤ ofDigits a := by
+  rw [← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_digitVal]
+  exact sum_ofDigitsTerm_le_ofDigits a n
+
+/-- The value of a digit sequence is at most `(digitVal a n + 1) * b⁻ⁿ`. -/
+theorem ofDigits_le_digitVal_add_one_mul_inv_pow (a : ℕ → Fin b) (n : ℕ) :
+    ofDigits a ≤ ((digitVal a n : ℝ) + 1) * ((b : ℝ) ^ n)⁻¹ := by
+  rw [add_mul, one_mul, ← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_digitVal]
+  exact ofDigits_le_sum_ofDigitsTerm_add a n
 
 /-- If the digits of `a` are at most those of `a'` before position `n`, the value of `a'`
 exceeds that of `a` by at least `(a' n - a n - 1) b⁻⁽ⁿ⁺¹⁾`. -/
