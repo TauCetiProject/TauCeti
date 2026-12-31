@@ -47,6 +47,8 @@ restriction, and conjugation transport properties.
 * `AlgHom.restrictNormalHom_id`: restriction along the identity is the identity.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
+* `AlgHom.restrictNormalHom_eq_autCongr_comp`: restriction along `f` is restriction to the
+  intermediate field `f.fieldRange`, transported along the isomorphism `M ≃ f.fieldRange`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
   intermediate field exactly when its restriction does.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
@@ -244,6 +246,16 @@ theorem IntermediateField.restrictNormalHom_val (L : IntermediateField F K) [Nor
   MonoidHom.ext fun σ ↦ L.val.restrictNormalHom_eq_iff.2 fun x ↦
     (AlgEquiv.restrictNormal_commutes σ L x).symm
 
+/-- **Restriction factors through the image.** Restriction along an embedding `f` of a normal
+extension is restriction to the intermediate field `f.fieldRange`, transported along the isomorphism
+of `M` with it. The ambient extension `K/F` need not be normal. -/
+theorem AlgHom.restrictNormalHom_eq_autCongr_comp (f : M →ₐ[F] K) [Normal F M] :
+    f.restrictNormalHom = (f.equivFieldRange.symm.autCongr : Gal(f.fieldRange/F) →* Gal(M/F)).comp
+      (AlgEquiv.restrictNormalHom f.fieldRange) :=
+  MonoidHom.ext fun σ ↦ f.restrictNormalHom_eq_iff.2 fun x ↦ by
+    simpa [← AlgHom.equivFieldRange_apply_coe] using
+      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
+
 /-- An automorphism of `K` fixes an intermediate field `L'` of a normal intermediate field `L`
 exactly when its restriction to `L` does. -/
 theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Normal F L]
@@ -366,19 +378,9 @@ theorem AlgHom.restrictNormalHomOfLE_surjective (f : M →ₐ[F] K) [Normal F M]
 /-- **Restriction along an embedding of a normal extension is continuous** for the Krull
 topologies. The larger extension `K/F` need not be normal or algebraic. -/
 theorem AlgHom.continuous_restrictNormalHom (f : M →ₐ[F] K) [Normal F M] :
-    Continuous f.restrictNormalHom := by
-  have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
-      AlgEquiv.restrictNormalHom f.fieldRange := by
-    funext σ
-    apply f.restrictNormalHom_eq_iff.mpr
-    intro x
-    simpa only [Function.comp_apply, AlgEquiv.autCongrContinuousMulEquiv_apply,
-      AlgEquiv.autCongr_apply, AlgEquiv.symm_symm, AlgEquiv.trans_apply,
-      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
-      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
-  rw [h]
-  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.continuous.comp
-    (InfiniteGalois.restrictNormalHom_continuous f.fieldRange)
+    Continuous f.restrictNormalHom :=
+  f.restrictNormalHom_eq_autCongr_comp ▸
+    f.equivFieldRange.symm.continuous_autCongr.comp (InfiniteGalois.restrictNormalHom_continuous _)
 
 /-- Restriction of automorphisms along an embedding `f : M →ₐ[F] K` of a normal extension `M/F`, as
 a continuous homomorphism for the Krull topologies. It is `AlgHom.restrictNormalHom` with its

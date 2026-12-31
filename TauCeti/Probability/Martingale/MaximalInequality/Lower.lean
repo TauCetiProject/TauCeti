@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+import TauCeti.Probability.Martingale.OnCover.Submartingale
 import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
@@ -151,7 +152,7 @@ theorem mul_measure_exists_mem_lt_norm_le (hf : Submartingale f ℱ μ) (ε : �
     have h := TauCeti.mul_measure_lt_iSup_le_setLIntegral (μ := μ)
       (u := fun (t : ↥(insert T S)) ω ↦ ENNReal.ofReal (f t ω)) (n := ⟨T, mem_insert T S⟩)
       (fun j _ ↦ (hg.stronglyMeasurable j).measurable.ennreal_ofReal)
-      (fun j hj s hs ↦ hg.setLIntegral_ofReal_le hj hs) ε
+      (fun j hj s hs ↦ hg.submartingaleOnCover.setLIntegral_ofReal_le hj hs) ε
     refine (mul_le_mul_right (measure_mono fun ω hω ↦ ?_) _).trans
       (h.trans ((setLIntegral_le_lintegral _ _).trans ?_))
     · obtain ⟨t, ht, hlt⟩ := hω
