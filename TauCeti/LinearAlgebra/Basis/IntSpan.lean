@@ -20,6 +20,8 @@ the standard lattice `ℤ^ι` in `ℝ^ι`.
 
 * `Pi.coe_span_int_basisFun`: the `ℤ`-span of `Pi.basisFun R ι` is the range of the
   coordinatewise cast from `ι → ℤ`.
+* `TauCeti.range_intCast_compLeft_eq_span_int_basisFun`: the same as an equality of additive
+  subgroups.
 -/
 
 public section
@@ -37,3 +39,15 @@ theorem coe_span_int_basisFun :
   simp [(Pi.basisFun R ι).mem_span_range_iff_forall_repr_mem, Classical.skolem, funext_iff]
 
 end Pi
+
+namespace TauCeti
+
+/-- The range of the coordinatewise cast from `ι → ℤ` to `ι → R` is the `ℤ`-span of the standard
+basis, as additive subgroups. -/
+theorem range_intCast_compLeft_eq_span_int_basisFun {R ι : Type*} [Ring R] [Finite ι] :
+    ((Int.castAddHom R).compLeft ι).range =
+      (Submodule.span ℤ (Set.range (Pi.basisFun R ι))).toAddSubgroup :=
+  SetLike.coe_injective (by
+    rw [AddMonoidHom.coe_range, Submodule.coe_toAddSubgroup, Pi.coe_span_int_basisFun])
+
+end TauCeti

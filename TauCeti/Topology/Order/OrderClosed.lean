@@ -47,6 +47,8 @@ The upper closure of a compact set is closed when the order relation is closed.
 * `Filter.Tendsto.atBot_max` and `Filter.Tendsto.max_atBot`: if one branch tends to `atBot` and the
   other tends to `𝓝 a`, their pointwise `max` tends to `𝓝 a` (with dual versions
   `Filter.Tendsto.atTop_min` and `Filter.Tendsto.min_atTop`).
+* `Filter.Tendsto.eventually_le_iff_le_of_min`: if `min t (b i)` tends to `min t a` from above, then
+  eventually `t ≤ b i` if and only if `t ≤ a`.
 * `MapClusterPt.ge_of_monotone_atTop` and `MapClusterPt.le_of_monotone_atBot`: a monotone family
   is bounded above by its cluster points at `atTop` and below by its cluster points at `atBot`.
 * `MapClusterPt.isGLB_range_of_antitone`: a cluster point of an antitone family at `atTop` is the
@@ -148,6 +150,18 @@ theorem Filter.Tendsto.max_atBot {ι β : Type*} [LinearOrder β] [TopologicalSp
     (hg : Tendsto g l atBot) : Tendsto (fun i ↦ max (f i) (g i)) l (𝓝 a) := by
   simp_rw [max_comm (f _) (g _)]
   exact hg.atBot_max hf
+
+/-- If `min t (b i)` tends to `min t a` from above, then eventually `t ≤ b i` if and only if
+`t ≤ a`. -/
+theorem Filter.Tendsto.eventually_le_iff_le_of_min {ι α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [ClosedIciTopology α] {l : Filter ι} {b : ι → α} {t a : α}
+    (h : Tendsto (fun i ↦ min t (b i)) l (𝓝[≥] min t a)) : ∀ᶠ i in l, t ≤ b i ↔ t ≤ a := by
+  obtain ⟨hlim, hle⟩ := tendsto_nhdsWithin_iff.1 h
+  rcases le_or_gt t a with hta | hat
+  · filter_upwards [hle] with i hi
+    exact iff_of_true ((min_eq_left hta ▸ hi).trans (min_le_right _ _)) hta
+  · filter_upwards [hlim.eventually_lt_const (min_lt_iff.2 (.inr hat))] with i hi
+    exact iff_of_false (not_le.2 ((min_lt_iff.1 hi).resolve_left (lt_irrefl _))) (not_le.2 hat)
 
 /-- **A monotone family lies below its cluster points at `atTop`.** If `f` is monotone and `a` is a
 cluster point of `f` along `atTop`, then `f i ≤ a` for every `i`. This is `Monotone.ge_of_tendsto`

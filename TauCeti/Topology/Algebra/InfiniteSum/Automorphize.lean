@@ -12,7 +12,8 @@ import TauCeti.GroupTheory.Coset.Basic
 # Evaluating an automorphized function
 
 `MulAction.automorphize f` sums `f` over the orbits of a group action: at the class of a point
-`a` it is the orbit sum `∑' g, f (g • a)`. Similarly `QuotientGroup.automorphize f` sums `f` over
+`a` it is the sum `∑' g, f (g • a)` over the group, in which a point of the orbit occurs once for
+each group element that carries `a` to it. Similarly `QuotientGroup.automorphize f` sums `f` over
 the orbits of a subgroup `Γ`. At the class of a point `g` it is the orbit sum `∑' γ, f (γ • g)`,
 where `γ` ranges over the opposite subgroup `Γ.op` acting on `G` by right multiplication.
 Inversion turns this into a sum over the right coset `Γ g`
@@ -23,10 +24,11 @@ public section
 
 variable {M : Type*} [TopologicalSpace M] [AddCommMonoid M]
 
-/-- The automorphization of `f`, evaluated at the orbit of `a`, is the sum of `f` over that
-orbit. -/
-@[to_additive /-- The automorphization of `f`, evaluated at the orbit of `a`, is the sum of `f`
-over that orbit. -/]
+/-- The automorphization of `f`, evaluated at the orbit of `a`, is the sum of `f (g • a)` over the
+group elements `g`. A point of the orbit is counted once for each `g` carrying `a` to it. -/
+@[to_additive /-- The automorphization of `f`, evaluated at the orbit of `a`, is the sum of
+`f (g +ᵥ a)` over the group elements `g`. A point of the orbit is counted once for each `g` carrying
+`a` to it. -/]
 theorem MulAction.automorphize_mk {G α : Type*} [Group G] [MulAction G α] (f : α → M) (a : α) :
     automorphize f (Quotient.mk (orbitRel G α) a) = ∑' g : G, f (g • a) :=
   rfl

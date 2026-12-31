@@ -53,8 +53,9 @@ structure IsEssentiallySquareIntegrableGlobalization (M : GKModule Ad V)
     (π : ContRepresentation ℂ G W) : Prop where
   /-- The inner product space of the realization is complete. -/
   complete : CompleteSpace W
-  /-- The module identifies with the compact-finite vectors for the original action. -/
-  exists_globalization : ∃ f, M.IsGlobalization ι π f
+  /-- The module identifies with the compact-finite vectors of the original action
+  restricted along the inclusion of `K` in `G`. -/
+  exists_globalization : ∃ f, M.IsGlobalization (j := K.subtype) ι π f
   /-- Some continuous positive twist is unitary, restricts to a unitary character
   on `Z` and has square-integrable compact-finite coefficients for Haar measure
   on the quotient. -/
@@ -73,7 +74,7 @@ theorem isEssentiallySquareIntegrableGlobalization_iff
     [m : MeasurableSpace (G ⧸ Z)] [BorelSpace (G ⧸ Z)] (μ : Measure (G ⧸ Z))
     [μ.IsHaarMeasure] [μ.Regular] :
     M.IsEssentiallySquareIntegrableGlobalization ι Z π ↔
-      CompleteSpace W ∧ (∃ f, M.IsGlobalization ι π f) ∧
+      CompleteSpace W ∧ (∃ f, M.IsGlobalization (j := K.subtype) ι π f) ∧
         π.HasSquareIntegrableKFiniteTwistMod Z K μ := by
   have hm : m = borel (G ⧸ Z) := BorelSpace.measurable_eq
   subst m

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -38,6 +39,8 @@ An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a 
   unit, then powers of `x` with congruent exponents modulo `m` differ by a scalar unit.
 * `TauCeti.Algebra.smul_eq_of_mem_algebraMapSubmonoid`: such an action fixes the elements of
   `Algebra.algebraMapSubmonoid A M`.
+* `TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff`: the factored and expanded forms
+  of a quadratic relation with scalar roots `a` and `-b` are equivalent.
 * `TauCeti.inv_smul_mul_self_of_mul_self`: if `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a scalar
   unit `s`, then `s⁻¹ • x` satisfies the Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`.
 * `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
@@ -89,6 +92,15 @@ theorem exists_pow_eq_algebraMap_mul_pow_of_modEq {x : A} {t : Rˣ} {m i j : ℕ
   have hrem : i % m = j % m := hij
   refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
   rw [hpow i, hpow j, hrem, ← mul_assoc, ← map_mul, ← Units.val_mul, div_mul_cancel]
+
+/-- A quadratic relation with scalar roots `a` and `-b` in a possibly noncommutative algebra. -/
+theorem sub_algebraMap_mul_add_algebraMap_eq_zero_iff {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] (a b : R) (x : A) :
+    (x - algebraMap R A a) * (x + algebraMap R A b) = 0 ↔
+      x * x = (a - b) • x + algebraMap R A (a * b) := by
+  rw [← sub_eq_zero (a := x * x), map_mul]
+  simp only [sub_mul, mul_add, ← Algebra.commutes _ x, Algebra.smul_def, map_sub]
+  abel_nf
 
 /-- **The Hecke normalization.** If `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a unit `s` of a
 commutative ring `R`, then `T = s⁻¹ • x` satisfies the Hecke quadratic relation

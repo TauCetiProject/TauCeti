@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Topology.Separation.Basic
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -40,8 +41,9 @@ the other ends and the bubbling points of a limit of Floer solutions.
 In the namespace `TauCeti.Floer`:
 
 * `movingEndsDomain c` is the plane minus the centers, in real coordinates; it is open
-  (`isOpen_movingEndsDomain`). With input ends at `0` and `1` it is the pair of pants
-  (`movingEndsDomain_zero_one`).
+  (`isOpen_movingEndsDomain`), and so are the pairs of a parameter and a point off centers which
+  move continuously with the parameter (`isOpen_setOf_mem_movingEndsDomain`). With input ends at
+  `0` and `1` it is the pair of pants (`movingEndsDomain_zero_one`).
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
@@ -117,6 +119,21 @@ theorem mem_movingEndsDomain {z : ℝ × ℝ} :
 /-- The plane minus finitely many centers is open. -/
 theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEndsDomain c) :=
   isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
+
+/-- For centers `c p` which are continuous on an open set `O` of parameters, the pairs of a
+parameter `p ∈ O` and a point off the centers `c p i` form an open set. -/
+theorem isOpen_setOf_mem_movingEndsDomain [Finite ι] {P : Type*} [TopologicalSpace P] {O : Set P}
+    {c : P → ι → ℂ} (hO : IsOpen O) (hc : ContinuousOn c O) :
+    IsOpen {q : P × (ℝ × ℝ) | q.1 ∈ O ∧ q.2 ∈ movingEndsDomain (c q.1)} := by
+  have hg : ContinuousOn (fun q : P × (ℝ × ℝ) ↦ (c q.1, Complex.equivRealProdCLM.symm q.2))
+      (O ×ˢ univ) :=
+    (hc.comp continuousOn_fst mapsTo_fst_prod).prodMk
+      (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd).continuousOn
+  have h := hg.isOpen_inter_preimage (hO.prod isOpen_univ)
+    (isOpen_forall_ne_fun continuous_snd continuous_fst)
+  convert h using 1
+  ext q
+  simp
 
 /-- The sphere with input ends centered at `0` and `1` is the pair of pants `ℂ ∖ {0, 1}`. -/
 @[simp]
