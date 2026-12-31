@@ -15,9 +15,11 @@ import TauCeti.Topology.VectorBundle.Riemannian.Comparison
 # Volume comparison under a change of metric
 
 A bound by `c` on the ratio of tangent norms gives a bound by `c ^ dim M`
-on relative volume density. Integrating the density compares volumes for the
-two metrics on a common measurable set. On a compact manifold such a bound always
-exists, so the volume of one metric is at most a multiple of the volume of another
+on relative volume density, and a lower bound by `c > 0` gives the lower bound `c ^ dim M`
+(`Bundle.ContMDiffRiemannianMetric.pow_le_relativeVolumeDensity_of_inner_le`).
+Integrating the density compares volumes for the two metrics on a common measurable set.
+On a compact manifold such a bound always exists, so the volume of one metric is at most a multiple
+of the volume of another
 (`Bundle.ContMDiffRiemannianMetric.exists_riemannianVolume_le_smul_riemannianVolume`).
 
 ## References
@@ -70,6 +72,18 @@ theorem relativeVolumeDensity_le_pow_of_inner_le {x : M} {c : ℝ} (hc : 0 ≤ c
     simpa only [ι, Fintype.card_fin] using (TauCeti.finrank_tangentSpace (I := I) y)
   simpa only [RCLike.re_to_real, hdim, ← pow_mul, Nat.mul_comm 2] using
     Matrix.re_det_gram_le_pow (𝕜 := ℝ) hnorm
+
+/-- A pointwise lower bound for the quadratic form of `g'` by `c ^ 2` times that of `g` bounds the
+relative volume density from below by the dimension power of `c`. -/
+theorem pow_le_relativeVolumeDensity_of_inner_le {x : M} {c : ℝ} (hc : 0 < c)
+    (h : ∀ v : TangentSpace I x, c ^ 2 * g.inner x v v ≤ g'.inner x v v) :
+    c ^ Module.finrank ℝ E ≤ relativeVolumeDensity g g' x := by
+  have hle := g'.relativeVolumeDensity_le_pow_of_inner_le g (x := x) (inv_nonneg.mpr hc.le)
+    fun v ↦ by
+      rw [inv_pow, le_inv_mul_iff₀ (pow_pos hc 2)]
+      exact h v
+  rwa [← inv_relativeVolumeDensity g g', inv_pow,
+    inv_le_inv₀ (relativeVolumeDensity_pos g g' x) (pow_pos hc _)] at hle
 
 /-- **Comparison of the volumes of two metrics.** On a compact manifold the Riemannian volume of a
 metric `g'` is at most a constant multiple of that of a metric `g`. -/
