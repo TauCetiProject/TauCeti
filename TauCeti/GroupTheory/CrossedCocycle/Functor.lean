@@ -45,6 +45,8 @@ transformations can be composed.
   along `P f`.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply`: the values of the crossed cocycle that a
   composite classifies, if the functor is corepresentable.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_comp_eq_iff_forall_map_apply`: the
+  comparison of a composite with the morphism that classifies a crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: if `t` classifies the
   restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
   of the crossed cocycle of `p`.
@@ -124,6 +126,20 @@ theorem crossedCocycleFunctor.homEquiv_comp_apply {A S T : C}
   (congrArg (fun c : CrossedCocycle (φ T) ↦ c γ)
     ((e.homEquiv_comp g p).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _))).trans
       (CrossedCocycle.map_apply _ _ _ γ)
+
+variable {P φ hφ} in
+/-- Let `p` and `q` classify the crossed cocycles `c` and `d`. Then `p ≫ g = q` if and only if the
+values of `d` are the values of `c`, mapped along `P g`. -/
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_comp_eq_iff_forall_map_apply
+    {A S T : C}
+    (e : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) (g : S ⟶ T)
+    {c : CrossedCocycle (φ S)} {d : CrossedCocycle (φ T)} :
+    (e.homEquiv (Y := S)).symm c ≫ g = (e.homEquiv (Y := T)).symm d ↔
+      ∀ γ, P.map g (c γ) = d γ :=
+  (Equiv.eq_symm_apply (e.homEquiv (Y := T))).trans <| CrossedCocycle.ext_iff.trans <|
+    forall_congr' fun γ ↦ Eq.congr_left <|
+      (crossedCocycleFunctor.homEquiv_comp_apply P φ hφ e _ g γ).trans <|
+        congrArg (fun c : CrossedCocycle (φ S) ↦ P.map g (c γ)) (e.homEquiv.apply_symm_apply c)
 
 /-- Let `A` and `A'` corepresent the crossed cocycles of `Δ` and of `Δ'` with values in `P`, and let
 `f : Δ → Δ'` be a map. Suppose that the crossed cocycle classified by `t : A ⟶ A'` takes at `δ` the
