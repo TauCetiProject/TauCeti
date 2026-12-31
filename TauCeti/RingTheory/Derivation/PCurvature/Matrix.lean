@@ -129,11 +129,16 @@ theorem prod_pCurvature_eq_toLin' (p : ℕ) [ExpChar A p] (L : List (Derivation 
     (L.map (c.pCurvature p)).prod = Matrix.toLin'
       (L.map fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
         c.connectionMatrix (D.pPow p)).prod := by
-  induction L with
-  | nil => simp [Module.End.one_eq_id]
-  | cons D Ds ih =>
-    ext v i
-    simp [List.map_cons, List.prod_cons, ih, pCurvature_eq_toLin']
+  have h : c.pCurvature p = (Matrix.toLinAlgEquiv' (R := A) (n := ι)) ∘
+      fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p) :=
+    funext (c.pCurvature_eq_toLin' p)
+  -- `Matrix.toLinAlgEquiv'` agrees definitionally with `Matrix.toLin'`.
+  rw [h]
+  exact List.prod_map_hom L
+    (fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+      c.connectionMatrix (D.pPow p))
+    (Matrix.toLinAlgEquiv' (R := A) (n := ι))
 
 /-- On the free module `ι → A`, a finite product of `p`-curvatures vanishes iff the product of the
 corresponding `p`-curvature matrices vanishes. -/
