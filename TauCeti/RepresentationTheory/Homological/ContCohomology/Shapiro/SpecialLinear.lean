@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.LocallyCompact
+public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL
 import TauCeti.RepresentationTheory.Homological.ContCohomology.PerfectGroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
@@ -68,11 +69,10 @@ topological representation `X` of `SL_n(R)` the compatible-pair map of the inclu
 `Hⁱ(GL_n(R), Coind_{SL_n(R)}^{GL_n(R)} X) ≅ Hⁱ(SL_n(R), X)` in `TopModuleCat k` in every degree. -/
 theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)) (i : ℕ) :
     IsIso (_root_.ContinuousCohomology.resMap
-      (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
-        SpecialLinearGroup n R →ₜ* GL n R)
-      (TopRep.coindEvalOne ⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ X) i) := by
+      SpecialLinearGroup.toGLContinuousMonoidHom
+      (TopRep.coindEvalOne SpecialLinearGroup.toGLContinuousMonoidHom X) i) := by
   have h := isIso_map_coindEvalOne_of_range_eq_ker (X := X) (n := i)
-    ⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩
+    SpecialLinearGroup.toGLContinuousMonoidHom
     SpecialLinearGroup.isEmbedding_toGL
     (⟨GeneralLinearGroup.det, GeneralLinearGroup.continuous_det⟩ : GL n R →ₜ* Rˣ)
     SpecialLinearGroup.range_toGL_eq_ker_det
@@ -91,12 +91,11 @@ theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v₁ v₂ w} k (SpecialLine
 locally compact. -/
 noncomputable def coindShapiroIsoToGL (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R))
     (i : ℕ) :
-    continuousCohomology i (TopRep.coind
-      (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
-        SpecialLinearGroup n R →ₜ* GL n R) X) ≅ continuousCohomology i X :=
+    continuousCohomology i (TopRep.coind SpecialLinearGroup.toGLContinuousMonoidHom X) ≅
+      continuousCohomology i X :=
   haveI := isIso_map_coindEvalOne_toGL X i
   asIso (_root_.ContinuousCohomology.resMap _
-    (TopRep.coindEvalOne ⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ X) i)
+    (TopRep.coindEvalOne SpecialLinearGroup.toGLContinuousMonoidHom X) i)
 
 /-- The forward morphism of `coindShapiroIsoToGL` is `ContinuousCohomology.resMap` along the
 inclusion `SL_n(R) → GL_n(R)` and evaluation at `1`. -/
@@ -104,9 +103,8 @@ inclusion `SL_n(R) → GL_n(R)` and evaluation at `1`. -/
 theorem coindShapiroIsoToGL_hom (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)) (i : ℕ) :
     (coindShapiroIsoToGL X i).hom =
       _root_.ContinuousCohomology.resMap
-        (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
-          SpecialLinearGroup n R →ₜ* GL n R)
-        (TopRep.coindEvalOne ⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ X) i :=
+        SpecialLinearGroup.toGLContinuousMonoidHom
+        (TopRep.coindEvalOne SpecialLinearGroup.toGLContinuousMonoidHom X) i :=
   (rfl)
 
 /-- If `SL_n(R)` is perfect and `GL_n(R)` is locally compact, `H¹(GL_n(R), Coind X)` vanishes for
@@ -115,9 +113,8 @@ lemma it is `H¹(SL_n(R), X)`, which vanishes because `SL_n(R)` is perfect. This
 infinite field through the instance `Matrix.SpecialLinearGroup.isPerfect_of_infinite`. -/
 theorem subsingleton_continuousCohomology_one_coind_toGL [Group.IsPerfect (SpecialLinearGroup n R)]
     {X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)} (htriv : ∀ g x, X.ρ g x = x) :
-    Subsingleton (continuousCohomology 1 (TopRep.coind
-      (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
-        SpecialLinearGroup n R →ₜ* GL n R) X)) :=
+    Subsingleton
+      (continuousCohomology 1 (TopRep.coind SpecialLinearGroup.toGLContinuousMonoidHom X)) :=
   have := subsingleton_continuousCohomology_one_of_isPerfect htriv
   (coindShapiroIsoToGL X 1).toContinuousLinearEquiv.toEquiv.subsingleton
 

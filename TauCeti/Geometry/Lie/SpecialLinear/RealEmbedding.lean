@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Manifold.Instances.SpecialLinearGroup
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Subgroup.Kernel
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL
 
 /-!
 # The real smooth embedding of the special linear group
@@ -29,8 +29,6 @@ To state or use these results, `open scoped Matrix.Norms.L2Operator` and enable
 
 ## Main declarations
 
-* `Matrix.SpecialLinearGroup.toGLContinuousMonoidHom`: the inclusion into the general linear
-  group, as a continuous homomorphism.
 * `Matrix.SpecialLinearGroup.contMDiff_toGL_real`: the inclusion into the general linear group is
   real smooth for its `ℓ²` structure.
 * `Matrix.SpecialLinearGroup.isSmoothEmbedding_subtypeVal_real`: the matrix inclusion is a real
@@ -53,16 +51,6 @@ namespace Matrix.SpecialLinearGroup
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
-
-/-- The inclusion of `SL(n, 𝕜)` into the general linear group, as a continuous homomorphism. -/
-def toGLContinuousMonoidHom : SpecialLinearGroup n 𝕜 →ₜ* GL n 𝕜 :=
-  ⟨toGL, continuous_toGL⟩
-
-/-- The continuous inclusion into the general linear group is `SpecialLinearGroup.toGL`. -/
-@[simp]
-theorem coe_toGLContinuousMonoidHom :
-    ⇑(toGLContinuousMonoidHom : SpecialLinearGroup n 𝕜 →ₜ* GL n 𝕜) = toGL :=
-  (rfl)
 
 /-- The inclusion of `SL(n, 𝕜)` into the general linear group is real smooth for the real
 structure of the native atlas of `SL(n, 𝕜)` and the `ℓ²` structure of `GL(n, 𝕜)`, by automatic
