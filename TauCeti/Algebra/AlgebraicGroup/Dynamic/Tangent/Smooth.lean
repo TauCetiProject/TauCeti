@@ -226,6 +226,7 @@ theorem le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
   have : Algebra.Smooth k
       (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔ I).toIdeal) := by
     rw [← hsup]
+    -- The morphism `mkQuotient H.obj I` of the category is `q`, and its `quotient` is `H ⧸ I`.
     exact ((CommHopfAlgCat.mkQuotient H.obj I).smooth_quotient_comapOfSurjective_iff hq _).mpr
       inferInstance
   refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth

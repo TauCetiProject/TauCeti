@@ -110,10 +110,8 @@ private theorem IsBorelCandidate.exists_mapGroupLike_eq_pow [IsAlgClosed k] {B :
     hB.geometricallyConnected.connectedSpace
   -- The two characters agree on the maximal torus.
   have hT1 : πB.mapGroupLike (q.mapGroupLike χ * (θ ^ n)⁻¹) = 1 := by
-    rw [map_mul, map_inv, mul_inv_eq_one, map_pow]
-    refine GroupLike.val_injective ?_
-    rw [BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike, hπB, hχ, GroupLike.val_pow,
-      BialgHom.val_mapGroupLike, hx, MonoidAlgebra.single_pow, one_pow]
+    rw [map_mul, map_inv, mul_inv_eq_one]
+    exact GroupLike.val_injective (by simp [hπB, hχ, hx])
   rw [← mul_inv_eq_one]
   refine (hT.map_of_le (H := G) hBT).groupLike_eq_one_of_sub_one_mem
     (G := FiniteTypeCommHopfAlgCat.quotient G B) ?_
@@ -121,7 +119,8 @@ private theorem IsBorelCandidate.exists_mapGroupLike_eq_pow [IsAlgClosed k] {B :
     ((q.mapGroupLike χ * (θ ^ n)⁻¹).val - 1)
   rw [← hy]
   refine mem_map_of_mem _ ((mem_kerOfSurjective π hπ).mpr ?_)
-  rw [← hπB, hy, map_sub, map_one, ← BialgHom.val_mapGroupLike, hT1, GroupLike.val_one, sub_self]
+  rw [← hπB, hy, map_sub, ← BialgHom.val_mapGroupLike, hT1]
+  simp
 
 attribute [local instance] Comodule.exteriorPower
 
@@ -184,8 +183,8 @@ theorem isBorelCandidate_centralizerHopfIdeal [IsAlgClosed k] (T : SplitMaximalT
   let Z : HopfIdeal k G := leviDefiningHopfIdeal (π.cocharacter ψ)
   let Q := FiniteTypeCommHopfAlgCat.quotient G Z
   have hZT : Z ≤ T.definingIdeal := T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ
-  have : Algebra.Smooth k Q := inferInstanceAs (Algebra.Smooth k (H ⧸ Z.toIdeal))
-  have : IsReduced Q := isReduced_of_smooth k _
+  have : IsReduced Q := isReduced_of_smoothCommHopfAlgProperty
+    ((π.cocharacter ψ).smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal (H := G))
   have : ConnectedSpace (PrimeSpectrum Q) :=
     (π.cocharacter ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
       |>.connectedSpace
@@ -231,11 +230,11 @@ theorem exists_le_parabolicDefiningHopfIdeal_cocharacter {B : HopfIdeal k H}
   obtain ⟨n, hn, rfl⟩ := T.isMaximalTorus_definingIdeal.exists_mem_stabilizer_conjugate_eq
     (H := FiniteTypeCommHopfAlgCat.of k H) hC hB
     (hCZ.trans (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal φ)) hBT
-  let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-    ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ MulAction.mem_stabilizer_iff.mp hn)⟩
+  lift n to BialgHom.normalizerPoints T.coordinateMap.hom T.surjective using
+    (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
+      (T.definingIdeal_eq_kerOfSurjective ▸ MulAction.mem_stabilizer_iff.mp hn) with g
   refine ⟨φ.comp (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹).toMonoidHom, ?_,
-    (HopfIdeal.conjugate_mono n hCP).trans
+    (HopfIdeal.conjugate_mono _ hCP).trans
       (BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective g φ).le⟩
   exact BialgHom.pairing_comp_ne_zero_of_mem_weylGroup _ T.surjective
     ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨g⁻¹, rfl⟩) hφ

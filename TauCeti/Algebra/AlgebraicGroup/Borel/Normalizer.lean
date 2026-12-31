@@ -133,9 +133,9 @@ private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
   have : Algebra.Smooth k (H ⧸ B.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
     ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.prop.smooth
   obtain ⟨ψ, -, hψ⟩ := T.exists_le_parabolicDefiningHopfIdeal_cocharacter hB hBT
-  let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-    ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ hnT)⟩
+  lift n to BialgHom.normalizerPoints T.coordinateMap.hom T.surjective using
+    (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
+      (T.definingIdeal_eq_kerOfSurjective ▸ hnT) with g
   let w := BialgHom.normalizerCharacterHom _ T.surjective g⁻¹
   have hw : IsOfFinOrder w := by
     have hwW : w ∈ BialgHom.weylGroup _ T.surjective :=
@@ -146,16 +146,18 @@ private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
   have hP (i : ℕ) : B ≤ parabolicDefiningHopfIdeal
       (T.coordinateMap.hom.cocharacter (ψ.comp (w ^ i).toMonoidHom)) := by
     have h := BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective (g ^ i) ψ
-    rw [← inv_pow, map_pow] at h
-    refine le_of_eq_of_le ?_ ((HopfIdeal.conjugate_mono _ hψ).trans h.le)
-    exact ((HopfIdeal.smul_eq_conjugate ..).symm.trans <| MulAction.mem_stabilizer_iff.mp (pow_mem
-      (MulAction.mem_stabilizer_iff.mpr ((HopfIdeal.smul_eq_conjugate ..).trans hnB)) i)).symm
+    rw [← inv_pow, map_pow, SubmonoidClass.coe_pow] at h
+    have hgB : (g : WithConv (H →ₐ[k] k)) ^ i ∈ MulAction.stabilizer _ B :=
+      pow_mem (MulAction.mem_stabilizer_iff.mpr (by rw [HopfIdeal.smul_eq_conjugate, hnB])) i
+    rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate] at hgB
+    rw [← hgB, ← h]
+    exact HopfIdeal.conjugate_mono _ hψ
   obtain ⟨μ, hμw, hBμ⟩ := T.exists_comp_eq_self_of_forall_le hBT hw hP
   refine CommHopfAlgCat.quotientPointsSubgroup_le_of_le H
     (hBμ.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _)) _ ?_
-  refine (quotientPointsSubgroup_leviDefiningHopfIdeal _ _).ge
-    ((BialgHom.conjCocharacter_eq_self_iff _ n).mp ?_)
-  exact (BialgHom.conjCocharacter_cocharacter _ T.surjective g μ).trans (congrArg _ hμw)
+  rw [quotientPointsSubgroup_leviDefiningHopfIdeal]
+  refine (BialgHom.conjCocharacter_eq_self_iff _ _).mp ?_
+  rw [BialgHom.conjCocharacter_cocharacter, hμw]
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 /-- **A rational point of a connected solvable subgroup that normalizes a maximal torus centralizes
@@ -182,11 +184,12 @@ theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup [IsAlgClosed
   obtain ⟨m, hmn⟩ := hnB
   obtain rfl : BialgHom.mapDomain q m = n := by
     rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
-  let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-    ⟨BialgHom.mapDomain q m, (BialgHom.mem_normalizerPoints _ T.surjective _).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ hnT)⟩
+  obtain ⟨g, hgm⟩ : ∃ g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
+      (g : WithConv (H →ₐ[k] k)) = BialgHom.mapDomain q m :=
+    CanLift.prf _ <| (BialgHom.mem_normalizerPoints _ T.surjective _).mpr
+      (T.definingIdeal_eq_kerOfSurjective ▸ hnT)
   have hg := BialgHom.normalizerCharacterHom_comp _ T.surjective g⁻¹
-  rw [InvMemClass.coe_inv, inv_inv] at hg
+  rw [InvMemClass.coe_inv, inv_inv, hgm] at hg
   refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
     (BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
       (AlgHom.ext fun x ↦ ?_)
@@ -196,16 +199,21 @@ theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup [IsAlgClosed
     T.isMaximalTorus_definingIdeal hBT).exists_mem_classFunctions_sub_mem (q x)
   obtain ⟨z, hz, hzc⟩ := (HopfIdeal.mem_map_iff_of_surjective hq).mp hcx
   have hcT : πB c = T.coordinateMap.hom x := by
-    rw [← hπq, ← sub_eq_zero, ← map_sub, ← hzc, hπq, (T.mem_definingIdeal z).mp hz]
+    simpa only [← hπq, hzc, map_sub, sub_eq_zero] using (T.mem_definingIdeal z).mp hz
   obtain ⟨y, hy⟩ := hq c
   have hgz (z : H) :
       T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
-        MonoidAlgebra.domCongr k k _ (T.coordinateMap.hom z) := DFunLike.congr_fun hg z
+        MonoidAlgebra.domCongr k k (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹)
+          (T.coordinateMap.hom z) := by
+    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom] using
+      DFunLike.congr_fun hg z
   have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
-      HopfAlgebra.pointConjugationAlgHom m (q y) :=
-    DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain q m) y
+      HopfAlgebra.pointConjugationAlgHom m (q y) := by
+    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
+      DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain q m) y
   -- Conjugation by `n` acts on `T` through its character group, and fixes the restriction of `y`.
   have hxy : T.coordinateMap.hom y = T.coordinateMap.hom x := by rw [← hπq, hy, hcT]
+  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
   calc T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
       = T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
         rw [hgz, hgz, hxy]

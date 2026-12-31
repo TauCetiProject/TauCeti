@@ -70,12 +70,13 @@ private theorem matrixCoefficient_mul_pow_mul_inv_eq_algebraMap {I : HopfIdeal k
     rw [hΦ, LinearMap.lTensor_def]
     exact I.map_comul_matrixCoefficient_of_mem_weightSpace θ hv ψ
   have hΦχ : Φ (χ⁻¹).val = (χ⁻¹).val ⊗ₜ[k] (θ⁻¹ ^ (m + 1)).val := by
-    rw [hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul, inv_pow, ← hχ,
-      ← map_inv, BialgHom.val_mapGroupLike, Bialgebra.Quotient.mkBialgHom_apply,
-      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+    rw [inv_pow, ← hχ, ← map_inv]
+    simp only [hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul,
+      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, BialgHom.val_mapGroupLike,
+      Bialgebra.Quotient.mkBialgHom_apply]
   have hθ : θ.val * (θ.val ^ m * (θ⁻¹ ^ (m + 1)).val) = 1 := by
-    rw [← mul_assoc, ← pow_succ', ← GroupLike.val_pow, ← GroupLike.val_mul, inv_pow,
-      mul_inv_cancel, GroupLike.val_one]
+    have h : θ * (θ ^ m * θ⁻¹ ^ (m + 1)) = 1 := by group
+    simpa only [GroupLike.val_mul, GroupLike.val_pow, GroupLike.val_one] using congr(($h).val)
   -- So the product is invariant under `N`, hence constant, with its value at the identity.
   have hinv : Comodule.matrixCoefficient (R := k) (C := H) ψ v *
       (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) ∈ I.coinvariants := by
