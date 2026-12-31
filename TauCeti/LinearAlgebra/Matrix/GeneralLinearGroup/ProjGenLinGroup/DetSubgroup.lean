@@ -48,6 +48,7 @@ In rank one `μ_D = D` (`TauCeti.detSubgroupKernel_eq_of_card_eq_one`), the dete
 
 ## Main results
 
+* `TauCeti.range_toGL_le_detSubgroup`: `G_D` contains `SL_ι(R)`.
 * `TauCeti.detSubgroupToPGL_surjective`: the projection is surjective when the units of `R` have
   `|ι|`-th roots.
 * `TauCeti.ker_detSubgroupToPGL`: its kernel consists of the scalar matrices in `μ_D`.
@@ -74,6 +75,11 @@ def detSubgroup : Subgroup (GL ι R) :=
 @[simp]
 theorem mem_detSubgroup {A : GL ι R} : A ∈ detSubgroup ι D ↔ GeneralLinearGroup.det A ∈ D :=
   Iff.rfl
+
+/-- The group `G_D` contains the special linear group. -/
+theorem range_toGL_le_detSubgroup :
+    (SpecialLinearGroup.toGL (n := ι) (R := R)).range ≤ detSubgroup ι D :=
+  SpecialLinearGroup.range_toGL_eq_ker_det.trans_le (MonoidHom.ker_le_comap _ _)
 
 /-- The group `μ_D` of units `ζ` with `ζ ^ |ι| ∈ D`: the scalars in `detSubgroup ι D`. -/
 def detSubgroupKernel : Subgroup Rˣ :=

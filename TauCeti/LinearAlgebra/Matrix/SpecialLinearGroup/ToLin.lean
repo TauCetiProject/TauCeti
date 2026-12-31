@@ -27,6 +27,8 @@ linear automorphism `diag(1, d)`.
 * `Matrix.SpecialLinearGroup.smul_fin_two_apply`: the coordinates of `g • v` for `g ∈ SL(2, R)`.
 * `Matrix.SpecialLinearGroup.map_smul_comp`, `Matrix.SpecialLinearGroup.toLin'_map_comp`: base
   change of matrices is compatible with the action on vectors.
+* `Matrix.SpecialLinearGroup.generalLinearEquiv_toLin_toGL`: the action of `SL_n(R)` on vectors is
+  that of its image in `GL_n(R)`.
 * `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
@@ -60,6 +62,15 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     toLin' (map f g) (f ∘ v) = f ∘ (g • v) :=
   (toLin'_apply _ _).trans (map_smul_comp f g v)
 
+/-- The linear automorphism of `g ∈ SL_n(R)` is that of its image in `GL_n(R)`. -/
+theorem generalLinearEquiv_toLin_toGL {R : Type*} [CommRing R] {n : Type*} [Fintype n]
+    [DecidableEq n] (g : SpecialLinearGroup n R) :
+    LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) =
+      toLin' g :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+      GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
+
 /-- The isomorphism from `SL(n, R)` to the special linear group of `n → R` sends `A` to the map
 `v ↦ A *ᵥ v`. -/
 @[simp]
@@ -80,6 +91,12 @@ equivalence of `Matrix.GeneralLinearGroup.diagonal ![1, d]`. -/
 noncomputable def scaleSnd (d : Rˣ) : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) :=
   LinearMap.GeneralLinearGroup.generalLinearEquiv R _
     (GeneralLinearGroup.toLin (GeneralLinearGroup.diagonal ![1, d]))
+
+/-- `scaleSnd d` is the linear automorphism of the diagonal matrix `diag(1, d)`. -/
+theorem scaleSnd_def (d : Rˣ) :
+    scaleSnd d = LinearMap.GeneralLinearGroup.generalLinearEquiv R _
+      (GeneralLinearGroup.toLin (GeneralLinearGroup.diagonal ![1, d])) :=
+  (rfl)
 
 @[simp]
 theorem scaleSnd_apply (d : Rˣ) (x : Fin 2 → R) : scaleSnd d x = ![x 0, d * x 1] := by
@@ -106,12 +123,8 @@ variable {R : Type*} [CommRing R]
 conjugation by `diag(1, d)`. -/
 theorem toLin'_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
     toLin' (conjDiagonal d g) = scaleSnd d * toLin' g * (scaleSnd d)⁻¹ := by
-  have h (g : SL(2, R)) : toLin' g =
-      LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) :=
-    LinearEquiv.toLinearMap_injective <| by
-      rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-        GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
-  rw [h, h, toGL_conjDiagonal, scaleSnd]
+  rw [← generalLinearEquiv_toLin_toGL, ← generalLinearEquiv_toLin_toGL, toGL_conjDiagonal,
+    scaleSnd]
   simp only [map_mul, map_inv]
 
 end Matrix.SpecialLinearGroup
