@@ -124,6 +124,7 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
   let e := (smoothLevelInvariantsRightDerivedFunctorCompIso hq hρ.comp_subgroupSubtype_top hφ le_rfl
     (fun x _ ↦ x.property) (fun x ↦ ⟨Subgroup.mem_top _, (hρq _).symm⟩) hUo).app L
   let eX (n : ℤ) := (E.rightDerivedFunctorCompHomologyFunctorIso n).app X
+  let eE := eqToIso (smoothLevelInvariantsFunctor_def.{max u v} A _ hρH)
   have : X.IsGE a := (X.isGE_iff a).2 fun n hn ↦
     isZero_of_isZero_smoothLevelInvariantsFunctor_obj hρH hker <|
       (isZero_of_isGE _ a n hn).of_iso ((eX n).symm ≪≫ (homologyFunctor _ n).mapIso e'.symm)
@@ -131,7 +132,8 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
     (e ≪≫ ((NatIso.rightDerivedFunctor
       (smoothLevelInvariantsFunctorTopIso.{max u v} A hρ)).app X).symm).symm <|
       homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj.{_, w₂, u, v, v'} hρ hρH P a fun n ↦
-        P.prop_of_iso ((homologyFunctor _ n).mapIso e' ≪≫ eX n) ((homologyIn_iff _).1 hL n)
+        P.prop_of_iso ((homologyFunctor _ n).mapIso e' ≪≫ eX n ≪≫ eE.app _)
+          ((homologyIn_iff _).1 hL n)
 
 end Quotient
 

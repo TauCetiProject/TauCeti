@@ -106,6 +106,13 @@ as `x`. -/
     SmoothRep.{w} A G ⥤ SmoothRep.{w} A Q :=
   resFunctor A (⟨U.subtype, continuous_subtypeVal⟩ : U →ₜ* G) ⋙ kerInvariantsFunctor A φ hφ
 
+/-- The invariants under the kernel of `φ : U → Q`, as smooth representations, are the restriction
+to `U` followed by the functor `kerInvariantsFunctor` for `φ`. -/
+theorem smoothLevelInvariantsFunctor_def :
+    smoothLevelInvariantsFunctor.{w} A φ hφ =
+      resFunctor A (⟨U.subtype, continuous_subtypeVal⟩ : U →ₜ* G) ⋙ kerInvariantsFunctor A φ hφ :=
+  (rfl)
+
 /-- On invariant vectors, `smoothLevelInvariantsFunctor` applies the underlying map of `f`. -/
 @[simp↓]
 theorem coe_smoothLevelInvariantsFunctor_map_hom_hom_apply {V W : SmoothRep.{w} A G} (f : V ⟶ W)
@@ -370,6 +377,8 @@ noncomputable def smoothLevelInvariantsFunctorTopIso :
   have := isIso_kerInvariantsFunctorToRes.{w} A ρ hρ hρ.comp_subgroupSubtype_top _ rfl
     fun x hx ↦ ⟨⟨x, Subgroup.mem_top x⟩, by
       simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hx, rfl⟩
+  -- The target is the target of `kerInvariantsFunctorToRes` by `smoothLevelInvariantsFunctor_def`.
+  -- The instance is given explicitly because its search does not unfold the functor.
   @asIso _ _ _ _ (kerInvariantsFunctorToRes A ρ hρ hρ.comp_subgroupSubtype_top _ rfl)
     this
 

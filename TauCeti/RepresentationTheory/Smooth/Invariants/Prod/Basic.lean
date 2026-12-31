@@ -28,17 +28,17 @@ inclusion `V^K ⊆ V^N` is the transition map from the level `K` to the level `N
 
 * `TauCeti.SmoothRep.prodInvariantsFunctor`: the functor `V ↦ V^K` from smooth representations of
   `G × J` to smooth representations of `J`.
-* `TauCeti.SmoothRep.prodInvariantsInclusion`: the inclusion of `V^K` into the restriction of `V`
+* `TauCeti.SmoothRep.prodInvariantsToRes`: the inclusion of `V^K` into the restriction of `V`
   to `J`.
 * `TauCeti.SmoothRep.prodInvariantsLift`: the map to `V^K` given by a map to `V` whose values are
   fixed by `K × 1`.
-* `TauCeti.SmoothRep.prodInvariantsInclusionOfLE`: the inclusion of `V^K` into `V^N` for `N ≤ K`,
-  compatible with identities and composites (`TauCeti.SmoothRep.prodInvariantsInclusionOfLE_refl`,
-  `TauCeti.SmoothRep.prodInvariantsInclusionOfLE_comp`).
+* `TauCeti.SmoothRep.prodInvariantsInclusion`: the inclusion of `V^K` into `V^N` for `N ≤ K`,
+  compatible with identities and composites (`TauCeti.SmoothRep.prodInvariantsInclusion_refl`,
+  `TauCeti.SmoothRep.prodInvariantsInclusion_comp`).
 
 ## Main results
 
-* `TauCeti.SmoothRep.mem_range_prodInvariantsInclusion_app_iff`: the image of the inclusion consists
+* `TauCeti.SmoothRep.mem_range_prodInvariantsToRes_app_iff`: the image of the inclusion consists
   of the vectors fixed by `K × 1`.
 * `TauCeti.SmoothRep.preservesFiniteColimits_prodInvariantsFunctor`: if `K` is compact and has
   invertible pro-order in `A`, then `V ↦ V^K` is exact.
@@ -59,8 +59,8 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 a smooth representation `V` of `G × J` to the smooth representation `V^K` of `J` on the vectors
 fixed by `K × 1`. -/
 -- In this file, but not outside it, the definition unfolds (`prodInvariantsFunctor_def`), and
--- `prodInvariantsInclusion` has the values of `smoothLevelInvariantsSubtype`. The proofs below that
--- use one of these equalities say so; other files use the lemmas on `prodInvariantsInclusion`.
+-- `prodInvariantsToRes` has the values of `smoothLevelInvariantsSubtype`. The proofs below that
+-- use one of these equalities say so; other files use the lemmas on `prodInvariantsToRes`.
 noncomputable def prodInvariantsFunctor : SmoothRep.{w} A (G × J) ⥤ SmoothRep.{w} A J :=
   smoothLevelInvariantsFunctor A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J)
 
@@ -88,7 +88,7 @@ instance linear_prodInvariantsFunctor : (prodInvariantsFunctor.{w} A K J).Linear
 
 /-- The inclusion of the invariants `V^K` into `V`, as a natural transformation to the restriction
 along `J → G × J`. -/
-noncomputable def prodInvariantsInclusion :
+noncomputable def prodInvariantsToRes :
     prodInvariantsFunctor.{w} A K J ⟶ resFunctor A (.inr G J) where
   app V := ObjectProperty.homMk <| Rep.ofHom
     ⟨smoothLevelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V,
@@ -117,9 +117,9 @@ variable {A K J}
 
 /-- Under the identification `prodInvariantsFunctor_comp_ι` of `V^K` with the value of
 `levelInvariantsFunctor`, the inclusion of `V^K` into `V` is `levelInvariantsSubtype`. -/
-theorem prodInvariantsInclusion_app_apply_eq_levelInvariantsSubtype
+theorem prodInvariantsToRes_app_apply_eq_levelInvariantsSubtype
     (V : SmoothRep.{w} A (G × J)) (v : ((prodInvariantsFunctor A K J).obj V).obj) :
-    ((prodInvariantsInclusion A K J).app V).hom.hom v =
+    ((prodInvariantsToRes A K J).app V).hom.hom v =
       levelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
         (((eqToHom (prodInvariantsFunctor_comp_ι A K J)).app V).hom v) :=
   -- In this file the two functors are equal by definition, so the transport does not change `v`,
@@ -129,57 +129,57 @@ theorem prodInvariantsInclusion_app_apply_eq_levelInvariantsSubtype
       (K.isOpenQuotientMap_prodTopSnd J) V v).symm
 
 /-- The inclusion of the invariants of a subgroup of the first factor is injective. -/
-theorem prodInvariantsInclusion_app_hom_hom_injective (V : SmoothRep.{w} A (G × J)) :
-    Function.Injective ((prodInvariantsInclusion A K J).app V).hom.hom :=
+theorem prodInvariantsToRes_app_hom_hom_injective (V : SmoothRep.{w} A (G × J)) :
+    Function.Injective ((prodInvariantsToRes A K J).app V).hom.hom :=
   -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
   smoothLevelInvariantsSubtype_injective A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
 
-instance mono_prodInvariantsInclusion_app (V : SmoothRep.{w} A (G × J)) :
-    Mono ((prodInvariantsInclusion A K J).app V) :=
-  (mono_iff_injective _).2 (prodInvariantsInclusion_app_hom_hom_injective V)
+instance mono_prodInvariantsToRes_app (V : SmoothRep.{w} A (G × J)) :
+    Mono ((prodInvariantsToRes A K J).app V) :=
+  (mono_iff_injective _).2 (prodInvariantsToRes_app_hom_hom_injective V)
 
 /-- Morphisms into `V^K` are equal if their values are equal in `V`. -/
 theorem prodInvariantsFunctor_hom_ext {M : SmoothRep.{w} A J} {V : SmoothRep.{w} A (G × J)}
     {f g : M ⟶ (prodInvariantsFunctor A K J).obj V}
-    (h : ∀ m, ((prodInvariantsInclusion A K J).app V).hom.hom (f.hom.hom m) =
-      ((prodInvariantsInclusion A K J).app V).hom.hom (g.hom.hom m)) : f = g :=
-  hom_ext_apply fun m ↦ prodInvariantsInclusion_app_hom_hom_injective V (h m)
+    (h : ∀ m, ((prodInvariantsToRes A K J).app V).hom.hom (f.hom.hom m) =
+      ((prodInvariantsToRes A K J).app V).hom.hom (g.hom.hom m)) : f = g :=
+  hom_ext_apply fun m ↦ prodInvariantsToRes_app_hom_hom_injective V (h m)
 
 /-- On invariant vectors, `prodInvariantsFunctor` applies the underlying map of `f`. -/
 @[simp↓]
-theorem prodInvariantsInclusion_app_map_apply {V W : SmoothRep.{w} A (G × J)} (f : V ⟶ W)
+theorem prodInvariantsToRes_app_map_apply {V W : SmoothRep.{w} A (G × J)} (f : V ⟶ W)
     (v : ((prodInvariantsFunctor A K J).obj V).obj) :
-    ((prodInvariantsInclusion A K J).app W).hom.hom
+    ((prodInvariantsToRes A K J).app W).hom.hom
         (((prodInvariantsFunctor A K J).map f).hom.hom v) =
-      f.hom.hom (((prodInvariantsInclusion A K J).app V).hom.hom v) :=
+      f.hom.hom (((prodInvariantsToRes A K J).app V).hom.hom v) :=
   (comp_hom_hom_apply _ _ v).symm.trans <|
-    congr(($((prodInvariantsInclusion A K J).naturality f)).hom.hom v).trans <|
+    congr(($((prodInvariantsToRes A K J).naturality f)).hom.hom v).trans <|
       (comp_hom_hom_apply _ _ v).trans (resFunctor_map_hom_hom_apply (.inr G J) f _)
 
 /-- The element `j` of `J` acts on `V^K` as `(1, j)` acts on `V`. -/
 @[simp↓]
-theorem prodInvariantsInclusion_app_ρ_apply (V : SmoothRep.{w} A (G × J)) (j : J)
+theorem prodInvariantsToRes_app_ρ_apply (V : SmoothRep.{w} A (G × J)) (j : J)
     (v : ((prodInvariantsFunctor A K J).obj V).obj) :
-    ((prodInvariantsInclusion A K J).app V).hom.hom
+    ((prodInvariantsToRes A K J).app V).hom.hom
         (((prodInvariantsFunctor A K J).obj V).obj.ρ j v) =
-      V.obj.ρ (1, j) (((prodInvariantsInclusion A K J).app V).hom.hom v) :=
-  (Rep.hom_comm_apply ((prodInvariantsInclusion A K J).app V).hom j v).trans
+      V.obj.ρ (1, j) (((prodInvariantsToRes A K J).app V).hom.hom v) :=
+  (Rep.hom_comm_apply ((prodInvariantsToRes A K J).app V).hom j v).trans
     congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) _)
 
 /-- The vectors in the image of `V^K` are fixed by `K × 1`. -/
 @[simp↓]
-theorem ρ_prodInvariantsInclusion_app_apply (V : SmoothRep.{w} A (G × J)) {k : G} (hk : k ∈ K)
+theorem ρ_prodInvariantsToRes_app_apply (V : SmoothRep.{w} A (G × J)) {k : G} (hk : k ∈ K)
     (v : ((prodInvariantsFunctor A K J).obj V).obj) :
-    V.obj.ρ (k, 1) (((prodInvariantsInclusion A K J).app V).hom.hom v) =
-      ((prodInvariantsInclusion A K J).app V).hom.hom v :=
+    V.obj.ρ (k, 1) (((prodInvariantsToRes A K J).app V).hom.hom v) =
+      ((prodInvariantsToRes A K J).app V).hom.hom v :=
   let x : K.prod (⊤ : Subgroup J) := ⟨(k, 1), ⟨hk, Subgroup.mem_top 1⟩⟩
   -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
   ρ_smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
     (x := x) (by simp [x]) v
 
 /-- The image of `V^K` in `V` consists of the vectors fixed by `K × 1`. -/
-theorem mem_range_prodInvariantsInclusion_app_iff (V : SmoothRep.{w} A (G × J)) (v : V.obj) :
-    v ∈ Set.range ((prodInvariantsInclusion A K J).app V).hom.hom ↔
+theorem mem_range_prodInvariantsToRes_app_iff (V : SmoothRep.{w} A (G × J)) (v : V.obj) :
+    v ∈ Set.range ((prodInvariantsToRes A K J).app V).hom.hom ↔
       ∀ k ∈ K, V.obj.ρ (k, 1) v = v := by
   -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
   refine (mem_range_smoothLevelInvariantsSubtype_iff (φ := K.prodTopSnd J)
@@ -210,10 +210,10 @@ noncomputable def prodInvariantsLift {M : SmoothRep.{w} A J} {V : SmoothRep.{w} 
 
 /-- The map to `V^K` attached to `f` has the same values as `f`. -/
 @[simp↓]
-theorem prodInvariantsInclusion_app_prodInvariantsLift_apply {M : SmoothRep.{w} A J}
+theorem prodInvariantsToRes_app_prodInvariantsLift_apply {M : SmoothRep.{w} A J}
     {V : SmoothRep.{w} A (G × J)} (f : M ⟶ (resFunctor A (.inr G J)).obj V)
     (hf : ∀ k ∈ K, ∀ m, V.obj.ρ (k, 1) (f.hom.hom m) = f.hom.hom m) (m : M.obj) :
-    ((prodInvariantsInclusion A K J).app V).hom.hom ((prodInvariantsLift f hf).hom.hom m) =
+    ((prodInvariantsToRes A K J).app V).hom.hom ((prodInvariantsLift f hf).hom.hom m) =
       f.hom.hom m :=
   -- By definition the inclusion has the values of `smoothLevelInvariantsSubtype`, and
   -- `prodInvariantsLift` is `smoothLevelInvariantsLift`.
@@ -223,12 +223,12 @@ theorem prodInvariantsInclusion_app_prodInvariantsLift_apply {M : SmoothRep.{w} 
 
 /-- The map to `V^K` attached to `f`, followed by the inclusion of `V^K`, is `f`. -/
 @[reassoc (attr := simp)]
-theorem prodInvariantsLift_comp_prodInvariantsInclusion_app {M : SmoothRep.{w} A J}
+theorem prodInvariantsLift_comp_prodInvariantsToRes_app {M : SmoothRep.{w} A J}
     {V : SmoothRep.{w} A (G × J)} (f : M ⟶ (resFunctor A (.inr G J)).obj V)
     (hf : ∀ k ∈ K, ∀ m, V.obj.ρ (k, 1) (f.hom.hom m) = f.hom.hom m) :
-    prodInvariantsLift f hf ≫ (prodInvariantsInclusion A K J).app V = f :=
+    prodInvariantsLift f hf ≫ (prodInvariantsToRes A K J).app V = f :=
   hom_ext_apply fun m ↦ (comp_hom_hom_apply _ _ m).trans
-    (prodInvariantsInclusion_app_prodInvariantsLift_apply f hf m)
+    (prodInvariantsToRes_app_prodInvariantsLift_apply f hf m)
 
 /-! ### Change of level -/
 
@@ -239,58 +239,58 @@ variable {N N' : Subgroup G}
 variable (A J) in
 /-- **Change of level.** For subgroups `N ≤ K` of `G`, the inclusion of `V^K` into `V^N`, as a
 natural transformation of functors to smooth representations of `J`. -/
-noncomputable def prodInvariantsInclusionOfLE (hNK : N ≤ K) :
+noncomputable def prodInvariantsInclusion (hNK : N ≤ K) :
     prodInvariantsFunctor.{w} A K J ⟶ prodInvariantsFunctor A N J where
-  app V := prodInvariantsLift ((prodInvariantsInclusion A K J).app V) fun _ hn v ↦
-    ρ_prodInvariantsInclusion_app_apply V (hNK hn) v
+  app V := prodInvariantsLift ((prodInvariantsToRes A K J).app V) fun _ hn v ↦
+    ρ_prodInvariantsToRes_app_apply V (hNK hn) v
   naturality V W f := by
-    rw [← cancel_mono ((prodInvariantsInclusion A N J).app W)]
+    rw [← cancel_mono ((prodInvariantsToRes A N J).app W)]
     simp
 
 /-- The inclusion of `V^K` into `V^N`, followed by that of `V^N` into `V`, is the inclusion of `V^K`
 into `V`. -/
 @[reassoc (attr := simp)]
-theorem prodInvariantsInclusionOfLE_app_comp_prodInvariantsInclusion_app (hNK : N ≤ K)
+theorem prodInvariantsInclusion_app_comp_prodInvariantsToRes_app (hNK : N ≤ K)
     (V : SmoothRep.{w} A (G × J)) :
-    (prodInvariantsInclusionOfLE A J hNK).app V ≫ (prodInvariantsInclusion A N J).app V =
-      (prodInvariantsInclusion A K J).app V :=
-  prodInvariantsLift_comp_prodInvariantsInclusion_app _ fun _ hn v ↦
-    ρ_prodInvariantsInclusion_app_apply V (hNK hn) v
+    (prodInvariantsInclusion A J hNK).app V ≫ (prodInvariantsToRes A N J).app V =
+      (prodInvariantsToRes A K J).app V :=
+  prodInvariantsLift_comp_prodInvariantsToRes_app _ fun _ hn v ↦
+    ρ_prodInvariantsToRes_app_apply V (hNK hn) v
 
 /-- The inclusion of `V^K` into `V^N` does not change vectors of `V`. -/
 @[simp↓]
-theorem prodInvariantsInclusion_app_prodInvariantsInclusionOfLE_app_apply (hNK : N ≤ K)
+theorem prodInvariantsToRes_app_prodInvariantsInclusion_app_apply (hNK : N ≤ K)
     (V : SmoothRep.{w} A (G × J)) (v : ((prodInvariantsFunctor A K J).obj V).obj) :
-    ((prodInvariantsInclusion A N J).app V).hom.hom
-        (((prodInvariantsInclusionOfLE A J hNK).app V).hom.hom v) =
-      ((prodInvariantsInclusion A K J).app V).hom.hom v :=
-  prodInvariantsInclusion_app_prodInvariantsLift_apply _
-    (fun _ hn v ↦ ρ_prodInvariantsInclusion_app_apply V (hNK hn) v) v
+    ((prodInvariantsToRes A N J).app V).hom.hom
+        (((prodInvariantsInclusion A J hNK).app V).hom.hom v) =
+      ((prodInvariantsToRes A K J).app V).hom.hom v :=
+  prodInvariantsToRes_app_prodInvariantsLift_apply _
+    (fun _ hn v ↦ ρ_prodInvariantsToRes_app_apply V (hNK hn) v) v
 
 /-- The inclusion of `V^K` into itself is the identity. -/
 @[simp]
-theorem prodInvariantsInclusionOfLE_refl :
-    prodInvariantsInclusionOfLE.{w} A J (le_refl K) = 𝟙 _ := by
+theorem prodInvariantsInclusion_refl :
+    prodInvariantsInclusion.{w} A J (le_refl K) = 𝟙 _ := by
   ext V : 2
-  simp [← cancel_mono ((prodInvariantsInclusion A K J).app V)]
+  simp [← cancel_mono ((prodInvariantsToRes A K J).app V)]
 
 /-- For `N' ≤ N ≤ K`, the composite of the inclusions `V^K ⊆ V^N ⊆ V^{N'}` is the inclusion of `V^K`
 into `V^{N'}`. -/
 @[reassoc (attr := simp)]
-theorem prodInvariantsInclusionOfLE_comp (hNK : N ≤ K) (hN : N' ≤ N) :
-    prodInvariantsInclusionOfLE.{w} A J hNK ≫ prodInvariantsInclusionOfLE A J hN =
-      prodInvariantsInclusionOfLE A J (hN.trans hNK) := by
+theorem prodInvariantsInclusion_comp (hNK : N ≤ K) (hN : N' ≤ N) :
+    prodInvariantsInclusion.{w} A J hNK ≫ prodInvariantsInclusion A J hN =
+      prodInvariantsInclusion A J (hN.trans hNK) := by
   ext V : 2
-  simp [← cancel_mono ((prodInvariantsInclusion A N' J).app V)]
+  simp [← cancel_mono ((prodInvariantsToRes A N' J).app V)]
 
 end OfLE
 
 /-- The invariants of the trivial subgroup are all vectors. -/
-instance isIso_prodInvariantsInclusion_bot_app (V : SmoothRep.{w} A (G × J)) :
-    IsIso ((prodInvariantsInclusion A (⊥ : Subgroup G) J).app V) := by
+instance isIso_prodInvariantsToRes_bot_app (V : SmoothRep.{w} A (G × J)) :
+    IsIso ((prodInvariantsToRes A (⊥ : Subgroup G) J).app V) := by
   refine (isIso_iff_of_reflects_iso _ (ι A J)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
-    ⟨prodInvariantsInclusion_app_hom_hom_injective V, fun v ↦
-      (mem_range_prodInvariantsInclusion_app_iff V v).2 fun k hk ↦ ?_⟩
+    ⟨prodInvariantsToRes_app_hom_hom_injective V, fun v ↦
+      (mem_range_prodInvariantsToRes_app_iff V v).2 fun k hk ↦ ?_⟩
   rw [Subgroup.mem_bot.1 hk, ← Prod.one_eq_mk, map_one]
   exact one_apply_eq_self _
 
