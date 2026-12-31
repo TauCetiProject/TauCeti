@@ -100,6 +100,9 @@ a map of bases, using the pullback connection on the source
   differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
   connected component of the base are related by parallel transport and right translation.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`: over a
+  preconnected base, differentiable equivariant horizontally constant maps agreeing at one point
+  are equal.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: for a connection form,
   transport along a differentiable path in the open domain of a horizontal section follows it
   when started on that section.
@@ -143,28 +146,28 @@ namespace IsConnectionForm
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **Solutions of the group equation give horizontal curves.** Let `σ` be a curve in the total
-space, differentiable at `t`, and let `a` be a `C¹` curve in the Lie algebra whose value at `t` is
-`-A (σ' t)`. Then the curve `u ↦ σ u · (E u * g₀)`, where `E u` is the right evolution of `a` from
-time `s` to time `u`, the solution of `E' = d(R_E) (a u)` with `E s = 1`, is horizontal at
-`t`. -/
+space, differentiable at `t`, and let `a` be a Lie algebra curve that is `C¹` at every
+point between `s` and `t`, including the endpoints. If `a t = -A (σ' t)`, then the curve
+`u ↦ σ u · (E u * g₀)` is horizontal at `t`, where `E u` is the right evolution of `a` from `s`
+to `u`. -/
 theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnectionForm A)
-    {σ : ℝ → ManifoldTotalSpace G P} {a : ℝ → EG} (ha : ContDiff ℝ 1 a) (s : ℝ) (g₀ : G) {t : ℝ}
+    {σ : ℝ → ManifoldTotalSpace G P} {a : ℝ → EG} {s t : ℝ}
+    (ha : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a u) (g₀ : G)
     (hσ : MDifferentiableAt 𝓘(ℝ, ℝ) (IB.prod IG) σ t)
     (hat : a t = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
     (v : TangentSpace 𝓘(ℝ, ℝ) t) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ op (rightEvolution IG G a s u * g₀) • σ u) t v ∈
       horizontalDistribution A (op (rightEvolution IG G a s t * g₀) • σ t) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   -- The curve `g u = E u * g₀` solves the group equation `g' = (a u)^R (g)`.
+  have hE := hasMFDerivAt_rightEvolution (I := IG) (G := G) ha
   have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t :=
-    mdifferentiableAt_mul_right.comp t (hasMFDerivAt_rightEvolution ha s t).mdifferentiableAt
+    mdifferentiableAt_mul_right.comp t hE.mdifferentiableAt
   -- Read `a t` in the Lie algebra, where the lemmas on right-invariant fields are stated.
   set w : GroupLieAlgebra IG G := a t
   have hg1 : mfderiv 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t 1 =
       mulRightInvariantVectorField w (rightEvolution IG G a s t * g₀) := by
-    have h := ((mdifferentiableAt_mul_right (I := IG) (a := g₀)).hasMFDerivAt.comp t
-      (hasMFDerivAt_rightEvolution ha s t)).mfderiv
+    have h := ((mdifferentiableAt_mul_right (I := IG) (a := g₀)).hasMFDerivAt.comp t hE).mfderiv
     -- The curve is `(· * g₀) ∘ E`, and the chain rule leaves `d(R_{g₀}) (1 • (a t)^R (E t))`.
     rw [show (fun u ↦ rightEvolution IG G a s u * g₀) = (· * g₀) ∘ rightEvolution IG G a s
       from rfl, h]
@@ -233,7 +236,7 @@ private theorem exists_local_horizontalLift (hA : IsConnectionForm A) {n : ℕ�
     contMDiff_op_smul.comp_contMDiffOn (((hσ.mono hUV).of_le le_self_add).prodMk hg.contMDiffOn),
     fun t ht v ↦ ?_, fun t ht ↦ by rw [ManifoldTotalSpace.proj_smul, hproj (hUV ht)], by simp [hg₀]⟩
   refine hA.mfderiv_op_smul_rightEvolution_mem_horizontalDistribution
-    (ha.of_le (by exact_mod_cast hn)) u g₀
+    (fun _ _ ↦ (ha.of_le (by exact_mod_cast hn)).contDiffAt) g₀
     (((hσ t (hUV ht)).contMDiffAt (hV.mem_nhds (hUV ht))).mdifferentiableAt (by simp)) ?_ v
   simp [a, χ.one_of_mem_closedBall (ball_subset_closedBall ht)]
 
@@ -747,7 +750,7 @@ theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm 
   have hLh : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A)
       fun t ↦ op (rightEvolution IG G a s t * k) • σ t :=
     isHorizontalMap_iff.2 fun t v ↦ hA.mfderiv_op_smul_rightEvolution_mem_horizontalDistribution
-      ha s k (hσ t) (hat t) v
+      (fun _ _ ↦ ha.contDiffAt) k (hσ t) (hat t) v
   have h := hA.eq_horizontalLift hLd hLh (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hσγ]) s
   simp only [rightEvolution_self, one_mul] at h
   exact h.symm
@@ -965,6 +968,27 @@ theorem exists_op_smul_horizontalLift_eq (hA : IsConnectionForm A) (x₀ y : Man
   have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
   exact ⟨γ, hγ, hp₀, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
+
+/-- **Horizontally constant equivariant maps are determined by one value**, over a preconnected
+base: two differentiable maps on the total space with `u(y · g) = g⁻¹ • u(y)`, whose derivatives
+vanish on horizontal vectors, are equal when they agree at one point. -/
+theorem eq_of_apply_eq_of_mfderiv_apply_eq_zero [PreconnectedSpace B]
+    {F : Type*} {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+    {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+    [TopologicalSpace F] [ChartedSpace HF F] [IsManifold IF 1 F] [MulAction G F]
+    (hA : IsConnectionForm A) {x₀ : ManifoldTotalSpace G P}
+    {u u' : ManifoldTotalSpace G P → F} (hu : MDifferentiable (IB.prod IG) IF u)
+    (hu' : MDifferentiable (IB.prod IG) IF u')
+    (huA : ∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u x w = 0)
+    (huA' : ∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u' x w = 0)
+    (hug : ∀ (y : ManifoldTotalSpace G P) (g : G), u (op g • y) = g⁻¹ • u y)
+    (hug' : ∀ (y : ManifoldTotalSpace G P) (g : G), u' (op g • y) = g⁻¹ • u' y)
+    (h : u x₀ = u' x₀) : u = u' := by
+  funext y
+  obtain ⟨γ, -, -, g, rfl⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
+  rw [hug, hug', apply_horizontalLift_of_mfderiv_apply_eq_zero A γ 0 x₀ hu huA,
+    apply_horizontalLift_of_mfderiv_apply_eq_zero A γ 0 x₀ hu' huA', h]
 
 end IsConnectionForm
 

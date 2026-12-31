@@ -383,16 +383,10 @@ private theorem exists_activeSet_eq_singleton [Finite ι]
   -- For small `t`, the point `v + t σ` lies in `Δ` and strictly inside every facet inactive at `v`.
   have hslack : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ j' : ι, j' ∉ activeSet (facetPairing i u) c v →
       c j' < v (i (u j')) + t * σ (i (u j')) := by
-    rw [eventually_all]
-    intro j'
-    by_cases hj' : j' ∈ activeSet (facetPairing i u) c v
-    · exact Eventually.of_forall fun _ h ↦ (h hj').elim
-    have hlt : c j' < v (i (u j')) := (mem_facetPolyhedron.1 hvP j').lt_of_ne fun h ↦
-      hj' (by rw [mem_activeSet, facetPairing_apply]; exact h.symm)
-    have hcont : Tendsto (fun t : ℝ ↦ v (i (u j')) + t * σ (i (u j'))) (𝓝[>] 0)
-        (𝓝 (v (i (u j')))) :=
-      (Continuous.tendsto' (by fun_prop) 0 _ (by simp)).mono_left nhdsWithin_le_nhds
-    exact (hcont.eventually (lt_mem_nhds hlt)).mono fun _ h _ ↦ h
+    have hpath : Tendsto (fun t : ℝ ↦ v + t • σ) (𝓝[>] 0) (𝓝 v) :=
+      (Continuous.tendsto' (by fun_prop) 0 v (by simp)).mono_left nhdsWithin_le_nhds
+    simpa using hpath.eventually (eventually_lt_of_notMem_activeSet (continuous_facetPairing i u)
+      (facetPolyhedron_eq_polyhedron i u c ▸ hvP))
   obtain ⟨t, ⟨htΔ, hts⟩, ht0⟩ := (((eventually_add_smul_mem hloc (w := σ) fun n hn ↦ by
     rw [hσ ⟨n, hn⟩]; split_ifs <;> norm_num).and hslack).and self_mem_nhdsWithin).exists
   refine ⟨v + t • σ, hP ▸ htΔ, ?_⟩

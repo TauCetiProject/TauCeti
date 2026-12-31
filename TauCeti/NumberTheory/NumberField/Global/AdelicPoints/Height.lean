@@ -44,6 +44,8 @@ representation up to a constant and a power. No reductivity or connectedness of 
   bounded height.
 * `TauCeti.AdelicPoints.exists_localHeight_le`: the local polynomial comparison, with a constant `1`
   at almost all finite places.
+* `TauCeti.AdelicPoints.exists_adelicTupleHeight_apply_le`: regular functions grow at most
+  polynomially in the height of a closed immersion.
 * `TauCeti.AdelicPoints.exists_height_le`: the comparison `‖x‖_{r'} ≤ C ‖x‖_r ^ N`.
 * `TauCeti.AdelicPoints.exists_forall_mem_height_mul_le`: multiplication by a compact set changes
   the height by a bounded factor.
@@ -221,16 +223,25 @@ theorem exists_localHeight_le (hφ : Surjective φ) (ψ : coordinateHopfAlgebra 
   · rw [hp x, pow_right_comm, ← mul_pow]
     exact pow_le_pow_left₀ (euclideanLocalHeight_pos _).le (euclideanLocalHeight_aeval_le hN _) _
 
+/-- **Regular functions grow at most polynomially.** Let `r : G → GL_n` be a closed immersion and
+let `h` be a finite family of elements of the coordinate ring. There are `C, N ≥ 1` such that the
+height of the tuple of adeles `(h j (x))_j` is at most `C ‖x‖_r ^ N` for every `x ∈ G(𝔸_K)`. -/
+theorem exists_adelicTupleHeight_apply_le (hφ : Surjective φ) {κ : Type*} [Fintype κ] (h : κ → H) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∃ N : ℕ, 1 ≤ N ∧ ∀ x : AdelicPoints (𝓞 K) K H,
+      adelicTupleHeight (fun j ↦ x.ofConv (h j)) ≤ C * height φ x ^ N := by
+  obtain ⟨p, N, hN1, hN, hp⟩ := exists_apply_eq_aeval_entriesAndInv hφ h
+  obtain ⟨C, hC1, hC⟩ := exists_adelicTupleHeight_aeval_le hN
+  refine ⟨C, hC1, N, hN1, fun x ↦ ?_⟩
+  rw [height_eq_adelicTupleHeight, hp x]
+  exact hC _
+
 /-- **Comparison of heights.** Let `r : G → GL_n` be a closed immersion and `r' : G → GL_m` a
 representation. There are `C, N ≥ 1` with `‖x‖_{r'} ≤ C ‖x‖_r ^ N` for every `x ∈ G(𝔸_K)`. When `r'`
 is a closed immersion too, exchanging the two gives the converse comparison. -/
 theorem exists_height_le (hφ : Surjective φ) (ψ : coordinateHopfAlgebra K m →ₐc[K] H) :
     ∃ C : ℝ, 1 ≤ C ∧ ∃ N : ℕ, 1 ≤ N ∧
       ∀ x : AdelicPoints (𝓞 K) K H, height ψ x ≤ C * height φ x ^ N := by
-  obtain ⟨p, N, hN1, hN, hp⟩ := exists_entriesAndInv_mapDomain_eq_aeval hφ ψ
-  obtain ⟨C, hC1, hC⟩ := exists_adelicTupleHeight_aeval_le hN
-  refine ⟨C, hC1, N, hN1, fun x ↦ ?_⟩
-  rw [height_eq_adelicTupleHeight, height_eq_adelicTupleHeight, hp x]
-  exact hC _
+  simpa only [height_eq_adelicTupleHeight ψ, entriesAndInv_pointsMulEquiv_mapDomain] using
+    exists_adelicTupleHeight_apply_le hφ (entryFamily ψ)
 
 end TauCeti.AdelicPoints

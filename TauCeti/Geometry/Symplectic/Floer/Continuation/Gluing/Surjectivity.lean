@@ -1,0 +1,308 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Cylinder.W1p
+public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.ThinNeck
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+
+/-!
+# Continuation cylinders converging to a broken one are glued
+
+Let `u` be a connecting trajectory of the negative end `(H₋, J₋)` of a homotopy from `x₀` to `x`,
+and `v` a continuation cylinder from `x` to `x₁`. Continuation cylinders `w_k` from `x₀` to `x₁`
+converge to the broken cylinder `(u, v)` with necks of length `2 R_k → ∞` if `w_k → v` and
+`w_k(· - (2 R_k, 0)) → u`, pointwise. This file proves that such `w_k` eventually lie in the glued
+family `(w_R + ξ_R)(· + (R, 0))`, where `w_R = TauCeti.Floer.preglue x u v R`. The translation by
+`R` moves the piece `v`, which `w_R` carries near `s = R`, back to its place near `s = 0`.
+
+The sections `ξ_R` in `W^{1,q}(ℝ × S¹, V)` are given here, with one property. Take a point `zu` and
+a functional `lu` on `V`. For all large `R`, every section `η` in a ball of radius independent of
+`R` that satisfies the scalar constraint `lu (η (zu - (R, 0))) = 0`, and for which
+`(w_R + η)(· + (R, 0))` is a continuation cylinder from `x₀` to `x₁`, equals `ξ_R`. It is not
+assumed that such an `η` exists, nor that `ξ_R` is one. This uniqueness is a hypothesis, which the
+gluing theorem provides when `u` is regular and rigid modulo translation and `v` is regular and
+rigid. Regularity and the index enter only through it. So this is a conditional form of the
+surjectivity of the gluing map, as `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity` is for
+trajectories.
+
+* **`C¹` convergence.** The convergence is locally uniform, and the derivatives converge too
+  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_floerCylinderSet` and
+  `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_floerCylinderSet`): the cylinders
+  have one energy bound, and on compact sets the translates eventually solve the equation of the
+  negative end.
+* **The a priori estimate.** The orbits being nondegenerate, the `w_k` are exponentially close to
+  `x` in the neck and to `x₀` and `x₁` beyond the pieces. So the differences
+  `w_k(· - (R_k, 0)) - w_{R_k}` tend to zero in `W^{1,q}`.
+* **Uniqueness.** If `w_k` crosses the hyperplane of the constraint where `u` does, the difference
+  is the section `ξ_{R_k}`, for large `k` (`TauCeti.SymplecticForm.`
+  `eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet`). In general this holds
+  after a small change of the neck length, since `u` crosses the hyperplane transversely
+  (`TauCeti.SymplecticForm.`
+  `exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderSet`).
+
+Cylinders from which a trajectory breaks off at the positive end are treated in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.PositiveEnd`, by reflection.
+
+## References
+
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. 120 (1989),
+  575–611, on gluing and on continuation maps.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on gluing and on continuation maps.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
+  Colloquium Publications 52 (2012), Chapter 10, on the surjectivity of gluing.
+* M. Audin and M. Damian, *Morse theory and Floer homology*, Springer Universitext (2014),
+  Chapter 11, on the invariance of Floer homology.
+-/
+
+public section
+
+open Filter Function MeasureTheory Set Topology
+open scoped ENNReal NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+open CylinderSobolev Floer
+open StripSobolev (jet stripMeasure)
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
+  {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R₀ : ℝ} {B : Set V}
+  {u₀ u v : ℝ × ℝ → V} {x₀ x x₁ : ℝ → V} {Mm Mp : ℝ≥0}
+
+variable
+  (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R₀ u₀)
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+  (hB : IsCompact B) (hJt : ∀ z, ∀ y ∈ B, ω.Tames (J z y))
+  (hLm : LipschitzWith Mm (ω.timeDependentHamiltonianSuspension Hm))
+  (hLp : LipschitzWith Mp (ω.timeDependentHamiltonianSuspension Hp))
+  (hndm : ∀ y : ℝ → V, Periodic y 1 →
+    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
+  (hndp : ∀ y : ℝ → V, Periodic y 1 →
+    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
+  (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
+  (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t)
+  (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (Hp t) (x₁ t)) t)
+  (hu : ω.IsConnectingTrajectory Hm Jm B x₀ x u)
+  (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x x₁)
+
+include hcyl hH hHper hJ hB hJt hx₀ hx₁ in
+/-- The convergence of continuation cylinders `w k` to a broken one, read in the coordinates of the
+pre-glued maps: the translates `w k (· - (R k, 0))` converge in `C¹`, locally uniformly, to `u` near
+`s = -R k` and to `v` near `s = R k`. -/
+private theorem tendstoLocallyUniformly_comp_sub_of_broken
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {R : ι → ℝ}
+    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁) (hR : Tendsto R l atTop)
+    (hwu : ∀ z, Tendsto (fun k ↦ w k (z - (2 * R k, 0))) l (𝓝 (u z)))
+    (hwv : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (v z))) :
+    TendstoLocallyUniformly (fun k z ↦ w k (z - (R k, 0) - (R k, 0))) u l ∧
+      TendstoLocallyUniformly
+        (fun k z ↦ fderiv ℝ (fun z ↦ w k (z - (R k, 0))) (z - (R k, 0))) (fderiv ℝ u) l ∧
+      TendstoLocallyUniformly (fun k z ↦ w k (z + (R k, 0) - (R k, 0))) v l ∧
+      TendstoLocallyUniformly
+        (fun k z ↦ fderiv ℝ (fun z ↦ w k (z - (R k, 0))) (z + (R k, 0))) (fderiv ℝ v) l := by
+  have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) - (R k, 0) = z - (2 * R k, 0) := by
+    ext <;> simp; ring
+  -- The cylinders have one energy bound, so the convergence results for Floer cylinders apply.
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
+    hx₁
+  have hw' (k : ι) := hE (hw k)
+  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by simp)
+  have hJ2 : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap :=
+    hJ.of_le (by simp)
+  have hdwu := tendstoLocallyUniformly_fderiv_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
+    hH2 hJ2 (fun _ _ ↦ rfl) hHper hB hJt (a := fun k ↦ 2 * R k) hw'
+    (hR.const_mul_atTop two_pos) hwu
+  have hdwv := tendstoLocallyUniformly_fderiv_of_mem_floerCylinderSet hcyl contDiff_const hH2
+    hJ2 (fun _ _ ↦ rfl) hHper hB hJt hw' hwv
+  simp only [fderiv_comp_sub, hsub, add_sub_cancel_right]
+  refine ⟨tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const hH2 hJ2
+    (fun _ _ ↦ rfl) hHper hB hJt hw' hwu, hdwu, ?_, hdwv⟩
+  simpa only [sub_zero] using tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl
+    contDiff_const hH2 hJ2 (fun _ _ ↦ rfl) hHper hB hJt (a := fun _ ↦ 0) hw'
+    (by simpa only [sub_zero] using hwv)
+
+include hcyl hH hHper hJ hJper hB hJt hndm hndp hx₀ hx hx₁ hu hv
+
+/-- **The a priori estimate for continuation cylinders converging to a broken one.** Continuation
+cylinders `w k` that converge pointwise to a broken one, with necks of length `2 R k`, differ after
+translation by `R k` from the pre-glued maps by elements of `W^{1,q}` that tend to zero: the
+differences are `w k (· - (R k, 0)) - preglue x u v (R k)`. -/
+private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_comp_sub_sub_preglue
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {R : ι → ℝ}
+    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁) (hR : Tendsto R l atTop)
+    (hwu : ∀ z, Tendsto (fun k ↦ w k (z - (2 * R k, 0))) l (𝓝 (u z)))
+    (hwv : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (v z))) {q : ℝ≥0∞} [Fact (1 ≤ q)] (hqt : q ≠ ∞) :
+    ∃ η : ι → CylinderSobolev.W1p V q, Tendsto (fun k ↦ ‖η k‖) l (𝓝 0) ∧
+      ∀ᶠ k in l, (η k : Lp (V × V × V) q stripMeasure) =ᵐ[stripMeasure]
+        jet ((fun z ↦ w k (z - (R k, 0))) - preglue x u v (R k)) := by
+  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
+  obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos hJ hH
+  have hHm3 : ContDiff ℝ 3 (uncurry Hm) := hHm.of_le (by simp)
+  obtain ⟨⟨Ev, hvE⟩, -, hvp⟩ := mem_connectingCylinderSet.1 hv
+  have hvs {n : ℕ∞} : ContDiff ℝ n v := contDiff_of_mem_floerCylinderSet hvE
+  have hx₀B := hu.left_mem hB.isClosed
+  have hxB := hu.right_mem hB.isClosed
+  have hx₁B := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hvE hvp.tendsto_at
+  have hx₁per := periodic_of_tendsto_of_mem_floerCylinderSet hvE hvp.tendsto_at
+  choose E hE using fun k ↦ (mem_connectingCylinderSet.1 (hw k)).1
+  obtain ⟨hwu, hdwu, hwv, hdwv⟩ := tendstoLocallyUniformly_comp_sub_of_broken hcyl hH hHper hJ hB
+    hJt hx₀ hx₁ hw hR hwu hwv
+  obtain ⟨κ, hκ, C, hum, hux, hvx, hvxp⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hcyl hH hHper hJ hJper hB
+      hJt hLm hLp hx (hndm x hu.right_periodic hx hxB) hx₁ (hndp x₁ hx₁per hx₁ hx₁B) hx₀
+      (hndm x₀ hu.left_periodic hx₀ hx₀B) hu hv
+  have hws (k : ι) {n : ℕ∞} : ContDiff ℝ n fun z ↦ w k (z - (R k, 0)) :=
+    (contDiff_of_mem_floerCylinderSet (hE k)).comp (by fun_prop)
+  have hwper (k : ι) (s : ℝ) : Periodic (fun t ↦ w k ((s, t) - (R k, 0))) 1 := fun t ↦ by
+    simpa using periodic_of_mem_floerCylinderSet (hE k) (s - R k) t
+  choose hFm hFp using fun k ↦
+    isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_floerCylinderSet hcyl (hE k) (R k)
+  choose hAm hAp using fun k ↦ tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet hcyl
+    hH hJ hHper hB hJt hx₀ hx₁ (hw k) (R k)
+  obtain ⟨C', κ', hκ', ρ, -, hwx, hwm, hwp⟩ :=
+    ω.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto hHm3
+      (hcyl.periodic_hamiltonian_neg hHper) isOpen_univ (hJm.of_le (by simp)).contDiffOn
+      (hcyl.periodic_almostComplex_neg hJper) (subset_univ _) (hcyl.tames_almostComplex_neg hJt) hLm
+      hndm (hHp.of_le (by simp)) (hcyl.periodic_hamiltonian_pos hHper) isOpen_univ
+      (hJp.of_le (by simp)).contDiffOn (hcyl.periodic_almostComplex_pos hJper) (subset_univ _)
+      (hcyl.tames_almostComplex_pos hJt) hLp hndp hB hx hu.right_periodic hxB hx₀ hu.left_periodic
+      hx₀B hx₁ hx₁per hx₁B (hu.contDiff_nat 1) hvs hκ hux hum hvx hvxp hR
+      (w := fun k z ↦ w k (z - (R k, 0))) (S₀ := R₀) (fun k ↦ hws k (n := 3)) hwper
+      (fun k _ _ _ ↦ mem_of_mem_floerCylinderSet (hE k) _)
+      (fun k _ _ _ ↦ mem_of_mem_floerCylinderSet (hE k) _)
+      (fun k z hz ↦ hFm k z (mem_Iio.1 hz.1).le)
+      (fun k z hz ↦ hFp k z (mem_Ioi.1 hz.1).le) (.of_forall hAm) (.of_forall hAp) hwu hdwu hwv hdwv
+  simp only [← (hx _).deriv, ← (hx₀ _).deriv, ← (hx₁ _).deriv] at hux hum hvx hvxp hwx hwm hwp
+  exact exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue (xm := x₀) (xp := x₁) hqt hκ hκ' hR
+    (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) (hHm3.of_le (by norm_num)) hx)
+    (hu.contDiff_nat 2) hvs (fun k ↦ hws k) hu.right_periodic hu.periodic
+    (periodic_of_mem_floerCylinderSet hvE) hwper hwu hdwu hwv hdwv hux hum hvx hvxp hwx hwm hwp
+
+/-- **Continuation cylinders converging to a broken one are eventually glued ones.** Let `u` be a
+connecting trajectory of the negative end from `x₀` to `x` and `v` a continuation cylinder from `x`
+to `x₁`, where the orbits of both ends in `B` are nondegenerate. Let `w k` be continuation cylinders
+from `x₀` to `x₁` such that `w k` tends to `v` and `w k (· - (2 R k, 0))` to `u`, pointwise, where
+`R k → ∞`, and which cross the hyperplane `lu = lu (u zu)` where `u` does.
+
+Suppose that, for large `R`, a section `η` of norm at most `r` in `W^{1,q}` with
+`lu (η (zu - (R, 0))) = 0` corrects the pre-glued map to a continuation cylinder from `x₀` to `x₁`
+only if `η = ξ R`. Then `w k` is the glued cylinder of parameter `R k` for all large `k`. -/
+theorem eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {R : ι → ℝ}
+    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁) (hR : Tendsto R l atTop)
+    (hwu : ∀ z, Tendsto (fun k ↦ w k (z - (2 * R k, 0))) l (𝓝 (u z)))
+    (hwv : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (v z))) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : 2 < q) (hqt : q ≠ ∞) {zu : ℝ × ℝ} {lu : V →L[ℝ] ℝ}
+    (hcross : ∀ᶠ k in l, lu (w k (zu - (2 * R k, 0))) = lu (u zu))
+    {r : ℝ} (hr : 0 < r) {ξ : ℝ → CylinderSobolev.W1p V q}
+    (hξ : ∀ᶠ R in atTop, ∀ η : CylinderSobolev.W1p V q,
+      lu (continuousValue q η (zu - (R, 0))) = 0 → ‖η‖ ≤ r →
+        (fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
+          ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁ → η = ξ R) :
+    ∀ᶠ k in l, ∀ z, w k z = preglue x u v (R k) (z + (R k, 0)) +
+      continuousValue q (ξ (R k)) (z + (R k, 0)) := by
+  obtain ⟨⟨Ev, hvE⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
+  have hvs {n : ℕ∞} : ContDiff ℝ n v := contDiff_of_mem_floerCylinderSet hvE
+  obtain ⟨η, hη0, hη⟩ := exists_tendsto_norm_and_eventually_ae_eq_jet_comp_sub_sub_preglue hcyl hH
+    hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hu hv hw hR hwu hwv hqt
+  filter_upwards [hη, hη0.eventually_le_const hr, hcross, hR.eventually hξ,
+    hR.eventually_ge_atTop (zu.1 + 1)] with k hk hkr hkc hkξ hkR z
+  obtain ⟨⟨E, hE⟩, -, -⟩ := mem_connectingCylinderSet.1 (hw k)
+  have hp : Differentiable ℝ (preglue x u v (R k)) :=
+    differentiable_preglue (fun t ↦ (hx t).differentiableAt)
+      ((hu.contDiff_nat 1).differentiable one_ne_zero)
+      ((hvs (n := 1)).differentiable one_ne_zero)
+  have hpper := periodic_preglue (R := R k) hu.right_periodic hu.periodic
+    (periodic_of_mem_floerCylinderSet hvE)
+  have hwd : Differentiable ℝ fun z ↦ w k (z - (R k, 0)) :=
+    ((contDiff_of_mem_floerCylinderSet (n := 1) hE).differentiable one_ne_zero).comp (by fun_prop)
+  have hwper (s t : ℝ) : w k ((s, t + 1) - (R k, 0)) = w k ((s, t) - (R k, 0)) := by
+    simpa using periodic_of_mem_floerCylinderSet hE (s - R k) t
+  have h : ⇑(continuousValue q (η k)) =
+      (fun z ↦ w k (z - (R k, 0))) - preglue x u v (R k) :=
+    coe_continuousValue_eq_of_ae_eq_jet hq hqt (hwd.continuous.sub hp.continuous)
+      (fun s t ↦ by simp only [Pi.sub_apply, hwper, hpper s t]) _ hk
+  have hc : lu (continuousValue q (η k) (zu - (R k, 0))) = 0 := by
+    have hz : zu - (R k, 0) - (R k, 0) = zu - (2 * R k, 0) := by
+      ext
+      · simp
+        ring
+      · simp
+    rw [h, Pi.sub_apply, hz,
+      preglue_of_le_neg_one (by simp only [Prod.fst_sub]; linarith), sub_add_cancel, map_sub, hkc,
+      sub_self]
+  -- The pre-glued map corrected by the difference is the cylinder itself.
+  have hw' : (fun z ↦ preglue x u v (R k) (z + (R k, 0)) +
+      continuousValue q (η k) (z + (R k, 0))) = w k := funext fun z ↦ by
+    rw [h, Pi.sub_apply, add_sub_cancel_right, add_sub_cancel]
+  rw [← hkξ _ hc hkr (hw' ▸ hw k)]
+  exact (congrFun hw' z).symm
+
+/-- **Continuation cylinders converging to a broken one are eventually glued ones, with a slightly
+different neck.** Compare `eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet`:
+here the `w k` need not cross the hyperplane at the prescribed point. As the hyperplane is
+transverse to `u`, they cross it nearby, and correcting `R k` by a null sequence `s k` moves the
+crossing to that point. -/
+theorem exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderSet
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {R : ι → ℝ}
+    (hw : ∀ k, w k ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁) (hR : Tendsto R l atTop)
+    (hwu : ∀ z, Tendsto (fun k ↦ w k (z - (2 * R k, 0))) l (𝓝 (u z)))
+    (hwv : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (v z))) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : 2 < q) (hqt : q ≠ ∞) {zu : ℝ × ℝ} {lu : V →L[ℝ] ℝ}
+    (hlu : lu (fderiv ℝ u zu (1, 0)) ≠ 0)
+    {r : ℝ} (hr : 0 < r) {ξ : ℝ → CylinderSobolev.W1p V q}
+    (hξ : ∀ᶠ R in atTop, ∀ η : CylinderSobolev.W1p V q,
+      lu (continuousValue q η (zu - (R, 0))) = 0 → ‖η‖ ≤ r →
+        (fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
+          ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x₀ x₁ → η = ξ R) :
+    ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧
+      ∀ᶠ k in l, ∀ z, w k z = preglue x u v (R k - s k) (z + (R k - s k, 0)) +
+        continuousValue q (ξ (R k - s k)) (z + (R k - s k, 0)) := by
+  obtain ⟨s, hs, hsu⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
+    (f := fun k z ↦ w k (z - (2 * R k, 0))) (l := l) univ_mem
+    (.of_forall fun k ↦ by
+      obtain ⟨⟨E, hE⟩, -, -⟩ := mem_connectingCylinderSet.1 (hw k)
+      exact ((contDiff_of_mem_floerCylinderSet (n := 1) hE).continuous.comp
+        (by fun_prop)).continuousOn)
+    (.of_forall hwu)
+    (((hu.contDiff_nat 1).differentiable one_ne_zero zu).hasFDerivAt.hasLineDerivAt (1, 0)) hlu
+  have hshift (k : ι) (z : ℝ × ℝ) :
+      z - (2 * (R k - s k / 2), 0) = z + (s k, 0) - (2 * R k, 0) := by
+    ext
+    · simp
+      ring
+    · simp
+  have hs2 : Tendsto (fun k ↦ s k / 2) l (𝓝 0) := by simpa using hs.div_const 2
+  refine ⟨_, hs2, eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet hcyl hH
+    hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hu hv hw
+    (by simpa [sub_eq_add_neg] using hR.atTop_add hs2.neg) ?_ hwv hq hqt
+    (hsu.mono fun k hk ↦ by simpa [hshift] using hk) hr hξ⟩
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
+    hx₁
+  have hwu' := tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
+    (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt (fun k ↦ hE (hw k)) hwu
+  simpa only [hshift, Prod.mk_zero_zero, add_zero] using
+    (hwu'.comp_add_of_tendsto (hu.contDiff_nat 0).continuous
+      (hs.prodMk_nhds tendsto_const_nhds :
+        Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0))).tendsto_at
+
+end TauCeti.SymplecticForm

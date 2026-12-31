@@ -8,10 +8,16 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.RingTheory.LocalRing.Specialization
 
 /-!
 # The projection onto the eigenspace of an isolated root
@@ -50,6 +56,10 @@ is for modules of any size, such as vector spaces over fields of characteristic 
 * `Module.End.comp_isolatedRootProjection`: `l ∘ q(a)⁻¹ q(f) = l` when `l ∘ f = a • l`.
 * `Module.End.finrank_eigenspace_eq_one_of_charpoly_eq_X_sub_C_mul`: the eigenspace of a simple
   root of the characteristic polynomial is a line.
+* `Module.End.free_eigenspace_of_isRoot_charpoly`,
+  `Module.End.finrank_eigenspace_eq_one_of_isRoot_charpoly`: over a local ring, the eigenspace of a
+  root of the characteristic polynomial at which the derivative is a unit is free of rank one, so
+  it is isomorphic to the ring (`Module.End.nonempty_eigenspace_linearEquiv_of_isRoot_charpoly`).
 * `Module.End.bijOn_isolatedRootProjection`: the projection maps a nonzero subspace on which such an
   `l` is injective bijectively onto the `a`-eigenspace.
 
@@ -162,5 +172,59 @@ theorem bijOn_isolatedRootProjection (hf : f.charpoly = (X - C a) * q) (hq : q.e
   exact ⟨c • v, L.smul_mem c hvL, (map_smul _ c v).trans (congrArg Subtype.val hc)⟩
 
 end Field
+
+section LocalRing
+
+variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M]
+  [Module.Finite R M] [Module.Free R M] {f : End R M} {a : R}
+
+/-- Over a local ring, the eigenspace of a root of the characteristic polynomial at which the
+derivative is a unit is a free module. -/
+theorem free_eigenspace_of_isRoot_charpoly (ha : f.charpoly.IsRoot a)
+    (ha' : IsUnit (f.charpoly.derivative.eval a)) : Module.Free R (f.eigenspace a) := by
+  have hq := mul_divByMonic_eq_iff_isRoot.2 ha
+  rw [← eval_divByMonic_X_sub_C_self] at ha'
+  exact (Submodule.finite_free_of_isCompl _
+    (isProj_isolatedRootProjection ha' (hq.symm ▸ f.aeval_self_charpoly)).isCompl).2
+
+/-- **The eigenspace of a simple root is a line over a local ring.** If `a` is a root of the
+characteristic polynomial of `f` at which its derivative is a unit, the `a`-eigenspace of `f` has
+rank one. -/
+theorem finrank_eigenspace_eq_one_of_isRoot_charpoly (ha : f.charpoly.IsRoot a)
+    (ha' : IsUnit (f.charpoly.derivative.eval a)) : finrank R (f.eigenspace a) = 1 := by
+  obtain ⟨q, hq, hqa⟩ : ∃ q : R[X], f.charpoly = (X - C a) * q ∧ IsUnit (q.eval a) :=
+    ⟨_, (mul_divByMonic_eq_iff_isRoot.2 ha).symm, by rwa [eval_divByMonic_X_sub_C_self]⟩
+  let k := IsLocalRing.ResidueField R
+  let g : End k (TensorProduct R k M) := f.baseChange k
+  -- The projection onto the eigenspace reduces to the projection for the reduction `g` of `f`.
+  have hE := isProj_isolatedRootProjection hqa (hq ▸ f.aeval_self_charpoly)
+  have hg : g.charpoly = (X - C (algebraMap R k a)) * q.map (algebraMap R k) := by
+    rw [LinearMap.charpoly_baseChange, hq]
+    simp
+  have hqk : (q.map (algebraMap R k)).eval (algebraMap R k a) = algebraMap R k (q.eval a) :=
+    eval_map_apply _ _
+  have hgE := isProj_isolatedRootProjection (hqk ▸ hqa.map (algebraMap R k))
+    (hg ▸ g.aeval_self_charpoly)
+  have hinv : Ring.inverse (algebraMap R k (q.eval a)) =
+      algebraMap R k (Ring.inverse (q.eval a)) :=
+    (hqa.map_ringInverse (algebraMap R k)).symm
+  have hbc : (f.isolatedRootProjection a q).baseChange k =
+      g.isolatedRootProjection (algebraMap R k a) (q.map (algebraMap R k)) := by
+    rw [isolatedRootProjection_def, isolatedRootProjection_def, LinearMap.baseChange_smul,
+      baseChange_aeval, aeval_map_algebraMap, hqk, hinv, algebraMap_smul]
+  rw [← hE.range, ← LinearMap.IsIdempotentElem.finrank_range_baseChange hE.isIdempotentElem k, hbc,
+    hgE.range]
+  exact finrank_eigenspace_eq_one_of_charpoly_eq_X_sub_C_mul hg
+    (hqk ▸ (hqa.map (algebraMap R k)).ne_zero)
+
+/-- Over a local ring, the eigenspace of a root of the characteristic polynomial at which the
+derivative is a unit is isomorphic to the ring. -/
+theorem nonempty_eigenspace_linearEquiv_of_isRoot_charpoly (ha : f.charpoly.IsRoot a)
+    (ha' : IsUnit (f.charpoly.derivative.eval a)) : Nonempty (f.eigenspace a ≃ₗ[R] R) := by
+  have := free_eigenspace_of_isRoot_charpoly ha ha'
+  exact (Module.nonempty_linearEquiv_of_finrank_eq_one
+    (finrank_eigenspace_eq_one_of_isRoot_charpoly ha ha')).map LinearEquiv.symm
+
+end LocalRing
 
 end Module.End
