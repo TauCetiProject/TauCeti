@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -282,17 +281,10 @@ surjective, for instance if `A` is perfect. The coefficients are chosen to be ze
 theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
     (b : B) {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
-  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
-  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
-  rw [dist_eq_norm] at hy
-  have hcN := pow_pos hc.1 N
-  -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
-  obtain ⟨n, hn⟩ := exists_mul_pow_lt
-    (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
-  obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  choose w hw using fun k : ℕ ↦ hA.iterate k ((x : W A).coeff k)
+  obtain ⟨N, n, x, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt b hε
+  choose w hw using fun k : ℕ ↦ hA.iterate k (x k)
   let e (j : ℤ) : A := w (j + N).toNat
-  have he (k : ℕ) : e (k - N) ^ q ^ k = (x : W A).coeff k := by
+  have he (k : ℕ) : e (k - N) ^ q ^ k = x k := by
     simpa only [e, sub_add_cancel, Int.toNat_natCast, pow_iterate] using hw k
   let S := Finset.Ico (-N : ℤ) (n - N)
   refine ⟨S, (S : Set ℤ).indicator e, fun i hi ↦
@@ -300,18 +292,9 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) e N n
   simp only [he] at hsum
-  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right,
-    ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
-  refine lt_of_mul_lt_mul_left ?_ hcN.le
-  have hdiff : algebraMap O B π ^ N * ((y : B) - ∑ j ∈ S, t j (e j)) = algebraMap Wᵇ B z := by
-    rw [mul_sub, hxy, hsum, ← map_sub, sub_eq_of_eq_add' hxz.symm]
-  rw [← norm_algebraMap_self_pow_mul_intervalRing, hdiff, norm_algebraMap_intervalRing]
-  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
-      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
-        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
-        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
-    _ < c ^ N * ε := by rwa [mul_comm]
+  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right]
+  rw [← hsum, ← mul_sub, norm_algebraMap_self_pow_mul_intervalRing] at h
+  exact lt_of_mul_lt_mul_left h (pow_pos hc.1 N).le
 
 /-! ### The defect of additivity -/
 
