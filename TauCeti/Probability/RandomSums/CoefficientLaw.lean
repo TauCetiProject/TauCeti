@@ -231,10 +231,9 @@ theorem _root_.TauCeti.SymmetricLaw.map_star_eq {ν : Measure 𝕜} [SFinite ν]
     exact ⟨phaseLaw.map e, (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance,
       isUnitLaw_phaseLaw.map_ringEquiv e hre⟩
   have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
-  have hrot : MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) (ν.prod u) ν := by
-    have hskew := (MeasurePreserving.id u).skew_product (g := fun w z ↦ w * z) (by fun_prop)
-      (hu.ae_norm_eq_one.mono fun w hw ↦ by simpa using (symmetricLaw_iff.1 hν w hw).map_eq)
-    exact (measurePreserving_snd.comp hskew).comp measurePreserving_swap
+  have hrot : MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) (ν.prod u) ν :=
+    (⟨by fun_prop, hν.map_prod_smul hu.ae_norm_eq_one⟩ :
+      MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.1 • q.2) (u.prod ν) ν).comp measurePreserving_swap
   -- The unimodular scalar `c z` with `star z = c z * z`.
   let c : 𝕜 → 𝕜 := fun z ↦ if z = 0 then 1 else star z / z
   have hc : Measurable c :=

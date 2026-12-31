@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The bidual norm of a finite coefficient space
@@ -47,9 +48,11 @@ canonical embedding of `X`
   this pairing.
 * `TauCeti.jointSumNorm_eq_iSup_jointDualNorm_le_one`: the coefficient norm of a bidual tuple is
   the supremum of its pairings with the tuples of functionals of dual norm at most one.
-* `TauCeti.BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm`: if the coordinates
-  have biorthogonal tests `b i`, then the dual norm of the canonical image of a tuple `x` in `X⋆⋆`
-  for the coordinates `conj (b i)` at the conjugate exponent is at most the coefficient norm of `x`.
+* `TauCeti.BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm`: if the coordinates have biorthogonal
+  tests `b i`, then the dual norm of a bidual tuple `z` for the coordinates `conj (b i)` at the
+  conjugate exponent is at most the coefficient norm of `z`.
+  `TauCeti.BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm` is the case of the
+  canonical image of a tuple of vectors.
 * `TauCeti.enorm_dualPi_symm`, `TauCeti.jointSumNorm_dualPi`: dual coordinates that are
   isometric for the joint dual norm induce bidual coordinates that are isometric for the
   coefficient norm.
@@ -126,32 +129,41 @@ section ConjugatedTests
 
 variable [Fact (1 ≤ p)] {b : ι → Ω → 𝕜}
 
-/-- **Hölder's inequality for the tests of a biorthogonal system.** The supremum of
-`|∑ i, y i (x i)|` over the functionals with `‖∑ i, conj (b i) • y i‖_{p'} ≤ 1`, which is the joint
-dual norm for the coordinates `conj (b i)` of the canonical image of `x` in `X⋆⋆`, is at most the
-norm of the coefficient sum of `x`. -/
+/-- **Hölder's inequality for the tests of a biorthogonal system.** The joint dual norm of a tuple
+`z` of bidual vectors for the conjugated tests `conj (b i)`, that is, the supremum of
+`|∑ i, z i (y i)|` over the functionals with `‖∑ i, conj (b i) • y i‖_{p'} ≤ 1`, is at most the
+coefficient norm of `z`. -/
+theorem BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm (h : BiorthogonalAt a b p μ)
+    (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ z ≤ jointSumNorm a p μ z := by
+  refine jointDualNorm_le_iff.2 fun y hy ↦ ?_
+  rw [jointSumNorm_def] at hy ⊢
+  -- The moments of `∑ i, conj (b i) • y i` are the `y i`, so its pairing with `∑ i, a i • z i` is
+  -- `∑ i, z i (y i)`.
+  have hz := sum_apply_integral_smul h.memLp_left (h.memLp_sum_conj_smul y) z
+  simp only [h.integral_smul_sum_conj_smul y] at hz
+  rw [hz]
+  exact enorm_integral_clm_apply_le.trans (mul_le_of_le_one_right' hy)
+
+/-- For the conjugated tests of a biorthogonal system, the joint dual norm of every tuple of bidual
+vectors is finite. -/
+theorem BiorthogonalAt.jointDualNorm_conj_ne_top (h : BiorthogonalAt a b p μ)
+    (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ z ≠ ∞ :=
+  ne_top_of_le_ne_top (jointSumNorm_ne_top h.memLp_left z) (h.jointDualNorm_conj_le_jointSumNorm z)
+
+/-- Hölder's inequality for the tests of a biorthogonal system and vectors `x i`: the supremum of
+`|∑ i, y i (x i)|` over the functionals with `‖∑ i, conj (b i) • y i‖_{p'} ≤ 1` is at most the
+coefficient norm of `x`. The supremum is written as the joint dual norm of the canonical image of
+`x` in the bidual. -/
 theorem BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm
     (h : BiorthogonalAt a b p μ) (x : ι → X) :
     jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ
         (fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 X (x i)) ≤ jointSumNorm a p μ x := by
-  refine jointDualNorm_le_iff.2 fun y hy ↦ ?_
-  simp only [NormedSpace.dual_def]
-  -- The sum `∑ i, conj (b i) • y i` represents the functional with coefficients `y`.
-  have hy' : jointDualNorm a p μ y ≤ 1 :=
-    (jointDualNorm_le_eLpNorm h.memLp_left (h.memLp_sum_conj_smul y)
-      (h.integral_smul_sum_conj_smul y)).trans (by rwa [jointSumNorm_def] at hy)
-  exact (enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm
-    (ne_top_of_le_ne_top ENNReal.one_ne_top hy') (jointSumNorm_ne_top h.memLp_left x)).trans
-      (mul_le_of_le_one_left' hy')
-
-/-- For the conjugated tests of a biorthogonal system, the joint dual norm of the canonical image of
-a tuple in the bidual is finite. -/
-theorem BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_ne_top (h : BiorthogonalAt a b p μ)
-    (x : ι → X) :
-    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ
-      (fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 X (x i)) ≠ ∞ :=
-  ne_top_of_le_ne_top (jointSumNorm_ne_top h.memLp_left x)
-    (h.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm x)
+  refine (h.jointDualNorm_conj_le_jointSumNorm _).trans_eq ?_
+  -- The canonical embedding is an isometry and commutes with coefficient sums.
+  simp only [jointSumNorm_def, ← map_smul, ← map_sum]
+  exact LinearIsometry.eLpNorm_comp (NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)) _ p μ
 
 end ConjugatedTests
 

@@ -209,12 +209,13 @@ section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
+omit [Fact (1 ≤ p)] in
 /-- Functionals `z i` applied to the moments `∫ a i • F dμ` of a function `F` give the integral
-pairing of `F` with the coefficient sum `∑ i, a i • z i`. For `X⋆`-valued `F` the `z i` are bidual
-coefficients. -/
+pairing of `F` with the coefficient sum `∑ i, a i • z i`, for coordinates and `F` in Lebesgue spaces
+of conjugate exponents. For `X⋆`-valued `F` the `z i` are bidual coefficients. -/
 theorem sum_apply_integral_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    [NormedSpace ℝ V] [CompleteSpace V] (ha : ∀ i, MemLp (a i) p μ) {F : Ω → V}
-    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 V) :
+    [NormedSpace ℝ V] [CompleteSpace V] {q : ℝ≥0∞} [p.HolderConjugate q]
+    (ha : ∀ i, MemLp (a i) p μ) {F : Ω → V} (hF : MemLp F q μ) (z : ι → StrongDual 𝕜 V) :
     ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
   have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
   have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp
@@ -224,16 +225,6 @@ theorem sum_apply_integral_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace 
     rw [← (z i).integral_comp_comm (hint i)]
     simp
   · exact ((z i).integrable_comp (hint i)).congr (ae_of_all _ fun ω ↦ by simp)
-
-/-- Functionals `z i` applied to the coefficients `∫ conj (b i) • F dμ` of a function `F ∈ Lᵖ(μ; V)`
-give the integral pairing of `∑ i, conj (b i) • z i` with `F`. -/
-theorem BiorthogonalAt.sum_apply_integral_conj_smul {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace 𝕜 V] [NormedSpace ℝ V] [CompleteSpace V] {b : ι → Ω → 𝕜}
-    (hab : BiorthogonalAt a b p μ) {F : Ω → V} (hF : MemLp F p μ) (z : ι → StrongDual 𝕜 V) :
-    ∑ i, z i (∫ ω, conj (b i ω) • F ω ∂μ) = ∫ ω, (∑ i, conj (b i ω) • z i) (F ω) ∂μ := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  refine sum_apply_integral_smul (p := p.conjExponent) (fun i ↦ (hab.memLp_right i).star) ?_ z
-  rwa [ENNReal.HolderConjugate.conjExponent_eq (p := p.conjExponent) (q := p)]
 
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/

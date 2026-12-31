@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.HasLaw
-public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.Probability.RandomSums.Norm.Sign
@@ -48,14 +46,13 @@ open scoped ENNReal ComplexConjugate
 
 namespace ProbabilityTheory.iIndepFun
 
-variable {Ω ι κ 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-  [Fintype κ] [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure Ω} {ν : Measure 𝕜}
-  {a : ι → Ω → 𝕜}
+variable {Ω ι κ 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [Fintype κ]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
 
 /-- The coefficient sums of finitely many members `a (e k)` of an independent family with common law
 `ν` have the norm `ν.lawNorm`, at every exponent. -/
-theorem jointSumNorm_comp_eq_lawNorm (hi : iIndepFun a μ) {e : κ → ι} (he : Function.Injective e)
-    (ha : ∀ k, HasLaw (a (e k)) ν μ) (q : ℝ≥0∞) (x : κ → X) :
+theorem jointSumNorm_comp_eq_lawNorm [OpensMeasurableSpace 𝕜] (hi : iIndepFun a μ) {e : κ → ι}
+    (he : Function.Injective e) (ha : ∀ k, HasLaw (a (e k)) ν μ) (q : ℝ≥0∞) (x : κ → X) :
     TauCeti.jointSumNorm (fun k ↦ a (e k)) q μ x = ν.lawNorm q x := by
   rw [TauCeti.jointSumNorm_def]
   exact (hi.precomp he).eLpNorm_sum_smul_eq_lawNorm ha q x
@@ -63,7 +60,7 @@ theorem jointSumNorm_comp_eq_lawNorm (hi : iIndepFun a μ) {e : κ → ι} (he :
 /-- The coefficient sums of the conjugates of finitely many members `a (e k)` of an independent
 family with common law `ν` have the random-sum norm of the conjugate law `ν.map star`, at every
 exponent. -/
-theorem jointSumNorm_conj_comp_eq_lawNorm (hi : iIndepFun a μ) {e : κ → ι}
+theorem jointSumNorm_conj_comp_eq_lawNorm [BorelSpace 𝕜] (hi : iIndepFun a μ) {e : κ → ι}
     (he : Function.Injective e) (ha : ∀ k, HasLaw (a (e k)) ν μ) (q : ℝ≥0∞) (x : κ → X) :
     TauCeti.jointSumNorm (fun k ω ↦ conj (a (e k) ω)) q μ x = (ν.map star).lawNorm q x := by
   have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable

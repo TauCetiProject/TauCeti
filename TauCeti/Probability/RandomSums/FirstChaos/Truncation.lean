@@ -125,12 +125,6 @@ theorem truncation_apply (f : Lp E p μ) :
   congr 2
   exact integral_congr_ae ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
 
-/-- The truncation to the empty set of indices is zero. -/
-@[simp]
-theorem truncation_empty : h.truncation E ∅ = 0 := by
-  ext1 f
-  rw [truncation_apply, Finset.sum_empty, zero_apply]
-
 /-- The truncation as an element of `Lᵖ(μ; E)`. -/
 theorem coe_truncation_apply (f : Lp E p μ) :
     (h.truncation E t f : Lp E p μ) =
