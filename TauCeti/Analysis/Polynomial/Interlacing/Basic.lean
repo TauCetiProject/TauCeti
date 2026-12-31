@@ -15,6 +15,7 @@ import Mathlib.Data.List.GetD
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.Data.List.TakeDrop
 import TauCeti.Data.Multiset.Count.LE
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
@@ -146,18 +147,11 @@ theorem sortedRoots_list_prod_X_sub_C {l : List ℝ} (hl : l.Pairwise (· ≥ ·
   rw [sortedRoots_eq_iff, ← Multiset.prod_coe, ← Multiset.map_coe, roots_multiset_prod_X_sub_C]
   exact ⟨hl, rfl⟩
 
-/-- `X² - a = (X - √a)(X - (-√a))` for a real number `a ≥ 0`. -/
-theorem X_sq_sub_C_eq_mul_sqrt {a : ℝ} (ha : 0 ≤ a) :
-    X ^ 2 - C a = (X - C √a) * (X - C (-√a)) := by
-  have h : C √a * C √a = C a := by rw [← C_mul, Real.mul_self_sqrt ha]
-  rw [C_neg]
-  linear_combination h
-
 /-- The sorted roots of `X² - a`, for a real number `a ≥ 0`, are `√a, -√a`. -/
 theorem sortedRoots_X_sq_sub_C {a : ℝ} (ha : 0 ≤ a) :
     (X ^ 2 - C a).sortedRoots = [√a, -√a] := by
   rw [← sortedRoots_list_prod_X_sub_C (l := [√a, -√a]) (by simp [Real.sqrt_nonneg]),
-    X_sq_sub_C_eq_mul_sqrt ha]
+    X_pow_two_sub_C_eq_mul (Real.sq_sqrt ha)]
   simp
 
 /-- Within range, each entry of `p.sortedRoots` is at most the one before it. -/

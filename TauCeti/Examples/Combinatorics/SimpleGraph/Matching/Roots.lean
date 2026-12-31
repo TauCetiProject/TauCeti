@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Roots
 public import TauCeti.Examples.Combinatorics.SimpleGraph.Matching.Polynomial
 
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
 /-!
@@ -61,7 +62,7 @@ theorem sortedRoots_matchingPolynomial_pathGraph_three :
     matchingPolynomial_pathGraph_three]
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, map_X,
-    Polynomial.map_ofNat, e, X_sq_sub_C_eq_mul_sqrt zero_le_two]
+    Polynomial.map_ofNat, e, X_pow_two_sub_C_eq_mul (Real.sq_sqrt zero_le_two)]
   simp
   ring
 
@@ -174,7 +175,8 @@ theorem sortedRoots_matchingPolynomial_top_fin_four :
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X,
     Polynomial.map_ofNat]
-  rw [e, X_sq_sub_C_eq_mul_sqrt (by linarith), X_sq_sub_C_eq_mul_sqrt (by linarith)]
+  rw [e, X_pow_two_sub_C_eq_mul (Real.sq_sqrt (by linarith)),
+    X_pow_two_sub_C_eq_mul (Real.sq_sqrt (by linarith))]
   simp
   ring
 
@@ -269,7 +271,8 @@ theorem sortedRoots_matchingPolynomial_cycleGraph_five :
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X,
     Polynomial.map_ofNat]
-  rw [e, X_sq_sub_C_eq_mul_sqrt (by linarith), X_sq_sub_C_eq_mul_sqrt (by linarith)]
+  rw [e, X_pow_two_sub_C_eq_mul (Real.sq_sqrt (by linarith)),
+    X_pow_two_sub_C_eq_mul (Real.sq_sqrt (by linarith))]
   simp
   ring
 
