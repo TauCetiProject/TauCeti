@@ -114,8 +114,11 @@ theorem range_conjugatePoint_star (e : A ≃ₐ[ℝ] (ι → ℝ)) :
 
 variable [TopologicalSpace A]
 
-/-- For a continuous splitting the full conjugation map is a quotient map. -/
-theorem isQuotientMap_conjugatePoint (e : A ≃A[ℝ] (ι → ℝ)) :
+omit [Algebra ℝ A] in
+/-- For a continuous algebra splitting over any scalar base, the full conjugation map
+is a quotient map. -/
+theorem isQuotientMap_conjugatePoint {K : Type*} [CommSemiring K] [Algebra K A] [Algebra K ℝ]
+    (e : A ≃A[K] (ι → ℝ)) :
     IsQuotientMap (conjugatePoint e.toAlgEquiv.toRingHom) := by
   let E := Homeomorph.piCongrRight fun _ : ι ↦ gl2.pointHomeomorph
   let S := Homeomorph.ofClass (piContinuousMulEquiv (n := Fin 2) e)
