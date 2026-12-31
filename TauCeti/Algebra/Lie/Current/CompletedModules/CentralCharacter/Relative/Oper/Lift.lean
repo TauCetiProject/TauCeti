@@ -46,7 +46,11 @@ second order also asks for infinitesimal data compatible with the lift: comparis
 over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`, with their inner and
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
-than the existence of such a refinement.
+than the existence of such a refinement. One part of the first-order data for a given lift is
+defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
+of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
+fixed choice of derivations `D_f`. It does not include the self-extensions, their inner and central
+automorphisms, or compatibility with reduction modulo `ε`.
 
 ## Main results
 
@@ -120,7 +124,9 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
 
 /-- **The central characters of families of opers over Artinian coefficients**: the character
 `χ_q : Z → R` of the critical center, for the coordinate `q ∈ R⸨X⸩` of the family `p`. -/
-def artinianOperCharacter (R : ArtinLocalAlg K K) (p : (artinianOperGroupoid K).obj R) :
+-- Exposed so that the prescribed fibers over a given `R` are, by definition, the categories
+-- `relativeOperModules` of the coordinates.
+@[expose] def artinianOperCharacter (R : ArtinLocalAlg K K) (p : (artinianOperGroupoid K).obj R) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] (ArtinLocalAlg.forget K K).obj R :=
   specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv
     (relativeLaurentSeriesDerivation K ((ArtinLocalAlg.forget K K).obj R)) (operTangent K)).symm p)
