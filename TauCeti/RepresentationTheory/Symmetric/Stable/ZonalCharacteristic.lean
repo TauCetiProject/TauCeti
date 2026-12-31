@@ -531,9 +531,11 @@ theorem jackHallInner_zonalSymmetricFunction_spechtModuleℂ_scale_two (l l' : n
   refine if_congr Iff.rfl ?_ rfl
   -- By the hook-length formula, `(2 n)! / dim S^{2λ}` is the product of the hook lengths of `2λ`.
   rw [finrank_spechtModuleℂ, cast_finrank_spechtModule_eq_factorial_div_prod_hookLength,
-    Nat.cast_one, mul_one, div_div_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)),
-    ← Nat.cast_prod, prod_hookLength_ofPartition_scale_two, Nat.cast_mul,
-    ← Nat.coe_castRingHom, map_jackLowerHookProduct, map_jackUpperHookProduct, map_ofNat]
+    Nat.cast_one, mul_one, div_div_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
+  -- Cast the identity `h(2λ) = c_λ(2) c'_λ(2)` between natural numbers to `ℂ`.
+  simpa only [map_prod, map_mul, map_jackLowerHookProduct, map_jackUpperHookProduct, map_ofNat,
+    Nat.coe_castRingHom] using
+    congr(Nat.castRingHom ℂ $(prod_hookLength_ofPartition_scale_two l))
 
 end Specht
 
