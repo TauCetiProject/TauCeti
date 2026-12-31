@@ -35,6 +35,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
   `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
 * `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
+* `TauCeti.GaloisPoints.scalarConj_trans_mapIso`: this relation for the composite of `ψ` with an
+  isomorphism over `k`.
 * `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
   `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
   if `Ad(g)` is trivial, in particular for a central point `g`.
@@ -290,6 +292,29 @@ theorem scalarConj_trans_conjIso {σ : L ≃ₐ[k] L}
     simp only [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h,
       scalarConj_conjIso, BialgHom.comp_assoc]
   rw [hσ, hx, Iso.trans_hom, Category.assoc]
+
+/-- Let an isomorphism `ψ : G_L ≅ G'_L` satisfy `σ(ψ) = ψ ∘ Ad(g)`, and let `G₂ ≅ G` be an
+isomorphism over `k`. Then the composite `ψ₂ : G₂_L ≅ G_L ≅ G'_L` satisfies `σ(ψ₂) = ψ₂ ∘ Ad(g₂)`
+for the point `g₂` of `G₂` that corresponds to `g`. The statement is in coordinates. -/
+theorem scalarConj_trans_mapIso {H₂ : _root_.CommHopfAlgCat.{u} k} {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) (i : H ≅ H₂) :
+    (e ≪≫ (baseChangeFunctor (K := L)).mapIso i).hom.hom.scalarConj σ =
+      ((e ≪≫ (baseChangeFunctor (K := L)).mapIso i).hom ≫
+        (conjIso (map L i.inv.hom g)).hom).hom := by
+  have hg : map L i.hom.hom (map L i.inv.hom g) = g := by
+    simpa only [Functor.mapIso_hom, Functor.mapIso_inv, baseChangeFunctor_map,
+      mapOver_baseChangeMap] using mapOver_hom_mapOver_inv ((baseChangeFunctor (K := L)).mapIso i) g
+  have hc : (conjIso g).hom ≫ baseChangeMap (K := L) i.hom =
+      baseChangeMap (K := L) i.hom ≫ (conjIso (map L i.inv.hom g)).hom := by
+    simpa only [mapOver_baseChangeMap, hg] using
+      conjIso_mapOver_hom_comp (baseChangeMap (K := L) i.hom) (map L i.inv.hom g)
+  have hσ : (e ≪≫ (baseChangeFunctor (K := L)).mapIso i).hom.hom.scalarConj σ =
+      (e.hom ≫ (conjIso g).hom ≫ baseChangeMap (K := L) i.hom).hom := by
+    simp only [Iso.trans_hom, Functor.mapIso_hom, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.scalarConj_comp, h, hom_baseChangeMap, BialgHom.scalarConj_baseChange,
+      BialgHom.comp_assoc]
+  rw [hσ, hc, Iso.trans_hom, Functor.mapIso_hom, baseChangeFunctor_map, Category.assoc]
 
 /-- If `Ad(g)` is trivial, then the identity `ψ` of `G_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`. -/
 theorem scalarConj_refl_hom_of_conjIso_eq_refl {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
