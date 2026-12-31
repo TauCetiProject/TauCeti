@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Factor
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 
 /-!
@@ -173,21 +174,18 @@ are isomorphic in the category of abelian varieties with rational homomorphisms.
 theorem isIsogenous_iff_nonempty_iso :
     IsIsogenous A B ↔
       Nonempty ((coefficientFunctor ℚ).obj A ≅ (coefficientFunctor ℚ).obj B) := by
-  let F : AbelianVariety K ⥤ WithCoefficients ℚ K := coefficientFunctor ℚ
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun ⟨e⟩ ↦ ?_⟩
   · have := hf.isIso_coefficientFunctor_map ℚ
-    exact ⟨asIso (F.map f)⟩
-  · -- A nonzero multiple of `e` is the image of an integral homomorphism `f`.
-    obtain ⟨n, f, hn, hf⟩ :=
-      CoefficientHom.exists_zsmul_eq_ofHom (coefficientFunctorHomLinearEquiv ℚ A B e.hom)
-    let u : ℚˣ := Units.mk0 n (Int.cast_ne_zero.mpr hn)
-    have hmap : F.map f = u • e.hom := by
-      apply (coefficientFunctorHomLinearEquiv ℚ A B).injective
-      rw [Units.smul_def, map_smul, coefficientFunctorHomLinearEquiv_map, ← hf, Units.val_mk0,
-        Int.cast_smul_eq_zsmul]
-    have : IsIso (F.map f) := by
-      rw [hmap]
-      refine ⟨u⁻¹ • e.inv, ?_, ?_⟩ <;> simp [smul_smul]
-    exact ⟨f, (isIso_rat_coefficientFunctor_map_iff_isIsogeny f).mp this⟩
+    exact ⟨asIso ((coefficientFunctor ℚ).map f)⟩
+  · -- Every rational homomorphism is equivariant for the scalar actions of `ℚ`.
+    obtain ⟨f, hf, -⟩ := equivariantlyIsogenous_iff_exists_isIsogeny.mp
+      (equivariantlyIsogenous_iff.mpr ⟨coefficientFunctorHomLinearEquiv ℚ A B e.hom,
+        coefficientFunctorHomLinearEquiv ℚ B A e.inv,
+        by rw [← coefficientFunctorHomLinearEquiv_comp, e.hom_inv_id,
+          coefficientFunctorHomLinearEquiv_id],
+        by rw [← coefficientFunctorHomLinearEquiv_comp, e.inv_hom_id,
+          coefficientFunctorHomLinearEquiv_id],
+        CoefficientHom.isEquivariant_ofId _⟩)
+    exact ⟨f, hf⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

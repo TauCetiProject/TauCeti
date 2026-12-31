@@ -11,8 +11,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.KernelPoints
+import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
@@ -43,6 +46,11 @@ Dually, a surjective homomorphism `f : A ⟶ B` has a section up to isogeny, a h
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_eq_mulBy_of_surjective`), so that `B` is
 again an isogeny factor of `A`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogenyFactor_of_surjective`).
+
+It follows that `Hom(A, B) = 0` exactly when `Hom(B, A) = 0`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.forall_eq_one_comm`), and that in this case a
+homomorphism to `A × B` that is surjective onto both factors is surjective
+(`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_toSchemeHom_of_forall_eq_one`).
 
 ## The proof
 
@@ -348,5 +356,48 @@ theorem isIsogenyFactor_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom
   obtain ⟨s, n, hn, h⟩ := exists_comp_eq_mulBy_of_surjective f
   obtain ⟨C, j, -, hφ⟩ := exists_isClosedImmersion_isIsogeny_prod_of_comp_eq_mulBy hn h
   exact hφ.isIsogenyFactor_of_prod
+
+/-! ### Pairs of abelian varieties without nonzero homomorphisms -/
+
+/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `B ⟶ A`. -/
+private theorem eq_one_of_forall_eq_one (h : ∀ f : A ⟶ B, f = 1) (g : B ⟶ A) : g = 1 := by
+  -- The image `I` of `g` has a retraction `r : A ⟶ I` and a section `s : I ⟶ B` up to isogeny.
+  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite (imageι g) inferInstance
+  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (toImage g)
+  have hI : (image g).dim = 0 := by
+    by_contra hI
+    refine mulBy_ne_one hI (mul_ne_zero hm hn) ?_
+    rw [mulBy_mul, ← hr, ← hs, Category.assoc, ← Category.assoc r, h (r ≫ s), Hom.one_comp,
+      Hom.comp_one]
+  have hι : imageι g = 1 := ((isZero_iff_dim_eq_zero _).mpr hI).eq_of_src _ _
+  exact (toImage_imageι g).symm.trans (by rw [hι, Hom.comp_one])
+
+/-- There is no nonzero homomorphism `A ⟶ B` exactly when there is none `B ⟶ A`. -/
+theorem forall_eq_one_comm : (∀ f : A ⟶ B, f = 1) ↔ ∀ g : B ⟶ A, g = 1 :=
+  ⟨eq_one_of_forall_eq_one, eq_one_of_forall_eq_one⟩
+
+/-- If every homomorphism `S ⟶ T` is zero, then a homomorphism to `S × T` that is surjective onto
+both factors is surjective. -/
+theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : ∀ f : S ⟶ T, f = 1)
+    (i : B ⟶ S.prod T) [Surjective (Hom.toSchemeHom (i ≫ prod.fst S T))]
+    [Surjective (Hom.toSchemeHom (i ≫ prod.snd S T))] : Surjective (Hom.toSchemeHom i) := by
+  have hTS : ∀ f : T ⟶ S, f = 1 := forall_eq_one_comm.mp hST
+  -- Sections `s` and `t` up to isogeny of the two components give a homomorphism `S × T ⟶ B`
+  -- whose composition with `i` is `[m] × [n]`.
+  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.fst S T)
+  obtain ⟨t, n, hn, ht⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.snd S T)
+  have hcomp : ((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i =
+      prod.lift (prod.fst S T ≫ mulBy S m) (prod.snd S T ≫ mulBy T n) := by
+    refine prod.hom_ext ?_ ?_
+    · rw [prod.lift_fst, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, hs,
+        hTS (t ≫ _), Hom.comp_one, _root_.mul_one]
+    · rw [prod.lift_snd, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, ht,
+        hST (s ≫ _), Hom.comp_one, _root_.one_mul]
+  have hiso : IsIsogeny (((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i) := by
+    rw [hcomp, ← cartesianMonoidalCategory_tensorHom]
+    exact (isIsogeny_mulBy S hm).tensorHom (isIsogeny_mulBy T hn)
+  have := hiso.surjective
+  rw [Hom.toSchemeHom_comp] at this
+  exact Surjective.of_comp (Hom.toSchemeHom ((prod.fst S T ≫ s) * (prod.snd S T ≫ t))) _
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

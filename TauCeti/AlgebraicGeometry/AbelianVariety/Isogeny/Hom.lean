@@ -182,13 +182,7 @@ include hfg hgf in
 homomorphisms `Y ⟶ X` and the endomorphisms of `X` have the same rank. -/
 theorem finrank_hom_eq_finrank_end (hn : n ≠ 0) :
     finrank ℤ (Additive (Y ⟶ X)) = finrank ℤ (End X) := by
-  let e : Additive (X ⟶ X) ≃+ End X :=
-    { toFun x := End.ofHom x.toMul
-      invFun x := .ofMul x.toHom
-      left_inv x := by simp
-      right_inv x := by simp
-      map_add' x y := End.toHom_injective (by simp) }
-  rw [← finrank_hom_congr_left hfg hgf hn, e.toIntLinearEquiv.finrank_eq]
+  rw [← finrank_hom_congr_left hfg hgf hn, (End.ofHomAddEquiv X).toIntLinearEquiv.finrank_eq]
 
 include hfg hgf in
 /-- If `f : X ⟶ Y` and `g : Y ⟶ X` compose both ways to multiplication by `n ≠ 0`, then

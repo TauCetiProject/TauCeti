@@ -44,26 +44,27 @@ variety `A` has the degree of multiplication by `2` on `A`. -/
 theorem deg_diagonal_mul_antidiagonal (A : AbelianVariety K) :
     deg ((prod.fst A A ≫ prod.lift (𝟙 A) (𝟙 A)) * (prod.snd A A ≫ prod.lift (𝟙 A) (𝟙 A)⁻¹)) =
       deg (mulBy A 2) := by
-  -- The map is `(x, y) ↦ (x + y, y)`, followed by `𝟙 × [2]` and by `(u, v) ↦ (u, u - v)`.
-  let e₁ : prod A A ⟶ prod A A := prod.lift (prod.fst A A * prod.snd A A) (prod.snd A A)
-  let e₂ : prod A A ⟶ prod A A := prod.lift (prod.fst A A) (prod.fst A A / prod.snd A A)
-  have : IsIso e₁ := by
-    refine ⟨prod.lift (prod.fst A A / prod.snd A A) (prod.snd A A), ?_, ?_⟩ <;>
-      apply prod.hom_ext <;> simp [e₁]
-  have : IsIso e₂ := by
-    refine ⟨e₂, ?_, ?_⟩ <;> apply prod.hom_ext <;> simp [e₂]
-  have hsnd : prod.snd A A ≫ mulBy A 2 = prod.snd A A * prod.snd A A := by
-    rw [mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id, zpow_two]
+  -- The map is `(x, y) ↦ (x, x + y) ↦ (x + y, x) ↦ (x + y, 2 x)`, followed by
+  -- `(u, v) ↦ (u, v - u)`.
+  let σ : prod A A ⟶ prod A A := (β_ A A).hom
+  let d : prod A A ⟶ prod A A := 𝟙 A ⊗ₘ mulBy A 2
+  have hσ : σ = prod.lift (prod.snd A A) (prod.fst A A) :=
+    prod.hom_ext ((CartesianMonoidalCategory.braiding_hom_fst A A).trans (prod.lift_fst _ _).symm)
+      ((CartesianMonoidalCategory.braiding_hom_snd A A).trans (prod.lift_snd _ _).symm)
+  have hd : d = prod.lift (prod.fst A A) (prod.snd A A * prod.snd A A) := by
+    rw [← Category.comp_id (prod.fst A A), ← zpow_two, ← Category.comp_id (prod.snd A A),
+      ← Hom.comp_zpow, ← mulBy_eq_zpow]
+    exact cartesianMonoidalCategory_tensorHom _ _
   have h : (prod.fst A A ≫ prod.lift (𝟙 A) (𝟙 A)) * (prod.snd A A ≫ prod.lift (𝟙 A) (𝟙 A)⁻¹) =
-      e₁ ≫ prod.lift (prod.fst A A) (prod.snd A A ≫ mulBy A 2) ≫ e₂ := by
-    rw [hsnd]
-    apply prod.hom_ext <;> simp [e₁, e₂, div_eq_mul_inv]
-  have hdeg : deg (prod.lift (prod.fst A A) (prod.snd A A ≫ mulBy A 2)) = deg (mulBy A 2) := by
-    have h := deg_tensorHom (𝟙 A) (mulBy A 2)
-    rw [cartesianMonoidalCategory_tensorHom, Category.comp_id, deg_eq_one_of_isIso, one_mul] at h
-    exact h
-  rw [h, deg_comp _ _ le_rfl, deg_comp _ _ le_rfl, hdeg, deg_eq_one_of_isIso e₁,
-    deg_eq_one_of_isIso e₂, one_mul, mul_one]
+      (prod.shearMulRight A).hom ≫ σ ≫ d ≫ (prod.shearMulRight A).inv := by
+    rw [hσ, hd]
+    apply prod.hom_ext <;> simp [← div_eq_mul_inv]
+  have hσdeg : deg σ = 1 := deg_eq_one_of_isIso (β_ A A).hom
+  have hddeg : deg d = deg (mulBy A 2) :=
+    (deg_tensorHom _ _).trans (by rw [deg_eq_one_of_isIso (𝟙 A), one_mul])
+  rw [h, deg_comp _ _ le_rfl, deg_comp _ _ le_rfl, deg_comp _ _ le_rfl, hσdeg, hddeg,
+    deg_eq_one_of_isIso (prod.shearMulRight A).hom, deg_eq_one_of_isIso (prod.shearMulRight A).inv,
+    one_mul, one_mul, mul_one]
 
 /-- **The antidiagonal is a complement of the diagonal.** The addition map
 `(x, y) ↦ (x + y, x - y)` of the diagonal and the antidiagonal of an abelian variety is an

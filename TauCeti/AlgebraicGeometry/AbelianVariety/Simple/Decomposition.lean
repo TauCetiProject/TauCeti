@@ -9,12 +9,10 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Isogenous
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
-import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
 import Mathlib.CategoryTheory.Limits.Shapes.CombinedProducts
 
@@ -80,23 +78,6 @@ homomorphism is written `1`. -/
 theorem IsSimple.eq_one_of_not_isIsogenous (hA : IsSimple A) (hB : IsSimple B)
     (h : ¬ IsIsogenous A B) (f : A ⟶ B) : f = 1 :=
   not_not.mp fun hf ↦ h (hA.isIsogeny hB hf).isIsogenous
-
-/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `B ⟶ A`. -/
-private theorem eq_one_of_forall_eq_one (h : ∀ f : A ⟶ B, f = 1) (g : B ⟶ A) : g = 1 := by
-  -- The image `I` of `g` has a retraction `r : A ⟶ I` and a section `s : I ⟶ B` up to isogeny.
-  obtain ⟨r, n, hn, hr⟩ := exists_comp_eq_mulBy_of_isFinite (imageι g) inferInstance
-  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (toImage g)
-  have hI : (image g).dim = 0 := by
-    by_contra hI
-    refine mulBy_ne_one hI (mul_ne_zero hm hn) ?_
-    rw [mulBy_mul, ← hr, ← hs, Category.assoc, ← Category.assoc r, h (r ≫ s), Hom.one_comp,
-      Hom.comp_one]
-  have hι : imageι g = 1 := ((isZero_iff_dim_eq_zero _).mpr hI).eq_of_src _ _
-  exact (toImage_imageι g).symm.trans (by rw [hι, Hom.comp_one])
-
-/-- There is no nonzero homomorphism `A ⟶ B` exactly when there is none `B ⟶ A`. -/
-theorem forall_eq_one_comm : (∀ f : A ⟶ B, f = 1) ↔ ∀ g : B ⟶ A, g = 1 :=
-  ⟨eq_one_of_forall_eq_one, eq_one_of_forall_eq_one⟩
 
 /-! ### Multiplicities as ranks -/
 
@@ -302,49 +283,19 @@ theorem IsSimple.isIsogenyFactor_piObj_iff (hB : IsSimple B) {J : Type*} [Finite
   classical
   constructor
   · intro h
-    obtain ⟨C, φ, hφ⟩ := isIsogenyFactor_def.mp h
-    have : IsFinite (Hom.toSchemeHom φ) := hφ.isFinite
-    -- The inclusion of `B` in `B × C`, followed by `φ`, is a nonzero homomorphism.
-    let f : B ⟶ ∏ᶜ S := prod.lift (𝟙 B) 1 ≫ φ
+    -- `B` has a homomorphism `f` to the product with a retraction up to isogeny, so `f` is nonzero.
+    obtain ⟨n, f, r, hn, hr⟩ :=
+      (nonempty_retract_rat_coefficientFunctor_iff _ _).mp (h.nonempty_retract ℚ)
     by_contra! H
     have hf : f = 1 := Pi.hom_ext _ _ fun j ↦ by
       rw [hB.eq_one_of_not_isIsogenous (hS j) (H j) (f ≫ Pi.π S j), Hom.one_comp]
-    obtain ⟨ψ, hψ, -⟩ := hφ.exists_comp_eq_mulBy_deg
-    refine mulBy_ne_one hB.dim_ne_zero (Int.natCast_ne_zero.mpr (deg_pos hφ).ne') ?_
-    calc mulBy B (deg φ) = (prod.lift (𝟙 B) 1 ≫ mulBy _ (deg φ)) ≫ prod.fst B C := by
-          rw [Category.assoc, mulBy_comp, ← Category.assoc, prod.lift_fst, Category.id_comp]
-      _ = (f ≫ ψ) ≫ prod.fst B C := by simp only [f, ← hψ, Category.assoc]
-      _ = 1 := by rw [hf, Hom.one_comp, Hom.one_comp]
+    exact mulBy_ne_one hB.dim_ne_zero hn (by rw [← hr, hf, Hom.one_comp])
   · rintro ⟨j, hj⟩
     have hπ : piι S j ≫ Pi.π S j = mulBy (S j) 1 := by
       rw [piι_π_self, mulBy_eq_zpow, zpow_one]
     obtain ⟨C, k, -, hk⟩ :=
       exists_isClosedImmersion_isIsogeny_prod_of_comp_eq_mulBy one_ne_zero hπ
     exact hj.isIsogenyFactor.trans hk.isIsogenyFactor_of_prod
-
-/-- If every homomorphism `S ⟶ T` is zero, then a homomorphism to `S × T` that is surjective onto
-both factors is surjective. -/
-theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : ∀ f : S ⟶ T, f = 1)
-    (i : B ⟶ S.prod T) [Surjective (Hom.toSchemeHom (i ≫ prod.fst S T))]
-    [Surjective (Hom.toSchemeHom (i ≫ prod.snd S T))] : Surjective (Hom.toSchemeHom i) := by
-  have hTS : ∀ f : T ⟶ S, f = 1 := forall_eq_one_comm.mp hST
-  -- Sections `s` and `t` up to isogeny of the two components give a homomorphism `S × T ⟶ B`
-  -- whose composition with `i` is `[m] × [n]`.
-  obtain ⟨s, m, hm, hs⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.fst S T)
-  obtain ⟨t, n, hn, ht⟩ := exists_comp_eq_mulBy_of_surjective (i ≫ prod.snd S T)
-  have hcomp : ((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i =
-      prod.lift (prod.fst S T ≫ mulBy S m) (prod.snd S T ≫ mulBy T n) := by
-    refine prod.hom_ext ?_ ?_
-    · rw [prod.lift_fst, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, hs,
-        hTS (t ≫ _), Hom.comp_one, mul_one]
-    · rw [prod.lift_snd, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, ht,
-        hST (s ≫ _), Hom.comp_one, one_mul]
-  have hiso : IsIsogeny (((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i) := by
-    rw [hcomp, ← cartesianMonoidalCategory_tensorHom]
-    exact (isIsogeny_mulBy S hm).tensorHom (isIsogeny_mulBy T hn)
-  have := hiso.surjective
-  rw [Hom.toSchemeHom_comp] at this
-  exact Surjective.of_comp (Hom.toSchemeHom ((prod.fst S T ≫ s) * (prod.snd S T ≫ t))) _
 
 /-- **Abelian subvarieties of a product of two non-isogenous simple abelian varieties.** If `S` and
 `T` are simple and not isogenous, for instance non-isogenous elliptic curves, then an abelian
