@@ -17,6 +17,7 @@ import Mathlib.Tactic.Linarith
 `TauCeti.regretMatchingStrategy` normalizes the positive parts of cumulative regrets, with a
 uniform fallback. `TauCeti.regretMatchingRegret` accumulates the instantaneous regrets of these
 plays. `TauCeti.regretMatchingStrategy_of_forall_nonpos` gives uniform play when no regret is
+positive, `TauCeti.regretMatchingStrategy_eq_single` gives pure play when exactly one regret is
 positive, `TauCeti.regretMatchingStrategy_mem_simplex` verifies that the strategy is a probability
 vector, and `TauCeti.regret_eq_regretMatchingRegret` identifies the recursive state with
 `TauCeti.regret`. The state after `t` rounds depends only on the payoffs before `t`
@@ -88,6 +89,18 @@ theorem regretMatchingStrategy_of_forall_nonpos {R : ι → ℝ} (h : ∀ a, R a
   funext a
   rw [regretMatchingStrategy_apply_of_nonpos R
     (sum_eq_zero fun b _ ↦ max_eq_right (h b)).le a, one_div]
+
+/-- When `a` is the only action of positive regret, `regretMatchingStrategy R` is the pure strategy
+that plays `a`. -/
+theorem regretMatchingStrategy_eq_single [DecidableEq ι] {R : ι → ℝ} {a : ι} (ha : 0 < R a)
+    (h : ∀ b, b ≠ a → R b ≤ 0) : regretMatchingStrategy R = Pi.single a 1 := by
+  have hsum : ∑ b, max (R b) 0 = R a := by
+    rw [sum_eq_single a (fun b _ hb ↦ max_eq_right (h b hb)) (by simp), max_eq_left ha.le]
+  funext b
+  rw [regretMatchingStrategy_apply_of_pos R (hsum ▸ ha), hsum]
+  obtain rfl | hb := eq_or_ne b a
+  · rw [max_eq_left ha.le, div_self ha.ne', Pi.single_eq_same]
+  · rw [max_eq_right (h b hb), zero_div, Pi.single_eq_of_ne hb]
 
 /-- The cumulative regret vector against `u` starts at zero and, after round `t`, adds the payoff
 of each action minus the expected payoff under the strategy for the current regret vector. -/

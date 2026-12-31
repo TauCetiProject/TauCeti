@@ -18,8 +18,9 @@ algorithms, the hypothesis `0 < η` in the regret bound of Hedge, and the order 
 bounds.
 
 * **One action always pays `1` and the other `0`.** At a positive learning rate the regret of Hedge
-  is bounded in `T` (`TauCeti.regret_hedge_const_one_zero_le`), because the weight of the worse
-  action decays geometrically. At a learning rate `η ≤ 0` it is at least `T / 2`
+  is bounded in `T` (`TauCeti.regret_hedge_const_one_zero_le`), because the probability
+  of the worse action at time `t` is at most `exp (-η t)`. At a learning rate `η ≤ 0` the regret is
+  at least `T / 2`
   (`TauCeti.div_two_le_regret_hedge_const_one_zero`). Regret matching and regret matching+ play the
   better action in every round after the first
   (`TauCeti.regretMatching_play_const_one_zero_succ`,
@@ -46,7 +47,7 @@ open Finset Matrix
 
 namespace TauCeti
 
-/-- Regret matching ignores the actions of negative regret. -/
+/-- When some action has positive regret, regret matching ignores the actions of negative regret. -/
 example : regretMatchingStrategy ![3, -1, 1] = ![3 / 4, 0, 1 / 4] := by
   ext a
   fin_cases a <;> norm_num [Fin.sum_univ_three]
@@ -98,21 +99,33 @@ theorem div_two_le_regret_hedge_const_one_zero {η : ℝ} (hη : η ≤ 0) (T : 
     Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hη t.cast_nonneg)
   exact inv_anti₀ (by positivity) (by linarith)
 
+/-- The case of two actions in `TauCeti.regretMatchingStrategy_eq_single`, in vector notation. -/
 private theorem regretMatchingStrategy_vecCons_of_pos_of_nonpos {x y : ℝ} (hx : 0 < x)
     (hy : y ≤ 0) : regretMatchingStrategy ![x, y] = ![1, 0] := by
-  have hsum : ∑ a, max (![x, y] a) 0 = x := by simp [Fin.sum_univ_two, hx.le, hy]
+  rw [regretMatchingStrategy_eq_single (a := 0) hx (by simpa [Fin.forall_fin_two] using hy)]
   ext a
-  rw [regretMatchingStrategy_apply_of_pos _ (by rwa [hsum]), hsum]
-  fin_cases a <;> simp [hx.le, hx.ne', hy]
+  fin_cases a <;> simp
+
+/-- After the first payoffs `(1, 0)`, the cumulative regret of regret matching is `(1 / 2, -1 / 2)`,
+whatever the later payoffs. -/
+private theorem regretMatchingRegret_one_of_apply_zero {u : ℕ → Fin 2 → ℝ} (h0 : u 0 = ![1, 0]) :
+    regretMatchingRegret u 1 = ![1 / 2, -1 / 2] := by
+  ext a
+  fin_cases a <;> norm_num [regretMatchingRegret_succ _ 0, h0, dotProduct, Fin.sum_univ_two]
+
+/-- After the first payoffs `(1, 0)`, the state of regret matching+ is `(1 / 2, 0)`, whatever the
+later payoffs. -/
+private theorem regretMatchingPlusState_one_of_apply_zero {u : ℕ → Fin 2 → ℝ}
+    (h0 : u 0 = ![1, 0]) : regretMatchingPlusState u 1 = ![1 / 2, 0] := by
+  ext a
+  fin_cases a <;> norm_num [regretMatchingPlusState_succ _ 0, h0, dotProduct, Fin.sum_univ_two]
 
 /-- Against the constant payoffs `(1, 0)`, the cumulative regret of regret matching after `T + 1`
 rounds is `(1 / 2, -1 / 2 - T)`. -/
 theorem regretMatchingRegret_const_one_zero_succ (T : ℕ) :
     regretMatchingRegret (fun _ ↦ ![1, 0]) (T + 1) = ![1 / 2, (-1 / 2 - T : ℝ)] := by
   induction T with
-  | zero =>
-    ext a
-    fin_cases a <;> norm_num [regretMatchingRegret_succ, dotProduct, Fin.sum_univ_two]
+  | zero => simpa using regretMatchingRegret_one_of_apply_zero (u := fun _ ↦ ![1, 0]) rfl
   | succ T ih =>
     ext a
     rw [regretMatchingRegret_succ, ih, regretMatchingStrategy_vecCons_of_pos_of_nonpos (by simp)
@@ -140,9 +153,7 @@ positive number of rounds. -/
 theorem regretMatchingPlusState_const_one_zero_succ (T : ℕ) :
     regretMatchingPlusState (fun _ ↦ ![1, 0]) (T + 1) = ![1 / 2, 0] := by
   induction T with
-  | zero =>
-    ext a
-    fin_cases a <;> norm_num [regretMatchingPlusState_succ, dotProduct, Fin.sum_univ_two]
+  | zero => exact regretMatchingPlusState_one_of_apply_zero rfl
   | succ T ih =>
     ext a
     fin_cases a <;>
@@ -161,29 +172,21 @@ section Switch
 
 variable {u : ℕ → Fin 2 → ℝ}
 
-private theorem regretMatchingRegret_one_of_switch (h0 : u 0 = ![1, 0]) :
-    regretMatchingRegret u 1 = ![1 / 2, -1 / 2] := by
-  ext a
-  fin_cases a <;> norm_num [regretMatchingRegret_succ _ 0, h0, dotProduct, Fin.sum_univ_two]
-
 /-- After the payoffs `(1, 0)` and `(0, 1)`, the cumulative regret of regret matching is
 `(1 / 2, 1 / 2)`. -/
 theorem regretMatchingRegret_two_of_switch (h0 : u 0 = ![1, 0]) (h1 : u 1 = ![0, 1]) :
     regretMatchingRegret u 2 = ![1 / 2, 1 / 2] := by
   ext a
-  fin_cases a <;> norm_num [regretMatchingRegret_succ _ 1, regretMatchingRegret_one_of_switch h0,
-    h1, dotProduct, Fin.sum_univ_two]
+  fin_cases a <;> norm_num [regretMatchingRegret_succ _ 1,
+    regretMatchingRegret_one_of_apply_zero h0, h1, dotProduct, Fin.sum_univ_two]
 
 /-- After the payoffs `(1, 0)` and `(0, 1)`, the state of regret matching+ is `(1 / 2, 1)`: the
 negative regret `-1 / 2` of the second action after the first round has been clipped to `0`. -/
 theorem regretMatchingPlusState_two_of_switch (h0 : u 0 = ![1, 0]) (h1 : u 1 = ![0, 1]) :
     regretMatchingPlusState u 2 = ![1 / 2, 1] := by
-  have hone : regretMatchingPlusState u 1 = ![1 / 2, 0] := by
-    ext a
-    fin_cases a <;> norm_num [regretMatchingPlusState_succ _ 0, h0, dotProduct, Fin.sum_univ_two]
   ext a
-  fin_cases a <;> norm_num [regretMatchingPlusState_succ _ 1, hone, h1, dotProduct,
-    Fin.sum_univ_two]
+  fin_cases a <;> norm_num [regretMatchingPlusState_succ _ 1,
+    regretMatchingPlusState_one_of_apply_zero h0, h1, dotProduct, Fin.sum_univ_two]
 
 /-- After the payoffs `(1, 0)` and `(0, 1)`, regret matching plays both actions equally. -/
 theorem regretMatching_play_two_of_switch (h0 : u 0 = ![1, 0]) (h1 : u 1 = ![0, 1]) :
@@ -243,6 +246,21 @@ theorem rockPaperScissorsCycle_three_mul_add_two (m : ℕ) :
   ext a
   fin_cases a <;> simp
 
+/-- The payoffs of the first round, in which the opponent plays rock. -/
+@[simp]
+theorem rockPaperScissorsCycle_zero : rockPaperScissorsCycle 0 = ![0, 1, -1] :=
+  rockPaperScissorsCycle_three_mul 0
+
+/-- The payoffs of the second round, in which the opponent plays paper. -/
+@[simp]
+theorem rockPaperScissorsCycle_one : rockPaperScissorsCycle 1 = ![-1, 0, 1] :=
+  rockPaperScissorsCycle_three_mul_add_one 0
+
+/-- The payoffs of the third round, in which the opponent plays scissors. -/
+@[simp]
+theorem rockPaperScissorsCycle_two : rockPaperScissorsCycle 2 = ![1, -1, 0] :=
+  rockPaperScissorsCycle_three_mul_add_two 0
+
 /-- The payoffs of rock-paper-scissors against a cycling opponent have range `2`. -/
 theorem hasRange_rockPaperScissorsCycle : HasRange rockPaperScissorsCycle 2 := by
   refine hasRange_iff.2 fun t a b ↦ ?_
@@ -251,6 +269,7 @@ theorem hasRange_rockPaperScissorsCycle : HasRange rockPaperScissorsCycle 2 := b
   fin_cases j <;> fin_cases a <;> fin_cases b <;> norm_num
 
 /-- After `m` full cycles of the opponent, every action has cumulative payoff `0`. -/
+@[simp]
 theorem sum_range_three_mul_rockPaperScissorsCycle (m : ℕ) (a : Fin 3) :
     ∑ t ∈ range (3 * m), rockPaperScissorsCycle t a = 0 := by
   induction m with
@@ -260,20 +279,20 @@ theorem sum_range_three_mul_rockPaperScissorsCycle (m : ℕ) (a : Fin 3) :
     fin_cases a <;> simp
 
 /-- After `m` full cycles of the opponent, the regret of Hedge with learning rate `η` against every
-action is `m * (1 + exp η - 2 * exp (-η)) / (1 + exp η + exp (-η))`: within each cycle Hedge follows
-the payoffs of the previous rounds, which the opponent's next move punishes. -/
+action is `m * (1 + exp η - 2 * exp (-η)) / (1 + exp η + exp (-η))`. For `η > 0` this is positive
+when `0 < m`: within each cycle Hedge follows the payoffs of the previous rounds, which the
+opponent's next move punishes. -/
 theorem regret_hedge_rockPaperScissorsCycle (η : ℝ) (m : ℕ) (a : Fin 3) :
     regret ((hedge η).play rockPaperScissorsCycle) rockPaperScissorsCycle (3 * m) a =
       m * ((1 + Real.exp η - 2 * Real.exp (-η)) / (1 + Real.exp η + Real.exp (-η))) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have hS := sum_range_three_mul_rockPaperScissorsCycle m
     have hZ : 1 + Real.exp η + Real.exp (-η) ≠ 0 := by positivity
     have hZ₁ : Real.exp (-η) + Real.exp η + 1 ≠ 0 := by positivity
     rw [mul_add_one, regret_succ, regret_succ, regret_succ, ih]
     fin_cases a <;>
-    · simp [dotProduct, Fin.sum_univ_three, sum_range_succ, hS]
+    · simp [dotProduct, Fin.sum_univ_three, sum_range_succ]
       field_simp
       ring
 
@@ -310,14 +329,12 @@ private theorem regretMatchingRegret_succ_vecCons {u : ℕ → Fin 3 → ℝ} {t
 private theorem regretMatchingRegret_rockPaperScissorsCycle_three :
     regretMatchingRegret rockPaperScissorsCycle 3 = ![1, 1, 1] := by
   have h1 : regretMatchingRegret rockPaperScissorsCycle 1 = ![0, 1, -1] := by
-    have h0 := rockPaperScissorsCycle_three_mul 0
-    rw [mul_zero] at h0
     ext a
-    rw [regretMatchingRegret_succ, h0]
+    rw [regretMatchingRegret_succ, rockPaperScissorsCycle_zero]
     fin_cases a <;> simp [dotProduct, Fin.sum_univ_three]
-  have h2 := regretMatchingRegret_succ_vecCons h1 (rockPaperScissorsCycle_three_mul_add_one 0)
+  have h2 := regretMatchingRegret_succ_vecCons h1 rockPaperScissorsCycle_one
     (x' := 0) (y' := 1) (z' := 0) (w := 0) (by simp) (by simp) (by simp) (by simp) (by simp)
-  have h3 := regretMatchingRegret_succ_vecCons h2 (rockPaperScissorsCycle_three_mul_add_two 0)
+  have h3 := regretMatchingRegret_succ_vecCons h2 rockPaperScissorsCycle_two
     (x' := 0) (y' := 1) (z' := 0) (w := -1) (by simp) (by simp) (by simp) (by simp) (by simp)
   simpa using h3
 
