@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -41,6 +41,8 @@ cannot be dropped.
 * `Complex.ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast` —
   `(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s` for `b` outside the
   nonpositive integers, the Kummer side of DLMF 13.2.7.
+* `Complex.regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_eval_laguerre` —
+  the terminating regularized Kummer function in terms of Laguerre polynomials for every parameter.
 * `Complex.eval_laguerre_eq_regularizedHGFun` — the Laguerre polynomials as Kummer functions
   (DLMF 13.6.19).
 
@@ -108,22 +110,22 @@ theorem ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast 
   rw [regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum]
   rw [← mul_assoc, ← hG, ← mul_assoc, mul_inv_cancel₀ hGm, one_mul]
 
+/-- The terminating regularized Kummer function satisfies
+`𝐌(-n, α + 1, z) = Γ(α + 1 + n)⁻¹ n! Lₙ^{(α)}(z)` even when `α + 1` is a nonpositive integer. -/
+theorem regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_eval_laguerre (α z : ℂ) (n : ℕ) :
+    regularizedHGFun {-(n : ℂ)} {α + 1} z =
+      (Gamma (α + 1 + n))⁻¹ * (n ! * (laguerre α n).eval z) := by
+  rw [regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum, factorial_mul_eval_laguerre]
+
 /-- **The Laguerre polynomials as Kummer functions** (DLMF 13.6.19): for `α + 1` outside the
 nonpositive integers, `Lₙ^{(α)}(z) = (α + 1)ₙ / n! · Γ(α + 1) 𝐌(-n, α + 1, z)`, that is
 `(α + 1)ₙ / n! · M(-n, α + 1, z)` with Kummer's function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. -/
 theorem eval_laguerre_eq_regularizedHGFun {α : ℂ} (hα : ∀ m : ℕ, α + 1 ≠ -m) (n : ℕ) (z : ℂ) :
     (laguerre α n).eval z = (ascPochhammer ℂ n).eval (α + 1) / n ! *
       (Gamma (α + 1) * regularizedHGFun {-(n : ℂ)} {α + 1} z) := by
-  rw [div_mul_eq_mul_div,
-    ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hα, sum_div,
-    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n))]
-  refine sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hkn, Nat.cast_choose ℂ hkn, neg_pow z]
-  simp only [eq_ratCast, Rat.cast_div, Rat.cast_one, Rat.cast_mul, Rat.cast_natCast]
-  -- Match the shifted Pochhammer arguments after expanding the Laguerre coefficient.
-  rw [show α + 1 + k = α + k + 1 by ring]
-  have hn0 : (n ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  field_simp
+  have hΓ := Gamma_ne_zero (TauCeti.add_natCast_ne_neg_natCast hα n)
+  rw [regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_eval_laguerre,
+    div_mul_eq_mul_div, ← mul_assoc, ← Gamma_add_natCast_eq_ascPochhammer_eval_mul hα,
+    mul_inv_cancel_left₀ hΓ, mul_div_cancel_left₀ _ (by exact_mod_cast n.factorial_ne_zero)]
 
 end Complex

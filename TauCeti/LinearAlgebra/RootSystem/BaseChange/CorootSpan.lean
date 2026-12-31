@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Defs
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -58,20 +59,6 @@ private lemma sum_smul_tmul_coroot_eq [Fintype ι] {a : ι → A}
       Finset.sum_sub_distrib, smul_smul, ← Finset.sum_smul]
     rw [h, zero_smul, sub_zero, ih]
 
-/-- Permuting the root values of a vector by reflections changes it by a vector of the
-scalar-extended coroot span. -/
-private lemma exists_mem_span_coroot_baseChange_root'_sub {g : Equiv.Perm ι}
-    (hg : g ∈ P.weylGroupToPerm.range) (y : A ⊗[R] N) :
-    ∃ t ∈ Submodule.span A (range fun i ↦ (1 : A) ⊗ₜ[R] P.coroot i),
-      ∀ j, (P.root' j).baseChange A (y - t) = (P.root' (g j)).baseChange A y := by
-  induction hg using range_weylGroupToPerm_induction generalizing y with
-  | one => exact ⟨0, zero_mem _, by simp⟩
-  | mul_left i g _ ih =>
-    obtain ⟨t, ht, h⟩ := ih (y - (P.root' i).baseChange A y • (1 : A) ⊗ₜ[R] P.coroot i)
-    refine ⟨(P.root' i).baseChange A y • (1 : A) ⊗ₜ[R] P.coroot i + t,
-      add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))) ht, fun j ↦ ?_⟩
-    rw [← sub_sub, h, Equiv.Perm.mul_apply, root'_reflectionPerm_baseChange_apply]
-
 variable (A) [Finite ι] [Algebra ℚ A]
 
 /-- For finitely many roots and a `ℚ`-algebra `A`, the scalar-extended coroot span and the common
@@ -84,9 +71,8 @@ theorem isCompl_span_coroot_iInf_ker_baseChange :
   let : Module ℚ (A ⊗[R] N) := Module.compHom _ (algebraMap ℚ A)
   have : HasUniqueDiv (A ⊗[R] N) := .of_isTorsionFree ℚ _
   have : HasUniqueDiv A := .of_isTorsionFree ℚ _
-  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) := by
-    simpa using (IsUnit.mk0 (Fintype.card P.weylGroupToPerm.range : ℚ)
-      (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)).map (algebraMap ℚ A)
+  have hcard : IsUnit (Fintype.card P.weylGroupToPerm.range : A) :=
+    TauCeti.isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero
   constructor
   · -- A vector of the span killed by all roots equals its average, which is zero.
     refine Submodule.disjoint_def.mpr fun y hy hker ↦ hcard.smul_eq_zero.mp ?_
@@ -98,21 +84,16 @@ theorem isCompl_span_coroot_iInf_ker_baseChange :
     rw [← Finset.smul_sum, two_nsmul_eq_zero.mp (P.two_nsmul_sum_range_weylGroupToPerm_eq_zero
       (v := fun i ↦ (1 : A) ⊗ₜ[R] P.coroot i) (fun i ↦ by simp [TensorProduct.tmul_neg]) j),
       smul_zero]
-  · -- The average of a vector differs from it by a vector of the span, and is killed by all roots.
+  · -- Some vector of the span has the same root values as a given vector.
     rw [codisjoint_iff, eq_top_iff]
     intro y _
-    choose t ht htroot using fun g : P.weylGroupToPerm.range ↦
-      P.exists_mem_span_coroot_baseChange_root'_sub g.property y
-    obtain ⟨u, hu⟩ := hcard.exists_left_inv
-    refine Submodule.mem_sup.mpr ⟨u • ∑ g, t g, Submodule.smul_mem _ _
-      (Submodule.sum_mem _ fun g _ ↦ ht g), y - u • ∑ g, t g, ?_, add_sub_cancel _ _⟩
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker]
-    intro j
-    have hy : y - u • ∑ g, t g = u • ∑ g, (y - t g) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, smul_sub,
-        ← Nat.cast_smul_eq_nsmul A, smul_smul, hu, one_smul]
-    rw [hy, map_smul, map_sum, Finset.sum_congr rfl fun g _ ↦ htroot g j,
-      two_nsmul_eq_zero.mp (P.two_nsmul_sum_range_weylGroupToPerm_eq_zero
-        (v := fun i ↦ (P.root' i).baseChange A y) (fun i ↦ by simp) j), smul_zero]
+    have hr (i j : ι) : (P.root' j).baseChange A ((1 : A) ⊗ₜ[R] P.coroot i) =
+        algebraMap R A (P.pairing j i) := by
+      simp [Algebra.algebraMap_eq_smul_one]
+    obtain ⟨t, ht, h⟩ := P.exists_mem_span_range_forall_apply_eq hr
+      (c := fun j ↦ (P.root' j).baseChange A y) fun i j ↦ by
+        rw [root'_reflectionPerm_baseChange_apply, map_sub, map_smul, hr, smul_eq_mul, mul_comm]
+    refine Submodule.mem_sup.mpr ⟨t, ht, y - t, ?_, add_sub_cancel _ _⟩
+    simp only [Submodule.mem_iInf, LinearMap.mem_ker, map_sub, h, sub_self, implies_true]
 
 end RootPairing

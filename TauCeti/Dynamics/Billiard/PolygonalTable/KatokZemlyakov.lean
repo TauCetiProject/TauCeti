@@ -31,6 +31,7 @@ structure of `S_P` has its two kinds of regular charts; the vertices of `P` give
 * `TauCeti.PolygonalTable.mirrorStructure`: the sides of a table as mirrors, labelled by the side
   reflections in the reflection group.
 * `TauCeti.PolygonalTable.KatokZemlyakovSurface`: the unfolding `S_P` of that mirror structure.
+* `TauCeti.PolygonalTable.vertexPoints`: the points of the surface over the vertices of the table.
 
 ## Main results
 
@@ -39,11 +40,13 @@ structure of `S_P` has its two kinds of regular charts; the vertices of `P` give
   connected. For a rational table it is compact, by
   `TauCeti.MirrorStructure.compactSpace_unfolding`.
 * `TauCeti.PolygonalTable.isotropy_mirrorStructure_eq_bot_of_mem_interior`,
+  `TauCeti.PolygonalTable.point_eq_point_iff_of_mem_interior`,
   `TauCeti.PolygonalTable.isOpenEmbedding_domRestrict_interior_point`: over the interior no
   copies are glued, and each copy of the interior is an open embedding into `S_P`.
 * `TauCeti.PolygonalTable.mem_isotropy_mirrorStructure_iff_of_mem_sideInterior`,
   `TauCeti.PolygonalTable.point_eq_point_iff_of_mem_sideInterior`: over the relative interior of a
   side `S` the isotropy group is `{1, σ_S}`, so the copy `g` is glued exactly to the copy `g σ_S`.
+* `TauCeti.PolygonalTable.finite_vertexPoints`: a rational table has finitely many vertex points.
 
 ## References
 
@@ -86,6 +89,25 @@ theorem reflection_mirrorStructure_sq (s : T.Side) : T.mirrorStructure.reflectio
     rw [pow_two, Subgroup.coe_mul, coe_reflection_mirrorStructure,
       Billiard.sideReflection_eq_conjReflection_sq, Subgroup.coe_one]
     exact Complex.conjReflection_mul_self _
+
+/-- No side reflection is the identity of the reflection group. -/
+theorem reflection_mirrorStructure_ne_one (s : T.Side) : T.mirrorStructure.reflection s ≠ 1 :=
+  fun h => by
+    have h' := coe_reflection_mirrorStructure s
+    rw [h, Subgroup.coe_one, Billiard.sideReflection_eq_conjReflection_sq,
+      ← map_one rotation] at h'
+    exact Complex.rotation_ne_conjReflection _ _ h'
+
+/-- Multiplying twice by a side reflection changes nothing: `g σ_S σ_S = g`. -/
+@[simp]
+theorem mul_reflection_mul_reflection (g : T.reflectionGroup) (s : T.Side) :
+    g * T.mirrorStructure.reflection s * T.mirrorStructure.reflection s = g := by
+  rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one]
+
+/-- The two copies `g` and `g σ_S` glued along a side `S` are different. -/
+theorem mul_reflection_ne (g : T.reflectionGroup) (s : T.Side) :
+    g * T.mirrorStructure.reflection s ≠ g :=
+  fun h => reflection_mirrorStructure_ne_one s (mul_eq_left.1 h)
 
 variable (T)
 
@@ -131,6 +153,13 @@ theorem isotropy_mirrorStructure_eq_bot_of_mem_interior {x : T.carrier}
   T.mirrorStructure.isotropy_eq_bot fun s hs =>
     disjoint_left.1 (disjoint_interior_frontier (s := T.carrier)) hx (T.side_subset_frontier s hs)
 
+/-- An interior point of the table lies in one copy only. -/
+theorem point_eq_point_iff_of_mem_interior {x y : T.carrier} (hx : (x : ℂ) ∈ interior T.carrier)
+    {g h : T.reflectionGroup} :
+    T.mirrorStructure.point g x = T.mirrorStructure.point h y ↔ x = y ∧ h = g := by
+  rw [MirrorStructure.point_eq_point_iff, isotropy_mirrorStructure_eq_bot_of_mem_interior hx,
+    Subgroup.mem_bot, inv_mul_eq_one, eq_comm (a := g)]
+
 variable (T) in
 /-- Each copy of the interior of the table is an open embedding into the Katok–Zemlyakov
 surface. -/
@@ -159,5 +188,60 @@ theorem point_eq_point_iff_of_mem_sideInterior {x y : T.carrier} {s : T.Side}
       x = y ∧ (h = g ∨ h = g * T.mirrorStructure.reflection s) := by
   rw [MirrorStructure.point_eq_point_iff, mem_isotropy_mirrorStructure_iff_of_mem_sideInterior hx,
     inv_mul_eq_one, inv_mul_eq_iff_eq_mul, eq_comm (a := g)]
+
+/-! ### The vertex points -/
+
+variable (T)
+
+/-- The **vertex points** of the Katok–Zemlyakov surface: the points over the vertices of the
+table. -/
+def vertexPoints : Set T.KatokZemlyakovSurface :=
+  {p | (T.mirrorStructure.proj p : ℂ) ∈ T.vertexSet}
+
+variable {T}
+
+/-- A point of the surface is a vertex point exactly when it lies over a vertex of the table. -/
+theorem mem_vertexPoints_iff {p : T.KatokZemlyakovSurface} :
+    p ∈ T.vertexPoints ↔ (T.mirrorStructure.proj p : ℂ) ∈ T.vertexSet :=
+  Iff.rfl
+
+/-- The point `[g, x]` is a vertex point exactly when `x` is a vertex of the table. -/
+@[simp]
+theorem point_mem_vertexPoints {g : T.reflectionGroup} {x : T.carrier} :
+    T.mirrorStructure.point g x ∈ T.vertexPoints ↔ (x : ℂ) ∈ T.vertexSet := by
+  rw [mem_vertexPoints_iff, MirrorStructure.proj_point]
+
+/-- Relabelling the copies preserves the vertex points. -/
+@[simp]
+theorem smul_mem_vertexPoints {h : T.reflectionGroup} {p : T.KatokZemlyakovSurface} :
+    h • p ∈ T.vertexPoints ↔ p ∈ T.vertexPoints := by
+  rw [mem_vertexPoints_iff, mem_vertexPoints_iff, MirrorStructure.proj_smul]
+
+variable (T)
+
+/-- The set of vertex points is closed. -/
+theorem isClosed_vertexPoints : IsClosed T.vertexPoints :=
+  T.finite_vertexSet.isClosed.preimage
+    (continuous_subtypeVal.comp T.mirrorStructure.continuous_proj)
+
+/-- The complement of the vertex points is open. -/
+theorem isOpen_compl_vertexPoints : IsOpen T.vertexPointsᶜ :=
+  T.isClosed_vertexPoints.isOpen_compl
+
+/-- The Katok–Zemlyakov surface of a rational table has finitely many vertex points. -/
+theorem finite_vertexPoints [Finite T.reflectionGroup] : T.vertexPoints.Finite := by
+  have hfin : {x : T.carrier | (x : ℂ) ∈ T.vertexSet}.Finite :=
+    T.finite_vertexSet.preimage Subtype.val_injective.injOn
+  refine ((finite_univ (α := T.reflectionGroup)).image2 T.mirrorStructure.point hfin).subset ?_
+  intro p hp
+  induction p using MirrorStructure.Unfolding.induction_on with
+  | point g x => exact ⟨g, mem_univ g, x, point_mem_vertexPoints.1 hp, rfl⟩
+
+/-- There are points of the surface that are not vertex points. -/
+instance instNonemptyComplVertexPoints : Nonempty ↥T.vertexPointsᶜ := by
+  obtain ⟨w, hw⟩ := T.nonempty_interior
+  refine ⟨T.mirrorStructure.point 1 ⟨w, interior_subset hw⟩, fun h => ?_⟩
+  exact Set.disjoint_left.1 disjoint_interior_frontier hw
+    (T.vertexSet_subset_frontier (point_mem_vertexPoints.1 h))
 
 end TauCeti.PolygonalTable

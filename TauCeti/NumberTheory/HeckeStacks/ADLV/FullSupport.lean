@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 public import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
 import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
@@ -120,23 +121,11 @@ theorem affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
     exact permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt hϖ hu hw hx
   · rw [MonoidHom.id_apply, hs]
     exact iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt hϖ hu hw hx
-  · obtain ⟨x, hx, h⟩ := exists_mem_iwahori_permutationGL_swap_mul_mul_mem_doubleCoset (O := O)
-      k.castSucc_lt_succ
-    obtain ⟨y, hy, z, hz, h⟩ := DoubleCoset.mem_doubleCoset.1 h
-    refine ⟨_, Subgroup.mem_map_of_mem _ hx, DoubleCoset.mem_doubleCoset.2
-      ⟨_, Subgroup.mem_map_of_mem _ hy, _, Subgroup.mem_map_of_mem _ hz, ?_⟩⟩
-    simpa [hs, map_permutationGL] using congrArg (GeneralLinearGroup.map (algebraMap O L)) h
-  · -- The exchange property for the reflection in the simple root `k`.
-    obtain ⟨s, hs⟩ :=
-      (diagonalRootBase.{v} n).exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx
-        ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩)
-    rw [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv, map_mul, map_mul,
-      diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← hs] at hw
-    have h :=
-      RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
-        _ hw
-    rwa [hs, ← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul, ← map_mul,
-      EmbeddingLike.apply_eq_iff_eq] at h
+  · simpa [affineSimpleReflection_some] using
+      exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset hu (some k)
+  · rw [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv] at hw
+    rw [← affineSimpleReflection_some] at hw ⊢
+    exact iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul hw.le
 
 end ReductionPath
 

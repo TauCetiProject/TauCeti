@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
 public import TauCeti.FieldTheory.GaloisCohomology.Residue.Coefficients
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HochschildSerreEdge.Residue
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
@@ -29,7 +31,8 @@ invertible in `O`. This file constructs the residue map
 ```
 
 on explicit continuous cohomology, and proves that it carries the Galois symbol of `K` to minus the
-Kummer class of the tame symbol.
+Kummer class of the tame symbol. It also proves that `∂` commutes with the change of level
+`μₙ → μₘ` for `m ∣ n`, which makes the residues at the levels `ℓʳ` a compatible family.
 
 Fix a separably closed place `w` over `O`, with decomposition group `D` and inertia group `I`. A
 class on the absolute Galois group of `K` is restricted to `D`. As `H²(I, μₙ ⊗ μₙ) = 0`, the
@@ -67,6 +70,9 @@ No henselian or completeness hypothesis is made on `O`, and `k` need not be perf
   the cup product of two Kummer classes, for a uniformizer and a unit, in both orders, and for two
   units; `ValuationSubring.SepPlace.residueH2_explicitCup11_kummerMap_self_of_irreducible`: the
   residue of the square of the Kummer class of a uniformizer.
+* `ValuationSubring.SepPlace.residueH2_explicitCoeff2_kummerCoeffPow` and
+  `ValuationSubring.SepPlace.residueH2_kummerTensorPow`: `∂` commutes with the change of level
+  `μₙ → μₘ`, `ζ ↦ ζ ^ (n / m)`, for `m ∣ n`.
 * `ValuationSubring.SepPlace.residueH2_galoisSymbol`: `∂` of the Galois symbol of `x ∈ K₂(K)` is
   minus the Kummer class of the tame symbol of `x`.
 
@@ -406,6 +412,15 @@ theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_coe (u v : O.unitGroup) 
     w.explicitRes1_kummerMap_coe hn,
     ← explicitInfl2_explicitCup11, edgeResidue_explicitInfl2, map_zero]
 
+/-- The absolute Galois group is locally compact, being compact and Hausdorff. Instance search
+does not find this within its default budget under the imports of this file, so it is assembled
+here from the Krull topology being Hausdorff. -/
+local instance : LocallyCompactSpace (AbsoluteGaloisGroup K) :=
+  have : R1Space (AbsoluteGaloisGroup K) := @T2Space.r1Space _ _ krullTopology_t2
+  have : WeaklyLocallyCompactSpace (AbsoluteGaloisGroup K) :=
+    ⟨fun _ ↦ ⟨Set.univ, isCompact_univ, Filter.univ_mem⟩⟩
+  WeaklyLocallyCompactSpace.locallyCompactSpace
+
 /-- **The residue of `κ(u) ⌣ κ(π)`** is minus the Kummer class of the residue of `u`, for a unit `u`
 and a uniformizer `π` of `O`. -/
 theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_of_irreducible {ϖ : O}
@@ -438,6 +453,88 @@ theorem residueH2_explicitCup11_kummerMap_self_of_irreducible {ϖ : O} (hϖ : Ir
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).injective ?_)
   rw [← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
     ← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11, SymbolGroup.symbol_self]
+
+/-! ### Change of level -/
+
+section Level
+
+variable {m : ℕ} (hmn : m ∣ n)
+
+/-- The change of level preserves the kernel of the residue. -/
+private theorem residueH2_explicitCoeff2_kummerCoeffPow_eq_zero
+    {x : H2 (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)}
+    (hx : w.residueH2 hn x = 0) :
+    w.residueH2 (hn.natCast_of_dvd hmn) (explicitCoeff2 _ _
+      (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)) continuous_of_discreteTopology x) = 0 := by
+  rw [residueH2_eq_zero_iff] at hx ⊢
+  obtain ⟨t, ht⟩ := hx
+  -- the change of level, as an equivariant map for the decomposition group
+  let f : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2
+      →+[w.place.decompositionSubgroup K]
+        DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K m) 2 :=
+    { toAddMonoidHom := mapDistribMulActionHom 2 (kummerCoeffPow K hmn)
+      map_smul' := fun d ↦ map_smul (mapDistribMulActionHom 2 (kummerCoeffPow K hmn))
+        (d : AbsoluteGaloisGroup K) }
+  rw [explicitRes2_explicitCoeff2 _ _ _ f fun _ ↦ rfl, ← ht]
+  exact explicitCoeff2_explicitInfl2_mem_range _ _ _ f _ t
+
+/-- **The residue commutes with change of level**: for `m ∣ n`, the residue at level `m` of the
+image of `x ∈ H²(K, μₙ ⊗ μₙ)` under `μₙ ⊗ μₙ → μₘ ⊗ μₘ` is the image under `μₙ → μₘ` of the residue
+of `x` at level `n`. Both coefficient maps are the power map `ζ ↦ ζ ^ (n / m)`, in each factor. -/
+theorem residueH2_explicitCoeff2_kummerCoeffPow
+    (x : H2 (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)) :
+    w.residueH2 (hn.natCast_of_dvd hmn) (explicitCoeff2 _ _
+      (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)) continuous_of_discreteTopology x) =
+      explicitCoeff1 _ _ (kummerCoeffPow (ResidueField O) hmn) continuous_of_discreteTopology
+        (w.residueH2 hn x) := by
+  have hm : IsUnit (m : O) := hn.natCast_of_dvd hmn
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  let a : Kˣ := Units.mk0 ((ϖ : O) : K) (by simpa using hϖ.ne_zero)
+  -- the residue of `x` is that of `y = κ(π) ⌣ κ(u)` for a unit `u`, so `∂(x - y) = 0`
+  obtain ⟨b, hb⟩ := kummerMap_surjective hn.natCast_of_algebra
+    (Multiplicative.ofAdd (w.residueH2 hn x))
+  obtain ⟨u, rfl⟩ := O.surjective_unitGroupToResidueFieldUnits b
+  set y := explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
+    continuous_of_discreteTopology smul_tmulPairing
+      (kummerMap K n hn.natCast_of_algebra a).toAdd
+      (kummerMap K n hn.natCast_of_algebra (u : Kˣ)).toAdd with hy
+  have hyx : w.residueH2 hn y = w.residueH2 hn x :=
+    (w.residueH2_explicitCup11_kummerMap_kummerMap_coe_of_irreducible hn hϖ rfl u).trans
+      (congrArg Multiplicative.toAdd hb)
+  have hxy : w.residueH2 hn (x - y) = 0 := by rw [map_sub, hyx, sub_self]
+  -- the change of level sends `y` to `κ(π) ⌣ κ(u)` at level `m`
+  rw [← sub_add_cancel x y, map_add, map_add, map_add,
+    w.residueH2_explicitCoeff2_kummerCoeffPow_eq_zero hn hmn hxy, hxy, zero_add, zero_add, hy,
+    explicitCoeff2_explicitCup11 (hμ' := continuous_of_discreteTopology)
+      (hequiv' := smul_tmulPairing) (hcM := continuous_of_discreteTopology)
+      (hcN := continuous_of_discreteTopology) (hcP := continuous_of_discreteTopology)
+      (fP := mapDistribMulActionHom 2 (kummerCoeffPow K hmn))
+      (hpair := fun _ _ ↦ (mapDistribMulActionHom_apply _ _).trans (map_tmulPairing _ _ _)),
+    explicitCoeff1_kummerCoeffPow_kummerMap, explicitCoeff1_kummerCoeffPow_kummerMap,
+    w.residueH2_explicitCup11_kummerMap_kummerMap_coe_of_irreducible hm hϖ rfl u,
+    w.residueH2_explicitCup11_kummerMap_kummerMap_coe_of_irreducible hn hϖ rfl u,
+    explicitCoeff1_kummerCoeffPow_kummerMap]
+
+/-- **The residue commutes with change of level**, for the change of level
+`TauCeti.kummerTensorPow` on Mathlib's continuous cohomology: for `m ∣ n`, the residue at level `m`
+of the image of `x ∈ H²(K, μₙ ⊗ μₙ)` in `H²(K, μₘ ⊗ μₘ)` is the image under `μₙ → μₘ` of the residue
+of `x` at level `n`. -/
+theorem residueH2_kummerTensorPow
+    (x : H2 (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)) :
+    w.residueH2 (hn.natCast_of_dvd hmn)
+        ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+          (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K m) 2)).symm
+          (kummerTensorPow K hmn 2 2 (explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+            (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) x))) =
+      explicitCoeff1 _ _ (kummerCoeffPow (ResidueField O) hmn) continuous_of_discreteTopology
+        (w.residueH2 hn x) := by
+  rw [kummerTensorPow_explicitH2AddEquivContinuousCohomology, AddEquiv.symm_apply_apply]
+  exact w.residueH2_explicitCoeff2_kummerCoeffPow hn hmn x
+
+end Level
 
 /-! ### Comparison with the tame symbol -/
 

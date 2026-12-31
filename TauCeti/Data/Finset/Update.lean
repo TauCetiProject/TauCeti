@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Data.Finset.Update
-public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Finite.Range
-import Mathlib.Basic.Finite.Prod
-import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Order.Interval.Set.Fin
 
 /-!
 # Evaluating a function updated on a finite set
@@ -33,8 +30,11 @@ dependent functions agreeing with a given one off `s` form a finite set, the ran
 in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Such a sum over `insert i s` splits off a sum
 over the value at `i` (`Finset.sum_toFinset_setOf_forall_notMem_eq_insert`), and the number of these
 functions is the product of the sizes of the codomains over `s`
-(`Finset.card_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
-outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
+(`Finset.card_toFinset_setOf_forall_notMem_eq`). Without finiteness assumptions, the extended
+cardinality in `ℕ∞` is the product over `s` of `ENat.card` of the codomains
+(`Finset.encard_setOf_forall_notMem_eq`, and `Set.encard_setOf_fin_forall_notMem_eq` for
+length-`n` tuples). Updating `s.piecewise f g`
+at an index outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
 Changing the value at `i` from `c` to `d` maps the functions with value `c` at `i` bijectively
 onto those with value `d` at `i` (`Finset.prod_filter_apply_eq_update`).
 Updating a function at `i` to a nonzero value removes `i` from its zeros in a finset `s` and leaves
@@ -273,4 +273,44 @@ theorem card_toFinset_setOf_forall_notMem_eq (s : Finset ι) [∀ i : s, Fintype
   rw [card_eq_sum_ones, sum_toFinset_setOf_forall_notMem_eq, ← card_eq_sum_ones, card_univ,
     Fintype.card_pi]
 
+/-- The extended cardinality of the set of functions agreeing with `ω` off a finite set `s` is
+the product over `s` of the extended cardinalities of the codomains. -/
+theorem encard_setOf_forall_notMem_eq (s : Finset ι) (ω : ∀ i, π i) :
+    ({x : ∀ i, π i | ∀ i ∉ s, x i = ω i}).encard = ∏ i ∈ s, ENat.card (π i) := by
+  classical
+  have hrange : Set.range (Function.updateFinset ω s) =
+      {x : ∀ i, π i | ∀ i ∉ s, x i = ω i} := by
+    ext x
+    refine ⟨?_, fun hx ↦ ⟨s.restrict x, Function.updateFinset_restrict_of_eqOn_compl hx⟩⟩
+    rintro ⟨y, rfl⟩ i hi
+    exact Function.updateFinset_apply_of_notMem hi
+  have hinj : Function.Injective (Function.updateFinset ω s) :=
+    Function.LeftInverse.injective (Function.restrict_updateFinset ω)
+  rw [← hrange, hinj.encard_range, ← Set.encard_univ, ← Set.pi_univ (Set.univ : Set s),
+    Set.encard_pi_eq_prod_encard]
+  simp only [Set.encard_univ]
+  exact Finset.prod_coe_sort s fun i ↦ ENat.card (π i)
+
 end Finset
+
+namespace Set
+
+/-- The extended cardinality of the set of length-`n` tuples in `α` agreeing with `ω` at all
+indices outside `S : Set ℕ` is `ENat.card α ^ (S ∩ Set.Iio n).ncard`. -/
+theorem encard_setOf_fin_forall_notMem_eq {α : Type*} (S : Set ℕ) (n : ℕ)
+    (ω : Fin n → α) :
+    ({p : Fin n → α | ∀ i : Fin n, (i : ℕ) ∉ S → p i = ω i}).encard =
+      ENat.card α ^ (S ∩ Set.Iio n).ncard := by
+  classical
+  let s : Finset (Fin n) := (Fin.val ⁻¹' S : Set (Fin n)).toFinset
+  have hset : {p : Fin n → α | ∀ i : Fin n, (i : ℕ) ∉ S → p i = ω i} =
+      {p : Fin n → α | ∀ i ∉ s, p i = ω i} := by
+    ext p
+    simp [s]
+  have hcard : s.card = (S ∩ Set.Iio n).ncard := by
+    rw [← Set.ncard_coe_finset, Set.coe_toFinset,
+      ← Set.ncard_image_of_injective _ Fin.val_injective,
+      Set.image_preimage_eq_inter_range, Fin.range_val]
+  rw [hset, s.encard_setOf_forall_notMem_eq ω, Finset.prod_const, hcard]
+
+end Set

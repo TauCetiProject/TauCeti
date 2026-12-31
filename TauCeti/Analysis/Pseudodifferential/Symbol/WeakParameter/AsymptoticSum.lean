@@ -55,6 +55,11 @@ remainder is the remainder of the Borel sum `TauCeti.Symbol.borelSum` of the sym
   proportional by a scalar function `g` of the parameter have asymptotic sums proportional by `g`.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.iteratedDerivSymbol`: an asymptotic sum gives, at
   each parameter `r ∈ R` and for each `j`, an asymptotic sum of the `j`-th parameter derivatives.
+* `TauCeti.WeakParameterSymbol.diagonalTerms`,
+  `TauCeti.WeakParameterSymbol.IsAsymptoticSum.diagonalTerms`: expanding every term `cⱼ ∼ ∑ₖ e j k`
+  of an asymptotic sum gives the asymptotic sum of the diagonal sums `∑_{j + k = l} e j k`.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.comp_diagonalTerms`: the pointwise composition of
+  asymptotic sums `b ∼ ∑ⱼ sⱼ` and `a ∼ ∑ₖ tₖ` is the asymptotic sum of `∑_{j + k = l} sⱼ ∘ tₖ`.
 
 ## References
 
@@ -365,6 +370,142 @@ theorem IsAsymptoticSum.iteratedDerivSymbol {b : WeakParameterSymbol n R V W d (
   rw [iteratedDeriv_fun_sub (b.contDiffAt_coefficient p hr)
       (ContDiffAt.sum fun k _ => (a k).contDiffAt_coefficient p hr),
     iteratedDeriv_fun_sum fun k _ => (a k).contDiffAt_coefficient p hr]
+
+/-! ### Operations on asymptotic sums -/
+
+@[simp]
+theorem isAsymptoticSum_zero :
+    (0 : WeakParameterSymbol n R V W d (m 0)).IsAsymptoticSum
+      fun k ↦ (0 : WeakParameterSymbol n R V W d (m k)) :=
+  fun _ ↦ ⟨0, by simp⟩
+
+theorem IsAsymptoticSum.add {b b' : WeakParameterSymbol n R V W d (m 0)}
+    {a a' : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a)
+    (h' : b'.IsAsymptoticSum a') : (b + b').IsAsymptoticSum fun k ↦ a k + a' k := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  obtain ⟨c', hc'⟩ := h' N
+  refine ⟨c + c', ?_⟩
+  simp only [coefficient_add, ← hc, ← hc', sum_add_distrib]
+  abel
+
+theorem IsAsymptoticSum.smul {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a) (z : ℂ) :
+    (z • b).IsAsymptoticSum fun k ↦ z • a k := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  exact ⟨z • c, by simp only [coefficient_smul, ← hc, smul_sub, smul_sum]⟩
+
+theorem IsAsymptoticSum.neg {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a) :
+    (-b).IsAsymptoticSum fun k ↦ -a k := by
+  simpa using h.smul (-1)
+
+@[simp]
+theorem isAsymptoticSum_neg_iff {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} :
+    (-b).IsAsymptoticSum (fun k ↦ -a k) ↔ b.IsAsymptoticSum a :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, .neg⟩
+
+theorem IsAsymptoticSum.sub {b b' : WeakParameterSymbol n R V W d (m 0)}
+    {a a' : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a)
+    (h' : b'.IsAsymptoticSum a') : (b - b').IsAsymptoticSum fun k ↦ a k - a' k := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
+
+section Comp
+
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ : ℝ}
+
+/-- Composing an asymptotic sum pointwise with a fixed symbol on the left gives the asymptotic sum
+of the compositions. -/
+theorem IsAsymptoticSum.comp_left {a : WeakParameterSymbol n R V W d (m 0)}
+    {t : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : a.IsAsymptoticSum t)
+    (b : WeakParameterSymbol n R W U d μ) :
+    IsAsymptoticSum (m := fun k ↦ μ + m k) (b.comp a) fun k ↦ b.comp (t k) := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  refine ⟨b.comp c, funext fun p ↦ funext fun r ↦ ?_⟩
+  simp [← hc, ContinuousLinearMap.comp_finsetSum]
+
+/-- Composing an asymptotic sum pointwise with a fixed symbol on the right gives the asymptotic sum
+of the compositions. -/
+theorem IsAsymptoticSum.comp_right {b : WeakParameterSymbol n R W U d (m 0)}
+    {s : ∀ k, WeakParameterSymbol n R W U d (m k)} (h : b.IsAsymptoticSum s)
+    (a : WeakParameterSymbol n R V W d μ) :
+    IsAsymptoticSum (m := fun k ↦ m k + μ) (b.comp a) fun k ↦ (s k).comp a := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  refine ⟨c.comp a, funext fun p ↦ funext fun r ↦ ?_⟩
+  simp [← hc, ContinuousLinearMap.finsetSum_comp]
+
+end Comp
+
+section Rearrangement
+
+variable {μ : ℝ}
+
+/-- **The diagonal sums of a double sequence of symbols.** For weakly parameter-dependent symbols
+`e j k` of frequency orders `μ - j - k`, the symbol `∑_{j + k = l} e j k` of order `μ - l`. These
+are the terms of the expansion obtained by expanding every term of an asymptotic sum
+(`TauCeti.WeakParameterSymbol.IsAsymptoticSum.diagonalTerms`). -/
+def diagonalTerms (e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k)) (l : ℕ) :
+    WeakParameterSymbol n R V W d (μ - l) :=
+  ∑ j : Fin (l + 1), inclusion (le_of_eq (by rw [Nat.cast_sub j.is_le]; ring)) le_rfl (e j (l - j))
+
+@[simp]
+theorem coefficient_diagonalTerms (e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k))
+    (l : ℕ) : (diagonalTerms e l).coefficient =
+      ∑ j ∈ range (l + 1), (e j (l - j)).coefficient := by
+  simp only [diagonalTerms, coefficient_sum, coefficient_inclusion,
+    Finset.sum_range fun j ↦ (e j (l - j)).coefficient]
+
+/-- **Expanding the terms of an asymptotic sum.** If `b ∼ ∑ⱼ cⱼ` with `cⱼ` of order `μ - j`, and
+every term has an expansion `cⱼ ∼ ∑ₖ e j k` with `e j k` of order `μ - j - k`, then `b` is an
+asymptotic sum of the diagonal sums `∑_{j + k = l} e j k` of orders `μ - l`. -/
+theorem IsAsymptoticSum.diagonalTerms {b : WeakParameterSymbol n R V W d μ}
+    {c : ∀ j : ℕ, WeakParameterSymbol n R V W d (μ - j)}
+    {e : ∀ j k : ℕ, WeakParameterSymbol n R V W d (μ - j - k)}
+    (hb : IsAsymptoticSum (m := fun j : ℕ ↦ μ - j) (inclusion (by simp) le_rfl b) c)
+    (hc : ∀ j : ℕ, IsAsymptoticSum (m := fun k : ℕ ↦ μ - j - k)
+      (inclusion (by simp) le_rfl (c j)) (e j)) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ μ - l) (inclusion (by simp) le_rfl b)
+      (WeakParameterSymbol.diagonalTerms e) := fun N ↦ by
+  -- The remainder after `N` terms is that of `b ∼ ∑ⱼ cⱼ`, plus those of `cⱼ` after `N - j` terms.
+  obtain ⟨s, hs⟩ := hb N
+  choose t ht using fun j : ℕ ↦ hc j (N - j)
+  refine ⟨s + ∑ j : Fin N,
+    inclusion (le_of_eq (by simp only [Nat.cast_sub j.isLt.le]; ring)) le_rfl (t j), ?_⟩
+  have hsum : ∑ l ∈ range N, (WeakParameterSymbol.diagonalTerms e l).coefficient =
+      ∑ j ∈ range N, ∑ k ∈ range (N - j), (e j k).coefficient := by
+    simp only [coefficient_diagonalTerms]
+    exact Finset.sum_range_diag_flip N fun j k ↦ (e j k).coefficient
+  simp only [coefficient_inclusion] at hs ht
+  have ht' : ∑ j : Fin N, (t j).coefficient =
+      ∑ j ∈ range N, ((c j).coefficient - ∑ k ∈ range (N - j), (e j k).coefficient) := by
+    rw [Finset.sum_range]
+    exact Finset.sum_congr rfl fun j _ ↦ (ht j).symm
+  simp only [coefficient_add, coefficient_sum, coefficient_inclusion, hsum, ← hs, ht',
+    sum_sub_distrib]
+  abel
+
+/-- **The pointwise composition of asymptotic sums.** If `b ∼ ∑ⱼ sⱼ` with `sⱼ` of order `μ' - j`
+and `a ∼ ∑ₖ tₖ` with `tₖ` of order `μ - k`, then `b ∘ a` is an asymptotic sum of the diagonal sums
+`∑_{j + k = l} sⱼ ∘ tₖ` of orders `μ' + μ - l`. -/
+theorem IsAsymptoticSum.comp_diagonalTerms {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    {μ' : ℝ} {b : WeakParameterSymbol n R W U d μ'} {a : WeakParameterSymbol n R V W d μ}
+    {s : ∀ j : ℕ, WeakParameterSymbol n R W U d (μ' - j)}
+    {t : ∀ k : ℕ, WeakParameterSymbol n R V W d (μ - k)}
+    (hb : IsAsymptoticSum (m := fun j : ℕ ↦ μ' - j) (inclusion (by simp) le_rfl b) s)
+    (ha : IsAsymptoticSum (m := fun k : ℕ ↦ μ - k) (inclusion (by simp) le_rfl a) t) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ μ' + μ - l) (inclusion (by simp) le_rfl (b.comp a))
+      (WeakParameterSymbol.diagonalTerms fun j k ↦
+        inclusion (le_of_eq (by ring)) le_rfl ((s j).comp (t k))) := by
+  refine IsAsymptoticSum.diagonalTerms
+    (c := fun j ↦ inclusion (le_of_eq (by ring)) le_rfl ((s j).comp a)) (fun N ↦ ?_) fun j N ↦ ?_
+  · obtain ⟨c, hc⟩ := hb.comp_right a N
+    refine ⟨inclusion (le_of_eq (by ring)) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
+    simpa using congrFun (congrFun hc p) r
+  · obtain ⟨c, hc⟩ := ha.comp_left (s j) N
+    refine ⟨inclusion (le_of_eq (by ring)) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
+    simpa using congrFun (congrFun hc p) r
+
+end Rearrangement
 
 end WeakParameterSymbol
 

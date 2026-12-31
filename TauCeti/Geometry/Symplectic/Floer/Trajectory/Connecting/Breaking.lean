@@ -64,7 +64,7 @@ compact-open topology, then the actions of their loops converge. The filter is a
 theorem tendsto_hamiltonianAction_of_tendsto_translationFlow
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hf : ContDiff ℝ 1 f)
     (h : Tendsto (fun k ↦ translationFlow ((1, 0) : ℝ × ℝ) (c k) (w k).val) l (𝓝 f)) (s : ℝ) :
@@ -75,8 +75,8 @@ theorem tendsto_hamiltonianAction_of_tendsto_translationFlow
   let S := ω.connectingTrajectorySpace H J K x₀ x₁
   have h₀ : Tendsto (fun w : S ↦ translationFlow ((1, 0) : ℝ × ℝ) 0 w.val)
       (comap Subtype.val (𝓝 f)) (𝓝 f) := by simpa using tendsto_comap
-  obtain ⟨h₁, h₂⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH hHper hJ hJper hK hJt hx₀
-    hx₁ (w := fun w : S ↦ w) (c := fun _ ↦ 0) hf h₀
+  obtain ⟨h₁, h₂⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH hHper hJ hK hJt hx₀ hx₁
+    (w := fun w : S ↦ w) (c := fun _ ↦ 0) h₀
   simp only [Prod.mk_zero_zero, add_zero] at h₁ h₂
   have hlim := ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH.continuous
     (.of_forall fun w : S ↦ (isConnectingTrajectory_val w).contDiff_nat 1) hf h₁ h₂ s
@@ -92,7 +92,7 @@ every loop of the limit of the translates by `c_k`. -/
 private theorem hamiltonianAction_le_of_tendsto_sub_atTop [l.NeBot]
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hu1 : ContDiff ℝ 1 u) (hf1 : ContDiff ℝ 1 f)
@@ -101,8 +101,8 @@ private theorem hamiltonianAction_le_of_tendsto_sub_atTop [l.NeBot]
     (hd : Tendsto (fun k ↦ c k - a k) l atTop) (s s' : ℝ) :
     ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ ω.hamiltonianAction H fun t ↦ f (s', t) := by
   refine le_of_tendsto_of_tendsto
-    (tendsto_hamiltonianAction_of_tendsto_translationFlow hH hHper hJ hJper hK hJt hx₀ hx₁ hu1 hu s)
-    (tendsto_hamiltonianAction_of_tendsto_translationFlow hH hHper hJ hJper hK hJt hx₀ hx₁ hf1 hf
+    (tendsto_hamiltonianAction_of_tendsto_translationFlow hH hHper hJ hK hJt hx₀ hx₁ hu1 hu s)
+    (tendsto_hamiltonianAction_of_tendsto_translationFlow hH hHper hJ hK hJt hx₀ hx₁ hf1 hf
       s') ?_
   filter_upwards [hd.eventually_ge_atTop (s - s')] with k hk
   have hw := isConnectingTrajectory_val (w k)
@@ -118,7 +118,7 @@ and `x₁`. If the translates of the `w_k` by `c_k` converge to a nonstationary 
 theorem exists_translationFlow_eq_or_of_tendsto [l.NeBot]
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
@@ -145,7 +145,7 @@ theorem exists_translationFlow_eq_or_of_tendsto [l.NeBot]
   have hf_mem (s : ℝ) : ω.hamiltonianAction H (fun t ↦ f (s, t)) ∈
       Icc (ω.hamiltonianAction H x₀) (ω.hamiltonianAction H x₁) :=
     isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_tendsto_translationFlow hH hHper hJ
-      hJper hK hJt hx₀ hx₁ hf1 hcf s) (.of_forall fun k ↦
+      hK hJt hx₀ hx₁ hf1 hcf s) (.of_forall fun k ↦
         (isConnectingTrajectory_val (w k)).hamiltonianAction_mem_Icc hH hHper hJ hK hJt hx₀ hx₁ _)
   -- The action increases along `f`, so its loops cannot all have the same action.
   have hconst {A : ℝ} (h₁ : ∀ s, ω.hamiltonianAction H (fun t ↦ f (s, t)) ≤ A)
@@ -153,7 +153,7 @@ theorem exists_translationFlow_eq_or_of_tendsto [l.NeBot]
     (hf.hamiltonianAction_lt hH hHper hJ hK hJt hy₀ hy₁ hns).not_ge
       ((le_of_tendsto' hf₁ h₁).trans (ge_of_tendsto' hf₀ h₀))
   have hle {d d' : ι → ℝ} {g g' : C(ℝ × ℝ, V)} := hamiltonianAction_le_of_tendsto_sub_atTop
-    (l := (U : Filter ι)) (w := w) (a := d) (c := d') (u := g) (f := g') hH hHper hJ hJper hK hJt
+    (l := (U : Filter ι)) (w := w) (a := d) (c := d') (u := g) (f := g') hH hHper hJ hK hJt
     hx₀ hx₁
   have hneg (d : ι → ℝ) (h : Tendsto (fun k ↦ c k - d k) U atBot) :
       Tendsto (fun k ↦ d k - c k) U atTop := by
@@ -183,7 +183,7 @@ and `v'` are translates of `u` and of `v`. -/
 theorem exists_translationFlow_eq_and_of_tendsto [l.NeBot]
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
@@ -203,9 +203,9 @@ theorem exists_translationFlow_eq_and_of_tendsto [l.NeBot]
       (e : ℝ) : ω.IsConnectingTrajectory H J K z₀ z₁ (translationFlow ((1, 0) : ℝ × ℝ) e g) :=
     mem_connectingTrajectorySpace.1 <|
       isInvariant_translationFlow_connectingTrajectorySpace e (mem_connectingTrajectorySpace.2 hg)
-  have hu'' := exists_translationFlow_eq_or_of_tendsto hH hHper hJ hJper hK hJt hx₀ hx hx₁ hx₀ hy
+  have hu'' := exists_translationFlow_eq_or_of_tendsto hH hHper hJ hK hJt hx₀ hx hx₁ hx₀ hy
     hu hv hu' (hu'.exists_apply_ne_apply_zero h₀') hau hbv hau'
-  have hv'' := exists_translationFlow_eq_or_of_tendsto hH hHper hJ hJper hK hJt hx₀ hx hx₁ hy hx₁
+  have hv'' := exists_translationFlow_eq_or_of_tendsto hH hHper hJ hK hJt hx₀ hx hx₁ hy hx₁
     hu hv hv' (hv'.exists_apply_ne_apply_zero h₁') hau hbv hbv'
   obtain ⟨e, rfl⟩ := hu''.resolve_right fun ⟨e, he⟩ ↦
     h₀ (hu'.ends_unique (he ▸ hends hv e)).1

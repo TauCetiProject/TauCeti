@@ -42,6 +42,9 @@ theory of orthogonal polynomials on the unit circle; this file gives its algebra
 * `TauCeti.eval_reversedPoly_of_ne_zero`: for `p.natDegree ≤ n` and `x ≠ 0`,
   `reversedPoly n p` takes the value `x ^ n * conj (p ((conj x)⁻¹))` at `x`.
 * `TauCeti.reversedPoly_reversedPoly`: the reversal of a fixed degree is an involution.
+* `TauCeti.eval_reversedPoly_natDegree_ne_zero` and `TauCeti.isCoprime_reversedPoly_natDegree`: if
+  all zeros of `p` lie in the open unit disc, then `reversedPoly p.natDegree p` has no zero in the
+  closed disc and is coprime to `p`.
 * `TauCeti.pow_card_mul_conj_prod_inv_conj_sub` and
   `TauCeti.pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj`: the conjugate reflection
   `z ^ #s * conj (P ((conj z)⁻¹))` exchanges the products `∏ i ∈ s, (z - x i)` and
@@ -201,6 +204,31 @@ theorem reversedPoly_succ_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree 
 theorem eval_reversedPoly_of_ne_zero {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) {x : ℂ}
     (hx : x ≠ 0) : (reversedPoly n p).eval x = x ^ n * conj (p.eval (conj x)⁻¹) := by
   rw [reversedPoly_def, eval_reflect_map_conj hp hx]
+
+/-- If all zeros of `p` lie in the open unit disc, then `reversedPoly p.natDegree p` has no zero in
+the closed unit disc: the zeros are reflected in the unit circle. -/
+theorem eval_reversedPoly_natDegree_ne_zero {p : ℂ[X]} (hp : ∀ z, p.IsRoot z → ‖z‖ < 1) {w : ℂ}
+    (hw : ‖w‖ ≤ 1) : (reversedPoly p.natDegree p).eval w ≠ 0 := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · have hp0 : p ≠ 0 := by
+      rintro rfl
+      simpa using hp 1 (by simp)
+    rw [← coeff_zero_eq_eval_zero, coeff_zero_reversedPoly, coeff_natDegree]
+    simpa using hp0
+  · rw [eval_reversedPoly_of_ne_zero le_rfl hw0]
+    refine mul_ne_zero (pow_ne_zero _ hw0) ((_root_.map_ne_zero _).2 fun h ↦ ?_)
+    have h1 := hp _ (IsRoot.def.2 h)
+    rw [norm_inv, Complex.norm_conj] at h1
+    exact h1.not_ge ((one_le_inv₀ (norm_pos_iff.2 hw0)).2 hw)
+
+/-- A polynomial `p` with all zeros in the open unit disc is coprime to its reversed polynomial
+`reversedPoly p.natDegree p`, whose zeros lie outside the closed disc. -/
+theorem isCoprime_reversedPoly_natDegree {p : ℂ[X]} (hp : ∀ z, p.IsRoot z → ‖z‖ < 1) :
+    IsCoprime p (reversedPoly p.natDegree p) := by
+  refine (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun z ↦ ?_
+  simp only [coe_aeval_eq_eval]
+  exact or_iff_not_imp_left.2 fun hz ↦
+    eval_reversedPoly_natDegree_ne_zero hp (hp z (IsRoot.def.2 (not_not.1 hz))).le
 
 variable {ι : Type*}
 
