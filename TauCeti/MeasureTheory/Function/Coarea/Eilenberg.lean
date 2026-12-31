@@ -9,9 +9,11 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Measure.PowerBound
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Eilenberg's inequality
@@ -101,6 +103,12 @@ and is positive on the image of `A`, so `∞` times it is a majorant with integr
   `t = 0` for the first projection of a product `P × X`. If `S ⊆ P × X` has finite, or locally
   finite, `μH[dim P]` measure, then almost every slice `{x | (w, x) ∈ S}` is finite, respectively
   discrete.
+* `TauCeti.ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le`: if a family of maps `U c`, for `c`
+  in a finite-dimensional space `P`, satisfies
+  `a * dist z z' + g z * dist c c' ≤ C * dist (U c z) (U c' z')` with `a > 0` and `g > 0` outside a
+  countable set, and `Z` has finite `μH[dim P]` measure, then almost every `U c` meets `Z` in
+  countably many points. The parameters `(c, z)` with `U c z ∈ Z` and `g z ≥ m > 0` form a set of
+  finite measure (`TauCeti.hausdorffMeasure_setOf_mem_ne_top_of_mul_dist_add_mul_dist_le`).
 
 ## References
 
@@ -563,6 +571,77 @@ theorem ae_isDiscrete_preimage_prodMk [SecondCountableTopology X]
     (isOpen_interior.preimage (Continuous.prodMk_right w)).mem_nhds hxp
   rw [nhdsWithin_restrict' _ hV, ← preimage_inter]
   exact (isDiscrete_iff_nhdsWithin.1 (hw p hp).isDiscrete x ⟨hx, hxp⟩).le
+
+section Family
+
+variable {Q X Y : Type*} [MetricSpace Q] [MetricSpace X] [MetricSpace Y] [MeasurableSpace Y]
+  [BorelSpace Y] {g : X → ℝ} {D : Set X} {Z : Set Y} {a C : ℝ}
+
+/-- **The parameters at which a family of maps meets a set of finite measure.** Let `U c : X → Y` be
+a family of maps with `a * dist z z' + g z * dist c c' ≤ C * dist (U c z) (U c' z')` for parameters
+`c, c' ∈ A` and points `z, z' ∈ D`, where `a > 0`. If `Z` has finite `d`-dimensional Hausdorff
+measure and `m > 0`, then so does the set of all `(c, z) ∈ A × D` with `g z ≥ m` and `U c z ∈ Z`,
+because `(c, z) ↦ U c z` is antilipschitz where `g ≥ m`. -/
+theorem hausdorffMeasure_setOf_mem_ne_top_of_mul_dist_add_mul_dist_le [MeasurableSpace (Q × X)]
+    [BorelSpace (Q × X)] {U : Q → X → Y} {A : Set Q} (ha : 0 < a)
+    (hU : ∀ c ∈ A, ∀ c' ∈ A, ∀ z ∈ D, ∀ z' ∈ D,
+      a * dist z z' + g z * dist c c' ≤ C * dist (U c z) (U c' z'))
+    {d : ℝ} (hZ : μH[d] Z ≠ ∞) {m : ℝ} (hm : 0 < m) :
+    μH[d] {q : Q × X | q.1 ∈ A ∧ q.2 ∈ D ∧ m ≤ g q.2 ∧ U q.1 q.2 ∈ Z} ≠ ∞ := by
+  set T := {q : Q × X | q.1 ∈ A ∧ q.2 ∈ D ∧ m ≤ g q.2 ∧ U q.1 q.2 ∈ Z}
+  have hf : AntilipschitzWith (Real.toNNReal (max C 0 / min a m))
+      (T.domRestrict fun q ↦ U q.1 q.2) := by
+    refine AntilipschitzWith.of_le_mul_dist fun q q' ↦ ?_
+    obtain ⟨hq1, hq2, hq3, -⟩ := q.property
+    obtain ⟨hq1', hq2', -⟩ := q'.property
+    rw [Subtype.dist_eq, Prod.dist_eq, Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div,
+      le_div_iff₀ (by positivity)]
+    calc _ ≤ (dist q.val.1 q'.val.1 + dist q.val.2 q'.val.2) * min a m := by
+          gcongr
+          exact max_le_add_of_nonneg dist_nonneg dist_nonneg
+      _ = min a m * dist q.val.2 q'.val.2 + min a m * dist q.val.1 q'.val.1 := by ring
+      _ ≤ a * dist q.val.2 q'.val.2 + g q.val.2 * dist q.val.1 q'.val.1 := by
+          gcongr
+          · exact min_le_left _ _
+          · exact (min_le_right _ _).trans hq3
+      _ ≤ C * dist (U q.val.1 q.val.2) (U q'.val.1 q'.val.2) := hU _ hq1 _ hq1' _ hq2 _ hq2'
+      _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_left C 0) dist_nonneg
+  have himg : (fun q : Q × X ↦ U q.1 q.2) '' T ⊆ Z :=
+    image_subset_iff.2 fun _ ⟨_, _, _, hq⟩ ↦ hq
+  -- For `d < 0` only the empty set has finite measure.
+  rcases lt_or_ge d 0 with hd | hd
+  · have hT : T = ∅ := by
+      by_contra! ⟨q, hq⟩
+      have hq' : μH[d] {U q.1 q.2} = ∞ :=
+        (hausdorffMeasure_zero_or_top hd _).resolve_left (by simp)
+      exact hZ (measure_mono_top (singleton_subset_iff.2 (himg ⟨q, hq, rfl⟩)) hq')
+    simp [hT]
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hd
+    ENNReal.coe_ne_top) (ne_top_of_le_ne_top hZ (measure_mono himg)))
+    (hf.le_hausdorffMeasure_image_of_domRestrict hd)
+
+/-- **Almost every map of a family meets a set of finite measure in countably many points.** Let
+`U c : X → Y` be a family of maps, for `c` in a finite-dimensional real normed space `P` with an
+additive Haar measure `ν`, such that
+`a * dist z z' + g z * dist c c' ≤ C * dist (U c z) (U c' z')` for `c, c' ∈ A` and `z, z' ∈ D`,
+where `a > 0`. If `Z` has finite `μH[dim P]` measure and `g ≤ 0` at only countably many points of
+`D`, then for `ν`-almost every `c ∈ A` there are only countably many `z ∈ D` with `U c z ∈ Z`. -/
+theorem ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le [MeasurableSpace X] [BorelSpace X]
+    {U : P → X → Y} {A : Set P} (ha : 0 < a)
+    (hU : ∀ c ∈ A, ∀ c' ∈ A, ∀ z ∈ D, ∀ z' ∈ D,
+      a * dist z z' + g z * dist c c' ≤ C * dist (U c z) (U c' z'))
+    (hZ : μH[finrank ℝ P] Z ≠ ∞) (hg : {z ∈ D | g z ≤ 0}.Countable) :
+    ∀ᵐ c ∂ν, c ∈ A → {z ∈ D | U c z ∈ Z}.Countable := by
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ ae_finite_preimage_prodMk ν
+    (hausdorffMeasure_setOf_mem_ne_top_of_mul_dist_add_mul_dist_le ha hU hZ
+      (Nat.one_div_pos_of_nat (α := ℝ) (n := n)))] with c hc hcA
+  refine (hg.union (countable_iUnion fun n ↦ (hc n).countable)).mono fun z ⟨hz, hzZ⟩ ↦ ?_
+  rcases le_or_gt (g z) 0 with h0 | h0
+  · exact .inl ⟨hz, h0⟩
+  · obtain ⟨n, hn⟩ := exists_nat_one_div_lt h0
+    exact .inr (mem_iUnion.2 ⟨n, hcA, hz, hn.le, hzZ⟩)
+
+end Family
 
 end TauCeti
 

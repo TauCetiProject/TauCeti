@@ -20,8 +20,6 @@ import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
-import TauCeti.MeasureTheory.Measure.Hausdorff
-import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Pseudoholomorphic discs through given points, with countable preimage of a set of finite area
@@ -44,7 +42,8 @@ for small `c ∈ ℂ`, that agree with `V` at the zeros of `P` and are close to 
 because `v` and `η` are orthogonal. So where `|P| ≥ m > 0` the map `(c, z) ↦ U_c(z)` is
 antilipschitz, and the preimage of `Z` has finite two-dimensional Hausdorff measure. By Eilenberg's
 inequality almost every `U_c` meets `Z` in finitely many points there. Letting `m → 0` gives a
-countable set, since `P` has finitely many zeros.
+countable set, since `P` has finitely many zeros
+(`TauCeti.ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le`).
 
 ## Main results
 
@@ -116,51 +115,17 @@ private theorem norm_mul_add_norm_mul_le (h : IsNearLinearFamily U p v η s ρ) 
 
 variable [MeasurableSpace F] [BorelSpace F] {Z : Set F}
 
-private theorem hausdorffMeasure_ne_top (h : IsNearLinearFamily U p v η s ρ) (hZ : μH[2] Z ≠ ∞)
-    {m : ℝ} (hm : 0 < m) :
-    μH[2] {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖ ∧ U q.1 q.2 ∈ Z}
-      ≠ ∞ := by
-  set T := {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖ ∧ U q.1 q.2 ∈ Z}
-  set S := {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖}
-  have hv : 0 < ‖v‖ := norm_pos_iff.2 h.ne_zero
-  have hf : AntilipschitzWith (Real.toNNReal (4 / min ‖v‖ m))
-      (S.domRestrict fun q ↦ U q.1 q.2) := by
-    refine AntilipschitzWith.of_le_mul_dist fun q q' ↦ ?_
-    obtain ⟨hq1, hq2, hq3⟩ := q.property
-    obtain ⟨hq1', hq2', -⟩ := q'.property
-    have key := h.norm_mul_add_norm_mul_le hq1 hq1' hq2 hq2'
-    rw [Subtype.dist_eq, Prod.dist_eq, dist_eq_norm, dist_eq_norm, dist_eq_norm,
-      Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    refine le_trans ?_ key
-    calc _ ≤ (‖q.val.1 - q'.val.1‖ + ‖q.val.2 - q'.val.2‖) * min ‖v‖ m := by
-          gcongr
-          exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
-      _ = min ‖v‖ m * ‖q.val.2 - q'.val.2‖ + min ‖v‖ m * ‖q.val.1 - q'.val.1‖ := by ring
-      _ ≤ _ := by
-          gcongr
-          · exact min_le_left _ _
-          · exact (min_le_right _ _).trans hq3
-  have himg : (fun q : ℂ × ℂ ↦ U q.1 q.2) '' T ⊆ Z := image_subset_iff.2 fun _ ⟨_, _, _, hq⟩ ↦ hq
-  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg zero_le_two
-    ENNReal.coe_ne_top) (ne_top_of_le_ne_top hZ (measure_mono himg)))
-    ((hf.domRestrict_mono (t := T) fun _ ⟨h1, h2, h3, _⟩ ↦ ⟨h1, h2, h3⟩)
-      |>.le_hausdorffMeasure_image_of_domRestrict zero_le_two)
-
 /-- **Almost every disc of the family has countable preimage of `Z`**, by Eilenberg's inequality. -/
 private theorem ae_countable (h : IsNearLinearFamily U p v η s ρ) (hZ : μH[2] Z ≠ ∞)
     (hp : {z | p z = 0}.Countable) :
     ∀ᵐ c : ℂ, c ∈ ball (0 : ℂ) ρ → {z | ‖z‖ ≤ s ∧ U c z ∈ Z}.Countable := by
-  have hS (n : ℕ) := ae_finite_preimage_prodMk (volume : Measure ℂ) (S := {q : ℂ × ℂ |
-    q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ ((n : ℝ) + 1)⁻¹ ≤ ‖p q.2‖ ∧ U q.1 q.2 ∈ Z}) (by
-      rw [Complex.finrank_real_complex, Nat.cast_ofNat]
-      exact h.hausdorffMeasure_ne_top hZ (by positivity))
-  filter_upwards [ae_all_iff.2 hS] with c hc hcρ
-  refine (hp.union (countable_iUnion fun n ↦ (hc n).countable)).mono fun z ⟨hz, hzZ⟩ ↦ ?_
-  rcases eq_or_ne (p z) 0 with h0 | h0
-  · exact .inl h0
-  obtain ⟨n, hn⟩ := exists_nat_gt ‖p z‖⁻¹
-  exact .inr (mem_iUnion.2 ⟨n, hcρ, mem_closedBall_zero_iff.2 hz,
-    inv_le_of_inv_le₀ (norm_pos_iff.2 h0) (by linarith), hzZ⟩)
+  filter_upwards [ae_countable_setOf_mem_of_mul_dist_add_mul_dist_le volume (U := U)
+    (g := fun z ↦ ‖p z‖) (C := 4) (norm_pos_iff.2 h.ne_zero) (fun c hc c' hc' z hz z' hz' ↦ by
+      simpa only [dist_eq_norm] using h.norm_mul_add_norm_mul_le hc hc' hz hz')
+    (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
+    (hp.mono fun z hz ↦ norm_le_zero_iff.1 hz.2)] with c hc hcρ
+  refine (hc hcρ).mono ?_
+  exact fun z ⟨hz, hzZ⟩ ↦ ⟨mem_closedBall_zero_iff.2 hz, hzZ⟩
 
 end IsNearLinearFamily
 
@@ -338,8 +303,8 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
   -- The disc `V` and the linear map `L` in the coordinates.
   set v := Ψ (L 1)
   have hΦI (w) : Φ (I • w) = J x₀ (Φ w) := by simpa [hJ'0] using hΦJ 0 w
-  have hLv := Φ.apply_smul_symm_apply_one hJsq.self_of_nhds hΦI hLJ
-  have hv : v ≠ 0 := Φ.symm_apply_one_ne_zero hJsq.self_of_nhds hΦI hLJ hL
+  have hLv := Φ.apply_smul_symm_apply_one hΦI hLJ
+  have hv : v ≠ 0 := Φ.symm_apply_one_ne_zero hΦI hLJ hL
   have hdV (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
       fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z :=
     (Ψ.hasFDerivAt.comp z (((hV.differentiableOn one_ne_zero).differentiableAt
