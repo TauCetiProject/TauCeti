@@ -237,10 +237,10 @@ theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L
     (i : ι) :
     generalizedDecompositionNumber p τ hdvd σ h hcomp χ i =
       decompositionMatrix ρ (fun i ↦ Representation.asModule
-        ((σ i).comp (centralizerOneEquiv G).symm.toMonoidHom)) c i := by
+        ((σ i).comp (centralizerBotEquiv (G := G)).toMonoidHom)) c i := by
   have := Module.Finite.finite_basis (brauerCharacterBasis p τ hdvd σ h hcomp)
   let := Fintype.ofFinite ι
-  let e := (centralizerOneEquiv G).symm
+  let e := centralizerBotEquiv (G := G)
   let σ' (i : ι) : Representation (IsLocalRing.ResidueField O) G (V i) := (σ i).comp e.toMonoidHom
   have (i : ι) : (σ' i).IsIrreducible :=
     (e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective (σ i)).2 inferInstance
@@ -252,7 +252,7 @@ theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L
     (fun W ↦ (e.forall_isIrreducible_exists_equiv_comp_iff σ).2 (hcomp W)) f hf hv'
     (by rw [Subgroup.orderOf_coe]; exact hdvd v hv) c]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
-  have hev : e.toMonoidHom (v : G) = v := Subtype.ext (coe_centralizerOneEquiv_symm_apply (v : G))
+  have hev : e.toMonoidHom (v : G) = v := Subtype.ext (coe_centralizerBotEquiv (v : G))
   rw [Representation.brauerCharacter_comp_of_injective p τ (σ i) e.toMonoidHom e.injective, hev]
 
 end One

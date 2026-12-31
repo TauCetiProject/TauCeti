@@ -30,6 +30,7 @@ namespace TauCeti
 
 /-- Complex conjugation of the lift of `x` along an identification of roots of unity is the lift of
 `x⁻¹`. -/
+@[simp]
 theorem conj_rootsOfUnityLift {k : Type*} [Field k] {m : ℕ} [NeZero m]
     (τ : rootsOfUnity m k ≃* rootsOfUnity m ℂ) (x : k) :
     (starRingEnd ℂ) (rootsOfUnityLift τ x) = rootsOfUnityLift τ x⁻¹ := by
@@ -50,6 +51,7 @@ namespace Representation
 open TauCeti
 
 /-- **Complex conjugation of a Brauer character value inverts the group element.** -/
+@[simp]
 theorem conj_brauerCharacter {k G V : Type*} [Field k] {m : ℕ} [NeZero m] [Group G]
     [AddCommGroup V] [Module k V] [FiniteDimensional k V] (p : ℕ)
     (τ : rootsOfUnity m k ≃* rootsOfUnity m ℂ) (ρ : Representation k G V) (g : G) :

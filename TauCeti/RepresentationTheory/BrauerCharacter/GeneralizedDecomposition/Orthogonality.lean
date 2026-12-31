@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
 public import TauCeti.RepresentationTheory.BrauerCharacter.GeneralizedDecomposition.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
@@ -226,7 +227,7 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity 
   have hzero (i : ι) {c : centralizer {u}} (hc : ¬p.Coprime (orderOf c)) : Φ i c = 0 :=
     Representation.brauerCharacter_of_not_coprime p τ _ hc
   have hconj (i : ι) (b : centralizer {u}) : (starRingEnd ℂ) (Φ i b⁻¹) = Φ i b := by
-    rw [Representation.conj_brauerCharacter, inv_inv]
+    simp [Φ]
   have hN : (Nat.card (centralizer {u}) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   refine mul_left_cancel₀ (mul_ne_zero hN hN) ?_
   have hd (i : ι) (c : κ) : Nat.card (centralizer {u}) * generalizedDecompositionNumber p τ hdvd σ h
@@ -270,15 +271,15 @@ section Cartan
 
 open CategoryTheory
 
-variable {G : Type u} [Group G] [Finite G]
-  (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ) {κ : Type*} [Fintype κ] {M : κ → Type*}
-  [∀ c, AddCommGroup (M c)] [∀ c, Module ℂ (M c)] (ρ : ∀ c, Representation ℂ G (M c))
+variable (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ)
+  {κ : Type*} [Fintype κ] {M : κ → Type*} [∀ c, AddCommGroup (M c)] [∀ c, Module ℂ (M c)]
+  (ρ : ∀ c, Representation ℂ G (M c))
   [∀ c, (ρ c).IsIrreducible] (hρ : Pairwise fun c d ↦ IsEmpty ((ρ c).Equiv (ρ d)))
   (hcard : Nat.card κ = Nat.card (ConjClasses G)) {u : G}
   (hdvd : ∀ c : centralizer {u}, p.Coprime (orderOf c) → orderOf c ∣ m)
-  [IsArtinianRing (ResidueField O)[centralizer {u}]] {ι : Type w} [Fintype ι]
+  {ι : Type w} [Fintype ι]
   (P : ι → (finiteProjectiveModules (ResidueField O)[centralizer {u}]).FullSubcategory)
-  (S : ι → FGModuleCat.{u} (ResidueField O)[centralizer {u}])
+  (S : ι → FGModuleCat.{max u v} (ResidueField O)[centralizer {u}])
   [∀ i, IsSimpleModule (ResidueField O)[centralizer {u}] (S i)]
   [∀ i, Module (ResidueField O) (P i).obj] [∀ i, Module (ResidueField O) (S i).obj]
   [∀ i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i).obj]
@@ -290,7 +291,7 @@ variable {G : Type u} [Group G] [Finite G]
     IsEmpty (↥(P i).obj ≃ₗ[(ResidueField O)[centralizer {u}]] ↥(P j).obj))
   (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
   (hSnoniso : Pairwise fun i j ↦
-    IsEmpty ((S i : Type u) ≃ₗ[(ResidueField O)[centralizer {u}]] S j))
+    IsEmpty ((S i : Type (max u v)) ≃ₗ[(ResidueField O)[centralizer {u}]] S j))
   (hSexhaustive : IsExhaustiveSimpleFamily S)
 
 include hρ hcard in
