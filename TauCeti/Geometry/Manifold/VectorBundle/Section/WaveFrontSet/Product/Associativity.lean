@@ -37,9 +37,9 @@ injective, so the readings of `S`, `T` and `U` have no covectors with zero sum e
 
 * `TauCeti.BundleDistribution.NoZeroSumCovectors`: the joint wave front condition for a finite
   family of sets of covectors.
-* `TauCeti.BundleDistribution.NoZeroSumCovectors.product_left`,
-  `TauCeti.BundleDistribution.NoZeroSumCovectors.product_right`: under the joint condition for `S`,
-  `T`, `U`, the products `(S T) U` and `S (T U)` are defined.
+* `TauCeti.BundleDistribution.NoZeroSumCovectors.noOppositeCovectors_product_left`,
+  `TauCeti.BundleDistribution.NoZeroSumCovectors.noOppositeCovectors_product_right`: under the joint
+  condition for `S`, `T`, `U`, the products `(S T) U` and `S (T U)` are defined.
 * `TauCeti.BundleDistribution.product_assoc`: associativity of the product.
 
 ## References
@@ -193,7 +193,7 @@ variable [MeasurableSpace E] [BorelSpace E] {S T U : BundleDistribution I M ℝ 
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then the product `S T` can be multiplied
 by `U`: the covectors of `WF(S T)` are sums of those of `WF(S)` and `WF(T)`. -/
-theorem NoZeroSumCovectors.product_left
+theorem NoZeroSumCovectors.noOppositeCovectors_product_left
     (h : NoZeroSumCovectors
       ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors
@@ -208,7 +208,7 @@ theorem NoZeroSumCovectors.product_left
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then `S` can be multiplied by the product
 `T U`. -/
-theorem NoZeroSumCovectors.product_right
+theorem NoZeroSumCovectors.noOppositeCovectors_product_right
     (h : NoZeroSumCovectors
       ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors S
@@ -228,9 +228,9 @@ theorem product_assoc
     (h : NoZeroSumCovectors
       ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     (S.product T h.noOppositeCovectors_left).product U
-        h.product_left =
+        h.noOppositeCovectors_product_left =
       S.product (T.product U h.noOppositeCovectors_right)
-        h.product_right := by
+        h.noOppositeCovectors_product_right := by
   refine (eq_product_iff _).2 fun α ↦ ?_
   have hα : Distribution.NoZeroSumCovectors
       ![S.chartReading α, T.chartReading α, U.chartReading α] := by
@@ -245,13 +245,14 @@ theorem product_assoc
   have hc (P : 𝓓'(⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩, ℂ)) :
       c • P = (c : ℂ) • P := (Complex.coe_smul c P).symm
   calc _ = ((c : ℂ) • (S.chartReading α).product (T.chartReading α) _).product (U.chartReading α)
-          (fun x ↦ (hα.product_left x).smul_left _) := by
+          (fun x ↦ (hα.noOppositeCovectorsOn_product_left x).smul_left _) := by
         congr 1
         rw [chartReading_product, hc]
     _ = (S.chartReading α).product ((c : ℂ) • (T.chartReading α).product (U.chartReading α) _)
-          (fun x ↦ (hα.product_right x).smul_right _) := by
-        rw [Distribution.product_smul_left hα.product_left,
-          Distribution.product_smul_right hα.product_right, Distribution.product_assoc hα]
+          (fun x ↦ (hα.noOppositeCovectorsOn_product_right x).smul_right _) := by
+        rw [Distribution.product_smul_left hα.noOppositeCovectorsOn_product_left,
+          Distribution.product_smul_right hα.noOppositeCovectorsOn_product_right,
+          Distribution.product_assoc hα]
     _ = _ := by
         congr 1
         rw [chartReading_product, hc]
