@@ -27,7 +27,7 @@ which the function is analytic with compact zero set. If `σ` is analytic at `z`
 order `n` and `Φ` is a scalar factor continuous and nonzero at `z`, then `Φ • σ` factors near `z`
 as `(w - z) ^ n • v w` with `v` continuous and nonzero at `z`, and `n` is the only exponent of
 such a factorization off `z`, even among integer exponents
-(`ContinuousAt.eq_of_eventually_sub_zpow_smul_eq`). The finiteness of the zero set itself on a
+(`ContinuousAt.eq_of_frequently_sub_zpow_smul_eq`). The finiteness of the zero set itself on a
 compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
 `TauCeti.Analysis.Analytic.IsolatedZeros`, which mentions no order.
 
@@ -468,7 +468,7 @@ theorem _root_.ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul {E : Type*}
     (hn : analyticOrderAt σ z = n) (hv : ContinuousAt v z) (hv₀ : v z ≠ 0)
     (h : ∀ᶠ w in 𝓝[≠] z, Φ w • σ w = (w - z) ^ m • v w) : m = n := by
   obtain ⟨u, hu, hu₀, hσu⟩ := hΦ.exists_eventually_smul_eq_sub_pow_smul hΦ₀ hσ hn
-  refine hv.eq_of_eventually_sub_zpow_smul_eq hv₀ hu hu₀ ?_
+  refine hv.eq_of_frequently_sub_zpow_smul_eq hv₀ hu hu₀ (Eventually.frequently ?_)
   filter_upwards [h, nhdsWithin_le_nhds hσu] with w hw hw'
   rw [← hw, hw', zpow_natCast]
 

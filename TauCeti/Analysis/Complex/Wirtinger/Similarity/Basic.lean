@@ -22,7 +22,7 @@ nowhere-zero `Cᵏ` integrating factor depending on the point. On a preconnected
 a nonzero solution has isolated zeros and factors near each point as a nonnegative
 integral power of the complex coordinate times a factor `Cᵏ` at the point and nonzero
 there. The exponent of such a factorization is unique, already among factors that are only
-continuous at the point (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq` in
+continuous at the point (`ContinuousAt.eq_of_frequently_sub_pow_smul_eq` in
 `TauCeti.Topology.Algebra.Module.LocalFactorization`), so a factorization whose factor is only
 continuous at the point has a `Cᵏ` factor with the same exponent
 (`TauCeti.exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt`).
@@ -167,7 +167,7 @@ theorem exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : 
 coefficient, `k ≥ 1`, a local factorization `f w = (w - z) ^ n * v w` whose factor is only
 continuous at `z` and nonzero there can be replaced by one with the same exponent and a factor
 `Cᵏ` at `z`: the exponent of such a factorization is unique
-(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). -/
+(`ContinuousAt.eq_of_frequently_sub_pow_smul_eq`). -/
 theorem exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt
     {a f : ℂ → ℂ} (hn : 1 ≤ k) (hU : IsOpen U) (ha : ContDiffOn ℝ k a U)
     (hf : DifferentiableOn ℝ f U)
@@ -183,7 +183,8 @@ theorem exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_cont
   obtain ⟨m, V, hV, hV₀, hfV⟩ :=
     exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul hn hU ha hf heq hz hne
   obtain rfl : m = n :=
-    hV.continuousAt.eq_of_eventually_sub_pow_smul_eq hV₀ hv hv₀ <| nhdsWithin_le_nhds <| by
+    hV.continuousAt.eq_of_frequently_sub_pow_smul_eq hV₀ hv hv₀ <|
+      Eventually.frequently <| nhdsWithin_le_nhds <| by
       filter_upwards [hfv, hfV] with w hw hwV
       rw [smul_eq_mul, smul_eq_mul, ← hwV, ← hw]
   exact ⟨V, hV, hV₀, hfV⟩

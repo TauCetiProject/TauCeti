@@ -74,7 +74,7 @@ continuous field of the affine Sobolev space `A_m^s` has this end framing, so ev
 
 The multiplicities enter through any function `n` with the local factorization property. The
 similarity principle supplies one, and it is unique
-(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). Smoothness `C²` of the connection is assumed
+(`ContinuousAt.eq_of_frequently_sub_pow_smul_eq`). Smoothness `C²` of the connection is assumed
 so that the factor `v` is `C²`.
 
 ## References
