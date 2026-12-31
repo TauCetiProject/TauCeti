@@ -132,44 +132,52 @@ theorem integrableOn_setOf_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 
     IntegrableOn (fun c ↦ (χ c : ℂ)) {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} ν := by
   refine Integrable.mono' (ν.integrable_min_ideleClassNorm_rpow neg_one_lt_zero hχ).integrableOn
     (Units.continuous_val.comp χ.continuous).aestronglyMeasurable
-    ((ae_restrict_iff' (measurableSet_lt continuous_coe_ideleClassNorm.measurable
-      measurable_const)).2 (.of_forall fun c hc ↦ ?_))
+    ((ae_restrict_iff' measurableSet_setOf_ideleClassNorm_lt_one).2 (.of_forall fun c hc ↦ ?_))
   have h0 := coe_ideleClassNorm_pos c
   rw [norm_apply_eq_rpow_shift]
   exact le_min (Real.rpow_le_rpow_of_exponent_ge h0 (le_of_lt hc) (by linarith)) le_rfl
+
+/-- The integral of `‖·‖ ^ w` over the classes of norm less than one is `κ / w` for `0 < Re w`. -/
+private theorem setIntegral_normPow_setOf_ideleClassNorm_lt_one {w : ℂ} (hw : 0 < w.re) :
+    ∫ c in {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1}, (normPow K w c : ℂ) ∂ν =
+      ν.ideleClassNormOneVolume / w := by
+  -- in the variable `x = log ‖c‖` it is the integral of `e ^ (w x)` over `x < 0`
+  have hpre : {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} =
+      (fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) ⁻¹' Set.Iio 0 := by
+    ext c
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio,
+      Real.log_neg_iff (coe_ideleClassNorm_pos c)]
+  have hexp (c : IdeleClassGroup (𝓞 K) K) : (normPow K w c : ℂ) =
+      Complex.exp (w * (Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ)) := by
+    rw [normPow_apply, mul_comm, ← ofReal_exp_cpow, Real.exp_log (coe_ideleClassNorm_pos c)]
+  calc ∫ c in {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1}, (normPow K w c : ℂ) ∂ν
+    _ = ∫ x in Set.Iio 0, Complex.exp (w * x)
+          ∂ν.map fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) := by
+      simp only [hexp, hpre]
+      refine (setIntegral_map (f := fun x : ℝ ↦ Complex.exp (w * x)) measurableSet_Iio ?_
+        continuous_log_ideleClassNorm.measurable.aemeasurable).symm
+      fun_prop
+    _ = ν.ideleClassNormOneVolume • ∫ x : ℝ in Set.Iio 0, Complex.exp (w * x) := by
+      rw [ν.map_log_ideleClassNorm, Measure.restrict_smul, integral_smul_measure,
+        ENNReal.toReal_ofReal ν.ideleClassNormOneVolume_pos.le]
+    _ = ν.ideleClassNormOneVolume / w := by
+      rw [← integral_Iic_eq_integral_Iio, integral_exp_mul_complex_Iic hw, Complex.ofReal_zero,
+        mul_zero, Complex.exp_zero, Complex.real_smul, mul_one_div]
 
 /-- **The integral of a Hecke character of positive shift over the classes of norm less than one**
 is its polar term: `κ / w` for `χ = ‖·‖ ^ w`, and `0` if `χ` is nontrivial on the norm-one
 classes. -/
 theorem setIntegral_setOf_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 0 < χ.shift) :
     ∫ c in {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1}, (χ c : ℂ) ∂ν = polarTerm ν χ := by
-  have hU : MeasurableSet {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} :=
-    measurableSet_lt continuous_coe_ideleClassNorm.measurable measurable_const
   by_cases h : ∃ x : normOne K, χ x ≠ 1
   · obtain ⟨x, hx⟩ := h
-    rw [polarTerm_eq_zero ν ⟨x, hx⟩, ← integral_indicator hU]
+    rw [polarTerm_eq_zero ν ⟨x, hx⟩, ← integral_indicator measurableSet_setOf_ideleClassNorm_lt_one]
     refine integral_eq_zero_of_mul_left_eq_smul (g := (x : IdeleClassGroup (𝓞 K) K))
       (c := (χ x : ℂ)) (fun h ↦ hx (Units.ext h)) fun c ↦ ?_
     simp [Set.indicator_apply, mem_normOne_iff.1 x.property]
   · push Not at h
     obtain ⟨w, rfl⟩ := (forall_apply_normOne_eq_one_iff χ).1 h
     rw [shift_normPow] at hχ
-    have hL := continuous_log_ideleClassNorm (K := K)
-    have hpre : {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} =
-        (fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) ⁻¹' Set.Iio 0 := by
-      ext c
-      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio,
-        Real.log_neg_iff (coe_ideleClassNorm_pos c)]
-    have hexp (c : IdeleClassGroup (𝓞 K) K) : (normPow K w c : ℂ) =
-        Complex.exp (w * (Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ)) := by
-      rw [normPow_apply, mul_comm, ← ofReal_exp_cpow, Real.exp_log (coe_ideleClassNorm_pos c)]
-    simp only [hexp]
-    rw [hpre, ← setIntegral_map (g := fun c : IdeleClassGroup (𝓞 K) K ↦
-        Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) (f := fun x : ℝ ↦ Complex.exp (w * x))
-        measurableSet_Iio (by fun_prop) hL.measurable.aemeasurable, ν.map_log_ideleClassNorm,
-      Measure.restrict_smul, integral_smul_measure, ← integral_Iic_eq_integral_Iio,
-      integral_exp_mul_complex_Iic hχ, polarTerm_normPow]
-    rw [ENNReal.toReal_ofReal ν.ideleClassNormOneVolume_pos.le]
-    simp [div_eq_mul_inv]
+    rw [setIntegral_normPow_setOf_ideleClassNorm_lt_one ν hχ, polarTerm_normPow]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

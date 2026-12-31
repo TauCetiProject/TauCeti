@@ -103,10 +103,6 @@ section Tail
 variable [Fintype ι] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
   (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {f : (ι → 𝔸[K]) → ℂ}
 
-private theorem measurableSet_one_le_ideleClassNorm :
-    MeasurableSet {c : IdeleClassGroup (𝓞 K) K | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)} :=
-  measurableSet_le measurable_const continuous_coe_ideleClassNorm.measurable
-
 /-- For `f ∈ S(𝔸^ι)` and every Hecke character `χ`, the function `χ θ_f` is integrable over the
 idele classes of norm at least one. -/
 theorem integrableOn_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) (χ : HeckeCharacter K) :
@@ -119,7 +115,7 @@ theorem integrableOn_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) (�
   have h := integrable_mul_adelePiTheta hf ν (χ := χ * normPow K t) (by simpa using ht)
   refine Integrable.mono h.integrableOn ((Units.continuous_val.comp χ.continuous).mul
     (continuous_adelePiTheta hf)).aestronglyMeasurable
-    ((ae_restrict_iff' measurableSet_one_le_ideleClassNorm).2 (.of_forall fun c hc ↦ ?_))
+    ((ae_restrict_iff' measurableSet_setOf_one_le_ideleClassNorm).2 (.of_forall fun c hc ↦ ?_))
   rw [norm_mul, norm_mul, norm_apply_eq_rpow_shift, norm_apply_eq_rpow_shift]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hc (by simpa using ht0))
     (norm_nonneg _)
@@ -240,7 +236,7 @@ theorem integral_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) {χ : 
     ∫ c, (χ c : ℂ) * adelePiTheta K f c ∂ν = adelePiThetaMellin ν f χ := by
   set n : ℕ := Fintype.card ι
   set U := {c : IdeleClassGroup (𝓞 K) K | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}
-  have hU : MeasurableSet U := measurableSet_one_le_ideleClassNorm
+  have hU : MeasurableSet U := measurableSet_setOf_one_le_ideleClassNorm
   have hUc : Uᶜ = {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} := by ext; simp [U]
   let G (c : IdeleClassGroup (𝓞 K) K) : ℂ :=
     ((χ⁻¹ * normPow K n) c : ℂ) * adelePiTheta K (adelePiFourier K ι f) c
@@ -371,11 +367,9 @@ theorem adelePiThetaMellin_comp_smul (hf : f ∈ adelePiSchwartzBruhat K ι)
   have hz := comp_smul_mem_adelePiSchwartzBruhat z hf
   -- both sides are meromorphic along `χ ‖·‖ ^ s`, and agree for large `Re s`
   have hv : Differentiable ℂ fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ := by
-    have hz0 : (((ideleClassNorm (z : IdeleClassGroup (𝓞 K) K) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.2 (coe_ideleClassNorm_pos _).ne'
-    simp only [mul_apply, Units.val_mul, normPow_apply]
+    simp only [mul_apply, Units.val_mul, normPow_apply, ideleClassNorm_mk]
     intro s
-    refine ((differentiableAt_id.const_cpow (.inl hz0)).const_mul _).inv ?_
+    refine ((differentiable_ideleNorm_cpow z s).const_mul _).inv ?_
     exact mul_ne_zero (Units.ne_zero _) (by simp [Complex.cpow_eq_zero_iff])
   have hmz := meromorphic_adelePiThetaMellin ν hz χ
   have hmf : Meromorphic fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ *

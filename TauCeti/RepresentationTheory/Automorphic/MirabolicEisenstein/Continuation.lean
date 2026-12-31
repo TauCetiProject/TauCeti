@@ -321,7 +321,12 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div (w : ℂ)
   have hn' : HasDerivAt (fun s ↦ w + n * s) n (-w / n) := by
     simpa using ((hasDerivAt_id (-w / n)).const_mul n).const_add w
   rw [← neg_div]
-  refine (Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦ _ +
+  -- `E` is the sum of the entire function `E - (P₁ - P₀)`, of the polar term `P₁`, which is regular
+  -- at `-w / n`, and of `-P₀`
+  refine (Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦
+      (mirabolicEisensteinContinuation ν (normPow K w) Φ s g -
+        (ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n) -
+          ν.ideleClassNormOneVolume * a ^ s * Φ 0 / (w + n * s))) +
       ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n))
     (g := fun s ↦ -(ν.ideleClassNormOneVolume * a ^ s * Φ 0)) (hE.continuousAt.add ?_)
     (by fun_prop) hn' h0 hn).congr fun s ↦ by ring
@@ -340,12 +345,8 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_one_sub_div (w : ℂ)
   -- the functional equation `s ↦ 1 - s` exchanges the two possible poles
   have hmap : Tendsto (fun s : ℂ ↦ 1 - s) (𝓝[≠] (1 - w / Fintype.card ι))
       (𝓝[≠] (- -w / Fintype.card ι)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((by fun_prop : Continuous fun s : ℂ ↦ 1 - s).tendsto' _ _ (by ring)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with s hs
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at hs ⊢
-      exact fun h ↦ hs (by linear_combination -h)
+    rw [show - -w / (Fintype.card ι : ℂ) = 1 - (1 - w / Fintype.card ι) by ring]
+    exact map_subLeft_nhdsNE.le
   have hres := ((tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div ν (-w)
     (adelePiFourier_mem_adelePiSchwartzBruhat hΦ)
     (GeneralLinearGroup.inverseTranspose g)).comp hmap).neg

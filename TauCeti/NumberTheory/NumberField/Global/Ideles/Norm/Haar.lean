@@ -205,6 +205,18 @@ theorem _root_.MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow
     obtain ⟨k, hk, hk'⟩ := exists_mem_Ico_zpow (coe_ideleClassNorm_pos c) hq
     exact ⟨k, hs.2 ⟨hk, hk'.le⟩⟩
 
+/-! ### The classes of norm less than one -/
+
+/-- The set of idele classes of norm at least one is measurable. -/
+theorem measurableSet_setOf_one_le_ideleClassNorm :
+    MeasurableSet {c : IdeleClassGroup (𝓞 K) K | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)} :=
+  measurableSet_le measurable_const continuous_coe_ideleClassNorm.measurable
+
+/-- The set of idele classes of norm less than one is measurable. -/
+theorem measurableSet_setOf_ideleClassNorm_lt_one :
+    MeasurableSet {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} :=
+  measurableSet_lt continuous_coe_ideleClassNorm.measurable measurable_const
+
 /-! ### The volume of the norm-one classes -/
 
 omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
