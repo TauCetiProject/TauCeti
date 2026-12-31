@@ -53,7 +53,7 @@ affinoid subspaces.
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_annulusNumerators`: the coordinate ring of a window
+* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_ramifiedSpaYWindow`: the coordinate ring of a window
   of `𝒴` is a sheafy Huber ring.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf.
 * `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is an adic space. Hence so is
@@ -100,16 +100,17 @@ variable (hπ : algebraMap O R π = 0)
   (hR : Function.Surjective fun a : R ↦ a ^ Nat.card (ResidueField O))
 
 include hπ hR in
-/-- **The coordinate ring of a window of `𝒴` is a sheafy Huber ring**, for `0 < r ≤ s`: it is
-isomorphic to an interval ring `B_[r,s]` of `R[1/ϖ]`, for any power-multiplicative ring seminorm on
-`R[1/ϖ]` which satisfies `IsAwayGauge` with a constant `θ ∈ (0, 1)`. Such a seminorm exists by
-`TauCeti.Huber.exists_isAwayGauge`. -/
-theorem isSheafyRing_ratLoc_annulusNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
+/-- **The coordinate ring of a window of `𝒴` is a sheafy Huber ring**: if `π = 0` in `R` and the
+`q`-th power map of `R` is surjective, then `W_π(R)⟨T/s₀⟩` is a sheafy Huber ring for every window
+`[r, s]` with `0 < r ≤ s`, where `T` and `s₀` are the numerators and the denominator of the window.
+It is isomorphic to an interval ring (`TauCeti.RamifiedWittVector.windowRatLocEquiv`). -/
+theorem isSheafyRing_ratLoc_ramifiedSpaYWindow {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
     IsSheafyRing (ratLoc P
       (annulusNumerators (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num r.den s.num s.den)
       (annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num s.den)
       (P.hasDenominatorPower_annulusNumerators (hI.isOpen.mem_nhds (zero_mem _)) _)) := by
-  -- the constant `1 / 2` of the gauge is an arbitrary choice for the absolute value of `π`
+  -- compare with the interval ring for a gauge on `R[1/ϖ]`; its constant `1 / 2` is an arbitrary
+  -- choice for the absolute value of `π`
   have hθ : (1 / 2 : ℝ) ∈ Set.Ioo 0 1 := by norm_num
   have hr' : 0 < (r : ℝ) := by exact_mod_cast pos_of_ne_zero hr
   have hs' : 0 < (s : ℝ) := hr'.trans_le (by exact_mod_cast hrs)
@@ -133,7 +134,7 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
     (PreAdicSpace.restrictRestrictIso (ramifiedSpaPreAdicSpace P hI) hj U).symm ?_
   refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc P _ le_top _
     (P.isOpen_span_annulusNumerators hI.isOpen)
-    (isSheafyRing_ratLoc_annulusNumerators P hI hπ hR hr hrs) _ fun x ↦ ?_
+    (isSheafyRing_ratLoc_ramifiedSpaYWindow P hI hπ hR hr hrs) _ fun x ↦ ?_
   rw [rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow hr]
   obtain ⟨_, y, hy, rfl⟩ := x
   exact ⟨y, hy, (ramifiedSpaYInclusion_apply_val ϖ y).symm⟩

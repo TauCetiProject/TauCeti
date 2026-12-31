@@ -45,8 +45,9 @@ is not injective.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
 * `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
   `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
-* `TauCeti.RamifiedWittVector.exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq`: over perfect
-  residue algebras, the expansion `x = ∑_{i < n} π ^ i [b_i] + π ^ n z`.
+* `TauCeti.RamifiedWittVector.exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq`: if `π = 0` in
+  `A` and every element of `A` is a `q`-th power, the expansion
+  `x = ∑_{i < n} π ^ i [b_i] + π ^ n z`.
 * `TauCeti.RamifiedWittVector.teichmuller_mul_verschiebung_pow`: the projection formula
   `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`.
 * `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
