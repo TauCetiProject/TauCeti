@@ -50,7 +50,9 @@ theorem eval_def (f : BinaryQuartic R) (x y : R) :
       f 0 * x ^ 4 + f 1 * x ^ 3 * y + f 2 * x ^ 2 * y ^ 2 + f 3 * x * y ^ 3 + f 4 * y ^ 4 :=
   (rfl)
 
-/-- The value of a binary quartic at `(1, 0)` is its leading coefficient. -/
+/-- The value of a binary quartic at `(1, 0)` is its leading coefficient. The simp priority is
+low so that formulas for the value of a specific form at `(1, 0)` apply first. -/
+@[simp low]
 theorem eval_one_zero (f : BinaryQuartic R) : eval f 1 0 = f 0 := by
   simp [eval_def]
 
@@ -348,6 +350,7 @@ theorem twistedSMul_def (g : GL (Fin 2) R) (f : BinaryQuartic R) :
 
 /-- The leading coefficient of `γ ⋆ f` is `(det γ)⁻²` times the value of `f` at the first row
 of `γ`. -/
+@[simp]
 theorem twistedSMul_apply_zero (g : GL (Fin 2) R) (f : BinaryQuartic R) :
     twistedSMul g f 0 = ((GeneralLinearGroup.det g)⁻¹ : Rˣ).val ^ 2 * eval f (g 0 0) (g 0 1) := by
   rw [← eval_one_zero (twistedSMul g f), eval_twistedSMul]

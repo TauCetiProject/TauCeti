@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The trace of the adjugate of a `3 × 3` matrix
@@ -40,9 +40,9 @@ theorem two_mul_trace_adjugate_fin_three (M : Matrix (Fin 3) (Fin 3) R) :
 /-- The trace of the adjugate of the square of a `3 × 3` matrix. -/
 theorem trace_adjugate_mul_self_fin_three (M : Matrix (Fin 3) (Fin 3) R) :
     (M * M).adjugate.trace = M.adjugate.trace ^ 2 - 2 * M.trace * M.det := by
-  rw [adjugate_fin_three, adjugate_fin_three, trace_fin_three, trace_fin_three, trace_fin_three,
-    det_fin_three]
-  simp only [Matrix.mul_apply, Fin.sum_univ_three, of_apply, cons_val_zero, cons_val_one, cons_val]
-  ring
+  -- Newton's identity for `adj M`, as `adj (adj M) = det M • M` and `adj (M * M) = adj M * adj M`.
+  have h := two_mul_trace_adjugate_fin_three M.adjugate
+  rw [adjugate_adjugate', trace_smul, Fintype.card_fin, smul_eq_mul, ← adjugate_mul_distrib] at h
+  linear_combination h
 
 end Matrix

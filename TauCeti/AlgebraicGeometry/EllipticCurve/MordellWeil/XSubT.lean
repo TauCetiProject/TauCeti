@@ -206,6 +206,12 @@ lemma derivative_f : derivative W.f = C 3 * X ^ 2 + C (2 * W.a₂) * X + C W.a�
 
 lemma eval_f (x : R) : W.f.eval x = x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ := by simp [f]
 
+/-- The value of the cubic `f` at an element of an `R`-algebra, which need not be commutative. -/
+lemma aeval_f {A : Type*} [Semiring A] [Algebra R A] (t : A) :
+    aeval t W.f = t ^ 3 + algebraMap R A W.a₂ * t ^ 2 + algebraMap R A W.a₄ * t +
+      algebraMap R A W.a₆ := by
+  simp [f]
+
 lemma map_eval_f {L : Type*} [Semiring L] [Algebra R L] (x : R) :
     algebraMap R L (W.f.eval x) = algebraMap R L x ^ 3 +
       algebraMap R L W.a₂ * algebraMap R L x ^ 2 +

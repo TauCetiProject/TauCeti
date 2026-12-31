@@ -18,8 +18,10 @@ import Mathlib.Tactic.LinearCombination
 # The cubic invariant of a binary quartic
 
 Let `K` be a field of characteristic other than `2` and `3`, and let `g` be a binary quartic over
-`K` with invariants `I` and `J`. Its Jacobian is the curve `E_{I,J} : Y² = X³ - 27IX - 27J`, whose
-cubic algebra is `A = K[T]/(T³ - 27IT - 27J)`. In `A` the element `φ = -T/3` is a root of
+`K` with invariants `I` and `J`. Attached to these invariants is the curve
+`E_{I,J} : Y² = X³ - 27IX - 27J`, with cubic algebra `A = K[T]/(T³ - 27IT - 27J)`. When `g` is
+nonsingular, that is when `4I³ ≠ J²`, this is an elliptic curve, the Jacobian of `z² = g(x, y)`; the
+algebraic identities below hold without this assumption. In `A` the element `φ = -T/3` is a root of
 `X³ - 3IX + J`, and the *irrational covariant* of `g` is
 
 `G(x, y) = (4φ g(x, y) + g₄(x, y))/3 ∈ A`,
@@ -30,9 +32,9 @@ with `g₄` the quartic covariant. Its norm is the square of the sextic covarian
 points. This class `z(g)` is the **cubic invariant** of `g`. It depends only on the `PGL₂(K)`-orbit
 of `g`, it has trivial norm class, and it commutes with extension of the base field.
 
-At a point of `z² = g(x, y)` with `z ≠ 0`, the `X`-coordinate of the `2`-covering map to `E_{I,J}`
-is `3g₄/(4z²)`, and `X - T = (3/(2z))² G(x, y)`. This is how the cubic invariant of a soluble
-quartic is compared with the `X - T` descent map of `E_{I,J}`.
+Suppose that `4I³ ≠ J²`. At a point of `z² = g(x, y)` with `z ≠ 0`, the `X`-coordinate of the
+`2`-covering map to `E_{I,J}` is `3g₄/(4z²)`, and `X - T = (3/(2z))² G(x, y)`. This is how the cubic
+invariant of a soluble quartic is compared with the `X - T` descent map of `E_{I,J}`.
 
 ## Main definitions
 
@@ -75,14 +77,6 @@ namespace TauCeti.BinaryQuartic
 variable {K : Type*} [Field K] {I J : K} {f : BinaryQuartic K} {x y x' y' : K}
 
 /-! ### The irrational covariant -/
-
-/-- The value of the cubic `f` of `E_{I,J}` at an element of an algebra. -/
-private theorem aeval_f_curveIJ {B : Type*} [CommRing B] [Algebra K B] (I J : K) (t : B) :
-    Polynomial.aeval t (curveIJ I J).toAffine.f =
-      t ^ 3 - 27 * algebraMap K B I * t - 27 * algebraMap K B J := by
-  simp only [Affine.f, curveIJ_a₂, curveIJ_a₄, curveIJ_a₆, map_add, map_mul, map_pow,
-    Polynomial.aeval_X, Polynomial.aeval_C, map_zero, map_neg, map_ofNat]
-  ring
 
 /-- **The irrational covariant** `(4φ f(x, y) + f₄(x, y))/3` of a binary quartic `f` at `(x, y)`,
 an element of the cubic algebra `K[T]/(T³ - 27IT - 27J)` of `E_{I,J}`, where `φ = -T/3`. It is
@@ -187,6 +181,7 @@ theorem exists_isUnit_irrationalCovariant (hK : Nat.card K ≠ 5) (hΔ : 4 * I ^
     · exact Cardinal.natCast_le_aleph0.trans (Cardinal.aleph0_le_mk K)
 
 /-- **Covariance of the irrational covariant**: `G(γ ⋆ f)(x, y) = (det γ)⁻² G(f)((x, y)γ)`. -/
+@[simp]
 theorem irrationalCovariant_twistedSMul (I J : K) (γ : GL (Fin 2) K) (f : BinaryQuartic K)
     (x y : K) :
     irrationalCovariant I J (twistedSMul γ f) x y =
@@ -262,7 +257,10 @@ theorem isSquare_irrationalCovariant_mul (hI : invI f = I) (hJ : invJ f = J) (x 
   have hs : 3 * s = 1 := by
     rw [← map_ofNat σ 3, ← map_mul, mul_inv_cancel₀ h3, map_one]
   have hT : T ^ 3 - 27 * σ I * T - 27 * σ J = 0 := by
-    rw [← aeval_f_curveIJ, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+    have h := (curveIJ I J).toAffine.aeval_f T
+    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self, curveIJ_a₂, curveIJ_a₄, curveIJ_a₆] at h
+    simp only [map_zero, map_mul, map_neg, map_ofNat] at h
+    linear_combination -h
   have hφ : (-(s * T)) ^ 3 - 3 * invI (σ ∘ f) * -(s * T) + invJ (σ ∘ f) = 0 := by
     rw [invI_comp, invJ_comp, hI, hJ]
     linear_combination (-s ^ 3) * hT -
@@ -329,6 +327,7 @@ variable {L : Type*} [Field L]
 
 /-- The irrational covariant is a unit exactly when it is a unit after an extension of the base
 field. -/
+@[simp]
 theorem isUnit_irrationalCovariant_comp_iff (φ : K →+* L) :
     IsUnit (irrationalCovariant (φ I) (φ J) (φ ∘ f) (φ x) (φ y)) ↔
       IsUnit (irrationalCovariant I J f x y) := by
@@ -340,20 +339,20 @@ theorem isUnit_irrationalCovariant_comp_iff (φ : K →+* L) :
 /-- **The cubic invariant commutes with extension of the base field**: the restriction of the
 cubic invariant of `f` to `L`, read in the square classes of `E_{I,J}` over `L`, is the cubic
 invariant of `f` over `L`. -/
-theorem localRes_cubicInvariantAt [Algebra K L] (hu : IsUnit (irrationalCovariant I J f x y))
-    (hv : IsUnit (irrationalCovariant (algebraMap K L I) (algebraMap K L J) (algebraMap K L ∘ f)
-      (algebraMap K L x) (algebraMap K L y))) :
+theorem localRes_cubicInvariantAt [Algebra K L] (hu : IsUnit (irrationalCovariant I J f x y)) :
     MulEquiv.cast (M := fun W : WeierstrassCurve L ↦ W.toAffine.M) (baseChange_curveIJ I J)
         ((curveIJ I J).toAffine.localRes L (cubicInvariantAt I J f x y hu)) =
       cubicInvariantAt (algebraMap K L I) (algebraMap K L J) (algebraMap K L ∘ f)
-        (algebraMap K L x) (algebraMap K L y) hv := by
+        (algebraMap K L x) (algebraMap K L y)
+        ((isUnit_irrationalCovariant_comp_iff (algebraMap K L)).mpr hu) := by
   -- The covariant is given by one formula in the cubic algebra of every curve `W` over `L`.
   have key (W : WeierstrassCurve L) (h : W = curveIJ (algebraMap K L I) (algebraMap K L J))
       (a : W.toAffine.A) (ha : IsUnit a)
       (hf : a = algebraMap L _ (algebraMap K L (eval (g₄ f) x y / 3)) -
         algebraMap L _ (algebraMap K L (4 * eval f x y / 9)) * AdjoinRoot.root W.toAffine.f) :
       MulEquiv.cast (M := fun W : WeierstrassCurve L ↦ W.toAffine.M) h
-        (QuotientGroup.mk ha.unit) = cubicInvariantAt _ _ _ _ _ hv := by
+        (QuotientGroup.mk ha.unit) = cubicInvariantAt _ _ _ _ _
+          ((isUnit_irrationalCovariant_comp_iff (algebraMap K L)).mpr hu) := by
     subst h
     rw [cubicInvariantAt_def]
     refine congrArg QuotientGroup.mk (Units.ext ?_)
@@ -361,10 +360,8 @@ theorem localRes_cubicInvariantAt [Algebra K L] (hu : IsUnit (irrationalCovarian
     simp [map_ofNat]
   rw [cubicInvariantAt_def, Affine.localRes_unit]
   refine key _ _ _ _ ?_
-  rw [irrationalCovariant_def, AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, ← AdjoinRoot.mk_C,
-    ← AdjoinRoot.mk_X, ← map_mul, ← map_sub, Affine.mapA_mk, Polynomial.map_sub,
-    Polynomial.map_mul, Polynomial.map_C, Polynomial.map_C, Polynomial.map_X, map_sub, map_mul]
-  simp only [AdjoinRoot.mk_C, AdjoinRoot.mk_X, AdjoinRoot.algebraMap_eq]
+  simp only [irrationalCovariant_def, map_sub, map_mul, AdjoinRoot.algebraMap_eq, Affine.mapA_of,
+    Affine.mapA_root]
 
 end BaseChange
 
