@@ -34,7 +34,8 @@ terms `w t` themselves need not tend to `0`. For `g = 0` this says that the iter
 `W (t + 1) = (1 - α t) • W t + α t • w t` tends to `0`. For `α t = 1 / (t + 1)`, `W t` is the
 running average of `w 0, …, w (t - 1)` and this is Kronecker's lemma. In stochastic
 approximation the series is a martingale transform whose convergence comes from the martingale
-convergence theorem. Conversely, if the noise has norm `1` and `W t → 0`, then `α t → 0`.
+convergence theorem. Conversely, if the norms of the noise are eventually bounded below by some
+`c > 0` and `W t → 0`, then `α t → 0`.
 
 The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
 
@@ -58,8 +59,8 @@ recursions, where `S` is a martingale.
   tending to `0` tends to `0`.
 * `TauCeti.tendsto_zero_of_tendsto_sum_range_smul`: the averaging iteration of a sequence `w` for
   which `∑ α t • w t` converges tends to `0`.
-* `TauCeti.tendsto_step_zero_of_norm_noise_eq_one`: if the averaging iteration of a noise of norm
-  `1` tends to `0`, then so do the steps.
+* `TauCeti.tendsto_step_zero_of_le_norm_noise`: if the averaging iteration of a noise whose norms
+  are eventually at least `c > 0` tends to `0`, then so do the steps.
 * `TauCeti.tendsto_div_natCast_of_succ_eq_one_sub_div_mul_add`: linear growth of the solutions of a
   recursion with steps of order `1 / n`, a convergent forcing and a noise of order `o(n)`.
 
@@ -225,21 +226,25 @@ theorem tendsto_zero_of_tendsto_sum_range_smul {α : ℕ → ℝ} {w W : ℕ →
   rw [dist_zero_right]
   linarith
 
-/-- **Noise of norm one needs steps that tend to `0`.** If the noise `w t` has norm `1` and the
-iteration `W (t + 1) = (1 - α t) • W t + α t • w t` tends to `0`, then the steps `α t` tend to
-`0`. -/
-theorem tendsto_step_zero_of_norm_noise_eq_one {α : ℕ → ℝ} {w W : ℕ → E} (hw : ∀ t, ‖w t‖ = 1)
-    (hW : ∀ t, W (t + 1) = (1 - α t) • W t + α t • w t) (h : Tendsto W atTop (𝓝 0)) :
+/-- **Noise bounded away from `0` needs steps that tend to `0`.** If eventually `‖w t‖ ≥ c` for some
+`c > 0` and `W (t + 1) = (1 - α t) • W t + α t • w t`, and `W t` tends to `0`, then the steps `α t`
+tend to `0`. -/
+theorem tendsto_step_zero_of_le_norm_noise {α : ℕ → ℝ} {w W : ℕ → E} {c : ℝ} (hc : 0 < c)
+    (hw : ∀ᶠ t in atTop, c ≤ ‖w t‖)
+    (hW : ∀ᶠ t in atTop, W (t + 1) = (1 - α t) • W t + α t • w t) (h : Tendsto W atTop (𝓝 0)) :
     Tendsto α atTop (𝓝 0) := by
-  -- The increment of `W` is `α t • (w t - W t)`, and `w t - W t` has norm at least `1 / 2`.
-  have hinc : Tendsto (fun t ↦ 2 * ‖W (t + 1) - W t‖) atTop (𝓝 0) := by
-    simpa using (((tendsto_add_atTop_iff_nat 1).2 h).sub h).norm.const_mul 2
+  -- The increment of `W` is `α t • (w t - W t)`, and eventually `w t - W t` has norm at least
+  -- `c / 2`.
+  have hinc : Tendsto (fun t ↦ ‖W (t + 1) - W t‖ / (c / 2)) atTop (𝓝 0) := by
+    simpa using (((tendsto_add_atTop_iff_nat 1).2 h).sub h).norm.div_const (c / 2)
   refine squeeze_zero_norm' ?_ hinc
-  filter_upwards [h.norm.eventually_le_const (u := 1 / 2) (by norm_num)] with t ht
-  have hsub : 1 / 2 ≤ ‖w t - W t‖ := by
-    linarith [norm_sub_norm_le (w t) (W t), hw t]
-  rw [hW, show (1 - α t) • W t + α t • w t - W t = α t • (w t - W t) by module, norm_smul]
-  nlinarith [norm_nonneg (α t)]
+  filter_upwards [hw, hW, h.norm.eventually_le_const (u := c / 2) (by simpa using hc)]
+    with t hwt hWt ht
+  have hsub : c / 2 ≤ ‖w t - W t‖ := by
+    linarith [norm_sub_norm_le (w t) (W t)]
+  rw [hWt, show (1 - α t) • W t + α t • w t - W t = α t • (w t - W t) by module, norm_smul,
+    le_div_iff₀ (half_pos hc)]
+  gcongr
 
 /-- **Linear growth from a noisy recursion.** Suppose that eventually
 `u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)` with `b > -1`, where the forcing

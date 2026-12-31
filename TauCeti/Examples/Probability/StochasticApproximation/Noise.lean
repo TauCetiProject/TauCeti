@@ -39,7 +39,7 @@ for.
   lemma is the strong law of large numbers for martingale differences,
   `TauCeti.ae_tendsto_sum_range_div_of_condExp_eq_zero`.
 * *Square-summable steps.* If the noise takes the values `±1`, then `W t → 0` forces `α t → 0`
-  (`TauCeti.tendsto_step_zero_of_norm_noise_eq_one`). Independent random signs satisfy every
+  (a case of `TauCeti.tendsto_step_zero_of_le_norm_noise`). Independent random signs satisfy every
   condition of the noise lemma on the noise, with conditional second moments at most `1`. So for
   the steps `α t = 1`, which have an infinite sum but are not square-summable, the conclusion fails
   almost surely.
@@ -144,7 +144,8 @@ theorem exists_filtration_step_one_ae_not_tendsto :
       (hlaw t).ae_sq_eq_one_of_rademacherMeasure
     exact ((condExp_congr_ae hone).trans (.of_eq (condExp_const (ℱ.le t) 1))).le
   · filter_upwards [ae_all_iff.2 fun t ↦ (hlaw t).ae_norm_eq_one_of_rademacherMeasure] with ω hω h
-    have hα := tendsto_step_zero_of_norm_noise_eq_one (α := fun _ ↦ 1) hω (fun t ↦ hW t ω) h
+    have hα := tendsto_step_zero_of_le_norm_noise (α := fun _ ↦ 1) one_pos
+      (.of_forall fun t ↦ (hω t).ge) (.of_forall fun t ↦ hW t ω) h
     exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hα)
 
 end TauCeti.Examples.StochasticApproximation
