@@ -18,9 +18,9 @@ meaning to `ConvexOn` and `ConcaveOn`, with weights in `ℝ≥0` or in `ℝ≥0�
 in `[-∞, ∞]`.
 
 The action of `ℝ≥0∞` is not a module structure, since `∞ * (1 + (-1)) = 0` and
-`∞ * 1 + ∞ * (-1) = ⊥`. The infinite factor distributes over the sums of nonnegative numbers
-(`EReal.left_distrib_of_nonneg`), and a finite one over all sums (`EReal.ennreal_smul_add`). There
-is no module structure over `ℝ` either, since `(-1) * (⊤ + ⊥) = ⊤` and
+`∞ * 1 + ∞ * (-1) = ⊥`. Every factor, also `∞`, distributes over the sums of nonnegative numbers
+(`EReal.ennreal_smul_add_of_nonneg`), and a finite one over all sums (`EReal.ennreal_smul_add`).
+There is no module structure over `ℝ` either, since `(-1) * (⊤ + ⊥) = ⊤` and
 `(-1) * ⊤ + (-1) * ⊥ = ⊥`.
 
 ## Implementation notes
@@ -76,6 +76,12 @@ theorem ennreal_smul_add {c : ℝ≥0∞} (hc : c ≠ ∞) (x y : EReal) :
     c • (x + y) = c • x + c • y := by
   simpa only [ennreal_smul_def] using
     left_distrib_of_nonneg_of_ne_top (coe_ennreal_nonneg c) (mt coe_ennreal_eq_top_iff.1 hc) x y
+
+/-- Every element of `ℝ≥0∞`, also `∞`, distributes over the sums of nonnegative elements of
+`EReal`. -/
+theorem ennreal_smul_add_of_nonneg (c : ℝ≥0∞) {x y : EReal} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    c • (x + y) = c • x + c • y := by
+  simpa only [ennreal_smul_def] using left_distrib_of_nonneg hx hy
 
 /-- The action of `ℝ≥0∞` on `EReal` is monotone in the extended real number, and monotone in the
 scalar for a nonnegative extended real number. -/
