@@ -9,7 +9,8 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
-public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial
+public import TauCeti.Analysis.Polynomial.AAcceptable
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
@@ -57,6 +58,8 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
   stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
   `h` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is unbounded.
+* `TauCeti.ButcherTableau.isAStable_iff_isAAcceptable`: a tableau is A-stable exactly when its
+  stability function, as the quotient `stabNum / stabDen` of polynomials, is A-acceptable.
 * `TauCeti.ButcherTableau.isBounded_stabilityRegion_iff_of_isExplicit`,
   `TauCeti.ButcherTableau.isAStable_iff_of_isExplicit`: the stability region of an explicit tableau
   is bounded unless `bᵀ A ^ m 𝟙 = 0` for every `m`, and only then is the tableau A-stable.
@@ -152,6 +155,13 @@ theorem IsAStable.not_isBounded_stabilityRegion (hT : T.IsAStable) :
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp h
   obtain ⟨z, hz, hCz⟩ := exists_re_lt_and_lt_norm 0 C
   exact hCz.not_ge (hC z (isAStable_iff.mp hT z hz.le))
+
+/-- A tableau is A-stable if and only if the quotient `stabNum / stabDen` is A-acceptable. -/
+theorem isAStable_iff_isAAcceptable : T.IsAStable ↔ IsAAcceptable T.stabNum T.stabDen := by
+  rw [isAStable_iff, isAAcceptable_iff]
+  refine forall₂_congr fun z _ ↦ ?_
+  rw [mem_stabilityRegion_iff, ← eval_stabDen]
+  exact and_congr_right fun hz ↦ by rw [stabilityFunction_eq_eval_stabNum_div_eval_stabDen hz]
 
 /-! ### Explicit methods -/
 
