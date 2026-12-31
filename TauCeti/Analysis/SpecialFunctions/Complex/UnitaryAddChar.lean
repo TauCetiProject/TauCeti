@@ -12,22 +12,26 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Lie.Exponential.Units.Complex
 
 /-!
-# Continuous unitary characters of finite-dimensional real vector spaces
+# Continuous unitary characters of real vector spaces
 
-Every continuous additive character `χ : E → ℂ` of a finite-dimensional real vector space with
-values of modulus one is `x ↦ exp (ℓ x * i)` for a continuous linear functional `ℓ`
-(`AddChar.exists_eq_exp_mul_I`). Along each line `t ↦ χ (t • x)` is a continuous one-parameter
-subgroup of `ℂˣ`, hence an exponential `t ↦ exp (t * s x)`
+Every continuous additive character `χ : E → ℂ` of a real topological vector space with values of
+modulus one is `x ↦ exp (ℓ x * i)` for a real linear form `ℓ`
+(`AddChar.exists_linearMap_eq_exp_mul_I`). Along each line `t ↦ χ (t • x)` is a continuous
+one-parameter subgroup of `ℂˣ`, hence an exponential `t ↦ exp (t * s x)`
 (`TauCeti.existsUnique_eq_expUnitHom_complex`); uniqueness of the exponent makes `x ↦ s x` real
-linear, and unitarity makes it purely imaginary.
+linear, and unitarity makes it purely imaginary. When `E` is finite-dimensional, `ℓ` is continuous
+(`AddChar.exists_eq_exp_mul_I`).
 
-In particular such a character is smooth with bounded derivatives, so it has temperate growth
-(`AddChar.hasTemperateGrowth`), and multiplication by it preserves Schwartz functions. This is
-what makes translations and modulations by a unitary character act on the Schwartz space of a
-real vector space, as in the Schrödinger model of the Heisenberg group.
+In particular a continuous unitary character of a finite-dimensional space is smooth with bounded
+derivatives, so it has temperate growth (`AddChar.hasTemperateGrowth`), and multiplication by it
+preserves Schwartz functions. This is what makes translations and modulations by a unitary
+character act on the Schwartz space of a real vector space, as in the Schrödinger model of the
+Heisenberg group.
 
 ## Main results
 
+* `AddChar.exists_linearMap_eq_exp_mul_I`: a continuous unitary character of a real topological
+  vector space is `x ↦ exp (ℓ x * i)` for a real linear form `ℓ`.
 * `AddChar.exists_eq_exp_mul_I`: a continuous unitary character of a finite-dimensional real
   vector space is `x ↦ exp (ℓ x * i)` for a continuous linear functional `ℓ`.
 * `AddChar.hasTemperateGrowth`: such a character has temperate growth.
@@ -39,7 +43,9 @@ open Complex TauCeti
 
 namespace AddChar
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section TopologicalVectorSpace
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousSMul ℝ E]
 
 /-- The restriction of a continuous character `χ` of `E` to the line through `x`, as a continuous
 one-parameter subgroup `t ↦ χ (t • x)` of `ℂˣ`. -/
@@ -56,10 +62,10 @@ private theorem coe_lineHom_apply (χ : AddChar E ℂ) (hχ : Continuous χ) (h0
   (rfl)
 
 /-- **Continuous unitary characters are exponentials.** A continuous additive character `χ` of
-a finite-dimensional real vector space with values of modulus one is `x ↦ exp (ℓ x * i)` for a
-continuous linear functional `ℓ`. -/
-theorem exists_eq_exp_mul_I [FiniteDimensional ℝ E] (χ : AddChar E ℂ) (hχ : Continuous χ)
-    (h1 : ∀ x, ‖χ x‖ = 1) : ∃ ℓ : E →L[ℝ] ℝ, ∀ x, χ x = exp (ℓ x * I) := by
+a real topological vector space with values of modulus one is `x ↦ exp (ℓ x * i)` for a real
+linear form `ℓ`. -/
+theorem exists_linearMap_eq_exp_mul_I (χ : AddChar E ℂ) (hχ : Continuous χ)
+    (h1 : ∀ x, ‖χ x‖ = 1) : ∃ ℓ : E →ₗ[ℝ] ℝ, ∀ x, χ x = exp (ℓ x * I) := by
   have h0 (x : E) : χ x ≠ 0 := fun h ↦ by simpa [h] using h1 x
   -- The exponent of `χ` along the line through `x`.
   choose s hs using fun x ↦ (existsUnique_eq_expUnitHom_complex (lineHom χ hχ h0 x)).exists
@@ -78,12 +84,24 @@ theorem exists_eq_exp_mul_I [FiniteDimensional ℝ E] (χ : AddChar E ℂ) (hχ 
       map_smul' c x := huniq fun t ↦ by simp [smul_smul, hst, mul_assoc] }
   -- Unitarity makes `s` purely imaginary.
   have hre (x : E) : (s x).re = 0 := by simpa [hs1, norm_exp] using h1 x
-  refine ⟨(imLm.comp S).toContinuousLinearMap, fun x ↦ ?_⟩
+  refine ⟨imLm.comp S, fun x ↦ ?_⟩
   have hx : s x = (s x).im * I := by
     apply Complex.ext <;> simp [hre]
   rw [hs1]
   conv_lhs => rw [hx]
   simp [S]
+
+end TopologicalVectorSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Continuous unitary characters of a finite-dimensional space are exponentials of continuous
+functionals.** A continuous additive character `χ` of a finite-dimensional real vector space with
+values of modulus one is `x ↦ exp (ℓ x * i)` for a continuous linear functional `ℓ`. -/
+theorem exists_eq_exp_mul_I [FiniteDimensional ℝ E] (χ : AddChar E ℂ) (hχ : Continuous χ)
+    (h1 : ∀ x, ‖χ x‖ = 1) : ∃ ℓ : E →L[ℝ] ℝ, ∀ x, χ x = exp (ℓ x * I) :=
+  let ⟨ℓ, hℓ⟩ := χ.exists_linearMap_eq_exp_mul_I hχ h1
+  ⟨ℓ.toContinuousLinearMap, hℓ⟩
 
 /-- **Continuous unitary characters have temperate growth**: a continuous additive character
 of a finite-dimensional real vector space with values of modulus one is a function of temperate

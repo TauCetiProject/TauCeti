@@ -109,10 +109,10 @@ private theorem weightTorusRepresentation_eq_weightTorus [Fintype κ] :
 end WeightTorusComparison
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-variable {I : Type w} {κ : Type} [Finite κ]
+variable {I : Type w} {ν κ : Type} [Finite κ]
 variable {V : Type} [AddCommGroup V] [Module ℚ V]
 
-variable (e : I → L) (h : κ → L)
+variable (e : I → L) (h : ν → L)
 variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V)
 variable (M : AddSubgroup V)
 variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, ρ u m ∈ M)

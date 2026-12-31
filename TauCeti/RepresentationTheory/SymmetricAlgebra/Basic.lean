@@ -289,12 +289,9 @@ theorem ι_pow_mem_symmetricAlgebraInvariants {v : M} {c : G → R} (h : ∀ g, 
 /-- On the zero module every invariant is a scalar, for every action. -/
 @[simp]
 theorem symmetricAlgebraInvariants_eq_bot_of_subsingleton [Subsingleton M] :
-    ρ.symmetricAlgebraInvariants = ⊥ := by
-  -- An element of the symmetric algebra of the zero module is its constant term.
-  have h : (Algebra.ofId R (SymmetricAlgebra R M)).comp SymmetricAlgebra.algebraMapInv =
-      AlgHom.id R _ := SymmetricAlgebra.algHom_ext (Subsingleton.elim _ _)
-  refine eq_bot_iff.2 fun p _ ↦ Algebra.mem_bot.2 ⟨SymmetricAlgebra.algebraMapInv p, ?_⟩
-  simpa only [AlgHom.comp_apply, Algebra.ofId_apply, AlgHom.id_apply] using DFunLike.congr_fun h p
+    ρ.symmetricAlgebraInvariants = ⊥ :=
+  eq_bot_iff.2 fun p _ ↦ Algebra.mem_bot.2 <|
+    (SymmetricAlgebra.algebraMap_bijective_of_subsingleton R M).surjective p
 
 section Map
 
