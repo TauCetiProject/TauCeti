@@ -39,6 +39,8 @@ Two actions are made explicit.
   is parabolic for every stable parabolic subgroup `Q` of `GLₙ₊₁`, in particular for a stable `P_J`.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight`: every parabolic subgroup
   of the L-group is conjugate to `P_J(k) ⋊ W` for exactly one `J` with `P_J` stable.
+* `TauCeti.Langlands.LGroup.isParabolic_iff_exists_conj_inl_smul_eq_standardWeight`: these
+  conjugates are all the parabolic subgroups of the L-group.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight_of_trivial`: the case of
   the trivial action.
 * `TauCeti.Langlands.LGroup.existsUnique_conj_inl_smul_eq_standardWeight_of_unitary`: the case of a
@@ -93,6 +95,23 @@ theorem existsUnique_conj_inl_smul_eq_standardWeight
   refine ⟨J, ⟨hQσ, g, hg⟩, fun K ⟨hK, h, hh⟩ ↦ hJ K (huniq _ ⟨?_, ?_, hK, h, hh⟩).symm⟩
   · exact isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _
   · exact weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k K
+
+/-- **Classification of the parabolic subgroups, for forms of `GLₙ₊₁`.** Let the action of `W` on
+`GLₙ₊₁` preserve the upper-triangular subgroup. The parabolic subgroups of the L-group are the
+conjugates under `GLₙ₊₁(k)` of the subgroups `P_J(k) ⋊ W`, for the labels `J` such that the standard
+block parabolic subgroup `P_J` is stable. -/
+theorem isParabolic_iff_exists_conj_inl_smul_eq_standardWeight [IsAlgClosed k]
+    (hσ : (UpperTriangular.definingHopfIdeal k (n + 1)).IsStable σ) {P : Subgroup (LGroup σ k)} :
+    IsParabolic (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P ↔
+      ∃ (J : Finset (Fin n))
+        (hJ : (weightParabolicDefiningHopfIdeal k (standardWeight J)).IsStable σ)
+        (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)),
+        MulAut.conj (inl g : LGroup σ k) • P = hJ.semidirectSubgroup k := by
+  refine ⟨fun hP ↦ (existsUnique_conj_inl_smul_eq_standardWeight hσ hP).exists, ?_⟩
+  rintro ⟨J, hJ, g, hg⟩
+  rw [← isParabolic_conj_smul_iff (inl g), hg]
+  exact isParabolic_semidirectSubgroup_generalLinear
+    (isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _) hJ
 
 /-- **Parabolic subgroups of `GLₙ₊₁(k) × W`.** If `W` acts trivially, then every parabolic subgroup
 of the L-group is conjugate under `GLₙ₊₁(k)` to `P_J(k) × W` for exactly one label `J`. -/

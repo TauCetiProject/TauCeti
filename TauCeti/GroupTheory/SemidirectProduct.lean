@@ -92,6 +92,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `Q` is `{s | s.left ∈ T}` if `T` is `φ`-stable, and it meets `N` in `T` only in this case.
 * `SemidirectProduct.exists_inl_mul_eq_of_map_rightHom_eq_top`: if a subgroup `P` surjects onto the
   acting group, then `N ⋊[φ] Q = N P`.
+* `SemidirectProduct.comap_inl_conj_smul`: the intersection of the normal factor with a conjugate of
+  a subgroup.
 * `SemidirectProduct.normalizer_map_inl_comap_inl_eq_self`: a subgroup `P` surjecting onto the
   acting group, with `P ∩ N` self-normalizing in `N`, is the normalizer of `P ∩ N`.
 * `SemidirectProduct.mem_iff_left_mem_comap_inl`: if such a `P` contains the normal coordinates
@@ -1154,13 +1156,25 @@ section FullSubgroup
 variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {P : Subgroup (N ⋊[φ] Q)}
 
 open scoped Pointwise in
+/-- The intersection of a conjugate of a subgroup `P` of `N ⋊ Q` with the normal factor: conjugating
+`P` by `x` applies the action of `x.right` and then conjugation by `x.left` to `P ∩ N`. -/
+theorem comap_inl_conj_smul (x : N ⋊[φ] Q) (P : Subgroup (N ⋊[φ] Q)) :
+    (MulAut.conj x • P).comap inl = MulAut.conj x.left • φ x.right • P.comap inl := by
+  -- The inclusion of `N` intertwines the action of `x` on `N` with conjugation by `x`.
+  have h (n : N) : (MulAut.conj x)⁻¹ • (inl n : N ⋊[φ] Q) =
+      inl ((MulAut.conj x.left * φ x.right)⁻¹ • n) := by
+    rw [inv_smul_eq_iff, MulAut.smul_def, MulAut.conj_apply, mul_inl_mul_inv]
+    simp [mul_assoc]
+  ext n
+  simp [← mul_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, h, -mul_inv_rev]
+
+open scoped Pointwise in
 /-- Conjugation by an element of the normal factor commutes with intersecting a subgroup with the
 normal factor. -/
 @[simp]
 theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).comap inl = MulAut.conj g • P.comap inl := by
-  simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using
-    P.comap_map_conj inl g
+  rw [comap_inl_conj_smul, left_inl, right_inl, map_one, one_smul]
 
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
