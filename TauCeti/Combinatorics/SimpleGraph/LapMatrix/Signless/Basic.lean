@@ -102,7 +102,8 @@ The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapt
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.1, p. 1,
-  and §1.3, including the proof of Proposition 1.3.10, p. 8.
+  and §1.3, including the proof of Proposition 1.3.10, p. 8; Proposition 3.9.1(ii), for the bound
+  on the largest eigenvalue of `Q` by a degree sum along an edge.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer Universitext (2014), introduction to
   Chapter 7, p. 87, and Lemma 7.7, p. 93.
 * D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
@@ -118,8 +119,8 @@ namespace Sym2
 
 variable {V : Type*}
 
-/-- The signless edge contribution is zero on diagonal pairs and has entry one exactly
- when both indices are endpoints of a nondiagonal pair. -/
+/-- The signless edge contribution of a pair `e`: the matrix whose entry is `1` when `e` is not
+diagonal and both indices are endpoints of `e`, and `0` otherwise. It is `0` on diagonal pairs. -/
 noncomputable def edgeSignlessLapMatrix (e : Sym2 V) (R : Type*) [Zero R] [One R] : Matrix V V R :=
   open scoped Classical in
   Matrix.of fun i j ↦ if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then 1 else 0
@@ -352,8 +353,9 @@ section Abs
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
 
-/-- The signless Laplacian form at the entrywise absolute value: `|u|ᵀ Q |u|` is the Laplacian
-form `uᵀ L u` plus `2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`. -/
+/-- The signless Laplacian form at the entrywise absolute value, over a linearly ordered
+commutative ring: `|u|ᵀ Q |u|` is the Laplacian form `uᵀ L u` plus
+`2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`. -/
 theorem dotProduct_mulVec_signlessLapMatrix_abs (u : V → R) :
     |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) = u ⬝ᵥ (G.lapMatrix R *ᵥ u) +
       2 * ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ |u x * u y| + u x * u y,
@@ -374,8 +376,8 @@ private theorem lift_abs_mul_add_mul_nonneg (u : V → R) (e : Sym2 V) :
   induction e using Sym2.ind with | _ x y =>
     exact neg_le_iff_add_nonneg'.mp (neg_abs_le _)
 
-/-- `uᵀ L u = |u|ᵀ Q |u|` exactly when `u_x u_y ≤ 0` along every
-edge `xy`. -/
+/-- Over a linearly ordered commutative ring, `uᵀ L u = |u|ᵀ Q |u|` exactly when `u_x u_y ≤ 0`
+along every edge `xy`. -/
 theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
     u ⬝ᵥ (G.lapMatrix R *ᵥ u) = |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) ↔
       ∀ ⦃x y⦄, G.Adj x y → u x * u y ≤ 0 := by
@@ -393,13 +395,15 @@ theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
 
 end Abs
 
-/-- The signless Laplacian is positive semidefinite. -/
+/-- The signless Laplacian is positive semidefinite over a linearly ordered ring with trivial
+star. -/
 theorem posSemidef_signlessLapMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
     [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef :=
   .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ by
     rw [star_trivial]; exact G.dotProduct_mulVec_signlessLapMatrix_nonneg u
 
-/-- `Q u = 0` exactly when `u_x + u_y = 0` along every edge `xy`. -/
+/-- Over a linearly and strictly ordered ring, `Q u = 0` exactly when `u_x + u_y = 0` along every
+edge `xy`. -/
 theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (u : V → R) :
     G.signlessLapMatrix R *ᵥ u = 0 ↔ ∀ ⦃x y⦄, G.Adj x y → u x + u y = 0 := by
@@ -606,7 +610,9 @@ theorem dotProduct_mulVec_signlessLapMatrix_le [Nonempty V] (x : V → ℝ) :
     ((G.isHermitian_signlessLapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
 /-- Each sorted eigenvalue of `G.signlessLapMatrix ℝ` is at most twice the maximum vertex degree.
-See Brouwer–Haemers, *Spectra of Graphs*, Corollary 3.9.2. -/
+For a graph with an edge this is a consequence of Brouwer–Haemers, *Spectra of Graphs*,
+Proposition 3.9.1(ii), which bounds the largest eigenvalue by the largest degree sum along an
+edge. -/
 theorem signlessLapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
     G.signlessLapEigenvalues i ≤ 2 * (G.maxDegree : ℝ) := by
   have hspec : G.signlessLapEigenvalues i ∈ spectrum ℝ (G.signlessLapMatrix ℝ) :=
