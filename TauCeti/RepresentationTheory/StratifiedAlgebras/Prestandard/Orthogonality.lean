@@ -20,8 +20,9 @@ higher standard flag of the kernel and Hom orthogonality. Relative injectivity
 rules out that last case.
 
 First extensions from a quotient of a standard to a proper costandard outside
-the support of the original standard also vanish. Thus maps to the excluded
-proper costandards detect support on quotients of standard-filtered modules,
+the support of the original standard also vanish. Suppose the allowed standards
+in a flag are supported on the chosen set of labels. Maps to the excluded
+proper costandards then detect support on quotients of the filtered module,
 even when the standards have infinite length.
 
 ## References

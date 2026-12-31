@@ -14,15 +14,15 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard
 /-!
 # Comparing prestandard stratifications on fixed strata
 
-The essential relation of a preorder is contained in any order on the strata
-that admits a prestandard stratification with the same labelled standards
-and a monotone map to the strata. The proof tests the competing projective
-flags against the original proper costandards.
+Fix injective envelopes of the labelled simples. The essential relation of a
+preorder is contained in any order on the strata that admits a prestandard
+stratification with the same labelled standards and a monotone map to the strata.
+The proof tests the competing projective flags against the original proper costandards.
 
 Agreement of the labelled proper costandards also suffices. Filter each original
 standard by quotients of competing standards, then test support by maps to the
-competing proper costandards. Neither family needs a length assumption.
-Neither argument requires the original preorder to give a prestandard stratification.
+competing proper costandards. Both arguments dispense with length assumptions
+and apply even if the original preorder gives no prestandard stratification.
 -/
 
 public section
