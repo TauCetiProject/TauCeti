@@ -311,27 +311,10 @@ inclusion of one-forms. -/
 theorem isHorizontal_iff_toRetraction_comp_map {c : ModuleConnection (KaehlerDifferential.D R A) M}
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N} :
     c.IsHorizontal c' f ↔ c'.toRetraction ∘ₗ map R f 1 = f.rTensor Ω[A⁄R] ∘ₗ c.toRetraction := by
-  refine ⟨fun hf ↦ ?_, fun h ↦ ?_⟩
-  · rw [isHorizontal_iff_map_comp_toSection] at hf
-    refine LinearMap.ext fun z ↦ ?_
-    have h1 := c.toSection_counit_add_ofTensorKaehler_toRetraction z
-    have hsec : map R f 1 (c.toSection (counit R A M 1 z)) =
-        c'.toSection (f (counit R A M 1 z)) := LinearMap.congr_fun hf (counit R A M 1 z)
-    have hof : map R f 1 (ofTensorKaehler R A M (c.toRetraction z)) =
-        ofTensorKaehler R A N (f.rTensor Ω[A⁄R] (c.toRetraction z)) := by
-      simp [map_ofTensorKaehler]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← h1, map_add, hsec, hof, map_add,
-      c'.toRetraction_toSection, zero_add, c'.toRetraction_ofTensorKaehler, map_add,
-      c.toRetraction_toSection, zero_add, c.toRetraction_ofTensorKaehler]
-  · rw [isHorizontal_iff_map_comp_toSection]
-    ext m
-    have h1 := c'.toSection_counit_add_ofTensorKaehler_toRetraction (map R f 1 (c.toSection m))
-    have hcounit : counit R A N 1 (map R f 1 (c.toSection m)) = f m := by
-      rw [← LinearMap.comp_apply, counit_comp_map, LinearMap.comp_apply, c.counit_toSection]
-    have hret : c'.toRetraction (map R f 1 (c.toSection m)) = 0 := by
-      rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, c.toRetraction_toSection, map_zero]
-    rw [hcounit, hret, map_zero, add_zero] at h1
-    exact h1.symm
+  rw [isHorizontal_iff]
+  refine ⟨fun hf ↦ PrincipalParts.hom_ext fun m ↦ ?_, fun h m ↦ ?_⟩
+  · simp [hf]
+  · simpa using LinearMap.congr_fun h (jet R A M 1 m)
 
 /-- A module has a connection exactly when the inclusion of one-forms into `P¹(M)` admits an
 `A`-linear retraction. -/
