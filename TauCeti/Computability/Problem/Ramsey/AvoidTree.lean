@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Data.List.OneHot
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
-import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Nth
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.List
