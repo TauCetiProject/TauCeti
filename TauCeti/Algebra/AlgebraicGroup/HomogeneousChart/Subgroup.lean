@@ -33,8 +33,8 @@ The example of interest is the big cell of a cocharacter, in
 * `LieSubalgebra.IsHomogeneousChart.vectorField_dualCotangentMap` and
   `LieSubalgebra.IsHomogeneousChart.correction_dualCotangentMap`: on such a chart, `Lie N` acts by
   left-invariant derivations, with zero correction.
-* `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: a closed subgroup with projective cotangent
-  space whose Lie algebra is a complement of `𝔭`.
+* `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: the inclusion of a closed subgroup with
+  projective cotangent space is a chart for every Lie subalgebra complementary to its Lie algebra.
 
 ## References
 

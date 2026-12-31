@@ -31,8 +31,8 @@ the Wakimoto modules.
 ## Main results
 
 * `LieSubalgebra.IsHomogeneousChart.sectionRep_smul`: `T_x (b • m) = b • T_x m + D_x b • m`.
-* `LieSubalgebra.IsHomogeneousChart.characterRep_apply_one`: the value of `T_x` at `1` is the
-  correction.
+* `LieSubalgebra.IsHomogeneousChart.characterRep_apply_one`: the value of `T_x` at `1` is
+  `χ(c(x))`, the character applied to the correction.
 
 ## References
 
