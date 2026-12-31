@@ -24,9 +24,9 @@ the adjoint representation of `c`.
 
 Let `I` be an ideal of square zero in a `k`-algebra `R`, and let `ψ : A → R ⧸ I` be a homomorphism.
 The obstruction to a lift of the crossed cocycle `ψ(c)` to `R` is in `H²(Γ, I ⊗[A] (A ⊗ 𝔤))`. This
-file proves that `ψ(c)` has a lift if this group is zero. For this statement `G` need not be formally
-smooth: it is enough that the cotangent space is finite projective and that each value of `ψ(c)` has
-a lift to `G(R)`. For homomorphisms to `G(R ⧸ I)`, that is,
+file proves that `ψ(c)` has a lift if this group is zero. For this statement `G` need not be
+formally smooth: it is enough that the cotangent space is finite projective and that each value of
+`ψ(c)` has a lift to `G(R)`. For homomorphisms to `G(R ⧸ I)`, that is,
 for the trivial action of `Γ` on `G`, the obstruction class itself is
 `Ideal.congruenceLiftObstruction`.
 

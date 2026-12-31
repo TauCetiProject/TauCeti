@@ -76,9 +76,8 @@ theorem adjointRepresentation_apply (γ : Γ) (z : A ⊗[k] 𝔤) :
   simp only [adjointRepresentation_eq_semidirectAdjoint_id, semidirectAdjoint_apply,
     tangentAction_apply, MonoidHom.id_apply]
 
-/-- If `Γ` is a group, then `γ` acts as the element `(c γ, γ)` of the semidirect product with `Γ`.
-The module `TauCeti.CrossedCocycle.twistedCoadjointInvariants` is defined with this form of the
-action. -/
+/-- If `Γ` is a group, then `γ` acts as the element `(c γ, γ)` of the semidirect product with
+`Γ`. -/
 theorem adjointRepresentation_eq_semidirectAdjoint {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H}
     (c : CrossedCocycle (pointsAction ρ A)) (γ : Γ) :
     c.adjointRepresentation γ = semidirectAdjoint ρ A ⟨c γ, γ⟩ :=

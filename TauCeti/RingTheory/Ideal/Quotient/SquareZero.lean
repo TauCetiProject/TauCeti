@@ -25,7 +25,7 @@ multiplication by each `r : R` that lifts `ψ a`. Conversely, if `A` acts on `I`
 * `Ideal.coe_moduleOfMulSelfLeBot_smul`: in this action, `a` acts as each `r : R` that lifts `ψ a`.
 * `Ideal.mul_self_le_bot_of_forall_smul_eq`: if `A` acts on `I` through `ψ`, then `I` has square
   zero.
-* `Ideal.isScalarTower_of_forall_smul_eq`: if `ψ` is a homomorphism of `k`-algebras, then such an
+* `Ideal.isScalarTower_of_forall_smul_eq`: if `ψ` commutes with the action of `k`, then such an
   action is compatible with the action of `k`.
 -/
 
@@ -78,12 +78,14 @@ end Zero
 section Algebra
 
 variable {k A R : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [Ring R] [Algebra k R]
-  {I : Ideal R} [I.IsTwoSided] [SMul A I] {ψ : A →ₐ[k] R ⧸ I}
+  {I : Ideal R} [I.IsTwoSided] [SMul A I] {F : Type*} [FunLike F A (R ⧸ I)]
+  [MulActionHomClass F k A (R ⧸ I)] {ψ : F}
   (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
 
 include hψ in
-/-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a
-homomorphism `ψ : A → R ⧸ I` of `k`-algebras, then it is compatible with the action of `k`. -/
+/-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a map
+`ψ : A → R ⧸ I` that commutes with the action of `k`, for example a homomorphism of `k`-algebras,
+then it is compatible with the action of `k`. -/
 theorem isScalarTower_of_forall_smul_eq : IsScalarTower k A I :=
   ⟨fun r a n ↦ Subtype.ext <| by
     obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (ψ a)
