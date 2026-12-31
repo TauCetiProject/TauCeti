@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction
+public import TauCeti.Geometry.Manifold.Complex.FormPowIntegral
 import TauCeti.Geometry.Manifold.Complex.HessianEquation.Uniqueness
 import Mathlib.Topology.Separation.Connected
 
@@ -26,6 +27,9 @@ constant.
   with zero complex Laplacian is constant.
 * `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_eq_zero_iff_exists_eq_const`: the kernel of
   `Δ_κ` on a compact connected manifold is the constants.
+* `TauCeti.SmoothTwoForm.Compatible.eq_of_complexLaplacian_eq_of_formPowIntegral_eq`:
+  the complex Laplacian is injective at a fixed integral against a reference top power
+  of nonzero volume.
 -/
 
 public section
@@ -85,6 +89,25 @@ theorem complexLaplacian_eq_zero_iff_exists_eq_const
   ⟨hκ.exists_eq_const_of_complexLaplacian_eq_zero hu, by
     rintro ⟨a, rfl⟩ x
     exact complexLaplacian_const κ a x⟩
+
+variable {κ₀ : SmoothTwoForm 𝓘(ℝ, E) X} {v : X → ℝ}
+
+/-- On a compact connected Hermitian manifold, two twice continuously differentiable functions
+with the same complex Laplacian and the same integral against a fixed reference top power of
+nonzero volume coincide. -/
+theorem eq_of_complexLaplacian_eq_of_formPowIntegral_eq (hκ : κ.Compatible J)
+    (hκ₀vol : formPowIntegral κ₀ 1 ≠ 0) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u)
+    (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) (hΔ : ∀ x, complexLaplacian E κ u x =
+      complexLaplacian E κ v x) (hmean : formPowIntegral κ₀ u = formPowIntegral κ₀ v) : u = v := by
+  obtain ⟨c, hc⟩ := hκ.exists_eq_const_of_complexLaplacian_eq_zero (u := u - v) (hu.sub hv)
+    fun x ↦ by rw [hκ.complexLaplacian_sub (hu x) (hv x), hΔ x, sub_self]
+  have hi := formPowIntegral_sub κ₀ hu.continuous hv.continuous
+  rw [hmean, sub_self] at hi
+  have hconst : formPowIntegral κ₀ (u - v) = 0 := hi
+  rw [hc] at hconst
+  have hc₀ := (div_formPowIntegral_const κ₀ hκ₀vol c).symm
+  rw [hconst, zero_div] at hc₀
+  exact sub_eq_zero.mp (funext fun x ↦ (congrFun hc x).trans hc₀)
 
 end SmoothTwoForm.Compatible
 

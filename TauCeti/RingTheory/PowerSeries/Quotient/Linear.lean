@@ -62,12 +62,12 @@ noncomputable def ofAway : Localization.Away p →ₐ[A] B :=
 /-- The localized coefficient map sends the fraction `ξ / p` to the series variable. -/
 @[simp]
 theorem ofAway_divBy : ofAway p ξ (Localization.divBy ξ p) = ι T := by
-  rw [ofAway, Localization.awayMapₐ]
-  erw [IsLocalization.Away.mapₐ_apply, RingHom.awayMap_divBy]
-  -- The denominator also indexes the localization, so rewriting just the numerator
-  -- requires first reading the underlying ring map of Algebra.ofId as the algebra map.
-  change Localization.divBy (algebraMap A S ξ) (algebraMap A S p) = ι T
-  rw [algebraMap_eq_mul_mk_X, Localization.divBy_mul_cancel_left]
+  have hp : IsUnit (ι (algebraMap A S p)) := IsLocalization.Away.algebraMap_isUnit _
+  apply hp.mul_left_cancel
+  rw [← map_mul ι, ← algebraMap_eq_mul_mk_X]
+  rw [← IsScalarTower.algebraMap_apply A S B p, ← (ofAway p ξ).commutes p,
+    ← map_mul, Localization.algebraMap_mul_divBy]
+  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply A S B]
 
 /-- After inverting `p`, the images of `ξ` and the variable generate the same ideal. -/
 theorem span_ofAway_eq_span_mk_X :
@@ -211,8 +211,9 @@ theorem evalₐ_toAdicCompletion_eq_zero_iff (h : IsWeaklyRegular A [ξ, p]) (n 
   rw [mapEquivOfSpanSingleton_toAdicCompletion, AdicCompletion.evalₐ_of] at he
   rw [← map_eq_zero_iff _ (Ideal.quotientMap_pow_bijective (ofAway p ξ).toRingHom hI
     (exists_dvd_sub_ofAway _ _) n (fun _ hd ↦ pow_dvd_ofAway_iff.mp hd)).injective]
-  erw [← he, Ideal.Quotient.eq_zero_iff_mem, span_ofAway_eq_span_mk_X, span_singleton_pow,
-    mem_span_singleton]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at he ⊢
+  rw [← he, Ideal.Quotient.eq_zero_iff_mem, span_ofAway_eq_span_mk_X,
+    span_singleton_pow, mem_span_singleton]
   exact (isWeaklyRegular_mk_X_algebraMap (f := C ξ - C p * X)
     (by simp) h).algebraMap_pow_dvd_algebraMap_iff B
 

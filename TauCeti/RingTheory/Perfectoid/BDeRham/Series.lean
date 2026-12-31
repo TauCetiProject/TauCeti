@@ -13,10 +13,10 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 # The separated series ring inside the positive de Rham period ring
 
 For a generator `ξ` of the kernel of Fontaine's `θ` forming a weakly regular pair with `p`,
-we embed `A_inf⟦X⟧ / (ξ - pX)` in `B_dR⁺` by sending `X` to `ξ / p`. As for the comparison
-for `B_max⁺` in `TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Plus`, we compare completions
-using `AlgHom.bDeRhamPlusEquiv`. Here separation is established on the formal series quotient
-itself, independently of the comparison.
+we embed `A_inf⟦X⟧ / (ξ - pX)` in `B_dR⁺` by sending `X` to `ξ / p`. As in the comparison
+for `B_max⁺` in `TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Basic`, we identify
+two completions. Here we use `AlgHom.bDeRhamPlusEquiv` after proving separation directly
+on the formal series quotient.
 
 This is the auxiliary series construction of Fontaine–Ouyang, *Theory of p-adic Galois
 representations*, Lemma 6.12, pp. 119–121.
@@ -69,12 +69,10 @@ theorem toBDeRhamPlus_algebraMap (a : W) :
 theorem toBDeRhamPlus_mk_X :
     toBDeRhamPlus hker T =
       algebraMap (Localization.Away (p : W)) (BDeRhamPlus R p) (Localization.divBy ξ p) := by
-  rw [toBDeRhamPlus_eq_toAdicCompletion, toAdicCompletion_mk_X]
-  exact ((AdicCompletion.algebraMap_apply (RingHom.ker (fontaineThetaInvertP R p)) _).trans
-    (by rw [Algebra.algebraMap_self_apply])).symm
+  rw [toBDeRhamPlus_eq_toAdicCompletion, toAdicCompletion_mk_X, algebraMap_bDeRhamPlus_eq_of]
 
 /-- The image of the variable is `ξ / p`, expressed without choosing an inverse. -/
-theorem p_mul_toBDeRhamPlus_mk_X :
+theorem natCast_mul_toBDeRhamPlus_mk_X :
     (p : BDeRhamPlus R p) * toBDeRhamPlus hker T = TauCeti.toBDeRhamPlus R p ξ := by
   rw [toBDeRhamPlus_mk_X, TauCeti.toBDeRhamPlus_apply, ← Localization.algebraMap_mul_divBy ξ
     (p : W), map_mul, map_natCast, map_natCast]

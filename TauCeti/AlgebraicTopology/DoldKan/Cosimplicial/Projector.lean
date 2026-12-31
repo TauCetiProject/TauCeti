@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 
 /-!
 # The Dold–Kan projector of a cosimplicial object
@@ -116,16 +117,11 @@ theorem PInfty_f_comp_σ {n : ℕ} (i : Fin (n + 1)) : (PInfty X).f (n + 1) ≫ 
 /-- The projector fixes a morphism into a term of positive degree that every codegeneracy
 kills. -/
 theorem comp_PInfty_f_eq_self {Z : C} {n : ℕ} {φ : Z ⟶ X.obj ⦋n + 1⦌}
-    (hφ : ∀ i : Fin (n + 1), φ ≫ X.σ i = 0) : φ ≫ (PInfty X).f (n + 1) = φ := by
-  -- In the opposite category `φ` vanishes on degeneracies, so the complementary projector
-  -- `QInfty`, a sum of morphisms ending with a degeneracy, kills it.
-  have h : ∀ ψ : (opSimplicial X) _⦋n + 1⦌ ⟶ op Z, DoldKan.DegeneraciesVanish ψ →
-      (DoldKan.PInfty (X := opSimplicial X)).f (n + 1) ≫ ψ = ψ := fun ψ hψ ↦ by
-    have hPQ := congrArg (· ≫ ψ) (DoldKan.PInfty_f_add_QInfty_f (X := opSimplicial X) (n + 1))
-    rwa [Preadditive.add_comp, (DoldKan.degeneraciesVanish_iff_QInfty_f_comp ψ).1 hψ, add_zero,
-      id_comp] at hPQ
-  exact Quiver.Hom.op_inj
-    (h φ.op ((DoldKan.degeneraciesVanish_succ_iff _).2 fun i ↦ congrArg Quiver.Hom.op (hφ i)))
+    (hφ : ∀ i : Fin (n + 1), φ ≫ X.σ i = 0) : φ ≫ (PInfty X).f (n + 1) = φ :=
+  -- In the opposite category `φ` vanishes on degeneracies, which are by definition the opposites of
+  -- the codegeneracies.
+  Quiver.Hom.op_inj <| (DoldKan.degeneraciesVanish_iff_PInfty_f_comp (X := opSimplicial X) φ.op).1
+    ((DoldKan.degeneraciesVanish_succ_iff _).2 fun i ↦ congrArg Quiver.Hom.op (hφ i))
 
 /-- A morphism into a term of positive degree is fixed by the projector exactly when every
 codegeneracy kills it. -/

@@ -120,7 +120,6 @@ theorem mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow {x β a : ℝ} (hx :
     (hβ : β ≤ 1) (h₂ : 2 ≤ x ^ β) (ha : a ≤ 1) :
     x * (min 1 ((1 - β) * log x) / 2) / log x ≤ logIntegral x - a * logIntegral (x ^ β) := by
   have hx₀ := zero_lt_one.trans hx
-  have hle : x ^ β ≤ x := by simpa using rpow_le_rpow_of_exponent_le hx.le hβ
   have hβx : 1 < x ^ β := one_lt_two.trans_le h₂
   have hlog := log_pos hx
   have hgap := min_one_div_two_le_one_sub_exp_neg
@@ -128,9 +127,7 @@ theorem mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow {x β a : ℝ} (hx :
   calc
     _ ≤ x * (1 - exp (-((1 - β) * log x))) / log x := by gcongr
     _ = (x - x ^ β) / log x := by rw [mul_sub, mul_one, mul_exp_neg_sub_mul_log_eq_rpow hx₀]
-    _ ≤ logIntegral x - logIntegral (x ^ β) := by
-      rw [logIntegral_sub_logIntegral_eq_integral_inv_log hβx hx]
-      simpa only [pow_one] using le_integral_inv_log_pow 1 hβx hle
+    _ ≤ logIntegral x - logIntegral (x ^ β) := le_logIntegral_sub_logIntegral hβx hx
     _ ≤ _ := sub_le_sub_left (mul_le_of_le_one_left (logIntegral_nonneg h₂) ha) _
 
 /-- Subtracting an exceptional contribution with coefficient `c ≤ 1` from the ordinary
@@ -166,10 +163,7 @@ theorem mul_min_one_le_logIntegral_sub_logIntegral_sqrt_sub_mul_rpow_increment {
     nlinarith only [sq_sqrt hx₀, mul_nonneg (sub_nonneg.mpr htwo) (sqrt_nonneg x)]
   have hsx : √x ≤ x := by linarith
   have hLi : x / (2 * log x) ≤ logIntegral x - logIntegral (√x) := by
-    rw [logIntegral_sub_logIntegral_eq_integral_inv_log hs hx₁]
-    have h := le_integral_inv_log_pow 1 hs hsx
-    simp only [pow_one] at h
-    refine le_trans ?_ h
+    refine le_trans ?_ (le_logIntegral_sub_logIntegral hs hx₁)
     rw [← div_div]
     exact div_le_div_of_nonneg_right (by linarith) (log_pos hx₁).le
   have hgap : min 1 ((1 - β) * log x) / 4 ≤ 1 - (√x) ^ (β - 1) := by

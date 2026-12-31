@@ -89,6 +89,9 @@ Artin symbol for `L/F` (`ClassFormation.artinMap_quotient`).
   `TauCeti.ClassFieldTheory.ClassFormation.artinMap_eq_zero_iff`: the kernel of the Artin map is
   the norm subgroup.
 * `TauCeti.ClassFieldTheory.ClassFormation.surjective_artinMap`: the Artin map is surjective.
+* `TauCeti.ClassFieldTheory.ClassFormation.image_artinMap_compl_normSubgroup`,
+  `TauCeti.ClassFieldTheory.ClassFormation.ncard_image_artinMap_compl_normSubgroup`:
+  non-norms realize all nonzero symbols, numbering `n - 1` in an abelian layer of degree `n`.
 * `TauCeti.ClassFieldTheory.ClassFormation.artinMap_conj`: the Artin map commutes with conjugation.
 * `TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundInclusion`: inclusion of ground levels
   corresponds to the transfer of abelianized Galois groups.
@@ -96,6 +99,8 @@ Artin symbol for `L/F` (`ClassFormation.artinMap_quotient`).
   corresponds to the map of abelianized Galois groups induced by inclusion.
 * `TauCeti.ClassFieldTheory.ClassFormation.character_artinMap`: the character formula
   `χ (artinMap a) = inv (a₀ ∪ δχ)` for the Artin map.
+* `TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundLevelEquiv_of_eq_sum`: the Artin symbol of
+  `∑ h, a(h, g)`, for a cocycle `a` of the fundamental class, is the class of `g`.
 * `TauCeti.ClassFieldTheory.ClassFormation.eq_artinMap_of_character`: the Artin map is the only
   homomorphism satisfying the character formula.
 * `TauCeti.ClassFieldTheory.ClassFormation.artinMap_quotient`: refinement of the top field
@@ -217,6 +222,24 @@ theorem surjective_artinMap : Function.Surjective (cf.artinMap L) := by
   obtain ⟨x, rfl⟩ := (cf.artinEquiv L).surjective σ
   obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   exact ⟨a, by rw [artinMap_apply, NormalLayer.normQuotientMk_apply]⟩
+
+/-- The Artin symbols of non-norms are precisely the nonzero symbols. -/
+theorem image_artinMap_compl_normSubgroup :
+    cf.artinMap L '' {a | a ∉ L.normSubgroup F} = {0}ᶜ := by
+  have h : {a | a ∉ L.normSubgroup F} = cf.artinMap L ⁻¹' {0}ᶜ := by
+    ext a
+    exact (cf.artinMap_eq_zero_iff L a).not.symm
+  rw [h, Set.image_preimage_eq _ (cf.surjective_artinMap L)]
+
+open scoped IsMulCommutative in
+/-- In an abelian layer of degree `n`, exactly `n - 1` symbols occur on non-norms. -/
+theorem ncard_image_artinMap_compl_normSubgroup [IsMulCommutative L.Gal] :
+    (cf.artinMap L '' {a | a ∉ L.normSubgroup F}).ncard = L.degree - 1 := by
+  rw [cf.image_artinMap_compl_normSubgroup, Set.ncard_compl _ (Set.finite_singleton _),
+    Set.ncard_singleton,
+    L.degree_eq_natCard_gal]
+  exact congrArg (· - 1) (Nat.card_congr
+    (Additive.toMul.trans Group.Abelianization.equivOfComm.symm.toEquiv))
 
 include cf in
 /-- **Norm index**: the norm quotient `A^U / N_{U/V}(A^V)` of a finite normal layer of a class
@@ -400,6 +423,28 @@ theorem character_artinMap (a : F.level L.ground)
   simp only [pairing, NormalLayer.characterConnectingClass_def, hsigma]
   rw [TateCohomology.toRatAddCircle_map_leftUnitor_cup_characterConnectingClass, map_neg,
     neg_neg]
+
+/-- **Nakayama's explicit formula for the Artin map.** Let `a` be a `2`-cocycle that represents the
+fundamental class of the layer, and let `g` be an element of its Galois group. The Artin symbol of
+the ground-level element `∑ h, a(h, g)` is the class of `g`. -/
+theorem artinMap_groundLevelEquiv_of_eq_sum [Fintype L.Gal]
+    {a : groupCohomology.cocycles₂ (L.rep F)}
+    (ha : groupCohomology.H2π _ a = cf.fundamentalClass L) (g : L.Gal) {x : (L.rep F).ρ.invariants}
+    (hx : (x : L.rep F) = ∑ h, a (h, g)) :
+    cf.artinMap L (L.groundLevelEquiv F x) = .ofMul (Group.Abelianization.of g) := by
+  refine sub_eq_zero.1 (CharacterModule.eq_zero_of_character_apply fun χ ↦ ?_)
+  -- `CharacterModule` is a type synonym for the additive maps to `ℚ/ℤ`.
+  change Additive (Group.Abelianization L.Gal) →+ AddCircle (1 : ℚ) at χ
+  refine (map_sub χ _ _).trans (sub_eq_zero.2 ?_)
+  rw [← cf.character_artinMap, NormalLayer.artinCharacterCup_groundLevelEquiv_eq_H2π,
+    TauCeti.groupCohomology.H2π_characterCarryCocycles₂_of_eq_sum _ a g hx, ha, map_zsmul,
+    inv_fundamentalClass]
+  -- The carries add up to `#Γ * χ'(g)`, and the fundamental class has invariant `1 / #Γ`.
+  have h := ContCohomology.intCast_sum_characterCarry (χ.comp Group.Abelianization.of.toAdditive) g
+  have h0 : (Nat.card L.Gal : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  rw [← AddCircle.coe_zsmul, zsmul_eq_mul, h, NormalLayer.degree_eq_natCard_gal, mul_one_div,
+    mul_div_cancel_left₀ _ h0]
+  exact AddCircle.coe_equivIco
 
 /-- **Uniqueness of the Artin map**: a homomorphism `φ` from the ground level to the abelianized
 Galois group which satisfies the character formula `χ (φ a) = inv (a₀ ∪ δχ)` for every `a` and

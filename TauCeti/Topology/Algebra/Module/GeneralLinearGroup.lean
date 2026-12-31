@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Algebra.Module.Equiv.AutCongr
+public import TauCeti.LinearAlgebra.Matrix.ToLin
 
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -30,7 +31,8 @@ a topological group structure. In particular, continuity into this group is equi
 continuity of both the forward and inverse endomorphisms.
 Conjugation by a linear equivalence `V ≃ₗ[K] W` acts on both the forward and the inverse
 endomorphism by the linear map `LinearEquiv.conj`, so it is continuous between these groups
-(`LinearEquiv.continuous_autCongr`).
+(`LinearEquiv.continuous_autCongr`). A finite basis of `V` identifies this group with the invertible
+matrices over `K`, as topological groups (`Module.Basis.matrixLinearContinuousMulEquiv`).
 
 Over a complete nontrivially normed field, a linear equivalence of `V` with a normed space `E`
 identifies the endomorphism algebra of a finite-dimensional `V` with the operators on `E`, with
@@ -268,6 +270,47 @@ theorem _root_.Module.Basis.continuous_iff_apply {X ι : Type*} [TopologicalSpac
     exact (hconstr.comp hvalues).congr fun x ↦ b.constr_self K (f x)
 
 end Basis
+
+section Matrix
+
+variable {K V ι : Type*} [CommSemiring K] [TopologicalSpace K] [IsTopologicalSemiring K]
+  [AddCommMonoid V] [Module K V] [Fintype ι] [DecidableEq ι]
+
+/-- A finite basis identifies the invertible matrices with the linear automorphisms of its module,
+as topological groups: `Module.Basis.matrixLinearEquiv` is a homeomorphism. -/
+noncomputable def _root_.Module.Basis.matrixLinearContinuousMulEquiv (b : Module.Basis ι K V) :
+    Matrix.GeneralLinearGroup ι K ≃ₜ* (V ≃ₗ[K] V) :=
+  (Units.mapContinuousMulEquiv
+    { (Matrix.toLinAlgEquiv b).toMulEquiv with
+      continuous_toFun := by
+        have : ContinuousAdd (Module.End K V) := IsModuleTopology.toContinuousAdd K _
+        exact IsModuleTopology.continuous_of_linearMap (Matrix.toLinAlgEquiv b).toLinearMap
+      continuous_invFun := IsModuleTopology.continuous_of_linearMap
+        (Matrix.toLinAlgEquiv b).symm.toLinearMap }).trans generalLinearContinuousMulEquiv
+
+/-- The topological isomorphism `b.matrixLinearContinuousMulEquiv` is `b.matrixLinearEquiv` on
+elements. -/
+@[simp]
+theorem _root_.Module.Basis.matrixLinearContinuousMulEquiv_apply (b : Module.Basis ι K V)
+    (g : Matrix.GeneralLinearGroup ι K) :
+    b.matrixLinearContinuousMulEquiv g = b.matrixLinearEquiv g := by
+  refine LinearEquiv.toLinearMap_injective (LinearMap.ext fun x ↦ ?_)
+  rw [Module.Basis.matrixLinearContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    coe_generalLinearContinuousMulEquiv_apply, LinearEquiv.coe_toLinearMap,
+    b.matrixLinearEquiv_apply, Matrix.toLin_apply]
+  -- the endomorphism on the left is by definition `Matrix.toLinAlgEquiv b g`
+  exact Matrix.toLinAlgEquiv_apply b g.val x
+
+/-- The inverse of `b.matrixLinearContinuousMulEquiv` is the inverse of `b.matrixLinearEquiv` on
+elements. -/
+@[simp]
+theorem _root_.Module.Basis.matrixLinearContinuousMulEquiv_symm_apply (b : Module.Basis ι K V)
+    (e : V ≃ₗ[K] V) :
+    b.matrixLinearContinuousMulEquiv.symm e = b.matrixLinearEquiv.symm e := by
+  rw [ContinuousMulEquiv.symm_apply_eq, Module.Basis.matrixLinearContinuousMulEquiv_apply,
+    MulEquiv.apply_symm_apply]
+
+end Matrix
 
 section Free
 

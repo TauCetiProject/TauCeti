@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 
 import TauCeti.Topology.Order.LeftRightLim
 

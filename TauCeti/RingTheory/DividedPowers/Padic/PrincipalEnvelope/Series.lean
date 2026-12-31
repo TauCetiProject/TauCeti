@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
-public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdicCompletion
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 public import TauCeti.RingTheory.DividedPowers.Padic.Canonical.Comparison
 public import TauCeti.RingTheory.PowerSeries.Quotient.Linear
 import TauCeti.NumberTheory.Padics.FractionField

@@ -344,6 +344,22 @@ theorem globalLayerCohomologyEquiv_apply (ι : L →ₐ[K] SeparableClosure K) (
           (coe_autCongr_layerGalEquiv_mk_apply ι) n x) :=
   (rfl)
 
+/-- The inverse of `globalLayerCohomologyEquiv ι` transports a class along `ι` to the image of `ι`
+(`ideleClassCohomologyCongr`), and reads it in the layer
+(`NormalLayer.ideleClassCohomologyEquiv`). -/
+theorem globalLayerCohomologyEquiv_symm_apply (ι : L →ₐ[K] SeparableClosure K) (n : ℕ)
+    [NumberField ι.fieldRange]
+    (y : groupCohomology (ideleClassRep K L) n) :
+    (globalLayerCohomologyEquiv ι n).symm y =
+      ((NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).ideleClassCohomologyEquiv
+          (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι)
+          (e := (layerGalEquiv ι).trans ι.equivFieldRange.autCongr)
+          (coe_autCongr_layerGalEquiv_mk_apply ι) n).symm
+        (ideleClassCohomologyCongr ι.equivFieldRange n y) := by
+  rw [AddEquiv.symm_apply_eq, globalLayerCohomologyEquiv_apply, AddEquiv.apply_symm_apply,
+    ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans,
+    AlgEquiv.ideleClassCohomologyCongr_self, AddEquiv.refl_apply]
+
 /-- **The identification of the cohomology of the layer of a finite Galois extension with that of
 its idele classes does not depend on the embedding**: `globalLayerCohomologyEquiv ι n` is the same
 for every `K`-embedding `ι : L →ₐ[K] Kˢ`. -/

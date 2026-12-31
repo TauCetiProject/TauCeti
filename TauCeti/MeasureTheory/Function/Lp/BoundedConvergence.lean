@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Normed.Group.UniformContinuity
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 
 /-!
 # Bounded convergence in `L^q` and Hölder products
@@ -36,6 +38,9 @@ arbitrary.
   `TauCeti.BoundedTendstoLp.mono_measure`: change of the index filter and of the measure.
 * `TauCeti.BoundedTendstoLp.add`, `TauCeti.BoundedTendstoLp.neg`, `TauCeti.BoundedTendstoLp.sub`,
   `TauCeti.BoundedTendstoLp.clm_comp`: linear operations.
+* `TauCeti.BoundedTendstoLp.continuous_comp`: composition with a continuous function preserves
+  bounded convergence in `L^∞` on a finite measure space, for functions with values in a proper
+  space.
 * `TauCeti.BoundedTendstoLp.bilin`: Hölder products of boundedly convergent families.
 -/
 
@@ -171,6 +176,59 @@ theorem boundedTendstoLp_top_of_tendsto (hr : 1 ≤ r) {f : ι → α → E} {f�
     · simpa using ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 hs1)
     · rw [ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hs0)]
       simp
+
+section CompContinuous
+
+variable {f : ι → α → E} {f₀ : α → E} {g : E → F}
+
+/-- **Composition with a continuous function preserves bounded convergence in `L^∞`.** On a finite
+measure space, if `f i → f₀` boundedly in `L^∞` with values in a proper space and `g` is continuous,
+then `g ∘ f i → g ∘ f₀` boundedly in `L^∞`. -/
+theorem BoundedTendstoLp.continuous_comp [ProperSpace E] (h : BoundedTendstoLp ∞ f f₀ l μ)
+    (hg : Continuous g) : BoundedTendstoLp ∞ (fun i x ↦ g (f i x)) (fun x ↦ g (f₀ x)) l μ := by
+  obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
+  set C' := C + eLpNorm f₀ ∞ μ
+  have hC' : C' ≠ ∞ := ENNReal.add_ne_top.2 ⟨hC, h.memLp_lim.eLpNorm_ne_top⟩
+  have hcpt := isCompact_closedBall (0 : E) C'.toReal
+  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn hg.continuousOn
+  have hball : ∀ᶠ i in l, ∀ᵐ x ∂μ, f i x ∈ Metric.closedBall (0 : E) C'.toReal := by
+    filter_upwards [h.memLp, hfC] with i hi hi'
+    exact hi.ae_mem_closedBall_of_eLpNorm_top_le hC' (hi'.trans le_self_add)
+  have hball₀ := h.memLp_lim.ae_mem_closedBall_of_eLpNorm_top_le hC' le_add_self
+  refine boundedTendstoLp_top_of_tendsto le_rfl
+    (h.memLp.mono fun _ hi ↦ hg.comp_memLp_top hi) (hg.comp_memLp_top h.memLp_lim)
+    ⟨ENNReal.ofReal M, ENNReal.ofReal_ne_top, ?_⟩ ?_
+  · filter_upwards [h.memLp, hball] with i hi hi'
+    rw [eLpNorm_exponent_top (hg.comp_memLp_top hi).aestronglyMeasurable]
+    exact eLpNormEssSup_le_of_ae_bound (hi'.mono fun x hx ↦ hM _ hx)
+  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  obtain ⟨ε, hε, hεη⟩ := ENNReal.exists_nnreal_pos_mul_lt
+    (measure_ne_top μ Set.univ) (ENNReal.half_pos hη.ne').ne'
+  obtain ⟨A, hA, hgA⟩ := (hcpt.uniformContinuousOn_of_continuous
+    hg.continuousOn).exists_dist_le_add_mul_dist (hcpt.image hg).isBounded (NNReal.coe_pos.2 hε)
+  simp only [dist_eq_norm] at hgA
+  have hlim : Tendsto (fun i ↦ ENNReal.ofReal A * eLpNorm (f i - f₀) 1 μ) l (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (h.tendsto 1 le_rfl le_top ENNReal.one_ne_top)
+      (.inr ENNReal.ofReal_ne_top)
+  filter_upwards [h.memLp, hball, hlim.eventually (ge_mem_nhds (ENNReal.half_pos hη.ne'))]
+    with i hi hi' hiη
+  have hm := (hi.sub h.memLp_lim).aestronglyMeasurable
+  calc eLpNorm ((fun x ↦ g (f i x)) - fun x ↦ g (f₀ x)) 1 μ
+      ≤ ∫⁻ x, (ε + ENNReal.ofReal A * ‖(f i - f₀) x‖ₑ) ∂μ := by
+        rw [eLpNorm_one_eq_lintegral_eNorm
+          ((hg.comp_memLp_top hi).sub (hg.comp_memLp_top h.memLp_lim)).aestronglyMeasurable]
+        refine lintegral_mono_ae ?_
+        filter_upwards [hi', hball₀] with x hx hx₀
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hA, ← ENNReal.ofReal_coe_nnreal,
+          ← ENNReal.ofReal_add ε.coe_nonneg (mul_nonneg hA (norm_nonneg _))]
+        exact ENNReal.ofReal_le_ofReal (hgA _ hx _ hx₀)
+    _ = ε * μ Set.univ + ENNReal.ofReal A * eLpNorm (f i - f₀) 1 μ := by
+        rw [lintegral_add_left measurable_const, lintegral_const,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, eLpNorm_one_eq_lintegral_eNorm hm]
+    _ ≤ η / 2 + η / 2 := by gcongr
+    _ = η := ENNReal.add_halves η
+
+end CompContinuous
 
 end Finite
 

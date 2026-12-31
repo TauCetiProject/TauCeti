@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.OneDimensional
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 import Mathlib.Algebra.Category.ModuleCat.AB
 import TauCeti.AlgebraicTopology.EilenbergMacLane.HomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
@@ -58,10 +57,7 @@ dimension at least `2`, so its homology vanishes in those degrees
 (`TauCeti.WedgeSum.isZero_singularHomology_circle`). Therefore so does the singular homology of
 `classifyingSpace (FreeGroup S)`, with coefficients in any abelian category with exact coproducts
 (`TauCeti.isZero_classifyingSpace_singularHomology_freeGroup`), and the group homology
-`Hₙ(FreeGroup S, k)` for `n ≥ 2` (`TauCeti.isZero_groupHomology_freeGroup`). The same holds for
-an infinite cyclic subgroup of any group (`TauCeti.isZero_groupHomology_res_zpowers`), and hence,
-since every class of a directed union of subgroups comes from a member, for a group which is the
-directed union of infinite cyclic subgroups (`TauCeti.isZero_groupHomology_of_directed_zpowers`).
+`Hₙ(FreeGroup S, k)` for `n ≥ 2` (`TauCeti.isZero_groupHomology_freeGroup`).
 In degree one, under `TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology`, which is
 normalised by the Hurewicz theorem rather than by the bar resolution, the Hurewicz class of a loop
 corresponds to the class of the element of the free group it represents, both in the
@@ -69,7 +65,7 @@ abelianization of the free group and in its first group homology
 (`FundamentalGroup.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles`); in
 particular the loop around the `i`-th circle corresponds to the generator `i`
 (`TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles_expLoop`). The
-index set `S`, the coefficient ring `k` and the group `G` live in an arbitrary universe, except in
+index set `S` and the coefficient ring `k` live in an arbitrary universe, except in
 these degree-one comparisons with the integers, which are for `S : Type`.
 
 ## Main definitions
@@ -99,8 +95,6 @@ these degree-one comparisons with the integers, which are for `S : Type`.
   classifying space of a free group vanishes in every degree at least `2`.
 * `TauCeti.isZero_groupHomology_freeGroup`: the group homology of a free group with trivial
   coefficients in a commutative ring vanishes in every degree at least `2`.
-* `TauCeti.isZero_groupHomology_of_directed_zpowers`: so does that of a directed union of
-  infinite cyclic subgroups.
 * `TauCeti.classifyingSpaceFirstHomologyAddEquiv_map_wedgeCirclesHomotopyEquivClassifyingSpace`,
   `FundamentalGroup.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles`: on first
   homology, the equivalence sends the class of a loop to the class of the element of the free
@@ -316,40 +310,6 @@ theorem isZero_groupHomology_freeGroup (k : Type u) [CommRing k] {n : ℕ} (hn :
     IsZero (groupHomology (Rep.trivial k (FreeGroup S) k) n) :=
   (isZero_classifyingSpace_singularHomology_freeGroup S (ModuleCat.of k k) hn).of_iso
     (classifyingSpaceSingularHomologyIsoGroupHomology k (FreeGroup S) n).symm
-
-/-- An infinite cyclic subgroup has no group homology with trivial coefficients in degrees
-`n ≥ 2`, since it is free on one generator. -/
-theorem isZero_groupHomology_res_zpowers (k : Type u) [CommRing k] {G : Type u} [Group G] {g : G}
-    (hg : ¬IsOfFinOrder g) {n : ℕ} (hn : 2 ≤ n) :
-    IsZero (groupHomology (Rep.res (Subgroup.zpowers g).subtype (Rep.trivial k G k)) n) := by
-  have hinj : Function.Injective (zpowersHom G g) :=
-    injective_zpow_iff_not_isOfFinOrder.2 hg
-  let e : FreeGroup PUnit.{u + 1} ≃* Subgroup.zpowers g :=
-    FreeGroup.mulEquivIntOfUnique.trans (MonoidHom.ofInjective hinj)
-  refine (isZero_groupHomology_freeGroup PUnit.{u + 1} k hn).of_iso
-    (groupHomology.mapIso e (LinearEquiv.refl k k) (fun _ ↦ ?_) n).symm
-  ext
-  simp
-
-/-- **Homology of a directed union of infinite cyclic subgroups.** If `G` is the union of a
-directed family of infinite cyclic subgroups, then its group homology with trivial coefficients
-vanishes in degrees `n ≥ 2`. For an empty family `G` is trivial, and the statement is the vanishing
-of the homology of a trivial group in positive degrees. -/
-theorem isZero_groupHomology_of_directed_zpowers (k : Type u) [CommRing k] {G : Type u} [Group G]
-    {ι : Type*} {g : ι → G} (hg : ∀ i, ¬IsOfFinOrder (g i))
-    (hS : Directed (· ≤ ·) fun i ↦ Subgroup.zpowers (g i))
-    (hG : ⨆ i, Subgroup.zpowers (g i) = ⊤) {n : ℕ} (hn : 2 ≤ n) :
-    IsZero (groupHomology (Rep.trivial k G k) n) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have hone (x : G) : x = 1 := by
-      have hx : x ∈ (⊤ : Subgroup G) := trivial
-      rw [← hG, iSup_of_empty] at hx
-      exact Subgroup.mem_bot.1 hx
-    have : Subsingleton G := ⟨fun x y ↦ (hone x).trans (hone y).symm⟩
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    exact isZero_groupHomology_succ_of_subsingleton (Rep.trivial k G k) m
-  · exact groupHomology.isZero_groupHomology_of_directed hS hG fun i ↦
-      isZero_groupHomology_res_zpowers k (hg i) hn
 
 /-! ### First homology with integer coefficients -/
 

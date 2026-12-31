@@ -107,6 +107,8 @@ covectors read in two charts.
   `P`. It is conic (`TauCeti.BundleTest.mk_smul_mem_microlocalSingularSet_iff`), closed in the
   complement of the zero section (`TauCeti.BundleTest.isOpen_diff_microlocalSingularSet`), the
   singular set of a sum lies in the union (`TauCeti.BundleTest.microlocalSingularSet_add_subset`),
+  it is unchanged by adding a functional with empty singular set
+  (`TauCeti.BundleTest.microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty`),
   and that of a smooth multiple `f T` lies in that of `T` over the support of `f`
   (`TauCeti.BundleTest.microlocalSingularSet_smulLeftDualCLM_subset`) and agrees with it where
   `f` does not vanish (`TauCeti.BundleTest.mem_microlocalSingularSet_smulLeftDualCLM_iff`,
@@ -747,6 +749,17 @@ theorem microlocalSingularSet_sub_subset (hP : IsInvariantMicrolocalRegularity P
       microlocalSingularSet I P S ∪ microlocalSingularSet I P T := by
   simpa [sub_eq_add_neg, microlocalSingularSet_neg hP] using
     microlocalSingularSet_add_subset hP S (-T)
+
+/-- For an invariant notion of microlocal regularity, functionals whose difference has empty
+singular set have the same singular set. -/
+theorem microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    (hP : IsInvariantMicrolocalRegularity P) (h : microlocalSingularSet I P (S - T) = ∅) :
+    microlocalSingularSet I P S = microlocalSingularSet I P T := by
+  have h₁ := microlocalSingularSet_add_subset hP (S - T) T
+  have h₂ := microlocalSingularSet_sub_subset hP S (S - T)
+  rw [sub_add_cancel, h, empty_union] at h₁
+  rw [sub_sub_cancel, h, union_empty] at h₂
+  exact h₁.antisymm h₂
 
 /-- For an invariant notion of microlocal regularity, on a manifold without boundary, the zero
 functional has empty singular set. -/
