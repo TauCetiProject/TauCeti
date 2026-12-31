@@ -68,12 +68,12 @@ theorem torsionPointsEquiv_symm_apply_torsionι (A : AbelianVariety K) (n : ℤ)
   rw [← coe_torsionPointsEquiv_apply, AddEquiv.apply_symm_apply]
 
 /-- **Torsion points do not change under extension of a separably closed field.** Let `ψ : Ω → L` be
-a homomorphism of `K`-algebras from a separably closed extension `Ω` of `K` to a domain and `n` a
-natural number nonzero in `K`. Every point of `A` with values in `L` killed by `n` comes from a
-point with values in `Ω`. -/
+a homomorphism of `K`-algebras from a separably closed extension `Ω` of `K` to a ring with connected
+or empty spectrum, for instance a local ring or a domain, and `n` a natural number nonzero in `K`.
+Every point of `A` with values in `L` killed by `n` comes from a point with values in `Ω`. -/
 theorem Points.mem_range_map_of_nsmul_eq_zero {A : AbelianVariety K} {Ω L : Type u} [Field Ω]
-    [IsSepClosed Ω] [Algebra K Ω] [CommRing L] [IsDomain L] [Algebra K L] (ψ : Ω →ₐ[K] L) {n : ℕ}
-    (hn : (n : K) ≠ 0) {P : A.Points L} (hP : n • P = 0) :
+    [IsSepClosed Ω] [Algebra K Ω] [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] [Algebra K L]
+    (ψ : Ω →ₐ[K] L) {n : ℕ} (hn : (n : K) ≠ 0) {P : A.Points L} (hP : n • P = 0) :
     P ∈ (Points.map ψ : A.Points Ω →+ A.Points L).range := by
   have := A.etale_mulBy_of_intCast_ne_zero (n := n) (by simpa using hn)
   exact Points.mem_range_map_of_mapHom_eq_map (mulBy A n) ψ (Q := 0) (by simpa using hP)

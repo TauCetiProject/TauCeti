@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 
@@ -20,9 +21,13 @@ connected, `f` and `g` are therefore equal as soon as they agree on one nonempty
 `W ⟶ X`, for instance at one residue field point of `X`
 (`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). In particular a
 connected separated unramified scheme with a section is the base
-(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). More generally,
-uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial
-open and closed subset stable under `φ`
+(`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). Also, lifts of a point
+with values in a separably closed field `Ω` along an unramified morphism, separated or not, do not
+change when they are pulled back to a connected scheme over `Ω`
+(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified`).
+
+More generally, uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has
+no nontrivial open and closed subset stable under `φ`
 (`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`), since the subset where `f`
 and `g` agree is stable. Under a cancellation hypothesis, this subset is also stable for morphisms
 commuting with `φ` and an endomorphism of `Y`
@@ -123,5 +128,32 @@ theorem isIso_of_preconnectedSpace_of_comp_eq_id [PreconnectedSpace X] (f : X �
   · infer_instance
   · exact ⟨σ, ext_of_preconnectedSpace_of_formallyUnramified f (by simp [hσ]) σ
       (by simp [reassoc_of% hσ]), hσ⟩
+
+/-- **Lifts of a separably closed point along an unramified morphism do not change when they are
+pulled back to a connected scheme.** Let `f : X ⟶ Y` be formally unramified and locally of finite
+type (for instance étale), `s : Spec Ω ⟶ Y` with `Ω` separably closed and `φ : T ⟶ Spec Ω` with `T`
+connected. Then `u ↦ φ ≫ u` is a bijection from the lifts of `s` to `X` onto the lifts of `φ ≫ s`.
+Here `T` need not be reduced and `f` need not be separated. For `T` the spectrum of a field this is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`. -/
+theorem bijective_comp_of_connectedSpace_of_formallyUnramified (f : X ⟶ Y) [FormallyUnramified f]
+    [LocallyOfFiniteType f] {Ω : Type u} [Field Ω] [IsSepClosed Ω] {T : Scheme.{u}}
+    [ConnectedSpace T] (φ : T ⟶ Spec (.of Ω)) (s : Spec (.of Ω) ⟶ Y) :
+    Function.Bijective fun u : {u : Spec (.of Ω) ⟶ X // u ≫ f = s} ↦
+      (⟨φ ≫ u.val, by simp [u.property]⟩ : {v : T ⟶ X // v ≫ f = φ ≫ s}) := by
+  -- restrict to the residue field at a point of `T`
+  let i : Spec (.of (T.residueField (Classical.arbitrary T))) ⟶ T := T.fromSpecResidueField _
+  have hb := f.bijective_comp_of_formallyUnramified (i ≫ φ) s
+  refine ⟨fun u v h ↦ hb.injective (Subtype.ext ?_), fun ⟨v, hv⟩ ↦ ?_⟩
+  · simpa only [Category.assoc] using congr(i ≫ ($h).val)
+  obtain ⟨⟨u, hu⟩, hu'⟩ := hb.surjective ⟨i ≫ v, by rw [Category.assoc, Category.assoc, hv]⟩
+  have hiu : i ≫ φ ≫ u = i ≫ v := by simpa only [Category.assoc] using congrArg Subtype.val hu'
+  -- `φ ≫ u` and `v` are morphisms into the fibre of `f` over `s`, which is separated over `Spec Ω`
+  have : FormallyUnramified (pullback.snd f s) :=
+    MorphismProperty.of_isPullback (P := @FormallyUnramified.{u}) (.of_hasPullback f s) ‹_›
+  have : IsSeparated (pullback.snd f s) := .of_locallyQuasiFinite_of_discreteTopology _
+  have h : pullback.lift (φ ≫ u) φ (by rw [Category.assoc, hu]) = pullback.lift v φ hv :=
+    ext_of_preconnectedSpace_of_formallyUnramified (pullback.snd f s) (by simp) i
+      (by ext1 <;> simp [hiu])
+  exact ⟨⟨u, hu⟩, Subtype.ext (by simpa using congr($h ≫ pullback.fst f s))⟩
 
 end AlgebraicGeometry.Scheme.Hom

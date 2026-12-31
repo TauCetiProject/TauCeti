@@ -228,8 +228,8 @@ theorem pointSubgroupClosureIdentityComponentι_comp_eq_one {B : AbelianVariety 
   have h := ClosedSubgroupScheme.ofPointSubgroup_arrow_comp_eq (G := Grp.mk A.toOver)
     (f := Hom.toOverHom f) (g := 1) fun x hx ↦ (hf x hx).trans (MonObj.comp_one x).symm
   refine Hom.toOverHom_injective ?_
-  rw [Hom.toOverHom_comp, toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc,
-    Category.assoc, h, MonObj.comp_one, MonObj.comp_one, MonObj.comp_one, Hom.toOverHom_one]
+  simp only [Hom.toOverHom_comp, toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc,
+    h, MonObj.comp_one, Hom.toOverHom_one]
 
 /-- Let `H` be a rootable subgroup of rational points of `A`. Then every point of `H` factors
 through the identity component of the closure of `H`. -/
