@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.CategoryTheory.Sites.Subsheaf
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfEtaleAtlas
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 

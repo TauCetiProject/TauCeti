@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfEtaleAtlas
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
 import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
 
@@ -62,10 +62,8 @@ theorem SmoothAtlas.of_presheaf {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
     (ha : RepresentableProperty (@Smooth ⊓ @Surjective : MorphismProperty Scheme.{u}).presheaf a) :
     SmoothAtlas a := by
   have : MorphismProperty.IsStableUnderBaseChange (@Smooth.{u} ⊓ @Surjective) := .inf
-  refine smoothAtlas_iff_forall_exists.2 fun T y ↦ ?_
-  obtain ⟨W, h, φ, hφ, hh, hs, hs'⟩ :=
-    (representableProperty_presheaf_iff a).1 ha y
-  exact ⟨_, φ, _, W, 𝟙 _, h, .yoneda_obj W, hφ, hh, .of_isIso _, Category.id_comp _, hs, hs'⟩
+  exact ⟨ha.of_presheaf fun _ _ _ hg ↦ Spaces.EtaleLocal.yoneda_map hg.1,
+    ha.of_presheaf fun _ _ _ hg ↦ Spaces.SurjectiveOnPoints.yoneda_map_iff.2 hg.2⟩
 
 /-- **Lifting to a smooth atlas.** Let `a : h_U ⟶ X` be a smooth atlas and `y : h_S ⟶ X` a morphism
 from a scheme. There are an étale surjective morphism `g : S' ⟶ S` and a morphism of schemes

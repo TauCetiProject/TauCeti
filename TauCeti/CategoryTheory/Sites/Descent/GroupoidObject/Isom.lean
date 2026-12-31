@@ -33,9 +33,8 @@ is a sheaf and `H` is a prestack for a topology `J`, then `R` is a sheaf. If `h`
 * `TauCeti.CategoryTheory.GroupoidObject.isom.toStrongTrans h`: the strong transformation from its
   pseudofunctor to `H`, with `fullyFaithfulToStrongTransApp`.
 * `TauCeti.CategoryTheory.GroupoidObject.isom.isPrestack_toPseudofunctor`: the pseudofunctor of the
-  groupoid object is a prestack if `H` is.
-* `TauCeti.CategoryTheory.GroupoidObject.isom.isSheaf_R`: the presheaf of arrows is a sheaf if `P`
-  is a sheaf and `H` is a prestack.
+  groupoid object is a prestack if `H` is. So the presheaf of arrows is a sheaf if moreover `P` is
+  one, by `TauCeti.CategoryTheory.GroupoidObject.isSheaf_R`.
 * `TauCeti.CategoryTheory.GroupoidObject.isom.isotropyEquivAut`: the arrows of `isom h` from `p` to
   `p` are the automorphisms of `h p`, compatibly with units, composition and restriction.
 * `TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`: if `h` has a retraction `H ⟶ P`, then the
@@ -371,15 +370,10 @@ instance faithful_toStrongTrans_app : ((toStrongTrans h).app a).toFunctor.Faithf
 variable {J : GrothendieckTopology C}
 
 /-- The pseudofunctor of the groupoid of isomorphisms of a strong transformation to a prestack is a
-prestack. -/
+prestack. By `GroupoidObject.isSheaf_R`, its presheaf of arrows is then a sheaf if `P` is. -/
 instance isPrestack_toPseudofunctor [H.IsPrestack J] :
     (toPseudofunctor.{w'} (isom h)).IsPrestack J :=
   isPrestack_source_of_fullyFaithful (toStrongTrans h) fun _ ↦ fullyFaithfulToStrongTransApp h _
-
-/-- **The presheaf of arrows is a sheaf** if `P` is a sheaf and `H` is a prestack. -/
-theorem isSheaf_R [H.IsPrestack J] (hP : Presieve.IsSheaf J P) :
-    Presieve.IsSheaf J (isom h).R :=
-  GroupoidObject.isSheaf_R.{w'} (G := isom h) hP
 
 section Isotropy
 
