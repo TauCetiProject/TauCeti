@@ -253,11 +253,6 @@ private theorem strip_Ioo_subset_Icc :
     (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
   prod_mono subset_rfl Ioo_subset_Icc_self
 
-/-- The closed strip `ℝ × [0, 1]` is the closure of the open strip `ℝ × (0, 1)`. -/
-private theorem closure_univ_prod_Ioo :
-    closure ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) = (univ : Set ℝ) ×ˢ Icc 0 1 := by
-  rw [closure_prod_eq, closure_univ, closure_Ioo zero_ne_one]
-
 variable [FiniteDimensional ℝ E]
 
 /-- **Zero energy forces zero energy density.** Let `u` be a `C¹` map solving the Floer equation for
@@ -288,44 +283,6 @@ theorem IsNondegenerate.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero
           (hJ z (interior_subset hz)) (hfloer z (interior_subset hz)))
   -- By continuity it vanishes on `S`.
   exact h0.of_subset_closure hρ.continuousOn continuous_zero.continuousOn interior_subset hS
-
-/-- **Zero energy characterizes stationary Floer cylinders.** Let `H` be a jointly `C¹`
-time-dependent Hamiltonian and let `u` be a `C¹` map solving the Floer equation for the
-cylindrical perturbation `K = H_t dt` on the strip `ℝ × [0, 1]`, for almost complex structures
-`J z` tamed by `ω`. Then the energy of `u` over the strip vanishes exactly when `u` is stationary
-there, `u(s, t) = u(0, t)`. -/
-theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0) :
-    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 ↔
-      ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) = u (0, t) := by
-  -- On the closed strip, the energy density vanishes exactly where `∂_s u` does.
-  have hiff (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0 ↔
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 :=
-    hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ z hz) (hfloer z hz)
-  constructor
-  · intro hE
-    have h0 := hω.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero hH hu
-      (by rw [interior_prod_eq, interior_univ, interior_Icc, closure_univ_prod_Ioo]) hJ hfloer hE
-    intro s t ht
-    refine Manifold.apply_eq_of_mfderiv_apply_one_zero_eq_zero
-      (fun r ↦ (hu (r, t)).mdifferentiableAt one_ne_zero) (fun r ↦ ?_) s 0
-    rw [← stdComplexLineReal_eq]
-    exact (hiff _ ⟨mem_univ r, ht⟩).1 (h0 ⟨mem_univ r, ht⟩)
-  · intro hst
-    have hs (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 := by
-      rw [stdComplexLineReal_eq]
-      exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
-        ((hu z).mdifferentiableAt one_ne_zero) fun s ↦ hst s z.2 hz.2
-    rw [setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ by
-      rw [(hiff z hz).2 (hs z hz), ENNReal.ofReal_zero]]
-    exact lintegral_zero
 
 /-- **A Floer cylinder does not move where its energy vanishes.** Let `ω` be a nondegenerate
 two-form, `H` a `C¹` time-dependent Hamiltonian and `S` a set of heights that is connected and
@@ -358,6 +315,38 @@ theorem IsNondegenerate.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero
     (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (h0 hz),
     ContinuousLinearMap.smulRight_zero] at hr'
   exact hr'.hasMFDerivWithinAt
+
+/-- **Zero energy characterizes stationary Floer cylinders.** Let `H` be a jointly `C¹`
+time-dependent Hamiltonian and let `u` be a `C¹` map solving the Floer equation for the
+cylindrical perturbation `K = H_t dt` on the strip `ℝ × [0, 1]`, for almost complex structures
+`J z` tamed by `ω`. Then the energy of `u` over the strip vanishes exactly when `u` is stationary
+there, `u(s, t) = u(0, t)`. -/
+theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 ↔
+      ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) = u (0, t) := by
+  -- On the closed strip, the energy density vanishes exactly where `∂_s u` does.
+  have hiff (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0 ↔
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 :=
+    hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ z hz) (hfloer z hz)
+  constructor
+  · exact fun hE s t ht ↦ hω.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero hH hu
+      isPreconnected_univ (by simp) hJ hfloer hE (mem_univ s) (mem_univ 0) ht
+  · intro hst
+    have hs (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 := by
+      rw [stdComplexLineReal_eq]
+      exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
+        ((hu z).mdifferentiableAt one_ne_zero) fun s ↦ hst s z.2 hz.2
+    rw [setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ by
+      rw [(hiff z hz).2 (hs z hz), ENNReal.ofReal_zero]]
+    exact lintegral_zero
 
 /-- **A Floer half-cylinder of zero energy is stationary.** Let `ω` be a nondegenerate two-form, `H`
 a `C¹` time-dependent Hamiltonian and `u` a `C¹` map solving the Floer equation
