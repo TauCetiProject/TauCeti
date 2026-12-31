@@ -33,7 +33,7 @@ For an effective action `𝔨 = 0`, so the action is locally free outside a null
 points (`TauCeti.Lie.exists_isOpen_dense_forall_isotropy_eq_bot`). An effective action is even
 free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): every nontrivial
 stabilizer contains an element of finite order other than `1`
-(`TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), which moves some point
+(`ModelWithCorners.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), which moves some point
 because the action is effective. At a locally free point the stabilizer is discrete, hence finite;
 any other point is fixed by an element of order two
 (`TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`).
@@ -65,14 +65,16 @@ namespace TauCeti.Lie
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [MeasurableSpace E'] [BorelSpace E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M]
+
+variable [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E'] [I'.Boundaryless]
+  [T2Space M] [SigmaCompactSpace M]
 
 include I in
 variable (I) in
@@ -103,6 +105,7 @@ private theorem isNullSet_iUnion_fixedBy_isOfFinOrder [CompactSpace G] [IsMulCom
     interior_fixedBy_eq_empty hg.1 hg.2
       ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out)
 
+variable [CompleteSpace E] in
 /-- **The generic isotropy algebra is the kernel of the infinitesimal action.** For a smooth
 action of a compact commutative Lie group, such as a torus, on a connected Hausdorff σ-compact
 manifold without boundary, the points whose isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}` differs
@@ -117,10 +120,12 @@ theorem isNullSet_setOf_isotropy_ne_ker [CompactSpace G] [IsMulCommutative G]
   -- acting nontrivially.
   obtain ⟨ξ, hξ, hξk⟩ := not_le_iff_exists_mem_notMem.1 fun hle ↦
     hx (le_antisymm hle (InfinitesimalAction.ker_toLinearMap_le_isotropy _ x))
-  obtain ⟨g, hg, hgx, hgy⟩ := exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy hξ
+  obtain ⟨g, hg, hgx, hgy⟩ := exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy
+    ((LieSubalgebra.mem_toSubmodule _).1 hξ)
     (mt (InfinitesimalAction.mem_ker_toLinearMap_iff _).2 hξk)
-  exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, hgx⟩
+  exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, mem_fixedBy.2 hgx⟩
 
+variable [CompleteSpace E] in
 /-- **Effective actions of compact commutative Lie groups are locally free almost everywhere.**
 For an effective smooth action of a compact commutative Lie group, such as a torus, on a connected
 Hausdorff σ-compact manifold without boundary, the points with nontrivial isotropy algebra form a
@@ -146,9 +151,10 @@ theorem isNullSet_setOf_stabilizer_ne_bot [CompactSpace G] [IsMulCommutative G] 
   refine (isNullSet_iUnion_fixedBy_isOfFinOrder I (G := G) (M := M)).mono fun x hx ↦ ?_
   -- A nontrivial stabilizer contains an element of finite order other than `1`, which moves some
   -- point since the action is effective.
-  obtain ⟨g, hg, hg1, hgx⟩ :=
-    exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := I') hx
-  refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, hgx⟩
-  simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 hg1
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  obtain ⟨g, hg, hg1, hgx⟩ := I.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot hx
+  refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, mem_fixedBy.2 hgx⟩
+  simpa only [Set.eq_univ_iff_forall, mem_fixedBy, not_forall] using
+    mt fixedBy_eq_univ_iff_eq_one.1 hg1
 
 end TauCeti.Lie

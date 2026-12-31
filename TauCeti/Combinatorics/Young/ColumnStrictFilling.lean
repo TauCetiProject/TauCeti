@@ -44,6 +44,8 @@ basis tensors of the tensor product over the columns `j` of the exterior powers
 * `TauCeti.ColumnStrictFilling.filling_ofFilling` and
   `TauCeti.ColumnStrictFilling.ofFilling_filling`: `ofFilling` has the given cell values, and
   rebuilds a column-strict filling from its cells.
+* `TauCeti.ColumnStrictFilling.colLen_le`: every column has at most as many cells as there are
+  available letters.
 * `TauCeti.ColumnStrictFilling.ext`: column-strict fillings with the same cell values are equal.
 * `TauCeti.ColumnStrictFilling.leadingWedge_injective` and
   `TauCeti.ColumnStrictFilling.mem_range_leadingWedge_iff`: injectivity and image characterization
@@ -142,6 +144,15 @@ theorem filling_col_strict (S : ColumnStrictFilling N μ) {i₁ i₂ j : ℕ} (h
     (h₂ : (i₂, j) ∈ μ) (hlt : i₁ < i₂) : S.filling i₁ j h₁ < S.filling i₂ j h₂ := by
   rw [filling, filling]
   exact (ofFinEmbEquiv.symm _).lt_iff_lt.mpr (Fin.mk_lt_mk.mpr hlt)
+
+/-- Each column in a column-strict filling has at most as many cells as available letters. -/
+theorem colLen_le (S : ColumnStrictFilling N μ) (j : ℕ) : μ.colLen j ≤ N := by
+  by_cases hj : j < μ.rowLen 0
+  · have hcard : (S ⟨j, hj⟩ : Finset (Fin N)).card = μ.colLen j := (S ⟨j, hj⟩).property
+    rw [← hcard]
+    exact card_finset_fin_le (S ⟨j, hj⟩ : Finset (Fin N))
+  · rw [YoungDiagram.colLen_eq_zero_iff.mpr (Nat.le_of_not_gt hj)]
+    exact Nat.zero_le _
 
 /-- The cell values `f`, read down a column `j`, increase strictly when they do in every column. -/
 private theorem strictMono_column (f : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
@@ -318,8 +329,7 @@ theorem prod_le_prod_pow_rowLen {R : Type*} [CommSemiring R] [PartialOrder R] [I
       ∏ i ∈ (S j : Finset (Fin N)), ρ i ≤
         ∏ i : Fin N, if (i : ℕ) < μ.colLen j then ρ i else 1 := by
     have hcard : (S j : Finset (Fin N)).card = μ.colLen j := (S j).property
-    have hle : μ.colLen j ≤ N :=
-      hcard ▸ (S j : Finset (Fin N)).card_le_univ.trans_eq (Fintype.card_fin N)
+    have hle : μ.colLen j ≤ N := S.colLen_le j
     let e := (S j : Finset (Fin N)).orderEmbOfFin hcard
     calc ∏ i ∈ (S j : Finset (Fin N)), ρ i
         = ∏ k : Fin (μ.colLen j), ρ (e k) := by

@@ -285,6 +285,16 @@ instance : (homotopyCategoryToDGHomotopyCategory R C).EssSurj where
 
 instance : (homotopyCategoryToDGHomotopyCategory R C).IsEquivalence where
 
+instance : (homotopyCategoryToDGHomotopyCategory R C).Additive := by
+  have : (HomotopyCategory.quotient C (.up ℤ) ⋙
+      homotopyCategoryToDGHomotopyCategory R C).Additive := by
+    rw [quotient_comp_homotopyCategoryToDGHomotopyCategory]
+    constructor
+    intro F G f g
+    simp only [cochainComplexToDGClosed_comp_dgClosedToHomotopy_map, map_add, Submodule.coe_add]
+    exact DGHomotopyCategory.homOf_add R _ _ _ _
+  exact Functor.additive_of_full_essSurj_comp (HomotopyCategory.quotient C (.up ℤ)) _
+
 instance : (homotopyCategoryToDGHomotopyCategory R C).Linear R where
   map_smul {X Y} f r := by
     obtain ⟨F, rfl⟩ := HomotopyCategory.quotient_obj_surjective X
