@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import Mathlib.Algebra.CharP.Two
+import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.RingTheory.NovikovModule.Leibniz
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -261,9 +262,11 @@ trajectories of index one, up to translation, for any two, as in monotone manifo
 only if the number of once-broken pairs of pants is even for any capped orbits `p_0`, `p_1`, `p_∞`
 with `μ(p_∞) = μ(p_0) + μ(p_1) - n - 1`, where `2n` is the dimension of the manifold.
 
-The smoothness, periodicity and tameness of the end structures `J_q` follow from those of `J`, by
-`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_and_tames_and_periodic_of_positiveEndChart`. They
-are hypotheses since the differentials take them as arguments. -/
+The smoothness, periodicity and tameness of the end structures `J_q` follow from those of `J`:
+`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_and_tames_and_periodic_of_positiveEndChart`,
+applied to the families `t ↦ J_q(q.endSign * t)`, gives them for these families, and they pass to
+`J_q` under the reflection `t ↦ -t` at the end `∞`. They are hypotheses since the differentials take
+them as arguments. -/
 theorem forall_floerDifferential_pairOfPantsProduct_eq_add_iff :
     (∀ (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
         (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))),
@@ -305,11 +308,9 @@ theorem forall_floerDifferential_pairOfPantsProduct_eq_add_iff :
   simp only [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn,
     floerDifferential_eq_kernelMap hσ ha hc (hHs _) (hH _) (hJq _) (hJqper _) (hJqt _) (hnd _)
       (hδ _)]
-  have hsign (i : ℤ) : negOnePowCast (ZMod 2) i = 1 := by
-    rcases i.even_or_odd with hi | hi
-    · exact negOnePowCast_even hi
-    · rw [negOnePowCast_odd hi, CharTwo.neg_eq]
-  simp only [hsign, one_smul, one_mul] at key
+  simp only [negOnePowCast_smul_eq_self_of_charTwo
+    (A := NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))),
+    negOnePowCast_zero, one_mul] at key
   refine Iff.trans ⟨fun h _ f _ g ↦ h f g, fun h f g ↦ h 0 f (mem_gradeBy_iff.2 fun _ _ ↦ rfl) g⟩
     (key.trans (forall₃_congr fun p₀ p₁ p₂ ↦ ?_))
   rw [← CharTwo.add_eq_zero, ← natCast_card_onceBrokenPairOfPants, ZMod.natCast_eq_zero_iff_even]

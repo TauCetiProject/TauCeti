@@ -234,29 +234,25 @@ theorem finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction
     {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) |
       (rigidFloerTrajectorySpace hσ hc hH J p₀.2 p₁.2 0).Nonempty ∧
         T ≤ CappedOrbit.hamiltonianAction hσ ha hH p₀}.Finite := by
-  classical
   have : Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :=
     (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
       (hH.of_le (by simp)) fun γ hγ ↦ hnd γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
   -- Fix a reference cap `k y` of every orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :
     OrbitCapClass a c y := Classical.arbitrary _
-  -- The outputs with a trajectory are the support of a completed combination.
-  have hmem := (mem_iff_forall_finite_vadd_lt (R := ZMod 2)
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha hH) k fun p₀ ↦
-      if (rigidFloerTrajectorySpace hσ hc hH J p₀.2 p₁.2 0).Nonempty then 1 else 0).2
-    fun y C ↦ by
-      -- The trajectories whose left end is recapped by `B` have class `-B`.
-      refine ((finite_setOf_cylinderClass_eq_and_area_lt hσ ha hH hHper hJ hJper hJt hnd
-        (k y) p₁.2 C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-      · have h := by_contra fun h ↦ hne (ite_eq_right h)
-        have hB := rigidFloerTrajectorySpace_vadd_vadd hσ hc hH J (k y) p₁.2 0 B 0
-        rw [zero_vadd, add_zero, zero_sub] at hB
-        rw [hB] at h
-        obtain ⟨u, hu, -, huB⟩ := nonempty_rigidFloerTrajectorySpace_iff.1 h
-        exact ⟨u, hu, huB⟩
-      · simpa using hC
-  simpa using mem_iff_finite_ge.1 hmem T
+  -- It suffices to bound the recappings of each orbit by their period.
+  refine (forall_finite_ge_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha hH) k
+    {p₀ | (rigidFloerTrajectorySpace hσ hc hH J p₀.2 p₁.2 0).Nonempty}).2 (fun y C ↦ ?_) T
+  -- The trajectories whose left end is recapped by `B` have class `-B`.
+  refine ((finite_setOf_cylinderClass_eq_and_area_lt hσ ha hH hHper hJ hJper hJt hnd
+    (k y) p₁.2 C).image Neg.neg).subset fun B ⟨h, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · have hB := rigidFloerTrajectorySpace_vadd_vadd hσ hc hH J (k y) p₁.2 0 B 0
+    rw [zero_vadd, add_zero, zero_sub] at hB
+    rw [Set.mem_ofPred_eq, hB] at h
+    obtain ⟨u, hu, -, huB⟩ := nonempty_rigidFloerTrajectorySpace_iff.1 h
+    exact ⟨u, hu, huB⟩
+  · simpa using hC
 
 /-- **The differential of a capped orbit is a completed combination.** For a capped orbit `p₁` and
 every `T`, only finitely many capped orbits of action at least `T` have a nonzero coefficient in the

@@ -128,6 +128,21 @@ def rigidCappedPairOfPantsSpace
   let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
   rigidFloerPairOfPantsSpace hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0
 
+/-- The defining equation of `TauCeti.SmoothTwoForm.rigidCappedPairOfPantsSpace`: with
+`p = Puncture.rec p₀ p₁ p₂`, the rigid Floer pairs of pants of class `0` relative to the caps of
+`p`. -/
+theorem rigidCappedPairOfPantsSpace_def
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂ =
+      rigidFloerPairOfPantsSpace hσ hc hHs K J
+        (x := fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).1)
+        (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) 0 :=
+  (rfl)
+
 /-- For orbits `x_q` with cap classes `κ_q`, the rigid Floer pairs of pants with these capped orbits
 are those of class `0`. -/
 theorem rigidCappedPairOfPantsSpace_mk
@@ -145,6 +160,7 @@ theorem rigidCappedPairOfPantsSpace_mk
         rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0 := by
     subst hp
     rfl
+  rw [rigidCappedPairOfPantsSpace_def]
   exact key _ h
 
 /-- **The coefficients of the pair-of-pants product.** The coefficient of the capped orbit `p_∞` of
@@ -177,6 +193,24 @@ theorem pairOfPantsKernel_mk
 
 variable {hσ hc hHs K J}
 
+/-- A map `S → M` is a rigid Floer pair of pants with the capped orbits `p_0`, `p_1` and `p_∞`
+exactly when it is the restriction of a Floer pair of pants `u` with these orbits, of index `0` and
+of class `0` relative to their caps, where `p = Puncture.rec p₀ p₁ p₂`. -/
+@[simp]
+theorem mem_rigidCappedPairOfPantsSpace
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)}
+    {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)}
+    {p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)}
+    {f : C(thricePuncturedSphereReal, M)} :
+    f ∈ rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂ ↔ ∃ (u : ℝ × ℝ → M)
+      (hu : IsFloerPairOfPants σ K J (fun q t ↦ (Puncture.rec p₀ p₁ p₂ q :
+        CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).1.val (q.endSign * t)) u),
+      hu.index hσ hc hHs (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) = 0 ∧
+        hu.productClass (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) = 0 ∧ ∀ z, f z = u z := by
+  rw [rigidCappedPairOfPantsSpace_def, mem_rigidFloerPairOfPantsSpace]
+
 /-- If a coefficient of the pair-of-pants product is nonzero, there is a rigid Floer pair of pants
 with the three capped orbits. -/
 theorem nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero
@@ -198,9 +232,8 @@ theorem hamiltonianGrading_eq_of_nonempty_rigidCappedPairOfPantsSpace
     CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p₂ =
       CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) p₀ +
         CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) := by
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  simpa using hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace
-    (κ := fun q ↦ (p q).2) (A := 0) h
+  rw [rigidCappedPairOfPantsSpace_def] at h
+  simpa using hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace h
 
 /-- **The degree of the coefficients.** If the coefficient of `p_∞` in the product of `p_0` and
 `p_1` is nonzero, then `μ(p_∞) = μ(p_0) + μ(p_1) - n`, where `2n` is the dimension of the
@@ -337,7 +370,7 @@ theorem hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace {C : ℝ}
         CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
   let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
   obtain ⟨f, hf⟩ := h
-  obtain ⟨u, hu, -, huA, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
+  obtain ⟨u, hu, -, huA, -⟩ := mem_rigidCappedPairOfPantsSpace.1 hf
   have := hu.hamiltonianAction_le_add_add_area_productClass_add hσ ha hK hKH hH hHs hJ hJt hJe
     (hC u hu.contMDiffOn_one.continuousOn) fun q ↦ (p q).2
   rwa [huA, map_zero, add_zero] at this
@@ -443,7 +476,6 @@ theorem finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianActi
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) (T : ℝ) :
     {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty ∧
       T ≤ CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂}.Finite := by
-  classical
   have : Finite (contractiblePeriodicSolutions
       (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :=
     (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
@@ -452,22 +484,19 @@ theorem finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianActi
   -- Fix a reference cap `k y` of every output orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
     OrbitCapClass a c y := Classical.arbitrary _
-  -- The outputs with a rigid solution are the support of a completed combination.
-  have hmem := (mem_iff_forall_finite_vadd_lt (R := ZMod 2)
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf)) k fun p₂ ↦
-      if (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty then 1 else 0).2
-    fun y C ↦ by
-      -- The solutions with the output recapped by `B` have class `-B`.
-      let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
-        Puncture.rec p₀ p₁ ⟨y, k y⟩
-      refine ((finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hnd hσ hJt ha
-        (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-      · obtain ⟨f, hf⟩ := by_contra fun h ↦ hne (ite_eq_right h)
-        rw [rigidCappedPairOfPantsSpace_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B] at hf
-        obtain ⟨u, hu, -, huB, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
-        exact ⟨u, hu, huB⟩
-      · simpa using hC
-  simpa using mem_iff_finite_ge.1 hmem T
+  -- It suffices to bound the recappings of each output orbit by their period.
+  refine (forall_finite_ge_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf)) k
+    {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty}).2 (fun y C ↦ ?_) T
+  -- The solutions with the output recapped by `B` have class `-B`.
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec p₀ p₁ ⟨y, k y⟩
+  refine ((finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hnd hσ hJt ha
+    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨⟨f, hf⟩, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · rw [rigidCappedPairOfPantsSpace_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B] at hf
+    obtain ⟨u, hu, -, huB, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
+    exact ⟨u, hu, huB⟩
+  · simpa using hC
 
 /-- **The product of two capped orbits is a completed combination.** For capped input orbits `p_0`
 and `p_1` and every `T`, only finitely many capped output orbits of action at least `T` have a
