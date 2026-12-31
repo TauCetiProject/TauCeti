@@ -10,14 +10,15 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.BilinearForm.Squares
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
+import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 
 /-!
 # Exterior squares and skew-adjoint endomorphisms
 
-A perfect symmetric bilinear form on a finite free module identifies the second exterior power
-with its skew-adjoint endomorphisms, provided `2` is regular. The construction factors through
-alternating bilinear forms and Mathlib's dual pairing for exterior powers. In particular the
-skew-adjoint endomorphisms of a module of rank `n` form a module of rank `n.choose 2`.
+A perfect symmetric bilinear form on a finite projective module identifies the second exterior
+power with its skew-adjoint endomorphisms, provided `2` is regular. The construction factors
+through alternating bilinear forms and Mathlib's dual pairing for exterior powers. In particular,
+the skew-adjoint endomorphisms of a finite free module of rank `n` have rank `n.choose 2`.
 
 Over a field, a nondegenerate form on a finite-dimensional vector space is perfect, as witnessed
 by `LinearMap.BilinForm.toDual`. Over a commutative ring, perfection means that the linear map
@@ -98,10 +99,12 @@ private theorem skewAdjointEquivExteriorDual_apply_ιMulti
     exteriorPower.alternatingMapLinearEquiv_apply_ιMulti,
     LinearMap.IsAlt.toAlternatingMap_apply]
 
-variable [Module.Free R V] [Module.Finite R V]
+section Projective
 
-/-- A perfect symmetric bilinear form on a finite free module identifies the second exterior
-power with its skew-adjoint endomorphisms. The sign is chosen to agree with the normalized
+variable [Module.Projective R V] [Module.Finite R V]
+
+/-- A perfect symmetric bilinear form on a finite projective module identifies the second
+exterior power with its skew-adjoint endomorphisms. The sign is chosen to agree with the normalized
 Clifford bivector action. -/
 noncomputable def exteriorSquareEquivSkewAdjoint
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
@@ -109,12 +112,12 @@ noncomputable def exteriorSquareEquivSkewAdjoint
   (LinearEquiv.neg R).trans <|
     (LinearEquiv.ofBijective
       ((exteriorPower.pairingDual R V 2).comp (exteriorPower.map 2 B))
-      ((exteriorPower.bijective_pairingDual R V 2).comp
+      ((exteriorPower.bijective_pairingDual_of_projective (R := R) (M := V) 2).comp
         ⟨exteriorPower.map_injective (LinearEquiv.ofBijective B hB).symm (by ext; simp),
           exteriorPower.map_surjective hB.surjective⟩)).trans
       (skewAdjointEquivExteriorDual B hB hBsymm h2).symm
 
-/-- A decomposable bivector acts by the standard skew-adjoint rank-two endomorphism. -/
+/-- The bivector `u ∧ v` sends `x` to `B v x • u - B u x • v`. -/
 @[simp]
 theorem exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
@@ -135,6 +138,10 @@ theorem exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply
   rw [hcomp]
   simp [exteriorPower.map_apply_ιMulti, exteriorPower.pairingDual_ιMulti_ιMulti,
     Matrix.det_fin_two]
+
+end Projective
+
+variable [Module.Free R V] [Module.Finite R V]
 
 /-- The endomorphisms skew-adjoint for a perfect symmetric bilinear form on a finite free module
 of rank `n` form a module of rank `n.choose 2`, the rank of the second exterior power. -/

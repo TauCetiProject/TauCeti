@@ -27,8 +27,9 @@ centralizer. Thus every centralizing isometry has determinant one in the latter 
 
 The two determinant signs give all special orthogonal classes in the orthogonal orbit.
 They give distinct classes exactly when the neutral endomorphism is invertible and the standard
-module has positive dimension. The weight filtration on the standard module therefore suffices
-for special orthogonal conjugacy whenever the neutral endomorphism has a nonzero kernel.
+module has positive dimension. Over an algebraically closed field, the dimensions of the standard
+weight filtration determine the special orthogonal class whenever the neutral endomorphism
+has a nonzero kernel.
 
 ## References
 
@@ -268,8 +269,9 @@ theorem exists_not_exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZe
 
 variable [IsAlgClosed K]
 
-/-- When the neutral endomorphism has nonzero kernel, the standard weight filtration determines
-the triple up to conjugacy by determinant-one isometries. -/
+/-- Over an algebraically closed field, if the neutral endomorphism has nonzero kernel, the
+dimensions of the standard weight filtration determine the triple up to conjugacy by
+determinant-one isometries. -/
 theorem finrank_weightFiltration_eq_iff_exists_specialIsometryWithin
     (t : IsSl2TripleOrZero h e f) (t' : IsSl2TripleOrZero h' e' f')
     (hs : B.IsSymm) (hB : B.Nondegenerate) (hk : ker (h : End K V) ≠ ⊥) :
