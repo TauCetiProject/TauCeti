@@ -164,7 +164,7 @@ theorem IsStrictlyConvexOnFan.isStrictlyConvexAdditive {𝕜 : Type*} [Semifield
   have hadd {p q : N} (hp : ∃ σ ∈ C, i p ∈ σ) (hq : ∃ σ ∈ C, i q ∈ σ) :
       ∃ σ ∈ C, i (p + q) ∈ σ := by
     rw [map_add]
-    exact PointedCone.exists_add_mem_of_convex_biUnion hconv hp hq
+    exact hconv.exists_add_mem_of_biUnion_pointedCone hp hq
   refine ⟨fun p q hp hq ↦ hsupp.2 (hadd (hsupp.1 hp) (hsupp.1 hq)), fun p q hp hq ↦ ?_,
     fun p q hp hq ↦ ?_⟩ <;> rw [hsupp] at hp hq
   · obtain ⟨σ, hσ, l, hl, hpq⟩ := key (hadd hp hq)
