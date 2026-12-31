@@ -91,7 +91,7 @@ extension of `g` at `x`. -/
 theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
   rw [baseChangeEquiv_apply, baseChangeEquiv_apply, equiv_symm_smul]
-  exact σ.baseChangePointsMulEquiv_mapValue_smul _ x
+  exact σ.baseChangePointsMulEquiv_mapValue_smul (fun _ ↦ rfl) _ x
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]
