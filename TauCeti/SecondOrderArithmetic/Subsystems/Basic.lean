@@ -711,14 +711,8 @@ theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M �
       simp [Fin.append_snoc]
     rw [hsnoc]
     exact (BoundedFormula.realize_bindFree (ψ.relabel f g)).trans (hcongr _)
-  obtain ⟨w, hw⟩ :=
-    (M.satisfies_boundInstance ψ₀).mp (models_sigma0kBound_iff.mp hBk _ _ ψ₀ hψ₀)
-      (Fin.append v₀ xs) (Fin.append V₀ Xs) z fun x hx =>
-        let ⟨y, hy⟩ := hz x hx
-        ⟨y, (hreal x y).mpr hy⟩
-  exact ⟨w, fun x hx =>
-    let ⟨y, hy, hψy⟩ := hw x hx
-    ⟨y, hy, (hreal x y).mp hψy⟩⟩
+  exact exists_bound_of_models_boundScheme hBk ψ₀ hψ₀
+    (Fin.append v₀ xs) (Fin.append V₀ Xs) hreal z hz
 
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
