@@ -67,7 +67,8 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one [IsLocallyNoeth
     a ∈ rigidifiedPicardZeroSubgroup G T ↔
       mumfordClass (Over.mk (pullback.fst T.hom G.hom)) a.toLineBundleClass = 1 :=
   ⟨fun ha ↦ mumfordClass_eq_one_of_forall_exists_residueFiber (G := G) a.toLineBundleClass
-      fun t ↦ ⟨t, mem_connectedComponent, mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha t⟩,
+      fun t ↦ ⟨t, mem_connectedComponent,
+        mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha t⟩,
     mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G⟩
 
 /-- The field-valued points of the translation-invariant rigidified Picard functor are the
