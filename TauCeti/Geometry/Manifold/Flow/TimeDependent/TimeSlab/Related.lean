@@ -248,17 +248,11 @@ needed. -/
 @[simp]
 theorem mem_timeDependentFlowDomainOn_const_iff {v : (x : M) → TangentSpace I x} :
     (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v) ↔
-      ((t : ℝ) - s, x) ∈ flowDomain v ∧ uIcc (s : ℝ) t ⊆ J := by
-  refine ⟨fun h ↦ ⟨?_, uIcc_subset_of_mem_timeDependentFlowDomainOn h⟩, fun ⟨h, hJ⟩ ↦ ?_⟩
-  · have htop := ((mem_timeDependentFlowDomainOn_comp_inclusion_iff
-      (X := fun _ : (⊤ : Opens ℝ) ↦ v) le_top).1 h).1
-    have h2 := (mem_timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v)).1 htop
-    exact mem_timeDependentFlowDomain_const_iff.1 h2
-  -- An integral curve of `v` through `x`, read at the elapsed time, solves the equation of `v`.
-  obtain ⟨γ, α, β, hγ, hγ0, h0, ht, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 h)
-  simpa only [hγ0] using mem_timeDependentFlowDomainOn_of_hasMFDerivAt_sub
-    (X := fun _ : J ↦ v) (fun u hu ↦ (hγ _ hu).hasMFDerivAt (Ioo_mem_nhds hu.1 hu.2)) h0 ht hJ
+      ((t : ℝ) - s, x) ∈ flowDomain v ∧ uIcc (s : ℝ) t ⊆ J :=
+  -- The flow over `J` is the restriction of the flow over all times.
+  (mem_timeDependentFlowDomainOn_comp_inclusion_iff (X := fun _ : (⊤ : Opens ℝ) ↦ v) le_top).trans
+    (and_congr ((mem_timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v)).trans
+      mem_timeDependentFlowDomain_const_iff) Iff.rfl)
 
 end TauCeti
 

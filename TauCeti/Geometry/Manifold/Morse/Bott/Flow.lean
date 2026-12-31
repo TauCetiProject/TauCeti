@@ -277,7 +277,7 @@ theorem mfderiv_eq_zero_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstabl
 
 /-- The flow of `-X`, adapted to `-f`, is the flow of `X` run backwards. -/
 theorem neg_flow : hX.neg.flow = hX.flow.reverse :=
-  globalFlow_neg (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField
+  (hX.contMDiff.of_le (by simp)).globalFlow_neg hX.isCompleteVectorField
 
 /-- **In a Morse–Bott chart, the flow of an adapted pseudo-gradient is linear.** If `X` is the
 linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse–Bott chart `φ`, and the linear orbit of `z` stays in the

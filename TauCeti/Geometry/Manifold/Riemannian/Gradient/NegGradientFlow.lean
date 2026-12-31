@@ -108,7 +108,7 @@ theorem negGradientFlow_neg :
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   have hneg : mgradient I (-f) = -mgradient I f := funext fun _ ↦ mgradient_neg
   simp only [negGradientFlow, hneg]
-  exact globalFlow_neg _ _
+  exact (g.contMDiff_neg_mgradient_one hn hf).globalFlow_neg _
 
 /-- The rest points of the negative gradient flow of `f` are the critical points of `f`. -/
 theorem forall_negGradientFlow_eq_self_iff (x : M) :
