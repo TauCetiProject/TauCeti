@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Points of a form as fixed points of a twisted endomorphism
@@ -26,10 +28,11 @@ endomorphism `x ↦ φ ∘ x` of `G(B)` becomes the endomorphism `x ↦ φ ∘ x
 the ring of elements of `B` fixed by `φ`, it follows that `G(A)` is the group of fixed points of
 the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological groups.
 
-The main case is that of a reductive group `G` over a local field `A` which splits over an
-unramified extension. Then `B` is the completion of the maximal unramified extension of `A`, `φ` is
-its Frobenius, `G'` is a split group and `γ` is an automorphism of `G'` which preserves a pinning.
-The untwisted case `G' = G` is `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`.
+The main case is that of a quasi-split reductive group `G` over a local field `A` which splits over
+an unramified extension. Then `B` is the completion of the maximal unramified extension of `A`, `φ`
+is its Frobenius, `G'` is a split group and `γ` is an automorphism of `G'` which preserves a
+pinning. The untwisted case `G' = G` is
+`TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`.
 
 For a finite set of functions on `G'`, only finitely many elements of `L` are needed to express
 them in terms of functions on `G`. So a point of `G'` which corresponds to a point of `G` with
@@ -215,6 +218,14 @@ theorem formPointsContinuousMulEquiv_apply (x : WithConv (H →ₐ[k] B)) :
   ext h
   simp [formPointsContinuousMulEquiv]
 
+/-- The inverse of `formPointsContinuousMulEquiv` belongs to the inverse isomorphism. -/
+@[simp]
+theorem formPointsContinuousMulEquiv_symm :
+    (e.formPointsContinuousMulEquiv B).symm = e.symm.formPointsContinuousMulEquiv B := by
+  ext x : 1
+  rw [ContinuousMulEquiv.symm_apply_eq, formPointsContinuousMulEquiv_apply,
+    formPointsContinuousMulEquiv_apply, ← formPointsMulEquiv_symm, MulEquiv.apply_symm_apply]
+
 end Topology
 
 end Points
@@ -286,11 +297,12 @@ def fixedPointsContinuousMulEquiv (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • 
     (hφ : ∀ s, φ (algebraMap L B s) = algebraMap L B (σ s))
     (hj : Topology.IsEmbedding j) (hfix : {b | φ b = b} = Set.range j) :
     WithConv (H →ₐ[k] A) ≃ₜ* fixedSubgroup (γ.twistedMapValue φ) :=
-  ContinuousMulEquiv.mk'
-    ((e.isEmbedding_formPointsHom hj).toHomeomorph.trans <|
-      Homeomorph.setCongr <| (MonoidHom.coe_range _).symm.trans <|
-        congrArg _ (e.range_formPointsHom hγ hφ hj.injective hfix))
-    fun x y ↦ Subtype.ext (map_mul (e.formPointsHom j) x y)
+  (ContinuousMonoidHom.equivRangeOfIsEmbedding
+    ⟨e.formPointsHom j, (e.isEmbedding_formPointsHom hj).continuous⟩
+      (e.isEmbedding_formPointsHom hj)).trans <|
+    -- The homomorphism underlying `ContinuousMulEquiv.refl` is the identity by definition.
+    (ContinuousMulEquiv.refl _).ofSubgroups _ _ <|
+      (Subgroup.map_id _).trans (e.range_formPointsHom hγ hφ hj.injective hfix)
 
 @[simp]
 theorem coe_fixedPointsContinuousMulEquiv
@@ -299,8 +311,26 @@ theorem coe_fixedPointsContinuousMulEquiv
     (hj : Topology.IsEmbedding j) (hfix : {b | φ b = b} = Set.range j)
     (x : WithConv (H →ₐ[k] A)) :
     (e.fixedPointsContinuousMulEquiv hγ hφ hj hfix x : WithConv (H' →ₐ[k] B)) =
-      e.formPointsHom j x :=
-  (rfl)
+      e.formPointsHom j x := by
+  simp only [fixedPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
+  -- `ContinuousMulEquiv.refl` acts as the identity by definition.
+  exact (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
+    congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+
+/-- The point of `G(A)` corresponding to a fixed point `y` of `G'(B)` has in `B` the values of the
+point of `G(B)` corresponding to `y`. -/
+@[simp]
+theorem fixedPointsContinuousMulEquiv_symm_apply
+    (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • e.symm (1 ⊗ₜ h))
+    (hφ : ∀ s, φ (algebraMap L B s) = algebraMap L B (σ s))
+    (hj : Topology.IsEmbedding j) (hfix : {b | φ b = b} = Set.range j)
+    (y : fixedSubgroup (γ.twistedMapValue φ)) (h : H) :
+    j (((e.fixedPointsContinuousMulEquiv hγ hφ hj hfix).symm y).ofConv h) =
+      (e.symm.formPointsMulEquiv B (y : WithConv (H' →ₐ[k] B))).ofConv h := by
+  obtain ⟨x, rfl⟩ := (e.fixedPointsContinuousMulEquiv hγ hφ hj hfix).surjective y
+  rw [ContinuousMulEquiv.symm_apply_apply, coe_fixedPointsContinuousMulEquiv, formPointsHom_apply,
+    ← formPointsMulEquiv_symm, MulEquiv.symm_apply_apply, AlgHom.mapValue_apply,
+    WithConv.ofConv_toConv, AlgHom.comp_apply]
 
 end HopfAlgebra
 
@@ -312,51 +342,19 @@ section Integral
 
 universe w
 
-/-- Let `X` span the `k`-module `H`, and let `y ∈ L ⊗[k] H`. There are finitely many elements of `L`
-such that, for every point `x` of `Spec H` with values in an `L`-algebra `B`, the value of `x` at
-`y` lies in every subring of `B` which contains these elements and the values of `x` on `X`. -/
-theorem _root_.TauCeti.AlgHom.exists_finset_forall_baseChangePointsMulEquiv_apply_mem
-    [Bialgebra k H] {X : Set H} (hX : Submodule.span k X = ⊤) (y : L ⊗[k] H) :
-    ∃ t : Finset L, ∀ (B : Type w) [CommSemiring B] [Algebra L B] [Algebra k B]
-      [IsScalarTower k L B] (C : Subsemiring B), (∀ l ∈ t, algebraMap L B l ∈ C) →
-        ∀ x : WithConv (H →ₐ[k] B), (∀ h ∈ X, x.ofConv h ∈ C) →
-          (AlgHom.baseChangePointsMulEquiv x).ofConv y ∈ C := by
-  classical
-  have hy : y ∈ Submodule.span L (TensorProduct.mk k L H 1 '' X) := by
-    rw [← Submodule.baseChange_span, hX, Submodule.baseChange_top]
-    exact Submodule.mem_top
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨h, hh, rfl⟩ := hy
-    exact ⟨∅, fun B _ _ _ _ C _ x hx ↦ by simpa using hx h hh⟩
-  | zero => exact ⟨∅, fun B _ _ _ _ C _ x _ ↦ by simp⟩
-  | add y z _ _ hy hz =>
-    obtain ⟨s, hs⟩ := hy
-    obtain ⟨t, ht⟩ := hz
-    refine ⟨s ∪ t, fun B _ _ _ _ C hC x hx ↦ ?_⟩
-    rw [map_add]
-    exact add_mem (hs B C (fun l hl ↦ hC l (Finset.mem_union_left _ hl)) x hx)
-      (ht B C (fun l hl ↦ hC l (Finset.mem_union_right _ hl)) x hx)
-  | smul l y _ hy =>
-    obtain ⟨s, hs⟩ := hy
-    refine ⟨insert l s, fun B _ _ _ _ C hC x hx ↦ ?_⟩
-    rw [map_smul, Algebra.smul_def]
-    exact mul_mem (hC l (Finset.mem_insert_self _ _))
-      (hs B C (fun l hl ↦ hC l (Finset.mem_insert_of_mem hl)) x hx)
-
 /-- **Integral points of a form correspond to integral points, up to finitely many denominators.**
-Let `X` span the `k`-module `H`, and let `Y` be a finite subset of `H'`. There are finitely many
-elements of `L` such that, for every `L`-algebra `B` and every subring `C` of `B` containing them, a
-point of `G` with values in `C` on `X` corresponds under `formPointsMulEquiv` to a point of `G'`
-with values in `C` on `Y`. -/
+Let `X` generate the `k`-algebra `H`, and let `Y` be a finite subset of `H'`. There are finitely
+many elements of `L` such that, for every `L`-algebra `B` and every subsemiring `C` of `B` containing
+them, a point of `G` with values in `C` on `X` corresponds under `formPointsMulEquiv` to a point of
+`G'` with values in `C` on `Y`. -/
 theorem exists_finset_forall_formPointsMulEquiv_apply_mem [Bialgebra k H] [Bialgebra k H']
-    (e : L ⊗[k] H ≃ₐc[L] L ⊗[k] H') {X : Set H} (hX : Submodule.span k X = ⊤) (Y : Finset H') :
+    (e : L ⊗[k] H ≃ₐc[L] L ⊗[k] H') {X : Set H} (hX : Algebra.adjoin k X = ⊤) (Y : Finset H') :
     ∃ t : Finset L, ∀ (B : Type w) [CommSemiring B] [Algebra L B] [Algebra k B]
       [IsScalarTower k L B] (C : Subsemiring B), (∀ l ∈ t, algebraMap L B l ∈ C) →
         ∀ x : WithConv (H →ₐ[k] B), (∀ h ∈ X, x.ofConv h ∈ C) →
           ∀ h ∈ Y, (e.formPointsMulEquiv B x).ofConv h ∈ C := by
   classical
-  choose t ht using AlgHom.exists_finset_forall_baseChangePointsMulEquiv_apply_mem.{w} (L := L) hX
+  choose t ht using AlgHom.exists_finset_forall_baseChangePointsMulEquiv_apply_mem.{w} (K := L) hX
   refine ⟨Y.biUnion fun h ↦ t (e.symm (1 ⊗ₜ h)), fun B _ _ _ _ C hC x hx h hh ↦ ?_⟩
   rw [formPointsMulEquiv_apply]
   exact ht _ B C (fun l hl ↦ hC l (Finset.mem_biUnion.2 ⟨h, hh, hl⟩)) x hx
