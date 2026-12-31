@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.RingTheory.Jacobson.Integral
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -122,8 +122,8 @@ theorem mem_ringJacobson_of_forall_notMem_basicOpen (hf : IsClosedMap f) {a : Γ
     exact ha y hy h'.1
 
 /-- **The Jacobson radical of the ring of functions.** Let `f : X ⟶ Spec R` be a closed map to the
-spectrum of a local ring such that `Γ(X, 𝒪_X)` is integral over `R`, for instance a proper morphism
-over a Noetherian local ring. The Jacobson radical of `Γ(X, 𝒪_X)` consists of the functions which
+spectrum of a local ring such that `Γ(X, 𝒪_X)` is integral over `R`, for instance a
+universally closed morphism. The Jacobson radical of `Γ(X, 𝒪_X)` consists of the functions which
 are invertible at no point of the closed fibre. -/
 theorem mem_ringJacobson_iff_forall_notMem_basicOpen (hf : IsClosedMap f)
     (hΓ : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.IsIntegral) (a : Γ(X, ⊤)) :

@@ -68,12 +68,11 @@ theorem Subalgebra.exists_henselianLocalRing_factorization {k K : Type u} [Field
     exact V.mem_nonunits_iff_exists_mem_maximalIdeal.mp (hmV ⟨b, hb, rfl⟩) |>.choose_spec
   let R := TauCeti.Henselization.algebra m
   let : Algebra k R := ((algebraMap B R).comp (algebraMap k B)).toAlgebra
+  have : IsScalarTower k B R := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower B V K := .of_algebraMap_eq fun _ ↦ rfl
   let l : R →ₐ[B] V := TauCeti.Henselization.lift hι
-  refine ⟨R, inferInstance, inferInstance, inferInstance, inferInstance,
-    { algebraMap B R with commutes' := fun _ ↦ rfl },
-    { V.subtype.comp (l : R →+* V) with
-      commutes' := fun a ↦ congrArg V.subtype (l.commutes (algebraMap k B a)) },
-    e.symm.toAlgHom.comp
-      { (TauCeti.Henselization.toQuotient m : R →+* B ⧸ m) with
-        commutes' := fun a ↦ (TauCeti.Henselization.toQuotient m).commutes (algebraMap k B a) },
-    AlgHom.ext fun b ↦ congrArg V.subtype (l.commutes b)⟩
+  let ψ : R →ₐ[B] K := (IsScalarTower.toAlgHom B V K).comp l
+  exact ⟨R, inferInstance, inferInstance, inferInstance, inferInstance,
+    IsScalarTower.toAlgHom k B R, ψ.restrictScalars k,
+    e.symm.toAlgHom.comp ((TauCeti.Henselization.toQuotient m).restrictScalars k),
+    AlgHom.ext ψ.commutes⟩

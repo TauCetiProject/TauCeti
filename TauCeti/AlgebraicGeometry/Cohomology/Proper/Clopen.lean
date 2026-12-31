@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.Henselian
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.InfinitesimalLift
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
@@ -18,8 +19,8 @@ import TauCeti.AlgebraicGeometry.Scheme.JacobsonRadical
 import TauCeti.RingTheory.Henselian.Idempotent
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Radical
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
-import TauCeti.RingTheory.Jacobson.Integral
 
 /-!
 # Open and closed subsets of a proper flat scheme over a henselian local ring
@@ -36,7 +37,7 @@ there is a global function `s` on `X` which has the same values as `t` at all po
 (`TauCeti.AlgebraicGeometry.exists_forall_basicOpen_sub_appTop_eq_bot`); this is a form of the
 theorem on formal functions, which is proved from the Artin–Rees lemma for a finite complex of
 projective modules computing the cohomology of all base changes of `𝒪_X`. The ring `Γ(X, 𝒪_X)` is
-finite over `R`, so it is henselian along its Jacobson radical, which consists of the functions
+integral over `R`, so it is henselian along its Jacobson radical, which consists of the functions
 vanishing at all points of `X₀`. Hence `s`, which is idempotent modulo the Jacobson radical, has the
 same values on `X₀` as an idempotent `e`, and the open and closed subset of `X` where `e` is
 invertible restricts to `C`. No completeness of `R` is needed.
@@ -117,26 +118,27 @@ theorem exists_forall_basicOpen_sub_appTop_eq_bot [IsProper (X ↘ Spec (.of R))
 
 end Noetherian
 
-variable {R : Type u} [CommRing R] [HenselianLocalRing R] [IsNoetherianRing R] {X : Scheme.{u}}
+variable {R : Type u} [CommRing R] [HenselianLocalRing R] {X : Scheme.{u}}
 
 /-- **Lifting functions with values `0` and `1` on the closed fibre to idempotents.** Let `X` be
-proper over a Noetherian henselian local ring `R`, and `s` a global function on `X` such that at
+universally closed over a henselian local ring `R`, and `s` a global function on `X` such that at
 every point of the closed fibre one of `s` and `1 - s` is not invertible, that is, `s` has the value
 `0` or `1`. Then there is an idempotent global function on `X` which is invertible at the same
 points of the closed fibre as `s`. -/
-theorem exists_isIdempotentElem_forall_mem_basicOpen_iff (f : X ⟶ Spec (.of R)) [IsProper f]
-    {s : Γ(X, ⊤)} (hs : ∀ x, f x = closedPoint R → x ∈ X.basicOpen s → x ∉ X.basicOpen (1 - s)) :
+theorem exists_isIdempotentElem_forall_mem_basicOpen_iff (f : X ⟶ Spec (.of R))
+    [UniversallyClosed f] {s : Γ(X, ⊤)}
+    (hs : ∀ x, f x = closedPoint R → x ∈ X.basicOpen s → x ∉ X.basicOpen (1 - s)) :
     ∃ e : Γ(X, ⊤), IsIdempotentElem e ∧
       ∀ x, f x = closedPoint R → (x ∈ X.basicOpen e ↔ x ∈ X.basicOpen s) := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
-  have : IsProper (X ↘ Spec (.of R)) := ‹IsProper f›
+  have : UniversallyClosed (X ↘ Spec (.of R)) := ‹UniversallyClosed f›
   -- `s * s - s` is invertible at no point of the closed fibre, that is, it lies in the Jacobson
-  -- radical of the ring `A` of global functions on `X`, which is finite over `R`.
+  -- radical of the ring `A` of global functions on `X`, which is integral over `R`.
   let A := Γ(X, ⊤)
   have hA : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.IsIntegral := by
-    have h := finite_baseRingToGlobalSections_of_isProper R (X := X)
+    have h := isIntegral_baseRingToGlobalSections X R
     rw [← CommRingCat.hom_ofHom (baseRingToGlobalSections R X), ofHom_baseRingToGlobalSections] at h
-    exact h.to_isIntegral
+    exact h
   have hjac := mem_ringJacobson_iff_forall_notMem_basicOpen f f.isClosedMap hA
   have hs' : s * s - s ∈ Ring.jacobson A := by
     refine (hjac _).mpr fun x hx ↦ ?_
@@ -157,6 +159,8 @@ theorem exists_isIdempotentElem_forall_mem_basicOpen_iff (f : X ⟶ Spec (.of R)
   rw [neg_one_mul, neg_sub, sub_add_cancel, ← neg_sub, ← neg_one_mul, X.basicOpen_mul] at h₂
   exact ⟨fun h ↦ (h₁ h).resolve_left h₀, fun h ↦ (h₂ h).resolve_left fun h ↦ h₀ h.2⟩
 
+variable [IsNoetherianRing R]
+
 /-- **Open and closed subsets lift from the closed fibre.** Let `X` be proper and flat over a
 Noetherian henselian local ring `R`. Every open and closed subset of the closed fibre is its
 intersection with an open and closed subset of `X`. -/
@@ -176,8 +180,7 @@ theorem exists_isClopen_preimage_closedFiber_eq (f : X ⟶ Spec (.of R)) [IsProp
   have hι : Set.range ι = {closedPoint R} := by
     refine (range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective).trans ?_
     rw [Ideal.mk_ker, PrimeSpectrum.zeroLocus_pow _ c.succ_ne_zero]
-    exact (closure_singleton (closedPoint R)).symm.trans
-      (isClosed_singleton_closedPoint R).closure_eq
+    exact PrimeSpectrum.zeroLocus_eq_singleton _
   have hg : Set.range g = f ⁻¹' {closedPoint R} := by
     rw [← hι]
     exact Scheme.Pullback.range_fst f ι

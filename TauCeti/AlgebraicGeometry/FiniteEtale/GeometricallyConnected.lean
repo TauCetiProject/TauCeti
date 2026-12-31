@@ -65,14 +65,12 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     (j : W ⟶ (pullback f).obj Y) [Mono j] :
     ∃ (V : FiniteEtaleScheme S) (i : V ⟶ Y) (e : (pullback f).obj V ≅ W),
       Mono i ∧ e.hom ≫ j = (pullback f).map i := by
-  -- The scheme `((pullback f).obj Y).obj.left` is by definition `Limits.pullback Y.obj.hom f`. The
-  -- projection `g` is stated on the former, because `j` maps into it, and the instances for the
-  -- projection are found on the latter.
-  let g : ((pullback f).obj Y).obj.left ⟶ Y.obj.left := Limits.pullback.fst Y.obj.hom f
+  let g := pullbackFst f Y
   have : GeometricallyConnected g :=
-    inferInstanceAs (GeometricallyConnected (Limits.pullback.fst Y.obj.hom f))
-  have hg : Topology.IsQuotientMap g :=
-    (Limits.pullback.fst Y.obj.hom f).isOpenMap.isQuotientMap g.continuous g.surjective
+    MorphismProperty.of_isPullback (isPullback_pullbackFst f Y).flip inferInstance
+  have : UniversallyOpen g :=
+    MorphismProperty.of_isPullback (isPullback_pullbackFst f Y).flip inferInstance
+  have hg : Topology.IsQuotientMap g := g.isOpenMap.isQuotientMap g.continuous g.surjective
   have hj : IsClopen (Set.range j.hom.left) :=
     ⟨j.hom.left.isClosedMap.isClosed_range, j.hom.left.isOpenEmbedding.isOpen_range⟩
   obtain ⟨U, hU, hUj⟩ := hg.isCoinducing.exists_isClopen_preimage_eq_of_isPreconnected

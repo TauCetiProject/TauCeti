@@ -89,7 +89,7 @@ noncomputable def fullyFaithfulPullbackOfIsProperOfFlat {f : X ⟶ Spec (.of R)}
     (pullback i).FullyFaithful :=
   fullyFaithfulPullbackOfBijOnIsClopen i fun Y ↦
     AlgebraicGeometry.bijOn_isClopen_preimage_of_isPullback (f := Y.obj.hom ≫ f)
-      ((IsPullback.of_hasPullback Y.obj.hom i).flip.paste_horiz H.flip).flip ht
+      ((isPullback_pullbackFst i Y).flip.paste_horiz H.flip).flip ht
 
 /-- **Finite étale covers of a constant proper family.** Let `X` be proper over a field `k` and `R`
 a Noetherian henselian local `k`-algebra with a `k`-algebra map to `k`, that is, with residue field

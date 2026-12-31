@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
 public import TauCeti.CategoryTheory.Galois.Homomorphism
 public import TauCeti.CategoryTheory.Galois.Transport
+import TauCeti.CategoryTheory.Adjunction.MapAut
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Retract.Whiskering
@@ -116,11 +117,8 @@ theorem mapAutFiber_bijective_of_isEquivalence (f : T ⟶ S) [(pullback f).IsEqu
     {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (h : x ≫ f = y) :
     Function.Bijective (mapAutFiber f h) := by
   rw [show ⇑(mapAutFiber f h) = _ ∘ _ from funext (mapAutFiber_eq_conjAut f h)]
-  let F := (Functor.whiskeringLeft _ _ FintypeCat).obj (pullback f)
-  have hF : ⇑(F.mapAut (fiber x)) =
-      (Functor.FullyFaithful.ofFullyFaithful F).autMulEquivOfFullyFaithful (fiber x) :=
-    funext fun σ ↦ Aut.ext (Iso.ext (by simp))
-  exact (Iso.conjAut _).bijective.comp (by rw [hF]; exact MulEquiv.bijective _)
+  exact (Iso.conjAut _).bijective.comp
+    ((pullback f).asEquivalence.symm.toAdjunction.mapAut_whiskeringLeft_bijective (fiber x))
 
 variable [ConnectedSpace S] [ConnectedSpace T]
 

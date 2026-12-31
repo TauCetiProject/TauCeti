@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
-import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Functor.FullOfGraph
@@ -46,17 +45,20 @@ image of an open and closed subset of `Y`, then `j` is, up to isomorphism, the b
 monomorphism `i : V ⟶ Y` of finite étale `S`-schemes. -/
 theorem exists_mono_pullback_iso_of_isClopen (f : T ⟶ S) (Y : FiniteEtaleScheme S)
     {W : FiniteEtaleScheme T} (j : W ⟶ (pullback f).obj Y) [Mono j] {U : Set Y.obj.left}
-    (hU : IsClopen U) (hUj : Limits.pullback.fst Y.obj.hom f ⁻¹' U = Set.range j.hom.left) :
+    (hU : IsClopen U) (hUj : pullbackFst f Y ⁻¹' U = Set.range j.hom.left) :
     ∃ (V : FiniteEtaleScheme S) (i : V ⟶ Y) (e : (pullback f).obj V ≅ W),
       Mono i ∧ e.hom ≫ j = (pullback f).map i := by
   let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
   -- The base change of `i` is an open immersion with image the inverse image of `U`, which is the
   -- image of `j`.
   have hrange : Set.range ((pullback f).map i).hom.left = Set.range j.hom.left := by
-    have h := Scheme.Pullback.range_fst_of_isPullback (Over.isPullback_pullback_map_left f i.hom)
-    rw [range_clopenSubschemeι_hom_left] at h
-    rw [pullback_map_hom, ← hUj]
-    exact h
+    have h : IsPullback ((pullback f).map i).hom.left (pullbackFst f _) (pullbackFst f Y)
+        i.hom.left := by
+      refine .of_right ?_ (pullback_map_fst f i) (isPullback_pullbackFst f Y).flip
+      rw [Over.w, Over.w]
+      exact (isPullback_pullbackFst f _).flip
+    rw [Scheme.Pullback.range_fst_of_isPullback h, range_clopenSubschemeι_hom_left, ← hUj,
+      TopologicalSpace.Opens.coe_mk]
   let e := IsOpenImmersion.isoOfRangeEq ((pullback f).map i).hom.left j.hom.left hrange
   have he : e.hom ≫ j.hom.left = ((pullback f).map i).hom.left :=
     IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange
@@ -69,19 +71,14 @@ every finite étale `S`-scheme `Y`, an open and closed subset of `Y` is determin
 image in `Y ×_S T`. Then base change of finite étale schemes along `f` is faithful. -/
 theorem faithful_pullback_of_injOn_isClopen (f : T ⟶ S)
     (h : ∀ Y : FiniteEtaleScheme S, Set.InjOn
-      (fun U : Set Y.obj.left ↦ Limits.pullback.fst Y.obj.hom f ⁻¹' U) {U | IsClopen U}) :
+      (fun U : Set Y.obj.left ↦ pullbackFst f Y ⁻¹' U) {U | IsClopen U}) :
     (pullback f).Faithful := by
   refine ⟨fun {Y Y'} a b hab ↦ ?_⟩
   -- `a` and `b` agree on an open and closed subset `E` of `Y`, whose inverse image is everything.
   obtain ⟨E, hE, hEq⟩ := AlgebraicGeometry.exists_isClopen_forall_comp_eq_iff_range_subset
     Y'.obj.hom ((Over.w a.hom).trans (Over.w b.hom).symm)
-  have hfst : Limits.pullback.fst Y.obj.hom f ≫ a.hom.left =
-      Limits.pullback.fst Y.obj.hom f ≫ b.hom.left := by
-    have hmap (c : Y ⟶ Y') : ((pullback f).map c).hom.left ≫ Limits.pullback.fst Y'.obj.hom f =
-        Limits.pullback.fst Y.obj.hom f ≫ c.hom.left := by
-      rw [pullback_map_hom]
-      exact (Over.isPullback_pullback_map_left f c.hom).w
-    rw [← hmap a, ← hmap b, hab]
+  have hfst : pullbackFst f Y ≫ a.hom.left = pullbackFst f Y ≫ b.hom.left := by
+    rw [← pullback_map_fst, ← pullback_map_fst, hab]
   have huniv : E = Set.univ := h Y hE isClopen_univ <|
     (Set.preimage_eq_univ_iff.mpr ((hEq _).mp hfst)).trans Set.preimage_univ.symm
   refine ObjectProperty.hom_ext _ (Over.OverMorphism.ext ?_)
@@ -94,7 +91,7 @@ is a bijection from the morphisms between two finite étale `S`-schemes to the m
 their base changes to `T`. -/
 noncomputable def fullyFaithfulPullbackOfBijOnIsClopen (f : T ⟶ S)
     (h : ∀ Y : FiniteEtaleScheme S, Set.BijOn
-      (fun U : Set Y.obj.left ↦ Limits.pullback.fst Y.obj.hom f ⁻¹' U)
+      (fun U : Set Y.obj.left ↦ pullbackFst f Y ⁻¹' U)
       {U | IsClopen U} {U | IsClopen U}) : (pullback f).FullyFaithful :=
   have : (pullback f).Faithful := faithful_pullback_of_injOn_isClopen f fun Y ↦ (h Y).injOn
   have : (pullback f).Full := Functor.full_of_exists_iso_of_isSplitMono _ fun Y _ j _ ↦

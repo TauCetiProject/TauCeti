@@ -23,8 +23,8 @@ Let `k` be a separably closed field, `X` a scheme over `k` and `X' = X ×_k T` i
 * If `X` is connected, `π₁(X', x) → π₁(X, y)` is surjective, for every `T`: the geometric point `x`
   of `X'` lifts to the base change of `X` to the field of `x`, whose fundamental group already maps
   onto that of `X`.
-* If moreover every finite étale `X'`-scheme is the base change of a finite étale `X`-scheme, then
-  `π₁(X', x) → π₁(X, y)` is bijective.
+* If `T` is connected and every finite étale `X'`-scheme is the base change of a finite étale
+  `X`-scheme, then `π₁(X', x) → π₁(X, y)` is bijective, whether or not `X` is connected.
 
 No finiteness hypothesis on `X` is needed and the characteristic is arbitrary. If `X` is proper
 and `T = Spec L` for a separably closed extension field `L` of `k`, then every finite étale
@@ -76,12 +76,12 @@ noncomputable def fullyFaithfulPullbackOfIsSepClosed [ConnectedSpace T]
   have : UniversallyOpen g := MorphismProperty.of_isPullback H.flip inferInstance
   fullyFaithfulPullbackOfGeometricallyConnected g
 
-variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [ConnectedSpace X]
+variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 
 /-- **Surjectivity on fundamental groups.** Let `X'` be the product of a connected scheme `X` over
 a separably closed field `k` with a `k`-scheme, for instance the base change of `X` to a field
 extension of `k`. Then `π₁(X', x) → π₁(X, y)` is surjective. -/
-theorem mapAutFiber_surjective_of_isSepClosed (H : IsPullback g p' p t)
+theorem mapAutFiber_surjective_of_isSepClosed [ConnectedSpace X] (H : IsPullback g p' p t)
     {x : Spec (.of Ω) ⟶ X'} {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
     Function.Surjective (mapAutFiber g h) := by
   -- `X''` is the base change of `X` to `Ω`, and `x` factors through `q : X'' ⟶ X'`.
@@ -101,16 +101,18 @@ theorem mapAutFiber_surjective_of_isSepClosed (H : IsPullback g p' p t)
   rw [← ContinuousMonoidHom.coe_comp, ← mapAutFiber_comp q g hz h hzy]
   exact mapAutFiber_surjective_of_geometricallyConnected (q ≫ g) hzy
 
-/-- Let `X'` be the product of a connected scheme `X` over a separably closed field `k` with a
+/-- Let `X'` be the product of a scheme `X` over a separably closed field `k` with a connected
 `k`-scheme, for instance the base change of `X` to a field extension of `k`. If every finite étale
 `X'`-scheme is the base change of a finite étale `X`-scheme, then `π₁(X', x) → π₁(X, y)` is
 bijective. -/
-theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj (H : IsPullback g p' p t)
-    [(pullback g).EssSurj] {x : Spec (.of Ω) ⟶ X'} {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
+theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj [ConnectedSpace T]
+    (H : IsPullback g p' p t) [(pullback g).EssSurj] {x : Spec (.of Ω) ⟶ X'}
+    {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
     Function.Bijective (mapAutFiber g h) :=
-  ⟨mapAutFiber_injective_of_retractClosure_eq_top g
-    (pullback g).retractClosure_essImage_eq_top h,
-    mapAutFiber_surjective_of_isSepClosed H h⟩
+  have := (fullyFaithfulPullbackOfIsSepClosed H).faithful
+  have := (fullyFaithfulPullbackOfIsSepClosed H).full
+  have : (pullback g).IsEquivalence := { }
+  mapAutFiber_bijective_of_isEquivalence g h
 
 section Proper
 
@@ -135,8 +137,8 @@ is arbitrary. -/
 theorem mapAutFiber_bijective_of_isProper {Ω : Type u} [Field Ω]
     [IsSepClosed Ω] (H : IsPullback g p' p (Spec.algebraMap k K)) {x : Spec (.of Ω) ⟶ X'}
     {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) : Function.Bijective (mapAutFiber g h) :=
-  have := isEquivalence_pullback_of_isProper H
-  mapAutFiber_bijective_of_isEquivalence g h
+  have := essSurj_pullback_of_isProper H
+  mapAutFiber_bijective_of_isSepClosed_of_essSurj H h
 
 end Proper
 
