@@ -25,11 +25,11 @@ isomorphism; `Specht/Distinctness.lean` uses the annihilation statement before c
 
 * `TauCeti.YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid`: the
   rational polytabloid is `b_t` applied to a vector already inside the Specht module.
-* `TauCeti.two_smul_intertwiningMap_eq_zero_of_not_dominates`: off the dominance order,
+* `Nat.Partition.two_smul_intertwiningMap_eq_zero_of_not_dominates`: off the dominance order,
   twice every intertwiner is zero.
-* `TauCeti.dominates_of_intertwiningMap_ne_zero`: a nonzero map `S^{lam} → M^μ` forces dominance.
-* `TauCeti.intertwiningMap_eq_zero_of_not_dominates`: the contrapositive. Both of these last
-  two statements assume that multiplication by `2` is injective.
+* `IsLeftRegular.dominates_of_intertwiningMap_ne_zero`: a nonzero map `S^{lam} → M^μ` forces
+  dominance when multiplication by `2` is injective.
+* `IsLeftRegular.intertwiningMap_eq_zero_of_not_dominates`: the contrapositive.
 
 ## References
 
@@ -122,7 +122,8 @@ variable {R : Type*} [CommRing R]
 /-- **Off the dominance order, `2` annihilates `Hom(S^{lam}, M^μ)`** over every commutative
 ring, without any irreducibility or cancellation assumption. -/
 @[simp]
-theorem two_smul_intertwiningMap_eq_zero_of_not_dominates (μ : lam.card.Partition)
+theorem _root_.Nat.Partition.two_smul_intertwiningMap_eq_zero_of_not_dominates
+    (μ : lam.card.Partition)
     (h : ¬(shapePartition lam).Dominates μ)
     (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
       (permutationModule (R := R) μ).ρ) :
@@ -141,25 +142,25 @@ theorem two_smul_intertwiningMap_eq_zero_of_not_dominates (μ : lam.card.Partiti
 
 /-- When multiplication by `2` is injective, every intertwiner `S^{lam} → M^μ` vanishes
 unless the shape of `lam` dominates `μ`. -/
-theorem intertwiningMap_eq_zero_of_not_dominates (h2 : IsLeftRegular (2 : R))
+theorem _root_.IsLeftRegular.intertwiningMap_eq_zero_of_not_dominates (h2 : IsLeftRegular (2 : R))
     (μ : lam.card.Partition)
     (h : ¬(shapePartition lam).Dominates μ)
     (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
       (permutationModule (R := R) μ).ρ) :
     f = 0 := by
   refine DFunLike.ext _ _ fun v ↦ ?_
-  have hv := DFunLike.congr_fun (two_smul_intertwiningMap_eq_zero_of_not_dominates μ h f) v
+  have hv := DFunLike.congr_fun (μ.two_smul_intertwiningMap_eq_zero_of_not_dominates h f) v
   simpa only [Representation.IntertwiningMap.smul_apply, Representation.IntertwiningMap.coe_zero,
     Pi.zero_apply, (isLeftRegular_iff_isRegular.mp h2).smul_eq_zero_iff_right] using hv
 
 /-- **Dominance triangularity.** When multiplication by `2` is injective, a nonzero
 intertwiner `S^{lam} → M^μ` forces the shape of `lam` to dominate `μ`. -/
-theorem dominates_of_intertwiningMap_ne_zero (h2 : IsLeftRegular (2 : R))
+theorem _root_.IsLeftRegular.dominates_of_intertwiningMap_ne_zero (h2 : IsLeftRegular (2 : R))
     (μ : lam.card.Partition)
     {f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
       (permutationModule (R := R) μ).ρ} (hf : f ≠ 0) :
     (shapePartition lam).Dominates μ := by
   by_contra h
-  exact hf (intertwiningMap_eq_zero_of_not_dominates h2 μ h f)
+  exact hf (h2.intertwiningMap_eq_zero_of_not_dominates μ h f)
 
 end TauCeti

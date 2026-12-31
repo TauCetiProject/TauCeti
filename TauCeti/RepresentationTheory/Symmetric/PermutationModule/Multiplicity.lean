@@ -82,7 +82,7 @@ theorem spechtMultiplicity_eq_zero_of_not_dominates (μ : lam.card.Partition)
       (Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
         (permutationModule (R := ℚ) μ).ρ) :=
     ⟨fun f g => sub_eq_zero.mp
-      (intertwiningMap_eq_zero_of_not_dominates h2 μ h (f - g))⟩
+      (h2.intertwiningMap_eq_zero_of_not_dominates μ h (f - g))⟩
   exact Module.finrank_zero_of_subsingleton
 
 /-- **A nonzero Specht multiplicity forces dominance.** -/
@@ -105,22 +105,16 @@ noncomputable def spechtSelfMultiplicityEquiv (lam : YoungDiagram) (h2 : IsLeftR
       (permutationModule (R := R) (shapePartition lam)).ρ :=
   LinearEquiv.ofBijective
     (LinearMap.toSpanSingleton R _ (spechtSubrepresentation (R := R) lam).subtype) <| by
+    refine ⟨lam.toSpanSingleton_spechtSubrepresentation_subtype_injective, fun f ↦ ?_⟩
     obtain ⟨t⟩ := YoungTableau.nonempty lam
     let e : (spechtSubrepresentation (R := R) lam).toSubmodule :=
       ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
-    constructor
-    · intro a b h
-      apply toSpanSingleton_polytabloid_injective (R := R) t
-      simpa only [LinearMap.toSpanSingleton_apply, Representation.IntertwiningMap.smul_apply,
-        Subrepresentation.coe_subtype, e] using DFunLike.congr_fun h e
-    · intro f
-      let κ := (f e).coeff (tabloid t)
-      refine ⟨κ, ?_⟩
-      rw [LinearMap.toSpanSingleton_apply]
-      apply spechtSubrepresentation_intertwiningMap_ext t
-      rw [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype]
-      exact (eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup h2 t (f e)
-        (f.apply_polytabloid_of_mem_colSubgroup t)).symm
+    refine ⟨(f e).coeff (tabloid t), ?_⟩
+    rw [LinearMap.toSpanSingleton_apply]
+    apply spechtSubrepresentation_intertwiningMap_ext t
+    rw [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype]
+    exact (eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup h2 t (f e)
+      (f.apply_polytabloid_of_mem_colSubgroup t)).symm
 
 /-- The diagonal equivalence sends `κ` to `κ` times the inclusion. -/
 @[simp]

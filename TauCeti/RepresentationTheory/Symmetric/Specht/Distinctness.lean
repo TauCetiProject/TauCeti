@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
+import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # Distinctness of Specht modules
 
-`TauCeti.spechtModule_iso_iff` states that Specht modules over a commutative ring with `2 ≠ 0`
-are isomorphic exactly when their partitions agree. Over `ℚ` this is the irredundancy half of
-the classification. In degrees zero and one the partition is unique over every ring; in degree
-two the sign and trivial lines become isomorphic when `2 = 0`.
+`Nat.Partition.spechtModule_iso_iff` states that Specht modules over a commutative ring with
+`2 ≠ 0` are isomorphic exactly when their partitions agree.
+`Nat.Partition.nonempty_linearEquiv_spechtModule_asModule_iff` gives the same criterion for
+the underlying group-algebra modules. Over `ℚ` this is the irredundancy half of the
+classification. In degrees zero and one the partition is unique over every ring; in degree two
+the sign and trivial lines become isomorphic when `2 = 0`.
 
 An isomorphism `S^μ ≅ S^ν` lets us test dominance on the inclusion `S^ν ↪ M^ν`. If `μ` did not
 dominate `ν`, twice this inclusion would vanish. But the coefficient of `{t}` in `2 • e_t` is
@@ -30,7 +33,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory
-open YoungTableau
+open scoped MonoidAlgebra
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -58,7 +61,7 @@ private theorem dominates_of_spechtModule_iso {μ ν : n.Partition} (h2 : (2 : R
     let e := (toDiagram D).intertwiningMapCongr (.refl (permutationModule (R := R) ν).ρ)
     apply e.injective
     rw [map_smul, map_zero]
-    exact two_smul_intertwiningMap_eq_zero_of_not_dominates ν h (e f)
+    exact ν.two_smul_intertwiningMap_eq_zero_of_not_dominates h (e f)
   -- Precomposition with the isomorphism reflects vanishing of twice the inclusion.
   obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective ν
   simp only [YoungDiagram.equivPartition, Equiv.coe_fn_mk, toPartition_eq_shapePartition] at hD
@@ -68,19 +71,14 @@ private theorem dominates_of_spechtModule_iso {μ ν : n.Partition} (h2 : (2 : R
     (.refl (permutationModule (R := R) (shapePartition D)).ρ)).symm
   have hsub := hzero (precomp (spechtSubrepresentation (R := R) D).subtype)
   rw [← map_smul, precomp.map_eq_zero_iff] at hsub
-  obtain ⟨t⟩ := YoungTableau.nonempty D
-  let v : (spechtSubrepresentation (R := R) D).toSubmodule :=
-    ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
   apply h2
-  apply toSpanSingleton_polytabloid_injective (R := R) t
-  simpa only [LinearMap.toSpanSingleton_apply, zero_smul, Representation.IntertwiningMap.smul_apply,
-    Subrepresentation.coe_subtype, Representation.IntertwiningMap.coe_zero, Pi.zero_apply, v]
-    using DFunLike.congr_fun hsub v
+  apply D.toSpanSingleton_spechtSubrepresentation_subtype_injective (R := R)
+  simpa only [LinearMap.toSpanSingleton_apply, zero_smul] using hsub
 
 /-- **Specht modules have distinct partition labels.** Two Specht modules for `Sₙ` are
 isomorphic if and only if their partitions are equal, provided `2 ≠ 0` when `n ≥ 2`. -/
 @[simp]
-theorem spechtModule_iso_iff (μ ν : n.Partition) (h2 : 2 ≤ n → (2 : R) ≠ 0) :
+theorem _root_.Nat.Partition.spechtModule_iso_iff (μ ν : n.Partition) (h2 : 2 ≤ n → (2 : R) ≠ 0) :
     Nonempty (spechtModule (R := R) μ ≅ spechtModule (R := R) ν) ↔ μ = ν := by
   constructor
   · rintro ⟨i⟩
@@ -91,5 +89,17 @@ theorem spechtModule_iso_iff (μ ν : n.Partition) (h2 : 2 ≤ n → (2 : R) ≠
     exact (dominates_of_spechtModule_iso h i).antisymm (dominates_of_spechtModule_iso h i.symm)
   · rintro rfl
     exact ⟨Iso.refl _⟩
+
+/-- **Specht modules with distinct shapes carry non-isomorphic `R[Sₙ]`-modules** when
+`2 ≠ 0` for `n ≥ 2`. This is `Nat.Partition.spechtModule_iso_iff` in the module language.
+
+Unlike the `FDRep` statement this is not a `simp` lemma: `FDRep.of_ρ'` unfolds
+`(spechtModule μ).ρ` before the simplifier can match the left-hand side. -/
+theorem _root_.Nat.Partition.nonempty_linearEquiv_spechtModule_asModule_iff (μ ν : n.Partition)
+    (h2 : 2 ≤ n → (2 : R) ≠ 0) :
+    Nonempty (_root_.Representation.asModule (spechtModule (R := R) μ).ρ ≃ₗ[R[Equiv.Perm (Fin n)]]
+      _root_.Representation.asModule (spechtModule (R := R) ν).ρ) ↔ μ = ν := by
+  simpa only [nonempty_fdRepIso_iff, Representation.nonempty_equiv_iff] using
+    μ.spechtModule_iso_iff ν h2
 
 end TauCeti

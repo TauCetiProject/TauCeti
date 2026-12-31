@@ -87,6 +87,8 @@ nonzero coefficient argument here do not require characteristic zero.
 * `TauCeti.spechtSubrepresentation_intertwiningMap_ext` and
   `Representation.IntertwiningMap.apply_polytabloid_of_mem_colSubgroup`: the image of one
   polytabloid determines an intertwiner and transforms by sign under its column group.
+* `YoungDiagram.toSpanSingleton_spechtSubrepresentation_subtype_injective`: distinct scalars
+  give distinct multiples of the inclusion `S^μ ↪ M^μ`.
 
 ## References
 
@@ -451,6 +453,20 @@ theorem spechtSubrepresentation_span_orbit_polytabloid_eq_top (t : YoungTableau 
     (spechtSubrepresentation_eq_span_orbit t).symm
 
 section Intertwining
+
+/-- Scalar multiples of the inclusion `S^μ ↪ M^μ` determine their scalar over any commutative
+ring: evaluate at a polytabloid and read off its leading coefficient. -/
+theorem _root_.YoungDiagram.toSpanSingleton_spechtSubrepresentation_subtype_injective
+    (μ : YoungDiagram) :
+    Function.Injective
+      (LinearMap.toSpanSingleton R _ (spechtSubrepresentation (R := R) μ).subtype) := by
+  obtain ⟨t⟩ := YoungTableau.nonempty μ
+  let e : (spechtSubrepresentation (R := R) μ).toSubmodule :=
+    ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
+  intro a b h
+  apply toSpanSingleton_polytabloid_injective (R := R) t
+  simpa only [LinearMap.toSpanSingleton_apply, Representation.IntertwiningMap.smul_apply,
+    Subrepresentation.coe_subtype, e] using DFunLike.congr_fun h e
 
 variable {μ : YoungDiagram} {W : Type*} [AddCommMonoid W] [Module R W]
   {ρ : Representation R (Equiv.Perm (Fin μ.card)) W}
