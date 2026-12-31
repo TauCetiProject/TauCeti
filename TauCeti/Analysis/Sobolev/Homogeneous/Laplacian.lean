@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.Complete
-import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -26,7 +25,6 @@ zero frequency needs no convention, since the elements of these spaces vanish at
 
 ## Main declarations
 
-* `TemperedDistribution.rieszDerivBlock_laplacian`: `|D|^t Pⱼ Δ u = -|D|^{t + 2} Pⱼ u`.
 * `TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`: the equation `Δ u = f` in terms of
   Riesz derivatives.
 * `TauCeti.HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock`: the
@@ -48,33 +46,6 @@ open scoped ENNReal Laplacian SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-namespace TemperedDistribution
-
-/-- The Laplacian is minus the Fourier multiplier by `(2π)²‖ξ‖²`. -/
-private theorem laplacian_eq_neg_fourierMultiplierCLM (u : 𝓢'(E, F)) :
-    Δ u = -fourierMultiplierCLM F (fun ξ ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) u := by
-  have h : (fun ξ : E ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) =
-      (((2 * Real.pi) ^ 2 : ℝ) : ℂ) • fun ξ : E ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) := by
-    funext ξ
-    simp
-  rw [laplacian_eq_fourierMultiplierCLM, h, fourierMultiplierCLM_smul (by fun_prop), neg_smul,
-    smul_apply, Complex.coe_smul]
-
-/-- **The Laplacian raises the order of the Riesz derivatives of blocks by two**, with a sign:
-`|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`. -/
-theorem rieszDerivBlock_laplacian (φ : ContDiffBump (0 : E)) (t : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
-    rieszDerivBlock F φ t j (Δ u) = -rieszDerivBlock F φ (t + 2) j u := by
-  rw [laplacian_eq_neg_fourierMultiplierCLM, map_neg, rieszDerivBlock_fourierMultiplierCLM_comm,
-    fourierMultiplierCLM_sq_pow_rieszDerivBlock, Nat.cast_one, mul_one]
-
-/-- The Laplacian preserves the distributions vanishing at low frequencies. -/
-theorem laplacian_mem_vanishingAtLowFrequencies (φ : ContDiffBump (0 : E)) {u : 𝓢'(E, F)}
-    (hu : u ∈ vanishingAtLowFrequencies F φ) : Δ u ∈ vanishingAtLowFrequencies F φ := by
-  rw [laplacian_eq_neg_fourierMultiplierCLM]
-  exact neg_mem (fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ _ hu)
-
-end TemperedDistribution
 
 namespace TauCeti.HomogeneousSobolevSpace
 

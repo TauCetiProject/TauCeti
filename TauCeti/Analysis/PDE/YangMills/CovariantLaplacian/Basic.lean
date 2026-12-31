@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
-public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian
+public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian.Basic
 public import TauCeti.Data.ENNReal.Holder
 public import TauCeti.Data.ENNReal.Inv
 public import TauCeti.Topology.Algebra.Lie.Bracket
@@ -61,7 +61,7 @@ namespace TauCeti.CompactMatrixStructureGroup
 variable {n : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
 
 /-- The bracket as a continuous bilinear map is skew: `⟪[X, Y], Y⟫ = 0`. -/
-private theorem inner_lieL_self (X Y : S.NormedLieAlgebra) :
+theorem inner_lieL_self (X Y : S.NormedLieAlgebra) :
     ⟪lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra X Y, Y⟫_ℝ = 0 := by
   rw [lieL_apply, inner_lie_self_right]
 
@@ -203,8 +203,10 @@ private theorem inv_four_add_inv_finrank (hE : finrank ℝ E = 4) :
   rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]
 
 variable (μ) in
-/-- The constant in the bound for the general covariant derivative is at most `C (1 + ‖A‖)`. -/
-private theorem exists_covariantSobolevConst_le :
+/-- The constant `ContinuousLinearMap.covariantSobolevConst` of the Lie bracket and a connection `A`
+is at most `C (1 + ‖A‖)`, where `C` depends only on the structure group, the space and the
+measure. -/
+theorem exists_covariantSobolevConst_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2,
       covariantSobolevConst (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
         (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) ≤ C * (1 + ‖A‖) := by

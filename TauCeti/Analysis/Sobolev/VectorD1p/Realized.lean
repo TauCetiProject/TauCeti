@@ -13,7 +13,7 @@ import TauCeti.Analysis.Sobolev.Homogeneous.Besov
 import TauCeti.Analysis.Sobolev.Homogeneous.Laplacian
 import TauCeti.Analysis.Sobolev.Homogeneous.Pairing
 import TauCeti.Analysis.Sobolev.VectorD1p.Besov
-import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian
+import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
@@ -42,7 +42,7 @@ in `\dot H^1(E; V)`, a case of `TauCeti.covariantLaplacian_surjective`.
 
 * `TauCeti.VectorD1p.toHomogeneousSobolevSpace`: for `T : V →L[ℝ] G`, the bounded map `u ↦ T ∘ u`
   from `\dot H^1(E; V)` to `\dot W^{1,2}(E; G)`.
-* `TauCeti.VectorD1p.toRealSobolev`: the map from `\dot H^1(E; V)` to the real elements of
+* `TauCeti.VectorD1p.toRealSubmodule`: the map from `\dot H^1(E; V)` to the real elements of
   `\dot W^{1,2}(E; V_ℂ)`.
 * `TauCeti.VectorD1p.integral_hilbertSchmidtInner_weakFDerivTopL`: Plancherel's theorem.
 * `TauCeti.VectorD1p.realSobolevDualEquiv`: the real elements of `\dot W^{-1,2}(E; V_ℂ)` are the
@@ -116,7 +116,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **The energy space `\dot H^1(E; V)` in the real homogeneous Sobolev space**: the bounded map
 that sends `u ∈ L^q(E; V)` with `∇u ∈ L²` to itself, as a real element of `\dot W^{1,2}(E; V_ℂ)`. -/
-def toRealSobolev (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+def toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     VectorD1p (volume : Measure E) ⊤ V q 2 →L[ℝ]
       HomogeneousSobolevSpace.realSubmodule V φ 1 2 :=
   (toHomogeneousSobolevSpace φ hq hexp
@@ -128,11 +128,12 @@ def toRealSobolev (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)
       rw [hx, LinearIsometry.coe_toContinuousLinearMap, complexificationOfRealₗᵢ_apply,
         complexificationConj_toLp_ofReal]
 
-/-- The distribution of `toRealSobolev u` is the function `u ∈ L^q(E; V)`, with values in `V_ℂ`. -/
+/-- The distribution of `toRealSubmodule u` is the function `u ∈ L^q(E; V)`, with values in
+`V_ℂ`. -/
 @[simp]
-theorem toDistr_toRealSobolev (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+theorem toDistr_toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
-    (toRealSobolev φ hq hexp u).val.toDistr =
+    (toRealSubmodule φ hq hexp u).val.toDistr =
       ((complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp (valueTopL volume V q 2 u) :
         𝓢'(E, WithLp 2 (Complexification V))) :=
   toDistr_toHomogeneousSobolevSpace φ hq hexp _ u
@@ -145,23 +146,20 @@ private abbrev toSchwartz (ψ : 𝓓((⊤ : Opens E), ℝ)) : 𝓢(E, ℂ) :=
 
 /-- **The pairing with a test function.** For `F ∈ \dot W^{-1,2}(E; V_ℂ)`, a real test function `ψ`
 and `v ∈ V`, the real part of the pairing of `F` with `ψ • v` is the real part of `⟪v, F ψ⟫`. -/
-theorem re_inner_rieszDeriv_toRealSobolev_ofTestFunctionₗ (hq : q ≠ ∞)
+theorem re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (F : HomogeneousSobolevSpace (WithLp 2 (Complexification V)) φ (-1) 2)
     (ψ : 𝓓((⊤ : Opens E), ℝ)) (v : V) :
-    (⟪F.rieszDeriv, (toRealSobolev φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
+    (⟪F.rieszDeriv, (toRealSubmodule φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
       (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ))).val.rieszDeriv⟫_ℂ).re =
       ⟪v, complexificationReCLM V (toDistribution ⊤ F.toDistr ψ)⟫_ℝ := by
   have := Module.nontrivial_of_finrank_pos (R := ℝ)
     (pos_of_gt (two_lt_of_inv_add_inv_eq_inv_two hq hexp))
-  have hψ : SchwartzMap.conjCLM (toSchwartz ψ) = toSchwartz ψ := by
-    ext x
-    simp [SchwartzMap.conjCLM_apply]
-  have hu : (toRealSobolev φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
+  have hu : (toRealSubmodule φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
       (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ))).val.toDistr =
       (((toSchwartz ψ).postcompCLM (.toSpanSingleton ℂ (complexificationOfRealₗᵢ V v))).toLp 2
         volume : 𝓢'(E, WithLp 2 (Complexification V))) := by
-    rw [toDistr_toRealSobolev, valueTopL_ofTestFunctionₗ,
+    rw [toDistr_toRealSubmodule, valueTopL_ofTestFunctionₗ,
       Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
     filter_upwards [(complexificationOfRealₗᵢ V).toContinuousLinearMap.coeFn_compLp
         (TestFunction.ambientToLp ℝ q volume (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ)),
@@ -171,30 +169,51 @@ theorem re_inner_rieszDeriv_toRealSobolev_ofTestFunctionₗ (hq : q ≠ ∞)
         two_ne_zero volume] with x h₁ h₂ h₃
     rw [h₁, h₂, h₃]
     simp [Complex.coe_smul]
-  rw [← inner_conj_symm, HomogeneousSobolevSpace.inner_rieszDeriv_eq_inner_toDistr_apply hu, hψ,
+  rw [← inner_conj_symm, HomogeneousSobolevSpace.inner_rieszDeriv_eq_inner_toDistr_apply hu,
+    TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM,
     Complex.conj_re, toDistribution_apply, complexification_re_inner]
   simp
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ q)] in
+/-- The condition `s < n / p` of the realised homogeneous Sobolev spaces, for `s = -1`, `p = 2`. -/
+private theorem neg_one_lt_finrank_mul_inv_two (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    (-1 : ℝ) < finrank ℝ E * (2 : ℝ≥0∞).toReal⁻¹ := by
+  have h : (0 : ℝ) < finrank ℝ E :=
+    Nat.cast_pos.2 (pos_of_gt (two_lt_of_inv_add_inv_eq_inv_two hq hexp))
+  rw [ENNReal.toReal_ofNat]
+  linarith
+
+/-- **The Laplacian maps `\dot H^1(E; V)` to `\dot W^{-1,2}(E; V)`**: for `u ∈ \dot H^1(E; V)` the
+distribution `Δ u` is a real element of `\dot W^{-1,2}(E; V_ℂ)`. -/
+theorem exists_realSubmodule_toDistr_eq_laplacian (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
+    ∃ F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2,
+      F.val.toDistr =
+        Δ (toRealSubmodule φ hq hexp u).val.toDistr := by
+  obtain ⟨F, hF, -⟩ := HomogeneousSobolevSpace.exists_rieszDeriv_eq (φ := φ) (s := -1) (p := 2)
+    (neg_one_lt_finrank_mul_inv_two hq hexp)
+    (neg_mem (toRealSubmodule φ hq hexp u).val.rieszDeriv_mem_vanishingAtLowFrequenciesLp)
+  refine ⟨⟨F, HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.2 ?_⟩,
+    ((HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).2 hF).symm⟩
+  filter_upwards [HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.1
+    (toRealSubmodule φ hq hexp u).property,
+    Lp.coeFn_neg (toRealSubmodule φ hq hexp u).val.rieszDeriv] with x h₁ h₂
+  rw [hF, h₂, Pi.neg_apply, map_neg, h₁]
+
 /-- The pairing of a real `u ∈ \dot H^1` with a test function, integrated by parts. -/
-private theorem re_inner_rieszDeriv_toRealSobolev_eq (hq : q ≠ ∞)
+private theorem re_inner_rieszDeriv_toRealSubmodule_eq (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u : VectorD1p (volume : Measure E) ⊤ V q 2)
     (ψ : 𝓓((⊤ : Opens E), ℝ)) (v : V) :
-    (⟪(toRealSobolev φ hq hexp u).val.rieszDeriv,
-      (toRealSobolev φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
+    (⟪(toRealSubmodule φ hq hexp u).val.rieszDeriv,
+      (toRealSubmodule φ hq hexp (ofTestFunctionₗ volume ⊤ V q 2
         (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ))).val.rieszDeriv⟫_ℂ).re =
       -∫ x, ⟪valueTopL volume V q 2 u x, LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), V)
         (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ) x⟫_ℝ := by
-  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
-  have := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
-  set U : HomogeneousSobolevSpace (WithLp 2 (Complexification V)) φ 1 2 :=
-    (toRealSobolev φ hq hexp u).val
   -- `F = Δ u` lies in `\dot W^{-1,2}`, with `|D|^{-1} F = -|D| u`.
-  obtain ⟨F, hF, -⟩ := HomogeneousSobolevSpace.exists_rieszDeriv_eq (φ := φ) (s := -1) (p := 2)
-    (by simp only [ENNReal.toReal_ofNat]; linarith [(Nat.cast_pos (α := ℝ)).2 (pos_of_gt hd)])
-    (neg_mem U.rieszDeriv_mem_vanishingAtLowFrequenciesLp)
-  have hΔ : Δ U.toDistr = F.toDistr :=
-    (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).2 hF
-  have h := re_inner_rieszDeriv_toRealSobolev_ofTestFunctionₗ hq hexp F ψ v
+  obtain ⟨F, hΔ⟩ := exists_realSubmodule_toDistr_eq_laplacian (φ := φ) hq hexp u
+  have hF := (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hΔ.symm
+  have h := re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ hq hexp F.val ψ v
   rw [hF, inner_neg_left, Complex.neg_re, neg_eq_iff_eq_neg] at h
   have hq' : (1 - q⁻¹)⁻¹.HolderConjugate q :=
     (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
@@ -202,7 +221,7 @@ private theorem re_inner_rieszDeriv_toRealSobolev_eq (hq : q ≠ ∞)
       (complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp (valueTopL volume V q 2 u) x) :=
     memLp_one_iff_integrable.1 (((Δ (toSchwartz ψ)).memLp (1 - q⁻¹)⁻¹
       (by simp) volume).smul (Lp.memLp _))
-  rw [h, ← hΔ, toDistribution_apply, laplacian_apply_apply, toDistr_toRealSobolev,
+  rw [h, hΔ, toDistribution_apply, laplacian_apply_apply, toDistr_toRealSubmodule,
     Lp.toTemperedDistribution_apply, ← (complexificationReCLM V).integral_comp_comm hint,
     ← integral_inner ((complexificationReCLM V).integrable_comp hint)]
   refine congrArg Neg.neg (integral_congr_ae ?_)
@@ -231,12 +250,12 @@ private def rieszDerivL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ�
     VectorD1p (volume : Measure E) ⊤ V q 2 →L[ℝ]
       Lp (WithLp 2 (Complexification V)) 2 (volume : Measure E) :=
   ((HomogeneousSobolevSpace.rieszDerivₗᵢ _ φ 1 2).toContinuousLinearMap.restrictScalars ℝ).comp
-    ((HomogeneousSobolevSpace.realSubmodule V φ 1 2).subtypeL.comp (toRealSobolev φ hq hexp))
+    ((HomogeneousSobolevSpace.realSubmodule V φ 1 2).subtypeL.comp (toRealSubmodule φ hq hexp))
 
 private theorem rieszDerivL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     rieszDerivL V φ hq hexp u =
-      (toRealSobolev φ hq hexp u).val.rieszDeriv :=
+      (toRealSubmodule φ hq hexp u).val.rieszDeriv :=
   HomogeneousSobolevSpace.rieszDerivₗᵢ_apply _
 
 variable (V φ) in
@@ -265,9 +284,10 @@ private def pairingL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0�
 private theorem pairingL_apply_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (g : Lp (WithLp 2 (Complexification V)) 2 (volume : Measure E))
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
-    pairingL V φ hq hexp g u = (⟪g, (toRealSobolev φ hq hexp u).val.rieszDeriv⟫_ℂ).re := by
+    pairingL V φ hq hexp g u = (⟪g, (toRealSubmodule φ hq hexp u).val.rieszDeriv⟫_ℂ).re := by
   rw [← rieszDerivL_apply]
-  rfl
+  -- `rw` cannot use this lemma: the bound in `pairingL` is stated for the formula, not for `mk₂`.
+  exact LinearMap.mkContinuous₂_apply _ _ g u
 
 /-- **Plancherel's theorem for the energy space.** For `u, w ∈ \dot H^1(E; V)`,
 `∫ ⟪∇u, ∇w⟫ = Re ∫ ⟪|D| u, |D| w⟫`, where linear maps are paired by the Hilbert–Schmidt inner
@@ -275,8 +295,8 @@ product. -/
 theorem integral_hilbertSchmidtInner_weakFDerivTopL (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u w : VectorD1p (volume : Measure E) ⊤ V q 2) :
     ∫ x, (weakFDerivTopL volume V q 2 u x).hilbertSchmidtInner (weakFDerivTopL volume V q 2 w x) =
-      (⟪(toRealSobolev φ hq hexp u).val.rieszDeriv,
-        (toRealSobolev φ hq hexp w).val.rieszDeriv⟫_ℂ).re := by
+      (⟪(toRealSubmodule φ hq hexp u).val.rieszDeriv,
+        (toRealSubmodule φ hq hexp w).val.rieszDeriv⟫_ℂ).re := by
   let P : StrongDual ℝ (VectorD1p (volume : Measure E) ⊤ V q 2) :=
     ((hilbertSchmidtInnerSL (W := E) (V := V)).lpPairing volume 2 2
       (weakFDerivTopL volume V q 2 u)).comp (weakFDerivTopL volume V q 2)
@@ -288,9 +308,9 @@ theorem integral_hilbertSchmidtInner_weakFDerivTopL (hq : q ≠ ∞)
   -- It suffices to compare the two functionals on the test functions `ψ • v`.
   have hψ (ψ : 𝓓((⊤ : Opens E), ℝ)) (v : V) :
       P (ofTestFunctionₗ volume ⊤ V q 2 (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ)) =
-        pairingL V φ hq hexp (toRealSobolev φ hq hexp u).val.rieszDeriv
+        pairingL V φ hq hexp (toRealSubmodule φ hq hexp u).val.rieszDeriv
           (ofTestFunctionₗ volume ⊤ V q 2 (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ)) := by
-    rw [hP, pairingL_apply_apply, re_inner_rieszDeriv_toRealSobolev_eq,
+    rw [hP, pairingL_apply_apply, re_inner_rieszDeriv_toRealSubmodule_eq,
       ← (hasWeakFDerivOn_top
         u).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM,
       weakFDerivTopL_ofTestFunctionₗ]
@@ -298,7 +318,7 @@ theorem integral_hilbertSchmidtInner_weakFDerivTopL (hq : q ≠ ∞)
       (ν := (volume : Measure E)) (k := ⊤) le_top
         (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ)).mono fun x hx ↦ by simp only [hx])
   have hφ (χ : 𝓓((⊤ : Opens E), V)) : P (ofTestFunctionₗ volume ⊤ V q 2 χ) =
-      pairingL V φ hq hexp (toRealSobolev φ hq hexp u).val.rieszDeriv
+      pairingL V φ hq hexp (toRealSubmodule φ hq hexp u).val.rieszDeriv
         (ofTestFunctionₗ volume ⊤ V q 2 χ) := by
     rw [← TestFunction.sum_postcompCLM_toSpanSingleton_coord (Module.finBasis ℝ V) χ]
     simp only [map_sum, hψ]
@@ -320,7 +340,7 @@ private theorem realSobolevDualL_apply_apply (hq : q ≠ ∞)
     (F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2)
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     realSobolevDualL V φ hq hexp F u = (⟪F.val.rieszDeriv,
-      (toRealSobolev φ hq hexp u).val.rieszDeriv⟫_ℂ).re := by
+      (toRealSubmodule φ hq hexp u).val.rieszDeriv⟫_ℂ).re := by
   rw [← pairingL_apply_apply]
   exact congrArg (pairingL V φ hq hexp · u) (HomogeneousSobolevSpace.rieszDerivₗᵢ_apply _)
 
@@ -332,36 +352,18 @@ private theorem realSobolevDualL_injective (hq : q ≠ ∞)
   -- `F ψ` is a real vector orthogonal to every `v ∈ V`.
   have h₀ : complexificationReCLM V (toDistribution ⊤ F.val.toDistr ψ) = 0 :=
     ext_inner_left ℝ fun v ↦ by
-      rw [← re_inner_rieszDeriv_toRealSobolev_ofTestFunctionₗ hq hexp,
+      rw [← re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ hq hexp,
         ← realSobolevDualL_apply_apply, hF, zero_apply, inner_zero_right]
   rw [← HomogeneousSobolevSpace.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution
     F.property, h₀, map_zero]
   simp
-
-/-- **The Laplacian maps `\dot H^1(E; V)` to `\dot W^{-1,2}(E; V)`**: for `u ∈ \dot H^1(E; V)` the
-distribution `Δ u` is a real element of `\dot W^{-1,2}(E; V_ℂ)`. -/
-theorem exists_realSubmodule_toDistr_eq_laplacian (hq : q ≠ ∞)
-    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
-    ∃ F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2,
-      F.val.toDistr =
-        Δ (toRealSobolev φ hq hexp u).val.toDistr := by
-  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
-  obtain ⟨F, hF, -⟩ := HomogeneousSobolevSpace.exists_rieszDeriv_eq (φ := φ) (s := -1) (p := 2)
-    (by simp only [ENNReal.toReal_ofNat]; linarith [(Nat.cast_pos (α := ℝ)).2 (pos_of_gt hd)])
-    (neg_mem (toRealSobolev φ hq hexp u).val.rieszDeriv_mem_vanishingAtLowFrequenciesLp)
-  refine ⟨⟨F, HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.2 ?_⟩,
-    ((HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).2 hF).symm⟩
-  filter_upwards [HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.1
-    (toRealSobolev φ hq hexp u).property,
-    Lp.coeFn_neg (toRealSobolev φ hq hexp u).val.rieszDeriv] with x h₁ h₂
-  rw [hF, h₂, Pi.neg_apply, map_neg, h₁]
 
 /-- If `F = Δ u`, then the functional of `F` is `w ↦ -∫ ⟪∇u, ∇w⟫`. -/
 private theorem realSobolevDualL_apply_of_eq_laplacian (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) {u : VectorD1p (volume : Measure E) ⊤ V q 2}
     {F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2}
     (hF : F.val.toDistr =
-      Δ (toRealSobolev φ hq hexp u).val.toDistr)
+      Δ (toRealSubmodule φ hq hexp u).val.toDistr)
     (w : VectorD1p (volume : Measure E) ⊤ V q 2) :
     realSobolevDualL V φ hq hexp F w =
       -∫ x, (weakFDerivTopL volume V q 2 u x).hilbertSchmidtInner
@@ -394,11 +396,7 @@ def realSobolevDualEquiv (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ�
     HomogeneousSobolevSpace.realSubmodule V φ (-1) 2 ≃L[ℝ]
       StrongDual ℝ (VectorD1p (volume : Measure E) ⊤ V q 2) :=
   haveI : CompleteSpace (HomogeneousSobolevSpace.realSubmodule V φ (-1) 2) :=
-    HomogeneousSobolevSpace.completeSpace_realSubmodule V φ <| by
-      have h : (0 : ℝ) < finrank ℝ E :=
-        Nat.cast_pos.2 (pos_of_gt (two_lt_of_inv_add_inv_eq_inv_two hq hexp))
-      simp only [ENNReal.toReal_ofNat]
-      linarith
+    HomogeneousSobolevSpace.completeSpace_realSubmodule V φ (neg_one_lt_finrank_mul_inv_two hq hexp)
   ContinuousLinearEquiv.ofBijective (realSobolevDualL V φ hq hexp)
     (LinearMap.ker_eq_bot.2 (realSobolevDualL_injective hq hexp))
     (LinearMap.range_eq_top.2 (realSobolevDualL_surjective hq hexp))
@@ -410,7 +408,7 @@ theorem realSobolevDualEquiv_apply_apply (hq : q ≠ ∞)
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     realSobolevDualEquiv V φ hq hexp F u =
       (⟪F.val.rieszDeriv,
-        (toRealSobolev φ hq hexp u).val.rieszDeriv⟫_ℂ).re :=
+        (toRealSubmodule φ hq hexp u).val.rieszDeriv⟫_ℂ).re :=
   realSobolevDualL_apply_apply hq hexp F u
 
 /-- **The functional of `F` extends the distribution `F`**: its value at the test function `ψ • v`,
@@ -422,14 +420,14 @@ theorem realSobolevDualEquiv_apply_ofTestFunctionₗ (hq : q ≠ ∞)
       (TestFunction.postcompCLM (.toSpanSingleton ℝ v) ψ)) =
         ⟪v, complexificationReCLM V (toDistribution ⊤
           F.val.toDistr ψ)⟫_ℝ := by
-  rw [realSobolevDualEquiv_apply_apply, re_inner_rieszDeriv_toRealSobolev_ofTestFunctionₗ]
+  rw [realSobolevDualEquiv_apply_apply, re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ]
 
 /-- If `F = Δ u` for `u ∈ \dot H^1(E; V)`, then the functional of `F` is `w ↦ -∫ ⟪∇u, ∇w⟫`. -/
 theorem realSobolevDualEquiv_apply_of_toDistr_eq_laplacian (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) {u : VectorD1p (volume : Measure E) ⊤ V q 2}
     {F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2}
     (hF : F.val.toDistr =
-      Δ (toRealSobolev φ hq hexp u).val.toDistr)
+      Δ (toRealSubmodule φ hq hexp u).val.toDistr)
     (w : VectorD1p (volume : Measure E) ⊤ V q 2) :
     realSobolevDualEquiv V φ hq hexp F w =
       -∫ x, (weakFDerivTopL volume V q 2 u x).hilbertSchmidtInner

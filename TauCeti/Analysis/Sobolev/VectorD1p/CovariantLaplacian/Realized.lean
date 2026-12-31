@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian
+public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian.Basic
 public import TauCeti.Analysis.Sobolev.VectorD1p.Realized
 import TauCeti.Analysis.Sobolev.Homogeneous.Laplacian
 
@@ -89,11 +89,11 @@ theorem covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian (hq : q �
     (F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2) :
     covariantLaplacian ρ (0 : Lp (E →L[ℝ] U) r (volume : Measure E)) B =
         VectorD1p.realSobolevDualEquiv V φ hq hexp F ↔
-      Δ (VectorD1p.toRealSobolev φ hq hexp B).val.toDistr =
+      Δ (VectorD1p.toRealSubmodule φ hq hexp B).val.toDistr =
         F.val.toDistr := by
   have key (F' : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2)
       (h : F'.val.toDistr =
-        Δ (VectorD1p.toRealSobolev φ hq hexp B).val.toDistr) :
+        Δ (VectorD1p.toRealSubmodule φ hq hexp B).val.toDistr) :
       covariantLaplacian ρ (0 : Lp (E →L[ℝ] U) r (volume : Measure E)) B =
         VectorD1p.realSobolevDualEquiv V φ hq hexp F' := by
     ext w
@@ -113,19 +113,19 @@ theorem homogeneousLittlewoodPaleyBlock_eq_of_covariantLaplacian_zero_eq {hq : q
     (h : covariantLaplacian ρ (0 : Lp (E →L[ℝ] U) r (volume : Measure E)) B =
       VectorD1p.realSobolevDualEquiv V φ hq hexp F) (j : ℤ) :
     homogeneousLittlewoodPaleyBlock _ φ j
-        (VectorD1p.toRealSobolev φ hq hexp B).val.toDistr =
+        (VectorD1p.toRealSubmodule φ hq hexp B).val.toDistr =
       -rieszDerivBlock _ φ (-2) j F.val.toDistr :=
   HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock
     ((covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian hq hexp ρ B F).1 h) j
 
 /-- For `A = 0`, a solution `B` of `Δ_0 B = F` satisfies `‖|D| B‖_{L²} = ‖|D|^{-1} F‖_{L²}`. -/
-theorem norm_toRealSobolev_eq_of_covariantLaplacian_zero_eq {hq : q ≠ ∞}
+theorem norm_toRealSubmodule_eq_of_covariantLaplacian_zero_eq {hq : q ≠ ∞}
     {hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹} {ρ : U →L[ℝ] V →L[ℝ] V}
     {B : VectorD1p (volume : Measure E) ⊤ V q 2}
     {F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2}
     (h : covariantLaplacian ρ (0 : Lp (E →L[ℝ] U) r (volume : Measure E)) B =
       VectorD1p.realSobolevDualEquiv V φ hq hexp F) :
-    ‖VectorD1p.toRealSobolev φ hq hexp B‖ = ‖F‖ :=
+    ‖VectorD1p.toRealSubmodule φ hq hexp B‖ = ‖F‖ :=
   HomogeneousSobolevSpace.norm_eq_of_laplacian_toDistr_eq (by norm_num)
     ((covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian hq hexp ρ B F).1 h)
 
@@ -184,8 +184,8 @@ theorem exists_norm_covariantLaplacianRealizedEquiv_symm_le (hq : q ≠ ∞)
           ((covariantLaplacianRealizedEquiv φ hρ hq hexp A).symm F)‖ :=
         norm_le_mul_norm_covariantLaplacian hρ hq hexp A _
     _ = covariantSobolevConst ρ A ^ 2 * ‖e F‖ := by
-        rw [covariantLaplacian_covariantLaplacianRealizedEquiv_symm_apply]
-        rfl
+        rw [covariantLaplacian_covariantLaplacianRealizedEquiv_symm_apply,
+          ContinuousLinearEquiv.coe_coe]
     _ ≤ covariantSobolevConst ρ A ^ 2 * (‖e‖ * ‖F‖) := by
         gcongr
         exact e.le_opNorm F

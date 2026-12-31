@@ -142,14 +142,10 @@ theorem complexificationOfRealₗᵢ_complexificationReCLM_toDistribution {Ω : 
     (hu : u ∈ realSubmodule V φ s p) (ψ : 𝓓(Ω, ℝ)) :
     complexificationOfRealₗᵢ V (complexificationReCLM V (toDistribution Ω u.toDistr ψ)) =
       toDistribution Ω u.toDistr ψ := by
-  have hψ : SchwartzMap.conjCLM (TestFunction.toSchwartzMapCLM ℝ
-      (TestFunction.postcompCLM Complex.ofRealCLM ψ)) =
-      TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM ψ) := by
-    ext x
-    simp [SchwartzMap.conjCLM_apply]
   refine complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq ?_
   conv_rhs => rw [← mem_realSubmodule_iff_toDistr.1 hu]
-  rw [toDistribution_apply, toDistribution_apply, conjPostcompCLM_apply_apply, hψ]
+  rw [toDistribution_apply, toDistribution_apply, conjPostcompCLM_apply_apply,
+    TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM]
 
 variable (V φ) in
 /-- The real elements of `\dot W^{s,p}(E; V_ℂ)` form a closed subspace. -/

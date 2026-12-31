@@ -78,6 +78,7 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
   frequencies with the same blocks `|D|^s Pⱼ`, `j ∈ ℤ`, are equal.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock`: if
   `∑ⱼ |D|^s Pⱼ v = w` in `𝓢'`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`.
+* `TemperedDistribution.rieszDerivBlock_laplacian`: `|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`.
 * `TemperedDistribution.exists_inner_eq_zero_of_eq_rieszDerivBlock`: for functions with values in a
   Hilbert space, the pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.
 * `TemperedDistribution.inner_eq_inner_of_eq_rieszDerivBlock`: `|D|^s Pⱼ` is symmetric on `L²`.
@@ -94,7 +95,7 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
 public section
 
 open FourierTransform Distribution
-open scoped SchwartzMap ENNReal
+open scoped Laplacian SchwartzMap ENNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -376,6 +377,23 @@ theorem fourierMultiplierCLM_sq_pow_rieszDerivBlock (s : ℝ) (N : ℕ) (j : ℤ
     rw [Real.rpow_add hpos, Real.rpow_mul hpos.le, Real.rpow_ofNat, Real.rpow_natCast]
     push_cast
     ring
+
+/-- The Laplacian is minus the Fourier multiplier by `(2π)²‖ξ‖²`. -/
+private theorem laplacian_eq_neg_fourierMultiplierCLM (u : 𝓢'(E, F)) :
+    Δ u = -fourierMultiplierCLM F (fun ξ ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) u := by
+  have h : (fun ξ : E ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ 1) =
+      (((2 * Real.pi) ^ 2 : ℝ) : ℂ) • fun ξ : E ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) := by
+    funext ξ
+    simp
+  rw [laplacian_eq_fourierMultiplierCLM, h, fourierMultiplierCLM_smul (by fun_prop), neg_smul,
+    smul_apply, Complex.coe_smul]
+
+/-- **The Laplacian raises the order of the Riesz derivatives of blocks by two**, with a sign:
+`|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`. -/
+theorem rieszDerivBlock_laplacian (t : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
+    rieszDerivBlock F φ t j (Δ u) = -rieszDerivBlock F φ (t + 2) j u := by
+  rw [laplacian_eq_neg_fourierMultiplierCLM, map_neg, rieszDerivBlock_fourierMultiplierCLM_comm,
+    fourierMultiplierCLM_sq_pow_rieszDerivBlock, Nat.cast_one, mul_one]
 
 /-! ### Inverting the Riesz derivative -/
 

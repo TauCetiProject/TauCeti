@@ -44,6 +44,8 @@ the Bessel-potential spaces `H^{s,p}` for every real `s`, including negative ord
   Schwartz functions and from `Lᵖ` functions.
 * `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq_self_iff`: `L` fixes an `Lᵖ`
   function as a distribution exactly when it fixes its values almost everywhere.
+* `TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM`: conjugation fixes the complex
+  Schwartz function of a real test function.
 * `SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton`: the `L²` inner product of `x ↦ ψ x • v` with
   `g` is the inner product of `v` with the value of the distribution `g` at `conj ψ`.
 * `TemperedDistribution.mapCLM_re_toDistribution`: on real test functions, the real part of a
@@ -58,7 +60,7 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform InnerProductSpace SchwartzMap ComplexConjugate
+open scoped Distributions FourierTransform InnerProductSpace SchwartzMap ComplexConjugate
 open FourierTransform MeasureTheory
 
 namespace TemperedDistribution
@@ -90,6 +92,15 @@ theorem conjPostcompCLM_conjPostcompCLM {H : Type*} [NormedAddCommGroup H] [Norm
   ext φ
   simp
 
+/-- Complex conjugation fixes the complex Schwartz function of a real test function. -/
+theorem _root_.TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM
+    {Ω : TopologicalSpace.Opens E} (ψ : 𝓓(Ω, ℝ)) :
+    SchwartzMap.conjCLM (TestFunction.toSchwartzMapCLM ℝ
+      (TestFunction.postcompCLM Complex.ofRealCLM ψ)) =
+      TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM ψ) := by
+  ext x
+  simp [SchwartzMap.conjCLM_apply]
+
 /-- **The real part of a tempered distribution.** On the real test functions of an open set `Ω`,
 the real part of a scalar tempered distribution `u` is the restriction of `(u + conj u) / 2`, where
 `conj u` is `φ ↦ conj (u (conj φ))`. -/
@@ -99,11 +110,8 @@ theorem mapCLM_re_toDistribution (Ω : TopologicalSpace.Opens E) (u : 𝓢'(E, �
         (u + conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)) := by
   ext φ
   -- A real test function is fixed by the conjugation of Schwartz functions.
-  have hφ : SchwartzMap.conjCLM
-      (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ)) =
-      SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ) := by
-    ext x
-    simp [SchwartzMap.conjCLM_apply]
+  have hφ := TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM φ
+  rw [TestFunction.toSchwartzMapCLM_postcompCLM] at hφ
   simp [hφ, Complex.re_eq_add_conj]
   ring
 
