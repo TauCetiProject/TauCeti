@@ -79,6 +79,8 @@ The feature maps of the Gaussian kernels are Lipschitz, since
 * `TauCeti.integrable_kolmogorovFeature_exp_neg_mul_sq_norm` and
   `TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj` give integrability and injectivity of
   Gaussian mean embeddings for finite measures on second-countable real inner product spaces.
+* `TauCeti.kernelMeanEmbedding_kronecker_exp_neg_mul_sq_norm_inj`: the mean embedding of the
+  product of two Gaussian kernels is injective on finite measures.
 * `TauCeti.gaussianKernel_self`, `TauCeti.laplaceKernel_self`, `TauCeti.imqKernel_self`: the
   values on the diagonal.
 * `TauCeti.gaussianKernel_comm`, `TauCeti.laplaceKernel_comm`, `TauCeti.imqKernel_comm`: the
@@ -220,6 +222,31 @@ theorem kernelMeanEmbedding_exp_neg_mul_sq_norm_inj [BorelSpace E] {μ ν : Meas
       (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le μ), h,
     Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
       (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le ν)]
+
+/-- For `c₁, c₂ > 0`, the product of the Gaussian kernels `exp (-c₁ ‖x - x'‖²)` and
+`exp (-c₂ ‖y - y'‖²)` has an injective mean embedding on finite measures. -/
+theorem kernelMeanEmbedding_kronecker_exp_neg_mul_sq_norm_inj [BorelSpace E]
+    {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
+    [BorelSpace F] [SecondCountableTopology F] {c₁ c₂ : ℝ} {ρ ρ' : Measure (E × F)}
+    [IsFiniteMeasure ρ] [IsFiniteMeasure ρ'] (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) :
+    ((posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).kronecker
+        (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le)).kernelMeanEmbedding ρ =
+      ((posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).kronecker
+        (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le)).kernelMeanEmbedding ρ' ↔ ρ = ρ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have hint (σ : Measure (E × F)) [IsFiniteMeasure σ] :=
+    (posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).integrable_kolmogorovFeature_kronecker_of_le
+      (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le) (by fun_prop) (by fun_prop) (C := 1)
+      (D := 1) (by simp) (by simp) σ
+  refine Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq hc₁ hc₂
+    (.of_forall fun y ↦ .of_forall fun x ↦ ?_)
+  have hxy := Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _ (hint ρ) (x, y)
+  rw [h, Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _ (hint ρ')] at hxy
+  have entry (p : E × F) := Matrix.kroneckerMap_apply (· * ·)
+    (fun a b : E ↦ Real.exp (-(c₁ * ‖a - b‖ ^ 2)))
+    (fun a b : F ↦ Real.exp (-(c₂ * ‖a - b‖ ^ 2))) (x, y) p
+  exact (integral_congr_ae (.of_forall entry)).symm.trans
+    (hxy.symm.trans (integral_congr_ae (.of_forall entry)))
 
 end MeanEmbedding
 

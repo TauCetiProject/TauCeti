@@ -81,6 +81,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
   `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
+* `ProbabilityTheory.HasLaw.measureReal_iSup_eigenvalues_gaussianEnsemble_le`: for `β = 1, 2` the
+  largest eigenvalue is at most `t` with the probability that all particles of the Hermite ensemble
+  are at most `t`.
 * `TauCeti.Probability.measurable_eigenvalues₀_gaussianEnsemble`: every ordered eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array.
 * `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
@@ -557,5 +560,20 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix {Ω :
   hG.measureReal_comp_eigenvalues_mem _
     (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω))
     hF hFσ hB
+
+/-- **The distribution function of the largest eigenvalue of the Gaussian ensembles.** For `β = 1`
+(GOE) and `β = 2` (GUE), if `G` has independent standard Gaussian coordinates, the largest
+eigenvalue of `TauCeti.Probability.gaussianEnsemble β n G`, `n ≠ 0`, is at most `t` with the
+probability that all particles of the Hermite ensemble with parameter `β` are at most `t`. -/
+theorem measureReal_iSup_eigenvalues_gaussianEnsemble_le [NeZero n] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {β : ℕ} (hβ : β = 1 ∨ β = 2) (t : ℝ) :
+    P.real {ω | ⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i ≤ t} =
+      (hermiteBetaEnsemble β n).real {x | ∀ i, x i ≤ t} := by
+  have ht : MeasurableSet {x | x ≤ t} := measurableSet_Iic
+  have hS : Measurable fun x : Fin n → ℝ ↦ ⨆ i, x i := .iSup measurable_pi_apply
+  have h := (hasLaw_iSup_eigenvalues_gaussianEnsemble hβ hG).measureReal_eq ht
+  rw [betaGasMeasure_quadratic_eq_hermite, map_measureReal_apply hS ht] at h
+  exact h.trans (congrArg _ (Set.ext fun x ↦ ciSup_le_iff (Finite.bddAbove_range x)))
 
 end ProbabilityTheory.HasLaw

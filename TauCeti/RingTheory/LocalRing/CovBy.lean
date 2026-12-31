@@ -40,6 +40,8 @@ neighbours of the class of `L` in the tree of lattice classes.
 
 ## Main results
 
+* `LinearEquiv.iccOrderIsoResidueSubmodule_map`: a linear equivalence taking `L` to `L'` transports
+  the subspaces of the residue space by its induced equivalence on reductions.
 * `Submodule.maximalIdeal_smul_le_of_covBy`: if `N ⋖ L`, then `𝔪 L ≤ N`.
 * `Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`: if `M ⋖ N ⋖ L` and `M` does not contain
   `𝔪 L`, then `N = M + 𝔪 L`.
@@ -103,6 +105,20 @@ theorem mem_iccOrderIsoResidueSubmodule_symm_apply_iff {L : Submodule R V}
     (x : V) ∈ ((iccOrderIsoResidueSubmodule L).symm W).val ↔
       (1 : ResidueField R) ⊗ₜ[R] x ∈ W := by
   rw [← one_tmul_mem_iccOrderIsoResidueSubmodule_iff, OrderIso.apply_symm_apply]
+
+/-- If a linear equivalence maps `L` to `L'` and `N` between `𝔪 L` and `L` to `N'`, its induced
+equivalence on reductions maps the subspace corresponding to `N` onto that of `N'`. -/
+theorem _root_.LinearEquiv.iccOrderIsoResidueSubmodule_map {V' : Type*}
+    [AddCommGroup V'] [Module R V']
+    {L : Submodule R V} {L' : Submodule R V'} (e : V ≃ₗ[R] V') (h : L.map e.toLinearMap = L')
+    (N : Set.Icc (maximalIdeal R • L) L) (N' : Set.Icc (maximalIdeal R • L') L')
+    (hN : N'.val = N.val.map e.toLinearMap) :
+    iccOrderIsoResidueSubmodule L' N' = (iccOrderIsoResidueSubmodule L N).map
+      ((e.ofSubmodules L L' h).baseChange R (ResidueField R) _ _).toLinearMap := by
+  ext z
+  obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R L' (ResidueField R) residue_surjective z
+  rw [mem_map_equiv]
+  simp [hN]
 
 /-- The submodule `𝔪 L` corresponds to the zero subspace. -/
 @[simp]
