@@ -68,8 +68,9 @@ theorem conormalDerivative_apply_eq_setIntegral_inner_outerNormal
   have hzero : ∫ x in Ω, Δ U x * W1p.value (HHalf.subtypeₗᵢ v) x = 0 :=
     setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by
       rw [(hharm x hx).2.self_of_nhds, Pi.zero_apply, zero_mul]
-  rw [HHalf.traceL_apply, ← W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq
-    (p := 2) hn ENNReal.ofNat_ne_top hΩ hb hU', hzero, add_zero,
+  rw [HHalf.traceL_apply,
+    ← W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_frontierTrace
+      (p := 2) hn ENNReal.ofNat_ne_top hΩ hb hU', hzero, add_zero,
     conormalDerivative_apply_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [hgrad] with x hx

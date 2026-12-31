@@ -57,8 +57,8 @@ the surface measure. For a vector field `w` that is `C¹` at every point of the 
 
 (`TauCeti.W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub`). Taking `w = ∇U`
 for `U` of class `C²` at every point of the closure gives Green's first identity
-(`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq`). As in
-`Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub`, both sides of the
+(`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_frontierTrace`).
+As in `Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub`, both sides of the
 integration by parts formula are continuous in `v`. It therefore suffices by density to take
 `v` to be the restriction of a test function `φ` and apply the divergence theorem to `φ w`.
 
@@ -274,7 +274,7 @@ class `C²` at every point of the closure of `Ω` and `v ∈ W^{1,p}(Ω)`, `1 �
 `∫_Ω ⟪∇U, ∇v⟫ + ∫_Ω ΔU v = ∫_{∂Ω} ⟪∇U, ν⟫ Tr v dσ`,
 
 where `ν` is the outer normal of `Ω` and `Tr v` the boundary trace of `v`. -/
-theorem W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq
+theorem W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_frontierTrace
     (hn : 2 ≤ finrank ℝ F) (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Ω : Set F)) {U : F → ℝ}
     (hU : ∀ x ∈ closure (Ω : Set F), ContDiffAt ℝ 2 U x)
