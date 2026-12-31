@@ -18,6 +18,8 @@ are independent (`iSupIndep.comap_subtype`). If a linear map carries each member
 family into the corresponding member of an independent family, then its kernel is spanned by its
 intersections with the members of the source family, `LinearMap.ker_eq_iSup_inf_of_map_le`
 (for the part of the kernel in the span, `LinearMap.ker_inf_iSup_eq_iSup_inf_of_map_le`).
+If moreover the map is surjective, then it carries each member of the source family onto the
+corresponding member of the target family (`iSupIndep.map_eq_of_surjective`).
 Conversely, `iSupIndep.map_of_ker_inf_iSup_le` shows that a semilinear map preserves independence
 when the part of its kernel in the span is spanned by its intersections with the summands.
 -/
@@ -76,6 +78,17 @@ theorem ker_eq_iSup_inf_of_map_le (g : M →ₛₗ[σ] N) {A : ι → Submodule 
   simpa [hA] using ker_inf_iSup_eq_iSup_inf_of_map_le g hA' hg
 
 end LinearMap
+
+/-- If the submodules `p i` span `M` and the submodules `q i` of `N` are independent, then a
+surjective semilinear map `f : M → N` sending each `p i` into `q i` maps `p i` onto `q i`. -/
+theorem iSupIndep.map_eq_of_surjective {ι R R₂ M N : Type*} [Semiring R] [Ring R₂] {σ : R →+* R₂}
+    [RingHomSurjective σ] [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R₂ N]
+    {p : ι → Submodule R M} {q : ι → Submodule R₂ N} (hq : iSupIndep q) (hp : ⨆ i, p i = ⊤)
+    {f : M →ₛₗ[σ] N} (hf : Function.Surjective f) (hle : ∀ i, (p i).map f ≤ q i) (i : ι) :
+    (p i).map f = q i := by
+  have htop : ⨆ i, (p i).map f = ⊤ := by
+    rw [← Submodule.map_iSup, hp, Submodule.map_top, LinearMap.range_eq_top.2 hf]
+  exact congrFun ((hq.le_iff_eq_of_iSup_eq_top htop).1 hle) i
 
 /-- A semilinear map preserves independence of a family of submodules if the part of its kernel
 in their span is spanned by its intersections with the family. In particular, a quotient by a
