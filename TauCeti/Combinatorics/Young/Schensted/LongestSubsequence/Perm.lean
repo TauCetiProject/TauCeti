@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
-import Mathlib.Data.List.Pairwise
 import TauCeti.Data.List.Sort
-import TauCeti.Combinatorics.Young.Schensted.WordShape
 
 /-!
 # Longest increasing and decreasing subsequences of a permutation
