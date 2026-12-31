@@ -78,7 +78,8 @@ private theorem isInducing_postcomp_shiftedCylinderSpace (hQ : IsCompact Q) (hf 
     IsInducing fun x : shiftedCylinderSpace ω r G J Q ↦
       (x.val.1, (⟨f, hf⟩ : C(M, V)).comp x.val.2) := by
   let S : Set C(ℝ × ℝ, M) := {u | ∀ z, u z ∈ Q}
-  let i (x : shiftedCylinderSpace ω r G J Q) : EReal × S := (x.val.1, ⟨x.val.2, (isShiftedFloerCylinder_val x).mem⟩)
+  let i (x : shiftedCylinderSpace ω r G J Q) : EReal × S :=
+    (x.val.1, ⟨x.val.2, (isShiftedFloerCylinder_val x).mem⟩)
   have hi : IsInducing i := by
     refine .of_comp (by fun_prop) (IsInducing.id.prodMap IsInducing.subtypeVal).continuous ?_
     exact IsInducing.subtypeVal
