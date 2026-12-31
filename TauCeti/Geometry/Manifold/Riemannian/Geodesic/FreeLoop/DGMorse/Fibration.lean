@@ -82,8 +82,6 @@ theorem isIso_fibrationHomologyMap_freeLoopRegion {c : ℝ}
       (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c)
     (Γ : D.CellChains) {Z : Type} [TopologicalSpace Z] (p : C(Z, MooreFreeLoopSpace M)) (m : ℕ) :
     IsIso (Γ.fibrationHomologyMap p m) :=
-  Γ.isIso_fibrationHomologyMap (DGMorseRegionDatum.isSublevelRegion_iff.2
-    ⟨b, hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose,
-      fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq⟩) p m
+  Γ.isIso_fibrationHomologyMap (D.isSublevelRegion_freeLoopRegion hr hc hS hD) p m
 
 end TauCeti.Manifold

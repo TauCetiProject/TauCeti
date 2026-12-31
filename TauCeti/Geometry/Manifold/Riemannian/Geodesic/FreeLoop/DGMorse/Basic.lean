@@ -105,6 +105,8 @@ the same Morse functions and the same critical points.
   critical points to the base loop.
 * `TauCeti.Manifold.exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel`: the
   Morse–Smale data on all the manifolds `Mⁿ⁺¹`.
+* `TauCeti.DGMorseRegionDatum.isSublevelRegion_freeLoopRegion`: over such a union, the region is a
+  sublevel region of every DG Morse datum with the energy carrier as strict sublevel.
 * `TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a regular value.
 * `TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a
   common level for all the approximations.
@@ -484,8 +486,24 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
-  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (k : Type) [CommRing k]
-  (γ₀ : MooreFreeLoopSpace M)
+  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
+
+/-- **The region over a union of path components of the free loop space is a sublevel region** of
+every DG Morse datum whose Morse function has the energy carrier as strict sublevel at some
+level. -/
+theorem _root_.TauCeti.DGMorseRegionDatum.isSublevelRegion_freeLoopRegion {c : ℝ}
+    (hc : √(2 * c) < r) {n : ℕ} {S : Set (MooreFreeLoopSpace M)}
+    (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) {Y : Type*} [TopologicalSpace Y]
+    {φ : C(freeLoopRegion hr hc n S, Y)} {y₀ : Y} {k : Type} [CommRing k]
+    (D : DGMorseRegionDatum (Fin (n + 1) → E) φ y₀ k) {b : ℝ}
+    (hD : {q | D.morseFunction q < b} =
+      (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c) :
+    D.IsSublevelRegion :=
+  DGMorseRegionDatum.isSublevelRegion_iff.2
+    ⟨b, hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose,
+      fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq⟩
+
+variable (k : Type) [CommRing k] (γ₀ : MooreFreeLoopSpace M)
 
 /-- **DG Morse data on the energy carriers of the free loop space.** Let `M` be a closed Riemannian
 manifold, `c` a cut-off with `√(2c) < r` which is a regular value of the energy on `Mⁿ⁺¹`, and `γ₀`
