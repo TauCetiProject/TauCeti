@@ -75,7 +75,7 @@ theorem isOrientationPreservingAt_boundaryOrientation_iff
     (hg : ∀ᶠ y in 𝓝 x, (g y : W') = f y) :
     IsOrientationPreservingAt (boundaryOrientation o) (boundaryOrientation o') g x ↔
       IsOrientationPreservingAt o o' f x := by
-  have hd := boundaryTangentCorr_mfderiv (hf.mdifferentiableAt hk) hg
+  have hd := (hf.mdifferentiableAt hk).boundaryTangentCorr_mfderiv hg
   obtain ⟨L, hL⟩ := hf.isInvertible_mfderiv hk
   have hinj : Function.Injective (mfderiv (𝓡 n) (𝓡 n) g x) :=
     (injective_iff_map_eq_zero _).2 fun u ↦
@@ -157,7 +157,7 @@ theorem isOrientationPreservingAt_boundaryOrientation_comp_iff
   rw [hga.isOrientationPreservingAt_iff,
     ← hf.isOrientationPreservingAt_boundaryOrientation_iff hk hg]
   exact ⟨fun hgp ↦ hgp.of_comp_right ha <|
-    mdifferentiableAt_boundary_of_eventually_coe_eq (hf.mdifferentiableAt hk) hg,
+    (hf.mdifferentiableAt hk).boundary_of_eventually_coe_eq hg,
     fun hgp ↦ hgp.comp ha⟩
 
 /-- Let `f` be a local diffeomorphism at `a x`, of class `C^k` with `k ≠ 0`, where `a : M → ∂W`
@@ -181,6 +181,7 @@ end IsLocalDiffeomorphAt
 
 /-- For the induced orientations of the boundaries, the restriction of a local diffeomorphism `f`
 to the boundaries preserves orientation at a point exactly when `f` does. -/
+@[simp]
 theorem IsLocalDiffeomorph.isOrientationPreservingAt_restrictBoundary_iff
     (hf : IsLocalDiffeomorph (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k f) (hk : k ≠ 0)
     {x : (𝓡∂ (n + 1)).boundary W} :
@@ -191,6 +192,7 @@ theorem IsLocalDiffeomorph.isOrientationPreservingAt_restrictBoundary_iff
 
 /-- For the induced orientations of the boundaries, the restriction of a local diffeomorphism `f`
 to the boundaries reverses orientation at a point exactly when `f` does. -/
+@[simp]
 theorem IsLocalDiffeomorph.isOrientationReversingAt_restrictBoundary_iff
     (hf : IsLocalDiffeomorph (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k f) (hk : k ≠ 0)
     {x : (𝓡∂ (n + 1)).boundary W} :
@@ -201,6 +203,7 @@ theorem IsLocalDiffeomorph.isOrientationReversingAt_restrictBoundary_iff
 
 /-- For the induced orientations of the boundaries, the restriction of a diffeomorphism `Φ` to the
 boundaries preserves orientation at a point exactly when `Φ` does. -/
+@[simp]
 theorem Diffeomorph.isOrientationPreservingAt_restrictBoundary_iff
     (Φ : W ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ W') (hk : k ≠ 0) {x : (𝓡∂ (n + 1)).boundary W} :
     IsOrientationPreservingAt (boundaryOrientation o) (boundaryOrientation o')
@@ -210,6 +213,7 @@ theorem Diffeomorph.isOrientationPreservingAt_restrictBoundary_iff
 
 /-- For the induced orientations of the boundaries, the restriction of a diffeomorphism `Φ` to the
 boundaries reverses orientation at a point exactly when `Φ` does. -/
+@[simp]
 theorem Diffeomorph.isOrientationReversingAt_restrictBoundary_iff
     (Φ : W ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ W') (hk : k ≠ 0) {x : (𝓡∂ (n + 1)).boundary W} :
     IsOrientationReversingAt (boundaryOrientation o) (boundaryOrientation o')

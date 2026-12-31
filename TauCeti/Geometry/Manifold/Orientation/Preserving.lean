@@ -408,7 +408,10 @@ theorem _root_.Filter.EventuallyEq.isOrientationPreservingAt_iff [IsManifold I 1
     IsOrientationPreservingAt o o' g x from ⟨key h, key h.symm⟩
   rintro f g h ⟨e, he, ho⟩
   -- The tangent spaces at `f x` and at `g x` are both the model space `E'`.
-  refine ⟨(e : E ≃L[ℝ] E'), he.trans h.mfderiv_eq, ho.trans ?_⟩
+  refine ⟨(e : E ≃L[ℝ] E'), ContinuousLinearMap.ext fun v ↦ ?_, ho.trans ?_⟩
+  · -- `EventuallyEq.mfderiv_eq` composes the derivative of `g` with the cast from the tangent space
+    -- at `g x` to that at `f x`. On vectors this cast is by definition the identity.
+    exact (DFunLike.congr_fun he v).trans (DFunLike.congr_fun h.mfderiv_eq v)
   exact congrArg (β := _root_.Orientation ℝ E' ι) (fun y ↦ o'.orientationAt y) h.self_of_nhds
 
 /-- Of two maps which agree near `x`, one reverses orientation at `x` exactly when the other
