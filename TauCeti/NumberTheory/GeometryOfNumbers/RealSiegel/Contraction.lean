@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Conjugation contracts a unipotent radical on a Siegel domain
@@ -107,13 +108,6 @@ private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} 
     rw [inv_eq_one_div]
     exact div_le_div_of_nonneg_right hm (ha l).le
 
-/-- The entries of the inverse of a diagonal matrix. -/
-private theorem coe_inv_diagonal (a : Fin n → ℝˣ) :
-    (↑(GeneralLinearGroup.diagonal a)⁻¹ : Matrix (Fin n) (Fin n) ℝ) =
-      diagonal fun l ↦ (a l : ℝ)⁻¹ := by
-  rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
-  simp only [Pi.inv_apply, Units.val_inv_eq_inv_val]
-
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}
     (hA : 0 ≤ A) (hc₂ : 0 ≤ c₂) (ha : ∀ i, 0 < (a i : ℝ))
@@ -127,7 +121,8 @@ private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin 
     refine (norm_mul_le _ _).trans (mul_le_mul ?_ h₁ (norm_nonneg _) hA)
     rw [l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg hA]
     exact fun l ↦ by simpa [abs_of_pos (ha l)] using (hle l).1
-  · rw [_root_.mul_inv_rev, Units.val_mul, coe_inv_diagonal, mul_comm A]
+  · rw [_root_.mul_inv_rev, Units.val_mul,
+      coe_inv_of_coe_eq_diagonal (GeneralLinearGroup.coe_diagonal_apply a), mul_comm A]
     refine (norm_mul_le _ _).trans (mul_le_mul h₂ ?_ (norm_nonneg _) hc₂)
     rw [l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg hA]
     exact fun l ↦ by simpa [abs_of_pos (ha l)] using (hle l).2
@@ -139,7 +134,7 @@ private theorem exists_inv_diagonal_mul_mul_diagonal_eq {a : Fin n → ℝˣ} {M
     (hij : i ⋖ j) {Z : Matrix (Fin n) (Fin n) ℝ} (hZ : ∀ l m, |Z l m| ≤ L)
     (hZ0 : ∀ l m, ¬(l < j ∧ j ≤ m) → Z l m = 0) :
     ∃ Y : Matrix (Fin n) (Fin n) ℝ, (∀ l m, |Y l m| ≤ L * M ^ 2) ∧
-      (diagonal fun l ↦ (a l : ℝ)⁻¹) * Z * (diagonal fun l ↦ (a l : ℝ)) =
+      diagonal (fun l ↦ (a l : ℝ))⁻¹ * Z * (diagonal fun l ↦ (a l : ℝ)) =
         ((a j : ℝ) / a i) • Y := by
   refine ⟨.of fun l m ↦ Z l m * ((a m / a l) / (a j / a i)), fun l m ↦ ?_, ?_⟩
   · rw [of_apply, abs_mul]
@@ -154,18 +149,18 @@ private theorem exists_inv_diagonal_mul_mul_diagonal_eq {a : Fin n → ℝˣ} {M
     · rw [hZ0 l m hlm, abs_zero, zero_mul]
       exact mul_nonneg hL (sq_nonneg M)
   · ext l m
-    rw [mul_diagonal, diagonal_mul, Matrix.smul_apply, of_apply, smul_eq_mul]
+    rw [mul_diagonal, diagonal_mul, Matrix.smul_apply, of_apply, smul_eq_mul, Pi.inv_apply]
     have := (ha l).ne'
     have := (ha i).ne'
     have := (ha j).ne'
     field_simp
 
-/-- **Contraction on a Siegel domain of `GLₙ(ℝ)`.** Let `x` lie in the Siegel domain `Σₙ(u, t)` and
-have determinant `±1`. For two consecutive indices `i < j` and a number `r > 0`, bounded by a
-multiple of `(1 + ‖x‖ + ‖x⁻¹‖) ^ (-1 / n)`, the following holds: `x⁻¹ Z x` lies in `r • B` for all
+/-- **Contraction on a Siegel domain of `GLₙ(ℝ)`.** Let `n ≥ 2` and `t > 0`. There are a compact set
+`B` of matrices and a constant `c` such that the following holds for every `x` in the Siegel domain
+`Σₙ(u, t)` with determinant `±1`. There are consecutive indices `i < j` and a number `r > 0`,
+depending on `x`, with `(1 + ‖x‖ + ‖x⁻¹‖) * r ^ n ≤ c`, such that `x⁻¹ Z x` lies in `r • B` for all
 matrices `Z` with entries bounded by `L` that vanish outside the block of the rows before `j` and
-the columns from `j` on. The compact set `B` does not depend on `x`. For the Iwasawa decomposition
-`x = v a k` one takes `r = a j / a i` for the indices for which this is smallest. -/
+the columns from `j` on. -/
 theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht : 0 < t) (L : ℝ) :
     ∃ (B : Set (Matrix (Fin n) (Fin n) ℝ)) (c : ℝ), IsCompact B ∧
       ∀ x ∈ standardDomain n u t, |(x : Matrix (Fin n) (Fin n) ℝ).det| = 1 →
@@ -187,12 +182,15 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
   intro x hx hdet
   obtain ⟨a, w, hw, rfl, hprod, ha, hM⟩ := h x hx
   obtain ⟨i, j, hij, hle⟩ := exists_covBy_forall_le ha (hprod.symm.trans hdet) hM
+  -- the quotient `a i / a j` is the largest one of consecutive entries
   refine ⟨i, j, hij, a j / a i, div_pos (ha j) (ha i), ?_, fun Z hZ hZ0 ↦ ?_⟩
   · set A := M * (M * (a i / a j : ℝ)) ^ n with hA
     have hr : 0 < (a j : ℝ) / a i := div_pos (ha j) (ha i)
     have hAr : A * ((a j : ℝ) / a i) ^ n = M ^ n * M := by
-      rw [hA, mul_assoc, ← mul_pow, mul_assoc, div_mul_div_cancel₀ (ha j).ne', div_self (ha i).ne',
-        mul_one, mul_comm]
+      have := (ha i).ne'
+      have := (ha j).ne'
+      rw [hA, mul_pow, div_pow, div_pow]
+      field_simp
     calc _ ≤ (1 + A * c₁ + A * max c₂ 0) * ((a j : ℝ) / a i) ^ n := by
           refine mul_le_mul_of_nonneg_right ?_ (by positivity)
           exact one_add_norm_add_norm_inv_le ((ha i).le.trans (hle i).1) (le_max_right _ _) ha hle
@@ -206,7 +204,8 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
           ring
   · obtain ⟨Y, hY, hYZ⟩ := exists_inv_diagonal_mul_mul_diagonal_eq ha hM hij hZ hZ0
     refine ⟨_, ⟨(w, Y), ⟨hw, fun l _ m _ ↦ abs_le.1 (hY l m)⟩, rfl⟩, ?_⟩
-    rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul, coe_inv_diagonal,
+    rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul,
+      coe_inv_of_coe_eq_diagonal (GeneralLinearGroup.coe_diagonal_apply a),
       GeneralLinearGroup.coe_diagonal_apply, ← smul_mul_assoc, ← mul_smul_comm, ← hYZ]
     simp only [Matrix.mul_assoc]
 

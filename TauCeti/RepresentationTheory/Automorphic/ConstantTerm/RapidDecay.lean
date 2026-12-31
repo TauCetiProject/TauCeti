@@ -43,12 +43,12 @@ subset of `G`, where they satisfy the same growth estimate as at `g`.
 
 * `TauCeti.adelicSmoothFunctions.exists_forall_norm_apply_mul_le_of_isContractedAt`: the estimate
   after `m` steps, with constants that do not depend on `f`, `N` or the point.
-* `TauCeti.adelicSmoothFunctions.representation_isBigO_pow_mul_rpow_of_isContractedAt`: if `f` has
+* `TauCeti.adelicSmoothFunctions.isBigO_representation_pow_mul_rpow_of_isContractedAt`: if `f` has
   uniform growth of exponent `a` and is cuspidal, and at each `x ∈ S` one of the subgroups `N i` is
   contracted into `r x • B`, then all derivatives of `f` are `O(r ^ m * H ^ a)` on `S`, for all `m`.
-* `TauCeti.adelicSmoothFunctions.representation_isBigO_rpow_of_isContractedAt`: for `r = H ^ (-ε)`
+* `TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_isContractedAt`: for `r = H ^ (-ε)`
   with `ε > 0`, all derivatives of `f` are `O(H ^ b)` on `S` for every real `b`.
-* `TauCeti.adelicSmoothFunctions.representation_isBigO_rpow_of_mem_cuspForms`: the same for cusp
+* `TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms`: the same for cusp
   forms.
 
 ## References
@@ -154,17 +154,6 @@ private theorem exists_sum_abs_repr_tangentAd_le {κ : Type*} [Fintype κ]
   obtain ⟨c, hc⟩ := (hΩ.prod hB).exists_bound_of_continuousOn hcont.continuousOn
   exact ⟨max c 0, le_max_right _ _, fun y hy X hX ↦
     ((le_abs_self _).trans (hc (y, X) ⟨hy, hX⟩)).trans (le_max_left _ _)⟩
-
-/-- **The mean value theorem along a one-parameter subgroup**: a bound for the derivative of `f`
-along `X` at the points `(x exp (s X), t)` with `0 ≤ s ≤ 1` bounds the difference of the values of
-`f` at `(x exp X, t)` and `(x, t)`. -/
-theorem norm_apply_mul_mulInvariantExp_sub_le (f : adelicSmoothFunctions I G D)
-    (X : GroupLieAlgebra I G) (x : G) (t : D) {C : ℝ} (hC : ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖(derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x * mulInvariantExp (s • X), t)‖ ≤ C) :
-    ‖f.val (x * mulInvariantExp X, t) - f.val (x, t)‖ ≤ C := by
-  simpa using norm_image_sub_le_of_norm_deriv_le_segment_01'
-    (fun s _ ↦ (hasDerivAt_apply_mul_mulInvariantExp_smul X f x t s).hasDerivWithinAt)
-      fun s hs ↦ hC s (Ico_subset_Icc_self hs)
 
 variable [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {J : Subgroup D}
 
@@ -286,7 +275,7 @@ variable {ι : Type*} {N : ι → Subgroup (G × D)} [∀ i, LocallyCompactSpace
 let `f` be cuspidal along the subgroups `N i`. If at every point `x` of `S` one of them is
 contracted into `r x • B`, for a compact set `B` and a function `r` bounded on `S`, then every
 derivative of `f` is `O(r ^ m * H ^ a)` on `S`, for every `m`. -/
-theorem representation_isBigO_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
+theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
     (hf : f ∈ cuspidalFunctions I Γ N) (hfH : f.val ∈ uniformGrowth I H a)
     {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B) (hr : r =O[𝓟 S] fun _ ↦ (1 : ℝ))
     (hS : ∀ x ∈ S, ∃ i, IsContractedAt I Γ (N i) J (r x • B) x)
@@ -325,7 +314,7 @@ theorem representation_isBigO_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈
 /-- **Rapid decay of cuspidal functions of uniform growth.** If at every point `x` of `S` one of the
 subgroups `N i` is contracted into `H x ^ (-ε) • B`, for a compact set `B` and some `ε > 0`, then
 every derivative of `f` is `O(H ^ b)` on `S`, for every real `b`. -/
-theorem representation_isBigO_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
+theorem isBigO_representation_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
     (hf : f ∈ cuspidalFunctions I Γ N) (hfH : f.val ∈ uniformGrowth I H a)
     {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B) {ε : ℝ} (hε : 0 < ε)
     (hS : ∀ x ∈ S, ∃ i, IsContractedAt I Γ (N i) J (H x ^ (-ε) • B) x)
@@ -335,7 +324,7 @@ theorem representation_isBigO_rpow_of_isContractedAt (hJ : f.val.val ∈ level I
   have hr : (fun x ↦ H x ^ (-ε)) =O[𝓟 S] fun _ ↦ (1 : ℝ) := .of_norm_le fun x ↦ by
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)]
     exact Real.rpow_le_one_of_one_le_of_nonpos (H.one_le x) (neg_nonpos.mpr hε.le)
-  refine (representation_isBigO_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hr hS u m).trans
+  refine (isBigO_representation_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hr hS u m).trans
     (.of_norm_le fun x ↦ ?_)
   rw [← Real.rpow_mul_natCast (H.nonneg x), ← Real.rpow_add (H.pos x),
     Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)]
@@ -347,7 +336,7 @@ theorem representation_isBigO_rpow_of_isContractedAt (hJ : f.val.val ∈ level I
 compact subset `B` of the Lie algebra such that at every point `x` of `S` one of the subgroups `N i`
 is contracted into `H x ^ (-ε) • B`, where `ε > 0`. Then every derivative of a cusp form is
 `O(H ^ b)` on `S`, for every real `b`. -/
-theorem representation_isBigO_rpow_of_mem_cuspForms (C : Lie.ReductiveCartanDatum I G)
+theorem isBigO_representation_rpow_of_mem_cuspForms (C : Lie.ReductiveCartanDatum I G)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ cuspForms I Γ C.fixedSubgroup N H.one_le)
     {ε : ℝ} (hε : 0 < ε)
     (hS : ∀ J : Subgroup D, IsOpen (J : Set D) → ∃ B : Set (GroupLieAlgebra I G), IsCompact B ∧
@@ -358,7 +347,7 @@ theorem representation_isBigO_rpow_of_mem_cuspForms (C : Lie.ReductiveCartanDatu
   obtain ⟨a, -, ha⟩ := hfa.growth.isBigO
   obtain ⟨J, hJ⟩ := mem_iff.mp f.property
   obtain ⟨B, hB, hSB⟩ := hS J.toSubgroup J.isOpen
-  exact representation_isBigO_rpow_of_isContractedAt (f := ⟨f, hfa.left⟩) hJ
+  exact isBigO_representation_rpow_of_isContractedAt (f := ⟨f, hfa.left⟩) hJ
     (coe_mem_cuspForms_iff (f := ⟨f, hfa.left⟩) |>.mp hf).2
     (mem_uniformGrowth_of_isBigO C hfa.compactFinite hfa.centerFinite ha) hB hε hSB u b
 
