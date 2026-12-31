@@ -29,7 +29,7 @@ maps induced by the stage maps `x ↦ F⁻ᵏ x`. The sheaf is itself the colimi
 (`AlgebraicGeometry.Scheme.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone`), and on a
 quasi-compact quasi-separated space with a basis of quasi-compact open sets, such as a scheme,
 sheaf cohomology commutes with filtered colimits
-(`TauCeti.Topology.preservesColimitsOfShape_functorH`, applied to sequences along an endomorphism
+(`TauCeti.Topology.preservesColimitsOfShape_functorH`, applied to sequential colimits
 in `TauCeti.Topology.isColimitFunctorHOfSequence`). The comparison is degreewise; the
 statement for complexes, `RΓ(X, W(𝒪_X)[1/F]) ≅ RΓ(X, WO_X)[1/F]`, is not formalized here.
 

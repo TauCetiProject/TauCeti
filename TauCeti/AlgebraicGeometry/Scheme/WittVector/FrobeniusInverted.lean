@@ -317,6 +317,14 @@ def frobeniusInvertedWittVectorAddCommGrpSheafι (n : ℕ) :
   (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
     (X.frobeniusInvertedWittVectorSheafι p n)
 
+/-- The stage map `x ↦ F⁻ⁿ x` of sheaves of abelian groups is the stage map of sheaves of rings,
+forgetting multiplication. -/
+theorem frobeniusInvertedWittVectorAddCommGrpSheafι_eq (n : ℕ) :
+    X.frobeniusInvertedWittVectorAddCommGrpSheafι p n =
+      (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+        (X.frobeniusInvertedWittVectorSheafι p n) :=
+  (rfl)
+
 /-- On sections over `U`, the stage map `x ↦ F⁻ⁿ x` of sheaves of abelian groups is the stage map
 of sheaves of rings. -/
 @[simp]
@@ -369,7 +377,7 @@ def isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone :
   (X.wittVectorSheaf p).isColimitOfSheafComposeIterateColimitCocone _
     (X.wittVectorAddCommGrpSheafFrobenius_eq p).symm (Iso.refl _) fun n ↦ by
       simp only [Iso.refl_hom, frobeniusInvertedWittVectorAddCommGrpSheafCocone_ι_app,
-        frobeniusInvertedWittVectorAddCommGrpSheafι, frobeniusInvertedWittVectorSheafι]
+        frobeniusInvertedWittVectorAddCommGrpSheafι_eq, frobeniusInvertedWittVectorSheafι]
       -- The identity is that of `W(𝒪_X)[1/F]`, which `simp` does not see as the codomain of the
       -- stage map, an iterate colimit, without unfolding `frobeniusInvertedWittVectorSheaf`.
       exact Category.comp_id _
