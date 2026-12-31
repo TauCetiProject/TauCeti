@@ -10,6 +10,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Nondegenerate
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Conformal
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Conformal
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # Sectional curvature under conformal change
@@ -25,7 +29,9 @@ All differentials, Hessians and norms on the right are for `g`. The orthonormal 
 `g`, rather than the rescaled metric; sectional curvature is independent of its normalization.
 The independent-pair hypotheses exclude the totalized quotient on degenerate pairs.
 
-These are contractions of the conformal curvature tensor, with convention
+The general formula is the positive-definite case of
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.sectionalCurvature_conformal`,
+with convention
 `R(X,Y)Z = ∇_X∇_Y Z - ∇_Y∇_X Z - ∇_[X,Y]Z`, so the round sphere has curvature `+1`.
 No completeness, compactness, connectedness or dimension restriction is used in the general
 formula. The surface formula explicitly requires dimension two.
@@ -82,38 +88,39 @@ theorem sectionalCurvature_leviCivitaConnection_rescale
         ⟪u, u⟫ * mvfderiv I φ x v ^ 2 + ⟪v, v⟫ * mvfderiv I φ x u ^ 2 -
         2 * ⟪u, v⟫ * mvfderiv I φ x u * mvfderiv I φ x v) /
           (Matrix.gram ℝ ![u, v]).det - ‖mgradient I φ x‖ ^ 2) := by
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have hφ : ContMDiff I 𝓘(ℝ) ∞ φ := by
-    simpa only [hfφ, Real.log_exp, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using
-      (hf.log fun y ↦ (hf_pos y).ne').div_const 2
-  have hH (a b : TangentSpace I x) : g.inner x
-      (CovariantDerivative.leviCivitaConnection I M (mgradient I φ) x a) b =
-        hessian I φ x a b := (I.hessian_eq_inner_leviCivitaConnection_mgradient φ x a b).symm
-  have hd (a : TangentSpace I x) : g.inner x (mgradient I φ x) a = mvfderiv I φ x a :=
-    inner_mgradient a
-  have hdet : ⟪u, u⟫ * ⟪v, v⟫ - ⟪u, v⟫ ^ 2 ≠ 0 := by
-    rw [← Matrix.real_det_gram_fin_two]
-    exact (Matrix.posDef_gram_of_linearIndependent huv).det_pos.ne'
-  have hs : g.inner x v u = g.inner x u v := real_inner_comm u v
-  have hgram :
+  have hφ := hf.of_eq_exp_two_mul hfφ
+  have h' := isLeviCivitaConnection_conformal_leviCivitaConnection_rescale g hf hf_pos hfφ hφ
+  have := h'.contMDiffCovariantDerivative le_rfl (by simp)
+  have hg := conformal_ofRiemannianBundle_apply g hf hf_pos hfφ hφ x
+  -- The sectional curvature of `f g` is that of the nondegenerate metric `e^(2φ) g`.
+  have hK : (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection I M).sectionalCurvature
+        (CovariantDerivative.isMetricCompatible_leviCivitaConnection I) x u v) =
+      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+        (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).conformal φ hφ).sectionalCurvature
       (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩;
-        (Matrix.gram ℝ ![u, v]).det) =
-        f x ^ 2 * (g.inner x u u * g.inner x v v - g.inner x u v ^ 2) := by
-    simp [Matrix.det_fin_two, Matrix.gram_apply, inner_riemannianBundle, rescale_inner, hs]
-    ring
-  -- The numerator scales by `f`; its Gram denominator scales by `f²`.
-  simp only [CovariantDerivative.sectionalCurvature_apply]
-  rw [hgram]
-  simp only [Matrix.real_det_gram_fin_two, inner_riemannianBundle, rescale_inner,
-    curvatureTensor_leviCivitaConnection_rescale g hf hf_pos hfφ]
-  simp only [map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply,
-    smul_eq_mul, hH, hd]
-  rw [hs, hessian_symm x (hφ.of_le (by simp)).contMDiffAt v u]
-  -- Express the nonzero denominator and all metric coefficients in the same metric API.
-  simp only [inner_riemannianBundle] at hdet
-  field_simp [hdet, (hf_pos x).ne']
-  ring
+        CovariantDerivative.leviCivitaConnection I M) x u v := by
+    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+      ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩
+    exact (ContMDiffNondegenerateMetric.sectionalCurvature_eq_of_apply_eq_inner _ _ _
+      (fun v w ↦ by rw [hg, inner_riemannianBundle]) u v).symm
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  have h :=
+    ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
+  have hG : ((ContMDiffNondegenerateMetric.ofRiemannianBundle I M) x).toBilinForm.gramDet ![u, v] =
+      (Matrix.gram ℝ ![u, v]).det := by
+    simp only [ContMDiffNondegenerateMetric.gramDet_toBilinForm_pair,
+      ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, Matrix.real_det_gram_fin_two]
+  rw [hK, h.sectionalCurvature_conformal h' (by simp)
+      (hG.trans_ne (Matrix.posDef_gram_of_linearIndependent huv).det_pos.ne'), hG,
+    ContMDiffNondegenerateMetric.sectionalCurvature_eq_of_apply_eq_inner _ _
+      (CovariantDerivative.isMetricCompatible_leviCivitaConnection I)
+      (fun v w ↦ by rw [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply]), hfφ]
+  simp only [ContMDiffNondegenerateMetric.gradient_ofRiemannianBundle,
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, real_inner_self_eq_norm_sq,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- For a pair orthonormal in `g`, conformal change subtracts the two directional Hessians and
 adds the squared differential in the plane minus the full squared gradient norm. -/

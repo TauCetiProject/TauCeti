@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.LimitGroup.ResiduallyFree
 import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
 import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 import TauCeti.GroupTheory.GroupAlgGeom.SolutionImage
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # The centralizer of a generator, commuting pairs, and the union of two centralizers
@@ -321,7 +321,7 @@ theorem maximal_isIrreducible_subset_setOf_mem_zpowers_of_or_iff (a b : α)
       ⋃ i, ![{v | v () ∈ zpowers (of a)}, {v | v () ∈ zpowers (of b)}] i := by
     ext
     simp [Fin.exists_fin_two]
-  rw [hU, maximal_isIrreducible_subset_iUnion_iff
+  rw [hU, (locallyFinite_of_finite _).maximal_isIrreducible_subset_iUnion_iff
     (Fin.forall_fin_two.2 ⟨isClosed_setOf_mem_zpowers_of () a, isClosed_setOf_mem_zpowers_of () b⟩)
     (Fin.forall_fin_two.2 ⟨isIrreducible_setOf_mem_zpowers_of a,
       isIrreducible_setOf_mem_zpowers_of b⟩), Fin.exists_fin_two]

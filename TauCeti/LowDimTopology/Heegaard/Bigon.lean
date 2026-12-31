@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+public import TauCeti.LowDimTopology.Heegaard.Corner
 
 /-!
 # Bigon regions of a Heegaard diagram
@@ -14,6 +14,11 @@ A bigon region `R` of a Heegaard diagram, a region with two corners, is bounded 
 one `β`-arc. This file treats a bigon to the left of the `α`-arc starting at a point `p` and to the
 right of some `β`-arc, on the incidence data `TauCeti.HeegaardRegionSystem`, and computes its
 contribution to the hat differential.
+
+**Corners and folding.** The two arcs from a corner of a region with two corners lead to its other
+corner (`TauCeti.HeegaardRegionSystem.IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two`).
+So a row of squares which ends at a bigon is folded there: the curve on its side turns around the
+bigon (`TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`).
 
 **The sides of the bigon.** The two corners of `R` are those at the two ends `p` and `p⁺` of the
 `α`-arc. So the `β`-arc also starts at `p`
@@ -40,6 +45,8 @@ of Maslov index zero.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`: a row of squares
+  folds at a bigon.
 * `TauCeti.HeegaardRegionSystem.betaNext_eq_alphaNext_of_cornerCount_eq_two`: the two sides of a
   bigon have the same ends.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_of_cornerCount_eq_two`: a bigon with Euler
@@ -73,34 +80,88 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} [Fintype Point] [DecidableEq Region]
   {r : Region} {p q : Point}
 
-section Sides
+section Corners
 
-/-- The corners of a region with two corners to the left of the `α`-arc starting at `p` are the
-corner at the start of the arc and the one at its end. -/
-private theorem eq_or_eq_of_cornerRegion_eq (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
-    {k : Fin 4} (hq : H.cornerRegion q k = r) :
-    (q = p ∧ k = 2) ∨ (q = H.alphaNext p ∧ k = 0) := by
+open Corner
+
+variable {σ : Point → Bool} {c : Corner Point}
+
+/-- A region with two corners, one of them at the quadrant `c`, has its other corner at the other
+end of the `α`-arc bounding `c`. -/
+theorem regionAt_eq_iff_of_cornerCount_eq_two (h : H.cornerCount (H.regionAt c) = 2)
+    {d : Corner Point} :
+    H.regionAt d = H.regionAt c ↔ d = c ∨ d = (H.alphaStep c).crossBeta := by
   classical
-  have hsub : ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) ⊆
-      ({c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} : Finset (Point × Fin 4)) := by
-    simp [Finset.insert_subset_iff, cornerRegion_eq, hp]
-  have heq := Finset.eq_of_subset_of_card_le hsub (by
-    rw [← H.cornerCount_eq_card, hr, Finset.card_pair (by simp)])
-  have hmem : (q, k) ∈ ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) := by
-    rw [heq]
-    simpa using hq
-  simpa using hmem
+  have hs : ({c, (H.alphaStep c).crossBeta} : Finset (Corner Point)) =
+      ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) :=
+    Finset.eq_of_subset_of_card_le (by simp [Finset.insert_subset_iff]) (by
+      rw [← cornerCount_eq_card_regionAt, h,
+        Finset.card_pair (ne_of_not_isPositive_iff (by simp)).symm])
+  simpa using (Finset.ext_iff.mp hs d).symm
+
+/-- **The corners of a bigon.** The boundary of the `α`-part of the boundary of a region with two
+corners is supported at its corners. -/
+theorem alphaArcBoundary_alphaBoundary_single_of_cornerCount_eq_two [DecidableEq Point]
+    (h : H.cornerCount (H.regionAt c) = 2) (hc : c.IsPositive) :
+    H.alphaArcBoundary (H.alphaBoundary (Pi.single (H.regionAt c) 1)) =
+      Pi.single (H.alphaStep c).point 1 - Pi.single c.point 1 := by
+  ext p
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner _ ⟨p, true, true⟩]
+  simp only [Pi.single_apply, regionAt_eq_iff_of_cornerCount_eq_two h, Pi.sub_apply]
+  rcases c with ⟨q, _ | _, _ | _⟩ <;>
+    simp_all [isPositive_iff, Corner.ext_iff, point_alphaStep, sub_eq_neg_add]
+
+/-- **The two sides of a bigon have the same ends**: from a corner of a region with two corners,
+the two arcs which bound it lead to the same corner. -/
+theorem IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two (hσ : H.IsCrossingSign σ)
+    (h : H.cornerCount (H.regionAt c) = 2) :
+    (H.alphaStep c).crossBeta = (H.betaStep σ c).crossAlpha :=
+  (((regionAt_eq_iff_of_cornerCount_eq_two h).mp
+    (hσ.regionAt_crossAlpha_betaStep c)).resolve_left (ne_of_not_isPositive_iff (by simp))).symm
+
+/-- **A row of squares folds at a bigon.** Suppose that `k` squares followed by a bigon are reached
+by `α`-steps from the quadrant `c`. Then the `α`-curve turns around the bigon: the quadrants reached
+by `i` and by `j` steps with `i + j = 2 * k + 1` are at the two ends of a `β`-arc across the row. -/
+theorem IsCrossingSign.alphaStep_pow_eq_opposite_betaStep (hσ : H.IsCrossingSign σ) {k : ℕ}
+    (hsq : ∀ i < k, H.IsSquareAt σ ((H.alphaStep ^ i) c))
+    (h : H.cornerCount (H.regionAt ((H.alphaStep ^ k) c)) = 2) {i j : ℕ} (hij : i + j = 2 * k + 1) :
+    (H.alphaStep ^ j) c = (H.betaStep σ ((H.alphaStep ^ i) c)).opposite := by
+  have key (t : ℕ) (ht : t ≤ k) :
+      (H.alphaStep ^ (k + 1 + t)) c = (H.betaStep σ ((H.alphaStep ^ (k - t)) c)).opposite := by
+    induction t with
+    | zero =>
+      rw [add_zero, Nat.sub_zero, pow_succ', Equiv.Perm.mul_apply, ← crossBeta_crossAlpha,
+        ← hσ.crossBeta_alphaStep_eq_of_cornerCount_eq_two h, crossBeta_crossBeta]
+    | succ t ih =>
+      rw [← add_assoc, pow_succ', Equiv.Perm.mul_apply, ih (by omega),
+        show k - t = k - (t + 1) + 1 by omega, pow_succ' _ (k - (t + 1)), Equiv.Perm.mul_apply,
+        (hsq (k - (t + 1)) (by omega)).betaStep_alphaStep hσ, alphaStep_opposite_alphaStep]
+  rcases Nat.lt_or_ge k j with hj | hj
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [show i = k - t by omega]
+    exact key t (by omega)
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le (show k + 1 ≤ i by omega)
+    rw [key t (by omega), betaStep_opposite_betaStep, opposite_opposite,
+      show k - t = j by omega]
+
+end Corners
+
+section Sides
 
 /-- A bigon is to the left of only one `α`-arc. -/
 theorem alphaLeft_eq_iff_of_cornerCount_eq_two (hr : H.cornerCount r = 2)
     (hp : H.alphaLeft p = r) : H.alphaLeft q = r ↔ q = p := by
-  refine ⟨fun hq => ?_, fun hq => hq ▸ hp⟩
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 2) (by simpa [cornerRegion_eq])
+  have h := regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, true⟩)
+  rw [regionAt_mk_true_true, regionAt_mk_true_true, hp] at h
+  simp [h, Corner.ext_iff]
 
 /-- A bigon to the left of an `α`-arc is to the right of none. -/
 theorem alphaRight_ne_of_cornerCount_eq_two (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
     (q : Point) : H.alphaRight q ≠ r := fun hq => by
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 3) (by simpa [cornerRegion_eq])
+  have h := (regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, false⟩)).mp (by simp [hp, hq])
+  simp [Corner.ext_iff] at h
 
 /-- **The two sides of a bigon start at the same point**, when the bigon is to the left of an
 `α`-arc and to the right of a `β`-arc. -/
