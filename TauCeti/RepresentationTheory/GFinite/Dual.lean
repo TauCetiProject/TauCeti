@@ -38,8 +38,8 @@ and an infinite-dimensional space is not its own double dual.
   `G`-finite linear forms on a semisimple representation is semisimple.
 * `Representation.HasFiniteMultiplicities.of_injective_dual`: it has finite multiplicities if the
   given representation has.
-* `Representation.HasFiniteMultiplicities.exists_forall_apply_eq`: in that case, its `G`-finite
-  linear forms are the evaluations at vectors.
+* `Representation.HasFiniteMultiplicities.exists_forall_apply_eq`: in that case, each of
+  its `G`-finite linear forms is evaluation at a vector.
 
 ## References
 
@@ -119,8 +119,8 @@ theorem of_injective_dual [ρ.IsSemisimpleRepresentation] (hρ : ρ.HasFiniteMul
   refine DFunLike.ext _ _ fun u ↦ hi ?_
   simpa only [IntertwiningMap.comp_apply] using DFunLike.congr_fun h u
 
-/-- **The `G`-finite linear forms on a locally finite space `U` of linear forms on `V` are the
-evaluations at the vectors of `V`**, if the representation on `V` is semisimple with finite
+/-- **Every `G`-finite linear form on a locally finite space `U` of linear forms on `V` is
+evaluation at a vector of `V`**, if the representation on `V` is semisimple with finite
 multiplicities. -/
 theorem exists_forall_apply_eq [ρ.IsSemisimpleRepresentation] (hρ : ρ.HasFiniteMultiplicities)
     (i : IntertwiningMap τ ρ.dual) (hi : Function.Injective i) (hτ : ∀ u, τ.IsGFinite u)
