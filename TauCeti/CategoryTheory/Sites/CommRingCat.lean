@@ -16,13 +16,17 @@ On any site, composing a sheaf of commutative rings with `forget₂ CommRingCat 
 of rings (`CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat`). This includes
 large sites such as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known
 to preserve the limits that the sheaf condition involves.
+
+A ring homomorphism `c` from a semiring `L` to the global sections of a sheaf of commutative rings,
+its sections over a terminal object, makes `L` act on the sections over every object, through
+`TauCeti.SheafOfModules.coefficientHom`.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
-universe u
+universe u w
 
 /-- Sheaves of commutative rings are sheaves of rings, on any site. This includes large sites such
 as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known to preserve the
@@ -42,3 +46,36 @@ instance CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingC
     have : Small.{u} (((S.arrows.diagram.op ⋙ P) ⋙ forget₂ CommRingCat RingCat) ⋙
       forget RingCat).sections := this
     exact isLimitOfPreserves (forget₂ CommRingCat RingCat) hc
+
+/-! ### Coefficients -/
+
+namespace TauCeti.SheafOfModules
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C} {B : Sheaf J CommRingCat.{u}}
+  {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
+
+/-- The ring homomorphism from `L` to the sections of `B` over `U` given by a ring homomorphism `c`
+from `L` to the global sections of `B`. -/
+def coefficientHom (U : Cᵒᵖ) : L →+* B.obj.obj U :=
+  (B.obj.map (hT.from U.unop).op).hom.comp c
+
+theorem coefficientHom_apply (U : Cᵒᵖ) (a : L) :
+    coefficientHom hT c U a = B.obj.map (hT.from U.unop).op (c a) :=
+  (rfl)
+
+/-- The coefficients are compatible with restriction. -/
+@[simp]
+theorem map_coefficientHom {U V : Cᵒᵖ} (f : U ⟶ V) (a : L) :
+    B.obj.map f (coefficientHom hT c U a) = coefficientHom hT c V a := by
+  rw [coefficientHom_apply, coefficientHom_apply, ← CommRingCat.comp_apply, ← Functor.map_comp,
+    show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
+
+variable {c} in
+/-- If an endomorphism `φ` of `B` acts on the coefficients through `σ` on global sections, then it
+does so on the sections over every object. -/
+theorem app_coefficientHom {φ : B ⟶ B} {σ : L → L}
+    (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)) (U : Cᵒᵖ) (a : L) :
+    φ.hom.app U (coefficientHom hT c U a) = coefficientHom hT c U (σ a) := by
+  rw [coefficientHom_apply, coefficientHom_apply, NatTrans.naturality_apply, hc]
+
+end TauCeti.SheafOfModules

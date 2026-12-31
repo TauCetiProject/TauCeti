@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SemilinearMap
 
 /-!
 # The sheaf of equivariant semilinear maps into a sheaf of rings
@@ -21,7 +22,8 @@ of `φ`-invariant sections. Let `c : L →+* B(T)` be a ring homomorphism to the
 φ (g m) = g (F m)
 ```
 
-form a sheaf of `A`-modules, which is contravariant in `(M, F)`.
+form a sheaf of `A`-modules, which is contravariant in `(M, F)`. It is a submodule of the sheaf of
+all `L`-linear maps `M → B(U)` (`TauCeti.SheafOfModules.semilinearMapSheaf`).
 
 The construction needs no relation between `φ` and `c`, and no finiteness of `M`. Its main use is
 the following case. Let `L` be commutative and `σ` an automorphism of `L` with `φ ∘ c = c ∘ σ`, let
@@ -33,7 +35,6 @@ product because they need no choice of a basis to be glued.
 
 ## Main definitions
 
-* `TauCeti.SheafOfModules.coefficientHom`: the ring homomorphism `L →+* B(U)` given by `c`.
 * `TauCeti.SheafOfModules.equivariantHomSheaf`: the sheaf of `A`-modules of equivariant maps. Its
   sections are built by `equivariantHomSheaf.mk` and read by `equivariantHomSheaf.coe`.
 * `TauCeti.SheafOfModules.equivariantHomSheafMap`: a linear map `M' → M` intertwining the
@@ -57,110 +58,9 @@ namespace SheafOfModules
 
 open _root_.SheafOfModules (unit)
 
-/-! ### Coefficients -/
-
-section Coefficients
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C} {B : Sheaf J CommRingCat.{u}}
-  {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
-
-/-- The ring homomorphism from `L` to the sections of `B` over `U` given by a ring homomorphism `c`
-from `L` to the global sections of `B`. -/
-def coefficientHom (U : Cᵒᵖ) : L →+* B.obj.obj U :=
-  (B.obj.map (hT.from U.unop).op).hom.comp c
-
-theorem coefficientHom_apply (U : Cᵒᵖ) (a : L) :
-    coefficientHom hT c U a = B.obj.map (hT.from U.unop).op (c a) :=
-  (rfl)
-
-/-- The coefficients are compatible with restriction. -/
-@[simp]
-theorem map_coefficientHom {U V : Cᵒᵖ} (f : U ⟶ V) (a : L) :
-    B.obj.map f (coefficientHom hT c U a) = coefficientHom hT c V a := by
-  rw [coefficientHom_apply, coefficientHom_apply, ← CommRingCat.comp_apply, ← Functor.map_comp,
-    show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
-
-variable {c} in
-/-- If an endomorphism `φ` of `B` acts on the coefficients through `σ` on global sections, then it
-does so on the sections over every object. -/
-theorem app_coefficientHom {φ : B ⟶ B} {σ : L → L}
-    (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)) (U : Cᵒᵖ) (a : L) :
-    φ.hom.app U (coefficientHom hT c U a) = coefficientHom hT c U (σ a) := by
-  rw [coefficientHom_apply, coefficientHom_apply, NatTrans.naturality_apply, hc]
-
-end Coefficients
-
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {A B : Sheaf J CommRingCat.{u}}
   {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
-
-/-! ### The sheaf of semilinear maps -/
-
-section SemilinearMap
-
-variable (M : Type u) [AddCommMonoid M] [Module L M]
-
-/-- The presheaf of `B`-modules `U ↦ Hom_L(M, B(U))`. -/
-private def semilinearMapPresheaf : PresheafOfModules.{u} (ringCatSheaf B).obj where
-  obj U := ModuleCat.of (B.obj.obj U) (M →ₛₗ[coefficientHom hT c U] B.obj.obj U)
-  map {U V} f := ModuleCat.ofHom
-    (X := ModuleCat.of (B.obj.obj U) (M →ₛₗ[coefficientHom hT c U] B.obj.obj U))
-    (Y := (ModuleCat.restrictScalars ((ringCatSheaf B).obj.map f).hom).obj
-      (ModuleCat.of (B.obj.obj V) (M →ₛₗ[coefficientHom hT c V] B.obj.obj V)))
-    { toFun g :=
-        { toFun m := B.obj.map f (g m)
-          map_add' := by simp
-          map_smul' a m := by simp }
-      map_add' g g' := LinearMap.ext fun m ↦ map_add (B.obj.map f).hom (g m) (g' m)
-      map_smul' r g := LinearMap.ext fun m ↦ map_mul (B.obj.map f).hom r (g m) }
-  -- the comparison maps of restrictions of scalars are the identity on elements, so both sides
-  -- below are evaluated by the restriction maps of `B`, by definition
-  map_id U := by
-    ext g
-    exact LinearMap.ext fun m ↦ congr($(B.obj.map_id U) (g m))
-  map_comp f f' := by
-    ext g
-    exact LinearMap.ext fun m ↦ congr($(B.obj.map_comp f f') (g m))
-
-private theorem isSheaf_semilinearMapPresheaf :
-    Presheaf.IsSheaf J (semilinearMapPresheaf hT c M).presheaf := by
-  rw [Presheaf.isSheaf_iff_isSheaf_forget J _ (CategoryTheory.forget AddCommGrpCat.{u}),
-    isSheaf_iff_isSheaf_of_type]
-  have hB := (isSheaf_iff_isSheaf_of_type _ _).mp
-    ((Presheaf.isSheaf_iff_isSheaf_forget J _ (CategoryTheory.forget CommRingCat.{u})).mp
-      B.property)
-  intro U S hS x hx
-  -- the sections and restriction maps of the presheaf are, by definition, semilinear maps to the
-  -- sections of `B` and composition with the restriction maps of `B`
-  let x' (V : C) (f : V ⟶ U) (hf : S f) : M →ₛₗ[coefficientHom hT c (op V)] B.obj.obj (op V) :=
-    x f hf
-  have hcomp (m : M) : Presieve.FamilyOfElements.Compatible
-      (P := B.obj ⋙ CategoryTheory.forget CommRingCat.{u})
-      (fun V f hf ↦ x' V f hf m : Presieve.FamilyOfElements _ S.arrows) :=
-    fun _ _ _ g₁ g₂ _ _ h₁ h₂ h ↦ LinearMap.congr_fun (hx g₁ g₂ h₁ h₂ h) m
-  have hsep {a b : B.obj.obj (op U)}
-      (hab : ∀ ⦃V⦄ (f : V ⟶ U), S f → B.obj.map f.op a = B.obj.map f.op b) : a = b :=
-    (hB S hS).isSeparatedFor.ext hab
-  -- glue the values at each `m`; the result is semilinear since `B` is separated
-  choose g hg _ using fun m ↦ hB S hS _ (hcomp m)
-  have hg' (m : M) ⦃V⦄ (f : V ⟶ U) (hf : S f) : B.obj.map f.op (g m) = x' V f hf m := hg m f hf
-  refine ⟨({ toFun := g
-             map_add' m m' := hsep fun V f hf ↦ by
-               rw [map_add, hg' _ f hf, hg' _ f hf, hg' _ f hf, map_add]
-             map_smul' a m := hsep fun V f hf ↦ by
-               rw [smul_eq_mul, map_mul, hg' _ f hf, hg' _ f hf, map_coefficientHom,
-                 LinearMap.map_smulₛₗ, smul_eq_mul] } :
-      M →ₛₗ[coefficientHom hT c (op U)] B.obj.obj (op U)),
-    fun V f hf ↦ LinearMap.ext fun m ↦ hg' m f hf, fun y hy ↦ ?_⟩
-  refine LinearMap.ext fun m ↦ hsep fun V f hf ↦ ?_
-  exact (LinearMap.congr_fun (hy f hf) m).trans (hg' m f hf).symm
-
-/-- The sheaf of `B`-modules whose sections over `U` are the `L`-linear maps from `M` to `B(U)`,
-where `L` acts on `B(U)` through `coefficientHom`. -/
-private def semilinearMapSheaf : _root_.SheafOfModules.{u} (ringCatSheaf B) :=
-  ⟨semilinearMapPresheaf hT c M, isSheaf_semilinearMapPresheaf hT c M⟩
-
-end SemilinearMap
 
 /-! ### The sheaf of equivariant maps -/
 
@@ -168,25 +68,39 @@ variable {M : Type u} [AddCommMonoid M] [Module L M]
   (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {σ : L →+* L} (F : M →ₛₗ[σ] M)
 
 /-- The equivariant maps, as a submodule of the sheaf of `A`-modules `U ↦ Hom_L(M, B(U))`. -/
--- By definition the sections of `semilinearMapSheaf hT c M` are the semilinear maps to the sections
--- of `B`, and `A` acts on them through `ι`.
+-- By definition the sections and restriction maps of the restriction of scalars along `ι` are those
+-- of `semilinearMapSheaf hT c M`, and a section `r` of `A` acts on them as `ι r`.
 private def equivariantHomSubmodule : ((_root_.SheafOfModules.restrictScalars
     ((sheafCompose J (forget₂ CommRingCat RingCat.{u})).map ι)).obj
       (semilinearMapSheaf hT c M)).Submodule where
   obj U :=
-    { carrier := {g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U |
-        ∀ m, φ.hom.app U (g m) = g (F m)}
-      add_mem' {g g' : M →ₛₗ[coefficientHom hT c U] B.obj.obj U} hg hg' m :=
-        (map_add (φ.hom.app U).hom (g m) (g' m)).trans congr($(hg m) + $(hg' m))
-      zero_mem' _ := map_zero (φ.hom.app U).hom
-      smul_mem' r (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U) hg m :=
-        (map_mul (φ.hom.app U).hom (ι.hom.app U r) (g m)).trans
-          congr($(congr(($hφ).hom.app U r)) * $(hg m)) }
-  map {U V} f (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U) hg m :=
-    (NatTrans.naturality_apply φ.hom f (g m)).trans congr(B.obj.map f $(hg m))
-  isSheaf U (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U) hg m := by
+    let E := semilinearMapSheafSectionsEquiv hT c M U
+    { carrier := {g : (semilinearMapSheaf hT c M).val.obj U |
+        ∀ m, φ.hom.app U (E g m) = E g (F m)}
+      add_mem' {g g' : (semilinearMapSheaf hT c M).val.obj U} hg hg' :=
+        have h (m : M) : φ.hom.app U (E (g + g') m) = E (g + g') (F m) := by
+          rw [map_add, LinearMap.add_apply, map_add, hg m, hg' m, LinearMap.add_apply]
+        h
+      zero_mem' :=
+        have h (m : M) : φ.hom.app U (E 0 m) = E 0 (F m) := by
+          rw [map_zero, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+        h
+      smul_mem' r (g : (semilinearMapSheaf hT c M).val.obj U) hg :=
+        have h (m : M) : φ.hom.app U (E (ι.hom.app U r • g) m) = E (ι.hom.app U r • g) (F m) := by
+          rw [map_smul, LinearMap.smul_apply, smul_eq_mul, map_mul, hg m,
+            isEigensection_one_iff.mp (isEigensection_app (hT := hT) hφ r), LinearMap.smul_apply,
+            smul_eq_mul]
+        h }
+  map {U V} f (g : (semilinearMapSheaf hT c M).val.obj U) hg m := by
+    refine (congrArg _ (semilinearMapSheafSectionsEquiv_map_apply hT c M f g m)).trans ?_
+    refine Eq.trans ?_ (semilinearMapSheafSectionsEquiv_map_apply hT c M f g (F m)).symm
+    rw [NatTrans.naturality_apply, hg m]
+  isSheaf U (g : (semilinearMapSheaf hT c M).val.obj U) hg m := by
+    -- `B` is separated, as the sheaf underlying `unit (ringCatSheaf B)`
     refine (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hg _ _ fun V f hf ↦ ?_
-    exact (NatTrans.naturality_apply φ.hom f.op _).symm.trans (hf m)
+    refine (NatTrans.naturality_apply φ.hom f.op _).symm.trans ?_
+    have h (m : M) := semilinearMapSheafSectionsEquiv_map_apply hT c M f.op g m
+    exact (congrArg _ (h m).symm).trans ((hf m).trans (h (F m)))
 
 /-- **The sheaf of equivariant maps**: the sheaf of `A`-modules whose sections over `U` are the
 `L`-linear maps `g : M → B(U)` with `φ (g m) = g (F m)`. -/
@@ -200,12 +114,12 @@ namespace equivariantHomSheaf
 /-- The section of the sheaf of equivariant maps given by an equivariant map. -/
 def mk (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U) (hg : ∀ m, φ.hom.app U (g m) = g (F m)) :
     (equivariantHomSheaf hT c ι φ hφ F).val.obj U :=
-  ⟨g, hg⟩
+  ⟨(semilinearMapSheafSectionsEquiv hT c M U).symm g, fun m ↦ by simpa using hg m⟩
 
 /-- The equivariant map underlying a section of the sheaf of equivariant maps. -/
 def coe (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     M →ₛₗ[coefficientHom hT c U] B.obj.obj U :=
-  g.val
+  semilinearMapSheafSectionsEquiv hT c M U g.val
 
 /-- The map underlying a section is equivariant. -/
 @[simp]
@@ -215,41 +129,43 @@ theorem app_coe_apply (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) (m 
 
 @[ext]
 theorem ext {g g' : (equivariantHomSheaf hT c ι φ hφ F).val.obj U} (h : coe g = coe g') : g = g' :=
-  Subtype.ext h
+  Subtype.ext ((semilinearMapSheafSectionsEquiv hT c M U).injective h)
 
 @[simp]
 theorem coe_mk (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U)
     (hg : ∀ m, φ.hom.app U (g m) = g (F m)) : coe (mk (hφ := hφ) g hg) = g :=
-  (rfl)
+  (semilinearMapSheafSectionsEquiv hT c M U).apply_symm_apply g
 
 @[simp]
 theorem mk_coe (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     mk (coe g) (app_coe_apply g) = g :=
-  (rfl)
+  ext (coe_mk _ _)
 
 @[simp]
 theorem coe_zero : coe (0 : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) = 0 :=
-  (rfl)
+  map_zero (semilinearMapSheafSectionsEquiv hT c M U)
 
 @[simp]
 theorem coe_add (g g' : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     coe (g + g') = coe g + coe g' :=
-  (rfl)
+  map_add (semilinearMapSheafSectionsEquiv hT c M U) g.val g'.val
 
 @[simp]
 theorem coe_neg (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) : coe (-g) = -coe g :=
-  (rfl)
+  map_neg (semilinearMapSheafSectionsEquiv hT c M U) g.val
 
 @[simp]
 theorem coe_sub (g g' : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     coe (g - g') = coe g - coe g' :=
-  (rfl)
+  map_sub (semilinearMapSheafSectionsEquiv hT c M U) g.val g'.val
 
 /-- `A` acts on equivariant maps by multiplication through `ι`. -/
 @[simp]
 theorem coe_smul (r : A.obj.obj U) (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     coe (r • g) = ι.hom.app U r • coe g :=
-  (rfl)
+  -- by definition `r` acts on a section of the restriction of scalars along `ι` as `ι r`
+  let g' : (semilinearMapSheaf hT c M).val.obj U := g.val
+  map_smul (semilinearMapSheafSectionsEquiv hT c M U) (ι.hom.app U r) g'
 
 /-- The restriction maps of the sheaf of equivariant maps are those of `B`. -/
 -- Not `@[simp]`, as for `eigensheaf.coe_map`: `simp` rewrites the ring `(ringCatSheaf A).obj.obj U`
@@ -259,7 +175,7 @@ theorem coe_map_apply {V : Cᵒᵖ} (f : U ⟶ V) (g : (equivariantHomSheaf hT c
     (m : M) :
     coe (hT := hT) (c := c) (hφ := hφ) (F := F) (U := V)
         ((equivariantHomSheaf hT c ι φ hφ F).val.map f g) m = B.obj.map f (coe g m) :=
-  (rfl)
+  semilinearMapSheafSectionsEquiv_map_apply hT c M f g.val m
 
 end equivariantHomSheaf
 
@@ -276,17 +192,29 @@ def equivariantHomSheafMap (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m) = F (f m))
   ⟨{  app U := ModuleCat.ofHom
         (X := (equivariantHomSheaf hT c ι φ hφ F).val.obj U)
         (Y := (equivariantHomSheaf hT c ι φ hφ F').val.obj U)
-        { toFun g := .mk ((equivariantHomSheaf.coe g).comp f) fun m ↦ by
+        { toFun g := equivariantHomSheaf.mk ((equivariantHomSheaf.coe g).comp f) fun m ↦ by
             simp [hf]
-          map_add' _ _ := (rfl)
-          map_smul' _ _ := (rfl) }
-      naturality _ := (rfl) }⟩
+          map_add' g g' := equivariantHomSheaf.ext <| by simp [LinearMap.add_comp]
+          map_smul' (r : A.obj.obj U) g := equivariantHomSheaf.ext <| by
+            rw [equivariantHomSheaf.coe_mk]
+            refine (congrArg (LinearMap.comp · f) (equivariantHomSheaf.coe_smul r g)).trans ?_
+            refine Eq.trans ?_ (equivariantHomSheaf.coe_smul r _).symm
+            rw [equivariantHomSheaf.coe_mk, LinearMap.smul_comp] }
+      naturality {U V} i := by
+        ext g
+        -- both sides are evaluated on sections one morphism at a time, by definition
+        refine equivariantHomSheaf.ext (LinearMap.ext fun m ↦ ?_)
+        have h (W) (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj W) (m : M') :=
+          LinearMap.congr_fun (equivariantHomSheaf.coe_mk (hφ := hφ) (F := F')
+            ((equivariantHomSheaf.coe g).comp f) fun m ↦ by simp [hf]) m
+        exact (h V _ m).trans <| (equivariantHomSheaf.coe_map_apply i g (f m)).trans <|
+          ((equivariantHomSheaf.coe_map_apply i _ m).trans congr(B.obj.map i $(h U g m))).symm }⟩
 
 theorem coe_equivariantHomSheafMap_app (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m) = F (f m))
     (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     equivariantHomSheaf.coe ((equivariantHomSheafMap hT c ι φ hφ f hf).val.app U g) =
       (equivariantHomSheaf.coe g).comp f :=
-  (rfl)
+  equivariantHomSheaf.coe_mk (hφ := hφ) ((equivariantHomSheaf.coe g).comp f) fun m ↦ by simp [hf]
 
 /-- Morphisms into a sheaf of equivariant maps agree if they do on underlying maps. -/
 theorem equivariantHomSheaf_hom_ext {N : _root_.SheafOfModules.{u} (ringCatSheaf A)}
@@ -300,44 +228,61 @@ theorem equivariantHomSheaf_hom_ext {N : _root_.SheafOfModules.{u} (ringCatSheaf
 @[simp]
 theorem equivariantHomSheafMap_id :
     equivariantHomSheafMap hT c ι φ hφ (LinearMap.id : M →ₗ[L] M) (F := F) (fun _ ↦ rfl) = 𝟙 _ :=
-  (rfl)
+  equivariantHomSheaf_hom_ext fun U g ↦ by
+    rw [coe_equivariantHomSheafMap_app, LinearMap.comp_id, SheafOfModules.id_val,
+      PresheafOfModules.id_app, ModuleCat.id_apply]
 
 /-- Composition of linear maps is composition of the induced morphisms, in the opposite order. -/
 theorem equivariantHomSheafMap_comp (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m) = F (f m))
     (f' : M'' →ₗ[L] M') (hf' : ∀ m, f' (F'' m) = F' (f' m)) :
     equivariantHomSheafMap hT c ι φ hφ (f.comp f') (fun m ↦ by simp [hf, hf']) =
       equivariantHomSheafMap hT c ι φ hφ f hf ≫ equivariantHomSheafMap hT c ι φ hφ f' hf' :=
-  (rfl)
+  equivariantHomSheaf_hom_ext fun U g ↦ by
+    rw [coe_equivariantHomSheafMap_app, SheafOfModules.comp_val, PresheafOfModules.comp_app,
+      ModuleCat.comp_apply, coe_equivariantHomSheafMap_app, coe_equivariantHomSheafMap_app,
+      LinearMap.comp_assoc]
+
+/-- The zero map induces the zero morphism. -/
+@[simp]
+theorem equivariantHomSheafMap_zero :
+    equivariantHomSheafMap hT c ι φ hφ (0 : M' →ₗ[L] M) (F := F) (F' := F') (fun _ ↦ by simp) =
+      0 :=
+  equivariantHomSheaf_hom_ext fun U g ↦ by
+    rw [coe_equivariantHomSheafMap_app, LinearMap.comp_zero]
+    exact equivariantHomSheaf.coe_zero.symm
 
 /-- Addition of linear maps is addition of the induced morphisms. -/
 theorem equivariantHomSheafMap_add (f f' : M' →ₗ[L] M)
     (hf : ∀ m, f (F' m) = F (f m)) (hf' : ∀ m, f' (F' m) = F (f' m)) :
     equivariantHomSheafMap hT c ι φ hφ (f + f') (fun m ↦ by simp [hf, hf']) =
       equivariantHomSheafMap hT c ι φ hφ f hf + equivariantHomSheafMap hT c ι φ hφ f' hf' :=
-  equivariantHomSheaf_hom_ext fun _ g ↦ LinearMap.ext fun m ↦
-    -- the sum of two morphisms is evaluated on sections one morphism at a time, by definition
-    map_add (equivariantHomSheaf.coe g) (f m) (f' m)
+  equivariantHomSheaf_hom_ext fun U g ↦ by
+    rw [coe_equivariantHomSheafMap_app, SheafOfModules.add_val, PresheafOfModules.add_app,
+      LinearMap.comp_add, ← coe_equivariantHomSheafMap_app f hf,
+      ← coe_equivariantHomSheafMap_app f' hf']
+    exact (equivariantHomSheaf.coe_add _ _).symm
 
 /-- A surjection of modules induces a monomorphism of sheaves of equivariant maps. -/
 theorem mono_equivariantHomSheafMap (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m) = F (f m))
     (hsurj : Function.Surjective f) : Mono (equivariantHomSheafMap hT c ι φ hφ f hf) where
   right_cancellation _ _ h := equivariantHomSheaf_hom_ext fun U s ↦
-    -- a composite is evaluated on sections one morphism at a time, by definition
-    LinearMap.cancel_right hsurj |>.mp congr(equivariantHomSheaf.coe (($h).val.app U s))
+    LinearMap.cancel_right hsurj |>.mp <| by
+      simpa only [SheafOfModules.comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply,
+        coe_equivariantHomSheafMap_app] using congr(equivariantHomSheaf.coe (($h).val.app U s))
 
 /-! ### Rank one -/
+
+/-- An equivariant map sends eigenvectors of `F` to eigensections. -/
+theorem equivariantHomSheaf.isEigensection_coe_apply {a : A.obj.obj (op T)} {a' : L}
+    (ha : ι.hom.app (op T) a = c a') {m : M} (hF : F m = a' • m)
+    (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
+    IsEigensection ι φ hT a (equivariantHomSheaf.coe g m) := by
+  rw [isEigensection_iff, equivariantHomSheaf.app_coe_apply, hF, map_smulₛₗ,
+    NatTrans.naturality_apply, ha, coefficientHom_apply, smul_eq_mul]
 
 section RankOne
 
 variable {I : Type*} [Unique I] (b : Module.Basis I L M)
-
-/-- The image of the basis vector under an equivariant map is an eigensection. -/
-theorem equivariantHomSheaf.isEigensection_coe_default {a : A.obj.obj (op T)} {a' : L}
-    (ha : ι.hom.app (op T) a = c a') (hF : F (b default) = a' • b default)
-    (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
-    IsEigensection ι φ hT a (equivariantHomSheaf.coe g (b default)) := by
-  rw [isEigensection_iff, equivariantHomSheaf.app_coe_apply, hF, map_smulₛₗ,
-    NatTrans.naturality_apply, ha, coefficientHom_apply, smul_eq_mul]
 
 variable (hT hφ) in
 /-- **Rank one.** Suppose that `φ` acts on the coefficients through `σ`. If `M` is free with one
@@ -350,7 +295,7 @@ def equivariantHomSheafIsoEigensheaf (hc : ∀ x, φ.hom.app (op T) (c x) = c (�
     equivariantHomSheaf hT c ι φ hφ F ≅ eigensheaf ι φ hφ hT a :=
   let e (U : Cᵒᵖ) : (equivariantHomSheaf hT c ι φ hφ F).val.obj U ≃ₗ[A.obj.obj U]
       (eigensheaf ι φ hφ hT a).val.obj U :=
-    { toFun g := eigensheaf.mk _ (equivariantHomSheaf.isEigensection_coe_default b ha hF g)
+    { toFun g := eigensheaf.mk _ (equivariantHomSheaf.isEigensection_coe_apply ha hF g)
       map_add' _ _ := eigensheaf.ext (by simp)
       map_smul' _ _ := eigensheaf.ext (by simp)
       invFun s := equivariantHomSheaf.mk
@@ -372,7 +317,7 @@ def equivariantHomSheafIsoEigensheaf (hc : ∀ x, φ.hom.app (op T) (c x) = c (�
       ext g
       -- both sides are evaluated on sections one morphism at a time, by definition
       have h (V) (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj V) :=
-        eigensheaf.coe_mk (hφ := hφ) _ (equivariantHomSheaf.isEigensection_coe_default b ha hF g)
+        eigensheaf.coe_mk (hφ := hφ) _ (equivariantHomSheaf.isEigensection_coe_apply ha hF g)
       exact eigensheaf.ext <| (h V _).trans <| (equivariantHomSheaf.coe_map_apply f g _).trans
         ((eigensheaf.coe_map f _).trans congr(B.obj.map f $(h U g))).symm
 
@@ -384,7 +329,7 @@ theorem coe_equivariantHomSheafIsoEigensheaf_hom_app
     eigensheaf.coe ((equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF).hom.val.app U g) =
       equivariantHomSheaf.coe g (b default) :=
   -- the components of the isomorphism are, by definition, the linear equivalences it is built from
-  eigensheaf.coe_mk _ (equivariantHomSheaf.isEigensection_coe_default b ha hF g)
+  eigensheaf.coe_mk _ (equivariantHomSheaf.isEigensection_coe_apply ha hF g)
 
 /-- The inverse of `equivariantHomSheafIsoEigensheaf` sends an eigensection `s` to the equivariant
 map with value `s` at the basis vector. -/
@@ -394,10 +339,13 @@ theorem coe_equivariantHomSheafIsoEigensheaf_inv_app_apply
     (s : (eigensheaf ι φ hφ hT a).val.obj U) (m : M) :
     equivariantHomSheaf.coe
         ((equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF).inv.val.app U s) m =
-      coefficientHom hT c U (b.repr m default) * eigensheaf.coe s :=
-  -- the components of the isomorphism are, by definition, the linear equivalences it is built from,
-  -- whose inverses are given by `s • c ∘ b.coord default`
-  (LinearMap.congr_fun (equivariantHomSheaf.coe_mk (hφ := hφ) _ _) m).trans (mul_comm _ _)
+      coefficientHom hT c U (b.repr m default) * eigensheaf.coe s := by
+  let α := equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF
+  have hs : α.hom.val.app U (α.inv.val.app U s) = s := by
+    rw [← ModuleCat.comp_apply, ← PresheafOfModules.comp_app, ← SheafOfModules.comp_val,
+      α.inv_hom_id, SheafOfModules.id_val, PresheafOfModules.id_app, ModuleCat.id_apply]
+  conv_lhs => rw [← b.sum_repr m, Fintype.sum_unique, map_smulₛₗ, smul_eq_mul,
+    ← coe_equivariantHomSheafIsoEigensheaf_hom_app b hc ha hF, hs]
 
 end RankOne
 

@@ -221,7 +221,8 @@ theorem bijective_eigensheafRestrict [IsIso φ] {e : X ≃ₜ X} (he : ⇑φ.hom
     simp only [isEigensection_one_iff, pushforwardSheafEnd_hom_app, pushforwardSheafRestrict_apply]
     -- the forgetful functor to types sends a ring homomorphism to its underlying function
     exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
-      (CategoryTheory.forget CommRingCat.{v}) X.IsSheaf he hV hU hVU _ r
+      (CategoryTheory.forget CommRingCat.{v})
+      ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU _ r
   have hmul (s) : pushforwardSheafRestrict q hVU (u * s) = pushforwardSheafRestrict q hVU s := by
     rw [map_mul, hu1, one_mul]
   refine ⟨fun s s' h ↦ eigensheaf.ext.{v} ?_, fun r ↦ ?_⟩

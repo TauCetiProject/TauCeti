@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
@@ -45,6 +44,8 @@ this abelian category.
 * `TauCeti.FiniteIsocrystal.mono_iff_injective` and
   `TauCeti.FiniteIsocrystal.epi_iff_surjective`: monomorphisms and epimorphisms are the morphisms
   with injective and surjective underlying linear maps.
+* `CategoryTheory.ShortComplex.finiteIsocrystal_exact_iff_function_exact`: exactness of complexes of
+  finite isocrystals is exactness of the underlying linear maps.
 * The category of finite isocrystals is abelian, and the forgetful functor to `ModuleCat L`
   preserves kernels and cokernels.
 
@@ -273,7 +274,8 @@ noncomputable instance : Abelian (FiniteIsocrystal.{u} σ) :=
   Abelian.ofCoimageImageComparisonIsIso
 
 /-- A complex of finite isocrystals is exact iff the underlying linear maps are exact. -/
-theorem exact_iff_function_exact (S : ShortComplex (FiniteIsocrystal.{u} σ)) :
+theorem _root_.CategoryTheory.ShortComplex.finiteIsocrystal_exact_iff_function_exact
+    (S : ShortComplex (FiniteIsocrystal.{u} σ)) :
     S.Exact ↔ Function.Exact S.f.hom S.g.hom := by
   let : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).PreservesHomology := {}
   rw [← ShortComplex.exact_map_iff_of_faithful S

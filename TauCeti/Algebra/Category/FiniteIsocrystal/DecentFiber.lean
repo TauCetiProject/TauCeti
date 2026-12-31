@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Abelian
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Period
 import Mathlib.LinearAlgebra.Dimension.Localization
@@ -210,7 +209,8 @@ theorem exact_map_decentFiberFunctor_iff
     (S : ShortComplex (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     (S.map (decentFiberFunctor σ π r K)).Exact ↔
       (S.map (slopeDenominatorsDvd σ π r).ι).Exact := by
-  rw [exact_iff_function_exact, ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
+  rw [ShortComplex.finiteIsocrystal_exact_iff_function_exact,
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   simp only [ShortComplex.map_f, ShortComplex.map_g, ObjectProperty.ι_map]
   exact exact_decentFiberFunctor_map_iff K hσπ hv hπ hvπ hK S.f S.g
 

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
+public import TauCeti.CategoryTheory.Sites.CommRingCat
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 import TauCeti.CategoryTheory.Thin
@@ -36,11 +36,13 @@ the maps that come with it:
 * `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
   from `Z` are invariant under `φ`; for ringed spaces,
   `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
+* `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict_coefficientHom`: restriction to `V`
+  commutes with the action of coefficients given by global functions on `X`.
 -/
 
 public section
 
-open CategoryTheory Opposite TopologicalSpace
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti.SheafOfModules
 
 namespace AlgebraicGeometry.SheafedSpace
 
@@ -145,6 +147,23 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
   rw [pushforwardSheafRestrict_apply, pushforwardSheafRestrict_apply, pushforwardSheaf_obj_map]
   exact _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op
     j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
+
+/-- Let `c` be a ring homomorphism to the global sections of `q_* 𝒪_X`, which are by definition the
+global functions on `X`. The coefficients over an open `U` of `Z`, for the sheaf `q_* 𝒪_X`, restrict
+to the coefficients over `V ⊆ q⁻¹ U`, for the sheaf `𝒪_X`. -/
+-- `𝒪_X` is written as `⟨X.presheaf, X.IsSheaf⟩`, not `X.sheaf`, so that `simp` and instance search
+-- see that the coefficients take values in the sections of `X.presheaf`.
+@[simp]
+theorem pushforwardSheafRestrict_coefficientHom {L : Type*} [Semiring L]
+    (c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)) {U : Opens Z} {V : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) (a : L) :
+    pushforwardSheafRestrict q hVU (coefficientHom isTerminalTop c (op U) a) =
+      coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a := by
+  refine Eq.trans ?_
+    (coefficientHom_apply (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a).symm
+  rw [coefficientHom_apply]
+  exact (map_pushforwardSheafRestrict le_top hVU (isTerminalTop.from U) (𝟙 V) (c a)).symm.trans
+    congr($(X.presheaf.map_id _) _)
 
 end Ring
 

@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.End
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
-public import Mathlib.Topology.Homeomorph.Defs
-public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Dynamics.WanderingSet
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Quotients of topological spaces by a homeomorphism

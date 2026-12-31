@@ -42,8 +42,8 @@ vector bundles on the Fargues–Fontaine curve respects.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_apply_frobenius`: `Φ^∨ ℓ (Φ x) = σ (ℓ x)`.
 * `TauCeti.FiniteIsocrystal.Hom.dualMap_dualFrobenius`: the transpose of a morphism intertwines the
   dual Frobenii.
-* `TauCeti.FiniteIsocrystal.shortExact_dualMap`: the transposes of the morphisms of a short exact
-  sequence form a short exact sequence.
+* `CategoryTheory.ShortComplex.ShortExact.finiteIsocrystal_shortExact_dualMap`: the transposes of
+  the morphisms of a short exact sequence form a short exact sequence.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_bijective`: the dual Frobenius is bijective.
 * `TauCeti.FiniteIsocrystal.map_frobenius_dualFrobenius_coevaluation_one`: the Frobenius
   `Φ ⊗ Φ^∨` of `D ⊗ D^∨` fixes the canonical element `∑ eᵢ ⊗ eᵢ^∨`.
@@ -110,6 +110,7 @@ theorem eq_dualFrobenius_iff (ℓ ℓ' : Module.Dual L D) :
   rw [h, dualFrobenius_apply_frobenius]
 
 /-- The transpose of a morphism of finite isocrystals intertwines the dual Frobenii. -/
+@[simp]
 theorem Hom.dualMap_dualFrobenius {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D')
     (ℓ : Module.Dual L D') :
     f.hom.dualMap (D'.dualFrobenius ℓ) = D.dualFrobenius (f.hom.dualMap ℓ) := by
@@ -117,11 +118,12 @@ theorem Hom.dualMap_dualFrobenius {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D'
 
 /-- **Dualizing is exact**: the transposes of the morphisms of a short exact sequence of finite
 isocrystals form a short exact sequence. -/
-theorem shortExact_dualMap {S : ShortComplex (FiniteIsocrystal.{u} σ)} (hS : S.ShortExact) :
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.finiteIsocrystal_shortExact_dualMap
+    {S : ShortComplex (FiniteIsocrystal.{u} σ)} (hS : S.ShortExact) :
     Function.Injective S.g.hom.dualMap ∧ Function.Exact S.g.hom.dualMap S.f.hom.dualMap ∧
       Function.Surjective S.f.hom.dualMap :=
   LinearMap.shortExact_dualMap_iff.mpr ⟨(mono_iff_injective _).mp hS.mono_f,
-    (exact_iff_function_exact S).mp hS.exact, (epi_iff_surjective _).mp hS.epi_g⟩
+    S.finiteIsocrystal_exact_iff_function_exact.mp hS.exact, (epi_iff_surjective _).mp hS.epi_g⟩
 
 /-- The dual Frobenius is bijective. -/
 theorem dualFrobenius_bijective : Function.Bijective D.dualFrobenius :=
