@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.GroupTheory.GroupAction.Jordan
 public import TauCeti.FieldTheory.GaloisGroups.CycleTypes.Basic
 public import TauCeti.NumberTheory.NumberField.Frobenius.CycleType
-import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.FieldTheory.GaloisGroups.Degree
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
@@ -166,9 +165,7 @@ theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map
     (f.separable_map_zmod_iff_not_dvd_discr p hlc).mp (PerfectField.separable_of_irreducible hirr)
   obtain ⟨σ, hσG, hσ⟩ :=
     exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
-  have hdegp : (f.map (Int.castRingHom (ZMod p))).natDegree = f.natDegree :=
-    natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))
-  rw [factorDegrees_eq_singleton_iff.mpr ⟨hirr, hdegp⟩] at hσ
+  rw [(factorDegrees_eq_singleton_natDegree_iff hlc).mpr hirr] at hσ
   have hcyc : σ.cycleType = {f.natDegree} := by
     rw [← filter_fullCycleType_eq_cycleType, hσ]
     simp [hdeg]
@@ -301,16 +298,15 @@ theorem surjective_galActionHom_of_factorDegrees
   · exact surjective_galActionHom_of_prime_natDegree hirr (h2 ▸ Nat.prime_two) r hlc hr htwo hodd
   -- In degree at least three, the type `(1, n - 1)` exhibits a cycle fixing exactly one root,
   -- which makes the transitive Galois image primitive.
-  have hdegq : (f.map (Int.castRingHom (ZMod q))).natDegree = f.natDegree := by
-    rw [← sum_factorDegrees_eq_natDegree_map, hqdeg]
+  have hsum : (f.factorDegrees q).sum = f.natDegree := by
+    rw [hqdeg]
     simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
     omega
-  have hlcq : ¬ (q : ℤ) ∣ f.leadingCoeff := by
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using
-      (natDegree_map_eq_iff.mp hdegq).resolve_right (by omega)
+  have hlcq := not_dvd_leadingCoeff_of_sum_factorDegrees_eq_natDegree (by omega) hsum
   have hq : ¬ (q : ℤ) ∣ f.discr := (f.separable_map_zmod_iff_not_dvd_discr q hlcq).mp <| by
     rw [PerfectField.separable_iff_squarefree]
-    apply squarefree_map_of_nodup_factorDegrees (ne_zero_of_natDegree_gt (n := 0) (by omega))
+    apply squarefree_map_of_nodup_factorDegrees
+      (ne_zero_of_natDegree_gt (n := 0) (by rw [← sum_factorDegrees_eq_natDegree_map, hsum]; omega))
     rw [hqdeg]
     have hne : 1 ≠ f.natDegree - 1 := by omega
     simpa using hne
@@ -354,9 +350,8 @@ theorem surjective_galActionHom_X_pow_five_sub_X_sub_one :
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   have hf := monic_X_pow_five_sub_X_sub_one
   have hirr : Irreducible ((X ^ 5 - X - 1 : ℤ[X]).map (Int.castRingHom ℚ)) :=
-    (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hf.isPrimitive).mp
-      (Monic.irreducible_of_irreducible_map (Int.castRingHom (ZMod 5)) _ hf
-        (factorDegrees_eq_singleton_iff.mp factorDegrees_X_pow_five_sub_X_sub_one_five).1)
+    irreducible_map_rat_of_irreducible_map_zmod 5 (hf.not_natCast_dvd_leadingCoeff 5)
+      (factorDegrees_eq_singleton_iff.mp factorDegrees_X_pow_five_sub_X_sub_one_five).1
   have hdeg : (X ^ 5 - X - 1 : ℤ[X]).natDegree = 5 := by
     rw [sub_sub]
     compute_degree!

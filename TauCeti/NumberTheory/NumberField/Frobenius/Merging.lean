@@ -77,10 +77,12 @@ open scoped Classical in
 factor occurs more than `y` times or `ρ` admits a `y`-merging to a bad transitive cycle type on
 `Fin n`.
 
-Taking `s = Set.univ` leaves just the two exceptional events. For a monic family of degree
-`n`, construct `ρ ω` from `(f ω).factorDegrees p` using `Polynomial.pos_of_mem_factorDegrees`
-and `Polynomial.Monic.sum_factorDegrees`. For a restricted family the failure event `sᶜ` is
-allowed, and `ρ` need not describe the reduction outside `s`. -/
+Taking `s = Set.univ` leaves just the two exceptional events. For a family of degree `n`
+whose leading coefficients survive modulo `p`, construct `ρ ω` from
+`(f ω).factorDegrees p` using
+`Polynomial.pos_of_mem_factorDegrees` and `Polynomial.sum_factorDegrees_eq_natDegree`. For a
+restricted family the failure event `sᶜ` is allowed, and `ρ` need not describe the reduction
+outside `s`. -/
 theorem badGaloisImage_subset_maxFactorMultiplicity_union_preimage_union_compl
     {Ω : Type*} {n : ℕ} (f : Ω → ℤ[X]) (ρ : Ω → n.Partition) (s : Set Ω) (y : ℝ)
     (hlc : ∀ ω ∈ s, ¬ (p : ℤ) ∣ (f ω).leadingCoeff)

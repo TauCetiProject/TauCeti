@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisGroups.Symmetric.Basic
-import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import TauCeti.Algebra.Polynomial.ChineseRemainder
 import TauCeti.FieldTheory.Finite.FactorizationPattern
 import TauCeti.FieldTheory.GaloisGroups.Reduction
@@ -64,9 +63,8 @@ theorem exists_monic_int_polynomial_hasFullSymmetricGaloisGroup (n : ℕ) (hn : 
       exists_monic_int_polynomial_map_two_three_five_eq n g2 g3 g5
         hm2 hm3 hm5 hd2 hd3 hd5
     have hi : Irreducible (f.map (Int.castRingHom ℚ)) :=
-      (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hf.isPrimitive).mp
-        (Monic.irreducible_of_irreducible_map (Int.castRingHom (ZMod 2)) _ hf
-          (he2.symm ▸ hi2))
+      irreducible_map_rat_of_irreducible_map_zmod 2 (hf.not_natCast_dvd_leadingCoeff 2)
+        (he2.symm ▸ hi2)
     refine ⟨f, hf, hd, hi,
       (hasFullSymmetricGaloisGroup_iff_separable_and_surjective_galActionHom ℂ).mpr
       ⟨PerfectField.separable_of_irreducible hi,

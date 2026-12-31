@@ -41,12 +41,10 @@ theorem hasGaloisLabel_five_four_of_factorDegrees_five_and_one_one_one_two
   have hdeg : f.natDegree = 5 := by
     simpa using (hp.sum_eq_natDegree hlc).symm
   obtain ⟨hqprime, hgood, hfac⟩ := hq.exists_fact
-  have hdegq : (f.map (Int.castRingHom (ZMod q))).natDegree = f.natDegree := by
-    rw [← sum_factorDegrees_eq_natDegree_map, hfac, hdeg]
-    decide
   have hlcq : ¬ (q : ℤ) ∣ f.leadingCoeff := by
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using
-      (natDegree_map_eq_iff.mp hdegq).resolve_right (by omega)
+    apply not_dvd_leadingCoeff_of_sum_factorDegrees_eq_natDegree (by omega)
+    rw [hfac, hdeg]
+    decide
   have htwo : (f.factorDegrees q).count 2 = 1 := by
     rw [hfac]
     decide

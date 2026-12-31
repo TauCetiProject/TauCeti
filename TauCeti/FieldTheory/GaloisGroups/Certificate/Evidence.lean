@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.GaloisGroups.Reduction
 public import TauCeti.FieldTheory.GaloisGroups.Resolvent.Quintic.Basic
 
-import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.RingTheory.AdjoinRoot
 
 /-!
@@ -87,8 +86,7 @@ theorem HasFactorDegrees.sum_eq_natDegree {f : ℤ[X]} {p : ℕ} {t : Multiset �
     (h : HasFactorDegrees f p t) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     t.sum = f.natDegree := by
   obtain ⟨hp, -, rfl⟩ := h.exists_fact
-  rw [sum_factorDegrees_eq_natDegree_map]
-  exact natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))
+  exact sum_factorDegrees_eq_natDegree hlc
 
 /-- Factor-degree evidence produces an element of the Galois image whose full cycle type is the
 specified multiset. -/
@@ -157,17 +155,7 @@ theorem HasFactorDegrees.irreducible_map_rat {f : ℤ[X]} {p n : ℕ}
     (h : HasFactorDegrees f p {n}) (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     Irreducible (f.map (Int.castRingHom ℚ)) := by
   obtain ⟨hp, hirr, -⟩ := h.irreducible_map
-  have hlead : Int.castRingHom (ZMod p) f.leadingCoeff ≠ 0 := by
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc
-  rw [f.eq_C_content_mul_primPart, leadingCoeff_mul, leadingCoeff_C, map_mul,
-    mul_ne_zero_iff] at hlead
-  have hc : f.content ≠ 0 := fun h0 => hlead.1 (by rw [h0, map_zero])
-  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
-    irreducible_isUnit_mul (hlead.1.isUnit.map C)] at hirr
-  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
-    irreducible_isUnit_mul ((show Int.castRingHom ℚ f.content ≠ 0 by simpa).isUnit.map C)]
-  exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast f.isPrimitive_primPart).mp
-    (f.isPrimitive_primPart.irreducible_of_irreducible_map_of_leadingCoeff_ne_zero hlead.2 hirr)
+  exact irreducible_map_rat_of_irreducible_map_zmod p hlc hirr
 
 /-- A resolvent item: `a` is an integral root of the quintic resolvent sextic and the sextic has
 nonzero discriminant. The latter condition is precisely the separation evidence needed to read

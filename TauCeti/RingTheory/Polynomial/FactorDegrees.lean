@@ -8,7 +8,10 @@ module
 public import TauCeti.RingTheory.Polynomial.Factors
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import Mathlib.RingTheory.Polynomial.Content
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -37,7 +40,8 @@ and its relationship with irreducibility. Worked examples for `X ^ 5 - X - 1` ar
 * `Polynomial.factorDegrees_integralNormalization`: at a prime not dividing the leading
   coefficient, a polynomial and its integral normalization have the same factor degrees.
 * `Polynomial.sum_factorDegrees_eq_natDegree_map`, `Polynomial.Monic.sum_factorDegrees`: the
-  factor degrees sum to the degree after reduction, which for monic `f` is `f.natDegree`.
+  factor degrees sum to the degree after reduction, which is `f.natDegree`
+  if `p` avoids the leading coefficient.
 * `Polynomial.card_factorDegrees_eq_one_iff`: the reduction is irreducible exactly when `f` has a
   single factor degree, counted with multiplicity.
 * `Polynomial.factorDegrees_eq_singleton_iff`: the factor degrees are `{n}` exactly when the
@@ -152,11 +156,24 @@ theorem sum_factorDegrees_eq_natDegree_map (f : ℤ[X]) (p : ℕ) [Fact p.Prime]
   rw [factorDegrees_def]
   exact Polynomial.sum_natDegree_normalizedFactors _
 
+/-- The factor degrees sum to the original degree when the leading coefficient survives. -/
+theorem sum_factorDegrees_eq_natDegree {f : ℤ[X]} {p : ℕ} [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) : (f.factorDegrees p).sum = f.natDegree := by
+  rw [sum_factorDegrees_eq_natDegree_map]
+  exact natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))
+
+/-- For a nonconstant polynomial, a full degree sum ensures the leading coefficient survives. -/
+theorem not_dvd_leadingCoeff_of_sum_factorDegrees_eq_natDegree {f : ℤ[X]} {p : ℕ}
+    [Fact p.Prime] (hf : f.natDegree ≠ 0) (h : (f.factorDegrees p).sum = f.natDegree) :
+    ¬ (p : ℤ) ∣ f.leadingCoeff := by
+  rw [sum_factorDegrees_eq_natDegree_map] at h
+  simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using (natDegree_map_eq_iff.mp h).resolve_right hf
+
 /-- For a monic polynomial, the degrees of all irreducible factors of its reduction modulo a
 prime, counted with multiplicity, sum to the degree of the original polynomial. -/
 theorem Monic.sum_factorDegrees {f : ℤ[X]} (hf : f.Monic) (p : ℕ)
-    [Fact p.Prime] : (f.factorDegrees p).sum = f.natDegree := by
-  rw [sum_factorDegrees_eq_natDegree_map, hf.natDegree_map]
+    [Fact p.Prime] : (f.factorDegrees p).sum = f.natDegree :=
+  sum_factorDegrees_eq_natDegree (hf.not_natCast_dvd_leadingCoeff p)
 
 /-- If the reduction of `f` modulo `p` is irreducible, its only factor degree is its degree. -/
 theorem factorDegrees_eq_singleton_of_irreducible (f : ℤ[X]) (p : ℕ)
@@ -187,12 +204,37 @@ theorem factorDegrees_eq_singleton_iff {f : ℤ[X]} {p n : ℕ}
   · rintro ⟨hirr, hdeg⟩
     rw [factorDegrees_eq_singleton_of_irreducible f p hirr, hdeg]
 
+/-- When the leading coefficient survives, irreducibility of the reduction is equivalent
+to having the original degree as the sole factor degree. -/
+theorem factorDegrees_eq_singleton_natDegree_iff {f : ℤ[X]} {p : ℕ} [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
+    f.factorDegrees p = {f.natDegree} ↔ Irreducible (f.map (Int.castRingHom (ZMod p))) := by
+  rw [factorDegrees_eq_singleton_iff, ← sum_factorDegrees_eq_natDegree_map,
+    sum_factorDegrees_eq_natDegree hlc, and_iff_left rfl]
+
 /-- For a monic integral polynomial, having its own degree as sole factor degree is equivalent to
 its reduction being irreducible. -/
 theorem Monic.factorDegrees_eq_singleton_iff_irreducible {f : ℤ[X]}
     (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
-    f.factorDegrees p = {f.natDegree} ↔ Irreducible (f.map (Int.castRingHom (ZMod p))) := by
-  rw [factorDegrees_eq_singleton_iff, hf.natDegree_map, and_iff_left rfl]
+    f.factorDegrees p = {f.natDegree} ↔ Irreducible (f.map (Int.castRingHom (ZMod p))) :=
+  factorDegrees_eq_singleton_natDegree_iff (hf.not_natCast_dvd_leadingCoeff p)
+
+/-- Irreducibility modulo a prime preserving the degree implies irreducibility over the
+rationals. The content becomes a unit over both fields. -/
+theorem irreducible_map_rat_of_irreducible_map_zmod {f : ℤ[X]} (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hirr : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
+    Irreducible (f.map (Int.castRingHom ℚ)) := by
+  have hlead : Int.castRingHom (ZMod p) f.leadingCoeff ≠ 0 := by
+    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc
+  rw [f.eq_C_content_mul_primPart, leadingCoeff_mul, leadingCoeff_C, map_mul,
+    mul_ne_zero_iff] at hlead
+  have hc : f.content ≠ 0 := fun h0 => hlead.1 (by rw [h0, map_zero])
+  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
+    irreducible_isUnit_mul (hlead.1.isUnit.map C)] at hirr
+  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
+    irreducible_isUnit_mul ((show Int.castRingHom ℚ f.content ≠ 0 by simpa).isUnit.map C)]
+  exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast f.isPrimitive_primPart).mp
+    (f.isPrimitive_primPart.irreducible_of_irreducible_map_of_leadingCoeff_ne_zero hlead.2 hirr)
 
 /-- A nonzero reduction whose irreducible factors have pairwise distinct degrees is squarefree:
 no irreducible factor can then occur twice. -/

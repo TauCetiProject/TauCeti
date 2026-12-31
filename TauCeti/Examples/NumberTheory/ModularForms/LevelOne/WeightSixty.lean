@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.WeightSixty
 public import TauCeti.FieldTheory.GaloisGroups.Reduction
 
-import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Tactic.ReduceModChar
 import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.FieldTheory.GaloisGroups.Quintic
@@ -241,10 +240,9 @@ theorem seventeen_dvd_discr_heckeCharpolySixtyTwo :
 /-- Irreducibility modulo 83 gives irreducibility over the rationals. -/
 theorem irreducible_heckeCharpolySixtyTwo :
     Irreducible (heckeCharpolySixtyTwo.map (Int.castRingHom ℚ)) :=
-  (IsPrimitive.Int.irreducible_iff_irreducible_map_cast
-    monic_heckeCharpolySixtyTwo.isPrimitive).mp <|
-      Monic.irreducible_of_irreducible_map (Int.castRingHom (ZMod 83)) _
-        monic_heckeCharpolySixtyTwo irreducible_heckeCharpolySixtyTwo_mod_eightyThree
+  irreducible_map_rat_of_irreducible_map_zmod 83
+    (monic_heckeCharpolySixtyTwo.not_natCast_dvd_leadingCoeff 83)
+    irreducible_heckeCharpolySixtyTwo_mod_eightyThree
 
 attribute [local instance] Gal.splits_ℚ_ℂ
 
