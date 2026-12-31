@@ -37,6 +37,8 @@ composition (`TauCeti.SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFu
   `f` homogeneous of degree `n`, in the quasisymmetric functions of degree `n`.
 * `TauCeti.stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQuasisymmetric`:
   `ι(f) = ∑_α ⟨f, r_α⟩ F_α` for `f` homogeneous of degree `n`.
+* `TauCeti.SymmetricFunction.toQuasisymmetricFunction_eq_sum_hallInner`: the same expansion in
+  the rings `Λ_R` and `QSym_R`.
 
 ## References
 
@@ -92,5 +94,19 @@ theorem stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQ
           stableFundamentalQuasisymmetric R α := by
   simpa using ((stableFundamentalQuasisymmetricBasis R n).sum_repr
     (stableSymmetricToQuasisymmetric R n f)).symm
+
+namespace SymmetricFunction
+
+/-- **The fundamental expansion of a homogeneous symmetric function**: for `f` of degree `n`,
+`ι(f) = ∑_α ⟨f, r_α⟩ F_α` in the ring of quasisymmetric functions. -/
+theorem toQuasisymmetricFunction_eq_sum_hallInner (f : stableSymmetricSubmodule R n) :
+    toQuasisymmetricFunction R (DirectSum.of _ n f) =
+      ∑ α : Composition n, hallInner R (DirectSum.of _ n f) (ribbonSchur R α) •
+        DirectSum.of _ n (stableFundamentalQuasisymmetric R α) := by
+  rw [toQuasisymmetricFunction_of,
+    stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQuasisymmetric, map_sum]
+  simp only [DirectSum.of_smul]
+
+end SymmetricFunction
 
 end TauCeti

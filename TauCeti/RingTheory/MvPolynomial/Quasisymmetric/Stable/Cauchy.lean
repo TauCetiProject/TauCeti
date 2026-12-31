@@ -28,8 +28,8 @@ the sum running over the permutations of `n` letters. The dual element is the im
 
 `(ι ⊗ ι)(C'_n) = ∑_σ F_(comp σ⁻¹) ⊗ F_((comp σ)ᶜ)`.
 
-The same identities refine by the lengths of the longest increasing and decreasing subsequences,
-which are the first row and the first column of the Robinson–Schensted shape.
+The expansion of `C_n` refines by the lengths of the longest increasing and decreasing
+subsequences, which are the first row and the first column of the Robinson–Schensted shape.
 
 The fundamental coordinates of a symmetric function are its Hall inner products with the ribbon
 Schur functions, and Gessel's expansion identifies `⟨s_λ, r_α⟩` with the number of standard
@@ -73,9 +73,11 @@ open Finset TensorProduct DirectSum
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R]
-
 namespace SymmetricFunction
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
 
 open Classical in
 /-- **The Hall inner product `⟨s_λ, r_α⟩` counts standard tableaux by descent composition**: for a
@@ -165,6 +167,12 @@ theorem map_toQuasisymmetricFunction_map_lof_stableDualCauchy (n : ℕ) :
   simp [QuasisymmetricFunction.complement_of,
     stableQuasisymmetricComplement_stableFundamentalQuasisymmetric]
 
+end CommRing
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
 /-- The filtered Schur expansion of `C_n`, after Gessel's expansion, as a sum over pairs of
 tableaux of the same shape. -/
 private theorem sum_toQuasisymmetricFunction_of_stableSchur_filter (n p q : ℕ) :
@@ -206,65 +214,20 @@ theorem sum_toQuasisymmetricFunction_of_stableSchur_longest (n p q : ℕ) :
             (Composition.ofDescentSet n (descentSet ⇑σ⁻¹))) ⊗ₜ[R]
           of _ n (stableFundamentalQuasisymmetric R
             (Composition.ofDescentSet n (descentSet σ))) := by
-  have hright :
-      ∑ σ : Equiv.Perm (Fin n) with
-          σ.longestIncreasingLength = p ∧ σ.longestDecreasingLength = q,
-        of _ n (stableFundamentalQuasisymmetric R
-            (Composition.ofDescentSet n (descentSet ⇑σ⁻¹))) ⊗ₜ[R]
-          of _ n (stableFundamentalQuasisymmetric R
-            (Composition.ofDescentSet n (descentSet σ))) =
-        ∑ σ : Equiv.Perm (Fin n),
-          if (YoungDiagram.ofPartition (rsk n σ).1).rowLen 0 = p ∧
-              (YoungDiagram.ofPartition (rsk n σ).1).colLen 0 = q then
-            of (fun i => stableQuasisymmetricSubmodule R i) n
-                (stableFundamentalQuasisymmetric R
-                  (Composition.ofDescentSet n (descentSet ⇑σ⁻¹))) ⊗ₜ[R]
-              of (fun i => stableQuasisymmetricSubmodule R i) n
-                (stableFundamentalQuasisymmetric R
-                  (Composition.ofDescentSet n (descentSet σ)))
-          else 0 := by
-    rw [sum_filter]
-    refine sum_congr rfl fun σ _ => ?_
-    simp [Equiv.Perm.longestIncreasingLength_eq_rowLen_zero,
-      Equiv.Perm.longestDecreasingLength_eq_colLen_zero]
-  rw [sum_toQuasisymmetricFunction_of_stableSchur_filter, hright,
-    sum_perm_descentSet_inv_descentSet n fun ν A B =>
-      if (YoungDiagram.ofPartition ν).rowLen 0 = p ∧
-          (YoungDiagram.ofPartition ν).colLen 0 = q then
+  rw [sum_toQuasisymmetricFunction_of_stableSchur_filter, sum_filter]
+  exact (sum_perm_longestLength_descentSet n fun p' q' A B =>
+    if p' = p ∧ q' = q then
+      of (fun i => stableQuasisymmetricSubmodule R i) n
+          (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n A)) ⊗ₜ[R]
         of (fun i => stableQuasisymmetricSubmodule R i) n
-            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n A)) ⊗ₜ[R]
-          of (fun i => stableQuasisymmetricSubmodule R i) n
-            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n B))
-      else 0]
+          (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n B))
+    else 0).symm
 
-/-- A symmetric function that vanishes outside degree `n` is its degree-`n` component. -/
-private theorem eq_of_apply_of_forall_ne {n : ℕ} {f : SymmetricFunction R}
-    (hf : ∀ k, k ≠ n → f k = 0) : f = of _ n (f n) := by
-  ext k
-  obtain rfl | hk := eq_or_ne k n
-  · simp
-  · rw [hf k hk, of_eq_of_ne _ _ _ hk]
+end CommSemiring
 
-/-- A homogeneous symmetric function of degree `n` is the sum of its Schur coordinates times the
-Schur functions. -/
-private theorem eq_sum_hallInner_smul_of_stableSchur {n : ℕ} {f : SymmetricFunction R}
-    (hf : ∀ k, k ≠ n → f k = 0) :
-    f = ∑ μ : n.Partition, hallInner R (of _ n (stableSchur R μ)) f • of _ n (stableSchur R μ) := by
-  conv_lhs => rw [eq_of_apply_of_forall_ne hf, ← (stableSchurBasis R n).sum_repr (f n)]
-  simp only [map_sum, of_smul, stableSchurBasis_apply]
-  refine sum_congr rfl fun μ _ => ?_
-  rw [hallInner_of_stableSchur_left]
+section CommRing
 
-/-- The image of a homogeneous symmetric function of degree `n` under `ι` expands in the
-fundamental basis with coefficients the Hall inner products against the ribbon Schur functions. -/
-private theorem toQuasisymmetricFunction_eq_sum_hallInner {n : ℕ} {f : SymmetricFunction R}
-    (hf : ∀ k, k ≠ n → f k = 0) :
-    toQuasisymmetricFunction R f =
-      ∑ α : Composition n, hallInner R f (ribbonSchur R α) •
-        of _ n (stableFundamentalQuasisymmetric R α) := by
-  rw [eq_of_apply_of_forall_ne hf, toQuasisymmetricFunction_of,
-    stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQuasisymmetric, map_sum]
-  simp only [of_smul]
+variable {R : Type*} [CommRing R]
 
 open Classical in
 /-- **The fundamental expansion of a ribbon Schur function**: `ι(r_α)` is the sum of `F_(comp σ)`
@@ -276,7 +239,7 @@ theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
             Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α),
         of _ n (stableFundamentalQuasisymmetric R
           (Composition.ofDescentSet n (descentSet σ))) := by
-  rw [toQuasisymmetricFunction_eq_sum_hallInner fun k hk => ribbonSchur_apply_eq_zero α hk]
+  rw [← of_ribbonSchur_apply α, toQuasisymmetricFunction_eq_sum_hallInner]
   have hcount (β : Composition n) :
       hallInner R (ribbonSchur R α) (ribbonSchur R β) =
         (#{σ : Equiv.Perm (Fin n) |
@@ -284,7 +247,7 @@ theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
               Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α} : R) := by
     rw [hallInner_comm, hallInner_ribbonSchur_eq_natCard_perm_descentSet_eq_and_inv_eq,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp_rw [hcount, natCast_card_filter, Finset.sum_smul]
+  simp_rw [of_ribbonSchur_apply, hcount, natCast_card_filter, Finset.sum_smul]
   rw [sum_comm, sum_filter]
   refine sum_congr rfl fun σ _ => ?_
   simp only [Equiv.Perm.inv_def]
@@ -302,14 +265,14 @@ theorem map_toQuasisymmetricFunction_id_map_lof_stableCauchy (n : ℕ) :
         of _ n (stableFundamentalQuasisymmetric R α) ⊗ₜ[R] ribbonSchur R α := by
   rw [map_lof_stableCauchy, map_sum]
   simp_rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    toQuasisymmetricFunction_eq_sum_hallInner fun _ hk => of_eq_of_ne _ _ _ hk,
-    TensorProduct.sum_tmul]
+    toQuasisymmetricFunction_eq_sum_hallInner, TensorProduct.sum_tmul]
   simp_rw [TensorProduct.smul_tmul]
   rw [sum_comm]
   refine sum_congr rfl fun α _ => ?_
   rw [← TensorProduct.tmul_sum]
   congr 1
-  exact (eq_sum_hallInner_smul_of_stableSchur fun k hk => ribbonSchur_apply_eq_zero α hk).symm
+  rw [← of_ribbonSchur_apply α]
+  exact (eq_sum_hallInner_smul_of_stableSchur _).symm
 
 /-- **The ribbon expansion of the Cauchy element**:
 `(ι ⊗ ι)(C_n) = ∑_{α, β} ⟨r_α, r_β⟩ F_α ⊗ F_β`. -/
@@ -321,30 +284,19 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner (n : 
         hallInner R (ribbonSchur R α) (ribbonSchur R β) •
           (of _ n (stableFundamentalQuasisymmetric R α) ⊗ₜ[R]
             of _ n (stableFundamentalQuasisymmetric R β)) := by
-  have hmap :
-      Algebra.TensorProduct.map (AlgHom.id R (QuasisymmetricFunction R))
-          (toQuasisymmetricFunction R)
-          (Algebra.TensorProduct.map (toQuasisymmetricFunction R)
-            (AlgHom.id R (SymmetricFunction R))
-            (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-              (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n))) =
-        Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
-          (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-            (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) := by
-    have hmaps :
-        (Algebra.TensorProduct.map (AlgHom.id R (QuasisymmetricFunction R))
-            (toQuasisymmetricFunction R)).comp
-          (Algebra.TensorProduct.map (toQuasisymmetricFunction R)
-            (AlgHom.id R (SymmetricFunction R))) =
-        Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R) :=
-      Algebra.TensorProduct.ext' fun x y => by simp
-    rw [← AlgHom.comp_apply, hmaps]
-  rw [← hmap, map_toQuasisymmetricFunction_id_map_lof_stableCauchy, map_sum]
+  change Algebra.TensorProduct.map
+      ((AlgHom.id R (QuasisymmetricFunction R)).comp (toQuasisymmetricFunction R))
+      ((toQuasisymmetricFunction R).comp (AlgHom.id R (SymmetricFunction R)))
+      (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) = _
+  rw [Algebra.TensorProduct.map_comp, AlgHom.comp_apply,
+    map_toQuasisymmetricFunction_id_map_lof_stableCauchy, map_sum]
   refine sum_congr rfl fun α _ => ?_
-  rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    toQuasisymmetricFunction_eq_sum_hallInner fun k hk => ribbonSchur_apply_eq_zero α hk,
-    TensorProduct.tmul_sum]
+  rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, ← of_ribbonSchur_apply α,
+    toQuasisymmetricFunction_eq_sum_hallInner, TensorProduct.tmul_sum]
   simp_rw [TensorProduct.tmul_smul]
+
+end CommRing
 
 end SymmetricFunction
 

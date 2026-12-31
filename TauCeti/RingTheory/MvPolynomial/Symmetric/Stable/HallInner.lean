@@ -60,6 +60,9 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   Hall inner products of the homogeneous components.
 * `TauCeti.SymmetricFunction.hallInner_of_stableSchur_sum_smul`: pairing `s_μ` with
   `∑_(κ ∈ s) c_κ s_κ` gives `c_μ` if `μ ∈ s`, and `0` otherwise.
+* `TauCeti.SymmetricFunction.eq_sum_hallInner_smul_of_stableSchur`: a homogeneous symmetric
+  function is the sum of its Hall pairings against the Schur functions times those Schur
+  functions.
 * `TauCeti.SymmetricFunction.isSymm_hallInner`, `TauCeti.SymmetricFunction.nondegenerate_hallInner`:
   the Hall inner product on `Λ_R` is symmetric and nondegenerate.
 * `TauCeti.posDef_toQuadraticMap_stableHallInner`,
@@ -213,6 +216,18 @@ theorem hallInner_of_stableSchur_left (μ : n.Partition) (x : SymmetricFunction 
   have h := Module.Basis.toDual_apply_right (schurBasis R) ⟨n, μ⟩ x
   rw [schurBasis_apply, schurBasis_repr_apply] at h
   exact h
+
+/-- **The Schur expansion of a homogeneous symmetric function**: a symmetric function of degree
+`n` is the sum of its Hall pairings against the Schur functions of degree `n` times those Schur
+functions. -/
+theorem eq_sum_hallInner_smul_of_stableSchur (f : stableSymmetricSubmodule R n) :
+    (of _ n f : SymmetricFunction R) =
+      ∑ μ : n.Partition, hallInner R (of _ n (stableSchur R μ)) (of _ n f) •
+        of _ n (stableSchur R μ) := by
+  conv_lhs => rw [← (stableSchurBasis R n).sum_repr f]
+  simp only [map_sum, of_smul, stableSchurBasis_apply]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [hallInner_of_stableSchur_left, of_eq_same]
 
 /-- **In degree `n` the Hall inner product of `Λ_R` is the Hall inner product of the symmetric
 functions of degree `n`.** -/

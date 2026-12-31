@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
+import Mathlib.Data.List.Pairwise
 import TauCeti.Combinatorics.Young.Schensted.WordShape
 
 /-!
@@ -34,9 +35,15 @@ subsequence of length `2`, matching the shape `(2, 1)`.
 
 ## Main results
 
+* `Equiv.Perm.longestIncreasingLength_def`, `Equiv.Perm.longestDecreasingLength_def`: the two
+  lengths unfold to Greene's `maxUnionLength`.
+* `Equiv.Perm.longestIncreasingLength_eq_maxUnionLength_lt`: weakly and strictly increasing
+  subsequences have the same longest length.
 * `Equiv.Perm.longestIncreasingLength_eq_rowLen_zero`,
   `Equiv.Perm.longestDecreasingLength_eq_colLen_zero`: the two lengths are the first row and the
   first column of the Robinson–Schensted shape.
+* `TauCeti.sum_perm_longestLength_descentSet`: a sum over permutations of a function of the two
+  lengths and the two descent sets is a sum over tableau pairs of each shape.
 * `TauCeti.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
   sets by these two lengths.
 
@@ -67,6 +74,31 @@ notation. -/
 noncomputable def longestDecreasingLength (σ : Equiv.Perm (Fin n)) : ℕ :=
   (ofFn σ).maxUnionLength (· > ·) 1
 
+/-- Unfolds `Equiv.Perm.longestIncreasingLength`. -/
+theorem longestIncreasingLength_def (σ : Equiv.Perm (Fin n)) :
+    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· ≤ ·) 1 :=
+  (rfl)
+
+/-- Unfolds `Equiv.Perm.longestDecreasingLength`. -/
+theorem longestDecreasingLength_def (σ : Equiv.Perm (Fin n)) :
+    σ.longestDecreasingLength = (ofFn σ).maxUnionLength (· > ·) 1 :=
+  (rfl)
+
+/-- **Weakly and strictly increasing subsequences have the same length**: a permutation has no
+repeated values, so a weakly increasing subsequence is strictly increasing. -/
+theorem longestIncreasingLength_eq_maxUnionLength_lt (σ : Equiv.Perm (Fin n)) :
+    σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· < ·) 1 := by
+  rw [longestIncreasingLength_def]
+  refine le_antisymm ?_ (maxUnionLength_le_of_imp (fun _ _ => le_of_lt) _ _)
+  obtain ⟨s, hs, hpw, hlen⟩ :=
+    (le_maxUnionLength_one_iff (w := ofFn σ) (r := (· ≤ ·))).1 le_rfl
+  have hs_nodup : s.Nodup := (nodup_ofFn.2 σ.injective).sublist hs
+  have hpw_lt : s.Pairwise (· < ·) :=
+    List.pairwise_iff_getElem.2 fun i j hi hj hij =>
+      lt_of_le_of_ne (List.pairwise_iff_getElem.1 hpw i j hi hj hij) fun heq =>
+        (Nat.ne_of_lt hij) (hs_nodup.getElem_inj_iff.1 heq)
+  exact hlen ▸ (le_maxUnionLength_one_iff (w := ofFn σ) (r := (· < ·))).2 ⟨s, hs, hpw_lt, rfl⟩
+
 /-- The shape of the insertion tableau of a permutation is the Young diagram of its
 Robinson–Schensted shape. -/
 private theorem wordShape_ofFn (σ : Equiv.Perm (Fin n)) :
@@ -93,6 +125,21 @@ namespace TauCeti
 
 open Equiv.Perm
 
+/-- A sum over permutations of a function of the longest increasing and decreasing lengths and of
+the two descent sets is the corresponding sum over pairs of standard tableaux of each shape. -/
+theorem sum_perm_longestLength_descentSet {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (F : ℕ → ℕ → Finset ℕ → Finset ℕ → M) :
+    ∑ σ : Equiv.Perm (Fin n),
+        F σ.longestIncreasingLength σ.longestDecreasingLength (descentSet ⇑σ⁻¹)
+          (descentSet σ) =
+      ∑ μ : n.Partition, ∑ P : StandardYoungTableau (YoungDiagram.ofPartition μ),
+        ∑ Q : StandardYoungTableau (YoungDiagram.ofPartition μ),
+          F ((YoungDiagram.ofPartition μ).rowLen 0) ((YoungDiagram.ofPartition μ).colLen 0)
+            P.descents Q.descents := by
+  simp only [longestIncreasingLength_eq_rowLen_zero, longestDecreasingLength_eq_colLen_zero]
+  exact sum_perm_descentSet_inv_descentSet n fun μ A B =>
+    F ((YoungDiagram.ofPartition μ).rowLen 0) ((YoungDiagram.ofPartition μ).colLen 0) A B
+
 /-- **Pairs of descent sets, refined by longest subsequences**: the permutations `σ` of `Fin n`
 with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest
 decreasing subsequence of length `q` number `∑ d_μ(S) d_μ(T)` over the partitions `μ` of `n`
@@ -106,36 +153,37 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
             (YoungDiagram.ofPartition μ).colLen 0 = q,
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
-  rw [card_filter]
-  have hsum :
-      ∑ σ : Equiv.Perm (Fin n),
-          (if descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
-              σ.longestIncreasingLength = p ∧ σ.longestDecreasingLength = q then
-            (1 : ℕ) else 0) =
-        ∑ σ : Equiv.Perm (Fin n),
-          (if descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
-              (YoungDiagram.ofPartition (rsk n σ).1).rowLen 0 = p ∧
-                (YoungDiagram.ofPartition (rsk n σ).1).colLen 0 = q then
-            (1 : ℕ) else 0) :=
-    sum_congr rfl fun σ _ => by
-      simp [longestIncreasingLength_eq_rowLen_zero, longestDecreasingLength_eq_colLen_zero]
-  rw [hsum, sum_perm_descentSet_inv_descentSet n fun ν A B =>
-      if A = S ∧ B = T ∧ (YoungDiagram.ofPartition ν).rowLen 0 = p ∧
-          (YoungDiagram.ofPartition ν).colLen 0 = q then (1 : ℕ) else 0,
-    sum_filter]
-  refine sum_congr rfl fun μ _ => ?_
-  by_cases hμ : (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-      (YoungDiagram.ofPartition μ).colLen 0 = q
-  · rw [ite_eq_left hμ, standardDescentCount_def, standardDescentCount_def, card_filter,
-      card_filter]
-    simp only [hμ, and_true]
-    rw [sum_mul]
-    refine sum_congr rfl fun P _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun Q _ => ?_
-    by_cases hP : P.descents = S <;> by_cases hQ : Q.descents = T <;> simp [hP, hQ]
-  · rw [ite_eq_right hμ]
-    refine sum_eq_zero fun P _ => sum_eq_zero fun Q _ => ?_
-    exact ite_eq_right fun h => hμ ⟨h.2.2.1, h.2.2.2⟩
+  simp only [longestIncreasingLength_eq_rowLen_zero, longestDecreasingLength_eq_colLen_zero]
+  have hfiber :
+      #{σ : Equiv.Perm (Fin n) |
+          descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
+            (YoungDiagram.ofPartition (rsk n σ).1).rowLen 0 = p ∧
+              (YoungDiagram.ofPartition (rsk n σ).1).colLen 0 = q} =
+        ∑ μ : n.Partition with
+            (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+              (YoungDiagram.ofPartition μ).colLen 0 = q,
+          #{σ : Equiv.Perm (Fin n) |
+              (rsk n σ).1 = μ ∧ descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} := by
+    rw [card_eq_sum_card_fiberwise (t := univ.filter fun μ : n.Partition =>
+        (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+          (YoungDiagram.ofPartition μ).colLen 0 = q)]
+    · refine sum_congr rfl fun μ hμ => ?_
+      have hμpq := (Finset.mem_filter.1 hμ).2
+      congr 1
+      ext σ
+      constructor
+      · intro hσ
+        obtain ⟨hσP, hshape⟩ := Finset.mem_filter.1 hσ
+        obtain ⟨-, hS, hT, _hp, _hq⟩ := Finset.mem_filter.1 hσP
+        exact Finset.mem_filter.2 ⟨mem_univ _, hshape, hS, hT⟩
+      · intro hσ
+        obtain ⟨-, hshape, hS, hT⟩ := Finset.mem_filter.1 hσ
+        refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨mem_univ _, hS, hT, ?_, ?_⟩, hshape⟩
+        · simpa [hshape] using hμpq.1
+        · simpa [hshape] using hμpq.2
+    · intro σ hσ
+      exact Finset.mem_filter.2 ⟨mem_univ _, (Finset.mem_filter.1 hσ).2.2.2⟩
+  rw [hfiber]
+  exact sum_congr rfl fun μ _ => card_perm_rsk_fst_eq_descentSet_pair μ S T
 
 end TauCeti
