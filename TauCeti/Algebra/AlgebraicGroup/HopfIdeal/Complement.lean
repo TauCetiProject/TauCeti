@@ -49,6 +49,8 @@ question, not addressed here.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsComplement`: complements of a normal closed subgroup.
+* `TauCeti.HopfIdeal.IsComplement.coinvariantsIso`: a complement of a normal closed subgroup `N` is
+  isomorphic to `G ⧸ N`.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_leftInverse`: the image of a section of a
   homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
@@ -103,6 +105,50 @@ theorem isComplement_iff :
     I.IsComplement J ↔
       Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val) :=
   Iff.rfl
+
+section CoinvariantsIso
+
+variable {H : _root_.CommHopfAlgCat.{v} R} {I J : HopfIdeal R H} [Module.Flat R H]
+  [Module.Flat R I.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+
+/-- **A complement is isomorphic to the quotient.** If `L` is a complement of the normal closed
+subgroup `N` of `G`, then the composite `L → G → G ⧸ N` is an isomorphism of affine groups. This is
+the isomorphism of coordinate Hopf algebras it induces. -/
+noncomputable def IsComplement.coinvariantsIso (h : I.IsComplement J) (hI : I.IsNormal) :
+    CommHopfAlgCat.coinvariants hI ≅ CommHopfAlgCat.quotient H J :=
+  letI := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
+  _root_.CommHopfAlgCat.isoMk (BialgEquiv.ofBijective
+    (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J).hom (isComplement_iff.mp h))
+
+/-- The isomorphism `L ≅ G ⧸ N` is the composite `L → G → G ⧸ N`. -/
+@[simp]
+theorem IsComplement.coinvariantsIso_hom (h : I.IsComplement J) (hI : I.IsNormal) :
+    (h.coinvariantsIso hI).hom =
+      CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J := by
+  let _ := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
+  rw [coinvariantsIso, _root_.CommHopfAlgCat.isoMk_hom]
+  ext x
+  exact congrFun (BialgEquiv.coe_ofBijective
+    (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J).hom (isComplement_iff.mp h)) x
+
+/-- The composite `G ⧸ N → L → G → G ⧸ N` is the identity: a complement gives a section of the
+projection `G → G ⧸ N`. -/
+@[reassoc (attr := simp)]
+theorem IsComplement.coinvariantsι_comp_mkQuotient_comp_coinvariantsIso_inv
+    (h : I.IsComplement J) (hI : I.IsNormal) :
+    CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J ≫ (h.coinvariantsIso hI).inv =
+      𝟙 _ := by
+  rw [← Category.assoc, ← h.coinvariantsIso_hom hI, Iso.hom_inv_id]
+
+/-- The composite `L → G → G ⧸ N → L` is the identity: a complement is a retract of `G`. -/
+@[reassoc (attr := simp)]
+theorem IsComplement.coinvariantsIso_inv_comp_coinvariantsι_comp_mkQuotient
+    (h : I.IsComplement J) (hI : I.IsNormal) :
+    (h.coinvariantsIso hI).inv ≫ CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J =
+      𝟙 _ := by
+  rw [← h.coinvariantsIso_hom hI, Iso.inv_hom_id]
+
+end CoinvariantsIso
 
 /-- The whole group is a complement of the trivial subgroup. -/
 theorem isComplement_augmentation_bot : (augmentation R H).IsComplement ⊥ := by

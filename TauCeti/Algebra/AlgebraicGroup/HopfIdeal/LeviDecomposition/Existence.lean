@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
@@ -71,23 +72,6 @@ variable {k : Type u} [Field k]
 
 namespace FiniteTypeCommHopfAlgCat
 
-/-- The coordinate algebra of the quotient `G ⧸ N` by the normal closed subgroup cut out by `I`, as
-a finite-type commutative Hopf algebra. -/
-private noncomputable abbrev coinvariants {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {I : HopfIdeal k G} (hI : I.IsNormal) : FiniteTypeCommHopfAlgCat.{u, u} k :=
-  letI := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
-  ⟨CommHopfAlgCat.coinvariants hI,
-    (finiteTypeCommHopfAlgProperty_iff _).mpr hI.finiteType_coinvariants⟩
-
-/-- A complement of a normal closed subgroup is isomorphic to the quotient by it. -/
-private noncomputable def coinvariantsIsoOfIsComplement {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {I J : HopfIdeal k G} (hI : I.IsNormal) (hIJ : I.IsComplement J) :
-    coinvariants hI ≅ quotient G J :=
-  letI := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
-  ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk (BialgEquiv.ofBijective
-    (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G.obj J).hom
-    (HopfIdeal.isComplement_iff.mp hIJ)))
-
 /-- **Levi complements in characteristic zero.** The unipotent radical of a geometrically connected
 finite-type affine group over a field of characteristic zero has a complement defined over that
 field. -/
@@ -108,14 +92,6 @@ namespace HopfIdeal
 
 variable {G : FiniteTypeCommHopfAlgCat.{u, u} k} {P N M : HopfIdeal k G}
 
-/-- The coordinate algebra of the closed subgroup `M` of `P` computed in `P` is the one computed in
-the ambient group. -/
-private noncomputable def quotientIsoQuotientMap (hPM : P ≤ M) :
-    FiniteTypeCommHopfAlgCat.quotient G M ≅
-      FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.quotient G P)
-        (M.map (CommHopfAlgCat.mkQuotient G.obj P).hom) :=
-  ObjectProperty.isoMk _ ((CommHopfAlgCat.mkQuotient G.obj P).quotientIsoQuotientQuotient rfl hPM)
-
 namespace IsLeviDecomposition
 
 /-- The quotient of `P` by the unipotent part of a Levi decomposition is isomorphic to the reductive
@@ -125,10 +101,9 @@ private theorem reductive_coinvariants (h : P.IsLeviDecomposition N M) :
       (FiniteTypeCommHopfAlgCat.coinvariants (G := FiniteTypeCommHopfAlgCat.quotient G P)
         h.isNormal_map_mkQuotient) :=
   (reductiveCommHopfAlgProperty k).prop_of_iso
-    (quotientIsoQuotientMap h.le_right ≪≫
-      (FiniteTypeCommHopfAlgCat.coinvariantsIsoOfIsComplement
-        (G := FiniteTypeCommHopfAlgCat.quotient G P) h.isNormal_map_mkQuotient
-        h.isComplement_map_mkQuotient).symm) h.reductive
+    (ObjectProperty.isoMk _ ((CommHopfAlgCat.mkQuotient G.obj P).quotientIsoQuotientQuotient rfl
+      h.le_right ≪≫ (h.isComplement_map_mkQuotient.coinvariantsIso h.isNormal_map_mkQuotient).symm))
+    h.reductive
 
 /-- A closed subgroup with a Levi decomposition is geometrically connected if and only if its
 unipotent part is. In positive characteristic both can fail: a finite étale `p`-group is
@@ -248,11 +223,8 @@ theorem exists_isLeviDecomposition_unipotentRadical [CharZero k]
     ⟨P.le_unipotentRadical, hPJ, P.smoothUnipotent_unipotentRadical, ?_, hmapR ▸ hR,
       by rwa [hmapR, hmapJ]⟩⟩
   -- `M` is isomorphic to the quotient of `P` by its unipotent radical, which is reductive.
-  let e : FiniteTypeCommHopfAlgCat.quotient G (J.comapOfSurjective r.hom hr) ≅
-      FiniteTypeCommHopfAlgCat.quotient H J :=
-    ObjectProperty.isoMk _ (r.quotientIsoOfSurjective hr J)
   exact (reductiveCommHopfAlgProperty k).prop_of_iso
-    (FiniteTypeCommHopfAlgCat.coinvariantsIsoOfIsComplement hR hJ ≪≫ e.symm)
+    (ObjectProperty.isoMk _ (hJ.coinvariantsIso hR ≪≫ (r.quotientIsoOfSurjective hr J).symm))
     (FiniteTypeCommHopfAlgCat.reductive_coinvariants_unipotentRadical H hP)
 
 /-- **Levi decompositions in characteristic zero.** A closed subgroup has a Levi decomposition if
