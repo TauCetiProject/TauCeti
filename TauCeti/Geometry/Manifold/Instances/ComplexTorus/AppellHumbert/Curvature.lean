@@ -25,17 +25,20 @@ on `V / L` with its tangent spaces identified with `V` by the projection. In the
 `CovariantDerivative.lineCurvatureForm`, the real two-form `f` with `Θ = i f` is `2π E`
 (`TauCeti.AppellHumbertData.lineCurvatureForm_lineBundleConnection_apply`). So the form
 `(i / 2π) Θ`, which represents the first Chern class, is `-E`. For the datum of a Hermitian form
-`H`, `E` is `-Im H`, and `Θ = -2πi Im H = -∂∂bar log exp (-π H (z, z))`.
+`H`, complex linear in its first variable, `E` is `Im H` and the metric is `exp (-π H (z, z)) |w|²`.
 
 ## Main results
 
 * `TauCeti.AppellHumbertData.isHermitianLine_lineBundleConnection`: the Chern connection of
   `L(H, χ)` is unitary and complex linear.
+* `TauCeti.AppellHumbertData.ddbarForm_neg_re_form_apply`: `i∂∂bar (-Re B (z, z)) = 2π E`.
 * `TauCeti.AppellHumbertData.lineCurvatureForm_lineBundleConnection_apply`: its curvature form is
   `2π E`.
 
 ## References
 
+* Stanford VIGRE notes, *Complex theory of abelian varieties* (2004), Theorems 1.17–1.18 and
+  Corollary 1.20.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, Chapter 2.
 -/
 
@@ -51,7 +54,9 @@ namespace TauCeti.AppellHumbertData
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
   (D : AppellHumbertData L)
 
-/-- The real part of `B (z, z)`, as a real quadratic form, has `i∂∂bar (-Re B (z, z)) = 2π E`. -/
+/-- **The real `(1, 1)`-form of the invariant metric**: `i∂∂bar (-Re B (z, z)) = 2π E` on `V`, where
+`-Re B (z, z)` is the logarithm of the metric `exp (-Re B (z, z))` and `E` is the Riemann form of
+the datum. -/
 theorem ddbarForm_neg_re_form_apply (z u v : V) :
     ddbarForm V (fun w ↦ -(D.form w w).re) z ![u, v] = 2 * π * D.riemannForm u v := by
   obtain ⟨R, hR⟩ : ∃ R : V →L[ℝ] V →L[ℝ] ℝ, ∀ a b, R a b = -(D.form a b).re :=

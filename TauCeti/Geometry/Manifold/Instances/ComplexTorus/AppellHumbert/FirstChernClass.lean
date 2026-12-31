@@ -19,13 +19,46 @@ import TauCeti.Topology.VectorBundle.Orientation.Complex.OrthonormalFrame
 
 /-!
 # The first Chern class of the line bundle of an Appell–Humbert datum
+
+Let `D = (B, χ)` be an Appell–Humbert datum for a discrete subgroup `L` of a finite-dimensional
+complex vector space `V`, with Riemann form `E` (`TauCeti.AppellHumbertData.riemannForm`), and let
+`L(H, χ)` be its line bundle on `V / L` (`TauCeti.AppellHumbertData.LineBundle`). For periods
+`a, b ∈ L` let `[a, b] ∈ H₂(V / L; ℤ)` be the class of the oriented torus `ℝ² / ℤ² → V / L`,
+`(s, t) ↦ s a + t b` (`Submodule.orbitRelQuotientPeriodTorus`). This file proves
+
+`⟨c₁(L(H, χ)), [a, b]⟩ = -E(a, b)`
+
+(`TauCeti.AppellHumbertData.singularKronecker_lineFirstChernClass_lineBundle`). The sign is that of
+the complex orientation: on `ℤ + iℤ`, with `H (z, w) = z conj(w)` and `E = Im H`, the value on
+`[1, i]` is `-E(1, i) = 1`, the degree of an ample line bundle.
+
+The proof integrates the curvature: the real curvature form of the Chern connection of the invariant
+metric is the constant form `f = 2π E`
+(`TauCeti.AppellHumbertData.lineCurvatureForm_lineBundleConnection_apply`), its integral over the
+torus is `2π E(a, b)`, and the integral of `f` over a torus is `-2π` times the value of `c₁`.
+
+The spaces are in `Type`, as for the integral first Chern class of a line bundle.
+
+## Main results
+
+* `TauCeti.AppellHumbertData.`
+  `integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection`: the curvature integral over
+  the torus of two periods is `2π E(a, b)`.
+* `TauCeti.AppellHumbertData.singularKronecker_lineFirstChernClass_lineBundle`: the first Chern
+  class of `L(H, χ)` has the value `-E(a, b)` on `[a, b]`.
+
+## References
+
+* Stanford VIGRE notes, *Complex theory of abelian varieties* (2004), Theorems 1.17–1.18 and
+  Corollary 1.20.
+* C. Birkenhake, H. Lange, *Complex Abelian Varieties*, Chapter 2.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle CategoryTheory MonoidalCategory Module
+open Bundle CategoryTheory CovariantDerivative.IsHermitianLine MonoidalCategory Module
 open scoped ContDiff Manifold Real TauCeti.ComplexManifold
 
 namespace TauCeti.AppellHumbertData
@@ -33,8 +66,8 @@ namespace TauCeti.AppellHumbertData
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {L : Submodule ℤ V} [DiscreteTopology L] (D : AppellHumbertData L)
 
-/-- The integral of the curvature form of `L(H, χ)` over the torus `(s, t) ↦ s a + t b` of two
-periods is `2π E (a, b)`. -/
+/-- **The curvature integral over the torus of two periods.** The integral of the real curvature
+form `f = 2π E` of `L(H, χ)` over the torus `(s, t) ↦ s a + t b` is `2π E(a, b)`. -/
 theorem integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection (a b : L) :
     integralTopForm ((AddCircle.orientation 1).prod (AddCircle.orientation 1))
       (mpullback (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, V) (L.orbitRelQuotientPeriodTorus a b)
@@ -68,8 +101,12 @@ theorem integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection (a b : 
         MeasureTheory.measureReal_prod_prod]
       simp
 
+/- Cohomology with unit coefficients, the target of `TopCat.uliftIntegralCohomologyEquiv`, is taken
+with the `ℤ`-linear structure `ModuleCat.instLinear` of a category of modules. -/
 attribute [local instance 1100] ModuleCat.instLinear in
-/-- **The first Chern class of `L(H, χ)` is `-E`.** -/
+/-- **The first Chern class of `L(H, χ)` is `-E`.** Its value on the class `[a, b]` of the oriented
+torus `(s, t) ↦ s a + t b` of two periods `a, b ∈ L` is `-E(a, b)`, for the Riemann form `E` of the
+datum. -/
 theorem singularKronecker_lineFirstChernClass_lineBundle (a b : L) :
     (((TopCat.of (AddAction.orbitRel.Quotient L V)).singularKronecker ℤ 2
         ((TopCat.of (AddAction.orbitRel.Quotient L V)).uliftIntegralCohomologyEquiv 2
@@ -77,7 +114,10 @@ theorem singularKronecker_lineFirstChernClass_lineBundle (a b : L) :
         (ContinuousMap.singularHomologyMap ℤ 2
           (ContinuousMap.ofClass (L.orbitRelQuotientPeriodTorus a b))
           (addCircleProdFundamentalClass 1 1)) : ℤ) : ℝ) = -D.riemannForm a b := by
-  have h := D.isHermitianLine_lineBundleConnection.integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd
+  have hL := D.isHermitianLine_lineBundleConnection
+  -- The complex orientation has the orthonormal frames `(e, i e)`.
+  have h :=
+    integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd hL
     (VectorBundleOrientation.reindex (finCongr (by simp))
       (VectorBundleOrientation.complex ℂ D.LineBundle))
     (fun x ↦ by

@@ -48,6 +48,8 @@ of a section `σ` with function `f` is
 
 ## References
 
+* Stanford VIGRE notes, *Complex theory of abelian varieties* (2004), Theorems 1.17–1.18 and
+  Corollary 1.20.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, Chapter 2.
 -/
 
@@ -292,7 +294,13 @@ end Metric
 
 /-- The fibres of `L(H, χ)` carry the norms and inner products of the metric
 `TauCeti.AppellHumbertData.lineBundleMetric`. -/
-instance instRiemannianBundleLineBundle : RiemannianBundle D.LineBundle := ⟨D.lineBundleMetric.toRiemannianMetric⟩
+instance instRiemannianBundleLineBundle : RiemannianBundle D.LineBundle :=
+  ⟨D.lineBundleMetric.toRiemannianMetric⟩
+
+/-- The norm of the fibres of `L(H, χ)`, a shortcut to that of a Riemannian bundle. -/
+instance instNormedAddCommGroupLineBundle (x : AddAction.orbitRel.Quotient L V) :
+    NormedAddCommGroup (D.LineBundle x) :=
+  inferInstance
 
 /-- The metric of `L(H, χ)` is smooth. -/
 instance instIsContMDiffRiemannianBundleLineBundle :

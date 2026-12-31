@@ -10,7 +10,6 @@ public import TauCeti.Topology.VectorBundle.Associated.Extension
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
-import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 import TauCeti.Topology.VectorBundle.Orientation.Complex.OrthonormalFrame
 import TauCeti.Analysis.Complex.Inner
 

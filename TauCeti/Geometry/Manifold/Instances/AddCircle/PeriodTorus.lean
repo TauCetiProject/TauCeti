@@ -27,6 +27,8 @@ The one-dimensional analogue is the loop of a period, `Submodule.orbitRelQuotien
 
 ## References
 
+* Stanford VIGRE notes, *Complex theory of abelian varieties* (2004), Theorems 1.17–1.18 and
+  Corollary 1.20.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, Chapter 2.
 -/
 

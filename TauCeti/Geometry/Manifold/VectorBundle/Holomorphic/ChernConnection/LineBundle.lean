@@ -35,7 +35,8 @@ Near a point where a holomorphic section `σ` of `V` does not vanish,
 (`TauCeti.lineCurvatureForm_chernConnection_eq_ddbarForm`), that is `Θ = -∂∂bar log ‖σ‖²`. The
 proof uses the phase form `⟪i σ, ∇σ⟫`, which is the twisted differential `-(1/2) d‖σ‖² ∘ j` of
 `‖σ‖²` (`TauCeti.phaseForm_chernConnection`): for the unit section `σ / ‖σ‖` it is the twisted
-differential of `log ‖σ‖²`, its exterior derivative is `f`, and `d(-(1/2) du ∘ j) = i∂∂bar u`.
+differential of `log ‖σ‖²` (`TauCeti.phaseForm_chernConnection_inv_norm_smul`), its exterior
+derivative is `f`, and `d(-(1/2) du ∘ j) = i∂∂bar u`.
 
 ## References
 
@@ -88,6 +89,31 @@ theorem phaseForm_chernConnection [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F 
   rw [CovariantDerivative.phaseForm_apply,
     SmoothAlmostComplexStructure.twistedDifferential_apply]
   simpa using h
+
+/-- **The phase form of the unit section `σ / ‖σ‖`** of a holomorphic section `σ`, for the Chern
+connection, is the twisted differential of `log ‖σ‖²`: `-(1/2) d(log ‖σ‖²) ∘ j`. -/
+theorem phaseForm_chernConnection_inv_norm_smul [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F V]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)] {σ : Π x : M, V x} {x : M}
+    (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) (hx : σ x ≠ 0)
+    (v : TangentSpace 𝓘(ℝ, E) x) :
+    (chernConnection E F V hI).phaseForm
+        (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) ((fun z ↦ ‖σ z‖⁻¹) • σ) x v =
+      (ofComplexManifold E M).twistedDifferential (fun y ↦ Real.log (‖σ y‖ ^ 2)) x ![v] := by
+  have hσd := hσ.restrictScalars_section_modelWithCornersSelf ℝ
+  have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖ ^ 2) x :=
+    ((contMDiff_norm_sq_bundle 𝓘(ℝ, E) 1 F V).mdifferentiable one_ne_zero _).comp x hσd
+  have hn : ‖σ x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖⁻¹) x := by
+    have h := (((Real.hasDerivAt_sqrt (pow_ne_zero 2 hn)).differentiableAt.inv
+      (Real.sqrt_ne_zero'.2 (by positivity))).mdifferentiableAt).comp x hqd
+    simpa only [Function.comp_def, Pi.inv_apply, Real.sqrt_sq (norm_nonneg _)] using h
+  have hphase := DFunLike.congr_fun ((chernConnection E F V hI).phaseForm_smul
+    (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) σ
+    (fun a b ↦ by simpa using real_inner_I_smul_left (hI x) a b) hgd hσd) v
+  rw [hphase, smul_apply, phaseForm_chernConnection hI hσ,
+    show (fun z ↦ Real.log (‖σ z‖ ^ 2)) = Real.log ∘ fun z ↦ ‖σ z‖ ^ 2 from rfl,
+    SmoothAlmostComplexStructure.twistedDifferential_comp _
+      (g := fun z ↦ ‖σ z‖ ^ 2) (Real.hasDerivAt_log (pow_ne_zero 2 hn)) hqd, smul_apply, inv_pow]
 
 section Curvature
 
@@ -147,12 +173,6 @@ theorem lineCurvatureForm_chernConnection_eq_ddbarForm (hF : finrank ℂ F = 1)
   have hθU (y : M) (hy : y ∈ U) :
       θ.val y = (ofComplexManifold E M).twistedDifferential (fun z ↦ Real.log (‖σ z‖ ^ 2)) y := by
     obtain ⟨⟨hsy, hσy⟩, hyN⟩ := hU y hy
-    have hσd := hσy.restrictScalars_section_modelWithCornersSelf ℝ
-    have hqd := (hq y hy).mdifferentiableAt (by simp)
-    have hn : ‖σ y‖ ≠ 0 := norm_ne_zero_iff.2 (hσ₀ y hy)
-    have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖⁻¹) y := by
-      have h := ((hq y hy).sqrt (pow_ne_zero 2 hn)).inv₀ (Real.sqrt_ne_zero'.2 (by positivity))
-      simpa only [Real.sqrt_sq (norm_nonneg _)] using h.mdifferentiableAt (by simp)
     have huσ : ∀ᶠ z in 𝓝 y, u z = ((fun z ↦ ‖σ z‖⁻¹) • σ) z := by
       filter_upwards [hsy, hN.mem_nhds hyN] with z hz hzN
       rw [(hNu z hzN).2, hz, Pi.smul_apply']
@@ -161,14 +181,10 @@ theorem lineCurvatureForm_chernConnection_eq_ddbarForm (hF : finrank ℂ F = 1)
         (hu.mdifferentiableAt (by simp)) huσ
     ext v
     have hv : ![v 0] = v := FinVec.etaExpand_eq v
-    have hphase := DFunLike.congr_fun (cov.phaseForm_smul
-      (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) σ (hL.inner_apply_left y) hgd hσd) (v 0)
     rw [← hv, hθ, CovariantDerivative.phaseForm_apply, hcov, huσ.self_of_nhds,
       ← CovariantDerivative.phaseForm_apply (cov := cov)
-        (J := fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap), hphase, smul_apply, phaseForm_chernConnection hI hσy,
-      show (fun z ↦ Real.log (‖σ z‖ ^ 2)) = Real.log ∘ fun z ↦ ‖σ z‖ ^ 2 from rfl,
-      SmoothAlmostComplexStructure.twistedDifferential_comp _
-        (g := fun z ↦ ‖σ z‖ ^ 2) (Real.hasDerivAt_log (pow_ne_zero 2 hn)) hqd, smul_apply, inv_pow]
+        (J := fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap),
+      phaseForm_chernConnection_inv_norm_smul hI hσy (hσ₀ y hy)]
   rw [hL.lineCurvatureForm_eq_mextDeriv hu hUo (fun y hy ↦ ?_) θ hθ hxU,
     ddbarForm_eq_mextDeriv_twistedDifferential,
     mextDeriv_congr_of_eventuallyEq (eventually_of_mem (hUo.mem_nhds hxU) hθU)]

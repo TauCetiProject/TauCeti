@@ -125,8 +125,9 @@ theorem
   have hgc : (ContinuousMap.id (AddCircle p)).prodMap γ' = ContinuousMap.ofClass g := rfl
   -- The curvature form pulls back to zero on the torus, so the first Chern class vanishes on its
   -- class.
-  have h := integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd
-    hL o hJo g
+  have h :=
+    integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd hL
+      o hJo g
   rw [hg, mpullback_prodMap_id_eq_zero_of_interior_eq_zero hι (hγs.mdifferentiable (by simp)),
     integralTopForm_zero, zero_eq_neg] at h
   have h₀ := (mul_eq_zero.1 h).resolve_left (by positivity)

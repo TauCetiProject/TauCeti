@@ -71,15 +71,17 @@ theorem exists_orthonormalBasis_orientation_eq_complexOrientation {W : Type*}
   have hbf : b.toBasis = Complex.basisOneI.map (f.restrictScalars ℝ) :=
     Basis.eq_of_apply_eq fun i ↦ by fin_cases i <;> simp [hf, hb₀, hb₁]
   rw [hbf, Basis.orientation_map, ← Complex.orientation, ← reindex_complexOrientation_complex,
-    Orientation.map_reindex, f.map_complexOrientation, Orientation.reindex_finCongr_reindex_finCongr]
+    Orientation.map_reindex, f.map_complexOrientation,
+    Orientation.reindex_finCongr_reindex_finCongr]
 
-/-- **The complex orientation of a Hermitian line bundle has the orthonormal frames `(e, i e)`.** Let
-`E` be a complex line bundle whose fibres have real inner products for which multiplication by `i`
-is an isometry. Then every fibre has an orthonormal basis `(e, i e)`, positive for the orientation
+/-- **The complex orientation of a Hermitian line bundle has the orthonormal frames `(e, i e)`.**
+Let `E` be a complex line bundle whose fibres have real inner products for which multiplication by
+`i` is an isometry. Then every fibre has an orthonormal basis `(e, i e)`, positive for the orientation
 underlying the complex structure of `E`. -/
 theorem VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
     {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
-    [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F] {E : B → Type*}
+    [TopologicalSpace (TotalSpace F E)]
     [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)] [∀ b, Module ℂ (E b)]
     [∀ b, IsScalarTower ℝ ℂ (E b)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
     (hI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) (h : 2 * finrank ℂ F = 2)
