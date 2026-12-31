@@ -134,14 +134,8 @@ residue field sizes over the chosen and twist places. -/
 theorem natCard_quotient_completedIdeal_levelModulus_one :
     Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus 1).finitePart) =
       ∏ i : O.chosen ⊕ O.twist, Nat.card (𝔽 (columnFixingPlaces O.chosen O.twist i)) := by
-  rw [natCard_quotient_completedIdeal_levelModulus, pow_one, Fintype.prod_sum_type,
-    ← Finset.prod_coe_sort O.chosen (fun w ↦ Nat.card (𝔽 w)),
-    ← Finset.prod_coe_sort O.twist (fun w ↦ Nat.card (𝔽 w))]
-  refine congrArg₂ (· * ·)
-    (Finset.prod_congr rfl fun w _ ↦
-      congrArg (fun v ↦ Nat.card (𝔽 v)) (columnFixingPlaces_inl w).symm)
-    (Finset.prod_congr rfl fun w _ ↦
-      congrArg (fun v ↦ Nat.card (𝔽 v)) (columnFixingPlaces_inr w).symm)
+  rw [finitePart_levelModulus, pow_one]
+  exact natCard_quotient_completedIdeal_mul_prod_asIdeal O.chosen O.twist
 
 end DescentPair
 
