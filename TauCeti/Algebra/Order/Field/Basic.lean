@@ -191,6 +191,10 @@ It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m
 least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
 
 It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) (C + 3))) (C + 3) < 2` for a natural number `n`
+(`TauCeti.mul_one_div_mul_add_three_lt_two`), a choice of the constant in the Poincaré-type
+vanishing criteria for connections.
 -/
 
 public section
@@ -903,6 +907,17 @@ theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStric
   rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
   gcongr
   exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n`, the value `ε = 1 / ((n + 1) (C + 3))` satisfies `n ε (C + 3) < 2`.
+For `C + 3 ≠ 0` the left-hand side is `n / (n + 1)`, and for `C + 3 = 0` it is `0`. -/
+theorem mul_one_div_mul_add_three_lt_two {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (C : K) :
+    n * (1 / ((n + 1) * (C + 3))) * (C + 3) < 2 := by
+  rcases eq_or_ne (C + 3) 0 with hC | hC
+  · simp [hC]
+  rw [show n * (1 / ((n + 1) * (C + 3))) * (C + 3) = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith [(Nat.cast_nonneg n : (0 : K) ≤ n)]
 
 end TauCeti
 

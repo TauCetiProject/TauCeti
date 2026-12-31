@@ -66,7 +66,7 @@ In the namespace `TauCeti.AssociatedBundle`:
 * `exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_eq`: the linearized
   Coulomb gauge exists and can be chosen equivariantly.
 * `exists_forall_linearizedSliceToCohomology_eq_zero_iff`: the kernel of `W_η → H¹_{Θ + η}`.
-* `exists_forall_surjective_linearizedSliceToCohomology`: this map is surjective.
+* `exists_forall_linearizedSliceToCohomology_surjective`: this map is surjective.
 * `exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective`: for compact `G`, the
   kernel and the image of this map, and the fixed vectors of the stabilizer.
 
@@ -144,19 +144,28 @@ theorem smoothFormalAdjoint_adCovariantDeriv_add_eq_zero {η : adTensorialForms 
     rw [CovariantDerivative.hom_apply_eq_extend _ _ (hL.mdifferentiableAt (by simp))]
     have h := covariantDerivative_lie Θ (σ.mdifferentiableAt (x := x))
       (FiberBundle.mdifferentiableAt_extend IB (AdjointModule IG G) w) v
-    simpa [L, hσ, sub_eq_zero] using h
-  refine neg_eq_zero.1 ((LinearMap.map_neg _ _).symm.trans (ContMDiffSection.ext fun x ↦ ?_))
-  have h := CovariantDerivative.formalAdjoint_comp_of_hom_eq_zero _ _ covT
-    (hL.mdifferentiableAt (by simp)) (hpar x) (adTensorialOneFormsEquivSection η).mdifferentiableAt
-  rw [← CovariantDerivative.smoothFormalAdjoint_apply, hη, ContMDiffSection.coe_zero, Pi.zero_apply,
-    map_zero] at h
-  rw [CovariantDerivative.smoothFormalAdjoint_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
-  refine Eq.trans (congrArg (fun α ↦ CovariantDerivative.formalAdjoint _ covT α x) ?_) h
-  ext y w
-  rw [ContMDiffSection.coe_neg, Pi.neg_apply, neg_apply,
-    adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply hβ hΘ, hρ, LinearEquiv.map_zero,
-    ContMDiffSection.coe_zero, Pi.zero_apply, zero_apply, zero_add, lie_skew]
-  exact (AdjointBundle.lieSection_apply_apply _ _ _).symm
+    -- `∇⁅σ, w⁆ = ⁅∇σ, w⁆ + ⁅σ, ∇w⁆`, and `∇σ = 0`.
+    simp only [L, AdjointBundle.lieSection_apply_apply, hσ, Pi.zero_apply, zero_apply,
+      FiberBundle.extend_apply_self, zero_lie, zero_add] at h ⊢
+    rw [h, sub_self]
+  -- `d_{Θ + η} ρ = -⁅σ, η⁆`, and `d_Θ^*` commutes with the parallel endomorphism `⁅σ, ·⁆`.
+  have hneg : (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+      (-adTensorialOneFormsEquivSection (adCovariantDeriv hβ
+        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ρ)) = 0 := by
+    refine ContMDiffSection.ext fun x ↦ ?_
+    have h := CovariantDerivative.formalAdjoint_comp_of_hom_eq_zero _ _ covT
+      (hL.mdifferentiableAt (by simp)) (hpar x)
+      (adTensorialOneFormsEquivSection η).mdifferentiableAt
+    rw [← CovariantDerivative.smoothFormalAdjoint_apply, hη, ContMDiffSection.coe_zero,
+      Pi.zero_apply, map_zero] at h
+    rw [CovariantDerivative.smoothFormalAdjoint_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+    refine Eq.trans (congrArg (fun α ↦ CovariantDerivative.formalAdjoint _ covT α x) ?_) h
+    ext y w
+    rw [ContMDiffSection.coe_neg, Pi.neg_apply, neg_apply,
+      adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply hβ hΘ, hρ, LinearEquiv.map_zero,
+      ContMDiffSection.coe_zero, Pi.zero_apply, zero_apply, zero_add, lie_skew]
+    exact (AdjointBundle.lieSection_apply_apply _ _ _).symm
+  rwa [map_neg, neg_eq_zero] at hneg
 
 include hβ in
 /-- The stabilizer of `Θ` preserves the range of the rough Laplacian `d_Θ^* d_Θ` on sections of
@@ -496,7 +505,7 @@ theorem exists_forall_linearizedSliceToCohomology_eq_zero_iff :
 principal bundle over a closed Riemannian manifold, with an `Ad`-invariant inner product on the Lie
 algebra. For every sufficiently small one-form `η` such that `Θ + η` has central curvature, every
 class in `H¹_{Θ + η}` is the class of an element of the linearized slice at `η`. -/
-theorem exists_forall_surjective_linearizedSliceToCohomology :
+theorem exists_forall_linearizedSliceToCohomology_surjective :
     ∃ δ : ℝ, 0 < δ ∧ ∀ η : adTensorialForms G P I₀ IG 1,
       (∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) →
       (∀ p v z, β ((gaugeCurvature β (Θ + η.val)).val p v) z = 0) →
@@ -578,7 +587,7 @@ theorem exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective [Co
             linearizedSliceToCohomology hβ hΘ (leviCivitaConnection I₀ M) η a = c := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_linearizedSliceToCohomology_eq_zero_iff (P := P) hβ hΘ
-  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_surjective_linearizedSliceToCohomology (P := P) hβ hΘ
+  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_linearizedSliceToCohomology_surjective (P := P) hβ hΘ
   obtain ⟨δ₃, hδ₃, h₃⟩ := exists_forall_exists_linearizedSliceToCohomology_eq_mk (P := P) hβ hΘ
   refine ⟨min δ₁ (min δ₂ δ₃), by positivity, fun η hη hcη hF ↦ ?_⟩
   have hη' := norm_apply_le_of_le (min_le_right _ _) hη

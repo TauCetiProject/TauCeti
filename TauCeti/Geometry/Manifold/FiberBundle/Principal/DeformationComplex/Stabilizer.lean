@@ -101,15 +101,14 @@ private def stabilizerPullback {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabi
     gaugePullback_mem_ker_adCovariantExtDeriv_of_mem_gaugeStabilizer hβ hA hu hb) fun b hb ↦ by
       obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 hb
       refine (mem_comap_range_adCovariantDeriv_iff hβ hA).2 ⟨gaugePullback u ξ, ?_⟩
-      rw [← gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu, hξ]
-      rfl
+      rw [← gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu, hξ,
+        LinearMap.restrict_apply]
 
 private theorem stabilizerPullback_mk {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A)
     (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     stabilizerPullback hβ hA hu (mk hβ hA b) = mk hβ hA ⟨gaugePullback u b,
       gaugePullback_mem_ker_adCovariantExtDeriv_of_mem_gaugeStabilizer hβ hA hu b.property⟩ := by
-  rw [mk_apply, mk_apply, stabilizerPullback, Submodule.mapQ_apply]
-  rfl
+  rw [mk_apply, mk_apply, stabilizerPullback, Submodule.mapQ_apply, LinearMap.restrict_apply]
 
 /-- The **representation of the stabilizer of a connection form** `A` on the first cohomology
 `H¹_A(B; ad P)` of its deformation complex: `u · [b] = [Φ_{u⁻¹}^* b]`, for the left action of the

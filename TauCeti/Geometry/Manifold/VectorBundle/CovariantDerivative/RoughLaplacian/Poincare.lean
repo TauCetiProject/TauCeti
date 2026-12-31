@@ -46,8 +46,6 @@ has compact resolvent
 * `CovariantDerivative.IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le`: if a coclosed
   one-form is close to `∇σ`, relative to `|∇σ|` and the distance of `σ` from a parallel section,
   then `∇σ = 0`.
-* `CovariantDerivative.mul_one_div_mul_add_three_lt_two`: a choice of the constant in the last two
-  results.
 
 ## References
 
@@ -268,15 +266,6 @@ theorem apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero {σ τ : Cₛ^∞�
     nlinarith
   exact funext fun x ↦ (cov.innerCovariantDerivative_self_eq_zero_iff σ x).1 <| congrFun
     ((hEc.ae_eq_iff_eq _ continuous_zero).1 ((integral_eq_zero_iff_of_nonneg hE₀ hEi).1 hD)) x
-
-/-- The value `ε = 1 / ((n + 1) (C + 3))` satisfies the smallness condition `n ε (C + 3) < 2` of
-`CovariantDerivative.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero` and
-`CovariantDerivative.IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le`. -/
-theorem mul_one_div_mul_add_three_lt_two (n : ℕ) {C : ℝ} (hC : 0 ≤ C) :
-    n * (1 / ((n + 1) * (C + 3))) * (C + 3) < 2 := by
-  rw [show n * (1 / ((n + 1) * (C + 3))) * (C + 3) = (n / (n + 1) : ℝ) by field_simp,
-    div_lt_iff₀ (by positivity)]
-  linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
 
 /-- **A coclosed one-form close to `∇σ` forces `σ` to be parallel.** Let `∇` be a smooth metric
 connection on a bundle over a closed manifold of dimension `n`, let `σ` and `ρ` be smooth sections

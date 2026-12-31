@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
 import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -214,7 +215,7 @@ theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
     refine cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero (τ := ζ - Q ζ)
       (ε := 1 / ((n + 1) * (C + 3)))
       (α := cov'.smoothCovariantDerivative (ζ - Q ζ)) (hQ ζ) ?_ (by positivity)
-      (mul_one_div_mul_add_three_lt_two n hC)
+      (mul_one_div_mul_add_three_lt_two n C)
       (norm_smoothCovariantDerivative_sub_sub_le (by positivity) h ζ (hQp ζ))
     simp only [smoothCovariantDerivative_apply, ContinuousLinearMap.hilbertSchmidtInner_comm _
       (cov ζ _), ← horth]
@@ -269,7 +270,7 @@ theorem IsMetricCompatible.exists_forall_apply_eq_zero_of_smoothFormalAdjoint_eq
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q σ)
     (ε := 1 / ((n + 1) * (C + 3)))
     (α := cov'.smoothCovariantDerivative (σ - Q σ)) (hQ σ) ?_ (by positivity)
-    (mul_one_div_mul_add_three_lt_two n hC)
+    (mul_one_div_mul_add_three_lt_two n C)
     (norm_smoothCovariantDerivative_sub_sub_le (by positivity) h σ (hQp σ))
   rw [map_sub, map_sub, hσ, hpar _ (hQp σ), sub_zero]
 
