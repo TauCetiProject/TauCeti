@@ -62,6 +62,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   `1` squares to `1`.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` under a multiplicative map that
   sends `1` to `1`, into a ring without zero divisors, is `1` or `-1`.
+* `TauCeti.map_neg_one_eq_neg_one_of_ne_one`: a unit-valued character over a domain sends
+  `-1` to `-1` if it does not send it to `1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` under a ring
   homomorphism is a square root of `D`.
 * `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` under a ring
@@ -175,6 +177,17 @@ theorem map_neg_one_eq_one_or_eq_neg_one {F M R : Type*} [MulOneClass M] [HasDis
     [NonAssocRing R] [NoZeroDivisors R] [FunLike F M R] [MonoidHomClass F M R] (f : F) :
     f (-1) = 1 ∨ f (-1) = -1 :=
   mul_self_eq_one_iff.mp (map_neg_one_mul_self f)
+
+/-- A multiplicative map into the units of a ring without zero divisors sends `-1` to
+`-1` whenever it does not send it to `1`. -/
+theorem map_neg_one_eq_neg_one_of_ne_one {F M R : Type*} [MulOneClass M] [HasDistribNeg M]
+    [Ring R] [NoZeroDivisors R] [FunLike F M Rˣ] [MonoidHomClass F M Rˣ] {f : F}
+    (hf : f (-1) ≠ 1) : f (-1) = -1 := by
+  have h : (f (-1) : R) * (f (-1) : R) = 1 := by
+    simpa only [Units.val_mul, Units.val_one] using congrArg Units.val (map_neg_one_mul_self f)
+  apply Units.ext
+  rw [Units.coe_neg_one]
+  exact (mul_self_eq_one_iff.mp h).resolve_left (mt Units.val_eq_one.mp hf)
 
 /-- A ring homomorphism sends a square root of an integer `D` to a square root of `D`. -/
 theorem sq_map_of_sq_eq_intCast {R S F : Type*} [Ring R] [Ring S] [FunLike F R S]
