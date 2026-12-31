@@ -105,15 +105,6 @@ theorem convolutionGrassmannian_map_mk {A B : (CommAlgCat.{u} k)ᵒᵖᵒᵖ} (f
     (twistedProductProjection (positiveLoopToLoopSheaf k H)
       (positiveLoopGrassmannianAction k H)).hom f p).symm
 
-private lemma positiveLoopGrassmannianAction_smul {A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ}
-    (h : (positiveLoopGroupSheaf k H).obj.obj A)
-    (x : (positiveLoopGrassmannianAction k H).sheaf.obj.obj A) :
-    h • x = (positiveLoopToLoop k H).app A.unop.unop h.down •
-      (show (loopGrassmannian k H).obj.obj A from x) :=
-  (compHomFunctor_obj_smul (positiveLoopToLoopSheaf k H) (loopGrassmannianAction k H) h x).trans
-    (ULift.smul_def (ULift.up.{u + 1} ((positiveLoopToLoop k H).app A.unop.unop h.down))
-      (show (loopGrassmannian k H).obj.obj A from x))
-
 /-- Two representatives determine the same section precisely when they differ by a positive
 loop, acting on the right on the first entry and inversely on the second. -/
 theorem convolutionGrassmannianMk_eq_iff (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)

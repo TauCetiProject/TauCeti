@@ -41,6 +41,18 @@ abbrev loopGrassmannianAction : MulActionSheaf (loopGroupSheaf k H) where
 abbrev positiveLoopGrassmannianAction : MulActionSheaf (positiveLoopGroupSheaf k H) :=
   (compHomFunctor (positiveLoopToLoopSheaf k H)).obj (loopGrassmannianAction k H)
 
+/-- A positive loop acts on the Grassmannian through its image in the loop group. -/
+lemma positiveLoopGrassmannianAction_smul {A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ}
+    (h : (positiveLoopGroupSheaf k H).obj.obj A)
+    (x : (positiveLoopGrassmannianAction k H).sheaf.obj.obj A) :
+    -- Restriction leaves the underlying sheaf definitionally unchanged. Both `show`
+    -- ascriptions give `x` its Grassmannian section type to select the original loop action.
+    h • x = (positiveLoopToLoop k H).app A.unop.unop h.down •
+      (show (loopGrassmannian k H).obj.obj A from x) :=
+  (compHomFunctor_obj_smul (positiveLoopToLoopSheaf k H) (loopGrassmannianAction k H) h x).trans
+    (ULift.smul_def (ULift.up.{u + 1} ((positiveLoopToLoop k H).app A.unop.unop h.down))
+      (show (loopGrassmannian k H).obj.obj A from x))
+
 /-- Two loops have equal Grassmannian classes precisely when their difference is locally
 a positive loop. -/
 theorem loopGrassmannianProjection_app_eq_iff_locally (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
