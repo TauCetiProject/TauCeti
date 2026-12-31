@@ -29,8 +29,8 @@ smoothness or growth.
   are the elements of a coinduced representation.
 * `TauCeti.isWhittakerFunction_whittakerMap`: the functions `g ↦ ℓ (ρ g v)`, for a Whittaker
   functional `ℓ` of a representation `ρ`, are Whittaker functions.
-* `TauCeti.IsWhittakerFunction.apply_diagonal_eq_zero`: a criterion for the vanishing of a Whittaker
-  function at a diagonal matrix.
+* `TauCeti.IsWhittakerFunction.exists_whittakerMap_eq`: conversely, every Whittaker function is of
+  this form, for the representation by right translation on the space of all Whittaker functions.
 * `TauCeti.IsWhittakerFunction.mul_apply_mul`: if the characters of `W` and `W'` are opposite, then
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
 * `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
@@ -81,6 +81,25 @@ theorem isWhittakerFunction_whittakerMap {V : Type*} [AddCommGroup V] [Module �
     IsWhittakerFunction ((Units.coeHom ℂ).compAddChar ψ) (Representation.whittakerMap ℓ v).val :=
   isWhittakerFunction_iff_mem_coindV.2 (Representation.whittakerMap ℓ v).property
 
+/-- **Every Whittaker function `W` is the Whittaker function of a vector**: the vector is `W` itself,
+in the representation by right translation on the space of all Whittaker functions, and the
+Whittaker functional is the evaluation at `1`. The character `ψ` of `W` is lifted to a character `φ`
+with values in `ℂˣ`. So results on the functions `g ↦ ℓ (ρ g v)` apply to `W`. -/
+theorem IsWhittakerFunction.exists_whittakerMap_eq (hW : IsWhittakerFunction ψ W) :
+    ∃ (φ : AddChar R ℂˣ)
+      (ℓ : ((Representation.ofLinearCharacter (UpperUnitriangularGroup.adjacentChar φ 1)).coind
+        (upperUnitriangularGroup (Fin (n + 1)) R).subtype).whittakerFunctionals φ)
+      (w : Representation.coindV (upperUnitriangularGroup (Fin (n + 1)) R).subtype
+        (Representation.ofLinearCharacter (UpperUnitriangularGroup.adjacentChar φ 1))),
+      (Units.coeHom ℂ).compAddChar φ = ψ ∧ w.val = W ∧
+        (Representation.whittakerMap ℓ w).val = W := by
+  obtain ⟨φ, rfl⟩ : ∃ φ : AddChar R ℂˣ, (Units.coeHom ℂ).compAddChar φ = ψ :=
+    ⟨AddChar.toMonoidHomEquiv.symm ψ.toMonoidHom.toHomUnits, by ext x; simp⟩
+  refine ⟨φ, (Representation.whittakerFunctionalsEquiv _ φ).symm (.id _),
+    ⟨W, isWhittakerFunction_iff_mem_coindV.1 hW⟩, rfl, rfl, ?_⟩
+  rw [← Representation.whittakerFunctionalsEquiv_apply, LinearEquiv.apply_symm_apply,
+    Representation.IntertwiningMap.id_apply]
+
 /-- For a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, the function `g ↦ ℓ (ρ g v)` is a Whittaker
 function for the inverse of `φ ∘ ψ` as a character with values in `ℂ`. Here `ψ` has values in a
 commutative monoid `M` with a homomorphism `φ` to `ℂˣ`, for instance in `ℂˣ` or, for unitary `ψ`, in
@@ -99,39 +118,6 @@ theorem IsWhittakerFunction.comp_mul_right (hW : IsWhittakerFunction ψ W)
     (k : GL (Fin (n + 1)) R) : IsWhittakerFunction ψ fun g ↦ W (g * k) := fun u g ↦ by
   dsimp only
   rw [mul_assoc, hW]
-
-/-- The equivariance of a Whittaker function behind a diagonal matrix:
-`W(t u g) = ψ(∑ᵢ tᵢ uᵢ,ᵢ₊₁ tᵢ₊₁⁻¹) W(t g)` for `t` diagonal and `u` upper unitriangular. -/
-theorem IsWhittakerFunction.apply_diagonal_mul {R : Type*} [CommRing R]
-    {ψ : AddChar R ℂ} {W : GL (Fin (n + 1)) R → ℂ} (hW : IsWhittakerFunction ψ W)
-    (t : Fin (n + 1) → Rˣ) (u : upperUnitriangularGroup (Fin (n + 1)) R)
-    (g : GL (Fin (n + 1)) R) :
-    W (GeneralLinearGroup.diagonal t * u * g) =
-      UpperUnitriangularGroup.adjacentChar ψ (fun i ↦ (t i.castSucc : R) * ↑(t i.succ)⁻¹) u *
-        W (GeneralLinearGroup.diagonal t * g) := by
-  have h := isWhittakerFunction_iff.1 hW (UpperUnitriangularGroup.diagGLConj t u)
-    (GeneralLinearGroup.diagonal t * g)
-  have hψ := DFunLike.congr_fun (UpperUnitriangularGroup.adjacentChar_comp_diagGLConj t ψ 1) u
-  simp only [Pi.one_apply, one_mul] at hψ
-  rw [← hψ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← h,
-    UpperUnitriangularGroup.coe_diagGLConj_apply]
-  group
-
-/-- **A vanishing criterion on the torus**: if right translation by the transvection with entry `x`
-at `(i, i + 1)` does not change the value of a Whittaker function at the diagonal matrix `t`, and
-`ψ(tᵢ x tᵢ₊₁⁻¹) ≠ 1`, then this value is zero. -/
-theorem IsWhittakerFunction.apply_diagonal_eq_zero {R : Type*} [CommRing R]
-    {ψ : AddChar R ℂ} {W : GL (Fin (n + 1)) R → ℂ} (hW : IsWhittakerFunction ψ W)
-    {t : Fin (n + 1) → Rˣ} {i : Fin n} {x : R}
-    (hx : W (GeneralLinearGroup.diagonal t * transvectionUnit i.castSucc_lt_succ.ne x) =
-      W (GeneralLinearGroup.diagonal t))
-    (hψ : ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) ≠ 1) :
-    W (GeneralLinearGroup.diagonal t) = 0 := by
-  have h := hW.apply_diagonal_mul t (UpperUnitriangularGroup.transvection i.castSucc_lt_succ x) 1
-  rw [mul_one, mul_one, UpperUnitriangularGroup.coe_transvection, hx,
-    UpperUnitriangularGroup.adjacentChar_transvection, mul_right_comm] at h
-  by_contra h0
-  exact hψ (mul_eq_right₀ h0 |>.1 h.symm)
 
 theorem IsWhittakerFunction.add {W' : GL (Fin (n + 1)) R → ℂ} (hW : IsWhittakerFunction ψ W)
     (hW' : IsWhittakerFunction ψ W') : IsWhittakerFunction ψ (W + W') := fun u g ↦ by

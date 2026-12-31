@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Whittaker.DominantWeight
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HasSum
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The unramified local Rankin–Selberg integral
@@ -101,8 +102,7 @@ private theorem integrable_and_integral_eq {M N : ℕ} [MeasurableSpace (GL (Fin
 
 private theorem ofReal_sqrt_natCard_residueField_ne_zero :
     ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ≠ 0 := by
-  have : (0 : ℝ) < Nat.card 𝓀[F] := by exact_mod_cast Nat.card_pos
-  exact_mod_cast (Real.sqrt_pos.2 this).ne'
+  exact_mod_cast (Real.sqrt_pos.2 (natCard_residueField_pos (K := F))).ne'
 
 private theorem natCard_residueField_zpow (k : ℤ) :
     (Nat.card 𝓀[F] : ℂ) ^ k = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (2 * k) := by
@@ -113,7 +113,7 @@ private theorem natCard_residueField_zpow (k : ℤ) :
 private theorem natCard_residueField_cpow_neg_sub (s : ℂ) (k : ℤ) :
     (Nat.card 𝓀[F] : ℂ) ^ (-(s - k / 2)) =
       (Nat.card 𝓀[F] : ℂ) ^ (-s) * ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ k := by
-  have hq : (Nat.card 𝓀[F] : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  have hq : (Nat.card 𝓀[F] : ℂ) ≠ 0 := natCard_residueField_ne_zero F
   have hr : ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (1 / 2 : ℂ) := by
     rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (Nat.cast_nonneg _)]
     push_cast

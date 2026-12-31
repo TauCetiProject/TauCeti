@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 public import TauCeti.Topology.Algebra.Group.Conjugacy
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -126,23 +127,11 @@ theorem stronglyMeasurable_coeFn_Lp_comp_mk {G E : Type*} [Group G] [MeasurableS
     (u : Lp E p ρ) : StronglyMeasurable fun x ↦ u (Quotient.mk (orbitRel H G) x) :=
   (Lp.stronglyMeasurable u).comp_measurable measurable_quotient_mk''
 
-/-- Left translation by an element `t` of the normalizer of `H` descends to `H \ G`. -/
-private def leftTranslate {G : Type*} [Group G] (H : Subgroup G) (t : normalizer (H : Set G)) :
-    orbitRel.Quotient H G → orbitRel.Quotient H G :=
-  Quotient.map ((t : G) * ·) fun x y hxy ↦ by
-    obtain ⟨h, rfl⟩ := mem_orbit_iff.1 (orbitRel_apply.1 hxy)
-    exact ⟨H.normalizerMonoidHom t h, by simp [Subgroup.smul_def, mul_assoc]⟩
-
-private theorem leftTranslate_inv_leftTranslate {G : Type*} [Group G] (H : Subgroup G)
-    (t : normalizer (H : Set G)) (q : orbitRel.Quotient H G) :
-    H.leftTranslate t⁻¹ (H.leftTranslate t q) = q := by
-  induction q using Quotient.inductionOn with | _ g
-  simp [leftTranslate]
-
-private theorem measurable_leftTranslate {G : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] (H : Subgroup G) (t : normalizer (H : Set G)) :
-    Measurable (H.leftTranslate t) :=
-  measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_mul (t : G)))
+private theorem measurable_normalizerOrbitRelQuotientEquiv {G : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableMul G] (H : Subgroup G) (t : normalizer (H : Set G)) :
+    Measurable (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := G) H t) :=
+  measurable_from_quotient.2 <| by
+    simpa [Function.comp_def] using measurable_quotient_mk''.comp (measurable_const_mul (t : G))
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
@@ -318,9 +307,10 @@ theorem exists_eq_smul_of_smulInvariantMeasure
 
 omit [IsClosed (H : Set G)] in
 /-- **Left translation by the normalizer** scales a right invariant measure on `H \ G`. -/
-private theorem map_leftTranslate (hG : ∀ g : G, modularCharacter g = 1)
+private theorem map_normalizerOrbitRelQuotientEquiv (hG : ∀ g : G, modularCharacter g = 1)
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G)) :
-    ρ.map (H.leftTranslate t) = (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ := by
+    ρ.map (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t) =
+      (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ := by
   rcases eq_zero_or_neZero ρ with rfl | _
   · simp
   have : IsClosed (H : Set G) := H.isClosed_of_weaklyLocallyCompactSpace
@@ -336,20 +326,21 @@ private theorem map_leftTranslate (hG : ∀ g : G, modularCharacter g = 1)
   -- It is enough to compare the unfoldings of both sides.
   refine orbitUnfold_injective (ν := ν) (ext_of_lintegral _ fun f hf ↦ ?_)
   have hconj : ν.map (H.normalizerConj t).symm =
-      (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ν := by
-    have h := mulEquivHaarChar_smul_map ν (H.normalizerConj t).symm
-    rw [mulEquivHaarChar_symm, inv_smul_eq_iff₀ (mulEquivHaarChar_pos _).ne'] at h
-    exact h
-  have key (q : orbitRel.Quotient H G) : ∫⁻ h : H, f (h • (H.leftTranslate t q).out) ∂ν =
+      (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ν :=
+    ((H.normalizerConj t).toHomeomorph.toMeasurableEquiv.map_symm).trans
+      (mulEquivHaarChar_smul_eq_comap ν (H.normalizerConj t)).symm
+  have key (q : orbitRel.Quotient H G) : ∫⁻ h : H, f (h •
+      (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t q).out) ∂ν =
       mulEquivHaarChar (H.normalizerConj t) * ∫⁻ h : H, f (t * h • q.out) ∂ν := by
-    have hq : H.leftTranslate t q = Quotient.mk _ (t * q.out) := by
+    have hq : TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t q =
+        Quotient.mk _ (t * q.out) := by
       conv_lhs => rw [← q.out_eq]
-      rfl
+      exact TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t q.out
     rw [hq, lintegral_smul_out, ← smul_eq_mul (_ : ℝ≥0∞), ← lintegral_smul_measure, ← hconj,
       lintegral_map (by fun_prop) (by fun_prop)]
     simp [Subgroup.smul_def, mul_assoc]
   rw [orbitUnfold_smul_right, lintegral_smul_measure, lintegral_orbitUnfold _ hf.aemeasurable,
-    lintegral_map hf.lintegral_smul_out (H.measurable_leftTranslate t)]
+    lintegral_map hf.lintegral_smul_out (H.measurable_normalizerOrbitRelQuotientEquiv t)]
   simp only [key]
   have hft : Measurable fun g ↦ f (t * g) := hf.comp (measurable_const_mul (t : G))
   rw [lintegral_const_mul _ hft.lintegral_smul_out, ← lintegral_orbitUnfold ρ hft.aemeasurable,
@@ -369,18 +360,18 @@ theorem measure_image_smul_eq_mulEquivHaarChar_inv_mul (hG : ∀ g : G, modularC
       (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞)⁻¹ *
         ρ (Quotient.mk (orbitRel H G) '' S) := by
   let e : orbitRel.Quotient H G ≃ᵐ orbitRel.Quotient H G :=
-    { toFun := H.leftTranslate t
-      invFun := H.leftTranslate t⁻¹
-      left_inv := H.leftTranslate_inv_leftTranslate t
-      right_inv := fun q ↦ by simpa using H.leftTranslate_inv_leftTranslate t⁻¹ q
-      measurable_toFun := H.measurable_leftTranslate t
-      measurable_invFun := H.measurable_leftTranslate t⁻¹ }
+    { toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t
+      measurable_toFun := H.measurable_normalizerOrbitRelQuotientEquiv t
+      measurable_invFun := measurable_from_quotient.2 <| by
+        simpa [Function.comp_def] using
+          measurable_quotient_mk''.comp (measurable_const_mul (t : G)⁻¹) }
   have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
       e '' (Quotient.mk (orbitRel H G) '' S) := by
     simp only [← Set.image_smul, Set.image_image]
-    rfl
+    exact Set.image_congr fun g _ ↦
+      (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
   have h : ρ.map e = (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ :=
-    H.map_leftTranslate hG t
+    H.map_normalizerOrbitRelQuotientEquiv hG t
   have h' := congrArg (fun m : Measure _ ↦ m (e '' (Quotient.mk (orbitRel H G) '' S))) h
   rw [e.map_apply, e.injective.preimage_image, smul_apply, smul_eq_mul] at h'
   rw [himage, h', ENNReal.inv_mul_cancel_left

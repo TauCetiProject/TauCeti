@@ -13,6 +13,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The modulus of the determinant over a nonarchimedean local field
@@ -59,7 +60,7 @@ theorem continuous_absDet_cpow (s : ℂ) :
 theorem absDet_diagonal_zpow_cpow {π : Fˣ} (hπ : IsUniformizer F π) (a : ι → ℤ) (s : ℂ) :
     ((absDet (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) : ℝ) : ℂ) ^ s =
       ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ ∑ i, a i := by
-  have hq : (Nat.card 𝓀[F] : ℝ≥0) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  have hq : (Nat.card 𝓀[F] : ℝ≥0) ≠ 0 := natCard_residueField_ne_zero F
   have h : absDet (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
       (Nat.card 𝓀[F] : ℝ≥0) ^ (-∑ i, a i) := by
     simp only [absDet_diagGL, map_zpow, distribHaarChar_of_isUniformizer hπ]

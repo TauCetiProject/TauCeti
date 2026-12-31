@@ -72,18 +72,15 @@ theorem IsWhittakerFunction.apply_diagonal_zpow_eq_zero (hW : IsWhittakerFunctio
     (hπ : IsUniformizer F π) (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hK : ∀ g, ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), W (g * k) = W g) {a : Fin (n + 1) → ℤ}
     (ha : ¬ Antitone a) : W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = 0 := by
+  obtain ⟨φ, ℓ, w, rfl, hw, hℓ⟩ := hW.exists_whittakerMap_eq
+  obtain ⟨ϖ, -, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
   obtain ⟨x, hx, hψx⟩ := hψ
-  simp only [Fin.antitone_iff_succ_le, not_forall, not_le] at ha
-  obtain ⟨i, hi⟩ := ha
-  -- Conjugation by `π^a` turns the transvection with entry `c` into the one with entry `π⁻¹ x`.
-  have hc : ((π ^ (a i.succ - a i.castSucc - 1) : Fˣ) : F) * x ∈ 𝒪[F] :=
-    mul_mem (hπ.zpow_mem_integer_iff.2 (by omega)) hx
-  refine hW.apply_diagonal_eq_zero (i := i)
-    (x := ((π ^ (a i.succ - a i.castSucc - 1) : Fˣ) : F) * x) (hK _ _ ?_) ?_
-  · exact ⟨transvectionUnit i.castSucc_lt_succ.ne (⟨_, hc⟩ : 𝒪[F]), map_transvectionUnit ..⟩
-  · convert hψx using 2
-    simp only [Units.val_zpow_eq_zpow_val, Units.val_inv_eq_inv_val, zpow_sub₀ π.ne_zero, zpow_one]
-    field_simp
+  rw [← hℓ]
+  refine Representation.whittakerMap_apply_diagonal_zpow_eq_zero (R := 𝒪[F]) (ϖ := ϖ) hϖπ
+    ⟨⟨x, hx⟩, fun h ↦ hψx (by simpa [Algebra.algebraMap_ofSubring] using h)⟩ ℓ
+    (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦
+      Subtype.ext (funext fun g ↦ ?_)) ha
+  simpa [hw] using hK g k hk
 
 /-- If `ψ` is trivial on `𝒪` and `a` is weakly decreasing, then the character of `N` attached to `ψ`
 is trivial on `N ∩ π^a GLₙ₊₁(𝒪) π^{-a}`. -/
@@ -106,18 +103,6 @@ private theorem adjacentChar_eq_one_of_mul_diagonal_eq (hπ : IsUniformizer F π
   rw [Pi.one_apply, one_mul, hu]
   exact mul_mem (hπ.zpow_mem_integer_iff.2 (sub_nonneg.2 (ha i.castSucc_lt_succ.le)))
     ((mem_integralGL_integer_iff.1 hk).1 _ _)
-
-/-- The exponents `a` of a matrix `u π^a k` are unique. -/
-private theorem eq_of_mul_diagonal_zpow_mul_eq (hπ : IsUniformizer F π)
-    {u v : upperUnitriangularGroup (Fin (n + 1)) F} {a b : Fin (n + 1) → ℤ}
-    {k j : GL (Fin (n + 1)) F} (hk : k ∈ integralGL 𝒪[F] F (Fin (n + 1)))
-    (hj : j ∈ integralGL 𝒪[F] F (Fin (n + 1)))
-    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
-      v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j) : a = b := by
-  funext i
-  have hv := (valuation F).map_eq_of_mul_diagGL_mul_eq u.property v.property hk hj h i
-  simpa [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)] using
-    (toAdd_normalizedValuation_eq_iff_valuation_eq _ _).2 hv
 
 /-- **Existence of `GLₙ₊₁(𝒪)`-invariant Whittaker functions**: if `ψ` is trivial on `𝒪`, then for
 every function `c` on the dominant weights there is a right `GLₙ₊₁(𝒪)`-invariant Whittaker function
@@ -143,7 +128,8 @@ theorem exists_isWhittakerFunction_apply_diagonal_zpow (hπ : IsUniformizer F π
       W (v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j) =
         UpperUnitriangularGroup.adjacentChar ψ 1 v * T b := by
     set g : GL (Fin (n + 1)) F := v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j with hgdef
-    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hπ (hk g) hj ((hg g).symm.trans hgdef)
+    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hπ (u g).property v.property (hk g) hj
+      ((hg g).symm.trans hgdef)
     by_cases hb : Antitone b
     · have h1 := adjacentChar_eq_one_of_mul_diagonal_eq hπ hψ hb (u := v⁻¹ * u g)
         (mul_mem hj (inv_mem (hk g))) (by
@@ -266,7 +252,7 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
   apply_diagonal_zpow {l} hl := by
     obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
     obtain ⟨x, hx, hψx⟩ := hψ'
-    have hq : (0 : ℝ) < Nat.card 𝓀[F] := by exact_mod_cast Nat.card_pos
+    have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
     let s : ℂˣ := .mk0 ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) (by exact_mod_cast (Real.sqrt_pos.2 hq).ne')
     have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape hϖ hϖπ
       (fun x ↦ hψ x x.property) ⟨⟨x, hx⟩, hψx⟩ ℓ

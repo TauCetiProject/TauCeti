@@ -21,6 +21,8 @@ import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -118,14 +120,12 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
 /-- **Uniqueness of the exponents in the Iwasawa decomposition**: different cells are disjoint. -/
 theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     Pairwise (Function.onFun Disjoint (iwasawaCell (m := m) π)) := by
-  refine fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab (funext fun i ↦ ?_)
+  refine fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab ?_
   obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
   obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
   obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
-  have hv := (valuation F).map_eq_of_mul_diagGL_mul_eq u.property (one_mem _) hk hk'
-    (by rwa [one_mul, mul_assoc]) i
-  simpa [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)] using
-    (toAdd_normalizedValuation_eq_iff_valuation_eq _ _).2 hv
+  exact eq_of_mul_diagonal_zpow_mul_eq hπ u.property (one_mem _) hk hk'
+    (by rwa [one_mul, mul_assoc])
 
 variable [MeasurableSpace (GL m F)]
 
@@ -143,9 +143,6 @@ theorem isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top {π : Fˣ} {a : 
     rw [iwasawaCell, ← Set.image_image (Quotient.mk _), Set.image_mul_left]
     exact isOpenMap_quotient_mk'_mul _
       ((isOpen_integralGL_integer F m).preimage (continuous_const_mul _))
-  have : ContinuousConstSMul (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) :=
-    ⟨fun g ↦ isQuotientMap_quot_mk.continuous_iff.2
-      (continuous_quot_mk.comp (continuous_const_smul g))⟩
   have : MulAction.IsPretransitive (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) := by
     refine ⟨fun p q ↦ ?_⟩
     induction p, q using Quotient.inductionOn₂ with | _ g g'
@@ -193,7 +190,7 @@ theorem measureReal_iwasawaCell_fin {n : ℕ} [MeasurableSpace (GL (Fin n) F)]
     ρ.real (iwasawaCell π a) =
       (Nat.card 𝓀[F] : ℝ) ^ (∑ i : Fin n, ((n : ℤ) - 1 - 2 * (i : ℤ)) * a i) *
         ρ.real (iwasawaCell π 0) := by
-  have hq : (Nat.card 𝓀[F] : ℝ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  have hq : (Nat.card 𝓀[F] : ℝ) ≠ 0 := natCard_residueField_ne_zero F
   rw [measureReal_def, measure_iwasawaCell, normalizedAbsoluteValue_borelModulusChar,
     ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.coe_toReal, measureReal_def]
   congr 1
