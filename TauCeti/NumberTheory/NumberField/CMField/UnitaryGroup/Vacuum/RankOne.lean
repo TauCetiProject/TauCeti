@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
@@ -138,7 +139,8 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq [Unique ι] (hw : w.conjPlac
       W.vacuumCoeff M b k = W.vacuumCoeff M b 1 := by
     intro k hk
     rw [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup M b (Subgroup.mem_inf.1 hk).1,
-      hb k (by rwa [hw, Set.pair_eq_singleton] at hk ⊢), W.vacuumCoeff_one]
+      hb k ?_, W.vacuumCoeff_one]
+    rwa [hw, Set.pair_eq_singleton]
   have h := hasSum_comp_cosetRep_of_conjPlace_eq (f := W.vacuumCoeff M b) hw hf
   rwa [W.vacuumCoeff_one] at h
 
