@@ -283,16 +283,18 @@ variable {X : Type*} [TopologicalSpace X]
 
 open scoped Topology
 
-/-- The nonempty compact sets having a given point in their interior form a measurable set. -/
-theorem measurableSet_setOf_mem_interior [T1Space X] [FirstCountableTopology X]
-    (x : X) :
+/-- In a T₁ space, if `x` has a countable neighbourhood basis, the nonempty compact sets
+having `x` in their interior form a measurable set. -/
+theorem measurableSet_setOf_mem_interior [T1Space X] (x : X)
+    [(𝓝 x).IsCountablyGenerated] :
     MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
   have := borelSpace_nonemptyCompacts X
   obtain ⟨s, hs⟩ := (𝓝 x).exists_antitone_basis
   rw [NonemptyCompacts.setOf_mem_interior_eq_biUnion x hs.toHasBasis]
   exact .iUnion fun i ↦ .iUnion fun _ ↦ (NonemptyCompacts.isClosed_supersets (s i)).measurableSet
 
-/-- The nonempty compact sets with nonempty interior form a measurable set. -/
+/-- In a separable first-countable T₁ space, the nonempty compact sets with nonempty
+interior form a measurable set. -/
 theorem measurableSet_setOf_interior_nonempty [T1Space X] [FirstCountableTopology X]
     [SeparableSpace X] :
     MeasurableSet {K : NonemptyCompacts X | (interior (K : Set X)).Nonempty} := by
@@ -307,7 +309,8 @@ theorem measurableSet_setOf_interior_nonempty [T1Space X] [FirstCountableTopolog
   rw [h]
   exact .biUnion hD fun x _ ↦ measurableSet_setOf_mem_interior x
 
-/-- For a measurable family `N` of measures on the nonempty compact sets, the pairs `(x, ω)` for
+/-- Let `X` be a second-countable T₁ space with measurable open sets. For a measurable
+family `N` of measures on the nonempty compact sets, the pairs `(x, ω)` for
 which `N ω`-almost no set has `x` in its interior form a measurable set for the product
 σ-algebra. The measures `N ω` need not be s-finite. -/
 theorem _root_.Measurable.measurableSet_setOf_measure_mem_interior_eq_zero
@@ -424,8 +427,8 @@ theorem MeasureTheory.Measure.measure_coe_shift {E : Type*} [AddGroup E] [Topolo
     μ (NonemptyCompacts.shift (x, K) : Set E) = μ K := by
   rw [NonemptyCompacts.coe_shift, image_add_right, measure_preimage_add_right]
 
-/-- The measure `μ K` of a nonempty compact set in a second-countable Hausdorff space depends
-measurably on `K`. -/
+/-- For an s-finite measure `μ` on a second-countable Hausdorff space with measurable
+open sets, the measure `μ K` of a nonempty compact set depends measurably on `K`. -/
 theorem MeasureTheory.Measure.measurable_measure_coe_nonemptyCompacts {X : Type*}
     [TopologicalSpace X] [T2Space X] [SecondCountableTopology X] [MeasurableSpace X]
     [OpensMeasurableSpace X] (μ : Measure X) [SFinite μ] :

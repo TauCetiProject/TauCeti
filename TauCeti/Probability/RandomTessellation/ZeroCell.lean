@@ -11,6 +11,7 @@ import TauCeti.Topology.Algebra.Module.SecondCountable
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.Geometry.Convex.Tessellation.Measure
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 
@@ -82,7 +83,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Module
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -128,7 +129,8 @@ theorem zeroCellLaw_zero_left (X : Ω → Set (NonemptyCompacts E)) : zeroCellLa
 
 /-- For a test function a.e. measurable under the zero-cell law and an a.e. measurable cell
 counting measure, the lower integral is the mean sum over cells whose interior contains zero. -/
-theorem _root_.AEMeasurable.lintegral_zeroCellLaw_eq [T1Space E] [FirstCountableTopology E]
+theorem _root_.AEMeasurable.lintegral_zeroCellLaw_eq [T1Space E]
+    [(𝓝 (0 : E)).IsCountablyGenerated]
     (hX : AEMeasurable (fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) P)
     {f : NonemptyCompacts E → ℝ≥0∞} (hf : AEMeasurable f (zeroCellLaw P X)) :
     ∫⁻ K, f K ∂zeroCellLaw P X = ∫⁻ ω, ∫⁻ K in {K | (0 : E) ∈ interior (K : Set E)}, f K
@@ -141,10 +143,10 @@ theorem _root_.AEMeasurable.lintegral_zeroCellLaw_eq [T1Space E] [FirstCountable
 
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
 
-/-- The law of the zero cell gives to a measurable set `A` the mean number of cells which lie in `A`
-and have the origin in their interior. -/
+/-- For `A` measurable in the completion of the zero-cell law, its mass is the mean number
+of cells in `A` having the origin in their interior. -/
 theorem IsRandomTessellation.zeroCellLaw_apply (hX : IsRandomTessellation P X)
-    {A : Set (NonemptyCompacts E)} (hA : MeasurableSet A) :
+    {A : Set (NonemptyCompacts E)} (hA : NullMeasurableSet A (zeroCellLaw P X)) :
     zeroCellLaw P X A =
       ∫⁻ ω, ({K ∈ X ω | (0 : E) ∈ interior (K : Set E) ∧ K ∈ A}.encard : ℝ≥0∞) ∂P := by
   obtain rfl | _ := hX.eq_zero_or_finiteDimensional
@@ -152,10 +154,15 @@ theorem IsRandomTessellation.zeroCellLaw_apply (hX : IsRandomTessellation P X)
   have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
   have := SecondCountableTopology.of_locallyCompact_module ℝ E
   have h0 := measurableSet_setOf_mem_interior (0 : E)
-  rw [zeroCellLaw_def, Measure.restrict_apply hA,
-    Measure.intensity_apply (hX.measurable_faceMeasure _).aemeasurable (hA.inter h0)]
+  have := borelSpace_nonemptyCompacts E
+  rw [zeroCellLaw_def, Measure.intensity_def] at hA ⊢
+  rw [Measure.restrict_apply₀ hA, Measure.bind_apply₀
+    ((nullMeasurableSet_restrict h0.nullMeasurableSet).1 hA)
+    (hX.measurable_faceMeasure _).aemeasurable]
   refine lintegral_congr_ae (hX.ae_isTessellation.mono fun ω hω ↦ ?_)
-  simp only [faceMeasure_apply _ _ (hA.inter h0), hω.tessFaces_finrank]
+  dsimp only
+  rw [hω.faceMeasure_finrank, Measure.restrict_apply' hω.countable.measurableSet,
+    Measure.count_apply (hω.countable.mono inter_subset_right).measurableSet]
   congr 2
   ext K
   simp only [mem_inter_iff, mem_ofPred_eq]
@@ -239,7 +246,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
 
 /-- **Almost surely, a given point lies in the interior of exactly one cell** of a stationary
-random tessellation (Schneider–Weil, p. 493). -/
+random tessellation under an s-finite base measure (Schneider–Weil, p. 493). -/
 theorem IsStationaryTessellation.ae_existsUnique_mem_interior [SFinite P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
     ∀ᵐ ω ∂P, ∃! K, K ∈ X ω ∧ x ∈ interior (K : Set E) := by
@@ -297,7 +304,8 @@ private theorem IsStationaryTessellation.ae_restrict_faceMeasure_eq_dirac [SFini
   rw [hω.faceMeasure_finrank, Measure.restrict_restrict (measurableSet_setOf_mem_interior 0), hKX,
     hω.zeroCell_eq hK h0K, Measure.restrict_singleton, Measure.count_singleton, one_smul]
 
-/-- The zero cell of a stationary tessellation has law `MeasureTheory.Measure.zeroCellLaw`. -/
+/-- Under an s-finite base measure, the zero cell of a stationary tessellation has law
+`MeasureTheory.Measure.zeroCellLaw`. -/
 theorem IsStationaryTessellation.map_zeroCell [SFinite P] (hs : IsStationaryTessellation P X)
     (hX : IsRandomTessellation P X) :
     P.map (fun ω ↦ zeroCell (X ω)) = zeroCellLaw P X := by
@@ -335,8 +343,8 @@ theorem IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw [IsProbability
     IsProbabilityMeasure (zeroCellLaw P X) :=
   ⟨(hs.zeroCellLaw_univ hX).trans measure_univ⟩
 
-/-- For a stationary random tessellation it makes no difference in the zero-cell law whether the
-origin is required to lie in the interior of the cell or only in the cell. -/
+/-- For a stationary random tessellation under an s-finite base measure, the zero-cell law
+is unchanged if we require only membership of the origin instead of interior membership. -/
 theorem IsStationaryTessellation.zeroCellLaw_eq_restrict_setOf_mem [SFinite P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) :
     zeroCellLaw P X = (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)).restrict
@@ -403,17 +411,13 @@ private theorem IsStationaryTessellation.lintegral_setLIntegral_shift_neg [SFini
           |>.measurableSet)]
         refine lintegral_congr fun F ↦ ?_
         by_cases hF : F ∈ A <;> simp [g, indicator_apply, hF]
-    _ = ∫⁻ x, ∫⁻ F, g (x, F) ∂Θ ∂μ :=
-        (lintegral_lintegral_swap (f := fun x F ↦ g (x, F)) hg.aemeasurable).symm
-    -- Translate the cells by `x`: this moves the point `0` of `F` to the point `x` of `F + x`.
-    _ = ∫⁻ x, ∫⁻ F, g (x, NonemptyCompacts.shift (x, F)) ∂Θ ∂μ := by
-        refine lintegral_congr fun x ↦ ?_
-        conv_lhs => rw [← hΘ x]
-        exact lintegral_map (hg.comp measurable_prodMk_left)
-          (NonemptyCompacts.measurable_shift_left x)
-    _ = ∫⁻ F, ∫⁻ x, g (x, NonemptyCompacts.shift (x, F)) ∂μ ∂Θ :=
-        lintegral_lintegral_swap (f := fun x F ↦ g (x, NonemptyCompacts.shift (x, F)))
-          (hg.comp (measurable_fst.prodMk NonemptyCompacts.measurable_shift)).aemeasurable
+    -- Translate the cells by `x`, moving the point `0` of `F` to the point `x` of `F + x`.
+    _ = ∫⁻ F, ∫⁻ x, g (x, NonemptyCompacts.shift (x, F)) ∂μ ∂Θ := by
+        have h := (MeasurePreserving.id μ).skew_product
+          (g := fun x K ↦ NonemptyCompacts.shift (x, K)) NonemptyCompacts.measurable_shift
+          (.of_forall hΘ)
+        exact (lintegral_prod_symm' _ hg).symm.trans ((h.lintegral_comp hg).symm.trans
+          (lintegral_prod_symm' _ (hg.comp h.measurable)))
     _ = ∫⁻ F, {K : NonemptyCompacts E | (0 : E) ∈ K}.indicator
           (fun F ↦ f F * μ {x | NonemptyCompacts.shift (x, F) ∈ A}) F ∂Θ := by
         refine lintegral_congr fun F ↦ ?_
@@ -475,8 +479,9 @@ private theorem IsStationaryTessellation.lintegral_setLIntegral_centredFaceMeasu
   simp only [hμA, lintegral_mul_const _ hf, mul_comm (μ U)]
 
 /-- **Volume bias and translation to a uniform point** (compare Schneider–Weil, proof of
-Theorem 10.4.1). For `f` a.e. measurable under the zero-cell law, integrate `f (K - x)` over
-`x ∈ K`, then over the centred face measure for the window `U`.
+Theorem 10.4.1). Assume the base measure `P` is s-finite. For `f` a.e. measurable under the
+zero-cell law, integrate `f (K - x)` over `x ∈ K`, then over the centred face measure for
+the window `U`.
 The result is `μ U` times the integral against the zero-cell law. Neither side need be finite
 and `U` need not be measurable. -/
 theorem IsStationaryTessellation.lintegral_setLIntegral_centredFaceMeasure [SFinite P]
@@ -485,29 +490,20 @@ theorem IsStationaryTessellation.lintegral_setLIntegral_centredFaceMeasure [SFin
     {f : NonemptyCompacts E → ℝ≥0∞} (hf : AEMeasurable f (zeroCellLaw P X)) :
     ∫⁻ K, ∫⁻ x in (K : Set E), f (NonemptyCompacts.shift (-x, K)) ∂μ
         ∂centredFaceMeasure P X c (finrank ℝ E) U = μ U * ∫⁻ K, f K ∂zeroCellLaw P X := by
-  classical
-  -- Bound the test function from both sides by changing its representative on a null set.
-  obtain ⟨s, hsbad, hsm, hsnull⟩ := exists_measurable_superset_of_null hf.ae_eq_mk
-  let g (a : ℝ≥0∞) := s.piecewise (fun _ ↦ a) (hf.mk f)
-  have heq (a : ℝ≥0∞) : f =ᵐ[zeroCellLaw P X] g a := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hsnull, hf.ae_eq_mk] with K hK h
-    exact h.trans (piecewise_eq_of_notMem _ _ _ hK).symm
-  have h (a : ℝ≥0∞) := hs.lintegral_setLIntegral_centredFaceMeasure_of_measurable hX hc μ U
-    (f := g a) (measurable_const.piecewise hsm hf.measurable_mk)
-  have bounds (K : NonemptyCompacts E) : g 0 K ≤ f K ∧ f K ≤ g ∞ K := by
-    by_cases hK : K ∈ s
-    · simp [g, hK]
-    · have he : f K = hf.mk f K := by_contra fun hn ↦ hK (hsbad hn)
-      simp [g, hK, he]
   refine le_antisymm ?_ ?_
-  · rw [lintegral_congr_ae (heq ∞), ← h ∞]
-    exact lintegral_mono fun K ↦ lintegral_mono fun x ↦ (bounds _).2
-  · rw [lintegral_congr_ae (heq 0), ← h 0]
-    exact lintegral_mono fun K ↦ lintegral_mono fun x ↦ (bounds _).1
+  · obtain ⟨g, hg, hfg, heq⟩ :=
+      hf.exists_measurable_ge_ae_eq_of_ae_le Filter.EventuallyLE.rfl measurable_const fun _ ↦ le_top
+    rw [lintegral_congr_ae heq, ← hs.lintegral_setLIntegral_centredFaceMeasure_of_measurable
+      hX hc μ U hg]
+    exact lintegral_mono fun K ↦ lintegral_mono fun x ↦ hfg _
+  · obtain ⟨g, hg, hgf, heq⟩ := exists_measurable_le_lintegral_eq (zeroCellLaw P X) f
+    rw [heq, ← hs.lintegral_setLIntegral_centredFaceMeasure_of_measurable hX hc μ U hg]
+    exact lintegral_mono fun K ↦ lintegral_mono fun x ↦ hgf _
 
 /-- **Volume bias of the zero cell** (Schneider–Weil, Theorem 10.4.1). For a stationary random
-tessellation, a window `U` and a translation-invariant function `f ≥ 0`, the lower
-integral of `f K * μ K` over the centred cells with centre in `U` is `μ U` times the lower integral
+tessellation under an s-finite base measure, a window `U` and a translation-invariant
+function `f ≥ 0`, the lower integral of `f K * μ K` over the centred cells with centre in `U`
+is `μ U` times the lower integral
 of `f` against the zero-cell law. Neither side need be finite, and `f` need not be measurable. -/
 theorem IsStationaryTessellation.lintegral_mul_measure_centredFaceMeasure [SFinite P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
@@ -544,7 +540,8 @@ theorem IsStationaryTessellation.lintegral_mul_measure_centredFaceMeasure [SFini
     exact (setLIntegral_mono' K.isCompact.measurableSet fun x _ ↦ hhf _).trans_eq
       (by simp only [hfi, setLIntegral_const])
 
-/-- For a translation-invariant function `f ≥ 0`, the lower integral of `f` over the centred cells
+/-- For a stationary random tessellation under an s-finite base measure and a translation-invariant
+function `f ≥ 0`, the lower integral of `f` over the centred cells
 with centre in `U` is `μ U` times the lower integral of `f K / μ K` against the zero-cell law. -/
 theorem IsStationaryTessellation.lintegral_centredFaceMeasure_finrank [SFinite P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
@@ -570,7 +567,8 @@ theorem IsStationaryTessellation.lintegral_centredFaceMeasure_finrank [SFinite P
   exact lintegral_congr_ae (h.mono fun K hK ↦
     (ENNReal.div_mul_cancel hK K.isCompact.measure_ne_top).symm)
 
-/-- Integrating cell volume against the centred face measure for any window `U` gives
+/-- For a stationary random tessellation under an s-finite base measure `P`, integrating cell
+volume against the centred face measure for any window `U` gives
 `μ U * P univ`. For measurable `U` under a probability measure this is the expected total
 volume of cells with centre in `U`, even when the expected number of cells is infinite. -/
 theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank [SFinite P]

@@ -263,6 +263,39 @@ theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
     obtain ⟨n, hn⟩ := exists_mem_compactCovering x
     exact mem_iUnion.2 ⟨n, x, hx, hn⟩
 
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {c : NonemptyCompacts E → E}
+
+/-- If, for some window with nonempty interior, the mean number of cells of a stationary random
+tessellation with centre in the window is finite, then the measure `P` is σ-finite. -/
+theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
+    {U : Set E} (hU : (interior U).Nonempty)
+    (hfin : centredFaceMeasure P X c (finrank ℝ E) U univ ≠ ∞) : SigmaFinite P := by
+  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
+  · infer_instance
+  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := SecondCountableTopology.of_locallyCompact_module ℝ E
+  let A := c ⁻¹' interior U
+  have hA : MeasurableSet A := hc.measurable isOpen_interior.measurableSet
+  let B (n : ℕ) := (fun K ↦ NonemptyCompacts.shift (denseSeq E n, K)) ⁻¹' A
+  have hB (n : ℕ) : MeasurableSet (B n) := NonemptyCompacts.measurable_shift_left _ hA
+  refine sigmaFinite_of_ae_exists_ne_zero
+    (f := fun n ω ↦ faceMeasure (finrank ℝ E) (X ω) (B n))
+    (fun n ↦ ((Measure.measurable_coe (hB n)).comp (hX.measurable_faceMeasure _)).aemeasurable)
+    (fun n ↦ ?_) ?_
+  · rw [← Measure.intensity_apply (hX.measurable_faceMeasure _).aemeasurable (hB n),
+      ← Measure.map_apply (NonemptyCompacts.measurable_shift_left (denseSeq E n)) hA,
+      hs.map_shift_intensity_faceMeasure hX]
+    rw [centredFaceMeasure_apply hc.measurable U .univ, preimage_univ, inter_univ] at hfin
+    exact ne_top_of_le_ne_top hfin (measure_mono (preimage_mono interior_subset))
+  · filter_upwards [hX.ae_isTessellation] with ω hω
+    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
+    obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_mem_open
+      (isOpen_interior.preimage (continuous_const_add (c K)))
+      (hU.preimage (add_left_surjective (c K)))
+    refine ⟨n, fun h ↦ hω.faceMeasure_finrank_eq_zero_iff.1 h K hK ?_⟩
+    simpa only [B, A, mem_preimage, hc.apply_shift] using hn
+
 end Stationary
 
 section Window
@@ -438,41 +471,6 @@ theorem IsStationaryTessellation.map_centredFaceMeasure_recentre
     congr 1
     ext x
     simp [hK]
-
-omit [FiniteDimensional ℝ E] in
-/-- If, for some window with nonempty interior, the mean number of cells of a stationary random
-tessellation with centre in the window is finite, then the measure `P` is σ-finite. -/
-theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
-    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
-    {U : Set E} (hU : (interior U).Nonempty)
-    (hfin : centredFaceMeasure P X c (finrank ℝ E) U univ ≠ ∞) : SigmaFinite P := by
-  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
-  · infer_instance
-  wlog hUo : IsOpen U generalizing U
-  · refine this (by rwa [interior_interior]) (ne_top_of_le_ne_top hfin ?_) isOpen_interior
-    have hcent := NonemptyCompacts.measurable_center hc.measurable
-    rw [centredFaceMeasure_def, centredFaceMeasure_def, Measure.map_apply hcent .univ,
-      Measure.map_apply hcent .univ]
-    exact Measure.restrict_mono (preimage_mono interior_subset) le_rfl _
-  have hball (n : ℕ) : MeasurableSet (c ⁻¹' Metric.closedBall 0 n) :=
-    hc.measurable measurableSet_closedBall
-  refine sigmaFinite_of_ae_exists_ne_zero
-    (f := fun (n : ℕ) ω ↦ faceMeasure (finrank ℝ E) (X ω) (c ⁻¹' Metric.closedBall 0 n))
-    (fun n ↦ ((Measure.measurable_coe (hball n)).comp (hX.measurable_faceMeasure _)).aemeasurable)
-    (fun n h ↦ ?_) ?_
-  · -- Window independence compares the window `closedBall 0 n` with `U`.
-    have h' := congr($(hs.measure_smul_centredFaceMeasure hX hc Measure.addHaar hUo.measurableSet
-      hU hfin (measurableSet_closedBall (x := (0 : E)) (ε := (n : ℝ)))) univ)
-    simp only [smul_apply, smul_eq_mul] at h'
-    rw [centredFaceMeasure_apply_eq_lintegral (hX.measurable_faceMeasure _) hc.measurable
-        measurableSet_closedBall .univ, preimage_univ, inter_univ, h,
-      ENNReal.mul_top (Measure.measure_pos_of_nonempty_interior _ hU).ne'] at h'
-    exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne hfin h'.symm
-  · filter_upwards [hX.ae_isTessellation] with ω hω
-    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
-    obtain ⟨n, hn⟩ := exists_nat_ge ‖c K‖
-    refine ⟨n, fun h ↦ ?_⟩
-    exact hω.faceMeasure_finrank_eq_zero_iff.1 h K hK (mem_closedBall_zero_iff.2 hn)
 
 end Window
 
