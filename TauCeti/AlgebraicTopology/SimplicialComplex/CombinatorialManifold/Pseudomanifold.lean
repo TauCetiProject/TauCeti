@@ -40,26 +40,16 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} [DecidableEq ι] {K : PreAbstractSimplicialComplex ι} {σ : Finset ι} {n : ℕ}
 
-/-- The faces that contain `σ` and have one more vertex are as many as the vertices of the link of
-`σ`. -/
-private theorem ncard_cofaces_eq_ncard_link (hcard : σ.card = n) :
-    {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = {w | ({w} : Finset ι) ∈ link K σ}.ncard := by
-  subst hcard
-  rw [ncard_setOf_subset_card_eq_add_one]
-  congr 1
-  ext w
-  rw [mem_ofPred_eq, mem_ofPred_eq, mem_link_nonempty, Finset.disjoint_singleton_left,
-    ← Finset.insert_eq, and_iff_right (Finset.singleton_nonempty w)]
-
 /-- In a combinatorial `n`-manifold, a face with `n` vertices in the combinatorial boundary lies in
 exactly one face with `n + 1` vertices. -/
 theorem IsCombinatorialManifold.ncard_cofaces_eq_one (hK : IsCombinatorialManifold K n)
     (hcard : σ.card = n) (hσ : σ ∈ manifoldBoundary K) :
     {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 1 := by
   have hb := (hK.mem_manifoldBoundary_iff.1 hσ).2
-  rw [hcard, Nat.sub_self, isCombinatorialBall_zero_iff] at hb
+  subst hcard
+  rw [Nat.sub_self, isCombinatorialBall_zero_iff] at hb
   obtain ⟨a, ha⟩ := hb
-  rw [ncard_cofaces_eq_ncard_link hcard, ha]
+  rw [ncard_cofaces_eq_ncard_setOf_singleton_mem_link, ha]
   exact ncard_eq_one.2 ⟨a, by ext w; simp⟩
 
 /-- In a combinatorial `n`-manifold, a face with `n` vertices that is not in the combinatorial
@@ -68,9 +58,10 @@ theorem IsCombinatorialManifold.ncard_cofaces_eq_two (hK : IsCombinatorialManifo
     (hσ : σ ∈ K) (hcard : σ.card = n) (hb : σ ∉ manifoldBoundary K) :
     {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 2 := by
   have hs := (hK.notMem_manifoldBoundary_iff hσ hcard.le).1 hb
-  rw [hcard, Nat.sub_self, isCombinatorialSphere_zero_iff] at hs
+  subst hcard
+  rw [Nat.sub_self, isCombinatorialSphere_zero_iff] at hs
   obtain ⟨a, b, hab, hs⟩ := hs
-  rw [ncard_cofaces_eq_ncard_link hcard, hs]
+  rw [ncard_cofaces_eq_ncard_setOf_singleton_mem_link, hs]
   refine ncard_eq_two.2 ⟨a, b, hab, ?_⟩
   ext w
   have hne : ({a, b} : Finset ι) ≠ {w} := fun h ↦ by simpa [hab] using congrArg Finset.card h

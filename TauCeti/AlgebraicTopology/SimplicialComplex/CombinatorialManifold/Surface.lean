@@ -43,14 +43,14 @@ link is connected, and a finite connected combinatorial `1`-manifold is a circle
 
 * `AbstractSimplicialComplex.isCombinatorialManifold_two_of_chartedSpace`: a triangulation of a
   surface, possibly with boundary, is a combinatorial `2`-manifold.
-* `AbstractSimplicialComplex.ncard_setOf_subset_card_eq_three_of_chartedSpace`: in a triangulated
+* `AbstractSimplicialComplex.ncard_cofaces_eq_one_or_eq_two_of_chartedSpace`: in a triangulated
   surface, possibly with boundary, every edge lies in one or two triangles.
-* `AbstractSimplicialComplex.manifoldBoundary_eq_bot_of_chartedSpace`: the combinatorial boundary of
-  a triangulated surface without boundary is void.
-* `AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_chartedSpace`: in a
+* `AbstractSimplicialComplex.manifoldBoundary_eq_bot_of_boundarylessManifold`: the combinatorial
+  boundary of a triangulated surface without boundary is void.
+* `AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_boundarylessManifold`: in a
   triangulated surface without boundary, the link of every vertex is a combinatorial circle.
-* `AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_chartedSpace`: in a triangulated surface
-  without boundary, every edge lies in exactly two triangles.
+* `AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_boundarylessManifold`: in a triangulated
+  surface without boundary, every edge lies in exactly two triangles.
 
 ## References
 
@@ -259,7 +259,7 @@ omit [DecidableEq ι] in
 /-- **In a triangulated surface, possibly with boundary, every edge lies in one or two triangles.**
 Here the edge is a face `s` of `K` with two vertices, and the triangles are the faces with three
 vertices that contain it. -/
-theorem ncard_setOf_subset_card_eq_three_of_chartedSpace {s : Finset ι} (hs : s ∈ K)
+theorem ncard_cofaces_eq_one_or_eq_two_of_chartedSpace {s : Finset ι} (hs : s ∈ K)
     (hs2 : s.card = 2) :
     {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 1 ∨ {t | t ∈ K ∧ s ⊆ t ∧ t.card = 3}.ncard = 2 := by
   classical
@@ -270,25 +270,25 @@ section Boundaryless
 variable [BoundarylessManifold I (Realization K)]
 
 /-- The combinatorial boundary of a triangulated surface without boundary is void. -/
-theorem manifoldBoundary_eq_bot_of_chartedSpace :
+theorem manifoldBoundary_eq_bot_of_boundarylessManifold :
     manifoldBoundary K.toPreAbstractSimplicialComplex = ⊥ :=
   have hK := isCombinatorialManifold_two_of_chartedSpace (K := K) I hE
   hK.manifoldBoundary_eq_bot_of_boundarylessManifold I
 
 /-- **In a triangulated surface without boundary the link of every vertex is a combinatorial
 circle.** The surface need not be compact. -/
-theorem isCombinatorialSphere_link_singleton_of_chartedSpace (v : ι) :
+theorem isCombinatorialSphere_link_singleton_of_boundarylessManifold (v : ι) :
     IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1 :=
   (isCombinatorialManifold_two_of_chartedSpace I hE).manifoldBoundary_eq_bot_iff.1
-    (manifoldBoundary_eq_bot_of_chartedSpace I hE) (K.singleton_mem v)
+    (manifoldBoundary_eq_bot_of_boundarylessManifold I hE) (K.singleton_mem v)
 
 omit [DecidableEq ι] in
 /-- **In a triangulated surface without boundary every edge lies in exactly two triangles.** -/
-theorem isPseudomanifoldOfDim_two_of_chartedSpace :
+theorem isPseudomanifoldOfDim_two_of_boundarylessManifold :
     IsPseudomanifoldOfDim K.toPreAbstractSimplicialComplex 2 := by
   classical
   exact (isCombinatorialManifold_two_of_chartedSpace I hE).isPseudomanifoldOfDim
-    (manifoldBoundary_eq_bot_of_chartedSpace I hE)
+    (manifoldBoundary_eq_bot_of_boundarylessManifold I hE)
 
 end Boundaryless
 

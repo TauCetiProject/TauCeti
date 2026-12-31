@@ -30,9 +30,9 @@ The triangulation is by a finite simplicial complex of dimension at most two in 
 lies in exactly two triangles and the link of every vertex is a circle
 (`TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`). The last two properties
 hold for every triangulation of a surface without boundary, by
-`AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_chartedSpace` and
-`AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_chartedSpace`. Surfaces with
-boundary are not triangulated here.
+`AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_boundarylessManifold` and
+`AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_boundarylessManifold`. Surfaces
+with boundary are not triangulated here.
 
 ## Main results
 
@@ -63,18 +63,19 @@ variable {X : Type u} [TopologicalSpace X] [T2Space X]
 a finite simplicial complex, all of whose simplices have at most three vertices. Every edge of the
 complex lies in exactly two triangles, and the link of every vertex is a combinatorial circle. -/
 theorem IsLocallyPlanar.exists_finite_triangulation [CompactSpace X] (hX : IsLocallyPlanar X) :
-    ∃ (ι : Type u) (_ : Finite ι) (_ : DecidableEq ι) (K : AbstractSimplicialComplex ι),
+    ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ IsPseudomanifoldOfDim K.toPreAbstractSimplicialComplex 2 ∧
-        (∀ v, IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
+        (∀ [DecidableEq ι] (v : ι),
+          IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
         Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := by
   obtain ⟨ι, hι, n, _, D, hmono, hn, -⟩ := hX.exists_regularCellDecomposition
   obtain ⟨_⟩ := isLocallyPlanar_iff_nonempty_chartedSpace.1 hX
   let := D.realizationHomeomorph.symm.chartedSpace (H := ℂ)
   have h2 := Complex.finrank_real_complex
-  classical
-  refine ⟨ι, hι, inferInstance, AbstractSimplicialComplex.orderComplex ι, fun s hs ↦ ?_,
-    AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_chartedSpace 𝓘(ℝ, ℂ) h2,
-    AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_chartedSpace 𝓘(ℝ, ℂ) h2,
+  refine ⟨ι, hι, AbstractSimplicialComplex.orderComplex ι, fun s hs ↦ ?_,
+    AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_boundarylessManifold 𝓘(ℝ, ℂ) h2,
+    AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_boundarylessManifold
+      𝓘(ℝ, ℂ) h2,
     ⟨D.realizationHomeomorph⟩⟩
   -- The simplices are chains of cells, on which the dimension is injective.
   have hinj : InjOn n s := fun i hi j hj hij ↦ by
@@ -98,9 +99,10 @@ lies in exactly two triangles, and the link of every vertex is a combinatorial c
 theorem exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace [CompactSpace X]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2)
     [ChartedSpace E X] :
-    ∃ (ι : Type u) (_ : Finite ι) (_ : DecidableEq ι) (K : AbstractSimplicialComplex ι),
+    ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ IsPseudomanifoldOfDim K.toPreAbstractSimplicialComplex 2 ∧
-        (∀ v, IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
+        (∀ [DecidableEq ι] (v : ι),
+          IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
         Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) :=
   (isLocallyPlanar_of_chartedSpace hE X).exists_finite_triangulation
 

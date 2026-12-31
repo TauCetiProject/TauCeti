@@ -58,7 +58,7 @@ theorem ncard_cofaces_erase_of_isMaxChain [DecidableEq P] {C : Finset P}
       w ∉ C.erase y ∧ ∀ c ∈ C.erase y, w ≤ c ∨ c ≤ w := by
     simpa only [← coe_erase, mem_coe] using
       hC.forall_lt_and_forall_gt_iff (mem_coe.mpr hy) (w := w)
-  rw [← herase, ncard_setOf_subset_card_eq_add_one]
+  rw [← herase, ncard_cofaces_eq_ncard_setOf_insert_mem]
   congr 1
   ext w
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hiff]
