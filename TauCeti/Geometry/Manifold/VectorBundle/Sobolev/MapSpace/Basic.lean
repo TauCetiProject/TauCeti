@@ -156,7 +156,7 @@ theorem exists_coe_eq_iff {f : M → N} : (∃ g : SobolevMapSpace J N h, ⇑g =
   · exact fun ⟨hf, hfV⟩ ↦ ⟨mk' f hf hfV, coe_mk' f hf hfV⟩
 
 /-- The elements of the space have a fibrewise chart defined on `V`. -/
-theorem coe_mem_fiberwiseChartMaps (f : SobolevMapSpace J N h) :
+theorem ofClass_mem_fiberwiseChartMaps (f : SobolevMapSpace J N h) :
     ContinuousMap.ofClass f ∈ fiberwiseChartMaps 𝓘(ℝ, E) F V J N :=
   (exists_coe_eq_iff.1 ⟨f, rfl⟩).2
 
@@ -300,7 +300,7 @@ private theorem exists_mem_chart_source (f : SobolevMapSpace J N h) :
     ∃ (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod J) (TotalSpace F V)
       (M × N) ∞) (hΦ : ∀ z ∈ Φ.source, (Φ z).1 = z.proj), f ∈ (chart h hΦ).source := by
   have : Nonempty (SobolevMapSpace J N h) := ⟨f⟩
-  obtain ⟨Φ, hΦ, hf⟩ := mem_fiberwiseChartMaps_iff.1 f.coe_mem_fiberwiseChartMaps
+  obtain ⟨Φ, hΦ, hf⟩ := mem_fiberwiseChartMaps_iff.1 f.ofClass_mem_fiberwiseChartMaps
   exact ⟨Φ, hΦ, (mem_chart_source hΦ).2 hf⟩
 
 variable (J N h) in
@@ -515,8 +515,8 @@ def diffeomorphOfEq
     (hVW : fiberwiseChartMaps 𝓘(ℝ, E) F V J N = fiberwiseChartMaps 𝓘(ℝ, E) G W J N) :
     SobolevMapSpace J N h ≃ₘ^∞⟮𝓘(ℝ, SobolevSection A volume p 1),
       𝓘(ℝ, SobolevSection B volume p 1)⟯ SobolevMapSpace J N h' where
-  toFun f := mk' f f.isSobolevMap (hVW ▸ f.coe_mem_fiberwiseChartMaps)
-  invFun f := mk' f f.isSobolevMap (hVW ▸ f.coe_mem_fiberwiseChartMaps)
+  toFun f := mk' f f.isSobolevMap (hVW ▸ f.ofClass_mem_fiberwiseChartMaps)
+  invFun f := mk' f f.isSobolevMap (hVW ▸ f.ofClass_mem_fiberwiseChartMaps)
   left_inv _ := DFunLike.coe_injective rfl
   right_inv _ := DFunLike.coe_injective rfl
   contMDiff_toFun := contMDiff_of_forall_coe_eq fun _ ↦ rfl

@@ -161,11 +161,11 @@ theorem SobolevMapSpace.exists_diffeomorph_forall_coe_eq
       𝓘(ℝ, SobolevSection B volume p 1)⟯ SobolevMapSpace J N h', ∀ f, ⇑(Θ f) = f := by
   have := A.compactSpace
   have := A.t2Space
-  have hg := g.coe_mem_fiberwiseChartMaps
+  have hg := g.ofClass_mem_fiberwiseChartMaps
   rw [← show ContinuousMap.ofClass f = ContinuousMap.ofClass g from
     ContinuousMap.ext (congrFun hfg)] at hg
   exact ⟨diffeomorphOfEq J N h h'
-    (fiberwiseChartMaps_eq_of_mem f.coe_mem_fiberwiseChartMaps hg), coe_diffeomorphOfEq _⟩
+    (fiberwiseChartMaps_eq_of_mem f.ofClass_mem_fiberwiseChartMaps hg), coe_diffeomorphOfEq _⟩
 
 /-- **Homotopic Sobolev maps are elements of the same manifolds.** -/
 theorem _root_.ContinuousMap.Homotopic.exists_sobolevMapSpace_coe_eq_iff [SigmaCompactSpace N]
