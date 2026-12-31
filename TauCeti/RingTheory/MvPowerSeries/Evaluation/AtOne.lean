@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.HahnSeries.Summable
 import TauCeti.RingTheory.MvPolynomial.Kronecker
+import TauCeti.RingTheory.MvPowerSeries.Kronecker
 
 /-!
 # Specializing a multivariate power series at one
@@ -157,28 +158,6 @@ section Substitution
 variable [Semiring R] [CommRing S] [Algebra S R⟦Γ⟧] [Finite σ] {y : MvPowerSeries σ S}
   {z : R⟦Γ⟧} {e : σ → ℕ}
 
-/-- The substitution `X s ↦ X ^ e s` with positive exponents is a valid substitution. -/
-private theorem hasSubst_X_pow (he : ∀ s, 0 < e s) :
-    HasSubst fun s => (PowerSeries.X : PowerSeries S) ^ e s :=
-  hasSubst_of_constantCoeff_zero fun s => by
-    simp [PowerSeries.X_apply, (he s).ne']
-
-/-- After the substitution `X s ↦ X ^ e s`, the coefficient of `X ^ n` is the sum of the
-coefficients of the exponents of weight `n`. -/
-private theorem coeff_subst_X_pow (he : ∀ s, 0 < e s) {n : Unit →₀ ℕ} {t : Finset (σ →₀ ℕ)}
-    (ht : ∀ d, d ∈ t ↔ Finsupp.single () (Finsupp.weight e d) = n) :
-    coeff n (subst (fun s => (PowerSeries.X : PowerSeries S) ^ e s) y) = ∑ d ∈ t, coeff d y := by
-  rw [coeff_subst (hasSubst_X_pow he)]
-  have hprod (d : σ →₀ ℕ) : (d.prod fun s k => ((PowerSeries.X : PowerSeries S) ^ e s) ^ k) =
-      X () ^ Finsupp.weight e d := by
-    simp [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, ← pow_mul, mul_comm,
-      Finset.prod_pow_eq_pow_sum, PowerSeries.X_apply]
-  simp only [hprod, coeff_X_pow, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  rw [finsum_eq_sum_of_support_subset (s := t) _ fun d hd => (ht d).2 ?_]
-  · exact Finset.sum_congr rfl fun d hd => ite_eq_left ((ht d).1 hd).symm
-  · by_contra h
-    exact hd (ite_eq_right (Ne.symm h))
-
 /-- The Kronecker substitution `X s ↦ X ^ e s`, with positive exponents, from series in finitely
 many variables to series in one variable, keeps the value at one. -/
 theorem HasSumAtOne.subst_X_pow (he : ∀ s, 0 < e s) (h : HasSumAtOne y z) :
@@ -193,7 +172,7 @@ theorem HasSumAtOne.subst_X_pow (he : ∀ s, 0 < e s) (h : HasSumAtOne y z) :
   refine ⟨s.mapDomain _ hf, fun n => ?_, s.hsum_mapDomain hf⟩
   have ht (d : σ →₀ ℕ) : d ∈ (hf n).toFinset ↔ Finsupp.single () (Finsupp.weight e d) = n := by
     simp
-  rw [coeff_subst_X_pow he ht, map_sum, SummableFamily.mapDomain_apply _ hf ht]
+  rw [coeff_subst_powerSeries_X_pow he y ht, map_sum, SummableFamily.mapDomain_apply _ hf ht]
   simp [hs]
 
 end Substitution
@@ -304,11 +283,11 @@ theorem HasSumAtOne.isAlgebraic (h : HasSumAtOne y z) (hy : IsAlgebraic (MvPolyn
   obtain ⟨μ, hμ⟩ := Finset.nonempty_of_ne_empty (mt MvPolynomial.support_eq_empty.1 hi)
   let κ : MvPolynomial σ S →ₐ[S] Polynomial S := MvPolynomial.aeval fun s => Polynomial.X ^ e s
   have hκ : (algebraMap (Polynomial S) (PowerSeries S)).comp κ.toRingHom =
-      (substAlgHom (hasSubst_X_pow he)).toRingHom.comp
+      (substAlgHom (HasSubst.powerSeries_X_pow he)).toRingHom.comp
         (algebraMap (MvPolynomial σ S) (MvPowerSeries σ S)) := by
     refine MvPolynomial.ringHom_ext (fun c => ?_) fun s => ?_ <;>
       simp [κ, PowerSeries.algebraMap_apply', MvPowerSeries.algebraMap_apply',
-        subst_X (hasSubst_X_pow he), PowerSeries.C_apply]
+        subst_X (HasSubst.powerSeries_X_pow he), PowerSeries.C_apply]
   refine isAlgebraic_of_aeval_eq_zero (h.subst_X_pow he)
     (Q := P.map κ.toRingHom) (fun h0 => ?_) ?_
   · have h0 := congrArg (fun Q => (Q.coeff i).coeff (Finsupp.weight e μ)) h0
@@ -316,7 +295,8 @@ theorem HasSumAtOne.isAlgebraic (h : HasSumAtOne y z) (hy : IsAlgebraic (MvPolyn
       Polynomial.coeff_zero] at h0
     rw [MvPolynomial.coeff_aeval_X_pow_weight hinj subset_rfl hμ] at h0
     exact MvPolynomial.mem_support_iff.1 hμ h0
-  · have h0 := congrArg (substAlgHom (R := S) (hasSubst_X_pow (S := S) he)).toRingHom hPy
+  · have h0 :=
+      congrArg (substAlgHom (R := S) (HasSubst.powerSeries_X_pow (S := S) he)).toRingHom hPy
     rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂, ← hκ, ← Polynomial.eval₂_map,
       ← Polynomial.aeval_def] at h0
     simpa [substAlgHom_apply] using h0
