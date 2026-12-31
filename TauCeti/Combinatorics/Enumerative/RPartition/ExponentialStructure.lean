@@ -34,6 +34,14 @@ normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Example 5.5.2(d).
 * R. P. Stanley, *Exponential structures*, Studies in Applied Mathematics 59 (1978),
   Example 2.5.
+* Colin Defant, `EnumerativeCombinatorics/ExponentialFormula/RPartition.lean` and
+  `RPartitionBasic.lean`, in Axiom Math's formalization of Stanley's book (Apache-2.0),
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The counterparts of the exponential structure
+  and denominator theorems are `EnumerativeCombinatorics.isExponentialStructure_rPartition`
+  and `EnumerativeCombinatorics.denomSeq_rPartition`. Here the chain count uses
+  `TauCeti.RPartition.slicePartitionOrderIso` to map the chain above its least element
+  directly to partitions of `α`.
 * The proof of `TauCeti.isExponentialStructure_rPartition` follows
   `TauCeti.isExponentialStructure_finpartition`, using slice sizes in place of part sizes.
 -/
