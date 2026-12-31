@@ -7,14 +7,12 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
-public import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Category.Karoubi
 import TauCeti.Analysis.CStarAlgebra.Category.Simple.EndMatrix
 import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Unit
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Pi
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 import TauCeti.Analysis.CStarAlgebra.Module.Category.Basic
 import TauCeti.CategoryTheory.Dagger.Functor
@@ -34,13 +32,11 @@ right Hilbert module `A`. The dagger Karoubi envelope of the C⋆-category of Hi
 unitary splittings, so there the module is an orthogonal sum of objects with scalar endomorphisms,
 and `TauCeti.CStarCategory.exists_nonempty_end_starAlgEquiv_pi_cstarMatrix` applies.
 
-For a star algebra `A`, an isomorphism `e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ` gives matrix
-units in `A`, which form a linear basis (`StarAlgEquiv.matrixUnitBasis`). So the dimension
-of `A` is the sum of the squares of the block sizes
-(`StarAlgEquiv.finrank_eq_sum_card_sq`), and `A` is commutative exactly when every block has
-size at most one (`StarAlgEquiv.forall_mul_comm_iff_forall_subsingleton`). Hence a
-commutative finite-dimensional C⋆-algebra is `ℂ^d`, with `d` its dimension
-(`TauCeti.CStarAlgebra.nonempty_starAlgEquiv_pi_of_mul_comm`).
+By the dimension formula and the commutativity criterion of
+`TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Pi`, a commutative finite-dimensional C⋆-algebra is
+`ℂ^d`, with `d` its dimension (`TauCeti.CStarAlgebra.nonempty_starAlgEquiv_pi_of_mul_comm`). If it
+embeds in `M_n(ℂ)`, then `d ≤ n`
+(`TauCeti.CStarAlgebra.finrank_le_card_of_mul_comm_of_injective`).
 -/
 
 public section
@@ -92,134 +88,6 @@ theorem exists_nonempty_starAlgEquiv_pi_cstarMatrix :
 
 end Classification
 
-end TauCeti.CStarAlgebra
-
-namespace StarAlgEquiv
-
-section Blocks
-
--- Only the operations that `e` transports are used, not the norm of a C⋆-algebra.
-variable {A : Type*} [NonUnitalNonAssocSemiring A] [Star A] [Module ℂ A]
-  {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
-  (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ)
-
-/-- The **matrix units** of a star algebra `A` with an isomorphism `e` to a direct sum of matrix
-algebras, as a linear basis of `A`. The vector at `⟨i, p, q⟩` corresponds under `e` to the matrix
-unit `e_{pq}` of the block `i` (`StarAlgEquiv.map_matrixUnitBasis_apply`). -/
-noncomputable def matrixUnitBasis : Basis (Σ i, m i × m i) ℂ A :=
-  (Pi.basis fun i ↦ (Matrix.stdBasis ℂ (m i) (m i)).map (CStarMatrix.ofMatrixₗ (R := ℂ))).map
-    (e.symm : (∀ i, CStarMatrix (m i) (m i) ℂ) ≃⋆ₐ[ℂ] A).toLinearEquiv
-
-section Apply
-
-variable [DecidableEq ι] [∀ i, DecidableEq (m i)]
-
-/-- The isomorphism `e` sends the matrix units of `A` to those of the blocks. -/
-@[simp]
-theorem map_matrixUnitBasis_apply (i : ι) (p q : m i) :
-    e (matrixUnitBasis e ⟨i, p, q⟩) = Pi.single i (.matrixUnit p q) := by
-  have h : CStarMatrix.ofMatrix (Matrix.single p q (1 : ℂ)) = .matrixUnit p q := by
-    rw [← CStarMatrix.ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
-  simp only [matrixUnitBasis, Basis.map_apply, Pi.basis_apply, Matrix.stdBasis_eq_single,
-    CStarMatrix.ofMatrixₗ_apply, h, AlgEquiv.coe_toLinearEquiv, StarAlgEquiv.coe_toAlgEquiv,
-    StarAlgEquiv.apply_symm_apply]
-
-/-- The matrix units of `A` are the images under `e.symm` of those of the blocks. -/
-theorem matrixUnitBasis_apply (i : ι) (p q : m i) :
-    matrixUnitBasis e ⟨i, p, q⟩ = e.symm (Pi.single i (.matrixUnit p q)) := by
-  rw [← map_matrixUnitBasis_apply e, e.symm_apply_apply]
-
-end Apply
-
-/-- The coordinates in the basis of matrix units are the matrix entries. -/
-@[simp]
-theorem matrixUnitBasis_repr_apply (a : A) (i : ι) (p q : m i) :
-    (matrixUnitBasis e).repr a ⟨i, p, q⟩ = e a i p q := by
-  simp [matrixUnitBasis, Matrix.stdBasis]
-
-/-- The adjoint of the matrix unit `e_{pq}` is `e_{qp}`. -/
-@[simp]
-theorem star_matrixUnitBasis_apply (i : ι) (p q : m i) :
-    star (matrixUnitBasis e ⟨i, p, q⟩) = matrixUnitBasis e ⟨i, q, p⟩ := by
-  classical
-  apply EquivLike.injective e
-  rw [map_star e]
-  simp
-
-/-- The product of the matrix units `e_{pq}` and `e_{qr}` of one block is `e_{pr}`. -/
-@[simp]
-theorem matrixUnitBasis_mul_matrixUnitBasis_same (i : ι) (p q r : m i) :
-    matrixUnitBasis e ⟨i, p, q⟩ * matrixUnitBasis e ⟨i, q, r⟩ = matrixUnitBasis e ⟨i, p, r⟩ := by
-  classical
-  apply EquivLike.injective e
-  simp [← Pi.single_mul]
-
-/-- The product of the matrix units `e_{pq}` and `e_{q'r}` of one block is `0` for `q ≠ q'`. -/
-@[simp]
-theorem matrixUnitBasis_mul_matrixUnitBasis_of_ne (i : ι) (p : m i) {q q' : m i} (h : q ≠ q')
-    (r : m i) : matrixUnitBasis e ⟨i, p, q⟩ * matrixUnitBasis e ⟨i, q', r⟩ = 0 := by
-  classical
-  apply EquivLike.injective e
-  simp [← Pi.single_mul, h]
-
-/-- The product of matrix units of different blocks is `0`. -/
-@[simp]
-theorem matrixUnitBasis_mul_matrixUnitBasis_of_fst_ne {x y : Σ i, m i × m i} (h : x.1 ≠ y.1) :
-    matrixUnitBasis e x * matrixUnitBasis e y = 0 := by
-  classical
-  obtain ⟨i, p, q⟩ := x
-  obtain ⟨j, r, s⟩ := y
-  apply EquivLike.injective e
-  ext k : 1
-  obtain rfl | hk := eq_or_ne k i
-  · simp [Pi.single_eq_of_ne h]
-  · simp [Pi.single_eq_of_ne hk]
-
-/-- The diagonal matrix units of the block `i` sum to the unit of this block. -/
-theorem map_sum_matrixUnitBasis_diag [DecidableEq ι] [∀ i, DecidableEq (m i)] (i : ι) :
-    e (∑ p, matrixUnitBasis e ⟨i, p, p⟩) = Pi.single i 1 := by
-  rw [map_sum, ← CStarMatrix.sum_matrixUnit_self]
-  simp only [map_matrixUnitBasis_apply]
-  exact (map_sum (AddMonoidHom.single (fun i ↦ CStarMatrix (m i) (m i) ℂ) i) _ _).symm
-
-/-- The diagonal matrix units of all blocks sum to the unit. -/
-theorem map_sum_sum_matrixUnitBasis_diag [∀ i, DecidableEq (m i)] :
-    e (∑ i, ∑ p, matrixUnitBasis e ⟨i, p, p⟩) = 1 := by
-  classical
-  rw [map_sum e, Finset.sum_congr rfl fun i _ ↦ map_sum_matrixUnitBasis_diag e i]
-  exact Finset.univ_sum_single (1 : ∀ i, CStarMatrix (m i) (m i) ℂ)
-
-include e
-
-/-- **Dimension formula.** The dimension of a direct sum of matrix algebras is the sum of the
-squares of the block sizes. -/
-theorem finrank_eq_sum_card_sq : finrank ℂ A = ∑ i, Fintype.card (m i) ^ 2 := by
-  rw [finrank_eq_card_basis (matrixUnitBasis e)]
-  simp [sq]
-
-omit [Fintype ι] in
-/-- A direct sum of matrix algebras is commutative exactly when every block has size at most
-one. -/
-theorem forall_mul_comm_iff_forall_subsingleton :
-    (∀ a b : A, a * b = b * a) ↔ ∀ i, Subsingleton (m i) := by
-  classical
-  refine ⟨fun h i ↦ ⟨fun p q ↦ by_contra fun hpq ↦ ?_⟩, fun h a b ↦ EquivLike.injective e ?_⟩
-  · have h' := congrFun (congrArg e (h (e.symm (Pi.single i (.matrixUnit p q)))
-      (e.symm (Pi.single i (.matrixUnit q q))))) i
-    have h'' := CStarMatrix.ext_iff.mpr h' p q
-    simp [CStarMatrix.mul_apply, CStarMatrix.matrixUnit_apply, Ne.symm hpq] at h''
-  · ext i p q
-    have := Fintype.sum_subsingleton (fun r ↦ e a i p r * e b i r q) p
-    have := Fintype.sum_subsingleton (fun r ↦ e b i p r * e a i r q) p
-    obtain rfl := Subsingleton.elim p q
-    simp_all [CStarMatrix.mul_apply, mul_comm]
-
-end Blocks
-
-end StarAlgEquiv
-
-namespace TauCeti.CStarAlgebra
-
 section Commutative
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
@@ -235,6 +103,21 @@ theorem nonempty_starAlgEquiv_pi_of_mul_comm (h : ∀ a b : A, a * b = b * a) :
   have hd : finrank ℂ A = k := by simp [e.finrank_eq_sum_card_sq]
   rw [hd]
   exact ⟨e.trans (.piCongrRight fun _ ↦ (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm)⟩
+
+omit [FiniteDimensional ℂ A] in
+/-- A commutative C⋆-algebra which embeds in `M_n(ℂ)` has dimension at most `n`. The embedding need
+not preserve the unit or the adjoint. -/
+theorem finrank_le_card_of_mul_comm_of_injective {n : Type*} [Fintype n]
+    (h : ∀ a b : A, a * b = b * a) (f : A →ₙₐ[ℂ] CStarMatrix n n ℂ) (hf : Function.Injective f) :
+    finrank ℂ A ≤ Fintype.card n := by
+  have : FiniteDimensional ℂ A := .of_injective (LinearMap.ofClass f) hf
+  obtain ⟨k, m, -, ⟨e⟩⟩ := exists_nonempty_starAlgEquiv_pi_cstarMatrix A
+  have hs := e.forall_mul_comm_iff_forall_subsingleton.1 h
+  -- Every block has size at most one, so its dimension is at most its size.
+  rw [e.finrank_eq_sum_card_sq]
+  refine (Finset.sum_le_sum fun i _ ↦ ?_).trans (e.sum_card_le_card_of_injective f hf)
+  have := Fintype.card_le_one_iff_subsingleton.2 (hs i)
+  nlinarith
 
 end Commutative
 

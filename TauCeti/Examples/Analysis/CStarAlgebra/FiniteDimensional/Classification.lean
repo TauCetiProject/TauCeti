@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Trace
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Pi
 
 /-!
 # Examples of finite-dimensional C⋆-algebras and their tracial states

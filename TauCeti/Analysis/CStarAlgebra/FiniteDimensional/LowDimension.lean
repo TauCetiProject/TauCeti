@@ -9,8 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Star.Pi
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Pi
 
 /-!
 # C⋆-algebras of dimension at most four
@@ -20,12 +19,8 @@ By the classification of finite-dimensional C⋆-algebras, a C⋆-algebra of dim
 the dimension determines the algebra. In dimension `4` it does not: `ℂ⁴` and `M_2(ℂ)` are not
 isomorphic (`TauCeti.CStarAlgebra.isEmpty_pi_fin_four_starAlgEquiv_cstarMatrix`).
 
-The `n × n` matrices over a field contain at most `n` nonzero orthogonal idempotents
-(`Matrix.OrthogonalIdempotents.card_le_card`). So if a direct sum of matrix algebras embeds in
-`M_n(ℂ)`, then the block sizes add up to at most `n`, even if the embedding is not required to
-preserve the unit (`StarAlgEquiv.sum_card_le_card_of_injective`). Hence a commutative C⋆-algebra
-which embeds in `M_n(ℂ)` has dimension at most `n`
-(`TauCeti.CStarAlgebra.finrank_le_card_of_mul_comm_of_injective`), and a three-dimensional
+A commutative C⋆-algebra which embeds in `M_n(ℂ)` has dimension at most `n`
+(`TauCeti.CStarAlgebra.finrank_le_card_of_mul_comm_of_injective`), so a three-dimensional
 C⋆-algebra does not embed in `M_2(ℂ)`
 (`TauCeti.CStarAlgebra.not_injective_nonUnitalAlgHom_cstarMatrix_fin_two_of_finrank_eq_three`).
 -/
@@ -33,37 +28,6 @@ C⋆-algebra does not embed in `M_2(ℂ)`
 public section
 
 open Module
-
-namespace StarAlgEquiv
-
-/-- If a direct sum of matrix algebras embeds in `M_n(ℂ)`, then the block sizes add up to at most
-`n`. The embedding need not preserve the unit or the adjoint. -/
-theorem sum_card_le_card_of_injective {A : Type*} [NonUnitalNonAssocSemiring A] [Star A]
-    [Module ℂ A] {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
-    (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ) {n : Type*} [Fintype n]
-    (f : A →ₙₐ[ℂ] CStarMatrix n n ℂ) (hf : Function.Injective f) :
-    ∑ i, Fintype.card (m i) ≤ Fintype.card n := by
-  classical
-  -- The images of the diagonal matrix units are nonzero orthogonal idempotents.
-  have he : OrthogonalIdempotents fun x : Σ i, m i ↦
-      CStarMatrix.ofMatrix.symm (f (e.matrixUnitBasis ⟨x.1, x.2, x.2⟩)) := by
-    refine ⟨fun x ↦ ?_, fun x y hxy ↦ ?_⟩
-    · rw [IsIdempotentElem, ← CStarMatrix.ofMatrix_symm_mul, ← map_mul f,
-        matrixUnitBasis_mul_matrixUnitBasis_same]
-    · obtain ⟨i, p⟩ := x
-      obtain ⟨j, q⟩ := y
-      have h0 : e.matrixUnitBasis ⟨i, p, p⟩ * e.matrixUnitBasis ⟨j, q, q⟩ = 0 := by
-        obtain rfl | hij := eq_or_ne i j
-        · exact e.matrixUnitBasis_mul_matrixUnitBasis_of_ne i p (fun h ↦ hxy (by rw [h])) q
-        · exact e.matrixUnitBasis_mul_matrixUnitBasis_of_fst_ne hij
-      rw [← CStarMatrix.ofMatrix_symm_mul, ← map_mul f, h0, map_zero,
-        CStarMatrix.ofMatrix_symm_zero]
-  simpa using Matrix.OrthogonalIdempotents.card_le_card he fun x h0 ↦
-    e.matrixUnitBasis.ne_zero ⟨x.1, x.2, x.2⟩ <| hf <|
-      (CStarMatrix.ofMatrix.symm.injective (h0.trans CStarMatrix.ofMatrix_symm_zero.symm)).trans
-        (map_zero f).symm
-
-end StarAlgEquiv
 
 namespace TauCeti.CStarAlgebra
 
@@ -106,21 +70,6 @@ theorem nonempty_starAlgEquiv_pi_fin_three (h : finrank ℂ A = 3) :
     Nonempty (A ≃⋆ₐ[ℂ] (Fin 3 → ℂ)) := by
   have : FiniteDimensional ℂ A := .of_finrank_pos (by lia)
   exact nonempty_starAlgEquiv_of_finrank_eq_of_lt_four (by simp [h]) (by simp)
-
-omit [FiniteDimensional ℂ A] in
-/-- A commutative C⋆-algebra which embeds in `M_n(ℂ)` has dimension at most `n`. The embedding need
-not preserve the unit or the adjoint. -/
-theorem finrank_le_card_of_mul_comm_of_injective {n : Type*} [Fintype n]
-    (h : ∀ a b : A, a * b = b * a) (f : A →ₙₐ[ℂ] CStarMatrix n n ℂ) (hf : Function.Injective f) :
-    finrank ℂ A ≤ Fintype.card n := by
-  have : FiniteDimensional ℂ A := .of_injective (LinearMap.ofClass f) hf
-  obtain ⟨k, m, -, ⟨e⟩⟩ := exists_nonempty_starAlgEquiv_pi_cstarMatrix A
-  have hs := e.forall_mul_comm_iff_forall_subsingleton.1 h
-  -- Every block has size at most one, so its dimension is at most its size.
-  rw [e.finrank_eq_sum_card_sq]
-  refine (Finset.sum_le_sum fun i _ ↦ ?_).trans (e.sum_card_le_card_of_injective f hf)
-  have := Fintype.card_le_one_iff_subsingleton.2 (hs i)
-  nlinarith
 
 omit [FiniteDimensional ℂ A] in
 /-- A three-dimensional C⋆-algebra does not embed in `M_2(ℂ)`, not even with a different unit. -/
