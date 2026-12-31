@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
-public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Cyclotomic
+import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Cyclotomic
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap

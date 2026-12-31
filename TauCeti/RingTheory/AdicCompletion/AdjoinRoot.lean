@@ -20,7 +20,7 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Quotient.Map
 
 /-!
 # Adic completeness and completion of `A[X] / (f)`
@@ -134,11 +134,12 @@ theorem AdjoinRoot.dvd_of_forall_adicCompletion {R : Type*} [CommRing R] [Module
       PowerSeries.map (AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd) h) :
     g ∣ h := by
   let j (p : Nat.Primes) := AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd
-  refine PowerSeries.dvd_of_forall_dvd_map j (fun p ↦ ?_) (fun b hb ↦ ?_) hdvd
+  refine PowerSeries.dvd_of_forall_map_dvd_map (φ := j) rfl (fun p ↦ ?_) (fun b hb ↦ ?_) hdvd
   · -- The image of the constant coefficient divides `n`, which is regular.
     have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) (p : ℕ) (R := R)
-    exact (((hF p).symm ▸ hf.map _ : (F p).Monic).isRegular_natCast_adjoinRoot hn).left.of_dvd
-      (by simpa using _root_.map_dvd (j p) hg)
+    have hreg := ((hF p).symm ▸ hf.map _ : (F p).Monic).isRegular_natCast_adjoinRoot hn
+    exact (isLeftRegular_iff_isRegular.1 (hreg.left.of_dvd
+      (by simpa using _root_.map_dvd (j p) hg))).mem_nonZeroDivisors
   · -- If `n = c u`, then `c` divides `b` exactly when `n` divides `u b`.
     obtain ⟨u, hu⟩ := hg
     have hu' : IsLeftRegular u :=

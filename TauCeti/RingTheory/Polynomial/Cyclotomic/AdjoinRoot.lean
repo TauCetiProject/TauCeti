@@ -66,6 +66,7 @@ theorem aeval_root_cyclotomic (A B : Type*) [CommRing A] [CommRing B] [Algebra A
   rw [← aeval_map_algebraMap B, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
 
 /-- The value of `Φ_d` at the root of `Φ_m` in `R[X]/(Φ_m)` is the class of `Φ_d`. -/
+@[simp]
 theorem eval_root_adjoinRoot_cyclotomic (d m : ℕ) :
     (cyclotomic d (AdjoinRoot (cyclotomic m R))).eval (AdjoinRoot.root _) =
       AdjoinRoot.mk _ (cyclotomic d R) := by

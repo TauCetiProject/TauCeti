@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
-import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
