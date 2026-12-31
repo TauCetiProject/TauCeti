@@ -29,11 +29,12 @@ This is `exp (ad x) A - ∑ₙ (ad x)ⁿ (D x) / (n + 1)!` (`LieDerivation.expGa
 first term is the adjoint action of `exp x`, and the second is the right logarithmic derivative
 `D(exp x) (exp x)⁻¹`. The formula is the formal exponential of the infinitesimal gauge action
 `A ↦ ⁅x, A⁆ - D x`, and it makes sense without a group whose Lie algebra is `L`. In an associative
-algebra whose derivation satisfies the Leibniz rule for products, `exp x` is an element and
+algebra whose derivation satisfies the Leibniz rule for products, if `x` itself is nilpotent, and
+not only `ad x`, then `exp x` is an element and
 `D.expGauge x A = exp x * A * exp (-x) - D (exp x) * exp (-x)`
-(`LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub`). For matrices over a commutative differential
-algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matrix `exp x`
-(`Derivation.matrixGauge_nilpotentExpUnit`).
+(`LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub`). For a nilpotent matrix `x` over a commutative
+differential algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matrix
+`exp x` (`Derivation.matrixGauge_nilpotentExpUnit`).
 
 The operators `(A, c) ↦ (⁅x, A⁆ - c • D x, 0)` form a representation of `L` on `L × K`
 (`LieDerivation.gaugeRepresentation`), which records the infinitesimal gauge action as a linear one,
@@ -69,7 +70,8 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
   algebra, the gauge transformation by a multiple of an element `x` with `[[x, f], x] = 2 x`, for
   example a simple root vector.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
-  the comparisons with associative algebras and with matrices.
+  the comparisons with associative algebras and with matrices, for a nilpotent element `x` and a
+  nilpotent matrix `x`.
 
 ## References
 

@@ -84,6 +84,9 @@ points (`IsCompact.exists_forall_specializes`).
 If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
 other (`IsCompact.setOf_le_of_eqOn_compl`).
 
+In a space with a locally finite cover by compact open sets, every compact set has compact
+closure (`IsCompact.closure_of_locallyFinite_cover`).
+
 The part of a compact set lying in one member of a cover by open sets meeting it in pairwise
 disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimage of the compact
 set under each member of a family of open embeddings whose ranges form such a cover
@@ -582,6 +585,17 @@ theorem _root_.IsCompact.finite_of_forall_isClosed {K S : Set X}
     isDiscrete_iff_forall_mem_exists_isClosed.2 fun T hT ↦
       ⟨T, hS T hT, Set.inter_eq_left.2 hT⟩
   exact (hK.of_isClosed_subset (hS S subset_rfl) hSK).finite hd
+
+/-- In a space with a locally finite cover by quasi-compact open subsets, the closure of
+every quasi-compact subset is quasi-compact. -/
+theorem _root_.IsCompact.closure_of_locallyFinite_cover {K : Set X} (hK : IsCompact K)
+    {ι : Type*} {U : ι → Set X} (hfin : LocallyFinite U) (ho : ∀ i, IsOpen (U i))
+    (hc : ∀ i, IsCompact (U i)) (hcover : ⋃ i, U i = univ) : IsCompact (closure K) := by
+  refine ((hfin.finite_nonempty_inter_compact hK).isCompact_biUnion
+    (fun i _ ↦ hc i)).of_isClosed_subset isClosed_closure ?_
+  intro x hx
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover.symm ▸ mem_univ x)
+  exact mem_biUnion (mem_closure_iff.mp hx (U i) (ho i) hi) hi
 
 /-- If open sets `U i` cover a compact set `K` and meet it in pairwise disjoint sets, then each
 `K ∩ U i` is compact: it is `K` minus the open union of the other `U j`. -/
