@@ -112,6 +112,10 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
   intro y hy
   have ha : selfAdjointCoordinates.symm y ∈ lowerChart 𝕜 m := hy
   have hd := fun i ↦ ((mem_lowerChart.mp ha) i).ne'
+  have hdet : 0 < RCLike.re
+      (lowerGram (selfAdjointCoordinates.symm y) : Matrix (Fin m) (Fin m) 𝕜).det := by
+    rw [← leadingMinor_last]
+    exact leadingMinor_pos (posDef_lowerGram hd) _
   have hx : ∀ i, 0 < y.1 i := by simpa [mem_lowerChart] using ha
   have htrace : etr (lowerGram (selfAdjointCoordinates.symm y)) =
       Real.exp (-(∑ ij, ‖y.2 ij‖ ^ 2)) * ∏ i, Real.exp (-(y.1 i) ^ 2) := by
@@ -122,10 +126,11 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
     rw [ENNReal.toReal_ofReal (lowerJacobian_pos ha).le]
     simp [lowerJacobian_def]
   simp only [Function.comp_apply, chartWeight_def, ENNReal.toReal_mul,
-    mul_smul, ← mul_smul_comm, weighted_vectorPower_lowerGram hd, htrace, hjac,
-    Finset.prod_apply, p]
-  rw [Finset.prod_congr rfl (fun i _ ↦ diagKernel_eq (𝕜 := 𝕜) i (s i) (hx i))]
-  simp only [Complex.real_smul, coe_selfAdjointCoordinates_symm_apply_diag, RCLike.ofReal_re,
+    mul_smul, ← mul_smul_comm, htrace, hjac, Finset.prod_apply, p]
+  simp only [ENNReal.toReal_ofReal (Real.rpow_nonneg hdet.le _), Complex.real_smul]
+  rw [det_rpow_mul_vectorPower hdet, vectorPower_lowerGram hd,
+    Finset.prod_congr rfl (fun i _ ↦ diagKernel_eq (𝕜 := 𝕜) i (s i) (hx i))]
+  simp only [coe_selfAdjointCoordinates_symm_apply_diag, RCLike.ofReal_re,
     Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_ofNat, Complex.ofReal_prod,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   ring
@@ -182,8 +187,9 @@ theorem integrable_vectorPower_iff (s : Fin m → ℂ) :
         hprod (ae_of_all _ fun _ ↦ Complex.ofReal_ne_zero.mpr (Real.exp_pos _).ne')
     intro i
     have hi : Integrable (diagFactor (z i)) := by
-      refine hd.of_fin_prod (f := fun j ↦ diagFactor (z j)) i
-        fun j _ ↦ ⟨Ioi 0, measurableSet_Ioi, (by simp), fun t ht ↦ ?_⟩
+      refine hd.of_fintype_prod_dep (f := fun j ↦ diagFactor (z j)) i fun j _ ↦ ?_
+      have hpos : ∃ᵐ t : ℝ, t ∈ Ioi 0 := frequently_ae_mem_iff.mpr (by simp)
+      refine hpos.mono fun t ht ↦ ?_
       rw [diagFactor, indicator_of_mem ht, diagKernel]
       exact mul_ne_zero two_ne_zero (mul_ne_zero
         (Complex.cpow_ne_zero_iff.mpr (.inl (Complex.ofReal_ne_zero.mpr (mem_Ioi.mp ht).ne')))

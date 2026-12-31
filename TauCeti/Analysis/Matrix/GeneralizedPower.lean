@@ -380,6 +380,15 @@ theorem vectorPower_const (a : ℂ) (X : selfAdjoint.submodule ℝ (Matrix (Fin 
     Fin.sum_univ_succ_sub_castSucc fun k ↦ Real.log (leadingMinor X k), leadingMinor_last,
     leadingMinor_zero, Real.log_one, sub_zero]
 
+/-- Multiplication by a real power of a positive determinant shifts every exponent
+of the generalized power by the same amount. -/
+theorem det_rpow_mul_vectorPower {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hX : 0 < RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det) (r : ℝ) (s : Fin m → ℂ) :
+    (↑(RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ r : ℝ) : ℂ) * vectorPower s X =
+      vectorPower (fun i ↦ s i + ↑r) X := by
+  rw [Real.rpow_def_of_pos hX, Complex.ofReal_exp, Complex.ofReal_mul, mul_comm _ (r : ℂ),
+    ← vectorPower_const, mul_comm, ← vectorPower_add, Pi.add_def]
+
 /-- **Generalized powers under lower triangular congruence.** For `T` lower triangular with
 nonzero diagonal and `Y` with nonzero leading principal minors, `T * Y * Tᴴ` has the generalized
 power of `Y` times `∏ᵢ |Tᵢᵢ| ^ (2 sᵢ)`. -/

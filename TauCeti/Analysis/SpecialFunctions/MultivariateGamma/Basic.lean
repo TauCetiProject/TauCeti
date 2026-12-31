@@ -235,6 +235,24 @@ def coneGamma (a : ℂ) : ℂ := coneGammaVec 𝕜 m fun _ ↦ a
 @[simp] theorem coneGammaVec_const (a : ℂ) :
     coneGammaVec 𝕜 m (fun _ ↦ a) = coneGamma 𝕜 m a := (rfl)
 
+/-- The product formula for the scalar gamma function of the cone. -/
+theorem coneGamma_def (a : ℂ) :
+    coneGamma 𝕜 m a = (↑(π ^ (finrank ℝ 𝕜 * (m : ℝ) * (m - 1) / 4) : ℝ) : ℂ) *
+      ∏ i : Fin m, Complex.Gamma (a - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)) :=
+  coneGammaVec_def (fun _ ↦ a)
+
+/-- The scalar gamma product is nonzero precisely when all shifted arguments avoid poles. -/
+theorem coneGamma_ne_zero_iff (a : ℂ) :
+    coneGamma 𝕜 m a ≠ 0 ↔
+      ∀ i : Fin m, ∀ n : ℕ, a - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val) ≠ -(n : ℂ) :=
+  coneGammaVec_ne_zero_iff (fun _ ↦ a)
+
+/-- The scalar gamma function does not vanish in the region of absolute convergence. -/
+theorem coneGamma_ne_zero {a : ℂ}
+    (ha : ∀ i : Fin m, (finrank ℝ 𝕜 : ℝ) / 2 * i.val < a.re) :
+    coneGamma 𝕜 m a ≠ 0 :=
+  coneGammaVec_ne_zero (s := fun _ ↦ a) ha
+
 /-- The scalar gamma function in rank zero. -/
 @[simp] theorem coneGamma_zero (a : ℂ) : coneGamma 𝕜 0 a = 1 := by
   rw [← coneGammaVec_const, coneGammaVec_zero]
@@ -246,7 +264,7 @@ def coneGamma (a : ℂ) : ℂ := coneGammaVec 𝕜 m fun _ ↦ a
 /-- On real symmetric matrices with a real parameter this is the multivariate gamma function. -/
 theorem coneGamma_real (a : ℝ) :
     coneGamma ℝ m a = (multivariateGamma m a : ℂ) := by
-  rw [← coneGammaVec_const, coneGammaVec_def, multivariateGamma_def]
+  rw [coneGamma_def, multivariateGamma_def]
   simp only [finrank_self, Nat.cast_one, one_mul, one_div, inv_mul_eq_div,
     Complex.ofReal_mul, Complex.ofReal_prod, ← Complex.ofReal_sub, Complex.Gamma_ofReal]
 
