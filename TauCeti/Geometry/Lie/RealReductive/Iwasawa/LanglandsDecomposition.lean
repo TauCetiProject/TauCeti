@@ -181,13 +181,9 @@ private theorem surjective_mk_K :
   obtain ⟨k, p, rfl⟩ := Subgroup.exists_mul_eq_of_mul_eq_univ D.coe_K_mul_coe_minimalParabolic g
   exact ⟨k, (QuotientGroup.mk_mul_of_mem _ p.property).symm⟩
 
-private theorem compactSpace_K : CompactSpace D.K :=
-  isCompact_iff_compactSpace.1 D.cartan.isCompact_fixedSubgroup
-
 /-- **`K ⧸ M ≃ₜ G ⧸ P`**, the homeomorphism induced by the inclusion of `K` in `G`. -/
 def quotientMHomeomorph : D.K ⧸ D.M.subgroupOf D.K ≃ₜ G ⧸ D.minimalParabolic :=
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have := D.compactSpace_K
   have := D.isClosed_minimalParabolic
   have h : D.M.subgroupOf D.K = D.minimalParabolic.comap D.K.subtype :=
     ((D.minimalParabolic.comap_subtype D.K).trans D.minimalParabolic_subgroupOf_K).symm
@@ -200,7 +196,6 @@ def quotientMHomeomorph : D.K ⧸ D.M.subgroupOf D.K ≃ₜ G ⧸ D.minimalParab
 theorem quotientMHomeomorph_mk (k : D.K) :
     D.quotientMHomeomorph (k : D.K ⧸ D.M.subgroupOf D.K) = ((k : G) : G ⧸ D.minimalParabolic) := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have := D.compactSpace_K
   have := D.isClosed_minimalParabolic
   dsimp only [quotientMHomeomorph]
   rw [Homeomorph.trans_apply, Subgroup.quotientHomeomorphOfEq_mk,
@@ -216,7 +211,6 @@ theorem quotientMHomeomorph_smul (k : D.K) (q : D.K ⧸ D.M.subgroupOf D.K) :
 
 /-- **`G ⧸ P` is compact.** -/
 instance compactSpace_quotient_minimalParabolic : CompactSpace (G ⧸ D.minimalParabolic) :=
-  have := D.compactSpace_K
   D.quotientMHomeomorph.compactSpace
 
 end TauCeti.Lie.IwasawaData

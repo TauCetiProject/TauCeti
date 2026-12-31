@@ -84,7 +84,6 @@ include D in
 /-- A Lie group with a Cartan involution is σ-compact, since it is homeomorphic to `K × 𝔭`. -/
 theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := I.t2Space_of_lieGroup (G := G) ∞
-  have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
 
