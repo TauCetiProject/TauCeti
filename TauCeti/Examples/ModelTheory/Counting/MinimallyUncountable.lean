@@ -233,22 +233,22 @@ theorem mem_modelsOf_infiniteCoinfiniteSentence {V : Type w}
   simp [infiniteCoinfiniteSentence, modelsOf_inf, modelsOf_cardEq_formula₁,
     modelsOf_cardEq_not_formula₁, encard_eq_top_iff]
 
-/-- The models on `ℕ` of `infiniteCoinfiniteSentence` meet at most one isomorphism class: in any
-two of them the predicate and its complement are countably infinite. -/
+/-- The models on `ℕ` of `infiniteCoinfiniteSentence` meet at most one isomorphism class. -/
 theorem subsingleton_image_modelsOf_infiniteCoinfiniteSentence :
     (Quotient.mk (isoSetoid unaryPredicateLanguage ℕ) ''
       modelsOf infiniteCoinfiniteSentence).Subsingleton := by
   rintro _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩
   rw [mem_modelsOf_infiniteCoinfiniteSentence] at hc hd
+  -- In both models the predicate and its complement are countably infinite.
   exact Quotient.sound (isoSetoid_unaryPredicateLanguage_iff_encard.2
     ⟨by rw [hc.1.encard_eq, hd.1.encard_eq], by rw [hc.2.encard_eq, hd.2.encard_eq]⟩)
 
-/-- Uncountably many configurations on `ℕ` model `infiniteCoinfiniteSentence`: those with a finite
-predicate or a finite complement are countably many, while there are continuum many
-configurations on `ℕ`. -/
+/-- Uncountably many configurations on `ℕ` model `infiniteCoinfiniteSentence`. -/
 theorem not_countable_modelsOf_infiniteCoinfiniteSentence :
     ¬ (modelsOf (V := ℕ) infiniteCoinfiniteSentence).Countable := by
   intro h
+  -- The configurations with a finite predicate or a finite complement are countably many, while
+  -- there are continuum many configurations on `ℕ`.
   have hcofin : {c : RelationalConfiguration unaryPredicateLanguage ℕ |
       (codeSet unaryPredicateSymb c)ᶜ.Finite}.Countable :=
     Countable.ofPred_finite.preimage (compl_injective.comp codeSet_unaryPredicateSymb_injective)
@@ -266,8 +266,7 @@ theorem not_countable_modelsOf_infiniteCoinfiniteSentence :
 
 /-- **A minimally unbounded isomorphism class.** Some rank with values below `ω₁` is minimally
 unbounded on the models on `ℕ` of `infiniteCoinfiniteSentence`, although they form a single
-isomorphism class: the rank is unbounded on this uncountable class, and every sentence contains the
-class or misses it. -/
+isomorphism class. -/
 theorem exists_minimallyUnbounded_infiniteCoinfiniteSentence :
     ∃ ρ : RelationalConfiguration unaryPredicateLanguage ℕ → Ordinal.{0},
       (∀ c, ρ c < ω₁) ∧ MinimallyUnbounded ρ infiniteCoinfiniteSentence := by

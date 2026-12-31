@@ -322,14 +322,14 @@ theorem MinimallyUnboundedOn.exists_bfClass [Countable (Σ n, L.Relations n)] [C
 
 /-- **An uncountable trace of one isomorphism class carries a minimally unbounded rank.** If `K`
 meets the isomorphism class of `c` in an uncountable set, then some rank with values below `ω₁` is
-minimally unbounded on `K`: map that trace onto the countable ordinals and send every other
-configuration to `0`. Every `L_{ω₁ω}` sentence contains the whole isomorphism class of `c` or
-misses it, so one side of each sentence cut lies where the rank vanishes. -/
+minimally unbounded on `K`. The set `K` may meet only that one class, and the rank need not be
+isomorphism invariant. -/
 theorem exists_minimallyUnboundedOn_of_not_countable_inter (c : RelationalConfiguration L V)
     (hc : ¬ (K ∩ {d | isoSetoid L V c d}).Countable) :
     ∃ ρ : RelationalConfiguration L V → Ordinal.{r},
       (∀ d, ρ d < ω₁) ∧ MinimallyUnboundedOn ρ K := by
   classical
+  -- Map the trace `C` onto the countable ordinals and send every other configuration to `0`.
   set C := K ∩ {d | isoSetoid L V c d}
   have : Uncountable C := not_countable_iff.1 (by rwa [countable_coe_iff])
   obtain ⟨f, hf⟩ : ∃ f : C → Iio (ω₁ : Ordinal.{r}), Function.Surjective f :=
@@ -350,6 +350,8 @@ theorem exists_minimallyUnboundedOn_of_not_countable_inter (c : RelationalConfig
     have hlt := hb d hd.1
     simp only [hρ, hd, dite_true, hfd] at hlt
     exact lt_irrefl β hlt
+  -- A sentence contains the whole isomorphism class of `c` or misses it, so one side of its cut
+  -- lies off `C`.
   · by_cases hθ : c ∈ modelsOf θ
     · exact Or.inr (hoff fun d hd hdC =>
         hd.2 (((isomorphismInvariant_modelsOf θ).mem_iff hdC.2).1 hθ))
