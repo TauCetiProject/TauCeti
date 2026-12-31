@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.LocalSpace
 
 /-!
 # Geometric connectedness: affine products, rational points and surjective descent
@@ -285,14 +286,10 @@ theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X �
     rw [← hy, ← Scheme.Hom.comp_apply e' q, h.lift_snd]
     simp
   have : UniversallyClosed q := MorphismProperty.of_isPullback h ‹_›
-  -- Every point of `P` specializes to that point, as `q` is closed.
-  have key (y : P) : y ⤳ e' t₀ := by
-    obtain ⟨z, hz, hzt⟩ := q.isClosedMap.specializingMap (ht (q y))
-    exact he' z hzt ▸ hz
-  refine { isPreconnected_univ := isPreconnected_of_forall (e' t₀) fun y _ ↦ ?_
-           toNonempty := ⟨e' t₀⟩ }
-  exact ⟨closure {y}, Set.subset_univ _, specializes_iff_mem_closure.mp (key y),
-    subset_closure (Set.mem_singleton y), isPreconnected_singleton.closure⟩
+  have : Nonempty P := ⟨e' t₀⟩
+  have : TauCeti.IsLocalSpace P := q.isClosedMap.specializingMap.isLocalSpace ht
+    (Set.subsingleton_of_forall_eq (e' t₀) he')
+  infer_instance
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the
