@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -26,6 +25,7 @@ the pointwise inversion theorem and of the Parseval relation for the Hankel tran
 
 * `TauCeti.exists_sqrt_mul_norm_besselJ_le`: the kernel bound `sup_{x > 0} x^{1/2} |J_ν(x)| < ∞`,
   and `TauCeti.exists_nonneg_sqrt_mul_norm_besselJ_le`, the same with a nonnegative constant.
+* `TauCeti.exists_norm_besselJ_le`: `|J_ν(x)| ≤ A (x^{Re ν} + 1)` on `(0, ∞)` for every complex `ν`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sqrt_mul`, `TauCeti.integrableOn_sqrt_mul_norm`:
   the hypothesis `r^{1/2} f ∈ L¹(0, ∞)` makes `f` measurable and `r^{1/2} |f(r)|` integrable.
 * `TauCeti.aestronglyMeasurable_hankelIntegrand`, `TauCeti.norm_hankelIntegrand_le`: measurability
@@ -91,6 +91,34 @@ theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.r
     ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
   obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   exact ⟨A, (mul_nonneg (Real.sqrt_nonneg 1) (norm_nonneg _)).trans (hA 1 one_pos), hA⟩
+
+/-- **A bound for every order.** For every complex `ν` there is `A` with
+`|J_ν(x)| ≤ A (x^{Re ν} + 1)` for `x > 0`; for `Re ν < 0` the first term is needed near `0`. -/
+theorem exists_norm_besselJ_le (ν : ℂ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → ‖besselJ ν (x : ℂ)‖ ≤ A * (x ^ ν.re + 1) := by
+  obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (hC.and (eventually_ge_atTop 1))
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
+    (differentiable_besselJEntire ν).continuous.continuousOn
+  refine ⟨max |C| |M|, le_max_of_le_left (abs_nonneg C), fun x hx ↦ ?_⟩
+  have hxν : 0 ≤ x ^ ν.re := Real.rpow_nonneg hx.le _
+  rcases le_or_gt X x with hxX | hxX
+  · obtain ⟨h, h1⟩ := hX x hxX
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)] at h
+    calc ‖besselJ ν (x : ℂ)‖ ≤ |C| * 1 := h.trans (mul_le_mul (le_abs_self C)
+          (Real.rpow_le_one_of_one_le_of_nonpos h1 (by norm_num)) (Real.rpow_nonneg hx.le _)
+          (abs_nonneg C))
+      _ ≤ max |C| |M| * (x ^ ν.re + 1) := by
+          gcongr
+          · exact le_max_left _ _
+          · linarith
+  · have hE : ‖besselJEntire ν ((x : ℂ) ^ 2)‖ ≤ M := by
+      refine hM _ (mem_closedBall_zero_iff.2 ?_)
+      rw [norm_pow, norm_real, Real.norm_of_nonneg hx.le]
+      exact pow_le_pow_left₀ hx.le hxX.le 2
+    rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul, norm_cpow_eq_rpow_re_of_pos hx, mul_comm]
+    exact mul_le_mul (hE.trans ((le_abs_self M).trans (le_max_right _ _))) (by linarith) hxν
+      (le_max_of_le_left (abs_nonneg C))
 
 /-! ### The hypothesis `r^{1/2} f ∈ L¹(0, ∞)` -/
 
