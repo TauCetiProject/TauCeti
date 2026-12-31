@@ -70,22 +70,22 @@ open scoped ENNReal InnerProductSpace
 namespace TauCeti
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
-  [NormedAddCommGroup E] [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
+  [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
 
 section OneJump
 
 variable {S τ : Ω → WithTop ι} {ξ : Ω → E}
 
 omit [IsFiniteMeasure P] in
-/-- For a stopping time `S`, any function `ξ` and any random time `τ`,
-`E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]` is at most twice the square of the extended `L²` seminorm
-`eLpNorm (ξ 1_{S < ∞}) 2 P`, which can be infinite. If `ξ` is almost everywhere strongly measurable
-on `{S < ∞}`, this bound is `2 E‖ξ 1_{S < ∞}‖²`; otherwise the seminorm is infinite by convention,
-and the inequality is trivial. For a centered jump `ξ`, which is in `L²`, this shows that the bound
-of `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
+/-- For a stopping time `S`, any function `ξ` with values in a seminormed group and any random time
+`τ`, `E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]` is at most twice the square of the extended `L²`
+seminorm `eLpNorm (ξ 1_{S < ∞}) 2 P`, which can be infinite. If `ξ` is almost everywhere strongly
+measurable on `{S < ∞}`, this bound is `2 E‖ξ 1_{S < ∞}‖²`; otherwise the seminorm is infinite by
+convention, and the inequality is trivial. For a centered jump `ξ`, which is in `L²`, this shows
+that the bound of `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
 theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
-    [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S) (ξ : Ω → E)
-    (τ : Ω → WithTop ι) :
+    [SeminormedAddGroup E] [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S)
+    (ξ : Ω → E) (τ : Ω → WithTop ι) :
     ∫⁻ ω in {ω | S ω < τ ω}, (‖ξ ω‖ₑ ^ 2 +
         ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω)) ∂P ≤
       2 * eLpNorm ({ω | S ω < ⊤}.indicator ξ) 2 P ^ 2 := by
@@ -110,8 +110,8 @@ theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
   rw [lintegral_add_left' (hξ.eNorm.pow_const 2), eLpNorm_two_sq_eq_lintegral hξ, two_mul]
   gcongr
 
-variable [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι]
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι]
 
 /-- **Modifying a centered jump from a stopping time on** (Métivier 19.5). Let `ξ` be a centered
 jump at `S` and let `τ` be a stopping time. There is a centered jump `ξ'` at `S` which coincides
@@ -175,8 +175,9 @@ end OneJump
 
 section Series
 
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [CompleteSpace E] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {τ : Ω → WithTop ι}
+variable [NormedAddCommGroup E] [CompleteSpace E] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E}
+  {τ : Ω → WithTop ι}
 
 /-- **Modifying a series of centered jumps from a stopping time on** (Métivier 19.5). Let the
 filtration be complete and let `E` be a Hilbert space. Let `w` be the sum in `ℳ²(E)` of a series of
