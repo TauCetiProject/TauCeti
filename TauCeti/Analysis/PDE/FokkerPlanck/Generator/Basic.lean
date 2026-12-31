@@ -53,6 +53,8 @@ the zero measure and both sides vanish.
 * `TauCeti.gibbsGenerator_comp`: the chain rule `L (F ∘ u) = F'(u) L u + F''(u) ‖∇ u‖²`.
 * `ContDiff.continuous_gibbsGenerator`: `L u` is continuous for `V` of class `C¹` and `u` of class
   `C²`.
+* `TauCeti.integral_fderiv_apply_gibbsMeasure`: integration by parts against the Gibbs law,
+  `∫ Du(x) v dμ = ∫ DV(x) v · u dμ` for `u` of compact support.
 * `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_left`,
   `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_right`: the Dirichlet form
   `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support. In
@@ -255,6 +257,21 @@ private theorem inner_gradient_gibbsGenerator {ι : Type*} [Fintype ι] (b : Ort
 section Integral
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- **Integration by parts against the Gibbs law** `μ`: for `V` of class `C¹` and `u` of class `C¹`
+with compact support, `∫ Du(x) v dμ = ∫ DV(x) v · u dμ` in every direction `v`. -/
+theorem integral_fderiv_apply_gibbsMeasure (hV : ContDiff ℝ 1 V) (hu : ContDiff ℝ 1 u)
+    (huc : HasCompactSupport u) (v : E) :
+    ∫ x, fderiv ℝ u x v ∂gibbsMeasure V = ∫ x, fderiv ℝ V x v * u x ∂gibbsMeasure V := by
+  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := volume)
+    (ContinuousLinearMap.mul ℝ ℝ) (f := fun x ↦ Real.exp (-V x) / ∫ y, Real.exp (-V y))
+    (fun _ _ ↦ (hV.neg.exp.div_const _).contDiffAt) hu huc v
+  simp only [ContinuousLinearMap.mul_apply',
+    fun x ↦ (hasFDerivAt_gibbsDensity (V := V) (hV.differentiable one_ne_zero x)).fderiv] at h
+  simp only [integral_gibbsMeasure, smul_eq_mul, h, neg_smul, neg_apply, smul_apply, neg_mul,
+    integral_neg, neg_neg]
+  congr 1 with x
+  ring
 
 /-- **The Dirichlet form of the generator of the Gibbs law** `μ`: for `u` of compact support and
 `w` of class `C¹` near the support of `u`,

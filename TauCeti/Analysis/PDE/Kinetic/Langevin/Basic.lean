@@ -46,8 +46,9 @@ the dynamics is hypocoercive rather than coercive.
 * `TauCeti.langevinSym_clm_apply`, `TauCeti.velocityAverage_clm_apply`: for `f (x, ω) = L x ω`
   linear in the velocity, `S f = -α f` and `f_S = 0`.
 * `TauCeti.langevinSym_eq_sum`: `S f` in terms of the derivatives of `f` on phase space.
-* `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`: `S f` is continuous for `f` of
-  class `C²` and has compact support if `f` has.
+* `ContDiff.langevinSym`, `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`:
+  `S f` is of class `Cⁿ` for `f` of class `Cⁿ⁺²`, so continuous for `f` of class `C²`, and has
+  compact support if `f` has.
 
 ## References
 
@@ -239,14 +240,28 @@ theorem langevinSym_eq_sum [DecidableEq ι] (α β : ℝ) {f : X × EuclideanSpa
   rw [langevinSym_def, hf.laplacian_comp_prodMk_eq_sum (EuclideanSpace.basisFun ι ℝ), hD]
   simp
 
+/-- `S f` is of class `Cⁿ` for `f` of class `Cⁿ⁺²`. -/
+theorem _root_.ContDiff.langevinSym (α β : ℝ) {n : WithTop ℕ∞} {f : X × EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ (n + 2) f) : ContDiff ℝ n (langevinSym α β f) := by
+  classical
+  have h₁ : ContDiff ℝ n (fderiv ℝ f) :=
+    hf.fderiv_right (add_le_add_right (by norm_num) n)
+  have h₂ : ContDiff ℝ n (fderiv ℝ (fderiv ℝ f)) :=
+    (hf.fderiv_right (m := n + 1) (by rw [add_assoc, one_add_one_eq_two])).fderiv_right le_rfl
+  have h : ContDiff ℝ n fun z : X × EuclideanSpace ℝ ι ↦
+      α / β * ∑ i, fderiv ℝ (fderiv ℝ f) z (0, EuclideanSpace.single i 1)
+        (0, EuclideanSpace.single i 1) - α * fderiv ℝ f z (0, z.2) :=
+    (contDiff_const.mul (ContDiff.sum fun i _ ↦
+      (h₂.clm_apply contDiff_const).clm_apply contDiff_const)).sub
+      (contDiff_const.mul (h₁.clm_apply (contDiff_const.prodMk contDiff_snd)))
+  convert h using 1
+  ext z
+  exact langevinSym_eq_sum α β ((hf.of_le le_add_self).contDiffAt)
+
 /-- `S f` is continuous for `f` of class `C²`. -/
 theorem _root_.ContDiff.continuous_langevinSym (α β : ℝ) {f : X × EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) : Continuous (langevinSym α β f) := by
-  classical
-  have := hf.continuous_fderiv two_ne_zero
-  have := (hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-  refine .congr ?_ fun z ↦ (langevinSym_eq_sum α β hf.contDiffAt).symm
-  fun_prop
+    (hf : ContDiff ℝ 2 f) : Continuous (langevinSym α β f) :=
+  (ContDiff.langevinSym α β (n := 0) (by simpa using hf)).continuous
 
 end Normed
 
