@@ -148,7 +148,6 @@ theorem ringHom_ext {S : Type*} [Semiring S] {f g : BPdR p →+* S}
 
 variable (p) in
 instance instIsDomain : IsDomain (BPdR p) :=
-  have := bDeRham_isDomain p ℂ_[p] 𝓞_ℂ_[p]
   inferInstanceAs (IsDomain BdR[X])
 
 section Galois
@@ -289,7 +288,6 @@ theorem eq_monodromy {D : Derivation BdR (BPdR p) (BPdR p)} (h : D (logT p) = -1
 theorem monodromy_eq_zero_iff {x : BPdR p} :
     monodromy p x = 0 ↔ ∃ b : BdR, algebraMap BdR (BPdR p) b = x := by
   obtain ⟨f, rfl⟩ := (polynomialEquiv p).surjective x
-  have := bDeRham_isDomain p ℂ_[p] 𝓞_ℂ_[p]
   have := bDeRham_charZero p ℂ_[p] 𝓞_ℂ_[p]
   rw [monodromy_polynomialEquiv, neg_eq_zero, map_eq_zero_iff _ (polynomialEquiv p).injective]
   refine ⟨fun h ↦ ⟨f.coeff 0, ?_⟩, ?_⟩
@@ -335,7 +333,6 @@ theorem isRegularPeriodRing [Algebra K BdR]
     (hK : ∀ a : K, algebraMap K BdR a = algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
       (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
     IsRegularPeriodRing ℚ_[p] K (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (BPdR p) := by
-  have := bDeRham_isDomain p ℂ_[p] 𝓞_ℂ_[p]
   have := bDeRham_charZero p ℂ_[p] 𝓞_ℂ_[p]
   refine IsRegularPeriodRing.of_bijective_aeval (B := BdR)
     (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]) (c := fun σ ↦ algebraMap ℚ_[p] BdR

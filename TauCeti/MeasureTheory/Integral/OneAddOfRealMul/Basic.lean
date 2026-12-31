@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -45,6 +46,8 @@ kernels `t mᵢ / (1 + t mᵢ)` are bounded in `L²(ν)`, then `ν` has no mass 
 
 ## Main results
 
+* `TauCeti.integrable_mul_inv_one_add_mul`: for measures on `[0, ∞)`, division by `1 + z t`
+  preserves integrability when `z` lies in the slit plane.
 * `TauCeti.integrable_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.memLp_norm_ofReal_div_one_add_ofReal_mul`: integrability of the kernel.
 * `TauCeti.integral_inv_one_add_ofReal_mul`: the integral of `(1 + t m)⁻¹` in terms of the integral
@@ -75,6 +78,17 @@ open MeasureTheory Complex
 namespace TauCeti
 
 variable {ν : Measure ℝ} {z m m₁ m₂ : ℂ}
+
+/-- Off the cut, a function integrable against a measure on `[0, ∞)` stays integrable when divided
+by `1 + z u`. -/
+theorem integrable_mul_inv_one_add_mul (hpos : ∀ᵐ u ∂ν, 0 ≤ u) (hz : z ∈ slitPlane) {g : ℝ → ℂ}
+    (hg : Integrable g ν) : Integrable (fun u ↦ g u * (1 + z * u)⁻¹) ν := by
+  obtain ⟨C, hC, hbound⟩ := exists_norm_inv_ofReal_add_le (inv_mem_slitPlane_iff.2 hz)
+  refine hg.mul_bdd (c := ‖z⁻¹‖ * C) (by fun_prop) ?_
+  filter_upwards [hpos] with u hu
+  rw [inv_one_add_mul_eq (slitPlane_ne_zero hz), norm_mul, add_comm z⁻¹]
+  gcongr
+  exact (hbound u hu).trans (mul_le_of_le_one_right hC.le (inv_le_one_of_one_le₀ (by linarith)))
 
 /-- For a finite measure `ν` and `m` off the real axis, `t ↦ t / (1 + t m)` is `ν`-integrable. -/
 theorem integrable_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im ≠ 0) :

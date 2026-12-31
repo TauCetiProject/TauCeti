@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+import TauCeti.Data.Nat.Factorization.Cofactor
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -38,7 +39,9 @@ family is glued along `φ` exactly when its twist is glued along the identity
 because `φ` is applied to the component of larger order.
 
 The families glued along the identity are the Taylor families of the elements of the completion of
-`B[q]` at all cyclotomic polynomials (`TauCeti.mem_padicHabiroRing_id_iff_exists_taylorAt`).
+`B[q]` at all cyclotomic polynomials (`TauCeti.mem_padicHabiroRing_id_iff_exists_taylorAt`). In
+particular, series which are glued along a single chain are the expansions of an element whose
+expansions at all other orders vanish (`TauCeti.exists_taylorAt_eq_of_chain`).
 
 If `φ` is bijective, a glued family whose component of order `n` has constant coefficient zero is
 `Φ_n(q)` times a glued family (`TauCeti.padicHabiroRing.exists_eq_eval_cyclotomic_mul`). Here `q`
@@ -155,9 +158,10 @@ theorem coord_padicTwist (φ : B →+* B) (m : ℕ+) (k j : ℕ) (f : TaylorProd
 
 /-- The twist preserves the weighted Taylor filtration. -/
 theorem padicTwist_mem_weightIdeal (φ : B →+* B) {N : ℕ} {f : TaylorProduct B}
-    (hf : f ∈ weightIdeal B N) : padicTwist p φ f ∈ weightIdeal B N :=
-  mem_weightIdeal_iff_coord_eq_zero.2 fun m k j hk hj ↦ by
-    rw [coord_padicTwist, mem_weightIdeal_iff_coord_eq_zero.1 hf m k j hk hj, map_zero]
+    (hf : f ∈ weightIdeal B N) : padicTwist p φ f ∈ weightIdeal B N := by
+  simpa only [← map_apply, ← padicTwist_apply] using PowerSeries.map_mem_weightIdeal
+    (fun m ↦ AdjoinRoot.map (φ ^ (m : ℕ).factorization p) _ _
+      (map_cyclotomic (m : ℕ) _).symm.dvd) hf
 
 /-- The twist by an injective endomorphism reflects the weighted Taylor filtration. -/
 theorem padicTwist_mem_weightIdeal_iff {φ : B →+* B} (hφ : Function.Injective φ) {N : ℕ}
@@ -235,6 +239,29 @@ theorem mem_padicHabiroRing_id_iff_exists_taylorAt {f : TaylorProduct B} :
       ∀ m : ℕ+, CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = f m := by
   rw [mem_padicHabiroRing_iff, TaylorProduct.map_id, RingHom.id_apply]
   exact (CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p).symm
+
+/-- **Families glued along one chain.** Let `F m`, for `m = p ^ v * d` with `p ∤ d`, be power
+series that satisfy the untwisted gluing equations. They are the Taylor expansions of an element of
+the full cyclotomic completion which vanishes at all other orders. -/
+theorem exists_taylorAt_eq_of_chain {d : ℕ+} (hd : ¬p ∣ (d : ℕ))
+    (F : ∀ m : ℕ+, PowerSeries (AdjoinRoot (cyclotomic (m : ℕ) B)))
+    (hF : ∀ (v : ℕ) (m n : ℕ+), (m : ℕ) = p ^ v * d → ∀ hn : (n : ℕ) = p * m,
+      cyclotomicReexpand B p hn (F m) = F n) :
+    ∃ x : CycloCompletion B {n | 0 < n}, ∀ m : ℕ+,
+      ((∃ v, (m : ℕ) = p ^ v * d) →
+        CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = F m) ∧
+      ((¬∃ v, (m : ℕ) = p ^ v * d) →
+        CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = 0) := by
+  classical
+  obtain ⟨x, hx⟩ := (mem_padicHabiroRing_id_iff_exists_taylorAt (p := p)
+    (f := fun m ↦ if ∃ v, (m : ℕ) = p ^ v * d then F m else 0)).1 <|
+      mem_padicHabiroRing_iff.2 fun m n hn ↦ by
+        rw [TaylorProduct.map_id, RingHom.id_apply]
+        simp only [hn, Nat.exists_mul_eq_pow_mul_iff hp.out.ne_zero hd]
+        split_ifs with h
+        · exact hF _ m n h.choose_spec hn
+        · exact map_zero _
+  exact ⟨x, fun m ↦ ⟨fun h ↦ (hx m).trans (ite_eq_left h), fun h ↦ (hx m).trans (ite_eq_right h)⟩⟩
 
 section Twist
 

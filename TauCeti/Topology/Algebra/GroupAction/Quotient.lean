@@ -111,6 +111,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
   `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
   group `G`.
+* `QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ`: if `Γ * K = G` for a compact set
+  `K`, then `G ⧸ Γ` is compact, for any topology on the group `G` with continuous inversion.
 * `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: the specialization of
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
   subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
@@ -607,6 +609,17 @@ theorem compactSpace_of_isCompact_mul_eq_univ [TopologicalSpace G] {K : Set G} (
   obtain ⟨k, hk, γ, hγ, rfl⟩ := hKΓ.ge (mem_univ x)
   refine ⟨⟨MulOpposite.op γ⁻¹, Subgroup.mem_op.2 (Γ.inv_mem hγ)⟩, ?_⟩
   rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_right]
+
+/-- If the left `Γ`-translates of a compact set `K` cover `G` and inversion is continuous, then
+`G ⧸ Γ` is compact. This is `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ` for the compact
+set `K⁻¹`. -/
+@[to_additive /-- If the left `Γ`-translates of a compact set `K` cover `G` and negation is
+continuous, then `G ⧸ Γ` is compact. This is
+`QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ` for the compact set `-K`. -/]
+theorem compactSpace_of_isCompact_subgroup_mul_eq_univ [TopologicalSpace G] [ContinuousInv G]
+    {K : Set G} (hK : IsCompact K) (hΓK : (Γ : Set G) * K = univ) : CompactSpace (G ⧸ Γ) :=
+  compactSpace_of_isCompact_mul_eq_univ hK.inv <| by
+    rw [← inv_univ, ← hΓK, mul_inv_rev, inv_coe_set]
 
 /-- In a weakly locally compact group with separately continuous multiplication, `G ⧸ Γ` is
 compact exactly when `K * Γ = G` for some compact set `K`. This is

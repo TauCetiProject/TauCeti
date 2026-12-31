@@ -138,7 +138,7 @@ noncomputable def cohK0EquivCohSupported :
   AbelianK0.devissageEquivFullSubcategory (Coh.ι Y ⋙ Modules.pushforward i) 𝒥.cohSupported
     (fun G ↦ cohSupported_pushforward i h.le G.obj) fun F hF ↦ by
       obtain ⟨hF, hs⟩ := IdealSheafData.cohSupported_iff.mp hF
-      have hi := IsClosedImmersion.isClosedEmbedding i
+      have hi := LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding i.hom
       -- the underlying space of `Y` is by definition that of its presheafed space
       have : CompactSpace Y.toPresheafedSpace := ‹CompactSpace Y›
       rw [← h, IdealSheafData.formallySupported_iff_exists_pow_le_annihilator_of_isCompact
@@ -240,9 +240,8 @@ theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') 
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h x : CohK0 Y') = cohK0Pushforward j x := by
   refine (cohK0EquivCohSupported.{w'', u + 1} i rfl).injective ?_
   rw [cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq,
-    ← map_ιOfLE_cohK0EquivCohSupported j i h rfl le_rfl]
-  -- the inclusion of a full subcategory in itself is by definition the identity functor
-  exact (DFunLike.congr_fun (AbelianK0.map_id _) _).symm
+    ← map_ιOfLE_cohK0EquivCohSupported j i h rfl le_rfl, AbelianK0.map_ιOfLE_refl,
+    AddMonoidHom.id_apply]
 
 omit [CompactSpace Y] in
 /-- **`K′₀` does not see nilpotent structure.** Let `Y ⊆ Y'` be noetherian closed formal
@@ -255,7 +254,8 @@ theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y
     Function.Bijective (cohK0Pushforward j : CohK0 Y →+ CohK0 Y') :=
   -- the underlying space of `Y'` is by definition that of its presheafed space
   have : CompactSpace Y'.toPresheafedSpace := ‹CompactSpace Y'›
-  have : CompactSpace Y := (IsClosedImmersion.isClosedEmbedding j).compactSpace
+  have : CompactSpace Y :=
+    (LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding j.hom).compactSpace
   funext (cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward j i h) ▸
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 
