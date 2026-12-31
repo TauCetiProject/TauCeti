@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
@@ -39,10 +40,9 @@ open NormedSpace Topology
 
 namespace ContinuousLinearMap
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {S T : Submodule 𝕜 X}
 
-omit [CharZero 𝕜] in
 /-- If `A` maps `S` into `T ≤ S`, then so do the powers `A ^ (n + 1)`. -/
 private theorem pow_succ_apply_mem {A : X →L[𝕜] X} (hTS : T ≤ S) (hA : ∀ y ∈ S, A y ∈ T) (n : ℕ)
     {y : X} (hy : y ∈ S) : (A ^ (n + 1)) y ∈ T := by
@@ -58,17 +58,14 @@ variable [CompleteSpace X]
 `exp A - 1`. -/
 theorem exp_apply_sub_mem [ContinuousSMul ℚ 𝕜] {A : X →L[𝕜] X} (hT : IsClosed (T : Set X))
     (hTS : T ≤ S) (hA : ∀ y ∈ S, A y ∈ T) {y : X} (hy : y ∈ S) : exp A y - y ∈ T := by
-  have h := ((exp_series_hasSum_exp' (𝔸 := X →L[𝕜] X) (𝕂 := 𝕜) A).mapL
-    (ContinuousLinearMap.apply 𝕜 X y))
-  have h1 := (hasSum_nat_add_iff' 1).2 h
-  simp only [Finset.sum_range_one, map_smul, apply_apply, pow_zero, Nat.factorial_zero,
-    Nat.cast_one, inv_one, one_smul, one_apply_eq_self] at h1
-  exact hT.mem_of_tendsto h1 <| .of_forall fun _ ↦ T.sum_mem fun n _ ↦
+  have h := (hasSum_exp_sub_one 𝕜 A).mapL (ContinuousLinearMap.apply 𝕜 X y)
+  simp only [map_smul, apply_apply, sub_apply, one_apply_eq_self] at h
+  exact hT.mem_of_tendsto h <| .of_forall fun _ ↦ T.sum_mem fun n _ ↦
     T.smul_mem _ (pow_succ_apply_mem hTS hA n hy)
 
 /-- If `B - 1` maps `S` into a closed submodule `T ≤ S` and `‖B - 1‖ < 1`, then `log B` maps `S`
 into `T`. -/
-theorem log_apply_mem {B : X →L[𝕜] X} (hB : ‖B - 1‖ < 1) (hT : IsClosed (T : Set X))
+theorem log_apply_mem [CharZero 𝕜] {B : X →L[𝕜] X} (hB : ‖B - 1‖ < 1) (hT : IsClosed (T : Set X))
     (hTS : T ≤ S) (h : ∀ y ∈ S, B y - y ∈ T) {y : X} (hy : y ∈ S) : log B y ∈ T := by
   refine hT.mem_of_tendsto ((hasSum_log_of_norm_sub_one_lt_one 𝕜 hB).mapL
     (ContinuousLinearMap.apply 𝕜 X y)) <| .of_forall fun _ ↦ T.sum_mem fun n _ ↦ ?_
@@ -82,6 +79,7 @@ variable (X) in
 theorem eventually_forall_apply_mem_of_exp_apply_sub_mem [NormedAlgebra ℚ 𝕜] :
     ∀ᶠ A : X →L[𝕜] X in 𝓝 0, ∀ S T : Submodule 𝕜 X, IsClosed (T : Set X) → T ≤ S →
       (∀ y ∈ S, exp A y - y ∈ T) → ∀ y ∈ S, A y ∈ T := by
+  have _ : CharZero 𝕜 := algebraRat.charZero 𝕜
   let _ : NormedAlgebra ℚ (X →L[𝕜] X) := NormedAlgebra.restrictScalars ℚ 𝕜 _
   filter_upwards [eventually_log_exp (X →L[𝕜] X), (tendsto_exp_nhds_zero_nhds_one ℚ).eventually
     (Metric.ball_mem_nhds (1 : X →L[𝕜] X) one_pos)] with A hA hA1 S T hT hTS h y hy
