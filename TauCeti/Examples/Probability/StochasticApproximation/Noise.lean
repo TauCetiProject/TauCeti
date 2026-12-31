@@ -11,6 +11,8 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.BigOperators.OneSubOneDivSq
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.SpecificLimits.Averaging
 import TauCeti.Examples.Probability.StochasticApproximation.HarmonicStep
@@ -100,13 +102,16 @@ theorem tendsto_half_of_succ_eq {W : ℕ → ℝ}
     (hW : ∀ t : ℕ, W (t + 1) = (1 - 1 / ((t : ℝ) + 2) ^ 2) * W t) :
     Tendsto W atTop (𝓝 (W 0 / 2)) := by
   have h (t : ℕ) : W t = W 0 / 2 * (1 + 1 / ((t : ℝ) + 1)) := by
-    induction t with
-    | zero => norm_num
-    | succ t ih =>
-      rw [hW, ih]
-      push_cast
-      field_simp
-      ring
+    -- `W t / W 0` is the telescoping product of the factors `1 - 1 / n ^ 2` over `1 < n ≤ t + 1`.
+    have hprod := prod_Ioc_one_sub_one_div_sq (K := ℝ) (Nat.le_add_left 1 t)
+    rw [prod_Ioc_eq_prod_range, Nat.add_sub_cancel] at hprod
+    have hW' := prod_range_mul_eq_prod_range_mul (a := fun _ ↦ 1)
+      (b := fun s : ℕ ↦ 1 - 1 / ((1 + 1 + s : ℕ) : ℝ) ^ 2) (t := W)
+      (fun k ↦ by rw [one_mul, hW]; push_cast; ring) 0 t
+    simp only [prod_const_one, one_mul, zero_add, hprod] at hW'
+    rw [hW']
+    push_cast
+    field_simp
   refine Tendsto.congr (fun t ↦ (h t).symm) ?_
   simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1 |>.const_mul (W 0 / 2)
 
