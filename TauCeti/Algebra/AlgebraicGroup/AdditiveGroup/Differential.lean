@@ -143,13 +143,10 @@ theorem _root_.BialgHom.exists_dual_cotangentSpace_eq_coeff (x : H →ₐc[R] Sy
   have hmul (a b : H) : coeff R n (x (a * b)) =
       Coalgebra.counit (R := R) a * coeff R n (x b) +
         Coalgebra.counit (R := R) b * coeff R n (x a) := by
-    rw [map_mul, coeff_mul, ← h0, ← h0, mul_comm (coeff R 0 (x b)),
-      ← Finset.sum_pair (f := fun ij : ℕ × ℕ ↦ coeff R ij.1 (x a) * coeff R ij.2 (x b))
-        (a := (0, n)) (b := (n, 0)) (by simp [hn.symm])]
-    refine (Finset.sum_subset (by simp [Finset.insert_subset_iff]) ?_).symm
+    rw [map_mul, coeff_mul, Finset.sum_eq_add_of_mem (0, n) (n, 0) (by simp) (by simp)
+      (by simp [hn.symm]), h0, h0, mul_comm (coeff R n (x a))]
     rintro ⟨i, j⟩ hij hne
-    simp only [Finset.mem_antidiagonal, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq,
-      not_or, not_and] at hij hne
+    simp only [Finset.mem_antidiagonal, ne_eq, Prod.mk.injEq, not_and] at hij hne
     rw [h i (by grind) (by grind), zero_mul]
   have h1 : coeff R n (x 1) = 0 := by
     rw [map_one, coeff_one, ite_eq_right hn]

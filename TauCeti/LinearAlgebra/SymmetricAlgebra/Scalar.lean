@@ -99,10 +99,14 @@ instance instConnectedSpacePrimeSpectrum {R M : Type*} [CommRing R]
     algHom_ext <| LinearMap.ext fun m ↦ by simp
   have h₀ : lift ((0 : SymmetricAlgebra R M) • ι R M) = (Algebra.ofId R _).comp algebraMapInv :=
     algHom_ext <| LinearMap.ext fun m ↦ by simp [algebraMapInv_ι]
-  have h (c a) := eval₂_scalarCoaction R M (AlgHom.id R _) c a
-  exact (scalarCoaction R M).toRingHom.connectedSpace_primeSpectrum_of_polynomial_contraction
-    algebraMapInv.toRingHom (algebraMap R _) (fun a ↦ (h 1 a).trans congr($h₁ a))
-    fun a ↦ (h 0 a).trans congr($h₀ a)
+  have h (c a) : (scalarCoaction R M a).eval c = lift (c • ι R M) a := by
+    simpa only [AlgHom.id_toRingHom, Polynomial.eval₂_id, AlgHom.toLinearMap_id,
+      LinearMap.id_comp] using eval₂_scalarCoaction R M (AlgHom.id R _) c a
+  refine (scalarCoaction R M).toRingHom.connectedSpace_primeSpectrum_of_polynomial_contraction
+    algebraMapInv.toRingHom (algebraMap R _) (fun a ↦ ?_) fun a ↦ ?_ <;>
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  · rw [h, h₁, AlgHom.id_apply]
+  · rw [h, h₀, AlgHom.comp_apply, Algebra.ofId_apply]
 
 variable {M} {N : Type*} [AddCommMonoid N] [Module R N]
 
