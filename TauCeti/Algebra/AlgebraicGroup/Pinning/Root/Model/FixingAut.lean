@@ -16,8 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
-import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
-import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 
 /-!
 # The automorphisms of a reductive group which are the identity on a maximal torus
@@ -27,8 +25,8 @@ and let `P` be the root datum of `(G, T)`, given by a root model
 (`TauCeti.SplitMaximalTorus.RootModel`). An automorphism of `G` which is the identity on `T`
 preserves every root space of `Lie G`, and multiplies it by a unit since it is a line. This file
 proves that the units are the values at the roots of a unique character `ℤΦ → kˣ` of the root
-lattice, and that this gives an isomorphism from the group of these automorphisms to the group of
-characters `ℤΦ → kˣ`.
+lattice. If `T` lies in a Borel subgroup, then this gives an isomorphism from the group of these
+automorphisms to the group of characters `ℤΦ → kˣ`.
 
 The root lattice is the character lattice of the adjoint torus `T / Z(G)`, so the characters
 `ℤΦ → kˣ` are the rational points of `T / Z(G)`. The automorphisms given by the rational points of
@@ -76,24 +74,35 @@ namespace TauCeti.SplitMaximalTorus
 
 universe u
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-  {T : SplitMaximalTorus k H r} {σ : Aut H}
+section CommRing
 
-section Differential
-
-private theorem coordinateMap_comp_eq (hσ : σ ∈ T.fixingAut) :
-    T.coordinateMap.hom.comp σ.asIso.hom.hom = T.coordinateMap.hom := by
-  rw [← CommHopfAlgCat.hom_comp, ← comapOfIso_coordinateMap, T.mem_fixingAut_iff.mp hσ]
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} {T : SplitMaximalTorus R H r}
 
 /-- The differential of an automorphism which is the identity on `T` preserves the weight spaces
 of `T`. -/
-theorem dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut (hσ : σ ∈ T.fixingAut)
-    {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)} {x : Dual k (Bialgebra.CotangentSpace k H)}
+theorem dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut {σ : Aut H} (hσ : σ ∈ T.fixingAut)
+    {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)} {x : Dual R (Bialgebra.CotangentSpace R H)}
     (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom α) :
     Derivation.dualCotangentMap σ.asIso.hom.hom x ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom α := by
   have h := BialgHom.dualCotangentMap_mem_adjointWeightSpace σ.asIso.hom.hom _ α hx
-  rwa [coordinateMap_comp_eq hσ] at h
+  rwa [T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ] at h
+
+/-- The inner automorphism of a rational point of `T` is the identity on `T`. -/
+theorem RootModel.innerAut_torusPoints_mem_fixingAut [ConnectedSpace (PrimeSpectrum R)]
+    {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
+    {B : HopfIdeal R H} (M : T.RootModel B b) (t : Multiplicative X →* Rˣ) :
+    H.innerAut (M.torusPoints t) ∈ T.fixingAut := by
+  rw [torusPoints_eq_mapDomain]
+  exact T.innerAut_mapDomain_mem_fixingAut _
+
+end CommRing
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+  {T : SplitMaximalTorus k H r} {σ : Aut H}
+
+section Differential
 
 omit [Algebra.FiniteType k H] in
 /-- Eigenvalues of the differential are multiplicative on brackets which are not zero. -/
@@ -116,7 +125,7 @@ theorem dualCotangentMap_eq_self_of_mem_fixingAut (hσ : σ ∈ T.fixingAut)
     (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
     Derivation.dualCotangentMap σ.asIso.hom.hom x = x := by
   obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp hx
-  rw [BialgHom.dualCotangentMap_tangentVector, coordinateMap_comp_eq hσ]
+  rw [BialgHom.dualCotangentMap_tangentVector, T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ]
 
 /-- An automorphism which is the identity on `T` multiplies each root space by a unit. -/
 theorem exists_units_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut)
@@ -206,9 +215,12 @@ noncomputable def fixingAutHom : T.fixingAut →* (Multiplicative (P.rootSpan �
     refine M.eq_of_forall_smul_eq fun i _ x hx ↦ ?_
     have h (σ : T.fixingAut) :=
       (M.exists_forall_dualCotangentMap_eq_smul hH σ.property).choose_spec i x hx
-    rw [← h (σ * τ), Subgroup.coe_mul, Aut.mul_asIso, Iso.trans_hom, CommHopfAlgCat.hom_comp,
-      Derivation.dualCotangentMap_comp, LinearMap.comp_apply, h σ, Units.smul_def, map_smul, h τ,
-      mul_apply, Units.smul_def, Units.smul_def, smul_smul, Units.val_mul]
+    have hcomp : Derivation.dualCotangentMap ((σ * τ : T.fixingAut) : Aut H).asIso.hom.hom x =
+        Derivation.dualCotangentMap (τ : Aut H).asIso.hom.hom
+          (Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom x) := by
+      rw [Subgroup.coe_mul, Aut.mul_asIso, Iso.trans_hom, CommHopfAlgCat.hom_comp,
+        Derivation.dualCotangentMap_comp, LinearMap.comp_apply]
+    rw [← h (σ * τ), hcomp, h σ, LinearMap.map_smul_of_tower, h τ, mul_apply, mul_smul]
 
 /-- **The action on the root spaces.** The differential of an automorphism which is the identity on
 `T` multiplies the root space of the root `i` by the value of its character at this root. -/
@@ -232,19 +244,6 @@ theorem fixingAutHom_eq_iff {σ : T.fixingAut} {χ : Multiplicative (P.rootSpan 
     exact M.dualCotangentMap_eq_fixingAutHom_smul hH σ i hx
   · rw [← M.dualCotangentMap_eq_fixingAutHom_smul hH σ i hx, h i hi x hx]
 
-omit [CharZero k] in
-private theorem torusPoints_eq_mapDomain (t : Multiplicative X →* kˣ) :
-    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) :=
-  WithConv.ofConv_injective <| AlgHom.ext fun f ↦ by
-    rw [torusPoints_apply, BialgHom.mapDomain_apply_apply]
-
-omit [CharZero k] in
-/-- The inner automorphism of a rational point of `T` is the identity on `T`. -/
-theorem innerAut_torusPoints_mem_fixingAut (t : Multiplicative X →* kˣ) :
-    H.innerAut (M.torusPoints t) ∈ T.fixingAut := by
-  rw [torusPoints_eq_mapDomain]
-  exact T.innerAut_mapDomain_mem_fixingAut _
-
 /-- **The inner automorphism of a rational point `t` of `T`** corresponds to the inverse of the
 restriction of `t` to the root lattice. The inverse appears because the group `Aut H` acts on
 coordinate rings: the coordinate map of `innerAut t` is the pullback along `x ↦ t⁻¹ x t`. -/
@@ -253,8 +252,11 @@ theorem fixingAutHom_innerAut_torusPoints (t : Multiplicative X →* kˣ) :
     M.fixingAutHom hH ⟨H.innerAut (M.torusPoints t), M.innerAut_torusPoints_mem_fixingAut t⟩ =
       (t.comp (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative)⁻¹ := by
   refine (M.fixingAutHom_eq_iff hH).mpr fun i _ x hx ↦ ?_
-  rw [Subgroup.coe_mk, CommHopfAlgCat.innerAut_asIso, torusPoints_eq_mapDomain, ← map_inv,
-    ← map_inv, CommHopfAlgCat.innerConjugationIso_hom_hom,
+  have ht : (M.torusPoints t)⁻¹ =
+      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t⁻¹) := by
+    rw [← map_inv, torusPoints_eq_mapDomain]
+  rw [Subgroup.coe_mk, CommHopfAlgCat.innerAut_asIso, ht,
+    CommHopfAlgCat.innerConjugationIso_hom_hom,
     Derivation.dualCotangentMap_pointConjugationBialgEquiv,
     Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace _ _ hx,
     ← DiagonalizableGroup.pointsMulEquiv_apply]
@@ -265,7 +267,8 @@ section Borel
 variable (hB : B.IsBorelOver k H) (hBT : B ≤ T.definingIdeal)
 include hB hBT
 
-/-- An automorphism which is the identity on `T` is determined by its character. -/
+/-- An automorphism which is the identity on `T` is determined by its character, if `T` lies in a
+Borel subgroup. -/
 theorem fixingAutHom_injective : Function.Injective (M.fixingAutHom hH) := fun σ τ h ↦ by
   refine Subtype.ext (Aut.ext (Iso.ext ?_))
   refine T.hom_ext_of_isBorelOver
@@ -277,15 +280,15 @@ theorem fixingAutHom_injective : Function.Injective (M.fixingAutHom hH) := fun �
     rw [M.dualCotangentMap_eq_fixingAutHom_smul hH σ i hx, h,
       ← M.dualCotangentMap_eq_fixingAutHom_smul hH τ i hx]
 
-/-- Every character of the root lattice comes from an automorphism which is the identity on `T`, by
-the isomorphism theorem for pinned groups. -/
+/-- If `T` lies in a Borel subgroup, then every character of the root lattice comes from an
+automorphism which is the identity on `T`, by the isomorphism theorem for pinned groups. -/
 theorem fixingAutHom_surjective : Function.Surjective (M.fixingAutHom hH) := fun χ ↦ by
   have := hH.smooth
   obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
-  have hinj : Function.Injective fun i ↦ M.characterEquiv (P.root i) :=
-    M.characterEquiv.injective.comp P.root.injective
-  let c := Function.extend (fun i ↦ M.characterEquiv (P.root i))
-    (fun i ↦ χ (.ofAdd (P.rootSpanMem ℤ i))) 1
+  obtain ⟨c, hc⟩ : ∃ c : (ULift.{u} (Fin r) →₀ ℤ) → kˣ,
+      ∀ i, c (M.characterEquiv (P.root i)) = χ (.ofAdd (P.rootSpanMem ℤ i)) :=
+    ⟨Function.extend (fun i ↦ M.characterEquiv (P.root i)) _ 1,
+      (M.characterEquiv.injective.comp P.root.injective).extend_apply _ _⟩
   -- The automorphism carries `p` to the pinning with root vectors multiplied by the units `c`.
   obtain ⟨f, hf, -⟩ := (M.copy (p.rescale_torus c) (p.rescale_borel c)
     ).existsUnique_pinning_comapOfIso_eq_reindex M (.id P) b.map_id
@@ -301,8 +304,7 @@ theorem fixingAutHom_surjective : Function.Surjective (M.fixingAutHom hH) := fun
   obtain rfl : a • p.rootVector ⟨_, hα⟩ = x := by rw [← Pinning.coe_rootSpaceEquiv_apply, ha]
   have h := Pinning.rootVector_congr hf _ ((p.isSimpleRoot_comapOfIso_iff f _).mpr hα)
     ((p.isSimpleRoot_rescale_iff c _).mpr hα)
-  rw [Pinning.comapOfIso_rootVector, Pinning.rescale_rootVector,
-    show c (M.characterEquiv (P.root i)) = _ from hinj.extend_apply _ _ i] at h
+  rw [Pinning.comapOfIso_rootVector, Pinning.rescale_rootVector, hc] at h
   rw [map_smul, smul_comm]
   exact congrArg (a • ·) h
 

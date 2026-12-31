@@ -107,6 +107,13 @@ def fixingAut : Subgroup (Aut H) where
 @[simp]
 theorem mem_fixingAut_iff {σ : Aut H} : σ ∈ T.fixingAut ↔ T.comapOfIso σ.asIso = T := Iff.rfl
 
+/-- An automorphism is the identity on `T` exactly when restricting functions to `T` after applying
+its coordinate map is restricting them to `T`. -/
+theorem mem_fixingAut_iff_coordinateMap_comp_eq {σ : Aut H} :
+    σ ∈ T.fixingAut ↔ T.coordinateMap.hom.comp σ.asIso.hom.hom = T.coordinateMap.hom := by
+  rw [mem_fixingAut_iff, SplitMaximalTorus.ext_iff, comapOfIso_coordinateMap,
+    _root_.CommHopfAlgCat.hom_ext_iff, CommHopfAlgCat.hom_comp]
+
 /-- An automorphism which is the identity on `T` preserves `T`. -/
 theorem fixingAut_le_stabilizerAut : T.fixingAut ≤ T.stabilizerAut := fun _ hσ ↦
   T.mem_stabilizerAut_iff.mpr (congrArg definingIdeal (T.mem_fixingAut_iff.mp hσ))

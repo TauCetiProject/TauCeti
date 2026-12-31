@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Integration
 import TauCeti.Algebra.Lie.Reductive.Pinning
 import TauCeti.Algebra.Module.Equiv.IntLinear
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The isomorphism theorem for pinned reductive groups
@@ -53,7 +52,8 @@ matches the Weyl groups of the tori.
 
 * `TauCeti.SplitMaximalTorus.RootModel.stabilizerAutHom`: the homomorphism from the automorphisms
   which preserve the split maximal torus to the automorphisms of the root datum, over any base ring
-  with connected spectrum. Its kernel consists of the automorphisms which are the identity on the
+  with connected spectrum if the cotangent space of the group at the identity is projective. Its
+  kernel consists of the automorphisms which are the identity on the
   torus (`TauCeti.SplitMaximalTorus.RootModel.ker_stabilizerAutHom`).
 * `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom`: the homomorphism from the pinned
   automorphisms to the based automorphisms of the root datum, over any base ring with connected
@@ -382,8 +382,9 @@ private theorem exists_aut (σ : T.stabilizerAut) :
   simp
 
 /-- **The automorphism of the root datum induced by an automorphism of the group which preserves the
-split maximal torus**, over any base ring with connected spectrum. It is the automorphism with the
-same action on the weight lattice
+split maximal torus**, over any base ring with connected spectrum, if the cotangent space of the
+group at the identity is projective. It is the automorphism with the same action on the weight
+lattice
 (`TauCeti.SplitMaximalTorus.RootModel.characterEquiv_stabilizerAutHom_smul`). -/
 noncomputable def stabilizerAutHom : T.stabilizerAut →* P.Aut :=
   .mk' (fun σ ↦ (M.exists_aut σ).choose) fun σ τ ↦ by
@@ -418,16 +419,20 @@ theorem ker_stabilizerAutHom : M.stabilizerAutHom.ker = T.fixingAut.subgroupOf T
     RootPairing.Equiv.one_eq_id, characterCongr_id, reindex_refl]
 
 /-- **Every element of the Weyl group comes from an inner automorphism of the group** which
-preserves the split maximal torus, over any base ring with connected spectrum. -/
+preserves the split maximal torus, over any base ring with connected spectrum, if the cotangent
+space of the group at the identity is projective. -/
 theorem exists_comapOfIso_innerConjugationIso_eq_reindex (w : P.weylGroup) :
     ∃ g, T.comapOfIso (H.innerConjugationIso g) = T.reindex (M.characterCongr M (w : P.Aut)) := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
     (M.weylGroupEquiv.symm w).property
   refine ⟨_, (T.comapOfIso_innerConjugationIso_inv_eq_reindex g).trans (congrArg T.reindex ?_)⟩
   refine (M.eq_characterCongr_iff M).mpr fun x ↦ ?_
-  rw [hg]
-  exact (congrArg Multiplicative.toAdd (M.weylGroupEquiv_symm_apply w x)).trans
-    (congrArg M.characterEquiv (RootPairing.Equiv.weightHom_apply_eq_smul ..).symm)
+  have hw := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
+  rw [MulEquiv.apply_symm_apply, Subgroup.smul_def, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+    RootPairing.Equiv.weightHom_apply] at hw
+  rw [hg, AddEquiv.toMultiplicative_symm_apply_apply]
+  -- The goal and `hw` differ only in how they write the type of the characters of the torus.
+  exact hw.symm
 
 end StabilizerAutHom
 
@@ -443,10 +448,12 @@ theorem stabilizerAutHom_inclusion_mem_basedAut (σ : p.pinnedAut) :
     M.stabilizerAutHom (Subgroup.inclusion p.pinnedAut_le_stabilizerAut σ) ∈ b.basedAut := by
   obtain ⟨e, he, he'⟩ := M.exists_equiv_map_eq_of_pinning_comapOfIso_eq_reindex M
     (p.comapOfIso_eq_reindex_characterAction σ)
-  convert RootPairing.Base.mem_basedAut_iff_map_eq.mpr he
-  rw [stabilizerAutHom_eq_iff, Subgroup.coe_inclusion,
-    p.comapOfIso_torus_eq_reindex_characterAction]
-  exact congrArg _ ((M.eq_characterCongr_iff M).mpr fun x ↦ by simp [he'])
+  have h : M.stabilizerAutHom (Subgroup.inclusion p.pinnedAut_le_stabilizerAut σ) = e := by
+    rw [stabilizerAutHom_eq_iff, Subgroup.coe_inclusion,
+      p.comapOfIso_torus_eq_reindex_characterAction]
+    exact congrArg _ ((M.eq_characterCongr_iff M).mpr fun x ↦ by simp [he'])
+  rw [h]
+  exact RootPairing.Base.mem_basedAut_iff_map_eq.mpr he
 
 /-- **The based automorphism of a pinned automorphism**, over any base ring with connected spectrum:
 the automorphism of the based root datum with the same action on the weight lattice

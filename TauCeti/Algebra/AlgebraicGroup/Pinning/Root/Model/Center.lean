@@ -155,9 +155,7 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
     rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
       DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
     simp [-ofAdd_toAdd]
-  rw [h]
-  ext f
-  rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+  rw [h, torusPoints_eq_mapDomain]
 
 end CommRing
 
@@ -171,11 +169,8 @@ over a `k`-algebra is central exactly when every root takes the value `1` at it.
 theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
     [Algebra k A] (t : Multiplicative X →* Aˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
-  have ht : M.torusPoints t =
-      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
-    ext f
-    simp
-  rw [ht, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
+  rw [torusPoints_eq_mapDomain, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq,
+    Set.forall_mem_range]
   refine forall_congr' fun i ↦ ?_
   rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
     LinearEquiv.symm_apply_apply]
