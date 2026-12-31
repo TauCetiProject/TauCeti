@@ -48,6 +48,8 @@ In the namespace `TauCeti.ClassFieldTheory`:
 * `exists_relativeGlobalWeilTransition_self_eq_conj`,
   `exists_relativeGlobalWeilTransition_comp_eq_conj`: for `L = M` it is a conjugation by `C_L`, and
   in a tower the transition maps are compatible up to such a conjugation.
+* `ker_relativeGlobalWeilTransition`: its kernel is the commutator subgroup of the inverse image of
+  `Gal(M/L)`.
 * `relativeGlobalWeilTransition_surjective`, `isProperMap_relativeGlobalWeilTransition`,
   `isOpenQuotientMap_relativeGlobalWeilTransition`: it is surjective, proper, and an open quotient
   map.
@@ -262,6 +264,16 @@ theorem isOpenQuotientMap_relativeGlobalWeilTransition :
       (relativeGlobalWeilTransition K L M).continuous
       (relativeGlobalWeilTransition_surjective K L M)
 
+/-- **The kernel of the transition map** `W_{M/K} → W_{L/K}` is the commutator subgroup of the
+inverse image of `Gal(M/L)` in `W_{M/K}`. -/
+theorem ker_relativeGlobalWeilTransition :
+    (relativeGlobalWeilTransition K L M :
+        RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).ker =
+      ⁅(AlgEquiv.restrictNormalHom L).ker.comap (relativeGlobalWeilExtension K M).rightHom,
+        (AlgEquiv.restrictNormalHom L).ker.comap (relativeGlobalWeilExtension K M).rightHom⁆ := by
+  rw [(isTransferHom_relativeGlobalWeilTransition K L M).ker_eq (ideleClassExtension_injective L M),
+    ker_transfer_restrict_relativeGlobalWeilExtension, Subgroup.map_subtype_commutator]
+
 /-! ### Transition maps along embeddings -/
 
 variable {K L M}
@@ -326,6 +338,19 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClass
   letI := j.toRingHom.toAlgebra
   ⟨ideleClassNormMap L M c, ideleClassNorm_ideleClassNormMap c,
     j.relativeGlobalWeilTransition_inl c⟩
+
+/-- The kernel of the transition map along `j` is the commutator subgroup of the inverse image in
+`W_{M/K}` of the automorphisms of `M` that fix `j(L)`. -/
+theorem _root_.AlgHom.ker_relativeGlobalWeilTransition :
+    (j.relativeGlobalWeilTransition :
+        RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).ker =
+      ⁅j.restrictNormalHom.ker.comap (relativeGlobalWeilExtension K M).rightHom,
+        j.restrictNormalHom.ker.comap (relativeGlobalWeilExtension K M).rightHom⁆ :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  have hj : IsScalarTower.toAlgHom K L M = j := AlgHom.ext fun _ ↦ rfl
+  by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
+    ClassFieldTheory.ker_relativeGlobalWeilTransition, AlgHom.restrictNormalHom_toAlgHom]
 
 /-- The transition map along an embedding is an open quotient map; in particular it is
 surjective. -/

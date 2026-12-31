@@ -34,6 +34,8 @@ of left cosets.
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
   `v ↦ ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. So `T_{f * f'} = T_f ∘ T_{f'}`
   (`Subgroup.HeckeFunctionAlgebra.heckeOp_mul`) and `T_1 = id`.
+* `Representation.IntertwiningMap.apply_heckeOp`: intertwining maps commute with the operators of
+  Hecke functions.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
@@ -348,6 +350,16 @@ theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W
   rw [coe_mul, f'.isHeckeFunction.heckeOp_comp f.isHeckeFunction hv]
 
 end Subgroup.HeckeFunctionAlgebra
+
+/-- **Hecke operators commute with intertwining maps.** An intertwining map carries the operator of
+a Hecke function on its source to the operator of the same function on its target. -/
+theorem Representation.IntertwiningMap.apply_heckeOp {K : Subgroup G} {W' : Type*}
+    [AddCommMonoid W'] [Module A W'] {π : Representation A G W} {σ : Representation A G W'}
+    (T : IntertwiningMap π σ) (f : K.HeckeFunctionAlgebra A) (v : W) :
+    T (π.heckeOp K f v) = σ.heckeOp K f (T v) := by
+  have hf := f.isHeckeFunction.finite_support
+  rw [← π.heckeOperator_apply_eq_heckeOp hf, ← σ.heckeOperator_apply_eq_heckeOp hf]
+  exact heckeOperator_apply_map hf T.toLinearMap (fun g _ ↦ T.isIntertwining π σ g) v
 
 /-! ### The action on `K`-fixed vectors -/
 

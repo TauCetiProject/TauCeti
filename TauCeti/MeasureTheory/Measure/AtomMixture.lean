@@ -22,7 +22,8 @@ The main results give the characteristic measure identities: evaluation on measu
 singleton masses, almost everywhere statements, probability preservation, measurability in all three
 parameters, decomposition of a mixture with an absolutely continuous component, pushforward along
 measurable maps, and integration against the mixture. Its topological support is the union of the
-supports of the components with positive weight, including the two pure-component boundaries.
+supports of the components with positive weight, including the two pure-component boundaries, so
+mixing in an atom preserves compact support.
 -/
 
 public section
@@ -117,6 +118,15 @@ theorem support_atomMixture {α : Type*} [TopologicalSpace α] [MeasurableSpace 
     support_smul_measure _ _ (ENNReal.ofReal_ne_zero_iff.mpr
       (unitInterval.pos_iff_ne_zero.mpr hw0)),
     support_smul_measure _ _ hrest, support_dirac]
+
+/-- An atom mixture of a compactly supported measure is compactly supported. -/
+theorem isCompact_support_atomMixture {α : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} (hμ : IsCompact μ.support)
+    (c : α) (w : unitInterval) : IsCompact (μ.atomMixture c w).support := by
+  have hc : IsCompact (closure {c}) := isCompact_singleton.closure
+  rw [support_atomMixture]
+  split_ifs
+  exacts [hμ, hc, hc.union hμ]
 
 /-- An atom mixture of a probability measure is a probability measure. -/
 instance isProbabilityMeasure_atomMixture {α : Type*} [MeasurableSpace α]

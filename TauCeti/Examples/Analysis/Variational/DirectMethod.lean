@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 
 /-!
 # Checks: compact maps and the direct method on `ℓ²`
@@ -28,7 +31,8 @@ Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))`
 Minimization:
 
 * `‖u‖²` attains its infimum `0` on `ℓ²` at `0` (`isMinOn_norm_sq`);
-* the energy `E(u) = ‖k u‖² = Σ |uₙ|²/(n + 1)`, `k = diag(1/√(n + 1))`, is positive on the unit
+* the energy `E(u) = ‖k u‖² = Σ |uₙ|²/(n + 1)`, `k = diag(1/√(n + 1))` (`k`, defined on `ℓ²(ℕ, 𝕜)`
+  for an `RCLike` field `𝕜`, injective, self-adjoint and of dense range), is positive on the unit
   sphere `S` (`energy_pos`) with `E(eₙ) = 1/(n + 1)` (`energy_single`), so it has no minimizer on
   `S` (`not_exists_isMinOn_energy_sphere`), although `S` is bounded;
 * `E(u) = −⟪e₀, u⟫` is unbounded below on `ℓ²` (`not_bddBelow_neg_inner`), `sInf (E '' ℓ²)` is
@@ -73,15 +77,42 @@ theorem isMinOn_norm_sq : IsMinOn (fun u : L2 ℝ ↦ ‖u‖ ^ 2) univ 0 :=
 theorem antitone_sqrt_inv_succ : Antitone fun n : ℕ ↦ NNReal.sqrt (1 / (n + 1)) :=
   fun _ _ h ↦ NNReal.sqrt_le_sqrt.2 (antitone_one_div_add_one h)
 
-/-- The diagonal map `k = diag(1/√(n + 1))`, with `‖k u‖² = Σ |uₙ|²/(n + 1)`. -/
-noncomputable def k : L2 ℝ →L[ℝ] L2 ℝ := lp.diagonalCLM (lp.ofAntitone ℝ antitone_sqrt_inv_succ)
+section Diagonal
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+variable (𝕜) in
+/-- The diagonal map `k = diag(1/√(n + 1))` of `ℓ²(ℕ, 𝕜)`, with `‖k u‖² = Σ |uₙ|²/(n + 1)`. -/
+noncomputable def k : L2 𝕜 →L[𝕜] L2 𝕜 := lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_sqrt_inv_succ)
+
+/-- `k` multiplies the `n`-th coordinate by `1/√(n + 1)`. -/
+@[simp]
+theorem k_apply (u : L2 𝕜) (n : ℕ) : k 𝕜 u n = (((√((n : ℝ) + 1))⁻¹ : ℝ) : 𝕜) * u n := by
+  simp [k]
+
+/-- `k` maps `a eₙ` to `(a/√(n + 1)) eₙ`. -/
+@[simp]
+theorem k_single (n : ℕ) (a : 𝕜) :
+    k 𝕜 (lp.single 2 n a) = lp.single 2 n ((((√((n : ℝ) + 1))⁻¹ : ℝ) : 𝕜) * a) := by
+  simp [k]
 
 /-- `k` is injective, since no coefficient vanishes. -/
-theorem injective_k : Function.Injective k :=
-  (lp.injective_diagonalCLM_ofAntitone_iff ℝ _).2 fun n ↦ by positivity
+theorem injective_k : Function.Injective (k 𝕜) :=
+  (lp.injective_diagonalCLM_ofAntitone_iff 𝕜 _).2 fun n ↦ by positivity
+
+/-- `k` is self-adjoint, since its coefficients are nonnegative. -/
+theorem isSelfAdjoint_k : IsSelfAdjoint (k 𝕜) :=
+  (lp.isPositive_diagonalCLM_ofAntitone antitone_sqrt_inv_succ).isSelfAdjoint
+
+/-- `k` has dense range, since it is self-adjoint and injective. -/
+theorem denseRange_k : DenseRange (k 𝕜) := by
+  rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, isSelfAdjoint_k.adjoint_eq]
+  exact injective_k
+
+end Diagonal
 
 /-- The energy `E(u) = Σ |uₙ|²/(n + 1)`. -/
-noncomputable def energy (u : L2 ℝ) : ℝ := ‖k u‖ ^ 2
+noncomputable def energy (u : L2 ℝ) : ℝ := ‖k ℝ u‖ ^ 2
 
 /-- `E(eₙ) = 1/(n + 1)`. -/
 theorem energy_single (n : ℕ) : energy (e ℝ n) = 1 / (n + 1) := by
@@ -89,7 +120,7 @@ theorem energy_single (n : ℕ) : energy (e ℝ n) = 1 / (n + 1) := by
 
 /-- `E > 0` away from `0`. -/
 theorem energy_pos {u : L2 ℝ} (hu : u ≠ 0) : 0 < energy u := by
-  have : k u ≠ 0 := (map_ne_zero_iff k injective_k).2 hu
+  have : k ℝ u ≠ 0 := (map_ne_zero_iff (k ℝ) injective_k).2 hu
   unfold energy
   positivity
 

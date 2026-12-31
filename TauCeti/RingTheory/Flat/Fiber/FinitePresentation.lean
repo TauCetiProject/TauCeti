@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
-public import TauCeti.RingTheory.Flat.QuotientRegular
+public import TauCeti.RingTheory.Flat.Quotient.Regular
 import TauCeti.RingTheory.Extension.Presentation.Models
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Tower
