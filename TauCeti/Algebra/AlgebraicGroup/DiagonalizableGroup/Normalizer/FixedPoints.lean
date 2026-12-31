@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.MonoidAlgebra.CocycleTwist
 public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
@@ -32,14 +33,19 @@ the identity, but `weylGroupOfFixedPoints σ π` is trivial.
 * `BialgHom.weylGroupOfFixedPoints`: the automorphisms of `X` through which the rational points
   fixed by `σ` act on `D(X)`.
 * `BialgHom.weylInvariantsOfFixedPoints`: the invariants of this group in `R[X ^ f]`.
+* `BialgHom.weylGroupOfFixedPointsHom`: the action of this group on `X ^ f`.
 
 ## Main results
 
 * `BialgHom.comp_comm_of_mem_weylGroupOfFixedPoints`: the elements of this group commute with `f`.
 * `BialgHom.weylGroupOfFixedPoints_le_weylGroup`, `BialgHom.weylGroupOfFixedPoints_id`: this group
   is a subgroup of the Weyl group, and for `σ = 1` it is the Weyl group.
+* `BialgHom.finite_weylGroupOfFixedPoints`: it is finite if the Weyl group is finite, for example if
+  `G` is of finite type over a field.
 * `BialgHom.mem_weylInvariantsOfFixedPoints_iff_domCongr`: the invariants in terms of the action on
   `X ^ f`.
+* `BialgHom.weylInvariantsOfFixedPoints_eq_monoidAlgebraInvariants`: they are the invariants, in the
+  sense of `TauCeti.CrossedCocycle.monoidAlgebraInvariants`, for the trivial cocycle.
 -/
 
 public section
@@ -121,6 +127,41 @@ theorem mem_weylInvariantsOfFixedPoints_iff_domCongr [Nontrivial R] (hπ : Funct
   exact Eq.congr_left (congrArg (MonoidAlgebra.mapDomain · q)
     (funext fun x ↦ (coe_fixedSubgroupCongr_apply w _ x).symm))
 
+/-- **The action of the Weyl group of the fixed points on `X ^ f`**, for a closed subgroup `D(X)` on
+which `σ` acts through `f`. The value at `w` is the restriction of `w` to `X ^ f`. -/
+def weylGroupOfFixedPointsHom [Nontrivial R] (hπ : Function.Surjective π)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) :
+    weylGroupOfFixedPoints σ π →* MulAut (fixedSubgroup f) where
+  toFun w := fixedSubgroupCongr w.val (comp_comm_of_mem_weylGroupOfFixedPoints hπ hσ w.property)
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp
+
+@[simp]
+theorem coe_weylGroupOfFixedPointsHom_apply [Nontrivial R] (hπ : Function.Surjective π)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
+    (w : weylGroupOfFixedPoints σ π) (x : fixedSubgroup f) :
+    (weylGroupOfFixedPointsHom hπ hσ w x : X) = w.val x :=
+  coe_fixedSubgroupCongr_apply ..
+
+@[simp]
+theorem coe_weylGroupOfFixedPointsHom_symm_apply [Nontrivial R] (hπ : Function.Surjective π)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
+    (w : weylGroupOfFixedPoints σ π) (x : fixedSubgroup f) :
+    ((weylGroupOfFixedPointsHom hπ hσ w).symm x : X) = w.val.symm x :=
+  coe_fixedSubgroupCongr_symm_apply ..
+
+/-- The invariants of the Weyl group of the fixed points are the invariants of the action
+`weylGroupOfFixedPointsHom` twisted by the trivial cocycle. -/
+theorem weylInvariantsOfFixedPoints_eq_monoidAlgebraInvariants [Nontrivial R]
+    (hπ : Function.Surjective π) (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) :
+    weylInvariantsOfFixedPoints σ π f = (1 : CrossedCocycle
+      ((weylGroupOfFixedPointsHom hπ hσ).dualAction Rˣ)).monoidAlgebraInvariants := by
+  ext q
+  rw [mem_weylInvariantsOfFixedPoints_iff_domCongr hπ hσ,
+    CrossedCocycle.mem_monoidAlgebraInvariants_one_iff, Subtype.forall]
+  -- `weylGroupOfFixedPointsHom` is by definition `fixedSubgroupCongr` at each element.
+  rfl
+
 end Semiring
 
 section Ring
@@ -139,6 +180,13 @@ theorem weylGroupOfFixedPoints_le_weylGroup :
 theorem weylGroupOfFixedPoints_id : weylGroupOfFixedPoints (.id R H) π = weylGroup π hπ :=
   Subgroup.ext fun w ↦ by
     simp [mem_weylGroupOfFixedPoints_iff_exists_conjugatesBy, mem_weylGroup_iff_exists_conjugatesBy]
+
+/-- If the Weyl group of a closed subgroup `D(X)` is finite, then so is the Weyl group of the fixed
+points of `σ`. If `G` is of finite type over a field, then the Weyl group is finite by
+`BialgHom.finite_weylGroup`. -/
+theorem finite_weylGroupOfFixedPoints {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) [Finite (weylGroup π hπ)] : Finite (weylGroupOfFixedPoints σ π) :=
+  .of_injective _ (Subgroup.inclusion_injective (weylGroupOfFixedPoints_le_weylGroup σ π hπ))
 
 end Ring
 

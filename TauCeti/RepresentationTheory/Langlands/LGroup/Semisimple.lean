@@ -62,6 +62,8 @@ because semisimplicity on either side implies it.
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
   the order of the automorphism by which `w` acts is nonzero in `K`.
+* `TauCeti.Langlands.LGroup.isSemisimple_mk_mapDomain_iff`: if `w` acts on a diagonalizable group
+  `D(X) → G` and `t` is a point of `D(X)`, then the same criterion holds for `(t, w)`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.left_eq_one_of_isUnipotentPoint`: if `w` acts trivially and
   `g` is unipotent, then `(g, w)` is semisimple only if `g = 1`.
 * `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
@@ -335,6 +337,8 @@ end FiniteForm
 
 variable {σ : W →* Aut H} [Finite σ.range]
 
+section Perfect
+
 variable [PerfectField K]
 
 /-- **The criterion for semisimplicity by twisted norms.** Let `(g, w)` be an element of the L-group
@@ -451,5 +455,39 @@ theorem isSemisimple_map_id_left_iff {W' : Type*} [Group W'] {f : W →* W'} {σ
   -- Each side implies that the order of the automorphism by which `w` acts is nonzero in `K`.
   exact ⟨fun hx ↦ (h (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
     fun hx ↦ (h hx.natCast_orderOf_apply_right_ne_zero).mpr hx⟩
+
+end Perfect
+
+section Diagonalizable
+
+open BialgHom TauCeti.DiagonalizableGroup
+
+/-- **Semisimple elements from points of a stable diagonalizable group.** Let `w` act on `D(X)`
+through the endomorphism `f` of `X`. If `t` is a point of `D(X)`, then the element `(t, w)` of the
+L-group is semisimple exactly when the order of the automorphism by which `w` acts on `G` is nonzero
+in `K`. -/
+theorem isSemisimple_mk_mapDomain_iff {X : Type*} [CommGroup X] {f : X →* X}
+    {π : H →ₐc[k] MonoidAlgebra k X} {w : W}
+    (hσ : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+    {t : WithConv (MonoidAlgebra k X →ₐ[k] K)} :
+    IsSemisimple (⟨π.mapDomain t, w⟩ : LGroup σ K) ↔ (orderOf (σ w) : K) ≠ 0 := by
+  refine ⟨fun h ↦ h.natCast_orderOf_apply_right_ne_zero, fun hw ↦ ?_⟩
+  -- The criterion by twisted norms needs a perfect field, so pass to an algebraic closure.
+  let L := AlgebraicClosure K
+  let φ : K →ₐ[k] L := IsScalarTower.toAlgHom k K L
+  have h (s : WithConv (MonoidAlgebra k X →ₐ[k] L)) :
+      π.mapDomain (pointsMap f s) = pointsAction σ L w (π.mapDomain s) := by
+    rw [pointsAction_apply, pointsMap, ← MonoidHom.comp_apply, ← mapDomain_comp, ← hσ,
+      mapDomain_comp, MonoidHom.comp_apply]
+  have hx : LGroup.mapValue σ φ ⟨π.mapDomain t, w⟩ = ⟨π.mapDomain (AlgHom.mapValue φ t), w⟩ :=
+    SemidirectProduct.ext (by rw [mapValue_left, mapDomain_mapValue_apply]) (by simp)
+  have hL : (orderOf (σ w) : L) ≠ 0 := by simpa using (algebraMap K L).injective.ne hw
+  refine .of_mapValue φ (hx ▸ ?_)
+  refine (isSemisimple_iff_twistedNorm (x := ⟨_, w⟩) hL (pow_orderOf_eq_one _)).mpr ?_
+  -- The twisted norm of a point of `D(X)` is again a point of `D(X)`.
+  exact MonoidHom.map_twistedNorm (τ' := (pointsAction σ L w).toMonoidHom) π.mapDomain h _ _ ▸
+    (isSemisimplePoint _).mapDomain π
+
+end Diagonalizable
 
 end TauCeti.Langlands.LGroup
