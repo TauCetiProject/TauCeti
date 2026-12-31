@@ -48,8 +48,9 @@ pro-order, when the Hecke algebra of level `GL_n(R)` is commutative. This holds 
 `R` is a compact open valuation subring of `F`
 (`ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`).
 
-The generalized Steinberg representations of `GL_n(F)`, other than the trivial one, have no nonzero
-`GL_n(𝒪)`-invariants, since `GL_n(𝒪)` is transitive on the flag varieties.
+Over a commutative ring in which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg
+representations of `GL_n(F)`, other than the trivial one, have no nonzero `GL_n(𝒪)`-invariants,
+since `GL_n(𝒪)` is transitive on the flag varieties.
 
 ## Main results
 
@@ -60,8 +61,9 @@ The generalized Steinberg representations of `GL_n(F)`, other than the trivial o
   of `GL_n` of a nonarchimedean local field.
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
   without admissibility.
-* `Representation.invariants_integralGL_generalizedSteinberg`: the generalized Steinberg
-  representations have no nonzero `GL_n(𝒪)`-invariants.
+* `Representation.invariants_integralGL_generalizedSteinberg`: over a commutative ring in which
+  `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg representation of a set of simple
+  reflections, not all of them, has no nonzero `GL_n(𝒪)`-invariants.
 
 ## References
 
@@ -138,9 +140,10 @@ theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
   rank_invariants_integralGL_le_one_of_uncountable
     (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ)
 
-/-- **Generalized Steinberg representations have no spherical vector.** For a proper subset `J` of
+/-- **Generalized Steinberg representations have no spherical vector.** Let `M` be a module over a
+commutative ring `R` in which `GL_{n+1}(𝒪[F])` has invertible pro-order. For a proper subset `J` of
 the simple reflections of `GL_{n+1}(F)`, the representation `Sp_J(M)` has no nonzero
-`GL_{n+1}(𝒪[F])`-fixed vector, by the Iwasawa decomposition. -/
+`GL_{n+1}(𝒪[F])`-fixed vector. -/
 theorem invariants_integralGL_generalizedSteinberg {R M : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] {n : ℕ} {J : Set (glTitsSystem F n).simple} (hJ : J ≠ Set.univ)
     (hK : HasUnitProOrder R (integralGL 𝒪[F] F (Fin (n + 1)))) :

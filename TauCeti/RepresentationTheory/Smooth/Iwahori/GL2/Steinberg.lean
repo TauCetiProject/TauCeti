@@ -16,9 +16,9 @@ import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Topology.LocallyConstant.Algebra
-import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The Steinberg representation of `GL₂` of a local field and its Iwahori-fixed vectors
@@ -213,13 +213,9 @@ private theorem rep_atkinLehnerUnitGL_orbitFun (hϖ : IsUniformizer F ϖ)
     by_cases h' : valuation F (g 1 0) < valuation F (g 0 0) <;> simp [h']
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- A matrix with nonzero upper left entry has the class of a lower unitriangular matrix. -/
-private theorem mk_eq_mk_transvectionUnit (hB : ∀ g, g ∈ B ↔ g 1 0 = 0) {g : GL (Fin 2) F}
-    (hg : g 0 0 ≠ 0) : (g : GL (Fin 2) F ⧸ B) =
-      (transvectionUnit Fin.zero_ne_one.symm (g 1 0 / g 0 0) : GL (Fin 2) F) := by
-  refine (QuotientGroup.eq.2 ((hB _).2 ?_)).symm
-  rw [transvectionUnit_inv]
-  simp [Matrix.mul_apply, transvection, hg]
+/-- The condition `g₁₀ = 0` characterizes the upper triangular subgroup. -/
+private theorem eq_gl2Borel (hB : ∀ g, g ∈ B ↔ g 1 0 = 0) : B = GL2Borel F :=
+  Subgroup.ext fun g ↦ (hB g).trans GL2Borel.mem_iff.symm
 
 /-- A function on `GL₂(F) ⧸ B` invariant under the Iwahori subgroup is a combination of a constant
 and of the characteristic function of the orbit of the base point. -/
@@ -227,12 +223,14 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
     {f : LocallyConstant (GL (Fin 2) F ⧸ B) k}
     (hf : ∀ c ∈ 𝓘, locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k c f = f) :
     ∃ a b : k, f = LocallyConstant.const _ a + b • orbitFun k hB := by
+  obtain rfl := eq_gl2Borel hB
   have hf' (c : GL (Fin 2) F) (hc : c ∈ 𝓘) (g : GL (Fin 2) F) :
-      f ((c * g : GL (Fin 2) F) : GL (Fin 2) F ⧸ B) = f (g : GL (Fin 2) F ⧸ B) := by
-    simpa using LocallyConstant.congr_fun (hf c⁻¹ (inv_mem hc)) (g : GL (Fin 2) F ⧸ B)
-  set s : GL (Fin 2) F := permutationGL (Equiv.swap 0 1)
-  refine ⟨f (s : GL (Fin 2) F ⧸ B),
-    f ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ B) - f (s : GL (Fin 2) F ⧸ B), ?_⟩
+      f ((c * g : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) =
+        f (g : GL (Fin 2) F ⧸ GL2Borel F) := by
+    simpa using LocallyConstant.congr_fun (hf c⁻¹ (inv_mem hc)) (g : GL (Fin 2) F ⧸ GL2Borel F)
+  refine ⟨f (GL2WeylElement F : GL (Fin 2) F ⧸ GL2Borel F),
+    f ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2Borel F) -
+      f (GL2WeylElement F : GL (Fin 2) F ⧸ GL2Borel F), ?_⟩
   refine LocallyConstant.ext fun x ↦ ?_
   induction x using QuotientGroup.induction_on with
   | H g =>
@@ -243,7 +241,8 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
       have h1 : transvectionUnit Fin.zero_ne_one.symm (g 1 0 / g 0 0) ∈ 𝓘 := by
         rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_lt_one₀ (pos_of_gt h)] using h
-      rw [mk_eq_mk_transvectionUnit hB h0, ← mul_one (transvectionUnit _ _), hf' _ h1]
+      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit h0, ← mul_one (transvectionUnit _ _),
+        hf' _ h1]
       simp
     · have h0 : g 1 0 ≠ 0 := fun h0 ↦ by
         rw [h0, map_zero, not_lt, nonpos_iff_eq_zero, map_eq_zero] at h
@@ -252,12 +251,7 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
         have h2 : 0 < valuation F (g 1 0) := pos_iff_ne_zero.2 (by simpa using h0)
         rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_le_one₀ h2] using h
-      have h2 : (g : GL (Fin 2) F ⧸ B) =
-          (transvectionUnit Fin.zero_ne_one (g 0 0 / g 1 0) * s : GL (Fin 2) F) := by
-        refine (QuotientGroup.eq.2 ((hB _).2 ?_)).symm
-        rw [_root_.mul_inv_rev, transvectionUnit_inv, permutationGL_swap_inv, mul_assoc]
-        simp [Matrix.mul_apply, transvection, h0]
-      rw [h2, hf' _ h1]
+      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl h0, hf' _ h1]
       simp
 
 omit [CommRing k] in
@@ -270,10 +264,8 @@ private theorem exists_forall_apply_mul_transvectionUnit (hϖ : IsUniformizer F 
       f ((g * transvectionUnit Fin.zero_ne_one.symm y : GL (Fin 2) F) : GL (Fin 2) F ⧸ B) =
         f (g : GL (Fin 2) F ⧸ B) := by
   obtain ⟨U, hUo, hU0, hU⟩ := (f.isLocallyConstant.comp_continuous
-    (f := fun p : GL (Fin 2) F × F ↦ ((p.1 * transvectionUnit Fin.zero_ne_one.symm p.2 :
-      GL (Fin 2) F) : GL (Fin 2) F ⧸ B)) (QuotientGroup.continuous_mk.comp
-        (continuous_fst.mul ((continuous_transvectionUnit _).comp
-          continuous_snd)))).exists_isOpen_forall_mem_eq hQ (0 : F)
+    QuotientGroup.continuous_mk).exists_isOpen_forall_mem_mul_right_eq hQ (0 : F)
+      (continuous_transvectionUnit Fin.zero_ne_one.symm).continuousAt
   obtain ⟨m, -, hm⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow F).mem_iff.1
     (hUo.mem_nhds hU0)
   refine ⟨m.toNat, fun y hy g hg ↦ ?_⟩
@@ -293,8 +285,10 @@ private theorem apply_mk_mul_eq_of_valuation_lt (hB : ∀ g, g ∈ B ↔ g 1 0 =
         f (g : GL (Fin 2) F ⧸ B)) {b y : GL (Fin 2) F} (hb : b ∈ Q)
     (hy : valuation F (y 1 0) < γ * valuation F (y 0 0)) :
     f ((b * y : GL (Fin 2) F) : GL (Fin 2) F ⧸ B) = f (b : GL (Fin 2) F ⧸ B) := by
+  obtain rfl := eq_gl2Borel hB
   have hy0 : 0 < valuation F (y 0 0) := pos_iff_ne_zero.2 fun h ↦ by simp [h] at hy
-  have h := congrArg (b • ·) (mk_eq_mk_transvectionUnit hB (g := y) (by simpa using hy0.ne'))
+  have h := congrArg (b • ·) (GL2Borel.quotientMk_eq_quotientMk_transvectionUnit (g := y)
+    (by simpa using hy0.ne'))
   simp only [MulAction.Quotient.smul_mk, smul_eq_mul] at h
   rw [h]
   exact hf _ (by rw [map_div₀, div_le_iff₀ hy0]; exact hy.le) b hb
@@ -340,9 +334,8 @@ omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 `TauCeti.exists_mem_integralGL_mk_eq` for the ranking `id`. -/
 private theorem exists_mem_integralGL_fin_two_mk_eq (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
     (x : GL (Fin 2) F ⧸ B) : ∃ a ∈ 𝓚, (a : GL (Fin 2) F ⧸ B) = x := by
-  obtain rfl : B = blockTriangularGroup F id := by
-    rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
-    exact Subgroup.ext fun g ↦ (hB g).trans GL2Borel.mem_iff.symm
+  obtain rfl : B = blockTriangularGroup F id := (eq_gl2Borel hB).trans
+    (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).symm
   exact exists_mem_integralGL_mk_eq id x
 
 /-- Let `h` be the characteristic function of the classes of the `g` with `|g₁₀| < γ |g₀₀|`. If it
