@@ -84,14 +84,14 @@ section RankIdentity
 
 open Function Submodule TauCeti
 
-variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
   [IsScalarTower R R⟦X⟧ M] {a₀ a₁ a₂ : ℕ} {d₂₁ : (Fin a₂ → R⟦X⟧) →ₗ[R⟦X⟧] (Fin a₁ → R⟦X⟧)}
   {d₁₀ : (Fin a₁ → R⟦X⟧) →ₗ[R⟦X⟧] (Fin a₀ → R⟦X⟧)} {ε : (Fin a₀ → R⟦X⟧) →ₗ[R⟦X⟧] M}
 
 /-- **Reduction of a free resolution modulo `X`.** Let
 `0 → R⟦X⟧^{a₂} → R⟦X⟧^{a₁} → R⟦X⟧^{a₀} → M → 0` be an exact sequence of `R⟦X⟧`-modules over a
-domain `R`, and let `K` be the image of `d₁₀`. As `X` is regular on free modules, reducing modulo
-`X` gives exact sequences of `R`-modules
+commutative ring `R`, and let `K` be the image of `d₁₀`. As `X` is regular on free modules,
+reducing modulo `X` gives exact sequences of `R`-modules
 `0 → R^{a₂} → R^{a₁} → K/XK → 0` and `0 → M[X] → K/XK → R^{a₀} → M/XM → 0`, where `M[X] → K/XK`
 is the connecting map of the six-term sequence of multiplication by `X`. -/
 theorem exact_quotSMulTop_X_of_exact (hd₂₁ : Injective d₂₁) (h₂₁ : Exact d₂₁ d₁₀)
@@ -109,7 +109,8 @@ theorem exact_quotSMulTop_X_of_exact (hd₂₁ : Injective d₂₁) (h₂₁ : E
         ((QuotSMulTop.map (X : R⟦X⟧) ε).restrictScalars R) ∧
       Surjective ((QuotSMulTop.map (X : R⟦X⟧) ε).restrictScalars R) := by
   have hKε : Exact (LinearMap.range d₁₀).subtype ε := h₁₀.range_subtype
-  have hreg : IsSMulRegular (Fin a₀ → R⟦X⟧) (X : R⟦X⟧) := .of_ne_zero X_ne_zero
+  have hreg : IsSMulRegular (Fin a₀ → R⟦X⟧) (X : R⟦X⟧) :=
+    Module.Flat.isSMulRegular_of_nonZeroDivisors (MvPowerSeries.X_mem_nonZeroDivisors (i := ()))
   simp only [LinearMap.coe_restrictScalars]
   exact ⟨injective_quotSMulTop_map_of_isSMulRegular h₂₁.rangeRestrict hd₂₁ (hreg.submodule _ _),
     QuotSMulTop.map_exact X h₂₁.rangeRestrict d₁₀.surjective_rangeRestrict,
@@ -117,6 +118,8 @@ theorem exact_quotSMulTop_X_of_exact (hd₂₁ : Injective d₂₁) (h₂₁ : E
     injective_torsionByδ hKε (LinearMap.range d₁₀).injective_subtype hε hreg,
     exact_torsionByδ_quotSMulTop_map hKε (LinearMap.range d₁₀).injective_subtype hε,
     QuotSMulTop.map_exact X hKε hε, QuotSMulTop.map_surjective X hε⟩
+
+variable [IsDomain R]
 
 /-- **The rank identity**, in `finrank` form (NSW (5.3.20)). Let `R` be a domain and let
 `0 → R⟦X⟧^{a₂} → R⟦X⟧^{a₁} → R⟦X⟧^{a₀} → M → 0` be an exact sequence of `R⟦X⟧`-modules. Then
