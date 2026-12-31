@@ -26,6 +26,7 @@ The coordinate vectors are the differentials of its coordinate cocharacters.
 * `tangentLinearEquiv`: the coordinate equivalence over any commutative coefficient algebra.
 * `tangentBasis_apply`: the basis vectors are the coordinate-cocharacter differentials.
 * `algEquivSelf_tangentBasis_single`: a basis vector differentiates a character to its exponent.
+* `algEquivSelf_apply_single`: the value of a tangent vector on a character in coordinates.
 * `exists_derivation_ne_zero` and `Set.Finite.exists_splitTorus_derivation_injOn`: in
   characteristic zero some tangent vector does not kill a given nontrivial character, or separates
   a given finite set of characters.
@@ -186,6 +187,16 @@ theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative 
       (tangentBasis (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
   rw [tangentBasis_apply]
   exact algEquivSelf_coordinateDerivation_single i x
+
+/-- A tangent vector of a split torus differentiates the character `x` to the combination of its
+coordinates whose coefficients are the exponents of `x`. -/
+theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
+    (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) =
+      ∑ i, (x.toAdd i : B) * tangentLinearEquiv d i := by
+  conv_lhs => rw [← (tangentBasis (R := R) (B := B)).sum_equivFun d]
+  simp only [tangentBasis_equivFun, FunLike.coe_sum, Finset.sum_apply, map_sum,
+    algEquivSelf_derivation_smul_apply, algEquivSelf_tangentBasis_single, mul_comm]
 
 /-- Every nontrivial character of a split torus has nonzero differential on some tangent vector,
 when the coefficients have characteristic zero. -/

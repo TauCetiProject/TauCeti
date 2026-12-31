@@ -28,8 +28,9 @@ namespace TauCeti.CompatibleCouple
 variable {𝕜 X₀ X₁ V S : Type*} [NormedField 𝕜]
   [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀]
   [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [T2Space V]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
   [MeasurableSpace S] {μ : Measure S} (C : CompatibleCouple 𝕜 X₀ X₁ V)
+  [IsClosed (C.inter : Set (X₀ × X₁))]
 
 /-- Compatible endpoint functions admit a common strongly measurable intersection-valued
 representative, even for nonseparable or incomplete endpoints. -/

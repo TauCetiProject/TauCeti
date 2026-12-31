@@ -162,6 +162,12 @@ theorem count_slopeMultiset_of_isFiniteFace (d : FiniteSlopeData ℝ) {σ : ℝ}
     rw [Finset.mem_filter_univ, ← d.unitSlope_heights]
     exact hf.unitSlope_eq (by dsimp only; omega) (by dsimp only; omega)
 
+/-- Horizontal translation preserves all finite slope multiplicities. -/
+@[simp] theorem slopeMultiset_translate (d : FiniteSlopeData Γ) (k : ℕ) :
+    (d.translate k).slopeMultiset = d.slopeMultiset := by
+  rw [slopeMultiset_def, slopeMultiset_def, List.ofFn_congr (d.translate_length k)]
+  simp
+
 end FiniteSlopeData
 
 /-- Extending a truncation by one edge inserts the next unit slope. -/

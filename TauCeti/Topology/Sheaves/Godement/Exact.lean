@@ -107,10 +107,10 @@ variable (C : Type*) [Category.{u} C] (X : TopCat.{u}) [HasColimits C]
 /-- If taking the stalk of a sheaf at each point is left exact, the functor of all stalks is left
 exact. -/
 instance preservesFiniteLimits_stalksFunctor : PreservesFiniteLimits (stalksFunctor C X) :=
-  -- The component of `stalksFunctor C X` at `x` is by definition the stalk functor at `x`.
-  ⟨fun _ _ _ ↦ ⟨fun {_} ↦ ⟨fun {c} hc ↦
-    ⟨((stalksFunctor C X).mapCone c).isLimitOfPiEval fun x ↦ isLimitOfPreserves
-      (TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x) hc⟩⟩⟩⟩
+  -- By definition `stalksFunctor C X` is the product of the stalk functors.
+  ⟨fun J _ _ ↦ inferInstanceAs
+    (PreservesLimitsOfShape J
+      (Functor.pi' fun x ↦ TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x))⟩
 
 /-- If taking the stalk of a sheaf at each point is left exact, the Godement functor is left
 exact. -/

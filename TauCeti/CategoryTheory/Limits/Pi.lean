@@ -22,10 +22,11 @@ characterized componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functo
 reflect limits and colimits without universe restrictions
 (`CategoryTheory.Limits.Cone.isLimitOfPiEval`, `CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
 So a diagram in `∀ i, C i` has a colimit when
-all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor
-into `∀ i, C i` preserves the colimits that all its components preserve
-(`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); so does a product of functors
-(`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
+all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`). A functor
+into `∀ i, C i` preserves the limits and colimits that all its components preserve
+(`CategoryTheory.Functor.preservesLimitsOfShape_pi'`,
+`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); a product of functors also preserves
+colimits that all its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
 -/
 
 public section
@@ -139,6 +140,17 @@ instance hasColimitsOfShape {I : Type w} {C : I → Type u} [∀ i, Category.{v}
   ⟨fun _ => hasColimit_of_forall_hasColimit_comp_eval⟩
 
 end Pi
+
+/-- A functor into a product category preserves limits of a given shape when every component
+does. -/
+instance Functor.preservesLimitsOfShape_pi' {I : Type w} {C : I → Type u}
+    [∀ i, Category.{v} (C i)] {A : Type*} [Category* A] (F : ∀ i, A ⥤ C i)
+    (J : Type*) [Category* J] [∀ i, PreservesLimitsOfShape J (F i)] :
+    PreservesLimitsOfShape J (Functor.pi' F) := by
+  refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  -- By definition of `Functor.pi'`, component `i` of `(Functor.pi' F).mapCone c` is
+  -- `(F i).mapCone c`.
+  exact ⟨((Functor.pi' F).mapCone c).isLimitOfPiEval fun i => isLimitOfPreserves (F i) hc⟩
 
 /-- A functor into a product category preserves colimits of a given shape when every component
 does. -/
