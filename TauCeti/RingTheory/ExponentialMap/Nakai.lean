@@ -99,7 +99,7 @@ private theorem exists_dvd_sub_of_not_C_dvd (p : φ.invariants)
     | add q r hq hr => simp [hq, hr]
     | monomial n b =>
       rw [map_monomial, aeval_monomial, aeval_monomial, map_mul, map_pow]
-      rfl -- The restricted map `f` is defined by passage to the quotient of `A`.
+      simp [f, I, Subalgebra.algebraMap_apply, AlgHom.coe_codRestrict]
   have hzero : aeval (Ideal.Quotient.mk I s) (P.map f) = 0 := by
     rw [hcomm, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
     exact hdivA
@@ -128,8 +128,7 @@ private theorem exists_dvd_sub_of_notMem_range
       simpa [mul_comm] using this
     simp only [List.prod_nil, mul_one] at hP
     rw [map_mul, aeval_C, hP]
-    -- The algebra map of a subalgebra is its coercion, so multiply by the inverse in A.
-    rw [show algebraMap φ.invariants A v = (v : A) from rfl,
+    rw [Subalgebra.algebraMap_apply,
       ← mul_assoc, hv', one_mul]
   | cons p L ih =>
     by_cases hd : C p ∣ P

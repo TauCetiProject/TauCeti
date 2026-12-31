@@ -7,20 +7,21 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
-public import TauCeti.RingTheory.PrincipalIdealDomain.Basic
+public import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
-import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.Polynomial.CommonXPower
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
 /-!
 # Prime ideals of domains of transcendence degree one
 
 No finite generation is needed for the following: in a domain of transcendence degree at most one
 over a field `k`, the quotient by every nonzero ideal is algebraic over `k`. If `k` is
-algebraically closed, the quotient by every nonzero prime ideal is `k`. Over any field,
+algebraically closed, the quotient by every nonzero prime ideal is `k`. Every nonzero
+prime ideal is maximal. Over any field,
 a unique factorisation domain of transcendence degree at most one is a principal ideal domain.
 
 These facts are used to determine the exponential maps on factorial domains of transcendence
@@ -67,17 +68,11 @@ private theorem exists_iterated_relation {k B : Type*} [Field k] [CommRing B] [A
       · have hj : j = 0 := Subsingleton.elim _ _
         subst hj
         have hx : MvPolynomial.uniqueAlgEquiv k (Fin 1) (MvPolynomial.X 0) = X := by
-          rw [MvPolynomial.X, MvPolynomial.uniqueAlgEquiv_monomial]
-          simp [← Polynomial.C_mul_X_pow_eq_monomial]
-        dsimp only [U, ev, Φ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-          RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
-        -- Expand the composed ring homomorphisms to their polynomial evaluations.
-        change eval₂ (aeval (R := k) x).toRingHom p
-          (Polynomial.map (MvPolynomial.uniqueAlgEquiv k (Fin 1)).toRingHom
-            (MvPolynomial.finSuccEquiv k 1 (MvPolynomial.X (Fin.succ 0)))) =
-          MvPolynomial.aeval ![p, x] (MvPolynomial.X (Fin.succ 0))
-        rw [MvPolynomial.finSuccEquiv_X_succ, Polynomial.map_C, eval₂_C]
-        simp [hx]
+          simp
+        have h1 : MvPolynomial.finSuccEquiv k 1 (MvPolynomial.X 1) =
+            Polynomial.C (MvPolynomial.X 0) :=
+          MvPolynomial.finSuccEquiv_X_succ (j := 0)
+        simp [U, ev, Φ, h1, hx]
   refine ⟨U m, fun h ↦ hm0 (hU (h.trans (map_zero U).symm)), ?_⟩
   have := RingHom.congr_fun hev m
   simpa [ev, hm] using this
@@ -129,24 +124,27 @@ theorem exists_algebraMap_sub_mem_of_trdeg_le_one [IsAlgClosed k] (hB : Algebra.
   refine ⟨c, Ideal.Quotient.eq.1 ?_⟩
   exact hc.symm
 
-/-- In a domain of transcendence degree at most one over a field, every
-prime element generates a maximal ideal. -/
-theorem isMaximal_span_of_prime_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
-    {p : B} (hp : Prime p) : (Ideal.span {p}).IsMaximal := by
-  have hprime : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
+/-- In a domain of transcendence degree at most one over a field, every nonzero prime ideal is
+maximal. -/
+theorem isMaximal_of_isPrime_of_trdeg_le_one (hB : Algebra.trdeg k B ≤ 1)
+    (P : Ideal B) [P.IsPrime] (hP : P ≠ ⊥) : P.IsMaximal := by
   apply Ideal.Quotient.maximal_of_isField
   refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, ?_⟩
   intro a ha
-  have halg := isAlgebraic_quotient_of_trdeg_le_one hB (Ideal.span {p})
-    (by simpa using hp.ne_zero) a
+  have halg := isAlgebraic_quotient_of_trdeg_le_one hB P hP a
   exact (halg.isIntegral.isUnit ha).exists_right_inv
 
 /-- A unique factorisation domain of transcendence degree at most one over a field
 is a principal ideal domain. -/
 theorem isPrincipalIdealRing_of_trdeg_le_one [UniqueFactorizationMonoid B]
     (hB : Algebra.trdeg k B ≤ 1) : IsPrincipalIdealRing B :=
-  isPrincipalIdealRing_of_forall_prime_isMaximal fun _ hp ↦
-    isMaximal_span_of_prime_of_trdeg_le_one hB hp
+  .of_prime_ne_bot fun P hP hP0 ↦ by
+    obtain ⟨p, hpP, hp⟩ := hP.exists_mem_prime_of_ne_bot hP0
+    have : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
+    have hmax := isMaximal_of_isPrime_of_trdeg_le_one hB (Ideal.span {p})
+      (by simpa using hp.ne_zero)
+    rw [← hmax.eq_of_le hP.ne_top ((Ideal.span_singleton_le_iff_mem P).2 hpP)]
+    exact ⟨⟨p, rfl⟩⟩
 
 end Residue
 
