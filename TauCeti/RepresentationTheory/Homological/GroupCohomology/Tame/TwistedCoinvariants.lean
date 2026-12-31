@@ -174,7 +174,7 @@ theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer_charTwist_inv [AddComm
     refine coinvariantsKer_charTwist_inv_le_iff.2 (fun g v ↦ ?_) (ha v)
     have h : π (ρ g v) = ρ.quotientToInvariants P g (π v) := Subtype.ext <| by
       simp only [π, LinearMap.IsProj.codRestrict_apply, coe_quotientToInvariants_mk_apply,
-        averageMap_comp_subtype_apply]
+        averageMap_comp_subtype_map_apply]
     rw [Submodule.mem_comap, map_sub, map_smul, h]
     exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ) (g : W ⧸ P) (π v)
   -- So the averages of the elements `(a • n) ⊗ v` are in the range `R` for `N ⊗ V`.

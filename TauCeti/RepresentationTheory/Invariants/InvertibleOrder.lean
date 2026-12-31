@@ -35,8 +35,8 @@ invertible only in the zero ring, and there the statements are trivial.
   flat or finite module are projective, flat or finite.
 * `Representation.free_invariants_of_isUnit`: over a local ring the invariants of a representation
   on a finite flat module are free.
-* `Representation.averageMap_comp_subtype_apply`: the averaging projection for a normal subgroup is
-  equivariant.
+* `Representation.averageMap_comp_subtype_map_apply`: the averaging projection for a normal subgroup
+  is equivariant.
 -/
 
 public section
@@ -90,7 +90,7 @@ theorem free_invariants_of_isUnit [IsLocalRing k] [Module.Finite k V] [Module.Fl
 
 /-- **The averaging projection for a normal subgroup is equivariant**: the average over `S` commutes
 with the action of `G`, since conjugation by an element of `G` permutes `S`. -/
-theorem averageMap_comp_subtype_apply (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
+theorem averageMap_comp_subtype_map_apply (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
     [Fintype S] [Invertible (Fintype.card S : k)] (g : G) (v : V) :
     averageMap (ρ.comp S.subtype) (ρ g v) = ρ g (averageMap (ρ.comp S.subtype) v) := by
   have h : IsIntertwiningMap (ρ.comp S.subtype)
