@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Ring.Int.Units.MonoidHom
@@ -251,34 +252,33 @@ theorem smul_toSignTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
       toSignTwist D q σ M (((σ (.ofAdd y) : ℤ) : K) • k D q y • m) := by
   rw [smul_toSignTwist, signTwist_k, smul_assoc]
 
-/-- The sign twist is its own inverse, as a ring homomorphism. -/
-instance : RingHomInvPair
-    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)
-    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q) where
-  comp_eq := RingHom.ext (signTwist_signTwist D q σ)
-  comp_eq₂ := RingHom.ext (signTwist_signTwist D q σ)
-
 variable (M) in
 /-- The identity map from the sign twist of `M` to `M`, as an equivalence that is semilinear for
 `τ_σ`. Its inverse is `toSignTwist`, and `M` need not be given as a `K`-module. -/
 noncomputable def ofSignTwist : SignTwist D q σ M ≃ₛₗ[
-    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)] M where
-  toFun m := m
-  invFun m := m
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)] M :=
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  (RingHomInvPair.toRingEquiv f f).restrictScalarsSemilinearEquiv
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M)
 
 @[simp]
 theorem ofSignTwist_toSignTwist (m : M) :
-    ofSignTwist D q σ M (toSignTwist D q σ M m) = m :=
-  (rfl)
+    ofSignTwist D q σ M (toSignTwist D q σ M m) = m := by
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  exact RingEquiv.restrictScalarsSemilinearEquiv_apply (RingHomInvPair.toRingEquiv f f)
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
 
 @[simp]
 theorem ofSignTwist_symm_apply (m : M) :
-    (ofSignTwist D q σ M).symm m = toSignTwist D q σ M m :=
-  (rfl)
+    (ofSignTwist D q σ M).symm m = toSignTwist D q σ M m := by
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  exact RingEquiv.restrictScalarsSemilinearEquiv_symm_apply (RingHomInvPair.toRingEquiv f f)
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
+
+@[simp]
+theorem toSignTwist_ofSignTwist (m : SignTwist D q σ M) :
+    toSignTwist D q σ M (ofSignTwist D q σ M m) = m := by
+  rw [← ofSignTwist_symm_apply, LinearEquiv.symm_apply_apply]
 
 omit [Module K M] in
 /-- `ofSignTwist` is semilinear for `τ_σ`. -/
@@ -377,16 +377,15 @@ noncomputable def signTwistCongr (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N
   ((ofSignTwist D q σ M).trans g).trans (ofSignTwist D q σ N).symm
 
 @[simp]
-theorem signTwistCongr_toSignTwist [Module K M] [Module K N]
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
-    signTwistCongr σ g (toSignTwist D q σ M m) = toSignTwist D q σ N (g m) := by
-  simp [signTwistCongr]
+theorem signTwistCongr_apply (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (m : SignTwist D q σ M) :
+    signTwistCongr σ g m = (ofSignTwist D q σ N).symm (g (ofSignTwist D q σ M m)) :=
+  (rfl)
 
 @[simp]
-theorem signTwistCongr_symm_toSignTwist [Module K M] [Module K N]
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (n : N) :
-    (signTwistCongr σ g).symm (toSignTwist D q σ N n) = toSignTwist D q σ M (g.symm n) := by
-  simp [LinearEquiv.symm_apply_eq]
+theorem signTwistCongr_symm_apply (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N)
+    (n : SignTwist D q σ N) :
+    (signTwistCongr σ g).symm n = (ofSignTwist D q σ M).symm (g.symm (ofSignTwist D q σ N n)) :=
+  (rfl)
 
 variable (D q M) in
 /-- The sign twist is an involution: `k_σ ⊗ (k_σ ⊗ M) ≃ M`. -/
@@ -395,15 +394,15 @@ noncomputable def signTwistSignTwistEquiv :
   (ofSignTwist D q σ (SignTwist D q σ M)).trans (ofSignTwist D q σ M)
 
 @[simp]
-theorem signTwistSignTwistEquiv_toSignTwist [Module K M] (m : M) :
-    signTwistSignTwistEquiv D q σ M (toSignTwist D q σ _ (toSignTwist D q σ M m)) = m := by
-  simp [signTwistSignTwistEquiv]
+theorem signTwistSignTwistEquiv_apply (m : SignTwist D q σ (SignTwist D q σ M)) :
+    signTwistSignTwistEquiv D q σ M m = ofSignTwist D q σ M (ofSignTwist D q σ _ m) :=
+  (rfl)
 
 @[simp]
-theorem signTwistSignTwistEquiv_symm_apply [Module K M] (m : M) :
+theorem signTwistSignTwistEquiv_symm_apply (m : M) :
     (signTwistSignTwistEquiv D q σ M).symm m =
-      toSignTwist D q σ _ (toSignTwist D q σ M m) := by
-  simp [LinearEquiv.symm_apply_eq]
+      (ofSignTwist D q σ _).symm ((ofSignTwist D q σ M).symm m) :=
+  (rfl)
 
 variable (D q M) in
 /-- The twist by the trivial character is `M`. -/
@@ -413,14 +412,14 @@ noncomputable def signTwistOneEquiv :
   map_smul' u m := by simp
 
 @[simp]
-theorem signTwistOneEquiv_toSignTwist [Module K M] (m : M) :
-    signTwistOneEquiv D q M (toSignTwist D q 1 M m) = m := by
-  simp [signTwistOneEquiv]
+theorem signTwistOneEquiv_apply (m : SignTwist D q 1 M) :
+    signTwistOneEquiv D q M m = ofSignTwist D q 1 M m :=
+  (rfl)
 
 @[simp]
-theorem signTwistOneEquiv_symm_apply [Module K M] (m : M) :
-    (signTwistOneEquiv D q M).symm m = toSignTwist D q 1 M m := by
-  simp [LinearEquiv.symm_apply_eq]
+theorem signTwistOneEquiv_symm_apply (m : M) :
+    (signTwistOneEquiv D q M).symm m = (ofSignTwist D q 1 M).symm m :=
+  (rfl)
 
 variable {σ} {τ : Multiplicative Y →* ℤˣ}
 
@@ -437,16 +436,16 @@ noncomputable def signTwistEquivOfCastEq
     simp [ofSignTwist_smul, ofSignTwist_symm_smul, hστ]
 
 @[simp]
-theorem signTwistEquivOfCastEq_toSignTwist [Module K M]
-    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : M) :
-    signTwistEquivOfCastEq M h (toSignTwist D q σ M m) = toSignTwist D q τ M m := by
-  simp [signTwistEquivOfCastEq]
+theorem signTwistEquivOfCastEq_apply
+    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : SignTwist D q σ M) :
+    signTwistEquivOfCastEq M h m = (ofSignTwist D q τ M).symm (ofSignTwist D q σ M m) :=
+  (rfl)
 
 @[simp]
-theorem signTwistEquivOfCastEq_symm_toSignTwist [Module K M]
-    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : M) :
-    (signTwistEquivOfCastEq M h).symm (toSignTwist D q τ M m) = toSignTwist D q σ M m := by
-  simp [LinearEquiv.symm_apply_eq]
+theorem signTwistEquivOfCastEq_symm_apply
+    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : SignTwist D q τ M) :
+    (signTwistEquivOfCastEq M h).symm m = (ofSignTwist D q σ M).symm (ofSignTwist D q τ M m) :=
+  (rfl)
 
 end TwistEquiv
 
