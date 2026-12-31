@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.LinearAlgebra.Finsupp.Supported
 
 /-!
-# Finite submodules of finite free modules
+# Finite submodules of projective modules
+
+An element of a projective module is a finite combination of its coordinates in a free module of
+which the projective module is a direct summand. On a finitely generated submodule, finitely many
+coordinates suffice (`Module.Projective.exists_finset_sum_smul_eq`).
 
 If every finitely generated left ideal of a ring is projective, every finite module
 that embeds in a finite power of the ring is projective. The proof splits off the ideal
@@ -83,3 +88,23 @@ theorem projective_of_injective_pi_of_projective_fg_ideals
       exact sub_add_cancel x (t (g x)))
 
 end TauCeti
+
+/-- For a finitely generated submodule `N` of a projective module `P` there are finitely many
+elements `p` of `P` and linear functionals `e p` on `P` such that `∑ p, e p x • p = x` for all `x`
+in `N`. -/
+theorem Module.Projective.exists_finset_sum_smul_eq {R P : Type*} [Semiring R] [AddCommMonoid P]
+    [Module R P] [Module.Projective R P] {N : Submodule R P} (hN : N.FG) :
+    ∃ (s : Finset P) (e : P → P →ₗ[R] R), ∀ x ∈ N, ∑ p ∈ s, e p x • p = x := by
+  classical
+  obtain ⟨σ, hσ⟩ := Module.projective_def'.mp ‹Module.Projective R P›
+  obtain ⟨t, rfl⟩ := hN
+  let s := t.biUnion fun x ↦ (σ x).support
+  -- The coordinates of the elements of the span of `t` are supported in the finite set `s`.
+  have hs : Submodule.span R (t : Set P) ≤ (Finsupp.supported R R (s : Set P)).comap σ :=
+    Submodule.span_le.mpr fun x hx ↦ (Finsupp.mem_supported R _).mpr
+      (Finset.coe_subset.mpr (Finset.subset_biUnion_of_mem (fun x ↦ (σ x).support) hx))
+  refine ⟨s, fun p ↦ FunLike.evalLinearMap R (P →₀ R) p ∘ₗ σ, fun x hx ↦ ?_⟩
+  have h := DFunLike.congr_fun hσ x
+  rw [LinearMap.comp_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum_of_support_subset _ ((Finsupp.mem_supported R _).mp (hs hx)) _ (by simp)] at h
+  simpa using h
