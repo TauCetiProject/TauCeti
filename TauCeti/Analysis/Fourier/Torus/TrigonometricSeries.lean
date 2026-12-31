@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
@@ -23,7 +24,8 @@ series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
 `Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`, so their `Lᵖ` norms converge
 (`TauCeti.UnitAddTorus.tendsto_eLpNorm_sum_mFourier_smul`), and removing its zero mode subtracts
 the constant term `c₀` (`UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
-`eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`), so a trigonometric
+`eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`), so `z ↦ eₙ z` is a linear
+isometry `Z → Lᵖ(𝕋ᵈ; Z)` (`TauCeti.UnitAddTorus.mFourierSMulLp`) and a trigonometric
 polynomial has `Lᵖ` norm at most the sum of the norms of its coefficients
 (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm`), and changing its coefficients
 changes its `Lᵖ` seminorm by at most the sum of the norms of the changes
@@ -107,6 +109,47 @@ theorem eLpNorm_mFourier_smul (hp : p ≠ 0) (n : d → ℤ) (z : Z) :
   rw [eLpNorm_congr_norm_ae (g := fun _ ↦ z) (by fun_prop) aestronglyMeasurable_const
       (.of_forall fun t ↦ by simp [norm_smul, norm_mFourier_apply]),
     eLpNorm_const_of_isProbabilityMeasure z hp]
+
+variable (p) in
+/-- The mode `z ↦ (t ↦ eₙ(t) z)` of frequency `n`, as a linear isometry from the coefficient space
+`Z` into `Lᵖ(𝕋ᵈ; Z)`, `1 ≤ p ≤ ∞`. -/
+noncomputable def mFourierSMulLp [Fact (1 ≤ p)] (n : d → ℤ) :
+    Z →ₗᵢ[ℂ] Lp Z p (volume : Measure (UnitAddTorus d)) where
+  toFun z := ContinuousMap.toLp (E := Z) p volume ℂ ⟨fun t ↦ mFourier n t • z, by fun_prop⟩
+  map_add' z w := by
+    rw [← map_add]
+    exact congrArg _ (ContinuousMap.ext fun t ↦ smul_add _ _ _)
+  map_smul' a z := by
+    rw [RingHom.id_apply, ← map_smul]
+    exact congrArg _ (ContinuousMap.ext fun t ↦ smul_comm _ _ _)
+  norm_map' z := by
+    have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_def,
+      eLpNorm_congr_ae (ContinuousMap.coeFn_toLp volume _), ContinuousMap.coe_mk,
+      eLpNorm_mFourier_smul hp, toReal_eNorm]
+
+/-- The mode `eₙ z` in `Lᵖ(𝕋ᵈ; Z)` is represented by `t ↦ eₙ(t) z`. -/
+theorem coeFn_mFourierSMulLp [Fact (1 ≤ p)] (n : d → ℤ) (z : Z) :
+    mFourierSMulLp p n z =ᵐ[volume] fun t ↦ mFourier n t • z :=
+  ContinuousMap.coeFn_toLp volume _
+
+/-- A finite sum of modes in `Lᵖ(𝕋ᵈ; Z)` is represented by the trigonometric polynomial with the
+same coefficients. -/
+theorem coeFn_sum_mFourierSMulLp [Fact (1 ≤ p)] (s : Finset (d → ℤ)) (c : (d → ℤ) → Z) :
+    ⇑(∑ n ∈ s, mFourierSMulLp p n (c n)) =ᵐ[volume] fun t ↦ ∑ n ∈ s, mFourier n t • c n := by
+  filter_upwards [Lp.coeFn_finsetSum s fun n ↦ mFourierSMulLp p n (c n),
+    (ae_ball_iff s.countable_toSet).2 fun n _ ↦ coeFn_mFourierSMulLp (p := p) n (c n)] with t h₁ h₂
+  rw [h₁, Finset.sum_apply]
+  exact Finset.sum_congr rfl h₂
+
+/-- The Fourier coefficients of the mode `eₙ z` are `z` at `n` and zero elsewhere. -/
+@[simp]
+theorem mFourierCoeff_mFourierSMulLp [DecidableEq (d → ℤ)] [CompleteSpace Z] [Fact (1 ≤ p)]
+    (n : d → ℤ) (z : Z) : mFourierCoeff (mFourierSMulLp p n z) = Pi.single n z := by
+  rw [mFourierCoeff_congr_ae ((coeFn_mFourierSMulLp n z).filter_mono
+    (ae_mono volume_eq_pi_haarAddCircle.ge))]
+  funext m
+  simpa [Pi.single_apply] using mFourierCoeff_sum_mFourier_smul {n} (fun _ ↦ z) m
 
 /-- The finite partial sums of an absolutely convergent trigonometric series converge to the
 series in `Lᵖ(𝕋ᵈ)`, so their `Lᵖ` norms converge. -/

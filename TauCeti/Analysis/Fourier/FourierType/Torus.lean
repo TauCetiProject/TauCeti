@@ -41,8 +41,8 @@ For `q = p'` the conjugate exponent, these are the Fourier type bounds of `X` on
 `𝕋ᵈ` and on its dual group `ℤᵈ`. For the scalar field the constant `1` is both a torus and a
 lattice bound when `1 ≤ p ≤ 2`, by the Hausdorff–Young inequality on the torus
 (`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`). Every complex normed space has the
-constant `1` as a torus and a lattice bound at `(1, ∞)` (`TauCeti.torusBound_one_top`,
-`TauCeti.latticeBound_one_top`).
+constant `1` as a torus bound at `(p, ∞)` for every `p ≥ 1` (`TauCeti.torusBound_top`) and as a
+lattice bound at `(1, ∞)` (`TauCeti.latticeBound_one_top`).
 
 For `p < ∞` a torus bound for a Banach space can be tested on trigonometric polynomials, because
 these are dense in `Lᵖ(𝕋ᵈ; X)`. There it is the inequality
@@ -215,10 +215,12 @@ theorem latticeBound_complex [p.HolderConjugate q] (hp : p ≤ 2) : LatticeBound
   exact UnitAddTorus.eLpNorm_sum_mFourier_smul_le c.support c
     (ENNReal.HolderConjugate.one_le p q) hp
 
-/-- Every complex normed space has the torus bound `1` at `(1, ∞)`: each Fourier coefficient is
-bounded by the `L¹` norm, `‖f̂ n‖ ≤ ‖f‖₁`. -/
-theorem torusBound_one_top : TorusBound X d 1 ∞ 1 := fun f _ ↦ by
-  simpa using UnitAddTorus.eLpNorm_mFourierCoeff_top_le f
+/-- Every complex normed space has the torus bound `1` at `(p, ∞)` for `1 ≤ p ≤ ∞`: each Fourier
+coefficient is bounded by the `L¹` norm, hence by the `Lᵖ` norm for the probability measure of the
+torus, `‖f̂ n‖ ≤ ‖f‖₁ ≤ ‖f‖ₚ`. -/
+theorem torusBound_top (hp : 1 ≤ p) : TorusBound X d p ∞ 1 := fun f _ ↦ by
+  simpa using (UnitAddTorus.eLpNorm_mFourierCoeff_top_le f).trans
+    (eLpNorm_le_eLpNorm_of_exponent_le hp)
 
 /-- Every complex normed space has the lattice bound `1` at `(1, ∞)`: a trigonometric polynomial
 is bounded by the `ℓ¹` norm of its coefficients, `‖∑ₙ eₙ • c n‖_∞ ≤ ‖c‖₁`. -/
@@ -675,7 +677,7 @@ theorem TorusBound.exists_torusBound_lp_iff [Nontrivial X] [Countable ι] [Infin
   rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
   · -- At `p = 1` the exponent `q` is `∞`, where every space has the torus bound `1`.
     obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-    exact iff_of_true ⟨1, torusBound_one_top⟩ ⟨Fact.out, le_top⟩
+    exact iff_of_true ⟨1, torusBound_top le_rfl⟩ ⟨Fact.out, le_top⟩
   · have : Fact (1 ≤ p) := ⟨hp1.le⟩
     have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
     rw [← exists_fourierBound_iff_exists_torusBound hp1 hp]
