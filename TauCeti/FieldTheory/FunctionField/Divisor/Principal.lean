@@ -322,6 +322,16 @@ theorem coeff_poles (hF : IsFunctionField k F) (z : Fˣ) (P : Place k F) :
     (poles hF z).coeff P = -P.ord (z : F) ⊔ 0 := by
   rw [poles, WeilDivisor.coeff_negPart, coeff_principal]
 
+/-- A function whose pole divisor has positive degree is transcendental over the base field. -/
+theorem transcendental_of_degree_poles_pos (hF : IsFunctionField k F) {z : Fˣ}
+    (h : 0 < degree (poles hF z)) : Transcendental k (z : F) := by
+  intro hz
+  have h0 : poles hF z = 0 := by
+    ext P
+    rw [coeff_poles, P.ord_eq_zero_of_isAlgebraic hz]
+    simp
+  simp [h0] at h
+
 /-- A place lies in the support of the zero divisor exactly when it is a zero of `z`. -/
 theorem mem_support_zeros_iff (hF : IsFunctionField k F) {z : Fˣ} {P : Place k F} :
     P ∈ (zeros hF z).support ↔ 0 < P.ord (z : F) := by

@@ -61,14 +61,14 @@ the linear equivalence class of a pole divisor `D = (z)_∞` of degree at least 
 ring is generated in degree one, then `F` has finitely many automorphisms: they act on the model
 embedded by `D` through the rational points of a group scheme of finite type. -/
 private theorem finite_algEquiv_of_forall_exists_poles_eq [IsAlgClosed k]
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 2 ≤ genus k F) {z : Fˣ}
-    (hzt : Transcendental k (z : F))
+    (hF : IsFunctionField k F) (hg : 2 ≤ genus k F) {z : Fˣ}
     (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree (poles hF z))
     (hσ : ∀ σ : F ≃ₐ[k] F, ∃ u : Fˣ, poles hF z = σ • poles hF z - principal hF u) :
     Finite (F ≃ₐ[k] F) := by
+  let hzt := transcendental_of_degree_poles_pos hF (z := z) (by omega : 0 < degree (poles hF z))
   obtain ⟨G, _, _, _, hrange⟩ :=
-    exists_grp_modObj_range_translation_inv_left_eq hF hgen hex hzt hdeg
+    exists_grp_modObj_range_translation_inv_left_eq hF hgen hdeg
   have := smoothOfRelativeDimension_one_of_perfectField (hF := hF) (hx := z.ne_zero) hzt
   have hgX : 2 ≤ genus k (twoChartModel hF z.ne_zero).functionField := by
     rwa [← genus_eq_of_ringEquiv (RingEquiv.refl k) (functionFieldEquiv hzt).toRingEquiv
@@ -106,16 +106,7 @@ private theorem finite_algEquiv_of_two_le_genus_of_isAlgClosed_of_univ [IsAlgClo
   have hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree (poles hF z) := by
     rw [hzs, map_add, degree_principal, map_nsmul, degree_weilDifferentialDivisor, nsmul_eq_mul]
     omega
-  -- `z` has poles, so it is not a constant.
-  have hzt : Transcendental k (z : F) := by
-    intro hz
-    have h0 : poles hF z = 0 := by
-      ext P
-      rw [coeff_poles, P.ord_eq_zero_of_isAlgebraic hz]
-      simp
-    rw [h0, map_zero] at hdeg
-    omega
-  exact finite_algEquiv_of_forall_exists_poles_eq hF hex hg hzt (fun n _ ↦ hgen n) hdeg
+  exact finite_algEquiv_of_forall_exists_poles_eq hF hg (fun n _ ↦ hgen n) hdeg
     fun σ ↦ ⟨_, eq_smul_sub_principal_pluricanonicalTwistUnit hF hex hmem hω hzs σ⟩
 
 /-- **Rosenlicht's finiteness theorem over an algebraically closed field.** A function field of

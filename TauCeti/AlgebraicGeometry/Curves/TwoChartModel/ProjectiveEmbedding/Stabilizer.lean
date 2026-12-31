@@ -50,7 +50,6 @@ finitely many automorphisms (`TauCeti.finite_algEquiv_of_two_le_genus_of_isAlgCl
 
 All in the namespace `TauCeti.AlgebraicGeometry.twoChartModel`:
 
-* `toProjSymmetricAlgebraOver`: the embedding of the model into `Proj (Sym_k L(D))`, over `k`.
 * `exists_forall_existsUnique_modObj_isModHom_reduction`: the reduced stabilizer acts on the model,
   uniquely so that the embedding is equivariant.
 * `translation_inv_left_eq_homOfAlgHom`: a rational point acting by a twist of `σ` translates the
@@ -81,30 +80,6 @@ variable {k F : Type u} [Field k] [Field F] [Algebra k F]
 variable (hF : IsFunctionField k F) {z : Fˣ}
   (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
 
-/-- The embedding of the two-chart model built from `z` into `Proj (Sym_k L((z)_∞))`
-(`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`), as a morphism of schemes over
-`Spec k`. The projective space lies over `Spec k` through its coefficient morphism
-`Proj.toSpecCoeff`, the structure on which `TauCeti.Comodule.projectiveModObj` lets affine groups
-act. -/
-def toProjSymmetricAlgebraOver :
-    Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)) ⟶
-      Over.mk (Proj.toSpecCoeff
-        (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (riemannRochSpace (poles hF z)))) :=
-  Over.homMk (toProjSymmetricAlgebra hF z hgen) (by
-    simpa only [Over.mk_hom, TauCeti.SymmetricAlgebra.projToSpec_def, ← Proj.toSpecCoeff_def] using
-      toProjSymmetricAlgebra_projToSpec hF z hgen)
-
-/-- The underlying morphism of schemes is the embedding by the sections of `(z)_∞`. -/
-@[simp]
-theorem toProjSymmetricAlgebraOver_left :
-    (toProjSymmetricAlgebraOver hF hgen).left = toProjSymmetricAlgebra hF z hgen :=
-  (rfl)
-
-instance isClosedImmersion_toProjSymmetricAlgebraOver_left :
-    IsClosedImmersion (toProjSymmetricAlgebraOver hF hgen).left := by
-  rw [toProjSymmetricAlgebraOver_left]
-  infer_instance
-
 /-- A rational point `Spec φ` of an affine group acting on `L(D)` translates `Proj (Sym_k L(D))`
 by the inverse of the projective transformation of `f ↦ u σ(f)` when `φ` acts by this twist. -/
 private theorem translation_hom_left_eq_symmetricAlgebraMapIso_inv {D : Divisor k F} {H : Type u}
@@ -124,7 +99,7 @@ private theorem translation_hom_left_eq_symmetricAlgebraMapIso_inv {D : Divisor 
     LinearEquiv.toLinearMap_injective (by
       rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
         Representation.asGroupHom_apply, he])
-  rw [Comodule.translation_hom_left_eq_symmetricAlgebraAut φ g hg, hlin,
+  rw [AlgHom.translation_hom_left_eq_symmetricAlgebraAut φ g hg, hlin,
     Proj.symmetricAlgebraAut_apply, Proj.symmetricAlgebraMapIso_symm, Iso.symm_hom]
 
 /-- **The reduced stabilizer of the model acts on the curve.** Over an algebraically closed field,
@@ -135,7 +110,6 @@ large degree `d`, let `G` be the reduction of the closed subgroup of `GLₙ` sta
 degree-`d` equations of the model defined by `b`, acting on `ℙ` through `b`. Then there is exactly
 one algebraic action of `G` on `X` for which the embedding of `X` into `ℙ` is equivariant. -/
 theorem exists_forall_existsUnique_modObj_isModHom_reduction [IsAlgClosed k]
-    (hex : IsIntegrallyClosedIn k F)
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree (poles hF z)) {n : ℕ}
     (b : Module.Basis (Fin n) k (riemannRochSpace (poles hF z))) :
     ∃ N : ℕ, ∀ d ≥ N,
@@ -149,7 +123,8 @@ theorem exists_forall_existsUnique_modObj_isModHom_reduction [IsAlgClosed k]
           (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k))),
         letI := a
         IsModHom ((Spec (.of Gr)).asOver (Spec (.of k))) (toProjSymmetricAlgebraOver hF hgen) := by
-  obtain ⟨N, hN⟩ := exists_forall_range_basePointsRepresentation_reduction_eq hF hex hdeg b
+  obtain ⟨N, hN⟩ := exists_forall_range_basePointsRepresentation_reduction_eq hF
+    isIntegrallyClosedIn_of_isAlgClosed hdeg b
   refine ⟨N, fun d hd ↦ ?_⟩
   intro G Gr
   let := b.comoduleOfCoordinateBialgHom
@@ -214,13 +189,14 @@ theorem translation_inv_left_eq_homOfAlgHom (hzt : Transcendental k (z : F)) {H 
   rw [Over.comp_left, Over.comp_left,
     translation_hom_left_eq_symmetricAlgebraMapIso_inv hF φ g hg σ u hu he,
     toProjSymmetricAlgebraOver_left] at hT
-  have h1 : (translation (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k))) g).hom.left ≫
-      homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom = 𝟙 _ := by
-    rw [← cancel_mono (toProjSymmetricAlgebra hF z hgen), Category.assoc,
-      homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hu hgen, ← Category.assoc, hT,
-      Category.assoc, Iso.inv_hom_id, Category.comp_id, Category.id_comp]
-  rw [← Category.comp_id (translation _ g).inv.left, ← h1, ← Category.assoc, ← Over.comp_left,
-    Iso.inv_hom_id, Over.id_left, Category.id_comp]
+  have sq : CommSq
+      ((Over.forget _).mapIso (translation
+        (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k))) g)).hom
+      (toProjSymmetricAlgebra hF z hgen) (toProjSymmetricAlgebra hF z hgen)
+      (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hu)).symm.hom := ⟨hT⟩
+  apply (cancel_mono (toProjSymmetricAlgebra hF z hgen)).mp
+  exact sq.horiz_inv.w.trans
+    (homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hu hgen).symm
 
 /-- **The rational points of the reduced stabilizer act by the automorphisms of the function
 field.** Over a perfect field, let `F` have exact constants and let the pole divisor `D = (z)_∞`
@@ -232,9 +208,10 @@ every algebraic action of `G` on the two-chart model `X` built from `z` for whic
 of `G` are exactly the automorphisms `homOfAlgHom σ` of `X` induced by the automorphisms `σ` of `F`
 with `D = σ • D - div u` for some unit `u`. -/
 theorem exists_forall_range_translation_inv_left_reduction [PerfectField k]
-    (hex : IsIntegrallyClosedIn k F) (hzt : Transcendental k (z : F))
+    (hex : IsIntegrallyClosedIn k F)
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree (poles hF z)) {n : ℕ}
     (b : Module.Basis (Fin n) k (riemannRochSpace (poles hF z))) :
+    let hzt := transcendental_of_degree_poles_pos hF (z := z) (by omega : 0 < degree (poles hF z))
     ∃ N : ℕ, ∀ d ≥ N,
       let G := CommHopfAlgCat.quotient (coordinateHopfAlgebra k n) (b.relationStabilizerHopfIdeal d)
       let Gr := CommHopfAlgCat.quotient G (HopfIdeal.reduction k G)
@@ -250,6 +227,7 @@ theorem exists_forall_range_translation_inv_left_reduction [PerfectField k]
             (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k))) g).inv.left) =
           {f | ∃ (σ : F ≃ₐ[k] F) (u : Fˣ), poles hF z = σ • poles hF z - principal hF u ∧
             f = homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom} := by
+  let hzt := transcendental_of_degree_poles_pos hF (z := z) (by omega : 0 < degree (poles hF z))
   obtain ⟨N, hN⟩ := exists_forall_range_basePointsRepresentation_reduction_eq hF hex hdeg b
   refine ⟨N, fun d hd ↦ ?_⟩
   intro G Gr
@@ -284,8 +262,8 @@ unit `u`. One such `G` is the reduced stabilizer of the equations of the embedde
 large degree (`exists_forall_existsUnique_modObj_isModHom_reduction` and
 `exists_forall_range_translation_inv_left_reduction`). -/
 theorem exists_grp_modObj_range_translation_inv_left_eq [IsAlgClosed k]
-    (hex : IsIntegrallyClosedIn k F) (hzt : Transcendental k (z : F))
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree (poles hF z)) :
+    let hzt := transcendental_of_degree_poles_pos hF (z := z) (by omega : 0 < degree (poles hF z))
     ∃ (G : Grp (Over (Spec (.of k)))) (_ : LocallyOfFiniteType G.X.hom)
       (_ : Finite (ConnectedComponents G.X.left))
       (_ : ModObj G.X (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)))),
@@ -295,8 +273,9 @@ theorem exists_grp_modObj_range_translation_inv_left_eq [IsAlgClosed k]
           f = homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom} := by
   have := finiteDimensional_riemannRochSpace hF (poles hF z)
   let b := Module.finBasis k (riemannRochSpace (poles hF z))
-  obtain ⟨N₁, h₁⟩ := exists_forall_existsUnique_modObj_isModHom_reduction hF hgen hex hdeg b
-  obtain ⟨N₂, h₂⟩ := exists_forall_range_translation_inv_left_reduction hF hgen hex hzt hdeg b
+  obtain ⟨N₁, h₁⟩ := exists_forall_existsUnique_modObj_isModHom_reduction hF hgen hdeg b
+  obtain ⟨N₂, h₂⟩ := exists_forall_range_translation_inv_left_reduction hF hgen
+    isIntegrallyClosedIn_of_isAlgClosed hdeg b
   let d := max N₁ N₂
   let H := CommHopfAlgCat.quotient (coordinateHopfAlgebra k (Module.finrank k
     (riemannRochSpace (poles hF z)))) (b.relationStabilizerHopfIdeal d)

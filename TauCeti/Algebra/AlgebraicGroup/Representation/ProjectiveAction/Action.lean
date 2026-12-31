@@ -44,7 +44,7 @@ point is the projective point action of that algebra-valued point
 `TauCeti.Comodule.projectiveModObj_smul_left_eq_projectivePointsAction`). In particular,
 translation by a rational point `Spec φ`, for a character `φ : H →ₐ[R] R`, is the projective
 linear automorphism of the linear action of `φ` on `M`
-(`TauCeti.Comodule.translation_hom_left_eq_symmetricAlgebraAut`).
+(`AlgHom.translation_hom_left_eq_symmetricAlgebraAut`).
 
 Over a field, an algebraic action of this kind restricts to a closed subscheme `Y` that is
 invariant on dense sets of rational points of the group and of `Y`, provided the product of the
@@ -371,9 +371,9 @@ theorem projectiveModObj_smul_left_eq_projectivePointsAction {Z : Over (Spec (.o
 
 /-- **Translation by a rational point is a projective linear automorphism.** If a rational point
 `g` of `Spec H` is `Spec φ` for a character `φ : H →ₐ[R] R`, then translation of projective space
-by `g` is the automorphism `TauCeti.AlgebraicGeometry.Proj.symmetricAlgebraAut` attached to the
+by `g` is the automorphism `AlgebraicGeometry.Proj.symmetricAlgebraAut` attached to the
 linear action of `φ` on the coordinate module, that is, projective pullback by its inverse. -/
-theorem translation_hom_left_eq_symmetricAlgebraAut (φ : H →ₐ[R] R)
+theorem _root_.AlgHom.translation_hom_left_eq_symmetricAlgebraAut (φ : H →ₐ[R] R)
     (g : 𝟙_ (Over (Spec (.of R))) ⟶ (Spec (.of H)).asOver (Spec (.of R)))
     (hg : g.left = Spec.map (CommRingCat.ofHom (φ : H →+* R))) :
     letI := projectiveModObj R H M
