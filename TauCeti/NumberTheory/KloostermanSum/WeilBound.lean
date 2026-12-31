@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.NumberTheory.MulChar.Duality
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.SpecificLimits.PowerSum
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.KloostermanSum.BinaryCurve
 import TauCeti.NumberTheory.KloostermanSum.DiscriminantCurve
 import TauCeti.NumberTheory.KloostermanSum.LSeries
@@ -95,8 +96,8 @@ theorem norm_sum_kloostermanSum_one_mulShift_liftTrace_le {F : Type*} [Field F] 
       simp [div_eq_mul_inv]).trans (Equiv.subtypeProdEquivSigmaSubtype
         fun (z : Eˣ) (y : E) ↦ y ^ Fintype.card F - y =
           algebraMap F E a * z + algebraMap F E b / z).symm)
-  have hbound := abs_natCard_pow_sub_eq_mul_add_div_sub_le (E := E)
-    (by rw [← map_natCast (algebraMap F E), Nat.cast_card_eq_zero, map_zero])
+  have hbound := abs_natCard_pow_sub_eq_mul_add_div_sub_le (E := E) (q := Fintype.card F)
+    (by rw [← Nat.card_eq_fintype_card, FiniteField.natCast_natCard_eq_zero F E])
     ((_root_.map_ne_zero (algebraMap F E)).2 ha) ((_root_.map_ne_zero (algebraMap F E)).2 hb)
   rw [← hN] at hbound
   have hQ : 1 ≤ Nat.card E := Nat.card_pos

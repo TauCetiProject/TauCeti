@@ -388,7 +388,7 @@ theorem charpoly_returnDerivative_eq :
     (returnDerivative v g T₀ p).charpoly = (returnDerivative v g' T₀ q).charpoly := by
   obtain ⟨T, hT, hq⟩ := exists_mem_flowDomain_of_flowOf_eq hP hq
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
-  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hT
   obtain ⟨hsum, he⟩ := flowOf_add hv hP (t := T) (by rwa [hp])
   have hsumq : flowOf v (T₀ + T) p = q := by rw [← he, hp, hq]
   have hA := mfderiv_flowTransition_comp (g := g') hv hsum hsumq hneg hback hg hgv
@@ -444,7 +444,7 @@ theorem exists_linearEquiv_comp_normalReturnDerivative [CompleteSpace E]
   obtain ⟨hQ, hq'⟩ := hq ▸ flowOf_flowOf_of_flowOf_eq hv hP hp
   have hg := contMDiffAt_of_range_returnDerivative_le_ker hv hP hp hgv h
   have hg' := contMDiffAt_of_range_returnDerivative_le_ker hv hQ hq' hg'v h'
-  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hT
   have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
   -- The derivatives of the transition and of the reverse transition take values in the tangent
   -- spaces of the target sections.

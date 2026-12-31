@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RingTheory.AdjoinRoot.XPowSubOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.TruncatedCoaction
-public import TauCeti.RingTheory.QWitt.Basic
+public import TauCeti.RingTheory.QWitt.Initial
 
 import TauCeti.Data.PNat.Basic
-import TauCeti.RingTheory.QWitt.Initial
 
 /-!
 # q-Witt vectors of a `Λ`-ring
@@ -32,10 +31,14 @@ bijective, for instance if `A` is a perfect `Λ`-ring, then `qW_m(A)` is isomorp
 
 ## Main definitions
 
+* `TauCeti.ArithmeticLambdaStructure.comparisonSystem Λ`: the rings `A[q] / (q ^ m - 1)` as a
+  q-FV-system over `A`.
 * `TauCeti.ArithmeticLambdaStructure.qCoaction Λ m`: the map `s_m`.
 * `TauCeti.ArithmeticLambdaStructure.qComparison Λ m`: the map `c_m`.
 * `TauCeti.ArithmeticLambdaStructure.qComparisonEquiv Λ h`: the isomorphism `c_m` for bijective
   `ψ_m`.
+* `TauCeti.ArithmeticLambdaStructure.qWittCoaction Λ m R`: the ring homomorphism `A → qW_m(R)` given
+  by the coaction, for an `A`-algebra `R`.
 
 ## Main results
 
@@ -111,12 +114,9 @@ private theorem wittComparison_frobenius (h : d ∈ divisors m) (x : BigWittVect
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
     have hem := (mem_divisors.1 he).1
-    have hψ : (e.gcd d).toPNat (pos_of_mem (gcd_mem_divisors_right e h)) *
-        (e / e.gcd d).toPNat (div_pos_of_mem_divisors (gcd_mem_divisors_left he d)) =
-          e.toPNat (pos_of_mem he) :=
-      PNat.eq (by simp [Nat.mul_div_cancel' (Nat.gcd_dvd_left e d)])
     rw [divisorsFrobenius_divisorsVerschiebung_gcd he h, divisorsFrobenius_truncatedCoaction,
-      ← nsmul_eq_mul, map_nsmul, wittComparison_generator, adams_adams, hψ,
+      ← nsmul_eq_mul, map_nsmul, wittComparison_generator, adams_adams,
+      Nat.toPNat_mul_toPNat_div (Nat.gcd_dvd_left e d) _ _ (pos_of_mem he),
       wittComparison_generator, algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul,
       algHomOfDvd_of]
   | zero => simp only [map_zero]
@@ -128,10 +128,9 @@ private theorem wittComparison_truncatedCoaction_mul (hm : 0 < m) (a : A)
       of _ (Λ.adams (m.toPNat hm) a) * Λ.wittComparison m x := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he b =>
-    have hψ : e.toPNat (pos_of_mem he) * (m / e).toPNat (div_pos_of_mem_divisors he) =
-        m.toPNat hm := PNat.eq (by simp [Nat.mul_div_cancel' (mem_divisors.1 he).1])
     rw [← divisorsVerschiebung_divisorsFrobenius_mul, divisorsFrobenius_truncatedCoaction,
-      ← map_mul, wittComparison_generator, map_mul, map_mul, adams_adams, hψ,
+      ← map_mul, wittComparison_generator, map_mul, map_mul, adams_adams,
+      Nat.toPNat_mul_toPNat_div (mem_divisors.1 he).1 _ _ hm,
       xPowSubOneTransfer_of_mul, wittComparison_generator]
   | zero => simp only [map_zero, mul_zero]
   | add x y hx hy => simp only [map_add, mul_add, hx, hy]
@@ -151,8 +150,9 @@ private theorem wittComparison_one (hm : 0 < m) : Λ.wittComparison m 1 = 1 := b
   simpa using Λ.wittComparison_truncatedCoaction hm 1
 
 /-- The rings `A[q] / (q ^ m - 1)` as a q-FV-system over a `Λ`-ring `A`. The Frobenius maps are the
-quotient maps, and the Verschiebung maps are the transfers. -/
-private def comparisonSystem :
+quotient maps, and the Verschiebung maps are the transfers. The structure maps are the restrictions
+of the maps `c_m` to big Witt vectors. -/
+def comparisonSystem :
     QFVSystem ⊤ A fun m : (⊤ : TruncationSet) ↦ AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) where
   structureMap m :=
     { Λ.wittComparison m with
@@ -168,6 +168,28 @@ private def comparisonSystem :
   verschiebung_structureMap h x := (Λ.wittComparison_verschiebung h x).symm
   frobenius_verschiebung _ := algHomOfDvd_xPowSubOneTransfer _
   verschiebung_frobenius _ := xPowSubOneTransfer_algHomOfDvd _
+
+@[simp]
+theorem comparisonSystem_q (m : (⊤ : TruncationSet)) : Λ.comparisonSystem.q m = root _ :=
+  (rfl)
+
+@[simp]
+theorem comparisonSystem_frobenius {d m : (⊤ : TruncationSet)} (h : (d : ℕ) ∈ divisors m) :
+    Λ.comparisonSystem.frobenius h =
+      (algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1)).toRingHom :=
+  (rfl)
+
+@[simp]
+theorem comparisonSystem_verschiebung {d m : (⊤ : TruncationSet)} (h : (d : ℕ) ∈ divisors m) :
+    Λ.comparisonSystem.verschiebung h = xPowSubOneTransfer (mem_divisors.1 h).1 :=
+  (rfl)
+
+@[simp]
+theorem comparisonSystem_structureMap_truncatedCoaction (m : (⊤ : TruncationSet)) (a : A) :
+    Λ.comparisonSystem.structureMap m (Λ.truncatedCoaction (divisors m) a) =
+      of _ (Λ.adams ((m : ℕ).toPNat (pos_of_mem m.property)) a) :=
+  -- The structure map of `comparisonSystem` is by definition `wittComparison`.
+  Λ.wittComparison_truncatedCoaction _ a
 
 /-! ### The maps `s_m` and `c_m` -/
 
@@ -192,13 +214,24 @@ theorem qCoaction_root : Λ.qCoaction m (root _) = QWittVector.q m A :=
 def qComparison (m : ℕ+) : QWittVector m A →+* AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) :=
   (QWittVector.systemHom Λ.comparisonSystem).app ⟨m, mem_top.2 m.pos⟩
 
+/-- The maps `c_m` are the components of the morphism from the q-FV-system of q-Witt vectors to
+`Λ.comparisonSystem`. -/
+@[simp]
+theorem systemHom_comparisonSystem_app (m : ℕ+) :
+    (QWittVector.systemHom Λ.comparisonSystem).app ⟨m, mem_top.2 m.pos⟩ = Λ.qComparison m :=
+  (rfl)
+
 @[simp]
 theorem qComparison_q (m : ℕ+) : Λ.qComparison m (QWittVector.q m A) = root _ :=
   QWittVector.hom_app_q (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩
 
-private theorem qComparison_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
-    Λ.qComparison m (QWittVector.ofWitt m A x) = Λ.wittComparison m x :=
-  QWittVector.hom_app_ofWitt (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩ x
+/-- The structure maps of `Λ.comparisonSystem` are the restrictions of the maps `c_m` to big Witt
+vectors. -/
+@[simp]
+theorem comparisonSystem_structureMap (m : ℕ+) (x : BigWittVector (divisors m) A) :
+    Λ.comparisonSystem.structureMap ⟨m, mem_top.2 m.pos⟩ x =
+      Λ.qComparison m (QWittVector.ofWitt m A x) := by
+  rw [← systemHom_comparisonSystem_app, QWittVector.hom_app_ofWitt]
 
 /-- `c_d(F_{m/d}(x))` is the image of `c_m(x)` in `A[q] / (q ^ d - 1)`. -/
 @[simp]
@@ -222,7 +255,8 @@ theorem qComparison_verschiebung {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x 
 theorem qComparison_ofWitt_truncatedCoaction (m : ℕ+) (a : A) :
     Λ.qComparison m (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) a)) =
       of _ (Λ.adams m a) := by
-  rw [qComparison_ofWitt, wittComparison_truncatedCoaction _ m.pos, PNat.coe_toPNat]
+  rw [← comparisonSystem_structureMap, comparisonSystem_structureMap_truncatedCoaction,
+    PNat.coe_toPNat]
 
 /-- `c_m(V_{m/d}(s_d(a))) = [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
 @[simp]
@@ -336,6 +370,55 @@ theorem qComparison_map_adams (m n : ℕ+) (x : QWittVector m A) :
     Λ.qComparison m (QWittVector.map m (Λ.adams n) x) =
       AdjoinRoot.map (Λ.adams n) _ _ (by simp) (Λ.qComparison m x) := by
   simpa only [toRingHom_adamsHom] using (Λ.adamsHom n).qComparison_map m x
+
+/-! ### Algebras over a `Λ`-ring -/
+
+section Algebra
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra A R] [Algebra B R']
+
+variable (m R) in
+/-- The ring homomorphism `s_m : A → qW_m(R)` for an algebra `R` over a `Λ`-ring `A`: the section
+`A → W_m(A)` given by the coaction, followed by the map to `qW_m(R)`. -/
+def qWittCoaction : A →+* QWittVector m R :=
+  ((QWittVector.ofWitt m R).comp (BigWittVector.map (algebraMap A R))).comp
+    (Λ.truncatedCoaction (divisors m))
+
+theorem qWittCoaction_apply (a : A) :
+    Λ.qWittCoaction m R a = QWittVector.ofWitt m R
+      (BigWittVector.map (algebraMap A R) (Λ.truncatedCoaction (divisors m) a)) :=
+  (rfl)
+
+/-- `s_m : A → qW_m(R)` is the restriction to `A` of `s_m : A[q] / (q ^ m - 1) → qW_m(A)`, followed
+by the map induced by `A → R`. -/
+theorem map_algebraMap_qCoaction_of (a : A) :
+    QWittVector.map m (algebraMap A R) (Λ.qCoaction m (of _ a)) = Λ.qWittCoaction m R a := by
+  rw [qCoaction_of, QWittVector.map_ofWitt, qWittCoaction_apply]
+
+/-- `F_{m/d}(s_m(a)) = s_d(ψ_{m/d}(a))`. -/
+@[simp]
+theorem frobenius_qWittCoaction (h : d ∈ divisors m) (a : A) :
+    QWittVector.frobenius h (Λ.qWittCoaction m R a) =
+      Λ.qWittCoaction d R (Λ.adams ((m / d).toPNat (div_pos_of_mem_divisors h)) a) := by
+  simp [qWittCoaction_apply]
+
+/-- The maps `s_m` are natural: they commute with a `Λ`-map `f : A → B` and a ring homomorphism
+`g : R → R'` over it. -/
+theorem _root_.TauCeti.ArithmeticLambdaHom.map_qWittCoaction {Λ : ArithmeticLambdaStructure A}
+    {Λ' : ArithmeticLambdaStructure B} (f : ArithmeticLambdaHom Λ Λ') (g : R →+* R')
+    (hg : ∀ a, g (algebraMap A R a) = algebraMap B R' (f a)) (a : A) :
+    QWittVector.map m g (Λ.qWittCoaction m R a) = Λ'.qWittCoaction m R' (f a) := by
+  have h : g.comp (algebraMap A R) = (algebraMap B R').comp (f : A →+* B) := RingHom.ext hg
+  rw [qWittCoaction_apply, qWittCoaction_apply, QWittVector.map_ofWitt, BigWittVector.map_map,
+    h, ← f.map_truncatedCoaction, BigWittVector.map_map]
+
+/-- `s_1(a)` is the image of `a` under the isomorphism `qW_1(R) ≃ R`. -/
+@[simp]
+theorem oneEquiv_qWittCoaction (a : A) :
+    QWittVector.oneEquiv R (Λ.qWittCoaction 1 R a) = algebraMap A R a := by
+  simp [qWittCoaction_apply, coeff_one_truncatedCoaction _ (mem_divisors_self one_ne_zero)]
+
+end Algebra
 
 /-! ### The value at `q = 1` and the image of `c_m` -/
 

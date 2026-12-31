@@ -5,29 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BaseChange.Intertwiner
-public import TauCeti.RepresentationTheory.Semisimple
+public import TauCeti.RepresentationTheory.BaseChange
+import Mathlib.RingTheory.Finiteness.Descent
+import Mathlib.RingTheory.Jacobson.Ring
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.RepresentationTheory.BaseChange.DirectSum
+import TauCeti.RepresentationTheory.BaseChange.OfGL
+import TauCeti.RepresentationTheory.Finsupp
+import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 /-!
-# Descent of isomorphisms of semisimple representations
+# Descent of isomorphisms of representations along field extensions
 
-Over a field `K`, the dimension of every intertwiner space whose source is finite-dimensional is
-unchanged by any nonzero commutative `K`-algebra `L`
-(`Representation.finrank_intertwiningMap_baseChange`). Since
-semisimple representations are determined by such dimensions
-(`Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`), two finite-dimensional
-semisimple representations over `K` that become equivalent over `L` are already equivalent over
-`K` (`Representation.nonempty_equiv_of_nonempty_equiv_baseChange`). This is the
-Noether–Deuring theorem for semisimple representations; for instance `V ≅ W` over `K` if and
-only if `AlgebraicClosure K ⊗ V ≅ AlgebraicClosure K ⊗ W`. The version for continuous
-representations is `TauCeti.ContinuousRep.nonempty_iso_of_nonempty_equiv_baseChange`, in
+Let `ρ` and `σ` be representations of a monoid over a field `K`, with `ρ` finite-dimensional. If
+they become equivalent over a nonzero commutative `K`-algebra `L`, they are already equivalent over
+`K` (`Representation.nonempty_equiv_of_nonempty_equiv_baseChange`). This is the Noether–Deuring
+theorem; for instance `V ≅ W` over `K` if and only if
+`AlgebraicClosure K ⊗ V ≅ AlgebraicClosure K ⊗ W`. The representations need not be semisimple, and
+the field `K` may be finite. The version for continuous representations is
+`TauCeti.ContinuousRep.nonempty_iso_of_nonempty_equiv_baseChange`, in
 `TauCeti.RepresentationTheory.Continuous.NoetherDeuring`.
+
+If `L` is finite over `K`, an equivalence over `L` is in particular one over `K` between
+`L ⊗ V = V ^ n` and `L ⊗ W = W ^ n` for `n = [L : K]`, and the Krull–Schmidt theorem gives `V ≅ W`.
+In general, in bases of `V` and `W` an equivalence over `L` is an invertible matrix. It has entries
+in a `K`-subalgebra of finite type, and the residue field of a maximal ideal of this subalgebra is
+finite over `K`.
 
 ## Main results
 
-* `Representation.nonempty_equiv_of_nonempty_equiv_baseChange`: **Noether–Deuring for semisimple
-  representations.** Semisimple representations that are equivalent after scalar extension are
-  equivalent.
+* `Representation.nonempty_equiv_of_nonempty_equiv_baseChange`: **the Noether–Deuring theorem.**
+  Representations that are equivalent after scalar extension are equivalent.
 * `Representation.nonempty_equiv_baseChange_iff`: the same as an equivalence of statements.
 
 ## References
@@ -39,45 +47,78 @@ representations is `TauCeti.ContinuousRep.nonempty_iso_of_nonempty_equiv_baseCha
 
 public section
 
+open Module TensorProduct
+
 namespace Representation
 
-section Field
+variable {K L G V W : Type*} [Field K] [CommRing L] [Algebra K L] [Monoid G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
-variable {K L G V W : Type*} [Field K] [CommRing L] [Nontrivial L] [Algebra K L] [Monoid G]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup W] [Module K W]
-
-omit [FiniteDimensional K V] in
-/-- An equivalence after scalar extension preserves the dimensions of intertwiner spaces from any
-finite-dimensional representation. -/
-private theorem finrank_intertwiningMap_eq_of_equiv_baseChange {U : Type*} [AddCommGroup U]
-    [Module K U] [FiniteDimensional K U] (τ : Representation K G U) {ρ : Representation K G V}
+/-- The Noether–Deuring theorem for a finite algebra `L`, by the Krull–Schmidt theorem. -/
+private theorem nonempty_equiv_of_equiv_baseChange_of_finite [FiniteDimensional K V]
+    [Nontrivial L] [Module.Finite K L] {ρ : Representation K G V}
     {σ : Representation K G W} (e : (baseChange L ρ).Equiv (baseChange L σ)) :
-    Module.finrank K (IntertwiningMap τ ρ) = Module.finrank K (IntertwiningMap τ σ) := by
-  rw [← finrank_intertwiningMap_baseChange (L := L),
-    ← finrank_intertwiningMap_baseChange (L := L)]
-  exact (Equiv.intertwiningMapCongr (Equiv.refl _) e).finrank_eq
+    Nonempty (ρ.Equiv σ) := by
+  classical
+  let b := Module.finBasis K L
+  have : Nonempty (Fin (finrank K L)) := Fin.pos_iff_nonempty.mp Module.finrank_pos
+  let eV := equivFinsuppOfBasisLeft (N := V) b
+  let eW := equivFinsuppOfBasisLeft (N := W) b
+  let f : (ρ.finsupp (Fin (finrank K L))).Equiv (σ.finsupp (Fin (finrank K L))) :=
+    .mk (eV.symm ≪≫ₗ e.toLinearEquiv.restrictScalars K ≪≫ₗ eW) fun g ↦ LinearMap.ext fun x ↦ by
+      obtain ⟨y, rfl⟩ := eV.surjective x
+      have h := IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g y
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, eV, eW,
+        ← equivFinsuppOfBasisLeft_baseChange, LinearEquiv.symm_apply_apply,
+        LinearEquiv.restrictScalars_apply, Equiv.toLinearEquiv_apply, h]
+  exact ((Finsupp.linearEquivFunOnFinite ..).symm ≪≫ₗ (ρ.finsuppAsModuleEquiv _).symm ≪≫ₗ
+    TauCeti.Representation.asModuleLinearEquivOfEquiv f ≪≫ₗ σ.finsuppAsModuleEquiv _ ≪≫ₗ
+      Finsupp.linearEquivFunOnFinite ..).nonempty_linearEquiv_of_fun_linearEquiv.map
+        TauCeti.Representation.equivOfAsModuleLinearEquiv
 
-variable [FiniteDimensional K W]
-
-/-- **Noether–Deuring for semisimple representations.** Two finite-dimensional semisimple
-representations of a monoid over a field `K` that become equivalent after extending scalars to a
-nonzero commutative `K`-algebra `L` (for instance an algebraic closure of `K`) are already
-equivalent over `K`. -/
-theorem nonempty_equiv_of_nonempty_equiv_baseChange (ρ : Representation K G V)
-    (σ : Representation K G W) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation]
-    (h : Nonempty ((baseChange L ρ).Equiv (baseChange L σ))) : Nonempty (ρ.Equiv σ) :=
+open Matrix in
+/-- **The Noether–Deuring theorem.** Two representations of a monoid over a field `K`, the first of
+which is finite-dimensional, that become equivalent after extending scalars to a nonzero commutative
+`K`-algebra `L` (for instance an algebraic closure of `K`) are already equivalent over `K`. -/
+theorem nonempty_equiv_of_nonempty_equiv_baseChange [Nontrivial L] [FiniteDimensional K V]
+    (ρ : Representation K G V) (σ : Representation K G W)
+    (h : Nonempty ((baseChange L ρ).Equiv (baseChange L σ))) : Nonempty (ρ.Equiv σ) := by
+  classical
   have ⟨e⟩ := h
-  nonempty_equiv_of_finrank_intertwiningMap_eq ρ σ
-    (fun _ _ => finrank_intertwiningMap_eq_of_equiv_baseChange _ e)
-    (fun _ _ => finrank_intertwiningMap_eq_of_equiv_baseChange _ e)
+  have : Module.Finite L (L ⊗[K] W) := .equiv e.toLinearEquiv
+  have : FiniteDimensional K W := Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+  have hd : finrank K W = finrank K V := by simpa using e.symm.toLinearEquiv.finrank_eq
+  let b := Module.finBasis K V
+  let c := Module.finBasisOfFinrankEq K W hd
+  obtain ⟨P, hP⟩ := (nonempty_equiv_baseChange_iff_exists_matrix b c L ρ σ).1 h
+  -- The matrix `P` is defined over a subalgebra `S` of finite type.
+  obtain ⟨S, hS, hle⟩ := Matrix.GeneralLinearGroup.exists_fg_le_range_map_val (R := K)
+    (inferInstance : (Subgroup.zpowers P).FG)
+  have hval : (S.val : S →+* L) = algebraMap S L := by
+    rw [Subalgebra.algebraMap_eq, Algebra.algebraMap_self, RingHom.id_comp]
+  rw [hval] at hle
+  obtain ⟨Q, rfl⟩ := hle (Subgroup.mem_zpowers P)
+  have : Algebra.FiniteType K S := S.fg_iff_finiteType.mp hS
+  -- Specialize at a maximal ideal of `S`.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal S
+  let := Ideal.Quotient.field m
+  have : Module.Finite K (S ⧸ m) := finite_of_finite_type_of_isJacobsonRing K (S ⧸ m)
+  obtain ⟨e⟩ := (nonempty_equiv_baseChange_iff_exists_matrix b c (S ⧸ m) ρ σ).2
+    ⟨Q.map (algebraMap S (S ⧸ m)), fun g ↦ by
+      have h : Q.val * (LinearMap.toMatrix b b (ρ g)).map (algebraMap K S) =
+          (LinearMap.toMatrix c c (σ g)).map (algebraMap K S) * Q.val :=
+        Matrix.map_injective (f := algebraMap S L) (FaithfulSMul.algebraMap_injective S L) <| by
+          simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using hP g
+      simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using
+        congrArg (fun M : Matrix _ _ S ↦ M.map (algebraMap S (S ⧸ m))) h⟩
+  exact nonempty_equiv_of_equiv_baseChange_of_finite e
 
-/-- Two finite-dimensional semisimple representations over a field `K` are equivalent if and only
-if they are equivalent after extending scalars to a nonzero commutative `K`-algebra. -/
-theorem nonempty_equiv_baseChange_iff (ρ : Representation K G V) (σ : Representation K G W)
-    [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation] :
+/-- Representations of a monoid over a field `K`, the first of which is finite-dimensional, are
+equivalent if and only if they are equivalent after extending scalars to a nonzero commutative
+`K`-algebra. -/
+theorem nonempty_equiv_baseChange_iff [Nontrivial L] [FiniteDimensional K V]
+    (ρ : Representation K G V) (σ : Representation K G W) :
     Nonempty ((baseChange L ρ).Equiv (baseChange L σ)) ↔ Nonempty (ρ.Equiv σ) :=
-  ⟨nonempty_equiv_of_nonempty_equiv_baseChange ρ σ, fun ⟨e⟩ => ⟨e.baseChange L⟩⟩
-
-end Field
+  ⟨nonempty_equiv_of_nonempty_equiv_baseChange ρ σ, fun ⟨e⟩ ↦ ⟨e.baseChange L⟩⟩
 
 end Representation

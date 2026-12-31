@@ -12,9 +12,9 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
@@ -63,6 +63,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
+* `TauCeti.deriv_and_deriv_deriv_mul_eq_of_eventuallyEq`: the first and second product rules
+  on both sides of a local identity `f g = h k`.
 * `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
   linear second-order equation at a point are solutions.
 * `TauCeti.hasDerivAt_deriv_sum_of_eventuallyEq`: the second derivative of a function locally
@@ -183,6 +185,30 @@ theorem hasDerivAt_deriv_sum_of_eventuallyEq {ι : Type*} {t : Finset ι} {g : �
 
 end AddSub
 
+section Product
+
+variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
+  {f g h k : 𝕜 → A} {x : 𝕜}
+
+/-- The first and second product rules on both sides of a local identity `f g = h k`. -/
+theorem deriv_and_deriv_deriv_mul_eq_of_eventuallyEq
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x)
+    (hh : ContDiffAt 𝕜 2 h x) (hk : ContDiffAt 𝕜 2 k x)
+    (hrel : ∀ᶠ y in 𝓝 x, f y * g y = h y * k y) :
+    deriv f x * g x + f x * deriv g x = deriv h x * k x + h x * deriv k x ∧
+      deriv (deriv f) x * g x + 2 * (deriv f x * deriv g x) + f x * deriv (deriv g) x =
+        deriv (deriv h) x * k x + 2 * (deriv h x * deriv k x) + h x * deriv (deriv k) x := by
+  have he : (fun y ↦ f y * g y) =ᶠ[𝓝 x] fun y ↦ h y * k y := hrel
+  constructor
+  · rw [← deriv_fun_mul (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero),
+      he.deriv_eq,
+      deriv_fun_mul (hh.differentiableAt two_ne_zero) (hk.differentiableAt two_ne_zero)]
+  · have h₂ := he.iteratedDeriv_eq 2
+    rw [iteratedDeriv_two_fun_mul hf hg, iteratedDeriv_two_fun_mul hh hk] at h₂
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using h₂
+
+end Product
+
 section Quadratic
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -205,23 +231,6 @@ theorem deriv_deriv_quadratic (a b c t : 𝕜) :
     funext fun s ↦ (hasDerivAt_quadratic a b c s).deriv
   rw [h]
   simp
-
-/-- First and second derivatives after precomposition with squaring. -/
-theorem _root_.ContDiffAt.deriv_comp_sq {u : 𝕜 → 𝕜} {z : 𝕜} (hu : ContDiffAt 𝕜 2 u (z ^ 2)) :
-    deriv (fun y ↦ u (y ^ 2)) z = 2 * z * deriv u (z ^ 2) ∧
-      deriv (deriv fun y ↦ u (y ^ 2)) z =
-        2 * deriv u (z ^ 2) + 4 * z ^ 2 * deriv (deriv u) (z ^ 2) := by
-  have hs : ContDiffAt 𝕜 2 (fun y : 𝕜 ↦ y ^ 2) z := by fun_prop
-  have hd : deriv (fun y : 𝕜 ↦ y ^ 2) = fun y ↦ 2 * y := by
-    ext y
-    simp
-  constructor
-  · simpa [mul_comm, Function.comp_def] using! ((hu.differentiableAt (by decide)).hasDerivAt.comp z
-      (hasDerivAt_pow 2 z)).deriv
-  · have h := iteratedDeriv_comp_two (f := fun y : 𝕜 ↦ y ^ 2) hu hs
-    simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd, Function.comp_def] at h
-    rw [h, ((hasDerivAt_id' z).const_mul 2).deriv]
-    ring
 
 /-- Subtracting a quadratic subtracts its exact second derivative. -/
 theorem _root_.ContDiffAt.deriv_deriv_sub_quadratic {B : 𝕜 → 𝕜} {t : 𝕜}

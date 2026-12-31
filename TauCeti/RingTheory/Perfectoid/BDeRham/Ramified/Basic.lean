@@ -227,6 +227,15 @@ theorem surjective_fontaineThetaBDeRhamPlus (h : Function.Surjective θ) :
   let ⟨x, hx⟩ := surjective_fontaineThetaAway π R p f Q C h c
   ⟨algebraMap L B⁺ x, by rw [fontaineThetaBDeRhamPlus_algebraMap_away, hx]⟩
 
+/-- Fontaine's map on `B_dR⁺` kills `bDeRhamPlusIdeal`. If `untiltIdeal` is finitely generated, this
+ideal is the whole kernel, see `ker_fontaineThetaBDeRhamPlus_of_fg`. -/
+theorem bDeRhamPlusIdeal_le_ker_fontaineThetaBDeRhamPlus :
+    bDeRhamPlusIdeal π R p f Q ≤ RingHom.ker (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) := by
+  rw [bDeRhamPlusIdeal_def, Ideal.map_le_iff_le_comap]
+  intro x hx
+  rwa [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, fontaineThetaBDeRhamPlus_algebraMap_away,
+    ← mem_untiltIdeal_iff]
+
 /-- If `untiltIdeal` is finitely generated, the kernel of Fontaine's map on `B_dR⁺` is
 `bDeRhamPlusIdeal`. -/
 theorem ker_fontaineThetaBDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :

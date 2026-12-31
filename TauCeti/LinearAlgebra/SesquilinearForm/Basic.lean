@@ -40,7 +40,8 @@ value `B x y`.
 Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
 `(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
 submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
-the form written in new coordinates.
+the form written in new coordinates. A pullback `(x, y) ↦ B (f x) (g y)` along two linear maps is
+zero once it vanishes on spanning sets of their domains.
 
 ## Main results
 
@@ -64,6 +65,8 @@ the form written in new coordinates.
 * `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
   `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
   `f` keeps symmetry, nonnegativity and positive semidefiniteness.
+* `LinearMap.apply_eq_zero_of_span_eq_top`: a sesquilinear map vanishes on the pairs
+  `(f x, g y)` once it vanishes on those with `x` and `y` in spanning sets.
 * `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
   `a` in a commutative star semiring.
 -/
@@ -201,6 +204,17 @@ linear map is positive semidefinite. -/
 theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
     (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
   ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+/-- A sesquilinear map vanishes on all pairs `(f x, g y)` once it vanishes on the pairs with `x`
+and `y` in spanning sets. -/
+theorem apply_eq_zero_of_span_eq_top {P V₁ V₂ : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂] {I : R →+* R}
+    (B : M →ₛₗ[I] N →ₗ[R] P) (f : V₁ →ₗ[R] M) (g : V₂ →ₗ[R] N) {S₁ : Set V₁} {S₂ : Set V₂}
+    (hS₁ : Submodule.span R S₁ = ⊤) (hS₂ : Submodule.span R S₂ = ⊤)
+    (h : ∀ x ∈ S₁, ∀ y ∈ S₂, B (f x) (g y) = 0) (x : V₁) (y : V₂) : B (f x) (g y) = 0 := by
+  have : (B.comp f).compl₂ g = 0 :=
+    ext_on hS₁ fun x hx ↦ ext_on hS₂ fun y hy ↦ h x hx y hy
+  exact congr_fun₂ this x y
 
 end Pullback
 

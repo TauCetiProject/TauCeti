@@ -61,7 +61,7 @@ regularizations `S_k = (w ↦ S (σ_k (· - w)))` of `S`
   is `∫ ψ S_k ∘ F ∘ ι`, so `a n k` tends to it as `n → ∞`, by continuity of `S_k ∘ F`.
 
 In a regular space the limits of the rows and of the columns of a jointly convergent double
-sequence are the joint limit (`Filter.Tendsto.tendsto_of_forall_tendsto`), which gives the
+sequence are the joint limit (`Filter.Tendsto.tendsto_of_eventually_tendsto`), which gives the
 equality.
 
 ## Main results
@@ -537,8 +537,8 @@ theorem pullbackInl_pullback {W : Opens (WithLp 2 (E × D))}
     tendsto_addSndPullback_pullback hg hgU h ψ (ContDiffBump.tendsto_rOut_shrinking _)
       fun _ _ ↦ tensorBump_apply _ _ _ _
   -- (4) The two iterated limits agree with the joint limit.
-  exact (tendsto_nhds_unique hR1' (hJ.tendsto_of_forall_tendsto hR1)).trans
-    (tendsto_nhds_unique hR2' (hJ.tendsto_of_forall_tendsto' hR2)).symm
+  exact (tendsto_nhds_unique hR1' (hJ.tendsto_of_eventually_tendsto (.of_forall hR1))).trans
+    (tendsto_nhds_unique hR2' (hJ.tendsto_of_eventually_tendsto' (.of_forall hR2))).symm
 
 end Restriction
 
