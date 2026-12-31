@@ -34,6 +34,8 @@ alone does not imply infiniteness for general coded trees.
   in a tree.
 * `TauCeti.SecondOrder.CodedSet.IsBinaryTree`, `IsInfiniteBinaryTree`, and `IsPath`: binary
   specializations (`2^{<N}`) [S, I.10.1].
+* `TauCeti.SecondOrder.CodedSet.IsExtendible`: nodes of a coded set admitting extensions of
+  arbitrarily large length [S, I.10.2].
 
 ## Main results
 
@@ -44,6 +46,11 @@ alone does not imply infiniteness for general coded trees.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath.isInfiniteNatTree`, `IsPath.isInfiniteBinaryTree`, and
   `IsNatPath.isPath`: a tree with a coded infinite path is infinite, and every path through a
   binary tree is a binary path.
+* `TauCeti.SecondOrder.CodedSet.IsInfiniteNatTree.isExtendible_zero`,
+  `IsNatTree.not_isExtendible_iff`, `IsBinaryTree.exists_isExtendible_child`, and
+  `exists_isExtendible`: basic properties and `Σ⁰₂` comprehension for extendible nodes.
+* `TauCeti.SecondOrder.CodedSet.IsNatSeq.exists_isNatPath`: extracting a coded infinite path from
+  a coded sequence of coherent prefix codes in `T`.
 * `TauCeti.SecondOrder.CodedSet.exists_fullNatTree`, `exists_fullBinaryTree`, and
   `exists_prefixTree_of_isNatSeq`: concrete witnesses in any model of `basicAxioms`, `Σ⁰₁`
   induction, and `Σ⁰₀` comprehension.
@@ -141,6 +148,15 @@ def IsPath (f T : CodedSet M) : Prop :=
 theorem isPath_def (f T : CodedSet M) :
     f.IsPath T ↔
       f.IsNatPath T ∧ ∀ i j : N, L2.pair i j ∈ f → j = L2.zero ∨ j = L2.one :=
+  (Iff.rfl)
+
+/-- `s` belongs to `T` and has extensions in `T` of arbitrarily large length [S, I.10.2]. -/
+def IsExtendible (T : CodedSet M) (s : N) : Prop :=
+  s ∈ T ∧ ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.le k l ∧ L2.IsSeqCode t l
+
+theorem isExtendible_def (T : CodedSet M) (s : N) :
+    T.IsExtendible s ↔
+      s ∈ T ∧ ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.le k l ∧ L2.IsSeqCode t l :=
   (Iff.rfl)
 
 end Defs
@@ -281,6 +297,72 @@ theorem IsPath.isInfiniteBinaryTree {f T : CodedSet M} (hT : T.IsBinaryTree) (hf
     exact ⟨s, hs, (L2.isBinarySeqCode_def s k).mpr
       ⟨hsk, fun i j hi hat => hf.2 i j ((hagree i j hi).mpr hat)⟩⟩⟩
 
+/-- Every extendible node belongs to the tree. -/
+theorem IsExtendible.mem {T : CodedSet M} {s : N} (h : T.IsExtendible s) : s ∈ T :=
+  h.1
+
+/-- The empty sequence `0` is extendible in every infinite coded tree. -/
+theorem IsInfiniteNatTree.isExtendible_zero (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {T : CodedSet M} (hT : T.IsInfiniteNatTree) : T.IsExtendible L2.zero :=
+  ⟨hT.zero_mem hB, fun k => by
+    obtain ⟨t, ht, htk⟩ := hT.exists_mem_isSeqCode k
+    exact ⟨t, ht, L2.isSeqPrefix_zero_of_isSeqCode hB hI htk, k, L2.le_refl k, htk⟩⟩
+
+/-- In a coded tree, a node fails to be extendible iff all its extensions in `T` have length
+bounded below some `k`. -/
+theorem IsNatTree.not_isExtendible_iff {T : CodedSet M} (hT : T.IsNatTree) {u : N} :
+    ¬ T.IsExtendible u ↔
+      ∃ k : N, ∀ t ∈ T, L2.IsSeqPrefix u t → ∀ m : N, L2.le k m → ¬ L2.IsSeqCode t m := by
+  refine ⟨fun hu => ?_, fun ⟨k, hk⟩ ⟨_, hall⟩ => ?_⟩
+  · by_cases hmem : u ∈ T
+    · have h : ¬ ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix u t ∧ ∃ m : N, L2.le k m ∧ L2.IsSeqCode t m :=
+        fun hall => hu ⟨hmem, hall⟩
+      push Not at h
+      exact h
+    · exact ⟨L2.zero, fun t ht hp _ _ _ => hmem (hT.mem_of_isSeqPrefix ht hp)⟩
+  · obtain ⟨t, ht, hp, m, hkm, htm⟩ := hall k
+    exact hk t ht hp m hkm htm
+
+/-- Every extendible node of a coded binary tree has an extendible binary child [S, I.10.2]. -/
+theorem IsBinaryTree.exists_isExtendible_child (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    {T : CodedSet M} (hT : T.IsBinaryTree) {s l : N}
+    (hs : T.IsExtendible s) (hsl : L2.IsSeqCode s l) :
+    ∃ b s' : N, (b = L2.zero ∨ b = L2.one) ∧ L2.ExtendsSeq s l b s' ∧ T.IsExtendible s' := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨hTcode, -⟩ := (isBinaryTree_def T).mp hT
+  obtain ⟨s₀, h0, -⟩ := L2.existsUnique_extendsSeq hB hI hsl L2.zero
+  obtain ⟨s₁, h1, -⟩ := L2.existsUnique_extendsSeq hB hI hsl L2.one
+  by_contra hnone
+  have hne0 : ¬ T.IsExtendible s₀ := fun h => hnone ⟨L2.zero, s₀, .inl rfl, h0, h⟩
+  have hne1 : ¬ T.IsExtendible s₁ := fun h => hnone ⟨L2.one, s₁, .inr rfl, h1, h⟩
+  obtain ⟨k₀, hk₀⟩ := hT.isNatTree.not_isExtendible_iff.mp hne0
+  obtain ⟨k₁, hk₁⟩ := hT.isNatTree.not_isExtendible_iff.mp hne1
+  let k := L2.add (L2.add k₀ k₁) (L2.add l L2.one)
+  obtain ⟨t, ht, hst, m, hkm, htm⟩ := hs.2 k
+  have hl1m : L2.le (L2.add l L2.one) m :=
+    L2.le_trans hB hI0 (L2.le_add_left hB hI0 (L2.add k₀ k₁) (L2.add l L2.one)) hkm
+  have hlm : L2.lt l m := (L2.add_one_le_iff hB hI0).mp hl1m
+  obtain ⟨j, hj, -⟩ := htm.existsUnique_seqAt hB hI0 hlm
+  obtain ⟨mt, hmt⟩ := hTcode t ht
+  obtain rfl := hmt.isSeqCode.unique_length hB hI0 htm
+  have hjbin : j = L2.zero ∨ j = L2.one := ((L2.isBinarySeqCode_def t mt).mp hmt).2 l j hlm hj
+  obtain ⟨u, ⟨hu, hut⟩, -⟩ := L2.existsUnique_prefix_of_isSeqCode hB hI htm hl1m
+  have hsu : L2.ExtendsSeq s l j u := (L2.extendsSeq_def s l j u).mpr
+    ⟨hsl, hu, fun i y hi =>
+      (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hsl htm).mp hst).2 i y hi).trans
+        (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hu htm).mp hut).2 i y
+          (L2.lt_trans hB hI0 hi (L2.lt_add_one hB l))).symm,
+     (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hu htm).mp hut).2 l j (L2.lt_add_one hB l)).mpr hj⟩
+  have hk01 : L2.le (L2.add k₀ k₁) mt :=
+    L2.le_trans hB hI0 (L2.le_add_right hB hI0 (L2.add k₀ k₁) (L2.add l L2.one)) hkm
+  rcases hjbin with rfl | rfl
+  · have hEq := hsu.unique hB hI0 h0
+    exact hk₀ t ht (hEq ▸ hut) mt
+      (L2.le_trans hB hI0 (L2.le_add_right hB hI0 k₀ k₁) hk01) htm
+  · have hEq := hsu.unique hB hI0 h1
+    exact hk₁ t ht (hEq ▸ hut) mt
+      (L2.le_trans hB hI0 (L2.le_add_left hB hI0 k₀ k₁) hk01) htm
+
 end Properties
 
 section Witnesses
@@ -403,6 +485,129 @@ theorem exists_prefixTree_of_isNatSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
       have hjy := hf.eq_of_mem ((hagree' l j (L2.lt_add_one hB l)).mp hext'.2.2.2) hy
       exact hjy ▸ L2.lt_add_one hB y⟩
   exact ⟨T, hT_iff, hpath.isInfiniteNatTree htree, hfin, hpath⟩
+
+/-- `Σ⁰₂` formula expressing the negation of the extension quantifier in `IsExtendible`. -/
+private def notExtendibleBodyFormula : BareFormula L2 1 1 :=
+  ∃ⁿ (∀ⁿ (∼(.bdMem (&(Fin.last 2)) 0 ⊓
+    L2.isSeqPrefixFormula (&(Fin.last 0).castSucc.castSucc) (&(Fin.last 2)) ⊓
+    L2.exLtN (&(Fin.last 2) + 1)
+      (L2.leFormula (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 3)) ⊓
+        L2.isSeqCodeFormula (&(Fin.last 2).castSucc) (&(Fin.last 3))))))
+
+/-- The coded set of extendible nodes of `T` exists in any model of `basicAxioms`, `Σ⁰₀`
+induction, and `Σ⁰₂` comprehension [S, I.10.2]. -/
+theorem exists_isExtendible (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ sigma0kCA 2) (T : CodedSet M) :
+    ∃ E : CodedSet M, ∀ s : N, s ∈ E ↔ T.IsExtendible s := by
+  have hφ : notExtendibleBodyFormula.IsSigma0 2 :=
+    .exN (.lift (.allN (.lift (.sigma00 (by simp)))))
+  obtain ⟨B, hBmem⟩ :=
+    (M.satisfies_caInstance notExtendibleBodyFormula).mp
+      (models_sigma0kCA_iff.mp hCA 0 1 notExtendibleBodyFormula hφ) Fin.elim0 ![T]
+  have hCA0 : M ⊨ sigma0kCA 0 := hCA.mono (sigma0kCA_mono (Nat.zero_le 2))
+  obtain ⟨Bc, hBc⟩ := exists_compl_codedSet hCA0 B
+  obtain ⟨E, hE⟩ := exists_inter_codedSet hCA0 T Bc
+  refine ⟨E, fun s => ?_⟩
+  rw [hE s, hBc s, hBmem s, isExtendible_def]
+  simp only [notExtendibleBodyFormula, BareFormula.Realize, BoundedFormula.realize_exN,
+    BoundedFormula.realize_allN, BoundedFormula.realize_not, BoundedFormula.realize_inf,
+    BoundedFormula.realize_bdMem, L2.realize_isSeqPrefixFormula hB hI, L2.realize_exLtN,
+    L2.realize_leFormula, L2.realize_isSeqCodeFormula hB hI, L2.realize_add, L2.realize_one,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, and_assoc]
+  refine and_congr_right fun _ => ?_
+  push Not
+  exact forall_congr' fun k => exists_congr fun t =>
+    and_congr_right fun _ => and_congr_right fun _ =>
+      ⟨fun ⟨l, _, hkl, htl⟩ => ⟨l, hkl, htl⟩,
+       fun ⟨l, hkl, htl⟩ => ⟨l, htl.lt_add_one hB hI, hkl, htl⟩⟩
+
+/-- `Σ⁰₁` formula extracting `{(i, j) | ∃ s, (i + 1, s) ∈ g ∧ SeqAt s i j}` from `g`. -/
+private def pathOfPrefixesSigmaFormula : BareFormula L2 1 1 :=
+  ∃ⁿ (L2.exPairFormula (&(Fin.last 0).castSucc)
+    (.bdMem (L2.pairTerm (&(Fin.last 2).castSucc + 1) (&(Fin.last 1).castSucc.castSucc)) 0 ⊓
+      L2.seqAtFormula (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 2).castSucc)
+        (&(Fin.last 3))))
+
+/-- `Π⁰₁` formula equivalent to `pathOfPrefixesSigmaFormula` when `g` is a total sequence. -/
+private def pathOfPrefixesPiFormula : BareFormula L2 1 1 :=
+  ∀ⁿ (L2.exPairFormula (&(Fin.last 0).castSucc)
+    (.bdMem (L2.pairTerm (&(Fin.last 2).castSucc + 1) (&(Fin.last 1).castSucc.castSucc)) 0 ⟹
+      L2.seqAtFormula (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 2).castSucc)
+        (&(Fin.last 3))))
+
+private theorem realize_pathOfPrefixes_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {g : CodedSet M} (hg : g.IsNatSeq) (p : N) :
+    (pathOfPrefixesSigmaFormula.Realize M (Fin.snoc Fin.elim0 p) ![g] ↔
+        ∃ i j s : N, p = L2.pair i j ∧ L2.pair (L2.add i L2.one) s ∈ g ∧ L2.SeqAt s i j) ∧
+      (pathOfPrefixesPiFormula.Realize M (Fin.snoc Fin.elim0 p) ![g] ↔
+        ∃ i j s : N, p = L2.pair i j ∧ L2.pair (L2.add i L2.one) s ∈ g ∧ L2.SeqAt s i j) := by
+  have hS : pathOfPrefixesSigmaFormula.Realize M (Fin.snoc Fin.elim0 p) ![g] ↔
+      ∃ i j s : N, p = L2.pair i j ∧ L2.pair (L2.add i L2.one) s ∈ g ∧ L2.SeqAt s i j := by
+    simp only [pathOfPrefixesSigmaFormula, BareFormula.Realize, BoundedFormula.realize_exN,
+      L2.realize_exPairFormula hB hI, BoundedFormula.realize_inf, BoundedFormula.realize_bdMem,
+      L2.realize_seqAtFormula hB hI, L2.realize_pairTerm, L2.realize_add, L2.realize_one,
+      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+      Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
+    exact ⟨fun ⟨s, i, j, hp, hgs, hat⟩ => ⟨i, j, s, hp, hgs, hat⟩,
+      fun ⟨i, j, s, hp, hgs, hat⟩ => ⟨s, i, j, hp, hgs, hat⟩⟩
+  refine ⟨hS, ?_⟩
+  simp only [pathOfPrefixesPiFormula, BareFormula.Realize, BoundedFormula.realize_allN,
+    L2.realize_exPairFormula hB hI, BoundedFormula.realize_imp, BoundedFormula.realize_bdMem,
+    L2.realize_seqAtFormula hB hI, L2.realize_pairTerm, L2.realize_add, L2.realize_one,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
+  constructor
+  · intro h
+    obtain ⟨i, j, hp, -⟩ := h L2.zero
+    obtain ⟨s₀, hgs₀, -⟩ := ((isNatSeq_def g).mp hg).2 (L2.add i L2.one)
+    obtain ⟨i', j', hp', himp⟩ := h s₀
+    obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp (hp.symm.trans hp')
+    exact ⟨i, j, s₀, hp, hgs₀, himp hgs₀⟩
+  · rintro ⟨i, j, s, rfl, hgs, hat⟩ s'
+    refine ⟨i, j, rfl, fun hgs' => ?_⟩
+    exact hg.eq_of_mem hgs' hgs ▸ hat
+
+/-- A coded total sequence `g` of coherent finite prefix codes inside `T` determines a coded
+infinite path through `T` in any model of `basicAxioms`, `Σ⁰₀` induction, and `Δ⁰₁`
+comprehension. -/
+theorem IsNatSeq.exists_isNatPath (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ delta01CA) {T g : CodedSet M} (hg : g.IsNatSeq)
+    (hmem : ∀ k s : N, L2.pair k s ∈ g → s ∈ T ∧ L2.IsSeqCode s k)
+    (hagree : ∀ k s i s' j : N, L2.lt i k → L2.pair k s ∈ g →
+      L2.pair (L2.add i L2.one) s' ∈ g → (L2.SeqAt s' i j ↔ L2.SeqAt s i j)) :
+    ∃ f : CodedSet M, f.IsNatPath T ∧
+      ∀ i s j : N, L2.pair (L2.add i L2.one) s ∈ g → (L2.pair i j ∈ f ↔ L2.SeqAt s i j) := by
+  have hSigma : pathOfPrefixesSigmaFormula.IsSigma0 1 :=
+    .exN (.lift (.sigma00 (by simp)))
+  have hPi : pathOfPrefixesPiFormula.IsPi0 1 :=
+    .allN (.lift (.sigma00 (by simp)))
+  have hreal := realize_pathOfPrefixes_iff hB hI hg
+  obtain ⟨f, hf⟩ := (M.satisfies_deltaCAInstance pathOfPrefixesSigmaFormula
+    pathOfPrefixesPiFormula).mp (models_delta0kCA_iff.mp hCA 0 1 _ _ hSigma hPi) Fin.elim0 ![g]
+    (fun p => (hreal p).1.trans (hreal p).2.symm)
+  have hf_mem : ∀ p : N, p ∈ f ↔
+      ∃ i j s : N, p = L2.pair i j ∧ L2.pair (L2.add i L2.one) s ∈ g ∧ L2.SeqAt s i j :=
+    fun p => (hf p).trans (hreal p).1
+  have hf_pair : ∀ i s j : N, L2.pair (L2.add i L2.one) s ∈ g →
+      (L2.pair i j ∈ f ↔ L2.SeqAt s i j) := fun i s j hgs => by
+    rw [hf_mem]
+    refine ⟨?_, fun hat => ⟨i, j, s, rfl, hgs, hat⟩⟩
+    rintro ⟨i', j', s', hp, hgs', hat'⟩
+    obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hp
+    exact hg.eq_of_mem hgs' hgs ▸ hat'
+  refine ⟨f, (isNatPath_def f T).mpr ⟨(isNatSeq_def f).mpr ⟨fun p hp => ?_, fun i => ?_⟩,
+    fun k => ?_⟩, hf_pair⟩
+  · obtain ⟨i, j, -, hpEq, -, -⟩ := (hf_mem p).mp hp
+    exact ⟨i, j, hpEq⟩
+  · obtain ⟨s, hgs, -⟩ := ((isNatSeq_def g).mp hg).2 (L2.add i L2.one)
+    exact (existsUnique_congr fun j => (hf_pair i s j hgs).symm).mp
+      ((hmem _ s hgs).2.existsUnique_seqAt hB hI (L2.lt_add_one hB i))
+  · obtain ⟨s, hgs, -⟩ := ((isNatSeq_def g).mp hg).2 k
+    obtain ⟨hsT, hcode⟩ := hmem k s hgs
+    refine ⟨s, hsT, hcode, fun i j hi => ?_⟩
+    obtain ⟨s', hgs', -⟩ := ((isNatSeq_def g).mp hg).2 (L2.add i L2.one)
+    exact (hf_pair i s' j hgs').trans (hagree k s i s' j hi hgs hgs')
 
 end Witnesses
 

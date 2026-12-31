@@ -114,6 +114,10 @@ theorem RCA0_subset_WKL0 : RCA0 ⊆ WKL0 :=
 theorem WKL_mem_WKL0 : WKL ∈ WKL0 :=
   Set.mem_union_right _ (Set.mem_singleton WKL)
 
+/-- Membership characterization of the theory `WKL₀`. -/
+@[simp] theorem mem_WKL0_iff {σ : Sentence L2} : σ ∈ WKL0 ↔ σ ∈ RCA0 ∨ σ = WKL := by
+  simp [WKL0_def, or_comm]
+
 /-- A model satisfies `WKL₀` iff it satisfies `RCA₀` and `WKL`. -/
 theorem models_WKL0_iff {N : Type w} [L2.Structure N] {M : SecondOrder.Model N} :
     M ⊨ WKL0 ↔ M ⊨ RCA0 ∧ M ⊨ WKL := by
@@ -183,98 +187,6 @@ section ACA0EntailsWKL0
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- `s` belongs to `T` and has extensions in `T` of arbitrarily large length [S, I.10.2]. -/
-private def Extendible (T : CodedSet M) (s : N) : Prop :=
-  s ∈ T ∧ ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix s t ∧ ∃ l : N, L2.le k l ∧ L2.IsSeqCode t l
-
-/-- Arithmetical formula defining `Extendible T s` with set parameter `T`. -/
-private def extendibleFormula : BareFormula L2 1 1 :=
-  .bdMem (&(Fin.last 0)) 0 ⊓
-    ∀ⁿ (∃ⁿ (.bdMem (&(Fin.last 2)) 0 ⊓
-      L2.isSeqPrefixFormula (&(Fin.last 0).castSucc.castSucc) (&(Fin.last 2)) ⊓
-      L2.exLtN (&(Fin.last 2) + 1)
-        (L2.leFormula (&(Fin.last 1).castSucc.castSucc) (&(Fin.last 3)) ⊓
-          L2.isSeqCodeFormula (&(Fin.last 2).castSucc) (&(Fin.last 3)))))
-
-private theorem exists_extendible_set (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ arithCA) (T : CodedSet M) :
-    ∃ E : CodedSet M, ∀ s : N, s ∈ E ↔ Extendible T s := by
-  have hφ : extendibleFormula.IsArithmetical := by
-    simp [extendibleFormula, (L2.isSigma00_isSeqPrefixFormula _ _).isSetQF,
-      (L2.isSigma00_isSeqCodeFormula _ _).isSetQF]
-  obtain ⟨E, hE⟩ :=
-    (M.satisfies_caInstance extendibleFormula).mp
-      (models_arithCA_iff.mp hCA 0 1 extendibleFormula hφ) Fin.elim0 ![T]
-  refine ⟨E, fun s => (hE s).trans ?_⟩
-  simp only [extendibleFormula, Extendible, BareFormula.Realize, BoundedFormula.realize_inf,
-    BoundedFormula.realize_allN, BoundedFormula.realize_exN, BoundedFormula.realize_bdMem,
-    L2.realize_isSeqPrefixFormula hB hI0, L2.realize_exLtN, L2.realize_leFormula,
-    L2.realize_isSeqCodeFormula hB hI0, L2.realize_add, L2.realize_one,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero, and_assoc]
-  exact and_congr_right fun _ => forall_congr' fun k => exists_congr fun t =>
-    and_congr_right fun _ => and_congr_right fun _ =>
-      ⟨fun ⟨l, _, hkl, htl⟩ => ⟨l, hkl, htl⟩,
-       fun ⟨l, hkl, htl⟩ => ⟨l, htl.lt_add_one hB hI0, hkl, htl⟩⟩
-
-private theorem extendible_zero (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) : Extendible T L2.zero :=
-  ⟨hT.isInfiniteNatTree.zero_mem hB, fun k => by
-    obtain ⟨t, ht, htk⟩ := ((CodedSet.isInfiniteBinaryTree_def T).mp hT).2 k
-    exact ⟨t, ht, L2.isSeqPrefix_zero_of_isSeqCode hB hI0 htk.isSeqCode,
-      k, L2.le_refl k, htk.isSeqCode⟩⟩
-
-private theorem not_extendible_bound {T : CodedSet M} (hT : T.IsBinaryTree)
-    {u : N} (hu : ¬ Extendible T u) :
-    ∃ k : N, ∀ t ∈ T, L2.IsSeqPrefix u t → ∀ m : N, L2.le k m → ¬ L2.IsSeqCode t m := by
-  by_cases hmem : u ∈ T
-  · have h : ¬ ∀ k : N, ∃ t ∈ T, L2.IsSeqPrefix u t ∧ ∃ m : N, L2.le k m ∧ L2.IsSeqCode t m :=
-      fun hall => hu ⟨hmem, hall⟩
-    push Not at h
-    exact h
-  · exact ⟨L2.zero, fun t ht hp _ _ _ =>
-      hmem (((CodedSet.isBinaryTree_def T).mp hT).2 u t ht hp)⟩
-
-private theorem extendible_exists_child (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    {T : CodedSet M} (hT : T.IsInfiniteBinaryTree) {s l : N}
-    (hs : Extendible T s) (hsl : L2.IsSeqCode s l) :
-    ∃ b s' : N, (b = L2.zero ∨ b = L2.one) ∧ L2.ExtendsSeq s l b s' ∧ Extendible T s' := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  have hTbin : T.IsBinaryTree := hT.isBinaryTree
-  obtain ⟨hTcode, -⟩ := (CodedSet.isBinaryTree_def T).mp hTbin
-  obtain ⟨s₀, h0, -⟩ := L2.existsUnique_extendsSeq hB hI hsl L2.zero
-  obtain ⟨s₁, h1, -⟩ := L2.existsUnique_extendsSeq hB hI hsl L2.one
-  by_contra hnone
-  have hne0 : ¬ Extendible T s₀ := fun h => hnone ⟨L2.zero, s₀, .inl rfl, h0, h⟩
-  have hne1 : ¬ Extendible T s₁ := fun h => hnone ⟨L2.one, s₁, .inr rfl, h1, h⟩
-  obtain ⟨k₀, hk₀⟩ := not_extendible_bound hTbin hne0
-  obtain ⟨k₁, hk₁⟩ := not_extendible_bound hTbin hne1
-  let k := L2.add (L2.add k₀ k₁) (L2.add l L2.one)
-  obtain ⟨t, ht, hst, m, hkm, htm⟩ := hs.2 k
-  have hl1m : L2.le (L2.add l L2.one) m :=
-    L2.le_trans hB hI0 (L2.le_add_left hB hI0 (L2.add k₀ k₁) (L2.add l L2.one)) hkm
-  have hlm : L2.lt l m := (L2.add_one_le_iff hB hI0).mp hl1m
-  obtain ⟨j, hj, -⟩ := htm.existsUnique_seqAt hB hI0 hlm
-  obtain ⟨mt, hmt⟩ := hTcode t ht
-  obtain rfl := hmt.isSeqCode.unique_length hB hI0 htm
-  have hjbin : j = L2.zero ∨ j = L2.one := ((L2.isBinarySeqCode_def t mt).mp hmt).2 l j hlm hj
-  obtain ⟨u, ⟨hu, hut⟩, -⟩ := L2.existsUnique_prefix_of_isSeqCode hB hI htm hl1m
-  have hsu : L2.ExtendsSeq s l j u := (L2.extendsSeq_def s l j u).mpr
-    ⟨hsl, hu, fun i y hi =>
-      (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hsl htm).mp hst).2 i y hi).trans
-        (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hu htm).mp hut).2 i y
-          (L2.lt_trans hB hI0 hi (L2.lt_add_one hB l))).symm,
-     (((L2.isSeqPrefix_iff_of_isSeqCode hB hI0 hu htm).mp hut).2 l j (L2.lt_add_one hB l)).mpr hj⟩
-  have hk01 : L2.le (L2.add k₀ k₁) mt :=
-    L2.le_trans hB hI0 (L2.le_add_right hB hI0 (L2.add k₀ k₁) (L2.add l L2.one)) hkm
-  rcases hjbin with rfl | rfl
-  · have hEq := hsu.unique hB hI0 h0
-    exact hk₀ t ht (hEq ▸ hut) mt
-      (L2.le_trans hB hI0 (L2.le_add_right hB hI0 k₀ k₁) hk01) htm
-  · have hEq := hsu.unique hB hI0 h1
-    exact hk₁ t ht (hEq ▸ hut) mt
-      (L2.le_trans hB hI0 (L2.le_add_left hB hI0 k₀ k₁) hk01) htm
-
 /-- Functional step relation selecting the leftmost extendible bit extension of `s` of length `m`,
 defaulting to `0` when neither bit extends inside `E`. -/
 private def LeftmostStepRel (E : CodedSet M) (s m y : N) : Prop :=
@@ -285,21 +197,18 @@ private def LeftmostStepRel (E : CodedSet M) (s m y : N) : Prop :=
 
 /-- Arithmetical formula defining the graph of `LeftmostStepRel E` on pairs `((s, m), y)`. -/
 private def leftmostStepGraphFormula : BareFormula L2 1 1 :=
-  let s : L2.Term (Empty ⊕ Fin 4) := &(Fin.last 1).castSucc.castSucc
-  let m : L2.Term (Empty ⊕ Fin 4) := &(Fin.last 2).castSucc
-  let y : L2.Term (Empty ⊕ Fin 4) := &(Fin.last 3)
-  let extBit (b : L2.Term (Empty ⊕ Fin 4)) : BareFormula L2 4 1 :=
+  let s : L2.Term (Empty ⊕ Fin 5) := &(Fin.last 3).castSucc
+  let m : L2.Term (Empty ⊕ Fin 5) := &(Fin.last 4)
+  let y : L2.Term (Empty ⊕ Fin 5) := &(Fin.last 2).castSucc.castSucc
+  let extBit (b : L2.Term (Empty ⊕ Fin 5)) : BareFormula L2 5 1 :=
     L2.extendsSeqFormula s m b y ⊓ .bdMem y 0
-  let hasBit (b : L2.Term (Empty ⊕ Fin 5)) : BareFormula L2 4 1 :=
-    ∃ⁿ (L2.extendsSeqFormula (&(Fin.last 1).castSucc.castSucc.castSucc)
-      (&(Fin.last 2).castSucc.castSucc) b (&(Fin.last 4)) ⊓ .bdMem (&(Fin.last 4)) 0)
-  L2.exLtN (&(Fin.last 0) + 1)
-    (L2.exLtN (&(Fin.last 0).castSucc + 1)
-      (L2.exLtN (&(Fin.last 0).castSucc.castSucc + 1)
-        ((&(Fin.last 0).castSucc.castSucc.castSucc ='
-            L2.pairTerm (L2.pairTerm s m) y) ⊓
-          (extBit 0 ⊔ ((∼(hasBit 0) ⊓ extBit 1) ⊔
-            (∼(hasBit 0) ⊓ (∼(hasBit 1) ⊓ (y =' 0))))))))
+  let hasBit (b : L2.Term (Empty ⊕ Fin 6)) : BareFormula L2 5 1 :=
+    ∃ⁿ (L2.extendsSeqFormula (&(Fin.last 3).castSucc.castSucc)
+      (&(Fin.last 4).castSucc) b (&(Fin.last 5)) ⊓ .bdMem (&(Fin.last 5)) 0)
+  L2.exPairFormula (&(Fin.last 0))
+    (L2.exPairFormula (&(Fin.last 1).castSucc)
+      (extBit 0 ⊔ ((∼(hasBit 0) ⊓ extBit 1) ⊔
+        (∼(hasBit 0) ⊓ (∼(hasBit 1) ⊓ (y =' 0))))))
 
 private theorem leftmostStepRel_existsUnique (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     (E : CodedSet M) (s m : N) : ∃! y : N, LeftmostStepRel E s m y := by
@@ -331,7 +240,8 @@ private theorem exists_leftmost_stepFun (hB : M ⊨ basicAxioms) (hI0 : M ⊨ si
   have hstep : ∀ s m : N, LeftmostStepRel E s m (step s m) :=
     fun s m => Classical.choose_spec (huniq s m).exists
   have hφ : leftmostStepGraphFormula.IsArithmetical := by
-    simp [leftmostStepGraphFormula, (L2.isSigma00_extendsSeqFormula _ _ _ _).isSetQF]
+    simp [leftmostStepGraphFormula, L2.exPairFormula_def,
+      (L2.isSigma00_extendsSeqFormula _ _ _ _).isSetQF]
   obtain ⟨G, hG⟩ :=
     (M.satisfies_caInstance leftmostStepGraphFormula).mp
       (models_arithCA_iff.mp hCA 0 1 leftmostStepGraphFormula hφ) Fin.elim0 ![E]
@@ -340,22 +250,18 @@ private theorem exists_leftmost_stepFun (hB : M ⊨ basicAxioms) (hI0 : M ⊨ si
     ext p
     rw [SetLike.mem_coe, hG p, Set.mem_image2]
     simp only [leftmostStepGraphFormula, BareFormula.Realize,
-      L2.realize_exLtN, BoundedFormula.realize_inf, BoundedFormula.realize_sup,
+      L2.realize_exPairFormula hB hI0, BoundedFormula.realize_inf, BoundedFormula.realize_sup,
       BoundedFormula.realize_not, BoundedFormula.realize_exN, BoundedFormula.realize_equal,
       BoundedFormula.realize_bdMem, L2.realize_extendsSeqFormula hB hI0,
-      L2.realize_pairTerm, L2.realize_add, L2.realize_one, L2.realize_zero,
+      L2.realize_zero, L2.realize_one,
       FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
       Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero]
     constructor
-    · rintro ⟨s, -, m, -, y, -, hp, hrel⟩
+    · rintro ⟨sm, y, rfl, s, m, rfl, hrel⟩
       have hyeq : y = step s m := (huniq s m).unique hrel (hstep s m)
-      exact ⟨s, hU s, m, hU m, by rw [hp, hyeq]⟩
+      exact ⟨s, hU s, m, hU m, by rw [hyeq]⟩
     · rintro ⟨s, -, m, -, rfl⟩
-      have hsm : L2.le (L2.pair s m) (L2.pair (L2.pair s m) (step s m)) :=
-        L2.left_le_pair hB hI0 _ _
-      exact ⟨s, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI0 (L2.left_le_pair hB hI0 s m) hsm),
-        m, (L2.lt_add_one_iff hB).mpr (L2.le_trans hB hI0 (L2.right_le_pair hB hI0 s m) hsm),
-        step s m, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 _ _), rfl, hstep s m⟩
+      exact ⟨L2.pair s m, step s m, rfl, s, m, rfl, hstep s m⟩
   exact ⟨step, (Model.isCodedFun2_def U U step).mpr (heq ▸ G.coe_mem_sets), hstep⟩
 
 /-- Arithmetical induction formula asserting that `seqCode k` lies in `E`, codes a sequence of
@@ -387,7 +293,7 @@ private theorem realize_leftmostSpecFormula (hB : M ⊨ basicAxioms) (hI0 : M �
     hseqCoded.pair_mem_graph_iff hB hI0 (hU _), exists_eq_left, forall_eq, and_assoc]
 
 private theorem leftmost_seqCode_spec (hM : M ⊨ ACA0) {T E U : CodedSet M}
-    (hT : T.IsInfiniteBinaryTree) (hE : ∀ s : N, s ∈ E ↔ Extendible T s)
+    (hT : T.IsInfiniteBinaryTree) (hE : ∀ s : N, s ∈ E ↔ T.IsExtendible s)
     (hU : ∀ x : N, x ∈ U) {step : N → N → N}
     (hstep : ∀ s m : N, LeftmostStepRel E s m (step s m))
     {seqCode : N → N} (hseqCoded : M.IsCodedFun U seqCode)
@@ -411,11 +317,12 @@ private theorem leftmost_seqCode_spec (hM : M ⊨ ACA0) {T E U : CodedSet M}
   refine fun k => (hreal k).mp (hind ?_ ?_ k)
   · exact (hreal L2.zero).mpr (by
       rw [hseq0]
-      exact ⟨(hE _).mpr (extendible_zero hB hI0 hT), L2.isSeqCode_zero_zero hB,
+      exact ⟨(hE _).mpr (hT.isInfiniteNatTree.isExtendible_zero hB hI0), L2.isSeqCode_zero_zero hB,
         fun i hi => absurd hi (L2.not_lt_zero hB i)⟩)
   · intro m hm
     obtain ⟨hEm, hcode, hagree⟩ := (hreal m).mp hm
-    obtain ⟨b, s', hb, hext, hEs'⟩ := extendible_exists_child hB hI hT ((hE _).mp hEm) hcode
+    obtain ⟨b, s', hb, hext, hEs'⟩ :=
+      hT.isBinaryTree.exists_isExtendible_child hB hI ((hE _).mp hEm) hcode
     have hsucc : ∃ b' : N, L2.ExtendsSeq (seqCode m) m b' (seqCode (L2.add m L2.one)) ∧
         seqCode (L2.add m L2.one) ∈ E := by
       rw [hseqSucc m]
@@ -432,62 +339,6 @@ private theorem leftmost_seqCode_spec (hM : M ⊨ ACA0) {T E U : CodedSet M}
     · exact (hagree i him j).trans (hagree' i j him)
     · exact Iff.rfl
 
-/-- Arithmetical formula extracting the graph `{(i, j) | seqCode(i + 1)(i) = j}` from the coded
-graph of `seqCode`. -/
-private def pathOfSeqCodesFormula : BareFormula L2 1 1 :=
-  L2.exLtN (&(Fin.last 0) + 1)
-    (L2.exLtN (&(Fin.last 0).castSucc + 1)
-      ((&(Fin.last 0).castSucc.castSucc ='
-          L2.pairTerm (&(Fin.last 1).castSucc) (&(Fin.last 2))) ⊓
-        ∃ⁿ (.bdMem (L2.pairTerm (&(Fin.last 1).castSucc.castSucc + 1) (&(Fin.last 3))) 0 ⊓
-          L2.seqAtFormula (&(Fin.last 3)) (&(Fin.last 1).castSucc.castSucc)
-            (&(Fin.last 2).castSucc))))
-
-private theorem exists_path_of_seqCodes (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    (hCA : M ⊨ arithCA) {T E U : CodedSet M} (hT : T.IsBinaryTree)
-    (hE : ∀ s : N, s ∈ E ↔ Extendible T s) (hU : ∀ x : N, x ∈ U)
-    {seqCode : N → N} (hseqCoded : M.IsCodedFun U seqCode)
-    (hspec : ∀ k : N, seqCode k ∈ E ∧ L2.IsSeqCode (seqCode k) k ∧
-      ∀ i : N, L2.lt i k → ∀ j : N, L2.SeqAt (seqCode (L2.add i L2.one)) i j ↔
-        L2.SeqAt (seqCode k) i j) :
-    ∃ f : CodedSet M, f.IsPath T := by
-  have hpathF : pathOfSeqCodesFormula.IsArithmetical := by
-    simp [pathOfSeqCodesFormula, (L2.isSigma00_seqAtFormula _ _ _).isSetQF]
-  obtain ⟨f, hf⟩ :=
-    (M.satisfies_caInstance pathOfSeqCodesFormula).mp
-      (models_arithCA_iff.mp hCA 0 1 pathOfSeqCodesFormula hpathF) Fin.elim0 ![hseqCoded.graph]
-  have hf_iff : ∀ i j : N, L2.pair i j ∈ f ↔ L2.SeqAt (seqCode (L2.add i L2.one)) i j := by
-    intro i j
-    rw [hf (L2.pair i j)]
-    simp only [pathOfSeqCodesFormula, BareFormula.Realize, L2.realize_exLtN,
-      BoundedFormula.realize_inf, BoundedFormula.realize_equal, BoundedFormula.realize_exN,
-      BoundedFormula.realize_bdMem, L2.realize_seqAtFormula hB hI0, L2.realize_pairTerm,
-      L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var, Function.comp_apply,
-      Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_zero,
-      hseqCoded.pair_mem_graph_iff hB hI0 (hU _), exists_eq_left]
-    constructor
-    · rintro ⟨i', -, j', -, hp, hat⟩
-      obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI0).mp hp
-      exact hat
-    · intro hat
-      exact ⟨i, (L2.lt_add_one_iff hB).mpr (L2.left_le_pair hB hI0 i j),
-        j, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI0 i j), rfl, hat⟩
-  have hfNatPath : f.IsNatPath T := by
-    refine (CodedSet.isNatPath_def f T).mpr
-      ⟨(CodedSet.isNatSeq_def f).mpr ⟨fun p hp => ?_, fun i => ?_⟩, fun k => ?_⟩
-    · have hp' := (hf p).mp hp
-      simp only [pathOfSeqCodesFormula, BareFormula.Realize, L2.realize_exLtN,
-        BoundedFormula.realize_inf, BoundedFormula.realize_equal, L2.realize_pairTerm,
-        FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-        Fin.snoc_last, Fin.snoc_castSucc] at hp'
-      obtain ⟨i, -, j, -, hpEq, -⟩ := hp'
-      exact ⟨i, j, hpEq⟩
-    · exact (existsUnique_congr fun j => (hf_iff i j).symm).mp
-        ((hspec (L2.add i L2.one)).2.1.existsUnique_seqAt hB hI0 (L2.lt_add_one hB i))
-    · obtain ⟨hEk, hcodek, hagree⟩ := hspec k
-      exact ⟨seqCode k, ((hE _).mp hEk).1, hcodek, fun i j hi => (hf_iff i j).trans (hagree i hi j)⟩
-  exact ⟨f, hfNatPath.isPath hB hI0 hT⟩
-
 /-- Every model of `ACA₀` satisfies Weak König's Lemma [S, I.10.2; DM, §5.6.14(1)]. -/
 theorem modelsWKL_of_models_ACA0 (hM : M ⊨ ACA0) : M.ModelsWKL := by
   have hRCA := models_RCA0_of_models_ACA0 hM
@@ -498,12 +349,25 @@ theorem modelsWKL_of_models_ACA0 (hM : M ⊨ ACA0) : M.ModelsWKL := by
   let U := codedUniv hCA0
   have hU : ∀ x : N, x ∈ U := mem_codedUniv hCA0
   intro T hT
-  obtain ⟨E, hE⟩ := exists_extendible_set hB hI0 hCA T
+  obtain ⟨E, hE⟩ := T.exists_isExtendible hB hI0 (hCA.mono (sigma0kCA_subset_arithCA 2))
   obtain ⟨step, hstepCoded, hstep⟩ := exists_leftmost_stepFun hB hI0 hCA U E hU
   obtain ⟨seqCode, hseqCoded, hseq0, hseqSucc⟩ :=
     exists_primrec_unary hRCA U hU L2.zero step hstepCoded
-  exact exists_path_of_seqCodes hB hI0 hCA hT.isBinaryTree hE hU hseqCoded
-    (leftmost_seqCode_spec hM hT hE hU hstep hseqCoded hseq0 hseqSucc)
+  have hspec := leftmost_seqCode_spec hM hT hE hU hstep hseqCoded hseq0 hseqSucc
+  have hseqNat : hseqCoded.graph.IsNatSeq :=
+    (CodedSet.isNatSeq_def _).mpr
+      ⟨fun p hp => by obtain ⟨k, -, hp'⟩ := hseqCoded.mem_graph.mp hp; exact ⟨k, seqCode k, hp'⟩,
+       fun k => (existsUnique_congr fun s =>
+          (hseqCoded.pair_mem_graph_iff hB hI0 (hU k)).symm).mp existsUnique_eq⟩
+  obtain ⟨f, hf, -⟩ := hseqNat.exists_isNatPath hB hI0 (models_RCA0_iff.mp hRCA).2.2
+    (fun k s hks => by
+      obtain rfl := (hseqCoded.pair_mem_graph_iff hB hI0 (hU k)).mp hks
+      exact ⟨((hE _).mp (hspec k).1).mem, (hspec k).2.1⟩)
+    (fun k s i s' j hi hks his' => by
+      obtain rfl := (hseqCoded.pair_mem_graph_iff hB hI0 (hU k)).mp hks
+      obtain rfl := (hseqCoded.pair_mem_graph_iff hB hI0 (hU _)).mp his'
+      exact (hspec k).2.2 i hi j)
+  exact ⟨f, hf.isPath hB hI0 hT.isBinaryTree⟩
 
 /-- Every model of `ACA₀` is a model of `WKL₀` [S, I.10.2; DM, §5.6.14(1)]. -/
 theorem models_WKL0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ WKL0 :=
