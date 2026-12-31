@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
+import TauCeti.RingTheory.Length.Restriction
 
 /-!
 # Invariance and vanishing of the order of vanishing
@@ -188,6 +189,23 @@ theorem support_ord_subset {B : Type*} [CommRing B] (b : B) :
   intro m hm
   by_contra hbm
   exact hm (Ring.ord_of_isUnit ((IsLocalization.AtPrime.isUnit_to_map_iff _ _ b).2 hbm))
+
+/-- **Degree of a principal zero-cycle.** If the principal quotient is finite-dimensional
+over the ground field, its dimension is the sum of the local orders weighted by the residue
+degrees. For a nonzero element of an affine curve algebra this is the affine length formula
+of Fulton, *Intersection Theory*, Example 1.2.3.
+
+Adapted from the GromovWitten contributors'
+[`AffineDegreeFormula.lean`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/AffineDegreeFormula.lean#L212-L306)
+under Apache 2.0. -/
+theorem finrank_quotient_span_singleton_eq_finsum_ord (k : Type*) [Field k]
+    {B : Type*} [CommRing B] [Algebra k B] (b : B) [Module.Finite k (B ⧸ Ideal.span {b})] :
+    Module.finrank k (B ⧸ Ideal.span {b}) =
+      ∑ᶠ m : MaximalSpectrum B, (Ring.ord (Localization.AtPrime m.asIdeal)
+        (algebraMap B _ b)).toNat * Module.finrank k (B ⧸ m.asIdeal) := by
+  rw [Module.finrank_eq_finsum_length_localizedModule (B := B)]
+  exact finsum_congr fun m ↦ by
+    rw [m.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
 
 section LocalLengthDecomposition
 

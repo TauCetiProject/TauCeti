@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Support
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -91,3 +92,32 @@ theorem IsFiniteLength.length_eq_finsum_length_localizedModule (h : IsFiniteLeng
     rw [← add_mul, (T.localized m.asIdeal.primeCompl).length_eq_length_add_length_quotient,
       (T.localizedEquiv m.asIdeal.primeCompl).length_eq,
       (localizedQuotientEquiv m.asIdeal.primeCompl T).length_eq]
+
+section
+
+variable (k : Type*) [DivisionRing k] [Module k B] [IsScalarTower k B B]
+  [Module k M] [IsScalarTower k B M] [Module.Finite k M]
+
+/-- The dimension of a finite-dimensional module over a division ring is the sum of its
+local lengths over the intermediate commutative ring, weighted by the dimensions of the
+residue fields. Only finitely many local lengths are nonzero. -/
+theorem Module.finrank_eq_finsum_length_localizedModule :
+    Module.finrank k M = ∑ᶠ m : MaximalSpectrum B,
+      (Module.length (Localization.AtPrime m.asIdeal)
+        (LocalizedModule.AtPrime m.asIdeal M)).toNat * Module.finrank k (B ⧸ m.asIdeal) := by
+  classical
+  have h : IsFiniteLength B M :=
+    TauCeti.isFiniteLength_of_tower k (TauCeti.isFiniteLength_of_finite k M)
+  let s := h.finite_support_length_localizedModule.toFinset
+  have hs := h.length_eq_finsum_length_localizedModule k
+  rw [Module.length_eq_finrank, finsum_eq_sum_of_support_subset _ (s := s) (by
+    intro m hm
+    exact h.finite_support_length_localizedModule.mem_toFinset.mpr (left_ne_zero_of_mul hm))] at hs
+  rw [finsum_eq_sum_of_support_subset _ (s := s) (by
+    intro m hm
+    exact h.finite_support_length_localizedModule.mem_toFinset.mpr (fun he ↦ hm (by simp [he])))]
+  have hfin := ENat.sum_ne_top.mp (hs ▸ ENat.natCast_ne_top _)
+  simpa only [ENat.toNat_natCast, ENat.toNat_mul, Module.length_eq_rank, Cardinal.toNat_toENat,
+    Module.finrank] using (congrArg ENat.toNat hs).trans (ENat.toNat_sum hfin)
+
+end
