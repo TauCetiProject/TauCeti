@@ -521,6 +521,27 @@ theorem mapBounded_teichmuller (a : R) :
       boundedTeichmuller hf hO hπ (algebraMap R A a) :=
   Subtype.ext (by simp)
 
+/-- The map from `W_π(R)` to the bounded vectors commutes with the Frobenius. -/
+@[simp]
+theorem mapBounded_frobenius (x : W R) :
+    mapBounded (π := π) (f := f) hf hO hπ hR (frobenius x) =
+      boundedFrobenius hf hO hπ (mapBounded hf hO hπ hR x) :=
+  Subtype.ext (by simp [map_frobenius])
+
+/-- The map from `W_π(R)` to the bounded vectors commutes with the Verschiebung. -/
+@[simp]
+theorem mapBounded_verschiebung (x : W R) :
+    mapBounded (π := π) (f := f) hf hO hπ hR (verschiebung x) =
+      boundedVerschiebung hf hO hπ (mapBounded hf hO hπ hR x) :=
+  Subtype.ext (by simp)
+
+/-- The map from `W_π(R)` to the bounded vectors commutes with the powers of the Verschiebung. -/
+@[simp]
+theorem mapBounded_verschiebung_pow (n : ℕ) (x : W R) :
+    mapBounded (π := π) (f := f) hf hO hπ hR ((verschiebung ^ n) x) =
+      (boundedVerschiebung hf hO hπ ^ n) (mapBounded hf hO hπ hR x) :=
+  Subtype.ext (by simp [map_verschiebung_pow])
+
 /-- **Small elements clear denominators.** Suppose that the image of `R` in `A` lies between
 `{f < 1}` and `{f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes the
 image of a ramified Witt vector over `R` after multiplication by a power of `[ϖ]`. -/
@@ -577,13 +598,13 @@ theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
 
 omit [Algebra O R] [IsScalarTower O R A] in
 /-- **Powers of `[ϖ]` clear the denominators of `V ^ n [a]`**, for `a ∈ A = R[1/ϖ]`: some product
-`[ϖ] ^ k V ^ n [a]` is `V ^ n [b]` with `b ∈ R`. The reason is that `A` is also the localization of
-`R` away from `ϖ ^ (q ^ n)`. -/
+`[ϖ] ^ k V ^ n [a]` is `V ^ n [b]` with `b ∈ R`. -/
 theorem exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (ϖ : R)
     [IsLocalization.Away ϖ A] (n : ℕ) (a : A) :
     ∃ (k : ℕ) (b : R), boundedTeichmuller hf hO hπ (algebraMap R A ϖ) ^ k *
         (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller (π := π) (f := f) hf hO hπ a) =
       (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (algebraMap R A b)) := by
+  -- `A` is also the localization of `R` away from `ϖ ^ (q ^ n)`
   have : IsLocalization.Away (ϖ ^ q ^ n) A := by
     simpa [IsLocalization.Away, Submonoid.map_powers] using
       (Submonoid.powers ϖ).isLocalization_map_powMonoidHom A (pow_ne_zero n Nat.card_pos.ne')

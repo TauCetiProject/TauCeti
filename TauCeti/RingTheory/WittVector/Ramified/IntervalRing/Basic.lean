@@ -411,7 +411,7 @@ theorem norm_teichmuller_intervalRing (a : A) :
   simp [hr, hs]
 
 /-- **The fraction `[a] / π ^ n` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if
-`f(a) ≤ y` and `y ^ r = c ^ n`: the bound for the smaller exponent is the weaker one. -/
+`f(a) ≤ y` and `y ^ r = c ^ n`. For `r ≤ s`, this condition at `r` implies the one at `s`. -/
 theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {y : ℝ}
     (ha : f a ≤ y) {n : ℕ} (hyn : y ^ r = c ^ n) {z : B}
     (hz : algebraMap O B π ^ n * z = algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
@@ -565,12 +565,9 @@ theorem norm_toIntervalRing_le_one (x : W R) : ‖toIntervalRing hpow hπ hc hr 
 theorem toIntervalRing_verschiebung_pow_teichmuller (n : ℕ) (a : R) :
     toIntervalRing hpow hπ hc hr hs hR ((verschiebung ^ n) (teichmuller a)) = algebraMap Wᵇ B
       ((boundedVerschiebung _ _ hπ ^ n) (boundedTeichmuller _ _ hπ (algebraMap R A a))) := by
-  rw [toIntervalRing_apply]
-  refine congrArg _ (Subtype.ext ?_)
-  simp [map_verschiebung_pow]
+  rw [toIntervalRing_apply, mapBounded_verschiebung_pow, mapBounded_teichmuller]
 
-/-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`:
-both `π` and `[ϖ]` have topologically nilpotent images. -/
+/-- **The map `W_π(R) → B_[r,s]` is continuous** for the `(π, [ϖ])`-adic topology if `f ϖ < 1`. -/
 theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
     (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
     (hϖ : f (algebraMap R A ϖ) < 1) : Continuous (toIntervalRing hpow hπ hc hr hs hR) := by
@@ -627,8 +624,9 @@ theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R'
   ext n
   simp [h]
 
-/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible. This is the case of
-`toIntervalRing_map` in which `simp` does not find the compatibility with the maps to `A`. -/
+/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible: the case of
+`toIntervalRing_map` for an inclusion `A₁ ≤ A'` of subalgebras. -/
+-- Stated separately because `simp` does not find the compatibility with the maps to `A`.
 @[simp]
 theorem toIntervalRing_map_inclusion {A₁ A' : Subalgebra O A}
     (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) (hle : A₁ ≤ A') (x : RamifiedWittVector π A₁) :
@@ -669,8 +667,8 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     exact hW y
 
 /-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if multiplication
-by `a` scales `f` by `y`, and `y ^ s = c ^ n`: the bound for the larger exponent is the weaker one.
-Here `a` need not be a unit of `A`. -/
+by `a` scales `f` by `y`, and `y ^ s = c ^ n`. For `r ≤ s`, this condition at `s` implies the one at
+`r`. Here `a` need not be a unit of `A`. -/
 theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} {y : ℝ}
     (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : y ^ s = c ^ n)
     {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :

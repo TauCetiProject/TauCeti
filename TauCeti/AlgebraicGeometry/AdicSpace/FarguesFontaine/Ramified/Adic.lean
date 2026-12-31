@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.PreAdicSpace
-public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
+public import TauCeti.RingTheory.Localization.Away.Roots
 public import TauCeti.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
+import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
 
 /-!
 # The ramified period domain and the Fargues–Fontaine curve are adic spaces
@@ -171,12 +172,12 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
 include hπ hR hA in
 /-- **`𝒪_𝒴` is a sheaf**, for every `O`-algebra `R` with `π = 0` and surjective `q`-th power map and
 every `ϖ : R` such that the image of `R` in `R[1/ϖ]` contains all elements with a positive power in
-the image of `ϖ R`: it is a sheaf on the windows `[2 ^ (-n), 2 ^ n]`, which exhaust `𝒴`. This is the
-hypothesis under which `ramifiedSpaXPreAdicSpace` is defined. If the `q`-th power map of `R` is
-bijective, every `ϖ` satisfies the condition, by
-`TauCeti.Huber.mem_range_of_pow_eq_algebraMap_mul`. -/
+the image of `ϖ R`. This is the hypothesis under which `ramifiedSpaXPreAdicSpace` is defined. If the
+`q`-th power map of `R` is bijective, every `ϖ` satisfies the condition, by
+`IsLocalization.Away.mem_range_of_pow_eq_algebraMap_mul`. -/
 theorem isSheafy_ramifiedSpaYPreAdicSpace :
     PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI) := by
+  -- `𝒪_𝒴` is a sheaf on the windows `[2 ^ (-n), 2 ^ n]`, which exhaust `𝒴`
   have h2 : (1 : ℚ≥0) < 2 := one_lt_two
   refine (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isSheafy_of_directed
     (Monotone.directed_le fun m n hmn ↦ ?_) (iSup_ramifiedSpaYWindow
@@ -218,8 +219,8 @@ variable (hπ : algebraMap O R π = 0)
   (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
 
 /-- A perfect `R` satisfies the condition on `ϖ` in `isSheafy_ramifiedSpaYPreAdicSpace`. -/
-local notation "hₐ" => mem_range_of_pow_eq_algebraMap_mul (ϖ := ϖ) (A := Localization.Away ϖ)
-  Finite.one_lt_card (Function.Bijective.surjective hR)
+local notation "hₐ" => IsLocalization.Away.mem_range_of_pow_eq_algebraMap_mul (ϖ := ϖ)
+  (A := Localization.Away ϖ) Finite.one_lt_card (Function.Bijective.surjective hR)
   (IsLocalization.injective_pow (Submonoid.powers ϖ) _ (Function.Bijective.injective hR))
 
 /-- The sheaf condition on `𝒪_𝒴`. -/
@@ -285,14 +286,14 @@ theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR))
 
 /-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
-coequalizer of the identity and Frobenius on the adic space `𝒴`. The inclusion of `(Adic)` into
-`𝒱^pre` is fully faithful, so it reflects the universal property
-`isColimitRamifiedQuotientPreAdicCofork` of `X` in `𝒱^pre`. -/
+coequalizer of the identity and Frobenius on the adic space `𝒴`. The analogue in `𝒱^pre` is
+`isColimitRamifiedQuotientPreAdicCofork`. -/
 def isColimitRamifiedQuotientAdicCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom)
       (ramifiedQuotientAdicHom P hI hπ hR)
       ((Category.id_comp _).trans
         (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
+  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits
   isColimitOfIsColimitCoforkMap (ObjectProperty.ι _) _
     (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR 𝒪ₛ)
 

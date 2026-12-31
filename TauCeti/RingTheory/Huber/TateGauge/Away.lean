@@ -310,13 +310,13 @@ theorem map_algebraMap_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 
   simpa using (h.map_algebraMap_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
 
 /-- **Small elements are almost divisible**: if `θ < 1` and `f x ≤ θ ^ n` for `x ∈ R[1/ϖ]`, then
-`ϖ x = ϖ ^ n b` for some `b ∈ R`. Indeed `ϖ ^ (1 - n) x` lies in the image of `R`: either
-`ϖ ^ (-n) x` or its product with `ϖ` lies in the open unit ball. -/
+`ϖ x = ϖ ^ n b` for some `b ∈ R`. -/
 theorem exists_algebraMap_mul_eq_pow_mul (h : IsAwayGauge f θ ϖ) (hϖ : IsUnit (algebraMap R A ϖ))
     (hθ : θ < 1) {x : A} {n : ℕ} (hx : f x ≤ θ ^ n) :
     ∃ b, algebraMap R A ϖ * x = algebraMap R A ϖ ^ n * algebraMap R A b := by
   obtain ⟨y, rfl⟩ := (hϖ.pow n).dvd (a := x)
   rw [h.map_algebraMap_pow_mul] at hx
+  -- either `y = ϖ ^ (-n) x` or `ϖ y` lies in the open unit ball
   obtain ⟨b, hb⟩ : algebraMap R A ϖ * y ∈ (algebraMap R A).range := by
     rcases lt_or_ge (f y) 1 with hy | hy
     · exact (algebraMap R A).range.mul_mem ⟨ϖ, rfl⟩ (h.mem_range_of_lt_one y hy)

@@ -249,10 +249,10 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   exact ⟨⟨V, hV.isOpen⟩, hV, x, hx, rfl⟩
 
-/-- **The quotient of a locally affinoid space is locally affinoid**: it is covered by the charts on
-wandering opens. -/
+/-- **The quotient of a locally affinoid space is locally affinoid.** -/
 theorem isLocallyAffinoid_cyclicQuotient (hX' : isLocallyAffinoid X) :
     isLocallyAffinoid (cyclicQuotient hq hX hφ) := by
+  -- the quotient is covered by the charts on wandering opens
   choose V hV x hx hbase using exists_isWanderingOpen_toCyclicQuotient_base_eq hq hX hφ
   have := fun z ↦ isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ (hV z)
   exact isLocallyAffinoid_of_jointly_surjective

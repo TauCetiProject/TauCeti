@@ -452,8 +452,8 @@ theorem intervalRingFrobenius_toIntervalRing {R : Type*} [CommRing R] [Algebra O
     [Algebra R A] [IsScalarTower O R A] {hR : ∀ a, f (algebraMap R A a) ≤ 1} (x : W R) :
     intervalRingFrobenius hpow hπ hc hr hs (toIntervalRing hpow hπ hc _ _ hR x) =
       toIntervalRing hpow hπ hc hr hs hR (frobenius x) := by
-  rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply]
-  exact congrArg _ (Subtype.ext (by simp [map_frobenius]))
+  rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply,
+    mapBounded_frobenius]
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :
