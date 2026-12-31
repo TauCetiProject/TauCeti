@@ -21,7 +21,6 @@ import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.WithTop
 
 /-!
 # Local martingales and local submartingales
@@ -275,11 +274,7 @@ martingale. -/
 theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMartingale X 𝓕 P) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-  obtain ⟨T, hTmono, hTtop, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
-  have hTloc : IsLocalizingSequence 𝓕 (fun n _ ↦ T n) P :=
-    { isStoppingTime n := by simp [IsStoppingTime]
-      mono := ae_of_all _ fun _ ↦ hTmono
-      tendsto_top := ae_of_all _ fun _ ↦ hTtop }
+  obtain ⟨T, hTloc, hT⟩ := exists_isLocalizingSequence_const 𝓕 P
   refine locally_iff_stopIndicator.2 ⟨_, hTloc.min hτ, fun n ↦ ?_⟩
   obtain ⟨w, hw⟩ := hT n
   have hM : Martingale (stopIndicator (τ n) X) 𝓕 P := (h n).1
