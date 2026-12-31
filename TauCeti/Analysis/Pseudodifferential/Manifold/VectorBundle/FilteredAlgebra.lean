@@ -9,7 +9,7 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.Congruence.Basic
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.RealOrder
 
 /-!
 # The filtered algebra of classical pseudodifferential operators on a vector bundle
@@ -19,7 +19,7 @@ finite-dimensional fibres. Write `Ψ^m(E)` for the classical pseudodifferential 
 order `m` from the smooth sections of `E` to themselves
 (`TauCeti.sectionClassicalPseudodifferentialOperators`). Between different bundles, composition
 `Ψ^m'(F, G) ∘ Ψ^m(E, F) ⊆ Ψ^(m' + m)(E, G)` and the inclusions `Ψ^(m - 1)(E, F) ⊆ Ψ^m(E, F)`
-make the classical operators a filtered category
+make the classical operators a filtered category, `TauCeti.PseudodifferentialCat`
 (`TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`,
 `TauCeti.sectionClassicalPseudodifferentialOperators_le`). This file packages the endomorphisms
 of one bundle as a filtered algebra, as
@@ -206,18 +206,20 @@ def sectionClassicalPseudodifferentialRealOrderAlgebra :
   (DirectSum.coeAlgHom (sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V)
     (E := E) (W := V) (F := E))).range
 
-/-- The underlying submodule of `Ψ^ℝ(E)` is the sum `⨆ m : ℝ, Ψ^m(E)`. -/
+/-- The underlying submodule of `Ψ^ℝ(E)` is the space `Ψ^ℝ(E, E)` of finite sums of classical
+operators of real orders. -/
 theorem toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra :
     Subalgebra.toSubmodule (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) =
-      ⨆ m : ℝ, sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E)
-        (W := V) (F := E) m :=
-  (Submodule.iSup_eq_toSubmodule_range _).symm
+      sectionClassicalPseudodifferentialRealOrderOperators :=
+  (sectionClassicalPseudodifferentialRealOrderOperators_eq_iSup.trans
+    (Submodule.iSup_eq_toSubmodule_range _)).symm
 
-/-- An operator lies in `Ψ^ℝ(E)` exactly when it lies in the sum `⨆ m : ℝ, Ψ^m(E)`. -/
+/-- An operator lies in `Ψ^ℝ(E)` exactly when it is a finite sum of classical operators of real
+orders. -/
 theorem mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :
     P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E ↔
-      P ∈ ⨆ m : ℝ, sectionClassicalPseudodifferentialOperators m := by
+      P ∈ sectionClassicalPseudodifferentialRealOrderOperators := by
   rw [← Subalgebra.mem_toSubmodule,
     toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra]
 
@@ -226,7 +228,8 @@ theorem mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem {m : ℝ}
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E :=
-  mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff.2 (Submodule.mem_iSup_of_mem m hP)
+  mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff.2
+    (sectionClassicalPseudodifferentialOperators_le_realOrderOperators m hP)
 
 /-- The operators of integer order form a subalgebra of the operators of all real orders. -/
 theorem sectionClassicalPseudodifferentialAlgebra_le_realOrderAlgebra :
@@ -247,30 +250,27 @@ theorem sectionClassicalPseudodifferentialRealOrderAlgebra_induction
     (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : motive P hP := by
   have h {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :=
     mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff (P := Q)
-  exact Submodule.iSup_induction' _ (motive := fun Q hQ ↦ motive Q (h.2 hQ)) mem
-    (mem 0 0 (zero_mem _)) (fun P Q hP hQ ↦ add P Q (h.2 hP) (h.2 hQ)) (h.1 hP)
+  exact sectionClassicalPseudodifferentialRealOrderOperators_induction
+    (motive := fun Q hQ ↦ motive Q (h.2 hQ)) mem (fun P Q hP hQ ↦ add P Q (h.2 hP) (h.2 hQ))
+    (h.1 hP)
 
 /-! ### The full symbol algebra -/
 
 variable (n M V E) in
 /-- The **operators of order `-∞` on a bundle form a two-sided ideal** of the algebra `Ψ^ℝ(E)`
 of classical pseudodifferential operators of all real orders: they absorb composition on either
-side (`TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_left`,
-`TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_right`). -/
+side (`TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_left_of_mem_realOrder`,
+`TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_right_of_mem_realOrder`). -/
 def sectionSmoothingPseudodifferentialTwoSidedIdeal :
     TwoSidedIdeal (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) :=
   TwoSidedIdeal.mk'
     {P | (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
       sectionSmoothingPseudodifferentialOperators}
     (zero_mem _) (fun hP hQ ↦ add_mem hP hQ) (fun hP ↦ neg_mem hP)
-    (fun {P Q} hQ ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (motive := fun P _ ↦ P ∘ₗ Q.val ∈ sectionSmoothingPseudodifferentialOperators)
-      (fun _ _ hP ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_right hP hQ)
-      (fun P P' _ _ hP hP' ↦ by rw [LinearMap.add_comp]; exact add_mem hP hP') P.property)
-    (fun {P Q} hP ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (motive := fun Q _ ↦ P.val ∘ₗ Q ∈ sectionSmoothingPseudodifferentialOperators)
-      (fun _ _ hQ ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_left hP hQ)
-      (fun Q Q' _ _ hQ hQ' ↦ by rw [LinearMap.comp_add]; exact add_mem hQ hQ') Q.property)
+    (fun {P _} hQ ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_right_of_mem_realOrder
+      (mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff.1 P.property) hQ)
+    (fun {_ Q} hP ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_left_of_mem_realOrder
+      hP (mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff.1 Q.property))
 
 @[simp]
 theorem mem_sectionSmoothingPseudodifferentialTwoSidedIdeal_iff
