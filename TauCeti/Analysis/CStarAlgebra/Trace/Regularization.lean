@@ -23,9 +23,10 @@ and no density, the general theory of envelopes shows that on `B₊`
 * `τ' = τ` if and only if `τ` is lower semicontinuous (`TauCeti.eqOn_lowerEnvelope_iff`).
 
 This file shows that `τ'` is a trace when `τ` is a densely defined trace. For `e ∈ 𝔫_τ` with
-`‖e‖ ≤ 1`, the map `x ↦ τ(e⋆xe)` is continuous on `B₊` (`TauCeti.IsTrace.tendsto_map_star_mul_mul`)
-and lies below `τ` there (`TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`), so it lies below
-`τ'` (`TauCeti.IsTrace.map_star_mul_mul_le_lowerEnvelope`). If `τ` is densely defined, the dense
+`‖e‖ ≤ 1`, the map `x ↦ τ(e⋆xe)` is continuous on `B₊`
+(`TauCeti.IsTrace.continuousOn_map_star_mul_mul`) and lies below `τ` there
+(`TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`), so it lies below `τ'`
+(`TauCeti.IsTrace.map_star_mul_mul_le_lowerEnvelope`). If `τ` is densely defined, the dense
 left ideal `𝔫_τ` contains an increasing approximate unit `f` of `B`
 (`TauCeti.IsTrace.exists_isIncreasingApproximateUnit`). Since `f⋆xf → x`, we have
 `τ'(x) ≤ liminf τ(f⋆xf)`, and therefore `τ(f⋆xf) → τ'(x)` for `x ∈ B₊`
@@ -84,9 +85,7 @@ envelope of `τ` on `B₊`, because `x ↦ τ(e⋆xe)` is continuous on `B₊` a
 theorem map_star_mul_mul_le_lowerEnvelope (hτ : IsTrace τ) {e : B} (he : e ∈ sqIntegrable τ)
     (he₁ : ‖e‖ ≤ 1) (x : B) : τ (star e * x * e) ≤ {x : B | 0 ≤ x}.lowerEnvelope τ x := by
   by_cases hx : 0 ≤ x
-  · have hc : ContinuousOn (fun y ↦ τ (star e * y * e)) {y | 0 ≤ y} := fun _ _ ↦
-      hτ.tendsto_map_star_mul_mul he self_mem_nhdsWithin nhdsWithin_le_nhds
-    exact hc.lowerSemicontinuousOn.le_lowerEnvelope
+  · exact (hτ.continuousOn_map_star_mul_mul he).lowerSemicontinuousOn.le_lowerEnvelope
       (fun _ hy ↦ hτ.map_star_mul_mul_le_of_norm_le_one hy he₁) x hx
   · -- Off the closed cone `B₊` the envelope is `∞`.
     have hbot : 𝓝[{x : B | 0 ≤ x}] x = ⊥ :=
