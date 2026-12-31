@@ -39,6 +39,11 @@ cohomology, the image of the hypercohomology of `Ω^{≥ p}`.
   (`DerivedCategory.homStupidFiltration_singleFunctor_eq_bot`).
 * `DerivedCategory.comp_shift_map_mem_homStupidFiltration` and
   `DerivedCategory.comp_mem_homStupidFiltration`: the filtration is functorial in `K` and in `Z`.
+* `DerivedCategory.map_homStupidFiltration_eq_of_epi`: an epic localized truncation maps
+  the filtration step onto the corresponding target step.
+* `DerivedCategory.comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono`: if the localized
+  map is also monic, membership is reflected. Both results apply to the corresponding
+  quasi-isomorphisms by instance inference.
 
 ## References
 
@@ -184,16 +189,6 @@ corresponding step in the target. An epimorphism in the derived category splits.
   unfold homStupidFiltration
   rw [AddMonoidHom.map_range, he, AddMonoidHom.range_comp_of_surjective _ _ hs]
 
-/-- A quasi-isomorphism on the p-th brutal truncation maps the filtration step onto the
-corresponding step in the target. -/
-theorem map_homStupidFiltration_eq {p n : ℤ} (f : K ⟶ L)
-    [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))] :
-    (homStupidFiltration Z K p n).map (Preadditive.rightComp Z ((Q.map f)⟦n⟧')) =
-      homStupidFiltration Z L p n := by
-  have : IsIso (Q.map (HomologicalComplex.stupidTruncMap f
-      (ComplexShape.embeddingUpIntGE p))) := (isIso_Q_map_iff_quasiIso C _).2 inferInstance
-  exact map_homStupidFiltration_eq_of_epi f
-
 /-- If the localized truncation is epic and the localized map is monic, composition with the
 shifted map reflects membership in the filtration step. -/
 @[simp] theorem comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono {p n : ℤ} (f : K ⟶ L)
@@ -205,16 +200,6 @@ shifted map reflects membership in the filtration step. -/
     (f := Preadditive.rightComp Z ((Q.map f)⟦n⟧'))
     (fun _ _ h ↦ (cancel_mono ((Q.map f)⟦n⟧')).1 h)
 
-/-- If both the complex map and its brutal truncation are quasi-isomorphisms, composition with
-the shifted map reflects membership in the filtration step. -/
-theorem comp_shift_map_mem_homStupidFiltration_iff {p n : ℤ} (f : K ⟶ L) [QuasiIso f]
-    [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))]
-    (x : Z ⟶ (Q.obj K)⟦n⟧) :
-    x ≫ (Q.map f)⟦n⟧' ∈ homStupidFiltration Z L p n ↔ x ∈ homStupidFiltration Z K p n := by
-  have : IsIso (Q.map f) := (isIso_Q_map_iff_quasiIso C f).2 inferInstance
-  have : IsIso (Q.map (HomologicalComplex.stupidTruncMap f
-      (ComplexShape.embeddingUpIntGE p))) := (isIso_Q_map_iff_quasiIso C _).2 inferInstance
-  exact comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono f x
 
 end
 
