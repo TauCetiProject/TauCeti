@@ -358,11 +358,10 @@ theorem forall_smul_eq_iff {x : BPdR p} :
     (∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, σ • x = x) ↔
       ∃ a : K, x = algebraMap BdR (BPdR p) (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
         (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) := by
-  let : Algebra K BdR := ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR).comp
-    ((PadicAlgCl.toBDeRhamPlus p).comp (algebraMap K (PadicAlgCl p)))).toAlgebra
-  have := smulCommClass_of_algebraMap_eq (p := p) (K := K) fun _ ↦ rfl
-  have h := Set.ext_iff.mp (isRegularPeriodRing (p := p) (K := K)
-    fun _ ↦ rfl).fixedPoints_eq_range_algebraMap x
+  let := PadicComplexInt.algebraBDeRham p K
+  have := smulCommClass_of_algebraMap_eq (PadicComplexInt.algebraMap_algebraBDeRham p K)
+  have h := Set.ext_iff.mp (isRegularPeriodRing
+    (PadicComplexInt.algebraMap_algebraBDeRham p K)).fixedPoints_eq_range_algebraMap x
   exact h.trans (exists_congr fun a ↦ eq_comm)
 
 end Invariants

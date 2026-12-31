@@ -60,8 +60,8 @@ theorem rTensor_periodLinearExt (ρ : Representation F G V)
     (T₂ : Module.End E₂ (ρ.periodInvariants B₂ E₂))
     (hT : ∀ x : ρ.periodInvariants B₁ E₁,
       ι.toLinearMap.rTensor V (T₁ x) =
-        (T₂ ⟨ι.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ ι hι E₁ E₂ x.prop⟩ :
-          B₂ ⊗[F] V))
+        (T₂ ⟨ι.toLinearMap.rTensor V x.val,
+          rTensor_mem_periodInvariants ρ ι.toLinearMap hι E₁ E₂ x.prop⟩ : B₂ ⊗[F] V))
     (y : B₁ ⊗[F] V) :
     ι.toLinearMap.rTensor V (ρ.periodLinearExt B₁ E₁ hbij₁ T₁ y) =
       ρ.periodLinearExt B₂ E₂ hbij₂ T₂ (ι.toLinearMap.rTensor V y) := by
@@ -71,7 +71,8 @@ theorem rTensor_periodLinearExt (ρ : Representation F G V)
     simp only [periodComparison_tmul, map_smul, AlgHom.rTensor_toLinearMap_apply_smul,
       periodLinearExt_apply_coe]
     rw [hT x, ← ρ.periodLinearExt_apply_coe hbij₂ T₂
-      ⟨ι.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ ι hι E₁ E₂ x.prop⟩]
+      ⟨ι.toLinearMap.rTensor V x.val,
+        rTensor_mem_periodInvariants ρ ι.toLinearMap hι E₁ E₂ x.prop⟩]
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 
 /-- Under an injective period-ring map `ι : B₁ →ₐ[F] B₂` sending `D_{B₁}(ρ)` onto `D_{B₂}(ρ)`
@@ -142,7 +143,7 @@ theorem sum_baseChange_comp_periodLinearExt_eq_zero_iff {W α : Type*}
   refine sum_baseChange_comp_eq_zero_iff_periodInvariants ρ ι hι_inj hsurj_inv hbij.surjective
     s u _ φ₁ fun i hi x hx ↦ ?_
   have hx₂ : ι.toLinearMap.rTensor V x ∈ ρ.periodInvariants B₂ E₂ :=
-    rTensor_mem_periodInvariants ρ ι hι_equiv E₁ E₂ hx
+    rTensor_mem_periodInvariants ρ ι.toLinearMap hι_equiv E₁ E₂ hx
   rw [ρ.periodLinearExt_apply_coe hbij _ ⟨ι.toLinearMap.rTensor V x, hx₂⟩,
     periodInvariantsEnd_apply_coe,
     tensorMap_comp_toAlgHom_eq_of_mem_periodInvariants ρ (φ₂ i) (γ i) hx₂]

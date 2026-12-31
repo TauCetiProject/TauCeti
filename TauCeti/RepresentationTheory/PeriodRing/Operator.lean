@@ -23,16 +23,19 @@ facts control such an operator:
 
 * if `N` is locally nilpotent and `D_B(V)` is finitely generated over `E`, the induced operator is
   nilpotent;
-* if `φ : B' → B` is an injective `G`-equivariant map identifying `B'` with the kernel of `N`, the
-  kernel of the induced operator is the image of `D_{B'}(V)` in `D_B(V)`.
+* if `F` is a field and `φ : B' →ₐ[F] B` is an injective `G`-equivariant `F`-algebra homomorphism
+  identifying `B'` with the kernel of `N` and compatible with the scalars `E` (that is,
+  `φ (algebraMap E B' e) = algebraMap E B e`), the kernel of the induced operator is the image of
+  `D_{B'}(V)` in `D_B(V)`.
 
 ## Main definitions
 
 * `Representation.periodInvariantsRTensor`: the endomorphism of `D_B(V)` induced by `N`.
 
-For an algebra endomorphism `φ` of `B` and an endomorphism `f` of `V` such that `φ ⊗ f` preserves
-`D_B(V)`, the restriction of `φ ⊗ f` is `Representation.periodInvariantsEnd`; the operators here
-are only linear, such as derivations of `B`, and preserve `D_B(V)` because they commute with `G`.
+For an `F`-algebra endomorphism `φ` of `B` fixing `E` pointwise (`φ (algebraMap E B e) =
+algebraMap E B e`) and an endomorphism `f` of `V` such that `φ ⊗ f` preserves `D_B(V)`, the
+restriction of `φ ⊗ f` is `Representation.periodInvariantsEnd`; the operators here are only linear,
+such as derivations of `B`, and preserve `D_B(V)` because they commute with `G`.
 
 ## Main results
 
@@ -55,27 +58,21 @@ open TensorProduct
 
 namespace Representation
 
-variable {F G B V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
-  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+section CommSemiring
+
+variable {F G B V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B] [AddCommMonoid V]
+  [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   (ρ : Representation F G V)
-  {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+  {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass G E B]
   (N : B →ₗ[F] B) (hN : ∀ (g : G) (b : B), N (g • b) = g • N b)
   (hNE : ∀ (e : E) (b : B), N (e • b) = e • N b)
-
-include hN in
-/-- For a `G`-equivariant `N : B → B`, `N ⊗ id` commutes with the diagonal action on
-`B ⊗[F] V`. -/
-theorem periodAction_rTensor_of_map_smul (g : G) (x : B ⊗[F] V) :
-    ρ.periodAction B g (N.rTensor V x) = N.rTensor V (ρ.periodAction B g x) := by
-  rw [periodAction_apply, periodAction_apply]
-  exact rTensor_map_toAlgHom_comm ρ N hN g x
 
 /-- **The operator on period invariants induced by an operator on the period ring.** For an
 `F`-linear map `N : B → B` commuting with `G` and with the scalars `E`, the `E`-linear endomorphism
 of `D_B(V) = (B ⊗[F] V)^G` given by `N ⊗ id`. -/
 def periodInvariantsRTensor : Module.End E (ρ.periodInvariants B E) where
-  toFun x := ⟨N.rTensor V x, ρ.mem_periodInvariants_iff.mpr fun g ↦ by
-    rw [periodAction_rTensor_of_map_smul ρ N hN, ρ.mem_periodInvariants_iff.mp x.prop g]⟩
+  toFun x := ⟨N.rTensor V x,
+    rTensor_mem_periodInvariants ρ N (fun g b ↦ (hN g b).symm) E E x.prop⟩
   map_add' x y := Subtype.ext (map_add _ _ _)
   map_smul' e x := Subtype.ext <| by
     simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
@@ -90,6 +87,7 @@ theorem coe_periodInvariantsRTensor_apply (x : ρ.periodInvariants B E) :
   (rfl)
 
 /-- The iterates of the operator induced by `N` are the iterates of `N ⊗ id`. -/
+@[simp]
 theorem coe_periodInvariantsRTensor_pow_apply (n : ℕ) (x : ρ.periodInvariants B E) :
     ((ρ.periodInvariantsRTensor N hN hNE ^ n) x : B ⊗[F] V) = (N.rTensor V ^ n) x := by
   rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
@@ -107,12 +105,23 @@ theorem isNilpotent_periodInvariantsRTensor [Module.Finite E (ρ.periodInvariant
       zero_tmul]) (x : B ⊗[F] V)
   exact ⟨n, Subtype.ext <| by rw [coe_periodInvariantsRTensor_pow_apply, hn, Submodule.coe_zero]⟩
 
-/-- **The kernel of the induced operator.** Let `φ : B' → B` be an injective `G`-equivariant map
-whose image is the kernel of `N`, compatible with the scalars `E`. Then the kernel of the operator
-induced by `N` on `D_B(V)` is the image of `D_{B'}(V)`. -/
+end CommSemiring
+
+section Field
+
+variable {F G B V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
+  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+  (ρ : Representation F G V)
+  {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass G E B]
+  (N : B →ₗ[F] B) (hN : ∀ (g : G) (b : B), N (g • b) = g • N b)
+  (hNE : ∀ (e : E) (b : B), N (e • b) = e • N b)
+
+/-- **The kernel of the induced operator.** Let `F` be a field and `φ : B' →ₐ[F] B` an injective
+`G`-equivariant `F`-algebra homomorphism whose image is the kernel of `N`, compatible with the
+scalars `E` (`φ (algebraMap E B' e) = algebraMap E B e`). Then the kernel of the operator induced
+by `N` on `D_B(V)` is the image of `D_{B'}(V)`. -/
 theorem ker_periodInvariantsRTensor {B' : Type*} [CommRing B'] [Algebra F B']
-    [MulSemiringAction G B'] [SMulCommClass G F B'] [Algebra E B'] [SMulCommClass F E B']
-    [SMulCommClass G E B']
+    [MulSemiringAction G B'] [SMulCommClass G F B'] [Algebra E B'] [SMulCommClass G E B']
     (φ : B' →ₐ[F] B) (hφ : ∀ (g : G) (b : B'), g • φ b = φ (g • b))
     (hφE : ∀ e : E, φ (algebraMap E B' e) = algebraMap E B e) (hφinj : Function.Injective φ)
     (hexact : Function.Exact φ N) :
@@ -128,12 +137,14 @@ theorem ker_periodInvariantsRTensor {B' : Type*} [CommRing B'] [Algebra F B']
       rw [← coe_periodInvariantsRTensor_apply ρ N hN hNE, hx, Submodule.coe_zero])
     have hyinv : y ∈ ρ.periodInvariants B' E := by
       simp_rw [mem_periodInvariants_iff, periodAction_apply]
-      refine (invariant_iff_rTensor_invariant ρ φ hφinj (fun g b ↦ (hφ g b).symm) y).mpr
+      refine (invariant_iff_rTensor_invariant ρ φ.toLinearMap hφinj (fun g b ↦ (hφ g b).symm) y).mpr
         fun g ↦ ?_
       rw [← periodAction_apply, hy, ρ.mem_periodInvariants_iff.mp x.prop g]
     exact ⟨⟨y, hyinv⟩, Subtype.ext <| by rw [coe_periodInvariantsMap, hy]⟩
   · rintro ⟨y, rfl⟩
     refine Subtype.ext <| (hexV _).mpr ⟨y.val, ?_⟩
     rw [coe_periodInvariantsMap]
+
+end Field
 
 end Representation

@@ -21,8 +21,8 @@ representations. For compatible scalar rings `E → E' → B'` and `E → B`,
 `E' ⊗[E] D_B(ρ) →ₗ[E'] D_{B'}(ρ)` is injective for faithfully flat `B'` over `E'` when
 `ρ.periodComparison B E` is bijective, and surjective for regular `B'` when it is surjective.
 Over a general commutative semiring `R`, `f ⊗ id` intertwines the diagonal `G`-actions for any
-`G`-equivariant `f : A →ₐ[R] B`, and when `T` is flat over `R` and `f` is injective, `f ⊗ id`
-reflects `G`-invariance.
+`G`-equivariant `R`-linear `f : A →ₗ[R] B`, so it maps period invariants to period invariants, and
+when `T` is flat over `R` and `f` is injective, `f ⊗ id` reflects `G`-invariance.
 
 ## References
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Chapter 5.
@@ -73,39 +73,54 @@ theorem rTensor_map_toAlgHom_comm {R G A B T : Type*} [CommSemiring R] [Monoid G
       f.rTensor T (TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) y) :=
   TensorProduct.inductionOn y (fun _ _ ↦ by simp [hf]) fun _ _ h₁ h₂ ↦ by simp [h₁, h₂]
 
-/-- For a flat `R`-module `T` and an injective `G`-equivariant `f : A →ₐ[R] B`, an element of
-`A ⊗[R] T` is `G`-invariant iff its image in `B ⊗[R] T` is `G`-invariant. -/
+/-- For a flat `R`-module `T` and an injective `G`-equivariant `R`-linear `f : A →ₗ[R] B`, an
+element of `A ⊗[R] T` is `G`-invariant iff its image in `B ⊗[R] T` is `G`-invariant. -/
 theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommSemiring R] [Monoid G]
     [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
     [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommMonoid T]
-    [Module R T] [Module.Flat R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
+    [Module R T] [Module.Flat R T] (ρ : Representation R G T) (f : A →ₗ[R] B)
     (hinj : Function.Injective f) (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (x : A ⊗[R] T) :
     (∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) x = x) ↔
       ∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
-        (f.toLinearMap.rTensor T x) = f.toLinearMap.rTensor T x := by
-  have hmap := Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hinj (M := T)
-  exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f.toLinearMap hf, hx g],
-    fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f.toLinearMap hf, hx g])⟩
+        (f.rTensor T x) = f.rTensor T x := by
+  have hmap := Module.Flat.rTensor_preserves_injective_linearMap f hinj (M := T)
+  exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f hf, hx g],
+    fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f hf, hx g])⟩
+
+section LinearMap
+
+variable {F G B B' V : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B] [CommSemiring B']
+  [Algebra F B'] [AddCommMonoid V] [Module F V] [Monoid G] [MulSemiringAction G B]
+  [SMulCommClass G F B] [MulSemiringAction G B'] [SMulCommClass G F B']
+  (ρ : Representation F G V) (φ : B →ₗ[F] B') (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
+include hφ
+
+/-- For a `G`-equivariant `F`-linear `φ : B →ₗ[F] B'`, `φ ⊗ id : B ⊗[F] V → B' ⊗[F] V`
+intertwines the diagonal `G`-actions. -/
+theorem periodAction_rTensor (g : G) (x : B ⊗[F] V) :
+    ρ.periodAction B' g (φ.rTensor V x) = φ.rTensor V (ρ.periodAction B g x) := by
+  rw [periodAction_apply, periodAction_apply]
+  exact rTensor_map_toAlgHom_comm ρ φ (fun g b ↦ (hφ g b).symm) g x
+
+/-- For a `G`-equivariant `F`-linear `φ : B →ₗ[F] B'`, `φ ⊗ id` sends `B`-invariant periods to
+`B'`-invariant periods. -/
+theorem rTensor_mem_periodInvariants (E E' : Type*) [CommSemiring E] [Algebra E B]
+    [SMulCommClass G E B] [CommSemiring E'] [Algebra E' B'] [SMulCommClass G E' B']
+    {x : B ⊗[F] V} (hx : x ∈ ρ.periodInvariants B E) :
+    φ.rTensor V x ∈ ρ.periodInvariants B' E' :=
+  ρ.mem_periodInvariants_iff.mpr fun g ↦ by
+    rw [periodAction_rTensor ρ φ hφ, ρ.mem_periodInvariants_iff.mp hx g]
+
+end LinearMap
 
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [MulSemiringAction G B'] [SMulCommClass G F B']
   (ρ : Representation F G V) (φ : B →ₐ[F] B') (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
 include hφ
-/-- `φ ⊗ id : B ⊗[F] V → B' ⊗[F] V` intertwines the diagonal `G`-actions. -/
-theorem periodAction_rTensor (g : G) (x : B ⊗[F] V) :
-    ρ.periodAction B' g (φ.toLinearMap.rTensor V x) =
-      φ.toLinearMap.rTensor V (ρ.periodAction B g x) := by
-  rw [periodAction_apply, periodAction_apply]
-  exact rTensor_map_toAlgHom_comm ρ φ.toLinearMap (fun g b ↦ (hφ g b).symm) g x
 section Invariants
 variable (E E' : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   [CommSemiring E'] [Algebra E' B'] [SMulCommClass F E' B'] [SMulCommClass G E' B']
-/-- `φ ⊗ id` sends `B`-invariant periods to `B'`-invariant periods. -/
-theorem rTensor_mem_periodInvariants {x : B ⊗[F] V} (hx : x ∈ ρ.periodInvariants B E) :
-    φ.toLinearMap.rTensor V x ∈ ρ.periodInvariants B' E' :=
-  ρ.mem_periodInvariants_iff.mpr fun g ↦ by
-    rw [periodAction_rTensor ρ φ hφ, ρ.mem_periodInvariants_iff.mp hx g]
 
 /-- Surjectivity of Fontaine's comparison map transfers along `φ : B →ₐ[F] B'`. -/
 theorem periodComparison_surjective_of_algHom
@@ -115,7 +130,7 @@ theorem periodComparison_surjective_of_algHom
     (span_rTensor_periodInvariants_eq_top E ρ φ hsurj).symm.trans_le <| Submodule.span_le.mpr ?_)
   rintro _ ⟨x, rfl⟩
   exact ⟨1 ⊗ₜ ⟨φ.toLinearMap.rTensor V x.val,
-    rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩, by simp⟩
+    rTensor_mem_periodInvariants ρ φ.toLinearMap hφ E E' x.prop⟩, by simp⟩
 
 /-- For regular `B'`, `φ : B →ₐ[F] B'` transfers surjectivity of comparison to bijectivity. -/
 theorem periodComparison_bijective_of_algHom {E' : Type*} [Field E'] [Algebra E' B']
@@ -160,7 +175,8 @@ variable {E E'} in
 def periodInvariantsMap (σ : E →+* E')
     (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e)) :
     ρ.periodInvariants B E →ₛₗ[σ] ρ.periodInvariants B' E' where
-  toFun x := ⟨φ.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩
+  toFun x := ⟨φ.toLinearMap.rTensor V x.val,
+    rTensor_mem_periodInvariants ρ φ.toLinearMap hφ E E' x.prop⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' e x := Subtype.ext <| by
     simp only [Submodule.coe_smul_of_tower]
