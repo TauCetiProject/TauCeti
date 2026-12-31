@@ -195,16 +195,6 @@ section Laurent
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-/-- The product rule for the coefficients of Laurent series, indexed as modes: the mode with index
-`m` is the coefficient of `t^(-m-1)`. -/
-private theorem hasSum_coeff_neg_one_sub_mul (f g : S⸨X⸩) (m : ℤ) :
-    HasSum (fun j ↦ f.coeff (-1 - j) * g.coeff (-1 - (m - 1 - j))) ((f * g).coeff (-1 - m)) := by
-  refine ((Equiv.subLeft (-1 : ℤ)).hasSum_iff.2
-    (LaurentSeries.hasSum_coeff_mul f g (-1 - m))).congr_fun fun j ↦ ?_
-  rw [Function.comp_apply, Equiv.subLeft_apply]
-  congr 2
-  ring
-
 /-- The modes of a homomorphism of differential algebras to the Laurent series over `S`: the mode
 `v[m]` is the coefficient of `t^(-m-1)` in the image of `v`. The topology on `S` is arbitrary. If it
 is discrete, every mode family is of this form (`Derivation.ModeFamily.laurentEquiv`). -/
@@ -226,7 +216,7 @@ def ofLaurent (φ : V →ₐ[k] S⸨X⸩)
     filter_upwards [eventually_gt_atTop (-1 - (φ v).order)] with m hm
     exact (HahnSeries.coeff_eq_zero_of_lt_order (by omega)).symm
   hasSum_mode_mul m u v := by
-    simpa using hasSum_coeff_neg_one_sub_mul (φ u) (φ v) m
+    simpa using LaurentSeries.hasSum_coeff_neg_one_sub_mul (φ u) (φ v) m
 
 @[simp]
 theorem ofLaurent_mode (φ : V →ₐ[k] S⸨X⸩)
@@ -250,7 +240,7 @@ private theorem coeff_toLaurent (Y : ModeFamily D S) (v : V) (j : ℤ) :
 private theorem toLaurent_mul (Y : ModeFamily D S) (u v : V) :
     toLaurent Y (u * v) = toLaurent Y u * toLaurent Y v := by
   ext n
-  have h := hasSum_coeff_neg_one_sub_mul (toLaurent Y u) (toLaurent Y v) (-1 - n)
+  have h := LaurentSeries.hasSum_coeff_neg_one_sub_mul (toLaurent Y u) (toLaurent Y v) (-1 - n)
   simp only [coeff_toLaurent, sub_sub_cancel] at h
   rw [coeff_toLaurent]
   exact (Y.hasSum_mode_mul (-1 - n) u v).unique h
