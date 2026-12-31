@@ -11,10 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 /-!
 # Stability of the rough integral
 
-The controlled distance compares two controlled paths `(Y, Y')` and `(Yt, Yt')` over two possibly
-different drivers `X` and `Xt`: it adds the `α`-Hölder seminorm of `Y' - Yt'` and the
-`2α`-Hölder seminorm of the difference of the two remainders, each taken with respect to its own
-driver. Against the zero path over the same driver it is the seminorm of `(Y, Y')`.
+For `TauCeti.controlledDist`, see `TauCeti.Analysis.RoughPath.RoughIntegral.Basic`.
 
 Rough integration is locally Lipschitz when the sum of the rough path and controlled distances
 is augmented by `‖Y' 0 - Yt' 0‖`. For `α > 1/3`, on bounded sets of

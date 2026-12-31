@@ -25,6 +25,10 @@ family of norms has as its extended norm the supremum of the extended norms
 (`TauCeti.eNorm_iSup_norm`), and the extended norm of the truncated norm `min (‖x‖, 1)` is
 `min (‖x‖ₑ, 1)` (`TauCeti.eNorm_min_norm_one`).
 
+For `0 ≤ c` and `a ≠ ⊤`, the bound `‖x‖ₑ / ENNReal.ofReal c ≤ a` is equivalent to
+`‖x‖ ≤ a.toReal * c` (`TauCeti.enorm_div_ofReal_le_iff`). Dividing all three extended norms
+by a common denominator preserves the triangle inequality (`TauCeti.enorm_sub_div_triangle`).
+
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
 `norm_le_norm_add_norm_sub'`. For families `u v : ι → E` the suprema of the extended norms satisfy

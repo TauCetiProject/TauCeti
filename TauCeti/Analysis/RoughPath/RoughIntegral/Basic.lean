@@ -32,8 +32,7 @@ different drivers `X` and `Xt`: it adds the `α`-Hölder seminorm of `Y' - Yt'` 
 `2α`-Hölder seminorm of the difference of the two remainders, each taken with respect to its own
 driver. Against the zero path over the same driver it is the seminorm of `(Y, Y')`.
 
-The distance API and its proofs adapt `roughPathDist` in
-`TauCeti.Analysis.RoughPath.HolderRoughPath`, in particular `roughPathDist_triangle`.
+The controlled distance is the analogue of `TauCeti.roughPathDist` for controlled paths.
 
 ## Main declarations
 
@@ -83,6 +82,7 @@ section ControlledDist
 
 variable {d : ℕ} {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
 
+-- The distance API adapts that of roughPathDist in TauCeti.Analysis.RoughPath.HolderRoughPath.
 /-- The distance between the controlled paths `(Y, Y')` over `X` and `(Yt, Yt')` over `Xt` on
 `[0, T]`, in `ℝ≥0∞`: the supremum of `‖ΔY' - ΔYt'‖ / (t - s) ^ α` plus the supremum of
 `‖R - Rt‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`, where `R s t = Y t - Y s - Y' s (X t - X s)` and
@@ -185,7 +185,7 @@ theorem controlledDist_le {X : ℝ → Vec d} {Y : ℝ → W} {Y' : ℝ → Vec 
   add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
     (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
 
-/-- A nonpositive time horizon admits no strictly ordered pair of times. -/
+/-- For `T ≤ 0` the controlled distance is zero because no pair satisfies `0 ≤ s < t ≤ T`. -/
 @[simp]
 theorem controlledDist_of_nonpos (hT : T ≤ 0) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)
     (Y' Yt' : ℝ → Vec d →L[ℝ] W) : controlledDist α T X Y Y' Xt Yt Yt' = 0 := by
