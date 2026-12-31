@@ -40,7 +40,7 @@ values in `ℤ_pˣ` are described.
   `TauCeti.padicUnitsPrincipalPartPow_mem_unitsPrincipal` and
   `TauCeti.continuous_padicUnitsPrincipalPartPow`.
 * `TauCeti.padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`,
-  `TauCeti.padicUnitsPrincipalPartPow_one_apply_of_mem`: `⟨x⟩ = x` on `1 + qℤ_p`, and
+  `TauCeti.padicUnitsPrincipalPartPow_one_eq_self_iff`: `⟨x⟩ = x` exactly on `1 + qℤ_p`, and
   `TauCeti.padicUnitsPrincipalPartPow_eq_one_iff`: `⟨x⟩ ^ a = 1`, for `a ≠ 0`, exactly when `x`
   has finite order.
 * `TauCeti.addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_of_mem`: on `1 + qℤ_p`
@@ -112,7 +112,7 @@ theorem continuous_padicUnitsPrincipalPartPow (a : ℤ_[p]) :
 theorem padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one (x : ℤ_[p]ˣ) :
     padicUnitsTeichmullerPart p x * padicUnitsPrincipalPartPow p 1 x = x :=
   (padicIntUnitsEquivZModUnitsProd p).injective <| by
-    simp [Prod.ext_iff, padicUnitsTeichmullerPart_apply]
+    simp [Prod.ext_iff]
 
 /-- On principal units `x ∈ 1 + qℤ_p`, the principal part is the identity: `⟨x⟩ = x`. -/
 @[simp]
@@ -120,6 +120,12 @@ theorem padicUnitsPrincipalPartPow_one_apply_of_mem {x : ℤ_[p]ˣ}
     (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) : padicUnitsPrincipalPartPow p 1 x = x := by
   simpa [padicUnitsTeichmullerPart_eq_one_iff.2 hx] using
     padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one x
+
+/-- The principal part `⟨x⟩` is `x` itself exactly when `x` is a principal unit, in `1 + qℤ_p`. -/
+theorem padicUnitsPrincipalPartPow_one_eq_self_iff {x : ℤ_[p]ˣ} :
+    padicUnitsPrincipalPartPow p 1 x = x ↔ x ∈ unitsPrincipal p (padicUnitsDepth p) :=
+  ⟨fun h ↦ h ▸ padicUnitsPrincipalPartPow_mem_unitsPrincipal 1 x,
+    padicUnitsPrincipalPartPow_one_apply_of_mem⟩
 
 /-- For `a ≠ 0`, the power `⟨x⟩ ^ a` of the principal part is trivial exactly when `x` has finite
 order, that is, when `x` is a root of unity. -/

@@ -23,7 +23,8 @@ not merely the trivial group of first roots of unity. Its exponent divides `φ(q
 `p` and `q = 4` for `p = 2`, so a homomorphism to `ℤ_[p]ˣ` has finite order exactly when each of its
 values does (`isOfFinOrder_monoidHom_padicIntUnits_iff`). The *Teichmüller part*
 `ω(x) = ω(x mod q)` of a unit `x` (`padicUnitsTeichmullerPart`) is the projection of `ℤ_[p]ˣ` onto
-this torsion subgroup; it is locally constant, and trivial exactly on `1 + qℤ_p`.
+this torsion subgroup (`range_padicUnitsTeichmullerPart`, `padicUnitsTeichmullerPart_eq_self_iff`);
+it is locally constant, and trivial exactly on `1 + qℤ_p`.
 
 We use the logarithmic splitting `padicIntUnitsEquivZModUnitsProd` and the general topological
 torsion-quotient construction `quotientTorsionContinuousMulEquiv`.
@@ -195,6 +196,14 @@ theorem unitsToZModPow_padicUnitsTeichmullerPart (x : ℤ_[p]ˣ) :
       PadicInt.unitsToZModPow (padicUnitsDepth p) x := by
   rw [padicUnitsTeichmullerPart_apply, unitsToZModPow_padicUnitsSection]
 
+/-- **The coordinates of `ω(x)`.** The decomposition `ℤ_pˣ ≃ₜ* (ℤ/qℤ)ˣ × ℤ_p` sends `ω(x)` to
+`(x mod q, 0)`, with second component written multiplicatively. -/
+@[simp]
+theorem padicIntUnitsEquivZModUnitsProd_padicUnitsTeichmullerPart (x : ℤ_[p]ˣ) :
+    padicIntUnitsEquivZModUnitsProd p (padicUnitsTeichmullerPart p x) =
+      (PadicInt.unitsToZModPow (padicUnitsDepth p) x, 1) := by
+  rw [padicUnitsTeichmullerPart_apply, padicIntUnitsEquivZModUnitsProd_padicUnitsSection]
+
 /-- The Teichmüller part `ω(x)` is trivial exactly when `x` is a principal unit, in `1 + qℤ_p`. -/
 theorem padicUnitsTeichmullerPart_eq_one_iff {x : ℤ_[p]ˣ} :
     padicUnitsTeichmullerPart p x = 1 ↔ x ∈ unitsPrincipal p (padicUnitsDepth p) := by
@@ -209,12 +218,26 @@ theorem padicUnitsTeichmullerPart_mem_torsion (x : ℤ_[p]ˣ) :
   rw [torsion_padicIntUnits_eq_range_section, padicUnitsTeichmullerPart_apply]
   exact ⟨_, rfl⟩
 
+/-- A unit is its own Teichmüller part exactly when it has finite order. -/
+theorem padicUnitsTeichmullerPart_eq_self_iff {x : ℤ_[p]ˣ} :
+    padicUnitsTeichmullerPart p x = x ↔ x ∈ torsion ℤ_[p]ˣ := by
+  rw [mem_torsion_padicIntUnits_iff, ← (padicIntUnitsEquivZModUnitsProd p).injective.eq_iff,
+    padicIntUnitsEquivZModUnitsProd_padicUnitsTeichmullerPart]
+  simp [Prod.ext_iff, eq_comm]
+
 /-- The Teichmüller part `ω(x)` is a root of unity of order dividing `φ(q)`. -/
 theorem padicUnitsTeichmullerPart_pow_totient (x : ℤ_[p]ˣ) :
     padicUnitsTeichmullerPart p x ^ (p ^ padicUnitsDepth p).totient = 1 := by
   rw [padicUnitsTeichmullerPart_apply, padicUnitsSection_pow_totient]
 
 variable (p)
+
+/-- The Teichmüller parts of the `p`-adic units are exactly the units of finite order. -/
+@[simp]
+theorem range_padicUnitsTeichmullerPart :
+    (padicUnitsTeichmullerPart p).range = torsion ℤ_[p]ˣ :=
+  le_antisymm (by rintro _ ⟨x, rfl⟩; exact padicUnitsTeichmullerPart_mem_torsion x)
+    fun x hx ↦ ⟨x, padicUnitsTeichmullerPart_eq_self_iff.2 hx⟩
 
 /-- The Teichmüller part `x ↦ ω(x)` is locally constant: it factors through reduction modulo
 `q`. -/

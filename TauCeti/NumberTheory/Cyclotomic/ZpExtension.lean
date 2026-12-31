@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.FieldTheory.Galois.ZpExtension
-public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
+public import TauCeti.NumberTheory.Padics.UnitsDecomposition.PrincipalPartPow
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
@@ -97,9 +97,11 @@ for odd `p` and modulo four for `p = 2`: its Teichmüller part `padicUnitsTeichm
 def cyclotomicTeichmullerCharacter : Gal(cyclotomicTower p K L/K) →* ℤ_[p]ˣ :=
   (padicUnitsTeichmullerPart p).comp (cyclotomicTowerCharacter p K L)
 
-/-- The principal part of the full character, before passing to the fixed field. -/
+/-- The principal part of the full character, before passing to the fixed field: its composite with
+the principal part `padicUnitsPrincipalPartPow p 1` of `p`-adic units. It is the quotient of the
+full character by its finite part (`AlgEquiv.cyclotomicPrincipalCharacter_apply`). -/
 def cyclotomicPrincipalCharacter : Gal(cyclotomicTower p K L/K) →* ℤ_[p]ˣ :=
-  cyclotomicTowerCharacter p K L / cyclotomicTeichmullerCharacter p K L
+  (padicUnitsPrincipalPartPow p 1).comp (cyclotomicTowerCharacter p K L)
 
 variable {p K L}
 
@@ -114,9 +116,19 @@ theorem _root_.AlgEquiv.cyclotomicTeichmullerCharacter_apply (σ : Gal(cyclotomi
       (PadicInt.unitsToZModPow (padicUnitsDepth p) (cyclotomicTowerCharacter p K L σ)) :=
   padicUnitsTeichmullerPart_apply _
 
+/-- The principal character is the principal part of the full character. -/
+theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_eq_padicUnitsPrincipalPartPow
+    (σ : Gal(cyclotomicTower p K L/K)) :
+    cyclotomicPrincipalCharacter p K L σ =
+      padicUnitsPrincipalPartPow p 1 (cyclotomicTowerCharacter p K L σ) := (rfl)
+
+/-- The principal character is the quotient of the full character by its finite part. -/
 theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_apply (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicPrincipalCharacter p K L σ =
-      cyclotomicTowerCharacter p K L σ / cyclotomicTeichmullerCharacter p K L σ := (rfl)
+      cyclotomicTowerCharacter p K L σ / cyclotomicTeichmullerCharacter p K L σ := by
+  rw [σ.cyclotomicPrincipalCharacter_eq_padicUnitsPrincipalPartPow,
+    σ.cyclotomicTeichmullerCharacter_apply, ← padicUnitsTeichmullerPart_apply]
+  exact eq_div_of_mul_eq'' (padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one _)
 
 @[simp]
 theorem _root_.AlgEquiv.unitsToZModPow_cyclotomicTeichmullerCharacter
@@ -142,8 +154,8 @@ theorem _root_.AlgEquiv.cyclotomicTeichmullerCharacter_mem_torsion
 theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_mem_unitsPrincipal
     (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicPrincipalCharacter p K L σ ∈ unitsPrincipal p (padicUnitsDepth p) := by
-  rw [← unitsToZModPow_eq_one_iff, σ.cyclotomicPrincipalCharacter_apply, map_div,
-    σ.unitsToZModPow_cyclotomicTeichmullerCharacter, div_self']
+  rw [σ.cyclotomicPrincipalCharacter_eq_padicUnitsPrincipalPartPow]
+  exact padicUnitsPrincipalPartPow_mem_unitsPrincipal 1 _
 
 /-- The principal part of the full character is the full character exactly when the latter is
 already a principal unit, `≡ 1 mod p` (`≡ 1 mod 4` at two). -/
@@ -151,9 +163,8 @@ theorem _root_.AlgEquiv.cyclotomicPrincipalCharacter_eq_cyclotomicTowerCharacter
     (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicPrincipalCharacter p K L σ = cyclotomicTowerCharacter p K L σ ↔
       cyclotomicTowerCharacter p K L σ ∈ unitsPrincipal p (padicUnitsDepth p) := by
-  refine ⟨fun h ↦ h ▸ σ.cyclotomicPrincipalCharacter_mem_unitsPrincipal, fun h ↦ ?_⟩
-  rw [σ.cyclotomicPrincipalCharacter_apply, σ.cyclotomicTeichmullerCharacter_eq_one_iff.mpr h,
-    div_one]
+  rw [σ.cyclotomicPrincipalCharacter_eq_padicUnitsPrincipalPartPow,
+    padicUnitsPrincipalPartPow_one_eq_self_iff]
 
 /-- The full character values that are principal units are principal character values. -/
 theorem range_cyclotomicTowerCharacter_inf_le_range_cyclotomicPrincipalCharacter :
@@ -167,12 +178,9 @@ theorem range_cyclotomicTowerCharacter_inf_le_range_cyclotomicPrincipalCharacter
 theorem ker_cyclotomicPrincipalCharacter :
     (cyclotomicPrincipalCharacter p K L).ker = cyclotomicTorsionSubgroup p K L := by
   ext σ
-  rw [MonoidHom.mem_ker, σ.cyclotomicPrincipalCharacter_apply, div_eq_one,
-    cyclotomicTorsionSubgroup_def, Subgroup.mem_comap]
-  refine ⟨fun h ↦ h.symm ▸ σ.cyclotomicTeichmullerCharacter_mem_torsion, fun h ↦ ?_⟩
-  rw [torsion_padicIntUnits_eq_range_section] at h
-  obtain ⟨δ, hδ⟩ := h
-  rw [σ.cyclotomicTeichmullerCharacter_apply, ← hδ, unitsToZModPow_padicUnitsSection]
+  rw [MonoidHom.mem_ker, σ.cyclotomicPrincipalCharacter_eq_padicUnitsPrincipalPartPow,
+    padicUnitsPrincipalPartPow_eq_one_iff one_ne_zero, cyclotomicTorsionSubgroup_def,
+    Subgroup.mem_comap, CommGroup.mem_torsion]
 
 variable (p K L)
 
@@ -183,7 +191,7 @@ theorem continuous_cyclotomicTeichmullerCharacter :
 
 @[fun_prop]
 theorem continuous_cyclotomicPrincipalCharacter : Continuous (cyclotomicPrincipalCharacter p K L) :=
-  (continuous_cyclotomicTowerCharacter p K L).div' (continuous_cyclotomicTeichmullerCharacter p K L)
+  (continuous_padicUnitsPrincipalPartPow 1).comp (continuous_cyclotomicTowerCharacter p K L)
 
 variable [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
 
