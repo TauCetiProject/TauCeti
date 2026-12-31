@@ -36,7 +36,6 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- For a number field `K` and a finite index type `ι`, the determinant of the image in
 `GL_ι(𝔸_K)` of a matrix in `GL_ι(K)` is the principal idele of its determinant. -/
-@[simp]
 theorem det_map_algebraMap (Y : GL ι K) :
     det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
   refine Units.ext ?_
