@@ -26,7 +26,9 @@ parabolic induction from `P` is exact.
 
 ## Main results
 
-* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition,
+  and `TauCeti.exists_mem_blockTriangularGroup_mul_mem_integralGL`, with the factors in the other
+  order.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
@@ -51,6 +53,15 @@ theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F]
     rw [(valuation F).integralGL_integer_eq]
     exact ⟨W, rfl⟩
   exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
+
+/-- **The Iwasawa decomposition**, with the parabolic subgroup on the left: every `g` in `GL m F` is
+`p * k` with `p` block upper triangular and `k ∈ GL m 𝒪[F]`. -/
+theorem exists_mem_blockTriangularGroup_mul_mem_integralGL {F : Type*} [Field F] [ValuativeRel F]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
+    ∃ p ∈ blockTriangularGroup F b, ∃ k ∈ integralGL 𝒪[F] F m, g = p * k := by
+  obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g⁻¹
+  exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by
+    rw [← _root_.mul_inv_rev, ← h, inv_inv]⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/
