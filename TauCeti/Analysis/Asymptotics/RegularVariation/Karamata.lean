@@ -46,9 +46,8 @@ law with a regularly varying density.
 * `TauCeti.IsRegularlyVarying.tendsto_mul_div_integral_Ioi`: **Karamata's theorem** for the
   integrals over `(x, ∞)`, for `ρ ≤ -1`, `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`
   (Bingham–Goldie–Teugels, Theorem 1.5.11(ii) with `σ = 0`).
-* `TauCeti.IsRegularlyVarying.integral_Ioi`,
-  `TauCeti.IsRegularlyVarying.integral_Ioi_of_lt_neg_one`: `x ↦ ∫ t in Ioi x, U t` is regularly
-  varying with index `ρ + 1` when `U` is integrable at `∞`, and when `U` is measurable and `ρ < -1`.
+* `TauCeti.IsRegularlyVarying.integral_Ioi`: `x ↦ ∫ t in Ioi x, U t` is regularly varying with
+  index `ρ + 1` when `U` is integrable at `∞`, in particular when `U` is measurable and `ρ < -1`.
 
 ## Implementation notes
 
@@ -459,7 +458,7 @@ theorem IsRegularlyVarying.tendsto_mul_div_integral_Ioi (h : IsRegularlyVarying 
 /-- If `U` is regularly varying with index `ρ` and integrable on `(x, ∞)` for large `x`, then
 `x ↦ ∫ t in Ioi x, U t` is regularly varying with index `ρ + 1`. This includes the index `ρ = -1`.
 For measurable `U` and `ρ < -1` integrability is automatic, see
-`IsRegularlyVarying.integral_Ioi_of_lt_neg_one`. -/
+`IsRegularlyVarying.eventually_integrableOn_Ioi`. -/
 theorem IsRegularlyVarying.integral_Ioi (h : IsRegularlyVarying ρ U)
     (hint : ∀ᶠ x in atTop, IntegrableOn U (Ioi x)) :
     IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in Ioi x, U t) := by
@@ -492,12 +491,5 @@ theorem IsRegularlyVarying.integral_Ioi (h : IsRegularlyVarying ρ U)
   refine (hlim.mul_const l).congr fun x ↦ ?_
   rw [integral_comp_mul_right_Ioi U x hl, smul_eq_mul]
   field_simp
-
-/-- **Karamata's theorem** for `ρ < -1`: if `U` is measurable and regularly varying with index
-`ρ < -1`, then `x ↦ ∫ t in Ioi x, U t` is regularly varying with index `ρ + 1`. -/
-theorem IsRegularlyVarying.integral_Ioi_of_lt_neg_one (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hρ : ρ < -1) :
-    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in Ioi x, U t) :=
-  h.integral_Ioi (h.eventually_integrableOn_Ioi hU hρ)
 
 end TauCeti

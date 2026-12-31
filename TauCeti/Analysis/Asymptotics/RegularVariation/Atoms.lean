@@ -91,9 +91,10 @@ theorem _root_.MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn (F
   rw [div_lt_iff₀ hpos] at hx ⊢
   linarith
 
-/-- The atoms: a finite measure on `ℝ≥0` with atoms of mass at least `c k / A (y k)` at given
-points `y k ≥ x₀`, whose tail is `o(1 / A)`. Here `c` is summable and, on `[x₀, ∞)`, `A` is
-positive and nondecreasing up to the constant factor `K`. -/
+/-- The atoms: a finite measure on `ℝ≥0` whose tail is `o(1 / A)` and which gives each singleton
+`{y k}`, for given points `y k ≥ x₀`, mass at least `c k / A (y k)`; this is no condition where
+`c k ≤ 0`. Here `c` is summable and, on `[x₀, ∞)`, `A` is positive and nondecreasing up to the
+constant factor `K`. -/
 private theorem exists_isFiniteMeasure_tendsto_mul_tailFn_zero {x₀ K : ℝ}
     (hpos : ∀ x ≥ x₀, 0 < A x) (hK : ∀ x y, x₀ ≤ x → x ≤ y → A x ≤ K * A y) {y : ℕ → ℝ≥0}
     {c : ℕ → ℝ} (hyx : ∀ k, x₀ ≤ y k) (hc : Summable c) :
