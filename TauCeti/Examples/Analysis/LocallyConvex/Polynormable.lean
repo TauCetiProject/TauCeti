@@ -46,9 +46,8 @@ instance : IndiscreteTopology IndiscreteReal := ⟨rfl⟩
 /-- The indiscrete real line is polynormable: its topology is given by the zero seminorm. -/
 instance polynormableSpace : PolynormableSpace ℝ IndiscreteReal := by
   refine WithSeminorms.toPolynormableSpace (p := fun _ : Unit ↦ (0 : Seminorm ℝ IndiscreteReal)) ?_
-  rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf, ciInf_const, nhds_top, FunLike.coe_zero,
-    Pi.zero_def]
-  exact (comap_const_of_mem fun _ ↦ mem_of_mem_nhds).symm
+  rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf, IndiscreteTopology.nhds_eq]
+  simpa [Pi.zero_def] using (comap_const_of_mem fun _ ↦ mem_of_mem_nhds).symm
 
 /-- The indiscrete real line is not `T₀`, and in particular not Hausdorff. -/
 theorem not_t0Space : ¬T0Space IndiscreteReal := fun _ ↦
