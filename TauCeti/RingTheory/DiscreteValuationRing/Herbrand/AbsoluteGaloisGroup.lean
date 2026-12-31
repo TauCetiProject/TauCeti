@@ -52,7 +52,7 @@ of the union of the `G_K^w` with `w > 0` is the absolute first ramification grou
 finite Galois level lies in `G_1`, and that restriction maps it onto every `G_1`. The residue field
 being perfect, this is **wild inertia** `P_K`.
 
-The remaining structure needs no perfect residue field. Over a henselian discrete valuation ring
+The following separation and pro-`p` results need no perfect residue field. Over a henselian discrete valuation ring
 each finite level, Galois or not, is a faithful action on a discrete valuation ring, the integral
 closure of `A`: its upper groups vanish eventually. Hence `G_K^u` fixes every finite Galois level
 for large `u`. Since every neighbourhood of `1` in the Krull topology contains the restriction
@@ -63,8 +63,8 @@ ramification group is **pro-`p`**, and trivial in residue characteristic zero; w
 field is perfect these are statements about wild inertia `P_K`. Over an imperfect residue field they
 concern only the elements restricting into every `G_1`, which need not be all of wild inertia.
 
-For a field `L` between `K` and a finite Galois level `M`, the transition function
-`ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` satisfies Serre's integral formula
+Suppose again that the residue field of `A` is perfect. For a field `L` between `K` and a finite
+Galois level `M`, the transition function `ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` satisfies Serre's integral formula
 `ψ_{L/K}(u) = (1 / f) ∫_0^u [Gal(M/K) : Gal(M/K)^t Gal(M/L)] dt`
 (`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_eq_integral_div_finrank`). Restriction to `M`
 is surjective with kernel inside the subgroup `G_L` of `G_K` fixing `L`, and it maps `G_K^t` onto
@@ -101,12 +101,14 @@ integrand no longer refers to `M`; at `t = 0` the index `[G_K : G_K^0 G_L]` is t
   pro-`p`, for `p` the residue characteristic.
 * `ValuationSubring.absoluteFirstRamificationGroup_eq_bot_of_charZero`: the absolute first
   ramification group is trivial in residue characteristic zero.
-* `ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`:
-  `[G_K : G_K^t G_L]` is the corresponding index at any finite Galois level containing `L`.
-* `ValuationSubring.index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank`:
-  `[G_K : G_K^0 G_L]` is the residue degree `f(L/K)`.
+* `ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`: over a perfect
+  residue field, `[G_K : G_K^t G_L]` is the corresponding index at any finite Galois level
+  containing `L`.
+* `ValuationSubring.index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank`: over
+  a perfect residue field, `[G_K : G_K^0 G_L]` is the residue degree `f(L/K)`.
 * `ValuationSubring.herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup` and its
-  `_div_finrank` form: the absolute form of Serre's integral formula for `ψ_{L/K}`.
+  `_div_finrank` form: over a perfect residue field, the absolute form of Serre's integral formula
+  for `ψ_{L/K}`.
 
 ## References
 
@@ -431,6 +433,10 @@ theorem index_absoluteUpperRamificationGroup_sup_fixingSubgroup (t : ℝ) :
   have hL : L.fixingSubgroup = (IntermediateField.restrict hLM).fixingSubgroup.comap
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := AlgebraicClosure K) M.toIntermediateField) := by
     rw [← IntermediateField.fixingSubgroup_lift, IntermediateField.lift_restrict]
+  -- `G_K = Field.absoluteGaloisGroup K` is a `def` wrapping `Gal(AlgebraicClosure K/K)`, and `hL`,
+  -- the surjectivity of restriction and the finite projection are stated on the latter: `rw` with
+  -- them fails its motive check at that unfolding, so the steps are chained by `congrArg`, with the
+  -- domain of the restriction forced to `G_K` in `Subgroup.index_sup_comap_of_surjective`
   refine (congrArg (fun H ↦ (absoluteUpperRamificationGroup K O t ⊔ H).index) hL).trans <|
     (Subgroup.index_sup_comap_of_surjective (G := Field.absoluteGaloisGroup K)
       (AlgEquiv.restrictNormalHom_surjective _) _ _).trans <|
@@ -451,8 +457,7 @@ private theorem index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup :
           (O.comap (algebraMap M (AlgebraicClosure K))) 0 ⊔
         (IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
           ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)).index := by
-  rw [index_absoluteUpperRamificationGroup_sup_fixingSubgroup O M hLM,
-    upperRamificationGroup_of_le_zero _ _ le_rfl, ← Int.cast_zero, ramificationGroupReal_intCast]
+  rw [index_absoluteUpperRamificationGroup_sup_fixingSubgroup O M hLM, upperRamificationGroup_zero]
 
 /-- **The normalizing index is the residue degree.** In the setting of
 `ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`, the index in `G_K` of
@@ -474,11 +479,12 @@ theorem index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank 
   have hA : A = O.comap (algebraMap K (AlgebraicClosure K)) := O.comap_comap_algebraMap
   have hD : D = ⊤ := decompositionSubgroup_eq_top_of_comap_eq hA
   have : PerfectField (ResidueField A) := hA ▸ inferInstance
-  -- the `D`-invariants of `O ∩ M` are `O ∩ K`, as `D` is all of `Gal(M/K)`
-  have : Algebra.IsInvariant A B D := ⟨fun x hx ↦ by
-    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Gal(M/K)) (x : M)
-      fun σ ↦ congrArg Subtype.val (hx ⟨σ, hD ▸ Subgroup.mem_top σ⟩)
-    exact ⟨⟨y, mem_comap.2 (hy ▸ x.property)⟩, Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
+  -- the `D`-invariants of `M` are `K`, as `D` is all of `Gal(M/K)`, so those of `O ∩ M` are `O ∩ K`
+  have : Algebra.IsInvariant K M D :=
+    ⟨fun x hx ↦ Algebra.IsInvariant.isInvariant (G := Gal(M/K)) x fun σ ↦
+      (Subgroup.smul_def _ x).symm.trans (hx ⟨σ, hD ▸ Subgroup.mem_top σ⟩)⟩
+  have : Algebra.IsInvariant A B D := isInvariant_comap_of_coe_smul B fun g x ↦ by
+    rw [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_def]
   -- the residue extension of `O ∩ M` is integral, hence separable over the perfect residue field
   have : Algebra.IsIntegral A B := Algebra.IsInvariant.isIntegral A B D
   have : Algebra.IsIntegral B (ResidueField B) :=

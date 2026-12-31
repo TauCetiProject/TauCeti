@@ -99,10 +99,8 @@ structure `ValuationSubring.algebraComap`: its elements fix `K` pointwise. Scope
 structure. -/
 scoped instance smulCommClass_decompositionSubgroup_comap (A : ValuationSubring L) :
     SMulCommClass (A.decompositionSubgroup K) (A.comap (algebraMap K L)) A :=
-  ⟨fun g r x ↦ Subtype.ext <| by
-    -- both actions on `A` are restrictions of those on `L`
-    simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_decompositionSubgroup_smul,
-      coe_algebraMap_comap, map_mul, AlgEquiv.commutes]⟩
+  smulCommClass_comap_of_coe_smul A fun g x ↦ by
+    rw [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_def]
 
 /-- An element of the decomposition group of a valuation subring `A` maps an element of the
 ambient field into `A` exactly when that element lies in `A`. -/
