@@ -23,7 +23,8 @@ with the tangent spaces of `E / L` identified with `E` by the projection
 (`Submodule.mfderiv_orbitRelQuotientPeriodTorus_apply`). The image of the fundamental class of the
 torus is the class `[a, b] ∈ H₂(E / L; ℤ)` of the ordered pair of periods, on which integral classes
 of degree two, such as the first Chern class of a line bundle on a complex torus, are evaluated.
-The one-dimensional analogue is the loop of a period, `Submodule.orbitRelQuotientPeriodLoop`.
+The one-dimensional analogue is the loop of a period, `AddSubgroup.orbitRelQuotientPeriodLoop`,
+which is stated for additive subgroups, here `L.toAddSubgroup`.
 
 ## References
 

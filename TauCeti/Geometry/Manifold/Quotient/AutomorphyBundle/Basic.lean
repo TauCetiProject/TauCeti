@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Topology.Covering.AutomorphyBundle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
@@ -15,7 +16,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 For a smooth quotient covering, smoothness of an automorphy factor gives smoothness of the
 bundle transitions. The regularity of a section is the regularity of its equivariant function
-on the cover, tested in the chart through each lift.
+on the cover, tested in the chart through each lift. Over a field containing the reals this also
+holds for real regularity.
 -/
 
 public section
@@ -86,5 +88,32 @@ theorem contMDiff_section_automorphyCore_iff (hpd : IsLocalDiffeomorph IE IB n p
 end SectionRegularity
 
 end SmoothCore
+
+section RealSectionRegularity
+
+attribute [local instance low] VectorBundleCore.moduleFiberRestrictScalars
+  VectorBundleCore.vectorBundleRestrictScalars
+
+variable [NormedAlgebra ℝ 𝕜]
+  {EE : Type*} [NormedAddCommGroup EE] [NormedSpace ℝ EE] {HE : Type*} [TopologicalSpace HE]
+  {IE : ModelWithCorners ℝ EE HE}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HE E] [ChartedSpace HB X] {n : ℕ∞ω}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
+  (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ) (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+  [ContMDiffVectorBundle n F (hp.automorphyCore J hJ).Fiber IB]
+
+/-- A section of the automorphy bundle, over a field containing the reals, is real `C^n` at `p y`
+exactly when the corresponding equivariant function is real `C^n` at `y`. -/
+theorem contMDiffAt_section_automorphyCore_iff_real {y : E}
+    (hpd : IsLocalDiffeomorphAt IE IB n p y) {σ : ∀ x, (hp.automorphyCore J hJ).Fiber x} :
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
+      ContMDiffAt IE 𝓘(ℝ, F) n (hp.automorphySectionEquiv J hJ σ : E → F) y := by
+  have : MemTrivializationAtlas ((hp.automorphyCore J hJ).localTriv y) := ⟨⟨y, rfl⟩⟩
+  rw [Trivialization.contMDiffAt_section_iff ((hp.automorphyCore J hJ).localTriv y)
+      (hp.mem_automorphyCore_baseSet_self J hJ y), ← hpd.contMDiffAt_comp_iff le_rfl]
+  exact (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ σ y).contMDiffAt_iff
+
+end RealSectionRegularity
 
 end IsQuotientCoveringMap

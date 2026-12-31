@@ -104,9 +104,9 @@ theorem integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection (a b : 
 /- Cohomology with unit coefficients, the target of `TopCat.uliftIntegralCohomologyEquiv`, is taken
 with the `ℤ`-linear structure `ModuleCat.instLinear` of a category of modules. -/
 attribute [local instance 1100] ModuleCat.instLinear in
-/-- **The first Chern class of `L(H, χ)` is `-E`.** Its value on the class `[a, b]` of the oriented
-torus `(s, t) ↦ s a + t b` of two periods `a, b ∈ L` is `-E(a, b)`, for the Riemann form `E` of the
-datum. -/
+/-- **The first Chern class of `L(H, χ)` takes the value `-E(a, b)` on the torus `[a, b]`.** Here
+`[a, b]` is the class of the oriented torus `(s, t) ↦ s a + t b` of two periods `a, b ∈ L`, and `E`
+is the Riemann form of the datum. -/
 theorem singularKronecker_lineFirstChernClass_lineBundle (a b : L) :
     (((TopCat.of (AddAction.orbitRel.Quotient L V)).singularKronecker ℤ 2
         ((TopCat.of (AddAction.orbitRel.Quotient L V)).uliftIntegralCohomologyEquiv 2

@@ -15,10 +15,21 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 On a complex inner product space with a real inner product for the same norm, such as the real part
 of the complex one (`InnerProductSpace.rclikeToReal`), multiplication by `i`, as the real continuous
 linear equivalence `Complex.smulIEquiv`, is skew-adjoint for the real inner product
-(`Complex.real_inner_smulIEquiv_left`).
+(`Complex.real_inner_smulIEquiv_left`). More generally, let `E` be a real inner product space with a
+complex structure. If multiplication by `i` preserves the inner product, then `v` and `i v` are
+orthogonal (`TauCeti.real_inner_self_I_smul_eq_zero`).
 -/
 
 public section
+
+/-- If multiplication by `i` preserves a real inner product, then `v` and `i v` are orthogonal. -/
+theorem TauCeti.real_inner_self_I_smul_eq_zero {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Module ℂ E]
+    (hE : ∀ v w : E, inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w) (v : E) :
+    inner ℝ v (Complex.I • v) = 0 := by
+  have h := real_inner_I_smul_left hE v v
+  rw [real_inner_comm] at h
+  linarith
 
 namespace Complex
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.AutomorphyFactor.Map
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection.LineBundle
+public import TauCeti.Topology.Covering.Quotient.Submodule
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.GroupAction.TypeTags
@@ -108,7 +109,8 @@ def fiberMetric (z : V) : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
 theorem fiberMetric_apply (z : V) (v w : ℂ) :
     D.fiberMetric z v w = Real.exp (-(D.form z z).re) * inner ℝ v w := by
   simp only [fiberMetric, smul_apply, smul_eq_mul]
-  rfl
+  -- `simp` does not apply this lemma, whose left side is conjugate-linear in `v`, over `ℝ`.
+  exact congrArg _ (innerSL_apply_apply ℝ v w)
 
 /-- The metric `exp (-Re B (z, z)) Re (conj v w)` depends smoothly on `z`. -/
 theorem contDiff_fiberMetric : ContDiff ℝ ∞ D.fiberMetric := by
@@ -131,13 +133,6 @@ theorem fiberMetric_add_apply (l : L) (z : V) (v w : ℂ) :
   ring
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L]
-
-variable (L) in
-/-- The projection `V → V ⧸ L` is a quotient covering for the translations by `L`, written
-multiplicatively as for `TauCeti.AppellHumbertData.automorphyFactor`. -/
-theorem _root_.Submodule.isQuotientCoveringMap_orbitRelQuotient_mk : IsQuotientCoveringMap
-    (_root_.Quotient.mk (AddAction.orbitRel L V)) (Multiplicative L) :=
-  isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd.toMultiplicative _ L
 
 /-- The core of the line bundle of an Appell–Humbert datum: the vector bundle core on `V ⧸ L` whose
 transition functions are the factors of automorphy `e_l`. -/
@@ -212,6 +207,7 @@ def lineBundleSectionEquiv : (∀ x, D.LineBundle x) ≃ₗ[ℂ] D.linearFactor.
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphySectionEquiv D.linearFactor
     fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous
 
+omit [FiniteDimensional ℂ V] in
 /-- The function on `V` of a section of `L(H, χ)` is multiplied by `e_l (z)` when `z` is translated
 by `l`. -/
 theorem lineBundleSectionEquiv_apply_add (σ : ∀ x, D.LineBundle x) (l : L) (z : V) :
@@ -219,12 +215,14 @@ theorem lineBundleSectionEquiv_apply_add (σ : ∀ x, D.LineBundle x) (l : L) (z
       D.factor l z * (D.lineBundleSectionEquiv σ : V → ℂ) z :=
   D.mem_sections_linearFactor_iff.1 (D.lineBundleSectionEquiv σ).property l z
 
+omit [FiniteDimensional ℂ V] in
 /-- A section of `L(H, χ)` vanishes at `z mod L` exactly when its function vanishes at `z`. -/
 theorem lineBundleSectionEquiv_apply_eq_zero_iff (σ : ∀ x, D.LineBundle x) (z : V) :
     (D.lineBundleSectionEquiv σ : V → ℂ) z = 0 ↔
       σ (_root_.Quotient.mk (AddAction.orbitRel L V) z) = 0 :=
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphySectionEquiv_apply_eq_zero_iff _ _ σ z
 
+omit [FiniteDimensional ℂ V] in
 /-- Every function on `V` agrees near `z` with the function of a section of `L(H, χ)`. -/
 theorem exists_lineBundleSectionEquiv_eventuallyEq (f : V → ℂ) (z : V) :
     ∃ σ : ∀ x, D.LineBundle x, (D.lineBundleSectionEquiv σ : V → ℂ) =ᶠ[𝓝 z] f :=
@@ -236,6 +234,7 @@ theorem contMDiffAt_lineBundle_iff {n : ℕ∞ω} {σ : ∀ x, D.LineBundle x} {
     ContMDiffAt 𝓘(ℂ, V) (𝓘(ℂ, V).prod 𝓘(ℂ, ℂ)) n (fun x ↦ TotalSpace.mk' ℂ x (σ x))
         (_root_.Quotient.mk (AddAction.orbitRel L V) z) ↔
       ContDiffAt ℂ n (D.lineBundleSectionEquiv σ : V → ℂ) z := by
+  -- Instance search does not unfold `lineBundleCore` to find the instance on `automorphyCore`.
   have : (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore D.linearFactor
       fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous).IsContMDiff 𝓘(ℂ, V) n :=
     D.isContMDiff_lineBundleCore
@@ -261,12 +260,17 @@ section Metric
 attribute [local instance 1100] VectorBundleCore.moduleFiberRestrictScalars
   VectorBundleCore.vectorBundleRestrictScalars VectorBundleCore.scalarTowerFiberRestrictScalars
 
+/-- The real smooth structure of `L(H, χ)`, on the fibres of its core. The results on automorphy
+bundles are stated for the fibres of `IsQuotientCoveringMap.automorphyCore`, and instance search
+does not unfold `LineBundle` and `lineBundleCore` to recognise them. -/
+private instance contMDiffVectorBundle_real_automorphyCore :
+    ContMDiffVectorBundle ∞ ℂ (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore
+      D.linearFactor fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous).Fiber 𝓘(ℝ, V) :=
+  inferInstanceAs (ContMDiffVectorBundle ∞ ℂ D.LineBundle 𝓘(ℝ, V))
+
 /-- **The Hermitian metric of `L(H, χ)`**: the descent of the invariant metric
 `exp (-Re B (z, z)) |w|²` of the trivial line bundle on `V`, given by its real part. -/
 def lineBundleMetric : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ ℂ D.LineBundle :=
-  haveI : ContMDiffVectorBundle ∞ ℂ (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore
-      D.linearFactor fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous).Fiber 𝓘(ℝ, V) :=
-    inferInstanceAs (ContMDiffVectorBundle ∞ ℂ D.LineBundle 𝓘(ℝ, V))
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyMetric (IE := 𝓘(ℝ, V)) D.linearFactor
     (fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous) D.fiberMetric
     (hpd := isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, V)))
@@ -285,9 +289,6 @@ theorem lineBundleMetric_inner_section (σ τ : ∀ x, D.LineBundle x) (z : V) :
     D.lineBundleMetric.inner (_root_.Quotient.mk (AddAction.orbitRel L V) z) (σ _) (τ _) =
       D.fiberMetric z ((D.lineBundleSectionEquiv σ : V → ℂ) z)
         ((D.lineBundleSectionEquiv τ : V → ℂ) z) :=
-  haveI : ContMDiffVectorBundle ∞ ℂ (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore
-      D.linearFactor fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous).Fiber 𝓘(ℝ, V) :=
-    inferInstanceAs (ContMDiffVectorBundle ∞ ℂ D.LineBundle 𝓘(ℝ, V))
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyMetric_inner_section _ _ _ _ _ _ _ _ σ τ z
 
 end Metric

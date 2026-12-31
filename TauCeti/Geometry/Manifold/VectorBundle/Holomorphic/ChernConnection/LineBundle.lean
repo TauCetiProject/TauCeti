@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
-import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.Twisted
 import TauCeti.Geometry.Manifold.ContMDiff.Log
@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -76,11 +77,7 @@ theorem phaseForm_chernConnection [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F 
   have h := (isChernConnection_chernConnection hI).inner_apply hI
     (hσ'.const_smul_section Complex.I) hσ' v
   have h₀ : (fun y ↦ inner ℝ ((Complex.I • σ) y) (σ y)) = fun _ ↦ (0 : ℝ) := funext fun y ↦ by
-    have := real_inner_I_smul_left (hI y) (σ y) (σ y)
-    rw [real_inner_comm] at this
-    simp only [Pi.smul_apply]
-    rw [real_inner_comm]
-    linarith
+    rw [Pi.smul_apply, real_inner_comm, real_inner_self_I_smul_eq_zero (hI y)]
   have h₁ : (fun y ↦ inner ℝ (Complex.I • (Complex.I • σ) y) (σ y)) = -fun y ↦ ‖σ y‖ ^ 2 :=
     funext fun y ↦ by simp [Complex.I_smul_I_smul]
   have h₂ : dbarSection E F (Complex.I • σ) x = 0 :=
@@ -155,10 +152,10 @@ theorem lineCurvatureForm_chernConnection_eq_ddbarForm (hF : finrank ℂ F = 1)
   obtain ⟨s, hs, hsσ⟩ : ∃ s : Π y, V y, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% s) ∧
       ∀ᶠ y in 𝓝 x, s y = σ y := by
     obtain ⟨W, hW, hWo, hxW⟩ := eventually_nhds_iff.1 hσR
-    obtain ⟨ρ, hρ, hρ₁⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-      (I := 𝓘(ℝ, E)) (n := ∞) (hWo.mem_nhds hxW)
-    exact ⟨(ρ : M → ℝ) • σ, ρ.contMDiff.contMDiffOn.smul_section_of_tsupport hWo hρ
-      fun y hy ↦ (hW y hy).contMDiffWithinAt, hρ₁.mono fun y hy ↦ by simp [hy]⟩
+    obtain ⟨s, hsσ, -, -⟩ := ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset
+      (I := 𝓘(ℝ, E)) isCompact_singleton (by rw [nhdsSet_singleton]; exact hWo.mem_nhds hxW)
+      fun y hy ↦ (hW y hy).contMDiffWithinAt
+    exact ⟨s, s.contMDiff, by rwa [nhdsSet_singleton] at hsσ⟩
   have hsx : s x ≠ 0 := by rwa [hsσ.self_of_nhds]
   obtain ⟨u, hu, N, hN, hxN, hNu⟩ :=
     VectorBundle.exists_contMDiff_eqOn_inv_norm_smul (IB := 𝓘(ℝ, E)) (F := F) hs hsx

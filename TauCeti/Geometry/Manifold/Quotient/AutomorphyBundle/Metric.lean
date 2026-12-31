@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
@@ -54,24 +53,6 @@ variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group G] [Mu
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
   [FiniteDimensional ℝ F]
   (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ) (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
-
-section Smooth
-
-variable [ContMDiffVectorBundle n F (hp.automorphyCore J hJ).Fiber IB]
-
-omit [FiniteDimensional ℝ F] in
-/-- A section of the automorphy bundle, over a field containing the reals, is real `C^n` at `p y`
-exactly when the corresponding equivariant function is real `C^n` at `y`. -/
-theorem contMDiffAt_section_automorphyCore_iff_real {y : E}
-    (hpd : IsLocalDiffeomorphAt IE IB n p y) {σ : ∀ x, (hp.automorphyCore J hJ).Fiber x} :
-    ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
-      ContMDiffAt IE 𝓘(ℝ, F) n (hp.automorphySectionEquiv J hJ σ : E → F) y := by
-  have : MemTrivializationAtlas ((hp.automorphyCore J hJ).localTriv y) := ⟨⟨y, rfl⟩⟩
-  rw [Trivialization.contMDiffAt_section_iff ((hp.automorphyCore J hJ).localTriv y)
-      (hp.mem_automorphyCore_baseSet_self J hJ y), ← hpd.contMDiffAt_comp_iff le_rfl]
-  exact (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ σ y).contMDiffAt_iff
-
-end Smooth
 
 variable (h : E → F →L[ℝ] F →L[ℝ] ℝ)
 
