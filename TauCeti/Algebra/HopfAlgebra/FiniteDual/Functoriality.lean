@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -39,6 +40,10 @@ scheme-level duality remains a separate step.
 * `TauCeti.ConvolutionDual.evalBialgEquiv`: evaluation as a bialgebra equivalence with the double
   convolution dual.
 * `TauCeti.ConvolutionDual.evalBialgEquiv_naturality`: naturality of evaluation.
+* `TauCeti.ConvolutionDual.map_bijective_iff`: a bialgebra morphism is bijective if and only if its
+  finite dual is.
+* `TauCeti.ConvolutionDual.toConv_map_eq_one_iff`: a bialgebra morphism is trivial if and only if
+  its finite dual is.
 
 ## References
 
@@ -322,6 +327,55 @@ theorem evalBialgEquiv_naturality {K : Type w} [Semiring K] [Bialgebra k K]
   ext x phi
   simp
 
+private theorem map_bijective {H K : Type*} [Semiring H] [Bialgebra k H] [Semiring K]
+    [Bialgebra k K] [Module.Finite k H] [Module.Projective k H] [Module.Finite k K]
+    [Module.Projective k K] {f : H →ₐc[k] K} (hf : Function.Bijective f) :
+    Function.Bijective (map k f) :=
+  (mapEquiv k (BialgEquiv.ofBijective f hf)).bijective
+
+/-- The finite dual of a bialgebra morphism `f` is bijective if and only if `f` is. -/
+@[simp]
+theorem map_bijective_iff {K : Type w} [Semiring K] [Bialgebra k K]
+    [Module.Finite k K] [Module.Projective k K] {f : H →ₐc[k] K} :
+    Function.Bijective (map k f) ↔ Function.Bijective f := by
+  refine ⟨fun h ↦ ?_, map_bijective k⟩
+  have h' : Function.Bijective ((evalBialgEquiv k K).toBialgHom.comp f) := by
+    rw [evalBialgEquiv_naturality]
+    exact (map_bijective k h).comp (evalBialgEquiv k H).bijective
+  exact (Function.Bijective.of_comp_iff' (evalBialgEquiv k K).bijective f).1 h'
+
 end Evaluation
+
+section Trivial
+
+open WithConv
+
+variable (k : Type u) [CommSemiring k]
+
+private theorem toConv_map_eq_one {H K : Type*} [Semiring H] [Bialgebra k H]
+    [Coalgebra.IsCocomm k H] [Module.Finite k H] [Module.Projective k H] [CommSemiring K]
+    [Bialgebra k K] [Module.Finite k K] [Module.Projective k K]
+    {f : H →ₐc[k] K} (h : toConv f = 1) : toConv (map k f) = 1 := by
+  rw [BialgHom.toConv_eq_one_iff] at h ⊢
+  intro φ
+  ext x
+  simp [h, Algebra.algebraMap_eq_smul_one, mul_comm]
+
+/-- **The finite dual of a bialgebra morphism `f` is trivial if and only if `f` is**, where the
+trivial morphism is the unit of the convolution monoid. -/
+@[simp]
+theorem toConv_map_eq_one_iff {H : Type v} {K : Type w} [Semiring H] [Bialgebra k H]
+    [Coalgebra.IsCocomm k H] [Module.Finite k H] [Module.Projective k H] [CommSemiring K]
+    [Bialgebra k K] [Module.Finite k K] [Module.Projective k K]
+    {f : H →ₐc[k] K} : toConv (map k f) = 1 ↔ toConv f = 1 := by
+  refine ⟨fun h ↦ ?_, toConv_map_eq_one k⟩
+  have h2 := BialgHom.toConv_eq_one_iff.1 (toConv_map_eq_one k h)
+  refine BialgHom.toConv_eq_one_iff.2 fun x ↦ (evalBialgEquiv k K).injective ?_
+  have hx := congr($(evalBialgEquiv_naturality k H f) x)
+  simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, h2,
+    CoalgHomClass.counit_comp_apply] at hx
+  exact hx.trans (AlgHomClass.commutes (evalBialgEquiv k K) _).symm
+
+end Trivial
 
 end TauCeti.ConvolutionDual

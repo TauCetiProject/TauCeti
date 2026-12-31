@@ -31,6 +31,10 @@ The underlying coalgebra is constructed in `TauCeti.Algebra.Coalgebra.TensorAlon
 * `RingHom.tensorAlongMapBialgHom`: functoriality in bialgebra homomorphisms.
 * `RingHom.tensorAlongTowerBialgEquiv`: base change along `f` and then along `g` is base change
   along `g.comp f`.
+* `TauCeti.TensorAlong.congrBialgEquiv`: base changes along equal ring homomorphisms agree.
+* `TauCeti.TensorAlong.idBialgEquiv`: base change along the identity changes nothing.
+* `RingHom.tensorAlongPowZeroBialgEquiv`, `RingHom.tensorAlongPowSuccBialgEquiv`: base change along
+  the powers of an endomorphism `σ`, in terms of base change along `σ`.
 * `TauCeti.TensorAlong.squareBialgEquiv`: base change along the two composites of a commutative
   square of ring homomorphisms gives the same bialgebra.
 
@@ -178,18 +182,96 @@ theorem _root_.RingHom.tensorAlongTowerBialgEquiv_symm_tmul (d : D) (h : H) :
 
 end Tower
 
-section Square
+section Congr
 
-variable {C D : Type*} [CommSemiring C] [CommSemiring D] {g : B →+* D} {f' : A →+* C} {g' : C →+* D}
-
-/-- Base changes along equal ring homomorphisms agree. -/
-private def congrBialgEquiv {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
+variable (H) in
+/-- **Base changes along equal ring homomorphisms agree**, by `b ⊗ h ↦ b ⊗ h`. -/
+def congrBialgEquiv {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
     TensorAlong f₁ H ≃ₐc[B] TensorAlong f₂ H :=
   hf ▸ BialgEquiv.refl B _
 
-private theorem congrBialgEquiv_tmul {f₁ f₂ : A →+* B} (hf : f₁ = f₂) (b : B) (h : H) :
-    congrBialgEquiv hf (tmul b h) = tmul b h := by
+@[simp]
+theorem congrBialgEquiv_rfl : congrBialgEquiv H (rfl : f = f) = BialgEquiv.refl B _ :=
+  (rfl)
+
+@[simp]
+theorem congrBialgEquiv_tmul {f₁ f₂ : A →+* B} (hf : f₁ = f₂) (b : B)
+    (h : H) : congrBialgEquiv H hf (tmul b h) = tmul b h := by
   subst hf; rfl
+
+@[simp]
+theorem congrBialgEquiv_symm {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
+    (congrBialgEquiv H hf).symm =
+      congrBialgEquiv H hf.symm := by
+  subst hf; rfl
+
+end Congr
+
+section Id
+
+variable (A H) in
+/-- **Base change along the identity changes nothing**, by `a ⊗ h ↦ a • h`. -/
+def idBialgEquiv : TensorAlong (RingHom.id A) H ≃ₐc[A] H :=
+  letI := (RingHom.id A).toAlgebra
+  Bialgebra.TensorProduct.lid A H
+
+@[simp]
+theorem idBialgEquiv_tmul (a : A) (h : H) : idBialgEquiv A H (tmul a h) = a • h := by
+  rw [tmul_def]
+  exact Bialgebra.TensorProduct.lid_tmul a h
+
+@[simp]
+theorem idBialgEquiv_symm_apply (h : H) : (idBialgEquiv A H).symm h = tmul 1 h := by
+  apply (idBialgEquiv A H).injective
+  simp
+
+end Id
+
+section Pow
+
+variable (σ : A →+* A)
+
+/-- Base change along the zeroth power of an endomorphism `σ` of `A` changes nothing, by
+`a ⊗ h ↦ a • h`. -/
+def _root_.RingHom.tensorAlongPowZeroBialgEquiv (H : Type*) [Semiring H] [Bialgebra A H] :
+    TensorAlong (σ ^ 0) H ≃ₐc[A] H :=
+  (congrBialgEquiv H (pow_zero σ)).trans (idBialgEquiv A H)
+
+@[simp]
+theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_tmul (a : A) (h : H) :
+    σ.tensorAlongPowZeroBialgEquiv H (tmul a h) = a • h := by
+  rw [RingHom.tensorAlongPowZeroBialgEquiv, BialgEquiv.trans_apply, congrBialgEquiv_tmul]
+  exact idBialgEquiv_tmul a h
+
+@[simp]
+theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_symm_apply (h : H) :
+    (σ.tensorAlongPowZeroBialgEquiv H).symm h = tmul 1 h := by
+  apply (σ.tensorAlongPowZeroBialgEquiv H).injective
+  simp
+
+/-- **Base change along the powers of an endomorphism `σ` of `A`**: base change along `σ` and then
+along `σ ^ n` is base change along `σ ^ (n + 1)`, by `a ⊗ (b ⊗ h) ↦ ((σ ^ n) b * a) ⊗ h`. -/
+def _root_.RingHom.tensorAlongPowSuccBialgEquiv (n : ℕ) (H : Type*) [Semiring H] [Bialgebra A H] :
+    TensorAlong (σ ^ n) (TensorAlong σ H) ≃ₐc[A] TensorAlong (σ ^ (n + 1)) H :=
+  (σ.tensorAlongTowerBialgEquiv (σ ^ n) H).trans <|
+    congrBialgEquiv H (pow_succ σ n).symm
+
+@[simp]
+theorem _root_.RingHom.tensorAlongPowSuccBialgEquiv_tmul_tmul (n : ℕ) (a b : A) (h : H) :
+    σ.tensorAlongPowSuccBialgEquiv n H (tmul a (tmul b h)) = tmul ((σ ^ n) b * a) h := by
+  simp [RingHom.tensorAlongPowSuccBialgEquiv]
+
+@[simp]
+theorem _root_.RingHom.tensorAlongPowSuccBialgEquiv_symm_tmul (n : ℕ) (a : A) (h : H) :
+    (σ.tensorAlongPowSuccBialgEquiv n H).symm (tmul a h) = tmul a (tmul 1 h) := by
+  apply (σ.tensorAlongPowSuccBialgEquiv n H).injective
+  simp
+
+end Pow
+
+section Square
+
+variable {C D : Type*} [CommSemiring C] [CommSemiring D] {g : B →+* D} {f' : A →+* C} {g' : C →+* D}
 
 variable (H) in
 /-- **Base change along a commutative square.** For ring homomorphisms with
@@ -198,12 +280,12 @@ and then `g'`, by `d ⊗ (1 ⊗ h) ↦ d ⊗ (1 ⊗ h)`. -/
 def squareBialgEquiv (hsq : g.comp f = g'.comp f') :
     TensorAlong g (TensorAlong f H) ≃ₐc[D] TensorAlong g' (TensorAlong f' H) :=
   (f.tensorAlongTowerBialgEquiv g H).trans <|
-    (congrBialgEquiv hsq).trans (f'.tensorAlongTowerBialgEquiv g' H).symm
+    (congrBialgEquiv H hsq).trans (f'.tensorAlongTowerBialgEquiv g' H).symm
 
 @[simp]
 theorem squareBialgEquiv_tmul_tmul (hsq : g.comp f = g'.comp f') (d : D) (b : B) (h : H) :
     squareBialgEquiv H hsq (tmul d (tmul b h)) = tmul (g b * d) (tmul 1 h) := by
-  simp [squareBialgEquiv, congrBialgEquiv_tmul]
+  simp [squareBialgEquiv]
 
 @[simp]
 theorem squareBialgEquiv_symm_tmul_tmul (hsq : g.comp f = g'.comp f') (d : D) (c : C) (h : H) :
