@@ -192,9 +192,37 @@ theorem koszulBracket_smul_mvfderivDerivation (u v f g : C^∞⟮I, M; ℝ⟯) :
 
 /-- The Koszul bracket of the zero bivector field vanishes. -/
 @[simp]
-theorem zero_koszulBracket : (0 : MultivectorField I M 2).koszulBracket = 0 := by
-  refine LinearMap.ext₂ fun α β ↦ ?_
-  simp [koszulBracket_def]
+theorem zero_koszulBracket : (0 : MultivectorField I M 2).koszulBracket = 0 :=
+  LinearMap.ext₂ fun α β ↦ by simp [koszulBracket_def]
+
+@[simp]
+theorem add_koszulBracket (π σ : MultivectorField I M 2) :
+    (π + σ).koszulBracket = π.koszulBracket + σ.koszulBracket :=
+  LinearMap.ext₂ fun α β ↦ by
+    simp only [koszulBracket_def, add_sharp, ContMDiffSection.evalAlternating_add,
+      LinearMap.add_apply, _root_.add_apply, map_add]
+    abel
+
+/-- Multiplying a bivector field by a real scalar multiplies its Koszul bracket by that scalar. For
+a smooth function in place of the scalar this fails: the bracket differentiates `π`. -/
+@[simp]
+theorem const_smul_koszulBracket (c : ℝ) : (c • π).koszulBracket = c • π.koszulBracket :=
+  LinearMap.ext₂ fun α β ↦ by
+    simp only [koszulBracket_def, const_smul_sharp, ContMDiffSection.evalAlternating_const_smul,
+      LinearMap.smul_apply, _root_.smul_apply, LinearMap.map_smul, Derivation.map_smul,
+      smul_sub]
+    rw [← LinearEquiv.coe_toLinearMap]
+    simp only [LinearMap.map_smul_of_tower]
+
+@[simp]
+theorem neg_koszulBracket : (-π).koszulBracket = -π.koszulBracket := by
+  rw [← neg_one_smul ℝ π, const_smul_koszulBracket]
+  exact neg_one_smul ℝ π.koszulBracket
+
+@[simp]
+theorem sub_koszulBracket (π σ : MultivectorField I M 2) :
+    (π - σ).koszulBracket = π.koszulBracket - σ.koszulBracket := by
+  rw [sub_eq_add_neg π σ, add_koszulBracket, neg_koszulBracket, ← sub_eq_add_neg]
 
 /-! ### The Koszul bracket and the Schouten square -/
 

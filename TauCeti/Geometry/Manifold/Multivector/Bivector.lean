@@ -35,7 +35,9 @@ On a finite-dimensional model,
 
 * the sharp map `π♯` takes smooth covector fields to smooth vector fields, characterised by
   `β(π♯α) = π(α, β)` for every covector `β` (`TauCeti.MultivectorField.sharp`,
-  `TauCeti.MultivectorField.apply_sharp_apply`), for which `M` need only be a `C^1` manifold;
+  `TauCeti.MultivectorField.apply_sharp_apply`), for which `M` need only be a `C^1` manifold,
+  and `π♯` is linear in `π` over the smooth functions (`TauCeti.MultivectorField.add_sharp`,
+  `TauCeti.MultivectorField.smul_sharp`);
 * `{f, ·}` is the derivative along the vector field `π♯df`
   (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`);
 * on a Hausdorff base the bracket determines the bivector field: any two covectors at a point are
@@ -97,9 +99,33 @@ theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] �
 
 /-- The sharp map of the zero bivector field vanishes. -/
 @[simp]
-theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 := by
-  refine LinearMap.ext fun α ↦ ?_
-  simp [sharp]
+theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 :=
+  LinearMap.ext fun α ↦ by simp [sharp]
+
+@[simp]
+theorem add_sharp (π σ : MultivectorField I M 2) : (π + σ).sharp = π.sharp + σ.sharp :=
+  LinearMap.ext fun α ↦ by simp [sharp]
+
+/-- Multiplying a bivector field by a smooth function multiplies its sharp map by that function. -/
+@[simp]
+theorem smul_sharp (u : C^∞⟮I, M; ℝ⟯) : (u • π).sharp = u • π.sharp :=
+  LinearMap.ext fun α ↦ by simp [sharp]
+
+/-- Multiplying a bivector field by a real scalar multiplies its sharp map by that scalar. -/
+@[simp]
+theorem const_smul_sharp (c : ℝ) : (c • π).sharp = c • π.sharp :=
+  LinearMap.ext fun α ↦ by
+    simp only [sharp, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
+      ContMDiffSection.interior_const_smul_left]
+    exact (degreeOneEquiv I M).toLinearMap.map_smul_of_tower c _
+
+@[simp]
+theorem neg_sharp : (-π).sharp = -π.sharp := by
+  rw [← neg_one_smul ℝ π, const_smul_sharp, neg_one_smul]
+
+@[simp]
+theorem sub_sharp (π σ : MultivectorField I M 2) : (π - σ).sharp = π.sharp - σ.sharp := by
+  rw [sub_eq_add_neg π σ, add_sharp, neg_sharp, ← sub_eq_add_neg]
 
 /-- Contracting a covector field `β` with `π♯α` gives `π(α, β)`. -/
 theorem contractSection_sharp (α β : Ω¹) :

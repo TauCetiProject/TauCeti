@@ -126,14 +126,46 @@ theorem apply_sharpBundleMap_apply (x : M) (α β : TangentSpace I x →L[ℝ] �
 theorem sharpBundleMap_apply (α : Ω¹) (x : M) : π.sharpBundleMap x (α x) = π.sharp α x :=
   π.sharpAt_apply α x
 
-/-- The sharp map of the zero bivector field vanishes. -/
-@[simp]
-theorem zero_sharpBundleMap : (0 : MultivectorField I M 2).sharpBundleMap = 0 := by
+/-- A bundle map `T` with `β(T α) = π(α, β)` for all covectors is the sharp map of `π`. -/
+private theorem sharpBundleMap_eq_of_forall {π : MultivectorField I M 2}
+    {T : Cₛ^∞⟮I; (E →L[ℝ] ℝ) →L[ℝ] E,
+      fun x : M ↦ (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] TangentSpace I x⟯}
+    (h : ∀ (x : M) (α β : TangentSpace I x →L[ℝ] ℝ), β (T x α) = π x ![α, β]) :
+    π.sharpBundleMap = T := by
   ext x α
   have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
-  rw [apply_sharpBundleMap_apply]
-  simp
+  rw [apply_sharpBundleMap_apply, h]
+
+/-- The sharp map of the zero bivector field vanishes. -/
+@[simp]
+theorem zero_sharpBundleMap : (0 : MultivectorField I M 2).sharpBundleMap = 0 :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
+
+@[simp]
+theorem add_sharpBundleMap (π σ : MultivectorField I M 2) :
+    (π + σ).sharpBundleMap = π.sharpBundleMap + σ.sharpBundleMap :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
+
+/-- Multiplying a bivector field by a smooth function multiplies its sharp map by that function. -/
+@[simp]
+theorem smul_sharpBundleMap (u : C^∞⟮I, M; ℝ⟯) :
+    (u • π).sharpBundleMap = u • π.sharpBundleMap :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
+
+/-- Multiplying a bivector field by a real scalar multiplies its sharp map by that scalar. -/
+@[simp]
+theorem const_smul_sharpBundleMap (c : ℝ) : (c • π).sharpBundleMap = c • π.sharpBundleMap :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
+
+@[simp]
+theorem neg_sharpBundleMap : (-π).sharpBundleMap = -π.sharpBundleMap :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
+
+@[simp]
+theorem sub_sharpBundleMap (π σ : MultivectorField I M 2) :
+    (π - σ).sharpBundleMap = π.sharpBundleMap - σ.sharpBundleMap :=
+  sharpBundleMap_eq_of_forall fun x α β ↦ by simp
 
 /-- A bivector field is determined by its sharp map. -/
 theorem sharpBundleMap_injective :
