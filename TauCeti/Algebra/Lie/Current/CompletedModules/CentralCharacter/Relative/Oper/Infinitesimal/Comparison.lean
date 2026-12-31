@@ -38,7 +38,6 @@ commutators over `K[ε, η]/(ε², η²)` are not treated.
 * `TauCeti.CurrentAlgebra.ArtinianLift.infinitesimalRestriction`: the restriction of a lift to the
   infinitesimal arrows over `K[ε]`. Its transport functors are those of the pullback of
   `TauCeti.RelativeEquivariantLift.twistLift`, which are identified with those of the lift by
-  `TauCeti.RelativeEquivariantLift.twistLift_eq_mapActions` and
   `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: the first-order comparisons.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.transportIso`: the resulting
@@ -117,7 +116,9 @@ namespace ArtinianLift
 /-- **The restriction of a relative lift to the infinitesimal arrows over `K[ε]`**, as an
 equivariant lift of the critical categories `C(p)` with the twists by loops of `SL₂` with
 coefficients in `K[ε]`. -/
--- Exposed so that its transport functors are, by definition, those of the pullback.
+-- Exposed so that `EquivariantGroupoidLift.mapActionsTransportIso`, which compares the transport of
+-- `twistLift` with that of `L`, applies to its transport functors: rewriting with
+-- `infinitesimalRestriction_eq_pullback` would leave a cast in the comparison.
 @[expose] def infinitesimalRestriction (L : ArtinianOperLift hΦ hΦs h) :
     EquivariantGroupoidLift (InfinitesimalOperGroupoid K K) fun p ↦
       MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)

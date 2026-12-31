@@ -108,6 +108,18 @@ theorem derivation_id (p : Γ) : D.derivation (𝟙 p) = 0 := by
 theorem correction_id (p : Γ) : D.correction (𝟙 p) = 0 := by
   simpa using D.correction_comp (𝟙 p) (𝟙 p)
 
+/-- The derivation of an inverse is the negative. -/
+@[simp]
+theorem derivation_inv {p q : Γ} (f : p ⟶ q) [IsIso f] :
+    D.derivation (inv f) = -D.derivation f :=
+  eq_neg_of_add_eq_zero_right <| by rw [← derivation_comp, IsIso.hom_inv_id, derivation_id]
+
+/-- The corrections of an inverse are the negatives. -/
+@[simp]
+theorem correction_inv {p q : Γ} (f : p ⟶ q) [IsIso f] :
+    D.correction (inv f) = -D.correction f :=
+  eq_neg_of_add_eq_zero_right <| by rw [← correction_comp, IsIso.hom_inv_id, correction_id]
+
 /-- The equivalence `T(D_f) : C(χ p) ≌ C(χ q)` of an arrow `f : p ⟶ q`, restriction of scalars along
 `1 + e D_f`. -/
 noncomputable abbrev transport {p q : Γ} (f : p ⟶ q) :

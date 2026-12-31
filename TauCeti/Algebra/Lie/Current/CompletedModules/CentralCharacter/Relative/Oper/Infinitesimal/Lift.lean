@@ -125,6 +125,15 @@ theorem infinitesimalArrowDifferential_comp {p q r : InfinitesimalOperGroupoid K
   rw [infinitesimalArrowDifferential, InfinitesimalOperGroupoid.label_comp, smul_add]
   exact map_add _ _ _
 
+omit [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
+/-- The differential of an inverse is the negative. -/
+@[simp]
+theorem infinitesimalArrowDifferential_inv {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalArrowDifferential L a (CategoryTheory.inv f) =
+      -infinitesimalArrowDifferential L a f :=
+  eq_neg_of_add_eq_zero_right <| by
+    rw [← infinitesimalArrowDifferential_comp, IsIso.hom_inv_id, infinitesimalArrowDifferential_id]
+
 variable (h : (2 * a) • Φ = killingForm K L)
 
 omit [FiniteDimensional K L] in
@@ -175,6 +184,15 @@ theorem infinitesimalArrowDerivation_comp {p q r : InfinitesimalOperGroupoid K K
     infinitesimalArrowDerivation hΦ hΦs h (f ≫ g) =
       infinitesimalArrowDerivation hΦ hΦs h f + infinitesimalArrowDerivation hΦ hΦs h g := by
   simp only [infinitesimalArrowDerivation_def, infinitesimalArrowDifferential_comp, map_add]
+
+omit [CharZero K] in
+/-- The derivation of an inverse is the negative. -/
+@[simp]
+theorem infinitesimalArrowDerivation_inv {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalArrowDerivation hΦ hΦs h (CategoryTheory.inv f) =
+      -infinitesimalArrowDerivation hΦ hΦs h f := by
+  rw [infinitesimalArrowDerivation_def, infinitesimalArrowDifferential_inv, map_neg,
+    infinitesimalArrowDerivation_def]
 
 /-- The derivation `D_f` lies over the arrow `f`. -/
 theorem isInfinitesimalArrowLift_infinitesimalArrowDerivation [Nontrivial L] {p p' : K[ε]⸨X⸩}

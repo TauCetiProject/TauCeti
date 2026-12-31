@@ -238,6 +238,8 @@ lemma mapActionsTransportIso_hom_app_comp_map_transportId (p : Γ) (X : fiber ac
         F.map (e.functor.map i) ≫ F.map (e.counit.app X) := by
     simp only [← Functor.map_comp, ← Functor.map_comp_assoc, NatTrans.naturality, Functor.id_map]
   rw [mapActionsTransportIso_hom_app, transportId_hom_app, transportId_hom_app]
+  -- `E.functor` is `e.functor ⋙ F` by definition (`mapActions_fiberEquivalence_functor`). The
+  -- fibers in the type of `E` agree with those of `L` only by definition, so this is not rewritten.
   exact h.trans (congrArg₂ (· ≫ ·)
     (congrArg (fun α : L.jointMap (𝟙 p) ≅ 𝟭 (L.jointFiber p) ↦
       E.functor.map (α.hom.app (E.inverse.obj (F.obj X)))) (L.mapActions_jointMapId φ hφ p).symm)
@@ -287,6 +289,9 @@ lemma mapActionsTransportIso_transportComp_hom_app {p q r : Γ} (g : p ⟶ q) (h
             (L.jointMapComp g h gh hgh).inv.app _)) := by
     rw [← Functor.map_comp, ← Functor.map_comp, key]
     simp only [Functor.map_comp]
+  -- The fiber comparison of `L.mapActions φ hφ` at `r` is `e'.functor ⋙ F'` by definition
+  -- (`mapActions_fiberEquivalence_functor`), here and in the last step, where its transport along
+  -- `h` is unfolded to `E.inverse ⋙ L.jointMap h ⋙ e'.functor ⋙ F'`.
   have h₄ := ((L.mapActions φ hφ).transportComp_hom_app g h gh hgh (F.obj X)).trans
     (congrArg (fun α : L.jointMap gh ≅ L.jointMap g ⋙ L.jointMap h ↦ F'.map (e'.functor.map
       ((L.jointMap h).map (E.unitInv.app ((L.jointMap g).obj Y)) ≫ α.inv.app Y)))
@@ -346,9 +351,8 @@ private lemma functor_map_mapActionsInverseFiberIso_comp_actInverseIso (p : Γ)
         F.map (e.functor.map (A.hom.app X)) ≫ F.map (c.hom.app (e.inverse.obj X)) =
       E.counit.app (F.obj ((act actions p a).obj X)) ≫
         F.map ((act actions p a).map (e.counitInv.app X)) := by
-    simp only [← F.map_comp, hA]
-    simp only [F.map_comp, reassoc_of% h]
-    rfl
+    rw [← F.map_comp (e.functor.map (A.hom.app X)), hA, F.map_comp]
+    exact (reassoc_of% h) _
   exact key
 
 /-- The comparison of the inverse fiber comparisons commutes with the actions, through the
@@ -504,6 +508,9 @@ lemma mapActionsTransportIso_transportCommIso {p q : Γ} (g : p ⟶ q)
         α.hom.app (E.inverse.obj (F.obj X))) ≫ c.hom.app ((L.jointMap g).obj _))
           (L.mapActions_jointActCommIso φ hφ g a))
   rw [h₄, mapActionsTransportIso_hom_app, mapActionsTransportIso_hom_app, transportCommIso_hom_app]
+  -- `hL` is stated with `e'.functor ⋙ F'`, which is `E'.functor` by definition
+  -- (`mapActions_fiberEquivalence_functor`). The transport of `L.mapActions φ hφ` along `g` in the
+  -- goal is unfolded to `E.inverse ⋙ L.jointMap g ⋙ E'.functor`.
   exact (hL.trans (congrArg (E'.functor.map _ ≫ ·)
     (L.mapActions_comparisonNaturality_hom_app φ hφ q a _).symm)).trans
       ((congrArg (fun f ↦ E'.functor.map f ≫ c.hom.app _) h₁).trans hR.symm)
