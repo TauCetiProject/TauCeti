@@ -8,12 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
-public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
-import TauCeti.GroupTheory.Subgroup.Centralizer
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ConjInvariant
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Smooth.SeparablePoint
@@ -51,6 +50,8 @@ ring, over any commutative base ring.
   centralizer of `g` is.
 * `TauCeti.HopfAlgebra.exists_isGalois_isConj`: if the centralizer of `g` is smooth, elements that
   are conjugate over some nonzero algebra are conjugate over a finite Galois extension.
+* `TauCeti.HopfAlgebra.isConj_mapValue_of_isSepClosed`: they are conjugate over every separably
+  closed extension.
 * `IsConj.of_mapValue_of_subsingleton_nonabelianH1`: elements that are conjugate over an extension
   with invariant ring `R` are conjugate if the continuous `H¹` of the centralizer is trivial.
 * `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: the same if all `1`-cocycles
@@ -242,6 +243,20 @@ theorem exists_isGalois_isConj {K : Type u} {H : Type v} [Field K] [CommRing H]
   intro t ht
   simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 ht]
 
+/-- **Conjugacy over a separably closed extension.** Let the centralizer of `g` be smooth over the
+field `K`. If `g` and `g'` are conjugate over some nonzero `K`-algebra, they are conjugate over
+every separably closed extension of `K`. -/
+theorem isConj_mapValue_of_isSepClosed {K : Type u} {H : Type v} [Field K] [CommRing H]
+    [_root_.HopfAlgebra K H] {g g' : WithConv (H →ₐ[K] K)}
+    [Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {g}).toIdeal)]
+    (A : Type w) [CommRing A] [Nontrivial A] [Algebra K A]
+    (h : IsConj (AlgHom.mapValue (Algebra.ofId K A) g) (AlgHom.mapValue (Algebra.ofId K A) g'))
+    (L : Type*) [Field L] [IsSepClosed L] [Algebra K L] :
+    IsConj (AlgHom.mapValue (Algebra.ofId K L) g) (AlgHom.mapValue (Algebra.ofId K L) g') := by
+  obtain ⟨F, _, _, _, _, h⟩ := exists_isGalois_isConj A h
+  simpa only [AlgHom.mapValue_mapValue_ofId] using
+    MonoidHom.map_isConj (AlgHom.mapValue (IsSepClosed.lift : F →ₐ[K] L)) h
+
 /-- **Descent of a conjugator, for continuous cohomology.** Let `L` be an extension of `R` such that
 `R` is the ring of invariants of `Gal(L/R)`, for instance a Galois extension of fields, finite or
 infinite. Give `Gal(L/R)` a topology for which it acts continuously on the discrete group of
@@ -255,36 +270,8 @@ theorem _root_.IsConj.of_mapValue_of_subsingleton_nonabelianH1 {R : Type u} {H :
     [Subsingleton (NonabelianH1 Gal(L/R) (GaloisPoints R
       (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L))]
     (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
-    IsConj g g' := by
-  let i := GaloisPoints.map L (HopfIdeal.mkPointCentralizer {g})
-  have hc : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
-      (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).comp
-        (GaloisPoints.equiv _ _ L).toMonoidHom = (GaloisPoints.equiv R H L).toMonoidHom.comp
-          (BialgHom.mapDomain (HopfIdeal.mkPointCentralizer {g})) :=
-    MonoidHom.ext (GaloisPoints.map_equiv _)
-  have hrange : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
-      (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).range =
-      Subgroup.centralizer {GaloisPoints.ofRational R H L g} := by
-    rw [← MonoidHom.range_comp_of_surjective _ (GaloisPoints.equiv _ _ L).toMonoidHom
-        (GaloisPoints.equiv _ _ L).surjective, hc,
-      MonoidHom.range_comp, HopfIdeal.range_mapDomain_mkPointCentralizer_singleton,
-      MulEquiv.toMonoidHom_eq_coe, MulEquiv.map_centralizer, Set.image_singleton,
-      GaloisPoints.ofRational_apply]
-  have hg' : GaloisPoints.ofRational R H L g' ∈
-      fixedConjClass Gal(L/R) (GaloisPoints.ofRational R H L g) := by
-    refine mem_fixedConjClass_iff.2 ⟨?_, fun γ ↦ GaloisPoints.smul_ofRational γ g'⟩
-    rw [GaloisPoints.ofRational_apply, GaloisPoints.ofRational_apply]
-    exact MonoidHom.map_isConj (GaloisPoints.equiv R H L).toMonoidHom h
-  obtain ⟨t, ht⟩ := (NonabelianH1.conjInvariant_eq_one_iff
-    (fun γ ↦ GaloisPoints.smul_ofRational γ g) hrange (fun γ ↦ GaloisPoints.map_smul _ γ)
-    (GaloisPoints.isEmbedding_map_of_surjective
-      (CommHopfAlgCat.mkQuotient_surjective (.of R H) (HopfIdeal.pointCentralizer {g})))
-    (δ' := ⟨_, hg'⟩)).1 (Subsingleton.elim _ _)
-  refine isConj_iff.2 ⟨(GaloisPoints.fixedPointsEquiv R H L).symm t,
-    GaloisPoints.ofRational_injective R H L ?_⟩
-  have ht := congrArg Subtype.val ht
-  rw [coe_smul_fixedConjClass] at ht
-  rw [map_mul, map_mul, map_inv, GaloisPoints.ofRational_fixedPointsEquiv_symm, ht]
+    IsConj g g' :=
+  (WithConv.conjInvariant_eq_one_iff h).1 (Subsingleton.elim _ _)
 
 /-- **Descent of a conjugator.** Let `L` be an extension of `R` such that `R` is the ring of
 invariants of `Gal(L/R)`, for instance a Galois extension of fields. Suppose that every `1`-cocycle

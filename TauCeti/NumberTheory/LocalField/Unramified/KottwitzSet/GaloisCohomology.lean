@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.NumberTheory.LocalField.Unramified.Points
 import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 
@@ -109,11 +109,8 @@ private theorem pointsInclusion_smul (x : GaloisPoints E H (Unramified E)) :
     pointsInclusion E H (unramifiedFrobenius E • x) =
       mapValue (frobenius E) (pointsInclusion E H x) := by
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    GaloisPoints.equiv_symm_smul, mapValue_mapValue, mapValue_mapValue]
-  congr 2
-  ext x
-  simp only [AlgHom.comp_apply, coe_toAlgHom]
-  exact (frobenius_coe x).symm
+    GaloisPoints.equiv_symm_smul]
+  exact (mapValue_frobenius_mapValue_unramified _).symm
 
 /-- The inclusion of points is natural in `G`. -/
 private theorem mapDomain_pointsInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
