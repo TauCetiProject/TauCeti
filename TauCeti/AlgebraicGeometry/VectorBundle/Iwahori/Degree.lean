@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiberDegree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
@@ -18,7 +19,8 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Map
 Let `E` be an Iwahori bundle on a proper scheme `X` of dimension at most one over a field `k`, along
 effective Cartier divisors `Dᵢ`. The inclusion `E(d) ⟶ E(d + i)` has a line bundle on `Dᵢ` as its
 cokernel. So it is an isomorphism away from `Dᵢ`, and the degree grows by the degree of `Dᵢ` over
-`k`.
+`k`. The same holds on the fibres of a proper family, for divisors which are finite and flat over
+the base.
 
 If `Dᵢ` and `Dⱼ` are disjoint, then at every point the steps in at least one of the two directions
 are isomorphisms. Hence the change of the degree of a saturated subbundle in the direction `i` does
@@ -27,6 +29,8 @@ not depend on the position in the direction `j`.
 ## Main declarations
 
 * `IwahoriBundle.vectorBundleDegree_toFixedRank_obj`: `deg E(d + i) = deg E(d) + deg Dᵢ`.
+* `IwahoriBundle.fiberDegree_toFixedRank_obj`: in a proper family, the degrees on the fibres of all
+  the `E(d)` in terms of one of them.
 * `IwahoriBundle.degree_saturatedSubbundle_add_degree_saturatedSubbundle`: steps along disjoint
   divisors change the degrees of saturated subbundles independently.
 
@@ -83,6 +87,41 @@ theorem vectorBundleDegree_toFixedRank_obj_of_isIso (k : Type u) [Field k] [X.Ov
       ((toFixedRank D n d).obj E).vectorBundleDegree k + 1 := by
   rw [E.vectorBundleDegree_toFixedRank_obj k hX i h default, Scheme.Hom.finrank_eq_one_of_isIso,
     Pi.one_apply, Nat.cast_one]
+
+/-- **Degrees of the fractional twists on fibres.** Let `g : X ⟶ S` be proper and let the divisors
+`Dᵢ` be finite and flat over `S`. Then the degrees on the fibres of the members of an Iwahori bundle
+satisfy `deg E(d + d') = deg E(d) + ∑ᵢ d'ᵢ · deg Dᵢ`. -/
+theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g]
+    [∀ i, IsFinite ((D i).subschemeι ≫ g)] [∀ i, Flat ((D i).subschemeι ≫ g)]
+    (E : IwahoriBundle D n) (d d' : σ →₀ ℤ) (s : S) :
+    FixedRank.fiberDegree g ((toFixedRank D n (d + d')).obj E) s =
+      FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
+        d'.sum fun i a ↦ a * (((D i).subschemeι ≫ g).finrank s : ℤ) := by
+  classical
+  have step (i : σ) (d : σ →₀ ℤ) :
+      FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i 1)).obj E) s =
+        FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
+          ((D i).subschemeι ≫ g).finrank s := by
+    have hle : d ≤ d + Finsupp.single i 1 :=
+      le_add_of_nonneg_right (Finsupp.single_nonneg.mpr zero_le_one)
+    exact (E.isElementaryModification_map i (homOfLE hle) rfl).fiberDegree_eq_add_finrank
+      (j := (E.toFixedRankMap (homOfLE hle)).hom) s
+  have h (i : σ) (a : ℤ) (d : σ →₀ ℤ) :
+      FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i a)).obj E) s =
+        FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
+          a * ((D i).subschemeι ≫ g).finrank s := by
+    induction a with
+    | zero => simp
+    | succ a ih => rw [Finsupp.single_add, ← add_assoc, step, ih]; ring
+    | pred a ih =>
+      have := step i (d + Finsupp.single i (-a - 1 : ℤ))
+      rw [add_assoc, ← Finsupp.single_add, sub_add_cancel, ih] at this
+      linarith
+  induction d' using Finsupp.induction generalizing d with
+  | zero => simp
+  | single_add i a f _ _ ih =>
+    rw [← add_assoc, ih, h, Finsupp.sum_add_index' (by simp) (by intros; ring),
+      Finsupp.sum_single_index (by simp), add_assoc]
 
 /-- **Steps along disjoint divisors are independent**: if `Dᵢ` and `Dⱼ` are disjoint, then in the
 square of the members `E(d)`, `E(d + i)`, `E(d + j)` and `E(d + i + j)` of an Iwahori bundle on a
