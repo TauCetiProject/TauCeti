@@ -296,18 +296,17 @@ private theorem exists_apply_eq_of_degree (hφ : deg φ = .ofAdd 1) {a : A}
   have hf : Function.Surjective f := fun n ↦ ⟨φ ^ n.toAdd, by simp [f, hφ, ← ofAdd_zsmul]⟩
   -- The action of `Γ` on the elements of `A` fixed by the kernel of the degree factors through the
   -- quotient by this kernel, which is `ℤ`.
-  let α : Multiplicative ℤ →* MulAut (FixedPoints.subgroup f.ker A) :=
-    (MulDistribMulAction.toMulAut (Γ ⧸ f.ker) _).comp
-      (QuotientGroup.quotientKerEquivOfSurjective f hf).symm.toMonoidHom
-  have hα (γ : Γ) (x : FixedPoints.subgroup f.ker A) : (α (deg γ) x : A) = γ • (x : A) := by
+  let _ : MulDistribMulAction (Multiplicative ℤ) (FixedPoints.subgroup f.ker A) :=
+    .compHom _ (QuotientGroup.quotientKerEquivOfSurjective f hf).symm.toMonoidHom
+  let α := MulDistribMulAction.toMulAut (Multiplicative ℤ) (FixedPoints.subgroup f.ker A)
+  have h (γ : Γ) (x : FixedPoints.subgroup f.ker A) : ((deg γ • x : _) : A) = γ • (x : A) := by
     have h : (QuotientGroup.quotientKerEquivOfSurjective f hf).symm (deg γ) = γ :=
       TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply f hf γ
-    simp [α, h]
-  let c := CrossedCocycle.ofMint (α := α) ⟨a, fun γ ↦ ha γ γ.property⟩
-  refine ⟨⟨fun γ ↦ (c (deg γ) : A), ?_, fun γ δ ↦ ?_⟩, ?_, fun γ hγ ↦ ?_⟩
-  · exact (continuous_of_discreteTopology (f := fun n ↦ (c n : A))).comp deg.continuous
-  · rw [_root_.map_mul, CrossedCocycle.apply_mul, Subgroup.coe_mul, hα]
-  · simp [c, hφ]
+    simp [MulAction.compHom_smul_def, h]
+  refine ⟨(CrossedCocycle.nonabelianCocycleEquiv (α := α) (fun _ _ ↦ by simp [α])
+    (.ofMint ⟨a, fun γ ↦ ha γ γ.property⟩)).map deg (ContinuousMonoidHom.subgroupSubtype _)
+      (by simpa using h), ?_, fun γ hγ ↦ ?_⟩
+  · simp [hφ]
   · simp [hγ]
 
 /-- **The cocycle with a prescribed value at an element of degree `1`.** Let `φ` have degree `1`,
