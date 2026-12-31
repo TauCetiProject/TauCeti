@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Existence
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
@@ -39,6 +40,8 @@ The highest weight `x = (x₁, …, xₙ)` is *dominant*: `x₁ ≥ x₂ ≥ ⋯
   weight is a line, and
   `TauCeti.GeneralLinear.lTensor_coact_eq_tmul_one_of_mem_weightSpace_highestWeight`: `U⁺` fixes
   it.
+* `TauCeti.GeneralLinear.isHighestWeight_highestWeight`: it is a highest weight in the sense of
+  `BialgHom.IsHighestWeight` for every dominant cocharacter of `T`.
 * `TauCeti.GeneralLinear.dominates_highestWeight`: every weight `y` of `L` lies below the highest
   weight `x` in the dominance order: the two have the same total degree and
   `y₀ + ⋯ + yⱼ₋₁ ≤ x₀ + ⋯ + xⱼ₋₁` for every `j`.
@@ -180,6 +183,25 @@ theorem pairing_highestWeight_le
   obtain ⟨v, hv, hv₀, hu⟩ := exists_mem_weightSpace_highestWeight k n L
   refine pairing_le_of_cyclic_inf_weightSpace_diagonalTorus_ne_bot k hψ hv hu ?_
   rwa [Subcomodule.cyclic_eq_top_of_ne_zero hv₀, Subcomodule.top_toSubmodule, top_inf_eq]
+
+variable (k n L) in
+/-- **The highest weight is a highest weight for every dominant cocharacter.** The highest weight of
+a simple representation `L` of `GLₙ` over a field is the weight of a vector fixed by the dynamic
+unipotent subgroup of `t ↦ diag(t ^ ψ₀, …, t ^ ψₙ₋₁)`, for all `ψ₀ ≥ ⋯ ≥ ψₙ₋₁`. -/
+theorem isHighestWeight_highestWeight
+    {ψ : Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : Antitone fun a : Fin n ↦ SplitTorus.cocharEquiv ψ (ULift.up a)) :
+    (diagonalTorusCoordinateMap (R := k) (N := n)).hom.IsHighestWeight ψ L
+      (highestWeight k n L) := by
+  obtain ⟨v, hv, hv₀, -⟩ := exists_mem_weightSpace_highestWeight k n L
+  refine (BialgHom.isHighestWeightVector_of_forall_cocharacterWeightSpace_eq_bot hv₀ hv
+    fun m hm ↦ ?_).isHighestWeight
+  rw [BialgHom.cocharacterWeightSpace_cocharacter]
+  refine iSup₂_eq_bot.mpr fun y hy ↦ by_contra fun h ↦ hm.not_ge ?_
+  -- The bound on the weights is stated for increasing exponents, such as those of `ψ⁻¹`.
+  have hle := pairing_highestWeight_le (ψ := ψ⁻¹) (fun a b hab ↦ by simpa using hψ hab) h
+  rw [pairing_inv_right, pairing_inv_right, neg_le_neg_iff] at hle
+  exact hy ▸ hle
 
 /-- **The weights of a simple representation of `GLₙ` lie below its highest weight in the
 dominance order.** Let `y = (y₀, …, yₙ₋₁)` be a weight of a simple representation `L` of `GLₙ`
