@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvaria
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Functions invariant under a parabolic subgroup
@@ -64,41 +65,40 @@ theorem IsBorelOverAlgClosed.coinvariants_eq_bot_of_le {G : FiniteTypeCommHopfAl
     _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k G.obj
   -- The quotient `X = G/N` is an orbit in a projective space, and it is proper.
   obtain ⟨V, _, _, _, _, v, hv, ⟨e⟩⟩ := I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
-  have hX : IsProper (Comodule.projectiveOrbitToSpec (H := G) v hv) :=
-    hB.isProper_projectiveOrbitToSpec_of_le hIB e
-  -- The morphism `q : G → Spec O(G)^N` factors through `p : G → X`, as `p ≫ f`.
-  let q := Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)
-  let s := Spec.map (CommRingCat.ofHom (algebraMap k I.coinvariants))
+  let X := Over.mk (Comodule.projectiveOrbitToSpec (H := G) v hv)
+  have hX : IsProper X.hom :=
+    (isProper_overHom_iff_exists_le_isBorelOverAlgClosed (X := X) I e).mpr ⟨B, hB, hIB⟩
+  -- Over `Spec k`, the morphism `q : G → Y = Spec O(G)^N` factors through `p : G → X`, as `p ≫ f`.
+  -- The scheme `Y.left` is `Spec O(G)^N` by definition (`OverClass.asOver_left`).
+  let Y := (Spec (CommRingCat.of I.coinvariants)).asOver (Spec (CommRingCat.of k))
+  have hY : Y.hom = Spec.map (CommRingCat.ofHom (algebraMap k I.coinvariants)) :=
+    (OverClass.asOver_hom _ _).trans specOverSpec_over
+  let q := (Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)).asOver
+    (Spec (CommRingCat.of k))
+  have hql : q.left = Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom) :=
+    OverClass.asOverHom_left _ _
   have hq (A : CommAlgCat.{u} k) (g : HopfAlgebra.points (R := k) (H := G) A)
       (n : CommHopfAlgCat.quotientPointsSubgroup G.obj I A) :=
     I.mapMulEquiv_mul_comp_specMap_coinvariants g n
-  let f' := _root_.CommHopfAlgCat.representedQuotientDesc G.obj I e _ hq
-  let f : Comodule.projectiveOrbitScheme (H := G) v hv ⟶ Spec (CommRingCat.of I.coinvariants) :=
-    f'.left
-  have hfs : f ≫ s = Comodule.projectiveOrbitToSpec (H := G) v hv := by
-    have h : f ≫ (Spec (CommRingCat.of I.coinvariants) ↘ Spec (CommRingCat.of k)) = _ := Over.w f'
-    rwa [specOverSpec_over] at h
-  let p : Spec (CommRingCat.of G) ⟶ Comodule.projectiveOrbitScheme (H := G) v hv :=
-    (_root_.CommHopfAlgCat.representedQuotientProjection G.obj I e).left
+  let p := _root_.CommHopfAlgCat.representedQuotientProjection G.obj I (X := X) e
+  let f : X ⟶ Y := _root_.CommHopfAlgCat.representedQuotientDesc G.obj I e q hq
   have hpf : p ≫ f = q :=
-    congrArg (·.left) (_root_.CommHopfAlgCat.representedQuotientProjection_comp_desc G.obj I e _ hq)
+    _root_.CommHopfAlgCat.representedQuotientProjection_comp_desc G.obj I e q hq
   -- The morphism `f` is dominant, because `O(G)^N → O(G)` is injective, and it is closed. So it is
   -- surjective, `Spec O(G)^N` is universally closed over `k`, and `O(G)^N` is integral over `k`.
-  have hdom : IsDominant q :=
-    ⟨PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _ |>.mpr <| by
-      rw [(RingHom.injective_iff_ker_eq_bot _).mp Subtype.val_injective]
-      exact bot_le⟩
-  have hdom' : IsDominant f := by
-    have : IsDominant (p ≫ f) := hpf ▸ hdom
-    exact .of_comp p f
-  have : UniversallyClosed (f ≫ s) := hfs ▸ hX.toUniversallyClosed
-  have huc : UniversallyClosed f := .of_comp_of_isSeparated _ s
-  have hsurj : Surjective f :=
-    ⟨Set.range_eq_univ.mp (f.isClosedMap.isClosed_range.closure_eq ▸
-      hdom'.denseRange.closure_range)⟩
+  have : IsDominant (p.left ≫ f.left) := by
+    rw [← Over.comp_left, hpf, hql]
+    exact ⟨RingHom.denseRange_comap_of_injective _ Subtype.val_injective⟩
+  have : IsDominant f.left := .of_comp p.left f.left
+  have : IsAffineHom Y.hom :=
+    hY ▸ (inferInstance : IsAffineHom (Spec.map (CommRingCat.ofHom (algebraMap k I.coinvariants))))
+  have : UniversallyClosed (f.left ≫ Y.hom) := Over.w f ▸ hX.toUniversallyClosed
+  have : UniversallyClosed f.left := .of_comp_of_isSeparated _ Y.hom
+  have : Surjective f.left :=
+    surjective_of_isDominant_of_isClosed_range _ f.left.isClosedMap.isClosed_range
   have hint : (algebraMap k I.coinvariants).IsIntegral :=
-    IsIntegralHom.SpecMap_iff.mp <| IsIntegralHom.iff_universallyClosed_and_isAffineHom.mpr
-      ⟨UniversallyClosed.of_comp_surjective f s, inferInstance⟩
+    IsIntegralHom.SpecMap_iff.mp <| hY ▸ IsIntegralHom.iff_universallyClosed_and_isAffineHom.mpr
+      ⟨UniversallyClosed.of_comp_surjective f.left Y.hom, inferInstance⟩
   have : Algebra.IsIntegral k I.coinvariants := ⟨hint⟩
   -- An integral domain extension of an algebraically closed field is trivial.
   refine eq_bot_iff.mpr fun x hx ↦ ?_

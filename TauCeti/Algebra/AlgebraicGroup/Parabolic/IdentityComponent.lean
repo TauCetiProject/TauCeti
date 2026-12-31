@@ -43,24 +43,21 @@ theorem IsParabolic.identityComponent (hI : IsParabolic k H.obj I) :
     (smoothCommHopfAlgProperty_iff _).mp hI.smooth
   refine (isParabolic_iff k _ _).mpr
     ⟨(smoothCommHopfAlgProperty_iff _).mpr I.smooth_identityComponent, J, hJ, ?_⟩
-  have := ((isBorelOverAlgClosed_iff ..).mp hJ).2.prop.geometricallyConnected.connectedSpace
-  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient _ J)) := this
-  -- Let `P` be cut out by `I`. The inclusion `φ` of the Borel subgroup in the geometric fibre
-  -- of `P` factors through the identity component, whose formation commutes with base change.
-  let φ := (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).inv ≫
-    CommHopfAlgCat.quotientMapOfLe _ hIJ
-  have hφ : CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.mkQuotient H.obj I) ≫ φ =
-      CommHopfAlgCat.mkQuotient _ J := by
-    rw [← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom, Category.assoc,
-      Iso.hom_inv_id_assoc, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
+  -- Let `P` be cut out by `I`. The inclusion `φ` of the Borel subgroup in the geometric fibre of
+  -- `P` factors through the identity component, because Borel subgroups are connected.
+  have hker : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).toIdeal ≤
+      RingHom.ker (CommHopfAlgCat.mkQuotient _ J).hom.toAlgHom.toRingHom :=
+    (toIdeal_le_toIdeal.mpr hIJ).trans_eq (CommHopfAlgCat.mkQuotient_ker _ J).symm
+  let φ := CommHopfAlgCat.baseChangeLiftQuotient I (CommHopfAlgCat.mkQuotient _ J) hker
+  have hφ (x : H) : φ.hom ((1 : K) ⊗ₜ[k] (CommHopfAlgCat.mkQuotient H.obj I).hom x) =
+      (CommHopfAlgCat.mkQuotient _ J).hom ((1 : K) ⊗ₜ[k] x) := by
+    rw [← CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient I _ hker,
+      CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul]
   rw [← toIdeal_le_toIdeal, CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
   intro x hx
-  have h1 := CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (K := K)
-    ((mem_identityComponent I x).mp hx)
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal] at h1
-  have h2 := HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker φ.hom (mem_toIdeal.mpr h1)
-  have h3 := congrArg (·.hom ((1 : K) ⊗ₜ[k] x)) hφ
-  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul] at h3
-  exact mem_toIdeal.mpr ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ J _).mp (h3.symm.trans h2))
+  exact mem_toIdeal.mpr ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ J _).mp ((hφ x).symm.trans
+    (CommHopfAlgCat.apply_one_tmul_eq_zero_of_mem_identityComponentHopfIdeal
+      ((isBorelOverAlgClosed_iff ..).mp hJ).2.prop.geometricallyConnected φ
+      ((mem_identityComponent I x).mp hx))))
 
 end TauCeti.HopfIdeal
