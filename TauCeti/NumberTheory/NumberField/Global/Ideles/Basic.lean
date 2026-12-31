@@ -53,7 +53,8 @@ sends a finite idele to its class after adjoining the trivial infinite component
 `NumberField.IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map` identifies the product of the
 infinite and finite ideles with components `x` as the principal idele of `x`, and
 `NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
-class is trivial.
+class is trivial. If there are finite places, an idele is determined by its class and its finite
+component (`NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq`).
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -338,6 +339,19 @@ theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
     (γ : IdeleGroup.principalSubgroup R K) :
     (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr γ.property
+
+variable {R K}
+
+/-- If there are finite places, an idele is determined by its class and its finite part, because a
+principal idele that is `1` at the finite places is `1`. -/
+theorem _root_.NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq (hR : ¬IsField R)
+    {a b : IdeleGroup R K} (h : (a : IdeleClassGroup R K) = b)
+    (h' : IdeleGroup.toFiniteIdele R K a = IdeleGroup.toFiniteIdele R K b) : a = b := by
+  obtain ⟨x, hx⟩ := QuotientGroup.eq_iff_div_mem.1 h
+  have hx' := congrArg Units.val (congrArg (IdeleGroup.toFiniteIdele R K) hx)
+  rw [map_div, h', div_self', IdeleGroup.toFiniteIdele_unitEmbedding] at hx'
+  obtain rfl : x = 1 := Units.ext (FiniteAdeleRing.algebraMap_injective K hR (by simpa using hx'))
+  rwa [map_one, eq_comm, div_eq_one] at hx
 
 end NumberField.IdeleClassGroup
 

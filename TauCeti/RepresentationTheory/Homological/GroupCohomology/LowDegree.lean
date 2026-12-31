@@ -51,6 +51,8 @@ explicit coboundary.
   `H¹(G, X₁) = 0`.
 * `TauCeti.groupCohomology.shortExact_map_quotientToInvariantsFunctor`: taking `S`-invariants
   preserves a short exact sequence whose kernel `X₁` has `H¹(S, X₁) = 0`.
+* `groupCohomology.IsMulCocycle₁.isMulCoboundary₁`: if `H¹(G, M) = 0`, then a multiplicative
+  `1`-cocycle `G → M` is a coboundary.
 * `Rep.h2Representative`: a chosen two-cocycle representing a class in `H²`.
 * `TauCeti.groupCohomology.smul_map_eq_of_isCocycle₂_of_mul_eq_mul`: the `2`-cocycle identity
   along two adjacent commuting squares.
@@ -267,3 +269,12 @@ end Norm
 end IsCocycle₂
 
 end TauCeti.groupCohomology
+
+/-- If `H¹(G, M) = 0`, then every multiplicative `1`-cocycle `G → M` is a coboundary. -/
+theorem groupCohomology.IsMulCocycle₁.isMulCoboundary₁ {G M : Type} [Group G] [CommGroup M]
+    [MulDistribMulAction G M] [Subsingleton (groupCohomology.H1 (Rep.ofMulDistribMulAction G M))]
+    {f : G → M} (hf : groupCohomology.IsMulCocycle₁ f) :
+    groupCohomology.IsMulCoboundary₁ f :=
+  groupCohomology.isMulCoboundary₁_of_mem_coboundaries₁ _ <|
+    (groupCohomology.H1π_eq_zero_iff (groupCohomology.cocyclesOfIsMulCocycle₁ hf)).1
+      (Subsingleton.elim _ _)

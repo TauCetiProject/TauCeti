@@ -32,7 +32,9 @@ formula for the ideles of `L` extended to `M`
   formula for the norm of field elements transfers to ideles.
 * `TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap`: the idele norm, extended back to `L`,
   is the product of the Galois conjugates.
-* `TauCeti.GlobalNumberFields.ideleClassExtension_ideleClassNormMap`: the same for idele classes.
+* `TauCeti.GlobalNumberFields.ideleClassExtension_ideleClassNormMap`: the same for idele classes,
+  and `TauCeti.GlobalNumberFields.ideleClassExtension_ideleClassNormMap_eq_prod_smul`: in terms of
+  the action of the Galois group on the idele class group.
 * `TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_smul`: for a quadratic extension
   with nontrivial automorphism `g`, the idele norm, extended back to `L`, is `x · g x`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_eq_one_iff_mul_smul_eq_one`: the norm-one criterion
@@ -90,6 +92,13 @@ theorem ideleClassExtension_ideleClassNormMap (x : IdeleGroup (𝓞 L) L) :
         IdeleClassGroup (𝓞 L) L) := by
   rw [ideleClassNormMap_mk, ideleClassExtension_mk, ideleExtension_ideleNormMap,
     QuotientGroup.mk_prod]
+
+/-- Extended back to `L`, the norm of an idele class `c` of `L` is `∏_σ σ • c`. -/
+theorem ideleClassExtension_ideleClassNormMap_eq_prod_smul (c : IdeleClassGroup (𝓞 L) L) :
+    ideleClassExtension K L (ideleClassNormMap K L c) = ∏ σ : Gal(L/K), σ • c := by
+  induction c using QuotientGroup.induction_on with | H x => ?_
+  rw [ideleClassExtension_ideleClassNormMap]
+  exact Finset.prod_congr rfl fun σ _ ↦ by rw [ideleClass_smul_mk, idele_smul_def]
 
 /-- **The idele norm of a quadratic extension**: if `g` is the nontrivial automorphism of the
 quadratic extension `L / K`, then, extended back to `L`, the norm of an idele `x` of `L` is
