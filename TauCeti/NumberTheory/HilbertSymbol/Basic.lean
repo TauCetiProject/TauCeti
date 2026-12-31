@@ -346,9 +346,9 @@ theorem hilbertSymbol_eq_one_of_isSquare_left {a : Kˣ} (ha : IsSquare a) (b : K
   rw [hilbertSymbol_comm]
   exact hilbertSymbol_eq_one_of_isSquare_right b ha
 
-/-- If `1 - (a - 1) (b - 1)` is a square, then `(a, b)_K = 1`. For `1 - (a - 1) (b - 1) = d²`, the
-element `b` is the quotient of the norms `(a - 1)² b` of `(d + √a) (1 - √a)` and `(a - 1)²` of
-`a - 1`. -/
+/-- If `2` is invertible in `K` and `1 - (a - 1) (b - 1)` is a square, then `(a, b)_K = 1`. For
+`a ≠ 1` and `1 - (a - 1) (b - 1) = d²`, the element `b` is the quotient of the norms `(a - 1)² b` of
+`(d + √a) (1 - √a)` and `(a - 1)²` of `a - 1`. -/
 theorem hilbertSymbol_eq_one_of_isSquare_one_sub_mul {a b : Kˣ}
     (h : IsSquare (1 - ((a : K) - 1) * (b - 1))) : hilbertSymbol a b = 1 := by
   by_cases ha : (a : K) = 1

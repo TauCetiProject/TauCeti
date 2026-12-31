@@ -16,8 +16,9 @@ import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 Let `F/K` be a Galois extension, and let `s`, `r`, `r'` be square roots in `F`
 of elements `b`, `β`, `β'` of `K`. If the automorphisms fixing `s` act in the same way on `r` and
-`r'`, then `β'` lies in the square class of `β` or of `b β`. This is Kummer theory for `K(s, r)`
-over `K(s)`. In characteristic two all three elements are squares in `K`.
+`r'`, then `β β'` or `b β β'` is a square in `K`. For nonzero `b`, `β` and `β'` this says that `β'`
+lies in the square class of `β` or of `b β`, which is Kummer theory for `K(s, r)` over `K(s)`. In
+characteristic two all three elements are squares in `K`.
 
 ## Main results
 

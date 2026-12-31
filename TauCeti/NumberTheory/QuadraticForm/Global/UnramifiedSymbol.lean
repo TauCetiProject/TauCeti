@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.Algebra.Field.Basic
@@ -14,6 +13,8 @@ import TauCeti.NumberTheory.LocalField.QuadraticForm.Ramification.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Dyadic
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.QuadraticForm.Global.NormalizedValuation
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Squares
 
@@ -28,13 +29,19 @@ Hilbert symbols `(u, b)_v` that do not see whether `v` lies above `2`.
   `(u, b)_v = 1` exactly when `u` is a square in `L_v` or `b` has even valuation. At a place not
   above `2`, the condition on `u` is that it has even valuation, and this is
   `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even`.
-* If `(a - 1) (b - 1)` is smaller than `4` at `v`, then `(a, b)_v = 1`.
+* If `(a - 1) (b - 1)` is smaller than `4` at `v`, then `(a, b)_v = 1`. It follows that the symbols
+  of elements of `1 + 2ℤ[√a]` are trivial above `2` if `a ≡ 3 mod 4`.
 
 ## Main results
 
-* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_forall_mem_inertia`: the first computation.
-* `TauCeti.even_log_valuation_of_forall_mem_inertia`: such a `u` has even valuation at `v`.
-* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_lt`: the second computation.
+The following are in the namespace `IsDedekindDomain.HeightOneSpectrum`.
+
+* `hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_forall_mem_inertia`: the first computation.
+* `even_log_valuation_of_forall_mem_inertia`: such a `u` has even valuation at `v`.
+* `hilbertSymbol_eq_one_of_valued_lt`, `hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_lt`: the
+  second computation, for elements of `L_v` and of `L`.
+* `hilbertSymbol_unitAtFinitePlace_eq_one_of_eq_one_add_two_mul`: the symbols of elements of
+  `1 + 2ℤ[√a]` for `a ≡ 3 mod 4`.
 
 ## References
 
@@ -43,10 +50,10 @@ Hilbert symbols `(u, b)_v` that do not see whether `v` lies above `2`.
 
 public section
 
-open IntermediateField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField WithZero
+open IntermediateField NumberField TauCeti WithZero
 open scoped AdicCompletionExtension Pointwise
 
-namespace TauCeti
+namespace IsDedekindDomain.HeightOneSpectrum
 
 /-! ### Unramified square classes -/
 
@@ -69,7 +76,7 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_forall_mem_inertia
   -- `r` lies in the fixed field `M` of its stabilizer, and `M/L` is unramified at `v`.
   let H : Subgroup (F ≃ₐ[L] F) := MulAction.stabilizer (F ≃ₐ[L] F) r
   let M := fixedField H
-  have hrM : r ∈ M := (mem_fixedField_iff H r).mpr fun σ hσ ↦ hσ
+  have hrM : r ∈ M := mem_fixedField_stabilizer r
   let q : HeightOneSpectrum (𝓞 M) := w.under (𝓞 M)
   have : w.asIdeal.LiesOver q.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.mp rfl
   have : q.asIdeal.LiesOver v.asIdeal := .tower_bot w.asIdeal q.asIdeal v.asIdeal
@@ -77,7 +84,8 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_forall_mem_inertia
   let : Finite (𝓞 M ⧸ q.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient q.ne_bot
   have : TauCeti.IsUnramified (v.adicCompletion L) (q.adicCompletion M) :=
     (isUnramified_adicCompletion_iff v q).mpr
-      ((Ideal.ramificationIdx_under_fixedField_eq_one_iff w.asIdeal H).mpr hI)
+      ((Ideal.ramificationIdx_under_fixedField_eq_one_iff w.asIdeal H).mpr fun σ hσ ↦ by
+        rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, hI σ hσ])
   -- `M_q` is generated over `L_v` by `r`, so it is a quadratic extension.
   have hx2 : algebraMap M (q.adicCompletion M) ⟨r, hrM⟩ ^ 2 =
       algebraMap (v.adicCompletion L) (q.adicCompletion M) (v.unitAtFinitePlace u) := by
@@ -108,10 +116,10 @@ theorem even_log_valuation_of_forall_mem_inertia (hr : r ^ 2 = algebraMap L F u)
     (by rw [show v.unitAtFinitePlace (-u) = -v.unitAtFinitePlace u from Units.ext (by simp)]
         exact hilbertSymbol_neg_self _)
   rw [Units.val_neg, Valuation.map_neg] at h
-  refine h.elim (fun ⟨c, hc⟩ ↦ ?_) id
+  refine h.elim (fun hsq ↦ ?_) id
   let : Finite (𝓞 L ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  rw [← even_normalizedValuation_unitAtFinitePlace_iff, hc, map_mul, toAdd_mul]
-  exact ⟨_, rfl⟩
+  rw [← even_normalizedValuation_unitAtFinitePlace_iff]
+  exact even_toAdd_normalizedValuation_of_isSquare hsq
 
 end Unramified
 
@@ -122,16 +130,82 @@ section Deep
 variable {L : Type*} [Field L] [NumberField L] (v : HeightOneSpectrum (𝓞 L))
 
 /-- **The Hilbert symbol of deep units.** If `(a - 1) (b - 1)` has smaller absolute value than `4`
-at the finite place `v` of a number field, then `(a, b)_v = 1`. -/
+in the completion `L_v` of a number field at a finite place, then `(a, b)_v = 1`. -/
+theorem hilbertSymbol_eq_one_of_valued_lt {a b : (v.adicCompletion L)ˣ}
+    (h : Valued.v (((a : v.adicCompletion L) - 1) * (b - 1)) <
+      Valued.v (4 : v.adicCompletion L)) : hilbertSymbol a b = 1 := by
+  have : Invertible (2 : v.adicCompletion L) := invertibleOfNonzero two_ne_zero
+  refine hilbertSymbol_eq_one_of_isSquare_one_sub_mul (v.isSquare_of_valued_sub_one_lt ?_)
+  rwa [sub_sub_cancel_left, Valuation.map_neg]
+
+/-- **The Hilbert symbol of deep units of `L`.** If `(a - 1) (b - 1)`, for `a, b ∈ Lˣ`, has smaller
+absolute value than `4` at the finite place `v` of the number field `L`, then `(a, b)_v = 1`. -/
 theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_lt {a b : Lˣ}
     (h : v.valuation L (((a : L) - 1) * (b - 1)) < v.valuation L 4) :
     hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) = 1 := by
-  have : Invertible (2 : v.adicCompletion L) := invertibleOfNonzero two_ne_zero
-  refine hilbertSymbol_eq_one_of_isSquare_one_sub_mul ?_
-  have hsq := v.isSquare_algebraMap_adicCompletion_of_valuation_sub_one_lt
-    (a := 1 - ((a : L) - 1) * (b - 1)) (by rwa [sub_sub_cancel_left, Valuation.map_neg])
-  simpa using hsq
+  refine v.hilbertSymbol_eq_one_of_valued_lt ?_
+  rw [← valuedAdicCompletion_algebraMap, ← valuedAdicCompletion_algebraMap] at h
+  simpa only [unitAtFinitePlace_apply, map_mul, map_sub, map_one, map_ofNat] using h
+
+section SquareRoot
+
+variable [v.asIdeal.LiesOver (Ideal.span {(2 : ℤ)})] {a : ℤ} {α : L} {A B : Lˣ} {m n k l : ℤ}
+
+/-- For odd `a`, the elements `A = 1 + 2 (m + n √a)` with `m + n` even and `B` of `1 + 2ℤ[√a]` have
+trivial symbol above `2`, since `m + n √a` lies in the maximal ideal. -/
+private theorem hilbertSymbol_eq_one_of_even_add (ha : Odd a) (hα : α ^ 2 = a)
+    (hA : (A : L) = 2 * m + 1 + 2 * n * α) (hB : (B : L) = 2 * k + 1 + 2 * l * α)
+    (hmn : Even (m + n)) :
+    hilbertSymbol (v.unitAtFinitePlace A) (v.unitAtFinitePlace B) = 1 := by
+  have : v.asIdeal.LiesOver (Ideal.span {((2 : ℕ) : ℤ)}) := by simpa
+  refine v.hilbertSymbol_unitAtFinitePlace_eq_one_of_valuation_lt ?_
+  obtain ⟨j, hj⟩ := hmn
+  have hm : (m : L) + n * α = 2 * j + n * (α - 1) := by
+    have : (m : L) + n = j + j := by exact_mod_cast hj
+    linear_combination this
+  have hα1 := v.valuation_sub_one_lt_one_of_sq_eq_intCast ha hα
+  have h2 : v.valuation L 2 < 1 := v.valuation_natCast_lt_one (p := 2)
+  have hint := (v.valuation L).map_intCast_le_one
+  have h4 : 0 < v.valuation L 4 := pos_iff_ne_zero.mpr
+    ((Valuation.ne_zero_iff _).mpr (by norm_num))
+  rw [show ((A : L) - 1) * (B - 1) = 4 * ((m + n * α) * (k + l * α)) by rw [hA, hB]; ring,
+    map_mul, map_mul]
+  refine mul_lt_of_lt_one_right h4 (mul_lt_one_of_lt_of_le ?_ ?_)
+  · rw [hm]
+    refine (v.valuation L).map_add_lt ?_ ?_ <;> rw [map_mul]
+    exacts [mul_lt_one_of_lt_of_le h2 (hint j),
+      (mul_comm _ _).trans_lt (mul_lt_one_of_lt_of_le hα1 (hint n))]
+  · refine (v.valuation L).map_add_le (hint k) ?_
+    rw [map_mul, (v.valuation L).map_eq_one_of_sub_one_lt_one hα1, mul_one]
+    exact hint l
+
+/-- **Symbols on `1 + 2ℤ[√a]`.** If `a ≡ 3 mod 4`, the Hilbert symbols of elements of `1 + 2ℤ[√a]`
+at a place above `2` are trivial. After multiplying `A = 1 + 2 (m + n √a)` by the square
+`a = (√a)²` if necessary, `m + n` is even. -/
+theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_eq_one_add_two_mul (ha : a % 4 = 3)
+    (hα : α ^ 2 = a) (hA : (A : L) = 2 * m + 1 + 2 * n * α)
+    (hB : (B : L) = 2 * k + 1 + 2 * l * α) :
+    hilbertSymbol (v.unitAtFinitePlace A) (v.unitAtFinitePlace B) = 1 := by
+  have hodd : Odd a := Int.odd_iff.mpr (by omega)
+  rcases Int.even_or_odd (m + n) with hmn | hmn
+  · exact v.hilbertSymbol_eq_one_of_even_add hodd hα hA hB hmn
+  have hα0 : α ≠ 0 := by
+    rintro rfl
+    have : a = 0 := by simpa [eq_comm] using hα
+    omega
+  obtain ⟨j, hj⟩ : ∃ j, a = 4 * j + 3 := ⟨a / 4, by omega⟩
+  rw [← hilbertSymbol_mul_sq_left _ _ (v.unitAtFinitePlace (Units.mk0 α hα0)), ← map_pow, ← map_mul]
+  refine v.hilbertSymbol_eq_one_of_even_add hodd hα (m := a * m + 2 * j + 1) (n := a * n)
+    ?_ hB ?_
+  · have : (a : L) = 4 * j + 3 := by exact_mod_cast hj
+    simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_mk0, hα, hA]
+    push_cast
+    linear_combination this
+  · rw [show a * m + 2 * j + 1 + a * n = a * (m + n) + 1 + 2 * j by ring]
+    exact (hodd.mul hmn).add_one.add (even_two_mul j)
+
+end SquareRoot
 
 end Deep
 
-end TauCeti
+end IsDedekindDomain.HeightOneSpectrum
