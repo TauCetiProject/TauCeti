@@ -392,6 +392,28 @@ theorem mem_twoSidedBowenBall_iff_forall_int (ht : 0 < t) :
       linarith⟩
   simpa using this
 
+/-- If a compact set `S` of pairs is disjoint from the two-sided Bowen-ball relation at radius `ε`,
+then some finite window `[-m, m]` separates every pair in `S`. -/
+private theorem exists_nat_not_forall_dist_le {S : Set (X × X)} (hS : IsCompact S)
+    (hdisj : ∀ p ∈ S, p.2 ∉ g.twoSidedBowenBall p.1 ε) :
+    ∃ m : ℕ, ∀ p ∈ S, ¬ ∀ t ∈ Icc (-(m : ℝ)) m, dist (g t p.1) (g t p.2) ≤ ε := by
+  let F (n : ℕ) : Set (X × X) := {p | ∀ t ∈ Icc (-(n : ℝ)) n, dist (g t p.1) (g t p.2) ≤ ε}
+  have hF (n : ℕ) : IsClosed (F n) := by
+    have : F n = ⋂ t ∈ Icc (-(n : ℝ)) n, {p : X × X | dist (g t p.1) (g t p.2) ≤ ε} := by
+      ext p; simp [F]
+    rw [this]
+    exact isClosed_biInter fun t _ ↦
+      isClosed_le (((g.continuous_toFun t).comp continuous_fst).dist
+        ((g.continuous_toFun t).comp continuous_snd)) continuous_const
+  have hdisj' : Disjoint S (⋂ n : ℕ, F n) := disjoint_left.2 fun p hp hmem ↦
+    hdisj p hp <| g.mem_twoSidedBowenBall_iff.2 fun t ↦ by
+      obtain ⟨n, hn⟩ := exists_nat_ge |t|
+      exact (mem_iInter.1 hmem n) t (abs_le.1 hn)
+  have hanti : Antitone F := fun m n hmn p hp t ht ↦
+    hp t (Icc_subset_Icc (neg_le_neg (Nat.cast_le.2 hmn)) (Nat.cast_le.2 hmn) ht)
+  obtain ⟨m, hm⟩ := hS.elim_directed_family_closed F hF hdisj' hanti.directed_ge
+  exact ⟨m, fun p hp ↦ disjoint_left.1 hm hp⟩
+
 /-- **Finite time windows for two-sided Bowen balls.** On a compact space, if every two-sided
 Bowen ball of radius `ε` lies in the orbit segment over a set of times `K`, then for every `ρ > 0`
 there is `m : ℕ` such that points staying `ε`-close on `[-m, m]` differ by a time shift in `K` up
@@ -402,52 +424,31 @@ theorem exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset [CompactSpa
     ∃ m : ℕ, ∀ x y, (∀ t ∈ Icc (-(m : ℝ)) m, dist (g t x) (g t y) ≤ ε) →
       ∃ u ∈ K, dist y (g u x) < ρ := by
   let W : Set (X × X) := ⋃ u ∈ K, {p | dist p.2 (g u p.1) < ρ}
-  let F (n : ℕ) : Set (X × X) := {p | ∀ t ∈ Icc (-(n : ℝ)) n, dist (g t p.1) (g t p.2) ≤ ε}
   have hW : IsOpen W := isOpen_biUnion fun u _ ↦
     isOpen_lt (continuous_snd.dist ((g.continuous_toFun u).comp continuous_fst)) continuous_const
-  have hF (n : ℕ) : IsClosed (F n) := by
-    have : F n = ⋂ t ∈ Icc (-(n : ℝ)) n, {p : X × X | dist (g t p.1) (g t p.2) ≤ ε} := by
-      ext p; simp [F]
-    rw [this]
-    exact isClosed_biInter fun t _ ↦
-      isClosed_le (((g.continuous_toFun t).comp continuous_fst).dist
-        ((g.continuous_toFun t).comp continuous_snd)) continuous_const
-  have hdisj : Disjoint Wᶜ (⋂ n : ℕ, F n) := by
-    refine disjoint_left.2 fun p hp hmem ↦ hp ?_
-    have hball : p.2 ∈ g.twoSidedBowenBall p.1 ε := g.mem_twoSidedBowenBall_iff.2 fun t ↦ by
-      obtain ⟨n, hn⟩ := exists_nat_ge |t|
-      exact (mem_iInter.1 hmem n) t (abs_le.1 hn)
-    obtain ⟨u, hu, heq⟩ := hsub p.1 hball
-    exact mem_biUnion hu (by simpa [← heq] using hρ)
-  have hanti : Antitone F := fun m n hmn p hp t ht ↦
-    hp t (Icc_subset_Icc (neg_le_neg (Nat.cast_le.2 hmn)) (Nat.cast_le.2 hmn) ht)
-  obtain ⟨m, hm⟩ :=
-    hW.isClosed_compl.isCompact.elim_directed_family_closed F hF hdisj hanti.directed_ge
+  obtain ⟨m, hm⟩ := g.exists_nat_not_forall_dist_le hW.isClosed_compl.isCompact
+    fun p hp hball ↦ hp <| by
+      obtain ⟨u, hu, heq⟩ := hsub p.1 hball
+      exact mem_biUnion hu (by simpa [← heq] using hρ)
   refine ⟨m, fun x y hxy ↦ ?_⟩
-  have hWmem : (x, y) ∈ W := by_contra fun hn ↦ disjoint_left.1 hm hn hxy
+  have hWmem : (x, y) ∈ W := by_contra fun hn ↦ hm (x, y) hn hxy
   simpa only [W, mem_iUnion, mem_ofPred_eq, exists_prop] using hWmem
 
-/-- **Finite-window image inclusion for close orbits.** On a compact space, let `K` and `K_t` be
-compact sets with `g(K_t × K) ⊆ U` for an open set `U`, and suppose every two-sided Bowen ball
-of radius `ε` lies in the orbit segment over `K_t`. Then for some `m : ℕ`, whenever `m ≤ s`,
-`s + m ≤ T`, and `g.dynamicalDistance T y z ≤ ε`, having `g s z ∈ K` implies `g s y ∈ U`. -/
+/-- **Finite-window image inclusion for close orbits.** On a compact space, let `K` be compact and
+`U` open, and suppose the two-sided Bowen ball of radius `ε` at every point of `K` lies in `U`.
+Then for some `m : ℕ`, whenever `m ≤ s`, `s + m ≤ T`, and `g.dynamicalDistance T y z ≤ ε`, having
+`g s z ∈ K` implies `g s y ∈ U`. -/
 theorem exists_apply_mem_of_dynamicalDistance_le [CompactSpace X]
-    {K U : Set X} {K_t : Set ℝ} {ε : ℝ}
-    (hK : IsCompact K) (hKt : IsCompact K_t) (hU : IsOpen U)
-    (hKU : (fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K) ⊆ U)
-    (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (fun u ↦ g u x) '' K_t) :
+    {K U : Set X} {ε : ℝ} (hK : IsCompact K) (hU : IsOpen U)
+    (hsub : ∀ x ∈ K, g.twoSidedBowenBall x ε ⊆ U) :
     ∃ m : ℕ, ∀ {s T : ℝ}, (m : ℝ) ≤ s → s + m ≤ T → ∀ y z,
       g.dynamicalDistance T y z ≤ ε → g s z ∈ K → g s y ∈ U := by
-  have hS : IsCompact ((fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K)) :=
-    (hKt.prod hK).image g.cont'
-  obtain ⟨ρ, hρ, hρU⟩ := hS.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := g.exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset hsub hρ
-  refine ⟨m, fun {s T} hs hT y z hyz hz ↦ ?_⟩
-  obtain ⟨u, hu, huy⟩ := hm (g s z) (g s y) fun t ht ↦ by
-    have ht' : t + s ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    rw [← g.map_add, ← g.map_add, dist_comm]
-    exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hyz
-  exact hρU (Metric.mem_thickening_iff.2
-    ⟨g u (g s z), ⟨(u, g s z), ⟨hu, hz⟩, rfl⟩, huy⟩)
+  obtain ⟨m, hm⟩ := g.exists_nat_not_forall_dist_le (hK.prod hU.isClosed_compl.isCompact)
+    fun p hp hball ↦ hp.2 (hsub p.1 hp.1 hball)
+  refine ⟨m, fun {s T} hs hT y z hyz hz ↦ by_contra fun hy ↦
+    hm (g s z, g s y) ⟨hz, hy⟩ fun t ht ↦ ?_⟩
+  have ht' : t + s ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  rw [← g.map_add, ← g.map_add, dist_comm]
+  exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hyz
 
 end Flow

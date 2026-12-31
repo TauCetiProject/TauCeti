@@ -195,7 +195,8 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       |>.quasiMeasurePreserving)
     (fun t ↦ (Flow.mem_flowInvariantProbabilities.1 hν t).quasiMeasurePreserving) hνμ K_t
     (r := 2⁻¹) (by rw [measure_univ]; norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1)))))
-  obtain ⟨m, hm⟩ := g.exists_apply_mem_of_dynamicalDistance_le hKc hKt hUo hKU hsub_exp
+  obtain ⟨m, hm⟩ := g.exists_apply_mem_of_dynamicalDistance_le hKc hUo fun x hx y hy ↦
+    let ⟨u, hu, hux⟩ := hsub_exp x hy; hux ▸ hKU ⟨(u, x), ⟨hu, hx⟩, rfl⟩
   have hνKm : (2 : ℝ)⁻¹ ≤ (ν : Measure X).real (g m ⁻¹' K) := by
     rw [measureReal_def, (Flow.mem_flowInvariantProbabilities.1 hν m).measure_preimage_emb
       (g.toHomeomorph m).measurableEmbedding]
