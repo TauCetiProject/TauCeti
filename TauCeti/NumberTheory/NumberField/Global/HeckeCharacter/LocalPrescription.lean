@@ -333,7 +333,7 @@ theorem exists_isFiniteOrder_components_eq (hχ : ∀ v ∈ S, IsOfFinOrder (χ 
   obtain ⟨Ψ, hS, hinf⟩ := (exists_components_eq_iff_forall_isOfFinOrder χ ψ).2 fun x _ ↦
     (CommGroup.mem_torsion _).1 <|
       mul_mem (prod_mem fun v hv ↦ key (hχ v hv) _) (prod_mem fun w _ ↦ key (hψ w) _)
-  exact ⟨Ψ, Ψ.isFiniteOrder_iff_infiniteComponent.2 fun w ↦ hinf w ▸ hψ w, hS, hinf⟩
+  exact ⟨Ψ, Ψ.isFiniteOrder_iff_forall_isOfFinOrder_infiniteComponent.2 fun w ↦ hinf w ▸ hψ w, hS, hinf⟩
 
 /-- **Changing finitely many finite components of a Hecke character.** If the prescribed characters
 `χ v`, for `v ∈ S`, differ from the components of `Φ` by characters of finite order, then some
