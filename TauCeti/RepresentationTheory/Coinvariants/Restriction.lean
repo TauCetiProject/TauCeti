@@ -38,6 +38,8 @@ restriction of `ρ` by a theorem.
 
 * `Representation.Coinvariants.compMap_bijective`: the map `V_{G'} → V_G` is bijective if `ρ'` and
   `ρ` have the same operators, for instance if `ψ` is surjective.
+* `Representation.Coinvariants.compMap_comp_map`: the maps `V_{G'} → V_G` commute with those induced
+  by intertwining maps.
 * `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
   kernel of the action of `G` on `V_S`.
 * `Representation.coinvariantsKer_eq_range_of_forall_map_mem_zpowers`: if `G'` acts through the
@@ -102,6 +104,15 @@ theorem compMap_comp {ρ'' : Representation k G'' V} (φ : G'' →* G') (h' : ρ
     compMap ρ ψ h ∘ₗ compMap ρ' φ h' =
       compMap ρ (ψ.comp φ) (by rw [h', h, MonoidHom.comp_assoc]) :=
   hom_ext <| by simp only [LinearMap.comp_assoc, compMap_comp_mk]
+
+/-- **The maps `V_{G'} → V_G` are natural in `V`**: let `f : V → W` be an intertwining map for `G`
+and let `f'` be the same map as an intertwining map for the restrictions to `G'`. The maps which
+`f'` and `f` induce on coinvariants commute with `V_{G'} → V_G` and `W_{G'} → W_G`. -/
+theorem compMap_comp_map {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W}
+    (f : ρ.IntertwiningMap σ) {σ' : Representation k G' W} (h' : σ' = σ.comp ψ)
+    {f' : ρ'.IntertwiningMap σ'} (hf : ∀ v, f' v = f v) :
+    compMap σ ψ h' ∘ₗ map ρ' σ' f' = map ρ σ f ∘ₗ compMap ρ ψ h :=
+  hom_ext <| LinearMap.ext fun v ↦ by simp [hf]
 
 /-- The kernel of `V_{G'} → V_G` is the image of the coinvariant kernel of `ρ`. -/
 theorem ker_compMap : LinearMap.ker (compMap ρ ψ h) = (ker ρ).map (mk ρ') := by

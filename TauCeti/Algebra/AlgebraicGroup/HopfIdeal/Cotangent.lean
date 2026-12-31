@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 
@@ -42,6 +43,8 @@ Dualizing recovers the injective differential constructed in
   closed-subgroup differential is onto exactly when its conormal space vanishes.
 * `TauCeti.HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal`: conormal
   vanishing means that the defining ideal has no linear term at the identity.
+* `TauCeti.HopfIdeal.instFiniteLieSubalgebra`, `TauCeti.HopfIdeal.instProjectiveLieSubalgebra`: if
+  the cotangent space of the closed subgroup is finite projective, so is its Lie algebra.
 * `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula,
   if the ambient cotangent space is finite-dimensional.
 * `TauCeti.HopfIdeal.finrank_quotientLie_le`: under the same hypothesis, the resulting
@@ -201,6 +204,28 @@ theorem conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal
     rw [Bialgebra.cotangentMap_augmentation (x := x'), Submodule.mem_bot,
       Ideal.toCotangent_eq_zero]
     exact hsquare hx
+
+section LieSubalgebra
+
+variable {B : Type w} [CommRing B] [Algebra k B] (I : HopfIdeal k H)
+  [Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal))]
+  [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal))]
+
+/-- The Lie algebra of a closed subgroup is a finite module if the cotangent space of the subgroup
+at the identity is finite projective. -/
+instance instFiniteLieSubalgebra : Module.Finite B (I.lieSubalgebra (B := B)) :=
+  Module.Finite.equiv <|
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H ⧸ I.toIdeal) (B := B)).trans
+      (I.quotientLieEquiv (B := B)).toLinearEquiv
+
+/-- The Lie algebra of a closed subgroup is a projective module if the cotangent space of the
+subgroup at the identity is finite projective. -/
+instance instProjectiveLieSubalgebra : Module.Projective B (I.lieSubalgebra (B := B)) :=
+  Module.Projective.of_equiv <|
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H ⧸ I.toIdeal) (B := B)).trans
+      (I.quotientLieEquiv (B := B)).toLinearEquiv
+
+end LieSubalgebra
 
 end Ring
 

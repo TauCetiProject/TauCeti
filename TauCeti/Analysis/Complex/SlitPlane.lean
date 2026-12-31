@@ -30,9 +30,10 @@ closed ball around `1` of radius `r` lies in the slit plane iff `r < 1`. A relat
 displacement smaller than the distance to a pole also gives a slit-plane quotient; in particular
 `1 + a / z` lies in the slit plane when `‖a‖ < ‖z‖`. So does `b / a` when the triangle inequality
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
-points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
-it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
-The slit plane is invariant under complex conjugation and under inversion `z ↦ z⁻¹`.
+points in the right half-plane lies in the slit plane as well, also when one of them is a nonzero
+point of its boundary, and positive real scaling preserves it. A real line `t ↦ 1 + t c` with
+nonreal direction `c` stays in the slit plane. The slit plane is invariant under complex conjugation
+and under inversion `z ↦ z⁻¹`.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
@@ -151,6 +152,8 @@ star-convex about every negative real, hence connected.
 * `Complex.isOpen_setOf_sub_one_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_sub_one_mem_slitPlane`,
   `Complex.isConnected_setOf_sub_one_mem_slitPlane`
+* `TauCeti.positiveRayCompl`, `TauCeti.mem_positiveRayCompl`: the plane cut along the
+  nonnegative real ray and its membership criterion.
 * `Complex.isOpen_setOf_neg_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_neg_mem_slitPlane`,
   `Complex.isConnected_setOf_neg_mem_slitPlane`
@@ -164,7 +167,9 @@ star-convex about every negative real, hence connected.
   `TauCeti.norm_sub_ofReal_le_max_of_mem_Icc`,
   `TauCeti.one_sub_inv_mem_slitPlane_iff`, `TauCeti.one_sub_inv_mem_slitPlane`
 * `TauCeti.div_mem_slitPlane_of_re_pos`, `…_of_re_neg`, `…_of_im_pos`, `…_of_im_neg`
-* `TauCeti.mul_mem_slitPlane_of_re_pos`
+* `TauCeti.mul_mem_slitPlane_of_re_pos`, `TauCeti.mul_mem_slitPlane_of_re_pos_of_re_nonneg`
+* `TauCeti.mul_ofReal_add_mul_I_mem_slitPlane`, `TauCeti.mul_ofReal_sub_mul_I_mem_slitPlane`:
+  `c (t ± ia)` for `Re c > 0`, `Re a ≠ 0` and `Re (t ± ia) ≥ 0`
 * `TauCeti.ofReal_mul_mem_slitPlane`, `TauCeti.div_ofReal_mem_slitPlane`,
   `TauCeti.ofReal_div_mem_slitPlane`
 * `TauCeti.sub_mem_slitPlane_of_im_le_zero`
@@ -312,13 +317,36 @@ theorem div_mem_slitPlane_of_re_pos {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂
     z₂ / z₁ ∈ slitPlane :=
   div_mem_slitPlane_of_re_conj_mul_pos (a := 1) (by simpa) (by simpa)
 
+/-- The product of a point in the open right half-plane and a nonzero point in the closed right
+half-plane lies in the slit plane. -/
+theorem mul_mem_slitPlane_of_re_pos_of_re_nonneg {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂ : 0 ≤ z₂.re)
+    (h₀ : z₂ ≠ 0) : z₁ * z₂ ∈ slitPlane := by
+  by_contra h
+  rw [mem_slitPlane_iff, not_or, not_lt, not_ne_iff, mul_re, mul_im] at h
+  have hn : 0 < z₁.re * normSq z₂ := mul_pos h₁ (normSq_pos.2 h₀)
+  rw [normSq_apply] at hn
+  refine hn.not_ge ?_
+  -- `Re z₁ |z₂|² = Re z₂ Re (z₁ z₂) + Im z₂ Im (z₁ z₂)`
+  linear_combination mul_nonpos_of_nonneg_of_nonpos h₂ h.1 + z₂.im * h.2
+
 /-- The product of two points in the open right half-plane lies in the slit plane. -/
 theorem mul_mem_slitPlane_of_re_pos {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂ : 0 < z₂.re) :
-    z₁ * z₂ ∈ slitPlane := by
-  have hi : 0 < (z₂⁻¹).re := by
-    rw [inv_re]
-    exact div_pos h₂ (normSq_pos.mpr (by rintro rfl; simp at h₂))
-  simpa using div_mem_slitPlane_of_re_pos hi h₁
+    z₁ * z₂ ∈ slitPlane :=
+  mul_mem_slitPlane_of_re_pos_of_re_nonneg h₁ h₂.le (ne_zero_of_re_pos h₂)
+
+/-- For `Re c > 0` and `Re a ≠ 0`, the point `c (t + ia)` lies in the slit plane for every real
+`t ≥ Im a`. -/
+theorem mul_ofReal_add_mul_I_mem_slitPlane {a c : ℂ} (hc : 0 < c.re) (ha : a.re ≠ 0) {t : ℝ}
+    (ht : a.im ≤ t) : c * (t + a * I) ∈ slitPlane :=
+  mul_mem_slitPlane_of_re_pos_of_re_nonneg hc (by simpa using ht)
+    fun h ↦ ha (by simpa using congrArg im h)
+
+/-- For `Re c > 0` and `Re a ≠ 0`, the point `c (t − ia)` lies in the slit plane for every real
+`t ≥ −Im a`. -/
+theorem mul_ofReal_sub_mul_I_mem_slitPlane {a c : ℂ} (hc : 0 < c.re) (ha : a.re ≠ 0) {t : ℝ}
+    (ht : -a.im ≤ t) : c * (t - a * I) ∈ slitPlane := by
+  simpa [sub_eq_add_neg] using
+    mul_ofReal_add_mul_I_mem_slitPlane (a := -a) hc (by simpa using ha) (by simpa using ht)
 
 open scoped ComplexOrder in
 /-- `1 - z⁻¹` lies in the slit plane if and only if `z` does not lie on the real half-open
@@ -651,6 +679,14 @@ theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ sl
   rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
   linarith [ht.1]
 
+/-- If `z - 1` lies in the slit plane, so does `1 - z⁻¹`. -/
+theorem one_sub_inv_mem_slitPlane_of_sub_one_mem {z : ℂ} (hz : z - 1 ∈ slitPlane) :
+    1 - z⁻¹ ∈ slitPlane := by
+  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨x, hx, rfl⟩
+  rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane] at hz
+  linarith [hx.2]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :
@@ -888,6 +924,13 @@ theorem tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane :
   · filter_upwards [self_mem_nhdsWithin] with x hx
     rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
     exact sub_pos.mpr (Set.mem_Iio.mp hx)
+
+open Filter Topology in
+/-- As `x → 1⁺` along the real axis, `x → 1` in `ℂ` with `x - 1` in the slit plane. -/
+theorem tendsto_ofReal_nhdsGT_one_nhdsWithin_setOf_sub_one_mem_slitPlane :
+    Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[>] 1) (𝓝[{z | z - 1 ∈ slitPlane}] 1) := by
+  refine (continuous_ofReal.tendsto' 1 1 ofReal_one).inf (tendsto_principal_principal.2 ?_)
+  exact fun x hx => by simpa [← ofReal_one, ← ofReal_sub] using hx
 
 /-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
 path-connected: removing the point `0` from the open preconnected principal cut plane
@@ -1289,5 +1332,31 @@ theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
 end Rotation
 
 end Complex
+
+namespace TauCeti
+
+/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
+@[simp] theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
+  simpa [mul_pow, I_sq, not_lt_of_ge (abs_nonneg w.im)] using
+    Complex.ofReal_sq_sub_sq_mem_slitPlane_iff (c := 0) (z := w * I)
+
+/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
+    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
+  rw [← ofReal_pow]
+  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
+
+open Complex TopologicalSpace
+
+/-- The complex plane cut along the nonnegative real ray. -/
+abbrev positiveRayCompl : Opens ℂ :=
+  ⟨{z : ℂ | -z ∈ slitPlane}, isOpen_setOf_neg_mem_slitPlane⟩
+
+/-- The removed ray consists of points with zero imaginary part and nonnegative real part. -/
+@[simp↓] theorem mem_positiveRayCompl {z : ℂ} :
+    z ∈ positiveRayCompl ↔ z.re < 0 ∨ z.im ≠ 0 := by
+  simp [positiveRayCompl, Complex.slitPlane]
+
+end TauCeti
 
 end

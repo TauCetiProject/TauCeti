@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Independence
+import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Components
 import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 
@@ -71,6 +72,8 @@ fibration isomorphism (`TauCeti.DGMorseDatum.fibrationHomologyIso`) depends on t
   connected.
 * `TauCeti.DGMorseDatum.exists_morseFunction_eq`: existence for a given Morse function whose
   critical points are sent by `p` into the path component of `y₀`.
+* `TauCeti.DGMorseDatum.exists_eval_eq_of_joined`: the evaluation map can be replaced by a homotopic
+  one which sends finitely many more points to the base point.
 * `TauCeti.DGMorseDatum.exists_brownModel_cocycle_eq`: when `p` is a weak homotopy equivalence and
   the chain system extends to the Latour cells, the Barraud–Cornea cocycle is the cocycle of a Brown
   model.
@@ -155,6 +158,28 @@ def evalMapHomotopy : p.Homotopy D.evalMap :=
 theorem evalMapHomotopy_apply (t : unitInterval) (x : M) :
     D.evalMapHomotopy (t, x) = D.evalHomotopy (t, ⟨x, mem_univ x⟩) :=
   (rfl)
+
+/-- The map `p` of a DG Morse datum sends the critical points into the path component of the base
+point. -/
+theorem joined_apply_base (x : criticalPoints 𝓘(ℝ, E) D.morseFunction) : Joined (p x) y₀ :=
+  ⟨(D.evalMapHomotopy.evalAt (x : M)).cast rfl (D.evalMap_eq x).symm⟩
+
+/-- **The evaluation map can be changed to send finitely many more points to the base point.** Let
+`D` be a DG Morse datum of a closed manifold `M` with a map `p : M → Y`, and `S` a finite set of
+points of `M` which `p` sends into the path component of `y₀`. Then `p` is homotopic to a map which
+sends `S` and the critical points to `y₀`, and which can thus replace the evaluation map of `D`. -/
+theorem exists_eval_eq_of_joined {S : Set M} (hS : S.Finite) (h : ∀ x ∈ S, Joined (p x) y₀) :
+    ∃ (θ : C((univ : Set M), Y)) (_ : (p.restrict univ).Homotopy θ),
+      (∀ x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ, θ ⟨x, x.property⟩ = y₀) ∧
+      ∀ x ∈ S, θ ⟨x, mem_univ x⟩ = y₀ := by
+  obtain ⟨θ, ⟨G⟩, hθ⟩ := Set.Finite.exists_homotopic_apply_eq_of_joined 𝓘(ℝ, E)
+    (S := criticalPoints 𝓘(ℝ, E) D.morseFunction ∪ S)
+    (D.isMorse.finite_criticalPoints.union hS) p (y₀ := y₀) <| by
+      rintro _ (hx | hx)
+      · exact D.joined_apply_base ⟨_, hx⟩
+      · exact h _ hx
+  exact ⟨θ.restrict univ, G.symm.compContinuousMap (.subtypeVal univ),
+    fun x ↦ hθ _ (.inl x.val.property), fun x hx ↦ hθ _ (.inr hx)⟩
 
 include D in
 /-- **The target of a weak homotopy equivalence with a DG Morse datum is path connected**: if a

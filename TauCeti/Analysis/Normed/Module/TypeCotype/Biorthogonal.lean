@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Product
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Cotype and mask inequalities from biorthogonal tests
@@ -44,6 +45,23 @@ theorem ofReal_norm_toLp_le_cotypeAt_mul_of_biorthogonalAt {q : ℝ≥0∞}
   · refine (ENNReal.div_le_iff_le_mul (.inl h0) (.inl ?_)).1 (div_le_cotypeAt x)
     rw [lawNorm_def]
     exact (memLp_sum_smul_const h.memLp_left x).eLpNorm_ne_top
+
+/-- With biorthogonal tests, bounding fixed-length cotype is equivalent to bounding
+the replacement of the random coordinates by point indicators on counting measure.
+This formulation applies to interpolation of coefficient sums, even for an infinite bound. -/
+theorem cotypeAt_le_iff_eLpNorm_sum_ite_smul_le {q K : ℝ≥0∞} [Fact (1 ≤ q)]
+    (h : BiorthogonalAt (fun (i : Fin n) (z : Fin n → 𝕜) ↦ z i) β s (Measure.pi fun _ ↦ ν)) :
+    cotypeAt E ν q s n ≤ K ↔ ∀ x : Fin n → E,
+      eLpNorm (fun j ↦ ∑ i, (if j = i then (1 : 𝕜) else 0) • x i) q Measure.count ≤
+        K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) s (Measure.pi fun _ ↦ ν) := by
+  simp only [ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ← lawNorm_def]
+  constructor
+  · intro hK x
+    exact (ofReal_norm_toLp_le_cotypeAt_mul_of_biorthogonalAt h x).trans (mul_le_mul_left hK _)
+  · intro hx
+    rw [cotypeAt_def]
+    exact iSup_le fun x ↦ ENNReal.div_le_of_le_mul (hx x)
 
 /-- Biorthogonal tests for the coordinates suffice for the mask inequality, without symmetry
 or a restriction on the moduli of the coordinates. -/

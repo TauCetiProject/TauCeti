@@ -27,7 +27,9 @@ reading is continuous and linear in `φ`, and the second in `u`: for fixed `φ`,
 continuous linear functional `TauCeti.BundleTest.ofSectionApplyCLM φ` on the bundle tests. So the
 pairing is continuous in each variable, the separate continuity that the Schwartz kernel theorem
 asks of a bilinear map on bundle tests
-(`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`).
+(`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`). For fixed `φ` the pairing
+is also continuous on all smooth sections `u`, compactly supported or not, with the `C^∞` topology
+(`TauCeti.BundleDistribution.continuous_ofSection_apply`).
 
 On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`). Applied to the dual-density
@@ -92,6 +94,29 @@ def BundleTest.ofSectionApplyCLM (φ : DualDensityTest I M F V) : BundleTest I F
 theorem BundleTest.ofSectionApplyCLM_apply (φ : DualDensityTest I M F V) (u : BundleTest I F V) :
     BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I F (⇑u) φ :=
   (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ).symm
+
+/-- **The pairing `u ↦ ∫ φ (u)` with a fixed dual-density test `φ` is continuous on the smooth
+sections** `u` of `V`, compactly supported or not, for the `C^∞` topology of any covering family of
+frames. -/
+theorem BundleDistribution.continuous_ofSection_apply {ι : Type*}
+    (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)]
+    (U : ι → TopologicalSpace.Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+    (hcover : ∀ x, ∃ i, x ∈ U i) (φ : DualDensityTest I M F V) :
+    letI := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+    Continuous fun u : Cₛ^∞⟮I; F, V⟯ ↦ BundleDistribution.ofSection I F (⇑u) φ := by
+  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+  -- The pairing depends only on `g u`, for a cutoff `g` equal to `1` on the support of `φ`.
+  obtain ⟨g, hg, hg1⟩ := φ.isCompact_tsupport.exists_contMDiffMap_one_nhds_hasCompactSupport I
+  refine ((BundleTest.ofSectionApplyCLM φ).continuous.comp
+    (BundleTest.continuous_cutoff hg e U hU hcover)).congr fun u ↦ ?_
+  rw [Function.comp_apply, BundleTest.ofSectionApplyCLM_apply,
+    ofSection_apply ((BundleTest.contMDiff _).continuous.locallyIntegrableSection I),
+    ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection I)]
+  congr 1
+  funext x
+  by_cases hx : φ x = 0
+  · simp [hx]
+  · simp [hg1.self_of_nhdsSet x (subset_closure hx)]
 
 /-- **The pairings of a dual-density test with all bundle tests**, as a continuous linear map: it
 sends `φ` to the function `u ↦ ∫ φ (u)`, for the topology of pointwise convergence. It is injective

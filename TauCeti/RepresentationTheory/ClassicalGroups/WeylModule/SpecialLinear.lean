@@ -368,14 +368,7 @@ dominant weight `λ`. -/
 theorem exists_nonempty_equiv_rationalWeylSLRep (hρ : IsRationalSLRep ρ) [ρ.IsIrreducible] :
     ∃ l : DominantWeight n, Nonempty (ρ.Equiv (rationalWeylSLRep ℂ n l)) := by
   have := hρ.finite
-  obtain ⟨a, ha⟩ : ∃ a : ℤ, ∀ (s : Matrix.SpecialLinearGroup (Fin n) ℂ) (z : ℂˣ),
-      Matrix.SpecialLinearGroup.toGL s = Matrix.GeneralLinearGroup.scalar (Fin n) z →
-        ∀ v, ρ s v = ((z ^ a : ℂˣ) : ℂ) • v := by
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · refine ⟨0, fun s z _ v => ?_⟩
-      rw [Subsingleton.elim s 1, map_one, zpow_zero, Units.val_one, one_smul, one_apply_eq_self]
-    · have : NeZero (Fintype.card (Fin n) : ℂ) := ⟨by simpa using hn.ne'⟩
-      exact Representation.IsIrreducible.exists_forall_apply_eq_zpow_smul ρ
+  obtain ⟨a, ha⟩ := Representation.IsIrreducible.exists_forall_apply_eq_zpow_smul ρ
   have : (ρ.extendToGL a ha).IsIrreducible :=
     (Representation.isIrreducible_extendToGL_iff ρ a ha).mpr ‹_›
   obtain ⟨l, ⟨e⟩⟩ := (hρ.isRationalRep_extendToGL a ha).exists_nonempty_equiv_rationalWeylRep

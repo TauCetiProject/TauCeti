@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.RingTheory.Adjoin.PowerBasis
@@ -62,6 +63,9 @@ with the power basis `1, a` for any `a ∉ F`
   power basis over `F` of dimension `d` such that every polynomial over `F` of degree less than `d`
   splits. Hence `ℤ`-linear maps out of `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with
   `y ∈ Eˣ` and `aᵢ ∈ Fˣ` are equal (`TauCeti.MilnorK.degree_linearMap_ext_of_splits`).
+* `TauCeti.MilnorK.mixedSymbol`: the class of a formal combination of tuples `(y, a₁, …, aₙ)` with
+  `y ∈ Eˣ` and `aᵢ ∈ Fˣ`. Every class of `K_{n+1}ᴹ(E)` is of this form in the situation of the
+  previous item (`TauCeti.MilnorK.mixedSymbol_surjective`).
 * `TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq_two`: the case of a quadratic
   extension.
 * `TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq`: the case of an extension of
@@ -164,6 +168,32 @@ theorem degree_succ_eq_span_symbol_cons_of_closure_eq_top {H : Subgroup Eˣ} (hH
 
 end Generation
 
+/-! ### Symbols with one entry outside the base -/
+
+section MixedSymbol
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+
+/-- The class `{y, a₁, …, aₙ}` of `K_{n+1}ᴹ(A)` for units `y` of `A` and `a₁, …, aₙ` of `R`,
+extended to formal combinations. -/
+noncomputable def mixedSymbol (n : ℕ) :
+    FreeAddCommGroup (Aˣ × (Fin n → Rˣ)) →+ degree A (n + 1) :=
+  FreeAddCommGroup.lift fun q ↦ ⟨ofUnit q.1 * map (algebraMap R A) (symbol (List.ofFn q.2)),
+    Nat.add_comm 1 n ▸ SetLike.mul_mem_graded (ofUnit_mem_degree_one q.1)
+      (map_mem_degree _ (symbol_ofFn_mem_degree q.2))⟩
+
+variable {R A}
+
+/-- On a single tuple, `mixedSymbol` is the product of the class of `y` and the image of the symbol
+`{a₁, …, aₙ}`. -/
+@[simp]
+theorem coe_mixedSymbol_of {n : ℕ} (q : Aˣ × (Fin n → Rˣ)) :
+    (mixedSymbol R A n (.of q) : MilnorK A) =
+      ofUnit q.1 * map (algebraMap R A) (symbol (List.ofFn q.2)) := by
+  simp [mixedSymbol]
+
+end MixedSymbol
+
 /-! ### Finite extensions -/
 
 section Extension
@@ -223,6 +253,26 @@ theorem degree_succ_eq_span_symbol_cons_of_splits (pb : PowerBasis F E)
       {l : List Eˣ | l.length = n ∧ ∀ u ∈ l, u ∈ (Units.map (algebraMap F E : F →* E)).range}) := by
   exact degree_succ_eq_span_symbol_cons_of_closure_eq_top neg_one_mem_range_unitsMap
     (exists_mem_range_unitsMap_eq_sub pb.gen) (pb.closure_range_unitsMap_union_eq_top hpb) n
+
+/-- **Every class is a combination of symbols with one entry outside the base.** Let `E` have a
+power basis over `F` such that every polynomial over `F` of degree less than its dimension splits.
+Then every class of `K_{n+1}ᴹ(E)` comes from a formal combination of tuples `(y, a₁, …, aₙ)` with
+`y ∈ Eˣ` and every `aᵢ ∈ Fˣ`. -/
+theorem mixedSymbol_surjective (pb : PowerBasis F E)
+    (hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits) (n : ℕ) :
+    Function.Surjective (mixedSymbol F E n) := fun x ↦ by
+  have hle : degree E (n + 1) ≤
+      LinearMap.range ((degree E (n + 1)).subtype ∘ₗ (mixedSymbol F E n).toIntLinearMap) := by
+    refine (degree_succ_eq_span_symbol_cons_of_splits pb hpb n).le.trans (Submodule.span_le.2 ?_)
+    rintro _ ⟨y, -, l, ⟨hn, hl⟩, rfl⟩
+    obtain ⟨l, rfl⟩ := (Set.range_list_map _).ge hl
+    obtain rfl : l.length = n := by simpa using hn
+    refine ⟨.of (y, l.get), ?_⟩
+    dsimp only
+    rw [symbol_cons, ← map_symbol]
+    simp [-map_symbol]
+  obtain ⟨e, he⟩ := hle x.property
+  exact ⟨e, Subtype.ext he⟩
 
 /-- **Uniqueness from symbols with one entry outside the base.** Let `E` have a power basis over `F`
 such that every polynomial over `F` of degree less than its dimension splits. Then two `ℤ`-linear

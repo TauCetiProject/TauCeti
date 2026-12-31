@@ -42,6 +42,8 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 
 * `TauCeti.CompactlySupportedDistribution I G`: the compactly supported distributions on `G`, with
   convolution as product.
+* `TauCeti.CompactlySupportedDistribution.eval`: the pairing with smooth functions, as
+  linear functionals on the distributions.
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator`: the action on smooth functions,
   `T ↦ (f ↦ (x ↦ T (y ↦ f (x * y))))`, as an algebra homomorphism.
 * `TauCeti.CompactlySupportedDistribution.delta`: the point masses, as a homomorphism from `G`.
@@ -55,6 +57,9 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 * `TauCeti.CompactlySupportedDistribution.mul_apply`: the formula for the convolution.
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_injective`: the action on smooth
   functions is faithful.
+* `TauCeti.CompactlySupportedDistribution.contMDiff_delta_mul_apply`,
+  `TauCeti.CompactlySupportedDistribution.contMDiff_mul_delta_apply`: the translates of a
+  distribution by `g` depend smoothly on `g`.
 * `TauCeti.CompactlySupportedDistribution.mul_mem_supportedOn`: the support of a convolution.
 
 ## References
@@ -95,6 +100,22 @@ namespace CompactlySupportedDistribution
 theorem ext {S T : CompactlySupportedDistribution I G}
     (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, S f = T f) : S = T :=
   WithConv.ext (ContinuousLinearMap.ext h)
+
+/-- Evaluation of distributions at smooth functions: the linear functional `T ↦ T f` on the
+distributions, linearly in `f`. -/
+def eval : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Module.Dual ℂ (CompactlySupportedDistribution I G) :=
+  (topDualPairing ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ∘ₗ (WithConv.linearEquiv ℂ _).toLinearMap).flip
+
+@[simp]
+theorem eval_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (T : CompactlySupportedDistribution I G) :
+    eval f T = T f :=
+  (rfl)
+
+/-- The evaluations at smooth functions separate the distributions. -/
+theorem exists_eval_ne_zero {T : CompactlySupportedDistribution I G} (hT : T ≠ 0) :
+    ∃ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, eval f T ≠ 0 := by
+  contrapose! hT
+  exact ext fun f ↦ by simpa using hT f
 
 /-! ### Support -/
 
@@ -342,6 +363,24 @@ theorem mul_delta_apply (g : G) (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (T * delta g : CompactlySupportedDistribution I G) f = T (f.comp (𝑹 I g)) := by
   simp
+
+/-- The left translates `δ_g * T` of a distribution, paired with a smooth function, depend smoothly
+on `g`. -/
+theorem contMDiff_delta_mul_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun g ↦ (delta g * T : CompactlySupportedDistribution I G) f :=
+  (convolutionOperator T f).contMDiff.congr fun g ↦ by
+    rw [delta_mul_apply, convolutionOperator_apply_apply]
+
+/-- The right translates `T * δ_g` of a distribution, paired with a smooth function, depend smoothly
+on `g`. -/
+theorem contMDiff_mul_delta_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun g ↦ (T * delta g : CompactlySupportedDistribution I G) f := by
+  have := ContMDiffMul.boundarylessManifold (I := I) (G := G)
+  simpa using ContMDiff.contMDiff_continuousLinearMap_apply (T.ofConv.restrictScalars ℝ)
+    (f := fun g ↦ f.comp (𝑹 I g))
+    (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
 
 /-! ### Translations -/
 

@@ -39,9 +39,12 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
   e-variables are the measurable functions `X ≤ 1`.
 * `TauCeti.isEVar_div_const_iff`: `φ / α` is an e-variable if and only if `φ` has integral at most
   `α` under the null. So randomized tests of level `α` are e-variables, up to the factor `α`.
+* `TauCeti.IsEVar.measure_inv_le_le`: Markov's inequality, `μ {α⁻¹ ≤ X} ≤ α` for an e-variable `X`
+  and a measure `μ` of the null.
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
-* `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
-  of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
+* `TauCeti.isEVar_image_comp_iff`, `TauCeti.isEVar_image_map_iff`,
+  `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images of the null by a kernel, or by a
+  measurable map, in terms of e-variables for the null.
 
 ## References
 
@@ -156,6 +159,13 @@ theorem IsEVar.ae_lt_top (hX : IsEVar X S) (hμ : μ ∈ S) : ∀ᵐ ω ∂μ, X
   MeasureTheory.ae_lt_top hX.measurable
     ((hX.lintegral_le_one hμ).trans_lt ENNReal.one_lt_top).ne
 
+/-- **Markov's inequality** for an e-variable `X`: for a measure of the null, the event that `X` is
+at least `α⁻¹` has mass at most `α`. So rejecting the null on this event is a test of level `α`. -/
+theorem IsEVar.measure_inv_le_le (hX : IsEVar X S) (hμ : μ ∈ S) (α : ℝ≥0∞) :
+    μ {ω | α⁻¹ ≤ X ω} ≤ α := by
+  rw [← inv_inv α, ENNReal.le_inv_iff_mul_le, inv_inv, mul_comm]
+  exact (mul_meas_ge_le_lintegral hX.measurable α⁻¹).trans (hX.lintegral_le_one hμ)
+
 /-- An e-variable for a null is an e-variable for every smaller null. -/
 theorem IsEVar.anti (hX : IsEVar X T) (hST : S ⊆ T) : IsEVar X S :=
   ⟨hX.measurable, fun _ hμ ↦ hX.lintegral_le_one (hST hμ)⟩
@@ -216,15 +226,24 @@ theorem isEVar_liminf {X : ℕ → 𝓧 → ℝ≥0∞} (hX : ∀ n, IsEVar (X n
 
 /-! ### Pullback -/
 
+/-- A measurable function `Y` is an e-variable for the images of the null by a kernel `κ` if and
+only if its integral `ω ↦ ∫⁻ y, Y y ∂κ ω` against the kernel is an e-variable for the null. If `κ`
+is a Markov kernel, this integral is the conditional mean of `Y`. -/
+theorem isEVar_image_comp_iff {Y : 𝓨 → ℝ≥0∞} {κ : Kernel 𝓧 𝓨} (hY : Measurable Y) :
+    IsEVar Y ((fun μ ↦ κ ∘ₘ μ) '' S) ↔ IsEVar (fun ω ↦ ∫⁻ y, Y y ∂κ ω) S := by
+  have h (μ : Measure 𝓧) : ∫⁻ y, Y y ∂(κ ∘ₘ μ) = ∫⁻ ω, ∫⁻ y, Y y ∂κ ω ∂μ :=
+    Measure.lintegral_bind (by fun_prop) (by fun_prop)
+  refine ⟨fun hYS ↦ ⟨hY.lintegral_kernel, fun μ hμ ↦ ?_⟩, fun hYS ↦ ⟨hY, ?_⟩⟩
+  · exact h μ ▸ hYS.lintegral_le_one (mem_image_of_mem _ hμ)
+  · rintro _ ⟨μ, hμ, rfl⟩
+    exact (h μ).trans_le (hYS.lintegral_le_one hμ)
+
 /-- A measurable function `Y` is an e-variable for the images of the null by a measurable map `φ`
 if and only if `Y ∘ φ` is an e-variable for the null. -/
 theorem isEVar_image_map_iff {Y : 𝓨 → ℝ≥0∞} {φ : 𝓧 → 𝓨} (hY : Measurable Y) (hφ : Measurable φ) :
     IsEVar Y (Measure.map φ '' S) ↔ IsEVar (Y ∘ φ) S := by
-  have h (μ : Measure 𝓧) : ∫⁻ y, Y y ∂μ.map φ = ∫⁻ ω, (Y ∘ φ) ω ∂μ := lintegral_map hY hφ
-  refine ⟨fun hYS ↦ ⟨hY.comp hφ, fun μ hμ ↦ ?_⟩, fun hYS ↦ ⟨hY, ?_⟩⟩
-  · exact h μ ▸ hYS.lintegral_le_one (mem_image_of_mem _ hμ)
-  · rintro _ ⟨μ, hμ, rfl⟩
-    exact (h μ).trans_le (hYS.lintegral_le_one hμ)
+  simpa only [Measure.deterministic_comp_eq_map, Kernel.lintegral_deterministic' hφ hY] using!
+    isEVar_image_comp_iff (S := S) (κ := Kernel.deterministic φ hφ) hY
 
 /-- The pullback along a measurable map `φ` of an e-variable for the images of the null by `φ` is an
 e-variable for the null. -/
@@ -237,14 +256,8 @@ if and only if `ξ ∘ₖ κ` is a randomized e-variable for the null. -/
 theorem isRandEVar_image_comp_iff {ξ : Kernel 𝓨 ℝ≥0∞} [IsMarkovKernel ξ] {κ : Kernel 𝓧 𝓨}
     [IsMarkovKernel κ] :
     IsRandEVar ξ ((fun μ ↦ κ ∘ₘ μ) '' S) ↔ IsRandEVar (ξ ∘ₖ κ) S := by
-  have h (μ : Measure 𝓧) :
-      ∫⁻ y, ∫⁻ x, x ∂ξ y ∂(κ ∘ₘ μ) = ∫⁻ ω, ∫⁻ x, x ∂(ξ ∘ₖ κ) ω ∂μ := by
-    rw [Measure.lintegral_bind (by fun_prop) (by fun_prop)]
-    simp_rw [Kernel.lintegral_comp _ _ _ measurable_id']
-  refine ⟨fun hξ ↦ ⟨inferInstance, fun μ hμ ↦ ?_⟩, fun hξ ↦ ⟨inferInstance, ?_⟩⟩
-  · exact h μ ▸ hξ.lintegral_le_one (mem_image_of_mem _ hμ)
-  · rintro _ ⟨μ, hμ, rfl⟩
-    exact (h μ).trans_le (hξ.lintegral_le_one hμ)
+  rw [isRandEVar_iff_isEVar, isRandEVar_iff_isEVar, isEVar_image_comp_iff (by fun_prop)]
+  simp_rw [Kernel.lintegral_comp _ _ _ measurable_id']
 
 /-- The composition with a Markov kernel `κ` of a randomized e-variable for the images of the null
 by `κ` is a randomized e-variable for the null. -/
