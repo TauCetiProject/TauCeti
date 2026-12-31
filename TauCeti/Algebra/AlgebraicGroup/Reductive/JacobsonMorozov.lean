@@ -33,8 +33,9 @@ nilpotent, so `N = z + y` with `z` central and `y` an `ad`-nilpotent element of 
 algebra `[Lie(G), Lie(G)]`. The element `y` is nilpotent by the Jacobson–Morozov theorem for
 semisimple Lie algebras, hence so is `z = N - y`, and so `z = 0`.
 
-The theorem also applies to disconnected groups, such as L-groups: it is enough that `G` has a
-reductive closed subgroup with the same Lie algebra.
+The theorem also applies to groups that are not reductive or not connected: it is enough that `N` is
+tangent to a reductive closed subgroup. For an L-group, whose dual group has the same Lie algebra,
+this is no condition on `N`.
 
 ## Main results
 
@@ -42,8 +43,8 @@ reductive closed subgroup with the same Lie algebra.
   centre of `Lie(G)` is zero.
 * `TauCeti.reductiveCommHopfAlgProperty.eq_zero_or_exists_isSl2Triple`: a nilpotent tangent vector
   is zero or the nilpositive element of an `sl₂` triple.
-* `TauCeti.HopfIdeal.eq_zero_or_exists_isSl2Triple`: the same for a group with a reductive closed
-  subgroup that has the full Lie algebra.
+* `TauCeti.HopfIdeal.eq_zero_or_exists_isSl2Triple`: the same for a nilpotent tangent vector of an
+  affine group that is tangent to a reductive closed subgroup.
 
 ## References
 
@@ -126,19 +127,19 @@ theorem eq_zero_or_exists_isSl2Triple (hH : reductiveCommHopfAlgProperty k H)
 
 end reductiveCommHopfAlgProperty
 
-/-- **The Jacobson–Morozov theorem for a group with reductive identity component.** Let `J` be a
-reductive closed subgroup of an affine group `G` with the full Lie algebra, such as the dual group
-in an L-group. A tangent vector at the identity of `G` whose left-invariant derivation is locally
-nilpotent is zero or the nilpositive element of an `sl₂` triple in the Lie algebra. -/
+/-- **The Jacobson–Morozov theorem for a vector tangent to a reductive closed subgroup.** Let `J`
+define a reductive closed subgroup of an affine group `G`, and let `N` be a tangent vector at the
+identity of `G` that lies in the Lie algebra of the subgroup. If the left-invariant derivation of
+`N` is locally nilpotent, then `N` is zero or the nilpositive element of an `sl₂` triple in
+`Lie(G)`. If the subgroup has the full Lie algebra, such as the dual group in an L-group, this
+applies to every such `N`. -/
 theorem HopfIdeal.eq_zero_or_exists_isSl2Triple {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     {J : HopfIdeal k H}
     (hJ : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
-    (hlie : J.lieSubalgebra (B := k) = ⊤) {N : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    {N : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hNJ : N ∈ J.lieSubalgebra (B := k))
     (hN : ∀ x, ∃ n, (leftInvariantDerivation N)^[n] x = 0) :
     N = 0 ∨ ∃ h f, IsSl2Triple h N f := by
-  obtain ⟨d, rfl⟩ : N ∈ (J.quotientLieHom (B := k)).range := by
-    rw [← HopfIdeal.lieSubalgebra_eq_range, hlie]
-    exact LieSubalgebra.mem_top _
+  obtain ⟨d, rfl⟩ := (HopfIdeal.lieSubalgebra_eq_range (B := k) J ▸ hNJ :)
   have hd := exists_iterate_eq_zero_of_quotientLieHom J d hN
   refine (hJ.eq_zero_or_exists_isSl2Triple hd).imp (fun h ↦ by rw [h, map_zero]) ?_
   rintro ⟨h, f, t⟩

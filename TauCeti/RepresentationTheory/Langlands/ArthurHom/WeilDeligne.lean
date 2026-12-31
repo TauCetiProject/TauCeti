@@ -260,7 +260,7 @@ theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed k]
       ∀ ψ' : ArthurHom W H.obj, ψ'.langlandsHom χ = ρ → ψ'.nilpotent = N →
         ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k), g • ψ = ψ' := by
   obtain ⟨ψ, hw, he⟩ := exists_langlandsHom_eq_of_isSemisimpleRepresentation (H := H.obj)
-    (HopfIdeal.eq_zero_or_exists_isSl2Triple hJ hlie hN) hρ
+    (HopfIdeal.eq_zero_or_exists_isSl2Triple hJ (hlie ▸ LieSubalgebra.mem_top _) hN) hρ
   exact ⟨ψ, ⟨hw, he⟩, fun ψ' hw' he' ↦
     exists_smul_eq_of_langlandsHom_eq (hw.trans hw'.symm) (he.trans he'.symm) hlie⟩
 

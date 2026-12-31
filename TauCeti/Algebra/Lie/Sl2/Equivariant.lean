@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RepresentationTheory.Semisimple
-import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 import TauCeti.RepresentationTheory.Invariants.Semisimple
 
@@ -19,7 +18,7 @@ Let a group `Γ` act on a finite-dimensional Lie algebra `L` over a field of cha
 Lie algebra automorphisms, and suppose that the representation is semisimple. Let `(h, e, f)` be an
 `sl₂` triple such that every element of `Γ` multiplies `e` by a scalar. Then `e` belongs to an
 `sl₂` triple `(h', e, f')` whose neutral element `h'` is fixed by `Γ`. The action on `f'` is then by
-the inverse scalars.
+the inverse scalars (`IsSl2Triple.apply_f_eq_of_apply_h_eq`).
 
 The neutral elements of the triples containing `e` are the points of the affine space `h + 𝔲` with
 `𝔲 = ker (ad e) ⊓ [e, L]`. Both this affine space and `𝔲` are stable under `Γ`, so `h` is a fixed
@@ -33,8 +32,6 @@ and `SL₂`.
 ## Main results
 
 * `IsSl2Triple.exists_isSl2Triple_forall_apply_h_eq`: the equivariant Jacobson–Morozov theorem.
-* `IsSl2Triple.apply_f_eq_of_apply_h_eq`: an automorphism that fixes `h` and multiplies `e` by `c`
-  multiplies `f` by `c⁻¹`.
 
 ## References
 
@@ -52,15 +49,6 @@ namespace IsSl2Triple
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   {h e f : L}
-
-/-- An endomorphism of the Lie algebra that fixes the neutral element of an `sl₂` triple and
-multiplies the nilpositive element by a unit `c` multiplies the third element by `c⁻¹`. -/
-theorem apply_f_eq_of_apply_h_eq (t : IsSl2Triple h e f) (φ : L →ₗ⁅K⁆ L) (hh : φ h = h) {c : Kˣ}
-    (he : φ e = (c : K) • e) : φ f = ((c⁻¹ : Kˣ) : K) • f := by
-  have t' := (t.map φ (hh.symm ▸ t.h_ne_zero :)).rescale c⁻¹
-  rw [hh, he, smul_smul, Units.inv_mul, one_smul, inv_inv] at t'
-  nth_rw 2 [← t'.f_eq_of_isSl2Triple K t]
-  rw [smul_smul, Units.inv_mul, one_smul]
 
 variable {Γ : Type*} [Group Γ] (ρ : Representation K Γ L) [ρ.IsSemisimpleRepresentation]
 

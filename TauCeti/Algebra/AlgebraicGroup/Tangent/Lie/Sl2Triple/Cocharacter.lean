@@ -209,9 +209,11 @@ theorem adjointRepresentation_pointsHom_cocharacter_e (t : IsSl2Triple h e f) (s
     Derivation.adjointRepresentation k H k (Cocharacter.pointsHom k t.cocharacter s) e =
       ((s ^ 2 : kˣ) : k) • e := by
   rw [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
-    t.adDerivationLieEquiv_pointsHom_cocharacter]
-  exact gradingAut_apply_of_mem t.isInternal_eigenspace_ad s (j := 2)
-    (by simpa using t.lie_h_e_smul k)
+    t.adDerivationLieEquiv_pointsHom_cocharacter,
+    gradingAut_apply_of_mem t.isInternal_eigenspace_ad s (j := 2)
+      (by simpa using t.lie_h_e_smul k)]
+  -- The weight `2` is an integer exponent in `gradingAut` and a natural number in the statement.
+  norm_cast
 
 /-- **The underlying submodule of `Lie(P_G(t.cocharacter))` is the supremum of the
 `(n : k)`-eigenspaces of `ad h` on `Lie(G)` for `0 ≤ n`.** -/

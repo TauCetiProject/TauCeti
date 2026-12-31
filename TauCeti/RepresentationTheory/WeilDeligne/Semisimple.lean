@@ -80,8 +80,11 @@ private theorem finite_quotient_comap_zpowers (D : WeilDeligneParameter E W V de
   have hc : Commute (D.r ((Φ ^ d) ^ (k / d))) (D.r j) := by
     have h := (hcomm j).units_zpow_left (u := D.r.toHomUnits (Φ ^ d)) (k / d)
     rwa [← map_zpow, MonoidHom.coe_toHomUnits] at h
-  rw [hw, map_mul, ← hj, ← map_mul, mul_assoc, map_mul, map_mul, hc.eq, ← mul_assoc,
-    ← map_mul, inv_mul_cancel, map_one, one_mul]
+  rw [hw]
+  calc D.r (j⁻¹ * (Φ ^ d) ^ (k / d) * ((Φ ^ k)⁻¹ * w))
+      = D.r j⁻¹ * (D.r ((Φ ^ d) ^ (k / d)) * D.r j) := by rw [map_mul, map_mul, ← hj, mul_assoc]
+    _ = D.r j⁻¹ * D.r j * D.r ((Φ ^ d) ^ (k / d)) := by rw [hc.eq, mul_assoc]
+    _ = D.r ((Φ ^ d) ^ (k / d)) := by rw [← map_mul, inv_mul_cancel, map_one, one_mul]
 
 /-- **Frobenius semisimplicity implies semisimplicity.** In characteristic zero, the representation
 of the Weil group underlying a finite-dimensional Frobenius semisimple parameter with finite inertia

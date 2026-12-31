@@ -65,8 +65,8 @@ modules over the group algebra, carried across the supremum by
   preserves and reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
-* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a finite-dimensional
-  representation in which every element acts as a power of one semisimple operator is semisimple.
+* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a representation in
+  which every element acts as a power of one semisimple operator is semisimple.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -132,19 +132,24 @@ instance Representation.isSemisimpleRepresentation_trivial :
     obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
     exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
-/-- A finite-dimensional representation in which every element acts as a power of a fixed semisimple
-operator `ρ g₀` is semisimple. -/
+/-- A representation in which every element acts as a power of a fixed semisimple operator `ρ g₀` is
+semisimple. -/
 theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : Type*} [Group G]
-    [FiniteDimensional k V] {ρ : Representation k G V} {g₀ : G}
+    {ρ : Representation k G V} {g₀ : G}
     (hs : Module.End.IsSemisimple (ρ g₀)) (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) :
     ρ.IsSemisimpleRepresentation := by
   refine ⟨fun S ↦ ?_⟩
   obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
     fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
-  -- By finite dimension `ρ g₀` maps the stable complement `T` onto itself.
-  have hmap : T.map (ρ g₀) = T :=
-    Submodule.eq_of_le_of_finrank_eq (Submodule.map_le_iff_le_comap.2 hT)
-      (Submodule.equivMapOfInjective _ (ρ.apply_bijective g₀).injective T).finrank_eq.symm
+  -- Since `ρ g₀` is surjective and preserves both `S` and its complement `T`, it maps `T` onto `T`.
+  have hmap : T ≤ T.map (ρ g₀) := fun v hv ↦ by
+    obtain ⟨u, rfl⟩ := (ρ.apply_bijective g₀).surjective v
+    obtain ⟨s, hs, t, ht, rfl⟩ := Submodule.mem_sup.1 (hST.sup_eq_top ▸ Submodule.mem_top (x := u))
+    rw [map_add] at hv ⊢
+    have h0 := Submodule.disjoint_def.1 hST.disjoint _ (S.apply_mem_toSubmodule g₀ hs)
+      ((Submodule.add_mem_iff_left T (hT ht)).1 hv)
+    rw [h0, zero_add]
+    exact Submodule.mem_map_of_mem ht
   have hz (n : ℤ) : ∀ v ∈ T, ρ (g₀ ^ n) v ∈ T := by
     induction n with
     | zero => intro v hv; rwa [zpow_zero, map_one, one_apply_eq_self]
@@ -154,7 +159,7 @@ theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : 
       exact ih _ (hT hv)
     | pred n ih =>
       intro v hv
-      obtain ⟨u, hu, rfl⟩ := hmap.ge hv
+      obtain ⟨u, hu, rfl⟩ := hmap hv
       rw [zpow_sub_one, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
       exact ih u hu
   exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n v hv⟩,

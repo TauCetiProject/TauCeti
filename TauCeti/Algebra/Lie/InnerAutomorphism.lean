@@ -168,12 +168,9 @@ lemma expAd_apply (x : L) (hn : IsNilpotent (ad K L x)) (y : L) :
 lemma expAd_apply_mem [Algebra ℚ K] {S : LieSubalgebra K L} {x y : L}
     (hx : ∀ z, ∃ k, ((ad K L x) ^ k) z = 0) (hxS : x ∈ S) (hy : y ∈ S) : expAd x hx y ∈ S := by
   obtain ⟨n, hn⟩ := hx y
-  have hpow (i : ℕ) : ((ad K L x) ^ i) y ∈ S := by
-    induction i with
-    | zero => simpa using hy
-    | succ i ih =>
-      rw [pow_succ', mul_apply_eq_comp, ad_apply]
-      exact S.lie_mem hxS ih
+  have hpow (i : ℕ) : ((ad K L x) ^ i) y ∈ S :=
+    Module.End.pow_apply_mem_of_forall_mem (p := S.toSubmodule) i
+      (fun _ hz ↦ S.lie_mem hxS hz) y hy
   rw [expAd_apply_eq_sum hx hn]
   exact sum_mem fun i _ ↦ S.toSubmodule.smul_of_tower_mem _ (hpow i)
 
