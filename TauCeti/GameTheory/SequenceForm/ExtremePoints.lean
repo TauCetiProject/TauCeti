@@ -14,11 +14,15 @@ import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 # Pure strategies are the vertices of the sequence-form polytope
 
 A pure strategy in a tree-form decision process plays one fixed action `a j` at each decision point
-`j`. Its sequence form is the `0`-`1` vector that marks the sequences the strategy can play. This
-file shows that these vectors are the extreme points of the sequence-form polytope
-`TauCeti.sequenceFormPolytope`, and that for finitely many decision points the polytope is their
-convex hull. So the sequence form of every behavioral strategy is a convex combination of sequence
-forms of pure strategies.
+`j`. Its sequence form is the `0`-`1` vector that marks the sequences the strategy can play.
+
+This file shows that the extreme points of the sequence-form polytope
+`TauCeti.sequenceFormPolytope` are its points with values in `{0, 1}`, and that for finitely many
+decision points the polytope is their convex hull. Action sets may be empty here. If every decision
+point has an action, these points are the sequence forms of the pure strategies. So, for finitely
+many decision points that each have an action, the sequence form of every behavioral strategy is a
+convex combination of sequence forms of pure strategies. If some decision point has no action,
+there are no pure strategies, but the polytope may still have extreme points.
 
 Pure strategies that differ only at decision points that they do not reach have the same sequence
 form, so there may be fewer vertices than pure strategies.
@@ -31,9 +35,10 @@ The decision process is a forest, as in `TauCeti.GameTheory.SequenceForm`.
   polytope are its points with values in `{0, 1}`.
 * `TauCeti.mem_extremePoints_sequenceFormPolytope_iff_exists_isSequenceForm`: if every decision
   point has an action, they are the sequence forms of the pure strategies.
-* `TauCeti.convexHull_setOf_zero_or_one_sequenceFormPolytope` and
-  `TauCeti.convexHull_setOf_isSequenceForm_single`: for finitely many decision points, the polytope
-  is the convex hull of these points.
+* `TauCeti.convexHull_setOf_zero_or_one_sequenceFormPolytope`: for finitely many decision points,
+  the polytope is the convex hull of its points with values in `{0, 1}`.
+* `TauCeti.convexHull_setOf_isSequenceForm_single`: for finitely many decision points, each with an
+  action, the polytope is the convex hull of the sequence forms of the pure strategies.
 
 ## References
 
