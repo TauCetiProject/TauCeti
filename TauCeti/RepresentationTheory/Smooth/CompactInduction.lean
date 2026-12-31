@@ -372,9 +372,9 @@ theorem compactInductionIndicator_compactInductionIndicator {U U' : Set (G ⧸ H
     σ.compactInductionIndicator hU (σ.compactInductionIndicator hU' f) =
       σ.compactInductionIndicator (hU.inter hU') f :=
   Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    classical
-    simp only [compactInductionIndicator_apply, indicator_apply, Subgroup.mem_invCosetPreimage,
-      mem_inter_iff, ite_and]
+    rw [compactInductionIndicator_apply, funext (compactInductionIndicator_apply hU' f),
+      indicator_indicator, compactInductionIndicator_apply, H.invCosetPreimage_def (U ∩ U'),
+      preimage_inter, ← H.invCosetPreimage_def, ← H.invCosetPreimage_def]
 
 /-- Inclusion–exclusion for the cut-offs along `U`, `U'`, `U ∪ U'` and `U ∩ U'`. -/
 theorem compactInductionIndicator_union_add_inter {U U' : Set (G ⧸ H)} (hU : IsClopen U)
@@ -382,10 +382,8 @@ theorem compactInductionIndicator_union_add_inter {U U' : Set (G ⧸ H)} (hU : I
     σ.compactInductionIndicator (hU.union hU') f + σ.compactInductionIndicator (hU.inter hU') f =
       σ.compactInductionIndicator hU f + σ.compactInductionIndicator hU' f :=
   Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    classical
-    simp only [Submodule.coe_add, Pi.add_apply, compactInductionIndicator_apply, indicator_apply,
-      Subgroup.mem_invCosetPreimage, mem_union, mem_inter_iff]
-    by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ U <;> simp [hx, add_comm]
+    simp only [Submodule.coe_add, Pi.add_apply, compactInductionIndicator_apply,
+      H.invCosetPreimage_def, preimage_union, preimage_inter, indicator_union_add_inter_apply]
 
 /-- **Equivariance of the cut-offs**: cutting off the translate of `f` by `g` along `g U` gives the
 translate by `g` of the cut-off of `f` along `U`. -/
@@ -511,9 +509,9 @@ theorem compactInductionMap_compactInductionIndicator {G : Type*} [Group G] [Top
     compactInductionMap φ (σ.compactInductionIndicator hU f) =
       τ.compactInductionIndicator hU (compactInductionMap φ f) :=
   Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    classical
-    simp only [compactInductionMap_apply_apply, compactInductionIndicator_apply, indicator_apply,
-      apply_ite φ, map_zero]
+    rw [compactInductionMap_apply_apply, compactInductionIndicator_apply,
+      compactInductionIndicator_apply, funext (compactInductionMap_apply_apply φ f)]
+    exact (congrFun (indicator_comp_of_zero (map_zero φ)) x).symm
 
 /-- Compact induction of an injective intertwining map is injective, since it acts by
 postcomposition. -/
