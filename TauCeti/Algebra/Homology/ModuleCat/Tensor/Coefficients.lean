@@ -464,8 +464,12 @@ theorem quasiIso_tensorCoefficients_map_smul_id
   let φ := DistribSMul.toLinearMap A N r
   have hrange : LinearMap.range φ = r • (⊤ : Submodule A N) := by
     rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  have hker : Submodule.torsionBy A N r = LinearMap.ker φ := by
+    ext x
+    rw [Submodule.mem_torsionBy_iff, LinearMap.mem_ker, DistribSMul.toLinearMap_apply]
   let e : (N ⧸ Submodule.torsionBy A N r) ≃ₗ[A] ↥(r • (⊤ : Submodule A N)) :=
-    φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange)
+    (Submodule.quotEquivOfEq _ _ hker).trans
+      (φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange))
   have hfac : r • 𝟙 N = (Submodule.torsionBy A N r).quotientShortComplex.g ≫
       e.toModuleIso.hom ≫ (r • (⊤ : Submodule A N)).quotientShortComplex.f := by
     -- both sides send `x` to `r • x`
