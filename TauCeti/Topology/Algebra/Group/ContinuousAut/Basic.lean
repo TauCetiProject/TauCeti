@@ -70,8 +70,8 @@ outer Galois action on a profinite fundamental group.
   `MulAut.conjNormal g` of a normal subgroup is continuous.
 * `TauCeti.ContinuousAut.conjNormal_coe`: conjugation by an element of `N` is the inner
   automorphism of `N` by that element.
-* `Subgroup.normalizerConj_eq_conj`: an element of the normalizer of `H` that lies in `H` acts on `H`
-  by the inner automorphism of `H` by that element.
+* `Subgroup.normalizerConj_eq_conj`: an element of the normalizer of `H` that lies in `H` acts on
+  `H` by the inner automorphism of `H` by that element.
 * `TauCeti.ContinuousAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`, so the range of
   `conj` is normal.
 * `TauCeti.ContinuousAut.eq_conj_of_toMulAut_eq_conj`: an automorphism that is inner as an abstract

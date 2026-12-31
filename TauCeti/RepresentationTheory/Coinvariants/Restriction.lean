@@ -42,8 +42,8 @@ restriction of `ρ` by a theorem.
   by intertwining maps.
 * `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
   kernel of the action of `G` on `V_S`.
-* `Representation.Coinvariants.exists_finite_forall_mem_ker_comp`: a vector of the coinvariant kernel
-  of `ρ` is in that of `ρ.comp ψ` as soon as the range of `ψ` contains a certain finite set.
+* `Representation.Coinvariants.exists_finite_forall_mem_ker_comp`: a vector of the coinvariant
+  kernel of `ρ` is in that of `ρ.comp ψ` as soon as the range of `ψ` contains a certain finite set.
 * `Representation.coinvariantsKer_eq_range_of_forall_map_mem_zpowers`: if `G'` acts through the
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
