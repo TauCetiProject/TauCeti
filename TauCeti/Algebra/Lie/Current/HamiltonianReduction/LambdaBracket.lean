@@ -410,7 +410,7 @@ theorem lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial
       restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ) P Q) :=
   ((isModeBracket_affinePoisson c hκ hκ.isSymm_of_isKilling).map_lambdaBracket
     (isModeBracket_drinfeldSokolovOperPoisson c hκ hκb t p) _
-    (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m n ↦ by
+    (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m _ n ↦ by
       rw [← drinfeldSokolovOperPoisson_restrictSlice c hκ _ hκb t p (hP m) (hQ n),
         restrictSlice_mode, restrictSlice_mode]).symm
 

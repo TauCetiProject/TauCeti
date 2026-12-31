@@ -345,21 +345,24 @@ theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing)
   simp only [universalOperator_monomial, monomial_smul, Derivation.coe_restrictScalars, Finsupp.sum,
     OreExtension.coeff_def]
 
-/-- **A differential operator is determined by its values at the monomials** at the universal tuple.
-As in `TauCeti.DifferentialPolynomial.universalValue_injective`, the abelian group `k` has to be
-torsion-free. -/
+/-- **A differential operator is determined by its values at the monomials** at the universal tuple:
+two operators are equal if they have the same value at `tᵐ` for the orders `m` of the terms of their
+difference. As in `TauCeti.DifferentialPolynomial.universalValue_injective`, the abelian group `k`
+has to be torsion-free. -/
 theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
-    (h : ∀ m : ℤ, universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single m 1) =
-      universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single m 1)) : P = Q := by
+    (h : ∀ m ∈ (P - Q).toFinsupp.support,
+      universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1) =
+        universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) : P = Q := by
   rw [← sub_eq_zero]
   refine OreExtension.ext fun r ↦ universalValue_injective k ι ?_
   rw [OreExtension.coeff_zero, map_zero]
   by_cases hr : r ∈ (P - Q).toFinsupp.support
   · refine CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single
-      (x := fun r ↦ universalValue k ι (OreExtension.coeff (P - Q) r)) (fun m ↦ ?_) hr
-    have hm := universalOperator_smul_eq_sum (P - Q) (ofLaurentSeries ι k (HahnSeries.single m 1))
-    rw [map_sub, sub_smul, h, sub_self] at hm
-    simpa only [Finsupp.sum, OreExtension.coeff_def] using hm.symm
+      (x := fun r ↦ universalValue k ι (OreExtension.coeff (P - Q) r)) (fun m hm ↦ ?_) hr
+    have h' := universalOperator_smul_eq_sum (P - Q)
+      (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
+    rw [map_sub, sub_smul, h m hm, sub_self] at h'
+    simpa only [Finsupp.sum, OreExtension.coeff_def] using h'.symm
   · rw [OreExtension.coeff_def, Finsupp.notMem_support_iff.1 hr, map_zero]
 
 /-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
@@ -409,22 +412,26 @@ theorem universalBidifferential_single (x y : CompletedLaurentSeries ι k) (p : 
   simp [universalBidifferential_apply]
 
 /-- **A bidifferential operator is determined by its values at the pairs of monomials** `tᵐ` and
-`tⁿ` at the universal tuple. As in `TauCeti.DifferentialPolynomial.universalOperator_ext`, the
-abelian group `k` has to be torsion-free. -/
+`tⁿ` at the universal tuple: it suffices that `m` runs over the orders in `x`, and `n` over the
+orders in `y`, of the terms of the difference. As in
+`TauCeti.DifferentialPolynomial.universalOperator_ext`, the abelian group `k` has to be
+torsion-free. -/
 theorem universalBidifferential_ext [HasUniqueDiv k]
     {Z W : ℕ × ℕ →₀ DifferentialPolynomial k ι}
-    (h : ∀ m n : ℤ, universalBidifferential (ofLaurentSeries ι k (HahnSeries.single m 1))
-        (ofLaurentSeries ι k (HahnSeries.single n 1)) Z =
-      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single m 1))
-        (ofLaurentSeries ι k (HahnSeries.single n 1)) W) : Z = W := by
+    (h : ∀ m ∈ (Z - W).support.image Prod.fst, ∀ n ∈ (Z - W).support.image Prod.snd,
+      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) Z =
+        universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) W) : Z = W := by
   classical
   rw [← sub_eq_zero]
   set Y := Z - W with hY
-  have h' (m n : ℤ) : ∑ s ∈ Y.support.image Prod.snd, (∑ r ∈ Y.support.image Prod.fst,
+  have h' (m : ℕ) (hm : m ∈ Y.support.image Prod.fst) (n : ℕ) (hn : n ∈ Y.support.image Prod.snd) :
+      ∑ s ∈ Y.support.image Prod.snd, (∑ r ∈ Y.support.image Prod.fst,
       universalValue k ι (Y (r, s)) *
-        (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single m 1))) *
-          (derivative ι k)^[s] (ofLaurentSeries ι k (HahnSeries.single n 1)) = 0 := by
-    rw [← sub_eq_zero.2 (h m n), ← map_sub, ← hY, universalBidifferential_apply,
+        (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))) *
+          (derivative ι k)^[s] (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) = 0 := by
+    rw [← sub_eq_zero.2 (h m hm n hn), ← map_sub, ← hY, universalBidifferential_apply,
       Finsupp.sum_of_support_subset Y (s := Y.support.image Prod.fst ×ˢ Y.support.image Prod.snd)
         Finset.subset_product _ (by simp), Finset.sum_product_right]
     simp [Finset.sum_mul, mul_assoc]
@@ -435,8 +442,8 @@ theorem universalBidifferential_ext [HasUniqueDiv k]
   rw [zero_apply, map_zero]
   -- The differential operators in `y`, and then those in `x`, are determined by these values.
   exact CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single
-    (x := fun r ↦ universalValue k ι (Y (r, s))) (fun m ↦
-      CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single (h' m)
+    (x := fun r ↦ universalValue k ι (Y (r, s))) (fun m hm ↦
+      CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single (h' m hm)
         (Finset.mem_image_of_mem _ hmem))
     (Finset.mem_image_of_mem _ hmem)
 

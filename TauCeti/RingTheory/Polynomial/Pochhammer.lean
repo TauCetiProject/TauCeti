@@ -141,8 +141,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   independent over any ring, and `TauCeti.sum_C_mul_descPochhammer_sub_eq_iff`: the coefficients
   `r k` of an expansion `∑_{k ≤ m} r k (x)_{m-k}` in falling factorials are unique.
 * `TauCeti.eq_zero_of_forall_sum_descPochhammer_eval_smul_eq_zero`: the coefficients of a finite
-  combination `∑ᵣ [m]ᵣ cᵣ` in a torsion-free abelian group vanish if its values at all natural
-  numbers `m` do.
+  combination `∑ᵣ [m]ᵣ cᵣ` in a torsion-free abelian group vanish if its values at the indices `m`
+  of the summands do.
 * `TauCeti.linearIndependent_ascPochhammer`: the polynomials `ascPochhammer R n` are linearly
   independent, and `TauCeti.eventually_sum_mul_ascPochhammer_eval_ne_zero_cofinite`: over a
   commutative ring without zero divisors, a nontrivial combination `∑ᵢ βᵢ (x)ᵢ` is nonzero for all
@@ -556,16 +556,16 @@ theorem linearIndependent_descPochhammer (R : Type*) [Ring R] :
     fun n ↦ (monic_descPochhammer (R := R) n).symm ▸ isRegular_one.right
 
 /-- **Falling factorials with coefficients in a torsion-free abelian group.** If the combination
-`∑ᵣ m (m - 1) ⋯ (m - r + 1) cᵣ` of elements `cᵣ` vanishes for every natural number `m`, then the
-`cᵣ` vanish. -/
+`∑ᵣ m (m - 1) ⋯ (m - r + 1) cᵣ` of elements `cᵣ`, where `r` runs over a finite set `s`, vanishes
+for every `m` in `s`, then the `cᵣ` vanish. -/
 theorem eq_zero_of_forall_sum_descPochhammer_eval_smul_eq_zero {M : Type*} [AddCommGroup M]
     [HasUniqueDiv M] {s : Finset ℕ} {c : ℕ → M}
-    (h : ∀ m : ℕ, ∑ r ∈ s, (descPochhammer ℤ r).eval (m : ℤ) • c r = 0) {r : ℕ} (hr : r ∈ s) :
+    (h : ∀ m ∈ s, ∑ r ∈ s, (descPochhammer ℤ r).eval (m : ℤ) • c r = 0) {r : ℕ} (hr : r ∈ s) :
     c r = 0 := by
   induction r using Nat.strong_induction_on with
   | _ r ih =>
     -- At `m = r` the summands of larger index vanish, and those of smaller index by induction.
-    have h' := h r
+    have h' := h r hr
     rw [Finset.sum_eq_single_of_mem r hr fun i hi hir ↦ ?_] at h'
     · simpa [descPochhammer_eval_eq_descFactorial, Nat.descFactorial_self,
         Nat.factorial_ne_zero] using h'
