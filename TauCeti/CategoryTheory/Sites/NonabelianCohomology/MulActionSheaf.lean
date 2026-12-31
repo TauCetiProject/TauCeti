@@ -109,6 +109,14 @@ lemma id_hom (X : MulActionSheaf G) : Hom.hom (𝟙 X) = 𝟙 X.sheaf := rfl
 @[simp]
 lemma comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = f.hom ≫ g.hom := rfl
 
+/-- Restrict a group action along a morphism of group sheaves. -/
+abbrev compHom (i : G ⟶ G') (X : MulActionSheaf G') : MulActionSheaf G where
+  sheaf := X.sheaf
+  mulAction A := MulAction.compHom _ (i.hom.app A).hom
+  map_smul _ _ f h x := (X.map_smul f _ x).trans
+    (congrArg (· • X.sheaf.obj.map f x)
+      (NatTrans.naturality_apply i.hom f h).symm)
+
 /-- The sheaf `G'`, viewed as a sheaf of sets, with `G` acting through a morphism
 `φ : G ⟶ G'` of sheaves of groups by right multiplication with the inverse,
 `g • a = a * φ(g)⁻¹`. This action commutes with left multiplication by `G'`, and contracting a

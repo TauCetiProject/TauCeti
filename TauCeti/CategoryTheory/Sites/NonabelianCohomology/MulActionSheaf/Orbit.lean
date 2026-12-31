@@ -149,6 +149,19 @@ theorem orbitSheafMk_eq_orbitSheafMk_iff [J.WEqualsLocallyBijective (Type w)] {U
     obtain ⟨k, hk⟩ := hS' f hf
     rw [orbitSheaf_map_orbitSheafMk, orbitSheaf_map_orbitSheafMk, hk, orbitSheafMk_smul]
 
+/-- For a free action, local orbit equality glues to a single translating section. -/
+theorem orbitSheafMk_id_eq_iff [J.WEqualsLocallyBijective (Type w)]
+    {Y : MulActionSheaf G} [∀ A, IsCancelSMul (G.obj.obj A) (Y.sheaf.obj.obj A)]
+    {A : Cᵒᵖ} (p q : Y.sheaf.obj.obj A) :
+    Y.orbitSheafMk (𝟙 G) p = Y.orbitSheafMk (𝟙 G) q ↔ ∃ g : G.obj.obj A, g • q = p := by
+  constructor
+  · intro e
+    obtain ⟨S, hS, hs⟩ := (orbitSheafMk_eq_orbitSheafMk_iff _ _).mp e.symm
+    exact Y.exists_smul_eq_of_locally (𝟙 G) (x := q) (y := p) hS fun _ f hf ↦
+      (hs f hf).imp fun _ h ↦ h.symm
+  · rintro ⟨g, rfl⟩
+    exact orbitSheafMk_id_smul g q
+
 variable (X i) in
 /-- The canonical map from the orbits `K(U)\X(U)` of the sections over `U` to the sections of the
 orbit sheaf `K\X` over `U`. -/
