@@ -12,9 +12,11 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.WeylInvariance
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.RingTheory.OrderOfVanishing.Basic
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Twisted Weyl invariance of the constant terms of spherical functions on a Chevalley group
@@ -77,11 +79,6 @@ local notation "Φ⁺" => posRootsFinset (DynkinType.rationalRootSystem t ht) (t
 
 variable {K : Type*} [Field K]
 
-/-- The value of the character `μ` at the value of the cocharacter `l` at `a`. -/
-private theorem torusCharacter_zpow_eq (a : Kˣ) (l μ : Fin t.rank → ℤ) :
-    torusCharacter (fun i ↦ a ^ l i) μ = a ^ (l ⬝ᵥ μ) := by
-  rw [torusCharacter_zpow, dotProduct]
-
 section Finite
 
 variable {O : ValuationSubring K}
@@ -110,15 +107,15 @@ private theorem pow_mul_finsum_apply_torusPoints_eq_of_conj_valuationSubring
   have key := D.rpow_mul_tsum_kernel_eq_of_conj hκ hn hl
   have hq0 : (Nat.card (ResidueField O) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have hq := ENNReal.natCast_ne_top (Nat.card (ResidueField O))
-  simp only [torusCharacter_zpow_eq, Units.val_zpow_eq_zpow_val, ← h,
+  simp only [dotProduct] at hjk
+  simp only [torusCharacter_zpow, Units.val_zpow_eq_zpow_val, ← h,
     IsDiscreteValuationRing.prod_ennAbs_zpow_of_irreducible K hϖ, ← ENNReal.rpow_intCast,
     ← ENNReal.rpow_mul] at key
   -- multiply by a power of `q` to make both exponents natural numbers
   have := congrArg ((Nat.card (ResidueField O) : ℝ≥0∞) ^
-    ((j : ℝ) + ((∑ γ ∈ Φ⁺, l' ⬝ᵥ D.coordinateRoot γ : ℤ) : ℝ) / 2) * ·) key
+    ((j : ℝ) + ((∑ γ ∈ Φ⁺, ∑ i, l' i * D.coordinateRoot γ i : ℤ) : ℝ) / 2) * ·) key
   simp only [← mul_assoc, ← ENNReal.rpow_add _ _ hq0 hq] at this
-  have hjk' : 2 * ((k : ℝ) - j) = ((∑ γ ∈ Φ⁺, l' ⬝ᵥ D.coordinateRoot γ : ℤ) : ℝ) -
-      ((∑ γ ∈ Φ⁺, l ⬝ᵥ D.coordinateRoot γ : ℤ) : ℝ) := by exact_mod_cast hjk
+  have hjk' := congrArg (Int.cast (R := ℝ)) hjk
   rw [Nat.cast_pow, Nat.cast_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast]
   convert this using 3
   · push_cast
@@ -151,24 +148,20 @@ theorem even_sum_dotProduct_coordinateRoot_sub {ϖ : Kˣ} {ϖ' : R} (hϖ : Irred
     (QuotientGroup.mk (∏ γ ∈ Φ⁺, torusCharacter s (D.coordinateRoot γ)) :
       Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range)) (fun i s ↦ ?_) hn hl
   · obtain ⟨y, hy⟩ := QuotientGroup.eq.mp key.symm
-    simp only [torusCharacter_zpow_eq, Finset.prod_zpow_eq_zpow_sum] at hy
-    obtain ⟨k, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ
-      y.ne_zero
-    set a := ∑ γ ∈ Φ⁺, l' ⬝ᵥ D.coordinateRoot γ
-    set b := ∑ γ ∈ Φ⁺, l ⬝ᵥ D.coordinateRoot γ
+    simp only [torusCharacter_zpow, Finset.prod_zpow_eq_zpow_sum] at hy
+    simp only [dotProduct]
+    set a := ∑ γ ∈ Φ⁺, ∑ i, l' i * D.coordinateRoot γ i
+    set b := ∑ γ ∈ Φ⁺, ∑ i, l i * D.coordinateRoot γ i
     replace hy : (y : K) ^ 2 = algebraMap R K ϖ' ^ (a - b) := by
       rw [h, ← Units.val_zpow_eq_zpow_val, ← Units.val_pow_eq_pow_val, ← powMonoidHom_apply, hy,
         _root_.zpow_sub, mul_comm]
-    -- compare the valuations of both sides
-    have hv := ValuationRing.integers R K
-    have key := congrArg (ValuationRing.valuation R K) hy
-    rw [hu, Units.smul_def, Algebra.smul_def, map_pow, map_mul, hv.valuation_unit, one_mul,
-      map_zpow₀, map_zpow₀, ← zpow_natCast, ← _root_.zpow_mul] at key
-    have := zpow_right_injective₀ (hv.valuation_irreducible_pos hϖ)
-      (hv.valuation_irreducible_lt_one hϖ).ne key
-    exact ⟨k, by push_cast at this; linarith⟩
+    -- compare the orders of both sides
+    replace hy := congrArg (fun x : K ↦ WithZero.log (_root_.Ring.ordFrac R x)) hy
+    rw [map_pow, WithZero.log_pow, TauCeti.Ring.log_ordFrac_zpow_of_prime hϖ.prime,
+      two_nsmul] at hy
+    exact ⟨_, hy.symm⟩
   · have hi : t.simpleIndex ht i ∈ Φ⁺ := (mem_posRootsFinset _ _ _).mpr
-      (support_subset_posRoots _ _ (t.simpleIndex_mem_support i))
+      (simpleIndex_mem_posRoots i)
     rw [D.prod_posRootsFinset_simpleReflectionTorusParameter (fun a ↦ a),
       ← Finset.mul_prod_erase _ _ hi]
     refine QuotientGroup.eq.mpr ⟨torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)), ?_⟩
@@ -194,13 +187,11 @@ theorem pow_mul_finsum_apply_torusPoints_eq_of_conj (f : Subgroup.HeckeFunctionA
         ∑ᶠ u : D.positivePoints K ⧸ Subgroup.subgroupOf G(R) (D.positivePoints K),
           f (D.torusPoints K (fun i ↦ ϖ ^ l i) * (u.out : D.points K)) := by
   -- `R` is isomorphic to the valuation subring `O` of its valuation, and `𝒢(R) = 𝒢(O)` in `𝒢(K)`
-  let v := ValuationRing.valuation R K
-  have hv := ValuationRing.integers R K
-  have hO := Valuation.valuationSubring.integers v
-  let e : R ≃+* v.valuationSubring := hv.equivInteger.trans hO.equivInteger.symm
+  let v := (IsDiscreteValuationRing.maximalIdeal R).valuation K
+  let e : R ≃+* v.valuationSubring := IsDiscreteValuationRing.equivValuationSubring
   have := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e
-  have he (x : R) : algebraMap v.valuationSubring K (e x) = algebraMap R K x := by
-    rw [RingEquiv.trans_apply, hO.algebraMap_equivInteger_symm_apply, hv.coe_equivInteger_apply]
+  have he (x : R) : algebraMap v.valuationSubring K (e x) = algebraMap R K x :=
+    IsDiscreteValuationRing.coe_equivValuationSubring K x
   have hq : Nat.card (ResidueField R) = Nat.card (ResidueField v.valuationSubring) :=
     Nat.card_congr (ResidueField.mapEquiv e).toEquiv
   have : Finite (ResidueField v.valuationSubring) :=
@@ -209,9 +200,8 @@ theorem pow_mul_finsum_apply_torusPoints_eq_of_conj (f : Subgroup.HeckeFunctionA
       (D.pointsPresentation K) (algebraMap v.valuationSubring K)) := by
     rw [← (RingHom.ext he : (algebraMap v.valuationSubring K).comp (e : R →+* _) = algebraMap R K),
       (D.pointsPresentation R).map_comp (D.pointsPresentation v.valuationSubring),
-      ← GeneralLinear.IntegralPointsPresentation.toMonoidHom_mapEquiv, MonoidHom.range_eq_map,
-      ← Subgroup.map_map, ← MonoidHom.range_eq_map, MonoidHom.range_eq_top.mpr
-        (MulEquiv.surjective _), ← MonoidHom.range_eq_map]
+      ← GeneralLinear.IntegralPointsPresentation.toMonoidHom_mapEquiv,
+      MonoidHom.range_comp_of_surjective _ _ (MulEquiv.surjective _)]
   revert f
   rw [hG, hq]
   exact fun f ↦ D.pow_mul_finsum_apply_torusPoints_eq_of_conj_valuationSubring f

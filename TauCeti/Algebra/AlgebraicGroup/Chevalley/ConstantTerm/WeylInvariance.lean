@@ -11,9 +11,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
-import TauCeti.Algebra.Group.Hom.Rational
+import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 import TauCeti.GroupTheory.GroupAction.Orbit.OrbitalSum
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Card
 
@@ -83,31 +85,23 @@ private theorem exists_forall_torusCharacter_mul_ne_one {R K : Type*} [CommRing 
       torusCharacter (s * fun i ↦ Units.map f.toMonoidHom (r i)) (D.coordinateRoot γ) ≠ 1 := by
   classical
   -- an integral cocharacter that is nonzero on every root
-  obtain ⟨m, d, hm, hd⟩ := (t.weightDegree ht).exists_pos_nat_mul_eq_intCast
-  let h (i : Fin t.rank) : ℤ := d (D.weightLatticeEmbedding (Pi.single i 1))
-  have hh (γ : Fin t.numRoots) : ∑ i, h i * D.coordinateRoot γ i ≠ 0 := by
-    have hsum : ∑ i, h i * D.coordinateRoot γ i =
-        d ((t.simplyConnectedRootDatum ht).root γ) := by
-      rw [← D.weightLatticeEmbedding_coordinateRoot γ]
-      conv_rhs => rw [pi_eq_sum_univ' (D.coordinateRoot γ)]
-      simp only [map_sum, map_zsmul, h, smul_eq_mul, mul_comm]
-    rw [hsum, ← Int.cast_ne_zero (α := ℚ), ← hd]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr hm.ne') (t.weightDegree_root_ne_zero ht γ)
+  obtain ⟨h, hh⟩ := (Finset.univ.image D.coordinateRoot).exists_forall_dotProduct_ne_zero
+    (by simp)
   have hinj := Units.map_injective (f := f.toMonoidHom) hf
   have hfin (n : ℤ) (hn : n ≠ 0) (c : Kˣ) :
       {v : Rˣ | Units.map f.toMonoidHom v ^ n = c}.Finite := by
     have hpow (k : ℕ) (hk : 0 < k) (c : Kˣ) : {v : Rˣ | Units.map f.toMonoidHom v ^ k = c}.Finite :=
-      ((Polynomial.nthRootsFinset k (c : K)).finite_toSet.preimage
+      (((Set.finite_singleton (c : K)).preimage_pow hk).preimage
         (Units.val_injective.comp hinj).injOn).subset fun v hv ↦ by
-          simpa [Polynomial.mem_nthRootsFinset hk] using congrArg Units.val hv
+          simpa using congrArg Units.val hv
     obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
     · simpa only [zpow_natCast] using hpow k (by omega) c
     · simpa only [zpow_neg, zpow_natCast, inv_eq_iff_eq_inv] using hpow k (by omega) c⁻¹
-  obtain ⟨v, hv⟩ := (Set.finite_iUnion fun γ ↦ hfin _ (hh γ)
+  obtain ⟨v, hv⟩ := (Set.finite_iUnion fun γ ↦ hfin _ (hh _ (by simp : D.coordinateRoot γ ∈ _))
     (torusCharacter s (D.coordinateRoot γ))⁻¹).infinite_compl.nonempty
   refine ⟨fun i ↦ v ^ h i, fun γ hγ ↦ hv (Set.mem_iUnion.mpr ⟨γ, ?_⟩)⟩
   simp only [map_zpow] at hγ
-  rw [torusCharacter_mul, torusCharacter_zpow, mul_comm, mul_eq_one_iff_eq_inv] at hγ
+  rw [torusCharacter_mul, torusCharacter_zpow, ← dotProduct, mul_comm, mul_eq_one_iff_eq_inv] at hγ
   exact hγ
 
 variable {K : Type*} [Field K] {O : ValuationSubring K}
@@ -140,27 +134,17 @@ the integral points of `T(K)`. -/
 theorem torusPoints_smul_mem_orbit_iff {x : D.points K ⧸ G₀}
     (hx : x ∈ orbit (D.positivePoints K) x₀) (s : Fin t.rank → Kˣ) :
     D.torusPoints K s • x ∈ orbit (D.positivePoints K) x₀ ↔ D.torusPoints K s ∈ G₀ := by
-  obtain ⟨⟨u, hu⟩, rfl⟩ := mem_orbit_iff.mp hx
-  have hnorm := D.range_torusPoints_le_normalizer_positivePoints K ⟨s, rfl⟩
-  have hu' : D.torusPoints K s * u * (D.torusPoints K s)⁻¹ ∈ D.positivePoints K :=
-    (Subgroup.mem_normalizer_iff.mp hnorm u).mp hu
-  rw [Subgroup.mk_smul, smul_smul, show D.torusPoints K s * u =
-    (D.torusPoints K s * u * (D.torusPoints K s)⁻¹) * D.torusPoints K s by group, mul_smul,
-    ← Subgroup.mk_smul _ hu', mem_orbit_symm, orbit_smul, mem_orbit_symm]
+  obtain ⟨u, rfl⟩ := mem_orbit_iff.mp hx
+  rw [← orbit_smul u x₀, smul_smul_mem_orbit_iff
+    (D.range_torusPoints_le_normalizer_positivePoints K ⟨s, rfl⟩), MulAction.Quotient.smul_mk,
+    smul_eq_mul, mul_one, ← mem_doubleCoset_iff_mk_mem_orbit, DoubleCoset.mem_doubleCoset]
   constructor
-  · rw [mem_orbit_iff]
-    rintro ⟨⟨v, hv⟩, h⟩
-    rw [Subgroup.mk_smul, MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk, smul_eq_mul,
-      smul_eq_mul, mul_one, mul_one, QuotientGroup.eq] at h
-    obtain ⟨k, hk⟩ := h
+  · rintro ⟨v, hv, _, ⟨k, rfl⟩, h⟩
     obtain ⟨r, rfl⟩ := (D.exists_mul_torusPoints_mul_map_eq_iff (s := 1) (s' := s)
-      (FaithfulSMul.algebraMap_injective O K)).mp ⟨v, hv, k, by rw [hk, map_one]; group⟩
+      (FaithfulSMul.algebraMap_injective O K)).mp ⟨v, hv, k, by rw [map_one, h]⟩
     rw [one_mul]
     exact ⟨D.torusPoints O r, D.map_torusPoints _ r⟩
-  · intro hs
-    rw [← stabilizer_quotient G₀, mem_stabilizer_iff] at hs
-    rw [hs]
-    exact mem_orbit_self _
+  · exact fun hs ↦ ⟨1, one_mem _, _, hs, by group⟩
 
 /-! ### The orbital sum -/
 
@@ -232,7 +216,7 @@ private theorem rpow_mul_tsum_kernel_simpleReflection_of_forall_ne_one
     rw [torusCharacter_simpleReflectionTorusParameter_coordinateRoot]
     exact hs _
   have hi : t.simpleIndex ht i ∈ Φ⁺ := (mem_posRootsFinset _ _ _).mpr
-    (support_subset_posRoots _ _ (t.simpleIndex_mem_support i))
+    (simpleIndex_mem_posRoots i)
   rw [hsum hs, hsum hs', D.tsum_kernel_self_torusPoints_eq_of_conj (fun g _ ↦ hκ g)
       (D.weylElement_simpleIndex_one_mem_weylSubgroup K i) (D.weylElement_conj_torusPoints i K s),
     D.prod_posRootsFinset_simpleReflectionTorusParameter (fun a : Kˣ ↦ ennAbs O K (a : K)),

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.RingTheory.DiscreteValuationRing.CosetSum
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.Orbit.OrbitalSum
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
@@ -127,20 +128,16 @@ private theorem rootSubgroupPoints_smul_mem_orbit_iff (degree : (Fin t.rank → 
       degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ N) {γ : Fin t.numRoots}
     (hγ : 0 < degree ((t.simplyConnectedRootDatum ht).root γ)) (hγN : γ ∉ N) (q : K) :
     D.rootSubgroupPoints γ K (ofAdd q) • x₀ ∈ orbit (D.subsystemPoints N K) x₀ ↔ q ∈ O := by
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, ← mem_doubleCoset_iff_mk_mem_orbit,
+    DoubleCoset.mem_doubleCoset]
   constructor
-  · rw [mem_orbit_iff]
-    rintro ⟨⟨v, hv⟩, h⟩
-    rw [Subgroup.smul_def, MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk,
-      smul_eq_mul, smul_eq_mul, mul_one, mul_one, eq_comm, QuotientGroup.eq, ← map_inv,
-      ← ofAdd_neg] at h
-    obtain ⟨c, hc⟩ := D.mem_range_of_rootSubgroupPoints_mul_mem_range degree hN hγ hγN hv h
+  · rintro ⟨v, hv, k, hk, h⟩
+    obtain ⟨c, hc⟩ := D.mem_range_of_rootSubgroupPoints_mul_mem_range degree hN hγ hγN (c := -q) hv
+      (by rw [ofAdd_neg, map_inv, h]; simpa using hk)
     rw [← neg_mem_iff, ← hc]
     exact c.property
-  · intro hq
-    refine mem_orbit_iff.mpr ⟨1, ?_⟩
-    rw [one_smul, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq, inv_one,
-      one_mul]
-    exact ⟨_, D.map_rootSubgroupPoints (algebraMap O K) γ (ofAdd ⟨q, hq⟩)⟩
+  · exact fun hq ↦ ⟨1, one_mem _, _,
+      ⟨_, D.map_rootSubgroupPoints (algebraMap O K) γ (ofAdd ⟨q, hq⟩)⟩, by simp⟩
 
 variable [IsDiscreteValuationRing O] [Finite (ResidueField O)]
 

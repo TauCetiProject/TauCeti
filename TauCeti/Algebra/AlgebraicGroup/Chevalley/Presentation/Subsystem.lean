@@ -258,15 +258,18 @@ theorem mem_steinbergSubsystemSubgroup_iff_exists_list_prod_of_closed {S : Set (
       linarith [hS₀ r hr, hS₀ s hs]) u v]
     exact Subgroup.one_mem _
 
-/-- The roots of positive degree are closed under sums with positive coefficients. -/
+/-- A set of roots of positive degree that contains, with a root, every root of larger degree is
+closed under sums with positive coefficients. -/
 private theorem mem_of_root_eq_nsmul_add_of_degree {S : Set (Fin t.numRoots)}
     (degree : (Fin t.rank → ℤ) →+ ℚ)
-    (hS : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ S) :
+    (hS₀ : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
+    (hS : ∀ γ ∈ S, ∀ δ, degree ((t.simplyConnectedRootDatum ht).root γ) <
+      degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ S) :
     ∀ α ∈ S, ∀ β ∈ S, ∀ (δ : Fin t.numRoots) (j k : ℕ), 0 < j → 0 < k →
       (t.rationalRootSystem ht).root δ =
         j • (t.rationalRootSystem ht).root α + k • (t.rationalRootSystem ht).root β → δ ∈ S :=
-  fun α hα β hβ _ _ _ hj hk h ↦ (hS _).mp <| ((hS α).mpr hα).trans <| (le_max_left _ _).trans_lt <|
-    max_lt_degree_of_root_eq_nsmul_add degree ((hS α).mpr hα) ((hS β).mpr hβ) hj hk h
+  fun α hα β hβ δ _ _ hj hk h ↦ hS β hβ δ <| (le_max_right _ _).trans_lt <|
+    max_lt_degree_of_root_eq_nsmul_add degree (hS₀ α hα) (hS₀ β hβ) hj hk h
 
 /-- **Ordered products for the roots of positive degree.** If `S` is the set of roots of positive
 degree for a degree map on integral weights, every element of `Û_S` is a product
@@ -281,7 +284,8 @@ theorem mem_steinbergSubsystemSubgroup_iff_exists_list_prod {S : Set (Fin t.numR
       ∃ u : Fin t.numRoots → A,
         (l.map fun γ => t.steinbergRootSubgroup ht A γ (ofAdd (u γ))).prod = g :=
   mem_steinbergSubsystemSubgroup_iff_exists_list_prod_of_closed degree (fun γ ↦ (hS γ).mpr)
-    (mem_of_root_eq_nsmul_add_of_degree degree hS) hl hlS
+    (mem_of_root_eq_nsmul_add_of_degree degree (fun γ ↦ (hS γ).mpr)
+      fun γ hγ δ h ↦ (hS δ).mp (((hS γ).mpr hγ).trans h)) hl hlS
 
 /-! ## Steinberg's homomorphism on the root-set subgroup -/
 
@@ -352,7 +356,8 @@ theorem mem_subsystemPoints_iff_exists_list_prod_of_degree {P : Set (Fin t.numRo
     g ∈ D.subsystemPoints P S ↔ ∃ u : Fin t.numRoots → S,
       (l.map fun γ => D.rootSubgroupPoints γ S (ofAdd (u γ))).prod = g :=
   D.mem_subsystemPoints_iff_exists_list_prod_of_closed degree (fun γ ↦ (hP γ).mpr)
-    (mem_of_root_eq_nsmul_add_of_degree degree hP) hl hlP
+    (mem_of_root_eq_nsmul_add_of_degree degree (fun γ ↦ (hP γ).mpr)
+      fun γ hγ δ h ↦ (hP δ).mp (((hP γ).mpr hγ).trans h)) hl hlP
 
 /-! ### The filtration by the degree -/
 
@@ -442,9 +447,7 @@ theorem mem_range_of_rootSubgroupPoints_mul_mem_range {γ : Fin t.numRoots}
     lt_of_not_ge fun h₀ ↦ hγN (hN δ hδ γ (h₀.trans_lt hγ))
   have hl : N.toFinset.toList.Nodup := Finset.nodup_toList _
   obtain ⟨x, rfl⟩ := (D.mem_subsystemPoints_iff_exists_list_prod_of_closed degree hN₀
-    (fun α hα β hβ δ j k hj hk hδ ↦ hN β hβ δ <| (le_max_right _ _).trans_lt <|
-      max_lt_degree_of_root_eq_nsmul_add degree (hN₀ α hα) (hN₀ β hβ) hj hk hδ) hl
-        (by simp)).mp hv
+    (mem_of_root_eq_nsmul_add_of_degree degree hN₀ hN) hl (by simp)).mp hv
   obtain ⟨g, hg⟩ := h
   have hx (δ : Fin t.numRoots) (hδ : δ ∈ N.toFinset.toList) : Function.update x γ c δ = x δ :=
     Function.update_of_ne (by rintro rfl; exact hγN (by simpa using hδ)) _ _
