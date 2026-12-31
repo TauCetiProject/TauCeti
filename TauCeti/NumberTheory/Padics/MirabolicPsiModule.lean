@@ -162,8 +162,8 @@ private def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
 /-- Raising the level is conjugation by `φ`. -/
 private theorem map_raise (h : AffineGroup ℤ_[p]) :
     map PadicInt.Coe.ringHom (raise h) =
-      padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ :=
-  (padicPhi_mul_map_mul_inv h.left.toAdd h.right).symm
+      padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ := by
+  rw [raise, padicPhi_mul_map_mul_inv]
 
 /-- Raising the level `k` times is conjugation by `φ^k`: in `P(ℚ_p)`,
 `raise^[k] h = φ^k h φ^{-k}`. -/
@@ -361,7 +361,7 @@ coordinate of `h x` is `(p^n b, a) x_n`. -/
 theorem boxtimesRep_map_apply_coe (b : ℤ_[p]) (a : ℤ_[p]ˣ) (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩) x : ℕ → M) n =
       D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) :=
-  boxtimesRep_apply_coe_of_eq _ x (padicPhi_pow_mul_map_mul_inv_pow n b a).symm
+  boxtimesRep_apply_coe_of_eq _ x (by rw [padicPhi_pow_mul_map_mul_inv_pow, toAdd_ofAdd])
 
 /-- The zeroth coordinate `M ⊠ ℚ_p → M` is `P(ℤ_p)`-equivariant. -/
 @[simp]

@@ -340,7 +340,7 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
   -- `hₖ = diag(pᵏ, 1) h diag(p⁻ᵏ, 1)`
   set hk : AffineGroup ℤ_[p] := ⟨.ofAdd ((p : ℤ_[p]) ^ k * h.left.toAdd), h.right⟩
   have hhk : map PadicInt.Coe.ringHom hk = padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ :=
-    (padicPhi_pow_mul_map_mul_inv_pow k h.left.toAdd h.right).symm
+    (padicPhi_pow_mul_map_mul_inv_pow k h).symm
   have hV : IsBdd V k := fun y hy ↦ by
     have h := (norm_map_smul_le_one_iff hk (padicPhi p ^ k • g⁻¹ • y)).mpr
       (hU _ (CompactOpens.mem_smul_iff_inv_smul_mem.mp hy))
@@ -349,8 +349,8 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
   have hscaled : scaled V k = (scaled U k).comap hk⁻¹.toContinuousMap := by
     refine SetLike.ext fun z ↦ ?_
     have hz : ((hk⁻¹ • z : ℤ_[p]) : ℚ_[p]) = (map PadicInt.Coe.ringHom hk)⁻¹ • (z : ℚ_[p]) := by
-      rw [← map_inv]
-      exact (AffineGroup.map_smul PadicInt.Coe.ringHom hk⁻¹ z).symm
+      rw [← map_inv, ← PadicInt.Coe.ringHom_apply, ← PadicInt.Coe.ringHom_apply,
+        AffineGroup.map_smul]
     have hg : (padicPhi p ^ k)⁻¹ * (padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹)⁻¹ =
         g⁻¹ * (padicPhi p ^ k)⁻¹ := by group
     simp only [V, Clopens.mem_comap, mem_scaled, CompactOpens.mem_smul_iff_inv_smul_mem,

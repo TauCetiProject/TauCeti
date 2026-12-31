@@ -126,7 +126,7 @@ open TopologicalSpace
 
 /-- The inclusion `ℤ_p → ℚ_p` is continuous. -/
 private theorem continuous_coeRingHom : Continuous (PadicInt.Coe.ringHom (p := p)) :=
-  PadicInt.isOpenEmbedding_coe.continuous
+  PadicInt.isOpenEmbedding_coe.continuous.congr fun z ↦ (PadicInt.Coe.ringHom_apply z).symm
 
 /-- For `g ∈ P(ℚ_p)` and a compact open `U ⊆ ℚ_p`, the clopen subset `{z | g • z ∈ U}` of
 `ℤ_p`. For `g = φ^{-k}` this is `p^k U ∩ ℤ_p`. -/
@@ -232,11 +232,11 @@ theorem exists_smul_natCast_val_eq (g : AffineGroup ℤ_[p]) (i : ZMod p) :
   obtain ⟨c, hc⟩ := (PadicInt.toZMod_eq_zero_iff_dvd _).mp h
   exact ⟨c, by rw [← hc]; ring⟩
 
-/-- Conjugation by `φ^k` multiplies translation parts by `p^k`:
-`φ^k (b, a) φ^{-k} = (p^k b, a)`. -/
-theorem padicPhi_pow_mul_map_mul_inv_pow (k : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
-    padicPhi p ^ k * map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩ * (padicPhi p ^ k)⁻¹ =
-      map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) ^ k * b), a⟩ := by
+/-- Conjugation by `φ^k` multiplies translation parts by `p^k`: for `h = (b, a)`,
+`φ^k h φ^{-k} = (p^k b, a)`. -/
+theorem padicPhi_pow_mul_map_mul_inv_pow (k : ℕ) (h : AffineGroup ℤ_[p]) :
+    padicPhi p ^ k * map PadicInt.Coe.ringHom h * (padicPhi p ^ k)⁻¹ =
+      map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) ^ k * h.left.toAdd), h.right⟩ := by
   ext
   · rw [toAdd_padicPhi_pow_mul_mul_inv_pow_left]
     simp
@@ -244,12 +244,12 @@ theorem padicPhi_pow_mul_map_mul_inv_pow (k : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ)
       mul_inv_cancel₀ (pow_ne_zero k (Nat.cast_ne_zero.mpr hp.out.ne_zero)), one_mul]
     simp
 
-/-- Conjugation by `φ` multiplies translation parts by `p`:
-`φ (b, a) φ⁻¹ = (p b, a)`. -/
-theorem padicPhi_mul_map_mul_inv (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
-    padicPhi p * map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩ * (padicPhi p)⁻¹ =
-      map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) * b), a⟩ := by
-  simpa using padicPhi_pow_mul_map_mul_inv_pow 1 b a
+/-- Conjugation by `φ` multiplies translation parts by `p`: for `h = (b, a)`,
+`φ h φ⁻¹ = (p b, a)`. -/
+theorem padicPhi_mul_map_mul_inv (h : AffineGroup ℤ_[p]) :
+    padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ =
+      map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) * h.left.toAdd), h.right⟩ := by
+  simpa only [pow_one] using padicPhi_pow_mul_map_mul_inv_pow 1 h
 
 /-- A power `φ^m φ^{-l}` comes from `P(ℤ_p)` only when `m = l`. -/
 theorem eq_of_map_eq_padicPhi_pow_mul_inv_pow {m l : ℕ} {h : AffineGroup ℤ_[p]}
