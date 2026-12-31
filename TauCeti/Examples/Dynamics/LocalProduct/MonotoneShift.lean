@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
@@ -24,7 +25,6 @@ import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.LocalProduct.FiniteType
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
-import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Shift
 import TauCeti.Dynamics.Transitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Order.UpperLower
@@ -143,6 +143,12 @@ theorem switch_inj {k l : ℤ} : switch k = switch l ↔ k = l :=
 /-- The monotone shift: the left shift restricted to `monotoneShiftSet`. -/
 def monotoneShift : monotoneShiftSet ≃ₜ monotoneShiftSet :=
   sftTwoSidedShiftHomeomorph fun i j : Bool ↦ decide (i ≤ j)
+
+/-- `monotoneShift` is the two-sided subshift of finite type homeomorphism for the transition
+relation `i ≤ j`. -/
+theorem monotoneShift_def :
+    monotoneShift = sftTwoSidedShiftHomeomorph (fun i j : Bool ↦ decide (i ≤ j)) :=
+  (rfl)
 
 @[simp]
 theorem monotoneShift_apply (x : monotoneShiftSet) (i : ℤ) :
