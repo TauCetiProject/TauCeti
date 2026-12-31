@@ -15,7 +15,6 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
-import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 
@@ -117,14 +116,20 @@ theorem map_mk_eq_of_coe_eq (ht : (t : H) = g⁻¹ * b * σ g) :
 
 /-! ### Orbits on the locus without modification -/
 
-/-- The identification of the `σ`-centralizer of `b` with a fixed subgroup, by
-`stabilizer_twistedConjAction`. The inner automorphism is written with `MulEquiv.toMonoidHom`, as in
-`MulActionHom.fixedPointsFiberEquiv`, because the action on the fixed points is found only for this
-form of the group. -/
+/-- The isomorphism `MonoidHom.stabilizerTwistedConjActionEquiv`, with the inner automorphism written
+with `MulEquiv.toMonoidHom`, as in `MulActionHom.fixedPointsFiberEquiv`: the action on the fixed
+points is found only for this form of the group. -/
 private def stabilizerEquivFixedSubgroup (σ : H →* H) (b : H) :
     @stabilizer H H _ σ.twistedConjAction b ≃*
       fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) :=
-  MulEquiv.subgroupCongr (stabilizer_twistedConjAction σ b)
+  (σ.stabilizerTwistedConjActionEquiv b).trans <| MulEquiv.subgroupCongr <| by
+    rw [MulEquiv.toMonoidHom_eq_coe]
+
+private theorem coe_stabilizerEquivFixedSubgroup_apply
+    (j : @stabilizer H H _ σ.twistedConjAction b) :
+    (stabilizerEquivFixedSubgroup σ b j : H) = j := by
+  rw [stabilizerEquivFixedSubgroup, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_stabilizerTwistedConjActionEquiv_apply]
 
 /-- The map `gI ↦ σ(g)I`, equivariant along `σ`. -/
 private def levelMap : H ⧸ I →ₑ[σ] H ⧸ I :=
@@ -150,8 +155,8 @@ private theorem equivFixedPoints_smul (j : @stabilizer H H _ σ.twistedConjActio
     (p : affineDeligneLusztigSubMulAction σ I b 1) :
     equivFixedPoints hτ b (j • p) =
       stabilizerEquivFixedSubgroup σ b j • equivFixedPoints hτ b p :=
-  -- Both sides are the coset `j • p`, and the identification of the two groups keeps `j`.
-  Subtype.ext rfl
+  -- Both sides are translates of the coset `p`, by `j` and by its image, the same element of `H`.
+  Subtype.ext <| congrArg (· • (p : H ⧸ I)) (coe_stabilizerEquivFixedSubgroup_apply j).symm
 
 /-- **The orbits on the locus without modification.** Let `τ` be the restriction of `σ` to `I`. The
 orbits of the `σ`-centralizer of `b` on the cosets `gI` with `g⁻¹ * b * σ g ∈ I` correspond to the
@@ -234,11 +239,12 @@ noncomputable def fixedSubgroupEquivStabilizerPoint {p : affineDeligneLusztigSub
       stabilizer (@stabilizer H H _ σ.twistedConjAction b) p :=
   (I.subtype.fixedSubgroupEquivStabilizer hτ I.subtype_injective
     (I.range_subtype.trans (stabilizer_quotient I).symm) ((I.subtype_apply t).trans ht)).trans <|
-    Subgroup.congrOfMapEq (MulEquiv.subgroupCongr (stabilizer_twistedConjAction σ b)).symm <| by
+    Subgroup.congrOfMapEq (σ.stabilizerTwistedConjActionEquiv b).symm <| by
     rw [SubMulAction.stabilizer_of_subMul, hp, ← congrFun QuotientGroup.smul_mk_one_eq_mk g]
-    -- The isomorphism of the two groups does not change the element of `H` that acts.
-    exact (MulAction.stabilizer_eq_map_of_injOn (f := id) (MulEquiv.surjective _)
-      (Set.injOn_id Set.univ) (fun _ ↦ Set.mem_univ _) fun _ ↦ rfl).symm
+    ext j
+    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+      MulEquiv.symm_symm, mem_stabilizer_iff, mem_stabilizer_iff, Subgroup.smul_def,
+      Subgroup.smul_def, coe_stabilizerTwistedConjActionEquiv_apply]
 
 /-- The isomorphism conjugates by `g`. -/
 @[simp]
@@ -248,8 +254,8 @@ theorem coe_fixedSubgroupEquivStabilizerPoint_apply
     ((fixedSubgroupEquivStabilizerPoint hτ hp ht x : @stabilizer H H _ σ.twistedConjAction b) : H) =
       g * (x : I) * g⁻¹ := by
   rw [fixedSubgroupEquivStabilizerPoint, MulEquiv.trans_apply, Subgroup.coe_congrOfMapEq_apply,
-    MulEquiv.subgroupCongr_symm_apply, MonoidHom.coe_fixedSubgroupEquivStabilizer_apply,
-    Subgroup.subtype_apply]
+    coe_stabilizerTwistedConjActionEquiv_symm_apply,
+    MonoidHom.coe_fixedSubgroupEquivStabilizer_apply, Subgroup.subtype_apply]
 
 /-- The inverse isomorphism conjugates by `g⁻¹`. -/
 @[simp]
@@ -261,7 +267,7 @@ theorem coe_fixedSubgroupEquivStabilizerPoint_symm_apply
       g⁻¹ * (j : @stabilizer H H _ σ.twistedConjAction b) * g := by
   rw [fixedSubgroupEquivStabilizerPoint, MulEquiv.symm_trans_apply, ← I.subtype_apply,
     MonoidHom.map_fixedSubgroupEquivStabilizer_symm_apply, Subgroup.coe_congrOfMapEq_symm_apply,
-    MulEquiv.symm_symm, MulEquiv.subgroupCongr_apply]
+    MulEquiv.symm_symm, coe_stabilizerTwistedConjActionEquiv_apply]
 
 /-! ### The decomposition over the classes -/
 

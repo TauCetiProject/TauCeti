@@ -64,7 +64,8 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
   `y * g * y⁻¹` is fixed by the inner twist of `F` by `b` exactly when `y⁻¹ * b * F y` commutes
   with `g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
-  is the fixed subgroup of the inner twist of `F` by `x`.
+  is the fixed subgroup of the inner twist of `F` by `x`. The resulting isomorphism is
+  `MonoidHom.stabilizerTwistedConjActionEquiv`.
 * `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup`: this fixed subgroup is the twisted
   centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -117,6 +118,28 @@ theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
   ext g
   rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff_mul_eq_mul,
     mul_inv_eq_iff_eq_mul, eq_comm]
+
+/-- The stabilizer of `x` under `F`-twisted conjugation is isomorphic to the fixed subgroup of the
+inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. The isomorphism does not change the element of
+`G`. -/
+def stabilizerTwistedConjActionEquiv (F : G →* G) (x : G) :
+    @MulAction.stabilizer G G _ F.twistedConjAction x ≃*
+      fixedSubgroup ((MulAut.conj x : G →* G).comp F) :=
+  MulEquiv.subgroupCongr (stabilizer_twistedConjAction F x)
+
+/-- The isomorphism `stabilizerTwistedConjActionEquiv` keeps the element of `G`. -/
+@[simp]
+theorem coe_stabilizerTwistedConjActionEquiv_apply (F : G →* G) (x : G)
+    (g : @MulAction.stabilizer G G _ F.twistedConjAction x) :
+    (F.stabilizerTwistedConjActionEquiv x g : G) = g :=
+  MulEquiv.subgroupCongr_apply _ _
+
+/-- The inverse of `stabilizerTwistedConjActionEquiv` keeps the element of `G`. -/
+@[simp]
+theorem coe_stabilizerTwistedConjActionEquiv_symm_apply (F : G →* G) (x : G)
+    (g : fixedSubgroup ((MulAut.conj x : G →* G).comp F)) :
+    ((F.stabilizerTwistedConjActionEquiv x).symm g : G) = g :=
+  MulEquiv.subgroupCongr_symm_apply _ _
 
 /-- The twisted centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x` is the
 fixed subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. So the results on twisted
