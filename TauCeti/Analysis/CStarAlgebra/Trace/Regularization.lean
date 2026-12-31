@@ -108,33 +108,19 @@ theorem map_star_mul_mul_le_traceRegularization {e : B} (he : e ∈ sqIntegrable
 
 namespace IsTrace
 
-/-- Compression by a contraction `d`: `τ(d⋆(b⋆b)d) ≤ τ(bb⋆)`, by
-`TauCeti.IsTrace.map_star_mul_mul_le_right` and the trace identity. -/
-private theorem map_star_mul_star_mul_self_mul_le (hτ : IsTrace τ) (b : B) {d : B}
-    (hd : ‖d‖ ≤ 1) : τ (star d * (star b * b) * d) ≤ τ (b * star b) := by
-  have hdd : ‖d * star d‖₊ ≤ 1 := by
-    rw [← NNReal.coe_le_one, coe_nnNorm, CStarRing.norm_self_mul_star]
-    nlinarith [norm_nonneg d]
-  calc τ (star d * (star b * b) * d) = τ (star (b * d) * (b * d)) := by
-        simp only [star_mul, mul_assoc]
-    _ ≤ ‖d * star d‖₊ * τ (star b * b) := hτ.map_star_mul_mul_le_right b d
-    _ ≤ τ (star b * b) := mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 hdd)
-    _ = τ (b * star b) := hτ.map_star_mul_self b
-
 /-- The exchange behind the regularization: for a contraction `d`, the trace identity turns the
 compression of `(f⋆c)⋆(f⋆c)` by `d` into the compression of `c(dd⋆)c⋆ ≤ cc⋆` by `f`. -/
 private theorem map_star_mul_star_mul_mul_le (hτ : IsTrace τ) (f c : B) {d : B} (hd : ‖d‖ ≤ 1) :
-    τ (star d * (star (star f * c) * (star f * c)) * d) ≤ τ (star f * (c * star c) * f) := by
-  simpa only [star_mul, star_star, mul_assoc] using
-    hτ.map_star_mul_star_mul_self_mul_le (star f * c) hd
+    τ (star d * (star (star f * c) * (star f * c)) * d) ≤ τ (star f * (c * star c) * f) :=
+  (hτ.map_star_mul_mul_le_of_norm_le_one (star_mul_self_nonneg _) hd).trans_eq <| by
+    rw [hτ.map_star_mul_self]
+    simp only [star_mul, star_star, mul_assoc]
 
-/-- **The regularization lies below the trace** on `B₊`: with `s = x^{1/2}`,
-`τ(e⋆xe) = τ(e⋆(s⋆s)e) ≤ τ(ss⋆) = τ(x)`. -/
+/-- **The regularization lies below the trace** on `B₊`, since compression by a contraction does
+not increase `τ` (`TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`). -/
 theorem traceRegularization_le (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x) :
-    traceRegularization τ x ≤ τ x := by
-  refine traceRegularization_le_iff.2 fun e _ he₁ ↦ ?_
-  have h := hτ.map_star_mul_star_mul_self_mul_le (CFC.sqrt x) he₁
-  rwa [(CFC.sqrt_nonneg x).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self x hx] at h
+    traceRegularization τ x ≤ τ x :=
+  traceRegularization_le_iff.2 fun _ _ he₁ ↦ hτ.map_star_mul_mul_le_of_norm_le_one hx he₁
 
 /-- **Lower semicontinuity of the regularization** on `B₊`, as a supremum of maps that are
 continuous on `B₊`. -/
