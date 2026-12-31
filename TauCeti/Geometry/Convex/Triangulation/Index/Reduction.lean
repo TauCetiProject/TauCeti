@@ -330,7 +330,7 @@ private theorem sum_smul_mem_of_mem_boxWeights (hKL : K.vertices ⊆ L)
 /-- The dilated vertices of `K` have the weights `c` at one index and `0` at the others. -/
 private theorem smul_vertices_subset_image_boxWeights (hwK : K.vertices ⊆ Set.range w) :
     (c : ℝ) • K.vertices ⊆ (fun x : Fin n → ℝ ↦ ∑ i, x i • w i) '' boxWeights K w T M c := by
-  rintro _ ⟨v, hv, rfl⟩
+  refine Set.smul_set_subset_iff.2 fun v hv ↦ ?_
   obtain ⟨i, rfl⟩ := hwK hv
   have hsingle : (Nat.cast ∘ Pi.single i c : Fin n → ℝ) = Pi.single i (c : ℝ) :=
     funext fun j ↦ by by_cases h : j = i <;> simp [h]
@@ -476,7 +476,7 @@ private theorem exists_refinement_zero [DecidableEq E] {P : Set E}
         ((kuhnCellVertices a).image fun x ↦ ∑ i, x i • v i) ∈ K'.faces) ∧
       ∀ t ∈ K'.faces, #t = 1 := by
   obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_smul_forall_isLowerFace (c := 0) (A := {0})
-    (Set.finite_singleton 0) (by simp) (by rintro _ ⟨v, -, rfl⟩; simp) 0
+    (Set.finite_singleton 0) (by simp) (Set.smul_set_subset_iff.2 fun _ _ ↦ by simp) 0
   refine ⟨K', ω, hK', hsub, fun s hs t ht hts ↦ ((h s hs).1 t ht hts).1.mono
     (Set.inter_subset_inter_left _ hvert) (Set.subset_inter
       (fun x hx ↦ SimplicialComplex.mem_vertices_of_mem_faces ht hx) hts), fun k v hv a ha ↦ ?_,
