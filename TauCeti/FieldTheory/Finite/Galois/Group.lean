@@ -31,6 +31,8 @@ Frobenius on the roots is `TauCeti.FiniteField.fullCycleType_eq_map_natDegree_no
   `[L : K]`.
 * `Irreducible.splits_map_iff_natDegree_dvd_finrank`: an irreducible polynomial over `K` splits in
   a finite extension `L` if and only if its degree divides `[L : K]`.
+* `Polynomial.splits_map_of_natDegree_le_two_of_two_dvd_finrank`: a polynomial of degree at most
+  `2` over `K` splits in every finite extension of even degree.
 * `Polynomial.finrank_eq_lcm_of_isSplittingField`: a splitting field of `f` has degree the least
   common multiple of the degrees of the irreducible factors of `f`.
 * `Polynomial.natCard_gal_eq_lcm`: the Galois group of `f` has that order, and `f.SplittingField`
@@ -92,6 +94,24 @@ theorem _root_.Irreducible.splits_map_iff_natDegree_dvd_finrank {f : K[X]} (hf :
   classical
   rw [splits_map_iff_lcm_natDegree_dvd_finrank, normalizedFactors_irreducible hf]
   simp [natDegree_normalize]
+
+omit [Finite K] [DecidableEq K] in
+/-- A polynomial of degree at most `2` over a finite field `K` splits in every finite extension `L`
+of even degree, since the degrees of its irreducible factors are `1` or `2`. Finiteness of `K`
+follows from that of `L`. -/
+theorem splits_map_of_natDegree_le_two_of_two_dvd_finrank {f : K[X]} (hf : f.natDegree ≤ 2)
+    (L : Type*) [Field L] [Algebra K L] [Finite L] (hL : 2 ∣ finrank K L) :
+    (f.map (algebraMap K L)).Splits := by
+  classical
+  have : Finite K := .of_injective _ (algebraMap K L).injective
+  simp only [splits_map_iff_lcm_natDegree_dvd_finrank, Multiset.lcm_dvd,
+    Multiset.forall_mem_map_iff]
+  intro p hp
+  have hpos := (irreducible_of_normalized_factor p hp).natDegree_pos
+  have hle := natDegree_le_of_dvd (dvd_of_mem_normalizedFactors hp) (by rintro rfl; simp at hp)
+  obtain h | h : p.natDegree = 1 ∨ p.natDegree = 2 := by omega
+  · simp [h]
+  · rwa [h]
 
 /-- **The degree of a splitting field over a finite field.** If `L` is a splitting field of a
 polynomial `f` over a finite field `K`, then `[L : K]` is the least common multiple of the degrees
