@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.FreeModule.RelationSpecialization
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # A basis of the polynomial relations among power series
@@ -22,7 +23,8 @@ linearly independent over `K` (`TauCeti.exists_basis_ker_linearCombination_linea
 
 This is Beukers' Lemma 3.1, an input to his Theorem 3.2, which, applied to E-functions, turns a
 linear relation among their values at an algebraic point into a polynomial relation among the
-functions. The general form, over a principal ideal domain and its fraction field, is in
+functions. The general form, for a linear map out of `ι → R` with projective range over any
+commutative ring, and the rank formula over a fraction field, are in
 `TauCeti.LinearAlgebra.FreeModule.RelationSpecialization`.
 
 ## References
@@ -54,9 +56,9 @@ theorem exists_basis_ker_linearCombination_linearIndependent_eval {K : Type*} [F
   have he : LinearMap.ker e = ⊥ := LinearMap.ker_eq_bot.mpr (IsFractionRing.injective K⟦X⟧ K⸨X⸩)
   have hcomp : (Fintype.linearCombination K[X] fun i ↦ (f i : K⸨X⸩)) =
       e ∘ₗ Fintype.linearCombination K[X] f := by
-    refine LinearMap.ext fun c ↦ ?_
-    simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, map_sum, map_smul, e,
-      AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', LaurentSeries.coe_algebraMap]
+    rw [e.comp_fintypeLinearCombination]
+    simp only [e, Function.comp_def, AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom',
+      LaurentSeries.coe_algebraMap]
   have h := finrank_ker_linearCombination_add_finrank_span (R := K[X]) (F := RatFunc K)
     fun i ↦ (f i : K⸨X⸩)
   rw [hcomp, LinearMap.ker_comp_of_ker_eq_bot _ he] at h

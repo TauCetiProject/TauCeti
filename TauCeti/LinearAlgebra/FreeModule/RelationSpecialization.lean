@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.Projective.Complement
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
@@ -104,14 +105,12 @@ theorem finrank_ker_linearCombination_add_finrank_span {R F M : Type*} [CommRing
     finrank R (LinearMap.ker (Fintype.linearCombination R f)) +
       finrank F (span F (Set.range f)) = Fintype.card ι := by
   have : IsDomain R := Function.Injective.isDomain _ (IsFractionRing.injective R F)
-  have h := (Fintype.linearCombination R f).quotKerEquivRange.finrank_eq
-  rw [Fintype.range_linearCombination] at h
-  have h' := (LinearMap.ker (Fintype.linearCombination R f)).finrank_quotient_add_finrank
-  rw [h, Module.finrank_fintype_fun_eq_card] at h'
+  have h := (Fintype.linearCombination R f).finrank_range_add_finrank_ker
+  rw [Fintype.range_linearCombination, Module.finrank_fintype_fun_eq_card] at h
   have hspan : finrank F (span F (Set.range f)) = finrank R (span R (Set.range f)) := by
     rw [← span_span_of_tower R F (Set.range f)]
     exact finrank_span_eq_finrank_of_linearIndepOn _ fun s _ hs ↦
       (LinearIndependent.iff_fractionRing R F).mp hs
-  rw [hspan, add_comm, h']
+  rw [hspan, add_comm, h]
 
 end TauCeti
