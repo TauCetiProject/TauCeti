@@ -1,0 +1,363 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.HomologyClass
+public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.CupProduct
+public import TauCeti.AlgebraicGeometry.FormalScheme.Tor
+public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
+
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Basic
+
+/-!
+# The Tor pairing on a regular formal scheme
+
+Let `X` be a regular formal scheme of finite dimension whose structure sheaf is coherent, for
+instance a regular noetherian formal scheme of finite dimension, and let `Y = V(𝒥)` and `Z = V(𝒦)`
+be closed formal subschemes. If `F` and `G` are coherent `𝒪_X`-modules formally supported on `Y` and
+`Z`, then the sheaves `Tor_n(F, G)` are coherent and formally supported on `Y ∩ Z = V(𝒥 ⊔ 𝒦)`, and
+they vanish for `n > dim X`. The **Tor pairing** is the biadditive map
+
+`K₀(Coh_Y(X)) × K₀(Coh_Z(X)) → K₀(Coh_{Y ∩ Z}(X))`, `[F] · [G] = ∑ n, (-1)ⁿ [Tor_n(F, G)]`,
+
+on the Grothendieck groups of coherent modules with supports
+(`TauCeti.FormalScheme.IdealSheafData.torPairing`). As for the cup product
+(`TauCeti.FormalScheme.IdealSheafData.strictK0Cup`), the values are taken in `K₀(Coh_W(X))` for any
+`W = V(ℒ)` which contains `Y ∩ Z`, that is, for `ℒ ≤ 𝒥 ⊔ 𝒦`.
+
+The sheaf `Tor_n(F, G)` is the homology of the derived tensor product `F ⊗ᴸ G` in degree `-n`, so
+`[F] · [G]` is the homology class of `F ⊗ᴸ G`. More generally the pairing sends the homology classes
+of bounded objects `K` and `L` of the derived category to that of `K ⊗ᴸ L`
+(`TauCeti.FormalScheme.IdealSheafData.torPairing_homologyClass_homologyClass`). Hence the
+associativity and unit laws and the symmetry of the pairing follow from those of the derived tensor
+product, and the pairing is compatible with the cup product of strict complexes, which are K-flat.
+
+A biadditive map on `K₀(Coh_Y(X)) × K₀(Coh_Z(X))` is determined by its values on the classes of
+modules (`TauCeti.AbelianK0.hom_ext₂`).
+
+## Main definitions
+
+* `torPairing hX h`: the Tor pairing `K₀(Coh_Y(X)) →+ K₀(Coh_Z(X)) →+ K₀(Coh_W(X))` for
+  `Y ∩ Z ⊆ W`.
+
+## Main results
+
+* `torPairing_of_of`: the values of the pairing on the classes of coherent modules.
+* `torPairing_comm`, `torPairing_assoc`, `torPairing_unit_left`,
+  `torPairing_unit_right`: symmetry, associativity and the unit `[𝒪_X]`.
+* `map_ιOfLE_torPairing`, `torPairing_map_ιOfLE_left`, `torPairing_map_ιOfLE_right`: compatibility
+  with the enlargement of supports.
+* `homologyClass_strictK0Cup`: the homology class map carries the cup product to the Tor pairing.
+* `torPairing_of_of_of_isFiniteLocallyFree_left`: `[F] · [G] = [F ⊗ G]` if `F` is finite locally
+  free.
+* `torPairing_of_cokernel_eq_zero`: the class of the cokernel of an injective endomorphism
+  `φ : E ⟶ E`, supported on `Y`, annihilates `K₀(Coh_Z(X))` in `K₀(Coh_W(X))` if `Z ⊆ W`. So the
+  self-intersection of a divisor `V(a)` with one global equation `a` is zero.
+
+## References
+
+* W. Zhang, *Weil representation and arithmetic fundamental lemma*, Ann. of Math. 193 (2021),
+  863–978, Appendix B.1.
+* H. Gillet and C. Soulé, *Intersection theory using Adams operations*, Invent. Math. 90 (1987),
+  243–277, Section 1.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory DerivedCategory
+
+universe w w₁ w₂ w₃ w₄ w₅ w₆ u
+
+namespace TauCeti.FormalScheme.IdealSheafData
+
+variable {X : FormalScheme.{u}} [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules]
+  {𝒥 𝒦 ℒ 𝒜 ℬ 𝒞 : X.IdealSheafData}
+
+section Regular
+
+variable [X.IsRegular]
+
+variable [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₃} ℒ.cohSupported.FullSubcategory]
+
+/-! ### The pairing -/
+
+/-- **The Tor pairing** `K₀(Coh_Y(X)) × K₀(Coh_Z(X)) → K₀(Coh_W(X))`,
+`[F] · [G] = ∑ n, (-1)ⁿ [Tor_n(F, G)]`, on a regular formal scheme of finite dimension, for closed
+formal subschemes `Y = V(𝒥)`, `Z = V(𝒦)` and `W = V(ℒ)` with `Y ∩ Z ⊆ W`, that is, `ℒ ≤ 𝒥 ⊔ 𝒦`. -/
+noncomputable def torPairing (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦) :
+    AbelianK0 𝒥.cohSupported.FullSubcategory →+ AbelianK0 𝒦.cohSupported.FullSubcategory →+
+      AbelianK0 ℒ.cohSupported.FullSubcategory :=
+  AbelianK0.map₂OfTriangulated (derivedTensor X.Modules)
+    (bounded_inf_homologyIn_derivedTensor_single_single hX h)
+
+/-- `[F] · [G]` is the homology class of `F ⊗ᴸ G`. -/
+theorem torPairing_of_of_eq_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory) :
+    torPairing hX h (.of F) (.of G) =
+      (DerivedCategory.homologyClass (bounded_inf_homologyIn_derivedTensor_single_single hX h
+        F.obj G.obj F.property G.property) : AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_of_of]
+
+/-- `[F] · [G] = ∑ n ∈ s, (-1)ⁿ [Tor_n(F, G)]`, for any finite set `s` of degrees outside which
+`Tor_n(F, G)` vanishes. -/
+theorem torPairing_of_of (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory) {s : Finset ℕ}
+    (hs : ∀ n ∉ s, IsZero (((derivedTor X.Modules n).obj F.obj).obj G.obj)) :
+    torPairing hX h (.of F) (.of G) = ∑ n ∈ s, (-1 : ℤ) ^ n •
+      (.of ⟨((derivedTor X.Modules n).obj F.obj).obj G.obj,
+        cohSupported_anti h _ (cohSupported_sup_derivedTor F.property G.property n)⟩ :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  let e : ℕ ↪ ℤ := ⟨fun n ↦ -n, fun _ _ h ↦ by simpa using h⟩
+  have he (n : ℕ) : e n = -(n : ℤ) := rfl
+  rw [torPairing_of_of_eq_homologyClass, DerivedCategory.homologyClass_eq_sum _ (s := s.map e)
+    fun n hn ↦ ?_, Finset.sum_map]
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [he, Int.negOnePow_neg, Int.coe_negOnePow_natCast]
+    exact congrArg (_ • AbelianK0.of ·)
+      (ObjectProperty.FullSubcategory.ext (derivedTor_obj_obj n F.obj G.obj).symm)
+  · obtain h₀ | h₀ := lt_or_ge 0 n
+    · exact isZero_homology_derivedTensor_single_single_of_pos F.obj G.obj h₀
+    · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
+      rw [← derivedTor_obj_obj]
+      exact hs m fun hm ↦ hn (Finset.mem_map_of_mem e hm)
+
+/-- `[F] · [G] = ∑ n ≤ d, (-1)ⁿ [Tor_n(F, G)]` if `X` has dimension at most `d`. -/
+theorem torPairing_of_of_of_dim_le (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦) {d : ℕ} (hd : X.dim ≤ d)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory) :
+    torPairing hX h (.of F) (.of G) = ∑ n ∈ Finset.range (d + 1), (-1 : ℤ) ^ n •
+      (.of ⟨((derivedTor X.Modules n).obj F.obj).obj G.obj,
+        cohSupported_anti h _ (cohSupported_sup_derivedTor F.property G.property n)⟩ :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) :=
+  torPairing_of_of hX h F G fun n hn ↦
+    isZero_derivedTor_of_dim_le hd F.obj G.obj (by simpa using hn)
+
+/-- **The Tor pairing computes derived tensor products**: it sends the homology classes of `K` and
+`L` to that of `K ⊗ᴸ L`. -/
+@[simp]
+theorem torPairing_homologyClass_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    {K L : DerivedCategory X.Modules}
+    (hK : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) K)
+    (hL : (TStructure.t.bounded ⊓ homologyIn 𝒦.cohSupported) L) :
+    torPairing hX h (DerivedCategory.homologyClass hK) (DerivedCategory.homologyClass hL) =
+      (DerivedCategory.homologyClass (bounded_inf_homologyIn_derivedTensor hX h hK hL) :
+        AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL]
+
+/-- The Tor pairing is symmetric. -/
+theorem torPairing_comm (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+    (torPairing hX h x y : AbelianK0 ℒ.cohSupported.FullSubcategory) =
+      torPairing hX (h.trans_eq (sup_comm _ _)) y x := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_eq_flip (derivedTensorBraiding X.Modules),
+    AddMonoidHom.flip_apply, torPairing]
+
+/-- The Tor pairing is associative, for any choice of the supports in which the products are
+taken. -/
+theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcategory]
+    [EssentiallySmall.{w₅} ℬ.cohSupported.FullSubcategory]
+    [EssentiallySmall.{w₆} 𝒞.cohSupported.FullSubcategory] (hX : X.dim < ⊤)
+    (h₁₂ : 𝒜 ≤ 𝒥 ⊔ 𝒦) (h₁₂₃ : 𝒞 ≤ 𝒜 ⊔ ℒ) (h₂₃ : ℬ ≤ 𝒦 ⊔ ℒ) (h₁₂₃' : 𝒞 ≤ 𝒥 ⊔ ℬ)
+    (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory)
+    (z : AbelianK0 ℒ.cohSupported.FullSubcategory) :
+    (torPairing hX h₁₂₃ (torPairing hX h₁₂ x y : AbelianK0 𝒜.cohSupported.FullSubcategory) z :
+        AbelianK0 𝒞.cohSupported.FullSubcategory) =
+      torPairing hX h₁₂₃' x
+        (torPairing hX h₂₃ y z : AbelianK0 ℬ.cohSupported.FullSubcategory) := by
+  -- both sides are additive in each variable
+  let f : AbelianK0 𝒥.cohSupported.FullSubcategory →+ AbelianK0 𝒦.cohSupported.FullSubcategory →+
+      AbelianK0 ℒ.cohSupported.FullSubcategory →+ AbelianK0 𝒞.cohSupported.FullSubcategory :=
+    (AddMonoidHom.compHom (torPairing hX h₁₂₃)).comp
+      (torPairing (ℒ := 𝒜) hX h₁₂)
+  let g : AbelianK0 𝒥.cohSupported.FullSubcategory →+ AbelianK0 𝒦.cohSupported.FullSubcategory →+
+      AbelianK0 ℒ.cohSupported.FullSubcategory →+ AbelianK0 𝒞.cohSupported.FullSubcategory :=
+    ((AddMonoidHom.compHom.flip (torPairing (ℒ := ℬ) hX h₂₃)).comp
+      AddMonoidHom.compHom).comp (torPairing hX h₁₂₃')
+  suffices f = g from DFunLike.congr_fun (DFunLike.congr_fun (DFunLike.congr_fun this x) y) z
+  refine AbelianK0.hom_ext₂ fun F G ↦ AbelianK0.hom_ext fun H ↦ ?_
+  simp only [f, g, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
+    AddMonoidHom.flip_apply]
+  have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
+  have hH := (bounded_inf_homologyIn_singleFunctor_obj_iff H.obj 0).2 H.property
+  rw [torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj hF,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj hH,
+    torPairing_homologyClass_homologyClass, torPairing_homologyClass_homologyClass]
+  -- the values of `bifunctorComp₁₂` and `bifunctorComp₂₃`, between which the associator is an
+  -- isomorphism, are by definition the two iterated derived tensor products
+  exact DerivedCategory.homologyClass_congr
+    ((((derivedTensorAssociator X.Modules).app _).app _).app _) _
+
+/-! ### Enlargement of supports
+
+These lemmas are not tagged `simp`: the inclusion `h'` of supports does not occur as data in their
+left-hand sides, so `simp` cannot find it.
+-/
+
+/-- The Tor pairing with values in a larger support is the image of the Tor pairing. -/
+theorem map_ιOfLE_torPairing [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcategory]
+    (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦) (h' : 𝒜 ≤ ℒ)
+    (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+    (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))
+        (torPairing hX h x y : AbelianK0 ℒ.cohSupported.FullSubcategory) :
+      AbelianK0 𝒜.cohSupported.FullSubcategory) = torPairing hX (h'.trans h) x y := by
+  suffices (AddMonoidHom.compHom (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h')))).comp
+      (torPairing (ℒ := ℒ) hX h) = torPairing (ℒ := 𝒜) hX (h'.trans h) from
+    DFunLike.congr_fun (DFunLike.congr_fun this x) y
+  refine AbelianK0.hom_ext₂ fun F G ↦ ?_
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply,
+    torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass,
+    DerivedCategory.map_ιOfLE_homologyClass]
+
+/-- The support of the first factor can be enlarged before or after taking the Tor pairing. -/
+theorem torPairing_map_ιOfLE_left [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcategory]
+    (hX : X.dim < ⊤) (h : ℒ ≤ 𝒜 ⊔ 𝒦) (h' : 𝒜 ≤ 𝒥)
+    (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+    (torPairing hX h (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h')) x :
+        AbelianK0 𝒜.cohSupported.FullSubcategory) y : AbelianK0 ℒ.cohSupported.FullSubcategory) =
+      torPairing hX (h.trans (sup_le_sup_right h' _)) x y := by
+  suffices (torPairing hX h).comp (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))) =
+      torPairing hX (h.trans (sup_le_sup_right h' _)) from
+    DFunLike.congr_fun (DFunLike.congr_fun this x) y
+  refine AbelianK0.hom_ext₂ fun F G ↦ ?_
+  rw [AddMonoidHom.comp_apply, AbelianK0.map_of, torPairing_of_of_eq_homologyClass,
+    torPairing_of_of_eq_homologyClass]
+
+/-- The support of the second factor can be enlarged before or after taking the Tor pairing. -/
+theorem torPairing_map_ιOfLE_right [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcategory]
+    (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒜) (h' : 𝒜 ≤ 𝒦)
+    (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+    (torPairing hX h x (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h')) y :
+        AbelianK0 𝒜.cohSupported.FullSubcategory) : AbelianK0 ℒ.cohSupported.FullSubcategory) =
+      torPairing hX (h.trans (sup_le_sup_left h' _)) x y := by
+  rw [torPairing_comm, torPairing_map_ιOfLE_left _ _ h', torPairing_comm]
+
+/-! ### Special values -/
+
+/-- The class of the structure sheaf is a left unit for the Tor pairing. -/
+@[simp]
+theorem torPairing_unit_left
+    [EssentiallySmall.{w₄} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory]
+    (hX : X.dim < ⊤) (h : ℒ ≤ ⊥ ⊔ 𝒥) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
+    torPairing hX h (.of ⟨SheafOfModules.unit X.ringCatSheaf, cohSupported_unit⟩ :
+        AbelianK0 (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) x =
+      (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq (bot_sup_eq _)))) x :
+        AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  refine DFunLike.congr_fun (AbelianK0.hom_ext fun F ↦ ?_) x
+  rw [AbelianK0.map_of, torPairing_of_of_eq_homologyClass,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj
+      ((bounded_inf_homologyIn_singleFunctor_obj_iff _ 0).2 ((ObjectProperty.ιOfLE
+        (cohSupported_anti (h.trans_eq (bot_sup_eq _)))).obj F).property)]
+  -- the unit of the tensor product of `𝒪_X`-modules is by definition the structure sheaf
+  exact DerivedCategory.homologyClass_congr ((derivedTensorLeftUnitor X.Modules).app _) _
+
+/-- The class of the structure sheaf is a right unit for the Tor pairing. -/
+@[simp]
+theorem torPairing_unit_right
+    [EssentiallySmall.{w₄} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory]
+    (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ ⊥) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
+    torPairing hX h x (.of ⟨SheafOfModules.unit X.ringCatSheaf, cohSupported_unit⟩ :
+        AbelianK0 (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) =
+      (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq (sup_bot_eq _)))) x :
+        AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing_comm, torPairing_unit_left]
+
+/-- `[F] · [G] = [F ⊗ G]` if the higher Tor sheaves of `F` and `G` vanish. -/
+theorem torPairing_of_of_of_isZero_derivedTor_succ (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory)
+    (hs : ∀ n, IsZero (((derivedTor X.Modules (n + 1)).obj F.obj).obj G.obj)) :
+    torPairing hX h (.of F) (.of G) =
+      (.of ⟨F.obj ⊗ G.obj, cohSupported_anti h _
+        (cohSupported_sup_tensorObj F.property G.property)⟩ :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing_of_of (s := {0}) hX h F G fun n hn ↦ ?_, Finset.sum_singleton, pow_zero, one_smul]
+  · exact AbelianK0.of_congr
+      (ObjectProperty.isoMk _ (((derivedTorZeroIso X.Modules).app F.obj).app G.obj))
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.notMem_singleton.1 hn)
+    exact hs n
+
+/-- `[F] · [G] = [F ⊗ G]` if `F` is finite locally free. -/
+theorem torPairing_of_of_of_isFiniteLocallyFree_left (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory)
+    (hF : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf F.obj) :
+    torPairing hX h (.of F) (.of G) =
+      (.of ⟨F.obj ⊗ G.obj, cohSupported_anti h _
+        (cohSupported_sup_tensorObj F.property G.property)⟩ :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) :=
+  torPairing_of_of_of_isZero_derivedTor_succ hX h F G
+    (SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left (R := X.sheaf) hF G.obj)
+
+/-- `[F] · [G] = [F ⊗ G]` if `G` is finite locally free. -/
+theorem torPairing_of_of_of_isFiniteLocallyFree_right (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F : 𝒥.cohSupported.FullSubcategory) (G : 𝒦.cohSupported.FullSubcategory)
+    (hG : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf G.obj) :
+    torPairing hX h (.of F) (.of G) =
+      (.of ⟨F.obj ⊗ G.obj, cohSupported_anti h _
+        (cohSupported_sup_tensorObj F.property G.property)⟩ :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) :=
+  torPairing_of_of_of_isZero_derivedTor_succ hX h F G
+    (SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right (R := X.sheaf) F.obj hG)
+
+/-- Let `φ : E ⟶ E` be an injective endomorphism of a coherent module whose cokernel is formally
+supported on `Y`. The class of the cokernel annihilates `K₀(Coh_Z(X))` in `K₀(Coh_W(X))` whenever
+`Z ⊆ W`. For `φ` the multiplication by a function `a` on `𝒪_X` which is not a zero divisor and
+`Y = Z = W = V(a)`, this says that `[𝒪_X ⧸ a]` has square zero in `K₀(Coh_{V(a)}(X))`. -/
+theorem torPairing_of_cokernel_eq_zero (hX : X.dim < ⊤) (h : ℒ ≤ 𝒦) {E : X.Modules}
+    [E.IsFinitePresentation] (φ : E ⟶ E) [Mono φ] (hφ : 𝒥.cohSupported (cokernel φ))
+    (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+    (torPairing hX (h.trans le_sup_right)
+      (.of ⟨cokernel φ, hφ⟩ : AbelianK0 𝒥.cohSupported.FullSubcategory) y :
+        AbelianK0 ℒ.cohSupported.FullSubcategory) = 0 := by
+  have hE : (⊥ : X.IdealSheafData).cohSupported E := cohSupported_iff.2 ⟨inferInstance, by simp⟩
+  let C := (ObjectProperty.ιOfLE (cohSupported_anti bot_le)).obj
+    (⟨cokernel φ, hφ⟩ : 𝒥.cohSupported.FullSubcategory)
+  let S : ShortComplex (⊥ : X.IdealSheafData).cohSupported.FullSubcategory :=
+    .mk (X₁ := ⟨E, hE⟩) (X₂ := ⟨E, hE⟩) (X₃ := C)
+      (ObjectProperty.homMk φ) (ObjectProperty.homMk (cokernel.π φ))
+      (by ext; simp)
+  -- the inclusion functor sends `homMk φ` to `φ` by definition
+  have hS : S.ShortExact := .of_map (ObjectProperty.ι _)
+    (.mk (S := .mk φ (cokernel.π φ) (cokernel.condition φ)) (ShortComplex.exact_cokernel φ))
+  have h₀ : (.of C : AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) = 0 :=
+    left_eq_add.1 (AbelianK0.of_shortExact hS)
+  rw [← torPairing_map_ιOfLE_left.{w, w₁, w₂, w₃, u + 1} hX (𝒜 := ⊥) (h.trans le_sup_right) bot_le,
+    AbelianK0.map_of, h₀, map_zero, zero_apply]
+
+end Regular
+
+/-! ### Comparison with the cup product -/
+
+section Cup
+
+variable [EssentiallySmall.{w₁} 𝒥.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₂} 𝒥.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₃} 𝒦.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₄} 𝒦.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w₅} ℒ.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₆} ℒ.cohSupported.FullSubcategory]
+
+/-- **The homology class map carries the cup product to the Tor pairing**: for `a` in `K₀^Y(X)` and
+`b` in `K₀^Z(X)`, the homology class of `a ∪ b` is the Tor pairing of those of `a` and `b`. -/
+theorem homologyClass_strictK0Cup [X.IsRegular] (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (x : StrictK0 𝒥) (y : StrictK0 𝒦) :
+    homologyClass ℒ (strictK0Cup h x y) =
+      (torPairing hX h (homologyClass 𝒥 x : AbelianK0 𝒥.cohSupported.FullSubcategory)
+        (homologyClass 𝒦 y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
+          AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective x
+  obtain ⟨F, rfl⟩ := QuasiIsoK0.of_surjective y
+  have := isKFlat_of_strictComplexes E.property
+  rw [strictK0Cup_of_of, homologyClass_of_eq_homologyClass_Q_obj,
+    homologyClass_of_eq_homologyClass_Q_obj, homologyClass_of_eq_homologyClass_Q_obj,
+    torPairing_homologyClass_homologyClass]
+  -- the tensor product `⊗` of complexes is by definition `HomologicalComplex.tensorObj`
+  exact DerivedCategory.homologyClass_congr
+    (CochainComplex.derivedTensorKFlatLeftIso E.obj F.obj).symm _
+
+end Cup
+
+end TauCeti.FormalScheme.IdealSheafData

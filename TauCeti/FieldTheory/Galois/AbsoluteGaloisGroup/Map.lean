@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.FieldTheory.Galois.Quotient
-import TauCeti.FieldTheory.KrullTopology
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
@@ -30,7 +30,7 @@ For a completion `K_v` of a global field `K` it is the inclusion of the decompos
 it is the group-theoretic input of the localization maps of Galois cohomology. It is the analogue,
 at the separable closures on which `TauCeti.AbsoluteGaloisGroup` is built, of Mathlib's
 `Field.absoluteGaloisGroup.mapOfAlgebra` for algebraic closures (María Inés de
-Frutos-Fernández). Its continuity is a case of `AlgHom.continuous_restrictNormalHom`.
+Frutos-Fernández).
 
 The embedding `τ` is a choice: two embeddings differ by an automorphism `h` of `Kˢ` over `K`
 (`AlgHom.exists_comp_eq_of_normal`), and then the two maps differ by conjugation by `h`
@@ -62,6 +62,10 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
+* `AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap`: along compatible embeddings of normal
+  extensions `E/K` and `M/L`, the image of `g ∈ G_L` in `G_K` acts on `E` as `g` acts on `M`.
+* `AlgHom.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings of `Kˢ` in `Lˢ` that
+  extend, on `E`, to one extension `M` of `L` lie in one double coset of the image of `G_L`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
 * `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
@@ -118,7 +122,7 @@ variable {K : Type*} [Field K] {L : Type*} [Field L] [Algebra K L]
 `τ : Kˢ →ₐ[K] Lˢ` of separable closures: an automorphism `g` of `Lˢ` over `L` is in particular
 an automorphism over `K`, and it restricts along `τ` to the automorphism of the normal extension
 `Kˢ/K` intertwined with `g` by `τ` (`absoluteGaloisGroupMap_commutes`). It is continuous for the
-Krull topologies (`AlgHom.continuous_restrictNormalHom`). -/
+Krull topologies, because restriction of scalars and restriction along `τ` are. -/
 def absoluteGaloisGroupMap (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K where
   toMonoidHom := τ.restrictNormalHom.comp (AlgEquiv.restrictScalarsHom K)
@@ -151,6 +155,50 @@ theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
+
+/-- Let `M/L` and `E/K` be normal with a compatible embedding `E → M`, and let `τ : Kˢ → Lˢ` extend,
+along `ι : E → Kˢ`, an embedding `ι' : M → Lˢ`. Then the image of `g ∈ G_L` in `G_K` acts on `ι(E)`
+as the restriction to `E` of the automorphism of `M` that `g` induces along `ι'`. -/
+theorem _root_.AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap {E M : Type*} [Field E]
+    [Algebra K E] [Normal K E] [Field M] [Algebra L M] [Normal L M] [Algebra K M]
+    [IsScalarTower K L M] [Algebra E M] [IsScalarTower K E M] (ι : E →ₐ[K] SeparableClosure K)
+    {ι' : M →ₐ[L] SeparableClosure L} {τ : SeparableClosure K →ₐ[K] SeparableClosure L}
+    (hτ : ∀ x : E, τ (ι x) = ι' (algebraMap E M x)) (g : AbsoluteGaloisGroup L) (x : E) :
+    ι ((AlgEquiv.restrictNormalHom E).comp (AlgEquiv.restrictScalarsHom K)
+      (ι'.restrictNormalHom g) x) = absoluteGaloisGroupMap τ g (ι x) := by
+  refine τ.injective ?_
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
+    ← AlgHom.restrictNormalHom_commutes, MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+    AlgEquiv.restrictScalars_apply]
+
+/-- **Embeddings through one extension of `L` lie in one double coset.** Let `ι : E → Kˢ` be a
+`K`-embedding and let `E → M` be a homomorphism to an extension `M` of `L`. If `τ ∘ ι` and
+`τ ∘ s ∘ ι` both extend to `L`-embeddings `M → Lˢ`, then `s` lies in the double coset
+`φ_τ(G_L) · 1 · U` for every subgroup `U` of `G_K` that contains the subgroup fixing `ι(E)`. For
+`L = K_v`, these are the embeddings that read `E` through one completion `M = E_w`. -/
+theorem _root_.AlgHom.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one {E M : Type*} [Field E]
+    [Algebra K E] [Field M] [Algebra L M] [Algebra E M] (ι : E →ₐ[K] SeparableClosure K)
+    (ι' ι'₁ : M →ₐ[L] SeparableClosure L) (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+    (hτ : ∀ x : E, τ (ι x) = ι' (algebraMap E M x)) (s : AbsoluteGaloisGroup K)
+    (hs : ∀ x : E, τ (s (ι x)) = ι'₁ (algebraMap E M x)) {U : Subgroup (AbsoluteGaloisGroup K)}
+    (hU : ι.fieldRange.fixingSubgroup ≤ U) :
+    DoubleCoset.mk (absoluteGaloisGroupMap τ :
+        AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range U s = DoubleCoset.mk _ _ 1 := by
+  -- The two embeddings of `M` differ by an automorphism `g₀` of `Lˢ`: `g₀ ∘ ι' = ι'₁`. Then `s`
+  -- agrees with `φ_τ(g₀)` on `ι(E)`.
+  let g₀ : AbsoluteGaloisGroup L := (ι'.equivFieldRange.symm.trans ι'₁.equivFieldRange).liftNormal _
+  have hg₀ (y : M) : g₀ (ι' y) = ι'₁ y := AlgHom.liftNormal_equivFieldRange_apply ι' ι'₁ y
+  have hmem : (absoluteGaloisGroupMap τ g₀)⁻¹ * s ∈ ι.fieldRange.fixingSubgroup := by
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    rintro _ ⟨x, rfl⟩
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
+    have h : τ (s (ι x)) = τ (absoluteGaloisGroupMap τ g₀ (ι x)) := by
+      rw [absoluteGaloisGroupMap_commutes, hs, hτ, hg₀]
+    exact τ.injective h
+  rw [eq_comm, DoubleCoset.eq]
+  exact ⟨_, ⟨g₀, rfl⟩, _, hU hmem, by rw [mul_one]; exact (mul_inv_cancel_left _ _).symm⟩
 
 /-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
 of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/

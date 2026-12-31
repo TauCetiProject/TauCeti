@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.Galois.ZHat
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.LocalField.DenseSubfield
 import TauCeti.NumberTheory.LocalField.EqualCharacteristic

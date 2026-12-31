@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.KrullTopology
 
 /-!
@@ -41,7 +40,8 @@ argument, so that two embeddings can be compared.
 * `AlgHom.restrictNormalHom_restrictAbsoluteGaloisGroup`,
   `AlgHom.restrictAbsoluteGaloisGroup_restrictScalars_comp`: compatibility with restriction to a
   smaller normal extension of `K`, and with a further extension of `F`.
-* `AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup`: for `E/K` finite, the kernel is open.
+* `AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup`: if `Gal(E/K)` is discrete, for instance
+  if `E/K` is finite, the kernel is open.
 * `AlgHom.restrictAbsoluteGaloisGroup_toAlgHom`: for algebraic closures, the map is
   `Field.absoluteGaloisGroup.mapOfAlgebra`.
 * `AlgHom.absoluteGaloisGroupRestrictEquiv_restrictAbsoluteGaloisGroup`: for algebraic closures, the
@@ -119,13 +119,13 @@ theorem AlgHom.restrictAbsoluteGaloisGroup_restrictScalars_comp {N : Type*} [Fie
   -- `toAlgEquiv` is the identity, between two definitionally equal types.
   exact f.restrictAbsoluteGaloisGroup_commutes τ (j x)
 
-/-- For a finite normal extension `E/K`, restriction along `j` has open kernel. -/
-theorem AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup [FiniteDimensional K E]
+/-- If `Gal(E/K)` is discrete, for instance if `E/K` is finite, restriction along `j` has open
+kernel. -/
+theorem AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup [DiscreteTopology Gal(E/K)]
     (j : E →ₐ[K] AlgebraicClosure F) :
     IsOpen ((j.restrictAbsoluteGaloisGroup : Field.absoluteGaloisGroup F →* Gal(E/K)).ker :
-      Set (Field.absoluteGaloisGroup F)) := by
-  rw [MonoidHom.coe_ker]
-  exact (isOpen_discrete _).preimage j.restrictAbsoluteGaloisGroup.continuous
+      Set (Field.absoluteGaloisGroup F)) :=
+  j.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
 
 /-- For the embedding of algebraic closures given by an algebra structure,
 `AlgHom.restrictAbsoluteGaloisGroup` is Mathlib's `Field.absoluteGaloisGroup.mapOfAlgebra`. -/

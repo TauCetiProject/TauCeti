@@ -266,6 +266,28 @@ lemma pullback_trans (e : IsoOver V C D) (e' : IsoOver V D E)
       restrictOpenHom (g.preimage_mono hV) (pullbackOpenHom g le_rfl (e.app j).hom) := by simp
   exact ((e.mono hV).pullback_app_hom g h h' j).trans hj
 
+-- The next two lemmas are not `simp` lemmas, since `simp` first rewrites by `mono_app`.
+
+/-- The components of the pullback along `g`, restricted to an open `W ≤ g⁻¹ V`, are the pullbacks
+of the components to `W`. -/
+lemma mono_pullback_app_hom (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) {W : Y.Opens} (hW : W ≤ g ⁻¹ᵁ V)
+    (j : Fin (k + 1)) :
+    (((e.pullback g h h').mono hW).app j).hom = pullbackOpenHom g hW (e.app j).hom :=
+  (congrArg Iso.hom (mono_app _ hW j)).trans <|
+    (congrArg (restrictOpenHom hW) (e.pullback_app_hom g h h' j)).trans
+      (restrictOpenHom_pullbackOpenHom g hW le_rfl _)
+
+/-- The inverses of the components of the pullback along `g`, restricted to an open `W ≤ g⁻¹ V`, are
+the pullbacks of the inverses of the components to `W`. -/
+lemma mono_pullback_app_inv (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) {W : Y.Opens} (hW : W ≤ g ⁻¹ᵁ V)
+    (j : Fin (k + 1)) :
+    (((e.pullback g h h').mono hW).app j).inv = pullbackOpenHom g hW (e.app j).inv :=
+  (congrArg (fun e' ↦ (IsoOver.app e' j).hom)
+    ((mono_symm _ hW).symm.trans (congrArg (·.mono hW) (e.pullback_symm g h h').symm))).trans
+      (e.symm.mono_pullback_app_hom g h' h hW j)
+
 /-- **Isomorphisms over opens glue.** If `W` is the union of `V` and `V'`, isomorphisms between
 `C` and `D` over `V` and over `V'` which agree over `V ⊓ V'` are the restrictions of a unique
 isomorphism over `W`. -/

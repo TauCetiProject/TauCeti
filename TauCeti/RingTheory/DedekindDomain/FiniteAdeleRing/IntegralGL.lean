@@ -64,6 +64,11 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   of `GL_n(Ô)` carries the integral vectors `Ôⁱ` onto themselves.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_mapGL_of_det_eq_one`: a matrix in `GL_n(K)` of
   determinant `1` whose entries are integral at every finite place comes from `SL_n(R)`.
+* `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_range_integralGL_iff`: the intersection of
+  `GL_n(K)` with `GL_n(Ô)` is `GL_n(R)`.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_range_integralGL`,
+  `IsDedekindDomain.FiniteAdeleRing.isCompact_range_integralGL`: `GL_n(Ô)` is open in `GL_n(𝔸_f)`,
+  and compact when the local integer rings are.
 * `IsDedekindDomain.FiniteAdeleRing.mem_map_integralGL_iff`: entrywise membership in the image of
   a subgroup of `GL_n(Ô)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_subtype_map_integralProj`: integral projection followed
@@ -270,6 +275,15 @@ theorem mem_range_mapGL_of_det_eq_one {γ : GL ι K}
   exact ⟨σ, Units.ext ((Matrix.SpecialLinearGroup.mapGL_coe_matrix σ).trans
     (congrArg Subtype.val hσ))⟩
 
+/-- **`GL_n(K) ∩ GL_n(Ô) = GL_n(R)`**: a matrix of `GL_n(K)` is everywhere integral, together with
+its inverse, exactly when it comes from `GL_n(R)`. -/
+theorem map_algebraMap_mem_range_integralGL_iff {γ : GL ι K} :
+    Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) γ ∈ (integralGL K ι (R := R)).range ↔
+      γ ∈ (Matrix.GeneralLinearGroup.map (n := ι) (algebraMap R K)).range := by
+  rw [mem_range_integralGL_iff,
+    Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective (IsFractionRing.injective R K)]
+  simp only [← map_inv, Matrix.GeneralLinearGroup.map_apply, algebraMap_mem_integralAdeles_iff]
+
 variable (K ι) in
 /-- The inclusion `GL_n(Ô) → GL_n(𝔸_f)` is an open embedding, as `Ô ⊆ 𝔸_f` is one. -/
 theorem isOpenEmbedding_integralGL : IsOpenEmbedding (integralGL K ι (R := R)) :=
@@ -279,6 +293,21 @@ variable (K ι) in
 /-- The inclusion `GL_n(Ô) → GL_n(𝔸_f)` is continuous. -/
 theorem continuous_integralGL : Continuous (integralGL K ι (R := R)) :=
   (isOpenEmbedding_integralGL K ι).continuous
+
+variable (K ι) in
+/-- `GL_n(Ô)` is an open subgroup of `GL_n(𝔸_f)`. -/
+theorem isOpen_range_integralGL :
+    IsOpen ((integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [MonoidHom.coe_range]
+  exact (isOpenEmbedding_integralGL K ι).isOpen_range
+
+variable (K ι) in
+/-- `GL_n(Ô)` is a compact subgroup of `GL_n(𝔸_f)` when every local integer ring is compact. -/
+theorem isCompact_range_integralGL
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact ((integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [MonoidHom.coe_range]
+  exact isCompact_range (continuous_integralGL K ι)
 
 variable (ι) in
 /-- Entrywise membership in the image of a subgroup `H ≤ GL_n(Ô)`, when membership in `H` is a
@@ -418,7 +447,7 @@ theorem eventually_forall_mem_map_proj_mem_range {C : Set (GL ι 𝔸ᶠ[R, K])}
     (by simp) (fun s t hst ht ↦ ht.mono fun v h g hg ↦ h g (hst hg))
     (fun s t hs ht ↦ (hs.and ht).mono fun v h g hg ↦ hg.elim (h.1 g) (h.2 g)) fun x _ ↦ ?_
   have h_open : IsOpen ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
-    (isOpenEmbedding_integralGL K ι).isOpen_range.preimage (continuous_const_mul _)
+    (isOpen_range_integralGL K ι).preimage (continuous_const_mul _)
   have hx : x ∈ ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
     ⟨1, by simp⟩
   refine ⟨_, mem_nhdsWithin_of_mem_nhds (h_open.mem_nhds hx),
