@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
@@ -78,13 +79,18 @@ theorem repr_pow_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →
 for the moduli of the eigenvalues. -/
 theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E} {d : ι → 𝕜}
     (hbd : ∀ i, T (b i) = d i • b i) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
-  refine T.opNorm_le_bound hC₀ fun x ↦ ?_
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, b.norm_sq_eq_sum_sq_norm_repr, b.norm_sq_eq_sum_sq_norm_repr x, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← T.coe_coe, b.repr_apply_of_eigenbasis (T : E →ₗ[𝕜] E) hbd, norm_mul, mul_pow]
-  gcongr
-  exact hC i
+  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  let m : lp (fun _ : ι ↦ 𝕜) ⊤ := ⟨d, Memℓp.all d⟩
+  -- `T` is the diagonal operator with entries `d`.
+  have hT : T = b.toHilbertBasis.diagonal m := by
+    refine ContinuousLinearMap.coe_injective (b.toBasis.ext fun i ↦ ?_)
+    have h := b.toHilbertBasis.diagonal_apply_self m i
+    rw [OrthonormalBasis.coe_toHilbertBasis] at h
+    rw [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, hbd]
+    exact h.symm
+  rw [hT, HilbertBasis.norm_diagonal]
+  exact lp.norm_le_of_forall_le hC₀ hC
 
 /-- On a nontrivial space, the norm of an operator with an orthonormal eigenbasis is the largest
 modulus of an eigenvalue. -/

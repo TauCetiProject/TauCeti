@@ -145,13 +145,19 @@ noncomputable def positiveDilations : Subgroup (ℝ →L[ℝ] ℝ)ˣ :=
   (Units.posSubgroup ℝ).comap (Units.map
     (LinearMap.det.comp (ContinuousLinearMap.toLinearMapRingHom (R₁ := ℝ) (M₁ := ℝ)).toMonoidHom))
 
+/-- The homomorphism which defines `positiveDilations` is the determinant. -/
+private theorem det_comp_toLinearMapRingHom_apply (f : ℝ →L[ℝ] ℝ) :
+    LinearMap.det.comp (ContinuousLinearMap.toLinearMapRingHom (R₁ := ℝ) (M₁ := ℝ)).toMonoidHom f =
+      f.det :=
+  rfl
+
 /-- An invertible operator on the line is a positive dilation exactly when its value at `1` is
 positive. -/
 theorem mem_positiveDilations {g : (ℝ →L[ℝ] ℝ)ˣ} :
     g ∈ positiveDilations ↔ 0 < (g : ℝ →L[ℝ] ℝ) 1 := by
   rw [positiveDilations, Subgroup.mem_comap, Units.mem_posSubgroup, Units.coe_map,
-    MonoidHom.comp_apply]
-  exact iff_of_eq (congrArg (0 < ·) (LinearMap.det_ring _))
+    det_comp_toLinearMapRingHom_apply, ContinuousLinearMap.det, LinearMap.det_ring,
+    ContinuousLinearMap.coe_coe]
 
 /-- The symmetric part of the group of positive dilations consists of all endomorphisms of the
 line. -/
@@ -172,8 +178,9 @@ theorem isRealReductiveLinearGroup_positiveDilations :
   constructor
   · refine positiveDilations.isClosed_of_isOpen ?_
     rw [positiveDilations, Subgroup.coe_comap]
-    exact Units.isOpen_posSubgroup_real.preimage
-      (Units.continuous_map ContinuousLinearMap.continuous_det)
+    refine Units.isOpen_posSubgroup_real.preimage (Units.continuous_map ?_)
+    simpa only [funext det_comp_toLinearMapRingHom_apply] using
+      ContinuousLinearMap.continuous_det (𝕜 := ℝ) (E := ℝ)
   · refine Subgroup.hasPolarDecomposition_iff.2 fun g hg ↦ ⟨1, one_mem _, fun v ↦ by simp,
       Real.log ((g : ℝ →L[ℝ] ℝ) 1) • 1, symmetricPart_positiveDilations ▸ mem_univ _,
       ContinuousLinearMap.ext_ring ?_⟩
