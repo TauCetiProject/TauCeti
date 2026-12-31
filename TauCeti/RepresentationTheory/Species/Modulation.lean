@@ -47,16 +47,13 @@ variable {k : Type*} [Field k] (X : Arrow)
 /-- Identify the two bimodule duals via the ground dual, using a symmetric
 Frobenius functional on each endpoint. The arrow need not be finite. -/
 def dualIsoOfFrobenius : X.leftDual.Iso X.rightDual := by
-  have hl : Function.Bijective (φ.smulPairing X.left) := by
-    convert hφ.isFrobeniusFunctional.isPerfPair.bijective_right using 1
-    ext x a
-    simp
+  have := hφ.isFrobeniusFunctional.isPerfPair
   have hr : Function.Bijective (ψ.smulPairing X.rightᵐᵒᵖ) := by
     convert (opLinearEquiv k (M := X.right)).symm.dualMap.bijective.comp
       hψ.isFrobeniusFunctional.isPerfPair.bijective_left using 1
     ext x a
     simp
-  let L := φ.homTransferEquiv (M := X.carrier) hl
+  let L := φ.dualTransferEquiv (M := X.carrier)
   let R := ψ.homTransferEquiv (M := X.carrier) hr
   refine
     { left := .refl _
@@ -73,7 +70,7 @@ def dualIsoOfFrobenius : X.leftDual.Iso X.rightDual := by
     apply R.injective
     ext m
     simpa [L, R] using LinearMap.congr_fun
-      (φ.homTransferEquiv_op_smul hl hφ.apply_mul_comm a f) m
+      (φ.homTransferEquiv_op_smul φ.bijective_smulPairing_of_isPerfPair hφ.apply_mul_comm a f) m
 
 @[simp]
 theorem dualIsoOfFrobenius_left :
