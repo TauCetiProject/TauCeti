@@ -112,11 +112,6 @@ theorem minusculeDiag_self_mul_inv_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
 
 variable {R : Type*} [CommRing R] [Algebra R K]
 
-/-- The permutation matrices lie in `GL_n(R)`. -/
-theorem permutationGL_mem_integralGL (σ : Equiv.Perm (Fin n)) :
-    permutationGL (k := K) σ ∈ integralGL R K (Fin n) :=
-  ⟨permutationGL σ, map_permutationGL _ σ⟩
-
 /-- `η_n η_j⁻¹` lies in the double coset of `η_{n - j}`. -/
 theorem minusculeDiag_self_mul_inv_mem_doubleCoset (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
     minusculeDiag π n n * (minusculeDiag π n j)⁻¹ ∈

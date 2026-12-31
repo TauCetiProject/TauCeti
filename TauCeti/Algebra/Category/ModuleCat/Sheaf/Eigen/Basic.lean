@@ -139,6 +139,12 @@ protected theorem mul (hs : IsEigensection ι φ hT a s) (ht : IsEigensection ι
   rw [isEigensection_iff] at hs ht ⊢
   rw [map_mul, hs, ht, map_mul, map_mul, mul_mul_mul_comm]
 
+/-- Powers of eigensections are eigensections, for the powers of the eigenvalue. -/
+protected theorem pow (hs : IsEigensection ι φ hT a s) (n : ℕ) :
+    IsEigensection ι φ hT (a ^ n) (s ^ n) := by
+  rw [isEigensection_iff] at hs ⊢
+  simp only [map_pow, hs, mul_pow]
+
 /-- The product of an eigensection with a section of `A` is an eigensection. -/
 theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι φ hT a s) :
     IsEigensection ι φ hT a (ι.hom.app U r * s) :=
