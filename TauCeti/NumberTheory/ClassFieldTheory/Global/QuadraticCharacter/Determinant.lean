@@ -68,7 +68,7 @@ character of `GL_n(𝔸_F)` is trivial on the image of `GL_n(F)`. -/
 theorem quadraticIdeleCharacterDet_map (Y : GL n F) :
     quadraticIdeleCharacterDet F E n (Matrix.GeneralLinearGroup.map (algebraMap F 𝔸[F]) Y) =
       1 := by
-  rw [quadraticIdeleCharacterDet_apply, Matrix.GeneralLinearGroup.det_map_algebraMap,
+  rw [quadraticIdeleCharacterDet_apply, Matrix.GeneralLinearGroup.det_map_eq_unitEmbedding,
     quadraticIdeleCharacter_unitEmbedding]
 
 end TauCeti.ClassFieldTheory
