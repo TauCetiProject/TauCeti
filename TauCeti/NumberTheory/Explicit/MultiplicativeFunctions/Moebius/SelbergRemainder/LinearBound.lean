@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Selb
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.Chebyshev.Integrability
 
 /-!
@@ -42,7 +43,7 @@ With Ramaré's inputs (`ψ(x) ≤ 1.04 x`; `|r(x)| ≤ 0.0067 / log x` from `1 5
 
 * `TauCeti.sum_vonMangoldt_div_mul_log_div_le`: Ramaré's Lemma 5.1, the bound for
   `∑_{d ≤ T} Λ(d) / (d log (D / d))`.
-* `TauCeti.abs_sum_vonMangoldt_mul_psi_sub_le_ramare`: the bound
+* `TauCeti.abs_sum_vonMangoldt_mul_psi_sub_le_of_abs_psi_sub_le`: the bound
   `|R₄(D)| ≤ a c₁ (log 2 + 1 / log D) D`.
 * `TauCeti.abs_selbergRemainder_le_of_abs_psi_sub_le`: the linear bound for `R₂*(D)` from bounds
   for `r(√D)`, `R(√D)`, `R(D)`, `R₄(D)` and the integral.
@@ -63,6 +64,13 @@ open Finset
 open scoped ArithmeticFunction.vonMangoldt Chebyshev
 
 namespace TauCeti
+
+/-- `eⁿ ≤ 2.7182818286ⁿ`, from Mathlib's upper bound for `e`; used to compare `eⁿ` with numerals.
+-/
+private theorem exp_natCast_le (n : ℕ) : Real.exp n ≤ 2.7182818286 ^ n := by
+  rw [← Real.exp_one_pow]
+  gcongr
+  exact Real.exp_one_lt_d9.le
 
 /-! ### Ramaré's Lemma 5.1 -/
 
@@ -140,9 +148,9 @@ private theorem sum_vonMangoldt_div_mul_log_div_le_of_three_le {c₁ D T : ℝ}
   -- `log D ≥ 2`, since `e² < 9 ≤ D`.
   have hL2 : 2 ≤ Real.log D := by
     rw [Real.le_log_iff_exp_le hD0]
-    have he : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
-    have := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 2
-    nlinarith [(Real.le_sqrt' hT0).1 hTD, show (2.7182818286 : ℝ) ^ 2 ≤ 9 by norm_num]
+    have := exp_natCast_le 2
+    norm_num at this
+    nlinarith [(Real.le_sqrt' hT0).1 hTD]
   -- On `[1, T]` the logarithm `u(t) = log D - log t` is at least `log D / 2 ≥ 1`.
   have hlogT : Real.log T ≤ Real.log D / 2 := by
     rw [← Real.log_sqrt hD0.le]
@@ -174,12 +182,6 @@ private theorem sum_vonMangoldt_div_mul_log_div_le_of_three_le {c₁ D T : ℝ}
   rw [sum_vonMangoldt_div_mul_log_div_eq hD0 (by linarith) hu, Real.log_div hD0.ne' hT0.ne',
     Real.log_div (by linarith) (by linarith), div_eq_mul_inv]
   linarith
-
-/-- The value `ψ(3) = log 2 + log 3`. -/
-private theorem psi_three : ψ 3 = Real.log 2 + Real.log 3 := by
-  rw [Chebyshev.psi, show ⌊(3 : ℝ)⌋₊ = 3 by norm_num, show Ioc 0 3 = {1, 2, 3} by decide]
-  simp [ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two,
-    ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_three]
 
 /-- Ramaré's Lemma 5.1 when `T < 2`: no prime is at most `T`, so the sum vanishes, and the right
 side is nonnegative. -/
@@ -217,7 +219,7 @@ private theorem sum_vonMangoldt_div_mul_log_div_le_of_two_le_of_lt_three {c₁ D
   have hlog2 := Real.log_two_gt_d9
   have hc₁ : 2 * Real.log 2 / 3 ≤ c₁ := by
     have := hψ 3 (by norm_num)
-    rw [psi_three] at this
+    rw [Chebyshev.psi_three] at this
     linarith [Real.log_le_log two_pos (show (2 : ℝ) ≤ 3 by norm_num)]
   have hfl : ⌊T⌋₊ = 2 := (Nat.floor_eq_iff (by linarith)).2 ⟨by norm_num; linarith, by
     norm_num; linarith⟩
@@ -264,7 +266,7 @@ theorem sum_vonMangoldt_div_mul_log_div_le {c₁ D T : ℝ} (hψ : ∀ t : ℝ, 
 /-- **The bound for `R₄`** (Ramaré 2013, the scheme of Lemma 5.2). If `ψ(t) ≤ c₁ t` for every
 `t ≥ 0` and `|ψ(x) - x| ≤ a x / log x` for every `x ≥ x₂`, then for every `D ≥ x₂²`,
 `|∑_{d ≤ √D} Λ(d) (ψ(D / d) - D / d)| ≤ a c₁ (log 2 + 1 / log D) D`. -/
-theorem abs_sum_vonMangoldt_mul_psi_sub_le_ramare {a c₁ x₂ D : ℝ}
+theorem abs_sum_vonMangoldt_mul_psi_sub_le_of_abs_psi_sub_le {a c₁ x₂ D : ℝ}
     (hψ : ∀ t : ℝ, 0 ≤ t → ψ t ≤ c₁ * t)
     (hR : ∀ x : ℝ, x₂ ≤ x → |ψ x - x| ≤ a * x / Real.log x) (hD : x₂ ^ 2 ≤ D) :
     |∑ d ∈ Ioc 0 ⌊√D⌋₊, Λ d * (ψ (D / d) - D / d)| ≤
@@ -372,10 +374,9 @@ private theorem abs_integral_psi_sub_div_le_ramare
 /-- `log 1 520 000 ≥ 14`, since `e¹⁴ < 1 520 000`. -/
 private theorem fourteen_le_log : 14 ≤ Real.log 1520000 := by
   rw [Real.le_log_iff_exp_le (by norm_num)]
-  have he : Real.exp 14 = Real.exp 1 ^ 14 := by rw [← Real.exp_natCast_mul]; norm_num
-  have := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 14
-  rw [he]
-  linarith [show (2.7182818286 : ℝ) ^ 14 ≤ 1520000 by norm_num]
+  have := exp_natCast_le 14
+  norm_num at this
+  linarith
 
 /-- `2 log u ≤ 0.008125 u` for `u ≥ 1852.0772`. At `u₀ = 1852.0772` this is `u₀² ≤ e^{0.008125 u₀}`,
 checked with `e > 2.7182818283` and the Taylor polynomial of degree `4` of `exp` at `0.04812725`;
@@ -414,10 +415,9 @@ theorem abs_psi_sub_le_ramare
   rcases le_or_gt x 3430190 with h | h
   · exact hψ₇ x hx h
   have he : Real.exp 22 ≤ 1e10 := by
-    have he : Real.exp 22 = Real.exp 1 ^ 22 := by rw [← Real.exp_natCast_mul]; norm_num
-    have := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 22
-    rw [he]
-    linarith [show (2.7182818286 : ℝ) ^ 22 ≤ 1e10 by norm_num]
+    have := exp_natCast_le 22
+    norm_num at this
+    linarith
   refine (hψ₂ x h.le (h22.trans he)).trans ?_
   -- With `u = √x ≥ 1852.0772`, `log x = 2 log u ≤ 0.008125 u`.
   have hx0 : 0 ≤ x := by linarith
@@ -436,8 +436,9 @@ prime estimates `ψ(x) ≤ 1.04 x` for `x ≥ 0`, `|ψ(x) - x| ≤ 0.8 √x` for
 `3 430 190 ≤ x ≤ 10¹⁰`, `|ψ(x) - x| ≤ 0.0065 x / log x` for `x > e²²`,
 `|ψ(x) - x| ≤ 0.000213 x` for `x ≥ 10¹⁰`, `|∑_{n ≤ x} Λ(n) / n - log x + γ| ≤ 0.0067 / log x`
 for `x ≥ 1 520 000`, and the computed values `∫_1^{10⁸} (ψ(t) - t) dt / t = -147.768 + O*(0.01)`
-and `|ψ(x) - x| ≤ 0.0065 x / log x` on `[1 514 928, 3 430 190]`. The last three bounds for
-`ψ(x) - x` give Ramaré's Lemma 4.2 (`TauCeti.abs_psi_sub_le_ramare`). -/
+and `|ψ(x) - x| ≤ 0.0065 x / log x` on `[1 514 928, 3 430 190]`. The bounds `0.8 √x` on
+`[3 430 190, 10¹⁰]`, `0.0065 x / log x` beyond `e²²` and the computed bound on
+`[1 514 928, 3 430 190]` give Ramaré's Lemma 4.2 (`TauCeti.abs_psi_sub_le_ramare`). -/
 theorem abs_selbergRemainder_le_ramare
     (hψ₁ : ∀ x : ℝ, 0 ≤ x → ψ x ≤ 1.04 * x)
     (hψ₂ : ∀ x : ℝ, 3430190 ≤ x → x ≤ 1e10 → |ψ x - x| ≤ 0.8 * √x)
@@ -461,13 +462,13 @@ theorem abs_selbergRemainder_le_ramare
   have hL0 : 0 < Real.log D := by linarith
   -- The five inputs of the linear bound.
   have hr := hψ₅ √D hs
-  rw [show Icc 1 ⌊√D⌋₊ = Ioc 0 ⌊√D⌋₊ from Icc_add_one_left_eq_Ioc 0 _] at hr
+  rw [← zero_add 1, Icc_add_one_left_eq_Ioc] at hr
   have hR₁ : |ψ √D - √D| ≤ (0.0065 / Real.log √D) * √D :=
     (hη √D hs).trans_eq (by ring)
   have hR₂ : |ψ D - D| ≤ (0.0065 / Real.log D) * D :=
     (hη D (by linarith)).trans_eq (by ring)
-  have hR₄ := abs_sum_vonMangoldt_mul_psi_sub_le_ramare hψ₁ hη (x₂ := 1520000) (D := D)
-    (by linarith)
+  have hR₄ := abs_sum_vonMangoldt_mul_psi_sub_le_of_abs_psi_sub_le hψ₁ hη (x₂ := 1520000)
+    (D := D) (by linarith)
   have hint := abs_integral_psi_sub_div_le_ramare (fun x hx hx' ↦ hψ₂ x (by linarith) hx') hψ₄ hI
     (D := D) (by linarith)
   have h := abs_selbergRemainder_le_of_abs_psi_sub_le (by linarith) hr hR₁ hR₂ hR₄ hint
