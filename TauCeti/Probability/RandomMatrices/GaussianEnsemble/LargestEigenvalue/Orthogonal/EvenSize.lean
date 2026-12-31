@@ -528,14 +528,8 @@ private theorem tendsto_edgeDetOf_edgeHermiteFunction (s : ℝ) :
   have hfL := hf.integral_Ioi hsf
   have hgL := hg.integral_Ioi hsg
   have hfJ := hfL.tailTranslate fun k ↦ (hsf k).integral_Ioi
-  have hγ : Tendsto (fun k ↦ (∫ x, f k x) / 2) atTop (𝓝 1) := by
-    have h := (tendsto_rpow_mul_integral_hermiteFunction.comp (tendsto_add_atTop_nat 1)).div_const 2
-    rw [div_self two_ne_zero] at h
-    refine h.congr fun k ↦ ?_
-    rw [Function.comp_apply, integral_edgeHermiteFunction]
-    congr 3
-    push_cast
-    ring
+  have hγ : Tendsto (fun k ↦ (∫ x, f k x) / 2) atTop (𝓝 1) :=
+    tendsto_integral_edgeHermiteFunction_two_mul_div_two.comp (tendsto_add_atTop_nat 1)
   have hgA := by simpa only [zero_sub] using hgL.edgeBounded.const_sub (tendsto_const_nhds (x := 0))
   have hfA := hfL.edgeBounded.const_sub (hγ.const_mul 2)
   have hK := tendsto_edgePair (rankOne ℝ) hgT.edgeBounded hfT.edgeBounded hgT hfT

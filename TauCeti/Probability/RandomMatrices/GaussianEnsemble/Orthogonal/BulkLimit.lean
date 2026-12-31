@@ -9,16 +9,12 @@ public import TauCeti.Probability.Pfaffian.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Pfaffian
 import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Interpolation
-import TauCeti.Analysis.Matrix.DeterminantBound.Pfaffian
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
-import TauCeti.Probability.Pfaffian.Convergence
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Bulk
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit
-import TauCeti.Topology.Instances.Matrix.Pfaffian
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.LocalScaling
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # The bulk scaling limit of the Gaussian orthogonal ensemble
@@ -68,12 +64,9 @@ expresses in terms of the kernels, are bounded after rescaling. Its correction
 * `TauCeti.Probability.kernelPfaffian_goeSineKernel_nonneg`: the Pfaffians of the matrix sine kernel
   are nonnegative.
 
-The gap probabilities are treated as those of the Gaussian unitary ensemble in
-`TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit`: the statements and proofs for the
-GOE measure and for GOE matrices are adapted from
-`TauCeti.Probability.tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero` and
-`TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem`, with
-Fredholm Pfaffians in place of Fredholm determinants.
+The limits of the correlation functions and of the gap probabilities follow from the limit of the
+kernels by the general results of
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.LocalScaling`.
 
 ## References
 
@@ -196,8 +189,7 @@ private theorem eventually_abs_goeStep_mul_hermiteKernel_sub_le (hE : |E| < 2) (
 boxes. -/
 private theorem eventually_abs_goeRescaledKernel_zero_one_sub_le (hE : |E| < 2) (R : ℝ) {ε : ℝ}
     (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ R → |v| ≤ R →
-      |goeStep E m * goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) 0 1 -
-        sineKernel u v| ≤ ε := by
+      |goeRescaledKernel m E (goeStep E m) u v 0 1 - sineKernel u v| ≤ ε := by
   obtain ⟨b, hEb, hb⟩ := exists_between hE
   obtain ⟨C, hC⟩ := exists_eventually_abs_rankOne_le hb
   have hlim : Tendsto (fun m ↦ goeStep E m * C) atTop (𝓝 0) := by
@@ -212,46 +204,34 @@ private theorem eventually_abs_goeRescaledKernel_zero_one_sub_le (hE : |E| < 2) 
     exact (mul_le_mul_of_nonneg_left (hr _ _ (hm u hu) (hm v hv)).1 (goeStep_nonneg E m)).trans
       hsmall.le
   have h2' := abs_le.1 h2
-  rw [goeKernel_apply_zero_one, mul_add]
+  simp only [goeRescaledKernel_apply, cons_val_zero, cons_val_one, mul_one,
+    goeKernel_apply_zero_one, mul_add]
   exact abs_le.2 ⟨by linarith [h1.1, h2'.1], by linarith [h1.2, h2'.2]⟩
 
 /-- The lower right entry of the rescaled GOE kernel tends to `∫₀^{u - v} S - sign(u - v) / 2`,
 uniformly on boxes. -/
-private theorem eventually_abs_goeKernel_one_one_sub_le (hE : |E| < 2) {R : ℝ} (hR : 0 < R)
+private theorem eventually_abs_goeRescaledKernel_one_one_sub_le (hE : |E| < 2) {R : ℝ} (hR : 0 < R)
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ R → |v| ≤ R →
-      |goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) 1 1 - goeSineKernel u v 1 1| ≤
-        ε := by
+      |goeRescaledKernel m E (goeStep E m) u v 1 1 - goeSineKernel u v 1 1| ≤ ε := by
   filter_upwards [eventually_abs_goeRescaledKernel_zero_one_sub_le hE R
     (div_pos hε (mul_pos two_pos hR)), eventually_ge_atTop 1] with m hm hm1 u v hu hv
-  have hh := goeStep_pos hE hm1
   -- both entries are primitives of the upper right entries, with the same jump on the diagonal
-  have hsign : SignType.sign (E + goeStep E m * u - (E + goeStep E m * v)) =
-      SignType.sign (u - v) := by
-    rw [add_sub_add_left_eq_sub, ← mul_sub, sign_mul, sign_pos hh, one_mul]
-  have hcv : ∫ t in (E + goeStep E m * v)..(E + goeStep E m * u),
-      goeKernel m t (E + goeStep E m * v) 0 1 =
-        ∫ s in v..u, goeStep E m * goeKernel m (E + goeStep E m * s) (E + goeStep E m * v) 0 1 := by
-    rw [intervalIntegral.integral_const_mul]
-    exact (intervalIntegral.smul_integral_comp_add_mul
-      (fun t ↦ goeKernel m t (E + goeStep E m * v) 0 1) _ _).symm
   have hS : ∫ t in (0)..(u - v), sinc (π * t) = ∫ s in v..u, sineKernel s v := by
     simp only [sineKernel_def]
     rw [intervalIntegral.integral_comp_sub_right (fun t ↦ sinc (π * t)) v, sub_self]
-  have hF : Continuous fun s ↦
-      goeStep E m * goeKernel m (E + goeStep E m * s) (E + goeStep E m * v) 0 1 := by
-    simp only [goeKernel_apply_zero_one, hermiteKernel_eq_sum]
-    fun_prop
+  have hF : Continuous fun s ↦ goeRescaledKernel m E (goeStep E m) s v 0 1 :=
+    (continuous_goeRescaledKernel_zero_one m E _).comp (continuous_id.prodMk continuous_const)
   have hS' : Continuous fun s ↦ sineKernel s v :=
     continuous_sineKernel.comp (continuous_id.prodMk continuous_const)
-  rw [goeKernel_apply_one_one_eq_integral, goeSineKernel_apply_one_one, hsign, hcv, hS,
-    sub_sub_sub_cancel_right,
+  rw [goeRescaledKernel_apply_one_one_eq_integral m E (goeStep_pos hE hm1),
+    goeSineKernel_apply_one_one, hS, sub_sub_sub_cancel_right,
     ← intervalIntegral.integral_sub (hF.intervalIntegrable _ _) (hS'.intervalIntegrable _ _)]
   have hbox {s : ℝ} (hs : s ∈ uIoc v u) : |s| ≤ R :=
     abs_le.2 (uIcc_subset_Icc (abs_le.1 hv) (abs_le.1 hu) (uIoc_subset_uIcc hs))
   have huv : |u - v| ≤ 2 * R := (abs_sub _ _).trans (by linarith)
   have hint := intervalIntegral.norm_integral_le_of_norm_le_const (a := v) (b := u)
-    (f := fun s ↦ goeStep E m * goeKernel m (E + goeStep E m * s) (E + goeStep E m * v) 0 1 -
-      sineKernel s v) fun s hs ↦ (Real.norm_eq_abs _).trans_le (hm s v (hbox hs) hv)
+    (f := fun s ↦ goeRescaledKernel m E (goeStep E m) s v 0 1 - sineKernel s v)
+    fun s hs ↦ (Real.norm_eq_abs _).trans_le (hm s v (hbox hs) hv)
   rw [Real.norm_eq_abs] at hint
   refine hint.trans ?_
   calc ε / (2 * R) * |u - v| ≤ ε / (2 * R) * (2 * R) := by gcongr
@@ -376,8 +356,7 @@ private theorem tendstoLocallyUniformly_hermiteDefectDeriv (hE : |E| < 2) :
 /-- The upper left entry of the rescaled GOE kernel tends to `-S'(u - v)`, uniformly on boxes. -/
 private theorem eventually_abs_goeRescaledKernel_zero_zero_sub_le (hE : |E| < 2) (R : ℝ) {ε : ℝ}
     (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ R → |v| ≤ R →
-      |goeStep E m ^ 2 * goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) 0 0 -
-        goeSineKernel u v 0 0| ≤ ε := by
+      |goeRescaledKernel m E (goeStep E m) u v 0 0 - goeSineKernel u v 0 0| ≤ ε := by
   obtain ⟨b, hEb, hb⟩ := exists_between hE
   obtain ⟨C, hC⟩ := exists_eventually_abs_rankOne_le hb
   have hlim : Tendsto (fun m ↦ goeStep E m * (π / √(4 - E ^ 2) * C)) atTop (𝓝 0) := by
@@ -406,7 +385,8 @@ private theorem eventually_abs_goeRescaledKernel_zero_zero_sub_le (hE : |E| < 2)
       _ ≤ ε / 2 := hsmall.le
   have h1' := abs_le.1 h1.le
   have h2' := abs_le.1 h2
-  rw [goeKernel_apply_zero_zero, goeSineKernel_apply_zero_zero, mul_add]
+  rw [goeRescaledKernel_apply, cons_val_zero, mul_right_comm, ← pow_two, goeKernel_apply_zero_zero,
+    goeSineKernel_apply_zero_zero, mul_add]
   exact abs_le.2 ⟨by linarith [h1'.1, h2'.1], by linarith [h1'.2, h2'.2]⟩
 
 /-! ### The limit theorems -/
@@ -420,53 +400,23 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
     TendstoLocallyUniformly (fun (m : ℕ) (p : ℝ × ℝ) ↦
       goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))) p.1 p.2 σ τ)
       (fun p ↦ goeSineKernel p.1 p.2 σ τ) atTop := by
-  simp only [← goeStep_def, goeRescaledKernel_apply]
+  simp only [← goeStep_def]
   refine tendstoLocallyUniformly_of_forall_eventually_dist_le 0 fun R hR ε hε ↦ ?_
   simp only [Prod.forall, mem_closedBall_zero_iff, Prod.norm_mk, sup_le_iff, and_imp,
     Real.dist_eq, Real.norm_eq_abs]
   have h01 := eventually_abs_goeRescaledKernel_zero_one_sub_le hE R hε
   fin_cases σ <;> fin_cases τ
-  · filter_upwards [eventually_abs_goeRescaledKernel_zero_zero_sub_le hE R hε] with m hm u v hu hv
-    simpa [pow_two, mul_right_comm] using hm u v hu hv
+  · exact eventually_abs_goeRescaledKernel_zero_zero_sub_le hE R hε
+  · simpa using h01
   · filter_upwards [h01] with m hm u v hu hv
-    simpa using hm u v hu hv
-  · filter_upwards [h01] with m hm u v hu hv
-    have h := hm v u hv hu
-    have hsk := congrFun₂ (goeKernel_transpose m (E + goeStep E m * v) (E + goeStep E m * u)) 0 1
-    rw [transpose_apply, Matrix.neg_apply] at hsk
-    rw [← abs_neg] at h
-    simp only [Fin.mk_one, Fin.zero_eta, cons_val_zero, cons_val_one, one_mul, hsk,
-      goeSineKernel_apply_one_zero, sineKernel_comm u v]
-    refine le_of_eq_of_le (congrArg _ ?_) h
-    ring
-  · filter_upwards [eventually_abs_goeKernel_one_one_sub_le hE hR hε] with m hm u v hu hv
-    simpa using hm u v hu hv
+    simpa [goeRescaledKernel_apply_one_zero, sineKernel_comm u v, abs_sub_comm, neg_add_eq_sub]
+      using hm v u hv hu
+  · exact eventually_abs_goeRescaledKernel_one_one_sub_le hE hR hε
 
-/-- The rescaled kernels converge uniformly on `[-R, R]²`. -/
-private theorem tendstoUniformlyOn_goeRescaledKernel_bulk (hE : |E| < 2) (R : ℝ) (σ τ : Fin 2) :
-    TendstoUniformlyOn (fun (m : ℕ) (p : ℝ × ℝ) ↦
-      goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))) p.1 p.2 σ τ)
-      (fun p ↦ goeSineKernel p.1 p.2 σ τ) atTop (Icc (-R) R ×ˢ Icc (-R) R) :=
-  tendstoLocallyUniformly_iff_forall_isCompact.1 (tendstoLocallyUniformly_goeRescaledKernel_bulk
-    hE σ τ) _ (isCompact_Icc.prod isCompact_Icc)
-
-/-- The matrix sine kernel is bounded on `[-R, R]²`. -/
-private theorem exists_forall_norm_goeSineKernel_le (R : ℝ) :
-    ∃ C, ∀ x ∈ Icc (-R) R, ∀ y ∈ Icc (-R) R, ∀ σ τ, ‖goeSineKernel x y σ τ‖ ≤ C := by
-  obtain ⟨C, hC⟩ := exists_forall_abs_goeSineKernel_le (2 * R)
-  exact ⟨C, fun x hx y hy ↦ hC x y ((abs_sub _ _).trans
-    (by linarith [abs_le.2 hx, abs_le.2 hy]))⟩
-
-/-- The correlation functions converge uniformly on `[-R, R]ᵏ`. -/
-private theorem tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk (hE : |E| < 2) (R : ℝ)
-    (k : ℕ) :
-    TendstoUniformlyOn (fun (m : ℕ) (x : Fin k → ℝ) ↦
-      kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
-      (kernelPfaffian goeSineKernel) atTop (univ.pi fun _ ↦ Icc (-R) R) := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_goeSineKernel_le R
-  exact (ProperSpace.isCompact_closedBall (0 : ℝ) C).tendstoUniformlyOn_kernelPfaffian
-    (fun x hx y hy σ τ ↦ mem_closedBall_zero_iff.2 (hC x hx y hy σ τ))
-    (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
+/-- The steps of the bulk scaling are eventually positive. -/
+private theorem eventually_goeStep_pos (hE : |E| < 2) :
+    ∀ᶠ m : ℕ in atTop, 0 < 2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)) :=
+  (eventually_ge_atTop 1).mono fun _ hm ↦ goeStep_def E _ ▸ goeStep_pos hE hm
 
 /-- **The bulk scaling limit of the correlation functions of the GOE** (Anderson–Guionnet–Zeitouni,
 §3.9). For `|E| < 2`, the `k`-point correlation functions `pf [L(xᵢ, xⱼ)]` of the eigenvalues of
@@ -477,22 +427,17 @@ these Pfaffians are the correlation functions is
 theorem tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk (hE : |E| < 2) (k : ℕ) :
     TendstoLocallyUniformly (fun (m : ℕ) (x : Fin k → ℝ) ↦
       kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
-      (kernelPfaffian goeSineKernel) atTop := by
-  rw [tendstoLocallyUniformly_iff_forall_isCompact]
-  intro Q hQ
-  obtain ⟨R, hR⟩ := hQ.isBounded.exists_norm_le
-  exact (tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk hE R k).mono
-    fun x hx i _ ↦ abs_le.1 ((norm_le_pi_norm x i).trans (hR x hx))
+      (kernelPfaffian goeSineKernel) atTop :=
+  tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel (eventually_goeStep_pos hE)
+    (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) k
 
 /-- The Pfaffians of the matrix sine kernel are nonnegative, being limits of correlation
 functions of the GOE. -/
 theorem kernelPfaffian_goeSineKernel_nonneg {k : ℕ} (x : Fin k → ℝ) :
     0 ≤ kernelPfaffian goeSineKernel x :=
-  ge_of_tendsto
-    ((tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk (E := 0) (by simp) k).tendsto_at
-      x)
-    (.of_forall fun m ↦ kernelPfaffian_goeRescaledKernel_nonneg m 0
-      (goeStep_def 0 m ▸ goeStep_nonneg 0 m) x)
+  kernelPfaffian_nonneg_of_tendstoLocallyUniformly_goeRescaledKernel
+    (eventually_goeStep_pos (E := 0) (by simp))
+    (tendstoLocallyUniformly_goeRescaledKernel_bulk (by simp)) x
 
 /-- **The bulk gap probability of the GOE** (Anderson–Guionnet–Zeitouni, §3.9). For `|E| < 2` and a
 bounded measurable `A`, the probability that no eigenvalue of the GOE of size `N = 2m`, rescaled
@@ -503,21 +448,8 @@ theorem tendsto_measureReal_goeMeasure_particleCount_bulk_eq_zero (hE : |E| < 2)
     Tendsto (fun m : ℕ ↦ (goeMeasure (2 * m)).real {H | particleCount
       (fun i ↦ (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) * (orderedEigenvalues H i - E)) A = 0})
       atTop (𝓝 (fredholmPfaffian goeSineKernel (volume.restrict A))) := by
-  obtain ⟨R, hR⟩ := hAb.exists_norm_le
-  have : IsFiniteMeasure (volume.restrict A) :=
-    isFiniteMeasure_restrict.2 (hAb.measure_lt_top (μ := volume)).ne
-  obtain ⟨C, hC⟩ := exists_forall_norm_goeSineKernel_le R
-  have h := tendsto_fredholmPfaffian_of_tendstoUniformlyOn (μ := volume.restrict A)
-    (Kᵢ := fun m : ℕ ↦ goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))))
-    ((ae_restrict_mem hA).mono fun x hx ↦ abs_le.1 (hR x hx))
-    (.of_forall fun m x _ y _ ↦ goeRescaledKernel_transpose m E _ x y)
-    (.of_forall fun m ↦ measurable_goeRescaledKernel m E _) hC
-    (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with m hm
-  rw [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
-  exact (measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero E
-    (goeStep_def E m ▸ goeStep_pos hE hm) hA).symm
+  simpa only [inv_div] using tendsto_measureReal_goeMeasure_particleCount_eq_zero
+    (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hA hAb
 
 /-- **The bulk limit of the correlation functions of the GOE, tested against functions.** For
 `|E| < 2` and a measurable `f ≥ 0` on `ℝᵏ` with finite integral and bounded support, the expected
@@ -531,41 +463,8 @@ theorem tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk (hE :
       f (fun i ↦ (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) * (orderedEigenvalues H (a i) - E))
         ∂goeMeasure (2 * m))
       atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian goeSineKernel y))) := by
-  obtain ⟨R, hR⟩ := hfs.exists_norm_le
-  obtain ⟨C, hC⟩ := exists_forall_norm_goeSineKernel_le R
-  have hbox {y : Fin k → ℝ} (hy : y ∈ support f) : y ∈ univ.pi fun _ ↦ Icc (-R) R :=
-    fun i _ ↦ abs_le.1 ((norm_le_pi_norm y i).trans (hR y hy))
-  have hu := tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk hE R k
-  have hb (y : Fin k → ℝ) (hy : y ∈ univ.pi fun _ ↦ Icc (-R) R) :
-      ‖kernelPfaffian goeSineKernel y‖ ≤ (√(2 * k : ℝ) * C) ^ k := by
-    simpa using norm_kernelPfaffian_le (x := y) (fun i j ↦ goeSineKernel_transpose _ _)
-      fun i j ↦ hC _ (hy i (mem_univ _)) _ (hy j (mem_univ _))
-  -- the correlation functions are eventually bounded on the support of `f`
-  obtain ⟨C', hC'⟩ : ∃ C', ∀ᶠ m : ℕ in atTop, ∀ y ∈ support f, kernelPfaffian
-      (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) y ≤ C' := by
-    refine ⟨(√(2 * k : ℝ) * C) ^ k + 1, ?_⟩
-    filter_upwards [hu.eventually_forall_norm_le_add_one hb] with m hm y hy
-    exact (le_abs_self _).trans (hm y (hbox hy))
-  have hlim : Tendsto (fun m : ℕ ↦ ∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian
-      (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) y))
-      atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian goeSineKernel y))) := by
-    refine tendsto_lintegral_filter_of_dominated_convergence (fun y ↦ f y * ENNReal.ofReal C')
-      (.of_forall fun m ↦ hf.mul
-        (measurable_kernelPfaffian (measurable_goeRescaledKernel m E _)).ennreal_ofReal)
-      (hC'.mono fun m hm ↦ .of_forall fun y ↦ ?_) ?_ ((ae_lt_top hf hfi).mono fun y hy ↦ ?_)
-    · by_cases hy : y ∈ support f
-      · exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (hm y hy)) _
-      · rw [notMem_support.1 hy, zero_mul, zero_mul]
-    · rw [lintegral_mul_const _ hf]
-      exact ENNReal.mul_ne_top hfi ENNReal.ofReal_ne_top
-    · exact ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal
-        ((tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk hE k).tendsto_at y))
-        (.inr hy.ne)
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with m hm
-  simp only [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
-  exact (lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure E
-    (goeStep_def E m ▸ goeStep_pos hE hm) hf).symm
+  simpa only [inv_div] using tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure
+    (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hf hfi hfs
 
 /-- **The rescaled eigenvalues of the GOE have asymptotic density one in the bulk.** For `|E| < 2`
 and a bounded measurable `B`, the expected number of eigenvalues of the GOE of size `N = 2m`,
@@ -576,21 +475,9 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
     Tendsto (fun m : ℕ ↦ ∫⁻ H, particleCount
       (fun i ↦ (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) * (orderedEigenvalues H i - E)) B
         ∂goeMeasure (2 * m)) atTop (𝓝 (volume B)) := by
-  have hf : Measurable fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0) :=
-    (measurable_one.indicator hB).comp (measurable_pi_apply 0)
-  have hfi : ∫⁻ y : Fin 1 → ℝ, B.indicator (1 : ℝ → ℝ≥0∞) (y 0) = volume B := by
-    simpa [volume_pi] using Measure.lintegral_pi_fin_one_indicator_mul volume hB 1
-  have hfs : Bornology.IsBounded
-      (support fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0)) := by
-    refine (Bornology.IsBounded.pi (S := fun _ : Fin 1 ↦ B) fun _ ↦ hBb).subset fun y hy i _ ↦ ?_
-    rw [Subsingleton.elim i 0]
-    exact mem_of_indicator_ne_zero hy
-  have h := tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk hE hf
-    (hfi ▸ (hBb.measure_lt_top (μ := volume)).ne) hfs
-  rw [volume_pi, Measure.lintegral_pi_fin_one_indicator_mul volume hB] at h
-  simp only [kernelPfaffian_fin_one, goeSineKernel_apply_zero_one, sineKernel_self,
-    ENNReal.ofReal_one, setLIntegral_one] at h
-  simpa only [← sum_embedding_fin_one_indicator ℝ≥0∞] using h
+  simpa only [inv_div, goeSineKernel_apply_zero_one, sineKernel_self, ENNReal.ofReal_one,
+    setLIntegral_one] using tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure
+      (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hB hBb
 
 /-- **The bulk gap probability of the GOE, for matrices** (Anderson–Guionnet–Zeitouni, §3.9). Let
 `G m`, on a probability space `Ω m` that may depend on `m`, be random arrays for which the matrices
@@ -607,15 +494,9 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem_
     Tendsto (fun m : ℕ ↦ (P m).real {ω | ∀ i, (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) *
         ((isHermitian_gaussianEnsemble 1 (2 * m) (G m ω)).eigenvalues i - E) ∉ A})
       atTop (𝓝 (fredholmPfaffian goeSineKernel (volume.restrict A))) := by
-  refine (tendsto_measureReal_goeMeasure_particleCount_bulk_eq_zero hE hA hAb).congr fun m ↦ ?_
-  set c := (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π)
-  have hF : Measurable fun x : Fin (2 * m) → ℝ ↦ particleCount (fun i ↦ c * (x i - E)) A :=
-    (measurable_particleCount hA).comp (by fun_prop)
-  have h := (hG m).measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix hF
-    (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ c * (x i - E)) A)
-    (measurableSet_singleton 0)
-  simp only [mem_singleton_iff, particleCount_eq_zero_iff] at h ⊢
-  exact h.symm
+  simpa only [inv_div] using
+    tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_notMem_of_goeMatrix
+      (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hG hA hAb
 
 /-- **The bulk gap probability of the GOE, in Gaussian coordinates** (Anderson–Guionnet–Zeitouni,
 §3.9): the case of

@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -38,6 +38,10 @@ since `K_Ai` is continuous, this joint limit is the locally uniform convergence.
 
 ## Main results
 
+* `TauCeti.Probability.hermiteEnsembleFunction_two_add_rpow_mul`: the Hermite functions of the
+  ensemble in the edge variable;
+* `TauCeti.Probability.rpow_mul_hermiteKernel_edge_eq_integral`: the rescaled kernel as an integral
+  along the diagonal;
 * `TauCeti.Probability.tendsto_hermiteKernel_edge`: convergence to the Airy kernel, jointly in
   `n` and the points;
 * `TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_edge`: locally uniform convergence
@@ -59,15 +63,41 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
+/-- **The Hermite functions of the ensemble in the edge variable**: at the point `2 + N^{-2/3} σ`
+the `k`-th Hermite function of the ensemble of size `N` is `N^{1/6}` times the edge-rescaled Hermite
+function. -/
+theorem hermiteEnsembleFunction_two_add_rpow_mul (N k : ℕ) (σ : ℝ) :
+    hermiteEnsembleFunction N k (2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ) =
+      (N : ℝ) ^ (1 / 6 : ℝ) * edgeHermiteFunction k N σ := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp [hermiteEnsembleFunction_def]
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
+  have hb : 0 < (N : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hN0 _
+  have h1 : (N : ℝ) ^ (1 / 6 : ℝ) * ((N : ℝ) ^ (1 / 6 : ℝ) * √((N : ℝ) ^ (2 / 3 : ℝ))⁻¹) = 1 := by
+    rw [Real.sqrt_inv, Real.sqrt_eq_rpow, ← Real.rpow_mul hN0.le, ← Real.rpow_neg hN0.le,
+      ← Real.rpow_add hN0, ← Real.rpow_add hN0]
+    norm_num
+  have h2 : ((N : ℝ) ^ (2 / 3 : ℝ))⁻¹ * (σ + (N : ℝ) ^ (2 / 3 : ℝ) * 2) =
+      2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ := by
+    rw [Real.rpow_neg hN0.le]
+    field_simp
+    ring
+  rw [edgeHermiteFunction_eq_mul_dilatedHermiteFunction, dilatedHermiteFunction_mul
+    (inv_nonneg.2 hb.le), h2, hermiteEnsembleFunction_eq_dilatedHermiteFunction]
+  linear_combination -(dilatedHermiteFunction √(N / 2) k (2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ)) * h1
+
 /-- **The rescaled kernel along the diagonal**:
 `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3})` equals
-`½ ∫₀^∞ (χ(σ + ζ) φ(σ' + ζ) + φ(σ + ζ) χ(σ' + ζ)) dζ`. -/
-private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
+`½ ∫₀^∞ (χ(σ + ζ) φ(σ' + ζ) + φ(σ + ζ) χ(σ' + ζ)) dζ` for the edge-rescaled Hermite functions `φ`
+and `χ` of indices `n` and `n - 1`. -/
+theorem rpow_mul_hermiteKernel_edge_eq_integral (n : ℕ) (σ σ' : ℝ) :
     (n : ℝ) ^ (-(2 / 3 : ℝ)) * hermiteKernel n (2 + σ * (n : ℝ) ^ (-(2 / 3 : ℝ)))
       (2 + σ' * (n : ℝ) ^ (-(2 / 3 : ℝ))) =
       2⁻¹ * ∫ ζ in Ioi (0 : ℝ),
         (edgeHermiteFunction (n - 1) n (σ + ζ) * edgeHermiteFunction n n (σ' + ζ) +
         edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [edgeHermiteFunction_def]
   have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
   have hb : 0 < (n : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hn0 _
   rw [Real.rpow_neg hn0.le, mul_comm σ, mul_comm σ', inv_mul_hermiteKernel_add_inv_mul n hb,
@@ -79,7 +109,8 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
 
 /-! ### The limit and the bound of the kernel -/
 
-/-- The integrand of `edge_kernel_eq` is dominated by `2 C² e^{-σ/2} e^{-σ'/2} e^{-ζ}`. -/
+/-- The integrand of `rpow_mul_hermiteKernel_edge_eq_integral` is dominated by
+`2 C² e^{-σ/2} e^{-σ'/2} e^{-ζ}`. -/
 private theorem norm_edgeIntegrand_le {C s : ℝ} {n : ℕ}
     (h : ∀ t ≥ s, |edgeHermiteFunction n n t| ≤ C * Real.exp (-(t / 2)) ∧
       |edgeHermiteFunction (n - 1) n t| ≤ C * Real.exp (-(t / 2)))
@@ -120,7 +151,8 @@ private theorem integrableOn_edgeMajorant (C σ σ' : ℝ) :
     simpa using exp_neg_integrableOn_Ioi 0 one_pos
   exact h.const_mul _
 
-/-- The integrand of `edge_kernel_eq` converges jointly in the size and the points. -/
+/-- The integrand of `rpow_mul_hermiteKernel_edge_eq_integral` converges jointly in the size and the
+points. -/
 private theorem tendsto_edgeIntegrand (σ₀ σ₀' ζ : ℝ) :
     Tendsto (fun p : ℕ × (ℝ × ℝ) =>
       edgeHermiteFunction (p.1 - 1) p.1 (p.2.1 + ζ) * edgeHermiteFunction p.1 p.1 (p.2.2 + ζ) +
@@ -160,7 +192,6 @@ theorem tendsto_hermiteKernel_edge (σ₀ σ₀' : ℝ) :
   set F : ℕ × (ℝ × ℝ) → ℝ → ℝ := fun p ζ =>
     edgeHermiteFunction (p.1 - 1) p.1 (p.2.1 + ζ) * edgeHermiteFunction p.1 p.1 (p.2.2 + ζ) +
       edgeHermiteFunction p.1 p.1 (p.2.1 + ζ) * edgeHermiteFunction (p.1 - 1) p.1 (p.2.2 + ζ)
-    with hF
   have hmeas (p : ℕ × (ℝ × ℝ)) : AEStronglyMeasurable (F p) (volume.restrict (Ioi 0)) :=
     Continuous.aestronglyMeasurable
       ((((continuous_edgeHermiteFunction _ _).comp (continuous_const.add continuous_id)).mul
@@ -183,10 +214,8 @@ theorem tendsto_hermiteKernel_edge (σ₀ σ₀' : ℝ) :
     rw [integral_const_mul, airyKernel_def]
     ring
   rw [← hval]
-  refine (hH.const_mul 2⁻¹).congr' ?_
-  filter_upwards [(eventually_ne_atTop 0).prod_inl (𝓝 (σ₀, σ₀'))] with p hp
-  rw [hF]
-  exact (edge_kernel_eq hp p.2.1 p.2.2).symm
+  exact (hH.const_mul 2⁻¹).congr fun p ↦
+    (rpow_mul_hermiteKernel_edge_eq_integral p.1 p.2.1 p.2.2).symm
 
 /-- **Locally uniform soft-edge limit of the Hermite kernel**:
 `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ, σ')` uniformly on compact subsets of
@@ -211,8 +240,8 @@ theorem exists_abs_hermiteKernel_edge_le (s : ℝ) :
         C * Real.exp (-(σ / 2)) * Real.exp (-(σ' / 2)) := by
   obtain ⟨C, N, hC⟩ := exists_abs_edgeHermiteFunction_le s
   refine ⟨C ^ 2, N + 1, fun n hn σ σ' hσ hσ' => ?_⟩
-  rw [edge_kernel_eq (by omega) σ σ', abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹),
-    ← Real.norm_eq_abs]
+  rw [rpow_mul_hermiteKernel_edge_eq_integral n σ σ', abs_mul,
+    abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), ← Real.norm_eq_abs]
   have h := norm_integral_le_of_norm_le (integrableOn_edgeMajorant C σ σ')
     ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun ζ hζ =>
       norm_edgeIntegrand_le (hC n (by omega)) hσ hσ' (le_of_lt hζ)))
