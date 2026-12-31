@@ -15,7 +15,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.CurvatureComparis
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CurvatureCurrent
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ConeDistance
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
@@ -744,9 +744,13 @@ theorem exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive
   have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   -- A cutoff.
-  obtain ⟨ψ, hψ, hψm, hψI, hψ0, hψ1⟩ := exists_contDiff_monotone_step one_half_lt_one
-  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds one_half_pos).mono fun s hs ↦ hψ0 s hs.le
-  have hψ₁ : ψ 1 = 1 := hψ1 1 le_rfl
+  set ψ : ℝ → ℝ := smoothStep (1 / 2) 1
+  have hψ : ContDiff ℝ ∞ ψ := contDiff_smoothStep _ _
+  have hψm : Monotone ψ := monotone_smoothStep one_half_lt_one.le
+  have hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1 := smoothStep_mem_Icc _ _
+  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds one_half_pos).mono fun s hs ↦
+    smoothStep_of_le_left one_half_lt_one.le hs.le
+  have hψ₁ : ψ 1 = 1 := smoothStep_right one_half_lt_one
   obtain ⟨C', -, r₀, -, hint⟩ := exists_forall_integral_le o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo
     hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hΛ
   have hlim : Tendsto (fun n ↦ ENNReal.ofReal (C' / √(r n))) l (𝓝 0) := by

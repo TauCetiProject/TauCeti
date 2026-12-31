@@ -20,7 +20,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
@@ -265,9 +265,14 @@ theorem dsupport_subset_of_mapClusterPt_of_tendsto_of_isLargeParameterSolution {
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  obtain ⟨ψ, hψ, hψm, hψI, hψ0, hψδ⟩ :=
-    exists_contDiff_monotone_step (half_lt_self (by positivity : 0 < min (δ ^ 2) 1))
-  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦ hψ0 s hs.le
+  have hab : min (δ ^ 2) 1 / 2 < min (δ ^ 2) 1 := half_lt_self (by positivity)
+  set ψ : ℝ → ℝ := smoothStep (min (δ ^ 2) 1 / 2) (min (δ ^ 2) 1)
+  have hψ : ContDiff ℝ ∞ ψ := contDiff_smoothStep _ _
+  have hψm : Monotone ψ := monotone_smoothStep hab.le
+  have hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1 := smoothStep_mem_Icc _ _
+  have hψδ (s : ℝ) (hs : min (δ ^ 2) 1 ≤ s) : ψ s = 1 := smoothStep_of_right_le hab hs
+  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦
+    smoothStep_of_le_left hab.le hs.le
   have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
   obtain ⟨U, hU, hUT⟩ := mapClusterPt_iff_ultrafilter.1 hT
   suffices hv : BundleTest.IsVanishingOn T (Z₀ : Set M)ᶜ from
@@ -344,9 +349,14 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  obtain ⟨ψ, hψ, hψm, hψI, hψ0, hψδ⟩ :=
-    exists_contDiff_monotone_step (half_lt_self (by positivity : 0 < min (δ ^ 2) 1))
-  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦ hψ0 s hs.le
+  have hab : min (δ ^ 2) 1 / 2 < min (δ ^ 2) 1 := half_lt_self (by positivity)
+  set ψ : ℝ → ℝ := smoothStep (min (δ ^ 2) 1 / 2) (min (δ ^ 2) 1)
+  have hψ : ContDiff ℝ ∞ ψ := contDiff_smoothStep _ _
+  have hψm : Monotone ψ := monotone_smoothStep hab.le
+  have hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1 := smoothStep_mem_Icc _ _
+  have hψδ (s : ℝ) (hs : min (δ ^ 2) 1 ≤ s) : ψ s = 1 := smoothStep_of_right_le hab hs
+  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦
+    smoothStep_of_le_left hab.le hs.le
   have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
   have hLθ (n : ι) := hL.addOneForm_smulRightOneForm (θ n)
   borelize E

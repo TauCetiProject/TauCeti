@@ -243,8 +243,8 @@ theorem continuousOn_signAt (o : OrientationLift I M ι) (α : M) :
   funext x
   exact o.signAt_of_mem x.property
 
-/-- The product of a smooth function with compact support in a chart target and the sign of the
-chart for an orientation is smooth, since the sign is locally constant there. -/
+/-- The product of a smooth function whose closed support lies in a chart target and the sign of
+the chart for an orientation is smooth, since the sign is locally constant there. -/
 theorem contDiff_signAt_mul [I.Boundaryless] (L : OrientationLift I M ι) (y : M) {φ : E → ℝ}
     (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ (extChartAt I y).target) :
     ContDiff ℝ ∞ fun v ↦ ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ) * φ v := by
