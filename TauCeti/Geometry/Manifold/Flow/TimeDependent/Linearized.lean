@@ -60,6 +60,9 @@ orbit negates its Conley–Zehnder index.
   to its starting point, in terms of its linearized flow up to the return time.
 * `TauCeti.continuous_orbitLinearizedFlow`,
   `TauCeti.isNondegenerateFixedPt_iff_orbitLinearizedFlow`: the same along the loop of an orbit.
+* `TauCeti.linearizedFlowAlong_comp_add_right_apply`,
+  `TauCeti.linearizedFlowAlong_add_period_apply`: the linearized flow along the solution with its
+  time origin moved, and over one more period of a periodic solution.
 * `TauCeti.linearizedFlowAlong_comp_const_sub_apply`,
   `TauCeti.orbitLinearizedFlow_reflectOrbit_apply`: the linearized flow along the solution run
   backwards, and along the loop of the reflected orbit.
@@ -172,6 +175,47 @@ theorem linearizedFlowAlong_comp_const_sub_apply
   -- The flow of `X` carries `γ 0` to `γ θ`, the starting point of `γ'`.
   exact congrArg (fun y ↦ (mfderiv I I (timeDependentFlowOf X θ (θ - t)) y : E →L[ℝ] E)
     (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v)) hpt
+
+/-- **The linearized flow along the solution with its time origin moved.** If `X'` is `X` started at
+the time `θ`, `X' u = X (u + θ)`, and `γ'` is the solution `u ↦ γ (u + θ)` of `X'`, then the
+linearized flow `Φ'` along `γ'` is read off the linearized flow `Φ` along `γ`:
+`Φ'(t) (Φ(θ) v) = Φ(t + θ) v`. Both sides are the differential at `γ 0` of the flow of `X` from `0`
+to `t + θ`, the left side factored through the time `θ`. -/
+theorem linearizedFlowAlong_comp_add_right_apply {X' : ℝ → (x : M) → TangentSpace I x}
+    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+    {θ : ℝ} (hX'X : ∀ u y, X' u y = X (u + θ) y) {γ' : ℝ → M} (hγ'γ : ∀ u, γ' u = γ (u + θ))
+    (hγ' : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ' u ((1 : ℝ →L[ℝ] ℝ).smulRight (X' u (γ' u))))
+    (t : ℝ) (v : TangentSpace I (γ 0)) :
+    linearizedFlowAlong hX' hγ' t (linearizedFlowAlong hX hγ θ v) =
+      linearizedFlowAlong hX hγ (t + θ) v := by
+  have hθ : timeDependentFlowOf X 0 θ (γ 0) = γ θ :=
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 θ
+  have hpt : γ' 0 = timeDependentFlowOf X 0 θ (γ 0) := by rw [hγ'γ, zero_add, hθ]
+  have hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ (t + θ) := by
+    obtain rfl : X' = fun u ↦ X (u + θ) := funext fun u ↦ funext (hX'X u)
+    funext y
+    rw [timeDependentFlowOf_comp_add_right hX, zero_add]
+  -- As in `linearizedFlowAlong_comp_const_sub_apply`, the goal is well typed only because the
+  -- tangent spaces at `γ θ` and `γ' 0` are both the model space `E`, so the linearized flows are
+  -- unfolded by `change` and read as maps of `E`.
+  change (mfderiv I I (timeDependentFlowOf X' 0 t) (γ' 0) : E →L[ℝ] E)
+      (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v) =
+    (mfderiv I I (timeDependentFlowOf X 0 (t + θ)) (γ 0) : E →L[ℝ] E) v
+  rw [hflow, mfderiv_timeDependentFlowOf_trans_of_mem (t := θ) (u := t + θ) hX
+    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 θ)
+    (hθ ▸ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ θ (t + θ))]
+  exact congrArg (fun y ↦ (mfderiv I I (timeDependentFlowOf X θ (t + θ)) y : E →L[ℝ] E)
+    (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v)) hpt
+
+/-- **The linearized flow over one more period.** Along a `T`-periodic solution of a `T`-periodic
+field, `Φ(t + T) = Φ(t) ∘ Φ(T)`. -/
+theorem linearizedFlowAlong_add_period_apply {T : ℝ} (hT : Function.Periodic X T)
+    (hγT : Function.Periodic γ T) (t : ℝ) (v : TangentSpace I (γ 0)) :
+    linearizedFlowAlong hX hγ (t + T) v =
+      linearizedFlowAlong hX hγ t (linearizedFlowAlong hX hγ T v) :=
+  (linearizedFlowAlong_comp_add_right_apply hX hγ hX (fun u _ ↦ by rw [hT u])
+    (fun u ↦ (hγT u).symm) hγ t v).symm
 
 omit hγ
 

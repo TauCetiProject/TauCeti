@@ -18,6 +18,10 @@ The exchange `σ(w) = 1 - w` of the two inputs of the pair of pants `S = ℂ ∖
 output end, which is centred at `0`: it carries the chart `c + φ'_∞` centred at `c` to the chart
 `(1 - c) + φ'_∞` centred at `1 - c`, rotated by half a period.
 
+## Main definitions
+
+* `TauCeti.Floer.exchangeHomeomorph`: the exchange as a homeomorphism of `S`.
+
 ## Main results
 
 * `TauCeti.Floer.recenteredEndChart`: the positive end charts with the output end centred at `c`,
@@ -129,5 +133,22 @@ theorem const_sub_endChart_inf_add (c s t : ℝ) :
   · simp only [Prod.fst_sub, Prod.fst_add, Prod.fst_neg]
     ring
   · simp only [Prod.snd_sub, Prod.snd_add, add_zero, zero_sub, Prod.snd_neg]
+
+/-- **The exchange of the inputs of the pair of pants**, `w ↦ 1 - w`, as a homeomorphism of `S`. In
+real coordinates it is `z ↦ (1, 0) - z`. -/
+def exchangeHomeomorph : thricePuncturedSphereReal ≃ₜ thricePuncturedSphereReal :=
+  (Homeomorph.subLeft ((1, 0) : ℝ × ℝ)).subtype fun z ↦
+    (const_sub_mem_thricePuncturedSphereReal_iff z).symm
+
+@[simp]
+theorem coe_exchangeHomeomorph (z : thricePuncturedSphereReal) :
+    (exchangeHomeomorph z : ℝ × ℝ) = (1, 0) - (z : ℝ × ℝ) :=
+  (rfl)
+
+/-- The exchange of the inputs is an involution. -/
+@[simp]
+theorem exchangeHomeomorph_exchangeHomeomorph (z : thricePuncturedSphereReal) :
+    exchangeHomeomorph (exchangeHomeomorph z) = z :=
+  Subtype.ext (by simp only [coe_exchangeHomeomorph, sub_sub_cancel])
 
 end TauCeti.Floer

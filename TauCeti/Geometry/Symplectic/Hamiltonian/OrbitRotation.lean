@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
-import TauCeti.LinearAlgebra.Eigenspace.Comp
+import TauCeti.Geometry.Symplectic.ConleyZehnder.Rotation
 
 /-!
 # Rotating the time origin of a Hamiltonian orbit
@@ -29,17 +28,16 @@ return map of the linearized equation along `x_a` is `Ψ(a) Ψ(1) Ψ(a)⁻¹`, f
 of the linearized equation along `x` (`TauCeti.dysonSeriesLeft_comp_const_add_of_periodic`).
 This file proves the Conley–Zehnder index identity `CZ(H_a, x_a) = CZ(H, x)`
 (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`), whether or not `x` is
-nondegenerate. The propagators `Ψ_{s a}` of the rotations by `s a`, `0 ≤ s ≤ 1`, form a square
-of linear symplectic maps from the identity, so the index of `Ψ_a` is that of `Ψ` plus the index
-of the path `s ↦ Ψ_{s a}(1)` of their return maps
-(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`). These return maps are the
-conjugates `Ψ(s a) Ψ(1) Ψ(s a)⁻¹` of `Ψ(1)`, so the eigenvalue `1` keeps its multiplicity along
-that path (`Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id`), and its index vanishes
-(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
+nondegenerate. The propagator of the rotated equation is the propagator `Ψ` started at the
+time `a`, and the index of a path of linear symplectic maps with `Ψ(t + 1) = Ψ(t) Ψ(1)` does not
+depend on the time origin
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_of_forall_apply_eq_apply_add`).
 
 On a manifold, the corresponding statements on one-periodic orbits and their nondegeneracy are in
-`TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit`, and the invariance of the capped action in
-`TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit`, the invariance of the capped action in
+`TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped`, and the invariance of the
+action and the index of an orbit with a cap class in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Rotation.Orbit`.
 
 ## Main results
 
@@ -114,45 +112,16 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
   set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) with hS
   have hSc : Continuous S := ω.continuous_fderiv_hamiltonianVectorField_comp hH hx
   have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
-  -- The square of the propagators `F (s, t) = Ψ_{s a}(t)` of the rotations by `s a`.
-  have hFc : Continuous fun p : I × I ↦ dysonSeriesLeft (fun r ↦ S ((p.1 : ℝ) * a + r)) p.2 :=
-    (continuous_parametric_dysonSeriesLeft (p := fun c r ↦ S (c + r))
-      (hSc.comp continuous_add)).comp
-      (by fun_prop : Continuous fun p : I × I ↦ ((p.1 : ℝ) * a, (p.2 : ℝ)))
-  let F : C(I × I, V →L[ℝ] V) := ⟨_, hFc⟩
-  have hF (p : I × I) (u v : V) : ω (F p u) (F p v) = ω u v :=
-    ω.apply_dysonSeriesLeft_fderiv_hamiltonianVectorField hH hx _ _ u v
-  have h₀ (t : I) : F (0, t) = ω.linearizedFlowPath hH hx t := by
-    simp [F, hS]
-  have h₁ (t : I) : F (1, t) = ω.linearizedFlowPath (H := fun t ↦ H (t + a))
-      (hH.uncurry_comp_add_right a) (hx.comp (continuous_add_const a)) t :=
-    (by simp [F, hS, add_comm a] : F (1, t) = dysonSeriesLeft
-      (fun r ↦ fderiv ℝ (ω.hamiltonianVectorField (H (r + a))) (x (r + a))) t).trans
-      (ω.linearizedFlowPath_apply _ _ t).symm
-  -- The path `s ↦ Ψ_{s a}(1)` of the return maps of the rotations.
-  let β : Path (dysonSeriesLeft S 1) (dysonSeriesLeft (fun r ↦ S (r + a)) 1) :=
-    { toFun := fun s ↦ F (s, 1)
-      continuous_toFun := F.continuous.comp (continuous_id.prodMk continuous_const)
-      source' := by simpa using h₀ 1
-      target' := by simpa [hS] using h₁ 1 }
-  -- Each return map `Ψ_c(1) = Ψ(c) Ψ(1) Ψ(c)⁻¹` is conjugate to `Ψ(1)`, so the eigenvalue `1`
-  -- keeps its multiplicity along `β`, and `β` has index zero.
-  have hβ : ω.conleyZehnderIndex β (fun s ↦ hF (s, 1)) = 0 := by
-    refine ω.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq β _
-      (k := Module.finrank ℝ
-        (Module.End.eigenspace ((dysonSeriesLeft S 1 : V →L[ℝ] V) : V →ₗ[ℝ] V) 1))
-      fun s ↦ ?_
-    have hs : β s = dysonSeriesLeft S (s * a) * (dysonSeriesLeft S 1 * dysonSeries (-S) (s * a)) :=
-      dysonSeriesLeft_comp_const_add_of_periodic hSc hper _
-    rw [hs]
-    exact Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id _
-      (LinearMap.ext <| dysonSeries_neg_apply_dysonSeriesLeft_apply hSc _) isUnit_one
-  have key := ω.conleyZehnderIndex_eq_add_of_forall_eq_one (ω.linearizedFlowPath hH hx)
-    (ω.linearizedFlowPath (H := fun t ↦ H (t + a)) (hH.uncurry_comp_add_right a)
-      (hx.comp (continuous_add_const a))) β F hF h₀ h₁ (fun _ ↦ rfl)
-    fun s ↦ dysonSeriesLeft_zero _
-  refine (ω.orbitConleyZehnderIndex_def _ _).trans ?_
-  rw [orbitConleyZehnderIndex_def]
-  exact key.trans (by rw [hβ, add_zero])
+  rw [orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_def]
+  -- The propagator `Ψ_a` of the rotated equation is `Ψ` started at the time `a`.
+  refine ω.conleyZehnderIndex_eq_of_forall_apply_eq_apply_add (Ψ := dysonSeriesLeft S)
+    (continuous_dysonSeriesLeft hSc)
+    (fun t u v ↦ by
+      simpa using ω.apply_dysonSeriesLeft_fderiv_hamiltonianVectorField hH hx 0 t u v)
+    (fun v ↦ by simp)
+    (fun t v ↦ by rw [dysonSeriesLeft_add_of_periodic hSc hper, mul_apply_eq_comp]) a
+    (fun t v ↦ by rw [linearizedFlowPath_apply]) (fun t v ↦ ?_) _ _
+  rw [linearizedFlowPath_apply, add_comm (t : ℝ), dysonSeriesLeft_add hSc, mul_apply_eq_comp]
+  simp only [hS, add_comm a, comp_apply]
 
 end TauCeti.SymplecticForm
