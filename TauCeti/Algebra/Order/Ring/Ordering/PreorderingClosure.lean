@@ -250,4 +250,21 @@ theorem preorderingClosure_option_elim {g : ι → A} (hg : (preorderingClosure 
 
 end CommRing
 
+
+/-- A ring homomorphism to a linearly ordered ring that is nonnegative on every `g i` is
+nonnegative on all of `T(g)`. -/
+theorem map_nonneg_of_mem_preorderingClosure {A B ι : Type*} [Semiring A] [Ring B]
+    [LinearOrder B] [IsOrderedRing B] {g : ι → A} (f : A →+* B) (hg : ∀ i, 0 ≤ f (g i))
+    {p : A} (hp : p ∈ preorderingClosure g) : 0 ≤ f p := by
+  rw [preorderingClosure_def] at hp
+  induction hp using Subsemiring.closure_induction with
+  | mem x hx =>
+    rcases hx with ⟨y, rfl⟩ | ⟨i, rfl⟩
+    · rw [map_mul]; exact mul_self_nonneg _
+    · exact hg i
+  | zero => simp
+  | one => simp
+  | add x y _ _ hx hy => rw [map_add]; exact add_nonneg hx hy
+  | mul x y _ _ hx hy => rw [map_mul]; exact mul_nonneg hx hy
+
 end TauCeti
