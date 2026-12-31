@@ -25,10 +25,11 @@ reflection to that of the `σ i`-th. The endomorphism it induces on the Weyl gro
 therefore permutes the simple reflections along `σ`; under the identification with the Weyl
 group of the root datum it is the automorphism induced by the diagram automorphism.
 
-Now let `K` be algebraically closed of characteristic `p` and `q > 1`. By Lang's theorem for the
-torus, a Weyl element fixed by the induced automorphism has a representative in `N` fixed by `F`
-(`TauCeti.DynkinType.exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff`). Hence
-the fixed points of a cell `B n B` with `F n = n` form the double coset `B^F n B^F`, and
+A Weyl element fixed by the induced automorphism has a representative in `N` fixed by `F`,
+namely the pinned representative of a reduced word
+(`TauCeti.DynkinType.exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff`). Hence,
+for infinite `K`, the fixed points of a cell `B n B` with `F n = n` form the double coset
+`B^F n B^F`, and
 
 ```text
 E^F = ⋃ B^F n B^F,
@@ -166,19 +167,11 @@ theorem titsWeylGroupMulEquiv_weylMap_extendedElementaryGraphFrobenius
     (congrArg (fun x ↦ t.chevalleyGraphAut ht hσ K ((t.scChevalleyDatum ht).frobenius p k K x))
       ((t.scChevalleyDatum ht).coe_titsSubgroupNMulEquiv K n).symm)
 
-end Perfect
-
-/-! ### Fixed representatives and the Bruhat decomposition of the fixed points -/
-
-section AlgClosed
-
-variable [IsAlgClosed K]
-
-/-- **Fixed representatives in the Tits system.** Over an algebraically closed field of
-characteristic `p`, let `F` be the graph–Frobenius map `γ_σ ∘ Frob_q` with `q = p ^ k > 1`. A
-Weyl element of the Tits system has a representative in `N` fixed by `F` if and only if it is
+/-- **Fixed representatives in the Tits system.** Over a perfect field of exponential
+characteristic `p`, let `F` be the graph–Frobenius map `γ_σ ∘ Frob_q` with `q = p ^ k`. A Weyl
+element of the Tits system has a representative in `N` fixed by `F` if and only if it is
 fixed by the endomorphism of the Weyl group induced by `F`. -/
-theorem exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff (hq : 1 < p ^ k)
+theorem exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff
     {w : ((t.scChevalleyDatum ht).titsSystem K).WeylGroup} :
     (∃ n : ((t.scChevalleyDatum ht).titsSystem K).subgroupN, QuotientGroup.mk n = w ∧
         t.extendedElementaryGraphFrobenius ht hσ p k K n = n) ↔
@@ -191,7 +184,7 @@ theorem exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff (hq : 1 < p ^ k
     exact TitsSystem.weylMap_mk_of_map_eq _ _ _ _ hn
   · intro hw
     obtain ⟨n, hn, hnw⟩ := (t.exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff ht
-      hσ p k K hq).mpr (by
+      hσ p k K).mpr (by
         rw [← t.titsWeylGroupMulEquiv_weylMap_extendedElementaryGraphFrobenius ht hσ p k K, hw])
     refine ⟨((t.scChevalleyDatum ht).titsSubgroupNMulEquiv K).symm n,
       ((t.scChevalleyDatum ht).titsWeylGroupMulEquiv K).injective ?_, Subtype.ext ?_⟩
@@ -199,13 +192,17 @@ theorem exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff (hq : 1 < p ^ k
     · rw [coe_extendedElementaryGraphFrobenius, ChevalleyDatum.coe_titsSubgroupNMulEquiv_symm,
         hn]
 
-/-- **Bruhat decomposition of the fixed points of a graph–Frobenius map.** Over an algebraically
-closed field of characteristic `p`, let `F` be the graph–Frobenius map `γ_σ ∘ Frob_q` with
-`q = p ^ k > 1`. Every point of the extended elementary subgroup fixed by `F` lies in the double
-coset, for the fixed points of the Borel subgroup, of an element of `N` fixed by `F`. By
+/-! ### The Bruhat decomposition of the fixed points -/
+
+variable [Infinite K]
+
+/-- **Bruhat decomposition of the fixed points of a graph–Frobenius map.** Over an infinite perfect
+field of exponential characteristic `p`, let `F` be the graph–Frobenius map `γ_σ ∘ Frob_q` with
+`q = p ^ k`. Every point of the extended elementary subgroup fixed by `F` lies in the double coset,
+for the fixed points of the Borel subgroup, of an element of `N` fixed by `F`. By
 `TauCeti.TitsSystem.doubleCoset_inf_fixedSubgroup_eq_iff` the class of that element in the Weyl
 group is determined. -/
-theorem exists_mem_doubleCoset_of_extendedElementaryGraphFrobenius_eq (hq : 1 < p ^ k)
+theorem exists_mem_doubleCoset_of_extendedElementaryGraphFrobenius_eq
     {g : (t.scChevalleyDatum ht).extendedElementarySubgroup K}
     (hg : t.extendedElementaryGraphFrobenius ht hσ p k K g = g) :
     ∃ n : ((t.scChevalleyDatum ht).titsSystem K).subgroupN,
@@ -218,14 +215,13 @@ theorem exists_mem_doubleCoset_of_extendedElementaryGraphFrobenius_eq (hq : 1 < 
   ChevalleyDatum.IsBased.exists_mem_doubleCoset_of_extendedElementaryEnd_eq
     (t.isBased_chevalleyGraphAut_comp_frobenius ht hσ p k K)
     (t.map_weylSubgroup_chevalleyGraphAut_comp_frobenius_le ht hσ p k K)
-    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K hq).mpr
+    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K).mpr
       (mem_fixedSubgroup.mp hw)) hg
 
-/-- Over an algebraically closed field of characteristic `p`, the fixed points of the extended
-elementary subgroup under the graph–Frobenius map `γ_σ ∘ Frob_q`, with `q = p ^ k > 1`, are
-generated by the fixed points of the Borel subgroup and of the subgroup `N` of the Tits
-system. -/
-theorem fixedSubgroup_extendedElementaryGraphFrobenius_eq_sup (hq : 1 < p ^ k) :
+/-- Over an infinite perfect field of exponential characteristic `p`, the fixed points of the
+extended elementary subgroup under the graph–Frobenius map `γ_σ ∘ Frob_q`, with `q = p ^ k`, are
+generated by the fixed points of the Borel subgroup and of the subgroup `N` of the Tits system. -/
+theorem fixedSubgroup_extendedElementaryGraphFrobenius_eq_sup :
     fixedSubgroup (t.extendedElementaryGraphFrobenius ht hσ p k K) =
       ((t.scChevalleyDatum ht).titsSystem K).subgroupB ⊓
           fixedSubgroup (t.extendedElementaryGraphFrobenius ht hσ p k K) ⊔
@@ -234,15 +230,15 @@ theorem fixedSubgroup_extendedElementaryGraphFrobenius_eq_sup (hq : 1 < p ^ k) :
   ChevalleyDatum.IsBased.fixedSubgroup_extendedElementaryEnd_eq_sup
     (t.isBased_chevalleyGraphAut_comp_frobenius ht hσ p k K)
     (t.map_weylSubgroup_chevalleyGraphAut_comp_frobenius_le ht hσ p k K)
-    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K hq).mpr
+    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K).mpr
       (mem_fixedSubgroup.mp hw))
 
 /-- **Bruhat decomposition of the fixed points of a graph–Frobenius map**, in the point group.
-Over an algebraically closed field of characteristic `p`, let `F = γ_σ ∘ Frob_q` with
-`q = p ^ k > 1`. A point `g` of the extended elementary subgroup fixed by `F` is a product
+Over an infinite perfect field of exponential characteristic `p`, let `F = γ_σ ∘ Frob_q` with
+`q = p ^ k`. A point `g` of the extended elementary subgroup fixed by `F` is a product
 `b₁ * n * b₂` of fixed points `b₁` and `b₂` of the Borel subgroup and a fixed point `n` of the
 Weyl subgroup. -/
-theorem exists_mem_doubleCoset_of_chevalleyGraphAut_frobenius_eq (hq : 1 < p ^ k)
+theorem exists_mem_doubleCoset_of_chevalleyGraphAut_frobenius_eq
     {g : (t.scChevalleyDatum ht).points K}
     (hg : g ∈ (t.scChevalleyDatum ht).extendedElementarySubgroup K)
     (hfix : t.chevalleyGraphAut ht hσ K ((t.scChevalleyDatum ht).frobenius p k K g) = g) :
@@ -257,9 +253,9 @@ theorem exists_mem_doubleCoset_of_chevalleyGraphAut_frobenius_eq (hq : 1 < p ^ k
             ((t.scChevalleyDatum ht).frobenius p k K)) : Subgroup _) :=
   (t.isBased_chevalleyGraphAut_comp_frobenius ht hσ p k K).exists_mem_doubleCoset_of_map_eq
     (t.map_weylSubgroup_chevalleyGraphAut_comp_frobenius_le ht hσ p k K)
-    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K hq).mpr
+    (fun _ hw ↦ (t.exists_mk_eq_and_extendedElementaryGraphFrobenius_eq_iff ht hσ p k K).mpr
       (mem_fixedSubgroup.mp hw)) hg hfix
 
-end AlgClosed
+end Perfect
 
 end TauCeti.DynkinType
