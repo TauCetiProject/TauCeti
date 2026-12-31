@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 
 /-!
 # The twisted complex as a functor of the coefficient module
@@ -21,7 +22,9 @@ functoriality `TauCeti.TwistingCocycle.twistedCochainComplexMap_id` and
 `TauCeti.DGRightModuleCat` of DG right modules. The continuation maps of a continuation cocycle
 `ν : mP → mQ` are natural in the coefficient module, so they form a natural transformation between
 the two functors (`TauCeti.ContinuationCocycle.continuationNatTrans`), compatible with identities
-and composites.
+and composites. When the matrix of `ν` is a unit, the continuation isomorphisms
+(`TauCeti.ContinuationCocycle.continuationIsoOfIsUnit`) form a natural isomorphism
+(`TauCeti.ContinuationCocycle.continuationNatIsoOfIsUnit`).
 
 ## Main definitions
 
@@ -31,6 +34,8 @@ and composites.
   induced by an isomorphism of coefficient modules.
 * `TauCeti.ContinuationCocycle.continuationNatTrans`: the natural transformation of twisted
   complexes induced by a continuation cocycle.
+* `TauCeti.ContinuationCocycle.continuationNatIsoOfIsUnit`: the natural isomorphism of twisted
+  complexes induced by a continuation cocycle whose matrix is a unit.
 
 ## Main results
 
@@ -160,6 +165,63 @@ theorem continuationNatTrans_comp (ν₁ : ContinuationCocycle mP mQ)
     continuationNatTrans_app]
   -- The two sides differ only in how the middle object `M ⊗ ⟨Q⟩` is written.
   rfl
+
+/-! ### The natural isomorphism of an invertible continuation cocycle -/
+
+section IsUnit
+
+variable [DecidableEq P] {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind}
+
+variable (h) in
+/-- **The natural isomorphism of twisted complexes induced by a continuation cocycle whose matrix
+is a unit**: at each DG right module `M`, the continuation isomorphism
+`TauCeti.ContinuationCocycle.continuationIsoOfIsUnit` of `M ⊗ ⟨P⟩`. Its forward direction is
+`TauCeti.ContinuationCocycle.continuationNatTrans`. -/
+noncomputable def continuationNatIsoOfIsUnit (ν : ContinuationCocycle m₁ m₂)
+    (hν : IsUnit (Matrix.of ν.ν)) :
+    m₁.twistedCochainComplexFunctor.{uR, uA, uM} h ≅ m₂.twistedCochainComplexFunctor h :=
+  NatIso.ofComponents (fun M ↦ ν.continuationIsoOfIsUnit hν M.isDGRightModule)
+    fun f ↦ by
+      rw [continuationIsoOfIsUnit_hom, continuationIsoOfIsUnit_hom]
+      exact (ν.continuationNatTrans h).naturality f
+
+/-- The natural isomorphism of an invertible continuation cocycle is its natural transformation. -/
+@[simp]
+theorem continuationNatIsoOfIsUnit_hom (ν : ContinuationCocycle m₁ m₂)
+    (hν : IsUnit (Matrix.of ν.ν)) :
+    (ν.continuationNatIsoOfIsUnit.{uR, uA, uM} h hν).hom = ν.continuationNatTrans h := by
+  ext M : 2
+  exact ν.continuationIsoOfIsUnit_hom hν M.isDGRightModule
+
+/-- The inverse of the natural isomorphism of an invertible continuation cocycle is the natural
+transformation of the continuation cocycle of the inverse matrix. -/
+@[simp]
+theorem continuationNatIsoOfIsUnit_inv (ν : ContinuationCocycle m₁ m₂)
+    (hν : IsUnit (Matrix.of ν.ν)) :
+    (ν.continuationNatIsoOfIsUnit.{uR, uA, uM} h hν).inv =
+      (ν.inverse h ↑hν.unit⁻¹ hν.mul_val_inv hν.val_inv_mul).continuationNatTrans h := by
+  ext M : 2
+  exact ν.continuationIsoOfIsUnit_inv hν M.isDGRightModule
+
+/-- The Kronecker continuation cocycle induces the identity natural isomorphism. -/
+@[simp]
+theorem continuationNatIsoOfIsUnit_refl (hν : IsUnit (Matrix.of (refl h.map_one_eq_zero m₁).ν)) :
+    (refl h.map_one_eq_zero m₁).continuationNatIsoOfIsUnit.{uR, uA, uM} h hν = Iso.refl _ := by
+  ext : 1
+  rw [continuationNatIsoOfIsUnit_hom, continuationNatTrans_refl, Iso.refl_hom]
+
+/-- The composite of invertible continuation cocycles induces the composite of their natural
+isomorphisms. -/
+theorem continuationNatIsoOfIsUnit_comp (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν : IsUnit (Matrix.of (ν₁.comp h ν₂).ν))
+    (hν₁ : IsUnit (Matrix.of ν₁.ν)) (hν₂ : IsUnit (Matrix.of ν₂.ν)) :
+    (ν₁.comp h ν₂).continuationNatIsoOfIsUnit.{uR, uA, uM} h hν =
+      ν₁.continuationNatIsoOfIsUnit h hν₁ ≪≫ ν₂.continuationNatIsoOfIsUnit h hν₂ := by
+  ext : 1
+  rw [continuationNatIsoOfIsUnit_hom, continuationNatTrans_comp, Iso.trans_hom,
+    continuationNatIsoOfIsUnit_hom, continuationNatIsoOfIsUnit_hom]
+
+end IsUnit
 
 end ContinuationCocycle
 
