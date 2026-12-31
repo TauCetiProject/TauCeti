@@ -199,6 +199,12 @@ theorem LinearMap.BilinForm.lieInvariant_of_isTrivial {R L M : Type*} [CommRing 
     (Φ : LinearMap.BilinForm R M) : Φ.lieInvariant L := fun x y z ↦ by
   rw [trivial_lie_zero, trivial_lie_zero, map_zero, LinearMap.zero_apply, map_zero, neg_zero]
 
+/-- The negative of an invariant bilinear form is invariant. -/
+protected theorem LinearMap.BilinForm.lieInvariant.neg {R L M : Type*} [CommRing R] [LieRing L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] {B : LinearMap.BilinForm R M}
+    (hB : B.lieInvariant L) : (-B).lieInvariant L := fun x y z ↦ by
+  simp only [LinearMap.neg_apply, hB x y z]
+
 open scoped TensorProduct in
 /-- Extension of scalars preserves invariance of a bilinear form. -/
 theorem LinearMap.BilinForm.lieInvariant.baseChange {R L M : Type*} (S : Type*) [CommRing R]

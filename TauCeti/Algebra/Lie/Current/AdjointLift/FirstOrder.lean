@@ -152,18 +152,15 @@ theorem envelopingAut_firstOrderLoop (x : C) :
         ⟨firstOrderLoop e he x, firstOrderLoop_mem_adjointFormStabilizer e he hΦ x⟩ =
       derivationLieAlgebra.firstOrderAlgEquiv e he (innerDerivation R (envelopingι c a x)) := by
   refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_envelopingι _ a fun u ↦ ?_)
-  -- The central term is `-Res Φ(x′, u) = Res Φ(x, u′)`, the residue cocycle of `x` and `u`.
-  have hres : residueProductPairing R 𝔤 Φ (vectorFieldDerivation R 𝔤 1 x) u =
-      -residuePairing R 𝔤 Φ x u := by
-    rw [residuePairing_eq_neg_swap R 𝔤 hΦs, neg_neg, residuePairing_eq_residueProductPairing,
-      ← (isSymm_residueProductPairing R 𝔤 hΦs).eq u]
   simp only [AlgEquiv.coe_toAlgHom, MaurerCartanAction.envelopingAut_envelopingι,
     loopMaurerCartanAction_toMonoidHom_apply, loopMaurerCartanAction_logDeriv,
     loopAdjoint_firstOrderLoop, loopLogDeriv_firstOrderLoop,
     derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
     Ring.lie_def, envelopingι_mul_sub_mul_residuePairing]
+  -- The central term is `-Res Φ(x′, u) = Res Φ(x, u′)`, the residue cocycle of `x` and `u`.
   simp only [map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul, he, zero_smul, add_zero,
-    hres, smul_neg, mul_neg, map_neg, sub_neg_eq_add, add_assoc]
+    residueProductPairing_vectorFieldDerivation_one_left, smul_neg, neg_zero, mul_neg, map_neg,
+    sub_neg_eq_add, add_assoc]
   rw [mul_smul_comm, smul_eq_mul, map_mul, ← Algebra.smul_def]
 
 /-- **The derivative of the loop action on the completion `lim_N U / I_N`** is the inner derivation
