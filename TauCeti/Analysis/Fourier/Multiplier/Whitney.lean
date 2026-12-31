@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Partition
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Fourier.FinsetSum
 
 /-!
 # Reconstructing multipliers from Whitney cubes
@@ -38,6 +39,23 @@ namespace TauCeti
 variable {d X Y : Type*} [Fintype d] [DecidableEq d] [Nonempty d]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
 
+omit [DecidableEq d] [Nonempty d] in
+/-- The inverse transform restricted in frequency to a group of cubes at one scale
+is the sum of the individual inverse transforms. -/
+theorem fourierInv_biUnion_dyadicWhitney {g : EuclideanSpace ℝ d → Y}
+    (k : ℤ) (S : Finset (d → Fin 4)) (hg : Integrable g)
+    (x : EuclideanSpace ℝ d) :
+    𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S, dyadicCube k (dyadicWhitneyPosition s)).indicator g) x =
+      ∑ s ∈ S, 𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)).indicator g) x := by
+  let Q (s : d → Fin 4) : Set (EuclideanSpace ℝ d) :=
+    WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)
+  have hd : (S : Set (d → Fin 4)).PairwiseDisjoint Q := fun _ _ _ _ h ↦
+    Disjoint.preimage _ (disjoint_dyadicCube.mpr (dyadicWhitneyPosition_injective.ne h))
+  have hi (s) : Integrable ((Q s).indicator g) :=
+    hg.indicator ((measurableSet_dyadicCube _ _).preimage (PiLp.continuous_ofLp 2 _).measurable)
+  simp only [preimage_iUnion]
+  rw [Real.fourierInv_indicator_biUnion S Q hd (fun s _ ↦ hi s), Finset.sum_apply]
+
 /-- At every spatial point, summing over all scales and noncentral shapes recovers
 the inverse Fourier integral. The half-open Whitney cubes assign each nonzero frequency
 to exactly one summand. -/
@@ -50,12 +68,8 @@ theorem _root_.MeasureTheory.Integrable.hasSum_fourierInv_dyadicWhitney
     WithLp.ofLp ⁻¹' dyadicCube q.1 (dyadicWhitneyPosition q.2)
   have hm (q) : MeasurableSet (Q q) :=
     (measurableSet_dyadicCube _ _).preimage (PiLp.continuous_ofLp 2 _).measurable
-  have hd : Pairwise (Disjoint on Q) := by
-    intro q r hqr
-    refine Set.disjoint_left.mpr fun ξ hξ hξ' ↦ hqr ?_
-    obtain ⟨hk, hs⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition
-      q.2.property r.2.property (mem_preimage.mp hξ) (mem_preimage.mp hξ')
-    exact Prod.ext hk (Subtype.ext hs)
+  have hd : Pairwise (Disjoint on Q) := fun _ _ h ↦
+    Disjoint.preimage _ (pairwise_disjoint_dyadicWhitney h)
   have hcov : ∀ᵐ ξ, ξ ∉ (⋃ q, Q q) → b ξ = 0 := by
     filter_upwards [volume.ae_ne (0 : EuclideanSpace ℝ d)] with ξ hξ
     obtain ⟨⟨k, s⟩, ⟨hs, hmem⟩, -⟩ :=

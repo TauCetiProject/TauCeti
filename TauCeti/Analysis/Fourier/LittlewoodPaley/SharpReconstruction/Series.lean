@@ -15,10 +15,10 @@ import TauCeti.MeasureTheory.Function.Lp.Curry
 /-!
 # The homogeneous Whitney cube and shell series on Bochner spaces
 
-The half-open Whitney cubes give unconditional reconstruction on every complex
-UMD space. With independent phases per cube or per shell, the series converges
-over all finite sets of indices in the product `Lᵖ` space. Its norm and the input norm
-control each other with constant `9 N h^d β`, where `N = 2^d (2^d - 1)` is the
+In positive dimension and for `1 < p < ∞`, the half-open Whitney cubes give unconditional
+reconstruction on every complex UMD space. With independent phases per cube or per shell,
+the series converges over all finite sets of indices in the product `Lᵖ` space. Its norm
+and the input norm control each other with constant `9 N h^d β`, where `N = 2^d (2^d - 1)` is the
 number of Whitney shapes, `h` is the line Hilbert multiplier norm and `β` is the
 complex UMD constant.
 
@@ -136,10 +136,11 @@ private theorem whitney_series_of_core [DecidableEq d] {ι : Type*}
       ofReal_norm] using
       And.intro (ENNReal.ofReal_le_ofReal h₁) (ENNReal.ofReal_le_ofReal h₂)
 
-/-- **Homogeneous sharp shell Littlewood–Paley theorem.** On a complex UMD space,
-the sharp shell projections reconstruct every input unconditionally. Randomizing
-them with independent uniform phases gives an unconditionally convergent series on
-the product of the infinite torus and Euclidean space, with two-sided norm bounds. -/
+/-- **Homogeneous sharp shell Littlewood–Paley theorem.** In positive dimension and for
+`1 < p < ∞`, the sharp shell projections reconstruct every input unconditionally on a
+complex UMD space. Randomizing them with independent uniform phases gives an
+unconditionally convergent series on the product of the infinite torus and Euclidean
+space, with two-sided norm bounds. -/
 theorem exists_unconditional_dyadicFrequencyShell_steinhausSeries [Nonempty d]
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let P := ENNReal.ofReal p
@@ -169,10 +170,11 @@ theorem exists_unconditional_dyadicFrequencyShell_steinhausSeries [Nonempty d]
   rw [id_eq, ← dyadicFrequencyShell_eq_biUnion]
   simpa only [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator] using hD k a ha hap
 
-/-- **Homogeneous Whitney cube Littlewood–Paley theorem.** The cube projections
-reconstruct every Bochner input unconditionally on a complex UMD space. Assigning
-each scale-shape pair its own independent uniform phase gives convergence in product
-`Lᵖ` and two-sided bounds with the same constant as for whole shells. -/
+/-- **Homogeneous Whitney cube Littlewood–Paley theorem.** In positive dimension and for
+`1 < p < ∞`, the cube projections reconstruct every Bochner input unconditionally on a
+complex UMD space. Assigning each scale-shape pair its own independent uniform phase
+gives convergence in product `Lᵖ` and two-sided bounds with the same constant as for
+whole shells. -/
 theorem exists_unconditional_dyadicWhitney_steinhausSeries [DecidableEq d] [Nonempty d]
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let P := ENNReal.ofReal p

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Commute
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Logic.Pairwise
+import Mathlib.Algebra.GroupWithZero.Indicator
 
 /-!
 # Indicator functions and supports in a monoid with zero
@@ -48,6 +49,17 @@ theorem smul_eq_right_of_ne_zero_imp_eq_one {R M : Type*} [MonoidWithZero R] [Ze
   · rw [h hb, one_smul]
 
 end TauCeti
+
+/-- The indicators of pairwise disjoint sets are idempotent and annihilate one another
+under pointwise multiplication. -/
+theorem Pairwise.indicator_one_mul_indicator_one {α ι M₀ : Type*} [DecidableEq ι]
+    [MulZeroOneClass M₀] {S : ι → Set α} (hd : Pairwise (Disjoint on S)) (i j : ι) (x : α) :
+    (S i).indicator (1 : α → M₀) x * (S j).indicator 1 x =
+      if i = j then (S i).indicator 1 x else 0 := by
+  rw [← Pi.mul_apply, ← Set.inter_indicator_one]
+  by_cases h : i = j
+  · simp [h]
+  · simp [h, Set.disjoint_iff_inter_eq_empty.mp (hd h)]
 
 namespace Set
 

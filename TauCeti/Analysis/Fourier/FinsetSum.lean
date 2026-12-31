@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -71,6 +72,14 @@ theorem fourierInv_finsetSum {ι : Type*} (s : Finset ι) {g : ι → V → E}
     𝓕⁻ (∑ i ∈ s, g i) = ∑ i ∈ s, 𝓕⁻ (g i) :=
   VectorFourier.fourierIntegral_finsetSum (L := -innerₗ V) Real.continuous_fourierChar
     continuous_inner.neg s hg
+
+/-- Restricting to a finite disjoint union of frequency sets gives the sum of the
+inverse transforms of the restrictions. Only the individual restrictions need be integrable. -/
+theorem fourierInv_indicator_biUnion {ι : Type*} (s : Finset ι) (S : ι → Set V)
+    {g : V → E} (hd : (s : Set ι).PairwiseDisjoint S)
+    (hi : ∀ i ∈ s, Integrable ((S i).indicator g)) :
+    𝓕⁻ ((⋃ i ∈ s, S i).indicator g) = ∑ i ∈ s, 𝓕⁻ ((S i).indicator g) := by
+  rw [Finset.indicator_biUnion s S hd, ← Finset.sum_fn, fourierInv_finsetSum s hi]
 
 open Function in
 /-- For data supported almost everywhere in pairwise disjoint sets, restricting their sum

@@ -63,6 +63,11 @@ variable {ι : Type*}
 def dyadicFrequencyCube (k : ℤ) : Set (ι → ℝ) :=
   Set.pi Set.univ fun _ ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)
 
+/-- The central frequency cube is a product of half-open intervals. -/
+theorem dyadicFrequencyCube_eq_pi (k : ℤ) :
+    dyadicFrequencyCube (ι := ι) k =
+      Set.pi univ fun _ ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k) := (rfl)
+
 /-- The cubic frequency shell with inner radius `2 ^ k` and outer radius `2 ^ (k + 1)`. -/
 def dyadicFrequencyShell (k : ℤ) : Set (ι → ℝ) :=
   dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k
@@ -442,6 +447,16 @@ theorem eq_and_eq_of_mem_dyadicCube_whitneyPosition {s s' : ι → Fin 4}
   have h := (existsUnique_mem_dyadicCube_whitneyPosition_nonzero hx).unique
     (y₁ := (j, s)) (y₂ := (k, s')) ⟨hs, hj⟩ ⟨hs', hk⟩
   exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
+
+/-- Distinct scale and shape pairs give disjoint noncentral Whitney cubes. -/
+theorem pairwise_disjoint_dyadicWhitney :
+    Pairwise fun i j : ℤ × ↥(dyadicWhitneyShapes (ι := ι)) ↦
+      Disjoint (dyadicCube i.1 (dyadicWhitneyPosition i.2.val))
+        (dyadicCube j.1 (dyadicWhitneyPosition j.2.val)) := by
+  intro i j hij
+  refine disjoint_left.mpr fun _ hi hj ↦ hij ?_
+  obtain ⟨hk, hs⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition i.2.property j.2.property hi hj
+  exact Prod.ext hk (Subtype.ext hs)
 
 /-- Groups of Whitney cubes, each in a single shell, are disjoint if each shape occurs
 at most once at each scale. -/

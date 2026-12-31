@@ -230,6 +230,18 @@ theorem FourierMultiplierBound.rectangleProjection_of_hilbert
   simpa only [← rectangleProjectionSymbol_eq_prod, Finset.prod_const,
     Finset.card_univ] using hb
 
+/-- A line Hilbert bound controls the projection onto any product of half-open intervals
+by its dimension-th power. -/
+theorem FourierMultiplierBound.indicator_pi_Ico_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (a b : d → ℝ) :
+    FourierMultiplierBound p
+      (((WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ico (a i) (b i)) : Set (EuclideanSpace ℝ d)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X)) (C ^ Fintype.card d) :=
+  (h.rectangleProjection_of_hilbert hp a b).congr
+    (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico a b)
+
 /-- Every rectangular frequency projection has multiplier norm at most the dimension-th
 power of the line Hilbert norm, allowing infinite norms and dimension zero. -/
 theorem fourierMultiplierNorm_rectangleProjectionSymbol_le_hilbert_pow
