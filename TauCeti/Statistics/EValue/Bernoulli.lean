@@ -11,6 +11,7 @@ public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Probability.Distributions.Bernoulli.LikelihoodRatio
 public import TauCeti.Statistics.EValue.Basic
+public import TauCeti.Statistics.EValue.EffectiveNull
 public import TauCeti.Statistics.EValue.Utility.Maximal
 import TauCeti.InformationTheory.KullbackLeibler.Integral
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -47,10 +48,13 @@ logarithm is `0`, for the e-variable `1`.
 * `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure`,
   `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_Iic`,
   `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_Ici`: the greatest expected logarithm of
-  an e-variable is `klBin p δ`.
+  an e-variable is `klBin p δ`. They are cases of
+  `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar`, for every null for which the
+  likelihood ratio is an e-variable and which has the law in its denominator in its effective null.
 * `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_of_mem`: it is `0` if the alternative is in
   the null.
-* `TauCeti.maxEVarUtility_log_bernoulliMeasure`, `TauCeti.maxEVarUtility_log_bernoulliMeasure_Iic`,
+* `TauCeti.maxEVarUtility_log_bernoulliMeasure_of_isEVar`,
+  `TauCeti.maxEVarUtility_log_bernoulliMeasure`, `TauCeti.maxEVarUtility_log_bernoulliMeasure_Iic`,
   `TauCeti.maxEVarUtility_log_bernoulliMeasure_Ici`,
   `TauCeti.maxEVarUtility_log_bernoulliMeasure_of_mem`: the same values for the maximal expected
   logarithm `MeasureTheory.Measure.maxEVarUtility`.
@@ -160,21 +164,33 @@ theorem isEVar_bernoulliLikelihoodRatio_Ici (hpη : p ≤ η) :
 
 /-! ### Expected logarithms -/
 
+/-- If the likelihood ratio of the Bernoulli laws of parameters `p` and `q` is an e-variable for a
+null `S` which has the law of parameter `q` in its effective null, for example as an element, then
+the greatest expected logarithm under the Bernoulli law of parameter `p` of an e-variable for `S` is
+the binary relative entropy `klBin p q`. The hypotheses `h0` and `h1` say that the law of parameter
+`p` is absolutely continuous with respect to that of parameter `q`; they hold if `0 < q < 1`. -/
+theorem isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar {S : Set (Measure Bool)}
+    (hS : IsEVar (bernoulliLikelihoodRatio p q) S) (hq : Ber(true, false, q) ∈ effectiveSet S)
+    (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) :
+    IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
+      {X | IsEVar X S}) (klBin p q : ℝ) := by
+  have hinv := lintegral_div_bernoulliLikelihoodRatio_le p q 1
+  simp only [Pi.one_apply, one_div, lintegral_one, measure_univ] at hinv
+  rw [← erealIntegral_log_bernoulliLikelihoodRatio h0 h1]
+  refine isGreatest_erealIntegral_log (fun Y hY ↦ hY.measurable.aemeasurable)
+    (ne_top_of_le_ne_top ENNReal.one_ne_top hinv) hS fun Y hY ↦ ?_
+  rw [measure_univ]
+  exact (lintegral_div_bernoulliLikelihoodRatio_le p q Y).trans (mem_effectiveSet_iff.1 hq Y hY)
+
 /-- The greatest expected logarithm under the Bernoulli law of parameter `p` of an e-variable for
 the Bernoulli law of parameter `q` is the binary relative entropy `klBin p q`. The hypotheses say
 that the first law is absolutely continuous with respect to the second one; they hold if
 `0 < q < 1`. -/
 theorem isGreatest_erealIntegral_log_bernoulliMeasure (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) :
     IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
-      {X | IsEVar X {Ber(true, false, q)}}) (klBin p q : ℝ) := by
-  have hinv := lintegral_div_bernoulliLikelihoodRatio_le p q 1
-  simp only [Pi.one_apply, one_div, lintegral_one, measure_univ] at hinv
-  rw [← erealIntegral_log_bernoulliLikelihoodRatio h0 h1]
-  refine isGreatest_erealIntegral_log (fun Y hY ↦ hY.measurable.aemeasurable)
-    (ne_top_of_le_ne_top ENNReal.one_ne_top hinv) (isEVar_bernoulliLikelihoodRatio p q)
-    fun Y hY ↦ ?_
-  rw [measure_univ]
-  exact (lintegral_div_bernoulliLikelihoodRatio_le p q Y).trans (hY.lintegral_le_one rfl)
+      {X | IsEVar X {Ber(true, false, q)}}) (klBin p q : ℝ) :=
+  isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar (isEVar_bernoulliLikelihoodRatio p q)
+    (subset_effectiveSet rfl) h0 h1
 
 /-- The expected logarithm under the Bernoulli law of parameter `p` of an e-variable for the
 Bernoulli law of parameter `q` is at most the binary relative entropy, if the first law is
@@ -189,24 +205,20 @@ e-variable for the Bernoulli laws of parameter at most `δ` is the binary relati
 `klBin p δ`. The hypothesis `h0` holds if `0 < δ`. -/
 theorem isGreatest_erealIntegral_log_bernoulliMeasure_Iic (h0 : δ = 0 → p = 0) (hδp : δ ≤ p) :
     IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
-      {X | IsEVar X (bernoulliMeasure true false '' Iic δ)}) (klBin p δ : ℝ) := by
-  have h1 : δ = 1 → p = 1 := fun h ↦ le_one'.antisymm (h ▸ hδp)
-  exact ⟨⟨_, isEVar_bernoulliLikelihoodRatio_Iic hδp,
-    erealIntegral_log_bernoulliLikelihoodRatio h0 h1⟩,
-    forall_mem_image.2 fun _ hX ↦ (hX.anti (singleton_subset_iff.2
-      (mem_image_of_mem _ self_mem_Iic))).erealIntegral_log_le_klBin h0 h1⟩
+      {X | IsEVar X (bernoulliMeasure true false '' Iic δ)}) (klBin p δ : ℝ) :=
+  isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar (isEVar_bernoulliLikelihoodRatio_Iic hδp)
+    (subset_effectiveSet (mem_image_of_mem _ self_mem_Iic)) h0
+    fun h ↦ le_one'.antisymm (h ▸ hδp)
 
 /-- For `p ≤ η`, the greatest expected logarithm under the Bernoulli law of parameter `p` of an
 e-variable for the Bernoulli laws of parameter at least `η` is the binary relative entropy
 `klBin p η`. The hypothesis `h1` holds if `η < 1`. -/
 theorem isGreatest_erealIntegral_log_bernoulliMeasure_Ici (h1 : η = 1 → p = 1) (hpη : p ≤ η) :
     IsGreatest ((fun X ↦ erealIntegral Ber(true, false, p) fun b ↦ ENNReal.log (X b)) ''
-      {X | IsEVar X (bernoulliMeasure true false '' Ici η)}) (klBin p η : ℝ) := by
-  have h0 : η = 0 → p = 0 := fun h ↦ (h ▸ hpη).antisymm nonneg'
-  exact ⟨⟨_, isEVar_bernoulliLikelihoodRatio_Ici hpη,
-    erealIntegral_log_bernoulliLikelihoodRatio h0 h1⟩,
-    forall_mem_image.2 fun _ hX ↦ (hX.anti (singleton_subset_iff.2
-      (mem_image_of_mem _ self_mem_Ici))).erealIntegral_log_le_klBin h0 h1⟩
+      {X | IsEVar X (bernoulliMeasure true false '' Ici η)}) (klBin p η : ℝ) :=
+  isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar (isEVar_bernoulliLikelihoodRatio_Ici hpη)
+    (subset_effectiveSet (mem_image_of_mem _ self_mem_Ici))
+    (fun h ↦ (h ▸ hpη).antisymm nonneg') h1
 
 /-- If the parameter `p` of the alternative is in the set `s` of the parameters of the null, the
 greatest expected logarithm of an e-variable is `0`. For the parameters at most `δ` this is the case
@@ -218,6 +230,17 @@ theorem isGreatest_erealIntegral_log_bernoulliMeasure_of_mem {s : Set I} (hp : p
     (mem_image_of_mem _ hp)
 
 /-! ### The maximal expected logarithm -/
+
+/-- If the likelihood ratio of the Bernoulli laws of parameters `p` and `q` is an e-variable for a
+null `S` which has the law of parameter `q` in its effective null, then the maximal expected
+logarithm for `S` is the binary relative entropy `klBin p q`. The hypotheses `h0` and `h1` hold if
+`0 < q < 1`. -/
+theorem maxEVarUtility_log_bernoulliMeasure_of_isEVar {S : Set (Measure Bool)}
+    (hS : IsEVar (bernoulliLikelihoodRatio p q) S) (hq : Ber(true, false, q) ∈ effectiveSet S)
+    (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) :
+    Ber(true, false, p).maxEVarUtility S .log = (klBin p q : ℝ) :=
+  (Measure.isLUB_maxEVarUtility_log _ _).unique
+    (isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar hS hq h0 h1).isLUB
 
 /-- The maximal expected logarithm for the null with the single Bernoulli law of parameter `q` is
 the binary relative entropy `klBin p q`, if the alternative is absolutely continuous with respect to

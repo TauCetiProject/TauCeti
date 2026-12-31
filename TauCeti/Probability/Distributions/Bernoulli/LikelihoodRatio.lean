@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # The likelihood ratio of two Bernoulli laws
@@ -58,6 +59,12 @@ is `0`, the value is `∞` for a positive numerator, and `0` for the numerator `
 noncomputable def bernoulliLikelihoodRatio (p q : I) (b : Bool) : ℝ≥0∞ :=
   cond b (ENNReal.ofReal p / ENNReal.ofReal q) (ENNReal.ofReal (1 - p) / ENNReal.ofReal (1 - q))
 
+/-- The definition of the likelihood ratio. -/
+theorem bernoulliLikelihoodRatio_def (p q : I) (b : Bool) :
+    bernoulliLikelihoodRatio p q b =
+      cond b (ENNReal.ofReal p / ENNReal.ofReal q)
+        (ENNReal.ofReal (1 - p) / ENNReal.ofReal (1 - q)) := (rfl)
+
 /-- The likelihood ratio at `true`. -/
 @[simp]
 theorem bernoulliLikelihoodRatio_true (p q : I) :
@@ -68,19 +75,6 @@ theorem bernoulliLikelihoodRatio_true (p q : I) :
 theorem bernoulliLikelihoodRatio_false (p q : I) :
     bernoulliLikelihoodRatio p q false = ENNReal.ofReal (1 - p) / ENNReal.ofReal (1 - q) := (rfl)
 
-/-- The weights at `true`, in `[0, ∞]`, satisfy the first condition of absolute continuity. -/
-private theorem ofReal_eq_zero_of_imp (h0 : q = 0 → p = 0) (h : ENNReal.ofReal q = 0) :
-    ENNReal.ofReal p = 0 := by
-  have hq : q = 0 := Set.Icc.coe_eq_zero.1 ((ENNReal.ofReal_eq_zero.1 h).antisymm (nonneg q))
-  simp [h0 hq]
-
-/-- The weights at `false`, in `[0, ∞]`, satisfy the second condition of absolute continuity. -/
-private theorem ofReal_one_sub_eq_zero_of_imp (h1 : q = 1 → p = 1)
-    (h : ENNReal.ofReal (1 - q) = 0) : ENNReal.ofReal (1 - p) = 0 := by
-  have hq : q = 1 :=
-    Set.Icc.coe_eq_one.1 ((le_one q).antisymm (sub_nonpos.1 (ENNReal.ofReal_eq_zero.1 h)))
-  simp [h1 hq]
-
 /-- The likelihood ratio is finite if the law of parameter `p` is absolutely continuous with respect
 to that of parameter `q`, which is what the hypotheses say; they hold if `0 < q < 1`. -/
 theorem bernoulliLikelihoodRatio_ne_top (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) (b : Bool) :
@@ -89,22 +83,25 @@ theorem bernoulliLikelihoodRatio_ne_top (h0 : q = 0 → p = 0) (h1 : q = 1 → p
     (ENNReal.div_eq_top_iff.1 hd).elim (fun hd ↦ hd.1 (hac hd.2)) fun hd ↦ ha hd.1
   cases b
   · rw [bernoulliLikelihoodRatio_false]
-    exact h ENNReal.ofReal_ne_top (ofReal_one_sub_eq_zero_of_imp h1)
+    exact h ENNReal.ofReal_ne_top (by simpa only [ofReal_one_sub_eq_zero_iff] using h1)
   · rw [bernoulliLikelihoodRatio_true]
-    exact h ENNReal.ofReal_ne_top (ofReal_eq_zero_of_imp h0)
+    exact h ENNReal.ofReal_ne_top (by simpa only [ofReal_eq_zero_iff] using h0)
 
 /-- The likelihood ratio is the density of the Bernoulli law of parameter `p` with respect to that
 of parameter `q`. The hypotheses say that the first law is absolutely continuous with respect to the
 second one; they hold if `0 < q < 1`. -/
 theorem withDensity_bernoulliLikelihoodRatio (h0 : q = 0 → p = 0) (h1 : q = 1 → p = 1) :
     Ber(true, false, q).withDensity (bernoulliLikelihoodRatio p q) = Ber(true, false, p) := by
+  have h0' : ENNReal.ofReal q = 0 → ENNReal.ofReal p = 0 := by
+    simpa only [ofReal_eq_zero_iff] using h0
+  have h1' : ENNReal.ofReal (1 - q) = 0 → ENNReal.ofReal (1 - p) = 0 := by
+    simpa only [ofReal_one_sub_eq_zero_iff] using h1
   refine Measure.ext fun s hs ↦ ?_
   rw [withDensity_apply _ hs, ← lintegral_indicator hs, ← lintegral_indicator_one hs,
     Probability.lintegral_bernoulliMeasure_eq_ofReal,
     Probability.lintegral_bernoulliMeasure_eq_ofReal]
   by_cases ht : true ∈ s <;> by_cases hf : false ∈ s <;>
-    simp [ht, hf, ENNReal.mul_div_cancel' (ofReal_eq_zero_of_imp h0),
-      ENNReal.mul_div_cancel' (ofReal_one_sub_eq_zero_of_imp h1)]
+    simp [ht, hf, ENNReal.mul_div_cancel' h0', ENNReal.mul_div_cancel' h1']
 
 /-- The likelihood ratio is positive almost everywhere for the law in the numerator. -/
 theorem ae_bernoulliLikelihoodRatio_ne_zero (p q : I) :
