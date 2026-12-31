@@ -112,6 +112,42 @@ noncomputable def IsTree.neighborSetEquivConnectedComponentCompl (hG : G.IsTree)
         ⟨x, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj x.property).symm⟩ := by
   rfl
 
+/-- After deleting a vertex `r` of a tree, each remaining connected component contains a unique
+neighbour of `r`. This is that neighbour, obtained as the inverse image of the component. -/
+noncomputable def _root_.SimpleGraph.IsTree.cutRoot (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) : c :=
+  let E := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r
+  ⟨⟨(E.symm c).val, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj (E.symm c).property).symm⟩,
+    by
+    apply (ConnectedComponent.mem_supp_iff c _).2
+    exact (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hG r _).symm.trans
+      (E.apply_symm_apply c)⟩
+
+/-- The root of each component left after deleting a vertex is adjacent to the deleted vertex. -/
+theorem _root_.SimpleGraph.IsTree.cutRoot_adj (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) :
+    G.Adj r (SimpleGraph.IsTree.cutRoot hG r c).val.val :=
+  ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r).symm c).property
+
+/-- The only neighbour of a deleted vertex of a tree in a remaining component is the root of that
+component. -/
+theorem _root_.SimpleGraph.IsTree.cutRoot_unique (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) (v : c) (hv : G.Adj r v.val.val) :
+    v = SimpleGraph.IsTree.cutRoot hG r c := by
+  let E := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r
+  let a : G.neighborSet r := ⟨v.val.val, hv⟩
+  have ha : a = E.symm c := by
+    rw [E.eq_symm_apply]
+    dsimp only [E]
+    rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply]
+    exact (ConnectedComponent.mem_supp_iff c _).1 v.property
+  exact Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborSet r ↦ x.val) ha))
+
+/-- Every connected component left after deleting a vertex of a tree is itself a tree. -/
+theorem _root_.SimpleGraph.IsTree.induce_compl_connectedComponent_isTree (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) : c.toSimpleGraph.IsTree :=
+  (hG.isAcyclic.induce _).isTree_connectedComponent c
+
 /-- **Deleting a vertex of degree `n` from a finite tree leaves `n` components, and they are paths
 as soon as the complement has degree at most two.**
 

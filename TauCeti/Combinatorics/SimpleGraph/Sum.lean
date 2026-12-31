@@ -217,6 +217,18 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
 
+/-- Vertices connected by a walk in an indexed disjoint union lie in the same fiber. -/
+theorem fst_eq_of_reachable_iSup_map_sigmaMk {ι : Type*} {V : ι → Type*}
+    (G : ∀ i, SimpleGraph (V i)) {p q : Σ i, V i}
+    (h : (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).Reachable p q) : p.1 = q.1 := by
+  obtain ⟨w⟩ := h
+  induction w with
+  | nil => rfl
+  | cons huv _ ih =>
+    refine Eq.trans ?_ ih
+    by_contra hne
+    exact not_adj_iSup_map_sigmaMk_of_fst_ne G hne huv
+
 /-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
 @[simp]
 theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
