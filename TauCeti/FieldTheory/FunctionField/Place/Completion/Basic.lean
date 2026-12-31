@@ -152,6 +152,13 @@ theorem isClosed_completionPlace_filtration (a : ℤ) :
   simp only [SetLike.mem_coe, mem_filtration_iff, completionPlace_valuation, Set.mem_ofPred_eq,
     Valuation.restrict_le_iff, valuation_completionEmbedding, P.valuation_eq_exp_neg_ord hs0, hs]
 
+/-- Each step of the order filtration of the completed field is open. -/
+theorem isOpen_completionPlace_filtration (a : ℤ) :
+    IsOpen (P.completionPlace.filtration a : Set P.Completion) := by
+  obtain ⟨s, -, hs⟩ := P.completionPlace.exists_ne_zero_coe_filtration_eq_preimage a
+  rw [hs]
+  exact P.isOpen_completionPlace_integers.preimage (continuous_const_mul s)
+
 /-- Completeness of the completed field, read through the order filtration: if the terms of a
 sequence agree to increasing order, `g n ≡ g m` to order `m` whenever `m ≤ n`, then some completed
 function agrees with each term `g n` to order `n`. -/
