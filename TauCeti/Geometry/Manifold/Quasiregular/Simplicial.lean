@@ -59,6 +59,8 @@ The points of the open simplices with `n + 1` vertices are written as the points
   nonempty manifold.
 * `TauCeti.IsOrientationPreservingSimplicialMap.simplicialOuterDistortion_lt_top`: `K_p < ∞`
   for finitely many top simplices.
+* `TauCeti.IsOrientationPreservingSimplicialMap.simplicialOuterDistortion_lt_top_of_compactSpace`:
+  `K_p < ∞` for a compact manifold.
 * `TauCeti.IsOrientationPreservingSimplicialMap.isQuasiregularMap`: an orientation-preserving
   simplicial map of a compact manifold is quasiregular.
 
@@ -306,6 +308,18 @@ theorem simplicialOuterDistortion_lt_top (h : IsOrientationPreservingSimplicialM
     (Finset.single_le_sum (f := fun σ ↦ ENNReal.ofReal (C σ)) (fun _ _ ↦ zero_le)
       (Finset.mem_univ _))
 
+/-- **Orientation-preserving simplicial maps of compact manifolds have bounded pointwise
+distortion.** The supremum `K_p` of the pointwise outer distortions of an orientation-preserving
+simplicial map of `C¹`-triangulated oriented Riemannian manifolds is finite if the source is
+compact. -/
+theorem simplicialOuterDistortion_lt_top_of_compactSpace [CompactSpace M]
+    (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂) :
+    oM.simplicialOuterDistortion oN κ₁ κ₂ s < ⊤ :=
+  have : CompactSpace (Realization K₁) := κ₁.symm.compactSpace
+  have : Finite α := K₁.compactSpace_realization_iff_finite.1 inferInstance
+  h.simplicialOuterDistortion_lt_top h₁ h₂ (Set.toFinite _)
+
 omit [NeZero n] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
 /-- The supremum `K_p` of the pointwise outer distortions of an orientation-preserving simplicial
@@ -336,14 +350,16 @@ theorem isQuasiregularMap_of_finite (h : IsOrientationPreservingSimplicialMap oM
   (h₁.isKQuasiregularMap_simplicialManifoldMap h₂
     (h.simplicialOuterDistortion_lt_top h₁ h₂ hfin)).isQuasiregularMap
 
-/-- **Orientation-preserving simplicial maps of compact manifolds are quasiregular.** -/
+/-- **Orientation-preserving simplicial maps of compact manifolds are quasiregular.** The constant
+can be taken to be `max(1, K_p)`, by
+`TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap` and
+`TauCeti.IsOrientationPreservingSimplicialMap.simplicialOuterDistortion_lt_top_of_compactSpace`. -/
 theorem isQuasiregularMap [CompactSpace M]
     (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) (h₁ : IsSmoothTriangulation I 1 κ₁)
     (h₂ : IsSmoothTriangulation J 1 κ₂) :
     IsQuasiregularMap oM oN (simplicialManifoldMap κ₁ κ₂ s) :=
-  have : CompactSpace (Realization K₁) := κ₁.symm.compactSpace
-  have : Finite α := K₁.compactSpace_realization_iff_finite.1 inferInstance
-  h.isQuasiregularMap_of_finite h₁ h₂ (Set.toFinite _)
+  (h₁.isKQuasiregularMap_simplicialManifoldMap h₂
+    (h.simplicialOuterDistortion_lt_top_of_compactSpace h₁ h₂)).isQuasiregularMap
 
 end IsOrientationPreservingSimplicialMap
 
