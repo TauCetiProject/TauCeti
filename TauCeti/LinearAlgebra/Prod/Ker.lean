@@ -44,6 +44,8 @@ between the two maps. For injective `f` and `g` such a relation is determined by
   the inclusion of the first factor.
 * `LinearMap.kerCoprodEquivOfInjective`: for injective `f` and `g`, the kernel of `f.coprod g` is
   `range f ⊓ range g`.
+* `TauCeti.Submodule.span_singleton_one_zero_eq_fst`: in `R × M` the first factor `R × 0`, the
+  kernel of the second projection, is spanned by `(1, 0)`.
 -/
 
 public section
@@ -162,3 +164,18 @@ theorem coe_kerCoprodEquivOfInjective_apply {f : G →ₗ[R] A} {g : B →ₗ[R]
 end Ring
 
 end LinearMap
+
+namespace TauCeti
+
+/-- The first factor `R × 0` of `R × M`, the kernel of the second projection, is spanned by
+`(1, 0)`. -/
+@[simp]
+theorem Submodule.span_singleton_one_zero_eq_fst (R M : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] : Submodule.span R {((1, 0) : R × M)} = Submodule.fst R R M := by
+  ext w
+  rw [Submodule.mem_span_singleton, Submodule.mem_fst]
+  refine ⟨?_, fun hw ↦ ⟨w.1, Prod.ext (by simp) (by simp [hw])⟩⟩
+  rintro ⟨c, rfl⟩
+  simp
+
+end TauCeti

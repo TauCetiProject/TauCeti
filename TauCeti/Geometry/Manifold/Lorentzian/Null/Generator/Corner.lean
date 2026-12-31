@@ -161,9 +161,10 @@ theorem exists_isGeodesicOn_comp_of_range_eq [IsManifold J 2 N]
   obtain ⟨X, hX, V, hV, ε, hε, Φ, -, h⟩ :=
     exists_vectorField_localFlow hJ hF hU hF2 hL1 hLS hy
   obtain ⟨h0, hcurve, hmem⟩ := h y (mem_of_mem_nhds hV)
-  obtain ⟨φ, u, hu, hu', h0u, hφ0, hφu, hφ, hgeo, hvel, hnull⟩ :=
+  obtain ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ, hgeo, hvel, hnull⟩ :=
     hL.exists_isGeodesicOn_comp_of_isMIntegralCurveOn hF hcov hk hU hF2 hL1 hX hcurve
       isOpen_Ioo ordConnected_Ioo (fun t ht ↦ (hmem t ht).1.1) ⟨neg_lt_zero.2 hε, hε⟩
+  have hφu : MapsTo φ u (Ioo (-ε) ε) := himage ▸ mapsTo_image φ u
   rw [h0] at hvel
   exact ⟨Φ y ∘ φ, u, hu, hu', h0u, (congrArg (Φ y) hφ0).trans h0,
     fun t ht ↦ (hmem _ (hφu ht)).1.1,

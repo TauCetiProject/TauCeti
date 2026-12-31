@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.Translation.Groupoid
 import TauCeti.Geometry.Manifold.Flow.AxisChart
-import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -189,11 +187,7 @@ theorem isMIntegralCurveOn_symm_add_smul_parallelVectorField
   obtain ⟨Φ, -, htarget, -, hsymm, hΦ⟩ :=
     exists_partialDiffeomorph_mfderiv_parallelVectorField_eq he w
   rw [← htarget] at hs
-  simpa only [Function.comp_def, hsymm] using
-    ((isMIntegralCurve_translation w z).isMIntegralCurveOn s).map_of_mfderiv_eq
-      (fun t ht ↦ Φ.symm.mdifferentiableAt one_ne_zero (hs t ht))
-      fun t ht ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq one_ne_zero (Y := fun _ ↦ w) hΦ
-        (hs t ht)
+  simpa only [hsymm] using (Φ.isMIntegralCurveOn_symm_add_smul one_ne_zero hΦ z).mono hs
 
 end Chart
 
