@@ -33,7 +33,8 @@ objects.
 If `C` is a groupoid, then `T` is itself an equivalence
 (`TauCeti.CategoryTheory.classifyingSpace.isEquivalence_toFundamentalGroupoid`), and `π₁(BC)` at the
 vertex of `X` is the group of automorphisms of `X` in `C`
-(`TauCeti.CategoryTheory.classifyingSpace.endMulEquiv`). In particular `π₁(BG) ≃ G` for a group `G`.
+(`TauCeti.CategoryTheory.classifyingSpace.endMulEquiv`). In particular `π₁(BG) ≃ G` for a group `G`
+(`TauCeti.CategoryTheory.classifyingSpace.singleObjMulEquiv`).
 
 ## Outline of the proof
 
@@ -294,5 +295,24 @@ theorem mapOfEq_endMulEquiv {C : Type u₁} [Category.{v₁} C] [IsGroupoid C] {
   -- The object `(FreeGroupoid.map F).obj (.mk X)` is `.mk (F.obj X)` by definition
   -- (`FreeGroupoid.map_obj_mk`).
   exact h.trans (endFreeGroupoidMulEquiv_of_homMk (F.map f.asHom))
+
+/-- **The fundamental group of `BG` is `G`**, for a group `G` with classifying space `BG` that of
+the category `SingleObj G`, by sending an element to the class of its edge. -/
+noncomputable def singleObjMulEquiv (G : Type u) [Group G] :
+    G ≃* FundamentalGroup (classifyingSpace (SingleObj G)) (vertex (SingleObj.star G)) :=
+  (SingleObj.toEnd G).trans (endMulEquiv (SingleObj.star G))
+
+@[simp]
+theorem singleObjMulEquiv_apply {G : Type u} [Group G] (g : G) :
+    singleObjMulEquiv G g =
+      FundamentalGroup.fromPath (.mk (edge (X := SingleObj.star G) (Y := SingleObj.star G) g)) :=
+  (rfl)
+
+/-- The isomorphisms `singleObjMulEquiv` are natural in the group. -/
+theorem mapOfEq_singleObjMulEquiv {G : Type u₁} [Group G] {H : Type u₂} [Group H] (φ : G →* H)
+    (g : G) :
+    FundamentalGroup.mapOfEq (y := vertex (SingleObj.star H)) (mapOfFunctor φ.toFunctor)
+      (mapOfFunctor_vertex φ.toFunctor _) (singleObjMulEquiv G g) = singleObjMulEquiv H (φ g) :=
+  mapOfEq_endMulEquiv φ.toFunctor (SingleObj.toEnd G g)
 
 end TauCeti.CategoryTheory.classifyingSpace

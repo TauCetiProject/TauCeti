@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
 public import TauCeti.Topology.Homotopy.MappingPath.Transport
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
@@ -42,6 +43,9 @@ the inclusion by constant paths.
   `CategoryTheory.Functor.structuredArrowToHomotopyFiber F d`: the comparison maps.
 * `CategoryTheory.Functor.classifyingSpaceFiberMap F d`: the map from the classifying space of the
   strict fibre of `F` over `d` to the fibre of `BF` over `[d]`.
+* `TauCeti.CategoryTheory.classifyingSpace.toHomotopyFiber K F h`: for functors `K` and `F` in
+  arbitrary universes whose composite is constant at `d`, the lift of `BK` to the homotopy fibre of
+  `BF` over `[d]` by constant paths.
 
 ## Main results
 
@@ -60,6 +64,9 @@ the inclusion by constant paths.
 * `CategoryTheory.Functor.joined_costructuredArrowToHomotopyFiber_vertex_iff` and
   `CategoryTheory.Functor.joined_structuredArrowToHomotopyFiber_vertex_iff`: the path components of
   the images of vertices.
+* `TauCeti.CategoryTheory.classifyingSpace.map_comp_toHomotopyFiber`: naturality of
+  `toHomotopyFiber`. For the inclusion of the strict fibre it is the inclusion by constant paths
+  (`TauCeti.CategoryTheory.classifyingSpace.map_id_comp_toHomotopyFiber_fiberInclusion`).
 
 ## References
 
@@ -71,7 +78,7 @@ public section
 
 open TauCeti TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace unitInterval
 
-universe v u
+universe v₁ v₂ v₃ v₄ v₅ v₆ v u₁ u₂ u₃ u₄ u₅ u₆ u
 
 namespace CategoryTheory.NatTrans
 
@@ -473,3 +480,70 @@ theorem joined_structuredArrowToHomotopyFiber_vertex_iff {X : StructuredArrow d 
   exact joined_mk_vertex_iff (edge X.hom).symm q
 
 end CategoryTheory.Functor
+
+/-! ### Null composites in arbitrary universes -/
+
+open CategoryTheory
+
+namespace TauCeti.CategoryTheory.classifyingSpace
+
+variable {J : Type u₁} [Category.{v₁} J] {C : Type u₂} [Category.{v₂} C] {D : Type u₃}
+  [Category.{v₃} D] (K : J ⥤ C) (F : C ⥤ D) {d : D} (h : K ⋙ F = (Functor.const J).obj d)
+
+/-- For functors `K : J ⥤ C` and `F : C ⥤ D` whose composite is constant at `d`, the map from `BJ`
+to the homotopy fibre of `BF` over the vertex of `d`, given by `BK` and constant paths. The three
+categories may lie in different universes. -/
+noncomputable def toHomotopyFiber :
+    C(classifyingSpace J, MappingPathFiber (mapOfFunctor F) (vertex d)) :=
+  (MappingPathFiber.ofFiber _ _).comp
+    ⟨fun p ↦ ⟨mapOfFunctor K p, by
+      rw [Set.mem_preimage, ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, h]
+      simp⟩, by fun_prop⟩
+
+/-- The points of the homotopy fibre of `BF` given by `toHomotopyFiber K F h`. -/
+@[simp]
+theorem toHomotopyFiber_val (p : classifyingSpace J) :
+    (toHomotopyFiber K F h p).val = (mapOfFunctor K p, ContinuousMap.const I (vertex d)) :=
+  MappingPathFiber.ofFiber_val ..
+
+/-- The map `toHomotopyFiber K F h` is a lift of `BK`. -/
+@[simp]
+theorem proj_comp_toHomotopyFiber :
+    (MappingPathFiber.proj _ _).comp (toHomotopyFiber K F h) = mapOfFunctor K := by
+  ext p
+  simp
+
+/-- The maps `toHomotopyFiber` are natural: functors `A`, `B` and `E` which carry `K`, `F` and `d`
+strictly to `K'`, `F'` and `d'` intertwine them with the map of homotopy fibres. -/
+theorem map_comp_toHomotopyFiber {J' : Type u₄} [Category.{v₄} J'] {C' : Type u₅}
+    [Category.{v₅} C'] {D' : Type u₆} [Category.{v₆} D'] {K' : J' ⥤ C'} {F' : C' ⥤ D'} {d' : D'}
+    (h' : K' ⋙ F' = (Functor.const J').obj d') {A : J ⥤ J'} {B : C ⥤ C'} {E : D ⥤ D'}
+    (hK : K ⋙ B = A ⋙ K') (hF : F ⋙ E = B ⋙ F') (hd : E.obj d = d') :
+    (MappingPathFiber.map (mapOfFunctor B) (mapOfFunctor E)
+      (by rw [← mapOfFunctor_comp, ← mapOfFunctor_comp, hF])
+      ((mapOfFunctor_vertex E d).trans (congrArg vertex hd))).comp (toHomotopyFiber K F h) =
+      (toHomotopyFiber K' F' h').comp (mapOfFunctor A) := by
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  rw [ContinuousMap.comp_apply, MappingPathFiber.map_val, toHomotopyFiber_val,
+    ContinuousMap.comp_apply, toHomotopyFiber_val, ← ContinuousMap.comp_apply,
+    ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, ← mapOfFunctor_comp, hK]
+  exact Prod.ext rfl (by ext; simp [hd])
+
+/-- For the inclusion of the strict fibre of `F` over `d`, the map `toHomotopyFiber` is the map
+`F.classifyingSpaceFiberMap d` followed by the inclusion of the fibre of `BF` as constant paths. The
+two homotopy fibres are identified by `mapOfFunctor F = BF`. -/
+theorem map_id_comp_toHomotopyFiber_fiberInclusion {C D : Type (max u v)} [Category.{v} C]
+    [Category.{v} D] (F : C ⥤ D) (d : D) :
+    (MappingPathFiber.map (f' := F.classifyingSpaceMap.hom) (k' := vertex d) (.id _) (.id _)
+        (by rw [ContinuousMap.id_comp, ContinuousMap.comp_id, mapOfFunctor_eq_classifyingSpaceMap])
+        (ContinuousMap.id_apply _)).comp
+        (toHomotopyFiber Functor.Fiber.fiberInclusion F
+          (Functor.Fiber.fiberInclusion_comp_eq_const (S := d))) =
+      (MappingPathFiber.ofFiber F.classifyingSpaceMap.hom (vertex d)).comp
+        (F.classifyingSpaceFiberMap d) := by
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  rw [ContinuousMap.comp_apply, MappingPathFiber.map_val, toHomotopyFiber_val,
+    ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val, Functor.coe_classifyingSpaceFiberMap,
+    mapOfFunctor_eq_classifyingSpaceMap, ContinuousMap.id_comp, ContinuousMap.id_apply]
+
+end TauCeti.CategoryTheory.classifyingSpace

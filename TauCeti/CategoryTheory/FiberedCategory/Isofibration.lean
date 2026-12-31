@@ -41,6 +41,8 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
 * `CategoryTheory.Functor.IsIsofibration.of_isFibered` and
   `CategoryTheory.Functor.IsIsofibration.of_isFibered_op`: fibrations and opfibrations are
   isofibrations.
+* `CategoryTheory.Functor.IsIsofibration.isFibered_of_isGroupoid`: conversely, an isofibration over
+  a groupoid is a fibration.
 * `CategoryTheory.Functor.IsIsofibration.op_iff`: duality for opposite functors.
 * `CategoryTheory.Functor.IsIsofibration.id`, `comp`, `prod`, `prod_fst`, `prod_snd`: closure
   and basic product projection witnesses.
@@ -194,6 +196,11 @@ instance of_isFibered (p : 𝒳 ⥤ 𝒮) [p.IsFibered] : p.IsIsofibration :=
 /-- Every opfibered functor (`p.op.IsFibered`) is an isofibration. -/
 instance of_isFibered_op (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] : p.IsIsofibration :=
   of_op p
+
+/-- An isofibration over a groupoid is fibred. -/
+lemma isFibered_of_isGroupoid (p : 𝒳 ⥤ 𝒮) [IsGroupoid 𝒮] [p.IsIsofibration] : p.IsFibered :=
+  (IsFibered.iff_exists_isStronglyCartesian p).mpr fun a R f =>
+    (iff_exists_isStronglyCartesian_iso p).mp inferInstance a R (asIso f)
 
 /-- The identity functor is an isofibration. -/
 instance id (𝒮 : Type*) [Category* 𝒮] : (𝟭 𝒮).IsIsofibration where
