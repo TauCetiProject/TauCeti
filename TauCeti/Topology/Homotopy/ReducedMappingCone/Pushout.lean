@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.ReducedMappingCone.Basic
+import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # The reduced mapping cone as a pushout
