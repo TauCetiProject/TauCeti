@@ -46,10 +46,8 @@ example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) : IsNumeraire (
 
 /-! ### The zero utility -/
 
-/-- Every element of every set of functions is a numeraire for the utility `0`. -/
-theorem isNumeraireFor_zero {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧)
-    {𝓔 : Set (𝓧 → ℝ≥0∞)} {X : 𝓧 → ℝ≥0∞} (hX : X ∈ 𝓔) :
-    IsNumeraireFor EVarUtility.zero X 𝓔 P := by
+example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) {𝓔 : Set (𝓧 → ℝ≥0∞)} {X : 𝓧 → ℝ≥0∞}
+    (hX : X ∈ 𝓔) : IsNumeraireFor EVarUtility.zero X 𝓔 P := by
   refine ⟨hX, fun Y _ ↦ ?_, fun Y _ ↦ ?_⟩ <;> simp [EVarUtility.deriv_zero, erealIntegral_def]
 
 end TauCeti.Examples.UtilityNumeraire
