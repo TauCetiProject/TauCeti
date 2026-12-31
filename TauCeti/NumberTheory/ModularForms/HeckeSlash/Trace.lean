@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 public import TauCeti.NumberTheory.HeckeRing.StabConjugation
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -137,13 +139,8 @@ theorem isFiniteRelIndex_ratCast_conj
     exact Subgroup.finiteIndex_of_finite_quotient
   have hmap : (ConjAct.toConjAct δ⁻¹ • Γ₁).map φ =
       ConjAct.toConjAct (φ δ)⁻¹ • Γ₁.map φ := by
-    -- Express the conjugation action as subgroup maps so `map_map` applies to both sides.
-    change (Γ₁.map (MulAut.conj δ⁻¹).toMonoidHom).map φ =
-      (Γ₁.map φ).map (MulAut.conj (φ δ)⁻¹).toMonoidHom
-    rw [Subgroup.map_map, Subgroup.map_map]
-    congr 1
-    ext g
-    simp
+    rw [Subgroup.conjAct_smul_eq_map, Subgroup.map_map_conj, map_inv φ,
+      ← Subgroup.conjAct_smul_eq_map]
   simpa only [hmap] using h.map φ
 
 /-- The rational slash sum equals the trace of the translate by any representative of the

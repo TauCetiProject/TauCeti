@@ -11,7 +11,6 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Independence.Basic
 
@@ -121,10 +120,9 @@ theorem hasLaw_and_indep_of_setIntegral_cexp_inner_eq {Ω E : Type*} [NormedAddC
     simpa using hr
   have key (A : Set Ω) (hA : MeasurableSet[m] A) : HasLaw Y (P A • ν) (P.restrict A) := by
     have : IsFiniteMeasure (P A • ν) := ν.smul_finite (measure_ne_top P A)
-    refine ⟨hY.restrict, Measure.ext_of_map_inner fun u ↦
-      Measure.ext_of_charFun (funext fun r ↦ ?_)⟩
-    rw [charFun_map_inner, charFun_map_inner, charFun_apply, integral_map hY.restrict (by fun_prop),
-      h A hA, TauCeti.charFun_smul_measure, measureReal_def]
+    refine ⟨hY.restrict, Measure.ext_of_charFun_of_secondCountable (funext fun u ↦ ?_)⟩
+    rw [charFun_apply, integral_map hY.restrict (by fun_prop), h A hA,
+      TauCeti.charFun_smul_measure, measureReal_def]
   exact ⟨by simpa using key .univ .univ, indep_comap_of_forall_hasLaw_restrict key⟩
 
 /-- The characteristic function of a linear combination `∑ i ∈ s, c i • X i` of independent random

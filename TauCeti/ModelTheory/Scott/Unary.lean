@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.Scott.AshKnight
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
@@ -17,11 +18,15 @@ of one unary predicate, a structure is a set with each element coloured by the u
 satisfies. Two tuples with the same atomic type have the same equality pattern and the same
 colours entry by entry, so a colour-preserving permutation carries one to the other, and every
 colour-preserving permutation is an automorphism. Tuples with the same atomic type are therefore
-back-and-forth equivalent at every level: such a structure stabilizes internally at zero, and its
-Scott height is at most `ω`, whatever its cardinality.
+back-and-forth equivalent at every level: such a structure stabilizes internally at zero, its
+Ash–Knight rank is zero, and its Scott height is at most `ω`, whatever its cardinality.
 
 The bound `ω` cannot be lowered uniformly: pure sets, the structures of the empty language, of
 `m` elements have Scott height `m + 1` (`TauCeti.scottHeight_empty_eq_natCard_add_one`).
+
+If the language additionally has finitely many relation symbols, every automorphism orbit is
+defined without parameters by the finitary atomic diagram (`Σ^in_0`), so the parameterless Scott
+rank is `1`, again whatever the cardinality.
 
 ## Main results
 
@@ -31,6 +36,9 @@ The bound `ω` cannot be lowered uniformly: pure sets, the structures of the emp
 * `TauCeti.selfStabilizationOrdinal_eq_zero_of_unary` and
   `TauCeti.internalScottRank_eq_one_of_unary` give its stabilization ordinal and internal rank.
 * `TauCeti.scottHeight_le_omega0_of_unary`: its Scott height is at most `ω`.
+* `TauCeti.ashKnightRank_eq_zero_of_unary`: its Ash–Knight rank is `0`.
+* `TauCeti.parameterlessScottRank_eq_one_of_unary`: when the language is also finite, its
+  parameterless Scott rank is `1`.
 -/
 
 public section
@@ -93,5 +101,19 @@ theorem scottHeight_le_omega0_of_unary : scottHeight (L := L) M ≤ ω :=
   scottHeight_le <| by
     simpa only [zero_add] using
       (selfStabilizesCompletely_zero_of_unary (L := L) M).stabilizesCompletely_add_omega0
+
+/-- Every structure in a relational language of arity at most one has Ash–Knight rank `0`. -/
+theorem ashKnightRank_eq_zero_of_unary : ashKnightRank (L := L) M = 0 := by
+  have h := ashKnightRank_le_two_mul_selfStabilizationOrdinal (L := L) M
+  rw [selfStabilizationOrdinal_eq_zero_of_unary M, mul_zero] at h
+  exact le_antisymm h bot_le
+
+/-- **Parameterless Scott rank in a finite unary language.** Every structure, of any cardinality,
+in a finite relational language whose relation symbols all have arity at most one has
+parameterless Scott rank `1`. -/
+theorem parameterlessScottRank_eq_one_of_unary [Finite (Σ k, L.Relations k)] :
+    parameterlessScottRank (L := L) M = 1 :=
+  parameterlessScottRank_eq_one_of_sameAtomicType fun _ _ _ =>
+    exists_equiv_comp_eq_of_sameAtomicType_of_unary
 
 end TauCeti
