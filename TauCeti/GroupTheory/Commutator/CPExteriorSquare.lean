@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 
 /-!
@@ -378,9 +379,7 @@ theorem kappa_injective_of_isCyclic_quotient [IsCyclic (G ⧸ A)] :
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic (G ⧸ A))
   obtain ⟨s, rfl⟩ := QuotientGroup.mk'_surjective A g
   have hs : Subgroup.zpowers s ⊔ A = ⊤ := by
-    rw [← MonoidHom.map_zpowers] at hg
-    simpa only [Subgroup.comap_map_eq, QuotientGroup.ker_mk', Subgroup.comap_top] using
-      congrArg (Subgroup.comap (QuotientGroup.mk' A)) hg
+    rwa [sup_comm, ← QuotientGroup.map_mk'_eq_top, MonoidHom.map_zpowers]
   refine (injective_iff_map_eq_one _).mpr fun w hw => ?_
   obtain ⟨a, _, rfl⟩ := exists_wedge_of_zpowers_sup_eq_top hs w
   apply wedge_eq_one_iff.mpr
