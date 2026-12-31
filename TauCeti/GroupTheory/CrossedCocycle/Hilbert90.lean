@@ -18,7 +18,7 @@ import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 For a finite group acting faithfully on a field by automorphisms,
 `exists_eq_smul_one_of_aut` identifies each unit-valued crossed cocycle with a gauge
-transform of the trivial one. For a homomorphism with finite image in a group acting
+transform of the trivial one. For a homomorphism whose image is finite and acts
 faithfully on the field, `exists_eq_smul_of_eqOn_ker` identifies two crossed cocycles
 for the induced action up to gauge if they agree on the kernel.
 
@@ -36,11 +36,11 @@ namespace TauCeti.CrossedCocycle
 -- For a general action on K, use the action on units of the faithful-action theorem.
 attribute [local instance] Units.mulDistribMulActionRight
 
-variable {G K : Type*} [Group G] [Field K] [MulSemiringAction G K] [FaithfulSMul G K]
+variable {G K : Type*} [Group G] [Field K] [MulSemiringAction G K]
 
 /-- Every unit-valued crossed cocycle for a finite group acting faithfully on a field
 by automorphisms is a gauge transform of the trivial cocycle. -/
-theorem exists_eq_smul_one_of_aut [Finite G]
+theorem exists_eq_smul_one_of_aut [FaithfulSMul G K] [Finite G]
     (c : CrossedCocycle (MulDistribMulAction.toMulAut G Kˣ)) :
     ∃ b : Kˣ, c = b • (1 : CrossedCocycle _) := by
   -- Mathlib's coboundary uses the reciprocal of the gauge convention.
@@ -53,10 +53,11 @@ theorem exists_eq_smul_one_of_aut [Finite G]
   rw [inv_apply, div_eq_iff_eq_mul, eq_inv_mul_iff_mul_eq] at he
   exact he
 
-/-- For a homomorphism with finite image in a group acting faithfully on a field,
+/-- For a homomorphism whose image is finite and acts faithfully on a field,
 two unit-valued crossed cocycles for the induced action are gauge equivalent if they
 agree on the kernel. -/
-theorem exists_eq_smul_of_eqOn_ker {E : Type*} [Group E] {f : E →* G} [Finite f.range]
+theorem exists_eq_smul_of_eqOn_ker {E : Type*} [Group E] {f : E →* G}
+    [Finite f.range] [FaithfulSMul f.range K]
     (c d : CrossedCocycle ((MulDistribMulAction.toMulAut G Kˣ).comp f))
     (h : ∀ a ∈ f.ker, c a = d a) : ∃ b : Kˣ, c = b • d := by
   have hk : ∀ a ∈ f.rangeRestrict.ker, (c / d) a = 1 := by
