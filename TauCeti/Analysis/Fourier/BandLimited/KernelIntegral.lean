@@ -217,13 +217,20 @@ theorem exists_eLpNorm_two_fourierInv_restrict_le_of_tsupport_subset_closedBall 
     have hx' : r < ‖x‖ := hx
     nlinarith [mul_le_mul_of_nonneg_left hx'.le ht.le, mul_nonneg ht.le (norm_nonneg x)]
   · grw [eLpNorm_mono_measure _ Measure.restrict_le_self, key]
-    rw [ENNReal.coe_mul, mul_left_comm, mul_assoc (C : ℝ≥0∞)]
-    refine mul_le_mul' le_rfl ?_
-    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-    rw [Real.mul_rpow zero_le_two ht.le]
-    push_cast
-    ring
+    refine le_of_eq ?_
+    calc _ = (C : ℝ≥0∞) * ENNReal.ofReal
+          ((1 + t * r) ^ (-(N : ℝ)) * (2 ^ N * A * (2 * t) ^ ((finrank ℝ V : ℝ) / 2))) := by
+          rw [ENNReal.ofReal_mul (p := (1 + t * r) ^ (-(N : ℝ))) (by positivity)]
+          ring
+      _ = (C : ℝ≥0∞) * ENNReal.ofReal ((2 ^ N * 2 ^ ((finrank ℝ V : ℝ) / 2) : ℝ≥0) *
+          (A * (t ^ ((finrank ℝ V : ℝ) / 2) * (1 + t * r) ^ (-(N : ℝ))))) := by
+          congr 2
+          rw [Real.mul_rpow zero_le_two ht.le]
+          push_cast
+          ring
+      _ = _ := by
+          rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
+          push_cast
+          ring
 
 end TauCeti

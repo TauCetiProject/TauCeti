@@ -385,15 +385,19 @@ private theorem exists_eLpNorm_two_fourierInv_littlewoodPaley_smul_le (N : ℕ) 
   refine ⟨C * (C₀ * R ^ ((finrank ℝ V : ℝ) / 2)), fun {m} hm {A} hA j r hr ↦ ?_⟩
   obtain ⟨hs, hd⟩ := h₀ hm hA j
   refine (hC (by positivity) (φ.contDiff_littlewoodPaley_smul (n := N) hm j) hs hd r hr).trans ?_
-  rw [mul_assoc C, ENNReal.coe_mul, mul_assoc (C : ℝ≥0∞), ← ENNReal.ofReal_coe_nnreal (p := _ * A),
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)
-  have key := scale_bound_le (N := N) (s := (finrank ℝ V : ℝ) / 2) hR
-    (by positivity : (0 : ℝ) ≤ C₀ * A) hr j
-  rw [div_eq_mul_inv, ← Real.rpow_natCast, ← Real.rpow_neg (by positivity), mul_assoc] at key
-  refine key.trans_eq ?_
-  push_cast
-  ring
+  calc _ ≤ (C : ℝ≥0∞) * ENNReal.ofReal ((C₀ * R ^ ((finrank ℝ V : ℝ) / 2) * A : ℝ≥0) *
+        (((2 : ℝ) ^ j) ^ ((finrank ℝ V : ℝ) / 2) * (1 + 2 ^ j * r) ^ (-(N : ℝ)))) := by
+        gcongr (C : ℝ≥0∞) * ENNReal.ofReal ?_
+        refine (Eq.trans_le ?_ (scale_bound_le (N := N) (s := (finrank ℝ V : ℝ) / 2) hR
+          (by positivity : (0 : ℝ) ≤ C₀ * A) hr j)).trans_eq ?_
+        · rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
+          ring
+        · push_cast
+          ring
+    _ = _ := by
+        rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
+        push_cast
+        ring
 
 /-- Off the ball of radius `r > 0`, the `L²` norms of the kernels of the pieces `ψⱼ • m` sum to at
 most `C A r ^ (-n / 2)`. -/
@@ -411,11 +415,14 @@ private theorem exists_tsum_eLpNorm_two_fourierInv_littlewoodPaley_smul_le [Nont
     (half_pos hn) (by linarith : (finrank ℝ V : ℝ) / 2 < N)
   lift D to ℝ≥0 using hD
   refine ⟨C * D, fun {m} hm {A} hA r hr ↦ (tsum_le_tsum fun j ↦ hC hm hA j r hr.le).trans ?_⟩
-  rw [ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) (h r hr).1,
-    mul_right_comm, ENNReal.coe_mul _ D, mul_assoc, ← ENNReal.ofReal_coe_nnreal (p := D),
-    ← ENNReal.ofReal_mul D.coe_nonneg]
-  gcongr
-  exact (h r hr).2
+  rw [ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) (h r hr).1]
+  calc _ ≤ ((C * A : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (D * r ^ (-((finrank ℝ V : ℝ) / 2))) := by
+        gcongr
+        exact (h r hr).2
+    _ = _ := by
+        rw [ENNReal.ofReal_mul D.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+        push_cast
+        ring
 
 /-- **The kernel series converges almost everywhere.** For a symbol with values in a complex Hilbert
 space satisfying Mihlin's condition of order `N > n / 2`, `n = dim V ≥ 1`, the series defining the
@@ -519,11 +526,15 @@ theorem _root_.ContDiffBump.exists_setLIntegral_eNorm_multiplierKernel_sub_sub_l
           h).trans_eq ?_
         rw [show 2 * (2 ^ j * R) * ‖h‖ = 2 ^ j * (2 * R * ‖h‖) by ring]
     _ ≤ (C * (C₀ * D) * A : ℝ≥0) := by
-        simp_rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ C₀ * A)]
-        rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, mul_assoc C, mul_right_comm C₀,
-          ENNReal.coe_mul, ENNReal.coe_mul (C₀ * A), ← NNReal.coe_mul, ENNReal.ofReal_coe_nnreal]
-        gcongr
-        exact hD _
+        simp_rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ C₀ * A), ENNReal.tsum_mul_left]
+        calc _ ≤ (C : ℝ≥0∞) * (ENNReal.ofReal (C₀ * A) * D) := by
+              gcongr
+              exact hD _
+          _ = _ := by
+              rw [ENNReal.ofReal_mul C₀.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+                ENNReal.ofReal_coe_nnreal]
+              push_cast
+              ring
 
 end Integrated
 
