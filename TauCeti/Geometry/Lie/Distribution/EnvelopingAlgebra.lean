@@ -188,12 +188,13 @@ theorem delta_mul_ofEnvelopingAlgebra (g : G)
     rw [TauCeti.UniversalEnvelopingAlgebra.map_ι]
     induction x with
     | tmul c X =>
-      rw [LieHom.baseChange_tmul, ofEnvelopingAlgebra_ι_tmul, ofEnvelopingAlgebra_ι_tmul,
-        mul_smul_comm, smul_mul_assoc, delta_mul_ofLieAlgebra, LieEquiv.coe_toLieHom,
-        Lie.tangentAd_apply]
+      simp only [LieHom.baseChange_tmul, ofEnvelopingAlgebra_ι_tmul, mul_smul_comm, smul_mul_assoc,
+        delta_mul_ofLieAlgebra, LieEquiv.coe_toLieHom, Lie.tangentAd_apply]
     | add x y hx hy => simp only [map_add, mul_add, add_mul, hx, hy]
   | add u v hu hv => simp only [map_add, mul_add, add_mul, hu, hv]
-  | mul u v hu hv => rw [map_mul, map_mul, map_mul, ← mul_assoc, hu, mul_assoc, hv, mul_assoc]
+  | mul u v hu hv =>
+    simp only [map_mul, ← mul_assoc, hu]
+    simp only [mul_assoc, hv]
 
 /-- A subalgebra of distributions which contains the derivatives at the identity contains the image
 of the enveloping algebra. -/

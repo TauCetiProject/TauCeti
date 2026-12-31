@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
-import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Distribution.ComplexPairing
 import TauCeti.Analysis.Distribution.JetVanishing
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Lie.TestFunction.Chart
 import TauCeti.Geometry.Lie.TestFunction.Partition
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 
 /-!
@@ -84,9 +86,8 @@ private theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) 
     (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
     (inChart T x).complexPairing φ = T (extendChartCLM I x φ) := by
   rw [complexPairing_apply, inChart_apply, inChart_apply]
-  conv_rhs =>
-    rw [← TestFunction.postcompCLM_re_add_I_smul_im φ, map_add, map_smul, map_add, map_smul,
-      smul_eq_mul]
+  conv_rhs => rw [← TestFunction.postcompCLM_re_add_I_smul_im φ]
+  simp only [map_add, map_smul, smul_eq_mul]
 
 /-- If `T` is supported on `K`, then its support in a chart consists of points of `K`. -/
 private theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
@@ -111,22 +112,19 @@ private theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
   rwa [mem_preimage, (extChartAt I x).left_inv
     (by simpa using mem_chartSourceOpens.1 q.property)] at this
 
-omit [T2Space M] [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
-/-- By the Leibniz rule, multiplying by a smooth function preserves the vanishing of the derivatives
-of order at most `N` at a point, in a chart. -/
-private theorem iteratedFDerivWithin_mul_eq_zero {χ f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} {x : M} {z : E}
-    (hz : z ∈ (extChartAt I x).target) {i : ℕ} (hf : ∀ j ≤ i, iteratedFDerivWithin ℝ j
-      (f ∘ (extChartAt I x).symm) (extChartAt I x).target z = 0) :
-    iteratedFDerivWithin ℝ i ((χ * f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) ∘ (extChartAt I x).symm)
-      (extChartAt I x).target z = 0 := by
-  have hsymm (g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      ContDiffOn ℝ i (g ∘ (extChartAt I x).symm) (extChartAt I x).target :=
-    (contMDiffOn_iff_contDiffOn.1 (g.contMDiff.comp_contMDiffOn
-      (contMDiffOn_extChartAt_symm x))).of_le (by exact_mod_cast le_top)
-  rw [ContMDiffMap.coe_mul]
-  refine norm_le_zero_iff.1 <| (norm_iteratedFDerivWithin_mul_le (hsymm χ) (hsymm f)
-    (isOpen_extChartAt_target x).uniqueDiffOn hz le_rfl).trans_eq ?_
-  exact Finset.sum_eq_zero fun j _ ↦ by rw [hf _ (Nat.sub_le i j), norm_zero, mul_zero]
+/-- The support of a distribution supported on `K` meets the support of a test function `a`, both
+read in a chart, in points of `K ∩ tsupport a`. -/
+private theorem tsupport_chartEquiv_inter_dsupport_inChart_subset {K : Set M} (hK : IsClosed K)
+    {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) {x : M}
+    {a : LieTestFunction I M} (ha : tsupport a ⊆ chartSourceOpens H x) :
+    tsupport (chartEquiv I x (restrict a ha)) ∩ dsupport (inChart T x) ⊆
+      extChartAt I x '' (K ∩ tsupport a) := by
+  rintro z ⟨hz, hzT⟩
+  rw [tsupport_chartEquiv, tsupport_restrict] at hz
+  obtain ⟨_, ⟨p, hp, rfl⟩, rfl⟩ := hz
+  have hps : (p : M) ∈ (extChartAt I x).source := by simpa using mem_chartSourceOpens.1 p.property
+  have := symm_mem_of_mem_dsupport_inChart hK hT ((extChartAt I x).map_source hps) hzT
+  exact mem_image_of_mem _ ⟨by rwa [(extChartAt I x).left_inv hps] at this, hp⟩
 
 /-- The part of a distribution in one chart, cut out by a test function `χ`, kills the functions
 flat along the support. -/
@@ -158,55 +156,32 @@ private theorem exists_apply_mul_eq_zero_of_chart {K : Set M} (hK : IsClosed K)
     simp [φ, a]
   have hflat (ℓ : ℂ →L[ℝ] ℝ) : inChart T x (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) = 0 := by
     have hmem : ∀ z ∈ tsupport (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) ∩ dsupport (inChart T x),
-        ∃ y ∈ K ∩ tsupport χ, ψ y = z := by
-      rintro z ⟨hz, hzS⟩
-      have hz' := tsupport_comp_subset (map_zero ℓ) φ hz
-      rw [tsupport_chartEquiv, tsupport_restrict] at hz'
-      obtain ⟨_, ⟨p, hp, rfl⟩, rfl⟩ := hz'
-      have hpψ := hsrc (haχ hp)
-      have := symm_mem_of_mem_dsupport_inChart hK hT (ψ.map_source hpψ) hzS
-      exact ⟨p, ⟨by rwa [ψ.left_inv hpψ] at this, haχ hp⟩, rfl⟩
+        z ∈ ψ '' (K ∩ tsupport χ) := fun z hz ↦
+      image_mono (inter_subset_inter_right K haχ) <|
+        tsupport_chartEquiv_inter_dsupport_inChart_subset hK hT ha
+          ⟨tsupport_comp_subset (map_zero ℓ) φ hz.1, hz.2⟩
     refine hN _ hmem fun z hz i hi ↦ ?_
     obtain ⟨y, hy, rfl⟩ := hmem z hz
     have hzt : ψ y ∈ ψ.target := ψ.map_source (hsrc hy.2)
-    have h : φ =ᶠ[𝓝 (ψ y)] a ∘ ψ.symm := by
-      filter_upwards [(isOpen_extChartAt_target x).mem_nhds hzt] with w hw
-      exact chartEquiv_restrict_apply_of_mem I x a ha hw
+    -- By the Leibniz rule, the derivatives of `χ f` vanish where those of `f` do.
+    have hφ0 : iteratedFDeriv ℝ i φ (ψ y) = 0 := by
+      have ho := (isOpen_extChartAt_target (I := I) x).mem_nhds hzt
+      have hd (g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : ContDiffAt ℝ ∞ (g ∘ ψ.symm) (ψ y) :=
+        (g.contDiffOn_comp_extend_symm (IsManifold.chart_mem_maximalAtlas x)).contDiffAt ho
+      have h : φ =ᶠ[𝓝 (ψ y)] fun w ↦ (χ.toContMDiffMap ∘ ψ.symm) w * (f ∘ ψ.symm) w := by
+        filter_upwards [ho] with w hw
+        exact (chartEquiv_restrict_apply_of_mem I x a ha hw).trans (by simp [a, ψ])
+      rw [(h.iteratedFDeriv ℝ i).eq_of_nhds]
+      refine iteratedFDeriv_mul_eq_zero_of_lt_add (m := 0) (n := i + 1) (k := i) (N := ∞)
+        (hd χ.toContMDiffMap) (hd f) (by simp) (fun j hj ↦ ?_) (by omega) (by exact_mod_cast le_top)
+      rw [← iteratedFDerivWithin_of_isOpen j (isOpen_extChartAt_target x) hzt]
+      exact hf _ hzt (by rw [ψ.left_inv (hsrc hy.2)]; exact hy.1) j (by omega)
     rw [TestFunction.postcompCLM_apply, ℓ.iteratedFDeriv_comp_left φ.contDiff.contDiffAt
-        (by exact_mod_cast le_top), (h.iteratedFDeriv ℝ i).eq_of_nhds,
-      ← iteratedFDerivWithin_of_isOpen i (isOpen_extChartAt_target x) hzt,
-      show ⇑a = ⇑(χ.toContMDiffMap * f) from coe_ofContMDiffMap _ _,
-      iteratedFDerivWithin_mul_eq_zero hzt fun j hj ↦
-        hf _ hzt (by rw [ψ.left_inv (hsrc hy.2)]; exact hy.1) j (hj.trans hi)]
+      (by exact_mod_cast le_top), hφ0]
     ext
     simp
-  rw [← hφ, ← complexPairing_inChart, complexPairing_apply, hflat, hflat, mul_zero, add_zero]
-
-omit [T2Space M] [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
-/-- If a derivative of `f` in a chart vanishes on `K`, then it vanishes on the closure of `K`. -/
-private theorem iteratedFDerivWithin_eq_zero_of_mem_closure {K : Set M}
-    {f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} {x : M} {i : ℕ}
-    (hf : ∀ z ∈ (extChartAt I x).target, (extChartAt I x).symm z ∈ K → iteratedFDerivWithin ℝ i
-      (f ∘ (extChartAt I x).symm) (extChartAt I x).target z = 0)
-    {z : E} (hz : z ∈ (extChartAt I x).target) (hzK : (extChartAt I x).symm z ∈ closure K) :
-    iteratedFDerivWithin ℝ i (f ∘ (extChartAt I x).symm) (extChartAt I x).target z = 0 := by
-  have hc : ContinuousOn (iteratedFDerivWithin ℝ i (f ∘ (extChartAt I x).symm)
-      (extChartAt I x).target) (extChartAt I x).target :=
-    (contMDiffOn_iff_contDiffOn.1 (f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)))
-      |>.continuousOn_iteratedFDerivWithin (by exact_mod_cast le_top)
-        (isOpen_extChartAt_target x).uniqueDiffOn
-  by_contra h
-  -- Otherwise the derivative is nonzero near `z`, and so at a point of `K`.
-  have hnhds : ∀ᶠ w in 𝓝 z, w ∈ (extChartAt I x).target ∧ iteratedFDerivWithin ℝ i
-      (f ∘ (extChartAt I x).symm) (extChartAt I x).target w ≠ 0 :=
-    Filter.Eventually.and (extChartAt_target_mem_nhds' hz) <|
-      (hc.continuousAt (extChartAt_target_mem_nhds' hz)).eventually_ne h
-  have hzs := (extChartAt I x).map_target hz
-  have hψ := (continuousAt_extChartAt' (I := I) hzs).tendsto
-  rw [(extChartAt I x).right_inv hz] at hψ
-  obtain ⟨q, ⟨⟨hqt, hq⟩, hqs⟩, hqK⟩ := mem_closure_iff_nhds.1 hzK _
-    ((hψ.eventually hnhds).and (extChartAt_source_mem_nhds' hzs))
-  exact hq (hf _ hqt (by rwa [(extChartAt I x).left_inv hqs]))
+  rw [← hφ, ← complexPairing_inChart, complexPairing_apply]
+  simp [hflat]
 
 /-- **A compactly supported distribution kills the functions flat along its support.** Let `T` be
 supported on a set `K`. There is an `N` such that `T f = 0` for every smooth function `f` whose
@@ -238,9 +213,24 @@ theorem exists_apply_eq_zero_of_iteratedFDerivWithin_eq_zero {K : Set M}
     simpa [sub_eq_zero] using h.symm
   rw [map_sub, map_sum, sub_eq_zero] at h0
   rw [h0]
-  exact Finset.sum_eq_zero fun x _ ↦ hN x f fun z hz hzK i hi ↦
-    iteratedFDerivWithin_eq_zero_of_mem_closure
-      (fun w hw hwK ↦ hf x w hw hwK i (hi.trans (Finset.le_sup (Finset.mem_univ x)))) hz hzK
+  refine Finset.sum_eq_zero fun x _ ↦ hN x f fun z hz hzK i hi ↦ ?_
+  -- By continuity the derivatives of `f` in the chart vanish on the closure of `K` too.
+  have ho := isOpen_extChartAt_target (I := I) (x : M)
+  have hzs := (extChartAt I (x : M)).map_target hz
+  have hcl : z ∈ closure ((extChartAt I (x : M)).symm ⁻¹' K) := by
+    have hmaps : MapsTo (extChartAt I (x : M)) ((extChartAt I (x : M)).source ∩ K)
+        ((extChartAt I (x : M)).symm ⁻¹' K) := fun q hq ↦ by
+      rw [mem_preimage, (extChartAt I (x : M)).left_inv hq.1]
+      exact hq.2
+    have h := (continuousAt_extChartAt' (I := I) hzs).continuousWithinAt.mem_closure
+      ((isOpen_extChartAt_source (x : M)).inter_closure ⟨hzs, hzK⟩) hmaps
+    rwa [(extChartAt I (x : M)).right_inv hz] at h
+  rw [iteratedFDerivWithin_of_isOpen i ho hz]
+  refine ((f.contDiffOn_comp_extend_symm (IsManifold.chart_mem_maximalAtlas (x : M))).of_le
+    (by exact_mod_cast le_top)).iteratedFDeriv_eq_zero_of_mem_inter_closure ho
+      (fun w hw ↦ ?_) ⟨hz, hcl⟩
+  rw [← iteratedFDerivWithin_of_isOpen i ho hw.1]
+  exact hf x w hw.1 hw.2 i (hi.trans (Finset.le_sup (Finset.mem_univ x)))
 
 end Manifold
 
@@ -283,11 +273,8 @@ theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
       · rw [List.length_cons, add_comm]
         exact UniversalEnvelopingAlgebra.mul_mem_pbwFiltration _ _
           (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one _ _ _) hu
-      · rw [map_mul, ofEnvelopingAlgebra_ι_tmul, one_smul, map_mul, ContinuousLinearMap.mul_def,
-          ContinuousLinearMap.comp_apply, convolutionOperator_ofLieAlgebra, coe_smoothRightDeriv,
-          huf, frameDerivWord_cons]
-        ext g
-        rw [frameDeriv_apply, frameDeriv_apply]
+      · ext g
+        simp [huf, frameDerivWord_cons, frameDeriv_apply, coe_smoothRightDeriv]
   obtain ⟨C, hC⟩ := (isLocalFrameOn_mulInvariantVectorField b)
     |>.exists_norm_iteratedFDerivWithin_extChartAt_symm_le (F := ℂ) isOpen_univ x i
       (isCompact_singleton (x := z)) (by simpa using hz)

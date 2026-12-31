@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Calculus.BumpFunction.UniformCutoff
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Distribution.Order
-import TauCeti.Analysis.Distribution.Restriction
 
 /-!
 # Distributions vanish on test functions flat along their support

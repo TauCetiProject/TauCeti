@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
+public import TauCeti.RepresentationTheory.Continuous.Representative
+public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 import TauCeti.RepresentationTheory.Compact.Averaging
+import TauCeti.RepresentationTheory.Continuous.GFinite.Representative
 
 /-!
 # Densities on a compact subgroup as distributions
@@ -18,6 +21,12 @@ Let `K` be a compact subgroup of a real Lie group `G`, with normalized Haar meas
 continuous function `a` on `K` defines the distribution `a · dk : f ↦ ∫ a(k) f(k) dk` on `G`. It is
 supported on `K`, and its convolution with the point mass at an element of `K` is the density of a
 translate of `a`.
+
+A distribution `T` which is finite under right translation by `K` is fixed by such a density:
+`T * (a · dk) = T` for a representative function `a` of `K`. The distributions `T * (a · dk)` lie in
+the finite-dimensional span of the right translates of `T`, so it is enough that a function `f`
+killed by all of them is killed by `T`. The function `F(k) = (T * δ_k) f` on `K` is representative,
+and taking `a` to be its complex conjugate gives `∫ |F|² = 0`.
 
 ## Main definitions
 
@@ -30,6 +39,8 @@ translate of `a`.
   `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
 * `TauCeti.CompactlySupportedDistribution.apply_convolutionOperator_haarDensity`: it acts on smooth
   functions by averaging right translates.
+* `TauCeti.CompactlySupportedDistribution.exists_mul_haarDensity_eq_self`: a distribution finite
+  under right translation by `K` is fixed by a representative density.
 
 ## References
 
@@ -131,6 +142,66 @@ theorem apply_convolutionOperator_haarDensity (T : CompactlySupportedDistributio
   rw [hF]
   refine (T.ofConv.apply_compactIntegral F).trans ?_
   simp [F]
+
+/-- The value of `T * (a · dk)` is the average of the values of the translates `T * δ_k`. -/
+private theorem mul_haarDensity_apply_eq_integral (T : CompactlySupportedDistribution I G)
+    (a : C(K, ℂ)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (T * haarDensity I K a) f = ∫ k : K,
+      a k * (T * delta (k : G) : CompactlySupportedDistribution I G) f ∂haarProb K := by
+  simp [apply_convolutionOperator_haarDensity, -convolutionOperator_apply_apply]
+
+/-- If `T` is finite under right translation by `K` and `T * (a · dk)` kills `f` for every
+representative function `a` of `K`, then `T` kills `f`: the function `F k = (T * δ_k) f` is
+representative, and it is orthogonal to itself. -/
+private theorem apply_eq_zero_of_forall_mul_haarDensity_apply_eq_zero
+    {T : CompactlySupportedDistribution I G}
+    (hT : Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T)
+    {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : ∀ a ∈ representativeSubmodule ℂ K, (T * haarDensity I K a) f = 0) : T f = 0 := by
+  let Φ : CompactlySupportedDistribution I G →ₗ[ℂ] C(K, ℂ) :=
+    { toFun S := ⟨fun k ↦ (S * delta (k : G) : CompactlySupportedDistribution I G) f,
+        (continuous_mul_delta_apply S f).comp continuous_subtypeVal⟩
+      map_add' S S' := by ext k; simp
+      map_smul' c S := by ext k; simp }
+  -- The left translates of `F = Φ T` are the images of the right translates of `T`.
+  have hF : Φ T ∈ representativeSubmodule ℂ K := by
+    have := (Representation.isGFinite_iff _ T).1 hT
+    refine mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft.2 <|
+      Submodule.finiteDimensional_of_le (S₂ := (Submodule.span ℂ (range fun k : K ↦
+        (rightTranslation I G).comp K.subtype k T)).map Φ) (Submodule.span_le.2 ?_)
+    rintro _ ⟨k, rfl⟩
+    exact ⟨_, Submodule.subset_span ⟨k⁻¹, rfl⟩, by
+      ext h; simp [Φ, mul_assoc, -CompactlySupportedDistribution.mul_apply]⟩
+  have h0 : ∫ k, ‖Φ T k‖ ^ 2 ∂haarProb K = 0 := by
+    have := hf _ (star_mem_representativeSubmodule hF)
+    rw [mul_haarDensity_apply_eq_integral] at this
+    rw [← Complex.ofReal_eq_zero, ← integral_complex_ofReal, ← this]
+    refine integral_congr_ae (.of_forall fun k ↦ ?_)
+    simpa [Φ] using (Complex.conj_mul' _).symm
+  have h1 : (fun k ↦ ‖Φ T k‖ ^ 2) = 0 :=
+    Continuous.ae_eq_iff_eq (haarProb K) (by fun_prop) continuous_zero |>.1 <|
+      (integral_eq_zero_iff_of_nonneg (fun k ↦ by positivity)
+        (Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _))).1 h0
+  simpa [Φ, -CompactlySupportedDistribution.mul_apply] using congrFun h1 1
+
+/-- **A distribution finite under right translation by `K` is fixed by a representative density.**
+If the translates `T * δ_k` for `k ∈ K` span a finite-dimensional space, then `T * (a · dk) = T` for
+some representative function `a` of `K`. -/
+theorem exists_mul_haarDensity_eq_self {T : CompactlySupportedDistribution I G}
+    (hT : Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T) :
+    ∃ a ∈ representativeSubmodule ℂ K, T * haarDensity I K a = T := by
+  let V := (representativeSubmodule ℂ K).map (LinearMap.mulLeft ℂ T ∘ₗ haarDensity I K)
+  -- All `T * (a · dk)` lie in the span of the right translates of `T`.
+  have hV : V.FG := by
+    have hW := (Submodule.fg_iff_finiteDimensional _).2 ((Representation.isGFinite_iff _ T).1 hT)
+    refine hW.of_le ?_
+    rintro _ ⟨a, -, rfl⟩
+    refine mem_of_forall_apply_eq_zero hW fun f hf ↦ ?_
+    have (k : K) : (T * delta (k : G) : CompactlySupportedDistribution I G) f = 0 :=
+      hf _ (Submodule.subset_span ⟨k⁻¹, by simp⟩)
+    simp [mul_haarDensity_apply_eq_integral, this, -CompactlySupportedDistribution.mul_apply]
+  exact mem_of_forall_apply_eq_zero hV fun f hf ↦
+    apply_eq_zero_of_forall_mul_haarDensity_apply_eq_zero hT fun a ha ↦ hf _ ⟨a, ha, rfl⟩
 
 end Translation
 
