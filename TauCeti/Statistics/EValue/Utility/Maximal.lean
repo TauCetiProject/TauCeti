@@ -157,6 +157,13 @@ theorem maxEVarUtility_empty (P : Measure 𝓧) (U : EVarUtility) :
       erealIntegral_mono fun ω ↦ OrderHomClass.mono U le_top)
     ((isEVar_empty_iff.2 (measurable_const (a := (∞ : ℝ≥0∞)))).erealIntegral_le_maxEVarUtility P U)
 
+/-- For the zero alternative, the maximal expected utility is `0`. -/
+@[simp]
+theorem maxEVarUtility_zero_left (S : Set (Measure 𝓧)) (U : EVarUtility) :
+    maxEVarUtility 0 S U = 0 :=
+  le_antisymm (maxEVarUtility_le_iff.2 fun _ _ ↦ (erealIntegral_zero_measure _).le)
+    ((erealIntegral_zero_measure _).ge.trans (isEVar_zero.erealIntegral_le_maxEVarUtility 0 U))
+
 /-- If the measures of the null have mass at most `1`, the constant `1` is an e-variable, and the
 maximal expected utility is at least the mass of the alternative times `U 1`. -/
 theorem measure_univ_mul_le_maxEVarUtility (P : Measure 𝓧) (U : EVarUtility)

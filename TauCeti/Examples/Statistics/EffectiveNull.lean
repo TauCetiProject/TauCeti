@@ -69,7 +69,7 @@ theorem bernoulliMeasure_half_notMem_effectiveSet :
 /-! ### Loss of mass -/
 
 /-- The restriction of a measure `Q` to a set is in the effective null of `{Q}`. -/
-example {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) (A : Set 𝓧) :
+theorem restrict_mem_effectiveSet {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) (A : Set 𝓧) :
     Q.restrict A ∈ effectiveSet {Q} := by
   simpa using Measure.restrict_le_self
 

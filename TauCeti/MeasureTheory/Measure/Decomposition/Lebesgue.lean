@@ -43,6 +43,10 @@ to `ν` cannot charge `{x}`, and so `μ.rnDeriv ν x * ν {x} = μ {x}`. None of
 singleton `{x}` to be measurable. On a countable space with measurable singletons every point of
 positive `ν`-mass is such an atom, and the derivative is the ratio of the masses there.
 
+An s-finite measure `μ` has a Lebesgue decomposition with respect to a measure `ν` which need not be
+σ-finite, if some function which is nonzero `μ`-almost everywhere has finite integral with respect
+to `ν` (`MeasureTheory.Measure.haveLebesgueDecomposition_of_lintegral_ne_top`).
+
 A measurable set on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f` `μ`-almost
 everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
 (`MeasureTheory.isHahnDecomposition_withDensity`). In particular, for measures `P` and `Q`
@@ -114,6 +118,36 @@ theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueD
   rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
 
 namespace Measure
+
+/-- An s-finite measure `μ` has a Lebesgue decomposition with respect to `ν` if some function `f`,
+almost everywhere measurable and nonzero for `μ`, has finite integral with respect to `ν`. The
+measure `ν` need not be σ-finite. -/
+theorem haveLebesgueDecomposition_of_lintegral_ne_top [SFinite μ] {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hf_zero : ∀ᵐ x ∂μ, f x ≠ 0) (hf_top : ∫⁻ x, f x ∂ν ≠ ∞) :
+    μ.HaveLebesgueDecomposition ν := by
+  -- Replace `f` by a measurable function `g ≤ f` which is equal to `f` almost everywhere for `μ`.
+  obtain ⟨g, hg, hg_zero, hg_top⟩ : ∃ g : α → ℝ≥0∞, Measurable g ∧ (∀ᵐ x ∂μ, g x ≠ 0) ∧
+      ∫⁻ x, g x ∂ν ≠ ∞ := by
+    obtain ⟨s, hs, hs_meas, hμs⟩ := exists_measurable_superset_of_null hf.ae_eq_mk
+    refine ⟨sᶜ.indicator (hf.mk f), hf.measurable_mk.indicator hs_meas.compl, ?_,
+      ne_top_of_le_ne_top hf_top (lintegral_mono (Set.indicator_le fun x hx ↦ ?_))⟩
+    · filter_upwards [hf_zero, measure_eq_zero_iff_ae_notMem.1 hμs, hf.ae_eq_mk] with x h0 hx h_eq
+      rwa [Set.indicator_of_mem hx, ← h_eq]
+    · exact (not_not.1 fun h ↦ hx (hs h)).ge
+  -- Decompose `μ` with respect to the finite measure `ρ` with density `g`.
+  have := isFiniteMeasure_withDensity hg_top
+  set ρ := ν.withDensity g
+  have hs : MeasurableSet {x | g x ≠ 0} := (hg (measurableSet_singleton 0)).compl
+  have h_ac : ν.restrict {x | g x ≠ 0} ≪ ρ :=
+    ae_le_iff_absolutelyContinuous.1 (ae_withDensity_eq_ae_restrict hg.aemeasurable).ge
+  have h_sing : μ.singularPart ρ {x | g x ≠ 0}ᶜ = 0 :=
+    (singularPart_le μ ρ).absolutelyContinuous hg_zero
+  refine ⟨(μ.singularPart ρ, g * μ.rnDeriv ρ), hg.mul (μ.measurable_rnDeriv ρ), ?_, ?_⟩
+  · rw [← ν.restrict_add_restrict_compl hs]
+    exact ((μ.mutuallySingular_singularPart ρ).mono_ac .rfl h_ac).add_right
+      ⟨{x | g x ≠ 0}ᶜ, hs.compl, h_sing, by simp [restrict_apply hs.compl.compl, -compl_compl]⟩
+  · rw [withDensity_mul ν hg (μ.measurable_rnDeriv ρ)]
+    exact μ.haveLebesgueDecomposition_add ρ
 
 /-- The Radon–Nikodym derivative of `μ` with respect to `ν` vanishes `ν`-almost everywhere on a
 `μ`-null set. -/
