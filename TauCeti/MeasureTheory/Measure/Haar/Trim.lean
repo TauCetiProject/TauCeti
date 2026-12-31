@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Trim
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.OpenPos.Trim
 
 /-!
 # Haar measures on finer `σ`-algebras
@@ -22,8 +23,6 @@ statements about Borel functions on such a group reduce to the case of a Borel m
 
 * `MeasureTheory.Measure.isMulLeftInvariant_trim_borel`: the restriction to the Borel sets of a
   left-invariant measure is left-invariant.
-* `MeasureTheory.Measure.isOpenPosMeasure_trim_borel`: positivity on nonempty open sets passes to
-  the restriction.
 * `MeasureTheory.Measure.isHaarMeasure_trim_borel`: the restriction of a Haar measure is a Haar
   measure.
 -/
@@ -31,14 +30,6 @@ statements about Borel functions on such a group reduce to the case of a Borel m
 public section
 
 namespace MeasureTheory.Measure
-
-/-- If a measure is positive on nonempty open sets, then so is its restriction to the Borel sets. -/
-theorem isOpenPosMeasure_trim_borel {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] (μ : Measure X) [μ.IsOpenPosMeasure] :
-    @IsOpenPosMeasure X _ (borel X) (μ.trim OpensMeasurableSpace.borel_le) :=
-  @IsOpenPosMeasure.mk X _ (borel X) _ fun U hU hne ↦ by
-    rw [trim_measurableSet_eq _ (MeasurableSpace.measurableSet_generateFrom hU)]
-    exact hU.measure_ne_zero μ hne
 
 variable {G : Type*} [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
   (μ : Measure G)

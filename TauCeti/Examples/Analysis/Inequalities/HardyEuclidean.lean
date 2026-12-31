@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality
+import TauCeti.Examples.Analysis.Inequalities.Rellich
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.HaarToSphere.FinThree
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
@@ -147,48 +148,30 @@ example : ∃ u : ℝ → ℝ, ContDiff ℝ ∞ u ∧ (0 : ℝ) ∉ tsupport u �
 
 end Hypotheses
 
-/-! ### The function `(1 - ‖x‖²)₊³` -/
+/-! ### The function `(1 - ‖x‖²)₊³`
 
-section Cap
+It is `C²` and has compact support: see
+`TauCeti.Examples.Rellich.contDiff_max_one_sub_norm_sq_pow_three` and
+`TauCeti.Examples.Rellich.hasCompactSupport_max_one_sub_norm_sq_pow_three`. -/
+
+section ExplicitFunction
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- The function `x ↦ (1 - ‖x‖²)₊³`, supported in the closed unit ball. -/
-def cap (x : E) : ℝ := max (1 - ‖x‖ ^ 2) 0 ^ 3
-
-theorem cap_def (x : E) : cap x = max (1 - ‖x‖ ^ 2) 0 ^ 3 := (rfl)
-
-private theorem cap_eq_comp :
-    (cap : E → ℝ) = (fun y : ℝ ↦ max y 0 ^ 3) ∘ fun x ↦ 1 - ‖x‖ ^ 2 :=
-  funext cap_def
-
-@[simp]
-theorem cap_zero : cap (0 : E) = 1 := by simp [cap_def]
-
-@[simp]
-theorem cap_eq_zero {x : E} (hx : 1 ≤ ‖x‖) : cap x = 0 := by
-  rw [cap_def, max_eq_right (by nlinarith), zero_pow three_ne_zero]
-
-theorem cap_le_cap {x y : E} (h : ‖x‖ ≤ ‖y‖) : cap y ≤ cap x := by
-  rw [cap_def, cap_def]
+/-- The function `(1 - ‖x‖²)₊³` is nonincreasing in the norm. -/
+theorem max_one_sub_norm_sq_pow_three_le_of_norm_le {x y : E} (h : ‖x‖ ≤ ‖y‖) :
+    max (1 - ‖y‖ ^ 2) 0 ^ 3 ≤ max (1 - ‖x‖ ^ 2) 0 ^ 3 := by
   gcongr
-
-theorem hasCompactSupport_cap [ProperSpace E] : HasCompactSupport (cap : E → ℝ) :=
-  .intro (isCompact_closedBall 0 1) fun x hx ↦
-    cap_eq_zero (le_of_lt (by simpa using hx))
 
 variable [InnerProductSpace ℝ E]
 
-theorem contDiff_cap : ContDiff ℝ 2 (cap : E → ℝ) := by
-  rw [cap_eq_comp]
-  exact (contDiff_max_zero_pow (m := 2) (n := 3) (by norm_num)).comp
-    (contDiff_const.sub (contDiff_id.norm_sq ℝ))
-
-theorem norm_fderiv_cap (x : E) :
-    ‖fderiv ℝ cap x‖ = 6 * ‖x‖ * max (1 - ‖x‖ ^ 2) 0 ^ 2 := by
+/-- The derivative of `(1 - ‖x‖²)₊³` has norm `6 ‖x‖ (1 - ‖x‖²)₊²`. -/
+theorem norm_fderiv_max_one_sub_norm_sq_pow_three (x : E) :
+    ‖fderiv ℝ (fun y : E ↦ max (1 - ‖y‖ ^ 2) 0 ^ 3) x‖ =
+      6 * ‖x‖ * max (1 - ‖x‖ ^ 2) 0 ^ 2 := by
   have h := (hasDerivAt_max_zero_pow (n := 3) (by norm_num) (1 - ‖x‖ ^ 2)).comp_hasFDerivAt x
     ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1)
-  rw [cap_eq_comp, h.fderiv]
+  rw [← Function.comp_def (fun t : ℝ ↦ max t 0 ^ 3) fun y : E ↦ 1 - ‖y‖ ^ 2, h.fderiv]
   simp [norm_smul, RCLike.norm_nsmul ℝ, abs_of_nonneg]
   ring
 
@@ -196,16 +179,18 @@ theorem norm_fderiv_cap (x : E) :
 inequality needs `p > 1`. -/
 example [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
     [μ.IsAddHaarMeasure] {s : ℝ} (hs : 1 < finrank ℝ E + s) :
-    (cap : E → ℝ) ≠ 0 ∧
-      ∫⁻ x : E, ‖cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
+    (fun x : E ↦ max (1 - ‖x‖ ^ 2) 0 ^ 3) ≠ 0 ∧
+      ∫⁻ x : E, ‖max (1 - ‖x‖ ^ 2) 0 ^ 3‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
         ENNReal.ofReal ((1 / |finrank ℝ E + s - 1|) ^ (1 : ℝ)) *
-          ∫⁻ x : E, ‖fderiv ℝ cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
+          ∫⁻ x : E, ‖fderiv ℝ (fun y : E ↦ max (1 - ‖y‖ ^ 2) 0 ^ 3) x‖ₑ ^ (1 : ℝ) *
+            ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
   refine ⟨fun h ↦ by simpa using congrFun h 0, ?_⟩
   simpa [abs_of_pos (sub_pos.2 hs)] using hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (μ := μ)
-    hs (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
-    hasCompactSupport_cap.is_zero_at_infty fun _ _ _ ↦ cap_le_cap
+    hs (fun x _ ↦ Rellich.contDiff_max_one_sub_norm_sq_pow_three.differentiable two_ne_zero x)
+    Rellich.hasCompactSupport_max_one_sub_norm_sq_pow_three.is_zero_at_infty
+    fun _ _ _ ↦ max_one_sub_norm_sq_pow_three_le_of_norm_le
 
-end Cap
+end ExplicitFunction
 
 section Integrals
 
@@ -213,11 +198,10 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 /-- In polar coordinates on `ℝ³`, `∫ u^p / ‖x‖^p = 4 π ∫₀¹ r^(2 - p) (1 - r²)^(3 p) dr` for
 `u(x) = (1 - ‖x‖²)₊³` and `p = 1, 2`. -/
-private theorem lintegral_cap_pow_div_norm_pow {p : ℕ} (hp0 : p ≠ 0) (hp2 : p ≤ 2) :
-    ∫⁻ x : ℝ³, ‖cap x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - p)) =
+private theorem lintegral_pow_div_norm_pow {p : ℕ} (hp0 : p ≠ 0) (hp2 : p ≤ 2) :
+    ∫⁻ x : ℝ³, ‖max (1 - ‖x‖ ^ 2) 0 ^ 3‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - p)) =
       ENNReal.ofReal (4 * π * ∫ r in (0 : ℝ)..1, r ^ (2 - p) * (1 - r ^ 2) ^ (3 * p)) := by
   have h1 {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-  simp only [cap_def]
   refine lintegral_fun_norm_fin_three_of_ae_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ p * ENNReal.ofReal (r ^ ((0 : ℝ) - p))) zero_le_one
     (ae_of_all _ fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
@@ -235,8 +219,8 @@ private theorem lintegral_cap_pow_div_norm_pow {p : ℕ} (hp0 : p ≠ 0) (hp2 : 
     simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow]
 
 /-- In `ℝ³`, `∫ u² / ‖x‖² = 4096 π / 3003` for `u(x) = (1 - ‖x‖²)₊³`. -/
-theorem lintegral_cap_sq_div_norm_sq :
-    ∫⁻ x : ℝ³, ‖cap x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) =
+theorem lintegral_sq_div_norm_sq :
+    ∫⁻ x : ℝ³, ‖max (1 - ‖x‖ ^ 2) 0 ^ 3‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) =
       ENNReal.ofReal (4096 * π / 3003) := by
   have hI : ∫ r in (0 : ℝ)..1, (1 - r ^ 2) ^ 6 = 1024 / 3003 := by
     have h (r : ℝ) : (1 - r ^ 2) ^ 6 = 1 - 6 * r ^ 2 + 15 * r ^ 4 - 20 * r ^ 6 + 15 * r ^ 8 -
@@ -245,15 +229,16 @@ theorem lintegral_cap_sq_div_norm_sq :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow, intervalIntegral.integral_const]
     norm_num
-  have h := lintegral_cap_pow_div_norm_pow two_ne_zero le_rfl
+  have h := lintegral_pow_div_norm_pow two_ne_zero le_rfl
   simp only [Nat.sub_self, pow_zero, one_mul, Nat.reduceMul, hI, Nat.cast_ofNat] at h
   simp only [ENNReal.rpow_two, h]
   congr 1
   ring
 
 /-- In `ℝ³`, `∫ ‖Du‖² = 6144 π / 5005` for `u(x) = (1 - ‖x‖²)₊³`. -/
-theorem lintegral_norm_fderiv_cap_sq :
-    ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) =
+theorem lintegral_norm_fderiv_sq :
+    ∫⁻ x : ℝ³, ‖fderiv ℝ (fun y : ℝ³ ↦ max (1 - ‖y‖ ^ 2) 0 ^ 3) x‖ₑ ^ (2 : ℝ) *
+        ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) =
       ENNReal.ofReal (6144 * π / 5005) := by
   have hI : ∫ r in (0 : ℝ)..1, 36 * r ^ 4 * (1 - r ^ 2) ^ 4 = 1536 / 5005 := by
     have h (r : ℝ) : 36 * r ^ 4 * (1 - r ^ 2) ^ 4 = 36 * r ^ 4 - 144 * r ^ 6 + 216 * r ^ 8 -
@@ -268,7 +253,7 @@ theorem lintegral_norm_fderiv_cap_sq :
     (ae_of_all _ fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
     (ae_of_all _ fun r _ ↦ by positivity) (ae_of_all _ fun r hr ↦ ?_)
   · simp only [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
-      norm_fderiv_cap]
+      norm_fderiv_max_one_sub_norm_sq_pow_three]
     rw [h, hI]
     congr 1
     ring
@@ -282,27 +267,29 @@ theorem lintegral_norm_fderiv_cap_sq :
 /-- In `ℝ³`, for `p = 2`, `s = 0` and `u(x) = (1 - ‖x‖²)₊³`, the quotient `10 / 9` of the two
 integrals in Hardy's inequality is smaller than the constant `(p / |n + s - p|)^p = 4`. -/
 example :
-    ∫⁻ x : ℝ³, ‖cap x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) =
+    ∫⁻ x : ℝ³, ‖max (1 - ‖x‖ ^ 2) 0 ^ 3‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) =
         ENNReal.ofReal (10 / 9) *
-          ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∧
+          ∫⁻ x : ℝ³, ‖fderiv ℝ (fun y : ℝ³ ↦ max (1 - ‖y‖ ^ 2) 0 ^ 3) x‖ₑ ^ (2 : ℝ) *
+            ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∧
       (10 / 9 : ℝ) < (2 / |(finrank ℝ ℝ³ : ℝ) + 0 - 2|) ^ (2 : ℝ) := by
   constructor
-  · rw [lintegral_cap_sq_div_norm_sq, lintegral_norm_fderiv_cap_sq,
+  · rw [lintegral_sq_div_norm_sq, lintegral_norm_fderiv_sq,
       ← ENNReal.ofReal_mul (by norm_num)]
     congr 1
     ring
   · norm_num
 
 /-- In `ℝ³`, `∫ u / ‖x‖ = π / 2` for `u(x) = (1 - ‖x‖²)₊³`. -/
-theorem lintegral_cap_div_norm :
-    ∫⁻ x : ℝ³, ‖cap x‖ₑ * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 1)) = ENNReal.ofReal (π / 2) := by
+theorem lintegral_div_norm :
+    ∫⁻ x : ℝ³, ‖max (1 - ‖x‖ ^ 2) 0 ^ 3‖ₑ * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 1)) =
+      ENNReal.ofReal (π / 2) := by
   have hI : ∫ r in (0 : ℝ)..1, r * (1 - r ^ 2) ^ 3 = 1 / 8 := by
     have h (r : ℝ) : r * (1 - r ^ 2) ^ 3 = r ^ 1 - 3 * r ^ 3 + 3 * r ^ 5 - r ^ 7 := by ring
     simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only [h,
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := lintegral_cap_pow_div_norm_pow one_ne_zero one_le_two
+  have h := lintegral_pow_div_norm_pow one_ne_zero one_le_two
   simp only [Nat.reduceSub, pow_one, Nat.reduceMul, hI, Nat.cast_one] at h
   rw [h]
   congr 1
@@ -312,11 +299,13 @@ theorem lintegral_cap_div_norm :
 inequality for `p = 1` and `s = 0`, equal to the left side `∫ u / ‖x‖`. -/
 example :
     ENNReal.ofReal ((finrank ℝ ℝ³ : ℝ) + 0 - 1)⁻¹ *
-      ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) = ENNReal.ofReal (π / 2) := by
-  rw [← lintegral_cap_div_norm]
+      ∫⁻ x : ℝ³, ‖fderiv ℝ (fun y : ℝ³ ↦ max (1 - ‖y‖ ^ 2) 0 ^ 3) x‖ₑ *
+        ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) = ENNReal.ofReal (π / 2) := by
+  rw [← lintegral_div_norm]
   exact (hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (E := ℝ³) (s := 0) (by norm_num)
-    (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
-    hasCompactSupport_cap.is_zero_at_infty fun _ _ _ ↦ cap_le_cap).symm
+    (fun x _ ↦ Rellich.contDiff_max_one_sub_norm_sq_pow_three.differentiable two_ne_zero x)
+    Rellich.hasCompactSupport_max_one_sub_norm_sq_pow_three.is_zero_at_infty
+    fun _ _ _ ↦ max_one_sub_norm_sq_pow_three_le_of_norm_le).symm
 
 end Integrals
 
