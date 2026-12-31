@@ -237,7 +237,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
       linarith [min_le_right (1 : ℝ) ((y - c) ^ 2)]
   have hlin (y : ℝ) : |clip (y - c) - clip y + c| ≤
       64 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
-    have hnonneg : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
+    have : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
       integral_nonneg fun _ ↦ min_one_sq_nonneg _
     by_cases hy : 1 / 2 < |y|
     · have h1 := abs_clip_sub_clip_le (y - c) y
@@ -349,7 +349,7 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
     (hr : 0 < r) (hr1 : r ≤ 1) :
     dispersion μ ≤ (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
-  have hρ : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
+  have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
     ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
   have : Continuous Real.sinc := Real.continuous_sinc
   have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
@@ -479,7 +479,7 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
     have hinner : inner ℝ b t = t * b := (RCLike.inner_apply b t).trans (by rw [conj_trivial])
     rw [hinner]
     simp only [b, Complex.ofReal_mul, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
-  rw [hshift]; exact mul_comm _ _
+  exact (mul_comm _ _).trans (congrArg₂ (· * ·) (congrArg Complex.exp hshift) rfl)
 
 /-! ### Khintchine's theorem -/
 
@@ -594,16 +594,17 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
     have hz (j : Fin (m n)) : charFun (ρ n j) t = e j * z n j := by
       have hmap : ((ρ n j).map fun x ↦ x - center (ρ n j)).map
           (· + center (ρ n j)) = ρ n j := by
-        rw [Measure.map_map (by fun_prop) (by fun_prop)]
-        simp
+        have hid : (fun x : ℝ ↦ x + center (ρ n j)) ∘ (fun x ↦ x - center (ρ n j)) = id :=
+          funext fun x ↦ sub_add_cancel x _
+        rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
       conv_lhs => rw [← hmap]
       rw [charFun_map_add_const, mul_comm]
       simp [e, z, mul_comm]
     rw [hκchar n t]
     simp_rw [hz]
-    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← mul_sub, Complex.exp_sum]
-    rw [norm_mul, norm_prod]
+    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← mul_sub, norm_mul, norm_prod]
     simp only [he, Finset.prod_const_one, one_mul]
+    rw [← Complex.exp_sum]
     exact norm_prod_sub_exp_sum_sub_one_le _ fun j _ ↦ norm_charFun_le_one t
   have hzero : Tendsto (fun n ↦ (∏ j, charFun (ρ n j) t) -
       charFun (κ n : Measure ℝ) t) atTop (𝓝 0) := by
@@ -614,7 +615,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
     have hD : 0 ≤ D := by dsimp [D]; positivity
     let η' : ℝ := η / (2 * (B * D + 1) + 1)
     have hη' : 0 < η' := by dsimp [η']; positivity
-    let ε : ℝ := min (1 / 8) (η' / (2 * (|t| + 1)))
+    let ε : ℝ := min (1 / 8) (η' / (4 * (|t| + 1)))
     have hε : 0 < ε := lt_min (by norm_num) (by positivity)
     have hchar := (isInfinitesimalArray_iff_charFun hX).1 hinf t
     have hche := hchar.eventually (Iio_mem_nhds (show (0 : ℝ) < η' / 2 by positivity))
@@ -637,13 +638,17 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
         dsimp [E]
         rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
       have hE1 : ‖E - 1‖ ≤ |t| * |center (ρ n j)| := by
-        dsimp [E]
-        have := Real.norm_exp_I_mul_ofReal_sub_one_le
-          (x := -(inner ℝ (center (ρ n j)) t))
-        rw [mul_comm] at this
-        convert this using 1
-        · congr 1; push_cast; ring_nf
-        · simp [Real.norm_eq_abs, mul_comm, abs_mul]
+        have hEI : E = Complex.exp (Complex.I *
+            ((-(inner ℝ (center (ρ n j)) t) : ℝ) : ℂ)) := by
+          dsimp only [E]
+          congr 1
+          rw [Complex.ofReal_neg]
+          ring
+        have hin : inner ℝ (center (ρ n j)) t = t * center (ρ n j) :=
+          (RCLike.inner_apply (center (ρ n j)) t).trans (by rw [conj_trivial])
+        rw [hEI]
+        refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
+        rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
       calc ‖E * charFun (ρ n j) t - 1‖
           = ‖E * (charFun (ρ n j) t - 1) + (E - 1)‖ := by ring_nf
         _ ≤ ‖E * (charFun (ρ n j) t - 1)‖ + ‖E - 1‖ := norm_add_le _ _
@@ -652,9 +657,9 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
           gcongr
           exact hE1.trans (mul_le_mul_of_nonneg_left hcen (abs_nonneg t))
         _ ≤ η' := by
-          have hε' : ε ≤ η' / (2 * (|t| + 1)) := min_le_right _ _
-          have : ε * (2 * (|t| + 1)) ≤ η' := (le_div_iff₀ (by positivity)).1 hε'
-          nlinarith [abs_nonneg t]
+          have hε' : ε ≤ η' / (4 * (|t| + 1)) := min_le_right _ _
+          have : ε * (4 * (|t| + 1)) ≤ η' := (le_div_iff₀ (by positivity)).1 hε'
+          nlinarith [hε]
     have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * dispersion (ρ n j) := by
       apply norm_centered_charFun_sub_one_le
       · exact (ht1 j).trans (min_le_right _ _)
@@ -682,7 +687,10 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
         rw [div_lt_iff₀ hden]
         nlinarith
   have hlim := (h.tendsto_charFun t).sub hzero
+  rw [sub_zero] at hlim
   rw [hν]
-  simpa using hlim
+  refine hlim.congr fun n ↦ ?_
+  rw [← hprod n t]
+  exact sub_sub_cancel _ _
 
 end TauCeti
