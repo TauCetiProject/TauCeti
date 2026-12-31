@@ -281,11 +281,12 @@ theorem mapCoeffsPowerSeries_screening_formalTaylor [Algebra ℚ k]
     (D := (PowerSeries.derivative.restrictScalars k :
       Derivation k (DifferentialPolynomial k ι)⟦X⟧ (DifferentialPolynomial k ι)⟦X⟧))
     (y := fun j ↦ (deriv k ι).formalTaylor (X (j, 0))) hs n (screening A i P))
-  rw [lift_formalTaylor, lift_formalTaylor, map_mul, hs0, one_mul,
-    Derivation.constantCoeff_formalTaylor] at h
-  rw [Derivation.coeff_mapCoeffsPowerSeries, Derivation.coeff_formalTaylor, map_rat_smul, hS, ← h,
-    PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl),
-    Derivation.coe_restrictScalars]
+  simp only [lift_formalTaylor, map_mul, hs0, one_mul, Derivation.constantCoeff_formalTaylor] at h
+  simp only [Derivation.coeff_mapCoeffsPowerSeries, Derivation.coeff_formalTaylor, map_rat_smul, hS,
+    ← h, Derivation.coe_restrictScalars]
+  -- What remains is Taylor's formula for the coefficients of a power series.
+  exact (PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl) _
+    n).symm
 
 end Ring
 

@@ -172,9 +172,10 @@ theorem miura_eq_sum_normalFormCoordinates {μ ν : Type*} [Fintype μ] [Fintype
     (ha : ∀ j, a j ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) (y : μ → B) :
     t.miura δ (∑ j, y j ⊗ₜ a j) =
       ∑ j, t.normalFormCoordinates δ p (sliceConnection f a y) j ⊗ₜ (p j : 𝔤) := by
-  have h := t.sliceConnection_normalFormCoordinates δ p (sliceConnection_sub_mem_baseChange f ha y)
-  rwa [sliceConnection_def _ _ (t.normalFormCoordinates _ _ _), sliceConnection_def f _ y,
-    ← t.one_tmul_f_add_miura, add_right_inj, eq_comm, ← sliceConnection_def] at h
+  refine add_left_cancel (a := (1 : B) ⊗ₜ[K] f) ?_
+  rw [t.one_tmul_f_add_miura, ← sliceConnection_def, ← sliceConnection_def]
+  exact (t.sliceConnection_normalFormCoordinates δ p
+    (sliceConnection_sub_mem_baseChange f ha y)).symm
 
 /-! ### The fibres of the Miura transformation -/
 

@@ -102,7 +102,7 @@ private theorem apply_miuraPullback_eq {B : Type*} [CommRing B] [Algebra K B]
   simp [PowerSeries.mapAlgHom_apply]
 
 /-- The Miura pullback takes values in the invariants of the infinitesimal gauge action. -/
-@[simp]
+@[simp, simp↓]
 theorem gaugeDerivation_miuraPullback
     (z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two)
     (P : DifferentialPolynomial K ν) :
@@ -263,8 +263,9 @@ theorem gaugeDerivation_eq_screening (i : b.support)
   have hL (j : b.support) : (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).mapCoeffsPowerSeries
       ((deriv K b.support).formalTaylor (MvPolynomial.X (j, 0))) ⊗ₜ[K] (a j : 𝔤) =
         s ⊗ₜ ((b.cartanMatrix j i : K) • (a j : 𝔤)) := by
-    rw [mapCoeffsPowerSeries_screening_formalTaylor _ hs hs0, screening_X_zero, Matrix.map_apply,
-      MvPolynomial.algHom_C, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm]
+    rw [mapCoeffsPowerSeries_screening_formalTaylor _ hs hs0, ← TensorProduct.smul_tmul]
+    congr 1
+    simp [Algebra.smul_def, mul_comm]
   have hf : ⁅(1 : (DifferentialPolynomial K b.support)⟦X⟧) ⊗ₜ[K] f, s ⊗ₜ[K] (z : 𝔤)⁆ =
       ∑ j, s ⊗ₜ[K] ((b.cartanMatrix j i : K) • (a j : 𝔤)) := by
     rw [ExtendScalars.bracket_tmul, one_mul, hcoroot, TensorProduct.tmul_sum]
@@ -316,7 +317,7 @@ theorem range_miuraPullback_eq_iInf_kerSubalgebra_screening :
 /-- The screening derivation of the Cartan matrix attached to a simple root kills the Miura pullback
 of every differential polynomial, for a principal triple and the coordinates `y j = -α_j(u)` of the
 generic element `u` of the Cartan subalgebra. -/
-@[simp]
+@[simp, simp↓]
 theorem screening_miuraPullback (i : b.support) (P : DifferentialPolynomial K ν) :
     screening (b.cartanMatrix.map ((↑) : ℤ → K)) i
       (t.miuraPullback p (fun j ↦ -(b.fundamentalCoweightBasis j : 𝔤)) P) = 0 :=

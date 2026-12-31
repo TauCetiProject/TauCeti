@@ -303,7 +303,7 @@ end FiniteFree
 /-- **Power series with values in a finitely presented module.** For an `R`-algebra `S` and a
 finitely presented `R`-module `V`, an element of `S⟦σ⟧ ⊗[R] V` is the same as the family of its
 coefficients in `S ⊗[R] V`, which are arbitrary. -/
-theorem rTensor_coeff_bijective (σ R S V : Type*) [CommRing R] [CommRing S] [Algebra R S]
+theorem rTensor_coeff_bijective (σ R S V : Type*) [CommRing R] [Ring S] [Algebra R S]
     [AddCommGroup V] [Module R V] [Module.FinitePresentation R V] :
     Function.Bijective fun (v : MvPowerSeries σ S ⊗[R] V) (n : σ →₀ ℕ) ↦
       ((coeff n).restrictScalars R).rTensor V v := by
@@ -408,44 +408,15 @@ section Module
 
 section Semiring
 
-variable {R S V : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid V]
-  [Module R V]
+variable {R S V : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid V] [Module R V]
 
 /-- Multiplication by `X ^ k` shifts the coefficients of an element of `S⟦X⟧ ⊗[R] V`. -/
 theorem rTensor_coeff_X_pow_smul (n k : ℕ) (v : S⟦X⟧ ⊗[R] V) :
     ((coeff n).restrictScalars R).rTensor V ((X ^ k : S⟦X⟧) • v) =
       if k ≤ n then ((coeff (n - k)).restrictScalars R).rTensor V v else 0 := by
   induction v using TensorProduct.inductionOn with
-  | tmul f v =>
-    rw [TensorProduct.smul_tmul', LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply,
-      smul_eq_mul, coeff_X_pow_mul', TensorProduct.ite_tmul, LinearMap.rTensor_tmul,
-      LinearMap.restrictScalars_apply]
+  | tmul f v => simp [TensorProduct.smul_tmul', coeff_X_pow_mul', TensorProduct.ite_tmul]
   | add v w hv hw => simp only [smul_add, map_add, hv, hw, ite_add_ite, add_zero]
-
-/-- The coefficients of the derivative of an element of `S⟦X⟧ ⊗[R] V`. This is
-`PowerSeries.coeff_derivative` with values in a module. -/
-theorem rTensor_coeff_derivative (n : ℕ) (v : S⟦X⟧ ⊗[R] V) :
-    ((coeff n).restrictScalars R).rTensor V
-      ((derivative.restrictScalars R).toLinearMap.rTensor V v) =
-        ((n + 1 : ℕ) : S) • ((coeff (n + 1)).restrictScalars R).rTensor V v := by
-  induction v using TensorProduct.inductionOn with
-  | tmul f v => simp [TensorProduct.smul_tmul', coeff_derivative, mul_comm]
-  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
-
-end Semiring
-
-variable {R S V : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
-
-variable (R S V) in
-/-- **Power series with values in a finitely presented module.** For an `R`-algebra `S` and a
-finitely presented `R`-module `V`, an element of `S⟦X⟧ ⊗[R] V` is the same as the sequence of its
-coefficients in `S ⊗[R] V`, which are arbitrary. -/
-theorem rTensor_coeff_bijective [Module.FinitePresentation R V] :
-    Function.Bijective fun (v : S⟦X⟧ ⊗[R] V) (n : ℕ) ↦
-      ((coeff n).restrictScalars R).rTensor V v :=
-  -- `PowerSeries.coeff n` is by definition `MvPowerSeries.coeff (Finsupp.single () n)`.
-  ((Finsupp.uniqueEquiv ()).symm.arrowCongr (.refl _)).symm.bijective.comp
-    (MvPowerSeries.rTensor_coeff_bijective Unit R S V)
 
 /-- An element of `S⟦X⟧ ⊗[R] V` is a multiple of `X ^ n` if and only if its coefficients below `n`
 vanish. This is `PowerSeries.X_pow_dvd_iff` with values in a module, and it holds for every `V`. -/
@@ -454,19 +425,53 @@ theorem exists_X_pow_smul_eq_iff {n : ℕ} {v : S⟦X⟧ ⊗[R] V} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨w, rfl⟩ k hk
     rw [rTensor_coeff_X_pow_smul, ite_eq_right (not_le.2 hk)]
-  induction n with
-  | zero => exact ⟨v, by rw [pow_zero, one_smul]⟩
-  | succ n ih =>
-    obtain ⟨w, rfl⟩ := ih fun k hk ↦ h k (hk.trans n.lt_succ_self)
-    have hw := h n n.lt_succ_self
-    rw [rTensor_coeff_X_pow_smul, ite_eq_left le_rfl, Nat.sub_self] at hw
-    -- Tensoring the exact sequence `S⟦X⟧ → S⟦X⟧ → S → 0` with `V` is right exact.
-    have hexact : Function.Exact (Algebra.lsmul R R S⟦X⟧ (X : S⟦X⟧))
-        ((coeff 0).restrictScalars R : S⟦X⟧ →ₗ[R] S) := fun f ↦ by
-      simpa [dvd_def, eq_comm] using (X_dvd_iff (φ := f)).symm
-    obtain ⟨u, rfl⟩ := (rTensor_exact V hexact (fun a ↦ ⟨C a, by simp⟩) w).1 hw
-    refine ⟨u, ?_⟩
-    rw [← TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor, smul_smul, pow_succ]
+  -- Split off the terms of degree below `n`, as in `PowerSeries.eq_X_pow_mul_shift_add_trunc`.
+  have hsplit (v : S⟦X⟧ ⊗[R] V) : ∃ w, v = (X ^ n : S⟦X⟧) • w + ∑ k ∈ Finset.range n,
+      ((monomial k).restrictScalars R).rTensor V (((coeff k).restrictScalars R).rTensor V v) := by
+    induction v using TensorProduct.inductionOn with
+    | tmul f v =>
+      refine ⟨mk (fun i ↦ coeff (i + n) f) ⊗ₜ v, ?_⟩
+      simp only [TensorProduct.smul_tmul', smul_eq_mul, LinearMap.rTensor_tmul,
+        LinearMap.restrictScalars_apply, ← TensorProduct.sum_tmul, ← TensorProduct.add_tmul]
+      congr 1
+      ext j
+      by_cases hj : j < n
+      · simp [coeff_X_pow_mul', coeff_monomial, hj, not_le.2 hj]
+      · simp [coeff_X_pow_mul', coeff_monomial, hj, not_lt.1 hj]
+    | add v v' hv hv' =>
+      obtain ⟨w, hw⟩ := hv
+      obtain ⟨w', hw'⟩ := hv'
+      refine ⟨w + w', ?_⟩
+      nth_rw 1 [hw, hw']
+      simp only [map_add, smul_add, Finset.sum_add_distrib]
+      abel
+  obtain ⟨w, hw⟩ := hsplit v
+  rw [Finset.sum_eq_zero fun k hk ↦ by rw [h k (Finset.mem_range.1 hk), map_zero], add_zero] at hw
+  exact ⟨w, hw.symm⟩
+
+end Semiring
+
+/-- The coefficients of the derivative of an element of `S⟦X⟧ ⊗[R] V`. This is
+`PowerSeries.coeff_derivative` with values in a module. -/
+theorem rTensor_coeff_derivative {R S V : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [AddCommMonoid V] [Module R V] (n : ℕ) (v : S⟦X⟧ ⊗[R] V) :
+    ((coeff n).restrictScalars R).rTensor V
+      ((derivative.restrictScalars R).toLinearMap.rTensor V v) =
+        ((n + 1 : ℕ) : S) • ((coeff (n + 1)).restrictScalars R).rTensor V v := by
+  induction v using TensorProduct.inductionOn with
+  | tmul f v => simp [TensorProduct.smul_tmul', coeff_derivative, mul_comm]
+  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
+
+/-- **Power series with values in a finitely presented module.** For an `R`-algebra `S` and a
+finitely presented `R`-module `V`, an element of `S⟦X⟧ ⊗[R] V` is the same as the sequence of its
+coefficients in `S ⊗[R] V`, which are arbitrary. -/
+theorem rTensor_coeff_bijective (R S V : Type*) [CommRing R] [Ring S] [Algebra R S]
+    [AddCommGroup V] [Module R V] [Module.FinitePresentation R V] :
+    Function.Bijective fun (v : S⟦X⟧ ⊗[R] V) (n : ℕ) ↦
+      ((coeff n).restrictScalars R).rTensor V v :=
+  -- `PowerSeries.coeff n` is by definition `MvPowerSeries.coeff (Finsupp.single () n)`.
+  ((Finsupp.uniqueEquiv ()).symm.arrowCongr (.refl _)).symm.bijective.comp
+    (MvPowerSeries.rTensor_coeff_bijective Unit R S V)
 
 end Module
 

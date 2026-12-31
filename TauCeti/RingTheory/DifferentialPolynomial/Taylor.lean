@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Derivation.FormalFlow
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
-import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Differential polynomials and families of power series

@@ -618,9 +618,7 @@ theorem rootSpace_induction_of_mem_negRoots {p : L → Prop} (hlie : ∀ x y, p 
   refine rootSpace_induction_of_mem_posRoots (b := b.map e) hlie (fun i hi ↦ ?_) ?_
   · obtain ⟨j, rfl⟩ := e.indexEquiv.surjective i
     rw [RootPairing.Base.support_map_eq, e.indexEquiv.injective.mem_finset_image] at hi
-    rw [RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg,
-      IsKilling.val_neg_root, Weight.coe_neg]
-    exact hp j hi
+    simpa [e, IsKilling.rootSystem_reflectionPerm_self_eq_neg] using hp j hi
   · rwa [posRoots_map, Set.image_congr fun i _ ↦ RootPairing.Equiv.neg_indexEquiv_apply _ i,
       image_reflectionPerm_self_posRoots]
 
@@ -639,10 +637,7 @@ theorem _root_.RootPairing.Base.negativeNilradical_eq_lieSpan_of_mem_rootSpace
   rw [← positiveNilradical_map_neg, ← σ.symm.surjective.range_comp f]
   refine (b.map e).positiveNilradical_eq_lieSpan_of_mem_rootSpace (fun i ↦ ?_) fun i ↦ hf0 _
   obtain ⟨i, rfl⟩ := σ.surjective i
-  rw [Function.comp_apply, σ.symm_apply_apply, Equiv.subtypeEquiv_apply, Subtype.coe_mk,
-    RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg,
-    IsKilling.val_neg_root, Weight.coe_neg]
-  exact hf i
+  simpa [σ, e, IsKilling.rootSystem_reflectionPerm_self_eq_neg] using hf i
 
 variable {H b} in
 /-- **The positive eigenspaces of a dominant element lie in the positive nilradical.** If every

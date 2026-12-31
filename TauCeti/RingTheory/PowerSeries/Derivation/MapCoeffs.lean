@@ -149,7 +149,7 @@ theorem lie_derivative_mapCoeffsPowerSeries {R A : Type*} [CommRing R] [CommRing
 
 /-- If the homomorphisms `ι` and `φ` of algebras satisfy `φ = ι + ε D`, then the same relation holds
 for their coefficientwise extensions to power series. -/
-theorem mapAlgHom_eq_add_C_mul {B : Type*} [CommSemiring B] [Algebra R B] {D : Derivation R A A}
+theorem mapAlgHom_eq_add_C_mul {B : Type*} [Semiring B] [Algebra R B] {D : Derivation R A A}
     {ι φ : A →ₐ[R] B} {ε : B} (hφ : ∀ a, φ a = ι a + ε * ι (D a)) (F : A⟦X⟧) :
     mapAlgHom φ F = mapAlgHom ι F + C ε * mapAlgHom ι (D.mapCoeffsPowerSeries F) := by
   ext n

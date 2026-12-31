@@ -104,8 +104,8 @@ theorem lie_apply_eq_apply_add_lie {D E E' : LieDerivation K L L} (hE : ⁅D, E�
     (hE' : ⁅D, E'⁆ = 0) {A x y : L} (hx : E A = D x + ⁅A, x⁆) (hy : E' A = D y + ⁅A, y⁆) :
     ⁅E, E'⁆ A = D (E y - E' x + ⁅x, y⁆) + ⁅A, E y - E' x + ⁅x, y⁆⁆ := by
   have hcomm {F : LieDerivation K L L} (hF : ⁅D, F⁆ = 0) (v : L) : F (D v) = D (F v) := by
-    rw [← sub_eq_zero, ← neg_eq_zero, neg_sub, ← LieDerivation.commutator_apply, hF,
-      LieDerivation.zero_apply]
+    symm
+    simpa [LieDerivation.commutator_apply, sub_eq_zero] using LieDerivation.congr_fun hF v
   simp only [LieDerivation.commutator_apply, hx, hy, map_add, map_sub, hcomm hE, hcomm hE',
     LieDerivation.apply_lie_eq_add, lie_add, lie_sub, add_lie, leibniz_lie A x y]
   rw [← lie_skew x (D y), ← lie_skew x ⁅A, y⁆]

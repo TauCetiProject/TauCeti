@@ -54,7 +54,8 @@ theorem PowerSeries.existsUnique_rTensor_derivative_eq [Algebra ℚ R] {V : Type
   rw [hc₀] at hΦ ⊢
   -- An element of `R⟦X⟧ ⊗ V` is the same as the sequence of its coefficients in `R ⊗ V`.
   let e : R⟦X⟧ ⊗[K] V ≃ (ℕ → R ⊗[K] V) := .ofBijective _ (rTensor_coeff_bijective K R V)
-  have he (v : R⟦X⟧ ⊗[K] V) (n : ℕ) : e v n = ((coeff n).restrictScalars K).rTensor V v := rfl
+  have he (v : R⟦X⟧ ⊗[K] V) (n : ℕ) : e v n = ((coeff n).restrictScalars K).rTensor V v := by
+    simp only [e, Equiv.ofBijective_apply]
   simp only [← he] at hΦ ⊢
   -- The coefficient of degree `n` of `Φ z` depends only on those of `z` up to degree `n`.
   have hcΦ {n : ℕ} {z w : R⟦X⟧ ⊗[K] V} (hz : e z 0 = v₀) (hzw : ∀ k < n + 1, e z k = e w k) :
@@ -72,27 +73,30 @@ theorem PowerSeries.existsUnique_rTensor_derivative_eq [Algebra ℚ R] {V : Type
   have hP : ∃! s, ∀ k, P k s (s k) := by
     refine Nat.existsUnique_forall_of_existsUnique P (fun k s t x hst ↦ ?_) fun k s hs ↦ ?_
     · cases k with
-      | zero => rfl
+      | zero => simp only [P]
       | succ n =>
         simp only [P, ← hst 0 n.succ_pos]
         refine forall_congr' fun hs ↦ ?_
         rw [hcΦ (z := e.symm s) (w := e.symm t) (by simpa using hs) (by simpa using hst)]
     · cases k with
-      | zero => exact existsUnique_eq
+      | zero => simp only [P, existsUnique_eq]
       | succ n =>
         have hn : IsUnit ((n + 1 : ℕ) : R) := by
           simpa using (IsUnit.mk0 ((n + 1 : ℕ) : ℚ) (mod_cast n.succ_ne_zero)).map (algebraMap ℚ R)
-        simpa [P, show s 0 = v₀ from hs 0 n.succ_pos] using
+        have hs₀ : s 0 = v₀ := by simpa only [P] using hs 0 n.succ_pos
+        simpa [P, hs₀] using
           (MulAction.bijective hn.unit).existsUnique (e (Φ (e.symm s)) n)
   refine (e.existsUnique_congr fun {v} ↦ ?_).2 hP
   have hd : (derivative.restrictScalars K).toLinearMap.rTensor V v = Φ v ↔
       ∀ n, ((n + 1 : ℕ) : R) • e v (n + 1) = e (Φ v) n := by
     simp only [← e.injective.eq_iff, funext_iff, he, rTensor_coeff_derivative]
   rw [hd]
-  refine ⟨fun h k ↦ ?_, fun h ↦ ⟨h 0, fun n ↦ by simpa [P] using h (n + 1) (h 0)⟩⟩
-  cases k with
-  | zero => exact h.1
-  | succ n => exact fun _ ↦ by simpa using h.2 n
+  refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
+  · cases k with
+    | zero => simpa only [P] using h.1
+    | succ n => simpa [P] using fun _ ↦ h.2 n
+  · have h₀ : e v 0 = v₀ := by simpa only [P] using h 0
+    exact ⟨h₀, fun n ↦ by simpa [P, h₀] using h (n + 1)⟩
 
 /-- **Linear differential equations with values in a module.** Let `V` be a finitely presented
 `K`-module and `T` an `R⟦X⟧`-linear endomorphism of `R⟦X⟧ ⊗ V`. For every `v₀ ∈ R ⊗ V` the equation
