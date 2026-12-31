@@ -79,8 +79,9 @@ variable (hsurj' : Function.Surjective pr')
 equivalence `W' ≃ W^∨` sends the class of a smooth linear form `l` to `casselmanMap l`. -/
 noncomputable def casselmanEquiv : J'.Equiv J.smoothDual :=
   have h : pr'.ker = (pr.casselmanMap hsurj hker hφ ha hl).ker :=
-    Subrepresentation.toSubmodule_injective
-      (pr.ker_casselmanMap hsurj hker hφ ha hl pr' hker').symm
+    Subrepresentation.toSubmodule_injective <| by
+      rw [IntertwiningMap.ker_toSubmodule, IntertwiningMap.ker_toSubmodule,
+        pr.ker_casselmanMap hsurj hker hφ ha hl pr' hker']
   equivOfSurjectiveOfKerEq (V := ρ.dual.smoothVectors.toSubmodule)
     (W' := J.dual.smoothVectors.toSubmodule) pr'
     (pr.casselmanMap hsurj hker hφ ha hl) hsurj'
