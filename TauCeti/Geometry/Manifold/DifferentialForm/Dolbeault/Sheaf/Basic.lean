@@ -80,16 +80,31 @@ private theorem restrictTypeForms_val_apply {U V : Opens M} (h : V ≤ U)
     (restrictTypeForms F p q h φ).val.val x = φ.val.val (Opens.inclusion h x) := by
   rw [restrictTypeForms, coe_mpullbackType, SmoothForm.coe_mpullback, mpullback_inclusion_apply]
 
+variable {E M} in
+private theorem restrictTypeForms_refl (U : Opens M) :
+    restrictTypeForms (E := E) F p q (le_refl U) = LinearMap.id :=
+  have hid : Opens.inclusion (le_refl U) = id := Set.inclusion_eq_id _
+  (mpullbackType_congr hid _ _ contMDiff_id (isPseudoholomorphic_id _) p q).trans
+    (mpullbackType_id _ p q)
+
+variable {E M} in
+private theorem restrictTypeForms_trans {U V W : Opens M} (h : V ≤ U) (h' : W ≤ V) :
+    restrictTypeForms (E := E) F p q (h'.trans h) =
+      restrictTypeForms F p q h' ∘ₗ restrictTypeForms F p q h :=
+  have hcomp : Opens.inclusion (h'.trans h) = Opens.inclusion h ∘ Opens.inclusion h' :=
+    (Set.inclusion_comp_inclusion h' h).symm
+  (mpullbackType_congr hcomp _ _
+    ((contMDiff_inclusion h).comp (contMDiff_inclusion h'))
+    ((isPseudoholomorphic_ofComplexManifold_inclusion h).comp
+      (isPseudoholomorphic_ofComplexManifold_inclusion h')) p q).trans
+    (mpullbackType_comp _ _ _ _ p q)
+
 /-- The presheaf of smooth forms of type `(p,q)`. -/
 private def typeFormsPresheaf : TopCat.Presheaf (ModuleCat.{max u v w} ℂ) (TopCat.of M) where
   obj U := ModuleCat.of ℂ ((ofComplexManifold E (U.unop : Opens M)).typeForms (F := F) p q)
   map h := ModuleCat.ofHom (restrictTypeForms F p q h.unop.le)
-  map_id _ := ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <|
-    funext fun x ↦ restrictTypeForms_val_apply le_rfl φ x
-  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ Subtype.ext <| Subtype.ext <|
-    funext fun x ↦ (restrictTypeForms_val_apply _ φ x).trans <|
-      ((restrictTypeForms_val_apply g.unop.le (restrictTypeForms F p q f.unop.le φ) x).trans
-        (restrictTypeForms_val_apply f.unop.le φ _)).symm
+  map_id U := ModuleCat.hom_ext (restrictTypeForms_refl F p q U.unop)
+  map_comp f g := ModuleCat.hom_ext (restrictTypeForms_trans F p q f.unop.le g.unop.le)
 
 /-- The functions which are smooth forms of type `(p,q)`. This is a local condition. -/
 private def typeFormsLocalPredicate :
@@ -175,31 +190,46 @@ theorem section_ext {U : Opens M} {s t : (typeFormsSheaf E M F p q).obj.obj (op 
     (h : ∀ x, (sectionsEquiv U s).val.val x = (sectionsEquiv U t).val.val x) : s = t :=
   (sectionsEquiv U).injective (Subtype.ext (Subtype.ext (funext h)))
 
+/-- The operator `∂bar` on the sections over `U`. -/
+private def delBarApp (U : Opens M) : (typeFormsSheaf E M F p q).obj.obj (op U) ⟶
+    (typeFormsSheaf E M F p (q + 1)).obj.obj (op U) :=
+  ModuleCat.ofHom <| (sectionsEquiv U).symm.toLinearMap ∘ₗ
+    (ofComplexManifold E U).delBarType p q ∘ₗ (sectionsEquiv U).toLinearMap
+
+private theorem sectionsEquiv_delBarApp (U : Opens M)
+    (s : (typeFormsSheaf E M F p q).obj.obj (op U)) :
+    sectionsEquiv U (delBarApp U s) = (ofComplexManifold E U).delBarType p q (sectionsEquiv U s) :=
+  (sectionsEquiv U).apply_symm_apply _
+
 variable (E M F p q) in
 /-- The operator `∂bar`, as a morphism from the sheaf of forms of type `(p,q)` to the sheaf of
 forms of type `(p,q+1)`. -/
 def delBar : typeFormsSheaf E M F p q ⟶ typeFormsSheaf E M F p (q + 1) where
   hom :=
-    { app U := ModuleCat.ofHom <| (sectionsEquiv U.unop).symm.toLinearMap ∘ₗ
-        (ofComplexManifold E (U.unop : Opens M)).delBarType p q ∘ₗ
-          (sectionsEquiv U.unop).toLinearMap
-      naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext fun s ↦
-        delBarType_mpullbackType _ (contMDiff_inclusion f.unop.le)
-          (isPseudoholomorphic_ofComplexManifold_inclusion f.unop.le) p q
-            (sectionsEquiv _ s) }
+    { app U := delBarApp U.unop
+      naturality U V f := ConcreteCategory.hom_ext _ _ fun s ↦
+        (sectionsEquiv V.unop).injective <|
+          (sectionsEquiv_delBarApp V.unop _).trans <|
+          (congrArg _ (sectionsEquiv_map f.unop s)).trans <|
+          (delBarType_mpullbackType _ _ _ p q _).trans <|
+          (congrArg _ (sectionsEquiv_delBarApp U.unop s)).symm.trans
+            (sectionsEquiv_map f.unop _).symm }
 
 /-- On sections, the morphism `TauCeti.typeFormsSheaf.delBar` is the operator `∂bar` on forms. -/
 @[simp]
 theorem sectionsEquiv_delBar (U : Opens M) (s : (typeFormsSheaf E M F p q).obj.obj (op U)) :
     sectionsEquiv U ((delBar E M F p q).hom.app (op U) s) =
       (ofComplexManifold E U).delBarType p q (sectionsEquiv U s) :=
-  (rfl)
+  sectionsEquiv_delBarApp U s
 
 /-- The composition of two consecutive operators `∂bar` is zero. -/
 @[reassoc (attr := simp)]
 theorem delBar_comp_delBar : delBar E M F p q ≫ delBar E M F p (q + 1) = 0 :=
-  Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ModuleCat.hom_ext <| LinearMap.ext fun s ↦
-    delBarType_delBarType_ofComplexManifold p q (sectionsEquiv U.unop s)
+  Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    (sectionsEquiv U.unop).injective <|
+      (sectionsEquiv_delBar U.unop _).trans <|
+      (congrArg _ (sectionsEquiv_delBar U.unop s)).trans <|
+      (delBarType_delBarType_ofComplexManifold p q _).trans (map_zero (sectionsEquiv U.unop)).symm
 
 end typeFormsSheaf
 

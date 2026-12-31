@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.FunctionModule
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Sheaf.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.FunctionModule
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cohomology
 
 /-!
@@ -17,6 +17,13 @@ subset `U` of `M` multiplies the smooth `F`-valued forms of type `(p,q)` on `U`,
 sheaf of these forms a sheaf of modules over the sheaf of smooth real functions on `M`. So if `M`
 is finite-dimensional, Hausdorff and `σ`-compact, then the sheaf of forms of type `(p,q)` is fine,
 by smooth partitions of unity, and has no cohomology in positive degrees.
+
+Fineness is an instance of the general result
+`SheafOfModules.isFine_toSheaf_obj_of_smoothSheafCommRing`: the abelian sheaf underlying a sheaf of
+modules over the smooth real functions is fine. It applies to `TauCeti.typeFormsModuleSheaf`, and
+`TauCeti.typeFormsSheaf.isFine` transports it to `TauCeti.typeFormsSheaf` along the isomorphism
+`TauCeti.typeFormsModuleSheaf.toSheafIso`. Acyclicity then is
+`TopCat.Sheaf.IsFine.subsingleton_H_of_pos`.
 
 The operator `∂bar` is not linear over the smooth functions, so it is a morphism of the sheaves
 of complex vector spaces `TauCeti.typeFormsSheaf` and not of the sheaves of modules constructed
@@ -96,6 +103,8 @@ def typeFormsModuleSheaf : SheafOfModules.{max v w}
       (smoothSheafCommRing 𝓘(ℝ, E) 𝓘(ℝ) M ℝ)) where
   val := PresheafOfModules.ofPresheaf ((typeFormsSheaf E M F p q).obj ⋙
     forget₂ (ModuleCat.{max v w} ℂ) AddCommGrpCat) fun {U V} f g s ↦ by
+      -- The forgetful functors do not change the sections or the restriction maps, so the lemmas on
+      -- `typeFormsSheaf` apply to the underlying presheaf of abelian groups by unfolding them.
       apply (typeFormsSheaf.sectionsEquiv (V.unop : Opens M)).injective
       refine (typeFormsSheaf.sectionsEquiv_map f.unop _).trans ?_
       refine (congrArg _ (sectionsEquiv_moduleSections_smul (U := U.unop)

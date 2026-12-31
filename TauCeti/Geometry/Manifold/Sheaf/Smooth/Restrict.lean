@@ -128,6 +128,14 @@ def forget₂SectionsEquiv (U : Opens M) :
       (smoothSheafCommRing IM I M R)).obj.obj (op U) ≃+* C^∞⟮IM, U; I, R⟯ :=
   RingEquiv.refl _
 
+-- The next lemma is for rewriting and not for `simp`, which first simplifies the type of sections
+-- in its left-hand side (by `CategoryTheory.sheafCompose_obj_obj`).
+/-- The smooth function corresponding to a section `g`, given as a smooth function on `U`, has the
+values of `g`. -/
+theorem forget₂SectionsEquiv_apply (U : Opens M) (g : C^∞⟮IM, U; I, R⟯) (x : U) :
+    forget₂SectionsEquiv IM I R U g x = g x :=
+  (rfl)
+
 variable {IM I R} in
 /-- Restriction of sections is restriction of functions. -/
 theorem forget₂SectionsEquiv_map_apply {U V : Opens M} (h : V ⟶ U)
