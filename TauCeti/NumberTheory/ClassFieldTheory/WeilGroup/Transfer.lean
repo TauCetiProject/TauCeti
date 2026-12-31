@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Abelianization
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Extension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteSubextension
 import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -57,6 +60,9 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
   `G_L`, an open subgroup of index `[L : K]`.
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_weilTransfer`: the Weil transfer is an open
   embedding for the Weil topologies.
+* `TauCeti.ClassFieldTheory.exists_forall_weilTransfer_eq_weilTransfer_weilTransfer`: in a tower
+  `K ⊆ L ⊆ M`, the Weil transfer `W_M → W_K` is that through `W_L` up to an automorphism of `W_M`
+  that is trivial on `W_M^ab`.
 * `TauCeti.ClassFieldTheory.surjective_weilRestrict`,
   `TauCeti.ClassFieldTheory.range_weilTransfer_eq_ker_weilRestrict`: for `L/K` normal, the
   restriction `W_K → Gal(L/K)` is surjective with kernel the image of the Weil transfer.
@@ -256,6 +262,39 @@ theorem index_range_weilTransfer :
 instance finiteIndex_range_weilTransfer : (weilTransfer K L ι).range.FiniteIndex :=
   have : FiniteDimensional K L := finite_of_valuativeExtension K L
   ⟨by rw [index_range_weilTransfer]; exact Module.finrank_pos.ne'⟩
+
+variable {K L} in
+/-- **The inclusions of Weil groups in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`.
+For a suitable embedding `j` of `M` in `Lˢ`, the composite `W_M → W_L → W_K` is the inclusion
+`W_M → W_K` up to an automorphism `e` of `W_M` that is trivial on `W_M^ab`. -/
+theorem exists_forall_weilTransfer_eq_weilTransfer_weilTransfer {M : Type*} [Field M]
+    [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] [ValuativeExtension K M] [ValuativeExtension L M]
+    (κ : M →ₐ[K] SeparableClosure K) :
+    ∃ (j : M →ₐ[L] SeparableClosure L) (e : WeilGroup M ≃* WeilGroup M),
+      (∀ s, (e s : TopologicalAbelianization (WeilGroup M)) = s) ∧
+      ∀ s, weilTransfer K M κ (e s) =
+        weilTransfer K L (κ.comp (IsScalarTower.toAlgHom K L M)) (weilTransfer L M j s) := by
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
+  have : FiniteDimensional K M := finite_of_valuativeExtension K M
+  have : FiniteDimensional L M := finite_of_valuativeExtension L M
+  set σ := κ.comp (IsScalarTower.toAlgHom K L M)
+  have hκ (x : L) : κ (algebraMap L M x) = σ x := by
+    rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
+  -- the embedding of `M` in `Lˢ` that corresponds to `κ`
+  let j : M →ₐ[L] SeparableClosure L := σ.liftToSeparableClosure κ hκ
+  obtain ⟨_, ⟨g, rfl⟩, hg⟩ := exists_absoluteGaloisGroupExtend_absoluteGaloisGroupExtend_eq_conj
+    K L σ M j κ (σ.separableClosureRingEquiv_liftToSeparableClosure κ hκ)
+  -- The two inclusions of `W_M` differ by the conjugation by `g`, under which `W_M` is stable.
+  let f := weilGroupEquivLocalWeilGroup M
+  let e : WeilGroup M ≃* WeilGroup M := (f.trans (MulAut.conjNormal g)).trans f.symm
+  have he (s : WeilGroup M) : weilToAbsolute M (e s) = g * weilToAbsolute M s * g⁻¹ := by
+    simp [e, f, MulAut.conjNormal_apply]
+  refine ⟨j, e, fun s ↦ injective_weilToAbsoluteAbelianization M ?_,
+    fun s ↦ injective_weilToAbsolute K ?_⟩
+  · rw [weilToAbsoluteAbelianization_mk, weilToAbsoluteAbelianization_mk, he, QuotientGroup.mk_mul,
+      QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
+  · simp only [weilToAbsolute_weilTransfer, hg, he, map_mul, map_inv]
 
 end Transfer
 

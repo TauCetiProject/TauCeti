@@ -34,6 +34,8 @@ an unrelated algebra structure on `L_w` over `K_v`.
   universal property.
 * `IsDedekindDomain.HeightOneSpectrum.completionAlgHom_comp`: compatibility in a tower of number
   fields.
+* `IsDedekindDomain.HeightOneSpectrum.isScalarTower_adicCompletion`: the completions of a tower of
+  number fields form a scalar tower.
 * `IsDedekindDomain.HeightOneSpectrum.completionAlgHom_vle_iff_vle`: the canonical map preserves
   and reflects the valuative relations of the completions.
 
@@ -174,6 +176,21 @@ theorem completionAlgHom_comp {M L : Type*} [Field M] [NumberField M] [Algebra K
     rw [v.adicCompletionExtension_coe K M u x,
       u.adicCompletionExtension_coe M L w (algebraMap K M x),
       IsScalarTower.algebraMap_apply K M L]
+
+/-- **The completions of a tower of number fields form a scalar tower** `K_v`, `M_u`, `L_w` for the
+canonical completion algebras. -/
+theorem isScalarTower_adicCompletion {M L : Type*} [Field M] [NumberField M] [Algebra K M]
+    [Field L] [NumberField L] [Algebra K L] [Algebra M L] [IsScalarTower K M L]
+    (v : HeightOneSpectrum (𝒪 K)) (u : HeightOneSpectrum (𝒪 M))
+    (w : HeightOneSpectrum (𝒪 L)) [u.asIdeal.LiesOver v.asIdeal]
+    [w.asIdeal.LiesOver u.asIdeal] [w.asIdeal.LiesOver v.asIdeal] :
+    IsScalarTower (v.adicCompletion K) (u.adicCompletion M) (w.adicCompletion L) :=
+  .of_algebraMap_eq fun x ↦ by
+    simp only [algebraMap_eq_completionAlgHom, ← completionAlgHom_comp v u w,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
+
+scoped[AdicCompletionExtension] attribute [instance]
+  IsDedekindDomain.HeightOneSpectrum.isScalarTower_adicCompletion
 
 /-- The canonical map between completions preserves and reflects the valuative relations induced
 by the adic valuations. -/

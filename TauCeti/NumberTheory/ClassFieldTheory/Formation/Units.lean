@@ -124,6 +124,11 @@ theorem range_localFormationHom :
     exact (TauCeti.galoisSubgroupEquiv K L σ h).property
   · rw [localFormationHom_apply, ContinuousMulEquiv.apply_symm_apply]
 
+/-- The image of the embedding `G_L → G_K` has finite index. -/
+instance finiteIndex_range_localFormationHom : (localFormationHom K L σ).range.FiniteIndex := by
+  rw [range_localFormationHom, galoisSubgroup_toSubgroup]
+  infer_instance
+
 /-- The embedding of absolute Galois groups underlying restriction of the units formation is
 continuous. -/
 theorem continuous_localFormationHom : Continuous (localFormationHom K L σ) :=

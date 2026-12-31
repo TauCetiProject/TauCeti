@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Transfer
+public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ClassFormation
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
+import TauCeti.GroupTheory.Transfer.Basic
 
 /-!
 # The local class formation of a finite extension inside that of the base
@@ -51,7 +54,11 @@ subgroup (`explicitInfl2_localFormationLayerEquiv`).
   `Gal(Kˢ/iota(E))`.
 * `TauCeti.ClassFieldTheory.groundNorm_layerRestriction_localFormationMap`: for an open normal
   subgroup `V ≤ Gal(Kˢ/iota(E))` of `G_K`, the ground-level norm of the restriction of `V ◁ G_K` to
-  `Gal(Kˢ/iota(E))` is the field norm `N_{E/K}`.
+  `Gal(Kˢ/iota(E))` is the field norm `N_{E/K}`, and
+  `TauCeti.ClassFieldTheory.groundInclusion_layerRestriction_localFormationMap`: the inclusion of
+  ground levels is the inclusion `Kˣ → Eˣ`.
+* `TauCeti.ClassFieldTheory.transferHom_layerRestriction_localFormationMap`: the transfer from
+  `G_K ⧸ V` to `Gal(Kˢ/iota(E)) ⧸ V` is induced by the transfer from `G_K` to `G_E`.
 
 ## References
 
@@ -177,6 +184,74 @@ theorem groundNorm_layerRestriction_localFormationMap
     (layerRestriction_localFormationMap K E iota V hV).ground_le,
     levelNorm_unitsLevelEquiv iota _ _ (fixedField_ground_ofOpenNormal K V),
     unitsLevelEquiv_apply_coe, localGroundEquiv_apply_coe]
+
+/-- For an open normal subgroup `V ≤ Gal(Kˢ/iota(E))` of `G_K`, the inclusion of the ground level of
+`V ◁ G_K` in that of its restriction to `Gal(Kˢ/iota(E))` is the inclusion `Kˣ → Eˣ`. -/
+theorem groundInclusion_layerRestriction_localFormationMap
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
+    (hV : V ≤ (galoisSubgroup K E iota).toSubgroup) (x : Additive Kˣ) :
+    (layerRestriction_localFormationMap K E iota V hV).groundInclusion (unitsFormation K)
+        (localGroundEquiv K V x) =
+      unitsLevelEquiv iota (fixedField_localFormationMap_ofOpenNormal_ground K E iota _)
+        (Additive.ofMul (Units.map (algebraMap K E : K →* E) x.toMul)) := by
+  refine Subtype.ext ?_
+  rw [LayerRestriction.groundInclusion_apply_coe, unitsLevelEquiv_apply_coe,
+    localGroundEquiv_apply_coe]
+  refine congrArg _ (congrArg _ (Units.ext ?_))
+  simp
+
+open NormalLayer in
+/-- For an open normal subgroup `V ≤ Gal(Kˢ/iota(E))` of `G_K`, the transfer from `G_K ⧸ V` to
+`Gal(Kˢ/iota(E)) ⧸ V` is induced by the transfer from `G_K` to `G_E`: the transfer is natural along
+the projection `G_K → G_K ⧸ V`. -/
+theorem transferHom_layerRestriction_localFormationMap
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
+    (hV : V ≤ (galoisSubgroup K E iota).toSubgroup) (σ : (ofOpenNormal V).ground) :
+    (layerRestriction_localFormationMap K E iota V hV).transferHom
+        (Additive.ofMul (Group.Abelianization.of (σ : (ofOpenNormal V).Gal))) =
+      (localFormationLayerEquiv K E iota (ofOpenNormal (V.comap (localFormationHom K E iota)
+        (continuous_localFormationHom K E iota)))).galEquiv.abelianizationCongr.toAdditive
+        (abelianizationRestrict _ (Additive.ofMul (MonoidHom.transfer
+          ((QuotientGroup.mk' (commutator (AbsoluteGaloisGroup E)).topologicalClosure).comp
+            (MonoidHom.ofInjective (injective_localFormationHom K E iota)).symm.toMonoidHom)
+          (σ : AbsoluteGaloisGroup K)))) := by
+  let V' := V.comap (localFormationHom K E iota) (continuous_localFormationHom K E iota)
+  have T := layerRestriction_localFormationMap K E iota V hV
+  let ε := (localFormationLayerEquiv K E iota (ofOpenNormal V')).galEquiv.abelianizationCongr
+  let ρ : TopologicalAbelianization (AbsoluteGaloisGroup E) →* Group.Abelianization
+      ((ofOpenNormal V').localFormationMap K E iota).Gal :=
+    MonoidHom.toAdditive.symm ((ε.toAdditive : _ →+ _).comp (abelianizationRestrict V'))
+  have hρ_apply (τ : AbsoluteGaloisGroup E) : ρ (τ : TopologicalAbelianization _) =
+      ε (abelianizationRestrict V' (Additive.ofMul
+        (τ : TopologicalAbelianization (AbsoluteGaloisGroup E)))).toMul := by
+    simp [ρ]
+  let f : AbsoluteGaloisGroup K →* (ofOpenNormal V).Gal :=
+    (galOfOpenNormalEquiv V).symm.toMonoidHom.comp (QuotientGroup.mk' V.toSubgroup)
+  have hf (g : (ofOpenNormal V).ground) : f g = (g : (ofOpenNormal V).Gal) :=
+    (galOfOpenNormalEquiv V).symm_apply_eq.2 (galOfOpenNormalEquiv_mk V g).symm
+  have hground (g : AbsoluteGaloisGroup K) : g ∈ (ofOpenNormal V).ground := by simp
+  have hmem (g : AbsoluteGaloisGroup K) : g ∈ (localFormationHom K E iota).range ↔
+      g ∈ ((ofOpenNormal V').localFormationMap K E iota).ground := by
+    rw [← OpenSubgroup.mem_toSubgroup, localFormationMap_ofOpenNormal_ground_toSubgroup K E iota,
+      ← range_localFormationHom]
+  -- `ρ` is the restriction of `τ ∈ G_E` to the layer over `K` that corresponds to `V' ◁ G_E`.
+  have hρ (τ : AbsoluteGaloisGroup E) (y : ((ofOpenNormal V').localFormationMap K E iota).Gal)
+      (hy : f (localFormationHom K E iota τ) = T.galHom y) :
+      Group.Abelianization.of y = ρ (τ : TopologicalAbelianization (AbsoluteGaloisGroup E)) := by
+    have hτ := (hmem _).1 ⟨τ, rfl⟩
+    obtain rfl : y = QuotientGroup.mk ⟨_, hτ⟩ := T.galHom_injective <| by
+      rw [← hy, hf ⟨_, hground _⟩, LayerRestriction.galHom_mk]
+      exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion T.ground_toSubgroup_le ⟨_, hτ⟩).symm)
+    rw [hρ_apply, abelianizationRestrict_mk V' ⟨τ, by simp⟩, toMul_ofMul,
+      Group.abelianizationCongr_of,
+      localFormationLayerEquiv_galEquiv_mk K E iota _ _ ⟨_, hτ⟩ rfl]
+  rw [T.transferHom_of, ← hf, ← MonoidHom.transfer_comp_ofInjective_symm_apply
+    (injective_localFormationHom K E iota) T.galHom_injective
+    (fun q ↦ q.induction_on fun q ↦ q.induction_on fun g ↦ ⟨g, congrArg _ (hf g)⟩)
+    (fun g ↦ by rw [hf ⟨g, hground g⟩, T.mk_mem_range_galHom_iff, hmem])
+    (ϕ := ρ.comp (QuotientGroup.mk' (commutator (AbsoluteGaloisGroup E)).topologicalClosure))
+    hρ, MonoidHom.comp_assoc, MonoidHom.transfer_comp]
+  simp [ρ, ε, V']
 
 end Embedding
 
