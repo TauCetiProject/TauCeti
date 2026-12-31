@@ -39,13 +39,15 @@ theorem l2_opNorm_conjTranspose_mul_mul_le {n' m' : Type*} [Fintype n'] [Decidab
     (mul_le_mul_of_nonneg hV hX (norm_nonneg _) ((norm_nonneg _).trans hX))) hW (norm_nonneg _)
     ((norm_nonneg _).trans hW))
 
-/-- Let matrices `U k` with a fixed column type be bounded in norm. If the norms of the matrices
-`X k` tend to `0`, then the compressions `(U k)ᴴ (X k) (U k)` tend to `0`. -/
-theorem _root_.Filter.Eventually.tendsto_conjTranspose_mul_mul_zero {κ : Type*} {l : Filter κ}
-    {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {U : ∀ k, Matrix (ι k) m 𝕜}
-    {D : ℝ} (hU : ∀ᶠ k in l, ‖U k‖ ≤ D) {X : ∀ k, Matrix (ι k) (ι k) 𝕜}
-    (hX : Tendsto (fun k ↦ ‖X k‖) l (𝓝 0)) : Tendsto (fun k ↦ (U k)ᴴ * X k * U k) l (𝓝 0) := by
-  exact squeeze_zero_norm' (hU.mono fun k hk ↦ l2_opNorm_conjTranspose_mul_mul_le hk le_rfl hk)
-    (by simpa using (hX.const_mul D).mul_const D)
+/-- Let matrices `V k` and `W k` with fixed column types be bounded in norm. If the norms of the
+matrices `X k` tend to `0`, then the compressions `(V k)ᴴ (X k) (W k)` tend to `0`. -/
+theorem _root_.Filter.Eventually.tendsto_conjTranspose_mul_mul_zero {κ m' : Type*} [Fintype m']
+    [DecidableEq m'] {l : Filter κ} {ι ι' : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, Fintype (ι' k)]
+    [∀ k, DecidableEq (ι' k)] {V : ∀ k, Matrix (ι k) m 𝕜} {W : ∀ k, Matrix (ι' k) m' 𝕜} {d d' : ℝ}
+    (hV : ∀ᶠ k in l, ‖V k‖ ≤ d) (hW : ∀ᶠ k in l, ‖W k‖ ≤ d') {X : ∀ k, Matrix (ι k) (ι' k) 𝕜}
+    (hX : Tendsto (fun k ↦ ‖X k‖) l (𝓝 0)) : Tendsto (fun k ↦ (V k)ᴴ * X k * W k) l (𝓝 0) := by
+  exact squeeze_zero_norm' (hV.mp (hW.mono fun k hk' hk ↦
+    l2_opNorm_conjTranspose_mul_mul_le hk le_rfl hk'))
+    (by simpa using (hX.const_mul d).mul_const d')
 
 end Matrix

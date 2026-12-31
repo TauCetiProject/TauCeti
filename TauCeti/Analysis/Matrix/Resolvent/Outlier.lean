@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.Resolvent.Secular
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.Order.Lattice
 
@@ -100,44 +102,6 @@ private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → �
   simp only [RCLike.ofReal_sum, RCLike.ofReal_div, RCLike.ofReal_sub]
 
 include hA in
-/-- Comparison of the derivative of the secular sum with a difference quotient, at distance at
-least `δ` above the spectrum. -/
-private theorem abs_div_sub_secSum₂_le (u : n → 𝕜) {x δ h : ℝ} (hδ : 0 < δ) (hh : 0 < h)
-    (hx : ∀ j, hA.eigenvalues j ≤ x - δ) :
-    |(secSum hA u (x + h) - secSum hA u x) / h - secSum₂ hA u x| ≤
-      -secSum hA u x * (h / δ ^ 2) := by
-  set w : n → ℝ := fun j ↦ ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2
-  -- Each term of the error is `-w j h / ((x + h - λ j) (x - λ j) ^ 2)`.
-  have hterm (j : n) : (w j / (hA.eigenvalues j - (x + h)) - w j / (hA.eigenvalues j - x)) / h -
-      w j / (hA.eigenvalues j - x) ^ 2 =
-      -(w j / (x - hA.eigenvalues j) *
-        (h / ((x + h - hA.eigenvalues j) * (x - hA.eigenvalues j)))) := by
-    have h1 : x - hA.eigenvalues j ≠ 0 := by linarith [hx j]
-    have h2 : x + h - hA.eigenvalues j ≠ 0 := by linarith [hx j]
-    have h3 : hA.eigenvalues j - x ≠ 0 := by linarith [hx j]
-    have h4 : hA.eigenvalues j - (x + h) ≠ 0 := by linarith [hx j]
-    field_simp
-    ring
-  have hsum : (secSum hA u (x + h) - secSum hA u x) / h - secSum₂ hA u x =
-      ∑ j, -(w j / (x - hA.eigenvalues j) *
-        (h / ((x + h - hA.eigenvalues j) * (x - hA.eigenvalues j)))) := by
-    rw [secSum, secSum, secSum₂, ← Finset.sum_sub_distrib, Finset.sum_div,
-      ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ hterm j
-  have hneg : -secSum hA u x = ∑ j, w j / (x - hA.eigenvalues j) := by
-    rw [secSum, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [← div_neg, neg_sub]
-  rw [hsum, hneg, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  have hd : δ ≤ x - hA.eigenvalues j := by linarith [hx j]
-  have hw0 : 0 ≤ w j / (x - hA.eigenvalues j) := div_nonneg (by positivity) (hδ.le.trans hd)
-  have hden : δ ^ 2 ≤ (x + h - hA.eigenvalues j) * (x - hA.eigenvalues j) := by
-    rw [sq]
-    exact mul_le_mul (by linarith) hd hδ.le (by linarith)
-  rw [abs_neg, abs_of_nonneg (mul_nonneg hw0 (div_nonneg hh.le ((sq_nonneg δ).trans hden)))]
-  gcongr
-
-include hA in
 /-- Above the spectrum, the derivative of the secular sum is antitone. -/
 private theorem secSum₂_le_secSum₂ (u : n → 𝕜) {y y' : ℝ} (hy : ∀ j, hA.eigenvalues j < y)
     (hyy : y ≤ y') : secSum₂ hA u y' ≤ secSum₂ hA u y :=
@@ -207,26 +171,26 @@ private theorem tendsto_secSum₂ (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (
       (𝓝 (s x : 𝕜)))
     (hx : b < x) (hs : DifferentiableAt ℝ s x) :
     Tendsto (fun k ↦ secSum₂ (hH k) (u k) x) l (𝓝 (deriv s x)) := by
-  set δ := (x - b) / 2
-  have hδ : 0 < δ := by simp only [δ]; linarith
-  have hev := hb (x - δ) (by simp only [δ]; linarith)
-  have hsx := tendsto_secSum hH hb hx (hiso x hx)
-  -- Compare with the difference quotients of the secular sum at the steps `h > 0`, `h → 0`.
-  have hL : Tendsto (fun h ↦ (s (x + h) - s x) / h) (𝓝[>] 0) (𝓝 (deriv s x)) := by
-    simpa [smul_eq_mul, div_eq_inv_mul] using hs.hasDerivAt.tendsto_slope_zero_right
-  have hu0 : Tendsto (fun h : ℝ ↦ (-s x + 1) * (h / δ ^ 2)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : Continuous fun h : ℝ ↦ (-s x + 1) * (h / δ ^ 2) := by fun_prop
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  refine tendsto_of_eventually_dist_le
-    (F := fun h k ↦ (secSum (hH k) (u k) (x + h) - secSum (hH k) (u k) x) / h) ?_ hL hu0 ?_
-  · filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-    exact ((tendsto_secSum hH hb (by linarith) (hiso (x + h) (by linarith))).sub hsx).div_const _
-  · have hpos : ∀ᶠ h : ℝ in 𝓝[>] 0, 0 < h := self_mem_nhdsWithin
-    filter_upwards [hpos.prod_mk (hev.and (hsx.neg.eventually_le_const (lt_add_one _)))]
-      with ⟨h, k⟩ ⟨hh, hk, hk'⟩
-    rw [Real.dist_eq, abs_sub_comm]
-    refine (abs_div_sub_secSum₂_le (hH k) (u k) hδ hh fun j ↦ (hk j).le).trans ?_
-    gcongr
+  obtain ⟨y, hby, hyx⟩ := exists_between hx
+  have hcol (k : κ) (i : Unit) : (replicateCol Unit (u k)).col i = u k := rfl
+  -- The secular sum is the case of a single column of the compressed squares of the resolvents.
+  have h := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH
+    (U := fun k ↦ replicateCol Unit (u k)) (sub_pos.2 hyx)
+    ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j])
+    ((eventually_gt_nhds hx).mono fun y hy ↦ tendsto_iff_tendsto_apply.2 fun i j ↦ by
+      simpa only [conjTranspose_mul_mul_apply, hcol, Matrix.smul_apply, Subsingleton.elim i j,
+        one_apply_eq, smul_eq_mul, mul_one] using hiso y hy) hs.hasDerivAt
+  replace h := (RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1 h () ())
+  rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, RCLike.ofReal_re] at h
+  refine h.congr' ?_
+  filter_upwards [hb x hx] with k hk
+  have hR : (H k - (x : 𝕜) • 1)⁻¹ᴴ = (H k - (x : 𝕜) • 1)⁻¹ := by
+    rw [(hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
+  rw [Function.comp_apply, conjTranspose_mul_mul_apply, hcol, ← mulVec_mulVec, dotProduct_mulVec,
+    ← hR, ← star_mulVec, hR, (hH k).star_inv_sub_smul_one_mulVec_dotProduct
+      ((hH k).ofReal_notMem_spectrum_of_forall_eigenvalues_lt hk), ← RCLike.ofReal_sum,
+    RCLike.ofReal_re]
+  simp only [← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs, secSum₂]
 
 /-- **The largest eigenvalue of a rank-one perturbation in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Let the largest eigenvalue of the Hermitian matrices `H k` tend to `b`, and let the

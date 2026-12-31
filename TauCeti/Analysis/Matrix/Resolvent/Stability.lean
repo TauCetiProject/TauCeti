@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
@@ -41,10 +42,14 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div`: the Lipschitz bound
   `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
   the eigenvalues, also at real parameters.
+* `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le`: the error of a difference
+  quotient of the compressed resolvent `x ↦ Uᴴ R_A(x) U` at a real `ρ` away from the eigenvalues, as
+  a multiple of the norm of its derivative `Uᴴ R_A(ρ)² U`.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
   eigenvalues eventually stay away from `ρ`, if the compressed resolvents `Uᴴ R_A(x) U` tend to
   `L x` at every real `x` near `ρ` and `L` is differentiable at `ρ`, then `Uᴴ R_A(ρ)² U` tends to
-  the derivative of `L` at `ρ`. The matrices `U` need not be bounded.
+  the derivative of `L` at `ρ`. The matrices `U` need not be bounded. The case `L x = s x • 1` is
+  `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one`.
 
 ## References
 
@@ -167,7 +172,7 @@ open Matrix in
 /-- For a Hermitian matrix `A` whose eigenvalues have distance at least `δ > 0` from the real number
 `ρ`, the difference quotient of `x ↦ Uᴴ (A - x)⁻¹ U` at `ρ` with step `0 < h ≤ δ / 2` differs from
 `Uᴴ (A - ρ)⁻² U` by at most `2 h / δ` times the norm of `Uᴴ (A - ρ)⁻² U`. -/
-private theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le {𝕜 n m : Type*}
+theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le {𝕜 n m : Type*}
     [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ ρ h : ℝ} (hδ : 0 < δ)
     (hgap : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hh : 0 < h) (hhδ : h ≤ δ / 2) :
@@ -253,3 +258,22 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
   rw [dist_eq_norm]
   refine ((hH k).norm_conjTranspose_mul_inv_mul_inv_mul_sub_le (U k) hδ hk hh hhδ).trans ?_
   gcongr
+
+open Filter Matrix Topology in
+/-- **Compressed squares of resolvents, isotropic case.** Let the eigenvalues of the Hermitian
+matrices `H k` eventually have distance at least `δ > 0` from the real number `ρ`, and let
+`Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x` in a neighbourhood of `ρ`. If `s` has
+derivative `s'` at `ρ`, then `Uᴴ (H k - ρ)⁻² U` tends to `s' • 1`. -/
+theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one
+    {𝕜 κ m : Type*} [RCLike 𝕜] [Finite m] [DecidableEq m] {l : Filter κ} {ι : κ → Type*}
+    [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {H : ∀ k, Matrix (ι k) (ι k) 𝕜}
+    (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜} {δ ρ s' : ℝ} {s : ℝ → ℝ} (hδ : 0 < δ)
+    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hs : ∀ᶠ x : ℝ in 𝓝 ρ,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
+    (hs' : HasDerivAt s s' ρ) :
+    Tendsto (fun k ↦ (U k)ᴴ * ((H k - (ρ : 𝕜) • 1)⁻¹ * (H k - (ρ : 𝕜) • 1)⁻¹) * U k) l
+      (𝓝 ((s' : 𝕜) • 1)) := by
+  have := Fintype.ofFinite m
+  refine tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hδ hgap hs ?_
+  let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
+  simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hs'.smul_const (1 : Matrix m m 𝕜)

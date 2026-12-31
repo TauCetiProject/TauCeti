@@ -18,21 +18,25 @@ import TauCeti.LinearAlgebra.Matrix.SecularEquation
 /-!
 # Spectral projectors of finite-rank perturbations at their outliers
 
-Let `B k = H k + U k diag(θ) (U k)ᴴ`, where the `U k` are bounded with a fixed number of columns,
-the eigenvalues of the Hermitian matrices `H k` eventually lie below every `y > b`, and the
-compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`. This file computes the
-limit of the compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B k` at an outlier
-`ρ₀ > b` where `s` is differentiable: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at
-the indices `i` whose secular equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
+Let `B k = H k + U k diag(θ) (U k)ᴴ` with a fixed number of columns in `U k`, let the eigenvalues of
+the Hermitian matrices `H k` eventually lie below every `y > b`, and let the compressed resolvents
+`(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`. This file computes the limit of the
+compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B k` at an outlier `ρ₀ > b` where `s`
+is differentiable: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at the indices `i` whose
+secular equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others. The matrices `U k`
+need not be bounded.
 
 The proof uses no contour integral. Since `(B k - ρ₀) P` is small, the compression of `P` solves two
-linear equations up to small errors. By compactness it tends to the unique solution in the limit.
+linear equations up to small errors. Its boundedness follows from the same kind of equations and
+`s' ρ₀ ≠ 0`, since the products `(H k - ρ₀)⁻¹ U k` are bounded. By compactness it tends to the
+unique solution in the limit.
 
 ## Main results
 
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`: the limit when
-  the eigenvalues of `B k` near `ρ₀` tend to `ρ₀` and the compressed resolvents converge near `ρ₀`.
-  Here `ρ₀` need not lie above the spectra of `H k`, but only stay away from them.
+  the eigenvalues of `B k` near `ρ₀` tend to `ρ₀`, the compressed resolvents converge near `ρ₀`, and
+  `s` has a nonzero derivative at `ρ₀`. Here `ρ₀` need not lie above the spectra of `H k`, but only
+  stay away from them.
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a closed
   neighbourhood isolating `ρ₀` from the other outliers, under the sign conditions on the secular
   functions `1 + θ i * s x` that locate the outliers.
@@ -55,7 +59,7 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [Fintype m]
   [DecidableEq m] {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
-  {θ : m → ℝ} {b C δ ρ₀ s' : ℝ} {s : ℝ → ℝ}
+  {θ : m → ℝ} {b δ ρ₀ s' : ℝ} {s : ℝ → ℝ}
 
 /-- The two projector equations. Let `R` be the inverse of `A - ρ`, let `B = A + U Θ Uᴴ`, and let
 `1 - P = G (B - ρ)`. The equations relate the compressions `Uᴴ P U` and `Uᴴ G U` to those of `R` and
@@ -148,94 +152,296 @@ private theorem tendsto_of_projector_equations {Q M M₂ T E₁ E₂ : κ → Ma
   have hQ₀h : Q₀.IsHermitian := isClosed_setOfPred_isHermitian.mem_of_tendsto hQ₀ (.of_forall hQh)
   exact eq_diagonal_of_projector_equations hQ₀h e₁ e₂ ▸ hQ₀
 
-variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
-  (hU : ∀ᶠ k in l, ∀ i, ∑ a, ‖U k a i‖ ^ 2 ≤ C)
+omit [DecidableEq m] in
+/-- Two equations for the compression `Uᴴ X` of any matrix `X`. Let `R` be Hermitian and inverse to
+`A - ρ`, and let `B = A + U Θ Uᴴ`. The right-hand sides contain `(B - ρ) X`, and `U` only in the
+product `R U`. -/
+private theorem compression_equations {n q : Type*} [Fintype n] [DecidableEq n]
+    {A R : Matrix n n 𝕜} {ρ : 𝕜} {U : Matrix n m 𝕜} (Θ : Matrix m m 𝕜) (h₁ : (A - ρ • 1) * R = 1)
+    (hR : R.IsHermitian) (X : Matrix n q 𝕜) :
+    Uᴴ * X + Uᴴ * R * U * (Θ * (Uᴴ * X)) = (R * U)ᴴ * ((A + U * Θ * Uᴴ - ρ • 1) * X) ∧
+    Uᴴ * (R * R) * U * (Θ * (Uᴴ * X)) =
+      (R * U)ᴴ * (R * ((A + U * Θ * Uᴴ - ρ • 1) * X) - X) := by
+  rw [add_sub_right_comm, conjTranspose_mul, hR.eq]
+  generalize A - ρ • 1 = D at h₁ ⊢
+  have h₂ (Y : Matrix n q 𝕜) : R * (D * Y) = Y := by
+    rw [← Matrix.mul_assoc, mul_eq_one_comm.mp h₁, Matrix.one_mul]
+  constructor <;> simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, h₂,
+    add_sub_cancel_left]
 
-include hH hU
+/-- The norm of a product of rectangular matrices is at most the product of bounds for the norms of
+the factors. -/
+private theorem l2_opNorm_mul_le_of_le {p n q : Type*} [Fintype p] [Fintype n] [DecidableEq n]
+    [Fintype q] [DecidableEq q] {X : Matrix p n 𝕜} {Y : Matrix n q 𝕜} {c d : ℝ} (hX : ‖X‖ ≤ c)
+    (hY : ‖Y‖ ≤ d) : ‖X * Y‖ ≤ c * d :=
+  (l2_opNorm_mul _ _).trans
+    (mul_le_mul_of_nonneg hX hY (norm_nonneg _) ((norm_nonneg _).trans hY))
+
+section Bounds
+
+/-! ### A priori bounds
+
+The matrices `U k` may be unbounded. Let `R k` be Hermitian and inverse to `H k - ρ`, and let
+`(U k)ᴴ R U` and `(U k)ᴴ R² U` tend to `σ • 1` and `s' • 1`. If `s' ≠ 0`, then `U k` enters the
+projector equations only through bounded products. -/
+
+variable {σ : ℝ} {ρ : 𝕜} {Θ : Matrix m m 𝕜} {R : ∀ k, Matrix (ι k) (ι k) 𝕜}
+  (hR : ∀ᶠ k in l, (H k - ρ • 1) * R k = 1 ∧ (R k).IsHermitian)
+  (hM : Tendsto (fun k ↦ (U k)ᴴ * R k * U k) l (𝓝 ((σ : 𝕜) • 1)))
+  (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 ((s' : 𝕜) • 1)))
+
+include hR hM₂
+
+/-- The product `R U` is bounded, since `(R U)ᴴ (R U)` converges. -/
+private theorem exists_eventually_norm_resolvent_mul_le : ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w := by
+  refine ⟨√(‖(s' : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1), ?_⟩
+  filter_upwards [hR, hM₂.norm.eventually_le_const (lt_add_one _)] with k ⟨_, hRk⟩ hk
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [sq, ← l2_opNorm_conjTranspose_mul_self, conjTranspose_mul, hRk.eq]
+  simpa only [Matrix.mul_assoc] using hk
+
+include hM
+
+/-- The compression `(U k)ᴴ X` of matrices `X k` is bounded if the right-hand sides of
+`compression_equations` are. -/
+private theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c₁ c₂ : ℝ}
+    {q : κ → Type*} [∀ k, Fintype (q k)] [∀ k, DecidableEq (q k)] {X : ∀ k, Matrix (ι k) (q k) 𝕜}
+    (h₁ : ∀ᶠ k in l, ‖(R k * U k)ᴴ * ((H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k)‖ ≤ c₁)
+    (h₂ : ∀ᶠ k in l,
+      ‖(R k * U k)ᴴ * (R k * ((H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k) - X k)‖ ≤ c₂) :
+    ∃ c, ∀ᶠ k in l, ‖(U k)ᴴ * X k‖ ≤ c := by
+  have hs₀ := abs_pos.2 hs'
+  have hsub := (hM₂.sub_const ((s' : 𝕜) • 1)).norm
+  rw [sub_self, norm_zero] at hsub
+  refine ⟨c₁ + (‖(σ : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1) * (2 * c₂ / |s'|), ?_⟩
+  filter_upwards [hR, h₁, h₂, hsub.eventually_le_const (half_pos hs₀),
+    hM.norm.eventually_le_const (lt_add_one _)] with k ⟨hRk, hRh⟩ hk₁ hk₂ hk₃ hk₄
+  rw [← (compression_equations Θ hRk hRh (X k)).1] at hk₁
+  rw [← (compression_equations Θ hRk hRh (X k)).2] at hk₂
+  -- The second equation bounds `Y = Θ Uᴴ X`, and then the first one bounds `Uᴴ X`.
+  set Y := Θ * ((U k)ᴴ * X k)
+  have hY : ‖Y‖ ≤ 2 * c₂ / |s'| := by
+    have h : ‖(s' : 𝕜) • Y‖ ≤ c₂ + |s'| / 2 * ‖Y‖ := by
+      calc ‖(s' : 𝕜) • Y‖ = ‖(U k)ᴴ * (R k * R k) * U k * Y -
+            ((U k)ᴴ * (R k * R k) * U k - (s' : 𝕜) • 1) * Y‖ := by simp [Matrix.sub_mul]
+        _ ≤ _ := norm_sub_le_of_le hk₂ ((l2_opNorm_mul _ _).trans (by gcongr))
+    rw [norm_smul, RCLike.norm_ofReal] at h
+    rw [le_div_iff₀ hs₀]
+    linarith
+  calc ‖(U k)ᴴ * X k‖ = ‖(U k)ᴴ * X k + (U k)ᴴ * R k * U k * Y - (U k)ᴴ * R k * U k * Y‖ := by
+        rw [add_sub_cancel_right]
+    _ ≤ _ := norm_sub_le_of_le hk₁ ((l2_opNorm_mul _ _).trans (by gcongr))
+
+/-- If `X k` are bounded Hermitian matrices such that the products `(H k + U Θ Uᴴ - ρ) X` are
+bounded, then `X U` is bounded. -/
+private theorem exists_eventually_norm_mul_le (hs' : s' ≠ 0) {X : ∀ k, Matrix (ι k) (ι k) 𝕜}
+    {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, (X k).IsHermitian ∧ ‖X k‖ ≤ c)
+    (hd : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k‖ ≤ d) :
+    ∃ D, ∀ᶠ k in l, ‖X k * U k‖ ≤ D := by
+  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hR hM₂
+  replace hw := hw.mono fun k hk ↦ (l2_opNorm_conjTranspose _).trans_le hk
+  obtain ⟨D, hD⟩ := exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (X := X)
+    (c₁ := w * d) (c₂ := w * (r * d + c))
+    (hw.mp (hd.mono fun k hdk hk ↦ l2_opNorm_mul_le_of_le hk hdk)) (by
+      filter_upwards [hr, hw, hd, hX] with k hrk hk hdk hXk
+      exact l2_opNorm_mul_le_of_le hk
+        (norm_sub_le_of_le (l2_opNorm_mul_le_of_le hrk hdk) hXk.2))
+  refine ⟨D, hD.mp (hX.mono fun k hXk hk ↦ ?_)⟩
+  rwa [← l2_opNorm_conjTranspose, conjTranspose_mul, hXk.1.eq]
+
+/-- If `R U`, `P U` and `G U` are bounded, where `(H k + U Θ Uᴴ - ρ) G = 1 - P`, then `(U k)ᴴ G U`
+is bounded. -/
+private theorem exists_eventually_norm_conjTranspose_mul_mul_le (hs' : s' ≠ 0) {r w p c : ℝ}
+    {P G : ∀ k, Matrix (ι k) (ι k) 𝕜} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r)
+    (hw : ∀ᶠ k in l, ‖R k * U k‖ ≤ w) (hp : ∀ᶠ k in l, ‖P k * U k‖ ≤ p)
+    (hc : ∀ᶠ k in l, ‖G k * U k‖ ≤ c)
+    (hG : ∀ᶠ k in l, (H k + U k * Θ * (U k)ᴴ - ρ • 1) * G k = 1 - P k) :
+    ∃ t, ∀ᶠ k in l, ‖(U k)ᴴ * G k * U k‖ ≤ t := by
+  replace hG : ∀ᶠ k in l,
+      (H k + U k * Θ * (U k)ᴴ - ρ • 1) * (G k * U k) = U k - P k * U k := by
+    filter_upwards [hG] with k hk
+    rw [← Matrix.mul_assoc, hk, Matrix.sub_mul, Matrix.one_mul]
+  simp only [Matrix.mul_assoc (_)ᴴ (G _)]
+  refine exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (Θ := Θ) (q := fun _ ↦ m)
+    (X := fun k ↦ G k * U k) (c₁ := ‖(σ : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1 + w * p)
+    (c₂ := w * (w + r * p + c)) ?_ ?_
+  · filter_upwards [hR, hw, hp, hG, hM.norm.eventually_le_const (lt_add_one _)]
+      with k hRk hwk hpk hGk hMk
+    rw [hGk, Matrix.mul_sub]
+    refine norm_sub_le_of_le ?_
+      (l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose _).trans_le hwk) hpk)
+    rwa [conjTranspose_mul, hRk.2.eq]
+  · filter_upwards [hr, hw, hp, hc, hG] with k hrk hwk hpk hck hGk
+    rw [hGk, Matrix.mul_sub (R k)]
+    exact l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose _).trans_le hwk) (norm_sub_le_of_le
+      (norm_sub_le_of_le hwk (l2_opNorm_mul_le_of_le hrk hpk)) hck)
+
+/-- Let `P k` and `G k` be bounded Hermitian matrices such that `(B - ρ) P` is bounded and
+`(B - ρ) G = 1 - P`, where `B = H k + U Θ Uᴴ`. Then `R U`, `P U` and `(U k)ᴴ G U` are bounded. -/
+private theorem exists_eventually_norm_compressions_le (hs' : s' ≠ 0) {r g : ℝ}
+    {P G : ∀ k, Matrix (ι k) (ι k) 𝕜} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r)
+    (hP : ∀ᶠ k in l, (P k).IsHermitian ∧ ‖P k‖ ≤ 1)
+    (hE : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * P k‖ ≤ 1)
+    (hG : ∀ᶠ k in l, (G k).IsHermitian ∧ ‖G k‖ ≤ g)
+    (hGP : ∀ᶠ k in l, (H k + U k * Θ * (U k)ᴴ - ρ • 1) * G k = 1 - P k) :
+    (∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w) ∧ (∃ p, ∀ᶠ k in l, ‖P k * U k‖ ≤ p) ∧
+      ∃ t, ∀ᶠ k in l, ‖(U k)ᴴ * G k * U k‖ ≤ t := by
+  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hR hM₂
+  obtain ⟨p, hp⟩ := exists_eventually_norm_mul_le hR hM hM₂ hs' hr hP hE
+  obtain ⟨c, hc⟩ := exists_eventually_norm_mul_le hR hM hM₂ hs' hr hG (d := 1 + 1) (by
+    filter_upwards [hGP, hP] with k hk hPk
+    rw [hk]
+    exact norm_sub_le_of_le l2_opNorm_one_le hPk.2)
+  exact ⟨⟨w, hw⟩, ⟨p, hp⟩,
+    exists_eventually_norm_conjTranspose_mul_mul_le hR hM hM₂ hs' hr hw hp hc hGP⟩
+
+end Bounds
+
+omit [Fintype m] [DecidableEq m] in
+/-- If a function of `A`, cut off outside `Ω`, is multiplied by `U`, then `U` may be replaced by the
+product `P U` with the spectral projector `P` of `A` on `Ω`. -/
+private theorem cfc_indicator_mul_eq {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n 𝕜)
+    (Ω : Set ℝ) (f : ℝ → ℝ) (U : Matrix n m 𝕜) :
+    cfc (Ω.indicator f) A * U = cfc (Ω.indicator f) A * (cfc (Ω.indicator 1) A * U) ∧
+      Uᴴ * cfc (Ω.indicator f) A = (cfc (Ω.indicator 1) A * U)ᴴ * cfc (Ω.indicator f) A := by
+  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
+  have hP : (cfc (Ω.indicator 1) A).IsHermitian := cfc_predicate _ _
+  have h : cfc (Ω.indicator 1) A * cfc (Ω.indicator f) A = cfc (Ω.indicator f) A := by
+    rw [← cfc_mul _ _ A (hc _) (hc _)]
+    congr 1
+    ext x
+    by_cases hx : x ∈ Ω <;> simp [hx]
+  constructor
+  · rw [← Matrix.mul_assoc, (cfc_commute_cfc _ _ A).eq, h]
+  · rw [conjTranspose_mul, hP.eq, Matrix.mul_assoc, h]
+
+omit [Fintype m] [DecidableEq m] in
+/-- The compression by `U` of a function of `A` cut off outside `Ω` is its compression by the
+product of the spectral projector on `Ω` and `U`. -/
+private theorem conjTranspose_mul_cfc_indicator_mul_eq {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n 𝕜) (Ω : Set ℝ) (f : ℝ → ℝ) (U : Matrix n m 𝕜) :
+    Uᴴ * cfc (Ω.indicator f) A * U = (cfc (Ω.indicator 1) A * U)ᴴ * cfc (Ω.indicator f) A *
+      (cfc (Ω.indicator 1) A * U) := by
+  obtain ⟨h₁, h₂⟩ := cfc_indicator_mul_eq A Ω f U
+  rw [h₂, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc]
+
+/-- The equations of `projector_equations` for the spectral projector `P` of `B = A + U Θ Uᴴ` on
+`Ω ∋ ρ`. On the right-hand sides `U` occurs only in the products `R U` and `P U`. -/
+private theorem projector_equations_cfc {n : Type*} [Fintype n] [DecidableEq n]
+    {A B R : Matrix n n 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} (hAB : A + U * Θ * Uᴴ = B)
+    (hB : B.IsHermitian) {ρ : ℝ} (h₁ : (A - (ρ : 𝕜) • 1) * R = 1) (hR : R.IsHermitian) {Ω : Set ℝ}
+    (hρ : ρ ∈ Ω) :
+    (1 + Uᴴ * R * U * Θ) * (Uᴴ * cfc (Ω.indicator 1) B * U) =
+      (R * U)ᴴ * cfc (Ω.indicator fun x ↦ x - ρ) B * (cfc (Ω.indicator 1) B * U) ∧
+    Uᴴ * cfc (Ω.indicator 1) B * U * Θ * (Uᴴ * (R * R) * U) + Uᴴ * R * U -
+        Uᴴ * cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) B * U * (1 + Θ * (Uᴴ * R * U)) =
+      (cfc (Ω.indicator 1) B * U)ᴴ * (cfc (Ω.indicator fun x ↦ x - ρ) B * R) * (R * U) := by
+  subst hAB
+  have h := projector_equations h₁ (hB.one_sub_cfc_indicator_one hρ)
+  rw [hB.cfc_indicator_one_mul_sub_smul_one, hB.sub_smul_one_mul_cfc_indicator_one] at h
+  obtain ⟨hF₁, hF₂⟩ := cfc_indicator_mul_eq (A + U * Θ * Uᴴ) Ω (fun x ↦ x - ρ) U
+  constructor
+  · rw [h.1, conjTranspose_mul, hR.eq, Matrix.mul_assoc _ _ U, hF₁, ← Matrix.mul_assoc]
+  · rw [h.2, hF₂]
+    simp only [Matrix.mul_assoc]
+
+variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
+
+include hH
 
 /-- The compressed spectral projector at an outlier: the case `f = 1` of
-`TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. -/
+`TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. The product of
+the projector and `U k` is also bounded. -/
 private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
     (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
-    (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
+    (hs : HasDerivAt s s' ρ₀) (hs' : s' ≠ 0) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
     (hev : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∈ Ω →
       |(hB k).eigenvalues j - ρ₀| ≤ ε) :
+    (∃ p, ∀ᶠ k in l, ‖cfc (Ω.indicator 1)
+      (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k‖ ≤ p) ∧
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator 1)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
       (𝓝 (diagonal fun i ↦ if 1 + θ i * s ρ₀ = 0 then (((θ i ^ 2 * s')⁻¹ : ℝ) : 𝕜) else 0)) := by
-  set D := √(Fintype.card m * C)
-  have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
   obtain ⟨g, hg, hgΩ⟩ := Metric.mem_nhds_iff.1 hΩ
-  -- The resolvents of `H k` at `ρ₀` are bounded by `δ⁻¹`.
-  have hR : ∀ᶠ k in l, ‖(H k - (ρ₀ : 𝕜) • 1)⁻¹‖ ≤ δ⁻¹ :=
+  set B := fun k ↦ H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ
+  set R := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹
+  -- The resolvents of `H k` at `ρ₀` are Hermitian and bounded by `δ⁻¹`.
+  have hR : ∀ᶠ k in l, (H k - (ρ₀ : 𝕜) • 1) * R k = 1 ∧ (R k).IsHermitian :=
+    hgap.mono fun k hk ↦ ⟨mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
+      (isUnit_sub_smul_one_of_notMem_spectrum ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ
+        hk))), by rw [IsHermitian, (hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]⟩
+  have hr : ∀ᶠ k in l, ‖R k‖ ≤ δ⁻¹ :=
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
+  have hM₂ := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hiso hs
   -- The product of the projector and `B k - ρ₀` tends to `0` in norm.
   have hΔ := tendsto_l2_opNorm_cfc_indicator (f := fun x ↦ x - ρ₀) hB hev
-  have hs₁ : HasDerivAt (fun x ↦ (s x : 𝕜) • (1 : Matrix m m 𝕜)) ((s' : 𝕜) • 1) ρ₀ := by
-    let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
-    simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hs.smul_const (1 : Matrix m m 𝕜)
-  refine tendsto_of_projector_equations (M := fun k ↦ (U k)ᴴ * (H k - (ρ₀ : 𝕜) • 1)⁻¹ * U k)
-    (T := fun k ↦ (U k)ᴴ * cfc (Ωᶜ.indicator fun x ↦ (x - ρ₀)⁻¹)
-      (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k)
-    (D := D * 1 * D) (D' := D * g⁻¹ * D) ?_ ?_ (fun k ↦ ?_) hiso.self_of_nhds
-    (tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hδ hgap hiso hs₁)
-    (hUD.tendsto_conjTranspose_mul_mul_zero (X := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹ *
-      cfc (Ω.indicator fun x ↦ x - ρ₀) (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ))
-      (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
-        (hR.mono fun k hk ↦ norm_mul_le_of_le hk le_rfl) (by simpa using hΔ.const_mul δ⁻¹)))
-    (hUD.tendsto_conjTranspose_mul_mul_zero (X := fun k ↦ cfc (Ω.indicator fun x ↦ x - ρ₀)
-      (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) *
-        ((H k - (ρ₀ : 𝕜) • 1)⁻¹ * (H k - (ρ₀ : 𝕜) • 1)⁻¹))
-      (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)
-        (hR.mono fun k hk ↦ norm_mul_le_of_le le_rfl (norm_mul_le_of_le hk hk))
-        (by simpa using hΔ.mul_const (δ⁻¹ * δ⁻¹)))) ?_ ?_
-  · exact hUD.mono fun k hk ↦ l2_opNorm_conjTranspose_mul_mul_le hk
+  have hG (k : κ) : (B k - (ρ₀ : 𝕜) • 1) * cfc (Ωᶜ.indicator fun x ↦ (x - ρ₀)⁻¹) (B k) =
+      1 - cfc (Ω.indicator 1) (B k) := by
+    rw [(hB k).one_sub_cfc_indicator_one (mem_of_mem_nhds hΩ), (hB k).sub_smul_one_eq_cfc]
+    exact cfc_commute_cfc _ _ _
+  obtain ⟨⟨w, hw⟩, ⟨p, hp⟩, t, ht⟩ := exists_eventually_norm_compressions_le hR hiso.self_of_nhds
+    hM₂ hs' (P := fun k ↦ cfc (Ω.indicator 1) (B k))
+    (G := fun k ↦ cfc (Ωᶜ.indicator fun x ↦ (x - ρ₀)⁻¹) (B k)) (g := g⁻¹) hr
+    (.of_forall fun k ↦ ⟨cfc_predicate _ _, (hB k).l2_opNorm_cfc_indicator_le zero_le_one
+      fun j _ ↦ by simp⟩)
+    ((hΔ.eventually_le_const one_pos).mono fun k hk ↦ by
+      rwa [(hB k).sub_smul_one_mul_cfc_indicator_one])
+    (.of_forall fun k ↦ ⟨cfc_predicate _ _, (hB k).l2_opNorm_cfc_indicator_le (inv_nonneg.2 hg.le)
+      fun j hj ↦ by
+        rw [abs_inv]
+        refine inv_anti₀ hg (not_lt.1 fun h ↦ hj (hgΩ ?_))
+        rwa [Metric.mem_ball, Real.dist_eq]⟩)
+    (.of_forall hG)
+  refine ⟨⟨p, hp⟩, ?_⟩
+  -- The error terms of the two equations are compressions of matrices tending to `0`.
+  refine tendsto_of_projector_equations (D := p * 1 * p) (hp.mono fun k hk ↦ ?_) ht
+    (fun k ↦ isHermitian_conjTranspose_mul_mul _ (cfc_predicate _ _)) hiso.self_of_nhds hM₂
+    (hw.tendsto_conjTranspose_mul_mul_zero hp hΔ)
+    (hp.tendsto_conjTranspose_mul_mul_zero hw (X := fun k ↦
+      cfc (Ω.indicator fun x ↦ x - ρ₀) (B k) * R k) (squeeze_zero' (.of_forall fun k ↦
+        norm_nonneg _) (hr.mono fun k hk ↦ norm_mul_le_of_le le_rfl hk)
+          (by simpa using hΔ.mul_const δ⁻¹))) ?_ ?_
+  · rw [conjTranspose_mul_cfc_indicator_mul_eq]
+    exact l2_opNorm_conjTranspose_mul_mul_le hk
       ((hB k).l2_opNorm_cfc_indicator_le zero_le_one fun j _ ↦ by simp) hk
-  · refine hUD.mono fun k hk ↦ l2_opNorm_conjTranspose_mul_mul_le hk
-      ((hB k).l2_opNorm_cfc_indicator_le (inv_nonneg.2 hg.le) fun j hj ↦ ?_) hk
-    rw [abs_inv]
-    refine inv_anti₀ hg (not_lt.1 fun h ↦ hj (hgΩ ?_))
-    rwa [Metric.mem_ball, Real.dist_eq]
-  · exact isHermitian_conjTranspose_mul_mul _ (cfc_predicate _ _)
-  all_goals
-    filter_upwards [hgap] with k hk
-    have hunit := (isUnit_iff_isUnit_det _).1 (isUnit_sub_smul_one_of_notMem_spectrum
-      ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ hk))
-    have heq := projector_equations (mul_nonsing_inv _ hunit)
-      ((hB k).one_sub_cfc_indicator_one (mem_of_mem_nhds hΩ))
-    rw [(hB k).cfc_indicator_one_mul_sub_smul_one, (hB k).sub_smul_one_mul_cfc_indicator_one] at heq
-  · simpa only [Matrix.mul_assoc] using heq.1
-  · simpa only [Matrix.mul_assoc] using heq.2
+  · exact hR.mono fun k hk ↦
+      (projector_equations_cfc rfl (hB k) hk.1 hk.2 (mem_of_mem_nhds hΩ)).1
+  · exact hR.mono fun k hk ↦
+      (projector_equations_cfc rfl (hB k) hk.1 hk.2 (mem_of_mem_nhds hΩ)).2
 
 /-- **The compressed spectral projector at an outlier** (Benaych-Georges–Nadakuditi, Theorem 2.2).
 Let the eigenvalues of the Hermitian matrices `H k` eventually have distance at least `δ > 0` from
-`ρ₀`, let the columns of `U k` be bounded, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real
-`x` in a neighbourhood of `ρ₀`, and let `s` have derivative `s'` at `ρ₀`. If the eigenvalues of
+`ρ₀`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x` in a neighbourhood of `ρ₀`, and let
+`s` have derivative `s' ≠ 0` at `ρ₀`. The matrices `U k` need not be bounded. If the eigenvalues of
 `B k = H k + U Θ Uᴴ`, `Θ = diagonal θ`, in the neighbourhood `Ω` of `ρ₀` tend to `ρ₀`, and `f` is
 continuous at `ρ₀`, then `Uᴴ (1_Ω f)(B k) U` tends to the diagonal matrix with entries
 `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `1 + θ i * s ρ₀ = 0`, and `0` at the others. For
-`f = 1` the middle factor is the spectral projector of `B k` on `Ω`. -/
+`f = 1` the middle factor is the spectral projector of `B k` on `Ω`.
+
+If `s' = 0`, the compressions need not even be bounded: for the `1 × 1` matrices `H k = -k` and
+`U k = √k`, with `θ = 1` and `ρ₀ = 0`, the function `s` is constant and `Uᴴ (1_Ω)(B k) U = k`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le (hδ : 0 < δ)
     (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
-    (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
+    (hs : HasDerivAt s s' ρ₀) (hs' : s' ≠ 0) {Ω : Set ℝ} (hΩ : Ω ∈ 𝓝 ρ₀)
     (hev : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∈ Ω →
       |(hB k).eigenvalues j - ρ₀| ≤ ε) {f : ℝ → ℝ} (hf : ContinuousAt f ρ₀) :
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator f)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l (𝓝 (diagonal fun i ↦
         if 1 + θ i * s ρ₀ = 0 then ((f ρ₀ / (θ i ^ 2 * s') : ℝ) : 𝕜) else 0)) := by
-  set D := √(Fintype.card m * C)
-  have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
+  obtain ⟨⟨p, hp⟩, hP⟩ :=
+    tendsto_conjTranspose_mul_cfc_indicator_one_mul hH hB hδ hgap hiso hs hs' hΩ hev
   -- Reduce to the projector: on the eigenvalues in `Ω`, `f` differs little from `f ρ₀`.
-  have hP := tendsto_conjTranspose_mul_cfc_indicator_one_mul hH hB hU hδ hgap hiso hs hΩ hev
   have hdiff : Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator fun x ↦ f x - f ρ₀)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l (𝓝 0) := by
-    refine hUD.tendsto_conjTranspose_mul_mul_zero (tendsto_l2_opNorm_cfc_indicator hB fun ε hε ↦ ?_)
-    obtain ⟨η, hη, hfη⟩ := Metric.continuousAt_iff.1 hf ε hε
-    simp only [Real.dist_eq] at hfη
-    filter_upwards [hev (η / 2) (half_pos hη)] with k hk j hj
-    exact (hfη ((hk j hj).trans_lt (half_lt_self hη))).le
+    refine (hp.tendsto_conjTranspose_mul_mul_zero hp (tendsto_l2_opNorm_cfc_indicator hB
+      (Ω := Ω) (f := fun x ↦ f x - f ρ₀) fun ε hε ↦ ?_)).congr fun k ↦ ?_
+    · obtain ⟨η, hη, hfη⟩ := Metric.continuousAt_iff.1 hf ε hε
+      simp only [Real.dist_eq] at hfη
+      filter_upwards [hev (η / 2) (half_pos hη)] with k hk j hj
+      exact (hfη ((hk j hj).trans_lt (half_lt_self hη))).le
+    · exact (conjTranspose_mul_cfc_indicator_mul_eq _ _ _ _).symm
   convert (hP.const_smul (f ρ₀ : 𝕜)).add hdiff using 2 with k
   · have hc (f : ℝ → ℝ) : ContinuousOn f
         (spectrum ℝ (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ)) :=
@@ -250,16 +456,61 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le 
     ext i
     rw [Pi.smul_apply, smul_eq_mul, mul_ite, mul_zero, ← RCLike.ofReal_mul, div_eq_mul_inv]
 
+omit [Fintype m] in
+/-- Let the eigenvalues of `H k` eventually have distance at least `δ` from `ρ₀`. If the limit `s`
+of the compressed resolvents takes different values at `ρ₀` and at `ρ₀ + h` for some
+`0 < h ≤ δ / 2`, then its derivative `s'` at `ρ₀` is not `0`. -/
+private theorem ne_zero_of_tendsto_resolvent [l.NeBot] [Finite m] [Nonempty m] (hδ : 0 < δ)
+    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ₀,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
+    (hs : HasDerivAt s s' ρ₀) {h : ℝ} (hh : 0 < h) (hhδ : h ≤ δ / 2)
+    (hisoh : Tendsto (fun k ↦ (U k)ᴴ * (H k - ((ρ₀ + h : ℝ) : 𝕜) • 1)⁻¹ * U k) l
+      (𝓝 ((s (ρ₀ + h) : 𝕜) • 1))) (hne : s (ρ₀ + h) ≠ s ρ₀) : s' ≠ 0 := by
+  have := Fintype.ofFinite m
+  rintro rfl
+  let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
+  have hS := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hiso hs
+  rw [RCLike.ofReal_zero, zero_smul] at hS
+  -- The error of the difference quotient at the step `h` is at most a multiple of the derivative.
+  have hd := squeeze_zero_norm' (hgap.mono fun k hk ↦
+    (hH k).norm_conjTranspose_mul_inv_mul_inv_mul_sub_le (U k) hδ hk hh hhδ)
+    (by simpa using hS.norm.const_mul (h * (δ / 2)⁻¹))
+  have h₀ := tendsto_nhds_unique ((hisoh.sub hiso.self_of_nhds).const_smul h⁻¹)
+    (by simpa using hS.sub hd)
+  obtain ⟨i⟩ := ‹Nonempty m›
+  have hi := congrFun₂ h₀ i i
+  simp only [Matrix.smul_apply, Matrix.sub_apply, one_apply_eq, smul_eq_mul, mul_one,
+    Matrix.zero_apply, smul_eq_zero, inv_eq_zero, hh.ne', false_or, sub_eq_zero] at hi
+  exact hne (RCLike.ofReal_injective hi)
+
+omit [Fintype m] [DecidableEq m] hH in
+/-- If `1 + t * s x` is negative for `b < x < ρ` and positive for `x > ρ`, `x > b`, then at a point
+`ρ₀ > b` at which `s` is continuous it vanishes exactly if `ρ = ρ₀`. -/
+private theorem one_add_mul_eq_zero_iff_of_sign {t ρ : ℝ}
+    (hneg : ∀ x, b < x → x < ρ → 1 + t * s x < 0) (hpos : ∀ x, b < x → ρ < x → 0 < 1 + t * s x)
+    (hρ₀ : b < ρ₀) (hs : ContinuousAt s ρ₀) :
+    1 + t * s ρ₀ = 0 ↔ ρ = ρ₀ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rcases lt_trichotomy ρ ρ₀ with hlt | heq | hlt
+    · exact absurd h (hpos ρ₀ hρ₀ hlt).ne'
+    · exact heq
+    · exact absurd h (hneg ρ₀ hρ₀ hlt).ne
+  · have hc : ContinuousAt (fun x ↦ 1 + t * s x) ρ₀ := (hs.const_mul t).const_add 1
+    exact le_antisymm (le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset
+        (Ioo_mem_nhdsLT hρ₀) fun x hx ↦ (hneg x hx.1 (hx.2.trans_eq h.symm)).le))
+      (ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset (Ioo_mem_nhdsGT
+        (lt_add_one ρ₀)) fun x hx ↦ (hpos x (hρ₀.trans hx.1) (h.trans_lt hx.1)).le))
+
 /-- **The compressed spectral projector on a window around an outlier** (Benaych-Georges–Nadakuditi,
 Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
-`y > b`, let the columns of `U k` be bounded, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real
-`x > b`, and let `1 + θ i * s x` be negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`.
-Let `s` have derivative `s'` at `ρ₀ > b`, and let the closed set `Ω` of real numbers greater than
-`b` be a neighbourhood of `ρ₀` that contains no point `ρ i` other than `ρ₀`. For the largest outlier
-`ρ₀` this can be `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds every `ρ i` other than `ρ₀`. If `f`
-is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends to the diagonal
-matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the
-others. For `f = 1` the middle factor is the spectral projector on `Ω`. -/
+`y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let `1 + θ i * s x` be
+negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. The matrices `U k` need not be
+bounded. Let `s` have derivative `s'` at `ρ₀ > b`, and let the closed set `Ω` of real numbers
+greater than `b` be a neighbourhood of `ρ₀` that contains no point `ρ i` other than `ρ₀`. For the
+largest outlier `ρ₀` this can be `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds every `ρ i` other
+than `ρ₀`. If `f` is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends
+to the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and
+`0` at the others. For `f = 1` the middle factor is the spectral projector on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
@@ -273,28 +524,36 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
   have hB (k : κ) : (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian :=
     (hH k).add (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
   have hρ₀ : b < ρ₀ := hΩb _ (mem_of_mem_nhds hΩ)
-  have hiff (i : m) : 1 + θ i * s ρ₀ = 0 ↔ ρ i = ρ₀ := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rcases lt_trichotomy (ρ i) ρ₀ with hlt | heq | hlt
-      · exact absurd h (hpos i ρ₀ hρ₀ hlt).ne'
-      · exact heq
-      · exact absurd h (hneg i ρ₀ hρ₀ hlt).ne
-    · have hc : ContinuousAt (fun x ↦ 1 + θ i * s x) ρ₀ :=
-        (hs.continuousAt.const_mul (θ i)).const_add 1
-      exact le_antisymm (le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset
-          (Ioo_mem_nhdsLT hρ₀) fun x hx ↦ (hneg i x hx.1 (hx.2.trans_eq h.symm)).le))
-        (ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset (Ioo_mem_nhdsGT
-          (lt_add_one ρ₀)) fun x hx ↦ (hpos i x (hρ₀.trans hx.1) (h.trans_lt hx.1)).le))
-  simp_rw [← hiff]
-  obtain ⟨b', hbb', hb'⟩ := exists_between hρ₀
-  refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hU
-    (sub_pos.2 hb') ((hb b' hbb').mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦
-      by linarith [hk j]) ((eventually_gt_nhds hρ₀).mono hiso) hs hΩ (fun ε hε ↦ ?_) hf
-  -- The part of `Ω` away from `ρ₀` is a closed set without outliers.
-  filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg hpos
-    (hΩc.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦
-      hi.2 (by rw [hΩρ i hi.1]; exact Metric.mem_ball_self hε)] with k hk j hj
-  by_contra! hlt
-  exact hk j ⟨hj, fun h ↦ hlt.not_gt (by rwa [Metric.mem_ball, Real.dist_eq] at h)⟩
+  have hiff (i : m) : 1 + θ i * s ρ₀ = 0 ↔ ρ i = ρ₀ :=
+    one_add_mul_eq_zero_iff_of_sign (hneg i) (hpos i) hρ₀ hs.continuousAt
+  by_cases h₀ : ∃ i, ρ i = ρ₀
+  · obtain ⟨i, hi⟩ := h₀
+    rcases l.eq_or_neBot with rfl | _
+    · exact tendsto_bot
+    have : Nonempty m := ⟨i⟩
+    obtain ⟨b', hbb', hb'⟩ := exists_between hρ₀
+    have hδ := sub_pos.2 hb'
+    have hgap := (hb b' hbb').mono fun k hk ↦
+      (hH k).le_norm_eigenvalues_sub_ofReal (μ := ρ₀) (δ := ρ₀ - b') fun j ↦ by linarith [hk j]
+    have hiso' := (eventually_gt_nhds hρ₀).mono hiso
+    -- The secular function of `i` vanishes at `ρ₀` but not to its right, so `s` is not constant.
+    have hs' : s' ≠ 0 := ne_zero_of_tendsto_resolvent hH hδ hgap hiso' hs (half_pos hδ) le_rfl
+      (hiso _ (by linarith)) fun h ↦ (hpos i (ρ₀ + (ρ₀ - b') / 2) (by linarith) (by linarith)).ne'
+        (by rw [h, (hiff i).2 hi])
+    simp_rw [← hiff]
+    refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hδ hgap
+      hiso' hs hs' hΩ (fun ε hε ↦ ?_) hf
+    -- The part of `Ω` away from `ρ₀` is a closed set without outliers.
+    filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg
+      hpos (hΩc.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦
+        hi.2 (by rw [hΩρ i hi.1]; exact Metric.mem_ball_self hε)] with k hk j hj
+    by_contra! hlt
+    exact hk j ⟨hj, fun h ↦ hlt.not_gt (by rwa [Metric.mem_ball, Real.dist_eq] at h)⟩
+  · -- If no `ρ i` equals `ρ₀`, then eventually no eigenvalue lies in `Ω`.
+    simp only [not_exists.1 h₀, ite_false, diagonal_zero]
+    refine tendsto_const_nhds.congr' ((eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH
+      hB hb hiso hneg hpos hΩc hΩb fun i hi ↦ h₀ ⟨i, hΩρ i hi⟩).mono fun k hk ↦ ?_)
+    simp only [norm_le_zero_iff.1 ((hB k).l2_opNorm_cfc_indicator_le (f := f) le_rfl fun j hj ↦
+      (hk j hj).elim), Matrix.mul_zero, Matrix.zero_mul]
 
 end TauCeti
