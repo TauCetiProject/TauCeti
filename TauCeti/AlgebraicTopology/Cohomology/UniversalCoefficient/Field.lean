@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.LinearAlgebra.Charpoly.Dual
 public import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -42,7 +43,8 @@ by instance search over a field.
   `TopCat.singularCohomologyDualEquiv_singularCohomologyMap`.
 * `TopCat.finrank_singularCohomology` and `TopCat.finite_singularCohomology_iff`: cohomology and
   homology over a field have the same `finrank` (zero when infinite-dimensional) and are
-  finite-dimensional together.
+  finite-dimensional together; `TauCeti.finrank_singularCohomology_eq_bettiNumber` reads this
+  `finrank` as a Betti number.
 * `TopPair.singularCohomologyDualEquiv`, its naturality
   `TopPair.singularCohomologyDualEquiv_singularCohomologyMap`, `TopPair.finrank_singularCohomology`
   and `TopPair.finite_singularCohomology_iff`: the same for relative cohomology of a pair.
@@ -118,6 +120,14 @@ theorem finrank_singularCohomology (n : ℕ) :
     finrank k (X.singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) n) =
       finrank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X) :=
   (X.singularCohomologyDualEquiv n).finrank_eq.trans Subspace.dual_finrank_eq
+
+/-- Over a field, the dimension of singular cohomology `Hⁿ(Y; k)` is the `n`-th Betti number of
+`Y` (zero when it is infinite-dimensional). -/
+theorem _root_.TauCeti.finrank_singularCohomology_eq_bettiNumber (Y : Type w) [TopologicalSpace Y]
+    (n : ℕ) :
+    finrank k ((TopCat.of Y).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) n) =
+      TauCeti.bettiNumber k Y n :=
+  ((TopCat.of Y).finrank_singularCohomology n).trans (TauCeti.bettiNumber_def k Y n).symm
 
 /-- Over a field, singular cohomology is finite-dimensional in a given degree exactly when singular
 homology is. -/

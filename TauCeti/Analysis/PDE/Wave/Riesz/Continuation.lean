@@ -39,6 +39,7 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `rieszPairing_eq_integral_iterate`: `R(α)[φ] = ∫ R(α + 2k) □ᵏφ` for every `k` with
   `Re α + 2k > n - 1`; in particular `rieszPairing_eq_integral`: `R(α)[φ] = ∫ R(α) φ` for
   `Re α > n - 1`.
+* `rieszPairing_eq_integral_of_finrank_le_re`: for `Re α ≥ n`, `R(α)[φ] = ∫ R(α) φ` for every `φ`.
 * `differentiable_rieszPairing`: `α ↦ R(α)[φ]` is entire.
 * `existsUnique_entire_rieszPairing`, `eq_rieszPairing_of_differentiable`: it is the only entire
   extension of `α ↦ ∫ R(α) φ` from the half-plane `Re α > n - 1`, or from any right half-plane.
@@ -57,8 +58,9 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 
 ## Implementation notes
 
-The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless,
-and the theorems about the continuation assume `φ` smooth with compact support. The choice
+The definition does not ask `φ` to be a test function: for other `φ` its value is meaningless
+unless `Re α ≥ n`, where it is `∫ R(α) φ`, and the theorems about the continuation assume `φ` smooth
+with compact support. The choice
 `k = ⌈n - Re α⌉₊` is immaterial: by the recursion, `∫ R(α + 2k) □ᵏφ` does not depend on `k` once
 `Re α + 2k > n - 1`. The identities for every `α` follow from the identity theorem, since both
 sides are entire in `α` and agree on a half-plane, where they are statements about locally
@@ -82,15 +84,14 @@ open scoped Topology ContDiff
 
 namespace TauCeti.Minkowski
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
 /-- The exponent `k = ⌈n - Re α⌉₊` in the definition of `TauCeti.Minkowski.rieszPairing` brings
 `α + 2k` into the half-plane of local integrability. -/
-private theorem lt_re_add_two_mul_ceil (α : ℂ) :
-    (finrank ℝ E : ℝ) - 1 < α.re + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊ := by
-  linarith [Nat.le_ceil ((finrank ℝ E : ℝ) - α.re),
-    (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(finrank ℝ E : ℝ) - α.re⌉₊)]
+theorem lt_re_add_two_mul_ceil (n : ℕ) (α : ℂ) :
+    (n : ℝ) - 1 < α.re + 2 * ⌈(n : ℝ) - α.re⌉₊ := by
+  linarith [Nat.le_ceil ((n : ℝ) - α.re),
+    (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(n : ℝ) - α.re⌉₊)]
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 /-- The *Riesz distribution* `R(α)` on Minkowski space `ℝ × E`, `n = dim E`, applied to a
@@ -100,7 +101,8 @@ is against Lebesgue measure in time times `μ` in space.
 
 For smooth compactly supported `φ` this is the analytic continuation of `α ↦ ∫ R(α) φ` from the
 half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`,
-`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless. -/
+`TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless in
+general. -/
 def rieszPairing (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) : ℂ :=
   ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
     dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ)
@@ -112,6 +114,14 @@ theorem rieszPairing_def (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) :
     rieszPairing μ α φ = ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
       dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ) :=
   (rfl)
+
+/-- For `Re α ≥ n`, `n = dim E`, the definition of the Riesz distribution involves no derivative:
+`R(α)[φ] = ∫ R(α) φ` for every function `φ`. For smooth compactly supported `φ` this holds on the
+half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`). -/
+theorem rieszPairing_eq_integral_of_finrank_le_re (μ : Measure E) {α : ℂ}
+    (hα : (finrank ℝ E : ℝ) ≤ α.re) (φ : ℝ × E → ℂ) :
+    rieszPairing μ α φ = ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
+  simp [rieszPairing_def, Nat.ceil_eq_zero.2 (sub_nonpos.2 hα)]
 
 /-- **`R(α)` is supported in the closed future cone** `J⁺(0) = {‖x‖ ≤ t}`, for every `α ∈ ℂ`: it
 annihilates every function whose support misses `J⁺(0)`. -/
@@ -154,7 +164,7 @@ theorem rieszPairing_eq_integral_iterate (hφ : ContDiff ℝ ∞ φ) (hc : HasCo
     rieszPairing μ α φ =
       ∫ p, rieszFunction (α + 2 * k) p * dAlembertian^[k] φ p ∂(volume.prod μ) := by
   set k₀ := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
-  have hk₀ : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k₀ := lt_re_add_two_mul_ceil α
+  have hk₀ : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k₀ := lt_re_add_two_mul_ceil (finrank ℝ E) α
   have h₀ := integral_rieszFunction_mul_iterate_add (μ := μ) hφ hc hk₀ (max k k₀ - k₀)
   have h₁ := integral_rieszFunction_mul_iterate_add (μ := μ) hφ hc hk (max k k₀ - k)
   rw [Nat.add_sub_cancel' (le_max_right k k₀)] at h₀
@@ -180,11 +190,11 @@ theorem differentiable_rieszPairing (hφ : ContDiff ℝ ∞ φ) (hc : HasCompact
   set U : Set ℂ := {α | (finrank ℝ E : ℝ) - 1 < α.re + 2 * k}
   have hU : U ∈ 𝓝 α₀ :=
     (isOpen_lt continuous_const (continuous_re.add continuous_const)).mem_nhds
-      (lt_re_add_two_mul_ceil α₀)
+      (lt_re_add_two_mul_ceil (finrank ℝ E) α₀)
   have han : AnalyticAt ℂ (fun α ↦ ∫ p, rieszFunction α p * ψ p ∂(volume.prod μ)) (α₀ + 2 * k) :=
     analyticOnNhd_integral_rieszFunction_mul (μ := μ)
       (hφ.iterate_dAlembertian k).continuous (hc.iterate_dAlembertian k) _
-      (by simpa [add_re] using lt_re_add_two_mul_ceil α₀)
+      (by simpa [add_re] using lt_re_add_two_mul_ceil (finrank ℝ E) α₀)
   refine ((han.comp (f := fun α : ℂ ↦ α + 2 * k) (x := α₀)
     (analyticAt_id.add analyticAt_const)).differentiableAt).congr_of_eventuallyEq ?_
   filter_upwards [hU] with α hα
@@ -265,7 +275,7 @@ theorem rieszPairing_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ × E → �
 theorem rieszPairing_add_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
     (α : ℂ) : rieszPairing μ (α + 2) (dAlembertian φ) = rieszPairing μ α φ := by
   set k := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
-  have hk := lt_re_add_two_mul_ceil (E := E) α
+  have hk := lt_re_add_two_mul_ceil (finrank ℝ E) α
   have hφ' : ContDiff ℝ ∞ (dAlembertian φ) := hφ.iterate_dAlembertian 1
   rw [rieszPairing_eq_integral_iterate hφ' hc.dAlembertian (k := k) (by simp; linarith),
     rieszPairing_eq_integral_iterate hφ hc (k := k + 1) (by push_cast; linarith),

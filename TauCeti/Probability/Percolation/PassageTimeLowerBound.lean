@@ -94,7 +94,7 @@ private theorem edgeIndex_mk_add_single (x : Fin d → ℤ) (i : Fin d) :
 
 /-- The edge crossed by a step of a lattice path carries the weight that `pathWeight` uses. -/
 private theorem edgeIndex_mk_stepVec (x : Fin d → ℤ) (i : Fin d) (b : Bool) :
-    edgeIndex s(x, x + stepVec i b) = (i, if b then x else x - Pi.single i 1) := by
+    edgeIndex s(x, x + stepVec i b) = stepEdge x (i, b) := by
   cases b
   · have h : s(x, x + stepVec i false) =
         s(x - Pi.single i 1, x - Pi.single i 1 + Pi.single i 1) := by

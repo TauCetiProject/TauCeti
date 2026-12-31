@@ -35,6 +35,8 @@ holds in `TauCeti.StableClasses A` (`TauCeti.StableClasses.mk_distTriang`).
 * `CategoryTheory.ObjectProperty.prop_biprod_shift_one_of_retractClosure` and
   `CategoryTheory.ObjectProperty.prop_biprod_shift_one_of_distTriang`: Thomason's stabilization
   lemmas for retracts of objects in a strictly full triangulated subcategory.
+* `CategoryTheory.ObjectProperty.prop_biprod_shift_one_iff`: a class that is moreover stable under
+  retracts contains `X ⊞ X⟦1⟧` exactly when it contains `X`.
 * `TauCeti.StableClasses.mk_distTriang`: distinguished triangle additivity in
   `TauCeti.StableClasses A`.
 
@@ -71,6 +73,14 @@ theorem prop_biprod_shift_one_of_retractClosure {X : C} (hX : P.retractClosure X
       (binaryBiproductTriangle_distinguished X (X⟦(1 : ℤ)⟧))
       (contractible_distinguished₂ Z) hXZ hXZ₁
   exact P.prop_of_iso (isoBiprodZero (isZero_zero C)).symm hmid
+
+omit [P.IsClosedUnderIsomorphisms] in
+/-- If an extension-closed class `P` stable under `⟦1⟧` is stable under retracts, then it contains
+`X ⊞ X⟦1⟧` exactly when it contains `X`. -/
+theorem prop_biprod_shift_one_iff [P.IsStableUnderRetracts] {X : C} :
+    P (X ⊞ X⟦(1 : ℤ)⟧) ↔ P X :=
+  ⟨IsStableUnderRetracts.of_biprod_left P, fun h ↦
+    P.prop_biprod_shift_one_of_retractClosure (P.le_retractClosure _ h)⟩
 
 /-- **Thomason's triangle stabilization lemma**: if `T` is a distinguished triangle whose outer
 terms lie in the retract closure of a strictly full extension-closed subcategory `P` stable under

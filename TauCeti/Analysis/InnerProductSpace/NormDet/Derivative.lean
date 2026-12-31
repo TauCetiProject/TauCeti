@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -27,6 +28,13 @@ At an injective map `A` the norm determinant is smooth (`ContinuousLinearMap.con
 and its derivative is `H ↦ normDet A * trace (L ∘ H)` with `L` the Moore–Penrose inverse of `A`
 (`ContinuousLinearMap.hasFDerivAt_normDet`).
 
+Let `D s : U → V` be a curve of linear maps with `D' = B ∘ D` at a time `t`. Then `normDet (D s)`
+has derivative `tr (P ∘ B) · normDet (D t)` at `t`, where `P` is the orthogonal projection onto the
+range of `D t` (`ContinuousLinearMap.hasDerivAt_normDet_of_hasDerivAt_comp`). If `U = V` and `D t`
+is invertible, then `P = 1` and this is Liouville's formula for `|det (D s)|`. The map `D t` need
+not be injective: if it is not, `D s` shrinks some unit vector to size `o(s - t)`, and both sides
+vanish.
+
 Adapted from Riccardo Brasca's
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
 formalization, commits
@@ -39,6 +47,7 @@ public section
 
 noncomputable section
 
+open Asymptotics Filter Topology
 open scoped ContDiff Real
 
 namespace ContinuousLinearMap
@@ -135,6 +144,68 @@ theorem hasFDerivAt_normDet {A : U →L[ℝ] V} {L : V →L[ℝ] U} (hL : L ∘L
 
 end NormDet
 
+section LinearODE
+
+variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] {D : ℝ → U →L[ℝ] V} {B : V →L[ℝ] V} {t : ℝ}
+
+/-- If `D' = B ∘ D` at `t` and `D t` is not injective, the norm determinant of `D s` has derivative
+`0` at `t`. -/
+private theorem hasDerivAt_normDet_zero (hD : HasDerivAt D (B ∘L D t) t)
+    (h : ¬ Function.Injective (D t)) : HasDerivAt (fun s ↦ (D s).toLinearMap.normDet) 0 t := by
+  have h0 : (D t).toLinearMap.normDet = 0 :=
+    LinearMap.normDet_eq_zero_iff_ker_ne_bot.2 (mt LinearMap.ker_eq_bot.1 h)
+  -- A unit vector in the kernel of `D t`.
+  obtain ⟨v, hv, hDv⟩ : ∃ v, ‖v‖ = 1 ∧ D t v = 0 := by
+    obtain ⟨u, hu, hu0⟩ : ∃ u, D t u = 0 ∧ u ≠ 0 := by
+      simpa [injective_iff_map_eq_zero] using h
+    exact ⟨‖u‖⁻¹ • u, norm_smul_inv_norm (𝕜 := ℝ) hu0, by rw [map_smul, hu, smul_zero]⟩
+  have : Nontrivial U := ⟨v, 0, by rintro rfl; simp at hv⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Module.finrank_pos (R := ℝ) (M := U)).ne'
+  have hlittle : (fun s ↦ D s v) =o[𝓝 t] fun s ↦ s - t := by
+    simpa [hDv] using (hD.clm_apply (hasDerivAt_const t v)).isLittleO
+  have hbound : ∀ᶠ s in 𝓝 t, ‖D s‖ < ‖D t‖ + 1 :=
+    hD.continuousAt.norm.eventually_lt_const (lt_add_one _)
+  have hbig : (fun s ↦ (D s).toLinearMap.normDet) =O[𝓝 t] fun s ↦ D s v := by
+    refine .of_bound ((‖D t‖ + 1) ^ n) (hbound.mono fun s hs ↦ ?_)
+    rw [Real.norm_of_nonneg (LinearMap.normDet_nonneg _), mul_comm]
+    exact (D s).toLinearMap.normDet_le_norm_apply_mul_of_norm_eq_one hn hv fun w hw ↦
+      ((D s).le_opNorm w).trans (by rw [hw, mul_one]; exact hs.le)
+  rw [hasDerivAt_iff_isLittleO]
+  simpa [h0] using hbig.trans_isLittleO hlittle
+
+variable [FiniteDimensional ℝ V]
+
+/-- **The derivative of the norm determinant along a linear differential equation.** If `D` has
+derivative `B ∘ D t` at `t`, then `s ↦ normDet (D s)` has derivative `tr (P ∘ B) · normDet (D t)` at
+`t`, where `P` is the orthogonal projection onto the range of `D t`. -/
+theorem hasDerivAt_normDet_of_hasDerivAt_comp (hD : HasDerivAt D (B ∘L D t) t) :
+    HasDerivAt (fun s ↦ (D s).toLinearMap.normDet)
+      (LinearMap.trace ℝ V (((D t).range.starProjection ∘L B : V →L[ℝ] V) : V →ₗ[ℝ] V) *
+        (D t).toLinearMap.normDet) t := by
+  by_cases hinj : Function.Injective (D t)
+  swap
+  · refine (hasDerivAt_normDet_zero hD hinj).congr_deriv ?_
+    rw [LinearMap.normDet_eq_zero_iff_ker_ne_bot.2 (mt LinearMap.ker_eq_bot.1 hinj), mul_zero]
+  -- `L` is the Moore–Penrose inverse of `D t`.
+  have hA : (D t).HasLeftInverse := .of_injective_of_finiteDimensional hinj
+  set L := (D t).orthogonalLeftInverse
+  have hL : L ∘L D t = 1 := orthogonalLeftInverse_comp_self hA
+  have hDL : D t ∘L L = (D t).range.starProjection :=
+    comp_orthogonalLeftInverse_eq_starProjection hA
+  have hself : IsSelfAdjoint (D t ∘L L) := hDL ▸ isSelfAdjoint_starProjection _
+  have htrace : LinearMap.trace ℝ U ((L ∘L B ∘L D t : U →L[ℝ] U) : U →ₗ[ℝ] U) =
+      LinearMap.trace ℝ V (((D t ∘L L) ∘L B : V →L[ℝ] V) : V →ₗ[ℝ] V) := by
+    simp only [toLinearMap_comp]
+    rw [LinearMap.trace_comp_comm', LinearMap.comp_assoc, LinearMap.trace_comp_comm']
+  rw [← hDL]
+  refine ((hasFDerivAt_normDet hL hself).comp_hasDerivAt t hD).congr_deriv ?_
+  simp only [_root_.smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
+    TauCeti.traceCLM_apply, smul_eq_mul]
+  exact (congrArg (_ * ·) htrace).trans (mul_comm _ _)
+
+end LinearODE
+
 /-- At a linear isometry, the derivative of the geometric Jacobian is the trace of the
 derivative composed with the adjoint of the isometry. -/
 theorem hasDerivAt_normDet_of_isometry
@@ -161,21 +232,13 @@ theorem hasDerivAt_normDet_domRestrict_of_eq_one
     (hA : HasDerivAt A A' t₀) (hA₀ : A t₀ = 1) :
     HasDerivAt (fun t ↦ ((A t).toLinearMap.domRestrict S).normDet)
       (LinearMap.trace ℝ E (S.starProjection.comp A').toLinearMap) t₀ := by
-  let D (t : ℝ) := (A t).comp S.subtypeL
-  have hD : HasDerivAt D (A'.comp S.subtypeL) t₀ := by
-    simpa only [D, ContinuousLinearMap.comp_zero, add_zero] using
+  have hD : HasDerivAt (fun t ↦ (A t).domRestrict S) (A' ∘L (A t₀).domRestrict S) t₀ := by
+    simpa only [domRestrict, hA₀, one_def, id_comp, comp_zero, add_zero] using
       hA.clm_comp (hasDerivAt_const t₀ S.subtypeL)
-  have hD₀ : D t₀ = S.subtypeL := by
-    simp only [D, hA₀, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
-  have hIso : Isometry (D t₀) := by
-    rw [hD₀]
-    exact isometry_subtypeVal
-  have hd := hasDerivAt_normDet_of_isometry hD hIso
-  refine hd.congr_deriv ?_
-  rw [hD₀, Submodule.adjoint_subtypeL]
-  simp only [Submodule.starProjection, ContinuousLinearMap.toLinearMap_comp]
-  rw [← LinearMap.trace_comp_comm', LinearMap.comp_assoc,
-    LinearMap.trace_comp_comm' _ A'.toLinearMap]
+  have hnorm : S.subtype.normDet = 1 := S.subtypeₗᵢ.normDet_eq_one
+  have h₀ : (1 : E →L[ℝ] E).toLinearMap.domRestrict S = S.subtype := by ext; simp
+  simpa only [toLinearMap_domRestrict, hA₀, h₀, hnorm, Submodule.range_subtype, mul_one] using
+    hasDerivAt_normDet_of_hasDerivAt_comp hD
 
 private theorem abs_pow_sub_one_le {u d : ℝ} (hd : |u - 1| ≤ d) (hu : |u| ≤ 2) (k : ℕ) :
     |u ^ k - 1| ≤ d * k * 2 ^ (k - 1) := by

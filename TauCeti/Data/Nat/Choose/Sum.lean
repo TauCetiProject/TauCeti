@@ -16,6 +16,8 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -74,6 +76,8 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`.
 * `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
   `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
+* `Nat.sum_Icc_choose_nsmul_add_reflect`: pairing the indices `k` and `n + 1 - k`,
+  `∑_{k = 1}^n C(n, k) (fₖ + fₙ₊₁₋ₖ) = ∑_{k = 1}^n C(n + 1, k) fₖ`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Commute.sum_range_add_choose_mul_pow_mul_add_pow`: a truncated binomial expansion in powers of
@@ -84,9 +88,15 @@ coefficient one, so it splits off as `fₙ`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
+* `Nat.one_sub_pow_mul_sum_range_pow_mul_choose` gives a closed form for the truncated
+  negative binomial series without division.
+* `Nat.sum_range_two_pow_mul_choose` evaluates the sparse-grid dimension sum
+  `∑_{i < n} 2^i C(e + i, e)` in a commutative ring.
 
 ## References
 
+* H.-J. Bungartz, M. Griebel, *Sparse grids*, Acta Numerica 13 (2004), 147–269, §3, Lemma 3.6,
+  (3.62), p. 173.
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley, 1994,
   Section 5.1, equation (5.26).
 -/
@@ -452,6 +462,78 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
     Nat.cast_choose K hk', Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- For the truncated binomial sum `U(N) = ∑_{i ≤ e} C(N, i) (1 - x)^i x^(e - i)`,
+Pascal's identity reduces `U(N) - x U(N + 1)` to its boundary term. -/
+theorem sum_choose_mul_pow_sub_mul_sum_choose_succ {R : Type*} [CommRing R]
+    (x : R) (N e : ℕ) :
+    ∑ i ∈ range (e + 1), (N.choose i : R) * (1 - x) ^ i * x ^ (e - i) -
+      x * ∑ i ∈ range (e + 1), ((N + 1).choose i : R) * (1 - x) ^ i * x ^ (e - i) =
+        (1 - x) ^ (e + 1) * N.choose e := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    have hs (M : ℕ) :
+        ∑ i ∈ range (e + 1 + 1), (M.choose i : R) * (1 - x) ^ i * x ^ (e + 1 - i) =
+          x * ∑ i ∈ range (e + 1), (M.choose i : R) * (1 - x) ^ i * x ^ (e - i) +
+            (M.choose (e + 1) : R) * (1 - x) ^ (e + 1) := by
+      simpa [smul_eq_mul, add_comm] using
+        TauCeti.sum_range_succ_smul_pow_sub (fun i ↦ (M.choose i : R) * (1 - x) ^ i) x e
+    rw [hs, hs, Nat.choose_succ_succ', Nat.cast_add]
+    linear_combination x * ih
+
+/-- Closed form for a truncated negative binomial series, valid even when `1 - x`
+is not invertible. -/
+theorem one_sub_pow_mul_sum_range_pow_mul_choose {R : Type*} [CommRing R] (x : R) (e n : ℕ) :
+    (1 - x) ^ (e + 1) * ∑ i ∈ range n, x ^ i * ((e + i).choose e : R) =
+      1 - x ^ n * ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (1 - x) ^ i * x ^ (e - i) := by
+  induction n with
+  | zero =>
+    simp only [range_zero, sum_empty, mul_zero, pow_zero, zero_add, one_mul]
+    rw [sum_congr rfl fun i _ ↦ (mul_assoc _ _ _).trans (mul_comm _ _),
+      ← add_pow, sub_add_cancel, one_pow, sub_self]
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_right_comm n 1 e, Nat.add_comm e n]
+    linear_combination -(x ^ n) * sum_choose_mul_pow_sub_mul_sum_choose_succ x (n + e) e
+
+/-- The sum `∑_{i < n} 2^i C(e + i, e)` in closed form:
+`(-1)^(e + 1) + 2^n ∑_{i ≤ e} C(n + e, i) (-2)^(e - i)`, in any commutative ring. -/
+theorem sum_range_two_pow_mul_choose {R : Type*} [CommRing R] (e n : ℕ) :
+    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) =
+      (-1) ^ (e + 1) + 2 ^ n * ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-2) ^ (e - i) := by
+  have h := one_sub_pow_mul_sum_range_pow_mul_choose (2 : R) e n
+  rw [show (1 : R) - 2 = -1 by ring] at h
+  have hsq (j : ℕ) : ((-1 : R) ^ j) ^ 2 = 1 := by
+    rw [pow_right_comm, neg_one_sq, one_pow]
+  have hs : ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-2) ^ (e - i) =
+      -(-1) ^ (e + 1) *
+        ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-1) ^ i * 2 ^ (e - i) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun i hi ↦ ?_
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_lt_succ (mem_range.mp hi))
+    rw [Nat.add_sub_cancel_left, pow_succ, pow_add, neg_pow]
+    linear_combination -(((n + (i + k)).choose i : R) * (-1) ^ k * 2 ^ k) * hsq i
+  rw [hs]
+  linear_combination (-1 : R) ^ (e + 1) * h -
+    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) * hsq (e + 1)
+
+/-- Pairing the indices `k` and `n + 1 - k` turns the binomial coefficients of `n` into those of
+`n + 1`: `∑_{k = 1}^n C(n, k) (fₖ + fₙ₊₁₋ₖ) = ∑_{k = 1}^n C(n + 1, k) fₖ`. -/
+theorem sum_Icc_choose_nsmul_add_reflect {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ∑ k ∈ Icc 1 n, n.choose k • (f k + f (n + 1 - k)) =
+      ∑ k ∈ Icc 1 n, (n + 1).choose k • f k := by
+  have hflip : ∑ k ∈ Icc 1 n, n.choose k • f (n + 1 - k) =
+      ∑ k ∈ Icc 1 n, n.choose (k - 1) • f k := by
+    have h := sum_Ico_reflect (fun k ↦ n.choose (k - 1) • f k) 1 (n + 1).le_succ
+    rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel, Ico_add_one_right_eq_Icc] at h
+    rw [← h]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [Nat.sub_right_comm, Nat.add_sub_cancel, Nat.choose_symm (mem_Icc.1 hk).2]
+  simp only [smul_add, sum_add_distrib, hflip]
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun k hk ↦ ?_
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hk).1
+  rw [Nat.choose_succ_succ, Nat.add_sub_cancel, add_smul, add_comm]
 
 end Nat
 
