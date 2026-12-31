@@ -108,7 +108,11 @@ theorem H2EquivCoinvariantsCharTwistInv_groupCohomologyIso₂_inv_mk (v : A) :
   exact (congrArg (Submodule.quotEquivOfEq _ _ h)
     (Iso.inv_hom_id_apply (groupCohomologyIso₂ e A) _)).trans (Submodule.quotEquivOfEq_mk _ _ h v)
 
-@[simp]
+/-- The inverse of `H2EquivCoinvariantsCharTwistInv` sends the class of a vector `v` to its class in
+`H²`, for the description of `H²` as a cokernel.
+
+This is not a `simp` lemma: `simp` cannot apply `H2EquivCoinvariantsCharTwistInv` to its right
+side. -/
 theorem H2EquivCoinvariantsCharTwistInv_symm_mk (v : A) :
     (H2EquivCoinvariantsCharTwistInv e hF hτ A).symm (Coinvariants.mk _ v) =
       (groupCohomologyIso₂ e A).inv (Submodule.Quotient.mk v) := by
@@ -174,7 +178,7 @@ theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer_charTwist_inv [AddComm
     refine coinvariantsKer_charTwist_inv_le_iff.2 (fun g v ↦ ?_) (ha v)
     have h : π (ρ g v) = ρ.quotientToInvariants P g (π v) := Subtype.ext <| by
       simp only [π, LinearMap.IsProj.codRestrict_apply, coe_quotientToInvariants_mk_apply,
-        averageMap_comp_subtype_map_apply]
+        averageMap_comp_subtype_self_apply]
     rw [Submodule.mem_comap, map_sub, map_smul, h]
     exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ) (g : W ⧸ P) (π v)
   -- So the averages of the elements `(a • n) ⊗ v` are in the range `R` for `N ⊗ V`.

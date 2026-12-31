@@ -69,15 +69,20 @@ theorem adjointRepresentation_eq_semidirectAdjoint_id (γ : Γ) :
   rw [adjointRepresentation, MonoidHom.comp_apply]
   exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
 
+/-- The element `γ` acts on `A ⊗ 𝔤` by `z ↦ Ad(c γ) (γ • z)`. -/
+theorem adjointRepresentation_apply (γ : Γ) (z : A ⊗[k] 𝔤) :
+    c.adjointRepresentation γ z =
+      Comodule.endOfPoint 𝔤 (c γ).ofConv ((tangentAction ρ γ).baseChange A z) := by
+  simp only [adjointRepresentation_eq_semidirectAdjoint_id, semidirectAdjoint_apply,
+    tangentAction_apply, MonoidHom.id_apply]
+
 /-- If `Γ` is a group, then `γ` acts as the element `(c γ, γ)` of the semidirect product with `Γ`.
 The module `TauCeti.CrossedCocycle.twistedCoadjointInvariants` is defined with this form of the
 action. -/
-theorem adjointRepresentation_apply {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H}
+theorem adjointRepresentation_eq_semidirectAdjoint {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H}
     (c : CrossedCocycle (pointsAction ρ A)) (γ : Γ) :
-    c.adjointRepresentation γ = semidirectAdjoint ρ A ⟨c γ, γ⟩ := by
-  refine LinearMap.ext fun z ↦ ?_
-  simp only [adjointRepresentation_eq_semidirectAdjoint_id, semidirectAdjoint_apply,
-    tangentAction_apply, MonoidHom.id_apply]
+    c.adjointRepresentation γ = semidirectAdjoint ρ A ⟨c γ, γ⟩ :=
+  LinearMap.ext fun z ↦ by rw [adjointRepresentation_apply, semidirectAdjoint_apply]
 
 /-- The action of `γ` in the adjoint representation of `c` depends only on `c γ` and on the action
 of `γ` on `G`. In particular, inflation of crossed cocycles is inflation of representations. -/
@@ -94,7 +99,7 @@ theorem adjointRepresentation_one (γ : Γ) :
     (1 : CrossedCocycle (pointsAction ρ A)).adjointRepresentation γ =
       (tangentAction ρ γ).baseChange A := by
   refine LinearMap.ext fun z ↦ ?_
-  simp [adjointRepresentation_eq_semidirectAdjoint_id, tangentAction_apply]
+  simp [adjointRepresentation_apply]
 
 /-- **Gauge transformations conjugate the adjoint representation**: `γ` acts in the adjoint
 representation of `g • c` as `Ad(g) ∘ Ad(c)(γ) ∘ Ad(g⁻¹)`. -/

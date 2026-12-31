@@ -265,6 +265,7 @@ theorem homEquiv_eq_map_of_homEquiv_id_eq (e : (cocycleFunctor ρ).Corepresentab
     (g : A ⟶ B) :
     e.homEquiv g = c.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom) := by
   rw [e.homEquiv_eq g, hc]
+  -- By definition, `pointsFunctor` sends `g` to `AlgHom.mapValue g.hom`.
   exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
     (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g c
 

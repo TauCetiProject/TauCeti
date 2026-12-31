@@ -200,7 +200,7 @@ noncomputable def kerAverage (A : Rep.{w} k G) : A ⟶ res π (kerInvariants π 
     ext a
     refine Eq.trans ?_ (coe_kerInvariants_ρ_apply π hπ A g _).symm
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.codRestrict_apply]
-    exact Representation.averageMap_comp_subtype_map_apply A.ρ π.ker g a⟩
+    exact Representation.averageMap_comp_subtype_self_apply A.ρ π.ker g a⟩
 
 @[simp]
 theorem coe_kerAverage_hom_apply (A : Rep.{w} k G) (a : A) :

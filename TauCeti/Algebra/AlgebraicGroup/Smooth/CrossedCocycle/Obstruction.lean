@@ -93,7 +93,7 @@ theorem exists_map_mapValue_eq_of_subsingleton_H2 [Module A I] {ψ : A →ₐ[k]
   have hx' : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = AlgHom.mapValue ψ (c γ) := by
     simpa using hx
   have h := coe_tensorEquivCongruenceSubgroup_semidirectAdjoint hI hψ ρ ⟨c γ, γ⟩ hx' m
-  rw [← adjointRepresentation_apply] at h
+  rw [← adjointRepresentation_eq_semidirectAdjoint] at h
   rw [MonoidHom.coe_kerConj_apply]
   -- `MulEquiv.subgroupCongr` does not change the point, and `Γ` acts trivially on `I`.
   exact h
@@ -141,8 +141,13 @@ theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction
   have hg : (Ideal.Quotient.mkₐ k I).comp g.hom = ψ := by
     have h : g ≫ CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I) = CommAlgCat.ofHom ψ :=
       (e.homEquiv_symm_comp (Y := .of k B) c' _).trans <| (Equiv.symm_apply_eq _).2 <|
-        hc'.trans (homEquiv_eq_map_of_homEquiv_id_eq e hc (B := .of k (B ⧸ I))
-          (CommAlgCat.ofHom ψ)).symm
+        -- By definition, `pointsFunctor` sends `ofHom φ` to `AlgHom.mapValue φ`.
+        (crossedCocycleFunctor_map_eq_map (X := .of k B)
+          (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
+          (fun _ _ f ↦ mapValue_pointsAction ρ f.hom)
+          (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I)) c').trans <|
+          hc'.trans (homEquiv_eq_map_of_homEquiv_id_eq e hc (B := .of k (B ⧸ I))
+            (CommAlgCat.ofHom ψ)).symm
     exact congrArg CommAlgCat.Hom.hom h
   -- Localization is formally étale, so `g` extends to a lift of `p`.
   have hloc : (IsScalarTower.toAlgHom k A (Localization.Away f)).toRingHom.FormallyEtale :=
