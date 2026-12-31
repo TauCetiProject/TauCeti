@@ -50,9 +50,13 @@ noncomputable section
 
 namespace TauCeti.ExchangeMatrix
 
-variable {I K : Type*} [Finite K] {row : K ↪ I} (B : ExchangeMatrix row)
+variable {I K : Type*} {row : K ↪ I} (B : ExchangeMatrix row)
 
 /-! ### The weights -/
+
+section Finite
+
+variable [Finite K]
 
 /-- The weights of the lattice basis attached to an exchange matrix: `L / s k` at the mutable
 index `row k`, where `L` is the least common multiple of the symmetrizer `s`, and `1` at every
@@ -79,6 +83,8 @@ theorem fzToLatticeWeight_pos (i : I) : 0 < B.fzToLatticeWeight i := by
   · rw [B.fzToLatticeWeight_of_notMem_range hi]
     exact one_pos
 
+end Finite
+
 /-- When there is a mutable index, the mutable weights have greatest common divisor one. -/
 theorem gcd_fzToLatticeWeight_row [Fintype K] [Nonempty K] :
     Finset.univ.gcd (fun k ↦ B.fzToLatticeWeight (row k)) = 1 := by
@@ -88,6 +94,10 @@ theorem gcd_fzToLatticeWeight_row [Fintype K] [Nonempty K] :
     Nat.div_self B.symmetrizerLcm_pos]
 
 /-! ### The skew lattice datum -/
+
+section Finite
+
+variable [Finite K]
 
 /-- The full matrix of the lattice basis comes from the weighted ice quiver with the given
 exchange matrix, constant frozen weights `L` and no arrows between frozen vertices. -/
@@ -239,6 +249,12 @@ theorem latticeToFZ_fzToLattice_matrix (i : I) (k : K) :
   rw [SkewLatticeDatum.AdaptedBasis.intCast_latticeToFZ_matrix, coe_unfrozenIndexEquiv,
     exchangeMatrix_fzToLattice_row]
 
+end Finite
+
+section Fintype
+
+variable [Finite I]
+
 /-- The least common multiple of the mutable weights of `fzToLattice` is the least common multiple
 of the symmetrizer divided by its greatest common divisor. -/
 theorem unfrozenWeightLcm_fzToLattice [Fintype K] [Nonempty K] :
@@ -293,12 +309,14 @@ theorem latticeToFZ_fzToLattice_eq_reindex_iff [Fintype K] :
       · exact h.elim k
       · simp [h]
 
+end Fintype
+
 /-! ### Relabelling -/
 
 section Reindex
 
-variable {I' K' : Type*} [Finite I'] [Finite K'] {row' : K' ↪ I'} (eI : I ≃ I') (eK : K ≃ K')
-  (h : ∀ k, eI (row k) = row' (eK k))
+variable [Finite I] [Finite K] {I' K' : Type*} [Finite I'] [Finite K'] {row' : K' ↪ I'}
+  (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k))
 
 omit [Finite I] [Finite I'] in
 /-- The weights of a relabelled exchange matrix are the relabelled weights. -/

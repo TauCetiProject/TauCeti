@@ -171,17 +171,16 @@ end Matrix.IsSkewSymmetrizer
 
 namespace TauCeti.ExchangeMatrix
 
-variable {I K : Type*} [Finite K] {row : K ↪ I} (B : ExchangeMatrix row)
+variable {I K : Type*} {row : K ↪ I} (B : ExchangeMatrix row)
+
+section Finite
+
+variable [Finite K]
 
 /-- The least common multiple of the symmetrizer, equal to one when there are no mutable
 indices. -/
 noncomputable def symmetrizerLcm : ℕ :=
   (Set.toFinite (Set.univ : Set K)).toFinset.lcm fun k ↦ (B.symmetrizer k).natAbs
-
-/-- With enumerated mutable indices, the least common multiple is taken over `Finset.univ`. -/
-theorem symmetrizerLcm_eq_lcm_univ [Fintype K] :
-    B.symmetrizerLcm = Finset.univ.lcm fun k ↦ (B.symmetrizer k).natAbs := by
-  rw [symmetrizerLcm, Set.Finite.toFinset_univ]
 
 /-- The least common multiple divides exactly the common multiples of the symmetrizer. -/
 theorem symmetrizerLcm_dvd_iff {n : ℕ} :
@@ -197,11 +196,6 @@ theorem symmetrizerLcm_pos : 0 < B.symmetrizerLcm := by
   exact Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun k _ ↦
     Int.natAbs_ne_zero.mpr (B.symmetrizer_pos k).ne')
 
-/-- With no mutable indices the least common multiple is one. -/
-@[simp]
-theorem symmetrizerLcm_eq_one_of_isEmpty [IsEmpty K] : B.symmetrizerLcm = 1 :=
-  Nat.eq_one_of_dvd_one (B.symmetrizerLcm_dvd_iff.mpr isEmptyElim)
-
 /-- Relabelling does not change the least common multiple of the symmetrizer. -/
 @[simp]
 theorem symmetrizerLcm_reindex {I' K' : Type*} [Finite K'] {row' : K' ↪ I'} (eI : I ≃ I')
@@ -210,5 +204,17 @@ theorem symmetrizerLcm_reindex {I' K' : Type*} [Finite K'] {row' : K' ↪ I'} (e
   refine Nat.dvd_right_iff_eq.mp fun n ↦ ?_
   rw [symmetrizerLcm_dvd_iff, symmetrizerLcm_dvd_iff, ← eK.forall_congr_right]
   simp
+
+end Finite
+
+/-- With enumerated mutable indices, the least common multiple is taken over `Finset.univ`. -/
+theorem symmetrizerLcm_eq_lcm_univ [Fintype K] :
+    B.symmetrizerLcm = Finset.univ.lcm fun k ↦ (B.symmetrizer k).natAbs := by
+  rw [symmetrizerLcm, Set.Finite.toFinset_univ]
+
+/-- With no mutable indices the least common multiple is one. -/
+@[simp]
+theorem symmetrizerLcm_eq_one_of_isEmpty [IsEmpty K] : B.symmetrizerLcm = 1 :=
+  Nat.eq_one_of_dvd_one (B.symmetrizerLcm_dvd_iff.mpr isEmptyElim)
 
 end TauCeti.ExchangeMatrix
