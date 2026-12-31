@@ -28,7 +28,8 @@ This is the linear form of `CategoryTheory.Sheaf.H'.addEquivHomologyOfResolution
 * `CategoryTheory.Sheaf.H'.resolutionClassLinear`: the class in `Hⁿ(V, F)` of a section of `Kⁿ`
   over `V` killed by the differential, as a linear map.
 * `CategoryTheory.Sheaf.H'.linearEquivHomologyOfResolution`: the linear equivalence of `Hⁿ(V, F)`
-  with the cohomology of the complex of sections over `V` of an acyclic resolution.
+  with the cohomology of the complex of sections over `V` of an acyclic resolution. It is natural
+  in `V` (`CategoryTheory.Sheaf.H'.linearEquivHomologyOfResolution_naturality`).
 
 ## References
 
@@ -215,5 +216,30 @@ theorem cohomologyPresheaf_map_resolutionClassLinear {U : C} (i : U ⟶ V) {n : 
     (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
     _ _ _ _ V i s.val
     ((ModuleCat.forget₂_map_apply ((K.d n (n + 1)).hom.app (op V)) s.val).trans s.property)
+
+/-- **Naturality in the object of the site.** For `i : U ⟶ V`, the restriction map
+`Hⁿ(V, F) ⟶ Hⁿ(U, F)` corresponds under
+`CategoryTheory.Sheaf.H'.linearEquivHomologyOfResolution` to the map induced in cohomology by the
+restriction of sections `K(V) ⟶ K(U)`. -/
+theorem linearEquivHomologyOfResolution_naturality {U : C} (i : U ⟶ V)
+    (hKU : ∀ j k, Subsingleton
+      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj (K.X j)).H' (k + 1) U))
+    (n : ℕ) (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H' n V) :
+    linearEquivHomologyOfResolution ι hι hι' hK U hKU n
+        ((((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).cohomologyPresheaf
+          n).map i.op x) =
+      HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex
+        ((sheafSections J (ModuleCat.{v} R)).map i.op) (.up ℕ)).app K) n
+          (linearEquivHomologyOfResolution ι hι hι' hK V hKV n x) := by
+  obtain ⟨s, rfl⟩ := resolutionClassLinear_surjective ι hι hι' hK V hKV n x
+  have ht : (K.d n (n + 1)).hom.app (op U) ((K.X n).obj.map i.op s.val) = 0 := by
+    rw [NatTrans.naturality_apply, LinearMap.mem_ker.1 s.property, map_zero]
+  rw [cohomologyPresheaf_map_resolutionClassLinear ι hι hι' hK V i s ⟨_, ht⟩ rfl,
+    linearEquivHomologyOfResolution_resolutionClassLinear,
+    linearEquivHomologyOfResolution_resolutionClassLinear]
+  -- the chain map given by restriction is the restriction of sections in each degree, by definition
+  exact (HomologicalComplex.homologyMap_moduleCatKerHomologyClass (CochainComplex.next ℕ n)
+    ((NatTrans.mapHomologicalComplex ((sheafSections J (ModuleCat.{v} R)).map i.op) (.up ℕ)).app K)
+    s).symm
 
 end CategoryTheory.Sheaf.H'
