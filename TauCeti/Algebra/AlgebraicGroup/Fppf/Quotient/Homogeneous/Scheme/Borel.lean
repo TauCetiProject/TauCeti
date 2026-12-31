@@ -33,7 +33,7 @@ so `g⁻¹ B g ⊆ Q`, and since `B` is self-normalizing this forces `g ∈ Q(k)
 * the only equivariant endomorphism of `X` is the identity;
 * `X` and `Y` are equivariantly isomorphic exactly when `P = Q`.
 
-The self-normalizing hypothesis holds for connected groups by Chevalley's normalizer theorem,
+The self-normalizing hypothesis holds for smooth connected groups by Chevalley's normalizer theorem,
 `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`;
 for the upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.

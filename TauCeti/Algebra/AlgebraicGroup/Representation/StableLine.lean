@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
-import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 
 /-!
 # Lines stabilized by a subgroup without invariant functions
@@ -67,9 +66,9 @@ private theorem matrixCoefficient_mul_pow_mul_inv_eq_algebraMap {I : HopfIdeal k
       (Bialgebra.comulAlgHom k H), fun x ↦ by
         rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]⟩
   have hc (ψ : Module.Dual k M) : Φ (Comodule.matrixCoefficient ψ v) =
-      Comodule.matrixCoefficient ψ v ⊗ₜ[k] θ.val :=
-    (hΦ _).trans <| LinearMap.lTensor_comul_matrixCoefficient
-      (LinearMap.mem_semiInvariants.mpr (HopfIdeal.mem_weightSpace.mp hv)) ψ
+      Comodule.matrixCoefficient ψ v ⊗ₜ[k] θ.val := by
+    rw [hΦ, LinearMap.lTensor_def]
+    exact I.map_comul_matrixCoefficient_of_mem_weightSpace θ hv ψ
   have hΦχ : Φ (χ⁻¹).val = (χ⁻¹).val ⊗ₜ[k] (θ⁻¹ ^ (m + 1)).val := by
     rw [hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul, inv_pow, ← hχ,
       ← map_inv, BialgHom.val_mapGroupLike, Bialgebra.Quotient.mkBialgHom_apply,

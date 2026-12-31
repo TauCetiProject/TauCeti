@@ -40,7 +40,7 @@ exactly when `P ⊆ Q` and `g ∈ Q(k)`, and `g P g⁻¹ = Q` exactly when `P = 
 These are the scheme-theoretic forms of the corresponding facts about parabolic subgroups of a
 Tits system, `TauCeti.TitsSystem.conj_smul_le_iff_of_subgroupB_le` and
 `TauCeti.TitsSystem.conj_smul_eq_iff_of_subgroupB_le`, whose statements and proof plan these
-follow. The self-normalizing hypothesis holds for connected groups (Chevalley's normalizer
+follow. The self-normalizing hypothesis holds for smooth connected groups (Chevalley's normalizer
 theorem), see `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`; for the
 upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.

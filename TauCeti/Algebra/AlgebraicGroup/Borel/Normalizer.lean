@@ -9,15 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.Borel.TorusCentralizer
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
+import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
@@ -57,6 +56,8 @@ freely on the Borel subgroups containing `T`.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self`: a
   rational point of a connected solvable subgroup that normalizes a maximal torus of it centralizes
   the torus.
+* `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_eq_self`: a rational point
+  normalizing a maximal torus and a Borel subgroup containing it centralizes the torus.
 * `TauCeti.SplitMaximalTorus.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self`: for a
   reductive group in characteristic zero, a rational point normalizing a maximal torus and a Borel
   subgroup containing it lies in the torus.
@@ -75,35 +76,6 @@ open CategoryTheory TauCeti.Cocharacter
 universe u
 
 namespace TauCeti
-
-/-- **Functions on a maximal torus of a solvable group extend to conjugation-invariant functions.**
-Let `J` cut out a maximal torus `T` of a reduced connected solvable affine group `B` over an
-algebraically closed field. Every function on `B` agrees on `T` with a function that is invariant
-under conjugation by the rational points of `B`, namely a function on the torus `B ⧸ R_u(B)`. -/
-private theorem HopfIdeal.IsMaximalTorus.exists_sub_mem_forall_pointConjugationAlgHom_eq
-    {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced G]
-    [ConnectedSpace (PrimeSpectrum G)] [Group.IsSolvable (WithConv (G →ₐ[k] k))]
-    {J : HopfIdeal k G} (hJ : IsMaximalTorus k G.obj J) (y : G) :
-    ∃ z : G, z - y ∈ J ∧
-      ∀ m : WithConv (G →ₐ[k] k), HopfAlgebra.pointConjugationAlgHom m z = z := by
-  have hU := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal G
-  obtain ⟨K, ι, _, hι⟩ : ∃ (K : _root_.CommHopfAlgCat.{u} k) (ι : K ⟶ G.obj),
-      Coalgebra.IsCocomm k K ∧
-        Function.Surjective (ι ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
-    ⟨_, CommHopfAlgCat.coinvariantsι hU, torusCommHopfAlgProperty.isCocomm k _
-      (FiniteTypeCommHopfAlgCat.torus_coinvariants_unipotentRadical G), by
-        open FiniteTypeCommHopfAlgCat in
-        exact coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G
-          ((torusCommHopfAlgProperty.split k _ hJ.torus).groupLikeSpanned k _)⟩
-  obtain ⟨c, hc⟩ := hι (Ideal.Quotient.mk _ y)
-  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.mkQuotient_apply,
-    Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, HopfIdeal.mem_toIdeal] at hc
-  refine ⟨ι.hom c, hc, fun m ↦ ?_⟩
-  have h := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain ι.hom m) c
-  have h' := DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain_of_isCocomm
-    (.id k K) (BialgHom.mapDomain ι.hom m)) c
-  rw [BialgHom.mapDomain_id] at h'
-  exact h.symm.trans (congrArg ι.hom h')
 
 namespace SplitMaximalTorus
 
@@ -204,9 +176,11 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self [IsAlgC
     fun x hx ↦ (T.mem_definingIdeal x).mp (hBT hx)
   have hπ : πB.comp q = T.coordinateMap.hom := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
   have hπq (y : H) : πB (q y) = T.coordinateMap.hom y := DFunLike.congr_fun hπ y
-  obtain ⟨m, rfl⟩ := hnB
+  obtain ⟨m, hmn⟩ := hnB
+  obtain rfl : BialgHom.mapDomain q m = n := by
+    rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
   let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-    ⟨_, (BialgHom.mem_normalizerPoints _ T.surjective _).mpr
+    ⟨BialgHom.mapDomain q m, (BialgHom.mem_normalizerPoints _ T.surjective _).mpr
       (T.definingIdeal_eq_kerOfSurjective ▸ hnT)⟩
   have hg := BialgHom.normalizerCharacterHom_comp _ T.surjective g⁻¹
   rw [InvMemClass.coe_inv, inv_inv] at hg
@@ -221,15 +195,32 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self [IsAlgC
   have hcT : πB c = T.coordinateMap.hom x := by
     rw [← hπq, ← sub_eq_zero, ← map_sub, ← hzc, hπq, (T.mem_definingIdeal z).mp hz]
   obtain ⟨y, hy⟩ := hq c
-  have hgz (z : H) : T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom _ z) =
-      MonoidAlgebra.domCongr k k _ (T.coordinateMap.hom z) := DFunLike.congr_fun hg z
-  have hm : q (HopfAlgebra.pointConjugationAlgHom _ y) =
+  have hgz (z : H) :
+      T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
+        MonoidAlgebra.domCongr k k _ (T.coordinateMap.hom z) := DFunLike.congr_fun hg z
+  have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
       HopfAlgebra.pointConjugationAlgHom m (q y) :=
     DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain q m) y
   -- Conjugation by `n` acts on `T` through its character group, and fixes the restriction of `y`.
   have hxy : T.coordinateMap.hom y = T.coordinateMap.hom x := by rw [← hπq, hy, hcT]
-  refine (hgz x).trans ((congrArg _ hxy.symm).trans ((hgz y).symm.trans ?_))
-  exact (hπq _).symm.trans ((congrArg πB (hm.trans (by rw [hy, hc]))).trans hcT)
+  calc T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
+      = T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
+        rw [hgz, hgz, hxy]
+    _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
+    _ = T.coordinateMap.hom x := by rw [hy, hc, hcT]
+
+/-- **A rational point normalizing a maximal torus and a Borel subgroup containing it centralizes
+the torus.** So the Weyl group acts freely on the Borel subgroups containing `T`. Here the group is
+smooth and connected, over an algebraically closed field of any characteristic. -/
+theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self (T : SplitMaximalTorus k H r)
+    {B : HopfIdeal k H}
+    (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
+    (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
+    (hnT : T.definingIdeal.conjugate n = T.definingIdeal) (hnB : B.conjugate n = B) :
+    n ∈ BialgHom.centralizerPointsSubgroup T.coordinateMap.hom (CommAlgCat.of k k) := by
+  obtain ⟨_, hBmin⟩ := (HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB
+  exact T.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self hBmin.prop hBT hnT
+    (T.mem_quotientPointsSubgroup_of_conjugate_definingIdeal_eq_self hB hBT hnT hnB)
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
@@ -247,9 +238,7 @@ theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self [CharZero 
   -- The centralizer of `T` is `Z(ψ) = T`.
   rw [← T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
     BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ]
-  obtain ⟨_, hBmin⟩ := (HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB
-  exact T.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self hBmin.prop hBT hnT
-    (T.mem_quotientPointsSubgroup_of_conjugate_definingIdeal_eq_self hB hBT hnT hnB)
+  exact T.mem_centralizerPointsSubgroup_of_conjugate_eq_self hB hBT hnT hnB
 
 end SplitMaximalTorus
 

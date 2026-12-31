@@ -17,10 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Normal
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.StableLine
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Character
@@ -165,8 +165,8 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
   rw [← hLv] at hbot
   refine le_bot_iff.mp ((le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g _ ↦ ?_)
   refine (hstab A g).mpr ((L.stabilizerHopfIdeal_le_ker_iff g).mp ?_)
-  rw [hbot]
-  exact fun x hx ↦ by rw [(mem_bot.mp hx : x = 0)]; exact zero_mem _
+  rw [hbot, bot_toIdeal]
+  exact bot_le
 
 end HopfIdeal
 
@@ -188,8 +188,6 @@ theorem isBorelCandidate_centralizerHopfIdeal [IsAlgClosed k] (T : SplitMaximalT
   let π := T.coordinateMap.hom
   let Z : HopfIdeal k G := leviDefiningHopfIdeal (π.cocharacter ψ)
   let Q := FiniteTypeCommHopfAlgCat.quotient G Z
-  have hq : Function.Surjective (Bialgebra.Quotient.mkBialgHom (R := k) Z.toIdeal) :=
-    Bialgebra.Quotient.mkBialgHom_surjective Z.toIdeal
   have hZT : Z ≤ T.definingIdeal := T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ
   have : Algebra.Smooth k Q := inferInstanceAs (Algebra.Smooth k (H ⧸ Z.toIdeal))
   have : IsReduced Q := isReduced_of_smooth k _
@@ -207,11 +205,12 @@ theorem isBorelCandidate_centralizerHopfIdeal [IsAlgClosed k] (T : SplitMaximalT
   obtain ⟨B, -, hB⟩ := hTZ.exists_isBorelOverAlgClosed_le (H := Q)
   rw [← T.definingIdeal_eq_kerOfSurjective] at hN
   have hbot := hB.eq_bot_of_isMaximalTorus_of_isNormal hTZ hN
-  have h := (HopfIdeal.isBorelCandidate_comapOfSurjective_iff
-    (FiniteTypeCommHopfAlgCat.mkQuotient G Z) hq ⊥).mpr
-      (hbot ▸ ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.prop)
   have hmk : FiniteTypeCommHopfAlgCat.toBialgHom (FiniteTypeCommHopfAlgCat.mkQuotient G Z) =
       Bialgebra.Quotient.mkBialgHom Z.toIdeal := CommHopfAlgCat.hom_mkQuotient G.obj Z
+  have h := (HopfIdeal.isBorelCandidate_comapOfSurjective_iff
+    (FiniteTypeCommHopfAlgCat.mkQuotient G Z)
+    (by rw [hmk]; exact Bialgebra.Quotient.mkBialgHom_surjective Z.toIdeal) ⊥).mpr
+      (hbot ▸ ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.prop)
   simpa only [HopfIdeal.comapOfSurjective_bot, hmk, HopfIdeal.kerOfSurjective_mkBialgHom] using h
 
 /-- **Every Borel subgroup containing a maximal torus contains a regular dynamic parabolic

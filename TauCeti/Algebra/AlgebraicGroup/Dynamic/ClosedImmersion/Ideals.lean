@@ -21,8 +21,6 @@ Read in the ambient group, the dynamic parabolic and unipotent subgroups of a cl
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
 `Z ∩ Z_G(λ)`.
 
-A closed subgroup contains `P(λ)` exactly when it contains `Z(λ)` and `U(λ)`.
-
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
 
@@ -135,19 +133,5 @@ theorem mem_leviDefiningHopfIdeal_parabolicCocharacter_iff (l : H →ₐc[R] Lau
     ← CommHopfAlgCat.kerOfSurjective_quotientMapOfLe (.of R H)
       (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l), HopfIdeal.mem_kerOfSurjective,
     CommHopfAlgCat.quotientMapOfLe, CommHopfAlgCat.hom_ofHom]
-
-/-- A closed subgroup contains the dynamic parabolic subgroup `P(λ)` exactly when it contains the
-dynamic Levi subgroup `Z(λ)` and the dynamic unipotent subgroup `U(λ)`. -/
-theorem le_parabolicDefiningHopfIdeal_iff {l : H →ₐc[R] LaurentPolynomial R} {I : HopfIdeal R H} :
-    I ≤ parabolicDefiningHopfIdeal l ↔
-      I ≤ leviDefiningHopfIdeal l ∧ I ≤ l.unipotentDefiningHopfIdeal := by
-  refine ⟨fun h ↦ ⟨h.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l),
-    h.trans (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)⟩, fun ⟨hZ, hU⟩ ↦ ?_⟩
-  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := .of R H) _ _).mpr fun A ↦ ?_
-  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, ← unipotent_sup_levi,
-    ← quotientPointsSubgroup_leviDefiningHopfIdeal,
-    ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
-  exact sup_le (CommHopfAlgCat.quotientPointsSubgroup_le_of_le (.of R H) hU A)
-    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le (.of R H) hZ A)
 
 end BialgHom
