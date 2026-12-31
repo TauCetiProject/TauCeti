@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # Lipschitz constants from real derivative bounds
@@ -24,11 +23,8 @@ there, is `C`-Lipschitz on `U` (`DifferentiableOn.lipschitzOnWith_of_norm_fderiv
 Mathlib's `Convex.lipschitzOnWith_of_nnNorm_fderiv_le`, with the pointwise differentiability read
 off from differentiability on the open set and the bound stated on the real norm.
 
-In the other direction, the derivative of a locally Lipschitz map is bounded on every compact set
-(`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`).
-
-These lemmas are kept in a separate module depending only on Mathlib's mean value theorem and on
-topological facts about Lipschitz maps, so that their users need not import that larger file.
+These lemmas are kept in a separate module depending only on Mathlib's mean value theorem, so that
+their users need not import that larger file.
 -/
 
 public section
@@ -57,12 +53,3 @@ theorem DifferentiableOn.lipschitzOnWith_of_norm_fderiv_le {𝕜 E F : Type*}
     (hb : ∀ x ∈ U, ‖fderiv 𝕜 f x‖ ≤ C) : LipschitzOnWith C f U :=
   hUc.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := 𝕜)
     (fun _ hx ↦ hf.differentiableAt (hU.mem_nhds hx)) fun x hx ↦ NNReal.coe_le_coe.1 (hb x hx)
-
-/-- The derivative of a locally Lipschitz map is bounded on every compact set. At points where the
-map is not differentiable the value of `fderiv` is `0`. -/
-theorem LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact {𝕜 E F : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {f : E → F} (hf : LocallyLipschitz f) {K : Set E} (hK : IsCompact K) :
-    ∃ C : NNReal, ∀ x ∈ K, ‖fderiv 𝕜 f x‖ ≤ C := by
-  obtain ⟨C, U, hU, hC⟩ := hK.exists_mem_nhdsSet_lipschitzOnWith fun x _ ↦ hf x
-  exact ⟨C, fun x hx ↦ norm_fderiv_le_of_lipschitzOn 𝕜 (mem_nhdsSet_iff_forall.1 hU x hx) hC⟩

@@ -14,6 +14,7 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Semigroups.Generator.Eigenvalue
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
@@ -21,19 +22,20 @@ import TauCeti.Probability.Distributions.Gaussian.Multivariate
 /-!
 # The Langevin dynamics in a quadratic potential: no rate is uniform in the friction
 
-For the potential `Φ(x) = κ ‖x‖² / 2` the generator `L` of the Langevin dynamics maps the functions
-`(x, ω) ↦ a xᵢ + b ωᵢ` to functions of the same form, since `L xᵢ = ωᵢ` and
-`L ωᵢ = -(κ / β) xᵢ - α ωᵢ`. On their plane `L` is the generator of a damped oscillator, with the
-eigenvalues `λ` that satisfy `λ² + α λ + κ / β = 0`. The largest real part of an eigenvalue is `-r`,
-where `r = α / 2 - √(α² / 4 - κ / β)` is the *friction rate*, and the square root of a negative
-number is `0`.
+For the potential `Φ(x) = κ ‖x‖² / 2`, with `κ > 0`, at inverse temperature `β > 0`, the generator
+`L` of the Langevin dynamics maps the functions `(x, ω) ↦ a xᵢ + b ωᵢ` to functions of the same
+form, since `L xᵢ = ωᵢ` and `L ωᵢ = -(κ / β) xᵢ - α ωᵢ`. On their plane `L` is the generator of a
+damped oscillator, with the eigenvalues `λ` that satisfy `λ² + α λ + κ / β = 0`. The largest real
+part of an eigenvalue is `-r`, where `r = α / 2 - √(α² / 4 - κ / β)` is the *friction rate*, and the
+square root of a negative number is `0`.
 
-These functions have mean zero for the invariant measure. So no exponential decay of the semigroup
-on the mean-zero subspace of `L²` can be faster than `exp (-r t)`. As a function of the friction `α`
-the friction rate is `α / 2` for weak friction and at most `2 (κ / β) / α` for strong friction, and
-it tends to zero in both limits. A rate of convergence to equilibrium that is uniform in the
-friction is therefore impossible, and the dependence on `α` of the rates given by the hypocoercivity
-method, of order `α` at zero and `1 / α` at infinity, has the right order.
+These functions have mean zero for the invariant measure. So, in dimension at least one, no
+exponential decay of the semigroup on the mean-zero subspace of `L²` can be faster than
+`exp (-r t)`. As a function of the friction `α` the friction rate is `α / 2` for weak friction and
+at most `2 (κ / β) / α` for strong friction, and it tends to zero in both limits. A rate of
+convergence to equilibrium that is uniform in the friction is therefore impossible, and the
+dependence on `α` of the rates given by the hypocoercivity method, of order `α` at zero and `1 / α`
+at infinity, has the right order.
 
 ## Main definitions
 
@@ -41,13 +43,13 @@ method, of order `α` at zero and `1 / α` at infinity, has the right order.
 
 ## Main results
 
-* `TauCeti.frictionRate_le`: `frictionRate k α ≤ (5 / 2) k α / (k + α²)`.
+* `TauCeti.frictionRate_le`: `frictionRate k α ≤ (5 / 2) k α / (k + α²)` for `k ≥ 0` and `α ≥ 0`.
 * `TauCeti.tendsto_frictionRate_atTop`, `TauCeti.tendsto_frictionRate_zero`: the friction rate tends
-  to zero for strong and for weak friction.
+  to zero for strong friction and, if `k ≥ 0`, for weak friction.
 * `TauCeti.GeneratesLangevin.mem_graph_coord`: the functions `a xᵢ + b ωᵢ` lie in the domain of the
   generator.
-* `TauCeti.GeneratesLangevin.le_frictionRate`: every rate of exponential decay on the mean-zero
-  subspace is at most `frictionRate (κ / β) α`.
+* `TauCeti.GeneratesLangevin.le_frictionRate`: for `κ > 0` and `β > 0`, in dimension at least one,
+  every rate of exponential decay on the mean-zero subspace is at most `frictionRate (κ / β) α`.
 
 ## References
 
@@ -104,8 +106,8 @@ theorem continuous_frictionRate (k : ℝ) : Continuous (frictionRate k) := by
   simp only [funext (frictionRate_def k)]
   fun_prop
 
-/-- **The friction rate degenerates for weak and for strong friction**: it is at most
-`(5 / 2) k α / (k + α²)`. There is equality for `α = 2 √k`. -/
+/-- **The friction rate degenerates for weak and for strong friction**: for `k ≥ 0` and `α ≥ 0` it
+is at most `(5 / 2) k α / (k + α²)`. -/
 theorem frictionRate_le {k α : ℝ} (hk : 0 ≤ k) (hα : 0 ≤ α) :
     frictionRate k α ≤ 5 / 2 * (k * α / (k + α ^ 2)) := by
   rcases hα.eq_or_lt with rfl | hα
@@ -123,7 +125,7 @@ theorem frictionRate_le {k α : ℝ} (hk : 0 ≤ k) (hα : 0 ≤ α) :
           linarith
       _ = 5 / 2 * (k * α) := by field_simp; ring
 
-/-- The friction rate tends to zero for weak friction. -/
+/-- For `k ≥ 0` the friction rate tends to zero for weak friction. -/
 theorem tendsto_frictionRate_zero {k : ℝ} (hk : 0 ≤ k) :
     Tendsto (frictionRate k) (𝓝 0) (𝓝 0) := by
   simpa [hk] using (continuous_frictionRate k).tendsto 0
@@ -155,68 +157,19 @@ private theorem exists_frictionRate_root (k α : ℝ) : ∃ s : ℝ,
 
 variable {ι : Type*} [Fintype ι] {κ α β : ℝ}
 
-/-- The Langevin generator on a combination of the coordinates `xᵢ` and `ωᵢ`:
-`L (a xᵢ + b ωᵢ) = (a - α b) ωᵢ - β⁻¹ b ∂ᵢΦ(x)`. -/
-theorem langevinOp_coord (Φ : EuclideanSpace ℝ ι → ℝ) (α β a b : ℝ) (i : ι)
-    (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    langevinOp Φ α β (fun z ↦ a * z.1 i + b * z.2 i) z =
-      (a - α * b) * z.2 i - β⁻¹ * (b * ∇ Φ z.1 i) := by
-  classical
-  let ℓ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι →L[ℝ] ℝ :=
-    a • (EuclideanSpace.proj i).comp (.fst ℝ _ _) + b • (EuclideanSpace.proj i).comp (.snd ℝ _ _)
-  have hℓ (y) : ℓ y = a * y.1 i + b * y.2 i := rfl
-  have hD : fderiv ℝ ℓ = fun _ ↦ ℓ := funext fun _ ↦ ℓ.fderiv
-  rw [show (fun z ↦ a * z.1 i + b * z.2 i) = ℓ from (funext hℓ).symm, langevinOp_def,
-    langevinSym_eq_sum α β ℓ.contDiff.contDiffAt, langevinAnti_eq_fderiv ℓ.differentiableAt, hD,
-    fderiv_fun_const]
-  simp only [zero_apply, Finset.sum_const_zero, hℓ, PiLp.zero_apply]
-  ring
-
-/-- The coordinates have finite second moment for the Gibbs law of a quadratic potential. For
-`κ ≤ 0` the Gibbs weight is not integrable and the Gibbs law is the zero measure. -/
-private theorem memLp_coord_gibbsMeasure (κ : ℝ) (i : ι) :
-    MemLp (fun x : EuclideanSpace ℝ ι ↦ x i) 2 (gibbsMeasure fun x ↦ κ / 2 * ‖x‖ ^ 2) := by
-  rcases lt_or_ge 0 κ with hκ | hκ
-  · have h : MemLp (id : EuclideanSpace ℝ ι → _) 2 (gibbsMeasure fun x ↦ κ / 2 * ‖x‖ ^ 2) :=
-      (memLp_two_iff_integrable_sq_norm (by fun_prop)).2
-        ((convex_univ.strongConvexOn_div_two_mul_norm_sq κ).integrable_norm_pow_gibbsMeasure hκ 2)
-    exact (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' h
-  · have : Nonempty ι := ⟨i⟩
-    have := NormedSpace.noncompactSpace ℝ (EuclideanSpace ℝ ι)
-    rw [gibbsMeasure_of_not_integrable fun h ↦ ?_]
-    · exact memLp_measure_zero
-    have h1 : Integrable fun _ : EuclideanSpace ℝ ι ↦ (1 : ℝ) := by
-      refine h.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-      rw [norm_one, Real.one_le_exp_iff]
-      nlinarith [sq_nonneg ‖x‖]
-    simp [integrable_const_iff, isFiniteMeasure_iff] at h1
-
 variable [DecidableEq ι]
-
-private theorem memLp_coord_gaussian (β : ℝ) (i : ι) :
-    MemLp (fun v : EuclideanSpace ℝ ι ↦ v i) 2
-      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) :=
-  (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' (IsGaussian.memLp_id _ 2 ENNReal.ofNat_ne_top)
-
-private theorem memLp_norm_mul_coord_gaussian (β : ℝ) (i : ι) :
-    MemLp (fun v : EuclideanSpace ℝ ι ↦ ‖v‖ * v i) 2
-      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) := by
-  have h := (IsGaussian.memLp_id (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) 4
-    ENNReal.ofNat_ne_top).integrable_norm_pow (by norm_num)
-  refine (memLp_two_iff_integrable_sq (by fun_prop)).2
-    (h.mono' (by fun_prop) (.of_forall fun v ↦ ?_))
-  have hv : |v i| ≤ ‖v‖ := by simpa using PiLp.norm_apply_le v i
-  calc ‖(‖v‖ * v i) ^ 2‖ = ‖v‖ ^ 2 * |v i| ^ 2 := by simp [mul_pow]
-    _ ≤ ‖v‖ ^ 2 * ‖v‖ ^ 2 := by gcongr
-    _ = ‖id v‖ ^ 4 := by rw [id]; ring
 
 /-- The functions `a xᵢ + b ωᵢ` are square-integrable. -/
 theorem memLp_coord (κ β a b : ℝ) (i : ι) :
     MemLp (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ a * z.1 i + b * z.2 i) 2
       (langevinMeasure (fun x ↦ κ / 2 * ‖x‖ ^ 2) β) := by
+  have hx := (memLp_id_gibbsMeasure_div_two_mul_norm_sq (E := EuclideanSpace ℝ ι) κ
+    (p := 2) ENNReal.ofNat_ne_top).eval_piLp i
+  have hω := (IsGaussian.memLp_id (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) 2
+    ENNReal.ofNat_ne_top).eval_piLp i
+  simp only [id_eq] at hx hω
   rw [langevinMeasure_def]
-  exact (((memLp_coord_gibbsMeasure κ i).comp_fst _).const_mul a).add
-    (((memLp_coord_gaussian β i).comp_snd _).const_mul b)
+  exact ((hx.comp_fst _).const_mul a).add ((hω.comp_snd _).const_mul b)
 
 /-- The functions `a xᵢ + b ωᵢ` have mean zero. -/
 theorem integral_coord (κ β a b : ℝ) (i : ι) :
@@ -225,11 +178,10 @@ theorem integral_coord (κ β a b : ℝ) (i : ι) :
   have hx : ∫ x : EuclideanSpace ℝ ι, x i ∂gibbsMeasure (fun x ↦ κ / 2 * ‖x‖ ^ 2) = 0 := by
     rw [integral_gibbsMeasure]
     exact integral_eq_zero_of_odd (.of_forall fun x ↦ by simp)
-  have h₁ := ((memLp_coord_gibbsMeasure κ i).comp_fst
-    (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)))).integrable one_le_two
-  have h₂ := ((memLp_coord_gaussian β i).comp_snd
-    (gibbsMeasure fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2)).integrable one_le_two
-  rw [langevinMeasure_def, integral_add (h₁.const_mul a) (h₂.const_mul b), integral_const_mul,
+  have h₁ := (memLp_coord κ β a 0 i).integrable one_le_two
+  have h₂ := (memLp_coord κ β 0 b i).integrable one_le_two
+  simp only [zero_mul, add_zero, zero_add] at h₁ h₂
+  rw [integral_add h₁ h₂, langevinMeasure_def, integral_const_mul,
     integral_const_mul, integral_fun_fst (fun x : EuclideanSpace ℝ ι ↦ x i),
     integral_fun_snd (fun x : EuclideanSpace ℝ ι ↦ x i), hx]
   simp
@@ -279,27 +231,26 @@ theorem mem_graph_coord
     simp only [add_zero] at hΦ
     rw [hz, langevinOp_coord, hΦ, PiLp.smul_apply, smul_eq_mul]
     ring
-  · have h₁ := (memLp_coord_gibbsMeasure (ι := ι) κ i).mul_prod
+  · have h₁ := ((memLp_id_gibbsMeasure_div_two_mul_norm_sq (E := EuclideanSpace ℝ ι) κ
+      ENNReal.ofNat_ne_top).eval_piLp i).mul_prod
       (IsGaussian.memLp_id (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) 2
         ENNReal.ofNat_ne_top).norm
-    have h₂ := (memLp_norm_mul_coord_gaussian β i).comp_snd
+    -- `‖ω‖ ωᵢ` is square-integrable by Hölder's inequality with exponents `4` and `4`.
+    have h4 := IsGaussian.memLp_id (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) 4
+      ENNReal.ofNat_ne_top
+    have h₂ := (h4.norm.fun_mul (h4.eval_piLp i) (r := 2)).comp_snd
       (gibbsMeasure fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2)
     rw [langevinMeasure_def]
     refine ((h₁.const_mul a).add (h₂.const_mul b)).ae_eq (.of_forall fun z ↦ ?_)
     simp only [Pi.add_apply, id]
     ring
-  · have h (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-        ∇ (fun w : EuclideanSpace ℝ ι ↦ a * z.1 i + b * w i) z.2 =
-          (InnerProductSpace.toDual ℝ _).symm (b • EuclideanSpace.proj i) := by
-      rw [gradient_const_add, gradient]
-      exact congrArg _ (b • EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).fderiv
-    simp only [h]
+  · simp only [gradient_const_add, gradient_const_mul, gradient_euclideanSpace_apply]
     exact memLp_const _
 
 /-- **No exponential decay of the Langevin dynamics is faster than the friction rate.** Let `T` be
-generated by the Langevin operator with the potential `κ ‖x‖² / 2`, friction `α` and inverse
-temperature `β`, in dimension at least one. If `‖T t‖ ≤ M exp (-ν t)` on the mean-zero subspace of
-`L²` of the invariant measure, then `ν ≤ frictionRate (κ / β) α`. -/
+generated by the Langevin operator with the potential `κ ‖x‖² / 2`, `κ > 0`, friction `α` and
+inverse temperature `β > 0`, in dimension at least one. If `‖T t‖ ≤ M exp (-ν t)` on the mean-zero
+subspace of `L²` of the invariant measure, then `ν ≤ frictionRate (κ / β) α`. -/
 theorem le_frictionRate [Nonempty ι]
     (hT : GeneratesLangevin (fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2) α β T)
     (hκ : 0 < κ) (hβ : 0 < β)

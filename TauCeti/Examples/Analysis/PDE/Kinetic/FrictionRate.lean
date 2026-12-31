@@ -14,9 +14,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 For the potential `|x|² / 2` on the line at inverse temperature `1`, the generator of the Langevin
 dynamics with friction `α` acts on the span of the coordinates `x` and `ω` by the matrix
-`!![0, -1; 1, -α]`, with characteristic polynomial `λ² + α λ + 1`. The friction rate
-`TauCeti.frictionRate 1 α` increases with `α` up to the critical friction `α = 2`, where the bound
-`TauCeti.frictionRate_le` is an equality, and decreases afterwards.
+`!![0, -1; 1, -α]`, with characteristic polynomial `λ² + α λ + 1`. This file evaluates the friction
+rate `TauCeti.frictionRate 1 α` at `α = 1`, at the critical friction `α = 2`, where the bound
+`TauCeti.frictionRate_le` is an equality, and at `α = 5 / 2` and `α = 10 / 3`.
 -/
 
 public section
@@ -34,11 +34,13 @@ theorem charpoly_eq (α : ℝ) : (!![0, -1; 1, -α] : Matrix (Fin 2) (Fin 2) ℝ
 /-- Below the critical friction the rate is half the friction. -/
 example : frictionRate 1 1 = 1 / 2 := frictionRate_of_sq_le (by norm_num)
 
-/-- At the critical friction the rate is largest, and the bound `frictionRate_le` is attained. -/
+/-- At the critical friction `α = 2` the rate is `1`, and the bound `frictionRate_le` is
+attained. -/
 theorem frictionRate_one_two : frictionRate 1 2 = 1 ∧ 5 / 2 * (1 * 2 / (1 + 2 ^ 2)) = (1 : ℝ) :=
   ⟨(frictionRate_of_sq_le (by norm_num)).trans (by norm_num), by norm_num⟩
 
-/-- Above the critical friction the rate decreases: `α = 5 / 2` gives the same rate as `α = 1`. -/
+/-- The friction `α = 5 / 2`, above the critical one, gives the rate `1 / 2`, the same as
+`α = 1`. -/
 theorem frictionRate_one_five_halves : frictionRate 1 (5 / 2) = 1 / 2 := by
   rw [frictionRate_def, show (5 / 2 : ℝ) ^ 2 / 4 - 1 = (3 / 4) ^ 2 by norm_num,
     Real.sqrt_sq (by norm_num)]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
+public import TauCeti.Analysis.Semigroups.GrowthBound
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Semigroups.Orbit.Continuity
 
@@ -16,11 +17,12 @@ import TauCeti.Analysis.Semigroups.Orbit.Continuity
 
 For a strongly continuous semigroup `S` on a real normed space `X`, the vectors fixed by every
 operator `S t` form a closed submodule
-(`TauCeti.Semigroups.StronglyContinuousSemigroup.fixedSubmodule`).
-On a Banach space it is the kernel of the generator `A`: `S t x = x` for every `t ≥ 0` exactly
-when `x ∈ D(A)` and `A x = 0`
-(`TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`). On
-a real Hilbert space it admits an orthogonal projection, which is the long-time limit of a
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.fixedSubmodule`). On a Banach space it is the
+kernel of the generator `A`: `S t x = x` for every `t ≥ 0` exactly when `x ∈ D(A)` and `A x = 0`
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`).
+Completeness only serves to make the orbits continuous, so a growth bound can replace it
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.mem_fixedSubmodule_iff_mem_graph_generator`).
+On a real Hilbert space it admits an orthogonal projection, which is the long-time limit of a
 symmetric contraction semigroup.
 
 ## Main definitions and results
@@ -30,6 +32,8 @@ symmetric contraction semigroup.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isClosed_fixedSubmodule`: it is closed.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`:
   on a Banach space it is the kernel of the generator.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.mem_fixedSubmodule_iff_mem_graph_generator`:
+  the same on a normed space, for a semigroup with a growth bound.
 
 ## References
 
@@ -68,9 +72,11 @@ theorem isClosed_fixedSubmodule : IsClosed (S.fixedSubmodule : Set X) := by
   rw [h]
   exact S.isClosed_common_fixed_set
 
-/-- **The fixed vectors are the kernel of the generator.** On a Banach space, `S t x = x` for every
-`t ≥ 0` exactly when `x` lies in the domain of the generator `A` and `A x = 0`. -/
-theorem mem_fixedSubmodule_iff_mem_graph_generator [CompleteSpace X] {x : X} :
+/-- **The fixed vectors are the kernel of the generator**, for a semigroup with a growth bound on a
+normed space: `S t x = x` for every `t ≥ 0` exactly when `x` lies in the domain of the generator `A`
+and `A x = 0`. -/
+theorem HasGrowthBound.mem_fixedSubmodule_iff_mem_graph_generator
+    {S : StronglyContinuousSemigroup X} {ω M : ℝ} (hb : S.HasGrowthBound ω M) {x : X} :
     x ∈ S.fixedSubmodule ↔ (x, 0) ∈ S.generator.graph := by
   rw [mem_fixedSubmodule_iff, mem_graph_generator_iff_tendsto]
   constructor
@@ -85,12 +91,19 @@ theorem mem_fixedSubmodule_iff_mem_graph_generator [CompleteSpace X] {x : X} :
       S.generator_eq_of_tendsto hx h
     intro t
     have hconst := constant_of_has_deriv_right_zero
-      ((S.continuous_realOperator_apply x).continuousOn (s := Icc 0 (t : ℝ)))
+      ((hb.continuous_realOperator_apply x).continuousOn (s := Icc 0 (t : ℝ)))
       (fun s hs ↦ by
         simpa only [hAx, ContinuousLinearMap.map_zero] using
           S.realOperator_hasDerivWithinAt_map_generator ⟨x, hx⟩ hs.1)
       t ⟨t.zero_le_coe, le_rfl⟩
     simpa only [realOperator_coe, realOperator_zero_apply] using hconst
+
+/-- **The fixed vectors are the kernel of the generator.** On a Banach space, `S t x = x` for every
+`t ≥ 0` exactly when `x` lies in the domain of the generator `A` and `A x = 0`. -/
+theorem mem_fixedSubmodule_iff_mem_graph_generator [CompleteSpace X] {x : X} :
+    x ∈ S.fixedSubmodule ↔ (x, 0) ∈ S.generator.graph := by
+  obtain ⟨_, _, hb⟩ := S.existsGrowthBound
+  exact hb.mem_fixedSubmodule_iff_mem_graph_generator
 
 section Hilbert
 
