@@ -45,8 +45,8 @@ have the same face `{0}` of `P`.
 
 * `TauCeti.Toric.dualSemigroupFace`: the face `P ∩ τ^⊥` of the dual semigroup.
 * `TauCeti.Toric.coneFace`: the face `σ ∩ F^⊥` of the cone.
-* `TauCeti.Toric.le_dualSemigroupFace_iff_le_coneFace`: the two maps form an antitone Galois
-  connection.
+* `TauCeti.Toric.gc_dualSemigroupFace_coneFace`: the two maps form an antitone Galois
+  connection (`TauCeti.Toric.le_dualSemigroupFace_iff_le_coneFace` states it as an iff).
 * `TauCeti.Toric.IsLatticeRational.coneFace_dualSemigroupFace` and
   `TauCeti.Toric.IsLatticeRational.dualSemigroupFace_coneFace`: for a lattice-rational cone the
   two maps are inverse bijections.
@@ -141,6 +141,14 @@ theorem le_dualSemigroupFace_iff_le_coneFace {τ : σ.Face}
     {F : SaturatedAddSubmonoid (dualSemigroup hi σ)} :
     F ≤ dualSemigroupFace hi τ ↔ τ ≤ coneFace hi F :=
   ⟨fun h _ hx ↦ ⟨τ.isFaceOf.le hx, fun _ hm ↦ h hm _ hx⟩, fun h _ hm _ hx ↦ (h hx).2 _ hm⟩
+
+variable (hi) in
+/-- **The antitone Galois connection** between faces of a cone and faces of its dual semigroup,
+bundled as a `GaloisConnection` from the faces of `σ` to the order dual of the faces of `P`. -/
+theorem gc_dualSemigroupFace_coneFace :
+    GaloisConnection (OrderDual.toDual ∘ dualSemigroupFace hi (σ := σ))
+      (coneFace hi ∘ OrderDual.ofDual) :=
+  fun _ _ ↦ le_dualSemigroupFace_iff_le_coneFace
 
 variable (hi) in
 /-- A face `τ` of the cone lies in `σ ∩ (P ∩ τ^⊥)^⊥`. -/
