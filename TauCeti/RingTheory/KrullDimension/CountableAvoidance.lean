@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.Ideal.CountablePrimeAvoidance
 import TauCeti.RingTheory.KrullDimension.Quotient
