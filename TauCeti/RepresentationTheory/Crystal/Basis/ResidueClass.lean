@@ -117,19 +117,18 @@ theorem span_wordResidueClasses (hL : L = wordLattice O F v) :
     Submodule.top_le_span_mk_smul_top_iff list_prod_apply_mem_wordLattice, ← wordLattice_def]
   exact le_sup_left
 
-/-- A nonzero word class represented in weight `μ` comes from a word of weight `μ`.
-No independence of the word classes is needed. -/
+/-- In a homogeneous lattice, a nonzero word class represented in weight `μ` comes from a
+word of weight `μ`. No independence of the word classes is needed. -/
 theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCommMonoid X]
     [SMul O K] [IsScalarTower O K V] {P : X → Submodule K V} {α : κ → X} {μ₀ μ : X}
     (hP : iSupIndep P) (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀)
-    (hL : L = wordLattice O F v) {x : V} (hx : x ∈ L) (hxμ : x ∈ P μ) :
+    (hL : L ≤ ⨆ ν, L ⊓ (P ν).restrictScalars O) {x : V} (hx : x ∈ L) (hxμ : x ∈ P μ) :
     (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
       wordResidueClasses F v L ↔ x ∉ maximalIdeal O • L ∧
         ∃ w : List κ, μ₀ + (w.map α).sum = μ ∧ (w.map F).prod v - x ∈ maximalIdeal O • L := by
-  subst hL
   rw [mk_mem_wordResidueClasses]
   refine and_congr_right fun hx0 => ⟨?_, fun ⟨w, _, hw⟩ =>
-    ⟨w, list_prod_apply_mem_wordLattice w, hw⟩⟩
+    ⟨w, (L.sub_mem_iff_left hx).mp (Submodule.smul_le_right hw), hw⟩⟩
   rintro ⟨w, -, hw⟩
   refine ⟨w, ?_, hw⟩
   have hwμ : (w.map F).prod v ∈ wordLattice O F v ⊓
@@ -137,8 +136,7 @@ theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCo
     rw [wordLattice_inf_eq_span hP hF hv]
     exact Submodule.subset_span ⟨w, rfl, rfl⟩
   exact (((Submodule.iSupIndep_restrictScalars_iff O).2 hP).index_eq_of_sub_mem_smul
-    (wordLattice_le_iSup_inf (F := F) hv fun k ν =>
-      ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩)
+    hL
     ((Submodule.restrictScalars_mem O _ _).mpr hxμ) hwμ.2 (by simpa using neg_mem hw) hx0).symm
 
 /-- If only one word has weight `μ`, the corresponding weight piece of the word classes
@@ -153,18 +151,19 @@ theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_unique_word {X : Type*
     (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
       wordResidueClasses F v L ↔ (w.map F).prod v ≠ 0 ∧
         (w.map F).prod v - x ∈ maximalIdeal O • L := by
-  rw [hP.mk_mem_wordResidueClasses_iff_of_mem hF hv hL hx hxμ]
+  subst hL
+  have hdecomp := wordLattice_le_iSup_inf (O := O) (F := F) hv fun k ν =>
+    ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩
+  rw [hP.mk_mem_wordResidueClasses_iff_of_mem hF hv hdecomp hx hxμ]
   simp only [hw, exists_eq_left]
   refine and_congr_left fun hwx => ⟨fun hx0 hz => hx0 (by simpa [hz] using hwx), ?_⟩
   intro hw0 hx0
-  subst hL
   let M := wordLattice O F v
   let Q := fun ν => (P ν).restrictScalars O
   have hQ : iSupIndep Q := (Submodule.iSupIndep_restrictScalars_iff O).2 hP
   have hle : maximalIdeal O • M ≤ ⨆ ν, maximalIdeal O • (M ⊓ Q ν) := by
     rw [← Submodule.smul_iSup]
-    exact Submodule.smul_mono le_rfl
-      (wordLattice_le_iSup_inf hv fun k ν => ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩)
+    exact Submodule.smul_mono le_rfl hdecomp
   have hpiece := hQ.iSup_inf_eq_of_le (fun ν => Submodule.smul_le_right.trans inf_le_right :
     ∀ ν, maximalIdeal O • (M ⊓ Q ν) ≤ Q ν) μ
   have heq : M ⊓ Q μ = Submodule.span O {(w.map F).prod v} := by
