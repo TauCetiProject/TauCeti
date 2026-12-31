@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
+import TauCeti.RingTheory.Etale.Torsor.GeometricFiber
 import TauCeti.RingTheory.Etale.Torsor.Splitting
 import TauCeti.RingTheory.Etale.Weakly.Frobenius
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
@@ -29,8 +30,8 @@ describes `A_∞` as an `A`-algebra.
   torsor `P` over which `S` becomes totally split
   (`TauCeti.Algebra.exists_isFiniteEtaleTorsor_isTotallySplit`). As `P` is faithfully flat and
   finite étale over `A` and `A_∞` has no nonsplit finite étale covers, there is an `A`-algebra map
-  `P → A_∞` (`TauCeti.IsFiniteEtaleSplit.nonempty_algHom`). Since `P` is of finite type and the
-  transition maps are injective, this map factors through some level `A_i`
+  `P → A_∞` (`TauCeti.Algebra.IsFiniteEtaleTorsor.nonempty_algHom`). Since `P` is of finite type
+  and the transition maps are injective, this map factors through some level `A_i`
   (`TauCeti.FiniteEtaleTorsorTower.exists_eq_comp_of_finiteType`, an instance of
   `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finiteType`), and `S` stays totally split over
   the `P`-algebra `A_i`.
@@ -157,11 +158,9 @@ theorem exists_level_totallySplit (S : Type*) [CommRing S] [_root_.Algebra A S]
     ∃ i, Algebra.IsTotallySplit (T.level i) (T.level i ⊗[A] S) := by
   -- `S` becomes totally split over a finite étale torsor `P`, which maps to the split ring `A_∞`.
   obtain ⟨G, _, _, P, _, _, _, _, hP, hS⟩ := Algebra.exists_isFiniteEtaleTorsor_isTotallySplit A S
-  have := hP.etale
-  have := hP.finite
-  have := hP.faithfullyFlat
-  obtain ⟨φ⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := A) T.colim P
+  obtain ⟨φ⟩ := Algebra.IsFiniteEtaleTorsor.nonempty_algHom G (R := A) (A := P) T.colim
   -- The map `P → A_∞` factors through some level `A_i`, over which `S` then stays totally split.
+  have := hP.finite
   obtain ⟨i, ψ, -⟩ := T.exists_eq_comp_of_finiteType φ
   exact ⟨i, hS.tensorProduct_of_algHom ψ⟩
 

@@ -52,10 +52,11 @@ This example is not formalized here.
 
 All names are in the namespace `TauCeti.AlgebraicGeometry`.
 
-* `nonempty_genericFiber_drinfeldDatum_scheme_iso_grassmannian`: where `π` is a unit, the fibre is
-  the Grassmannian of quotients of rank one of `K ^ n`.
+* `nonempty_genericFiber_drinfeldDatum_scheme_iso_grassmannian`: over an `O`-algebra `K` which
+  receives an `O`-algebra map from `O'`, where `π` is a unit, the fibre is the Grassmannian of
+  quotients of rank one of `K ^ n`.
 * `ncard_irreducibleComponents_of_isPullback_drinfeldDatum_scheme`: a fibre over a domain in which
-  `π` is zero has `n` irreducible components.
+  `π` is zero and which receives an `O`-algebra map from `O'` has `n` irreducible components.
 * `isPureDimensional_of_isPullback_drinfeldDatum_scheme`: a fibre over a field in which `π` is zero
   is pure of dimension `n - 1`.
 * `nonempty_genericFiber_drinfeldDatum_scheme_iso_grassmannian_of_isSepClosed` and
@@ -114,10 +115,10 @@ private theorem exists_isPullback_standardChainScheme {K : Type u} [CommRing K] 
 
 /-! ### The fibres where `π` is a unit -/
 
-/-- **The fibres of the Drinfeld local model where `π` is a unit are projective spaces.** Over an
-`O`-algebra `K` in which `π` is a unit and which receives an `O`-algebra map from `O'`, the
-Drinfeld local model becomes the Grassmannian of quotients of rank one of `K ^ n`, the projective
-space `ℙ^{n-1}` over `K`. -/
+/-- **The fibres of the Drinfeld local model where `π` is a unit are projective spaces once `O'`
+splits.** Over an `O`-algebra `K` in which `π` is a unit and which receives an `O`-algebra map from
+`O'`, the Drinfeld local model becomes the Grassmannian of quotients of rank one of `K ^ n`, the
+projective space `ℙ^{n-1}` over `K`. -/
 theorem nonempty_genericFiber_drinfeldDatum_scheme_iso_grassmannian {K : Type u} [CommRing K]
     [Algebra O K] (hK : Nonempty (O' →ₐ[O] K)) (hπ : IsUnit (algebraMap O K π)) :
     Nonempty (genericFiber O K (drinfeldDatum h b).scheme.hom ≅
