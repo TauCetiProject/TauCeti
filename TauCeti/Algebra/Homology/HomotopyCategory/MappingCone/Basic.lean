@@ -69,6 +69,9 @@ whose cones are acyclic.
   mapping cones is additive in the commutative square.
 * `CochainComplex.mappingCone.map_comp_map_id_id`: maps of mapping cones induced by commutative
   squares commute with the identifications of mapping cones of equal maps.
+* `CochainComplex.mappingCone.inr_comp_map`, `CochainComplex.mappingCone.map_comp_triangle_mor₃`:
+  the map of mapping cones is compatible with the inclusions and with the third morphisms of the
+  mapping cone triangles.
 * `CochainComplex.mappingCone.mapHomotopy`: homotopies of the vertical maps of a commutative
   square, compatible with its horizontal maps, induce a homotopy of the maps of mapping cones.
 * `CategoryTheory.ShortComplex.Splitting.mappingConeGHomotopyEquiv`: for a short complex of
@@ -764,6 +767,19 @@ lemma map_comp_map_eq_map_comp_map {K₂' L₂' K₃ L₃ : CochainComplex C ℤ
     map φ₁ φ₂ a b hab ≫ map φ₂ φ₃ a' b' hab' = map φ₁ φ₂' c d hcd ≫ map φ₂' φ₃ c' d' hcd' := by
   rw [← map_comp, ← map_comp]
   congr 1
+
+/-- The map of mapping cones induced by a commutative square is compatible with the inclusions of
+the targets. -/
+@[reassoc]
+lemma inr_comp_map : inr φ₁ ≫ map φ₁ φ₂ a b comm = b ≫ inr φ₂ :=
+  (triangleMap φ₁ φ₂ a b comm).comm₂
+
+/-- The map of mapping cones induced by a commutative square is compatible with the third morphisms
+of the mapping cone triangles. -/
+@[reassoc]
+lemma map_comp_triangle_mor₃ :
+    map φ₁ φ₂ a b comm ≫ (triangle φ₂).mor₃ = (triangle φ₁).mor₃ ≫ a⟦(1 : ℤ)⟧' :=
+  (triangleMap φ₁ φ₂ a b comm).comm₃.symm
 
 end Map
 

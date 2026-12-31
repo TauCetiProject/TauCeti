@@ -24,6 +24,8 @@ comparison `CategoryTheory.Functor.mapDerivedCategoryCompIso` of derived functor
 * `CategoryTheory.NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app`:
   the comparisons are compatible with natural transformations: a commutative square between the
   whiskering of `τ : G ⟶ G'` by `F` and `τ' : H ⟶ H'` induces a commutative square on complexes.
+* `CategoryTheory.NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplex_app`: a
+  commutative square of natural transformations induces commutative squares on complexes.
 -/
 
 public section
@@ -77,5 +79,16 @@ lemma mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app {τ : 
         (τ'.mapHomologicalComplex c).app K := by
   ext n
   simpa using congr_app comm (K.X n)
+
+/-- A commutative square `τ ≫ b = a ≫ τ'` of natural transformations induces commutative squares of
+the transformations on complexes. -/
+@[reassoc]
+lemma mapHomologicalComplex_app_comp_mapHomologicalComplex_app {F₁ G₁ F₂ G₂ : W₁ ⥤ W₂}
+    [F₁.PreservesZeroMorphisms] [G₁.PreservesZeroMorphisms] [F₂.PreservesZeroMorphisms]
+    [G₂.PreservesZeroMorphisms] {τ : F₁ ⟶ G₁} {τ' : F₂ ⟶ G₂} {a : F₁ ⟶ F₂} {b : G₁ ⟶ G₂}
+    (comm : τ ≫ b = a ≫ τ') (c : ComplexShape ι) (K : HomologicalComplex W₁ c) :
+    (τ.mapHomologicalComplex c).app K ≫ (b.mapHomologicalComplex c).app K =
+      (a.mapHomologicalComplex c).app K ≫ (τ'.mapHomologicalComplex c).app K := by
+  rw [← comp_app, ← mapHomologicalComplex_comp, comm, mapHomologicalComplex_comp, comp_app]
 
 end CategoryTheory.NatTrans

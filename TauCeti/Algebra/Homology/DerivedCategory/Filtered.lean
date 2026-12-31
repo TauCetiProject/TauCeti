@@ -177,7 +177,7 @@ lemma quotientTransition_refl :
   simp [quotientTransition]
 
 /-- The transition maps of the quotients compose. -/
-@[reassoc]
+@[reassoc (attr := simp high)]
 lemma quotientTransition_comp {i'' j'' : ℤ} (h'' : i'' ≤ j'') (hi' : i' ≤ i'') (hj' : j' ≤ j'') :
     quotientTransition C h' h'' hi' hj' ≫ quotientTransition C h h' hi hj =
       quotientTransition C h h'' (hi.trans hi') (hj.trans hj') := by
@@ -269,7 +269,7 @@ noncomputable abbrev filteredShift : FilteredDerivedCategory C ⥤ FilteredDeriv
 
 /-- The stages of the shifted filtration: `(F{n})^i ≅ F^(i+n)`. The index `i' = i + n` is a
 variable so that no transport is needed when it is given in another form. -/
-noncomputable abbrev filteredShiftCompFiltrationAtIso :
+noncomputable def filteredShiftCompFiltrationAtIso :
     filteredShift C n ⋙ filtrationAt C i ≅ filtrationAt C i' :=
   Functor.mapDerivedCategoryCompIso _ _ ≪≫
     NatIso.mapDerivedCategory (translationCompEvaluationIso C n hi)
@@ -284,7 +284,8 @@ lemma filteredShiftCompFiltrationAtIso_hom_app_Q_obj (K : CochainComplex (ℤᵒ
           Q.map ((NatTrans.mapHomologicalComplex
             (translationCompEvaluationIso C n hi).hom (.up ℤ)).app K) ≫
             ((evaluation ℤᵒᵖ C).obj (op i')).mapDerivedCategoryFactors.inv.app K := by
-  rw [Iso.trans_hom, NatTrans.comp_app, NatIso.mapDerivedCategory_hom,
+  rw [filteredShiftCompFiltrationAtIso, Iso.trans_hom, NatTrans.comp_app,
+    NatIso.mapDerivedCategory_hom,
     Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
 
 /-- The transition maps of the shifted filtration are those of the filtration. -/
@@ -302,8 +303,8 @@ lemma transition_app_comp_filteredShiftCompFiltrationAtIso_hom_app
     (whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom C h n hi hj)) F
   simp only [NatTrans.mapDerivedCategory_comp, NatTrans.comp_app, Functor.whiskerLeft_app]
     at h₁ h₂
-  simp only [Iso.trans_hom, NatTrans.comp_app, NatIso.mapDerivedCategory_hom, Category.assoc,
-    ← reassoc_of% h₁, h₂]
+  simp only [filteredShiftCompFiltrationAtIso, Iso.trans_hom, NatTrans.comp_app,
+    NatIso.mapDerivedCategory_hom, Category.assoc, ← reassoc_of% h₁, h₂]
 
 /-- The quotients of the shifted filtration: `(F{n})^i / (F{n})^j ≅ F^(i+n) / F^(j+n)`. On the
 class of a complex of diagrams it is described by
