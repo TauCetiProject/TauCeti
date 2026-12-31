@@ -47,6 +47,8 @@ closure of the compositum `K L`, whose transcendence degree over `K` is at most 
   fibre.
 * `TauCeti.FunctorOfPoints.Perfect.exists_comp_map_eq_and_trdeg_add_le`: the perfect compositum of
   two perfect fields, with the bound on its transcendence degree.
+* `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.exists_comp_map_eq_and_trdeg_add_le`:
+  the version of this bound for two representatives of the same point.
 
 ## References
 
@@ -103,6 +105,31 @@ theorem exists_comp_map_eq_and_trdeg_add_le {K : Type w} [Field K] [Algebra k K]
   rw [← trdeg_add_eq k K₁ (A := L)]
   gcongr
 
+/-- **Two representatives of a point.** Let `F` preserve intersections of fields. Let `N` be a
+perfect extension field of `K`, let `ψ : L ⟶ N` be a map of perfect fields over `k`, and let
+`x ∈ F(K)` and `y ∈ F(L)` have the same image in `F(N)`. Then `L` is contained in a perfect
+extension field `C` of `K` in `N` such that the transcendence degrees of the point `x` over `k` and
+of `C` over `K` have at most the sum `trdeg(L/k)`. -/
+theorem PreservesFieldIntersections.exists_comp_map_eq_and_trdeg_add_le
+    (hF : PreservesFieldIntersections F) {K : Type w} [Field K] [Algebra k K]
+    {hK : CommAlgCat.isPerfectFpAlgebra p (of k K)} {L : PerfectFpAlgCat.{w} p k}
+    {N : PerfectFpAlgCat.{w} p K} (hL : IsField L.obj) (hN : IsField N.obj)
+    {ψ : L ⟶ (perfectRestrictScalars (algebraMap k K)).obj N} {x : F.obj ⟨of k K, hK⟩}
+    {y : F.obj L} (h : F.map (perfectStructureMap (S := ⟨of k K, hK⟩) N) x = F.map ψ y) :
+    ∃ (C : PerfectFpAlgCat.{w} p K) (_ : IsField C.obj) (ι : C ⟶ N)
+      (χ : L ⟶ (perfectRestrictScalars (algebraMap k K)).obj C),
+      χ ≫ (perfectRestrictScalars (algebraMap k K)).map ι = ψ ∧
+        (pointSet.mk (Field.toIsField K) x).trdeg + (Algebra.trdeg K C.obj).toENat ≤
+          (Algebra.trdeg k L.obj).toENat := by
+  obtain ⟨K₁, hK₁, α, β, z, hαβ, -, hz⟩ := hF.exists_map_eq hL (Field.toIsField K) hN ψ
+    (perfectStructureMap (S := ⟨of k K, hK⟩) N) h.symm
+  obtain ⟨C, hC, ι, χ, hχ, hle⟩ := Perfect.exists_comp_map_eq_and_trdeg_add_le hK₁ hL hN hαβ
+  refine ⟨C, hC, ι, χ, hχ, ?_⟩
+  rw [← hz, pointSet.mk_map hK₁]
+  refine (add_le_add_left (pointSet.trdeg_mk_le hK₁ z) _).trans ?_
+  rw [← map_add]
+  exact OrderHomClass.mono _ hle
+
 variable {K : Type w} [Field K] [Algebra k K] {H : PerfectFpAlgCat.{w} p K ⥤ Type v}
   {j : H ⟶ perfectRestrictScalars (algebraMap k K) ⋙ F}
 
@@ -157,11 +184,8 @@ theorem trdeg_add_trdeg_le_trdeg_mk_app (hj : IsFiber π g j) (hG : PreservesFie
     rw [NatTrans.naturality_apply, Functor.comp_map, hψ', Functor.map_comp_apply,
       Functor.map_comp_apply, h]
   generalize φ ≫ e.hom = φ at h'
-  obtain ⟨K₁, hK₁, α, β, y, hαβ, -, hyg⟩ := hG.exists_map_eq hL (Field.toIsField K) hN φ
-    (perfectStructureMap N) (x := π.app L x) (y := g) (by
-      rw [← NatTrans.naturality_apply, h', hj.app_app])
-  rw [← hyg, pointSet.mk_map hK₁]
-  obtain ⟨C, hC, ι, χ, hχ, hle⟩ := exists_comp_map_eq_and_trdeg_add_le hK₁ hL hN hαβ
+  obtain ⟨C, hC, ι, χ, hχ, hle⟩ := hG.exists_comp_map_eq_and_trdeg_add_le hL hN (ψ := φ)
+    (x := g) (y := π.app L x) (by rw [← NatTrans.naturality_apply, h', hj.app_app])
   have : Nontrivial ((perfectRestrictScalars (algebraMap k K)).obj N).obj := hN.nontrivial
   obtain ⟨z', hz'⟩ := hj.exists_map_eq (S := ⟨of k K, hK⟩) (T := C) ι
     (hG.map_injective hC _) (y := F.map χ x) (z := H.map ψ' z)
@@ -169,9 +193,7 @@ theorem trdeg_add_trdeg_le_trdeg_mk_app (hj : IsFiber π g j) (hG : PreservesFie
   have hz : pointSet.mk hT z = pointSet.mk hC z' :=
     pointSet.mk_eq_mk_iff.2 ⟨_, hN, ψ', ι, hz'.symm⟩
   rw [hz]
-  refine (add_le_add (pointSet.trdeg_mk_le hK₁ y) (pointSet.trdeg_mk_le hC z')).trans ?_
-  rw [← map_add]
-  exact OrderHomClass.mono _ hle
+  exact (add_le_add_right (pointSet.trdeg_mk_le hC z') _).trans hle
 
 /-- A point of `F` with the same image in the points of `G` as `g ∈ G(K)` comes from a point of the
 fibre over `g`. -/

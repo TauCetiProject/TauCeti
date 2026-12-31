@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Coord
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # `Lᵖ` norms of the iterated derivatives of a map and of its coordinates in a basis

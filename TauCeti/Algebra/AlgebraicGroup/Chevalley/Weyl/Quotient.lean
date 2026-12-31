@@ -171,6 +171,13 @@ theorem weylSubgroupQuotientMulEquiv_weylQuotientLift [Nontrivial A]
     D.weylSubgroupQuotientMulEquiv_mk_apply A,
     D.map_list_prod_simpleWeylLift A (D.residueHom A) (D.residueHom_simpleWeylLift A) l]
 
+/-- The chosen representatives of the Coxeter lift `weylQuotientLift` represent the elements of the
+Weyl group. -/
+theorem weylSubgroupQuotientMulEquiv_mk_out_weylQuotientLift [Nontrivial A]
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    D.weylSubgroupQuotientMulEquiv A (QuotientGroup.mk (D.weylQuotientLift A w).out) = w := by
+  rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]
+
 /-- Over a nontrivial commutative ring, the inverse of the Weyl quotient equivalence is the
 Coxeter lift `weylQuotientLift`. -/
 theorem weylSubgroupQuotientMulEquiv_symm_apply [Nontrivial A]
