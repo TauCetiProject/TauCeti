@@ -58,8 +58,6 @@ def leftAction : ModuleBalancedFunctor C C N N where
   balancing_naturality f g h := actionAssocIso_hom_naturality f g h
   balancing_tensor c c' c'' n := by
     simp [MonoidalLeftAction.actionHom_def, ← MonoidalLeftAction.associator_actionHom]
-  balancing_unit c n := by
-    simp [MonoidalLeftAction.actionHom_def]
 
 variable {C N} {Q : Type*} [Category* Q]
 
@@ -170,8 +168,6 @@ def rightAction : ModuleBalancedFunctor C M C M where
     rw [← cancel_epi (αᵣ m (c ⊗ c') c'').hom, Iso.hom_inv_id_assoc,
       ← MonoidalRightAction.actionHom_associator_assoc]
     simp
-  balancing_unit m c := by
-    simp [MonoidalRightAction.actionHom_def]
 
 variable {C M} {Q : Type*} [Category* Q]
 

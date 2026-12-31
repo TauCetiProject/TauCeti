@@ -55,7 +55,8 @@ variable (C : Type*) [Category* C] [MonoidalCategory C]
 
 /-- A `C`-balanced functor `M × N ⥤ P`, for a right action of `C` on `M` and a left action of `C`
 on `N`: a functor `F` with natural isomorphisms `F (m ⊙ᵣ c, n) ≅ F (m, c ⊙ₗ n)` that are
-compatible with the associators and the unitors of the two actions. -/
+compatible with the associators of the two actions. Compatibility with the unitors is then
+automatic, see `TauCeti.ModuleBalancedFunctor.balancing_unit`. -/
 structure ModuleBalancedFunctor where
   /-- The underlying functor. -/
   toFunctor : M × N ⥤ P
@@ -71,15 +72,10 @@ structure ModuleBalancedFunctor where
     toFunctor.map ((αᵣ m c c').hom ×ₘ 𝟙 n) ≫ (balancing (m ⊙ᵣ c) c' n).hom ≫
         (balancing m c (c' ⊙ₗ n)).hom =
       (balancing m (c ⊗ c') n).hom ≫ toFunctor.map (𝟙 m ×ₘ (αₗ c c' n).hom)
-  /-- Balancing by the unit is trivial, up to the unitors of the two actions. -/
-  balancing_unit (m : M) (n : N) :
-    (balancing m (𝟙_ C) n).hom ≫ toFunctor.map (𝟙 m ×ₘ (λₗ n).hom) =
-      toFunctor.map ((ρᵣ m).hom ×ₘ 𝟙 n)
 
 namespace ModuleBalancedFunctor
 
 attribute [reassoc] balancing_naturality balancing_tensor
-attribute [reassoc (attr := simp)] balancing_unit
 
 variable {C M N P}
 
@@ -126,6 +122,33 @@ theorem balancing_hom_comp_balancing_hom (m : M) (c c' : C) (n : N) :
         F.toFunctor.map (𝟙 m ×ₘ (αₗ c c' n).hom) := by
   rw [← F.balancing_tensor, ← F.toFunctor.map_comp_assoc]
   simp
+
+/-- Balancing by the unit is trivial, up to the unitors of the two actions. This follows from the
+naturality of the balancing and its compatibility with the associators, so it is not part of the
+definition of a balanced functor. -/
+@[reassoc (attr := simp)]
+theorem balancing_unit (m : M) (n : N) :
+    (F.balancing m (𝟙_ C) n).hom ≫ F.toFunctor.map (𝟙 m ×ₘ (λₗ n).hom) =
+      F.toFunctor.map ((ρᵣ m).hom ×ₘ 𝟙 n) := by
+  -- First the case of `m ⊙ᵣ 𝟙_ C`, cancelling the balancing at `(m, 𝟙_ C, n)`.
+  have key : (F.balancing (m ⊙ᵣ 𝟙_ C) (𝟙_ C) n).hom ≫ F.toFunctor.map (𝟙 _ ×ₘ (λₗ n).hom) =
+      F.toFunctor.map ((ρᵣ (m ⊙ᵣ 𝟙_ C)).hom ×ₘ 𝟙 n) := by
+    rw [← cancel_mono (F.balancing m (𝟙_ C) n).hom, Category.assoc,
+      F.balancing_naturality_right, F.balancing_hom_comp_balancing_hom_assoc,
+      ← F.toFunctor.map_comp, prod_comp, Category.id_comp,
+      ← MonoidalLeftAction.rightUnitor_actionHom, ← F.balancing_naturality_middle,
+      ← F.toFunctor.map_comp_assoc, prod_comp, Category.id_comp,
+      MonoidalRightAction.actionHom_rightUnitor, Iso.inv_hom_id_assoc]
+  -- Then cancel the isomorphism `F.map (ρᵣ (m ⊙ᵣ 𝟙_ C) ×ₘ 𝟙 n)`, using naturality in `m`.
+  have hρ : (ρᵣ[C] (m ⊙ᵣ 𝟙_ C)).hom = (ρᵣ[C] m).hom ⊵ᵣ 𝟙_ C := by simp
+  have hswap : F.toFunctor.map ((ρᵣ[C] m).hom ×ₘ 𝟙 (𝟙_ C ⊙ₗ n)) ≫
+      F.toFunctor.map (𝟙 m ×ₘ (λₗ n).hom) =
+        F.toFunctor.map (𝟙 _ ×ₘ (λₗ n).hom) ≫ F.toFunctor.map ((ρᵣ m).hom ×ₘ 𝟙 n) := by
+    simp [← F.toFunctor.map_comp]
+  rw [hρ] at key
+  rw [← cancel_epi (F.toFunctor.mapIso (Iso.prod (ρᵣ[C] (m ⊙ᵣ 𝟙_ C)) (Iso.refl n))).hom]
+  simp only [Functor.mapIso_hom, Iso.prod_hom, Iso.refl_hom, hρ]
+  rw [F.balancing_naturality_left_assoc, hswap, reassoc_of% key]
 
 end Naturality
 
@@ -219,8 +242,6 @@ def comp (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) : ModuleBalancedFunct
     simp only [Functor.comp_map, Functor.mapIso_hom, ← G.map_comp, F.balancing_naturality]
   balancing_tensor m c c' n := by
     simp only [Functor.comp_map, Functor.mapIso_hom, ← G.map_comp, F.balancing_tensor]
-  balancing_unit m n := by
-    simp only [Functor.comp_map, Functor.mapIso_hom, ← G.map_comp, F.balancing_unit]
 
 theorem comp_toFunctor (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) :
     (F.comp G).toFunctor = F.toFunctor ⋙ G := (rfl)
