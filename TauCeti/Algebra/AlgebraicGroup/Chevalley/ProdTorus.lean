@@ -18,15 +18,17 @@ import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 
 Let `P` be a finite reduced root datum with finitely generated lattices and a base `b`. Every
 irreducible component `C` of `P` has a Dynkin type, and so a simply connected Chevalley group scheme
-`G_C` over `ℤ`. Let `m` be the rank of the lattice of the coweights of `P` killed by every root. This file shows that the smooth affine
-group scheme `(∏ C, G_C) × 𝔾ₘᵐ` over `ℤ` has a split maximal torus and a system of root groups for
-the root datum `b.simplyConnectedProdTorus`, the simply connected cover of `P` times a torus.
+`G_C` over `ℤ`. Let `m` be the rank of the lattice of the coweights of `P` killed by every root.
+This file shows that the smooth affine group scheme `(∏ C, G_C) × 𝔾ₘᵐ` over `ℤ` has a split maximal
+torus and a system of root groups for the root datum `b.simplyConnectedProdTorus`, the simply
+connected cover of `P` times a torus.
 
 There is an isogeny from `P` to this root datum with all exponents equal to `1`. So every finite
 reduced root datum with finitely generated lattices is isogenous in this way to a root datum with
-root groups in a smooth affine group scheme over `ℤ` with a split maximal torus. If the coroots and the coweights killed by every
-root generate all coweights, then the isogeny is an equivalence and `P` itself has root groups in
-such a group scheme. This covers the simply connected root data and the root data of tori.
+root groups in a smooth affine group scheme over `ℤ` with a split maximal torus. If the coroots and
+the coweights killed by every root generate all coweights, then the isogeny is an equivalence and
+`P` itself has root groups in such a group scheme. This covers the simply connected root data and
+the root data of tori.
 
 It is not shown here that the geometric fibers of the group are reductive.
 
@@ -73,8 +75,6 @@ noncomputable abbrev scChevalleyDatum (C : P.Component) :
     DynkinType.ChevalleyDatum (b.componentDynkinType C) (b.valid_componentDynkinType C) :=
   (b.componentDynkinType C).scChevalleyDatum (b.valid_componentDynkinType C)
 
-variable [Fintype P.Component] [DecidableEq P.Component]
-
 /-- **The coordinate Hopf algebra of `(∏ C, G_C) × 𝔾ₘᵐ` over `ℤ`**, where `G_C` is the simply
 connected Chevalley group scheme of the component `C`, and `m` is the rank of the lattice of the
 coweights killed by every root. -/
@@ -82,7 +82,6 @@ noncomputable abbrev simplyConnectedProdTorusHopfAlgebra : CommHopfAlgCat.{0} �
   CommHopfAlgCat.iteratedTensorProduct.{0, 0} ℤ (SplitMaximalTorus.prodTorusFactor
     (fun C ↦ (b.scChevalleyDatum C).coordinateHopfAlgebra) (finrank ℤ P.flip.corootKer))
 
-omit [DecidableEq P.Component] in
 /-- The group scheme `(∏ C, G_C) × 𝔾ₘᵐ` is smooth over `ℤ`. -/
 instance smooth_simplyConnectedProdTorusHopfAlgebra :
     Algebra.Smooth ℤ b.simplyConnectedProdTorusHopfAlgebra :=
@@ -90,6 +89,8 @@ instance smooth_simplyConnectedProdTorusHopfAlgebra :
     (smoothCommHopfAlgProperty_iff _).mp <| (algebraSmooth_iff_smooth_hopfSpec ℤ _).mpr <|
       (smoothAffineGroupSchemeProperty_iff _ _).mpr
         (b.scChevalleyDatum C).smooth_groupScheme_X_hom
+
+variable [Fintype P.Component] [DecidableEq P.Component]
 
 /-- **The product of the coordinate root data of the `G_C` with a torus** is equivalent to the
 simply connected cover times a torus. On the torus the coordinates are given by a basis of the
