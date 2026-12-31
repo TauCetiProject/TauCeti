@@ -208,11 +208,6 @@ private lemma regFun_comp_eq_id {R' : S → T → Prop} (h : t.IsBordism s R)
       notMem_sing_iff.2 b.property (s.mem_sing_of_lt hlt)
   simpa [hcomp] using hval
 
-end IsBordism
-
-/-! ### Classification of invertible bordisms -/
-
-section Finite
 /-- An invertible bordism of finite 1-trusses has bijective singular function
 `sing_R : sing T → sing S` and bijective regular function `reg^R : reg S → reg T`. -/
 theorem bijective_singFun_regFun_of_isInvertible [Finite T] [Finite S] (h : t.IsBordism s R)
