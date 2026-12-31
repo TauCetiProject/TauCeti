@@ -49,11 +49,13 @@ integer eigenvalues occur there. No assumption on the eigenvalues of `h` on the 
 This is how the elements of the positive nilradical of a Borel subalgebra are seen to act
 nilpotently, through the principal grading.
 
-Dually, a linear functional, or more generally a linear map to a torsion-free module, that
-precomposition with the action of an element scales by `c` detects weights: over an integral
-domain it can be nonzero on a generalized weight vector only if `c` is the value of the weight. For
-a linear functional, this says that it is an eigenvector of eigenvalue `-c` for the contragredient
-action. This is how a weight is read off a coordinate of a vector in an explicit model.
+Dually, a linear functional, or more generally a linear map, that precomposition with the action of
+an element scales by `c` detects weights: it vanishes on a generalized weight vector if the
+difference of `c` and the value of the weight is regular on its codomain. If the ring has no zero
+divisors and the codomain is torsion-free, it can thus be nonzero there only if `c` is the value of
+the weight. For a linear functional, the condition says that it is an eigenvector of eigenvalue `-c`
+for the contragredient action. This is how a weight is read off a coordinate of a vector in an
+explicit model.
 
 ## Main results
 
@@ -86,9 +88,12 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.isNilpotent_toEnd_of_mem_iSup_eigenspace_ad`: a sum of `ad h`-eigenvectors with positive
   integer eigenvalues acts nilpotently on a Noetherian module that is torsion-free as an abelian
   group.
-* `TauCeti.apply_eq_of_mem_genWeightSpace`: dually, a linear map `φ` to a torsion-free module, such
-  as a linear functional, with `φ ⁅x, m⁆ = c • φ m` for all `m`, which does not vanish on a
-  generalized weight vector of weight `chi`, forces `chi x = c`.
+* `TauCeti.apply_eq_zero_of_mem_genWeightSpace`: dually, a linear map `φ`, such as a linear
+  functional, with `φ ⁅x, m⁆ = c • φ m` for all `m` vanishes on the generalized weight space of
+  `chi` if `c - chi x` is regular on the codomain.
+* `TauCeti.apply_eq_of_mem_genWeightSpace`: such a `φ` to a torsion-free module over a ring without
+  zero divisors, if it does not vanish on a generalized weight vector of weight `chi`, forces
+  `chi x = c`.
 * `TauCeti.lie_pow_toEnd_eq_smul_of_mem_rootSpace`: the specialization of the shift to a vector of
   the root space of `psi`, which is an adjoint eigenvector of weight `psi` by
   `LieAlgebra.IsKilling.lie_eq_smul_of_mem_rootSpace`.
@@ -300,22 +305,22 @@ theorem finite_setOf_exists_mem_lie_eq_smul {K : Type u} {L : Type v} [Field K] 
 
 end Eigenvalue
 
-section Domain
+section DualEigenvector
 
-variable {R : Type u} {L : Type v} [CommRing R] [IsDomain R] [LieRing L] [LieAlgebra R L]
+variable {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
   [LieRing.IsNilpotent L] {M : Type w} [AddCommGroup M] [Module R M] [LieRingModule L M]
-  [LieModule R L M]
+  [LieModule R L M] {N : Type*} [AddCommGroup N] [Module R N]
 
-/-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
-`φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module, and `v` lies
-in the generalized weight space of `chi`, then `φ v` is killed by a power of `c - chi x`; so
-`chi x = c` as soon as `φ v ≠ 0`. The main case is a linear functional: the hypothesis says that
+/-- **A linear map on which an element acts by a scalar vanishes on the other generalized weight
+spaces.** If `φ ⁅x, m⁆ = c • φ m` for every `m`, and `v` lies in the generalized weight space of
+`chi`, then `φ v` is killed by a power of `c - chi x`; so `φ v = 0` as soon as `c - chi x` is
+regular on the codomain. The main case is a linear functional: the hypothesis says that
 precomposition with the action of `x` scales `φ` by `c`, so that `φ` is an eigenvector of eigenvalue
-`-c` for the contragredient action `⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. -/
-theorem apply_eq_of_mem_genWeightSpace {N : Type*} [AddCommGroup N] [Module R N]
-    [Module.IsTorsionFree R N] {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi)
-    (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m) (hv0 : φ v ≠ 0) :
-    chi x = c := by
+`-c` for the contragredient action `⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. For a coordinate functional, it says
+that a coordinate of a generalized weight vector vanishes unless its weight matches `chi`. -/
+theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi)
+    (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m)
+    (hreg : IsSMulRegular N (c - chi x)) : φ v = 0 := by
   obtain ⟨k, hk⟩ := (mem_genWeightSpace M chi v).mp hv x
   have key : ∀ n : ℕ, φ (((toEnd R L M x - chi x • 1) ^ n) v) = (c - chi x) ^ n • φ v := by
     intro n
@@ -325,11 +330,23 @@ theorem apply_eq_of_mem_genWeightSpace {N : Type*} [AddCommGroup N] [Module R N]
       rw [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, map_sub, toEnd_apply_apply, hφ,
         LinearMap.smul_apply, one_apply_eq_self, map_smul, ih, pow_succ']
       module
-  have h0 := key k
-  rw [hk, map_zero, eq_comm, smul_eq_zero] at h0
-  exact (sub_eq_zero.mp (pow_eq_zero_iff'.mp (h0.resolve_right hv0)).1).symm
+  refine hreg.pow k ?_
+  change (c - chi x) ^ k • φ v = (c - chi x) ^ k • (0 : N)
+  rw [← key k, hk, map_zero, smul_zero]
 
-end Domain
+/-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
+`φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module over a ring
+without zero divisors, and `φ` does not vanish on a vector `v` of the generalized weight space of
+`chi`, then `chi x = c`. This is `TauCeti.apply_eq_zero_of_mem_genWeightSpace` for the nonzero
+scalar `c - chi x`. -/
+theorem apply_eq_of_mem_genWeightSpace [NoZeroDivisors R] [Module.IsTorsionFree R N]
+    {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi) (x : L) (φ : M →ₗ[R] N) {c : R}
+    (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m) (hv0 : φ v ≠ 0) : chi x = c := by
+  by_contra hne
+  exact hv0 (apply_eq_zero_of_mem_genWeightSpace hv x φ hφ
+    (IsSMulRegular.of_ne_zero (sub_ne_zero.mpr (Ne.symm hne))))
+
+end DualEigenvector
 
 section PositiveDegree
 

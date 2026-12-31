@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.LinearAlgebra.Eigenspace.Diagonal
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -186,24 +187,11 @@ theorem rootSpace_diagonalCartan_apply_eq_zero_of_isRegular
     {χ : Module.Dual R (diagonalCartan R n)} {B : Matrix n n R}
     (hB : B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ) (a b : n) (A : diagonalCartan R n)
     (hreg : IsRegular (glWeightSub R n a b A - χ A)) : B a b = 0 := by
-  let ev : Matrix n n R →ₗ[R] R := Matrix.entryLinearMap R R a b
-  have hev : (glWeightSub R n a b A • (1 : Module.End R R)).comp ev =
-      ev.comp (LieModule.toEnd R (diagonalCartan R n) (Matrix n n R) A) := by
-    refine LinearMap.ext fun Y => ?_
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul, ev,
-      Matrix.entryLinearMap_apply, LieModule.toEnd_apply_apply,
-      LieSubalgebra.coe_bracket_of_module,
-      lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property), glWeightSub_apply]
-  -- Entry evaluation intertwines the Cartan action with scalar multiplication.
-  have hentry := Module.End.mapsTo_genEigenspace_of_comp ev hev (χ A) ⊤
-    ((Module.End.mem_maxGenEigenspace _ _ _).mpr
-      ((LieModule.mem_genWeightSpace _ _ _).mp hB A))
-  obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hentry
-  rw [← sub_smul (glWeightSub R n a b A) (χ A) (1 : Module.End R R), smul_pow] at hk
-  have hab : (glWeightSub R n a b A - χ A) ^ k * B a b = 0 := by
-    simpa only [one_pow, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul, ev,
-      Matrix.entryLinearMap_apply] using hk
-  exact (isRegular_iff_eq_zero_of_mul.mp (hreg.pow k)).1 _ hab
+  refine apply_eq_zero_of_mem_genWeightSpace hB A (entryLinearMap R R a b) (fun Y => ?_)
+    hreg.left.isSMulRegular
+  rw [entryLinearMap_apply, entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module,
+    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property), glWeightSub_apply,
+    smul_eq_mul]
 
 /-- **The weight spaces of `gl n R`, without zero divisors**: for `[NoZeroDivisors R]`, a matrix
 lies in the root space of a functional `χ` on the diagonal Cartan subalgebra exactly when its

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.DiagonalCartan
 import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Root-space coordinates for the split odd orthogonal Lie algebra
@@ -212,31 +213,10 @@ theorem rootSpace_typeBDiagonalCartan_apply_eq_zero_of_isRegular
     (a b : Unit ⊕ ι ⊕ ι) (A : typeBDiagonalCartan K ι)
     (hreg : IsRegular (typeBMatrixWeight a b A - χ A)) :
     (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0 := by
-  let ev : LieAlgebra.Orthogonal.typeB ι K →ₗ[K] K :=
-    ((LinearMap.proj (R := K) b).comp (LinearMap.proj (R := K) a)).comp
-      (LieAlgebra.Orthogonal.typeB ι K).toSubmodule.subtype
-  have ev_apply (Y : LieAlgebra.Orthogonal.typeB ι K) :
-      ev Y = (Y : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
-    rfl
-  have hev : (typeBMatrixWeight a b A • (1 : Module.End K K)).comp ev =
-      ev.comp (LieModule.toEnd K (typeBDiagonalCartan K ι)
-        (LieAlgebra.Orthogonal.typeB ι K) A) := by
-    ext Y
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, one_apply_eq_self,
-      ev_apply, smul_eq_mul, LieModule.toEnd_apply_apply,
-      LieSubalgebra.coe_bracket_of_module, LieSubalgebra.coe_bracket,
-      typeBDiagonalCartan_lie_apply]
-  -- Entry evaluation intertwines the Cartan action with scalar multiplication.
-  have hentry := Module.End.mapsTo_genEigenspace_of_comp ev hev (χ A) ⊤
-    ((Module.End.mem_maxGenEigenspace _ _ _).mpr
-      ((LieModule.mem_genWeightSpace _ _ _).mp hX A))
-  obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hentry
-  rw [← sub_smul (typeBMatrixWeight a b A) (χ A) (1 : Module.End K K), smul_pow] at hk
-  have hab : (typeBMatrixWeight a b A - χ A) ^ k *
-      (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = 0 := by
-    simpa only [one_pow, LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul,
-      ev_apply] using hk
-  exact (isRegular_iff_eq_zero_of_mul.mp (hreg.pow k)).1 _ hab
+  refine apply_eq_zero_of_mem_genWeightSpace hX A
+    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeB ι K).toSubmodule.subtype)
+    (fun Y => ?_) hreg.left.isSMulRegular
+  exact typeBDiagonalCartan_lie_apply A Y a b
 
 /-- A type-`B` matrix supported on entries of weight `χ` belongs to the `χ` root space. -/
 theorem mem_rootSpace_typeBDiagonalCartan_of_forall

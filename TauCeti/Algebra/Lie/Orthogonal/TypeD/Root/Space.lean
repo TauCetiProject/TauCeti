@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.DiagonalCartan
 public import TauCeti.LinearAlgebra.Eigenspace.Diagonal
 import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Root spaces of the split even orthogonal Lie algebra
@@ -425,35 +426,10 @@ theorem rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular
     (a b : ι ⊕ ι) (A : typeDDiagonalCartan K ι)
     (hreg : IsRegular (typeDMatrixWeight a b A - chi A)) :
     (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 := by
-  let inc := ((LieAlgebra.Orthogonal.typeD ι K).incl').restrictLie
-    (typeDDiagonalCartan K ι)
-  have hambient : (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) ∈
-      LieModule.genWeightSpace (Matrix (ι ⊕ ι) (ι ⊕ ι) K) chi := by
-    exact LieModule.map_genWeightSpace_le inc ⟨X, hX, rfl⟩
-  have hA : (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) ∈ Module.End.maxGenEigenspace
-      (LieModule.toEnd K (typeDDiagonalCartan K ι)
-        (Matrix (ι ⊕ ι) (ι ⊕ ι) K) A) (chi A) := by
-    have := LieModule.genWeightSpace_le_genWeightSpaceOf
-      (Matrix (ι ⊕ ι) (ι ⊕ ι) K) A _ hambient
-    rwa [LieModule.mem_genWeightSpaceOf, ← Module.End.mem_maxGenEigenspace] at this
-  obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hA
-  have hop :
-      LieModule.toEnd K (typeDDiagonalCartan K ι)
-          (Matrix (ι ⊕ ι) (ι ⊕ ι) K) A - chi A • 1 =
-        Matrix.toLin (Matrix.stdBasis K (ι ⊕ ι) (ι ⊕ ι))
-          (Matrix.stdBasis K (ι ⊕ ι) (ι ⊕ ι))
-          (Matrix.diagonal
-            ((fun p : (ι ⊕ ι) × (ι ⊕ ι) => typeDMatrixWeight p.1 p.2 A) -
-              chi A • 1)) := by
-    rw [toEnd_typeDDiagonalCartan_matrix_eq_toLin_diagonal, Pi.sub_def,
-      ← Matrix.diagonal_sub]
-    simp [Module.End.one_eq_id]
-  rw [hop, ← Matrix.toLin_pow, Matrix.diagonal_pow,
-    Matrix.toLin_apply_eq_zero_iff] at hk
-  have hab : (typeDMatrixWeight a b A - chi A) ^ k *
-      (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 := by
-    simpa [Matrix.mulVec_diagonal, Matrix.stdBasis] using hk (a, b)
-  exact (isRegular_iff_eq_zero_of_mul.mp (hreg.pow k)).1 _ hab
+  refine apply_eq_zero_of_mem_genWeightSpace hX A
+    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).toSubmodule.subtype)
+    (fun Y => ?_) hreg.left.isSMulRegular
+  exact typeDDiagonalCartan_lie_apply A Y a b
 
 /-- A type-`D` matrix supported on entries of weight `χ` belongs to the `χ` root space. -/
 theorem mem_rootSpace_typeDDiagonalCartan_of_forall
