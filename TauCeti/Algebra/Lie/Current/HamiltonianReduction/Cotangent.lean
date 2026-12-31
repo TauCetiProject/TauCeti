@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Oper.Algebroid
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
 public import TauCeti.RingTheory.Poisson.CompletedCotangent
-import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
@@ -66,8 +65,9 @@ follows by continuity.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`: the characterization of the map.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_surjective`,
   `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_zero_iff`: its image and its kernel.
-* `TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul`: every image is the class of a
-  current `x` such that `-∇ x` is tangent to the space of normal forms.
+* `TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk`:
+  every image is the class of a current `x` such that `-∇ x` is tangent to the space of normal
+  forms.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_d_restrictSlice`: the image of `du` is the class
   of `-X`, where `X` is the gradient current of an invariant extension of `u`.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson`: the Drinfeld–Sokolov bracket at an oper
@@ -207,7 +207,8 @@ private theorem exists_adConnection_mem_and_forall_baseChange_apply_eq (g : ν �
 image of `ξ` is the class of a current `x` with `-(x' + [A, x]) = ∑ j, r j ⊗ p j` for some tuple
 `r`. In the principal case the value at `q` of the Hamiltonian vector field of `ξ` is `r`, by
 `TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`. -/
-theorem exists_neg_adConnection_eq_sum_tmul (ξ : CompletedDifferential ν K) :
+theorem exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk
+    (ξ : CompletedDifferential ν K) :
     ∃ (x : currentAlgebra K 𝔤) (r : ν → K⸨X⸩), -∇ x = ∑ j, r j ⊗ₜ (p j : 𝔤) ∧
       (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x := by
   obtain ⟨x, hxe, hx, hxξ⟩ := exists_adConnection_mem_and_forall_baseChange_apply_eq hκ hκb p t

@@ -75,8 +75,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
-* `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
-  lowers the weight by at most `2`, so a lower bound for the weight of `⁅y, f⁆` gives one for `y`.
+* `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, a lower bound `i`
+  for the weight of `⁅y, f⁆` gives the lower bound `i + 2` for the weight of `y`.
 * `IsSl2Triple.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e`: an element of weight at least
   `i` is carried into `ker (ad e)` by adding `⁅y, f⁆` for some `y ∈ [e, 𝔤]` of weight at least
   `i + 2`.
@@ -327,8 +327,8 @@ theorem ofEigenspaceAd_layer_one_le_range_ad_e (t : IsSl2Triple h e f) :
   rw [hj', ← ad_eq_toEnd] at hmap
   exact hmap ▸ LinearMap.map_le_range
 
-/-- **Bracketing with `f` lowers the weights on `[e, 𝔤]` by at most `2`.** If `y ∈ B ⊗ [e, 𝔤]` and
-`⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+/-- **A lower bound for the weight of `⁅y, f⁆` gives one for `y`, on `[e, 𝔤]`.** If
+`y ∈ B ⊗ [e, 𝔤]` and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
 theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem (t : IsSl2Triple h e f)
     {B : Type*} [CommRing B] [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
     (hy : y ∈ (ad K 𝔤 e).range.baseChange B)
@@ -412,8 +412,9 @@ theorem eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
     y = 0 :=
   t.eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t.ofEigenspaceAd_layer_one_le_range_ad_e hy) hyf
 
-/-- **Bracketing with `f` lowers positive weights by at most `2`.** If `y ∈ B ⊗ 𝔤` has positive
-weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
+/-- **A lower bound for the weight of `⁅y, f⁆` gives one for `y`, on positive weights.** If
+`y ∈ B ⊗ 𝔤` has positive weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least
+`i + 2`. -/
 theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Type*} [CommRing B]
     [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
     (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange B)

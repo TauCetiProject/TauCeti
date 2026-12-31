@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.AdjointAction.Derivation
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
-import TauCeti.Algebra.Lie.Derivation.BaseChange
 
 /-!
 # The adjoint connection of a Lie algebra with derivation

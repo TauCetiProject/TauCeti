@@ -112,8 +112,9 @@ theorem exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e {i : ℤ} {y : B ⊗
   rw [neg_apply, AddMonoidHom.coe_ofClass] at hxy
   exact ⟨-x, neg_mem hx, by rwa [map_neg]⟩
 
-/-- **The adjoint connection lowers the weights on `[e, 𝔤]` by at most `2`**: an element `x` of the
-range of `ad e` for which `∇ x` has weight at least `i` has weight at least `i + 2`. -/
+/-- **A lower bound for the weight of `∇ x` gives one for `x`** on the range of `ad e`: an
+element `x` of the range of `ad e` for which `∇ x` has weight at least `i` has weight at least
+`i + 2`. -/
 theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_adConnection_mem {i : ℤ} {x : B ⊗[K] 𝔤}
     (hx : x ∈ (ad K 𝔤 e).range.baseChange B)
     (hxa : (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
