@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
+import TauCeti.MeasureTheory.Function.Lp.Deriv
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
 # Vector-valued partially periodic Sobolev functions as fields
@@ -26,12 +29,16 @@ the inclusion and the weak partial derivatives of such tuples.
 
 * `TauCeti.PartiallyPeriodicSobolev.inner_eq_setIntegral_dotProduct`: the inner product of
   `L²_Λ(ℝᴺ)` is `∫_F v ⬝ᵥ w` for every fundamental domain `F`.
+* `TauCeti.PartiallyPeriodicSobolev.toField_weakDerivVec_ae_eq_fderiv`: the weak partial derivatives
+  of an element with `C¹` values are the classical ones.
+* `TauCeti.PartiallyPeriodicSobolev.toField_ae_eq_of_hasDerivAt`: the derivative of a curve in
+  `Hᵏ_Λ(ℝᴺ)` is the pointwise time derivative of its values, wherever that exists.
 -/
 
 public section
 
-open MeasureTheory
-open scoped InnerProductSpace
+open Filter MeasureTheory
+open scoped InnerProductSpace Pointwise Topology
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
@@ -142,6 +149,50 @@ theorem toField_inclusionVec (h : l ≤ k) (w : sobolevSpaceVec Λ k N) :
 theorem inclusionVec_injective (h : l ≤ k) :
     Function.Injective (inclusionVec (Λ := Λ) N h) := fun v w hvw ↦
   PiLp.ext fun j ↦ inclusion_injective h (by simpa only [inclusionVec_apply] using congr($hvw j))
+
+/-- The weak partial derivatives of an element whose values are given by a `C¹` field are the
+classical partial derivatives of that field. -/
+theorem toField_weakDerivVec_ae_eq_fderiv {w : sobolevSpaceVec Λ (k + 1) N}
+    {u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hu : ContDiff ℝ 1 u) (hw : toField w =ᵐ[volume] u)
+    (i : Fin n) : toField (weakDerivVec N i w) =ᵐ[volume]
+      fun x ↦ fderiv ℝ u x (EuclideanSpace.single i 1) := by
+  have h (j : Fin N) : (weakDeriv i (w j) : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume]
+      fun x ↦ fderiv ℝ (fun y ↦ u y j) x (EuclideanSpace.single i 1) :=
+    weakDeriv_ae_eq i <| ((contDiff_pi.1 hu j).contDiffOn.hasWeakFDerivOn_fderiv.hasWeakLineDerivOn
+      _).congr_ae (ae_restrict_of_ae (hw.mono fun x hx ↦ (congrFun hx j).symm))
+  filter_upwards [ae_all_iff.2 h] with x hx
+  ext j
+  rw [toField_apply, weakDerivVec_apply, hx,
+    fderiv_apply (hu.differentiable one_ne_zero).differentiableAt,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+
+/-- If a curve in `Hᵏ_Λ(ℝᴺ)` is differentiable at `t` and its values are given near `t` by a field
+`u` that has the time derivative `v x` at `t` for almost every `x`, then the derivative of the curve
+has the values `v`. -/
+theorem toField_ae_eq_of_hasDerivAt {W : ℝ → sobolevSpaceVec Λ k N} {w' : sobolevSpaceVec Λ k N}
+    {u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {v : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    {t : ℝ} (hW : HasDerivAt W w' t) (hu : ∀ᶠ s in 𝓝 t, toField (W s) =ᵐ[volume] u s)
+    (hv : ∀ᵐ x, HasDerivAt (fun s ↦ u s x) (v x) t) : toField w' =ᵐ[volume] v := by
+  have : Countable Λ := countable_of_Lindelof_of_discrete
+  obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
+  -- on every translate of `F` this is the statement for curves in `L²`, and the translates cover
+  have h (j : Fin N) : (w' j : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume] fun x ↦ v x j := by
+    suffices H : ∀ a : Λ, (w' j : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
+        =ᵐ[volume.restrict (a +ᵥ F)] fun x ↦ v x j by
+      have H' := (ae_restrict_iUnion_iff _ _).2 H
+      rwa [Measure.restrict_congr_set hF.iUnion_vadd_ae_eq, Measure.restrict_univ] at H'
+    intro a
+    have hj := ((toLpRestrict (hF.vadd a)).comp
+      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin N ↦ sobolevSpace Λ k) j)).hasFDerivAt.comp_hasDerivAt t hW
+    refine (toLpRestrict_ae_eq (hF.vadd a) (w' j)).symm.trans
+      (ae_eq_of_hasDerivAt_Lp (f := fun s x ↦ u s x j) (f' := fun _ x ↦ v x j) hj ?_
+        (ae_restrict_of_ae (hv.mono fun x hx ↦ hasDerivAt_pi.1 hx j)))
+    filter_upwards [hu] with s hs
+    exact (toLpRestrict_ae_eq (hF.vadd a) (W s j)).trans
+      (ae_restrict_of_ae (hs.mono fun x hx ↦ congrFun hx j))
+  filter_upwards [ae_all_iff.2 h] with x hx
+  ext j
+  rw [toField_apply, hx]
 
 /-- The scalar product of the values of two elements is integrable over a fundamental domain. -/
 theorem integrableOn_toField_dotProduct (hF : IsAddFundamentalDomain Λ F volume)

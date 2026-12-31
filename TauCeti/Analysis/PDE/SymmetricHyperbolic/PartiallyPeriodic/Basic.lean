@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Matrix
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
@@ -18,7 +19,8 @@ Let `Λ` be a discrete group of periods of `EuclideanSpace ℝ (Fin n)`, of any 
 `L W = A⁰ ∂ₜW + Σⱼ Aʲ ∂ⱼW + B W` with bounded `Λ`-periodic coefficients acts on curves
 `W ∈ C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)` with values in `L²_Λ`: here `∂ₜW` is the derivative of
 the curve in `L²_Λ`, and the `∂ⱼW` are weak derivatives. This differs from the pointwise expression
-`LinearSystem.apply`, which reads a derivative that does not exist classically as zero.
+`LinearSystem.apply`, which reads a derivative that does not exist classically as zero. For a curve
+whose values are jointly `C¹` the two agree.
 
 ## Main definitions
 
@@ -32,6 +34,8 @@ the curve in `L²_Λ`, and the `∂ⱼW` are weak derivatives. This differs from
 
 * `LinearSystem.hasBoundedPeriodicCoeffs_const`: constant coefficients satisfy these conditions.
 * `LinearSystem.HasBoundedPeriodicCoeffs.toField_sobolevApply_ae_eq`: the values of `L W`.
+* `LinearSystem.HasBoundedPeriodicCoeffs.toField_sobolevSource_ae_eq_apply`: `L W` is the pointwise
+  expression `LinearSystem.apply` if the values of `W` are given by a `C¹` field.
 * `isSobolevCurve_const`, `LinearSystem.sobolevSource_zero`: constant curves belong to the class,
   and `L 0 = 0`.
 * `IsSobolevCurve.congr`, `sobolevTimeDeriv_congr`, `LinearSystem.sobolevSource_congr`: only the
@@ -496,6 +500,31 @@ theorem toField_sobolevApply_ae_eq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂
     with x h₁ h₂ h₃ h₄ h₅ h₆
   rw [h₁, h₂, h₃, h₄, h₅, toField_inclusionVec]
   simp only [h₆]
+
+/-- **The operator agrees with the pointwise one on `C¹` fields**: if the values of a curve `W` of
+the class are given by a field `u` that is jointly `C¹` on the open slab, then at every interior
+time the values of `L W` are `LinearSystem.apply S u`. -/
+theorem toField_sobolevSource_ae_eq_apply (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
+    {W : ℝ → sobolevSpaceVec Λ 1 N} (hW : IsSobolevCurve t₁ t₂ W)
+    {u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    (hu : ContDiffOn ℝ 1 (uncurry u) (Ioo t₁ t₂ ×ˢ univ))
+    (hWu : ∀ s ∈ Ioo t₁ t₂, toField (W s) =ᵐ[volume] u s) (ht : t ∈ Ioo t₁ t₂) :
+    toField (S.sobolevSource t₁ t₂ W t) =ᵐ[volume] S.apply u t := by
+  have hut (x : EuclideanSpace ℝ (Fin n)) : ContDiffAt ℝ 1 (uncurry u) (t, x) :=
+    hu.contDiffAt (prod_mem_nhds (Ioo_mem_nhds ht.1 ht.2) univ_mem)
+  have hux : ContDiff ℝ 1 (u t) := contDiff_iff_contDiffAt.2 fun x ↦
+    (hut x).comp x (contDiffAt_const.prodMk contDiffAt_id)
+  have htime : toField (sobolevTimeDeriv t₁ t₂ W t) =ᵐ[volume] fun x ↦ deriv (fun s ↦ u s x) t := by
+    refine toField_ae_eq_of_hasDerivAt (u := u) (hW.hasDerivAt ht) ?_ (.of_forall fun x ↦ ?_)
+    · filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+      simpa only [toField_inclusionVec] using hWu s hs
+    · exact (TauCeti.hasDerivAt_slice_left
+        ((hut x).differentiableAt one_ne_zero)).differentiableAt.hasDerivAt
+  rw [sobolevSource_def]
+  filter_upwards [hS.toField_sobolevApply_ae_eq (Ioo_subset_Icc_self ht)
+      (sobolevTimeDeriv t₁ t₂ W t) (W t), htime, hWu t ht,
+    ae_all_iff.2 (toField_weakDerivVec_ae_eq_fderiv hux (hWu t ht))] with x h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, h₃, h₄, apply_def]
 
 /-- `A⁰ w` is a continuous curve in `L²_Λ` if `w` is. -/
 theorem continuousOn_mulVecL_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
