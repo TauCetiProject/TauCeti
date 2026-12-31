@@ -185,47 +185,59 @@ theorem exists_isPiInf_one_separating [Finite (Σ k, L.Relations k)] {ι : Type 
     intro hb
     simpa [θ, BoundedFormula.realize_toInf] using hb y
 
-/-- Same-universe case of `exists_isPiInf_separating`, proved by transfinite induction on `α`. -/
-private theorem exists_isPiInf_separating_same_univ [Finite (Σ k, L.Relations k)]
+/-- Same-universe separation at shifted level `δ + α`, carrying uniform `BFLe α` preservation.
+When `δ = 0`, finiteness of the relational language is required for the sharp level-`1` case. -/
+private theorem exists_isPiInf_add_separating_same_univ
     {M N : Type w} [L.Structure M] [L.Structure N] [Countable M] [Countable N]
-    {α : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
+    {δ α : Ordinal.{o}} (hδ : δ = 0 → Finite (Σ k, L.Relations k))
+    {n : ℕ} {a : Fin n → M} {b : Fin n → N}
     (h : ¬ BFLe (L := L) α n a b) :
-    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
-      φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b := by
+    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf (δ + α) ∧
+      φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b ∧
+      ∀ {P Q : Type w} [L.Structure P] [L.Structure Q] {u : Fin n → P} {v : Fin n → Q},
+        BFLe (L := L) α n u v → φ.Realize Empty.elim u → φ.Realize Empty.elim v := by
   induction α using Ordinal.lt_wf.induction generalizing M N n with
   | ind α ih =>
     rcases eq_or_lt_of_le (bot_le : (0 : Ordinal.{o}) ≤ α) with rfl | hα
-    · exact exists_isPiInf_zero_separating (mt BFLe.zero.mpr h)
-    · rw [BFLe.iff_of_pos hα] at h
-      push Not at h
+    · obtain ⟨φ, hφ, ha, hb⟩ := exists_isPiInf_zero_separating (ι := ℕ) (mt BFLe.zero.mpr h)
+      exact ⟨φ, hφ.mono bot_le, ha, hb, fun huv hu => huv.realize_of_isPiInf hφ hu⟩
+    · rw [BFLe.iff_of_pos hα] at h; push Not at h
       obtain ⟨β, hβ, l, y, hy⟩ := h
-      rcases eq_or_lt_of_le (bot_le : (0 : Ordinal.{o}) ≤ β) with rfl | hβpos
-      · have h1 : ¬ BFLe (L := L) (1 : Ordinal.{o}) n a b := fun h1 => by
-          obtain ⟨x, hx⟩ := (BFLe.one a b).mp h1 l y
-          exact hy x (BFLe.zero.mpr hx)
+      rcases eq_or_lt_of_le (bot_le : (0 : Ordinal.{o}) ≤ δ + β) with hδβ | hδβ
+      · have hδ0 : δ = 0 := le_antisymm (le_self_add.trans_eq hδβ.symm) bot_le
+        have hβ0 : β = 0 := by simpa [hδ0] using hδβ.symm
+        have := hδ hδ0
+        have h1 : ¬ BFLe (L := L) (1 : Ordinal.{o}) n a b := fun h1 => by
+          obtain ⟨x, hx⟩ := (BFLe.one a b).mp h1 l y; exact hy x (hβ0 ▸ BFLe.zero.mpr hx)
+        have h1α : (1 : Ordinal.{o}) ≤ α := Order.one_le_iff_pos.mpr hα
         obtain ⟨φ, hφ, ha, hb⟩ := exists_isPiInf_one_separating (ι := ℕ) h1
-        exact ⟨φ, hφ.mono (Order.one_le_iff_pos.mpr hα), ha, hb⟩
-      · have hsep : ∀ x : Fin l → M, ∃ ψ : L.BoundedFormulaω Empty (n + l),
-            ψ.IsSigmaInf β ∧ ψ.Realize Empty.elim (Fin.append a x) ∧
-              ¬ ψ.Realize Empty.elim (Fin.append b y) := by
-          intro x
-          obtain ⟨θ, hθ, hby, hax⟩ := ih β hβ (hy x)
-          obtain ⟨ψ, hψ, hsem⟩ := hθ.exists_isSigmaInf_not
-          exact ⟨ψ, hψ, (hsem M Empty.elim _).mpr hax,
-            fun h => (hsem N Empty.elim _).mp h hby⟩
-        choose ψ hψ hψa hψb using hsep
+        exact ⟨φ, by rw [hδ0, zero_add]; exact hφ.mono h1α, ha, hb,
+          fun huv hu => (huv.mono h1α).realize_of_isPiInf hφ hu⟩
+      · have hsep (x : Fin l → M) : ∃ ψ : L.BoundedFormulaω Empty (n + l),
+            ψ.IsSigmaInf (δ + β) ∧ ψ.Realize Empty.elim (Fin.append a x) ∧
+              ¬ ψ.Realize Empty.elim (Fin.append b y) ∧
+              ∀ {P Q : Type w} [L.Structure P] [L.Structure Q]
+                {u : Fin (n + l) → P} {v : Fin (n + l) → Q},
+                BFLe (L := L) β (n + l) u v → ψ.Realize Empty.elim v → ψ.Realize Empty.elim u := by
+          obtain ⟨θ, hθ, hby, hax, hpres⟩ := ih β hβ (hy x)
+          obtain ⟨ψ, hψ, hsem⟩ := hθ.exists_isSigmaInf_not.{u, v, 0, 0, w, o}
+          exact ⟨ψ, hψ, (hsem M Empty.elim _).mpr hax, fun h => (hsem N Empty.elim _).mp h hby,
+            fun {P Q _ _ u v} huv hv => (hsem P Empty.elim u).mpr fun hu =>
+              (hsem Q Empty.elim v).mp hv (hpres huv hu)⟩
+        choose ψ hψ hψa hψb hψpres using hsep
         let : Encodable (Fin l → M) := Encodable.ofCountable (Fin l → M)
         let c := IndexCoding.ofEncodable (Fin l → M)
-        let χ : L.BoundedFormulaω Empty (n + l) := BoundedFormulaInf.iSupAlong c ψ
-        have hχ : χ.IsSigmaInf β := IsSigmaInf.iSupAlong hβpos c hψ
-        refine ⟨BoundedFormulaInf.allsLast χ, IsPiInf.allsLast hβ hχ, ?_, ?_⟩
+        refine ⟨BoundedFormulaInf.allsLast (BoundedFormulaInf.iSupAlong c ψ),
+          IsPiInf.allsLast ((add_lt_add_iff_left δ).mpr hβ) (IsSigmaInf.iSupAlong hδβ c hψ),
+          ?_, ?_, ?_⟩
         · rw [BoundedFormulaInf.realize_allsLast]
-          intro x
-          exact BoundedFormulaInf.realize_iSupAlong.mpr ⟨x, hψa x⟩
+          exact fun x => BoundedFormulaInf.realize_iSupAlong.mpr ⟨x, hψa x⟩
         · rw [BoundedFormulaInf.realize_allsLast]
-          intro hb
-          obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hb y)
-          exact hψb x hx
+          intro hb; obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hb y); exact hψb x hx
+        · intro P Q _ _ u v huv hu; rw [BoundedFormulaInf.realize_allsLast] at hu ⊢
+          intro y'; obtain ⟨x', hx'⟩ := (BFLe.iff_of_pos hα u v).mp huv β hβ l y'
+          obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hu x')
+          exact BoundedFormulaInf.realize_iSupAlong.mpr ⟨x, hψpres x hx' hx⟩
 
 /-- Transport a same-universe `Π^in_γ` separating formula across an arbitrary target universe `w'`
 via `Shrink.{w} N`. -/
@@ -243,65 +255,29 @@ private theorem lift_separating_of_same_univ {M : Type w} {N : Type w'}
   let _ : L.Structure (Shrink.{w} N) := e.inducedStructure
   have : Countable (Shrink.{w} N) := Countable.of_equiv N e
   let f : N ≃[L] Shrink.{w} N := e.inducedStructureEquiv
-  have hcomp : f.symm ∘ (f ∘ b) = b := funext fun i => f.symm_apply_apply (b i)
-  have hfb_le : BFLe (L := L) α n (f ∘ b) b := by
-    have htmp := f.symm.bfLe α (f ∘ b)
-    rwa [hcomp] at htmp
-  have h' : ¬ BFLe (L := L) α n a (f ∘ b) := fun hab => h (hab.trans hfb_le)
+  have h' : ¬ BFLe (L := L) α n a (f ∘ b) := fun hab => h (hab.trans (f.bfLe (α + 1) b).flip)
   obtain ⟨φ, hφ, ha, hfb⟩ := hsame h'
   exact ⟨φ, hφ, ha, fun hb => hfb ((f.bfLe γ b).realize_of_isPiInf hφ hb)⟩
 
-/-- Same-universe case of `exists_isPiInf_one_add_separating`, carrying uniform `BFLe α`
-preservation at level `1 + α` without assuming finiteness of the language. -/
-private theorem exists_isPiInf_one_add_separating_same_univ
-    {M N : Type w} [L.Structure M] [L.Structure N] [Countable M] [Countable N]
-    {α : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
-    (h : ¬ BFLe (L := L) α n a b) :
-    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf (1 + α) ∧
-      φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b ∧
-      ∀ {P Q : Type w} [L.Structure P] [L.Structure Q] {u : Fin n → P} {v : Fin n → Q},
-        BFLe (L := L) α n u v → φ.Realize Empty.elim u → φ.Realize Empty.elim v := by
-  induction α using Ordinal.lt_wf.induction generalizing M N n with
-  | ind α ih =>
-    rcases eq_or_lt_of_le (bot_le : (0 : Ordinal.{o}) ≤ α) with rfl | hα
-    · obtain ⟨φ, hφ, ha, hb⟩ := exists_isPiInf_zero_separating (ι := ℕ) (mt BFLe.zero.mpr h)
-      exact ⟨φ, hφ.mono bot_le, ha, hb, fun huv hu => huv.realize_of_isPiInf hφ hu⟩
-    · rw [BFLe.iff_of_pos hα] at h
-      push Not at h
-      obtain ⟨β, hβ, l, y, hy⟩ := h
-      have hsep : ∀ x : Fin l → M, ∃ ψ : L.BoundedFormulaω Empty (n + l),
-          ψ.IsSigmaInf (1 + β) ∧ ψ.Realize Empty.elim (Fin.append a x) ∧
-            ¬ ψ.Realize Empty.elim (Fin.append b y) ∧
-            ∀ {P Q : Type w} [L.Structure P] [L.Structure Q]
-              {u : Fin (n + l) → P} {v : Fin (n + l) → Q},
-              BFLe (L := L) β (n + l) u v → ψ.Realize Empty.elim v → ψ.Realize Empty.elim u := by
-        intro x
-        obtain ⟨θ, hθ, hby, hax, hpres⟩ := ih β hβ (hy x)
-        obtain ⟨ψ, hψ, hsem⟩ := hθ.exists_isSigmaInf_not.{u, v, 0, 0, w, o}
-        exact ⟨ψ, hψ, (hsem M Empty.elim _).mpr hax, fun h => (hsem N Empty.elim _).mp h hby,
-          fun {P Q _ _ u v} huv hv => (hsem P Empty.elim u).mpr fun hu =>
-            (hsem Q Empty.elim v).mp hv (hpres huv hu)⟩
-      choose ψ hψ hψa hψb hψpres using hsep
-      let : Encodable (Fin l → M) := Encodable.ofCountable (Fin l → M)
-      let c := IndexCoding.ofEncodable (Fin l → M)
-      let χ : L.BoundedFormulaω Empty (n + l) := BoundedFormulaInf.iSupAlong c ψ
-      have hχ : χ.IsSigmaInf (1 + β) :=
-        IsSigmaInf.iSupAlong (lt_of_lt_of_le zero_lt_one le_self_add) c hψ
-      refine ⟨BoundedFormulaInf.allsLast χ,
-        IsPiInf.allsLast ((add_lt_add_iff_left 1).mpr hβ) hχ, ?_, ?_, ?_⟩
-      · rw [BoundedFormulaInf.realize_allsLast]
-        intro x
-        exact BoundedFormulaInf.realize_iSupAlong.mpr ⟨x, hψa x⟩
-      · rw [BoundedFormulaInf.realize_allsLast]
-        intro hb
-        obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hb y)
-        exact hψb x hx
-      · intro P Q _ _ u v huv hu
-        rw [BoundedFormulaInf.realize_allsLast] at hu ⊢
-        intro y'
-        obtain ⟨x', hx'⟩ := (BFLe.iff_of_pos hα u v).mp huv β hβ l y'
-        obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hu x')
-        exact BoundedFormulaInf.realize_iSupAlong.mpr ⟨x, hψpres x hx' hx⟩
+/-- Assemble a `Π^in_γ` cone formula from a family of separators on the complement of the
+`≤_α`-cone in a countable target structure. -/
+private theorem exists_isPiInf_iff_bfLe_of_pos {M : Type w} {N : Type w'}
+    [L.Structure M] [L.Structure N] [Countable N]
+    {α γ : Ordinal.{o}} (hγ : 0 < γ) {n : ℕ} (a : Fin n → M)
+    (hsep : ∀ b : Fin n → N, ¬ BFLe (L := L) α n a b →
+      ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf γ ∧
+        ¬ φ.Realize Empty.elim b ∧
+        ∀ b' : Fin n → N, BFLe (L := L) α n a b' → φ.Realize Empty.elim b') :
+    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf γ ∧
+      ∀ b : Fin n → N, φ.Realize Empty.elim b ↔ BFLe (L := L) α n a b := by
+  let T := {b : Fin n → N // ¬ BFLe (L := L) α n a b}
+  choose φ hφ hφt hpres using fun t : T => hsep t.val t.property
+  let : Encodable T := Encodable.ofCountable T
+  let c := IndexCoding.ofEncodable T
+  refine ⟨BoundedFormulaInf.iInfAlong c φ, IsPiInf.iInfAlong hγ c hφ, fun b => ?_⟩
+  rw [BoundedFormulaInf.realize_iInfAlong]
+  exact ⟨fun hb => by_contra fun hnot => hφt ⟨b, hnot⟩ (hb ⟨b, hnot⟩),
+    fun hab t => hpres t b hab⟩
 
 /-- In countable structures over any relational language, whenever `¬ a ≤_α b`, there is a
 `Π^in_{1 + α}` formula realized by `a` and not by `b`. -/
@@ -313,26 +289,9 @@ theorem exists_isPiInf_one_add_separating
       φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b :=
   lift_separating_of_same_univ
     (fun h' =>
-      let ⟨φ, hφ, ha, hb, _⟩ := exists_isPiInf_one_add_separating_same_univ h'
+      let ⟨φ, hφ, ha, hb, _⟩ :=
+        exists_isPiInf_add_separating_same_univ (δ := 1) (fun h0 => (one_ne_zero h0).elim) h'
       ⟨φ, hφ, ha, hb⟩) h
-
-/-- Same-universe case of `exists_isPiInf_one_add_iff_bfLe`, without assuming finiteness of the
-language. -/
-private theorem exists_isPiInf_one_add_iff_bfLe_same_univ
-    {M N : Type w} [L.Structure M] [L.Structure N] [Countable M] [Countable N]
-    (α : Ordinal.{o}) {n : ℕ} (a : Fin n → M) :
-    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf (1 + α) ∧
-      ∀ b : Fin n → N, φ.Realize Empty.elim b ↔ BFLe (L := L) α n a b := by
-  let T := {b : Fin n → N // ¬ BFLe (L := L) α n a b}
-  have hsep (t : T) := exists_isPiInf_one_add_separating_same_univ t.property
-  choose φ hφ hφa hφt hpres using hsep
-  let : Encodable T := Encodable.ofCountable T
-  let c := IndexCoding.ofEncodable T
-  refine ⟨BoundedFormulaInf.iInfAlong c φ,
-    IsPiInf.iInfAlong (lt_of_lt_of_le zero_lt_one le_self_add) c hφ, fun b => ?_⟩
-  rw [BoundedFormulaInf.realize_iInfAlong]
-  exact ⟨fun hb => by_contra fun hnot => hφt ⟨b, hnot⟩ (hb ⟨b, hnot⟩),
-    fun hab t => hpres t hab (hφa t)⟩
 
 /-- In countable structures over any relational language, the `≤_α`-cone
 `{b : Fin n → N | a ≤_α b}` of every finite tuple `a` in `M` is defined by a `Π^in_{1 + α}`
@@ -347,16 +306,17 @@ theorem exists_isPiInf_one_add_iff_bfLe
   have : Countable (Shrink.{w} N) := Countable.of_equiv N e
   let f : N ≃[L] Shrink.{w} N := e.inducedStructureEquiv
   obtain ⟨φ, hφ, hdef⟩ :=
-    exists_isPiInf_one_add_iff_bfLe_same_univ (L := L) (N := Shrink.{w} N) α a
+    exists_isPiInf_iff_bfLe_of_pos (N := Shrink.{w} N) (α := α) (γ := 1 + α)
+      (lt_of_lt_of_le zero_lt_one le_self_add) a fun b' hb' =>
+        let ⟨ψ, hψ, ha, hb, hpres⟩ :=
+          exists_isPiInf_add_separating_same_univ (L := L) (δ := 1)
+            (fun h0 => (one_ne_zero h0).elim) hb'
+        ⟨ψ, hψ, hb, fun b'' hab => hpres hab ha⟩
   refine ⟨φ, hφ, fun b => ?_⟩
-  have hcomp : f.symm ∘ (f ∘ b) = b := funext fun i => f.symm_apply_apply (b i)
-  have hfb_le (γ : Ordinal.{o}) : BFLe (L := L) γ n (f ∘ b) b := by
-    have htmp := f.symm.bfLe γ (f ∘ b)
-    rwa [hcomp] at htmp
   have hreal : φ.Realize Empty.elim b ↔ φ.Realize Empty.elim (f ∘ b) :=
-    ⟨(f.bfLe (1 + α) b).realize_of_isPiInf hφ, (hfb_le (1 + α)).realize_of_isPiInf hφ⟩
+    ⟨(f.bfLe (1 + α) b).realize_of_isPiInf hφ, (f.bfLe (1 + α + 1) b).flip.realize_of_isPiInf hφ⟩
   rw [hreal, hdef (f ∘ b)]
-  exact ⟨fun hab => hab.trans (hfb_le α), fun hab => hab.trans (f.bfLe α b)⟩
+  exact ⟨fun hab => hab.trans (f.bfLe (α + 1) b).flip, fun hab => hab.trans (f.bfLe α b)⟩
 
 /-- In countable structures over a finite relational language, whenever `¬ a ≤_α b`, there is a
 `Π^in_α` formula realized by `a` and not by `b`. -/
@@ -366,7 +326,11 @@ theorem exists_isPiInf_separating [Finite (Σ k, L.Relations k)]
     (h : ¬ BFLe (L := L) α n a b) :
     ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
       φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b :=
-  lift_separating_of_same_univ exists_isPiInf_separating_same_univ h
+  lift_separating_of_same_univ
+    (fun h' =>
+      let ⟨φ, hφ, ha, hb, _⟩ :=
+        exists_isPiInf_add_separating_same_univ (δ := 0) (fun _ => inferInstance) h'
+      ⟨φ, by rwa [zero_add] at hφ, ha, hb⟩) h
 
 /-- In countable structures over a finite relational language, the `≤_α`-cone
 `{b : Fin n → N | a ≤_α b}` of every finite tuple `a` in `M` is defined by a `Π^in_α` formula. -/
@@ -379,21 +343,9 @@ theorem exists_isPiInf_iff_bfLe [Finite (Σ k, L.Relations k)]
   · refine ⟨(firstOrderAtomicDiagram (L := L) a).toOmega,
       isPiInf_zero.mpr (isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf, fun b => ?_⟩
     simp [BoundedFormula.realize_toInf]
-  · let T := {b : Fin n → N // ¬ BFLe (L := L) α n a b}
-    have hsep (t : T) : ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
-        φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim t.val :=
-      exists_isPiInf_separating t.property
-    choose φ hφ hφa hφt using hsep
-    let : Encodable T := Encodable.ofCountable T
-    let c := IndexCoding.ofEncodable T
-    refine ⟨BoundedFormulaInf.iInfAlong c φ, IsPiInf.iInfAlong hα c hφ, fun b => ?_⟩
-    rw [BoundedFormulaInf.realize_iInfAlong]
-    constructor
-    · intro hb
-      by_contra hnot
-      exact hφt ⟨b, hnot⟩ (hb ⟨b, hnot⟩)
-    · intro hab t
-      exact hab.realize_of_isPiInf (hφ t) (hφa t)
+  · exact exists_isPiInf_iff_bfLe_of_pos hα a fun b hb =>
+      let ⟨φ, hφ, ha, hb'⟩ := exists_isPiInf_separating hb
+      ⟨φ, hφ, hb', fun _ hab => hab.realize_of_isPiInf hφ ha⟩
 
 end Separation
 

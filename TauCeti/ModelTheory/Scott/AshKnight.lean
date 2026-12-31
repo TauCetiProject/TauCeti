@@ -97,14 +97,14 @@ end BFLeStabilizes
 
 /-- In a countable structure, `BFLe` stabilizes at `α` exactly when `a ≤_α b` implies that an
 automorphism carries `a` to `b`. -/
-theorem bfLeStabilizes_iff_of_countable [Countable M] {α : Ordinal.{w}} :
+theorem bfLeStabilizes_iff_of_countable [Countable M] {α : Ordinal.{o}} :
     BFLeStabilizes (L := L) M α ↔
       ∀ (n : ℕ) (a b : Fin n → M), BFLe (L := L) α n a b → ∃ σ : M ≃[L] M, σ ∘ a = b := by
-  simp only [bfLeStabilizes_def, ← bfLe_all_iff_exists_equiv_comp_eq]
+  simp only [bfLeStabilizes_def, bfLe_all_iff_exists_equiv_comp_eq]
 
 /-- In a countable structure, `BFLe` stabilizes at `α` exactly when `BFLe α` coincides with lying
 in the same automorphism orbit. -/
-theorem bfLeStabilizes_iff_eq_orbit_of_countable [Countable M] {α : Ordinal.{w}} :
+theorem bfLeStabilizes_iff_eq_orbit_of_countable [Countable M] {α : Ordinal.{o}} :
     BFLeStabilizes (L := L) M α ↔
       ∀ (n : ℕ) (a b : Fin n → M), BFLe (L := L) α n a b ↔ ∃ σ : M ≃[L] M, σ ∘ a = b := by
   rw [bfLeStabilizes_iff_of_countable]
@@ -336,10 +336,7 @@ theorem OrbitsDefinableBySigmaInf.bfLeStabilizes {α : Ordinal.{o}}
   obtain ⟨φ, hφ, hdef⟩ := h n b
   have hbb : φ.Realize Empty.elim b := (hdef b).mpr ⟨Language.Equiv.refl L M, rfl⟩
   obtain ⟨σ, hσ⟩ := (hdef a).mp (hab.realize_of_isSigmaInf hφ hbb)
-  have hba : σ.symm ∘ a = b := by
-    ext i
-    exact σ.symm_apply_eq.mpr (congrFun hσ i).symm
-  exact hba ▸ σ.symm.bfLe β a
+  exact hσ ▸ (σ.bfLe (β + 1) b).flip
 
 /-- Whenever `parameterlessScottRank M` is positive (attained), it bounds Ash–Knight's rank
 from above: `r(M) ≤ SR_{p-less}(M)`. -/
@@ -352,7 +349,7 @@ theorem ashKnightRank_le_parameterlessScottRank_of_pos (M : Type w) [L.Structure
 /-- On a countable structure over any relational language, if `BFLe` stabilizes at `α`, then
 every orbit is `Σ^in_{1 + α + 1}`-definable without parameters. -/
 theorem BFLeStabilizes.orbitsDefinableBySigmaInf_one_add_add_one [Countable M]
-    {α : Ordinal.{w}} (h : BFLeStabilizes (L := L) M α) :
+    {α : Ordinal.{o}} (h : BFLeStabilizes (L := L) M α) :
     OrbitsDefinableBySigmaInf (L := L) M (1 + α + 1) := by
   intro n a
   obtain ⟨φ, hφ, hdef⟩ := exists_isPiInf_one_add_iff_bfLe (L := L) M α a
@@ -362,7 +359,7 @@ theorem BFLeStabilizes.orbitsDefinableBySigmaInf_one_add_add_one [Countable M]
 /-- On a countable structure over a finite relational language, if `BFLe` stabilizes at `α`, then
 every orbit is `Σ^in_{α+1}`-definable without parameters. -/
 theorem BFLeStabilizes.orbitsDefinableBySigmaInf_add_one [Finite (Σ k, L.Relations k)]
-    [Countable M] {α : Ordinal.{w}} (h : BFLeStabilizes (L := L) M α) :
+    [Countable M] {α : Ordinal.{o}} (h : BFLeStabilizes (L := L) M α) :
     OrbitsDefinableBySigmaInf (L := L) M (α + 1) := by
   intro n a
   obtain ⟨φ, hφ, hdef⟩ := exists_isPiInf_iff_bfLe (L := L) M α a
@@ -494,19 +491,9 @@ variable [L.IsRelational]
 private theorem bfLeStabilizes_of_equiv {α : Ordinal.{o}}
     (h : BFLeStabilizes (L := L) M α) (e : M ≃[L] N) : BFLeStabilizes (L := L) N α := by
   intro n a b hab β
-  have hcomp_a : e ∘ (e.symm ∘ a) = a := funext fun i => e.apply_symm_apply (a i)
-  have hcomp_b : e ∘ (e.symm ∘ b) = b := funext fun i => e.apply_symm_apply (b i)
-  have hleft : BFLe (L := L) α n (e.symm ∘ a) a := by
-    have := e.bfLe α (e.symm ∘ a)
-    rwa [hcomp_a] at this
-  have hright : BFLe (L := L) α n b (e.symm ∘ b) := e.symm.bfLe α b
   have hmid : BFLe (L := L) β n (e.symm ∘ a) (e.symm ∘ b) :=
-    h n _ _ (hleft.trans (hab.trans hright)) β
-  have hleft' : BFLe (L := L) β n a (e.symm ∘ a) := e.symm.bfLe β a
-  have hright' : BFLe (L := L) β n (e.symm ∘ b) b := by
-    have := e.bfLe β (e.symm ∘ b)
-    rwa [hcomp_b] at this
-  exact hleft'.trans (hmid.trans hright')
+    h n _ _ ((e.symm.bfLe (α + 1) a).flip.trans (hab.trans (e.symm.bfLe α b))) β
+  exact (e.symm.bfLe β a).trans (hmid.trans (e.symm.bfLe (β + 1) b).flip)
 
 /-- `BFLe`-stabilization at a level is invariant under isomorphism. -/
 theorem bfLeStabilizes_iff (e : M ≃[L] N) {α : Ordinal.{o}} :

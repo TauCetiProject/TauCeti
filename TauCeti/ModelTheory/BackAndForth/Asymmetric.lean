@@ -398,12 +398,26 @@ theorem bfLe_all_iff_bfEquiv_all {n : ℕ} (a : Fin n → M) (b : Fin n → N) :
     (∀ α : Ordinal.{o}, BFLe (L := L) α n a b) ↔ (∀ α : Ordinal.{o}, BFEquiv (L := L) α n a b) :=
   ⟨fun h α => (h (2 * α)).bfEquiv_of_two_mul, fun h α => (h (ω * α)).bfLe⟩
 
-/-- On countable structures, tuples are `BFLe`-related at every ordinal level in the joint
-structure universe exactly when an isomorphism carries one to the other. -/
+/-- On countable structures, tuples are `BFLe`-related at every ordinal level (in any universe)
+exactly when an isomorphism carries one to the other. -/
 theorem bfLe_all_iff_exists_equiv_comp_eq [Countable M] [Countable N] {n : ℕ}
     (a : Fin n → M) (b : Fin n → N) :
-    (∀ α : Ordinal.{max w w'}, BFLe (L := L) α n a b) ↔ ∃ e : M ≃[L] N, e ∘ a = b :=
-  (bfLe_all_iff_bfEquiv_all a b).trans bfEquiv_all_iff_exists_equiv_comp_eq
+    (∀ α : Ordinal.{o}, BFLe (L := L) α n a b) ↔ ∃ e : M ≃[L] N, e ∘ a = b := by
+  refine ⟨fun h => ?_, fun ⟨e, he⟩ α => he ▸ e.bfLe α a⟩
+  let eM : M ≃ Shrink.{o} M := equivShrink.{o, w} M
+  let _ : L.Structure (Shrink.{o} M) := eM.inducedStructure
+  have : Countable (Shrink.{o} M) := Countable.of_equiv M eM
+  let fM : M ≃[L] Shrink.{o} M := eM.inducedStructureEquiv
+  let eN : N ≃ Shrink.{o} N := equivShrink.{o, w'} N
+  let _ : L.Structure (Shrink.{o} N) := eN.inducedStructure
+  have : Countable (Shrink.{o} N) := Countable.of_equiv N eN
+  let fN : N ≃[L] Shrink.{o} N := eN.inducedStructureEquiv
+  have h' : ∀ α : Ordinal.{o}, BFLe (L := L) α n (fM ∘ a) (fN ∘ b) :=
+    fun α => (fM.bfLe (α + 1) a).flip.trans ((h α).trans (fN.bfLe α b))
+  obtain ⟨g, hg⟩ := bfEquiv_all_iff_exists_equiv_comp_eq.mp ((bfLe_all_iff_bfEquiv_all _ _).mp h')
+  refine ⟨fN.symm.comp (g.comp fM), funext fun i => ?_⟩
+  simpa only [Function.comp_apply, Language.Equiv.comp_apply, fN.symm_apply_apply] using
+    congrArg fN.symm (congrFun hg i)
 
 /-! ## Asymmetry example -/
 
