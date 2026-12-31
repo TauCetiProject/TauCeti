@@ -15,8 +15,7 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 # Legendre functions of the first kind of integer order as derivatives
 
 For `m : ℕ` and every complex degree `ν`, the Ferrers function and the associated Legendre function
-of the first kind of order `±m` are elementary factors times the regularized Gauss function
-`𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)` (DLMF 14.3.4, 14.3.8), and those of order `m` are
+of the first kind of order `m` are
 elementary factors times the `m`-th derivative of the function of order `0` (DLMF 14.6.1, 14.6.3):
 
 `ferrersP ν m z = (-1)^m (1 - z²)^{m/2} (d/dz)^m ferrersP ν 0 z`,
@@ -36,8 +35,9 @@ formulas hold for every `ν`. In the second formula `(z - 1)^{m/2} (z + 1)^{m/2}
 
 ## Implementation notes
 
-The form at the order `-μ` is Euler's transformation (DLMF 15.8.1) of the definition; the order `m`
-follows from it by the relation between the orders `m` and `-m` (`Complex.ferrersP_neg_nat_order`).
+The proof uses the hypergeometric formulas `Complex.ferrersP_nat_order_eq_hypergeometric`
+and `Complex.associatedLegendreP_nat_order_eq_hypergeometric` from
+`TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder.Basic` (DLMF 14.3.4 and 14.3.8).
 The derivatives are those of the regularized Gauss function (DLMF 15.5.2). For `1 + z ∉ slitPlane`
 all functions here have the junk value `0`, and so have their derivatives, because the ray
 `(-∞, -1]` has no isolated points.

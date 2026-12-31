@@ -847,14 +847,6 @@ theorem cpow_neg_half_mul_eq_cpow_half (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w = w 
   rw [← TauCeti.cpow_add_one' (by norm_num)]
   norm_num
 
-/-- The half-exponents combine even for a zero base. -/
-theorem cpow_neg_div_two_mul_cpow (w μ : ℂ) :
-    w ^ (-μ / 2) * w ^ μ = w ^ (μ / 2) := by
-  rw [neg_div, cpow_neg]
-  have h : w ^ μ = (w ^ (μ / 2)) ^ 2 := by
-    rw [← cpow_mul_nat, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero]
-  rw [h, sq, ← mul_assoc, inv_mul_mul_self]
-
 /-- The product of two principal square roots `w ^ (1/2)` is `w`, including at `w = 0`. -/
 theorem cpow_half_mul_self (w : ℂ) : w ^ (1 / 2 : ℂ) * w ^ (1 / 2 : ℂ) = w := by
   rw [← sq, one_div, cpow_ofNat_inv_pow]

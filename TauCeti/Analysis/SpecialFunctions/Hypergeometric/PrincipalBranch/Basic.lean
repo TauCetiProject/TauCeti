@@ -184,8 +184,8 @@ theorem IsEulerContinuation.regularizedGaussHypergeometric_eq {G : ℂ → ℂ �
   simp [regularizedGaussHypergeometric, hz]
 
 /-- If `1 + z ∉ slitPlane`, the Gauss function at `(1 - z) / 2` is the junk value `0`. -/
-@[simp] theorem regularizedGaussHypergeometric_of_one_add_notMem_slitPlane {z : ℂ}
-    (hz : 1 + z ∉ slitPlane) (a b c : ℂ) :
+@[simp] theorem regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane
+    {z : ℂ} (hz : 1 + z ∉ slitPlane) (a b c : ℂ) :
     regularizedGaussHypergeometric a b c ((1 - z) / 2) = 0 :=
   regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
     (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)

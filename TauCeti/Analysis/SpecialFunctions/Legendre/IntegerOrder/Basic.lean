@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transfor
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Legendre functions of the first kind at negative integer order
+# Legendre functions of the first kind at integer order
 
 For `m : ℕ` and every complex degree `ν`, the Ferrers function and the associated Legendre
 function of the first kind of order `-m` are multiples of those of order `m` (DLMF 14.9.3,
@@ -27,11 +27,18 @@ wherever both Gamma values are defined, so the identities hold for every `ν`, i
 identities hold at every `z ∈ ℂ`: off the domains of holomorphy both sides take the same junk
 value.
 
+Applying these relations to the order `-m` formulas in `Legendre.FirstKind` gives the
+hypergeometric forms at order `m` for `1 - z ∈ slitPlane` in the Ferrers case and
+`z - 1 ∈ slitPlane` in the associated Legendre case.
+
 ## Main results
 
 * `Complex.ferrersP_neg_nat_order`:
   `(ν - m + 1)_{2m} ferrersP ν (-m) z = (-1)^m ferrersP ν m z`.
 * `Complex.associatedLegendreP_neg_nat_order`: `(ν - m + 1)_{2m} P^{-m}_ν(z) = P^m_ν(z)`.
+* `Complex.ferrersP_nat_order_eq_hypergeometric` gives the Ferrers formula (DLMF 14.3.4).
+* `Complex.associatedLegendreP_nat_order_eq_hypergeometric` gives the associated Legendre
+  formula (DLMF 14.3.8).
 
 ## Implementation notes
 
@@ -46,7 +53,8 @@ powers `x^m (1 - x)^{-m}` then cancel against the square of the prefactor of ord
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 5, §15.1,
   p. 185.
-* NIST *Digital Library of Mathematical Functions*, 14.9.3, 14.9.13, 15.2.3_5 and 15.8.1,
+* NIST *Digital Library of Mathematical Functions*, 14.3.4, 14.3.8, 14.9.3, 14.9.13,
+  15.2.3_5 and 15.8.1,
   <https://dlmf.nist.gov/14.9>.
 -/
 

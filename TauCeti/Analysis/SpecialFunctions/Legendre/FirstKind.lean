@@ -45,6 +45,8 @@ definitions and from the principal branch of `𝐅`: joint holomorphy in the deg
 the variable; holomorphy in the degree and in the order separately; conjugation; the degree
 symmetry `ν ↦ -ν - 1`; agreement with the Legendre polynomials at integer degree and order
 zero; and the associated Legendre equation, on the whole of `D`, respectively `U`.
+Euler's transformation (DLMF 15.8.1) also gives hypergeometric forms at order `-μ` for every
+complex `μ`.
 
 ## Main definitions
 
@@ -77,6 +79,11 @@ zero; and the associated Legendre equation, on the whole of `D`, respectively `U
   evaluated at `(1 - z) / 2` (DLMF 14.7.1).
 * `Complex.ferrersP_legendreEquation`, `Complex.associatedLegendreP_legendreEquation`: both solve
   the associated Legendre equation, on `D`, respectively `U` (DLMF 14.2.2, 14.21.1).
+* `Complex.ferrersP_neg_order_eq_hypergeometric`: for `1 - z ∈ slitPlane`,
+  `ferrersP ν (-μ) z = 2^{-μ} (1 - z²)^{μ/2} F`, where
+  `F = 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`.
+* `Complex.associatedLegendreP_neg_order_eq_hypergeometric`: for `z - 1 ∈ slitPlane`,
+  `P^{-μ}_ν(z) = 2^{-μ} (z - 1)^{μ/2} (z + 1)^{μ/2} F` with the same `F`.
 
 ## Implementation notes
 
@@ -257,7 +264,8 @@ private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
       ((differentiable_const (ν + 1)).regularizedGaussHypergeometric
         (differentiable_const (-ν)) (differentiable_const 1 |>.sub differentiable_fun_id)
         ((1 - z) / 2))
-  · simp only [regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂, mul_zero]
+  · simp only [regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂,
+      mul_zero]
     exact differentiable_const 0
 
 /-- For `z ≠ 1`, `ferrersP ν μ z` is entire in the order `μ`. -/
@@ -303,8 +311,9 @@ theorem ferrersP_conj (ν μ : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
   · have hz₂' : 1 + conj z ∉ slitPlane := by
       rwa [← map_one (starRingEnd ℂ), ← map_add, conj_mem_slitPlane]
     simp only [ferrersP_def,
-      regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂,
-      regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂', mul_zero, map_zero]
+      regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂,
+      regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂',
+      mul_zero, map_zero]
 
 /-- **Conjugation** (DLMF §14.21(i)):
 `associatedLegendreP (conj ν) (conj μ) (conj z) = conj (associatedLegendreP ν μ z)` on the cut
@@ -522,9 +531,14 @@ theorem associatedLegendreP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
     associatedLegendreP ν (-μ) z =
       (2 ^ μ)⁻¹ * ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2)) *
         𝐅 (ν + μ + 1) (μ - ν) (μ + 1) ((1 - z) / 2) := by
+  have h : 1 + z ≠ 0 := by
+    rw [add_comm]
+    exact slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
+  have hpow := cpow_neg_mul_div_ofReal_cpow_add (μ / 2) (μ / 2) (1 + z) (r := 1)
+    zero_le_one (Or.inl h)
+  simp only [add_halves, ofReal_one, div_one, one_cpow] at hpow
   rw [associatedLegendreP_def, regularizedGaussHypergeometric_legendre_neg_order,
-    add_one_div_sub_one_cpow hz, add_comm z 1,
-    ← cpow_neg_div_two_mul_cpow (1 + z) μ, neg_div, neg_neg]
+    add_one_div_sub_one_cpow hz, add_comm z 1, neg_div, neg_neg, ← hpow]
   ring
 
 end Complex
