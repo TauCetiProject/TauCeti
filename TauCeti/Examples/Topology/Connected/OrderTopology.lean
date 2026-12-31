@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Topology.Connected.PathConnected
-import TauCeti.Topology.Connected.OrderTopology
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Examples: compact connected spaces with at most two non-cut points

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # Boundary extrema on compact sets
@@ -289,12 +290,11 @@ theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearO
 is the order topology. -/
 theorem orderTopology_of_le_preorderTopology {α : Type*} [t : TopologicalSpace α] [LinearOrder α]
     [CompactSpace α] (h : t ≤ Preorder.topology α) : OrderTopology α := by
-  -- Regard the identity as a map to a copy `β` of `α` with the order topology.
-  obtain ⟨β, _, _, _, e, he⟩ : ∃ (β : Type _) (_ : TopologicalSpace β) (_ : LinearOrder β)
-      (_ : OrderTopology β) (e : α ≃o β), Continuous e :=
-    ⟨α, Preorder.topology α, _, @OrderTopology.mk _ (Preorder.topology α) _ rfl, .refl α,
-      continuous_id_iff_le.2 h⟩
-  exact ⟨(he.isClosedEmbedding e.injective).eq_induced.trans
-    (e.strictMono.induced_topology_eq_preorder (ordConnected_range e))⟩
+  -- The identity is a continuous bijection from a compact space to a Hausdorff space.
+  let _ : @OrderTopology α (Preorder.topology α) _ :=
+    @OrderTopology.mk _ (Preorder.topology α) _ rfl
+  exact ⟨h.antisymm <| continuous_id_iff_le.1 <|
+    @Continuous.continuous_symm_of_equiv_compact_to_t2 _ _ t (Preorder.topology α) _ _ (.refl α)
+      (continuous_id_of_le h)⟩
 
 end TauCeti

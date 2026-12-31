@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Order.Basic
-public import Mathlib.Topology.Order.Lattice
 import TauCeti.Topology.Connected.CutPoint
 import TauCeti.Topology.Connected.SeparationOrder
-import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
@@ -18,10 +16,10 @@ import TauCeti.Topology.Order.OrderEmbedding
 
 A point `x` of a connected space is a *cut point* if `{x}ᶜ` is not preconnected, and a *non-cut
 point* if it is. In a preconnected linearly ordered space the non-cut points are the least and the
-greatest element, if there are any. This file proves this, and a converse for compact spaces: if a
-compact preconnected T₁ space has no non-cut points other than `a` and `b`, then its topology is the
-order topology of a linear order with least element `a` and greatest element `b`. In particular the
-space is Hausdorff, which is not assumed.
+greatest element, if there are any (`TauCeti.isPreconnected_compl_singleton_iff_isMin_or_isMax`).
+This file proves a converse for compact spaces: if a compact preconnected T₁ space has no non-cut
+points other than `a` and `b`, then its topology is the order topology of a linear order with least
+element `a` and greatest element `b`. In particular the space is Hausdorff, which is not assumed.
 
 The converse does not ask that `a` and `b` are distinct, or that they are non-cut points. If the
 space has more than one point, then it has two non-cut points
@@ -33,13 +31,8 @@ not contain `1`. This space is compact and connected and its non-cut points are 
 is not Hausdorff. Compactness is needed too: `ℝ` has no non-cut points, and no linear order with a
 least element induces its topology.
 
-## Main results
+## Main result
 
-* `IsMin.isPreconnected_compl_singleton` and `IsMax.isPreconnected_compl_singleton`: in a
-  preconnected space with a continuous supremum, respectively infimum, a minimal, respectively
-  maximal, element is a non-cut point.
-* `TauCeti.isPreconnected_compl_singleton_iff_isMin_or_isMax`: in a preconnected linearly ordered
-  space the non-cut points are the least and the greatest element.
 * `TauCeti.exists_linearOrder_orderTopology_of_forall_isPreconnected_compl_singleton`: a compact
   preconnected T₁ space without non-cut points other than `a` and `b` has the order topology of a
   linear order with least element `a` and greatest element `b`.
@@ -53,34 +46,9 @@ public section
 
 open Set
 
-variable {X : Type*} [TopologicalSpace X] {a b x : X}
-
-/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
-ordered space, a minimal element is a non-cut point. -/
-@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
-linearly ordered space, a maximal element is a non-cut point. -/]
-theorem IsMin.isPreconnected_compl_singleton [SemilatticeSup X] [ContinuousSup X]
-    [PreconnectedSpace X] (hx : IsMin x) : IsPreconnected {x}ᶜ := by
-  have hray {y : X} (hy : y ∈ ({x}ᶜ : Set X)) : Ici y ⊆ {x}ᶜ :=
-    fun z hyz hzx ↦ hy (hx.eq_of_le (hyz.trans_eq hzx))
-  exact isPreconnected_of_forall_pair fun y hy z hz ↦
-    ⟨Ici y ∪ Ici z, union_subset (hray hy) (hray hz), .inl self_mem_Ici, .inr self_mem_Ici,
-      TauCeti.isPreconnected_Ici_of_preconnectedSpace.union (y ⊔ z) le_sup_left le_sup_right
-        TauCeti.isPreconnected_Ici_of_preconnectedSpace⟩
+variable {X : Type*} [TopologicalSpace X] {a b : X}
 
 namespace TauCeti
-
-/-- In a preconnected linearly ordered space, the non-cut points are the least and the greatest
-element, if there are any. -/
-@[simp]
-theorem isPreconnected_compl_singleton_iff_isMin_or_isMax [LinearOrder X] [OrderClosedTopology X]
-    [PreconnectedSpace X] : IsPreconnected {x}ᶜ ↔ IsMin x ∨ IsMax x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.elim IsMin.isPreconnected_compl_singleton
-    IsMax.isPreconnected_compl_singleton⟩
-  by_contra! hx
-  obtain ⟨a, ha⟩ := not_isMin_iff.1 hx.1
-  obtain ⟨b, hb⟩ := not_isMax_iff.1 hx.2
-  exact h.ordConnected.out ha.ne hb.ne' ⟨ha.le, hb.le⟩ rfl
 
 /-- **The order theorem.** If a compact preconnected T₁ space has no non-cut points other than `a`
 and `b`, then its topology is the order topology of a linear order with least element `a` and
