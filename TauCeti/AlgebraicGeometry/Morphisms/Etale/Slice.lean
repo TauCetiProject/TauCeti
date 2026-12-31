@@ -48,6 +48,8 @@ Since `E` is étale over `ℤ`, no assumption on the residue fields of `U` is ne
 * `AlgebraicGeometry.exists_etale_pullback_fst_comp_of_etale_homOfVector`: étale slices when étale
   coordinates are given.
 * `AlgebraicGeometry.exists_etale_slice`: étale slices of a smooth morphism.
+* `AlgebraicGeometry.exists_etale_slice_surjective`: a disjoint union of étale slices through all
+  points.
 
 ## References
 
@@ -247,5 +249,76 @@ theorem exists_etale_slice {R U V : Scheme.{u}} (t : R ⟶ U) (s : R ⟶ V) [Smo
   obtain ⟨q, rfl⟩ : r ∈ Set.range hR.fromSpec := by rwa [hR.range_fromSpec]
   algebraize [f.hom, g.hom]
   exact exists_etale_slice_of_charts t s hR.fromSpec hU.fromSpec hV.fromSpec hf hg q
+
+/-- The slice `W ⟶ V` in `exists_etale_slice` can be replaced by the open image of `L` in it, if
+`s` is universally open. -/
+private theorem exists_etale_slice_surjective_snd {R U V : Scheme.{u}} (t : R ⟶ U) (s : R ⟶ V)
+    [Smooth t] [UniversallyOpen s] [FormallyUnramified (prod.lift t s)] (r : R) :
+    ∃ (W : Scheme.{u}) (i : W ⟶ V) (L : Scheme.{u}) (j : L ⟶ pullback s i),
+      LocallyOfFinitePresentation i ∧ IsOpenImmersion j ∧ Surjective (j ≫ pullback.snd s i) ∧
+        Etale (j ≫ pullback.fst s i ≫ t) ∧ ∃ l : L, (j ≫ pullback.fst s i ≫ t) l = t r := by
+  obtain ⟨W, i, L, j, _, _, hE, l, hl⟩ := exists_etale_slice t s r
+  let O : W.Opens := ⟨Set.range (j ≫ pullback.snd s i),
+    (j ≫ pullback.snd s i).isOpenMap.isOpen_range⟩
+  have hO : Set.range (j ≫ pullback.snd s i) ⊆ Set.range O.ι := by
+    rw [Scheme.Opens.range_ι]
+    rfl
+  let p : L ⟶ O := IsOpenImmersion.lift O.ι (j ≫ pullback.snd s i) hO
+  have hp : p ≫ O.ι = j ≫ pullback.snd s i := IsOpenImmersion.lift_fac _ _ _
+  let j' : L ⟶ pullback s (O.ι ≫ i) :=
+    pullback.lift (j ≫ pullback.fst s i) p <| by
+      rw [reassoc_of% hp, Category.assoc, pullback.condition]
+  have hj' : j' ≫ pullback.map s (O.ι ≫ i) s i (𝟙 _) O.ι (𝟙 _) (by simp) (by simp) = j := by
+    apply pullback.hom_ext <;> simp [j', hp]
+  have hfst : j' ≫ pullback.fst s (O.ι ≫ i) ≫ t = j ≫ pullback.fst s i ≫ t := by
+    simp [j']
+  have : IsOpenImmersion (j' ≫
+      pullback.map s (O.ι ≫ i) s i (𝟙 _) O.ι (𝟙 _) (by simp) (by simp)) := by rwa [hj']
+  refine ⟨O, O.ι ≫ i, L, j', inferInstance,
+    .of_comp j' (pullback.map s (O.ι ≫ i) s i (𝟙 _) O.ι (𝟙 _) _ _), ?_, by rwa [hfst], l,
+    by rw [hfst, hl]⟩
+  rw [pullback.lift_snd]
+  refine ⟨fun ⟨x, y, hy⟩ ↦ ⟨y, Subtype.ext ?_⟩⟩
+  exact congr($hp y).trans hy
+
+/-- **Étale slices through all points.** Let `t : R ⟶ U` and `s : R ⟶ V` be morphisms of schemes
+such that `t` is smooth, `s` is universally open and `(t, s) : R ⟶ U × V` is unramified. There are a
+morphism `i : W ⟶ V`, locally of finite presentation, and a scheme `L` étale over the slice
+`R ×_V W` such that `L` is surjective over `W` and étale over `U`, with the same image in `U` as
+`R`. -/
+theorem exists_etale_slice_surjective {R U V : Scheme.{u}} (t : R ⟶ U) (s : R ⟶ V) [Smooth t]
+    [UniversallyOpen s] [FormallyUnramified (prod.lift t s)] :
+    ∃ (W : Scheme.{u}) (i : W ⟶ V) (L : Scheme.{u}) (j : L ⟶ pullback s i),
+      LocallyOfFinitePresentation i ∧ Etale j ∧ Surjective (j ≫ pullback.snd s i) ∧
+        Etale (j ≫ pullback.fst s i ≫ t) ∧
+          Set.range (j ≫ pullback.fst s i ≫ t) = Set.range t := by
+  choose W i L j hi hj hs hE l hl using exists_etale_slice_surjective_snd t s
+  let J (r : R) : L r ⟶ pullback s (Sigma.desc i) :=
+    j r ≫ pullback.map s (i r) s (Sigma.desc i) (𝟙 _) (Sigma.ι W r) (𝟙 _) (by simp) (by simp)
+  have (r : R) : IsOpenImmersion (J r) := inferInstance
+  have hfst (r : R) : Sigma.ι L r ≫ Sigma.desc J ≫ pullback.fst s (Sigma.desc i) ≫ t =
+      j r ≫ pullback.fst s (i r) ≫ t := by simp [J]
+  have hsnd (r : R) : Sigma.ι L r ≫ Sigma.desc J ≫ pullback.snd s (Sigma.desc i) =
+      (j r ≫ pullback.snd s (i r)) ≫ Sigma.ι W r := by simp [J]
+  let _ := HasRingHomProperty.instIsZariskiLocalAtSource
+    (P := (@Etale : MorphismProperty Scheme.{u})) (Q := @RingHom.Etale)
+  let _ := HasRingHomProperty.instIsZariskiLocalAtSource
+    (P := (@LocallyOfFinitePresentation : MorphismProperty Scheme.{u}))
+    (Q := @RingHom.FinitePresentation)
+  refine ⟨∐ W, Sigma.desc i, ∐ L, Sigma.desc J, IsZariskiLocalAtSource.sigmaDesc hi,
+    IsZariskiLocalAtSource.sigmaDesc fun r ↦ inferInstance, ⟨fun x ↦ ?_⟩, ?_, ?_⟩
+  · obtain ⟨r, x, rfl⟩ := (sigmaOpenCover W).exists_eq x
+    obtain ⟨y, rfl⟩ := (hs r).surj x
+    exact ⟨Sigma.ι L r y, congr($(hsnd r) y)⟩
+  · have : Sigma.desc J ≫ pullback.fst s (Sigma.desc i) ≫ t =
+        Sigma.desc fun r ↦ j r ≫ pullback.fst s (i r) ≫ t :=
+      Sigma.hom_ext _ _ fun r ↦ by rw [hfst, Sigma.ι_comp_desc]
+    rw [this]
+    exact IsZariskiLocalAtSource.sigmaDesc hE
+  · refine subset_antisymm ?_ ?_
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨(Sigma.desc J ≫ pullback.fst s (Sigma.desc i)) x, by simp⟩
+    · rintro _ ⟨r, rfl⟩
+      exact ⟨Sigma.ι L r (l r), congr($(hfst r) (l r)).trans (hl r)⟩
 
 end AlgebraicGeometry
