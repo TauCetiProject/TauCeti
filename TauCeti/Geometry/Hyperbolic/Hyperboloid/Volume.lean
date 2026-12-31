@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
+import Mathlib.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Analysis.Real.Sum.Squares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Euclidean.Volume.Polar
@@ -37,7 +38,7 @@ horospherical coordinates.
 
 * `TauCeti.RealHyperbolic.lintegral_hyperbolicMeasure`, `integral_hyperbolicMeasure`: the lower and
   Bochner integrals in the chart.
-* `TauCeti.RealHyperbolic.setLIntegral_cone`: polar integration over the future cone.
+* `TauCeti.RealHyperbolic.setLIntegral_futureCone`: polar integration over the future cone.
 * `TauCeti.RealHyperbolic.map_hyperbolicMeasure`: invariance under `SO₀(n, 1)`, also as an
   instance of `MeasureTheory.SMulInvariantMeasure`.
 * `TauCeti.RealHyperbolic.lintegral_hyperbolicMeasure_polar`: `dm = sinhⁿ⁻¹ t dt du` at the point
@@ -124,9 +125,9 @@ theorem ae_hyperbolicMeasure_mem_hyperboloid (n : ℕ) :
 /-! ### Invariance -/
 
 /-- Polar coordinates in the forward cone: Lebesgue measure is `rⁿ dr dm`. -/
-theorem setLIntegral_cone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ≥0∞}
-    (hg : AEMeasurable g (volume.restrict (cone n))) :
-    ∫⁻ x in cone n, g x =
+theorem setLIntegral_futureCone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ≥0∞}
+    (hg : AEMeasurable g (volume.restrict (futureCone n))) :
+    ∫⁻ x in futureCone n, g x =
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ n) * ∫⁻ x, g (r • x) ∂hyperbolicMeasure n := by
   apply hg.lintegral_eq_of_monotone
   · intro g₁ g₂ hle
@@ -134,15 +135,16 @@ theorem setLIntegral_cone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ≥0∞}
     gcongr
     exact hle _
   intro g hg
-  have hmeas : Measurable ((cone n).indicator g) := hg.indicator (isOpen_cone n).measurableSet
+  have hmeas : Measurable ((futureCone n).indicator g) :=
+    hg.indicator (isOpen_futureCone n).measurableSet
   -- the time coordinate `t = √(r² + |y|²)` at fixed `y`
-  have hslice (y : Fin n → ℝ) : ∫⁻ t, (cone n).indicator g (Fin.cons t y) =
+  have hslice (y : Fin n → ℝ) : ∫⁻ t, (futureCone n).indicator g (Fin.cons t y) =
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r / √(r ^ 2 + ∑ i, y i ^ 2)) *
         g (Fin.cons √(r ^ 2 + ∑ i, y i ^ 2) y) := by
     rw [← setLIntegral_Ioi_sqrt_eq_setLIntegral_Ioi_comp_sqrt_sq_add _ fun t ↦ g (Fin.cons t y),
       ← lintegral_indicator measurableSet_Ioi]
     refine lintegral_congr fun t ↦ ?_
-    simp only [indicator, mem_cone, Fin.cons_zero, Fin.cons_succ, mem_Ioi]
+    simp only [indicator, mem_futureCone, Fin.cons_zero, Fin.cons_succ, mem_Ioi]
   -- the dilation `y ↦ r y` at fixed `r`
   have hdil (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       ∫⁻ y : Fin n → ℝ, ENNReal.ofReal (r / √(r ^ 2 + ∑ i, y i ^ 2)) *
@@ -157,12 +159,12 @@ theorem setLIntegral_cone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ≥0∞}
     rw [h, lintegral_hyperbolicMeasure]
     congr 1
     refine lintegral_congr fun y ↦ ?_
-    rw [Real.sqrt_sq_add_sum_smul hr0.le, div_mul_cancel_left₀ hr0.ne', hyperboloidChart_def]
+    rw [Real.sqrt_sq_add_sum_smul_sq hr0.le, div_mul_cancel_left₀ hr0.ne', hyperboloidChart_def]
     congr 2
     exact (Matrix.smul_cons r (√(1 + ∑ i, y i ^ 2)) y).symm
-  rw [← lintegral_indicator (isOpen_cone n).measurableSet,
+  rw [← lintegral_indicator (isOpen_futureCone n).measurableSet,
     ← (volume_preserving_finCons ℝ n).lintegral_comp hmeas, Measure.volume_eq_prod,
-    lintegral_prod_symm' (fun p : ℝ × (Fin n → ℝ) ↦ (cone n).indicator g (Fin.cons p.1 p.2))
+    lintegral_prod_symm' (fun p : ℝ × (Fin n → ℝ) ↦ (futureCone n).indicator g (Fin.cons p.1 p.2))
       (hmeas.comp (volume_preserving_finCons ℝ n).measurable)]
   simp only [hslice]
   rw [lintegral_lintegral_swap, setLIntegral_congr_fun measurableSet_Ioi hdil]
@@ -218,8 +220,8 @@ private theorem lintegral_shellExtension_smul (f : (Fin (n + 1) → ℝ) → ℝ
       ENNReal.ofReal_one, one_mul]
   · simp [h]
 
-private theorem setLIntegral_cone_shellExtension (f : (Fin (n + 1) → ℝ) → ℝ≥0∞) :
-    ∫⁻ x in cone n, shellExtension n f x = ∫⁻ x, f x ∂hyperbolicMeasure n := by
+private theorem setLIntegral_futureCone_shellExtension (f : (Fin (n + 1) → ℝ) → ℝ≥0∞) :
+    ∫⁻ x in futureCone n, shellExtension n f x = ∫⁻ x, f x ∂hyperbolicMeasure n := by
   have hpolar (f : (Fin (n + 1) → ℝ) → ℝ≥0∞) :
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ n) *
         ∫⁻ x, shellExtension n f (r • x) ∂hyperbolicMeasure n = ∫⁻ x, f x ∂hyperbolicMeasure n := by
@@ -231,12 +233,12 @@ private theorem setLIntegral_cone_shellExtension (f : (Fin (n + 1) → ℝ) → 
     norm_num
   refine le_antisymm ?_ ?_
   · obtain ⟨g, hg, hgf, heq⟩ :=
-      exists_measurable_le_lintegral_eq (volume.restrict (cone n)) (shellExtension n f)
-    rw [heq, setLIntegral_cone n hg.aemeasurable, ← hpolar f]
+      exists_measurable_le_lintegral_eq (volume.restrict (futureCone n)) (shellExtension n f)
+    rw [heq, setLIntegral_futureCone n hg.aemeasurable, ← hpolar f]
     gcongr
     exact hgf _
   · obtain ⟨g, hg, hgf, heq⟩ := exists_measurable_le_lintegral_eq (hyperbolicMeasure n) f
-    rw [heq, ← hpolar g, ← setLIntegral_cone n (measurable_shellExtension hg).aemeasurable]
+    rw [heq, ← hpolar g, ← setLIntegral_futureCone n (measurable_shellExtension hg).aemeasurable]
     simp only [shellExtension_def]
     gcongr
     exact hgf _
@@ -255,10 +257,11 @@ private theorem measurePreserving_mulVec (g : lorentzGroup n) :
       hyperbolicMeasure n := by
   have hA := measurePreserving_mulVec g
   refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_map hf hA.measurable, ← setLIntegral_cone_shellExtension f,
-    ← setLIntegral_cone_shellExtension fun x ↦ f (g.val.val *ᵥ x),
-    ← hA.setLIntegral_comp_preimage (isOpen_cone n).measurableSet (measurable_shellExtension hf),
-    preimage_cone]
+  rw [lintegral_map hf hA.measurable, ← setLIntegral_futureCone_shellExtension f,
+    ← setLIntegral_futureCone_shellExtension fun x ↦ f (g.val.val *ᵥ x),
+    ← hA.setLIntegral_comp_preimage (isOpen_futureCone n).measurableSet
+      (measurable_shellExtension hf),
+    preimage_mulVec_futureCone]
   simp only [shellExtension_def, lorentz_mulVec, Matrix.mulVec_smul]
 
 /-- The volume of `ℍⁿ` is invariant under the action of `SO₀(n, 1)` on `ℝⁿ⁺¹`. -/
@@ -298,7 +301,8 @@ theorem lintegral_hyperbolicMeasure_polar (hn : n ≠ 0) {f : (Fin (n + 1) → �
     simp only [F, EuclideanSpace.real_norm_sq_eq, hyperboloidChart_def]
   rw [hchart, lintegral_eq_lintegral_toSphere_lintegral_Ioi hF, finrank_euclideanSpace_fin]
   refine lintegral_congr fun u ↦ ?_
-  conv_lhs => rw [← Real.image_sinh_Ioi]
+  conv_lhs =>
+    rw [← show Real.sinh '' Ioi 0 = Ioi 0 by simpa using Real.sinhOrderIso.image_Ioi 0]
   rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
     (fun t _ ↦ (Real.hasDerivAt_sinh t).hasDerivWithinAt)
     (Real.sinh_strictMono.monotone.monotoneOn _)]
@@ -359,7 +363,8 @@ theorem integral_hyperbolicMeasure_radial {E : Type*} [NormedAddCommGroup E] [No
   simp only [hyperboloidChart_zero]
   rw [integral_fun_sum_sq hn (fun q ↦ (√(1 + q))⁻¹ • F (Real.arcosh √(1 + q)))]
   congr 1
-  conv_lhs => rw [← Real.image_sinh_Ioi]
+  conv_lhs =>
+    rw [← show Real.sinh '' Ioi 0 = Ioi 0 by simpa using Real.sinhOrderIso.image_Ioi 0]
   rw [integral_image_eq_integral_deriv_smul_of_monotoneOn measurableSet_Ioi
     (fun t _ ↦ (Real.hasDerivAt_sinh t).hasDerivWithinAt)
     (Real.sinh_strictMono.monotone.monotoneOn _)]

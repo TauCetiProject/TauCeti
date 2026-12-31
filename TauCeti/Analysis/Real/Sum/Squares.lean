@@ -21,7 +21,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Factor a nonnegative dilation out of the Euclidean length of the vector with head
 `r` and tail `r • y`. -/
-theorem sqrt_sq_add_sum_smul {r : ℝ} (hr : 0 ≤ r) (y : ι → ℝ) :
+theorem sqrt_sq_add_sum_smul_sq {r : ℝ} (hr : 0 ≤ r) (y : ι → ℝ) :
     √(r ^ 2 + ∑ i, (r • y) i ^ 2) = r * √(1 + ∑ i, y i ^ 2) := by
   have h : r ^ 2 + ∑ i, (r • y) i ^ 2 = r ^ 2 * (1 + ∑ i, y i ^ 2) := by
     simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
