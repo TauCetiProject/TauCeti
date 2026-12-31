@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.FrontierCriterion
@@ -62,6 +63,8 @@ The proof combines three facts, as for convex sets in
   `P(Ω) = Hⁿ⁻¹(frontier Ω)`.
 * `Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`: up to an `Hⁿ⁻¹`-null set, the
   frontier is the reduced boundary, in every dimension.
+* `Set.IsLipschitzDomain.ae_norm_outerNormal_eq_one`: the outer normal is a unit vector at
+  `Hⁿ⁻¹`-almost every frontier point.
 * `Set.IsLipschitzDomain.perimeter_lt_top`: a Lipschitz domain with bounded frontier has finite
   perimeter.
 
@@ -78,7 +81,7 @@ The proof combines three facts, as for convex sets in
 public section
 
 open MeasureTheory Metric Module Set TauCeti TopologicalSpace
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology RealInnerProductSpace
 
 namespace Set.IsLipschitzDomain
 
@@ -137,6 +140,27 @@ theorem perimeter_lt_top (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounde
     (ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) measure_ball_lt_top) ?_)
   simpa using Measure.euclideanHausdorffMeasure_lt_top_iff.1
     (hΩ.euclideanHausdorffMeasure_frontier_lt_top hb)
+
+/-- **The outer normal of a Lipschitz domain is a unit vector almost everywhere on the frontier.**
+For every open `U`, the outer normal of a Lipschitz domain `Ω` in `U` has norm one at
+`Hⁿ⁻¹`-almost every point of `frontier Ω ∩ U`. -/
+theorem ae_norm_outerNormal_eq_one (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) :
+    ∀ᵐ x ∂(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω ∩ U),
+      ‖outerNormal μ U Ω x‖ = 1 := by
+  rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)]
+  exact ae_restrict_of_forall_mem measurableSet_reducedBoundary fun _ ↦ norm_outerNormal
+
+/-- Taking the normal component preserves `Lᵖ` on the frontier of a Lipschitz domain. -/
+theorem memLp_inner_outerNormal (hΩ : Ω.IsLipschitzDomain E) {w : F → F} {p : ℝ≥0∞}
+    (hw : MemLp w p ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω))) :
+    MemLp (fun x ↦ ⟪w x, outerNormal μ ⊤ Ω x⟫) p
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) := by
+  have hν : ∀ᵐ x ∂(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω),
+      ‖outerNormal μ ⊤ Ω x‖ = 1 := by
+    simpa using hΩ.ae_norm_outerNormal_eq_one (μ := μ) ⊤
+  have hν_top := memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1
+    (hν.mono fun _ ↦ Eq.le)
+  exact (innerSL ℝ).memLp_of_bilin p hw hν_top
 
 end Perimeter
 

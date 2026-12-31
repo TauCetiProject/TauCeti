@@ -94,6 +94,12 @@ theorem toSmooth_mem (f : UniformGrowthStage I H Γ J N) :
   -- `UniformGrowthStage I H Γ J N` is by definition the submodule `uniformGrowthStage I H Γ J N`.
   (show uniformGrowthStage I H Γ J N from f).property
 
+/-- The functions of level `J` are fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_toSmooth_eq_self [ContinuousConstSMul (ConjAct D) D]
+    (f : UniformGrowthStage I H Γ J N) {t : D} (ht : t ∈ J) :
+    finiteRightTranslate I G D t (toSmooth I H Γ J N f) = toSmooth I H Γ J N f :=
+  finiteRightTranslate_eq_self_of_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 ht
+
 @[ext]
 theorem ext {f g : UniformGrowthStage I H Γ J N}
     (h : toSmooth I H Γ J N f = toSmooth I H Γ J N g) : f = g :=

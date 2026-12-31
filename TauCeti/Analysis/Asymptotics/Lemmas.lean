@@ -194,6 +194,8 @@ coefficients are polynomials in a slowly growing function `f`, such as a logarit
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
   `O(x ^ p)` as `x → +∞`.
+* `TauCeti.exists_pos_mul_le_norm_add` bounds `‖a₀ + p k‖` below by a positive multiple of
+  `1 + ‖p k‖` whenever the translate is nonzero and `‖p k‖ → ∞` along the cofinite filter.
 * `TauCeti.mul_abs_pow_le_of_forall_mul_pow_le`: weighted terms bounded by `A` at a radius `q > 0`
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
@@ -801,6 +803,22 @@ end InfDist
 end Asymptotics
 
 namespace TauCeti
+
+open Asymptotics in
+/-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
+a fixed positive multiple of `1 + ‖p k‖`. -/
+theorem exists_pos_mul_le_norm_add {ι E : Type*} [NormedAddCommGroup E] {p : ι → E}
+    (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a₀ : E) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ k, a₀ + p k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
+  have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
+    have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
+      (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
+    have h₂ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a₀) (v := p) hp
+    exact h₁.isBigO.trans h₂.isBigO_symm.norm_left
+  obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
+  refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
+  simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
+    hbound hk
 
 /-- If the weighted terms `aₙ qⁿ` of a real sequence at a radius `q > 0` are bounded by `A`, then
 at the radius `c` its weighted terms are bounded by `A * (|c| / q)ⁿ`. Applied to the coefficient

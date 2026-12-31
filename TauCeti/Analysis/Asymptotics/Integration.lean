@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -42,6 +43,9 @@ integrability alone does not preserve equivalence.
   primitives when the primitive of the eventually nonnegative comparison function tends to
   `+∞`; `Asymptotics.IsLittleO.intervalIntegral_rpow` and
   `Asymptotics.IsLittleO.intervalIntegral_inv` are the cases `t ^ r` with `-1 < r`, and `t⁻¹`.
+* `Asymptotics.IsLittleO.intervalIntegral_cexp` shows that taking a primitive preserves
+  `o(exp (k x))` for complex `k` with positive real part. For locally integrable functions,
+  `Asymptotics.IsEquivalent.intervalIntegral_cexp` integrates the corresponding equivalence.
 * DLMF 2.1.12, for `f(x) ∼ x ^ ν` and the primitive `∫ t in a..x, f t`:
   `Asymptotics.IsBigO.tendsto_intervalIntegral_cpow` (it converges if `Re ν < -1`; only
   `f = O(x ^ ν)` is used),
@@ -227,23 +231,78 @@ theorem IsLittleO.intervalIntegral_of_tendsto_atTop {f : ℝ → E} {g : ℝ →
     Real.norm_of_nonneg hG0]
   linarith [norm_add_le (∫ t in a..max a A, f t) (∫ t in max a A..x, f t)]
 
+private theorem IsLittleO.intervalIntegral_of_primitive {f : ℝ → E} {g φ : ℝ → ℝ} {a c : ℝ}
+    (h : f =o[atTop] g) (hg : ∀ᶠ t in atTop, 0 ≤ g t) (hc : 0 < c)
+    (ht : Tendsto φ atTop atTop)
+    (hi : (fun x ↦ ∫ t in a..x, g t) =ᶠ[atTop] fun x ↦ (φ x - φ a) / c) :
+    (fun x ↦ ∫ t in a..x, f t) =o[atTop] φ := by
+  have hG : Tendsto (fun x ↦ ∫ t in a..x, g t) atTop atTop := by
+    apply Tendsto.congr' hi.symm
+    simpa only [sub_eq_add_neg] using
+      (tendsto_atTop_add_const_right atTop (-(φ a)) ht).atTop_div_const hc
+  have ha : (fun _ : ℝ ↦ φ a) =O[atTop] φ :=
+    (isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp ht))).isBigO
+  refine (h.intervalIntegral_of_tendsto_atTop hg hG).trans_isBigO ?_
+  refine IsBigO.congr' ?_ hi.symm EventuallyEq.rfl
+  simp only [div_eq_inv_mul]
+  exact ((isBigO_refl _ _).sub ha).const_mul_left _
+
 /-- **Integration of a little-o relation with a power**: if `f = o(t ^ r)` at `+∞` with
 `-1 < r`, then `∫ t in a..x, f t = o(x ^ (r + 1))`. -/
 theorem IsLittleO.intervalIntegral_rpow {f : ℝ → E} {a r : ℝ}
     (h : f =o[atTop] fun t : ℝ ↦ t ^ r) (hr : -1 < r) :
     (fun x ↦ ∫ t in a..x, f t) =o[atTop] fun x : ℝ ↦ x ^ (r + 1) := by
   have hp : 0 < r + 1 := by linarith
-  have hG (x : ℝ) : ∫ t in a..x, t ^ r = (x ^ (r + 1) - a ^ (r + 1)) / (r + 1) :=
-    integral_rpow (Or.inl hr)
-  have ht : Tendsto (fun x ↦ ∫ t in a..x, t ^ r) atTop atTop := by
-    simpa only [hG, sub_eq_add_neg] using (tendsto_atTop_add_const_right atTop
-      (-(a ^ (r + 1))) (tendsto_rpow_atTop hp)).atTop_div_const hp
-  have hc : (fun _ : ℝ ↦ a ^ (r + 1)) =O[atTop] fun x : ℝ ↦ x ^ (r + 1) :=
-    (isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp (tendsto_rpow_atTop hp)))).isBigO
-  refine (h.intervalIntegral_of_tendsto_atTop
-    ((eventually_ge_atTop 0).mono fun t ht ↦ Real.rpow_nonneg ht _) ht).trans_isBigO ?_
-  simp only [hG, div_eq_inv_mul]
-  exact ((isBigO_refl _ _).sub hc).const_mul_left _
+  exact h.intervalIntegral_of_primitive
+    ((eventually_ge_atTop 0).mono fun t ht ↦ Real.rpow_nonneg ht _) hp
+    (tendsto_rpow_atTop hp) (.of_forall fun _ ↦ integral_rpow (Or.inl hr))
+
+/-- If `f(t) = o(exp (k t))` at `+∞` with `0 < re k`, then the primitive
+`∫ t in a..x, f t` is also `o(exp (k x))`. -/
+theorem IsLittleO.intervalIntegral_cexp {f : ℝ → E} {a : ℝ} {k : ℂ}
+    (h : f =o[atTop] fun t : ℝ ↦ Complex.exp (k * t)) (hk : 0 < k.re) :
+    (fun x ↦ ∫ t in a..x, f t) =o[atTop] fun x : ℝ ↦ Complex.exp (k * x) := by
+  rw [← isLittleO_norm_right] at h ⊢
+  simp only [Complex.norm_exp, Complex.re_mul_ofReal] at h ⊢
+  exact h.intervalIntegral_of_primitive (.of_forall fun _ ↦ (Real.exp_pos _).le) hk
+    (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hk))
+    (.of_forall fun _ ↦ TauCeti.integral_exp_mul hk.ne')
+
+private theorem IsEquivalent.intervalIntegral_of_primitive {f g φ : ℝ → E} {a : ℝ}
+    (hf : LocallyIntegrableOn f (Ici a))
+    (hg : ∀ x, a ≤ x → IntervalIntegrable g volume a x)
+    (hi : ∀ x, a ≤ x → ∫ t in a..x, g t = φ x - φ a)
+    (ho : (fun x ↦ ∫ t in a..x, (f t - g t)) =o[atTop] φ)
+    (hc : (fun _ : ℝ ↦ φ a) =o[atTop] φ) :
+    (fun x ↦ ∫ t in a..x, f t) ~[atTop] φ := by
+  refine (ho.sub hc).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_ge_atTop a] with x hx
+  have hfi : IntervalIntegrable f volume a x :=
+    hf.intervalIntegrable (by rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)
+  simp only [Pi.sub_apply]
+  rw [intervalIntegral.integral_sub hfi (hg x hx), hi x hx]
+  abel
+
+/-- If `f(t) ∼ exp (k t)` at `+∞` with `0 < re k` and `f` is locally integrable on
+`[a, ∞)`, then `∫ t in a..x, f t ∼ exp (k x) / k`. -/
+theorem IsEquivalent.intervalIntegral_cexp {f : ℝ → ℂ} {a : ℝ} {k : ℂ}
+    (h : f ~[atTop] fun t : ℝ ↦ Complex.exp (k * t)) (hf : LocallyIntegrableOn f (Ici a))
+    (hk : 0 < k.re) :
+    (fun x ↦ ∫ t in a..x, f t) ~[atTop] fun x : ℝ ↦ Complex.exp (k * x) / k := by
+  have hk0 : k ≠ 0 := ne_of_apply_ne Complex.re hk.ne'
+  let E (t : ℝ) := Complex.exp (k * t)
+  have ht : Tendsto (fun t ↦ ‖E t‖) atTop atTop := by
+    simp only [E, Complex.norm_exp, Complex.re_mul_ofReal]
+    exact Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hk)
+  have hc : (fun _ : ℝ ↦ E a / k) =o[atTop] E := isLittleO_const_left.2 (Or.inr ht)
+  have hO : E =O[atTop] fun x ↦ E x / k := by
+    simpa only [mul_div_cancel₀ _ hk0] using
+      (isBigO_refl (fun x ↦ E x / k) atTop).const_mul_left k
+  have he : Continuous E := by unfold E; fun_prop
+  refine IsEquivalent.intervalIntegral_of_primitive hf (fun x _ ↦ he.intervalIntegrable a x)
+    ?_ ((h.isLittleO.intervalIntegral_cexp hk).trans_isBigO hO) (hc.trans_isBigO hO)
+  intro x _
+  rw [integral_exp_mul_complex hk0, sub_div]
 
 /-- **Integration of a little-o relation with `t⁻¹`**: if `f = o(t⁻¹)` at `+∞`, then
 `∫ t in a..x, f t = o(log x)`. -/
@@ -260,17 +319,11 @@ theorem IsLittleO.intervalIntegral_inv {f : ℝ → E} {a : ℝ}
   have hG (x : ℝ) (hx : max a 1 ≤ x) :
       ∫ t in max a 1..x, t⁻¹ = Real.log x - Real.log (max a 1) := by
     rw [integral_inv_of_pos hb (hb.trans_le hx), Real.log_div (hb.trans_le hx).ne' hb.ne']
-  have hGe : (fun x ↦ Real.log x - Real.log (max a 1)) =ᶠ[atTop]
-      fun x ↦ ∫ t in max a 1..x, t⁻¹ :=
-    (eventually_ge_atTop (max a 1)).mono fun x hx ↦ (hG x hx).symm
-  have hlog : Tendsto (fun x ↦ Real.log x - Real.log (max a 1)) atTop atTop := by
-    simpa only [sub_eq_add_neg] using
-      tendsto_atTop_add_const_right atTop (-Real.log (max a 1)) Real.tendsto_log_atTop
   have h1 : (fun x ↦ ∫ t in max a 1..x, f t) =o[atTop] Real.log :=
-    (h.intervalIntegral_of_tendsto_atTop
-      ((eventually_ge_atTop 0).mono fun t ht ↦ inv_nonneg.2 ht) (hlog.congr' hGe)).trans_isBigO
-      (((isBigO_refl Real.log atTop).sub Real.isLittleO_const_log_atTop.isBigO).congr'
-        hGe EventuallyEq.rfl)
+    h.intervalIntegral_of_primitive
+      ((eventually_ge_atTop 0).mono fun t ht ↦ inv_nonneg.2 ht) zero_lt_one
+      Real.tendsto_log_atTop ((eventually_ge_atTop (max a 1)).mono fun x hx ↦ by
+        simpa only [div_one] using hG x hx)
   have hc : (fun _ : ℝ ↦ ∫ t in a..max a 1, f t) =o[atTop] Real.log :=
     isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop))
   refine (h1.add hc).congr' ?_ EventuallyEq.rfl
@@ -286,8 +339,6 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
   have hO := TauCeti.isBigO_rpow_ofReal_cpow_div (ne_of_apply_ne Complex.re (by
     simp only [Complex.add_re, Complex.one_re, Complex.zero_re]
     linarith))
-  have hfi (x : ℝ) (hx : a ≤ x) : IntervalIntegrable f volume a x :=
-    hf.intervalIntegrable (by rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)
   have hgi (x : ℝ) : IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ ν) volume a x :=
     intervalIntegral.intervalIntegrable_cpow' hν
   have ho : (fun x ↦ ∫ t in a..x, (f t - (t : ℂ) ^ ν)) =o[atTop]
@@ -301,11 +352,9 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
       fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) :=
     (isLittleO_const_left.2 (Or.inr
       (tendsto_norm_atTop_atTop.comp (tendsto_rpow_atTop (by linarith))))).trans_isBigO hO
-  refine (ho.sub hc).congr' ?_ EventuallyEq.rfl
-  filter_upwards [eventually_ge_atTop a] with x hx
-  simp only [Pi.sub_apply]
-  rw [intervalIntegral.integral_sub (hfi x hx) (hgi x), integral_cpow (Or.inl hν)]
-  ring
+  refine IsEquivalent.intervalIntegral_of_primitive hf (fun x _ ↦ hgi x) ?_ ho hc
+  intro x _
+  rw [integral_cpow (Or.inl hν), sub_div]
 
 /-- **DLMF 2.1.12, logarithmic case**: if `f(x) ∼ x⁻¹` at `+∞` and `f` is locally integrable on
 `[a, ∞)`, then `∫ t in a..x, f t ∼ log x`. -/
