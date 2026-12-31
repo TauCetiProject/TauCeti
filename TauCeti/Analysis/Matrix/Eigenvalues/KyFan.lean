@@ -294,10 +294,12 @@ the number of eigenvalues being summed. -/
 theorem IsHermitian.prefixSum_eigenvalues₀_add_smul_one (hA : A.IsHermitian) (t : ℝ) (k : ℕ) :
     prefixSum k (hA.add (isHermitian_one.smul (IsSelfAdjoint.all t))).eigenvalues₀ =
       prefixSum k hA.eigenvalues₀ + (min k (Fintype.card n) : ℕ) * t := by
-  rw [hA.eigenvalues₀_add_smul_one t, prefixSum_add]
-  congr 1
-  rw [← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
-  simp
+  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues, hA.eigenvalues₀_eq_eigenvalues,
+    ← hT.prefixSum_eigenvalues_add_smul_id finrank_euclideanSpace t k]
+  apply congrArg (prefixSum k)
+  refine LinearMap.IsSymmetric.eigenvalues_congr ?_ _ _ _
+  rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) t, map_add, map_smul, toLpLin_one]
 
 /-- Weyl's perturbation bound summed over the largest `k` eigenvalues. -/
 theorem IsHermitian.abs_prefixSum_eigenvalues₀_sub_le_min_mul_norm (hA : A.IsHermitian)
@@ -324,16 +326,21 @@ theorem lipschitzWith_prefixSum_eigenvalues₀_iff (k : ℕ) {K : ℝ≥0} :
       (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦ prefixSum k A.property.eigenvalues₀) ↔
       (min k (Fintype.card n) : ℕ) ≤ K := by
   refine ⟨fun h ↦ ?_, (lipschitzWith_prefixSum_eigenvalues₀ k).weaken⟩
-  cases isEmpty_or_nonempty n with
-  | inl hn => simp
-  | inr hn =>
-    have h₀ : (0 : Matrix n n 𝕜).IsHermitian := isHermitian_zero
-    have h₁ := h₀.add (isHermitian_one.smul (IsSelfAdjoint.all (1 : ℝ)))
-    have bound := h.dist_le_mul ⟨_, h₁⟩ ⟨_, h₀⟩
-    rw [h₀.prefixSum_eigenvalues₀_add_smul_one 1 k] at bound
-    rw [← NNReal.coe_le_coe]
-    simpa only [Subtype.dist_eq, dist_eq_norm, one_smul, zero_add, sub_zero, norm_one,
-      mul_one, add_sub_cancel_left, Real.norm_eq_abs, Nat.abs_cast, NNReal.coe_natCast] using bound
+  apply (LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues_iff
+    (finrank_euclideanSpace (𝕜 := 𝕜) (ι := n)) k).mp
+  apply LipschitzWith.of_dist_le_mul
+  rintro ⟨T, hT⟩ ⟨S, hS⟩
+  -- Every symmetric operator on Euclidean space comes from a Hermitian matrix isometrically.
+  let e := toEuclideanLin (𝕜 := 𝕜) (m := n) (n := n) ≪≫ₗ LinearMap.toContinuousLinearMap
+  obtain ⟨A, rfl⟩ := e.surjective T
+  obtain ⟨B, rfl⟩ := e.surjective S
+  have he : Isometry e := isometry_toEuclideanLin_trans_toContinuousLinearMap
+  rw [Subtype.dist_eq, he.dist_eq]
+  have hA := isSymmetric_toEuclideanLin_iff.mp hT
+  have hB := isSymmetric_toEuclideanLin_iff.mp hS
+  simpa only [Subtype.dist_eq, IsHermitian.eigenvalues₀_eq_eigenvalues, e,
+    LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap] using
+    h.dist_le_mul ⟨A, hA⟩ ⟨B, hB⟩
 
 end Lipschitz
 

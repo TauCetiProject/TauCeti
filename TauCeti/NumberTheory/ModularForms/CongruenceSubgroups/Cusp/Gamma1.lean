@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import Mathlib.Data.ZMod.Units
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Regular
 import TauCeti.Data.Int.GCD
 import TauCeti.Data.ZMod.Units
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 
 /-!
 # The cusps of `Γ₁(N)`
@@ -30,8 +35,12 @@ matrices `γ` and `-γ` have different labels. So each cusp then has exactly two
 
 At the three exceptional levels the criterion is a finite check modulo `N`. Every cusp of `Γ₁(1)`
 is `∞`, and every cusp of `Γ₁(2)` is `∞` or `0`. Every cusp of `Γ₁(4)` is `∞`, `0`, or one with
-`c ≡ 2` modulo `4`, and the last ones are all equivalent (to `1/2`). That cusp is irregular:
-`Γ₁(4)` contains `γ (-T) γ⁻¹`, the matrix `-T` being the negative of the translation `T`.
+`c ≡ 2` modulo `4`, and the last ones are all equivalent (to `1/2`), so `Γ₁(4)` has three cusps,
+as many as `Γ₀(4)`, whose effective image is the same.
+The cusp `1/2` is irregular: `Γ₁(4)` contains `γ (-T) γ⁻¹`, the matrix `-T` being the negative of
+the translation `T`. The cusps `∞` and `0` are regular, since `Γ₁(4)` contains no
+`γ (-T ^ j) γ⁻¹` for them (`Subgroup.isRegular_cuspOrbitOfSL2Z_iff`). So in odd weight
+`c_reg = 2` and `c_irr = 1` for `Γ₁(4)`.
 
 ## Main definitions
 
@@ -52,6 +61,11 @@ is `∞`, and every cusp of `Γ₁(2)` is `∞` or `0`. Every cusp of `Γ₁(4)`
 * `TauCeti.cuspOrbitOfSL2Z_Gamma1_four_eq_of_intCast_eq_two`,
   `TauCeti.mul_neg_T_mul_inv_mem_Gamma1_four`: the cusps of `Γ₁(4)` with `c ≡ 2` modulo `4` form
   one irregular cusp.
+* `Matrix.SpecialLinearGroup.isRegular_cuspOrbitOfSL2Z_Gamma1_four_iff`: the cusp `γ • ∞` of
+  `Γ₁(4)` is regular exactly when `c ≢ 2` modulo `4`.
+* `TauCeti.card_cuspOrbit_Gamma1_four`, `TauCeti.card_isRegular_cuspOrbit_Gamma1_four`,
+  `TauCeti.card_not_isRegular_cuspOrbit_Gamma1_four`: `Γ₁(4)` has three cusps, two of them
+  regular and one irregular.
 
 ## References
 
@@ -484,5 +498,60 @@ theorem mul_neg_T_mul_inv_mem_Gamma1_four {γ : SL(2, ℤ)} (hγ : ((γ 1 0 : �
     subst hγ
     revert a b d
     decide
+
+/-! ### The regular cusps of `Γ₁(4)` -/
+
+/-- **The regular cusps of `Γ₁(4)`**: the cusp `γ • ∞` is regular exactly when the lower-left entry
+`c` of `γ` is not `2` modulo `4`. So `∞` and `0` are regular and `1/2` is irregular. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.isRegular_cuspOrbitOfSL2Z_Gamma1_four_iff
+    (γ : SL(2, ℤ)) :
+    ((Gamma1 4).cuspOrbitOfSL2Z γ).IsRegular
+        ((Gamma1 4).map (SpecialLinearGroup.map (Int.castRingHom ℝ))) ↔
+      ((γ 1 0 : ℤ) : ZMod 4) ≠ 2 := by
+  -- For `c ≡ 2`, `Γ₁(4)` contains `γ (-T) γ⁻¹`; otherwise the bottom row `(j c², -1 - j a c)` of
+  -- `γ (-T ^ j) γ⁻¹` is never `(0, 1)` modulo `4`.
+  rw [Subgroup.isRegular_cuspOrbitOfSL2Z_iff _ (neg_one_notMem_Gamma1 (by norm_num))]
+  refine ⟨fun h hγ ↦ h 1 (by simpa using mul_neg_T_mul_inv_mem_Gamma1_four hγ), fun hγ j hj ↦ ?_⟩
+  obtain ⟨-, h11, h10⟩ := (Gamma1_mem _ _).mp hj
+  simp only [mul_neg, neg_mul, coe_neg, coe_conj_T_zpow, Matrix.neg_apply, of_apply, cons_val',
+    cons_val_zero, cons_val_one, empty_val', cons_val_fin_one] at h10 h11
+  push_cast at h10 h11
+  generalize ((γ 0 0 : ℤ) : ZMod 4) = a, ((γ 1 0 : ℤ) : ZMod 4) = c, ((j : ℤ) : ZMod 4) = x
+    at hγ h10 h11
+  revert a c x
+  decide
+
+/-- **`Γ₁(4)` has three cusps**: `∞`, `0` and `1/2`. -/
+@[simp]
+theorem card_cuspOrbit_Gamma1_four : Nat.card ((Gamma1 4).map sl2zToPSL2R).CuspOrbit = 3 := by
+  -- the effective images of `Γ₁(4)` and `Γ₀(4)` agree, and `Γ₀(4)` has `φ(1) + φ(2) + φ(1)` cusps
+  rw [Gamma1_map_eq_Gamma0_map (N := 4) (by decide), card_cuspOrbit_Gamma0]
+  decide
+
+/-- **`Γ₁(4)` has one irregular cusp**, `1/2`: `c_irr = 1`. -/
+@[simp]
+theorem card_not_isRegular_cuspOrbit_Gamma1_four :
+    Nat.card {C : ((Gamma1 4).map sl2zToPSL2R).CuspOrbit //
+      ¬C.IsRegular ((Gamma1 4).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))} = 1 := by
+  refine Nat.card_eq_one_iff_unique.mpr ⟨⟨?_⟩, ⟨⟨(Gamma1 4).cuspOrbitOfSL2Z
+    (SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 2), ?_⟩⟩⟩
+  · rintro ⟨C, hC⟩ ⟨C', hC'⟩
+    obtain ⟨γ, rfl⟩ := (Gamma1 4).cuspOrbitOfSL2Z_surjective C
+    obtain ⟨γ', rfl⟩ := (Gamma1 4).cuspOrbitOfSL2Z_surjective C'
+    rw [isRegular_cuspOrbitOfSL2Z_Gamma1_four_iff, not_not] at hC hC'
+    exact Subtype.ext (cuspOrbitOfSL2Z_Gamma1_four_eq_of_intCast_eq_two hC hC')
+  · rw [isRegular_cuspOrbitOfSL2Z_Gamma1_four_iff, not_not]
+    simp
+
+/-- **`Γ₁(4)` has two regular cusps**, `∞` and `0`: `c_reg = 2`. -/
+@[simp]
+theorem card_isRegular_cuspOrbit_Gamma1_four :
+    Nat.card {C : ((Gamma1 4).map sl2zToPSL2R).CuspOrbit //
+      C.IsRegular ((Gamma1 4).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))} = 2 := by
+  have h := Subgroup.CuspOrbit.card_isRegular_add_card_not_isRegular
+    (Γ := (Gamma1 4).map sl2zToPSL2R) ((Gamma1 4).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))
+  rw [card_not_isRegular_cuspOrbit_Gamma1_four, card_cuspOrbit_Gamma1_four] at h
+  omega
 
 end TauCeti

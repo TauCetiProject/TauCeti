@@ -120,8 +120,7 @@ theorem pointsHom_weightCocharacter (r : Rˣ) :
 theorem pointsHom_weightCocharacter_comp {H : Type*} [Semiring H] [Bialgebra ℝ H]
     (h : H →ₐc[ℝ] S) (r : Rˣ) :
     Cocharacter.pointsHom R (weightCocharacter.comp h) r = BialgHom.mapDomain h (weight R r) := by
-  rw [← pointsHom_weightCocharacter, Cocharacter.pointsHom_apply, Cocharacter.pointsHom_apply,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [Cocharacter.pointsHom_comp, pointsHom_weightCocharacter]
 
 /-- The weight `w(r)`, as an algebra map on `S`, is the weight cocharacter followed by evaluation
 of Laurent polynomials at `r`. -/
