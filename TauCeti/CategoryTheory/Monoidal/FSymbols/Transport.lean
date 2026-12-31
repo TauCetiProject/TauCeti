@@ -289,16 +289,16 @@ def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
   map_N' a b c := by simp [← map_mul, e.injective.eq_iff]
 
 @[simp]
-theorem ofMulEquiv_apply (e : M ≃* M') (a : M) : ofMulEquiv e a = e a := (rfl)
+theorem ofMulEquiv_apply {e : M ≃* M'} (a : M) : ofMulEquiv e a = e a := (rfl)
 
 @[simp]
 theorem ofMulEquiv_refl : ofMulEquiv (.refl M) = Equiv.refl (ofMul M) := (rfl)
 
 @[simp]
-theorem ofMulEquiv_symm (e : M ≃* M') : ofMulEquiv e.symm = (ofMulEquiv e).symm := (rfl)
+theorem ofMulEquiv_symm {e : M ≃* M'} : ofMulEquiv e.symm = (ofMulEquiv e).symm := (rfl)
 
 @[simp]
-theorem ofMulEquiv_trans (e : M ≃* M') (f : M' ≃* M'') :
+theorem ofMulEquiv_trans {e : M ≃* M'} {f : M' ≃* M''} :
     ofMulEquiv (e.trans f) = (ofMulEquiv e).trans (ofMulEquiv f) := (rfl)
 
 /-- **The isomorphisms between the fusion rules of two monoids** are the isomorphisms between the
@@ -307,11 +307,11 @@ def mulEquivEquiv : (M ≃* M') ≃ (ofMul M).Equiv (ofMul M') where
   toFun := ofMulEquiv
   invFun σ := { σ.toEquiv with
     map_mul' a b := (mul_eq_of_ofMul (σ.finCongr a b (a * b) ⟨0, by simp⟩)).symm }
-  left_inv e := MulEquiv.ext fun a ↦ ofMulEquiv_apply e a
-  right_inv σ := ext fun a ↦ ofMulEquiv_apply _ a
+  left_inv _ := MulEquiv.ext fun a ↦ ofMulEquiv_apply a
+  right_inv _ := ext fun a ↦ ofMulEquiv_apply a
 
 @[simp]
-theorem mulEquivEquiv_apply (e : M ≃* M') : mulEquivEquiv e = ofMulEquiv e := (rfl)
+theorem mulEquivEquiv_apply {e : M ≃* M'} : mulEquivEquiv e = ofMulEquiv e := (rfl)
 
 @[simp]
 theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
@@ -321,11 +321,11 @@ theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
 group. The product need not be associative. -/
 def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
   toEquiv := mulEquivEquiv
-  map_mul' e f := ofMulEquiv_trans f e
+  map_mul' _ _ := ofMulEquiv_trans
 
 @[simp]
-theorem mulAutEquiv_apply (e : MulAut M) (a : M) : mulAutEquiv e a = e a :=
-  ofMulEquiv_apply e a
+theorem mulAutEquiv_apply {e : MulAut M} (a : M) : mulAutEquiv e a = e a :=
+  ofMulEquiv_apply a
 
 @[simp]
 theorem mulAutEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M)) (a : M) :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.MultiplicityMatrix
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 /-!
 # Automorphisms of two systems of fusion rules
@@ -56,34 +57,19 @@ theorem trace_nonassociative_two : (nonassociative.multiplicityMatrix 2).trace =
 
 /-- The only automorphism of the fusion rules `nonassociative` is the identity. -/
 theorem nonassociative_equiv_eq_one (σ : nonassociative.Equiv nonassociative) : σ = 1 := by
-  have h0 : σ 0 = 0 := σ.map_unit
-  have h1 : σ 1 = 1 := by
-    have h := σ.trace_multiplicityMatrix 1
-    rw [trace_nonassociative_one] at h
-    have hne : σ 1 ≠ 0 := fun h' ↦ absurd (σ.toEquiv.injective (h'.trans h0.symm)) (by decide)
-    generalize σ 1 = x at h hne
-    fin_cases x
-    · exact absurd rfl hne
-    · rfl
-    · exact absurd (trace_nonassociative_two.symm.trans h) one_ne_zero
-  have h2 : σ 2 = 2 := by
-    have h : σ 2 ≠ 0 := fun h' ↦ absurd (σ.toEquiv.injective (h'.trans h0.symm)) (by decide)
-    have h' : σ 2 ≠ 1 := fun h' ↦ absurd (σ.toEquiv.injective (h'.trans h1.symm)) (by decide)
-    generalize σ 2 = x at h h'
-    fin_cases x
-    · exact absurd rfl h
-    · exact absurd rfl h'
-    · rfl
-  ext a
-  rw [FusionRules.Equiv.one_apply]
-  fin_cases a
-  exacts [congrArg _ h0, congrArg _ h1, congrArg _ h2]
+  -- `σ` fixes the unit, so it is the identity or exchanges `a` and `b`.
+  rcases (mem_stabilizer_perm_fin_three_iff 0 σ.toEquiv).mp σ.map_unit with h | h
+  · exact FusionRules.Equiv.toEquiv_injective (h.trans (Equiv.ext fun a ↦ by simp))
+  · have h1 : σ 1 = 2 := (Equiv.congr_fun h 1).trans (by decide)
+    have ht := σ.trace_multiplicityMatrix 1
+    rw [h1, trace_nonassociative_two, trace_nonassociative_one] at ht
+    exact absurd ht one_ne_zero
 
 /-- Every bijection between two Klein four groups that preserves the identity is an isomorphism of
 their fusion rules. -/
 theorem exists_equiv_of_isKleinFour (G G' : Type*) [Group G] [IsKleinFour G] [DecidableEq G]
     [Group G'] [IsKleinFour G'] [DecidableEq G'] {e : G ≃ G'} (he : e 1 = 1) :
     ∃ σ : (FusionRules.ofMul G).Equiv (FusionRules.ofMul G'), ∀ a, σ a = e a :=
-  ⟨.ofMulEquiv (IsKleinFour.mulEquiv e he), fun a ↦ FusionRules.Equiv.ofMulEquiv_apply _ a⟩
+  ⟨.ofMulEquiv (IsKleinFour.mulEquiv e he), fun a ↦ FusionRules.Equiv.ofMulEquiv_apply a⟩
 
 end TauCeti.Examples.FusionRuleAutomorphisms
