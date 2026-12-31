@@ -15,14 +15,14 @@ import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Lagrange.Binomial
 
 /-!
-# The critical partition function of triangulations of a polygon
+# The critical Krikun sum of triangulations of a polygon
 
 `TauCeti.krikunNumber n p` is the closed form, given by Krikun's formula, of the number of rooted
 type I triangulations (loops and multiple edges allowed) of the `p`-gon with a simple boundary and
 `n` inner vertices, for `p ≥ 1` and `(n, p) ≠ (0, 1)`. These numbers grow like
 `(12√3)ⁿ n^(-5/2)`, so their generating function in `n` still converges at its radius of
 convergence `1 / (12√3)`, the critical weight per inner vertex. This file computes its value there,
-the critical partition function of the triangulations of the `p`-gon:
+the critical Krikun sum of the triangulations of the `p`-gon:
 
 * `TauCeti.hasSum_krikunNumber_mul_pow`: for `p ≥ 2` the sum over `n ≥ 0` is
   `6^p (2p - 5)‼ / (8√3 p!)`, where `(2p - 5)‼` is `1` at `p = 2`. For `p = 2` the term `n = 0`
@@ -37,9 +37,9 @@ Moreover `∑ₙ n · krikunNumber n p / (12√3)ⁿ` converges
 (`Nat.summable_natCast_mul_krikunNumber_mul_pow`): the mean number of inner vertices of a
 critical Boltzmann triangulation of the `p`-gon is finite.
 
-The sum is bundled as `TauCeti.criticalDiskPartition p ∈ ℝ≥0∞`, with the nonexistent
-triangulation of the `1`-gon without inner vertices excluded. It provides the weights of the
-step law of the critical peeling process.
+The closed-form series is bundled as `TauCeti.criticalKrikunSum p ∈ ℝ≥0∞`, with the term
+`(n, p) = (0, 1)` set to zero. It gives the closed-form weights of the step law of the critical
+peeling process.
 
 The proof uses the power series `B = 1 + X B^(3/2)`. By Lagrange inversion `krikunNumber n p` is,
 for `n ≥ 1`, a linear combination of the coefficients of `Xⁿ` in `B^(p - 1/2)` and `B^(p - 3/2)`,
@@ -263,7 +263,7 @@ private theorem hasSum_binomialPow_binomialB (m : ℕ) :
     field_simp
     linear_combination (-12 : ℝ) * hs
 
-/-! ### The critical partition function -/
+/-! ### The critical Krikun sum -/
 
 /-- For `p ≥ 1`, the sum over `n ≥ 1` of Krikun's numbers at the critical weight `1 / (12√3)` is
 `C(2p, p) (3^p / √3 - 2p) / (8 (2p - 1) (2p - 3))`. For `p = 0` the sum is `0` and the right-hand
@@ -294,7 +294,7 @@ theorem hasSum_krikunNumber_succ_mul_pow {p : ℕ} (hp : p ≠ 0) :
     field_simp
     ring
 
-/-- **The critical partition function of the `1`-gon** (Bertoin–Curien–Kortchemski, (6)): the sum
+/-- **The critical Krikun sum of the `1`-gon** (Bertoin–Curien–Kortchemski, (6)): the sum
 over `n ≥ 1` of `krikunNumber n 1 / (12√3)ⁿ` is `(2 - √3) / 4`. The term `n = 0` is left out: no
 triangulation of the `1`-gon has no inner vertex, while `krikunNumber 0 1 = 1 / 2`. -/
 theorem hasSum_krikunNumber_succ_one_mul_pow :
@@ -306,7 +306,7 @@ theorem hasSum_krikunNumber_succ_one_mul_pow :
   field_simp
   ring
 
-/-- **The critical partition function of the `p`-gon** for `p ≥ 2` (Bertoin–Curien–Kortchemski,
+/-- **The critical Krikun sum of the `p`-gon** for `p ≥ 2` (Bertoin–Curien–Kortchemski,
 (6)): the sum over `n ≥ 0` of `krikunNumber n p / (12√3)ⁿ` is `6^p (2p - 5)‼ / (8√3 p!)`, where
 `(2p - 5)‼ = 1` at `p = 2`. -/
 theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
@@ -347,60 +347,59 @@ theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
   field_simp
   ring
 
-/-! ### The critical partition function as an extended nonnegative real -/
+/-! ### The critical Krikun sum as an extended nonnegative real -/
 
-/-- **The critical partition function of the `p`-gon**,
-`Z(p) = ∑ₙ a(n, p) (12√3)⁻ⁿ`, where `a(n, p)` is given by Krikun's number, except at
-`(n, p) = (0, 1)`, where it is zero. -/
-noncomputable def criticalDiskPartition (p : ℕ) : ℝ≥0∞ :=
+/-- **The critical Krikun sum** of perimeter `p`: the closed-form series
+`∑ₙ krikunNumber n p · (12√3)⁻ⁿ` in `ℝ≥0∞`, with the term `(n, p) = (0, 1)` replaced by zero. -/
+noncomputable def criticalKrikunSum (p : ℕ) : ℝ≥0∞ :=
   ∑' n : ℕ, ENNReal.ofReal
     ((if n = 0 ∧ p = 1 then 0 else krikunNumber n p) * (12 * √3)⁻¹ ^ n)
 
-/-- Unfolding formula for `TauCeti.criticalDiskPartition`. -/
-theorem criticalDiskPartition_def (p : ℕ) :
-    criticalDiskPartition p =
+/-- Unfolding formula for `TauCeti.criticalKrikunSum`. -/
+theorem criticalKrikunSum_def (p : ℕ) :
+    criticalKrikunSum p =
       ∑' n : ℕ, ENNReal.ofReal
         ((if n = 0 ∧ p = 1 then 0 else krikunNumber n p) * (12 * √3)⁻¹ ^ n) :=
   (rfl)
 
-/-- The critical partition function vanishes at perimeter zero. -/
+/-- The critical Krikun sum vanishes at perimeter zero. -/
 @[simp]
-theorem criticalDiskPartition_zero : criticalDiskPartition 0 = 0 := by
-  simp [criticalDiskPartition]
+theorem criticalKrikunSum_zero : criticalKrikunSum 0 = 0 := by
+  simp [criticalKrikunSum]
 
 private theorem tsum_ofReal_of_hasSum {f : ℕ → ℝ} {a : ℝ} (hf : ∀ n, 0 ≤ f n)
     (h : HasSum f a) : ∑' n, ENNReal.ofReal (f n) = ENNReal.ofReal a := by
   rw [← ENNReal.ofReal_tsum_of_nonneg hf h.summable, h.tsum_eq]
 
-/-- The critical partition function of the `1`-gon is `(2 - √3) / 4`. -/
+/-- The critical Krikun sum of the `1`-gon is `(2 - √3) / 4`. -/
 @[simp]
-theorem criticalDiskPartition_one :
-    criticalDiskPartition 1 = ENNReal.ofReal ((2 - √3) / 4) := by
-  rw [criticalDiskPartition_def]
+theorem criticalKrikunSum_one :
+    criticalKrikunSum 1 = ENNReal.ofReal ((2 - √3) / 4) := by
+  rw [criticalKrikunSum_def]
   refine tsum_ofReal_of_hasSum (fun n => ?_) ?_
   · have := Nat.krikunNumber_nonneg n 1
     split_ifs <;> positivity
   · apply (hasSum_nat_add_iff' 1).mp
     simpa using hasSum_krikunNumber_succ_one_mul_pow
 
-/-- The critical partition function of the `p`-gon for `p ≥ 2` is
+/-- The critical Krikun sum of the `p`-gon for `p ≥ 2` is
 `6^p (2p - 5)‼ / (8√3 p!)`. -/
-theorem criticalDiskPartition_of_two_le {p : ℕ} (hp : 2 ≤ p) :
-    criticalDiskPartition p =
+theorem criticalKrikunSum_of_two_le {p : ℕ} (hp : 2 ≤ p) :
+    criticalKrikunSum p =
       ENNReal.ofReal (6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)) := by
-  rw [criticalDiskPartition_def]
+  rw [criticalKrikunSum_def]
   have hp1 : p ≠ 1 := by omega
   simp only [hp1, and_false, ↓reduceIte]
   exact tsum_ofReal_of_hasSum
     (fun n => mul_nonneg (Nat.krikunNumber_nonneg n p) (by positivity))
     (hasSum_krikunNumber_mul_pow hp)
 
-/-- The critical partition function is finite at every perimeter. -/
-theorem criticalDiskPartition_ne_top (p : ℕ) : criticalDiskPartition p ≠ ∞ := by
+/-- The critical Krikun sum is finite at every perimeter. -/
+theorem criticalKrikunSum_ne_top (p : ℕ) : criticalKrikunSum p ≠ ∞ := by
   rcases p with _ | _ | p
   · simp
   · simp
-  · rw [criticalDiskPartition_of_two_le (by omega)]
+  · rw [criticalKrikunSum_of_two_le (by omega)]
     exact ENNReal.ofReal_ne_top
 
 end TauCeti

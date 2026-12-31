@@ -19,13 +19,13 @@ import TauCeti.Data.Nat.Factorial.DoubleFactorial
 The peeling process of the infinite random type I triangulation, before conditioning, changes the
 perimeter by a step distributed according to the measure `TauCeti.Peeling.perimeterStepLaw` on
 `ℤ`. It steps up by one with probability `1 / √3`, and down by `k ≥ 0` with probability
-`2 · 12⁻ᵏ · Z(k + 1)`, where `Z` is the critical partition function of a disk. This is a
+`2 · 12⁻ᵏ · Z(k + 1)`, where `Z` is the critical Krikun sum of a disk. This is a
 probability measure with mean zero.
 
 The walk is killed when the perimeter becomes nonpositive. The function
 `TauCeti.Peeling.harmonicFunction` is harmonic for this killed walk, which allows one to condition
 the walk to stay positive by Doob's transform. Equivalently, Budzinski's constants satisfy a
-recurrence in terms of the critical partition function.
+recurrence in terms of the critical Krikun sum.
 
 ## Main statements
 
@@ -33,7 +33,7 @@ recurrence in terms of the critical partition function.
   `TauCeti.Peeling.integral_intCast_perimeterStepLaw_eq_zero`: the step law has an integrable
   step with integral zero.
 * `TauCeti.Peeling.harmonicFunction_harmonic`: `∑_q ν(q - p) h(q) = h(p)` for `p ≥ 1`.
-* `TauCeti.markovConstant_eq_criticalDiskPartition`: the equivalent recurrence for Budzinski's
+* `TauCeti.markovConstant_eq_criticalKrikunSum`: the equivalent recurrence for Budzinski's
   constants.
 
 ## References
@@ -54,12 +54,12 @@ namespace TauCeti
 namespace Peeling
 
 /-- **The step law of the critical peeling process**: the probability measure on `ℤ` that gives
-mass `1 / √3` to `1` and mass `2 · 12⁻ᵏ · Z(k + 1)` to `-k`, for every `k ≥ 0`, where
-`Z = TauCeti.criticalDiskPartition`. -/
+mass `1 / √3` to `1` and mass `2 · 12⁻ᵏ · Z(k + 1)` to `-k`, for every `k ≥ 0`. The weights
+are given by the closed form `Z = TauCeti.criticalKrikunSum`, the critical Krikun sum. -/
 noncomputable def perimeterStepLaw : Measure ℤ :=
   ENNReal.ofReal (1 / √3) • Measure.dirac 1 +
     Measure.sum fun k : ℕ ↦
-      (2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalDiskPartition (k + 1)) •
+      (2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1)) •
         Measure.dirac (-(k : ℤ))
 
 /-- Unfolding formula for `TauCeti.Peeling.perimeterStepLaw`. -/
@@ -67,7 +67,7 @@ theorem perimeterStepLaw_def :
     perimeterStepLaw =
       ENNReal.ofReal (1 / √3) • Measure.dirac 1 +
         Measure.sum fun k : ℕ ↦
-          (2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalDiskPartition (k + 1)) •
+          (2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1)) •
             Measure.dirac (-(k : ℤ)) :=
   (rfl)
 
@@ -82,7 +82,7 @@ theorem perimeterStepLaw_one : perimeterStepLaw {1} = ENNReal.ofReal (1 / √3) 
 @[simp]
 theorem perimeterStepLaw_neg_natCast (k : ℕ) :
     perimeterStepLaw {-(k : ℤ)} =
-      2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalDiskPartition (k + 1) := by
+      2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1) := by
   rw [perimeterStepLaw_def, add_apply, Measure.sum_apply _ (measurableSet_singleton _)]
   rw [tsum_eq_single k]
   · have h : (1 : ℤ) ≠ -(k : ℤ) := by omega
@@ -164,11 +164,11 @@ private lemma z_nonneg (p : ℕ) : 0 ≤ z p := by
   · exact div_nonneg (sub_nonneg.mpr sqrt_three_lt_two.le) (by norm_num)
   · positivity
 
-private lemma critical_eq_z (p : ℕ) : criticalDiskPartition p = ENNReal.ofReal (z p) := by
+private lemma critical_eq_z (p : ℕ) : criticalKrikunSum p = ENNReal.ofReal (z p) := by
   rcases p with _ | _ | p
   · simp [z]
   · simp [z]
-  · rw [criticalDiskPartition_of_two_le (by omega)]
+  · rw [criticalKrikunSum_of_two_le (by omega)]
     simp [z]
 
 private noncomputable def w (k : ℕ) : ℝ := 2 * (12 : ℝ)⁻¹ ^ k * z (k + 1)
@@ -178,7 +178,7 @@ private lemma w_nonneg (k : ℕ) : 0 ≤ w k := by
   exact mul_nonneg (by positivity) (z_nonneg _)
 
 private lemma coeff_eq (k : ℕ) :
-    2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalDiskPartition (k + 1) = ENNReal.ofReal (w k) := by
+    2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1) = ENNReal.ofReal (w k) := by
   rw [critical_eq_z, w, ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
     ENNReal.ofReal_inv_of_pos (by norm_num)]
@@ -496,16 +496,16 @@ open Peeling
 
 /-- **Budzinski's recurrence for the Markov constants** at the critical weight:
 `C_p = (12√3)⁻¹ C_{p+1} + 2 ∑_{i < p} C_{p-i} Z(i + 1)` for `p ≥ 1`. -/
-theorem markovConstant_eq_criticalDiskPartition {p : ℕ} (hp : 1 ≤ p) :
+theorem markovConstant_eq_criticalKrikunSum {p : ℕ} (hp : 1 ≤ p) :
     markovConstant p =
       (12 * √3)⁻¹ * markovConstant (p + 1) +
-        2 * ∑ i ∈ range p, markovConstant (p - i) * (criticalDiskPartition (i + 1)).toReal := by
+        2 * ∑ i ∈ range p, markovConstant (p - i) * (criticalKrikunSum (i + 1)).toReal := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hp
   have h := harmonic_finite m
   rw [sum_range_succ] at h
   simp only [Nat.sub_self, harmonicFunction_zero, mul_zero, add_zero] at h
   have hterm : ∀ i ∈ range (m + 1),
-      markovConstant (m + 1 - i) * (criticalDiskPartition (i + 1)).toReal * 2 =
+      markovConstant (m + 1 - i) * (criticalKrikunSum (i + 1)).toReal * 2 =
         √3 * 12 ^ (m + 1) * (w i * harmonicFunction (m + 1 - i)) := by
     intro i hi
     have hi' : i ≤ m + 1 := (mem_range.mp hi).le
@@ -517,7 +517,7 @@ theorem markovConstant_eq_criticalDiskPartition {p : ℕ} (hp : 1 ≤ p) :
     field_simp
   have hsum :
       2 * ∑ i ∈ range (m + 1), markovConstant (m + 1 - i) *
-          (criticalDiskPartition (i + 1)).toReal =
+          (criticalKrikunSum (i + 1)).toReal =
         √3 * 12 ^ (m + 1) *
           ∑ i ∈ range (m + 1), w i * harmonicFunction (m + 1 - i) := by
     rw [mul_sum, mul_sum]
