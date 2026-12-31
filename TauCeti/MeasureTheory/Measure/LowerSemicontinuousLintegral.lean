@@ -33,6 +33,8 @@ the value `∞` is allowed on both sides.
 * `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` and
   `TauCeti.le_liminf_lintegral_of_tendsto_finiteMeasure`: the `liminf` form along a weakly
   convergent family.
+* `TauCeti.tendsto_probabilityMeasure_of_forall_le_liminf_lintegral`: conversely, the `liminf`
+  inequality for the bounded continuous integrands gives weak convergence of probability measures.
 * `TauCeti.exists_isMinOn_lintegral`: a nonempty compact set of probability measures contains one
   minimising the integral, with no finiteness assumption on the minimum value.
 * `TauCeti.isClosed_setOfPred_lintegral_le_finiteMeasure` and
@@ -160,7 +162,34 @@ theorem le_liminf_lintegral_of_tendsto_probabilityMeasure {γ : Type*} {L : Filt
   simpa [Function.comp_def] using h.liminf_le_liminf_comp
     (u := fun ν : ProbabilityMeasure Ω ↦ ∫⁻ x, f x ∂(ν : Measure Ω))
 
-/-- The same `liminf` inequality for a weakly convergent family of finite measures. -/
+/-- **Weak convergence from the `liminf` inequality.** If the integral of every bounded continuous
+`f ≥ 0` against `μ` is at most the lower limit of its integrals against `μs i`, all probability
+measures, then `μs i` converges weakly to `μ`. This is a converse of
+`TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure`. -/
+theorem tendsto_probabilityMeasure_of_forall_le_liminf_lintegral {X γ : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {L : Filter γ} {μs : γ → ProbabilityMeasure X}
+    {μ : ProbabilityMeasure X}
+    (h : ∀ f : X →ᵇ ℝ≥0, ∫⁻ x, f x ∂(μ : Measure X) ≤
+      liminf (fun i ↦ ∫⁻ x, f x ∂(μs i : Measure X)) L) :
+    Tendsto μs L (𝓝 μ) := by
+  obtain rfl | _ := L.eq_or_neBot
+  · exact tendsto_bot
+  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 <|
+    BoundedContinuousFunction.tendsto_integral_of_forall_integral_le_liminf_integral fun f hf ↦ ?_
+  have hint (ν : Measure X) : ∫ x, f x ∂ν = (∫⁻ x, f.nnrealPart x ∂ν).toReal :=
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf) f.continuous.aestronglyMeasurable
+  have hbdd (ν : ProbabilityMeasure X) : ∫⁻ x, f.nnrealPart x ∂(ν : Measure X) ≤ ‖f‖₊ :=
+    calc ∫⁻ x, f.nnrealPart x ∂(ν : Measure X) ≤ ∫⁻ _, ‖f‖₊ ∂(ν : Measure X) :=
+          lintegral_mono fun x ↦ ENNReal.coe_le_coe.2 <| Real.toNNReal_le_iff_le_coe.2 <|
+            (le_abs_self _).trans (f.norm_coe_le_norm x)
+      _ = ‖f‖₊ := by simp
+  simp only [hint]
+  rw [ENNReal.liminf_toReal_eq ENNReal.coe_ne_top (.of_forall fun i ↦ hbdd (μs i))]
+  exact ENNReal.toReal_mono (ne_top_of_le_ne_top (ENNReal.coe_ne_top (r := ‖f‖₊))
+    (liminf_le_of_frequently_le' (.of_forall fun i ↦ hbdd (μs i)))) (h _)
+
+/-- The inequality of `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` for a weakly
+convergent family of finite measures. -/
 theorem le_liminf_lintegral_of_tendsto_finiteMeasure {γ : Type*} {L : Filter γ}
     {μs : γ → FiniteMeasure Ω} {μ : FiniteMeasure Ω} (hf : LowerSemicontinuous f)
     (h : Tendsto μs L (𝓝 μ)) :
