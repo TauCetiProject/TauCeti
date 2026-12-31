@@ -36,6 +36,8 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
 
 * `CategoryTheory.Over.isIso_left`: the underlying morphism of an isomorphism over a base is
   an isomorphism.
+* `CategoryTheory.Over.hom_commSq`: a morphism in a slice category commutes with the structure
+  morphisms and the identity of the base.
 * `CategoryTheory.Over.isIso_of_isIso_left`: a morphism over a base whose underlying morphism is
   an isomorphism is an isomorphism.
 * `CategoryTheory.Over.yoneda_map_app_left`: the underlying morphism of a point after applying
@@ -107,6 +109,12 @@ theorem Hom.comp_hom_eq_of_comp_left_eq {C : Type u} [Category.{v} C] {S A : C}
     (w : x ≫ f.left = y) : x ≫ X.hom = y ≫ Y.hom := by
   exact (f.comp_hom_eq_of_comm (i := 𝟙 A) (w.trans (Category.id_comp y).symm)).trans
     (Category.id_comp _)
+
+/-- A morphism in a slice category forms a commutative square with the structure morphisms and the
+identity of the base. -/
+theorem hom_commSq {C : Type u} [Category.{v} C] {S : C} (G H : Over S) (f : G ⟶ H) :
+    CommSq f.left G.hom H.hom (𝟙 S) :=
+  CommSq.mk (by rw [Over.w f, Category.comp_id])
 
 /-- The underlying morphism of an isomorphism in `Over X` is an isomorphism. -/
 instance isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)
