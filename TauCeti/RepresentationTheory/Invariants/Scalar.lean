@@ -22,15 +22,19 @@ and its invariants under a subgroup `K` or, more generally, under a group `H` ma
 
 * If a subgroup `Z` acts on the `K`-invariants by scalars, then so does the subgroup `K ⊔ Z`. The
   scalars can be chosen uniformly in a family of representations if those for `Z` are.
+* If `ρ` is irreducible and has nonzero invariants under `H`, then an intertwining map from `ρ` to
+  `σ` is determined by its value at one nonzero invariant vector, which is again invariant. So these
+  maps form a finite-dimensional space if the invariants of `σ` under `H` are finite-dimensional.
 * Schur's lemma: if `ρ` is irreducible over an algebraically closed field and its invariants under
-  `H` are nonzero and finite-dimensional, then its intertwining endomorphisms are scalars. Such an
-  endomorphism is determined by its value at one nonzero invariant vector, which is again
-  invariant, so the endomorphisms form a finite-dimensional algebra.
+  `H` are nonzero and finite-dimensional, then its intertwining endomorphisms are scalars.
 
 ## Main results
 
 * `Representation.exists_forall_apply_eq_smul_of_mem_sup`: scalar action of `K ⊔ Z` on the
   `K`-invariants.
+* `Representation.IsIrreducible.finiteDimensional_intertwiningMap_of_finiteDimensional_invariants`:
+  finite-dimensional `Hom_G(ρ, σ)` for irreducible `ρ` with nonzero invariants and `σ` with
+  finite-dimensional invariants.
 * `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants`, in the
   namespace `Representation`: Schur's lemma for irreducible representations with nonzero
   finite-dimensional invariants.
@@ -58,6 +62,24 @@ theorem exists_forall_apply_eq_smul_of_mem_sup {k G ι : Type*} [CommRing k] [Gr
     exact ⟨b * a, fun i v hv ↦ by
       rw [map_mul, mul_apply_eq_comp, hb i v hv, map_smul, ha i v hv, smul_smul]⟩
 
+/-- Let `ρ` be an irreducible representation of a monoid `G` with a nonzero invariant vector under
+the image of some homomorphism `φ : H →* G` from a group. If the invariants of a representation `σ`
+under the image of `φ` are finite-dimensional, then so is the space of intertwining maps from `ρ`
+to `σ`. -/
+theorem IsIrreducible.finiteDimensional_intertwiningMap_of_finiteDimensional_invariants
+    {k G H V W : Type*} [Field k] [Monoid G] [Group H] [AddCommGroup V] [Module k V]
+    [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
+    [ρ.IsIrreducible] (φ : H →* G) [Nontrivial (invariants (ρ.comp φ))]
+    [FiniteDimensional k (invariants (σ.comp φ))] :
+    FiniteDimensional k (IntertwiningMap ρ σ) := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp φ))
+  -- An intertwining map is determined by its value at `v`, which is again invariant.
+  let ev : IntertwiningMap ρ σ →ₗ[k] invariants (σ.comp φ) :=
+    ((IntertwiningMap.toLinearMapl ρ σ).flip (v : V)).codRestrict _
+      fun f ↦ by simpa using ((f.res φ).invariantsMap v).property
+  exact .of_injective ev fun f f' h ↦ evalIntertwiningMap_injective (Subtype.coe_ne_coe.2 hv) <|
+    Subtype.ext (by simpa [ev] using congrArg Subtype.val h)
+
 /-- **Schur's lemma for irreducible representations with finite-dimensional invariants.** Over an
 algebraically closed field, let `ρ` be an irreducible representation of a monoid `G` whose
 invariants under the image of some homomorphism `φ : H →* G` from a group are nonzero and
@@ -68,14 +90,8 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_
     {ρ : Representation k G V} [ρ.IsIrreducible] (φ : H →* G) [Nontrivial (invariants (ρ.comp φ))]
     [FiniteDimensional k (invariants (ρ.comp φ))] :
     Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp φ))
-  -- An endomorphism is determined by its value at `v`, which is again invariant.
-  let ev : IntertwiningMap ρ ρ →ₗ[k] invariants (ρ.comp φ) :=
-    ((IntertwiningMap.toLinearMapl ρ ρ).flip (v : V)).codRestrict _
-      fun f ↦ by simpa using ((f.res φ).invariantsMap v).property
-  have : FiniteDimensional k (IntertwiningMap ρ ρ) :=
-    .of_injective ev fun f f' h ↦ evalIntertwiningMap_injective (Subtype.coe_ne_coe.2 hv) <|
-      Subtype.ext (by simpa [ev] using congrArg Subtype.val h)
+  have := IsIrreducible.finiteDimensional_intertwiningMap_of_finiteDimensional_invariants
+    (ρ := ρ) (σ := ρ) φ
   exact algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
 
 end Representation
