@@ -168,8 +168,9 @@ theorem exists_norm_sub_sum_lt_and_intervalRingPowMap_eq_teichmullerMonomial (b 
       (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) (Finset.mem_range.1 hj).le (-N) (a j)
   rw [← norm_intervalRingPowMap hpow hπ hc hr hs n, h k hk,
     ← norm_intervalRingPowMap hpow hπ hc hr hs n (Finset.sum _ _), map_sum, Finset.sum_congr rfl h]
-  exact norm_teichmullerMonomial_le_norm_sum_embedding
-    (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) (fun j ↦ a j ^ q ^ (n - j)) hk
+  simpa only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply] using
+    norm_teichmullerMonomial_le_norm_sum_embedding
+      (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) (fun j ↦ a j ^ q ^ (n - j)) hk
 
 /-- **Approximation by monomials for every coefficient algebra.** The image of every element of
 `B_[r,s]` under `Ψₙ`, for some `n`, is close to a finite sum of monomials. If the `q`-th power map
@@ -183,7 +184,7 @@ theorem exists_norm_intervalRingPowMap_sub_sum_teichmullerMonomial_lt (b : B) {�
   obtain ⟨d, hd, hsum⟩ := (Finset.range n).exists_sum_map_eq
     (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) (fun k ↦ a k ^ q ^ (n - k)) 0 t⟮n⟯
   refine ⟨n, _, d, hd, ?_⟩
-  rw [hsum]
+  simp only [hsum, Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
   rwa [← norm_intervalRingPowMap hpow hπ hc hr hs n, map_sub, map_sum,
     Finset.sum_congr rfl fun k hk ↦
       intervalRingPowMap_intervalRingUniformizer_zpow_mul_boundedVerschiebung_pow

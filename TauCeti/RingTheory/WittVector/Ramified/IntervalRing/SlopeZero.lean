@@ -380,6 +380,8 @@ private theorem exists_toFrobeniusInvariants_eq
   have hU {x : I} : x ∈ U ↔ ‖x‖ ≤ 1 := by rw [hna.mem_unitClosedBall, normRingSeminorm_apply]
   let T : W A₀ →ₐ[O] U := (toFrobeniusInvariants hpow hπ hc hr le_rfl).codRestrict U
     fun x ↦ hU.2 (norm_toFrobeniusInvariants_le_one x)
+  have hTval (x : W A₀) : (T x : I) = toFrobeniusInvariants hpow hπ hc hr le_rfl x :=
+    AlgHom.coe_codRestrict ..
   have : IsAdicComplete (Ideal.span {π}) (W A₀) := (IsAdicComplete.span_algebraMap_iff π).1
     (isAdicComplete_span_algebraMap_self (Subtype.ext hπ))
   have : IsHausdorff (Ideal.span {π}) U := ⟨fun y hy ↦ by
@@ -392,10 +394,10 @@ private theorem exists_toFrobeniusInvariants_eq
     exact h.trans_le (mul_le_of_le_one_right (pow_nonneg hc.1.le n) (hU.1 z.property))⟩
   have hT (y : U) : ∃ x z, y - T x = π • z := by
     obtain ⟨e, b', hb', h⟩ := exists_sub_teichmuller_eq_smul hlift (hU.1 y.property)
-    exact ⟨teichmuller e, ⟨b', hU.2 hb'⟩, Subtype.ext h⟩
+    exact ⟨teichmuller e, ⟨b', hU.2 hb'⟩, Subtype.ext (by simpa [hTval] using h)⟩
   obtain ⟨x, hx⟩ := (T : W A₀ →+ U).surjective_of_forall_exists_sub_eq_smul (map_smul T π) hT
     ⟨b, hU.2 hb⟩
-  exact ⟨x, congrArg Subtype.val hx⟩
+  exact ⟨x, by simpa [hTval] using congrArg Subtype.val hx⟩
 
 section Complete
 
