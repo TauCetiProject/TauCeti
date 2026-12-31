@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.HolderEquality
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Integral.Lebesgue.MeasurableMinorant
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -41,6 +42,8 @@ strict ones do not.
   its strict form, and the optimality of its constant.
 * `TauCeti.hardy_reverse_tail_rpow_weight_le`, `TauCeti.hardy_reverse_tail_rpow_weight_lt`,
   `TauCeti.hardy_reverse_tail_rpow_weight_sharp`: the same for the tails `∫ₓ^∞ f`.
+* `TauCeti.hardy_rpow_weight_one_eq`, `TauCeti.hardy_tail_rpow_weight_one_eq`: the equalities at
+  `p = 1`, with no measurability hypothesis.
 * `TauCeti.hardy_reverse_le`, `TauCeti.hardy_reverse_lt`, `TauCeti.hardy_reverse_sharp`: the
   unweighted case, with the constant `(p / (1 - p))^p`.
 
@@ -323,6 +326,20 @@ theorem hardy_reverse_rpow_weight_le {p ε : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) 
   rw [← h1, ← h2, show 1 - p⁻¹ - ε = 1 - (ε + p⁻¹) by ring]
   exact (isHardyRegion_Ioc (by linarith)).hardy_le hp0 hp1 hf
 
+/-- **Hardy's inequality with a power weight is an equality at `p = 1`**: for `ε < 0` and every
+`f ≥ 0` on `(0, ∞)`, measurable or not,
+`∫₀^∞ (∫₀ˣ f) x^(ε - 1) dx = (-ε)⁻¹ ∫₀^∞ f x^ε dx`. -/
+theorem hardy_rpow_weight_one_eq {ε : ℝ} (hε : ε < 0) (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) * ENNReal.ofReal (x ^ (ε - 1)) =
+      ENNReal.ofReal (-ε)⁻¹ * ∫⁻ x in Ioi 0, f x * ENNReal.ofReal (x ^ ε) := by
+  have hε' : ε < 1 - (1 : ℝ)⁻¹ := by simpa using hε
+  obtain ⟨g, hg, -, hgf, hgw⟩ := exists_measurable_le_forall_setLIntegral_eq_and_mul (μ := volume)
+    (w := fun x : ℝ ↦ ENNReal.ofReal (x ^ ε)) (by fun_prop)
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
+  simpa [Real.rpow_neg_one, hgf, hgw] using
+    (hardy_rpow_weight_le le_rfl hε' hg.aemeasurable).antisymm
+      (hardy_reverse_rpow_weight_le one_pos le_rfl hε' hg.aemeasurable)
+
 /-- **The reversed Hardy inequality with a power weight is strict** for `0 < p < 1`, `ε < 1 - 1/p`
 and `f ≥ 0` with `0 < ∫₀^∞ f^p x^(εp) dx < ∞`: the strict form of
 `TauCeti.hardy_reverse_rpow_weight_le`. At `p = 1` equality always holds. -/
@@ -367,6 +384,20 @@ theorem hardy_reverse_tail_rpow_weight_le {p ε : ℝ} (hp0 : 0 < p) (hp1 : p �
   obtain ⟨h1, h2⟩ := weight_exponents hp0 ε
   rw [← h1, ← h2, show ε - 1 + p⁻¹ = ε + p⁻¹ - 1 by ring]
   exact (isHardyRegion_Ici (by linarith)).hardy_le hp0 hp1 hf
+
+/-- **The tail form of Hardy's inequality with a power weight is an equality at `p = 1`**: for
+`ε > 0` and every `f ≥ 0` on `(0, ∞)`, measurable or not,
+`∫₀^∞ (∫ₓ^∞ f) x^(ε - 1) dx = ε⁻¹ ∫₀^∞ f x^ε dx`. -/
+theorem hardy_tail_rpow_weight_one_eq {ε : ℝ} (hε : 0 < ε) (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) * ENNReal.ofReal (x ^ (ε - 1)) =
+      ENNReal.ofReal ε⁻¹ * ∫⁻ x in Ioi 0, f x * ENNReal.ofReal (x ^ ε) := by
+  have hε' : 1 - (1 : ℝ)⁻¹ < ε := by simpa using hε
+  obtain ⟨g, hg, -, hgf, hgw⟩ := exists_measurable_le_forall_setLIntegral_eq_and_mul (μ := volume)
+    (w := fun x : ℝ ↦ ENNReal.ofReal (x ^ ε)) (by fun_prop)
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
+  simpa [Real.rpow_neg_one, hgf, hgw] using
+    (hardy_tail_rpow_weight_le le_rfl hε' hg.aemeasurable).antisymm
+      (hardy_reverse_tail_rpow_weight_le one_pos le_rfl hε' hg.aemeasurable)
 
 /-- **The tail form of the reversed Hardy inequality with a power weight is strict** for
 `0 < p < 1`, `ε > 1 - 1/p` and `f ≥ 0` with `0 < ∫₀^∞ f^p x^(εp) dx < ∞`: the strict form of

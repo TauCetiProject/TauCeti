@@ -37,7 +37,9 @@ integral diverges whenever the function is continuous and nonzero at the origin.
   best possible in an inner product space (`TauCeti.hardy_fderiv_rpow_weight_sharp`, in the
   module `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Sharp`).
 * `TauCeti.hardy_fderiv_rpow_weight_lt`: for `p > 1`, `E` nontrivial and nonzero compactly
-  supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict.
+  supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict. For `p = 1`
+  it can be an equality, by `TauCeti.hardy_fderiv_rpow_weight_one_eq_of_antitone_norm` in the module
+  `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality`.
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ(0) ≠ 0`, the case `m = 2` of `LowerSemicontinuousAt.lintegral_div_enorm_pow_eq_top`.
