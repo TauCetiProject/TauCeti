@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.PositiveUnits
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
-import Mathlib.Topology.Algebra.IntermediateField
+import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.DenseRange
-import TauCeti.Topology.DenseRange
+import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 
 /-!
 # Density at a real splitting of a quaternion algebra
@@ -27,7 +27,7 @@ Fuchsian groups.
 public section
 
 open Matrix
-open scoped MatrixGroups
+open scoped MatrixGroups Quaternion
 
 namespace TauCeti.RealSplitting
 
@@ -35,35 +35,29 @@ variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 
 /-- The image of a real splitting is dense in the full matrix algebra. -/
 theorem denseRange_splitting : DenseRange S.splitting := by
-  have hd : DenseRange S.place := by
-    rw [DenseRange, ← RingHom.coe_fieldRange]
-    exact Subfield.dense_iff_topologicalClosure_eq_top.mpr
-      (Real.subfield_eq_of_closed S.place.fieldRange.isClosed_topologicalClosure)
-  -- Approximate the four coordinates before applying the real linear equivalence.
-  let e := (QuaternionAlgebra.linearEquivTuple (S.place a) 0 (S.place b)).symm.trans
-    S.realAlgEquiv.toLinearEquiv
-  have he := e.surjective.denseRange.comp (DenseRange.piMap fun _ : Fin 4 ↦ hd)
-    e.toLinearMap.continuous_of_finiteDimensional
-  have hcomp : ⇑S.splitting = e ∘ Pi.map (fun _ : Fin 4 ↦ ⇑S.place) ∘
-      QuaternionAlgebra.equivTuple a 0 b := by
-    funext x
-    rw [← S.realAlgEquiv_map, QuaternionAlgebra.map_eq_comp_piMap]
-    simp only [e, Function.comp_apply, LinearEquiv.trans_apply, AlgEquiv.coe_toLinearEquiv,
-      QuaternionAlgebra.coe_linearEquivTuple_symm]
-  rw [hcomp, ← Function.comp_assoc,
-    (QuaternionAlgebra.equivTuple a 0 b).surjective.denseRange_comp_iff]
-  exact he
+  let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
+  have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
+  have hd := S.place.denseRange_of_denseRange_ratCast Rat.denseRange_cast
+  have h := S.realAlgEquiv.surjective.denseRange.comp
+    (QuaternionAlgebra.denseRange_map a 0 b S.place rfl (map_zero _) rfl hd)
+    (IsModuleTopology.continuous_of_linearMap S.realAlgEquiv.toLinearMap)
+  rwa [show ⇑S.splitting = S.realAlgEquiv ∘ QuaternionAlgebra.map a 0 b S.place rfl (map_zero _) rfl
+    from funext fun x ↦ (S.realAlgEquiv_map x).symm]
 
 /-- Quaternion units are dense in the real general linear group under the splitting. -/
 theorem denseRange_unitsToGL : DenseRange S.unitsToGL := by
-  refine (S.denseRange_splitting.preimage
-    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
-  rintro g ⟨x, hx⟩
-  have hu : IsUnit x := by
-    rw [QuaternionAlgebra.isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero,
-      ← map_ne_zero S.place, ← S.det_splitting, hx]
-    exact GeneralLinearGroup.det_ne_zero g
-  exact ⟨hu.unit, Units.ext (by rw [coe_unitsToGL_apply, hu.unit_spec, hx])⟩
+  let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
+  have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
+  have hd := S.place.denseRange_of_denseRange_ratCast Rat.denseRange_cast
+  let e := Units.map S.realAlgEquiv.toMulEquiv.toMonoidHom
+  have he : Function.Surjective e := (Units.mapEquiv S.realAlgEquiv.toMulEquiv).surjective
+  have h := he.denseRange.comp
+    (QuaternionAlgebra.denseRange_units_map a 0 b S.place rfl (map_zero _) rfl hd)
+    (Units.continuous_map
+      (IsModuleTopology.continuous_of_linearMap S.realAlgEquiv.toLinearMap))
+  refine h.mono ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨x, Units.ext (by simp [e])⟩
 
 /-- The projective image of the positive units is dense in `PSL(2, ℝ)`. -/
 theorem denseRange_toPSL : DenseRange S.toPSL := by
