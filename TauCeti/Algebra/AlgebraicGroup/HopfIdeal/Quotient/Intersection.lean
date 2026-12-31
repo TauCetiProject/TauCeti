@@ -17,9 +17,9 @@ ambient group while keeping the conclusion in the original coordinate algebra.
 
 public section
 
-open CategoryTheory TauCeti
+open TauCeti TauCeti.HopfIdeal
 
-namespace TauCeti.HopfIdeal
+namespace CategoryTheory.ObjectProperty
 
 universe u v
 
@@ -38,4 +38,4 @@ theorem prop_quotient_sup_iff {R : Type u} [CommRing R]
     sup_comm J I] at h
   exact h
 
-end TauCeti.HopfIdeal
+end CategoryTheory.ObjectProperty

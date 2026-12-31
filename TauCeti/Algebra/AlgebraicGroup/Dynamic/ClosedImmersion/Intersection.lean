@@ -16,7 +16,8 @@ Let `Z` be a smooth connected closed subgroup of an affine group `G` over a fiel
 If a cocharacter `λ` factors through `Z`, the scheme-theoretic intersections
 `Z ∩ P_G(λ)` and `Z ∩ Z_G(λ)` are smooth and geometrically connected. Indeed they are
 the dynamic parabolic and Levi of the restricted cocharacter in `Z`, so the big cell
-theorem applies inside `Z`. The ambient group need not be smooth.
+theorem applies inside `Z`. The ambient group need not be smooth. Smoothness of the intersections
+alone holds over any commutative ring, without connectedness of `Z`.
 
 For two commuting cocharacters of a smooth connected group this gives connectedness
 of the intersection of their parabolics, of either Levi with the other parabolic,
@@ -30,7 +31,52 @@ open TauCeti TauCeti.Cocharacter
 
 namespace BialgHom
 
-universe u
+universe u v
+
+section
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{v} R}
+  {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
+
+private theorem parabolicDefiningHopfIdeal_liftBialgHom
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    parabolicDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (parabolicDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
+/-- A smooth closed subgroup containing the cocharacter meets the ambient dynamic parabolic
+in a smooth subgroup over any commutative ring. -/
+theorem smoothCommHopfAlgProperty_quotient_sup_parabolicDefiningHopfIdeal
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) [Algebra.Smooth R (H ⧸ I.toIdeal)] :
+    smoothCommHopfAlgProperty R
+      (CommHopfAlgCat.quotient H (I ⊔ parabolicDefiningHopfIdeal l)) := by
+  rw [(smoothCommHopfAlgProperty R).prop_quotient_sup_iff,
+    ← parabolicDefiningHopfIdeal_liftBialgHom hI]
+  exact (smoothCommHopfAlgProperty_iff _).mpr inferInstance
+
+private theorem leviDefiningHopfIdeal_liftBialgHom
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    leviDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
+      (leviDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
+  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+    leviDefiningHopfIdeal_eq_map_of_surjective _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
+
+/-- A smooth closed subgroup containing the cocharacter meets the ambient dynamic Levi
+in a smooth subgroup over any commutative ring. -/
+theorem smoothCommHopfAlgProperty_quotient_sup_leviDefiningHopfIdeal
+    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) [Algebra.Smooth R (H ⧸ I.toIdeal)] :
+    smoothCommHopfAlgProperty R
+      (CommHopfAlgCat.quotient H (I ⊔ leviDefiningHopfIdeal l)) := by
+  rw [(smoothCommHopfAlgProperty R).prop_quotient_sup_iff,
+    ← leviDefiningHopfIdeal_liftBialgHom hI]
+  exact (smoothCommHopfAlgProperty_iff _).mpr inferInstance
+
+end
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
   {I : HopfIdeal k H} {l : H →ₐc[k] LaurentPolynomial k}
@@ -42,14 +88,10 @@ theorem smooth_geometricallyConnected_quotient_sup_parabolicDefiningHopfIdeal
     [Algebra.Smooth k (H ⧸ I.toIdeal)] [ConnectedSpace (PrimeSpectrum (H ⧸ I.toIdeal))] :
     (smoothCommHopfAlgProperty k ⊓ geometricallyConnectedCommHopfAlgProperty k)
       (CommHopfAlgCat.quotient H (I ⊔ parabolicDefiningHopfIdeal l)) := by
-  have e := parabolicDefiningHopfIdeal_eq_map_of_surjective _
-    (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-    (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
-  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] at e
-  apply (HopfIdeal.prop_quotient_sup_iff _ I _).mpr
-  rw [← e]
-  exact ⟨(smoothCommHopfAlgProperty_iff _).mpr inferInstance,
-    geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal _⟩
+  refine ⟨smoothCommHopfAlgProperty_quotient_sup_parabolicDefiningHopfIdeal hI, ?_⟩
+  rw [(geometricallyConnectedCommHopfAlgProperty k).prop_quotient_sup_iff,
+    ← parabolicDefiningHopfIdeal_liftBialgHom hI]
+  exact geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal _
 
 /-- For a smooth connected closed subgroup containing the cocharacter,
 its intersection with the dynamic Levi is smooth and geometrically connected. -/
@@ -58,14 +100,10 @@ theorem smooth_geometricallyConnected_quotient_sup_leviDefiningHopfIdeal
     [Algebra.Smooth k (H ⧸ I.toIdeal)] [ConnectedSpace (PrimeSpectrum (H ⧸ I.toIdeal))] :
     (smoothCommHopfAlgProperty k ⊓ geometricallyConnectedCommHopfAlgProperty k)
       (CommHopfAlgCat.quotient H (I ⊔ leviDefiningHopfIdeal l)) := by
-  have e := leviDefiningHopfIdeal_eq_map_of_surjective _
-    (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-    (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
-  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] at e
-  apply (HopfIdeal.prop_quotient_sup_iff _ I _).mpr
-  rw [← e]
-  exact ⟨(smoothCommHopfAlgProperty_iff _).mpr inferInstance,
-    geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _⟩
+  refine ⟨smoothCommHopfAlgProperty_quotient_sup_leviDefiningHopfIdeal hI, ?_⟩
+  rw [(geometricallyConnectedCommHopfAlgProperty k).prop_quotient_sup_iff,
+    ← leviDefiningHopfIdeal_liftBialgHom hI]
+  exact geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _
 
 variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
   {m : H →ₐc[k] LaurentPolynomial k}
