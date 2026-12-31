@@ -30,6 +30,8 @@ ring `⨁ i, H²ⁱ(X; k)`, and can be localized at sets of even classes, such a
 * `TopCat.evenSingularCohomologyInclusion_apply_two_mul`,
   `TopCat.evenSingularCohomologyInclusion_apply_of_odd`: the components of an even class.
 * `TopCat.commute_evenSingularCohomologyInclusion`: even classes commute with all classes.
+* `TopCat.commute_of_singularCohomology_of_even`: a homogeneous class of even degree commutes with
+  all classes.
 * `TopCat.singularCohomologyAlgHom_evenSingularCohomologyInclusion`: the inclusion commutes with
   pullbacks along continuous maps.
 * `TopCat.commute_singularCohomologyAlgHom_evenSingularCohomologyInclusion`: even classes of `Y`
@@ -125,6 +127,17 @@ theorem commute_evenSingularCohomologyInclusion
         ← X.of_singularCup (add_comm q (2 * i)) b a,
         X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom) (by simp [unitors_inv_equal])
           (rfl : 2 * i + q = 2 * i + q) a b, Even.neg_one_pow ⟨i * q, by ring⟩, one_smul]
+
+/-- **A homogeneous class of even degree is central** in the cohomology ring. -/
+theorem commute_of_singularCohomology_of_even {n : ℕ} (hn : Even n)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
+    Commute (DirectSum.of (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) n : Type w)) n a) y := by
+  obtain ⟨i, rfl⟩ := hn.exists_two_nsmul
+  have h := X.commute_evenSingularCohomologyInclusion (DirectSum.of (fun i ↦
+    (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) i a) y
+  rwa [evenSingularCohomologyInclusion_of] at h
 
 /-- **Naturality of the inclusion of the even cohomology ring**: it commutes with the pullback along
 a continuous map. -/
