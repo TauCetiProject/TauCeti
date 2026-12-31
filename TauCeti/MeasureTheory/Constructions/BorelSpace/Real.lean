@@ -28,8 +28,8 @@ such as the first time two labels are separated, from countably many observation
 
 ## Translations of the half-line
 
-Translation by a fixed `s : ℝ≥0` is a measurable embedding of `ℝ≥0` into itself, with image
-`[s, ∞)` (`NNReal.measurableEmbedding_const_add`).
+Translation by a fixed `s : ℝ≥0` is a measurable embedding of `ℝ≥0` into itself
+(`NNReal.measurableEmbedding_const_add`).
 
 ## Uniform real grids
 

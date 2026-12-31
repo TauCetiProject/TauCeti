@@ -56,7 +56,8 @@ example (hN : IsFilteredPoissonProcess ℱ α N P) : DiffuseTime (fun t ω ↦ N
   filter_upwards [hN.ae_exists_nat_eq t] with ω ⟨n, hn⟩ h
   exact ht ⟨n, NNReal.coe_injective (by simpa [hn] using sub_eq_zero.1 h)⟩
 
--- The Poisson process is at `0` with positive probability at every time.
+-- The Poisson process does not satisfy `DiffuseTime`, because at every time it is at `0` with
+-- positive probability.
 example (hN : IsFilteredPoissonProcess ℱ α N P) : ¬DiffuseTime N P := by
   intro h
   have : (ae nnvolume).NeBot := ae_neBot.2 fun h ↦ by simpa [h] using nnvolume_univ
@@ -67,8 +68,8 @@ example (hN : IsFilteredPoissonProcess ℱ α N P) : ¬DiffuseTime N P := by
 
 end Poisson
 
--- The zero process does not spend zero time at `0`, and it reaches its supremum over `[0, t]` at
--- every time.
+-- The zero process is a Lévy process, and for every `t` its value at every time is equal to its
+-- supremum over `[0, t]`.
 example [IsProbabilityMeasure P] :
     IsLevyProcess (fun t (_ : Ω) ↦ Cadlag.const (0 : ℝ) t) P ∧
       ∀ s t : ℝ≥0, Cadlag.const (0 : ℝ) s = (Cadlag.const (0 : ℝ)).runningSup t := by
