@@ -94,8 +94,9 @@ private theorem exists_forall_norm_mulVec_le {w : Fin m → ℝ} (q : GL (Fin m)
   let e : (Fin m → ℝ) ≃ₜ EuclideanSpace ℝ (Fin m) :=
     (toContinuousLinearEquiv q).toHomeomorph.trans
       (EuclideanSpace.equiv (Fin m) ℝ).symm.toHomeomorph
-  have he (x : Fin m → ℝ) : e x = WithLp.toLp 2 (q.val *ᵥ x) :=
-    congrArg (WithLp.toLp 2) (toContinuousLinearEquiv_apply q x)
+  have he (x : Fin m → ℝ) : e x = WithLp.toLp 2 (q.val *ᵥ x) := by
+    simp only [e, Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      toContinuousLinearEquiv_apply, PiLp.continuousLinearEquiv_symm_apply]
   obtain ⟨y, ⟨-, ⟨a, rfl⟩, rfl⟩, hy⟩ :=
     (e.isClosedMap _ h).exists_infDist_eq_dist ((Set.range_nonempty _).image e) 0
   refine ⟨a, fun b ↦ ?_⟩
@@ -177,8 +178,9 @@ theorem exists_forall_matrixHom_star_mulVec_eq {w : Fin m → ℝ}
     obtain ⟨s, c, hc, hs, hg'⟩ := exists_real_star_mul_self_eq g
     have hcs : star c = c :=
       Units.ext ((Units.coe_star c).trans hc.isHermitian.isSelfAdjoint.star_eq)
-    exact (hreal s).trans
-      (Representation.norm_apply_le_of_star_mul_self_eq hT hcs hs hg' le_rfl (hconj g).le)
+    refine (hreal s).trans (le_of_sq_le_sq ?_ (norm_nonneg _))
+    simpa only [hconj, ← sq] using
+      Representation.norm_apply_sq_le_mul_of_star_mul_self_eq hT hcs hs hg' v
   have hfix (g) : T g v = v ↔
       (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w') = Complex.ofReal ∘ w' := by
     rw [hTv, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit Q.isUnit).eq_iff]
@@ -203,8 +205,9 @@ private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
       (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b) ℂ g).val *ᵥ
         (Complex.ofReal ∘ b.equivFun v)) := by
   let e := (b.baseChange ℂ).equivFun.toContinuousLinearEquivOfIsModuleTopology
-  have he (x : ℂ ⊗[ℝ] V) : e.toHomeomorph x = (b.baseChange ℂ).equivFun x :=
-    congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) x
+  have he (x : ℂ ⊗[ℝ] V) : e.toHomeomorph x = (b.baseChange ℂ).equivFun x := by
+    rw [ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
   have h := e.toHomeomorph.isClosedMap _ hv
   rw [← Set.range_comp] at h
   rw [← Complex.coe_algebraMap]

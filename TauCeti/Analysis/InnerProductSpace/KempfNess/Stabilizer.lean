@@ -20,16 +20,16 @@ which shows that the stabilizer of a minimal vector is stable under `star`. No t
 no completeness of `E` is needed.
 
 The function `g ↦ ‖T g v‖` is logarithmically convex in the positive element `star g * g`. The form
-used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s = star g * c * g`
-and `star g' * g' = star g * (c * c) * g` for a self-adjoint `c`, then `‖T s v‖` is at most any
-common bound of `‖T g v‖` and `‖T g' v‖`. For matrices and positive definite `c`, the element
+used here is `Representation.norm_apply_sq_le_mul_of_star_mul_self_eq`: if
+`star s * s = star g * c * g` and `star g' * g' = star g * (c * c) * g` for a self-adjoint `c`, then
+`‖T s v‖ ^ 2 ≤ ‖T g v‖ * ‖T g' v‖`. For matrices and positive definite `c`, the element
 `star g * c * g` is the midpoint of the other two in the space of positive definite matrices.
 
 ## Main results
 
 * `Representation.apply_star_eq_self_of_forall_norm_le`: the stabilizer of a vector of least norm is
   stable under `star`.
-* `Representation.norm_apply_le_of_star_mul_self_eq`: the estimate at a midpoint.
+* `Representation.norm_apply_sq_le_mul_of_star_mul_self_eq`: logarithmic convexity at a midpoint.
 
 ## References
 
@@ -56,28 +56,23 @@ theorem re_inner_apply_star_mul_self (hT : ∀ g x y, ⟪T (star g) x, y⟫_𝕜
     (g : G) (v : E) : RCLike.re ⟪T (star g * g) v, v⟫_𝕜 = ‖T g v‖ ^ 2 := by
   rw [map_mul, mul_apply_eq_comp, hT, inner_self_eq_norm_sq]
 
-/-- **The estimate at a midpoint.** Let `T (star g)` be adjoint to `T g` for all `g`, and let `c`
-be self-adjoint, with `star s * s = star g * c * g` and `star g' * g' = star g * (c * c) * g`. Then
-a common bound of `‖T g v‖` and `‖T g' v‖` is a bound of `‖T s v‖`. When `c` is a positive definite
-matrix, `star g * c * g` is the midpoint of `star g * g` and `star g * (c * c) * g` in the space of
-positive definite matrices. -/
-theorem norm_apply_le_of_star_mul_self_eq
+/-- **Logarithmic convexity at a midpoint.** Let `T (star g)` be adjoint to `T g` for all `g`, and
+let `c` be self-adjoint, with `star s * s = star g * c * g` and
+`star g' * g' = star g * (c * c) * g`. Then `‖T s v‖ ^ 2` is at most `‖T g v‖ * ‖T g' v‖`. When `c`
+is a positive definite matrix, `star g * c * g` is the midpoint of `star g * g` and
+`star g * (c * c) * g` in the space of positive definite matrices. -/
+theorem norm_apply_sq_le_mul_of_star_mul_self_eq
     (hT : ∀ g x y, ⟪T (star g) x, y⟫_𝕜 = ⟪x, T g y⟫_𝕜) {g g' s c : G} (hc : star c = c)
-    (hs : star s * s = star g * c * g) (hg' : star g' * g' = star g * (c * c) * g) {v : E} {r : ℝ}
-    (h : ‖T g v‖ ≤ r) (h' : ‖T g' v‖ ≤ r) : ‖T s v‖ ≤ r := by
-  have hr : 0 ≤ r := (norm_nonneg _).trans h
-  have h1 : ‖T c (T g v)‖ = ‖T g' v‖ := by
+    (hs : star s * s = star g * c * g) (hg' : star g' * g' = star g * (c * c) * g) (v : E) :
+    ‖T s v‖ ^ 2 ≤ ‖T g v‖ * ‖T g' v‖ := by
+  have h : ‖T c (T g v)‖ = ‖T g' v‖ := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← re_inner_apply_star_mul_self hT,
       ← re_inner_apply_star_mul_self hT, hg', hc, map_mul T _ g, map_mul T (star g),
       mul_apply_eq_comp, mul_apply_eq_comp, hT]
-  refine le_of_sq_le_sq ?_ hr
-  calc ‖T s v‖ ^ 2 = RCLike.re ⟪T c (T g v), T g v⟫_𝕜 := by
+  calc ‖T s v‖ ^ 2 = RCLike.re ⟪T g v, T c (T g v)⟫_𝕜 := by
         rw [← re_inner_apply_star_mul_self hT, hs, mul_assoc, map_mul, mul_apply_eq_comp, hT,
-          map_mul, mul_apply_eq_comp]
-    _ ≤ ‖T c (T g v)‖ * ‖T g v‖ := re_inner_le_norm _ _
-    _ ≤ r ^ 2 := by
-        rw [h1, sq]
-        exact mul_le_mul h' h (norm_nonneg _) hr
+          map_mul, mul_apply_eq_comp, inner_re_symm]
+    _ ≤ ‖T g v‖ * ‖T g' v‖ := h ▸ re_inner_le_norm _ _
 
 end Seminormed
 
