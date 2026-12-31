@@ -21,9 +21,7 @@ For a finite set `I` in a finite linear order, the inversions (`Finset.inversion
 `i ↦ decide (i ∈ I)` are the pairs `a < b` with `a ∈ I` and `b ∉ I`. This file computes their number
 for `I` in `Fin n` from the size of `I` and the sum of its elements.
 
-These are the exponents of `q` when the Gaussian binomial is written as a sum over sets
-(`TauCeti.sum_powersetCard_pow_card_inversions`), and the numbers of free entries of the
-unitriangular matrices `Finset.inversionUnipotent`.
+These are the numbers of free entries of the unitriangular matrices `Finset.inversionUnipotent`.
 
 ## Main results
 

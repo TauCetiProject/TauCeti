@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finset.Inversions.Subset
+public import TauCeti.LinearAlgebra.Basis.Flag
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.RingTheory.Idempotents.Radical
@@ -39,6 +40,10 @@ minuscule diagonal matrices over a discrete valuation ring.
 * `Finset.inversionUnipotent_add`, `Finset.inversionUnipotent_injective`: the map `u_I` is an
   injective homomorphism from the additive group of functions on the inversions of `I`.
 * `Finset.map_inversionUnipotent`: base change along a ring homomorphism.
+* `Finset.echelonRow_basisFun_apply`: the rows of a reduced echelon matrix are columns of `u_I(x)`,
+  for `I` the complement of the set of pivots.
+* `Finset.exists_span_col_inversionUnipotent_eq`: every subspace of `F ^ n` is spanned by the
+  columns `b ∉ I` of some `u_I(x)`.
 -/
 
 public section
@@ -182,5 +187,61 @@ theorem map_inversionUnipotent {B : Type*} [CommRing B] (f : A →+* B) (I : Fin
   split_ifs <;> simp
 
 end CommRing
+
+/-! ### Reduced echelon matrices -/
+
+section Echelon
+
+variable {n : ℕ}
+
+/-- The free entries of a reduced echelon matrix with pivot set `S` are the inversions of the
+complement of `S`, with the coordinates exchanged. -/
+theorem swap_mem_echelonFreeEntries_iff {S : Finset (Fin n)} {p : Fin n × Fin n} :
+    p.swap ∈ S.echelonFreeEntries ↔ p ∈ univ.inversions fun i ↦ decide (i ∈ Sᶜ) := by
+  rw [mem_echelonFreeEntries, mem_univ_inversions_decide_mem, Prod.fst_swap, Prod.snd_swap,
+    mem_compl, notMem_compl]
+  tauto
+
+/-- **Rows of echelon matrices as columns of `u_I(x)`.** The row with pivot `s` of the reduced
+echelon matrix with pivot set `S` and free entries `a` is the column `s` of `u_I(x)`, for `I` the
+complement of `S` and `x (i, j) = a (j, i)`. If `s` is not a pivot, both are the unit vector at
+`s`. -/
+theorem echelonRow_basisFun_apply {A : Type*} [Ring A] {S : Finset (Fin n)}
+    (a : S.echelonFreeEntries → A) (s i : Fin n) :
+    (Pi.basisFun A (Fin n)).echelonRow S a s i =
+      inversionUnipotent Sᶜ (fun p ↦ a ⟨p.val.swap, swap_mem_echelonFreeEntries_iff.2 p.property⟩)
+        i s := by
+  have h := Module.Basis.repr_echelonRow (b := Pi.basisFun A (Fin n)) S a s i
+  rw [Pi.basisFun_repr] at h
+  rw [h, coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply]
+  refine ite_congr rfl (fun _ ↦ rfl) fun _ ↦ dite_congr ?_ (fun _ ↦ rfl) fun _ ↦ rfl
+  exact propext (swap_mem_echelonFreeEntries_iff (p := (i, s)))
+
+/-- **Every subspace is spanned by columns of some `u_I(x)`.** For a subspace `W` of `F ^ n` there
+are a set `I` and an `x` such that the columns `b ∉ I` of `u_I(x)` span `W`. They are the reduced
+echelon basis of `W`, and `I` is the complement of its set of pivots. -/
+theorem exists_span_col_inversionUnipotent_eq {F : Type*} [DivisionRing F]
+    (W : Submodule F (Fin n → F)) :
+    ∃ (I : Finset (Fin n)) (x : (univ.inversions fun i ↦ decide (i ∈ I)) → F),
+      Submodule.span F ((inversionUnipotent I x : Matrix (Fin n) (Fin n) F).col '' {b | b ∉ I}) =
+        W := by
+  let e := Pi.basisFun F (Fin n)
+  let a := e.flagCellEquiv (e.flagPivots W) ⟨W, rfl⟩
+  have hW : Submodule.span F (Set.range fun s : e.flagPivots W ↦
+      e.echelonRow (e.flagPivots W) a s) = W := by
+    rw [← Module.Basis.coe_flagCellEquiv_symm_apply, Equiv.symm_apply_apply]
+  let x (p : univ.inversions fun i ↦ decide (i ∈ (e.flagPivots W)ᶜ)) : F :=
+    a ⟨p.val.swap, swap_mem_echelonFreeEntries_iff.2 p.property⟩
+  have hcol (s : Fin n) : e.echelonRow (e.flagPivots W) a s =
+      (inversionUnipotent (e.flagPivots W)ᶜ x : Matrix (Fin n) (Fin n) F).col s := by
+    ext i
+    rw [col_apply, echelonRow_basisFun_apply]
+  have hS : {b | b ∉ (e.flagPivots W)ᶜ} = (e.flagPivots W : Set (Fin n)) := by
+    ext b
+    simp
+  simp only [hcol] at hW
+  exact ⟨(e.flagPivots W)ᶜ, x, by rwa [hS, Set.image_eq_range]⟩
+
+end Echelon
 
 end Finset

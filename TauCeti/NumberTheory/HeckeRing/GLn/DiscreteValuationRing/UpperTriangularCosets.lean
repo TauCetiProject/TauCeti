@@ -8,16 +8,16 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.SubsetInversions
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
-import TauCeti.Combinatorics.Enumerative.WordsOfContent.MacMahon
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Upper triangular representatives of the minuscule double cosets of `GL_n`
 
-Let `R` be a discrete valuation ring with uniformizer `ϖ`, finite residue field and fraction field
-`K`, and let `K₀ = GL_n(R)`. For `j ≤ n` let `η_j = diag(ϖ, …, ϖ, 1, …, 1)`, with `j` entries `ϖ`
-(`HeckeRing.GLn.minusculeDiag`). This file gives upper triangular representatives of the left cosets
-of `K₀` in `K₀ η_j K₀`.
+Let `R` be a discrete valuation ring with uniformizer `ϖ` and residue field `k`, let `K` be a field
+and an `R`-algebra in which `ϖ` is not zero, and let `K₀ = GL_n(R)`. For `j ≤ n` let
+`η_j = diag(ϖ, …, ϖ, 1, …, 1)`, with `j` entries `ϖ` (`HeckeRing.GLn.minusculeDiag`). This file
+gives upper triangular representatives of the left cosets of `K₀` in `K₀ η_j K₀`.
 
 An *inversion* of a set `I` of indices is a pair `a < b` with `a ∈ I` and `b ∉ I`, that is, an
 inversion (`Finset.inversions`) of the word `i ↦ decide (i ∈ I)`. For a function `x` on the
@@ -25,13 +25,15 @@ inversions of `I` let `u_I(x)` be the unipotent matrix with entries `x` at the i
 `0` at the other places off the diagonal (`Finset.inversionUnipotent`), and let `ϖ^I` be the
 diagonal matrix with entries `ϖ` at `I` and `1` elsewhere. The representatives are the matrices
 `u_I(x) ϖ^I`, for the `j`-element sets `I`, with `x` running over a set of representatives modulo
-`ϖ`. So the set `I` contributes `q ^ inv(I)` cosets, for a residue field of `q` elements, where
+`ϖ`. For a finite residue field of `q` elements the set `I` contributes `q ^ inv(I)` cosets, where
 `inv(I)` is the number of inversions of `I`.
 
 The matrices lie in different cosets: if `u_J(y) ϖ^J = u_I(x) ϖ^I k` with `k` integral, then
-comparing entries gives `I = J` and `x ≡ y` modulo `ϖ`. They represent all cosets because there are
-`∑_I q ^ inv(I)` of them, which is the Gaussian binomial `[n, j]_q`, the number of left cosets in
-`K₀ η_j K₀` (`HeckeRing.GLn.degree_minusculeCoset`).
+comparing entries gives `I = J` and `x ≡ y` modulo `ϖ`. They represent all cosets because the coset
+`g K₀` in `K₀ η_j K₀` is determined by the kernel of the reduction of `gᵀ`
+(`HeckeRing.GLn.mul_inv_mem_integralGL_iff_residueKer_eq`), that is, by the column space `W ⊆ kⁿ` of
+the reduction of `g`, and `W` is spanned by the columns `b ∉ I` of `u_I(x)` for some `I` and `x`
+over `k`, its reduced echelon basis (`Finset.exists_span_col_inversionUnipotent_eq`).
 
 For `n = 2` and `j = 1` these are the representatives `!![π, α i; 0, 1]` and `diag(1, π)` of
 `TauCeti.isCosetSystem_diagGL_upperTriangular`. The representatives in
@@ -131,6 +133,18 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
     · simp [(ne_of_mem_erase hc).symm, hcI]
     · simp [hcb, hcI]
 
+/-- If a ring homomorphism `f` sends `ϖ` to the unit `π`, it sends `u_I(x) ϖ^I` to
+`u_I(f ∘ x) π^I`. -/
+private theorem map_inversionUnipotent_mul_diagonal {B : Type*} [CommRing B] (f : A →+* B) {ϖ : A}
+    {π : Bˣ} (hπ : f ϖ = π) (I : Finset ι) (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
+    ((inversionUnipotent I x : Matrix ι ι A) * diagonal fun a ↦ if a ∈ I then ϖ else 1).map f =
+      (inversionUnipotent I (f ∘ x) *
+        GeneralLinearGroup.diagonal fun a ↦ if a ∈ I then π else 1 : GL ι B) := by
+  rw [Matrix.map_mul, diagonal_map (map_zero _), ← map_inversionUnipotent, Units.val_mul,
+    GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.val_map_apply]
+  congr 2 with a
+  split_ifs <;> simp [hπ]
+
 end Relations
 
 /-! ### The coset system -/
@@ -154,11 +168,8 @@ theorem inversionUnipotent_mul_diagonal_mem_doubleCoset (hϖ : Irreducible ϖ)
     split_ifs <;> simp
   rw [mem_doubleCoset_minusculeDiag_iff hϖ hπ (card_finset_fin_le I)]
   refine ⟨inversionUnipotent I x * diagonal fun a ↦ if a ∈ I then ϖ else 1,
-    (diagonal fun a ↦ if a ∈ I then 1 else ϖ) * (inversionUnipotent I x)⁻¹.val, ?_, ?_, ?_⟩
-  · rw [Matrix.map_mul, diagonal_map (map_zero _), ← map_inversionUnipotent, Units.val_mul,
-      GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.val_map_apply]
-    congr 2 with a
-    split_ifs <;> simp [hπ]
+    (diagonal fun a ↦ if a ∈ I then 1 else ϖ) * (inversionUnipotent I x)⁻¹.val,
+    map_inversionUnipotent_mul_diagonal _ hπ I x, ?_, ?_⟩
   · rw [Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _), hdiag, Matrix.smul_mul, Matrix.one_mul,
       Matrix.mul_smul, ← Units.val_mul, mul_inv_cancel, Units.val_one]
   · have hu : (inversionUnipotent I x : Matrix (Fin n) (Fin n) R).det = 1 :=
@@ -182,14 +193,10 @@ private theorem exists_mul_diagonal_eq_of_mem_integralGL (hϖ : Irreducible ϖ)
   obtain ⟨k, hk⟩ := h
   refine ⟨k, Matrix.map_injective
     (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ) ?_⟩
-  have hD (S : Finset (Fin n)) : (diagonal fun a ↦ if a ∈ S then ϖ else 1).map (algebraMap R K) =
-      ((GeneralLinearGroup.diagonal fun a ↦ if a ∈ S then π else 1 : GL (Fin n) K) :
-        Matrix (Fin n) (Fin n) K) := by
-    rw [diagonal_map (map_zero _), GeneralLinearGroup.coe_diagonal_apply]
-    congr 1 with a
-    split_ifs <;> simp [hπ]
-  simpa only [Matrix.map_mul, hD, ← GeneralLinearGroup.val_map_apply, map_inversionUnipotent,
-    Units.val_mul] using congrArg Units.val (eq_mul_of_inv_mul_eq hk.symm)
+  dsimp only
+  rw [map_inversionUnipotent_mul_diagonal _ hπ, Matrix.map_mul,
+    map_inversionUnipotent_mul_diagonal _ hπ, ← GeneralLinearGroup.val_map_apply, ← Units.val_mul]
+  exact congrArg Units.val (eq_mul_of_inv_mul_eq hk.symm)
 
 /-- **The left cosets `u_I(x) ϖ^I GL_n(R)` are distinct**: for `I` of a given size, such a coset
 determines `I` and the residues of the integral entries `x`. -/
@@ -211,43 +218,84 @@ private theorem injective_mk_inversionUnipotent_mul_diagonal (hϖ : Irreducible 
     hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
   exact dvd_sub_of_mul_diagonal_eq hk p
 
+/-- For `x` integral with reduction `x'`, the kernel of the reduction of `(u_I(x) ϖ^I)ᵀ` consists of
+the `y` with `(y u_I(x'))_b = 0` for all `b ∉ I`. -/
+private theorem mem_residueKer_transpose_iff (hϖ : Irreducible ϖ) (I : Finset (Fin n))
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → R) (y : Fin n → ResidueField R) :
+    y ∈ ((inversionUnipotent I x : Matrix (Fin n) (Fin n) R) *
+        diagonal fun a ↦ if a ∈ I then ϖ else 1)ᵀ.residueKer ↔
+      ∀ b ∉ I, (y ᵥ* (inversionUnipotent I (residue R ∘ x) :
+        Matrix (Fin n) (Fin n) (ResidueField R))) b = 0 := by
+  rw [mem_residueKer, transpose_map, Matrix.map_mul, mulVec_transpose, ← vecMul_vecMul,
+    ← GeneralLinearGroup.val_map_apply, map_inversionUnipotent, diagonal_map (map_zero _),
+    funext_iff]
+  refine forall_congr' fun b ↦ ?_
+  rw [vecMul_diagonal]
+  by_cases hb : b ∈ I <;> simp [hb, (residue_eq_zero_iff ϖ).2 hϖ.not_isUnit]
+
+/-- **The left cosets `u_I(x) ϖ^I GL_n(R)` cover `GL_n(R) η_j GL_n(R)`**, for the `j`-element sets
+`I` and `x` running over representatives of the residue classes. -/
+private theorem exists_inv_mul_mem_integralGL (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {j : ℕ} (hj : j ≤ n) {κ : Type*} {α : κ → R} (hα : Function.Surjective (residue R ∘ α))
+    {g : GL (Fin n) K}
+    (hg : g ∈ doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n)) (integralGL R K (Fin n))) :
+    ∃ I : Finset (Fin n), #I = j ∧ ∃ c : (univ.inversions fun i ↦ decide (i ∈ I)) → κ,
+      (inversionUnipotent I (algebraMap R K ∘ α ∘ c) *
+        GeneralLinearGroup.diagonal fun a ↦ if a ∈ I then π else 1)⁻¹ * g ∈
+          integralGL R K (Fin n) := by
+  have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible (K := K) hϖ hπ
+  obtain ⟨A, B, hA, hAB, hdet⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ hj _).1
+    ((transpose_mem_doubleCoset_minusculeDiag_iff π j g).2 hg)
+  -- the column space of the reduction of `g` is spanned by the columns `b ∉ I` of some `u_I(x)`
+  obtain ⟨I, x, hW⟩ := exists_span_col_inversionUnipotent_eq
+    (Submodule.span (ResidueField R) (Set.range (A.map (residue R)).row))
+  choose c hc using fun p ↦ hα (x p)
+  obtain ⟨A', B', hA', hAB', hdet'⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ
+    (card_finset_fin_le I) _).1
+    ((transpose_mem_doubleCoset_minusculeDiag_iff π #I _).2
+      (inversionUnipotent_mul_diagonal_mem_doubleCoset hϖ hπ I (α ∘ c)))
+  obtain rfl : A' = ((inversionUnipotent I (α ∘ c) : Matrix (Fin n) (Fin n) R) *
+      diagonal fun a ↦ if a ∈ I then ϖ else 1)ᵀ := Matrix.map_injective hinj <| by
+    dsimp only
+    rw [hA', transpose_map, map_inversionUnipotent_mul_diagonal _ hπ,
+      GeneralLinearGroup.coe_unop_transposeMulEquiv]
+  have hker : A.residueKer = ((inversionUnipotent I (α ∘ c) : Matrix (Fin n) (Fin n) R) *
+      diagonal fun a ↦ if a ∈ I then ϖ else 1)ᵀ.residueKer := by
+    ext y
+    have hx : residue R ∘ α ∘ c = x := funext hc
+    rw [mem_residueKer_transpose_iff hϖ, mem_residueKer, hx]
+    -- both sides say that `y` is orthogonal to this column space
+    have h := congrArg (· ≤ LinearMap.ker (dotProductBilin (ResidueField R) (ResidueField R) y)) hW
+    simp only [Submodule.span_le, Set.subset_def, Set.forall_mem_image, Set.forall_mem_range,
+      Set.mem_ofPred_eq, SetLike.mem_coe, LinearMap.mem_ker, dotProductBilin_apply_apply] at h
+    simp only [funext_iff, mulVec_apply, vecMul_apply, dotProduct_comm _ y, Pi.zero_apply]
+    exact h.symm.to_iff
+  have h := (mul_inv_mem_integralGL_iff_residueKer_eq hϖ hinj hA hAB hA' hAB').2 hker
+  have hI : #I = j := by
+    rw [← finrank_residueKer_eq_of_associated_det hϖ hAB' hdet', ← hker,
+      finrank_residueKer_eq_of_associated_det hϖ hAB hdet]
+  refine ⟨I, hI, c, ?_⟩
+  rwa [← transpose_inv_mul_transpose_mem_integralGL_iff,
+    GeneralLinearGroup.transposeMulEquiv_transposeMulEquiv,
+    GeneralLinearGroup.transposeMulEquiv_transposeMulEquiv] at h
+
 /-- **Upper triangular representatives of `K₀ η_j K₀`.** Let `K₀ = GL_n(R)` and `j ≤ n`, and let
-`α : κ → R` be a system of representatives of the finite residue field. The matrices
-`u_I(α ∘ c) ϖ^I`, for the `j`-element subsets `I` of `Fin n` and all functions `c` from the
-inversions of `I` to `κ`, name each left coset of `K₀` in `K₀ η_j K₀` exactly once. -/
-theorem isCosetSystem_minusculeDiag_upperTriangular [Finite (ResidueField R)]
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ} (hj : j ≤ n) {κ : Type*} {α : κ → R}
+`α : κ → R` be a system of representatives of the residue field. The matrices `u_I(α ∘ c) ϖ^I`, for
+the `j`-element subsets `I` of `Fin n` and all functions `c` from the inversions of `I` to `κ`, name
+each left coset of `K₀` in `K₀ η_j K₀` exactly once. -/
+theorem isCosetSystem_minusculeDiag_upperTriangular (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {j : ℕ} (hj : j ≤ n) {κ : Type*} {α : κ → R}
     (hα : Function.Bijective (residue R ∘ α)) :
     Subgroup.IsCosetSystem (integralGL R K (Fin n)) (integralGL R K (Fin n)) (minusculeDiag π n j)
       fun p : (I : {I : Finset (Fin n) // #I = j}) ×
           ((univ.inversions fun i ↦ decide (i ∈ I.val)) → κ) ↦
         inversionUnipotent p.1.val (algebraMap R K ∘ α ∘ p.2) *
           GeneralLinearGroup.diagonal fun a ↦ if a ∈ p.1.val then π else 1 := by
-  have hinj := injective_mk_inversionUnipotent_mul_diagonal (n := n) hϖ hπ j hα.injective
-  refine Subgroup.isCosetSystem_iff_injective_and_range_eq.2 ⟨hinj, ?_⟩
-  -- the classes of the representatives lie in the set of cosets in `K₀ η_j K₀`, and both sets have
-  -- `[n, j]_q` elements
-  have := Finite.of_injective _ hα.injective
-  have := (Equiv.ofBijective _ hα).nonempty
-  have hcard := natCard_sigma_inversions_fun n j κ
-  rw [Nat.card_congr (Equiv.ofBijective _ hα)] at hcard
-  have himage : Nat.card (QuotientGroup.mk '' doubleCoset (minusculeDiag π n j)
-      (integralGL R K (Fin n)) (integralGL R K (Fin n)) :
-        Set (GL (Fin n) K ⧸ integralGL R K (Fin n))) =
-      gaussianBinomial (Nat.card (ResidueField R)) n j := by
-    rw [← (Subgroup.isCosetSystem_out_mul _ _ _).natCard_eq,
-      (Subgroup.isCosetSystem_out_mul _ _ _).natCard_eq_relIndex,
-      ← degree_minusculeCoset hϖ hπ hj, minusculeCoset_def, HeckeCoset.degree_mk]
-  obtain ⟨I, -, hI⟩ := exists_subset_card_eq (s := (univ : Finset (Fin n))) (n := j) (by simpa)
-  have : Nonempty ((I : {I : Finset (Fin n) // #I = j}) ×
-      ((univ.inversions fun i ↦ decide (i ∈ I.val)) → κ)) :=
-    ⟨⟨I, hI⟩, Classical.arbitrary _⟩
-  refine Set.eq_of_subset_of_ncard_le ?_ (le_of_eq ?_)
-    (Nat.finite_of_card_ne_zero (by rw [himage, ← hcard]; exact Nat.card_pos.ne'))
-  · rintro _ ⟨⟨⟨I, rfl⟩, c⟩, rfl⟩
-    exact ⟨_, inversionUnipotent_mul_diagonal_mem_doubleCoset hϖ hπ I (α ∘ c), rfl⟩
-  · rw [← Nat.card_coe_set_eq, himage, ← hcard, ← Nat.card_coe_set_eq,
-      Nat.card_range_of_injective hinj]
+  refine ⟨?_, fun g hg ↦ ?_, injective_mk_inversionUnipotent_mul_diagonal hϖ hπ j hα.injective⟩
+  · rintro ⟨⟨I, rfl⟩, c⟩
+    exact inversionUnipotent_mul_diagonal_mem_doubleCoset hϖ hπ I (α ∘ c)
+  · obtain ⟨I, hI, c, hc⟩ := exists_inv_mul_mem_integralGL hϖ hπ hj hα.surjective hg
+    exact Set.mem_iUnion.2 ⟨⟨⟨I, hI⟩, c⟩, (mem_leftCoset_iff _).2 hc⟩
 
 /-- **`[K₀ η_j K₀]` as a sum over upper triangular matrices.** Let `K₀ = GL_n(R)` and `j ≤ n`, and
 let `α : κ → R` be a system of representatives of the residue field. On a `K₀`-invariant vector `v`
@@ -264,7 +312,6 @@ theorem doubleCosetOperator_minusculeDiag_apply_eq_sum_upperTriangular {S V : Ty
         ∑ c : (univ.inversions fun i ↦ decide (i ∈ I)) → κ,
         ρ (inversionUnipotent I (algebraMap R K ∘ α ∘ c) *
           GeneralLinearGroup.diagonal fun a ↦ if a ∈ I then π else 1) v := by
-  have : Finite (ResidueField R) := Finite.of_surjective _ hα.surjective
   rw [Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem
     (isCosetSystem_minusculeDiag_upperTriangular hϖ hπ hj hα) hv, finsum_eq_sum_of_fintype,
     Fintype.sum_sigma]
