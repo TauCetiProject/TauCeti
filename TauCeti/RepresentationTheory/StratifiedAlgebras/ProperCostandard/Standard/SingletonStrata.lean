@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Essential
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Orthogonality
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 
 /-!
 # The essential order for singleton strata
 
-For a standardly stratified partial order, proper and ordinary costandards
-have the same support. Indeed, maps from a standard-filtered module detect
-the same labels for either target. Apply this to the projective covers.
+For an adapted partial order, maps from a standard-filtered module detect
+the same labels for proper and ordinary costandards. For a standardly
+stratified partial order, apply this to the projective covers.
 
 Alternatively, division endomorphism rings identify the costandards themselves
 even without standard stratification. Both arguments give the essential relation
@@ -56,11 +57,9 @@ theorem HasDivisionStandardEnds.stratumEssentialLE_id (hd : HasDivisionStandardE
   rw [← nontrivial_iff_exists_ne, ← nontrivial_iff_exists_ne]
   exact ((Iso.refl (D.P i)).homCongr (hd.properCostandardIsoCostandard hι j)).nontrivial_congr
 
-namespace IsStandardlyStratified
-
 /-- On a standard flag for any exact structure, a nonzero map to a costandard
 exists precisely when there is one to its proper costandard. -/
-theorem exists_hom_properCostandard_ne_zero_iff (h : IsStandardlyStratified D)
+theorem IsAdapted.exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D)
     (hι : ∀ i, IsEssentialMono (ι i)) {B : ExactStructure (ModuleCat.{v} R)}
     {s : Set I} {M : ModuleCat.{v} R} (hM : B.hasFiniteFlag (standardObjects D.P s) M)
     (j : I) : (∃ f : M ⟶ properCostandard ι j, f ≠ 0) ↔ ∃ f : M ⟶ costandard E j, f ≠ 0 := by
@@ -97,11 +96,9 @@ theorem exists_hom_properCostandard_ne_zero_iff (h : IsStandardlyStratified D)
 
 /-- For singleton strata, standard stratification suffices for agreement with
 the essential order defined using ordinary costandards. -/
-theorem stratumEssentialLE_id (h : IsStandardlyStratified D)
+theorem IsStandardlyStratified.stratumEssentialLE_id (h : IsStandardlyStratified D)
     (hι : ∀ i, IsEssentialMono (ι i)) : stratumEssentialLE D ι id = essentialLE D E :=
   stratumEssentialLE_id_of_same_support fun i ↦
-    h.exists_hom_properCostandard_ne_zero_iff hι (h.hasFiniteFlag_P i)
-
-end IsStandardlyStratified
+    h.isAdapted.exists_hom_properCostandard_ne_zero_iff hι (h.hasFiniteFlag_P i)
 
 end TauCeti.StratifiedAlgebras
