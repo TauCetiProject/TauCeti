@@ -33,7 +33,8 @@ and every index in the support of `g` is at least `i`. This decomposition suppor
 ordered monomials by removing one occurrence of their least variable.
 
 It also contains the residual step of the staircase argument: two nonnegative finitely supported
-functions of equal mass lose their smaller matched weight, leaving smaller supports; the
+functions of equal mass lose their smaller matched weight, after which neither support has grown and
+the sum of the two support sizes has dropped (`Finsupp.exists_residual_marginals`); the
 support characterization `Finsupp.single_one_add_single_one_le_iff` of division by a squarefree
 quadratic monomial `single u 1 + single v 1` (`u ≠ v`); and subadditive/scaling `Finsupp.sum`
 estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
@@ -101,8 +102,8 @@ theorem mapRange_le_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearO
     g₁.mapRange f hf₀ ≤ g₂.mapRange f hf₀ ↔ g₁ ≤ g₂ := by
   simp [Finsupp.le_def, hf.le_iff_le]
 
-/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the
-pointwise `<` order on finitely supported functions. -/
+/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the strict
+order `<` on finitely supported functions: pointwise `≤`, with strict inequality at some index. -/
 theorem mapRange_lt_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearOrder α] [Preorder β]
     {f : α → β} (hf : StrictMono f) (hf₀ : f 0 = 0) {g₁ g₂ : ι →₀ α} :
     g₁.mapRange f hf₀ < g₂.mapRange f hf₀ ↔ g₁ < g₂ := by
@@ -215,8 +216,10 @@ open Finset
 variable {α β R : Type*} [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
   [ExistsAddOfLE R]
 
-/-- Removing the smaller of the weights at `a` and `b` from both marginals leaves nonnegative
-residuals with smaller supports, and equal masses. -/
+/-- Let `f` and `g` be nonnegative of equal mass, with `a` in the support of `f` and `b` in the
+support of `g`. Some weight `c ≥ 0` (in the proof, the smaller of `f a` and `g b`) can be removed
+from `f` at `a` and from `g` at `b`, leaving nonnegative residuals of equal mass. Their supports are
+contained in those of `f` and `g`, and the sum of the two support sizes strictly decreases. -/
 theorem exists_residual_marginals (f : α →₀ R) (g : β →₀ R) (hf : 0 ≤ f) (hg : 0 ≤ g)
     (hmass : f.sum (fun _ r => r) = g.sum (fun _ r => r)) {a : α} {b : β}
     (ha : a ∈ f.support) (hb : b ∈ g.support) :
