@@ -30,10 +30,8 @@ So the corner ranks of `g` and these minors together separate the double cosets 
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.exists_eq_mul_permutationGL_mul_diagGL_mul`: the normal form
-  `g = u P_w D u'`.
-* `Matrix.GeneralLinearGroup.bruhatPerm_spec`: in this normal form `w` can be taken to be
-  `bruhatPerm g`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_spec`: the normal form `g = u P_w D u'`, with
+  `w = bruhatPerm g`.
 * `TauCeti.principalMinor_permutationGL_inv_mul`: the leading principal minors of
   `P_w⁻¹ (u P_w D u')` are the products of the leading entries of `D`.
 * `Matrix.GeneralLinearGroup.exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq`: corner
@@ -110,13 +108,15 @@ section Field
 
 variable {k : Type*} [Field k] {n : ℕ}
 
-/-- The Bruhat normal form of `g`, with the permutation `bruhatPerm g`. -/
+/-- **Bruhat normal form.** Every invertible matrix `g` over a field is a product `u P_w D u'` with
+`u` and `u'` upper unitriangular, `P_w` the permutation matrix of `w = bruhatPerm g`, and `D`
+diagonal. -/
 theorem bruhatPerm_spec (g : GL (Fin n) k) :
     ∃ d : Fin n → kˣ, ∃ u ∈ upperUnitriangularGroup (Fin n) k,
       ∃ u' ∈ upperUnitriangularGroup (Fin n) k,
         g = u * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * u' := by
   obtain ⟨u, hu, b, hb, hg⟩ :=
-    (mem_doubleCoset_permutationGL_iff _).1 (bruhatPerm_eq_iff (g := g).1 rfl)
+    (mem_doubleCoset_permutationGL_iff _).1 (mem_doubleCoset_bruhatPerm g)
   let t := UpperTriangularGroup.diag ⟨b, hb⟩
   refine ⟨t, u, unitriangularInversionGroup_le_upperUnitriangularGroup _ hu,
     (GeneralLinearGroup.diagonal t)⁻¹ * b, ?_, hg.trans (by group)⟩
@@ -124,14 +124,6 @@ theorem bruhatPerm_spec (g : GL (Fin n) k) :
   have := (Subgroup.mem_normalizer_iff.1
     (inv_mem (UpperUnitriangularGroup.diagGL_mem_normalizer t)) _).1 this
   simpa [mul_assoc] using this
-
-/-- **Bruhat normal form.** Every invertible matrix over a field is a product `u P_w D u'` with `u`
-and `u'` upper unitriangular, `P_w` a permutation matrix and `D` diagonal. -/
-theorem exists_eq_mul_permutationGL_mul_diagGL_mul (g : GL (Fin n) k) :
-    ∃ (w : Equiv.Perm (Fin n)) (d : Fin n → kˣ), ∃ u ∈ upperUnitriangularGroup (Fin n) k,
-      ∃ u' ∈ upperUnitriangularGroup (Fin n) k,
-        g = u * (permutationGL w * GeneralLinearGroup.diagonal d) * u' :=
-  ⟨bruhatPerm g, bruhatPerm_spec g⟩
 
 /-- For `w = bruhatPerm g`, the leading principal minors of `P_w⁻¹ g` do not change if `g` is
 multiplied by upper unitriangular matrices on both sides. -/

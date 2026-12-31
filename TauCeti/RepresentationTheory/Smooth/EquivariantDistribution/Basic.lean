@@ -27,7 +27,12 @@ statement about this subspace, in which no distribution appears.
 
 * `TauCeti.eigendistributionKer_le_ker_iff`: a linear map vanishes on this subspace if and only if
   it is `χ`-equivariant.
+* `TauCeti.apply_sub_smul_mem_eigendistributionKer`: it contains the functions `h • f - χ h • f`.
+* `TauCeti.mem_eigendistributionKer_of_apply_eq`: over a field, it contains every function fixed by
+  some `h` with `χ h ≠ 1`.
 * `TauCeti.map_mem_eigendistributionKer`: functoriality.
+* `TauCeti.map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer`: it is the image of the
+  corresponding subspace of any representation which maps onto the test functions.
 * `TauCeti.congrLeftₗ_mem_eigendistributionKer`: a homeomorphism which intertwines the action with
   a twist of it preserving `χ` maps the subspace to itself.
 * `TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`: over a field, and for a continuous
@@ -51,14 +56,30 @@ variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction 
 variable (X) in
 /-- The subspace of the test functions on `X` spanned by the functions `h • f - χ h • f`. A linear
 map `T` on the test functions vanishes on it if and only if `T (h • f) = χ h • T f` for all `h` and
-`f`; see `TauCeti.eigendistributionKer_le_ker_iff`. This is an abbreviation, so that the lemmas on
-coinvariant kernels apply to it, such as
-`Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq` and
-`Representation.IntertwiningMap.map_coinvariantsKer_of_surjective`. -/
-abbrev eigendistributionKer (χ : H →* kˣ) : Submodule k (compactlySupported k X k) :=
+`f`; see `TauCeti.eigendistributionKer_le_ker_iff`. -/
+def eigendistributionKer (χ : H →* kˣ) : Submodule k (compactlySupported k X k) :=
   Coinvariants.ker (charTwist χ⁻¹ (compactlySupportedRep k H X k))
 
 variable {χ : H →* kˣ}
+
+variable (X χ) in
+/-- The eigendistribution kernel is the coinvariant kernel of the twist by `χ⁻¹` of the
+representation on the test functions. -/
+theorem eigendistributionKer_def : eigendistributionKer X χ =
+    Coinvariants.ker (charTwist χ⁻¹ (compactlySupportedRep k H X k)) :=
+  (rfl)
+
+/-- The functions `h • f - χ h • f` lie in the eigendistribution kernel. -/
+theorem apply_sub_smul_mem_eigendistributionKer (h : H) (f : compactlySupported k X k) :
+    compactlySupportedRep k H X k h f - (χ h : k) • f ∈ eigendistributionKer X χ :=
+  eigendistributionKer_def X χ ▸ apply_sub_smul_mem_coinvariantsKer_charTwist_inv h f
+
+/-- Over a field, a test function fixed by some `h` with `χ h ≠ 1` lies in the eigendistribution
+kernel. -/
+theorem mem_eigendistributionKer_of_apply_eq {k : Type*} [Field k] {χ : H →* kˣ} {h : H}
+    {f : compactlySupported k X k} (hf : compactlySupportedRep k H X k h f = f) (hχ : χ h ≠ 1) :
+    f ∈ eigendistributionKer X χ :=
+  eigendistributionKer_def X χ ▸ mem_coinvariantsKer_charTwist_inv_of_apply_eq hf hχ
 
 /-- A linear map `T` on the test functions vanishes on the eigendistribution kernel if and only if
 it is `χ`-equivariant, that is, `T (h • f) = χ h • T f` for all `h` and `f`. -/
@@ -66,7 +87,7 @@ theorem eigendistributionKer_le_ker_iff {M : Type*} [AddCommGroup M] [Module k M
     {T : compactlySupported k X k →ₗ[k] M} :
     eigendistributionKer X χ ≤ LinearMap.ker T ↔
       ∀ h f, T (compactlySupportedRep k H X k h f) = χ h • T f := by
-  simp [coinvariantsKer_charTwist_inv_le_iff, sub_eq_zero, Units.smul_def]
+  simp [eigendistributionKer_def, coinvariantsKer_charTwist_inv_le_iff, sub_eq_zero, Units.smul_def]
 
 /-- Let `L` be a linear map from the test functions on `X` to those on `X'` with
 `L (h • f) = θ h • L f`, where `χ' (θ h) = χ h`. Then `L` maps the eigendistribution kernel of `χ`
@@ -77,9 +98,22 @@ theorem map_mem_eigendistributionKer {H' X' : Type*} [Group H'] [TopologicalSpac
     (hL : ∀ h f, L (compactlySupportedRep k H X k h f) =
       compactlySupportedRep k H' X' k (θ h) (L f)) (hθ : ∀ h, χ' (θ h) = χ h)
     {f : compactlySupported k X k} (hf : f ∈ eigendistributionKer X χ) :
-    L f ∈ eigendistributionKer X' χ' :=
-  coinvariantsKer_map_le _ (ρ' := charTwist χ'⁻¹ (compactlySupportedRep k H' X' k)) θ L
+    L f ∈ eigendistributionKer X' χ' := by
+  rw [eigendistributionKer_def] at hf ⊢
+  exact coinvariantsKer_map_le _ (ρ' := charTwist χ'⁻¹ (compactlySupportedRep k H' X' k)) θ L
     (fun h f ↦ by simp [hL, hθ]) ⟨f, hf, rfl⟩
+
+/-- Let `φ` be a surjective intertwining map from a representation `ρ` of `H` onto the test
+functions on `X`. Then the eigendistribution kernel is the image of the coinvariant kernel of the
+twist of `ρ` by `χ⁻¹`, that is, of the span of the vectors `ρ h v - χ h • v`. -/
+theorem map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer {V : Type*} [AddCommGroup V]
+    [Module k V] {ρ : Representation k H V} {φ : IntertwiningMap ρ (compactlySupportedRep k H X k)}
+    (hφ : Function.Surjective φ) :
+    (Coinvariants.ker (charTwist χ⁻¹ ρ)).map φ.toLinearMap = eigendistributionKer X χ := by
+  have : (IntertwiningMap.charTwistLinearEquiv χ⁻¹ φ).toLinearMap = φ.toLinearMap :=
+    LinearMap.ext fun v ↦ by simp
+  rw [eigendistributionKer_def, ← this]
+  exact IntertwiningMap.map_coinvariantsKer_of_surjective _ (by simpa using hφ)
 
 /-- Let `τ` be a homeomorphism of `X` with `τ (h • x) = θ h • τ x`, where `θ` preserves `χ`. Then
 transport along `τ` maps the eigendistribution kernel to itself. -/
@@ -105,6 +139,6 @@ theorem eigendistributionKer_eq_top_of_not_isSmoothCharacter {k H X : Type*} [Fi
   obtain ⟨h, hhf, hh⟩ : ∃ h ∈ (compactlySupportedRep k H X k).stabilizer f, χ h ≠ 1 := by
     by_contra! h
     exact hχ (isSmoothCharacter_iff.2 (Subgroup.isOpen_mono h (IsSmooth.isOpen_stabilizer f)))
-  exact mem_coinvariantsKer_charTwist_inv_of_apply_eq (mem_stabilizer.1 hhf) hh
+  exact mem_eigendistributionKer_of_apply_eq (mem_stabilizer.1 hhf) hh
 
 end TauCeti

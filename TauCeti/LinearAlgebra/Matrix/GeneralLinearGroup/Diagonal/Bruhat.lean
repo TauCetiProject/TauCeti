@@ -631,24 +631,33 @@ variable {k : Type*} [Field k] {n : ℕ}
 
 /-- The permutation `w` in the Bruhat decomposition of `g`: the only one for which `g` lies in the
 double coset of `P_w` modulo the upper triangular group; see
-`Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`. -/
+`Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`. It is also the relative position
+`Module.Basis.flagRelativePosition` of the flag of the columns of `g` to the standard flag; see
+`Matrix.GeneralLinearGroup.bruhatPerm_eq_flagRelativePosition`. -/
 noncomputable def bruhatPerm (g : GL (Fin n) k) : Equiv.Perm (Fin n) :=
   (existsUnique_mem_doubleCoset_permutationGL g).exists.choose
+
+/-- `g` lies in the double coset of `P_w` modulo the upper triangular group, for
+`w = bruhatPerm g`. -/
+theorem mem_doubleCoset_bruhatPerm (g : GL (Fin n) k) :
+    g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) (bruhatPerm g))
+      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) :=
+  (existsUnique_mem_doubleCoset_permutationGL g).exists.choose_spec
 
 /-- `bruhatPerm g` is the permutation `w` for which `g` lies in the double coset of `P_w` modulo the
 upper triangular group. -/
 theorem bruhatPerm_eq_iff {g : GL (Fin n) k} {w : Equiv.Perm (Fin n)} :
     bruhatPerm g = w ↔ g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) w)
-      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) := by
-  have hg := (existsUnique_mem_doubleCoset_permutationGL g).exists.choose_spec
-  exact ⟨fun h ↦ h ▸ hg, fun h ↦ eq_of_mem_doubleCoset_permutationGL hg h⟩
+      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) :=
+  ⟨fun h ↦ h ▸ mem_doubleCoset_bruhatPerm g,
+    fun h ↦ eq_of_mem_doubleCoset_permutationGL (mem_doubleCoset_bruhatPerm g) h⟩
 
 /-- The permutation in the Bruhat decomposition is constant on the double cosets of the group of
 invertible upper triangular matrices. -/
 theorem bruhatPerm_mul_mul {b b' : GL (Fin n) k} (hb : b ∈ upperTriangularGroup (Fin n) k)
     (hb' : b' ∈ upperTriangularGroup (Fin n) k) (g : GL (Fin n) k) :
     bruhatPerm (b * g * b') = bruhatPerm g := by
-  obtain ⟨c, hc, c', hc', hg⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := g).1 rfl)
+  obtain ⟨c, hc, c', hc', hg⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm g)
   exact bruhatPerm_eq_iff.2 (DoubleCoset.mem_doubleCoset.2
     ⟨b * c, mul_mem hb hc, c' * b', mul_mem hc' hb', by
       simpa only [mul_assoc] using congrArg (b * · * b') hg⟩)

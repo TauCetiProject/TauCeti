@@ -99,12 +99,13 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
   have hφs : Surjective φ := by
     rw [coe_compactlySupportedRestrictStratum]
     exact restrictStratum_surjective hV hW _
-  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
-    φ).map_coinvariantsKer_of_surjective (by simpa using hφs)).ge (hφ ▸ hfZ (φ f'))
-  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at hφd
-  have hd : ι d' ∈ eigendistributionKer X χ :=
-    coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id ι.toLinearMap
-      (fun h u ↦ by simp [ι.isIntertwining]) ⟨d', hd', rfl⟩
+  obtain ⟨d', hd', hφd⟩ :=
+    (map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer hφs).ge (hφ ▸ hfZ (φ f'))
+  rw [IntertwiningMap.toLinearMap_apply] at hφd
+  have hd : ι d' ∈ eigendistributionKer X χ := by
+    rw [eigendistributionKer_def]
+    exact coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id
+      ι.toLinearMap (fun h u ↦ by simp [ι.isIntertwining]) ⟨d', hd', rfl⟩
   have hker : g' - d' ∈ LinearMap.ker φ.toLinearMap := by
     rw [LinearMap.mem_ker, map_sub, IntertwiningMap.toLinearMap_apply,
       IntertwiningMap.toLinearMap_apply, hφd, sub_self]
@@ -152,10 +153,10 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
   suffices H' : ρ (f - compactlySupported.congrLeftₗ k k τ f) ∈
       eigendistributionKer F χ by
     have hρs : Surjective ρ := compactlySupportedRestrict_surjective F hF
-    obtain ⟨d, hd, h'⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
-      ρ).map_coinvariantsKer_of_surjective (by simpa using hρs)).ge H'
-    rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at h'
-    refine ⟨d, hd, fun x hx ↦ ?_⟩
+    obtain ⟨d, hd, h'⟩ :=
+      (map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer hρs).ge H'
+    rw [IntertwiningMap.toLinearMap_apply] at h'
+    refine ⟨d, eigendistributionKer_def X χ ▸ hd, fun x hx ↦ ?_⟩
     have := congrArg (fun g ↦ g.val (⟨x, hFm.2 hx⟩ : F)) h'
     exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
   rcases (F : Set X).eq_empty_or_nonempty with he | ⟨x, hx⟩

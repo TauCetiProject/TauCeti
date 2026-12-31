@@ -100,8 +100,8 @@ open TauCeti
 theorem bruhatPerm_eq_of_cornerRank_eq {k : Type*} [Field k] {n : ℕ} {g h : GL (Fin n) k}
     (hgh : ∀ i j : Fin (n + 1), (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
       (h : Matrix (Fin n) (Fin n) k).cornerRank i j) : bruhatPerm g = bruhatPerm h := by
-  obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := g).1 rfl)
-  obtain ⟨b', hb', c', hc', hh⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := h).1 rfl)
+  obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm g)
+  obtain ⟨b', hb', c', hc', hh⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm h)
   refine perm_eq_of_cornerRank_eq hb hc hb' hc' fun i j ↦ ?_
   rw [← hg, ← hh, hgh]
 

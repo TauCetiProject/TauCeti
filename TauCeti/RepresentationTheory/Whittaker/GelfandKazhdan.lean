@@ -335,7 +335,8 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
     (hψ : ψ ≠ 1) (g : GL (Fin (n + 1)) F) :
     (∃ y ∈ orbit (N × N) g, GeneralLinearGroup.antitranspose y = y) ∨
       ∃ L : CompactOpenSubgroup (N × N), ∃ s ∈ L, s • g = g ∧ prodChar ψ s ≠ 1 := by
-  obtain ⟨w, d, u, hu, u', hu', hg⟩ := exists_eq_mul_permutationGL_mul_diagGL_mul g
+  obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
+  generalize bruhatPerm g = w at hg
   by_cases h : ∀ v v' : N,
       (v : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
         (permutationGL w * GeneralLinearGroup.diagonal d) * (v' : GL (Fin (n + 1)) F) →
