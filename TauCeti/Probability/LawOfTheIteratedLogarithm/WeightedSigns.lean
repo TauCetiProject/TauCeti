@@ -147,11 +147,11 @@ theorem kolmogorov_lil_rpow_mul_rademacher {α : ℝ} (hα : -1 / 2 ≤ α)
   refine Tendsto.congr (fun k ↦ by rw [abs_of_nonneg (by positivity)]) ?_
   rcases le_total α 0 with hα0 | hα0
   · -- For `α ≤ 0` the weights are at most `1`.
-    refine TauCeti.tendsto_div_sqrt_div_log_log_of_isBoundedUnder
-      (hBtop.comp (tendsto_add_atTop_nat 1)) (isBoundedUnder_of ⟨1, fun k ↦ ?_⟩)
-    rw [abs_of_nonneg (by positivity)]
-    exact Real.rpow_le_one_of_one_le_of_nonpos
-      (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]) hα0
+    exact tendsto_bdd_div_atTop_nhds_zero (b := 0) (B := 1) (.of_forall fun k ↦ by positivity)
+      (.of_forall fun k ↦ Real.rpow_le_one_of_one_le_of_nonpos
+        (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]) hα0)
+      ((tendsto_sqrt_atTop.comp TauCeti.tendsto_div_log_log_atTop).comp
+        (hBtop.comp (tendsto_add_atTop_nat 1)))
   -- For `α ≥ 0`, squeeze the ratio by `(2 * α + 1) * √(log (k + 1) / (k + 1)) → 0`.
   have hlog : Tendsto (fun x : ℝ ↦ log x / x) atTop (𝓝 0) := by
     simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero

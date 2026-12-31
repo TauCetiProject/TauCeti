@@ -130,11 +130,20 @@ example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) (hindep : iIndepFun X P
     fun n ↦ by norm_num [hB]
 
 /-- Doubling weights `2 ^ k` have accumulated variances `∑ k < n, (2 ^ k) ^ 2 = (4 ^ n - 1) / 3`. -/
-example (n : ℕ) : ∑ k ∈ range n, ((2 : ℝ) ^ k) ^ 2 = (4 ^ n - 1) / 3 := by
+theorem sum_two_pow_sq (n : ℕ) : ∑ k ∈ range n, ((2 : ℝ) ^ k) ^ 2 = (4 ^ n - 1) / 3 := by
   have h4 := geom_sum_eq (by norm_num : (4 : ℝ) ≠ 1) n
   norm_num at h4
   rw [← h4]
-  exact sum_congr rfl fun k _ ↦ by rw [← pow_mul, pow_mul']; norm_num
+  exact sum_congr rfl fun k _ ↦ by rw [pow_right_comm]; norm_num
+
+/-- The accumulated variances `B n = (4 ^ n - 1) / 3` of the doubling weights `2 ^ k`, written in
+terms of `2 ^ n`, and their divergence. -/
+private theorem doubling_variance {B : ℕ → ℝ} (hB : ∀ n, B n = ((4 : ℝ) ^ n - 1) / 3) :
+    (∀ n, B n = ((2 ^ n) ^ 2 - 1) / 3) ∧ Tendsto B atTop atTop := by
+  refine ⟨fun n ↦ by rw [hB, pow_right_comm]; norm_num, ?_⟩
+  rw [funext hB]
+  exact (tendsto_atTop_add_const_right _ (-1)
+    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4))).atTop_div_const (by norm_num)
 
 /-- For doubling weights `2 ^ k`, the accumulated variances `B n = (4 ^ n - 1) / 3` tend to
 infinity, but Kolmogorov's condition fails: `2 ^ k / √(B (k + 1) / log (log (B (k + 1))))` tends
@@ -142,11 +151,7 @@ to infinity. -/
 example {B : ℕ → ℝ} (hB : ∀ n, B n = ((4 : ℝ) ^ n - 1) / 3) :
     Tendsto B atTop atTop ∧
       Tendsto (fun k ↦ |(2 : ℝ) ^ k| / √(B (k + 1) / log (log (B (k + 1))))) atTop atTop := by
-  have hBtop : Tendsto B atTop atTop := by
-    rw [show B = fun n ↦ ((4 : ℝ) ^ n - 1) / 3 from funext hB]
-    exact (tendsto_atTop_add_const_right _ (-1)
-      (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4))).atTop_div_const
-      (by norm_num)
+  obtain ⟨hB', hBtop⟩ := doubling_variance hB
   refine ⟨hBtop, ?_⟩
   -- `B (k + 1) ≤ 4 / 3 * (2 ^ k) ^ 2`, so the ratio is at least `√(3 / 4 * log (log (B (k + 1))))`.
   have hL : Tendsto (fun k ↦ log (log (B (k + 1)))) atTop atTop :=
@@ -155,12 +160,10 @@ example {B : ℕ → ℝ} (hB : ∀ n, B n = ((4 : ℝ) ^ n - 1) / 3) :
     (by norm_num : (0 : ℝ) < 3 / 4)))
   filter_upwards [hL.eventually_gt_atTop 0] with k hk
   have h2 : (0 : ℝ) < 2 ^ k := by positivity
-  have h4 : (4 : ℝ) ^ (k + 1) = 4 * (2 ^ k) ^ 2 := by
-    rw [pow_succ, ← pow_mul, pow_mul']; norm_num [mul_comm]
   have hBpos : 0 < B (k + 1) := by
-    rw [hB, h4]; nlinarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := k)]
+    rw [hB', pow_succ (2 : ℝ) k]; nlinarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := k)]
   have hBk : 3 / 4 * B (k + 1) ≤ (2 ^ k) ^ 2 := by
-    rw [hB, h4]
+    rw [hB', pow_succ (2 : ℝ) k]
     linarith
   rw [Function.comp_apply, abs_of_pos h2, le_div_iff₀ (sqrt_pos.2 (div_pos hBpos hk)),
     ← sqrt_sq h2.le, ← sqrt_mul (by positivity)]
@@ -179,14 +182,9 @@ example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) {B : ℕ → ℝ}
           ℝ) : EReal)) atTop = 0 ∧
         liminf (fun n ↦ (((∑ k ∈ range n, (2 : ℝ) ^ k * X k ω) /
           √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = 0 := by
-  have hB' (n : ℕ) : B n = ((2 : ℝ) ^ n) ^ 2 / 3 - 1 / 3 := by
-    rw [hB, ← pow_mul, mul_comm, pow_mul]
-    ring
-  have hL : Tendsto (fun n ↦ log (log (B n))) atTop atTop := by
-    refine (tendsto_log_atTop.comp tendsto_log_atTop).comp ?_
-    rw [show B = fun n ↦ ((2 : ℝ) ^ n) ^ 2 / 3 - 1 / 3 from funext hB']
-    exact tendsto_atTop_add_const_right _ _ (((tendsto_pow_atTop two_ne_zero).comp
-      (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)).atTop_div_const (by norm_num))
+  obtain ⟨hB', hBtop⟩ := doubling_variance hB
+  have hL : Tendsto (fun n ↦ log (log (B n))) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_atTop).comp hBtop
   have hbound : Tendsto (fun n ↦ √(3 / (2 * log (log (B n))))) atTop (𝓝 0) := by
     have := (continuous_sqrt.tendsto 0).comp
       ((tendsto_const_nhds (x := (3 : ℝ))).div_atTop (hL.const_mul_atTop two_pos))

@@ -147,21 +147,10 @@ private theorem isBigO_rpow_add_one_sum_Ico_rpow {α : ℝ} (hα : -1 < α) :
   rcases le_total 0 α with hα₀ | hα₀
   · refine .of_bound ((2 : ℝ) ^ (α + 1) * (α + 1)) ?_
     filter_upwards [eventually_ge_atTop 2] with n hn
-    have hstep : ∀ j ∈ Ico 1 n,
-        ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) / (α + 1) ≤ (j : ℝ) ^ α := by
-      intro j hj
-      have h := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow (p := α + 1)
-        (u := (j - 1 : ℕ)) (v := j) (by linarith) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      rw [add_sub_cancel_right, Nat.cast_sub (mem_Ico.mp hj).1, Nat.cast_one] at h
-      rw [div_le_iff₀ hα₁, Nat.cast_sub (mem_Ico.mp hj).1, Nat.cast_one]
-      linarith
     have htel : (((n - 1 : ℕ) : ℝ) ^ (α + 1)) / (α + 1) ≤ ∑ j ∈ Ico 1 n, (j : ℝ) ^ α := by
-      have hs := sum_le_sum hstep
-      have ht : ∑ j ∈ Ico 1 n, ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) =
-          ((n - 1 : ℕ) : ℝ) ^ (α + 1) - (0 : ℝ) ^ (α + 1) := by
-        simpa only [Nat.add_sub_cancel, Nat.sub_self, Nat.cast_zero] using
-          sum_Ico_sub (fun k : ℕ ↦ ((k - 1 : ℕ) : ℝ) ^ (α + 1)) (by omega : 1 ≤ n)
-      rwa [← sum_div, ht, Real.zero_rpow hα₁.ne', sub_zero] at hs
+      refine (rpow_add_one_div_le_sum_range_add_one_rpow hα₀ (n - 1)).trans_eq ?_
+      rw [sum_Ico_eq_sum_range]
+      exact sum_congr rfl fun j _ ↦ by rw [Nat.cast_add, Nat.cast_one, add_comm]
     have hhalf : (n : ℝ) / 2 ≤ ((n - 1 : ℕ) : ℝ) := by
       rw [Nat.cast_sub (by omega), Nat.cast_one]
       have : (2 : ℝ) ≤ n := by exact_mod_cast hn
