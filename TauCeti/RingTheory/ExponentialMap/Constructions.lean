@@ -388,15 +388,14 @@ theorem coeff_mem_span_of_subset_invariants {s : Set A} (hs : s ⊆ φ.invariant
 
 /-- The algebra homomorphism `A ⧸ I → (A ⧸ I)[t]` induced by `φ`. -/
 private noncomputable def quotientAlgHom : A ⧸ I →ₐ[R] (A ⧸ I)[X] :=
-  Ideal.Quotient.liftₐ I ((mapAlgHom (Ideal.Quotient.mkₐ R I)).comp φ.toAlgHom) fun a ha ↦
-    AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
-      simpa [coeff_map, ← coeff_apply, Ideal.Quotient.eq_zero_iff_mem] using hI a ha n
+  Ideal.Quotient.liftₐ I ((mapAlgHom (Ideal.Quotient.mkₐ R I)).comp φ.toAlgHom) fun a ha ↦ by
+    ext n
+    simpa [coeff_map, ← coeff_apply, Ideal.Quotient.eq_zero_iff_mem] using hI a ha n
 
 private theorem quotientAlgHom_mk (a : A) :
     φ.quotientAlgHom I hI (Ideal.Quotient.mk I a) = (φ a).map (Ideal.Quotient.mk I) := by
-  rw [quotientAlgHom, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
-    Ideal.Quotient.liftₐ_comp, AlgHom.comp_apply, coe_toAlgHom, coe_mapAlgHom,
-    ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
+  rw [quotientAlgHom, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
 
 private theorem coeff_quotientAlgHom_mk (n : ℕ) (a : A) :
     (φ.quotientAlgHom I hI (Ideal.Quotient.mk I a)).coeff n =
@@ -412,6 +411,8 @@ noncomputable def quotient : ExponentialMap R (A ⧸ I) where
   map_toAlgHom' := Ideal.Quotient.mk_surjective.forall.2 fun a ↦ map_eq_aeval_iff.2 fun i j ↦ by
     simp only [coeff_quotientAlgHom_mk, coeff_coeff, map_nsmul]
 
+/-- The descent of `φ` to `A ⧸ I` sends the class of `a` to `φ a` with its coefficients reduced
+modulo `I`. -/
 @[simp]
 theorem quotient_mk (a : A) :
     φ.quotient I hI (Ideal.Quotient.mk I a) = (φ a).map (Ideal.Quotient.mk I) :=

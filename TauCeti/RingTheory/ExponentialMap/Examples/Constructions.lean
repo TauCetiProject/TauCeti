@@ -22,8 +22,8 @@ isomorphism `R[x, y] ⧸ (x) ≅ R[y]` the descended map is the translation `y �
 
 * `TauCeti.ExponentialMap.exists_congr_quotient_shift_eq_translate`: the descent of the shift to
   `R[x, y] ⧸ (x)` is the translation on `R[y]`.
-* `TauCeti.ExponentialMap.not_forall_coeff_shift_mem_span_X`: the ideal `(y)` is not stable under
-  the shift.
+* `TauCeti.ExponentialMap.not_forall_coeff_shift_mem_span_X_one`: the ideal `(y)` is not stable
+  under the shift.
 -/
 
 public section
@@ -68,7 +68,7 @@ theorem exists_congr_quotient_shift_eq_translate :
   simp [he]
 
 /-- The ideal `(y)` of `R[x, y]` is not stable under the shift of `y`, since `D₁ y = 1`. -/
-theorem not_forall_coeff_shift_mem_span_X [Nontrivial R] :
+theorem not_forall_coeff_shift_mem_span_X_one [Nontrivial R] :
     ¬ ∀ a ∈ Ideal.span {(MvPolynomial.X 1 : MvPolynomial (Fin 2) R)}, ∀ n,
       (shift 1).coeff n a ∈ Ideal.span {(MvPolynomial.X 1 : MvPolynomial (Fin 2) R)} := by
   intro h
