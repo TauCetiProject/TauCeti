@@ -161,8 +161,9 @@ def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
                     fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U) := by
                 rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, ← hs i]
                 simp only [← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
-              rw [Functor.const_obj_map, Category.comp_id, ← h]
-              exact congrArg (· ≫ _) (relativeGluingData_functor_map H i) } })
+              rw [Functor.const_obj_map]
+              exact (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans
+                (h.trans (Category.comp_id _).symm) } })
     (ULift.up ())
 
 /-- On the chart over `U`, the function `relativeGluingDataFunction H s hs` is the element `s U` of
