@@ -112,10 +112,10 @@ theorem metric_inner_mfderiv (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
     ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner]
 
 /-- Read in the charts of the orbit space, whose tangent spaces are `E`, the metric is the inner
-product of `E`. This is not a `simp` lemma, since it would rewrite the left side of
-`TauCeti.EuclideanOrbitSpace.metric_inner_mfderiv`. -/
-@[to_additive EuclideanAddOrbitSpace.metric_inner_addQuotientMk /-- Read in the charts of the
-additive orbit space, whose tangent spaces are `E`, the metric is the inner product of `E`. -/]
+product of `E`. -/
+@[to_additive (attr := simp) EuclideanAddOrbitSpace.metric_inner_addQuotientMk /-- Read in the
+charts of the additive orbit space, whose tangent spaces are `E`, the metric is the inner product of
+`E`. -/]
 theorem metric_inner_quotientMk (x v w : E) :
     (metric Γ E).inner (Quotient.mk (MulAction.orbitRel Γ E) x) v w = ⟪v, w⟫_ℝ := by
   generalize Quotient.mk (MulAction.orbitRel Γ E) x = y

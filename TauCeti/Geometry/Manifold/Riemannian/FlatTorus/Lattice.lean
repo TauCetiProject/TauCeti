@@ -26,7 +26,7 @@ public section
 noncomputable section
 
 open Bundle Function MeasureTheory Module Set TauCeti ZLattice
-open scoped ContDiff InnerProductSpace Manifold
+open scoped ContDiff Manifold
 
 namespace Submodule
 
@@ -40,12 +40,6 @@ local notation "q" => _root_.Quotient.mk (AddAction.orbitRel L E)
 /-- The tangent bundle of the orbit space equipped with the descended Euclidean metric. -/
 abbrev orbitRelQuotientRiemannianBundle : RiemannianBundle (fun x : Q ↦ TangentSpace 𝓘E x) :=
   ⟨(EuclideanAddOrbitSpace.metric L E).toRiemannianMetric⟩
-
-/-- In the quotient charts the descended metric is the Euclidean inner product. -/
-@[simp]
-theorem orbitRelQuotient_metric_inner_mk (x v w : E) :
-    (EuclideanAddOrbitSpace.metric L E).inner (q x) v w = ⟪v, w⟫_ℝ :=
-  EuclideanAddOrbitSpace.metric_inner_addQuotientMk L x v w
 
 /-- The quotient by a discrete subgroup equipped with its descended Euclidean metric. The projection
 from `E` is `TauCeti.EuclideanAddOrbitSpace.mk L E`. -/
@@ -66,18 +60,11 @@ theorem mfderiv_flatQuotient_mk (x : E) :
     mfderiv 𝓘E 𝓘E (EuclideanAddOrbitSpace.mk L E) x = ContinuousLinearMap.id ℝ E :=
   (hasMFDerivAt_flatQuotient_mk L x).mfderiv
 
-/-- Two points have the same image exactly when their difference belongs to the lattice. This is not
-a `simp` lemma, since `simp` proves it from `TauCeti.EuclideanAddOrbitSpace.mk_eq_mk_iff` and
-`Submodule.mem_orbit_iff_sub_mem`. -/
-theorem flatQuotient_mk_eq_mk_iff {x y : E} :
-    EuclideanAddOrbitSpace.mk L E x = EuclideanAddOrbitSpace.mk L E y ↔ x - y ∈ L := by
-  simp
-
 /-- Translation by a lattice vector leaves the flat quotient projection unchanged. -/
 @[simp]
 theorem flatQuotient_mk_add_of_mem (x : E) {l : E} (hl : l ∈ L) :
     EuclideanAddOrbitSpace.mk L E (x + l) = EuclideanAddOrbitSpace.mk L E x := by
-  rw [flatQuotient_mk_eq_mk_iff, add_sub_cancel_left]
+  rw [EuclideanAddOrbitSpace.mk_eq_mk_iff, mem_orbit_iff_sub_mem, add_sub_cancel_left]
   exact hl
 
 /-- A half-open fundamental parallelepiped parametrizes the entire flat torus bijectively. -/

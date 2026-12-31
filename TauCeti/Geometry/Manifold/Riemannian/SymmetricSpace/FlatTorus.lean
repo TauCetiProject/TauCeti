@@ -56,7 +56,7 @@ theorem exists_isSymmetryAt_flatQuotient_mk (p : E) :
   obtain ⟨Ψ, hΨ, h⟩ := (isSymmetryAt_pointReflection p).exists_descend
     (EuclideanAddOrbitSpace.mk_surjective L)
     (EuclideanAddOrbitSpace.isLocalRiemannianIsometry_mk L) fun x y hxy ↦ by
-      rw [flatQuotient_mk_eq_mk_iff] at hxy ⊢
+      rw [EuclideanAddOrbitSpace.mk_eq_mk_iff, mem_orbit_iff_sub_mem] at hxy ⊢
       rw [hrefl, hrefl, sub_sub_sub_cancel_left, ← neg_sub]
       exact L.neg_mem hxy
   exact ⟨Ψ, hΨ, fun x ↦ (congrFun h x).trans (congrArg _ (hrefl x))⟩
