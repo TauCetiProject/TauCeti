@@ -36,6 +36,7 @@ def polynomialProductTranslation :
   Derivation.mk' (derivative.prodMap derivative) fun a b ↦ by
     ext <;> simp [derivative_mul, add_comm, mul_comm]
 
+/-- Componentwise differentiation differentiates each factor. -/
 theorem polynomialProductTranslation_apply (x : ℚ[X] × ℚ[X]) :
     polynomialProductTranslation x = (derivative x.1, derivative x.2) := by
   rw [polynomialProductTranslation, Derivation.coe_mk', LinearMap.prodMap_apply]
@@ -44,10 +45,12 @@ theorem polynomialProductTranslation_apply (x : ℚ[X] × ℚ[X]) :
 def polynomialProduct : TauCeti.PoissonVertexAlgebra ℚ (ℚ[X] × ℚ[X]) :=
   polynomialProductTranslation.zeroPoissonVertexAlgebra
 
+/-- The translation of the example PVA is componentwise differentiation. -/
 theorem polynomialProduct_translation :
     polynomialProduct.translation = polynomialProductTranslation := by
   rw [polynomialProduct, Derivation.zeroPoissonVertexAlgebra_translation]
 
+/-- Every product of the example PVA vanishes. -/
 theorem polynomialProduct_mode (n : ℕ) (x y : ℚ[X] × ℚ[X]) :
     polynomialProduct.mode n x y = 0 := by
   rw [polynomialProduct, Derivation.zeroPoissonVertexAlgebra_mode]
@@ -56,6 +59,7 @@ theorem polynomialProduct_mode (n : ℕ) (x y : ℚ[X] × ℚ[X]) :
 def firstProjectionKernel : Ideal (ℚ[X] × ℚ[X]) :=
   RingHom.ker (RingHom.fst ℚ[X] ℚ[X])
 
+/-- Membership in the kernel of the first projection means a zero first factor. -/
 theorem mem_firstProjectionKernel {x : ℚ[X] × ℚ[X]} :
     x ∈ firstProjectionKernel ↔ x.1 = 0 := by
   rw [firstProjectionKernel, RingHom.mem_ker, RingHom.coe_fst]
@@ -79,6 +83,7 @@ def polynomialQuotientProjection :
   polynomialProduct.quotientHom firstProjectionKernel
     (fun _ => translation_mem) (fun n x _ y => mode_mem n x y)
 
+/-- The example projection acts by the quotient map. -/
 theorem polynomialQuotientProjection_apply (x : ℚ[X] × ℚ[X]) :
     polynomialQuotientProjection x = Ideal.Quotient.mk firstProjectionKernel x := by
   rw [polynomialQuotientProjection, quotientHom_apply]
@@ -87,6 +92,7 @@ theorem polynomialQuotientProjection_apply (x : ℚ[X] × ℚ[X]) :
 def swapPolynomials : (ℚ[X] × ℚ[X]) ≃ₐ[ℚ] (ℚ[X] × ℚ[X]) :=
   RingEquiv.prodComm.toRatAlgEquiv
 
+/-- Factor swapping exchanges the two factors. -/
 theorem swapPolynomials_apply (x : ℚ[X] × ℚ[X]) : swapPolynomials x = (x.2, x.1) := by
   rw [swapPolynomials, RingEquiv.coe_toRatAlgEquiv, RingEquiv.coe_prodComm, Prod.swap]
 
@@ -104,6 +110,7 @@ def polynomialSwapEquiv :
   polynomialProduct.transportEquiv swapPolynomials
     polynomialProductTranslation swap_translation
 
+/-- The transport equivalence exchanges the two factors. -/
 theorem polynomialSwapEquiv_apply (x : ℚ[X] × ℚ[X]) :
     polynomialSwapEquiv x = (x.2, x.1) := by
   rw [polynomialSwapEquiv, transportEquiv_apply, swapPolynomials_apply]

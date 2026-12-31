@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Function
 
 /-!
-# Genuine quotients by translation- and mode-stable ideals
+# Quotients of Poisson vertex algebras by translation- and mode-stable ideals
 
 An ideal stable under translation and under every mode in the first slot is stable in both
 slots, and every PVA law descends to the quotient algebra. The projection `quotientHom` is a
@@ -52,38 +52,56 @@ theorem mode_mem_right (n : ℕ) (a b : A) (hb : b ∈ I) : P.mode n a b ∈ I :
   simpa only [pow_apply_eq_iterate, Derivation.coeFn_coe, SetLike.mem_coe] using
     ht.iterate j (hL (n + j) b hb a)
 
-/-- The true bilinear operations descended through a two-sided mode-stable ideal. -/
+/-- The bilinear modes descended to `A ⧸ I`, for an ideal stable under translation and under
+every mode in the first slot; stability in the second slot comes from `mode_mem_right`. -/
 def quotientMode (n : ℕ) : (A ⧸ I) →ₗ[R] (A ⧸ I) →ₗ[R] (A ⧸ I) :=
   ((P.mode n).compr₂ (Ideal.Quotient.mkₐ R I).toLinearMap).liftQ₂
     (I.restrictScalars R) (I.restrictScalars R)
     (by
       intro a ha
-      apply LinearMap.ext
-      intro b
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (hL n a ha b))
+      rw [Submodule.restrictScalars_mem] at ha
+      rw [LinearMap.mem_ker]
+      ext b
+      rw [LinearMap.compr₂_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+        LinearMap.zero_apply, Ideal.Quotient.eq_zero_iff_mem]
+      exact hL n a ha b)
     (by
       intro b hb
-      apply LinearMap.ext
-      intro a
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (mode_mem_right P I hT hL n a b hb))
+      rw [Submodule.restrictScalars_mem] at hb
+      rw [LinearMap.mem_ker]
+      ext a
+      rw [LinearMap.flip_apply, LinearMap.compr₂_apply, AlgHom.toLinearMap_apply,
+        Ideal.Quotient.mkₐ_eq_mk, LinearMap.zero_apply, Ideal.Quotient.eq_zero_iff_mem]
+      exact mode_mem_right P I hT hL n a b hb)
 
+/-- The descended modes compute on representatives by the original modes. -/
 @[simp] theorem quotientMode_mk (n : ℕ) (a b : A) :
     quotientMode P I hT hL n (Ideal.Quotient.mk I a) (Ideal.Quotient.mk I b) =
       Ideal.Quotient.mkₐ R I (P.mode n a b) := by
+  -- `quotientMode` is built on `A ⧸ I.restrictScalars R`, whose underlying type and projection
+  -- `Submodule.Quotient.mk` are definitionally `A ⧸ I` and `Ideal.Quotient.mk I`; no rewrite
+  -- turns one into the other, so `liftQ₂_mk` closes the goal up to this identification.
   exact LinearMap.liftQ₂_mk _ _ a b
 
-/-- The genuine derivation descended through the stable ideal. -/
+include hT in
+/-- Translation stability of `I`, stated for the algebra projection. -/
+private theorem mkₐ_translation_eq_zero (a : A) (ha : Ideal.Quotient.mkₐ R I a = 0) :
+    Ideal.Quotient.mkₐ R I (P.translation a) = 0 := by
+  rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at ha ⊢
+  exact hT a ha
+
+/-- The translation derivation descended to `A ⧸ I`, for a translation-stable ideal. -/
 def quotientTranslation : Derivation R (A ⧸ I) (A ⧸ I) :=
   Derivation.liftOfSurjective (Ideal.Quotient.mkₐ_surjective R I)
-    (d := P.translation) (fun a ha => Ideal.Quotient.eq_zero_iff_mem.mpr
-      (hT a (Ideal.Quotient.eq_zero_iff_mem.mp ha)))
+    (d := P.translation) (mkₐ_translation_eq_zero P I hT)
 
+/-- The descended translation computes on representatives by the original translation. -/
 @[simp] theorem quotientTranslation_mk (a : A) :
     quotientTranslation P I hT (Ideal.Quotient.mk I a) =
       Ideal.Quotient.mkₐ R I (P.translation a) := by
+  rw [← Ideal.Quotient.mkₐ_eq_mk R I]
   exact Derivation.liftOfSurjective_apply (Ideal.Quotient.mkₐ_surjective R I)
-    (fun x hx => Ideal.Quotient.eq_zero_iff_mem.mpr
-      (hT x (Ideal.Quotient.eq_zero_iff_mem.mp hx))) a
+    (mkₐ_translation_eq_zero P I hT) a
 
 /-- Skew-symmetry descends to the genuine quotient modes and translation. -/
 theorem quotientMode_skew (n : ℕ) (a b : A ⧸ I) :
@@ -106,15 +124,15 @@ def quotient : TauCeti.PoissonVertexAlgebra R (A ⧸ I) where
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
     obtain ⟨N, hN⟩ := P.locality a b
     exact ⟨N, fun n hn => by rw [quotientMode_mk, hN n hn, map_zero]⟩
-  translation_left_zero a b := by
+  mode_zero_translation_left a b := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
     simpa only [Ideal.Quotient.mkₐ_eq_mk, quotientTranslation_mk, quotientMode_mk,
-      map_zero] using congrArg (Ideal.Quotient.mkₐ R I) (P.translation_left_zero a b)
-  translation_left_succ n a b := by
+      map_zero] using congrArg (Ideal.Quotient.mkₐ R I) (P.mode_zero_translation_left a b)
+  mode_succ_translation_left n a b := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have h := congrArg (Ideal.Quotient.mkₐ R I) (P.translation_left_succ n a b)
+    have h := congrArg (Ideal.Quotient.mkₐ R I) (P.mode_succ_translation_left n a b)
     simp only [map_smul] at h
     simpa only [Ideal.Quotient.mkₐ_eq_mk, quotientTranslation_mk, quotientMode_mk] using h
   translation_mode n a b := by
@@ -157,6 +175,7 @@ def quotientHom : Hom P (quotient P I hT hL) where
   map_mode n a b := by
     rw [quotient_mode, Ideal.Quotient.mkₐ_eq_mk, quotientMode_mk, Ideal.Quotient.mkₐ_eq_mk]
 
+/-- The projection homomorphism acts by the quotient map. -/
 @[simp] theorem quotientHom_apply (a : A) :
     quotientHom P I hT hL a = Ideal.Quotient.mk I a :=
   (rfl)

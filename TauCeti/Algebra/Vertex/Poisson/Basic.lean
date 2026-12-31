@@ -55,12 +55,12 @@ structure PoissonVertexAlgebra (R A : Type*) [CommRing R] [Algebra ℚ R]
   /-- Only finitely many nonnegative products contribute for any pair of elements. -/
   locality : ∀ x y, ∃ B : ℕ, ∀ n, B ≤ n → mode n x y = 0
   /-- The zeroth product of a translated first entry vanishes. -/
-  translation_left_zero : ∀ x y, mode 0 (translation x) y = 0
-  /-- The positive products obey left sesquilinearity. -/
-  translation_left_succ : ∀ n x y,
+  mode_zero_translation_left : ∀ x y, mode 0 (translation x) y = 0
+  /-- The positive products of a translated first entry obey left sesquilinearity. -/
+  mode_succ_translation_left : ∀ n x y,
     mode (n + 1) (translation x) y = (-((n + 1 : ℕ) : R)) • mode n x y
-  /-- Translation is a derivation of each product, equivalently right sesquilinearity
-  together with the left translation laws. -/
+  /-- Translation is a derivation of each product; given the left translation laws above, this
+  is equivalent to right sesquilinearity. -/
   translation_mode : ∀ n x y,
     translation (mode n x y) = mode n (translation x) y + mode n x (translation y)
   /-- Each mode is a derivation in its second argument. -/
@@ -155,16 +155,18 @@ def zeroPoissonVertexAlgebra (T : Derivation R A A) : TauCeti.PoissonVertexAlgeb
   translation := T
   mode := 0
   locality _ _ := ⟨0, fun _ _ => rfl⟩
-  translation_left_zero _ _ := rfl
-  translation_left_succ _ _ _ := by simp
+  mode_zero_translation_left _ _ := rfl
+  mode_succ_translation_left _ _ _ := by simp
   translation_mode _ _ _ := by simp
   leibniz _ _ _ _ := by simp
   skew _ _ _ := by simp
   jacobi _ _ _ _ _ := by simp
 
+/-- The translation of the zero-mode PVA is the given derivation. -/
 @[simp] theorem zeroPoissonVertexAlgebra_translation (T : Derivation R A A) :
     T.zeroPoissonVertexAlgebra.translation = T := (rfl)
 
+/-- Every product of the zero-mode PVA vanishes. -/
 @[simp] theorem zeroPoissonVertexAlgebra_mode (T : Derivation R A A) (n : ℕ) (x y : A) :
     T.zeroPoissonVertexAlgebra.mode n x y = 0 := (rfl)
 

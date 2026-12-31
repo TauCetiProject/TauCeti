@@ -7,7 +7,16 @@ module
 
 public import TauCeti.Algebra.Vertex.Poisson.Hom
 
-/-! # Poisson vertex equivalences, including compatibility of the inverse -/
+/-!
+# Equivalences of Poisson vertex algebras
+
+An equivalence `TauCeti.PoissonVertexAlgebra.Equiv P Q` is an algebra equivalence preserving
+the translation and every nonnegative mode. This file builds one from a bijective homomorphism
+(`Equiv.ofBijective`), shows that the inverse is again an equivalence (`Equiv.symm`), and
+provides composition `Equiv.trans`, the identity `Equiv.refl`, the forgetful map `Equiv.toHom`
+to homomorphisms, extensionality and the round-trip lemmas. Transport of a PVA along an algebra
+equivalence produces such an equivalence, `transportEquiv`.
+-/
 
 /-!
 Modified port of VOA/Maintained/Foundations/Commutative/PoissonVertexEquiv.lean

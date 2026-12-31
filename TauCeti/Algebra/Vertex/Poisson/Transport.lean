@@ -43,10 +43,12 @@ def transportedMode (n : ℕ) : A →ₗ[R] A →ₗ[R] A :=
     transportedMode Q e n x y = e.symm (Q.mode n (e x) (e y)) :=
   (rfl)
 
+/-- The algebra equivalence carries each pulled-back mode to the target mode. -/
 theorem map_transportedMode (n : ℕ) (x y : A) :
     e (transportedMode Q e n x y) = Q.mode n (e x) (e y) := by
   rw [transportedMode_apply, AlgEquiv.apply_symm_apply]
 
+/-- The pulled-back modes inherit locality from the target PVA. -/
 theorem transportedMode_locality (x y : A) :
     ∃ b : ℕ, ∀ n, b ≤ n → transportedMode Q e n x y = 0 := by
   obtain ⟨b, hb⟩ := Q.locality (e x) (e y)
@@ -59,10 +61,10 @@ def transport : TauCeti.PoissonVertexAlgebra R A where
   translation := T
   mode := transportedMode Q e
   locality := transportedMode_locality Q e
-  translation_left_zero x y := e.injective (by
-    simp only [map_transportedMode, hT, Q.translation_left_zero, map_zero])
-  translation_left_succ n x y := e.injective (by
-    simp only [map_transportedMode, hT, map_smul, Q.translation_left_succ])
+  mode_zero_translation_left x y := e.injective (by
+    simp only [map_transportedMode, hT, Q.mode_zero_translation_left, map_zero])
+  mode_succ_translation_left n x y := e.injective (by
+    simp only [map_transportedMode, hT, map_smul, Q.mode_succ_translation_left])
   translation_mode n x y := e.injective (by
     simp only [hT, map_transportedMode, map_add, Q.translation_mode])
   leibniz n x y z := e.injective (by

@@ -8,12 +8,20 @@ module
 public import TauCeti.Algebra.Vertex.Poisson.Basic
 
 /-!
-# Verifying Poisson vertex homomorphisms on differential generators
+# Homomorphisms of Poisson vertex algebras
 
-The compatibility predicate compares independently supplied mode operations. For an algebra
-map that preserves translation, its closure laws propagate mode compatibility from
-differential generators to the whole algebra; preservation of translation itself must be
-checked separately.
+A homomorphism `TauCeti.PoissonVertexAlgebra.Hom P Q` is an algebra map preserving the
+translation and every nonnegative mode. This file provides its coercion to a function, the
+`@[simp]` preservation lemmas, the identity `Hom.id`, composition `Hom.comp` and
+extensionality `Hom.ext`. The quotient projection and lift, PVA equivalences and transport are
+built on this structure.
+
+To check the mode-preservation field `map_mode` of a homomorphism it suffices to check it on
+enough pairs. The predicate `Compatible P Q F x y` says that an algebra map `F` preserves every
+mode of the pair `(x, y)`. Compatibility is closed under scalars `algebraMap R A c`, sums,
+scalar multiples and products in each slot, under translation in each slot, and under swapping
+the pair; the closure laws state which of them need `F` to preserve translation, at one entry
+or everywhere. Preservation of translation itself must be checked separately.
 -/
 
 /-!
@@ -55,50 +63,63 @@ theorem compatible_iff {x y : A} :
     Compatible P Q F x y ↔ ∀ n, F (P.mode n x y) = Q.mode n (F x) (F y) :=
   Iff.rfl
 
-theorem compatible_const_right (x : A) (c : R) :
+/-- Scalars in the second slot are compatible with any algebra map. -/
+theorem compatible_algebraMap_right (x : A) (c : R) :
     Compatible P Q F x (algebraMap R A c) := by
   intro n
   rw [mode_algebraMap_right, map_zero, F.commutes, mode_algebraMap_right]
 
+/-- If `(x, y)` and `(x, z)` are compatible, then so is `(x, y + z)`. -/
 theorem compatible_add_right {x y z : A} (hy : Compatible P Q F x y)
     (hz : Compatible P Q F x z) : Compatible P Q F x (y + z) := by
   intro n
   simp only [map_add, hy n, hz n]
 
+/-- If `(x, y)` is compatible, then so is `(x, c • y)`. -/
 theorem compatible_smul_right {x y : A} (hy : Compatible P Q F x y) (c : R) :
     Compatible P Q F x (c • y) := by
   intro n
   simp only [map_smul, hy n]
 
+/-- If `(x, y)` is compatible, then so is `(c • x, y)`. -/
 theorem compatible_smul_left {x y : A} (hx : Compatible P Q F x y) (c : R) :
     Compatible P Q F (c • x) y := by
   intro n
   simp only [map_smul, LinearMap.smul_apply, hx n]
 
+/-- If `(x, y)` and `(x, z)` are compatible, then so is `(x, y * z)`, by the Leibniz rule; no
+preservation of translation is needed. -/
 theorem compatible_mul_right {x y z : A} (hy : Compatible P Q F x y)
     (hz : Compatible P Q F x z) : Compatible P Q F x (y * z) := by
   intro n
   simp only [P.leibniz, map_add, map_mul, hy n, hz n, Q.leibniz]
 
-/-- Translating the first entry preserves compatibility when the map preserves translation at
-that entry. -/
-theorem compatible_translate_left {x y : A} (hT : F (P.translation x) = Q.translation (F x))
+/-- If `F` preserves translation at `x` and `(x, y)` is compatible, then so is
+`(P.translation x, y)`. -/
+theorem compatible_translation_left {x y : A}
+    (hT : F (P.translation x) = Q.translation (F x))
     (h : Compatible P Q F x y) : Compatible P Q F (P.translation x) y := by
   intro n
   cases n with
-  | zero => simp only [P.translation_left_zero, map_zero, hT, Q.translation_left_zero]
-  | succ n => simp only [P.translation_left_succ, map_smul, h n, hT, Q.translation_left_succ]
+  | zero =>
+    simp only [P.mode_zero_translation_left, map_zero, hT, Q.mode_zero_translation_left]
+  | succ n =>
+    simp only [P.mode_succ_translation_left, map_smul, h n, hT, Q.mode_succ_translation_left]
 
-theorem compatible_translate_right (hT : ∀ x, F (P.translation x) = Q.translation (F x))
+/-- If `F` preserves translation on all of `A` and `(x, y)` is compatible, then so is
+`(x, P.translation y)`. Unlike `compatible_translation_left`, translation must be preserved
+everywhere, not only at one entry. -/
+theorem compatible_translation_right (hT : ∀ x, F (P.translation x) = Q.translation (F x))
     {x y : A} (h : Compatible P Q F x y) : Compatible P Q F x (P.translation y) := by
   intro n
   have hp := congrArg F (P.translation_mode n x y)
-  rw [map_add, hT, h n, compatible_translate_left P Q F (hT x) h n, hT] at hp
+  rw [map_add, hT, h n, compatible_translation_left P Q F (hT x) h n, hT] at hp
   have hq := Q.translation_mode n (F x) (F y)
   rw [hT y]
   exact add_left_cancel (hp.symm.trans hq)
 
-/-- Skew-symmetry transfers compatibility to the reversed pair. -/
+/-- For a translation-preserving map, compatibility of `(x, y)` implies compatibility of
+`(y, x)`, by skew-symmetry. -/
 theorem compatible_swap (hT : ∀ x, F (P.translation x) = Q.translation (F x))
     {x y : A} (h : Compatible P Q F x y) : Compatible P Q F y x := by
   intro n
@@ -150,15 +171,17 @@ def Hom.comp {P : TauCeti.PoissonVertexAlgebra R A}
   map_translation x := by simp only [AlgHom.comp_apply, f.map_translation, g.map_translation]
   map_mode n x y := by simp only [AlgHom.comp_apply, f.map_mode, g.map_mode]
 
+/-- The identity homomorphism acts as the identity function. -/
 @[simp] theorem Hom.id_apply (P : TauCeti.PoissonVertexAlgebra R A) (x : A) :
     Hom.id P x = x := (rfl)
 
+/-- Composition of homomorphisms acts by composition of their functions. -/
 @[simp] theorem Hom.comp_apply {P : TauCeti.PoissonVertexAlgebra R A}
     {Q : TauCeti.PoissonVertexAlgebra R B} {S : TauCeti.PoissonVertexAlgebra R C}
     (g : Hom Q S) (f : Hom P Q) (x : A) : g.comp f x = g (f x) := (rfl)
 
-/-- Scalar constants in the first slot are compatible with any algebra map. -/
-theorem compatible_const_left (y : A) (c : R) :
+/-- Scalars in the first slot are compatible with any algebra map. -/
+theorem compatible_algebraMap_left (y : A) (c : R) :
     Compatible P Q F (algebraMap R A c) y := by
   intro n
   rw [mode_algebraMap_left, map_zero, F.commutes, mode_algebraMap_left]
@@ -169,7 +192,8 @@ theorem compatible_add_left {x y z : A} (hx : Compatible P Q F x z)
   intro n
   simp only [map_add, LinearMap.add_apply, hx n, hy n]
 
-/-- For a translation-preserving map, products in the first slot are compatible. -/
+/-- For a translation-preserving map, if `(x, z)` and `(y, z)` are compatible, then so is
+`(x * y, z)`. -/
 theorem compatible_mul_left (hT : ∀ x, F (P.translation x) = Q.translation (F x))
     {x y z : A} (hx : Compatible P Q F x z) (hy : Compatible P Q F y z) :
     Compatible P Q F (x * y) z :=
