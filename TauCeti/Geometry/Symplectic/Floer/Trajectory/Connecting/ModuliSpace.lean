@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import TauCeti.Dynamics.Flow.ConnectingOrbit
+public import TauCeti.Dynamics.Flow.PassingFilter
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
@@ -30,7 +31,9 @@ to the set `K` instead.
   trajectories have the same class when one is a translate of the other
   (`TauCeti.SymplecticForm.ConnectingModuliSpace.mk_eq_mk_iff`), and the projection is open
   (`TauCeti.SymplecticForm.ConnectingModuliSpace.isOpenMap_mk`), so the quotient is second
-  countable.
+  countable. The maps on the plane passing near a trajectory at large times are described by a
+  filter (`Flow.passingFilter`) that only depends on its class
+  (`TauCeti.SymplecticForm.ConnectingModuliSpace.passingFilter_out_eq`).
 * `TauCeti.SymplecticForm.BrokenModuliSpace` is the space of once-broken trajectories from `x₀` to
   `x₁`: pairs of a trajectory from `x₀` to an intermediate orbit `x` and one from `x` to `x₁`, each
   modulo translation.
@@ -117,6 +120,18 @@ theorem mk_eq_mk_iff_translationFlow {u v : ω.connectingTrajectorySpace H J K x
     (Quotient.mk _ u : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ v ↔
       ∃ c : ℝ, translationFlow ((1, 0) : ℝ × ℝ) c v.val = u.val :=
   Quotient.eq.trans (Flow.orbitRelOn_apply _ _)
+
+/-- **The maps passing near a class of trajectories.** Let `l` be a filter of times which is
+invariant under translations, such as `atTop` or `atBot`. The filter of the maps on the plane whose
+translates by times far along `l` are close to the chosen representative of a class `m` of
+connecting trajectories is the one for any representative `v` of `m`. -/
+theorem passingFilter_out_eq {l : Filter ℝ} (hl : ∀ e, Tendsto (e + ·) l l)
+    {m : ω.ConnectingModuliSpace H J K x₀ x₁} {v : ω.connectingTrajectorySpace H J K x₀ x₁}
+    (hv : Quotient.mk _ v = m) :
+    (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l m.out.val =
+      (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l v.val := by
+  obtain ⟨e, he⟩ := mk_eq_mk_iff_translationFlow.1 ((Quotient.out_eq m).trans hv.symm)
+  rw [← he, Flow.passingFilter_apply hl]
 
 /-- The projection from the space of connecting trajectories to the moduli space is open. -/
 theorem isOpenMap_mk :
