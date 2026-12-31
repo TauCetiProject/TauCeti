@@ -74,21 +74,13 @@ theorem map_fun_neg_of_schroedinger_intertwines (hψ : ψ ≠ 1) {B' : X' →ₗ
     ⟨LinearEquiv.neg k, mem_isometryGroup_iff.mpr fun x y ↦ by simp⟩
   let φ (p : β.bilinearFactorSet.Extension) : β'.bilinearFactorSet.Extension :=
     ⟨p.left, ofAdd (g p.right.toAdd)⟩
-  have hRf (f : X → K) : R f = fun z ↦ f (-z) := by
-    ext z
-    simp [R]
-  have hRf' (f : X' → K) : R' f = fun z ↦ f (-z) := by
-    ext z
-    simp [R']
   -- Parity implements the automorphism `-1` on both models.
   have hR (p) (f : X → K) : R (ρ p f) = ρ (n p) (R f) := by
     ext z
-    simpa only [hRf, ρ, n, BilinForm.isometryGroupToMulAut_apply, LinearEquiv.neg_apply] using
-      schroedinger_apply_neg B ψ K p f z
+    simpa [R, ρ, n] using schroedinger_apply_neg B ψ K p f z
   have hR' (p) (f : X' → K) : R' (ρ' p f) = ρ' (n' p) (R' f) := by
     ext z
-    simpa only [hRf', ρ', n', BilinForm.isometryGroupToMulAut_apply, LinearEquiv.neg_apply] using
-      schroedinger_apply_neg B' ψ K p f z
+    simpa [R', ρ', n'] using schroedinger_apply_neg B' ψ K p f z
   have hcov (p) (f : X → K) : A (ρ p f) = ρ' (φ p) (A f) := hA p f
   have hinv (p) (f : X' → K) : A.symm (ρ' (φ p) f) = ρ p (A.symm f) := by
     apply A.injective
@@ -118,7 +110,10 @@ theorem map_fun_neg_of_schroedinger_intertwines (hψ : ψ ≠ 1) {B' : X' →ₗ
     · rw [htr]
       exact one_ne_zero
   have hf := congrArg A (LinearEquiv.congr_fun heq f)
-  simpa only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, hRf, hRf'] using hf.symm
+  have hRf : R f = fun z ↦ f (-z) := by ext z; simp [R]
+  ext z
+  rw [← hRf]
+  simpa [R'] using (congrFun hf z).symm
 
 /-- Every Egorov operator on the finite Schrödinger model commutes with the even projector, so
 it preserves the even functions used in the parity-determinant normalization. -/
