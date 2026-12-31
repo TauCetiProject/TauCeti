@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TwoWeylSign
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RestrictTwoWeylVector
 public import TauCeti.RepresentationTheory.Langlands.LGroup.CGroup.Splitting
 
 /-!
@@ -71,19 +71,19 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 /-- **The C-group of a pinned dual group** `G'` with a lift of the dual action of `W`: the group
 `((G' × 𝔾ₘ) / μ₂)(K) ⋊ W`, where `μ₂ → G'` is the restriction of the cocharacter `2ρ`. -/
 abbrev CGroup : Type _ :=
-  Langlands.CGroup N.isCentralPoint_twoWeylSign_of_pinning L.coordinate
-    L.twoWeylSign_comp_coordinate K
+  Langlands.CGroup N.isCentralPoint_restrictTwoWeylVector_of_pinning L.coordinate
+    L.restrictTwoWeylVector_comp_coordinate K
 
 namespace CGroup
 
 /-- **The canonical splitting `Kˣ → ^CG` of `d`, given by the cocharacter `2ρ`.** It sends `z²` to
 `[((2ρ)(z), z)]`. -/
 def canonicalSplitting : Kˣ →* L.CGroup K :=
-  Langlands.CGroup.ofCocharacter _ _ _ (N.twoWeylSign_def).symm K
+  Langlands.CGroup.ofCocharacter _ _ _ (N.restrictTwoWeylVector_def).symm K
 
 /-- The definition of `canonicalSplitting`: the splitting given by the cocharacter `2ρ`. -/
 theorem canonicalSplitting_def : canonicalSplitting L K =
-    Langlands.CGroup.ofCocharacter _ _ _ (N.twoWeylSign_def).symm K :=
+    Langlands.CGroup.ofCocharacter _ _ _ (N.restrictTwoWeylVector_def).symm K :=
   (rfl)
 
 /-- The canonical splitting sends `z²` to `[((2ρ)(z), z)]`. -/
@@ -126,9 +126,9 @@ theorem mapValue_canonicalSplitting {K' : Type*} [CommRing K'] [Algebra k K'] (�
 
 /-- **The C-group of a pinned dual group maps onto `Kˣ × W`**, for every `k`-algebra `K`. -/
 theorem prod_d_rightHom_surjective : Function.Surjective
-    ((Langlands.CGroup.d N.isCentralPoint_twoWeylSign_of_pinning L.coordinate
-      L.twoWeylSign_comp_coordinate K).prod rightHom) :=
-  Langlands.CGroup.prod_d_rightHom_surjective _ _ _ (N.twoWeylSign_def).symm K
+    ((Langlands.CGroup.d N.isCentralPoint_restrictTwoWeylVector_of_pinning L.coordinate
+      L.restrictTwoWeylVector_comp_coordinate K).prod rightHom) :=
+  Langlands.CGroup.prod_d_rightHom_surjective _ _ _ (N.restrictTwoWeylVector_def).symm K
 
 /-! ### Twisting elements -/
 

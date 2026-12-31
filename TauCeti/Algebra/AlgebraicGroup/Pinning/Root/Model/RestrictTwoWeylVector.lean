@@ -34,18 +34,18 @@ by `W`.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.twoWeylSign`: the coordinate map of `ε : μ₂ → G'`.
+* `TauCeti.SplitMaximalTorus.RootModel.restrictTwoWeylVector`: the coordinate map of `ε : μ₂ → G'`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_twoWeylSign`: `ε` is central, over a
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_restrictTwoWeylVector`: `ε` is central, over a
   field and for connected `G'`.
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylSign_comp_coordinate`: `ε` is fixed by
-  `W`.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.restrictTwoWeylVector_comp_coordinate`:
+  `ε` is fixed by `W`.
 * `TauCeti.SplitMaximalTorus.RootModel.restrictToRootsOfUnityGroup_cocharacter_smul_twoWeylVector`:
   `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`, for `w` in the Weyl group.
-* `TauCeti.SplitMaximalTorus.RootModel.twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff`: `ε` is
-  trivial exactly when `2ρ` is divisible by `2`.
+* `TauCeti.SplitMaximalTorus.RootModel.restrictTwoWeylVector_eq_unitBialgHom_comp_counitBialgHom_iff`:
+  `ε` is trivial exactly when `2ρ` is divisible by `2`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isTwistingElement_iff`: twisting elements in
   terms of central cocharacters.
 
@@ -75,48 +75,52 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 
 /-- The coordinate map of the homomorphism `ε : μ₂ → G'` given by restricting to `μ₂` the
 cocharacter `2ρ` of the dual torus, where `2ρ` is the sum of the positive roots of `P`. -/
-def twoWeylSign : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2)) :=
+def restrictTwoWeylVector : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2)) :=
   (N.cocharacter (twoWeylVector P b)).restrictToRootsOfUnityGroup 2
 
-/-- The definition of `twoWeylSign`: the restriction of the cocharacter `2ρ` to `μ₂`. -/
-theorem twoWeylSign_def :
-    N.twoWeylSign = (N.cocharacter (twoWeylVector P b)).restrictToRootsOfUnityGroup 2 :=
+/-- The definition of `restrictTwoWeylVector`: the restriction of the cocharacter `2ρ` to `μ₂`. -/
+theorem restrictTwoWeylVector_def :
+    N.restrictTwoWeylVector = (N.cocharacter (twoWeylVector P b)).restrictToRootsOfUnityGroup 2 :=
   (rfl)
 
 /-- The value of `ε` at a square root of unity `ζ` is `(2ρ)(ζ)`. -/
 @[simp high] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
-theorem mapDomain_twoWeylSign {A : Type*} [CommRing A] [Algebra k A] (ζ : rootsOfUnity 2 A) :
-    BialgHom.mapDomain N.twoWeylSign ((RootsOfUnityGroup.pointsMulEquiv 2).symm ζ) =
+theorem mapDomain_restrictTwoWeylVector {A : Type*} [CommRing A] [Algebra k A]
+    (ζ : rootsOfUnity 2 A) :
+    BialgHom.mapDomain N.restrictTwoWeylVector ((RootsOfUnityGroup.pointsMulEquiv 2).symm ζ) =
       N.cocharacterPoints (twoWeylVector P b) (ζ : Aˣ) := by
-  rw [twoWeylSign_def, BialgHom.mapDomain_restrictToRootsOfUnityGroup, pointsHom_cocharacter]
+  rw [restrictTwoWeylVector_def, BialgHom.mapDomain_restrictToRootsOfUnityGroup,
+    pointsHom_cocharacter]
 
 /-- A cocharacter `x` of the dual torus restricts to `ε` on `μ₂` exactly when `x` and `2ρ` are
 congruent modulo `2`. -/
-theorem restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff {x : X} :
-    (N.cocharacter x).restrictToRootsOfUnityGroup 2 = N.twoWeylSign ↔
+theorem restrictToRootsOfUnityGroup_cocharacter_eq_restrictTwoWeylVector_iff {x : X} :
+    (N.cocharacter x).restrictToRootsOfUnityGroup 2 = N.restrictTwoWeylVector ↔
       ∃ z, x - twoWeylVector P b = 2 • z := by
-  rw [twoWeylSign_def, restrictToRootsOfUnityGroup_cocharacter_eq_iff]
+  rw [restrictTwoWeylVector_def, restrictToRootsOfUnityGroup_cocharacter_eq_iff]
 
 /-- **The homomorphism `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`**, for `w` in the Weyl
 group. -/
 theorem restrictToRootsOfUnityGroup_cocharacter_smul_twoWeylVector (w : P.weylGroup) :
-    (N.cocharacter (w • twoWeylVector P b)).restrictToRootsOfUnityGroup 2 = N.twoWeylSign := by
+    (N.cocharacter (w • twoWeylVector P b)).restrictToRootsOfUnityGroup 2 =
+      N.restrictTwoWeylVector := by
   have := b.isReduced
-  refine N.restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff.mpr
+  refine N.restrictToRootsOfUnityGroup_cocharacter_eq_restrictTwoWeylVector_iff.mpr
     ⟨-∑ i ∈ inversionsFinset P b w⁻¹, P.root i, ?_⟩
   rw [smul_twoWeylVector_sub_twoWeylVector, neg_smul, smul_neg, ofNat_smul_eq_nsmul]
 
 /-- The cocharacter `2ρ - 2θ` of the dual torus extends `ε : μ₂ → G'`. -/
 theorem restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub (θ : X) :
-    (N.cocharacter (twoWeylVector P b - 2 • θ)).restrictToRootsOfUnityGroup 2 = N.twoWeylSign :=
-  N.restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff.mpr ⟨-θ, by simp⟩
+    (N.cocharacter (twoWeylVector P b - 2 • θ)).restrictToRootsOfUnityGroup 2 =
+      N.restrictTwoWeylVector :=
+  N.restrictToRootsOfUnityGroup_cocharacter_eq_restrictTwoWeylVector_iff.mpr ⟨-θ, by simp⟩
 
 /-- **The homomorphism `ε` is trivial exactly when `2ρ` is divisible by `2`** in the character
 lattice, that is, when the half sum `ρ` of the positive roots is a character. -/
-theorem twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff :
-    N.twoWeylSign = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔
+theorem restrictTwoWeylVector_eq_unitBialgHom_comp_counitBialgHom_iff :
+    N.restrictTwoWeylVector = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔
       ∃ z, twoWeylVector P b = 2 • z := by
-  rw [twoWeylSign_def,
+  rw [restrictTwoWeylVector_def,
     restrictToRootsOfUnityGroup_cocharacter_eq_unitBialgHom_comp_counitBialgHom_iff]
 
 end CommRing
@@ -131,10 +135,10 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 /-- **Over a field, the homomorphism `ε : μ₂ → G'` is central if `G'` is connected.** The
 cocharacter `2ρ` pairs with every coroot of `P`, that is, with every root of `G'`, to twice the
 height of the coroot. -/
-theorem isCentralPoint_twoWeylSign :
-    HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) := by
+theorem isCentralPoint_restrictTwoWeylVector :
+    HopfAlgebra.IsCentralPoint (toConv N.restrictTwoWeylVector.toAlgHom) := by
   have := b.isReduced
-  rw [twoWeylSign_def, isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff]
+  rw [restrictTwoWeylVector_def, isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff]
   intro i
   rw [RootPairing.flip_root', coroot'_twoWeylVector_eq_two_mul_height_flip]
   exact ⟨b.flip.height i, by simp⟩
@@ -158,9 +162,9 @@ theorem PinnedAction.cocharacter_twoWeylVector_comp_coordinate (w : W) :
 
 /-- **The action of `W` on `G'` fixes the homomorphism `ε : μ₂ → G'`.** -/
 @[simp]
-theorem PinnedAction.twoWeylSign_comp_coordinate (w : W) :
-    N.twoWeylSign.comp (L.coordinate w).asIso.hom.hom = N.twoWeylSign := by
-  rw [twoWeylSign_def, ← BialgHom.restrictToRootsOfUnityGroup_comp,
+theorem PinnedAction.restrictTwoWeylVector_comp_coordinate (w : W) :
+    N.restrictTwoWeylVector.comp (L.coordinate w).asIso.hom.hom = N.restrictTwoWeylVector := by
+  rw [restrictTwoWeylVector_def, ← BialgHom.restrictToRootsOfUnityGroup_comp,
     L.cocharacter_twoWeylVector_comp_coordinate]
 
 end PinnedAction
@@ -173,10 +177,10 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 
 /-- For a pinned group over a field with root datum `P.flip`, the homomorphism `ε : μ₂ → G'` is
 central. The group is connected because it has a pinning. -/
-theorem isCentralPoint_twoWeylSign_of_pinning (N : p.torus.RootModel p.borel b.flip) :
-    HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) :=
+theorem isCentralPoint_restrictTwoWeylVector_of_pinning (N : p.torus.RootModel p.borel b.flip) :
+    HopfAlgebra.IsCentralPoint (toConv N.restrictTwoWeylVector.toAlgHom) :=
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
-  N.isCentralPoint_twoWeylSign
+  N.isCentralPoint_restrictTwoWeylVector
 
 variable {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Monoid W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a))
