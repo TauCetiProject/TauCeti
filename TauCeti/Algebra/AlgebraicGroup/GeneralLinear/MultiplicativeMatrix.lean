@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 
@@ -51,6 +52,12 @@ algebra.
 * `TauCeti.GeneralLinear.map_comul_map_genericMatrix` and
   `TauCeti.GeneralLinear.map_counit_map_genericMatrix`: the image of the generic matrix under a
   morphism of commutative bialgebras is multiplicative.
+* `TauCeti.GeneralLinear.isUnit_det_map_mk_genericMatrix`,
+  `TauCeti.GeneralLinear.algHom_ext_of_map_mk_genericMatrix`,
+  `TauCeti.GeneralLinear.map_counit_map_mk_genericMatrix`,
+  `TauCeti.GeneralLinear.map_comul_map_mk_genericMatrix` and
+  `TauCeti.GeneralLinear.map_antipode_map_mk_genericMatrix`: the generic matrix modulo a Hopf ideal
+  is the universal matrix of the closed subgroup of `GLₙ` cut out by that ideal.
 
 ## References
 
@@ -99,6 +106,64 @@ bialgebras.** -/
     (Comodule.map_counit_map R (genericMatrix R n) φ (map_counit_genericMatrix R n))
 
 end Transport
+
+/-! ### The generic matrix modulo a Hopf ideal
+
+The image of the generic matrix in `O(GLₙ) ⧸ I` is the universal matrix of the closed subgroup of
+`GLₙ` cut out by the Hopf ideal `I`. -/
+
+section Quotient
+
+variable [CommRing R] {R n} (I : HopfIdeal R (coordinateHopfAlgebra R n))
+
+/-- The generic matrix modulo a Hopf ideal has invertible determinant. -/
+theorem isUnit_det_map_mk_genericMatrix :
+    IsUnit ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).det := by
+  rw [← AlgHom.mapMatrix_apply, ← AlgHom.map_det]
+  exact (isUnit_det_genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)
+
+variable {I} in
+/-- Algebra maps out of the quotient of `O(GLₙ)` by a Hopf ideal agree if they agree on the generic
+matrix. -/
+theorem algHom_ext_of_map_mk_genericMatrix {S : Type*} [Semiring S] [Algebra R S]
+    {f g : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] S}
+    (h : ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map f =
+      ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map g) : f = g := by
+  refine Ideal.Quotient.algHom_ext R (coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix R n ?_)
+  simpa only [Matrix.map_map, AlgHom.coe_comp] using h
+
+/-- The counit sends the generic matrix modulo a Hopf ideal to the identity. -/
+theorem map_counit_map_mk_genericMatrix :
+    ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
+      (Bialgebra.counitAlgHom R (CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I)) = 1 := by
+  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom, BialgHom.coe_toAlgHom]
+  exact map_counit_map_genericMatrix _
+
+/-- Comultiplication sends the generic matrix modulo a Hopf ideal to the product of its two copies
+in the tensor square. -/
+theorem map_comul_map_mk_genericMatrix :
+    ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
+        (Bialgebra.comulAlgHom R (CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I)) =
+      ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
+          (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
+        ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
+          (Algebra.TensorProduct.includeRight (R := R)) := by
+  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom, BialgHom.coe_toAlgHom]
+  exact map_comul_map_genericMatrix _
+
+/-- The antipode sends the generic matrix modulo a Hopf ideal to its inverse. -/
+theorem map_antipode_map_mk_genericMatrix :
+    ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
+        (HopfAlgebra.antipodeAlgHom (R := R)
+          (A := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I)) =
+      ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal))⁻¹ := by
+  rw [← map_inv_genericMatrix, ← map_antipode_genericMatrix,
+    ← Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  ext i j
+  simp only [Matrix.map_apply, HopfAlgebra.antipodeAlgHom_apply, BialgHom.coe_toAlgHom,
+    BialgHomClass.map_antipode]
+
+end Quotient
 
 /-! ### The coordinate morphism of a multiplicative matrix
 

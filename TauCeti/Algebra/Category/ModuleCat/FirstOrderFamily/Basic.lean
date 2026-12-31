@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.FirstOrderThickening
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Basic
+public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Linear.FlatToFirstOrder
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 import Mathlib.CategoryTheory.Abelian.ShortExact
@@ -26,7 +27,9 @@ and the sequence of `Λ`-modules
 is exact in the middle and on the right. It is short exact precisely when `Y` is flat to first order
 along `e` (`TauCeti.IsFlatToFirstOrder`). If moreover `Λ` is a topological algebra and `Y` is
 discrete over `Λ`, all terms are discrete `Λ`-modules, and `Y` has a class in `Ext¹(Y₀, Y₀)`,
-computed in the category of discrete `Λ`-modules.
+computed in the category of discrete `Λ`-modules. A family `Y` which is flat to first order, with an
+isomorphism of `Y₀` with a module `M`, is a first-order deformation of `M`, and has a class in
+`Ext¹(M, M)`.
 
 This class is natural in the family. It is an obstruction to splitting `Y` as a `Λ`-module, and it
 detects the first-order variation of a central character: if a central element `z` acts on `Y` by
@@ -37,12 +40,14 @@ detects the first-order variation of a central character: if a central element `
 * `CommAlgCat.IsFirstOrderThickening.shortComplex`: the sequence `Y₀ ⟶ Y ⟶ Y₀`, and
   `CommAlgCat.IsFirstOrderThickening.discreteShortComplex`: the same for discrete modules.
 * `CommAlgCat.IsFirstOrderThickening.extClass`: the extension class of a family.
+* `CommAlgCat.IsFirstOrderThickening.deformationClass`: the class of a first-order deformation.
 
 ## Main results
 
 * `CommAlgCat.IsFirstOrderThickening.shortExact_shortComplex_iff`: exactness is flatness to first
   order.
-* `CommAlgCat.IsFirstOrderThickening.extClass_naturality`: naturality of the class.
+* `CommAlgCat.IsFirstOrderThickening.extClass_naturality` and
+  `CommAlgCat.IsFirstOrderThickening.deformationClass_naturality`: naturality of the classes.
 * `CommAlgCat.IsFirstOrderThickening.extClass_eq_zero_iff`: the class vanishes exactly when the
   reduction map has a `Λ`-linear section.
 * `CommAlgCat.IsFirstOrderThickening.smul_eq_zero_of_extClass_eq_zero`: the obstruction coming from
@@ -355,6 +360,76 @@ theorem extClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
   rw [discreteShortComplexMap_τ₁, discreteShortComplexMap_τ₃] at hφ
   rw [extClass_def, extClass_def]
   exact hφ
+
+variable {M N : (discreteModules.{u} Λ).FullSubcategory}
+
+/-- **The class of a first-order deformation.** A family `Y` of discrete `Λ`-modules, flat to first
+order, together with an isomorphism `θ` of its reduction with `M`, is a first-order deformation of
+`M`. Its class in `Ext¹(M, M)` is the extension class of `Y`, transported along `θ`. -/
+noncomputable def deformationClass (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (θ : (discreteReduction Λ f).obj Y ≅ M) : Ext.{w'} M M 1 :=
+  extAddEquivOfIso θ θ 1 (h.extClass hY)
+
+/-- The class of a deformation is the class of the family, transported along `θ`. -/
+theorem deformationClass_def (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (θ : (discreteReduction Λ f).obj Y ≅ M) :
+    h.deformationClass hY θ = extAddEquivOfIso θ θ 1 (h.extClass hY) :=
+  (rfl)
+
+/-- The class of a deformation is characterized by its compatibility with the class of the family
+along the isomorphism `θ`. -/
+theorem deformationClass_eq_iff (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (θ : (discreteReduction Λ f).obj Y ≅ M) {x : Ext.{w'} M M 1} :
+    h.deformationClass hY θ = x ↔
+      (h.extClass hY).comp (Ext.mk₀ θ.hom) (add_zero 1) = (Ext.mk₀ θ.hom).comp x (zero_add 1) := by
+  constructor
+  · rintro rfl
+    simp [deformationClass]
+  · intro hx
+    simp [deformationClass, hx]
+
+/-- Changing the marking `θ` of a deformation by an isomorphism `i` transports its class
+along `i`. -/
+theorem deformationClass_trans (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (θ : (discreteReduction Λ f).obj Y ≅ M) (i : M ≅ N) :
+    h.deformationClass hY (θ ≪≫ i) = extAddEquivOfIso i i 1 (h.deformationClass hY θ) := by
+  simp [deformationClass]
+
+/-- A family is a deformation of its own reduction, with the same class. -/
+@[simp]
+theorem deformationClass_refl (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
+    h.deformationClass hY (Iso.refl _) = h.extClass hY := by
+  rw [deformationClass_eq_iff, Iso.refl_hom, Ext.comp_mk₀_id, Ext.mk₀_id_comp]
+
+/-- The class of a deformation is natural: a morphism of families whose reduction corresponds to
+`α : M ⟶ N` identifies the pushforward and the pullback along `α` of the two classes. -/
+theorem deformationClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (hZ : IsFlatToFirstOrder h.mul_self Z.obj) {θ : (discreteReduction Λ f).obj Y ≅ M}
+    {η : (discreteReduction Λ f).obj Z ≅ N} (φ : Y ⟶ Z) {α : M ⟶ N}
+    (hφ : (discreteReduction Λ f).map φ ≫ η.hom = θ.hom ≫ α) :
+    (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1) =
+      (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
+  have hη := (h.deformationClass_eq_iff hZ η).1 rfl
+  -- the squares of `φ` and `η`, pasted
+  have hφη : (h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1) =
+      (Ext.mk₀ (θ.hom ≫ α)).comp (h.deformationClass hZ η) (zero_add 1) := by
+    rw [← hφ, ← Ext.mk₀_comp_mk₀_assoc, ← hη, ← Ext.comp_assoc_of_third_deg_zero,
+      ← h.extClass_naturality hY hZ φ]
+    simp
+  calc (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1)
+      = (Ext.mk₀ θ.inv).comp ((h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1))
+          (zero_add 1) := by simp [deformationClass]
+    _ = (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
+      rw [hφη, Ext.mk₀_comp_mk₀_assoc, θ.inv_hom_id_assoc]
+
+/-- Two deformations of `M` have the same class if there is a morphism of families between them
+which induces the identity of `M`. -/
+theorem deformationClass_eq_of_hom (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (hZ : IsFlatToFirstOrder h.mul_self Z.obj) {θ : (discreteReduction Λ f).obj Y ≅ M}
+    {η : (discreteReduction Λ f).obj Z ≅ M} (φ : Y ⟶ Z)
+    (hφ : (discreteReduction Λ f).map φ ≫ η.hom = θ.hom) :
+    h.deformationClass hY θ = h.deformationClass hZ η := by
+  simpa using h.deformationClass_naturality hY hZ φ (hφ.trans (Category.comp_id _).symm)
 
 /-- The extension class vanishes exactly when the reduction map `y ↦ 1 ⊗ y` has a `Λ`-linear
 section. -/
