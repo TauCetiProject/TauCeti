@@ -173,7 +173,7 @@ theorem exists_mixedCotangentTransport_iso
         ((i ≪≫ (mixedTransportIso he hf (mem_continuousDerivationLieAlgebra.1
             ⁅D, E⁆.property)).symm).hom.app M).hom.hom m =
           (1 + (e * f) ⊗ₜ[K] b : S ⊗[K] Û) • m := by
-  have hv := (gauge_cotangentOperArrow_eq_iff _ (neg_six_div_ne_zero h).isUnit).1
+  have hv := (gauge_cotangentOperArrow_eq_iff _ (neg_six_div_mul_finrank_ne_zero h).isUnit).1
     (hζ.trans (gauge_cotangentOperArrow_commutator ξ η p he hf hρ))
   obtain ⟨b, i, hi⟩ := exists_firstOrderTransport_iso_of_smul_valueAt_eq.{w} h hs (e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) hF
