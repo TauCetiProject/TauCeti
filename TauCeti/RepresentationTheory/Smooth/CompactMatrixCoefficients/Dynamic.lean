@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
-public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
@@ -17,7 +18,7 @@ import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
-# Representations that are compact modulo the centre are quasi-cuspidal
+# Representations that are compact modulo the centre and dynamic unipotent subgroups
 
 Let `G` be a smooth affine group over a ring with a homomorphism to a nonarchimedean local field
 `E`, and let `ρ` be a smooth representation of `G(E)` on a vector space `V` whose matrix
@@ -29,24 +30,15 @@ identity. So
 `Representation.HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_top` applies.
 The group `G` need not be reductive, and no integral model or Iwahori subgroup is used.
 
-Consequently `ρ` is quasi-cuspidal if the unipotent radical of every proper parabolic subgroup of
-`G` contains a nontrivial group of the form `U(λ)(E)`. For a connected reductive group every
-parabolic subgroup is of the form `P(λ)`, with unipotent radical `U(λ)` (Springer, Lemma 15.1.2), so
-the condition holds. This is one half of Harish-Chandra's theorem that the quasi-cuspidal
-representations are those whose matrix coefficients are compactly supported modulo the centre.
-
 ## Main results
 
 * `Representation.HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top`: the
   vectors `u v - v` with `u` in `U(λ)(E)` span `V`.
-* `Representation.HasCompactMatrixCoefficientsModCenter.isQuasiCuspidal`: the criterion for
-  quasi-cuspidality.
 
 ## References
 
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
   groups* (unpublished notes, 1995), Theorem 5.3.1.
-* T. A. Springer, *Linear Algebraic Groups*, 2nd ed., Birkhäuser (1998), §15.1.
 -/
 
 public section
@@ -87,24 +79,5 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top
   rintro _ ⟨n, hn, y, ⟨hy, hyW⟩, rfl⟩
   refine ⟨n, hn, y, rfl, fun j ↦ ?_⟩
   simpa [pointsHom_oppositeCocharacter] using hyW hy (t ^ j) (Set.mem_insert_of_mem _ ⟨j, rfl⟩)
-
-universe u
-
-/-- **A representation that is compact modulo the centre is quasi-cuspidal**, if the unipotent
-radical of each proper parabolic `F`-subgroup of `G` contains a nontrivial group `U(λ)(F)` for a
-cocharacter `λ` defined over `F`. For a connected reductive group this condition holds, since the
-parabolic `F`-subgroups are the groups `P(λ)`. -/
-theorem HasCompactMatrixCoefficientsModCenter.isQuasiCuspidal {F : Type u} [Field F]
-    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-    {G : FiniteTypeCommHopfAlgCat.{u, u} F} [Algebra.Smooth F G] {k V : Type*} [Field k]
-    [AddCommGroup V] [Module k V] {ρ : Representation k (WithConv (G →ₐ[F] F)) V}
-    [HasCompactMatrixCoefficientsModCenter ρ]
-    (hG : HasCofinalUnitProOrder k (WithConv (G →ₐ[F] F)))
-    (h : ∀ I : HopfIdeal F G, I.IsParabolic F G.obj → I ≠ ⊥ → ∃ l : G →ₐc[F] LaurentPolynomial F,
-      unipotent F l ≠ ⊥ ∧ unipotent F l ≤ I.unipotentRadicalPoints) : IsQuasiCuspidal ρ := by
-  refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.2 ⟨inferInstance, fun I hI hI' ↦ ?_⟩
-  obtain ⟨l, hl, hlI⟩ := h I hI hI'
-  exact top_le_iff.1 ((coinvariantsKer_unipotent_eq_top hG hl).ge.trans
-    (coinvariantsKer_comp_le (ρ.comp I.unipotentRadicalPoints.subtype) (Subgroup.inclusion hlI)))
 
 end Representation

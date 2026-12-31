@@ -22,8 +22,8 @@ of `a` contracts some `u ≠ 1`, and every element of `G` close to `1` is a prod
 in `N` such that all the conjugates of `y` by the powers of `a⁻¹` are close to `1`. The example is
 the unipotent radical `N` of a parabolic subgroup `P` of a reductive `p`-adic group, with `a` a
 strictly contracting element of the centre of a Levi subgroup and `y` in the opposite parabolic
-subgroup. This file proves that `V` then has no nonzero `N`-coinvariants. It is the implication from
-compactness modulo the centre to cuspidality in a theorem of Harish-Chandra.
+subgroup. This file proves that `V` then has no nonzero `N`-coinvariants. This is the argument by
+which compactness modulo the centre implies cuspidality in a theorem of Harish-Chandra.
 
 The proof looks at one vector `v`. Let `l` be a linear form on the coinvariants `V_N`. If `K` is a
 small compact open subgroup, then `K ⊆ N * Stab (aⁿ v)` for all `n ≥ 0`, so that averaging `aⁿ v`
