@@ -17,7 +17,7 @@ element of `N`. This file defines this relation, for arbitrary maps `f, g : X �
 it is an equivalence relation that is preserved by composition on both sides.
 
 For the sections of the extension that are homomorphisms, the relation is Mathlib's
-`GroupExtension.IsConj`.
+`GroupExtension.IsConj` (`GroupExtension.isConj_iff_kerConj`).
 
 ## Main definitions
 
@@ -49,6 +49,11 @@ def KerConj (f g : X → E) : Prop :=
 
 theorem kerConj_iff : S.KerConj f g ↔ ∃ n : N, ∀ x, f x = S.inl n * g x * (S.inl n)⁻¹ :=
   Iff.rfl
+
+/-- Two splittings are conjugate in the sense of Mathlib's `GroupExtension.IsConj` exactly when
+they are conjugate under the kernel as maps. -/
+theorem isConj_iff_kerConj {s s' : S.Splitting} : S.IsConj s s' ↔ S.KerConj s s' :=
+  exists_congr fun _ ↦ funext_iff
 
 namespace KerConj
 

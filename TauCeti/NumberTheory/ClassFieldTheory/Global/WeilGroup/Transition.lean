@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.KerConj
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
 import TauCeti.Algebra.Algebra.Tower
@@ -185,10 +184,9 @@ theorem kerConj_relativeGlobalWeilTransition_of_isTransferHom
       (relativeGlobalWeilExtension K M) (relativeGlobalWeilExtension K L)
       (AlgEquiv.restrictNormalHom L) (ideleClassExtension L M) φ) :
     (relativeGlobalWeilExtension K L).KerConj φ (relativeGlobalWeilTransition K L M) := by
-  refine GroupExtension.kerConj_iff.2 <|
-    (isTransferHom_relativeGlobalWeilTransition K L M).exists_eq_conj hφ
-      (ideleClassExtension_injective L M) (AlgEquiv.restrictNormalHom_surjective M)
-      (inducesAction_relativeGlobalWeilExtension K L) fun u hu ↦ ?_
+  refine (isTransferHom_relativeGlobalWeilTransition K L M).kerConj hφ
+    (ideleClassExtension_injective L M) (AlgEquiv.restrictNormalHom_surjective M)
+    (inducesAction_relativeGlobalWeilExtension K L) fun u hu ↦ ?_
   have : Subsingleton (groupCohomology.H1 (ideleClassRep K L)) :=
     subsingleton_groupCohomology_one_ideleClassRep K L
   exact groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu

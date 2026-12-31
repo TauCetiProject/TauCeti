@@ -179,8 +179,7 @@ theorem kerConj_relativeLocalWeilMap_of_forall_apply_inl_eq
       σ • c = q σ • c := MulAction.compHom_smul_def q σ c
   have := subsingleton_groupCohomology_one_ideleClassGroup_of_injective (q := q)
     (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) hq
-  exact GroupExtension.kerConj_iff.2 <|
-    GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
+  exact GroupExtension.InducesAction.kerConj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
     (T := relativeGlobalWeilExtension K L) (inducesAction_relativeGlobalWeilExtension K L) q hq
     (fun u hu ↦ groupCohomology.isMulCoboundary₁_of_mem_coboundaries₁ _ <|
       (groupCohomology.H1π_eq_zero_iff (groupCohomology.cocyclesOfIsMulCocycle₁ hu)).1
