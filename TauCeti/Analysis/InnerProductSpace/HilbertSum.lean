@@ -31,6 +31,8 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
   `lp.isHilbertSum_single`, `lp.isHilbertSum_single_linearIsometryEquiv`: `lp E 2` is a Hilbert sum
   of the summands `E i` along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity
   synthesis map and equivalence.
+* `IsHilbertSum.topologicalClosure_iSup_eq_top`: if a Hilbert space is the Hilbert sum of closed
+  subspaces, then their algebraic sum is dense.
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
@@ -54,6 +56,16 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 public section
 
 open scoped ENNReal InnerProduct InnerProductSpace lp
+
+/-- If a Hilbert space is the Hilbert sum of a family of closed subspaces, then the algebraic sum of
+the subspaces is dense. -/
+theorem IsHilbertSum.topologicalClosure_iSup_eq_top {ι 𝕜 H : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {V : ι → Submodule 𝕜 H}
+    [∀ i, CompleteSpace (V i)] (h : IsHilbertSum 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) :
+    (⨆ i, V i).topologicalClosure = ⊤ := by
+  have hrange := h.OrthogonalFamily.range_linearIsometry
+  rw [LinearMap.range_eq_top.2 h.surjective_isometry] at hrange
+  simpa using hrange.symm
 
 namespace lp
 
