@@ -561,12 +561,11 @@ so they span a nonzero finite-dimensional subrepresentation, to which
 theorem exists_isAtom_of_finite [Finite G] [Nontrivial V] (ρ : Representation k G V) :
     ∃ σ : Subrepresentation ρ, IsAtom σ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  let τ : Subrepresentation ρ :=
-    ⟨Submodule.span k (Set.range fun g ↦ ρ g v), fun g _ hw ↦ ρ.apply_mem_span_range_apply v g hw⟩
-  have hvτ : v ∈ τ := Submodule.subset_span ⟨1, by simp⟩
-  have : FiniteDimensional k τ.toSubmodule := .span_of_finite k (Set.finite_range _)
-  have hτ : τ ≠ ⊥ := fun h ↦ hv (by simpa [h] using hvτ)
-  obtain ⟨σ, -, hσ⟩ := exists_isAtom_le hτ
+  have : FiniteDimensional k (cyclicSubrepresentation ρ v).toSubmodule :=
+    .of_fg (fg_cyclicSubrepresentation (Set.finite_range _))
+  have hbot : cyclicSubrepresentation ρ v ≠ ⊥ := fun h ↦
+    hv (by simpa [h] using mem_cyclicSubrepresentation_self (ρ := ρ) v)
+  obtain ⟨σ, -, hσ⟩ := exists_isAtom_le hbot
   exact ⟨σ, hσ⟩
 
 end DivisionRing
