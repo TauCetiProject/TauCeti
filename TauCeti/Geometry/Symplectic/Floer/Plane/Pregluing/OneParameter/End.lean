@@ -43,8 +43,9 @@ through all intermediate orbits `x` are counted by `∑ₓ n(x) #M(x, x₁) = n(
 gives the ends needed for `n ∘ d = 0`: each broken plane is one end of the one-dimensional space of
 planes asymptotic to `x₁`. That there are no other ends is a matter of compactness, and is not
 proved here. The unit of Floer homology counts negative planes instead; the theorem reaches it
-only after the reversal `H ↦ -H(-t)`, `v ↦ v(-s, -t)`
-(`TauCeti.Floer.PSSPlane.perturbation_negative`), which is not carried out here.
+after the reversal `H ↦ -H(-t)`, `v ↦ v(-s, -t)`
+(`TauCeti.Floer.PSSPlane.perturbation_negative`), which is carried out in
+`TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Gluing`.
 
 The planes `G_R = w_R + ξ_R` are those of
 `TauCeti.SymplecticForm.exists_continuousOn_endConstraint_eq_zero_ae_floerConformal`. Their
