@@ -61,7 +61,8 @@ identity is the identity (`TauCeti.BundleTest.Pullback.pushforward_id`), and pus
 * `TauCeti.BundleTest.Pullback.cutoffPushforwardCLM`: its transpose, the pushforward of
   functionals cut off by `χ`.
 * `TauCeti.BundleTest.Pullback.pushforward`: the pushforward `f_* T` along a map proper on the
-  support of `T`, with `TauCeti.BundleTest.Pullback.pushforward_apply_of_eventuallyEq`,
+  support of `T`, with `TauCeti.BundleTest.Pullback.pushforward_eq_isCutoffPullback_pushforward`,
+  `TauCeti.BundleTest.Pullback.pushforward_apply_of_eventuallyEq`,
   `TauCeti.BundleTest.Pullback.pushforward_apply_eq_cutoffCompCLM` and
   `TauCeti.BundleTest.Pullback.pushforward_eq_cutoffPushforwardCLM`.
 * `TauCeti.BundleTest.Pullback.dsupport_pushforward_subset`: `supp (f_* T) ⊆ f (supp T)`.
@@ -408,6 +409,13 @@ pushforward through the family of cutoff pullbacks `TauCeti.BundleTest.Pullback.
 def pushforward (hT : IsProperOnSupport ⇑T f) : BundleTest J F V →L_c[ℝ] W :=
   (isCutoffPullback_cutoffCompCLM f).pushforward T hT
 
+/-- The pushforward `f_* T` is the pushforward through the family of cutoff pullbacks
+`TauCeti.BundleTest.Pullback.cutoffCompCLM`, so the generic results for
+`TauCeti.BundleTest.IsCutoffPullback` apply to it. -/
+theorem pushforward_eq_isCutoffPullback_pushforward (hT : IsProperOnSupport ⇑T f) :
+    pushforward T hT = (isCutoffPullback_cutoffCompCLM f).pushforward T hT := by
+  rw [pushforward]
+
 /-- **Values of the pushforward with a cutoff.** `(f_* T) s = T (χ f^*s)` for every smooth
 compactly supported `χ` equal to one near `supp T ∩ f⁻¹(supp s)`. -/
 theorem pushforward_apply_eq_cutoffCompCLM (hT : IsProperOnSupport ⇑T f) (s : BundleTest J F V)
@@ -523,13 +531,9 @@ theorem dsupport_precompCompactConvergenceCLM_compTestCLE_subset (g : C^∞⟮J,
     (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) →L_c[ℝ]
       W) :
     dsupport ⇑((compTestCLE g f).toContinuousLinearMap.precompCompactConvergenceCLM W T) ⊆
-      dsupport ⇑T := by
-  have h : ⇑((compTestCLE g f).toContinuousLinearMap.precompCompactConvergenceCLM W T) =
-      ⇑T ∘ ⇑(compTestCLE g f) :=
-    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
-  rw [h]
-  exact dsupport_comp_subset_dsupport ⇑T fun s ↦ (congrArg closure (support_compTestCLE g f s)).le
-
+      dsupport ⇑T :=
+  dsupport_precompCompactConvergenceCLM_subset (A := (compTestCLE g f).toContinuousLinearMap)
+    (fun s ↦ (congrArg closure (support_compTestCLE g f s)).le) T
 
 omit [FiniteDimensional ℝ E] [T2Space X] in
 /-- **The pushforward along the identity.** Pushing a functional `T` on the tests of `id*V` forward

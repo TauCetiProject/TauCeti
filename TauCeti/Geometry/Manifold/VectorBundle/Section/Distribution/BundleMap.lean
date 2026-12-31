@@ -181,11 +181,8 @@ the support of `T`. -/
 theorem dsupport_precompCompactConvergenceCLM_mapCLM_subset {U : Type*} [AddCommGroup U]
     [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U]
     (T : BundleTest I G W →L_c[ℝ] U) :
-    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T := by
-  have h : ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) = ⇑T ∘ ⇑(mapCLM ϕ hϕ) :=
-    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
-  rw [h]
-  exact dsupport_comp_subset_dsupport ⇑T (closure_mapCLM_ne_zero_subset ϕ hϕ)
+    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T :=
+  dsupport_precompCompactConvergenceCLM_subset (closure_mapCLM_ne_zero_subset ϕ hϕ) T
 
 end Map
 

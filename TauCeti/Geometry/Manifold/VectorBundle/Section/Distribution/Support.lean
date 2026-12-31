@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # The support of a functional on bundle tests
@@ -40,6 +41,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   supported in an open set have the same support there.
 * `TauCeti.BundleTest.dsupport_comp_of_surjective`: precomposing with a surjection between test
   spaces that preserves closed supports does not change the support.
+* `TauCeti.BundleTest.dsupport_precompCompactConvergenceCLM_subset`: precomposing a functional with
+  a map of tests that does not enlarge supports does not enlarge the support.
 * `TauCeti.BundleTest.isVanishingOn_compl_dsupport`: the localization principle, with
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
@@ -307,6 +310,22 @@ theorem dsupport_comp_smulLeftCLM_subset {𝓕 : Type*} [FunLike 𝓕 (BundleTes
   by_cases hy : y ∈ tsupport ρ
   · rw [Bundle.apply_eq_zero_of_notMem_closure fun h' ↦ hs h' hy, smul_zero]
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- Precomposing a functional `T` on bundle tests with a continuous linear map `A` from the tests of
+another bundle over the same base, which does not enlarge supports, does not enlarge the support:
+`supp (T ∘ A) ⊆ supp T`. -/
+theorem dsupport_precompCompactConvergenceCLM_subset {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' I]
+    {A : BundleTest I F' V' →L[ℝ] BundleTest I F V}
+    (hA : ∀ s, closure {x | A s x ≠ 0} ⊆ closure {x | s x ≠ 0}) (T : BundleTest I F V →L_c[ℝ] W) :
+    dsupport ⇑(A.precompCompactConvergenceCLM W T) ⊆ dsupport ⇑T := by
+  have h : ⇑(A.precompCompactConvergenceCLM W T) = ⇑T ∘ ⇑A :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply A T s
+  rw [h]
+  exact dsupport_comp_subset_dsupport ⇑T hA
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The support of the product `ρ T` of a functional with a smooth function lies in the support

@@ -571,16 +571,16 @@ theorem pushforward_clm_comp {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace
     (A : BundleTest I F' V' →L[ℝ] BundleTest I F'' V'')
     (hA : ∀ t, closure {x | A t x ≠ 0} ⊆ closure {x | t x ≠ 0})
     {T : BundleTest I F'' V'' →L_c[ℝ] W} (hT : IsProperOnSupport ⇑T f)
-    (hAT : IsProperOnSupport ⇑(A.precompCompactConvergenceCLM W T) f) :
+    (hAT : IsProperOnSupport ⇑(A.precompCompactConvergenceCLM W T) f :=
+      hT.mono (dsupport_precompCompactConvergenceCLM_subset hA T)) :
     (hP.clm_comp A hA).pushforward T hT =
       hP.pushforward (A.precompCompactConvergenceCLM W T) hAT := by
   ext s
-  -- One cutoff serves `T` and `T ∘ A`.
-  obtain ⟨χ, hχc, hχ⟩ := ((hT.isCompact s.isCompact_tsupport).union
-    (hAT.isCompact s.isCompact_tsupport)).exists_contMDiffMap_one_nhds_hasCompactSupport I
-  rw [(hP.clm_comp A hA).pushforward_apply_eq hT s hχc
-      (hχ.filter_mono (nhdsSet_mono subset_union_left)),
-    hP.pushforward_apply_eq hAT s hχc (hχ.filter_mono (nhdsSet_mono subset_union_right)),
+  -- A cutoff for `T` also serves `T ∘ A`, whose support is no larger.
+  obtain ⟨χ, hχc, hχ⟩ := hT.exists_eventually_eq_one s.isCompact_tsupport
+  rw [(hP.clm_comp A hA).pushforward_apply_eq hT s hχc hχ,
+    hP.pushforward_apply_eq hAT s hχc (hχ.filter_mono (nhdsSet_mono
+      (inter_subset_inter_left _ (dsupport_precompCompactConvergenceCLM_subset hA T)))),
     ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearMap.comp_apply]
 
 /-- **Functoriality of the pushforward.** Let `P`, `Q` and `R` be families of cutoff pullbacks along

@@ -50,7 +50,7 @@ through `ψ` along `g` is pushing forward along `g ∘ f` through `x ↦ ϕ x �
 * `TauCeti.BundleTest.Pullback.mapPushforward_id`,
   `TauCeti.BundleTest.Pullback.mapPushforward_mapPushforward`: functoriality.
 * `TauCeti.BundleTest.Pullback.mapPushforward_delta`,
-  `TauCeti.BundleTest.Pullback.mapPushforward_transpose_delta`: point masses.
+  `TauCeti.BundleTest.Pullback.mapPushforward_bundleTranspose_delta`: point masses.
 
 ## References
 
@@ -219,13 +219,9 @@ theorem mapPushforward_eq_pushforward (hT : IsProperOnSupport ⇑T f) :
           ((hϕ.comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id)).precompCompactConvergenceCLM
             W T)
         (hT.mono (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T)) := by
-  ext s
-  obtain ⟨χ, hχc, hχ⟩ := hT.exists_eventually_eq_one s.isCompact_tsupport
-  rw [mapPushforward_apply_eq_cutoffCompMapCLM ϕ hϕ hT s hχc hχ,
-    pushforward_apply_eq_cutoffCompCLM _ s hχc (hχ.filter_mono (nhdsSet_mono
-      (inter_subset_inter_left _ (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T)))),
-    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, cutoffCompMapCLM,
-    ContinuousLinearMap.comp_apply]
+  rw [pushforward_eq_isCutoffPullback_pushforward]
+  exact (isCutoffPullback_cutoffCompCLM f).pushforward_clm_comp _
+    (closure_mapCLM_ne_zero_subset _ _) hT
 
 -- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle `ofClass f *ᵖ V` in the
 -- identity maps on the left-hand side, so tagging this theorem is a `simpNF` violation.
@@ -327,9 +323,7 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Loc
 be smooth maps and let `ϕ x : V (f x) → U x` and `ψ y : V' (g y) → V y` be smooth families of linear
 maps. If `f` and `g ∘ f` are proper on the support of `T`, pushing `T` forward through `ϕ` along `f`
 and then through `ψ` along `g` is pushing it forward along `g ∘ f` through the family
-`θ x = ϕ x ∘ ψ (f x)`. The cutoff argument is
-`TauCeti.BundleTest.IsCutoffPullback.pushforward_pushforward`, as for the pushforward
-`TauCeti.BundleTest.Pullback.pushforward_pushforward` of functionals on the tests of `f*V`. -/
+`θ x = ϕ x ∘ ψ (f x)`. -/
 theorem mapPushforward_mapPushforward {g : C^∞⟮J, Y; K, Z⟯}
     {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x}
     (hϕ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
@@ -347,6 +341,8 @@ theorem mapPushforward_mapPushforward {g : C^∞⟮J, Y; K, Z⟯}
       isProperOnSupport_mapPushforward ϕ hϕ hT hgfT) :
     mapPushforward ψ hψ (mapPushforward ϕ hϕ T hT) hgT =
       mapPushforward θ (hϕ.clm_bundle_comp_pullback hψ hθ) T hgfT :=
+  -- As for `TauCeti.BundleTest.Pullback.pushforward_pushforward`, the cutoff argument is the
+  -- functoriality of the pushforward through families of cutoff pullbacks.
   (isCutoffPullback_cutoffCompMapCLM ϕ hϕ).pushforward_pushforward f.contMDiff.continuous
     (isCutoffPullback_cutoffCompMapCLM ψ hψ)
     (isCutoffPullback_cutoffCompMapCLM θ (hϕ.clm_bundle_comp_pullback hψ hθ))
@@ -375,7 +371,7 @@ tests of `B₁*`, a distribution density with values in `B₁`, is pushed forwar
 `δ_(f x) (A x e)` on the tests of `V*`, a distribution density with values in `V`. Here `δ_x e` is
 the point mass `TauCeti.BundleTest.delta` with the evaluation of covectors at `e`
 (`ContinuousLinearMap.applyₗ`). -/
-theorem mapPushforward_transpose_delta
+theorem mapPushforward_bundleTranspose_delta
     {A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x}
     (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F)
