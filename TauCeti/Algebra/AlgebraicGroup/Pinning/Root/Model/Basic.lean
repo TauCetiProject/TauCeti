@@ -29,8 +29,10 @@ with the given roots, base and Weyl action. The automorphisms of the root datum 
 characters of the torus (`TauCeti.SplitMaximalTorus.RootModel.characterAut`).
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
-and its integral dual. A pinning supplies such a pair. Existence of a model for a given
-datum is a separate question. A model can be transported along an isomorphism of based root data
+and its integral dual. A pinning supplies such a pair. Over a field of
+characteristic zero every based root datum of finite type has a model on a pinned group, see
+`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Existence`.
+A model can be transported along an isomorphism of based root data
 (`TauCeti.SplitMaximalTorus.RootModel.map`); so a group with a model whose datum is isomorphic to
 its dual also has a model for the dual datum. For the realization given by a system of root groups
 see `TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups`.

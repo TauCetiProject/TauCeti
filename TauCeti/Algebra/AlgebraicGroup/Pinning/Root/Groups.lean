@@ -42,6 +42,8 @@ are the `X_i` for the members of `b`.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`: the simple roots are determined by
+  the positive roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.isPositiveRoot_iff_exists_root`: the positive roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_iff_exists_root`: the simple roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_root_eq_of_isSimpleRoot`: every simple root is a root
@@ -66,7 +68,34 @@ open scoped TensorProduct
 
 universe u v w
 
-namespace TauCeti.SplitMaximalTorus.RootGroups
+namespace TauCeti.SplitMaximalTorus
+
+/-- If the positive roots of `T` relative to `B` are the positive roots of a base `b` of `P`, then a
+root of `P` is simple relative to `B` exactly when it belongs to `b`. -/
+theorem isSimpleRoot_root_iff_mem_support {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
+    {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base} {B : HopfIdeal R H}
+    (h : ∀ α, T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α) (i : ι) :
+    T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
+  have h' (i : ι) : T.IsPositiveRoot B (P.root i) ↔ b.IsPos i := by simp [h]
+  -- There are finitely many positive roots, so there are finitely many roots.
+  have hfin : {i | b.IsPos i}.Finite :=
+    ((Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).preimage
+      (Multiplicative.ofAdd.injective.comp P.root.injective).injOn).subset fun i hi ↦
+        ((T.isPositiveRoot_iff B _).mp ((h' i).mpr hi)).1
+  let := P.indexNeg
+  have : Finite ι := Set.finite_univ_iff.mp <|
+    (hfin.union (hfin.preimage neg_injective.injOn)).subset fun i _ ↦
+      RootPairing.Base.IsPos.or_neg b i
+  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, h']
+  refine and_congr_right fun _ ↦ ⟨fun hi j k hj hk ↦ hi _ _ ((h' j).mpr hj) ((h' k).mpr hk),
+    fun hi β γ hβ hγ ↦ ?_⟩
+  obtain ⟨j, hj, rfl⟩ := (h β).mp hβ
+  obtain ⟨k, hk, rfl⟩ := (h γ).mp hγ
+  exact hi j k hj hk
+
+namespace RootGroups
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
@@ -126,13 +155,8 @@ theorem isSimpleRoot_root_iff (i : ι) : T.IsSimpleRoot B (P.root i) ↔ i ∈ b
     exact (not_isPos_of_root_eq_neg (hpos i) (P.root_reflectionPerm_self i) (hpos _)).elim
   have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
     D.nontrivialAdjointWeights_eq_range_root.ge
-  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, D.isPositiveRoot_root_iff, hB]
-  refine and_congr_right fun _ ↦ ⟨fun h j k hj hk ↦ h _ _ ?_ ?_, fun h β γ hβ hγ ↦ ?_⟩
-  · exact (D.isPositiveRoot_root_iff B j).mpr ((hB j).mpr hj)
-  · exact (D.isPositiveRoot_root_iff B k).mpr ((hB k).mpr hk)
-  · obtain ⟨j, rfl, hj⟩ := (D.isPositiveRoot_iff_exists_root B β).mp hβ
-    obtain ⟨k, rfl, hk⟩ := (D.isPositiveRoot_iff_exists_root B γ).mp hγ
-    exact h j k ((hB j).mp hj) ((hB k).mp hk)
+  exact isSimpleRoot_root_iff_mem_support (fun α ↦ by
+    simp only [D.isPositiveRoot_iff_exists_root, hB, and_comm]) i
 
 /-- **The simple roots relative to `B` are the members of the base `b`**, if the roots `α_i` with
 `X_i ∈ Lie B` are the positive roots of `b`. -/
@@ -276,4 +300,6 @@ theorem pinning_rootVector (i : b.support) :
 
 end Pinning
 
-end TauCeti.SplitMaximalTorus.RootGroups
+end RootGroups
+
+end TauCeti.SplitMaximalTorus

@@ -6,16 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
@@ -43,7 +48,8 @@ hence for `B`. But a connected solvable subgroup has no pair of opposite positiv
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
 suitable root vectors, which is a nonzero vector of `Lie T`
 (`TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`). Thus `B` and `P(ψ)`
-have the same Lie algebra, and they are equal.
+have the same Lie algebra, and they are equal. Being a Borel subgroup can be tested over an
+algebraic closure, so `P(ψ)` is a Borel subgroup over the base field.
 
 Coordinate rings reverse arrows: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
 out by `I`.
@@ -56,7 +62,9 @@ out by `I`.
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
-  is a Borel subgroup for regular `ψ`.
+  is a Borel subgroup for regular `ψ`, over an algebraically closed field of characteristic zero.
+* `TauCeti.SplitMaximalTorus.isBorelOver_parabolicDefiningHopfIdeal_cocharacter`: the same over
+  every field of characteristic zero.
 
 ## References
 
@@ -204,6 +212,23 @@ theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed
         lia⟩)
   exact hα.not_neg hH (hBP.trans hPT) ((T.isPositiveRoot_iff B _).mpr
     ⟨hα'.1, fun x hx ↦ HopfIdeal.lieSubalgebra_antitone hBP (hα'.2 x hx)⟩)
+
+/-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup**, over every
+field of characteristic zero. If `⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group, then `P(ψ)`
+is a Borel subgroup over the base field. -/
+theorem isBorelOver_parabolicDefiningHopfIdeal_cocharacter :
+    HopfIdeal.IsBorelOver k H
+      (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
+  let K := AlgebraicClosure k
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  refine HopfIdeal.isBorelOver_iff_isBorel.mpr
+    ((HopfIdeal.isBorel_iff_isBorelOverAlgClosed_baseChange ..).mpr ?_)
+  have h := isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter (ψ := ψ)
+    (hH.baseChange (K := K)) (T.baseChange K) (by
+      rwa [nontrivialAdjointWeights_baseChange])
+  rw [hom_baseChange_coordinateMap, BialgHom.cocharacter_monoidAlgebraBaseChange,
+    ← baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at h
+  exact h
 
 end Regular
 

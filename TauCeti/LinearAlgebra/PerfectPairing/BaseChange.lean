@@ -47,6 +47,8 @@ after extension of scalars.
 ## Main definitions
 
 * `LinearMap.baseChangePairing`: the extension of scalars of a pairing along an `R`-algebra `S`.
+* `LinearMap.IsPerfPair.baseChangeRightEquiv`: for a perfect pairing of `M` with `N`, the
+  identification of `S ⊗[R] N` with the linear maps `M →ₗ[R] S`.
 
 ## Main results
 
@@ -204,6 +206,19 @@ instance isPerfPair_baseChangePairing [p.IsPerfPair] [Projective R N] [Module.Fi
   refine ⟨p.bijective_baseChangePairing S (IsPerfPair.bijective_left p), ?_⟩
   rw [flip_baseChangePairing]
   exact p.flip.bijective_baseChangePairing S (IsPerfPair.bijective_right p)
+
+/-- **The scalar extension of one side of a perfect pairing consists of the linear maps from the
+other side to the new scalars.** For a perfect pairing `p` of `M` with a finite projective module
+`N`, an element `t` of `S ⊗[R] N` corresponds to the map `x ↦ ⟨1 ⊗ x, t⟩`. -/
+noncomputable def IsPerfPair.baseChangeRightEquiv [p.IsPerfPair] [Projective R N]
+    [Module.Finite R N] : S ⊗[R] N ≃ₗ[S] (M →ₗ[R] S) :=
+  (p.baseChangePairing S).flip.toPerfPair.trans (liftBaseChangeEquiv S).symm
+
+@[simp]
+theorem IsPerfPair.baseChangeRightEquiv_apply [p.IsPerfPair] [Projective R N] [Module.Finite R N]
+    (t : S ⊗[R] N) (x : M) :
+    IsPerfPair.baseChangeRightEquiv S p t x = p.baseChangePairing S (1 ⊗ₜ x) t := by
+  simp [baseChangeRightEquiv]
 
 /-- For a bilinear form, the extended pairing is the base change of the form. -/
 theorem BilinForm.baseChange_eq_baseChangePairing (B : LinearMap.BilinForm R M) :
