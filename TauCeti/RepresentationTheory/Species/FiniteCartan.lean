@@ -44,7 +44,7 @@ variable {k ι : Type*} [Field k] [Fintype ι] [DecidableEq ι] (S : FieldSpecie
 private theorem titsForm_posDef_iff_rat {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] [Algebra ℚ R] :
     (S.titsForm (R := R)).PosDef ↔ (S.titsForm (R := ℚ)).PosDef := by
-  have := SMulPosStrictMono.rat R
+  have := smulPosStrictMono_rat R
   let b := (Pi.basisFun ℚ ι).baseChange R
   have hM : LinearMap.BilinForm.toMatrix b ((S.eulerForm (R := ℚ)).baseChange R) =
       LinearMap.BilinForm.toMatrix (Pi.basisFun R ι) (S.eulerForm (R := R)) := by
