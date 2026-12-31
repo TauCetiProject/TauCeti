@@ -66,9 +66,10 @@ tangent spaces.
 
 The group `G` is assumed to be compact for the local isomorphism itself, as for the torus `(S¹)^ι`
 of Delzant's construction and for `U(n) × T` acting on the bundle of unitary frames; the linear
-isomorphism only needs `T`, rather than `G`, to be compact. Besides, every result except the local
-isomorphism from a linear isomorphism assumes the orbifolds `P₁ / K` and `P₂ / K` to be compact and
-connected.
+isomorphism only needs `T`, rather than `G`, to be compact. The local isomorphism from a linear
+isomorphism needs neither compactness nor connectedness of the orbifolds `P₁ / K` and `P₂ / K`, and
+the linear isomorphism from the germs of the moment maps needs only connectedness; the other results
+assume both.
 
 ## Main results
 
@@ -76,6 +77,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 
 * `exists_partialDiffeomorph_apply_eq`: the local isomorphism of two presentations, from a linear
   isomorphism of the tangent spaces; the orbifolds need not be compact or connected.
+* `exists_continuousLinearEquiv_of_map_nhds_eq`: the linear isomorphism, from equal stabilizers and
+  moment maps with the same germs of images near the two points; the orbifolds need only be
+  connected.
 * `exists_continuousLinearEquiv_of_range_eventuallyEq`: the linear isomorphism, from equal
   stabilizers and moment images with the same germ, for compact connected orbifolds.
 * `exists_isOpen_preimage_subset_source_target`: the source and the target of an equivariant local
@@ -292,22 +296,33 @@ private theorem exists_continuousLinearEquiv_of_slice
     fun ξ ↦ by simpa using hAG ξ, fun g hg v ↦ by
       simpa only [hρ₁, hρ₂, LinearEquiv.coe_toContinuousLinearEquiv'] using hAS ⟨g, hS₁ ▸ hg⟩ v⟩
 
-/-- **The tangent spaces are determined by the moment image.** Let a Lie group `G` with a
-homomorphism `π` onto a compact torus `T` act on `P₁` and `P₂`, and let `(σ₁, μ₁)` and `(σ₂, μ₂)`
-make them presentations of compact connected symplectic toric orbifolds. Let `x₁ ∈ P₁` and
-`x₂ ∈ P₂` have the same stabilizer in `G` and the same moment value, near which the images of `μ₁`
-and `μ₂` agree. Then some linear isomorphism `A : T_{x₁} P₁ ≃ T_{x₂} P₂` pulls `σ₂` back to `σ₁`,
-sends `ξ_{P₁}(x₁)` to `ξ_{P₂}(x₂)` for every `ξ ∈ 𝔤`, and intertwines the tangent representations
-of the stabilizer. -/
-theorem exists_continuousLinearEquiv_of_range_eventuallyEq [I.Boundaryless] [CompactSpace T]
+omit [LieGroup IT ∞ T] in
+/-- If two moment maps map the neighbourhood filters of `x₁` and `x₂` to the same filter, they have
+the same value at these points, since the filter converges to both values. -/
+private theorem apply_eq_of_map_nhds_eq (h₁ : σ₁.IsToricOrbifoldPresentation I π μ₁)
+    (h₂ : σ₂.IsToricOrbifoldPresentation I π μ₂) {x₁ : P₁} {x₂ : P₂}
+    (hmap : map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET)) (𝓝 x₁) =
+      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) (𝓝 x₂)) :
+    μ₁ x₁ = μ₂ x₂ :=
+  (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET)).injective <|
+    tendsto_nhds_unique (h₁.contMDiff_toContinuousLinearMap.continuous.tendsto x₁)
+      (hmap.le.trans (h₂.contMDiff_toContinuousLinearMap.continuous.tendsto x₂))
+
+/-- **The tangent spaces are determined by the germs of the moment images.** Let a Lie group `G`
+with a homomorphism `π` onto a compact torus `T` act on `P₁` and `P₂`, and let `(σ₁, μ₁)` and
+`(σ₂, μ₂)` make them presentations of connected symplectic toric orbifolds. Let `x₁ ∈ P₁` and
+`x₂ ∈ P₂` have the same stabilizer in `G`, and suppose that `μ₁` and `μ₂` map the neighbourhood
+filters of `x₁` and `x₂` to the same filter, so that `μ₁ x₁ = μ₂ x₂`. Then some linear isomorphism
+`A : T_{x₁} P₁ ≃ T_{x₂} P₂` pulls `σ₂` back to `σ₁`, sends `ξ_{P₁}(x₁)` to `ξ_{P₂}(x₂)` for every
+`ξ ∈ 𝔤`, and intertwines the tangent representations of the stabilizer. -/
+theorem exists_continuousLinearEquiv_of_map_nhds_eq [I.Boundaryless] [CompactSpace T]
     [I₁.Boundaryless] [I₂.Boundaryless]
-    [CompactSpace (orbitRel.Quotient π.ker P₁)] [PreconnectedSpace (orbitRel.Quotient π.ker P₁)]
-    [CompactSpace (orbitRel.Quotient π.ker P₂)] [PreconnectedSpace (orbitRel.Quotient π.ker P₂)]
+    [PreconnectedSpace (orbitRel.Quotient π.ker P₁)]
+    [PreconnectedSpace (orbitRel.Quotient π.ker P₂)]
     (h₁ : σ₁.IsToricOrbifoldPresentation I π μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I π μ₂)
-    {x₁ : P₁} {x₂ : P₂} (hstab : stabilizer G x₁ = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
-    (hrange : (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET))
-      =ᶠ[𝓝 (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ ET)]
-        range fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) :
+    {x₁ : P₁} {x₂ : P₂} (hstab : stabilizer G x₁ = stabilizer G x₂)
+    (hmap : map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET)) (𝓝 x₁) =
+      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) (𝓝 x₂)) :
     ∃ A : TangentSpace I₁ x₁ ≃L[ℝ] TangentSpace I₂ x₂,
       (∀ v w, σ₂.eval₂ x₂ (A v) (A w) = σ₁.eval₂ x₁ v w) ∧
       (∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I₁ P₁ ξ x₁) =
@@ -333,18 +348,18 @@ theorem exists_continuousLinearEquiv_of_range_eventuallyEq [I.Boundaryless] [Com
     h₁.exists_weightModel hS₁ d
   obtain ⟨ι₂, _, χ₂, β₂, j₂, hχ₂, hf₂, hβ₂, hjS₂, hjσ₂, hjG₂, hjC₂, hn₂⟩ :=
     h₂.exists_weightModel hS₂ d
-  -- The cones have the same germ, that of the images, so the characters agree up to order.
+  -- The cones have the same germ, that of the images of small neighbourhoods, so the characters
+  -- agree up to order.
   have hi := (h₁.injective_and_range_groupLieAlgebraMap_comp_subtype (x := x₁) d
     fun ξ ↦ by rw [hS₁]).1
-  rw [h₁.map_nhds_eq_nhdsWithin_range] at hn₁
-  rw [h₂.map_nhds_eq_nhdsWithin_range, ← hμ] at hn₂
+  rw [← h₁.apply_eq_of_map_nhds_eq h₂ hmap] at hn₂
   obtain ⟨e, he⟩ : ∃ e : ι₁ ≃ ι₂, ∀ k g, χ₂ (e k) g = χ₁ k g :=
     exists_equiv_apply_eq_of_faithful_of_range_weightMomentMap_eq
       (χ := fun k ↦ (χ₁ k : S →* Circle)) (χ' := fun k ↦ (χ₂ k : S →* Circle)) (α := β₁)
       (mulInvariantExp_surjective (I := 𝓘(ℝ, _)) (G := S)) hχ₁ hχ₂ hf₁ hf₂ hβ₁
       ((LinearEquiv.ofBijective _ hβ₂).finrank_eq.trans (finrank_fintype_fun_eq_card ℝ)).ge
       (range_weightMomentMap_eq_of_nhdsWithin_eq (𝔱 := ET) hi
-        (hn₁.symm.trans ((nhdsWithin_eq_iff_eventuallyEqSet.2 hrange).trans hn₂)))
+        (hn₁.symm.trans (hmap.trans hn₂)))
   -- So `ℂ^ι₁` is the symplectic slice at both points.
   let _ := characterRotationAction χ₁
   have := smulCommClass_characterRotationAction χ₁
@@ -364,6 +379,32 @@ theorem exists_continuousLinearEquiv_of_range_eventuallyEq [I.Boundaryless] [Com
     (fun ξ z ↦ hjG₂ ξ _) hjC₁ fun u hu ↦ by
       obtain ⟨z, hz⟩ := hjC₂ u hu
       exact ⟨(weightReindex e).symm z, by rwa [hj, ContinuousLinearEquiv.apply_symm_apply]⟩
+
+/-- **The tangent spaces are determined by the moment image.** Let a Lie group `G` with a
+homomorphism `π` onto a compact torus `T` act on `P₁` and `P₂`, and let `(σ₁, μ₁)` and `(σ₂, μ₂)`
+make them presentations of compact connected symplectic toric orbifolds. Let `x₁ ∈ P₁` and
+`x₂ ∈ P₂` have the same stabilizer in `G` and the same moment value, near which the images of `μ₁`
+and `μ₂` agree. Then some linear isomorphism `A : T_{x₁} P₁ ≃ T_{x₂} P₂` pulls `σ₂` back to `σ₁`,
+sends `ξ_{P₁}(x₁)` to `ξ_{P₂}(x₂)` for every `ξ ∈ 𝔤`, and intertwines the tangent representations
+of the stabilizer. -/
+theorem exists_continuousLinearEquiv_of_range_eventuallyEq [I.Boundaryless] [CompactSpace T]
+    [I₁.Boundaryless] [I₂.Boundaryless]
+    [CompactSpace (orbitRel.Quotient π.ker P₁)] [PreconnectedSpace (orbitRel.Quotient π.ker P₁)]
+    [CompactSpace (orbitRel.Quotient π.ker P₂)] [PreconnectedSpace (orbitRel.Quotient π.ker P₂)]
+    (h₁ : σ₁.IsToricOrbifoldPresentation I π μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I π μ₂)
+    {x₁ : P₁} {x₂ : P₂} (hstab : stabilizer G x₁ = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
+    (hrange : (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET))
+      =ᶠ[𝓝 (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ ET)]
+        range fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) :
+    ∃ A : TangentSpace I₁ x₁ ≃L[ℝ] TangentSpace I₂ x₂,
+      (∀ v w, σ₂.eval₂ x₂ (A v) (A w) = σ₁.eval₂ x₁ v w) ∧
+      (∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I₁ P₁ ξ x₁) =
+        InfinitesimalAction.fundamental I G I₂ P₂ ξ x₂) ∧
+      ∀ g ∈ stabilizer G x₁, ∀ v, A (mfderiv I₁ I₁ (fun y : P₁ ↦ g • y) x₁ v) =
+        mfderiv I₂ I₂ (fun y : P₂ ↦ g • y) x₂ (A v) := by
+  refine h₁.exists_continuousLinearEquiv_of_map_nhds_eq h₂ hstab ?_
+  rw [h₁.map_nhds_eq_nhdsWithin_range, h₂.map_nhds_eq_nhdsWithin_range, ← hμ]
+  exact nhdsWithin_eq_iff_eventuallyEqSet.2 hrange
 
 /-! ### Local isomorphisms over open subsets of the moment polytope -/
 

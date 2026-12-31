@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.AssociatedProd
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Linear
 
+import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.Submersion.Split
 
@@ -39,8 +41,14 @@ compared with each other through a common `A` and `S`.
   `TauCeti.IsSliceAlong.smul_eq_iff`, `TauCeti.IsSliceAlong.stabilizer_eq`: a slice is injective and
   smooth, and the elements moving a point of it into it come from `A`; in particular the stabilizer
   of `s y` is the image of that of `y`.
+* `TauCeti.IsSliceAlong.map_nhds_eq`: an invariant function has the same germs of values on the
+  slice as on `P`.
+* `TauCeti.IsSliceAlong.comp_mulEquiv`: a slice along `θ` is a slice along `θ ∘ e` for an
+  isomorphism `e : A' → A`.
 * `TauCeti.IsLinearSlice.isSliceAlong`: a linear slice is a slice along the inclusion of the
   subgroup.
+* `ProperSMul.exists_isSliceAlong_stabilizer`: at every point of a proper action there is a slice
+  along the inclusion of the stabilizer, on a connected open subset of a representation.
 
 ## References
 
@@ -52,7 +60,7 @@ compared with each other through a common `A` and `S`.
 
 public section
 
-open Function Manifold MulAction Set Topology
+open Filter Function Manifold MulAction Set Topology
 open scoped ContDiff
 
 namespace TauCeti
@@ -113,12 +121,48 @@ theorem stabilizer_eq (hs : IsSliceAlong I IA J IP θ s) (y : S) :
   rw [mem_stabilizer_iff, hs.smul_eq_iff, Subgroup.mem_map]
   exact ⟨fun ⟨a, ha, hay⟩ ↦ ⟨a, hay, ha⟩, fun ⟨a, hay, ha⟩ ↦ ⟨a, ha, hay⟩⟩
 
+/-- An element `a` of `A` fixes `y ∈ S` exactly when `θ a` fixes the point `s y` of the slice. -/
+theorem apply_mem_stabilizer_iff (hs : IsSliceAlong I IA J IP θ s) {a : A} {y : S} :
+    θ a ∈ stabilizer G (s y) ↔ a ∈ stabilizer A y := by
+  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← hs.map_smul, hs.injective.eq_iff]
+
 /-- A slice is smooth: it is the restriction of `(g, y) ↦ g • s y` to `g = 1`. -/
 theorem contMDiff (hs : IsSliceAlong I IA J IP θ s) : ContMDiff J IP ∞ s := by
   have h := hs.isSubmersion.contMDiff.comp
     ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id : ContMDiff J (I.prod J) ∞
       fun y : S ↦ ((1 : G), y))
   simpa only [comp_def, one_smul] using h
+
+/-- **Invariant functions on a slice.** A function `f` on `P` which is invariant under `G` maps the
+neighbourhoods of the point `s y` of a slice to the same sets, up to shrinking, as its restriction
+to the slice maps the neighbourhoods of `y`: the points of `P` near `s y` are of the form `g • s y'`
+with `y'` near `y`. -/
+theorem map_nhds_eq [I.Boundaryless] [J.Boundaryless] (hs : IsSliceAlong I IA J IP θ s)
+    {X : Type*} {f : P → X} (hf : ∀ (g : G) x, f (g • x) = f x) (y : S) :
+    map f (𝓝 (s y)) = map (f ∘ s) (𝓝 y) := by
+  have h := (hs.isSubmersion.isSubmersionAt (1, y)).map_nhds_eq
+  rw [one_smul] at h
+  have hfs : (f ∘ fun p : G × S ↦ p.1 • s p.2) = (f ∘ s) ∘ Prod.snd :=
+    funext fun p ↦ hf p.1 (s p.2)
+  rw [← h, Filter.map_map, hfs, ← Filter.map_map, map_snd_nhds]
+
+/-- **Change of group along an isomorphism.** If `e : A' → A` is a smooth isomorphism of groups, a
+slice along `θ : A → G` is a slice along `θ ∘ e`, for the action of `A'` through `e`. -/
+theorem comp_mulEquiv {EA' HA' : Type*} [NormedAddCommGroup EA'] [NormedSpace ℝ EA']
+    [TopologicalSpace HA'] {IA' : ModelWithCorners ℝ EA' HA'} {A' : Type*} [TopologicalSpace A']
+    [ChartedSpace HA' A'] [Group A'] (hs : IsSliceAlong I IA J IP θ s) (e : A' ≃* A)
+    (he : ContMDiff IA' IA ∞ e) :
+    letI := MulAction.compHom S (e : A' →* A)
+    IsSliceAlong I IA' J IP (θ.comp (e : A' →* A)) s :=
+  letI := MulAction.compHom S (e : A' →* A)
+  { contMDiff_hom := hs.contMDiff_hom.comp he
+    injective_hom := hs.injective_hom.comp e.injective
+    map_smul := fun a y ↦ hs.map_smul (e a) y
+    exists_of_smul_eq := fun h ↦ by
+      obtain ⟨a, ha, hay⟩ := hs.exists_of_smul_eq h
+      obtain ⟨a, rfl⟩ := e.surjective a
+      exact ⟨a, ha, hay⟩
+    isSubmersion := hs.isSubmersion }
 
 /-- **Tubes as orbit submersions.** For a slice `s : S → P` along `θ : A → G` with `A` compact, the
 map `(g, y) ↦ g • s y` is an orbit submersion along the projection `G × A → G`, for the action
@@ -203,6 +247,49 @@ theorem IsLinearSlice.isSliceAlong [FiniteDimensional ℝ E] [FiniteDimensional 
       refine ⟨(ξ, u), (mfderiv_smul_slice_apply (hσ.mdifferentiableAt (by simp)) ξ u).trans
         (.trans (congrArg (_ + ·) ?_) (mfderiv_smul_slice_apply (hσw p.2) ξ u).symm)⟩
       exact Manifold.mfderiv_comp_subtype_val_apply u }
+
+/-- **The slice theorem, for slices along the inclusion of the stabilizer.** Let `G` act smoothly
+and properly on `P`, and let the stabilizer `G_x` of `x ∈ P` have the Lie group structure given by
+`d`. There are a smooth linear action of `G_x` on a subspace `V` of the model space of `P`, a
+connected `G_x`-invariant open neighbourhood `W` of `0` in `V`, and a slice `s : W → P` along the
+inclusion of `G_x` in `G` with `s 0 = x`. -/
+theorem _root_.ProperSMul.exists_isSliceAlong_stabilizer [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ EP] [FiniteDimensional ℝ F] [LieGroup I ∞ G] [I.Boundaryless]
+    [IP.Boundaryless] [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P] [ProperSMul G P] (x : P)
+    (d : Lie.EmbeddedLieSubgroupData I (stabilizer G x) F) :
+    letI := d.chartedSpace
+    ∃ (V : Submodule ℝ EP) (_ : DistribMulAction (stabilizer G x) V)
+      (_ : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) V) (W : TopologicalSpace.Opens V)
+      (_ : MulAction (stabilizer G x) W) (_ : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) W)
+      (s : W → P) (h0 : (0 : V) ∈ W),
+      (∀ (k : stabilizer G x) (w : W), ((k • w : W) : V) = k • (w : V)) ∧
+      IsConnected (W : Set V) ∧
+      IsSliceAlong I 𝓘(ℝ, F) 𝓘(ℝ, V) IP (stabilizer G x).subtype s ∧ s ⟨0, h0⟩ = x := by
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have hK : IsCompact (stabilizer G x : Set G) := ProperSMul.isCompact_stabilizer x
+  have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp hK
+  have := d.contMDiffSMul (I'' := IP) (M := P)
+  -- A smooth equivariant slice `ι` at `x`, on an invariant complement `V` of the orbit directions.
+  obtain ⟨V, _, _, hV, hVK⟩ :=
+    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := IP) I hK (F := F)
+  obtain ⟨ι, hι, hι0, hdι, hιK⟩ := exists_equivariant_contMDiff_mfderiv_eq (I' := IP) 𝓘(ℝ, F)
+    (K := stabilizer G x) (p := x) (fun k ↦ k.property) V.subtypeL hVK
+  have : ContinuousSMul (stabilizer G x) V :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
+  obtain ⟨W₀, hW₀⟩ := exists_isLinearSlice_of_finiteDimensional (I := I) (IM := IP)
+    (K := stabilizer G x) (σ := ι) (.of_forall hι) (.of_forall fun v k ↦ hιK k v)
+    (by rw [hι0]) (by rw [hdι]; exact V.subtype_injective)
+    (by rw [hdι, hι0]; exact hV)
+  obtain ⟨W, -, hWc, hW⟩ := hW₀.exists_isConnected
+  let W' : TopologicalSpace.Opens V := ⟨W, hW.isOpen⟩
+  -- The invariant open set `W` inherits the smooth action of `G_x`.
+  obtain ⟨_, _, hWK⟩ := (IsSmoothEmbedding.of_opens (I := 𝓘(ℝ, V)) (n := ∞) W')
+    |>.exists_mulAction_of_smul_mem_range (I := 𝓘(ℝ, F)) (G := stabilizer G x)
+      fun k w ↦ ⟨⟨k • (w : V), hW.smul_mem k w w.property⟩, rfl⟩
+  exact ⟨V, _, inferInstance, W', _, inferInstance, _, hW.zero_mem, hWK, hWc,
+    IsLinearSlice.isSliceAlong (W := W') hW d hWK, hι0⟩
 
 end Linear
 
