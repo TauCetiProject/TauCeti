@@ -43,6 +43,10 @@ This compares two realizations of an elliptic operator written in different mode
 ## Main results
 
 * `TauCeti.SquareChartPartition.`
+  `sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv`: if isomorphisms of bundles
+  carry an operator to a differential operator, the isomorphisms of Sobolev spaces carry the
+  realization of the first to that of the second.
+* `TauCeti.SquareChartPartition.`
   `sectionChartRealSobolevSpaceMapEquiv_sectionChartRealSobolevComplexStructure`: if the isomorphism
   of bundles intertwines almost complex structures of order zero, the isomorphism of Sobolev spaces
   intertwines their extensions.
@@ -69,29 +73,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
   [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E 𝓘(ℝ, CoordinateSpace n)]
   [∀ x, TopologicalSpace (ℂ ⊗[ℝ] E x)] [∀ x, IsComplexificationTopology (E x)]
-
-section BundleMaps
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F E 𝓘(ℝ, CoordinateSpace n)]
-
-/-- The inclusion `u ↦ 1 ⊗ u` of the sections of `E` in those of `ℂ ⊗ E` has order zero. -/
-private theorem oneTmulLinearMap_mem_differentialOperators_zero :
-    oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E ∈
-      differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ 0 :=
-  mem_differentialOperators_zero_iff.2 fun f u ↦ by
-    ext x
-    simp
-
-/-- The real part of sections of `ℂ ⊗ E` has order zero. -/
-private theorem realPartLinearMap_mem_differentialOperators_zero :
-    realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E ∈
-      differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ 0 :=
-  mem_differentialOperators_zero_iff.2 fun f u ↦ by
-    ext x
-    simp
-
-end BundleMaps
 
 variable [CompactSpace M]
   {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -240,6 +221,105 @@ theorem sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace (s :
         (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) = A'.ofContMDiffSection s (W u) := by
   simp [sectionChartRealSobolevSpaceMapEquiv]
 
+/-- The inverse of the isomorphism `H^s(M; E) ≃ H^s(A')` of an isomorphism `W` of bundles is `W⁻¹`
+on smooth sections. -/
+@[simp]
+theorem sectionChartRealSobolevSpaceMapEquiv_symm_ofContMDiffSection (s : ℝ)
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯) :
+    (A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s).symm
+        (A'.ofContMDiffSection s w) =
+      toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s (W.symm w) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq,
+    sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
+    LinearEquiv.apply_symm_apply]
+
+/-- The isomorphism `H^s(M; E) ≃ H^s(A')` of an isomorphism `W` of bundles is the isomorphism
+`H^s(M; E) ≃ H^s(A)`, for any square chart partition `A` for `E`, followed by the action of `W` on
+distributional sections. -/
+theorem sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceMapEquiv (s : ℝ) :
+    (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s).trans
+        (A.sobolevSpaceMapEquiv A' W s) =
+      A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s :=
+  DFunLike.coe_injective <| (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
+    (map_continuous _) (map_continuous _) <| funext fun u ↦ by simp
+
+/-- The isomorphism of the identity of `E` is the isomorphism `H^s(M; E) ≃ H^s(A)`. -/
+@[simp]
+theorem sectionChartRealSobolevSpaceMapEquiv_refl (s : ℝ) :
+    A.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ (.refl _ _) s =
+      A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s := by
+  rw [← A.sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ A,
+    sobolevSpaceMapEquiv_refl]
+  exact ContinuousLinearEquiv.ext rfl
+
+/-! ### Realizations of an operator on the two scales -/
+
+section Realization
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+  {E₁ : M → Type*} [∀ x, AddCommGroup (E₁ x)] [∀ x, Module ℝ (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, TopologicalSpace (E₁ x)] [FiberBundle F₁ E₁]
+  [VectorBundle ℝ F₁ E₁] [ContMDiffVectorBundle ∞ F₁ E₁ 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] E₁ x)] [∀ x, IsComplexificationTopology (E₁ x)]
+  {ι₁ κ₁ : Type*} [Fintype ι₁] [Fintype κ₁]
+  {e₁ : ι₁ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₁ : ∀ j, e₁ j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e₁ j).target, (e₁ j).open_target⟩, ℝ))
+  (t₁ : ι₁ → Trivialization F₁ (π F₁ E₁)) [∀ j, MemTrivializationAtlas (t₁ j)]
+  (χ : ι₁ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ : ∀ j, tsupport (χ j) ⊆ (t₁ j).complexification.baseSet)
+  (b₁ : Module.Basis κ₁ ℂ (Complexification F₁))
+  (hb₁ : ∀ k, Complexification.conj F₁ (b₁ k) = b₁ k)
+  (hφ : ∀ x, ∑ j, (e₁ j).cutoffPullback (he₁ j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e₁ j).symm y) = 1)
+  {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [FiniteDimensional ℝ G₁]
+  {E₁' : M → Type*} [∀ x, AddCommGroup (E₁' x)] [∀ x, Module ℝ (E₁' x)]
+  [TopologicalSpace (TotalSpace G₁ E₁')] [∀ x, TopologicalSpace (E₁' x)] [FiberBundle G₁ E₁']
+  [VectorBundle ℝ G₁ E₁'] [ContMDiffVectorBundle ∞ G₁ E₁' 𝓘(ℝ, CoordinateSpace n)]
+  {ν₁ : Type*} [Fintype ν₁]
+  (B' : SquareChartPartition ν₁ 𝓘(ℝ, CoordinateSpace n) (G₁ →L[ℝ] ℝ)
+    (fun x ↦ E₁' x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  (W₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F₁, E₁⟯ ≃ₗ[C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G₁, E₁'⟯)
+  {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F₁, E₁⟯}
+  {D' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G₁, E₁'⟯}
+
+/-- **The two realizations of an operator correspond.** Let `D : Γ(E) → Γ(E₁)` be a real operator
+whose complexification is a classical pseudodifferential operator of order `m`, and
+`D' : Γ(E') → Γ(E₁')` a differential operator of order at most `k`. Suppose that isomorphisms `W`
+and `W₁` of bundles carry `D` to `D'`. Then the isomorphisms `H^s(M; E) ≃ H^s(A')` of `W` and
+`H^q(M; E₁) ≃ H^q(B')` of `W₁` carry the real realization `H^s(M; E) → H^q(M; E₁)` of `D`
+(`TauCeti.sectionChartRealSobolevExtension`) to the realization `H^s(A') → H^q(B')` of `D'`
+(`TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM`). -/
+theorem sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv {m s q : ℝ} {k : ℕ}
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ k)
+    (hDD' : ∀ u, D' (W u) = W₁ (D u)) (hq : q ≤ s - m) (h : q + k ≤ s)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A'.sobolevDifferentialOperatorCLM B' hD' h
+        (A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s x) =
+      B'.sectionChartRealSobolevSpaceMapEquiv he₁ φ t₁ χ hχ b₁ hb₁ hφ hχφ W₁ q
+        (sectionChartRealSobolevExtension he ψ t ρ hρ b he₁ φ t₁ χ hχ b₁ hb hb₁
+          (complexifyLinearMap_conjEquiv D)
+          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq) x) := by
+  refine (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  have hu : sectionChartRealSobolevExtension he ψ t ρ hρ b he₁ φ t₁ χ hχ b₁ hb hb₁
+      (complexifyLinearMap_conjEquiv D)
+      (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq)
+      (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+        toSectionChartRealSobolevSpace he₁ φ t₁ χ hχ b₁ hb₁ q (D u) :=
+    Subtype.ext <| by
+      rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
+        coe_toSectionChartRealSobolevSpace_apply,
+        sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq,
+        complexifyLinearMap_oneTmulLinearMap]
+  rw [hu, sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
+    sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
+    sobolevDifferentialOperatorCLM_ofContMDiffSection, hDD']
+
+end Realization
+
 /-- **The isomorphism of an isomorphism of bundles is complex linear.** Let `K` and `J'` be almost
 complex structures of the smooth sections of `E` and `E'`, of order zero, which `W` intertwines.
 Then `H^s(M; E) ≃ H^s(A')` intertwines their extensions
@@ -256,17 +336,35 @@ theorem sectionChartRealSobolevSpaceMapEquiv_sectionChartRealSobolevComplexStruc
         (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s x) =
       A'.sobolevSpaceComplexStructure hJ' s
         (A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s x) := by
-  have hc : Continuous (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s) :=
-    continuous_induced_rng.2 <| by
-      simp only [Function.comp_def, coe_sectionChartRealSobolevComplexStructure_apply]
-      fun_prop
-  refine (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).induction_on x
-    (isClosed_eq ((map_continuous _).comp hc)
-      ((A'.continuous_sobolevSpaceComplexStructure hJ' s).comp (map_continuous _))) fun u ↦ ?_
-  rw [sectionChartRealSobolevComplexStructure_toSectionChartRealSobolevSpace,
-    sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
-    sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
-    sobolevSpaceComplexStructure_ofContMDiffSection, hW]
+  -- Both almost complex structures are the realizations of operators of order zero.
+  have hx : sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s x =
+      sectionChartRealSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b hb hb
+        (complexifyLinearMap_conjEquiv K)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hK hψ hρψ
+          (sub_zero s).ge) x :=
+    Subtype.ext <| by
+      rw [coe_sectionChartRealSobolevComplexStructure_apply,
+        coe_sectionChartRealSobolevExtension_apply]
+  rw [hx, A'.sobolevSpaceComplexStructure_apply hJ' (by simp)]
+  exact (A'.sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ
+    hρψ W he ψ t ρ hρ b hb hψ hρψ A' W hK hJ' (fun u ↦ (hW u).symm) (sub_zero s).ge (by simp)
+    x).symm
+
+/-- **The isomorphism `H^s(M; E) ≃ H^s(A)` is complex linear** for the extensions of an almost
+complex structure `J` of the smooth sections of `E`, of order zero. -/
+theorem sectionChartRealSobolevSpaceEquiv_sectionChartRealSobolevComplexStructure
+    {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯}
+    (hK : complexifyLinearMap J.toLinearMap ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hKK : J.toLinearMap ∘ₗ J.toLinearMap = -LinearMap.id)
+    (hJ : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ 0)
+    (s : ℝ) (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s
+        (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s x) =
+      A.sobolevSpaceComplexStructure hJ s
+        (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x) := by
+  rw [← A.sectionChartRealSobolevSpaceMapEquiv_refl he ψ t ρ hρ b hb hψ hρψ]
+  exact A.sectionChartRealSobolevSpaceMapEquiv_sectionChartRealSobolevComplexStructure he ψ t ρ hρ b
+    hb hψ hρψ (.refl _ _) hK hKK hJ (fun _ ↦ rfl) s x
 
 end MapEquiv
 

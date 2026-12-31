@@ -57,7 +57,10 @@ path does not depend on the regularity level at which the operators are realized
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`). When `B` is
   itself the complex-linear operator and `T'` is complex linear, it is the complex orientation of
   `T'` (`TauCeti.IsComplexLinearMap.`
-  `canonicalDetLineOrientationOfRegularity_eq_complexDetLineOrientation`). For an
+  `canonicalDetLineOrientationOfRegularity_eq_complexDetLineOrientation`). Two realizations of an
+  operator, on isomorphic Banach spaces and written on isomorphic spaces of regular elements, give
+  the same orientation
+  (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientationOfRegularity`). For an
   elliptic operator on a closed manifold this orients the determinant line of the operator on
   smooth sections, which involves no Sobolev space; Taubes's canonical orientation of the
   deformation operator of the Seiberg–Witten equations on a symplectic four-manifold is read
@@ -90,6 +93,8 @@ path does not depend on the regularity level at which the operators are realized
   orientation on regular elements is the unique orientation carried to the canonical orientation.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`: it does not
   depend on the regularity level.
+* `TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientationOfRegularity`: conjugate
+  operators with conjugate realizations have the same canonical orientation.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_complexDetLineOrientation`,
   `TauCeti.IsComplexLinearMap.map_detLineCongr_symm_canonicalDetLineOrientationOfRegularity`: if the
   perturbation is zero and `T'` is complex linear, it is the complex orientation of `T'`, and of
@@ -636,6 +641,58 @@ theorem canonicalDetLineOrientationOfRegularity_eq_of_comp
     hA₂.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hA₂F hK₂ hB₂F]
   exact hA.map_detLineEquivOfRegularity_canonicalDetLineOrientation hAF hK hA₂ hA₂F hK₂ hBF hcommA
     hcommB hi₂₁ hj₂₁ hjd₂₁ hreg₂₁ hiJ hjJ
+
+/-- **The canonical orientations of two realizations of an operator agree.** Let `A`, `B` and `A₂`,
+`B₂` be the data of the canonical orientation in two realizations: `B` extends `T'` and `B₂` extends
+`T₂'`, each with a regularity square. Suppose that isomorphisms `e₁` and `e₂` conjugate `T₂'` to
+`T'`, and that they extend to isomorphisms `u` and `v` of the Banach spaces which conjugate `A₂` to
+`A` and `B₂` to `B` and intertwine the almost complex structures. Then the transport of determinant
+lines along `e₁` and `e₂` carries the canonical orientation of `T₂'` to that of `T'`. For an
+elliptic operator, `T₂'` and `T'` may be the operator written in two models of its bundles, realized
+on two models of the Sobolev spaces. -/
+theorem map_detLineCongr_canonicalDetLineOrientationOfRegularity
+    {E₂' F₂' : Type*} [AddCommGroup E₂'] [Module ℝ E₂'] [AddCommGroup F₂'] [Module ℝ F₂']
+    {T₂' : E₂' →ₗ[ℝ] F₂'} {i₂ : E₂' →ₗ[ℝ] E₂} {j₂ : F₂' →ₗ[ℝ] F₂}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hcomm : ∀ x, B (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, B x = j y → ∃ x', i x' = x)
+    (hA₂ : IsComplexLinearMap J₂ J₂' (A₂ : E₂ →ₗ[ℝ] F₂)) (hA₂F : A₂.IsFredholm)
+    (hK₂ : IsCompactOperator ⇑(B₂ - A₂)) (hcomm₂ : ∀ x, B₂ (i₂ x) = j₂ (T₂' x))
+    (hi₂ : Function.Injective i₂) (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, B₂ x = j₂ y → ∃ x', i₂ x' = x)
+    (e₁ : E₂' ≃ₗ[ℝ] E') (e₂ : F₂' ≃ₗ[ℝ] F') (he : T' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ T₂')
+    (u : E₂ ≃L[ℝ] E) (v : F₂ ≃L[ℝ] F) (huA : ∀ x, A (u x) = v (A₂ x))
+    (huB : ∀ x, B (u x) = v (B₂ x)) (huJ : ∀ x, u (J₂ x) = J (u x))
+    (hvJ : ∀ y, v (J₂' y) = J' (v y)) (hui : ∀ x, u (i₂ x) = i (e₁ x))
+    (hvj : ∀ y, v (j₂ y) = j (e₂ y)) :
+    Module.Ray.map (T₂'.detLineCongr e₁ e₂ he)
+        (hA₂.canonicalDetLineOrientationOfRegularity hA₂F hK₂ hcomm₂ hi₂ hj₂ hjd₂ hreg₂) =
+      hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm hi hj hjd hreg := by
+  have hBF := hAF.of_isCompactOperator_sub hK
+  have hB₂F := hA₂F.of_isCompactOperator_sub hK₂
+  -- The isomorphisms `u` and `v` form a regularity square, which carries the canonical orientation
+  -- of `B₂` to that of `B`.
+  have huB' (x : E₂) : B ((u : E₂ →ₗ[ℝ] E) x) = (v : F₂ →ₗ[ℝ] F) ((B₂ : E₂ →ₗ[ℝ] F₂) x) := huB x
+  have h : Module.Ray.map (hBF.detLineEquivOfRegularity huB' u.injective v.injective
+      v.surjective.denseRange fun x _ _ ↦ u.surjective x)
+        (hA₂.canonicalDetLineOrientation hA₂F hK₂) = hA.canonicalDetLineOrientation hAF hK :=
+    hA.map_detLineEquivOfRegularity_canonicalDetLineOrientation hAF hK hA₂ hA₂F hK₂ hBF
+      (i := (u : E₂ →L[ℝ] E)) (j := (v : F₂ →ₗ[ℝ] F)) huA huB u.injective v.injective
+      v.surjective.denseRange (fun _ _ x _ _ ↦ u.surjective x) huJ hvJ
+  rw [hA.eq_canonicalDetLineOrientationOfRegularity_iff hAF hK hBF, ← h,
+    ← hA₂.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hA₂F hK₂ hB₂F
+      hcomm₂ hi₂ hj₂ hjd₂ hreg₂,
+    ← Module.Ray.map_trans, ← Module.Ray.map_trans]
+  -- Both composites are induced by the same isomorphisms of kernels and cokernels.
+  congr 2
+  simp only [IsFredholm.detLineEquivOfRegularity_def,
+    LinearMap.detLineCongr_eq_detLineCongrKerCoker, ← LinearMap.detLineCongrKerCoker_trans]
+  congr 1
+  · exact LinearEquiv.ext fun x ↦ Subtype.ext (by simp [hui])
+  · refine LinearEquiv.ext fun y ↦ ?_
+    induction y using Submodule.Quotient.induction_on with
+    | H y => simp [hvj]
 
 end IsComplexLinearMap
 

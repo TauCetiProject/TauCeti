@@ -21,6 +21,11 @@ operators. The key identity is that commutators with real functions commute with
 complexification. For a complex multiplier, decompose it into its real part plus `i` times its
 imaginary part and use complex linearity of the commutator in the multiplier.
 
+The inclusion `s ↦ 1 ⊗ s` of the real sections and the real part of a complexified section commute
+with multiplication by real functions, so they are differential operators of order zero
+(`ContMDiffSection.oneTmulLinearMap_mem_differentialOperators_zero`,
+`ContMDiffSection.realPartLinearMap_mem_differentialOperators_zero`).
+
 The complexification of an operator that does not enlarge supports does not enlarge supports
 either (`ContMDiffSection.tsupport_complexifyLinearMap_apply_subset`).
 
@@ -260,6 +265,17 @@ theorem smulCommutator_complexifyLinearMap (f : C^r⟮I, M; 𝓘(ℝ, ℂ), ℂ�
     _ = _ := by
       simp only [smulCommutator_add, smulCommutator_smul, LinearMap.add_apply, LinearMap.smul_apply,
         smulCommutator_ofReal_complexifyLinearMap]
+
+/-- The inclusion `s ↦ 1 ⊗ s` of the sections of a real bundle in those of its complexification has
+order zero. -/
+theorem oneTmulLinearMap_mem_differentialOperators_zero :
+    oneTmulLinearMap I F r V ∈ differentialOperators ℝ C^r⟮I, M; ℝ⟯ _ _ 0 :=
+  mem_differentialOperators_zero_iff.2 oneTmulLinearMap_smul_function
+
+/-- The real part of the sections of a complexified bundle has order zero. -/
+theorem realPartLinearMap_mem_differentialOperators_zero :
+    realPartLinearMap I F r V ∈ differentialOperators ℝ C^r⟮I, M; ℝ⟯ _ _ 0 :=
+  mem_differentialOperators_zero_iff.2 realPartLinearMap_smul_function
 
 /-- Complexification preserves differential-operator order for section operators. -/
 theorem complexifyLinearMap_mem_differentialOperators {m : ℕ}
