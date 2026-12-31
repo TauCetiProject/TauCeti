@@ -169,9 +169,9 @@ private theorem markCycles_wordImage_normalGeneratorWord :
 /-- The twenty-third power of `Fi23.normalGenerator` is the identity. -/
 theorem normalGenerator_pow_twenty_three : normalGenerator ^ 23 = 1 := by
   refine Equiv.ext fun x ↦ ?_
-  rw [← Equiv.Perm.iterate_eq_pow]
-  exact Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow semiconj_normalGenerator
-    markCycles_wordImage_normalGeneratorWord x
+  rw [← Equiv.Perm.iterate_eq_pow, Equiv.Perm.one_apply]
+  exact (semiconj_normalGenerator.isPeriodicPt_of_markCycles_add_one_eq_two_pow
+    markCycles_wordImage_normalGeneratorWord x).eq
 
 /-- The element `Fi23.normalGenerator` has order twenty-three. -/
 theorem orderOf_normalGenerator : orderOf normalGenerator = 23 :=

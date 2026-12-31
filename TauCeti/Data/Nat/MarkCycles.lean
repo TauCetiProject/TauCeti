@@ -48,8 +48,8 @@ large permutation group from its images.
 * `Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: if `Nat.markCycles f p n 0` is `2 ^ n - 1`,
   the mask of all the numbers below `n`, then every number below `n` is a periodic point of `f` of
   period `p`.
-* `Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: the same for a function on `Fin n` that
-  acts on the values as `f`.
+* `Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: the same for a function on
+  `Fin n` that acts on the values as `f`.
 -/
 
 public section
@@ -174,7 +174,8 @@ end Nat
 /-- **A certificate that the elements of `Fin n` are periodic points of period `p`.** Let `f` be a
 function on `Fin n` that acts on the values as `g : ℕ → ℕ`. If `Nat.markCycles g p n 0` is
 `2 ^ n - 1`, then every element of `Fin n` is a periodic point of `f` of period `p`. -/
-theorem Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow {p n : ℕ} {f : Fin n → Fin n} {g : ℕ → ℕ}
+theorem Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow
+    {p n : ℕ} {f : Fin n → Fin n} {g : ℕ → ℕ}
     (hf : Function.Semiconj Fin.val f g) (h : Nat.markCycles g p n 0 + 1 = 2 ^ n) (x : Fin n) :
     Function.IsPeriodicPt f p x :=
   Fin.ext <| ((hf.iterate_right p).eq x).trans

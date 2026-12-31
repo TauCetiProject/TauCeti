@@ -81,8 +81,9 @@ computation they occur.
 
 The square of `Fi23.a`, the cube of `Fi23.b` and the twenty-eighth power of their product are shown
 to be trivial with the certificate `Nat.markCycles`
-(`Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow`): the kernel walks along each cycle from one of
-its points, on the numbers of the points, and does not iterate the permutation from every point.
+(`Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow`): the kernel walks along each
+cycle from one of its points, on the numbers of the points, and does not iterate the permutation
+from every point.
 
 The bodies are exposed so that importing modules can compute with the two permutations. -/
 
@@ -111,8 +112,8 @@ with file labels decreased by one, with the images held by the blocks `Fi23.aBlo
 @[expose] def Fi23.a : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.aBlock i.val)
   Function.Involutive.toPerm f <|
-    Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 2) (f := f)
-      (g := Fi23.aImage) (fun _ ↦ rfl) (by decide +kernel)
+    Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 2) (f := f)
+      (g := Fi23.aImage) (fun _ ↦ Fin.val_ofNat 31671 _) (by decide +kernel)
 
 /-- Block `q` of the images of `Fi23.b`, for `q < 14`: its field `r` of width `15` is the image
 of the point `2275 * q + r`. -/
@@ -132,8 +133,8 @@ evaluates. -/
 @[expose] def Fi23.b : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.bBlock i.val)
   have h : ∀ x, f (f (f x)) = x :=
-    Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 3) (f := f)
-      (g := Fi23.bImage) (fun _ ↦ rfl) (by decide +kernel)
+    Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 3) (f := f)
+      (g := Fi23.bImage) (fun _ ↦ Fin.val_ofNat 31671 _) (by decide +kernel)
   { toFun := f
     invFun := fun i ↦ f (f i)
     left_inv := h
@@ -245,8 +246,8 @@ private theorem markCycles_mulImage : Nat.markCycles mulImage 28 31671 0 + 1 = 2
 /-- The twenty-eighth power of the product of the two generators is the identity. -/
 theorem a_mul_b_pow_twenty_eight : (a * b) ^ 28 = 1 := by
   refine Equiv.ext fun x ↦ ?_
-  rw [← Equiv.Perm.iterate_eq_pow]
-  exact Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow semiconj_a_mul_b markCycles_mulImage x
+  rw [← Equiv.Perm.iterate_eq_pow, Equiv.Perm.one_apply]
+  exact (semiconj_a_mul_b.isPeriodicPt_of_markCycles_add_one_eq_two_pow markCycles_mulImage x).eq
 
 /-- The product of the two generators has order twenty-eight. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 28 := by
