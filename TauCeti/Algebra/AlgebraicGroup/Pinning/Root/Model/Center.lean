@@ -212,7 +212,7 @@ contains the centre: the coordinate ring of the scheme-theoretic centre is the g
 `X ⧸ ℤΦ`. -/
 def centerCoordinateBialgEquiv : (H ⧸ (CommHopfAlgCat.centerDefiningIdeal H).toIdeal) ≃ₐc[k]
     MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
-  DiagonalizableGroup.quotientBialgEquivOfKerOfSurjectiveEq M.centerCoordinateMap
+  HopfIdeal.kerLiftBialgEquivOfEq M.centerCoordinateMap
     M.centerCoordinateMap_surjective (M.kerOfSurjective_centerCoordinateMap hZ)
 
 /-- The identification of the coordinate ring of the centre sends the restriction of a function to
@@ -220,7 +220,7 @@ its image under `centerCoordinateMap`. -/
 @[simp]
 theorem centerCoordinateBialgEquiv_mk (f : H) :
     M.centerCoordinateBialgEquiv hZ (Ideal.Quotient.mk _ f) = M.centerCoordinateMap f :=
-  DiagonalizableGroup.quotientBialgEquivOfKerOfSurjectiveEq_mk _ _ _ f
+  HopfIdeal.kerLiftBialgEquivOfEq_mk _ _ _ f
 
 /-- **The centre is finite exactly when the root lattice has finite index in the character
 lattice**, if the split maximal torus contains the centre. -/

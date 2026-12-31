@@ -52,6 +52,8 @@ character lattice**, in every characteristic. -/
 theorem semisimple_iff_finite_quotient_rootSpan :
     semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) ↔
       Finite (X ⧸ P.rootSpan ℤ) := by
+  -- The group underlying `FiniteTypeCommHopfAlgCat.of k H` is `H` by definition, and `T'` is `T`,
+  -- restated so that the results on groups in `FiniteTypeCommHopfAlgCat` apply to it.
   let T' : SplitMaximalTorus k (FiniteTypeCommHopfAlgCat.of k H).obj r := T
   refine hH.semisimple_iff_finite_quotient_span
     (T'.isMaximalTorus_geometricFiber (AlgebraicClosure k))

@@ -60,7 +60,7 @@ theorem DiagonalizableGroup.torus_quotient_iff_isMulTorsionFree {J : HopfIdeal k
     (hJ : HopfIdeal.kerOfSurjective π hπ = J) :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ↔ IsMulTorsionFree X := by
   -- The group-like elements are a copy of `X` in the universe of `k`.
-  let E := quotientBialgEquivOfKerOfSurjectiveEq π hπ hJ
+  let E := HopfIdeal.kerLiftBialgEquivOfEq π hπ hJ
   let G := FGCommGrpCat.of (_root_.GroupLike k (FiniteTypeCommHopfAlgCat.quotient H J))
   let e : G ≃* X := E.mapGroupLike.trans (MonoidAlgebra.groupLikeEquiv k)
   let i : FiniteTypeCommHopfAlgCat.quotient H J ≅ DiagonalizableGroup.coordinateRing k G :=

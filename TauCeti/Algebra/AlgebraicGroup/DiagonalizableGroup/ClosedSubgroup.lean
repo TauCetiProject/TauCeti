@@ -38,10 +38,8 @@ diagonalizable affine group is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
-* `TauCeti.DiagonalizableGroup.quotientBialgEquivOfKerOfSurjectiveEq`: conversely, the coordinate
-  ring of a closed subgroup cut out by the kernel of a surjective map onto `k[X]` is `k[X]`.
-* `TauCeti.DiagonalizableGroup.moduleFinite_quotient_iff_finite`: such a closed subgroup is finite
-  exactly when `X` is.
+* `TauCeti.DiagonalizableGroup.moduleFinite_quotient_iff_finite`: a closed subgroup cut out by the
+  kernel of a surjective coordinate map onto `k[X]` is finite exactly when `X` is.
 
 ## References
 
@@ -141,39 +139,11 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] {
   {X : Type w} [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
   (hJ : HopfIdeal.kerOfSurjective π hπ = J)
 
-/-- **The coordinate ring of a closed diagonalizable subgroup.** If the closed subgroup cut out by
-`J` is the image of a closed immersion of the diagonalizable group with character group `X`, given
-by a surjective coordinate map `π` onto `R[X]`, then `π` identifies its coordinate ring with `R[X]`.
-In contrast to `CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq`, the group `X` may lie in any
-universe. -/
-noncomputable def quotientBialgEquivOfKerOfSurjectiveEq :
-    (H ⧸ J.toIdeal) ≃ₐc[R] MonoidAlgebra R X :=
-  have hker : RingHom.ker π.toAlgHom.toRingHom = J.toIdeal :=
-    (HopfIdeal.kerOfSurjective_toIdeal π hπ).symm.trans (congrArg HopfIdeal.toIdeal hJ)
-  .ofBijective (Bialgebra.Quotient.liftBialgHom _ π hker.ge)
-    ⟨Bialgebra.Quotient.liftBialgHom_injective _ _ _ hker.le, fun y ↦ by
-      obtain ⟨f, hf⟩ := hπ y
-      exact ⟨Ideal.Quotient.mk _ f, (Bialgebra.Quotient.liftBialgHom_mk _ _ _ f).trans hf⟩⟩
-
-/-- The identification of the coordinate ring of the closed subgroup with `R[X]` sends the
-restriction of a function `f` to `π f`. -/
-@[simp]
-theorem quotientBialgEquivOfKerOfSurjectiveEq_mk (f : H) :
-    quotientBialgEquivOfKerOfSurjectiveEq π hπ hJ (Ideal.Quotient.mk _ f) = π f :=
-  -- By definition the equivalence is the map that `π` induces on the quotient.
-  Bialgebra.Quotient.liftBialgHom_mk _ _ _ f
-
-/-- The inverse identification sends `π f` to the restriction of `f`. -/
-@[simp]
-theorem quotientBialgEquivOfKerOfSurjectiveEq_symm_apply (f : H) :
-    (quotientBialgEquivOfKerOfSurjectiveEq π hπ hJ).symm (π f) = Ideal.Quotient.mk _ f := by
-  rw [← quotientBialgEquivOfKerOfSurjectiveEq_mk π hπ hJ, BialgEquiv.symm_apply_apply]
-
 include π hπ hJ in
 /-- **A closed diagonalizable subgroup is finite exactly when its character group is.** -/
 theorem moduleFinite_quotient_iff_finite [Nontrivial R] :
     Module.Finite R (H ⧸ J.toIdeal) ↔ Finite X := by
-  let e := (quotientBialgEquivOfKerOfSurjectiveEq π hπ hJ).toAlgEquiv.toLinearEquiv.trans
+  let e := (HopfIdeal.kerLiftBialgEquivOfEq π hπ hJ).toAlgEquiv.toLinearEquiv.trans
     (MonoidAlgebra.coeffLinearEquiv R)
   refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
   simp [Module.finite_finsupp_self_iff, not_subsingleton R]

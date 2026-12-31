@@ -14,8 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.Center.Descent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Criterion
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.GroupTheory.QuotientGroup.Basic
 

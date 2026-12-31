@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Fundamen
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Semisimple
+import TauCeti.RepresentationTheory.Coinvariants.Congr
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # The centre of the dual group of a reductive group
@@ -40,12 +42,11 @@ In characteristic zero this holds by `TauCeti.SplitMaximalTorus.definingIdeal_le
 * `TauCeti.AbsoluteRootData.moduleFinite_centerCoordinate_dual_iff`: `Z(G')` is finite exactly when
   `G` is semisimple.
 * `TauCeti.AbsoluteRootData.semisimple_dual_iff`: `G'` is semisimple exactly when `G` is.
-* `TauCeti.AbsoluteRootData.torus_center_dual_iff`: `Z(G')` is a torus exactly when `π₁(G)` is
-  torsion-free.
-* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentation_basedGaloisAction_comp`: the action of
-  `W` on `π₁(G)` that appears in the description of `Z(G')^W` is the Galois action along `f`.
+* `TauCeti.AbsoluteRootData.torusCommHopfAlgProperty_quotient_centerDefiningIdeal_dual_iff`: `Z(G')`
+  is a torus exactly when `π₁(G)` is torsion-free.
 * `TauCeti.AbsoluteRootData.moduleFinite_fixedCenter_dual_iff` and
-  `TauCeti.AbsoluteRootData.torus_fixedCenter_dual_iff`: the criteria for `Z(G')^W`.
+  `TauCeti.AbsoluteRootData.torusCommHopfAlgProperty_quotient_fixedCenterHopfIdeal_dual_iff`: the
+  criteria for `Z(G')^W`.
 
 ## References
 
@@ -64,18 +65,6 @@ universe u v
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*}
   [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData H ι X Y)
-
-/-- **The Galois action on `π₁(G)` in terms of the based root datum**, restricted along a
-homomorphism `f` to the absolute Galois group: the action through based automorphisms, from which
-the action on the dual group is constructed, induces the Galois action on `π₁(G)`. -/
-theorem fundamentalGroupRepresentation_basedGaloisAction_comp {W : Type*} [Monoid W]
-    (f : W →* Field.absoluteGaloisGroup k) :
-    D.rootDatum.fundamentalGroupRepresentation
-        (D.base.basedAut.subtype.comp (D.basedGaloisAction.comp f)) =
-      D.fundamentalGroupRepresentation.comp f := by
-  rw [fundamentalGroupRepresentation_eq_galoisAction,
-    ← RootPairing.fundamentalGroupRepresentation_comp]
-  exact congrArg _ (MonoidHom.ext fun w ↦ D.coe_basedGaloisAction_apply (f w))
 
 variable {C : Type v} [Field C] {A : _root_.CommHopfAlgCat.{v} C} [Algebra.FiniteType C A]
   [Algebra.Smooth C A] {r : ℕ} {p : Pinning C A r} (N : p.torus.RootModel p.borel D.base.flip)
@@ -107,7 +96,7 @@ variable (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal A)
 include hZ in
 /-- **The centre of the dual group is a torus exactly when `π₁(G)` is torsion-free**, if the maximal
 torus of the dual group contains the centre. -/
-theorem torus_center_dual_iff :
+theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_dual_iff :
     torusCommHopfAlgProperty C (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of C A)
       (CommHopfAlgCat.centerDefiningIdeal A)) ↔ IsAddTorsionFree D.fundamentalGroup :=
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
@@ -129,11 +118,11 @@ homomorphism. This is
 `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.fixedCenterCharacterMulEquiv`, for the Galois
 action on `π₁(G)`. -/
 noncomputable def fixedCenterDualCharacterMulEquiv :
-    GroupLike C (A ⧸ L.fixedCenterHopfIdeal.toIdeal) ≃*
+    GroupLike C (A ⧸ (CommHopfAlgCat.fixedCenterHopfIdeal L.coordinate).toIdeal) ≃*
       Multiplicative (Representation.Coinvariants (D.fundamentalGroupRepresentation.comp f)) :=
   (L.fixedCenterCharacterMulEquiv hZ).trans <| AddEquiv.toMultiplicative <|
-    (Submodule.quotEquivOfEq _ _ <| congrArg Representation.Coinvariants.ker <|
-      D.fundamentalGroupRepresentation_basedGaloisAction_comp f).toAddEquiv
+    (Representation.Coinvariants.congr <|
+      .ofEq (D.fundamentalGroupRepresentation_basedGaloisAction_comp f)).toAddEquiv
 
 /-- The character of `Z(G')^W` attached to the class of `c` in `π₁(G)_W` is the one attached to it
 by `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.fixedCenterCharacterMulEquiv`. -/
@@ -145,27 +134,24 @@ theorem fixedCenterDualCharacterMulEquiv_symm_ofAdd_mk (c : D.fundamentalGroup) 
         (.ofAdd (Representation.Coinvariants.mk _ c)) := by
   rw [MulEquiv.symm_apply_eq, fixedCenterDualCharacterMulEquiv, MulEquiv.trans_apply,
     MulEquiv.apply_symm_apply]
-  -- The classes in the coinvariants of the two equal representations are classes in quotients by
-  -- equal submodules.
-  exact congrArg Multiplicative.ofAdd (Submodule.quotEquivOfEq_mk _ _
-    (congrArg Representation.Coinvariants.ker <|
-      D.fundamentalGroupRepresentation_basedGaloisAction_comp f) c).symm
+  simp
 
 /-- **`Z(G')^W` is finite exactly when `π₁(G)_W` is finite**, if the maximal torus of the dual group
 contains the centre. Here `W` acts on `π₁(G)` through a homomorphism to the absolute Galois group.
 -/
 theorem moduleFinite_fixedCenter_dual_iff :
-    Module.Finite C (A ⧸ L.fixedCenterHopfIdeal.toIdeal) ↔
+    Module.Finite C (A ⧸ (CommHopfAlgCat.fixedCenterHopfIdeal L.coordinate).toIdeal) ↔
       Finite (Representation.Coinvariants (D.fundamentalGroupRepresentation.comp f)) := by
   rw [L.moduleFinite_fixedCenter_iff hZ, fundamentalGroupRepresentation_basedGaloisAction_comp]
 
 /-- **`Z(G')^W` is a torus exactly when `π₁(G)_W` is torsion-free**, if the maximal torus of the
 dual group contains the centre. Here `W` acts on `π₁(G)` through a homomorphism to the absolute
 Galois group. -/
-theorem torus_fixedCenter_dual_iff :
+theorem torusCommHopfAlgProperty_quotient_fixedCenterHopfIdeal_dual_iff :
     torusCommHopfAlgProperty C (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of C A)
-      L.fixedCenterHopfIdeal) ↔
+      (CommHopfAlgCat.fixedCenterHopfIdeal L.coordinate)) ↔
       IsAddTorsionFree (Representation.Coinvariants (D.fundamentalGroupRepresentation.comp f)) := by
-  rw [L.torus_fixedCenter_iff hZ, fundamentalGroupRepresentation_basedGaloisAction_comp]
+  rw [L.torusCommHopfAlgProperty_quotient_fixedCenterHopfIdeal_iff hZ,
+    fundamentalGroupRepresentation_basedGaloisAction_comp]
 
 end TauCeti.AbsoluteRootData
