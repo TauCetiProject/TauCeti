@@ -40,9 +40,14 @@ theorem graphMapBasis_comp_eq_composite (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') {p : Position w × Position w''}
     (h : Position.Through C D p) :
     (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) =
-      graphMapBasis hm hle hw hw'' (Position.composite C D h) :=
-  graphMapBasis_comp_eq_of_forall_iff_through hm hle hw hw' hw'' C D _
-    (fun x z => Position.quot_mk_eq_composite_iff C D hw.reduced hw''.reduced h (x, z))
+      graphMapBasis hm hle hw hw'' (Position.composite C D h) := by
+  classical
+  apply ext_on_positions hm hle hw
+  intro x
+  apply (basis hm hle hw'').ext_elem_iff.mpr
+  intro z
+  rw [repr_graphMapBasis_comp, repr_graphMapBasis]
+  simp only [Position.quot_mk_eq_composite_iff C D hw.reduced hw''.reduced h (x, z)]
 
 /-- Graph maps are closed under composition up to zero. -/
 theorem graphMapBasis_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w w')
@@ -60,8 +65,12 @@ theorem graphMapBasis_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w
 /-- The diagonal basis element is the identity endomorphism. -/
 @[simp]
 theorem graphMapBasis_diagonal :
-    graphMapBasis hm hle hw hw (Position.diagonal hw.reduced) = LinearMap.id :=
-  graphMapBasis_eq_id_of_forall_iff hm hle hw _ (Position.quot_mk_eq_diagonal_iff hw.reduced)
+    graphMapBasis hm hle hw hw (Position.diagonal hw.reduced) = LinearMap.id := by
+  apply ext_on_positions hm hle hw
+  intro x
+  rw [LinearMap.id_apply]
+  exact graphMapBasis_apply_of_quot_mk_eq hm hle hw hw _ x x
+    ((Position.quot_mk_eq_diagonal_iff hw.reduced x x).mpr rfl)
 
 end StringModule
 

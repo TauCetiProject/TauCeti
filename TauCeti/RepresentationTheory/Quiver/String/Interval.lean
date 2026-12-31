@@ -90,7 +90,7 @@ private theorem ascend (hw' : w'.IsReduced)
     exact .refl
 
 /-- The first projection is injective on each component when the second word is reduced. -/
-theorem eq_of_quot_eq_of_fst_eq (hw' : w'.IsReduced)
+theorem eq_of_quot_mk_eq_of_fst_eq (hw' : w'.IsReduced)
     (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (he : p.1 = q.1) : p = q := by
   have hl := congrArg (fun x : Position w => x.left.length) he
   exact eq_of_forward (ascend hw' h hl.le) hl.ge
@@ -101,7 +101,7 @@ theorem right_unique (hw' : w'.IsReduced)
     {C : Quot (MatchingStep (w := w) (w' := w'))}
     {x : Position w} {y z : Position w'} (h : Quot.mk MatchingStep (x, y) = C)
     (e : Quot.mk MatchingStep (x, z) = C) : y = z :=
-  congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw' (h.trans e.symm) rfl)
+  congrArg Prod.snd (eq_of_quot_mk_eq_of_fst_eq hw' (h.trans e.symm) rfl)
 
 /-- Each target position occurs at most once per component when the opposite word
 is reduced. -/
@@ -109,10 +109,12 @@ theorem left_unique (hw : w.IsReduced)
     {C : Quot (MatchingStep (w := w) (w' := w'))}
     {x y : Position w} {z : Position w'} (h : Quot.mk MatchingStep (x, z) = C)
     (e : Quot.mk MatchingStep (y, z) = C) : x = y :=
-  congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw (swap_quot_eq (h.trans e.symm)) rfl)
+  congrArg Prod.snd
+    (eq_of_quot_mk_eq_of_fst_eq hw (quot_mk_swap_eq_quot_mk_swap (h.trans e.symm)) rfl)
 
 /-- The first projection of a component contains every intermediate cut. -/
-theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x : Position w)
+theorem exists_right_quot_mk_eq (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q)
+    (x : Position w)
     (lo : p.1.left.length ≤ x.left.length) (hi : x.left.length ≤ q.1.left.length) :
     ∃ y : Position w', Quot.mk MatchingStep (x, y) = Quot.mk MatchingStep p := by
   rw [Quot.eq, ← reflTransGen_symmGen] at h
@@ -132,11 +134,12 @@ theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x
     exact path.tail e
 
 /-- The second projection of a component contains every intermediate cut. -/
-theorem target_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (y : Position w')
+theorem exists_left_quot_mk_eq (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q)
+    (y : Position w')
     (lo : p.2.left.length ≤ y.left.length) (hi : y.left.length ≤ q.2.left.length) :
     ∃ x : Position w, Quot.mk MatchingStep (x, y) = Quot.mk MatchingStep p := by
-  obtain ⟨x, e⟩ := source_interval (swap_quot_eq h) y lo hi
-  exact ⟨x, swap_quot_eq e⟩
+  obtain ⟨x, e⟩ := exists_right_quot_mk_eq (quot_mk_swap_eq_quot_mk_swap h) y lo hi
+  exact ⟨x, quot_mk_swap_eq_quot_mk_swap e⟩
 
 private theorem synchronize (h : ReflTransGen Forward p q)
     {s t : Position w × Position w''} (g : ReflTransGen Forward s t)
@@ -171,8 +174,8 @@ theorem quot_mk_eq_of_middle (hw : w.IsReduced) (hw'' : w''.IsReduced)
     (e : Quot.mk MatchingStep (y, z) = Quot.mk MatchingStep (y', z')) :
     Quot.mk MatchingStep (x, z) = Quot.mk MatchingStep (x', z') := by
   rcases le_total y.left.length y'.left.length with hl | hl
-  · exact synchronize (ascend hw (swap_quot_eq h) hl) (ascend hw'' e hl) rfl rfl
-  · exact (synchronize (ascend hw (swap_quot_eq h.symm) hl)
+  · exact synchronize (ascend hw (quot_mk_swap_eq_quot_mk_swap h) hl) (ascend hw'' e hl) rfl rfl
+  · exact (synchronize (ascend hw (quot_mk_swap_eq_quot_mk_swap h.symm) hl)
       (ascend hw'' e.symm hl) rfl rfl).symm
 
 variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')

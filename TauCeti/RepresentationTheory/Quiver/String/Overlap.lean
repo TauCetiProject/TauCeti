@@ -50,19 +50,19 @@ section
 variable {p q : Position w × Position w'}
 
 /-- Exchanging the two words preserves simultaneous steps. -/
-theorem MatchingStep.swap_pair (h : MatchingStep p q) : MatchingStep p.swap q.swap := by
+theorem MatchingStep.swap (h : MatchingStep p q) : MatchingStep p.swap q.swap := by
   obtain ⟨i, j, e, h₁, h₂⟩ := h
   exact ⟨i, j, e, h₂, h₁⟩
 
 /-- Exchanging the words preserves undirected overlap edges. -/
 theorem symmGen_matchingStep_swap (h : Relation.SymmGen MatchingStep p q) :
     Relation.SymmGen MatchingStep p.swap q.swap :=
-  Or.imp MatchingStep.swap_pair MatchingStep.swap_pair h
+  Or.imp MatchingStep.swap MatchingStep.swap h
 
 /-- Exchanging the words takes a connected pair of cuts to another connected pair. -/
-theorem swap_quot_eq (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) :
+theorem quot_mk_swap_eq_quot_mk_swap (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) :
     Quot.mk MatchingStep p.swap = Quot.mk MatchingStep q.swap :=
-  congrArg (Quot.map Prod.swap (fun _ _ => MatchingStep.swap_pair)) h
+  congrArg (Quot.map Prod.swap (fun _ _ => MatchingStep.swap)) h
 
 end
 

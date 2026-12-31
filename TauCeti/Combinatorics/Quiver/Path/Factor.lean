@@ -106,6 +106,12 @@ theorem isReduced_toPath [HasReverse V] (e : a ⟶ b) : e.toPath.IsReduced := by
   intro i j f h
   simpa using h.length_le
 
+/-- The one-arrow base case for the last-pair test in constructor form. -/
+@[simp]
+theorem isReduced_nil_cons [HasReverse V] (e : a ⟶ b) :
+    ((Path.nil : Path a a).cons e).IsReduced :=
+  isReduced_toPath e
+
 /-- A factor of a reduced path is reduced. -/
 theorem IsReduced.«infix» [HasReverse V] {w : Path a b} {p : Path i j}
     (h : w.IsReduced) (hp : IsInfix p w) : p.IsReduced :=
