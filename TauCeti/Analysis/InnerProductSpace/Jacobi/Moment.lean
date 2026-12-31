@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
-import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
+import TauCeti.LinearAlgebra.Matrix.Hankel.Hamburger
 
 /-!
 # The moment sequence of a Jacobi matrix and its solutions
@@ -29,6 +30,10 @@ leading coefficient of `pₖ`, and we get `L(pₖ²) = 1`. Conversely, when no `
 `L(pₙ) = δₙ₀`, the three-term relation of the first kind gives `L(Xᵏ pₙ) = (τᵏ e₀)ₙ` by induction
 on `k`, whence the moments. For a measure, orthonormality of the `pₙ` in `L²(μ)` already forces
 finite moments, by the same three-term relation.
+
+A solution always exists, for all real sequences `a` and `b`: by the Green sum, `s_{j+k}` is the
+inner product of `τʲ e₀` and `τᵏ e₀`, so the Hankel matrix of the moments is positive semidefinite,
+and Hamburger's theorem applies.
 
 ## Main definitions
 
@@ -52,8 +57,12 @@ finite moments, by the same three-term relation.
   problem exactly when `∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14); no integrability is
   assumed, since `TauCeti.JacobiMatrix.integrable_pow_of_integral_firstKind_mul_firstKind`
   derives finite moments from orthonormality alone.
+  `TauCeti.JacobiMatrix.integral_firstKind_mul_firstKind` gives `∫ pₘ pₙ dμ = δₘₙ` for a solution
+  when only `aⱼ ≠ 0` for `j < min m n`.
   `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind`: when no `aₙ` vanishes, a
   measure with finite moments solves the moment problem exactly when `∫ pₙ dμ = δₙ₀`.
+* `TauCeti.JacobiMatrix.jacobiMeasures_nonempty`: the moment problem has a solution (Schmüdgen
+  2017, Theorem 5.14), for all real sequences `a` and `b`.
 * `TauCeti.JacobiMatrix.jacobiMoment_add`: `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, from the Green sum, and
   `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment`: the moment bound `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`
   (Schmüdgen 2017, (6.11)), for all real sequences `a` and `b`.
@@ -353,6 +362,29 @@ private theorem mem_jacobiMeasures_iff_rieszFunctional
   rw [jacobiMoment_zero] at h0
   simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h0
 
+/-- The moment problem of a Jacobi matrix has a solution, for all real sequences `a` and `b`
+(Schmüdgen 2017, Theorem 5.14 and Remark 5.15, for `aₙ > 0`). -/
+theorem jacobiMeasures_nonempty (a b : ℕ → ℝ) : (jacobiMeasures a b).Nonempty := by
+  -- The Hankel matrix of the moments is the Gram matrix of the vectors `τʲ e₀`.
+  have h : (Matrix.of fun i j : ℕ ↦ jacobiMoment a b (i + j)).PosSemidef := by
+    refine (posSemidef_hankel_iff_forall_posSemidef_hankelMatrix _).2 fun n ↦ ?_
+    let V : Matrix (Fin n) (Fin n) ℝ :=
+      .of fun j m ↦ ((jacobiExpr a b)^[j] (Pi.single 0 1) m).re
+    have hV : hankelMatrix (jacobiMoment a b) n = V * V.conjTranspose := by
+      ext j k
+      rw [hankelMatrix_apply, jacobiMoment_add, Matrix.mul_apply]
+      simp only [V, Matrix.conjTranspose_apply, Matrix.of_apply, star_trivial]
+      rw [Fin.sum_univ_eq_sum_range (fun m ↦ ((jacobiExpr a b)^[j] (Pi.single 0 1) m).re *
+        ((jacobiExpr a b)^[k] (Pi.single 0 1) m).re) n]
+      refine sum_subset (range_subset_range.2 j.isLt) fun m _ hm ↦ ?_
+      rw [jacobiExpr_iterate_single_apply_of_lt a b (by rw [mem_range] at hm; omega),
+        Complex.zero_re, zero_mul]
+    rw [hV]
+    exact Matrix.posSemidef_self_mul_conjTranspose V
+  obtain ⟨μ, hμ⟩ := (posSemidef_hankel_iff_exists_represents _).1 h
+  refine ⟨μ, (mem_jacobiMeasures_iff_rieszFunctional hμ.integrable_pow).2 fun k ↦ ?_⟩
+  simpa [moment_def] using hμ.integral_pow k
+
 /-- A measure with finite moments is a solution of the moment problem of the Jacobi matrix if and
 only if `∫ pₙ dμ = δₙ₀`, when no `aₙ` vanishes. -/
 theorem mem_jacobiMeasures_iff_integral_firstKind (ha : ∀ n, a n ≠ 0)
@@ -362,6 +394,15 @@ theorem mem_jacobiMeasures_iff_integral_firstKind (ha : ∀ n, a n ≠ 0)
   simp only [OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hμ]
   rw [mem_jacobiMeasures_iff_rieszFunctional hμ,
     forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind ha]
+
+/-- The polynomials of the first kind are orthonormal in `L²(μ)` for every solution `μ` of the
+moment problem: `∫ pₘ pₙ dμ = δₘₙ` when `aⱼ ≠ 0` for `j < min m n`. -/
+theorem integral_firstKind_mul_firstKind (hμ : μ ∈ jacobiMeasures a b) {m n : ℕ}
+    (ha : ∀ j < min m n, a j ≠ 0) :
+    ∫ x, (firstKind a b m).eval x * (firstKind a b n).eval x ∂μ = if m = n then 1 else 0 := by
+  have hint (k : ℕ) := (mem_jacobiMeasures.1 hμ).2 k |>.1
+  simp only [← eval_mul, OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hint]
+  exact apply_firstKind_mul_firstKind ((mem_jacobiMeasures_iff_rieszFunctional hint).1 hμ) ha
 
 /-- A measure for which the polynomials of the first kind are orthonormal in `L²(μ)` has finite
 moments: every monomial `xᵏ` is `μ`-integrable. -/
