@@ -143,7 +143,7 @@ theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
     intro t _
     rw [one_mul]
     refine measure_lt_norm_le_of_measure_norm_le_le
-      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)) ?_
+      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)).norm.aemeasurable ?_
     simpa [Set.preimage, Metric.mem_closedBall, _root_.map_sum] using
       h (f ⁻¹' Metric.closedBall 0 t)
         (Metric.isClosed_closedBall.preimage f.continuous).measurableSet
@@ -168,7 +168,8 @@ theorem measure_lt_norm_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw g
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   have := hg.isProbabilityMeasure
   borelize E
-  refine measure_lt_norm_le_of_measure_norm_le_le (aestronglyMeasurable_id.sum_smul_pi x) ?_
+  refine measure_lt_norm_le_of_measure_norm_le_le
+    (aestronglyMeasurable_id.sum_smul_pi x).norm.aemeasurable ?_
   simpa only [Set.preimage, Metric.mem_closedBall, dist_zero_right] using
     hg.measure_preimage_sum_smul_le_of_forall_dual x y h
       Metric.isClosed_closedBall.measurableSet (convex_closedBall (0 : E) t)

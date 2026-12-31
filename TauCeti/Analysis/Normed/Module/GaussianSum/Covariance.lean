@@ -72,7 +72,7 @@ theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → 
   have hy : MeasurableSet (gaussianSumCLM y ⁻¹' Metric.closedBall 0 t) :=
     (Metric.isClosed_closedBall.preimage (gaussianSumCLM y).continuous).measurableSet
   refine measure_lt_norm_le_of_measure_norm_le_le
-    (gaussianSumCLM x).continuous.aestronglyMeasurable ?_
+    (gaussianSumCLM x).continuous.norm.aemeasurable ?_
   simpa only [Set.preimage, Metric.mem_closedBall, dist_zero_right] using
     gaussianSum_measure_ge_of_weakTwo_le x y h hy (convex_closedBall (0 : Y) t)
       (fun z hz ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hz)
