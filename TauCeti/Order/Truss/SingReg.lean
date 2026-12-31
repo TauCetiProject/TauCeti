@@ -103,15 +103,18 @@ section Endpoints
 variable [Fintype T] [Nonempty T]
 
 /-- A finite nonempty 1-truss is **closed** when both frame-endpoints are singular. -/
+@[expose]
 def IsClosed (t : OneTruss T) : Prop :=
   t.endMin ∈ t.sing ∧ t.endMax ∈ t.sing
 
 /-- A finite nonempty 1-truss is **open** when both frame-endpoints are regular. -/
+@[expose]
 def IsOpen (t : OneTruss T) : Prop :=
   t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg
 
 /-- A finite nonempty 1-truss is **half-open** when its two frame-endpoints have different
 dimensions. -/
+@[expose]
 def IsHalfOpen (t : OneTruss T) : Prop :=
   (t.endMin ∈ t.sing ∧ t.endMax ∈ t.reg) ∨ (t.endMin ∈ t.reg ∧ t.endMax ∈ t.sing)
 

@@ -47,6 +47,7 @@ variable {T : Type u} {S : Type v} {U : Type w} [PartialOrder T] [PartialOrder S
 
 /-- A **map of 1-trusses**: a function monotone for the face orders and for the frame
 orders. -/
+@[expose]
 structure Hom (t : OneTruss T) (s : OneTruss S) where
   /-- The underlying function of a map of 1-trusses. -/
   toFun : T → S
@@ -120,16 +121,19 @@ lemma comp_assoc {V : Type*} [PartialOrder V] {q : OneTruss V} (h : r.Hom q) (g 
 
 /-- A map of 1-trusses is **singular** when it sends singular elements to singular elements,
 equivalently when it does not increase dimension. -/
+@[expose]
 def IsSingular (f : t.Hom s) : Prop :=
   ∀ a, s.dim (f a) ≤ t.dim a
 
 /-- A map of 1-trusses is **regular** when it sends regular elements to regular elements,
 equivalently when it does not decrease dimension. -/
+@[expose]
 def IsRegular (f : t.Hom s) : Prop :=
   ∀ a, t.dim a ≤ s.dim (f a)
 
 /-- A map of 1-trusses is **balanced** when it is both singular and regular, equivalently when
 it preserves dimension. -/
+@[expose]
 def IsBalanced (f : t.Hom s) : Prop :=
   f.IsSingular ∧ f.IsRegular
 

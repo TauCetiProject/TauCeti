@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Order.Truss.Map
 public import Mathlib.Order.OrderDual
-public import Mathlib.Data.Fin.Rev
+import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Fintype.Defs
 
 /-!
@@ -47,7 +47,7 @@ variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S]
 
 /-- The frame order of the dual 1-truss: the original left-to-right order, transported to
 `Tᵒᵈ`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def dualFrame (t : OneTruss T) : LinearOrder Tᵒᵈ :=
   letI := t.frame
   LinearOrder.lift' (ofDual : Tᵒᵈ → T) ofDual.injective
@@ -72,6 +72,7 @@ lemma dualFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
 
 /-- The **dual** `T†` of a 1-truss: opposite face order, dimension `1 − dim`, and the same
 frame order. -/
+@[expose]
 noncomputable def dual (t : OneTruss T) : OneTruss Tᵒᵈ where
   frame := t.dualFrame
   dim := fun a => (t.dim (ofDual a)).rev
@@ -259,6 +260,7 @@ end Endpoints
 
 /-- Duality sends the trivial closed 1-truss to a 1-truss isomorphic to the trivial open
 1-truss. -/
+@[expose]
 noncomputable def dualCoordOneZeroIsoCoordOneOne :
     (coord 1 0).dual.Iso (coord 1 1) :=
   Iso.ofFrame ((ofDual.trans Coord.toFin).trans Coord.toFin.symm)
@@ -273,6 +275,7 @@ noncomputable def dualCoordOneZeroIsoCoordOneOne :
 
 /-- Duality sends the trivial open 1-truss to a 1-truss isomorphic to the trivial closed
 1-truss. -/
+@[expose]
 noncomputable def dualCoordOneOneIsoCoordOneZero :
     (coord 1 1).dual.Iso (coord 1 0) :=
   Iso.ofFrame ((ofDual.trans Coord.toFin).trans Coord.toFin.symm)
