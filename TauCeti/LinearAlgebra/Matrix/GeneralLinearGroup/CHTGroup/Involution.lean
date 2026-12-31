@@ -42,10 +42,12 @@ calls a polarized residual representation *strongly residually odd* at a real pl
 of the complex conjugation there is in the first class.
 
 **The norm test.** For `c = (B, b) j`, the endomorphism `1 + ad(c)` of `Mₙ(R)` is the norm map of
-the group `{1, c}` when `c` is an involution, and its image contains the scalar matrix `1` exactly
-when `B` is alternating, for symmetric `B` over every commutative ring
-(`TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`). Indeed `ad(c) X = -B Xᵀ B⁻¹`, so
-`X + ad(c) X = 1` says that `B = Z - Zᵀ` with `Z = X B`. In characteristic two the scalars are
+the group `{1, c}` when `c` is an involution. For symmetric `B` over every commutative ring, its
+image consists of the matrices `Y` for which `Y B` is alternating
+(`TauCeti.CHTGroup.mem_range_one_add_adjoint_iff`); indeed `ad(c) X = -B Xᵀ B⁻¹`, so
+`X + ad(c) X = Y` says that `Y B = Z - Zᵀ` with `Z = X B`. In particular the image contains the
+scalar matrix `1` exactly when `B` is alternating
+(`TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`). In characteristic two the scalars are
 invariant, and this decides whether the class of `1` vanishes in the Tate cohomology of `{1, c}`
 in degree zero with coefficients `Mₙ(R)`.
 Over a field in which every element is a square, for `n` nonempty and `B` symmetric, it therefore
@@ -66,8 +68,10 @@ cohomology of `F⁺` to the conjugate-invariant cohomology of `F` with adjoint c
   type.
 * `TauCeti.CHTGroup.exists_inl_conj_eq_one_mul_j_iff`: over such a field, for `n` nonempty and `A`
   symmetric, `(A, m) j` is conjugate to `(1, m) j` exactly when `A` is not alternating.
-* `TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`: for `B` symmetric over any commutative
-  ring, the image of `1 + ad((B, b) j)` contains `1` exactly when `B` is alternating.
+* `TauCeti.CHTGroup.mem_range_one_add_adjoint_iff`: for `B` symmetric over any commutative ring,
+  the image of `1 + ad((B, b) j)` consists of the matrices `Y` with `Y B` alternating.
+* `TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`: in particular, that image contains `1`
+  exactly when `B` is alternating.
 * `TauCeti.CHTGroup.one_notMem_range_one_add_adjoint_iff`: over a field in which every element is a
   square, for `n` nonempty and `B` symmetric, `1` lies outside that image exactly when `(B, b) j` is
   conjugate to `(1, b) j`.
@@ -132,13 +136,14 @@ theorem isAlt_toBilin'_left_conj_iff {x : CHTGroup n R} (hx : x.right ≠ 1) (z 
     rwa [mul_right, mul_right, inv_right, mul_inv_cancel_comm]
   simpa [mul_assoc] using isAlt_toBilin'_left_conj hx' h z⁻¹
 
-/-- **The norm test.** For `B` symmetric, the image of `1 + ad((B, b) j)` on `Mₙ(R)` contains the
-identity matrix exactly when `B` is alternating. Here `ad((B, b) j) X = -B Xᵀ B⁻¹`, so a preimage
-`X` of `1` gives `B = Z - Zᵀ` with `Z = X B`, and conversely `B = Z - Zᵀ` gives the preimage
-`Z B⁻¹`. -/
-theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).IsSymm) (b : Rˣ) :
-    1 ∈ LinearMap.range (1 + adjoint n R (inl (B, b) * j n R)) ↔
-      (toBilin' (B : Matrix n n R)).IsAlt := by
+/-- **The image of `1 + ad((B, b) j)`.** For `B` symmetric, a matrix `Y` lies in the image of
+`1 + ad((B, b) j)` on `Mₙ(R)` exactly when `Y B` defines an alternating bilinear form. Here
+`ad((B, b) j) X = -B Xᵀ B⁻¹`, so a preimage `X` of `Y` gives `Y B = Z - Zᵀ` with `Z = X B`, and
+conversely `Y B = Z - Zᵀ` gives the preimage `Z B⁻¹`. -/
+theorem mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).IsSymm) (b : Rˣ)
+    (Y : Matrix n n R) :
+    Y ∈ LinearMap.range (1 + adjoint n R (inl (B, b) * j n R)) ↔
+      (toBilin' (Y * (B : Matrix n n R))).IsAlt := by
   have hBinv : ((B⁻¹ : GL n R) : Matrix n n R)ᵀ = ((B⁻¹ : GL n R) : Matrix n n R) := by
     rw [coe_units_inv, transpose_nonsing_inv, hB.eq]
   have hBB : (B : Matrix n n R) * ((B⁻¹ : GL n R) : Matrix n n R) = 1 := Units.mul_inv B
@@ -149,15 +154,11 @@ theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).
   simp only [LinearMap.mem_range, happly]
   constructor
   · rintro ⟨X, hX⟩
-    -- Multiplying `X - B Xᵀ B⁻¹ = 1` on the right by `B` gives `B = Z - Zᵀ` with `Z = X B`.
-    have hZ : (B : Matrix n n R) = X * (B : Matrix n n R) - (X * (B : Matrix n n R))ᵀ := by
-      rw [transpose_mul, hB.eq]
-      calc (B : Matrix n n R)
-          = (X - (B : Matrix n n R) * Xᵀ * ((B⁻¹ : GL n R) : Matrix n n R)) * B := by
-            rw [hX, Matrix.one_mul]
-        _ = X * B - (B : Matrix n n R) * Xᵀ := by
-            rw [Matrix.sub_mul, Matrix.mul_assoc _ ((B⁻¹ : GL n R) : Matrix n n R), hBB',
-              Matrix.mul_one]
+    -- Multiplying `X - B Xᵀ B⁻¹ = Y` on the right by `B` gives `Y B = Z - Zᵀ` with `Z = X B`.
+    have hZ : Y * (B : Matrix n n R) =
+        X * (B : Matrix n n R) - (X * (B : Matrix n n R))ᵀ := by
+      rw [transpose_mul, hB.eq, ← hX, Matrix.sub_mul,
+        Matrix.mul_assoc _ ((B⁻¹ : GL n R) : Matrix n n R), hBB', Matrix.mul_one]
     rw [hZ, isAlt_toBilin'_iff]
     exact ⟨by rw [transpose_sub, transpose_transpose, neg_sub], fun i ↦ by
       rw [Matrix.sub_apply, transpose_apply, sub_self]⟩
@@ -167,7 +168,15 @@ theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at hZ
     refine ⟨Z * ((B⁻¹ : GL n R) : Matrix n n R), ?_⟩
     rw [transpose_mul, hBinv, ← Matrix.mul_assoc, hBB, Matrix.one_mul, ← Matrix.sub_mul, ← hZ,
-      hBB]
+      Matrix.mul_assoc, hBB, Matrix.mul_one]
+
+/-- **The norm test.** For `B` symmetric, the image of `1 + ad((B, b) j)` on `Mₙ(R)` contains the
+identity matrix exactly when `B` is alternating: the case `Y = 1` of
+`TauCeti.CHTGroup.mem_range_one_add_adjoint_iff`. -/
+theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).IsSymm) (b : Rˣ) :
+    1 ∈ LinearMap.range (1 + adjoint n R (inl (B, b) * j n R)) ↔
+      (toBilin' (B : Matrix n n R)).IsAlt := by
+  rw [mem_range_one_add_adjoint_iff hB, Matrix.one_mul]
 
 /-- **Conjugacy under `GL_n(R)` is isometry of forms.** Over every commutative ring, the elements
 `(A, m) j` and `(A', m) j` of `𝒢_n(R)` are conjugate by an element `(g, 1)` exactly when the
