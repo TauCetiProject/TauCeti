@@ -192,8 +192,8 @@ underlying modules. -/
       rfl)
     fun _ ↦ rfl
 
-/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. This is a `simp↓` lemma
-because `simp` rewrites the functor object in the type of its left-hand side. -/
+/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. This is a `simp↓`
+lemma because `simp` rewrites the functor object in the type of its left-hand side. -/
 @[simp↓]
 theorem resFunctorIdIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorIdIso A G).hom.app V).hom.hom v = v :=

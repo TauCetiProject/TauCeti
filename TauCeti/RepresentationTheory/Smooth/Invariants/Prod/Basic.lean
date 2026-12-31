@@ -121,8 +121,8 @@ theorem prodInvariantsInclusion_app_apply_eq_levelInvariantsSubtype
     ((prodInvariantsInclusion A K J).app V).hom.hom v =
       levelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
         (((eqToHom (prodInvariantsFunctor_comp_ι A K J)).app V).hom v) :=
-  -- In this file the two functors are equal by definition, so the transport does not change `v`, and
-  -- the inclusion of `V^K` is `Subtype.val`.
+  -- In this file the two functors are equal by definition, so the transport does not change `v`,
+  -- and the inclusion of `V^K` is `Subtype.val`.
   (levelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V v).symm
 
 /-- The inclusion of the invariants of a subgroup of the first factor is injective. -/
