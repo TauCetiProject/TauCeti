@@ -119,35 +119,32 @@ theorem classIntersectionNumber_self_eq_neg_two :
   linarith
 
 include e in
-/-- **Nodal curves have square `-2`.** On an integral smooth projective surface over `k` whose
-canonical class `K` has finite order in the Picard group, such as an Enriques surface (`2K = 0`)
-or a K3 surface (`K = 0`), every smooth rational curve `C ≅ ℙ¹_k` has `C · C = -2`. -/
-theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder [IsIntegral X] :
+/-- **Nodal curves have square `-2`.** On a smooth projective surface over `k` whose canonical
+class `K` has finite order in the Picard group, such as an Enriques surface (`2K = 0`) or a K3
+surface (`K = 0`), every smooth rational curve `C ≅ ℙ¹_k` has `C · C = -2`. -/
+theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
     IsOfFinOrder (LineBundleClass.mk (X.canonicalSheaf k)) → B a a = -2 := by
   intro _ hK
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have hX := topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)
   refine hI.classIntersectionNumber_self_eq_neg_two e ?_
   rw [(numericallyEquivalent_one_of_isOfFinOrder k hX.le hK).classIntersectionNumber_left,
     classIntersectionNumber_one_right]
 
 include e in
-/-- **Smooth rational curves against an anticanonical class.** If the canonical class of an
-integral smooth projective surface over `k` is `K = d⁻¹`, then an effective Cartier divisor
+/-- **Smooth rational curves against an anticanonical class.** If the canonical class of a
+smooth projective surface over `k` is `K = d⁻¹`, then an effective Cartier divisor
 `C ≅ ℙ¹_k` of class `c = [𝒪_X(C)]` satisfies `c · d = c · c + 2`. So a `(-1)`-curve has
 `c · d = 1`, and a `(-2)`-curve has `c · d = 0`. -/
-theorem classIntersectionNumber_eq_self_add_two_of_anticanonical [IsIntegral X]
-    {d : LineBundleClass X}
+theorem classIntersectionNumber_eq_self_add_two_of_anticanonical {d : LineBundleClass X}
     (hd : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
       LineBundleClass.mk (X.canonicalSheaf k) = d⁻¹) :
     B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d =
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ +
         2 := by
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
     (n := 2)).le
   have h := hI.classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two e

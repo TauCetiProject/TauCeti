@@ -223,9 +223,6 @@ theorem classIntersectionNumber_mk_canonicalBundle_self (hD : D.IsLogCalabiYauPa
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
   have := hD.isProjectiveOver
-  have := hD.isIntegral
-  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have hdim : topologicalKrullDim X ≤ 2 :=
     (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)).le
   rw [hD.mk_canonicalBundle, classIntersectionNumber_inv_inv k hdim]

@@ -115,7 +115,6 @@ theorem isEnriques_of_isOfFinOrder [X.IsProjectiveOver k]
     (hK : IsOfFinOrder (LineBundleClass.mk (X.canonicalBundle k 2)))
     (hχ : LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3 = 1) : IsEnriques k X := by
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have hX := topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)
   exact ⟨‹_›, inferInstance, ‹_›, numericallyEquivalent_one_of_isOfFinOrder k hX.le hK, hχ⟩
