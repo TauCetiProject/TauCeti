@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.MeanValue.PowerMajorant
-import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Complex.Lipschitz
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 import TauCeti.Topology.UniformSpace.UniformConvergence.Summable
 
 /-!
@@ -26,10 +28,12 @@ radius `r ≤ a` with `r M ≤ b`, taking values in `ball y₀ b`
 (`DifferentiableOn.exists_eq_forall_mem_ball_hasDerivAt`). No Lipschitz bound is assumed: Cauchy's
 estimate gives one on every smaller ball of states.
 
-Solutions are unique: two solutions on a preconnected open set of times which agree at one time of
-it, and whose values at each time `t` lie in a set on which `f (t, ·)` is Lipschitz with a constant
-locally uniform in `t`, agree on the whole set. This is not specific to complex time or to
-holomorphic `f`; it is `IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith` in
+Solutions are unique: if `f` is holomorphic on an open set `Ω`, two solutions on a preconnected open
+set of times whose graphs lie in `Ω` and which agree at one time agree throughout
+(`DifferentiableOn.eqOn_of_isPreconnected_of_hasDerivAt`). No bound on `f` is needed, because a
+holomorphic map is Lipschitz near every point of `Ω`. The uniqueness theorem for equations that are
+Lipschitz in the state, which is not specific to complex time or to holomorphic `f`, is
+`IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith` in
 `TauCeti.Analysis.ODE.Gronwall.Uniqueness`.
 
 The local solutions of these equations are the holomorphic horizontal sections of a holomorphic
@@ -70,8 +74,8 @@ converge uniformly as well, so the limit has derivative `f (t, y t)`
 (`hasDerivAt_of_tendstoUniformlyOn`). Without a Lipschitz bound this applies on each disc
 `ball t₀ r'` with `r' < r`: there the iterates stay in a ball `ball y₀ b'` with `b' < b`, on which
 Cauchy's estimate bounds the Lipschitz constant
-(`TauCeti.norm_image_sub_le_of_forall_mem_ball_norm_le`). The iterates do not depend on the disc, so
-neither do their limits.
+(`DifferentiableOn.lipschitzOnWith_of_forall_mem_ball_norm_le`). The iterates do not depend on the
+disc, so neither do their limits.
 
 ## References
 
@@ -265,19 +269,10 @@ private theorem hasDerivAt_of_tendstoUniformlyOn_picardIterate {y : ℂ → F}
         mem_closedBall_iff_norm.2 (hf.norm_picardIterate_sub_le hM hr hrM hb n ht)))
   -- The derivatives `t ↦ f (t, yₙ t)` of the iterates converge uniformly to `t ↦ f (t, y t)`.
   have hf' : TendstoUniformlyOn (fun n t ↦ f (t, picardIterate f t₀ y₀ n t))
-      (fun t ↦ f (t, y t)) atTop (ball t₀ r) := by
-    rw [Metric.tendstoUniformlyOn_iff] at hY ⊢
-    intro ε hε
-    filter_upwards [hY (ε / (L + 1)) (by positivity)] with N hN
-    intro t ht
-    calc dist (f (t, y t)) (f (t, picardIterate f t₀ y₀ N t))
-        ≤ L * dist (y t) (picardIterate f t₀ y₀ N t) :=
-          (hL t (ball_subset_ball hr ht)).dist_le_mul _ (hmem t ht) _
-            (hf.picardIterate_mem_ball hM hr hrM hb N ht)
-      _ ≤ (L + 1) * dist (y t) (picardIterate f t₀ y₀ N t) :=
-          mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
-      _ < (L + 1) * (ε / (L + 1)) := mul_lt_mul_of_pos_left (hN t ht) (by positivity)
-      _ = ε := by field_simp
+      (fun t ↦ f (t, y t)) atTop (ball t₀ r) :=
+    hY.of_dist_le_mul_dist (K := L) (.of_forall fun n t ht ↦
+      (hL t (ball_subset_ball hr ht)).dist_le_mul _
+        (hf.picardIterate_mem_ball hM hr hrM hb n ht) _ (hmem t ht))
   refine ⟨?_, hmem t ht⟩
   exact hasDerivAt_of_tendstoUniformlyOn isOpen_ball (f := fun n ↦ picardIterate f t₀ y₀ (n + 1))
     hf' (Eventually.of_forall fun n s hs ↦ hf.hasDerivAt_picardIterate_succ hM hr hrM hb n hs)
@@ -293,19 +288,6 @@ theorem _root_.DifferentiableOn.exists_tendstoUniformlyOn_picardIterate :
   have hY := tendstoUniformlyOn_limUnder_picardIterate hf hM hL hr hrM hb
   ⟨_, by simp [tendsto_const_nhds.limUnder_eq],
     fun _ ht ↦ hasDerivAt_of_tendstoUniformlyOn_picardIterate hf hM hL hr hrM hb hY ht, hY⟩
-
-omit [CompleteSpace F] in
-include hf hM in
-/-- On a smaller ball of states, a bounded holomorphic `f` is Lipschitz in the state, uniformly in
-time, by Cauchy's estimate. -/
-private theorem lipschitzOnWith_of_lt {b' : ℝ} (hb' : b' < b) (ht : t ∈ ball t₀ a) :
-    LipschitzOnWith (M / (b - b')).toNNReal (fun y ↦ f (t, y)) (ball y₀ b') :=
-  .of_dist_le_mul fun u hu v hv ↦ by
-    rw [dist_eq_norm, dist_eq_norm]
-    refine (norm_image_sub_le_of_forall_mem_ball_norm_le
-      (hf.comp ((differentiableOn_const t).prodMk differentiableOn_id) fun y hy ↦ ⟨ht, hy⟩) hb'
-      (fun y hy ↦ hM _ ⟨ht, hy⟩) (ball_subset_closedBall hu) (ball_subset_closedBall hv)).trans ?_
-    exact mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) (norm_nonneg _)
 
 include hf hM hr hrM hb in
 /-- Around every time of `ball t₀ r` there is a smaller concentric disc on which the Picard iterates
@@ -325,7 +307,12 @@ private theorem exists_tendstoUniformlyOn_limUnder_picardIterate {y : ℂ → F}
   have hsub : ball t₀ a ×ˢ ball y₀ b' ⊆ ball t₀ a ×ˢ ball y₀ b :=
     prod_mono_right (ball_subset_ball hb'b.le)
   have hM' := fun p hp ↦ hM p (hsub hp)
-  have hL' := fun s (hs : s ∈ ball t₀ a) ↦ lipschitzOnWith_of_lt hf hM hb'b hs
+  -- By Cauchy's estimate `f` is Lipschitz in the state on that ball, uniformly in time.
+  have hL' : ∀ s ∈ ball t₀ a, LipschitzOnWith (M / (b - b')).toNNReal (fun x ↦ f (s, x))
+      (ball y₀ b') := fun s hs ↦
+    ((hf.comp ((differentiableOn_const s).prodMk differentiableOn_id)
+      fun _ hx ↦ ⟨hs, hx⟩).lipschitzOnWith_of_forall_mem_ball_norm_le hb'b
+        fun _ hx ↦ hM _ ⟨hs, hx⟩).mono ball_subset_closedBall
   have hr'M' := (le_max_right _ _).trans hb'.le
   have hb'₀ := (le_max_left _ _).trans_lt hb'
   have hY := tendstoUniformlyOn_limUnder_picardIterate (hf.mono hsub) hM' hL' (hr'.le.trans hr)
@@ -355,12 +342,62 @@ holomorphic on the polydisc `ball t₀ a ×ˢ ball y₀ b` and bounded there by 
 `r ≤ a` with `r M ≤ b`, the equation `y' = f (t, y)` has a solution `y` with `y t₀ = y₀` on the disc
 `ball t₀ r`, with values in `ball y₀ b`. It is holomorphic on the disc, and the locally uniform
 limit of the Picard iterates by `DifferentiableOn.exists_tendstoLocallyUniformlyOn_picardIterate`.
-For uniqueness see `IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith`. -/
+It is the only one, by `DifferentiableOn.eqOn_of_isPreconnected_of_hasDerivAt`. -/
 theorem _root_.DifferentiableOn.exists_eq_forall_mem_ball_hasDerivAt :
     ∃ y : ℂ → F, y t₀ = y₀ ∧ ∀ t ∈ ball t₀ r, HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b :=
   let ⟨y, hy₀, hy, _⟩ := hf.exists_tendstoLocallyUniformlyOn_picardIterate hM hr hrM hb
   ⟨y, hy₀, hy⟩
 
 end Existence
+
+section Uniqueness
+
+/-- **Uniqueness for holomorphic differential equations.** Let `f : ℂ × F → F` be holomorphic on an
+open set `Ω`, and let `U` be a preconnected open set of times. Two solutions `y` and `z` of
+`y' = f (t, y)` on `U` whose graphs lie in `Ω` and which agree at one time of `U` agree on `U`.
+
+For the solutions given by `DifferentiableOn.exists_eq_forall_mem_ball_hasDerivAt`, take
+`Ω = ball t₀ a ×ˢ ball y₀ b` and `U = ball t₀ r`. -/
+theorem _root_.DifferentiableOn.eqOn_of_isPreconnected_of_hasDerivAt {f : ℂ × F → F}
+    {Ω : Set (ℂ × F)} (hf : DifferentiableOn ℂ f Ω) (hΩ : IsOpen Ω) {U : Set ℂ} (hU : IsOpen U)
+    (hUc : IsPreconnected U) {y z : ℂ → F}
+    (hy : ∀ t ∈ U, HasDerivAt y (f (t, y t)) t ∧ (t, y t) ∈ Ω)
+    (hz : ∀ t ∈ U, HasDerivAt z (f (t, z t)) t ∧ (t, z t) ∈ Ω)
+    {t₁ : ℂ} (ht₁ : t₁ ∈ U) (h₁ : y t₁ = z t₁) : EqOn y z U := by
+  -- The Lipschitz bound is only needed between the two solutions.
+  refine hU.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith hUc (f := f)
+    (s := fun t ↦ {y t, z t}) (fun t ht ↦ ?_) (fun t ht ↦ ⟨(hy t ht).1, by simp⟩)
+    (fun t ht ↦ ⟨(hz t ht).1, by simp⟩) ht₁ h₁
+  have hy' : ContinuousAt (fun s ↦ (s, y s)) t := continuousAt_id.prodMk (hy t ht).1.continuousAt
+  have hz' : ContinuousAt (fun s ↦ (s, z s)) t := continuousAt_id.prodMk (hz t ht).1.continuousAt
+  rcases eq_or_ne (y t) (z t) with h | h
+  · -- Where the solutions meet, `f` is Lipschitz near their common value.
+    obtain ⟨K, V, hV, hK⟩ := hf.exists_lipschitzOnWith_of_mem_nhds (hΩ.mem_nhds (hy t ht).2)
+    refine ⟨K * 1, ?_⟩
+    filter_upwards [hy' hV, hz' (h ▸ hV)] with s hys hzs
+    exact hK.comp ((LipschitzWith.prodMk_left s).lipschitzOnWith (s := {y s, z s}))
+      (by simpa [MapsTo] using ⟨hys, hzs⟩)
+  · -- Elsewhere the difference quotient of `f` between the two solutions is continuous in time.
+    have hfy : ContinuousAt (fun s ↦ f (s, y s)) t := ContinuousAt.comp (g := f)
+      (hf.continuousOn.continuousAt (hΩ.mem_nhds (hy t ht).2)) hy'
+    have hfz : ContinuousAt (fun s ↦ f (s, z s)) t := ContinuousAt.comp (g := f)
+      (hf.continuousOn.continuousAt (hΩ.mem_nhds (hz t ht).2)) hz'
+    have hyz := (hy t ht).1.continuousAt.sub (hz t ht).1.continuousAt
+    obtain ⟨K, hK⟩ := exists_gt (‖f (t, y t) - f (t, z t)‖₊ / ‖y t - z t‖₊)
+    refine ⟨K, ?_⟩
+    filter_upwards [((hfy.sub hfz).nnNorm.div₀ hyz.nnNorm
+      (nnNorm_ne_zero_iff.2 (sub_ne_zero.2 h))).eventually_lt_const hK,
+      hyz.eventually_ne (sub_ne_zero.2 h)] with s hq hs
+    have hle : dist (f (s, y s)) (f (s, z s)) ≤ K * dist (y s) (z s) := by
+      rw [dist_eq_norm, dist_eq_norm]
+      exact_mod_cast (div_le_iff₀ (nnNorm_pos.2 hs)).1 hq.le
+    refine .of_dist_le_mul ?_
+    rintro _ (rfl | rfl) _ (rfl | rfl)
+    · simp
+    · exact hle
+    · rwa [dist_comm, dist_comm (z s)]
+    · simp
+
+end Uniqueness
 
 end TauCeti

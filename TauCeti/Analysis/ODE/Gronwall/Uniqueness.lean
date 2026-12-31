@@ -18,6 +18,7 @@ import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Operator.Lipschitz
 import TauCeti.Analysis.ODE.Gronwall.Segment
 import TauCeti.Topology.Algebra.Module.Matrix
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -92,15 +93,10 @@ theorem Convex.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith
   intro t ht
   have hseg := hD.segment_subset ht₀ ht
   -- The segment from `t₀` to `t` is compact, so one Lipschitz constant serves all its times.
-  obtain ⟨L, hL⟩ : ∃ L : ℝ≥0, ∀ x ∈ segment ℝ t₀ t, LipschitzOnWith L (fun u ↦ f (x, u)) (s x) :=
-    (TauCeti.isCompact_segment ℝ t₀ t).induction_on
-      (p := fun T ↦ ∃ L : ℝ≥0, ∀ x ∈ T, LipschitzOnWith L (fun u ↦ f (x, u)) (s x))
-      ⟨0, by simp⟩ (fun _ _ hT ⟨L, hL⟩ ↦ ⟨L, fun x hx ↦ hL x (hT hx)⟩)
-      (fun _ _ ⟨L, hL⟩ ⟨L', hL'⟩ ↦ ⟨max L L', fun x hx ↦ hx.elim
-        (fun hx ↦ (hL x hx).weaken (le_max_left _ _))
-        fun hx ↦ (hL' x hx).weaken (le_max_right _ _)⟩)
-      fun x hx ↦ let ⟨L, hL⟩ := hL x (hseg hx)
-        ⟨_, nhdsWithin_mono x hseg hL, L, fun _ h ↦ h⟩
+  obtain ⟨L, hL⟩ := (TauCeti.isCompact_segment ℝ t₀ t).exists_forall_of_forall_exists_eventually
+    (r := (· ≤ ·)) (p := fun (L : ℝ≥0) x ↦ LipschitzOnWith L (fun u ↦ f (x, u)) (s x))
+    (fun _ _ hab _ h ↦ h.weaken hab)
+    fun x hx ↦ (hL x (hseg hx)).imp fun _ h ↦ h.filter_mono (nhdsWithin_mono x hseg)
   have key := TauCeti.norm_le_norm_mul_exp_of_hasFDerivWithinAt_segment (f := y - z) (K := L)
     (fun x hx ↦ (((hy x (hseg hx)).1.sub (hz x (hseg hx)).1).mono
       hseg).hasFDerivWithinAt.restrictScalars ℝ) fun x hx ↦ by
