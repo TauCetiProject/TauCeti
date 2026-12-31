@@ -29,7 +29,9 @@ along every fundamental vector field:
 
 This is the infinitesimal form of invariance. For instance, it turns an action preserving a
 primitive `λ` of a symplectic form `ω = -dλ` into the moment map identity
-`d (λ(ξ_M)) = ι_{ξ_M} ω`, through Cartan's formula `L_{ξ_M} λ = ι_{ξ_M} dλ + d (λ(ξ_M))`.
+`d (λ(ξ_M)) = ι_{ξ_M} ω`, through Cartan's formula `L_{ξ_M} λ = ι_{ξ_M} dλ + d (λ(ξ_M))`. For any
+invariant one-form `α`, Cartan's formula reads `dα(ξ_M, v) = -d(α(ξ_M))(v)`
+(`TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv`).
 
 An invariant form that moreover vanishes as soon as one of its arguments is an orbit direction
 `ξ_M(x)` does not see the group coordinate of a map at all. If two maps `f₁, f₂ : P → M` are
@@ -53,6 +55,8 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
 
 * `TauCeti.mlieDerivForm_fundamentalVectorField_eq_zero`: invariant forms have vanishing Lie
   derivative along fundamental vector fields.
+* `TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv`: Cartan's formula
+  `dα(ξ_M, v) = -d(α(ξ_M))(v)` for an invariant one-form `α`.
 * `TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_zero`: the exterior derivative of an
   invariant one-form pairing fundamental vector fields with constants vanishes on them.
 * `TauCeti.SmoothForm.apply_smul_eq_apply_mfderiv_of_mpullback_inv_smul_eq`: pointwise form of the
@@ -90,7 +94,8 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 20 (infinitesimal
-  generators) and Proposition 12.36 (Lie derivatives of forms along flows).
+  generators), Proposition 12.36 (Lie derivatives of forms along flows) and Theorem 14.35 (Cartan's
+  formula).
 -/
 
 public section
@@ -508,6 +513,25 @@ theorem mlieDerivForm_fundamentalVectorField_eq_zero {F : Type*} [NormedAddCommG
   rw [hconst] at h
   exact h.unique (hasDerivAt_const 0 _)
 
+/-- **Cartan's formula for an invariant one-form.** If a one-form `α` is invariant under the action
+of every element of `G`, then `dα(ξ_M, v) = -d(α(ξ_M))(v)` for every fundamental vector field
+`ξ_M`. -/
+theorem mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {α : SmoothForm I' M F 1}
+    (hα : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
+    (ξ : GroupLieAlgebra I G) (x : M) (v : TangentSpace I' x) :
+    (mextDerivₗ I' 1 α).val x ![fundamentalVectorField I' ξ x, v] =
+      -mvfderiv I' (fun y ↦ α.val y ![fundamentalVectorField I' ξ y]) x v := by
+  have hX : MDifferentiableAt I' I'.tangent
+      (fun y ↦ (⟨y, fundamentalVectorField I' ξ y⟩ : TangentBundle I' M)) x :=
+    ((contMDiff_two_fundamentalVectorField ξ).mdifferentiable two_ne_zero) x
+  -- Cartan's formula: `0 = L_{ξ_M} α = ι_{ξ_M} dα + d(α(ξ_M))`.
+  have h := mlieDerivForm_apply_eq_mextDeriv_add (fun _ ↦ rfl) (α.mdifferentiableAt x) hX v
+  rw [mlieDerivForm_fundamentalVectorField_eq_zero hα ξ] at h
+  rw [mextDerivₗ_apply]
+  exact eq_neg_of_add_eq_zero_left h.symm
+
 /-- **Horizontality of the exterior derivative.** If a one-form `α` is invariant under the action
 of every element of `G` and pairs every fundamental vector field with a constant `c(ξ)`, its
 exterior derivative vanishes on every fundamental vector field: `dα(ξ_M, v) = 0`. -/
@@ -518,15 +542,8 @@ theorem mextDerivₗ_apply_fundamentalVectorField_eq_zero {α : SmoothForm I' M 
     (hα : ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = c ξ) (ξ : GroupLieAlgebra I G) (x : M)
     (v : TangentSpace I' x) :
     (mextDerivₗ I' 1 α).val x ![fundamentalVectorField I' ξ x, v] = 0 := by
-  have hX : MDifferentiableAt I' I'.tangent
-      (fun y ↦ (⟨y, fundamentalVectorField I' ξ y⟩ : TangentBundle I' M)) x :=
-    ((contMDiff_two_fundamentalVectorField ξ).mdifferentiable two_ne_zero) x
-  -- Cartan's formula: `0 = L_{ξ_M} α = ι_{ξ_M} dα + d(α(ξ_M))`, with `α(ξ_M) = c(ξ)` constant.
-  have h := mlieDerivForm_apply_eq_mextDeriv_add (f := fun _ ↦ c ξ) (fun y ↦ hα y ξ)
-    (α.mdifferentiableAt x) hX v
-  rw [mlieDerivForm_fundamentalVectorField_eq_zero hinv ξ, mvfderiv_const] at h
-  rw [mextDerivₗ_apply]
-  simpa [eq_comm] using h
+  simp only [mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv hinv, hα, mvfderiv_const]
+  simp
 
 /-! ### Null directions of two-forms under equivariant maps -/
 

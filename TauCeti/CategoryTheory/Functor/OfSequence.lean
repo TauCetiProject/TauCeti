@@ -14,7 +14,8 @@ import TauCeti.CategoryTheory.Functor.InverseSystem
 
 A transition ending at `n + 1` splits into the transition to `n` and the last arrow. A functor
 carries the transitions of a sequence functor to those of the image sequence
-(`CategoryTheory.Functor.map_ofSequence_map`). A property of morphisms that contains the identities
+(`CategoryTheory.Functor.map_ofSequence_map`, and `CategoryTheory.Functor.map_ofOpSequence_map` for
+inverse sequences). A property of morphisms that contains the identities
 and is stable under composition holds for all transitions once it holds for the arrows of the
 sequence (`CategoryTheory.MorphismProperty.ofSequence_map_mem`).
 -/
@@ -43,6 +44,14 @@ theorem map_ofSequence_map {D : Type*} [Category* D] (F : C ⥤ D) (f : ∀ n, X
   | base => simp
   | succ j h ih =>
     rw [ofSequence_map_homOfLE_le_succ _ h, F.map_comp, ih, ofSequence_map_homOfLE_le_succ _ h]
+
+/-- A functor carries the transitions of `Functor.ofOpSequence f` to those of the inverse sequence
+functor of the image arrows. -/
+theorem map_ofOpSequence_map {D : Type*} [Category* D] (F : C ⥤ D) (f : ∀ n, X (n + 1) ⟶ X n)
+    {a b : ℕᵒᵖ} (φ : a ⟶ b) :
+    F.map ((ofOpSequence f).map φ) =
+      (ofOpSequence (X := fun n ↦ F.obj (X n)) fun n ↦ F.map (f n)).map φ :=
+  congrArg Quiver.Hom.unop (F.op.map_ofSequence_map (fun n ↦ (f n).op) φ.unop)
 
 end CategoryTheory.Functor
 

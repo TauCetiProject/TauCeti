@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.Reduction
 public import TauCeti.RingTheory.ReesAlgebra.Grading
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Reductions and finite inclusions of Rees algebras
@@ -48,10 +49,8 @@ theorem Ideal.isReductionOf_iff_finite_reesAlgebra (hI : I.FG) (hJI : J ≤ I) :
     have hi : ι.toRingHom.IsIntegral := fun f ↦ (hint f).mpr fun n ↦
       J.integralClosure_pow_le n (Ideal.pow_right_mono (h.le_integralClosure hI) n
         ((mem_reesAlgebra_iff I _).mp f.property n))
-    apply hi.to_finite
-    apply RingHom.FiniteType.of_comp_finiteType (f := algebraMap R (reesAlgebra J))
-    rw [AlgHom.toRingHom_eq_coe, ι.comp_algebraMap, RingHom.finiteType_algebraMap]
-    exact reesAlgebra.finiteType_of_fg hI
+    have := reesAlgebra.finiteType_of_fg hI
+    exact ι.finite_of_isIntegral hi
   · intro h
     refine Ideal.isReductionOf_of_le_integralClosure hI hJI fun x hx ↦ ?_
     have hi : ι.toRingHom.IsIntegral := RingHom.Finite.to_isIntegral h
