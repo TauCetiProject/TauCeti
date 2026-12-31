@@ -40,6 +40,8 @@ Householder reduction to Hessenberg form repeats column by column.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_single`: the case of all indices, in which
   some reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
   `|γ|² = ‖x‖₂²`, and its direction agrees with `x` off `i₀`.
+* `Matrix.exists_reflection_mul_apply_eq_zero`: some reflector in a vector
+  vanishing at the coordinates before a row `r` clears a column of a matrix below row `r`.
 
 ## References
 
@@ -150,5 +152,30 @@ theorem exists_reflection_mulVec_eq_single (x : n → 𝕜) (i₀ : n) :
         ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 ∧ ∀ i, i ≠ i₀ → v i = x i := by
   obtain ⟨v, γ, -, hv, hγ, hvx⟩ := exists_reflection_mulVec_eq_add_single x (Finset.mem_univ i₀)
   exact ⟨v, γ, by simpa [← Pi.zero_def] using hv, hγ, fun i ↦ hvx i (Finset.mem_univ i)⟩
+
+/-- **Householder reflectors clear a column below a row.** For a matrix `B` with `p` rows, a row
+index `r` and a column index `c`, some reflector in a vector `w` vanishing at the coordinates
+`< r` maps column `c` of `B` to a vector vanishing below row `r`. When no row lies below `r` or
+`B` has no column `c`, the vector is `w = 0`, whose reflector is the identity. -/
+theorem _root_.Matrix.exists_reflection_mul_apply_eq_zero {p q : ℕ} (B : Matrix (Fin p) (Fin q) 𝕜)
+    (r c : ℕ) :
+    ∃ w : Fin p → 𝕜, (∀ i : Fin p, i.val < r → w i = 0) ∧ (p ≤ r + 1 ∨ q ≤ c → w = 0) ∧
+      ∀ (i : Fin p) (j : Fin q), j.val = c → r < i.val →
+        (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin p) 𝕜) :
+          Matrix (Fin p) (Fin p) 𝕜) * B) i j = 0 := by
+  by_cases h : r + 1 < p ∧ c < q
+  · obtain ⟨w, γ, hw, hHw, -⟩ := exists_reflection_mulVec_eq_add_single (B.col ⟨c, h.2⟩)
+      (s := Finset.univ.filter fun i : Fin p ↦ r ≤ i.val) (i₀ := ⟨r, by omega⟩) (by simp)
+    refine ⟨w, fun i hi ↦ hw i (by simpa using hi), fun h' ↦ by omega, fun i j hj hi ↦ ?_⟩
+    have hj' : j = ⟨c, h.2⟩ := Fin.ext hj
+    have hir : i ≠ ⟨r, by omega⟩ := fun h ↦ by simp [h] at hi
+    rw [← col_apply (_ * B) j i, col_mul_eq_mulVec_col, hj', hHw]
+    simp [show r ≤ i.val by omega, hir]
+  · -- There is no entry below row `r` in a column `c`.
+    refine ⟨0, fun _ _ ↦ rfl, fun _ ↦ rfl, fun i j hj hi ↦ absurd ⟨?_, ?_⟩ h⟩
+    · have := i.isLt
+      omega
+    · have := j.isLt
+      omega
 
 end Matrix.unitaryGroupOf

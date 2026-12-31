@@ -323,7 +323,7 @@ theorem splittingEquiv_smul (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ �
     CrossedCocycle.toSplitting_smul]
 
 /-- The gauge action of `G(A)` on the L-parameters with values in `G(A)`. -/
-noncomputable instance : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
+noncomputable instance instMulAction : MulAction (WithConv (H →ₐ[R] A)) (LParameter ρ η A) :=
   toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
 
 /-- Change of coefficients commutes with gauge. -/

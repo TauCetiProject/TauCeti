@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Convex.PartitionOfUnity
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
@@ -179,24 +180,22 @@ theorem exists_finset_forall_norm_sub_sum_fourier_smul_le {δ : ℝ} (hδ : 0 < 
   rw [← Finset.sum_coe_sort]
   simp only [hwt]
   let W (y : t) : ℂ := (w y).sum fun k a ↦ fourier k x • a
-  -- The convex combination with weights `ρ` is as close to `g x` as the values it uses.
-  have h₁ : ‖g x - ∑ y : t, ρ y x • g y‖ ≤ κ := by
-    have h := ρ.finsum_smul_mem_convex (g := fun y _ ↦ g y) (mem_univ x) (fun y hy ↦
-      mem_closedBall_iff_norm'.2 (hκ x y ((dist_comm _ _).trans_lt (hρ y x hy))))
-      (convex_closedBall (g x) κ)
-    rwa [finsum_eq_sum_of_fintype, mem_closedBall_iff_norm'] at h
-  have h₂ (y : t) : ‖((ρ y x : ℂ) - W y) • g y‖ ≤ η * M :=
-    (norm_smul_le _ _).trans (mul_le_mul (hw y x).le (hM y) (norm_nonneg _) hη.le)
+  -- The weights `ρ y x` sum to one, and are nonzero only where `g y` is close to `g x`.
+  have hκ₀ : 0 ≤ κ := (norm_nonneg (g x - g x)).trans (hκ x x (by rwa [dist_self]))
+  have hρ₁ : ∑ y : t, ‖(ρ y x : ℂ)‖ ≤ 1 := by
+    simpa only [Complex.norm_real, Real.norm_of_nonneg (ρ.nonneg _ x), finsum_eq_sum_of_fintype]
+      using ρ.sum_le_one x
+  have hρx : ∑ y : t, (ρ y x : ℂ) • g x = g x := by
+    rw [← Finset.sum_smul, ← Complex.ofReal_sum, ← finsum_eq_sum_of_fintype,
+      ρ.sum_eq_one (mem_univ x), Complex.ofReal_one, one_smul]
+  have h := TauCeti.norm_sub_sum_smul_le (b := fun y : t ↦ g y) (g := W) hκ₀ hρ₁ hρx
+    (fun y _ hy ↦ hκ x y ((dist_comm _ _).trans_lt (hρ y x (Complex.ofReal_ne_zero.1 hy))))
+    fun y _ ↦ mul_le_mul (hw y x).le (hM y) (norm_nonneg _) hη.le
   have h₃ : t.card * η ≤ δ := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
     nlinarith
-  calc ‖g x - ∑ y : t, W y • g y‖
-      = ‖(g x - ∑ y : t, ρ y x • g y) + ∑ y : t, ((ρ y x : ℂ) - W y) • g y‖ := by
-        simp only [sub_smul, Finset.sum_sub_distrib, Complex.coe_smul, sub_add_sub_cancel]
-    _ ≤ κ + ∑ _y : t, η * M :=
-        (norm_add_le _ _).trans (add_le_add h₁ (norm_sum_le_of_le _ fun y _ ↦ h₂ y))
-    _ = κ + t.card * η * M := by simp [mul_assoc]
-    _ ≤ κ + δ * M := by gcongr
+  rw [Finset.card_univ, Fintype.card_coe, ← mul_assoc] at h
+  exact h.trans (by gcongr)
 
 /-! ### Homotopies of invertible loops -/
 

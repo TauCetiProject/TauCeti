@@ -54,6 +54,8 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.continuous_heatKernel_sub`: `y ↦ K_t(x - y)` is continuous.
 * `Measurable.heatKernel_sub`: `(t, x, y) ↦ K_t(x - y)` is measurable, stated for measurable
   functions `t`, `x`, `y` of a parameter.
+* `Continuous.heatKernel`: `K_(t a)(x a)` is continuous in a parameter `a` if `t a > 0` and `x a`
+  are.
 * `TauCeti.contDiffAt_heatKernel_uncurry`, `TauCeti.differentiableAt_heatKernel_uncurry`: joint
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
@@ -69,6 +71,10 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.hasDerivAt_heatKernel`: the heat equation `∂ₜ K_t(x) = Δ K_t(x)` for `t > 0`.
 * `TauCeti.heatKernel_convolution_heatKernel`: the semigroup identity `K_t ⋆ K_s = K_{t+s}`, and
   `TauCeti.lintegral_heatKernel_mul_heatKernel_sub` its form as a lower integral.
+* `TauCeti.integral_heatKernel_sub_mul_heatKernel_sub`: the semigroup identity between two points,
+  `∫ K_s(z - x) K_t(y - z) dz = K_{s+t}(y - x)`.
+* `TauCeti.integral_heatKernel_sub_mul_heatKernel_sub_of_lt`: on the line, its form
+  for the transition densities of diffusivity `κ` between the times `s < r < t`, for every real `κ`.
 * `TauCeti.lintegral_enorm_heatKernel_sub_sq`: `∫ K_t(x - y)² dy = K_{2t}(0)`.
 * `TauCeti.lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq`: the squared `L²` norm of
   `y ↦ K_s(x - y) K_t(y - z)`.
@@ -215,6 +221,15 @@ theorem contDiffAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) {k : WithTop
   have hradial : ContDiffAt ℝ k (fun q : ℝ × E ↦ -‖q.2‖ ^ 2 / (4 * q.1)) p :=
     ((contDiff_norm_sq ℝ).contDiffAt.comp p contDiffAt_snd).neg.div htime (by positivity)
   exact ((contDiffAt_const.mul contDiffAt_fst).rpow_const_of_ne (by positivity)).mul hradial.exp
+
+/-- If the positive time `t a` and the point `x a` depend continuously on a parameter `a`, then so
+does `K_(t a)(x a)`. -/
+theorem _root_.Continuous.heatKernel {α : Type*} [TopologicalSpace α] {t : α → ℝ} {x : α → E}
+    (ht : Continuous t) (hx : Continuous x) (hpos : ∀ a, 0 < t a) :
+    Continuous fun a ↦ heatKernel (t a) (x a) :=
+  continuous_iff_continuousAt.2 fun a ↦
+    (contDiffAt_heatKernel_uncurry (p := (t a, x a)) (hpos a) (k := 0)).continuousAt.comp
+      (f := fun a ↦ (t a, x a)) (by fun_prop)
 
 /-- The heat kernel is jointly differentiable in time and space at every positive time. -/
 theorem differentiableAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) :
@@ -442,6 +457,31 @@ theorem heatKernel_convolution_heatKernel {t s : ℝ} (ht : 0 < t) (hs : 0 < s) 
   simp_rw [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, h, integral_const_mul]
   rw [integral_sub_left_eq_self (fun y : E ↦ heatKernel (s * t / (s + t)) y),
     integral_heatKernel (by positivity), mul_one]
+
+/-- **The Chapman–Kolmogorov identity between two points**:
+`∫ K_s(z - x) K_t(y - z) dz = K_{s+t}(y - x)` for `s, t > 0`. -/
+theorem integral_heatKernel_sub_mul_heatKernel_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x y : E) :
+    ∫ z, heatKernel s (z - x) * heatKernel t (y - z) = heatKernel (s + t) (y - x) := by
+  have h := congrFun (heatKernel_convolution_heatKernel (E := E) hs ht) (y - x)
+  rw [convolution_def, ← integral_sub_right_eq_self _ x] at h
+  simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, sub_sub_sub_cancel_right] using h
+
+/-- On the line, the Chapman–Kolmogorov identity `∫ p_(r-s)(z, x) p_(t-r)(y, z) dz = p_(t-s)(y, x)`
+for the heat kernel `p_t(x, y) = (2πκt)^(-1/2) exp (-(x - y)² / (2κt))` of diffusivity `κ` and times
+`s < r < t`. For `κ ≤ 0` both sides are zero by convention. -/
+theorem integral_heatKernel_sub_mul_heatKernel_sub_of_lt (κ : ℝ) {s r t : ℝ} (hsr : s < r)
+    (hrt : r < t) (x y : ℝ) :
+    ∫ z, heatKernel (κ * (r - s) / 2) (z - x) * heatKernel (κ * (t - r) / 2) (y - z) =
+      heatKernel (κ * (t - s) / 2) (y - x) := by
+  have hsr' := sub_pos.2 hsr
+  have := sub_pos.2 hrt
+  rcases le_or_gt κ 0 with hκ | hκ
+  · have h₀ {u : ℝ} (hu : 0 < u) : κ * u / 2 ≤ 0 := by
+      linarith [mul_nonpos_of_nonpos_of_nonneg hκ hu.le]
+    simp [h₀ hsr', h₀ (hsr'.trans (sub_lt_sub_right hrt s))]
+  rw [integral_heatKernel_sub_mul_heatKernel_sub (by positivity) (by positivity)]
+  congr 1
+  ring
 
 /-- **The semigroup property of the heat kernel** as a lower integral:
 `∫⁻ K_t(y) K_s(x - y) dy = K_{t+s}(x)` for `t, s > 0`. -/

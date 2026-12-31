@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
 public import TauCeti.Topology.Algebra.IntermediateField
+import TauCeti.Analysis.Normed.Field.AlgebraicRadius
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -47,6 +49,8 @@ the geometric transcendence dimension of compositions and base changes of maps o
 * `TauCeti.topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top`: `topologicalTrdeg K L ≤ m`
   if and only if some set of at most `m` elements lies in no proper complete algebraically closed
   intermediate field.
+* `Set.Finite.isTopAlgIndependent_of_dense_of_encard_le` shows that a finite topological
+  generating set of least size is independent, even without completeness.
 * `TauCeti.topologicalTrdeg_le_add`: in a tower `K → L → M`,
   `topologicalTrdeg K M ≤ topologicalTrdeg K L + topologicalTrdeg L M`.
 * `TauCeti.topologicalTrdeg_le_of_continuous_of_dense_setOf_isAlgebraic`: for a commutative square
@@ -108,10 +112,10 @@ theorem dense_setOf_isAlgebraic_adjoin_iff {s : Set L} :
     Dense {y : L | IsAlgebraic (adjoin K s) y} ↔
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   refine ⟨fun hd F hsF hFc hFa ↦ ?_, fun h ↦ ?_⟩
-  · -- `F` contains the image of the identity of `L`.
-    exact eq_top_iff.mpr fun y _ ↦
-      (AlgHom.id K L).fieldRange_le_of_dense_setOf_isAlgebraic_adjoin continuous_id hd
-        hFc.isClosed (by simpa using hsF) (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
+  · have hsub : {y : L | IsAlgebraic (adjoin K s) y} ⊆ F :=
+      fun _ hy ↦ algebraicClosureAdjoin_le_of_isAlgClosed hsF
+        (mem_algebraicClosureAdjoin_iff.mpr hy)
+    exact eq_top_iff.mpr fun y _ ↦ closure_minimal hsub hFc.isClosed (hd y)
   · -- The closure of the elements algebraic over `K(s)` is a complete algebraically closed
     -- intermediate field containing `s`, hence all of `L`.
     obtain ⟨F, hsF, hFc, hFa, -, hF⟩ :=
@@ -127,6 +131,38 @@ theorem topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top {m : ℕ∞} :
     topologicalTrdeg K L ≤ m ↔ ∃ s : Set L, s.encard ≤ m ∧
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   simp_rw [topologicalTrdeg_le_iff_exists_encard_le, dense_setOf_isAlgebraic_adjoin_iff]
+
+omit [CompleteSpace L] [IsUltrametricDist L] in
+/-- A finite generating set of least possible size is topologically algebraically
+independent. Generation means that the elements algebraic over the generated field are dense. -/
+theorem _root_.Set.Finite.isTopAlgIndependent_of_dense_of_encard_le
+    {s : Set L} (hs : s.Finite)
+    (hd : Dense {y : L | IsAlgebraic (adjoin K s) y}) (hle : s.encard ≤ topologicalTrdeg K L) :
+    IsTopAlgIndependent K s := by
+  rw [isTopAlgIndependent_iff]
+  intro x hx hcl
+  have hlt := (hs.sdiff.encard_lt_encard (Set.sdiff_singleton_ssubset.mpr hx)).trans_le hle
+  apply hlt.not_ge
+  refine topologicalTrdeg_le_iff_exists_encard_le.mpr ⟨s \ {x}, le_rfl, ?_⟩
+  let A := algebraicClosureAdjoin K (s \ {x})
+  have hA : (A : Set L) = {y : L | IsAlgebraic (adjoin K (s \ {x})) y} :=
+    Set.ext fun _ ↦ mem_algebraicClosureAdjoin_iff
+  have hxA : x ∈ (A.topologicalClosure : Set L) := by
+    rwa [coe_topologicalClosure, hA]
+  have hle : adjoin K s ≤ A.topologicalClosure := by
+    apply adjoin_le_iff.mpr
+    simpa only [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx] using
+      Set.insert_subset hxA ((subset_algebraicClosureAdjoin K (s \ {x})).trans
+        A.le_topologicalClosure)
+  refine Dense.of_closure (hd.mono fun y hy ↦ algebraicRadius_eq_zero_iff.mp ?_)
+  have hy' : IsAlgebraic A.topologicalClosure y := hy.tower_top_of_subset hle
+  calc
+    algebraicRadius (adjoin K (s \ {x})) y = algebraicRadius A y := by
+      rw [show A = _ from algebraicClosureAdjoin_def K (s \ {x})]
+      exact (algebraicRadius_eq_of_isAlgebraic (K := adjoin K (s \ {x})) (t := y)
+        (F := algebraicClosure (adjoin K (s \ {x})) L)).symm
+    _ = algebraicRadius A.topologicalClosure y := (A.algebraicRadius_topologicalClosure y).symm
+    _ = 0 := algebraicRadius_eq_zero_of_isAlgebraic hy'
 
 section Tower
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
@@ -110,11 +110,12 @@ private theorem memLp_orthonormalJet_of_mem_floerPairsOfPants (hB : IsCompact B)
     (fun q ↦ contDiff_uncurry_mul_norm_sq (G := F) ℂ (c q / 2)) v
   have hj := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants (T₀ := 2) (p := 2)
     (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+    (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x)
     (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (fun _ _ ↦ rfl) hB
     (fun _ _ _ _ ↦ imInnerSymplecticForm_compatible.tames)
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl)
     (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
-      c) (fun r y hy hy' _ ↦ ?_) (hK 1) (hK I) contDiffOn_const
+      c) (fun r y hy hy' _ ↦ ?_) (hK 1) (hK I) (hK 1) (hK I) contDiffOn_const
     ENNReal.ofNat_ne_top hu (zero_mem_floerPairsOfPants hB₀)
     (y := fun _ _ ↦ 0) hlim fun r v hv ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hv
   · rwa [← Pi.zero_def, sub_zero] at hj
@@ -175,7 +176,7 @@ theorem mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff (hB : IsCompact B)
     {u : ℝ × ℝ → F} :
     u ∈ (imInnerSymplecticForm F).floerPairsOfPantsWithEnds
         (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-        (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) x ↔
+        (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart x ↔
       EqOn u 0 thricePuncturedSphereReal := by
   have hx (r : Puncture) : (x r).val = 0 :=
     (periodicOrbitsIn_mul_norm_sq (fun k hk ↦ hc r k (by linarith)) (mem_univ 0)).subset
@@ -183,7 +184,7 @@ theorem mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff (hB : IsCompact B)
   have hB₀ : (0 : F) ∈ B := by simpa [hx] using periodicOrbitsIn.apply_mem (x zero) 0
   have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation (n := 2 + 1)
     (fun _ _ ↦ rfl) (fun q ↦ contDiff_uncurry_mul_norm_sq (G := F) ℂ (c q / 2)) v
-  simp only [mem_floerPairsOfPantsWithEnds, hx, Pi.zero_apply]
+  simp only [mem_floerPairsOfPantsWithEnds_positiveEndChart, hx, Pi.zero_apply]
   refine ⟨fun ⟨⟨E, hE⟩, hlim⟩ ↦ ?_, fun hu ↦
     ⟨⟨0, (mem_floerPairsOfPants_congr hu).2 (zero_mem_floerPairsOfPants hB₀)⟩, fun r ↦ ?_⟩⟩
   · refine eqOn_zero_of_floerOperator_eq_zero h₀ h₁ h
@@ -206,7 +207,7 @@ theorem pairOfPantsCount_div_two_mul_norm_sq (hB : IsCompact B)
     (z : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c inf / 2 * ‖y‖ ^ 2) B) :
     (imInnerSymplecticForm F).pairOfPantsCount (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) x y z = 1 := by
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart x y z = 1 := by
   rw [pairOfPantsCount_def, ncard_eq_one]
   refine ⟨_, eq_singleton_iff_unique_mem.2 ⟨mem_image_of_mem _ (x := 0) ?_, ?_⟩⟩
   · exact (mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff hB hc h₀ h₁ h _).2 fun _ _ ↦ rfl
@@ -227,7 +228,7 @@ theorem pairOfPantsMatrix_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (z : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c inf / 2 * ‖y‖ ^ 2) B) :
     (imInnerSymplecticForm F).pairOfPantsMatrix (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) hH z (x, y) = 1 := by
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart hH z (x, y) = 1 := by
   have hc' (q : Puncture) (k : ℤ) : c q ≠ 2 * π * k :=
     ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q) k
   have hπ (q : Puncture) (k : ℤ) : c q / 2 ≠ k * π := fun hk ↦ hc' q k (by linarith)
@@ -258,7 +259,8 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (z : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c inf / 2 * ‖y‖ ^ 2) B) :
     (imInnerSymplecticForm F).pairOfPantsProduct (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) B hH a b z = a x * b y := by
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B hH a b z =
+      a x * b y := by
   have hs (q : Puncture) := subsingleton_periodicOrbitsIn_mul_norm_sq (G := F) (B := B)
     (a := c q / 2) fun k hk ↦
       ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q) k (by linarith)

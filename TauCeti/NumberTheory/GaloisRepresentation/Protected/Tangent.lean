@@ -38,7 +38,9 @@ unity, or when some arithmetic Frobenius lift acts by a scalar, for instance tri
   `MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff`: the inertia
   invariants, the action of Frobenius on them, and the invariants of `ad⁰ ρ`, when `ρ(τ) = U`.
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`:
-  `L_v = H¹_ur(K, ad⁰ ρ)`.
+  `L_v = H¹_ur(K, ad⁰ ρ)`, and
+  `MonoidHom.IsProtectedAt.mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq`: the same with
+  `L_v` given by the characteristic polynomials of all inertia elements.
 * `MonoidHom.IsProtectedAt.natCard_H0_eq` and `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq`:
   the sizes of `H⁰(K, ad⁰ ρ)` and `L_v`, and
   `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`: `H⁰(K, ad⁰ ρ)` has `#k`
@@ -55,7 +57,7 @@ unity, or when some arithmetic Frobenius lift acts by a scalar, for instance tri
 
 public section
 
-open Matrix Matrix.GeneralLinearGroup TauCeti
+open Matrix Matrix.GeneralLinearGroup Polynomial TauCeti
 open scoped DualNumber ValuativeRel
 
 namespace MonoidHom.IsProtectedAt
@@ -176,6 +178,27 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     (Ne.isUnit h2) hτ
     (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
+
+/-- **The tangent line at a protected place, without a choice of tame generator.** For `ρ` locally
+constant and protected over a field of characteristic `p` prime to the residue characteristic with
+`2 ≠ 0`, and `M ≅ ad⁰ ρ`, the class of a cocycle `c` is unramified exactly when the first-order lift
+`(1 + ε c) ρ` satisfies the unipotent-inertia condition: at every inertia element its
+characteristic polynomial is `(X - 1) ^ 2`. -/
+theorem mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq
+    (c : ContCohomology.Z1 (AbsoluteGaloisGroup K) M) :
+    (c : ContCohomology.H1 (AbsoluteGaloisGroup K) M) ∈ unramifiedH1 K M ↔
+      ∀ σ ∈ inertiaSubgroup K, (firstOrderMatrix (ρ σ) (ψ ((c : AbsoluteGaloisGroup K → M)
+        (absoluteGaloisGroupRestrictEquiv K σ))) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly =
+          (X - 1) ^ 2 := by
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  exact TauCeti.mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq hψ
+    (h.wildInertiaSubgroup_le_ker hc hp)
+    (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+      (f := ψ.toAddMonoidHom) ψ.injective)
+    (Ne.isUnit h2) hτ
+    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+    (isProtectedAt_iff_charpoly.1 h).2 c
 
 omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
   [ContinuousSMul (AbsoluteGaloisGroup K) M] in

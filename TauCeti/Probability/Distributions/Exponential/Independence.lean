@@ -35,6 +35,8 @@ argument that is at least the rate, since the exponential factor is not integrab
 * `ProbabilityTheory.HasLaw.lt_of_mgf_sub_ne_zero_of_expMeasure`: if the moment-generating
   function of the difference of an exponential variable and an independent variable is nonzero
   at `t`, then `t` is less than the rate.
+* `ProbabilityTheory.HasLaw.integral_max_expMeasure_of_indepFun`: the expected maximum of two
+  independent exponential variables, possibly of different rates.
 -/
 
 public section
@@ -121,5 +123,21 @@ theorem lt_of_mgf_sub_ne_zero_of_expMeasure {Y : Ω → ℝ} {t : ℝ} (hX : Has
   rw [hXY.mgf_sub hX.aemeasurable.aestronglyMeasurable hY.aestronglyMeasurable,
     mgf_undef (mt (hX.integrable_exp_mul_expMeasure_iff hδ t).1 hle), zero_mul] at hmgf
   exact hmgf rfl
+
+/-- The expected maximum of two independent exponential variables is the sum of their
+means minus the reciprocal of the sum of their rates. -/
+theorem integral_max_expMeasure_of_indepFun [IsProbabilityMeasure P] {Y : Ω → ℝ} {r : ℝ}
+    (hX : HasLaw X (expMeasure δ) P) (hY : HasLaw Y (expMeasure r) P) (hi : IndepFun X Y P) :
+    ∫ ω, max (X ω) (Y ω) ∂P = δ⁻¹ + r⁻¹ - (δ + r)⁻¹ := by
+  have hδ := pos_of_hasLaw_expMeasure hX
+  have hr := pos_of_hasLaw_expMeasure hY
+  have hmin := hasLaw_min_expMeasure_of_indepFun hδ hr hi hX hY
+  have hx : Integrable X P := by simpa using hX.integrable_pow_expMeasure 1
+  have hy : Integrable Y P := by simpa using hY.integrable_pow_expMeasure 1
+  rw [← hX.integral_expMeasure hδ, ← hY.integral_expMeasure hr,
+    ← hmin.integral_expMeasure (add_pos hδ hr), ← integral_add hx hy,
+    ← integral_sub (f := fun ω ↦ X ω + Y ω) (g := fun ω ↦ min (X ω) (Y ω)) (hx.add hy)
+      (hx.inf hy)]
+  exact integral_congr_ae (.of_forall fun ω ↦ eq_sub_of_add_eq (max_add_min _ _))
 
 end ProbabilityTheory.HasLaw

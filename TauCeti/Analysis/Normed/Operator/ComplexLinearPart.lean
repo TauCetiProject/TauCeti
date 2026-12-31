@@ -97,6 +97,7 @@ symplectic map is moved into place by complex-linear automorphisms in
   preserving `Im ⟪·, ·⟫`.
 * `ContinuousLinearMap.complexLinearPartEquiv`: the complex-linear part of such a map, as a
   complex-linear automorphism in finite dimension.
+* `ContinuousLinearMap.isUnit_complexLinearPart`: in finite dimension, it is a unit.
 * `ContinuousLinearMap.det_complexLinearPart_ne_zero`: its determinant is nonzero.
 
 ## References
@@ -459,8 +460,8 @@ theorem complexLinearPart_injective {Ψ : V →L[ℝ] W}
 
 variable [FiniteDimensional ℂ V]
 
-/-- The complex-linear part of a real-linear map preserving `Im ⟪·, ·⟫`, as a complex-linear
-automorphism. -/
+/-- The complex-linear part of a real-linear endomorphism of a finite-dimensional space preserving
+`Im ⟪·, ·⟫`, as a complex-linear automorphism. -/
 def complexLinearPartEquiv (Ψ : V →L[ℝ] V) (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) :
     V ≃L[ℂ] V :=
   (LinearEquiv.ofInjectiveEndo (Ψ.complexLinearPart : V →ₗ[ℂ] V)
@@ -501,6 +502,12 @@ theorem complexLinearPartEquiv_apply (Ψ : V →L[ℝ] V)
     (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) (z : V) :
     Ψ.complexLinearPartEquiv hΨ z = Ψ.complexLinearPart z :=
   (rfl)
+
+/-- The complex-linear part of a real-linear endomorphism of a finite-dimensional space preserving
+`Im ⟪·, ·⟫` is a unit. -/
+theorem isUnit_complexLinearPart {Ψ : V →L[ℝ] V}
+    (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) : IsUnit Ψ.complexLinearPart :=
+  ⟨(Ψ.complexLinearPartEquiv hΨ).toUnit, coe_complexLinearPartEquiv Ψ hΨ⟩
 
 end Symplectic
 
@@ -550,10 +557,11 @@ theorem lsmul_I_mul_lsmul_I :
   simp [smul_smul]
 
 /-- The complex-antilinear part `Ψ ↦ ½ (Ψ + i • Ψ ∘ i)`, as a continuous real-linear operator on
-the real-linear maps `E →L[ℝ] F` between complex normed spaces. Unlike
-`ContinuousLinearMap.complexAntilinearPart`, the real structures of `E` and `F` are arbitrary real
-normed space structures compatible with the complex ones, such as the real model fibre of a
-complex vector bundle restricted to the reals by `VectorBundle.restrictScalars`. -/
+the real-linear maps `E →L[ℝ] F` between complex normed spaces. Its value at `Ψ` is a real-linear
+map with the same values as the complex-antilinear map
+`ContinuousLinearMap.complexAntilinearPart Ψ`. As there, the real structures of `E` and `F` are
+arbitrary real normed space structures compatible with the complex ones, such as the real model
+fibre of a complex vector bundle restricted to the reals by `VectorBundle.restrictScalars`. -/
 def complexAntilinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] F :=
   (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ (E →L[ℝ] F) +
     (compL ℝ E F F (Complex.I • ContinuousLinearMap.id ℝ F)).comp
