@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Scott.Rank
 public import TauCeti.ModelTheory.BackAndForth.AlternationHierarchy
 import Mathlib.SetTheory.Cardinal.Ordinal
 import TauCeti.ModelTheory.Infinitary.Equiv
+import TauCeti.ModelTheory.Scott.AtomicDiagram
 
 /-!
 # Ash–Knight and parameterless Scott ranks
@@ -37,6 +38,9 @@ language is also finite, the sharp upper bound:
 * `parameterlessScottRank_le_one_add_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ 1 + r(M) + 1`.
 * `parameterlessScottRank_le_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ r(M) + 1` (finite relational
   language).
+* `parameterlessScottRank_eq_one_of_sameAtomicType`: `SR_{p-less}(M) = 1` for structures of
+  arbitrary cardinality over a finite relational language when atomic-type agreement determines
+  automorphism orbits.
 
 All three ranks are isomorphism invariants. For countable structures over any relational language,
 `ashKnightRank M`, `selfStabilizationOrdinal M`, and `parameterlessScottRank M` all lie below `ω₁`.
@@ -345,6 +349,33 @@ theorem ashKnightRank_le_parameterlessScottRank_of_pos (M : Type w) [L.Structure
     ashKnightRank (L := L) M ≤ parameterlessScottRank (L := L) M :=
   ashKnightRank_le
     (orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M hpos).bfLeStabilizes
+
+/-- Over a finite relational language, if atomic-type agreement determines automorphism orbits in
+`M`, then every orbit is definable without parameters by a finitary quantifier-free formula
+(`Σ^in_0`), regardless of the cardinality of `M`. -/
+theorem orbitsDefinableBySigmaInf_zero_of_sameAtomicType [Finite (Σ k, L.Relations k)]
+    (h : ∀ (n : ℕ) (a b : Fin n → M),
+      SameAtomicType (L := L) a b → ∃ σ : M ≃[L] M, σ ∘ a = b) :
+    OrbitsDefinableBySigmaInf (L := L) M (0 : Ordinal.{o}) := by
+  intro n a
+  refine ⟨(firstOrderAtomicDiagram (L := L) a).toOmega,
+    BoundedFormulaInf.isSigmaInf_zero.mpr (isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf,
+    fun b => ?_⟩
+  rw [BoundedFormula.realize_toInf, realize_firstOrderAtomicDiagram_iff_sameAtomicType]
+  exact ⟨h n a b, fun ⟨σ, hσ⟩ => hσ ▸ (σ.bfLe (0 : Ordinal.{0}) a).sameAtomicType⟩
+
+/-- Over a finite relational language, if atomic-type agreement determines automorphism orbits in
+`M`, then `M` has parameterless Scott rank `1`, regardless of the cardinality of `M`. -/
+theorem parameterlessScottRank_eq_one_of_sameAtomicType [Finite (Σ k, L.Relations k)]
+    (h : ∀ (n : ℕ) (a b : Fin n → M),
+      SameAtomicType (L := L) a b → ∃ σ : M ≃[L] M, σ ∘ a = b) :
+    parameterlessScottRank (L := L) M = 1 := by
+  have h0 : OrbitsDefinableBySigmaInf (L := L) M (0 : Ordinal.{w}) :=
+    orbitsDefinableBySigmaInf_zero_of_sameAtomicType h
+  have hpos : 0 < parameterlessScottRank (L := L) M :=
+    (parameterlessScottRank_pos_iff M).mpr ⟨0, h0⟩
+  exact le_antisymm (parameterlessScottRank_le zero_lt_one (h0.mono bot_le))
+    (Order.one_le_iff_pos.mpr hpos)
 
 /-- On a countable structure over any relational language, if `BFLe` stabilizes at `α`, then
 every orbit is `Σ^in_{1 + α + 1}`-definable without parameters. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.ModelTheory.Scott.AshKnight
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.ModelTheory.Scott.AtomicDiagram
 import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
@@ -113,18 +112,8 @@ theorem ashKnightRank_eq_zero_of_unary : ashKnightRank (L := L) M = 0 := by
 in a finite relational language whose relation symbols all have arity at most one has
 parameterless Scott rank `1`. -/
 theorem parameterlessScottRank_eq_one_of_unary [Finite (Σ k, L.Relations k)] :
-    parameterlessScottRank (L := L) M = 1 := by
-  have h0 : OrbitsDefinableBySigmaInf (L := L) M (0 : Ordinal.{w}) :=
-    (orbitsDefinableBySigmaInf_def M _).mpr fun n a => by
-      refine ⟨(firstOrderAtomicDiagram (L := L) a).toOmega,
-        BoundedFormulaInf.isSigmaInf_zero.mpr (isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf,
-        fun b => ?_⟩
-      rw [BoundedFormula.realize_toInf, realize_firstOrderAtomicDiagram_iff_sameAtomicType]
-      exact ⟨exists_equiv_comp_eq_of_sameAtomicType_of_unary,
-        fun ⟨σ, hσ⟩ => hσ ▸ (σ.bfLe (0 : Ordinal.{0}) a).sameAtomicType⟩
-  have hpos : 0 < parameterlessScottRank (L := L) M :=
-    (parameterlessScottRank_pos_iff M).mpr ⟨0, h0⟩
-  exact le_antisymm (parameterlessScottRank_le zero_lt_one (h0.mono bot_le))
-    (Order.one_le_iff_pos.mpr hpos)
+    parameterlessScottRank (L := L) M = 1 :=
+  parameterlessScottRank_eq_one_of_sameAtomicType fun _ _ _ =>
+    exists_equiv_comp_eq_of_sameAtomicType_of_unary
 
 end TauCeti
