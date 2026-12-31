@@ -49,16 +49,17 @@ of `V^I` stable under `w`, `w⁻¹` and `e_K` is all of `V^I`. There are two cas
 
 * `Representation.uOperator_mem_of_atkinLehnerUnitGL_mem`: stability under `w`, `w⁻¹` and `U_s`
   implies stability under every `U_g`.
-* `Representation.IsIrreducible.eq_invariants_iwahori_of_forall_mem`: a nonzero subspace of `V^I`
-  stable under `w`, `w⁻¹` and `e_K` is `V^I`.
-* `Representation.IsIrreducible.invariants_iwahori_eq_sup`: `V^I = V^K + w V^K` if `V^K ≠ 0`.
-* `finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical`, in the namespace
+* `Representation.IsIrreducible.eq_invariants_iwahori_fin_two_of_forall_mem`: a nonzero subspace of
+  `V^I` stable under `w`, `w⁻¹` and `e_K` is `V^I`.
+* `Representation.IsIrreducible.invariants_iwahori_fin_two_eq_sup`: `V^I = V^K + w V^K` if
+  `V^K ≠ 0`.
+* `finrank_eigenspace_neg_one_inf_invariants_iwahori_fin_two_eq_finrank_spherical`, in the namespace
   `Representation.IsIrreducible`: if `V^K ≠ 0`, `ϖ` acts trivially and `ρ` is not trivial, the
   `-1`-eigenspace of `w` on `V^I` has the same `Module.finrank` as `V^K`.
-* `Representation.IsIrreducible.invariants_iwahori_eq_span_singleton`: if `V^K = 0`, every nonzero
-  eigenvector of `w` in `V^I` spans `V^I`.
-* `Representation.IsIrreducible.finrank_invariants_iwahori_le_two`: `Module.finrank` of `V^I` is at
-  most two over an algebraically closed field.
+* `Representation.IsIrreducible.invariants_iwahori_fin_two_eq_span_singleton`: if `V^K = 0`, every
+  nonzero eigenvector of `w` in `V^I` spans `V^I`.
+* `Representation.IsIrreducible.finrank_invariants_iwahori_fin_two_le_two`: `Module.finrank` of `V^I`
+  is at most two over an algebraically closed field.
 * `nonempty_equiv_of_invariants_integralGL_eq_bot_of_atkinLehnerUnitGL_apply_eq_smul`, in the
   namespace `Representation.IsIrreducible`: two irreducible representations with `V^K = 0` and the
   same eigenvalue of `w` on `V^I ≠ 0` are equivalent.
@@ -204,7 +205,7 @@ private theorem uOperator_mem_span_singleton (hϖ : IsUniformizer F ϖ) (hI : Ha
 representation of `GL₂(F)`. A nonzero space of Iwahori-fixed vectors stable under the Atkin–Lehner
 element `w`, its inverse, and the averaging projector `e_K` of `K = GL₂(𝒪[F])` contains all
 Iwahori-fixed vectors. -/
-theorem IsIrreducible.eq_invariants_iwahori_of_forall_mem [ρ.IsIrreducible]
+theorem IsIrreducible.eq_invariants_iwahori_fin_two_of_forall_mem [ρ.IsIrreducible]
     (hϖ : IsUniformizer F ϖ) (hK : HasUnitProOrder k 𝓚) {N : Submodule k V} (hN0 : N ≠ ⊥)
     (hN : N ≤ invariants (ρ.comp (𝓘).subtype)) (hw : ∀ v ∈ N, ρ (atkinLehnerUnitGL ϖ) v ∈ N)
     (hw' : ∀ v ∈ N, ρ (atkinLehnerUnitGL ϖ)⁻¹ v ∈ N)
@@ -219,7 +220,7 @@ omit [IsSmooth ρ] in
 /-- **The Iwahori-fixed vectors of a spherical representation.** If an irreducible representation of
 `GL₂(F)` has a nonzero `GL₂(𝒪[F])`-fixed vector, then its Iwahori-fixed vectors are the sums `v + w
 v'` of a `GL₂(𝒪[F])`-fixed vector and of the image of one under the Atkin–Lehner element `w`. -/
-theorem IsIrreducible.invariants_iwahori_eq_sup [ρ.IsIrreducible] (hϖ : IsUniformizer F ϖ)
+theorem IsIrreducible.invariants_iwahori_fin_two_eq_sup [ρ.IsIrreducible] (hϖ : IsUniformizer F ϖ)
     (hK : HasUnitProOrder k 𝓚) (h : invariants (ρ.comp (𝓚).subtype) ≠ ⊥) :
     invariants (ρ.comp (𝓘).subtype) = invariants (ρ.comp (𝓚).subtype) ⊔
       (invariants (ρ.comp (𝓚).subtype)).map (ρ (atkinLehnerUnitGL ϖ)) := by
@@ -240,7 +241,7 @@ theorem IsIrreducible.invariants_iwahori_eq_sup [ρ.IsIrreducible] (hϖ : IsUnif
       rw [map_inv, ← atkinLehnerUnitGL_mul_self]
       group
     rw [h, map_mul, mul_apply_eq_comp]
-  refine (IsIrreducible.eq_invariants_iwahori_of_forall_mem hϖ hK
+  refine (IsIrreducible.eq_invariants_iwahori_fin_two_of_forall_mem hϖ hK
     (ne_bot_of_le_ne_bot h le_sup_left) (sup_le hKI ?_)
     (fun v hv ↦ ?_) (fun v hv ↦ ?_) fun v _ ↦
       Submodule.mem_sup_left (smoothAverage_apply_mem_invariants _ hK v)).symm
@@ -263,7 +264,7 @@ Let `ρ` be an irreducible representation of `GL₂(F)`, not trivial, on which `
 which has a nonzero `GL₂(𝒪[F])`-fixed vector. The `-1`-eigenspace of the Atkin–Lehner element on
 the Iwahori-fixed vectors has the same dimension (`Module.finrank`) as the space of
 `GL₂(𝒪[F])`-fixed vectors. -/
-theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical
+theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_fin_two_eq_finrank_spherical
     [ρ.IsIrreducible] (hϖ : IsUniformizer F ϖ) (hK : HasUnitProOrder k 𝓚)
     (hρ : ρ (GeneralLinearGroup.scalar (Fin 2) ϖ) = 1)
     (h : invariants (ρ.comp (𝓚).subtype) ≠ ⊥) (hnt : ¬ ρ.IsTrivial) :
@@ -291,7 +292,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finra
   rw [← LinearMap.finrank_range_of_inj hinj]
   refine congrArg (fun N : Submodule k V ↦ Module.finrank k N) (le_antisymm ?_ ?_)
   · rintro x ⟨hx, hxI⟩
-    rw [SetLike.mem_coe, IsIrreducible.invariants_iwahori_eq_sup hϖ hK h] at hxI
+    rw [SetLike.mem_coe, IsIrreducible.invariants_iwahori_fin_two_eq_sup hϖ hK h] at hxI
     obtain ⟨a, ha, _, ⟨b, hb, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hxI
     rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, LinearMap.map_add, hww] at hx
     -- For `x = a + w b`, `2 x = x - w x = (a - b) - w (a - b)`.
@@ -312,7 +313,7 @@ omit [IsSmooth ρ] in
 irreducible representation of `GL₂(F)` without nonzero `GL₂(𝒪[F])`-fixed vector. An Iwahori-fixed
 vector `v ≠ 0` which is an eigenvector of the Atkin–Lehner element spans the Iwahori-fixed
 vectors. -/
-theorem IsIrreducible.invariants_iwahori_eq_span_singleton [ρ.IsIrreducible]
+theorem IsIrreducible.invariants_iwahori_fin_two_eq_span_singleton [ρ.IsIrreducible]
     (hϖ : IsUniformizer F ϖ) (hK : HasUnitProOrder k 𝓚)
     (h : invariants (ρ.comp (𝓚).subtype) = ⊥) {ε : k} {v : V}
     (hv0 : v ≠ 0) (hv : v ∈ invariants (ρ.comp (𝓘).subtype))
@@ -328,7 +329,7 @@ omit [IsSmooth ρ] in
 `GL₂(F)` over an algebraically closed field in which `GL₂(𝒪[F])` has invertible pro-order. As in
 `HeckeRing.GLn.finrank_invariants_integralGL_le_one`, this says nothing if they are
 infinite-dimensional, which does not happen for an admissible representation. -/
-theorem IsIrreducible.finrank_invariants_iwahori_le_two [IsAlgClosed k] [ρ.IsIrreducible]
+theorem IsIrreducible.finrank_invariants_iwahori_fin_two_le_two [IsAlgClosed k] [ρ.IsIrreducible]
     (hK : HasUnitProOrder k 𝓚) :
     Module.finrank k (invariants (ρ.comp (𝓘).subtype)) ≤ 2 := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
@@ -346,7 +347,7 @@ theorem IsIrreducible.finrank_invariants_iwahori_le_two [IsAlgClosed k] [ρ.IsIr
       (atkinLehnerUnitGL_mem_normalizer_map_iwahori hπ.maximalIdeal_eq hπϖ.symm))
     obtain ⟨v, hv⟩ := hε.exists_hasEigenvector
     have hv0 : (v : V) ≠ 0 := fun h0 ↦ hv.2 (Subtype.ext h0)
-    rw [IsIrreducible.invariants_iwahori_eq_span_singleton hϖ hK h hv0 v.property
+    rw [IsIrreducible.invariants_iwahori_fin_two_eq_span_singleton hϖ hK h hv0 v.property
       (by simpa using congrArg Subtype.val hv.apply_eq_smul), finrank_span_singleton hv0]
     exact one_le_two
   · have := IsIrreducible.isSmooth_of_invariants_ne_bot (isOpen_map_iwahori_integer F (Fin 2)) hI
@@ -354,7 +355,7 @@ theorem IsIrreducible.finrank_invariants_iwahori_le_two [IsAlgClosed k] [ρ.IsIr
       (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal hK
     have := Submodule.finiteDimensional_of_le
       (invariants_comp_subtype_antitone (ρ := ρ) (Subgroup.map_le_range _ _ : 𝓘 ≤ 𝓚))
-    rw [IsIrreducible.invariants_iwahori_eq_sup hϖ hK h]
+    rw [IsIrreducible.invariants_iwahori_fin_two_eq_sup hϖ hK h]
     exact (Submodule.finrank_add_le_finrank_add_finrank _ _).trans
       (Nat.add_le_add h1 ((Submodule.finrank_map_le _ _).trans h1))
 
