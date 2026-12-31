@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 public import TauCeti.RingTheory.LambdaRing.NonUnital.Basic
-import TauCeti.RingTheory.LambdaRing.Gamma.Adams
+import TauCeti.RingTheory.LambdaRing.Gamma.Lambda
 
 /-!
 # The γ-filtration of a nonunital λ-algebra
@@ -20,8 +21,9 @@ For an ideal `K` of `R ⊕ I`, usually the kernel of an augmentation, the γ-fil
 induces the filtration `Fⁿ I = I ∩ Fⁿ` of `I`. It is decreasing and multiplicative, also for the
 action of the γ-filtration of `R`, and natural in `I`. The filtration depends on the augmentation of
 `R ⊕ I`, not only on `I`: its first step consists of the elements of `I` in the kernel. If `I` is a
-nonunital λ-algebra and `ψᵏ` is the identity modulo `F¹`, then `ψᵏ` acts on `Fⁿ I / Fⁿ⁺¹ I` as
-multiplication by `kⁿ`.
+nonunital λ-algebra and `ψᵏ` is the identity modulo `F¹` for `k ≥ 1`, then `ψᵏ` acts on
+`Fⁿ I / Fⁿ⁺¹ I` as multiplication by `kⁿ` and, for `n ≥ 1`, `λᵏ` as multiplication by
+`(-1)ᵏ⁻¹ kⁿ⁻¹` and `γⁿ` as multiplication by `(-1)ⁿ⁻¹ (n - 1)!`.
 
 If all products in `I` are zero and the augmentation vanishes on `I`, then `Fⁿ I` is spanned by the
 elements `a • γʲ x` with `a ∈ Fⁱ R` and `i + j ≥ n`.
@@ -40,10 +42,19 @@ elements `a • γʲ x` with `a ∈ Fⁱ R` and `i + j ≥ n`.
   augmentation vanishes on `I`.
 * `TauCeti.PreLambdaStructure.smul_mem_nonUnitalGammaFiltration`: `Fᵐ R • Fⁿ I ⊆ Fᵐ⁺ⁿ I`.
 * `TauCeti.NonUnitalPreLambdaHom.map_mem_nonUnitalGammaFiltration`: naturality.
-* `NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem_nonUnitalGammaFiltration`:
-  `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
 * `TauCeti.PreLambdaStructure.nonUnitalGammaFiltration_comap_fst_eq_span`: generators of the
   filtration for zero multiplication.
+
+In the namespace `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver`, for a nonunital λ-algebra:
+
+* `adams_sub_pow_smul_mem_nonUnitalGammaFiltration`: `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
+* `lambda_mem_nonUnitalGammaFiltration`: `λᵏ` preserves `Fⁿ I`.
+* `lambda_sub_neg_one_pow_mul_pow_smul_mem_nonUnitalGammaFiltration`: `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x`
+  modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
+* `gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_smul_mem_nonUnitalGammaFiltration`:
+  `γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
+* `gamma_lambda_self_sub_neg_one_pow_mul_factorial_smul_mem_nonUnitalGammaFiltration`:
+  `γⁿ x ≡ (-1)ⁿ⁺¹ (n - 1)! x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`.
 
 ## References
 
@@ -293,17 +304,87 @@ theorem nonUnitalGammaFiltration_comap_fst_eq_span (h : ∀ x y : I, x * y = 0) 
 
 end PreLambdaStructure
 
-/-! ### Adams operations -/
+/-! ### The operations on the graded quotients -/
+
+namespace NonUnitalPreLambdaStructure.IsSpecialOver
+
+variable {Λ : PreLambdaStructure R} {N : NonUnitalPreLambdaStructure I}
+  {K : Ideal (Unitization R I)} {k n : ℕ} {x : I}
 
 /-- **The Adams operations on the graded quotients of a nonunital λ-algebra**: `ψᵏ x ≡ kⁿ x` modulo
 `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if `ψᵏ` is the identity of `R ⊕ I` modulo `F¹`. -/
-theorem NonUnitalPreLambdaStructure.IsSpecialOver.adams_sub_pow_smul_mem_nonUnitalGammaFiltration
-    {Λ : PreLambdaStructure R} {N : NonUnitalPreLambdaStructure I} {K : Ideal (Unitization R I)}
-    {n : ℕ} {x : I} (h : N.IsSpecialOver Λ) {k : ℕ}
+theorem adams_sub_pow_smul_mem_nonUnitalGammaFiltration
+    (h : N.IsSpecialOver Λ)
     (hK : ∀ z, (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1)
     (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
     N.adams k x - k ^ n • x ∈ Λ.nonUnitalGammaFiltration N K (n + 1) := by
-  have hspecial := NonUnitalPreLambdaStructure.isSpecialOver_iff_unitization.1 h
+  have hspecial := isSpecialOver_iff_unitization.1 h
   simpa [nsmul_eq_mul] using hspecial.adams_sub_pow_mul_mem_gammaFiltration hK hx
+
+/-- **The λ-operations preserve the filtration of a nonunital λ-algebra**: `λᵏ x ∈ Fⁿ I` for
+`x ∈ Fⁿ I`. -/
+theorem lambda_mem_nonUnitalGammaFiltration
+    (h : N.IsSpecialOver Λ) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) (k : ℕ) :
+    N.lambda k x ∈ Λ.nonUnitalGammaFiltration N K n := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  have hspecial := isSpecialOver_iff_unitization.1 h
+  rw [PreLambdaStructure.mem_nonUnitalGammaFiltration, ← Λ.unitization_lambda_inr N hk]
+  exact (hspecial.isLambdaIdeal_gammaFiltration K n).lambda_mem hk hx
+
+/-- **The λ-operations on the graded quotients of a nonunital λ-algebra**: for `n ≥ 1`,
+`λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if `ψᵏ` is the identity of `R ⊕ I` modulo
+`F¹`. -/
+theorem lambda_sub_neg_one_pow_mul_pow_smul_mem_nonUnitalGammaFiltration
+    (h : N.IsSpecialOver Λ)
+    (hK : ∀ z, (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1)
+    (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    N.lambda k x - ((-1) ^ (k + 1) * k ^ (n - 1) : ℤ) • x ∈
+      Λ.nonUnitalGammaFiltration N K (n + 1) := by
+  have hspecial := isSpecialOver_iff_unitization.1 h
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- the congruence for `λ⁰ 0 = 1` in `R ⊕ I` shows that `Fⁿ⁺¹` is the whole ring
+    have h1 : 1 ∈ (Λ.unitization N).gammaFiltration K (n + 1) := by
+      simpa using
+        hspecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hK hn (zero_mem _)
+    rw [PreLambdaStructure.mem_nonUnitalGammaFiltration, (Ideal.eq_top_iff_one _).2 h1]
+    exact Submodule.mem_top
+  simpa [zsmul_eq_mul, Λ.unitization_lambda_inr N hk] using
+    hspecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hK hn hx
+
+/-- **The γ-operations on the graded quotients of a nonunital λ-algebra**: for `n ≥ 1`,
+`γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, where `S(n, k)` is the Stirling
+number of the second kind, if every `ψʲ`, `j ≥ 1`, is the identity of `R ⊕ I` modulo `F¹`. -/
+theorem
+    gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_smul_mem_nonUnitalGammaFiltration
+    (h : N.IsSpecialOver Λ)
+    (hK : ∀ j ≠ 0, ∀ z,
+      (Λ.unitization N).adams j z - z ∈ (Λ.unitization N).gammaFiltration K 1)
+    (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    N.gamma.lambda k x - ((-1) ^ (k + 1) * ((k - 1).factorial * n.stirlingSecond k) : ℤ) • x ∈
+      Λ.nonUnitalGammaFiltration N K (n + 1) := by
+  have hspecial := isSpecialOver_iff_unitization.1 h
+  rcases eq_or_ne k 0 with rfl | hk
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    simp
+  simpa [zsmul_eq_mul, Λ.gamma.unitization_lambda_inr N.gamma hk] using
+    hspecial.gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_mul_mem_gammaFiltration
+      hK hk hn hx
+
+/-- **The operation `γⁿ` on the `n`th graded quotient of a nonunital λ-algebra**: for `n ≥ 1`,
+`γⁿ x ≡ (-1)ⁿ⁺¹ (n - 1)! x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if every `ψʲ`, `j ≥ 1`, is the identity
+of `R ⊕ I` modulo `F¹`. -/
+theorem gamma_lambda_self_sub_neg_one_pow_mul_factorial_smul_mem_nonUnitalGammaFiltration
+    (h : N.IsSpecialOver Λ)
+    (hK : ∀ j ≠ 0, ∀ z,
+      (Λ.unitization N).adams j z - z ∈ (Λ.unitization N).gammaFiltration K 1)
+    (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    N.gamma.lambda n x - ((-1) ^ (n + 1) * (n - 1).factorial : ℤ) • x ∈
+      Λ.nonUnitalGammaFiltration N K (n + 1) := by
+  simpa [Nat.stirlingSecond_self] using
+    gamma_lambda_sub_neg_one_pow_mul_factorial_mul_stirlingSecond_smul_mem_nonUnitalGammaFiltration
+      (k := n) h hK hn hx
+
+end NonUnitalPreLambdaStructure.IsSpecialOver
 
 end TauCeti

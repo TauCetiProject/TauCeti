@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.ForwardRegular
+public import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
 public import Mathlib.Geometry.Euclidean.Projection
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -100,12 +101,38 @@ theorem sideLineReflection_eq_self {s : T.Side} {y : ℂ} (hy : y ∈ T.side s) 
   exact (AffineSubspace.convex _).segment_subset (left_mem_affineSpan_pair ℝ _ _)
     (right_mem_affineSpan_pair ℝ _ _) hy
 
+/-- The reflection in the line through a side negates the signed distance from that line. -/
+theorem sideHeight_sideLineReflection {s : T.Side} {a : ℂ} (ha : a ∈ T.side s) (z : ℂ) :
+    sideHeight s a (sideLineReflection s z) = -sideHeight s a z := by
+  have h := (sideLineReflection s).map_vadd a (z - a)
+  rw [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
+    sideLineReflection_eq_self ha] at h
+  rw [sideHeight_def, sideHeight_def, h, add_sub_cancel_right,
+    Billiard.im_conj_mul_sideReflection]
+
+/-- The reflection in the line through a side maps the discs about the points of that side to
+themselves. -/
+theorem sideLineReflection_mem_ball_iff {s : T.Side} {a z : ℂ} {r : ℝ} (ha : a ∈ T.side s) :
+    sideLineReflection s z ∈ Metric.ball a r ↔ z ∈ Metric.ball a r := by
+  rw [Metric.mem_ball, Metric.mem_ball, ← (sideLineReflection s).dist_map z a,
+    sideLineReflection_eq_self ha]
+
 /-- The reflection in the line through the side `S` from `a` to `b` is `z ↦ a + σ_S (z − a)`. -/
 theorem sideLineReflection_apply (s : T.Side) (z : ℂ) :
     sideLineReflection s z = s.start + Billiard.sideReflection s.direction (z - s.start) := by
   have h := (sideLineReflection s).map_vadd s.start (z - s.start)
   rwa [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
     sideLineReflection_eq_self s.start_mem_side, add_comm] at h
+
+/-- **The translation part of the reflection in a side**: for every point `x₀` of the side `S`, the
+reflection in the line through `S` is `z ↦ σ_S z + (x₀ - σ_S x₀)`. In particular `x₀ - σ_S x₀` does
+not depend on `x₀`. -/
+theorem sideLineReflection_eq_add_of_mem_side {s : T.Side} {x₀ : ℂ} (hx₀ : x₀ ∈ T.side s) (z : ℂ) :
+    sideLineReflection s z = Billiard.sideReflection s.direction z +
+      (x₀ - Billiard.sideReflection s.direction x₀) := by
+  have h := sideLineReflection_eq_self hx₀
+  rw [sideLineReflection_apply, map_sub] at h ⊢
+  linear_combination h
 
 variable (T)
 

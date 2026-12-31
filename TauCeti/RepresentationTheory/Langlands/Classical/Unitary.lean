@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.IndexTwo
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
-public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
 public import TauCeti.RepresentationTheory.ConjugateSelfDual
 public import TauCeti.RepresentationTheory.OfGL
@@ -53,7 +52,6 @@ algebraically closed field of characteristic different from two.
 
 ## Main definitions
 
-* `TauCeti.Langlands.unitaryDualAction`: the action of `{±1}` on `GL_{r+1}(A)`.
 * `TauCeti.Langlands.UnitaryCocycle`: the crossed cocycles for this action and the character `χ`.
 * `TauCeti.Langlands.UnitaryCocycle.form`: the bilinear form `uᵀ (c(s) Q)⁻¹ v`.
 * `TauCeti.Langlands.UnitaryCocycle.stabilizerEquivFormAut`: the centralizer of a crossed
@@ -95,23 +93,13 @@ open Representation
 
 variable {A L : Type*} [CommRing A] [Group L] {χ : L →* ℤˣ} {r : ℕ} {s : L}
 
-/-- The action of `{±1}` on `GL_{r+1}(A)` in which `-1` acts by `g ↦ Q (g⁻¹)ᵀ Q⁻¹`, where `Q` is
-the antidiagonal matrix with entries `1, -1, 1, …`. This is the action of the Galois group of a
-quadratic extension `E/F` on the dual group of the quasi-split unitary group in `r + 1`
-variables. -/
-def unitaryDualAction (r : ℕ) (A : Type*) [CommRing A] : ℤˣ →* MulAut (GL (Fin (r + 1)) A) :=
-  intUnitsHomOfMulSelfEqOne (typeAGraphAutomorphism r A) (typeAGraphAutomorphism_mul_self r)
-
-@[simp]
-theorem unitaryDualAction_neg_one : unitaryDualAction r A (-1) = typeAGraphAutomorphism r A :=
-  intUnitsHomOfMulSelfEqOne_neg_one ..
-
-/-- The crossed cocycles of `L` with values in `GL_{r+1}(A)` for the action
-`TauCeti.Langlands.unitaryDualAction` and the quadratic character `χ`. By
-`TauCeti.CrossedCocycle.semidirectHomEquiv` they are the homomorphisms from `L` to
-`GL_{r+1}(A) ⋊ {±1}` that lift `χ`. -/
+/-- The crossed cocycles of `L` with values in `GL_{r+1}(A)` for the quadratic character `χ` and the
+action `TauCeti.typeAGraphMulAut`, in which `-1` acts by `g ↦ Q (g⁻¹)ᵀ Q⁻¹`. This is the action of
+the Galois group of a quadratic extension `E/F` on the dual group of the quasi-split unitary group
+in `r + 1` variables. By `TauCeti.CrossedCocycle.semidirectHomEquiv` the crossed cocycles are the
+homomorphisms from `L` to `GL_{r+1}(A) ⋊ {±1}` that lift `χ`. -/
 abbrev UnitaryCocycle (r : ℕ) (A : Type*) [CommRing A] (χ : L →* ℤˣ) : Type _ :=
-  CrossedCocycle ((unitaryDualAction r A).comp χ)
+  CrossedCocycle ((typeAGraphMulAut r A).comp χ)
 
 namespace UnitaryCocycle
 
@@ -126,18 +114,18 @@ theorem form_apply (c : UnitaryCocycle r A χ) (s : L) (u v : Fin (r + 1) → A)
 
 private theorem mul_eq_mul_iff (x y h : GL (Fin (r + 1)) A) :
     x * (h * typeAGraphConjugator r A) = h * typeAGraphConjugator r A * inverseTranspose y ↔
-      x * h = h * unitaryDualAction r A (-1) y := by
-  rw [unitaryDualAction_neg_one, typeAGraphAutomorphism_apply, ← mul_assoc,
+      x * h = h * typeAGraphMulAut r A (-1) y := by
+  rw [typeAGraphMulAut_neg_one, typeAGraphAutomorphism_apply, ← mul_assoc,
     ← eq_mul_inv_iff_mul_eq]
   simp only [mul_assoc]
 
 private theorem coe_eq_smul_iff (x h : GL (Fin (r + 1)) A) :
     (↑(h * typeAGraphConjugator r A * inverseTranspose (h * typeAGraphConjugator r A)) :
         Matrix (Fin (r + 1)) (Fin (r + 1)) A) = (-1 : ℤˣ) ^ r • (x : Matrix _ _ A) ↔
-      x = h * unitaryDualAction r A (-1) h := by
+      x = h * typeAGraphMulAut r A (-1) h := by
   have key : h * typeAGraphConjugator r A * inverseTranspose (h * typeAGraphConjugator r A) =
-      h * unitaryDualAction r A (-1) h * scalar (Fin (r + 1)) ((-1 : Aˣ) ^ r) := by
-    rw [unitaryDualAction_neg_one, typeAGraphAutomorphism_apply, map_mul,
+      h * typeAGraphMulAut r A (-1) h * scalar (Fin (r + 1)) ((-1 : Aˣ) ^ r) := by
+    rw [typeAGraphMulAut_neg_one, typeAGraphAutomorphism_apply, map_mul,
       inverseTranspose_typeAGraphConjugator, ← typeAGraphConjugator_mul_self]
     group
   have hsmul (y : GL (Fin (r + 1)) A) :
@@ -175,7 +163,7 @@ theorem form_smul_mulVec (h : GL (Fin (r + 1)) A) (hs : χ s = -1) (c : UnitaryC
     form (h • c) s ((h : Matrix _ _ A) *ᵥ u) ((h : Matrix _ _ A) *ᵥ v) = c.form s u v := by
   have hC : (h • c) s * typeAGraphConjugator r A =
       h * (c s * typeAGraphConjugator r A) * (inverseTranspose h)⁻¹ := by
-    rw [CrossedCocycle.smul_apply, MonoidHom.comp_apply, hs, unitaryDualAction_neg_one,
+    rw [CrossedCocycle.smul_apply, MonoidHom.comp_apply, hs, typeAGraphMulAut_neg_one,
       typeAGraphAutomorphism_apply]
     group
   -- The Gram matrices `(c(s) Q)⁻¹` and `((h • c)(s) Q)⁻¹` are congruent by `h`.
@@ -191,12 +179,12 @@ theorem form_smul_mulVec (h : GL (Fin (r + 1)) A) (hs : χ s = -1) (c : UnitaryC
 from the representation of `c` to the representation of `h • c`. -/
 def equivSMul (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ) :
     (ofGL c.kerHom).Equiv (ofGL (CrossedCocycle.kerHom (h • c))) :=
-  h.ofGLEquivOfConj (c.kerHom_smul_apply h)
+  h.ofGLIntertwiner fun g ↦ (eq_mul_inv_iff_mul_eq.mp (c.kerHom_smul_apply h g)).symm
 
 @[simp]
 theorem equivSMul_apply (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ)
     (v : Fin (r + 1) → A) : c.equivSMul h v = (h : Matrix _ _ A) *ᵥ v :=
-  ofGLEquivOfConj_apply ..
+  ofGLIntertwiner_apply ..
 
 /-- A matrix `h` fixes the crossed cocycle `c` under gauge exactly when it commutes with the
 restriction of `c` to the kernel of `χ` and preserves the form of `c`. -/

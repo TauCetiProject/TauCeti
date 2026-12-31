@@ -36,7 +36,7 @@ the two quotient projections. -/
 noncomputable def baseChangeAbelianSchemeIso :
     Q'.toAbelianScheme ≅ Q.toAbelianScheme.baseChange f := by
   let e : Q'.toAbelianScheme.toOver ≅ (Q.toAbelianScheme.baseChange f).toOver :=
-    Over.isoMk (Q.baseChangeIso hg h₀ Q') (Q.baseChangeIso_hom_snd hg h₀ Q')
+    Over.isoMk (Q.baseChangeIso hg h₀ rfl Q') (Q.baseChangeIso_hom_snd hg h₀ rfl Q')
   have : GeometricallyIntegral Q'.toAbelianScheme.toOver.hom := by
     rw [toAbelianScheme_toOver]
     exact Q'.geometricallyIntegral_structureMap
@@ -50,14 +50,14 @@ noncomputable def baseChangeAbelianSchemeIso :
       Q.toAbelianScheme.zeroSection_baseChange f
     rw [Over.comp_left, hA, hB]
     simp only [toAbelianScheme_zeroSection]
-    exact Q.zero_baseChangeIso_hom hg h₀ Q'
+    exact Q.zero_baseChangeIso_hom hg h₀ rfl Q'
   exact AbelianScheme.isoMk e
 
 /-- The abelian-scheme base-change isomorphism has the canonical underlying scheme map. -/
 @[simp]
 theorem baseChangeAbelianSchemeIso_hom_left :
     (AbelianScheme.toOverHom (Q.baseChangeAbelianSchemeIso hg h₀ Q').hom).left =
-      (Q.baseChangeIso hg h₀ Q').hom := by
+      (Q.baseChangeIso hg h₀ rfl Q').hom := by
   simp only [baseChangeAbelianSchemeIso, AbelianScheme.toOverHom_isoMk_hom]
   exact Over.isoMk_hom_left _ _
 

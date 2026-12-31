@@ -55,6 +55,7 @@ correspondence of subdivisions this yields is in
   the image are the images of the faces.
 * `Geometry.SimplicialComplex.space_map`: the image complex triangulates `f '' |K|`.
 * `Geometry.SimplicialComplex.vertices_map`: its vertices are the images of the vertices of `K`.
+* `Geometry.SimplicialComplex.facets_map`: its facets are the images of the facets of `K`.
 * `Geometry.SimplicialComplex.finite_faces_map_iff`: the image has finitely many faces exactly
   when `K` has.
 * `Geometry.SimplicialComplex.locallyFinite_map`: the image of a locally finite complex under a
@@ -167,6 +168,17 @@ theorem vertices_map : (K.map f hf haff).vertices = f '' K.vertices := by
   have hsx : s = {x} := eq_singleton_iff_unique_mem.2 ⟨hx, fun x' hx' =>
     hf (K.subset_space hs hx') (K.subset_space hs hx) ((hmem hx').trans (hmem hx).symm)⟩
   exact ⟨x, hsx ▸ hs, hmem hx⟩
+
+/-- The facets of the image of `K` are the images of the facets of `K`. -/
+theorem facets_map [DecidableEq F] :
+    (K.map f hf haff).facets = (fun s : Finset E => s.image f) '' K.facets := by
+  -- `f` is injective on `|K|`, so it reflects inclusions of faces.
+  have hsub ⦃s₁ s₂ : Finset E⦄ (h₁ : s₁ ∈ K.faces) (h₂ : s₂ ∈ K.faces) :
+      s₁.image f ⊆ s₂.image f ↔ s₁ ⊆ s₂ := by
+    rw [← coe_subset, coe_image, coe_image,
+      hf.image_subset_image_iff (K.subset_space h₁) (K.subset_space h₂), coe_subset]
+  simpa only [facets, faces_map, maximal_iff] using!
+    (image_monotone_setOfPred_maximal_mem (f := fun s : Finset E => s.image f) hsub).symm
 
 /-- The image of `K` has finitely many faces exactly when `K` has, since `f` is injective on
 the vertices of `K`. -/

@@ -31,7 +31,8 @@ calculation on the trace-zero summand of `K̂_∞`.
 * `exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero`: algebraic surjectivity.
 * `normalizedTraceCompletionToLevelKerSub`: the completed Galois difference as a continuous
   linear automorphism with its bounded inverse. Both equivalences have application and
-  inverse-bound lemmas.
+  inverse-bound lemmas; `norm_le_mul_norm_normalizedTraceCompletionToLevelKerSub_apply` restates
+  the completed bound as an a priori estimate.
 
 ## References
 
@@ -123,7 +124,7 @@ theorem exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero (n : ℕ
     ∃ y ∈ cyclotomicTower p ℚ_[p] Ω, normalizedTrace (K n) Ω y = 0 ∧ σ y - y = x := by
   refine (K n).exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover F σ
     (fun a ↦ apply_eq_self_of_mem p Ω (hσ.apply_compatibleCyclotomicRoot_eq_self p) a.property)
-    K (fun m _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hz⟩)
+    K (fun m _ hz ↦ le_cyclotomicTower p Ω m hz)
     (fun _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mp hz)
     (fun m _ hz ↦ apply_mem p Ω m σ hz) ?_ hx h0
   intro z hz htrace hzero
@@ -137,7 +138,7 @@ private theorem exists_normalizedTraceToLevelKerSub (n : ℕ) {σ : Ω ≃ₐ[�
       ∀ y, ‖e.symm y‖ ≤ subInverseBound p n * ‖y‖ :=
   (K n).exists_continuousLinearEquiv_normalizedTraceKer_sub F σ
     (fun a ↦ apply_eq_self_of_mem p Ω (hσ.apply_compatibleCyclotomicRoot_eq_self p) a.property)
-    K (fun m _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hz⟩)
+    K (fun m _ hz ↦ le_cyclotomicTower p Ω m hz)
     (fun _ hx ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx)
     (fun m _ hz ↦ apply_mem p Ω m σ hz) (fun x ↦ (AlgEquiv.norm_apply σ x).le)
     (subInverseBound p n) (fun _ hx h0 ↦
@@ -175,7 +176,7 @@ private theorem exists_normalizedTraceCompletionToLevelKerSub (n : ℕ)
       ∀ y, ‖e.symm y‖ ≤ subInverseBound p n * ‖y‖ :=
   (K n).exists_continuousLinearEquiv_normalizedTraceCompletion_ker F
     ⟨_, fun x ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property⟩
-    (fun _ hx ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨n, hx⟩)
+    (le_cyclotomicTower p Ω n)
     (normalizedTraceToLevelKerSub p n hσ) (subInverseBound p n)
     (norm_normalizedTraceToLevelKerSub_symm_apply_le p n hσ)
 
@@ -233,5 +234,16 @@ theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
     ‖(normalizedTraceCompletionToLevelKerSub p n hσ).symm y‖ ≤
       (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ :=
   (exists_normalizedTraceCompletionToLevelKerSub p n hσ).choose_spec.2 y
+
+/-- Tate's a priori estimate for the completed Galois difference on the trace kernel:
+`‖x‖ ≤ p ^ (1 + δ) ‖σ̂ x - x‖`. -/
+theorem norm_le_mul_norm_normalizedTraceCompletionToLevelKerSub_apply (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (x : (normalizedTraceCompletionToLevel p n).ker) :
+    ‖x‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) *
+      ‖normalizedTraceCompletionToLevelKerSub p n hσ x‖ := by
+  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
+    norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le p n hσ
+      (normalizedTraceCompletionToLevelKerSub p n hσ x)
 
 end TauCeti.padicCyclotomicField

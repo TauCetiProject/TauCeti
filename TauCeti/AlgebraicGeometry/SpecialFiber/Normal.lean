@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Normal
-import TauCeti.AlgebraicGeometry.Fibers.ResidueBaseChange
 import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.Scheme.Normal.TranscendentalSeparable
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
@@ -60,6 +59,9 @@ All are in the namespace `AlgebraicGeometry.Scheme.Hom`.
   change `X_S` of a flat scheme `X` over a local ring to a discrete valuation ring `S` local over
   it, if the special fibre of `X` is geometrically reduced, `X_S` is locally Noetherian and the
   generic fibre of `X_S` is normal.
+* `isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField`: the same conclusion for a
+  discrete valuation ring `S` over an arbitrary ring, if the fibre of `X` over the residue field of
+  `S` is reduced.
 * `isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion for `X`
   flat and locally of finite type with geometrically reduced special fibre, from normality of the
   fibre over an intermediate field `K`, if the fraction field of `S` is separable over `K`, not
@@ -135,6 +137,28 @@ theorem isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
   exact ((genericFiberι R K toBase).isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
     y).mpr ⟨inferInstance, inferInstance⟩
 
+/-- **Normality of a base change to a discrete valuation ring, from its two fibres.** Let `X` be
+flat over an arbitrary ring `R`, let `S` be a discrete valuation ring over `R`, and `L` its fraction
+field. If the base change `X_S` is locally Noetherian, `X_L` is normal and the fibre of `X` over the
+residue field of `S` is reduced, then `X_S` is normal. -/
+theorem isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField
+    {R : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [Flat toBase]
+    (S : Type u) [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
+    [IsLocallyNoetherian (genericFiber R S toBase).left]
+    [IsReduced (genericFiber R (ResidueField S) toBase).left]
+    (L : Type u) [Field L] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
+    [IsNormalScheme (genericFiber R L toBase).left] :
+    IsNormalScheme (genericFiber R S toBase).left := by
+  have : IsNormalScheme (genericFiber S L (genericFiber R S toBase).hom).left :=
+    .of_isOpenImmersion (genericFiberTowerIso R S L toBase).hom
+  have : IsReduced (specialFiber S (genericFiber R S toBase).hom).left :=
+    isReduced_of_isOpenImmersion (genericFiberTowerIso R S (ResidueField S) toBase).hom
+  have : Flat (genericFiber R S toBase).hom := by
+    rw [genericFiber_hom]
+    infer_instance
+  exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
+    (genericFiber R S toBase).hom L
+
 section BaseChange
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
@@ -152,18 +176,13 @@ theorem isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber
     (L : Type u) [Field L] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
     [IsNormalScheme (genericFiber R L toBase).left] :
     IsNormalScheme (genericFiber R S toBase).left := by
-  have : IsNormalScheme (genericFiber S L (genericFiber R S toBase).hom).left :=
-    .of_isOpenImmersion (genericFiberTowerIso R S L toBase).hom
   have : IsReduced (genericFiber (ResidueField R) (ResidueField S)
       (specialFiber R toBase).hom).left :=
     isReduced_pullback_of_geometricallyReduced (specialFiber R toBase).hom _
-  have : IsReduced (specialFiber S (genericFiber R S toBase).hom).left :=
-    isReduced_of_isOpenImmersion (specialFiberBaseChangeIso toBase).hom
-  have : Flat (genericFiber R S toBase).hom := by
-    rw [genericFiber_hom]
-    infer_instance
-  exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
-    (genericFiber R S toBase).hom L
+  have : IsReduced (genericFiber R (ResidueField S) toBase).left :=
+    isReduced_of_isOpenImmersion (genericFiberTowerIso R (ResidueField R) (ResidueField S)
+      toBase).inv
+  exact isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField toBase S L
 
 /-- Let `R → S` be a local homomorphism from a local ring to a discrete valuation ring, `L` the
 fraction field of `S`, and `K` an intermediate field of `R → L` such that `L / K` is separable, not

@@ -24,7 +24,7 @@ is invertible, the two braidings agree
 (`TauCeti.TLCat.parityTwistBraidedCategory_braiding_hom_eq_oddScale`).
 
 If the braiding of `TLCat R δ` is symmetric, then the square of the new braiding is `-1` on two odd
-objects.
+objects, so the new braiding is not symmetric unless `2 = 0` in `R`.
 
 ## Main declarations
 
@@ -35,6 +35,9 @@ objects.
   for `hom` give the values of the inverse.
 * `TauCeti.TLCat.parityTwistBraidedCategory_braiding_comp_braiding_of_odd`: its square on two odd
   objects, for a symmetric braiding of `TLCat R δ`.
+* `TauCeti.TLCat.parityTwistBraidedCategory_braiding_comp_braiding_eq_id_iff`,
+  `TauCeti.TLCat.parityTwistBraidedCategory_not_symmetric`: for a symmetric braiding of `TLCat R δ`
+  the new braiding is not symmetric if `2 ≠ 0` in `R`.
 
 ## References
 
@@ -248,5 +251,26 @@ theorem parityTwistBraidedCategory_braiding_comp_braiding_of_odd [SymmetricCateg
     parityTwistBraidedCategory_braiding_hom_of_odd hs hY hX]
   -- The composition and the identities of the twist are those of `TLCat R δ`.
   exact h
+
+/-- For a symmetric braiding of `TLCat R δ`, the braiding of the parity twist satisfies the symmetry
+equation on two odd objects if and only if `2 = 0` in `R`. -/
+theorem parityTwistBraidedCategory_braiding_comp_braiding_eq_id_iff [SymmetricCategory (TLCat R δ)]
+    {s : R} (hs : s ^ 2 = -1) {X Y : TLCat R δ} (hX : Odd X.as) (hY : Odd Y.as) :
+    ((parityTwistBraidedCategory δ hs).braiding X Y).hom ≫
+      ((parityTwistBraidedCategory δ hs).braiding Y X).hom = 𝟙 (X ⊗ Y) ↔ (2 : R) = 0 := by
+  have h : -𝟙 (X ⊗ Y) = 𝟙 (X ⊗ Y) ↔ (2 : R) = 0 := by
+    rw [neg_eq_iff_add_eq_zero, ← two_smul R, smul_id_eq_zero_iff]
+  rw [parityTwistBraidedCategory_braiding_comp_braiding_of_odd hs hX hY]
+  -- The identities and the negation of morphisms of the twist are those of `TLCat R δ`.
+  exact h
+
+/-- **The braiding of the parity twist is not symmetric** if `2 ≠ 0` in `R`, for a symmetric
+braiding of `TLCat R δ`: the symmetry equation fails on `of 1 ⊗ of 1`. -/
+theorem parityTwistBraidedCategory_not_symmetric [SymmetricCategory (TLCat R δ)]
+    {s : R} (hs : s ^ 2 = -1) (h2 : (2 : R) ≠ 0) :
+    ¬ ∀ X Y : TLCat R δ, ((parityTwistBraidedCategory δ hs).braiding X Y).hom ≫
+      ((parityTwistBraidedCategory δ hs).braiding Y X).hom = 𝟙 (X ⊗ Y) := fun h ↦
+  h2 <| (parityTwistBraidedCategory_braiding_comp_braiding_eq_id_iff hs (by simp) (by simp)).mp
+    (h (of 1) (of 1))
 
 end TauCeti.TLCat

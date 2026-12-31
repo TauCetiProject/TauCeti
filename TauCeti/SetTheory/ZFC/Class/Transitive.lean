@@ -35,6 +35,9 @@ set, since a member of the class that is minimal for membership has no members.
   `ZFClass.isTransitive_iInter`, `ZFClass.isTransitive_sUnion`, `ZFClass.isTransitive_sInter`:
   unions and intersections of transitive classes are transitive.
 * `ZFClass.IsTransitive.empty_mem`: a nonempty transitive class contains the empty set.
+* `ZFClass.IsTransitive.isLowerSet_ordinals`: the ordinals in a transitive class form a lower set.
+* `ZFClass.IsTransitive.toZFSet_mem_of_lt_rank`: a transitive class containing a von Neumann
+  ordinal contains all smaller von Neumann ordinals.
 
 ## References
 
@@ -128,5 +131,20 @@ membership has no members in the class, hence no members at all. -/
 theorem IsTransitive.empty_mem (hC : C.IsTransitive) (hne : C.Nonempty) : ∅ ∈ C := by
   obtain ⟨x, hx, hmin⟩ := ZFSet.mem_wf.has_min C hne
   rwa [← (ZFSet.eq_empty x).2 fun y hy ↦ hmin y (hC.mem_trans hy hx) hy]
+
+/-- The ordinals belonging to a transitive class form a lower set. -/
+theorem IsTransitive.isLowerSet_ordinals (hC : C.IsTransitive) :
+    IsLowerSet {a : Ordinal.{u} | a.toZFSet ∈ C} := by
+  intro a b hab hb
+  obtain rfl | hab := hab.eq_or_lt
+  · exact hb
+  · exact hC.mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hab) hb
+
+/-- If `x` is a von Neumann ordinal belonging to a transitive class `C` and `γ < x.rank`, then
+`γ.toZFSet ∈ C`. -/
+theorem IsTransitive.toZFSet_mem_of_lt_rank (hC : C.IsTransitive) {x : ZFSet.{u}}
+    (hxC : x ∈ C) (hx : x.IsOrdinal) {γ : Ordinal.{u}} (hγ : γ < x.rank) :
+    γ.toZFSet ∈ C :=
+  hC.isLowerSet_ordinals hγ.le (show x.rank.toZFSet ∈ C by rwa [hx.toZFSet_rank_eq])
 
 end ZFClass

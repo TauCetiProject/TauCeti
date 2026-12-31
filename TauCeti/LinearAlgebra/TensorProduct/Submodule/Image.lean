@@ -22,11 +22,20 @@ Injectivity holds for a free full lattice `L` (`Submodule.tensorProductMap_injec
 flat submodule `L` and a flat `K`-module `W` when `K` is a localization of `R`
 (`Submodule.tensorProductMap_injective_of_flat`).
 
+For an ideal `I` of `R`, the image of `M ⊗[R] I • N` in `M ⊗[R] N` is `I • (M ⊗[R] N)`
+(`LinearMap.range_lTensor_subtype_smul_top`).
+
+Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over the image of `R` in `K`
+(`Submodule.mem_span_bot_image_tensorProductMk_iff`).
+
 ## Main results
 
 * `Submodule.span_map₂_tensorProductMk_eq_top`: the image spans `V ⊗[K] W`.
 * `Submodule.tensorProductEquivOfInjective`: the isomorphism of `L ⊗[R] M` with the image.
 * `Submodule.free_map₂_tensorProductMk_of_injective`: the image is free if `L` and `M` are.
+* `LinearMap.range_lTensor_subtype_smul_top`: the image of `M ⊗[R] I • N` in `M ⊗[R] N`.
+* `Submodule.mem_span_bot_image_tensorProductMk_iff`: under `K ⊗[K] V ≃ V`, the span of `1 ⊗ L`
+  over the image of `R` in `K` is `L`.
 -/
 
 public section
@@ -47,6 +56,20 @@ theorem span_map₂_tensorProductMk_eq_top {L : Submodule R V} {M : Submodule R 
   rw [eq_top_iff, ← TensorProduct.map₂_mk_top_top_eq_top, ← hL, ← hM, map₂_span_span]
   exact span_mono (Set.image2_subset_iff.mpr fun x hx y hy => apply_mem_map₂
     ((TensorProduct.mk K V W).restrictScalars₁₂ R R) hx hy)
+
+/-- Under `K ⊗[K] V ≃ V`, the span of the elements `1 ⊗ v` with `v ∈ L` over the image of `R` in `K`
+is `L`. -/
+@[simp]
+theorem mem_span_bot_image_tensorProductMk_iff {L : Submodule R V} {x : K ⊗[K] V} :
+    x ∈ span (⊥ : Subalgebra R K) (TensorProduct.mk K K V 1 '' L) ↔
+      TensorProduct.lid K V x ∈ L := by
+  let e : V ≃ₗ[R] K ⊗[K] V := (TensorProduct.lid K V).symm.restrictScalars R
+  have h : TensorProduct.mk K K V 1 '' (L : Set V) = e '' L :=
+    Set.image_congr fun v _ ↦ by simp [e]
+  rw [← restrictScalars_mem R, restrictScalars_span R (⊥ : Subalgebra R K)
+    (Algebra.ofId R K).rangeRestrict_surjective, h, span_image_linearEquiv, span_eq,
+    mem_map_equiv]
+  simp [e]
 
 section OfInjective
 
@@ -89,5 +112,19 @@ theorem free_map₂_tensorProductMk_of_injective [Module.Free R L] [Module.Free 
   .of_equiv (L.tensorProductEquivOfInjective M h)
 
 end OfInjective
+
+/-- The image of `M ⊗[R] I N` in `M ⊗[R] N` is `I (M ⊗[R] N)`. This is
+`LinearMap.range_lTensor_inclusion_smul` for the submodule `⊤` of `N`. -/
+theorem _root_.LinearMap.range_lTensor_subtype_smul_top {R : Type*} (M N : Type*) [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (I : Ideal R) :
+    LinearMap.range ((I • ⊤ : Submodule R N).subtype.lTensor M) =
+      (I • ⊤ : Submodule R (M ⊗[R] N)) := by
+  have h : (I • ⊤ : Submodule R N).subtype =
+      topEquiv.toLinearMap ∘ₗ inclusion smul_le_right := by
+    ext x
+    simp
+  rw [h, LinearMap.lTensor_comp, LinearMap.range_comp, LinearMap.range_lTensor_inclusion_smul,
+    map_smul'', map_top, LinearMap.range_eq_top.2 (LinearMap.lTensor_surjective M
+      topEquiv.surjective)]
 
 end Submodule

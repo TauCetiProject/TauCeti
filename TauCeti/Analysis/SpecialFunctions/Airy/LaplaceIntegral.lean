@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Airy.CubicIntegral
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.Sector.Bounds
@@ -37,16 +40,23 @@ integral is holomorphic in `ζ`
 therefore holomorphic on the sector, which is connected, and the identity theorem extends the
 formula from the positive axis.
 
+At `|arg z| = 2π/3` the variable `ζ` reaches the negative axis and the kernel is singular on the
+path. Rotating the path to a ray `arg t = θ` continues the formula to `|(3/2) arg z + θ| < π/2`,
+again by the identity theorem, since `Ai` is entire. With `|θ| < π` these sectors exhaust
+`|arg z| < π`. As the power `(2ζ)^{5/6}` in it is no longer the principal one for `|arg z| > 2π/3`,
+the rotated formula is written in the logarithm `w` of `z`.
+
 ## Main results
 
 * `TauCeti.airyAi_laplace_integral`: DLMF 9.5.8 for `z ≠ 0`, `|arg z| < 2π/3`.
 * `TauCeti.airyAi_eq_integral_one_add_mul`: the same integral written with the kernel
   `(1 + t/(2ζ))^{-1/6}`, as `e^{-ζ}/(2√π z^{1/4} Γ(5/6))` times its Laplace integral.
+* `TauCeti.airyAi_exp_eq_rayLaplace`: the Laplace integral along a rotated ray, for `z = e^w`.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, equations 9.5.8 and 10.32.8,
-  <https://dlmf.nist.gov/9.5>, <https://dlmf.nist.gov/10.32>.
+* NIST Digital Library of Mathematical Functions, §2.4(i) and equations 9.5.8 and 10.32.8,
+  <https://dlmf.nist.gov/2.4.i>, <https://dlmf.nist.gov/9.5>, <https://dlmf.nist.gov/10.32>.
 -/
 
 public section
@@ -232,5 +242,98 @@ theorem airyAi_eq_integral_one_add_mul {z : ℂ} (hz : z ≠ 0)
     (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ)) = I
   field_simp
   linear_combination I * 2 * hc
+
+/-! ### The Laplace integral along a rotated ray -/
+
+/-- The imaginary part of `s = log (4/3) + (3/2) w`, the logarithm of `2ζ`. -/
+private theorem im_log_add_three_halves_mul (w : ℂ) :
+    (Real.log (4 / 3) + 3 / 2 * w : ℂ).im = 3 / 2 * w.im := by
+  rw [add_im, ofReal_im, zero_add, mul_im]
+  norm_num
+
+/-- The right-hand side of the rotated Laplace integral of `airyAi` at `e^w`, with
+`ζ = (2/3) e^{3w/2}` and `s = log (4/3) + (3/2) w`. -/
+private noncomputable def airyAiRayLaplace (θ : ℝ) (w : ℂ) : ℂ :=
+  cexp (-((2 / 3 : ℂ) * cexp (3 / 2 * w))) / (2 * √π * cexp (w / 4)) / Complex.Gamma (5 / 6) *
+    (cexp (5 / 6 * (Real.log (4 / 3) + 3 / 2 * w)) *
+      rayLaplace (fun t ↦ t ^ ((5 / 6 : ℂ) - 1) * (1 + t) ^ (-(1 / 6) : ℂ)) θ
+        (Real.log (4 / 3) + 3 / 2 * w))
+
+/-- The rotated Laplace integral is holomorphic on its strip. -/
+private theorem differentiableOn_airyAiRayLaplace (θ : ℝ) :
+    DifferentiableOn ℂ (airyAiRayLaplace θ) {w | |3 / 2 * w.im + θ| < π / 2} := by
+  have hray : DifferentiableOn ℂ (fun w : ℂ ↦
+      rayLaplace (fun t ↦ t ^ ((5 / 6 : ℂ) - 1) * (1 + t) ^ (-(1 / 6) : ℂ)) θ
+        (Real.log (4 / 3) + 3 / 2 * w)) {w | |3 / 2 * w.im + θ| < π / 2} :=
+    (Complex.differentiableOn_rayLaplace_cpow_mul_one_add_cpow (5 / 6) (-(1 / 6)) θ).comp
+      (by fun_prop) fun w hw ↦ by rwa [mem_ofPred_eq, im_log_add_three_halves_mul]
+  have hne (w : ℂ) : 2 * √π * cexp (w / 4) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 (Real.sqrt_pos.2 pi_pos).ne'))
+      (Complex.exp_ne_zero _)
+  have hpre : Differentiable ℂ fun w : ℂ ↦ cexp (-((2 / 3 : ℂ) * cexp (3 / 2 * w))) /
+      (2 * √π * cexp (w / 4)) / Complex.Gamma (5 / 6) := by
+    fun_prop (disch := exact hne _)
+  exact hpre.differentiableOn.mul
+    ((by fun_prop : Differentiable ℂ fun w : ℂ ↦
+      cexp (5 / 6 * (Real.log (4 / 3) + 3 / 2 * w))).differentiableOn.mul hray)
+
+/-- For `|Im w| < 2π/3` the rotated Laplace integral is the Laplace integral of
+`airyAi_eq_integral_one_add_mul`. -/
+private theorem airyAi_exp_eq_airyAiRayLaplace_of_abs_im_lt {θ : ℝ} (hθ : |θ| < π) {w : ℂ}
+    (hw : |w.im| < 2 * π / 3) (hwθ : |3 / 2 * w.im + θ| < π / 2) :
+    airyAi (cexp w) = airyAiRayLaplace θ w := by
+  have hw' := abs_lt.1 hw
+  have hlog : log (cexp w) = w := log_exp (by linarith [pi_pos]) (by linarith [pi_pos])
+  have hcpow (c : ℂ) : cexp w ^ c = cexp (c * w) :=
+    exp_cpow (by linarith [pi_pos]) (by linarith [pi_pos]) c
+  have hquarter : 1 / 4 * w = w / 4 := by ring
+  have hexp : cexp (-(Real.log (4 / 3) + 3 / 2 * w)) =
+      (2 * ((2 / 3 : ℂ) * cexp (3 / 2 * w)))⁻¹ := by
+    rw [Complex.exp_neg, Complex.exp_add, ← ofReal_exp, Real.exp_log (by norm_num)]
+    push_cast
+    ring
+  have him : |(Real.log (4 / 3) + 3 / 2 * w : ℂ).im| < π := by
+    rw [im_log_add_three_halves_mul]
+    exact abs_lt.2 ⟨by linarith, by linarith⟩
+  rw [airyAi_eq_integral_one_add_mul (Complex.exp_ne_zero w) (by rwa [← log_im, hlog]),
+    airyAiRayLaplace, Complex.rayLaplace_cpow_mul_one_add_cpow_eq_integral _ _ hθ him
+      (by rwa [im_log_add_three_halves_mul])]
+  -- the powers of `e^w` and `e^s` match, and the factors `e^{±5s/6}` cancel
+  simp only [hexp, hcpow, hquarter, Complex.exp_neg (5 / 6 * _),
+    mul_inv_cancel_left₀ (Complex.exp_ne_zero _)]
+
+/-- **The Laplace integral for `Ai` along a rotated ray.** At `z = e^w`, with
+`ζ = (2/3) e^{3w/2}` and `s = log (4/3) + (3/2) w`, so that `e^s = 2ζ`, and for a direction
+`|θ| < π`,
+`Ai(z) = e^{-ζ} / (2√π z^{1/4} Γ(5/6)) (2ζ)^{5/6} ∫₀^{∞ e^{iθ}} e^{-2ζt} t^{-1/6} (1 + t)^{-1/6} dt`
+whenever `|(3/2) Im w + θ| < π/2`. All powers of `z` and `ζ` are given by the logarithm `w`. The
+rays together cover `|Im w| < π`, that is `|arg z| < π`, while DLMF 9.5.8 is restricted to
+`|arg z| < 2π/3`. -/
+theorem airyAi_exp_eq_rayLaplace {θ : ℝ} (hθ : |θ| < π) {w : ℂ}
+    (hw : |3 / 2 * w.im + θ| < π / 2) :
+    airyAi (cexp w) = cexp (-((2 / 3 : ℂ) * cexp (3 / 2 * w))) / (2 * √π * cexp (w / 4)) /
+        Complex.Gamma (5 / 6) *
+      (cexp (5 / 6 * (Real.log (4 / 3) + 3 / 2 * w)) *
+        rayLaplace (fun t ↦ t ^ ((5 / 6 : ℂ) - 1) * (1 + t) ^ (-(1 / 6) : ℂ)) θ
+          (Real.log (4 / 3) + 3 / 2 * w)) := by
+  have hSo : IsOpen {w : ℂ | |3 / 2 * w.im + θ| < π / 2} :=
+    isOpen_lt (by fun_prop) continuous_const
+  -- both sides are holomorphic on the strip and agree near its point `-(2/3)θ i`
+  set w₀ : ℂ := ((-(2 / 3) * θ : ℝ) : ℂ) * I
+  have hw₀ : w₀.im = -(2 / 3) * θ := by simp [w₀]
+  have hw₀S : w₀ ∈ {w : ℂ | |3 / 2 * w.im + θ| < π / 2} := by
+    rw [mem_ofPred_eq, hw₀, show 3 / 2 * (-(2 / 3) * θ) + θ = 0 by ring, abs_zero]
+    positivity
+  have hnear : ∀ᶠ w : ℂ in 𝓝 w₀, |w.im| < 2 * π / 3 := by
+    refine (isOpen_lt (by fun_prop) continuous_const).mem_nhds ?_
+    have := abs_lt.1 hθ
+    rw [mem_ofPred_eq, hw₀, abs_lt]
+    constructor <;> linarith
+  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    ((differentiable_airyAi.comp differentiable_exp).differentiableOn.analyticOnNhd hSo)
+    ((differentiableOn_airyAiRayLaplace θ).analyticOnNhd hSo)
+    convex_setOf_abs_mul_im_add_lt.isPreconnected hw₀S ?_ hw
+  filter_upwards [hnear, hSo.mem_nhds hw₀S] with w hw₁ hw₂
+  exact airyAi_exp_eq_airyAiRayLaplace_of_abs_im_lt hθ hw₁ hw₂
 
 end TauCeti

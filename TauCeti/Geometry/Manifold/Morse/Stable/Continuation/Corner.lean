@@ -10,11 +10,9 @@ public import TauCeti.Geometry.Manifold.Corners.CornerBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.Corners.FiberProduct
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Face
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
-import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FiberProduct
 
 /-!
 # The continuation spaces are manifolds with corners
@@ -62,7 +60,7 @@ whose derivatives along the strata reach the tangent spaces of the unstable mani
 and `W^u_{-X₁}(q₁) = W^s_{X₁}(q₁)` containing the ends
 (`IsMorseSmale.exists_isCornerChartAt_morseLatourCell`). The Morse–Smale condition for `φ` at these
 points is transversality along the strata, so the fibre product is a corner ball
-(`TauCeti.IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_cornerBall_fiberProduct_neg`).
 
 ## Main results
 
@@ -150,46 +148,24 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
   have := hf₁.neg.finite_criticalPoints.to_subtype
   cases nonempty_fintype {z : criticalPoints 𝓘(ℝ, E) f₀ //
     w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)}
-  cases nonempty_fintype {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
-    w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)}
-  -- Corner charts of the two Latour cells, in which the ends are `C¹`.
+  -- A corner chart of the Latour cell of `x`, in which the end is `C¹`.
   obtain ⟨m₀, O₀, δ₀, χ₀, G₀, hm₀, hχ₀, hsub₀, hz₀, ht₀⟩ :=
     h₀.exists_isCornerChartAt_morseLatourCell hf₀ hc₀ hdense₀ w.val.1
-  obtain ⟨m₁, O₁, δ₁, χ₁, G₁, hm₁, hχ₁, hsub₁, hz₁, ht₁⟩ :=
-    (h₁.neg hf₁).exists_isCornerChartAt_morseLatourCell hf₁.neg hc₁' (fun y ↦ by
-      rw [hr]
-      exact Ioo_neg_neg_subset_closure_range_neg
-        (hdense₁ (Set.equivOfEq criticalPoints_neg y))) w.val.2
-  have hw : φ w.val.1.val.1 = w.val.2.val.1 := mem_morseContinuationSpace.1 w.property
   have hφ' := hφ.contMDiffAt (x := w.val.1.val.1)
-  -- The Morse–Smale condition is transversality along the strata.
   obtain ⟨q₀, -, hq₀⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₀ w.val.1
-  obtain ⟨q₁, -, hq₁⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₁' w.val.2
-  have hMS := isMorseSmaleMap_iff.1 h
-  have htrans := @hMS q₀ q₁ _ ⟨hq₀, by
-    rw [mem_preimage, hw, hX₁.stableSet_eq_unstableSet_neg hf₁]
-    exact hq₁⟩
-  rw [hw, hX₁.stableSet_eq_unstableSet_neg hf₁] at htrans
-  replace htrans := top_le_iff.1 (htrans.ge.trans (sup_le_sup
-    ((Submodule.map_mono (ht₀ q₀ hq₀)).trans_eq
-      (hχ₀.range_mfderiv_comp_comp_inr (hφ'.mdifferentiableAt one_ne_zero)).symm) (ht₁ q₁ hq₁)))
-  have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  rw [← hr, ← hm₁] at hind
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le'
-    (LinearMap.finrank_le_add_of_range_sup_range_eq_top htrans)
-  replace hm : m₀ + m₁ = m + finrank ℝ E' := by
-    rwa [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at hm
-  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := (hχ₀.comp hφ').exists_homeomorph_cornerBall_fiberProduct
-    (fun _ ↦ mem_morseContinuationSpace) hχ₁ htrans (F := EuclideanSpace ℝ (Fin m))
-    (by rw [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin,
-      hm])
+  -- The Morse–Smale condition is transversality along the strata.
+  obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ :=
+    h₁.exists_homeomorph_cornerBall_fiberProduct_neg hf₁ hc₁' (hr ▸ hdense₁)
+      (fun _ ↦ mem_morseContinuationSpace) (hχ₀.comp hφ') fun q₁ hq₁ ↦
+        top_le_iff.1 ((isMorseSmaleMap_iff.1 h ⟨hq₀, hq₁⟩).ge.trans (sup_le_sup_right
+          ((Submodule.map_mono (ht₀ q₀ hq₀)).trans_eq
+            (hχ₀.range_mfderiv_comp_comp_inr (hφ'.mdifferentiableAt one_ne_zero)).symm) _))
+  rw [finrank_euclideanSpace_fin] at hm
   refine ⟨m, O, δ, χ, ?_, hO, hwO, hδ, fun w' ↦ ?_⟩
-  · rw [Nat.card_eq_fintype_card, Fintype.card_sum, ← hr]
+  · rw [Nat.card_sum, Nat.card_eq_fintype_card, ← hr]
     omega
-  · obtain ⟨hw₀, hw₁, hl, hr⟩ := hχ w'
-    exact ⟨⟨hsub₀ _ hw₀, hsub₁ _ hw₁⟩, fun z ↦ hl z ▸ hz₀ ⟨_, hw₀⟩ z,
-      fun z ↦ hr z ▸ hz₁ ⟨_, hw₁⟩ z⟩
+  · obtain ⟨⟨hw₀, hl⟩, hsub₁, hz₁⟩ := hχ w'
+    exact ⟨⟨hsub₀ _ hw₀, hsub₁⟩, fun z ↦ hl z ▸ hz₀ ⟨_, hw₀⟩ z, hz₁⟩
 
 /-- **The continuation spaces are manifolds with corners.** Let `X₀` and `X₁` be Morse–Smale
 pseudo-gradients of Morse functions `f₀` on `M` and `f₁` on `M'`, let `φ : M → M'` be a Morse–Smale

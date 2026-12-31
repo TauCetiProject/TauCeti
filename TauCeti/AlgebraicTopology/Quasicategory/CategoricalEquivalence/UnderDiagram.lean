@@ -83,7 +83,7 @@ private lemma map_push_iso_iff {f g : p.right ⟶ Y} (e : f ≅ g) :
     IsCategoricalEquivalence (T.map (homMk' p f)) ↔
       IsCategoricalEquivalence (T.map (homMk' p g)) := by
   have := Y.property
-  obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
+  obtain ⟨α, hα, -⟩ := exists_isEquivalence_of_iso e
   obtain ⟨H, hf, hg⟩ := exists_isom_factorization_of_isEquivalence α hα
   rw [Equiv.apply_symm_apply] at hf hg
   let I : QCat.{u} := ⟨(isom Y.obj : SSet), inferInstance⟩

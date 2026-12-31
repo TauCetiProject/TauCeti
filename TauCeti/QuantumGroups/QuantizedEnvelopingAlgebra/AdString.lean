@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
-public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QCommString
@@ -38,10 +37,10 @@ the braid images.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
 * `commute_adStringE_adStringF`: for distinct `j, l`, both different from `i`, `xᵣ` (index `j`) and
   `yₛ` (index `l`) commute.
-* `adStringE_mul_adStringF_sub`: for `n = -aᵢⱼ`,
+* `adStringE_mul_adStringF_sub`: for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`,
   `[xₙ, yₙ] = (-1)ⁿ qᵢ^(-n) (K_(dⱼhⱼ + n dᵢhᵢ) - K_(-(dⱼhⱼ + n dᵢhᵢ))) / (qⱼ - qⱼ⁻¹)`.
 * `sum_fK_adStringE_eq_zero`: the quantum Serre combination of `Fᵢ Kᵢ` (for `Eᵢ`) with `xₙ`
-  (for `Eⱼ`) vanishes.
+  (for `Eⱼ`) vanishes, for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`.
 
 ## Implementation notes
 
@@ -102,20 +101,14 @@ variable {D q}
 theorem adStringE_mem_gradedPiece (i j : ι) (r : ℕ) :
     adStringE D q i j r ∈
       gradedPiece D q ((Finsupp.single j 1 : ι →₀ ℤ) + r • Finsupp.single i 1) := by
-  rw [adStringE_def, qCommString_def]
-  refine Submodule.sum_mem _ fun t ht => Submodule.smul_mem _ _ ?_
-  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  have h := SetLike.mul_mem_graded (SetLike.mul_mem_graded
-    (quantumDividedPower_e_mem_gradedPiece (D := D) (q := q) i (r - t)) (e_mem_gradedPiece j))
-    (quantumDividedPower_e_mem_gradedPiece (D := D) (q := q) i t)
-  convert h using 2
-  rw [add_comm (_ • _), add_assoc, ← add_smul, Nat.sub_add_cancel ht]
+  rw [adStringE_def]
+  exact qCommString_e_mem_gradedPiece (e_mem_gradedPiece j) _ _ i r
 
 theorem adStringF_mem_gradedPiece (i j : ι) (r : ℕ) :
     adStringF D q i j r ∈
       gradedPiece D q (-((Finsupp.single j 1 : ι →₀ ℤ) + r • Finsupp.single i 1)) := by
-  rw [← chevalleyInvolution_adStringE]
-  exact chevalleyInvolution_mem_gradedPiece (adStringE_mem_gradedPiece i j r)
+  rw [adStringF_def, neg_add']
+  exact qCommString_f_mem_gradedPiece (f_mem_gradedPiece j) _ _ i r
 
 theorem k_mul_adStringE (y : Y) (i j : ι) (r : ℕ) :
     k D q y * adStringE D q i j r =
@@ -655,15 +648,17 @@ private theorem quantumFactorial_smul_adString_comm {i j : ι} (hij : i ≠ j) {
         quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) *
         (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹) • hB
 
-/-- The commutator of the top raising and lowering strings with the same index, `n = -aᵢⱼ`:
+/-- The commutator of the top raising and lowering strings with the same index, for `n = -aᵢⱼ` and
+`[n + 1]ᵢ! ≠ 0`:
 `[xₙ, yₙ] = (-1)^n qᵢ^(-n) (K_(dⱼhⱼ + n dᵢhᵢ) - K_(-(dⱼhⱼ + n dᵢhᵢ))) / (qⱼ - qⱼ⁻¹)`. -/
-theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
+theorem adStringE_mul_adStringF_sub {i j : ι} {n : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (hfac : quantumFactorial (q ^ D.symmetrizer i) (n + 1) ≠ 0) :
     adStringE D q i j n * adStringF D q i j n - adStringF D q i j n * adStringE D q i j n =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (-(n : ℤ)) *
           (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹) •
         (k D q (D.simpleTorus j + (n : ℤ) • D.simpleTorus i) -
           k D q (-(D.simpleTorus j + (n : ℤ) • D.simpleTorus i))) := by
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   have h := quantumFactorial_smul_adString_comm hij le_rfl hfac
   have hn' := quantumFactorial_ne_zero_of_le (Nat.le_succ n) hfac
   have h2 : 2 * (n.choose 2 : ℤ) = n * (n - 1) := by
@@ -691,33 +686,28 @@ theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
 
 /-! ### The quantum Serre combination of `Fᵢ Kᵢ` with the top raising string -/
 
-/-- Lowering `x_(k+1)` by the twisted commutator with `Fᵢ Kᵢ`, when `n = -aᵢⱼ`. -/
-theorem adStringE_succ_mul_fK_sub {i j : ι} (hij : i ≠ j) {n k : ℕ}
+/-- Lowering `x_(k+1)` by the twisted commutator with `Fᵢ Kᵢ`, when `n = -aᵢⱼ` and
+`[k + 1]ᵢ! ≠ 0`. -/
+theorem adStringE_succ_mul_fK_sub {i j : ι} {n k : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (hk : quantumFactorial (q ^ D.symmetrizer i) (k + 1) ≠ 0) :
     adStringE D q i j (k + 1) * (f D q i * simpleK D q i) -
         (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) •
           ((f D q i * simpleK D q i) * adStringE D q i j (k + 1)) =
       -quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) - k) • adStringE D q i j k := by
-  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hk
-  have hlow := congrArg (· * simpleK D q i) (adStringE_succ_mul_f_sub hij k hk)
-  have hexp : (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((n : ℤ) - k - 1)) *
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * ((k + 1 : ℕ) : ℤ)) = 1 := by
-    rw [← zpow_add₀ hq, ← zpow_zero (q ^ D.symmetrizer i)]; congr 1; push_cast; omega
-  simp only [sub_mul, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK, mul_one] at hlow
-  rw [mul_assoc (f D q i), simpleK_mul_adStringE, mul_smul_comm, hn]
-  rw [hn] at hexp
-  simp only [← mul_assoc] at hlow ⊢
-  linear_combination (norm := module) hlow +
-    (-hexp) • (f D q i * adStringE D q i j (k + 1) * simpleK D q i)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
+  have h := qCommString_succ_mul_fK_sub (commute_e_f D q hij.symm).eq (simpleK_mul_e D q i j) k hk
+  rwa [← adStringE_def, ← adStringE_def, ← hn,
+    show -(D.cartan i j + 2 * ((k : ℤ) + 1)) = D.cartan i j + 2 * ((n : ℤ) - k - 1) by omega] at h
 
 /-- The quantum Serre combination of `Fᵢ Kᵢ` (in the role of `Eᵢ`) with the top raising string
-`xₙ`, `n = -aᵢⱼ` (in the role of `Eⱼ`), vanishes. -/
-theorem sum_fK_adStringE_eq_zero {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : (n : ℤ) = -D.cartan i j)
+`xₙ` (in the role of `Eⱼ`) vanishes, for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`. -/
+theorem sum_fK_adStringE_eq_zero {i j : ι} {n : ℕ} (hn : (n : ℤ) = -D.cartan i j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (n + 1) ≠ 0) :
     ∑ r ∈ range (n + 2), (-1 : K) ^ r •
       (quantumDividedPower (q ^ D.symmetrizer i) (f D q i * simpleK D q i) r *
         adStringE D q i j n *
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i * simpleK D q i) (n + 1 - r)) = 0 := by
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   set Z := f D q i * simpleK D q i
   set S : ℕ → QuantizedEnvelopingAlgebra D q := fun r => MulOpposite.unop
     (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (MulOpposite.op Z)
@@ -741,7 +731,7 @@ theorem sum_fK_adStringE_eq_zero {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : (n :
       refine smul_right_injective _ (hne r (by omega)) ?_
       simp only
       obtain ⟨k, hk⟩ : ∃ k, n - r = k + 1 := ⟨n - r - 1, by omega⟩
-      have hlow := adStringE_succ_mul_fK_sub hij hn
+      have hlow := adStringE_succ_mul_fK_sub hn
         (quantumFactorial_ne_zero_of_le (by omega : k + 1 ≤ n + 1) hfac)
       rw [show D.cartan i j + 2 * ((n : ℤ) - k - 1) = D.cartan i j + 2 * (r : ℤ) by omega,
         show (n : ℤ) - k = r + 1 by omega] at hlow

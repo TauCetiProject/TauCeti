@@ -40,6 +40,8 @@ values in a strictly convex space see `MeasureTheory.eLpNorm_add_eq_add_iff`.
 ## Main results
 
 * `TauCeti.lintegral_mul_eq_iff`: the equality case of Hölder's inequality in `ℝ≥0∞`.
+* `TauCeti.lintegral_rpow_mul_rpow_one_sub_eq_iff`: the same for the form
+  `∫ f ^ p * g ^ (1 - p) ≤ (∫ f) ^ p * (∫ g) ^ (1 - p)`, `0 < p < 1`, of the inequality.
 * `TauCeti.rpow_lintegral_eq_measure_univ_rpow_mul_iff`: the equality case of Hölder's inequality
   against the constant `1`, `(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`, on a finite measure space.
 * `TauCeti.lintegral_Lp_add_eq_iff`: the equality case of Minkowski's inequality in `ℝ≥0∞`.
@@ -89,6 +91,25 @@ theorem lintegral_mul_eq_iff {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) 
     simp only [Pi.smul_apply, Pi.pow_apply, smul_eq_mul, ha]
     rw [ENNReal.mul_inv (.inl hc0) (.inl ENNReal.coe_ne_top), mul_mul_mul_comm,
       ENNReal.inv_mul_cancel hc0 ENNReal.coe_ne_top, one_mul]
+
+/-- **Equality in Hölder's inequality** in the form
+`∫ f ^ p * g ^ (1 - p) ≤ (∫ f) ^ p * (∫ g) ^ (1 - p)` for `0 < p < 1`
+(`ENNReal.lintegral_mul_norm_pow_le`): if `∫ f` and `∫ g` are finite and nonzero, equality holds
+exactly when `f = c g` almost everywhere for some `c > 0`. -/
+theorem lintegral_rpow_mul_rpow_one_sub_eq_iff {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
+    (hf0 : ∫⁻ a, f a ∂μ ≠ 0) (hftop : ∫⁻ a, f a ∂μ ≠ ∞)
+    (hg0 : ∫⁻ a, g a ∂μ ≠ 0) (hgtop : ∫⁻ a, g a ∂μ ≠ ∞) :
+    ∫⁻ a, f a ^ p * g a ^ (1 - p) ∂μ = (∫⁻ a, f a ∂μ) ^ p * (∫⁻ a, g a ∂μ) ^ (1 - p) ↔
+      ∃ c : ℝ≥0, 0 < c ∧ f =ᵐ[μ] fun a ↦ (c : ℝ≥0∞) * g a := by
+  have hfp (a : α) : (f a ^ p) ^ p⁻¹ = f a := ENNReal.rpow_rpow_inv hp0.ne' _
+  have hgp (a : α) : (g a ^ (1 - p)) ^ (1 - p)⁻¹ = g a :=
+    ENNReal.rpow_rpow_inv (sub_pos.2 hp1).ne' _
+  simpa only [hfp, hgp, one_div, inv_inv] using
+    lintegral_mul_eq_iff (hf.pow_const p) (hg.pow_const (1 - p))
+      (Real.HolderConjugate.inv_one_sub_inv hp0 hp1)
+      (by simpa only [hfp] using hf0) (by simpa only [hfp] using hftop)
+      (by simpa only [hgp] using hg0) (by simpa only [hgp] using hgtop)
 
 /-- **Equality in Hölder's inequality against the constant `1`**: for a finite measure `μ`,
 `p > 1` and `∫ f ^ p < ∞`, the inequality `(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`

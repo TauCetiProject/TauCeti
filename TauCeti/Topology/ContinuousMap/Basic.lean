@@ -18,8 +18,9 @@ The iterates `φ^[n]` of a continuous self-map `φ`, as continuous maps, compose
 numbers of iterations (`ContinuousMap.mk_iterate_comp_mk_iterate`).
 
 The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`
-(`ContinuousMap.preimage_inclusion_singleton`): this is the hypothesis under which it induces a map
-of local homology at a point.
+(`ContinuousMap.preimage_inclusion_singleton`), and the exchange of the factors of a product takes
+only `(x, y)` to `(y, x)` (`ContinuousMap.preimage_prodSwap_singleton`): this is the hypothesis
+under which they induce maps of local homology at a point.
 
 Commutative squares of continuous maps paste to commutative rectangles, side by side
 (`ContinuousMap.comp_eq_comp_horiz`) and on top of each other (`ContinuousMap.comp_eq_comp_vert`).
@@ -52,6 +53,11 @@ theorem mk_iterate_comp_mk_iterate {X : Type*} [TopologicalSpace X] (φ : C(X, X
 theorem preimage_inclusion_singleton {X : Type*} [TopologicalSpace X] {s t : Set X} (h : s ⊆ t)
     (a : s) : inclusion h ⁻¹' {Set.inclusion h a} = {a} :=
   Set.ext fun _ ↦ (Set.inclusion_injective h).eq_iff
+
+/-- The exchange `(x, y) ↦ (y, x)` of the factors takes only `(x, y)` to `(y, x)`. -/
+theorem preimage_prodSwap_singleton {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (x : X) (y : Y) : (prodSwap : C(X × Y, Y × X)) ⁻¹' {(y, x)} = {(x, y)} :=
+  Set.ext fun _ ↦ Prod.swap_injective.eq_iff (b := (x, y))
 
 /-! ### Pasting commutative squares -/
 

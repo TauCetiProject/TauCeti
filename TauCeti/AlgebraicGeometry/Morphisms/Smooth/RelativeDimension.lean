@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Smooth.KrullDimension
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.CategoryTheory.Limits.EpiMono
+import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
@@ -60,6 +61,10 @@ subsets of a Jacobson scheme, so they contain closed points.
   between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
   dimension `m - n`, and `n ≤ m` if the source is nonempty
   (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_toNat_trdeg_functionField`:
+  a smooth integral scheme has relative dimension given by its function field;
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_smoothOfRelativeDimension`: a smooth morphism
+  with connected source has a unique relative dimension;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -73,6 +78,10 @@ subsets of a Jacobson scheme, so they contain closed points.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, Section 10.
+* [HodgeConjecture, `Equidimensional.lean`](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/Equidimensional.lean)
+  proves the complex-field existence and dimension identification. Its chart comparison argument
+  is adapted in `existsUnique_smoothOfRelativeDimension`. The function-field formula uses
+  `topologicalKrullDim_eq_toNat_trdeg_functionField`.
 -/
 
 public section
@@ -192,6 +201,15 @@ theorem topologicalKrullDim_eq_of_smoothOfRelativeDimension [Nonempty X]
     rw [← hdim x hx, ringKrullDim_stalk_eq_coheight]
     exact coheight_le_topologicalKrullDim x
 
+/-- A smooth integral scheme over a field is smooth of relative dimension the
+transcendence degree of its function field. -/
+theorem smoothOfRelativeDimension_toNat_trdeg_functionField [X.Over (Spec (.of k))]
+    [IsIntegral X] [Smooth (X ↘ Spec (.of k))] :
+    SmoothOfRelativeDimension (Algebra.trdeg k X.functionField).toNat
+      (X ↘ Spec (.of k)) :=
+  smoothOfRelativeDimension_of_topologicalKrullDim_eq _ <|
+    topologicalKrullDim_eq_toNat_trdeg_functionField k
+
 /-- A smooth curve over a field, an integral smooth scheme whose function field is an algebraic
 function field of one variable, is smooth of relative dimension one. -/
 theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))] [IsIntegral X]
@@ -207,6 +225,31 @@ end TauCeti.AlgebraicGeometry
 namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
+
+/-- A smooth morphism with connected source has a unique relative dimension. -/
+theorem existsUnique_smoothOfRelativeDimension {X S : Scheme.{u}} (f : X ⟶ S)
+    [Smooth f] [ConnectedSpace X] :
+    ∃! n : ℕ, SmoothOfRelativeDimension n f := by
+  classical
+  choose U n hx hn using f.exists_smoothOfRelativeDimension_ι_comp_of_smooth
+  have hloc : IsLocallyConstant n := by
+    apply (IsLocallyConstant.iff_exists_open _).mpr
+    intro x
+    refine ⟨U x, (U x).isOpen, hx x, ?_⟩
+    intro y hy
+    have := hn y
+    have := hn x
+    exact f.relativeDimension_eq_of_mem (U := U y) (V := U x) (hx y) hy
+  obtain ⟨x⟩ : Nonempty X := inferInstance
+  have hglobal : SmoothOfRelativeDimension (n x) f := by
+    apply IsZariskiLocalAtSource.of_forall_exists_ι_comp
+    intro y
+    exact ⟨U y, hx y, (hloc.apply_eq_of_preconnectedSpace y x) ▸ hn y⟩
+  refine ⟨n x, hglobal, ?_⟩
+  intro m hm
+  have : SmoothOfRelativeDimension (n x) f := hglobal
+  have : SmoothOfRelativeDimension m f := hm
+  exact PureRelativeDimension.unique (d := m) (e := n x) f
 
 /-- A nonempty fibre of a morphism smooth of relative dimension `n` has dimension `n`. -/
 theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.{u}}

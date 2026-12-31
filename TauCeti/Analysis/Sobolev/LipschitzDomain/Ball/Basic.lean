@@ -169,7 +169,8 @@ theorem exists_contDiff_graph_of_mem_frontier_ball (c : WithLp 2 (ℝ × E)) {r 
   obtain ⟨e, hex, he⟩ := exists_affineIsometryEquiv_symm_mem_ball_iff c hr hx
   -- The hemisphere `r - √(r² - ‖ρ y‖²)` for a smooth `ρ` equal to the identity near `0` with values
   -- in `ball 0 (r / 2)`, so that the square root stays away from `0`.
-  obtain ⟨ρ, hρ, hρ0, hρr⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) (half_pos hr)
+  obtain ⟨ρ, hρ, hρ0, hρr, -⟩ :=
+    exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) (half_pos hr)
   obtain ⟨ε, hε, hερ⟩ := Metric.eventually_nhds_iff_ball.1 hρ0
   have hpos : ∀ y : E, r ^ 2 - ‖ρ y‖ ^ 2 ≠ 0 := fun y ↦ by
     have := mem_ball_zero_iff.1 (hρr y)

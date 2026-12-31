@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Matrices as continuous bilinear forms
@@ -41,11 +42,18 @@ of continuous bilinear forms applies to paths of matrices.
   `Mᵀ`.
 * `Matrix.nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero`: the bilinear form
   of `M` is nondegenerate exactly when `M` is invertible.
+* `Matrix.toContinuousLinearMap₂'_mulVec_add`: the bilinear form of `Aᵀ * P + P * A` in terms of
+  that of `P`.
 * `Matrix.hasDerivWithinAt_toContinuousLinearMap₂'`: entrywise derivatives of a path of matrices
   give the derivative of its bilinear forms.
+* `HasFDerivAt.isLittleO_fderiv_toContinuousLinearMap₂'_sub`: near a zero `x₀` of a map `f` with
+  derivative `A`, the derivative of `x ↦ (x - x₀) ⬝ᵥ P *ᵥ (x - x₀)` in the direction `f x` is
+  `(x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)` up to `o(‖x - x₀‖ ^ 2)`.
 -/
 
 public section
+
+open Asymptotics Topology
 
 namespace Matrix
 
@@ -64,6 +72,16 @@ noncomputable def toContinuousLinearMap₂' (M : Matrix n n 𝕜) :
 theorem toContinuousLinearMap₂'_apply (M : Matrix n n 𝕜) (x y : n → 𝕜) :
     M.toContinuousLinearMap₂' x y = x ⬝ᵥ M *ᵥ y := by
   simp [toContinuousLinearMap₂', toLinearMap₂'_apply']
+
+/-- **The Lyapunov identity.** For the bilinear form `B` of `P`, the sum
+`B x (A *ᵥ y) + B (A *ᵥ x) y` is the value at `(x, y)` of the bilinear form of `Aᵀ * P + P * A`. For
+`x = y` the sum is the derivative of the quadratic form `x ↦ B x x` at `x` in the direction
+`A *ᵥ x`. -/
+theorem toContinuousLinearMap₂'_mulVec_add (A P : Matrix n n 𝕜) (x y : n → 𝕜) :
+    P.toContinuousLinearMap₂' x (A *ᵥ y) + P.toContinuousLinearMap₂' (A *ᵥ x) y =
+      x ⬝ᵥ (Aᵀ * P + P * A) *ᵥ y := by
+  simp only [toContinuousLinearMap₂'_apply, add_mulVec, dotProduct_add, ← mulVec_mulVec]
+  rw [dotProduct_mulVec x Aᵀ, vecMul_transpose, add_comm]
 
 /-- Forgetting continuity of the bilinear form of `M` gives `Matrix.toLinearMap₂'`. -/
 @[simp]
@@ -139,6 +157,21 @@ theorem continuousOn_toContinuousLinearMap₂' {X : Type*} [TopologicalSpace X]
     continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
       (continuous_id.matrix_elem i j).comp_continuousOn hA
   exact toContinuousLinearMap₂'CLM.continuous.comp_continuousOn h
+
+/-- **The derivative of a quadratic function along a map.** Let `f x₀ = 0` and let the matrix `A` be
+the derivative of `f` at `x₀`. As `x → x₀`, the derivative at `x` of
+`x ↦ (x - x₀) ⬝ᵥ P *ᵥ (x - x₀)` in the direction `f x` differs from its value
+`(x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)` for the linear map `x ↦ A *ᵥ (x - x₀)` by
+`o(‖x - x₀‖ ^ 2)`. -/
+theorem _root_.HasFDerivAt.isLittleO_fderiv_toContinuousLinearMap₂'_sub
+    {f : (n → 𝕜) → n → 𝕜} {x₀ : n → 𝕜} {A : Matrix n n 𝕜}
+    (hA : HasFDerivAt f A.mulVecLin.toContinuousLinearMap x₀) (hf₀ : f x₀ = 0)
+    (P : Matrix n n 𝕜) :
+    (fun x ↦ fderiv 𝕜 (fun x ↦ P.toContinuousLinearMap₂' (x - x₀) (x - x₀)) x (f x) -
+      (x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ ^ 2 := by
+  simpa only [LinearMap.coe_toContinuousLinearMap', mulVecLin_apply,
+    toContinuousLinearMap₂'_mulVec_add] using
+      hA.isLittleO_fderiv_apply_self_sub (B := P.toContinuousLinearMap₂') hf₀
 
 end ContinuousBilinearForm
 

@@ -90,6 +90,13 @@ theorem parityTwist_app_inv (X Y Z : TLCat R δ) :
       ((-1) ^ (X.as * Y.as * Z.as) : ℤˣ) • 𝟙 (X ⊗ Y ⊗ Z) := by
   rw [parityTwist, Preadditive.smul_iso_inv, Int.units_inv_eq_self, Iso.refl_inv]
 
+/-- On three copies of `of n` the parity twist is multiplication by the unit `(-1) ^ n` of `R`. -/
+theorem parityTwist_app_self (X : TLCat R δ) :
+    ((parityTwist R δ).app X X X).hom = (((-1) ^ X.as : Rˣ) : R) • 𝟙 _ := by
+  have h : Even (X.as * X.as * X.as) ↔ Even X.as := by simp [Nat.even_mul]
+  rw [parityTwist_app_hom, neg_one_pow_congr h]
+  rcases Nat.even_or_odd X.as with hX | hX <;> simp [hX.neg_one_pow]
+
 /-- Multiplication by the sign `TLDiagram.tensorSign n k = (-1) ^ (n * k.choose 2)` on
 `of n ⊗ of k`. -/
 private noncomputable def tensorSignIso (X Y : TLCat R δ) : X ⊗ Y ≅ X ⊗ Y :=

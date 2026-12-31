@@ -12,9 +12,11 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.InformationTheory.DifferentialEntropy.Convolution
 import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
 import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 
 /-!
 # Differential entropy at the two ends of the heat flow
@@ -49,6 +51,10 @@ summand does not decrease the entropy. In the other direction the maximum entrop
 second moment constraint (`TauCeti.differentialEntropy_le_of_integral_norm_sq_le`) gives
 `h_t ≤ (d / 2) log (2πe (∫ ‖x‖² dμ + t d) / d)`, which exceeds `(d / 2) log (2πe t)` by
 `(d / 2) log (1 + ∫ ‖x‖² dμ / (t d)) → 0`.
+
+For a Gaussian law the whole flow is explicit: for positive semidefinite `S` and `t > 0`,
+`h(N(m, S) ∗ N(0, t • 1)) = (1/2) log ((2πe)^d det (S + t • 1))`
+(`TauCeti.differentialEntropy_multivariateGaussian_conv`).
 
 ## References
 
@@ -196,5 +202,16 @@ theorem tendsto_differentialEntropy_conv_sub_atTop [IsProbabilityMeasure μ] (h�
     exact (EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).2 ht
   · filter_upwards [hup] with t ht
     exact (EReal.sub_le_sub ht le_rfl).trans_eq (by simp [g])
+
+/-- **Differential entropy of a Gaussian law along the heat flow.**
+`h(N(m, S) ∗ N(0, t • 1)) = (1/2) log ((2πe)^d det (S + t • 1))` for positive semidefinite `S` and
+`t > 0`. -/
+theorem differentialEntropy_multivariateGaussian_conv (m : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    differentialEntropy (multivariateGaussian m S ∗ multivariateGaussian 0 (t • 1)) =
+      ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (S + t • 1).det) / 2 : ℝ) : EReal) := by
+  rw [Probability.multivariateGaussian_conv_multivariateGaussian _ _ hS
+    (PosSemidef.one.smul ht.le), add_zero,
+    differentialEntropy_multivariateGaussian (hS.posDef_add_smul_one ht)]
 
 end TauCeti

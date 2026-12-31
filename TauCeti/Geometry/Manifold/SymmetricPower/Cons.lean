@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Polynomial.SymmetricPower.Cons
 import TauCeti.Data.Fin.Sum
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -94,15 +95,11 @@ omit [Fintype ι] in
 private theorem fderiv_consBlock_injective [Finite ι] (m : Option ι → ℕ) (a : ℂ)
     (c : ∀ i, Fin (m i) → ℂ) :
     Function.Injective (fderiv ℂ (consBlock m a) c) := by
-  classical
-  let := Fintype.ofFinite ι
   have hf (i) : DifferentiableAt ℂ (consBlockMap m a i) (c i) :=
     (analyticAt_consBlockMap m a i (c i)).differentiableAt
   let d := fun i => fderiv ℂ (consBlockMap m a i) (c i)
-  -- Native pi differentiation composes every block with its projection in one step.
-  have hd : HasFDerivAt (consBlock m a) (ContinuousLinearMap.piMap d) c := by
-    rw [consBlock, ContinuousLinearMap.piMap]
-    exact hasFDerivAt_pi.mpr fun i => (hf i).hasFDerivAt.comp c (hasFDerivAt_apply i c)
+  have hd : HasFDerivAt (consBlock m a) (ContinuousLinearMap.piMap d) c :=
+    hasFDerivAt_piMap fun i => (hf i).hasFDerivAt
   rw [hd.fderiv, ContinuousLinearMap.coe_piMap']
   refine Function.Injective.piMap fun i => ?_
   cases i with

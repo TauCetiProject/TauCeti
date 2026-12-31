@@ -32,6 +32,10 @@ instance a Polish space, a weakly convergent sequence is tight.
 
 * `TauCeti.isCompact_closure_of_isTightMeasureSet_of_mass_le`: Prokhorov's theorem for finite
   measures, a tight set with uniformly bounded mass has compact closure.
+* `MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating`: on a compact
+  Hausdorff space, finite measures of eventually bounded mass converge weakly to a finite measure
+  `μ` if their values under a family of continuous functions that determines `μ` converge to the
+  values at `μ`.
 * `TauCeti.exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero`: finite measures
   eventually carried by a compact set, with bounded mass, converge along an ultrafilter to a finite
   measure carried by that set.
@@ -95,6 +99,26 @@ theorem isCompact_closure_of_isTightMeasureSet_of_mass_le {S : Set (FiniteMeasur
     fun μ hμ => ⟨hmass μ hμ, fun j => ENNReal.coe_le_coe.mp ?_⟩
   simpa using (measure_mono (compl_subset_compl.mpr
     (Set.subset_accumulate (s := K) (x := j)))).trans (hK_tail j μ hμ)
+
+/-- **Weak convergence from a separating family.** Let `X` be a compact Hausdorff space, and let
+`F k` be continuous functions of a finite measure on `X` whose values determine the finite measure
+`μ`. If the masses of the finite measures `μs i` are eventually bounded, and `F k (μs i)` converges
+to `F k μ` for every `k`, then `μs i` converges weakly to `μ`. -/
+theorem _root_.MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating
+    [CompactSpace α] {ι κ : Type*} {Y : κ → Type*} [∀ k, TopologicalSpace (Y k)]
+    [∀ k, T2Space (Y k)] {F : (k : κ) → FiniteMeasure α → Y k} (hF : ∀ k, Continuous (F k))
+    {l : Filter ι} {μs : ι → FiniteMeasure α} {μ : FiniteMeasure α}
+    (hsep : ∀ ν, (∀ k, F k ν = F k μ) → ν = μ)
+    (hmass : l.IsBoundedUnder (· ≤ ·) fun i ↦ (μs i).mass)
+    (h : ∀ k, Tendsto (fun i ↦ F k (μs i)) l (𝓝 (F k μ))) : Tendsto μs l (𝓝 μ) := by
+  -- The measures eventually lie in a compact set, where `μ` is the only cluster point.
+  obtain ⟨C, hC⟩ := hmass.eventually_le
+  refine (isCompact_setOfPred_finiteMeasure_le_of_compactSpace α
+    C).tendsto_nhds_of_unique_mapClusterPt hC fun ν _ hν ↦ hsep ν fun k ↦ ?_
+  -- The cluster point supplies the `NeBot` instance needed by `tendsto_nhds_unique`.
+  have := hν.clusterPt.neBot
+  exact tendsto_nhds_unique (((hF k).tendsto ν).mono_left inf_le_left)
+    ((tendsto_map' (h k)).mono_left inf_le_right)
 
 /-- **Prokhorov's theorem along an ultrafilter, for measures carried by a compact set.** Finite
 measures eventually carried by a compact set `K`, with mass eventually at most `C`, converge along

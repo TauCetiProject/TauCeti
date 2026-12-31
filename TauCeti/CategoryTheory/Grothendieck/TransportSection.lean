@@ -20,12 +20,17 @@ through that existing category. This presentation retains the original fiber
 carriers, so its automorphisms can be identified with compatible families of
 fiber automorphisms, with transitions given by transport and conjugation.
 
+For a base arrow, `inv_naturality` uses only the invertibility of the components
+at its endpoints. The criterion `isIso_iff_isIso_app` detects isomorphisms of
+transport sections in the fibers, with arbitrary transition maps.
+
 The completed-label isomorphisms below require only invertibility of the chosen
 label and limits at its specified endpoints. They use the existing section
 coefficient diagrams, rather than a second construction of coefficient maps.
 Their projections are the represented fiber arrows; identity, composition and
 inversion agree with those of labels.
 
+The inverse square and groupoid use Mathlib's `CommSq.horiz_inv` and `Groupoid.ofIsIso`.
 The constructions use Mathlib's `Grothendieck.ι`, `Aut.autMulEquivOfIso`,
 `Functor.mapAut`, `GrpCat.sectionsSubgroup` and `HasLimit.isoOfNatIso`.
 
@@ -255,20 +260,34 @@ theorem inv_app {s t : TransportSection L} (α : s ⟶ t) [IsIso α] (d : D) :
     (inv α).app d = inv (α.app d) :=
   (evaluation d).map_inv α
 
+/-- If the two endpoint components are invertible, their inverses commute with transport. -/
+@[reassoc]
+theorem inv_naturality {s t : TransportSection L} (α : s ⟶ t)
+    {d e : D} [IsIso (α.app d)] [IsIso (α.app e)] (f : d ⟶ e) :
+    (L.map f).toFunctor.map (inv (α.app d)) ≫ s.map f = t.map f ≫ inv (α.app e) := by
+  exact (CommSq.horiz_inv (f := (L.map f).toFunctor.mapIso (asIso (α.app d)))
+    (i := asIso (α.app e)) ⟨α.naturality f⟩).w
+
+/-- A morphism of transport sections is invertible exactly when each fiber component is.
+This applies to compatible systems along reduction functors and needs no invertibility
+of the transition maps. -/
+theorem isIso_iff_isIso_app {s t : TransportSection L} (α : s ⟶ t) :
+    IsIso α ↔ ∀ d, IsIso (α.app d) := by
+  constructor
+  · intro h d
+    exact app_isIso α d
+  · intro h
+    let β : t ⟶ s := ⟨fun d => inv (α.app d), fun f => inv_naturality α f⟩
+    exact ⟨⟨β, by apply Hom.ext; funext d; exact IsIso.hom_inv_id (α.app d),
+      by apply Hom.ext; funext d; exact IsIso.inv_hom_id (α.app d)⟩⟩
+
 section GroupoidFibers
 
 variable [∀ d, IsGroupoid (L.obj d)]
 
-/-- A vertical morphism is inverted in every fiber. -/
-noncomputable instance : Groupoid (TransportSection L) where
-  inv α := ⟨fun d => inv (α.app d), by
-    intro d e f
-    apply (cancel_mono (α.app e)).mp
-    simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [← α.naturality, ← Category.assoc, ← Functor.map_comp]
-    simp⟩
-  inv_comp α := by apply Hom.ext; funext d; simp
-  comp_inv α := by apply Hom.ext; funext d; simp
+/-- If every fiber is a groupoid, the category of transport sections is a groupoid. -/
+noncomputable instance : Groupoid (TransportSection L) :=
+  Groupoid.ofIsIso (fun α => (isIso_iff_isIso_app α).2 (fun _ => inferInstance))
 
 end GroupoidFibers
 
