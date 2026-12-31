@@ -638,7 +638,9 @@ theorem PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt [DecidableEq ι] {A W : 
 theorem PosDef.exists_posDef_mul_self_eq [DecidableEq ι] {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
     ∃ c : GL ι 𝕜, (c : Matrix ι ι 𝕜).PosDef ∧ (c : Matrix ι ι 𝕜) * c = A := by
   have h := hA.isStrictlyPositive.sqrt
-  exact ⟨h.isUnit.unit, isStrictlyPositive_iff_posDef.1 h,
+  refine ⟨h.isUnit.unit, ?_⟩
+  rw [h.isUnit.unit_spec]
+  exact ⟨isStrictlyPositive_iff_posDef.1 h,
     CFC.sqrt_mul_sqrt_self A hA.isStrictlyPositive.nonneg⟩
 
 /-- For `g` in `GLₙ` the matrix `star g * g` is the square of a matrix of the same form. -/

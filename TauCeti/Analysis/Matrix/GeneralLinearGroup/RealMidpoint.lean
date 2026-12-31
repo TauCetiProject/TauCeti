@@ -62,16 +62,17 @@ private theorem star_mul_map_mul_eq_self {k c : GL ι ℂ} (hk : map (starRingEn
   have hsq : star k * c' * k * (star k * c' * k) = c * c := by
     calc _ = star k * c' * (k * star k) * c' * k := by group
       _ = _ := by rw [← inv_inv (k * star k), h1, hck]; group
-  have hp : ((star k * c' * k : GL ι ℂ) : Matrix ι ι ℂ).PosDef :=
-    hc'p.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit k.isUnit)
+  have hp : ((star k * c' * k : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
+    rw [Units.val_mul, Units.val_mul, Units.coe_star, star_eq_conjTranspose]
+    exact hc'p.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit k.isUnit)
   exact Units.ext ((CFC.mul_self_eq_mul_self_iff _ _ hp.isStrictlyPositive.nonneg
-    hc.isStrictlyPositive.nonneg).1 (congrArg Units.val hsq))
+    hc.isStrictlyPositive.nonneg).1 (by rw [← Units.val_mul, hsq, Units.val_mul]))
 
 /-- **The midpoint of `star g * g` and its complex conjugate is real.** For `g` in `GLₙ(ℂ)` with
-entrywise conjugate `g'` there is a self-adjoint `c` with `star g' * g' = star g * (c * c) * g`
+entrywise conjugate `g'` there is a positive definite `c` with `star g' * g' = star g * (c * c) * g`
 such that `star g * c * g` is `star s * s` for a real matrix `s`. -/
 theorem exists_real_star_mul_self_eq (g : GL ι ℂ) :
-    ∃ (s : GL ι ℝ) (c : GL ι ℂ), star c = c ∧
+    ∃ (s : GL ι ℝ) (c : GL ι ℂ), (c : Matrix ι ι ℂ).PosDef ∧
       star (map (algebraMap ℝ ℂ) s) * map (algebraMap ℝ ℂ) s = star g * c * g ∧
       star (map (starRingEnd ℂ) g) * map (starRingEnd ℂ) g = star g * (c * c) * g := by
   obtain ⟨k, hk⟩ : ∃ k, map (starRingEnd ℂ) g = k * g := ⟨map (starRingEnd ℂ) g * g⁻¹, by group⟩
@@ -82,7 +83,8 @@ theorem exists_real_star_mul_self_eq (g : GL ι ℂ) :
       ← mul_assoc, right_eq_mul] at h
     exact eq_inv_of_mul_eq_one_left h
   obtain ⟨c, hc, hck⟩ := (Units.isStrictlyPositive_star_mul k).posDef.exists_posDef_mul_self_eq
-  replace hck : c * c = star k * k := Units.ext hck
+  replace hck : c * c = star k * k :=
+    Units.ext <| by rw [Units.val_mul, hck, Units.val_mul, Units.coe_star]
   have hrσ : map (starRingEnd ℂ) (star g * c * g) = star g * c * g := by
     rw [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp), hk, star_mul]
     conv_rhs => rw [← star_mul_map_mul_eq_self hσk hc hck]
@@ -92,8 +94,7 @@ theorem exists_real_star_mul_self_eq (g : GL ι ℂ) :
     exact hc.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit g.isUnit)
   obtain ⟨s, hs⟩ := hpos.exists_star_map_mul_map_eq
     (by rw [← GeneralLinearGroup.val_map_apply, hrσ])
-  refine ⟨s, c, Units.ext ((Units.coe_star c).trans hc.isHermitian.isSelfAdjoint.star_eq),
-    Units.ext hs, ?_⟩
+  refine ⟨s, c, hc, Units.ext hs, ?_⟩
   rw [hk, star_mul, hck]
   group
 

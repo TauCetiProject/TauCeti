@@ -48,8 +48,11 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem :
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℝ n).hom).2 = I ↔
       ∀ g ∈ hopfIdealPointsSubgroup n I ℂ, star g ∈ hopfIdealPointsSubgroup n I ℂ := by
   have hconj {g : GL (Fin n) ℂ} (hg : g ∈ hopfIdealPointsSubgroup n I ℂ) :
-      GeneralLinearGroup.map (starRingEnd ℂ) g ∈ hopfIdealPointsSubgroup n I ℂ :=
-    map_mem_hopfIdealPointsSubgroup n I Complex.conjAe.toAlgHom hg
+      GeneralLinearGroup.map (starRingEnd ℂ) g ∈ hopfIdealPointsSubgroup n I ℂ := by
+    have hc : ((Complex.conjAe.toAlgHom : ℂ →ₐ[ℝ] ℂ) : ℂ →+* ℂ) = starRingEnd ℂ :=
+      RingHom.ext fun x ↦ by simp
+    rw [← hc]
+    exact map_mem_hopfIdealPointsSubgroup n I _ hg
   constructor
   · intro hI g hg
     have hstar : star g = GeneralLinearGroup.map (starRingEnd ℂ)
@@ -69,24 +72,12 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem :
         simp [Units.coe_star]
       rw [hg']
       exact hconj (h _ (inv_mem hg))
-    set θ := (inverseTransposeCoordinateIso ℝ n).hom.hom
-    have hle : I.comapOfSurjective θ
-        (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℝ n).hom).2 ≤ I := by
-      have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℝ n) I) :=
-        HopfAlgebra.isReduced_of_charZero ℝ _
-      refine HopfIdeal.le_of_quotientPointsSubgroup_le (K := ℂ) fun q hq ↦ ?_
-      rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      rw [← pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff] at hq
-      have hθ := hinv hq
-      rw [← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
-        pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hθ
-      have := hθ _ (HopfIdeal.mem_comapOfSurjective.mp hx)
-      rw [← inverseTransposeCoordinateIso_hom_hom_apply_apply x]
-      exact this
-    exact HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le _ I hle
-      (by simpa only [← Iso.symm_hom, inverseTransposeCoordinateIso_symm] using hle)
+    have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℝ n) I) :=
+      HopfAlgebra.isReduced_of_charZero ℝ _
+    refine comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_le.2
+      (HopfIdeal.le_of_quotientPointsSubgroup_le (K := ℂ) fun q hq ↦ ?_)
+    rw [← pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff] at hq ⊢
+    exact mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff.2 (hinv hq)
 
 /-- The real points of a transpose-stable closed subgroup of `GLₙ` form a self-adjoint linear
 group. -/

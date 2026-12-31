@@ -85,8 +85,9 @@ private theorem exists_forall_conj_mem_unitarySubgroup :
   let S : Matrix (Fin m) (Fin m) ℂ := ((star b * b : GL (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ) +
     ((map (starRingEnd ℂ) (star b * b) : GL (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ)
   have hS : S.PosDef := by
+    simp only [S, map_mul, ← GeneralLinearGroup.star_map (f := starRingEnd ℂ) (fun _ ↦ by simp),
+      Units.val_mul, Units.coe_star]
     refine (Units.isStrictlyPositive_star_mul b).posDef.add ?_
-    rw [map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp)]
     exact (Units.isStrictlyPositive_star_mul _).posDef
   have hSre : S.map (starRingEnd ℂ) = S := by
     ext i j

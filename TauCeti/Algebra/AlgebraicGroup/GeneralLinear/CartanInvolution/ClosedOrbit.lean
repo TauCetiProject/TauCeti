@@ -177,8 +177,10 @@ theorem exists_forall_star_matrixHom_mulVec_eq {w : Fin m → ℝ}
     simp [EuclideanSpace.norm_eq]
   have hmin (g) : ‖v‖ ≤ ‖T g v‖ := by
     obtain ⟨s, c, hc, hs, hg'⟩ := exists_real_star_mul_self_eq g
+    have hcs : star c = c :=
+      Units.ext ((Units.coe_star c).trans hc.isHermitian.isSelfAdjoint.star_eq)
     exact (hreal s).trans
-      (Representation.norm_apply_le_of_star_mul_self_eq hT hc hs hg' le_rfl (hconj g).le)
+      (Representation.norm_apply_le_of_star_mul_self_eq hT hcs hs hg' le_rfl (hconj g).le)
   have hfix (g) : T g v = v ↔
       (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w') = Complex.ofReal ∘ w' := by
     rw [hTv, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit Q.isUnit).eq_iff]
