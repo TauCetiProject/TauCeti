@@ -14,7 +14,8 @@ import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 The nonzero squares of a finite field `F` form a subgroup of index at most two in `Fˣ`, so the
 product of two nonsquares is a square. In characteristic two every element is a square and the
-statement is vacuous; otherwise it is multiplicativity of the quadratic character.
+statement is vacuous; otherwise it is multiplicativity of the quadratic character. In odd
+characteristic nonsquares exist, so a field in which every element is a square is then infinite.
 
 In a finite field `F` of odd characteristic some `x` has both `x` and `1 - x` nonsquares. Indeed,
 multiplication by a fixed nonsquare sends the nonzero squares injectively to the nonsquares, so
@@ -28,6 +29,8 @@ relation `{x, 1 - x} = 0` kills the two-torsion symbol `{g, g}`.
 
 ## Main results
 
+* `TauCeti.infinite_of_forall_isSquare`: a field of characteristic other than `2` in
+  which every element is a square is infinite.
 * `TauCeti.FiniteField.isSquare_mul_of_not_isSquare`: in a finite field, the product of two
   nonsquares is a square.
 * `TauCeti.FiniteField.isSquare_or_isSquare_neg`: in a finite field in which `-1` is not a square,
@@ -47,6 +50,14 @@ public section
 namespace TauCeti.FiniteField
 
 variable {F : Type*} [Field F] [Finite F]
+
+/-- A field of characteristic different from two in which every element is a square is infinite. -/
+theorem _root_.TauCeti.infinite_of_forall_isSquare {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)
+    (hsq : ∀ a : k, IsSquare a) : Infinite k :=
+  not_finite_iff_infinite.mp fun _ ↦
+    have ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := k) fun hc ↦
+      h2 (by simpa using (ringChar.spec k 2).mpr hc.dvd)
+    ha (hsq a)
 
 /-- In a finite field the product of two nonsquares is a square. -/
 theorem isSquare_mul_of_not_isSquare {a b : F} (ha : ¬IsSquare a) (hb : ¬IsSquare b) :

@@ -12,8 +12,9 @@ public import Mathlib.SetTheory.ZFC.PSet
 # Unions of pre-sets
 
 Facts about the union `⋃₀ x` of a pre-set `x` that complement Mathlib's `PSet.mem_sUnion`: its
-members are indexed by the pairs of a member of `x` and a member of that member, it contains each
-member of `x`, and it lies in any pre-set containing all members of `x`. The union of a family of
+members are indexed by the pairs of a member of `x` and a member of that member, each member of `x`
+is a subset of it, and it is a subset of any pre-set of which every member of `x` is a subset. The
+union of a family of
 pre-sets indexed by `ι` has at most `#ι * μ` members when each has at most `μ`, and fewer than a
 regular `κ` when `ι` and each member of the family have fewer than `κ`.
 

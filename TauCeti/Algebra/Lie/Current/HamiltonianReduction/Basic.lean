@@ -497,8 +497,7 @@ variable (b : Basis ι k L) {κ : LinearMap.BilinForm k L} (hκ : κ.lieInvarian
 theorem isCoisotropic_levelIdeal_one_tmul_iff :
     (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 (1 ⊗ₜ f)) ↔
       ∀ x ∈ 𝔫, ∀ y ∈ 𝔫, κ x y = 0 ∧ κ f ⁅x, y⁆ = 0 := by
-  have hf (x y : L) : κ ⁅f, x⁆ y = κ f ⁅x, y⁆ := by
-    rw [← lie_skew, map_neg, LinearMap.neg_apply, hκ, neg_neg]
+  have hf := hκ.apply_lie_assoc f
   rw [isCoisotropic_levelIdeal_iff b hκ hκs (self_mem_levelSet κ 𝔫 _)]
   refine ⟨fun h x hx y hy ↦ ⟨?_, ?_⟩, fun h x hx y hy ↦ ?_⟩
   · -- The currents `t ⊗ x` and `t⁻¹ ⊗ y` compute `κ(x, y)`.

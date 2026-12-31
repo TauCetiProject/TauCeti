@@ -23,7 +23,7 @@ open Finset
 
 /-- A `q`-cell in the product of `m` paths of length `n`. The chosen axes carry edges
 indexed by their lower endpoints. The remaining axes carry vertices. -/
-abbrev Cell (m n q : ℕ) :=
+abbrev Cell (m n q : ℕ) : Type :=
   Σ s : ↥(powersetCard q (univ : Finset (Fin m))),
     (↥s.val → Fin n) × (↥(s.valᶜ) → Fin (n + 1))
 

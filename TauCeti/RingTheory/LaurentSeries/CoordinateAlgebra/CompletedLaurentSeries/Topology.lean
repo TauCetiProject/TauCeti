@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
+public import TauCeti.Algebra.OreExtension.Derivation
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Derivation
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 
 /-!
@@ -22,7 +24,9 @@ projection to `A_N((t))` lies in `t^M A_N[[t]]`.
 With this topology the completed Laurent series are a complete Hausdorff topological ring, linearly
 topologized over `A` and over `k`, and every completed Laurent series is the sum of its terms
 `aⱼ tʲ`. The coefficients, the inclusions of the constants `A` and of `k((t))`, the derivative
-`d/dt` and the specialisations along characters of `A` with discrete values are continuous.
+`d/dt`, the differential operators `∑ xᵢ (d/dt)ⁱ`, the coefficientwise action of a continuous
+derivation of `A` and the specialisations along characters of `A` with discrete values are
+continuous.
 
 ## Main definitions
 
@@ -38,10 +42,13 @@ the instances for a complete Hausdorff topological ring are given as well.
 * `isUniformInducing_proj`: the uniform structure is induced by the projections to the stages.
 * `hasBasis_nhds_zero_lattice`: the lattices form a basis of neighbourhoods of zero.
 * `hasSum_coeff_smul_single`: a completed Laurent series is the sum of its terms `aⱼ tʲ`.
+* `linearMap_ext_of_continuous`: a continuous `A`-linear map to a Hausdorff module is determined
+  by its values at the monomials `tʲ`.
 * `continuous_proj`, `continuous_coeff`, `continuous_algebraMap`, `continuous_ofLaurentSeries`,
-  `continuous_derivative`, `continuous_mapCoeff`: continuity of the projections, of the
-  coefficients, of the constants, of the inclusion of the Laurent series over `k`, of the derivative
-  and of the specialisations.
+  `continuous_derivative`, `continuous_mapDerivation`, `continuous_mapCoeff`: continuity of the
+  projections, of the coefficients, of the constants, of the inclusion of the Laurent series over
+  `k`, of the derivative, of the action of a derivation on the coefficients and of the
+  specialisations.
 
 ## References
 
@@ -174,6 +181,18 @@ theorem hasSum_coeff_smul_single (x : ℱ) :
   · have hia : i < a := lt_of_not_ge fun h ↦ his (hs (Finset.mem_Ico.2 ⟨h, hi⟩))
     rw [zero_sub, map_neg, mem_lattice_iff.1 ha i hia, neg_zero]
 
+/-- A continuous linear map over the coordinate algebra from the completed Laurent series to a
+Hausdorff module is determined by its values at the monomials `tʲ`. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module 𝒜 M] [TopologicalSpace M]
+    [T2Space M] {φ ψ : ℱ →ₗ[𝒜] M} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (h : ∀ j : ℤ, φ (ofLaurentSeries ι k (single j 1)) = ψ (ofLaurentSeries ι k (single j 1))) :
+    φ = ψ := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hφx := (hasSum_coeff_smul_single x).map φ hφ
+  have hψx := (hasSum_coeff_smul_single x).map ψ hψ
+  refine hφx.unique (hψx.congr_fun fun j ↦ ?_)
+  simp only [Function.comp_apply, map_smul, h]
+
 instance : IsLinearTopology 𝒜 ℱ :=
   .mk_of_hasBasis 𝒜 (hasBasis_nhds_zero_lattice ι k)
 
@@ -270,6 +289,26 @@ theorem continuous_derivative : Continuous (derivative ι k) :=
     ((HahnModule.continuous_derivative k).comp (continuous_proj N)).congr fun x ↦ by
       ext j : 2
       simp
+
+/-- The differential operators `∑ xᵢ (d/dt)ⁱ` act continuously. -/
+instance : ContinuousConstSMul ((derivative ι k).restrictScalars k).OperatorRing ℱ :=
+  Derivation.OperatorRing.continuousConstSMul <| by
+    simpa only [Derivation.coe_restrictScalars] using continuous_derivative ι k
+
+/-- **The action of a continuous derivation on the coefficients is continuous.** -/
+@[fun_prop]
+theorem continuous_mapDerivation (δ : Derivation k 𝒜 𝒜) (hδ : Continuous δ) :
+    Continuous (mapDerivation δ hδ) :=
+  continuous_of_continuousAt_zero _ <| by
+    have hb := LaurentCoordinateAlgebra.hasBasis_nhds_zero (ι := ι) (k := k)
+    have hδ₀ := hδ.tendsto 0
+    rw [map_zero] at hδ₀
+    rw [ContinuousAt, map_zero]
+    refine ((hasBasis_nhds_zero_lattice ι k).tendsto_iff
+      (hasBasis_nhds_zero_lattice ι k)).2 fun ⟨N, M⟩ _ ↦ ?_
+    obtain ⟨N', _, hN'⟩ := (hb.tendsto_iff hb).1 hδ₀ N trivial
+    exact ⟨(N', M), trivial, fun x hx j hj ↦ by
+      rw [coeff_mapDerivation]; exact hN' _ (hx j hj)⟩
 
 /-- Specialisation along a character is continuous for the `t`-adic topology of the target. -/
 theorem continuous_mapCoeff {R : Type*} [CommRing R] [Algebra k R] (χ : 𝒜 →ₐ[k] R)

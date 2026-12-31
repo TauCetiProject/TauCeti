@@ -75,7 +75,7 @@ namespace TemperedDistribution
 `B^{β'}_{2,2}` and by `v` in a space `B^β_{∞,∞}` with `β < 0`. Then `f w` is the sum of the
 paraproducts `T_f w` and `T_w f` and of an `L²` function of norm at most `C ‖u‖ ‖g‖_∞`. -/
 private theorem exists_smul_eq_paraproduct_add_and_norm_le (φ : ContDiffBump (0 : E)) {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {β β' : ℝ} (hβ : β < 0) {u : BesovSpace ℂ φ s 2 2}
       {f : Lp ℂ ∞ (volume : Measure E)} (_ : u.toDistr = f) {g : Lp H ∞ (volume : Measure E)}
       {w : Lp H 2 (volume : Measure E)} (_ : besselPotential E H s (g : 𝓢'(E, H)) = w)
@@ -121,7 +121,7 @@ private theorem exists_smul_eq_paraproduct_add_and_norm_le (φ : ContDiffBump (0
 `J^s g` be the `L²` function `w`, represented by `v₀` in a space `B^{β'}_{2,2}`. Then `f w` differs
 from the paraproduct `T_f w` by an `L²` function of norm at most `C ‖u‖ ‖g‖_∞`. -/
 private theorem exists_smul_eq_paraproductLpCLM_add_and_norm_le (φ : ContDiffBump (0 : E))
-    {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
+    {N : ℕ} (hN : φ.rOut ≤ 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {β' : ℝ} {u : BesovSpace ℂ φ s 2 2} {f : Lp ℂ ∞ (volume : Measure E)}
       (_ : u.toDistr = f) {g : Lp H ∞ (volume : Measure E)} {w : Lp H 2 (volume : Measure E)}
       (_ : besselPotential E H s (g : 𝓢'(E, H)) = w) {v₀ : BesovSpace H φ β' 2 2}
@@ -159,7 +159,7 @@ private theorem exists_smul_eq_paraproductLpCLM_add_and_norm_le (φ : ContDiffBu
 /-- For `s > 0`, let `u, v ∈ B^s_{2,2}` be the bounded functions `f` and `g`. Then `J^s (f g)`
 differs from `J^s T_f g` by an `L²` function of norm at most `C ‖u‖ ‖g‖_∞`. -/
 private theorem exists_besselPotential_smul_eq_add_and_norm_le (φ : ContDiffBump (0 : E)) {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : BesovSpace ℂ φ s 2 2} {v : BesovSpace H φ s 2 2}
       {f : Lp ℂ ∞ (volume : Measure E)} {g : Lp H ∞ (volume : Measure E)} (_ : u.toDistr = f)
       (_ : v.toDistr = g), ∃ r : Lp H 2 (volume : Measure E),
@@ -221,8 +221,8 @@ theorem exists_besselPotential_smul_eq_and_norm_sub_smul_le {s : ℝ} (hs : 0 < 
   obtain ⟨C₁, hC₁, h₁⟩ :=
     exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le (F := H) φ hN s
       (s := s - 1) rfl (by ring : (0 : ℝ) = s - 1 - s + 1)
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_smul_eq_paraproductLpCLM_add_and_norm_le (H := H) φ hN hs
-  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_smul_eq_add_and_norm_le (H := H) φ hN hs
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_smul_eq_paraproductLpCLM_add_and_norm_le (H := H) φ hN.le hs
+  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_smul_eq_add_and_norm_le (H := H) φ hN.le hs
   refine ⟨C₀ * C₁ * A' + (C₂ + C₃) * A, by positivity,
     fun {f g a K fs gs gs'} ha hfa hfs hgs hgs' ↦ ?_⟩
   obtain ⟨u, hu, hun⟩ := hf f fs hfs
@@ -235,9 +235,9 @@ theorem exists_besselPotential_smul_eq_and_norm_sub_smul_le {s : ℝ} (hs : 0 < 
     (v₀ := besselPotentialEquiv H φ 2 2 s rfl v')
     (by rw [toDistr_besselPotentialEquiv, hv', hgs])
   obtain ⟨r₃, hr₃, hrn₃⟩ := h₃ hu hv
-  have hT : (paraproductLpCLM 2 hN f v).toDistr = (paraproductLpCLM 2 hN f v').toDistr :=
-    (hasSum_paraproductLpCLM (r := 2) hN f v).unique <|
-      (hasSum_paraproductLpCLM (r := 2) hN f v').congr_fun fun j ↦ by
+  have hT : (paraproductLpCLM 2 hN.le f v).toDistr = (paraproductLpCLM 2 hN.le f v').toDistr :=
+    (hasSum_paraproductLpCLM (r := 2) hN.le f v).unique <|
+      (hasSum_paraproductLpCLM (r := 2) hN.le f v').congr_fun fun j ↦ by
         rw [block_eq_of_toDistr_eq (hv.trans hv'.symm) j]
   refine ⟨f • gs + (r₁ + (r₃ - r₂)), ?_, ?_⟩
   · rw [besselPotential_zero, ContinuousLinearMap.id_apply] at hr₁

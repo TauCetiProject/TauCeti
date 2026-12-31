@@ -123,30 +123,36 @@ section Naturality
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N]
 
-/-- Volume contraction is natural for linear equivalences that preserve the volume element:
+/-- Volume contraction is natural for linear maps that preserve the volume element:
 pulling a covector on `N` back along `g`, contracting in `M`, and then applying `g` agrees with
 contracting directly in `N`. -/
-theorem map_contractTwoEquiv_dualMap (g : M ≃ₗ[R] N) (hM : finrank R M = 2)
+theorem map_contractTwoEquiv_dualMap (g : M →ₗ[R] N) (hM : finrank R M = 2)
     (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
-    (hvol : map 2 (g : M →ₗ[R] N) (volM.symm 1) = volN.symm 1) (f : Dual R N) :
+    (hvol : map 2 g (volM.symm 1) = volN.symm 1) (f : Dual R N) :
     g (contractTwoEquiv hM volM (g.dualMap f)) = contractTwoEquiv hN volN f := by
   have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
   have : Module.Finite R N := finite_of_finrank_pos_of_commRing (by simp [hN])
-  have hf : g.dualMap f = (g : M →ₗ[R] N).dualMap f := by
-    ext x
-    rw [LinearEquiv.dualMap_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap]
-  rw [contractTwoEquiv_apply, contractTwoEquiv_apply, hf, ← map_oneEquiv_symm, ← hvol]
-  exact (g : M →ₗ[R] N).map_contract 1 _ _
+  rw [contractTwoEquiv_apply, contractTwoEquiv_apply, ← map_oneEquiv_symm, ← hvol]
+  exact g.map_contract 1 _ _
 
-/-- Inverse volume contraction is natural for linear equivalences that preserve the volume
-element. -/
-theorem dualMap_contractTwoEquiv_symm (g : M ≃ₗ[R] N) (hM : finrank R M = 2)
+/-- Inverse volume contraction is natural for linear maps that preserve the volume element. -/
+theorem dualMap_contractTwoEquiv_symm (g : M →ₗ[R] N) (hM : finrank R M = 2)
     (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
-    (hvol : map 2 (g : M →ₗ[R] N) (volM.symm 1) = volN.symm 1) (x : M) :
+    (hvol : map 2 g (volM.symm 1) = volN.symm 1) (x : M) :
     g.dualMap ((contractTwoEquiv hN volN).symm (g x)) = (contractTwoEquiv hM volM).symm x := by
-  rw [LinearEquiv.eq_symm_apply]
-  apply g.injective
-  rw [map_contractTwoEquiv_dualMap g hM hN volM volN hvol, LinearEquiv.apply_symm_apply]
+  have hvol' (z : ⋀[R]^2 M) : volN (map 2 g z) = volM z := by
+    have hz : z = volM z • volM.symm 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+    calc
+      volN (map 2 g z) = volN (map 2 g (volM z • volM.symm 1)) := by rw [← hz]
+      _ = volM z := by simp [hvol]
+  ext v
+  rw [LinearMap.dualMap_apply, contractTwoEquiv_symm_apply, contractTwoEquiv_symm_apply,
+    ← hvol']
+  simp only [map_apply_ιMulti, EmbeddingLike.apply_eq_iff_eq]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
 
 end Naturality
 

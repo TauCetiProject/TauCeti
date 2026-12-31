@@ -277,6 +277,18 @@ theorem rootSubgroup_eq_eqToHom_comp_hopfSpec_map (γ : Fin t.numRoots) :
       (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map (D.rootSubgroupCoordinateMap γ).op := by
   rw [rootSubgroup_def, chevalleyRootSubgroupToToral_def, rootSubgroupCoordinateMap_def]
 
+/-- A root subgroup followed by the spectrum of a homomorphism of Hopf algebras is the spectrum of
+the composite homomorphism. -/
+theorem rootSubgroup_comp_hopfSpec_map (γ : Fin t.numRoots) {Y : _root_.CommHopfAlgCat.{0} ℤ}
+    (f : Y ⟶ D.coordinateHopfAlgebra) :
+    D.rootSubgroup γ ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map f.op =
+      eqToHom (AdditiveGroup.groupScheme_def ℤ) ≫
+        (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map
+          (f ≫ D.rootSubgroupCoordinateMap γ).op := by
+  rw [rootSubgroup_eq_eqToHom_comp_hopfSpec_map, op_comp, Functor.map_comp]
+  -- `D.groupScheme` is the spectrum of the coordinate algebra by definition, not syntactically.
+  exact Category.assoc ..
+
 /-- Including the root morphism into `GLₙ` recovers the original polynomial exponential. -/
 @[simp]
 theorem rootSubgroup_comp_groupSchemeι (γ : Fin t.numRoots) :

@@ -110,17 +110,15 @@ given by its action on the characters. -/
 theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
     (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
       P.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom := by
-  have h := congrArg (·.torus.coordinateMap) (P.comapOfIso_eq_reindex_characterAction σ)
-  simpa only [comapOfIso_torus, reindex_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
-    SplitMaximalTorus.reindex_coordinateMap] using h
+        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom :=
+  hom_comp_coordinateMap_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
 
 /-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
 @[simp]
 theorem comapOfSurjective_borel (σ : P.pinnedAut) :
     P.borel.comapOfSurjective (σ : Aut H).asIso.hom.hom
-      (ConcreteCategory.bijective_of_isIso (σ : Aut H).asIso.hom).2 = P.borel := by
-  rw [← comapOfIso_borel, comapOfIso_eq_reindex_characterAction, reindex_borel]
+      (ConcreteCategory.bijective_of_isIso (σ : Aut H).asIso.hom).2 = P.borel :=
+  comapOfSurjective_borel_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
 
 /-- Pinned automorphisms permute the positive roots. -/
 @[simp]
@@ -139,8 +137,8 @@ theorem isPositiveRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (F
 theorem isSimpleRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (Fin r) →₀ ℤ) :
     P.torus.IsSimpleRoot P.borel ((P.characterAction σ).toAdd α) ↔
       P.torus.IsSimpleRoot P.borel α := by
-  rw [← P.isSimpleRoot_comapOfIso_iff (σ : Aut H).asIso, comapOfIso_eq_reindex_characterAction,
-    isSimpleRoot_reindex_iff, AddEquiv.symm_apply_apply]
+  rw [← isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ),
+    AddEquiv.symm_apply_apply]
 
 /-- **The differential of a pinned automorphism permutes the simple root vectors**: the differential
 of the coordinate map sends the root vector of a simple root `β` to the root vector of the simple
@@ -151,12 +149,9 @@ theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
     Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom (P.rootVector β) =
       P.rootVector ⟨(P.characterAction σ).toAdd.symm β.val,
         (P.isSimpleRoot_characterAction_iff σ _).mp
-          (by rw [AddEquiv.apply_symm_apply]; exact β.property)⟩ := by
-  have h := rootVector_congr (P.comapOfIso_eq_reindex_characterAction σ) β.val
-    ((P.isSimpleRoot_comapOfIso_iff _ _).mpr β.property)
-    ((P.isSimpleRoot_reindex_iff _ _).mpr <| (P.isSimpleRoot_characterAction_iff σ _).mp
-      (by rw [AddEquiv.apply_symm_apply]; exact β.property))
-  rwa [comapOfIso_rootVector, reindex_rootVector] at h
+          (by rw [AddEquiv.apply_symm_apply]; exact β.property)⟩ :=
+  dualCotangentMap_rootVector_of_comapOfIso_eq_reindex
+    (P.comapOfIso_eq_reindex_characterAction σ) β
 
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, over a domain of characteristic zero. -/
