@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `Set.indicator`, for the fundamental cocharacters.
 public import Mathlib.Algebra.Notation.Indicator
+-- `Set.finite_Icc` for tuples of integers.
+import Mathlib.Data.Pi.Interval
 -- `Antitone.exists_antitone_sub_indicator_Iio`.
 import TauCeti.Order.Fin.Antitone
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
@@ -206,16 +208,16 @@ theorem exists_finite_forall_blockCocharacter_mem_mul_center {n : ℕ} (b : I �
   · have := Function.isEmpty b
     exact ⟨{1}, finite_singleton 1, fun a _ _ ↦ ⟨1, rfl, 1, one_mem _, Subsingleton.elim _ _⟩⟩
   -- Up to its last entry, such an `a` takes values between `0` and `n * k`.
-  refine ⟨blockCocharacter b ϖ '' univ.pi fun _ ↦ Icc (0 : ℤ) (n • k),
-    (Finite.pi fun _ ↦ finite_Icc _ _).image _, fun a ha h ↦ ?_⟩
+  refine ⟨blockCocharacter b ϖ '' Icc 0 fun _ ↦ n • (k : ℤ), (finite_Icc _ _).image _,
+    fun a ha h ↦ ?_⟩
   have hle : a 0 - a (Fin.last n) ≤ n • (k : ℤ) := not_lt.1 fun hlt ↦ by
     obtain ⟨i, hi⟩ := ha.exists_antitone_sub_indicator_Iio hlt
     refine h i.succ i.succ_pos ?_
     convert hi using 2
     ext j
     simp [indicator_apply]
-  refine ⟨_, mem_image_of_mem _ (x := a - fun _ ↦ a (Fin.last n)) fun j _ ↦
-    ⟨sub_nonneg.2 (ha j.le_last), (sub_le_sub_right (ha j.zero_le) _).trans hle⟩,
+  refine ⟨_, mem_image_of_mem _ (x := a - fun _ ↦ a (Fin.last n))
+    ⟨fun j ↦ sub_nonneg.2 (ha j.le_last), fun j ↦ (sub_le_sub_right (ha j.zero_le) _).trans hle⟩,
     blockCocharacter b ϖ fun _ ↦ a (Fin.last n), ?_, ?_⟩
   · rw [blockCocharacter_const]
     exact scalar_mem_center _
