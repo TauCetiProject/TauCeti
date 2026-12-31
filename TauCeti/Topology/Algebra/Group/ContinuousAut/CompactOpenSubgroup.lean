@@ -213,16 +213,10 @@ theorem eventually_normalizerConj_smul_eq [IsTopologicalGroup G] {N : Subgroup G
     (U : CompactOpenSubgroup N) :
     ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)), N.normalizerConj m • U = U := by
   -- the stabilizer of the compact open set `U` under conjugation is open
-  have hsmul (m : Subgroup.normalizer (N : Set G)) (n : N) : m • n = N.normalizerConj m n :=
-    -- by definition of Mathlib's action, `m • n` is `m * n * m⁻¹`
-    Subtype.ext (N.coe_normalizerConj_apply m n).symm
-  have : ContinuousSMul (Subgroup.normalizer (N : Set G)) N := ⟨by
-    refine continuous_induced_rng.2 ?_
-    simp only [Function.comp_def, hsmul, Subgroup.coe_normalizerConj_apply]
-    fun_prop⟩
   filter_upwards [(U.isCompact.isOpen_stabilizer U.isOpen).mem_nhds (one_mem _)] with m hm
   refine SetLike.coe_injective ((ContinuousAut.coe_smul_compactOpenSubgroup _ U).trans ?_)
-  simpa only [← Set.image_smul, hsmul] using MulAction.mem_stabilizer_iff.1 hm
+  simpa only [← Set.image_smul, Subgroup.smul_eq_normalizerConj] using
+    MulAction.mem_stabilizer_iff.1 hm
 
 /-! ### Conjugation as an automorphism of the index category -/
 
