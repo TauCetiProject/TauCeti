@@ -92,6 +92,11 @@ theorem incoming_map_iff : (W.map f hf).Incoming ↔ W.Incoming := by
 theorem outgoing_map_iff : (W.map f hf).Outgoing ↔ W.Outgoing := by
   simp only [outgoing_iff, map_support, map_ray]
 
+/-- Changing coefficients preserves and reflects full hyperplanes. -/
+@[simp]
+theorem isFullHyperplane_map_iff : (W.map f hf).IsFullHyperplane ↔ W.IsFullHyperplane := by
+  simp only [isFullHyperplane_iff, map_support, map_normal]
+
 /-- The identity on coefficients fixes every directed wall. -/
 @[simp]
 theorem map_id : W.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx) = W := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.RademacherProjection
 import TauCeti.Analysis.Fourier.BooleanCube.Observation
-import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
 # Rademacher projection bounds on arbitrary probability spaces
@@ -50,19 +49,8 @@ theorem CubeRandomBound.eLpNorm_sum_walsh_smul_integral_le
     eLpNorm (fun ω ↦ ∑ i, walsh {i} (r ω) •
       ∫ η, walsh {i} (r η) • f η ∂μ) p μ ≤ C * eLpNorm f p μ := by
   classical
-  obtain ⟨g, -, hg⟩ :=
-    (stronglyMeasurable_condExp : StronglyMeasurable[MeasurableSpace.comap r inferInstance]
-      (μ[f | MeasurableSpace.comap r inferInstance])).exists_eq_measurable_comp
-  have hcoeff (i : ι) := walshCoeff_eq_integral_of_condExp_eq_comp hr hf hg {i}
-  have heq : (fun ω ↦ ∑ i, walsh {i} (r ω) •
-      ∫ η, walsh {i} (r η) • f η ∂μ) = rademacherProjection g ∘ r := by
-    ext ω
-    simp only [Function.comp_apply, rademacherProjection_apply, hcoeff]
-  rw [heq, eLpNorm_comp_measurePreserving .of_discrete hr]
-  refine (hC.eLpNorm_rademacherProjection_le hp hptop g).trans ?_
-  gcongr
-  rw [← eLpNorm_comp_measurePreserving (.of_discrete : AEStronglyMeasurable g _) hr, ← hg]
-  exact eLpNorm_condExp_le_eLpNorm f hp
+  exact hr.eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound hp
+    (hC.eLpNorm_rademacherProjection_le hp hptop) hf
 
 /-- Independent fair signs give the Rademacher projection estimate with the upper
 randomized cube constant. The estimate holds on every probability space, including

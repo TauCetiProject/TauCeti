@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.SelfDual
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 
