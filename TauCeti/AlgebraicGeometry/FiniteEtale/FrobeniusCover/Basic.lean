@@ -171,17 +171,14 @@ theorem act_const (T : FrobeniusCover ha hc) (m : Multiplicative ℕ) :
   -- `rfl`: `Functor.mapEnd` of the forgetful functor takes the underlying morphism.
   rfl
 
-section Finite
-
-variable [Finite ι]
-
-/-- **The partial Frobenius maps of a cover form cartesian squares** with those of the product, for
-a product of finitely many schemes. The action of every tuple `n` divides a power of the `q`-power
-Frobenius, which is the action of a constant tuple. -/
-theorem isPullback_act (T : FrobeniusCover ha hc) (n : ι → Multiplicative ℕ) :
+/-- **The partial Frobenius maps of a cover form cartesian squares** with those of the product. The
+action of a bounded tuple `n` divides a power of the `q`-power Frobenius, which is the action of a
+constant tuple. For a product of finitely many schemes every tuple is bounded. -/
+theorem isPullback_act (T : FrobeniusCover ha hc) {n : ι → Multiplicative ℕ}
+    (hn : BddAbove (Set.range n)) :
     IsPullback (T.act n).asHom T.cover.obj.hom T.cover.obj.hom
       (Scheme.partialFrobeniusPi ha hc n).asHom.left := by
-  obtain ⟨N, hN⟩ := (Set.finite_range n).bddAbove
+  obtain ⟨N, hN⟩ := hn
   obtain ⟨m, hm⟩ : ∃ m : ι → Multiplicative ℕ, m * n = fun _ ↦ N :=
     ⟨fun i ↦ .ofAdd (N.toAdd - (n i).toAdd), funext fun i ↦ Multiplicative.toAdd.injective <|
       Nat.sub_add_cancel (hN ⟨i, rfl⟩)⟩
@@ -198,6 +195,10 @@ theorem isPullback_act (T : FrobeniusCover ha hc) (n : ι → Multiplicative ℕ
       Scheme.qPowerFrobeniusOver_pow_asHom_left]
     rfl
 
+section Finite
+
+variable [Finite ι]
+
 variable (ha hc) in
 /-- The functor which regards a cover with partial Frobenius maps as a cover equivariant for the
 action of one tuple. -/
@@ -206,7 +207,10 @@ action of one tuple. -/
 @[expose, simps]
 noncomputable def toEquivariant (n : ι → Multiplicative ℕ) : FrobeniusCover ha hc ⥤
     Equivariant (Scheme.partialFrobeniusPi ha hc n).asHom.left where
-  obj T := { cover := T.cover, act := (T.act n).asHom, isPullback := T.isPullback_act n }
+  obj T :=
+    { cover := T.cover
+      act := (T.act n).asHom
+      isPullback := T.isPullback_act (Set.finite_range n).bddAbove }
   map f := { hom := f.hom, comm := f.comm n }
 
 /-- The squares formed by a morphism of covers and the partial Frobenius maps are cartesian. -/

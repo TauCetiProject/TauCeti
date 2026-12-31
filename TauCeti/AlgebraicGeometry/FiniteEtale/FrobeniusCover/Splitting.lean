@@ -78,7 +78,7 @@ namespace FrobeniusCover
 
 section SplitAt
 
-variable [Finite ι] [DecidableEq ι] (T : FrobeniusCover ha hc) (i₀ : ι)
+variable [DecidableEq ι] (T : FrobeniusCover ha hc) (i₀ : ι)
   {c' : Fan fun i : {i // i ≠ i₀} ↦ X i} (hc' : IsLimit c')
 
 /-- If the factor `X i₀` is split off, a cover with partial Frobenius maps is equivariant for the
@@ -87,7 +87,9 @@ private noncomputable def toEquivariantSplitAt :
     Equivariant (Scheme.partialFrobenius (Over.isPullback_proj_lift_left hc i₀ hc') ha) where
   cover := T.cover
   act := (T.act (Function.update (fun _ ↦ .ofAdd 1) i₀ 1)).asHom
-  isPullback := Scheme.partialFrobeniusPi_update_one_left ha hc i₀ hc' ▸ T.isPullback_act _
+  isPullback := Scheme.partialFrobeniusPi_update_one_left ha hc i₀ hc' ▸
+    T.isPullback_act ⟨.ofAdd 1, Set.forall_mem_range.mpr fun i ↦ by
+      obtain rfl | hi := eq_or_ne i i₀ <;> simp [*]⟩
 
 section Descent
 
@@ -100,7 +102,6 @@ variable {T i₀} {U : FiniteEtaleScheme (X i₀).left} {V : FiniteEtaleScheme c
   (hβ : Scheme.partialFrobenius hS ha ≫ β =
     β ≫ (T.act (Function.update (fun _ ↦ .ofAdd 1) i₀ 1)).asHom)
 
-omit [Finite ι] in
 include hβ₁ hβ₂ hβ in
 /-- Let the product `S = U ×_k V` split a cover `T` with partial Frobenius maps over `U`. The action
 on `S` through the identity of `U` and the action on `T` of a tuple `n` descends to `V`. -/
@@ -120,7 +121,6 @@ private theorem existsUnique_snd_comp_eq [ConnectedSpace U.obj.left] {n : ι →
       · rw [Category.assoc, Category.assoc, hγ₁, Scheme.partialFrobenius_fst, hγ₁]
     rw [reassoc_of% hF, Scheme.partialFrobenius_snd, Category.assoc]
 
-omit [Finite ι] in
 include hβ₁ hβ₂ hβ in
 /-- The second factor `V` of a product `S = U ×_k V` which splits a cover `T` with partial Frobenius
 maps over `U` inherits partial Frobenius maps in the factors `X i` with `i ≠ i₀` from `T`. -/
@@ -195,7 +195,7 @@ end Descent
 
 section ExternalProduct
 
-variable {T i₀} {S : Scheme.{u}} {β : S ⟶ T.cover.obj.left}
+variable [Finite ι] {T i₀} {S : Scheme.{u}} {β : S ⟶ T.cover.obj.left}
   (U : ∀ i, FiniteEtaleScheme (X i).left) (T' : FrobeniusCover ha hc')
   {pr₁ : S ⟶ (U i₀).obj.left} {pr₂ : S ⟶ T'.cover.obj.left}
   (hS : IsPullback pr₁ pr₂ ((U i₀).obj.hom ≫ (X i₀).hom) (T'.cover.obj.hom ≫ c'.pt.hom))
