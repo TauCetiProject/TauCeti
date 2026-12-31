@@ -59,13 +59,15 @@ support to distributional sections of compact support
 * `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
   density transposition reverses composition.
 * `ContinuousLinearMap.IsDensityTranspose.add`, `ContinuousLinearMap.densityTranspose_add`,
-  `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
-  density transposition is compatible with sums and differences.
+  `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`,
+  `ContinuousLinearMap.IsDensityTranspose.smul`, `ContinuousLinearMap.densityTranspose_smul`:
+  density transposition is compatible with sums, differences and real multiples.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections, compatible with composition, sums and differences
+  distributional sections, compatible with composition, sums, differences and real multiples
   (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
   `ContinuousLinearMap.extendBundleDistributionCLM_add`,
-  `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
+  `ContinuousLinearMap.extendBundleDistributionCLM_sub`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_smul`).
 * `ContinuousLinearMap.densityTranspose_densityTranspose_of_comp_eq`,
   `ContinuousLinearMap.extendBundleDistributionCLM_extendBundleDistributionCLM_of_comp_eq`: a
   commuting square of operators gives commuting squares of density transposes and of actions on
@@ -308,6 +310,20 @@ theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
   -- `A + A' = A - ((A' - A') - A')`, and likewise for the transposes.
   simpa using hA.sub ((hA'.sub hA').sub hA')
 
+/-- **Density transposition is compatible with real multiples.** If `B` is a density transpose of
+`A`, then `c • B` is a density transpose of `c • A`. -/
+theorem IsDensityTranspose.smul (hA : A.IsDensityTranspose B) (c : ℝ) :
+    (c • A).IsDensityTranspose (c • B) := fun φ t ↦ by
+  have hl : (fun y ↦ (c • B) φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
+      c • fun y ↦ B φ y (t y) := by
+    funext y
+    rw [_root_.smul_apply, BundleTest.smul_apply, _root_.smul_apply, Pi.smul_apply]
+  have hr : (fun x ↦ φ x ((c • A) t x) : RoughDensity I M (Module.finrank ℝ E)) =
+      c • fun x ↦ φ x (A t x) := by
+    funext x
+    rw [_root_.smul_apply, BundleTest.smul_apply, map_smul, Pi.smul_apply]
+  rw [hl, hr, integralDensity_smul, integralDensity_smul, hA φ t]
+
 end
 
 section Uniqueness
@@ -421,6 +437,25 @@ theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
       A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
   ext T φ
   simp [densityTranspose_add hA hA']
+
+/-- **The density transpose of a real multiple** of an operator is the multiple of its density
+transpose. When `A` has no density transpose, neither does `c • A` for `c ≠ 0`, and both sides
+vanish. -/
+theorem densityTranspose_smul (c : ℝ) : (c • A).densityTranspose = c • A.densityTranspose := by
+  by_cases hA : ∃ B, A.IsDensityTranspose B
+  · exact (hA.choose_spec.isDensityTranspose_densityTranspose.smul c).densityTranspose_eq
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, zero_smul]
+    exact IsDensityTranspose.densityTranspose_eq fun φ t ↦ by simp [← Pi.zero_def]
+  · rw [densityTranspose_eq_zero_of_not_exists hA, smul_zero]
+    refine densityTranspose_eq_zero_of_not_exists fun ⟨B, hB⟩ ↦ hA ⟨c⁻¹ • B, ?_⟩
+    simpa [smul_smul, inv_mul_cancel₀ hc] using hB.smul c⁻¹
+
+/-- **The action on distributional sections of a real multiple** is the multiple of the action. -/
+theorem extendBundleDistributionCLM_smul (c : ℝ) :
+    (c • A).extendBundleDistributionCLM = c • A.extendBundleDistributionCLM := by
+  ext T φ
+  simp [densityTranspose_smul c]
 
 end AddSub
 

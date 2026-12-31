@@ -122,12 +122,21 @@ def realSectionPseudodifferentialCLM
   realPartCLM ∘L sectionPseudodifferentialCLM (complexifyLinearMap D) hD ∘L oneTmulCLM
 
 /-- The action of `D` on a bundle test is the action of `D` on its underlying section. -/
-@[simp]
 theorem realSectionPseudodifferentialCLM_apply
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
     (s : BundleTest 𝓘(ℝ, CoordinateSpace n) F V) (x : M) :
     realSectionPseudodifferentialCLM D hD s x = D ((ofCompactlySupported _ F V).symm s).val x := by
   simp [realSectionPseudodifferentialCLM]
+
+/-- The section underlying the action of `D` on a bundle test is `D` applied to the section
+underlying the test. -/
+@[simp]
+theorem coe_ofCompactlySupported_symm_realSectionPseudodifferentialCLM
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) F V) :
+    ((ofCompactlySupported _ G W).symm (realSectionPseudodifferentialCLM D hD s)).val =
+      D ((ofCompactlySupported _ F V).symm s).val :=
+  ContMDiffSection.ext (realSectionPseudodifferentialCLM_apply hD s)
 
 /-- The action of `D` on bundle tests does not depend on the order assigned to `D`. -/
 theorem realSectionPseudodifferentialCLM_eq_of_mem {m' : ℝ}
@@ -228,10 +237,7 @@ theorem realSectionPseudodifferentialCLM_comp
     realSectionPseudodifferentialCLM (R ∘ₗ D) hRD =
       realSectionPseudodifferentialCLM R hR ∘L realSectionPseudodifferentialCLM D hD := by
   ext s x
-  have hs : ((ofCompactlySupported _ G W).symm (realSectionPseudodifferentialCLM D hD s)).val =
-      D ((ofCompactlySupported _ F V).symm s).val :=
-    ContMDiffSection.ext (realSectionPseudodifferentialCLM_apply hD s)
-  simp [hs]
+  simp
 
 end Comp
 
@@ -476,6 +482,17 @@ theorem extendBundleDistributionCLM_realSectionPseudodifferentialCLM_sub {m' m''
   exact ContinuousLinearMap.extendBundleDistributionCLM_sub
     ⟨_, isDensityTranspose_densityTranspose_realSectionPseudodifferentialCLM hD⟩
     ⟨_, isDensityTranspose_densityTranspose_realSectionPseudodifferentialCLM hD'⟩
+
+omit [NeZero n] in
+/-- **The action on distributional sections of a real multiple** `c • D` of a real operator, at
+any orders, is the multiple of the action of `D`. -/
+theorem extendBundleDistributionCLM_realSectionPseudodifferentialCLM_smul (c : ℝ) {m' : ℝ}
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcD : complexifyLinearMap (c • D) ∈ sectionClassicalPseudodifferentialOperators m') :
+    (realSectionPseudodifferentialCLM (c • D) hcD).extendBundleDistributionCLM =
+      c • (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM := by
+  rw [realSectionPseudodifferentialCLM_smul c hD hcD,
+    ContinuousLinearMap.extendBundleDistributionCLM_smul]
 
 omit [NeZero n] in
 /-- For a differential operator `D : Γ(V) → Γ(W)`, the action on distributional sections as a real
