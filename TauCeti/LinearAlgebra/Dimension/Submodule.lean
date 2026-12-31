@@ -91,6 +91,10 @@ finite-dimensional `U`, which raises the dimension by one in any ambient space
 (`TauCeti.finrank_sup_span_singleton_eq_add_one`); as a cardinal, the dimension of any subspace
 `U` goes up by one (`TauCeti.rank_sup_span_singleton_eq_add_one`).
 
+A finite family in a torsion-free module over a domain with the strong rank condition that contains
+a nonzero vector spans a submodule of positive `finrank`
+(`TauCeti.finrank_span_range_pos_of_ne_zero`).
+
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
 `New.finrank_biSup_range_le`.
@@ -831,6 +835,17 @@ theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodu
           by_contra hcon
           exact hjm (hmax j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcon⟩))
         exact (hS j).trans (Submodule.finrank_mono (le_inf (hSU.trans le_sup_left) inf_le_right))
+
+/-- A finite family of vectors in a torsion-free module over a domain with strong rank condition
+containing at least one nonzero vector spans a submodule of positive `finrank`. -/
+theorem finrank_span_range_pos_of_ne_zero {K V ι : Type*} [Ring K] [StrongRankCondition K]
+    [IsDomain K] [AddCommGroup V] [Module K V] [Module.IsTorsionFree K V] [Finite ι]
+    {v : ι → V} {i : ι} (hi : v i ≠ 0) :
+    0 < finrank K (Submodule.span K (Set.range v)) := by
+  have : Module.Finite K (Submodule.span K (Set.range v)) :=
+    Module.Finite.span_of_finite K (Set.finite_range v)
+  exact Module.finrank_pos_iff_exists_ne_zero.mpr
+    ⟨⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩, fun h ↦ hi (congrArg Subtype.val h)⟩
 
 end TauCeti
 

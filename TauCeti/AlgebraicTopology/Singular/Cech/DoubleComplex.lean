@@ -27,7 +27,9 @@ singular chains of the ambient space require a separate descent argument.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 2.2, for Čech--singular chains of an open cover.
+* A. Hatcher, *Algebraic Topology*, Section 2.2, Mayer--Vietoris sequences, for the analogue for a
+  cover by two sets: the short exact sequence of the chains of the intersection, of the two sets,
+  and of their sums in the ambient space.
 * J. McCleary, *A User's Guide to Spectral Sequences*, Chapters 1--2, for the total complex.
 -/
 

@@ -52,6 +52,8 @@ relative dimension `n` over the terminal scheme.
   along a section while preserving its standard smooth relative dimension.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
+* `AlgebraicGeometry.smoothOfRelativeDimension_SpecMap_algebraMap`: the spectrum of a standard
+  smooth `R`-algebra of relative dimension `n` is smooth of relative dimension `n` over `Spec R`.
 * `SmoothOfRelativeDimension.opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension`: the
   image of an open immersion from the spectrum of a standard smooth `R`-algebra of relative
   dimension `n` is smooth of relative dimension `n` over `Spec R`.
@@ -253,6 +255,16 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_comp_ι {X Y : Scheme.{u}}
   rw [heq] at h
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).cancel_right_isIso _ _ |>.mp h
 
+/-- The structure morphism of the spectrum of a standard smooth algebra of relative dimension `n`
+is smooth of relative dimension `n`. -/
+instance _root_.AlgebraicGeometry.smoothOfRelativeDimension_SpecMap_algebraMap (n : ℕ)
+    (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.IsStandardSmoothOfRelativeDimension n R S] :
+    SmoothOfRelativeDimension n (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
+  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)]
+  exact RingHom.locally_of isStandardSmoothOfRelativeDimension_respectsIso _
+    ((isStandardSmoothOfRelativeDimension_algebraMap n).mpr ‹_›)
+
 /-- An open immersion `c : Spec S ⟶ X` over `Spec R`, with `S` standard smooth of relative
 dimension `n` over `R`, has an image on which `s : X ⟶ Spec R` is smooth of relative
 dimension `n`. -/
@@ -263,9 +275,8 @@ theorem opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension {R S : Type u}
     [Algebra.IsStandardSmoothOfRelativeDimension n R S] :
     SmoothOfRelativeDimension n (c.opensRange.ι ≫ s) := by
   have h_smooth_c : SmoothOfRelativeDimension n (c ≫ s) := by
-    rw [hc, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)]
-    exact RingHom.locally_of isStandardSmoothOfRelativeDimension_respectsIso _
-      ((isStandardSmoothOfRelativeDimension_algebraMap n).mpr ‹_›)
+    rw [hc]
+    infer_instance
   -- `c.opensRange.ι` is `c` up to the isomorphism `Spec S ≅ c.opensRange`.
   rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc]
   exact HasRingHomProperty.comp_of_isOpenImmersion _ _ _ h_smooth_c

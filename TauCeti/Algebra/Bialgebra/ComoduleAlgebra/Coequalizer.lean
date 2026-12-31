@@ -74,12 +74,12 @@ difference of the two values at an invariant. -/
 theorem exists_mem_coinvariants_sub_eq (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) {d : D}
     (hd : α d - β d ∈ coinvariants k H A) :
     ∃ e ∈ coinvariants k H D, α e - β e = α d - β d := by
-  let f := toComoduleHom α hα - toComoduleHom β hβ
+  let f := α.toComoduleHom hα - β.toComoduleHom hβ
   -- The subtraction of `f` uses the additive group of the `k`-module `A`, not the one of the ring
   -- `A`. So the value is computed from `f + β = α`.
   have hf (x : D) : f x = α x - β x := by
-    have h := DFunLike.congr_fun (sub_add_cancel (toComoduleHom α hα) (toComoduleHom β hβ)) x
-    rw [Comodule.Hom.add_apply, toComoduleHom_apply, toComoduleHom_apply] at h
+    have h := DFunLike.congr_fun (sub_add_cancel (α.toComoduleHom hα) (β.toComoduleHom hβ)) x
+    rw [Comodule.Hom.add_apply, AlgHom.toComoduleHom_apply, AlgHom.toComoduleHom_apply] at h
     exact eq_sub_of_add_eq h
   obtain ⟨e, he, hfe⟩ := f.exists_fixed_preimage_of_isLinearlyReductive hH
     (mem_coinvariants_iff_mem_fixedSubcomodule.mp hd) ⟨d, hf d⟩
