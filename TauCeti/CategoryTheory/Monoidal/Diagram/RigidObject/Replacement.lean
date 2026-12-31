@@ -1,0 +1,209 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Parity
+import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Naturality
+import TauCeti.Data.ZMod.Two
+
+/-!
+# Evaluating substitutions of pivotal boundaries
+
+A port of odd parity reverses its replacement and switches the parity of each new port.
+To compare this with taking the chosen right dual in the target, lift the replacement to
+levels zero and one, use the winding-word dual comparison, then reduce by the pivotal
+isomorphism. In particular a port at level one that turns again passes through level two.
+
+The substitution comparison groups the new ports with `TauCeti.listTensorFlatMapIso`.
+It is natural under changes of the objects assigned to the generators and respects splitting
+the original boundary into two consecutive blocks, including empty blocks.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+
+universe v u w w'
+
+namespace TauCeti.ParityWord
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+  {α : Type w} {β : Type w'}
+
+section
+
+variable [RightRigidCategory C] {f g : α → C}
+
+/-- Transport of generators commutes with a change of boundary by equality. -/
+@[reassoc]
+theorem eqToHom_comp_evalIso_hom (e : ∀ a, f a ≅ g a) {L M : ParityWord α} (h : L = M) :
+    eqToHom (congrArg (eval f) h) ≫ (evalIso e M).hom =
+      (evalIso e L).hom ≫ eqToHom (congrArg (eval g) h) := by
+  subst M
+  simp
+
+end
+
+variable [RigidCategory C] [PivotalCategory C] {f g : α → C}
+
+private noncomputable def reduceIso (f : α → C) (W : WindingWord α) {L : ParityWord α}
+    (h : W.toParity = L) : WindingWord.eval f W ≅ eval f L :=
+  WindingWord.evalParityIso f W ≪≫ eqToIso (congrArg (eval f) h)
+
+private theorem reduceIso_hom_naturality (e : ∀ a, f a ≅ g a) (W : WindingWord α)
+    {L : ParityWord α} (h : W.toParity = L) :
+    (reduceIso f W h).hom ≫ (evalIso e L).hom =
+      (WindingWord.evalIso e W).hom ≫ (reduceIso g W h).hom := by
+  subst L
+  simpa [reduceIso] using WindingWord.evalParityIso_hom_naturality e W
+
+/-- Compare the chosen right dual with the evaluation of the reversed, parity-switched word. -/
+noncomputable def evalDualIso (f : α → C) (L : ParityWord α) :
+    (eval f L)ᘁ ≅ eval f L.dual :=
+  (reduceIso f L.toWinding (toParity_toWinding L)).rightAdjointMate ≪≫
+    WindingWord.evalRightDualIso f L.toWinding ≪≫
+    reduceIso f L.toWinding.rightDual (by simp)
+
+/-- Dualizing a parity boundary uses the winding comparison followed by pivotal reduction. -/
+theorem evalDualIso_def (f : α → C) (L : ParityWord α) :
+    evalDualIso f L =
+      (WindingWord.evalParityIso f L.toWinding ≪≫
+        eqToIso (congrArg (eval f) (toParity_toWinding L))).rightAdjointMate ≪≫
+        WindingWord.evalRightDualIso f L.toWinding ≪≫
+        WindingWord.evalParityIso f L.toWinding.rightDual ≪≫
+        eqToIso (congrArg (eval f) (by simp)) := (rfl)
+
+/-- Changing generators acts contravariantly by the mate of the inverse on the dual. -/
+@[reassoc]
+theorem evalDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : ParityWord α) :
+    (evalDualIso f L).hom ≫ (evalIso e L.dual).hom =
+      (evalIso e L).invᘁ ≫ (evalDualIso g L).hom := by
+  have h := reduceIso_hom_naturality (fun a ↦ (e a).symm) L.toWinding (toParity_toWinding L)
+  rw [evalIso_symm, WindingWord.evalIso_symm, Iso.symm_hom, Iso.symm_hom] at h
+  simp only [evalDualIso, Iso.trans_hom, Iso.rightAdjointMate_hom, Category.assoc]
+  rw [reduceIso_hom_naturality, WindingWord.evalRightDualIso_hom_naturality_assoc,
+    ← comp_rightAdjointMate_assoc, ← comp_rightAdjointMate_assoc, h]
+
+/-- Evaluate a replacement at the parity of the port being replaced. -/
+noncomputable def evalDualPowIso (f : α → C) (p : ZMod 2) (L : ParityWord α) :
+    iteratedRightDual p.val (eval f L) ≅ eval f (dualPow p L) :=
+  if h : p = 0 then eqToIso (by subst p; rw [dualPow_zero]; rfl)
+  else
+    have hp := p.eq_zero_or_eq_one.resolve_left h
+    eqToIso (by rw [hp]; rfl) ≪≫ evalDualIso f L ≪≫
+      eqToIso (congrArg (eval f) (by rw [hp, dualPow_one]))
+
+@[simp] theorem evalDualPowIso_zero (f : α → C) (L : ParityWord α) :
+    evalDualPowIso f 0 L = eqToIso (congrArg (eval f) (dualPow_zero L).symm) := by
+  simp [evalDualPowIso]
+  rfl
+
+@[simp] theorem evalDualPowIso_one (f : α → C) (L : ParityWord α) :
+    evalDualPowIso f 1 L =
+      evalDualIso f L ≪≫ eqToIso (congrArg (eval f) (dualPow_one L).symm) := by
+  simp only [evalDualPowIso, dite_eq_right one_ne_zero]
+  exact Iso.refl_trans _
+
+/-- Evaluating a dual power commutes with isomorphisms of the generators. -/
+@[reassoc]
+theorem evalDualPowIso_hom_naturality (e : ∀ a, f a ≅ g a) (p : ZMod 2) (L : ParityWord α) :
+    (evalDualPowIso f p L).hom ≫ (evalIso e (dualPow p L)).hom =
+      (iteratedRightDualMapIso p.val (evalIso e L)).hom ≫ (evalDualPowIso g p L).hom := by
+  rcases p.eq_zero_or_eq_one with rfl | rfl
+  · rw [evalDualPowIso_zero, evalDualPowIso_zero, eqToIso.hom, eqToIso.hom]
+    erw [iteratedRightDualMapIso_zero]
+    exact eqToHom_comp_evalIso_hom e (dualPow_zero L).symm
+  · simp only [evalDualPowIso_one, Iso.trans_hom, eqToIso.hom]
+    -- The representative of one computes to the first iterated right dual.
+    erw [Category.assoc, eqToHom_comp_evalIso_hom e (dualPow_one L).symm,
+      evalDualIso_hom_naturality_assoc, iteratedRightDualMapIso_succ 0,
+      iteratedRightDualMapIso_zero, Iso.rightAdjointMate_hom, Iso.symm_hom]
+    rfl
+
+variable {k l : β → C}
+
+/-- Group the ports of a substituted boundary and identify each group with the corresponding
+dual power of the evaluated replacement. -/
+noncomputable def evalSubstIso (k : β → C) (F : α → ParityWord β) (L : ParityWord α) :
+    eval k (subst F L) ≅ eval (fun a ↦ eval k (F a)) L :=
+  eqToIso (congrArg (eval k) (subst_def F L)) ≪≫
+    listTensorFlatMapIso (fun q : β × ZMod 2 ↦ iteratedRightDual q.2.val (k q.1))
+      (fun p : α × ZMod 2 ↦ dualPow p.2 (F p.1)) L ≪≫
+    listTensorMapIso (fun p : α × ZMod 2 ↦ (evalDualPowIso k p.2 (F p.1)).symm) L
+
+/-- The comparison groups factors using the ordered tensor comparison for `List.flatMap`. -/
+theorem evalSubstIso_def (k : β → C) (F : α → ParityWord β) (L : ParityWord α) :
+    evalSubstIso k F L =
+      eqToIso (congrArg (eval k) (subst_def F L)) ≪≫
+        listTensorFlatMapIso (fun q : β × ZMod 2 ↦ iteratedRightDual q.2.val (k q.1))
+          (fun p : α × ZMod 2 ↦ dualPow p.2 (F p.1)) L ≪≫
+        listTensorMapIso (fun p : α × ZMod 2 ↦ (evalDualPowIso k p.2 (F p.1)).symm) L :=
+  (rfl)
+
+/-- Grouping the substituted ports commutes with changes of generators. -/
+@[reassoc]
+theorem evalSubstIso_hom_naturality (e : ∀ b, k b ≅ l b) (F : α → ParityWord β)
+    (L : ParityWord α) :
+    (evalIso e (subst F L)).hom ≫ (evalSubstIso l F L).hom =
+      (evalSubstIso k F L).hom ≫ (evalIso (fun a ↦ evalIso e (F a)) L).hom := by
+  simp only [evalSubstIso_def, Iso.trans_hom, eqToIso.hom, Category.assoc]
+  rw [← eqToHom_comp_evalIso_hom_assoc e (subst_def F L)]
+  simp only [evalIso_hom, listTensorMapIso_hom, Iso.symm_hom]
+  rw [listTensorFlatMapIso_hom_naturality_assoc]
+  congr 1
+  congr 1
+  erw [listTensorMap_comp, listTensorMap_comp]
+  congr 1
+  funext p
+  simpa only [evalIso_hom] using
+    (CommSq.horiz_inv ⟨evalDualPowIso_hom_naturality e p.2 (F p.1)⟩).w.symm
+
+/-- Splitting a boundary before or after grouping its replacements gives the same map. -/
+@[reassoc]
+theorem evalSubstIso_hom_evalAppendIso_hom (k : β → C) (F : α → ParityWord β)
+    (L M : ParityWord α) :
+    (evalSubstIso k F (L ++ M)).hom ≫ (evalAppendIso (fun a ↦ eval k (F a)) L M).hom =
+      eqToHom (congrArg (eval k) (subst_append F L M)) ≫
+        (evalAppendIso k (subst F L) (subst F M)).hom ≫
+        ((evalSubstIso k F L).hom ⊗ₘ (evalSubstIso k F M).hom) := by
+  simp only [evalSubstIso_def, Iso.trans_hom, eqToIso.hom, Category.assoc,
+    evalAppendIso_eq_listTensorAppendIso, listTensorMapIso_hom]
+  erw [listTensorAppendIso_hom_naturality, listTensorFlatMapIso_hom_listTensorAppendIso_hom_assoc]
+  simp only [← tensorHom_comp_tensorHom]
+  rw [eqToHom_trans_assoc]
+  rw [dcongr_arg (fun A ↦ (listTensorAppendIso (fun p : β × ZMod 2 ↦
+    iteratedRightDual p.2.val (k p.1)) A (subst F M)).hom) (subst_def F L)]
+  rw [dcongr_arg (fun A ↦ (listTensorAppendIso (fun p : β × ZMod 2 ↦
+    iteratedRightDual p.2.val (k p.1)) _ A).hom) (subst_def F M)]
+  simp only [eqToHom_tensorHom_eqToHom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+
+/-- Substitution on the empty boundary is the identity on the unit up to the index cast. -/
+@[simp] theorem evalSubstIso_nil (k : β → C) (F : α → ParityWord β) :
+    evalSubstIso k F [] = eqToIso (by rw [subst_nil, eval_nil, eval_nil]) := by
+  erw [evalSubstIso_def, listTensorFlatMapIso_nil, listTensorMapIso_nil, Iso.refl_trans,
+    Iso.trans_refl]
+
+/-- The first block contributes the inverse dual-power comparison and the remaining blocks
+contribute the substitution comparison on the tail. -/
+@[simp] theorem evalSubstIso_cons (k : β → C) (F : α → ParityWord β) (p : α × ZMod 2)
+    (L : ParityWord α) :
+    evalSubstIso k F (p :: L) =
+      eqToIso (congrArg (eval k) (subst_cons F p L)) ≪≫
+        evalAppendIso k (dualPow p.2 (F p.1)) (subst F L) ≪≫
+        ((evalDualPowIso k p.2 (F p.1)).symm ⊗ᵢ evalSubstIso k F L) := by
+  apply Iso.ext
+  simp only [evalSubstIso_def, listTensorFlatMapIso_cons, listTensorMapIso_cons,
+    evalAppendIso_eq_listTensorAppendIso, Iso.trans_hom, eqToIso.hom, tensorIso_hom,
+    whiskerLeftIso_hom, Category.assoc]
+  rw [dcongr_arg (fun A ↦ (listTensorAppendIso (fun q : β × ZMod 2 ↦
+    iteratedRightDual q.2.val (k q.1)) _ A).hom) (subst_def F L)]
+  simp only [Category.assoc, eqToHom_trans_assoc, tensorHom_def', whiskerLeft_comp,
+    whiskerLeft_eqToHom, eqToHom_refl, Category.id_comp]
+  -- Both sides now differ only by writing parity evaluation as its ordered tensor.
+  rfl
+
+end TauCeti.ParityWord
