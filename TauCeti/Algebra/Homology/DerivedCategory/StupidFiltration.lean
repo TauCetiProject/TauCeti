@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stupid
 
 /-!
@@ -38,6 +39,11 @@ cohomology, the image of the hypercohomology of `Ω^{≥ p}`.
   (`DerivedCategory.homStupidFiltration_singleFunctor_eq_bot`).
 * `DerivedCategory.comp_shift_map_mem_homStupidFiltration` and
   `DerivedCategory.comp_mem_homStupidFiltration`: the filtration is functorial in `K` and in `Z`.
+* `DerivedCategory.map_homStupidFiltration_eq_of_epi`: an epic localized truncation maps
+  the filtration step onto the corresponding target step.
+* `DerivedCategory.comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono`: if the localized
+  map is also monic, membership is reflected. Both results apply to the corresponding
+  quasi-isomorphisms by instance inference.
 
 ## References
 
@@ -143,6 +149,57 @@ theorem comp_mem_homStupidFiltration {Z' : DerivedCategory C} (g : Z' ⟶ Z)
     g ≫ x ∈ homStupidFiltration Z' K p n := by
   obtain ⟨y, rfl⟩ := mem_homStupidFiltration.1 hx
   exact mem_homStupidFiltration.2 ⟨g ≫ y, Category.assoc _ _ _⟩
+
+/-- A split surjection on the localized brutal truncation maps the filtration step onto the
+corresponding step in the target. An epimorphism in the derived category splits. -/
+@[simp] theorem map_homStupidFiltration_eq_of_epi {p n : ℤ} (f : K ⟶ L)
+    [Epi (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))] :
+    (homStupidFiltration Z K p n).map (Preadditive.rightComp Z ((Q.map f)⟦n⟧')) =
+      homStupidFiltration Z L p n := by
+  have : IsSplitEpi
+      (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))) :=
+    isSplitEpi_of_epi _
+  have : IsSplitEpi
+      ((Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧') :=
+    inferInstance
+  have hs : Function.Surjective (Preadditive.rightComp Z
+      ((Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) := by
+    intro y
+    refine ⟨y ≫ section_ ((Q.map (HomologicalComplex.stupidTruncMap f
+      (ComplexShape.embeddingUpIntGE p)))⟦n⟧'), ?_⟩
+    simp [Preadditive.rightComp, Category.assoc]
+  have hsq :
+      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫ (Q.map f)⟦n⟧' =
+        (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫
+          (Q.map (L.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' := by
+    simp only [← Functor.map_comp, HomologicalComplex.ιStupidTrunc_naturality]
+  have he :
+      (Preadditive.rightComp Z ((Q.map f)⟦n⟧')).comp
+          (Preadditive.rightComp Z ((Q.map (K.ιStupidTrunc
+            (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) =
+        (Preadditive.rightComp Z ((Q.map (L.ιStupidTrunc
+          (ComplexShape.embeddingUpIntGE p)))⟦n⟧')).comp
+          (Preadditive.rightComp Z
+            ((Q.map (HomologicalComplex.stupidTruncMap f
+              (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) := by
+    apply AddMonoidHom.ext
+    intro y
+    simp only [AddMonoidHom.comp_apply, Preadditive.rightComp, AddMonoidHom.mk'_apply,
+      Category.assoc, hsq]
+  unfold homStupidFiltration
+  rw [AddMonoidHom.map_range, he, AddMonoidHom.range_comp_of_surjective _ _ hs]
+
+/-- If the localized truncation is epic and the localized map is monic, composition with the
+shifted map reflects membership in the filtration step. -/
+@[simp] theorem comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono {p n : ℤ} (f : K ⟶ L)
+    [Epi (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))]
+    [Mono (Q.map f)] (x : Z ⟶ (Q.obj K)⟦n⟧) :
+    x ≫ (Q.map f)⟦n⟧' ∈ homStupidFiltration Z L p n ↔ x ∈ homStupidFiltration Z K p n := by
+  rw [← map_homStupidFiltration_eq_of_epi (Z := Z) (n := n) f]
+  exact AddSubgroup.mem_map_iff_mem
+    (f := Preadditive.rightComp Z ((Q.map f)⟦n⟧'))
+    (fun _ _ h ↦ (cancel_mono ((Q.map f)⟦n⟧')).1 h)
+
 
 end
 
