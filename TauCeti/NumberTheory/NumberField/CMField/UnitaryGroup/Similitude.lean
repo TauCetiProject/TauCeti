@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Congruence
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
@@ -68,6 +69,7 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
   `c·G*G = ε·1`, then `c⁻¹` is an integer.
 * `TauCeti.isFrameFor_one_of_mem_similitudePrincipalLevel`: elements of `K(𝔑)` are frames for `1`.
+* `TauCeti.IsFrameFor.unitarySimilitudesOneHom`: the conjugation by a frame into `GU¹`.
 * `TauCeti.unitarySimilitudesOne_le_unitarySimilitudes`: `GU¹ ⊆ GU`;
   `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesOne`: `K(𝔑) ⊆ GU¹`.
 
@@ -373,6 +375,27 @@ def unitarySimilitudesOne : Subgroup (GL n 𝔸ᶠ[E]) where
 theorem mem_unitarySimilitudesOne_iff {g : GL n 𝔸ᶠ[E]} :
     g ∈ unitarySimilitudesOne E n ↔ IsFrameFor E 1 g :=
   Iff.rfl
+
+/-- Conjugation by a frame `x` for `β` sends `u ∈ U(β)` to `x⁻¹ u x ∈ GU¹`, using the
+diagonal embedding of `E` in its finite adeles. -/
+def IsFrameFor.unitarySimilitudesOneHom {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]}
+    (hx : IsFrameFor E β x) : unitaryGroupOf β →* unitarySimilitudesOne E n :=
+  (((MulAut.conj x)⁻¹.toMonoidHom).comp
+    ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E])).comp (unitaryGroupOf β).subtype)).codRestrict
+    _ fun u ↦ by
+      have hxu : IsFrameFor E (star (u.val : Matrix n n E) * β * (u.val : Matrix n n E)) x := by
+        rwa [mem_unitaryGroupOf_iff.1 u.property]
+      simpa only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
+        Subgroup.coe_subtype, MulAut.conj_inv_apply, mem_unitarySimilitudesOne_iff, mul_assoc]
+        using hx.inv_mul_map_mul hxu
+
+/-- On underlying elements the frame homomorphism sends `u` to `x⁻¹ u x`. -/
+@[simp]
+theorem IsFrameFor.coe_unitarySimilitudesOneHom {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]}
+    (hx : IsFrameFor E β x) (u : unitaryGroupOf β) :
+    (hx.unitarySimilitudesOneHom u).val = x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u.val *
+      x :=
+  (rfl)
 
 /-- An element `g` of `GU¹` has `g* g = ε·1` with `ε ∈ Ô_ℚ^×`. -/
 theorem exists_star_mul_self_eq_of_mem_unitarySimilitudesOne {g : GL n 𝔸ᶠ[E]}

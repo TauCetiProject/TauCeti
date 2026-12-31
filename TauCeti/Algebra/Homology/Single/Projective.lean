@@ -23,7 +23,9 @@ up to homotopy by their effect on `Hⁿ`:
   (`CochainComplex.nonempty_homotopy_zero_of_homologyMap_eq_zero`).
 
 Both statements lift along the epimorphisms `Zⁿ(L) ⟶ Hⁿ(L)` and `Lⁿ⁻¹ ⟶ Bⁿ(L)` from the
-projective `P`. No boundedness of `L` is needed.
+projective `P`. No boundedness of `L` is needed. For an arbitrary object `P`, the first statement
+holds for the morphisms `P ⟶ Hⁿ(L)` which lift to `Zⁿ(L)`
+(`CochainComplex.exists_homologyMap_eq_comp_homologyπ`).
 -/
 
 public section
@@ -37,19 +39,26 @@ namespace CochainComplex
 variable {C : Type u} [Category.{v} C] [Abelian C] {P : C} [Projective P]
   {L : CochainComplex C ℤ} {n : ℤ}
 
-/-- Every morphism from a projective object `P` to `Hⁿ(L)` is the cohomology of a chain map from
-`P` placed in degree `n` to `L`, up to the identification `Hⁿ(P[-n]) ≅ P`. -/
-lemma exists_homologyMap_eq_of_projective (α : P ⟶ L.homology n) :
+omit [Projective P] in
+/-- Every morphism from an object `P` to the cocycles `Zⁿ(L)` is given by a chain map from `P`
+placed in degree `n` to `L`, whose cohomology is the composite `P ⟶ Zⁿ(L) ⟶ Hⁿ(L)`, up to the
+identification `Hⁿ(P[-n]) ≅ P`. -/
+lemma exists_homologyMap_eq_comp_homologyπ (β : P ⟶ L.cycles n) :
     ∃ g : (singleFunctor C n).obj P ⟶ L,
-      homologyMap g n = (singleObjHomologySelfIso _ n P).hom ≫ α := by
-  obtain ⟨β, hβ⟩ : ∃ β, β ≫ L.homologyπ n = α :=
-    ⟨Projective.factorThru α (L.homologyπ n), Projective.factorThru_comp _ _⟩
+      homologyMap g n = (singleObjHomologySelfIso _ n P).hom ≫ β ≫ L.homologyπ n := by
   refine ⟨mkHomFromSingle (β ≫ L.iCycles n) (by rintro k rfl; simp), ?_⟩
   have hc : cyclesMap (mkHomFromSingle (β ≫ L.iCycles n) (by rintro k rfl; simp)) n =
       (singleObjCyclesSelfIso _ n P).hom ≫ β := by
     exact (Iso.inv_comp_eq ..).mp (singleObjCyclesSelfIso_inv_comp_cyclesMap_mkHomFromSingle L β)
   rw [← cancel_epi (((single C _ n).obj P).homologyπ n), homologyπ_naturality, hc,
-    homologyπ_singleObjHomologySelfIso_hom_assoc, Category.assoc, hβ]
+    homologyπ_singleObjHomologySelfIso_hom_assoc, Category.assoc]
+
+/-- Every morphism from a projective object `P` to `Hⁿ(L)` is the cohomology of a chain map from
+`P` placed in degree `n` to `L`, up to the identification `Hⁿ(P[-n]) ≅ P`. -/
+lemma exists_homologyMap_eq_of_projective (α : P ⟶ L.homology n) :
+    ∃ g : (singleFunctor C n).obj P ⟶ L,
+      homologyMap g n = (singleObjHomologySelfIso _ n P).hom ≫ α := by
+  simpa using exists_homologyMap_eq_comp_homologyπ (Projective.factorThru α (L.homologyπ n))
 
 /-- A chain map from a projective object `P` placed in degree `n` which vanishes on `Hⁿ` is
 null-homotopic. -/
