@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Split
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -46,12 +47,14 @@ follows from the tensor product of eigenbases.
 
 ## Main results
 
-* `TauCeti.rootsOfUnityLift_neg_one`: `-1` lifts to `-1` when it is an `m`-th root of unity other
-  than `1`.
-* `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: the lifts of the `d`-th roots of unity of `k`
-  sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
-* `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: a finite-order operator
-  conjugate to `ζ • f` for an `m`-th root of unity `ζ ≠ 1` has lifted characteristic-root sum `0`.
+* `TauCeti.rootsOfUnityLift_neg_one`: for an integral domain `L`, `-1` lifts to `-1` when it is an
+  `m`-th root of unity other than `1`.
+* `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: if `k` contains a primitive `m`-th root of unity
+  and `L` is an integral domain, the lifts of the `d`-th roots of unity of `k` sum to `1` if `d = 1`
+  and to `0` otherwise, for `d ∣ m`.
+* `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: under the same hypotheses,
+  an operator `f` on a finite-dimensional space with `f ^ m = 1` that is conjugate to `ζ • f` for an
+  `m`-th root of unity `ζ ≠ 1` has lifted characteristic-root sum `0`.
 * `Representation.brauerCharacter_one`: the value at `1` is the dimension;
   `Representation.brauerCharacter_trivial`: so is the value of the trivial representation at every
   `p`-regular element.
@@ -65,14 +68,19 @@ follows from the tensor product of eigenbases.
   `p`-regular elements; `Representation.brauerCharacter_comp_of_injective` at every element along
   an injective homomorphism.
 * `Representation.brauerCharacter_ofLinearCharacter`: the Brauer character of a one-dimensional
-  representation is the lift of its character.
+  representation at a `p`-regular element is the lift of its character.
 * `Representation.brauerCharacter_eq_sum_of_apply_eq_smul`,
-  `Representation.exists_brauerCharacter_eq_sum`: in an eigenbasis the Brauer character is the
-  sum of the lifted eigenvalues, so its values are sums of `dim V` roots of unity of `L`.
+  `Representation.exists_brauerCharacter_eq_sum`: at a `p`-regular element with an eigenbasis the
+  Brauer character is the sum of the lifted eigenvalues; when `k` contains a primitive `m`-th root
+  of unity, its values at the `p`-regular elements of order dividing `m` are sums of `dim V` roots
+  of unity of `L`.
 * `Representation.brauerCharacter_tprod`: when `k` contains a primitive `m`-th root of unity,
   the Brauer character of a tensor product is the product at every element of order dividing `m`.
+* `Representation.brauerCharacter_linHom`: under the same hypotheses, the Brauer character of
+  `Hom_k(ρ, σ)` is `g ↦ φ_ρ(g⁻¹) φ_σ(g)`.
 * `Representation.brauerCharacter_eq_of_dvd`: compatibility with a change of `m` to a multiple and
-  of `τ` to an isomorphism that agrees with it on the `m`-th roots of unity.
+  of `τ` to an isomorphism that agrees with it on the `m`-th roots of unity, at every element of
+  order dividing `m`.
 * `Representation.brauerCharacter_eq_map`: changing the target ring of `τ` along a ring
   homomorphism maps the Brauer character.
 * `Representation.brauerCharacter_baseChange`: when `k` contains a primitive `m`-th root of
@@ -124,6 +132,15 @@ theorem rootsOfUnityLift_coe (ζ : rootsOfUnity m k) :
   ext
   rw [rootsOfUnity.coe_mkOfPowEq]
 
+/-- Lifting the image of an `m`-th root of unity recovers that root when the inverse
+equivalence agrees with the monoid homomorphism on roots of unity. -/
+theorem rootsOfUnityLift_map_of_pow_eq_one (f : L →* k)
+    (hf : ∀ ζ : rootsOfUnity m L, ((τ.symm ζ : kˣ) : k) = f ((ζ : Lˣ) : L))
+    {x : L} (hx : x ^ m = 1) : rootsOfUnityLift τ (f x) = x := by
+  let ζ := rootsOfUnity.mkOfPowEq x hx
+  simpa only [hf, MulEquiv.apply_symm_apply, ζ, rootsOfUnity.coe_mkOfPowEq] using
+    rootsOfUnityLift_coe τ (τ.symm ζ)
+
 /-- The lift of `1` is `1`. -/
 @[simp]
 theorem rootsOfUnityLift_one : rootsOfUnityLift τ (1 : k) = 1 := by
@@ -173,8 +190,7 @@ variable {k L : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZero m]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
 /-- **`-1` lifts to `-1`.** If `-1 ≠ 1` is an `m`-th root of unity of `k` (so `m` is even and the
-characteristic is not `2`), its lift to the domain `L` squares to `1` and is not `1`, so it is
-`-1`. -/
+characteristic is not `2`) and `L` is an integral domain, then `-1` lifts to `-1`. -/
 theorem rootsOfUnityLift_neg_one (hk : (-1 : k) ≠ 1) (hm : (-1 : k) ^ m = 1) :
     rootsOfUnityLift τ (-1 : k) = -1 := by
   have hsq : rootsOfUnityLift τ (-1 : k) * rootsOfUnityLift τ (-1 : k) = 1 := by
@@ -186,9 +202,8 @@ theorem rootsOfUnityLift_neg_one (hk : (-1 : k) ≠ 1) (hm : (-1 : k) ^ m = 1) :
   simpa using congrArg (fun ζ : rootsOfUnity m k ↦ ((ζ : kˣ) : k)) h'
 
 /-- **The lifts of the `d`-th roots of unity sum to `0` unless `d = 1`.** If `k` contains a
-primitive `m`-th root of unity and `d ∣ m`, the roots of `X ^ d - 1` in `k` are the powers of a
-primitive `d`-th root of unity `ζ`; their lifts along `τ` are the powers of the primitive `d`-th
-root of unity `τ(ζ)` of `L`, which sum to `0` for `d > 1`. -/
+primitive `m`-th root of unity, `L` is an integral domain and `d ∣ m`, then the lifts along `τ` of
+the `d`-th roots of unity of `k` sum to `1` if `d = 1` and to `0` otherwise. -/
 theorem sum_map_rootsOfUnityLift_nthRoots_one [HasEnoughRootsOfUnity k m] {d : ℕ} (hd : d ∣ m) :
     ((nthRoots d (1 : k)).map (rootsOfUnityLift τ)).sum = if d = 1 then 1 else 0 := by
   have : NeZero d := ⟨fun h ↦ NeZero.ne m (Nat.eq_zero_of_zero_dvd (h ▸ hd))⟩
@@ -216,10 +231,11 @@ theorem sum_map_rootsOfUnityLift_nthRoots_one [HasEnoughRootsOfUnity k m] {d : �
     simp
   · exact hη.geom_sum_eq_zero (lt_of_le_of_ne (NeZero.one_le) (Ne.symm h1))
 
-/-- **A finite-order operator conjugate to a nontrivial root-of-unity multiple of itself has
-lifted characteristic-root sum `0`.** If `f ^ m = 1` and some linear equivalence `e` conjugates
-`f` to `ζ • f` with `ζ` an `m`-th root of unity other than `1`, then the lifts along `τ` of the
-characteristic roots of `f` sum to `0`. -/
+/-- **A finite-order operator conjugate to a nontrivial root-of-unity multiple of itself has lifted
+characteristic-root sum `0`.** Let `k` contain a primitive `m`-th root of unity, let `L` be an
+integral domain and let `f` act on a finite-dimensional space. If `f ^ m = 1` and some linear
+equivalence `e` conjugates `f` to `ζ • f` with `ζ` an `m`-th root of unity other than `1`, then the
+lifts along `τ` of the characteristic roots of `f` sum to `0`. -/
 theorem sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul {V : Type*}
     [AddCommGroup V] [Module k V] [FiniteDimensional k V] [HasEnoughRootsOfUnity k m]
     (f : Module.End k V) (hpow : f ^ m = 1) (ζ : rootsOfUnity m k) (hζ : ζ ≠ 1) (e : V ≃ₗ[k] V)
@@ -497,6 +513,16 @@ theorem brauerCharacter_mem_classFunction : ρ.brauerCharacter p τ ∈ ClassFun
 theorem brauerCharacter_dual (g : G) :
     ρ.dual.brauerCharacter p τ g = ρ.brauerCharacter p τ g⁻¹ := by
   simp only [brauerCharacter, orderOf_inv, charpoly_dual_apply]
+
+/-- **Brauer characters of spaces of linear maps.** If `k` contains a primitive `m`-th root of
+unity, then at every element whose order divides `m`, the Brauer character of `Hom_k(ρ, σ)` is
+`g ↦ φ_ρ(g⁻¹) φ_σ(g)`. -/
+theorem brauerCharacter_linHom [HasEnoughRootsOfUnity k m] (σ : Representation k G W) {g : G}
+    (hgm : orderOf g ∣ m) :
+    (linHom ρ σ).brauerCharacter p τ g =
+      ρ.brauerCharacter p τ g⁻¹ * σ.brauerCharacter p τ g := by
+  rw [← brauerCharacter_dual, ← brauerCharacter_tprod p τ _ _ hgm]
+  exact congrFun (Equiv.brauerCharacter_eq p τ (Equiv.dualTensorHomOfProjective ρ σ)).symm g
 
 end Group
 

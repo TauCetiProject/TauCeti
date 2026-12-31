@@ -73,13 +73,9 @@ attribute [local instance] RealComplexModel.topology RealComplexModel.chartedSpa
 private def realComplexModel [BoundarylessManifold I S] (o : Manifold.Orientation I S (Fin 2)) :
     RealComplexModel I S :=
   let L : E ≃L[ℝ] ℂ := ContinuousLinearEquiv.ofFinrankEq (by simpa using o.card_eq.symm)
-  let φ := L.toTransContinuousLinearEquiv (n := ∞) I S
-  letI : BoundarylessManifold (I.transContinuousLinearEquiv L) S :=
-    φ.boundarylessManifold (by simp)
   letI := BoundarylessModel.interiorChartedSpace (I.transContinuousLinearEquiv L) (M := S)
   { carrier := BoundarylessModel (I.transContinuousLinearEquiv L) S
-    diffeomorph := φ.trans
-      (BoundarylessModel.interiorDiffeomorph (I.transContinuousLinearEquiv L) ∞) }
+    diffeomorph := BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I L ∞ }
 
 private abbrev transportedStructure (R : RealComplexModel I S)
     (J : SmoothAlmostComplexStructure I S) : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) R.carrier :=

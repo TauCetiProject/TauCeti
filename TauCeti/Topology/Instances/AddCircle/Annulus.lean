@@ -9,6 +9,7 @@ import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.Topology.Instances.AddCircle.Coe
+import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -27,6 +28,7 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 ## Main definitions
 
 * `TauCeti.stripDeck ℓ m Y`: the deck translation `(x, y) ↦ (x + m ℓ, y)` of the strip.
+* `TauCeti.stripReflection Y`: the reflection `(x, y) ↦ (-x, y)` of the strip.
 * `Homeomorph.annulusHomeomorphOfLift F hF`: the homeomorphism of the strip quotient
   `AddCircle ℓ × Y` induced by a homeomorphism `F` of the strip commuting with the deck translation.
 
@@ -39,19 +41,31 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
   plane, for a map and for the inverse of a homeomorphism.
 * `TauCeti.exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band`: a fixed point of such a map on
   a band translates by an integer into `[0, 1) × J`, keeping its image in the annulus.
+* `TauCeti.mem_of_prodMap_coe_eq`: a subset of the strip preserved by the deck translation contains,
+  with a point, every point with the same class in the strip quotient. Conversely, by
+  `TauCeti.mk_add_mem_preimage_prodMap_coe_iff`, the preimage in the strip of a subset of the strip
+  quotient is preserved by the deck translation.
 * `TauCeti.trans_apply_add_of_apply_add`, `Homeomorph.annulusHomeomorphOfLift_trans`,
   `Homeomorph.annulusHomeomorphOfLift_symm`, `Homeomorph.annulusHomeomorphOfLift_refl`: the
   induced homeomorphism respects composition, inverses and the identity.
+* `Homeomorph.apply_mem_preimage_prodMap_coe_iff`: if the induced homeomorphism preserves a subset
+  of the strip quotient, then the homeomorphism of the strip preserves its preimage.
 * `Homeomorph.eq_annulusHomeomorphOfLift`: the induced homeomorphism is the only homeomorphism of
   the strip quotient sending the class of `(x, y)` to the class of `F (x, y)`.
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.prodMap_apply_coe_eq_of_lift`: if a map of the fibres carries a lift of `f` to a lift of
+  `g` at a point of the strip, then it carries `f` to `g` at the class of this point.
+* `TauCeti.mapsTo_graph_iff_of_lift`: a map with a lift over the graph of `ψ : AddCircle ℓ → Y` maps
+  this graph into itself exactly when the lift does.
 * `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
   a tube lemma uniform in `x`.
 * `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
   deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
   itself.
+* `TauCeti.snd_apply_mem_iff_of_apply_add`: for `ℓ ≠ 0`, an injective such map preserving the
+  height off a band `ℝ × J` preserves that band.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -133,6 +147,20 @@ theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ 
   · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
     exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
 
+/-- For a nonzero period, an injective map of the strip commuting with the deck translation,
+continuous along horizontal lines and preserving the height off a set `J` of heights, preserves the
+band `ℝ × J`: it maps a point into the band exactly when the point lies in it. -/
+theorem snd_apply_mem_iff_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
+    (hc : ∀ y : Y, Continuous fun x : ℝ => (F (x, y)).1) (hinj : Injective F) {J : Set Y}
+    (hout : ∀ p : ℝ × Y, p.2 ∉ J → (F p).2 = p.2) (p : ℝ × Y) : (F p).2 ∈ J ↔ p.2 ∈ J := by
+  refine ⟨fun h ↦ by_contra fun hp ↦ hp (hout p hp ▸ h), fun hp ↦ by_contra fun h ↦ ?_⟩
+  -- The horizontal line through `F p` is mapped onto itself, so `p` lies on it.
+  obtain ⟨q, hq, hqp⟩ := (image_setOf_snd_eq_of_apply_add hℓ hF (hc (F p).2)
+    fun _ ↦ hout _ h).symm.subset (show F p ∈ {q : ℝ × Y | q.2 = (F p).2} from rfl)
+  rw [hinj hqp] at hq
+  exact h (hq ▸ hp)
+
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is
 `ℓ`-periodic. -/
@@ -141,6 +169,54 @@ theorem periodic_coe_apply_of_apply_add {F : ℝ × Y → ℝ × Y}
     Periodic (fun x : ℝ => Prod.map ((↑) : ℝ → AddCircle ℓ) id (F (x, y))) ℓ := by
   intro x
   refine Prod.ext ?_ ?_ <;> simp [hF (x, y)]
+
+/-- Let `F` and `G` be lifts of `f` and `g` at the points `(x, y)` and `(x, i y)`. If the map of the
+fibres `i : Y → Z` carries `F (x, y)` to `G (x, i y)`, then it carries the value of `f` at the class
+of `(x, y)` to that of `g` at the class of `(x, i y)`. -/
+theorem prodMap_apply_coe_eq_of_lift {Z : Type*} {i : Y → Z} {f : AddCircle ℓ × Y → AddCircle ℓ × Y}
+    {g : AddCircle ℓ × Z → AddCircle ℓ × Z} {F : ℝ × Y → ℝ × Y} {G : ℝ × Z → ℝ × Z} {x : ℝ} {y : Y}
+    (hf : f ((x : AddCircle ℓ), y) = (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2))
+    (hg : g ((x : AddCircle ℓ), i y) = (((G (x, i y)).1 : AddCircle ℓ), (G (x, i y)).2))
+    (h : Prod.map id i (F (x, y)) = G (x, i y)) :
+    Prod.map id i (f ((x : AddCircle ℓ), y)) = g ((x : AddCircle ℓ), i y) := by
+  rw [hf, hg, ← h]
+  simp only [Prod.map_apply, Prod.map_fst, Prod.map_snd, id_eq]
+
+/-- Let `F` be a lift of `f` at the points `(x, ψ x)` over the graph of `ψ : AddCircle ℓ → Y`. Then
+`f` maps the graph of `ψ` into itself exactly when `F` maps every point `(x, ψ x)` to a point of the
+same form. -/
+theorem mapsTo_graph_iff_of_lift {f : AddCircle ℓ × Y → AddCircle ℓ × Y} {F : ℝ × Y → ℝ × Y}
+    {ψ : AddCircle ℓ → Y} (hf : ∀ x : ℝ, f ((x : AddCircle ℓ), ψ x) =
+      (((F (x, ψ x)).1 : AddCircle ℓ), (F (x, ψ x)).2)) :
+    MapsTo f {z | z.2 = ψ z.1} {z | z.2 = ψ z.1} ↔
+      ∀ x : ℝ, (F (x, ψ x)).2 = ψ (F (x, ψ x)).1 := by
+  have h (x : ℝ) : f ((x : AddCircle ℓ), ψ x) ∈ {z | z.2 = ψ z.1} ↔
+      (F (x, ψ x)).2 = ψ (F (x, ψ x)).1 := by
+    rw [hf, mem_ofPred_eq]
+  refine ⟨fun hψ x ↦ (h x).1 (hψ rfl), ?_⟩
+  rintro hψ ⟨θ, y⟩ hy
+  obtain rfl : y = ψ θ := hy
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  exact (h x).2 (hψ x)
+
+/-- A subset of the strip preserved by the deck translation contains, with a point, all the points
+of the strip with the same class in the strip quotient. -/
+theorem mem_of_prodMap_coe_eq {P : Set (ℝ × Y)}
+    (hP : ∀ p : ℝ × Y, (p.1 + ℓ, p.2) ∈ P ↔ p ∈ P) {p p' : ℝ × Y}
+    (h : Prod.map ((↑) : ℝ → AddCircle ℓ) id p = Prod.map (↑) id p') (hp : p ∈ P) : p' ∈ P := by
+  obtain ⟨n, hn⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 (congrArg Prod.fst h).symm
+  have hper : Periodic (fun x ↦ (x, p.2) ∈ P) ℓ := fun x ↦ propext (hP (x, p.2))
+  have h2 : p' = (p.1 + n • ℓ, p.2) :=
+    Prod.ext (by simp only [hn, add_sub_cancel]) (congrArg Prod.snd h).symm
+  rw [h2]
+  exact (hper.zsmul n p.1).symm ▸ hp
+
+/-- The preimage in the strip of a subset of the strip quotient is preserved by the deck
+translation. -/
+theorem mk_add_mem_preimage_prodMap_coe_iff {U : Set (AddCircle ℓ × Y)} (p : ℝ × Y) :
+    (p.1 + ℓ, p.2) ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U ↔
+      p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U := by
+  simp [Prod.map]
 
 variable [TopologicalSpace Y]
 
@@ -191,6 +267,36 @@ theorem stripDeck_symm (m : ℤ) : (stripDeck ℓ m Y).symm = stripDeck ℓ (-m)
 theorem stripDeck_trans_stripDeck (m m' : ℤ) :
     (stripDeck ℓ m Y).trans (stripDeck ℓ m' Y) = stripDeck ℓ (m + m') Y :=
   Homeomorph.ext fun p ↦ by simp [add_mul, add_assoc]
+
+/-- The reflection `(x, y) ↦ (-x, y)` of the strip `ℝ × Y`. -/
+def stripReflection (Y : Type*) [TopologicalSpace Y] : ℝ × Y ≃ₜ ℝ × Y :=
+  (Homeomorph.neg ℝ).prodCongr (Homeomorph.refl Y)
+
+@[simp]
+theorem stripReflection_apply (p : ℝ × Y) : stripReflection Y p = (-p.1, p.2) := (rfl)
+
+@[simp]
+theorem stripReflection_symm : (stripReflection Y).symm = stripReflection Y :=
+  Homeomorph.ext fun p ↦ by rw [Homeomorph.symm_apply_eq]; simp
+
+/-- The reflection is an involution. -/
+@[simp]
+theorem preimage_preimage_stripReflection (U : Set (ℝ × Y)) :
+    stripReflection Y ⁻¹' (stripReflection Y ⁻¹' U) = U := by
+  ext p
+  simp
+
+/-- The reflection preserves every set `ℝ × t`. -/
+@[simp]
+theorem preimage_stripReflection_univ_prod (t : Set Y) :
+    stripReflection Y ⁻¹' (univ ×ˢ t) = univ ×ˢ t := by
+  ext p
+  simp
+
+/-- The reflection maps every set `ℝ × t` into itself. -/
+theorem mapsTo_stripReflection {t : Set Y} :
+    MapsTo (stripReflection Y) (univ ×ˢ t) (univ ×ˢ t) := fun p hp ↦ by
+  simpa using hp
 
 /-- The composition of two maps of the strip commuting with the deck translation commutes with it
 too. -/
@@ -297,6 +403,16 @@ theorem annulusHomeomorphOfLift_coe
     F.annulusHomeomorphOfLift hF ((x : AddCircle ℓ), y) =
       (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2) :=
   AddCircle.liftProd_coe _ _ _ x y
+
+/-- If the induced homeomorphism of the strip quotient preserves `U`, then `F` preserves the
+preimage of `U` in the strip. -/
+theorem apply_mem_preimage_prodMap_coe_iff
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {U : Set (AddCircle ℓ × Y)}
+    (hU : ∀ z, F.annulusHomeomorphOfLift hF z ∈ U ↔ z ∈ U) (p : ℝ × Y) :
+    F p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U ↔
+      p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U := by
+  have := hU (p.1, p.2)
+  rwa [annulusHomeomorphOfLift_coe] at this
 
 /-- The inverse of the induced homeomorphism of the strip quotient is induced by the inverse of
 `F`. Simp normalizes the inverse with `Homeomorph.annulusHomeomorphOfLift_symm` instead. -/

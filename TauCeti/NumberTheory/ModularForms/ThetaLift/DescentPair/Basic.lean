@@ -10,9 +10,12 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Finset.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -55,12 +58,31 @@ that neither `w` nor its conjugate is a level place
 * `TauCeti.ThetaLift.DescentPair.paramV_eq`: `l_O` is twice the Harish-Chandra parameter of
   `μ = columnEmbeddingWeight n c_O e_O`, the highest weight of the Weyl modules from which
   `weightRep` is built, before the pullback by entrywise conjugation.
+* `TauCeti.ThetaLift.DescentPair.strictAnti_paramV`: the entries of `l_O` at an infinite place are
+  strictly decreasing.
+* `TauCeti.ThetaLift.DescentPair.card_signs_eq_one_add_negCount`: the numbers of basis vectors of
+  `W` of signs `1` and `-1` add up to the rank.
 * `TauCeti.ThetaLift.DescentPair.levelChar_eq_prod_residueLevelChar`: the level character is the
   product of the residue characters of the reductions at the twist places.
+* `TauCeti.ThetaLift.DescentPair.levelGroup_eq_residueLevel`,
+  `TauCeti.ThetaLift.DescentPair.levelChar_eq_residueLevelGroupChar`: the level is the residue
+  level of `residueLevelGroup` at the level places, and its character is the character
+  `residueLevelGroupChar` of the reductions.
+* `TauCeti.ThetaLift.DescentPair.residuePi_columnFixingPlaces_surjective`: reduction at the level
+  places is surjective.
 * `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_injOn`,
-  `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`: for a fitting parameter the numbering
-  of the vectors of each sign is injective with values below the number of vectors of that sign,
-  so a bijection onto an initial segment.
+  `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`,
+  `TauCeti.ThetaLift.DescentPair.FitsParams.existsUnique_numbering`: for a fitting parameter the
+  numbering of the vectors of each sign is injective with values below the number of vectors of
+  that sign, and takes every such value exactly once.
+* `TauCeti.ThetaLift.DescentPair.FitsParams.paramsCorrespond`: a fitting parameter and `l_O`
+  correspond (`TauCeti.ParamsCorrespond`).
+* `TauCeti.ThetaLift.DescentPair.inf_supportedOn_compl_levelPlaces_le_levelGroup`,
+  `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_supportedOn`: the level contains the
+  integral points supported off the level places, and the level character is trivial on the
+  elements of the level supported off the twist places.
+* `TauCeti.ThetaLift.DescentPair.coind_apply_eq_of_mem_supportedOn`: these points fix the forms of
+  the pair.
 * `TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`,
   `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`,
   `TauCeti.ThetaLift.DescentPair.levelGroup_le_integralOn`: at a place `w` of `liftPlaces`, the
@@ -83,7 +105,11 @@ and lives on the twist places only (`TauCeti.ThetaLift.DescentPair.residueLevelC
 
 The level at a place off the level (`TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`
 and `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`) is adapted from the
-hypotheses discharged for `New.DescentPair.heckePolyOnForms` in
+hypotheses discharged for `New.DescentPair.heckePolyOnForms`, and the reading of the level as a
+residue level (`TauCeti.ThetaLift.DescentPair.residueLevelGroup`,
+`TauCeti.ThetaLift.DescentPair.residueLevelGroupChar` and
+`TauCeti.ThetaLift.DescentPair.levelChar_eq_residueLevelGroupChar`) from
+`New.DescentPair.residueLevelChar_firstBlockHom_conj` and its residue level data, in
 `src/New/UpperBound/Objects/AuxiliaryPair.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
@@ -191,6 +217,15 @@ theorem twistTamePart_def (w : O.twist) :
     O.twistTamePart w = O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inr w.prop)⟩ :=
   (rfl)
 
+/-- The tame part `ψ_w` of `μ` at a chosen place `w`. -/
+def chosenTamePart (w : O.chosen) : (𝔽ˣ w.val) →* Circle :=
+  O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩
+
+/-- `ψ_w` at a chosen place is the tame part at `w` as a level place. -/
+theorem chosenTamePart_def (w : O.chosen) :
+    O.chosenTamePart w = O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩ :=
+  (rfl)
+
 open Classical in
 /-- The level `K_O`: the integral points whose reductions fix the basis vectors of `V` indexed by
 the image of `r` at the chosen places, and preserve the span of the other basis vectors at the
@@ -244,6 +279,117 @@ theorem levelChar_eq_prod_residueLevelChar (k : O.levelGroup) :
     O.levelChar k = ∏ w : O.twist, O.residueLevelChar w (columnFixingLevelResidue w k) := by
   simp only [levelChar_apply, residueLevelChar_apply]
 
+/-! ### The level as a residue level -/
+
+/-- The general linear group `GL_n(k_w)` of the residue field at the level place `i`. -/
+abbrev residueGL (i : O.chosen ⊕ O.twist) : Type :=
+  GL (Fin n) (IsLocalRing.ResidueField
+    ((columnFixingPlaces O.chosen O.twist i).adicCompletionIntegers E))
+
+open Classical in
+/-- The group of the reductions of the level `K_O` at the level places: at a chosen place the
+matrices fixing the standard basis vectors indexed by the image of `r`, and at a twist place
+the matrices preserving the span of the other basis vectors. -/
+abbrev residueLevelGroup : Subgroup (∀ i, O.residueGL i) :=
+  columnFixingResidueSubgroup O.chosen O.twist (Set.range O.embedding)
+    (descentLabel (Set.range O.embedding))
+
+/-- The level `K_O` is the residue level of `residueLevelGroup` at the level places. -/
+theorem levelGroup_eq_residueLevel :
+    O.levelGroup = residueLevel E (Fin n) (columnFixingPlaces O.chosen O.twist)
+      O.residueLevelGroup :=
+  columnFixingLevel_eq_residueLevel _ _ _ _
+
+/-- The level subgroup of a descent pair is open. -/
+theorem isOpen_levelGroup : IsOpen (O.levelGroup : Set (finiteAdelicUnitaryGroup E (Fin n))) := by
+  rw [O.levelGroup_eq_residueLevel]
+  exact (isUnitaryLevel_residueLevel
+    (Set.finite_range (columnFixingPlaces O.chosen O.twist))).isOpen
+
+open Classical in
+/-- The component at a twist place `w` of an element of `residueLevelGroup`, a block upper
+triangular matrix. -/
+def residueLevelGroupProj (w : O.twist) : O.residueLevelGroup →*
+    blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
+      (descentLabel (Set.range O.embedding)) :=
+  ((Pi.evalMonoidHom O.residueGL (.inr w)).comp
+    O.residueLevelGroup.subtype).codRestrict _ fun h ↦
+      (mem_columnFixingResidueSubgroup_iff.mp h.property).2 w
+
+open Classical in
+/-- The component at a twist place `w` is the value of the family at `.inr w`. -/
+@[simp]
+theorem coe_residueLevelGroupProj_apply (w : O.twist) (h : O.residueLevelGroup) :
+    (O.residueLevelGroupProj w h :
+        GL (Fin n) (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
+      (h : ∀ i, O.residueGL i) (Sum.inr w) :=
+  (rfl)
+
+/-- The character `h ↦ ∏_{w ∈ Q} ψ_w⁻¹(det h_{w,00})` of `residueLevelGroup`, of which the
+level character `levelChar` is the pullback by reduction. -/
+def residueLevelGroupChar : O.residueLevelGroup →* ℂ :=
+  ∏ w : O.twist, (O.residueLevelChar w).comp (O.residueLevelGroupProj w)
+
+/-- The value of `residueLevelGroupChar` is the product of the residue characters at the twist
+places. -/
+@[simp]
+theorem residueLevelGroupChar_apply (h : O.residueLevelGroup) :
+    O.residueLevelGroupChar h =
+      ∏ w : O.twist, O.residueLevelChar w (O.residueLevelGroupProj w h) := by
+  simp only [residueLevelGroupChar, _root_.prod_apply, MonoidHom.comp_apply]
+
+open integralAdelicUnitaryGroup in
+/-- The level character of an integral point is the character `residueLevelGroupChar` of its
+reductions. -/
+theorem levelChar_eq_residueLevelGroupChar (g : integralAdelicUnitaryGroup E (Fin n))
+    (hg : (g : finiteAdelicUnitaryGroup E (Fin n)) ∈ O.levelGroup)
+    (hgH : residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) g ∈ O.residueLevelGroup) :
+    O.levelChar ⟨g, hg⟩ = O.residueLevelGroupChar
+      ⟨residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) g, hgH⟩ := by
+  rw [levelChar_eq_prod_residueLevelChar, residueLevelGroupChar_apply]
+  refine Finset.prod_congr rfl fun w _ ↦ congrArg (O.residueLevelChar w) (Subtype.ext ?_)
+  rw [coe_columnFixingLevelResidue_apply, coe_residueLevelGroupProj_apply]
+  -- The right side is the component at `.inr w` of the reduction of `g`.
+  change _ = residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) g (Sum.inr w)
+  rw [residuePi_apply]
+  -- Both sides are the reduction of `g` at `w`: `Subgroup.inclusion` does not change the point,
+  -- and `columnFixingPlaces O.chosen O.twist (.inr w)` is `w.val` (`columnFixingPlaces_inr`).
+  rfl
+
+open integralAdelicUnitaryGroup in
+/-- The character of a descent pair has open kernel. -/
+theorem isOpen_ker_levelChar : IsOpen (O.levelChar.ker : Set O.levelGroup) := by
+  let places := columnFixingPlaces O.chosen O.twist
+  let K := residueLevel E (Fin n) places ⊥
+  have hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
+    (isUnitaryLevel_residueLevel (H := ⊥) (Set.finite_range places)).isOpen
+  refine Subgroup.isOpen_mono (H₁ := K.subgroupOf O.levelGroup) ?_
+    (O.levelGroup.subgroupOf_isOpen K hK)
+  intro g hg
+  obtain ⟨hg₀, hg₁⟩ := (mem_residueLevel_iff (w := places) (H := ⊥)).mp hg
+  let k : integralAdelicUnitaryGroup E (Fin n) := ⟨g, hg₀⟩
+  have hk : residuePi E (Fin n) places k = 1 := Subgroup.mem_bot.mp hg₁
+  have hm : residuePi E (Fin n) places k ∈ O.residueLevelGroup := by
+    rw [hk]
+    exact O.residueLevelGroup.one_mem
+  have hone : (⟨residuePi E (Fin n) places k, hm⟩ : O.residueLevelGroup) = 1 := Subtype.ext hk
+  rw [MonoidHom.mem_ker, O.levelChar_eq_residueLevelGroupChar k g.property hm, hone, map_one]
+
+/-- Every chosen place and every twist place is a level place. -/
+theorem columnFixingPlaces_mem_levelPlaces (i : O.chosen ⊕ O.twist) :
+    columnFixingPlaces O.chosen O.twist i ∈ O.levelPlaces := by
+  rcases i with w | w
+  · exact O.mem_levelPlaces.mpr (.inl w.property)
+  · exact O.mem_levelPlaces.mpr (.inr w.property)
+
+open integralAdelicUnitaryGroup in
+/-- Reduction at the level places is surjective on the integral points. -/
+theorem residuePi_columnFixingPlaces_surjective :
+    Function.Surjective (residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist)) :=
+  residuePi_surjective (columnFixingPlaces_injective O.disjoint) fun i j h ↦
+    O.conjPlace_notMem_levelPlaces (O.columnFixingPlaces_mem_levelPlaces i)
+      (h ▸ O.columnFixingPlaces_mem_levelPlaces j)
+
 /-! ### The weight, the forms on `V` and the doubled parameter -/
 
 /-- The column counts `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)` of the weight of the forms on `V`. -/
@@ -295,6 +441,11 @@ theorem paramV_eq (τ : InfinitePlace E) (i : Fin n) :
       2 * (columnEmbeddingWeight n O.columnWeight O.detWeight τ).val i + n - 1 - 2 * i := by
   rw [paramV, columnEmbeddingWeight_apply_coe, doubledHCParameter_def]
 
+/-- The entries of `l_O` at an infinite place are strictly decreasing. -/
+theorem strictAnti_paramV (τ : InfinitePlace E) : StrictAnti (O.paramV τ) :=
+  (doubledHCParameter_strictAnti n (O.columnWeight τ) (O.detWeight τ)).comp_strictMono
+    Fin.val_strictMono
+
 /-! ### Parameters that fit the pair -/
 
 /-- The number `r₋` of basis vectors of `W` of sign `-1`. -/
@@ -303,6 +454,13 @@ def negCount : ℕ := Fintype.card {c // O.signs c = -1}
 /-- `r₋` is the number of basis vectors of sign `-1`. -/
 theorem negCount_def : O.negCount = Fintype.card {c // O.signs c = -1} :=
   (rfl)
+
+/-- The numbers of basis vectors of `W` of sign `1` and of sign `-1` add up to the rank. -/
+theorem card_signs_eq_one_add_negCount :
+    Fintype.card {c // O.signs c = 1} + O.negCount = Fintype.card r := by
+  rw [negCount_def, Fintype.card_subtype, Fintype.card_subtype]
+  simpa [Int.units_ne_iff_mul_eq_neg_one] using
+    Finset.card_filter_add_card_filter_not (s := Finset.univ) (p := fun c : r ↦ O.signs c = 1)
 
 /-- A doubled parameter `l` on `W` fits the pair: at every infinite place `τ`, `l` (signs `ε`) and
 `l_O` (signs `1`) satisfy the block rule for the weights `r₋` and `⌊n/2⌋ + e_μ(τ)`, with the gap
@@ -326,6 +484,14 @@ structure FitsParams (l : InfinitePlace E → r → ℤ) : Prop where
 namespace FitsParams
 
 variable {O} {l : InfinitePlace E → r → ℤ}
+
+/-- A fitting parameter `l` (signs `ε`) and `l_O` (signs `1`) correspond for the weights `r₋` and
+`⌊n/2⌋ + e_μ(τ)`. -/
+theorem paramsCorrespond (h : O.FitsParams l) :
+    ParamsCorrespond (fun _ ↦ (O.negCount : ℤ)) (fun τ ↦ ((n / 2 : ℕ) : ℤ) + O.weight τ) l
+      O.paramV O.signs 1 :=
+  (paramsCorrespond_iff _ _ _ _).mpr fun τ ↦ by
+    simpa only [Fintype.card_fin] using h.isBlockRule τ
 
 /-- For a fitting parameter, of two vectors of the same sign `ε`, the one with the larger `ε l` at
 some place has the smaller number. -/
@@ -366,6 +532,24 @@ theorem numbering_lt (h : O.FitsParams l) (c : r) :
   obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
   rw [h.numbering_eq τ c, Fintype.card_subtype, ← Finset.filter_filter]
   exact Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨c, by simp, lt_irrefl _⟩)
+
+/-- For a fitting parameter, each `m` below the number of vectors of sign `ε` is the number of a
+unique vector of sign `ε`. -/
+theorem existsUnique_numbering (h : O.FitsParams l) (ε : ℤˣ) {m : ℕ}
+    (hm : m < Fintype.card {c // O.signs c = ε}) :
+    ∃! c : r, O.signs c = ε ∧ O.numbering c = m := by
+  obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have hcard : m < (Finset.univ.filter fun c : r ↦ O.signs c = ε).card := by
+    rwa [← Fintype.card_subtype]
+  have hinj : Set.InjOn (fun c : r ↦ (ε : ℤ) * l τ c)
+      (Finset.univ.filter fun c : r ↦ O.signs c = ε) :=
+    ((mul_right_injective₀ ε.ne_zero).comp (h.isBlockRule τ).left.injective).injOn
+  obtain ⟨c, hc, hcm⟩ := Finset.exists_card_filter_apply_lt_eq hinj hcard
+  have hc' : O.signs c = ε := by simpa using hc
+  have hnum : O.numbering c = m := by
+    rw [h.numbering_eq τ c, hc', ← Finset.filter_filter]
+    exact hcm
+  exact ⟨c, ⟨hc', hnum⟩, fun c' hc'' ↦ h.numbering_injOn ε hc''.1 hc' (hc''.2.trans hnum.symm)⟩
 
 end FitsParams
 
@@ -412,6 +596,12 @@ theorem conjPlace_ne_of_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w 
     w.conjPlace ≠ w :=
   (O.mem_liftPlaces.mp hw).1
 
+/-- The conjugate of a place off the level is off the level. -/
+theorem conjPlace_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    w.conjPlace ∈ O.liftPlaces := by
+  obtain ⟨hw, hwL, hwL'⟩ := O.mem_liftPlaces.1 hw
+  exact O.mem_liftPlaces.2 ⟨HeightOneSpectrum.conjPlace_conjPlace_ne hw, hwL', by simpa using hwL⟩
+
 /-- A level place is neither a place `w` off the level nor its conjugate. -/
 theorem notMem_pair_of_mem_liftPlaces {w u : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces)
     (hu : u ∈ O.levelPlaces) : u ∉ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) := by
@@ -420,37 +610,71 @@ theorem notMem_pair_of_mem_liftPlaces {w u : HeightOneSpectrum (𝓞 E)} (hw : w
   exacts [hwL hu, hwL' hu]
 
 open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
-/-- For `w` off the level, `K_w` lies in the level `K_O`. -/
-theorem sphericalSubgroup_le_levelGroup {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
-    sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw) ≤ O.levelGroup := by
-  intro g hg
-  have hg₀ := sphericalSubgroup_le_integralAdelicUnitaryGroup _ hg
-  have h1 (u : HeightOneSpectrum (𝓞 E)) (hu : u ∈ O.levelPlaces) :
-      residueProj E (Fin n) u ⟨g, hg₀⟩ = 1 :=
-    residueProj_eq_one_of_mem_supportedOn ((sphericalSubgroup_eq _).le hg).2
-      (O.notMem_pair_of_mem_liftPlaces hw hu)
-  refine (coe_mem_columnFixingLevel_iff (g := ⟨g, hg₀⟩)).mpr ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
-  · rw [h1 u (O.mem_levelPlaces.mpr (.inl hu))]
-    exact one_mem _
-  · rw [h1 u (O.mem_levelPlaces.mpr (.inr hu)), Units.val_one]
-    exact blockTriangular_one
+/-- An integral point supported off the level places lies in the level `K_O`. -/
+theorem inf_supportedOn_compl_levelPlaces_le_levelGroup :
+    integralAdelicUnitaryGroup E (Fin n) ⊓ supportedOn E (Fin n) (↑O.levelPlaces)ᶜ ≤
+      O.levelGroup := by
+  rw [O.levelGroup_eq_residueLevel]
+  exact (inf_le_inf_left _ (supportedOn_mono (Set.compl_subset_compl.mpr
+    (Set.range_subset_iff.mpr O.columnFixingPlaces_mem_levelPlaces)))).trans
+    inf_supportedOn_compl_le_residueLevel
+
+/-- Every twist place is a level place. -/
+theorem twist_subset_levelPlaces : O.twist ⊆ O.levelPlaces :=
+  fun _ hu ↦ O.mem_levelPlaces.mpr (.inr hu)
 
 open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
-/-- For `w` off the level, the level character is trivial on `K_w`. -/
-theorem levelChar_eq_one_of_mem_sphericalSubgroup {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w ∈ O.liftPlaces) (k : O.levelGroup)
-    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈
-      sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw)) :
+/-- The level character is trivial on the elements of the level supported off the twist
+places. -/
+theorem levelChar_eq_one_of_mem_supportedOn (k : O.levelGroup)
+    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈ supportedOn E (Fin n) (↑O.twist)ᶜ) :
     O.levelChar k = 1 := by
   rw [levelChar_apply]
   refine Finset.prod_eq_one fun u _ ↦ ?_
   have : columnFixingLevelResidue u k = 1 := by
     apply Subtype.ext
     rw [coe_columnFixingLevelResidue_apply]
-    exact residueProj_eq_one_of_mem_supportedOn
-      ((sphericalSubgroup_eq _).le (by rwa [Subgroup.coe_inclusion])).2
-      (O.notMem_pair_of_mem_liftPlaces hw (O.mem_levelPlaces.mpr (.inr u.property)))
+    exact residueProj_eq_one_of_mem_supportedOn (by rwa [Subgroup.coe_inclusion])
+      (Set.notMem_compl_iff.2 (Finset.mem_coe.2 u.property))
   simp [this]
+
+/-- The forms of the pair are fixed by the integral points supported off the level places. -/
+theorem coind_apply_eq_of_mem_supportedOn {g : finiteAdelicUnitaryGroup E (Fin n)}
+    (hg : g ∈ integralAdelicUnitaryGroup E (Fin n) ⊓
+      finiteAdelicUnitaryGroup.supportedOn E (Fin n) (↑O.levelPlaces)ᶜ) (y : O.formsV) :
+    coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep) g y = y := by
+  have h := mem_weightSpace.1
+    ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel_le_weightSpace
+      O.weightRep O.levelChar y.property) ⟨g, O.inf_supportedOn_compl_levelPlaces_le_levelGroup hg⟩
+  rwa [O.levelChar_eq_one_of_mem_supportedOn ⟨g, _⟩ (finiteAdelicUnitaryGroup.supportedOn_mono
+    (Set.compl_subset_compl.mpr (Finset.coe_subset.mpr O.twist_subset_levelPlaces))
+    (Subgroup.mem_inf.1 hg).2), one_smul] at h
+
+/-- For `w` off the level, the places `w` and `conj w` are not level places. -/
+theorem pair_subset_compl_levelPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    {w, w.conjPlace} ⊆ (↑O.levelPlaces : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
+  fun _ hu hmem ↦ O.notMem_pair_of_mem_liftPlaces hw hmem hu
+
+open finiteAdelicUnitaryGroup in
+/-- For `w` off the level, `K_w` lies in the level `K_O`. -/
+theorem sphericalSubgroup_le_levelGroup {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw) ≤ O.levelGroup :=
+  ((sphericalSubgroup_eq _).trans_le
+    (inf_le_inf_left _ (supportedOn_mono (O.pair_subset_compl_levelPlaces hw)))).trans
+    O.inf_supportedOn_compl_levelPlaces_le_levelGroup
+
+open finiteAdelicUnitaryGroup in
+/-- For `w` off the level, the level character is trivial on `K_w`. -/
+theorem levelChar_eq_one_of_mem_sphericalSubgroup {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ O.liftPlaces) (k : O.levelGroup)
+    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈
+      sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw)) :
+    O.levelChar k = 1 :=
+  O.levelChar_eq_one_of_mem_supportedOn k <| supportedOn_mono
+    ((O.pair_subset_compl_levelPlaces hw).trans
+      (Set.compl_subset_compl.mpr (Finset.coe_subset.mpr O.twist_subset_levelPlaces)))
+    ((sphericalSubgroup_eq _).le hk).2
 
 /-- The level `K_O` is integral at every set of places. -/
 theorem levelGroup_le_integralOn (S : Set (HeightOneSpectrum (𝓞 E))) :

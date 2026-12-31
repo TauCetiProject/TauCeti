@@ -77,7 +77,9 @@ fields of characteristic not two live in
   and inverses (`QuadraticMap.IsometryEquiv.orthogonalGroupCongr_refl`,
   `QuadraticMap.IsometryEquiv.orthogonalGroupCongr_trans`,
   `QuadraticMap.IsometryEquiv.orthogonalGroupCongr_symm`) and preserves the determinant
-  (`QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr`).
+  (`QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr`). On automorphisms of the
+  modules, conjugation by an isometry preserves and reflects orthogonality
+  (`QuadraticMap.IsometryEquiv.autCongr_mem_orthogonalGroup_iff`).
 * `QuadraticMap.IsometryEquiv.specialOrthogonalGroupCongr`: isometric quadratic maps have isomorphic
   special orthogonal groups as well, functorially and compatibly with the inclusion into the full
   orthogonal group.
@@ -238,6 +240,18 @@ private theorem map_orthogonalGroup (e : Q₁.IsometryEquiv Q₂) :
       (LinearEquiv.autCongr e.toLinearEquiv).apply_symm_apply g⟩
     rw [LinearEquiv.autCongr_symm_apply_apply, key', hg, key]
 
+/-- **Conjugation by an isometry preserves and reflects orthogonality**: `e g e⁻¹` is orthogonal
+for `Q₂` exactly when `g` is orthogonal for `Q₁`. It is a `simp↓` lemma, so that it applies before
+`TauCeti.QuadraticMap.mem_orthogonalGroup_iff` unfolds the membership on the left. -/
+@[simp↓]
+theorem autCongr_mem_orthogonalGroup_iff (e : Q₁.IsometryEquiv Q₂) {g : M₁ ≃ₗ[R] M₁} :
+    LinearEquiv.autCongr e.toLinearEquiv g ∈ orthogonalGroup Q₂ ↔ g ∈ orthogonalGroup Q₁ := by
+  have h : Function.Injective
+      (LinearEquiv.autCongr e.toLinearEquiv : (M₁ ≃ₗ[R] M₁) →* (M₂ ≃ₗ[R] M₂)) :=
+    (LinearEquiv.autCongr e.toLinearEquiv).injective
+  rw [← map_orthogonalGroup e]
+  exact Subgroup.mem_map_iff_mem h
+
 /-- Isometric quadratic maps have isomorphic orthogonal groups: conjugation by an isometric
 equivalence `e : Q₁.IsometryEquiv Q₂` carries `O(Q₁)` onto `O(Q₂)`.
 
@@ -246,6 +260,12 @@ to every other, so this is what makes `O(Q)` depend on the rank alone. -/
 def orthogonalGroupCongr (e : Q₁.IsometryEquiv Q₂) :
     orthogonalGroup Q₁ ≃* orthogonalGroup Q₂ :=
   TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e.toLinearEquiv) (map_orthogonalGroup e)
+
+/-- Transport along an isometry is conjugation by its underlying linear equivalence. -/
+theorem coe_orthogonalGroupCongr (e : Q₁.IsometryEquiv Q₂) (f : orthogonalGroup Q₁) :
+    (e.orthogonalGroupCongr f : M₂ ≃ₗ[R] M₂) =
+      LinearEquiv.autCongr e.toLinearEquiv (f : M₁ ≃ₗ[R] M₁) := by
+  rw [orthogonalGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
 
 @[simp]
 theorem coe_orthogonalGroupCongr_apply (e : Q₁.IsometryEquiv Q₂) (f : orthogonalGroup Q₁) (m : M₂) :
@@ -355,7 +375,13 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R]
 /-- The special orthogonal group: the orthogonal automorphisms of determinant one.
 
 The determinant is Mathlib's `LinearEquiv.det`, which is `1` by convention on a module that is not
-finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`. -/
+finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`.
+
+This is the usual special orthogonal group when `2` is invertible. Over a field of characteristic
+two every orthogonal automorphism of a nondegenerate form has determinant one, so this subgroup is
+the whole orthogonal group. In even dimension the group usually called special orthogonal is then
+the kernel of the Dickson invariant, a proper subgroup in positive dimension; in odd dimension the
+determinant definition is the usual one. -/
 noncomputable def specialOrthogonalGroup (Q : QuadraticMap R M N) :
     Subgroup (M ≃ₗ[R] M) :=
   orthogonalGroup Q ⊓ (LinearEquiv.det (R := R) (M := M)).ker
@@ -776,6 +802,14 @@ theorem coe_orthogonalToGeneralLinear
   ext i j
   simp only [orthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
     LinearEquiv.coe_toLinearMap]
+
+/-- An orthogonal transformation acts through its coordinate matrix. This is not a simp lemma:
+`coe_orthogonalToGeneralLinear` already rewrites its left-hand side. -/
+theorem orthogonalToGeneralLinear_mulVec {Q : QuadraticMap R (n → R) N} (g : orthogonalGroup Q)
+    (v : n → R) :
+    ((orthogonalToGeneralLinear Q g : Matrix.GeneralLinearGroup n R) : Matrix n n R) *ᵥ v =
+      (g : (n → R) ≃ₗ[R] (n → R)) v := by
+  rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of an orthogonal group is injective. -/
 theorem orthogonalToGeneralLinear_injective

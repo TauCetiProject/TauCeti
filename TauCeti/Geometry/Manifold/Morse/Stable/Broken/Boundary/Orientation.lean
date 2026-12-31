@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.IndexTwo
 
 /-!
 # The boundary orientation of the index-two trajectory spaces
@@ -50,11 +51,12 @@ minimum at the broken pairs of sign `1` and a local maximum at those of sign `-1
 (`IsMorseSmale.exists_isOrientingCoordinates_closure_morseTrajectoryPairs`, by which the integral
 Morse boundary squares to zero). Pulled back to `L(p, r)` and then to its unbroken trajectories,
 the coordinates give a homological orientation
-(`TauCeti.IsOrientingCoordinates.homologicalOrientation`), whose boundary orientation is the class
-of the point at an incoming end and minus that class at an outgoing end (in the namespace
+(`TauCeti.IsOrientingCoordinates.homologicalOrientation`), whose boundary orientation is minus the
+class of the point at an incoming end and that class at an outgoing end (in the namespace
 `TauCeti.IsOrientingCoordinates`,
-`coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin` and
-`coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax`).
+`coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin` and
+`coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax`). The
+orientation used here is the opposite one, which has the signs of the broken pairs at the ends.
 
 ## Main results
 
@@ -116,13 +118,14 @@ private lemma morseBrokenTrajectorySpaceComp_apply_eq_levelPoint {q : criticalPo
   set e₁ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq
   set e₂ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr
   rw [coe_morseBrokenTrajectorySpaceComp_apply,
-    concatLevelRecords_of_lt (hq := fun i ↦ hc i q) (h := hq.2),
-    concatLevelRecords_of_gt (hq := fun i ↦ hc i q) (h := hq.1), ← e₁.symm_apply_apply u,
+    concatLevelRecords_of_lt (hb := fun i ↦ hc i q) (h := hq.2),
+    concatLevelRecords_of_gt (hb := fun i ↦ hc i q) (h := hq.1), ← e₁.symm_apply_apply u,
     ← e₂.symm_apply_apply v, coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply,
     coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]
   simp only [domRestrict_apply]
 
+include hind in
 /-- **The boundary orientation of an index-two trajectory space is given by the signs of the
 broken trajectories.** Under the Morse–Smale condition, let `p` and `r` be critical points with
 `ind p = ind r + 2`, and `L(p, r)` the space of broken trajectories from `p` to `r`, recorded on
@@ -146,7 +149,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
             (IsOpen.isOpenEmbedding_subtypeVal
               (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense p r) hind) rfl z).val =
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense p r) rfl z).val =
           hX.brokenTrajectorySign 𝔬 p r
               (q, (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq u : M),
                 (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr v : M)) •
@@ -155,7 +158,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
   have hι := (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isOpen_compl
     |>.isOpenEmbedding_subtypeVal
-  have hcol := h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense p r) hind
+  have hcol := h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense p r
   rcases le_or_gt (f p) (f r) with hrp | hrp
   · -- Without a trajectory from `p` to `r`, there is nothing to orient.
     have : IsEmpty ↥(hX.morseBrokenTrajectorySpaceBoundary c p r)ᶜ :=
@@ -171,8 +174,10 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_closure_morseTrajectoryPairs h hf 𝔬 hind
     j₂.property.1 h₂₁ j₁.property.2 hgap
   have hφL := hφ.comp Ψ.continuous Ψ.injective
-  refine ⟨(hφL.comp hι.continuous hι.injective).homologicalOrientation hE₁,
+  refine ⟨-(hφL.comp hι.continuous hι.injective).homologicalOrientation hE₁,
     fun q hpq hqr u v z hz ↦ ?_⟩
+  rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
+    LocalOrientation.coe_neg]
   set e₁ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq
   set e₂ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr
   have hmem : (q, (e₁ u : M), (e₂ v : M)) ∈ hX.morseBrokenTrajectorySet p r :=
@@ -184,11 +189,11 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   obtain ⟨hmin, hmax⟩ := hQ (Ψ z) _ hmem <| (hΨ z).trans <| hz ▸
     morseBrokenTrajectorySpaceComp_apply_eq_levelPoint h hf hc hdense hpq hqr u v hq
   rcases h.brokenTrajectorySign_eq_one_or_eq_neg_one hf (𝔬 := 𝔬) hmem with hs | hs
-  · rw [hs, one_smul]
-    exact hφL.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
+  · rw [hs, one_smul, neg_eq_iff_eq_neg]
+    exact hφL.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
       hE₁ hι _ hcol z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
-  · rw [hs, neg_one_zsmul]
-    exact hφL.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
+  · rw [hs, neg_one_zsmul, neg_inj]
+    exact hφL.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
       hE₁ hι _ hcol z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
 
 end TauCeti.IsAdaptedPseudoGradient.IsMorseSmale

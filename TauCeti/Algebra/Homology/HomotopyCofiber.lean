@@ -7,6 +7,7 @@ module
 
 import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.Algebra.Homology.HomotopyCofiber
+public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.OneObject
@@ -37,7 +38,9 @@ differential. This is how the unblocked complex of a stabilized grid diagram is 
 mapping cone.
 
 The mapping cone of an identity is contractible (`homotopyCofiber.homotopyToZeroOfId`), the
-analogue for `homotopyCofiber` of Mathlib's `CochainComplex.mappingCone.homotopyToZeroOfId`.
+analogue for `homotopyCofiber` of Mathlib's `CochainComplex.mappingCone.homotopyToZeroOfId`. The
+mapping cone of a morphism `φ : F ⟶ G` whose source `F` is contractible is homotopy equivalent to
+`G` (`homotopyCofiber.homotopyEquivOfContraction`).
 
 Finally, a morphism of arrows `α` from `φ : F ⟶ G` to `φ' : F' ⟶ G'` induces a map of mapping
 cones `homotopyCofiber.mapArrowHom φ φ' _ α`. If both components of `α` are
@@ -63,8 +66,16 @@ is the contractible mapping cone of `𝟙 X₁`.
 * `HomologicalComplex.homotopyCofiber.homotopyToZeroOfId`: a contraction of the mapping cone of
   an identity.
 * `HomologicalComplex.homotopyCofiber.acyclic_id`: the mapping cone of an identity is acyclic.
+* `HomologicalComplex.homotopyCofiber.descOfContraction`,
+  `HomologicalComplex.homotopyCofiber.homotopyEquivOfContraction`: the retraction onto `G` of the
+  mapping cone of `φ : F ⟶ G` given by a contraction of `F`, and the homotopy equivalence it
+  belongs to.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex`: the degreewise split short complex
-  `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone.
+  `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone, with its degreewise
+  splitting `HomologicalComplex.homotopyCofiber.coneShortComplexSplitting` and its functoriality
+  `HomologicalComplex.homotopyCofiber.coneShortComplexMap` in morphisms of arrows.
+* `HomologicalComplex.homotopyCofiber.arrowFunctor`: the mapping cone, as an additive functor on
+  morphisms of complexes.
 
 ## Main results
 
@@ -76,6 +87,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   `sndX` is the second biproduct projection.
 * `HomologicalComplex.homotopyCofiber.fstX_inlX_zero`: the term of the mapping cone of `F ⟶ 0` is
   identified with a term of `F` by `fstX` and `inlX`.
+* `HomologicalComplex.homotopyCofiber.hom_ext_zero`: a morphism to the mapping cone of `F ⟶ 0` is
+  determined by its components in `F`.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex_shortExact`: the short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` is short exact.
 * `CategoryTheory.ShortComplex.Splitting.quasiIso_homotopyCofiberDesc`: the map from the mapping
@@ -285,6 +298,18 @@ lemma fstX_inlX_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] (i j :
   rw [← fstX_inlX_add_sndX_inrX (0 : F ⟶ 0) i j hij, h₀.eq_of_tgt (sndX _ i) 0, zero_comp,
     add_zero]
 
+/-- Morphisms to the mapping cone of `F ⟶ 0` agree if their components `fstX` in `F` do. -/
+lemma hom_ext_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] {K : HomologicalComplex C c}
+    {a b : K ⟶ homotopyCofiber (0 : F ⟶ 0)}
+    (h : ∀ i j (hij : c.Rel i j), a.f i ≫ fstX (0 : F ⟶ 0) i j hij =
+      b.f i ≫ fstX (0 : F ⟶ 0) i j hij) : a = b := by
+  ext i : 1
+  have h₀ : IsZero ((0 : HomologicalComplex C c).X i) :=
+    (eval C c i).map_isZero (Limits.isZero_zero _)
+  by_cases hi : c.Rel i (c.next i)
+  · exact ext_to_X (0 : F ⟶ 0) i _ hi (h _ _ hi) (h₀.eq_of_tgt _ _)
+  · exact ext_to_X' (0 : F ⟶ 0) i hi (h₀.eq_of_tgt _ _)
+
 end HomologicalComplex.homotopyCofiber
 
 /-! ### The mapping cone of an identity is contractible -/
@@ -323,6 +348,85 @@ lemma acyclic_id [∀ i, (homotopyCofiber (𝟙 K)).HasHomology i]
 
 end HomologicalComplex.homotopyCofiber
 
+/-! ### The mapping cone of a morphism from a contractible complex -/
+
+namespace HomologicalComplex.homotopyCofiber
+
+variable {C ι : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι} [DecidableRel c.Rel]
+  {F G : HomologicalComplex C c} (φ : F ⟶ G) [HasHomotopyCofiber φ] (s : Homotopy (𝟙 F) 0)
+
+/-- For a morphism `φ : F ⟶ G` whose source has a contraction `s`, the retraction
+`(x, y) ↦ y + φ (s x)` of the mapping cone of `φ` onto `G`. -/
+noncomputable def descOfContraction : homotopyCofiber φ ⟶ G :=
+  desc φ (𝟙 G) (((Homotopy.ofEq (by simp)).trans (s.compRight φ)).trans
+    (Homotopy.ofEq Limits.zero_comp))
+
+/-- On the summand `F` of the mapping cone, `descOfContraction` is the contraction of `F` followed
+by `φ`. -/
+@[reassoc (attr := simp)]
+lemma inlX_descOfContraction_f (i j : ι) (hij : c.Rel j i) :
+    inlX φ i j hij ≫ (descOfContraction φ s).f j = s.hom i j ≫ φ.f j := by
+  simp [descOfContraction]
+
+/-- On the summand `G` of the mapping cone, `descOfContraction` is the identity. -/
+@[reassoc (attr := simp)]
+lemma inrX_descOfContraction_f (i : ι) :
+    inrX φ i ≫ (descOfContraction φ s).f i = 𝟙 _ := by
+  simp [descOfContraction]
+
+/-- `descOfContraction` is a retraction of the inclusion of `G` into the mapping cone. -/
+@[reassoc (attr := simp)]
+lemma inr_descOfContraction : inr φ ≫ descOfContraction φ s = 𝟙 G := by
+  simp [descOfContraction]
+
+/-- **The mapping cone of a morphism from a contractible complex.** If `F` has a contraction `s`,
+the mapping cone of `φ : F ⟶ G` is homotopy equivalent to `G`, through `descOfContraction` and the
+inclusion `inr` of `G`. As in Mathlib's `homotopyCofiber.inrCompHomotopy`, every index of the
+complex shape has to be the target of some relation. -/
+noncomputable def homotopyEquivOfContraction (hc : ∀ j, ∃ i, c.Rel i j) :
+    HomotopyEquiv (homotopyCofiber φ) G where
+  hom := descOfContraction φ s
+  inv := inr φ
+  homotopyInvHomId := Homotopy.ofEq (inr_descOfContraction φ s)
+  -- The homotopy is the contraction `s` on the summand `F` of the cone, and zero on `G`.
+  homotopyHomInvId.hom i j := if hij : c.Rel j i then
+    if hi : c.Rel i (c.next i) then fstX φ i _ hi ≫ s.hom _ i ≫ inlX φ i j hij else 0 else 0
+  homotopyHomInvId.zero _ _ hij := dite_eq_right hij
+  homotopyHomInvId.comm j := by
+    obtain ⟨i, hij⟩ := hc j
+    obtain rfl := c.next_eq' hij
+    rw [prevD_eq _ hij, dite_eq_left hij]
+    by_cases hj : c.Rel (c.next i) (c.next (c.next i))
+    · have hs := s.comm (c.next (c.next i))
+      rw [prevD_eq _ hj, id_f, zero_f, add_zero] at hs
+      rw [dNext_eq _ hj, dite_eq_left hj, dite_eq_left hj]
+      apply ext_from_X φ _ _ hj
+      · have hs' := congr($hs ≫ inlX φ _ _ hj)
+        by_cases hk : c.Rel (c.next (c.next i)) (c.next (c.next (c.next i)))
+        · rw [dNext_eq _ hk] at hs'
+          simp only [id_comp, Preadditive.add_comp, assoc] at hs'
+          simp [hk, inlX_d_assoc φ _ _ _ hj hk, inlX_d φ _ _ _ hij hj]
+          grind
+        · rw [dNext_eq_zero _ _ hk, zero_add, id_comp, assoc] at hs'
+          simp [hk, inlX_d φ _ _ _ hij hj]
+          grind
+      · split_ifs <;> simp
+    · rw [dNext_eq_zero _ _ hj, zero_add, dite_eq_right hj]
+      apply ext_from_X' φ _ hj
+      simp
+
+@[simp]
+lemma homotopyEquivOfContraction_hom (hc : ∀ j, ∃ i, c.Rel i j) :
+    (homotopyEquivOfContraction φ s hc).hom = descOfContraction φ s :=
+  (rfl)
+
+@[simp]
+lemma homotopyEquivOfContraction_inv (hc : ∀ j, ∃ i, c.Rel i j) :
+    (homotopyEquivOfContraction φ s hc).inv = inr φ :=
+  (rfl)
+
+end HomologicalComplex.homotopyCofiber
+
 /-! ### Maps of mapping cones -/
 
 namespace HomologicalComplex.homotopyCofiber
@@ -357,7 +461,7 @@ lemma inlX_mapArrowHom_f (i j : ι) (hij : c.Rel j i) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `G'` is `α.right` after
 the projection onto `G`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_sndX (i : ι) :
     (mapArrowHom φ φ' hc α).f i ≫ sndX φ' i = sndX φ i ≫ α.right.f i := by
   by_cases hi : c.Rel i (c.next i)
@@ -366,7 +470,7 @@ lemma mapArrowHom_f_sndX (i : ι) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `F'` is `α.left` after
 the projection onto `F`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_fstX (i j : ι) (hij : c.Rel i j) :
     (mapArrowHom φ φ' hc α).f i ≫ fstX φ' i j hij = fstX φ i j hij ≫ α.left.f j :=
   ext_from_X φ j i hij (by simp) (by simp)
@@ -386,7 +490,35 @@ lemma mono_mapArrowHom_f (i : ι) [Mono (α.left.f (c.next i))] [Mono (α.right.
     simpa using hx =≫ fstX φ' i _ hi
   · exact ext_to_X' φ i hi (by simpa using h₂)
 
+/-- The map of cones induced by a morphism of arrows is additive in the morphism. -/
+@[simp]
+lemma mapArrowHom_add (α β : Arrow.mk φ ⟶ Arrow.mk φ') :
+    mapArrowHom φ φ' hc (α + β) = mapArrowHom φ φ' hc α + mapArrowHom φ φ' hc β := by
+  ext i : 1
+  obtain ⟨j, hij⟩ | hi : (∃ j, c.Rel i j) ∨ ¬c.Rel i (c.next i) := by grind
+  · exact ext_from_X φ j i hij (by simp) (by simp)
+  · exact ext_from_X' φ i hi (by simp)
+
 end MapArrowHom
+
+section Functor
+
+variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] (c : ComplexShape ι)
+  [DecidableRel c.Rel] (hc : ∀ j, ∃ i, c.Rel i j)
+
+/-- **The mapping cone functor** from morphisms of complexes to complexes. -/
+-- Exposed so that the `simps` lemmas are definitional.
+@[expose, simps]
+noncomputable def arrowFunctor : Arrow (HomologicalComplex C c) ⥤ HomologicalComplex C c where
+  obj φ := homotopyCofiber φ.hom
+  map α := mapArrowHom _ _ hc α
+  map_id φ := mapArrowHom_id φ.hom hc
+  map_comp α β := mapArrowHom_comp _ _ _ hc α β
+
+instance : (arrowFunctor (C := C) c hc).Additive where
+  map_add := mapArrowHom_add _ _ hc _ _
+
+end Functor
 
 section Identity
 
@@ -407,10 +539,11 @@ lemma quasiIso_mapArrowHom_id (a : F ⟶ F') :
 
 end Identity
 
-section QuasiIso
+section ConeShortComplex
 
-variable {C ι : Type*} [Category* C] [Abelian C] {c : ComplexShape ι} [DecidableRel c.Rel]
-  {F G F' G' : HomologicalComplex C c} (φ : F ⟶ G) (φ' : F' ⟶ G') (hc : ∀ j, ∃ i, c.Rel i j)
+variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] [HasZeroObject C]
+  {c : ComplexShape ι} [DecidableRel c.Rel] {F G F' G' : HomologicalComplex C c} (φ : F ⟶ G)
+  (φ' : F' ⟶ G') (hc : ∀ j, ∃ i, c.Rel i j)
 
 /-- The degreewise split short exact sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)`
 of a mapping cone: the inclusion of `G`, followed by the projection onto the mapping cone of
@@ -418,21 +551,81 @@ of a mapping cone: the inclusion of `G`, followed by the projection onto the map
 noncomputable abbrev coneShortComplex : ShortComplex (HomologicalComplex C c) :=
   ShortComplex.mk (inr φ) (mapArrowHom φ (0 : F ⟶ 0) hc (Arrow.homMk (𝟙 F) 0)) (by ext i; simp)
 
+/-- The splitting of the sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` in a degree
+`i` with a successor, given by the two summands of the mapping cone. -/
+noncomputable def coneShortComplexSplitting (i : ι) (hi : c.Rel i (c.next i)) :
+    ((coneShortComplex φ hc).map (eval C c i)).Splitting where
+  r := sndX φ i
+  s := fstX (0 : F ⟶ 0) i _ hi ≫ inlX φ _ i hi
+  f_r := by simp
+  s_g := ext_from_X (0 : F ⟶ 0) _ i hi (by simp)
+    (((eval C c i).map_isZero (Limits.isZero_zero _)).eq_of_src _ _)
+  id := ext_from_X φ _ i hi (by simp) (by simp)
+
+/-- The retraction of `coneShortComplexSplitting` is the projection onto the summand `G`. -/
+@[simp]
+theorem coneShortComplexSplitting_r (i : ι) (hi : c.Rel i (c.next i)) :
+    (coneShortComplexSplitting φ hc i hi).r = sndX φ i :=
+  (rfl)
+
+/-- The section of `coneShortComplexSplitting` is the inclusion of the summand `F`. -/
+@[simp]
+theorem coneShortComplexSplitting_s (i : ι) (hi : c.Rel i (c.next i)) :
+    (coneShortComplexSplitting φ hc i hi).s = fstX (0 : F ⟶ 0) i _ hi ≫ inlX φ _ i hi :=
+  (rfl)
+
+/-- A morphism of arrows `α` from `φ : F ⟶ G` to `φ' : F' ⟶ G'` induces a morphism from the
+sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` to that of `φ'`. -/
+noncomputable def coneShortComplexMap (α : Arrow.mk φ ⟶ Arrow.mk φ') :
+    coneShortComplex φ hc ⟶ coneShortComplex φ' hc where
+  τ₁ := α.right
+  τ₂ := mapArrowHom φ φ' hc α
+  τ₃ := mapArrowHom (0 : F ⟶ 0) (0 : F' ⟶ 0) hc (Arrow.homMk α.left 0)
+  comm₁₂ := by simp
+  comm₂₃ := by
+    simp only [← mapArrowHom_comp]
+    congr 1
+    ext <;> simp
+
+section
+
+variable (α : Arrow.mk φ ⟶ Arrow.mk φ')
+
+/-- On the first terms, `coneShortComplexMap` is the component of `α` on the targets. -/
+@[simp]
+theorem coneShortComplexMap_τ₁ : (coneShortComplexMap φ φ' hc α).τ₁ = α.right :=
+  (rfl)
+
+/-- On the middle terms, `coneShortComplexMap` is the induced map of mapping cones. -/
+@[simp]
+theorem coneShortComplexMap_τ₂ : (coneShortComplexMap φ φ' hc α).τ₂ = mapArrowHom φ φ' hc α :=
+  (rfl)
+
+/-- On the third terms, `coneShortComplexMap` is the map of the mapping cones of `F ⟶ 0` and
+`F' ⟶ 0` induced by the component of `α` on the sources. -/
+@[simp]
+theorem coneShortComplexMap_τ₃ : (coneShortComplexMap φ φ' hc α).τ₃ =
+    mapArrowHom (0 : F ⟶ 0) (0 : F' ⟶ 0) hc (Arrow.homMk α.left 0) :=
+  (rfl)
+
+end
+
+end ConeShortComplex
+
+section QuasiIso
+
+variable {C ι : Type*} [Category* C] [Abelian C] {c : ComplexShape ι} [DecidableRel c.Rel]
+  {F G F' G' : HomologicalComplex C c} (φ : F ⟶ G) (φ' : F' ⟶ G') (hc : ∀ j, ∃ i, c.Rel i j)
+
 /-- The sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone is short
 exact. -/
 lemma coneShortComplex_shortExact : (coneShortComplex φ hc).ShortExact := by
   refine shortExact_of_degreewise_shortExact _ fun i => ?_
-  have h₀ : IsZero ((0 : HomologicalComplex C c).X i) :=
-    (eval C c i).map_isZero (Limits.isZero_zero _)
   by_cases hi : c.Rel i (c.next i)
-  · refine ShortComplex.Splitting.shortExact
-      { r := sndX φ i
-        s := fstX (0 : F ⟶ 0) i _ hi ≫ inlX φ _ i hi
-        f_r := by simp
-        s_g := ext_from_X (0 : F ⟶ 0) _ i hi (by simp) (h₀.eq_of_src _ _)
-        id := ext_from_X φ _ i hi (by simp) (by simp) }
+  · exact (coneShortComplexSplitting φ hc i hi).shortExact
   · have hz : IsZero ((homotopyCofiber (0 : F ⟶ 0)).X i) :=
-      isZero_X (0 : F ⟶ 0) i h₀ fun j hij => absurd (c.next_eq' hij ▸ hij) hi
+      isZero_X (0 : F ⟶ 0) i ((eval C c i).map_isZero (Limits.isZero_zero _))
+        fun j hij => absurd (c.next_eq' hij ▸ hij) hi
     refine ShortComplex.Splitting.shortExact
       { r := sndX φ i
         s := 0
@@ -448,31 +641,13 @@ lemma quasiIso_mapArrowHom (α : Arrow.mk φ ⟶ Arrow.mk φ') [QuasiIso α.left
   -- Compare the sequences `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of `φ` and `φ'`.
   -- Their third terms are compared through the same sequences for `𝟙 F` and `𝟙 F'`, whose middle
   -- terms are acyclic.
-  let τ₃ := mapArrowHom (0 : F ⟶ 0) (0 : F' ⟶ 0) hc (Arrow.homMk α.left 0)
-  have h₃ : QuasiIso τ₃ := by
-    have := quasiIso_mapArrowHom_id hc α.left
-    refine HomologySequence.quasiIso_τ₃
-      (S₁ := coneShortComplex (𝟙 F) hc) (S₂ := coneShortComplex (𝟙 F') hc)
-      { τ₁ := α.left
-        τ₂ := mapArrowHom (𝟙 F) (𝟙 F') hc (Arrow.homMk α.left α.left)
-        τ₃ := τ₃
-        comm₁₂ := by simp
-        comm₂₃ := by
-          simp only [τ₃, ← mapArrowHom_comp]
-          congr 1
-          ext <;> simp }
-      (coneShortComplex_shortExact _ hc) (coneShortComplex_shortExact _ hc) inferInstance this
-  exact HomologySequence.quasiIso_τ₂
-    (S₁ := coneShortComplex φ hc) (S₂ := coneShortComplex φ' hc)
-    { τ₁ := α.right
-      τ₂ := mapArrowHom φ φ' hc α
-      τ₃ := τ₃
-      comm₁₂ := by simp
-      comm₂₃ := by
-        simp only [τ₃, ← mapArrowHom_comp]
-        congr 1
-        ext <;> simp }
-    (coneShortComplex_shortExact φ hc) (coneShortComplex_shortExact φ' hc) inferInstance h₃
+  have h₃ : QuasiIso (coneShortComplexMap φ φ' hc α).τ₃ :=
+    HomologySequence.quasiIso_τ₃
+      (coneShortComplexMap (𝟙 F) (𝟙 F') hc (Arrow.homMk α.left α.left))
+      (coneShortComplex_shortExact _ hc) (coneShortComplex_shortExact _ hc) ‹QuasiIso α.left›
+      (quasiIso_mapArrowHom_id hc α.left)
+  exact HomologySequence.quasiIso_τ₂ (coneShortComplexMap φ φ' hc α)
+    (coneShortComplex_shortExact φ hc) (coneShortComplex_shortExact φ' hc) ‹QuasiIso α.right› h₃
 
 include hc in
 /-- **The mapping cone of a quasi-isomorphism is acyclic.** The map to `homotopyCofiber φ` from

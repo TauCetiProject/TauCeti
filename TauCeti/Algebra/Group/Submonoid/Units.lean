@@ -16,9 +16,10 @@ The units of a submonoid `S` of a monoid `M`, mapped into `Mˣ` by the inclusion
 subgroup `S.units` of units of `M` lying in `S` together with their inverses. An element of a
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
 submonoid, and left multiplication by such an element preserves membership in both directions
-(`Submonoid.mul_mem_cancel_left_of_inv_mem`). In any monoid, a unit lies in the units of a
-centralizer exactly when it lies in the centralizer. The additive versions are stated for additive
-units.
+(`Submonoid.mul_mem_cancel_left_of_inv_mem`). The units of the image of a submonoid under a
+multiplicative equivalence are the image of its units (`Submonoid.units_map_mulEquiv`). In any
+monoid, a unit lies in the units of a centralizer exactly when it lies in the centralizer. The
+additive versions are stated for additive units.
 -/
 
 public section
@@ -62,6 +63,18 @@ the submonoid preserves membership in both directions. -/]
 theorem mul_mem_cancel_left_of_inv_mem {G : Type*} [Group G] {S : Submonoid G} {x y : G}
     (hx : x ∈ S) (hx' : x⁻¹ ∈ S) : x * y ∈ S ↔ y ∈ S :=
   ⟨fun h ↦ by simpa using mul_mem hx' h, mul_mem hx⟩
+
+/-- The units of the image of a submonoid `S` under a multiplicative equivalence `e` are the image
+of the units of `S` under the induced equivalence of unit groups. -/
+@[to_additive
+/-- The additive units of the image of an additive submonoid `S` under an additive equivalence `e`
+are the image of the additive units of `S` under the induced equivalence of additive unit
+groups. -/]
+theorem units_map_mulEquiv {M N : Type*} [Monoid M] [Monoid N] (S : Submonoid M) (e : M ≃* N) :
+    (S.map e).units = S.units.map (Units.mapEquiv e).toMonoidHom := by
+  ext u
+  rw [Subgroup.mem_map_equiv, mem_units_iff, mem_units_iff, ← map_inv, map_equiv_eq_comap_symm,
+    mem_comap, mem_comap, Units.mapEquiv_symm, Units.coe_mapEquiv, Units.coe_mapEquiv]
 
 section Centralizer
 

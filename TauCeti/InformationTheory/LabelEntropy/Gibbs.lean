@@ -15,7 +15,9 @@ import TauCeti.MeasureTheory.Measure.Dirac
 # Finite atomic entropy and Gibbs weights
 
 A finite atomic law with distinct labels has the entropy of its weights. The exponential
-Gibbs weights form a probability and attain the log-sum-exp bound.
+Gibbs weights form a probability and attain the log-sum-exp bound. On a finite space this holds for
+every measure whose point masses are the Gibbs weights
+(`TauCeti.labelEntropy_add_integral_of_measureReal_singleton_eq`).
 -/
 
 public section
@@ -97,6 +99,20 @@ theorem coe_gibbsFinsetProbability (s : Finset X) (hs : s.Nonempty) (W : X → �
   unfold gibbsFinsetProbability
   rfl
 
+omit [MeasurableSingletonClass X] in
+/-- The Gibbs probability of a measurable set is the share of the exponential weights that it
+carries. -/
+theorem measureReal_gibbsFinsetProbability {s : Finset X} (hs : s.Nonempty) (W : X → ℝ) {A : Set X}
+    (hA : MeasurableSet A) [DecidablePred (· ∈ A)] :
+    (gibbsFinsetProbability s hs W : Measure X).real A =
+      (∑ x ∈ s with x ∈ A, Real.exp (W x)) / ∑ x ∈ s, Real.exp (W x) := by
+  rw [Finset.sum_filter, Finset.sum_div, ← Finset.sum_coe_sort s]
+  rw [coe_gibbsFinsetProbability, measureReal_def, sum_apply,
+    ENNReal.toReal_sum fun x _ ↦ measure_ne_top _ _]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  by_cases hx : (x : X) ∈ A <;>
+    simp [Measure.dirac_apply' _ hA, gibbsFinsetWeight_coe, hx]
+
 /-- The Gibbs law attains the log-sum-exp bound when the label distinguishes the atoms. -/
 theorem labelEntropy_add_integral_gibbsFinsetProbability
     {s : Finset X} (hs : s.Nonempty) {a : X → ι} (ha : Measurable a)
@@ -129,5 +145,29 @@ theorem labelEntropy_add_integral_gibbsFinsetProbability
   simp_rw [hid]
   rw [← Finset.sum_mul, ← NNReal.coe_sum, hp, NNReal.coe_one, one_mul]
 
+/-- **Gibbs' formula on a finite space.** A measure whose point masses are the normalized
+exponential weights `exp (W x) / ∑ y, exp (W y)` attains the log-sum-exp bound, for every label that
+distinguishes the points. -/
+theorem labelEntropy_add_integral_of_measureReal_singleton_eq [Fintype X] {W : X → ℝ}
+    {p : Measure X} (hp : ∀ x, p.real {x} = Real.exp (W x) / ∑ y, Real.exp (W y)) {a : X → ι}
+    (ha : Injective a) :
+    labelEntropy p a + ∫ x, W x ∂p = Real.log (∑ x, Real.exp (W x)) := by
+  classical
+  rcases isEmpty_or_nonempty X with hX | hX
+  · simp [Measure.eq_zero_of_isEmpty p, labelEntropy_def]
+  have hpG : p = gibbsFinsetProbability Finset.univ Finset.univ_nonempty W := by
+    refine Measure.ext_of_singleton fun x ↦ ?_
+    have hx : p.real {x} = (gibbsFinsetProbability Finset.univ Finset.univ_nonempty W :
+        Measure X).real {x} := by
+      have hfilter : Finset.univ.filter (· ∈ ({x} : Set X)) = {x} := by ext; simp
+      rw [measureReal_gibbsFinsetProbability _ _ (measurableSet_singleton x), hfilter,
+        Finset.sum_singleton, hp]
+    have hpos : 0 < p.real {x} := by
+      rw [hp]
+      exact div_pos (Real.exp_pos _)
+        (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty)
+    exact (measureReal_eq_measureReal_iff (ENNReal.toReal_pos_iff.1 hpos).2.ne).1 hx
+  rw [hpG]
+  exact labelEntropy_add_integral_gibbsFinsetProbability _ .of_discrete ha.injOn W
 
 end TauCeti

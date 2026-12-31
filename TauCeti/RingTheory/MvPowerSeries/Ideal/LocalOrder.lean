@@ -32,6 +32,10 @@ Corollary 3.20.
 
 * `MvPowerSeries.mem_maximalIdeal_iff`: over a local ring, a series lies in the maximal ideal
   exactly when its constant coefficient does.
+* `MvPowerSeries.residue_eq_algebraMap_constantCoeff`: over a local ring, the residue of a series
+  is that of its constant coefficient.
+* `MvPowerSeries.surjective_algebraMap_residueField`: over a local ring `A`, every residue class of
+  the power series ring comes from `A`.
 * `MvPowerSeries.maximalIdeal_eq_comap_constantCoeff`: over a local ring `A`, the maximal ideal is
   the preimage of the maximal ideal of `A` under the constant coefficient.
 * `MvPowerSeries.maximalIdeal_eq_map_C_sup_span_range_X`: in finitely many variables over a local
@@ -66,6 +70,33 @@ theorem mem_maximalIdeal_iff {f : MvPowerSeries σ A} :
     f ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ A) ↔
       constantCoeff f ∈ IsLocalRing.maximalIdeal A := by
   simp [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_constantCoeff]
+
+/-- Over a local ring, every variable lies in the maximal ideal of the power series ring. -/
+theorem X_mem_maximalIdeal (i : σ) : X i ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ A) :=
+  mem_maximalIdeal_iff.2 (by rw [constantCoeff_X]; exact zero_mem _)
+
+/-- Over a local ring, a power series is congruent modulo the maximal ideal to its constant
+coefficient. -/
+theorem sub_algebraMap_constantCoeff_mem_maximalIdeal (f : MvPowerSeries σ A) :
+    f - algebraMap A (MvPowerSeries σ A) (constantCoeff f) ∈
+      IsLocalRing.maximalIdeal (MvPowerSeries σ A) := by
+  rw [mem_maximalIdeal_iff, map_sub, ← c_eq_algebraMap, constantCoeff_C, sub_self]
+  exact zero_mem _
+
+/-- Over a local ring, the residue of a power series is the image of its constant coefficient. -/
+theorem residue_eq_algebraMap_constantCoeff (f : MvPowerSeries σ A) :
+    IsLocalRing.residue (MvPowerSeries σ A) f =
+      algebraMap A (IsLocalRing.ResidueField (MvPowerSeries σ A)) (constantCoeff f) := by
+  rw [IsScalarTower.algebraMap_apply A (MvPowerSeries σ A), IsLocalRing.ResidueField.algebraMap_eq,
+    ← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff]
+  exact sub_algebraMap_constantCoeff_mem_maximalIdeal f
+
+/-- Over a local ring `A`, every residue class of the power series ring is the image of an element
+of `A`, namely of the constant coefficient of a representative. -/
+theorem surjective_algebraMap_residueField :
+    Function.Surjective (algebraMap A (IsLocalRing.ResidueField (MvPowerSeries σ A))) := fun x ↦ by
+  obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective x
+  exact ⟨constantCoeff f, (residue_eq_algebraMap_constantCoeff f).symm⟩
 
 /-- Over a local ring `A`, the maximal ideal of the power series ring is the preimage of the maximal
 ideal of `A` under the constant coefficient, in any number of variables. -/
@@ -108,13 +139,8 @@ theorem maximalIdeal_eq_ker_constantCoeff :
 /-- The residue field of a formal power-series ring over a field `k` is `k`: every series is
 congruent to its constant coefficient modulo the maximal ideal. -/
 theorem bijective_algebraMap_residueField :
-    Function.Bijective (algebraMap k (IsLocalRing.ResidueField (MvPowerSeries σ k))) := by
-  refine ⟨(algebraMap k _).injective, fun x ↦ ?_⟩
-  obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective x
-  refine ⟨constantCoeff f, ?_⟩
-  rw [IsScalarTower.algebraMap_apply k (MvPowerSeries σ k), IsLocalRing.ResidueField.algebraMap_eq,
-    ← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq_ker_constantCoeff]
-  simp [← c_eq_algebraMap]
+    Function.Bijective (algebraMap k (IsLocalRing.ResidueField (MvPowerSeries σ k))) :=
+  ⟨(algebraMap k _).injective, surjective_algebraMap_residueField⟩
 
 /-- A formal power-series ring over a field `k` has residue field of dimension one over `k`. -/
 theorem finrank_residueField :

@@ -38,6 +38,10 @@ is used: the binomials of a shifted coroot are expanded in the binomials of `bY`
   the Kostant form.
 * `kostantFormBasis`: the integral basis of ordered products, with
   `mem_kostantForm_iff_existsUnique` for the unique integral expansion.
+* `kostantFormBasis_repr_mul_eq_zero`: multiplication respects the total degree in this basis.
+* `kostantFormOrderChange`: the integral change of coordinates between two enumerations of the
+  roots and basis vectors, which is unitriangular for the total degree by
+  `kostantFormOrderChange_single_apply`.
 
 The exchange of two roots that are neither equal nor opposite splits according to which of
 `α + β`, `2α + β`, `α + 2β` and `3α + β` are roots, with the formulas of
@@ -85,7 +89,7 @@ private theorem toral_mul_root_sub_mem (j : J) (i : ι) (m n : ℕ) :
         weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   have hw : ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j), (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       P.toLinearMap (P.root i) (bY j) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
-    simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
+    rw [tmul_cartan_lie_tmul_root, Int.cast_smul_eq_zsmul]
   rw [ringChoose_ι_mul_dividedPower_ι hw, ← mul_sub]
   refine Ring.choose_add_intCast_sub_choose_mem
     (A := (weightedWordSpanLT ℤ g Prod.snd (m + n)).comap
@@ -320,6 +324,20 @@ theorem kostantFormBasis_apply (a : Fin r → ℕ) :
   rw [SubmonoidClass.coe_list_prod, List.map_ofFn]
   exact (Basis.coe_pbwKostantLatticeBasis _ _ a).trans (pbwKostantBasis_enumeratedBasis c bY s a)
 
+/-- In the rational enveloping algebra, a vector of the integral PBW basis is the ordered product of
+the underlying generators. -/
+theorem coe_kostantFormBasis (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) =
+      (List.ofFn fun k ↦ (kostantGenerator E H (s k) (a k) : U)).prod := by
+  rw [kostantFormBasis_apply, SubmonoidClass.coe_list_prod, List.map_ofFn, Function.comp_def]
+
+/-- A vector of the integral PBW basis is the vector of the mixed PBW basis of the enumerated
+Chevalley basis with the same exponents. -/
+theorem coe_kostantFormBasis_eq_coe_pbwKostantLatticeBasis (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) =
+      (enumeratedBasis c bY s).pbwKostantLatticeBasis {k | (s k).isRight} a := by
+  rw [coe_kostantFormBasis, Basis.coe_pbwKostantLatticeBasis, pbwKostantBasis_enumeratedBasis]
+
 /-- An element of the rational enveloping algebra lies in the Kostant form exactly when it has a
 finite integral expansion in the ordered products of generators, which is then unique. -/
 theorem mem_kostantForm_iff_existsUnique (x : U) :
@@ -328,5 +346,125 @@ theorem mem_kostantForm_iff_existsUnique (x : U) :
   simpa only [pbwKostantLattice_enumeratedBasis, pbwKostantBasis_enumeratedBasis,
     AddSubgroup.mem_toIntSubmodule, Subring.mem_toAddSubgroup] using
     (enumeratedBasis c bY s).mem_pbwKostantLattice_iff {k | (s k).isRight} x
+
+/-! ### The degree filtration in the integral basis -/
+
+/-- An element of the Kostant form that is an integral combination of words of degree at most `n`
+in the generators has no coordinate of total degree above `n`. -/
+theorem kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan {x : kostantForm E H} {n : ℕ}
+    (hx : (x : U) ∈ weightedWordSpan ℤ g Prod.snd n) {d : Fin r → ℕ} (hd : n < ∑ k, d k) :
+    (kostantFormBasis c bY s).repr x d = 0 := by
+  let φ := (kostantForm E H).subtype.toAddMonoidHom.toIntLinearMap
+  have hφ : Function.Injective φ := Subtype.val_injective
+  -- The coordinate vanishes on the basis vectors of degree at most `n`, which span these words.
+  have hle : orderedFactorSpan ℤ (fun k m ↦ (kostantGenerator E H (s k) m : U)) n ≤
+      ((kostantFormBasis c bY s).coord d).ker.map φ :=
+    (orderedFactorSpan_le_iff ℤ _).2 fun a ha ↦
+      ⟨kostantFormBasis c bY s a, by
+        have had : a ≠ d := by rintro rfl; exact (ha.trans_lt hd).false
+        simp [-kostantFormBasis_apply, had], coe_kostantFormBasis c bY s a⟩
+  rw [weightedWordSpan_kostantGenerator_eq_orderedFactorSpan c bY s] at hx
+  exact LinearMap.mem_ker.1 ((hφ.mem_set_image).1 (hle hx))
+
+/-- A vector of the integral PBW basis is a word of degree its total exponent. -/
+theorem coe_kostantFormBasis_mem_weightedWordSpan (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) ∈ weightedWordSpan ℤ g Prod.snd (∑ k, a k) := by
+  rw [coe_kostantFormBasis, weightedWordSpan_kostantGenerator_eq_orderedFactorSpan c bY s]
+  exact prod_mem_orderedFactorSpan ℤ _ a le_rfl
+
+/-- **The integral PBW basis is filtered by total degree.** The product of two basis vectors of
+total degrees `m` and `n` is an integral combination of basis vectors of total degree at most
+`m + n`. -/
+theorem kostantFormBasis_repr_mul_eq_zero {a b d : Fin r → ℕ}
+    (hd : ∑ k, a k + ∑ k, b k < ∑ k, d k) :
+    (kostantFormBasis c bY s).repr (kostantFormBasis c bY s a * kostantFormBasis c bY s b) d =
+      0 :=
+  kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan c bY s
+    (mul_mem_weightedWordSpan ℤ _ _ (coe_kostantFormBasis_mem_weightedWordSpan c bY s a)
+      (coe_kostantFormBasis_mem_weightedWordSpan c bY s b)) hd
+
+/-! ### Change of the enumeration -/
+
+section OrderChange
+
+variable {r' : ℕ} (s' : Fin r' ≃ ι ⊕ J)
+
+/-- Reordering the factors of a basis vector changes it by words of lower degree. -/
+private theorem coe_kostantFormBasis_sub_mem_weightedWordSpanLT (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a - kostantFormBasis c bY s' (a ∘ s'.trans s.symm) : U) ∈
+      weightedWordSpanLT ℤ g Prod.snd (∑ k, a k) := by
+  have hperm : (List.ofFn fun k ↦ (s k, a k)).Perm
+      (List.ofFn fun k ↦ (s' k, (a ∘ s'.trans s.symm) k)) := by
+    obtain rfl : r = r' := Fin.equiv_iff_eq.1 ⟨s.trans s'.symm⟩
+    simpa [Function.comp_def] using
+      (Equiv.Perm.ofFn_comp_perm (s'.trans s.symm) fun k ↦ (s k, a k)).symm
+  have h := prod_sub_prod_mem_weightedWordSpanLT_of_perm ℤ g Prod.snd
+    (fun p q ↦ kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT c bY p.1 q.1 p.2 q.2) hperm
+  simpa only [coe_kostantFormBasis, List.map_ofFn, Function.comp_def, List.sum_ofFn] using h
+
+/-- **The change of root and toral order for the integral PBW basis.** The integral linear
+equivalence that takes the coordinates of an element of the Kostant form in the basis of the
+enumeration `s` to its coordinates in the basis of the enumeration `s'`. -/
+noncomputable def kostantFormOrderChange :
+    ((Fin r → ℕ) →₀ ℤ) ≃ₗ[ℤ] ((Fin r' → ℕ) →₀ ℤ) :=
+  (kostantFormBasis c bY s).repr.symm.trans (kostantFormBasis c bY s').repr
+
+/-- The change of order takes coordinates for `s` to coordinates for `s'`. -/
+@[simp]
+theorem kostantFormOrderChange_repr (x : kostantForm E H) :
+    kostantFormOrderChange c bY s s' ((kostantFormBasis c bY s).repr x) =
+      (kostantFormBasis c bY s').repr x := by
+  simp [kostantFormOrderChange]
+
+/-- The change of order takes a single exponent vector to the coordinates, for `s'`, of the basis
+vector that it labels for `s`. -/
+theorem kostantFormOrderChange_single (a : Fin r → ℕ) :
+    kostantFormOrderChange c bY s s' (Finsupp.single a 1) =
+      (kostantFormBasis c bY s').repr (kostantFormBasis c bY s a) := by
+  rw [← Basis.repr_self (kostantFormBasis c bY s), kostantFormOrderChange_repr]
+
+/-- The inverse change of order exchanges the two enumerations. -/
+@[simp]
+theorem kostantFormOrderChange_symm :
+    (kostantFormOrderChange c bY s s').symm = kostantFormOrderChange c bY s' s := by
+  simp [kostantFormOrderChange, LinearEquiv.trans_symm]
+
+/-- The change of order from an enumeration to itself is the identity. -/
+@[simp]
+theorem kostantFormOrderChange_self :
+    kostantFormOrderChange c bY s s = LinearEquiv.refl ℤ _ := by
+  simp [kostantFormOrderChange]
+
+/-- Changes of order compose: passing from `s` to `s'` and then to `s''` is the change of order
+from `s` to `s''`. -/
+@[simp]
+theorem kostantFormOrderChange_trans {r'' : ℕ} (s'' : Fin r'' ≃ ι ⊕ J) :
+    (kostantFormOrderChange c bY s s').trans (kostantFormOrderChange c bY s' s'') =
+      kostantFormOrderChange c bY s s'' := by
+  ext1 x
+  obtain ⟨y, rfl⟩ := (kostantFormBasis c bY s).repr.surjective x
+  simp only [LinearEquiv.trans_apply, kostantFormOrderChange_repr]
+
+/-- **The change of order is unitriangular for the total degree.** In the coordinates of total
+degree at least that of `a`, the exponent vector `a` is sent to its reindexing along the two
+enumerations, with coefficient one; all the other terms have strictly lower total degree. -/
+theorem kostantFormOrderChange_single_apply {a : Fin r → ℕ} {d : Fin r' → ℕ}
+    (hd : ∑ k, a k ≤ ∑ k, d k) :
+    kostantFormOrderChange c bY s s' (Finsupp.single a 1) d =
+      if d = a ∘ s'.trans s.symm then 1 else 0 := by
+  have hlow : (kostantFormBasis c bY s').repr
+      (kostantFormBasis c bY s a - kostantFormBasis c bY s' (a ∘ s'.trans s.symm)) d = 0 := by
+    have h := coe_kostantFormBasis_sub_mem_weightedWordSpanLT c bY s s' a
+    rw [← AddSubgroupClass.coe_sub] at h
+    rcases hn : ∑ k, a k with _ | n
+    · rw [hn, weightedWordSpanLT_zero, Submodule.mem_bot, ZeroMemClass.coe_eq_zero] at h
+      rw [h, map_zero, zero_apply]
+    · rw [hn, weightedWordSpanLT_succ] at h
+      exact kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan c bY s' h (by lia)
+  rw [kostantFormOrderChange_single]
+  rw [map_sub, sub_apply, sub_eq_zero, Basis.repr_self, Finsupp.single_apply] at hlow
+  simpa only [eq_comm] using hlow
+
+end OrderChange
 
 end RootPairing.ChevalleyLieAlgebra

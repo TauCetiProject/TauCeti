@@ -23,8 +23,9 @@ Lipschitz domains. This file proves Meyers' global theory of the Dirichlet probl
 
 under this hypothesis, for exponents near `2` on either side (Meyers, Theorem 1). The range of
 exponents is `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))`, where `A` depends only on the dimension
-`n` and the normalization of the Haar measure (`TauCeti.PDE.meyersGain`); it is positive and
-shrinks as the ratio bound `K` grows or `θ` decreases (`TauCeti.PDE.meyersGain_antitoneOn`). The
+`n` and the normalization of the Haar measure (`TauCeti.PDE.meyersGain`); it is positive
+for `n ≥ 1` and shrinks as the ratio bound `K` grows or `θ` decreases
+(`TauCeti.PDE.meyersGain_antitoneOn`). The
 constants depend only on `n`, the normalization of the Haar measure, `K`, `θ` and `ε`, and the
 datum enters through `‖F‖ / λ`. All declarations are in the namespace
 `TauCeti.PDE.IsUniformlyEllipticAE`.
@@ -105,7 +106,7 @@ ball `B = B(x₀, R)` with `R ≤ r₀`, centred anywhere,
 `⨍_{½B} ‖1_Ω ∇u‖ ^ (2 + ε) ≤ C ((⨍_B ‖1_Ω ∇u‖²) ^ ((2 + ε)/2) + ⨍_B (‖1_Ω F‖/λ) ^ (2 + ε))`,
 
 where `1_Ω ∇u` is the gradient of the zero extension of `u`. The averages are extended-valued. -/
-theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty ι] :
+theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∃ C : ℝ≥0,
@@ -144,7 +145,7 @@ of `Ω` has density at least `θ` at its points up to a scale `r₀ > 0`. Let `a
 uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ K λ`, not
 necessarily symmetric, and let `u ∈ H¹₀(Ω)` satisfy `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
 `v ∈ H¹₀(Ω)`. If `F ∈ L^{2 + ε}(Ω; ℝⁿ)`, then `∇u ∈ L^{2 + ε}(Ω)`. -/
-theorem exists_memLp_gradient_divergence [Nonempty ι] :
+theorem exists_memLp_gradient_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -165,7 +166,7 @@ theorem exists_memLp_gradient_divergence [Nonempty ι] :
   exact hM K hθ ε hε hεle (ha'.mono_set (subset_univ _)) hK (ha.congr haa')
     (fun v => (energyFormH1_congr_ae haa'.symm .rfl .rfl _ _).trans (hu v)) hdens hr₀ hb hF
 
-/-- **Meyers' global estimate above `2` under inverse-coercive ellipticity.** Let `n ≥ 1` be the
+/-- **Meyers' global estimate above `2` under inverse-coercive ellipticity.** Let `n` be the
 dimension, let `K` bound the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending
 only on `n` and the normalization of `mu`, and for each
 `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`, depending only on `n`, `K`, `θ` and
@@ -178,7 +179,7 @@ Then
 `∫_Ω ‖∇u‖^(2+ε) ≤ C (|B_{r₀}|^(-ε/2) (∫_Ω (‖F‖/λ)²)^((2+ε)/2) + ∫_Ω (‖F‖/λ)^(2+ε))`,
 
 where `B_{r₀}` is a ball of radius `r₀`. No boundedness of `Ω` is assumed. -/
-theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] :
+theorem exists_lintegral_enorm_gradient_rpow_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -214,7 +215,7 @@ Under the hypotheses of
 
 where `B_{r₀}` is a ball of radius `r₀`. The bound is finite when `Ω` has finite measure and
 `F ∈ L^{2+ε}(Ω)`. -/
-theorem exists_eLpNorm_gradient_le_divergence [Nonempty ι] :
+theorem exists_eLpNorm_gradient_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -253,7 +254,7 @@ measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with con
 `‖∇u‖_{Lᵖ(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{Lᵖ(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. The test functions include `C_c^∞(Ω)`. -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -295,7 +296,7 @@ following sense: `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `
 `∇v ∈ L^{2+ε}(Ω)`. These test functions include `C_c^∞(Ω)`; uniqueness among all solutions tested
 only against `C_c^∞(Ω)` on a bounded `Ω` is, in the same namespace,
 `exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`. -/
-theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence [Nonempty ι] :
+theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -336,8 +337,7 @@ let `F ∈ Lᵖ(Ω; ℝⁿ)`, which need not be square integrable. Then the Diri
 `‖∇u‖_{Lᵖ(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{Lᵖ(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. -/
-theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conjExponent_le
-    [Nonempty ι] :
+theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conjExponent_le :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)], p = ENNReal.ofReal (2 + ε).conjExponent →
@@ -384,7 +384,7 @@ solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the usual sense: `∫_Ω �
 `‖∇u‖_{Lᵖ(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{Lᵖ(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction [Nonempty ι] :
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -427,8 +427,7 @@ one weak solution `u ∈ W^{1,p}_0(Ω)` in the usual sense: `∫_Ω ⟪∇φ, a 
 every `φ ∈ C_c^∞(Ω)`. Its gradient obeys the bound of
 `exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction`, in the same
 namespace. -/
-theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence
-    [Nonempty ι] :
+theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]

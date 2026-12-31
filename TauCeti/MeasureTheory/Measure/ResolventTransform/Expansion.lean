@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
@@ -36,10 +38,16 @@ infinity, used when the moment method and the resolvent method are compared for 
   moments about `c`, for a measure concentrated on `|x - c| ≤ R` and `R < |z - c|`.
 * `MeasureTheory.tendsto_resolventTransform_cobounded`: the resolvent transform of a finite measure
   concentrated on `[-r, r]` tends to `0` at infinity.
+* `MeasureTheory.tendsto_mul_integral_inv_sub_mul_cobounded`: for such a measure and any `f`,
+  `z ∫ (z - x)⁻¹ f(x) dμ(x)` tends to `∫ f dμ` at infinity.
 * `MeasureTheory.resolventTransform_add_sum_eq`: the exact expansion, with integral remainder.
+* `MeasureTheory.resolventTransform_withDensity_pow` identifies the scaled remainder with the
+  transform of `xʳ dμ` when `xʳ` is nonnegative almost everywhere.
 * `MeasureTheory.norm_resolventTransform_add_sum_le`: the bound on the remainder.
 * `MeasureTheory.tendsto_mul_I_pow_mul_resolventTransform_add_sum`: the sharp asymptotic of the
   remainder along the imaginary axis.
+* `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le` gives
+  a uniform expansion through order `n` given a uniform bound on the next absolute moment.
 * `MeasureTheory.tendsto_mul_I_mul_resolventTransform`: the total-mass asymptotic.
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_mul_im_resolventTransform`: mass-one
   recovery from the positive imaginary axis, without assuming finite mass.
@@ -47,6 +55,8 @@ infinity, used when the moment method and the resolvent method are compared for 
   second-moment recovery from an eventually bounded rescaled remainder.
 
 ## References
+
+* K. Schmüdgen, *The Moment Problem*, Proposition 7.12 (i), p. 153.
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
   Cambridge University Press, 2010, §2.4.1 and Appendix B.
@@ -124,6 +134,50 @@ theorem tendsto_resolventTransform_cobounded [IsFiniteMeasure μ] {r : ℝ}
   refine inv_anti₀ hz ((sub_le_sub_left ?_ _).trans (norm_sub_norm_le z x))
   rwa [Complex.norm_real, Real.norm_eq_abs]
 
+/-- **Leading term at infinity of a weighted Cauchy integral.** If a measure `μ` on `ℝ` is
+concentrated on `[-r, r]`, then `z ∫ (z - x)⁻¹ f(x) dμ(x) → ∫ f dμ` as `|z| → ∞` in `ℝ` or `ℂ`. If
+`f` is not integrable, both integrals are `0` for large `z`. -/
+theorem tendsto_mul_integral_inv_sub_mul_cobounded {𝕜 : Type*} [RCLike 𝕜] {r : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) (f : ℝ → 𝕜) :
+    Tendsto (fun z : 𝕜 ↦ z * ∫ x : ℝ, (z - (x : 𝕜))⁻¹ * f x ∂μ) (Bornology.cobounded 𝕜)
+      (𝓝 (∫ x, f x ∂μ)) := by
+  by_cases hf : Integrable f μ
+  swap
+  · -- `f` is the integrand times the bounded function `z - x`, so neither is integrable
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop r] with z hz
+    rw [integral_undef hf, integral_undef, mul_zero]
+    refine fun h ↦ hf ((h.bdd_mul (c := ‖z‖ + r) (f := fun x : ℝ ↦ z - (x : 𝕜))
+      (by fun_prop) ?_).congr ?_)
+    · filter_upwards [hμ] with x hx
+      refine (norm_sub_le _ _).trans ?_
+      rw [RCLike.norm_ofReal]
+      gcongr
+    · filter_upwards [hμ] with x hx
+      refine mul_inv_cancel_left₀ (sub_ne_zero.2 ?_) _
+      rintro rfl
+      exact hz.not_ge (by rwa [RCLike.norm_ofReal])
+  simp_rw [← integral_const_mul]
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ 2 * ‖f x‖)
+    (.of_forall fun z ↦ ?_) ?_ (hf.norm.const_mul 2) (ae_of_all _ fun x ↦ ?_)
+  · exact (AEStronglyMeasurable.mul (by fun_prop) hf.aestronglyMeasurable).const_mul z
+  · filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop (max (2 * r) 0)] with z hz
+    filter_upwards [hμ] with x hx
+    -- `|x| ≤ |z| / 2`, so `|z| ≤ 2 |z - x|`
+    have h := norm_sub_norm_le z (x : 𝕜)
+    rw [RCLike.norm_ofReal] at h
+    have h2 : ‖z‖ ≤ 2 * ‖z - x‖ := by linarith [(le_max_left _ _).trans_lt hz]
+    rw [← mul_assoc, norm_mul, norm_mul, norm_inv, ← div_eq_mul_inv]
+    gcongr
+    exact (div_le_iff₀ (by linarith [(le_max_right _ _).trans_lt hz])).2 h2
+  · have h : Tendsto (fun z : 𝕜 ↦ (1 - (x : 𝕜) * z⁻¹)⁻¹ * f x) (Bornology.cobounded 𝕜)
+        (𝓝 (f x)) := by
+      simpa using (((tendsto_inv₀_cobounded.const_mul (x : 𝕜)).const_sub 1).inv₀
+        (by simp)).mul_const (f x)
+    refine h.congr' ?_
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜)] with z hz
+    rw [show 1 - (x : 𝕜) * z⁻¹ = z⁻¹ * (z - x) by field_simp, mul_inv, inv_inv, mul_assoc]
+
 /-- The geometric expansion of the real resolvent kernel in powers of `z⁻¹`. -/
 private lemma resolvent_add_sum_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (r : ℕ) :
     resolvent z x + ∑ k ∈ range r, (x : ℂ) ^ k * z⁻¹ ^ (k + 1) =
@@ -159,6 +213,21 @@ theorem resolventTransform_add_sum_eq [IsFiniteMeasure μ] {r : ℕ}
   simp_rw [hsum, resolventTransform_apply, ← integral_finsetSum _ hk,
     ← integral_add (integrable_resolvent_of_im_ne_zero hz) (integrable_finsetSum _ hk),
     ← integral_const_mul, resolvent_add_sum_eq hz]
+
+/-- Multiplication of the measure by `xʳ` when `xʳ ≥ 0` almost everywhere removes the first
+`r` terms from the resolvent expansion and shifts the remaining orders down by `r`. -/
+theorem resolventTransform_withDensity_pow [IsFiniteMeasure μ] {r : ℕ}
+    (hnn : 0 ≤ᵐ[μ] fun x : ℝ ↦ x ^ r)
+    (hr : Integrable (fun x : ℝ ↦ x ^ r) μ)
+    {z : ℂ} (hz : z.im ≠ 0) :
+    resolventTransform (μ.withDensity fun x ↦ ENNReal.ofReal (x ^ r)) z =
+      z ^ r * (resolventTransform μ z +
+        ∑ k ∈ range r, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1)) := by
+  have hz' : z ≠ 0 := fun h ↦ hz (by simp [h])
+  rw [resolventTransform_add_sum_eq hr hz, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero _ hz')]
+  rw [resolventTransform_apply,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop) hnn]
+  simp [Complex.real_smul]
 
 /-- The remainder integral `∫ x ^ r (x - z)⁻¹ dμ(x)` is bounded by `∫ |x| ^ r dμ / |Im z|`. -/
 theorem norm_integral_pow_mul_resolvent_le {r : ℕ} (hr : Integrable (fun x : ℝ ↦ x ^ r) μ)
@@ -296,5 +365,35 @@ theorem integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le [IsFini
   filter_upwards [eventually_ne_atTop (0 : ℝ), h] with t ht hbound
   simpa only [G, integral_const_mul,
     integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform ht] using hbound
+
+variable {s : ℕ → ℝ}
+
+/-- On the positive imaginary axis, the resolvent remainder
+`y^(n+1) (m_μ(iy) + ∑_{k ≤ n} sₖ (iy)^{-(k+1)})` tends to zero as `y → ∞`, uniformly
+over finite measures sharing moments through order `n` with uniformly bounded absolute
+moment of order `n + 1`. -/
+theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
+    (n : ℕ) {S : Set (Measure ℝ)} {C : ℝ}
+    (hS : ∀ μ ∈ S, IsFiniteMeasure μ ∧ (∀ k ≤ n, ∫ x, x ^ k ∂μ = s k) ∧
+      Integrable (fun x : ℝ ↦ x ^ (n + 1)) μ ∧ (∫ x, |x| ^ (n + 1) ∂μ) ≤ C) :
+    TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
+      (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
+      (fun _ ↦ 0) atTop S := by
+  have ht : Tendsto (fun y : ℝ ↦ C / y) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  refine TauCeti.tendstoUniformlyOn_of_dist_le ht ?_
+  filter_upwards [eventually_gt_atTop 0] with y hy₀ ν hν
+  obtain ⟨hfin, hm, hr, hbound⟩ := hS ν hν
+  have hz : (y * I : ℂ).im ≠ 0 := by simpa using hy₀.ne'
+  have hb := norm_resolventTransform_add_sum_le hr hz
+  rw [sum_congr (s₁ := range (n + 1)) rfl (fun k hk ↦ congrArg
+    (fun t : ℝ ↦ (t : ℂ) * (y * I)⁻¹ ^ (k + 1))
+    (hm k (Nat.le_of_lt_succ (mem_range.mp hk))))] at hb
+  simp only [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hy₀, norm_I, mul_one,
+    mul_I_im, ofReal_re] at hb
+  rw [dist_zero_right, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, abs_of_pos hy₀]
+  refine (mul_le_mul_of_nonneg_left hb (pow_nonneg hy₀.le (n + 1))).trans ?_
+  field_simp
+  exact hbound
 
 end MeasureTheory

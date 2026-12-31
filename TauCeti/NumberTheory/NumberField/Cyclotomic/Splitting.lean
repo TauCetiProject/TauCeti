@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.Data.Nat.GCD
+import TauCeti.Data.Nat.ModEq
 import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -47,7 +48,8 @@ inert although `2 ∣ 6`, and in `ℚ(ζ₂) = ℚ` the prime `2` splits complet
 * `TauCeti.NumberField.inertiaDeg_eq_orderOf`: every prime `P` of `𝓞 K` above `p` has residue
   degree `orderOf (p : ZMod m)` over `ℤ`.
 * `TauCeti.NumberField.absNorm_eq_pow_orderOf`: every prime `P` of `𝓞 K` above `p` has absolute
-  norm `p ^ orderOf (p : ZMod m)`.
+  norm `p ^ orderOf (p : ZMod m)`, which is `p` when `p ≡ 1 mod n`
+  (`TauCeti.NumberField.absNorm_eq_of_modEq_one`).
 * `TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient_of_eq_pow_mul`: the number of
   primes above `p` times that order is `φ(m)`.
 * `TauCeti.NumberField.span_natCast_eq_prod_primesOverFinset_pow`: `p 𝓞 K` is the product of
@@ -134,6 +136,14 @@ theorem absNorm_eq_pow_orderOf (hn : n = p ^ k * m) (hm : ¬ p ∣ m) (P : Ideal
     [P.IsPrime] [P.LiesOver (span {(p : ℤ)})] :
     absNorm P = p ^ orderOf (p : ZMod m) := by
   rw [← pow_inertiaDeg p P, inertiaDeg_eq_orderOf hn hm P]
+
+/-- **The residue field above a prime `p ≡ 1 mod n` has `p` elements.** Every prime ideal `P` of an
+`n`-th cyclotomic field over `ℚ` that lies over a prime `p ≡ 1 mod n` has absolute norm `p`. -/
+theorem absNorm_eq_of_modEq_one (hp : p ≡ 1 [MOD n]) (P : Ideal (𝓞 K)) [P.IsPrime]
+    [P.LiesOver (span {(p : ℤ)})] : absNorm P = p := by
+  have hp1 : (p : ZMod n) = 1 := by simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hp
+  rw [absNorm_eq_pow_orderOf (n := n) (k := 0) (by rw [pow_zero, one_mul])
+    (Nat.not_dvd_of_modEq_one (Fact.out : p.Prime).ne_one hp) P, hp1, orderOf_one, pow_one]
 
 /-- **The number of primes above `p` in a cyclotomic field.** If `n = p ^ k * m` with `p ∤ m`,
 the number of primes above `p` in an `n`-th cyclotomic field over `ℚ`, times the order of `p`

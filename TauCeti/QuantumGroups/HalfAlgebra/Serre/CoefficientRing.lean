@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The localized coefficient ring for the quantum Serre presentation
@@ -33,6 +34,20 @@ principality follows from unique factorization in `ℤ[v]`. The denominator subm
 The localization specializes at every generic field parameter. Its Laurent quantum factorials
 at the positive powers of `v` are units and specialize to the corresponding field-valued
 factorials, as needed for the divided powers in the Serre relations.
+
+The specialization at `q` extends to the fraction field `ℚ(v)` exactly when `q` is transcendental
+over `ℤ`. In particular it never does in positive characteristic, nor at an algebraic number. So
+`v ↦ t` in `𝔽_p(t)`, for a prime `p`, and `v ↦ 2` in `ℚ` are specializations which do not come from
+a map of fields `ℚ(v) → K`: statements about the Serre presentation at such `q` need the coefficient
+ring and do not follow from statements over `ℚ(v)` by base change. That `t` and `2` are generic
+parameters is `TauCeti.isGenericQuantumParameter_ratFunc_X` and
+`TauCeti.isGenericQuantumParameter_two`; that there are no such maps of fields is
+`TauCeti.isEmpty_ringHom_ratFunc_zmod` and `TauCeti.not_exists_ratFunc_ringHom_apply_X_eq_two`.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 33 (the parameter `v` transcendental or not a root of unity).
 -/
 
 public section
@@ -132,6 +147,20 @@ theorem coe_parameter : (parameter : SerreCoefficientRing) =
     algebraMap ℤ[X] SerreCoefficientRing X :=
   IsUnit.unit_spec _
 
+/-- If a ring is an algebra over `ℤ[v, v⁻¹]` and over the coefficient ring, and both algebra maps
+send `v` to the same element, then they are compatible with the evaluation `ℤ[v, v⁻¹] → R` at the
+parameter. -/
+theorem algebraMap_laurentEval_parameter {A : Type*} [Semiring A]
+    [Algebra (LaurentPolynomial ℤ) A] [Algebra SerreCoefficientRing A]
+    (h : algebraMap SerreCoefficientRing A parameter =
+      algebraMap (LaurentPolynomial ℤ) A (LaurentPolynomial.T 1))
+    (a : LaurentPolynomial ℤ) :
+    algebraMap SerreCoefficientRing A (laurentEval (R := ℤ) parameter a) =
+      algebraMap _ A a := by
+  suffices (algebraMap SerreCoefficientRing A).comp (laurentEval (R := ℤ) parameter).toRingHom =
+      algebraMap (LaurentPolynomial ℤ) A from DFunLike.congr_fun this a
+  exact LaurentPolynomial.ringHom_ext' (RingHom.ext_int _ _) (by simp [h])
+
 /-- All positive powers of the parameter minus one are units. -/
 theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
     IsUnit ((parameter : SerreCoefficientRing) ^ n - 1) := by
@@ -141,13 +170,24 @@ theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
       (⟨X ^ (m + 1) - 1, X_pow_sub_one_mem_serreCoefficientDenominators m⟩ :
         serreCoefficientDenominators)
 
-/-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
-theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Field K]
+/-- One minus an inverse positive power of the parameter is a unit. -/
+theorem isUnit_one_sub_parameter_pow_inv {n : ℕ} (hn : 0 < n) :
+    IsUnit (1 - ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) : SerreCoefficientRing) := by
+  have h : (1 - ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) : SerreCoefficientRing) =
+      ((parameter ^ n)⁻¹ : SerreCoefficientRingˣ) *
+        ((parameter : SerreCoefficientRing) ^ n - 1) := by
+    rw [mul_sub, mul_one, ← Units.val_pow_eq_pow_val, Units.inv_mul]
+  rw [h]
+  exact (Units.isUnit _).mul (isUnit_parameter_pow_sub_one hn)
+
+/-- Any map from the coefficient ring to a nontrivial semiring sends its parameter to a generic
+one. -/
+theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Semiring K] [Nontrivial K]
     [FunLike F SerreCoefficientRing K] [RingHomClass F SerreCoefficientRing K] (f : F) :
     IsGenericQuantumParameter (f (parameter : SerreCoefficientRing)) :=
-  isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn =>
-    sub_ne_zero.mp (by simpa only [map_sub, map_pow, map_one] using
-      ((isUnit_parameter_pow_sub_one hn).map f).ne_zero)⟩
+  isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn h =>
+    ((isUnit_parameter_pow_sub_one hn).map f).ne_zero (by
+      rw [sub_eq_add_neg, map_add, map_pow, h, ← map_one f, ← map_add, add_neg_cancel, map_zero])⟩
 
 private theorem isUnit_aeval_denominator {K : Type*} [Field K] {q : K}
     (hq : IsGenericQuantumParameter q) (s : serreCoefficientDenominators) :
@@ -196,6 +236,15 @@ theorem specialize_injective_iff {K : Type*} [Field K] {q : K} (hq : IsGenericQu
   simp only [h_eval, hi.eq_iff]
   exact ⟨fun h _ _ hxy => (h _ _).mpr hxy, fun h _ _ => ⟨congrArg (aeval q), fun hxy => h hxy⟩⟩
 
+/-- **The specialization at `q` extends to the fraction field of the coefficient ring exactly when
+`q` is transcendental over `ℤ`.** -/
+theorem exists_comp_algebraMap_eq_specialize_iff (F : Type*) [Field F]
+    [Algebra SerreCoefficientRing F] [IsFractionRing SerreCoefficientRing F]
+    {K : Type*} [Field K] {q : K} (hq : IsGenericQuantumParameter q) :
+    (∃ g : F →+* K, g.comp (algebraMap SerreCoefficientRing F) = (specialize hq).toRingHom) ↔
+      Transcendental ℤ q :=
+  (IsFractionRing.exists_comp_algebraMap_eq_iff_injective _).trans (specialize_injective_iff hq)
+
 /-- A homomorphism out of the coefficient ring is determined by the image of its parameter. -/
 @[ext]
 theorem algHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →ₐ[ℤ] A}
@@ -213,7 +262,8 @@ theorem ringHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →+* A}
   rw [coe_parameter] at h
   exact Polynomial.ringHom_ext' (RingHom.ext_int _ _) h
 
-private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
+/-- The difference of a positive power of the parameter and its inverse is a unit. -/
+theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
     IsUnit ((↑(parameter ^ n) : SerreCoefficientRing) - ↑((parameter ^ n)⁻¹)) := by
   have h : (↑(parameter ^ n) : SerreCoefficientRing) *
       (↑(parameter ^ n) - ↑((parameter ^ n)⁻¹)) =
@@ -225,6 +275,26 @@ private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
   refine isUnit_of_mul_isUnit_right (x := (↑(parameter ^ n) : SerreCoefficientRing)) ?_
   rw [h]
   exact isUnit_parameter_pow_sub_one (Nat.add_pos_left hn n)
+
+section AlgebraMap
+
+variable {K : Type*} [Field K] [Algebra SerreCoefficientRing K]
+
+variable (K) in
+/-- The image of the parameter in a field is nonzero. -/
+theorem algebraMap_parameter_ne_zero :
+    algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ≠ 0 :=
+  (isGenericQuantumParameter_apply_parameter (algebraMap SerreCoefficientRing K)).ne_zero
+
+/-- The algebra map to a field sends the inverse of `vⁿ - v⁻ⁿ` to the inverse of its image. -/
+theorem algebraMap_inv_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
+    algebraMap SerreCoefficientRing K
+        ((isUnit_parameter_pow_sub_inv hn).unit⁻¹ : SerreCoefficientRingˣ) =
+      (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n -
+        (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n)⁻¹)⁻¹ := by
+  rw [map_units_inv, IsUnit.unit_spec, map_sub, map_units_inv, Units.val_pow_eq_pow_val, map_pow]
+
+end AlgebraMap
 
 /-- The symmetric quantum factorial at any positive power of the parameter is a unit. -/
 theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : ℕ) :
@@ -240,29 +310,35 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
     simpa only [zpow_neg, zpow_natCast, pow_mul] using
       isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
-/-- Specialized Laurent quantum factorials give the field-valued quantum factorials. -/
-@[simp]
-theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q : K}
-    (hq : IsGenericQuantumParameter q) {d : ℕ} (hd : 0 < d) (n : ℕ) :
-    specialize hq (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
-      quantumFactorial (q ^ d) n := by
-  let u := Units.mk0 (q ^ d) (pow_ne_zero d hq.ne_zero)
-  have heval := laurentEval_unique u ((specialize hq).comp (laurentEval (parameter ^ d))) (by
-    simp [u, Units.val_pow_eq_pow_val])
-  exact (DFunLike.congr_fun heval _).trans
-    (laurentEval_laurentQuantumFactorial (hq.pow hd).sub_inv_ne_zero n)
-
 /-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
 factorial at the image of its parameter. -/
 theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
     (f : SerreCoefficientRing →+* K) {d : ℕ} (hd : 0 < d) (n : ℕ) :
     f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
-  have hq := isGenericQuantumParameter_apply_parameter f
-  have hf : (specialize hq : SerreCoefficientRing →+* K) = f :=
-    ringHom_ext (specialize_parameter hq)
-  rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
-    AlgHom.coe_toRingHom]
+  have h : f ↑(parameter ^ d) = f (parameter : SerreCoefficientRing) ^ d := by
+    rw [Units.val_pow_eq_pow_val, map_pow]
+  rw [f.map_laurentEval_laurentQuantumFactorial (u := parameter ^ d) (by
+    rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
+
+/-- A subalgebra over the localized coefficient ring contains the quantum divided powers of its
+elements at every power `v ^ d`. For `d > 0` the quantum factorials there are units. For `d = 0` the
+divided powers of positive exponent are zero, because `[1] = 0` at the parameter `1`. -/
+theorem _root_.Subalgebra.quantumDividedPower_mem_of_parameter_pow {K A : Type*} [Field K]
+    [Algebra SerreCoefficientRing K] [Semiring A] [Algebra K A] [Algebra SerreCoefficientRing A]
+    [IsScalarTower SerreCoefficientRing K A] (S : Subalgebra SerreCoefficientRing A) {x : A}
+    (hx : x ∈ S) (d n : ℕ) :
+    quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)
+      x n ∈ S := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · cases n with
+    | zero => rw [quantumDividedPower_zero]; exact S.one_mem
+    | succ n => simp [quantumDividedPower_def, quantumFactorial_def, quantumInteger_def]
+  obtain ⟨c, hc⟩ := isUnit_laurentEval_laurentQuantumFactorial hd n
+  rw [quantumDividedPower_def,
+    ← map_laurentEval_laurentQuantumFactorial (algebraMap SerreCoefficientRing K) hd n, ← hc,
+    ← map_units_inv, algebraMap_smul]
+  exact S.smul_mem (S.pow_mem hx n) _
 
 end SerreCoefficientRing
 

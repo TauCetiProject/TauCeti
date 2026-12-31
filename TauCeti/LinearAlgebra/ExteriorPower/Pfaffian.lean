@@ -77,10 +77,8 @@ theorem pfaffian_smul_topVector_eq [Nontrivial R] [LinearOrder ι] [Fintype ι]
   have hpf := pfaffian_map b' c' LinearMap.id ω
   rw [exteriorPower.map_id, LinearMap.id_apply] at hpf
   have htop : b.topVector = (LinearMap.toMatrix b' c' LinearMap.id).det • c.topVector := by
-    rw [b.topVector_eq_ιMulti_orderIso eb, c.topVector_eq_ιMulti_orderIso ec]
     have hcoe : (⇑b ∘ ⇑eb) = ⇑b' := funext fun j ↦ by simp [b']
-    have hcoe2 : (⇑c ∘ ⇑ec) = ⇑c' := funext fun i ↦ by simp [c']
-    rw [hcoe, hcoe2, c'.exteriorPower_ιMulti_eq_det_smul, Module.Basis.det_apply,
+    rw [c.topVector_eq_det_smul_topVector b ec eb, hcoe, Module.Basis.det_apply,
       LinearMap.toMatrix_id_eq_basis_toMatrix]
   rw [htop, smul_smul, ← pfaffian_reindex_orderIso c ec.symm ω, hpf,
     pfaffian_reindex_orderIso b eb.symm ω, mul_comm]
@@ -185,13 +183,8 @@ theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
       Module.Basis.pfaffian_def]
   have htop : (bA.topVector : ExteriorAlgebra A (A ⊗[R] M)) =
       ExteriorAlgebra.baseChangeEquiv R M A (1 ⊗ₜ[R] (b.topVector : ExteriorAlgebra R M)) := by
-    have h := TauCeti.exteriorPower.coe_baseChangeEquiv_tmul A (Module.finrank R M) 1
-      (ιMulti R (Module.finrank R M) b)
-    rw [baseChangeEquiv_tmul_ιMulti, one_smul, ιMulti_apply_coe, ιMulti_apply_coe] at h
-    have hbA : (bA : Fin (Module.finrank R M) → A ⊗[R] M) = fun j ↦ 1 ⊗ₜ[R] b j :=
-      funext (Module.Basis.baseChange_apply A b)
-    rw [bA.coe_topVector_eq_ιMulti hfin, b.coe_topVector_eq_ιMulti rfl, hbA]
-    exact h
+    rw [← b.baseChangeEquiv_tmul_topVector A hfin.symm, LinearEquiv.coe_ofEq_apply,
+      TauCeti.exteriorPower.coe_baseChangeEquiv_tmul]
   rw [pfaffian_eq_pfaffian_smul_topVector b ω, pfaffian_eq_pfaffian_smul_topVector bA _, hpf]
   simp only [Submodule.coe_smul, htop, TensorProduct.tmul_smul]
   rw [← algebraMap_smul A, map_smul]

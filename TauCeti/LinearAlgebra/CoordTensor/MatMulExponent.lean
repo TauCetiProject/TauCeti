@@ -21,7 +21,8 @@ rank: the exponent of the bilinear complexity of matrix multiplication over `F`.
 
 The usual algorithm gives `τ = 3`. Over a nontrivial commutative semiring, the output flattening
 gives `n ^ 2 ≤ R(⟨n, n, n⟩)`, so every such `τ` is at least `2`; hence `2 ≤ ω ≤ 3`. (Over a
-trivial semiring every tensor has rank `0`, every `τ` works, and `ω` is the junk value `0`.)
+trivial semiring every tensor has rank `0`, every `τ` works, and `ω` is the junk value `0`:
+`TauCeti.CoordTensor.matMulExponent_of_subsingleton`.)
 Since `⟨n ^ k, n ^ k, n ^ k⟩` is equivalent to a Kronecker power of `⟨n, n, n⟩` and
 `⟨n, n, n⟩` is a restriction of `⟨n', n', n'⟩` for `n ≤ n'`, a single bound
 `R(⟨n, n, n⟩) ≤ q` with `n ≥ 2` gives `ω ≤ log_n q`; over a nontrivial commutative semiring
@@ -106,9 +107,8 @@ theorem coeff_mmTensor (n : ℕ) (x : ∀ p, Fin ((mmTensor F n).dim p)) :
 
 /-- `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`: every party has dimension `1`, with coordinate `1`. -/
 @[simp]
-theorem mmTensor_one : mmTensor F 1 = 1 := by
-  refine CoordTensor.ext (funext fun p => dim_mmTensor F 1 p) fun x => ?_
-  simp [Fin.fin_one_eq_zero]
+theorem mmTensor_one : mmTensor F 1 = 1 :=
+  (mmTensor_eq_mmRect F 1).trans (mmRect_one_one_one F)
 
 end Defs
 
@@ -158,7 +158,7 @@ private theorem tensorRank_mmTensor_le_rpow_three (n : ℕ) :
 
 /-- Over a trivial semiring every tensor is a sum of no products, so every `τ` gives a polynomial
 bound and `ω` is the junk value `0`. -/
-private theorem matMulExponent_of_subsingleton [Subsingleton F] : matMulExponent F = 0 := by
+theorem matMulExponent_of_subsingleton [Subsingleton F] : matMulExponent F = 0 := by
   have h (τ : ℝ) :
       ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n → ((mmTensor F n).tensorRank : ℝ) ≤ C * (n : ℝ) ^ τ := by
     refine ⟨0, fun n _ => ?_⟩

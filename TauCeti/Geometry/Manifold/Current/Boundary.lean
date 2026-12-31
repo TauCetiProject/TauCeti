@@ -36,11 +36,12 @@ The **boundary** of a `(k + 1)`-current `T` is the `k`-current `∂T = T ∘ d`
 topologies of uniform convergence on compact sets of tests, it satisfies `∂ ∘ ∂ = 0`
 (`TauCeti.Current.boundaryCLM_comp_boundaryCLM`), and it is local: a current vanishing on a set has
 boundary vanishing there (`TauCeti.Current.isVanishingOn_boundaryCLM`), so
-`supp ∂T ⊆ supp T` (`TauCeti.Current.dsupport_boundaryCLM_subset`). None of this needs an
-orientation or a metric. The supports of `0`, `T + S`, `-T` and `a • T` are controlled as for
-distributions (`TauCeti.Current.dsupport_zero`, `TauCeti.Current.dsupport_add_subset`,
-`TauCeti.Current.dsupport_neg`, `TauCeti.Current.dsupport_smul_subset`,
-`TauCeti.Current.dsupport_smul_of_ne_zero`).
+`supp ∂T ⊆ supp T` (`TauCeti.Current.dsupport_boundaryCLM_subset`). A limit of closed currents,
+for convergence on every test form, is closed (`TauCeti.Current.boundaryCLM_eq_zero_of_tendsto`).
+None of this needs an orientation or a metric. The supports of `0`, `T + S`, `-T` and `a • T` are
+controlled as for distributions (`TauCeti.Current.dsupport_zero`,
+`TauCeti.Current.dsupport_add_subset`, `TauCeti.Current.dsupport_neg`,
+`TauCeti.Current.dsupport_smul_subset`, `TauCeti.Current.dsupport_smul_of_ne_zero`).
 
 The currents and their boundaries form a native `ℕ`-indexed chain complex
 (`TauCeti.Current.chainComplex`): its differential out of degree zero vanishes, so a `0`-current
@@ -297,6 +298,18 @@ theorem dsupport_smul_subset (a : ℝ) (T : Current I M k) :
   rw [FunLike.coe_smul]
   exact BundleTest.dsupport_smul_subset a T
 
+/-- An integer multiple of a current is supported in the support of the current. -/
+theorem dsupport_zsmul_subset (a : ℤ) (T : Current I M k) :
+    BundleTest.dsupport (a • T) ⊆ BundleTest.dsupport T := by
+  rw [← Int.cast_smul_eq_zsmul ℝ]
+  exact dsupport_smul_subset _ T
+
+/-- The support of a finite sum of currents lies in the union of their supports. -/
+theorem dsupport_sum_subset {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    BundleTest.dsupport (∑ i ∈ s, T i : Current I M k) ⊆ ⋃ i ∈ s, BundleTest.dsupport (T i) := by
+  rw [FunLike.coe_sum]
+  exact BundleTest.dsupport_sum_subset s fun i ↦ T i
+
 /-- Negating a current does not change its support. -/
 theorem dsupport_neg (T : Current I M k) : BundleTest.dsupport (-T) = BundleTest.dsupport T := by
   rw [FunLike.coe_neg, BundleTest.dsupport_neg]
@@ -334,6 +347,17 @@ theorem boundaryCLM_comp_boundaryCLM :
     (boundaryCLM ∘L boundaryCLM : Current I M (k + 2) →L[ℝ] Current I M k) = 0 := by
   ext T : 1
   exact boundaryCLM_boundaryCLM T
+
+/-- **A weak limit of closed currents is closed.** If currents converge to `T₀` on every test form
+along a nontrivial filter and their boundaries are eventually zero, then `∂T₀ = 0`. -/
+theorem boundaryCLM_eq_zero_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {T : ι → Current I M (k + 1)} {T₀ : Current I M (k + 1)}
+    (hT : ∀ s, Tendsto (fun i ↦ T i s) l (𝓝 (T₀ s))) (hd : ∀ᶠ i in l, boundaryCLM (T i) = 0) :
+    boundaryCLM T₀ = 0 := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [boundaryCLM_apply, _root_.zero_apply]
+  refine tendsto_nhds_unique_of_eventuallyEq (hT _) tendsto_const_nhds (hd.mono fun i hi ↦ ?_)
+  simpa only [boundaryCLM_apply, _root_.zero_apply] using DFunLike.congr_fun hi s
 
 /-- The boundary is local: if a current vanishes on a set, so does its boundary. -/
 theorem isVanishingOn_boundaryCLM {T : Current I M (k + 1)} {U : Set M}

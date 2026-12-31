@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 
 /-!
 # Restriction along a morphism of bases and comparison of topologies
@@ -22,7 +23,8 @@ restricted to the big étale site of a scheme `T` over `S`, is the restriction o
 to the big fpqc site of `T`, regarded as an étale sheaf.
 
 When the category has pullbacks, a covering family in `Over Y` remains covering
-after base change along `f : X ⟶ Y`.
+after base change along `f : X ⟶ Y`. The functor `T ↦ T ×_S X` from `Over S` to `C` also preserves
+covers.
 
 ## Main declarations
 
@@ -30,6 +32,8 @@ after base change along `f : X ⟶ Y`.
   comparison of `K`-sheaves with `J`-sheaves commutes with `overMapPullback`.
 * `CategoryTheory.Over.ofArrows_pullback_map_mem`: pullback in the slice preserves covering
   families.
+* `CategoryTheory.GrothendieckTopology.coverPreserving_fiberProduct_obj`: the fibre product with a
+  fixed object over `S` preserves covers.
 -/
 
 public section
@@ -37,6 +41,16 @@ public section
 open CategoryTheory
 
 namespace CategoryTheory.GrothendieckTopology
+
+open Limits in
+/-- Restriction along a map of slices is left adjoint to pushforward along base change. -/
+instance (priority := 100) isLeftAdjoint_overMapPullback {C : Type*} [Category* C]
+    (J : GrothendieckTopology C) (A : Type*) [Category* A] {X Y : C} (f : X ⟶ Y)
+    [HasPullbacksAlong f] : (J.overMapPullback A f).IsLeftAdjoint := by
+  let : (Over.pullback f).IsContinuous (J.over Y) (J.over X) :=
+    (Over.mapPullbackAdj f).isContinuous_of_isCocontinuous (J.over X) (J.over Y)
+  exact ((Over.mapPullbackAdj f).sheafPushforwardContinuous (E := A)
+    (J.over X) (J.over Y)).isLeftAdjoint
 
 variable {C : Type*} [Category* C] (J K : GrothendieckTopology C) (A : Type*) [Category* A]
   {X Y : C} (f : X ⟶ Y) [(𝟭 (Over X)).IsContinuous (J.over X) (K.over X)]
@@ -81,3 +95,17 @@ theorem ofArrows_pullback_map_mem {C : Type*} [Category* C] (J : GrothendieckTop
   exact comparison ▸ J.pullback_stable (Limits.pullback.fst T.hom f) h
 
 end CategoryTheory.Over
+
+namespace CategoryTheory.GrothendieckTopology
+
+open Limits
+
+/-- The fibre product `T ↦ T ×_S X` with a fixed object `X` over `S`, as a functor `Over S ⥤ C`,
+preserves covers. -/
+lemma coverPreserving_fiberProduct_obj {C : Type*} [Category* C] [HasPullbacks C]
+    (J : GrothendieckTopology C) {S : C} (X : Over S) :
+    CoverPreserving (J.over S) J ((Over.fiberProduct S).obj X) := by
+  rw [Over.fiberProduct_obj]
+  exact .comp _ _ (J.coverPreserving_overPullback X.hom) (J.over_forget_coverPreserving X.left)
+
+end CategoryTheory.GrothendieckTopology

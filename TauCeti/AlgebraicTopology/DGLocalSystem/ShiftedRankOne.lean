@@ -254,20 +254,20 @@ private theorem constLoopCube_apply (t : Fin 1 → unitInterval) :
     constLoopCube (b := b) t = MooreLoopSpace.constOfLength b (unitInterval.toNNReal (t 0)) :=
   (rfl)
 
-/-- The boundary of the constant-loop `1`-cube is `[const₀] - [const₁]`, where `const₀` is the
+/-- The boundary of the constant-loop `1`-cube is `[const₁] - [const₀]`, where `const₀` is the
 unit loop, written as a formal combination of points. -/
 private theorem zeroEquiv_boundary_ofCube_constLoopCube :
     NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R
         (NormalizedCubicalChain.boundary (MooreLoopSpace B b) R 0
           (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R (constLoopCube (b := b)))) =
-      Finsupp.single 1 1 - Finsupp.single (MooreLoopSpace.constOfLength b 1) 1 := by
+      Finsupp.single (MooreLoopSpace.constOfLength b 1) 1 - Finsupp.single 1 1 := by
   simp [NormalizedCubicalChain.boundary_ofCube, SingularCube.face_eq_point, constLoopCube_apply]
 
 /-- **On the loop chains the identity is not a comparison.** For odd `n`, over a ground ring in
 which `2 ≠ 0`, the identity `α ⊗ ℓ ↦ α ⊗ ℓ` is not a morphism of DG local systems from
 `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` for the regular DG local system `𝓕 = C_*(Ω_b B; R)`: the `1`-chain
 of the constant loops of durations `t ∈ [0, 1]` has homological degree `1`, where the Koszul
-factor is `-1`, and its boundary `[const₀] - [const₁]` is not fixed by `(-1)^n = -1`. -/
+factor is `-1`, and its boundary `[const₁] - [const₀]` is not fixed by `(-1)^n = -1`. -/
 theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 : (2 : R) ≠ 0) :
     ¬ ∃ f : (L.shiftedTensor n).obj
           (DGRightModuleCat.of (loopChain_isDGAlgebra B b R).isDGRightModule) ⟶
@@ -289,12 +289,12 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
   -- The unit loop has length `0`, so it is not the constant loop of length `1`.
   have h1 : MooreLoopSpace.constOfLength b 1 ≠ 1 := fun h ↦ by
     simpa using congrArg MooreLoopSpace.length h
-  -- At the constant loop of length `1`, `w` has coefficient `-1`.
+  -- At the constant loop of length `1`, `w` has coefficient `1`.
   have hz := congrArg (fun y ↦ NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R y
     (MooreLoopSpace.constOfLength b 1)) hw
   simp only [map_neg, w, c, zeroEquiv_boundary_ofCube_constLoopCube, FunLike.coe_neg,
     Pi.neg_apply, FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
-    Finsupp.single_eq_of_ne' h1.symm, zero_sub, neg_neg] at hz
-  exact h2 (by linear_combination hz)
+    Finsupp.single_eq_of_ne' h1.symm, sub_zero] at hz
+  exact h2 (by linear_combination -hz)
 
 end TauCeti.RankOneLocalSystem

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
-# Prepending and appending on `Fin`-indexed tensor products
+# Prepending, appending and inserting on `Fin`-indexed tensor products
 
 Prepending an initial factor `M 0` to a tensor product of `n` modules indexed by `Fin n` gives the
 tensor product indexed by `Fin (n + 1)` along `Fin.cons` and `Fin.tail`:
@@ -29,6 +29,13 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
 With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends the final factor to
 `V ⊗ ⨂ᵢ M i.castSucc`, `(V ⊗ ⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ V ⊗ ⨂ᵢ Mᵢ`.
 
+At an arbitrary position `p`, `PiTensorProduct.insertNth` inserts a vector `x : M p` along
+`Fin.insertNth`, bilinearly in `x` and the tensor.
+
+Appending one factor at a time shows that a property of modules which holds for the scalar ring and
+passes to isomorphic modules and to binary tensor products passes to all finite tensor products
+(`PiTensorProduct.module_induction`).
+
 ## Main definitions
 
 * `PiTensorProduct.finConsEquiv`: prepending a factor at `0` to a tensor product indexed by `Fin n`
@@ -36,6 +43,7 @@ With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends th
 * `PiTensorProduct.finSnocEquiv`, `PiTensorProduct.finSnoc`: appending a factor at `Fin.last n` to
   a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
 * `PiTensorProduct.lTensorFinSnocEquiv`: the same, with a further left factor `V`.
+* `PiTensorProduct.insertNth`: inserting a vector at a position `p : Fin (n + 1)`.
 
 ## Main results
 
@@ -49,6 +57,11 @@ With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends th
   `PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod` and
   `PiTensorProduct.lTensorFinSnocEquiv_comp_rTensor_rTensor`: the formula on pure tensors in both
   directions, and naturality in `V`.
+* `PiTensorProduct.insertNth_tprod`, `PiTensorProduct.map_insertNth`: the formula on pure tensors
+  and naturality for inserting at `p`.
+* `PiTensorProduct.module_induction`: a property of modules stable under isomorphisms and binary
+  tensor products and true for the scalar ring holds for a finite tensor product if it holds for
+  each factor.
 
 ## Provenance
 
@@ -245,5 +258,66 @@ theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V
   refine TensorProduct.ext (TensorProduct.ext (LinearMap.ext fun v => ?_))
   refine PiTensorProduct.ext (MultilinearMap.ext fun m => LinearMap.ext fun x => ?_)
   simp
+
+/-- Inserting `x : M p` as the factor at `p` of a tensor product of the remaining factors
+`M (p.succAbove i)`, as a curried bilinear map. -/
+noncomputable def insertNth (M : Fin (n + 1) → Type v)
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : Fin (n + 1)) :
+    M p →ₗ[R] (⨂[R] i : Fin n, M (p.succAbove i)) →ₗ[R] (⨂[R] i, M i) :=
+  lift.toLinearMap ∘ₗ (tprod R (s := M)).curryMid p
+
+/-- Inserting a factor at `p` in a pure tensor inserts it in the family of factors. -/
+@[simp]
+theorem insertNth_tprod (M : Fin (n + 1) → Type v)
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : Fin (n + 1)) (x : M p)
+    (m : ∀ i : Fin n, M (p.succAbove i)) :
+    insertNth R M p x (tprod R m) = tprod R (p.insertNth x m) := by
+  simp [insertNth]
+
+/-- `PiTensorProduct.map` commutes with `insertNth`. -/
+@[simp]
+theorem map_insertNth {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Fin (n + 1), M i →ₗ[R] N i) (p : Fin (n + 1)) (x : M p)
+    (z : ⨂[R] i : Fin n, M (p.succAbove i)) :
+    map f (insertNth R M p x z) =
+      insertNth R N p (f p x) (map (fun i : Fin n ↦ f (p.succAbove i)) z) := by
+  have h : map f ∘ₗ insertNth R M p x =
+      insertNth R N p (f p x) ∘ₗ map (fun i : Fin n ↦ f (p.succAbove i)) := by
+    ext m
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, insertNth_tprod, map_tprod]
+    congr 1
+    ext i
+    refine Fin.succAboveCases p ?_ (fun k ↦ ?_) i <;> simp
+  exact LinearMap.congr_fun h z
+
+universe x
+
+variable {R} in
+/-- **Induction on finite tensor products.** Let `motive` be a property of `R`-modules that holds
+for `R`, passes to isomorphic modules, and holds for `N ⊗ N'` whenever it holds for `N` and `N'`.
+If it holds for every module `M i` of a finite family, it holds for `⨂[R] i, M i`. The property is
+stated in one universe containing `R`, the modules and the index type, so `R` and the `M i` enter
+through `ULift`. -/
+theorem module_induction {motive : ∀ (N : Type (max x u v)) [AddCommMonoid N] [Module R N], Prop}
+    (congr : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+      [Module R N'], (N ≃ₗ[R] N') → motive N → motive N')
+    (scalars : motive (ULift.{max x v} R))
+    (tensorProduct : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
+      [Module R N'], motive N → motive N' → motive (N ⊗[R] N'))
+    {ι : Type x} [Finite ι] {M : ι → Type v} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    (h : ∀ i, motive (ULift.{max x u} (M i))) : motive (⨂[R] i, M i) := by
+  -- For families indexed by `Fin n`, split off the last factor.
+  have key (n : ℕ) : ∀ (N : Fin n → Type (max x u v)) [∀ i, AddCommMonoid (N i)]
+      [∀ i, Module R (N i)], (∀ i, motive (N i)) → motive (⨂[R] i, N i) := by
+    induction n with
+    | zero => exact fun N _ _ _ ↦ congr (ULift.moduleEquiv.trans (isEmptyEquiv _).symm) scalars
+    | succ n ih =>
+      exact fun N _ _ hN ↦
+        congr (finSnocEquiv R N) (tensorProduct (ih _ fun i ↦ hN i.castSucc) (hN _))
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  exact congr ((PiTensorProduct.congr fun j ↦ ULift.moduleEquiv).trans (reindex R M e).symm)
+    (key n (fun j ↦ ULift (M (e.symm j))) fun j ↦ h (e.symm j))
 
 end PiTensorProduct

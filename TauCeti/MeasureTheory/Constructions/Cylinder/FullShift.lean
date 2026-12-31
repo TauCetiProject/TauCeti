@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Update
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.Data.Finset.Update
 
 /-!
 # Cylinder sets of the full shift as measurable sets
@@ -33,6 +35,8 @@ of stationary Markov chains are specified.
 * `SymbolicDynamics.FullShift.cylinder_inter_cylinder`
 * `SymbolicDynamics.FullShift.isPiSystem_cylinder`
 * `SymbolicDynamics.FullShift.isPiSystem_cylinder_fixed`
+* `SymbolicDynamics.FullShift.cylinder_sdiff_eq_iUnion_updateFinset`
+* `SymbolicDynamics.FullShift.pairwise_disjoint_cylinder_updateFinset`
 * `SymbolicDynamics.FullShift.infinitePi_cylinder`
 * `SymbolicDynamics.FullShift.measure_ext_of_cylinder`: over a countable alphabet with measurable
   singletons, a finite measure is determined by its values on the cylinder sets.
@@ -97,10 +101,41 @@ theorem isPiSystem_cylinder :
 
 /-- The cylinder sets of a fixed configuration form a π-system. -/
 theorem isPiSystem_cylinder_fixed (x : G → A) :
-    IsPiSystem {C : Set (G → A) | ∃ U : Finset G, C = FullShift.cylinder U x} := by
+    IsPiSystem (range fun U : Finset G => FullShift.cylinder U x) := by
   classical
   rintro _ ⟨U, rfl⟩ _ ⟨V, rfl⟩ -
-  exact ⟨U ∪ V, (cylinder_union U V x).symm⟩
+  exact ⟨U ∪ V, cylinder_union U V x⟩
+
+/-- A cylinder on `V \ Λ` is the union of the cylinders on `V` obtained by prescribing the
+coordinates in `Λ`; see `SymbolicDynamics.FullShift.pairwise_disjoint_cylinder_updateFinset` for
+pairwise disjointness when `Λ ⊆ V`. -/
+theorem cylinder_sdiff_eq_iUnion_updateFinset [DecidableEq G] (Λ V : Finset G) (y : G → A) :
+    FullShift.cylinder (V \ Λ) y =
+      ⋃ ζ : Λ → A, FullShift.cylinder V (Function.updateFinset y Λ ζ) := by
+  ext ω
+  simp only [FullShift.mem_cylinder, mem_iUnion]
+  refine ⟨fun h ↦ ⟨Λ.restrict ω, fun j hj ↦ ?_⟩, ?_⟩
+  · by_cases hjΛ : j ∈ Λ
+    · simp [hjΛ]
+    · rw [Function.updateFinset_apply_of_notMem hjΛ]
+      exact h j (Finset.mem_sdiff.2 ⟨hj, hjΛ⟩)
+  · rintro ⟨ζ, hζ⟩ j hj
+    have hj' := Finset.mem_sdiff.1 hj
+    have hm := hζ j hj'.1
+    rwa [Function.updateFinset_apply_of_notMem hj'.2] at hm
+
+/-- For `Λ ⊆ V`, the cylinders on `V` obtained by placing distinct configurations on `Λ` are
+pairwise disjoint. -/
+theorem pairwise_disjoint_cylinder_updateFinset [DecidableEq G] {Λ V : Finset G} (hΛV : Λ ⊆ V)
+    (y : G → A) :
+    Pairwise (Function.onFun Disjoint fun ζ : Λ → A ↦
+      FullShift.cylinder V (Function.updateFinset y Λ ζ)) := by
+  intro ζ₁ ζ₂ hne
+  refine Set.disjoint_left.2 fun ω h₁ h₂ ↦ hne (funext fun j ↦ ?_)
+  have e1 := h₁ j.val (hΛV j.property)
+  have e2 := h₂ j.val (hΛV j.property)
+  simp only [Function.updateFinset_apply_of_mem j.property] at e1 e2
+  exact e1.symm.trans e2
 
 /-- **Measure of a cylinder set.** Under the product `Measure.infinitePi μ` of probability measures,
 the cylinder set of configurations agreeing with `x` on a finite set `U` of coordinates has measure
@@ -170,12 +205,10 @@ equal to `1` on `F`, for every finite set `F` of indices, are equal. -/
 theorem measure_ext_of_cylinder_true {μ ν : Measure (I → Bool)} [IsFiniteMeasure μ]
     (h : ∀ F : Finset I,
       μ (FullShift.cylinder F fun _ => true) = ν (FullShift.cylinder F fun _ => true)) :
-    μ = ν := by
-  refine ext_of_generate_finite _ measurableSpace_pi_eq_generateFrom_cylinder_true ?_
-    (fun _ ⟨F, hF⟩ => hF ▸ h F) (by simpa [FullShift.cylinder] using h ∅)
-  convert FullShift.isPiSystem_cylinder_fixed fun _ : I => true using 1
-  ext
-  simp [eq_comm]
+    μ = ν :=
+  ext_of_generate_finite _ measurableSpace_pi_eq_generateFrom_cylinder_true
+    (FullShift.isPiSystem_cylinder_fixed _) (fun _ ⟨F, hF⟩ => hF ▸ h F)
+    (by simpa [FullShift.cylinder] using h ∅)
 
 /-- **The traces of the cylinder sets of the constant `1` determine a finite measure.** Two
 measures on a set of `Bool`-valued configurations, the first finite, that give equal mass to the

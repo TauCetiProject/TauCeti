@@ -19,6 +19,9 @@ non-zero-divisor lemmas in a dependent product `∀ k, α k`:
 * `Pi.single_mul_single_of_ne`: the product of elements supported at distinct coordinates vanishes.
 * `Pi.smul_single_one`: `b • Pi.single i 1 = Pi.single i b`, the analogue of
   `Finsupp.smul_single_one`.
+* `Pi.single_mul_single_comp`: the point indicator of a function from its restrictions to a cover.
+* `Pi.single_mul_single_prod`: the coordinate tensor `p ↦ x p.1 * y p.2` of two point indicators
+  is a point indicator.
 * `Pi.mem_nonZeroDivisors_iff`: an element of `∀ k, α k` is a non-zero-divisor if and only if
   every coordinate is a non-zero-divisor.
 * `IsIdempotentElem.piSingle`, `IsIdempotentElem.piSingle_iff`, `IsIdempotentElem.piSingle_one`:
@@ -47,6 +50,37 @@ theorem smul_single_one [DecidableEq ι] {R : Type*} [MulZeroOneClass R] (i : ι
     b • (Pi.single i 1 : ι → R) = Pi.single i b := by
   ext j
   rcases eq_or_ne j i with rfl | h <;> simp [*, smul_eq_mul]
+
+/-- Point indicators of two restrictions multiply to the indicator of the original function
+when the two index maps jointly cover the domain. -/
+theorem single_mul_single_comp {R M j j₁ j₂ : Type*} [MulZeroOneClass M]
+    [DecidableEq (j → R)] [DecidableEq (j₁ → R)] [DecidableEq (j₂ → R)] {l : j₁ → j} {r : j₂ → j}
+    (hcover : ∀ k, (∃ a, l a = k) ∨ (∃ b, r b = k)) (x : j → R) :
+    (fun y ↦ (Pi.single (x ∘ l) 1 : (j₁ → R) → M) (y ∘ l) *
+      (Pi.single (x ∘ r) 1 : (j₂ → R) → M) (y ∘ r)) =
+      (Pi.single x 1 : (j → R) → M) := by
+  funext y
+  have hy : y = x ↔ y ∘ l = x ∘ l ∧ y ∘ r = x ∘ r := by
+    constructor
+    · rintro rfl
+      exact ⟨rfl, rfl⟩
+    · intro ⟨hl, hr⟩
+      funext k
+      rcases hcover k with ⟨k, rfl⟩ | ⟨k, rfl⟩
+      · exact congrFun hl k
+      · exact congrFun hr k
+  by_cases hl : y ∘ l = x ∘ l <;> by_cases hr : y ∘ r = x ∘ r <;>
+    simp [Pi.single_apply, hy, hl, hr]
+
+/-- The coordinate tensor `p ↦ x p.1 * y p.2` of two vectors supported at `i` and `j` is supported
+at `(i, j)`. -/
+theorem single_mul_single_prod {R m n : Type*} [MulZeroClass R] [DecidableEq m] [DecidableEq n]
+    (i : m) (j : n) (a b : R) :
+    (fun p : m × n ↦ (Pi.single i a : m → R) p.1 * (Pi.single j b : n → R) p.2) =
+      Pi.single (i, j) (a * b) := by
+  ext ⟨i', j'⟩
+  simp only [Pi.single_apply, Prod.mk.injEq]
+  split_ifs <;> simp_all
 
 /-- An element of a dependent product of `MonoidWithZero`s is a non-zero-divisor if and only if
 every coordinate is a non-zero-divisor. -/

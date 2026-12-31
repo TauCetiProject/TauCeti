@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Order
+import TauCeti.Data.Finset.Sum
 
 /-!
 # Positivity, norms and functional calculus of realified matrices
@@ -38,11 +39,21 @@ namespace Matrix
 
 variable {n : Type*} {𝕜 : Type*} [RCLike 𝕜]
 
-/-- Realification preserves and reflects positive semidefiniteness. -/
+/-- Realification preserves and reflects positive semidefiniteness. The index type may be
+infinite. -/
 @[simp]
-theorem posSemidef_realify_iff [Finite n] {A : Matrix n n 𝕜} :
+theorem posSemidef_realify_iff {A : Matrix n n 𝕜} :
     A.realify.PosSemidef ↔ A.PosSemidef := by
   classical
+  wlog hn : Finite n generalizing n
+  · -- Compare the finite principal blocks of `A` with the blocks of its realification.
+    rw [posSemidef_iff_submatrix_finset (M := A),
+      posSemidef_iff_submatrix_of_forall_finset
+        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n))
+        Finset.exists_subset_range_sumMap_val]
+    refine forall_congr' fun t ↦ ?_
+    rw [← realify_submatrix]
+    exact this inferInstance
   let : Fintype n := Fintype.ofFinite n
   constructor
   · intro h
@@ -62,11 +73,21 @@ theorem posSemidef_realify_iff [Finite n] {A : Matrix n n 𝕜} :
       ← conjTranspose_eq_transpose_of_trivial]
     exact posSemidef_conjTranspose_mul_self _
 
-/-- Realification preserves and reflects positive definiteness. -/
+/-- Realification preserves and reflects positive definiteness. The index type may be
+infinite. -/
 @[simp]
-theorem posDef_realify_iff [Finite n] {A : Matrix n n 𝕜} :
+theorem posDef_realify_iff {A : Matrix n n 𝕜} :
     A.realify.PosDef ↔ A.PosDef := by
   classical
+  wlog hn : Finite n generalizing n
+  · rw [posDef_iff_submatrix_finset (M := A),
+      posDef_iff_submatrix_of_forall_finset
+        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n))
+        (fun t ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Subtype.coe_injective⟩)
+        Finset.exists_subset_range_sumMap_val]
+    refine forall_congr' fun t ↦ ?_
+    rw [← realify_submatrix]
+    exact this inferInstance
   let _ := Fintype.ofFinite n
   constructor
   · intro hR
@@ -91,7 +112,7 @@ theorem posDef_realify_iff [Finite n] {A : Matrix n n 𝕜} :
 
 /-- Realification preserves and reflects nonnegativity in the Loewner order. -/
 @[simp]
-theorem realify_nonneg_iff [Finite n] {A : Matrix n n 𝕜} : 0 ≤ A.realify ↔ 0 ≤ A := by
+theorem realify_nonneg_iff {A : Matrix n n 𝕜} : 0 ≤ A.realify ↔ 0 ≤ A := by
   rw [nonneg_iff_posSemidef, nonneg_iff_posSemidef, posSemidef_realify_iff]
 
 /-- The sum of squared entries of `A.realify` is twice the sum of squared norms of `A`. -/

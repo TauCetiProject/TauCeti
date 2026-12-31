@@ -16,6 +16,8 @@ import Mathlib.Tactic.Module
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Convex.StdSimplex.Combination
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
@@ -60,6 +62,9 @@ These are what make the image of a simplex under a map affine on it, and injecti
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
 set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
 (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
+A combination of points of a nonempty set `s` with nonnegative weights of any total `c` lies in the
+dilate `c • convexHull 𝕜 s` (`Finset.sum_smul_mem_smul_convexHull`); this holds in semimodules over
+a linearly ordered division semiring, such as `ℝ≥0`.
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -224,6 +229,31 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
 
 end Convex
 
+/-- A combination of points of a nonempty set `s` with nonnegative weights lies in the dilate of the
+convex hull of `s` by the total weight. Points of weight zero need not lie in `s`. -/
+theorem Finset.sum_smul_mem_smul_convexHull {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Finset ι) {x : ι → 𝕜} {z : ι → E}
+    {s : Set E} (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i)
+    (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, x i • z i ∈ (∑ i ∈ t, x i) • convexHull 𝕜 s := by
+  obtain h | h := (sum_nonneg hx).eq_or_lt'
+  · rw [h, Set.zero_smul_set (convexHull_nonempty_iff.2 hs), Set.mem_zero]
+    exact sum_eq_zero fun i hi ↦ by rw [(sum_eq_zero_iff_of_nonneg hx).1 h i hi, zero_smul]
+  · -- The weights divided by their total are a point of the standard simplex on `t`.
+    let μ : Convexity.StdSimplex 𝕜 t :=
+      { weights := Finsupp.equivFunOnFinite.symm fun i ↦ (∑ i ∈ t, x i)⁻¹ * x i
+        nonneg := fun i ↦ mul_nonneg (inv_nonneg.2 h.le) (hx i i.property)
+        total := by
+          rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+          simp only [Finsupp.equivFunOnFinite_symm_apply_apply]
+          rw [← mul_sum, sum_coe_sort t x, inv_mul_cancel₀ h.ne'] }
+    have hμ (i : t) : μ.weights i = (∑ i ∈ t, x i)⁻¹ * x i := rfl
+    have hmem := (convex_convexHull 𝕜 s).sum_weights_smul_mem (w := μ) (x := fun i : t ↦ z i)
+      fun i hi ↦ subset_convexHull 𝕜 s (hxs i i.property (right_ne_zero_of_mul (hμ i ▸ hi)))
+    simp only [Finsupp.sum_fintype, zero_smul, implies_true, hμ, mul_smul] at hmem
+    rwa [← smul_sum, sum_coe_sort t fun i ↦ x i • z i,
+      ← Set.mem_smul_set_iff_inv_smul_mem₀ h.ne'] at hmem
+
 namespace AffineBasis
 
 /-- Let `b` be an affine basis, `s` a convex set containing a point `v` with negative `j`-th
@@ -372,7 +402,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] F) {s : Set E}
     module
   rw [hpt] at hmem
   have heq : ε • v + c = c := hf hmem (t.centroid_mem_convexHull ht) <| by
-    rw [← vadd_eq_add, map_vadd, map_smul, hfv, smul_zero, zero_vadd]
+    rw [add_comm, f.map_add_smul, hfv, smul_zero, add_zero]
   simpa [hε.ne'] using heq
 
 /-- An affine map is injective on the affine span of a set as soon as it is injective on its convex
@@ -425,6 +455,13 @@ theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module �
   rwa [Set.range_comp, Subtype.range_coe] at this
 
 namespace Affine.Simplex
+
+/-- A one-dimensional simplex with vertices `v₀, v₁` is the image of `[0, 1]` under
+the parametrization `t ↦ v₀ + t • (v₁ - v₀)`. -/
+theorem closedInterior_eq_image_add_smul_sub {R F : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] [AddCommGroup F] [Module R F] (K : Simplex R F 1) :
+    K.closedInterior = (fun t : R ↦ K.points 0 + t • (K.points 1 - K.points 0)) '' Set.Icc 0 1 := by
+  rw [K.closedInterior_eq_affineSegment, affineSegment_eq_segment, segment_eq_image']
 
 /-- The closed interior of a simplex whose vertices are the images of points `x i` of a vector space
 under an affine map `f` is the image under `f` of the convex hull of the `x i`. -/

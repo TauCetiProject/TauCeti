@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Homogeneous
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.SobolevQuotient
 public import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
-public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 import TauCeti.Analysis.Sobolev.Homogeneous.Diamagnetic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -347,6 +347,12 @@ theorem kineticEnergyW_eq_integral_rpow (hn : 2 < finrank ℝ E) :
     kineticEnergyW E = ∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E) := by
   rw [kineticEnergyW_eq_rpow_mul_roundSphereVolume hn,
     integral_groundStateW_rpow_criticalExponent hn]
+
+/-- In dimension `n > 2`, the kinetic energy `‖∇W‖₂²` of the ground state is positive. -/
+theorem kineticEnergyW_pos (hn : 2 < finrank ℝ E) : 0 < kineticEnergyW E := by
+  rw [kineticEnergyW_eq_rpow_mul_roundSphereVolume hn]
+  exact mul_pos (Real.rpow_pos_of_pos (div_pos (finrank_mul_sub_two_pos hn) four_pos) _)
+    (roundSphereVolume_pos _)
 
 /-- **The energy of `W`**: in dimension `n > 2`, the energy
 `½ ‖∇W‖₂² - (1 / pₙ) ∫ W ^ pₙ` of the focusing energy-critical equations at `W` is

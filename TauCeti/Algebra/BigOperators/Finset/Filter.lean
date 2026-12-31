@@ -29,6 +29,8 @@ level `m ≥ 1`.
   subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
+* `Finset.prod_filter_div_prod_filter_of_iff`, `Finset.sum_filter_sub_sum_filter_of_iff`: the
+  quotient or difference of two filtered products or sums whose conditions differ at one point.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
   is trivial when every nontrivial factor fails the condition.
 * `Finset.prod_subtype_eq_prod_of_mem`, `Finset.sum_subtype_eq_sum_of_mem`: reindexing a product or
@@ -47,6 +49,12 @@ level `m ≥ 1`.
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
 * `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
   the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
+* `Finset.prod_filter_le_div_prod_filter_lt`, `Finset.sum_filter_le_sub_sum_filter_lt`: on a linear
+  order, the quotient of the products over the indices `≤ n` and `< k`, or the difference of the
+  sums, is the product or sum over the indices in `[k, n]`.
+* `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
+  product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
+  are trivial, only involves the intervals with `s i < min (t i) T`.
 -/
 
 public section
@@ -103,6 +111,25 @@ theorem prod_filter_or_eq_of_not {ι M : Type*} [DecidableEq ι] [CommMonoid M]
     ∏ i ∈ s with P i ∨ i = c, f i = (∏ i ∈ s with P i, f i) * if c ∈ s then f c else 1 := by
   rw [filter_or, prod_union (by grind [disjoint_filter]), filter_eq']
   split_ifs <;> simp
+
+/-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a` with `¬q a` when
+`c` holds, the product over the indices of `s` satisfying `p` divided by the product over those
+satisfying `q` is the factor at `a` when `a ∈ s` and `c` hold, and `1` otherwise. -/
+@[to_additive /-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a`
+with `¬q a` when `c` holds, the sum over the indices of `s` satisfying `p` minus the sum over those
+satisfying `q` is the term at `a` when `a ∈ s` and `c` hold, and `0` otherwise. -/]
+theorem prod_filter_div_prod_filter_of_iff {ι G : Type*} [DecidableEq ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {p q : ι → Prop} [DecidablePred p] [DecidablePred q] {c : Prop}
+    [Decidable c] {a : ι} (h : ∀ i ∈ s, p i ↔ q i ∨ i = a ∧ c) (ha : ¬q a) :
+    (∏ i ∈ s with p i, f i) / ∏ i ∈ s with q i, f i = if a ∈ s ∧ c then f a else 1 := by
+  by_cases hc : c
+  · rw [show s.filter p = s.filter fun i => q i ∨ i = a from
+      filter_congr fun i hi => by simp [h i hi, hc], prod_filter_or_eq_of_not s f q ha,
+      mul_div_cancel_left]
+    simp [hc]
+  · rw [show s.filter p = s.filter q from filter_congr fun i hi => by simp [h i hi, hc],
+      div_self']
+    simp [hc]
 
 /-- If no index of `s` with a nontrivial factor satisfies `p`, the product of `f` over the indices
 of `s` satisfying `p` is `1`. -/
@@ -209,5 +236,33 @@ theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α
   rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
       ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
       filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
+
+/-- For `k ≤ n` in a linear order, the product over the indices `j ≤ n` of a finite set divided by
+the product over its indices `j < k` is the product over its indices in `[k, n]`. -/
+@[to_additive /-- For `k ≤ n` in a linear order, the sum over the indices `j ≤ n` of a finite set
+minus the sum over its indices `j < k` is the sum over its indices in `[k, n]`. -/]
+theorem prod_filter_le_div_prod_filter_lt {ι G : Type*} [LinearOrder ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {k n : ι} (hkn : k ≤ n) :
+    (∏ j ∈ s with j ≤ n, f j) / ∏ j ∈ s with j < k, f j = ∏ j ∈ s with k ≤ j ∧ j ≤ n, f j := by
+  rw [← prod_sdiff_eq_div (monotone_filter_right s fun j _ hj ↦ (hj.trans_le hkn).le),
+    ← filter_and_not, filter_congr fun j _ ↦ by rw [not_lt, and_comm]]
+
+/-- Let `f i a b` be trivial for `a = b`. In a product of the `f i` over intervals `(s i, t i]`
+truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their left endpoint
+is not truncated. -/
+@[to_additive /-- Let `f i a b` vanish for `a = b`. In a sum of the `f i` over intervals
+`(s i, t i]` truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their
+left endpoint is not truncated. -/]
+theorem prod_apply_min_min_eq_prod_filter_lt {ι α M : Type*} [LinearOrder α] [CommMonoid M]
+    {I : Finset ι} {s t : ι → α} (T : α) {f : ι → α → α → M} (hst : ∀ i ∈ I, s i ≤ t i)
+    (hf : ∀ i ∈ I, ∀ a, f i a a = 1) :
+    ∏ i ∈ I, f i (min (s i) T) (min (t i) T) =
+      ∏ i ∈ I with s i < min (t i) T, f i (s i) (min (t i) T) := by
+  rw [prod_filter]
+  refine prod_congr rfl fun i hi ↦ ?_
+  split_ifs with h
+  · rw [min_eq_left (h.le.trans (min_le_right _ _))]
+  · rw [le_antisymm (min_le_min_right T (hst i hi)) (le_min (not_lt.1 h) (min_le_right _ _)),
+      hf i hi]
 
 end Finset

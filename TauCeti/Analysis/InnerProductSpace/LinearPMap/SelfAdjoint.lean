@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.SmulSub
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Formally self-adjoint partial linear maps and their shifts
@@ -42,6 +45,8 @@ linear maps used by the semigroup development.
 
 * `LinearPMap.IsFormalAdjoint.add`: formal adjointness is preserved by sums; in particular a sum
   of symmetric partial linear maps is symmetric.
+* `LinearPMap.IsFormalAdjoint.inner_eq_of_mem_graph`: formal adjointness for points of the graphs,
+  and `LinearPMap.IsFormalAdjoint.inner_eq_neg_of_mem_graph`: its antisymmetric form.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
 * `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
   exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
@@ -62,6 +67,10 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
+* `LinearPMap.re_inner_subScalar_nonneg_of_lowerBound`: if `γ` is a lower bound of `A`, then
+  `A - γ` has nonnegative quadratic form.
+* `LinearPMap.sub_re_mul_norm_le_norm_smul_sub`: if `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` at a vector `x` of
+  the domain, then the shift `z - A` dominates `(γ - re z) ‖x‖` at `x`, for every scalar `z`.
 * `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
   for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
   for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
@@ -114,7 +123,8 @@ linear maps used by the semigroup development.
   nonreal shift is injective, and bijective for a self-adjoint operator.
 * `LinearPMap.deficiencySubspace S z`: the deficiency subspace `N_z(S)`, the orthogonal complement
   of the range of the shift `conj z - S`; `LinearPMap.mem_deficiencySubspace_iff_adjoint`: for
-  densely defined `S` on a Hilbert space it is the eigenspace `ker (S† - z)`;
+  densely defined `S` on a Hilbert space it is the eigenspace `ker (S† - z)`, and
+  `LinearPMap.deficiencySubspace_closure`: it does not change under closure;
   `LinearPMap.deficiencySubspace_eq_bot_iff_denseRange`: on a Hilbert space it vanishes exactly
   when `conj z - S` has dense range, and
   `LinearPMap.IsFormalAdjoint.deficiencySubspace_eq_bot_iff_smul_sub_surjective`: for closed
@@ -133,6 +143,8 @@ linear maps used by the semigroup development.
   `isSelfAdjoint_of_surjective_add_smul`, `dense_domain_of_surjective_add_smul`): the symmetric
   real-shift case `B = A`, `im c = 0`, where surjectivity of a single real shift makes `A`
   self-adjoint and densely defined.
+* `LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_forall_mem_graph`: a symmetric operator whose graph
+  contains the weak solutions, tested against some set of points of the graph, is self-adjoint.
 
 ## References
 
@@ -158,6 +170,27 @@ theorem IsFormalAdjoint.add {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup
     (h₂ : T₂.IsFormalAdjoint S₂) : (T₁ + T₂).IsFormalAdjoint (S₁ + S₂) := fun x y ↦ by
   rw [add_apply, add_apply, inner_add_left, inner_add_right, h₁ ⟨x, x.property.1⟩ ⟨y, y.property.1⟩,
     h₂ ⟨x, x.property.2⟩ ⟨y, y.property.2⟩]
+
+/-- Formal adjointness, for points of the graphs: if `S` is a formal adjoint of `T`, then
+`⟪y, v⟫ = ⟪x, w⟫` for `(x, y)` on the graph of `T` and `(v, w)` on the graph of `S`. -/
+theorem IsFormalAdjoint.inner_eq_of_mem_graph {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint S) {x w : E} {y v : F}
+    (hx : (x, y) ∈ T.graph) (hv : (v, w) ∈ S.graph) : ⟪y, v⟫_𝕜 = ⟪x, w⟫_𝕜 := by
+  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hx
+  obtain ⟨v, rfl, rfl⟩ := S.mem_graph_iff.1 hv
+  exact h x v
+
+/-- If `-S` is a formal adjoint of `T`, then `⟪y, v⟫ = -⟪x, w⟫` for `(x, y)` on the graph of `T` and
+`(v, w)` on the graph of `S`. For `S = T` this is the antisymmetry of `T`. -/
+theorem IsFormalAdjoint.inner_eq_neg_of_mem_graph {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint (-S)) {x w : E} {y v : F}
+    (hx : (x, y) ∈ T.graph) (hv : (v, w) ∈ S.graph) : ⟪y, v⟫_𝕜 = -⟪x, w⟫_𝕜 := by
+  have hv' : (v, -w) ∈ (-S).graph := by
+    rw [neg_graph]
+    exact Submodule.mem_map_of_mem hv
+  rw [h.inner_eq_of_mem_graph hx hv', inner_neg_right]
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
@@ -510,17 +543,32 @@ theorem re_inner_apply_sub_smul_self (A : E →ₗ.[𝕜] E) (t : ℝ) (x : A.do
       RCLike.re (inner 𝕜 (A x) (x : E)) - t * ‖(x : E)‖ ^ 2 := by
   simp [inner_sub_left, inner_smul_left]
 
+/-- If `γ` is a lower bound of the quadratic form of `A`, then `A - γ` has nonnegative quadratic
+form. -/
+theorem re_inner_subScalar_nonneg_of_lowerBound {A : E →ₗ.[𝕜] E} {γ : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E)))
+    (x : (A.subScalar (γ : 𝕜)).domain) :
+    0 ≤ RCLike.re (inner 𝕜 (A.subScalar (γ : 𝕜) x) (x : E)) := by
+  rw [subScalar_apply, re_inner_apply_sub_smul_self A γ ⟨x, _⟩, sub_nonneg]
+  exact hγ _
+
+/-- **A lower bound for a scalar shift.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` at a vector `x` of the
+domain of `A`, then `(γ - re z) ‖x‖ ≤ ‖z • x - A x‖` for every scalar `z`. -/
+theorem sub_re_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ} {x : A.domain}
+    (hx : γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (z : 𝕜) :
+    (γ - RCLike.re z) * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖ := by
+  rw [norm_sub_rev]
+  refine TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := 𝕜) ?_
+  simp only [inner_sub_left, _root_.map_sub, inner_smul_left, RCLike.mul_re, RCLike.conj_re,
+    inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero]
+  linarith
+
 /-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
 domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/
 theorem sub_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ}
     (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (t : ℝ)
     (x : A.domain) : (γ - t) * ‖(x : E)‖ ≤ ‖(t : 𝕜) • (x : E) - A x‖ := by
-  have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - (t : 𝕜) • (x : E)) (x : E)
-  rw [re_inner_apply_sub_smul_self, norm_sub_rev] at hle
-  rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_right (by nlinarith [hγ x]) hpos
+  simpa only [RCLike.ofReal_re] using sub_re_mul_norm_le_norm_smul_sub (hγ x) (t : 𝕜)
 
 /-- **Graph-norm bound for a real shift of a semibounded map.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
 the domain of `A` and `t < γ`, then `‖A x‖ ≤ max 1 (|γ| / (γ - t)) * ‖t • x - A x‖`. The constant
@@ -703,6 +751,20 @@ theorem mem_deficiencySubspace_iff_adjoint [CompleteSpace E] (hdense : Dense (S.
     {y : E} : y ∈ S.deficiencySubspace z ↔ ∃ hy : y ∈ S†.domain, S† ⟨y, hy⟩ = z • y := by
   rw [mem_deficiencySubspace_iff, forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hdense,
     RCLike.conj_conj]
+
+/-- An operator `S` and its closure have the same deficiency subspaces: for fixed `y`, the
+condition `⟪y, conj z • x - S x⟫ = 0` cuts out a closed set containing the graph of `S`. -/
+@[simp]
+theorem deficiencySubspace_closure :
+    S.closure.deficiencySubspace z = S.deficiencySubspace z := by
+  ext y
+  simp only [mem_deficiencySubspace_iff]
+  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
+  · rw [apply_comp_inclusion S.le_closure x]
+    exact h (Submodule.inclusion S.le_closure.1 x)
+  · have hs : _root_.IsClosed {p : E × E | inner 𝕜 y (starRingEnd 𝕜 z • p.1 - p.2) = 0} :=
+      isClosed_eq (by fun_prop) continuous_const
+    exact closure_apply_mem_of_isClosed hs h x
 
 /-- On a Hilbert space, the deficiency subspace `N_z(S)` vanishes exactly when the shift
 `x ↦ conj z • x - S x` has dense range. -/
@@ -1003,6 +1065,30 @@ theorem IsFormalAdjoint.dense_domain_of_surjective_add_smul [CompleteSpace E] {A
     (hsurj : Function.Surjective fun x : A.domain => A x + c • (x : E)) :
     Dense (A.domain : Set E) :=
   (hA.isSelfAdjoint_of_surjective_add_smul hc hsurj).dense_domain
+
+/-! ## Self-adjointness from weak solutions -/
+
+/-- **Self-adjointness from weak solutions.** Let `A` be a symmetric operator, and `S` a set of
+points of its graph. If every solution `(u, w)` of the weak equations `⟪u, b⟫ = ⟪w, a⟫` for
+`(a, b) ∈ S` lies on the graph of `A`, then `A` is self-adjoint. Density of the domain need not be
+assumed. -/
+theorem IsFormalAdjoint.isSelfAdjoint_of_forall_mem_graph [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) {S : Set (E × E)} (hS : S ⊆ A.graph)
+    (hw : ∀ u w : E, (∀ p ∈ S, ⟪u, p.2⟫_𝕜 = ⟪w, p.1⟫_𝕜) → (u, w) ∈ A.graph) :
+    IsSelfAdjoint A := by
+  -- If `w` is orthogonal to the domain then `(0, w)` solves the weak equations, so `w = A 0 = 0`.
+  have hdom : Dense (A.domain : Set E) := by
+    rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+      Submodule.eq_bot_iff]
+    refine fun w hw₀ ↦ A.graph_fst_eq_zero_snd (hw 0 w fun p hp ↦ ?_) rfl
+    rw [inner_zero_left, (Submodule.mem_orthogonal' _ _).1 hw₀ _
+      (mem_domain_of_mem_graph (hS hp))]
+  refine isSelfAdjoint_def.2 (le_antisymm (le_of_le_graph ?_) (hA.le_adjoint hdom))
+  rintro ⟨u, w⟩ huw
+  refine hw u w fun p hp ↦ ?_
+  have hp' := mem_domain_of_mem_graph (hS hp)
+  rw [(image_iff hp').2 (hS hp)]
+  exact ((mem_graph_adjoint_iff hdom).1 huw ⟨p.1, hp'⟩).symm
 
 end LinearPMap
 

@@ -46,6 +46,8 @@ is meaningful for `i ≤ d`. So Edmonds's order `m = j, …, -j` is `i = d, …,
   contrapositive form.
 * `TauCeti.SU2.clebschGordanPrefactor_eq_mul_sq_triangleCoefficient`: the factor under the square
   root is `(2j + 1) Δ(j₁ j₂ j)² Π_r (j_r + m_r)! (j_r - m_r)!`.
+* `TauCeti.SU2.triangleCoefficient_eq_sqrt`: the triangle coefficient in the triangle coordinates
+  `j₁ + j₂ - j₃`, `j₁ - j₂ + j₃`, `-j₁ + j₂ + j₃` and `j₁ + j₂ + j₃`.
 * `TauCeti.SU2.triangleCoefficient_comm`, `TauCeti.SU2.triangleCoefficient_rotate`: `Δ(j₁ j₂ j₃)`
   is invariant under permutations of the three spins.
 * `TauCeti.SU2.clebschGordan_eq_sqrt_mul_clebschGordanTerm`: the coefficient when a single index
@@ -204,6 +206,16 @@ theorem sq_triangleCoefficient_of_eq {d₁ d₂ d₃ x y z s : ℕ} (hx : (d₁ 
   subst hx hy hz hs
   exact sq_triangleCoefficient d₁ d₂ d₃
 
+/-- The triangle coefficient in the triangle coordinates `p = j₁ + j₂ - j₃`, `q = j₁ - j₂ + j₃`,
+`r = -j₁ + j₂ + j₃` and `n = j₁ + j₂ + j₃`, given by equations between the doubled spins. -/
+theorem triangleCoefficient_eq_sqrt {d₁ d₂ d₃ p q r n : ℕ} (hp : d₁ + d₂ = d₃ + 2 * p)
+    (hq : d₁ + d₃ = d₂ + 2 * q) (hr : d₂ + d₃ = d₁ + 2 * r) (hn : d₁ + d₂ + d₃ = 2 * n) :
+    triangleCoefficient d₁ d₂ d₃ =
+      Real.sqrt ((p.factorial * q.factorial * r.factorial : ℕ) / ((n + 1).factorial : ℕ)) := by
+  rw [triangleCoefficient_def, show (d₁ + d₂ - d₃) / 2 = p by omega,
+    show (d₁ + d₃ - d₂) / 2 = q by omega, show (d₂ + d₃ - d₁) / 2 = r by omega,
+    show (d₁ + d₂ + d₃) / 2 = n by omega]
+
 /-- The triangle coefficient is positive. -/
 theorem triangleCoefficient_pos (d₁ d₂ d₃ : ℕ) : 0 < triangleCoefficient d₁ d₂ d₃ :=
   Real.sqrt_pos.2 (by positivity)
@@ -234,6 +246,18 @@ theorem triangleCoefficient_zero_left (d : ℕ) :
     show (d + d - 0) / 2 = d by omega, Nat.factorial_succ, Nat.factorial_zero]
   push_cast
   field_simp
+
+/-- The triangle coefficient `Δ(1 j j) = 1 / √(2j (2j + 1) (2j + 2))` for `j = (e + 1) / 2`. -/
+theorem triangleCoefficient_two_succ_succ (e : ℕ) :
+    triangleCoefficient 2 (e + 1) (e + 1) =
+      (Real.sqrt (((e + 1) * (e + 1 + 1) * (e + 1 + 2) : ℕ) : ℝ))⁻¹ := by
+  rw [triangleCoefficient_eq_sqrt (p := 1) (q := 1) (r := e) (n := e + 2) (by omega) (by omega)
+    (by omega) (by omega), ← Real.sqrt_inv]
+  congr 1
+  simp only [Nat.factorial_succ, Nat.factorial_zero]
+  push_cast
+  field_simp
+  ring
 
 /-- The factor under the square root in Racah's formula is positive. -/
 theorem clebschGordanPrefactor_pos (d₁ d₂ d i₁ i₂ i : ℕ) :

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 
@@ -58,6 +59,18 @@ rational vectors of `Hom(X, V)`, for instance a theta functional.
   theta kernel that define them.
 * `TauCeti.WeilData.thetaLarge_smul_left`, `TauCeti.WeilData.thetaSmall_smul_left`: they are
   homogeneous in the Fock vector.
+* `TauCeti.WeilData.thetaLarge_eq_localThetaIntegral`: the large theta integral is the theta
+  integral of a local datum (`TauCeti.WeilData.localThetaIntegral`).
+* `TauCeti.WeilData.thetaLarge_smul_right`, `TauCeti.WeilData.thetaLarge_add_right`: the large
+  theta integral is homogeneous in `f`, and additive on functions supported on matrices of full
+  row rank when `v` has finite moments and the measure on `[U(V)]` is finite.
+* `TauCeti.WeilData.isAutomorphicFunction_thetaLarge`,
+  `TauCeti.WeilData.isAutomorphicFunction_thetaSmall`: on functions supported on matrices of full
+  rank, for `S` nonempty, a Fock vector of finite moments and a finite measure on `[U(V)]`,
+  respectively `[U(U)]`, the theta integrals are automorphic.
+* `TauCeti.WeilData.exists_linearMap_eq_thetaLarge`,
+  `TauCeti.WeilData.exists_linearMap_eq_thetaSmall`: on such functions, under the same hypotheses,
+  they are the values of a linear map.
 
 ## References
 
@@ -70,6 +83,8 @@ descends from https://github.com/lsernau/grh-lean). There the character is the o
 split tame character, `f` is any function on matrices and the theta functional is fixed; here
 `ν` is any automorphic character, `f` and `f'` are locally constant with compact support, as
 `TauCeti.WeilData.localDatum` requires, and the form `θ` and the measure are parameters.
+Additivity is adapted from `New.Exchange.exists_linear_thetaLarge` in
+`src/New/Determinant/Exchange/EquivariantDifference.lean` of the same repository.
 -/
 
 public section
@@ -153,6 +168,89 @@ theorem thetaLarge_smul_left {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
   rw [thetaLarge_def, thetaLarge_def, localDatum_smul_right,
     FramedHermitianSpace.ThetaKernel.thetaIntegral_smul]
 
+/-- The large theta integral is the theta integral of a local datum, for the character
+`ν⁻¹ υ₁^{⌊n/2⌋}` and the measure `Γ_V.cutoffMeasure μ`. -/
+theorem thetaLarge_eq_localThetaIntegral {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f =
+      W.localThetaIntegral (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇
+        hθ (V.rationalPoints.cutoffMeasure μ) hS (readsAt_restrictAt hSf) f v := by
+  rw [thetaLarge_def, localThetaIntegral_def]
+
+/-- The large theta integral is homogeneous in the function `f`. -/
+theorem thetaLarge_smul_right {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t)) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v (c • f) = c • W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
+  rw [thetaLarge_eq_localThetaIntegral, thetaLarge_eq_localThetaIntegral,
+    localThetaIntegral_smul_left]
+
+/-- **The large theta integral is additive in the function**, on functions supported on the
+`r × n` matrices `x` over `E_S` with `L xᵀ = 1` for some `L`, for `S` nonempty, a Fock vector `v`
+of finite moments and a finite measure `Γ_V.cutoffMeasure μ`. -/
+theorem thetaLarge_add_right {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v)
+    {f f' : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ}
+    (hf : ∀ x, f.val x ≠ 0 →
+      ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+        L * (Matrix.of (Function.curry x)).transpose = 1)
+    (hf' : ∀ x, f'.val x ≠ 0 →
+      ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+        L * (Matrix.of (Function.curry x)).transpose = 1) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v (f + f') =
+      W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f + W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f' := by
+  have : Nonempty S := hne.to_subtype
+  rw [thetaLarge_eq_localThetaIntegral, thetaLarge_eq_localThetaIntegral,
+    thetaLarge_eq_localThetaIntegral]
+  exact W.localThetaIntegral_add_left _ h₄ h₇ hθ _ hS _ hf hf' hv
+
+/-- **The large theta integral is automorphic** on functions supported on the `r × n` matrices `x`
+over `E_S` with `L xᵀ = 1` for some `L`, for `S` nonempty, a Fock vector `v` of finite moments and a
+finite measure `Γ_V.cutoffMeasure μ`. -/
+theorem isAutomorphicFunction_thetaLarge {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v)
+    {f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ}
+    (hf : ∀ x, f.val x ≠ 0 →
+      ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+        L * (Matrix.of (Function.curry x)).transpose = 1) :
+    X.IsAutomorphicFunction (W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f) := by
+  have : Nonempty S := hne.to_subtype
+  rw [thetaLarge_def]
+  exact (W.isTargetBounded_localDatum _ _ h₄ h₇ hθ hS _ hf hv).isAutomorphicFunction_thetaIntegral _
+
+/-- **The large theta integral as a linear map.** For `S` nonempty, a Fock vector `v` of finite
+moments and a finite measure `Γ_V.cutoffMeasure μ`, some linear map of `f` agrees with
+`I_large(v, f)` on the functions supported on the `r × n` matrices `x` over `E_S` with `L xᵀ = 1`
+for some `L`. -/
+theorem exists_linearMap_eq_thetaLarge {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v) :
+    ∃ Λ : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
+        adelicUnitaryGroup E s → ℂ,
+      ∀ f, (∀ x, f.val x ≠ 0 → ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+          L * (Matrix.of (Function.curry x)).transpose = 1) →
+        Λ f = W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
+  have : Nonempty S := hne.to_subtype
+  obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaIntegral_localDatum _ _ h₄ h₇ hθ
+    (V.rationalPoints.cutoffMeasure μ) hS (readsAt_restrictAt hSf) hv
+  exact ⟨Λ, fun f hf ↦ (hΛ f hf).trans (thetaLarge_def ..).symm⟩
+
 /-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the
 function `x ↦ f'(π(conj x)ᵀ)` of the components of `x` at the conjugates of the places of `S`, and
@@ -217,6 +315,68 @@ theorem thetaSmall_apply {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
         ∂U.rationalPoints.cutoffMeasure μ := by
   rw [thetaSmall, FramedHermitianSpace.ThetaKernel.thetaIntegral_def, pairThetaKernel_omega,
     pairThetaKernel_theta]
+
+omit [DecidableEq n] [Fintype b] in
+/-- The transpose `x ↦ f'(xᵀ)` of a function `f'` of the `n × b` matrices is supported on the
+`b × n` matrices `x` with `L xᵀ = 1` for some `L` if `f'` is supported on the matrices `y` with
+`L y = 1` for some `L`. -/
+private theorem exists_mul_transpose_eq_one_of_transpose {F : Type*} [Ring F] [TopologicalSpace F]
+    {f' : LocallyConstant.compactlySupported ℂ (n × b → F) ℂ}
+    (hf' : ∀ y, f'.val y ≠ 0 → ∃ L : Matrix b n F, L * Matrix.of (Function.curry y) = 1)
+    (x : b × n → F)
+    (hx : (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n b)) f').val x ≠ 0) :
+    ∃ L : Matrix b n F, L * (Matrix.of (Function.curry x)).transpose = 1 := by
+  rw [LocallyConstant.compactlySupported.congrLeftₗ_apply] at hx
+  obtain ⟨L, hL⟩ := hf' _ hx
+  have hx' : (Matrix.of (Function.curry x)).transpose = Matrix.of (Function.curry
+      ((Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n b)).symm x)) := by
+    ext i j
+    simp [Homeomorph.piCongrLeft_symm_apply]
+  exact ⟨L, by rw [hx', hL]⟩
+
+/-- **The small theta integral is automorphic** on functions supported on the `n × b` matrices `z`
+over `E_S` with `L z = 1` for some `L`, for `S` nonempty, a Fock vector `y` of finite moments and a
+finite measure `Γ_U.cutoffMeasure μ`. -/
+theorem isAutomorphicFunction_thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
+    (μ : Measure (adelicUnitaryGroup E u)) [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s))}
+    (hy : Fock.HasFiniteMoments y)
+    {f' : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ}
+    (hf' : ∀ z, f'.val z ≠ 0 →
+      ∃ L : Matrix b n (∀ w : S, w.val.adicCompletion E), L * Matrix.of (Function.curry z) = 1) :
+    X.IsAutomorphicFunction (W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f') := by
+  have : Nonempty S := hne.to_subtype
+  rw [thetaSmall_def]
+  exact (W.isTargetBounded_localDatum _ _ h₄ h₇ hθ _ _
+    (exists_mul_transpose_eq_one_of_transpose hf') hy).isAutomorphicFunction_thetaIntegral _
+
+/-- **The small theta integral as a linear map.** For `S` nonempty, a Fock vector `y` of finite
+moments and a finite measure `Γ_U.cutoffMeasure μ`, some linear map of `f'` agrees with
+`I_small(y, f')` on the functions supported on the `n × b` matrices `z` over `E_S` with `L z = 1`
+for some `L`. -/
+theorem exists_linearMap_eq_thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
+    (μ : Measure (adelicUnitaryGroup E u)) [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s))}
+    (hy : Fock.HasFiniteMoments y) :
+    ∃ Λ : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
+        adelicUnitaryGroup E s → ℂ,
+      ∀ f', (∀ z, f'.val z ≠ 0 → ∃ L : Matrix b n (∀ w : S, w.val.adicCompletion E),
+          L * Matrix.of (Function.curry z) = 1) →
+        Λ f' = W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f' := by
+  have : Nonempty S := hne.to_subtype
+  obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaIntegral_localDatum _ _ h₄ h₇ hθ
+    (U.rationalPoints.cutoffMeasure μ) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
+    (readsAt_restrictAt hSf).comp_star hy
+  refine ⟨Λ ∘ₗ (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
+      (Equiv.prodComm n b))).toLinearMap, fun f' hf' ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    hΛ _ (exists_mul_transpose_eq_one_of_transpose hf'), thetaSmall_def]
 
 /-- The small theta integral is homogeneous in the Fock vector. -/
 theorem thetaSmall_smul_left {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}

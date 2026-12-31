@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -47,6 +48,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.norm_mFourierCoeff_le_norm`: `‖f̂(n)‖ ≤ ‖f‖` in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`.
 * `TauCeti.UnitAddTorus.mFourierCoeffCLM`: the `n`-th Fourier coefficient as a continuous linear
   functional on `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.mFourierCoeffLpₗ`: all Fourier coefficients on `Lᵖ(𝕋ᵈ)` together, as a
+  linear map to the formal Fourier series `ℤᵈ → ℂ`.
 * `TauCeti.UnitAddTorus.mFourierCoeffContinuousMapCLM`: the `n`-th Fourier coefficient as a
   continuous linear functional of norm at most one on `C(𝕋ᵈ, ℂ)` with the supremum norm.
 * `TauCeti.UnitAddTorus.hasSum_mFourierCoeff_mul`: the Fourier coefficients of the product of a
@@ -55,6 +58,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.coeFn_sum_smul_mFourierLp` and
   `TauCeti.UnitAddTorus.mFourierCoeff_sum_smul_mFourierLp`: a trigonometric polynomial in
   `Lᵖ(𝕋ᵈ)` as a function, and its Fourier coefficients.
+* `TauCeti.UnitAddTorus.exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span`: every element of the
+  span of the vector-valued modes `t ↦ eₙ(t) x` in `Lᵖ(𝕋ᵈ; E)` is a trigonometric polynomial.
 * `TauCeti.UnitAddTorus.norm_sum_smul_mFourierLp_add`: multiplying a trigonometric polynomial by
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
@@ -65,6 +70,10 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp`: Parseval's identity for a
   square-integrable function, and `MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq`, its form
   `‖f̂‖_{ℓ²(ℤᵈ)} = ‖f‖_{L²}` for the counting measure on `ℤᵈ`.
+* `TauCeti.UnitAddTorus.mFourierCoeff_eq_zero_of_infinite`: by Parseval, a Fourier coefficient of a
+  square-integrable function shared by infinitely many frequencies is zero.
+* `TauCeti.UnitAddTorus.not_sum_mul_mFourier_ae_eq_const`: a trigonometric polynomial with a
+  nonzero coefficient at a nonzero frequency is not almost everywhere constant.
 * `TauCeti.UnitAddTorus.eNorm_mFourierCoeff_le_eLpNorm_one`,
   `TauCeti.UnitAddTorus.eLpNorm_mFourierCoeff_top_le`: `‖f̂‖_{ℓ^∞(ℤᵈ)} ≤ ‖f‖_{L¹}`.
 * `TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le`: a trigonometric polynomial is bounded
@@ -327,6 +336,17 @@ theorem mFourierCoeffCLM_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) (n : d → ℤ) :
     mFourierCoeffCLM p n f = mFourierCoeff f n := (rfl)
 
+/-- The Fourier coefficients of functions in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`, as a linear map to the formal
+Fourier series `ℤᵈ → ℂ`. -/
+noncomputable def mFourierCoeffLpₗ (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Lp ℂ p (volume : Measure (UnitAddTorus d)) →ₗ[ℂ] (d → ℤ) → ℂ :=
+  LinearMap.pi fun n ↦ (mFourierCoeffCLM p n).toLinearMap
+
+@[simp]
+theorem mFourierCoeffLpₗ_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : mFourierCoeffLpₗ p f = mFourierCoeff f :=
+  (rfl)
+
 /-- The `n`-th Fourier coefficient of a continuous function on the torus, as a continuous linear
 functional for the supremum norm. -/
 noncomputable def mFourierCoeffContinuousMapCLM (n : d → ℤ) : C(UnitAddTorus d, ℂ) →L[ℂ] ℂ :=
@@ -364,6 +384,33 @@ theorem coeFn_sum_smul_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (s : Finset 
     (Filter.eventually_all_finset s).2 h] with x hx hx'
   rw [hx, Finset.sum_apply]
   exact Finset.sum_congr rfl hx'
+
+omit [CompleteSpace E] in
+/-- **Vector-valued trigonometric polynomials.** Every element of the span of the classes
+`t ↦ eₙ(t) x`, for `n ∈ ℤᵈ` and `x ∈ E`, in `Lᵖ(𝕋ᵈ; E)` is the class of a trigonometric polynomial
+`t ↦ ∑ₙ eₙ(t) c n` with finitely supported coefficients `c : ℤᵈ →₀ E`. The measure is written as
+the product of the Haar measures, as in Mathlib's `mFourierLp`. -/
+theorem exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {g : Lp E p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle)}
+    (hg : g ∈ Submodule.span ℂ {f | ∃ φ ∈ Set.range (mFourierLp p), ∃ x : E,
+      (ContinuousLinearMap.toSpanSingleton ℂ x).compLp φ = f}) :
+    ∃ c : (d → ℤ) →₀ E, g =ᵐ[Measure.pi fun _ ↦ AddCircle.haarAddCircle]
+      fun t ↦ c.sum fun n x ↦ mFourier n t • x := by
+  -- The synthesis map `c ↦ ∑ₙ eₙ ⊗ c n`, whose range contains the generators.
+  let S : ((d → ℤ) →₀ E) →ₗ[ℂ] Lp E p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle) :=
+    Finsupp.lsum ℂ fun n ↦ (Lp.tensorToLp ℂ E p _).comp (TensorProduct.mk ℂ _ E (mFourierLp p n))
+  have hS (c : (d → ℤ) →₀ E) : S c =
+      ∑ n ∈ c.support, (ContinuousLinearMap.toSpanSingleton ℂ (c n)).compLp (mFourierLp p n) := by
+    simp [S, Finsupp.sum]
+  obtain ⟨c, rfl⟩ : g ∈ LinearMap.range S := by
+    refine Submodule.span_le.2 ?_ hg
+    rintro _ ⟨_, ⟨n, rfl⟩, x, rfl⟩
+    exact ⟨Finsupp.single n x, by simp [S]⟩
+  refine ⟨c, ?_⟩
+  filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp c.support (mFourierLp p) c,
+    ae_all_iff.2 fun n ↦ coeFn_mFourierLp p n] with t h₁ h₂
+  rw [hS, h₁, Finsupp.sum]
+  simp only [h₂]
 
 /-- The Fourier coefficients of a trigonometric polynomial `∑ n ∈ s, a n • eₙ` in `Lᵖ(𝕋ᵈ)` are `a`
 on `s` and zero elsewhere. -/
@@ -459,6 +506,31 @@ theorem _root_.MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq {f : UnitAddToru
   -- Mathlib's `L²(UnitAddTorus d)` is built with its file-local volume on the circle, the Haar
   -- probability measure, so its volume is this product measure by definition.
   rfl
+
+/-- **Square-summable Fourier coefficients vanish on infinite level sets.** If `f` is square
+integrable on the torus and its Fourier coefficient at `n` is also its coefficient at every
+frequency of an infinite set `S`, that coefficient is zero. -/
+theorem mFourierCoeff_eq_zero_of_infinite {f : UnitAddTorus d → ℂ} (hf : MemLp f 2 volume)
+    {S : Set (d → ℤ)} (hS : S.Infinite) {n : d → ℤ}
+    (h : ∀ m ∈ S, mFourierCoeff f m = mFourierCoeff f n) : mFourierCoeff f n = 0 := by
+  by_contra hc
+  have hfin := (hasSum_sq_mFourierCoeff_of_memLp hf).summable.tendsto_cofinite_zero
+    |>.eventually (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
+  rw [Filter.eventually_cofinite] at hfin
+  exact hS (hfin.subset fun m hm ↦ by simp [h m hm])
+
+/-- **Trigonometric polynomials with a nonzero frequency are not constant.** A trigonometric
+polynomial `∑ m ∈ O, a m * eₘ` whose coefficient `a n` at a frequency `n ≠ 0` is nonzero is not
+almost everywhere equal to a constant. -/
+theorem not_sum_mul_mFourier_ae_eq_const {O : Finset (d → ℤ)} {a : (d → ℤ) → ℂ} {n : d → ℤ}
+    (hn : n ≠ 0) (hnO : n ∈ O) (ha : a n ≠ 0) (c : ℂ) :
+    ¬ (fun x ↦ ∑ m ∈ O, a m * mFourier m x) =ᵐ[volume] fun _ ↦ c := by
+  intro hc
+  rw [volume_eq_pi_haarAddCircle] at hc
+  have h := congrFun (mFourierCoeff_congr_ae hc) n
+  simp only [mFourierCoeff_sum_mul_mFourier, mFourierCoeff_const, Pi.single_eq_of_ne hn, hnO,
+    ↓reduceIte] at h
+  exact ha h
 
 omit [CompleteSpace E] in
 /-- Every Fourier coefficient of a function on the torus is bounded by its `L¹` norm. -/

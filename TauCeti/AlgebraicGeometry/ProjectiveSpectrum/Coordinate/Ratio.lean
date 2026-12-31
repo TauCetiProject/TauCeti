@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Equality
-import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Homogeneous coordinate ratios on projective charts
@@ -59,24 +57,9 @@ theorem coordinateRatio_mul (ha : a ∈ 𝒜 d) (hb : b ∈ 𝒜 d) (hc : c ∈ 
         basicOpen 𝒜 a ⊓ basicOpen 𝒜 b ≤ basicOpen 𝒜 b)).op (coordinateRatio hb hc) =
     (Proj 𝒜).presheaf.map (homOfLE (inf_le_left :
       basicOpen 𝒜 a ⊓ basicOpen 𝒜 b ≤ basicOpen 𝒜 a)).op (coordinateRatio ha hc) := by
-  have hOpen : basicOpen 𝒜 (b * a) = basicOpen 𝒜 a ⊓ basicOpen 𝒜 b := by
-    rw [basicOpen_mul, inf_comm]
-  apply TopCat.Presheaf.map_homOfLE_injective_of_eq (Proj 𝒜).presheaf hOpen
-  rw [map_mul]
-  simp only [coordinateRatio_def, ← Functor.map_comp_apply, ← op_comp, homOfLE_comp]
-  have hLeft := ConcreteCategory.congr_hom
-    (awayMap_awayToSection 𝒜 hb (mul_comm b a))
-      (Away.mk 𝒜 ha 1 b (by simpa using hb))
-  have hRight := ConcreteCategory.congr_hom
-    (awayMap_awayToSection 𝒜 ha (rfl : b * a = b * a))
-      (Away.mk 𝒜 hb 1 c (by simpa using hc))
-  have hProduct := ConcreteCategory.congr_hom
-    (awayMap_awayToSection 𝒜 hb (mul_comm b a))
-      (Away.mk 𝒜 ha 1 c (by simpa using hc))
-  simp only [ConcreteCategory.comp_apply] at hLeft hRight hProduct
-  rw [← hLeft, ← hRight, ← hProduct, ← map_mul]
-  exact congrArg (awayToSection 𝒜 (b * a))
-    ((awayMap_mk_one_eq_mul 𝒜 hb ha _).trans (mul_comm _ _)).symm
+  rw [mul_comm]
+  exact map_awayToSection_mk_mul_map_awayToSection_mk ha hb (by simpa using hb) (by simpa using hc)
+    (by simpa using hc) inf_le_left inf_le_right
 
 /-- The pullbacks of homogeneous coordinate ratios satisfy the same multiplication law
 on the intersection of the preimages of the two charts. -/

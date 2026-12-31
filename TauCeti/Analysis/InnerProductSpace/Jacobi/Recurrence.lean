@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # The Jacobi difference expression and the polynomials of both kinds
@@ -34,9 +36,18 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
   `TauCeti.JacobiMatrix.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
   `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where `Pₙ = Polynomial.monicThreeTerm b β n`,
   `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`.
+* `TauCeti.JacobiMatrix.natDegree_firstKind_le`: `pₙ` has degree at most `n`.
+* `TauCeti.JacobiMatrix.X_mul_firstKind_zero`, `TauCeti.JacobiMatrix.X_mul_firstKind_succ`: the
+  three-term relation `X pₙ = aₙ pₙ₊₁ + bₙ pₙ + aₙ₋₁ pₙ₋₁` (with `a₋₁ p₋₁ = 0`) when `aₙ ≠ 0`.
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_zero` and
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_succ` multiply it by `Xᵏ`.
 * `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
   when no `aₙ` vanishes; `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq_apply` and
   `TauCeti.JacobiMatrix.jacobiExpr_secondKindSeq_apply` give them at an index `k` with `aₖ ≠ 0`.
+* `TauCeti.JacobiMatrix.jacobiExpr_eq_smul_iff`: when no `aₙ` vanishes, the solutions of
+  `τ u = z u` are the multiples `u₀ p_z`.
+* `TauCeti.JacobiMatrix.firstKindSeq_conj`, `TauCeti.JacobiMatrix.secondKindSeq_conj`:
+  `pₙ(conj z) = conj pₙ(z)` and `qₙ(conj z) = conj qₙ(z)`.
 * `TauCeti.JacobiMatrix.sum_jacobiExpr_mul_sub`: the Green sum
   `∑_{k ≤ n} ((τ γ)ₖ βₖ - γₖ (τ β)ₖ) = W(γ, β)ₙ`.
 * `TauCeti.JacobiMatrix.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
@@ -241,6 +252,53 @@ theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
         C (∏ k ∈ range n, a k)⁻¹ * corecursive b (fun k ↦ a (k - 1) ^ 2) n :=
   ⟨firstKind_eq_C_mul_monicThreeTerm a b n, secondKind_eq_C_mul_corecursive a b n⟩
 
+/-- The polynomial of the first kind `pₙ` has degree at most `n`, for every real sequence `a`. -/
+theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n).natDegree ≤ n := by
+  rw [firstKind_eq_C_mul_monicThreeTerm]
+  exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
+
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+
+/-- The three-term relation of the first kind at the index `0`: `X p₀ = a₀ p₁ + b₀ p₀` when
+`a₀ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
+theorem X_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) :
+    X * firstKind a b 0 = C (a 0) * firstKind a b 1 + C (b 0) * firstKind a b 0 := by
+  rw [firstKind_zero, firstKind_one, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The three-term relation of the first kind, `X pₙ₊₁ = aₙ₊₁ pₙ₊₂ + bₙ₊₁ pₙ₊₁ + aₙ pₙ` when
+`aₙ₊₁ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
+theorem X_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (b : ℕ → ℝ) :
+    X * firstKind a b (n + 1) =
+      C (a (n + 1)) * firstKind a b (n + 2) + C (b (n + 1)) * firstKind a b (n + 1) +
+        C (a n) * firstKind a b n := by
+  rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The three-term relation of the first kind at the index `0`, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ p₀ = a₀ Xᵏ p₁ + b₀ Xᵏ p₀` when `a₀ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) (k : ℕ) :
+    X ^ (k + 1) * firstKind a b 0 =
+      C (a 0) * (X ^ k * firstKind a b 1) + C (b 0) * (X ^ k * firstKind a b 0) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_zero h]
+  ring
+
+/-- The three-term relation of the first kind, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ pₙ₊₁ = aₙ₊₁ Xᵏ pₙ₊₂ + bₙ₊₁ Xᵏ pₙ₊₁ + aₙ Xᵏ pₙ` when `aₙ₊₁ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (b : ℕ → ℝ)
+    (k : ℕ) :
+    X ^ (k + 1) * firstKind a b (n + 1) =
+      C (a (n + 1)) * (X ^ k * firstKind a b (n + 2)) +
+        C (b (n + 1)) * (X ^ k * firstKind a b (n + 1)) + C (a n) * (X ^ k * firstKind a b n) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_succ h]
+  ring
+
 /-- If the off-diagonal entry at index `m` vanishes, both kinds vanish at every index
 `n + 1` with `m ≤ n`. -/
 theorem kindSeq_succ_eq_zero {a : ℕ → ℝ} {m n : ℕ} (hm : a m = 0) (hmn : m ≤ n)
@@ -287,6 +345,47 @@ theorem jacobiExpr_firstKindSeq {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : �
   ⟨funext fun k ↦ jacobiExpr_firstKindSeq_apply (ha k) b z,
     funext fun k ↦ jacobiExpr_secondKindSeq_apply (ha k) b z⟩
 
+/-- The solutions of `τ u = z u` are the multiples of `p_z` when no `aₙ` vanishes: then
+`τ u = z u` exactly when `u = u₀ p_z`, as the recurrence determines `uₙ₊₁` from `uₙ` and `uₙ₋₁`
+(Schmüdgen 2017, Proposition 6.6). -/
+theorem jacobiExpr_eq_smul_iff {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : ℕ → ℝ) (z : ℂ)
+    (u : ℕ → ℂ) : jacobiExpr a b u = z • u ↔ u = u 0 • firstKindSeq a b z := by
+  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · -- Two consecutive entries determine the next one, so induct on pairs of entries.
+    have key (n : ℕ) : u n = u 0 * firstKindSeq a b z n ∧
+        u (n + 1) = u 0 * firstKindSeq a b z (n + 1) := by
+      induction n with
+      | zero =>
+        have h := congrFun hu 0
+        rw [jacobiExpr_apply, jacobiSeq_zero, Pi.smul_apply, smul_eq_mul] at h
+        have ha₀ : (a 0 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ha 0)
+        refine ⟨by rw [firstKindSeq_zero, mul_one], ?_⟩
+        rw [firstKindSeq_one]
+        field_simp
+        linear_combination h
+      | succ n ih =>
+        have h := congrFun hu (n + 1)
+        rw [jacobiExpr_apply, jacobiSeq_succ, Pi.smul_apply, smul_eq_mul, ih.1, ih.2] at h
+        have ha₁ : (a (n + 1) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ha (n + 1))
+        refine ⟨ih.2, ?_⟩
+        rw [firstKindSeq_add_two]
+        field_simp
+        linear_combination h
+    exact funext fun n ↦ (key n).1
+  · rw [hu, map_smul, (jacobiExpr_firstKindSeq ha b z).1, smul_comm]
+
+/-- The polynomials of the first kind have real coefficients: `pₙ(conj z) = conj pₙ(z)`. -/
+@[simp]
+theorem firstKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
+    firstKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (firstKindSeq a b z n) := by
+  rw [firstKindSeq_apply, firstKindSeq_apply, aeval_conj]
+
+/-- The polynomials of the second kind have real coefficients: `qₙ(conj z) = conj qₙ(z)`. -/
+@[simp]
+theorem secondKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
+    secondKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (secondKindSeq a b z n) := by
+  rw [secondKindSeq_apply, secondKindSeq_apply, aeval_conj]
+
 /-! ### The Green sum and the Wronskian -/
 
 /-- The Green sum `∑_{k ≤ n} ((τγ)ₖ βₖ - γₖ (τβ)ₖ) = W(γ, β)ₙ` (Schmüdgen 2017, Lemma 5.23). -/
@@ -302,6 +401,30 @@ theorem sum_jacobiExpr_mul_sub (a b : ℕ → ℝ) (γ β : ℕ → ℂ) (n : �
     rw [sum_range_succ, ih, jacobiExpr_apply, jacobiExpr_apply, jacobiSeq_succ, jacobiSeq_succ,
       wronskian_def, wronskian_def]
     ring
+
+/-- The Jacobi expression has real coefficients, so it commutes with complex conjugation:
+`(τ ū)ₙ = conj (τ u)ₙ`. -/
+theorem jacobiExpr_conj_apply (a b : ℕ → ℝ) (u : ℕ → ℂ) (n : ℕ) :
+    jacobiExpr a b (fun k ↦ starRingEnd ℂ (u k)) n = starRingEnd ℂ (jacobiExpr a b u n) := by
+  cases n <;> simp
+
+/-- If `uₖ = 0` for `k > N`, then `(τ u)ₖ = 0` for `k > N + 1`. -/
+theorem jacobiExpr_apply_eq_zero (a b : ℕ → ℝ) {u : ℕ → ℂ} {N : ℕ}
+    (hu : ∀ k, N < k → u k = 0) {k : ℕ} (hk : N + 1 < k) : jacobiExpr a b u k = 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  rw [jacobiExpr_apply, jacobiSeq_succ, hu m (by omega), hu (m + 1) (by omega),
+    hu (m + 2) (by omega)]
+  simp
+
+/-- Formal symmetry of `τ` against a finitely supported sequence: if `γₖ = 0` for `k > N`, then
+`∑_{k ≤ N + 1} (τ γ)ₖ βₖ = ∑_{k ≤ N + 1} γₖ (τ β)ₖ` for every sequence `β`. -/
+theorem sum_jacobiExpr_mul_eq_sum_mul_jacobiExpr (a b : ℕ → ℝ) {γ : ℕ → ℂ} {N : ℕ}
+    (hγ : ∀ k, N < k → γ k = 0) (β : ℕ → ℂ) :
+    ∑ k ∈ range (N + 2), jacobiExpr a b γ k * β k =
+      ∑ k ∈ range (N + 2), γ k * jacobiExpr a b β k := by
+  rw [← sub_eq_zero, ← sum_sub_distrib, sum_jacobiExpr_mul_sub a b γ β (N + 1), wronskian_def,
+    hγ (N + 1 + 1) (by omega), hγ (N + 1) (by omega)]
+  simp
 
 /-- Green's identity for two solutions with respective source terms `c e₀` and `d e₀`.
 The boundary contribution at zero accounts for the constants in the mixed kernels. -/

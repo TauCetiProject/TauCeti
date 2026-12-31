@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Theta
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -36,12 +41,17 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
+For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π / 2`, is smallest at the
+endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
+For `|x| ≤ 3π / 2`, `x² cos x ≤ sin² x` (`Real.sq_mul_cos_le_sin_sq`).
 A combination `a cos t + b sin t` is bounded by `|a| + |b|`
 (`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
 `cos (π / (2N))` (`TauCeti.sin_pi_mul_div_two_mul_mem_Icc`).
+For `0 < φ < π / 2`, `TauCeti.exists_nat_mul_ge_pi` bounds the first multiple of `φ` at or above
+`π` and gives positivity of the sine at the preceding positive multiples.
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -66,11 +76,36 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
 (`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
-`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
+`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`) and that of the complex sine is
+`Real.sin z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_sin`), so
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`) and
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
+In terms of the exponential, `exp |Im z| / 4 ≤ ‖sin z‖` for `|Im z| ≥ log 2 / 2`
+(`Complex.exp_abs_im_div_four_le_norm_sin`), and `|sin (Re z)| exp |Im z| / 2 ≤ ‖sin z‖` for every
+`z` (`Complex.abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin`).
+Both norms are at most `Real.cosh z.im` (`Complex.norm_cos_le_cosh_im`,
+`Complex.norm_sin_le_cosh_im`).
+For real `b` and positive `a`, the supremum of `‖Complex.cos (b * z)‖` on `|Im z| < a` is
+`Real.cosh (a * b)` (`Real.isLUB_norm_cos_mul_strip`). This gives the strip norm in the
+sharpness example of Trefethen and Weideman, *The exponentially convergent trapezoidal rule*,
+following Theorem 2.2.
+For `c : ℂ` and `|Im z| ≤ a`, the lower bound `‖c‖ - Real.cosh a ≤ ‖c - Complex.cos z‖`
+bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` when
+`Real.cosh a < ‖c‖`.
+On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
+and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
+
+Away from the real axis the complex cosecant decays exponentially: if `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}` (`Complex.norm_inv_sin_le_of_le_abs_im`). This follows
+from `|sinh (Im z)| ≤ ‖sin z‖` (`Complex.abs_sinh_im_le_norm_sin`) and
+`sinh y = e^y (1 - e^{-2y})/2`. The constant depends only on the distance `a` from the real axis,
+which gives uniform geometric bounds for series of cosecants over the points of a lattice.
+
+The bound is adapted from B. Braams, `lean-DLMF`,
+`DLMF/JacobiElliptic/EisensteinSinTerms.lean` (`norm_one_div_sin_le`),
+<https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -81,6 +116,58 @@ open Real
 theorem Real.abs_cos_sub_cos_le_two (a b : ℝ) : |cos a - cos b| ≤ 2 :=
   abs_le.2
     ⟨by linarith [neg_one_le_cos a, cos_le_one b], by linarith [cos_le_one a, neg_one_le_cos b]⟩
+
+/-- On the interval `[a, π - a]`, where `a ≥ -π / 2`, the sine is at least its value `sin a` at the
+endpoints. -/
+theorem Real.sin_le_sin_of_mem_Icc {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x ∈ Set.Icc a (π - a)) :
+    sin a ≤ sin x := by
+  obtain ⟨h₁, h₂⟩ := hx
+  rw [← sub_nonneg, sin_sub_sin]
+  exact mul_nonneg
+    (mul_nonneg zero_le_two (sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)))
+    (cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) (by linarith))
+
+/-- On the open interval `(a, π - a)`, where `a ≥ -π / 2`, the sine is greater than its value
+`sin a` at the endpoints. -/
+theorem Real.sin_lt_sin_of_mem_Ioo {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x ∈ Set.Ioo a (π - a)) :
+    sin a < sin x := by
+  obtain ⟨h₁, h₂⟩ := hx
+  rw [← sub_pos, sin_sub_sin]
+  exact mul_pos (mul_pos zero_lt_two (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)))
+    (cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
+
+/-- The bound `x² cos x ≤ sin² x` for `|x| ≤ 3π/2`. It says that `1 / sin x - 1 / x` has nonnegative
+derivative between `0` and `π`; see `Real.monotoneOn_inv_sin_sub_inv`. -/
+theorem Real.sq_mul_cos_le_sin_sq {x : ℝ} (hx : |x| ≤ 3 * π / 2) : x ^ 2 * cos x ≤ sin x ^ 2 := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · simpa using this (x := -x) (by rwa [abs_neg]) (by linarith)
+  rw [abs_of_nonneg hx₀] at hx
+  rcases le_or_gt (π / 2) x with h | h
+  · exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x)
+      (cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans (sq_nonneg _)
+  -- With `s = x / 2`, combine `s cos s ≤ sin s` with `cos 2s = cos² s - sin² s ≤ cos⁴ s`.
+  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hcosx : 0 ≤ cos x := cos_nonneg_of_mem_Icc ⟨by linarith, h.le⟩
+  have htan : x / 2 * cos (x / 2) ≤ sin (x / 2) := by
+    rw [← le_div_iff₀ hcos, ← tan_eq_sin_div_cos]
+    exact le_tan (by linarith) (by linarith)
+  have hsq : (x / 2) ^ 2 * cos (x / 2) ^ 2 ≤ sin (x / 2) ^ 2 := by
+    rw [← mul_pow]
+    gcongr
+  have hc : cos x = cos (x / 2) ^ 2 - sin (x / 2) ^ 2 := by
+    rw [← cos_two_mul', mul_div_cancel₀ x two_ne_zero]
+  have hs : sin x = 2 * sin (x / 2) * cos (x / 2) := by
+    rw [← sin_two_mul, mul_div_cancel₀ x two_ne_zero]
+  have h₁ := sin_sq_add_cos_sq (x / 2)
+  refine le_of_mul_le_mul_right ?_ (pow_pos hcos 2)
+  calc x ^ 2 * cos x * cos (x / 2) ^ 2
+      = 4 * ((x / 2) ^ 2 * cos (x / 2) ^ 2) * cos x := by ring
+    _ ≤ 4 * sin (x / 2) ^ 2 * cos x := by gcongr
+    _ ≤ 4 * sin (x / 2) ^ 2 * (cos (x / 2) ^ 2 * cos (x / 2) ^ 2) := by
+        gcongr
+        rw [hc]
+        nlinarith [sq_nonneg (sin (x / 2) ^ 2)]
+    _ = sin x ^ 2 * cos (x / 2) ^ 2 := by rw [hs]; ring
 
 /-- A circle of positive perimeter `2πR` has positive radius `R`. This recovers the radius from
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
@@ -330,13 +417,8 @@ theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * 
 /-- On `(π/6, 5π/6)`, `sin θ > 1/2`. -/
 theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 * π / 6)) :
     2⁻¹ < sin θ := by
-  have hs : 0 < sin ((θ - π / 6) / 2) :=
-    sin_pos_of_pos_of_lt_pi (by linarith [hθ.1]) (by linarith [hθ.2, pi_pos])
-  have hc : 0 < cos ((θ + π / 6) / 2) :=
-    cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], by linarith [hθ.2]⟩
-  have := sin_sub_sin θ (π / 6)
-  rw [sin_pi_div_six] at this
-  nlinarith [mul_pos hs hc]
+  rw [← one_div, ← sin_pi_div_six]
+  exact sin_lt_sin_of_mem_Ioo (by linarith [pi_pos]) ⟨hθ.1, by linarith [hθ.2]⟩
 
 /-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
 theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
@@ -452,9 +534,33 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   rw [cosh_eq, exp_neg]
   field_simp
 
+
+/-- For `0 < φ < π / 2`, the least natural index `l` with `π ≤ l * φ` satisfies `3 ≤ l` and
+`l * φ < π + φ`. Also, `0 < sin (k * φ)` for every `0 < k < l`. -/
+theorem exists_nat_mul_ge_pi {φ : ℝ} (hφ₀ : 0 < φ) (hφ : φ < Real.pi / 2) :
+    ∃ l : ℕ, 3 ≤ l ∧ Real.pi ≤ l * φ ∧ (l * φ < Real.pi + φ) ∧
+      ∀ k : ℕ, 0 < k → k < l → 0 < Real.sin (k * φ) := by
+  refine ⟨⌈Real.pi / φ⌉₊, Nat.lt_ceil.2 ?_, le_ceil_div_mul hφ₀,
+    ceil_div_mul_lt_add Real.pi_pos.le hφ₀, fun k hk hkl ↦
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) ((lt_div_iff₀ hφ₀).1 (Nat.lt_ceil.1 hkl))⟩
+  rw [lt_div_iff₀ hφ₀]
+  push_cast
+  linarith
+
 end TauCeti
 
 namespace Complex
+
+/-- Translating the argument by an integer preserves the norm of `sin (π s)`. -/
+@[simp] theorem norm_sin_pi_mul_add_intCast (s : ℂ) (k : ℤ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_int_mul_eq, Int.cast_negOnePow]
+  simp
+
+/-- Translating the argument by a natural number preserves the norm of `sin (π s)`. -/
+@[simp] theorem norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  simpa only [Int.cast_natCast] using norm_sin_pi_mul_add_intCast s k
 
 /-- The real part of the complex sine is `Real.sin z.re * Real.cosh z.im`. -/
 theorem sin_re (z : ℂ) : (sin z).re = Real.sin z.re * Real.cosh z.im := by
@@ -471,19 +577,24 @@ theorem abs_sin_re_mul_cosh_im_le_norm_sin (z : ℂ) :
       = |(sin z).re| := by rw [sin_re, abs_mul, abs_of_pos (Real.cosh_pos _)]
     _ ≤ ‖sin z‖ := abs_re_le_norm (sin z)
 
+/-- The norm of the complex sine is at least `|Real.sin z.re| * exp |Im z| / 2`. On the vertical
+lines `Re z ∈ π / 2 + π ℤ` the factor `|Real.sin z.re|` is `1`. -/
+theorem abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin (z : ℂ) :
+    |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
+  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
+    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
+    exact Real.exp_le_two_mul_cosh |z.im|
+  calc |Real.sin z.re| * Real.exp |z.im| / 2
+      = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
+    _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
+    _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+
 /-- Whenever `Real.sin z.re ≠ 0`, the reciprocal of `Complex.sin z` decays exponentially in
 `|z.im|`: `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)`. -/
 theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
     ‖(sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|) := by
   have hsin_pos : 0 < |Real.sin z.re| := abs_pos.mpr hz
-  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
-    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
-    exact Real.exp_le_two_mul_cosh |z.im|
-  have hge : |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ :=
-    calc |Real.sin z.re| * Real.exp |z.im| / 2
-        = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
-      _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
-      _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+  have hge := abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin z
   rw [norm_inv]
   refine ((inv_le_inv₀ (lt_of_lt_of_le (by positivity) hge) (by positivity)).mpr hge).trans_eq ?_
   rw [Real.exp_neg]
@@ -516,14 +627,17 @@ theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh 
     ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
   nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
 
+/-- The squared norm of the complex sine is `Real.sin z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem sq_norm_sin (z : ℂ) : ‖sin z‖ ^ 2 = Real.sin z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  have h := sq_norm_cos (π / 2 - z)
+  rw [cos_pi_div_two_sub] at h
+  simpa [Real.cos_pi_div_two_sub] using h
+
 /-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
 theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
     ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
-  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
-  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
-    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
-  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
-    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
+  rw [sq_norm_cos, sq_norm_sin, Real.cosh_two_mul]
+  linear_combination Real.sin_sq_add_cos_sq z.re - Real.cosh_sq z.im
 
 /-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
@@ -536,6 +650,66 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
   rw [cos_pi_div_two_sub] at h
   simpa using h
 
+/-- **Exponential decay of the cosecant.** If `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}`. -/
+theorem norm_inv_sin_le_of_le_abs_im {z : ℂ} {a : ℝ} (ha : 0 < a) (h : a ≤ |z.im|) :
+    ‖(sin z)⁻¹‖ ≤ 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+  have hd := Real.one_sub_exp_neg_pos (mul_pos two_pos ha)
+  -- `e^{-|y|} ≤ e^{|y|} e^{-2a}`, so `sinh |y| ≥ e^{|y|} (1 - e^{-2a})/2`
+  have he : Real.exp (-|z.im|) ≤ Real.exp |z.im| * Real.exp (-(2 * a)) := by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith)
+  have hlow : Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2 ≤ ‖sin z‖ := by
+    refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+    rw [Real.abs_sinh, Real.sinh_eq]
+    linarith
+  calc ‖(sin z)⁻¹‖ = ‖sin z‖⁻¹ := norm_inv _
+    _ ≤ (Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2)⁻¹ :=
+      inv_anti₀ (by positivity) hlow
+    _ = 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+      rw [inv_div, div_mul_eq_div_div_swap, div_eq_mul_inv _ (Real.exp |z.im|), ← Real.exp_neg]
+
+/-- At height `|Im z| ≥ log 2 / 2` the norm of the complex sine is at least `exp |Im z| / 4`. The
+condition on `Im z` says that `exp |Im z| / 4 ≤ |sinh (Im z)|`. -/
+theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im|) :
+    Real.exp |z.im| / 4 ≤ ‖sin z‖ := by
+  refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+  have h : 2 * Real.exp (-|z.im|) ≤ Real.exp |z.im| := by
+    have := Real.exp_le_exp.2 (by linarith : Real.log 2 + -|z.im| ≤ |z.im|)
+    rwa [Real.exp_add, Real.exp_log two_pos] at this
+  rw [Real.abs_sinh, Real.sinh_eq]
+  linarith
+
+/-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
+theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
+  simpa [cosh_mul_I, norm_exp, Real.cosh_eq, add_comm] using norm_cosh_le (z * I)
+
+/-- The norm of the complex sine is at most `Real.cosh z.im`. -/
+theorem norm_sin_le_cosh_im (z : ℂ) : ‖sin z‖ ≤ Real.cosh z.im := by
+  simpa [cos_pi_div_two_sub] using norm_cos_le_cosh_im (π / 2 - z)
+
+open Asymptotics Filter
+
+/-- The normalized sine is bounded along every horizontal line, including the real axis. -/
+theorem isBigO_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} (a : ℂ) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =O[l] fun _ => (1 : ℝ) := by
+  refine isBigO_iff.mpr ⟨Real.exp |π * a.im| / π, Eventually.of_forall fun t => ?_⟩
+  rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_one, mul_one]
+  apply div_le_div_of_nonneg_right _ Real.pi_pos.le
+  simpa using norm_sin_le_exp_abs_im (π * (a + b * (t : ℂ)))
+
+/-- Off the real axis the normalized sine on a horizontal line is also bounded away from zero. -/
+theorem isTheta_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} {a : ℂ} (ha : a.im ≠ 0) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =Θ[l] fun _ => (1 : ℝ) := by
+  have hp := abs_pos.mpr (Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' ha))
+  refine ⟨isBigO_sin_pi_mul_add_mul_ofReal_div_pi a b,
+    isBigO_iff.mpr ⟨π / |Real.sinh (π * a.im)|, Eventually.of_forall fun t => ?_⟩⟩
+  rw [norm_one, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have hl : |Real.sinh (π * a.im)| ≤ ‖sin (π * (a + b * (t : ℂ)))‖ := by
+    simpa using abs_sinh_im_le_norm_sin (π * (a + b * (t : ℂ)))
+  field_simp
+  exact hl
+
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/
 theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
@@ -546,5 +720,41 @@ theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
       mul_le_mul (norm_cos_le_exp_abs_im z) (norm_inv_sin_le hz) (norm_nonneg _)
         (Real.exp_pos _).le
     _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
+
+end Complex
+
+open Complex Filter Set Topology in
+/-- For real frequency `b` the norm of `cos (b z)` has supremum `cosh (a b)` on
+the open strip `|Im z| < a` of positive half-width `a`. -/
+theorem Real.isLUB_norm_cos_mul_strip (b : ℝ) {a : ℝ} (ha : 0 < a) :
+    IsLUB ((fun z : ℂ ↦ ‖Complex.cos (b * z)‖) '' {z | |z.im| < a}) (Real.cosh (a * b)) := by
+  refine isLUB_of_mem_closure ?_ ?_
+  · rintro _ ⟨z, hz, rfl⟩
+    refine (norm_cos_le_cosh_im (b * z)).trans ?_
+    rw [Real.cosh_le_cosh, im_ofReal_mul, abs_mul, abs_mul, abs_of_pos ha, mul_comm]
+    exact mul_le_mul_of_nonneg_right (le_of_lt hz) (abs_nonneg b)
+  · -- Approach the boundary along the imaginary axis from inside the strip.
+    have h : Continuous (fun t : ℝ ↦ Real.cosh (t * b)) := by fun_prop
+    refine mem_closure_of_tendsto (h.continuousWithinAt (s := Iio a)) ?_
+    filter_upwards [Ioo_mem_nhdsLT ha] with t ht
+    refine ⟨t * I, by simpa [abs_of_pos ht.1] using ht.2, ?_⟩
+    dsimp only
+    rw [← mul_assoc, ← ofReal_mul, mul_comm b, cos_mul_I, ← ofReal_cosh,
+      Complex.norm_of_nonneg (Real.cosh_pos _).le]
+
+namespace Complex
+
+/-- On the strip `|Im z| ≤ a`, the denominator `c - cos z` has norm at least `‖c‖ - cosh a`. -/
+theorem norm_sub_cosh_le_norm_sub_cos (c : ℂ) {a : ℝ} {z : ℂ} (hz : |z.im| ≤ a) :
+    ‖c‖ - Real.cosh a ≤ ‖c - cos z‖ :=
+  (sub_le_sub_left ((norm_cos_le_cosh_im z).trans
+    (Real.cosh_le_cosh.mpr (hz.trans (le_abs_self a)))) _).trans (norm_sub_norm_le _ _)
+
+/-- For `cosh a < ‖c‖`, the norm of `1 / (c - cos z)` is at most `1 / (‖c‖ - cosh a)`
+throughout the strip `|Im z| ≤ a`. -/
+theorem norm_one_div_sub_cos_le {c : ℂ} {a : ℝ} (ha : Real.cosh a < ‖c‖) {z : ℂ}
+    (hz : |z.im| ≤ a) : ‖1 / (c - cos z)‖ ≤ 1 / (‖c‖ - Real.cosh a) := by
+  rw [norm_div, norm_one]
+  exact one_div_le_one_div_of_le (sub_pos.mpr ha) (norm_sub_cosh_le_norm_sub_cos c hz)
 
 end Complex

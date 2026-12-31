@@ -48,9 +48,10 @@ property of the Bruhat order provides the required comparisons.
   gcd of a saturated chain of `W / W_λ` depends only on its ends**.
 * `TauCeti.isAChain_iff_den_dvd_intervalBondGcd`,
   `TauCeti.exists_isAChain_iff_den_dvd_intervalBondGcd` and
-  `TauCeti.forall_isAChain_iff_den_dvd_intervalBondGcd`: **some saturated chain from `x` down to
-  `y` is an `a`-chain exactly when the denominator of `a` divides `d_λ(x, y)`, exactly when every
-  such chain is an `a`-chain**.
+  `TauCeti.forall_isAChain_iff_den_dvd_intervalBondGcd`: **for minimal coset representatives
+  `y ≤ x`, some saturated chain from `x` down to `y` is an `a`-chain exactly when the denominator
+  of `a` divides `d_λ(x, y)`, exactly when every such chain is an `a`-chain**. The second
+  equivalence holds for all `x` and `y`.
 * `TauCeti.intervalBondGcd_self`, `TauCeti.intervalBondGcd_of_minimalCosetRepCovBy` and
   `TauCeti.intervalBondGcd_eq_gcd`: `d_λ(x, x) = 0`, the interval gcd of a cover is its bond, and
   `d_λ(x, z) = gcd(d_λ(x, y), d_λ(y, z))` for `z ≤ y ≤ x`.
@@ -423,19 +424,21 @@ theorem exists_isAChain_iff_den_dvd_intervalBondGcd (hlam : lam ∈ dominantCham
     refine ⟨C, by rw [hCh], by rw [hCl], ?_⟩
     rwa [isAChain_iff_den_dvd_intervalBondGcd hlam, hCh, hCl]
 
-/-- **Every saturated chain is an `a`-chain as soon as one is.** For minimal coset representatives
-`y ≤ x`, every saturated chain from `x` down to `y` is an `a`-chain exactly when the denominator of
-`a` divides `d_λ(x, y)`. -/
+/-- **Every saturated chain is an `a`-chain as soon as one is.** Every saturated chain from `x` down
+to `y` is an `a`-chain exactly when the denominator of `a` divides `d_λ(x, y)`. If there is no such
+chain, then `d_λ(x, y) = 0`, and both sides hold. -/
 theorem forall_isAChain_iff_den_dvd_intervalBondGcd (hlam : lam ∈ dominantChamber P b)
-    {x y : P.weylGroup} (hx : (weylCoxeterSystem P b).IsMinimalCosetRep (P.wallIndices b lam) x)
-    (hy : (weylCoxeterSystem P b).IsMinimalCosetRep (P.wallIndices b lam) y)
-    (hyx : (weylCoxeterSystem P b).BruhatLE y x) :
+    {x y : P.weylGroup} :
     (∀ C : (weylCoxeterSystem P b).MinimalCosetRepChain (P.wallIndices b lam),
       C.head.val = x → C.last.val = y → IsAChain a lam C) ↔ a.den ∣ intervalBondGcd b lam x y := by
   refine ⟨fun h ↦ ?_, fun h C hCh hCl ↦ ?_⟩
-  · obtain ⟨C, hCh, hCl⟩ := CoxeterSystem.exists_minimalCosetRepChain hy hx hyx
-    have hC := h C (by rw [hCh]) (by rw [hCl])
-    rwa [isAChain_iff_den_dvd_intervalBondGcd hlam, hCh, hCl] at hC
+  · by_cases hex : ∃ C : (weylCoxeterSystem P b).MinimalCosetRepChain (P.wallIndices b lam),
+        C.head.val = x ∧ C.last.val = y
+    · obtain ⟨C, hCh, hCl⟩ := hex
+      have hC := h C hCh hCl
+      rwa [isAChain_iff_den_dvd_intervalBondGcd hlam, hCh, hCl] at hC
+    · rw [intervalBondGcd, dite_eq_right hex]
+      exact dvd_zero _
   · rwa [isAChain_iff_den_dvd_intervalBondGcd hlam, hCh, hCl]
 
 end TauCeti

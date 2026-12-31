@@ -6,8 +6,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet.TwoJet
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
 # Coordinate principal part of the Ricci–DeTurck operator
@@ -19,7 +21,7 @@ derivative `L_W g`, and `ricciDeTurckOfJet` gives `-2 Ric + L_W g`. When the cur
 jets agree, the DeTurck vector and its derivative vanish.
 
 For a symmetric current metric and both symmetries of the current second jet, the Ricci and
-gauge terms combine into the inverse-metric contraction of that jet. For arbitrary jets,
+gauge terms combine into `secondJetContraction` against the inverse metric. For arbitrary jets,
 the source is affine in the current second jet, as expressed by
 `ricciDeTurckOfJet_split`. The remainder retains the background two-jet and
 involves only the current metric and its first derivatives.
@@ -41,7 +43,55 @@ namespace TauCeti.RicciDeTurck
 
 open TauCeti.Manifold
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
+
+section Contraction
+
+open Matrix
+open scoped Matrix.Norms.Elementwise
+
+/-- Contraction of an array of second derivatives against a coefficient matrix,
+as a continuous bilinear map. The matrix norms are the entrywise supremum norms. -/
+def secondJetContraction : Matrix ι ι ℝ →L[ℝ] (ι → ι → Matrix ι ι ℝ) →L[ℝ] Matrix ι ι ℝ :=
+  (LinearMap.mk₂ ℝ (fun A Q ↦ ∑ a, ∑ b, A a b • Q a b)
+    (by intros; simp [add_smul, Finset.sum_add_distrib])
+    (by intros; simp [mul_smul, Finset.smul_sum])
+    (by intros; simp [smul_add, Finset.sum_add_distrib])
+    (by
+      intro c A Q
+      simp only [Pi.smul_apply, Finset.smul_sum]
+      exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
+        smul_comm _ _ _)).toContinuousBilinearMap
+
+/-- The contraction is the sum of the matrix slots weighted by the coefficient entries. -/
+theorem secondJetContraction_eq_sum (A : Matrix ι ι ℝ) (Q : ι → ι → Matrix ι ι ℝ) :
+    secondJetContraction A Q = ∑ a, ∑ b, A a b • Q a b := by
+  simp only [secondJetContraction, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply]
+
+/-- Evaluating the contraction in matrix entries. Use this explicitly to expand the finite sums. -/
+theorem secondJetContraction_apply (A : Matrix ι ι ℝ)
+    (Q : ι → ι → Matrix ι ι ℝ) (i j : ι) :
+    secondJetContraction A Q i j = ∑ a, ∑ b, A a b * Q a b i j := by
+  simp [secondJetContraction_eq_sum]
+
+/-- The finite contraction loses at most the square of the indexing cardinality. -/
+theorem norm_secondJetContraction_le (A : Matrix ι ι ℝ) (Q : ι → ι → Matrix ι ι ℝ) :
+    ‖secondJetContraction A Q‖ ≤ (Fintype.card ι : ℝ) ^ 2 * ‖A‖ * ‖Q‖ := by
+  rw [secondJetContraction_eq_sum]
+  calc
+    _ ≤ ∑ a, ∑ b, ‖A a b • Q a b‖ :=
+      (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ ↦ norm_sum_le _ _)
+    _ ≤ ∑ _a : ι, ∑ _b : ι, ‖A‖ * ‖Q‖ := by
+      refine Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ ?_
+      rw [norm_smul]
+      exact mul_le_mul (norm_apply_le_norm A)
+        ((norm_le_pi_norm (Q a) b).trans (norm_le_pi_norm Q a))
+        (norm_nonneg _) (norm_nonneg _)
+    _ = _ := by simp [pow_two, mul_assoc]
+
+end Contraction
+
+variable [DecidableEq ι]
 
 /-- The contravariant DeTurck vector components relative to a fixed background jet. -/
 def deTurckVectorOfJet (background q : MetricTwoJet ι) (k : ι) : ℝ :=
@@ -176,7 +226,8 @@ theorem _root_.Matrix.ricciDeTurckSecondJet_eq
     (hHm : ∀ a b i j, H a b i j = H a b j i)
     (hHd : ∀ a b i j, H a b i j = H b a i j) (i j : ι) :
     G.ricciDeTurckSecondJet H i j =
-      ∑ a, ∑ b, G⁻¹ a b * H a b i j := by
+      secondJetContraction G⁻¹ H i j := by
+  rw [secondJetContraction_apply]
   have hmetric (k : ι) : G k j = G j k := hG.apply j k
   unfold ricciDeTurckSecondJet
   simp_rw [hmetric]
@@ -194,17 +245,31 @@ theorem _root_.Matrix.ricciDeTurckSecondJet_eq
   ring
 
 /-- Erasing the current metric's second jet leaves the DeTurck vector unchanged. -/
-@[simp] theorem deTurckVectorOfJet_eraseSecondJet
+@[simp, simp↓] theorem deTurckVectorOfJet_eraseSecondJet
     (background q : MetricTwoJet ι) (k : ι) :
     deTurckVectorOfJet background (eraseSecondJet q) k =
       deTurckVectorOfJet background q k := by
   simp only [deTurckVectorOfJet_def, eraseSecondJet_value, eraseSecondJet_first]
 
 /-- Erasing the background metric's second jet leaves the DeTurck vector unchanged. -/
-@[simp] theorem deTurckVectorOfJet_eraseSecondJet_background
+@[simp, simp↓] theorem deTurckVectorOfJet_eraseSecondJet_background
     (background q : MetricTwoJet ι) (k : ι) :
     deTurckVectorOfJet (eraseSecondJet background) q k = deTurckVectorOfJet background q k := by
   simp only [deTurckVectorOfJet_def, eraseSecondJet_value, eraseSecondJet_first]
+
+/-- The gauge vector is independent of the current metric's reconstructed second slot. -/
+@[simp, simp↓] theorem deTurckVectorOfJet_ofLowerJet
+    (background : MetricTwoJet ι) (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) (k : ι) :
+    deTurckVectorOfJet background (MetricTwoJet.ofLowerJet p Q) k =
+      deTurckVectorOfJet background (MetricTwoJet.ofLowerJet p 0) k := by
+  simp only [deTurckVectorOfJet_def, MetricTwoJet.ofLowerJet_value, MetricTwoJet.ofLowerJet_first]
+
+/-- The gauge vector is independent of the background metric's reconstructed second slot. -/
+@[simp, simp↓] theorem deTurckVectorOfJet_ofLowerJet_background
+    (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) (q : MetricTwoJet ι) (k : ι) :
+    deTurckVectorOfJet (MetricTwoJet.ofLowerJet p Q) q k =
+      deTurckVectorOfJet (MetricTwoJet.ofLowerJet p 0) q k := by
+  simp only [deTurckVectorOfJet_def, MetricTwoJet.ofLowerJet_value, MetricTwoJet.ofLowerJet_first]
 
 /-- The gauge derivative splits into the current second-jet term and the derivative with
 the current second jet set to zero. -/
@@ -249,7 +314,7 @@ theorem ricciDeTurckOfJet_eq_principal_add
     (hHd : ∀ a b i j, q.second a b i j = q.second b a i j)
     (i j : ι) :
     ricciDeTurckOfJet background q i j =
-      (∑ a, ∑ b, q.value⁻¹ a b * q.second a b i j) +
+      secondJetContraction q.value⁻¹ q.second i j +
         ricciDeTurckOfJet background (eraseSecondJet q) i j := by
   rw [ricciDeTurckOfJet_split background q, q.value.ricciDeTurckSecondJet_eq hG q.second hHm hHd]
 
@@ -261,7 +326,7 @@ theorem ricciDeTurckOfJet_coordinateMetricJet_eq_principal_add
     (hG : ∀ᶠ z in 𝓝 y, (G z).IsSymm)
     (h2 : ∀ i j, ContDiffAt ℝ 2 (fun z ↦ G z i j) y) (i j : ι) :
     ricciDeTurckOfJet background (coordinateMetricJet e G y) i j =
-      (∑ a, ∑ b, (G y)⁻¹ a b * (coordinateMetricJet e G y).second a b i j) +
+      secondJetContraction (G y)⁻¹ (coordinateMetricJet e G y).second i j +
         ricciDeTurckOfJet background (eraseSecondJet (coordinateMetricJet e G y)) i j := by
   simpa only [coordinateMetricJet_value] using
     ricciDeTurckOfJet_eq_principal_add background (coordinateMetricJet e G y)
