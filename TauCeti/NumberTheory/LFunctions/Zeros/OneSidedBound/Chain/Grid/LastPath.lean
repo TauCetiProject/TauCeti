@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Interlace
 
 /-!
 # Weights and parameters along the last path of admissible data
@@ -52,6 +54,8 @@ the box counts of `lastPathColumns`
 * `TauCeti.OneSidedBound.AdmissibleData.abs_lastPathDetExp_le`,
   `TauCeti.OneSidedBound.AdmissibleData.sum_boxesBelow_lastPathColumns_le`: bounds on the
   determinant exponents and total box counts.
+* `TauCeti.OneSidedBound.AdmissibleData.card_filter_lt_neg_gridParam_sub_mem_Icc`: the doubled
+  parameters at the middle node `(2 ^ D.e, 2 ^ D.e)` of the last path interlace.
 
 ## Attribution
 
@@ -310,5 +314,23 @@ theorem sum_boxesBelow_lastPathColumns_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D
     _ = D.b * (280 * x ^ 13 * 3 ^ D.e') := by ring
     _ ≤ D.b * ((3 ^ D.e') ^ 3 * 3 ^ D.e') := by gcongr
     _ = D.b * (3 ^ D.e') ^ 4 := by ring
+
+/-- **Interlacing at the middle of the last path.** At every infinite place `τ`, the doubled
+Harish-Chandra parameters `-D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ` and
+`D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ` at the node `(2 ^ D.e, 2 ^ D.e)` interlace: for
+every integer `y`, the number of entries of the first strictly above `y` minus that of the second
+is `0` or `1`. -/
+theorem card_filter_lt_neg_gridParam_sub_mem_Icc (τ : InfinitePlace E) (y : ℤ) :
+    (((Finset.univ.filter fun a' : D.LastPathIndex true (2 ^ D.e) ↦
+        y < -D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ a').card : ℤ) -
+      (Finset.univ.filter fun a : D.LastPathIndex false (2 ^ D.e) ↦
+        y < D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ a).card) ∈ Set.Icc 0 1 := by
+  have hm := D.chainLength_le_rank
+  have hm1 : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have hg := D.five_mul_rank_le_halfGap
+  have h5 : 0 < 5 * 3 ^ D.e' := by positivity
+  simp only [D.gridParam_def]
+  exact ThetaLift.card_filter_lt_neg_gridParam_sub_mem_Icc
+    (by omega) (even_sourceRank_of_pow D.e_pos.ne') h5 (by omega) (by omega) y
 
 end TauCeti.OneSidedBound.AdmissibleData
