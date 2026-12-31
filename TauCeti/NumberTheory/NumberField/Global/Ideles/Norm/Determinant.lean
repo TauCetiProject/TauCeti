@@ -17,6 +17,9 @@ the two facts in the form in which they are used for functions on `GL_ι(K) \ GL
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.det_map_algebraMap`: the determinant of the image in `GL_ι(𝔸_K)` of
+  a matrix in `GL_ι(K)` is the principal idele of its determinant, for a number field `K` and a
+  finite index type `ι`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_map`: `|det γ| = 1` for `γ ∈ GL_ι(K)`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_mul_cpow`: `|det (g h)| ^ s = |det g| ^ s |det h| ^ s`
   for a complex exponent `s`.
@@ -31,16 +34,21 @@ namespace Matrix.GeneralLinearGroup
 
 variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
+/-- For a number field `K` and a finite index type `ι`, the determinant of the image in
+`GL_ι(𝔸_K)` of a matrix in `GL_ι(K)` is the principal idele of its determinant. -/
+@[simp]
+theorem det_map_algebraMap (Y : GL ι K) :
+    det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
+  refine Units.ext ?_
+  rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
+    MonoidHom.coe_ofClass]
+
 /-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
 `1`. -/
 @[simp]
 theorem ideleNorm_det_map (Y : GL ι K) :
     ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-  have h : det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
-      MonoidHom.coe_ofClass]
-  rw [h, ideleNorm_unitEmbedding]
+  rw [det_map_algebraMap, ideleNorm_unitEmbedding]
 
 /-- The factor `|det (g h)| ^ s` is multiplicative. -/
 theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :
