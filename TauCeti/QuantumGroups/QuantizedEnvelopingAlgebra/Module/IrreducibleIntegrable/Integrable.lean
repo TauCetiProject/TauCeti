@@ -80,11 +80,10 @@ theorem exists_f_pow_smul_irreducibleIntegrable_eq_zero {i : ι}
 `λ`. -/
 theorem isIntegrable_irreducibleIntegrable_of_factorial_ne_zero
     (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    IsIntegrable D q (IrreducibleIntegrable D q lam) := by
-  refine IsIntegrable.mk isTypeOneWeightModule_irreducibleIntegrable
-    (fun i v => ?_) fun i => exists_f_pow_smul_irreducibleIntegrable_eq_zero (hfac i)
-  obtain ⟨l, hl⟩ := exists_list_prod_e_smul_irreducibleIntegrable_eq_zero v
-  exact ⟨l, by simpa using hl (List.replicate l i) (by simp)⟩
+    IsIntegrable D q (IrreducibleIntegrable D q lam) :=
+  isIntegrableAlong_univ.mp <| isIntegrableAlong_of_span_singleton_eq_top
+    highestVector_mem_weightSpace e_smul_highestVector span_highestVector (fun i _ => hfac i)
+    fun i _ => ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩
 
 /-- For generic `q`, `V(λ)` is an integrable module, for every weight `λ`. -/
 theorem isIntegrable_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
