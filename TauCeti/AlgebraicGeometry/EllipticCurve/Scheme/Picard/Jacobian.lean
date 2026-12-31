@@ -60,6 +60,26 @@ universe u
 
 noncomputable section
 
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+variable {K : Type u} [Field K]
+
+/-- A `K`-point `P` of an abelian variety `A` over `K`, viewed as a morphism out of `Spec K` over
+itself. The two source objects differ only in their structure morphisms,
+`Spec (algebraMap K K)` and the identity `Spec K ⟶ Spec K`. -/
+noncomputable def pointsAsOverMkId {A : TauCeti.AlgebraicGeometry.AbelianVariety K}
+    (P : A.Points K) : Over.mk (𝟙 (Spec (.of K))) ⟶ A.toOver :=
+  eqToHom (congrArg Over.mk (AlgebraicGeometry.Spec.map_algebraMap_self K).symm) ≫ P.toMul
+
+/-- The sum of two `K`-points `P` and `Q` of an abelian variety `A` over `K` becomes the product
+of the corresponding morphisms out of `Spec K` over itself. -/
+@[simp]
+theorem pointsAsOverMkId_add {A : TauCeti.AlgebraicGeometry.AbelianVariety K} (P Q : A.Points K) :
+    pointsAsOverMkId (P + Q) = pointsAsOverMkId P * pointsAsOverMkId Q := by
+  simp [pointsAsOverMkId, MonObj.comp_mul]
+
+end TauCeti.AlgebraicGeometry.AbelianVariety
+
 namespace WeierstrassCurve
 
 open TauCeti TauCeti.AlgebraicGeometry AbelianVariety AbelianVariety.Hom
@@ -97,13 +117,6 @@ instance isIso_projModelAbelJacobi : IsIso W.projModelAbelJacobi := by
     isIso_abelJacobi_of_genus_eq_one_of_locallyOfFiniteType W.projModel W.projModelZero_over
       (jacobianRepresentableBy (W.projModel ↘ Spec (.of K))) W.finrank_cohomology_one_projModel
   exact Over.isIso_of_isIso_left W.projModelAbelJacobi
-
-/-- The Abel–Jacobi morphism of an elliptic Weierstrass curve `W` over a field `K` sends the
-origin to the identity element of the Jacobian. -/
-@[simp]
-theorem basePoint_comp_projModelAbelJacobi :
-    basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫ W.projModelAbelJacobi = 1 :=
-  basePoint_comp_abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over _
 
 /-- The identity morphism on the projective model of the elliptic curve `W`, viewed as an
 identification over `Spec K` with the scheme underlying `W.toAbelianVariety`. -/
@@ -213,6 +226,19 @@ noncomputable def jacobianPointAsPicardComponent
       picardComponent (W.projModel ↘ Spec (.of K)) 0 :=
   φ ≫ eqToHom (jacobian_toOver _)
 
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the Abel–Jacobi morphism sends the
+origin to the identity element of the degree-zero Picard component representing the Jacobian. -/
+@[simp]
+theorem jacobianPointAsPicardComponent_basePoint :
+    W.jacobianPointAsPicardComponent
+      (basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫ W.projModelAbelJacobi) = 1 := by
+  apply (picardComponentZeroHomMulEquiv (W.projModel ↘ Spec (.of K)) _).injective
+  rw [map_one]
+  apply Multiplicative.toAdd.injective
+  rw [picardComponentZeroHomMulEquiv_toAdd, jacobianPointAsPicardComponent,
+    ← jacobianRepresentableBy_homEquiv]
+  exact homEquiv_basePoint_comp_abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over _
+
 /-- The line-bundle class on the fibre of `projModel W` over `Spec K` represented by a `K`-point `φ`
 of the Jacobian of the elliptic curve `W`. -/
 noncomputable def jacobianPointFibreClass
@@ -256,31 +282,6 @@ theorem projModelFibreIso_inv_comp :
   exact (IsIso.inv_comp_eq _).2 <|
     ((pullback.condition (f := 𝟙 _) (g := W.projModel ↘ Spec (.of K))).symm.trans
       (Category.comp_id _)).symm
-
-end WeierstrassCurve
-
-namespace TauCeti.AlgebraicGeometry.AbelianVariety
-
-variable {K : Type u} [Field K]
-
-/-- A `K`-point `P` of an abelian variety `A` over `K`, viewed as a morphism out of `Spec K` over
-itself. The two source objects differ only in their structure morphisms,
-`Spec (algebraMap K K)` and the identity `Spec K ⟶ Spec K`. -/
-noncomputable def pointsAsOverMkId {A : TauCeti.AlgebraicGeometry.AbelianVariety K}
-    (P : A.Points K) :
-    Over.mk (𝟙 (Spec (.of K))) ⟶ A.toOver :=
-  eqToHom (congrArg Over.mk (AlgebraicGeometry.Spec.map_algebraMap_self K).symm) ≫ P.toMul
-
-/-- The sum of two `K`-points `P` and `Q` of an abelian variety `A` over `K` becomes the product
-of the corresponding morphisms out of `Spec K` over itself. -/
-@[simp]
-theorem pointsAsOverMkId_add {A : TauCeti.AlgebraicGeometry.AbelianVariety K} (P Q : A.Points K) :
-    pointsAsOverMkId (P + Q) = pointsAsOverMkId P * pointsAsOverMkId Q := by
-  simp [pointsAsOverMkId, MonObj.comp_mul]
-
-end TauCeti.AlgebraicGeometry.AbelianVariety
-
-namespace WeierstrassCurve
 
 /-- The fibre class of a Jacobian point has degree zero. -/
 theorem jacobianPointFibreClass_eulerDegree
@@ -450,8 +451,7 @@ private theorem jacobianPointOfPicZero_jacobianPointPicZero
   let φ := pointsAsOverMkId (A := jacobian (W.projModel ↘ Spec (.of K))) P
   rw [W.toMul_jacobianPointOfPicZero]
   -- The pulled-back class is the fibre class of `φ`.
-  have hdeg := W.picZero_pullback_fibreIso_hom_eulerDegree
-    (W.jacobianPointPicZero φ)
+  have hdeg := W.picZero_pullback_fibreIso_hom_eulerDegree (W.jacobianPointPicZero φ)
   have hφ0 : W.picardComponentOfFibreClass
       (LineBundleClass.pullback W.projModelFibreIso.hom
         (W.jacobianPointPicZero φ : Additive (LineBundleClass W.projModel)).toMul) hdeg =
