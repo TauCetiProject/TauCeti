@@ -273,7 +273,7 @@ theorem capelliGenerator_def (hk : k ≤ n) (r : ℕ) :
 @[simp]
 theorem capelliGenerator_self (r : ℕ) :
     capelliGenerator K (le_refl n) r = capelliInvariant K n r := by
-  rw [capelliGenerator_def, map_glEmbedding_castLEEmb_refl]
+  rw [capelliGenerator_def, UniversalEnvelopingAlgebra.map_glEmbedding_castLEEmb_refl]
 
 /-- The Capelli generators of degree zero are one. -/
 @[simp]

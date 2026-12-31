@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Polynomial
 import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Centrality
+import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.HighestWeight
 
 /-!
 # Quantum minors as polynomials in the spectral parameter
@@ -27,8 +28,9 @@ coefficient, over any ring, and not only at the values of the parameter. For the
 ## Main results
 
 * `Matrix.eval_quantumMinorPoly`: its value at `u` is the quantum minor at `u`.
-* `Matrix.monic_quantumMinorPoly_self`, `Matrix.natDegree_quantumMinorPoly_le`: a principal minor
-  of size `n` is monic, of degree at most `n`.
+* `Matrix.monic_quantumMinorPoly_self`, `Matrix.natDegree_quantumMinorPoly_le`: a minor of
+  size `n` has degree at most `n`, and a principal minor on a tuple of distinct indices is monic of
+  degree `n`.
 * `Matrix.commute_coeff_quantumMinorPoly_self`: under the matrix-unit relations, the coefficients of
   a principal minor commute with the entries of its block.
 * `RingHom.map_quantumMinorPoly`: ring homomorphisms preserve polynomial quantum minors.
@@ -37,7 +39,7 @@ coefficient, over any ring, and not only at the values of the parameter. For the
 * `Matrix.coeff_quantumMinorPoly_self_smul_of_highestWeight`: on a vector which is killed by the
   strictly upper entries of a block, and on which the `j`-th diagonal entry of the block acts by a
   scalar `νⱼ`, the coefficients of the principal minor of the block act by those of
-  `∏ⱼ (X - j + νⱼ)`.
+  `∏ⱼ (X - j + νⱼ)`, provided that the indices of the block are distinct.
 
 ## References
 
@@ -131,7 +133,8 @@ theorem natDegree_quantumMinorPoly_le (E : Matrix ι ι A) (a b : Fin n → ι) 
   rw [quantumMinorPoly_eq_columnDet]
   simpa using natDegree_columnDet_le _ (natDegree_entry_le E a b)
 
-/-- The coefficient of degree `n` of a principal quantum minor of size `n` is one. -/
+/-- The coefficient of degree `n` of a principal quantum minor of size `n` on a tuple of distinct
+indices is one. -/
 theorem coeff_quantumMinorPoly_self (E : Matrix ι ι A) {a : Fin n → ι}
     (ha : Function.Injective a) : (E.quantumMinorPoly a a).coeff n = 1 := by
   have h := coeff_columnDet_of_natDegree_le _ (natDegree_entry_le E a a)
@@ -146,7 +149,7 @@ theorem coeff_quantumMinorPoly_self (E : Matrix ι ι A) {a : Fin n → ι}
     · simp [hij, ha.ne hij]
   rw [h1, ← RingHom.map_columnDet, columnDet_eq_det, det_one, map_one]
 
-/-- A principal quantum minor is monic in the spectral parameter. -/
+/-- A principal quantum minor on a tuple of distinct indices is monic in the spectral parameter. -/
 theorem monic_quantumMinorPoly_self (E : Matrix ι ι A) {a : Fin n → ι}
     (ha : Function.Injective a) : (E.quantumMinorPoly a a).Monic :=
   monic_of_natDegree_le_of_coeff_eq_one n (E.natDegree_quantumMinorPoly_le a a)
@@ -206,10 +209,10 @@ theorem quantumMinorPoly_add_diagonal (E : Matrix ι ι A) (a b : Fin n → ι) 
 
 /-! ### Highest weight vectors -/
 
-/-- **The coefficients of a principal quantum minor act on a highest weight vector by scalars.** If
-the strictly upper entries of the block `a` kill `v` and the diagonal entry `E (a i) (a i)` acts on
-`v` by `ν i`, then the coefficient of degree `k` of the principal quantum minor acts on `v` by the
-coefficient of degree `k` of `∏ⱼ (X + (ν j - j))`. -/
+/-- **The coefficients of a principal quantum minor act on a highest weight vector by scalars.** Let
+`a` be a tuple of distinct indices. If the strictly upper entries of the block `a` kill `v` and the
+diagonal entry `E (a i) (a i)` acts on `v` by `ν i`, then the coefficient of degree `k` of the
+principal quantum minor acts on `v` by the coefficient of degree `k` of `∏ⱼ (X + (ν j - j))`. -/
 theorem coeff_quantumMinorPoly_self_smul_of_highestWeight {K M : Type*} [CommRing K] [Algebra K A]
     [AddCommGroup M] [Module A M] [Module K M] [IsScalarTower K A M] (E : Matrix ι ι A)
     {a : Fin n → ι} (ha : Function.Injective a) (v : M) (ν : Fin n → K)
@@ -231,25 +234,27 @@ theorem coeff_quantumMinorPoly_self_smul_of_highestWeight {K M : Type*} [CommRin
       p • J.mkQ 1 = q • J.mkQ 1 ↔ ∀ k, p.coeff k • v = q.coeff k • v := by
     have hmem : p - algebraMap K[X] A[X] q ∈ J ↔
         ∀ k, (p - algebraMap K[X] A[X] q).coeff k • v = 0 := Iff.rfl
-    rw [← algebraMap_smul A[X] q, ← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul, mul_one,
-      mul_one, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hmem]
+    rw [← algebraMap_smul A[X] q]
+    simp only [Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
+      Submodule.Quotient.eq, hmem]
     simp only [Polynomial.algebraMap_def, coe_mapRingHom, coeff_sub, coeff_map, sub_smul,
       algebraMap_smul, sub_eq_zero]
-  have key := columnDet_smul_of_upper_smul_eq_zero
-    (of fun i j ↦ (if a i = a j then X - C (j.val : A) else 0) + C (E (a i) (a j)))
-    (J.mkQ 1) (fun j : Fin n ↦ (X + C (ν j - (j.val : K)) : K[X])) (fun i j hij ↦ ?_) fun i ↦ ?_
-  · rw [← quantumMinorPoly_eq_columnDet, hJ] at key
-    exact key k
-  · rw [of_apply, ite_eq_right (ha.ne hij.ne), zero_add, ← zero_smul K[X] (J.mkQ 1), hJ]
-    intro k
-    rw [coeff_C, coeff_zero, zero_smul]
-    split_ifs
-    · exact hupper i j hij
-    · exact zero_smul _ _
-  · rw [of_apply, ite_eq_left rfl, hJ]
-    intro k
-    rcases k with - | k
-    · simp [add_smul, hdiag, Nat.cast_smul_eq_nsmul, sub_eq_neg_add]
-    · simp [coeff_X, ite_smul]
+  have hJC (x : A) (c : K) (h : x • v = c • v) : C x • J.mkQ 1 = (C c : K[X]) • J.mkQ 1 :=
+    (hJ _ _).mpr fun k ↦ by
+      rw [coeff_C, coeff_C]
+      split_ifs <;> simp [h]
+  -- The polynomial minor is the quantum minor of `E` over `A[X]` at the scalar `X` of `K[X]`.
+  have hE : E.quantumMinorPoly a a = (E.map C).quantumMinor (X : K[X]) a a := by
+    simp [quantumMinorPoly_eq_columnDet, quantumMinor_eq_columnDet, Polynomial.algebraMap_def]
+  have key := quantumMinor_smul_of_highestWeight (E.map C) (X : K[X]) ha (J.mkQ 1) (C ∘ ν)
+    (fun i j hij ↦ by simpa using hJC _ 0 (by simpa using hupper i j hij))
+    fun i ↦ hJC _ _ (hdiag i)
+  have hprod : ∏ j : Fin n, ((X : K[X]) - (j.val : K[X]) + (C ∘ ν) j) =
+      ∏ j : Fin n, (X + C (ν j - (j.val : K))) :=
+    Finset.prod_congr rfl fun j _ ↦ by
+      rw [Function.comp_apply, C_sub, C_eq_natCast]
+      ring
+  rw [← hE, hprod, hJ] at key
+  exact key k
 
 end Matrix

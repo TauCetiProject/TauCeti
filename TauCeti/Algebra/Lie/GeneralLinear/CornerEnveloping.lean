@@ -26,8 +26,9 @@ of `U(gl n)`.
   the composite of the homomorphisms.
 * `Function.Embedding.commute_map_glEmbedding_trans_of_mem_center`: the image of a central element
   of a corner commutes with the image of every smaller corner.
-* `TauCeti.map_glEmbedding_castLEEmb_refl` and `TauCeti.map_glEmbedding_castSuccEmb_castLEEmb`: the
-  homomorphisms of the chain of upper-left corners.
+* `UniversalEnvelopingAlgebra.map_glEmbedding_castLEEmb_refl` and
+  `TauCeti.map_glEmbedding_castSuccEmb_castLEEmb`: the homomorphisms of the chain of upper-left
+  corners.
 * `TauCeti.commute_map_glEmbedding_castLEEmb_of_mem_center`: the images of central elements of any
   two upper-left corners commute.
 -/
@@ -73,7 +74,7 @@ variable {k n : ℕ}
 /-- The enveloping-algebra map of the whole of `gl n`, as an upper-left corner of itself, is the
 identity. -/
 @[simp]
-theorem map_glEmbedding_castLEEmb_refl
+theorem _root_.UniversalEnvelopingAlgebra.map_glEmbedding_castLEEmb_refl
     (u : UniversalEnvelopingAlgebra K (Matrix (Fin n) (Fin n) K)) :
     UniversalEnvelopingAlgebra.map K (glEmbedding K (Fin.castLEEmb (le_refl n))) u = u := by
   have h : Fin.castLEEmb (le_refl n) = Function.Embedding.refl (Fin n) := by ext; simp

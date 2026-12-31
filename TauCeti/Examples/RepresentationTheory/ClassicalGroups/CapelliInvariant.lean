@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Capelli
+import TauCeti.Algebra.Lie.GeneralLinear.CapelliInvariant.HighestWeight
 
 /-!
 # The Capelli invariants in small rank
