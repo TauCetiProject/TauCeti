@@ -23,8 +23,8 @@ standard character. The invariant line complements the standard representation e
 
 For `|α| ≥ 2` the stabilizer has two double cosets: a permutation either fixes `x₀` or does not,
 and each possibility is a single double coset by `TauCeti.card_doubleCosetQuotient_stabilizer`.
-Over a field in which `|Equiv.Perm α|` is invertible this gives `⟨Ind 1, Ind 1⟩ = 2`. In this
-case the trivial line and the irreducible standard representation each occur once.
+The count holds for any doubly transitive action on at least two points. For a finite group
+`G` whose order is invertible in the field `k`, it gives `⟨Ind 1, Ind 1⟩ = 2` in `k`.
 
 ## Main definitions
 
@@ -39,8 +39,8 @@ case the trivial line and the irreducible standard representation each occur onc
   `TauCeti.finrank_ind_trivial_stabilizer` gives its dimension `|α|`.
 * `TauCeti.char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation`: the induced
   character is the trivial character plus the standard character over any commutative ring.
-* `TauCeti.characterPairing_ind_trivial_stabilizer`: for `|α| ≥ 2` and `|Equiv.Perm α|` invertible
-  in the field `k`, the self-pairing is `2`, the number of double cosets.
+* `TauCeti.characterPairing_ind_trivial_stabilizer`: for a finite group acting doubly transitively
+  on at least two points, the self-pairing is `2` when the group order is invertible in `k`.
 * `TauCeti.card_doubleCosetQuotient_stabilizer_fin_four`,
   `TauCeti.finrank_ind_trivial_stabilizer_fin_four`,
   `TauCeti.finrank_augmentationSubrepresentation_fin_four` and
@@ -137,20 +137,19 @@ theorem finrank_ind_trivial_stabilizer [Fintype α] :
   rw [(indTrivialStabilizerEquiv k x₀).toLinearEquiv.finrank_eq,
     Module.finrank_eq_card_basis (MonoidAlgebra.basis α k)]
 
-/-- **The self-pairing of the permutation character is `2`**, the number of double cosets of the
-point stabilizer.  So the permutation representation has exactly two irreducible constituents, each
-occurring once. -/
-theorem characterPairing_ind_trivial_stabilizer [Fintype α] [DecidableEq α] [Nontrivial α]
-    (hG : IsUnit (Nat.card (Equiv.Perm α) : k)) :
+/-- If a finite group `G` acts doubly transitively on at least two points and `|G|` is
+invertible in `k`, the character induced from the trivial representation of a point stabilizer
+has self-pairing `2`, the number of double cosets cast into `k`. -/
+theorem characterPairing_ind_trivial_stabilizer {G : Type*} [Group G] [Fintype G]
+    [MulAction G α] [IsMultiplyPretransitive G α 2] [Nontrivial α]
+    (hG : IsUnit (Nat.card G : k)) :
     characterPairing
-        (ofCharacter ((Representation.trivial k (stabilizer (Equiv.Perm α) x₀) k).ind
-          (stabilizer (Equiv.Perm α) x₀).subtype))
-        (ofCharacter ((Representation.trivial k (stabilizer (Equiv.Perm α) x₀) k).ind
-          (stabilizer (Equiv.Perm α) x₀).subtype)) = 2 := by
-  rw [characterPairing_ind_trivial_eq_card_doubleCosetQuotient k
-    (stabilizer (Equiv.Perm α) x₀) (stabilizer (Equiv.Perm α) x₀) hG,
-    card_doubleCosetQuotient_stabilizer x₀]
-  norm_num
+        (ofCharacter ((Representation.trivial k (stabilizer G x₀) k).ind
+          (stabilizer G x₀).subtype))
+        (ofCharacter ((Representation.trivial k (stabilizer G x₀) k).ind
+          (stabilizer G x₀).subtype)) = 2 := by
+  rw [characterPairing_ind_trivial_eq_card_doubleCosetQuotient k _ _ hG,
+    card_doubleCosetQuotient_stabilizer G x₀, Nat.cast_ofNat]
 
 end Induced
 
@@ -169,8 +168,9 @@ variable (k : Type u) [Field k] (x₀ : Fin 4)
 ordered pairs of points, the diagonal and the off-diagonal one. -/
 theorem card_doubleCosetQuotient_stabilizer_fin_four :
     Nat.card (DoubleCoset.Quotient (↑(stabilizer (Equiv.Perm (Fin 4)) x₀))
-      (↑(stabilizer (Equiv.Perm (Fin 4)) x₀) : Set (Equiv.Perm (Fin 4)))) = 2 :=
-  card_doubleCosetQuotient_stabilizer x₀
+      (↑(stabilizer (Equiv.Perm (Fin 4)) x₀) : Set (Equiv.Perm (Fin 4)))) = 2 := by
+  have := Equiv.Perm.isMultiplyPretransitive (Fin 4) 2
+  exact card_doubleCosetQuotient_stabilizer (Equiv.Perm (Fin 4)) x₀
 
 /-- `Ind_{S₃}^{S₄} 1` is four-dimensional: it is the permutation representation on four points. -/
 theorem finrank_ind_trivial_stabilizer_fin_four :
