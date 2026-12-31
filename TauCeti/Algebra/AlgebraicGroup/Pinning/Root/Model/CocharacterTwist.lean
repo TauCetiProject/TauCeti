@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+import Mathlib.RingTheory.Smooth.Flat
 
 /-!
 # Twisting a pinned action by a cocharacter

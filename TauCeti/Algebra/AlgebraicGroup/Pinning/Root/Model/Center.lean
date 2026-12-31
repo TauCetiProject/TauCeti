@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.Equiv.Pow
@@ -37,7 +37,7 @@ centre. For a reductive group over a field of characteristic zero it holds by
 The restriction map `centerCoordinateMap` to the intersection of the kernels of the roots is defined
 over any base ring with connected spectrum. The description of the scheme-theoretic centre needs a
 field. For a flat group over a domain whose generic fibre is connected, for example a reductive
-group, a point of the torus is central exactly when all simple roots take the value `1` at it.
+group, a `k`-point of the torus is central exactly when all simple roots take the value `1` at it.
 
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
@@ -58,7 +58,8 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`: a point of the torus is
   central exactly when all roots take the value `1` at it.
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: over a
-  domain, it is enough that the simple roots take the value `1`.
+  domain `k`, a `k`-point of the torus is central exactly when the simple roots take the value `1`
+  at it.
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacterPoints_twoWeylVector`: the point
   `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.
 * `TauCeti.SplitMaximalTorus.RootModel.kerOfSurjective_centerCoordinateMap`: the centre is the
@@ -171,21 +172,6 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
 
 end CommRing
 
-section Pinning
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
-
-/-- All roots are trivial at a point of the torus that is central. -/
-theorem apply_ofAdd_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
-    (ht : HopfAlgebra.IsCentralPoint (M.torusPoints t)) (i : ι) : t (.ofAdd (P.root i)) = 1 :=
-  b.apply_ofAdd_root_eq_one ((M.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff t).mp
-    (by rw [(H.innerConjugationIso_eq_refl_iff _).mpr ht, Pinning.comapOfIso_refl])) i
-
-end Pinning
-
 section IsDomain
 
 open scoped TensorProduct
@@ -197,8 +183,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (M : T.RootModel B b)
 
-/-- **A point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root `α_i`.**
-The group is flat with connected generic fibre over a domain; for a reductive group see
+/-- **A `k`-point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
+`α_i`.** The group is flat with connected generic fibre over a domain; for a reductive group see
 `TauCeti.reductiveCommHopfAlgPropertyOver.connectedSpace_baseChange`. For points over an algebra
 over a field, and with all roots, this is
 `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
