@@ -9,18 +9,19 @@ public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.MellinTransform
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
-import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # The Mellin derivative
 
 The Mellin derivative with weight `c` is the operator `Θ_c f(x) = x f'(x) + c f(x)`. It is the
-infinitesimal generator of the Mellin translations `f ↦ h ^ c f(h x)`, and in the variable
-`u = log x` it is the ordinary derivative of `u ↦ e ^ (c u) f(e ^ u)`
+infinitesimal generator of the Mellin translations `f ↦ h ^ c f(h x)`. In the variable `u = log x`
+it is conjugate to the ordinary derivative by the weight `e ^ (c u)`:
+`(e ^ (c u) f(e ^ u))' = e ^ (c u) (Θ_c f)(e ^ u)`
 (`DifferentiableAt.hasDerivAt_exp_smul_comp_exp`). The Mellin transform turns it into
 multiplication by `c - s`.
 
@@ -34,13 +35,21 @@ differentiable.
 ## Main results
 
 * `TauCeti.mellinDeriv_eq_add_sub_smul`: `Θ_{c'} f = Θ_c f + (c' - c) f`.
-* `TauCeti.iteratedDeriv_mellinDeriv`: `(Θ_c f)⁽ᵐ⁾ = Θ_{c + m} f⁽ᵐ⁾`.
+* `TauCeti.iteratedDeriv_mellinDeriv`: `(Θ_c f)⁽ᵐ⁾ = Θ_{c + m} f⁽ᵐ⁾`, and
+  `ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq` almost everywhere on `(0, ∞)`, in finite dimension.
+* `ContDiffOn.iterate_mellinDeriv_add_ae_eq`: iterated Mellin derivatives are additive almost
+  everywhere on `(0, ∞)`, in finite dimension.
 * `ContDiffOn.mellinDeriv`, `ContDiffOn.locallyAbsolutelyContinuousOn_iterate_mellinDeriv`:
   regularity of the Mellin derivatives.
-* `DifferentiableAt.hasDerivAt_exp_smul_comp_exp`: the Mellin derivative in logarithmic coordinates.
-* `MellinConvergent.hasMellin_mellinDeriv`: if `f` is locally absolutely continuous on `(0, ∞)`
-  and the Mellin transforms of `f` and `x f'(x)` converge absolutely at `s`, then so does that of
-  `Θ_c f`, and `𝓜(Θ_c f)(s) = (c - s) 𝓜f(s)`.
+* `DifferentiableAt.hasDerivAt_exp_smul_comp_exp`: the Mellin derivative in logarithmic coordinates,
+  and `TauCeti.LocallyAbsolutelyContinuousOn.integral_exp_smul_mellinDeriv_comp_exp` its integrated
+  form.
+* `MellinConvergent.hasMellin_mellinDeriv_of_ae_differentiableAt`: if `f`, with values in a complex
+  normed space, is locally absolutely continuous on `(0, ∞)` and differentiable almost everywhere
+  there, and the Mellin transforms of `f` and `x f'(x)` converge absolutely at `s`, then so does
+  that of `Θ_c f`, and `𝓜(Θ_c f)(s) = (c - s) 𝓜f(s)`.
+* `MellinConvergent.hasMellin_mellinDeriv`: the same rule for values in a finite-dimensional complex
+  space, where differentiability almost everywhere is automatic.
 
 ## References
 
@@ -58,9 +67,9 @@ open scoped ContDiff Topology
 
 namespace TauCeti
 
-section Real
+section Module
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E} {c x : ℝ}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {f g : ℝ → E} {x : ℝ}
 
 /-- The Mellin derivative `Θ_c f(x) = x f'(x) + c f(x)` with weight `c`. -/
 noncomputable def mellinDeriv (c : ℝ) (f : ℝ → E) : ℝ → E := eulerDeriv f + c • f
@@ -78,36 +87,12 @@ theorem mellinDeriv_apply (c : ℝ) (f : ℝ → E) (x : ℝ) :
 theorem mellinDeriv_zero_left (f : ℝ → E) : mellinDeriv 0 f = eulerDeriv f := by
   simp [mellinDeriv_def]
 
-/-- The Mellin derivative of the zero function vanishes. -/
-@[simp]
-theorem mellinDeriv_zero_right (c : ℝ) : mellinDeriv c (0 : ℝ → E) = 0 := by
-  simp [mellinDeriv_def]
-
 /-- Two Mellin derivatives differ by a multiple of the identity:
 `Θ_{c'} f = Θ_c f + (c' - c) f`. -/
 theorem mellinDeriv_eq_add_sub_smul (c c' : ℝ) (f : ℝ → E) :
     mellinDeriv c' f = mellinDeriv c f + (c' - c) • f := by
   simp only [mellinDeriv_def]
   module
-
-/-- The Mellin derivative is additive at points of differentiability. -/
-theorem mellinDeriv_add (c : ℝ) (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    mellinDeriv c (f + g) x = mellinDeriv c f x + mellinDeriv c g x := by
-  simp only [mellinDeriv_def, Pi.add_apply, Pi.smul_apply, eulerDeriv_add hf hg]
-  module
-
-/-- The Mellin derivative commutes with multiplication by a constant. -/
-theorem mellinDeriv_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (c : ℝ) (a : 𝕜) (f : ℝ → E) :
-    mellinDeriv c (a • f) = a • mellinDeriv c f := by
-  funext x
-  simp only [mellinDeriv_apply, Pi.smul_apply, deriv_const_smul_field, smul_add, smul_comm _ a]
-
-/-- Iterated Mellin derivatives commute with multiplication by a constant. -/
-theorem iterate_mellinDeriv_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (c : ℝ) (a : 𝕜) (f : ℝ → E) (n : ℕ) :
-    (mellinDeriv c)^[n] (a • f) = a • (mellinDeriv c)^[n] f :=
-  (Function.Commute.iterate_left (g := (a • ·)) (mellinDeriv_const_smul c a) n).eq f
 
 /-- The Mellin derivative depends only on the germ of the function. -/
 theorem _root_.Filter.EventuallyEq.mellinDeriv (h : f =ᶠ[𝓝 x] g) (c : ℝ) :
@@ -123,6 +108,38 @@ theorem _root_.Set.EqOn.iterate_mellinDeriv {s : Set ℝ} (h : EqOn f g s) (hs :
     intro x hx
     simp only [Function.iterate_succ_apply']
     exact ((ih.eventuallyEq_of_mem (hs.mem_nhds hx)).mellinDeriv c).eq_of_nhds
+
+end Module
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E} {x : ℝ}
+
+/-- The Mellin derivative of the zero function vanishes. -/
+@[simp]
+theorem mellinDeriv_zero_right (c : ℝ) : mellinDeriv c (0 : ℝ → E) = 0 := by
+  simp [mellinDeriv_def]
+
+/-- The Mellin derivative is additive at points of differentiability. -/
+theorem mellinDeriv_add (c : ℝ) (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
+    mellinDeriv c (f + g) x = mellinDeriv c f x + mellinDeriv c g x := by
+  simp only [mellinDeriv_def, Pi.add_apply, Pi.smul_apply, eulerDeriv_add hf hg]
+  module
+
+/-- The Mellin derivative commutes with multiplication by a constant. -/
+@[simp]
+theorem mellinDeriv_const_smul {𝕜 : Type*} [DivisionSemiring 𝕜] [Module 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] [ContinuousConstSMul 𝕜 E] (c : ℝ) (a : 𝕜) (f : ℝ → E) :
+    mellinDeriv c (a • f) = a • mellinDeriv c f := by
+  funext x
+  simp only [mellinDeriv_apply, Pi.smul_apply, deriv_const_smul_field, smul_add, smul_comm _ a]
+
+/-- Iterated Mellin derivatives commute with multiplication by a constant. -/
+@[simp]
+theorem iterate_mellinDeriv_const_smul {𝕜 : Type*} [DivisionSemiring 𝕜] [Module 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] [ContinuousConstSMul 𝕜 E] (c : ℝ) (a : 𝕜) (f : ℝ → E) (n : ℕ) :
+    (mellinDeriv c)^[n] (a • f) = a • (mellinDeriv c)^[n] f :=
+  (Function.Commute.iterate_left (g := (a • ·)) (mellinDeriv_const_smul c a) n).eq f
 
 /-- The derivative of `Θ_c f` is `Θ_{c + 1} f'`. -/
 theorem deriv_mellinDeriv (c : ℝ) (hf : DifferentiableAt ℝ f x)
@@ -207,6 +224,81 @@ theorem _root_.DifferentiableAt.hasDerivAt_exp_smul_comp_exp (c : ℝ) {u : ℝ}
 
 end Real
 
+/-! ### Mellin derivatives almost everywhere, in finite dimension -/
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℝ → E}
+
+/-- A locally absolutely continuous function on `(0, ∞)` with values in a finite-dimensional complex
+space is differentiable almost everywhere. -/
+private theorem ae_differentiableAt [FiniteDimensional ℂ E]
+    (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) :
+    ∀ᵐ x ∂volume.restrict (Ioi 0), DifferentiableAt ℝ f x :=
+  have := FiniteDimensional.trans ℝ ℂ E
+  (ae_restrict_iff' measurableSet_Ioi).2 (hf.ae_differentiableAt_of_mem isOpen_Ioi)
+
+/-- If `f` is `C^m` on `(0, ∞)` with `f⁽ᵐ⁾` locally absolutely continuous, then
+`(Θ_c f)⁽ᵏ⁾ = Θ_{c + k} f⁽ᵏ⁾` almost everywhere for `k ≤ m`. -/
+theorem _root_.ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq [FiniteDimensional ℂ E] {m k : ℕ}
+    (hf : ContDiffOn ℝ m f (Ioi 0))
+    (hac : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0)) (hk : k ≤ m) (c : ℝ) :
+    iteratedDeriv k (mellinDeriv c f) =ᵐ[volume.restrict (Ioi 0)]
+      mellinDeriv (c + k) (iteratedDeriv k f) := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioi, ae_differentiableAt
+    (hf.locallyAbsolutelyContinuousOn_iteratedDeriv isOpen_Ioi hac hk)] with x hx hd
+  exact iteratedDeriv_mellinDeriv c
+    ((hf.of_le (by exact_mod_cast hk)).contDiffAt (Ioi_mem_nhds hx)) hd
+
+/-- If `f` and `g` are `C^m` on `(0, ∞)` with locally absolutely continuous derivatives of order
+`m`, then `Θ_c^(m + 1) (f + g) = Θ_c^(m + 1) f + Θ_c^(m + 1) g` almost everywhere. -/
+theorem _root_.ContDiffOn.iterate_mellinDeriv_add_ae_eq [FiniteDimensional ℂ E] {m : ℕ}
+    (hf : ContDiffOn ℝ m f (Ioi 0))
+    (hf' : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0))
+    (hg : ContDiffOn ℝ m g (Ioi 0))
+    (hg' : LocallyAbsolutelyContinuousOn (iteratedDeriv m g) (Ioi 0)) (c : ℝ) :
+    (mellinDeriv c)^[m + 1] (f + g) =ᵐ[volume.restrict (Ioi 0)]
+      (mellinDeriv c)^[m + 1] f + (mellinDeriv c)^[m + 1] g := by
+  induction m generalizing f g with
+  | zero =>
+    rw [iteratedDeriv_zero] at hf' hg'
+    filter_upwards [ae_differentiableAt hf', ae_differentiableAt hg'] with x hx hx'
+    exact mellinDeriv_add c hx hx'
+  | succ m ih =>
+    have hd {u : ℝ → E} (hu : ContDiffOn ℝ (m + 1 : ℕ) u (Ioi 0)) {x : ℝ} (hx : x ∈ Ioi (0 : ℝ)) :
+        DifferentiableAt ℝ u x :=
+      (hu.contDiffAt (Ioi_mem_nhds hx)).differentiableAt (by simp)
+    have he : EqOn (mellinDeriv c (f + g)) (mellinDeriv c f + mellinDeriv c g) (Ioi 0) :=
+      fun x hx ↦ mellinDeriv_add c (hd hf hx) (hd hg hx)
+    simp only [Function.iterate_succ_apply _ (m + 1)]
+    exact ((he.iterate_mellinDeriv isOpen_Ioi c (m + 1)).eventuallyEq_of_mem
+      (ae_restrict_mem measurableSet_Ioi)).trans
+      (ih (hf.mellinDeriv isOpen_Ioi c)
+        (hf.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hf' c)
+        (hg.mellinDeriv isOpen_Ioi c)
+        (hg.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hg' c))
+
+/-- For a locally absolutely continuous `f` on `(0, ∞)`, the function `u ↦ e ^ (c u) f(e ^ u)` is a
+primitive of `u ↦ e ^ (c u) (Θ_c f)(e ^ u)`. -/
+theorem LocallyAbsolutelyContinuousOn.integral_exp_smul_mellinDeriv_comp_exp [FiniteDimensional ℂ E]
+    (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c a b : ℝ) :
+    ∫ u in a..b, Real.exp (c * u) • mellinDeriv c f (Real.exp u) =
+      Real.exp (c * b) • f (Real.exp b) - Real.exp (c * a) • f (Real.exp a) := by
+  have := FiniteDimensional.trans ℝ ℂ E
+  have := FiniteDimensional.completeSpace ℝ E
+  have hcomp : LocallyAbsolutelyContinuousOn (f ∘ Real.exp) univ :=
+    hf.comp_monotoneOn Real.contDiff_exp.contDiffOn.locallyAbsolutelyContinuousOn
+      (Real.exp_monotone.monotoneOn _) fun u _ ↦ Real.exp_pos u
+  have hw : LocallyAbsolutelyContinuousOn (fun u ↦ Real.exp (c * u)) univ :=
+    (by fun_prop : ContDiff ℝ 1 fun u : ℝ ↦ Real.exp (c * u)).contDiffOn
+      |>.locallyAbsolutelyContinuousOn
+  refine ((hw.smul hcomp).on_uIcc (subset_univ (uIcc a b))).integral_eq_sub_of_ae_hasDerivAt ?_
+  filter_upwards [hcomp.ae_differentiableAt_of_mem isOpen_univ] with u hu _
+  exact DifferentiableAt.hasDerivAt_exp_smul_comp_exp c
+    (differentiableAt_comp_exp_iff.1 (hu (mem_univ u)))
+
+end FiniteDimensional
+
 /-! ### The Mellin transform of the Mellin derivative -/
 
 section Mellin
@@ -228,22 +320,35 @@ theorem _root_.MellinConvergent.mellinDeriv_iff (hf : MellinConvergent f s) (c :
   simpa only [mellinDeriv_def, Pi.add_apply, Pi.smul_apply, add_sub_cancel_right] using
     (hasMellin_sub h (hf.const_smul c)).1
 
-/-- **Mellin transform of the Mellin derivative.** If `f` is locally absolutely continuous on
-`(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`, then that of
-`Θ_c f` converges absolutely at `s`, and `𝓜(Θ_c f)(s) = (c - s) 𝓜f(s)` for every real `c`. -/
-theorem _root_.MellinConvergent.hasMellin_mellinDeriv [FiniteDimensional ℂ E]
+/-- **Mellin transform of the Mellin derivative** in a complex normed space. If `f` is locally
+absolutely continuous on `(0, ∞)` and differentiable at almost every `x > 0`, and the Mellin
+transforms of `f` and of `x f'(x)` converge absolutely at `s`, then that of `Θ_c f` converges
+absolutely at `s`, and `𝓜(Θ_c f)(s) = (c - s) 𝓜f(s)` for every real `c`. -/
+theorem _root_.MellinConvergent.hasMellin_mellinDeriv_of_ae_differentiableAt
     (hf : MellinConvergent f s) (hf' : MellinConvergent (eulerDeriv f) s)
-    (hac : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c : ℝ) :
+    (hac : LocallyAbsolutelyContinuousOn f (Ioi 0))
+    (hd : ∀ᵐ x, 0 < x → DifferentiableAt ℝ f x) (c : ℝ) :
     HasMellin (mellinDeriv c f) s ((c - s) • mellin f s) := by
   have hfun : eulerDeriv f = fun x : ℝ ↦ (x : ℂ) • deriv f x := by
     simp only [Complex.coe_smul, eulerDeriv_def]
   have hm : mellin (eulerDeriv f) s = -s • mellin f s := by
     rw [hfun] at hf' ⊢
-    exact hf.mellin_smul_deriv_of_absolutelyContinuous hf'
-      (locallyAbsolutelyContinuousOn_Ioi_iff.mp hac)
+    exact hf.mellin_smul_of_ae_hasDerivAt hf' (locallyAbsolutelyContinuousOn_Ioi_iff.mp hac)
+      (hd.mono fun _ hx hx₀ ↦ (hx hx₀).hasDerivAt)
   have h := hasMellin_add hf' (hf.const_smul c)
   rw [hm, mellin_const_smul, ← Complex.coe_smul, ← add_smul, neg_add_eq_sub] at h
   exact h
+
+/-- **Mellin transform of the Mellin derivative** in finite dimension. If `f`, with values in a
+finite-dimensional complex space, is locally absolutely continuous on `(0, ∞)`, and the Mellin
+transforms of `f` and of `x f'(x)` converge absolutely at `s`, then that of `Θ_c f` converges
+absolutely at `s`, and `𝓜(Θ_c f)(s) = (c - s) 𝓜f(s)` for every real `c`. -/
+theorem _root_.MellinConvergent.hasMellin_mellinDeriv [FiniteDimensional ℂ E]
+    (hf : MellinConvergent f s) (hf' : MellinConvergent (eulerDeriv f) s)
+    (hac : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c : ℝ) :
+    HasMellin (mellinDeriv c f) s ((c - s) • mellin f s) :=
+  hf.hasMellin_mellinDeriv_of_ae_differentiableAt hf' hac
+    ((ae_restrict_iff' measurableSet_Ioi).1 (ae_differentiableAt hac)) c
 
 end Mellin
 

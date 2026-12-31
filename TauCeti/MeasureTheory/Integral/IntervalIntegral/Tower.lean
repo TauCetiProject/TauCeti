@@ -48,30 +48,9 @@ private theorem continuous_of_forall_integral_eq_sub {h : ℕ → ℝ → E} {n 
       rw [hsub k hk, add_sub_cancel]
     rw [he]
     exact continuous_const.add (intervalIntegral.continuous_primitive hi 0)
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hk
-  induction m generalizing k with
-  | zero => exact hstep hk fun _ _ ↦ hn.intervalIntegrable
-  | succ m ih =>
-    refine hstep hk fun _ _ ↦ Continuous.intervalIntegrable ?_ _ _
-    have he : k + (m + 1) + 1 = k + 1 + m + 1 := by omega
-    exact ih (k := k + 1) (he ▸ hsub) (he ▸ hn) (by omega) (fun hk hi ↦ hstep (by omega) hi)
-
-/-- If `u` is a continuous primitive of an integrable function `v`, then the mean of `u` over the
-window `[t, t + 1]` differs from `u t` by at most the integral of `‖v‖` over the window. -/
-private theorem norm_integral_window_sub_le [CompleteSpace E] {u v : ℝ → E} (hu : Continuous u)
-    (huv : ∀ a b, ∫ t in a..b, v t = u b - u a) (hv : Integrable v) (t : ℝ) :
-    ‖(∫ r in t..t + 1, u r) - u t‖ ≤ ∫ r in t..t + 1, ‖v r‖ := by
-  have he : (∫ r in t..t + 1, u r) - u t = ∫ r in t..t + 1, (u r - u t) := by
-    rw [intervalIntegral.integral_sub (hu.intervalIntegrable _ _) (by simp),
-      intervalIntegral.integral_const, add_sub_cancel_left, one_smul]
-  rw [he]
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const
-    (C := ∫ r in t..t + 1, ‖v r‖) fun r hr ↦ ?_).trans_eq (by simp)
-  rw [uIoc_of_le (by linarith)] at hr
-  rw [← huv]
-  refine (intervalIntegral.norm_integral_le_integral_norm hr.1.le).trans ?_
-  exact intervalIntegral.integral_mono_interval le_rfl hr.1.le hr.2
-    (.of_forall fun _ ↦ norm_nonneg _) hv.norm.intervalIntegrable
+  exact hstep hk <| Nat.decreasingInduction
+    (motive := fun j _ ↦ ∀ a b, IntervalIntegrable (h j) volume a b)
+    (fun _ hj ih _ _ ↦ (hstep hj ih).intervalIntegrable _ _) (fun _ _ ↦ hn.intervalIntegrable) hk
 
 /-- **Integrability of intermediate derivatives.** Let `h 0, h 1, …, h n` be functions on the real
 line such that each of them is a primitive of the next one. If the first and the last are
@@ -106,10 +85,9 @@ theorem integrable_of_forall_integral_eq_sub [CompleteSpace E] {h : ℕ → ℝ 
     have hc := hcont (k := n + 1) (by omega)
     refine (hmean.norm.add (hn.norm.intervalIntegral_add 1)).mono' hc.aestronglyMeasurable
       (.of_forall fun t ↦ ?_)
-    have hdiff := norm_integral_window_sub_le hc (hsub (n + 1) (by omega)) hn t
-    rw [hsub n (by omega)] at hdiff
-    calc ‖h (n + 1) t‖ = ‖(h n (t + 1) - h n t) - (h n (t + 1) - h n t - h (n + 1) t)‖ := by
-          rw [sub_sub_cancel]
-      _ ≤ _ := (norm_sub_le _ _).trans (by simpa using hdiff)
+    have hdiff := norm_sub_inv_smul_integral_le_integral_norm one_pos hn.intervalIntegrable
+      fun r _ ↦ hsub (n + 1) (by omega) t r
+    rw [inv_one, one_smul, hsub n (by omega)] at hdiff
+    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add_right hdiff _)
 
 end TauCeti

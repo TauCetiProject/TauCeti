@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.MellinTransform.MellinDeriv
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Tower
 
 /-!
@@ -24,11 +23,11 @@ Mellin derivative `TauCeti.mellinDeriv`. This is the class of the regular repres
 Mellin–Sobolev space of Bardaro, Butzer, Mantellini and Schmeisser.
 
 Nothing is assumed about the iterates `Θ_c^k g` with `0 < k < r`. Their Mellin transforms converge
-as well: in the variable `u = log x` they become the derivatives of `u ↦ e ^ (c u) g(e ^ u)`, and
-the intermediate derivatives of an integrable function with integrable derivative of order `r` are
-integrable (`TauCeti.integrable_of_forall_integral_eq_sub`). It follows that every Mellin
-derivative `Θ_{c'}`, also with `c' ≠ c`, acts on the line `Re s = c` as multiplication of the
-transform by `c' - s`.
+as well: in the variable `u = log x` the derivative of order `k` of `u ↦ e ^ (c u) g(e ^ u)` is
+`u ↦ e ^ (c u) (Θ_c^k g)(e ^ u)`, and the intermediate derivatives of an integrable function with
+integrable derivative of order `r` are integrable
+(`TauCeti.integrable_of_forall_integral_eq_sub`). It follows that every Mellin derivative `Θ_{c'}`,
+also with `c' ≠ c`, acts on the line `Re s = c` as multiplication of the transform by `c' - s`.
 
 For `r = 0` the exponent `r - 1` is truncated to `0`, so that `g` itself is required to be locally
 absolutely continuous.
@@ -39,7 +38,8 @@ anywhere.
 
 ## Main definitions
 
-* `TauCeti.MemMellinSobolev r c g`: the function `g` belongs to `W^{r,1}_c`.
+* `TauCeti.MemMellinSobolev r c g`: the function `g` belongs to `W^{r,1}_c`;
+  `TauCeti.memMellinSobolev_iff` unfolds this to its four conditions.
 
 ## Main results
 
@@ -75,6 +75,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℝ → E
 
 /-- The Mellin–Sobolev class `W^{r,1}_c`: `g` is `C^(r - 1)` on `(0, ∞)` with `g⁽ʳ⁻¹⁾` locally
 absolutely continuous, and the Mellin transforms of `g` and `Θ_c^r g` converge absolutely at `c`. -/
+@[mk_iff memMellinSobolev_iff]
 structure MemMellinSobolev (r : ℕ) (c : ℝ) (g : ℝ → E) : Prop where
   /-- The function is `C^(r - 1)` on `(0, ∞)`. -/
   contDiffOn : ContDiffOn ℝ (r - 1 : ℕ) g (Ioi 0)
@@ -86,84 +87,9 @@ structure MemMellinSobolev (r : ℕ) (c : ℝ) (g : ℝ → E) : Prop where
   /-- The Mellin transform of `Θ_c^r g` converges absolutely on the line `Re s = c`. -/
   mellinConvergent_iterate : MellinConvergent ((mellinDeriv c)^[r] g) c
 
-/-! ### Regularity of Mellin derivatives -/
-
-/-- A locally absolutely continuous function on `(0, ∞)` with values in a finite-dimensional complex
-space is differentiable almost everywhere. -/
-private theorem ae_differentiableAt [FiniteDimensional ℂ E]
-    (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) :
-    ∀ᵐ x ∂volume.restrict (Ioi 0), DifferentiableAt ℝ f x :=
-  have := FiniteDimensional.trans ℝ ℂ E
-  (ae_restrict_iff' measurableSet_Ioi).2 (hf.ae_differentiableAt_of_mem isOpen_Ioi)
-
-/-- If `f` is `C^m` on `(0, ∞)` with `f⁽ᵐ⁾` locally absolutely continuous, then
-`(Θ_c f)⁽ᵏ⁾ = Θ_{c + k} f⁽ᵏ⁾` almost everywhere for `k ≤ m`. -/
-private theorem iteratedDeriv_mellinDeriv_ae_eq [FiniteDimensional ℂ E] {m k : ℕ}
-    (hf : ContDiffOn ℝ m f (Ioi 0))
-    (hac : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0)) (hk : k ≤ m) (c : ℝ) :
-    iteratedDeriv k (mellinDeriv c f) =ᵐ[volume.restrict (Ioi 0)]
-      mellinDeriv (c + k) (iteratedDeriv k f) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioi, ae_differentiableAt
-    (hf.locallyAbsolutelyContinuousOn_iteratedDeriv isOpen_Ioi hac hk)] with x hx hd
-  exact iteratedDeriv_mellinDeriv c
-    ((hf.of_le (by exact_mod_cast hk)).contDiffAt (Ioi_mem_nhds hx)) hd
-
-/-- If `f` and `g` are `C^m` on `(0, ∞)` with locally absolutely continuous derivatives of order
-`m`, then `Θ_c^(m + 1) (f + g) = Θ_c^(m + 1) f + Θ_c^(m + 1) g` almost everywhere. -/
-private theorem iterate_mellinDeriv_add_ae_eq [FiniteDimensional ℂ E] {m : ℕ}
-    (hf : ContDiffOn ℝ m f (Ioi 0))
-    (hf' : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0))
-    (hg : ContDiffOn ℝ m g (Ioi 0))
-    (hg' : LocallyAbsolutelyContinuousOn (iteratedDeriv m g) (Ioi 0)) (c : ℝ) :
-    (mellinDeriv c)^[m + 1] (f + g) =ᵐ[volume.restrict (Ioi 0)]
-      (mellinDeriv c)^[m + 1] f + (mellinDeriv c)^[m + 1] g := by
-  induction m generalizing f g with
-  | zero =>
-    rw [iteratedDeriv_zero] at hf' hg'
-    filter_upwards [ae_differentiableAt hf', ae_differentiableAt hg'] with x hx hx'
-    exact mellinDeriv_add c hx hx'
-  | succ m ih =>
-    have hd {u : ℝ → E} (hu : ContDiffOn ℝ (m + 1 : ℕ) u (Ioi 0)) {x : ℝ} (hx : x ∈ Ioi (0 : ℝ)) :
-        DifferentiableAt ℝ u x :=
-      (hu.contDiffAt (Ioi_mem_nhds hx)).differentiableAt (by simp)
-    have he : EqOn (mellinDeriv c (f + g)) (mellinDeriv c f + mellinDeriv c g) (Ioi 0) :=
-      fun x hx ↦ mellinDeriv_add c (hd hf hx) (hd hg hx)
-    simp only [Function.iterate_succ_apply _ (m + 1)]
-    exact ((he.iterate_mellinDeriv isOpen_Ioi c (m + 1)).eventuallyEq_of_mem
-      (ae_restrict_mem measurableSet_Ioi)).trans
-      (ih (hf.mellinDeriv isOpen_Ioi c)
-        (hf.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hf' c)
-        (hg.mellinDeriv isOpen_Ioi c)
-        (hg.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hg' c))
+namespace MemMellinSobolev
 
 /-! ### Convergence of the intermediate Mellin derivatives -/
-
-/-- For a locally absolutely continuous `f` on `(0, ∞)`, the function `u ↦ e ^ (c u) f(e ^ u)` is a
-primitive of `u ↦ e ^ (c u) (Θ_c f)(e ^ u)`. -/
-private theorem integral_exp_smul_mellinDeriv_comp_exp [FiniteDimensional ℂ E]
-    (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c a b : ℝ) :
-    ∫ u in a..b, Real.exp (c * u) • mellinDeriv c f (Real.exp u) =
-      Real.exp (c * b) • f (Real.exp b) - Real.exp (c * a) • f (Real.exp a) := by
-  have := FiniteDimensional.trans ℝ ℂ E
-  have := FiniteDimensional.completeSpace ℝ E
-  have hcomp : LocallyAbsolutelyContinuousOn (f ∘ Real.exp) univ :=
-    hf.comp_monotoneOn Real.contDiff_exp.contDiffOn.locallyAbsolutelyContinuousOn
-      (Real.exp_monotone.monotoneOn _) fun u _ ↦ Real.exp_pos u
-  have hw : LocallyAbsolutelyContinuousOn (fun u ↦ Real.exp (c * u)) univ :=
-    (by fun_prop : ContDiff ℝ 1 fun u : ℝ ↦ Real.exp (c * u)).contDiffOn
-      |>.locallyAbsolutelyContinuousOn
-  refine ((hw.smul hcomp).on_uIcc (subset_univ (uIcc a b))).integral_eq_sub_of_ae_hasDerivAt ?_
-  filter_upwards [hcomp.ae_differentiableAt_of_mem isOpen_univ] with u hu _
-  refine DifferentiableAt.hasDerivAt_exp_smul_comp_exp c ?_
-  -- `f` agrees with `(f ∘ exp) ∘ log` near `e ^ u`.
-  have hlog : DifferentiableAt ℝ ((f ∘ Real.exp) ∘ Real.log) (Real.exp u) :=
-    DifferentiableAt.comp _ (by simpa using hu (mem_univ u))
-      (Real.differentiableAt_log (Real.exp_ne_zero u))
-  refine hlog.congr_of_eventuallyEq ?_
-  filter_upwards [Ioi_mem_nhds (Real.exp_pos u)] with x hx
-  simp [Real.exp_log hx]
-
-namespace MemMellinSobolev
 
 /-- For `g ∈ W^{r,1}_c` and `k < r`, the iterate `Θ_c^k g` is locally absolutely continuous on
 `(0, ∞)`. -/
@@ -186,7 +112,7 @@ private theorem mellinConvergent_iterate_of_le [FiniteDimensional ℂ E]
     ((mellinConvergent_ofReal_iff_integrable_exp_smul_comp_exp _ c).1
       hg.mellinConvergent_iterate) hk
   simp only [Function.iterate_succ_apply']
-  exact integral_exp_smul_mellinDeriv_comp_exp (hg.locallyAbsolutelyContinuousOn_iterate hk c) c a b
+  exact (hg.locallyAbsolutelyContinuousOn_iterate hk c).integral_exp_smul_mellinDeriv_comp_exp c a b
 
 /-! ### Closure properties -/
 
@@ -202,6 +128,7 @@ theorem congr (hf : MemMellinSobolev r c f) (h : EqOn f g (Ioi 0)) : MemMellinSo
       (ae_restrict_mem measurableSet_Ioi))).1 hf.mellinConvergent_iterate
 
 /-- The zero function belongs to `W^{r,1}_c`. -/
+@[simp]
 protected theorem zero (r : ℕ) (c : ℝ) : MemMellinSobolev r c (0 : ℝ → E) where
   contDiffOn := contDiffOn_const
   locallyAbsolutelyContinuousOn := by
@@ -212,7 +139,8 @@ protected theorem zero (r : ℕ) (c : ℝ) : MemMellinSobolev r c (0 : ℝ → E
     simp [Function.iterate_fixed (mellinDeriv_zero_right c), MellinConvergent]
 
 /-- `W^{r,1}_c` is closed under multiplication by constants. -/
-theorem const_smul (hg : MemMellinSobolev r c g) (a : ℂ) : MemMellinSobolev r c (a • g) where
+theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    [SMulCommClass ℂ 𝕜 E] (hg : MemMellinSobolev r c g) (a : 𝕜) : MemMellinSobolev r c (a • g) where
   contDiffOn := hg.contDiffOn.const_smul a
   locallyAbsolutelyContinuousOn :=
     (hg.locallyAbsolutelyContinuousOn.const_smul a).congr fun _ _ ↦
@@ -237,7 +165,7 @@ theorem add (hf : MemMellinSobolev r c f) (hg : MemMellinSobolev r c g) :
     have h := (hasMellin_add hf.mellinConvergent_iterate hg.mellinConvergent_iterate).1
     obtain _ | r := r
     · exact h
-    · exact (mellinConvergent_congr_ae (iterate_mellinDeriv_add_ae_eq hf.contDiffOn
+    · exact (mellinConvergent_congr_ae (hf.contDiffOn.iterate_mellinDeriv_add_ae_eq
         hf.locallyAbsolutelyContinuousOn hg.contDiffOn hg.locallyAbsolutelyContinuousOn c)).2 h
 
 /-- The spaces `W^{r,1}_c` decrease in `r`. -/
@@ -259,9 +187,8 @@ theorem mellinDeriv (hg : MemMellinSobolev (r + 2) c g) (c' : ℝ) :
       mellinConvergent := hg.mellinConvergent_iterate_of_le (k := 1) (by omega)
       mellinConvergent_iterate := by
         simpa only [Function.iterate_succ_apply _ (r + 1)] using hg.mellinConvergent_iterate }
-  have h' := h.add ((hg.of_le (Nat.le_succ (r + 1))).const_smul ((c' - c : ℝ) : ℂ))
-  have he : ((c' - c : ℝ) : ℂ) • g = (c' - c) • g := funext fun x ↦ Complex.coe_smul _ (g x)
-  rwa [he, ← mellinDeriv_eq_add_sub_smul] at h'
+  rw [mellinDeriv_eq_add_sub_smul c c' g]
+  exact h.add ((hg.of_le (Nat.le_succ (r + 1))).const_smul (c' - c))
 
 /-! ### The Mellin transform on Mellin–Sobolev spaces -/
 
@@ -319,7 +246,7 @@ theorem MemMellinSobolev.mellinConvergent_iteratedDeriv [FiniteDimensional ℂ E
       obtain _ | k := k
       · simpa using hg.mellinConvergent_iterate_of_le (k := 1) (by omega)
       · obtain ⟨r, rfl⟩ : ∃ m, r = m + 2 := ⟨r - 2, by omega⟩
-        exact (mellinConvergent_congr_ae (iteratedDeriv_mellinDeriv_ae_eq hg.contDiffOn
+        exact (mellinConvergent_congr_ae (hg.contDiffOn.iteratedDeriv_mellinDeriv_ae_eq
           hg.locallyAbsolutelyContinuousOn (by omega) c)).1 (ih (hg.mellinDeriv c) (by omega))
     rw [iteratedDeriv_succ, Nat.cast_succ, ← add_assoc]
     exact mellinConvergent_eulerDeriv_iff.1 ((hk'.mellinDeriv_iff _).1 hΘ)
@@ -347,18 +274,15 @@ theorem memMellinSobolev_iff_iteratedDeriv [FiniteDimensional ℂ E] :
     · rw [Function.iterate_succ_apply]
       exact ih (hd.mellinDeriv isOpen_Ioi c)
         (hd.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hac c) fun k hk ↦
-        (mellinConvergent_congr_ae (iteratedDeriv_mellinDeriv_ae_eq hd hac hk c)).2 (hΘ k hk)
+        (mellinConvergent_congr_ae (hd.iteratedDeriv_mellinDeriv_ae_eq hac hk c)).2 (hΘ k hk)
 
 /-- The function `e ^ (-x)` belongs to `W^{r,1}_c` for every `r` and every `c > 0`. -/
 theorem memMellinSobolev_exp_neg (r : ℕ) (hc : 0 < c) :
     MemMellinSobolev r c fun x : ℝ ↦ (Real.exp (-x) : ℂ) := by
-  have hd (k : ℕ) (x : ℝ) : HasDerivAt (fun t : ℝ ↦ (-1 : ℂ) ^ k • (Real.exp (-t) : ℂ))
-      ((-1 : ℂ) ^ (k + 1) • (Real.exp (-x) : ℂ)) x := by
-    refine ((hasDerivAt_neg x).exp.ofReal_comp.fun_const_smul ((-1 : ℂ) ^ k)).congr_deriv ?_
-    simp [pow_succ]
   have hi (k : ℕ) : iteratedDeriv k (fun x : ℝ ↦ (Real.exp (-x) : ℂ)) =
       fun x : ℝ ↦ (-1 : ℂ) ^ k • (Real.exp (-x) : ℂ) := by
-    simpa using iteratedDeriv_eq_of_derivative_tower hd k
+    simpa only [ofReal_exp, ofReal_neg, neg_one_mul, smul_eq_mul] using
+      iteratedDeriv_cexp_const_mul_ofReal k (-1)
   have hcd (k : ℕ) : ContDiff ℝ ∞ (iteratedDeriv k fun x : ℝ ↦ (Real.exp (-x) : ℂ)) := by
     rw [hi]
     exact (ofRealCLM.contDiff.comp contDiff_neg.exp).const_smul _
