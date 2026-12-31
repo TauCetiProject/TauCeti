@@ -279,6 +279,12 @@ theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   simp [mul_comm]
 
+/-- Fixing the second argument at `1 ⊗ n` evaluates the scalar extension of `p.flip n`. -/
+@[simp]
+theorem baseChange₂_tmul_one (p : M →ₗ[R] N →ₗ[R] L) (n : N) (z : S ⊗[R] M) :
+    p.baseChange₂ S z (1 ⊗ₜ[R] n) = (p.flip n).baseChange S z := by
+  rw [← LinearMap.flip_apply, flip_baseChange₂, baseChange₂_one_tmul]
+
 /-- Extending scalars commutes with precomposing a bilinear map with linear maps on both sides. -/
 theorem baseChange₂_compl₁₂ (p : M →ₗ[R] N →ₗ[R] L) (f : M' →ₗ[R] M) (g : N' →ₗ[R] N) :
     (p.compl₁₂ f g).baseChange₂ S =
