@@ -11,7 +11,7 @@ public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 public import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Topology.Iterate
+import TauCeti.Dynamics.FixedPoints.Topology
 
 /-!
 # Bellman operators of a discounted Markov decision process

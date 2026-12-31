@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.MDP.Bellman
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Dynamics.FixedPoints.Topology
 import TauCeti.Probability.MDP.Optimality
-import TauCeti.Topology.Iterate
 
 /-!
 # Q-functions of a discounted Markov decision process
