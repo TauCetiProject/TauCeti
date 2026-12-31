@@ -66,9 +66,9 @@ theorem bijective_smul_of_bijective_mk {G X : Type*} [Group G] [MulAction G X] {
     {P : X → Prop} (hP : ∀ y, P y ↔ y ∈ orbit G x) {ι : Type*} {t : ι → G}
     (ht : Function.Bijective fun i ↦ (t i : G ⧸ stabilizer G x)) :
     Function.Bijective fun i ↦ (⟨t i • x, (hP _).2 (mem_orbit x (t i))⟩ : {y // P y}) := by
-  convert ((Equiv.subtypeEquivRight hP).trans (orbitEquivQuotientStabilizer G x)).symm.bijective.comp
-    ht using 2 with i
-  exact Subtype.ext (by simp)
+  let e := (Equiv.subtypeEquivRight hP).trans (orbitEquivQuotientStabilizer G x)
+  convert e.symm.bijective.comp ht using 2 with i
+  exact Subtype.ext (by simp [e])
 
 end MulAction
 
