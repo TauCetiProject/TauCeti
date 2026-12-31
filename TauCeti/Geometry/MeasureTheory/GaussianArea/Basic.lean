@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 The dimension in the Gaussian normalization is independent of the ambient space.
 We use distance so the Euclidean formulas of Colding–Minicozzi (0.5)–(0.6) also
 apply to pseudometric spaces. When open sets are measurable, the dimension-zero areas
-tend to total mass at large scales, even for infinite measures.
+tend to total mass at large scales, even for infinite measures, and in every dimension the
+Gaussian area bounds the masses of the balls about its centre.
 
 ## References
 
@@ -114,6 +116,19 @@ theorem coldingMinicozziEntropy_add_le :
 theorem coldingMinicozziEntropy_smul (c : R) :
     coldingMinicozziEntropy (c • μ) k = c • coldingMinicozziEntropy μ k := by
   simp only [coldingMinicozziEntropy, gaussianArea_smul, ENNReal.smul_iSup]
+
+/-- The Gaussian area bounds the masses of balls: on the ball of radius `R` about the centre the
+weight is at least `exp (-R² / (4t))`. -/
+theorem ofReal_mul_measure_closedBall_le_gaussianArea [OpensMeasurableSpace X] (R : ℝ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2) * exp (-(R ^ 2) / (4 * t))) *
+      μ (Metric.closedBall y R) ≤ μ.gaussianArea k y t := by
+  rw [gaussianArea_def, ENNReal.ofReal_mul (by positivity), mul_assoc]
+  refine mul_le_mul_right ((TauCeti.mul_measure_le_setLIntegral₀
+    Metric.isClosed_closedBall.measurableSet.nullMeasurableSet fun x hx ↦ ?_).trans
+      (setLIntegral_le_lintegral _ _)) _
+  gcongr
+  exact hx
 
 /-- Dimension-zero Gaussian area is at most total mass at nonnegative times. -/
 theorem gaussianArea_zero_dim_le {t : ℝ} (ht : 0 ≤ t) :
