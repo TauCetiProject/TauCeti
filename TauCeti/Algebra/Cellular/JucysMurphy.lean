@@ -187,14 +187,15 @@ theorem seminormalBasis_apply (h : c.IsJucysMurphyFamily L content) {μ : Λ}
 /-- **Uniqueness of the seminormal basis**: a vector of the cell module with coordinate `1` at `t`,
 supported on the elements `s ≥ t`, on which each Jucys–Murphy element `L i` acts by
 `content μ t i`, is the seminormal basis vector at `t`, provided the contents separate `t` from the
-larger elements of `M μ` by units. -/
+larger elements of `M μ` by elements that are not zero divisors, for instance by units. -/
 theorem eq_triangularEigenvector (h : c.IsJucysMurphyFamily L content) {μ : Λ}
-    {t : M μ} (hsep : ∀ u, t < u → ∃ i, IsUnit (content μ t i - content μ u i))
+    {t : M μ} (hsep : ∀ u, t < u → ∃ i, IsLeftRegular (content μ t i - content μ u i))
     {v : M μ → R} (hvt : v t = 1) (hv : ∀ s, ¬ t ≤ s → v s = 0)
     (hve : ∀ i, c.cellRep μ (L i) *ᵥ v = content μ t i • v) :
     v = triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t :=
   TauCeti.eq_triangularEigenvector (h.cellRep_triangular μ)
-    (h.cellRep_sep hsep) hvt hv (by simpa [h.cellRep_apply_self] using hve)
+    (by simpa only [h.cellRep_apply_self] using hsep) hvt hv
+    (by simpa [h.cellRep_apply_self] using hve)
 
 /-- The seminormal basis of a cell module is orthogonal for the cell form, provided the contents
 separate the elements of `M μ` by units. -/
