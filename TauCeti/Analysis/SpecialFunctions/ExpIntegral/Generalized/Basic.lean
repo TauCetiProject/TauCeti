@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
+import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 
 /-!
@@ -25,8 +26,10 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 ## Main definitions
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
-  at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
-  `Re p > 1`.
+  at `z = 0` it takes the value `0` for every `p`. For `Re p > 1`, the limit along the positive real
+  axis is `1/(p − 1)` (DLMF 8.19.6). On the negative real axis it takes the junk value `0` for
+  `Re p ≥ 1`
+  (`TauCeti.expIntegralE_ofReal_of_nonpos`).
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
 
@@ -37,6 +40,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.expIntegralE_eq_integral`: DLMF 8.19.3, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt` for
   `Re z > 0`, and `TauCeti.expIntegralE_eq_exp_neg_mul_kummerLaplace`, its continuation to
   `slitPlane` by rotating the ray;
+* `TauCeti.expIntegralE_ofReal_eq_ofReal_integral`: for real `p` and `x > 0`, `E_p(x)` is the real
+  integral `∫₁^∞ e^{−xt} t^{−p} dt`.
 * `TauCeti.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
   `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt` for `Re z > 0`, `Re p > 0`;
 * `TauCeti.exists_norm_expIntegralE_le`: `‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for `Re z > 0`,
@@ -175,6 +180,17 @@ theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
   refine mul_left_cancel₀ (cpow_ne_zero_iff.2 (Or.inl hz0) : z ^ (1 - p) ≠ 0) ?_
   rw [cpow_one_sub_mul_expIntegralE p hz0,
     upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one _ hz, sub_sub_cancel_left]
+
+/-- For real `p` and `x > 0`, `E_p(x) = ∫₁^∞ e^{−xt} t^{−p} dt` is real. -/
+theorem expIntegralE_ofReal_eq_ofReal_integral (p : ℝ) {x : ℝ} (hx : 0 < x) :
+    expIntegralE p x = ((∫ t in Ioi (1 : ℝ), Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
+  have he : ∀ t ∈ Ioi (1 : ℝ),
+      cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (-(p : ℂ)) =
+        ((Real.exp (-(x * t)) * t ^ (-p) : ℝ) : ℂ) := by
+    intro t ht
+    simp only [ofReal_mul, ofReal_exp, ofReal_cpow (zero_lt_one.trans ht).le, ofReal_neg]
+  rw [expIntegralE_eq_integral _ (by simpa using hx), ← integral_complex_ofReal]
+  exact setIntegral_congr_fun measurableSet_Ioi he
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
 `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4
@@ -434,28 +450,28 @@ theorem expIntegralELog_one_left (w : ℂ) :
     expIntegralELog 1 w = upperIncompleteGammaLog 0 w := by
   rw [expIntegralELog_def, sub_self, zero_mul, Complex.exp_zero, one_mul]
 
+/-- The junk value `E_p(x) = 0` for `Re p ≥ 1` and `x ≤ 0`. In `expIntegralE_ofReal`,
+the integrand `t^{−p} e^{−t}` on `(x, ∞)` is not integrable near `t = 0`, so its Bochner integral
+is zero. -/
+@[simp]
+theorem expIntegralE_ofReal_of_nonpos {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx : x ≤ 0) :
+    expIntegralE p x = 0 := by
+  rw [expIntegralE_ofReal, integral_undef, mul_zero]
+  intro h
+  have h0 := IntegrableOn.mono_set h (Ioi_subset_Ioi hx)
+  have hs := (integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff
+    (s := -p) 0 one_mem_slitPlane).mp (by simpa using h0)
+  simp only [neg_re] at hs
+  exact (not_lt_of_ge (neg_le_neg hp)) hs
+
 /-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
-limit of `E_p` at `0`, not its value there. -/
+limit of `E_p` as `z` tends to zero along the positive real axis. -/
 @[simp]
 theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rcases ne_or_eq p 1 with hp | rfl
   -- For `p ≠ 1`, the factor `0^{p−1}` vanishes.
   · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
-  -- For `p = 1`, the ray integral defining `Γ(0, 0)` diverges, so its Bochner integral is zero.
-  rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
-  -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
-  intro h
-  refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine ((h.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)).norm.const_mul
-    (Real.exp 1)).mono' (by fun_prop) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
-  have hexp : 1 ≤ Real.exp 1 * Real.exp (-t) := by
-    rw [← Real.exp_add]
-    exact Real.one_le_exp (by linarith)
-  simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
-    ofReal_re, Real.norm_of_nonneg ht0.le]
-  nlinarith [inv_nonneg.2 ht0.le]
+  simpa using expIntegralE_ofReal_of_nonpos (p := 1) (x := 0) (by simp) le_rfl
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]
