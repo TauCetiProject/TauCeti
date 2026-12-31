@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Quotient.Lift
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.Connection.Evaluation
 public import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
 
@@ -40,10 +41,8 @@ descends the operators to a connection exactly when vertical lifts act by zero.
   `(ofEvalDerivation cov hleib).evalDerivation = cov`.
 * `TauCeti.ModuleConnection.ofEvalDerivation_evalDerivation`:
   `ofEvalDerivation c.evalDerivation c.evalDerivation_leibniz = c`.
-* `TauCeti.ModuleConnection.eq_iff_evalDerivation`,
-  `TauCeti.ModuleConnection.eq_ofEvalDerivation_iff`: uniqueness via `evalDerivation`.
-* `TauCeti.ModuleConnection.isHorizontal_iff_evalDerivation`,
-  `TauCeti.ModuleConnection.isHorizontal_ofEvalDerivation_iff`: horizontality via `evalDerivation`.
+* `TauCeti.ModuleConnection.eq_iff_evalDerivation`: uniqueness via `evalDerivation`.
+* `TauCeti.ModuleConnection.isHorizontal_iff_evalDerivation`: horizontality via `evalDerivation`.
 -/
 
 public section
@@ -146,51 +145,29 @@ theorem _root_.LinearMap.existsUnique_connection_iff_ker_le
       subst cov
       exact (ofEvalDerivation_evalDerivation c).symm
 
-/-- When `Ω[A⁄R]` is finite and projective over `A`, two connections on `M` are equal iff their
+/-- When `Ω[A⁄R]` is projective over `A`, two connections on `M` are equal iff their
 `evalDerivation` maps coincide. -/
-theorem eq_iff_evalDerivation [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
+theorem eq_iff_evalDerivation [Module.Projective A Ω[A⁄R]]
     (c₁ c₂ : ModuleConnection (KaehlerDifferential.D R A) M) :
     c₁ = c₂ ↔ c₁.evalDerivation = c₂.evalDerivation := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ?_⟩
-  rw [← ofEvalDerivation_evalDerivation c₁, ← ofEvalDerivation_evalDerivation c₂]
-  simp only [h]
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ext fun m ↦
+    TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_⟩
+  obtain ⟨D, rfl⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective φ
+  simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← contract_apply,
+    ← evalDerivation_eq_contract] using LinearMap.congr_fun (LinearMap.congr_fun h D) m
 
-/-- Uniqueness of `ofEvalDerivation`: a connection equals `ofEvalDerivation cov hleib` iff its
-`evalDerivation` equals `cov`. -/
-theorem eq_ofEvalDerivation_iff [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (c : ModuleConnection (KaehlerDifferential.D R A) M)
-    (cov : Derivation R A A →ₗ[A] Module.End R M)
-    (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m) :
-    c = ofEvalDerivation cov hleib ↔ c.evalDerivation = cov := by
-  rw [eq_iff_evalDerivation, evalDerivation_ofEvalDerivation]
-
-/-- When `Ω[A⁄R]` is finite and projective over `A`, a linear map `f : M →ₗ[A] N` is horizontal
-between Kähler-valued connections iff it commutes with `evalDerivation D` for every `D`. -/
-theorem isHorizontal_iff_evalDerivation [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
+/-- When `Ω[A⁄R]` is projective over `A`, a linear map `f : M →ₗ[A] N` is horizontal between
+Kähler-valued connections iff it commutes with `evalDerivation D` for every `D`. -/
+theorem isHorizontal_iff_evalDerivation [Module.Projective A Ω[A⁄R]]
     {N : Type*} [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
     (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (c' : ModuleConnection (KaehlerDifferential.D R A) N) (f : M →ₗ[A] N) :
     c.IsHorizontal c' f ↔ ∀ (D : Derivation R A A) (m : M),
       c'.evalDerivation D (f m) = f (c.evalDerivation D m) := by
-  refine ⟨fun hf D m ↦ hf.evalDerivation D m, fun h ↦ (isHorizontal_iff ..).mpr fun m ↦ ?_⟩
-  apply (tensorKaehlerEquivDerivationHom R A N).injective
-  ext D
-  rw [tensorKaehlerEquivDerivationHom_apply_connection, tensorKaehlerEquivDerivationHom_apply,
-    LinearMap.rTensor, LinearMap.tensorComponent_map, LinearMap.comp_id, ← contract_apply,
-    ← evalDerivation_eq_contract]
-  exact h D m
-
-/-- A linear map `f : M →ₗ[A] N` is horizontal from `ofEvalDerivation cov₁` to
-`ofEvalDerivation cov₂` iff it intertwines `cov₁ D` and `cov₂ D` for every `D`. -/
-theorem isHorizontal_ofEvalDerivation_iff [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    {N : Type*} [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
-    (cov₁ : Derivation R A A →ₗ[A] Module.End R M)
-    (hleib₁ : ∀ (D : Derivation R A A) (a : A) (m : M), cov₁ D (a • m) = a • cov₁ D m + D a • m)
-    (cov₂ : Derivation R A A →ₗ[A] Module.End R N)
-    (hleib₂ : ∀ (D : Derivation R A A) (a : A) (n : N), cov₂ D (a • n) = a • cov₂ D n + D a • n)
-    (f : M →ₗ[A] N) :
-    (ofEvalDerivation cov₁ hleib₁).IsHorizontal (ofEvalDerivation cov₂ hleib₂) f ↔
-      ∀ (D : Derivation R A A) (m : M), cov₂ D (f m) = f (cov₁ D m) := by
-  simp only [isHorizontal_iff_evalDerivation, evalDerivation_ofEvalDerivation]
+  refine ⟨fun hf D m ↦ hf.evalDerivation D m, fun h ↦ (isHorizontal_iff ..).mpr fun m ↦
+    TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_⟩
+  obtain ⟨D, rfl⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective φ
+  simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply,
+    LinearMap.tensorComponent_rTensor, ← contract_apply, ← evalDerivation_eq_contract] using h D m
 
 end TauCeti.ModuleConnection
