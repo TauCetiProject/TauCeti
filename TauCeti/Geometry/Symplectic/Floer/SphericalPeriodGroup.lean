@@ -47,7 +47,9 @@ group, as `TauCeti.Floer.SphericalPeriodGroup ω c`, and describes it in terms o
   otherwise the class map `H₂(X; ℤ) → Γ` is an isomorphism
   (`SphericalPeriodGroup.ofSingularHomology_injective_of_zmultiples_eq_top`). If the first Chern
   number of `a` is nonzero, `X` is spherically monotone
-  (`SphericalPeriodGroup.area_eq_mul_chern_of_zmultiples_eq_top`).
+  (`SphericalPeriodGroup.area_eq_mul_chern_of_zmultiples_eq_top`). In general `X` is spherically
+  monotone as soon as `ω = τ c` on the Hurewicz classes of spheres
+  (`SphericalPeriodGroup.area_eq_mul_chern_of_forall_hurewiczIntHom`).
 * A continuous map `f : X → Y` along which `ω` and `c` pull back on spherical classes induces a
   homomorphism of period groups (`SphericalPeriodGroup.map`), compatible with the classes of spheres
   (`SphericalPeriodGroup.map_ofHomotopyGroup`).
@@ -328,6 +330,18 @@ theorem chern_injective_of_zmultiples_eq_top
   PeriodGroup.chern_injective_of_area_eq_mul_chern (area_eq_mul_chern_of_zmultiples_eq_top ha h)
 
 end Generator
+
+/-- **A space is spherically monotone as soon as `ω = τ c` on the Hurewicz classes of spheres**:
+then `ω = τ c` on all spherical classes. This is the hypothesis `∀ s, ω s = τ * c s` of the
+monotone statements of `TauCeti.Geometry.Symplectic.Floer.Cap.Monotone`. -/
+theorem area_eq_mul_chern_of_forall_hurewiczIntHom {τ : ℝ}
+    (h : ∀ x a, ω (hurewiczIntHom X x 1 a) = τ * c (hurewiczIntHom X x 1 a))
+    (s : sphericalClasses X 1) :
+    ω.comp (sphericalClasses X 1).subtype s = τ * c.comp (sphericalClasses X 1).subtype s := by
+  have hle : sphericalClasses X 1 ≤
+      (ω - (AddMonoidHom.mulLeft τ).comp ((Int.castAddHom ℝ).comp c)).ker :=
+    sphericalClasses_le_iff.2 fun x a ↦ by simp [h]
+  simpa [sub_eq_zero] using hle s.property
 
 section Map
 

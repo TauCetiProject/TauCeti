@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Algebra.Subalgebra.Pi
 
 /-!
 # Elements with prescribed values under finitely many algebra maps
@@ -19,9 +20,16 @@ every other `η t'` (`TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd`
 method these elements of a group algebra cut out one character among several up to the constant
 `C`.
 
+If `R` is a domain, then an algebra map `χ : A →ₐ[R] R` can be separated from finitely many other
+algebra maps by one element of `A`, at which they vanish but `χ` does not
+(`AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero`). In particular two distinct algebra
+maps from `A` to a field `F` over `F` are separated by an element with the values `1` and `0`
+(`AlgHom.exists_apply_eq_one_and_apply_eq_zero_of_ne`).
+
 ## Provenance
 
-The statement follows `New.Selmer.exists_apply_eq_ite_of_prod_dvd` in grh-lean
+`TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd` follows
+`New.Selmer.exists_apply_eq_ite_of_prod_dvd` in grh-lean
 (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), used in the file
 `src/New/Congruences/FirstOrder/RibetLemma.lean`.
@@ -49,3 +57,28 @@ theorem exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd {R A T : Type*} [CommR
   · rw [Finset.prod_eq_zero (i := t') (by simpa using ht) (sub_self _), mul_zero]
 
 end TauCeti
+
+/-- Over a domain `R`, finitely many algebra maps `A →ₐ[R] R` can be separated from another one `χ`
+by one element: there is an element at which they vanish but `χ` does not. -/
+theorem AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero {R A : Type*} [CommRing R]
+    [IsDomain R] [Semiring A] [Algebra R A] {χ : A →ₐ[R] R} {s : Finset (A →ₐ[R] R)}
+    (hs : χ ∉ s) : ∃ a, χ a ≠ 0 ∧ ∀ ψ ∈ s, ψ a = 0 := by
+  classical
+  -- The values of `A` at the finitely many maps in `insert χ s` form an algebra of functions.
+  obtain ⟨⟨_, a, rfl⟩, ha, hχ⟩ :=
+    Subalgebra.exists_mem_supportedIdeal_singleton_apply_ne_zero
+      (A := (AlgHom.pi fun ψ : (insert χ s : Finset (A →ₐ[R] R)) ↦ ψ.val).range)
+      (x := ⟨χ, s.mem_insert_self χ⟩) fun ψ hψ ↦ by
+        obtain ⟨b, hb⟩ := DFunLike.ne_iff.mp (Subtype.coe_ne_coe.mpr hψ).symm
+        exact ⟨_, ⟨b, rfl⟩, hb⟩
+  refine ⟨a, by simpa using hχ, fun ψ hψ ↦ ?_⟩
+  simpa using Subalgebra.mem_supportedIdeal.mp ha ⟨ψ, Finset.mem_insert_of_mem hψ⟩
+    fun h ↦ hs (Subtype.mk.inj h ▸ hψ)
+
+/-- Two distinct algebra maps to a field are separated by an element: if `φ ψ : A →ₐ[F] F` are
+distinct, some `f : A` has `φ f = 1` and `ψ f = 0`. -/
+theorem AlgHom.exists_apply_eq_one_and_apply_eq_zero_of_ne {F A : Type*} [Field F] [Semiring A]
+    [Algebra F A] (φ : A →ₐ[F] F) {ψ : A →ₐ[F] F} (h : φ ≠ ψ) : ∃ f : A, φ f = 1 ∧ ψ f = 0 := by
+  obtain ⟨a, ha, h₀⟩ := AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero
+    (Finset.notMem_singleton.mpr h)
+  exact ⟨(φ a)⁻¹ • a, by simp [ha], by simp [h₀ ψ (Finset.mem_singleton_self ψ)]⟩

@@ -27,6 +27,8 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   induced by conjugation by a rational point.
 * `TauCeti.HopfAlgebra.mapDomain_pointConjugationBialgEquiv`: its action on arbitrary
   algebra-valued points is group-theoretic conjugation.
+* `TauCeti.HopfAlgebra.toConv_comp_pointConjugationBialgEquiv`: composing a homomorphism with it
+  conjugates the homomorphism.
 * `TauCeti.HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp`: an intertwining equation for
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self`: a central
@@ -138,13 +140,14 @@ theorem pointConjugationAlgHom_apply_pointConjugationAlgHom_inv (g : WithConv (H
     (x : H) : pointConjugationAlgHom g (pointConjugationAlgHom g⁻¹ x) = x :=
   AlgHom.congr_fun (pointConjugationAlgHom_comp_pointConjugationAlgHom_inv g) x
 
-/-- If inverse conjugation by `g` intertwines an algebra map `π` out of `H` with an automorphism
-`e` of its target, then conjugation by `g` intertwines `π` with `e⁻¹`. -/
-theorem comp_pointConjugationAlgHom_eq_symm_comp {A : Type w} [Semiring A] [Algebra R A]
-    (π : H →ₐ[R] A) (g : WithConv (H →ₐ[R] R)) (e : A ≃ₐ[R] A)
-    (hg : π.comp (pointConjugationAlgHom g⁻¹) = e.toAlgHom.comp π) :
-    π.comp (pointConjugationAlgHom g) = e.symm.toAlgHom.comp π := by
-  -- Precomposing `hg` with conjugation by `g` gives `π = e ∘ (π ∘ conj g)`.
+/-- If inverse conjugation by `g` carries an algebra map `ρ` out of `H` to `e ∘ π`, for an algebra
+map `π` out of `H` and an isomorphism `e` of the targets, then conjugation by `g` carries `π` to
+`e⁻¹ ∘ ρ`. For `ρ = π` this is about an automorphism of the target of `π`. -/
+theorem comp_pointConjugationAlgHom_eq_symm_comp {A B : Type*} [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (π : H →ₐ[R] A) {ρ : H →ₐ[R] B} (g : WithConv (H →ₐ[R] R))
+    (e : A ≃ₐ[R] B) (hg : ρ.comp (pointConjugationAlgHom g⁻¹) = e.toAlgHom.comp π) :
+    π.comp (pointConjugationAlgHom g) = e.symm.toAlgHom.comp ρ := by
+  -- Precomposing `hg` with conjugation by `g` gives `ρ = e ∘ (π ∘ conj g)`.
   have hπ := congrArg (·.comp (pointConjugationAlgHom g)) hg
   simp only [AlgHom.comp_assoc, pointConjugationAlgHom_inv_comp_pointConjugationAlgHom,
     AlgHom.comp_id] at hπ
@@ -212,6 +215,15 @@ theorem mapDomain_pointConjugationBialgEquiv {A : Type w} [CommSemiring A] [Alge
         (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
   rw [BialgHom.mapDomain_apply]
   exact comp_pointConjugationAlgHom g x
+
+/-- Composing a homomorphism of affine groups with conjugation by a rational point conjugates the
+homomorphism by that point. -/
+theorem toConv_comp_pointConjugationBialgEquiv {B : Type w} [CommSemiring B] [Bialgebra R B]
+    (φ : H →ₐc[R] B) (g : WithConv (H →ₐ[R] R)) :
+    WithConv.toConv (φ.comp (pointConjugationBialgEquiv g).toBialgHom).toAlgHom =
+      AlgHom.mapValue (H := H) (Algebra.ofId R B) g * WithConv.toConv φ.toAlgHom *
+        (AlgHom.mapValue (H := H) (Algebra.ofId R B) g)⁻¹ := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, mapDomain_pointConjugationBialgEquiv]
 
 /-- On rational points, pulling back by the bialgebra automorphism of point conjugation is
 conjugation by `g` in the group of rational points. -/

@@ -55,6 +55,8 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 * `Representation.doubleCosetOperator_inv_minusculeDiag_apply`: on `GL_n(R)`-fixed vectors of any
   representation `ρ` of `GL_n(K)` over a commutative semiring, `[K η_j⁻¹ K]` acts as
   `ρ(η_n⁻¹) ∘ [K η_{n - j} K]`.
+* `Representation.doubleCosetOperator_minusculeDiag_apply_of_le`: for `n ≤ j`, `[K η_j K]` acts on
+  `GL_n(R)`-fixed vectors as the scalar matrix `π`.
 
 ## References
 
@@ -215,6 +217,17 @@ open HeckeRing.GLn
 
 variable {R K A W : Type*} [CommRing R] [Field K] [Algebra R K]
   [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
+
+/-- **The central double coset operator on representations.** For `n ≤ j`, where `η_j = η_n` is the
+scalar matrix `π`, the operator `[K₀ η_j K₀]` acts on the `GL_n(R)`-fixed vectors as `ρ(π)`. -/
+theorem doubleCosetOperator_minusculeDiag_apply_of_le
+    (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ) {j : ℕ} (hj : n ≤ j) {v : W}
+    (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
+    ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j) v =
+      ρ (GeneralLinearGroup.scalar (Fin n) π) v := by
+  rw [minusculeDiag_of_le π hj, ← minusculeDiag_of_le π le_rfl,
+    doubleCosetOperator_apply_of_mem_normalizer
+      (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)) hv]
 
 /-- **Inversion duality for minuscule double coset operators on representations.** For any
 commutative ring `R` with `Algebra R K`, any commutative semiring `A`, and any representation `ρ`

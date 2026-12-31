@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
@@ -391,13 +391,11 @@ private theorem exists_iterate_companion_eq_of_slope
   have hϖ : algebraMap O L π ≠ 0 := by simpa using hπ.ne_zero
   -- the map `x ↦ A σ(x)`, as a `φ`-semilinear map of `O`-modules
   let C : (Fin (n + 1) → L) →ₛₗ[φ] (Fin (n + 1) → L) :=
-    { toFun := (Matrix.companion a).mulVecSemilinear σ
-      map_add' := map_add _
-      map_smul' := map_smulₛₗ_of_tower_of_map_algebraMap hσ _ }
-  let Ψ := algebraMap O L π ^ (-c) • C.semilinearIterate (RingHom.coe_pow φ (n + 1 - i₀)).symm
+    ((Matrix.companion a).mulVecSemilinear σ).restrictScalarsₛₗ hσ
+  let Ψ := C.smulIterate (algebraMap O L π ^ (-c)) (RingHom.coe_pow φ (n + 1 - i₀)).symm
   have hΨ (x : Fin (n + 1) → L) :
       Ψ x = algebraMap O L π ^ (-c) • ((Matrix.companion a).mulVecSemilinear σ)^[n + 1 - i₀] x := by
-    rw [LinearMap.smul_apply, semilinearIterate_apply, LinearMap.coe_mk, AddHom.coe_mk]
+    rw [smulIterate_apply, coe_restrictScalarsₛₗ]
   -- `Ψ` preserves the weights of extremal vectors, and does not increase the largest weight of the
   -- coordinates of any vector
   have hscale (γ : ℤᵐ⁰) : v (algebraMap O L π ^ (-c)) ^ (n + 1 - i₀ : ℕ) *

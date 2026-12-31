@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -38,6 +41,7 @@ similarly pairs local generators on a common refinement, mirroring
   type is of finite type.
 * `SheafOfModules.isFiniteType_iff_exists_span_germ_eq_top`: on a topological space, finite type
   means that near every point the stalks are spanned by the germs of finitely many sections.
+* `SheafOfModules.finite_stalk`: every stalk of a finite-type sheaf of modules is finite.
 -/
 
 public section
@@ -156,6 +160,15 @@ theorem isFiniteType_iff_exists_span_germ_eq_top :
     exact ⟨Y i, hi, n, s, (locallyGenerates_iff_forall_span_germ_eq_top s).mp hs⟩
   · obtain ⟨U, hx, n, s, hs⟩ := h x
     exact ⟨U, hx, _, inferInstance, s, hs⟩
+
+/-- Every stalk of a finite-type sheaf of modules is finite over the corresponding ring stalk. -/
+theorem finite_stalk (M : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R))
+    [hM : M.IsFiniteType] (x : X) :
+    Module.Finite ↑(TopCat.Presheaf.stalk R.obj x) ↑(TopCat.Presheaf.stalk M.val.presheaf x) := by
+  obtain ⟨U, hx, n, s, hs⟩ := (isFiniteType_iff_exists_span_germ_eq_top (M := M)).mp hM x
+  exact Module.Finite.of_fg_top <| (hs x hx) ▸
+    Submodule.fg_span (Set.finite_range fun i : Fin n ↦
+      TopCat.Presheaf.germ M.val.presheaf U x hx (s i))
 
 end Stalks
 
@@ -284,16 +297,8 @@ theorem isFiniteType_pushforward_of_isLeftAdjoint
     {M : SheafOfModules.{u} R} [hM : M.IsFiniteType] :
     ((pushforward φ).obj M).IsFiniteType := by
   obtain ⟨P, _⟩ := IsFiniteType.exists_localGeneratorsData M
-  refine (P.pushforward G φ η fun X Y f ↦ ?_).isFiniteType
-  let G' := Over.post (X := X) G ⋙ Over.map f
-  have : G'.IsContinuous (K.over X) (J.over Y) := Functor.isContinuous_comp _ _ _ (J.over _) _
-  have : G'.IsCocontinuous (K.over X) (J.over Y) := isCocontinuous_comp _ _ _ (J.over _)
-  let a : S.over X ⟶
-      (G'.sheafPushforwardContinuous RingCat.{u} (K.over X) (J.over Y)).obj (R.over Y) :=
-    ((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ
-  have : IsIso a := Functor.map_isIso _ φ
-  have : (pushforward.{u} a).IsLeftAdjoint := isLeftAdjoint_pushforward_of_isIso a
-  infer_instance
+  exact (P.pushforward G φ η
+    (preservesColimitsOfSize_pushforward_overPost_comp_overMap G φ)).isFiniteType
 
 end map
 

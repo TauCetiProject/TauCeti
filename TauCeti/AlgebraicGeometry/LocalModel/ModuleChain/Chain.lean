@@ -30,12 +30,19 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.ModuleChain D R`: chains of modules of type `𝓛` over `R`.
 * `TauCeti.ELDatum.ModuleChain.standard`, `TauCeti.ELDatum.ModuleChain.baseChange`: the standard
   chain, and extension of scalars of chains.
+* `TauCeti.ELDatum.ModuleChain.isoSetoid D R`: the relation of being isomorphic on chains.
 
 ## Main results
 
 * `TauCeti.ELDatum.isLocallyStandard_standard`: the standard system is a chain of modules.
 * `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.baseChange`: the local conditions are stable
   under extension of scalars.
+* `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finite`,
+  `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finitePresentation`,
+  `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.projective`: the modules of a chain are finite,
+  and they are finitely presented, or projective, if the lattices are.
+* `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system over a nontrivial ring
+  have rank `dim V` if the lattices are free and `K` is the fraction field of `O`.
 
 ## References
 
@@ -78,6 +85,24 @@ def latticeSystem : D.PeriodicSystem O where
       simp [smul_smul, mul_assoc]
   map_map b c _ _ _ _ _ _ v := Subtype.ext <| (mul_smul ((c : Bˣ) : B) ((b : Bˣ) : B) (v : V)).symm
   map_eq_action b a hab _ _ v := Subtype.ext <| congrArg (· • (v : V)) hab
+
+-- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
+instance (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
+  inferInstanceAs (Module.Finite O Λ.toSubmodule)
+
+instance (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
+    Module.FinitePresentation O (D.latticeSystem.obj Λ) :=
+  inferInstanceAs (Module.FinitePresentation O Λ.toSubmodule)
+
+instance (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
+    Module.Projective O (D.latticeSystem.obj Λ) :=
+  inferInstanceAs (Module.Projective O Λ.toSubmodule)
+
+/-- The lattices of an EL datum are finitely generated over `O`. The modules `R ⊗ Λ` of the standard
+system are then finitely generated over `R`, by `PeriodicSystem.finite_baseChange_obj`. -/
+instance finite_latticeSystem_obj (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
+  -- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
+  Submodule.IsLattice.finite K Λ.toSubmodule
 
 @[simp]
 theorem coe_latticeSystem_action (Λ : D.Lattice) (a : D.order) (v : Λ.toSubmodule) :
@@ -122,6 +147,17 @@ theorem range_latticeSystem_transition {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
 noncomputable abbrev standard (R : Type u) [CommRing R] [Algebra O R] : D.PeriodicSystem R :=
   D.latticeSystem.baseChange R
 
+/-- If `K` is the fraction field of `O` and the lattice `Λ` is free, for instance if `O` is a
+discrete valuation ring, the module `R ⊗ Λ` of the standard system over a nontrivial ring `R` has
+rank `dim V`. -/
+theorem finrank_standard_obj [IsFractionRing O K] (R : Type u) [CommRing R] [Nontrivial R]
+    [Algebra O R] (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] :
+    Module.finrank R ((D.standard R).obj Λ) = Module.finrank K V :=
+  have := IsDomain.of_faithfulSMul O K
+  -- The module `(D.standard R).obj Λ` is `R ⊗[O] Λ.toSubmodule` by definition.
+  (Module.finrank_baseChange (R := R) (S := O) (M' := Λ.toSubmodule)).trans <|
+    Λ.toSubmodule.finrank_eq_finrank K Submodule.IsFullLattice.span_eq_top
+
 end LatticeSystem
 
 namespace PeriodicSystem
@@ -142,6 +178,22 @@ structure IsLocallyStandard (P : D.PeriodicSystem R) : Prop where
     (P.quotient h.le).IsLocallyIsomorphic ((D.latticeSystem.quotient h.le).baseChange R)
 
 namespace IsLocallyStandard
+
+/-- The modules of a chain are finite. -/
+theorem finite {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard) (Λ : D.Lattice) :
+    Module.Finite R (P.obj Λ) :=
+  (hP.isLocallyIsomorphic_rep Λ).finite
+
+/-- The modules of a chain are finitely presented if the lattices are. -/
+theorem finitePresentation {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard)
+    (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
+    Module.FinitePresentation R (P.obj Λ) :=
+  (hP.isLocallyIsomorphic_rep Λ).finitePresentation
+
+/-- The modules of a chain are projective if the lattices are projective. -/
+theorem projective {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard)
+    (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] : Module.Projective R (P.obj Λ) :=
+  (hP.isLocallyIsomorphic_rep Λ).projective
 
 /-- The local conditions for a chain of modules are invariant under isomorphism. -/
 theorem of_iso {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
@@ -197,6 +249,17 @@ noncomputable def standard (R : Type u) [CommRing R] [Algebra O R] : D.ModuleCha
 
 variable {D} {R : Type u} [CommRing R] [Algebra O R]
 
+instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
+    Module.Projective R (M.obj Λ) :=
+  M.isLocallyStandard.projective Λ
+
+instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) : Module.Finite R (M.obj Λ) :=
+  M.isLocallyStandard.finite Λ
+
+instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
+    Module.FinitePresentation R (M.obj Λ) :=
+  M.isLocallyStandard.finitePresentation Λ
+
 /-- The extension of scalars `Λ ↦ S ⊗ M_Λ` of a chain of modules along a map `R → S` of
 `O`-algebras. -/
 @[expose, simps toPeriodicSystem]
@@ -213,13 +276,26 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
     ((standard D R).baseChange S).toPeriodicSystem.Iso (standard D S).toPeriodicSystem :=
   D.latticeSystem.baseChangeTowerIso R S
 
-/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ`. -/
+/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ` for the tower
+`O → R → S`. -/
 @[simp]
 theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
     [IsScalarTower O R S] (Λ : D.Lattice) :
     (standardBaseChangeIso D R S).equiv Λ =
-      Representation.baseChangeTowerEquiv (D.latticeSystem.rep Λ) :=
-  D.latticeSystem.baseChangeTowerIso_equiv R S Λ
+      (D.latticeSystem.baseChangeTowerIso R S).equiv Λ :=
+  (rfl)
+
+variable (D R) in
+/-- The relation of being isomorphic on chains of modules over `R`. -/
+def isoSetoid : Setoid (ModuleChain.{u, w} D R) where
+  r M M' := Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem)
+  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
+
+/-- Two chains of modules are related by `isoSetoid` exactly when they are isomorphic. -/
+@[simp]
+theorem isoSetoid_r {M M' : ModuleChain.{u, w} D R} :
+    (isoSetoid D R).r M M' ↔ Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem) :=
+  Iff.rfl
 
 end ModuleChain
 

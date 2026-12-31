@@ -31,7 +31,10 @@ two pieces, which gives the composition maps
 and `markedRight : markedSpace e x z × M z y → markedSpace e x y`, `((u, τ), v) ↦ (ι (u, v), τ)`,
 where `ℓ(u)` is the length of `e x z u` (`TauCeti.markedLeft`, `TauCeti.markedRight`). When `ι` is
 associative, so are they (`TauCeti.markedLeft_assoc`, `TauCeti.markedRight_markedLeft`,
-`TauCeti.markedRight_assoc`), as the boundary of a continuation chain system requires.
+`TauCeti.markedRight_assoc`), as the boundary of a continuation chain system requires. The marked
+spaces and these composition maps are defined more generally for spaces `N x y`, with `x ∈ P` and
+`y` in a second index set, on which the `M x y` act through maps `κ x z y : M x z × N z y → N x y`,
+such as the spaces of continuation trajectories.
 
 A twisting chain system `S` on the `M x y` has no chains for the stationary trajectories from `x`
 to itself, which the continuation trajectories of a constant homotopy contain. They enter as the
@@ -73,6 +76,8 @@ length one, constant when `H` fixes these points.
 * `TauCeti.markedSpace e x y`: the points of `M x y` with a marked time on their paths.
 * `TauCeti.markedLeft`, `TauCeti.markedRight`: the composition maps of the marked spaces.
 * `TauCeti.markStart`, `TauCeti.markEnd`: a point marked at the start or at the end of its path.
+* `TauCeti.forgetMark`, `TauCeti.markedSpaceContraction`: forgetting the mark, and the contraction
+  of the marked space onto the points marked at the start.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy`: the marked homotopies of a twisting chain system.
 * `TauCeti.markedLoopEvaluation`: the evaluation of the marked spaces into Moore loops, switching
   from `θ₀` to `θ₁` at the marked time.
@@ -106,100 +111,185 @@ open scoped NNReal
 
 namespace TauCeti
 
-variable {P : Type*} {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)] {B : Type*}
-  [TopologicalSpace B]
+variable {P Q : Type*} {B : Type*} [TopologicalSpace B]
 
 /-! ### The marked spaces and their composition maps -/
 
-/-- The points `u` of `M x y` together with a **marked time** `τ` on their Moore paths `e x y u`,
+section Marked
+
+variable {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
+
+/-- The points `u` of `N x y` together with a **marked time** `τ` on their Moore paths `e x y u`,
 `τ ≤ length (e x y u)`. -/
-def markedSpace (e : ∀ x y, C(M x y, MoorePath B)) (x y : P) : Set (M x y × ℝ≥0) :=
+def markedSpace (e : ∀ x y, C(N x y, MoorePath B)) (x : P) (y : Q) : Set (N x y × ℝ≥0) :=
   {p | p.2 ≤ (e x y p.1).length}
 
 @[simp]
-theorem mem_markedSpace {e : ∀ x y, C(M x y, MoorePath B)} {x y : P} {p : M x y × ℝ≥0} :
+theorem mem_markedSpace {e : ∀ x y, C(N x y, MoorePath B)} {x : P} {y : Q} {p : N x y × ℝ≥0} :
     p ∈ markedSpace e x y ↔ p.2 ≤ (e x y p.1).length :=
   Iff.rfl
 
-variable {e : ∀ x y, C(M x y, MoorePath B)} {ι : ∀ x y z, C(M x y × M y z, M x z)}
-  (hl : ∀ x z y u v, (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length)
+section MarkPoint
 
-/-- The **composition map marking the second piece**: a point `u` of `M x z` followed by a point
-`v` of `M z y` marked at time `τ` gives `ι (u, v)`, marked at the time `ℓ(u) + τ` at which its path
-reaches the mark of `v`. -/
-def markedLeft (x z y : P) : C(M x z × markedSpace e z y, markedSpace e x y) where
-  toFun p := ⟨(ι x z y (p.1, p.2.val.1), (e x z p.1).length + p.2.val.2), by
-    simp only [mem_markedSpace, hl]
-    exact add_le_add le_rfl (mem_markedSpace.1 p.2.property)⟩
-  continuous_toFun := by fun_prop
+variable (e : ∀ x y, C(N x y, MoorePath B)) (x : P) (y : Q)
 
-/-- The **composition map marking the first piece**: a point `u` of `M x z` marked at time `τ`
-followed by a point `v` of `M z y` gives `ι (u, v)`, marked at the same time `τ`. -/
-def markedRight (x z y : P) : C(markedSpace e x z × M z y, markedSpace e x y) where
-  toFun p := ⟨(ι x z y (p.1.val.1, p.2), p.1.val.2), by
-    simp only [mem_markedSpace, hl]
-    exact (mem_markedSpace.1 p.1.property).trans le_self_add⟩
-  continuous_toFun := by fun_prop
-
-@[simp]
-theorem coe_markedLeft (x z y : P) (u : M x z) (v : markedSpace e z y) :
-    (markedLeft hl x z y (u, v) : M x y × ℝ≥0) =
-      (ι x z y (u, v.val.1), (e x z u).length + v.val.2) :=
-  (rfl)
-
-@[simp]
-theorem coe_markedRight (x z y : P) (u : markedSpace e x z) (v : M z y) :
-    (markedRight hl x z y (u, v) : M x y × ℝ≥0) = (ι x z y (u.val.1, v), u.val.2) :=
-  (rfl)
-
-variable (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
-  ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c)))
-include hι
-
-/-- The composition map marking the second piece is associative with `ι`. -/
-theorem markedLeft_assoc (x w z y : P) (a : M x w) (b : M w z) (c : markedSpace e z y) :
-    markedLeft hl x z y (ι x w z (a, b), c) = markedLeft hl x w y (a, markedLeft hl w z y (b, c)) :=
-  Subtype.ext <| Prod.ext (hι ..) <| by simp [hl, add_assoc]
-
-/-- Marking the middle piece of a triple composition does not depend on the order of the
-compositions. -/
-theorem markedRight_markedLeft (x w z y : P) (a : M x w) (b : markedSpace e w z) (c : M z y) :
-    markedRight hl x z y (markedLeft hl x w z (a, b), c) =
-      markedLeft hl x w y (a, markedRight hl w z y (b, c)) :=
-  Subtype.ext <| Prod.ext (hι ..) rfl
-
-/-- The composition map marking the first piece is associative with `ι`. -/
-theorem markedRight_assoc (x w z y : P) (a : markedSpace e x w) (b : M w z) (c : M z y) :
-    markedRight hl x z y (markedRight hl x w z (a, b), c) =
-      markedRight hl x w y (a, ι w z y (b, c)) :=
-  Subtype.ext <| Prod.ext (hι ..) rfl
-
-omit hι
-
-/-! ### Marked homotopies of twisting chain systems -/
-
-variable (e) in
-/-- A point of `M x y` **marked at the start** of its path, at time `0`. -/
-def markStart (x y : P) : C(M x y, markedSpace e x y) where
+/-- A point of `N x y` **marked at the start** of its path, at time `0`. -/
+def markStart : C(N x y, markedSpace e x y) where
   toFun u := ⟨(u, 0), mem_markedSpace.2 bot_le⟩
   continuous_toFun := (continuous_id.prodMk continuous_const).subtype_mk _
 
-variable (e) in
-/-- A point of `M x y` **marked at the end** of its path, at its length. -/
-def markEnd (x y : P) : C(M x y, markedSpace e x y) where
+/-- A point of `N x y` **marked at the end** of its path, at its length. -/
+def markEnd : C(N x y, markedSpace e x y) where
   toFun u := ⟨(u, (e x y u).length), mem_markedSpace.2 le_rfl⟩
   continuous_toFun :=
     (continuous_id.prodMk (MoorePath.continuous_length.comp (e x y).continuous)).subtype_mk _
 
+/-- **Forgetting the mark** of a marked point. -/
+def forgetMark : C(markedSpace e x y, N x y) :=
+  ContinuousMap.fst.comp (ContinuousMap.subtypeVal (markedSpace e x y))
+
+variable {x y}
+
 @[simp]
-theorem coe_markStart (x y : P) (u : M x y) :
-    (markStart e x y u : M x y × ℝ≥0) = (u, 0) :=
+theorem coe_markStart (u : N x y) : (markStart e x y u : N x y × ℝ≥0) = (u, 0) :=
   (rfl)
 
 @[simp]
-theorem coe_markEnd (x y : P) (u : M x y) :
-    (markEnd e x y u : M x y × ℝ≥0) = (u, (e x y u).length) :=
+theorem coe_markEnd (u : N x y) : (markEnd e x y u : N x y × ℝ≥0) = (u, (e x y u).length) :=
   (rfl)
+
+@[simp]
+theorem forgetMark_apply (p : markedSpace e x y) : forgetMark e x y p = p.val.1 :=
+  (rfl)
+
+variable (x y)
+
+/-- **The contraction of the marked space** `((u, τ), t) ↦ (u, t τ)`, from marking every point at
+the start to the identity; it does not move the point `u` of `N x y`. -/
+def markedSpaceContraction :
+    ((markStart e x y).comp (forgetMark e x y)).Homotopy (ContinuousMap.id (markedSpace e x y))
+    where
+  toFun p := ⟨(p.2.val.1, unitInterval.toNNReal p.1 * p.2.val.2), mem_markedSpace.2 <|
+    (mul_le_of_le_one_left bot_le (by
+      rw [← NNReal.coe_le_coe, unitInterval.coe_toNNReal, NNReal.coe_one]
+      exact p.1.property.2)).trans (mem_markedSpace.1 p.2.property)⟩
+  continuous_toFun := by
+    refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
+    exact (unitInterval.toNNReal_continuous.comp continuous_fst).mul (by fun_prop)
+  map_zero_left p := Subtype.ext <| Prod.ext rfl <| by simp
+  map_one_left p := Subtype.ext <| Prod.ext rfl <| by simp
+
+@[simp]
+theorem coe_markedSpaceContraction_apply (t : unitInterval) (p : markedSpace e x y) :
+    (markedSpaceContraction e x y (t, p) : N x y × ℝ≥0) =
+      (p.val.1, unitInterval.toNNReal t * p.val.2) :=
+  (rfl)
+
+/-- The contraction of the marked space does not move the points of `N x y`. -/
+theorem forgetMark_markedSpaceContraction (t : unitInterval) (p : markedSpace e x y) :
+    forgetMark e x y (markedSpaceContraction e x y (t, p)) = forgetMark e x y p :=
+  (rfl)
+
+end MarkPoint
+
+variable {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)]
+  {e : ∀ x y, C(M x y, MoorePath B)} {p : ∀ x y, C(N x y, MoorePath B)}
+  {κ : ∀ x y z, C(M x y × N y z, N x z)}
+  (hl : ∀ x z y u v, (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length)
+
+/-- The **composition map marking the second piece**: a point `u` of `M x z` followed by a point
+`v` of `N z y` marked at time `τ` gives `κ (u, v)`, marked at the time `ℓ(u) + τ` at which its path
+reaches the mark of `v`. -/
+def markedLeft (x z : P) (y : Q) : C(M x z × markedSpace p z y, markedSpace p x y) where
+  toFun w := ⟨(κ x z y (w.1, w.2.val.1), (e x z w.1).length + w.2.val.2), by
+    simp only [mem_markedSpace, hl]
+    exact add_le_add le_rfl (mem_markedSpace.1 w.2.property)⟩
+  continuous_toFun := by fun_prop
+
+/-- The **composition map marking the first piece**: a point `u` of `M x z` marked at time `τ`
+followed by a point `v` of `N z y` gives `κ (u, v)`, marked at the same time `τ`. -/
+def markedRight (x z : P) (y : Q) : C(markedSpace e x z × N z y, markedSpace p x y) where
+  toFun w := ⟨(κ x z y (w.1.val.1, w.2), w.1.val.2), by
+    simp only [mem_markedSpace, hl]
+    exact (mem_markedSpace.1 w.1.property).trans le_self_add⟩
+  continuous_toFun := by fun_prop
+
+@[simp]
+theorem coe_markedLeft (x z : P) (y : Q) (u : M x z) (v : markedSpace p z y) :
+    (markedLeft hl x z y (u, v) : N x y × ℝ≥0) =
+      (κ x z y (u, v.val.1), (e x z u).length + v.val.2) :=
+  (rfl)
+
+@[simp]
+theorem coe_markedRight (x z : P) (y : Q) (u : markedSpace e x z) (v : N z y) :
+    (markedRight hl x z y (u, v) : N x y × ℝ≥0) = (κ x z y (u.val.1, v), u.val.2) :=
+  (rfl)
+
+section Break
+
+variable {R : Type*} [CommRing R]
+
+/-- A composite at the source marked at its start is a composite marked at the start of its first
+piece. -/
+theorem cubicalChainSumMap_markStart_source (x z : P) (y : Q)
+    (a : normalizedCubicalChainAlgebra (M x z) R) (b : normalizedCubicalChainAlgebra (N z y) R) :
+    cubicalChainSumMap R (markStart p x y) (cubicalChainSumPairing R (κ x z y) a b) =
+      cubicalChainSumPairing R (markedRight hl x z y)
+        (cubicalChainSumMap R (markStart e x z) a) b := by
+  rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedRight hl x z y)
+    (h := markStart e x z) (h' := ContinuousMap.id (N z y))
+    (fun u v ↦ Subtype.ext <| by simp), cubicalChainSumMap_id, LinearMap.id_apply]
+
+/-- Marking a composite at the end of its first piece is marking it at the start of its second
+piece. -/
+theorem cubicalChainSumPairing_markedRight_markEnd (x z : P) (y : Q)
+    (a : normalizedCubicalChainAlgebra (M x z) R) (b : normalizedCubicalChainAlgebra (N z y) R) :
+    cubicalChainSumPairing R (markedRight hl x z y) (cubicalChainSumMap R (markEnd e x z) a) b =
+      cubicalChainSumPairing R (markedLeft hl x z y) a
+        (cubicalChainSumMap R (markStart p z y) b) := by
+  have h₁ := cubicalChainSumPairing_comp_prodMap (markedLeft hl x z y)
+    (ContinuousMap.id (M x z)) (markStart p z y) a b
+  have h₂ := cubicalChainSumPairing_comp_prodMap (markedRight hl x z y) (markEnd e x z)
+    (ContinuousMap.id (N z y)) a b
+  rw [cubicalChainSumMap_id, LinearMap.id_apply] at h₁ h₂
+  rw [← h₁, ← h₂]
+  exact congrArg (fun f ↦ cubicalChainSumPairing R f a b)
+    (ContinuousMap.ext fun ⟨u, v⟩ ↦ Subtype.ext <| by simp)
+
+end Break
+
+variable {ι : ∀ x y z, C(M x y × M y z, M x z)}
+  (hl' : ∀ x z y u v, (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length)
+  (hκ : ∀ x w z y (a : M x w) (b : M w z) (c : N z y),
+    κ x z y (ι x w z (a, b), c) = κ x w y (a, κ w z y (b, c)))
+include hκ
+
+include hl' in
+/-- The composition map marking the second piece is associative with `ι`. -/
+theorem markedLeft_assoc (x w z : P) (y : Q) (a : M x w) (b : M w z) (c : markedSpace p z y) :
+    markedLeft hl x z y (ι x w z (a, b), c) = markedLeft hl x w y (a, markedLeft hl w z y (b, c)) :=
+  Subtype.ext <| Prod.ext (hκ ..) <| by simp [hl', add_assoc]
+
+/-- Marking the middle piece of a triple composition does not depend on the order of the
+compositions. -/
+theorem markedRight_markedLeft (x w z : P) (y : Q) (a : M x w) (b : markedSpace e w z)
+    (c : N z y) : markedRight hl x z y (markedLeft hl' x w z (a, b), c) =
+      markedLeft hl x w y (a, markedRight hl w z y (b, c)) :=
+  Subtype.ext <| Prod.ext (hκ ..) rfl
+
+/-- The composition map marking the first piece is associative with `ι`. -/
+theorem markedRight_assoc (x w z : P) (y : Q) (a : markedSpace e x w) (b : M w z) (c : N z y) :
+    markedRight hl x z y (markedRight hl' x w z (a, b), c) =
+      markedRight hl x w y (a, κ w z y (b, c)) :=
+  Subtype.ext <| Prod.ext (hκ ..) rfl
+
+end Marked
+
+/-! ### Marked homotopies of twisting chain systems -/
+
+variable {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)]
+  {e : ∀ x y, C(M x y, MoorePath B)} {ι : ∀ x y z, C(M x y × M y z, M x z)}
+  (hl : ∀ x z y u v, (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length)
 
 namespace TwistingChainSystem
 
@@ -251,28 +341,6 @@ end MarkedHomotopy
 
 variable (S : TwistingChainSystem ind ι R)
 
-omit [Fintype P] in
-variable (e) in
-/-- Forgetting the mark of a marked point. -/
-private def forgetMark (x y : P) : C(markedSpace e x y, M x y) :=
-  ContinuousMap.fst.comp (ContinuousMap.subtypeVal (markedSpace e x y))
-
-omit [Fintype P] in
-/-- The homotopy `((u, τ), t) ↦ (u, t τ)` from marking every point at the start to the identity of
-the marked space; it does not move the point `u` of `M x y`. -/
-private def markedSpaceContraction (x y : P) :
-    ((markStart e x y).comp (forgetMark e x y)).Homotopy (ContinuousMap.id (markedSpace e x y))
-    where
-  toFun p := ⟨(p.2.val.1, unitInterval.toNNReal p.1 * p.2.val.2), mem_markedSpace.2 <|
-    (mul_le_of_le_one_left bot_le (by
-      rw [← NNReal.coe_le_coe, unitInterval.coe_toNNReal, NNReal.coe_one]
-      exact p.1.property.2)).trans (mem_markedSpace.1 p.2.property)⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
-    exact (unitInterval.toNNReal_continuous.comp continuous_fst).mul (by fun_prop)
-  map_zero_left p := Subtype.ext <| Prod.ext rfl <| by simp [forgetMark]
-  map_one_left p := Subtype.ext <| Prod.ext rfl <| by simp
-
 /-- The boundary of the right-hand side of the marked homotopy equation vanishes, once the equation
 holds at the pairs of smaller index difference. -/
 private theorem cubicalChainDifferential_markedHomotopySum
@@ -299,25 +367,9 @@ private theorem cubicalChainDifferential_markedHomotopySum
     rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedLeft hl x z y)
       (h := ContinuousMap.id (M x z)) (h' := markEnd e z y)
       (fun u v ↦ Subtype.ext <| Prod.ext rfl (hl ..)), cubicalChainSumMap_id, LinearMap.id_apply]
-  have hB (z : P) : cubicalChainSumPairing R (markedLeft hl x z y) (S.chain x z)
-      (cubicalChainSumMap R (markStart e z y) (S.chain z y)) =
-        cubicalChainSumPairing R (markedRight hl x z y)
-          (cubicalChainSumMap R (markEnd e x z) (S.chain x z)) (S.chain z y) := by
-    have h₁ := cubicalChainSumPairing_comp_prodMap (markedLeft hl x z y) (ContinuousMap.id (M x z))
-      (markStart e z y) (S.chain x z) (S.chain z y)
-    have h₂ := cubicalChainSumPairing_comp_prodMap (markedRight hl x z y) (markEnd e x z)
-      (ContinuousMap.id (M z y)) (S.chain x z) (S.chain z y)
-    rw [cubicalChainSumMap_id, LinearMap.id_apply] at h₁ h₂
-    rw [← h₁, ← h₂]
-    exact congrArg (fun f ↦ cubicalChainSumPairing R f (S.chain x z) (S.chain z y))
-      (ContinuousMap.ext fun ⟨u, v⟩ ↦ Subtype.ext <| by simp)
-  have hC (z : P) : cubicalChainSumMap R (markStart e x y)
-      (cubicalChainSumPairing R (ι x z y) (S.chain x z) (S.chain z y)) =
-        cubicalChainSumPairing R (markedRight hl x z y)
-          (cubicalChainSumMap R (markStart e x z) (S.chain x z)) (S.chain z y) := by
-    rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedRight hl x z y)
-      (h := markStart e x z) (h' := ContinuousMap.id (M z y)) (fun u v ↦ Subtype.ext <| by simp),
-      cubicalChainSumMap_id, LinearMap.id_apply]
+  have hB (z : P) :=
+    (cubicalChainSumPairing_markedRight_markEnd hl x z y (S.chain x z) (S.chain z y)).symm
+  have hC (z : P) := cubicalChainSumMap_markStart_source hl x z y (S.chain x z) (S.chain z y)
   have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
     Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
   have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=
@@ -329,8 +381,9 @@ private theorem cubicalChainDifferential_markedHomotopySum
         cubicalChainSumMap R (markStart e x y) (S.chain x y)) hη
       (fun x y ↦ sub_mem (cubicalChainSumMap_mem _ (S.mem_graded x y))
         (cubicalChainSumMap_mem _ (S.mem_graded x y)))
-      (fun w z ↦ markedLeft_assoc hl hι x w z y) (fun w z ↦ markedRight_markedLeft hl hι x w z y)
-      (fun w z ↦ markedRight_assoc hl hι x w z y)
+      (fun w z ↦ markedLeft_assoc hl hl hι x w z y)
+      (fun w z ↦ markedRight_markedLeft hl hl hι x w z y)
+      (fun w z ↦ markedRight_assoc hl hl hι x w z y)
       (fun z _ _ ↦ hd z y (by omega)) (fun z _ _ ↦ hd x z (by omega))]
   simp only [twistingChainSum_def, map_sum, map_zsmul_unit, map_sub, LinearMap.sub_apply,
     smul_sub, Finset.sum_sub_distrib, hA, hB, hC, hσ, hε, Units.neg_smul, Finset.sum_neg_distrib]
@@ -394,9 +447,10 @@ theorem nonempty_markedHomotopy
   have hZ := cubicalChainSumMap_forgetMark_markedHomotopySum hl S (x := x) (y := y)
     fun x' y' h ↦ (hd x' y' h).2
   -- The prism of the contraction fills the right-hand side, and forgetting the mark kills it:
-  -- the contraction does not move the point of `M x y`, by definition.
+  -- the contraction does not move the point of `M x y`.
   obtain ⟨c, hc, hdc, hφc⟩ := exists_cubicalChainDifferential_eq_sub_of_homotopy
-    (markedSpaceContraction x y) (φ := forgetMark e x y) (fun t p ↦ rfl)
+    (markedSpaceContraction e x y) (φ := forgetMark e x y)
+    (forgetMark_markedSpaceContraction e x y)
     (add_mem (sub_mem (cubicalChainSumMap_mem _ (S.mem_graded x y))
       (cubicalChainSumMap_mem _ (S.mem_graded x y)))
       (continuationChainSum_mem S.chain S.chain η S.mem_graded S.mem_graded hη x y))
@@ -409,19 +463,23 @@ end TwistingChainSystem
 
 /-! ### The evaluation of the marked spaces into Moore loops -/
 
+/-- When the evaluation into Moore paths takes the composition maps to concatenations, the lengths
+of the paths add up along the composition maps, as the composition maps of the marked spaces
+require. -/
+theorem length_eq_add_of_eq_trans {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
+    {p : ∀ x y, C(N x y, MoorePath B)} {κ : ∀ x y z, C(M x y × N y z, N x z)} {c : P → B}
+    (hp₀ : ∀ x y n, (p x y n).source = c x) (he₁ : ∀ x y u, (e x y u).target = c y)
+    (hpκ : ∀ x z y u v, p x y (κ x z y (u, v)) =
+      (e x z u).trans (p z y v) ((he₁ x z u).trans (hp₀ z y v).symm))
+    (x z : P) (y : Q) (u : M x z) (v : N z y) :
+    (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length := by
+  rw [hpκ, MoorePath.length_trans]
+
 variable {X : Type*} [TopologicalSpace X] {x₀ : X} {c : P → B}
   (he₀ : ∀ x y u, (e x y u).source = c x) (he₁ : ∀ x y u, (e x y u).target = c y)
   (he : ∀ x z y u v, e x y (ι x z y (u, v)) =
     (e x z u).trans (e z y v) ((he₁ x z u).trans (he₀ z y v).symm))
   {θ₀ θ₁ : C(B, X)} (hθ₀ : ∀ x, θ₀ (c x) = x₀) (hθ₁ : ∀ x, θ₁ (c x) = x₀) (H : θ₀.Homotopy θ₁)
-
-include he in
-/-- When the evaluation into Moore paths takes the composition maps to concatenations, the lengths
-of the paths add up along the composition maps, as the composition maps of the marked spaces
-require. -/
-theorem length_eq_add_of_eq_trans (x z y : P) (u : M x z) (v : M z y) :
-    (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length := by
-  rw [he, MoorePath.length_trans]
 
 /-- **The evaluation of the marked spaces into Moore loops**: a point `u` of `M x y` marked at
 time `τ` goes to the Moore loop at `x₀` that follows `θ₀ ∘ e x y u` up to time `τ`, then the

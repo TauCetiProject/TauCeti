@@ -45,6 +45,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {U : Type} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
+  [ContinuousConstSMul ℝ U]
 
 open TauCeti TauCeti.BundleDistribution in
 /-- **Contraction in a cut-off frame.** For a cutoff `ψ` supported in the base set of a
@@ -56,7 +58,7 @@ theorem Bundle.Trivialization.sum_smulLeftDualCLM_mapCLM_cutoffDualFrame
     (hψ : tsupport ψ ⊆ t.baseSet) {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (T : BundleDistribution I M F V) :
+    (T : BundleDistribution I M F V U) :
     ∑ j, BundleTest.smulLeftDualCLM
         (contractSection hε (t.cutoffFrameSection ψ hψ (Module.finBasis ℝ F j)))
         (mapCLM (t.contMDiff_cutoffDualFrame hψ
@@ -89,7 +91,7 @@ theorem sum_smulLeftDualCLM_mapCLM_dualFrame (d : FrameCutoff I F V)
     {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (T : BundleDistribution I M F V) :
+    (T : BundleDistribution I M F V U) :
     ∑ j, BundleTest.smulLeftDualCLM (contractSection hε (d.frame j))
         (mapCLM (d.contMDiff_dualFrame j) T) =
       BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) := by

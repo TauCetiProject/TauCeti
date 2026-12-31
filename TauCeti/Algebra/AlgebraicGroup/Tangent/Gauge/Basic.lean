@@ -47,6 +47,7 @@ nonreduced ones included.
 ## Main definitions
 
 * `Derivation.pointRightLogDeriv D g`: the right logarithmic derivative `(D ∘ g) ⋆ g⁻¹`.
+* `Derivation.pointRightLogDerivLinearMap g`: the same as a `B`-linear map in `D`.
 * `Derivation.pointGauge D g A`: the gauge action `Ad g A - dlog g`.
 * `Derivation.pointGaugeMulAction D`: the gauge action as a `MulAction`, installed locally.
 * `Derivation.pointGaugeStabilizer D A`: the stabilizer of the connection `D + A`.
@@ -56,6 +57,7 @@ nonreduced ones included.
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
 * `Derivation.pointRightLogDeriv_smul`, `Derivation.zero_pointRightLogDeriv`: compatibility with
   rescaling the derivation, and vanishing for the zero derivation.
+* `Derivation.toConv_comp_toLinearMap_inv`: the derivative of the inverse of a point.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.pointRightLogDeriv_mapValue_ofId`: `dlog g = 0` for a constant point `g`.
 * `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
@@ -86,7 +88,9 @@ nonreduced ones included.
 * E. Frenkel, *Langlands correspondence for loop groups*, Cambridge Stud. Adv. Math. 103 (2007),
   §1.2.4, (1.2-4), and §1.2.6, (1.2-7).
 * E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
-  algebras*, §1.1, (1.2).
+  algebras*, §1.1, (1.2). The derivative term is printed there as `g⁻¹ · d(g)`, a left logarithmic
+  derivative. This file uses the right logarithmic derivative `(Dg) g⁻¹`, as in (1.2-4) of the
+  first reference.
 -/
 
 public section
@@ -192,6 +196,21 @@ theorem toConv_algEquivSelf_comp_adDerivation (g : WithConv (H →ₐ[R] B))
     LinearMap.algHom_comp_convMul_distrib, ofConv_toConv, toConv_ofConv]
   simp only [AlgEquiv.toAlgHom_toLinearMap, WithConv.algEquivSelf_comp_pointsMulEquiv_symm]
 
+/-- The convolution powers of `Ad g d`, read in the coefficient algebra, are the convolution
+conjugates `g ⋆ dⁿ ⋆ g⁻¹` of the convolution powers of `d`. -/
+theorem toConv_algEquivSelf_comp_adDerivation_pow (g : WithConv (H →ₐ[R] B))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) (n : ℕ) :
+    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+        ↑(adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) d)) ^ n =
+      toConv g.ofConv.toLinearMap *
+        toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ ↑d) ^ n *
+          toConv (g⁻¹).ofConv.toLinearMap := by
+  let c : (WithConv (H →ₗ[R] B))ˣ :=
+    ⟨toConv g.ofConv.toLinearMap, toConv (g⁻¹).ofConv.toLinearMap,
+      algHom_toConv_mul_toConv_inv g, algHom_toConv_inv_mul_toConv g⟩
+  rw [toConv_algEquivSelf_comp_adDerivation]
+  simpa only [c, Units.val_mk, Units.inv_mk] using c.conj_pow _ n
+
 /-- Rescaling the derivation rescales the right logarithmic derivative. -/
 theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
     (b • D).pointRightLogDeriv g = b • D.pointRightLogDeriv g := by
@@ -203,6 +222,28 @@ theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
   rw [algEquivSelf_derivation_smul_apply, algEquivSelf_pointRightLogDeriv_apply,
     algEquivSelf_pointRightLogDeriv_apply, h, smul_mul_assoc, ofConv_smul, LinearMap.smul_apply,
     smul_eq_mul]
+
+/-- The right logarithmic derivative is additive in the derivation. -/
+theorem add_pointRightLogDeriv (D' : Derivation R B B) (g : WithConv (H →ₐ[R] B)) :
+    (D + D').pointRightLogDeriv g = D.pointRightLogDeriv g + D'.pointRightLogDeriv g := by
+  apply toConv_algEquivSelf_comp_inj.mp
+  rw [Derivation.coe_add_linearMap, LinearMap.comp_add, toConv_add,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, toConv_algEquivSelf_comp_pointRightLogDeriv,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, Derivation.coe_add_linearMap, LinearMap.add_comp,
+    toConv_add, add_mul]
+
+/-- The right logarithmic derivative of a fixed point `g ∈ G(B)`, as a `B`-linear map in the
+derivation: the pullback along `g` of the right-invariant Maurer–Cartan form of `G`. -/
+noncomputable def pointRightLogDerivLinearMap (g : WithConv (H →ₐ[R] B)) :
+    Derivation R B B →ₗ[B] Derivation R H (Bialgebra.CounitAlgebra R H B) where
+  toFun D := D.pointRightLogDeriv g
+  map_add' D D' := D.add_pointRightLogDeriv D' g
+  map_smul' b D := D.pointRightLogDeriv_smul b g
+
+@[simp]
+theorem pointRightLogDerivLinearMap_apply (g : WithConv (H →ₐ[R] B)) :
+    pointRightLogDerivLinearMap g D = D.pointRightLogDeriv g :=
+  (rfl)
 
 /-- The identity point has zero logarithmic derivative. -/
 @[simp]
@@ -331,6 +372,23 @@ section CommRing
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
+
+/-- Differentiating the inverse of a point: `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`. -/
+theorem toConv_comp_toLinearMap_inv (g : WithConv (H →ₐ[R] B)) :
+    toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
+      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
+        toConv (g⁻¹).ofConv.toLinearMap)) := by
+  -- `D` kills the identity point, whose values are scalars.
+  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
+    refine ofConv_injective (LinearMap.ext fun a => ?_)
+    simp [LinearMap.convOne_apply]
+  -- Differentiate `g ⋆ g⁻¹ = 1` and multiply by `g⁻¹` on the left.
+  have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
+    (toConv (g⁻¹).ofConv.toLinearMap)
+  rw [WithConv.algHom_toConv_mul_toConv_inv, hD1, ofConv_toConv, ofConv_toConv] at h
+  rw [← one_mul (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
+    ← WithConv.algHom_toConv_inv_mul_toConv g, mul_assoc, eq_neg_of_add_eq_zero_right h.symm,
+    mul_neg]
 
 /-- The logarithmic derivative of an inverse: `dlog g⁻¹ = -Ad g⁻¹ (dlog g)`. -/
 theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :

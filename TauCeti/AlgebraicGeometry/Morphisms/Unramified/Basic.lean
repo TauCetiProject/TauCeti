@@ -15,8 +15,9 @@ A morphism of schemes is unramified when it is locally of finite type and formal
 unramified. This packages the two conditions as a morphism property, so geometric
 constructions such as the singular subscheme of a nodal family can state the usual
 unramifiedness condition directly. Since the diagonal of an unramified morphism is an open
-immersion, open immersions cancel against unramified morphisms on the right
-(`TauCeti.AlgebraicGeometry.Unramified.isOpenImmersion_hasOfPostcompProperty`). In particular, in
+immersion, open immersions and flat morphisms cancel against unramified morphisms on the right
+(`TauCeti.AlgebraicGeometry.Unramified.isOpenImmersion_hasOfPostcompProperty` and
+`TauCeti.AlgebraicGeometry.Unramified.flat_hasOfPostcompProperty`). In particular, in
 a pullback square along an unramified morphism, the lift of an open immersion is an open immersion
 (`TauCeti.AlgebraicGeometry.isOpenImmersion_lift_of_isPullback`). Both conditions satisfy fpqc
 descent, hence so does unramifiedness
@@ -75,6 +76,11 @@ theorem of_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
   { toLocallyOfFiniteType := locallyOfFiniteType_of_comp f g
     toFormallyUnramified := FormallyUnramified.of_comp f g }
 
+/-- If a composite `f ≫ g` is unramified, so is `f`, for every morphism `g`. -/
+instance hasOfPostcompProperty_top :
+    MorphismProperty.HasOfPostcompProperty @Unramified.{u} ⊤ :=
+  ⟨fun f g _ (_ : Unramified (f ≫ g)) ↦ .of_comp f g⟩
+
 instance : MorphismProperty.IsStableUnderComposition @Unramified := by
   rw [unramified_eq]
   exact MorphismProperty.IsStableUnderComposition.inf
@@ -113,6 +119,13 @@ instance isOpenImmersion_hasOfPostcompProperty :
     MorphismProperty.HasOfPostcompProperty @IsOpenImmersion @Unramified :=
   MorphismProperty.hasOfPostcompProperty_iff_le_diagonal.mpr fun _ _ f (_ : Unramified f) ↦
     inferInstanceAs (IsOpenImmersion (pullback.diagonal f))
+
+/-- If `f ≫ g` is flat and `g` is unramified, then `f` is flat, since the diagonal of an unramified
+morphism is an open immersion. -/
+instance flat_hasOfPostcompProperty :
+    MorphismProperty.HasOfPostcompProperty @Flat @Unramified :=
+  MorphismProperty.hasOfPostcompProperty_iff_le_diagonal.mpr fun _ _ f (_ : Unramified f) ↦
+    inferInstanceAs (Flat (pullback.diagonal f))
 
 instance (f : X ⟶ Y) (V : Y.Opens) [Unramified f] : Unramified (f ∣_ V) :=
   MorphismProperty.of_isPullback (isPullback_morphismRestrict f V).flip ‹Unramified f›

@@ -47,6 +47,8 @@ under the integral sign under the usual domination hypothesis.
   and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
+* `TauCeti.bddBelow_fourier_re_image`: the real part of the Fourier transform is bounded below
+  on every set.
 * `TauCeti.enorm_fourier_apply_le_eLpNorm_one`, `TauCeti.eLpNorm_fourier_top_le`:
   `‖𝓕 f w‖ₑ ≤ ‖f‖₁` and `‖𝓕 f‖_∞ ≤ ‖f‖₁`; `MeasureTheory.Integrable.memLp_fourier_top`: so the
   Fourier transform of an integrable function is in `L^∞`.
@@ -262,6 +264,14 @@ namespace TauCeti
 
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The real part of the Fourier transform is bounded below by `-∫ ‖Φ‖` on any set. -/
+theorem bddBelow_fourier_re_image (Φ : V → ℂ) (s : Set V) :
+    BddBelow ((fun ξ ↦ (𝓕 Φ ξ).re) '' s) := by
+  refine ⟨-∫ v, ‖Φ v‖, ?_⟩
+  rintro _ ⟨ξ, -, rfl⟩
+  exact neg_le_of_abs_le
+    ((Complex.abs_re_le_norm _).trans (Real.norm_fourier_le_integral_norm _ ξ))
 
 /-- Every value of the Fourier integral is bounded by the `L¹` norm: `‖𝓕 f w‖ₑ ≤ ‖f‖₁`. No
 integrability is assumed; for a function outside `L¹` the Fourier integral vanishes. -/

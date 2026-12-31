@@ -158,9 +158,12 @@ instance instEnoughInjectivesOfFinite : EnoughInjectives (HopfModuleCat k H) := 
 
 end Finite
 
-variable (k : Type u) [Field k] (H : Type v) [Ring H] [Algebra k H]
+open scoped ModuleCat.Algebra in
+instance (k : Type u) [CommSemiring k] (H : Type v) [Ring H] [Algebra k H] :
+    Linear k (HopfModuleCat k H) :=
+  inferInstanceAs (Linear k (ModuleCat.{u} H))
 
-instance : Linear k (HopfModuleCat k H) := inferInstanceAs (Linear k (ModuleCat.{u} H))
+variable (k : Type u) [Field k] (H : Type v) [Ring H] [Algebra k H]
 
 -- The carrier reduces to the native carrier, so this instance also matches carriers of plain
 -- `ModuleCat` objects. Its low priority keeps their native action preferred there; on a

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
+public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor.Basic
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
@@ -17,6 +19,9 @@ import TauCeti.CategoryTheory.Monoidal.Linear
 For a nonzero nonunit scalar, the identity of the quotient by its principal ideal
 witnesses tensor vanishing. For instance, multiplication by a prime on the integers
 annihilates the identity of the residue field under tensor product.
+
+For an algebra inverting a nonunit, tensoring with the algebra does not reflect isomorphisms
+(`IsUnit.not_reflectsIsomorphisms_tensorLeft`).
 -/
 
 public section
@@ -54,3 +59,25 @@ theorem ModuleCat.isTensorZeroDivisorHom_smul_id_iff {R : Type u} [CommRing R] (
       simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero,
         LinearMap.smul_apply, LinearMap.id_apply, LinearMap.zero_apply] using
         Module.isTorsionBy_quotient_span_singleton r (x := x)
+
+namespace IsUnit
+
+/-- Tensoring with an algebra inverting a nonunit does not reflect isomorphisms of modules.
+In particular this applies to localization away from that nonunit. -/
+theorem not_reflectsIsomorphisms_tensorLeft {R : Type u} [CommRing R] {f : R}
+    (A : Type u) [Ring A] [Algebra R A] (hu : IsUnit (algebraMap R A f)) (hf : ¬ IsUnit f) :
+    ¬ (tensorLeft (ModuleCat.of R A)).ReflectsIsomorphisms := by
+  intro h
+  let X := ModuleCat.of R (R ⧸ Ideal.span {f})
+  let F := tensorLeft (ModuleCat.of R A)
+  have : F.ReflectsIsomorphisms := h
+  have hF : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) :=
+    ⟨fun f hf ↦ (isIso_iff_of_reflects_iso f F).mp (hf ())⟩
+  have hz : IsZero (F.obj X) := ModuleCat.isZero_iff_subsingleton.mpr
+    hu.subsingleton_tensorProduct_quotient_span_singleton
+  have hX : IsZero X := hF.isZero_iff.mpr (fun _ ↦ hz)
+  have : Nontrivial (R ⧸ Ideal.span {f}) :=
+    Ideal.Quotient.nontrivial_iff.mpr (Ideal.span_singleton_ne_top hf)
+  exact not_subsingleton (R ⧸ Ideal.span {f}) (ModuleCat.isZero_iff_subsingleton.mp hX)
+
+end IsUnit

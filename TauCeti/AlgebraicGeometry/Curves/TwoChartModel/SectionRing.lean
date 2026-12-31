@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
@@ -171,38 +172,33 @@ theorem sectionRingProjInfinityChartIso_inv_ι (hF : IsFunctionField k F) (z : F
   -- identification, and `Proj.awayι` as the inverse of `Proj.basicOpenIsoSpec` followed by `ι`.
   rfl
 
-/-- Evaluation at `X = 1`, `TauCeti.Divisor.evalOne`, on the section ring of `(z)_∞`, viewed as
-landing in the functions regular wherever `z` is a unit: each `fₙ ∈ L(n (z)_∞)` is regular
+/-- Evaluation at `X = 1`, `TauCeti.coeffSubalgebra.evalOne`, on the section ring of `(z)_∞`,
+viewed as landing in the functions regular wherever `z` is a unit: each `fₙ ∈ L(n (z)_∞)` is regular
 wherever `z` is. These are the homogeneous coordinates of the overlap of the two charts. -/
 private noncomputable def overlapEvalOne (hF : IsFunctionField k F) (z : Fˣ) :
     sectionRing (poles hF z) →ₐ[k]
       holomorphyRing ({P : Place k F | (z : F) ∈ P.integers} ∩
         {P : Place k F | (z : F)⁻¹ ∈ P.integers}) :=
-  (evalOne (poles hF z)).codRestrict _ fun g ↦ mem_holomorphyRing_iff.mpr fun P hP ↦ by
+  (coeffSubalgebra.evalOne _).codRestrict _ fun g ↦ mem_holomorphyRing_iff.mpr fun P hP ↦ by
     have hP0 : (poles hF z).coeff P = 0 := (coeff_poles_eq_zero_iff hF z P).mpr hP.1
-    rw [evalOne_apply, Polynomial.eval_eq_sum_range]
-    simp only [one_pow, mul_one]
-    refine sum_mem fun n _ ↦ ?_
+    rw [coeffSubalgebra.evalOne_apply]
+    refine Polynomial.eval_mem (fun n _ ↦ ?_) (one_mem _)
     have hn := mem_riemannRochSpace_iff.mp (mem_coeffSubalgebra_iff.mp g.property n) P
     rw [WeilDivisor.coeff_nsmul, hP0, mul_zero, WithZero.exp_zero] at hn
     exact P.mem_integers_iff.mpr hn
 
 private theorem coe_overlapEvalOne (hF : IsFunctionField k F) (z : Fˣ)
-    (g : sectionRing (poles hF z)) : (overlapEvalOne hF z g : F) = evalOne (poles hF z) g :=
+    (g : sectionRing (poles hF z)) : (overlapEvalOne hF z g : F) = coeffSubalgebra.evalOne _ g :=
   AlgHom.coe_codRestrict _ _ _ g
 
 private theorem overlapEvalOne_polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     overlapEvalOne hF z (polesSectionOne hF z) = 1 := by
   apply Subtype.ext
-  rw [coe_overlapEvalOne, evalOne_of_mem (monomialDegreeOne_mem_sectionRingGrade _),
-    coe_monomialDegreeOne]
-  simp
+  simp [coe_overlapEvalOne]
 
 private theorem coe_overlapEvalOne_polesSectionGenerator (hF : IsFunctionField k F) (z : Fˣ) :
     (overlapEvalOne hF z (polesSectionGenerator hF z) : F) = z := by
-  rw [coe_overlapEvalOne, evalOne_of_mem (monomialDegreeOne_mem_sectionRingGrade _),
-    coe_monomialDegreeOne]
-  simp
+  simp [coe_overlapEvalOne]
 
 private theorem isUnit_overlapEvalOne_polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     IsUnit (overlapEvalOne hF z (polesSectionOne hF z)) := by
@@ -228,7 +224,8 @@ private theorem finiteChartRestriction_comp_sectionRingAwayOneEquiv (hF : IsFunc
   have hu : (isUnit_overlapEvalOne_polesSectionOne hF z).unit = 1 :=
     Units.ext (overlapEvalOne_polesSectionOne hF z)
   rw [Away.lift_mk, hu]
-  simp [sectionRingAwayOneEquiv_mk hF z r g hg', coe_overlapEvalOne, evalOne_of_mem hg']
+  simp [sectionRingAwayOneEquiv_mk hF z r g hg', coe_overlapEvalOne,
+    coeffSubalgebra.evalOne_of_mem_grade hg']
 
 /-- On the overlap, the chart at infinity `A₍z X₎ ≅ 𝒪_{z⁻¹}` is read through the homogeneous
 coordinates `overlapEvalOne`. -/
@@ -247,7 +244,8 @@ private theorem infinityChartRestriction_comp_sectionRingAwayGeneratorEquiv
   simp only [Subalgebra.coe_val, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
     SubmonoidClass.coe_pow, coe_overlapEvalOne_polesSectionGenerator] at hinv
   rw [Away.lift_mk, MulMemClass.coe_mul, hinv]
-  simp [sectionRingAwayGeneratorEquiv_mk hF z r g hg', coe_overlapEvalOne, evalOne_of_mem hg']
+  simp [sectionRingAwayGeneratorEquiv_mk hF z r g hg', coe_overlapEvalOne,
+    coeffSubalgebra.evalOne_of_mem_grade hg']
 
 /-- The inverses of the two chart isomorphisms agree on the overlap `Spec 𝒪_{z, z⁻¹}` of the
 two-chart model: both give the point of `Proj` with homogeneous coordinates `overlapEvalOne`. -/

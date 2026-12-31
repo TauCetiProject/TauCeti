@@ -192,13 +192,14 @@ theorem exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann
     ContinuousLinearMap.ext (hJ₂ z hz)
   obtain ⟨S₀, hS₀⟩ := (J₀ a).exists_continuousLinearEquiv_comp_eq_comp_I_smul (hs a ha)
   let S := standardFrame J₀ a S₀
-  obtain ⟨R, hR, hRΩ, hSu⟩ := exists_ball_isUnit_standardFrame (Φ₁ := S₀)
-    Ω.isOpen ha hJ₀.continuousOn (hs a ha)
+  obtain ⟨R, hR, hRΩ, hSu⟩ := (hJ₀.continuousOn.continuousAt
+    (Ω.isOpen.mem_nhds ha)).exists_ball_isUnit_standardFrame (Φ₁ := S₀) (hs a ha)
+      (Ω.isOpen.mem_nhds ha)
   let U : Opens ℂ := ⟨ball a R, isOpen_ball⟩
-  have hS : ContDiffOn ℝ ∞ S U := contDiffOn_standardFrame (hJ₀.mono hRΩ)
+  have hS : ContDiffOn ℝ ∞ S U := (hJ₀.mono hRΩ).standardFrame
   have hSJ z (hz : z ∈ U) :
       J (u z) ∘L S z = S z ∘L (I • ContinuousLinearMap.id ℝ E) :=
-    comp_standardFrame (hs z (hRΩ hz)) (hs a ha) hS₀
+    comp_standardFrame (hs z (hRΩ hz)) hS₀
   obtain ⟨r, hr, hrU, ψ, hψ, hψu, hσ⟩ :=
     exists_holomorphicCoordinates_fderiv_of_cauchyRiemann (Ω := U)
       (hu.mono hRΩ) hW (huW.mono hRΩ subset_rfl) hJ (fun z hz ↦ hJ₂ z (hRΩ hz))

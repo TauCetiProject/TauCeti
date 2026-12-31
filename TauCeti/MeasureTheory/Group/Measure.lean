@@ -173,6 +173,10 @@ compact.
   has measure at most that of the elements of `U` in `K * K⁻¹`.
 * `Measure.measurePreserving_inv_mul_right`, `Measure.measurePreserving_neg_add_right`: for a
   left- and inversion-invariant measure, `a ↦ a⁻¹ * x` (additively `a ↦ -a + x`) preserves `μ`.
+* `Measure.card_mul_measure_le_measure_mul_of_pairwiseDisjoint`,
+  `Measure.card_mul_measure_le_measure_add_of_pairwiseDisjoint`: for a left-invariant measure,
+  pairwise disjoint translates `f • B` of a null-measurable set `B` by the elements `f` of a finite
+  `F ⊆ A` give `#F * μ B ≤ μ (A * B)`.
 * `Measure.measure_le_measure_mul_of_nonempty`, `Measure.measure_le_measure_add_of_nonempty`:
   for a left-invariant measure and a nonempty set `S`, `μ A ≤ μ (S * A)` (additively
   `μ A ≤ μ (S + A)`).
@@ -183,7 +187,7 @@ compact.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal Finset NNReal Pointwise
 
 namespace TauCeti
 
@@ -650,6 +654,19 @@ theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.I
     [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
   simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
 
+/-- A finite family of pairwise disjoint left translates `f • B` of a null-measurable set `B`, by
+elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A * B)`. -/
+@[to_additive card_mul_measure_le_measure_add_of_pairwiseDisjoint
+/-- A finite family of pairwise disjoint translates `f +ᵥ B` of a null-measurable set `B`, by
+elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A + B)`. -/]
+theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint {μ : Measure G} [μ.IsMulLeftInvariant]
+    {A B : Set G} (hB : NullMeasurableSet B μ) {F : Finset G} (hFA : (F : Set G) ⊆ A)
+    (hF : (F : Set G).PairwiseDisjoint (· • B)) :
+    #F * μ B ≤ μ (A * B) := by
+  calc (#F : ℝ≥0∞) * μ B = ∑ f ∈ F, μ (f • B) := by simp [measure_smul]
+    _ = μ (⋃ f ∈ F, f • B) := (measure_biUnion_finset₀ hF.aedisjoint fun f _ ↦ hB.smul f).symm
+    _ ≤ μ (A * B) := measure_mono <| iUnion₂_subset fun f hf ↦ smul_set_subset_mul (hFA hf)
+
 end LeftInvariant
 
 section MulLeftInvariant
@@ -831,6 +848,14 @@ theorem Subgroup.measure_eq_zero_of_ne_top {G : Type*} [Group G] [TopologicalSpa
   exact IsClopen.eq_univ ⟨H.isClosed_of_isOpen hHo, hHo⟩ ⟨1, H.one_mem⟩
 
 namespace MeasureTheory
+
+/-- Right translation preserves the measure of the part of `t` mapped into `s`. -/
+@[to_additive /-- Right translation preserves the measure of the part of `t` mapped into `s`. -/]
+theorem measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulRightInvariant] (g : G) (s t : Set G) :
+    μ ((· * g) ⁻¹' s ∩ t) = μ (s ∩ (· * g) '' t) := by
+  rw [← measure_preimage_mul_right μ g (s ∩ (· * g) '' t), preimage_inter,
+    preimage_image_eq _ (mul_left_injective g)]
 
 /-- **Measure of a preimage under a homomorphism onto a finite group.** If `φ : G →* F` is
 surjective onto a finite group and has measurable kernel, then for every left-invariant measure `μ`

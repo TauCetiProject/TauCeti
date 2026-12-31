@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.Order.Basic
+public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
@@ -61,6 +62,8 @@ endpoints, so that every fibre of a band is infinite.
 * `TauCeti.OMinimalStructure.IsCell.isOpen`: a cell of dimension `n` in `Rⁿ` is open.
 * `TauCeti.OMinimalStructure.IsCell.isNowhereDense`: a cell of dimension less than `n` in `Rⁿ` is
   nowhere dense.
+* `TauCeti.OMinimalStructure.IsCell.exists_eq_graph_or_exists_isOpen`: a cell is a graph over its
+  projection or open in the cylinder over its projection.
 * `TauCeti.OMinimalStructure.IsCell.map_tail_nhdsWithin`: the projection of a cell onto its image is
   an open map.
 * `TauCeti.OMinimalStructure.isCell_univ`, `TauCeti.OMinimalStructure.isCell_singleton`: the whole
@@ -283,6 +286,24 @@ theorem isOpen {C : Set (Fin n → R)} (h : S.IsCell n n C) : IsOpen C := by
       exact (ih (by omega)).preimage (f := fun x : Fin (n + 1) → R => Fin.tail x) (by fun_prop)
     rw [h]
     exact isEmbedding_cylinder.isInducing.isOpenMap hrange _ (isOpen_sectorSet hθ j)
+
+/-- A cell of `Rⁿ⁺¹` is the graph of a continuous definable function on its projection, or the image
+of an open subset of the cylinder over its projection. -/
+theorem exists_eq_graph_or_exists_isOpen {C : Set (Fin (n + 1) → R)} (h : S.IsCell (n + 1) d C) :
+    (∃ f, S.DefinableFunOn f (Fin.tail '' C) ∧ ContinuousOn f (Fin.tail '' C) ∧
+      C = {x : Fin (n + 1) → R | Fin.tail x ∈ Fin.tail '' C ∧ x 0 = f (Fin.tail x)}) ∨
+      ∃ A : Set (Fin.tail '' C × R), IsOpen A ∧ C = cylinder (Fin.tail '' C) '' A := by
+  obtain ⟨D, f, -, hf, hfc, rfl⟩ | ⟨-, D, l, u, -, -, hl, hu, hlu, hC⟩ := isCell_succ_iff.1 h
+  · rw [image_tail_graph]
+    exact .inl ⟨f, hf, hfc, rfl⟩
+  · -- If some fibres are empty, the projection is smaller than `D`, and the bounds restrict to it.
+    have hsub : Fin.tail '' C ⊆ D := image_subset_iff.2 fun _ hx => (hC.subset hx).1
+    obtain ⟨k, θ, j, hθ, -, h⟩ := exists_continuous_setOf_band_eq_image_cylinder_sectorSet _
+      (fun f hf => (hl f hf).2.mono hsub) (fun g hg => (hu g hg).2.mono hsub)
+      fun f hf g hg y hy => hlu f hf g hg y (hsub hy)
+    refine .inr ⟨_, isOpen_sectorSet hθ j, Subset.antisymm (fun x hx => ?_) fun x hx => ?_⟩
+    · exact h.subset ⟨mem_image_of_mem _ hx, (hC.subset hx).2⟩
+    · exact hC.superset ⟨hsub (h.superset hx).1, (h.superset hx).2⟩
 
 /-- The projection of a cell onto its image, forgetting coordinate `0`, is an open map: it carries
 the neighbourhoods of a point in the cell to the neighbourhoods of its projection in the image. -/

@@ -32,6 +32,8 @@ follow from it.
   the sequence at `Hⁿ(F₂)`, at `Hⁿ⁰(F₃)` and at `Hⁿ¹(F₁)`;
 * `CategoryTheory.Sheaf.H.map_g_surjective`, `H.subsingleton_X₂`, `H.subsingleton_X₃` and
   `H.subsingleton_X₁`, the vanishing consequences that the sequence is normally used for;
+* `CategoryTheory.ShortComplex.ShortExact.sheafHMap_f_injective`, the injectivity of
+  `Hⁿ¹(F₁) →+ Hⁿ¹(F₂)` when `Hⁿ⁰(F₂) →+ Hⁿ⁰(F₃)` is surjective;
 * `CategoryTheory.Sheaf.H.δ_surjective` and `H.δ_bijective`, the connecting map is onto, or an
   isomorphism, when the middle sheaf has no cohomology in the relevant degrees;
 * `CategoryTheory.Sheaf.H'.postcomp_g_surjective`, `H'.subsingleton_X₃` and
@@ -126,6 +128,13 @@ theorem map_g_surjective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsinglet
     Function.Surjective (map S.g n₀) := fun x ↦
   (exact_map_δ hS n₀ n₁ h x).1 (Subsingleton.elim _ _)
 
+/-- If `Hⁿ⁰(F₂) →+ Hⁿ⁰(F₃)` is surjective, then `Hⁿ¹(F₁) →+ Hⁿ¹(F₂)` is injective, where
+`n₀ + 1 = n₁`. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.sheafHMap_f_injective (n₀ n₁ : ℕ)
+    (h : n₀ + 1 = n₁) (hg : Function.Surjective (map S.g n₀)) :
+    Function.Injective (map S.f n₁) :=
+  hS.postcomp_mk₀_f_injective _ n₀ n₁ h hg
+
 /-- If `Hⁿ(F₁)` and `Hⁿ(F₃)` vanish, then so does `Hⁿ(F₂)`. -/
 theorem subsingleton_X₂ (n : ℕ) (h₁ : Subsingleton (H S.X₁ n))
     (h₃ : Subsingleton (H S.X₃ n)) : Subsingleton (H S.X₂ n) := by
@@ -140,12 +149,9 @@ theorem subsingleton_X₃ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsingle
   (map_g_surjective hS n₀ n₁ h h₁).subsingleton
 
 /-- If `Hⁿ⁰(F₃)` and `Hⁿ¹(F₂)` vanish, then so does `Hⁿ¹(F₁)`. -/
-theorem subsingleton_X₁ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (h₃ : Subsingleton (H S.X₃ n₀))
-    (h₂ : Subsingleton (H S.X₂ n₁)) : Subsingleton (H S.X₁ n₁) := by
-  refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨x₃, hx₃⟩ := (exact_δ_map hS n₀ n₁ h x).1 (Subsingleton.elim _ _)
-  obtain ⟨y₃, hy₃⟩ := (exact_δ_map hS n₀ n₁ h y).1 (Subsingleton.elim _ _)
-  rw [← hx₃, ← hy₃, Subsingleton.elim x₃ y₃]
+theorem subsingleton_X₁ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsingleton (H S.X₃ n₀))
+    (_ : Subsingleton (H S.X₂ n₁)) : Subsingleton (H S.X₁ n₁) :=
+  (hS.sheafHMap_f_injective n₀ n₁ h (Function.surjective_to_subsingleton _)).subsingleton
 
 /-- If `Hⁿ¹(F₂)` vanishes, then the connecting map `Hⁿ⁰(F₃) →+ Hⁿ¹(F₁)` is surjective. -/
 theorem δ_surjective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsingleton (H S.X₂ n₁)) :
@@ -232,11 +238,7 @@ theorem subsingleton_X₁_of_postcomp_g_surjective (V : C) (n : ℕ)
       ((Ext.mk₀ S.g).postcomp ((freeYonedaSheafFunctor J).obj V) (add_zero n)))
     (h₂ : Subsingleton (S.X₂.H' (n + 1) V)) : Subsingleton (S.X₁.H' (n + 1) V) := by
   rw [sheafH'_eq] at h₂ ⊢
-  refine subsingleton_of_forall_eq 0 fun x₁ ↦ ?_
-  obtain ⟨x₃, rfl⟩ := Ext.covariant_sequence_exact₁ _ hS x₁ (Subsingleton.elim _ _) rfl
-  obtain ⟨x₂, rfl⟩ := hg x₃
-  rw [AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, Ext.comp_assoc_of_second_deg_zero,
-    hS.comp_extClass, Ext.comp_zero]
+  exact (hS.postcomp_mk₀_f_injective _ n (n + 1) rfl hg).subsingleton
 
 /-- If `Hⁿ(V, F₃)` and `Hⁿ⁺¹(V, F₂)` vanish, then so does `Hⁿ⁺¹(V, F₁)`. -/
 theorem subsingleton_X₁ (V : C) (n : ℕ) (h₃ : Subsingleton (S.X₃.H' n V))

@@ -6,6 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Weights of the regular comodule
@@ -15,13 +21,31 @@ occurs as a weight of the regular comodule of `C` after corestriction along `π`
 coordinate ring of an affine group `G` and `π` presents a closed diagonalizable subgroup `D(X)`,
 this says that every character of `D(X)` is a weight of `D(X)` on the functions on `G`.
 
+The weight submodules of the regular comodule determine `π`, which need not be surjective, because
+`π` sends a vector `c` of weight `x` to `ε(c) • x`. In particular, a homomorphism `D(X) → G` is
+trivial exactly when the regular representation of `G` has weight `1` only. It is always trivial if
+`G` is finite over the base ring and `X` is cancellative and torsion-free, because the weights of
+the regular representation are then finite in number, and with `x` all powers of `x` are weights.
+
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
+* `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
+  determined by its weight submodules in the regular comodule.
+* `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
+  vector of the regular representation has weight `1` is trivial.
+* `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
+  weights of the regular comodules.
+* `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
+  element `y` has weight `q y` for the homomorphism `D(X) → D(Y)` given by `q : Y → X`.
+* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
+  every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
 
 public section
+
+open WithConv
 
 namespace TauCeti.DiagonalizableGroup
 
@@ -47,5 +71,97 @@ theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
     simp [Comodule.mem_weightSpace]
   rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
   exact one_ne_zero hx
+
+omit [Nontrivial R] in
+/-- **A coalgebra morphism to `R[X]` is determined by the weights of the regular comodule.** For an
+affine group `G`, a homomorphism `D(X) → G` is determined by its weight spaces on the functions on
+`G`. -/
+theorem eq_of_forall_weightSpace_self_eq {π π' : C →ₗc[R] MonoidAlgebra R X}
+    (h : ∀ x, weightSpace C π x = weightSpace C π' x) : π = π' := by
+  classical
+  refine Submodule.hom_ext_of_iSup_eq_top (isInternal_weightSpace C π).submodule_iSup_eq_top
+    fun x v hv ↦ ?_
+  rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
+    map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
+
+omit [Nontrivial R] in
+/-- **Coalgebra morphisms preserve weights.** For homomorphisms `D(X) → G → G'` of affine groups,
+the pullback to `G` of functions on `G'` preserves the weights of `D(X)`. -/
+theorem coalgHom_apply_mem_weightSpace {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {π' : D →ₗc[R] MonoidAlgebra R X} (f : D →ₗc[R] C)
+    (hf : π.comp f = π') {x : X} {d : D} (hd : d ∈ weightSpace D π' x) :
+    f d ∈ weightSpace C π x := by
+  subst hf
+  let : Comodule R C D := Comodule.Corestrict f
+  rw [← weightSpace_corestrict] at hd
+  simpa only [CoalgHom.toComoduleHom_apply] using map_mem_weightSpace π f.toComoduleHom hd
+
+omit [Nontrivial R] in
+/-- For the homomorphism `D(X) → D(Y)` given by `q : Y → X`, the function on `D(Y)` given by `y` has
+weight `q y`. -/
+theorem single_mem_weightSpace {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) (y : Y) (r : R) :
+    MonoidAlgebra.single y r ∈ weightSpace (MonoidAlgebra R Y)
+      (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom (q y) := by
+  rw [← mul_one r, ← MonoidAlgebra.smul_single']
+  refine Submodule.smul_mem _ r (mem_weightSpace.mpr ?_)
+  simp
+
+section TrivialHom
+
+variable {R C X : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
+
+/-- A homomorphism `D(X) → Spec C` is trivial exactly when every vector of the regular
+representation has weight `1`. -/
+theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlgebra R X} :
+    weightSpace C π.toCoalgHom 1 = ⊤ ↔
+      π = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R C) := by
+  classical
+  refine ⟨fun h ↦ BialgHom.toCoalgHom_injective (eq_of_forall_weightSpace_self_eq fun x ↦ ?_),
+    fun h ↦ by rw [h, weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl]⟩
+  rw [weightSpace_unitBialgHom_comp_counitBialgHom]
+  split_ifs with hx
+  · rw [hx, h]
+  · exact weightSpace_eq_bot_of_eq_top h hx
+
+/-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
+a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
+theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite [Module.Finite R C]
+    [LeftCancelMonoid X] [IsMulTorsionFree X] (π : C →ₐc[R] MonoidAlgebra R X) :
+    π = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R C) := by
+  classical
+  refine Submodule.hom_ext_of_iSup_eq_top
+    (isInternal_weightSpace C π.toCoalgHom).submodule_iSup_eq_top fun x v hv ↦ ?_
+  have hπ : π v = Coalgebra.counit (R := R) v • MonoidAlgebra.single x 1 := by
+    rw [← BialgHom.toCoalgHom_apply, map_eq_counit_smul_single_of_mem_weightSpace _ hv]
+  obtain rfl | hx := eq_or_ne x 1
+  · simp [hπ, Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def]
+  suffices h : Coalgebra.counit (R := R) v = 0 by simp [hπ, h]
+  by_contra h
+  -- The `n`-th convolution power of the identity is the coordinate map of `g ↦ g ^ n`. On `R[X]` it
+  -- sends `x` to `x ^ n`, and it commutes with `π`, so `π` maps its value at `v` to `ε(v) • x ^ n`.
+  have hx' (n : ℕ) : (toConv (LinearMap.id (R := R) (M := MonoidAlgebra R X)) ^ n).ofConv
+      (.single x 1) = .single (x ^ n) 1 := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      simp [pow_succ, (MonoidAlgebra.isGroupLikeElem_single_one x).ofConv_convMul_apply, ih]
+  have hpow (n : ℕ) : π ((toConv (LinearMap.id (R := R) (M := C)) ^ n).ofConv v) =
+      Coalgebra.counit (R := R) v • MonoidAlgebra.single (x ^ n) 1 := by
+    have hcomm : π.toAlgHom.convPostcomp (toConv .id ^ n) =
+        π.toCoalgHom.convPrecomp (toConv .id ^ n) := by
+      rw [map_pow, map_pow, π.convPrecomp_eq_convPostcomp (g' := .id) fun _ ↦ rfl]
+    simpa [-map_pow, -MonoidAlgebra.smul_single, hπ, hx'] using congr($(hcomm).ofConv v)
+  -- Hence every `x ^ n` is a weight. But the weights of the regular representation are finite in
+  -- number.
+  refine infinite_powers.2 (not_isOfFinOrder_of_isMulTorsionFree hx)
+    ((finite_setOf_weightSpace_ne_bot C π.toCoalgHom).subset ?_)
+  rintro _ ⟨n, rfl⟩ hn
+  have hmem := map_matrixCoefficient_mem_span_single π.toCoalgHom (Coalgebra.counit (R := R))
+    ((toConv (LinearMap.id (R := R) (M := C)) ^ n).ofConv v)
+  rw [Comodule.matrixCoefficient_counit_self, BialgHom.toCoalgHom_apply, hpow,
+    ← MonoidAlgebra.supported_eq_span_single, MonoidAlgebra.mem_supported] at hmem
+  simp [h, hn] at hmem
+
+end TrivialHom
 
 end TauCeti.DiagonalizableGroup

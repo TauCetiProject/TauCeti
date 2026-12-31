@@ -153,6 +153,14 @@ theorem permutationAugmentation_apply (v : MonoidAlgebra k X) :
     (permutationAugmentation k G X).hom v = (MonoidAlgebra.basis X k).sumCoords v :=
   (rfl)
 
+/-- The permutation augmentation sends `r` times the basis vector at `x` to `r`. -/
+@[simp]
+theorem permutationAugmentation_hom_single (x : X) (r : k) :
+    (dsimp% only ((permutationAugmentation k G X).hom (MonoidAlgebra.single x r))) = r := by
+  rw [permutationAugmentation_apply]
+  simp only [Module.Basis.coe_sumCoords, MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_single,
+    id_eq, Finsupp.sum_single_index]
+
 /-- Read on coefficients, the permutation augmentation sums the coefficients. -/
 theorem forget₂_map_permutationAugmentation :
     (forget₂ (Rep k G) (ModuleCat k)).map (permutationAugmentation k G X) =
@@ -397,6 +405,19 @@ theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X)
     ((MonoidalClosed.unitNatIso.hom.app M).hom m) x).trans <|
     (Rep.unitNatIso_hom_app_hom_apply M m _).trans <|
       congrArg (· • m) (permutationAugmentation_apply k G X x)
+
+/-- Precomposition with a map of permutation representations that preserves the augmentation
+sends constant cochains to constant cochains. -/
+theorem constCochain_comp_pre_app {Y : Type u} [MulAction G Y]
+    (φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)
+    (hφ : φ ≫ permutationAugmentation k G Y = permutationAugmentation k G X) (M : Rep.{u} k G) :
+    constCochain k Y M ≫ (MonoidalClosed.pre φ).app M = constCochain k X M := by
+  rw [constCochain_def, constCochain_def]
+  -- The composites below are type-correct only after unfolding `Rep.ihom` to `ihom`, so
+  -- `Category.assoc` and `NatTrans.comp_app` are applied as terms rather than rewritten.
+  refine (Category.assoc _ _ _).trans (congrArg (MonoidalClosed.unitNatIso.hom.app M ≫ ·) ?_)
+  refine (NatTrans.comp_app _ _ M).symm.trans ?_
+  rw [← MonoidalClosed.pre_map, hφ]
 
 end ConstCochain
 

@@ -26,6 +26,11 @@ Lurie's *Higher Topos Theory*, Corollary 4.4.2.4. The proof uses Mathlib's
 For a finite simplicial set, removing simplices of top dimension one at a time gives an induction
 principle, `SSet.induction_of_finite`: a property which holds for empty simplicial sets and is
 preserved by attaching a simplex along its boundary holds for all finite simplicial sets.
+
+To prove a property of a map `q : Y ⟶ K` by this induction one also needs that `Y` is built from the
+base changes of `q` to the parts of `K`. This is Mathlib's
+`CategoryTheory.IsPushout.IsVanKampen.exists_cube_filling`, which applies by
+`CategoryTheory.Adhesive.van_kampen'` as simplicial sets form an adhesive category.
 -/
 
 public section

@@ -148,6 +148,10 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 * `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
   over the pairs `i < j`.
+* `TauCeti.isUnit_det_vandermonde_iff`: the Vandermonde determinant is a unit exactly when the
+  differences of distinct nodes are units.
+* `RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde`: a ring homomorphism that sends the
+  Vandermonde determinant to a unit sends the differences of distinct nodes to units.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
 * `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
@@ -157,6 +161,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   of the images of the nodes.
 * `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
   determinant, over any lattice-ordered commutative ring.
+* `TauCeti.abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ`: the absolute determinants of all
+  the nodes and of the nodes other than the first multiply to the product of the absolute gaps from
+  each node other than the first to all the others.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -235,10 +242,17 @@ by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single
 theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
     (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
   rw [det_vandermonde]
-  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-  rw [← Fintype.prod_sigma']
-  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
-    fun _ ↦ rfl).symm
+  exact (prod_increasingPairs_eq_prod_prod_Ioi (fun i j ↦ d j - d i)).symm
+
+/-- The Vandermonde determinant of `v` is a unit exactly when the differences `v i - v j` of
+distinct nodes are units. -/
+theorem isUnit_det_vandermonde_iff {R : Type*} [CommRing R] {n : ℕ} {v : Fin n → R} :
+    IsUnit (vandermonde v).det ↔ Pairwise fun i j ↦ IsUnit (v i - v j) := by
+  simp only [det_vandermonde, IsUnit.prod_iff, Finset.mem_Ioi, Finset.mem_univ, true_imp_iff]
+  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ h hij.ne'⟩
+  rcases hij.lt_or_gt with hij | hij
+  · simpa using (h i j hij).neg
+  · exact h j i hij
 
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
@@ -272,6 +286,14 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
     f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
   simp only [det_vandermonde, map_prod, map_sub]
 
+/-- A ring homomorphism that sends the Vandermonde determinant of `v` to a unit, for instance the
+map to a localization away from it, sends the differences of distinct nodes to units. -/
+theorem _root_.RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde {R S : Type*} [CommRing R]
+    [CommRing S] (f : R →+* S) {n : ℕ} {v : Fin n → R} (h : IsUnit (f (vandermonde v).det))
+    {i j : Fin n} (hij : i ≠ j) : IsUnit (f (v i - v j)) := by
+  rw [RingHom.map_det_vandermonde, isUnit_det_vandermonde_iff] at h
+  simpa using h hij
+
 /-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
 it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice
 order is needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
@@ -280,6 +302,29 @@ theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : 
     |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
   rw [det_vandermonde_comp_perm]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+
+/-- The absolute Vandermonde determinants of `n + 1` nodes and of the nodes other than the first
+multiply to the product of the absolute gaps from each node other than the first to all the others:
+a gap between two such nodes occurs twice, and a gap to the first node once. -/
+theorem abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ} (v : Fin (n + 1) → R) :
+    |(vandermonde v).det| * |(vandermonde (v ∘ Fin.succ)).det| =
+      ∏ i : Fin n, ∏ j, |v i.succ - v (i.succ.succAbove j)| := by
+  -- Split off the gaps to the first node, on both sides.
+  have hrow (i : Fin n) : ∏ j, |v i.succ - v (i.succ.succAbove j)| =
+      |v i.succ - v 0| * ∏ j ∈ {i}ᶜ, |v i.succ - v j.succ| := by
+    rw [Fin.prod_univ_succAbove_eq_erase fun j ↦ |v i.succ - v j|, ← filter_ne', prod_filter,
+      Fin.prod_univ_succ, ite_eq_left (Fin.succ_ne_zero i).symm, compl_singleton, ← filter_ne',
+      prod_filter]
+    simp only [ne_eq, Fin.succ_inj]
+  have hdet : |(vandermonde v).det| =
+      (∏ i : Fin n, |v i.succ - v 0|) * |(vandermonde (v ∘ Fin.succ)).det| := by
+    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
+      abs_prod, Function.comp_apply]
+  rw [prod_congr rfl fun i _ ↦ hrow i, prod_mul_distrib, hdet, mul_assoc,
+    ← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i : Fin n ↦ |v i.succ - v j.succ|]
+  simp only [det_vandermonde, abs_prod, Function.comp_apply, prod_mul_distrib,
+    abs_sub_comm (v (Fin.succ _)) (v (Fin.succ _))]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
@@ -889,6 +934,18 @@ theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomai
   rw [← hn]
   exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
 
+/-- A finite set `T` in a domain containing a nonzero element has a nonvanishing power sum
+`∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+file `POLY/Composition/BurnsidePrime.lean`. -/
+theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
+    {u : R} (hu : u ∈ T) (hu0 : u ≠ 0) :
+    ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (s := T) (θ := id) (w := id) Function.injective_id.injOn ⟨u, hu, hu0⟩
+  exact ⟨k + 1, Nat.succ_pos _, hk, by simpa [pow_succ'] using h⟩
+
 end Finset
 
 namespace Matrix
@@ -905,6 +962,20 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
   exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
+
+/-- A matrix over a domain vanishes if all its mixed power moments vanish for distinct
+row nodes and distinct column nodes, up to the respective Vandermonde degrees. -/
+theorem eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero [IsDomain R] {m : ℕ}
+    (M : Matrix (Fin m) (Fin n) R) {x : Fin m → R} {y : Fin n → R}
+    (hx : Function.Injective x) (hy : Function.Injective y)
+    (hmom : ∀ (k : Fin m) (l : Fin n),
+      ∑ i, (∑ j, M i j * y j ^ (l : ℕ)) * x i ^ (k : ℕ) = 0) :
+    M = 0 := by
+  ext i j
+  have hrow (l : Fin n) : (fun i ↦ ∑ j, M i j * y j ^ (l : ℕ)) = 0 :=
+    eq_zero_of_forall_pow_sum_mul_pow_eq_zero hx (hmom · l)
+  have := eq_zero_of_forall_pow_sum_mul_pow_eq_zero hy (v := M i) fun l ↦ congr_fun (hrow l) i
+  exact congr_fun this j
 
 /-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
 the polynomial `∑ j, ξ j X ^ j` at the points. -/

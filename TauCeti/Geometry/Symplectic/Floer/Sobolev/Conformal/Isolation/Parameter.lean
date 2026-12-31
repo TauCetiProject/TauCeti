@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
+import TauCeti.Analysis.Sobolev.Conformal.JetComparison
+import TauCeti.MeasureTheory.Function.Lp.Indicator.NormBound
+
+/-!
+# Isolation of regular rigid solutions in families of Floer data
+
+Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on an open set `U` of the plane with parameter `q` in a
+Banach space `P`. A solution `(p, u)` of the Floer equations of the family is regular and rigid when
+the extended operator `(ξ, μ) ↦ D_u ξ + S μ : W^{1,2}_0(U) × P → L²(U)` is bijective; here `D_u`
+itself is injective, of index `- dim P` if `P` is finite-dimensional. This file shows that such a
+solution is isolated among the pairs `(q, w)`, for solutions `w` at parameters `q` whose difference
+to `(p, u)` solves the linearized equation up to a small error. The isolation of regular rigid
+solutions for a single datum is the case `P = 0`.
+
+## Main results
+
+* In the namespace `TauCeti.SymplecticForm`,
+  `eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`: isolation in the pair
+  of the parameter and the map.
+
+## References
+
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. 120 (1989),
+  575–611, on one-parameter families of Floer data.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS Colloquium
+  Publications 52 (2012), Section 3.1, on regular homotopies and the parametrized moduli spaces.
+-/
+
+public section
+
+open MeasureTheory Set Function Filter Topology TauCeti.ConformalSobolev ContinuousLinearMap
+open scoped ENNReal NNReal
+
+namespace TauCeti.SymplecticForm
+
+variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
+
+/-- **Solutions with bijective extended operator are isolated among pairs.** Let `ρ` be a conformal
+weight on the open set `U` such that every `C²` map on `U` with orthonormal jet in `L²(U, ρ ds dt)`
+lies in `W^{1,2}_0(U)`. Let `u` be `C²` on `U`, and let `(J_q, K_{s,q}, K_{t,q})` be a family of
+Floer data with parameter `q` in a Banach space `P`. Suppose that at the parameter `p`
+the coefficient field along `u` is essentially bounded, that the parameter derivative along `u` is
+square integrable, and that the extended operator
+`(ξ, μ) ↦ D_u ξ + S μ : W^{1,2}_0(U) × P → L²(U)` is injective with closed range.
+
+Let `q_k` be parameters and `w_k` be `C²` maps on `U` whose differences `ξ_k = w_k - u` eventually
+have orthonormal jet in `L²(U, ρ ds dt)`. Suppose that for a set `L` of finite measure and every
+`ε > 0`, eventually `‖D_u ξ_k(z) + S(z)(q_k - p)‖ ≤ ε (‖(√ρ ξ_k, ∂s ξ_k, ∂t ξ_k)(z)‖ + 1_L(z)
+‖q_k - p‖)` for `z ∈ U`. Then `q_k = p` and `w_k = u` on `U` for all large `k`. -/
+theorem eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
+    [CompleteSpace P]
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
+    (hmem : ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 2 ξ U →
+      ∀ hj : MemLp (orthonormalJet ρ ξ) 2 (areaMeasure U ρ),
+        hj.toLp (orthonormalJet ρ ξ) ∈ W1p V U ρ 2)
+    (hu : ContDiffOn ℝ 2 u U)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ (J p) (Ks p) (Kt p) u) ∞ (volume.restrict U))
+    (hS : MemLp (ω.floerParameterDeriv J Ks Kt u p) 2 (volume.restrict U))
+    (hinj : Injective ((ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u).coprod
+      (ω.floerParameterOperator U J Ks Kt u p)))
+    (hclosed : IsClosed (range ((ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u).coprod
+      (ω.floerParameterOperator U J Ks Kt u p))))
+    {ι : Type*} {l : Filter ι} {q : ι → P} {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 2 (w k) U)
+    (hwj : ∀ᶠ k in l, MemLp (orthonormalJet ρ (w k - u)) 2 (areaMeasure U ρ))
+    {L : Set (ℝ × ℝ)} (hL : MeasurableSet L) (hLf : volume L ≠ ∞)
+    (hest : ∀ ε > 0, ∀ᶠ k in l, ∀ z ∈ U,
+      ‖ω.floerLinearization (J p) (Ks p) (Kt p) u (w k - u) z +
+        ω.floerParameterDeriv J Ks Kt u p z (q k - p)‖ ≤
+          ε * (‖jet ρ (w k - u) z‖ + L.indicator (fun _ ↦ ‖q k - p‖) z)) :
+    ∀ᶠ k in l, q k = p ∧ EqOn (w k) u U := by
+  have hU := hρ.isOpen.measurableSet
+  have : CompleteSpace (H1 V U ρ) := inferInstance
+  have hLf' : volume.restrict U L ≠ ∞ := ne_top_of_le_ne_top hLf (Measure.restrict_apply_le _ _)
+  obtain ⟨ε, hε, h⟩ := exists_pos_forall_eq_zero_of_ae_norm_le_indicator hinj hclosed hL hLf'
+  filter_upwards [hwj, hest ε hε] with k hj hk
+  have hd : ContDiffOn ℝ 2 (w k - u) U := (hw k).sub hu
+  have hj' := memLp_jet_of_memLp_orthonormalJet hρ hj
+  set x : H1 V U ρ := ⟨hj'.toLp (jet ρ (w k - u)),
+    toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p hρ hj (hmem _ hd hj)⟩
+  have hxz : ((x : Lp (V × V × V) 2 (volume.restrict U)) : ℝ × ℝ → V × V × V)
+      =ᵐ[volume.restrict U] jet ρ (w k - u) := hj'.coeFn_toLp
+  -- The extended operator is bounded below, so the pointwise bound makes `(ξ, q - p)` vanish.
+  obtain ⟨hx, hq⟩ := h x (q k - p) (by
+    rw [coprod_apply]
+    filter_upwards [Lp.coeFn_add (ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u x)
+      (ω.floerParameterOperator U J Ks Kt u p (q k - p)),
+      ω.coeFn_floerConformalSobolevOperator hM x, ω.coeFn_floerParameterOperator hS (q k - p),
+      hxz, ae_restrict_mem hU] with z h₁ h₂ h₃ h₄ hz
+    rw [h₁, Pi.add_apply, h₂, h₃, h₄,
+      floerConformalJetCoeff_jet ω (J p) (Ks p) (Kt p) u _ (hρ.pos z hz)]
+    exact hk z hz)
+  refine ⟨sub_eq_zero.1 hq, fun z hz ↦ sub_eq_zero.1 ?_⟩
+  rw [hx] at hxz
+  exact eqOn_zero_of_ae_jet_eq_zero hρ hd.continuousOn (hxz.symm.trans (Lp.coeFn_zero _ _ _)) hz
+
+end TauCeti.SymplecticForm

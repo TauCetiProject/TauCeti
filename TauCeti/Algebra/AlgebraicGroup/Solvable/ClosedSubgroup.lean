@@ -16,7 +16,7 @@ import TauCeti.Algebra.Lie.Basic
 
 Let `B` be a closed subgroup of an affine group `G` over an algebraically closed field, and let `T`
 be a maximal torus of `G` contained in `B`. Then `T` is a maximal torus of `B`. When `B` is
-connected and solvable and the characteristic is zero, `B` is the semidirect product of its
+smooth, connected and solvable, `B` is the semidirect product of its
 unipotent radical `N` and `T`. This file records what this says about the Lie algebras of `N`, `T`
 and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two meet trivially by
 `TauCeti.HopfIdeal.disjoint_lieSubalgebra_unipotentRadical`, so the sum is direct.
@@ -24,7 +24,7 @@ and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two mee
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top`:
-  `Lie N + Lie T = Lie G` when `G` itself is connected and solvable.
+  `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
   `Lie N + Lie T = Lie B`.
 
@@ -49,12 +49,10 @@ open FiniteTypeCommHopfAlgCat
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {B J : HopfIdeal k G}
 
-variable [CharZero k]
-
-/-- **The Lie algebra of a connected solvable group is spanned by those of its unipotent radical
-and of a maximal torus.** -/
+/-- **The Lie algebra of a smooth connected solvable group is spanned by those of its unipotent
+radical and of a maximal torus.** -/
 theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top
-    [ConnectedSpace (PrimeSpectrum G)]
+    [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
     [Group.IsSolvable (WithConv (G →ₐ[k] k))] (hJ : IsMaximalTorus k G.obj J) :
     ((unipotentRadicalDefiningIdeal G).lieSubalgebra (B := k)).toSubmodule ⊔
       (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
@@ -63,10 +61,10 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top
     (isNormal_unipotentRadicalDefiningIdeal G)).lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso J
   rwa [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
 
-/-- **The Lie algebra of a connected solvable closed subgroup is spanned by those of its
+/-- **The Lie algebra of a smooth connected solvable closed subgroup is spanned by those of its
 unipotent radical and of a maximal torus.** -/
 theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-    [ConnectedSpace (PrimeSpectrum (quotient G B))]
+    [IsReduced (quotient G B)] [ConnectedSpace (PrimeSpectrum (quotient G B))]
     [Group.IsSolvable (WithConv (quotient G B →ₐ[k] k))] (hJ : IsMaximalTorus k G.obj J)
     (hBJ : B ≤ J) :
     (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule ⊔

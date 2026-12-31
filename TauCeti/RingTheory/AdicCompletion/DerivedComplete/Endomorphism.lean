@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.LinearMap.End
 import TauCeti.RingTheory.Jacobson.Basic
@@ -58,7 +58,7 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
 
 ## References
 
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), Tags 091N and 091P.
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), Tags 091N and 091P.
 
 ## Provenance
 

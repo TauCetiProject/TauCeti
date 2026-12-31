@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.FundamentalVectorField
+public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Continuity
 
 /-!
@@ -17,10 +17,8 @@ Left translation `λ_g a (x) = a (g⁻¹ x)` does not commute with left differen
 `L_X (λ_g a) = λ_g (L_{Ad(g⁻¹) X} a)` (`TauCeti.LieTestFunction.leftDeriv_leftTranslate`).
 
 On vector fields this is the statement that the derivative of left multiplication by `g` carries
-the right-invariant field of `X` to that of `Ad(g) X`: the right-invariant fields are the
-fundamental vector fields of `G` acting on itself by left multiplication
-(`TauCeti.fundamentalVectorField_eq_mulRightInvariantVectorField`), and these are equivariant
-(`TauCeti.mfderiv_smul_fundamentalVectorField`).
+the right-invariant field of `X` to that of `Ad(g) X`
+(`TauCeti.Lie.mfderiv_mul_left_mulRightInvariantVectorField`).
 
 Consequently the fixed-support seminorm of `λ_g a` along a word `w` is that of `a` along the word
 `Ad(g⁻¹) w` (`TauCeti.LieTestFunction.fixedSupportSeminorm_leftTranslate`), and left translation
@@ -62,17 +60,10 @@ theorem leftDeriv_leftTranslate (X : GroupLieAlgebra I G) (g : G) (a : LieTestFu
   have hreg : (1 : ℕ∞ω) ≠ 0 := by simp
   ext y
   have hcoe : ⇑(leftTranslate g a) = a ∘ (g⁻¹ * ·) := funext fun x ↦ leftTranslate_apply g a x
-  have : ContMDiffSMul I I 1 G G := ⟨contMDiff_mul I 1⟩
-  -- For `G` acting on itself by left multiplication, right-invariant fields are fundamental
-  -- vector fields, which left multiplication by `g⁻¹` transports through `Ad(g⁻¹)`.
-  have h := mfderiv_smul_fundamentalVectorField (M := G) (I' := I) g⁻¹ X y
-  rw [fundamentalVectorField_eq_mulRightInvariantVectorField,
-    fundamentalVectorField_eq_mulRightInvariantVectorField] at h
   rw [leftDeriv_apply, leftTranslate_apply, leftDeriv_apply, hcoe,
     mvfderiv_comp_apply y (a.contMDiff.mdifferentiableAt (by simp))
-      (contMDiffAt_mul_left.mdifferentiableAt hreg)]
-  -- `g⁻¹ • x` is `g⁻¹ * x` by definition of the action of a monoid on itself.
-  exact congrArg _ h
+      (contMDiffAt_mul_left.mdifferentiableAt hreg),
+    mfderiv_mul_left_mulRightInvariantVectorField]
 
 /-- Iterated left differentiation of a left translate:
 `L_{X_w} (λ_g a) = λ_g (L_{Ad(g⁻¹) X_w} a)`. -/

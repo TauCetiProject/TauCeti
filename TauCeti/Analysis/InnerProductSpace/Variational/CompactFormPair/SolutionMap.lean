@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -43,8 +44,7 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 
 * `TauCeti.CompactFormPair.existsUnique_isSolutionMap`: on a closed subspace of a Hilbert space
   `V` on which the energy is coercive, the solution map exists and is unique.
-* `TauCeti.CompactFormPair.IsSolutionMap.unique`: coercivity on `L` gives uniqueness of solution
-  maps without completeness or closedness assumptions.
+* `TauCeti.CompactFormPair.IsSolutionMap.unique`: solution maps on `L` are unique.
 * `TauCeti.CompactFormPair.isSolutionMap_top_formSolutionMap`: for complete `V` and coercive
   `P.form`, the Lax–Milgram map `IsCoercive.formSolutionMap` along `P.inclusion` satisfies
   `P.IsSolutionMap ⊤`.
@@ -53,10 +53,14 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply` and
   `TauCeti.CompactFormPair.IsSolutionMap.form_sub_apply_sub_apply`: `⟪f, j (S g)⟫ = a(S f, S g)`
   and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.eq_apply_of_mem`: the solution map agrees with any
+  solution of the tested variational equation in the trial subspace.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
 * `TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`: a solution
   map on `V` sends `λ j u` back to `u` for every variational eigenvector `u` of eigenvalue `λ`.
+* `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply_inclusion_of_mem_formEigenspace`:
+  `⟪j u, j (S₀ (j u))⟫ = ‖j u‖² / λ` for such an eigenvector.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
@@ -130,20 +134,28 @@ theorem IsSolutionMap.form_apply {P : CompactFormPair ℝ V H} {L : Submodule �
 
 grind_pattern IsSolutionMap.form_apply => P.IsSolutionMap L S, P.form (S f) v
 
-/-- Coercivity on `L` makes two solution maps on `L` equal, without requiring completeness of
-`V` or closedness of `L`. -/
+/-- A vector in the trial subspace that satisfies the variational equation is the value of
+the solution map at its forcing. -/
+theorem IsSolutionMap.eq_apply_of_mem {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) {u : V} (hu : u ∈ L) {f : H}
+    (heq : ∀ v ∈ L, P.form u v = ⟪f, P.inclusion v⟫_ℝ) : u = S f := by
+  apply P.injective
+  apply ext_inner_left ℝ
+  intro g
+  calc
+    ⟪g, P.inclusion u⟫_ℝ = P.form (S g) u := (h.form_apply g hu).symm
+    _ = star (P.form u (S g)) := P.hermitian _ _
+    _ = star (P.form (S f) (S g)) := by rw [heq _ (h.apply_mem g), h.form_apply f (h.apply_mem g)]
+    _ = P.form (S g) (S f) := (P.hermitian _ _).symm
+    _ = ⟪g, P.inclusion (S f)⟫_ℝ := h.form_apply g (h.apply_mem f)
+
+/-- A compact form pair has at most one solution map on each trial subspace. -/
 theorem IsSolutionMap.unique {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
-    {S₁ S₂ : H →L[ℝ] V} (h₁ : P.IsSolutionMap L S₁) (h₂ : P.IsSolutionMap L S₂)
-    {α : ℝ} (hα : 0 < α) (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u) : S₁ = S₂ := by
+    {S₁ S₂ : H →L[ℝ] V} (h₁ : P.IsSolutionMap L S₁) (h₂ : P.IsSolutionMap L S₂) : S₁ = S₂ := by
   ext f
-  apply ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive (a := P.form)
-    (ℓ := (innerSL ℝ f).comp P.inclusion) hα
-    (by simpa only [energy_def] using hcoer)
-  · intro v hv
-    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using h₂.form_apply f hv
-  · intro v hv
-    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using h₁.form_apply f hv
-  · exact L.sub_mem (h₁.apply_mem f) (h₂.apply_mem f)
+  exact h₂.eq_apply_of_mem (h₁.apply_mem f) (fun _ hv ↦ h₁.form_apply f hv)
+
+grind_pattern IsSolutionMap.unique => P.IsSolutionMap L S₁, P.IsSolutionMap L S₂
 
 /-- On the zero subspace, the only solution map is `0`. -/
 @[simp]
@@ -164,6 +176,18 @@ theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : S
     {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
     ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
   (h.form_apply f (h.apply_mem g)).symm
+
+/-- The inverse formulation of the tested evolution equation on the trial subspace.
+If the pivot velocity is `z` and the forcing is `f`, then `Tₕ z + j u = Tₕ f`. -/
+theorem IsSolutionMap.inclusion_comp_add_eq_of_equation {P : CompactFormPair ℝ V H}
+    {S : Submodule ℝ V} {U : H →L[ℝ] V} (hU : P.IsSolutionMap S U) {u : V} (hu : u ∈ S) {z f : H}
+    (heq : ∀ v ∈ S, ⟪z, P.inclusion v⟫_ℝ + P.form u v = ⟪f, P.inclusion v⟫_ℝ) :
+    P.inclusion.comp U z + P.inclusion u = P.inclusion.comp U f := by
+  have h := hU.eq_apply_of_mem hu (f := f - z) fun v hv ↦ by
+    rw [inner_sub_left]
+    linarith only [heq v hv]
+  simp only [ContinuousLinearMap.comp_apply, h, map_sub]
+  abel
 
 /-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
 inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
@@ -199,6 +223,21 @@ theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFor
   refine sub_eq_zero.1 (P.injective (ext_inner_left ℝ fun f ↦ ?_))
   rw [← h₀.form_apply f Submodule.mem_top, P.hermitian, hd, star_zero, map_zero, inner_zero_right]
 
+/-- **The solution operator on an eigenvector.** If `S₀` is the solution map on `V` and `u` is a
+variational eigenvector of eigenvalue `λ`, then `⟪j u, j (S₀ (j u))⟫ = ‖j u‖² / λ`. If `λ = 0`, then
+`j u = 0` and the value `0 / 0 = 0` is correct. -/
+theorem IsSolutionMap.inner_inclusion_apply_inclusion_of_mem_formEigenspace
+    {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {lam : ℝ} {u : V}
+    (hu : u ∈ P.formEigenspace lam) :
+    ⟪P.inclusion u, P.inclusion (S₀ (P.inclusion u))⟫_ℝ = ‖P.inclusion u‖ ^ 2 / lam := by
+  have h := inner_inclusion_eq_mul_inner_of_forall_form_apply_eq hu
+    fun v ↦ h₀.form_apply (P.inclusion u) (Submodule.mem_top (x := v))
+  rw [real_inner_self_eq_norm_sq, RCLike.ofReal_real_eq_id, id_eq] at h
+  rcases eq_or_ne lam 0 with rfl | hlam
+  · have hu0 : P.inclusion u = 0 := by simpa using h
+    simp [hu0]
+  · rw [h, mul_div_cancel_left₀ _ hlam]
+
 variable [CompleteSpace V]
 
 /-- For complete `V` and coercive `P.form`, the Lax–Milgram map `IsCoercive.formSolutionMap` along
@@ -230,7 +269,7 @@ theorem existsUnique_isSolutionMap (P : CompactFormPair ℝ V H) {α : ℝ} (hα
         (hB.formSolutionMap J f).property
     · intro f v hv
       simpa [B, J] using hB.apply_formSolutionMap J f ⟨v, hv⟩
-  exact ⟨_, hsol, fun S hS ↦ hS.unique hsol hα hcoer⟩
+  exact ⟨_, hsol, fun S hS ↦ hS.unique hsol⟩
 
 /-- When the Fréchet--Riesz operator of the form is invertible, a solution map on `V` is the
 Lax--Milgram solution map `InnerProductSpace.formSolutionMap` of the form along the inclusion. -/

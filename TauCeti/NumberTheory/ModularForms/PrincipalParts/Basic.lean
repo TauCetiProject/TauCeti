@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
@@ -46,10 +47,15 @@ cutoff.
   gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
+* `IsVectorWeakForm.eq_zero_of_forall_gaugeCoeff_eq_zero` (in the same namespace): a weak form
+  whose coefficients in the gauge `η` all vanish is zero.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeffLinearMap`: a single coefficient as
   a linear functional on weak forms.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
+* `eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero` (in
+  `TauCeti.PrincipalPartsOfVectorValuedModularForms`): a weak form with `P_η F = 0` whose
+  coefficients at all positive indices vanish is zero.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
   order at most `N j` in each component `j` as a finite coordinate space.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.boundedWeakForms`: the space `W_N` of weak
@@ -246,6 +252,15 @@ def cutoffCoordinates (N : ι → ℕ) : cutoffParts N ≃ₗ[ℂ] (∀ j, Fin (
 theorem cutoffCoordinates_apply {N : ι → ℕ} (p : cutoffParts N) (j : ι) (i : Fin (N j + 1)) :
     cutoffCoordinates N p j i = (p : ι → ℕ →₀ ℂ) j i :=
   Finsupp.coordinateRestriction_apply _ _ i
+
+/-- Componentwise restriction agrees with the canonical coordinates on supported parts. -/
+@[simp]
+theorem piMap_coordinateRestriction_coe_cutoffParts {N : ι → ℕ} (p : cutoffParts N) :
+    LinearMap.piMap (fun j ↦ Finsupp.coordinateRestriction (R := ℂ) (N j + 1))
+      (p : ι → ℕ →₀ ℂ) = cutoffCoordinates N p := by
+  funext j r
+  simp only [LinearMap.coe_piMap, Pi.map_apply, Finsupp.coordinateRestriction_apply,
+    cutoffCoordinates_apply]
 
 @[simp]
 theorem coe_cutoffCoordinates_symm_apply {N : ι → ℕ} (c : ∀ j, Fin (N j + 1) → ℂ) (j : ι)
@@ -490,6 +505,20 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
   push_cast
   ring
 
+/-- A weak form all of whose coefficients in the gauge of an exponent vanish, at every integer
+index, is zero on the whole upper half-plane. -/
+theorem eq_zero_of_forall_gaugeCoeff_eq_zero (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
+    (h : ∀ j (n : ℤ), gaugeCoeff η F j n = 0) : F = 0 := by
+  ext τ j
+  have hj : (fun τ ↦ F τ j) = fun _ ↦ 0 := by
+    refine TauCeti.UpperHalfPlane.eq_of_eventuallyEq_atImInfty
+      ((UpperHalfPlane.mdifferentiable_iff.mp (hF.mdifferentiable j)).analyticOnNhd
+        isOpen_upperHalfPlaneSet) analyticOnNhd_const ?_
+    filter_upwards [hF.hasSum_gaugeCoeff hη j] with τ hτ
+    simp only [h, zero_mul] at hτ
+    exact hτ.unique hasSum_zero
+  exact congrFun hj τ
+
 end IsVectorWeakForm
 
 /-- The coefficient `a_F(n)` of the `j`-th component in the gauge of an exponent `η`, as a linear
@@ -583,6 +612,22 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
   simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_gaugeHolomorphicForms_iff, hshift]
   refine ⟨fun h ↦ ⟨F.property, fun j n hn ↦ h j _ (by omega)⟩, fun h j n hn ↦ ?_⟩
   simpa using h.2 j (n - 1) (by omega)
+
+/-- **Analytic separation.** A weak form with zero inclusive principal part `P_η F` whose
+coefficients in the gauge `η` vanish at every positive index is zero. -/
+theorem eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero {k : ℤ}
+    {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) {F : vectorWeakForms k ρ} (hP : gaugePrincipalMap k ρ η hη F = 0)
+    (hpos : ∀ j (n : ℕ), 0 < n → gaugeCoeff η F j n = 0) : F = 0 := by
+  have hnonpos (j : ι) (m : ℕ) : gaugeCoeff η F j (-m) = 0 := by
+    rw [← gaugePrincipalMap_apply hη, hP]
+    simp
+  refine Subtype.ext (F.property.eq_zero_of_forall_gaugeCoeff_eq_zero hη fun j n ↦ ?_)
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simpa using hnonpos j 0
+    · exact hpos j m hm
+  · exact hnonpos j m
 
 /-! ### Weak forms with bounded poles -/
 

@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Gluing sections of sheaves
@@ -30,12 +31,16 @@ This file provides general gluing lemmas for sections of sheaves:
    member of which only finitely many `i ∈ S k` fail to satisfy `N k ≤ V i`, the finite sums
    `∑ i ∈ S k, a i|_{N k}` are compatible on overlaps and glue to a section of `G` over `U`.
 
+3. Gluing lifts along a morphism of sheaves (`TopCat.Sheaf.exists_lift_sup`): lifts of a section
+   over two opens that agree on their intersection glue to a lift over their union.
+
 ## Main results
 
 * `TopCat.Sheaf.app_apply_eq_of_le_sup`: two-open gluing of an intertwining equality `π₂(φ(g)) =
   ζ(z)` when `φ` and `ζ` vanish on the second open.
 * `TopCat.Sheaf.exists_gluing_finset_sum`: gluing of locally finite sums of sections of an abelian
   sheaf over an open subset `U`.
+* `TopCat.Sheaf.exists_lift_sup`: gluing lifts along a morphism of sheaves over two opens.
 -/
 
 public noncomputable section
@@ -122,5 +127,35 @@ theorem exists_gluing_finset_sum {X : TopCat.{u}} (G : X.Sheaf AddCommGrpCat.{u}
       (hrestrict k₂ inf_le_right Finset.subset_union_right).symm
   obtain ⟨b, hb, -⟩ := G.existsUnique_gluing' N U (fun k ↦ homOfLE (hNU k)) hN sf hcompat
   exact ⟨b, hb⟩
+
+
+/-- **Gluing lifts.** Let `g : E ⟶ Q` be a morphism of sheaves valued in a concrete category whose
+forgetful functor preserves pullbacks, and let `q` be a section of `Q` over `M`. Lifts `a` and `b`
+of `q` to `E` over opens `U` and `V` of `M` that agree on `U ⊓ V` glue to a lift of `q` over
+`U ⊔ V` restricting to `a` and `b`. -/
+theorem exists_lift_sup {C : Type*} [Category* C] {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    [PreservesLimitsOfShape WalkingCospan (CategoryTheory.forget C)] {X : TopCat.{u}}
+    {E Q : X.Sheaf C} (g : E ⟶ Q) {M U V : Opens X} (q : ToType (Q.obj.obj (op M)))
+    (hU : U ≤ M) (hV : V ≤ M) (a : ToType (E.obj.obj (op U))) (b : ToType (E.obj.obj (op V)))
+    (ha : g.hom.app _ a = Q.obj.map (homOfLE hU).op q)
+    (hb : g.hom.app _ b = Q.obj.map (homOfLE hV).op q)
+    (hab : E.obj.map (homOfLE inf_le_left).op a = E.obj.map (homOfLE inf_le_right).op b) :
+    ∃ e : ToType (E.obj.obj (op (U ⊔ V))),
+      g.hom.app _ e = Q.obj.map (homOfLE (sup_le hU hV)).op q ∧
+        E.obj.map (homOfLE le_sup_left).op e = a ∧ E.obj.map (homOfLE le_sup_right).op e = b := by
+  obtain ⟨e, ⟨hea, heb⟩, -⟩ :=
+    TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup (F := E.obj) E.property a b hab
+  -- `g e` and the restriction of `q` both glue the restrictions of `q` to `U` and `V`
+  have hres {W W' : Opens X} (i : W ⟶ W') (j : W' ⟶ M) (k : W ⟶ M) :
+      Q.obj.map i.op (Q.obj.map j.op q) = Q.obj.map k.op q := by
+    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
+    rfl
+  refine ⟨e, (TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup (F := Q.obj) Q.property
+    (Q.obj.map (homOfLE hU).op q) (Q.obj.map (homOfLE hV).op q)
+    ((hres _ _ (homOfLE (inf_le_left.trans hU))).trans (hres _ _ _).symm)).unique ⟨?_, ?_⟩
+      ⟨hres _ _ _, hres _ _ _⟩, hea, heb⟩
+  · exact (NatTrans.naturality_apply g.hom _ e).symm.trans ((congrArg _ hea).trans ha)
+  · exact (NatTrans.naturality_apply g.hom _ e).symm.trans ((congrArg _ heb).trans hb)
 
 end TopCat.Sheaf

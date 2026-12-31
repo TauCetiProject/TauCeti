@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
-import TauCeti.RingTheory.Norm.RCLike
+import TauCeti.RingTheory.Norm.NormedField
 
 /-!
 # The congruence change of variables on self-adjoint matrices
@@ -102,7 +102,7 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
       ⟨RCLike.re c, RCLike.conj_eq_iff_re.1 hc.star_eq⟩
     have ht : ((Units.mk0 _ hI : 𝕜ˣ) : 𝕜) ∈ skewAdjoint 𝕜 := by
       rw [skewAdjoint.mem_iff, Units.val_mk0, RCLike.star_def, RCLike.conj_I]
-    rw [det_selfAdjointConjugate hfix ht, abs_pow, TauCeti.RCLike.abs_algebraNorm_eq_norm_pow, hd,
+    rw [det_selfAdjointConjugate hfix ht, abs_pow, TauCeti.abs_algebraNorm_eq_norm_pow, hd,
       ← pow_mul, Fintype.card_fin]
     congr 1
     omega

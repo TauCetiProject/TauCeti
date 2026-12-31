@@ -9,15 +9,20 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The ordinary hypergeometric function on the unit ball
@@ -51,6 +56,9 @@ transformations, are proved.
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
   series, and `TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow`: the series
   converges absolutely there.
+* `TauCeti.ordinaryHypergeometricCoefficient_nonneg`, `TauCeti.one_le_ordinaryHypergeometric`: for
+  nonnegative parameters the coefficients are nonnegative, and `1 ≤ ₂F₁(a, b; c; x)` for
+  `0 ≤ x < 1`.
 * `TauCeti.hasSum_multichoose_mul_multichoose_mul_pow`: with lower parameter `1`, the coefficients
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
@@ -89,10 +97,26 @@ transformations, are proved.
   for the series as a formal power series, over any field of characteristic zero, and
   `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
   written with the Euler operator `X * d⁄dX`.
+* `TauCeti.analyticAt_ordinaryHypergeometric_const_mul`: `₂F₁(a, b; c; r y)` is analytic in `y`
+  at `0`, for every `r`.
+* `TauCeti.taylorSeries_ordinaryHypergeometric`: the Taylor series of `₂F₁(a, b; c; ·)` at `0`.
+* `TauCeti.centralBinomSqSeries`: the integral series `K₀ = ∑ₙ C(2n, n)² Xⁿ`. Since
+  `(1/2)ₙ / n! = C(2n, n) / 4ⁿ`, it is the Gauss series of `₂F₁(1/2, 1/2; 1; ·)` at `16 X`
+  (`TauCeti.centralBinomSqSeries_eq_rescale`,
+  `TauCeti.taylorSeries_ordinaryHypergeometric_sixteen_mul`), so it solves
+  `X (1 - 16 X) K₀'' + (1 - 32 X) K₀' - 4 K₀ = 0` over every commutative ring
+  (`TauCeti.centralBinomSqSeries_hypergeometricEquation`).
+* `TauCeti.hasSum_centralBinom_sq_mul_pow`: `∑ₙ C(2n, n)² xⁿ = ₂F₁(1/2, 1/2; 1; 16 x)` for
+  `‖16 x‖ < 1`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §15.2 and equations 15.5.12 and 15.10.1.
+
+B. Braams's `lean-DLMF` treats the binomial sum in
+`DLMF/Hypergeometric/Basic/GaussSeries.lean` (`ordinaryHypergeometric_eq_sum_neg_nat`) and
+analyticity in the lower parameter in `DLMF/Hypergeometric/Continuation.lean`
+(`analyticOnNhd_gauss_neg_nat_param`).
 
 The coefficient and series lemmas `ordinaryHypergeometricCoefficient_self_one_self_add_one` and
 `hasSum_ordinaryHypergeometric_self_one_self_add_one` adapt the coefficient computations in
@@ -198,6 +222,14 @@ theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Fi
     Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ascPochhammer_eval_one]
   ring
 
+/-- For nonnegative parameters, the hypergeometric coefficients are nonnegative. -/
+theorem ordinaryHypergeometricCoefficient_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (n : ℕ) :
+    0 ≤ ordinaryHypergeometricCoefficient a b c n := by
+  rw [ordinaryHypergeometricCoefficient_eq_div]
+  exact div_nonneg (mul_nonneg (ascPochhammer_eval_nonneg ha n) (ascPochhammer_eval_nonneg hb n))
+    (mul_nonneg (ascPochhammer_eval_nonneg hc n) (Nat.cast_nonneg _))
+
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- The radius of convergence of the hypergeometric series `₂F₁(a, b; c; ·)` is at least `1`, for
@@ -249,6 +281,15 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
     (mem_eball_ordinaryHypergeometricSeries_radius a b c hx)
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
+
+/-- For nonnegative parameters and `0 ≤ x < 1`, `₂F₁(a, b; c; x)` is at least its constant
+term `1`. -/
+theorem one_le_ordinaryHypergeometric {a b c x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hx0 : 0 ≤ x) (hx1 : x < 1) : 1 ≤ ₂F₁ a b c x := by
+  have h := le_hasSum (hasSum_ordinaryHypergeometric a b c
+    (by rwa [Real.norm_of_nonneg hx0] : ‖x‖ < 1)) 0 fun n _ =>
+      smul_nonneg (ordinaryHypergeometricCoefficient_nonneg ha hb hc n) (pow_nonneg hx0 n)
+  simpa [ordinaryHypergeometricCoefficient_eq_div] using h
 
 variable {𝔸} in
 /-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
@@ -343,6 +384,19 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
 
+/-- **DLMF 15.2.4**: `₂F₁(-m, b; c; z) = ∑_{k ≤ m} (-1)ᵏ C(m, k) (b)ₖ / (c)ₖ zᵏ`, for all `b`, `c`
+and `z`. Terms with `(c)ₖ = 0` are zero by the convention `0⁻¹ = 0`. -/
+theorem ordinaryHypergeometric_neg_natCast_eq_sum_choose [CharZero 𝕂]
+    (m : ℕ) (b c : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b c z = ∑ k ∈ Finset.range (m + 1),
+      ((-1) ^ k * m.choose k * (ascPochhammer 𝕂 k).eval b / (ascPochhammer 𝕂 k).eval c) •
+        z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [ascPochhammer_eval_neg_natCast]
+  congr 1
+  field [k.factorial_ne_zero]
+
 /-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
 the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
 theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ) (b : 𝕂) (z : 𝔸) :
@@ -367,6 +421,19 @@ theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [Nontr
   rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
     funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
   fun_prop
+
+open Filter Finset in
+/-- For fixed `z`, the polynomial `₂F₁(-m, b; c; z)` is continuous in `c` where no `(c)ₖ` with
+`k ≤ m` vanishes. -/
+theorem continuousAt_ordinaryHypergeometric_neg_natCast
+    [TopologicalSpace 𝕂] [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸]
+    (b : 𝕂) {c : 𝕂} (m : ℕ) (hc : ∀ k < m, c ≠ -k) (z : 𝔸) :
+    ContinuousAt (fun c => ₂F₁ (-m : 𝕂) b c z) c := by
+  simp only [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine tendsto_finsetSum _ fun k hk => (ContinuousAt.mul continuousAt_const
+    ((Polynomial.continuous _).continuousAt.inv₀ fun h => ?_)).smul continuousAt_const
+  obtain ⟨j, hj, hj'⟩ := (ascPochhammer_eval_eq_zero_iff k c).mp h
+  exact hc j (hj.trans_le (mem_range_succ_iff.mp hk)) (by rw [hj', neg_neg])
 
 end Terminating
 
@@ -629,7 +696,43 @@ end Scalar
 
 section FormalGaussEquation
 
-open PowerSeries
+open _root_.PowerSeries
+
+/-- For any lower parameter, the square of a formal solution of Gauss's equation
+satisfies a third-order equation quadratic in `X`, with Euler operator `θ = X * d⁄dX`.
+The certificate follows B. Braams, lean-DLMF, GeneralizedHypergeometric/GeneralSquare.lean. -/
+theorem symmetricSquareEquation_of_gaussEquation {K : Type*} [CommRing K] {a b c : K}
+    {u : K⟦X⟧}
+    (hu : X * d⁄dX (X * d⁄dX u) + C (c - 1) * (X * d⁄dX u) =
+      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u)) :
+    let θ := fun f : K⟦X⟧ => X * d⁄dX f
+    θ (θ (θ (u ^ 2))) + C (3 * (c - 1)) * θ (θ (u ^ 2)) +
+        C (2 * (c - 1) ^ 2) * θ (u ^ 2) -
+      X * (C 2 * θ (θ (θ (u ^ 2))) + C (3 * (a + b + c - 1)) * θ (θ (u ^ 2)) +
+        C (4 * a * b + 4 * a * c + 4 * b * c - 3 * a - 3 * b - c + 1) * θ (u ^ 2) +
+        C (2 * a * b * (2 * c - 1)) * u ^ 2) +
+      X * (X * (θ (θ (θ (u ^ 2))) + C (3 * (a + b)) * θ (θ (u ^ 2)) +
+        C (2 * (a + b) ^ 2 + 4 * (a * b)) * θ (u ^ 2) +
+        C (4 * (a * b) * (a + b)) * u ^ 2)) = 0 := by
+  dsimp only
+  -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
+  obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
+    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
+  have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
+  have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
+  simp only [hD] at hu ⊢
+  have hu' := congrArg D hu
+  simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC, hDX, mul_zero, add_zero] at hu'
+  have h1 : D (u ^ 2) = C 2 * (u * D u) := by
+    rw [sq, Derivation.leibniz, smul_eq_mul, map_ofNat]; ring
+  have h2 : D (D (u ^ 2)) = C 2 * (D u ^ 2 + u * D (D u)) := by
+    rw [h1]; simp only [Derivation.leibniz, smul_eq_mul, hDC]; ring
+  have h3 : D (D (D (u ^ 2))) = C 2 * (3 * D u * D (D u) + u * D (D (D u))) := by
+    rw [h2, sq]; simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC]; ring
+  rw [h3, h2, h1]
+  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hu hu' ⊢
+  linear_combination (2 * (1 - X) * u) * hu' +
+    (6 * (1 - X) * D u + (4 * (C c - 1 - X * (C a + C b)) + 2 * X) * u) * hu
 
 variable {K : Type*} [Field K] [CharZero K]
 
@@ -676,5 +779,138 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
   linear_combination hθ
 
 end FormalGaussEquation
+
+/-- For every scalar `r`, the function `y ↦ ₂F₁(a, b; c; r y)` is analytic at `0`, for all
+parameters. -/
+theorem analyticAt_ordinaryHypergeometric_const_mul {𝕂 : Type*} [RCLike 𝕂] (a b c r : 𝕂) :
+    AnalyticAt 𝕂 (fun y : 𝕂 ↦ ₂F₁ a b c (r * y)) 0 :=
+  (analyticOnNhd_ordinaryHypergeometric 𝕂 a b c (r * 0) (by simp)).comp
+    (analyticAt_const.mul analyticAt_id)
+
+/-- The Taylor series at `0` of `₂F₁(a, b; c; ·)` is its series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ`, for
+all parameters. -/
+@[simp]
+theorem taylorSeries_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] (a b c : 𝕂) :
+    taylorSeries (₂F₁ a b c : 𝕂 → 𝕂) 0 =
+      PowerSeries.mk (ordinaryHypergeometricCoefficient a b c) := by
+  have h : HasFPowerSeriesAt (₂F₁ a b c : 𝕂 → 𝕂) (ordinaryHypergeometricSeries 𝕂 a b c) 0 :=
+    ((ordinaryHypergeometricSeries 𝕂 a b c).hasFPowerSeriesOnBall
+      (zero_lt_one.trans_le (one_le_radius_ordinaryHypergeometricSeries 𝕂 a b c))).hasFPowerSeriesAt
+  ext n
+  rw [h.coeff_taylorSeries, ordinaryHypergeometricSeries,
+    FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
+
+/-! ### The series `∑ₙ C(2n, n)² Xⁿ` -/
+
+section CentralBinomSq
+
+open _root_.PowerSeries
+
+section Semiring
+
+variable (R : Type*) [Semiring R]
+
+/-- The integral power series `K₀ = ∑ₙ C(2n, n)² Xⁿ`. Over `ℝ` or `ℂ` it is the Taylor series at
+`0` of `₂F₁(1/2, 1/2; 1; 16 X)`
+(`TauCeti.taylorSeries_ordinaryHypergeometric_sixteen_mul`). -/
+noncomputable def centralBinomSqSeries : R⟦X⟧ :=
+  mk fun n ↦ (n.centralBinom : R) ^ 2
+
+variable {R}
+
+@[simp]
+theorem coeff_centralBinomSqSeries (n : ℕ) :
+    coeff n (centralBinomSqSeries R) = (n.centralBinom : R) ^ 2 :=
+  coeff_mk _ _
+
+@[simp]
+theorem constantCoeff_centralBinomSqSeries : constantCoeff (centralBinomSqSeries R) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_centralBinomSqSeries, Nat.centralBinom_zero,
+    Nat.cast_one, one_pow]
+
+@[simp]
+theorem map_centralBinomSqSeries {S : Type*} [Semiring S] (f : R →+* S) :
+    (centralBinomSqSeries R).map f = centralBinomSqSeries S := by
+  ext n
+  simp
+
+end Semiring
+
+/-- Over a field of characteristic zero, `K₀` is the series of `₂F₁(1/2, 1/2; 1; ·)` rescaled
+by `16`. -/
+theorem centralBinomSqSeries_eq_rescale {K : Type*} [Field K] [CharZero K] :
+    centralBinomSqSeries K =
+      rescale 16 (mk (ordinaryHypergeometricCoefficient (1 / 2 : K) (1 / 2) 1)) := by
+  ext n
+  rw [coeff_centralBinomSqSeries, coeff_rescale, coeff_mk,
+    ordinaryHypergeometricCoefficient_one_eq_multichoose_mul, one_div, Ring.multichoose_inv_two,
+    show (16 : K) = 4 * 4 by norm_num, mul_pow]
+  field_simp
+
+/-- **The hypergeometric equation of `K₀`**: `X (1 - 16 X) K₀'' + (1 - 32 X) K₀' - 4 K₀ = 0`. -/
+theorem centralBinomSqSeries_hypergeometricEquation {R : Type*} [CommRing R] :
+    X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries R)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries R) - 4 * centralBinomSqSeries R = 0 := by
+  -- Over `ℚ` this is Gauss's equation at `(1/2, 1/2; 1)`, rescaled by `16`.
+  have hℚ : X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries ℚ)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries ℚ) - 4 * centralBinomSqSeries ℚ = 0 := by
+    have h := congrArg (rescale (16 : ℚ))
+      (mk_ordinaryHypergeometricCoefficient_gaussEquation (1 / 2 : ℚ) (1 / 2) 1
+        fun k hk ↦ by linarith [(Nat.cast_nonneg k : (0 : ℚ) ≤ k)])
+    rw [show (1 / 2 + 1 / 2 + 1 : ℚ) = 2 by norm_num,
+      show (1 / 2 * (1 / 2) : ℚ) = 1 / 4 by norm_num] at h
+    have h4 : (4 : ℚ⟦X⟧) * C (1 / 4 : ℚ) = 1 := by
+      rw [← map_ofNat (C (R := ℚ)) 4, ← map_mul]
+      norm_num
+    rw [centralBinomSqSeries_eq_rescale]
+    simp only [derivative_rescale, Derivation.leibniz, smul_eq_mul, derivative_C]
+    simp only [map_mul, map_add, map_sub, map_one, map_ofNat, rescale_X, rescale_C] at h ⊢
+    linear_combination 16 * h +
+      4 * rescale 16 (mk (ordinaryHypergeometricCoefficient (1 / 2) (1 / 2) 1)) * h4
+  -- The equation descends to `ℤ`, and maps from there to every commutative ring.
+  have hℤ : X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries ℤ)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries ℤ) - 4 * centralBinomSqSeries ℤ = 0 :=
+    map_injective (Int.castRingHom ℚ) Int.cast_injective (by
+      simpa only [map_add, map_sub, map_mul, map_one, map_zero, map_X, map_ofNat,
+        ← derivative_map, map_centralBinomSqSeries] using hℚ)
+  simpa only [map_add, map_sub, map_mul, map_one, map_zero, map_X, map_ofNat, ← derivative_map,
+    map_centralBinomSqSeries] using congrArg (PowerSeries.map (Int.castRingHom R)) hℤ
+
+/-- **`K₀` is Gauss's function at `16 X`**: the Taylor series at `0` of
+`y ↦ ₂F₁(1/2, 1/2; 1; 16 y)` is `K₀`. -/
+theorem taylorSeries_ordinaryHypergeometric_sixteen_mul {𝕂 : Type*} [RCLike 𝕂] :
+    taylorSeries (fun y : 𝕂 ↦ ₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * y)) 0 = centralBinomSqSeries 𝕂 := by
+  rw [taylorSeries_comp_mul_left_zero
+      (by simpa using analyticAt_ordinaryHypergeometric_const_mul (1 / 2 : 𝕂) (1 / 2) 1 1),
+    taylorSeries_ordinaryHypergeometric, centralBinomSqSeries_eq_rescale]
+
+/-- For `‖16 x‖ < 1`, the series `∑ₙ C(2n, n)² xⁿ` sums to `₂F₁(1/2, 1/2; 1; 16 x)`. -/
+theorem hasSum_centralBinom_sq_mul_pow {𝕂 : Type*} [RCLike 𝕂] {x : 𝕂} (hx : ‖16 * x‖ < 1) :
+    HasSum (fun n ↦ (n.centralBinom : 𝕂) ^ 2 * x ^ n) (₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * x)) := by
+  convert hasSum_ordinaryHypergeometric (1 / 2 : 𝕂) (1 / 2) 1 hx using 2 with n
+  rw [← coeff_centralBinomSqSeries, centralBinomSqSeries_eq_rescale, coeff_rescale, coeff_mk,
+    smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow]
+
+end CentralBinomSq
+
+open _root_.PowerSeries in
+/-- A formal identity for a power of the Gauss series gives a convergent expansion of
+the corresponding power of the Gauss function on the open unit ball. -/
+theorem hasSum_ordinaryHypergeometric_pow_of_mk_eq {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸]
+    [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a b c : 𝕂} {k : ℕ} {f : ℕ → 𝕂}
+    (h : mk (ordinaryHypergeometricCoefficient a b c) ^ k = mk f) {x : 𝔸} (hx : ‖x‖ < 1) :
+    HasSum (fun n ↦ f n • x ^ n) (₂F₁ a b c x ^ k) := by
+  let F := mk (ordinaryHypergeometricCoefficient a b c)
+  have hF : Summable fun n ↦ ‖coeff n F • x ^ n‖ := by
+    apply summable_norm_smul_pow_of_summable_norm_mul_pow
+    have hr : ‖(‖x‖ : 𝕂)‖ < 1 := by simpa using hx
+    simpa only [F, coeff_mk, norm_smul, norm_pow, RCLike.norm_ofReal, Real.norm_eq_abs,
+      abs_norm] using summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b c hr
+  have he : F.evalAt x = ₂F₁ a b c x := by
+    simp only [evalAt_def, F, coeff_mk, ordinaryHypergeometric_eq_tsum,
+      ordinaryHypergeometricCoefficient]
+  have hs := hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hF k)
+  rw [evalAt_pow_of_summable_norm hF, he] at hs
+  simpa only [F, h, coeff_mk] using hs
 
 end TauCeti

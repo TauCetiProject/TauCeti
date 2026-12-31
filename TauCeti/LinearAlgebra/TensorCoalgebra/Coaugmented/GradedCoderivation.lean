@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Basic
 public import TauCeti.LinearAlgebra.TensorCoalgebra.GradedCoderivation
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded coderivations of the coaugmented tensor coalgebra
@@ -107,37 +109,15 @@ theorem mem_gradedPiece_of_tprod (G : InternalGrading R M ℤ) {n : ℕ}
 linear maps out of tensor words may be checked separately on these pieces. -/
 theorem iSup_gradedPiece_eq_top (G : InternalGrading R M ℤ) :
     ⨆ D : ℤ, gradedPiece G D = ⊤ := by
-  classical
-  apply le_antisymm le_top
-  rw [← iSup_range_of R M]
+  have hG : Submodule.span R (Set.range ((↑) : {x : M | ∃ p, x ∈ G.piece p} → M)) = ⊤ := by
+    rw [Subtype.range_coe, GradedModule.span_setOf_exists_mem_piece_eq_top R G.piece]
+  rw [eq_top_iff, ← iSup_range_of R M]
   refine iSup_le fun n ↦ ?_
-  rintro z ⟨z, rfl⟩
-  induction z using PiTensorProduct.induction_on with
-  | smul_tprod r x =>
-      rw [map_smul]
-      apply Submodule.smul_mem
-      let support : Fin n → Finset ℤ := fun i ↦ (DirectSum.decompose G.piece (x i)).support
-      let component : (i : Fin n) → ℤ → M :=
-        fun i p ↦ DirectSum.decompose G.piece (x i) p
-      have hx (i : Fin n) : ∑ p ∈ support i, component i p = x i := by
-        exact DirectSum.sum_support_decompose G.piece (x i)
-      have htuple :
-          PiTensorProduct.tprod R x =
-            ∑ degree ∈ Fintype.piFinset support,
-              PiTensorProduct.tprod R (fun i ↦ component i (degree i)) := by
-        rw [← (PiTensorProduct.tprod R).map_sum_finset]
-        congr 1
-        funext i
-        exact (hx i).symm
-      rw [htuple, map_sum]
-      refine Submodule.sum_mem _ fun degree _hdegree ↦ ?_
-      refine Submodule.mem_iSup_of_mem (∑ i, degree i) ?_
-      apply mem_gradedPiece_of_tprod G
-      intro i
-      exact (DirectSum.decompose G.piece (x i) (degree i)).property
-  | add x y hx hy =>
-      rw [map_add]
-      exact Submodule.add_mem _ hx hy
+  rw [LinearMap.range_eq_map, ← PiTensorProduct.submodule_span_eq_top fun _ ↦ hG,
+    Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  choose d hd using fun i ↦ (x i).property
+  exact Submodule.mem_iSup_of_mem _ (mem_gradedPiece_of_tprod G _ _ hd)
 
 /-- On the total-degree-`D` piece of tensor words, applying the Koszul twist to every letter is
 scalar multiplication by `(-1) ^ (q * D)`. -/

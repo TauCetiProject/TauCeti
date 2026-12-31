@@ -317,10 +317,7 @@ theorem nonempty_lazardDelineation_of_comp (D : LazardDelineation (F ∘ f) S)
     (hS : IsPreconnected S)
     (hcoord : ∀ k, k ∉ range f → ∃ a ≠ 0, F k = MvPolynomial.C a * X (Fin.last n))
     (hzero : ∀ j (x y : S),
-      ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F (f j)))).lazardEval
-        (Polynomial.C ∘ x.val)).IsRoot 0 →
-      ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F (f j)))).lazardEval
-        (Polynomial.C ∘ y.val)).IsRoot 0) :
+      ((F (f j)).lazardFiber x.val).IsRoot 0 → ((F (f j)).lazardFiber y.val).IsRoot 0) :
     Nonempty (LazardDelineation F S) := by
   have : PreconnectedSpace S := isPreconnected_iff_preconnectedSpace.1 hS
   -- Whether `0` is a value of a root function of `D` does not depend on the base point.
@@ -351,10 +348,7 @@ theorem LazardDelineation.isRoot_zero_of_lazardValuation_coeff_zero_eq
     (hf : F k = rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f))
     (hval : ∀ x ∈ S, ∀ y ∈ S, (f.coeff 0).lazardValuation x = (f.coeff 0).lazardValuation y)
     (x y : S)
-    (hx : ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-      (Polynomial.C ∘ x.val)).IsRoot 0) :
-    ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k))).lazardEval
-      (Polynomial.C ∘ y.val)).IsRoot 0 := by
+    (hx : ((F k).lazardFiber x.val).IsRoot 0) : ((F k).lazardFiber y.val).IsRoot 0 := by
   -- Putting the distinguished variable last and moving it back into the coefficients is the
   -- coefficient swap of the two `Option` equivalences.
   have hswap : optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k)) =
@@ -363,7 +357,8 @@ theorem LazardDelineation.isRoot_zero_of_lazardValuation_coeff_zero_eq
   have hv := hval x x.property y y.property
   rw [← map_constantCoeff_optionEquivRight_optionEquivLeft_symm] at hv
   have hexp := (D.lazardExponent_eq k x).trans (D.lazardExponent_eq k y).symm
-  rw [hswap] at hx hexp ⊢
+  rw [hswap] at hexp
+  rw [lazardFiber, hswap] at hx ⊢
   by_contra hy
   rw [← lazardValuation_map_constantCoeff_eq_iff] at hy
   exact (lazardValuation_map_constantCoeff_eq_iff _ _).1 (by rw [hv, hy, hexp]) hx

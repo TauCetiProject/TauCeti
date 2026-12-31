@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
+public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.Probability.Martingale.Difference.Bochner
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 
@@ -14,13 +15,15 @@ import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 # Randomized martingale bounds in Bochner spaces
 
 Each of the upper and lower randomized bounds on finite probability filtrations transfers
-to the Bochner space at the matching finite exponent, with exactly the same constant.
-If the Bochner measure has a measurable set of positive finite mass, the converse holds too.
-The two one-sided estimates are proved separately on arbitrary finite probability models;
-no identification of the one-sided dyadic constants is needed.
+to the Bochner space at the matching finite exponent. If the Bochner measure has a
+measurable set of positive finite mass, `betaRandom_bochner` identifies each optimal
+constant with its fibre counterpart. Otherwise both constants vanish. The estimates use
+arbitrary finite probability models and treat the two directions separately.
 
 The Bochner measure need not be σ-finite. Finite weighted Fubini applies to the signed sums,
 and the local mean-zero equations of the differences hold almost everywhere in the fibre.
+The optimal constant statements follow the deterministic API in
+`TauCeti.Analysis.Normed.Module.UMD.Bochner`.
 
 ## References
 
@@ -79,15 +82,36 @@ theorem randomBound_bochner_iff (hp : p ≠ ∞) {s : Set T}
     RandomBound (Lp E p ν) upper p C ↔ RandomBound E upper p C := by
   refine ⟨?_, fun h ↦ h.lp hp⟩
   intro h
-  let I : E →ₗᵢ[ℝ] lp (fun _ : Unit ↦ E) p :=
-    { toLinearMap := lp.lsingle (𝕜 := ℝ) (E := fun _ : Unit ↦ E) p ()
-      norm_map' := fun x ↦ by
-        simpa only [lp.lsingle_apply] using
-          lp.norm_single (E := fun _ : Unit ↦ E) (zero_lt_one.trans_le Fact.out) () x }
+  let I : E →ₗᵢ[ℝ] lp (fun _ : Unit ↦ E) p := lp.singleLI ℝ (fun _ : Unit ↦ E) p ()
   let J : lp (fun _ : Unit ↦ E) p →ₗᵢ[ℝ] Lp E p ν :=
     disjointIndicatorₗᵢ ℝ hp (s := fun _ : Unit ↦ s)
       (fun _ ↦ hs) (fun _ ↦ hs_top) (fun _ ↦ hs0)
       (fun _ _ hij ↦ (hij (Subsingleton.elim _ _)).elim)
   exact h.finitelyRepresentable (J.comp I).finitelyRepresentable
+
+/-- Passing to a Bochner space at the matching finite exponent cannot increase either
+optimal randomized constant, for any measure. -/
+theorem betaRandom_bochner_le (hp : p ≠ ∞) :
+    betaRandom (Lp E p ν) upper p ≤ betaRandom E upper p :=
+  le_betaRandom_iff.mpr fun _ h ↦ (h.lp hp).betaRandom_le
+
+/-- If some measurable set has positive finite mass, the matching-exponent Bochner space
+has the same optimal upper and lower randomized constants as its fibre, even when infinite. -/
+@[simp]
+theorem betaRandom_bochner (hp : p ≠ ∞)
+    (hν : ∃ s : Set T, MeasurableSet s ∧ ν s ≠ 0 ∧ ν s ≠ ∞) :
+    betaRandom (Lp E p ν) upper p = betaRandom E upper p := by
+  obtain ⟨s, hs, hs0, hs_top⟩ := hν
+  refine le_antisymm (betaRandom_bochner_le hp) (le_betaRandom_iff.mpr fun _ h ↦ ?_)
+  exact ((randomBound_bochner_iff hp hs hs0 hs_top).mp h).betaRandom_le
+
+/-- If every measurable set of finite mass is null, both randomized constants of the
+finite-exponent Bochner space vanish at every testing exponent. -/
+@[simp]
+theorem betaRandom_bochner_eq_zero {q : ℝ≥0∞} (hp : p ≠ ∞)
+    (hν : ∀ s : Set T, MeasurableSet s → ν s ≠ ∞ → ν s = 0) :
+    betaRandom (Lp E p ν) upper q = 0 := by
+  have : Subsingleton (Lp E p ν) := (subsingleton_Lp_iff hp).mpr (Or.inr hν)
+  exact betaRandom_of_subsingleton
 
 end TauCeti.UMD

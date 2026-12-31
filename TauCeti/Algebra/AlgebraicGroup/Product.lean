@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -26,7 +26,7 @@ The equivalence sends a point `f : (H₁ ⊗[R] H₂) →ₐ[R] A` to its two re
 `f ∘ (· ⊗ₜ 1)` and `f ∘ (1 ⊗ₜ ·)`; its inverse is Mathlib's tensor-product product map,
 `Algebra.TensorProduct.productMap f₁ f₂ : x ⊗ₜ y ↦ f₁ x * f₂ y`. Both restrictions are
 instances of pre-composition with the bialgebra morphisms from
-`TauCeti.Algebra.Bialgebra.TensorProduct`, so the restriction map is a monoid homomorphism by
+`TauCeti.Algebra.Bialgebra.Tensor.Product`, so the restriction map is a monoid homomorphism by
 `BialgHom.mapDomain`; Mathlib's product map is its inverse by the universal property.
 
 ## Main definitions
@@ -150,6 +150,27 @@ theorem mapDomain_projectRight (g : WithConv (H₂ →ₐ[R] A)) :
   apply Algebra.TensorProduct.ext'
   intro x y
   simp [AlgHom.convOne_apply, Algebra.smul_def]
+
+section
+
+variable {H : Type*} [Semiring H] [_root_.Bialgebra R H] (f : H →ₐc[R] H₁ ⊗[R] H₂)
+  (x : WithConv (H₁ →ₐ[R] A)) (y : WithConv (H₂ →ₐ[R] A))
+
+/-- Restricting a morphism out of a product to the first factor evaluates it at
+the identity in the second factor. -/
+theorem mapDomain_projectLeft_comp :
+    (projectLeft.comp f).mapDomain x = f.mapDomain (pointsMulEquiv.symm (x, 1)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ x, mapDomain_projectLeft]
+
+/-- Restricting a morphism out of a product to the second factor evaluates it at
+the identity in the first factor. -/
+theorem mapDomain_projectRight_comp :
+    (projectRight.comp f).mapDomain y = f.mapDomain (pointsMulEquiv.symm (1, y)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ y, mapDomain_projectRight]
+
+end
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 

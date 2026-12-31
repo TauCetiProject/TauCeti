@@ -43,7 +43,8 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `G_K^ab` (`denseRange_finiteIdeleArtinMap`). Moreover, since `Ô^× · K_+^×` has finite index in
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
-(`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
+(`surjective_finiteIdeleArtinMap`), and so is the absolute global Artin map on `C_K`
+(`surjective_absoluteGlobalArtinMap`). Its restriction to a finite normal extension `L/K` is onto
 `Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
 topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
@@ -173,6 +174,25 @@ theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [CommMonoid
     rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_prime hε2 hε, even_iff_two_dvd]
   · simp [h0]
 
+/-- **The Artin symbol of a full idele through finite ideles.** The finite part of an idele `y` is
+the product of a principal finite idele and a finite idele `a` such that the absolute global Artin
+symbol of `y` is the inverse of the global Artin symbol of `a`. The inverse appears because
+`finiteIdeleArtinMap` is in the geometric normalization. -/
+theorem exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq (y : IdeleGroup (𝓞 K) K) :
+    ∃ (z : Kˣ) (a : (FiniteAdeleRing (𝓞 K) K)ˣ),
+      IdeleGroup.toFiniteIdele (𝓞 K) K y = FiniteAdeleRing.unitEmbedding (𝓞 K) K z * a ∧
+        absoluteGlobalArtinMap K y = (finiteIdeleArtinMap K a)⁻¹ := by
+  obtain ⟨z, d, a, hd, hdf, rfl⟩ :=
+    IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
+  -- The principal factor and the identity-component factor have trivial Artin symbol.
+  have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
+    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+      Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
+        QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
+  have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
+  exact ⟨z, a, by simp [hdf], by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+
 variable (K) in
 /-- **The global Artin map has the same image on finite ideles as on `C_K`.** Modulo `Kˣ` and
 the identity component of the ideles, which the absolute global Artin map does not see, every
@@ -185,16 +205,8 @@ theorem range_finiteIdeleArtinMap :
     exact ⟨_, (map_inv _ _).trans (finiteIdeleArtinMap_apply K a).symm⟩
   · rintro _ ⟨c, rfl⟩
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective c
-    obtain ⟨z, d, a, hd, -, rfl⟩ :=
-      IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
-    -- The principal factor and the identity-component factor have trivial Artin symbol.
-    have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
-      absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
-        Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
-          QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
-    have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
-      (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
-    exact ⟨a⁻¹, by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+    obtain ⟨-, a, -, ha⟩ := exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq y
+    exact ⟨a⁻¹, (map_inv _ a).trans ha.symm⟩
 
 variable (K) in
 /-- **The finite-idele Artin map has dense image in `G_K^ab`.** -/
@@ -247,6 +259,13 @@ map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
 theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
   obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
   exact hS_surj.surjective
+
+variable (K) in
+/-- **Surjectivity of the absolute global Artin map.** For any number field `K`, the global Artin
+map `absoluteGlobalArtinMap K : C_K → G_K^ab` is surjective. -/
+theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
+  rw [← MonoidHom.range_eq_top, ← range_finiteIdeleArtinMap, MonoidHom.range_eq_top]
+  exact surjective_finiteIdeleArtinMap K
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

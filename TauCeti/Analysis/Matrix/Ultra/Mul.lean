@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Topology.MetricSpace.Ultra.Pi
 
 /-!
-# Sup-norm bounds for matrix–vector products over ultrametric rings
+# Sup-norm bounds for matrix products over ultrametric rings
 
 Over an ultrametric non-unital seminormed ring `K`
 (`[NonUnitalSeminormedRing K] [IsUltrametricDist K]`), the triangle inequality
-`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from matrix–vector sup-norm estimates:
+`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from the sup-norm estimates of matrix
+products:
 
 * `Matrix.norm_mulVec_le_of_norm_le`: if `0 ≤ c` and `‖M i j‖ ≤ c` for all `i, j`, then
   `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm on `m → K` and `l → K`.
@@ -21,6 +23,11 @@ Over an ultrametric non-unital seminormed ring `K`
   `⨆ i, ‖M.mulVec x i‖ ≤ ⨆ j, ‖x j‖`.
 * `Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist`: with the elementwise sup norm on
   matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
+* `Matrix.instIsUltrametricDist`: the elementwise sup norm is again ultrametric.
+* `Matrix.elementwise_norm_mul_le_of_isUltrametricDist`: in the same norm, `‖M * N‖ ≤ ‖M‖ * ‖N‖`.
+* `Matrix.elementwiseSeminormedRing`, `Matrix.elementwiseNormedRing`: square matrices over an
+  ultrametric seminormed or normed ring are a seminormed or normed ring for the elementwise sup
+  norm.
 
 ## Provenance
 
@@ -35,7 +42,7 @@ public section
 
 namespace Matrix
 
-variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+variable {K l m n : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
 
 /-- **Ultrametric matrix–vector sup-norm bound.** Over an ultrametric non-unital seminormed ring,
 a matrix whose entries have norm at most `c ≥ 0` multiplies the sup norm of a vector by at most
@@ -73,6 +80,39 @@ theorem elementwise_norm_mulVec_le_of_isUltrametricDist [Fintype l] [Fintype m]
     (M : Matrix l m K) (x : m → K) :
     ‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖ :=
   norm_mulVec_le_of_norm_le (norm_nonneg M) (fun _ _ ↦ norm_apply_le_norm M) x
+
+/-- The elementwise sup norm on matrices over an ultrametric seminormed group is ultrametric. -/
+instance instIsUltrametricDist {R : Type*} [SeminormedAddCommGroup R] [IsUltrametricDist R]
+    [Fintype l] [Fintype m] : IsUltrametricDist (Matrix l m R) :=
+  inferInstanceAs (IsUltrametricDist (l → m → R))
+
+/-- Over an ultrametric non-unital seminormed ring, the elementwise sup norm of matrices is
+submultiplicative. -/
+theorem elementwise_norm_mul_le_of_isUltrametricDist [Fintype l] [Fintype m] [Fintype n]
+    (M : Matrix l m K) (N : Matrix m n K) : ‖M * N‖ ≤ ‖M‖ * ‖N‖ := by
+  have h (i : l) (j : n) : ‖(M * N) i j‖ ≤ ‖M‖ * ‖N‖ := by
+    rw [Matrix.mul_apply]
+    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦
+      norm_mul_le_of_le (norm_apply_le_norm M) (norm_apply_le_norm N)
+  exact (norm_le_iff (by positivity)).2 h
+
+-- Reducible, as for the other norms on matrices in Mathlib: a proof installs it as a local
+-- instance, and its norm must agree with `Matrix.seminormedAddCommGroup` by instance unfolding.
+/-- Square matrices over an ultrametric seminormed ring are a seminormed ring for the elementwise
+sup norm. Not declared as an instance because there are several natural choices for defining the
+norm of a matrix. -/
+abbrev elementwiseSeminormedRing {R : Type*} [SeminormedRing R] [IsUltrametricDist R] [Fintype n]
+    [DecidableEq n] : SeminormedRing (Matrix n n R) :=
+  { Matrix.seminormedAddCommGroup, (inferInstance : Ring (Matrix n n R)) with
+    norm_mul_le := elementwise_norm_mul_le_of_isUltrametricDist }
+
+-- Reducible for the same reason, here for the norm of `Matrix.normedAddCommGroup`.
+/-- Square matrices over an ultrametric normed ring are a normed ring for the elementwise sup norm.
+Not declared as an instance because there are several natural choices for defining the norm of a
+matrix. -/
+abbrev elementwiseNormedRing {R : Type*} [NormedRing R] [IsUltrametricDist R] [Fintype n]
+    [DecidableEq n] : NormedRing (Matrix n n R) :=
+  { Matrix.normedAddCommGroup, elementwiseSeminormedRing with }
 
 end Elementwise
 

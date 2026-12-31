@@ -14,13 +14,14 @@ public import TauCeti.Topology.Algebra.Module.LocalFactorization
 # The analytic order of products, power maps and derivatives
 
 Extensions of Mathlib's analytic-order calculus: `analyticOrderNatAt` respects eventual equality,
-the order is additive over finite products, a product of linear factors with distinct roots has
-order `1` at each root, composing with `q ↦ q ^ N` at `0` multiplies the order by `N`, the power
-map `w ↦ w ^ m` recentred at `0` has order `m` there for `m ≠ 0`, the recentred function
-`f · - f x` has order `1` at `x` exactly when `deriv f x ≠ 0`, and the order is
-monotone under domination (`=O`), hence invariant under equivalence up to constant factors (`=Θ`)
-and characterized by comparison with the powers `(z - z₀) ^ n`, and at a zero the divided
-difference `dslope f a` has order one less than `f`. The order is finite at a point with a
+the order is additive over finite products of analytic functions, a product of linear factors with
+distinct roots has order `1` at each root, composing with `q ↦ q ^ N` at `0` for `N > 0` multiplies
+the order of a function analytic at `0` by `N`, and the power map `w ↦ w ^ m` recentred at `0` has
+order `m` there for `m ≠ 0`. For `f` analytic at `x`, the recentred function `f · - f x` has order
+`1` at `x` exactly when `deriv f x ≠ 0`. Among functions analytic at `z₀`, the order is monotone
+under domination (`=O`), hence invariant under equivalence up to constant factors (`=Θ`) and
+characterized by comparison with the powers `(z - z₀) ^ n`. For `f` analytic at a zero `a`, the
+divided difference `dslope f a` has order one less than `f`. The order is finite at a point with a
 punctured neighbourhood free of zeros, in particular wherever the zeros nearby are confined to a
 finite set, and, over a connected, locally connected field, at every point of an open set on
 which the function is analytic with compact zero set. If `σ` is analytic at `z` of finite
@@ -42,29 +43,35 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_le_comp`: analytic reparametrization cannot decrease the order.
 * `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
   cannot decrease the order of a vector-valued germ.
-* `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
-* `TauCeti.analyticOrderAt_sub_pow_smul`: multiplication by `(· - z₀) ^ n` adds `n` to the order.
+* `TauCeti.analyticOrderAt_prod`: for functions `F i` analytic at `z₀`, the order of `∏ i ∈ s, F i`
+  is the sum over `i ∈ s` of the orders.
+* `TauCeti.analyticOrderAt_sub_pow_smul`: for `f` analytic at `z₀`, multiplication by
+  `(· - z₀) ^ n` adds `n` to the order.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`
   with distinct roots has order `1` at each root.
-* `TauCeti.analyticOrderAt_comp_pow_zero`: the order of `q ↦ f (q ^ N)` at `0` is `N` times
-  the order of `f` at `0`.
+* `TauCeti.analyticOrderAt_comp_pow_zero`: for `f` analytic at `0` and `N > 0`, the order of
+  `q ↦ f (q ^ N)` at `0` is `N` times the order of `f` at `0`.
 * `TauCeti.analyticOrderAt_pow_sub_zero_pow`: the order of `w ↦ w ^ m - 0 ^ m` at `0` is `m`
   for `m ≠ 0`.
-* `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: `f · - f x` has order `1` at `x`
-  exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
+* `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: for `f` analytic at `x`,
+  `f · - f x` has order `1` at `x` exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
   `AnalyticAt.analyticOrderAt_sub_eq_one_of_deriv_ne_zero`.
+* `TauCeti.analyticOrderAt_eq_one_iff`: a simple zero is a zero at which the function is
+  analytic and its derivative is nonzero.
 * `AnalyticAt.analyticOrderAt_le_of_isBigO` and `AnalyticAt.analyticOrderAt_eq_of_isTheta`: an
   analytic function dominated by `f` vanishes to at least the order of `f`, so analytic functions
   equivalent up to constant factors have the same order.
-* `AnalyticAt.natCast_le_analyticOrderAt_of_eventually_eq_pow_smul`: a factorization
-  `(z - z₀) ^ n • u z` with `u` continuous at `z₀` forces order at least `n`.
+* `AnalyticAt.natCast_le_analyticOrderAt_of_eventually_eq_pow_smul`: for `g` analytic at `z₀`,
+  a factorization `g z = (z - z₀) ^ n • u z` with `u` continuous at `z₀` forces order at least `n`.
 * `AnalyticAt.natCast_le_analyticOrderAt_iff_isBigO`,
   `AnalyticAt.analyticOrderAt_eq_natCast_iff_isTheta`, and
   `AnalyticAt.analyticOrderAt_eq_top_iff_forall_isBigO`: an analytic function has order at least `n`
   exactly when it is `O((z - z₀) ^ n)`, order `n` exactly when it is comparable to `(z - z₀) ^ n`,
   and infinite order exactly when it is `O((z - z₀) ^ n)` for every `n`.
+* `AnalyticAt.isBigO_pow_succ_of_isLittleO_pow`: an analytic function that is `o((z - z₀) ^ m)` is
+  `O((z - z₀) ^ (m + 1))`.
 * `TauCeti.isLittleO_sub_pow_sub_one_of_le_analyticOrderAt`: a function of analytic order at least
   `T ≥ 1` at `z₀` satisfies `g w - g z₀ = o(‖w - z₀‖ ^ (T - 1))`.
 * `TauCeti.isTheta_pow_sub_pow_sub_iff`: powers of `z - z₀` of different exponents are not
@@ -72,8 +79,8 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_fun_smul_of_ne_zero` and
   `AnalyticAt.analyticOrderAt_fun_mul_of_ne_zero`: scaling or multiplying by an analytic unit
   preserves extended analytic order.
-* `AnalyticAt.analyticOrderAt_dslope_add_one`: at a zero `a` of `f`, the divided difference
-  `dslope f a` has order one less than `f` at `a`.
+* `AnalyticAt.analyticOrderAt_dslope_add_one`: for `f` analytic at a zero `a`, the divided
+  difference `dslope f a` has order one less than `f` at `a`.
 * `TauCeti.analyticOrderAt_ne_top_of_forall_ne_zero`: a function with no zero in a punctured
   ball has finite order at its centre.
 * `TauCeti.analyticOrderAt_ne_top_of_zeros_subset`: if the zeros in an open set `U` lie in a
@@ -186,8 +193,9 @@ theorem analyticOrderAt_prod_sub_of_injOn {ι : Type*} {s : Finset ι} {r : ι �
     exact Finset.ne_of_mem_erase hi (hr (Finset.mem_of_mem_erase hi) hj h.symm)
   · rw [← Finset.mul_prod_erase _ _ hj, pow_one, smul_eq_mul]
 
-/-- The analytic order of `q ↦ f (q ^ N)` at `0` is `N` times the analytic order of `f`
-at `0`. -/
+/-- For `f` analytic at `0` and `N > 0`, the analytic order of `q ↦ f (q ^ N)` at `0` is `N` times
+the analytic order of `f` at `0`. For `N = 0` this fails when `f 1 = 0` and `f 0 ≠ 0`, since the
+composite is then zero, of order `⊤`. -/
 lemma analyticOrderAt_comp_pow_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f 0) {N : ℕ} (hN : 0 < N) :
     analyticOrderAt (fun q : 𝕜 ↦ f (q ^ N)) 0 = analyticOrderAt f 0 * N := by
@@ -226,6 +234,18 @@ theorem _root_.AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero {E : Type
     simp only [pow_one, Pi.sub_apply] at hz
     simp [← hz]
   rwa [hd.deriv]
+
+/-- A function has analytic order one at `x` exactly when it is analytic at `x`, vanishes
+there and has nonzero derivative there. -/
+theorem analyticOrderAt_eq_one_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : 𝕜 → E} {x : 𝕜} :
+    analyticOrderAt f x = 1 ↔ AnalyticAt 𝕜 f x ∧ f x = 0 ∧ deriv f x ≠ 0 := by
+  constructor
+  · intro h
+    obtain ⟨hf, h0⟩ := analyticOrderAt_ne_zero.1 (h.trans_ne one_ne_zero)
+    exact ⟨hf, h0, hf.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [h0] using h)⟩
+  · rintro ⟨hf, h0, hd⟩
+    exact hf.analyticOrderAt_eq_one_of_zero_deriv_ne_zero h0 hd
 
 /-- A function analytic at `z₀` and dominated there by `f` vanishes to at least the order of `f`
 at `z₀`. No analyticity of `f` is needed: a non-analytic `f` has order `0`. -/
@@ -307,6 +327,21 @@ theorem _root_.AnalyticAt.analyticOrderAt_eq_natCast_iff_isTheta {E : Type*}
     simpa [hn] using hf.isTheta_pow_sub htop
   · rw [hf.analyticOrderAt_eq_of_isTheta (by fun_prop) h]
     exact analyticOrderAt_centeredMonomial
+
+/-- A function analytic at `z₀` that is `o((z - z₀) ^ m)` near `z₀` is `O((z - z₀) ^ (m + 1))`. -/
+theorem _root_.AnalyticAt.isBigO_pow_succ_of_isLittleO_pow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f z₀) {m : ℕ}
+    (h : f =o[𝓝 z₀] fun z ↦ (z - z₀) ^ m) : f =O[𝓝 z₀] fun z ↦ (z - z₀) ^ (m + 1) := by
+  have h1 := hf.natCast_le_analyticOrderAt_iff_isBigO.2 h.isBigO
+  -- The order is not `m`: otherwise `(z - z₀) ^ m` would be negligible compared to itself.
+  have h2 : analyticOrderAt f z₀ ≠ m := fun hm ↦ by
+    have hΘ := hf.analyticOrderAt_eq_natCast_iff_isTheta.1 hm
+    refine Asymptotics.isLittleO_irrefl' ?_ (hΘ.symm.isBigO.trans_isLittleO h)
+    exact ((eventually_nhdsWithin_of_forall (s := {z₀}ᶜ) fun z hz ↦
+      norm_ne_zero_iff.2 (pow_ne_zero m (sub_ne_zero.2 hz))).frequently).filter_mono
+        nhdsWithin_le_nhds
+  refine hf.natCast_le_analyticOrderAt_iff_isBigO.1 ?_
+  exact_mod_cast Order.add_one_le_of_lt (lt_of_le_of_ne h1 h2.symm)
 
 /-- A function analytic at `z₀` vanishes identically near `z₀` exactly when it is `O(‖z - z₀‖ⁿ)`
 near `z₀` for every `n`. -/

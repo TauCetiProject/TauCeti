@@ -192,32 +192,15 @@ private theorem finrank_normal : finrank ℝ ℂ = finrank ℝ (ℝ × (ℝ × E
 `Φ(t) : ℂ → T_x M` compatible with the seam, `R Φ(t + d) = Φ(t)`, frames the normal line of the
 uniformized orbit torus by the normal section descended from `Φ(t) 1`. The frame `Φ` need not be
 complex linear for the vertical structures here; the normal operator is computed when it is. -/
-@[expose] def framedOrbitTorus : NormallyFramedTorus JX hW where
-  lattice := rectangularLattice 1 d
-  toSmoothEmbedding := fU
-  isPseudoholomorphic := isPseudoholomorphic_orbitTorusUniformization hx hmin K hK hs ht
-  frame p :=
-    letI := (fU).normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    letI := (fU).normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    ((SmoothEmbedding.normalComplexStructure (P := ℂ) fU (by simp) JX (by simp [hW])
-      (mapsTo_tangentRange_orbitTorusUniformization hx hmin _ K hK hs ht)).fiberEquiv p).symm
-        (orbitTorusNormalSection hx hmin (by simp) (fun t ↦ Φ t 1) p)
-  frame_ne_zero p := by
-    let := (fU).normalSpaceFiberBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    let := (fU).normalSpaceVectorBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    obtain ⟨z, rfl⟩ : ∃ z, πU z = p :=
-      (QuotientAddGroup.mk_surjective.comp Complex.equivRealProdCLM.symm.surjective) p
-    refine (map_eq_zero_iff _ (ContinuousLinearEquiv.injective _)).not.2 fun h ↦ ?_
-    rw [orbitTorusNormalSection_mk_eq_zero_iff hx hmin _ hR (u := fun t ↦ Φ t 1)
-      (fun t ↦ congrArg (· 1) (hseam t))] at h
-    exact one_ne_zero ((hΦ z.2).injective (h.trans (map_zero _).symm))
-  contMDiff_frame := by
-    let := (fU).normalSpaceFiberBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    let := (fU).normalSpaceVectorBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    exact Bundle.ContinuousComplexStructure.contMDiff_section_fiberEquiv_symm ℂ _
-      ((fU).contMDiff_normalComplexStructure (m := ∞) _ JX (by simp) _ _)
-      (contMDiff_orbitTorusNormalSection hx hmin _ _ hR (fun t ↦ congrArg (· 1) (hseam t))
-        (hΦs.clm_apply contDiff_const))
+@[expose] def framedOrbitTorus : NormallyFramedTorus JX hW :=
+  .ofNormalSection fU (isPseudoholomorphic_orbitTorusUniformization hx hmin K hK hs ht)
+    (orbitTorusNormalSection hx hmin (by simp) fun t ↦ Φ t 1)
+    (contMDiff_orbitTorusNormalSection hx hmin _ _ hR (fun t ↦ congrArg (· 1) (hseam t))
+      (hΦs.clm_apply contDiff_const))
+    ((QuotientAddGroup.mk_surjective.comp Complex.equivRealProdCLM.symm.surjective).forall.2
+      fun z ↦ (orbitTorusNormalSection_mk_eq_zero_iff hx hmin _ hR (u := fun t ↦ Φ t 1)
+        (fun t ↦ congrArg (· 1) (hseam t)) z).not.2
+          ((map_ne_zero_iff _ (hΦ z.2).injective).2 one_ne_zero))
 
 /-- The framed orbit torus of `Φ`. -/
 local notation "TΦ" => framedOrbitTorus hx hmin hK hs ht hR hΦ hΦs hseam hW
@@ -362,7 +345,7 @@ theorem embeddedTorusLabel_range_orbitTorus (hW : finrank ℝ (ℝ × (ℝ × E)
           then 1 else 0) := by
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  have hE : finrank ℝ E = 2 := by rw [finrank_prod, finrank_prod, finrank_self] at hW; omega
+  have hE : finrank ℝ E = 2 := finrank_eq_two_of_finrank_prod_prod hW
   obtain ⟨R, hR⟩ : ∃ R : E →L[ℝ] E, HasMFDerivAt I I (⇑φ)^[d] x R :=
     ⟨_, ((φ.contMDiff.iterate d).mdifferentiable (by simp) x).hasMFDerivAt⟩
   obtain ⟨σx, hanti, hσK, hσt, hRσ, hRK⟩ := exists_bilin_verticalFamilyAt hE.le hσ ht 0 htame hx hR
