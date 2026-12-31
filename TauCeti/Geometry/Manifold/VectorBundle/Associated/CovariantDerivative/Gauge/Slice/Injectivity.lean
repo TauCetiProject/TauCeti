@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Normed.Operator.RelativeBound
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
@@ -156,13 +157,10 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
     (leviCivitaConnection I₀ M) hβ hΘ hρp η).2 hcη
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q (adTensorialZeroFormsEquivSection ζ))
     (α := adTensorialOneFormsEquivSection (expGaugeTransform hΘ ζ η - expGaugeTransform hΘ ρ η))
-    (hQ _) ?_ hε.le ?_ fun x ↦ ?_
+    (hQ _) ?_ hε.le ((mul_one_div_mul_lt_one n (C' + 3)).trans one_lt_two) fun x ↦ ?_
   · rw [adTensorialOneFormsEquivSection_sub, LinearMap.map_sub, hcζ, hcρ, sub_self]
-  · rw [show n * ε * (C' + 3) = n / (n + 1) by simp only [ε]; field_simp,
-      div_lt_iff₀ (by positivity)]
-    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hΘ]
-  have hCε : C * (ε / (C + 1)) ≤ ε := by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
+  have hCε : C * (ε / (C + 1)) ≤ ε := mul_div_add_one_le hε.le hC
   refine (ContinuousLinearMap.opNorm_sub_le_of_forall_norm_le _ _
     (a := C * (ε / (C + 1)) *
       ‖(adTensorialZeroFormsEquivSection ζ - Q (adTensorialZeroFormsEquivSection ζ)) x‖)
