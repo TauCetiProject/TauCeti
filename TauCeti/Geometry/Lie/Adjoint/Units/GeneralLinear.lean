@@ -28,6 +28,8 @@ the entrywise image of the real matrix `X`.
 
 * `TauCeti.Lie.complexGroupLieAlgebraGLLieEquiv_tmul`: it sends `c ⊗ X` to `c` times the entrywise
   image of `X`.
+* `TauCeti.Lie.groupLieAlgebraGLInclusion_injective`: the inclusion of `Lie(GLₙ(ℝ))` in `𝔤𝔩ₙ(ℂ)` is
+  injective.
 
 ## Implementation notes
 
@@ -108,5 +110,14 @@ theorem groupLieAlgebraGLInclusion_apply (X : Matrix n n ℝ) :
           AlgHom.mapMatrix_apply, LieEquiv.coe_toLieHom, ← AlgHom.coe_toRingHom,
           Algebra.toRingHom_ofId]
     _ = X.map (algebraMap ℝ ℂ) := by rw [groupLieAlgebraUnitsLieEquiv_apply]
+
+/-- The inclusion of the Lie algebra of `GLₙ(ℝ)` in `𝔤𝔩ₙ(ℂ)` is injective. -/
+theorem groupLieAlgebraGLInclusion_injective :
+    Function.Injective (groupLieAlgebraGLInclusion n) := by
+  intro v w h
+  -- `v` and `w` are real matrices, since the Lie algebra of `GLₙ(ℝ)` is definitionally
+  -- `Matrix n n ℝ`
+  exact Matrix.map_injective (algebraMap ℝ ℂ).injective <|
+    (groupLieAlgebraGLInclusion_apply v).symm.trans (h.trans (groupLieAlgebraGLInclusion_apply w))
 
 end TauCeti.Lie

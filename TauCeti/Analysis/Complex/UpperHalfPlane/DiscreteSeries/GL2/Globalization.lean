@@ -233,24 +233,16 @@ private theorem ext_inducedEval {f f' : gl2DiscreteSeriesSpace n}
     f = f' :=
   ext_inducedEval_of_index_two _ (GLPos.index_eq_two (Fin 2) ℝ) J_notMem_glPos h1 hJ
 
-/-- The value at `J` is the value at `1` after the action of `J`. -/
-private theorem inducedEval_J_eq (f : gl2DiscreteSeriesSpace n) :
-    inducedEval (gl2PosDiscreteSeries n) J f =
-      inducedEval (gl2PosDiscreteSeries n) 1 (gl2DiscreteSeries n μ J f) := by
-  have hJ : J⁻¹ * 1 = (J : GL (Fin 2) ℝ) := by
-    rw [mul_one, inv_eq_iff_mul_eq_one, ← sq, J_sq]
-  rw [inducedEval_gl2DiscreteSeries, hJ, det_J]
-  simp
-
 private theorem gl2DiscreteSeries_J_globalizationAux (hn : 2 ≤ n)
     (v : CompactWeightModule (n : ℂ) μ) :
     gl2DiscreteSeries n μ J (globalizationAux hn μ v) =
       globalizationAux hn μ (orthogonalRep (n : ℂ) μ (orthogonalDiagonalReflection ℝ 0) v) := by
   refine ext_inducedEval ?_ ?_
-  · rw [← inducedEval_J_eq, inducedEval_J_globalizationAux, inducedEval_one_globalizationAux]
+  · rw [inducedEval_one_gl2DiscreteSeries_J, inducedEval_J_globalizationAux,
+      inducedEval_one_globalizationAux]
   · -- both sides reduce to `holomorphicPart v`, since `J` and `diag(-1, 1) ∈ O(2)` are involutions
     have hJJ : (J : GL (Fin 2) ℝ) * J = 1 := by rw [← sq, J_sq]
-    rw [inducedEval_J_eq (μ := μ)]
+    rw [← inducedEval_one_gl2DiscreteSeries_J (μ := μ)]
     simp only [← mul_apply_eq_comp, ← map_mul, hJJ, orthogonalDiagonalReflection_mul_self,
       map_one, one_apply_eq_self, inducedEval_one_globalizationAux, inducedEval_J_globalizationAux]
 
@@ -403,8 +395,9 @@ private theorem rotationWeightSpace_le_range (hn : 2 ≤ n) (ℓ : ℤ) :
       fun h ↦ globalizationAux_weightVector_ne_zero hn hℓ (congrArg Subtype.val h)).1 hrank
         ⟨w, hw⟩
     refine ⟨c • ⟨weightVector (n : ℂ) μ ℓ, weightVector_mem_discreteSeries hℓ⟩, ?_⟩
-    rw [map_smul]
-    exact congrArg Subtype.val hc
+    rw [map_smul, Representation.IntertwiningMap.toLinearMap_apply,
+      discreteSeriesGlobalizationMap_apply]
+    simpa only [Submodule.coe_smul] using congrArg Subtype.val hc
   · rw [Submodule.finrank_eq_zero.1 hrank]
     exact bot_le
 
@@ -522,7 +515,7 @@ private theorem mfderiv_gl2DiscreteSeries_globalizationAux (hn : 2 ≤ n)
     refine (hasDerivAt_representative_inducedEval_expUnit hsm X J τ).unique
       (hd.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
     beta_reduce
-    rw [inducedEval_J_eq (μ := μ), ← gl2DiscreteSeries_J_globalizationAux]
+    rw [← inducedEval_one_gl2DiscreteSeries_J (μ := μ), ← gl2DiscreteSeries_J_globalizationAux]
     simp only [← mul_apply_eq_comp, ← map_mul]
     rw [mul_assoc (J * _), hJJ, mul_one]
 
@@ -558,7 +551,9 @@ theorem isGlobalization_discreteSeriesGKModule (hn : 2 ≤ n) (μ : ℂ) :
     (dense_gFiniteSubmodule ((gl2DiscreteSeries n μ).restrict (orthogonalGroupToGL ℝ 2))
       fun w ↦ (continuous_gl2DiscreteSeries_apply w).comp (continuous_orthogonalGroupToGL ℝ 2))
   exists_eq_of_isGFinite _ hw := exists_discreteSeriesGlobalizationMap_eq hn hw
-  smooth v := isLieSmoothVector_globalizationAux (μ := μ) hn v
+  smooth v := by
+    rw [discreteSeriesGlobalizationMap_apply]
+    exact isLieSmoothVector_globalizationAux (μ := μ) hn v
   mfderiv_orbit_eq := mfderiv_discreteSeriesGlobalizationMap hn
 
 end TauCeti

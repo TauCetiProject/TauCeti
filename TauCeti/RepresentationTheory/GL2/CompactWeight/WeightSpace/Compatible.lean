@@ -102,7 +102,9 @@ theorem IsCompatible.iSup_compactWeightSpace_eq_top (hM : M.IsCompatible ι) :
     simpa [ρ, ← hz] using Representation.mem_weightSpace_coeHom_comp_zpowGroupHom.1 hw z
   refine iSup_mono hspace (ρ.le_iSup_weightSpace_zpow_of_continuous hW (fun f w ↦ ?_) hv)
   obtain ⟨F, rfl⟩ := f.exists_extend
-  exact (hM.contMDiff F w).continuous.comp continuous_circleRotation
+  refine ((hM.contMDiff F w).continuous.comp continuous_circleRotation).congr fun z ↦ ?_
+  simp only [ρ, Function.comp_apply, Representation.subrepresentation_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, LinearMap.coe_restrict_apply, MonoidHom.comp_apply]
 
 /-- **Compatible modules have compact weights**: a compatible `(𝔤𝔩₂(ℂ), O(2))`-module is spanned by
 its compact weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/

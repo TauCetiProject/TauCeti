@@ -99,9 +99,11 @@ theorem gFiniteSubmodule_restrict_rotationHom {π : ContRepresentation ℂ SL(2,
       circleRotationSL_exp, ← rotationHom_ofAdd]
     exact σ.apply_mem_toSubmodule _ hw
   simp only [← weightSpace_restrict_circleRotationSL]
-  exact ρ.le_iSup_weightSpace_zpow_of_continuous hstable (fun f w ↦
-    (LinearMap.continuous_of_finiteDimensional f).comp <| continuous_induced_rng.2 <|
-      (hπ w).comp continuous_circleRotationSL) hv
+  refine ρ.le_iSup_weightSpace_zpow_of_continuous hstable (fun f w ↦
+    (LinearMap.continuous_of_finiteDimensional f).comp <| continuous_induced_rng.2 ?_) hv
+  refine ((hπ w).comp continuous_circleRotationSL).congr fun z ↦ ?_
+  simp only [ρ, Function.comp_apply, Representation.subrepresentation_apply,
+    LinearMap.coe_restrict_apply, toRepresentation_apply, restrict_apply]
 
 /-- **An `O(2)`-finite vector of a representation of `GL(2, ℝ)` is a finite sum of weight vectors**
 for the rotations. -/
@@ -115,7 +117,8 @@ theorem mem_iSup_rotationWeightSpace_of_isGFinite_orthogonalGroupToGL
   refine .of_forall_apply_mem (W := σ.toSubmodule) fun θ ↦ ?_
   obtain ⟨θ, rfl⟩ := Multiplicative.ofAdd.surjective θ
   have hmem := σ.apply_mem_toSubmodule (orthogonalRotation θ) hv
-  rwa [toRepresentation_apply, restrict_apply, orthogonalGroupToGL_orthogonalRotation,
+  rw [toRepresentation_apply, restrict_apply, orthogonalGroupToGL_orthogonalRotation,
     ← rotationHom_ofAdd] at hmem
+  rwa [toRepresentation_apply, restrict_apply, restrict_apply]
 
 end ContRepresentation

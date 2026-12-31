@@ -48,9 +48,11 @@ theorem rotationWeightSpace_restrict_le_lieSmoothVectors (hπ : ∀ v, Continuou
     {j : SL(2, ℝ) →* G} (hj : Continuous j) (m : ℤ)
     [FiniteDimensional ℂ ((π.restrict j).rotationWeightSpace m)] :
     (π.restrict j).rotationWeightSpace m ≤ lieSmoothVectors I π := by
+  have hcomp : π.restrict (j.comp circleRotationSL) = (π.restrict j).restrict circleRotationSL :=
+    DFunLike.ext _ _ fun z ↦ by simp only [restrict_apply, MonoidHom.comp_apply]
   have hspace : (π.restrict (j.comp circleRotationSL)).toRepresentation.weightSpace
-      (Circle.coeHom.comp (zpowGroupHom m)) = (π.restrict j).rotationWeightSpace m :=
-    weightSpace_restrict_circleRotationSL (π.restrict j) m
+      (Circle.coeHom.comp (zpowGroupHom m)) = (π.restrict j).rotationWeightSpace m := by
+    rw [hcomp, weightSpace_restrict_circleRotationSL]
   have : FiniteDimensional ℂ ((π.restrict (j.comp circleRotationSL)).toRepresentation.weightSpace
       (Circle.coeHom.comp (zpowGroupHom m))) := by
     rwa [hspace]
