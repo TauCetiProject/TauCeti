@@ -65,6 +65,10 @@ def toPNat (s : WebBoundary ℕ) : WebBoundary ℕ+ :=
     eraseZero (s ++ s') = eraseZero s ++ eraseZero s' := by
   simp [eraseZero]
 
+@[simp] theorem eraseZero_reverse (s : WebBoundary ℕ) :
+    eraseZero s.reverse = (eraseZero s).reverse := by
+  simp [eraseZero]
+
 /-- A `0`-labelled strand in second position is deleted. -/
 @[simp] theorem eraseZero_cons_cons_zero (x : ℕ × Bool) (b : Bool) (s : WebBoundary ℕ) :
     eraseZero (x :: (0, b) :: s) = eraseZero (x :: s) := by
@@ -101,6 +105,10 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
 
 @[simp] theorem toPNat_append (s s' : WebBoundary ℕ) :
     toPNat (s ++ s') = toPNat s ++ toPNat s' := by
+  simp [toPNat]
+
+@[simp] theorem toPNat_reverse (s : WebBoundary ℕ) :
+    toPNat s.reverse = (toPNat s).reverse := by
   simp [toPNat]
 
 /-- A `0`-labelled strand in second position is deleted. -/
