@@ -21,10 +21,11 @@ with component `1` at all other places. This file defines the image of this map 
 is contained in any given neighbourhood of `1` for all but finitely many `v`.
 
 The motivation is the relative Weil group `W_{L/K}` of a finite Galois extension, an extension of
-`Gal(L/K)` by `C_L`. By local class field theory the inertia group of a place `v` that is unramified
-in `L` maps into the image of the local units above `v`
-(`TauCeti.ClassFieldTheory.eventually_map_relativeLocalWeilInertia_le`). With it, the result says
-that the images of these inertia groups shrink to `1`.
+`Gal(L/K)` by `C_L`. Let `w` be a place of `L` above `v`, unramified over `v`. The inertia subgroup
+`TauCeti.ClassFieldTheory.relativeLocalWeilInertia` of the relative local Weil group `W_{L_w/K_v}`,
+mapped into `W_{L/K}` by a local Weil map, lands in the image of the local units above `v`
+(`TauCeti.ClassFieldTheory.map_relativeLocalWeilInertia_le`). With it, the result says that the
+images of these subgroups in `W_{L/K}` shrink to `1`.
 
 ## Main definitions
 

@@ -12,26 +12,27 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 
 /-!
-# Inertia in the Weil groups of a number field
+# Inertia of the relative local Weil groups in the Weil groups of a number field
 
 Let `K` be a number field with global Weil group `W_K`, the inverse limit of the relative Weil
-groups `W_{L/K}`. This file proves that the inertia groups at the finite places of `K` shrink to `1`
-in these groups.
+groups `W_{L/K}`. For places `w` of `L` above `v` of `K`, let `I_{w/v}` be the inertia subgroup
+`relativeLocalWeilInertia` of the relative local Weil group `W_{L_w/K_v}`, which is defined by the
+transfer `W_{L_w/K_v} → K_vˣ`. This file studies the images of the groups `I_{w/v}` in `W_{L/K}`
+under local Weil maps `W_{L_w/K_v} → W_{L/K}`, and the inverse images of these in `W_K`.
 
-* Let the place `w` of `L` be unramified over the place `v` of `K`. Then the inertia subgroup of the
-  relative local Weil group `W_{L_w/K_v}` is the local unit group at `w`. So the local Weil map
-  `W_{L_w/K_v} → W_{L/K}` sends it into the image of the local units above `v` in `C_L`. This holds
-  for all places `w` above almost all `v`, and these images shrink to `1`.
-* The kernels of the maps `W_K → W_{L/K}` are compact, and every neighbourhood of `1` in `W_K`
-  contains one of them. So every neighbourhood of `1` in `W_K` contains, for some `L`, the inverse
-  images of the local units above `v` for almost all `v`. In particular it contains almost all
-  members of a family of subgroups `I v` of `W_K` whose images in the groups `W_{L/K}` are contained
-  in the images of the inertia subgroups.
+* If `w` is unramified over `v`, then the image of `I_{w/v}` in `W_{L/K}` is the image of the local
+  unit group at `w`. So for almost all `v` it lies in the image of the local units above `v` in
+  `C_L`, for all places `w` above `v`.
+* Every neighbourhood of `1` in `W_K` contains, for some `L`, the inverse images of the local units
+  above `v` for almost all `v`.
+* Let `I v` be a family of subgroups of `W_K` such that for every `L` and almost all `v` the image
+  of `I v` in `W_{L/K}` is contained in the image of `I_{w/v}` for some `w`. Then the subgroups
+  `I v` shrink to `1` in `W_K`.
 
-The file does not construct homomorphisms `W_{K_v} → W_K`. The condition on the subgroups `I v` in
-the last statement is what the images of the inertia groups under such homomorphisms are expected to
-satisfy, because these homomorphisms lie over the local Weil maps `W_{L_w/K_v} → W_{L/K}` up to
-conjugation by `C_L`.
+The file does not construct homomorphisms `W_{K_v} → W_K`, and it does not prove the condition on
+the subgroups `I v` in the last statement for any family. This condition is what the images of the
+inertia groups of the groups `W_{K_v}` under such homomorphisms are expected to satisfy, because
+these homomorphisms lie over the local Weil maps `W_{L_w/K_v} → W_{L/K}` up to conjugation by `C_L`.
 
 ## Main results
 
@@ -43,8 +44,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   above `v`, for all places `w` above almost all `v`.
 * `exists_eventually_comap_unitIdeleClassesAbove_subset`: neighbourhoods of `1` in `W_K` contain the
   inverse images of the local units above almost all `v`.
-* `tendsto_smallSets_of_eventually_map_le_relativeLocalWeilInertia`: inertia groups shrink to `1` in
-  `W_K`.
+* `tendsto_smallSets_of_eventually_map_le_relativeLocalWeilInertia`: subgroups `I v` of `W_K` shrink
+  to `1` if for every `L` and almost all `v` their images in `W_{L/K}` lie in the images of the
+  inertia subgroups of the groups `W_{L_w/K_v}`.
 
 ## References
 
@@ -73,10 +75,11 @@ section LocalMap
 variable {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
   [w.asIdeal.LiesOver v.asIdeal] [Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal]
 
-/-- **The image of inertia at an unramified place.** Let the place `w` of `L` be unramified over
-the place `v` of `K`. Every homomorphism `φ : W_{L_w/K_v} → W_{L/K}` that restricts to the map
-`L_wˣ → C_L` sends the inertia subgroup onto the classes of the ideles concentrated at `w` whose
-component there is a local unit. So this image does not depend on the choice of `φ`. -/
+/-- **The image of the inertia subgroup of `W_{L_w/K_v}` at an unramified place.** Let the place `w`
+of `L` be unramified over the place `v` of `K`. Every homomorphism `φ : W_{L_w/K_v} → W_{L/K}` that
+restricts to the map `L_wˣ → C_L` sends the inertia subgroup onto the classes of the ideles
+concentrated at `w` whose component there is a local unit. So this image does not depend on the
+choice of `φ`. -/
 theorem map_relativeLocalWeilInertia_eq
     {φ : RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L}
@@ -107,9 +110,9 @@ theorem map_relativeLocalWeilInertia_le
 end LocalMap
 
 variable (K L) in
-/-- **Inertia lies in the local units at almost all places.** For all but finitely many finite
-places `v` of `K` and all places `w` of `L` above `v`, every homomorphism
-`φ : W_{L_w/K_v} → W_{L/K}` that restricts to the map `L_wˣ → C_L`, for example
+/-- **The inertia subgroups of the groups `W_{L_w/K_v}` map into the local units at almost all
+places.** For all but finitely many finite places `v` of `K` and all places `w` of `L` above `v`,
+every homomorphism `φ : W_{L_w/K_v} → W_{L/K}` that restricts to the map `L_wˣ → C_L`, for example
 `relativeLocalWeilMap K L v w`, sends the inertia subgroup into the classes of the local units above
 `v`. -/
 theorem eventually_map_relativeLocalWeilInertia_le :
@@ -176,11 +179,12 @@ theorem tendsto_smallSets_of_eventually_map_le_unitIdeleClassesAbove
   filter_upwards [hL, hI L] with v hv hIv
   exact (SetLike.coe_subset_coe.2 (Subgroup.map_le_iff_le_comap.1 hIv)).trans hv
 
-/-- **Inertia groups shrink to `1` in the global Weil group.** Let `I v`, for the finite places `v`
-of `K`, be subgroups of `W_K`. Suppose that for every finite Galois extension `L/K` in `Kˢ` and all
-but finitely many `v`, the image of `I v` in `W_{L/K}` lies in the image of the inertia subgroup of
-`W_{L_w/K_v}` under the local Weil map for some place `w` of `L` above `v`. Then every neighbourhood
-of `1` in `W_K` contains `I v` for all but finitely many `v`. -/
+/-- **Subgroups of the global Weil group with images in the relative local inertia subgroups shrink
+to `1`.** Let `I v`, for the finite places `v` of `K`, be subgroups of `W_K`. Suppose that for every
+finite Galois extension `L/K` in `Kˢ` and all but finitely many `v`, the image of `I v` in `W_{L/K}`
+lies in the image of the inertia subgroup of `W_{L_w/K_v}` under the local Weil map for some place
+`w` of `L` above `v`. Then every neighbourhood of `1` in `W_K` contains `I v` for all but finitely
+many `v`. -/
 theorem tendsto_smallSets_of_eventually_map_le_relativeLocalWeilInertia
     {I : HeightOneSpectrum (𝓞 K) → Subgroup (GlobalWeilGroup K)}
     (hI : ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K), ∀ᶠ v in cofinite,

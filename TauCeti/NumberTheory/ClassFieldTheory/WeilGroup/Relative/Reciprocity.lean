@@ -21,8 +21,7 @@ The transfer `W_{L/K} → Lˣ` takes values in the units of `L` fixed by `Gal(L/
 units of `K`. This file defines the resulting homomorphism `W_{L/K} → Kˣ`. It is surjective, on `Lˣ`
 it is the norm, and it recovers the local Artin map: the Artin symbol in `Gal(L/K)^ab` of the image
 of `w` in `Kˣ` is the class of the image of `w` in `Gal(L/K)`. For number fields the corresponding
-homomorphism is `TauCeti.ClassFieldTheory.relativeGlobalWeilToIdeleClass`, and the proofs are the
-same.
+homomorphism is `TauCeti.ClassFieldTheory.relativeGlobalWeilToIdeleClass`.
 
 **Normalization.** The local Artin map of this library is arithmetic: for an unramified extension it
 sends a uniformizer to the arithmetic Frobenius. So an element of `W_{L/K}` whose image in `Kˣ` is a
@@ -100,8 +99,7 @@ theorem relativeLocalWeilToUnits_inl (b : Lˣ) :
 
 /-! ### Compatibility with the local Artin map -/
 
-/-- The Artin compatibility on the values of the normalization of a section, by the cocycle
-formula. -/
+/-- The Artin compatibility on the values of the normalization of a section. -/
 private theorem localArtinMap_relativeLocalWeilToUnits_section
     (ι : L →ₐ[K] SeparableClosure K) (τ : (relativeLocalWeilExtension K L).Section)
     (g : Gal(L/K)) :

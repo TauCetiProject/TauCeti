@@ -80,14 +80,14 @@ theorem inl_mem_relativeLocalWeilInertia_iff {b : Lˣ} :
     normUnits_mem_unitFiltration_zero_iff]
 
 /-- **Inertia in the unramified case.** If `L/K` is unramified, then the inertia subgroup of
-`W_{L/K}` is the unit group of the ring of integers of `L`. The local Artin symbol of a unit of `K`
-is trivial in this case, so an element of the inertia subgroup has trivial image in `Gal(L/K)`. -/
+`W_{L/K}` is the unit group of the ring of integers of `L`. -/
 theorem relativeLocalWeilInertia_eq_map_of_isUnramified [IsUnramified K L] :
     relativeLocalWeilInertia K L =
       (unitFiltration L 0).map (relativeLocalWeilExtension K L).inl := by
   refine le_antisymm (fun w hw ↦ ?_) (Subgroup.map_le_iff_le_comap.2 fun b hb ↦
     inl_mem_relativeLocalWeilInertia_iff.2 hb)
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  -- The local Artin symbol of a unit of `K` is trivial, so `w` has trivial image in `Gal(L/K)^ab`.
   have h : Group.Abelianization.of ((relativeLocalWeilExtension K L).rightHom w) = 1 := by
     rw [← ofMul_eq_zero, ← localArtinMap_relativeLocalWeilToUnits ι]
     exact localArtinMap_unit_of_unramified K L ι ((mem_unitFiltration_zero _).1 hw)

@@ -172,25 +172,12 @@ theorem localArtinMap_of_unitsMap_algebraMap_eq_sum (ι : L →ₐ[K] SeparableC
   have := Fintype.ofFinite N.Gal
   let e := layerGalEquiv (K := K) (L := L) ι
   -- The transport of `a` to the layer of `L/K` in the local class formation.
-  let φ : Rep.res e.toMonoidHom (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) ⟶
-      N.rep (unitsFormation K) :=
-    Rep.ofHom ⟨(layerCoefficientEquiv ι).symm.toLinearMap, fun γ ↦ LinearMap.ext fun y ↦
-      (LinearEquiv.symm_apply_eq _).2 <| by
-        refine Eq.trans ?_ (layerCoefficientEquiv_ρ ι γ _).symm
-        exact congrArg _ ((layerCoefficientEquiv ι).apply_symm_apply y).symm⟩
-  -- `φ` is by definition the inverse of `layerCoefficientEquiv ι`.
-  have hφ (y) : layerCoefficientEquiv ι (φ.hom y) = y :=
-    (layerCoefficientEquiv ι).apply_symm_apply y
-  let b : cocycles₂ (N.rep (unitsFormation K)) := mapCocycles₂ e.toMonoidHom φ a
-  have hab (h k : Gal(L/K)) : layerCoefficientEquiv ι (b (e.symm h, e.symm k)) = a (h, k) := by
-    refine (congrArg _ (mapCocycles₂_apply _ φ a _)).trans ((hφ _).trans ?_)
-    simp
+  let b : cocycles₂ (N.rep (unitsFormation K)) :=
+    mapCocycles₂ e.toMonoidHom (layerCoefficientInvHom ι) a
   have hb : H2π _ b = (localClassFormation K).fundamentalClass N := by
-    refine (layerCohomologyEquiv ι 2).injective ?_
-    rw [AlgHom.layerCohomologyEquiv_fundamentalClass, ← ha, layerCohomologyEquiv_apply,
-      H2π_comp_map_apply]
-    exact congrArg _ (Subtype.ext (funext fun p ↦ (mapCocycles₂_apply _ _ b p).trans <|
-      (layerCoefficientHom_apply ι _).trans (hab p.1 p.2)))
+    rw [← (layerCohomologyEquiv ι 2).symm_apply_apply (ClassFormation.fundamentalClass _ N),
+      AlgHom.layerCohomologyEquiv_fundamentalClass, ← ha, layerCohomologyEquiv_symm_apply]
+    exact (H2π_comp_map_apply _ _ a).symm
   have key := (localClassFormation K).artinMap_groundLevelEquiv_of_eq_sum N hb (e.symm g)
     (x := (N.groundLevelEquiv (unitsFormation K)).symm
       (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
@@ -198,7 +185,11 @@ theorem localArtinMap_of_unitsMap_algebraMap_eq_sum (ι : L →ₐ[K] SeparableC
     refine (layerCoefficientEquiv ι).injective ?_
     refine (layerCoefficientEquiv_groundLevel ι x).trans (Eq.trans hx ?_)
     rw [map_sum]
-    exact Fintype.sum_equiv e.symm.toEquiv _ _ fun h ↦ (hab h g).symm
+    refine Fintype.sum_equiv e.symm.toEquiv _ _ fun h ↦ ?_
+    rw [mapCocycles₂_apply, layerCoefficientInvHom_apply, LinearEquiv.apply_symm_apply]
+    -- The coefficients of `Rep.res` are by definition those of the original representation, so
+    -- both sides are values of `a`.
+    exact congrArg a (Prod.ext (e.apply_symm_apply h).symm (e.apply_symm_apply g).symm)
   rw [LinearEquiv.apply_symm_apply] at key
   rw [localArtinMap_apply, localArtinEquiv_mk, key, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
     Group.abelianizationCongr_of, MulEquiv.apply_symm_apply]
