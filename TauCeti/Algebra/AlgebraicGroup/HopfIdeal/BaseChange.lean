@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
-import Mathlib.LinearAlgebra.TensorProduct.Projective
 
 /-!
 # Base change of Hopf ideals
@@ -64,9 +63,6 @@ along `h ↦ 1 ⊗ h`.
   along a tower `k → E → K` agrees with one-step base change across the tower comparison.
 * `TauCeti.CommHopfAlgCat.quotientBaseChangeIso`: the identification
   `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.
-* `TauCeti.CommHopfAlgCat.moduleFinite_quotient_baseChangeHopfIdeal` and
-  `TauCeti.CommHopfAlgCat.moduleProjective_quotient_baseChangeHopfIdeal`: finiteness and
-  projectivity of `H ⧸ J` over `k` pass to the base change.
 * `TauCeti.CommHopfAlgCat.baseChangeLiftQuotient`: a morphism out of `K ⊗[k] H` killing `J_K`
   factors through `K ⊗[k] (H ⧸ J)`.
 * `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_of_quotientIso`: an ambient base-change
@@ -475,21 +471,6 @@ theorem quotientBaseChangeIso_hom_hom_mk_tmul (J : HopfIdeal k H) (a : K) (h : H
   -- categorical coercion of `quotientBaseChangeIso_hom_apply` only up to unfolding.
   (quotientBaseChangeIso_hom_apply (K := K) J _).trans (by
     rw [baseChangeMap_apply_tmul, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk])
-
-/-- The base change of a finite closed subgroup is finite. -/
-instance moduleFinite_quotient_baseChangeHopfIdeal (J : HopfIdeal k H)
-    [Module.Finite k (H ⧸ J.toIdeal)] :
-    Module.Finite K (baseChange (K := K) H ⧸ (baseChangeHopfIdeal (K := K) J).toIdeal) :=
-  .equiv (_root_.CommHopfAlgCat.ofIso
-    (quotientBaseChangeIso (K := K) J)).toAlgEquiv.toLinearEquiv.symm
-
-/-- The base change of a closed subgroup with projective coordinate algebra has projective
-coordinate algebra. -/
-instance moduleProjective_quotient_baseChangeHopfIdeal (J : HopfIdeal k H)
-    [Module.Projective k (H ⧸ J.toIdeal)] :
-    Module.Projective K (baseChange (K := K) H ⧸ (baseChangeHopfIdeal (K := K) J).toIdeal) :=
-  .of_equiv (_root_.CommHopfAlgCat.ofIso
-    (quotientBaseChangeIso (K := K) J)).toAlgEquiv.toLinearEquiv.symm
 
 /-- A morphism out of `K ⊗[k] H` that kills the base change of a Hopf ideal `I` factors through
 the base change of the quotient `H ⧸ I`: contravariantly, a homomorphism into `G_K` landing in

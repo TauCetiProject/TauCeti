@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Kernel
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
 import TauCeti.RingTheory.Finiteness.FiniteProjectiveDescent
@@ -26,8 +24,11 @@ algebra `I.coinvariants`. We prove that `G → G ⧸ N` has the expected propert
 * `H` is a faithfully flat, finite and projective module over the invariants, and
   `G × N → G ×_{G ⧸ N} G`, `(g, n) ↦ (g, g n)`, is an isomorphism;
 * the invariants are flat over `R`, and are of finite presentation when `H` is;
-* if `N` is normal, then `G → G ⧸ N` is an isogeny with kernel exactly `N`, central when `N` is,
-  and its formation commutes with every base change `R → S`, flat or not.
+* if `N` is normal, then `1 → N → G → G ⧸ N → 1` is exact, and `G → G ⧸ N` is an isogeny, central
+  when `N` is.
+
+By exactness the formation of `G ⧸ N` commutes with every base change `R → S`, flat or not
+(`TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`).
 
 Over a field, Takeuchi's theorem shows for every normal closed subgroup `N`, finite or not, that
 `G → G ⧸ N` is faithfully flat (`TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι`) with kernel
@@ -57,7 +58,6 @@ closed immersion.
   sequence, an isogeny, and a central isogeny when `N` is central.
 * `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite`: which finite homomorphisms
   to `G`, for instance inclusions of closed subgroups, become closed immersions into `G ⧸ N`.
-* `TauCeti.CommHopfAlgCat.coinvariantsBaseChangeIsoOfFinite`: compatibility with base change.
 
 ## References
 
@@ -73,7 +73,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w
+universe u v
 
 namespace HopfIdeal
 
@@ -188,51 +188,6 @@ theorem surjective_coinvariantsι_comp_iff_of_finite (hI : I.IsNormal) (g : H �
     kernelHopfIdeal_comp, kernelHopfIdeal_coinvariantsι_of_finite]
   rw [_root_.CommHopfAlgCat.hom_comp]
   exact AlgHom.Finite.comp hg (isIsogeny_coinvariantsι_of_finite hI).finite
-
-section BaseChange
-
-variable {S : Type w} [CommRing S] [Algebra R S]
-
-/-- The kernel of the base change `G_S → (G ⧸ N)_S` is `N_S`. -/
-@[simp]
-theorem kernelHopfIdeal_baseChangeMap_coinvariantsι_of_finite (hI : I.IsNormal) :
-    kernelHopfIdeal (baseChangeMap (K := S) (coinvariantsι hI)) =
-      baseChangeHopfIdeal (K := S) I := by
-  rw [← baseChangeHopfIdeal_kernelHopfIdeal, kernelHopfIdeal_coinvariantsι_of_finite]
-
-/-- **The quotient by a finite locally free normal subgroup commutes with base change**:
-`(G ⧸ N)_S ≅ G_S ⧸ N_S` for every `R`-algebra `S`. For normal subgroups that are not finite, the
-isomorphism `coinvariantsBaseChangeIso` needs `S` to be flat. -/
-noncomputable def coinvariantsBaseChangeIsoOfFinite (S : Type w) [CommRing S] [Algebra R S]
-    (hI : I.IsNormal) :
-    baseChange (K := S) (coinvariants hI) ≅
-      coinvariants (isNormal_baseChangeHopfIdeal (K := S) hI) :=
-  haveI hbij := bijective_liftCoinvariants_of_faithfullyFlat
-    (isNormal_baseChangeHopfIdeal (K := S) hI) (baseChangeMap (K := S) (coinvariantsι hI))
-    ((isShortExact_coinvariantsι_mkQuotient_of_finite hI).baseChange S).faithfullyFlat
-    (kernelHopfIdeal_baseChangeMap_coinvariantsι_of_finite hI)
-  haveI := (isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.surjective
-  asIso (liftCoinvariants (isNormal_baseChangeHopfIdeal (K := S) hI)
-    (baseChangeMap (K := S) (coinvariantsι hI))
-    (kernelHopfIdeal_baseChangeMap_coinvariantsι_of_finite hI).le)
-
-/-- The isomorphism `(G ⧸ N)_S ≅ G_S ⧸ N_S` is compatible with the projections from `G_S`. -/
-@[reassoc (attr := simp)]
-theorem coinvariantsBaseChangeIsoOfFinite_hom_comp_coinvariantsι (hI : I.IsNormal) :
-    (coinvariantsBaseChangeIsoOfFinite S hI).hom ≫
-        coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) =
-      baseChangeMap (K := S) (coinvariantsι hI) :=
-  liftCoinvariants_comp_coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) _ _
-
-/-- The inverse of the isomorphism `(G ⧸ N)_S ≅ G_S ⧸ N_S` is compatible with the projections from
-`G_S`. -/
-@[reassoc (attr := simp)]
-theorem coinvariantsBaseChangeIsoOfFinite_inv_comp_baseChangeMap (hI : I.IsNormal) :
-    (coinvariantsBaseChangeIsoOfFinite S hI).inv ≫ baseChangeMap (K := S) (coinvariantsι hI) =
-      coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) := by
-  rw [Iso.inv_comp_eq, coinvariantsBaseChangeIsoOfFinite_hom_comp_coinvariantsι]
-
-end BaseChange
 
 end CommHopfAlgCat
 

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Functions on a faithfully flat quotient
@@ -27,8 +29,8 @@ on the invariant functions
 (`CommHopfAlgCat.Hom.bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse`). The
 kernel-invariance characterization identifies invariant functions with functions constant on
 fibers over every value algebra, connecting the functor-of-points and coordinate-algebra
-descriptions of affine-group quotients. As a consequence, under flatness
-hypotheses a faithfully flat morphism `f : H ⟶ K` satisfies the quotient universal property
+descriptions of affine-group quotients. As a consequence, a faithfully flat morphism `f : H ⟶ K`
+satisfies the quotient universal property
 `existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`: a morphism `g : M ⟶ K` factors
 uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`.
 
@@ -160,29 +162,41 @@ theorem bijective_liftCoinvariants_of_faithfullyFlat
     refine ⟨y, Subtype.ext ?_⟩
     exact (coe_liftCoinvariants_apply hI f hker.le y).trans hy
 
+/-- If a closed subgroup `N` of `Spec K` is the kernel of a faithfully flat affine-group morphism,
+then `K` is faithfully flat over the functions invariant under `N`, which are the functions pulled
+back from the target. -/
+theorem faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq {I : HopfIdeal R K} (f : H ⟶ K)
+    (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) (hker : kernelHopfIdeal f = I) :
+    Module.FaithfullyFlat I.coinvariants K := by
+  rw [← hker, coinvariants_kernelHopfIdeal_eq_range f hf]
+  exact hf.range
+
 /-- A faithfully flat affine-group morphism satisfies the quotient universal property with respect
 to its scheme-theoretic kernel: a morphism `g : M ⟶ K` factors uniquely through `f : H ⟶ K` iff
-`kernelHopfIdeal g ≤ kernelHopfIdeal f`. -/
+`kernelHopfIdeal g ≤ kernelHopfIdeal f`. The groups need not be flat over the base. -/
 theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     {M : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (g : M ⟶ K)
-    [Module.Flat R K]
-    [Module.Flat R (K ⧸ Subalgebra.toSubmodule (kernelHopfIdeal f).coinvariants)]
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) :
     (∃! ψ : M ⟶ H, ψ ≫ f = g) ↔ kernelHopfIdeal g ≤ kernelHopfIdeal f := by
   refine ⟨fun ⟨ψ, hψ, _⟩ ↦ hψ ▸ kernelHopfIdeal_comp_le ψ f, fun hg ↦ ?_⟩
-  let hI := isNormal_kernelHopfIdeal f
-  let _ := (coinvariants hI).hopfAlgebra
-  have hbij := bijective_liftCoinvariants_of_faithfullyFlat hI f hf rfl
-  let e : H ≃ₐc[R] coinvariants hI := BialgEquiv.ofBijective (liftCoinvariants hI f le_rfl).hom hbij
-  let i : H ≅ coinvariants hI := _root_.CommHopfAlgCat.isoMk e
-  have hi : i.hom = liftCoinvariants hI f le_rfl := by
-    rw [_root_.CommHopfAlgCat.isoMk_hom]
-    exact _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
-      congrFun (BialgEquiv.coe_ofBijective (liftCoinvariants hI f le_rfl).hom hbij) x)
-  let ψ₀ : M ⟶ H := liftCoinvariants hI g hg ≫ i.inv
-  have hψ₀ : ψ₀ ≫ f = g := by
-    rw [← liftCoinvariants_comp_coinvariantsι hI f le_rfl, ← hi, Category.assoc,
-      Iso.inv_hom_id_assoc, liftCoinvariants_comp_coinvariantsι]
+  have hrange (x : M) : g.hom.toAlgHom x ∈ f.hom.toAlgHom.range := by
+    rw [← coinvariants_kernelHopfIdeal_eq_range f hf]
+    exact (HopfIdeal.forall_hom_mem_coinvariants_iff g).mpr hg x
+  let ψ := g.hom.toAlgHom.codRestrictOfInjective f.hom.toAlgHom hf.injective hrange
+  have hψ : f.hom.toAlgHom.comp ψ = g.hom.toAlgHom :=
+    g.hom.toAlgHom.codRestrictOfInjective_comp f.hom.toAlgHom hf.injective hrange
+  -- `BialgHom.codRestrictOfInjective` asks for flat algebras in order that `f ⊗ f` be injective.
+  -- Here `f ⊗ f` is injective because it is faithfully flat, like `f`.
+  have hinj : Function.Injective (Algebra.TensorProduct.map f.hom.toAlgHom f.hom.toAlgHom) :=
+    (hf.tensorProductMap (S := R) hf).injective
+  let ψ₀ : M ⟶ H := _root_.CommHopfAlgCat.ofHom <| .ofAlgHom ψ
+    (by rw [← f.hom.counitAlgHom_comp, AlgHom.comp_assoc, hψ, g.hom.counitAlgHom_comp])
+    (by
+      refine (AlgHom.cancel_left hinj).mp ?_
+      rw [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, hψ, g.hom.map_comp_comulAlgHom,
+        ← AlgHom.comp_assoc, f.hom.map_comp_comulAlgHom, AlgHom.comp_assoc, hψ])
+  have hψ₀ : ψ₀ ≫ f = g :=
+    _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ DFunLike.congr_fun hψ x)
   exact ⟨ψ₀, hψ₀, fun ψ hψ ↦ _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
     hf.injective
       (DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom (hψ.trans hψ₀.symm)) x))⟩

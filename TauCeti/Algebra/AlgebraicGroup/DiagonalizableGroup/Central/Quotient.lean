@@ -196,12 +196,6 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq
         CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π := by
   have hker := kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p (QuotientGroup.mk' p.range)
     (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm
-  -- The functions on `D(X)` invariant under the kernel of `D(X) → D(Y)` are a direct summand.
-  have hpure : (Subalgebra.toSubmodule (CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom
-      (MonoidAlgebra.mapDomainBialgHom R p))).coinvariants).subtype.IsPure := by
-    rw [hker]
-    exact isPure_subtype_coinvariants_kerOfSurjective _ _
-  have := (Submodule.isPure_subtype_iff_flat _).mp hpure
   refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) _
     (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp

@@ -27,8 +27,8 @@ isomorphically to root subgroups of the quotient, with the same roots, now viewe
 
 For the simply connected datum, `p(Y)` runs through the lattices between the root lattice and the
 weight lattice. The kernels are group schemes over `ℤ`, such as `μₙ`, which are not étale at the
-primes dividing their orders. By `TauCeti.CommHopfAlgCat.coinvariantsBaseChangeIsoOfFinite`, the
-quotient commutes with base change to every commutative ring.
+primes dividing their orders. By `TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`,
+the quotient commutes with base change to every commutative ring.
 
 ## Main results
 
