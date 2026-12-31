@@ -42,9 +42,10 @@ in `H_ κ`, and establishes Replacement for regular `κ`, using the criteria of
   inaccessible.
 * `ZFSet.exists_mem_hereditarilyLT_isInjFunc_iff`,
   `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff`,
+  `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card`,
   `ZFSet.exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc`: for infinite `κ`, existence of
   injections and bijections in `H_ κ`, and every member of `H_ κ` is in bijection in `H_ κ` with
-  an ordinal below `κ.ord`.
+  `(card x).ord` (hence an ordinal below `κ.ord`).
 
 ## References
 
@@ -180,14 +181,21 @@ theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff (hκ : ℵ₀ ≤
   obtain ⟨f, hfi, hfs⟩ := exists_isInjFunc_and_isSurjFunc_iff_card_eq.2 h
   exact ⟨f, hfi.isFunc.mem_hereditarilyLT hκ hx hy, hfi, hfs⟩
 
+/-- For an infinite cardinal `κ`, every member `x` of `H_ κ` is in bijection, via a graph lying
+in `H_ κ`, with the von Neumann ordinal `(card x).ord.toZFSet`. -/
+theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card (hκ : ℵ₀ ≤ κ)
+    {x : ZFSet.{u}} (hx : x ∈ H_ κ) : ∃ f ∈ H_ κ,
+      IsInjFunc (card x).ord.toZFSet x f ∧ IsSurjFunc (card x).ord.toZFSet x f :=
+  (exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff hκ
+    (toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx))) hx).2
+    (by rw [Ordinal.card_toZFSet, card_ord])
+
 /-- For an infinite cardinal `κ`, every member `x` of `H_ κ` is in bijection, via a graph lying in
 `H_ κ`, with a von Neumann ordinal below `κ.ord`. -/
 theorem exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc (hκ : ℵ₀ ≤ κ) {x : ZFSet.{u}}
     (hx : x ∈ H_ κ) : ∃ α < κ.ord, ∃ f ∈ H_ κ,
-      IsInjFunc α.toZFSet x f ∧ IsSurjFunc α.toZFSet x f := by
-  let α : Ordinal.{u} := (card x).ord
-  have hα : α < κ.ord := ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx)
-  exact ⟨α, hα, (exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_iff hκ
-    (toZFSet_mem_hereditarilyLT_iff.2 hα) hx).2 (by rw [Ordinal.card_toZFSet, card_ord])⟩
+      IsInjFunc α.toZFSet x f ∧ IsSurjFunc α.toZFSet x f :=
+  ⟨(card x).ord, ord_lt_ord.2 (card_lt_of_mem_hereditarilyLT hx),
+    exists_mem_hereditarilyLT_isInjFunc_and_isSurjFunc_toZFSet_ord_card hκ hx⟩
 
 end ZFSet
