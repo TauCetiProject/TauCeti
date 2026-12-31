@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.LinearAlgebra.Lagrange.Secular
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
@@ -17,6 +18,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalSubmatrix
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Determinant.SparseRowCol
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Corner
 import TauCeti.MeasureTheory.Polynomial.Lagrange
 
 /-!
@@ -41,10 +43,17 @@ between `(x, y)` and `(x, a₀, b₀² w')`, which is how
 `TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Tridiagonal.Law` finds the joint law of
 the eigenvalues and the weights of the Dumitriu–Edelman matrices.
 
+There is a second recursion on the size, by Gaussian elimination. One step on the matrix `T` with
+first entries `(a, b)`, `a ≠ 0`, leaves the tridiagonal matrix of the tail of `p` with `b² / a`
+subtracted from its corner entry. So the operation `T ↦ T + c e₀ e₀ᵀ`, written
+`TauCeti.tridiagonalCornerShift` on the parameters, is part of this recursion, which decides whether
+`T` is positive definite and finds its determinant.
+
 ## Main definitions
 
 * `TauCeti.tridiagonalModel`: the symmetric tridiagonal matrix of a sequence of pairs.
 * `TauCeti.tridiagonalWeight`: its spectral weights at the first basis vector.
+* `TauCeti.tridiagonalCornerShift`: the parameters of the tridiagonal matrix `T + c e₀ e₀ᵀ`.
 
 ## Main results
 
@@ -62,6 +71,8 @@ the eigenvalues and the weights of the Dumitriu–Edelman matrices.
   `TauCeti.aemeasurable_tridiagonalWeight_of_ae_injective`: the ordered eigenvalues are measurable
   functions of the entries, and the weights are almost everywhere measurable for every measure under
   which the spectrum is almost everywhere simple.
+* `TauCeti.posDef_tridiagonalModel_cons_iff`, `TauCeti.det_tridiagonalModel_cons`: positive
+  definiteness and determinant by elimination of the first column.
 
 ## References
 
@@ -378,5 +389,87 @@ theorem aemeasurable_tridiagonalWeight_of_ae_injective {μ : Measure (Fin (n + 1
   exact ⟨_, (Lagrange.measurable_nodalWeight_mul_eval_nodal univ univ).comp
     (measurable_orderedEigenvalues_tridiagonalModel.prodMk hx),
     h.mono fun p hp ↦ funext fun j ↦ tridiagonalWeight_eq fun k hk ↦ hp.ne hk⟩
+
+/-! ### Shifting the corner entry of a tridiagonal matrix -/
+
+/-- The parameters of the tridiagonal matrix `T + c e₀ e₀ᵀ`, where `T` has the parameters `p`: the
+number `c` is added to the first diagonal entry. In size zero there is nothing to change. -/
+def tridiagonalCornerShift (c : ℝ) (p : Fin n → ℝ × ℝ) (k : Fin n) : ℝ × ℝ :=
+  ((p k).1 + if (k : ℕ) = 0 then c else 0, (p k).2)
+
+/-- Defining formula for `TauCeti.tridiagonalCornerShift`. -/
+theorem tridiagonalCornerShift_apply (c : ℝ) (p : Fin n → ℝ × ℝ) (k : Fin n) :
+    tridiagonalCornerShift c p k = ((p k).1 + if (k : ℕ) = 0 then c else 0, (p k).2) :=
+  (rfl)
+
+/-- Adding zero to the corner entry changes nothing. -/
+@[simp]
+theorem tridiagonalCornerShift_zero (p : Fin n → ℝ × ℝ) : tridiagonalCornerShift 0 p = p := by
+  ext k <;> simp [tridiagonalCornerShift_apply]
+
+/-- The shift changes only the first pair of parameters. -/
+@[simp]
+theorem tridiagonalCornerShift_cons (c : ℝ) (z : ℝ × ℝ) (p : Fin n → ℝ × ℝ) :
+    tridiagonalCornerShift c (Fin.cons z p : Fin (n + 1) → ℝ × ℝ) =
+      Fin.cons (z.1 + c, z.2) p := by
+  refine funext (Fin.cases ?_ fun k ↦ ?_) <;> simp [tridiagonalCornerShift_apply]
+
+/-- The shifted parameters are a measurable function of the shift and the parameters. -/
+@[fun_prop]
+theorem measurable_uncurry_tridiagonalCornerShift :
+    Measurable fun z : ℝ × (Fin n → ℝ × ℝ) ↦ tridiagonalCornerShift z.1 z.2 := by
+  refine .of_eval fun k ↦ ?_
+  simp only [tridiagonalCornerShift_apply]
+  fun_prop
+
+/-- The entries of the tridiagonal matrix with shifted corner entry. -/
+theorem tridiagonalModel_tridiagonalCornerShift_apply (c : ℝ) (p : Fin n → ℝ × ℝ) (i j : Fin n) :
+    (tridiagonalModel (tridiagonalCornerShift c p) : Matrix (Fin n) (Fin n) ℝ) i j =
+      (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) i j +
+        if (i : ℕ) = 0 ∧ (j : ℕ) = 0 then c else 0 := by
+  simp only [tridiagonalModel_apply, tridiagonalCornerShift_apply]
+  grind
+
+/-! ### Elimination of the first column of a tridiagonal matrix -/
+
+/-- The Schur complement of the first diagonal entry `a` of a tridiagonal matrix is the tridiagonal
+matrix of the tail of the parameters with `b² / a` subtracted from its corner entry. -/
+private theorem schur_tridiagonalModel_cons (a b : ℝ) (p : Fin n → ℝ × ℝ) :
+    (of fun i j : Fin n ↦
+      (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i.succ j.succ -
+        (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i.succ 0 *
+          (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 0 j.succ /
+        (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 0 0) =
+      tridiagonalModel (tridiagonalCornerShift (-(b ^ 2 / a)) p) := by
+  ext i j
+  have h := congrFun (congrFun (tridiagonalModel_submatrix_succ
+    (Fin.cons (a, b) p : Fin (n + 1) → ℝ × ℝ)) i) j
+  simp only [submatrix_apply, Fin.cons_succ] at h
+  rw [tridiagonalModel_tridiagonalCornerShift_apply, of_apply, h]
+  simp only [tridiagonalModel_apply, Fin.cons_zero, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm,
+    Fin.val_succ, Fin.val_zero, ↓reduceIte]
+  grind
+
+/-- **Positive definiteness by elimination.** The tridiagonal matrix with first diagonal and
+off-diagonal entries `a` and `b` is positive definite exactly when `a > 0` and the tridiagonal
+matrix of the other parameters, with `b² / a` subtracted from its corner entry, is positive
+definite. -/
+theorem posDef_tridiagonalModel_cons_iff (a b : ℝ) (p : Fin n → ℝ × ℝ) :
+    (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).PosDef ↔
+      0 < a ∧ (tridiagonalModel (tridiagonalCornerShift (-(b ^ 2 / a)) p) :
+        Matrix (Fin n) (Fin n) ℝ).PosDef := by
+  rw [(isHermitian_coe _).posDef_iff_pos_and_posDef_sub_div, schur_tridiagonalModel_cons]
+  simp [tridiagonalModel_apply]
+
+/-- **The determinant by elimination.** The determinant of the tridiagonal matrix with first
+diagonal entry `a ≠ 0` and first off-diagonal entry `b` is `a` times the determinant of the
+tridiagonal matrix of the other parameters with `b² / a` subtracted from its corner entry. -/
+theorem det_tridiagonalModel_cons {a : ℝ} (ha : a ≠ 0) (b : ℝ) (p : Fin n → ℝ × ℝ) :
+    (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det =
+      a * (tridiagonalModel (tridiagonalCornerShift (-(b ^ 2 / a)) p) :
+        Matrix (Fin n) (Fin n) ℝ).det := by
+  have h₀ : (tridiagonalModel (Fin.cons (a, b) p) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 0 0 =
+    a := by simp [tridiagonalModel_apply]
+  rw [det_eq_mul_det_sub_div _ (h₀.symm ▸ ha), schur_tridiagonalModel_cons, h₀]
 
 end TauCeti

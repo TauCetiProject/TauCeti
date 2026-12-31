@@ -9,8 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Integral.Selberg.Exponential
-import TauCeti.Topology.Constructions.Pi
 
 /-!
 # The normalization of the Laguerre beta ensemble
@@ -26,8 +26,9 @@ At `β = 1` and `α = (ν - p - 1) / 2` this is the normalization of the eigenva
 Wishart matrix.
 
 The integral is first evaluated with the factor `exp (-r xᵢ)` in place of `exp (-(β / 2) xᵢ)`, for
-any rate `r > 0` and also for `β = 0`. For `r ≤ 0` the weight is not integrable, and the beta
-ensemble with the one-particle weight `1_{t > 0} t ^ α exp (-r t)` is the zero measure.
+any rate `r > 0` and also for `β = 0`. For `r ≤ 0` and at least one particle the weight is not
+integrable, and the beta ensemble with the one-particle weight `1_{t > 0} t ^ α exp (-r t)` is the
+zero measure.
 
 ## Main results
 
@@ -37,7 +38,8 @@ ensemble with the one-particle weight `1_{t > 0} t ^ α exp (-r t)` is the zero 
   `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble_laguerre`: it is positive for
   `r > 0`, and the ensemble is a probability measure.
 * `TauCeti.Probability.oneBodyBetaPartition_laguerre_eq_rpow_mul`: the dependence on the rate.
-* `TauCeti.Probability.oneBodyBetaEnsemble_laguerre_of_nonpos`: the ensemble is zero for `r ≤ 0`.
+* `TauCeti.Probability.oneBodyBetaEnsemble_laguerre_of_nonpos`: the ensemble of at least one
+  particle is zero for `r ≤ 0`.
 * `TauCeti.Probability.laguerreBetaPartition_eq_prod_Gamma`: the partition function.
 * `TauCeti.Probability.laguerreBetaPartition_beta_one_eq_prod_Gamma`: the case `β = 1` in the
   parametrization by the dimension and the degree of a Wishart matrix.
@@ -119,11 +121,16 @@ theorem oneBodyBetaPartition_laguerre_eq_rpow_mul (β α : ℝ) {c : ℝ} (hc : 
       ring_nf
     · rw [indicator_of_notMem (by simpa [hc] using ht), indicator_of_notMem (by simpa using ht),
         mul_zero]
-  have hp : -(n * (α + 1 + (n - 1) * (β / 2))) + (n + β * (n * (n - 1) / 2)) + α * n = 0 := by ring
+  -- The powers of `c` cancel.
+  have hpow : c ^ (-(n * (α + 1 + (n - 1) * (β / 2)))) *
+      (c ^ (n + β * (n * (n - 1) / 2)) * (c ^ α) ^ n) = 1 := by
+    have hp : -(n * (α + 1 + (n - 1) * (β / 2))) + (n + β * (n * (n - 1) / 2) + α * n) = 0 := by
+      ring
+    rw [← Real.rpow_mul_natCast hc.le, ← Real.rpow_add hc, ← Real.rpow_add hc, hp, Real.rpow_zero]
   rw [oneBodyBetaPartition_eq_rpow_mul_comp_const_mul β ((Ioi (0 : ℝ)).indicator fun t ↦
-      t ^ α * Real.exp (-1 * t)) hc.ne', hw, oneBodyBetaPartition_const_mul, abs_of_pos hc,
-    ← Real.rpow_mul_natCast hc.le, ← mul_assoc, ← mul_assoc, ← Real.rpow_add hc,
-    ← Real.rpow_add hc, hp, Real.rpow_zero, one_mul]
+    t ^ α * Real.exp (-1 * t)) hc.ne', hw, oneBodyBetaPartition_const_mul, abs_of_pos hc]
+  linear_combination -oneBodyBetaPartition β
+    ((Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-c * t)) n * hpow
 
 /-- The weight decreases when the rate increases. -/
 private theorem oneBodyBetaWeight_laguerre_anti (β α : ℝ) {b c : ℝ} (hbc : b ≤ c) {n : ℕ}
@@ -151,12 +158,13 @@ private theorem oneBodyBetaWeight_laguerre_lt (β α : ℝ) {b c : ℝ} (hbc : b
     (mul_lt_mul_of_pos_right (neg_lt_neg hbc) (hx i))) (Real.rpow_pos_of_pos (hx i) _)
 
 /-- For `r ≤ 0` the beta ensemble of `n + 1` particles with the one-particle weight
-`1_{t > 0} t ^ α exp (-r t)` is zero, for all real `β` and `α`: the weight is not integrable, since
-it dominates the weights with the rates `c > 0`, whose integrals are unbounded as `c` tends to
-zero. -/
+`1_{t > 0} t ^ α exp (-r t)` is zero, for all real `β` and `α`, since the weight is not integrable.
+The exponent is in the normal form of `simp`, which rewrites `-r * t` to it by `neg_mul`. -/
+@[simp]
 theorem oneBodyBetaEnsemble_laguerre_of_nonpos (β α : ℝ) (hr : r ≤ 0) (n : ℕ) :
-    oneBodyBetaEnsemble β ((Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-r * t)) (n + 1) =
+    oneBodyBetaEnsemble β ((Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-(r * t))) (n + 1) =
       0 := by
+  simp only [← neg_mul]
   set W : ℝ → (Fin (n + 1) → ℝ) → ℝ := fun c ↦
     oneBodyBetaWeight β ((Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-c * t)) (n + 1)
   have hW₀ (c : ℝ) (x) : 0 ≤ W c x :=
@@ -167,20 +175,17 @@ theorem oneBodyBetaEnsemble_laguerre_of_nonpos (β α : ℝ) (hr : r ≤ 0) (n :
         measurableSet_Ioi)).aestronglyMeasurable (.of_forall fun x ↦ by
           rw [Real.norm_of_nonneg (hW₀ c x)]
           exact oneBodyBetaWeight_laguerre_anti β α (hr.trans hc.le) x)
-    -- The weights with the rates `1 / 2` and `1` differ on the open set of positive configurations
-    -- without collisions, so their integrals differ.
+    -- The weights with the rates `1 / 2` and `1` differ at the positive configurations without
+    -- collisions. These are not negligible, as the partition function for `β = 1`, `α = 0` is
+    -- positive, so the integrals differ.
     have hlt : ∫ x, W 1 x < ∫ x, W (1 / 2) x := by
-      rw [← sub_pos, ← integral_sub (hWi one_half_pos) (hWi one_pos),
-        integral_pos_iff_support_of_nonneg (fun x ↦ sub_nonneg.2
-          (oneBodyBetaWeight_laguerre_anti β α one_half_lt_one.le x))
-          ((hWi one_half_pos).sub (hWi one_pos))]
-      have hne : ({x : Fin (n + 1) → ℝ | ∀ i, 0 < x i} ∩ {x | Function.Injective x}).Nonempty :=
-        ⟨fun i ↦ (i : ℝ) + 1, fun i ↦ by positivity, fun i j h ↦ by simpa [Fin.ext_iff] using h⟩
-      refine ((IsOpen.inter ?_ isOpen_setOf_injective).measure_pos volume hne).trans_le
-        (measure_mono fun x hx ↦ (sub_pos.2
-          (oneBodyBetaWeight_laguerre_lt β α one_half_lt_one hx.1 hx.2)).ne')
-      simp only [ofPred_forall]
-      exact isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const (continuous_apply i)
+      have hZ₁ := laguerreBetaPartition_pos one_pos neg_one_lt_zero (n + 1)
+      rw [laguerreBetaPartition_def] at hZ₁
+      refine integral_strict_mono_of_ae_le_of_frequently_ae_lt (hWi one_pos) (hWi one_half_pos)
+        (.of_forall (oneBodyBetaWeight_laguerre_anti β α one_half_lt_one.le))
+        ((frequently_ae_ne_zero_of_integral_ne_zero hZ₁.ne').mono fun x hx ↦ ?_)
+      rw [ne_eq, laguerreBetaWeight_eq_zero_iff one_ne_zero, not_or, not_exists, not_not] at hx
+      exact oneBodyBetaWeight_laguerre_lt β α one_half_lt_one (fun i ↦ not_le.1 (hx.1 i)) hx.2
     set p : ℝ := ((n + 1 : ℕ) : ℝ) * (α + 1 + (((n + 1 : ℕ) : ℝ) - 1) * (β / 2))
     have hZ {c : ℝ} (hc : 0 < c) : ∫ x, W c x = c ^ (-p) * ∫ x, W 1 x := by
       simpa only [oneBodyBetaPartition_def] using

@@ -8,12 +8,14 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Bidiagonal
 public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Tridiagonal.Law
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Chi.Scaling
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Topology.Order.FiniteFamily
@@ -161,6 +163,7 @@ theorem bidiagonalEntryLaw_of_nonpos (β α : ℝ) (hr : r ≤ 0) (n : ℕ) :
 
 /-- For `β < 0` the first subdiagonal entry has a chi law of negative degree, so the law of the
 entries is zero in size at least two. -/
+@[simp]
 theorem bidiagonalEntryLaw_of_neg (hβ : β < 0) (α r : ℝ) (n : ℕ) :
     bidiagonalEntryLaw β α r (n + 2) = 0 :=
   Measure.pi_eq_zero_of_eq_zero (k := 0) (by
@@ -171,15 +174,16 @@ theorem bidiagonalEntryLaw_of_neg (hβ : β < 0) (α r : ℝ) (n : ℕ) :
 
 /-- For `α < -1` the last diagonal entry has a chi law of negative degree, so the law of the entries
 is zero in positive size. -/
+@[simp]
 theorem bidiagonalEntryLaw_of_lt_neg_one (β : ℝ) (hα : α < -1) (r : ℝ) (n : ℕ) :
     bidiagonalEntryLaw β α r (n + 1) = 0 :=
   Measure.pi_eq_zero_of_eq_zero (k := Fin.last n) (by
     rw [chiMeasure_of_neg (k := 2 * (α + 1) + _) (by simp; linarith), Measure.zero_prod])
 
-/-- **Decomposition of the entry law along the first row.** For all real `β`, `α` and `r`,
-prepending the first pair of entries maps the product of the laws of two chi variables, with
-`2 (α + 1) + β n` and `β n` degrees of freedom and divided by `√(2r)`, and the entry law of size `n`
-to the entry law of size `n + 1`. -/
+/-- **Decomposition of the entry law along the first column.** The first pair of entries is the
+first column of the lower bidiagonal matrix. For all real `β`, `α` and `r`, prepending this pair
+maps the product of the laws of two chi variables, with `2 (α + 1) + β n` and `β n` degrees of
+freedom and divided by `√(2r)`, and the entry law of size `n` to the entry law of size `n + 1`. -/
 theorem measurePreserving_finCons_bidiagonalEntryLaw (β α r : ℝ) (n : ℕ) :
     MeasurePreserving
       (fun z : (ℝ × ℝ) × (Fin n → ℝ × ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 1) → ℝ × ℝ))
@@ -192,11 +196,7 @@ theorem measurePreserving_finCons_bidiagonalEntryLaw (β α r : ℝ) (n : ℕ) :
   simpa only [bidiagonalEntryLaw, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
     Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap] using h
 
-/-! ### The first row -/
-
-private theorem one_div_two_mul_scale_sq (hr : 0 ≤ r) : 1 / (2 * (√(2 * r))⁻¹ ^ 2) = r := by
-  rw [inv_pow, Real.sq_sqrt (by positivity), one_div, mul_inv, inv_inv]
-  ring
+/-! ### The first column of the matrix and the first row of its Gram matrix -/
 
 /-- For a fixed diagonal entry `x > 0`, the substitution `b = x y` in the law of the subdiagonal
 entry. -/
@@ -209,7 +209,7 @@ private theorem lintegral_corner_snd (r m c : ℝ) (H : ℝ × ℝ × ℝ → �
   rcases le_or_gt r 0 with hr | hr
   · simp only [chiMeasure_inv_sqrt_of_nonpos hr, lintegral_zero_measure, mul_zero]
   have hdiv (y : ℝ) : y ^ 2 / (2 * (√(2 * r))⁻¹ ^ 2) = r * y ^ 2 := by
-    rw [div_eq_mul_one_div, one_div_two_mul_scale_sq hr.le, mul_comm]
+    rw [div_eq_mul_one_div, Real.one_div_mul_inv_sqrt_mul_sq two_ne_zero (by positivity), mul_comm]
   have h := lintegral_exp_sq_mul_comp_const_mul_chiMeasure hx m (√(2 * r))⁻¹ fun b ↦
     ENNReal.ofReal (Real.exp (-(r * (b ^ 2 / x ^ 2)))) * H (x ^ 2 + c, b, b ^ 2 / x ^ 2)
   have hxy (y : ℝ) : (x * y) ^ 2 / x ^ 2 = y ^ 2 := by field_simp
@@ -273,10 +273,11 @@ private theorem exists_gammaPDF_mul_eq (α m : ℝ) (hr : 0 < r) :
     t ^ α * hexp - Real.exp (-(r * (a - 0) ^ 2) / 2) * t ^ α * Real.exp (-(r * (t + b ^ 2 / t))) *
       Real.exp (r / 2 * (a ^ 2 + 2 * b ^ 2)) * inv_mul_cancel₀ hg₀.ne'
 
-/-- **The first row.** If `x` and `y` are the first diagonal and subdiagonal entries of the
-bidiagonal matrix, then `(x² + c, x y)` has a density with respect to the law of the first diagonal
-and off-diagonal entries `(a, b)` of the tridiagonal model, and `y²` is `b² / (a - c)`. The
-constant does not depend on `c`. -/
+/-- **The first step.** If `(x, y)` is the first column of the bidiagonal matrix `B`, its first
+diagonal and subdiagonal entries, then the first row of `B Bᵀ + c e₀ e₀ᵀ` has the entries
+`(x² + c, x y)`. This pair has a density with respect to the law of the first diagonal and
+off-diagonal entries `(a, b)` of the tridiagonal model, and `y²` is `b² / (a - c)`. The constant
+does not depend on `c`. -/
 private theorem exists_lintegral_corner (hα : -1 < α) (r m : ℝ) :
     ∃ K : ℝ≥0∞, K ≠ ∞ ∧ ∀ (c : ℝ) (H : ℝ × ℝ × ℝ → ℝ≥0∞), Measurable H →
       ∫⁻ x, ∫⁻ y, H (x ^ 2 + c, x * y, y ^ 2) ∂chiMeasure m (√(2 * r))⁻¹
@@ -308,7 +309,8 @@ private theorem exists_lintegral_corner (hα : -1 < α) (r m : ℝ) :
         exact lintegral_corner_snd r m c H hx
     _ = ∫⁻ t in Set.Ioi 0, gammaPDF κ r t * Φ t := by
         rw [← lintegral_map hΦ (by fun_prop), chiMeasure_map_sq_eq_gammaMeasure (by linarith) hs,
-          one_div_two_mul_scale_sq hr.le, gammaMeasure_eq_withDensity_restrict_Ioi,
+          Real.one_div_mul_inv_sqrt_mul_sq two_ne_zero (by positivity),
+          gammaMeasure_eq_withDensity_restrict_Ioi,
           lintegral_withDensity_eq_lintegral_mul _ (measurable_gammaPDF _ _) hΦ]
         rfl
     _ = ∫⁻ a, (Set.Ioi 0).indicator (fun t ↦ gammaPDF κ r t * Φ t) (a - c) := by
@@ -323,7 +325,8 @@ private theorem exists_lintegral_corner (hα : -1 < α) (r m : ℝ) :
         · rw [Set.indicator_of_mem (Set.mem_Ioi.2 ha)]
           simp only [Φ, sub_add_cancel]
           have hfin : gammaPDF κ r (a - c) * ENNReal.ofReal ((a - c) ^ (-(m / 2))) ≠ ∞ :=
-            ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+            ENNReal.mul_ne_top (by rw [gammaPDF_of_nonneg ha.le]; exact ENNReal.ofReal_ne_top)
+              ENNReal.ofReal_ne_top
           rw [← mul_assoc, ← lintegral_const_mul' _ _ hfin,
             ← lintegral_const_mul' _ _ (ENNReal.mul_ne_top hK gaussianPDF_lt_top.ne)]
           refine lintegral_congr fun b ↦ ?_
@@ -404,17 +407,6 @@ private theorem lintegral_bidiagonalEntryLaw_succ (β α r : ℝ)
       ∫⁻ x, ∫⁻ y, ∫⁻ q, F (Fin.cons (x, y) q) ∂bidiagonalEntryLaw β α r n
         ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂chiMeasure (2 * (α + 1) + β * n) (√(2 * r))⁻¹ := by
   rw [← (measurePreserving_finCons_bidiagonalEntryLaw β α r n).lintegral_comp hF,
-    lintegral_prod _ hF.comp_finCons.aemeasurable,
-    lintegral_prod _ hF.comp_finCons.lintegral_prod_right'.aemeasurable]
-
-/-- Integration against the entry law of the tridiagonal model, with the first pair of entries
-integrated last. -/
-private theorem lintegral_tridiagonalEntryLaw_succ (β r : ℝ)
-    {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ p, F p ∂tridiagonalEntryLaw β r (n + 1) =
-      ∫⁻ a, ∫⁻ b, ∫⁻ p, F (Fin.cons (a, b) p) ∂tridiagonalEntryLaw β r n
-        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal := by
-  rw [← (measurePreserving_finCons_tridiagonalEntryLaw β r n).lintegral_comp hF,
     lintegral_prod _ hF.comp_finCons.aemeasurable,
     lintegral_prod _ hF.comp_finCons.lintegral_prod_right'.aemeasurable]
 
@@ -511,6 +503,19 @@ private theorem exists_lintegral_bidiagonalGramEntries (β : ℝ) (hα : -1 < α
     obtain ⟨K, hK₀, hK⟩ := ih
     exact exists_lintegral_bidiagonalGramEntries_succ β hα r hK₀ hK
 
+/-- Where the last off-diagonal parameter vanishes, `quadWeight` is a function of the eigenvalues,
+since the squares of the eigenvalues sum to the trace of `T²`. -/
+private theorem quadWeight_eq_prod (r : ℝ) {p : Fin (n + 1) → ℝ × ℝ}
+    (hp : (p (Fin.last n)).2 = 0) :
+    quadWeight r p = ENNReal.ofReal
+      (∏ i, Real.exp (r / 2 * orderedEigenvalues (tridiagonalModel p) i ^ 2)) := by
+  have hsum : ∑ k, ((p k).1 ^ 2 + 2 * (p k).2 ^ 2) =
+      ∑ i, orderedEigenvalues (tridiagonalModel p) i ^ 2 := by
+    rw [sum_orderedEigenvalues_tridiagonalModel_sq, sum_add_distrib, ← mul_sum,
+      Fin.sum_univ_castSucc fun k ↦ (p k).2 ^ 2]
+    simp [hp]
+  rw [quadWeight, hsum, mul_sum, Real.exp_sum]
+
 /-- Without a shift the density is a function of the eigenvalues, where the last off-diagonal
 parameter vanishes. -/
 private theorem gramDensity_zero_ae_eq (β α r : ℝ) (n : ℕ) :
@@ -525,10 +530,8 @@ private theorem gramDensity_zero_ae_eq (β α r : ℝ) (n : ℕ) :
   | zero => exact .of_forall fun p ↦ by simp [gramDensity, coneWeight_eq_prod, quadWeight]
   | succ n =>
     filter_upwards [ae_snd_last_eq_zero_tridiagonalEntryLaw β r n] with p hp
-    rw [gramDensity, neg_zero, tridiagonalCornerShift_zero, coneWeight_eq_prod, quadWeight,
-      ← ENNReal.ofReal_mul (hprod _), prod_mul_distrib, ← Real.exp_sum, ← mul_sum,
-      sum_orderedEigenvalues_tridiagonalModel_sq, sum_add_distrib, ← mul_sum,
-      Fin.sum_univ_castSucc (fun k ↦ (p k).2 ^ 2), hp, zero_pow two_ne_zero, add_zero]
+    simp only [gramDensity, neg_zero, tridiagonalCornerShift_zero, coneWeight_eq_prod,
+      quadWeight_eq_prod r hp, prod_mul_distrib, ENNReal.ofReal_mul (hprod _)]
 
 /-- **The bidiagonal model has a density with respect to the tridiagonal model.** For `α > -1` and
 all real `β` and `r`, the law of the parameters of `B Bᵀ`, where `B` is the bidiagonal model with
@@ -536,8 +539,9 @@ the parameters `β`, `α` and `r`, has a density with respect to the entry law o
 model with the parameters `β` and `r`. The density is a function of the eigenvalues `xᵢ` alone, a
 constant multiple of `∏ᵢ 1_{xᵢ > 0} xᵢ ^ α exp (-r xᵢ + (r / 2) xᵢ²)`.
 
-At `α = -1` the last diagonal entry of `B` vanishes, so that `B Bᵀ` is singular and has no such
-density. -/
+For `β ≥ 0`, `r > 0` and `n > 0` the condition `α > -1` cannot be weakened to `α ≥ -1`: at `α = -1`
+the last diagonal entry of `B` vanishes, so that `B Bᵀ` is almost surely singular and its law has no
+such density. -/
 theorem exists_map_bidiagonalGramEntries_eq_smul_withDensity (β : ℝ) (hα : -1 < α) (r : ℝ)
     (n : ℕ) :
     ∃ K : ℝ≥0∞, (bidiagonalEntryLaw β α r n).map bidiagonalGramEntries =
@@ -601,9 +605,16 @@ private theorem measurable_tilt (α r : ℝ) : Measurable (tilt α r : (Fin n �
 
 /-- The density `tilt α r` turns the ordered beta ensemble with the one-particle weight
 `exp (-(r / 2) t²)` into a multiple of the one with the weight `1_{t > 0} t ^ α exp (-r t)`. -/
-private theorem exists_withDensity_tilt (hβ : 0 ≤ β) (hα : -1 < α) (hr : 0 < r) (n : ℕ) :
+private theorem exists_withDensity_tilt (hβ : 0 ≤ β) (hα : -1 < α) (r : ℝ) (n : ℕ) :
     ∃ C : ℝ≥0∞, (orderedLaw β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) n).withDensity (tilt α r) =
       C • orderedLaw β ((Set.Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-r * t)) n := by
+  rcases le_or_gt r 0 with hr | hr
+  · -- In size zero both ensembles are point masses, and in positive size they vanish.
+    cases n with
+    | zero =>
+      have htilt : tilt α r = (1 : (Fin 0 → ℝ) → ℝ≥0∞) := funext fun x ↦ by simp [tilt]
+      exact ⟨1, by simp [htilt, orderedLaw]⟩
+    | succ n => exact ⟨0, by simp [orderedLaw, hr]⟩
   have hwu : (fun t ↦ Real.exp (-(r / 2) * t ^ 2) * ((Set.Ioi (0 : ℝ)).indicator
       (fun t ↦ t ^ α * Real.exp (-r * t)) t * Real.exp (r / 2 * t ^ 2))) =
         (Set.Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * Real.exp (-r * t) := by
@@ -612,7 +623,7 @@ private theorem exists_withDensity_tilt (hβ : 0 ≤ β) (hα : -1 < α) (hr : 0
   have h := withDensity_prod_oneBodyBetaEnsemble (β := β) (n := n)
     (w := fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (u := fun t ↦ (Set.Ioi (0 : ℝ)).indicator
       (fun t ↦ t ^ α * Real.exp (-r * t)) t * Real.exp (r / 2 * t ^ 2))
-    (fun t ↦ mul_nonneg (Set.indicator_nonneg (fun t (ht : 0 < t) ↦ by positivity) t)
+    (.of_forall fun t ↦ mul_nonneg (Set.indicator_nonneg (fun t (ht : 0 < t) ↦ by positivity) t)
       (Real.exp_pos _).le)
     (oneBodyBetaPartition_nonneg β (.of_forall fun _ ↦ (Real.exp_pos _).le) n)
     (by rw [hwu]; exact oneBodyBetaPartition_laguerre_pos hβ hα hr n)
@@ -656,13 +667,12 @@ private theorem exists_map_bidiagonalGramEntries_eq (hβ : 0 ≤ β) (hα : -1 <
         tridiagonalEntryLaw_zero_size, Measure.map_dirac' measurable_bidiagonalGramEntries]
       exact congrArg _ (Subsingleton.elim _ _)
     | succ n =>
-      exact ⟨0, by simp [bidiagonalEntryLaw_of_nonpos β α hr],
-        by rw [zero_smul, orderedLaw, oneBodyBetaEnsemble_laguerre_of_nonpos β α hr]; simp⟩
+      exact ⟨0, by simp [hr], by simp [orderedLaw, hr]⟩
   obtain ⟨K, hK⟩ : ∃ K : ℝ≥0∞, (bidiagonalEntryLaw β α r n).map bidiagonalGramEntries =
       K • (tridiagonalEntryLaw β r n).withDensity
         (tilt α r ∘ fun p ↦ orderedEigenvalues (tridiagonalModel p)) :=
     exists_map_bidiagonalGramEntries_eq_smul_withDensity β hα r n
-  obtain ⟨C, hC⟩ := exists_withDensity_tilt hβ hα hr n
+  obtain ⟨C, hC⟩ := exists_withDensity_tilt hβ hα r n
   refine ⟨K, hK, ?_⟩
   have := isProbabilityMeasure_bidiagonalEntryLaw hβ hα.le hr n
   have := isProbabilityMeasure_oneBodyBetaEnsemble_laguerre hβ hα hr n

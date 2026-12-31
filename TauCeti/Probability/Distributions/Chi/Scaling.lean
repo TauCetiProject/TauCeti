@@ -11,11 +11,11 @@ import TauCeti.MeasureTheory.Integral.Dilation
 /-!
 # Homogeneity of the chi laws without their Gaussian factor
 
-On `(0, ∞)` the chi law of degree `k > 0` and scale `s` has a density proportional to
+On `(0, ∞)` the chi law of degree `k > 0` and scale `s > 0` has a density proportional to
 `y ^ (k - 1) exp (-y² / (2 s²))`. Without the exponential factor the measure is homogeneous of
 degree `k`: the substitution `b = x y` multiplies an integral against it by `x ^ (-k)`. The
 statement of this file removes the factor by integrating `exp (y² / (2 s²)) f(x y)`. In this form it
-also holds at degree zero, where the chi law is the point mass at `0`.
+also holds at degree zero, where for `s > 0` the chi law is the point mass at `0`.
 
 ## Main results
 
@@ -56,7 +56,8 @@ private theorem chiPDF_mul_exp_sq {k s x : ℝ} (hx : 0 < x) (y : ℝ) :
 /-- **Homogeneity of the chi law without its Gaussian factor.** For `x > 0` the substitution
 `b = x y` multiplies the integral of `exp (y² / (2 s²)) f(y)` against the chi law of degree `k` and
 scale `s` by `x ^ (-k)`. The function `f` need not be measurable, and `k` and `s` are arbitrary: at
-degree `0` both sides are `f 0`, and at negative degree or nonpositive scale they vanish. -/
+degree `0` and scale `s > 0` both sides are `f 0`, and at negative degree or nonpositive scale they
+vanish. -/
 theorem lintegral_exp_sq_mul_comp_const_mul_chiMeasure {x : ℝ} (hx : 0 < x) (k s : ℝ)
     (f : ℝ → ℝ≥0∞) :
     ∫⁻ y, ENNReal.ofReal (exp (y ^ 2 / (2 * s ^ 2))) * f (x * y) ∂chiMeasure k s =

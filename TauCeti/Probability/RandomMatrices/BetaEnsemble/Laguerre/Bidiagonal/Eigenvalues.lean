@@ -25,11 +25,12 @@ rearrangement of the Laguerre beta ensemble `TauCeti.Probability.laguerreBetaEns
 every `β > 0`, `α > -1` and `n` that ensemble, with its particles in decreasing order, is the law of
 the eigenvalues of a random matrix.
 
-For `β = 1` and `β = 2` the matrix `B Bᵀ` has the same eigenvalue law as the Gram matrix of a
-Gaussian `p × ν` matrix with real or complex entries. For real entries `B` has the chi entries
-`χ_ν, χ_{ν - 1}, …, χ_{ν - p + 1}` on the diagonal and `χ_{p - 1}, …, χ_1` below it. So the
-eigenvalues of the Gram matrix of `p ν` Gaussian variables have the law of those of a matrix built
-from `2 p - 1` independent variables.
+Let `p ≤ ν`. For `β = 1` and `α = (ν - p - 1) / 2` the matrix `B Bᵀ` of size `p` has the same
+eigenvalue law as the Gram matrix of a Gaussian `p × ν` matrix with real entries, and for `β = 2`
+and `α = ν - p` the same as with complex entries. For real entries `B` has the chi entries
+`χ_ν, χ_{ν - 1}, …, χ_{ν - p + 1}` on the diagonal and `χ_{p - 1}, …, χ_1` below it. So, for
+`p ≥ 1`, the eigenvalues of the Gram matrix of `p ν` Gaussian variables have the law of those of a
+matrix built from `2 p - 1` independent variables.
 
 ## Main results
 
@@ -98,8 +99,9 @@ theorem map_orderedEigenvalues_rowGram_bidiagonalModel_laguerre (β : ℝ) (hα 
       map_orderedEigenvalues_rowGram_bidiagonalModel le_rfl hα 0 0
   | succ n =>
     have hr : β / 2 ≤ 0 := by linarith
-    rw [bidiagonalEntryLaw_of_nonpos β α hr, oneBodyBetaEnsemble_laguerre_of_nonpos β α hr]
-    simp
+    simp only [neg_mul, bidiagonalEntryLaw_of_nonpos β α hr,
+      oneBodyBetaEnsemble_laguerre_of_nonpos β α hr, Measure.map_zero, Measure.restrict_zero,
+      smul_zero]
 
 /-! ### Real and complex Gaussian matrices -/
 

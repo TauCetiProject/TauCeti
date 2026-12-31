@@ -48,6 +48,7 @@ proves the results that do not depend on the choice of the weight.
 
 * `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`: the ensemble is a probability
   measure when `w` is nonnegative and the partition function is positive.
+* `TauCeti.Probability.oneBodyBetaWeight_smul`: the weight at a dilated configuration.
 * `TauCeti.Probability.oneBodyBetaPartition_const_mul`,
   `TauCeti.Probability.oneBodyBetaPartition_eq_rpow_mul_comp_const_mul`: the partition functions for
   the one-particle weights `a w(t)` and `w(c t)`.
@@ -114,6 +115,16 @@ theorem oneBodyBetaWeight_comp_perm (β : ℝ) (w : ℝ → ℝ) (σ : Equiv.Per
   rw [oneBodyBetaWeight_def, oneBodyBetaWeight_def, abs_det_vandermonde_comp_perm]
   simp only [Function.comp_apply, Equiv.prod_comp σ fun i ↦ w (x i)]
 
+/-- **The beta weight at a dilated configuration.** Dilating the particles by `c` multiplies the
+interaction by `|c| ^ (β n (n - 1) / 2)` and turns the one-particle weight `w(t)` into `w(c t)`. -/
+theorem oneBodyBetaWeight_smul (β : ℝ) (w : ℝ → ℝ) (c : ℝ) (x : Fin n → ℝ) :
+    oneBodyBetaWeight β w n (c • x) =
+      |c| ^ (β * (n * (n - 1) / 2)) * oneBodyBetaWeight β (fun t ↦ w (c * t)) n x := by
+  have hV := abs_det_vandermonde_const_mul_add_rpow c 0 x β
+  simp only [add_zero] at hV
+  simp only [oneBodyBetaWeight_def, Pi.smul_def, smul_eq_mul, hV]
+  ring
+
 /-- The beta weight is measurable when the one-particle weight is. -/
 @[fun_prop]
 theorem measurable_oneBodyBetaWeight (hw : Measurable w) :
@@ -153,15 +164,9 @@ theorem oneBodyBetaPartition_eq_rpow_mul_comp_const_mul (β : ℝ) (w : ℝ → 
     oneBodyBetaPartition β w n =
       |c| ^ (n + β * (n * (n - 1) / 2)) * oneBodyBetaPartition β (fun t ↦ w (c * t)) n := by
   have hc' : 0 < |c| := abs_pos.2 hc
-  have hweight (x : Fin n → ℝ) : oneBodyBetaWeight β w n (c • x) =
-      |c| ^ (β * (n * (n - 1) / 2)) * oneBodyBetaWeight β (fun t ↦ w (c * t)) n x := by
-    have hV := abs_det_vandermonde_const_mul_add_rpow c 0 x β
-    simp only [add_zero] at hV
-    simp only [oneBodyBetaWeight_def, Pi.smul_def, smul_eq_mul, hV]
-    ring
   have h := Measure.integral_comp_smul volume (oneBodyBetaWeight β w n) c
-  simp only [hweight, integral_const_mul, ← oneBodyBetaPartition_def, Module.finrank_fin_fun,
-    smul_eq_mul, abs_inv, abs_pow] at h
+  simp only [oneBodyBetaWeight_smul, integral_const_mul, ← oneBodyBetaPartition_def,
+    Module.finrank_fin_fun, smul_eq_mul, abs_inv, abs_pow] at h
   rw [Real.rpow_add hc', Real.rpow_natCast, mul_assoc, h, mul_inv_cancel_left₀ (by positivity)]
 
 /-- The **beta ensemble with one-particle weight `w`**: the measure on `Fin n → ℝ` whose density
@@ -213,43 +218,38 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble (hw : ∀ t, 0 ≤ w t)
     (.of_forall fun x ↦ mul_nonneg (inv_nonneg.2 hZ.le) (oneBodyBetaWeight_nonneg hw x)) ?_
   rw [integral_const_mul, ← oneBodyBetaPartition_def, inv_mul_cancel₀ hZ.ne']
 
-/-- **Reweighting the particles.** If `u ≥ 0` and the partition functions of the one-particle
-weights `w` and `w u` are nonnegative and positive respectively, then the density `∏ᵢ u(xᵢ)` turns
-the beta ensemble with one-particle weight `w` into a multiple of the beta ensemble with
-one-particle weight `w u`. The factor is the quotient of the partition functions. -/
-theorem withDensity_prod_oneBodyBetaEnsemble {u : ℝ → ℝ} (hu : ∀ t, 0 ≤ u t)
+/-- **Reweighting the particles.** If `u ≥ 0` almost everywhere and the partition functions of the
+one-particle weights `w` and `w u` are nonnegative and positive respectively, then the density
+`∏ᵢ u(xᵢ)` turns the beta ensemble with one-particle weight `w` into a multiple of the beta ensemble
+with one-particle weight `w u`. The factor is the quotient of the partition functions. -/
+theorem withDensity_prod_oneBodyBetaEnsemble {u : ℝ → ℝ} (hu : 0 ≤ᵐ[volume] u)
     (hZ : 0 ≤ oneBodyBetaPartition β w n)
     (hZu : 0 < oneBodyBetaPartition β (fun t ↦ w t * u t) n) :
     (oneBodyBetaEnsemble β w n).withDensity (fun x ↦ ENNReal.ofReal (∏ i, u (x i))) =
       ENNReal.ofReal (oneBodyBetaPartition β (fun t ↦ w t * u t) n / oneBodyBetaPartition β w n) •
         oneBodyBetaEnsemble β (fun t ↦ w t * u t) n := by
-  -- A nonzero partition function makes its weight integrable, hence almost everywhere measurable.
-  have hmeas {v : ℝ → ℝ} (hv : 0 < oneBodyBetaPartition β v n) :
-      AEMeasurable fun x ↦ (oneBodyBetaPartition β v n)⁻¹ * oneBodyBetaWeight β v n x :=
-    ((not_imp_comm.1 integral_undef
-      (oneBodyBetaPartition_def β v n ▸ hv.ne')).const_mul _).aestronglyMeasurable.aemeasurable
+  have hw := TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul
+    (oneBodyBetaWeight β w n) volume
+  rw [← oneBodyBetaPartition_def] at hw
   rw [oneBodyBetaEnsemble_def, oneBodyBetaEnsemble_def]
   rcases hZ.eq_or_lt with hZ₀ | hZ₀
   · simp [← hZ₀]
-  have hmul (x : Fin n → ℝ) : ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ *
+  have hmul : ∀ᵐ x : Fin n → ℝ, ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ *
       oneBodyBetaWeight β w n x) * ENNReal.ofReal (∏ i, u (x i)) =
         ENNReal.ofReal (oneBodyBetaPartition β (fun t ↦ w t * u t) n / oneBodyBetaPartition β w n) *
           ENNReal.ofReal ((oneBodyBetaPartition β (fun t ↦ w t * u t) n)⁻¹ *
             oneBodyBetaWeight β (fun t ↦ w t * u t) n x) := by
-    rw [← ENNReal.ofReal_mul' (Finset.prod_nonneg fun i _ ↦ hu (x i)),
+    filter_upwards [Measure.ae_le_pi fun _ : Fin n ↦ hu] with x hx
+    rw [← ENNReal.ofReal_mul' (Finset.prod_nonneg fun i _ ↦ hx i),
       ← ENNReal.ofReal_mul (div_nonneg hZu.le hZ), oneBodyBetaWeight_def, oneBodyBetaWeight_def,
       Finset.prod_mul_distrib]
     congr 1
     field_simp
-  have hu' : AEMeasurable (fun x ↦ ENNReal.ofReal (∏ i, u (x i))) (volume.withDensity fun x ↦
-      ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x)) :=
-    (aemeasurable_withDensity_ennreal_iff' (hmeas hZ₀).real_toNNReal).2
-      (((hmeas hZu).ennreal_ofReal.const_mul _).congr (.of_forall fun x ↦ (hmul x).symm))
   ext s hs
-  rw [withDensity_apply _ hs, restrict_withDensity hs, lintegral_withDensity_eq_lintegral_mul₀'
-      (hmeas hZ₀).ennreal_ofReal.restrict (restrict_withDensity hs _ ▸ hu'.restrict), smul_apply,
+  rw [withDensity_apply _ hs, setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
+      hw.restrict _ hs (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), smul_apply,
     withDensity_apply _ hs, smul_eq_mul, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  exact lintegral_congr hmul
+  exact lintegral_congr_ae (ae_restrict_of_ae hmul)
 
 /-- If the one-particle weight vanishes off a set `s`, then the particles almost surely lie in
 `s`. -/

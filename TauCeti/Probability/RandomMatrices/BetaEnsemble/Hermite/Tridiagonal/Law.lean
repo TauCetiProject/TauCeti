@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -70,6 +71,8 @@ of the whole matrix.
 * `TauCeti.Probability.measurePreserving_finCons_tridiagonalEntryLaw`: the entry law is the image
   of the product of the law of the first pair and the entry law of the next smaller size. For
   `β ≥ 0` and `r > 0`, the first pair of entries is independent of the others, which have that law.
+* `TauCeti.Probability.lintegral_tridiagonalEntryLaw_succ`: integrals against the entry law as
+  iterated integrals over the first pair of entries and the others.
 * `TauCeti.Probability.tridiagonalEntryLaw_zero_left`: for `β = 0` the off-diagonal entries vanish,
   and the diagonal ones form the beta ensemble without interaction.
 * `TauCeti.Probability.ae_snd_last_eq_zero_tridiagonalEntryLaw`: the last off-diagonal parameter,
@@ -226,6 +229,17 @@ theorem measurePreserving_finCons_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
   simpa only [tridiagonalEntryLaw, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
     Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap] using h
 
+/-- Integration against the entry law, with the first pair of entries integrated last, for all real
+`β` and `r`. -/
+theorem lintegral_tridiagonalEntryLaw_succ (β r : ℝ)
+    {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ p, F p ∂tridiagonalEntryLaw β r (n + 1) =
+      ∫⁻ a, ∫⁻ b, ∫⁻ p, F (Fin.cons (a, b) p) ∂tridiagonalEntryLaw β r n
+        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal := by
+  rw [← (measurePreserving_finCons_tridiagonalEntryLaw β r n).lintegral_comp hF,
+    lintegral_prod _ hF.comp_finCons.aemeasurable,
+    lintegral_prod _ hF.comp_finCons.lintegral_prod_right'.aemeasurable]
+
 /-- For `β = 0` the off-diagonal entries vanish and the diagonal ones form the beta ensemble without
 interaction. For `r > 0` they are independent Gaussian variables
 (`TauCeti.Probability.oneBodyBetaEnsemble_zero_gaussian`); for `r ≤ 0` and `n > 0` both sides are
@@ -292,10 +306,7 @@ private theorem map_sq_mul_prod_corner (hβ : 0 < β) (hr : 0 < r) (n : ℕ) :
   have hdeg : 2 * ∑ _i : Fin (n + 1), β / 2 = β * (n + 1 : ℕ) := by
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
-  have hrate : 1 / (2 * (√(2 * r))⁻¹ ^ 2) = r := by
-    rw [inv_pow, Real.sq_sqrt h2r.le]
-    field_simp
-  rwa [hdeg, hrate] at h
+  rwa [hdeg, Real.one_div_mul_inv_sqrt_mul_sq two_ne_zero h2r.le] at h
 
 /-- Integrals against the joint law of the secular coefficients `(a, b² w)`, where `a` is the first
 diagonal entry, `b` the first off-diagonal entry and `w` an independent Dirichlet vector. -/
