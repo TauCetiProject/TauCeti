@@ -33,8 +33,8 @@ are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the I
   Newton point of a class are a tuple of Newton slopes of its image under
   `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, the map given by the lifts for `u⁻¹`.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq`: if
-  `σ` preserves a valuation `v` with `v u ≠ 1` and has elements of every minimal period, the lifts of
-  two elements are `σ`-conjugate if and only if the elements have the same dominant Newton point.
+  `σ` preserves a valuation `v` with `v u ≠ 1` and has elements of every minimal period, the lifts
+  of two elements are `σ`-conjugate if and only if the elements have the same dominant Newton point.
 * `TauCeti.GeneralLinear.newtonLE_mk_iwahoriWeylLift_iff`: the class of the lift of `w` lies
   below that of the lift of `w'` in the Newton order if and only if the dominant Newton point of `w`
   is below that of `w'`.

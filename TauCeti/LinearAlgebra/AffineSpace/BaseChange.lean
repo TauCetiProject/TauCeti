@@ -113,8 +113,8 @@ namespace AffineEquiv
 
 variable {R M : Type*} (S : Type*) [CommRing R] [Ring S] [Algebra R S] [AddCommGroup M] [Module R M]
 
-/-- **The base change of affine automorphisms** of `M` to `S ⊗ M`, as a group homomorphism. The affine
-map of the image of `f` is the base change of the affine map of `f`. -/
+/-- **The base change of affine automorphisms** of `M` to `S ⊗ M`, as a group homomorphism. The
+affine map of the image of `f` is the base change of the affine map of `f`. -/
 noncomputable def baseChangeHom : (M ≃ᵃ[R] M) →* (S ⊗[R] M ≃ᵃ[S] S ⊗[R] M) :=
   equivUnitsAffineMap.symm.toMonoidHom.comp <| MonoidHom.toHomUnits
     { toFun f := f.toAffineMap.baseChange S
