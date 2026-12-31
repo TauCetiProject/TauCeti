@@ -133,6 +133,7 @@ theorem toUnit_comp_integralSection (A : Type) [CommRing A] (n : E.points ℤ) :
 
 /-- The underlying morphism of the section given by an integral point is the spectrum of evaluation
 at the point. -/
+@[simp↓]
 theorem integralSection_left (n : E.points ℤ) :
     (E.integralSection n).left =
       Spec.map (CommRingCat.ofHom ((E.pointsPresentation ℤ).evalRingHom n)) ≫
