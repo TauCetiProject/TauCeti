@@ -15,8 +15,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 Let `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `P : F.ObjectProperty` a property of the
 objects of its fibres which is invariant under isomorphism. This file compares the property `P` for
 pullbacks which are isomorphic but not equal: the pullback along a composite and the iterated
-pullback, and, for `C = Over S`, the pullbacks along two morphisms over `S` with the same underlying
-morphism.
+pullback, and, for `C = Over S` and `P` also stable under pullback, the pullbacks along two morphisms
+over `S` with the same underlying morphism.
 
 ## Main results
 
@@ -44,9 +44,10 @@ lemma prop_map_comp_iff [P.IsClosedUnderIsomorphisms] {U V W : C} (g : V ⟶ U) 
       P.prop _ ((F.map f.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj M)) :=
   (P.prop _).prop_iff_of_iso (F.compIso g.op f.op (f ≫ g).op rfl M)
 
-/-- Let `F` be a pseudofunctor on the objects over `S`. A morphism `r : T' ⟶ T` over `S`, and the
-morphism to `T` with the same underlying morphism whose source is `T'.left` with the structure
-morphism `r.left ≫ T.hom`, define pullbacks with the same properties. -/
+/-- Let `F` be a pseudofunctor on the objects over `S`, and let `P` be stable under pullback and
+invariant under isomorphism. The pullback along a morphism `r : T' ⟶ T` over `S` has `P` if and only
+if the pullback along the morphism to `T` with the same underlying morphism, whose source is
+`T'.left` with the structure morphism `r.left ≫ T.hom`, has `P`. -/
 lemma prop_map_homMk_left_iff {S : C} {F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', u'}}
     (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorphisms] {T T' : Over S}
     (r : T' ⟶ T) (x : F.obj (.mk (op T))) :
