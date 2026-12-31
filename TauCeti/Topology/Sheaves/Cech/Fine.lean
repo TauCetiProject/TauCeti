@@ -36,6 +36,9 @@ resolved sheaf for `U`.
 
 ## Main results
 
+* `TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation`,
+  `TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation_moduleCat`: a sheaf of abelian groups,
+  or of modules, with a partition of unity subordinate to a family of opens is acyclic for it.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`: a fine sheaf of abelian groups is acyclic for
   every open cover.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine_moduleCat`: the same for a sheaf of modules
@@ -64,36 +67,55 @@ section AddCommGrpCat
 
 variable {ι : Type u}
 
-/-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` of abelian groups on any
-topological space and any open cover `U`, the augmented Čech complex
-`0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
-theorem quasiIso_cechAugmentation_of_isFine (F : X.Sheaf AddCommGrpCat.{v}) [F.IsFine]
-    (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
+/-- **A partition of unity subordinate to `U` makes a sheaf acyclic for `U`.** For a sheaf `F` of
+abelian groups on any topological space with a partition of unity subordinate to a family `U` of
+opens, the augmented Čech complex `0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
+theorem IsPartitionOfUnity.quasiIso_cechAugmentation {F : X.Sheaf AddCommGrpCat.{v}}
+    {U : ι → Opens X} {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity U η) :
     QuasiIso (cechAugmentation U isTerminalTop F.presheaf) := by
-  obtain ⟨η, hη⟩ := IsFine.exists_isPartitionOfUnity (F := F) U hU
   -- products indexed by `ι` are exact, as those indexed by a copy of `ι` in `Type v` are
   have : HasExactLimitsOfShape (Discrete ι) AddCommGrpCat.{v} :=
     HasExactLimitsOfShape.of_domain_equivalence _ (Discrete.equivalence (equivShrink.{v} ι)).symm
   exact quasiIso_cechAugmentation_of_retract_pi U isTerminalTop _ hη.retractPiRestrict
 
+/-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` of abelian groups on any
+topological space and any open cover `U`, the augmented Čech complex
+`0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
+theorem quasiIso_cechAugmentation_of_isFine (F : X.Sheaf AddCommGrpCat.{v}) [F.IsFine]
+    (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
+    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
+  let ⟨_, hη⟩ := IsFine.exists_isPartitionOfUnity (F := F) U hU
+  hη.quasiIso_cechAugmentation
+
 end AddCommGrpCat
 
 section ModuleCat
 
-variable {R : Type*} [Ring R] {ι : Type u} (U : ι → Opens X) (hU : ⨆ i, U i = ⊤)
+variable {R : Type*} [Ring R] {ι : Type u}
 
 -- Mathlib states this as a lemma: products of modules over a type in `Type u` exist in `Type v`
 attribute [local instance] ModuleCat.hasLimitsOfSize
 
-include hU in
+/-- **A partition of unity subordinate to `U` makes a sheaf of modules acyclic for `U`.** The
+partition of unity is one of the underlying sheaf of abelian groups, so it need not be linear. -/
+theorem IsPartitionOfUnity.quasiIso_cechAugmentation_moduleCat {F : X.Sheaf (ModuleCat.{v} R)}
+    {U : ι → Opens X}
+    {η : ι → ((CategoryTheory.sheafCompose _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F ⟶
+      (CategoryTheory.sheafCompose _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F)}
+    (hη : IsPartitionOfUnity _ U η) :
+    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
+  (quasiIso_cechAugmentation_comp_iff U (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})
+    isTerminalTop F.presheaf).1 hη.quasiIso_cechAugmentation
+
 /-- **Fine sheaves of modules are acyclic for every open cover.** Only the underlying sheaf of
 abelian groups has to be fine, so the partitions of unity need not be linear. -/
 theorem quasiIso_cechAugmentation_of_isFine_moduleCat (F : X.Sheaf (ModuleCat.{v} R))
-    [IsFine ((sheafCompose _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F)] :
-    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) := by
-  let G := forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}
-  exact (quasiIso_cechAugmentation_comp_iff U G isTerminalTop F.presheaf).1
-    (quasiIso_cechAugmentation_of_isFine ((sheafCompose _ G).obj F) U hU)
+    [IsFine ((sheafCompose _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F)]
+    (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
+    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
+  let ⟨_, hη⟩ := IsFine.exists_isPartitionOfUnity
+    (F := (sheafCompose _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) U hU
+  hη.quasiIso_cechAugmentation_moduleCat
 
 end ModuleCat
 

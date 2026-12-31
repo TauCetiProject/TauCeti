@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.InducedCategory
+public import Mathlib.CategoryTheory.Subterminal
 
 /-!
 # Thin categories: induced categories, naturality and functors
@@ -16,8 +17,9 @@ A category is thin (`Quiver.IsThin`) when there is at most one morphism between 
 Mathlib records that functor categories into a thin category are thin, that the opposite of a thin
 category is thin, and that every functor out of a thin category is faithful. This file records one
 further closure property: a category induced along a map into a thin category is thin. It also
-records a naturality computation for a natural transformation `η : F ⟶ G ⋙ H` where `G` lands in a
-thin category, in which thinness makes the two morphisms of that category that arise equal.
+records that every object of a thin category is subterminal, and a naturality computation for a
+natural transformation `η : F ⟶ G ⋙ H` where `G` lands in a thin category, in which thinness makes
+the two morphisms of that category that arise equal.
 
 Finally, a functor out of a thin category sends any two composites with the same source and target
 to the same morphism, and every endomorphism to the identity; into a concrete category, the same
@@ -36,6 +38,7 @@ thinness then discharges the equation the preimage has to satisfy.
 
 * `TauCeti.CategoryTheory.instIsThinInducedCategory`: a category induced along a map into a thin
   category is thin.
+* `CategoryTheory.isSubterminal_of_isThin`: every object of a thin category is subterminal.
 * `CategoryTheory.NatTrans.map_comp_app_comp_map_comp_map`: moving `η : F ⟶ G ⋙ H` past a map
   `F.map a`, when `G` lands in a thin category.
 * `CategoryTheory.Functor.map_comp_map_eq_map_comp_map`: a functor out of a thin category sends
@@ -67,6 +70,11 @@ instance instIsThinInducedCategory {C D : Type*} [Category* D] [Quiver.IsThin D]
 end CategoryTheory
 
 end TauCeti
+
+/-- Every object of a thin category is subterminal. -/
+theorem CategoryTheory.isSubterminal_of_isThin {C : Type*} [Category* C] [Quiver.IsThin C]
+    (X : C) : IsSubterminal X :=
+  fun _ _ _ ↦ Subsingleton.elim _ _
 
 namespace CategoryTheory.NatTrans
 

@@ -40,8 +40,8 @@ in every degree `n`, which depends only on the entries on the diagonal `p + q = 
   bidegree has no component in another.
 * `HomologicalComplex₂.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply`: an element of the total
   complex is the sum of its components.
-* `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
-  sum of elements of the summands are these elements.
+* `HomologicalComplex₂.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply`: the components of
+  the element given by a family are the entries of the family.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
 * `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
   element is given by a family, and two families give the same element exactly when they agree on
@@ -111,20 +111,6 @@ theorem sum_ιTotal_πTotalProduct_totalToTotalProduct_apply (n : I) (x : (K.tot
         fun he ↦ hne (Subtype.ext he.symm), map_zero]
     · simp
 
-/-- The component of bidegree `(p, q)` of a sum of elements `t i j` of the summands of the total
-complex is `t p q`. -/
-theorem sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply (n : I) (t : ∀ p q, (K.X p).X q)
-    (p q : I) (h : p + q = n) :
-    (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom
-      (∑ i : Finset.antidiagonal n, (K.ιTotal c i.val.1 i.val.2 n
-        (Finset.mem_antidiagonal.1 i.property)).hom (t i.val.1 i.val.2))) = t p q := by
-  rw [map_sum, map_sum, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
-  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
-  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
-    exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
-      (fun he ↦ hne (Subtype.ext he)) _
-  · simp
-
 variable {K} in
 /-- Two elements of the total complex with the same components are equal. -/
 theorem total_ext_components {n : I} {x y : (K.total c).X n}
@@ -188,7 +174,13 @@ lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply (n : I)
     (z : ∀ p q, (K.X p).X q) (p q : I) (h : p + q = n) :
     (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom (K.totalOfFamily n z)) =
       z p q := by
-  rw [totalOfFamily_apply, sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply]
+  rw [totalOfFamily_apply, map_sum, map_sum,
+    Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
+  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
+  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
+    exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
+      (fun he ↦ hne (Subtype.ext he)) _
+  · simp
 
 /-- Every element of the total complex is given by a family of elements. -/
 lemma totalOfFamily_surjective (n : I) : Function.Surjective (K.totalOfFamily n) := by

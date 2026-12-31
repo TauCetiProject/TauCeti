@@ -230,8 +230,8 @@ private lemma component_piRestrictionHom {W : Opens (TopCat.of M)}
     (s : (smoothSheafModule I M 𝕜 V).obj.obj (op W)) (i : ι) :
     component ((piRestrictionHom (I := I) (𝕜 := 𝕜) (V := V) U).app (op W) s) i =
       (sectionsEquiv I 𝕜 V W s).val ∘ Opens.inclusion (prod.snd : U i ⨯ W ⟶ W).le := by
-  rw [component, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Pi.lift_comp_π,
-    CategoryTheory.Limits.prod.restrictionHom_app]
+  rw [component, ← ConcreteCategory.comp_apply,
+    CategoryTheory.Limits.prod.lift_restrictionHom_app_comp_π]
   exact sectionsEquiv_map (I := I) (𝕜 := 𝕜) (V := V) (prod.snd : U i ⨯ W ⟶ W) s
 
 /-- **The sheaf of smooth functions is a retract of the product of its restrictions** to the
@@ -268,11 +268,9 @@ theorem retractPiRestrict_i_app_π (W : Opens (TopCat.of M))
     (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ (smoothSheafModule I M 𝕜 V).obj) i).app (op W)
         ((retractPiRestrict U ρ hρ).i.app (op W) s) =
       (smoothSheafModule I M 𝕜 V).obj.map (prod.snd : U i ⨯ W ⟶ W).op s := by
-  have h := NatTrans.congr_app (Pi.lift_comp_π (fun i ↦
-    CategoryTheory.Limits.prod.restrictionHom (U i) (smoothSheafModule I M 𝕜 V).obj) i) (op W)
-  rw [CategoryTheory.Limits.prod.restrictionHom_app] at h
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
-  exact ConcreteCategory.congr_hom h s
+  rw [← ConcreteCategory.comp_apply]
+  exact ConcreteCategory.congr_hom
+    (CategoryTheory.Limits.prod.lift_restrictionHom_app_comp_π _ U (op W) i) s
 
 /-- The retraction of `retractPiRestrict` is gluing with the partition of unity: it sends a family
 of sections `sᵢ` over the opens `U i ∩ W` to the function `∑ᵢ ρ i • sᵢ` on `W`, each `sᵢ` extended

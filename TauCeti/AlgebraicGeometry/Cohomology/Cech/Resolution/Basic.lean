@@ -268,16 +268,7 @@ private theorem quasiIso_sectionsAb_map_cechSheafComplexAugmentation (M : X.Modu
   have hAug : QuasiIso (cechAugmentation U isTerminalTop (P ⋙ F)) :=
     (quasiIso_cechAugmentation_iff_of_iso U isTerminalTop (P ⋙ F) E).2 hlocal
   let C := cechComplexFunctorMapIso U F
-  let e := (HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℕ) 0).app
-    (P.obj (op ⊤))
-  have hcomp : (F.mapHomologicalComplex _).map (cechAugmentation U isTerminalTop P) ≫
-      (C.app P).hom = e.hom ≫ cechAugmentation U isTerminalTop (P ⋙ F) := by
-    rw [← cancel_epi e.inv, Iso.inv_hom_id_assoc]
-    refine HomologicalComplex.from_single_hom_ext ?_
-    rw [← Category.assoc, HomologicalComplex.comp_f]
-    exact (CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero F
-      (cechAugmentation U isTerminalTop P) =≫ _).trans
-      (map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U F isTerminalTop P)
+  have hcomp := map_cechAugmentation_comp_cechComplexFunctorMapIso U F isTerminalTop P
   have hmap : QuasiIso ((F.mapHomologicalComplex _).map (cechAugmentation U isTerminalTop P)) :=
     (quasiIso_iff_comp_right _ (C.app P).hom).mp (hcomp ▸ inferInstance)
   have : IsIso ((restrictAdjunction (⊤ : X.Opens).ι).unit.app M) :=

@@ -186,10 +186,10 @@ lemma cechRowCoaugmentation_naturality {F' : Cᵒᵖ ⥤ A} {K' : Cᵒᵖ ⥤ Co
     simp only [NatTrans.comp_app, HomologicalComplex.comp_f] at this
     simp [G, this]
   have h' := (cechComplexFunctorMapIso U G).inv.naturality α
-  simp only [Functor.comp_map] at h'
+  simp only [Functor.comp_map, Functor.whiskeringRight_obj_map] at h'
   rw [cechRowCoaugmentation, cechRowCoaugmentation, Category.assoc, Category.assoc,
-    flipXIso_hom_naturality, ← reassoc_of% h', ← Functor.map_comp_assoc]
-  exact (congrArg _ hα =≫ _).trans (by rw [Functor.map_comp, Category.assoc])
+    flipXIso_hom_naturality, ← reassoc_of% h', ← Functor.map_comp_assoc, hα, Functor.map_comp,
+    Category.assoc]
 
 /-- The row edge map in Čech degree `p` is `ε`: the coaugmentation of the column `Čᵖ(U, K)` of the
 Čech bicomplex induced by the row edge map is the product of the maps `F ⟶ K` over the products of

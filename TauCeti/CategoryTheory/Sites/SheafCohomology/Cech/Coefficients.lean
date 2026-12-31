@@ -52,6 +52,8 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 * `TauCeti.CategoryTheory.cechComplexFunctorMap_app_natTrans`: it is natural in the functor `F`.
 * `TauCeti.CategoryTheory.map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso`:
   it carries the image of the ordinary Čech augmentation to the augmentation for `P ⋙ F`.
+* `TauCeti.CategoryTheory.map_cechAugmentation_comp_cechComplexFunctorMapIso`: the same for the
+  augmentations as cochain maps from single complexes.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapIso_hom_app_comp_cechComplexMap`: it commutes
   with the maps induced by morphisms of families.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapHomologyIso_hom_comp_homologyMap_cechComplexMap`:
@@ -216,6 +218,22 @@ theorem map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso
   exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <|
     (F.map_comp _ _).symm.trans <| h₂.trans h₃.symm
 
+/-- Applying the coefficient functor to the Čech augmentation and then the coefficient comparison is
+the augmentation for the mapped presheaf, under the comparison
+`HomologicalComplex.singleMapHomologicalComplex` of single complexes. -/
+@[reassoc]
+theorem map_cechAugmentation_comp_cechComplexFunctorMapIso
+    [HasZeroObject A] [HasZeroObject B] {T : C} (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A) :
+    (F.mapHomologicalComplex _).map (cechAugmentation U hT P) ≫
+        (cechComplexFunctorMapIso U F).hom.app P =
+      (HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℕ) 0).hom.app
+        (P.obj (op T)) ≫ cechAugmentation U hT (P ⋙ F) := by
+  rw [← cancel_epi ((HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℕ) 0).inv.app
+    (P.obj (op T))), Iso.inv_hom_id_app_assoc]
+  refine HomologicalComplex.from_single_hom_ext ?_
+  rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso]
+  simp
+
 /-- **`cechComplexFunctorMapIso` commutes with refinement maps.** For a morphism `φ` from the
 family `U` to a family `V`, applying `F` to the map `Č(V, P) ⟶ Č(U, P)` induced by `φ` and then
 identifying with `Č(U, P ⋙ F)` is identifying with `Č(V, P ⋙ F)` and then applying the map
@@ -323,14 +341,9 @@ and the products of the Čech complexes and reflects isomorphisms, the augmented
 theorem quasiIso_cechAugmentation_comp_iff [HasZeroObject A] [HasZeroObject B]
     [F.ReflectsIsomorphisms] {T : C} (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A) :
     QuasiIso (cechAugmentation U hT (P ⋙ F)) ↔ QuasiIso (cechAugmentation U hT P) := by
-  let e := (HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℕ) 0).app
-    (P.obj (op T))
-  have h : e.inv ≫ (F.mapHomologicalComplex _).map (cechAugmentation U hT P) ≫
-      (cechComplexFunctorMapIso U F).hom.app P = cechAugmentation U hT (P ⋙ F) := by
-    refine HomologicalComplex.from_single_hom_ext ?_
-    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso]
-    simp [e]
-  rw [← h, quasiIso_iff_comp_left, quasiIso_iff_comp_right,
+  rw [← quasiIso_iff_comp_left ((HomologicalComplex.singleMapHomologicalComplex F
+      (ComplexShape.up ℕ) 0).hom.app (P.obj (op T))),
+    ← map_cechAugmentation_comp_cechComplexFunctorMapIso, quasiIso_iff_comp_right,
     HomologicalComplex.quasiIso_map_iff_of_preservesHomology]
 
 end Homology

@@ -143,8 +143,8 @@ lemma restrictionIso_inv_app (X : Cᵒᵖ) :
 def restrictionHom : P ⟶ (prod.functor.obj Y).op ⋙ P where
   app X := P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op
   naturality _ _ f := by
-    rw [Functor.comp_map, ← P.map_comp, ← P.map_comp]
-    exact congrArg (fun g ↦ P.map g.op) (prod.map_snd (𝟙 Y) f.unop).symm
+    rw [Functor.comp_map, Functor.op_map, prod.functor_obj_map, ← P.map_comp, ← P.map_comp,
+      ← op_comp, prod.map_snd, op_comp, Quiver.Hom.op_unop]
 
 /-- The components of `restrictionHom` are induced by the second projections. -/
 @[simp]
@@ -170,8 +170,19 @@ lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
   ext X
   simp
 
-/-- For a subterminal object `Y`, such as any object of a thin category, `restrictionHom Y P` is
-invertible over the objects `X` with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
+/-- The components of the map from a presheaf `P` to a product of restrictions `P(Y i ⨯ -)` are
+induced by the second projections. -/
+@[reassoc]
+lemma lift_restrictionHom_app_comp_π {ι : Type*} (Y : ι → C)
+    [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι) :
+    (Pi.lift fun i ↦ restrictionHom (Y i) P).app X ≫
+        (Pi.π (fun i ↦ (prod.functor.obj (Y i)).op ⋙ P) i).app X =
+      P.map (prod.snd : Y i ⨯ X.unop ⟶ X.unop).op := by
+  rw [← NatTrans.comp_app, Pi.lift_comp_π, restrictionHom_app]
+
+/-- For a subterminal object `Y`, such as any object of a thin category
+(`CategoryTheory.isSubterminal_of_isThin`), `restrictionHom Y P` is invertible over the objects `X`
+with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
 lemma isIso_restrictionHom_app {Y X : C} (hY : IsSubterminal Y) (f : X ⟶ Y) :
     IsIso ((restrictionHom Y P).app (Opposite.op X)) := by
   have : IsIso (prod.snd : Y ⨯ X ⟶ X) :=

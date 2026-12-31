@@ -68,7 +68,9 @@ theorem π_eq_add {I : Type*} [AddMonoid I] (c : ComplexShape I) [c.TensorSigns]
 there are finitely many bidegrees of each total degree. -/
 instance finite_π_preimage_singleton {I : Type*} [AddMonoid I] [Finset.HasAntidiagonal I]
     (c : ComplexShape I) [c.TensorSigns] (n : I) : Finite (π c c c ⁻¹' {n}) :=
-  (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
+  Set.Finite.to_subtype <| (Finset.antidiagonal n).finite_toSet.subset fun ⟨p, q⟩ h ↦ by
+    simpa only [Set.mem_preimage, Set.mem_singleton_iff, π_eq_add, Finset.mem_coe,
+      Finset.mem_antidiagonal] using h
 
 /-- Chain complexes indexed by `ℤ` carry the tensor signs `ε p = (-1)^p`, as cochain complexes
 indexed by `ℤ` do in Mathlib. -/

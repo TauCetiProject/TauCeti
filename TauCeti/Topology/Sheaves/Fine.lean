@@ -347,9 +347,6 @@ private lemma glueTerm_eq_zero (h : (η i).hom.app (op N) = 0) : glueTerm η x N
     simp
   · exact dite_eq_right hN
 
-private lemma le_prod (h : N ≤ U i) (h' : N ≤ W) : N ≤ (U i ⨯ W : Opens X) :=
-  (prod.lift (homOfLE h) (homOfLE h')).le
-
 private lemma glueTerm_add (y : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) :
     glueTerm η (x + y) N i = glueTerm η x N i + glueTerm η y N i := by
   by_cases h : N ≤ (U i ⨯ W : Opens X)
@@ -364,7 +361,8 @@ private lemma map_glueTerm (h : N' ≤ N) (hN : N ≤ (U i ⨯ W : Opens X)) :
 private lemma glueTerm_map (g : N' ⟶ W) (hN : N ≤ U i) (hN' : N ≤ N') :
     glueTerm η ((∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op x) N i =
       glueTerm η x N i := by
-  rw [glueTerm_of_le _ (le_prod hN hN'), glueTerm_of_le _ (le_prod hN (hN'.trans g.le)),
+  rw [glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE hN')).le,
+    glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE (hN'.trans g.le))).le,
     ← ConcreteCategory.comp_apply ((∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op),
     NatTrans.naturality, ConcreteCategory.comp_apply]
   exact congrArg _ (F.obj.map_map_apply _ _ _ _)
@@ -373,7 +371,8 @@ private lemma glueTerm_map (g : N' ⟶ W) (hN : N ≤ U i) (hN' : N ≤ N') :
 private lemma map_sum_glueTerm (h : IsAdmissible U η W N s) (hN : N' ≤ N) :
     F.obj.map (homOfLE hN).op (∑ i ∈ s, glueTerm η x N i) = ∑ i ∈ s, glueTerm η x N' i := by
   rw [map_sum]
-  exact Finset.sum_congr rfl fun i hi ↦ map_glueTerm x hN (le_prod (h.le_of_mem i hi) h.le)
+  exact Finset.sum_congr rfl fun i hi ↦
+    map_glueTerm x hN (prod.lift (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)).le
 
 end GlueTerm
 
@@ -427,16 +426,6 @@ private lemma IsPartitionOfUnity.isGlued_glueHom (hη : F.IsPartitionOfUnity U �
     IsGlued η x (hη.glueHom.app (op W) x) :=
   (hη.existsUnique_isGlued W x).choose_spec.1
 
-omit [UnivLE.{u, v}] in
-/-- The component at `i` of the restrictions of a section over `W` is its restriction to
-`U i ∩ W`. -/
-private lemma π_app_lift_restrictionHom_app (W : Opens X) (t : F.obj.obj (op W)) (i : ι) :
-    (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W)
-      ((Pi.lift fun i ↦ TauCeti.CategoryTheory.Limits.prod.restrictionHom (U i) F.obj).app
-        (op W) t) = F.obj.map (prod.snd : U i ⨯ W ⟶ W).op t := by
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Pi.lift_comp_π,
-    TauCeti.CategoryTheory.Limits.prod.restrictionHom_app]
-
 /-- **A sheaf with a partition of unity is a retract of the product of its restrictions** to the
 members of the cover: the restrictions are split by the locally finite sum
 `(xᵢ)ᵢ ↦ ∑ᵢ η i (xᵢ)`, with each term extended by zero. The two maps are described by
@@ -457,9 +446,11 @@ def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
     rw [NatTrans.id_app, ConcreteCategory.id_apply]
     refine (hη.isGlued_glueHom W _ ⟨hN y hy, hs y hy, hs' y hy⟩).trans <|
       (Finset.sum_congr rfl fun i hi ↦ ?_).trans hsum'
-    rw [glueTerm_of_le _ (le_prod (hs y hy i hi) (hN y hy))]
+    rw [glueTerm_of_le _ (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))).le]
     exact congrArg ((η i).hom.app (op (N y))) <|
-      (congrArg _ (π_app_lift_restrictionHom_app W t i)).trans
+      (congrArg _ ((ConcreteCategory.comp_apply _ _ t).symm.trans (ConcreteCategory.congr_hom
+        (TauCeti.CategoryTheory.Limits.prod.lift_restrictionHom_app_comp_π F.obj U (op W) i)
+          t))).trans
         (F.obj.map_map_apply _ _ (homOfLE (hN y hy)).op t)
 
 /-- The inclusion of `retractPiRestrict` is restriction to the members of the cover. -/
@@ -468,6 +459,15 @@ theorem IsPartitionOfUnity.retractPiRestrict_i_comp_π (hη : F.IsPartitionOfUni
     hη.retractPiRestrict.i ≫ Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i =
       TauCeti.CategoryTheory.Limits.prod.restrictionHom (U i) F.obj :=
   Pi.lift_comp_π _ i
+
+/-- The component at `i` of the inclusion of `retractPiRestrict` sends a section over `W` to its
+restriction to `U i ∩ W`. -/
+theorem IsPartitionOfUnity.retractPiRestrict_i_app_π (hη : F.IsPartitionOfUnity U η) (W : Opens X)
+    (t : F.obj.obj (op W)) (i : ι) :
+    (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W)
+      (hη.retractPiRestrict.i.app (op W) t) = F.obj.map (prod.snd : U i ⨯ W ⟶ W).op t := by
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, retractPiRestrict_i_comp_π,
+    TauCeti.CategoryTheory.Limits.prod.restrictionHom_app]
 
 /-- The retraction of `retractPiRestrict` is the locally finite sum `∑ᵢ η i (xᵢ)`: over an open
 `N ≤ W` which lies in `U i` for the `i` of a finite set `s`, and on which `η i` vanishes for the
@@ -483,7 +483,8 @@ theorem IsPartitionOfUnity.map_retractPiRestrict_r_app (hη : F.IsPartitionOfUni
           ((Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) x)) := by
   refine (hη.isGlued_glueHom W x ⟨hN, hs, hs'⟩).trans ?_
   rw [← Finset.sum_coe_sort]
-  exact Finset.sum_congr rfl fun i _ ↦ glueTerm_of_le x (le_prod (hs i i.property) hN)
+  exact Finset.sum_congr rfl fun i _ ↦
+    glueTerm_of_le x (prod.lift (homOfLE (hs i i.property)) (homOfLE hN)).le
 
 end Retract
 

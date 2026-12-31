@@ -113,6 +113,7 @@ private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ}
   have hx' := HomologicalComplex.map_mem_moduleCatClassGraph (K.totalCoaugmentation η hη) hx
   have hy' := HomologicalComplex.map_mem_moduleCatClassGraph (K.totalRowCoaugmentation ε hε) hy
   have hsub := Submodule.sub_mem _ hx' hy'
+  rw [Prod.mk_sub_mk] at hsub
   have hfam : K.totalOfFamily n (K.singleFamily 0 n (η.f n e) - K.singleFamily n 0 (ε.f n b)) =
       (K.totalCoaugmentation η hη).f n e - (K.totalRowCoaugmentation ε hε).f n b := by
     rw [map_sub, K.totalOfFamily_singleFamily n 0 n (zero_add n),
