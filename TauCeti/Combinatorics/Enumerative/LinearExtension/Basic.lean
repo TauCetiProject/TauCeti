@@ -27,6 +27,8 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 * `TauCeti.LinExt.init`: the linear extension left after deleting the last letter.
 * `TauCeti.LinExt.equivSurjectiveOrderHom`: the linear extensions of a partial order with `n`
   elements are its surjective order-preserving maps to `Fin n`.
+* `TauCeti.LinExt.equivSubtypeMonotone`: the linear extensions of a partial order are the inverses
+  of its monotone bijections to `Fin n`.
 * `OrderIso.linExtCongr`: an order isomorphism `P ≃o Q` carries linear extensions of `P` to linear
   extensions of `Q`.
 * `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
@@ -150,6 +152,24 @@ theorem equivSurjectiveOrderHom_symm_symm_apply (hn : Nat.card P = n)
     (f : {f : P →o Fin n // Function.Surjective f}) (x : P) :
     ((equivSurjectiveOrderHom hn).symm f).val.symm x = f.val x := by
   rw [← equivSurjectiveOrderHom_apply hn, Equiv.apply_symm_apply]
+
+/-- The linear extensions `w : Fin n ≃ P` of a partial order `P` are the inverses of the monotone
+bijections `P ≃ Fin n`. -/
+def equivSubtypeMonotone : LinExt P n ≃ {e : P ≃ Fin n // Monotone e} where
+  toFun w := ⟨w.val.symm, w.property.monotone⟩
+  invFun e := ⟨e.val.symm, by simpa using e.property.strictMono_of_injective e.val.injective⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_equivSubtypeMonotone_apply (w : LinExt P n) :
+    (equivSubtypeMonotone w : P ≃ Fin n) = w.val.symm :=
+  (rfl)
+
+@[simp]
+theorem coe_equivSubtypeMonotone_symm_apply (e : {e : P ≃ Fin n // Monotone e}) :
+    (equivSubtypeMonotone.symm e).val = e.val.symm :=
+  (rfl)
 
 end OrderHom
 
