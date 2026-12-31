@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.ExponentialMap.Constructions
 public import TauCeti.RingTheory.ExponentialMap.Examples.Polynomial
-public import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.ExponentialMap.Polynomial
+import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 
 /-!
 # Stable ideals of the shift on `R[x, y]`
@@ -51,17 +51,11 @@ theorem exists_congr_quotient_shift_eq_translate :
         ≃ₐ[R] R[X],
       e (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = X ∧
         ((shift 1).quotient _ (coeff_shift_mem_span_X_zero R)).congr e = translate R := by
-  -- `R[x, y] ≅ R[x][y]` with `x` the outer variable; set `x = 0`, then identify `R[y]`.
-  let e₁ := Ideal.quotientEquivAlg (Ideal.span {(MvPolynomial.X 0 : MvPolynomial (Fin 2) R)})
-    (Ideal.span {X - C 0}) (MvPolynomial.finSuccEquiv R 1) (by
-      rw [Ideal.map_span, Set.image_singleton, C_0, sub_zero]
-      exact congrArg _ (congrArg _ (MvPolynomial.finSuccEquiv_X_zero (R := R) (n := 1)).symm))
-  let e := (e₁.trans ((quotientSpanXSubCAlgEquiv 0).restrictScalars R)).trans
-    (MvPolynomial.uniqueAlgEquiv R (Fin 1))
-  have he : e (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = X := by
-    have h₁ := MvPolynomial.finSuccEquiv_X_succ (R := R) (n := 1) (j := 0)
-    rw [Fin.succ_zero_eq_one] at h₁
-    simp [e, e₁, h₁]
+  let e : (MvPolynomial (Fin 2) R ⧸ Ideal.span {(MvPolynomial.X 0 : MvPolynomial (Fin 2) R)})
+      ≃ₐ[R] R[X] :=
+    (AlgEquiv.refl : MvPolynomial (Fin 2) R ≃ₐ[R] _).quotientSpanApplyXEquivPolynomial 0
+  have he : e (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = X :=
+    AlgEquiv.refl.quotientSpanApplyXEquivPolynomial_mk_apply_X (i := 0) (j := 1) (by decide)
   refine ⟨e, he, ext_X ?_⟩
   conv_lhs => rw [← he]
   rw [congr_apply_apply, quotient_mk, shift_X_self, translate_X]
