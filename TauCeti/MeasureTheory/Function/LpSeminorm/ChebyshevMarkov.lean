@@ -21,6 +21,10 @@ If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group a
 measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
+A measure on a proper seminormed additive group which is finite on compact sets and for which the
+identity is in `Lᵖ`, `p ≠ 0`, is finite (`MeasureTheory.MemLp.isFiniteMeasure_of_id`): a finite
+moment of positive order bounds the mass at infinity.
+
 Chebyshev's inequality normalized by the `Lᵖ` norm: if `p ≠ ∞` and `‖f‖_{Lᵖ}` is positive
 and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
 (`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`). Its closed-ball form for seminorms, which only
@@ -62,6 +66,26 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
   apply (measure_mono (t := {x | ENNReal.ofReal ε ≤ ‖f x‖ₑ}) ?_ |>.trans_lt hfin).ne hs
   intro x hx
   simpa only [Set.mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (h x hx)
+
+/-- A measure on a proper seminormed additive group which is finite on compact sets and has a finite
+moment of some order `p ≠ 0` is a finite measure. For `p = 0` this fails: the identity is in `L⁰`
+for Lebesgue measure. -/
+theorem MemLp.isFiniteMeasure_of_id {E : Type*} [SeminormedAddGroup E] [ProperSpace E]
+    [MeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {p : ℝ≥0∞} (hp : p ≠ 0)
+    (h : MemLp id p μ) : IsFiniteMeasure μ := by
+  -- The mass outside a large ball is finite.
+  obtain ⟨C, hC⟩ : ∃ C : NNReal, μ {x | (C : ENNReal) ≤ ‖x‖ₑ} < ∞ := by
+    rcases eq_or_ne p ∞ with rfl | hp'
+    · obtain ⟨C, hC⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 h.eLpNorm_lt_top
+      refine ⟨C, (measure_mono_null (fun x hx ↦ ?_)
+        (meas_eLpNormEssSup_lt (f := id) (μ := μ))).trans_lt ENNReal.zero_lt_top⟩
+      exact (eLpNorm_exponent_top h.aestronglyMeasurable ▸ hC.1).trans_le hx
+    · exact ⟨1, h.meas_ge_lt_top_eNorm hp hp' one_ne_zero⟩
+  refine ⟨(measure_mono fun x _ ↦ ?_).trans_lt
+    (measure_union_lt_top (isCompact_closedBall (0 : E) C).measure_lt_top hC)⟩
+  rcases le_total ‖x‖ₑ C with hx | hx
+  · exact .inl (mem_closedBall_zero_iff.2 (NNReal.coe_le_coe.2 (eNorm_le_coe.1 hx)))
+  · exact .inr hx
 
 /-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `p ≠ ∞` and the `Lᵖ` norm of `f`
 is positive and finite (which forces `p ≠ 0`), then the set where `‖f‖ₑ` is at least `c` times that
