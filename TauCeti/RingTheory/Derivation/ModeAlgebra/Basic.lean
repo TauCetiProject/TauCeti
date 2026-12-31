@@ -11,8 +11,10 @@ public import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 import TauCeti.Algebra.Lie.Derivation.Completion
 import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 import TauCeti.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Algebra.UniformRing
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # The completed mode algebra of a commutative differential algebra
@@ -155,12 +157,9 @@ private theorem tendsto_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → �
 completion. -/
 private theorem coe_eq_coe {x y : 𝒫} (h : ∀ I : Ideal 𝒫, IsModeIdeal I → x - y ∈ I) :
     (x : Completion 𝒫) = y := by
-  have h₀ : Tendsto (fun _ : ℕ ↦ x - y) atTop (𝓝 0) :=
-    tendsto_nhds_zero_iff.2 fun I hI ↦ .of_forall fun _ ↦ h I hI
-  have h₁ := ((Completion.continuous_coe 𝒫).tendsto 0).comp h₀
-  rw [Completion.coe_zero] at h₁
-  rw [← sub_eq_zero, ← Completion.coe_sub]
-  exact tendsto_nhds_unique tendsto_const_nhds h₁
+  rw [Completion.coe_eq_coe_iff_inseparable, addGroup_inseparable_iff,
+    ← Set.singleton_zero, ← specializes_iff_mem_closure, specializes_comm, specializes_iff_pure]
+  exact tendsto_nhds_zero_iff.2 fun I hI ↦ eventually_pure.2 (h I hI)
 
 /-- The symbols are a mode family in the completion. -/
 private def modes : ModeFamily D (Completion 𝒫) where
@@ -292,10 +291,9 @@ private theorem continuous_extendDerivation (F : Derivation k V V) (hF : ∀ v, 
 
 section Lift
 
-variable [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
-  [IsLinearTopology S S]
+variable [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S]
 
-omit [IsUniformAddGroup S] [IsLinearTopology S S] in
+omit [IsLinearTopology S S] in
 /-- Open ideals of a linearly topologized algebra pull back to ideals of `IsModeIdeal` under the
 substitution of a mode family for the symbols. -/
 private theorem isModeIdeal_comap (Y : ModeFamily D S) {U : Ideal S} (hU : (U : Set S) ∈ 𝓝 0) :
@@ -321,6 +319,7 @@ variable [CompleteSpace S] [T2Space S]
 
 /-- The extension to the completion of the substitution of a mode family for the symbols. -/
 private def extend (Y : ModeFamily D S) : Completion 𝒫 →A[k] S :=
+  have := IsLinearTopology.isTopologicalRing (R := S)
   { Completion.extensionHom (eval fun m v ↦ Y.mode m v).toRingHom
       (uniformContinuous_eval Y).continuous with
     commutes' r := by
@@ -330,6 +329,7 @@ private def extend (Y : ModeFamily D S) : Completion 𝒫 →A[k] S :=
 
 private theorem extend_coe (Y : ModeFamily D S) (x : 𝒫) :
     extend Y x = eval (fun m v ↦ Y.mode m v) x :=
+  have := IsLinearTopology.isTopologicalRing (R := S)
   Completion.extensionHom_coe (eval fun m v ↦ Y.mode m v).toRingHom
     (uniformContinuous_eval Y).continuous x
 
@@ -415,8 +415,8 @@ theorem algHom_ext [Semiring S] [Algebra k S] [TopologicalSpace S] [T2Space S]
 
 section Lift
 
-variable [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
-  [IsLinearTopology S S] [CompleteSpace S] [T2Space S]
+variable [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S]
+  [CompleteSpace S] [T2Space S]
 
 private def liftHom (Y : ModeFamily D S) : D.ModeAlgebra →A[k] S :=
   -- `ModeAlgebra D` is by definition the completion.
@@ -460,8 +460,8 @@ theorem modes_map_lift (Y : ModeFamily D S) : (modes D).map (lift Y) = Y := by
 
 /-- The universal property is natural in the target algebra. -/
 theorem comp_lift {T : Type*} [CommRing T] [Algebra k T] [UniformSpace T] [IsUniformAddGroup T]
-    [IsTopologicalRing T] [IsLinearTopology T T] [CompleteSpace T] [T2Space T] (φ : S →A[k] T)
-    (Y : ModeFamily D S) : φ.comp (lift Y) = lift (Y.map φ) := by
+    [IsLinearTopology T T] [CompleteSpace T] [T2Space T] (φ : S →A[k] T) (Y : ModeFamily D S) :
+    φ.comp (lift Y) = lift (Y.map φ) := by
   ext; simp
 
 end Lift
@@ -484,9 +484,8 @@ theorem map_mode (ψ : V →ₐ[k] W) (hψ : ∀ v, ψ (D v) = E (ψ v)) (m : �
 
 /-- The universal property is natural in the differential algebra. -/
 theorem lift_comp_map [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
-    [IsTopologicalRing S] [IsLinearTopology S S] [CompleteSpace S] [T2Space S] (Y : ModeFamily E S)
-    (ψ : V →ₐ[k] W) (hψ : ∀ v, ψ (D v) = E (ψ v)) :
-    (lift Y).comp (map ψ hψ) = lift (Y.comp ψ hψ) := by
+    [IsLinearTopology S S] [CompleteSpace S] [T2Space S] (Y : ModeFamily E S) (ψ : V →ₐ[k] W)
+    (hψ : ∀ v, ψ (D v) = E (ψ v)) : (lift Y).comp (map ψ hψ) = lift (Y.comp ψ hψ) := by
   ext; simp
 
 @[simp]
@@ -585,17 +584,16 @@ theorem map_mapDerivation (ψ : V →ₐ[k] W) (hψ : ∀ v, ψ (D v) = E (ψ v)
     (hF : ∀ v, F (D v) = D (F v)) {G : Derivation k W W} (hG : ∀ w, G (E w) = E (G w))
     (h : ∀ v, ψ (F v) = G (ψ v)) (x : D.ModeAlgebra) :
     map ψ hψ (mapDerivation F hF x) = mapDerivation G hG (map ψ hψ x) := by
-  refine congrFun (Continuous.ext_on dense_adjoin_range_mode
+  -- Both sides are derivations with values in `E.ModeAlgebra`, as an algebra over `D.ModeAlgebra`
+  -- whose structure map is by definition `map ψ hψ`.
+  let := (map ψ hψ).toRingHom.toAlgebra
+  have : IsScalarTower k D.ModeAlgebra E.ModeAlgebra := .of_algHom (map ψ hψ).toAlgHom
+  exact congr_fun (derivation_ext_of_continuous
+    (D₁ := (Algebra.linearMap D.ModeAlgebra E.ModeAlgebra).compDer (mapDerivation F hF))
+    (D₂ := (mapDerivation G hG).compAlgebraMap D.ModeAlgebra)
     ((map ψ hψ).continuous.comp (continuous_mapDerivation F hF))
-    ((continuous_mapDerivation G hG).comp (map ψ hψ).continuous) fun y hy ↦ ?_) x
-  simp only [Function.comp_apply]
-  induction hy using Algebra.adjoin_induction with
-  | mem y hy =>
-    obtain ⟨p, rfl⟩ := hy
-    simp [h]
-  | algebraMap r => simp only [AlgHomClass.commutes, Derivation.map_algebraMap, map_zero]
-  | add y z _ _ hy hz => simp only [map_add, hy, hz]
-  | mul y z _ _ hy hz => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hy, hz]
+    ((continuous_mapDerivation G hG).comp (map ψ hψ).continuous)
+    fun m v ↦ by simp [RingHom.algebraMap_toAlgebra, h]) x
 
 end ModeAlgebra
 
