@@ -38,7 +38,8 @@ adapted process in discrete time.
 
 The jump of `X` at `t` is `X t - X₋ t`, which is `0` at the least time. The jumps of a strongly
 adapted càdlàg process form a strongly progressive process, and up to any time each path has only
-finitely many jumps of norm larger than a given `c > 0`.
+finitely many jumps of norm larger than a given `c > 0`. The jumps of a strongly predictable process
+whose paths have left limits form a strongly predictable process.
 
 ## Main definitions
 
@@ -60,8 +61,11 @@ finitely many jumps of norm larger than a given `c > 0`.
   strongly adapted process whose paths have left limits is predictable.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
   process form a strongly progressive process.
-* `IsCadlag.finite_setOf_lt_norm_jump`: up to any time, a càdlàg path has only finitely many jumps
-  of norm larger than `c > 0`.
+* `MeasureTheory.IsStronglyPredictable.isStronglyPredictable_jump`: the jumps of a strongly
+  predictable process whose paths have left limits form a strongly predictable process.
+* `IsCadlag.finite_setOf_lt_dist_leftLimProcess`, `IsCadlag.finite_setOf_lt_norm_jump`: up to any
+  time, a càdlàg path has only finitely many jumps of size larger than `c > 0`, for values in a
+  pseudometric space and in a seminormed group.
 
 ## References
 
@@ -226,6 +230,19 @@ theorem leftLimProcess_eq_of_tendsto_nhdsLT [T2Space E] [(𝓝[<] t).NeBot] {l :
   have hcov : ¬ ∃ s, s ⋖ t := fun hs ↦ NeBot.ne ‹_› (nhdsLT_eq_bot_iff.2 (.inr hs))
   rw [leftLimProcess_of_not_covBy (not_exists.1 hcov), leftLim_eq_of_tendsto h]
 
+/-- If a path converges to `l` at `t` from the left, and takes the value `l` at the immediate
+predecessor of `t` when there is one, then the left-limit process at `t` is `l`. The time `t` is
+not the least one. -/
+theorem leftLimProcess_eq_of_tendsto_of_covBy [T2Space E] {l : E} (ht : ¬ IsMin t)
+    (h : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hcov : ∀ s, s ⋖ t → X s ω = l) :
+    leftLimProcess X t ω = l := by
+  by_cases h' : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := h'
+    rw [leftLimProcess_of_covBy hs, hcov s hs]
+  · have : (𝓝[<] t).NeBot := neBot_iff.2 fun hbot ↦
+      (nhdsLT_eq_bot_iff.1 hbot).elim (fun hb ↦ ht hb.isMin) h'
+    exact leftLimProcess_eq_of_tendsto_nhdsLT h
+
 /-- If a path is left-continuous at `t`, and takes the same value at `t` and at the immediate
 predecessor of `t` when there is one, then the left-limit process at `t` is the value of the
 path. -/
@@ -346,14 +363,23 @@ end Predictable
 
 section Jump
 
+/-- Up to any time, a càdlàg path with values in a pseudometric space has only finitely many jumps
+of size `dist (X₋ s) (X s)` larger than `c > 0`. The jump at a time with an immediate predecessor is
+measured from the value there. -/
+theorem _root_.IsCadlag.finite_setOf_lt_dist_leftLimProcess {ι Ω E : Type*}
+    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [PseudoMetricSpace E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
+    (t : ι) : ({s | c < dist (leftLimProcess X s ω) (X s ω)} ∩ Iic t).Finite :=
+  hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
+    (fun s _ ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc
+
 /-- Up to any time, a càdlàg path has only finitely many jumps `X s - X₋ s` of norm larger than
 `c > 0`. The jump at a time with an immediate predecessor is measured from the value there. -/
 theorem _root_.IsCadlag.finite_setOf_lt_norm_jump {ι Ω E : Type*}
     [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [SeminormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
     (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
-  simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
-    (fun s _ ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc
+  simpa only [dist_eq_norm_sub'] using hX.finite_setOf_lt_dist_leftLimProcess hc t
 
 /-- The jumps `X t - X₋ t` of a strongly adapted càdlàg process form a strongly progressive
 process. -/
@@ -365,6 +391,17 @@ theorem StronglyAdapted.isStronglyProgressive_jump [OrderBot ι] [TopologicalSpa
     IsStronglyProgressive 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=
   (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hXc ω).isRightContinuous).sub
     (hX.isStronglyPredictable_leftLimProcess_of_isCadlag hXc).isStronglyProgressive
+
+/-- The jumps `X t - X₋ t` of a strongly predictable process whose paths have left limits form a
+strongly predictable process. -/
+theorem IsStronglyPredictable.isStronglyPredictable_jump [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [AddGroup E] [ContinuousSub E]
+    {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
+    (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    IsStronglyPredictable 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=
+  StronglyMeasurable.sub hX
+    (StronglyAdapted.isStronglyPredictable_leftLimProcess hX.stronglyMeasurable_apply hlim)
 
 end Jump
 
