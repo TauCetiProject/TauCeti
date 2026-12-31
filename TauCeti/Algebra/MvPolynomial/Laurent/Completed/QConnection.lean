@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Completed.Scale
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
 public import TauCeti.RingTheory.QCalculus.Framing.Etale
 import Mathlib.RingTheory.PowerSeries.Inverse

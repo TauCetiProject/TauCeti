@@ -42,6 +42,8 @@ generic point `H →ₐ[R] H`.
 * `TauCeti.CommHopfAlgCat.hom_ext_of_apply_points`: a morphism is determined by its effect on
   points; `TauCeti.CommHopfAlgCat.algHom_ext_of_apply_points` is the version for homomorphisms of
   algebras.
+* `TauCeti.CommHopfAlgCat.isIso_of_bijective_points`: a coordinate morphism which is bijective on
+  points is an isomorphism.
 * `CategoryTheory.Iso.hom_app_mapDomain_homOfPointsMap_comp_inv`,
   `CategoryTheory.Iso.bialgHom_ext_of_pointsIso` and
   `CategoryTheory.Iso.isCentralPoint_homOfPointsMap_comp_inv`: homomorphisms to an affine group
@@ -62,6 +64,14 @@ namespace TauCeti.CommHopfAlgCat
 universe u w
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
+
+/-- Restricting a point along a composite `f ≫ g` is restricting it along `g` and then along `f`.
+This is the form of `BialgHom.mapDomain_comp` for points written as algebra homomorphisms. -/
+theorem toConv_comp_comp_hom {G H K : _root_.CommHopfAlgCat.{u} R} (f : G ⟶ H) (g : H ⟶ K)
+    {A : Type*} [CommSemiring A] [Algebra R A] (x : WithConv (K →ₐ[R] A)) :
+    toConv (x.ofConv.comp ((f ≫ g).hom : G →ₐ[R] K)) =
+      toConv ((toConv (x.ofConv.comp (g.hom : H →ₐ[R] K))).ofConv.comp (f.hom : G →ₐ[R] H)) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
 
 /-- Restricting a point of `K` along the inverse of an isomorphism `K ≅ H` and then along the
 isomorphism gives the point back. -/
@@ -90,6 +100,20 @@ theorem hom_ext_of_apply_points {H K : _root_.CommHopfAlgCat.{w} R} {f g : K ⟶
         F A (toConv (x.ofConv.comp (g.hom : K →ₐ[R] H)))) : f = g :=
   _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
     algHom_ext_of_apply_points F hF hfg
+
+/-- **A coordinate morphism which is bijective on points is an isomorphism.** It is enough to
+consider points with values in algebras in the universe of `R`. The converse is
+`TauCeti.CommHopfAlgCat.mapPointsFunctor_app_bijective_of_isIso`. -/
+theorem isIso_of_bijective_points (φ : K ⟶ H)
+    (hφ : ∀ (A : Type u) [CommRing A] [Algebra R A], Function.Bijective
+      fun p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A) ↦
+        toConv (p.ofConv.comp (φ.hom : K →ₐ[R] H))) : IsIso φ := by
+  have (A : CommAlgCat.{u} R) :
+      IsIso ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} φ).app A) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr <|
+      (funext fun p ↦ (_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply φ A p).symm) ▸ hφ A
+  have := NatIso.isIso_of_isIso_app (_root_.CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} φ)
+  exact isIso_of_isIso_mapPointsFunctor φ
 
 end TauCeti.CommHopfAlgCat
 

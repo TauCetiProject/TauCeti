@@ -65,7 +65,7 @@ private theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.
     ((hM.algebraic.isClosed hc).isLocallyClosed.inter isOpen_interior.isLocallyClosed)
   have hp : ν S ≠ 0 :=
     ((mem_essentialLifts_iff π ν M).mp h).2 _ (interior_mem_nhds.mpr hv)
-  filter_upwards [hd, eventually_measure_inter_preimage_ne_zero U hS.nullMeasurableSet hp
+  filter_upwards [hd, eventually_measure_inter_preimage_smul_ne_zero U hS.nullMeasurableSet hp
     (measure_ne_top _ _)]
     with u hu hpos
   have hr : ν (π '' (M ∩ (fun y ↦ u.val * y * 1) ⁻¹' M)) ≠ 0 := by

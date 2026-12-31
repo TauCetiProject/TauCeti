@@ -23,8 +23,9 @@ Let `(X, XX)` be a rough path on `[0, T]` with values in `ℝ^d` and let `f : W 
 field of linear maps, that is, `d` vector fields on `W`. A path `Y` solves the *rough differential
 equation* `dY = f(Y) dX`, `Y 0 = ξ`, on `[0, T]` when `(Y, f(Y))` is controlled by `X` and
 `Y t = ξ + ∫_0^t f(Y) dX`, where the rough integral is taken with the candidate Gubinelli
-derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`. Controlledness of this pair requires additional
-regularity.
+derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`. The definition does not require the integrand pair
+`(f(Y), rdeDeriv f Y)` to be controlled by `X`. Establishing this generally requires additional
+regularity of `f`. If the dyadic sums fail to converge, the rough integral takes a junk value.
 
 When the driver is the canonical lift of a `C¹` path `X`, this is the ordinary differential
 equation `Y' t = f(Y t) (X' t)`, with one-sided derivatives at the ends of `[0, T]`. Both

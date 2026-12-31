@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Stein.Classes
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Factor
-public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
+public import TauCeti.Probability.Distributions.Gaussian.Stein.Kernel
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Variance
@@ -81,39 +80,9 @@ theorem _root_.ContDiff.abs_integral_stein_map_stdGaussian_le {g : E → ℝ} (h
     (hB : ∀ y, |deriv f y| ≤ B) :
     |∫ y, (v * deriv f y - y * f y) ∂(stdGaussian E).map g| ≤
       B * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
-  obtain ⟨C, m, hC⟩ := hg'
-  have hgc := hg.continuous
-  have hf'c : Continuous (deriv f) := hf.continuous_deriv le_rfl
-  have hT := integrable_gaussianSteinFactor ⟨C, m, hC⟩
-  have hB' : ∀ᵐ x ∂stdGaussian E, ‖deriv f (g x)‖ ≤ B := .of_forall fun x ↦ hB (g x)
-  -- integrability of the three terms
-  have hgf : Integrable (fun x ↦ g x * f (g x)) (stdGaussian E) :=
-    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
-      (hgc.mul (hf.continuous.comp hgc)).aestronglyMeasurable
-      (TauCeti.norm_mul_le_mul_one_add_norm_pow_add
-        ((hg.differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ hC)
-        ((hg.differentiable one_ne_zero).norm_comp_le_mul_one_add_norm_pow_succ
-          (hf.differentiable one_ne_zero) hC
-          fun y ↦ norm_deriv_eq_norm_fderiv.symm.trans_le (hB y)))
-  have hf'g : Integrable (fun x ↦ v * deriv f (g x)) (stdGaussian E) :=
-    ((integrable_const v).bdd_mul (hf'c.comp hgc).aestronglyMeasurable hB').congr
-      (.of_forall fun x ↦ mul_comm _ _)
-  have hf'T : Integrable (fun x ↦ deriv f (g x) * gaussianSteinFactor g x) (stdGaussian E) :=
-    hT.bdd_mul (hf'c.comp hgc).aestronglyMeasurable hB'
-  -- the covariance representation turns the Stein operator into `E[f'(g(Z)) (v - T_g(Z))]`
-  have heq : ∫ x, (v * deriv f (g x) - g x * f (g x)) ∂stdGaussian E =
-      ∫ x, deriv f (g x) * (v - gaussianSteinFactor g x) ∂stdGaussian E := by
-    rw [integral_sub hf'g hgf, hg.integral_mul_comp_stdGaussian ⟨C, m, hC⟩ hg0 hf ⟨B, hB⟩,
-      ← integral_sub hf'g hf'T]
-    exact integral_congr_ae (.of_forall fun x ↦ by ring)
-  have hfc := hf.continuous
-  rw [integral_map hgc.aemeasurable
-    (by fun_prop : Continuous fun y ↦ v * deriv f y - y * f y).aestronglyMeasurable,
-    heq, ← integral_const_mul, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (((integrable_const v).sub hT).abs.const_mul B)
-    (hB'.mono fun x hx ↦ ?_)
-  rw [norm_mul, Real.norm_eq_abs (v - _)]
-  exact mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+  exact hg.continuous.aemeasurable.abs_integral_stein_map_le_of_integral_mul_comp_eq
+    (integrable_gaussianSteinFactor hg') (.of_forall fun x ↦ hB (g x))
+    (hg.integral_mul_comp_stdGaussian hg' hg0 hf ⟨B, hB⟩) v
 
 /-- **Total variation to a normal law through the Stein factor.** For a centred `C¹` function `g`
 with polynomially growing gradient and `Z` standard Gaussian, the total variation distance from
@@ -124,16 +93,10 @@ theorem _root_.ContDiff.tvDist_map_stdGaussian_le_integral_gaussianSteinFactor {
     (hg0 : ∫ x, g x ∂stdGaussian E = 0) {v : ℝ≥0} (hv : v ≠ 0) :
     tvDist ((stdGaussian E).map g) (gaussianReal 0 v) ≤
       4 / v * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
-  have hsup : ⨆ f ∈ tvSteinClass v,
-      ENNReal.ofReal |∫ y, ((v : ℝ) * deriv f y - y * f y) ∂(stdGaussian E).map g| ≤
-        ENNReal.ofReal (2 / v * ∫ x, |(v : ℝ) - gaussianSteinFactor g x| ∂stdGaussian E) :=
-    iSup₂_le fun f hf ↦ ENNReal.ofReal_le_ofReal
-      (hg.abs_integral_stein_map_stdGaussian_le hg' hg0 v (mem_tvSteinClass.1 hf).1
-        (mem_tvSteinClass.1 hf).2.2)
-  refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ((tvDist_le_iSup_tvSteinClass _ hv).trans
-    ((mul_le_mul_right hsup 2).trans_eq ?_))
-  rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
-  ring_nf
+  refine hg.continuous.aemeasurable.tvDist_map_le_of_integral_mul_comp_eq
+    (integrable_gaussianSteinFactor hg') hv fun f hf ↦ ?_
+  have hf := mem_tvSteinClass.1 hf
+  exact hg.integral_mul_comp_stdGaussian hg' hg0 hf.1 ⟨_, hf.2.2⟩
 
 /-- **Wasserstein distance to the standard normal law through the Stein factor.** For a centred
 `C¹` function `g` with polynomially growing gradient and `Z` standard Gaussian, the Wasserstein
@@ -145,14 +108,12 @@ theorem _root_.ContDiff.wassersteinEDist_map_stdGaussian_le_integral_gaussianSte
     (hg0 : ∫ x, g x ∂stdGaussian E = 0) :
     wassersteinEDist 1 ((stdGaussian E).map g) (gaussianReal 0 1) ≤
       ENNReal.ofReal (√(2 / π) * ∫ x, |1 - gaussianSteinFactor g x| ∂stdGaussian E) := by
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf ↦ ?_)
+  refine hg.continuous.aemeasurable.wassersteinEDist_map_le_of_integral_mul_comp_eq
+    (integrable_gaussianSteinFactor hg') fun f hf ↦ ?_
   obtain ⟨hfd, -, hf', hlip⟩ := mem_steinClass.1 hf
   -- a function in the Stein class has a Lipschitz, hence continuous, derivative
-  have h := hg.abs_integral_stein_map_stdGaussian_le hg' hg0 1
-    (contDiff_one_iff_deriv.2 ⟨hfd, hlip.continuous⟩) hf'
-  simp only [one_mul] at h
-  rw [Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal h
+  exact hg.integral_mul_comp_stdGaussian hg' hg0
+    (contDiff_one_iff_deriv.2 ⟨hfd, hlip.continuous⟩) ⟨_, hf'⟩
 
 /-- **The second-order Poincaré inequality in total variation.** For a centred `C²` function `g`
 whose second derivative grows at most polynomially, `Z` standard Gaussian and `v = E g(Z)²`,

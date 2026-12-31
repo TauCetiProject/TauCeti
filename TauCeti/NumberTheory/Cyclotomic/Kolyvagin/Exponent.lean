@@ -22,7 +22,7 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Cyclotom
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Exponents of roots of unity for Kolyvagin's cocycles
@@ -360,11 +360,7 @@ theorem _root_.IsPrimitiveRoot.exists_mem_inertiaGroup_smul_sub_eq {B : Valuatio
     {p : ℕ} (hp : p.Prime) (hpB : B.valuation (p : Ω) < 1) (hm : B.valuation (m : Ω) = 1) :
     ∃ r : Additive Ωˣ, ((m • r).toMul : Ω) = p ∧ ∃ τ ∈ B.inertiaGroup Gal(Ω/ℚ),
       τ • r - r = hζ.rootHom 1 := by
-  obtain ⟨v, hv⟩ := B.exists_liesOver (K := ℚ)
-    ⟨p, Nat.cast_ne_zero.mpr hp.ne_zero, by rwa [map_natCast]⟩
-  have hpv : (p : 𝓞 ℚ) ∈ v.asIdeal := by
-    rw [← (B.liesOver_iff.mp hv p), ValuationSubring.mem_nonunits_iff, map_natCast]
-    exact hpB
+  obtain ⟨v, hv, hpv⟩ := B.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ) hp.ne_zero hpB
   -- `p` is the rational prime of `v`, so it is a uniformiser at `v`
   have hp_unif : v.valuation ℚ (p : ℚ) = WithZero.exp (-1) := by
     have hvp : natGenerator v = p := by

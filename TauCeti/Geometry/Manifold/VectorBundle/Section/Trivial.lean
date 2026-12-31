@@ -94,6 +94,15 @@ def trivialConst : F →ₗ[𝕜] Cₛ^n⟮I; F, Bundle.Trivial M F⟯ :=
 @[simp] theorem trivialEquiv_trivialConst (v : F) :
     trivialEquiv (trivialConst I M n v) = ContMDiffMap.const v := (rfl)
 
+/-- A `C^n` function `f` with values in a normed field extension `𝕜'` of `𝕜`, read as a section of
+the trivial line bundle `M × 𝕜'`, is `f` times the constant section `1`. -/
+@[simp] theorem smul_trivialConst_one {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) :
+    f • trivialConst I M n (1 : 𝕜') = trivialEquiv.symm f := by
+  ext x
+  rw [smul_apply_of_normedAlgebra]
+  simp
+
 theorem trivialConst_injective [Nonempty M] :
     Function.Injective (trivialConst I M n (F := F)) := fun _ _ h ↦ by
   obtain ⟨x₀⟩ := ‹Nonempty M›; simpa using congr($h x₀)
