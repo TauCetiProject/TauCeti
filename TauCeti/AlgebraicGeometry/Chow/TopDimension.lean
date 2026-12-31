@@ -55,6 +55,14 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
+/-- The generic point of an irreducible scheme has dimension `n` exactly when the scheme has Krull
+dimension `n`. -/
+theorem genericPoint_mem_pointsOfDimension_iff {X : Scheme.{u}} [IrreducibleSpace X] {n : ℕ} :
+    genericPoint X ∈ pointsOfDimension X n ↔ topologicalKrullDim X = n := by
+  rw [mem_pointsOfDimension, ← (genericPoint_spec X).height_eq_topologicalKrullDim]
+  simp only [Nat.cast_inj, exists_eq_right]
+  norm_cast
+
 open AlgebraicGeometry.Scheme.IdealSheafData in
 /-- The generic point of the reduced closure of a point of dimension `d` has dimension `d`. -/
 theorem genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
@@ -70,14 +78,9 @@ open AlgebraicGeometry.Scheme.IdealSheafData in
 dimension `d`. -/
 theorem topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
     {X : Scheme.{u}} {d : ℕ} {x : X} (hx : x ∈ pointsOfDimension X d) :
-    topologicalKrullDim (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme = d := by
-  obtain ⟨n, hn, hn'⟩ := mem_pointsOfDimension.mp hx
-  obtain rfl : n = d := by omega
-  let I := vanishingIdeal (⟨closure {x}, isClosed_closure⟩ : Closeds X)
-  have h := I.subschemeι.height_apply_eq_height (genericPoint I.subscheme)
-  rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, hn] at h
-  rw [← (genericPoint_spec I.subscheme).height_eq_topologicalKrullDim, ← h]
-  norm_cast
+    topologicalKrullDim (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme = d :=
+  genericPoint_mem_pointsOfDimension_iff.mp
+    (genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension hx)
 
 /-! ### Cycles on a quasi-compact scheme -/
 

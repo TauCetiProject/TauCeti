@@ -34,8 +34,15 @@ fibre has dimension below that of `A`
 (`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_fiber_closedPoint_lt`); for
 `dim A = 2` it has dimension at most one.
 
+Between schemes locally of finite type over a field, with irreducible target, a modification
+preserves the dimension
+(`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_eq_of_locallyOfFiniteType`): a
+nonempty open of either scheme has the dimension of the whole.
+
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_eq_of_locallyOfFiniteType`: over a
+  field, the source of a modification has the dimension of the target.
 * `TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`: the source of a modification
   has dimension at most that of the target.
 * `TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_fiber_closedPoint_lt`: the closed
@@ -62,6 +69,20 @@ theorem topologicalKrullDim_le [IsReduced X] [IsIntegral Y] [IsLocallyNoetherian
   have := Scheme.Birational.irreducibleSpace (birational f)
   have : IsIntegral X := isIntegral_of_irreducibleSpace_of_isReduced X
   f.topologicalKrullDim_le_of_isAlgebraic f.isAlgebraic_functionField_of_isIso
+
+/-- **A modification preserves dimension over a field.** The source of a modification of an
+irreducible scheme locally of finite type over a field has the dimension of the target. -/
+theorem topologicalKrullDim_eq_of_locallyOfFiniteType {K : Type u} [Field K] [IrreducibleSpace Y]
+    [IsModification f] (g : Y ⟶ Spec (.of K)) [LocallyOfFiniteType g] :
+    topologicalKrullDim X = topologicalKrullDim Y := by
+  obtain ⟨U, hU, hpre, _⟩ := exists_isIso_morphismRestrict (f := f)
+  have := Scheme.Birational.irreducibleSpace (birational f)
+  have : Nonempty U := hU.nonempty.to_subtype
+  have : Nonempty (f ⁻¹ᵁ U) := hpre.nonempty.to_subtype
+  rw [← topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType (f ≫ g)
+      (f ⁻¹ᵁ U).ι.isOpenEmbedding,
+    ← topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType g U.ι.isOpenEmbedding]
+  exact (f ∣_ U).homeomorph.isHomeomorph.topologicalKrullDim_eq
 
 /-- **The closed fibre of a modification has smaller dimension.** Let `A` be a Noetherian local
 domain of positive dimension and `p : X ⟶ Spec A` a modification from a reduced scheme. Then the
