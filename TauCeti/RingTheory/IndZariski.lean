@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Etale.IndEtale
 import Mathlib.RingTheory.Localization.Pi
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
-import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.Localization
 import TauCeti.RingTheory.Etale.LocalIso
 
