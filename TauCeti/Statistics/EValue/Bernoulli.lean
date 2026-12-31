@@ -34,7 +34,9 @@ of `Ber(true, false, p)` and `Ber(true, false, δ)`: it is an e-variable for all
 e-variable of Larsson, Ramdas and Ruf. The greatest expected logarithm of an e-variable is
 the binary relative entropy `klBin p δ`, the same value as for the null with the single law
 `Ber(true, false, δ)`. If `p ≤ δ`, the alternative is in the null, and the greatest expected
-logarithm is `0`, for the e-variable `1`.
+logarithm is `0`, for the e-variable `1`. The results for the parameters `q ≥ η` are symmetric: if
+`p ≤ η < 1`, the best e-variable is the likelihood ratio of `Ber(true, false, p)` and
+`Ber(true, false, η)`, with expected logarithm `klBin p η`.
 
 ## Main statements
 
@@ -42,22 +44,28 @@ logarithm is `0`, for the e-variable `1`.
   `TauCeti.isEVar_bernoulliMeasure_Ici_iff`: the e-variables for one Bernoulli law, and for those of
   parameter at most `δ` or at least `η`.
 * `TauCeti.isEVar_bernoulliLikelihoodRatio_Iic`, `TauCeti.isEVar_bernoulliLikelihoodRatio_Ici`: the
-  likelihood ratio is an e-variable for the one-sided nulls. Its positivity and the first-order
-  condition are `TauCeti.ae_bernoulliLikelihoodRatio_ne_zero` and
+  likelihood ratio of the laws of parameters `p` and `δ` is an e-variable for the parameters at most
+  `δ` if `δ ≤ p`, and that of the laws of parameters `p` and `η` is one for the parameters at least
+  `η` if `p ≤ η`. The positivity of the likelihood ratio and the first-order condition are
+  `TauCeti.ae_bernoulliLikelihoodRatio_ne_zero` and
   `TauCeti.lintegral_div_bernoulliLikelihoodRatio_le`.
 * `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure`,
   `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_Iic`,
   `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_Ici`: the greatest expected logarithm of
-  an e-variable is `klBin p δ`. They are cases of
-  `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar`, for every null for which the
-  likelihood ratio is an e-variable and which has the law in its denominator in its effective null.
+  an e-variable against the law of parameter `p` is `klBin p q` for the null with the single law of
+  parameter `q`, `klBin p δ` for the parameters at most `δ` if `δ ≤ p`, and `klBin p η` for the
+  parameters at least `η` if `p ≤ η`. In each case the law of parameter `p` is assumed to be
+  absolutely continuous with respect to the law of parameter `q`, `δ` or `η`. These are cases of
+  `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_of_isEVar`, which has the same assumption
+  of absolute continuity and holds for every null for which the likelihood ratio is an e-variable
+  and which has the law in its denominator in its effective null.
 * `TauCeti.isGreatest_erealIntegral_log_bernoulliMeasure_of_mem`: it is `0` if the alternative is in
   the null.
 * `TauCeti.maxEVarUtility_log_bernoulliMeasure_of_isEVar`,
   `TauCeti.maxEVarUtility_log_bernoulliMeasure`, `TauCeti.maxEVarUtility_log_bernoulliMeasure_Iic`,
   `TauCeti.maxEVarUtility_log_bernoulliMeasure_Ici`,
-  `TauCeti.maxEVarUtility_log_bernoulliMeasure_of_mem`: the same values for the maximal expected
-  logarithm `MeasureTheory.Measure.maxEVarUtility`.
+  `TauCeti.maxEVarUtility_log_bernoulliMeasure_of_mem`: the same values, under the same hypotheses,
+  for the maximal expected logarithm `MeasureTheory.Measure.maxEVarUtility`.
 
 ## References
 

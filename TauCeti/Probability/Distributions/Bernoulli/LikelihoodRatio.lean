@@ -24,8 +24,9 @@ density of the first law with respect to the second one.
 
 ## Main statements
 
-* `TauCeti.withDensity_bernoulliLikelihoodRatio`: the likelihood ratio is the density of one law
-  with respect to the other.
+* `TauCeti.withDensity_bernoulliLikelihoodRatio`: the likelihood ratio is the density of the first
+  law with respect to the second one, if the first law is absolutely continuous with respect to the
+  second one.
 * `TauCeti.bernoulliLikelihoodRatio_ne_top`, `TauCeti.ae_bernoulliLikelihoodRatio_ne_zero`: it is
   finite if the first law is absolutely continuous with respect to the second one, and positive
   almost everywhere for the first law.

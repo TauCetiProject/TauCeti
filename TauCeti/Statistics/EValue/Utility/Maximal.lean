@@ -48,9 +48,10 @@ increase the maximal expected utility.
 * `MeasureTheory.Measure.maxEVarUtility_anti`, `MeasureTheory.Measure.maxEVarUtility_empty`,
   `MeasureTheory.Measure.maxEVarUtility_log_nonneg`: order properties.
 * `TauCeti.isGreatest_erealIntegral_of_mem_effectiveSet`,
-  `MeasureTheory.Measure.maxEVarUtility_eq_of_mem_effectiveSet`: if the alternative is in the
-  effective null, the greatest expected utility of an e-variable is `U 1`. For the logarithm and an
-  alternative in the null, this is `TauCeti.isGreatest_erealIntegral_log_of_mem`, with value `0`.
+  `MeasureTheory.Measure.maxEVarUtility_eq_of_mem_effectiveSet`: if the alternative is a probability
+  measure in the effective null, and the measures of the null have mass at most `1`, the greatest
+  expected utility of an e-variable is `U 1`. For the logarithm and a probability measure in such a
+  null, this is `TauCeti.isGreatest_erealIntegral_log_of_mem`, with value `0`.
 * `MeasureTheory.Measure.maxEVarUtility_bind_le`, `MeasureTheory.Measure.convexOn_maxEVarUtility`:
   the maximal expected utility for a mixture of alternatives is at most the mean of the maximal
   expected utilities. In particular it is a convex function of the alternative.
