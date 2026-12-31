@@ -56,6 +56,8 @@ shows that the alternation of the derivative, the exterior derivative, has compo
   `∂² = 0`, `∂bar² = 0` and `∂ ∂bar + ∂bar ∂ = 0` on a complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.delBarType_delBarType_ofComplexManifold`: `∂bar² = 0` on
   forms of type `(p,q)`.
+* `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse`: exactness for `∂bar` transfers to
+  holomorphic retracts, in particular along biholomorphisms.
 * `TauCeti.holomorphicPoincare`: closed holomorphic forms of positive degree have local
   holomorphic primitives.
 
@@ -181,6 +183,40 @@ theorem delBar_del_ofComplexManifold (φ : SmoothForm 𝓘(ℝ, E) M F k) :
     mextDerivₗ_eq_del_add_delBar_ofComplexManifold φ
 
 end SmoothAlmostComplexStructure
+
+namespace SmoothForm
+
+variable {p q : ℕ}
+
+/-- **Exactness for `∂bar` transfers to holomorphic retracts.** Let `f : M → N` and `g : N → M` be
+holomorphic maps with `g ∘ f = id`, for instance the two directions of a biholomorphism. If every
+smooth `∂bar`-closed form of type `(p,q+1)` on `N` is `∂bar` of a smooth form of type `(p,q)`, then
+so is every such form on `M`: pull the form back along `g`, and a primitive back along `f`. -/
+theorem IsOfType.exists_delBar_eq_of_leftInverse {E' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℂ E'] [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
+    {f : M → N} {g : N → M}
+    (hf : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) (hg : ContMDiff 𝓘(ℂ, E') 𝓘(ℂ, E) ∞ g)
+    (hgf : Function.LeftInverse g f)
+    (hN : ∀ η : SmoothForm 𝓘(ℝ, E') N F (k + 1), η.IsOfType (ofComplexManifold E' N) p (q + 1) →
+      (ofComplexManifold E' N).delBar η = 0 → ∃ ξ : SmoothForm 𝓘(ℝ, E') N F k,
+        ξ.IsOfType (ofComplexManifold E' N) p q ∧ (ofComplexManifold E' N).delBar ξ = η)
+    {η : SmoothForm 𝓘(ℝ, E) M F (k + 1)} (hη : η.IsOfType (ofComplexManifold E M) p (q + 1))
+    (hclosed : (ofComplexManifold E M).delBar η = 0) :
+    ∃ ξ : SmoothForm 𝓘(ℝ, E) M F k, ξ.IsOfType (ofComplexManifold E M) p q ∧
+      (ofComplexManifold E M).delBar ξ = η := by
+  have hf' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f := by
+    simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars ℝ
+  have hg' : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ g := by
+    simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ
+  have hfJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hf.mdifferentiable (by simp))
+  have hgJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hg.mdifferentiable (by simp))
+  obtain ⟨ξ, hξ, hξη⟩ := hN _ (hη.mpullback hg' hgJ) (by
+    rw [← mpullback_delBar _ hg' hgJ, hclosed, map_zero])
+  refine ⟨SmoothForm.mpullback f hf' ξ, hξ.mpullback hf' hfJ, ?_⟩
+  rw [← mpullback_delBar _ hf' hfJ, hξη, mpullback_mpullback,
+    mpullback_congr _ contMDiff_id hgf.comp_eq_id, mpullback_id, LinearMap.id_apply]
+
+end SmoothForm
 
 variable [CompleteSpace F]
 

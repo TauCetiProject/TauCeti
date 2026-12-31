@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Sheaf.Basic
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LocalExactness
 import TauCeti.Topology.Sheaves.Exact
@@ -29,6 +30,9 @@ satisfies `∂bar f = 0` exactly when it is holomorphic. This gives the resoluti
 
 ## Main declarations
 
+* `TauCeti.dolbeaultSheafComplex.augmentation_comp_d`,
+  `TauCeti.dolbeaultSheafComplex.exact_augmentation`: an exact sequence `G ⟶ ℰ^(p,0) ⟶ ℰ^(p,1)`
+  gives an exact sequence of `G` and the first two terms of the Dolbeault complex of sheaves.
 * `TauCeti.typeFormsSheaf.exact_delBar`: the sequence `ℰ^(p,q) ⟶ ℰ^(p,q+1) ⟶ ℰ^(p,q+2)` is exact.
 * `TauCeti.dolbeaultSheafComplex.exactAt_succ`: the Dolbeault complex of sheaves is exact in
   positive degrees.
@@ -54,23 +58,55 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure Dolbeault
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
+universe u v w
+
+/-! ### Augmentations of the Dolbeault complex -/
+
+section Augmentation
+
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℂ F] {p : ℕ}
+  {G : TopCat.Sheaf (ModuleCat.{max u v w} ℂ) (TopCat.of M)} {ι : G ⟶ typeFormsSheaf E M F p 0}
+
+/-- A morphism `ι : G ⟶ ℰ^(p,0)` killed by `∂bar`, as a morphism into the term of degree zero of
+the Dolbeault complex of sheaves, is killed by the differential. -/
+theorem dolbeaultSheafComplex.augmentation_comp_d
+    (hι : ι ≫ typeFormsSheaf.delBar E M F p 0 = 0) :
+    (ι ≫ (dolbeaultSheafComplexXIso p 0).inv) ≫ (dolbeaultSheafComplex E M F p).d 0 1 = 0 := by
+  rw [Category.assoc, (Iso.eq_comp_inv _).2 (dolbeaultSheafComplex_d p 0), Category.assoc,
+    Iso.inv_hom_id_assoc, reassoc_of% hι, Limits.zero_comp]
+
+/-- If `G ⟶ ℰ^(p,0) ⟶ ℰ^(p,1)` is exact, then so is the sequence of `G` and the terms of degrees
+zero and one of the Dolbeault complex of sheaves. -/
+theorem dolbeaultSheafComplex.exact_augmentation
+    {hι : ι ≫ typeFormsSheaf.delBar E M F p 0 = 0}
+    (hG : (ShortComplex.mk ι (typeFormsSheaf.delBar E M F p 0) hι).Exact) :
+    (ShortComplex.mk _ _ (augmentation_comp_d hι)).Exact := by
+  refine (ShortComplex.exact_iff_of_iso ?_).2 hG
+  exact ShortComplex.isoMk (Iso.refl _) (dolbeaultSheafComplexXIso p 0)
+    (dolbeaultSheafComplexXIso p 1) (by simp) (dolbeaultSheafComplex_d p 0).symm
+
+end Augmentation
 
 /-! ### Exactness in positive degrees -/
 
 section Exact
 
-variable [FiniteDimensional ℂ E] [CompleteSpace F]
+-- The criterion for exactness on a basis is for abelian sheaves in the universe of the space, so
+-- the forms, which are in the largest of the three universes, are in the universe of `M`.
+variable {E M F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 /-- **The Dolbeault–Grothendieck lemma for sheaves**: the sequence
-`ℰ^(p,q) ⟶ ℰ^(p,q+1) ⟶ ℰ^(p,q+2)` of sheaves of forms on a complex manifold is exact. -/
+`ℰ^(p,q) ⟶ ℰ^(p,q+1) ⟶ ℰ^(p,q+2)` of sheaves of forms on a finite-dimensional complex manifold, with
+coefficients in a complex Banach space, is exact. -/
 theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
     (ShortComplex.mk (typeFormsSheaf.delBar E M F p q) (typeFormsSheaf.delBar E M F p (q + 1))
       typeFormsSheaf.delBar_comp_delBar).Exact := by
   refine (sheafCompose (Opens.grothendieckTopology (TopCat.of M))
-    (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).reflects_exact_of_faithful _ ?_
+    (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).reflects_exact_of_faithful _ ?_
   -- the open subsets on which closed forms of type `(p,q+1)` are exact form a basis
   let B : Set (Opens M) := {U | ∀ η : (ofComplexManifold E U).typeForms (F := F) p (q + 1),
     (ofComplexManifold E U).delBarType p (q + 1) η = 0 →
@@ -91,7 +127,8 @@ theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
   refine (typeFormsSheaf.sectionsEquiv_delBar U _).trans ?_
   rw [LinearEquiv.apply_symm_apply, hξ]
 
-/-- **The Dolbeault complex of sheaves is exact in positive degrees.** So it is a resolution of the
+/-- **The Dolbeault complex of sheaves is exact in positive degrees**, on a finite-dimensional
+complex manifold and with coefficients in a complex Banach space. So it is a resolution of the
 kernel of its first differential, the sheaf of `∂bar`-closed forms of type `(p,0)`. -/
 theorem dolbeaultSheafComplex.exactAt_succ (p q : ℕ) :
     (dolbeaultSheafComplex E M F p).ExactAt (q + 1) := by
@@ -109,6 +146,20 @@ end Exact
 /-! ### Holomorphic functions -/
 
 namespace typeFormsSheaf
+
+/-- A section over `U` of the sheaf of forms of type `(0,0)` is killed by `∂bar` exactly when it is
+a holomorphic function. -/
+theorem delBar_app_eq_zero_iff_mdifferentiable {E : Type v} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {M : Type u} [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℂ, E) ∞ M] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℂ F] (U : Opens M)
+    (s : (typeFormsSheaf E M F 0 0).obj.obj (op U)) :
+    (delBar E M F 0 0).hom.app (op U) s = 0 ↔
+      MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) fun x : U ↦ (sectionsEquiv U s).val.val x 0 := by
+  rw [← delBar_ofComplexManifold_eq_zero_iff, ← (sectionsEquiv U).map_eq_zero_iff,
+    sectionsEquiv_delBar, ← mem_closedForms_iff_delBarType_eq_zero, mem_closedForms]
+
+variable {E M : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 variable (E M) in
 /-- The inclusion of the holomorphic functions on `U` into the smooth functions, seen as forms of
@@ -181,15 +232,6 @@ instance : Mono (holomorphicInclusion E M) := by
   have : Mono (holomorphicInclusion E M).hom := NatTrans.mono_of_mono_app _
   exact (sheafToPresheaf _ _).mono_of_mono_map this
 
-/-- A section over `U` of the sheaf of forms of type `(0,0)` is killed by `∂bar` exactly when it is
-a holomorphic function. -/
-theorem delBar_app_eq_zero_iff_mdifferentiable (U : Opens M)
-    (s : (typeFormsSheaf E M F 0 0).obj.obj (op U)) :
-    (delBar E M F 0 0).hom.app (op U) s = 0 ↔
-      MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) fun x : U ↦ (sectionsEquiv U s).val.val x 0 := by
-  rw [← delBar_ofComplexManifold_eq_zero_iff, ← (sectionsEquiv U).map_eq_zero_iff,
-    sectionsEquiv_delBar, ← mem_closedForms_iff_delBarType_eq_zero, mem_closedForms]
-
 /-- Holomorphic functions are killed by `∂bar`. -/
 @[reassoc (attr := simp)]
 theorem holomorphicInclusion_comp_delBar :
@@ -200,12 +242,12 @@ theorem holomorphicInclusion_comp_delBar :
         (holomorphicStructureSheafModules.mdifferentiable s)
 
 /-- **A smooth function is holomorphic exactly when `∂bar f = 0`**, for sheaves: the sequence
-`𝒪 ⟶ ℰ^(0,0) ⟶ ℰ^(0,1)` on a complex manifold is exact. -/
+`𝒪 ⟶ ℰ^(0,0) ⟶ ℰ^(0,1)` on a finite-dimensional complex manifold is exact. -/
 theorem exact_holomorphicInclusion [FiniteDimensional ℂ E] :
     (ShortComplex.mk (holomorphicInclusion E M) (delBar E M ℂ 0 0)
       holomorphicInclusion_comp_delBar).Exact := by
   refine (sheafCompose (Opens.grothendieckTopology (TopCat.of M))
-    (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).reflects_exact_of_faithful _ ?_
+    (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).reflects_exact_of_faithful _ ?_
   refine TopCat.Sheaf.exact_of_isBasis (B := Set.univ)
     (Opens.isBasis_iff_nbhd.2 fun hx ↦ ⟨_, Set.mem_univ _, hx, le_rfl⟩)
     fun U _ (s : (typeFormsSheaf E M ℂ 0 0).obj.obj (op U)) hs ↦ ?_

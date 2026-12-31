@@ -56,19 +56,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w'
   (ι : F ⟶ K.X 0) [Mono ι] (hι : ι ≫ K.d 0 1 = 0)
   (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact) (hK : ∀ j, K.ExactAt (j + 1)) (V : C)
 
-omit [HasSheafify J AddCommGrpCat.{v}]
-  [(sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).PreservesHomology]
-  [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
-/-- Multiplication by `r` on a complex of sheaves of `R`-modules, as an endomorphism of the
-underlying complex of abelian sheaves, multiplies sections by `r`. -/
-private lemma mapHomologicalComplex_smul_id_f_app (n : ℕ) (r : R) (s : (K.X n).obj.obj (op V)) :
-    ((((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex
-      (.up ℕ)).map (r • 𝟙 K)).f n).hom.app (op V) s = (r • s : (K.X n).obj.obj (op V)) := by
-  rw [Functor.mapHomologicalComplex_map_f]
-  -- forgetting the module structures keeps the maps on sections
-  change ((r • 𝟙 K).f n).hom.app (op V) s = _
-  simp
-
 /-- The class of a multiple of a section is the multiple of its class. -/
 private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op V))
     (hs : (K.d n (n + 1)).hom.app (op V) s = 0) (ht : (K.d n (n + 1)).hom.app (op V) t = 0)
@@ -92,7 +79,10 @@ private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op 
     (map_augmentation_comp_d G hι) (map_augmentation_exact G hι') (map_exactAt_succ G hK) V
     (G.map ι) (map_augmentation_comp_d G hι) (map_augmentation_exact G hι')
     (map_exactAt_succ G hK) hψ s hs
-  have h := (mapHomologicalComplex_smul_id_f_app V n r s).trans hst
+  have h : (((G.mapHomologicalComplex (.up ℕ)).map (r • 𝟙 K)).f n).hom.app (op V) s = t := by
+    rw [Functor.mapHomologicalComplex_map_f, HomologicalComplex.smul_f_apply,
+      HomologicalComplex.id_f]
+    exact (sheafCompose_forget₂_map_smul_app r (𝟙 (K.X n)) (op V) s).trans hst
   subst h
   exact key.symm.trans (cohomology_smul F n V r _).symm
 
@@ -152,7 +142,9 @@ theorem resolutionClassLinear_eq_zero_iff (n : ℕ)
     refine (resolutionClass_zero_eq_zero_iff (K := (G.mapHomologicalComplex (.up ℕ)).obj K) _ _
       (map_augmentation_exact _ hι') (map_exactAt_succ G hK) V _ _).trans ?_
     rw [CochainComplex.prev_nat_zero, K.shape 0 0 (by simp)]
-    exact ⟨fun h ↦ ⟨0, (map_zero _).trans h.symm⟩, fun ⟨t, ht⟩ ↦ ht.symm⟩
+    have h₀ : ((0 : K.X 0 ⟶ K.X 0).hom.app (op V)).hom = 0 := by
+      rw [ObjectProperty.zero_hom, NatTrans.app_zero, ModuleCat.hom_zero]
+    rw [h₀, LinearMap.range_zero, Submodule.mem_bot]
   | succ n =>
     refine (resolutionClass_succ_eq_zero_iff (K := (G.mapHomologicalComplex (.up ℕ)).obj K) _ _
       (map_augmentation_exact _ hι') (map_exactAt_succ G hK) V hKV _ _).trans ?_

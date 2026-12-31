@@ -18,6 +18,7 @@ public import Mathlib.CategoryTheory.Adjunction.FullyFaithfulLimits
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.EpiMono
+public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
@@ -52,6 +53,9 @@ sectionwise composition and sheafification then preserve the required finite lim
   surjective on sections.
 * `CategoryTheory.Sheaf.mem_ker_sheafCompose_forget₂_map_iff`: a section of a sheaf of
   `R`-modules restricts to zero exactly when it does in the underlying abelian sheaf;
+* `CategoryTheory.Sheaf.sheafCompose_forget₂_map_smul_app`: a scalar multiple of a morphism of
+  sheaves of `R`-modules acts on the sections of the underlying abelian sheaves by the scalar
+  multiple;
 * `CategoryTheory.Sheaf.preservesEpimorphisms_sheafCompose_forget₂_moduleCat` and
   `CategoryTheory.Sheaf.shortExact_map_sheafCompose_forget₂_moduleCat`: the same statement for
   sheaves with values in `ModuleCat R` over a fixed ring `R`, whose underlying abelian sheaf is
@@ -169,6 +173,17 @@ lemma mem_ker_sheafCompose_forget₂_map_iff {U V : C} (i : U ⟶ V)
   AddMonoidHom.mem_ker.trans (LinearMap.mem_ker (f := (F.obj.map i.op).hom)).symm
 
 end
+
+/-- The map of underlying abelian sheaves given by a scalar multiple `r • f` of a morphism of
+sheaves of `R`-modules sends a section `s` to `r • f s`. -/
+lemma sheafCompose_forget₂_map_smul_app {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    {R : Type w} [CommRing R] [J.HasSheafCompose (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})]
+    {F G : Sheaf J (ModuleCat.{v'} R)} (r : R) (f : F ⟶ G) (U : Cᵒᵖ) (s : F.obj.obj U) :
+    ((sheafCompose J (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})).map (r • f)).hom.app U s =
+      (r • f.hom.app U s : G.obj.obj U) := by
+  -- forgetting the module structures keeps the maps on sections
+  change (r • f).hom.app U s = _
+  simp
 
 variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v} [Ring R]
 

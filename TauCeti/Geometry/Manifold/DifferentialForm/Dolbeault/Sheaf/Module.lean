@@ -40,6 +40,8 @@ here.
   (`TauCeti.typeFormsModuleSheaf.sectionsEquiv_smul`).
 * `TauCeti.typeFormsSheaf.isFine`: the sheaf of forms of type `(p,q)` is fine.
 * `TauCeti.typeFormsSheaf.subsingleton_H_of_pos`: it has no cohomology in positive degrees.
+* `TauCeti.dolbeaultSheafComplex.subsingleton_H'_X_top_of_pos`: the terms of the Dolbeault complex
+  of sheaves have no cohomology over `M` in positive degrees.
 
 ## References
 
@@ -198,5 +200,21 @@ theorem subsingleton_H_of_pos {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ
   TopCat.Sheaf.IsFine.subsingleton_H_of_pos n hn
 
 end typeFormsSheaf
+
+/-- **Acyclicity of the terms of the Dolbeault complex of sheaves.** On a finite-dimensional,
+Hausdorff and `σ`-compact complex manifold `M`, the terms of the Dolbeault complex of sheaves have
+no cohomology over `M` in positive degrees. -/
+theorem dolbeaultSheafComplex.subsingleton_H'_X_top_of_pos {E : Type} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [FiniteDimensional ℂ E] {M : Type} [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M] [SigmaCompactSpace M]
+    {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] (p q n : ℕ) (hn : 0 < n) :
+    Subsingleton (((sheafCompose (Opens.grothendieckTopology (TopCat.of M))
+      (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).obj
+        ((dolbeaultSheafComplex E M F p).X q)).H'.{0} n (⊤ : Opens M)) :=
+  have : TopCat.Sheaf.IsFine ((sheafCompose (Opens.grothendieckTopology (TopCat.of M))
+      (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).obj ((dolbeaultSheafComplex E M F p).X q)) :=
+    .of_iso ((sheafCompose _ (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).mapIso
+      (dolbeaultSheafComplexXIso p q)).symm
+  TopCat.Sheaf.IsFine.subsingleton_H'_top_of_pos n hn
 
 end TauCeti
