@@ -31,10 +31,12 @@ Abel summation against `1 / (t log (D / t))` bounds the last sum through a Cheby
 At `T = √D` the logarithm is `log 2`, so `|R₄(D)| ≤ a c₁ (log 2 + 1 / log D) D` for `D ≥ x₂²`.
 The remaining terms of the Chebyshev decomposition are bounded term by term.
 
-With Ramaré's inputs (`ψ(x) ≤ 1.04 x`; `|R(x)| ≤ 0.0065 x / log x` and
-`|r(x)| ≤ 0.0067 / log x` from `1 520 000` on; `|R(x)| ≤ 0.8 √x` on `[10⁸, 10¹⁰]` and
-`|R(x)| ≤ 0.000213 x` beyond; the computed value of `∫_1^{10⁸} R(t) dt / t`) this gives
-`|R₂*(D)| ≤ 0.0213 D` for every `D ≥ 1 520 000² = 2.3104 · 10¹²`.
+With Ramaré's inputs (`ψ(x) ≤ 1.04 x`; `|r(x)| ≤ 0.0067 / log x` from `1 520 000` on;
+`|R(x)| ≤ 0.0065 x / log x` beyond `e²²` and, computed, on `[1 514 928, 3 430 190]`;
+`|R(x)| ≤ 0.8 √x` on `[3 430 190, 10¹⁰]` and `|R(x)| ≤ 0.000213 x` beyond; the computed value of
+`∫_1^{10⁸} R(t) dt / t`) this gives `|R₂*(D)| ≤ 0.0213 D` for every
+`D ≥ 1 520 000² = 2.3104 · 10¹²`. On the way, the bounds for `R` give Ramaré's Lemma 4.2,
+`|R(x)| ≤ 0.0065 x / log x` for every `x ≥ 1 514 928`.
 
 ## Main declarations
 
@@ -44,6 +46,8 @@ With Ramaré's inputs (`ψ(x) ≤ 1.04 x`; `|R(x)| ≤ 0.0065 x / log x` and
   `|R₄(D)| ≤ a c₁ (log 2 + 1 / log D) D`.
 * `TauCeti.abs_selbergRemainder_le_of_abs_psi_sub_le`: the linear bound for `R₂*(D)` from bounds
   for `r(√D)`, `R(√D)`, `R(D)`, `R₄(D)` and the integral.
+* `TauCeti.abs_psi_sub_le_ramare`: Ramaré's Lemma 4.2, `|ψ(x) - x| ≤ 0.0065 x / log x` for
+  `x ≥ 1 514 928`.
 * `TauCeti.abs_selbergRemainder_le_ramare`: `|R₂*(D)| ≤ 0.0213 D` for `D ≥ 2.3104 · 10¹²` under
   Ramaré's explicit prime estimates.
 
@@ -373,25 +377,81 @@ private theorem fourteen_le_log : 14 ≤ Real.log 1520000 := by
   rw [he]
   linarith [show (2.7182818286 : ℝ) ^ 14 ≤ 1520000 by norm_num]
 
+/-- `2 log u ≤ 0.008125 u` for `u ≥ 1852.0772`. At `u₀ = 1852.0772` this is `u₀² ≤ e^{0.008125 u₀}`,
+checked with `e > 2.7182818283` and the Taylor polynomial of degree `4` of `exp` at `0.04812725`;
+beyond `u₀` it follows from `log u ≤ log u₀ + u / u₀ - 1` and `2 / u₀ ≤ 0.008125`. -/
+private theorem two_mul_log_le {u : ℝ} (hu : 1852.0772 ≤ u) : 2 * Real.log u ≤ 0.008125 * u := by
+  have h₀ : Real.log (1852.0772 ^ 2) ≤ 15.04812725 := by
+    have he : Real.exp 15.04812725 = Real.exp 1 ^ 15 * Real.exp 0.04812725 := by
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]; norm_num
+    have h₁ := pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 15
+    have h₂ := Real.sum_le_exp_of_nonneg (x := 0.04812725) (by norm_num) 5
+    simp only [sum_range_succ, sum_range_zero, Nat.factorial] at h₂
+    rw [Real.log_le_iff_le_exp (by norm_num), he]
+    calc (1852.0772 : ℝ) ^ 2 ≤ 2.7182818283 ^ 15 * (1 + 0.04812725 + 0.04812725 ^ 2 / 2 +
+          0.04812725 ^ 3 / 6 + 0.04812725 ^ 4 / 24) := by norm_num
+      _ ≤ _ := mul_le_mul h₁ (by norm_num at h₂ ⊢; linarith) (by norm_num) (by positivity)
+  rw [Real.log_pow] at h₀
+  have hu0 : 0 < u / 1852.0772 := by positivity
+  have h₁ := Real.log_le_sub_one_of_pos hu0
+  rw [Real.log_div (by linarith) (by norm_num)] at h₁
+  push_cast at h₀
+  norm_num at hu h₀ h₁ ⊢
+  linarith
+
+/-- **Ramaré's bound `|ψ(x) - x| ≤ 0.0065 x / log x` for `x ≥ 1 514 928`** (Ramaré 2013,
+Lemma 4.2). It follows from the same bound beyond `e²²`, from `|ψ(x) - x| ≤ 0.8 √x` on
+`[3 430 190, 10¹⁰]`, where `0.8 √x ≤ 0.0065 x / log x`, and from the same bound computed on
+`[1 514 928, 3 430 190]`. -/
+theorem abs_psi_sub_le_ramare
+    (hψ₂ : ∀ x : ℝ, 3430190 ≤ x → x ≤ 1e10 → |ψ x - x| ≤ 0.8 * √x)
+    (hψ₃ : ∀ x : ℝ, Real.exp 22 < x → |ψ x - x| ≤ 0.0065 * x / Real.log x)
+    (hψ₇ : ∀ x : ℝ, 1514928 ≤ x → x ≤ 3430190 → |ψ x - x| ≤ 0.0065 * x / Real.log x)
+    {x : ℝ} (hx : 1514928 ≤ x) :
+    |ψ x - x| ≤ 0.0065 * x / Real.log x := by
+  rcases lt_or_ge (Real.exp 22) x with h22 | h22
+  · exact hψ₃ x h22
+  rcases le_or_gt x 3430190 with h | h
+  · exact hψ₇ x hx h
+  have he : Real.exp 22 ≤ 1e10 := by
+    have he : Real.exp 22 = Real.exp 1 ^ 22 := by rw [← Real.exp_natCast_mul]; norm_num
+    have := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 22
+    rw [he]
+    linarith [show (2.7182818286 : ℝ) ^ 22 ≤ 1e10 by norm_num]
+  refine (hψ₂ x h.le (h22.trans he)).trans ?_
+  -- With `u = √x ≥ 1852.0772`, `log x = 2 log u ≤ 0.008125 u`.
+  have hx0 : 0 ≤ x := by linarith
+  have hu : 1852.0772 ≤ √x := Real.le_sqrt_of_sq_le (by linarith)
+  have hL : Real.log x = 2 * Real.log √x := by rw [Real.log_sqrt hx0]; ring
+  have hlog := two_mul_log_le hu
+  have hL0 : 0 < Real.log x := Real.log_pos (by linarith)
+  have hsq := Real.mul_self_sqrt hx0
+  rw [le_div_iff₀ hL0, hL]
+  nlinarith [mul_le_mul_of_nonneg_left hlog (Real.sqrt_nonneg x)]
+
 /-- **Ramaré's linear bound for the Selberg remainder** (the analytic range of Ramaré 2013,
 Lemma 6.1, which starts at `D = 1 520 000²` once the input for `r` is taken on its range
 `x ≥ 1 520 000`): `|R₂*(D)| ≤ 0.0213 D` for every real `D ≥ 2.3104 · 10¹²`, under the explicit
-prime estimates `ψ(x) ≤ 1.04 x` for `x ≥ 0`, `|ψ(x) - x| ≤ 0.8 √x` for `10⁸ ≤ x ≤ 10¹⁰`,
-`|ψ(x) - x| ≤ 0.000213 x` for `x ≥ 10¹⁰`,
-`|∑_{n ≤ x} Λ(n) / n - log x + γ| ≤ 0.0067 / log x` and `|ψ(x) - x| ≤ 0.0065 x / log x`
-(Ramaré's Lemma 4.2) for `x ≥ 1 520 000`, and the computed value
-`∫_1^{10⁸} (ψ(t) - t) dt / t = -147.768 + O*(0.01)`. -/
+prime estimates `ψ(x) ≤ 1.04 x` for `x ≥ 0`, `|ψ(x) - x| ≤ 0.8 √x` for
+`3 430 190 ≤ x ≤ 10¹⁰`, `|ψ(x) - x| ≤ 0.0065 x / log x` for `x > e²²`,
+`|ψ(x) - x| ≤ 0.000213 x` for `x ≥ 10¹⁰`, `|∑_{n ≤ x} Λ(n) / n - log x + γ| ≤ 0.0067 / log x`
+for `x ≥ 1 520 000`, and the computed values `∫_1^{10⁸} (ψ(t) - t) dt / t = -147.768 + O*(0.01)`
+and `|ψ(x) - x| ≤ 0.0065 x / log x` on `[1 514 928, 3 430 190]`. The last three bounds for
+`ψ(x) - x` give Ramaré's Lemma 4.2 (`TauCeti.abs_psi_sub_le_ramare`). -/
 theorem abs_selbergRemainder_le_ramare
     (hψ₁ : ∀ x : ℝ, 0 ≤ x → ψ x ≤ 1.04 * x)
-    (hψ₂ : ∀ x : ℝ, 1e8 ≤ x → x ≤ 1e10 → |ψ x - x| ≤ 0.8 * √x)
+    (hψ₂ : ∀ x : ℝ, 3430190 ≤ x → x ≤ 1e10 → |ψ x - x| ≤ 0.8 * √x)
+    (hψ₃ : ∀ x : ℝ, Real.exp 22 < x → |ψ x - x| ≤ 0.0065 * x / Real.log x)
     (hψ₄ : ∀ x : ℝ, 1e10 ≤ x → |ψ x - x| ≤ 0.000213 * x)
     (hψ₅ : ∀ x : ℝ, 1520000 ≤ x →
       |∑ n ∈ Icc 1 ⌊x⌋₊, Λ n / n - Real.log x + Real.eulerMascheroniConstant| ≤
         0.0067 / Real.log x)
-    (hη : ∀ x : ℝ, 1520000 ≤ x → |ψ x - x| ≤ 0.0065 * x / Real.log x)
     (hI : |(∫ t in (1 : ℝ)..1e8, (ψ t - t) / t) + 147.768| ≤ 0.01)
+    (hψ₇ : ∀ x : ℝ, 1514928 ≤ x → x ≤ 3430190 → |ψ x - x| ≤ 0.0065 * x / Real.log x)
     {D : ℝ} (hD : 2.3104e12 ≤ D) :
     |selbergRemainder D| ≤ 0.0213 * D := by
+  have hη (x : ℝ) (hx : 1520000 ≤ x) : |ψ x - x| ≤ 0.0065 * x / Real.log x :=
+    abs_psi_sub_le_ramare hψ₂ hψ₃ hψ₇ (by linarith)
   have hD0 : 0 < D := by linarith
   have hs : 1520000 ≤ √D := Real.le_sqrt_of_sq_le (by linarith)
   -- `log √D ≥ 14` and `log D = 2 log √D ≥ 28`.
@@ -408,7 +468,8 @@ theorem abs_selbergRemainder_le_ramare
     (hη D (by linarith)).trans_eq (by ring)
   have hR₄ := abs_sum_vonMangoldt_mul_psi_sub_le_ramare hψ₁ hη (x₂ := 1520000) (D := D)
     (by linarith)
-  have hint := abs_integral_psi_sub_div_le_ramare hψ₂ hψ₄ hI (D := D) (by linarith)
+  have hint := abs_integral_psi_sub_div_le_ramare (fun x hx hx' ↦ hψ₂ x (by linarith) hx') hψ₄ hI
+    (D := D) (by linarith)
   have h := abs_selbergRemainder_le_of_abs_psi_sub_le (by linarith) hr hR₁ hR₂ hR₄ hint
   -- Each coefficient is explicit: their sum is below `0.0185`.
   have hε : 0.0067 / Real.log √D ≤ 0.0067 / 14 := by gcongr
