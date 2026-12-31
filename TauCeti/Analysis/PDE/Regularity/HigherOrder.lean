@@ -20,6 +20,7 @@ import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Matrix
 
 /-!
 # Interior `Hᵏ` regularity and estimates
@@ -660,8 +661,7 @@ theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_to
     memLp_piLp_iff.2 fun i => Wkp.memLp_of_exists_value_ae_eq (hb i)
   have hcm : MemLp c ⊤ (mu.restrict Omega) := Wkp.memLp_of_exists_value_ae_eq hc
   have ham : AEStronglyMeasurable a (mu.restrict Omega) :=
-    (aemeasurable_pi_iff.2 fun i => aemeasurable_pi_iff.2 fun j =>
-      (hAm i j).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+    Matrix.aestronglyMeasurable_iff_forall_apply.2 fun i j => (hAm i j).aestronglyMeasurable
   -- An intermediate open set `W`, with `V ⋐ W ⋐ Ω`.
   obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
     exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ

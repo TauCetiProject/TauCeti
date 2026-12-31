@@ -15,7 +15,6 @@ import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Ends
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -33,15 +32,24 @@ where the data are cylindrical, `u` solves the Floer equation of `(H₋, J₋)` 
 estimate for maps that solve Floer equations near their two ends applies
 (`TauCeti.SymplecticForm.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoUniformly`).
 
-A connecting trajectory `u` of `(H₋, J₋)` from a nondegenerate orbit `x₀` to `x₋`, together with a
-continuation cylinder `v` from `x₋` to `x₊`, forms a broken continuation cylinder. Its two pieces
-converge exponentially to their ends at one rate and with one constant
+Let `u` be a continuation cylinder of another such homotopy, which ends at the data `(H₋, J₋)`, from
+a nondegenerate orbit `x₀` to `x₋`, and `v` a continuation cylinder from `x₋` to `x₊`. Then `u` and
+`v` converge exponentially to their ends at one rate and with one constant
+(`TauCeti.SymplecticForm.`
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet`). For the
+constant homotopy at `(H₋, J₋)`, `u` is a connecting trajectory and `(u, v)` is a broken
+continuation cylinder
 (`TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken`).
 
 Consequently, under the same assumptions, the difference of two continuation cylinders between the
 same orbits lies in `W^{1,p}(ℝ × S¹, V)` for `1 ≤ p < ∞`
 (`TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`), so all of them are
-perturbations of one cylinder by elements of a Banach space.
+perturbations of one cylinder by elements of a Banach space. The two cylinders may belong to
+different data `(J, H)` and `(J', H')` with the same ends. For `2 < p < ∞`, where the elements of
+`W^{1,p}` have continuous representatives, the second cylinder is the first one plus such an element
+at every point
+(`TauCeti.SymplecticForm.`
+`exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet`).
 
 ## References
 
@@ -117,13 +125,60 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinder
     (tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl contDiff_const hH hJ (fun _ _ ↦ rfl)
       hHper hB hJt hHp hu hxp hup)
 
+section Consecutive
+
+variable {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ}
+  {J₀ : ℝ → V → AlmostComplexStructure V} {H₀ : ℝ → V → ℝ} {S : ℝ} {w : ℝ × ℝ → V} {x₀ : ℝ → V}
+  {M₀ : ℝ≥0} (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' J₀ Jm H₀ Hm S w)
+  (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hH'per : ∀ s t, H' (s, t + 1) = H' (s, t))
+  (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJ'per : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJ't : ∀ z, ∀ x ∈ B, ω.Tames (J' z x))
+  (hL₀ : LipschitzWith M₀ (ω.timeDependentHamiltonianSuspension H₀))
+  (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H₀ t) (x₀ t)) t)
+  (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H₀ hL₀ 0 1) (x₀ 0))
+  (hu : u ∈ ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' B x₀ xm)
+  (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
+include hcyl' hH' hH'per hJ' hJ'per hJ't hx₀ hnd₀ hu hv
+
+/-- **Two consecutive continuation cylinders converge exponentially at one rate.** In the situation
+of `exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet`, let `(J', H')` be
+a second homotopy with the same properties, from `(J₀, H₀)` to the data `(J₋, H₋)` at which
+`(J, H)` begins, and let `u` be a continuation cylinder of `(J', H')` in `B` from a nondegenerate
+orbit `x₀` of `H₀` to `x₋`. Then `u` and the continuation cylinder `v` of `(J, H)` from `x₋` to `x₊`
+converge exponentially in `C¹` to the stationary cylinders at their ends, at a common rate `κ` and
+with a common constant. -/
+theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet :
+    ∃ κ > 0, ∃ C,
+      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x₀ t‖ + ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H₀ t) (x₀ t))‖ ≤
+          C * Real.exp (κ * s)) ∧
+      (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - xm t‖ + ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (xm t))‖ ≤
+          C * Real.exp (-(κ * s))) ∧
+      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xm t‖ + ‖fderiv ℝ v (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (xm t))‖ ≤
+          C * Real.exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ + ‖fderiv ℝ v (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (xp t))‖ ≤
+          C * Real.exp (-(κ * s)) := by
+  obtain ⟨κ₁, hκ₁, C₁, R₁, h₁⟩ :=
+    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl' hH' hH'per
+      hJ' hJ'per hB hJ't hL₀ hLm hx₀ hnd₀ hxm hndm hu
+  obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ :=
+    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
+      hJper hB hJt hLm hLp hxm hndm hxp hndp hv
+  exact exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs hκ₁ hκ₂ h₁ h₂
+
+end Consecutive
+
 /-- **The pieces of a broken continuation cylinder converge exponentially at one rate.** In the
 situation of `exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet`, let
 `u` be a connecting trajectory of `(H₋, J₋)` in `B` from a nondegenerate orbit `x₀` of `H₋` to `x₋`.
 Then `u` and the continuation cylinder `v` from `x₋` to `x₊` converge exponentially in `C¹` to the
 stationary cylinders at their ends, at a common rate `κ` and with a common constant. This is the
-analogue for continuation cylinders of `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp`,
-for two connecting trajectories, whose proof it follows. -/
+case of `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet` in
+which the first homotopy is the constant one at `(J₋, H₋)`. -/
 theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken {x₀ : ℝ → V}
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x₀ 0))
@@ -143,31 +198,41 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken {x�
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (xp t))‖ ≤
           C * Real.exp (-(κ * s)) := by
   obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
-  obtain ⟨κ₁, hκ₁, C₁, R₁, h₁⟩ := hu.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
-    (hHm.of_le (by simp)) (hcyl.periodic_hamiltonian_neg hHper) (hJm.of_le (by simp))
-    (hcyl.periodic_almostComplex_neg hJper) hB (hcyl.tames_almostComplex_neg hJt) hLm hx₀ hnd₀ hxm
-    hndm
-  obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ :=
-    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
-      hJper hB hJt hLm hLp hxm hndm hxp hndp hv
-  exact exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs hκ₁ hκ₂ h₁ h₂
+  have hst : ContDiff ℝ (⊤ : ℕ∞) fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl
+    hH hHper hJ hJper hB hJt hLm hLp hxm hndm hxp hndp
+    (isCylindricalNearEnds_comp_snd (R := R) (hJm.of_le (by simp)) (hHm.of_le (by simp)) u)
+    (hHm.comp hst) (fun _ ↦ hcyl.periodic_hamiltonian_neg hHper) (hJm.comp hst)
+    (fun _ ↦ hcyl.periodic_almostComplex_neg hJper)
+    (fun z ↦ hcyl.tames_almostComplex_neg hJt z.2) hLm hx₀ hnd₀
+    (mem_connectingCylinderSet_comp_snd_iff.2 hu) hv
 
-/-- **The difference of two continuation cylinders lies in `W^{1,p}`.** Let `H` be a smooth homotopy
-and `J` a smooth family of almost complex structures, of period one in `t` and cylindrical near the
-ends, with `J` tamed by `ω` on the compact set `B`, and let the suspended vector fields of `H₋` and
-`H₊` be globally Lipschitz. If `u` and `v` are Floer cylinders in `B` between the same nondegenerate
-orbits `x₋` of `H₋` and `x₊` of `H₊`, and `1 ≤ p < ∞`, then `v - u` represents an element of
-`W^{1,p}(ℝ × S¹, V)`, since its jet decays exponentially. -/
+/-- **The difference of two continuation cylinders lies in `W^{1,p}`.** Let `H` and `H'` be smooth
+homotopies and `J` and `J'` smooth families of almost complex structures, of period one in `t` and
+cylindrical near the ends with the same end data `(H₋, J₋)` and `(H₊, J₊)`, for example a homotopy
+and a perturbation of it, with `J` and `J'` tamed by `ω` on the compact set `B`, and let the
+suspended vector fields of `H₋` and `H₊` be globally Lipschitz. If `u` and `v` are Floer cylinders
+of `(J, H)` and of `(J', H')` in `B` between the same nondegenerate orbits `x₋` of `H₋` and `x₊` of
+`H₊`, and `1 ≤ p < ∞`, then `v - u` represents an element of `W^{1,p}(ℝ × S¹, V)`, since its jet
+decays exponentially. -/
 theorem exists_ae_eq_jet_sub_of_mem_connectingCylinderSet {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ} {R' : ℝ}
+    {u₀' : ℝ × ℝ → V} (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' Jm Jp Hm Hp R' u₀')
+    (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper' : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJt' : ∀ z, ∀ x ∈ B, ω.Tames (J' z x))
     (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
+    (hv : v ∈ ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' B xm xp) :
     ∃ x : CylinderSobolev.W1p V p,
       ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) := by
-  have hdec {w : ℝ × ℝ → V} (hw : w ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :=
+  obtain ⟨κ₁, hκ₁, C₁, R₁, hdu⟩ :=
     exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
-      hJper hB hJt hLm hLp hxm hndm hxp hndp hw
-  obtain ⟨κ₁, hκ₁, C₁, R₁, hdu⟩ := hdec hu
-  obtain ⟨κ₂, hκ₂, C₂, R₂, hdv⟩ := hdec hv
+      hJper hB hJt hLm hLp hxm hndm hxp hndp hu
+  obtain ⟨κ₂, hκ₂, C₂, R₂, hdv⟩ :=
+    exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl' hH' hHper' hJ'
+      hJper' hB hJt' hLm hLp hxm hndm hxp hndp hv
   obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
   obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨C, hC⟩ := StripSobolev.exists_forall_norm_jet_sub_le_exp
@@ -180,5 +245,33 @@ theorem exists_ae_eq_jet_sub_of_mem_connectingCylinderSet {p : ℝ≥0∞} [Fact
     ((memLp_exp_neg_mul_abs (lt_min hκ₁ hκ₂) p
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').const_mul C) hC
   exact ⟨⟨_, hmem⟩, hj.coeFn_toLp⟩
+
+/-- **A continuation cylinder is a `W^{1,p}` perturbation of another one with the same ends.** In
+the setting of `TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`, let
+`2 < p < ∞`. Then `v = u + ξ` for an element `ξ` of `W^{1,p}(ℝ × S¹, V)`, read through its
+continuous representative, and `ξ` represents the jet of `v - u`. -/
+theorem exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ} {R' : ℝ}
+    {u₀' : ℝ × ℝ → V} (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' Jm Jp Hm Hp R' u₀')
+    (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper' : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJt' : ∀ z, ∀ x ∈ B, ω.Tames (J' z x))
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
+    (hv : v ∈ ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' B xm xp) :
+    ∃ ξ : CylinderSobolev.W1p V p,
+      ((ξ : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) ∧
+        ∀ z, v z = u z + CylinderSobolev.continuousValue p ξ z := by
+  obtain ⟨ξ, hξ⟩ := exists_ae_eq_jet_sub_of_mem_connectingCylinderSet hcyl hH hHper hJ hJper hB hJt
+    hLm hLp hxm hndm hxp hndp hpt hcyl' hH' hHper' hJ' hJper' hJt' hu hv
+  obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
+  refine ⟨ξ, hξ, fun z ↦ ?_⟩
+  rw [CylinderSobolev.coe_continuousValue_eq_of_ae_eq_jet hp hpt
+    ((contDiff_of_mem_floerCylinderSet (n := 1) hv).continuous.sub
+      (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous)
+    (fun s t ↦ congrArg₂ (· - ·) (periodic_of_mem_floerCylinderSet hv s t)
+      (periodic_of_mem_floerCylinderSet hu s t)) ξ hξ, Pi.sub_apply, add_sub_cancel]
 
 end TauCeti.SymplecticForm

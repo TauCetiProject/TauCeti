@@ -46,9 +46,9 @@ by `Rep.resInclusionHom`.
   union of subgroups vanishes in a larger member.
 * `TauCeti.groupHomology.isZero_groupHomology_of_directed`: group homology of a directed union of
   subgroups with vanishing homology vanishes.
-* `TauCeti.groupHomology.subsingleton_groupHomology_of_forall_span`: a module is the directed
-  union of its finitely generated submodules, so its group homology with trivial coefficients
-  vanishes once that of each such submodule does.
+* `TauCeti.groupHomology.subsingleton_groupHomology_of_forall_span`: group homology of the
+  additive group of a module vanishes if it vanishes on each finitely generated submodule
+  with the restricted action.
 
 ## References
 
@@ -184,14 +184,14 @@ theorem isZero_groupHomology_of_directed {ι : Type*} [Nonempty ι] {S : ι → 
   have := ModuleCat.isZero_iff_subsingleton.1 (h i)
   rw [Subsingleton.elim y 0, map_zero]
 
-/-- A module is the directed union of the submodules spanned by its finite subsets, so the group
-homology of its additive group with trivial coefficients vanishes in a given degree as soon as that
-of each of these submodules does. -/
+/-- Let `A` be a representation of the additive group of an `R`-module `M`. If `Hₙ(N, A)` vanishes
+for every submodule `N` spanned by a finite subset of `M`, with the action on `A` restricted along
+the inclusion `N → M`, then `Hₙ(M, A)` vanishes. -/
 theorem subsingleton_groupHomology_of_forall_span {R : Type*} [Ring R] {M : Type u}
-    [AddCommGroup M] [Module R M] {n : ℕ}
-    (h : ∀ s : Finset M, Subsingleton
-      (groupHomology (Rep.trivial k (Multiplicative (Submodule.span R (s : Set M))) k) n)) :
-    Subsingleton (groupHomology (Rep.trivial k (Multiplicative M) k) n) := by
+    [AddCommGroup M] [Module R M] {A : Rep k (Multiplicative M)} {n : ℕ}
+    (h : ∀ s : Finset M, Subsingleton (groupHomology
+      (res (Submodule.span R (s : Set M)).subtype.toAddMonoidHom.toMultiplicative A) n)) :
+    Subsingleton (groupHomology A n) := by
   let S (s : Finset M) : Subgroup (Multiplicative M) :=
     AddSubgroup.toSubgroup (Submodule.span R (s : Set M)).toAddSubgroup
   have hS : Directed (· ≤ ·) S := Monotone.directed_le fun s t hst ↦
@@ -201,17 +201,10 @@ theorem subsingleton_groupHomology_of_forall_span {R : Type*} [Ring R] {M : Type
     (Multiplicative.mem_toSubgroup _ _).2 <|
       Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_singleton_self _))
   refine ModuleCat.subsingleton_of_isZero (isZero_groupHomology_of_directed hS hG fun s ↦ ?_)
-  let e : S s ≃* Multiplicative (Submodule.span R (s : Set M)) :=
-    { toFun x := Multiplicative.ofAdd ⟨x.val.toAdd, (Multiplicative.mem_toSubgroup _ _).1
-        x.property⟩
-      invFun y := ⟨Multiplicative.ofAdd y.toAdd.val, (Multiplicative.mem_toSubgroup _ _).2
-          y.toAdd.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_mul' _ _ := rfl }
-  have := h s
-  rw [ModuleCat.isZero_iff_subsingleton]
-  -- restricting trivial coefficients to a subgroup gives the trivial representation of it
-  exact e.subsingleton_groupHomology
+  -- Both inclusions reduce to `Subtype.val` on the same underlying span.
+  have hι : (S s).subtype =
+      (Submodule.span R (s : Set M)).subtype.toAddMonoidHom.toMultiplicative := rfl
+  rw [hι]
+  exact ModuleCat.isZero_iff_subsingleton.2 (h s)
 
 end TauCeti.groupHomology

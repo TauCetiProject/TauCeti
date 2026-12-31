@@ -33,7 +33,7 @@ the de Rham isomorphism on classes of degree two with integral periods. In parti
 of the square of the curvature form of a line is computed by the cup square of its first Chern
 class.
 
-On a closed connected oriented four-manifold `M` and `z = [M]`, this is the formula
+On a closed oriented four-manifold `M` and `z = [M]`, this is the formula
 `∫_M φ ∧ θ = ⟨u ⌣ v, [M]⟩` (`TauCeti.integralTopForm_wedge_eq_singularCupPairing`). Representing a
 class is preserved by smooth pullback, in every degree
 (`TauCeti.closedFormHomologyPeriod_mpullback_eq_singularKronecker`).
@@ -484,10 +484,10 @@ theorem closedFormHomologyPeriod_wedge_eq_singularCupPairing [I.Boundaryless]
   linarith
 
 /-- **The integral of a wedge product of closed two-forms is a cup pairing.** Let `M` be a closed
-connected four-manifold oriented by `o`, and `u, v ∈ H²(M; ℤ)`. If the periods of the closed
+four-manifold oriented by `o`, and `u, v ∈ H²(M; ℤ)`. If the periods of the closed
 two-forms `φ` and `θ` are the values of `u` and `v` on `H₂(M; ℤ)`, then
 `∫_M φ ∧ θ = ⟨u ⌣ v, [M]⟩`. -/
-theorem integralTopForm_wedge_eq_singularCupPairing [I.Boundaryless] [ConnectedSpace M]
+theorem integralTopForm_wedge_eq_singularCupPairing [I.Boundaryless]
     [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
     {φ θ : closedForms I M 2}
     {u v : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2}

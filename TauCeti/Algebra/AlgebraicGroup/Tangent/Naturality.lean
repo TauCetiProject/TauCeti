@@ -191,6 +191,22 @@ theorem mapValue_mapValue {D : Type*} [Semiring D] [Algebra R D] (psi : C →ₐ
     mapValue psi (mapValue phi d) = mapValue (psi.comp phi) d := by
   rw [mapValue_comp, LinearMap.comp_apply]
 
+/-- **Automorphisms act on tangent vectors**: postcomposition with a product of automorphisms of the
+coefficient algebra is the composite of the postcompositions. -/
+theorem mapValue_toAlgHom_mul (σ τ : B ≃ₐ[R] B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue ((σ * τ : B ≃ₐ[R] B) : B →ₐ[R] B) d =
+      mapValue (σ : B →ₐ[R] B) (mapValue (τ : B →ₐ[R] B) d) := by
+  rw [mapValue_mapValue]
+  exact congrArg (mapValue · d) (AlgHom.ext fun b ↦ by simp)
+
+/-- The identity automorphism of the coefficient algebra acts trivially on tangent vectors. -/
+@[simp]
+theorem mapValue_toAlgHom_one (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue ((1 : B ≃ₐ[R] B) : B →ₐ[R] B) d = d := by
+  rw [show ((1 : B ≃ₐ[R] B) : B →ₐ[R] B) = AlgHom.id R B from AlgHom.ext fun b ↦ by simp,
+    mapValue_id, LinearMap.id_apply]
+
 /-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
 bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
 @[simp]

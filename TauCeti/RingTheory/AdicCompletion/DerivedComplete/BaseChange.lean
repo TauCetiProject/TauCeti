@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Torsion

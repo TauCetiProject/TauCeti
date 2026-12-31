@@ -46,6 +46,9 @@ the right action `b° = J π(b⋆) J⁻¹` of noncommutative geometry.
   and multiplicative.
 * `LinearIsometryEquiv.conjOperator_algebraMap`: it sends the scalar operator `c` to `conj c`.
 * `LinearIsometryEquiv.conjOperator_star`: it commutes with adjoints.
+* `LinearIsometryEquiv.spectrum_star_conjOperator` and
+  `LinearIsometryEquiv.isStarNormal_star_conjOperator_iff` show that conjugation followed by
+  taking the adjoint preserves the spectrum and normality.
 * `LinearIsometryEquiv.commute_conjOperator_iff`: it preserves and reflects commutation.
 * `LinearIsometryEquiv.fixedSubmodule_eq_top_iff`: every element is fixed exactly when
   `e π(a) e⁻¹ = π(a⋆)` for all `a`.
@@ -113,6 +116,23 @@ theorem commute_conjOperator_iff {A B : E →L[𝕜] E} :
 
 end Normed
 
+/-- Conjugation by a surjective conjugate-linear isometry followed by taking the adjoint
+preserves the spectrum. Only the target needs a Hilbert space structure. -/
+@[simp]
+theorem spectrum_star_conjOperator {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (J : E ≃ₗᵢ⋆[𝕜] F) (P : E →L[𝕜] E) :
+    spectrum 𝕜 (star (J.conjOperator P)) = spectrum 𝕜 P := by
+  let e : (E →L[𝕜] E) ≃* (F →L[𝕜] F) :=
+    { J.conjOperator.toEquiv with map_mul' := J.conjOperator_mul }
+  rw [spectrum.map_star]
+  ext z
+  rw [Set.mem_star, spectrum.mem_iff, spectrum.mem_iff,
+    ← MulEquiv.isUnit_map e (x := algebraMap 𝕜 (E →L[𝕜] E) z - P)]
+  simp only [e, MulEquiv.coe_mk, LinearEquiv.coe_toEquiv, coe_toLinearEquiv, map_sub,
+    conjOperator_algebraMap, starRingEnd_apply]
+
 section InnerProduct
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -130,6 +150,13 @@ theorem conjOperator_star (A : E →L[𝕜] E) :
   rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, e.inner_map_map_comm,
     ContinuousLinearMap.adjoint_inner_right, ← e.inner_map_map_comm, e.apply_symm_apply,
     e.symm_apply_apply]
+
+/-- Conjugating by `e` and taking the adjoint preserves and reflects normality. -/
+@[simp]
+theorem isStarNormal_star_conjOperator_iff (P : E →L[𝕜] E) :
+    IsStarNormal (star (e.conjOperator P)) ↔ IsStarNormal P := by
+  rw [isStarNormal_iff, star_star, Commute.symm_iff, ← conjOperator_star,
+    commute_conjOperator_iff, isStarNormal_iff]
 
 variable {A : Type*} [Semiring A] [Algebra 𝕜 A] [Star A]
 

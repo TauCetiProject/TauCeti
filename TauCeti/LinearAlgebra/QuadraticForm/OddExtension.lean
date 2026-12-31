@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.PurelyTranscendental
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Springer's theorem: anisotropic quadratic forms over extensions of odd degree
@@ -25,6 +26,8 @@ stays anisotropic over `𝔽₈`, but it is isotropic over the quadratic extensi
 * `QuadraticForm.anisotropic_extendScalars_of_odd_finrank`: **Springer's theorem**.
 * `QuadraticForm.anisotropic_extendScalars_iff_of_odd_finrank`: over an extension of odd degree,
   `Q` is anisotropic exactly when it is anisotropic over the base field.
+* `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff_of_odd_finrank`: the same for a
+  homogeneous polynomial of degree two, in any number of variables.
 
 ## Implementation notes
 
@@ -210,3 +213,18 @@ theorem anisotropic_extendScalars_iff_of_odd_finrank (L : Type*) [Field L] [Alge
     fun hQ ↦ anisotropic_extendScalars_of_odd_finrank hQ L hodd⟩
 
 end QuadraticForm
+
+/-- **Springer's theorem** for homogeneous polynomials of degree two: over a field extension `L` of
+`K` of odd degree, such a polynomial has a nontrivial zero exactly when it has one over `K`. -/
+theorem MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff_of_odd_finrank
+    {K σ : Type*} [Field K] {f : MvPolynomial σ K} (hf : f.IsHomogeneous 2) (L : Type*) [Field L]
+    [Algebra K L] (hodd : Odd (Module.finrank K L)) :
+    (map (algebraMap K L) f).Anisotropic ↔ f.Anisotropic := by
+  classical
+  refine ⟨.of_map (algebraMap K L).injective, fun h ↦ ?_⟩
+  have := h.finite_of_constantCoeff_eq_zero (hf.constantCoeff_eq_zero two_ne_zero)
+  have := Fintype.ofFinite σ
+  obtain ⟨Q, rfl⟩ := hf.exists_toMvPolynomial_eq
+  rw [← QuadraticForm.anisotropic_extendScalars_iff_map_toMvPolynomial]
+  exact QuadraticForm.anisotropic_extendScalars_of_odd_finrank
+    ((anisotropic_toMvPolynomial_iff Q).mp h) L hodd

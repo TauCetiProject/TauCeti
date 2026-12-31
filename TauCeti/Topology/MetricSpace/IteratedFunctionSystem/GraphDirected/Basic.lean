@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.MultiDigraph.Walk
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 
+import TauCeti.Topology.MetricSpace.HausdorffDistance
+
 /-!
 # Graph-directed systems and their attractors
 
@@ -32,6 +34,9 @@ those of iterated function systems. It also extends `TauCeti.MultiDigraph V ι`,
 * `TauCeti.GraphIFS.IsAttractor.iUnion_wordMap_image_eq`: for an attractor `K` and every `n`, the
   set `K v` is the union of the images `G.wordMap σ '' K w` over the walks `σ` of length `n` from
   `v`, where `w` is the last vertex of `σ`.
+* `TauCeti.GraphIFS.IsAttractor.subset_of_isClosed`: if nonempty closed sets `C v`, one for each of
+  finitely many vertices, are sent into each other by the maps of the edges, then `K v ⊆ C v` for
+  every attractor `K`.
 * `TauCeti.GraphIFS.isAttractor_iff_isAttractor_toIFS`: over a graph with one vertex, an attractor
   is an attractor of the iterated function system of the maps.
 
@@ -43,7 +48,7 @@ those of iterated function systems. It also extends `TauCeti.MultiDigraph V ι`,
 
 public section
 
-open Set
+open Metric Set
 open scoped NNReal
 
 namespace TauCeti
@@ -145,6 +150,18 @@ theorem iUnion_wordMap_image_eq (hK : G.IsAttractor K) (v : V) (n : ℕ) :
   · obtain ⟨w, σ, hσ, hn, hxσ⟩ := hK.exists_isWalk_mem_wordMap_image hx n
     simp only [mem_iUnion]
     exact ⟨w, σ, ⟨hσ, hn⟩, hxσ⟩
+
+/-- Let `C` be a family of nonempty closed sets, one for each of finitely many vertices, such that
+the map of each edge sends the set of its target into the set of its source. Then every attractor
+lies in `C`, vertex by vertex. For one vertex this is
+`TauCeti.IFS.IsAttractor.subset_of_isClosed`. -/
+theorem subset_of_isClosed [Finite V] (hK : G.IsAttractor K) {C : V → Set X}
+    (hC : ∀ v, IsClosed (C v)) (hne : ∀ v, (C v).Nonempty)
+    (hinv : ∀ e, MapsTo (G e) (C (G.tgt e)) (C (G.src e))) (v : V) : K v ⊆ C v := by
+  refine subset_of_forall_exists_infDist_le_mul hK.isCompact hC hne (fun w x hx ↦ ?_) v
+  obtain ⟨e, rfl, y, hy, rfl⟩ := hK.mem_iff.1 hx
+  exact ⟨G.tgt e, y, hy, G.ratio e, mod_cast G.ratio_lt_one e,
+    (G.lipschitz e).infDist_le_mul_infDist_of_mapsTo (hinv e) (hne _) y⟩
 
 end IsAttractor
 

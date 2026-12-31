@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Support
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # The support of a finite module and the rank of its reductions
@@ -21,15 +26,23 @@ Let `M` be a finite module over a commutative ring `R` and `𝔭` a prime ideal 
 Over a domain, a module that is not torsion has a vector killed by no nonzero scalar, so its
 support is the whole prime spectrum.
 
+The cokernel of a linear map `f` to a finite module is finite, so if `f` is surjective over the
+residue field of `𝔭`, then `𝔭` does not lie in the support of the cokernel, and `f` is surjective
+over a basic open neighbourhood of `𝔭`.
+
 ## Main results
 
 * `Module.mem_support_iff_rank_quotient_smul_top_pos`: for a finite module `M`, `𝔭` lies in the
   support of `M` iff `M ⧸ 𝔭 M` has positive rank over `R ⧸ 𝔭`.
 * `Module.mem_support_of_not_isTorsion`: over a domain, every prime lies in the support of a
   module that is not torsion.
+* `LinearMap.exists_surjective_baseChange_away_of_residueField`: a map to a finite module which is
+  surjective over the residue field of `𝔭` is surjective over some `R[1/f]` with `f ∉ 𝔭`.
 -/
 
 public section
+
+open TensorProduct
 
 namespace Module
 
@@ -60,3 +73,21 @@ theorem mem_support_of_not_isTorsion [IsDomain R] (hM : ¬ Module.IsTorsion R M)
   exact hr 𝔭.asIdeal.zero_mem
 
 end Module
+
+/-- **Surjectivity spreads out from a fibre.** A linear map to a finite module which is surjective
+over the residue field of a prime `𝔭` is surjective over a basic open neighbourhood of `𝔭`. -/
+theorem LinearMap.exists_surjective_baseChange_away_of_residueField {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Finite R N]
+    (u : M →ₗ[R] N) (𝔭 : Ideal R) [𝔭.IsPrime]
+    (hu : Function.Surjective (u.baseChange 𝔭.ResidueField)) :
+    ∃ f ∉ 𝔭, Function.Surjective (u.baseChange (Localization.Away f)) := by
+  have h : Subsingleton (𝔭.ResidueField ⊗[R] (N ⧸ range u)) :=
+    (Submodule.baseChange_eq_top_iff_subsingleton _ _).1 <| by
+      rw [← range_baseChange, range_eq_top.2 hu]
+  obtain ⟨f, hf, hfN⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero h
+  refine ⟨f, Ideal.algebraMap_residueField_eq_zero.not.1 hf,
+    baseChange_surjective_of_isTorsion'_coker (S := .powers f) u ?_ ?_⟩
+  · rintro _ ⟨n, rfl⟩
+    rw [map_pow]
+    exact (IsLocalization.Away.algebraMap_isUnit f).pow n
+  · exact fun {x} ↦ ⟨⟨f, Submonoid.mem_powers f⟩, hfN x⟩
