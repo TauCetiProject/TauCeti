@@ -87,7 +87,7 @@ theorem orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom
 
 /-- **The orbit closure is the zero locus of the kernel of the orbit map** `A → H`, for the section
 `x` of `X = Spec A` that is given by `q : A → R`. If `H` is flat, this kernel is a stable ideal by
-`coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
+`AlgHom.coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
 theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]} {q : A →ₐ[R] R}
     (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :

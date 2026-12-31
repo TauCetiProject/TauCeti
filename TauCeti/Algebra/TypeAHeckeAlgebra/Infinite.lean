@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Subalgebra.Prefix
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -201,12 +202,7 @@ theorem T_mul_self (i : ℕ) : T q i * T q i = ((q : R) - ↑q⁻¹) • T q i +
 roots `q` and `-q⁻¹`. -/
 theorem T_sub_algebraMap_mul_T_add_algebraMap_eq_zero (i : ℕ) :
     (T q i - algebraMap R _ (q : R)) * (T q i + algebraMap R _ (↑q⁻¹ : R)) = 0 := by
-  have hq : algebraMap R (InfiniteTypeAHeckeAlgebra R q) (q : R) *
-      algebraMap R _ (↑q⁻¹ : R) = 1 := by
-    simp [← map_mul]
-  simp only [sub_mul, mul_add, T_mul_self, ← Algebra.commutes _ (T q i), hq,
-    Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, Units.mul_inv, map_one, T_mul_self]
 
 /-- Two generators on adjacent pairs of strands satisfy the braid relation. -/
 theorem T_braid (i : ℕ) : T q i * T q (i + 1) * T q i = T q (i + 1) * T q i * T q (i + 1) := by
@@ -724,6 +720,19 @@ instance [Nontrivial R] : Nontrivial (InfiniteTypeAHeckeAlgebra R q) :=
 end Characters
 
 section WenzlProjection
+
+/-- A represented generator and its rescaled translate belong to the same subalgebras.
+The translate is the native eigenprojection when `s = q + q⁻¹`. -/
+theorem _root_.AlgHom.eigenprojection_mem_iff {R A : Type*} [CommRing R] [Semiring A]
+    [Algebra R A]
+    {q : Rˣ} (π : InfiniteTypeAHeckeAlgebra R q →ₐ[R] A) (s : Rˣ) (i : ℕ) (S : Subalgebra R A) :
+    π ((↑s⁻¹ : R) • (InfiniteTypeAHeckeAlgebra.T q i + algebraMap R _ (↑q⁻¹ : R))) ∈ S ↔
+      π (InfiniteTypeAHeckeAlgebra.T q i) ∈ S := by
+  let : Ring A := Algebra.semiringToRing R
+  rw [map_smul, map_add, AlgHom.commutes]
+  simp only [← Subalgebra.mem_toSubmodule]
+  rw [S.toSubmodule.smul_mem_iff_of_isUnit (s⁻¹).isUnit,
+    S.toSubmodule.add_mem_iff_left (algebraMap_mem S _)]
 
 /-- **Comparison of Wenzl's projection with the native eigenprojection.** Let `u = 1 + q ^ 2`
 be a unit, so `q⁻¹ * u = q + q⁻¹`. Wenzl's projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)` equals

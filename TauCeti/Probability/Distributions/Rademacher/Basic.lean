@@ -12,8 +12,10 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
+import TauCeti.Probability.Independence.Randomization
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -327,11 +329,17 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
-/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
-theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
-    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
-  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
-  simpa only [Complex.norm_real, id_eq] using HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+/-- Real signs, viewed as real or complex scalars, have modulus one almost surely. -/
+theorem ae_norm_eq_one_map_ofReal_rademacherMeasure {𝕜 : Type*} [RCLike 𝕜] :
+    ∀ᵐ c ∂rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜), ‖c‖ = 1 := by
+  apply (ae_map_iff RCLike.continuous_ofReal.measurable.aemeasurable
+    (measurableSet_eq_fun measurable_norm measurable_const)).2
+  simpa only [RCLike.norm_ofReal, Real.norm_eq_abs, id_eq] using
+    HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+
+/-- Real signs, viewed as complex coefficients, have a law invariant under negation. -/
+instance : (rademacherMeasure.map Complex.ofReal).IsNegInvariant :=
+  Measure.isNegInvariant_map rademacherMeasure (f := Complex.ofRealCLM) (by fun_prop)
 
 /-- A real variable with law `rademacherMeasure` squares to one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
@@ -340,6 +348,20 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
     ∀ᵐ ω ∂μ, ε ω ^ 2 = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
+
+/-- The product of two independent fair signs is independent of either factor separately. -/
+theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_of_hasLaw_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ} (h : IndepFun r s P)
+    (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
+    IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by
+  have := hr.isProbabilityMeasure
+  have hrneg : (P.map r).IsNegInvariant := by rw [hr.map_eq]; infer_instance
+  have hsneg : (P.map s).IsNegInvariant := by rw [hs.map_eq]; infer_instance
+  exact ⟨h.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hr.aemeasurable
+      (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hr.map_eq) hs.aemeasurable,
+    by simpa only [mul_comm] using
+      h.symm.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hs.aemeasurable
+        (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hs.map_eq) hr.aemeasurable⟩
 
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/

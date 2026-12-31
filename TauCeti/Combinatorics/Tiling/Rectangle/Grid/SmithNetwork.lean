@@ -27,7 +27,7 @@ path on the `m + 1` segments of the grid. The `k` tiles of a row are parallel wi
   `m v / (k u)`, that of `m` resistors in series, each made of `k` parallel ones.
 * `TauCeti.RectTiling.voltage_grid`: the voltage of the unit current from the top to the bottom
   edge grows linearly with the level.
-* `TauCeti.RectTiling.sum_prod_edgeCond_grid`: the total weight of the spanning trees is
+* `TauCeti.RectTiling.sum_forestWeight_edgeCond_grid`: the total weight of the spanning trees is
   `(k u / v) ^ m`.
 * `TauCeti.RectTiling.card_spanningTree_smithMultigraph_grid`: the multigraph with one wire per tile
   has `k ^ m` spanning trees, since each of them chooses one tile from each row.
@@ -149,11 +149,11 @@ private theorem card_edgeFinset_smithNetwork_grid
 /-- **Spanning trees of a grid.** The total weight of the spanning trees of the Smith network of a
 grid is `(k u / v) ^ m`. When the tiles are squares this is `k ^ m`, the number of ways to choose
 one tile from each row. -/
-theorem sum_prod_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph.Adj] :
+theorem sum_forestWeight_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph.Adj] :
     ∑ T ∈ (grid k m hu hv).smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, (grid k m hu hv).smithNetwork.edgeCond e = (k * (u / v)) ^ m := by
+      forestWeight (grid k m hu hv).smithNetwork.edgeCond T = (k * (u / v)) ^ m := by
   rw [(isTree_smithNetwork_grid k m hu hv).spanningTrees_eq, Finset.sum_singleton]
-  exact (Finset.prod_eq_pow_card fun e he =>
+  exact (forestWeight_eq_pow_card fun e he =>
     edgeCond_grid_of_mem_edgeSet k m hu hv (mem_edgeFinset.1 he)).trans
       (congrArg _ (card_edgeFinset_smithNetwork_grid k m hu hv))
 

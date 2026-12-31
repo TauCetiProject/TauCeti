@@ -737,8 +737,7 @@ private theorem eq_zero_of_integral_norm_sq_nonpos {θ : SmoothForm IB B ℝ 1}
   have hint : ∫ x, (‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) ∂riemannianVolume IB B = 0 :=
     le_antisymm hle (integral_nonneg hN₀)
   have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
-  have hN₁ := (hN.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg hN₀ hN.integrable_of_compactSpace).1 hint)
+  have hN₁ := hN.eq_zero_of_integral_eq_zero_of_nonneg hN₀ hint
   have h (x : B) : ‖θ♯ x‖ ^ 2 = 0 ∧ ‖φ x‖ ^ 2 = 0 :=
     (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 (congrFun hN₁ x)
   refine ⟨Subtype.ext (funext fun x ↦ RoughForm.metricDual_eq_zero_iff.1 ?_), funext fun x ↦ ?_⟩

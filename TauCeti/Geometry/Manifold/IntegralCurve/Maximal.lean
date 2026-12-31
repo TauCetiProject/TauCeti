@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.IntegralCurve.Extension
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # The maximal integral curve of a vector field
@@ -217,34 +216,24 @@ theorem zero_mem_maximalIntegralCurveInterval_of_nonempty
 
 end TauCeti
 
-private theorem exists_neg_pos_mem_maximalIntegralCurveInterval
-    (h : (maximalIntegralCurveInterval v x).Nonempty) :
-    (∃ a ∈ maximalIntegralCurveInterval v x, a < 0) ∧
-    (∃ b ∈ maximalIntegralCurveInterval v x, 0 < b) := by
-  have h0 := isOpen_maximalIntegralCurveInterval.mem_nhds
-    (TauCeti.zero_mem_maximalIntegralCurveInterval_of_nonempty h)
-  obtain ⟨a, ha, has⟩ := Filter.Eventually.exists_lt h0
-  obtain ⟨b, hb, hbs⟩ := Filter.Eventually.exists_gt h0
-  exact ⟨⟨a, has, ha⟩, b, hbs, hb⟩
-
 /-- The maximal interval of existence contains an open interval with the same right endpoint and a
 negative left endpoint. In particular a finite least upper bound of the interval is positive. -/
 theorem exists_Ioo_subset_maximalIntegralCurveInterval_of_isLUB
     (hb : IsLUB (maximalIntegralCurveInterval v x) b) :
-    ∃ a < (0 : ℝ), 0 < b ∧ Ioo a b ⊆ maximalIntegralCurveInterval v x := by
-  obtain ⟨⟨a, ha, ha0⟩, hp⟩ := exists_neg_pos_mem_maximalIntegralCurveInterval hb.nonempty
-  exact ⟨a, ha0, (lt_isLUB_iff hb).2 hp, Ioo_subset_Ico_self.trans
-    (ordConnected_maximalIntegralCurveInterval.Ico_subset_of_isLUB ha hb)⟩
+    ∃ a < (0 : ℝ), 0 < b ∧ Ioo a b ⊆ maximalIntegralCurveInterval v x :=
+  isOpen_maximalIntegralCurveInterval.exists_Ioo_subset_of_isLUB
+    ordConnected_maximalIntegralCurveInterval
+    (TauCeti.zero_mem_maximalIntegralCurveInterval_of_nonempty hb.nonempty) hb
 
 /-- The maximal interval of existence contains an open interval with the same left endpoint and a
 positive right endpoint. In particular a finite greatest lower bound of the interval is
 negative. -/
 theorem exists_Ioo_subset_maximalIntegralCurveInterval_of_isGLB
     (ha : IsGLB (maximalIntegralCurveInterval v x) a) :
-    ∃ b > (0 : ℝ), a < 0 ∧ Ioo a b ⊆ maximalIntegralCurveInterval v x := by
-  obtain ⟨hn, ⟨b, hb, hb0⟩⟩ := exists_neg_pos_mem_maximalIntegralCurveInterval ha.nonempty
-  exact ⟨b, hb0, (isGLB_lt_iff ha).2 hn, Ioo_subset_Ioc_self.trans
-    (ordConnected_maximalIntegralCurveInterval.Ioc_subset_of_isGLB hb ha)⟩
+    ∃ b > (0 : ℝ), a < 0 ∧ Ioo a b ⊆ maximalIntegralCurveInterval v x :=
+  isOpen_maximalIntegralCurveInterval.exists_Ioo_subset_of_isGLB
+    ordConnected_maximalIntegralCurveInterval
+    (TauCeti.zero_mem_maximalIntegralCurveInterval_of_nonempty ha.nonempty) ha
 
 /-- Local existence puts the initial time in the maximal interval of existence. -/
 theorem zero_mem_maximalIntegralCurveInterval [CompleteSpace E] [IsManifold I 1 M]

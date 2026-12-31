@@ -12,10 +12,10 @@ public import TauCeti.Analysis.Sobolev.Cylinder.Density
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # Stabilizing Fredholm operators on the cylinder by test sections and smooth sections
@@ -163,27 +163,12 @@ theorem exists_periodic_of_mem_smoothSectionLp {T : ℝ} {η : Lp W 2 stripMeasu
       (∀ s t, T < |s| → ξ (s, t) = 0) ∧ η =ᵐ[stripMeasure] ξ := by
   obtain ⟨ξ, hξ, hξs, hηξ⟩ := hη
   have hξ0 {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) : ξ z = 0 := image_eq_zero_of_notMem_tsupport hz
-  -- The support of `ξ` is compact, so it stays below some level `t = 1 - ε`.
-  have hK : IsCompact (tsupport ξ) := (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset
-    (isClosed_tsupport ξ) (hξs.trans (prod_mono subset_rfl Ioo_subset_Icc_self))
-  obtain ⟨ε, hε, hεK⟩ : ∃ ε > 0, ∀ z ∈ tsupport ξ, z.2 < 1 - ε := by
-    rcases (tsupport ξ).eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    obtain ⟨z₀, hz₀, hmax⟩ := hK.exists_isMaxOn h continuous_snd.continuousOn
-    exact ⟨(1 - z₀.2) / 2, by linarith [(hξs hz₀).2.2], fun z hz ↦ by
-      linarith [isMaxOn_iff.1 hmax z hz, (hξs hz₀).2.2]⟩
-  -- Hence `ξ` vanishes, and so is periodic, on `ℝ × (-ε, 0)`.
-  have hper (s : ℝ) {t : ℝ} (ht : -ε < t) (ht0 : t < 0) : ξ (s, t + 1) = ξ (s, t) := by
-    rw [hξ0 fun h ↦ (hεK _ h).not_ge (by dsimp; linarith),
-      hξ0 fun h ↦ (hξs h).2.1.not_gt (by dsimp; linarith)]
-  refine ⟨fun z ↦ ξ (z.1, Int.fract z.2), contDiff_iff_contDiffAt.2 fun z ↦ ?_,
+  refine ⟨fun z ↦ ξ (z.1, Int.fract z.2),
+    contDiff_comp_fract_snd hξ (hξs.trans (prod_mono (subset_univ _) subset_rfl)),
     fun s t ↦ by simp [Int.fract_add_one],
     fun s t hs ↦ hξ0 fun h ↦ (abs_le.2 (hξs h).1).not_gt hs, ?_⟩
-  · have hc : ContDiff ℝ ∞ fun w : ℝ × ℝ ↦ ξ (w.1, w.2 - ⌊z.2⌋) :=
-      hξ.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const))
-    exact hc.contDiffAt.congr_of_eventuallyEq (apply_fract_snd_eventuallyEq hε hper z)
-  · filter_upwards [hηξ, ae_mem_openStrip] with z hz hz'
-    rw [hz, Int.fract_eq_self.2 ⟨hz'.2.1.le, hz'.2.2⟩]
+  filter_upwards [hηξ, ae_mem_openStrip] with z hz hz'
+  rw [hz, Int.fract_eq_self.2 ⟨hz'.2.1.le, hz'.2.2⟩]
 
 /-- The cutoff `ψₙ(t) = β((n + 1) t - 1) β((n + 1) (1 - t) - 1)`, for `β` the smooth transition
 from `0` to `1`: it vanishes for `t ≤ 1 / (n + 1)` and for `t ≥ 1 - 1 / (n + 1)`, and it takes

@@ -31,7 +31,8 @@ complete Bernstein functions.
 ## Main results
 
 * `DiffContOnCl.circleAverage_herglotzRieszKernel_smul_re_add`: the Herglotz formula on a disc,
-  recovering a holomorphic function from the boundary values of its real part.
+  recovering a holomorphic function, continuous up to the boundary, from the boundary values of its
+  real part and the imaginary part of its value at the centre.
 * `MeasureTheory.Measure.herglotzTransform`: the Herglotz transform of a measure on the circle.
 * `MeasureTheory.Measure.hasDerivAt_herglotzTransform`: the derivative of the transform of a finite
   measure at a point of the disc.
@@ -124,7 +125,8 @@ private lemma circleAverage_herglotzRieszKernel_smul_re_add_of_center_zero
 /-- **The Herglotz formula** on a disc: a function holomorphic on a disc and continuous up to its
 boundary is the Herglotz–Riesz integral of its boundary real part, plus the imaginary constant
 `(f c).im * I`. Unlike the Poisson formula, which recovers `f` from all of its boundary values,
-this recovers `f` from the boundary values of its real part alone. -/
+this uses only the boundary values of its real part, which determine `f` up to an imaginary
+constant, together with `(f c).im`, which fixes that constant. -/
 theorem _root_.DiffContOnCl.circleAverage_herglotzRieszKernel_smul_re_add
     (hf : DiffContOnCl ℂ f (ball c R)) (hw : w ∈ ball c R) :
     circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • ((f ζ).re : ℂ)) c R + (f c).im * I =
@@ -254,8 +256,9 @@ theorem _root_.MeasureTheory.Measure.herglotzTransform_add_one_ne_zero
   linarith [μ.re_herglotzTransform_nonneg hz]
 
 /-- The dilations `w ↦ F (r * w)`, `0 ≤ r < 1`, of a holomorphic function on the unit disc with
-nonnegative real part are Herglotz transforms: the representing measure has density
-`(F (r * z)).re` with respect to normalized arc length on the circle. -/
+nonnegative real part are Herglotz transforms plus the imaginary constant `(F 0).im * I`: the
+representing measure has density `(F (r * z)).re` with respect to normalized arc length on the
+circle. -/
 private lemma exists_isFiniteMeasure_comp_mul_eq_integral_add_div_sub
     {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F (ball 0 1))
     (hre : ∀ w ∈ ball (0 : ℂ) 1, 0 ≤ (F w).re) {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r < 1) :

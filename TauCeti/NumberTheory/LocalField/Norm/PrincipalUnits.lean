@@ -53,7 +53,7 @@ theorem principalUnitNorm_self :
   intro x
   apply Subtype.ext
   apply Units.ext
-  simp [Algebra.norm_self]
+  simp
 
 section Tower
 

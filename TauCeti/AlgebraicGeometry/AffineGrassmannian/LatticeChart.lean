@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.WindowTransition
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Projective
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.TensorWindow
 
 /-!

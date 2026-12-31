@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -228,6 +229,57 @@ theorem slope_factor_mem_Icc (F : W.HNFiltration X) {i : ℕ} (hi : i < F.n) :
   have hn : 0 < F.n := by omega
   rw [W.muPlus_eq_slope_factor_zero F hn, W.muMinus_eq_slope_factor_last F]
   exact ⟨F.phase_factor_le (by omega) (by omega), F.phase_factor_le (Nat.zero_le i) hi⟩
+
+/-- The slope of a filtered object is at least its lower extreme slope, also when the last
+factor has infinite slope or the filtration is empty. -/
+theorem muMinus_le_slope (F : W.HNFiltration X) : W.muMinus X ≤ W.slope X := by
+  refine WithTop.forall_coe_le_iff_le.mp fun b hb ↦ W.coe_le_slope_iff.mpr ?_
+  rw [F.abelianK0_of_eq_sum_factor, map_sum]
+  simp only [Complex.im_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_le_sum fun i hi ↦ W.coe_le_slope_iff.mp
+    (hb.trans (W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).1)
+
+open TauCeti in
+/-- If a monomorphism `i : A ⟶ X` has a filtered cokernel and `A` has real charge, that charge
+lies between `Re Z(X) + b Im Z(X)` and zero for any finite `b ≤ μ⁻(X)`. -/
+theorem re_centralCharge_mem_Icc_of_im_eq_zero {A : C} (i : A ⟶ X) [Mono i]
+    (G : W.HNFiltration (cokernel i)) {b : ℝ} (hb : (b : WithTop ℝ) ≤ W.muMinus X)
+    (hA : (W.centralCharge (AbelianK0.of A)).im = 0) :
+    (W.centralCharge (AbelianK0.of A)).re ∈
+      Set.Icc ((W.centralCharge (AbelianK0.of X)).re +
+        b * (W.centralCharge (AbelianK0.of X)).im) 0 := by
+  have hμ : W.muMinus X ≤ W.muMinus (cokernel i) := by
+    refine W.muMinus_le_of_epi_of_bddBelow (cokernel.π i)
+      ⟨W.muMinus (cokernel i), ?_⟩
+    rintro _ ⟨B, f, hB, hf, rfl⟩
+    by_cases h : i ≫ f = 0
+    · refine W.muMinus_le_slope_of_ne_zero G hB (f := cokernel.desc i f h) ?_
+      exact fun he ↦ hf (by simpa using congrArg (cokernel.π i ≫ ·) he)
+    · have hne : ¬ IsZero A := fun hz ↦ h (hz.eq_of_src _ _)
+      exact (le_top.trans_eq (W.slope_eq_top_iff.mpr hA).symm).trans
+        ((isSemistable_of_im_eq_zero hne hA).slope_le_of_ne_zero hB h)
+  have hq := W.coe_le_slope_iff.mp (hb.trans (hμ.trans (W.muMinus_le_slope G)))
+  constructor
+  · rw [AbelianK0.of_eq_add_of_cokernel i, map_add, Complex.add_re, Complex.add_im,
+      hA, zero_add]
+    linarith
+  · have h := (W.coe_le_slope_iff (X := A) (b := 0)).mp
+      (by rw [W.slope_eq_top_iff.mpr hA]; exact le_top)
+    simpa using h
+
+/-- The slope of a nonzero filtered object is at most its upper extreme slope. -/
+theorem slope_le_muPlus (F : W.HNFiltration X) (hX : ¬ IsZero X) :
+    W.slope X ≤ W.muPlus X := by
+  cases h : W.muPlus X using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe b =>
+    have hb (i : ℕ) (hi : i ∈ Finset.range F.n) := W.slope_le_coe_iff.mp
+      ((W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).2.trans_eq h)
+    rw [W.slope_le_coe_iff, F.abelianK0_of_eq_sum_factor, map_sum]
+    simp only [Complex.im_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+    exact ⟨Finset.sum_pos (fun i hi ↦ (hb i hi).1)
+      (Finset.nonempty_range_iff.mpr (F.n_eq_zero_iff.not.mpr hX)),
+      Finset.sum_le_sum fun i hi ↦ (hb i hi).2⟩
 
 /-- The upper slope bound defining the torsion-free class can be tested on every factor. -/
 theorem muPlus_le_iff (F : W.HNFiltration X) (hX : ¬ IsZero X) {b : WithTop ℝ} :

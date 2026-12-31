@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Uncut
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Segment
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
 import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
@@ -886,8 +887,6 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
           Φ Ψ hμG hR hRe hΦ.exists_contMDiffSection_apply_eq hRG
           (hΦ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
           (hΨ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top) := by
-  have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ G (M₁ × M₂) :=
-    ContMDiffSMul.contMDiffConstSMul IG
   borelize G
   -- Synthesizing these once, outside the applications below, keeps their elaboration cheap.
   have : MeasurableMul G := inferInstance
@@ -909,16 +908,9 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
     exact (hΦ.contMDiff_apply_section hsmul s.contMDiff).comp
       (((contMDiff_inv IG ∞).comp contMDiff_fst).prodMk contMDiff_snd)
   -- The Haar average `Q` of `P` is an equivariant classical operator of order `m`.
-  refine
-    (exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
-      (haarProb G) (IG := IG)
-      (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ G (M₁ × M₂))
-      (Φ := fun g x ↦ (Ψ g x).toContinuousLinearMap)
-      (Ψ := fun g x ↦
-        (Φ.linearIsometryEquiv g x).symm.toContinuousLinearEquiv.toContinuousLinearMap)
-      hsmul (IsometricBundleAction.isContMDiff_iff.1 hΨ) hΦ.contMDiffOn_linearIsometryEquiv_symm σ
-      (fun g s y ↦ (hσΦ g s _).trans (Φ.linearIsometryEquiv_symm_apply_section g s y).symm)
-      Φ Ψ (fun _ _ _ ↦ rfl) hσΦ hP).elim fun Q hQ ↦ ?_
+  open sectionClassicalPseudodifferentialOperators in
+  obtain ⟨A, hAP, hAPG, -⟩ :=
+    exists_continuousLinearMap_haarAverage_of_isContMDiff (m := m) hΦ hΨ (haarProb G)
   -- It is elliptic, with the equivariant index of `R`, since `P` is positive relative to `A`;
   -- and it has the equivariant index of `T`, since `P` is close to `T`.
   refine (exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos
@@ -926,8 +918,10 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
     (he' := he') (φ := φ) (t' := t') (θ := θ) (hθ := hθ) (β' := β') (hφ := hφ) (hθφ := hθφ)
     (hμG := hμG)
     hΦ hΨ σ hσΦ χ hk hq₁ hq₂ hq₁pos hq₂pos hm ha hb ha' hb' hE₀ hE₁ hF₀ hF₁ hAG hAχG (haarProb G)
-    hP hPA hQ.1 (fun s x f ↦ (hQ.2.1 s x f).2) hQ.2.2 hR hRe hRG hRA).elim fun hQe hQR ↦ ?_
-  exact (hδ.2 P Q hP hPT hQ.1 hQe fun s x f ↦ (hQ.2.1 s x f).2).symm.trans hQR
+    hP hPA (A ⟨P, hP⟩).property (fun s x f ↦ (hAP ⟨P, hP⟩ σ hσΦ s x f).2) (hAPG ⟨P, hP⟩) hR hRe
+    hRG hRA).elim fun hQe hQR ↦ ?_
+  exact (hδ.2 P _ hP hPT (A ⟨P, hP⟩).property hQe fun s x f ↦
+    (hAP ⟨P, hP⟩ σ hσΦ s x f).2).symm.trans hQR
 
 end Uncut
 

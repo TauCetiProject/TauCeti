@@ -54,6 +54,10 @@ computation describes `I.map C` by its coefficients and shows that it is prime w
 Reducing to finitely generated subideals, `X` is a nonzerodivisor modulo `I.map C` for every
 ideal `I`.
 
+For any `f : R →+* S`, a product of `n` series in the kernel of `R⟦X⟧ →+* S⟦X⟧` has coefficients in
+`(ker f) ^ n`. So this kernel is nilpotent when `ker f` is, even if `ker f` is not finitely
+generated.
+
 Finally, the ideals `(X ^ n)` intersect in `0`, so a series is determined by its images in the
 truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 
@@ -70,6 +74,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
 * `PowerSeries.mk_span_X_eq_iff`: two power series are congruent modulo `(X)` exactly when their
   constant coefficients agree.
+* `PowerSeries.span_X_pair_eq_top_iff`: the ideal `(X, f)` is the unit ideal exactly when the
+  constant coefficient of `f` is a unit.
 * `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
@@ -100,6 +106,11 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   maximal ideal has no nonzero torsion on `R⟦X⟧ ⧸ (ϖ ^ m)` for a prime `ϖ` of a local domain.
 * `PowerSeries.sq_map_eq_zero_of_coeff_mem`: a series with coefficients in `J` squares to zero
   after mapping along a ring homomorphism whose kernel contains `J * J`.
+* `PowerSeries.coeff_mem_ker_pow`, `PowerSeries.isNilpotent_ker_map`,
+  `PowerSeries.isNilpotent_ker_mapAlgHom`: the series in the `n`th power of `ker (map f)` have
+  coefficients in `(ker f) ^ n`, so `ker (map f)` is nilpotent when `ker f` is.
+* `PowerSeries.mapAlgHom_surjective`: a surjective homomorphism of coefficient algebras is
+  surjective on power series.
 * `PowerSeries.iInf_span_X_pow_eq_bot`, `PowerSeries.eq_of_forall_mk_span_X_pow_eq`: the ideals
   `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.span_X_pow_pow_le`, `PowerSeries.span_X_pow_le_comap_mapAlgHom`: the powers of
@@ -199,6 +210,15 @@ theorem mk_span_X_eq_iff {f g : S⟦X⟧} :
       constantCoeff f = constantCoeff g := by
   rw [← (quotientSpanXAlgEquiv ℕ S).injective.eq_iff, quotientSpanXAlgEquiv_mk,
     quotientSpanXAlgEquiv_mk]
+
+/-- The ideal `(X, f)` of `R⟦X⟧` is the unit ideal if and only if the constant coefficient of `f` is
+a unit of `R`. -/
+theorem span_X_pair_eq_top_iff {R : Type*} [CommRing R] {f : R⟦X⟧} :
+    Ideal.span {X, f} = ⊤ ↔ IsUnit (constantCoeff f) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp))
+    (isUnit_iff_constantCoeff.2 h)⟩
+  obtain ⟨a, b, hab⟩ := Ideal.mem_span_pair.1 ((Ideal.eq_top_iff_one _).1 h)
+  exact .of_mul_eq_one_right (constantCoeff b) (by simpa using congrArg constantCoeff hab)
 
 /-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
 for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/
@@ -481,6 +501,51 @@ theorem sq_map_eq_zero_of_coeff_mem {A B : Type*} [Semiring A] [Semiring B] (φ 
   ext n
   rw [sq, ← map_mul, coeff_map, map_zero, ← RingHom.mem_ker]
   exact hJ (coeff_mul_mem_ideal_mul_ideal_of_coeff_mem_ideal' hf hf n)
+
+section KerPow
+
+variable {A B : Type*} [Semiring A] [Semiring B]
+
+/-- The coefficients of an element of the `n`th power of the kernel of the coefficientwise map
+`A⟦X⟧ →+* B⟦X⟧` induced by `f` lie in `(ker f) ^ n`. -/
+theorem coeff_mem_ker_pow {f : A →+* B} {n : ℕ} {x : A⟦X⟧} (hx : x ∈ RingHom.ker (map f) ^ n)
+    (k : ℕ) : coeff k x ∈ RingHom.ker f ^ n := by
+  induction n generalizing x k with
+  | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
+  | succ n ih =>
+    rw [Submodule.pow_succ] at hx ⊢
+    induction hx using Submodule.mul_induction_on' generalizing k with
+    | mem_mul_mem y hy z hz =>
+      refine coeff_mul_mem_ideal_mul_ideal_of_coeff_mem_ideal' (ih hy) (fun i ↦ ?_) k
+      rw [RingHom.mem_ker, ← coeff_map, RingHom.mem_ker.1 hz, map_zero]
+    | add y _ z _ hy hz =>
+      rw [map_add]
+      exact add_mem (hy k) (hz k)
+
+/-- If the kernel of a homomorphism of coefficient rings is nilpotent, then so is the kernel of the
+induced homomorphism of power series. -/
+theorem isNilpotent_ker_map {f : A →+* B} (hf : IsNilpotent (RingHom.ker f)) :
+    IsNilpotent (RingHom.ker (map f)) := by
+  obtain ⟨n, hn⟩ := hf
+  refine ⟨n, (Submodule.eq_bot_iff _).2 fun x hx ↦ ext fun k ↦ ?_⟩
+  simpa [hn] using coeff_mem_ker_pow hx k
+
+variable {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B] {φ : A →ₐ[R] B}
+
+/-- If the kernel of a homomorphism of coefficient algebras is nilpotent, then so is the kernel of
+the induced homomorphism of power series. -/
+theorem isNilpotent_ker_mapAlgHom (hφ : IsNilpotent (RingHom.ker (φ : A →+* B))) :
+    IsNilpotent (RingHom.ker (mapAlgHom φ : A⟦X⟧ →+* B⟦X⟧)) := by
+  have h : (mapAlgHom φ : A⟦X⟧ →+* B⟦X⟧) = map (φ : A →+* B) := RingHom.ext (mapAlgHom_apply φ)
+  rw [h]
+  exact isNilpotent_ker_map hφ
+
+/-- A surjective homomorphism of coefficient algebras is surjective on power series. -/
+theorem mapAlgHom_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (mapAlgHom φ : A⟦X⟧ →ₐ[R] B⟦X⟧) := fun y ↦
+  (map_surjective (φ : A →+* B) hφ y).imp fun x hx ↦ (mapAlgHom_apply φ x).trans hx
+
+end KerPow
 
 section XPow
 

@@ -7,9 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ZeroLocus
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Quotient
 import TauCeti.AlgebraicGeometry.Cover.Open
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Sets.OpenCover
+-- The chart formula for `projModelPoint` is needed only in the proof of the projection rule.
+import all TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
 
 /-!
 # Morphisms to a Weierstrass cubic defined by sections
@@ -31,6 +34,10 @@ overlap because their ratio vectors differ by a unit.
   equation for the coefficients of the sections in a local frame gives it for their ratios.
 * `WeierstrassCurve.ι_projModelMapOfSections`: on each chart it is the point given by the
   ratios.
+* `WeierstrassCurve.projModelMapOfSections_projι`: composing with the cubic immersion recovers
+  the projective map defined by the three sections.
+* `WeierstrassCurve.sectionEquation_iff_exists_comp_projι_eq`: the chart equations hold exactly
+  when the projective map factors through the cubic.
 * `WeierstrassCurve.eq_projModelMapOfSections_iff`: it is the only morphism with these
   restrictions to the charts.
 * `WeierstrassCurve.projModelMapOfSections_preimage_basicOpen`: the inverse image of the chart
@@ -146,6 +153,99 @@ theorem ι_projModelMapOfSections (i : Fin 3) :
     (L.obj.nonvanishingLocus (s i)).ι ≫ W.projModelMapOfSections L s c h hcover =
       W.localProjModelMap L s c h i :=
   Scheme.Cover.ι_glueMorphisms (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)) _ _ i
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-- On each frame chart of three sections satisfying the chart equations, composing the
+local map to the cubic with its immersion gives the local projective map. -/
+@[simp]
+theorem localProjModelMap_projι (i : Fin 3) :
+    W.localProjModelMap L s c h i ≫ W.toProjective.homogeneousIdeal.projι =
+      L.localProjectiveMap s c i := by
+  let U := L.obj.nonvanishingLocus (s i)
+  let j : W.projModel ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin 3) R) :=
+    W.toProjective.homogeneousIdeal.projι
+  -- View the cubic grading as the quotient grading to compose with the immersion.
+  change W.localProjModelMap L s c h i ≫ j = _
+  rw [localProjModelMap_def, L.localProjectiveMap_eq s c i]
+  -- Express both chart maps over the global sections of the open subscheme.
+  rw [Scheme.Opens.toSpecΓ, Category.assoc, ← CommRingCat.ofHom_hom U.topIso.inv,
+    Category.assoc, W.SpecMap_projModelPoint_assoc]
+  refine congrArg (U.toScheme.toSpecΓ ≫ ·) ?_
+  rw [projModelPoint, Projective.awayEvalHom_def, Category.assoc]
+  unfold j
+  rw [HomogeneousIdeal.projι_def]
+  refine (Proj.SpecMap_awayLift_awayι_comp_map W.toProjective.homogeneousIdeal.quotientGradingMk
+    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+      W.toProjective.homogeneousIdeal.quotientGradingMk_surjective)
+    (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos (W.toProjective.coord_mem_grading i)
+    (HomogeneousIdeal.quotientGradingMk_apply _ _) _ _ ?_).trans ?_
+  · erw [RingHom.comp_apply, HomogeneousIdeal.toRingHom_quotientGradingMk,
+      Projective.evalHom_mk, MvPolynomial.eval₂_X]
+    exact (L.isUnit_sectionRatio_self s i).map U.topIso.inv.hom
+  -- The quotient evaluation sends each polynomial to its value on the same ratios.
+  refine congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f) ≫ _)
+    (HomogeneousLocalization.Away.lift_eq_of_forall_mem _ _ 1 (fun n p _ ↦ ?_)
+      (MvPolynomial.X_mem_homogeneousSubmodule i) _ _)
+  rw [Units.val_one, one_pow, one_mul, L.coordinateRingHom_def s c i, MvPolynomial.coe_eval₂Hom]
+  erw [RingHom.comp_apply, HomogeneousIdeal.toRingHom_quotientGradingMk, Projective.evalHom_mk]
+  -- Both restrictions are along the unique inclusion of the frame chart into the top open.
+  rw [Subsingleton.elim U.leTop (homOfLE le_top)]
+  rfl
+
+-- The reassoc attribute leaves the left side left-associated here because the cubic
+-- grading and its presentation as a quotient agree only after unfolding definitions.
+/-- On a frame chart of three sections satisfying the chart equations, composing the
+local map with the cubic immersion gives the local projective map even after postcomposition
+by any morphism from the ambient projective plane. -/
+@[simp]
+theorem localProjModelMap_projι_assoc (i : Fin 3) {Y : Scheme.{u}}
+    (g : Proj (MvPolynomial.homogeneousSubmodule (Fin 3) R) ⟶ Y) :
+    W.localProjModelMap L s c h i ≫ W.toProjective.homogeneousIdeal.projι ≫ g =
+      L.localProjectiveMap s c i ≫ g :=
+  (Category.assoc _ _ g).symm.trans
+    (congrArg (· ≫ g) (W.localProjModelMap_projι L s c h i))
+
+/-- Composing the map defined by three generating sections satisfying the chart equations
+with the cubic immersion gives the projective map of those sections. -/
+@[simp]
+theorem projModelMapOfSections_projι :
+    W.projModelMapOfSections L s c h hcover ≫ W.toProjective.homogeneousIdeal.projι =
+      L.projectiveMap s c hcover :=
+  (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).hom_ext _ _ fun i ↦
+    (W.ι_projModelMapOfSections_assoc L s c h hcover i _).trans
+      ((W.localProjModelMap_projι L s c h i).trans (L.ι_projectiveMap s c hcover i).symm)
+
+/-- For three generating sections satisfying the chart equations, composing the cubic map
+with the immersion gives the same result as the projective map even after postcomposition
+by any morphism from the ambient projective plane. -/
+@[simp]
+theorem projModelMapOfSections_projι_assoc {Y : Scheme.{u}}
+    (g : Proj (MvPolynomial.homogeneousSubmodule (Fin 3) R) ⟶ Y) :
+    W.projModelMapOfSections L s c h hcover ≫ W.toProjective.homogeneousIdeal.projι ≫ g =
+      L.projectiveMap s c hcover ≫ g :=
+  (Category.assoc _ _ g).symm.trans
+    (congrArg (· ≫ g) (W.projModelMapOfSections_projι L s c h hcover))
+
+/-- The ratios of three generating sections satisfy the Weierstrass equation on every frame
+chart exactly when their projective map factors through the projective model. -/
+theorem sectionEquation_iff_exists_comp_projι_eq :
+    W.SectionEquation L s c ↔
+      ∃ p : X ⟶ W.projModel,
+        p ≫ W.toProjective.homogeneousIdeal.projι = L.projectiveMap s c hcover := by
+  refine ⟨fun h ↦ ⟨_, W.projModelMapOfSections_projι L s c h hcover⟩, ?_⟩
+  rintro ⟨p, hp⟩ i
+  have hmem : W.toProjective.polynomial ∈ W.toProjective.homogeneousIdeal.toIdeal := by
+    rw [Projective.toIdeal_homogeneousIdeal]
+    exact Ideal.subset_span (Set.mem_singleton _)
+  have hzero := L.coordinateRingHom_eq_zero_of_comp_projι_eq s c hcover hp
+    hmem i
+  rw [Projective.Equation, Projective.map_polynomial, MvPolynomial.eval_map]
+  apply (ConcreteCategory.bijective_of_isIso (L.obj.nonvanishingLocus (s i)).topIso.inv).injective
+  rw [map_zero, MvPolynomial.hom_eval₂ _ _ (L.obj.nonvanishingLocus (s i)).topIso.inv.hom]
+  rw [L.coordinateRingHom_def, MvPolynomial.coe_eval₂Hom] at hzero
+  -- Here the chart restriction uses `leTop`, the same inclusion as `homOfLE le_top`.
+  exact hzero
 
 /-- **Uniqueness of the morphism to the cubic.** A morphism to the projective model is the one
 defined by the three sections exactly when, on each nonvanishing chart, it evaluates at the section
