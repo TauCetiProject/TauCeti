@@ -139,6 +139,7 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
+* `Representation.IsTrivial.baseChange`: base change preserves trivial representations.
 * `Representation.baseChangeTrivialEquiv`: the base change to `A` of the trivial representation on
   `R` is the trivial representation on `A`.
 * `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
@@ -260,6 +261,12 @@ theorem baseChangeTrivialEquiv_tmul (a : A) (r : R) :
 theorem baseChangeTrivialEquiv_symm_apply (a : A) :
     (baseChangeTrivialEquiv G R A).symm a = a ⊗ₜ 1 :=
   TensorProduct.AlgebraTensorModule.rid_symm_apply R A a
+
+/-- Extending scalars preserves trivial representations. -/
+instance IsTrivial.baseChange {G R A V : Type*} [Monoid G] [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid V] [Module R V] (ρ : Representation R G V) [ρ.IsTrivial] :
+    (ρ.baseChange A).IsTrivial where
+  out g := by rw [baseChange_apply, isTrivial_def, LinearMap.baseChange_id]
 
 end BaseChange
 
