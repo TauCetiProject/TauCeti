@@ -299,8 +299,8 @@ def _root_.ContinuousLinearMap.convolutionFourierInvL1 (B : F →L[ℂ] E →L[�
 private theorem datum_convolution (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V))
     (f : FourierInvL1 V E) :
     datum (B.convolutionFourierInvL1 u f) = BoundedContinuousFunction.operatorMulLpL volume 1
-      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)) (datum f) :=
-  datum.apply_symm_apply _
+      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)) (datum f) := by
+  simp [ContinuousLinearMap.convolutionFourierInvL1]
 
 /-- The datum of `B.convolutionFourierInvL1 u f` applies the Fourier integral of the operator-valued
 function `B ∘ u` to the datum of `f`. -/
