@@ -73,7 +73,8 @@ theorem eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq [NormedSpace ℝ E] {s
     simpa using h3
   have hderiv : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun t : ℝ ↦ t • α (t • x) v) 0 t := fun t ht ↦ by
     have h1 : HasDerivAt (fun t : ℝ ↦ α (t • x)) (fderiv ℝ α (t • x) x) t := by
-      simpa [Function.comp_def] using (hat _ (hmem t ht)).comp_hasDerivAt t ((hasDerivAt_id t).smul_const x)
+      simpa [Function.comp_def] using
+        (hat _ (hmem t ht)).comp_hasDerivAt t ((hasDerivAt_id t).smul_const x)
     have h2 : HasDerivAt (fun t : ℝ ↦ α (t • x) v) (fderiv ℝ α (t • x) x v) t := by
       simpa using h1.clm_apply (hasDerivAt_const t v)
     have h3 := (hasDerivAt_id' t).fun_smul h2

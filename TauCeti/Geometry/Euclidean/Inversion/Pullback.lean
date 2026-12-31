@@ -30,8 +30,10 @@ one-form `a` whose normal component is zero.
 * `ContDiffAt.fderiv_comp_fderiv_sub_flip`: its antisymmetric part.
 * `EuclideanGeometry.sum_apply_fderiv_inversion`: the trace of a bilinear map in the images of an
   orthonormal basis under the derivative of an inversion.
-* `EuclideanGeometry.comp_fderiv_inversion_eq_self`: on the sphere the pullback under inversion fixes
-  the one-forms with zero normal component.
+* `EuclideanGeometry.norm_fderiv_inversion_le`: the operator norm of the derivative of an inversion
+  is at most `(R / dist x c) ^ 2`.
+* `EuclideanGeometry.comp_fderiv_inversion_eq_self`: on the sphere the pullback under inversion
+  fixes the one-forms with zero normal component.
 -/
 
 public section
@@ -90,7 +92,8 @@ theorem sum_apply_fderiv_inversion [Fintype ι] (b : OrthonormalBasis ι ℝ E)
   have htr : ∑ i, B ((ℝ ∙ (x - c))ᗮ.reflection (b i)) ((ℝ ∙ (x - c))ᗮ.reflection (b i)) =
       ∑ i, B (b i) (b i) := by
     have h1 := LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ b
-    have h2 := LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ (b.map (ℝ ∙ (x - c))ᗮ.reflection)
+    have h2 := LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂
+      (b.map (ℝ ∙ (x - c))ᗮ.reflection)
     simpa using h2.symm.trans h1
   rw [← htr, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

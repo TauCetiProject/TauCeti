@@ -65,7 +65,8 @@ theorem ContDiffAt.laplacian_apply_self {h : E → E →L[ℝ] F} {x : E} (hh : 
     rw [(hev v).fderiv_eq, (h1.fun_add h2.apply_self).fderiv]
     simp only [add_apply, ContinuousLinearMap.flip_apply, two_smul]
     abel
-  rw [TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b hDc, TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b hD]
+  rw [TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b hDc,
+    TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b hD]
   simp only [hstep, Finset.sum_add_distrib, Finset.smul_sum, FunLike.coe_sum,
     Finset.sum_apply]
   congr 1

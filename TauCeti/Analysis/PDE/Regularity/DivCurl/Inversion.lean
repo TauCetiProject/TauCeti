@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.DivCurl
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Normed.Module.PiecewiseLipschitz
+import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Geometry.Euclidean.Inversion.Pullback
@@ -53,9 +53,10 @@ namespace TauCeti
 variable {E V ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup V] [NormedSpace ℝ V] {a : E → E →L[ℝ] V} {x : E}
 
-/-- A smooth cut-off function equal to `1` on the unit ball and to `0` off the ball of radius `2`. -/
-private def cutoff (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+/-- A smooth cut-off function equal to `1` on the unit ball and to `0` off the ball of radius
+`2`. -/
+private def cutoff (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
 
 /-- The pullback of the one-form `a` under the inversion in the unit sphere. -/
 private def invPullback (a : E → E →L[ℝ] V) (x : E) : E →L[ℝ] V :=
@@ -64,7 +65,7 @@ private def invPullback (a : E → E →L[ℝ] V) (x : E) : E →L[ℝ] V :=
 /-- The extension of the one-form `a` from the closed unit ball by its cut-off pullback under the
 inversion. -/
 private def reflectExt (a : E → E →L[ℝ] V) : E → E →L[ℝ] V :=
-  open Classical in (closedBall (0 : E) 1).piecewise a fun x ↦ cutoff E x • invPullback a x
+  open Classical in {x : E | ‖x‖ ≤ 1}.piecewise a fun x ↦ cutoff E x • invPullback a x
 
 /-- The sum of the norms of the divergence, the exterior derivative and the values of a one-form. -/
 private def divCurlSize [Fintype ι] (e : OrthonormalBasis ι ℝ E) (a : E → E →L[ℝ] V) (y : E) : ℝ :=
@@ -102,33 +103,38 @@ private theorem contDiffAt_invPullback (ha : ContDiff ℝ 1 a) (hx : x ≠ 0) :
 private theorem locallyLipschitz_reflectExt (ha : ContDiff ℝ 1 a)
     (h0 : ∀ x, ‖x‖ = 1 → a x x = 0) : LocallyLipschitz (reflectExt a) := by
   classical
-  have hsub : closure (closedBall (0 : E) 1)ᶜ ⊆ {x | 1 ≤ ‖x‖} :=
-    closure_minimal (fun x hx ↦ by simpa using (not_le.1 (by simpa using hx)).le)
-      (isClosed_le continuous_const continuous_norm)
+  intro x
+  obtain ⟨K, t, ht, hK⟩ := ha.locallyLipschitz x
+  -- Near `x` the cut-off pullback is Lipschitz on the exterior of the open unit ball.
+  obtain ⟨L, u, hu, hL⟩ : ∃ L : ℝ≥0, ∃ u ∈ 𝓝 x,
+      LipschitzOnWith L (fun x ↦ cutoff E x • invPullback a x) (u ∩ {y | 1 ≤ ‖y‖}) := by
+    rcases lt_or_ge ‖x‖ 1 with hx | hx
+    · refine ⟨0, {y | ‖y‖ < 1}, (isOpen_lt continuous_norm continuous_const).mem_nhds hx, ?_⟩
+      intro y hy
+      simp only [mem_inter_iff, mem_ofPred_eq] at hy
+      exact absurd hy.2 (not_le.2 hy.1)
+    · obtain ⟨L, u, hu, hL⟩ := ((cutoff E).contDiff.contDiffAt.smul
+        (contDiffAt_invPullback ha (ne_zero_of_one_le_norm hx))).exists_lipschitzOnWith
+      exact ⟨L, u, hu, hL.mono inter_subset_left⟩
+  obtain ⟨ε, hε, hεtu⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem ht hu)
+  refine ⟨max K L, ball x ε, ball_mem_nhds x hε, ?_⟩
   unfold reflectExt
-  convert LocallyLipschitzOn.piecewise_of_eqOn_frontier (s := closedBall (0 : E) 1)
-    ha.locallyLipschitz.locallyLipschitzOn (g := fun x ↦ cutoff E x • invPullback a x) ?_ ?_
-  · intro x hx
-    obtain ⟨K, t, ht, hK⟩ := ((cutoff E).contDiff.contDiffAt.smul (contDiffAt_invPullback ha
-      (ne_zero_of_one_le_norm (hsub hx)))).exists_lipschitzOnWith
-    exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
-  · intro x hx
-    have hx1 : ‖x‖ = 1 := by simpa using frontier_closedBall_subset_sphere hx
-    beta_reduce
-    rw [cutoff_eq_one hx1.le, one_smul, invPullback,
-      inversion_of_mem_sphere (by simpa using hx1),
-      comp_fderiv_inversion_eq_self one_ne_zero (by simpa using hx1) (by simpa using h0 x hx1)]
+  convert LipschitzOnWith.piecewise_of_convex (convex_ball x ε) continuous_norm.continuousOn
+    (hK.mono (inter_subset_left.trans (hεtu.trans inter_subset_left)))
+    (hL.mono (inter_subset_inter_left _ (hεtu.trans inter_subset_right))) fun y _ hy ↦ ?_
+  rw [cutoff_eq_one hy.le, one_smul, invPullback, inversion_of_mem_sphere (by simpa using hy),
+    comp_fderiv_inversion_eq_self one_ne_zero (by simpa using hy) (by simpa using h0 y hy)]
 
 private theorem reflectExt_eventuallyEq_of_norm_lt (hx : ‖x‖ < 1) : reflectExt a =ᶠ[𝓝 x] a := by
   classical
   filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hx)] with y hy
-  exact piecewise_eq_of_mem _ _ _ (ball_subset_closedBall hy)
+  exact piecewise_eq_of_mem _ _ _ (mem_ball_zero_iff.1 hy).le
 
 private theorem reflectExt_eventuallyEq_of_lt_norm (hx : 1 < ‖x‖) :
     reflectExt a =ᶠ[𝓝 x] fun x ↦ cutoff E x • invPullback a x := by
   classical
   filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
-  exact piecewise_eq_of_notMem _ _ _ (by simpa using hy)
+  exact piecewise_eq_of_notMem _ _ _ (not_le.2 hy)
 
 private theorem reflectExt_eq_zero (hx : 2 ≤ ‖x‖) : reflectExt a x = 0 := by
   rw [(reflectExt_eventuallyEq_of_lt_norm (one_lt_two.trans_le hx)).eq_of_nhds, cutoff_eq_zero hx,
@@ -258,7 +264,7 @@ private theorem norm_div_reflectExt_le [Fintype ι] (e : OrthonormalBasis ι ℝ
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [sum_apply_fderiv_inversion, norm_smul, norm_smul, Real.norm_of_nonneg (cutoff E).nonneg,
       Real.norm_of_nonneg hr0, ← mul_assoc]
-    exact mul_le_of_le_one_left (norm_nonneg _) 
+    exact mul_le_of_le_one_left (norm_nonneg _)
       ((mul_le_of_le_one_left hr0 (cutoff E).le_one).trans hr1)
   · refine (norm_sum_le_of_le _ fun k _ ↦ hbound k).trans_eq ?_
     simp [mul_assoc]
@@ -372,6 +378,77 @@ private theorem memLp_fderiv_of_norm_le [FiniteDimensional ℝ V] {R : E → E �
   memLp_of_norm_le (W := E →L[ℝ] E →L[ℝ] V) (hR.fderiv (𝕜 := ℝ))
     (measurable_fderiv ℝ R).stronglyMeasurable hK
 
+section Bounds
+
+variable [Fintype ι] (e : OrthonormalBasis ι ℝ E) {p : ℝ≥0∞} {K M : ℝ}
+
+private theorem eLpNorm_divCurlSize_le [FiniteDimensional ℝ V] (ha : ContDiff ℝ 1 a) (hp : 1 ≤ p)
+    (μ : Measure E) :
+    eLpNorm (divCurlSize e a) p μ ≤ eLpNorm (fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k)) p μ +
+      eLpNorm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) p μ + eLpNorm a p μ := by
+  have hDa : Continuous (fderiv ℝ a) := ha.continuous_fderiv one_ne_zero
+  have hdiv : Continuous fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k) := by fun_prop
+  have hcurl : Continuous fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip :=
+    hDa.sub ((flipₗᵢ ℝ E E V).continuous.comp hDa)
+  refine (eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖ +
+    ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) (g := fun y ↦ ‖a y‖) hp).trans ?_
+  refine add_le_add ((eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖)
+    (g := fun y ↦ ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) hp).trans (add_le_add ?_ ?_)) ?_
+  · exact (eLpNorm_norm _ hdiv.aestronglyMeasurable).le
+  · exact (eLpNorm_norm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip)
+      hcurl.aestronglyMeasurable).le
+  · exact (eLpNorm_norm _ ha.continuous.aestronglyMeasurable).le
+
+/-- The `Lᵖ` norm of the divergence of the extension. -/
+private theorem eLpNorm_div_reflectExt_le [FiniteDimensional ℝ V] (ha : ContDiff ℝ 1 a)
+    (hp : 1 ≤ p)
+    (hM : ∀ x : E, 1 ≤ ‖x‖ → ‖x‖ ≤ 2 →
+      ‖fderiv ℝ (cutoff E) x‖ ≤ M ∧ ‖fderiv ℝ (fderiv ℝ (inversion (0 : E) 1)) x‖ ≤ M)
+    (hK : 1 ≤ K) (hKM : Fintype.card ι * (2 * M) ≤ K) :
+    eLpNorm (fun x ↦ ∑ k, fderiv ℝ (reflectExt a) x (e k) (e k)) p volume ≤
+      eLpNorm (fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k)) p (volume.restrict (ball 0 1)) +
+        ENNReal.ofReal K * (ENNReal.ofReal (4 ^ Module.finrank ℝ E) ^ (1 / p).toReal *
+          eLpNorm (divCurlSize e a) p (volume.restrict (ball 0 1))) := by
+  have hK0 : 0 ≤ K := zero_le_one.trans hK
+  refine eLpNorm_le_of_le_inversion hp hK0 (by fun_prop)
+    (fun x hx ↦ by simp [(reflectExt_eventuallyEq_of_norm_lt hx).fderiv_eq]) (fun x h1 h2 ↦ ?_)
+    fun x hx ↦ by simp [fderiv_reflectExt_eq_zero hx]
+  obtain ⟨hM1, hM2⟩ := hM x h1.le h2
+  refine (norm_div_reflectExt_le e ha hM1 hM2 h1).trans ?_
+  calc _ ≤ K * ‖∑ k, fderiv ℝ a (inversion 0 1 x) (e k) (e k)‖ + K * ‖a (inversion 0 1 x)‖ :=
+        add_le_add (le_mul_of_one_le_left (norm_nonneg _) hK)
+          (mul_le_mul_of_nonneg_right hKM (norm_nonneg _))
+    _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
+        rw [← mul_add]
+        refine mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) hK0
+        exact le_add_of_nonneg_right (opNorm_nonneg _)
+
+/-- The `Lᵖ` norm of the exterior derivative of the extension. -/
+private theorem eLpNorm_curl_reflectExt_le [FiniteDimensional ℝ V] (ha : ContDiff ℝ 1 a)
+    (hp : 1 ≤ p) (hM : ∀ x : E, 1 ≤ ‖x‖ → ‖x‖ ≤ 2 → ‖fderiv ℝ (cutoff E) x‖ ≤ M)
+    (hK : 1 ≤ K) (hKM : 2 * M ≤ K) :
+    eLpNorm (fun x ↦ fderiv ℝ (reflectExt a) x - (fderiv ℝ (reflectExt a) x).flip) p volume ≤
+      eLpNorm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) p (volume.restrict (ball 0 1)) +
+        ENNReal.ofReal K * (ENNReal.ofReal (4 ^ Module.finrank ℝ E) ^ (1 / p).toReal *
+          eLpNorm (divCurlSize e a) p (volume.restrict (ball 0 1))) := by
+  have hK0 : 0 ≤ K := zero_le_one.trans hK
+  have hmeas := (measurable_fderiv ℝ (reflectExt a)).stronglyMeasurable
+  refine eLpNorm_le_of_le_inversion hp hK0 (hmeas.sub
+    ((flipₗᵢ ℝ E E V).continuous.comp_stronglyMeasurable hmeas)).aestronglyMeasurable
+    (fun x hx ↦ by simp [(reflectExt_eventuallyEq_of_norm_lt hx).fderiv_eq]) (fun x h1 h2 ↦ ?_)
+    fun x hx ↦ by simp [fderiv_reflectExt_eq_zero hx]
+  refine (norm_curl_reflectExt_le ha (hM x h1.le h2) h1).trans ?_
+  calc _ ≤ K * ‖fderiv ℝ a (inversion 0 1 x) - (fderiv ℝ a (inversion 0 1 x)).flip‖ +
+          K * ‖a (inversion 0 1 x)‖ :=
+        add_le_add (le_mul_of_one_le_left (opNorm_nonneg _) hK)
+          (mul_le_mul_of_nonneg_right hKM (norm_nonneg _))
+    _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
+        rw [← mul_add]
+        exact mul_le_mul_of_nonneg_left
+          (add_le_add (le_add_of_nonneg_left (norm_nonneg _)) le_rfl) hK0
+
+end Bounds
+
 /-- **The div–curl estimate up to the boundary of the unit ball, with an error of order zero.** For
 `1 < p < ∞` there is a constant `C`, depending only on `E`, `V` and `p`, such that every `C¹`
 one-form `a` with `a x x = 0` on the unit sphere satisfies
@@ -396,74 +473,29 @@ theorem exists_eLpNorm_fderiv_unitBall_le_of_apply_self_eq_zero [FiniteDimension
     have : 0 ≤ Fintype.card ι * (2 * M) := by positivity
     linarith
   have hK3 : Fintype.card ι * (2 * M) ≤ K := by linarith
-  have hK : 0 ≤ K := zero_le_one.trans hK1
   set J : ℝ≥0 := K.toNNReal * (4 ^ Module.finrank ℝ E : ℝ).toNNReal ^ (1 / p).toReal
   refine ⟨C * (1 + 2 * J), fun e a ha h0 ↦ ?_⟩
   set ν : Measure E := volume.restrict (ball 0 1)
   set D := eLpNorm (fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k)) p ν
   set W := eLpNorm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) p ν
   set A := eLpNorm a p ν
-  have hDa : Continuous (fderiv ℝ a) := ha.continuous_fderiv one_ne_zero
-  have hdivc : Continuous fun x ↦ ∑ k, fderiv ℝ a x (e k) (e k) := by fun_prop
-  have hcurlc : Continuous fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip :=
-    hDa.sub ((flipₗᵢ ℝ E E V).continuous.comp hDa)
   have hL := locallyLipschitz_reflectExt ha h0
   have hR : MemLp (reflectExt a) 2 volume :=
     hL.continuous.memLp_of_hasCompactSupport hasCompactSupport_reflectExt
   obtain ⟨L, hL'⟩ := exists_norm_fderiv_reflectExt_le ha h0
-  have hmeas := (measurable_fderiv ℝ (reflectExt a)).stronglyMeasurable
-  have hG : eLpNorm (divCurlSize e a) p ν ≤ D + W + A := by
-    refine (eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖ +
-      ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) (g := fun y ↦ ‖a y‖) hp.le).trans ?_
-    refine add_le_add ((eLpNorm_add_le (f := fun y ↦ ‖∑ k, fderiv ℝ a y (e k) (e k)‖)
-      (g := fun y ↦ ‖fderiv ℝ a y - (fderiv ℝ a y).flip‖) hp.le).trans (add_le_add ?_ ?_)) ?_
-    · exact (eLpNorm_norm _ hdivc.aestronglyMeasurable).le
-    · exact (eLpNorm_norm (fun x ↦ fderiv ℝ a x - (fderiv ℝ a x).flip) hcurlc.aestronglyMeasurable).le
-    · exact (eLpNorm_norm _ ha.continuous.aestronglyMeasurable).le
+  have hG := eLpNorm_divCurlSize_le e ha hp.le ν
   have hJ : ∀ t : ℝ≥0∞, ENNReal.ofReal K *
       (ENNReal.ofReal (4 ^ Module.finrank ℝ E) ^ (1 / p).toReal * t) = J * t := fun t ↦ by
     simp only [J, ENNReal.coe_mul, ENNReal.ofReal, ← mul_assoc]
     rw [ENNReal.coe_rpow_of_nonneg _ ENNReal.toReal_nonneg]
-  have hball : ∀ x : E, ‖x‖ < 1 → fderiv ℝ (reflectExt a) x = fderiv ℝ a x := fun x hx ↦
-    (reflectExt_eventuallyEq_of_norm_lt hx).fderiv_eq
-  -- The divergence of the extension.
-  have hdiv : eLpNorm (fun x ↦ ∑ k, fderiv ℝ (reflectExt a) x (e k) (e k)) p volume ≤
-      D + J * eLpNorm (divCurlSize e a) p ν := by
-    rw [← hJ]
-    refine eLpNorm_le_of_le_inversion hp.le hK (by fun_prop)
-      (fun x hx ↦ by simp [hball x hx]) (fun x h1 h2 ↦ ?_)
-      fun x hx ↦ by simp [fderiv_reflectExt_eq_zero hx]
-    obtain ⟨hM1, hM2⟩ := hM x h1.le h2
-    refine (norm_div_reflectExt_le e ha hM1 hM2 h1).trans ?_
-    calc _ ≤ K * ‖∑ k, fderiv ℝ a (inversion 0 1 x) (e k) (e k)‖ + K * ‖a (inversion 0 1 x)‖ :=
-          add_le_add (le_mul_of_one_le_left (norm_nonneg _) hK1)
-            (mul_le_mul_of_nonneg_right hK3 (norm_nonneg _))
-      _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
-          rw [← mul_add]
-          refine mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) hK
-          exact le_add_of_nonneg_right (opNorm_nonneg _)
-  -- The exterior derivative of the extension.
-  have hcurl : eLpNorm (fun x ↦ fderiv ℝ (reflectExt a) x - (fderiv ℝ (reflectExt a) x).flip) p
-      volume ≤ W + J * eLpNorm (divCurlSize e a) p ν := by
-    rw [← hJ]
-    refine eLpNorm_le_of_le_inversion hp.le hK (hmeas.sub
-      ((flipₗᵢ ℝ E E V).continuous.comp_stronglyMeasurable hmeas)).aestronglyMeasurable
-      (fun x hx ↦ by simp [hball x hx]) (fun x h1 h2 ↦ ?_)
-      fun x hx ↦ by simp [fderiv_reflectExt_eq_zero hx]
-    refine (norm_curl_reflectExt_le ha (hM x h1.le h2).1 h1).trans ?_
-    calc _ ≤ K * ‖fderiv ℝ a (inversion 0 1 x) - (fderiv ℝ a (inversion 0 1 x)).flip‖ +
-            K * ‖a (inversion 0 1 x)‖ :=
-          add_le_add (le_mul_of_one_le_left (opNorm_nonneg _) hK1)
-            (mul_le_mul_of_nonneg_right hK2 (norm_nonneg _))
-      _ ≤ K * divCurlSize e a (inversion 0 1 x) := by
-          rw [← mul_add]
-          exact mul_le_mul_of_nonneg_left
-            (add_le_add (le_add_of_nonneg_left (norm_nonneg _)) le_rfl) hK
+  have hdiv := eLpNorm_div_reflectExt_le e ha hp.le hM hK1 hK3
+  have hcurl := eLpNorm_curl_reflectExt_le e ha hp.le (fun x h1 h2 ↦ (hM x h1 h2).1) hK1 hK2
+  rw [hJ] at hdiv hcurl
   calc eLpNorm (fderiv ℝ a) p ν = eLpNorm (fderiv ℝ (reflectExt a)) p ν :=
         eLpNorm_congr_ae <| by
           filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-          exact (hball x (by simpa using hx)).symm
-    _ ≤ eLpNorm (fderiv ℝ (reflectExt a)) p volume := 
+          exact (reflectExt_eventuallyEq_of_norm_lt (by simpa using hx)).fderiv_eq.symm
+    _ ≤ eLpNorm (fderiv ℝ (reflectExt a)) p volume :=
         eLpNorm_mono_measure (fderiv ℝ (reflectExt a)) Measure.restrict_le_self
     _ ≤ C * ((D + J * eLpNorm (divCurlSize e a) p ν) +
           (W + J * eLpNorm (divCurlSize e a) p ν)) :=

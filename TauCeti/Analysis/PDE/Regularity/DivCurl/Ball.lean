@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 
 /-!
@@ -370,7 +371,7 @@ private theorem value_normalL (e : OrthonormalBasis ι ℝ E)
 
 /-- The components of a one-form as elements of `Lᵖ`. -/
 private def valueL (ι E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fintype ι] (p : ℝ≥0∞)
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (p : ℝ≥0∞)
     [Fact (1 ≤ p)] : (ι → W1p volume (unitBallOpens E) p) →L[ℝ]
       (ι → Lp ℝ p (volume.restrict (unitBallOpens E : Set E))) :=
   ContinuousLinearMap.pi fun k ↦ W1p.value.comp (proj k)
@@ -656,6 +657,32 @@ private theorem sum_apply_apply_eq {κ : Type*} [Fintype κ] (e : OrthonormalBas
   simpa using (LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ e).symm.trans
     (LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ e')
 
+omit [BorelSpace E] [Fact (1 ≤ p)] in
+/-- The divergence and the exterior derivative of `ℓ ∘ a` are bounded by those of `a`. -/
+private theorem eLpNorm_compL_le {κ : Type*} [Fintype κ] {ν : Measure E} (ℓ : V →L[ℝ] ℝ)
+    (e : OrthonormalBasis ι ℝ E) (e₀ : OrthonormalBasis κ ℝ E) {U : E → E →L[ℝ] E →L[ℝ] V}
+    (hU : MemLp (fun x ↦ (compL ℝ E V ℝ ℓ).comp (U x)) p ν) :
+    eLpNorm (fun x ↦ ∑ k, (compL ℝ E V ℝ ℓ).comp (U x) (e₀ k) (e₀ k)) p ν +
+        eLpNorm (fun x ↦ (compL ℝ E V ℝ ℓ).comp (U x) -
+          ((compL ℝ E V ℝ ℓ).comp (U x)).flip) p ν ≤
+      ‖ℓ‖₊ * (eLpNorm (fun x ↦ ∑ k, U x (e k) (e k)) p ν +
+        eLpNorm (fun x ↦ U x - (U x).flip) p ν) := by
+  rw [mul_add]
+  refine add_le_add ?_ ?_
+  · refine eLpNorm_le_mul_of_norm_le _
+      (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦
+        (hU.aestronglyMeasurable.apply_continuousLinearMap (e₀ k)).apply_continuousLinearMap
+          (e₀ k)) fun x ↦ ?_
+    have hx : ∑ k, (compL ℝ E V ℝ ℓ).comp (U x) (e₀ k) (e₀ k) = ℓ (∑ k, U x (e k) (e k)) := by
+      rw [sum_apply_apply_eq e e₀]
+      simp
+    rw [hx]
+    exact ℓ.le_opNorm _
+  · exact eLpNorm_le_mul_of_norm_le (F := E →L[ℝ] E →L[ℝ] ℝ) (G := E →L[ℝ] E →L[ℝ] V) _
+      (hU.aestronglyMeasurable.sub ((flipₗᵢ ℝ E E ℝ).continuous.comp_aestronglyMeasurable
+        hU.aestronglyMeasurable))
+      fun x ↦ norm_compL_comp_sub_flip_le ℓ (U x)
+
 section Main
 
 variable {a : E → E →L[ℝ] V} {U : E → E →L[ℝ] E →L[ℝ] V}
@@ -720,21 +747,8 @@ theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V]
   have hj : ∀ j, eLpNorm (fun x ↦ L j (a x)) p ν + eLpNorm (fun x ↦ (L j).comp (U x)) p ν ≤
       C * (‖ℓ j‖₊ * (D + W)) := fun j ↦ by
     refine (hC (h.clm_comp (L j)) (haj j) (hUj j) (hn (ℓ j))).trans ?_
-    rw [mul_add (‖ℓ j‖₊ : ℝ≥0∞)]
     gcongr
-    · refine eLpNorm_le_mul_of_norm_le _
-        (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦
-          ((hUj j).aestronglyMeasurable.apply_continuousLinearMap (e₀ k)).apply_continuousLinearMap
-            (e₀ k)) fun x ↦ ?_
-      have hx : ∑ k, (L j).comp (U x) (e₀ k) (e₀ k) = ℓ j (∑ k, U x (e k) (e k)) := by
-        rw [sum_apply_apply_eq e e₀]
-        simp [L]
-      rw [hx]
-      exact (ℓ j).le_opNorm _
-    · exact eLpNorm_le_mul_of_norm_le (F := E →L[ℝ] E →L[ℝ] ℝ) (G := E →L[ℝ] E →L[ℝ] V) _
-        ((hUj j).aestronglyMeasurable.sub ((flipₗᵢ ℝ E E ℝ).continuous.comp_aestronglyMeasurable
-          (hUj j).aestronglyMeasurable))
-        fun x ↦ norm_compL_comp_sub_flip_le (ℓ j) (U x)
+    exact eLpNorm_compL_le (ℓ j) e e₀ (hUj j)
   calc eLpNorm a p ν + eLpNorm U p ν
       ≤ (∑ j, ‖c j‖₊ * eLpNorm (fun x ↦ L j (a x)) p ν) +
           ∑ j, ‖c j‖₊ * eLpNorm (fun x ↦ (L j).comp (U x)) p ν :=
@@ -758,7 +772,8 @@ theorem exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0 [FiniteDimensional ℝ V]
 /-- **The div–curl estimate on the unit ball, with the boundary condition in terms of traces.** This
 is `exists_eLpNorm_add_eLpNorm_unitBall_le_of_w1p0` for one-forms whose normal component has zero
 trace on the unit sphere: for every continuous linear functional `ℓ` on `V`, the Sobolev function
-`x ↦ ℓ (a x x)`, which exists by `HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self`, has zero trace.
+`x ↦ ℓ (a x x)`, which exists by `HasWeakFDerivOn.exists_w1p_value_ae_eq_apply_self`, has zero
+trace.
 The hypotheses `hΩ` and `hb` are the data that the trace operator
 `W1p.frontierTraceOfIsLipschitzDomain` takes. They hold for the unit ball, by
 `isLipschitzDomain_ball` and `isBounded_unitBallOpens`. -/
@@ -805,22 +820,19 @@ theorem exists_eLpNorm_add_eLpNorm_fderiv_unitBall_le_of_contDiffOn [FiniteDimen
     simpa using ball_subset_closedBall
   have hw : HasWeakFDerivOn volume (unitBallOpens E) a (fderiv ℝ a) :=
     (ha.mono hsub).hasWeakFDerivOn_fderiv
-  have hfin : IsFiniteMeasure (volume.restrict (unitBallOpens E : Set E)) :=
-    ⟨by simpa using measure_ball_lt_top⟩
   have hK := isCompact_closedBall (0 : E) 1
-  have hmem : ∀ᵐ x ∂volume.restrict (unitBallOpens E : Set E), x ∈ (unitBallOpens E : Set E) :=
-    ae_restrict_mem (unitBallOpens E).isOpen.measurableSet
-  have ha' : MemLp a p (volume.restrict (unitBallOpens E)) := by
-    obtain ⟨K, hK'⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
-    exact .of_bound hw.locallyIntegrableOn.aestronglyMeasurable K
-      (hmem.mono fun x hx ↦ hK' x (hsub hx))
+  have hmeas : MeasurableSet (unitBallOpens E : Set E) := (unitBallOpens E).isOpen.measurableSet
+  have ha' : MemLp a p (volume.restrict (unitBallOpens E)) :=
+    ha.continuousOn.memLp_restrict_of_subset_isCompact hK hmeas hsub p
   have hU' : MemLp (fderiv ℝ a) p (volume.restrict (unitBallOpens E)) := by
-    obtain ⟨K, hK'⟩ := hK.exists_bound_of_continuousOn (ha.continuousOn_fderivWithin
-      (uniqueDiffOn_convex (convex_closedBall 0 1) ⟨0,
-        ball_subset_interior_closedBall (by simp)⟩) le_rfl)
-    refine .of_bound hw.locallyIntegrableOn_deriv.aestronglyMeasurable K (hmem.mono fun x hx ↦ ?_)
-    rw [← fderivWithin_of_mem_nhds (mem_of_superset ((unitBallOpens E).isOpen.mem_nhds hx) hsub)]
-    exact hK' x (hsub hx)
+    have h1 : ContinuousOn (fderivWithin ℝ a (closedBall 0 1)) (closedBall 0 1) :=
+      ha.continuousOn_fderivWithin (uniqueDiffOn_convex (convex_closedBall 0 1)
+        ⟨0, ball_subset_interior_closedBall (by simp)⟩) le_rfl
+    have h2 := ContinuousOn.memLp_restrict_of_subset_isCompact (μ := volume)
+      (E := E →L[ℝ] E →L[ℝ] V) h1 hK hmeas hsub p
+    refine h2.ae_eq ((ae_restrict_mem hmeas).mono fun x hx ↦ ?_)
+    exact fderivWithin_of_mem_nhds
+      (mem_of_superset ((unitBallOpens E).isOpen.mem_nhds hx) hsub)
   have h := hC e hw ha' hU' fun ℓ ↦ by
     obtain ⟨w, hw'⟩ := hw.exists_w1p_value_ae_eq_apply_self ha' hU' ℓ
     refine ⟨⟨w, W1p.mem_w1p0Submodule_of_continuousOn_closure hp_top (isBounded_unitBallOpens E)
