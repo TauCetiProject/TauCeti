@@ -94,6 +94,7 @@ its infinite coordinate is the identity point, not zero.
   `TauCeti.AdelicPoints.isEmbedding_finiteEmbed`: `finiteEmbed` is a topological embedding onto
   the adelic points with trivial infinite component.
 * `TauCeti.AdelicPoints.infinitePlacesEmbed`, with
+  `TauCeti.AdelicPoints.exists_infinitePlacesEmbed_eq_iff`,
   `TauCeti.AdelicPoints.mrange_infinitePlacesEmbed` and
   `TauCeti.AdelicPoints.isEmbedding_infinitePlacesEmbed`: the topological embedding of `∏_w G(K_w)`
   onto the adelic points with trivial finite component.
@@ -648,6 +649,7 @@ theorem infinitePlacesEmbed_apply (x : ∀ w, InfiniteLocalPoints K H w) :
   (rfl)
 
 /-- The splitting sends `infinitePlacesEmbed x` to `(x, 1)`. -/
+@[simp]
 theorem infinitePlacesFiniteContinuousMulEquiv_infinitePlacesEmbed
     (x : ∀ w, InfiniteLocalPoints K H w) :
     infinitePlacesFiniteContinuousMulEquiv R K H (infinitePlacesEmbed R K H x) = (x, 1) := by
@@ -704,6 +706,13 @@ theorem mrange_infinitePlacesEmbed :
     refine ⟨(infinitePlacesFiniteContinuousMulEquiv R K H y).1, ?_⟩
     rw [infinitePlacesEmbed_apply, ContinuousMulEquiv.symm_apply_eq]
     exact Prod.ext rfl (by rw [infinitePlacesFiniteContinuousMulEquiv_apply_snd, h])
+
+/-- An adelic point is in the image of `infinitePlacesEmbed` exactly when its finite component is
+the identity point. -/
+@[simp]
+theorem exists_infinitePlacesEmbed_eq_iff {y : AdelicPoints R K H} :
+    (∃ x, infinitePlacesEmbed R K H x = y) ↔ finiteProjection R K H y = 1 := by
+  rw [← MonoidHom.mem_mrange, mrange_infinitePlacesEmbed, MonoidHom.mem_mker]
 
 section ChangeOfIntegers
 
