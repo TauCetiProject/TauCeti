@@ -278,6 +278,44 @@ theorem mulEquiv_toConv_comp {B : CommAlgCat.{w} ℤ} (P : IntegralPointsPresent
     ← coe_hopfIdealPointsSubgroupMulEquiv_apply, ← coe_hopfIdealPointsSubgroupMulEquiv_apply]
   exact hopfIdealPointsSubgroupMulEquiv_comp n I φ f
 
+/-- The generic matrix, read in the quotient coordinate algebra and evaluated at a quotient point,
+is the matrix of that point. -/
+-- Not `@[simp]`: the quotient map in the left side is not in simp normal form.
+theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map f =
+      ((P.mulEquiv (WithConv.toConv f) : Matrix.GeneralLinearGroup (Fin n) A) :
+        Matrix (Fin n) (Fin n) A) := by
+  -- As a point of `GLₙ`, the point `f` is its composite with the quotient map.
+  have h : CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I A (WithConv.toConv f) =
+      WithConv.toConv (f.comp (Ideal.Quotient.mkₐ ℤ I.toIdeal)) := by
+    rw [CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv,
+      CommHopfAlgCat.hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  rw [coe_mulEquiv_apply, h, pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear]
+  simp only [Matrix.map_map, AlgHom.coe_comp]
+
+/-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
+the value ring. -/
+theorem generalLinearToPoint_apply_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) {x : coordinateHopfAlgebra ℤ n}
+    (hx : x ∈ I) :
+    (generalLinearToPoint (R := ℤ) n (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv x = 0 :=
+  (mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint n I A _).mp
+    (subgroup_eq_bundled (A := CommAlgCat.of ℤ A) P ▸ g.property) x hx
+
+/-- **A presented point embeds the quotient coordinate algebra** when no function outside the
+defining ideal vanishes at it. -/
+theorem ofConv_mulEquiv_symm_injective_of_ker_le (P : IntegralPointsPresentation n I A) (g : P.val)
+    (hg : RingHom.ker ((pointsMulEquiv (R := ℤ) n).symm
+      (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv.toRingHom ≤ I.toIdeal) :
+    Function.Injective (P.mulEquiv.symm g).ofConv := by
+  refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr (hg (RingHom.mem_ker.mpr ?_))
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rwa [← P.quotientPointsHom_mulEquiv_symm, CommHopfAlgCat.quotientPointsHom_apply_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
+
 /-- The representing equivalence is natural in the value algebra.
 
 The source presentation occurs only on the right, so this is not a simplification rule. -/
