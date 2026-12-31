@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.TwistedConjClasses
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
 
 /-!
 # Parameters of characters of twisted invariants
@@ -16,7 +15,9 @@ Let `G = Spec H` be an affine group over an algebraically closed field `k`, for 
 group of an unramified reductive group over a nonarchimedean local field, and let `σ` be an
 endomorphism of `G`, for example the action of a Frobenius element. Let `T = D(X)` be a
 diagonalizable closed subgroup on which `σ` acts through the endomorphism `f` of `X`. The group `W`
-of `BialgHom.weylGroupOfFixedPoints` acts on the group `X ^ f` of characters fixed by `f`.
+of `BialgHom.weylGroupOfFixedPoints` acts on the group `X ^ f` of characters fixed by `f`. We assume
+that `W` is finite. If `G` is of finite type, then this holds by
+`BialgHom.finite_weylGroupOfFixedPoints`.
 
 The unnormalized Satake transform has values in the invariants of `W` in `k[X ^ f]` for an action
 that is twisted by a cocycle `c`. A character `a` of `X ^ f` with `c = a • 1`, such as a pseudoroot
@@ -32,9 +33,11 @@ centralizer of a cocharacter fixed by `f`, and every element of the Weyl group t
 trivial cocycle and `a = 1` the algebra is `BialgHom.weylInvariantsOfFixedPoints`, by
 `BialgHom.weylInvariantsOfFixedPoints_eq_monoidAlgebraInvariants`.
 
-If `σ` is the action of an element `w` of a group acting on `G`, then `σ`-conjugacy classes are
-conjugacy classes over `w` in the L-group. In this form, and if the group acts on `G` through a
-finite quotient, the parameters are semisimple exactly when the order of `σ` is nonzero in `k`.
+If `σ` is the action of an element `w` of a group acting on `G`, then the `σ`-conjugacy classes in
+`G(k)` correspond to the classes of elements `(g, w)` of the L-group under conjugation by the normal
+factor `G(k)`. Conjugation by the whole L-group can identify more elements. If the group acts on `G`
+through a finite quotient, then the parameters, as classes in the L-group, are semisimple exactly
+when the order of `σ` is nonzero in `k`.
 
 This file does not use representations. The isomorphism of the spherical Hecke algebra with the
 twisted invariants is not proved here.
@@ -45,7 +48,8 @@ twisted invariants is not proved here.
   twisted conjugacy class.
 * `TauCeti.Langlands.sphericalParameterEquiv`: the bijection from the characters to the twisted
   conjugacy classes that meet `T(k)`.
-* `TauCeti.Langlands.LGroup.sphericalParameter`: the parameter as a conjugacy class in the L-group.
+* `TauCeti.Langlands.LGroup.sphericalParameter`: the parameter as a class in the L-group, for
+  conjugation by `G(k)`.
 
 ## Main results
 
@@ -77,7 +81,7 @@ variable {k : Type u} [Field k] {X : Type*} [CommGroup X] {f : X →* X}
 
 section Twisted
 
-variable [IsAlgClosed k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+variable [IsAlgClosed k] {H : Type*} [Semiring H] [HopfAlgebra k H]
   {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {σ : H →ₐc[k] H}
   (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
   [Finite (weylGroupOfFixedPoints σ π)]
@@ -94,6 +98,13 @@ noncomputable def sphericalParameter (θ : c.monoidAlgebraInvariants →ₐ[k] k
     (σ.mapDomain (A := k)).TwistedConjClasses :=
   twistedConjClassOfOrbit hπ hσ (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc θ)
 
+/-- The parameter of `θ` is the `σ`-conjugacy class of the orbit of characters of `X ^ f` that
+corresponds to `θ`. -/
+theorem sphericalParameter_def (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
+    sphericalParameter hπ hσ hc θ =
+      twistedConjClassOfOrbit hπ hσ (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc θ) :=
+  (rfl)
+
 /-- The parameter of the evaluation at the point `a * χ` of the twisted invariants is the class of
 the point `χ` of `D(X)`. -/
 @[simp]
@@ -101,7 +112,7 @@ theorem sphericalParameter_evalAffineOrbit (χ : X →* kˣ) :
     sphericalParameter hπ hσ hc
         (c.evalAffineOrbit (Quotient.mk'' (a * χ.comp (fixedSubgroup f).subtype))) =
       .mk _ (π.mapDomain (pointsMulEquiv.symm χ)) := by
-  rw [sphericalParameter, CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul_evalAffineOrbit]
+  rw [sphericalParameter_def, CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul_evalAffineOrbit]
   exact (congrArg (fun θ ↦ twistedConjClassOfOrbit hπ hσ (Quotient.mk'' θ))
     (inv_mul_cancel_left a _)).trans (twistedConjClassOfOrbit_mk hπ hσ χ)
 
@@ -111,9 +122,17 @@ theorem range_sphericalParameter : Set.range (sphericalParameter hπ hσ hc) =
   rw [← range_twistedConjClassOfOrbit hπ hσ]
   exact (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc).surjective.range_comp _
 
+end Twisted
+
 section Injective
 
-variable [Algebra.FiniteType k H] {ψ : X →* Multiplicative ℤ} (hψf : ψ.comp f = ψ)
+variable [IsAlgClosed k] {H : Type u} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {σ : H →ₐc[k] H}
+  (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+  {c : CrossedCocycle ((weylGroupOfFixedPointsHom hπ hσ).dualAction kˣ)}
+  {a : fixedSubgroup f →* kˣ}
+  (hc : c = a • (1 : CrossedCocycle ((weylGroupOfFixedPointsHom hπ hσ).dualAction kˣ)))
+  {ψ : X →* Multiplicative ℤ} (hψf : ψ.comp f = ψ)
   (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
   (hW : ∀ w ∈ weylGroup π hπ, (w : X →* X).comp f = f.comp (w : X →* X) →
     w ∈ weylGroupOfFixedPoints σ π)
@@ -123,72 +142,69 @@ include hψf hψ hW
 /-- **A character is determined by its parameter**, if `T = D(X)` is the centralizer of its
 cocharacter `ψ`, `f` fixes `ψ`, and every element of the Weyl group that commutes with `f` has a
 representative fixed by `σ`. -/
-theorem sphericalParameter_injective : Function.Injective (sphericalParameter hπ hσ hc) :=
+theorem sphericalParameter_injective [Finite (weylGroupOfFixedPoints σ π)] :
+    Function.Injective (sphericalParameter hπ hσ hc) :=
   (twistedConjClassOfOrbit_injective hπ hσ hψf hψ hW).comp
     (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc).injective
 
 /-- **The classification by parameters.** Under the hypotheses of
 `TauCeti.Langlands.sphericalParameter_injective`, the characters of the twisted invariants
-correspond to the twisted conjugacy classes that contain a point of `D(X)`. -/
+correspond to the twisted conjugacy classes that contain a point of `D(X)`. The Weyl group of the
+fixed points of `σ` is finite here, because `G` is of finite type. -/
 noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k] k) ≃
     Set.range fun t ↦ TwistedConjClasses.mk (σ.mapDomain (A := k)) (π.mapDomain t) :=
+  letI := finite_weylGroupOfFixedPoints σ hπ
   (Equiv.ofInjective _ (sphericalParameter_injective hπ hσ hc hψf hψ hW)).trans
     (.subtypeEquivRight (Set.ext_iff.mp (range_sphericalParameter hπ hσ hc)))
 
 @[simp]
-theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
+theorem coe_sphericalParameterEquiv_apply [Finite (weylGroupOfFixedPoints σ π)]
+    (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (sphericalParameterEquiv hπ hσ hc hψf hψ hW θ : (σ.mapDomain (A := k)).TwistedConjClasses) =
       sphericalParameter hπ hσ hc θ :=
   (rfl)
 
-end Injective
+/-- The character whose parameter is the class of the point `χ` of `D(X)` is the evaluation at the
+point `a * χ` of the twisted invariants. The image of the point `χ` in `G` is written here in the
+form to which `simp` rewrites `π.mapDomain (pointsMulEquiv.symm χ)`. -/
+@[simp]
+theorem sphericalParameterEquiv_symm_mk_point (χ : X →* kˣ)
+    (h : TwistedConjClasses.mk (σ.mapDomain (A := k)) (toConv ((point χ).comp π.toAlgHom)) ∈
+      Set.range fun t ↦ TwistedConjClasses.mk (σ.mapDomain (A := k)) (π.mapDomain t)) :
+    (sphericalParameterEquiv hπ hσ hc hψf hψ hW).symm ⟨_, h⟩ =
+      c.evalAffineOrbit (Quotient.mk'' (a * χ.comp (fixedSubgroup f).subtype)) :=
+  have := finite_weylGroupOfFixedPoints σ hπ
+  (Equiv.symm_apply_eq _).mpr <| Subtype.ext <| by simp
 
-end Twisted
+end Injective
 
 namespace LGroup
 
 variable {W : Type*} [Group W] {H : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H} {w : W}
-  {π : H →ₐc[k] MonoidAlgebra k X}
-
-/-- **Semisimple elements from points of a stable diagonalizable group.** Let `w` act on `D(X)`
-through the endomorphism `f` of `X`. If `t` is a point of `D(X)`, then the element `(t, w)` of the
-L-group is semisimple exactly when the order of the automorphism by which `w` acts on `G` is nonzero
-in `K`. -/
-theorem isSemisimple_mk_mapDomain_iff [Finite σ.range]
-    (hσ : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
-    {K : Type u} [Field K] [Algebra k K] {t : WithConv (MonoidAlgebra k X →ₐ[k] K)} :
-    IsSemisimple (⟨π.mapDomain t, w⟩ : LGroup σ K) ↔ (orderOf (σ w) : K) ≠ 0 := by
-  refine ⟨fun h ↦ h.natCast_orderOf_apply_right_ne_zero, fun hw ↦ ?_⟩
-  -- The criterion by twisted norms needs a perfect field, so pass to an algebraic closure.
-  let L := AlgebraicClosure K
-  let φ : K →ₐ[k] L := IsScalarTower.toAlgHom k K L
-  have h (s : WithConv (MonoidAlgebra k X →ₐ[k] L)) :
-      π.mapDomain (pointsMap f s) = pointsAction σ L w (π.mapDomain s) := by
-    rw [pointsAction_apply, pointsMap, ← MonoidHom.comp_apply, ← mapDomain_comp, ← hσ,
-      mapDomain_comp, MonoidHom.comp_apply]
-  have hx : LGroup.mapValue σ φ ⟨π.mapDomain t, w⟩ = ⟨π.mapDomain (AlgHom.mapValue φ t), w⟩ :=
-    SemidirectProduct.ext (by rw [mapValue_left, mapDomain_mapValue_apply]) (by simp)
-  have hL : (orderOf (σ w) : L) ≠ 0 := by simpa using (algebraMap K L).injective.ne hw
-  refine .of_mapValue φ (hx ▸ ?_)
-  refine (isSemisimple_iff_twistedNorm (x := ⟨_, w⟩) hL (pow_orderOf_eq_one _)).mpr ?_
-  -- The twisted norm of a point of `D(X)` is again a point of `D(X)`.
-  exact MonoidHom.map_twistedNorm (τ' := (pointsAction σ L w).toMonoidHom) π.mapDomain h _ _ ▸
-    (isSemisimplePoint _).mapDomain π
-
-variable [IsAlgClosed k] (hπ : Function.Surjective π)
+  {π : H →ₐc[k] MonoidAlgebra k X} [IsAlgClosed k] (hπ : Function.Surjective π)
   (hσ : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
   [Finite (weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom π)]
   {c : CrossedCocycle ((weylGroupOfFixedPointsHom hπ hσ).dualAction kˣ)}
   {a : fixedSubgroup f →* kˣ}
   (hc : c = a • (1 : CrossedCocycle ((weylGroupOfFixedPointsHom hπ hσ).dualAction kˣ)))
 
-/-- **The spherical parameter as a conjugacy class in the L-group** `G(k) ⋊ W`, over the element
-`w` of `W`. It is the image of `TauCeti.Langlands.sphericalParameter` under the correspondence
-between twisted conjugacy classes in `G(k)` and conjugacy classes over `w`. -/
+/-- **The spherical parameter as a class in the L-group** `G(k) ⋊ W`, over the element `w` of `W`.
+Classes are taken for conjugation by the normal factor `G(k)`, not by the whole semidirect product,
+which can identify different parameters. This is the image of `TauCeti.Langlands.sphericalParameter`
+under the correspondence between twisted conjugacy classes in `G(k)` and `G(k)`-conjugacy classes of
+elements over `w`. -/
 noncomputable def sphericalParameter (θ : c.monoidAlgebraInvariants →ₐ[k] k) : ConjClass σ k :=
   InlConjClasses.twistedConjClassesEquiv (pointsAction σ k) w <|
     TwistedConjClasses.congr (.refl _) (MonoidHom.ext fun x ↦ (pointsAction_apply σ w x).symm)
       (Langlands.sphericalParameter hπ hσ hc θ)
+
+/-- The parameter in the L-group is the class over `w` that corresponds to the twisted conjugacy
+class `TauCeti.Langlands.sphericalParameter`. -/
+theorem sphericalParameter_def (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
+    sphericalParameter hπ hσ hc θ = InlConjClasses.twistedConjClassesEquiv (pointsAction σ k) w
+      (TwistedConjClasses.congr (.refl _) (MonoidHom.ext fun x ↦ (pointsAction_apply σ w x).symm)
+        (Langlands.sphericalParameter hπ hσ hc θ)) :=
+  (rfl)
 
 /-- The parameter of the evaluation at the point `a * χ` of the twisted invariants is the class of
 `(χ, w)`. -/
@@ -208,8 +224,8 @@ theorem range_sphericalParameter : Set.range (sphericalParameter hπ hσ hc) =
   rw [Langlands.range_sphericalParameter, ← Set.range_comp]
   exact congrArg Set.range (funext fun t ↦ by simp)
 
-/-- A character is determined by its parameter in the L-group, under the hypotheses of
-`TauCeti.Langlands.sphericalParameter_injective`. -/
+/-- A character is determined by its parameter, a `G(k)`-conjugacy class in the L-group, under the
+hypotheses of `TauCeti.Langlands.sphericalParameter_injective`. -/
 theorem sphericalParameter_injective [Algebra.FiniteType k H] {ψ : X →* Multiplicative ℤ}
     (hψf : ψ.comp f = ψ) (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hW : ∀ v ∈ weylGroup π hπ, (v : X →* X).comp f = f.comp (v : X →* X) →

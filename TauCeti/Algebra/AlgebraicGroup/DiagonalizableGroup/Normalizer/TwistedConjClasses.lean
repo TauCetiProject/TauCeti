@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.FixedPoints
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.FieldTheory.IsAlgClosed.Units
 public import TauCeti.GroupTheory.TwistedConjClasses
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Cocharacter
@@ -76,25 +75,6 @@ section Semiring
 variable {R L : Type*} [CommSemiring R] [Semiring L] [HopfAlgebra R L] {σ : L →ₐc[R] L}
   {π : L →ₐc[R] MonoidAlgebra R X}
 
-/-- Let `n` be a point of `G` that is fixed by `σ` and acts on `D(X)` through `w`. Then the twisted
-conjugation by the product of `n` with the point `u` of `D(X)` takes the point `χ` of `D(X)` to
-`(u / u ∘ f) * (χ ∘ w)`. -/
-theorem ConjugatesBy.mul_mul_mapDomain_mul_inv {A : Type*} [CommSemiring A] [Algebra R A]
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) {n : WithConv (L →ₐ[R] A)}
-    {w : X →* X} (hw : π.ConjugatesBy n w) (hn : σ.mapDomain n = n) (u χ : X →* Aˣ) :
-    π.mapDomain (pointsMulEquiv.symm u) * n * π.mapDomain (pointsMulEquiv.symm χ) *
-        (σ.mapDomain (π.mapDomain (pointsMulEquiv.symm u) * n))⁻¹ =
-      π.mapDomain (pointsMulEquiv.symm (u / u.comp f * χ.comp w)) := by
-  have hσu : σ.mapDomain (π.mapDomain (pointsMulEquiv.symm u)) =
-      π.mapDomain (pointsMulEquiv.symm (u.comp f)) := by
-    rw [← MonoidHom.comp_apply, ← mapDomain_comp, hσ, mapDomain_comp, MonoidHom.comp_apply,
-      ← pointsMap, pointsMap_pointsMulEquiv_symm_apply]
-  rw [map_mul, hn, hσu, mul_assoc _ n, hw.mul_mapDomain, pointsMap_pointsMulEquiv_symm_apply,
-    mul_inv_rev, mul_assoc, mul_assoc, mul_inv_cancel_left, ← map_inv, ← map_mul, ← map_mul,
-    ← map_inv, ← map_mul, ← map_mul]
-  refine congrArg (fun c ↦ π.mapDomain (pointsMulEquiv.symm c)) (MonoidHom.ext fun x ↦ ?_)
-  simp [div_eq_mul_inv, mul_comm, mul_left_comm]
-
 /-- If the characters `χ'` and `χ` of `X` satisfy `χ' = χ ∘ w` on `X ^ f` for an element `w` of the
 Weyl group of the fixed points of `σ`, then the corresponding points of `D(X)` are `σ`-conjugate
 in `G`. The unit group of `R` is assumed to be divisible. -/
@@ -139,7 +119,7 @@ theorem twistedConjClassOfOrbit_mk (χ : X →* Rˣ) :
   -- The chosen character extends the chosen representative of the orbit `O`.
   have h := (MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
     (fixedSubgroup f).subtype_injective (Quotient.out O)).choose_spec
-  simpa [← map_inv, ← MulAut.inv_def] using DFunLike.congr_fun (h.trans hw.symm) ⟨x, hx⟩
+  simpa using DFunLike.congr_fun (h.trans hw.symm) ⟨x, hx⟩
 
 /-- The twisted conjugacy classes of the orbits are the classes that contain a point of `D(X)`. -/
 theorem range_twistedConjClassOfOrbit : Set.range (twistedConjClassOfOrbit hπ hσ) =
@@ -248,8 +228,8 @@ theorem twistedConjClassOfOrbit_injective
   rw [twistedConjClassOfOrbit_mk, twistedConjClassOfOrbit_mk,
     mk_mapDomain_eq_mk_mapDomain_iff hπ hσ hψf hψ hW] at h
   obtain ⟨w, hw, h⟩ := h
-  refine CrossedCocycle.affineOrbits_mk_eq_mk_iff.mpr ⟨⟨w, hw⟩⁻¹, MonoidHom.ext fun x ↦ ?_⟩
-  simp [h x x.property, ← map_inv, ← MulAut.inv_def]
+  refine (CrossedCocycle.affineOrbits_mk_eq_mk_iff.mpr ⟨⟨w, hw⟩, MonoidHom.ext fun x ↦ ?_⟩).symm
+  simpa using h _ ((weylGroupOfFixedPointsHom hπ hσ ⟨w, hw⟩).symm x).property
 
 end Field
 

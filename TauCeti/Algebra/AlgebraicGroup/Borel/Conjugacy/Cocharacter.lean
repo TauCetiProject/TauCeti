@@ -20,7 +20,8 @@ Let `G` be an affine group of finite type over an algebraically closed field `k`
 cocharacter is a torus, and the maximal tori of `G` are conjugate. So for two cocharacters `l` and
 `m` some rational conjugate of `m` commutes with `l`, which means that it factors through the
 centralizer `Z(l)`. Neither smoothness nor connectedness of `G` is assumed. If `l` and `m` factor
-through a closed subgroup of `G`, then the conjugating point can be taken in this subgroup.
+through a closed subgroup of finite type, then the conjugating point can be taken in this subgroup,
+and for this `G` need not be of finite type.
 
 This controls twisted conjugacy. Let `σ` be an endomorphism of `G` that fixes the cocharacter `l`,
 and suppose that `T = Z(l)` is commutative, as for a regular cocharacter of a maximal torus of a
@@ -37,7 +38,8 @@ For `σ = 1` and semisimple points the corresponding statement for maximal tori 
 * `BialgHom.exists_leviDefiningHopfIdeal_le_ker_conjCocharacter`: a conjugate of `m` factors through
   `Z(l)`.
 * `BialgHom.exists_mem_quotientPointsSubgroup_leviDefiningHopfIdeal_le_ker_conjCocharacter`: the
-  conjugating point can be taken in a closed subgroup through which `l` and `m` factor.
+  conjugating point can be taken in a closed subgroup of finite type through which `l` and `m`
+  factor.
 * `BialgHom.exists_mem_stabilizer_mul_mul_mapDomain_inv_eq`: `σ`-conjugate points of `T` are
   `σ`-conjugate by a point that normalizes `T`.
 
@@ -74,10 +76,12 @@ theorem exists_leviDefiningHopfIdeal_le_ker_conjCocharacter (l m : H →ₐc[k] 
   exact (conjCocharacter_apply m g x).trans
     ((HopfIdeal.mem_ker _).mp (hJ (HopfIdeal.mem_conjugate.mp hx)))
 
-/-- If the cocharacters `l` and `m` factor through the closed subgroup cut out by `Q`, then a
-conjugate of `m` by a rational point of this subgroup factors through the centralizer `Z(l)`. -/
+omit [Algebra.FiniteType k H] in
+/-- If the cocharacters `l` and `m` factor through the closed subgroup cut out by `Q`, and this
+subgroup is of finite type, then a conjugate of `m` by one of its rational points factors through
+the centralizer `Z(l)`. The ambient group need not be of finite type. -/
 theorem exists_mem_quotientPointsSubgroup_leviDefiningHopfIdeal_le_ker_conjCocharacter
-    {Q : HopfIdeal k H} {l m : H →ₐc[k] LaurentPolynomial k}
+    {Q : HopfIdeal k H} [Algebra.FiniteType k (H ⧸ Q.toIdeal)] {l m : H →ₐc[k] LaurentPolynomial k}
     (hl : Q.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom)
     (hm : Q.toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
     ∃ q ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) Q (CommAlgCat.of k k),
