@@ -76,7 +76,7 @@ lemma isPoleBounded_prop_mono {b₁ b₁' : I → ℕ} (hb : b ≤ b₁) (hb' : 
     heckeStack.isPoleBounded_prop_mono hb hb' T _ <|
       (Pseudofunctor.ObjectProperty.inverseImage_prop_iff _ _ _).mp hz
 
-variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+variable [IsSeparated f]
 
 /-- **Points of the bounded stack of global shtukas.** A point of the stack over `t : T ⟶ S` has
 bounded poles if and only if the corresponding global shtuka over `T` has poles bounded by the same
@@ -88,6 +88,8 @@ theorem isPoleBounded_prop_iff (t : T ⟶ S) {y : I → (T ⟶ Over.mk f)} (hy :
   rw [GlobalShtuka.isPoleBounded_iff, objEquiv_functor_obj_chain,
     Pseudofunctor.ObjectProperty.inverseImage_prop_iff]
   exact heckeStack.isPoleBounded_prop_iff t hy _
+
+variable [SmoothOfRelativeDimension 1 f]
 
 variable (ha c n x b b') in
 /-- The **bounded stack of global shtukas**: the substack of the points of the stack of global

@@ -26,6 +26,8 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.pullback`: restriction to smaller opens
   and pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_pullback_iff_of_isIso`: pullback along
+  an isomorphism;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_iff_of_flat`: if the `U_j` are
   scheme-theoretically dense with quasi-compact inclusions, bounds on the poles can be tested on a
   flat covering;
@@ -162,6 +164,20 @@ theorem isPoleBounded.pullback {C : ModificationChain n U} (hC : isPoleBounded I
       ((ModificationChain.pullback g h).obj C) := fun j ↦ by
   rw [pullback_obj_modification_hom, pullback_obj_modification_inv]
   exact ⟨(hC j).1.pullbackOpenHom g (h j), (hC j).2.pullbackOpenHom g (h j)⟩
+
+/-- Pullback of chains along an isomorphism `g : Y ⟶ X` neither improves nor weakens the bounds on
+the poles, with the ideals replaced by their inverse images. -/
+theorem isPoleBounded_pullback_iff_of_isIso {C : ModificationChain n U} (g : Y ⟶ X) [IsIso g]
+    {W : Fin k → Y.Opens} (hW : ∀ j, W j = g ⁻¹ᵁ U j) :
+    isPoleBounded (fun j ↦ (I j).comap g) (fun j ↦ (J j).comap g)
+      ((ModificationChain.pullback g fun j ↦ (hW j).le).obj C) ↔ isPoleBounded I J C := by
+  refine ⟨fun hC ↦ ?_, fun hC ↦ hC.pullback g _⟩
+  have hU (j : Fin k) : U j ≤ inv g ⁻¹ᵁ W j := by
+    rw [hW, ← Scheme.Hom.comp_preimage, IsIso.inv_hom_id, Scheme.Hom.id_preimage]
+  have h := hC.pullback (inv g) hU
+  simp only [← Scheme.IdealSheafData.comap_comp, IsIso.inv_hom_id,
+    Scheme.IdealSheafData.comap_id] at h
+  exact (isPoleBounded I J).prop_of_iso ((pullbackCompIsoId (IsIso.inv_hom_id g) _ hU).app C) h
 
 /-- **Bounds on poles are local for flat coverings.** Let the opens `U_j` be scheme-theoretically
 dense with quasi-compact inclusions, and let `g i : X' i ⟶ X` be a jointly surjective family of flat

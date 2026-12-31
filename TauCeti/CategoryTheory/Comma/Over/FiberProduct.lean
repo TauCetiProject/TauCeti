@@ -88,8 +88,8 @@ lemma fiberProduct_obj_map_comp_fst (X : Over S) {T T' : Over S} (g : T ⟶ T') 
 lemma isPullback_fiberProduct_obj_map (X : Over S) {T T' : Over S} (g : T ⟶ T') :
     IsPullback (((fiberProduct S).obj X).map g) (pullback.fst T.hom X.hom)
       (pullback.fst T'.hom X.hom) g.left :=
-  -- The functor `(fiberProduct S).obj X` is `Over.pullback X.hom` followed by the forgetful functor,
-  -- by definition.
+  -- By definition, `((fiberProduct S).obj X).map g` is the underlying morphism of
+  -- `(Over.pullback X.hom).map g`.
   Over.isPullback_pullback_map_left X.hom g
 
 /-- The projection of the fibre product `T ×_S X` to the factor `X`. -/

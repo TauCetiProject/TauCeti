@@ -94,7 +94,9 @@ lemma ofObjectProperty_prop_map_iff {T T' : Scheme.{u}} (r : T' ⟶ T)
   -- The object of `F` in the pullback is the pullback on the right by definition (`map_obj_fiber`).
   ofObjectProperty_prop_iff P _
 
-/-- The substack given by `P` is contained in the one given by `Q` if `P` implies `Q`. -/
+/-- The substack given by `P` is contained in the one given by `Q` if and only if `P` implies
+`Q`. -/
+@[simp]
 lemma ofObjectProperty_le_iff {Q : F.ObjectProperty} [Q.IsClosedUnderMapObj]
     [Q.IsClosedUnderIsomorphisms] [Q.IsLocal (Scheme.fppfTopology.over S)] :
     ofObjectProperty P ≤ ofObjectProperty Q ↔ ∀ T, P.prop T ≤ Q.prop T :=
@@ -127,6 +129,7 @@ theorem isClosed_ofObjectProperty_iff : (ofObjectProperty P).IsClosed ↔
 
 /-- Taking the substack given by a property is compatible with inverse images along morphisms of
 stacks over `S`. -/
+@[simp]
 lemma comap_ofObjectProperty (η : Pseudofunctor.StrongTrans G F) :
     (ofObjectProperty P).comap (X := sigmaOver F) (Y := sigmaOver G) (mapStrongTrans η) =
       ofObjectProperty (P.inverseImage η) :=

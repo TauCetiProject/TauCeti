@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.ObjectProperty
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
@@ -94,31 +95,6 @@ instance isStack_fullsubcategory [P.IsClosedUnderIsomorphisms] [P.IsLocal J] [F.
         ⟨⟨z, IsLocal.prop_of_covering hR fun V f hf ↦ ?_⟩, ⟨Iso.refl _⟩⟩
     obtain ⟨N, ⟨e⟩⟩ := hz ⟨Over.mk f, hf⟩
     exact (P.prop _).prop_of_iso e N.property
-
-omit [P.IsClosedUnderMapObj] in
-/-- For a property invariant under isomorphism, pullback along a composite and iterated pullback
-have it at the same time. -/
-lemma prop_map_comp_iff [P.IsClosedUnderIsomorphisms] {U V W : C} (g : V ⟶ U) (f : W ⟶ V)
-    (M : F.obj (.mk (op U))) :
-    P.prop _ ((F.map (f ≫ g).op.toLoc).toFunctor.obj M) ↔
-      P.prop _ ((F.map f.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj M)) :=
-  (P.prop _).prop_iff_of_iso (F.compIso g.op f.op (f ≫ g).op rfl M)
-
-/-- Let `F` be a pseudofunctor on the objects over `S`. A morphism `r : T' ⟶ T` over `S`, and the
-morphism to `T` with the same underlying morphism whose source is `T'.left` with the structure
-morphism `r.left ≫ T.hom`, define pullbacks with the same properties. -/
-lemma prop_map_homMk_left_iff {S : C} {F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', u'}}
-    (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorphisms] {T T' : Over S}
-    (r : T' ⟶ T) (x : F.obj (.mk (op T))) :
-    P.prop _ ((F.map (Over.homMk r.left : Over.mk (r.left ≫ T.hom) ⟶ T).op.toLoc).toFunctor.obj
-        x) ↔ P.prop _ ((F.map r.op.toLoc).toFunctor.obj x) := by
-  let e : Over.mk (r.left ≫ T.hom) ≅ T' := Over.isoMk (Iso.refl _)
-  have he : e.hom ≫ r = (Over.homMk r.left : Over.mk (r.left ≫ T.hom) ⟶ T) := by ext; simp [e]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← (Iso.inv_comp_eq e).mpr he.symm]
-    exact (P.prop_map_comp_iff _ e.inv x).mpr (P.map_obj h _)
-  · rw [← he]
-    exact (P.prop_map_comp_iff r e.hom x).mpr (P.map_obj h _)
 
 /-- The inverse image under a strong transformation of a local property invariant under isomorphism
 is local. -/
