@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Artinian.EquivPi
 import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 import TauCeti.NumberTheory.Padics.Complex.IwasawaLog
 import TauCeti.NumberTheory.LocalField.RingHom.Padic
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
@@ -121,16 +122,8 @@ theorem eq_etaleIwasawaLog_iff {x y : Q} :
       ∀ f : Q →ₐ[ℚ_[p]] ℂ_[p], f y = localIwasawaLog p ℂ_[p] (f x) := by
   have hL := isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padicComplex p)
   refine ⟨fun h f ↦ h ▸ hL.map_algHom_etaleIwasawaLog f x, fun h ↦ ?_⟩
-  have : IsArtinianRing Q := .of_finite ℚ_[p] Q
-  refine (equivPi Q).injective (funext fun m ↦ ?_)
-  simp only [equivPi_apply]
-  -- Inferring torsion-freeness through the completion exhausts instance search.
-  have : Module.IsTorsionFree ℚ_[p] ℂ_[p] := DivisionSemiring.to_moduleIsTorsionFree
-  -- Each residue field embeds in `ℂ_[p]`, and these embeddings separate the components.
-  let ι : Q ⧸ m.asIdeal →ₐ[ℚ_[p]] ℂ_[p] := IsAlgClosed.lift
-  let f := ι.comp (Ideal.Quotient.mkₐ ℚ_[p] m.asIdeal)
-  refine ι.toRingHom.injective ?_
-  exact (h f).trans (hL.map_algHom_etaleIwasawaLog f x).symm
+  exact eq_of_forall_algHom_apply_eq (k := ℚ_[p]) (K := ℂ_[p]) fun f ↦
+    (h f).trans (hL.map_algHom_etaleIwasawaLog f x).symm
 
 /-- On a finite normed extension of `ℚ_[p]`, the étale logarithm is `localIwasawaLog`. -/
 theorem etaleIwasawaLog_eq_localIwasawaLog {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
