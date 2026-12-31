@@ -40,15 +40,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Bochner integrals over a chart neighbourhood in coordinates.** Let `L` identify the model
 space with `F`, and let `V` be an open subset of a compact set `K` of `F` that `L⁻¹` maps into the
-chart target at `α`. The integral of a function `g ≥ 0` over the corresponding open set of `M` is at
+chart target at `α`. The integral of a function `g` over the corresponding open set of `M` is at
 most a constant multiple, independent of `g`, of the integral over `V` of `g` read in the chart, if
-this reading is integrable on `V`. -/
+this reading is nonnegative and integrable on `V`. -/
 theorem exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasureSpace F] [BorelSpace F]
     [(volume : Measure F).IsAddHaarMeasure] (L : E ≃L[ℝ] F) (α : M) {V K : Set F}
     (hV : IsOpen V) (hK : IsCompact K) (hVK : V ⊆ K)
     (hKt : MapsTo L.symm K (extChartAt I α).target) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ g : M → ℝ, 0 ≤ g →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ g : M → ℝ,
+      (∀ y ∈ V, 0 ≤ g ((extChartAt I α).symm (L.symm y))) →
       IntegrableOn (fun y ↦ g ((extChartAt I α).symm (L.symm y))) V →
       ∫ x in (extChartAt I α).source ∩ extChartAt I α ⁻¹' (L.symm '' V), g x
           ∂riemannianVolume I M ≤
@@ -57,23 +58,32 @@ theorem exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_sym
     exists_setLIntegral_inter_preimage_le_mul_setLIntegral_comp_extChartAt_symm (I := I) (M := M)
       L α hV hK hVK hKt
   refine ⟨C.toReal, ENNReal.toReal_nonneg, fun g hg hgi ↦ ?_⟩
+  have hg' : 0 ≤ᵐ[volume.restrict V] fun y ↦ g ((extChartAt I α).symm (L.symm y)) :=
+    (ae_restrict_mem hV.measurableSet).mono hg
   by_cases hgm : AEStronglyMeasurable g ((riemannianVolume I M).restrict
     ((extChartAt I α).source ∩ extChartAt I α ⁻¹' (L.symm '' V)))
-  · rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hg) hgm,
+  · rw [integral_eq_lintegral_of_nonneg_ae ?_ hgm,
       integral_eq_lintegral_of_nonneg_ae (f := fun y ↦ g ((extChartAt I α).symm (L.symm y)))
-        (.of_forall fun _ ↦ hg _) hgi.aestronglyMeasurable,
+        hg' hgi.aestronglyMeasurable,
       ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top hC hgi.lintegral_lt_top.ne)
-      (hle fun x ↦ ENNReal.ofReal (g x))
+    · exact ENNReal.toReal_mono (ENNReal.mul_ne_top hC hgi.lintegral_lt_top.ne)
+        (hle fun x ↦ ENNReal.ofReal (g x))
+    · refine (ae_restrict_mem (isOpen_extChartAt_preimage' α
+        (L.symm.toHomeomorph.isOpenMap _ hV)).measurableSet).mono fun x ⟨hxs, y, hy, hyx⟩ ↦ ?_
+      have hx : (extChartAt I α).symm (L.symm y) = x := by
+        rw [← (extChartAt I α).left_inv hxs]
+        exact congrArg _ hyx
+      exact hx ▸ hg y hy
   · rw [integral_non_aestronglyMeasurable hgm]
-    exact mul_nonneg ENNReal.toReal_nonneg (integral_nonneg fun _ ↦ hg _)
+    exact mul_nonneg ENNReal.toReal_nonneg (integral_nonneg_of_ae hg')
 
 /-- **Riemannian integrals near a point are bounded by integrals over a coordinate ball.** Let `L`
 identify the model space with `F`, let `α` be a point of a manifold without boundary, and let `k` be
 a real number. There are a radius `r > 0` such that `L⁻¹` maps the closed ball of radius `k * r`
 about the coordinates of `α` into the chart target at `α`, and a neighbourhood `V` of `α` covered by
 the coordinate ball of radius `r`, such that `∫_V g` is at most a constant multiple, independent of
-`g`, of the integral over that ball of `g` read in the chart, for every continuous `g ≥ 0`. -/
+`g`, of the integral over that ball of `g` read in the chart, for every `g` that is continuous and
+nonnegative on the chart domain at `α`. -/
 theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm [I.Boundaryless]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasureSpace F] [BorelSpace F]
     [(volume : Measure F).IsAddHaarMeasure] (L : E ≃L[ℝ] F) (α : M) (k : ℝ) :
@@ -81,7 +91,8 @@ theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm
       MapsTo L.symm (closedBall (L (extChartAt I α α)) (k * r)) (extChartAt I α).target ∧
       ∃ V ∈ 𝓝 α,
         (∀ x ∈ V, ∃ y ∈ ball (L (extChartAt I α α)) r, (extChartAt I α).symm (L.symm y) = x) ∧
-        ∃ C : ℝ, 0 ≤ C ∧ ∀ g : M → ℝ, Continuous g → 0 ≤ g →
+        ∃ C : ℝ, 0 ≤ C ∧ ∀ g : M → ℝ, ContinuousOn g (extChartAt I α).source →
+          (∀ x ∈ (extChartAt I α).source, 0 ≤ g x) →
           ∫ x in V, g x ∂riemannianVolume I M ≤
             C * ∫ y in ball (L (extChartAt I α α)) r, g ((extChartAt I α).symm (L.symm y)) := by
   have : FiniteDimensional ℝ F := L.toLinearEquiv.finiteDimensional
@@ -101,10 +112,11 @@ theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm
       (mul_le_mul_of_nonneg_right (le_max_left k 1) hr.le) hy), _,
     (isOpen_extChartAt_preimage' α (L.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
       ⟨mem_extChartAt_source α, y₀, mem_ball_self hr, L.symm_apply_apply _⟩,
-    fun x ⟨hxs, y, hy, hyx⟩ ↦ ⟨y, hy, ?_⟩, C, hC, fun g hg hg₀ ↦ hle g hg₀ ?_⟩
+    fun x ⟨hxs, y, hy, hyx⟩ ↦ ⟨y, hy, ?_⟩, C, hC, fun g hg hg₀ ↦ hle g
+      (fun y hy ↦ hg₀ _ ((extChartAt I α).map_target (hεt (hball hy)))) ?_⟩
   · rw [← (extChartAt I α).left_inv hxs]
     exact congrArg _ hyx
-  · exact ((hg.comp_continuousOn ((continuousOn_extChartAt_symm α).comp
-      L.symm.continuous.continuousOn hεt)).integrableOn_compact hK).mono_set hball
+  · exact ((hg.comp ((continuousOn_extChartAt_symm α).comp L.symm.continuous.continuousOn hεt)
+      fun y hy ↦ (extChartAt I α).map_target (hεt hy)).integrableOn_compact hK).mono_set hball
 
 end TauCeti

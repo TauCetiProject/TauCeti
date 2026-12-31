@@ -171,15 +171,19 @@ private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbarHermitianForm_non
     ((contDiffOn_comp_chartAt_symm hψ z).comp (L.contDiff.restrict_scalars ℝ).contDiffOn
       fun _ hw ↦ hw).neg
   have key := setIntegral_ball_le_mul_add_of_laplacian_le (μ := volume)
-    (hU.mono (ball_subset_closedBall.trans hrt)) (fun _ _ ↦ neg_nonneg.2 (hψ₀ _)) hM₀
+    (hU.mono (ball_subset_closedBall.trans hrt)) (fun _ _ ↦ neg_nonneg.2 (hψ₀ _))
     (fun w hw ↦ laplacian_neg_comp_chartAt_symm_le b L hL z hψ hpos
       (hrt (ball_subset_closedBall hw)) fun i ↦ (re_le_norm _).trans
         ((norm_le_pi_norm (fun i ↦ chartFormMatrix z (twoFormHermitianForm E α)
           (c.symm (L w)) i i) i).trans (hM w (ball_subset_closedBall hw)))) hw
-  refine (hle _ hψ.continuous.neg fun _ ↦ neg_nonneg.2 (hψ₀ _)).trans ?_
+  refine (hle _ hψ.continuous.neg.continuousOn fun _ _ ↦ neg_nonneg.2 (hψ₀ _)).trans ?_
   rw [mul_assoc D, mul_assoc (volume.real _)]
   refine mul_le_mul_of_nonneg_left (key.trans (mul_le_mul_of_nonneg_left ?_ measureReal_nonneg)) hD
   rw [Pi.neg_apply]
+  -- The error constant `2 n M r² / (n + 2)` is at most `2 M r²`.
+  have herr : 2 * (finrank ℝ F * M) * r ^ 2 / (finrank ℝ F + 2) ≤ 2 * M * r ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_nonneg hM₀ (sq_nonneg r)]
   have : 0 ≤ 2 * M * r ^ 2 := by positivity
   nlinarith [mul_nonneg this (neg_nonneg.2 (hψ₀ (c.symm (L w))))]
 

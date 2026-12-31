@@ -136,7 +136,7 @@ private theorem exists_mem_nhds_setIntegral_le_mul_add_of_laplaceBeltrami_le [Li
   have key := h hu hu₀ hA hle y hy
   simp only [chartInvMap_apply] at key
   rw [mul_assoc]
-  exact (hD' u hu.continuous hu₀).trans (mul_le_mul_of_nonneg_left key hD)
+  exact (hD' u hu.continuous.continuousOn fun x _ ↦ hu₀ x).trans (mul_le_mul_of_nonneg_left key hD)
 
 /-- **The weak Harnack inequality for the Laplace-Beltrami operator on a compact connected
 manifold.** For a `C¹` Riemannian metric on a compact connected manifold `M` without boundary there
