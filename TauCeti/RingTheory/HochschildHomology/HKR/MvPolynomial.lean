@@ -97,15 +97,15 @@ private def koszulToForms (j : ℕ) :
 
 private theorem koszulToForms_tmul (j : ℕ) (p : P) (w : ⋀[E]^j (Fin m → E)) :
     koszulToForms k m j (BalancedTensorProduct.tmul k E p w) =
-      p • exteriorPower.semilinearMap j (basisToForms k m) w :=
-  BalancedTensorProduct.lift_tmul _ _ p w
+      p • exteriorPower.semilinearMap j (basisToForms k m) w := by
+  rw [koszulToForms, BalancedTensorProduct.lift_tmul, LinearMap.mk₂_apply]
 
 private theorem koszulToForms_tmul_ιMulti (j : ℕ) (p : P) (i : Fin j → Fin m) :
     koszulToForms k m j (BalancedTensorProduct.tmul k E p
         (exteriorPower.ιMulti E j fun q ↦ Pi.single (i q) 1)) =
       p • exteriorPower.ιMulti P j fun q ↦ KaehlerDifferential.D k P (X (i q)) := by
   rw [koszulToForms_tmul, exteriorPower.semilinearMap_ιMulti]
-  exact congrArg _ (congrArg _ (funext fun q ↦ basisToForms_single k m (i q)))
+  simp only [comp_def, basisToForms_single]
 
 private theorem koszulToForms_surjective (j : ℕ) : Surjective (koszulToForms k m j) := by
   intro ω
@@ -151,8 +151,8 @@ private theorem tmul_koszulDifferential (j : ℕ) (p : P) (w : ⋀[E]^(j + 1) (F
   have (i : ℕ) : IsScalarTower k E (⋀[E]^i (Fin m → E)) := inferInstance
   rw [← (BalancedTensorProduct.tensorProductEquiv k E P _).map_eq_zero_iff,
     BalancedTensorProduct.tensorProductEquiv_tmul]
-  exact LinearMap.congr_fun (lTensor_koszulDifferential_eq_zero
-    (diagonalFunctional_smul_eq_zero k m) j) (p ⊗ₜ w)
+  rw [← LinearMap.lTensor_tmul,
+    lTensor_koszulDifferential_eq_zero (diagonalFunctional_smul_eq_zero k m), LinearMap.zero_apply]
 
 /-- The complex `P ⊗_{Pᵉ} K(P)`. -/
 private abbrev koszulTensor : ChainComplex (ModuleCat.{u} k) ℕ :=
@@ -160,6 +160,8 @@ private abbrev koszulTensor : ChainComplex (ModuleCat.{u} k) ℕ :=
     (diagonalKoszulComplex k m)
 
 /-- The terms of `P ⊗_{Pᵉ} K(P)` are the balanced tensor products `P ⊗_{Pᵉ} ⋀ʲ (Pᵉ)ᵐ`. -/
+-- The term of degree `j` of `K(P)` is `⋀ʲ (Pᵉ)ᵐ` by definition (`diagonalKoszulComplex_X`), so the
+-- identity is an equivalence between them.
 private abbrev koszulTensorXIso (j : ℕ) :
     (koszulTensor k m).X j ≅ ModuleCat.of k (BalancedTensorProduct k E P (⋀[E]^j (Fin m → E))) :=
   BalancedTensorProduct.tensorObjIsoOfLinearEquiv k (X := .of Eᵐᵒᵖ P)
@@ -174,11 +176,17 @@ private theorem tensorHom_koszulTensorXIso_inv_tmul {j : ℕ} {Y : ModuleCat.{u}
         (BalancedTensorProduct.tensorHom k (𝟙 (.of Eᵐᵒᵖ P)) φ
           ((koszulTensorXIso k m j).inv (BalancedTensorProduct.tmul k E p w))) =
       BalancedTensorProduct.tmul k E p (e (φ.hom w)) := by
+  -- The term of degree `j` of `K(P)` is `⋀ʲ (Pᵉ)ᵐ` by definition (`diagonalKoszulComplex_X`), and
+  -- that of `P ⊗_{Pᵉ} K(P)` is the value of the functor `P ⊗_{Pᵉ} -` at it. In `ψ` and in both
+  -- `rfl`s below, `φ` is read as a map out of `⋀ʲ (Pᵉ)ᵐ` in this way.
   let ψ : ⋀[E]^j (Fin m → E) →ₗ[E] N := e.toLinearMap ∘ₗ φ.hom
   have h := (Iso.inv_comp_eq (koszulTensorXIso k m j)).2
     (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality k (X := .of Eᵐᵒᵖ P)
       (X' := .of Eᵐᵒᵖ P) (.refl _ P) (.refl E (⋀[E]^j (Fin m → E))) (.refl _ P) e (g := 𝟙 _)
       (h := φ) (f := .id) (f' := ψ) (fun _ ↦ rfl) fun _ ↦ rfl)
+  -- The composites in `h` are evaluated at `p ⊗ w` one map at a time. The lemmas for the values on
+  -- pure tensors do not rewrite the goal, since its maps compose only after unfolding the terms of
+  -- `P ⊗_{Pᵉ} K(P)`, so the steps are composed as terms.
   exact (ConcreteCategory.congr_hom h _).trans (BalancedTensorProduct.map_tmul _ _ _ _ p w)
 
 private theorem koszulTensor_d (i j : ℕ) : (koszulTensor k m).d i j = 0 := by
@@ -203,8 +211,8 @@ private instance : QuasiIso (koszulToHochschild k m) := by
   have : QuasiIso ((((BalancedTensorProduct.functor k E).obj (.of Eᵐᵒᵖ P)).mapHomologicalComplex
       (.down ℕ)).map (diagonalKoszulBarMap k m)) := by
     rw [← diagonalKoszulBarHomotopyEquiv_hom]
-    exact (((BalancedTensorProduct.functor k E).obj (.of Eᵐᵒᵖ P)).mapHomotopyEquiv
-      (diagonalKoszulBarHomotopyEquiv k m)).quasiIso_hom
+    rw [← Functor.mapHomotopyEquiv_hom]
+    infer_instance
   unfold koszulToHochschild
   infer_instance
 
@@ -238,16 +246,17 @@ private theorem koszulClass_apply {j : ℕ} (t : BalancedTensorProduct k E P (�
       (koszulToHochschild k m).f j ((koszulTensorXIso k m j).inv t)) :
     koszulClass k m j t = (hochschildChainComplex k P P).homologyπ j w := by
   let z := (koszulTensor k m).moduleCatCyclesMk ((koszulTensorXIso k m j).inv t) _ rfl
-    (ConcreteCategory.congr_hom (koszulTensor_d k m _ _) _)
+    (by rw [koszulTensor_d]; simp)
   have hz : (koszulTensor k m).iCycles j z = (koszulTensorXIso k m j).inv t :=
     HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
   have ht : ((koszulTensor k m).homologyEquivOfDEqZero rfl rfl
       (koszulTensorXIso k m j).toLinearEquiv (koszulTensor_d k m _ _) (koszulTensor_d k m _ _)).symm
         t = (koszulTensor k m).homologyπ j z := by
     rw [LinearEquiv.symm_apply_eq, HomologicalComplex.homologyEquivOfDEqZero_homologyπ, hz]
-    exact ((koszulTensorXIso k m j).toLinearEquiv.apply_symm_apply t).symm
-  rw [koszulClass, LinearEquiv.trans_apply, ht]
-  refine (HomologicalComplex.moduleCat_homologyMap_homologyπ _ _ _).trans (congrArg _ ?_)
+    rw [Iso.toLinearEquiv_apply, Iso.inv_hom_id_apply]
+  rw [koszulClass, LinearEquiv.trans_apply, ht, Iso.toLinearEquiv_apply, asIso_hom,
+    HomologicalComplex.moduleCat_homologyMap_homologyπ]
+  refine congrArg _ ?_
   apply HomologicalComplex.moduleCat_iCycles_injective
   rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, hz, hw]
 

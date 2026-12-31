@@ -79,9 +79,9 @@ theorem hochschildHomologySelfIso_hom_formsToHochschildCommHomology (ω : ⋀[A]
     refine (antisymmetrizedClass_eq_homologyπ_of_chain k A ?_).symm
     rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, HomologicalComplex.comp_f,
       ModuleCat.comp_apply, normalizedBimoduleHochschildChainComplexSelfIso_hom_f_apply, hw,
-      iCycles_hochschildCommAntisymmetrizedCycle]
-    exact (congrArg _ (normalizedBimoduleHochschildChainComplexπ_f_apply k A A _)).trans
-      (normalizedBimoduleHochschildChainsSelfEquiv_mk_antisymmetrizedHochschildChain a₀ a)
+      iCycles_hochschildCommAntisymmetrizedCycle,
+      normalizedBimoduleHochschildChainComplexπ_f_apply,
+      normalizedBimoduleHochschildChainsSelfEquiv_mk_antisymmetrizedHochschildChain]
 
 /-- The antisymmetrization map on normalized chains is bijective exactly when the one on the
 Hochschild complex is. -/
