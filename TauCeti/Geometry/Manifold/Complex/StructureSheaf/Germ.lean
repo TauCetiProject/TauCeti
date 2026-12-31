@@ -37,7 +37,9 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
   complex normed space, `exists_analyticAt_toFilterGerm_eq`, `exists_toFilterGerm_eq_of_analyticAt`,
   and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`), and
   in an analytic chart of a manifold without boundary they are the functions with analytic
-  coordinate expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm`);
+  coordinate expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm`, and
+  `OpenPartialHomeomorph.analyticAt_comp_symm_of_toFilterGerm_eq` for a manifold modelled on a
+  complex normed space);
 * `eval_eq_of_toFilterGerm_eq`: the value of a holomorphic germ is the value of any function
   with the same germ;
 * `evalEquivOfNhdsEqPure`: at an isolated point (`𝓝 x = pure x`), evaluation identifies the
@@ -321,6 +323,16 @@ theorem exists_toFilterGerm_nhds_eq_comp_extend (he : e ∈ IsManifold.maximalAt
   filter_upwards [e.open_source.mem_nhds hy,
     (e.continuousAt_extend hy).eventually hb.eventually_analyticAt] with z hz hbz
   exact (contMDiffAt_modelSpace_omega_iff_analyticAt.2 hbz).comp z (e.contMDiffAt_extend he hz)
+
+/-- Every representative of a holomorphic germ at `x` is analytic at `e x` when read in a chart `e`
+of the maximal complex analytic atlas of a manifold modelled on a complex normed space. -/
+theorem _root_.OpenPartialHomeomorph.analyticAt_comp_symm_of_toFilterGerm_eq
+    {M : Type} [TopologicalSpace M] [ChartedSpace E M] (e : OpenPartialHomeomorph M E)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ω M) {x : M} (hx : x ∈ e.source)
+    {s : (holomorphicStructureSheaf 𝓘(ℂ, E) M).presheaf.stalk x} {φ : M → ℂ}
+    (hφ : toFilterGerm 𝓘(ℂ, E) M x (𝓝 x) le_rfl s = φ) :
+    AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
+  simpa using (exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm he hx).1 ⟨s, hφ⟩
 
 end Chart
 

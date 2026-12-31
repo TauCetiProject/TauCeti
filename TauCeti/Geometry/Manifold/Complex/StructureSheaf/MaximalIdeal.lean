@@ -114,15 +114,6 @@ theorem eval_holomorphicLinearCoordinateGerm (ℓ : StrongDual ℂ E) (hx : x �
 variable {x}
 
 include he in
-/-- Every representative of a holomorphic germ at `x` is analytic at `e x` when read in the
-chart `e`. -/
-theorem analyticAt_comp_symm_of_toFilterGerm_eq (hx : x ∈ e.source)
-    {s : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x} {φ : X → ℂ}
-    (hφ : toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl s = φ) :
-    AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
-  simpa using (exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm he hx).1 ⟨s, hφ⟩
-
-include he in
 /-- Every representative of a germ in the square of the ideal of germs vanishing at `x` has
 vanishing derivative at `x`, read in the chart `e`. -/
 private theorem hasFDerivAt_comp_symm_of_mem_ker_eval_sq (hx : x ∈ e.source)
