@@ -13,7 +13,7 @@ public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
 # Semidiscrete heat error for initial data in `H² ∩ H¹₀`
 
 Let `Ω` be a bounded open set of positive dimension with adjoint `H²` regularity, and let the
-trial spaces `S h`, `0 < h < 1`, be finite-dimensional with approximation order two. Let the
+trial spaces `S h`, `0 < h < 1`, be closed with approximation order two. Let the
 initial value `v ∈ H¹₀(Ω)` also lie in `H²(Ω)`. Let `u` be the exact homogeneous heat solution
 with initial value `v`, and `uₕ` the Galerkin solution on `S h` starting at the `L²` projection
 of `v`. Then the error is bounded by `C h² |v|_{H²}` at all nonnegative times, uniformly in `t`.
@@ -51,7 +51,7 @@ variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
 /-- **Semidiscrete heat error for smooth initial data.** On a bounded open set of positive
 dimension with adjoint `H²` regularity, a trial family of approximation order two that is
-finite-dimensional for `0 < h < 1` gives the error bound `C' h² |v|_{H²}` for `0 < h < 1` and
+closed for `0 < h < 1` gives the error bound `C' h² |v|_{H²}` for `0 < h < 1` and
 every `t ≥ 0`. Here the initial value `v ∈ H¹₀(Ω)` has the same value as some `ws ∈ H²(Ω)`, the
 exact homogeneous heat solution `u` has `u 0 = v` and is continuous at `0` in `L²(Ω)`, and the
 Galerkin solution starts at the `L²` projection of `v` onto the trial space. -/
@@ -59,7 +59,7 @@ theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (F
     {C Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
     {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S)
-    (hfin : ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h)) :
+    (hS_closed : ∀ h ∈ Ioo (0 : ℝ) 1, IsClosed (S h : Set (W1p0 volume Ω 2))) :
     ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1,
       ∀ (v : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 2),
       Wkp.value 2 ws = W1p.value (v : W1p volume Ω 2) →
@@ -74,9 +74,7 @@ theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (F
   let P := dirichletLaplacianFormPair hΩ
   obtain ⟨U, hU⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (L := ⊤) isClosed_univ
   refine ⟨√6 * K * d, by positivity, fun h hh v ws hws u uh hu hu0 hv huh hπ t ht ↦ ?_⟩
-  let := hfin h hh
-  obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ
-    (Submodule.isClosed_of_finiteDimensional (S h))
+  obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (hS_closed h hh)
   have hinc : P.inclusion = W1p0.valueL := dirichletLaplacianFormPair_inclusion hΩ
   have hform : P.form = dirichletFormH1L0 Ω := dirichletLaplacianFormPair_form hΩ
   -- `v` is the weak solution of `-Δv = g` with `g = -Δv`, so `v = U g`.
