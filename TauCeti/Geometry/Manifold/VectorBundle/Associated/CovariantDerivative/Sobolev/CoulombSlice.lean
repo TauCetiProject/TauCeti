@@ -186,12 +186,9 @@ theorem expGaugeTransform_zero_left (hΘ : IsConnectionForm Θ) (η : adTensoria
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   have h1 : (⟨_, mulInvariantExp_mem_gaugeGroup
       (mem_adTensorialForms.1 (0 : adTensorialForms G P IB IG 0).property)⟩ :
-        gaugeGroup G P IB IG) = 1 := by
-    refine Subtype.ext (funext fun y ↦ ?_)
-    have h0 : (0 : adTensorialForms G P IB IG 0).val.val y 0 = 0 := by
-      rw [ZeroMemClass.coe_zero, SmoothBundleForm.val_zero_apply]
-    rw [OneMemClass.coe_one, Pi.one_apply]
-    exact (congrArg (mulInvariantExp (I := IG) (G := G)) h0).trans mulInvariantExp_zero
+        gaugeGroup G P IB IG) = 1 :=
+    mk_mulInvariantExp_eq_one_of_eq_zero
+      (mem_adTensorialForms.1 (0 : adTensorialForms G P IB IG 0).property) (ZeroMemClass.coe_zero _)
   refine Subtype.ext (add_left_cancel (a := Θ) ?_)
   rw [add_coe_expGaugeTransform_eq_inv_smul, h1, inv_one, one_smul]
 

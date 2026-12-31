@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi.Equivariant
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi.Symplectic
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart.EquivariantDarboux
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel
 import TauCeti.Geometry.Symplectic.AtiyahBott.ZeroLevelQuotient
 
 /-!
@@ -27,9 +26,12 @@ This file shows that Kuranishi's thickening at `Θ` is isomorphic near `0` to th
 symplectic manifold with an action of `Z_Θ` and a moment map: it has a chart by a convex
 `Z_Θ`-invariant neighbourhood of `0` in `ℋ¹_Θ` in which `Z_Θ` acts linearly, the symplectic form is
 the constant form `Ω`, and the moment map is the quadratic function above, without terms of higher
-order. If moreover the structure group `G` is compact, the smooth connections with the curvature of
-`Θ`, near `Θ` and up to gauge equivalence, are the quotient by `Z_Θ` of the cone in `ℋ¹_Θ` defined
-by the quadratic equations `m = 0`.
+order. The points of the domain in the cone in `ℋ¹_Θ` defined by the quadratic equations `m = 0` are
+those that represent connections with the curvature of `Θ`. If moreover the structure group `G` is
+compact and the chart is small enough, two of these connections are gauge equivalent if and only if
+their coordinates are in the same orbit of `Z_Θ`. Every smooth connection near `Θ` with the
+curvature of `Θ` is gauge equivalent to one of them
+(`TauCeti.AssociatedBundle.KuranishiSymplecticChart.eventually_exists_add_oneForm_mem_orbit`).
 
 The chart is Kuranishi's chart in equivariant Darboux coordinates. The group `Z_Θ` carries no
 topology here: the operators by which it acts on one-forms are uniformly bounded, which is what the
@@ -54,8 +56,6 @@ equivariant Darboux theorem needs.
   the namespace `TauCeti.AssociatedBundle`: for a compact structure group, in a small linear model,
   stabilizers agree, and gauge equivalence is the orbit relation of the linear action of the
   stabilizer on the cone.
-* `TauCeti.AssociatedBundle.KuranishiSymplecticChart.eventually_exists_add_oneForm_mem_orbit`: every
-  connection near `Θ` with the curvature of `Θ` is gauge equivalent to one in the chart.
 
 ## References
 
@@ -265,7 +265,8 @@ theorem stabilizerMoment_oneForm_eq (hD : D.IsLinearModel) (y : D.source)
   rw [stabilizerMoment_oneForm]
   obtain ⟨c, hc0, hc⟩ := exists_hasDerivAt_sobolevStabilizerRepresentation hΘ B hβ hs
     (LinearMap.mem_ker.1 ξ.property)
-  refine hD.comp_apply_eq (hasFDerivAt_sobolevStabilizerMoment hκ o B hs ξ) hc0 (fun a ha ↦ ?_) y
+  refine hD.comp_apply_eq (fun a _ ↦ hasFDerivAt_sobolevStabilizerMoment hκ o B hs ξ a) hc0
+    (fun a ha ↦ ?_) y
   -- The points of the thickening and the harmonic one-forms are smooth.
   obtain ⟨η, rfl⟩ : ∃ η : adTensorialForms G P I₀ IG 1,
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a := by
@@ -334,32 +335,6 @@ private theorem oneForm_mem_orbit_gaugeStabilizer_iff (hD : D.IsLinearModel) (y 
   rw [← hD.smul_add_oneForm_eq_iff hu y y', smul_add, hu', add_right_inj, Subgroup.mk_smul]
 
 end KuranishiSymplecticChart.IsLinearModel
-
-include hβ hκs in
-/-- **The charts of the thickening are complete up to gauge transformations.** Let `Θ` have central
-curvature and `κ` be symmetric and nondegenerate. Every smooth connection `Θ + ζ` with the curvature
-of `Θ`, and `ζ` small in `H^s`, is gauge equivalent to the connection at a point of the chart, which
-has the curvature of `Θ`. -/
-theorem KuranishiSymplecticChart.eventually_exists_add_oneForm_mem_orbit
-    [IsIsometricSMul G (AdjointModule IG G)] {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
-    (D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
-    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s), ∀ ζ : adTensorialForms G P I₀ IG 1,
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) = a →
-      gaugeCurvature β (Θ + ζ.val) = gaugeCurvature β Θ →
-      ∃ y : D.source, gaugeCurvature β (Θ + (D.oneForm y).val) = gaugeCurvature β Θ ∧
-        Θ + (D.oneForm y).val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + ζ.val) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨V, hV, hDV⟩ := D.exists_range_eq
-  filter_upwards [eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero hβ hΘ hF
-    B hs hV] with a ha ζ hζa hζ
-  obtain ⟨η, hηV, hη, hηF, horb⟩ := ha ζ hζa hζ
-  have hηK := ((smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment hβ hΘ
-    hκ o hκs hκ' hF η).1 ⟨hη, hηF⟩).1
-  obtain ⟨y, hy⟩ :=
-    hDV.ge ⟨hηV, (ofContMDiffSection_mem_sobolevKuranishiThickening_iff hΘ B).2 hηK⟩
-  obtain rfl : D.oneForm y = η := (D.oneForm_eq_iff y η).2 hy
-  exact ⟨y, hηF, horb⟩
 
 include hβ hκs in
 /-- **Gauge equivalence in a small linear model.** Let `Θ` be a connection form with central

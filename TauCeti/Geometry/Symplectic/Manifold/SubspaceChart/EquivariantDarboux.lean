@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
-import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 import TauCeti.Analysis.Calculus.Deriv.Submodule
-import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Symplectic.Darboux.Basic
 import TauCeti.RepresentationTheory.Continuous.InvariantNeighborhood
 
@@ -30,10 +30,11 @@ is the constant form `Ω` on `ℋ`. This is an **equivariant Darboux chart**. Th
 infinite dimension, and `Ω` need not be nondegenerate on it.
 
 In such a chart a moment map is determined by its values on `ℋ`. Suppose that the function `m` on
-`X` has the derivative `Ω(T a, ·)` at every `a`, where `T a` is the velocity at `a` of the orbit
-under a curve in `K`. Then `m` takes the same value at the point of `S` with coordinate `y` as at
-`y ∈ ℋ`. If `m` is a quadratic function on `X`, as for the action of the stabilizer of a connection
-on the space of connections, then the moment map on `S` is exactly quadratic in the chart.
+`X` has the derivative `Ω(T a, ·)` at every `a ∈ S ∪ ℋ`, where `T a` is the velocity at `a` of the
+orbit under a curve in `K`. Then `m` takes the same value at the point of `S` with coordinate `y` as
+at `y ∈ ℋ`. If `m` is a quadratic function on `X`, as for the action of the stabilizer of a
+connection on the space of connections, then the moment map on `S` is exactly quadratic in the
+chart.
 
 ## Main definitions
 
@@ -98,20 +99,23 @@ private theorem exists_twoForm (D : SymplecticSubspaceChart Ω ℋ S) :
       (∀ y ∈ D.source, extDeriv η y = 0) ∧
       ∀ (y : D.source) (v : Fin 2 → ℋ), η y v = SmoothBundleForm.eval₂ D.form y (v 0) (v 1) := by
   obtain ⟨ψ, hψ, -, hψ'⟩ := D.exists_contDiffOn
-  let A : X [⋀^Fin 2]→L[ℝ] ℝ :=
-    (2⁻¹ : ℝ) • ContinuousAlternatingMap.alternatizeBilinCLM ℝ X ℝ Ω
-  refine ⟨fun y ↦ A.compContinuousLinearMap (fderiv ℝ ψ y), ?_, fun y hy ↦ ?_, fun y v ↦ ?_⟩
-  · exact ((ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM (𝕜 := ℝ) (E := ℋ) (F := X)
-      (G := ℝ) (ι := Fin 2) ∞).comp_contDiffOn
-      (hψ.fderiv_of_isOpen D.source.isOpen (by simp))).clm_apply contDiffOn_const
-  · refine (extDeriv_pullback (f := ψ) (differentiableAt_const A)
-      (hψ.contDiffAt (D.source.isOpen.mem_nhds hy)) (by simp)).trans ?_
-    rw [ContinuousAlternatingMap.extDeriv_const]
-    ext v; simp
-  · have h' : SmoothBundleForm.eval₂ D.form y (v 1) (v 0) =
-        -SmoothBundleForm.eval₂ D.form y (v 0) (v 1) := SmoothBundleForm.eval₂_swap ..
-    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, A, smul_apply,
-      ContinuousAlternatingMap.alternatizeBilinCLM_apply, comp_apply, ← hψ', h', smul_eq_mul]
+  refine ⟨mpullback 𝓘(ℝ, ℋ) 𝓘(ℝ, X) ψ (SmoothTwoForm.const Ω).val,
+    (SmoothTwoForm.const Ω).contDiffOn_mpullback D.source.isOpen hψ.contMDiffOn, fun y hy ↦ ?_,
+    fun y v ↦ ?_⟩
+  · exact (SmoothTwoForm.isClosed_const Ω).extDeriv_mpullback_eq_zero
+      ((hψ.contDiffAt (D.source.isOpen.mem_nhds hy)).contMDiffAt.of_le (by simp))
+  · have h' : Ω (fderiv ℝ ψ y (v 1)) (fderiv ℝ ψ y (v 0)) =
+        -Ω (fderiv ℝ ψ y (v 0)) (fderiv ℝ ψ y (v 1)) := by
+      rw [← hψ', ← hψ']
+      exact SmoothBundleForm.eval₂_swap ..
+    rw [hψ', mpullback_eq_flat, SmoothTwoForm.const_eq, SmoothForm.const_toRoughForm]
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, smul_apply,
+      ContinuousAlternatingMap.alternatizeBilinCLM_apply, comp_apply, ContinuousLinearEquiv.coe_coe,
+      NormedSpace.fromTangentSpace_apply, smul_eq_mul]
+    -- The derivatives of `ψ` are now read in the tangent space of `X`, which is `X` by definition.
+    change (2⁻¹ : ℝ) * (Ω (fderiv ℝ ψ y (v 0)) (fderiv ℝ ψ y (v 1)) -
+      Ω (fderiv ℝ ψ y (v 1)) (fderiv ℝ ψ y (v 0))) = _
+    rw [h']
     ring
 
 /-- Equivariant Darboux coordinates `θ` on `ℋ` for the form of an equivariant chart. -/
@@ -143,9 +147,8 @@ private theorem exists_equivariant_diffeomorph [FiniteDimensional ℝ ℋ]
     ext v
     have h' (i : Fin 2) : fderiv ℝ ψ (σ g y) (σ g (v i)) = ρ g (fderiv ℝ ψ y (v i)) :=
       DFunLike.congr_fun h (v i)
-    refine (hηD ⟨σ g y, hWD (hWσ g hy)⟩ (σ g ∘ v)).trans
-      (Eq.trans ?_ (hηD ⟨y, hWD hy⟩ v).symm)
-    rw [hψ', hψ', comp_apply, comp_apply, h', h', hρΩ]
+    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hηD ⟨σ g y, hWD (hWσ g hy)⟩,
+      hηD ⟨y, hWD hy⟩, hψ', hψ', comp_apply, comp_apply, h', h', hρΩ]
   obtain ⟨θ, U, hUo, h0U, -, -, hθ0, hθ', hθσ, hθη⟩ :=
     exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq (r := ⊤) hσb hσ0 le_top hWo
       h0W (hη.mono hWD) (fun y hy ↦ hdη y (hWD hy))
@@ -156,8 +159,9 @@ private theorem exists_equivariant_diffeomorph [FiniteDimensional ℝ ℋ]
   filter_upwards [hUo.mem_nhds h0U, θ.continuous.continuousAt.preimage_mem_nhds
     (D.source.isOpen.mem_nhds (hθ0.symm ▸ D.zero_mem_source))] with y hy hyD
   refine ⟨fun g ↦ hθσ g y hy, hyD, fun v w ↦ ?_⟩
-  rw [← hη0, ← hθη y hy]
-  exact (hηD ⟨θ y, hyD⟩ (fderiv ℝ θ y ∘ ![v, w])).symm
+  rw [← hη0, ← hθη y hy, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    hηD ⟨θ y, hyD⟩]
+  simp only [comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- **Existence of equivariant Darboux charts.** Let a representation `ρ` of a group on `X` preserve
 the form `Ω` and the finite-dimensional subspace `ℋ`, and let its operators on `ℋ` form a bounded
@@ -228,20 +232,22 @@ variable {D : SymplecticSubspaceChart Ω ℋ S} {ρ : ContRepresentation ℝ K X
   {hρ : ∀ g, ∀ v ∈ ℋ, ρ g v ∈ ℋ}
 
 /-- **The moment map in an equivariant Darboux chart.** Let `m` be a function on `X` with the
-derivative `Ω (T a)` at every point `a`, where `T a` is the velocity at `a ∈ S ∪ ℋ` of the orbit
+derivative `Ω (T a)` at every point `a ∈ S ∪ ℋ`, where `T a` is the velocity at `a` of the orbit
 under a curve `c` in the group with `c 0 = 1`. Then the value of `m` at the point of the chart with
 the coordinate `y ∈ ℋ` is `m y`. -/
 theorem comp_apply_eq [FiniteDimensional ℝ ℋ] (h : D.IsEquivariantDarboux ρ hρ) {m : X → ℝ}
-    {T : X → X} (hm : ∀ a, HasFDerivAt m (Ω (T a)) a) {c : ℝ → K} (hc0 : c 0 = 1)
+    {T : X → X} (hm : ∀ a ∈ S ∪ ℋ, HasFDerivAt m (Ω (T a)) a) {c : ℝ → K} (hc0 : c 0 = 1)
     (hc : ∀ a ∈ S ∪ ℋ, HasDerivAt (fun t ↦ ρ (c t) a) (T a) 0) (y : D.source) :
     m (D y) = m y := by
   obtain ⟨ψ, hψ, hψD, hψ'⟩ := D.exists_contDiffOn
   have hdψ {y : ℋ} (hy : y ∈ D.source) : HasFDerivAt ψ (fderiv ℝ ψ y) y :=
     ((hψ.contDiffAt (D.source.isOpen.mem_nhds hy)).differentiableAt (by simp)).hasFDerivAt
+  have hψS {y : ℋ} (hy : y ∈ D.source) : ψ y ∈ S := hψD ⟨y, hy⟩ ▸ D.apply_mem _
   have hm₁ {y : ℋ} (hy : y ∈ D.source) :
-      HasFDerivAt (m ∘ ψ) ((Ω (T (ψ y))).comp (fderiv ℝ ψ y)) y := (hm (ψ y)).comp y (hdψ hy)
+      HasFDerivAt (m ∘ ψ) ((Ω (T (ψ y))).comp (fderiv ℝ ψ y)) y :=
+    (hm (ψ y) (.inl (hψS hy))).comp y (hdψ hy)
   have hm₂ (y : ℋ) : HasFDerivAt (m ∘ ℋ.subtypeL) ((Ω (T y)).comp ℋ.subtypeL) y :=
-    (hm y).comp y ℋ.subtypeL.hasFDerivAt
+    (hm y (.inr y.property)).comp y ℋ.subtypeL.hasFDerivAt
   have heq : EqOn (m ∘ ψ) (m ∘ ℋ.subtypeL) D.source := by
     refine D.source.isOpen.eqOn_of_fderiv_eq h.convex_source.isPreconnected
       (fun y hy ↦ (hm₁ hy).differentiableAt.differentiableWithinAt)
@@ -256,7 +262,7 @@ theorem comp_apply_eq [FiniteDimensional ℝ ℋ] (h : D.IsEquivariantDarboux ρ
         rw [hc0, map_one, one_apply_eq_self]
       have hwψ : fderiv ℝ ψ y w = T (ψ y) := by
         refine (HasFDerivAt.comp_hasDerivAt 0 (by rw [hc0y]; exact hdψ hy) hw).unique ?_
-        convert hc (ψ y) (.inl (hψD ⟨y, hy⟩ ▸ D.apply_mem _)) using 2 with t
+        convert hc (ψ y) (.inl (hψS hy)) using 2 with t
         rw [comp_apply, hψD ⟨_, h.apply_mem_source (c t) hy⟩, h.map_apply (c t) hy,
           ← hψD ⟨y, hy⟩]
       rw [(hm₁ hy).fderiv, (hm₂ y).fderiv]

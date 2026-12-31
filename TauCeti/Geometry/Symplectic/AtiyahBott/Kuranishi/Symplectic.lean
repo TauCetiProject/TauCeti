@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Sobolev
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel
 import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 
 /-!
@@ -46,6 +47,8 @@ its one-parameter groups are differentiable curves in `H^s`.
   the moment map equation on the thickening.
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.stabilizerMoment_oneForm_eq_zero_iff`: the zero
   level of the moment map.
+* `TauCeti.AssociatedBundle.KuranishiSymplecticChart.eventually_exists_add_oneForm_mem_orbit`: every
+  smooth connection near `Θ` with the curvature of `Θ` is gauge equivalent to one in the chart.
 
 ## References
 
@@ -226,6 +229,31 @@ theorem stabilizerMoment_oneForm_eq_zero_iff [IsIsometricSMul G (AdjointModule I
   have hD := oneForm_mem_kuranishiThickening D y
   exact ⟨fun h0 ↦ (h.2 ⟨hD, h0⟩).2, fun h0 ↦
     (h.1 ⟨(CovariantDerivative.mem_kuranishiThickening.1 hD).1, h0⟩).2⟩
+
+include hβ hκs in
+/-- **The charts of the thickening are complete up to gauge transformations.** Let `Θ` have central
+curvature and `κ` be symmetric and nondegenerate. Every smooth connection `Θ + ζ` with the curvature
+of `Θ`, and `ζ` small in `H^s`, is gauge equivalent to the connection at a point of the chart, which
+has the curvature of `Θ`. -/
+theorem eventually_exists_add_oneForm_mem_orbit [IsIsometricSMul G (AdjointModule IG G)]
+    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
+    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s), ∀ ζ : adTensorialForms G P I₀ IG 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) = a →
+      gaugeCurvature β (Θ + ζ.val) = gaugeCurvature β Θ →
+      ∃ y : D.source, gaugeCurvature β (Θ + (D.oneForm y).val) = gaugeCurvature β Θ ∧
+        Θ + (D.oneForm y).val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + ζ.val) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨V, hV, hDV⟩ := D.exists_range_eq
+  filter_upwards [eventually_exists_mem_orbit_gaugeGroup_and_smoothFormalAdjoint_eq_zero hβ hΘ hF
+    B hs hV] with a ha ζ hζa hζ
+  obtain ⟨η, hηV, hη, hηF, horb⟩ := ha ζ hζa hζ
+  have hηK := ((smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment hβ hΘ
+    hκ o hκs hκ' hF η).1 ⟨hη, hηF⟩).1
+  obtain ⟨y, hy⟩ :=
+    hDV.ge ⟨hηV, (ofContMDiffSection_mem_sobolevKuranishiThickening_iff hΘ B).2 hηK⟩
+  obtain rfl : D.oneForm y = η := (D.oneForm_eq_iff y η).2 hy
+  exact ⟨y, hηF, horb⟩
 
 /-- The moment map of the stabilizer of `Θ` in the chart is the restriction of the quadratic
 function `½ Ω(-[a, ξ], a)` on `H^s`. -/

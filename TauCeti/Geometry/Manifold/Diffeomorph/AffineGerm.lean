@@ -65,13 +65,10 @@ theorem exists_diffeomorph_eventuallyEq_affine (e : E ≃L[ℝ] F)
       hg (by simp [g]) (by
         rw [hgd.fderiv]
         simp [ContinuousLinearMap.det]) hU
-  let A : E ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F :=
-    ((Diffeomorph.smulAdd ∞ (1 : ℝ) (-x₀) one_ne_zero).trans e.toDiffeomorph).trans
-      (Diffeomorph.smulAdd ∞ (1 : ℝ) (f x₀) one_ne_zero)
-  have hA (x : E) : A x = f x₀ + e (x - x₀) := by
-    simp [A, Diffeomorph.coe_trans, sub_eq_add_neg, add_comm]
-  have hAi (y : F) : A.symm y = x₀ + e.symm (y - f x₀) := by
-    simp [A, Diffeomorph.coe_trans, Diffeomorph.symm_trans', add_comm]
+  let A : E ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F := e.affineDiffeomorph x₀ (f x₀) ∞
+  have hA (x : E) : A x = f x₀ + e (x - x₀) := e.affineDiffeomorph_apply x₀ (f x₀) ∞ x
+  have hAi (y : F) : A.symm y = x₀ + e.symm (y - f x₀) :=
+    e.affineDiffeomorph_symm_apply x₀ (f x₀) ∞ y
   let Φ := φ.trans A
   have hΦK : EqOn Φ (fun x ↦ f x₀ + e (x - x₀)) Kᶜ := by
     intro x hx

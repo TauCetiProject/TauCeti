@@ -218,8 +218,8 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 omit [PreconnectedSpace M] in
 /-- **The infinitesimal action of the stabilizer on `H^s`.** Let `ξ` be a parallel section of
 `ad(P)`, an element of the Lie algebra of the stabilizer of `Θ`, and let `dim M < 2 s`. There is a
-curve in the stabilizer, with the value `1` at `0`, namely `t ↦ exp(t ξ)`, whose action on every
-smooth one-form has the velocity `a ↦ -[a, ξ]` at `0`. -/
+curve in the stabilizer, with the value `1` at `0`, whose action on every smooth one-form has the
+velocity `a ↦ -[a, ξ]` at `0`. -/
 theorem exists_hasDerivAt_sobolevStabilizerRepresentation [IG.Boundaryless]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {s : ℝ}
     (hs : finrank ℝ E < 2 * s) {ξ : adTensorialForms G P 𝓘(ℝ, E) IG 0}
@@ -240,7 +240,7 @@ theorem exists_hasDerivAt_sobolevStabilizerRepresentation [IG.Boundaryless]
     refine Subtype.ext (add_left_cancel (a := Θ) ?_)
     rw [add_coe_expGaugeTransform_eq_inv_smul, coe_gaugeTransform, add_sub_cancel]
   refine ⟨c, ?_, fun η ↦ ?_⟩
-  · exact Subtype.ext (inv_eq_one.2 (mulInvariantExp_mem_gaugeGroup_eq_one
+  · exact Subtype.ext (inv_eq_one.2 (mk_mulInvariantExp_eq_one_of_eq_zero
       (mem_adTensorialForms.1 ((0 : ℝ) • -ξ).property) (by rw [zero_smul, ZeroMemClass.coe_zero])))
   · simp only [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection, hc]
     rw [sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs hξ,

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 
 /-!
 # Germs of diffeomorphisms with small compact support
@@ -348,19 +349,8 @@ theorem exists_diffeomorph_eventuallyEq_of_det_fderiv_ne_zero {n : ℕ∞} (hn :
   obtain ⟨ψ, K, hK, -, hψK, hψ⟩ :=
     exists_diffeomorph_eventuallyEq_of_det_fderiv_pos hn hh (by simp [h]) hdet' univ_mem
   -- Compose with the affine diffeomorphism `y ↦ g c + A (y - c)`.
-  have hα : ContDiff ℝ n fun y ↦ g c + A (y - c) :=
-    contDiff_const.add (A.contDiff.comp (contDiff_id.sub contDiff_const))
-  have hα' : ContDiff ℝ n fun z ↦ c + A.symm (z - g c) :=
-    contDiff_const.add (A.symm.contDiff.comp (contDiff_id.sub contDiff_const))
-  let α : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E :=
-    { toFun := fun y ↦ g c + A (y - c)
-      invFun := fun z ↦ c + A.symm (z - g c)
-      left_inv := fun y ↦ by simp
-      right_inv := fun z ↦ by simp
-      contMDiff_toFun := hα.contMDiff
-      contMDiff_invFun := hα'.contMDiff }
-  have hαapp (y : E) : α y = g c + A (y - c) := (rfl)
-  refine ⟨ψ.trans α, K, hK, fun x hx ↦ ?_, ?_⟩
+  have hαapp := A.affineDiffeomorph_apply c (g c) n
+  refine ⟨ψ.trans (A.affineDiffeomorph c (g c) n), K, hK, fun x hx ↦ ?_, ?_⟩
   · rw [Diffeomorph.coe_trans, Function.comp_apply, hψK hx, hαapp, id_eq, ← hA,
       ContinuousLinearEquiv.coe_coe]
   · filter_upwards [hψ] with x hx

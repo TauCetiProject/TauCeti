@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
@@ -258,15 +258,40 @@ private theorem exists_range_comp_eq {j : U → D.source} (hj : IsOpen (range j)
   · rwa [← hOj, mem_preimage, D.map_zero'] at h0
   · rw [range_comp, ← hOj, image_preimage_eq_inter_range, hDN, inter_assoc]
 
+/-- The change of coordinates `θ` as a map of open subsets, from `U` to the domain of the chart. -/
+private def compDiffeomorphMap (hU : ∀ y ∈ U, θ y ∈ D.source) (y : U) : D.source :=
+  ⟨θ y, hU y y.property⟩
+
+private theorem coe_compDiffeomorphMap (hU : ∀ y ∈ U, θ y ∈ D.source) (y : U) :
+    (D.compDiffeomorphMap θ hU y : ℋ) = θ y :=
+  rfl
+
+private theorem contMDiff_compDiffeomorphMap (hU : ∀ y ∈ U, θ y ∈ D.source) :
+    ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ (D.compDiffeomorphMap θ hU) :=
+  ContMDiff.restrict_of_val_eq θ.contMDiff (D.coe_compDiffeomorphMap θ hU)
+
+private theorem mfderiv_compDiffeomorphMap_apply (hU : ∀ y ∈ U, θ y ∈ D.source) (y : U) (v : ℋ) :
+    mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) (D.compDiffeomorphMap θ hU) y v = fderiv ℝ θ y v :=
+  (Manifold.mfderiv_apply_of_subtype_val_comp_eq
+    (funext (D.coe_compDiffeomorphMap θ hU)) v).trans (DFunLike.congr_fun mfderiv_eq_fderiv v)
+
+private theorem isOpenEmbedding_compDiffeomorphMap (hU : ∀ y ∈ U, θ y ∈ D.source) :
+    Topology.IsOpenEmbedding (D.compDiffeomorphMap θ hU) := by
+  refine .of_comp _ D.source.isOpenEmbedding' ?_
+  rw [show Subtype.val ∘ D.compDiffeomorphMap θ hU = θ ∘ Subtype.val from
+    funext (D.coe_compDiffeomorphMap θ hU)]
+  exact θ.toHomeomorph.isOpenEmbedding.comp U.isOpenEmbedding'
+
 /-- **Change of coordinates in a symplectic chart.** The composition of a chart `D` with a
 diffeomorphism `θ` of the subspace that fixes `0` and is tangent to the identity there, on an open
 neighbourhood `U` of `0` that `θ` maps into the domain of `D`. -/
 def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id ℝ ℋ) 0)
     (hU : ∀ y ∈ U, θ y ∈ D.source) : SymplecticSubspaceChart Ω ℋ S :=
-  let j : U → D.source := fun y ↦ ⟨θ y, hU y y.property⟩
-  have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := ContMDiff.restrict_of_val_eq θ.contMDiff fun _ ↦ rfl
+  let j := D.compDiffeomorphMap θ hU
+  have hj := D.contMDiff_compDiffeomorphMap θ hU
+  have hjo := D.isOpenEmbedding_compDiffeomorphMap θ hU
   have hb (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) :=
-    θ.bijective_mfderiv_of_val_eq (by simp) (fun _ ↦ rfl) y
+    (θ.isLocalDiffeomorph y).bijective_mfderiv_of_val_eq (by simp) (D.coe_compDiffeomorphMap θ hU)
   have hj0 : j ⟨0, h0⟩ = ⟨0, D.zero_mem_source⟩ := Subtype.ext hθ0
   have hd (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) (D ∘ j) y v =
       mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v) :=
@@ -277,16 +302,12 @@ def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id
     toFun := D ∘ j
     form := SmoothForm.mpullback j hj D.form
     contMDiff_toFun := D.contMDiff_toFun.comp hj
-    isEmbedding_toFun := D.isEmbedding_toFun.comp <|
-      .of_comp hj.continuous continuous_subtypeVal
-        (θ.toHomeomorph.isEmbedding.comp Topology.IsEmbedding.subtypeVal)
-    exists_range_eq :=
-      D.exists_range_comp_eq (θ.isOpen_range_of_val_eq fun _ ↦ rfl) ⟨_, hj0⟩
+    isEmbedding_toFun := D.isEmbedding_toFun.comp hjo.isEmbedding
+    exists_range_eq := D.exists_range_comp_eq hjo.isOpen_range ⟨_, hj0⟩
     map_zero' := (congrArg D hj0).trans D.map_zero'
     mfderiv_zero_apply := fun v ↦ by
-      have h : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j ⟨0, h0⟩ v = v := by
-        refine (Manifold.mfderiv_apply_of_subtype_val_comp_eq (A := θ) (f := j) rfl v).trans ?_
-        exact congrArg (fun A : ℋ →L[ℝ] ℋ ↦ A v) hθ'.hasMFDerivAt.mfderiv
+      have h : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j ⟨0, h0⟩ v = v :=
+        (D.mfderiv_compDiffeomorphMap_apply θ hU _ v).trans (DFunLike.congr_fun hθ'.fderiv v)
       refine (hd _ v).trans ((congrArg _ h).trans ?_)
       rw [hj0]
       exact D.mfderiv_zero_apply v
@@ -311,6 +332,15 @@ theorem compDiffeomorph_apply {y : ℋ} (hy : y ∈ (D.compDiffeomorph θ h0 hθ
       D ⟨θ y, hU y (D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy)⟩ :=
   (rfl)
 
+/-- The form of `compDiffeomorph` is by definition the pullback along `compDiffeomorphMap`, and its
+domain is by definition `U`. This lemma isolates the unfolding of the definitions. -/
+private theorem eval₂_form_compDiffeomorph_eq_mfderiv {y : ℋ} (hy : y ∈ U) (v w : ℋ) :
+    SmoothBundleForm.eval₂ (D.compDiffeomorph θ h0 hθ0 hθ' hU).form ⟨y, hy⟩ v w =
+      SmoothBundleForm.eval₂ D.form ⟨θ y, hU y hy⟩
+        (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) (D.compDiffeomorphMap θ hU) ⟨y, hy⟩ v)
+        (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) (D.compDiffeomorphMap θ hU) ⟨y, hy⟩ w) :=
+  SmoothForm.eval₂_mpullback _ (D.contMDiff_compDiffeomorphMap θ hU) D.form ⟨y, hy⟩ v w
+
 /-- The form of a chart in new coordinates is the pullback of the form. -/
 theorem eval₂_form_compDiffeomorph {y : ℋ} (hy : y ∈ (D.compDiffeomorph θ h0 hθ0 hθ' hU).source)
     (v w : ℋ) :
@@ -318,14 +348,10 @@ theorem eval₂_form_compDiffeomorph {y : ℋ} (hy : y ∈ (D.compDiffeomorph θ
       SmoothBundleForm.eval₂ D.form
         ⟨θ y, hU y (D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy)⟩
         (fderiv ℝ θ y v) (fderiv ℝ θ y w) := by
-  let j : U → D.source := fun y ↦ ⟨θ y, hU y y.property⟩
-  have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := ContMDiff.restrict_of_val_eq θ.contMDiff fun _ ↦ rfl
-  let z : U := ⟨y, D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy⟩
-  have hd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j z v = fderiv ℝ θ y v :=
-    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (f := j) (x := z) (A := θ) rfl v).trans
-      (DFunLike.congr_fun mfderiv_eq_fderiv v)
-  exact (SmoothForm.eval₂_mpullback j hj D.form z v w).trans
-    (congrArg₂ (SmoothBundleForm.eval₂ D.form (j z)) (hd v) (hd w))
+  have hy' : y ∈ U := D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy
+  exact (D.eval₂_form_compDiffeomorph_eq_mfderiv θ h0 hθ0 hθ' hU hy' v w).trans <|
+    congrArg₂ (SmoothBundleForm.eval₂ D.form _) (D.mfderiv_compDiffeomorphMap_apply θ hU _ v)
+      (D.mfderiv_compDiffeomorphMap_apply θ hU _ w)
 
 end CompDiffeomorph
 

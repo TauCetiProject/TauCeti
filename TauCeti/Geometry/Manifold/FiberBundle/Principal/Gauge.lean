@@ -389,7 +389,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
 variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EG]
   [IG.Boundaryless] [T2Space G] in
 /-- The exponential of the zero section of the adjoint bundle is the unit of the gauge group. -/
-theorem mulInvariantExp_mem_gaugeGroup_eq_one
+theorem mk_mulInvariantExp_eq_one_of_eq_zero
     {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ)
     (h0 : ξ = 0) : (⟨_, mulInvariantExp_mem_gaugeGroup hξ⟩ : gaugeGroup G P IB IG) = 1 := by
   have := FiniteDimensional.completeSpace ℝ EG

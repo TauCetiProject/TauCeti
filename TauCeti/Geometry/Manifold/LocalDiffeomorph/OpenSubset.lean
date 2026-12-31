@@ -84,6 +84,8 @@ diffeomorphism onto an open subset wherever the first map lands in the source of
   of the inclusion of an open subset gives the same subspace.
 * `IsLocalDiffeomorphAt.exists_partialDiffeomorph_eqOn`: a local diffeomorphism at `x` agrees with
   a partial diffeomorphism whose source contains `x` and lies in a prescribed neighbourhood of `x`.
+* `IsLocalDiffeomorphAt.bijective_mfderiv_of_val_eq`: a map between open subsets that agrees with a
+  local diffeomorphism at `x` has a bijective differential at `x`.
 * `PartialDiffeomorph.exists_diffeomorph_opens_comp_eq`: the composite of a diffeomorphism between
   open subsets with a partial diffeomorphism is a diffeomorphism onto an open subset when
   restricted to an open set mapped into the source of the partial diffeomorphism.
@@ -638,6 +640,16 @@ theorem exists_partialDiffeomorph_eqOn (hf : IsLocalDiffeomorphAt I J n f x) {s 
   refine ⟨Φ.restrOpen t ht, ?_⟩
   rw [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen]
   exact ⟨⟨hxΦ, hxt⟩, inter_subset_right.trans hts, hfΦ.mono inter_subset_left⟩
+
+/-- A map between open subsets that agrees with a map `f` of the ambient manifolds has a bijective
+differential at every point where `f` is a local diffeomorphism of nonzero smoothness. -/
+theorem bijective_mfderiv_of_val_eq {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
+    {x : U} (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) {j : U → V}
+    (hj : ∀ y, (j y : N) = f y) : Function.Bijective (mfderiv I J j x) := by
+  have h : ⇑(mfderiv I J j x) = mfderiv I J f (x : M) :=
+    funext fun v ↦ TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq (funext hj) v
+  rw [h]
+  exact (hf.isInvertible_mfderiv hn).bijective
 
 /-- Being a local diffeomorphism at a point depends only on the germ of the map there. -/
 theorem congr_of_eventuallyEq {g : M → N} (hf : IsLocalDiffeomorphAt I J n f x)
