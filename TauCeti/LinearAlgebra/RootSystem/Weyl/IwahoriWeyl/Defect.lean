@@ -212,8 +212,8 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
       rw [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx]
       simpa using hi
     exact mul_inv_eq_one.mp congr(($h1 : P.Aut))
-  have hcoweight : ((u : P.Aut) * δ).coweightMap = δ.coweightMap ∘ₗ (u : P.Aut).coweightMap :=
-    LinearMap.ext fun y ↦ by simp [Equiv.mul_eq_comp]
+  have hcoweight : ((u : P.Aut) * δ).coweightMap = δ.coweightMap ∘ₗ (u : P.Aut).coweightMap := by
+    rw [Equiv.toHom_mul, Hom.coweightMap_mul]
   have hdet := LinearMap.det_eq_neg_one_pow_of_comp_pow_eq_pow
     (f := δ.coweightMap) (u := (u : P.Aut).coweightMap) hn
     (by

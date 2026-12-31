@@ -187,9 +187,9 @@ theorem componentCycleSum_mem_fixedSubmodule {x : M}
     (hx : (σ ^ minimalPeriod σ.componentEquiv C).toHom.weightMap x = x) :
     σ.componentCycleSum C x ∈ LinearMap.fixedSubmodule σ.weightMap := by
   rw [LinearMap.mem_fixedSubmodule_iff, componentCycleSum_apply, map_sum]
-  have hstep (r : ℕ) : σ.weightMap ((σ ^ r).toHom.weightMap x) = (σ ^ (r + 1)).toHom.weightMap x :=
-    by rw [toHom_pow, toHom_pow, Hom.weightMap_pow, Hom.weightMap_pow, pow_succ',
-      mul_apply_eq_comp]
+  have hstep (r : ℕ) :
+      σ.weightMap ((σ ^ r).toHom.weightMap x) = (σ ^ (r + 1)).toHom.weightMap x := by
+    rw [pow_succ', toHom_mul, Hom.weightMap_mul, LinearMap.comp_apply]
   simp_rw [hstep]
   have h := sum_range_succ' (fun r ↦ (σ ^ r).toHom.weightMap x) (minimalPeriod σ.componentEquiv C)
   rw [sum_range_succ, hx, pow_zero, toHom_one, Hom.weightMap_one, LinearMap.id_apply] at h

@@ -72,12 +72,8 @@ theorem rank_fixedSubmodule_coweightMap_le_rank_mul_add_length
     simp
   | cons i l ih =>
     refine ih.trans ?_
-    have hmul : (((weylGroup.ofIdx P i : P.Aut) *
-        ((l.map (weylGroup.ofIdx P)).prod * g : P.Aut)).toHom.coweightMap) =
-        ((l.map (weylGroup.ofIdx P)).prod * g : P.Aut).toHom.coweightMap ∘ₗ
-          (weylGroup.ofIdx P i : P.Aut).toHom.coweightMap :=
-      LinearMap.ext fun y ↦ by simp [Equiv.mul_eq_comp]
-    rw [List.map_cons, List.prod_cons, Subgroup.coe_mul, mul_assoc, hmul]
+    rw [List.map_cons, List.prod_cons, Subgroup.coe_mul, mul_assoc, Equiv.toHom_mul,
+      Hom.coweightMap_mul]
     push_cast [List.length_cons]
     rw [add_comm (l.length : Cardinal), ← add_assoc]
     gcongr
