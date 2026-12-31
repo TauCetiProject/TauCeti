@@ -503,12 +503,6 @@ instance : PreservesLimits (elements S) :=
 instance : PreservesColimits (shriek S) :=
   (adjShriek S).leftAdjoint_preservesColimits
 
-/-- Almostification sends a map to an epimorphism iff its categorical cokernel is almost zero. -/
-private theorem epi_toAlmost_map_iff_isAlmostZero_cokernel {X Y : ModuleCat.{u} V} (f : X ⟶ Y) :
-    Epi ((toAlmost S).map f) ↔ S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) f) := by
-  rw [ObjectProperty.SerreClassLocalization.epi_map_iff (toAlmost S) S.almostZero,
-    ObjectProperty.epiModSerre_iff, S.almostZero_iff]
-
 /-- The cokernel of the comparison for almost elements is almost zero. -/
 theorem isAlmostZero_cokernel_cokernelComparison_elements {M N : Module S} (f : M ⟶ N) :
     S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) (cokernelComparison f (elements S))) := by
