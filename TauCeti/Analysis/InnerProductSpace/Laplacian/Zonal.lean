@@ -33,11 +33,14 @@ cone condition.
 
 ## Main declarations
 
-* `TauCeti.hasGradientAt_inner_div_norm`: the gradient of `x ↦ ⟪e, x⟫ / ‖x‖` away from the
-  origin, `‖x‖⁻¹ e - (⟪e, x⟫ / ‖x‖³) x`.
+* `TauCeti.hasFDerivAt_inner_div_norm`, `TauCeti.hasGradientAt_inner_div_norm`: the derivative and
+  the gradient of `x ↦ ⟪e, x⟫ / ‖x‖` away from the origin; the gradient is
+  `‖x‖⁻¹ e - (⟪e, x⟫ / ‖x‖³) x`.
 * `TauCeti.inner_gradient_inner_div_norm_self`, `TauCeti.norm_sq_gradient_inner_div_norm`: this
   gradient is orthogonal to `x`, and for a unit vector `e` its squared norm is `(1 - t²) / ‖x‖²`.
-* `TauCeti.laplacian_inner_div_norm`: its Laplacian, `-(n - 1) ⟪e, x⟫ / ‖x‖³`.
+* `DifferentiableAt.sq_norm_fderiv_comp_norm_mul_inner_div_norm`: the square of the length of the
+  gradient of `g(‖x‖) t` away from the origin, for `g` differentiable at `‖x‖`.
+* `TauCeti.laplacian_inner_div_norm`: the Laplacian of `t`, `-(n - 1) ⟪e, x⟫ / ‖x‖³`.
 * `TauCeti.laplacian_norm_rpow_mul_comp_inner_div_norm`: the Laplacian of `‖x‖ ^ μ F(t)`.
 
 ## References
@@ -69,21 +72,28 @@ private theorem norm_rpow_neg_one_sub_two (x : E) : ‖x‖ ^ ((-1 : ℝ) - 2) =
   rw [← Real.rpow_natCast, ← Real.rpow_neg (norm_nonneg _)]
   norm_num
 
-/-- Away from the origin, the gradient of `x ↦ ⟪e, x⟫ / ‖x‖` is
+/-- Away from the origin, the derivative of `x ↦ ⟪e, x⟫ / ‖x‖` is the inner product with
 `‖x‖⁻¹ e - (⟪e, x⟫ / ‖x‖ ^ 3) x`. -/
-theorem hasGradientAt_inner_div_norm [CompleteSpace E] (e : E) (hx : x ≠ 0) :
-    HasGradientAt (fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖) (‖x‖⁻¹ • e - (⟪e, x⟫_ℝ / ‖x‖ ^ 3) • x) x := by
+theorem hasFDerivAt_inner_div_norm (e : E) (hx : x ≠ 0) :
+    HasFDerivAt (fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖)
+      (innerSL ℝ (‖x‖⁻¹ • e - (⟪e, x⟫_ℝ / ‖x‖ ^ 3) • x)) x := by
   have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
   have h1 : HasFDerivAt (fun y : E ↦ ⟪e, y⟫_ℝ) (innerSL ℝ e) x := (innerSL ℝ e).hasFDerivAt
   have h := h1.fun_mul (hasFDerivAt_norm_rpow_of_ne (-1) hx)
-  rw [hasGradientAt_iff_hasFDerivAt, inner_div_norm_eq_inner_mul_norm_rpow]
+  rw [inner_div_norm_eq_inner_mul_norm_rpow]
   convert h using 1
   ext v
-  simp only [toDual_apply_apply, inner_sub_left, inner_smul_left, conj_trivial,
+  simp only [inner_sub_left, inner_smul_left, conj_trivial,
     add_apply, smul_apply, innerSL_apply_apply,
     smul_eq_mul, norm_rpow_neg_one_sub_two, Real.rpow_neg_one]
   field_simp
   ring
+
+/-- Away from the origin, the gradient of `x ↦ ⟪e, x⟫ / ‖x‖` is
+`‖x‖⁻¹ e - (⟪e, x⟫ / ‖x‖ ^ 3) x`. -/
+theorem hasGradientAt_inner_div_norm [CompleteSpace E] (e : E) (hx : x ≠ 0) :
+    HasGradientAt (fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖) (‖x‖⁻¹ • e - (⟪e, x⟫_ℝ / ‖x‖ ^ 3) • x) x :=
+  hasGradientAt_iff_hasFDerivAt.2 (hasFDerivAt_inner_div_norm e hx)
 
 /-- The gradient of `x ↦ ⟪e, x⟫ / ‖x‖` is orthogonal to `x`, since the function is constant on
 rays from the origin. -/
@@ -103,6 +113,33 @@ theorem norm_sq_gradient_inner_div_norm [CompleteSpace E] (he : ‖e‖ = 1) (hx
   rw [(hasGradientAt_inner_div_norm e hx).gradient, ← real_inner_self_eq_norm_sq]
   simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
     real_inner_self_eq_norm_sq, he, real_inner_comm e x, conj_trivial]
+  field_simp
+  ring
+
+/-- Away from the origin, the square of the length of the gradient of `g(r) cos θ` is
+`g'(r)² cos² θ + (g(r) / r)² sin² θ`. Here `cos θ` stands for `⟪e, x⟫ / ‖x‖` and `sin² θ` for
+`‖e‖² - (⟪e, x⟫ / ‖x‖)²`; these are the usual ones when `e` is a unit vector, which is not
+assumed. -/
+theorem _root_.DifferentiableAt.sq_norm_fderiv_comp_norm_mul_inner_div_norm {g : ℝ → ℝ}
+    (hg : DifferentiableAt ℝ g ‖x‖) (hx : x ≠ 0) (e : E) :
+    ‖fderiv ℝ (fun y ↦ g ‖y‖ * (⟪e, y⟫_ℝ / ‖y‖)) x‖ ^ 2 =
+      deriv g ‖x‖ ^ 2 * (⟪e, x⟫_ℝ / ‖x‖) ^ 2 +
+        (g ‖x‖ / ‖x‖) ^ 2 * (‖e‖ ^ 2 - (⟪e, x⟫_ℝ / ‖x‖) ^ 2) := by
+  have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  -- The gradient is a combination of `x` and `e`.
+  have h : HasFDerivAt (fun y ↦ g ‖y‖ * (⟪e, y⟫_ℝ / ‖y‖))
+      (innerSL ℝ ((⟪e, x⟫_ℝ / ‖x‖ ^ 2 * (deriv g ‖x‖ - g ‖x‖ / ‖x‖)) • x +
+        (g ‖x‖ / ‖x‖) • e)) x := by
+    refine ((hg.hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_norm_of_ne hx)).mul
+      (hasFDerivAt_inner_div_norm e hx)).congr_fderiv ?_
+    ext v
+    simp only [Function.comp_apply, add_apply, sub_apply, smul_apply, coe_innerSL_apply,
+      smul_eq_mul, map_add, map_sub, map_smul]
+    field_simp
+    ring
+  rw [h.fderiv, innerSL_apply_norm, norm_add_sq_real]
+  simp only [norm_smul, real_inner_smul_left, real_inner_smul_right, mul_pow, Real.norm_eq_abs,
+    sq_abs, real_inner_comm x e]
   field_simp
   ring
 

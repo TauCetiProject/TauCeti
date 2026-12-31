@@ -51,7 +51,7 @@ by the map of homotopy pullbacks, it pairs them with the images of these chains 
 path fibration of `W₁`; the continuation map followed by the comparison of `W₁` pairs them with the
 combinations of the chains of the Latour cells of `f₁` with the continuation cocycle. The two
 families of chains solve the same cocycle equation, and it is enough to show that they are homotopic
-solutions (`exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation`).
+solutions (`exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation`).
 
 Both come from cell chain systems on the same cells. Let `V x` be the space of broken
 half-trajectories of `f₀` leaving `x`, followed by a Moore path of `W₁` starting at the image of
@@ -65,7 +65,7 @@ homotopy.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation`: the homotopy between the images of
+* `exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation`: the homotopy between the images of
   the Latour cells of `W₀` and the combinations of the Latour cells of `W₁`.
 * `homologyMap_continuationHom_comp_dgMorseRegionFibrationHom`: the square on the homology of the
   complexes.
@@ -246,13 +246,16 @@ private theorem regionPathCellEvaluation_incl (x : criticalPointsIn 𝓘(ℝ, E)
     (v : hX₀.morseLatourCell c₀ x) :
     hX₀.regionPathCellEvaluation hW₀ h₀ hf₀ hc₀ hdense₀ φ hφ hθ₀ H x
         (MooreReplacement.incl _ v) =
-      MoorePathPullback.mapTrack H (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ x v) := by
+      (MooreOverMap.ofHomotopy _ H).pathMap y₀
+        (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ x v) := by
   refine MoorePathPullback.ext ?_ ?_
   · rw [point_regionPathCellEvaluation, MooreReplacement.path_incl, MoorePath.target_refl,
-      MoorePathPullback.point_mapTrack, point_regionCellEvaluation, regionEnd, ContinuousMap.coe_mk]
-  · simp only [path_regionPathCellEvaluation, MoorePathPullback.path_mapTrack,
-      path_regionCellEvaluation, point_regionCellEvaluation, MooreReplacement.point_incl,
-      MooreReplacement.path_incl, MoorePath.mapTrack_def, MoorePath.map_refl, MoorePath.trans_refl]
+      MooreOverMap.point_pathMap, MooreOverMap.toMap_ofHomotopy, point_regionCellEvaluation,
+      regionEnd, ContinuousMap.coe_mk]
+  · simp only [path_regionPathCellEvaluation, MooreOverMap.path_pathMap,
+      MooreOverMap.path_ofHomotopy, path_regionCellEvaluation, point_regionCellEvaluation,
+      MooreReplacement.point_incl, MooreReplacement.path_incl, MoorePath.mapTrack_def,
+      MoorePath.map_refl, MoorePath.trans_refl]
 
 end Source
 
@@ -389,7 +392,7 @@ the degree-zero condition at the critical points of index `0` in `W₀`, the eva
 Latour cells of `f₀`, mapped along `H` to the pulled-back path fibration of `W₁`, and the
 combinations of the evaluated chains of the Latour cells of `f₁` with the continuation cocycle are
 homotopic solutions of the cocycle equation. -/
-theorem exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation (K : Type*)
+theorem exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation (K : Type*)
     (haug : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
       NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
         ∑ r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁,
@@ -404,7 +407,7 @@ theorem exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation (K : Type*)
             (A := normalizedCubicalChainAlgebra (MooreLoopSpace Y y₀) R)
             (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R) k
             ((hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ hθ₀ S₀).toRowFinite.m x) =
-        cubicalChainModuleLinearMap R (MoorePathPullback.mapTrack H)
+        cubicalChainModuleLinearMap R ((MooreOverMap.ofHomotopy _ H).pathMap y₀)
             ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
               (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) K x) -
           Finsupp.linearCombination (normalizedCubicalChainAlgebra (MooreLoopSpace Y y₀) R)
@@ -505,23 +508,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 omit [CompactSpace M'] [T2Space M'] [DecidablePred (· ∈ W₁)] in
 /-- The evaluated chains of the Latour cells of `W₀`, mapped along `H` to the pulled-back path
 fibration of `W₁`, solve the cocycle equation of `W₀`. -/
-private theorem linearCombination_mapTrack_evaluatedChain (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) :
+private theorem linearCombination_pathMap_evaluatedChain (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) :
     Finsupp.linearCombination (normalizedCubicalChainAlgebra (MooreLoopSpace Y y₀) R)
-        (cubicalChainModuleLinearMap (G' := Unit) R (MoorePathPullback.mapTrack H) ∘
+        (cubicalChainModuleLinearMap (G' := Unit) R ((MooreOverMap.ofHomotopy _ H).pathMap y₀) ∘
           (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
             (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) Unit)
         ((hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ hθ₀ S₀).toRowFinite.m x) =
       cubicalChainModuleDifferential (MoorePathPullback θ y₀) Unit R
-        ((cubicalChainModuleLinearMap (G' := Unit) R (MoorePathPullback.mapTrack H) ∘
+        ((cubicalChainModuleLinearMap (G' := Unit) R ((MooreOverMap.ofHomotopy _ H).pathMap y₀) ∘
           (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
             (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) Unit) x) := by
-  simp only [Function.comp_def, CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain]
-  exact (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).linearCombination_evaluatedChain
-    (mooreLoopEvaluation_mul _ _ hθ₀
-      (hX₀.regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀))
-    (fun x y u v ↦ (congrArg (MoorePathPullback.mapTrack H)
-      (hX₀.regionCellEvaluation_morseLatourCellComp hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ x y u v)).trans
-        (MoorePathPullback.mapTrack_smul H _ _)) x
+  rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
+    ← hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit
+      Γ₀ x,
+    cubicalChainModuleLinearMap_linearCombination _ (MooreOverMap.ofHomotopy _ H).pathMap_smul]
 
 include haug
 
@@ -538,11 +538,11 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
           (MooreReplacementPullback.mapTrack p H))) ComplexShape.embeddingDownNat) i := by
   have hdeg' (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) :=
-    cubicalChainModuleLinearMap_mem (G' := Unit) (R := R) (MoorePathPullback.mapTrack H)
+    cubicalChainModuleLinearMap_mem (G' := Unit) (R := R) ((MooreOverMap.ofHomotopy _ H).pathMap y₀)
       ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain_mem (K := Unit)
         (e := hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) x)
-  have hc' := hX₀.linearCombination_mapTrack_evaluatedChain hW₀ h₀ hf₀ hc₀ hdense₀ φ hφ hθ₀ H Γ₀
-  obtain ⟨k, hk_mem, hk⟩ := hX₀.exists_homotopy_mapTrack_evaluatedChain_regionCellEvaluation hX₁ hf₁
+  have hc' := hX₀.linearCombination_pathMap_evaluatedChain hW₀ h₀ hf₀ hc₀ hdense₀ φ hφ hθ₀ H Γ₀
+  obtain ⟨k, hk_mem, hk⟩ := hX₀.exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation hX₁ hf₁
     hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ φ hφ hθ₀ hθ H T Γ₀ Γ₁ Unit haug
   have key := homologyMap_continuationHom_comp_coefficientPairingCochainMap_eq
     (hX₀.regionTrackCocycle hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ φ hφ H
@@ -554,7 +554,8 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
   have hpair := (coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp _
     ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain_mem)
     (hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit Γ₀)
-    (MoorePathPullback.mapTrack H) hc' (MooreReplacementPullback.appendFromMap_op_smul (p := p))
+    ((MooreOverMap.ofHomotopy _ H).pathMap y₀) hc'
+    (MooreReplacementPullback.appendFromMap_op_smul (p := p))
     (fun a x y ↦ congrArg (MooreReplacementPullback.mapTrack p H)
       (MooreReplacementPullback.appendFromMap_op_smul a x y))
     (MooreReplacementPullback.mapTrack_comp_appendFromMap p H y₀).symm).trans

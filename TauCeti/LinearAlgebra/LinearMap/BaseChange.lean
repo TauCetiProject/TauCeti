@@ -27,6 +27,9 @@ is the restriction to `A ⊗[R] M` of the `B`-linear extension
 `P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`
 (`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`).
 
+If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
+over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
+
 When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
 maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
 linear maps after extension of scalars; in particular only the identity extends to the identity
@@ -94,6 +97,19 @@ theorem liftBaseChange_rTensor_algebraLinearMap (B : Type*) [CommSemiring B] [Al
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a m => simp
+
+/-- If every composite `f ∘ g` with `f ∈ s` and `g ∈ t` lies in `u`, the same holds for the spans
+over an algebra `A` of the extensions of scalars of the maps in `s`, `t` and `u`. -/
+theorem comp_mem_span_image_baseChangeHom {P : Type*} [AddCommMonoid P] [Module R P]
+    {s : Set (N →ₗ[R] P)} {t : Set (M →ₗ[R] N)} {u : Set (M →ₗ[R] P)}
+    (h : ∀ f ∈ s, ∀ g ∈ t, f ∘ₗ g ∈ u) {f : A ⊗[R] N →ₗ[A] A ⊗[R] P}
+    (hf : f ∈ Submodule.span A (baseChangeHom R A N P '' s)) {g : A ⊗[R] M →ₗ[A] A ⊗[R] N}
+    (hg : g ∈ Submodule.span A (baseChangeHom R A M N '' t)) :
+    f ∘ₗ g ∈ Submodule.span A (baseChangeHom R A M P '' u) := by
+  refine BilinMap.apply_apply_mem_of_mem_span _ _ _
+    (llcomp A (A ⊗[R] M) (A ⊗[R] N) (A ⊗[R] P)) ?_ f g hf hg
+  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
+  exact Submodule.subset_span ⟨f ∘ₗ g, h f hf g hg, baseChange_comp ..⟩
 
 end LinearMap
 
