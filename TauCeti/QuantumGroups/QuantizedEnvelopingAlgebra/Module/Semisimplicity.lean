@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 
 import Mathlib.Data.Finsupp.Interval
 import TauCeti.Algebra.Group.Action.List
@@ -34,6 +34,9 @@ is killed by all but finitely many components of the positive half. We can take 
 * So it is enough that `M` contains `V(ν)` for only finitely many `ν` such that `μ` is a weight of
   `V(ν)`. This holds if `M_μ` is finite-dimensional, because the sum of these `V(ν)` is direct.
 
+The last two steps are stated separately. In the second one, each `V(ν)` can occur in `M` infinitely
+often. The third one is on a single weight `μ`, and `M` need not be integrable.
+
 The finite set `J` depends on the word, and nothing has to be compatible for different `J`.
 
 In the example of a module in `O_int` that is not semisimple, in `Module/CompleteReducibility.lean`,
@@ -46,6 +49,12 @@ enough that these are finite-dimensional.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.isSemisimpleModule_of_finiteDimensional_weightSpace`:
   for generic `q`, a module in `O_int` with finite-dimensional weight spaces is semisimple.
+* `InOint.isPositiveLocallyFinite_of_finite_setOf_linearMap_ne_zero`, in the namespace
+  `TauCeti.QuantizedEnvelopingAlgebra`: for generic `q`, the positive half acts locally finitely on
+  a module `M` in `O_int` if, for every weight `μ`, only finitely many `V(ν)` with the weight `μ`
+  have a nonzero map to `M`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_setOf_linearMap_irreducibleIntegrable_ne_zero`: for
+  generic `q`, this condition holds at `μ` if `M_μ` is finite-dimensional, for every module `M`.
 
 ## References
 
@@ -108,8 +117,8 @@ private theorem exists_smul_list_prod_e_smul_ne_zero (hM : InOint D q M)
 module in `O_int`. Suppose that for every weight `μ` there are only finitely many `ν` such that
 `V(ν)` has the weight `μ` and a nonzero map to `M`. Then the positive half acts locally finitely on
 `M`. The set of simple roots and the multiplicities of the `V(ν)` in `M` can be infinite. -/
-private theorem InOint.isPositiveLocallyFinite_of_finite (hM : InOint D q M)
-    (hq : IsGenericQuantumParameter q)
+theorem InOint.isPositiveLocallyFinite_of_finite_setOf_linearMap_ne_zero
+    (hM : InOint D q M) (hq : IsGenericQuantumParameter q)
     (hfin : ∀ mu, {nu | weightSpace D q (V nu) mu ≠ ⊥ ∧ ∃ g : V nu →ₗ[U] M, g ≠ 0}.Finite) :
     IsPositiveLocallyFinite D q M := by
   have hgen (i : ι) := hq.pow (D.symmetrizer_pos i)
@@ -150,9 +159,11 @@ private theorem InOint.isPositiveLocallyFinite_of_finite (hM : InOint D q M)
     exact hu
   · simp [← hw]
 
-/-- For generic `q`, let `M` be an integrable module and `M_μ` finite-dimensional. Then there are
-only finitely many `ν` such that `V(ν)` has the weight `μ` and a nonzero map to `M`. -/
-private theorem finite_setOf_exists_linearMap_ne_zero (hq : IsGenericQuantumParameter q) (mu : X)
+/-- For generic `q`, let `M` be a module and `μ` a weight such that `M_μ` is finite-dimensional.
+Then there are only finitely many `ν` such that `V(ν)` has the weight `μ` and a nonzero map to `M`.
+The module `M` need not be integrable, and its other weight spaces can be infinite-dimensional. -/
+theorem finite_setOf_linearMap_irreducibleIntegrable_ne_zero
+    (hq : IsGenericQuantumParameter q) (mu : X)
     [FiniteDimensional K (weightSpace D q M mu)] :
     {nu | weightSpace D q (V nu) mu ≠ ⊥ ∧ ∃ g : V nu →ₗ[U] M, g ≠ 0}.Finite := by
   classical
@@ -182,6 +193,7 @@ theorem InOint.isSemisimpleModule_of_finiteDimensional_weightSpace (hM : InOint 
     (hq : IsGenericQuantumParameter q) [∀ mu, FiniteDimensional K (weightSpace D q M mu)] :
     IsSemisimpleModule U M :=
   hM.isIntegrable.isSemisimpleModule_of_isPositiveLocallyFinite hq
-    (hM.isPositiveLocallyFinite_of_finite hq fun mu => finite_setOf_exists_linearMap_ne_zero hq mu)
+    (hM.isPositiveLocallyFinite_of_finite_setOf_linearMap_ne_zero hq fun mu =>
+      finite_setOf_linearMap_irreducibleIntegrable_ne_zero hq mu)
 
 end TauCeti.QuantizedEnvelopingAlgebra
