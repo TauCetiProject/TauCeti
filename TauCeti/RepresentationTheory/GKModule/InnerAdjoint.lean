@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
-import TauCeti.Algebra.Lie.GeneralLinear.InnerAutomorphism
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
 import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.Geometry.Lie.Adjoint.Units.InnerAutomorphism
@@ -47,9 +46,7 @@ The hypothesis is on the action of `K` on the Lie algebra of `G`, not on `K` its
   it.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_generalLinearGroup`: the case
   `R = Mₙ(ℝ)`, that is, the group `GLₙ(ℝ)`.
-* `TauCeti.exists_mem_intLieAlgebra_orthogonalAd_eq_smul`: `O(n)` acts on `𝔤𝔩ₙ(ℂ)` by inner
-  automorphisms.
-* `TauCeti.GKModule.map_centralAction_orthogonalAd`: hence it commutes with the centre of
+* `TauCeti.GKModule.map_centralAction_orthogonalAd`: `O(n)` commutes with the centre of
   `U(𝔤𝔩ₙ(ℂ))` on every `(𝔤𝔩ₙ(ℂ), O(n))`-module.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_orthogonalAd`: irreducible
   admissible `(𝔤𝔩ₙ(ℂ), O(n))`-modules have an infinitesimal character.
@@ -159,18 +156,6 @@ theorem GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_generalLinearGro
       UniversalEnvelopingAlgebra.HasInfinitesimalCharacter ℂ
         (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) V χ :=
   hM.exists_hasInfinitesimalCharacter_units (Algebra.matrixBaseChangeAlgEquiv ℝ ℂ n) hadm
-
-/-- Every element of `O(n)` acts on `𝔤𝔩ₙ(ℂ)` by an inner automorphism. -/
-theorem exists_mem_intLieAlgebra_orthogonalAd_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
-    (g : orthogonalGroup n ℝ) :
-    ∃ φ ∈ intLieAlgebra ℂ (Matrix n n ℂ), ∀ X, orthogonalAd n g X = φ • X := by
-  obtain ⟨φ, hφ, h⟩ := Matrix.GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq
-    (Unitary.toUnits (orthogonalComplexMatrix g))
-  have hinv : (((Unitary.toUnits (orthogonalComplexMatrix g))⁻¹ : GL n ℂ) : Matrix n n ℂ) =
-      (orthogonalComplexMatrix g : Matrix n n ℂ)ᵀ := by
-    ext i j
-    simp [Unitary.val_inv_toUnits_apply]
-  exact ⟨φ, hφ, fun X ↦ by rw [h, orthogonalAd_apply, hinv, Unitary.val_toUnits_apply]⟩
 
 /-- **The centre of `U(𝔤𝔩ₙ(ℂ))` commutes with `O(n)`** on every `(𝔤𝔩ₙ(ℂ), O(n))`-module. -/
 theorem GKModule.map_centralAction_orthogonalAd {n : Type*} [Fintype n] [DecidableEq n]

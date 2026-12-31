@@ -166,7 +166,7 @@ namespace IsIrreducible
 
 /-- **An irreducible `(𝔤, K)`-module on which the centre of `U(𝔤)` acts through a finite-dimensional
 quotient has an infinitesimal character** when `K` commutes with the centre. Admissibility is not
-needed: every central element satisfies a polynomial equation, so it has an eigenvector. -/
+needed. -/
 theorem exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction
     [IsAlgClosed k] (hM : M.IsIrreducible)
     (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),

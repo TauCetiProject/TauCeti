@@ -36,8 +36,9 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 * `TauCeti.GKModule.IsCompatible.lie_compactCartanH`: `H_c` acts on the compact weight space of
   weight `ℓ` by `ℓ`.
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
-* `TauCeti.GKModule.constr_orthogonalRep_weightVector`: a family of weight vectors on which `A` acts
-  as on the compact weights defines an `O(2)`-equivariant map.
+* `TauCeti.GKModule.constr_orthogonalRep_weightVector`: if `w ℓ` has weight `ℓ` and
+  `A w_ℓ = (-1) ^ δ w_{-ℓ}`, then the linear map `v_j ↦ w j` commutes with the action of `O(2)` at
+  the vector `v_ℓ`, for the twist by `det ^ δ` of the action on the compact weights.
 * `TauCeti.CompactWeightModule.weightVector_mem_compactWeightSpace`: in a module of compact weight
   vectors, `v_ℓ` has compact weight `ℓ`.
 
@@ -135,10 +136,10 @@ theorem IsCompatible.hasCompactWeights (hM : M.IsCompatible (orthogonalLieInclus
   ⟨hM.lie_compactCartanH, hM.iSup_compactWeightSpace_eq_top⟩
 
 open CompactWeightModule in
-/-- **The `O(2)`-equivariant map given by a family of weight vectors.** Let `w` be a family of
-vectors such that, for a given `ℓ`, the vector `w ℓ` has weight `ℓ` and `A w_ℓ = (-1) ^ δ w_{-ℓ}`.
-Then the linear map sending each weight vector `v_j` to `w j` carries the twist by `det ^ δ` of the
-action of `O(2)` on the compact weights to its action on `M`, at the vector `v_ℓ`. -/
+/-- **Equivariance at a weight vector.** Let `w` be a family of vectors such that, for a given `ℓ`,
+the vector `w ℓ` has weight `ℓ` and `A w_ℓ = (-1) ^ δ w_{-ℓ}`. Then the linear map sending each
+weight vector `v_j` to `w j` carries the twist by `det ^ δ` of the action of `O(2)` on the compact
+weights to its action on `M`, at the vector `v_ℓ`. -/
 theorem constr_orthogonalRep_weightVector {k μ : ℂ} {δ : ZMod 2} {w : ℤ → V} {ℓ : ℤ}
     (hw : w ℓ ∈ M.compactWeightSpace ℓ)
     (hA : M.ρ (orthogonalDiagonalReflection ℝ 1) (w ℓ) = ((-1 : ℂ) ^ δ.val) • w (-ℓ))

@@ -50,8 +50,8 @@ open CompactWeightModule
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V]
   [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] {M : GKModule (orthogonalAd (Fin 2)) V}
 
-/-- A vector `v` of weight `ℓ` is, up to the image of `A v` when `ℓ = 0`, the image of `v_ℓ` under
-an equivariant map from the twist by `det ^ δ` of the compact weights. -/
+/-- A vector `v` of weight `ℓ` is, up to adding `(-1) ^ δ A v` when `ℓ = 0`, the image of `v_ℓ`
+under an equivariant map from the twist by `det ^ δ` of the compact weights. -/
 private theorem exists_intertwiningMap_signTwist (M : GKModule (orthogonalAd (Fin 2)) V)
     (δ : ZMod 2) {ℓ : ℤ} {v : V} (hv : v ∈ M.compactWeightSpace ℓ) :
     ∃ f : IntertwiningMap (signTwist (⊤ : GKSubmodule (gkModule 0 0)) δ).ρ M.ρ,

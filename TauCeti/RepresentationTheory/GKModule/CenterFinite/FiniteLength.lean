@@ -43,9 +43,9 @@ The hypothesis is verified for `(𝔤𝔩₂(ℂ), O(2))` in
 
 * `TauCeti.GKModule.exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy`: an irreducible
   subquotient of `M` has an infinitesimal character, which vanishes on the annihilator of `M`.
-* `TauCeti.GKModule.exists_finiteDimensional_forall_covBy`: finite-dimensional subspaces that see
-  the irreducible subquotients with a given infinitesimal character combine to one that sees all
-  irreducible subquotients.
+* `TauCeti.GKModule.exists_finiteDimensional_forall_covBy`: if for each infinitesimal character
+  a finite-dimensional subspace sees the irreducible subquotients with this character, then one
+  finite-dimensional subspace sees all irreducible subquotients.
 * `TauCeti.GKModule.exists_finiteDimensional_forall_intertwiningMap_ne_zero`: a finite-dimensional
   subspace that sees all subquotients to which a given finite-dimensional representation of `K` has
   a nonzero map.

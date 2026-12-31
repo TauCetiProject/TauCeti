@@ -92,8 +92,7 @@ theorem wellFoundedLT_and_wellFoundedGT_of_forall_covBy
     (strictMono_comap_subtype_of_forall_covBy hE).wellFoundedGT⟩
 
 /-- If a finite-dimensional subspace `E` contains, for all consecutive `(𝔤, K)`-submodules
-`N ⋖ N'` of `M`, a vector of `N'` outside `N`, then `M` is generated over `𝔤` by a finite set,
-namely one that spans a `K`-stable subspace containing `E`. -/
+`N ⋖ N'` of `M`, a vector of `N'` outside `N`, then `M` is generated over `𝔤` by a finite set. -/
 theorem exists_lieSpan_eq_top_of_forall_covBy
     (hE : ∀ ⦃N N' : GKSubmodule M⦄, N ⋖ N' → ∃ v ∈ E, v ∈ N' ∧ v ∉ N) :
     ∃ s : Finset V, LieSubmodule.lieSpan k 𝔤 (s : Set V) = ⊤ := by

@@ -87,9 +87,9 @@ private theorem finite_setOf_weight (c : ℂ) :
     exacts [.inl h, .inr ⟨h, hm h⟩]
 
 /-- **Irreducible subquotients of an admissible module for `GL₂(ℝ)`.** For each `χ`, a compatible
-admissible `(𝔤𝔩₂(ℂ), O(2))`-module `M` has a finite-dimensional subspace, a sum of compact weight
-spaces, that contains for all consecutive submodules `N ⋖ N'` such that `N' / N` has infinitesimal
-character `χ` a vector of `N'` outside `N`. -/
+admissible `(𝔤𝔩₂(ℂ), O(2))`-module `M` has a finite-dimensional subspace that contains, for all
+consecutive submodules `N ⋖ N'` such that `N' / N` has infinitesimal character `χ`, a vector of `N'`
+outside `N`. -/
 theorem IsCompatible.exists_finiteDimensional_forall_covBy_orthogonalAd
     (hM : M.IsCompatible (orthogonalLieInclusion (Fin 2))) (hadm : M.ρ.HasFiniteMultiplicities)
     (χ : Z →ₐ[ℂ] ℂ) :
