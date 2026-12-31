@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.LocalNorm
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.HessianComparison
 
@@ -30,6 +35,8 @@ Both bounds compare `s ↦ f (x + s h)` on `[0, 1]` with `s ↦ s a - log (1 + s
 ## Main results
 
 * `TauCeti.SelfConcordantOn.bounds`: the two bounds on `f(x + h)`.
+* `TauCeti.SelfConcordantOn.abs_fderiv_add_sub_sub_le`: the error of the linear approximation of
+  `Df`.
 
 ## References
 
@@ -110,5 +117,104 @@ theorem SelfConcordantOn.bounds {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     simp only [zero_smul, one_smul, add_zero, zero_mul, one_mul, Real.log_one, div_one, sub_self,
       ← sub_eq_add_neg] at key
     linarith
+
+namespace SelfConcordantOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {U : Set E} {x h : E}
+
+/-- The change of the second derivative along a segment, applied to the direction of the segment
+and a second direction. -/
+private theorem abs_fderiv_fderiv_add_smul_sub_le (hf : SelfConcordantOn f U) (hx : x ∈ U)
+    (hxh : x + h ∈ U) (hr : localNorm f x h < 1) (v : E) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
+    |fderiv ℝ (fderiv ℝ f) (x + s • h) h v - fderiv ℝ (fderiv ℝ f) x h v| ≤
+      localNorm f x h * localNorm f x v * (((1 - s * localNorm f x h) ^ 2)⁻¹ - 1) := by
+  set r := localNorm f x h
+  set q := localNorm f x v
+  have hr0 : 0 ≤ r := localNorm_nonneg f x h
+  have : 0 ≤ q := localNorm_nonneg f x v
+  have hU {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ U := hf.convex.add_smul_mem hx hxh ht
+  have hu {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : 0 < 1 - t * r := by nlinarith [ht.1, ht.2]
+  have hd {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :=
+    ((hf.differentiableAt_fderiv_fderiv (hU ht)).hasDerivAt_fderiv_fderiv_apply_line
+      h v).sub_const (fderiv ℝ (fderiv ℝ f) x h v)
+  have hB {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivAt (fun t ↦ r * q * (((1 - t * r) ^ 2)⁻¹ - 1)) (2 * r ^ 2 * q / (1 - t * r) ^ 3)
+        t := by
+    have h1 := ((((hasDerivAt_mul_const r).const_sub 1).fun_pow 2).fun_inv
+      (pow_ne_zero 2 (hu ht).ne')).sub_const 1 |>.const_mul (r * q)
+    refine h1.congr_deriv ?_
+    have := (hu ht).ne'
+    rw [eq_div_iff (pow_ne_zero 3 this)]
+    field_simp
+    norm_num
+    rw [mul_comm r t, mul_div_cancel_right₀ _ this]
+  rw [← Real.norm_eq_abs]
+  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary'
+    (fun t ht ↦ (hd ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd (Ico_subset_Icc_self ht)).hasDerivWithinAt) (by simp)
+    (fun t ht ↦ (hB ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hB (Ico_subset_Icc_self ht)).hasDerivWithinAt) (fun t ht ↦ ?_) hs
+  -- The third derivative is bounded by the local norms at `x + t h`, and those by the ones at `x`.
+  have ht' := Ico_subset_Icc_self ht
+  have hut := hu ht'
+  have hsmul : localNorm f x (t • h) = t * r := by rw [localNorm_smul, abs_of_nonneg ht.1]
+  have h1 : localNorm f (x + t • h) h ≤ r / (1 - t * r) :=
+    hf.localNorm_add_smul_le hx ht.1 (hU ht') (by linarith)
+  have h2 : localNorm f (x + t • h) v ≤ q / (1 - t * r) := by
+    simpa only [hsmul] using
+      (hf.localNorm_comparison hx (hU ht') (by rw [hsmul]; linarith) v).2
+  rw [Real.norm_eq_abs]
+  calc _ ≤ 2 * localNorm f (x + t • h) h * localNorm f (x + t • h) h *
+        localNorm f (x + t • h) v := hf.abs_third_le_localNorm (hU ht') h h v
+    _ ≤ 2 * (r / (1 - t * r)) * (r / (1 - t * r)) * (q / (1 - t * r)) := by
+        have := localNorm_nonneg f (x + t • h) h
+        have := localNorm_nonneg f (x + t • h) v
+        gcongr
+    _ = _ := by field_simp
+
+/-- **Linear approximation of the derivative of a self-concordant function.** If `x, x + h ∈ U` and
+`r = |h|ₓ < 1`, then `|Df(x + h)[v] - Df(x)[v] - D²f(x)[h, v]| ≤ r² / (1 - r) |v|ₓ` for every
+direction `v`. -/
+theorem abs_fderiv_add_sub_sub_le (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (v : E) :
+    |fderiv ℝ f (x + h) v - fderiv ℝ f x v - fderiv ℝ (fderiv ℝ f) x h v| ≤
+      localNorm f x h ^ 2 / (1 - localNorm f x h) * localNorm f x v := by
+  set r := localNorm f x h
+  set q := localNorm f x v
+  have hr0 : 0 ≤ r := localNorm_nonneg f x h
+  have hU {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : x + t • h ∈ U := hf.convex.add_smul_mem hx hxh ht
+  have hu {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : 0 < 1 - t * r := by nlinarith [ht.1, ht.2]
+  have hd {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivAt (fun t : ℝ ↦ fderiv ℝ f (x + t • h) v - fderiv ℝ f x v -
+        t * fderiv ℝ (fderiv ℝ f) x h v)
+        (fderiv ℝ (fderiv ℝ f) (x + t • h) h v - fderiv ℝ (fderiv ℝ f) x h v) t := by
+    have hc := (hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds (hU ht))).fderiv_right (m := 2)
+      (by norm_num)
+    exact ((hasDerivAt_fderiv_apply_line (hc.differentiableAt (by norm_num)) v).sub_const _).fun_sub
+      (hasDerivAt_mul_const _)
+  have hB {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivAt (fun t ↦ q * ((1 - t * r)⁻¹ - 1 - t * r)) (r * q * (((1 - t * r) ^ 2)⁻¹ - 1))
+        t := by
+    have h1 := ((((hasDerivAt_mul_const r).const_sub 1).fun_inv (hu ht).ne').sub_const 1).fun_sub
+      (hasDerivAt_mul_const (x := t) r) |>.const_mul q
+    refine h1.congr_deriv ?_
+    have := (hu ht).ne'
+    field_simp
+  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary'
+    (fun t ht ↦ (hd ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd (Ico_subset_Icc_self ht)).hasDerivWithinAt) (by simp)
+    (fun t ht ↦ (hB ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hB (Ico_subset_Icc_self ht)).hasDerivWithinAt)
+    (fun t ht ↦ by
+      rw [Real.norm_eq_abs]
+      exact hf.abs_fderiv_fderiv_add_smul_sub_le hx hxh hr v (Ico_subset_Icc_self ht))
+    (right_mem_Icc.2 zero_le_one)
+  simp only [one_smul, one_mul, Real.norm_eq_abs] at key
+  refine key.trans_eq ?_
+  have : 1 - r ≠ 0 := (sub_pos.2 hr).ne'
+  field_simp
+  ring
+
+end SelfConcordantOn
 
 end TauCeti
