@@ -34,6 +34,11 @@ semiring this substitutes `u X + b` and normalizes by `u⁻ᵈ`, where `d` is th
 def affineChange (p : R[X]) (u : Rˣ) (b : R) : R[X] :=
   (taylor b p).scaleRoots (↑u⁻¹ : R)
 
+/-- The normalized affine change translates by `b` and scales roots by the inverse slope. -/
+theorem affineChange_def (p : R[X]) (u : Rˣ) (b : R) :
+    p.affineChange u b = (taylor b p).scaleRoots (↑u⁻¹ : R) :=
+  (rfl)
+
 /-- The normalized affine substitution has the same degree as the original polynomial. -/
 @[simp] theorem natDegree_affineChange (p : R[X]) (u : Rˣ) (b : R) :
     (p.affineChange u b).natDegree = p.natDegree := by

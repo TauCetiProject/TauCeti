@@ -44,10 +44,11 @@ private def coefficientTranslationHom (a : R) :
 
 /-- The coefficient translation sends the universal polynomial `P(X)` to `P(X + a)`. -/
 private theorem map_singleLabelPolynomial_coefficientTranslationHom (a : R) :
-    (singleLabelPolynomial R N).map (coefficientTranslationHom R N a).toRingHom =
+    (singleLabelPolynomial R N).map (coefficientTranslationHom R N a :
+        MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       Polynomial.taylor (C a) (singleLabelPolynomial R N) := by
   nontriviality R
-  rw [coefficientTranslationHom, AlgHom.toRingHom_eq_coe]
+  rw [coefficientTranslationHom]
   apply map_singleLabelPolynomial_coefficientSpecialization R N
   · simpa [Polynomial.Monic] using singleLabelPolynomial_monic R N
   · simp
@@ -58,9 +59,8 @@ private theorem comp_coefficientTranslationHom {S : Type*} [CommRing S] [Algebra
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) (a : R) :
     φ.comp (coefficientTranslationHom R N a) =
       coefficientSpecialization R N (Polynomial.taylor (algebraMap R S a)
-        ((singleLabelPolynomial R N).map φ.toRingHom)) := by
-  rw [coefficientTranslationHom, AlgHom.toRingHom_eq_coe, ← coefficientSpecialization_map,
-    Polynomial.map_taylor]
+        ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S))) := by
+  rw [coefficientTranslationHom, ← coefficientSpecialization_map, Polynomial.map_taylor]
   simp [← algebraMap_eq]
 
 /-- Translations of the equivariant coefficients form an additive family. -/
@@ -93,15 +93,14 @@ private theorem coefficientTranslation_toAlgHom (a : R) :
         (coefficientTranslation R N a : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       Polynomial.taylor (C a) (singleLabelPolynomial R N) := by
   rw [← AlgEquiv.toAlgHom_toRingHom, coefficientTranslation_toAlgHom]
-  simpa only [AlgHom.toRingHom_eq_coe] using
-    map_singleLabelPolynomial_coefficientTranslationHom R N a
+  exact map_singleLabelPolynomial_coefficientTranslationHom R N a
 
 /-- Specializing after the automorphism translates the specialized polynomial. -/
 theorem comp_coefficientTranslation {S : Type*} [CommRing S] [Algebra R S]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) (a : R) :
     φ.comp (coefficientTranslation R N a).toAlgHom =
       coefficientSpecialization R N (Polynomial.taylor (algebraMap R S a)
-        ((singleLabelPolynomial R N).map φ.toRingHom)) := by
+        ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S))) := by
   rw [coefficientTranslation_toAlgHom, comp_coefficientTranslationHom]
 
 /-- Translation by zero is the identity coefficient automorphism. -/
@@ -159,9 +158,10 @@ theorem coefficientTranslation_X (a : R) (i : Fin N) :
   have heval (μ : Fin N → MvPolynomial (Fin N) R) (j : ℕ) :
       eval μ (esymm (Fin N) (MvPolynomial (Fin N) R) j) = aeval μ (esymm (Fin N) R j) := by
     rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, aeval_esymm_eq_multiset_esymm]
-  have hmap : (singleLabelPolynomial R N).map e.toRingHom =
+  have hmap : (singleLabelPolynomial R N).map
+      (e : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       ∏ j : Fin N, (Polynomial.X - Polynomial.C (X j)) := by
-    simpa only [e, AlgHom.toRingHom_eq_coe] using map_singleLabelPolynomial_aeval_esymm R N
+    simpa only [e] using map_singleLabelPolynomial_aeval_esymm R N
   have hshift :
       (e.comp (coefficientTranslation R N a).toAlgHom) (X i) =
         aeval (fun j : Fin N ↦ X j - C a) (esymm (Fin N) R (i.val + 1)) := by
@@ -185,15 +185,16 @@ coefficient `e_k` is the sum of `(N-j).choose (k-j) • ((-a)^(k-j) * e_j)` over
 theorem coefficientSpecialization_taylor_X {S : Type*} [CommRing S] [Algebra R S]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) (a : S) (i : Fin N) :
     coefficientSpecialization R N
-        (Polynomial.taylor a ((singleLabelPolynomial R N).map φ.toRingHom)) (X i) =
+        (Polynomial.taylor a ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)))
+        (X i) =
       ∑ j ∈ Finset.range (i.val + 2), (N - j).choose (i.val + 1 - j) •
         ((-a) ^ (i.val + 1 - j) * (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j) := by
   let P := coefficientSpecializationEquiv R N S φ
   let ψ := coefficientSpecialization S N P.val
-  have hpoly : (singleLabelPolynomial S N).map ψ.toRingHom =
-      (singleLabelPolynomial R N).map φ.toRingHom := by
+  have hpoly : (singleLabelPolynomial S N).map (ψ : MvPolynomial (Fin N) S →+* S) =
+      (singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S) := by
     simpa only [coe_coefficientSpecializationEquiv_apply, coefficientSpecializationEquiv_symm_apply,
-      P, ψ, AlgHom.toRingHom_eq_coe] using
+      P, ψ] using
       congrArg Subtype.val ((coefficientSpecializationEquiv S N S).apply_symm_apply P)
   have hX (l : Fin N) : ψ (X l) = φ (X l) := calc
     ψ (X l) = coefficientSpecialization R N P.val (X l) := by
@@ -222,8 +223,8 @@ theorem coefficientSpecialization_taylor_X_mem_grading {S Γ A : Type*}
     (hφ : ∀ i : Fin N, φ (X i) ∈ 𝒮 ((i.val + 1) • d)) {a : S} (ha : a ∈ 𝒮 d)
     (i : Fin N) :
     coefficientSpecialization R N
-      (Polynomial.taylor a ((singleLabelPolynomial R N).map φ.toRingHom)) (X i) ∈
-        𝒮 ((i.val + 1) • d) := by
+      (Polynomial.taylor a ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)))
+      (X i) ∈ 𝒮 ((i.val + 1) • d) := by
   rw [coefficientSpecialization_taylor_X]
   apply sum_mem
   intro j hj
