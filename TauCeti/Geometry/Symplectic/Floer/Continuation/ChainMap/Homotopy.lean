@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.Family
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.OnceBroken
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.OnceBroken.Family
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 
@@ -48,7 +47,10 @@ Only solutions with values in `B` are counted. The numbers of boundary points ar
 even when `B` satisfies an a priori bound: every finite-energy solution of the path between orbits
 in `B`, and every connecting trajectory of its ends between such orbits, has its values in `B`. For
 an arbitrary compact set `B` a one-dimensional family of solutions may leave `B`, and the numbers
-need not be even. The results here do not assume the bound, and evenness is not proved here.
+need not be even. The results here do not assume the bound, and evenness is not proved here. That
+the pairs of a solution and a connecting trajectory account for all the ends of the one-dimensional
+spaces of solutions is proved in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Breaking`.
 
 ## References
 
@@ -74,9 +76,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- The space of **boundary points of a path of continuation data** in `B`, for Floer data
 `(J_p, K_{s,p}, K_{t,p})`, `p ∈ [0, 1]`, between `(H₋, J₋)` and `(H₊, J₊)`, from the orbit `x` of
 `H₋` to the orbit `z` of `H₊`. An element is a Floer cylinder from `x` to `z` for the data at `0`,
-or one for the data at `1`, or a once-broken configuration
-(`TauCeti.SymplecticForm.OnceBrokenSpace`) made of a pair of a parameter and a Floer cylinder for
-the data at this parameter, and of a connecting trajectory of one of the ends, modulo
+or one for the data at `1`, or a once-broken solution of the path
+(`TauCeti.SymplecticForm.BrokenCylinderFamilySpace`), made of a pair of a parameter and a Floer
+cylinder for the data at this parameter, and of a connecting trajectory of one of the ends, modulo
 translation. -/
 abbrev CylinderPathBoundary (ω : SymplecticForm V)
     (J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ → ℝ × ℝ → V → ℝ)
@@ -84,8 +86,7 @@ abbrev CylinderPathBoundary (ω : SymplecticForm V)
     (x : ω.periodicOrbitsIn Hm B) (z : ω.periodicOrbitsIn Hp B) : Type _ :=
   (ω.connectingCylinderSet (J 0) (Ks 0) (Kt 0) B x z ⊕
       ω.connectingCylinderSet (J 1) (Ks 1) (Kt 1) B x z) ⊕
-    ω.OnceBrokenSpace Jm Jp
-      (fun x z ↦ ω.connectingCylinderFamilySet J Ks Kt (Icc (0 : ℝ) 1) B x z) x z
+    ω.BrokenCylinderFamilySpace J Ks Kt (Icc (0 : ℝ) 1) Jm Jp x z
 
 end Defs
 
@@ -155,52 +156,6 @@ private theorem finite_connectingCylinderSet_and_continuationMatrix_apply {p : �
 
 include hreg
 
-/-- The solutions of a regular path have expected degree `-1`, so for orbits `x` and `z` of the same
-degree the once-broken solutions are finite in number and counted by `∂₋ T + T ∂₊`. -/
-private theorem finite_onceBrokenSpace_and_apply
-    [Fintype (ω.periodicOrbitsIn Hm B)] [Fintype (ω.periodicOrbitsIn Hp B)]
-    {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B}
-    (h : floerDegree hHm x = floerDegree hHp z) :
-    Finite (ω.OnceBrokenSpace Jm Jp (fun x z ↦
-        ω.connectingCylinderFamilySet J (fun _ _ _ ↦ 0) H (Icc (0 : ℝ) 1) B x z) x z) ∧
-      (ω.floerMatrix Jm B hHm *
-            ω.continuationFamilyMatrix J (fun _ _ _ ↦ 0) H hHm hHp (Icc (0 : ℝ) 1) B +
-          ω.continuationFamilyMatrix J (fun _ _ _ ↦ 0) H hHm hHp (Icc (0 : ℝ) 1) B *
-            ω.floerMatrix Jp B hHp) x z =
-        (Nat.card (ω.OnceBrokenSpace Jm Jp (fun x z ↦
-          ω.connectingCylinderFamilySet J (fun _ _ _ ↦ 0) H (Icc (0 : ℝ) 1) B x z) x z) :
-            ZMod 2) := by
-  have h₀ : (0 : ℝ) ∈ O := hIO (by simp)
-  have hc₀ := hcyl 0 h₀
-  have hH₀ := hH.contDiff_slice h₀
-  have hJ₀ := hJ.contDiff_slice h₀
-  obtain ⟨hJm, hHm'⟩ := hc₀.contDiff_endData_neg hJ₀ hH₀
-  obtain ⟨hJp, hHp'⟩ := hc₀.contDiff_endData_pos hJ₀ hH₀
-  refine finite_onceBrokenSpace_and_floerMatrix_mul_add_mul_floerMatrix_apply hω hB hHm' hHp' hJm
-    hJp (hc₀.periodic_hamiltonian_neg (hHper 0 h₀)) (hc₀.periodic_hamiltonian_pos (hHper 0 h₀))
-    (hc₀.periodic_almostComplex_neg (hJper 0 h₀)) (hc₀.periodic_almostComplex_pos (hJper 0 h₀))
-    (fun t x ↦ hc₀.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc 0 h₀ z x) t x
-      (mem_univ x))
-    (fun t x ↦ hc₀.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc 0 h₀ z x) t x
-      (mem_univ x)) hLm hLp hndm hndp hregm hregp (d := -1) (fun x z hxz ↦ ?_) (fun x z hne ↦ ?_)
-    (by omega)
-  · have hxz' : floerDegree hHp z + finrank ℝ ℝ = floerDegree hHm x := by
-      rw [finrank_self]
-      omega
-    exact ⟨(finite_connectingCylinderFamilySet_of_floerDegree_add_finrank_eq hω hO isCompact_Icc hIO
-      hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp hxz').to_subtype,
-      continuationFamilyMatrix_apply_of_floerDegree_eq hxz'⟩
-  · have hle := floerDegree_le_add_finrank_of_nonempty_connectingCylinderFamilySet (hHm := hHm)
-      (hHp := hHp) hω (fun p hp ↦ hcyl p (hIO hp)) (fun _ _ ↦ contDiff_const)
-      (fun p hp ↦ hH.contDiff_slice (hIO hp)) (fun p hp ↦ hJ.contDiff_slice (hIO hp))
-      (fun _ _ _ _ ↦ rfl) (fun p hp ↦ hHper p (hIO hp)) hB (fun p hp ↦ hJc p (hIO hp)) hLm hLp hreg
-      (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-        (periodicOrbitsIn.apply_mem x))
-      (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
-        (periodicOrbitsIn.apply_mem z)) (nonempty_coe_sort.1 hne)
-    rw [finrank_self] at hle
-    omega
-
 include hreg₀ hreg₁
 
 /-- **Finiteness of the boundary points of a regular path.** Let `ω = Im ⟪·, ·⟫`. Let `H_p` be
@@ -226,8 +181,9 @@ theorem finite_cylinderPathBoundary {x : ω.periodicOrbitsIn Hm B} {z : ω.perio
     hB hJc hLm hLp hndm hndp hregm hregp (by simp) hreg₀ h).1
   have := (finite_connectingCylinderSet_and_continuationMatrix_apply hω hIO hcyl hH hJ hHper hJper
     hB hJc hLm hLp hndm hndp hregm hregp (by simp) hreg₁ h).1
-  have := (finite_onceBrokenSpace_and_apply hω hO hIO hcyl hH hJ hHper hJper hB hJc hLm hLp hndm
-    hndp hreg hregm hregp h).1
+  have := finite_brokenCylinderFamilySpace hω hO isCompact_Icc hIO hcyl hH hJ hHper hJper hB hJc hLm
+    hLp hndm hndp hreg hregm hregp (hHm := hHm) (hHp := hHp) (x := x) (z := z)
+    (by rw [finrank_self, h, Nat.cast_one])
   infer_instance
 
 variable [Fintype (ω.periodicOrbitsIn Hm B)] [Fintype (ω.periodicOrbitsIn Hp B)]
@@ -251,8 +207,9 @@ theorem continuationMatrix_add_add_floerMatrix_mul_add_apply {x : ω.periodicOrb
     hHper hJper hB hJc hLm hLp hndm hndp hregm hregp (by simp) hreg₀ h
   obtain ⟨_, h₁⟩ := finite_connectingCylinderSet_and_continuationMatrix_apply hω hIO hcyl hH hJ
     hHper hJper hB hJc hLm hLp hndm hndp hregm hregp (by simp) hreg₁ h
-  obtain ⟨_, hT⟩ := finite_onceBrokenSpace_and_apply hω hO hIO hcyl hH hJ hHper hJper hB hJc hLm hLp
-    hndm hndp hreg hregm hregp h
+  obtain ⟨_, hT⟩ := finite_brokenCylinderFamilySpace_and_floerMatrix_mul_add_apply hω hO
+    isCompact_Icc hIO hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp (hHm := hHm)
+    (hHp := hHp) (x := x) (z := z) (by rw [finrank_self, h, Nat.cast_one])
   have hcard : Nat.card (ω.CylinderPathBoundary J (fun _ _ _ ↦ 0) H Jm Jp x z) = _ + _ :=
     Nat.card_sum.trans (congrArg (· + _) Nat.card_sum)
   rw [Matrix.add_apply, Matrix.add_apply, h₀, h₁, hT, hcard, Nat.cast_add, Nat.cast_add]
