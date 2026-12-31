@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
@@ -38,6 +39,8 @@ converse holds whenever `h ↦ 1 ⊗ h` is injective: for instance when `S` is f
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_pointsBaseChange`: right translation by a
   base-changed point is the scalar extension of right translation by the point.
+* `WithConv.ofConv_mul_mapValue_apply`: translating by an `S`-valued point `g` is evaluating the
+  translate `ρ_g h`, a function on `G_S`.
 * `TauCeti.HopfAlgebra.leftTranslationAlgEquiv_pointsBaseChange_tmul`: the same for left
   translation, on pure tensors.
 * `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero`:
@@ -62,6 +65,33 @@ section CommSemiring
 
 variable {R H : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
   [CommSemiring H] [_root_.HopfAlgebra R H]
+
+variable {S} in
+/-- Precomposing the scalar extension of an `A`-valued point `x` with right translation by an
+`S`-valued point `g` gives the scalar extension of `x g`. -/
+theorem baseChangePointsMulEquiv_comp_rightTranslationAlgHom {A : Type*} [CommSemiring A]
+    [Algebra R A] [Algebra S A] [IsScalarTower R S A] (x : WithConv (H →ₐ[R] A))
+    (g : WithConv (H →ₐ[R] S)) :
+    toConv ((AlgHom.baseChangePointsMulEquiv (K := S) x).ofConv.comp
+        (rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := S) g))) =
+      AlgHom.baseChangePointsMulEquiv (K := S)
+        (x * AlgHom.mapValue (IsScalarTower.toAlgHom R S A) g) := by
+  rw [comp_rightTranslationAlgHom, map_mul, AlgHom.mapValue_baseChangePointsMulEquiv]
+  congr 3
+
+variable {S} in
+/-- The value `h(x g)`, for an `A`-valued point `x` and an `S`-valued point `g`, is the value at `x`
+of the right translate `ρ_g h`, a function with coefficients in `S`. -/
+theorem _root_.WithConv.ofConv_mul_mapValue_apply {A : Type*} [CommSemiring A] [Algebra R A]
+    [Algebra S A] [IsScalarTower R S A] (x : WithConv (H →ₐ[R] A)) (g : WithConv (H →ₐ[R] S))
+    (h : H) :
+    (x * AlgHom.mapValue (IsScalarTower.toAlgHom R S A) g).ofConv h =
+      (AlgHom.baseChangePointsMulEquiv (K := S) x).ofConv
+        (rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := S) g) (1 ⊗ₜ h)) := by
+  have := congrArg (fun y : WithConv (S ⊗[R] H →ₐ[S] A) ↦ y.ofConv (1 ⊗ₜ h))
+    (baseChangePointsMulEquiv_comp_rightTranslationAlgHom x g)
+  simpa only [ofConv_toConv, AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul,
+    one_smul] using this.symm
 
 /-- **Right translation commutes with base change.** Right translation by the base change of a
 point `g` is the scalar extension of right translation by `g`: it sends `s ⊗ h` to

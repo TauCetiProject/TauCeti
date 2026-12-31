@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -19,6 +20,7 @@ A subspace of a finite-dimensional vector space over a division ring is spanned 
 a basis indexed by any finite type of size `finrank k V`. The cardinality of that subset is the
 dimension of the subspace. This is useful when constructions on coordinate summands must be applied
 to arbitrary subspaces. The basis is assembled from bases of the subspace and of a complement.
+The same holds for a finite free submodule with finite free quotient over a commutative ring.
 Equivalently, in that basis the subspace is cut out by the vanishing of the remaining coordinates.
 Any finite-dimensional subspace of dimension `e` is also the range of a linear map from `kᵉ` with a
 linear left inverse, which gives linear coordinates on it.
@@ -37,6 +39,23 @@ public section
 open Submodule TauCeti
 
 namespace Submodule
+
+/-- A submodule `M` of `W` such that `M` and `W ⧸ M` are finite free is a coordinate summand for a
+basis of `W`. -/
+theorem exists_basis_span_image_eq_of_free {R W : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup W] [Module R W] (M : Submodule R W) [Module.Free R M] [Module.Finite R M]
+    [Module.Free R (W ⧸ M)] [Module.Finite R (W ⧸ M)] :
+    ∃ (n : ℕ) (b : Module.Basis (Fin n) R W) (s : Finset (Fin n)),
+      span R (b '' (s : Set (Fin n))) = M := by
+  let bM := Module.finBasis R M
+  let b := bM.sumQuot (Module.finBasis R (W ⧸ M))
+  let e := finSumFinEquiv (m := Module.finrank R M) (n := Module.finrank R (W ⧸ M))
+  let s := Finset.univ.map (Function.Embedding.inl.trans e.toEmbedding)
+  refine ⟨_, b.reindex e, s, ?_⟩
+  have h : b.reindex e '' (s : Set _) = Set.range fun i ↦ (bM i : W) := by
+    ext x
+    simp [b, s]
+  rw [h, bM.span_range_coe]
 
 variable {k V : Type*} [DivisionRing k] [AddCommMonoid V] [Module k V]
 

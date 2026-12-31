@@ -33,6 +33,8 @@ orbits in projective space.
 
 * `TauCeti.HopfIdeal.endOfPoint_mapsTo_comapSubspace`: points of the closed subgroup preserve
   `comapSubspace I Φ` after scalar extension to a flat value algebra.
+* `TauCeti.HopfIdeal.endOfPoint_mapsTo_definingSubspace_of_flat_quotient`: points of a flat closed
+  subgroup preserve its defining subspace after scalar extension to any value algebra.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_comapSubspace`: conversely, a point
   preserving it lies in the closed subgroup, when the range of `Φ` contains generators of `I`.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_definingSubspace`: the case of a
@@ -225,6 +227,35 @@ theorem endOfPoint_mapsTo_definingSubspace (I : HopfIdeal k H) (V : Subcomodule 
       ((I.definingSubspace V).baseChange A) ((I.definingSubspace V).baseChange A) := by
   rw [definingSubspace_eq_comapSubspace]
   exact I.endOfPoint_mapsTo_comapSubspace (Subcomodule.subtype V) A g hg
+
+/-- Every point of a flat closed subgroup preserves the defining subspace, over any value algebra:
+it is a specialization of the universal point, whose value algebra is flat. -/
+theorem endOfPoint_mapsTo_definingSubspace_of_flat_quotient
+    (I : HopfIdeal k H) [Module.Flat k (CommHopfAlgCat.quotient H I)] (V : Subcomodule k H H)
+    (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A)
+    (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A) :
+    Set.MapsTo (Comodule.endOfPoint V g.ofConv)
+      ((I.definingSubspace V).baseChange A) ((I.definingSubspace V).baseChange A) := by
+  obtain ⟨φ, rfl⟩ := hg
+  -- The tautological point of the subgroup, with values in its own coordinate ring.
+  let p : WithConv (H →ₐ[k] CommHopfAlgCat.quotient H I) :=
+    toConv ((CommHopfAlgCat.mkQuotient H I).hom : H →ₐ[k] CommHopfAlgCat.quotient H I)
+  have hp := I.endOfPoint_mapsTo_definingSubspace V (.of k (CommHopfAlgCat.quotient H I)) p
+    ⟨toConv (AlgHom.id k _), CommHopfAlgCat.quotientPointsHom_apply H I _ _⟩
+  rintro _ ⟨t, rfl⟩
+  induction t with
+  | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
+  | tmul a m =>
+    obtain ⟨t, ht⟩ := hp (Submodule.tmul_mem_baseChange_of_mem 1 m.property)
+    have h := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint V φ.ofConv p.ofConv)
+      (1 ⊗ₜ (m : V))
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, ← ht,
+      LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at h
+    rw [LinearMap.baseChange_tmul, Submodule.subtype_apply, TensorProduct.tmul_eq_smul_one_tmul,
+      map_smul, CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv]
+    refine Submodule.smul_mem _ a (h ▸ ⟨φ.ofConv.toLinearMap.rTensor _ t, ?_⟩)
+    exact (LinearMap.congr_fun (LinearMap.lTensor_comp_rTensor _ _ _) t).trans
+      (LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor _ _ _) t).symm
 
 /-- If the functions in the defining subspace generate the defining ideal, preserving that
 subspace forces a point to lie in the subgroup. -/

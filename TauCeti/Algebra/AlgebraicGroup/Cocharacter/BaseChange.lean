@@ -19,7 +19,8 @@ A cocharacter `𝔾ₘ → G` of an affine group `G = Spec H` over `R` is given 
 `BialgHom.baseChangeCocharacter` is the cocharacter of `Spec (S ⊗[R] H)` obtained by extending
 scalars and identifying `S ⊗[R] R[T;T⁻¹]` with `S[T;T⁻¹]`. It is compatible with composition with a
 homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), and the base change of the trivial
-cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`).
+cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`). It commutes with
+passing to the opposite cocharacter (`BialgHom.oppositeCocharacter_baseChangeCocharacter`).
 
 When Laurent polynomials are read as the group algebra of `Multiplicative ℤ`, the coefficients of
 the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` at `h`
@@ -90,6 +91,14 @@ theorem baseChangeCocharacter_trivialCocharacter :
       TauCeti.trivialCocharacter S (S ⊗[R] H) := by
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   simp [Algebra.smul_def]
+
+/-- Scalar extension of cocharacters commutes with passing to the opposite cocharacter. -/
+theorem oppositeCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    (l.baseChangeCocharacter S).oppositeCocharacter =
+      l.oppositeCocharacter.baseChangeCocharacter S := by
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  ext n
+  simp
 
 /-- After relabelling the exponents by `Multiplicative ℤ`, the coefficients of the base-changed
 cocharacter at `1 ⊗ h` are the images in `S` of the coefficients of the cocharacter at `h`. -/

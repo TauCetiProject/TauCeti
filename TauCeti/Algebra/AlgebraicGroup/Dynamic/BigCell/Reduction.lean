@@ -25,6 +25,9 @@ cell of `λ`. A morphism from `Spec A` lands in an open subscheme as soon as its
 `Spec (A ⧸ I)` does, because every nonempty closed subset of `Spec A` meets the closed subset
 `Spec (A ⧸ I)`. The factors reduce as stated because they are unique.
 
+In particular, a point whose reduction lies in `P(λ)` is the product of a point of `U(-λ)(A)` and a
+point of `P(λ)(A)` (`BialgHom.exists_unipotent_mul_parabolic_eq_of_mapValue_mk_mem`).
+
 ## References
 
 * B. Conrad, O. Gabber and G. Prasad, *Pseudo-reductive Groups*, Proposition 2.1.8.
@@ -72,5 +75,19 @@ theorem exists_mul_mul_eq_of_mapValue_mk_eq (l : H →ₐc[R] LaurentPolynomial 
   refine ⟨v', hv', z', hz', u', hu', h, eq_of_unipotent_mul_levi_mul_unipotent_eq
     (unipotent_le_comap _ hv') hv (levi_le_comap _ hz') hz (unipotent_le_comap _ hu') hu ?_⟩
   rw [← map_mul, ← map_mul, h, ← hx]
+
+/-- **A point that reduces into the parabolic subgroup lies in the big cell.** If the reduction of
+`x ∈ G(A)` modulo an ideal in the Jacobson radical lies in `P(λ)`, then `x = v p` with
+`v ∈ U(-λ)(A)` and `p ∈ P(λ)(A)`. -/
+theorem exists_unipotent_mul_parabolic_eq_of_mapValue_mk_mem (l : H →ₐc[R] LaurentPolynomial R)
+    {I : Ideal A} (hI : I ≤ Ideal.jacobson ⊥) {x : WithConv (H →ₐ[R] A)}
+    (hx : AlgHom.mapValue (Ideal.Quotient.mkₐ R I) x ∈ parabolic (A ⧸ I) l) :
+    ∃ v ∈ unipotent A l.oppositeCocharacter, ∃ p ∈ parabolic A l, v * p = x := by
+  obtain ⟨u, hu, z, hz, h⟩ := exists_mem_unipotent_mem_levi hx
+  have hu' := conj_mem_unipotent (levi_le_parabolic (inv_mem hz)) hu
+  obtain ⟨v, hv, z', hz', u', hu', h', -⟩ := l.exists_mul_mul_eq_of_mapValue_mk_eq hI (one_mem _)
+    hz hu' (x := x) (by rw [h]; group)
+  exact ⟨v, hv, z' * u', mul_mem (levi_le_parabolic hz') (unipotent_le_parabolic hu'), by
+    rw [← mul_assoc, h']⟩
 
 end BialgHom

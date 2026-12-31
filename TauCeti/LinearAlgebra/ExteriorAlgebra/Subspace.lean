@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior algebras of subspaces
@@ -15,7 +16,8 @@ The exterior algebra of a submodule maps into that of the ambient module, and th
 with the submodule (`ExteriorAlgebra.range_map_subtype_mono`). Every element of an exterior algebra
 already lies in the image of the exterior algebra of a finite submodule
 (`ExteriorAlgebra.exists_finite_submodule_mem_range_map_subtype`), which reduces statements about
-a single element to the finite case.
+a single element to the finite case. The image of `⋀ⁿ W` is the `n`th power of the degree-one image
+of `W` (`exteriorPower.map_subtype_range_map`).
 
 ## Recovering a subspace from its exterior line
 
@@ -36,6 +38,14 @@ public section
 open Submodule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Inside the exterior algebra of `M`, the image of `⋀ⁿ W → ⋀ⁿ M` for a submodule `W` of `M` is
+the `n`th power of `W`. -/
+theorem exteriorPower.map_subtype_range_map (W : Submodule R M) (n : ℕ) :
+    (LinearMap.range (exteriorPower.map n W.subtype)).map (⋀[R]^n M).subtype =
+      (W.map (ExteriorAlgebra.ι R)) ^ n := by
+  rw [← LinearMap.range_comp, exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
+    range_subtype, TauCeti.ExteriorAlgebra.exteriorPower_map_map, range_subtype]
 
 namespace ExteriorAlgebra
 
