@@ -849,6 +849,14 @@ theorem Subgroup.measure_eq_zero_of_ne_top {G : Type*} [Group G] [TopologicalSpa
 
 namespace MeasureTheory
 
+/-- Right translation preserves the measure of the part of `t` mapped into `s`. -/
+@[to_additive /-- Right translation preserves the measure of the part of `t` mapped into `s`. -/]
+theorem measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulRightInvariant] (g : G) (s t : Set G) :
+    μ ((· * g) ⁻¹' s ∩ t) = μ (s ∩ (· * g) '' t) := by
+  rw [← measure_preimage_mul_right μ g (s ∩ (· * g) '' t), preimage_inter,
+    preimage_image_eq _ (mul_left_injective g)]
+
 /-- **Measure of a preimage under a homomorphism onto a finite group.** If `φ : G →* F` is
 surjective onto a finite group and has measurable kernel, then for every left-invariant measure `μ`
 on `G` the preimage of `T ⊆ F` has measure `#T / #F · μ univ`: the fibres of `φ` are the

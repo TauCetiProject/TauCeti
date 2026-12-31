@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
-import Mathlib.Algebra.DirectSum.LinearMap
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.Prod
@@ -23,6 +22,7 @@ import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Weight patterns of endomorphisms
@@ -298,14 +298,11 @@ theorem trace_eq_finsum_weightPattern_mul [FiniteDimensional K V] {q : ℝ} (hq�
     (c : ℤ → K) (hB : ∀ i, ∀ v ∈ A.normEigenspace (√q ^ i), B v = c i • v) :
     LinearMap.trace K V B = ∑ᶠ i, (A.weightPattern q i : K) * c i := by
   have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
-  have hmaps (i : ℤ) : Set.MapsTo B (A.normEigenspace (√q ^ i)) (A.normEigenspace (√q ^ i)) :=
-    fun v hv ↦ (hB i v hv).symm ▸ Submodule.smul_mem _ _ hv
   have hfin := WellFoundedGT.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep
-  have hres (i : ℤ) : B.restrict (hmaps i) = c i • LinearMap.id :=
-    LinearMap.ext fun v ↦ Subtype.ext (hB i v v.property)
-  rw [LinearMap.trace_eq_sum_trace_restrict' h hfin hmaps,
-    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun i hi ↦ ?_]
-  · simp only [hres, map_smul, LinearMap.trace_id, smul_eq_mul, weightPattern_def, mul_comm]
+  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun i hi ↦ ?_]
+  · simp only [weightPattern_def]
+    exact LinearMap.trace_eq_sum_finrank_mul_of_isInternal h hfin hB
+      fun i hi _ ↦ hfin.mem_toFinset.mpr hi
   · rw [Set.Finite.coe_toFinset]
     refine fun hbot ↦ hi ?_
     dsimp only
