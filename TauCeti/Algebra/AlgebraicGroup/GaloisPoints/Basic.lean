@@ -44,6 +44,8 @@ fixed points are the rational points `G(k)`.
 
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
+* `TauCeti.GaloisPoints.isOpen_stabilizer_of_map_eq_ofRational`: a point above a rational point,
+  under a homomorphism of finite type, has open stabilizer.
 * `TauCeti.GaloisPoints.mem_range_mapValue_iff`: Galois descent for points of `G(M)` along an
   embedding `L → M`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
@@ -184,6 +186,19 @@ theorem map_smul (φ : A →ₐc[k] B) (σ : L ≃ₐ[k] L) (x : GaloisPoints k 
     map L φ (σ • x) = σ • map L φ x := by
   obtain ⟨x, rfl⟩ := (equiv k B L).surjective x
   rw [smul_equiv, map_equiv, map_equiv, smul_equiv, BialgHom.mapDomain_mapValue_apply]
+
+/-- A closed immersion of affine groups is injective on points. -/
+theorem map_injective_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjective φ) :
+    Function.Injective (map L φ) :=
+  (equiv k A L).injective.comp <|
+    (φ.mapDomain_injective_of_surjective hφ).comp (equiv k B L).symm.injective
+
+/-- A closed immersion of affine groups is a topological embedding of the discrete groups of
+points. -/
+theorem isEmbedding_map_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjective φ) :
+    Topology.IsEmbedding (map L φ) :=
+  (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
+    (map_injective_of_surjective hφ) fun _ _ ↦ isClosed_discrete _).isEmbedding
 
 end Map
 
@@ -368,6 +383,33 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
     fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
   exact Set.ext fun _ ↦ smul_eq_self_iff
+
+/-- Let `G → G'` be a homomorphism of finite type of affine groups and `L/k` an algebraic extension.
+A point of `G(L)` above a rational point of `G'` has open stabilizer: its coordinates are generated
+over those of the rational point by finitely many elements of `L`. The group `G` itself need not be
+of finite type. -/
+theorem isOpen_stabilizer_of_map_eq_ofRational {A B : Type*} [CommRing A] [_root_.HopfAlgebra k A]
+    [CommRing B] [_root_.HopfAlgebra k B] [Algebra.IsIntegral k L] {φ : A →ₐc[k] B}
+    (hφ : (φ : A →ₐ[k] B).FiniteType) {g : GaloisPoints k B L} {x : WithConv (A →ₐ[k] k)}
+    (hg : map L φ g = ofRational k A L x) :
+    IsOpen (MulAction.stabilizer (L ≃ₐ[k] L) g : Set (L ≃ₐ[k] L)) := by
+  let _ := (φ : A →ₐ[k] B).toAlgebra
+  obtain ⟨s, hs⟩ := (show Algebra.FiniteType A B from hφ).out
+  let y := ((equiv k B L).symm g).ofConv
+  have hy (a : A) : y (φ a) = algebraMap k L (x.ofConv a) := by
+    rw [← equiv_symm_map_apply, hg, equiv_symm_ofRational_apply]
+  refine Subgroup.isOpen_mono (H₁ := ⨅ b : s, MulAction.stabilizer (L ≃ₐ[k] L) (y b))
+    (fun σ hσ ↦ ?_) ?_
+  · refine MulAction.mem_stabilizer_iff.2 (ext fun b ↦ (equiv_symm_smul_apply σ g b).trans ?_)
+    have hb : b ∈ Algebra.adjoin A (s : Set B) := hs ▸ Algebra.mem_top
+    change σ (y b) = y b
+    induction hb using Algebra.adjoin_induction with
+    | mem b hb => exact MulAction.mem_stabilizer_iff.1 (Subgroup.mem_iInf.1 hσ ⟨b, hb⟩)
+    | algebraMap a => exact (congrArg σ (hy a)).trans ((σ.commutes _).trans (hy a).symm)
+    | add b c _ _ hb hc => rw [map_add, map_add, hb, hc]
+    | mul b c _ _ hb hc => rw [map_mul, map_mul, hb, hc]
+  · rw [Subgroup.coe_iInf]
+    exact isOpen_iInter_of_finite fun b ↦ stabilizer_isOpen_of_isIntegral (y b)
 
 /-- **Galois descent for points.** Let `τ : L → M` be an embedding of extensions of `k` such that
 only the elements of the image of `L` are fixed by all automorphisms of `M` over this image, for
