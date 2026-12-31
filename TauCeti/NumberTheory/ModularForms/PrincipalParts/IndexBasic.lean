@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.Index
-import Mathlib.Algebra.Exact.Sequence
 
 /-!
 # Raising one entry of the exponent: the exact gauge sequence
@@ -127,6 +126,20 @@ theorem raisePoleOrder_lowerPoleOrder_add_single (j : ι) (p : ι → ℕ →₀
 /-- `R_j` is surjective, with right inverse `C_j`. -/
 theorem lowerPoleOrder_surjective (j : ι) : Surjective (lowerPoleOrder j) :=
   fun p ↦ ⟨raisePoleOrder j p, lowerPoleOrder_raisePoleOrder j p⟩
+
+/-- `ker R_j` is the line spanned by `e_j`. -/
+theorem ker_lowerPoleOrder (j : ι) :
+    LinearMap.ker (lowerPoleOrder j) = ℂ ∙ Pi.single j (Finsupp.single 0 1) := by
+  ext p
+  rw [LinearMap.mem_ker, Submodule.mem_span_singleton]
+  constructor
+  · intro h
+    refine ⟨p j 0, ?_⟩
+    have hp := raisePoleOrder_lowerPoleOrder_add_single j p
+    rw [h, map_zero, zero_add] at hp
+    rw [← Pi.single_smul, Finsupp.smul_single_one, hp]
+  · rintro ⟨t, rfl⟩
+    rw [← Pi.single_smul, Finsupp.smul_single_one, lowerPoleOrder_single_zero]
 
 /-! ### The principal parts in the gauges `η` and `η + e_j` -/
 
@@ -301,19 +314,16 @@ theorem index_gaugePrincipalMap_add_single [FiniteDimensional ℂ (LinearMap.ker
     LinearMap.index P₁ = LinearMap.index P₀ - 1 := by
   have := (finiteDimensional_ker_gaugePrincipalMap_add_single_iff hη j).2 ‹_›
   have := (finiteDimensional_quotient_range_gaugePrincipalMap_add_single_iff hη j).2 ‹_›
-  have h := Module.sum_neg_one_pow_finrank_eq_zero_of_exact_six (V₀ := LinearMap.ker P₁)
-    (V₁ := LinearMap.ker P₀) (V₂ := ℂ) (V₃ := PP ⧸ LinearMap.range P₁)
-    (V₄ := PP ⧸ LinearMap.range P₀) (V₅ := PUnit.{1})
-    (Submodule.inclusion (ker_gaugePrincipalMap_add_single_le hη j)) f₁ f₂
-    (gaugeCokernelLower hη j) (0 : (PP ⧸ LinearMap.range P₀) →ₗ[ℂ] PUnit.{1})
-    (Submodule.inclusion_injective _) (exact_inclusion_gaugeCoeff hη j)
-    (exact_gaugeCoeff_mkQ hη j) (exact_mkQ_gaugeCokernelLower hη j)
-    ((LinearMap.exact_zero_iff_surjective _ _).2 (gaugeCokernelLower_surjective hη j))
-    (fun _ ↦ ⟨0, rfl⟩)
-  have h₀ : finrank ℂ PUnit.{1} = 0 := finrank_zero_of_subsingleton
-  rw [Module.finrank_self, h₀] at h
-  rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub]
-  omega
+  have : FiniteDimensional ℂ (LinearMap.ker (lowerPoleOrder j)) := by
+    rw [ker_lowerPoleOrder]
+    infer_instance
+  have : FiniteDimensional ℂ (PP ⧸ LinearMap.range (lowerPoleOrder j)) := by
+    rw [LinearMap.range_eq_top.2 (lowerPoleOrder_surjective j)]
+    infer_instance
+  rw [← lowerPoleOrder_comp_gaugePrincipalMap_add_single hη j, LinearMap.index_comp,
+    LinearMap.index_of_surjective (lowerPoleOrder_surjective j), ker_lowerPoleOrder,
+    finrank_span_singleton (by simp)]
+  ring
 
 /-- A kernel element `H` of `P_η` with `a_H(1) ≠ 0` makes the coefficient map onto `ℂ`
 surjective. -/
