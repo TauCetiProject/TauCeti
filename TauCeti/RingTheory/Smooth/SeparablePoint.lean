@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Etale.SeparablePoint
@@ -32,6 +34,9 @@ Applied to the localizations `A[1/a]`, this shows that the points of `A` with va
 closed extension `K` of `k` detect the nonzero elements of `A`: for `a ≠ 0` the localization is
 nonzero because `A` is reduced, and its point with separable residue field embeds in `K`.
 
+Applied to the fibres of a smooth faithfully flat map `A → B`, it shows that every point of `A` with
+values in a separably closed field lifts to `B`.
+
 ## Main results
 
 * `TauCeti.Algebra.Smooth.exists_isMaximal_isSeparable`: a nonzero smooth algebra over a field
@@ -40,6 +45,8 @@ nonzero because `A` is reduced, and its point with separable residue field embed
   `k` has a point with values in a finite Galois extension of `k`.
 * `TauCeti.Algebra.Smooth.exists_algHom_apply_ne_zero`: a nonzero element of a smooth `k`-algebra is
   nonzero at some point with values in a given separably closed extension of `k`.
+* `AlgHom.surjective_comp_right_of_smooth`: precomposition along a smooth faithfully flat map is
+  surjective on points with values in a separably closed field.
 * `TauCeti.Algebra.Smooth.isSeparable`: a field extension that is smooth is separable.
 
 ## References
@@ -120,3 +127,25 @@ theorem Smooth.isSeparable (k K : Type*) [Field k] [Field K] [Algebra k K] [Alge
   exact AlgEquiv.Algebra.isSeparable (AlgEquiv.quotientBot k K)
 
 end TauCeti.Algebra
+
+open scoped TensorProduct in
+/-- Precomposition along a smooth faithfully flat map is surjective on points valued in a separably
+closed field over the base ring. For algebraically closed fields it is enough that the map is
+faithfully flat of finite type, see `AlgHom.surjective_comp_right_of_faithfullyFlat`. -/
+theorem AlgHom.surjective_comp_right_of_smooth {k A B K : Type*} [CommRing k] [CommRing A]
+    [Algebra k A] [CommRing B] [Algebra k B] [Field K] [Algebra k K] [IsSepClosed K]
+    (f : A →ₐ[k] B) (hflat : f.toRingHom.FaithfullyFlat) (hf : f.toRingHom.Smooth) :
+    Function.Surjective (fun q : B →ₐ[k] K ↦ q.comp f) := by
+  intro p
+  let := f.toAlgebra
+  let := p.toAlgebra
+  have : Algebra.Smooth A B := hf
+  have : Module.FaithfullyFlat A B := hflat
+  have : IsScalarTower k A B := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  have : IsScalarTower k A K := .of_algebraMap_eq fun r ↦ (p.commutes r).symm
+  -- The fibre `K ⊗[A] B` over the point is a nonzero smooth `K`-algebra, so it has a `K`-point.
+  have : Nontrivial (K ⊗[A] B) := Module.FaithfullyFlat.rTensor_nontrivial A B K
+  obtain ⟨q, -⟩ :=
+    TauCeti.Algebra.Smooth.exists_algHom_apply_ne_zero (k := K) (A := K ⊗[A] B) K one_ne_zero
+  let q' : B →ₐ[A] K := (q.restrictScalars A).comp Algebra.TensorProduct.includeRight
+  exact ⟨q'.restrictScalars k, AlgHom.ext q'.commutes⟩
