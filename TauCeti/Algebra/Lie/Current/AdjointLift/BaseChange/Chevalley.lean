@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Twist
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Chevalley
+public import TauCeti.Algebra.Lie.Derivation.InnerCorrection
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Semilocal
 import TauCeti.Algebra.Central.TensorProduct
@@ -34,7 +35,8 @@ centre `Z` of `Û`. This is because `S⸨t⸩` is an Artinian ring, so that the 
 subgroups generate `G(S⸨t⸩)`
 (`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`), and the
 products of unipotent loops fix the centre
-(`TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Center`).
+(`TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Center`). The loops also form a perfect group,
+so a derivation of `S ⊗[K] Û` has at most one inner correction for them.
 
 Consequently, for every character `χ : Z → S`, twisting by loops over `S` preserves the modules over
 `S ⊗[K] Û` on which `Z` acts through `χ`. The group `SLₙ`, with its own coordinate algebra, is
@@ -52,6 +54,10 @@ treated in `TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear`.
   every loop of `G` with coefficients in `S` fixes the centre of `S ⊗[K] Û` pointwise.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut_chevalley_tmul_of_mem_center`:
   every loop of `G` with coefficients in `S` fixes `S ⊗ Z` pointwise.
+* `TauCeti.CurrentAlgebra.isPerfect_adjointFormStabilizer_chevalley`: these loops form a perfect
+  group.
+* `TauCeti.CurrentAlgebra.isInnerCorrection_chevalley_unique`: a derivation of `S ⊗[K] Û` has at
+  most one inner correction for these loops.
 * `TauCeti.CurrentAlgebra.map_chevalleyBaseChangeLoopAut`: the action is natural in `S`.
 * `TauCeti.CurrentAlgebra.isStableUnderLeftAction_relativeCentralCharacterModules_chevalley`:
   the twists preserve the modules with a given `S`-valued central character.
@@ -188,6 +194,39 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_chevalley_tmul_of_mem_center
   rw [baseChangeLoopCompletedEnvelopingRingAut_apply]
   exact baseChangeLoopCompletedEnvelopingAut_chevalley_apply_eq_self_of_mem_center hD hΦ hΦs a g
     (Algebra.TensorProduct.tmul_mem_center_baseChange s hz)
+
+variable (S) in
+include hD hΦ in
+/-- **The group of loops of `G` is perfect**, for loops with coefficients in a finite-dimensional
+commutative algebra `S` over a field `K` of characteristic zero. -/
+theorem isPerfect_adjointFormStabilizer_chevalley [CharZero K] :
+    Group.IsPerfect (Derivation.adjointFormStabilizer S⸨X⸩ Φ) := by
+  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  have := HahnSeries.isArtinianRing_of_finite ℤ S K
+  have hu {k : K} (hk : k ≠ 0) : IsUnit (algebraMap K S⸨X⸩ k) := hk.isUnit.map _
+  -- The unit `2` of `S⸨t⸩` has `2 ^ 2 - 1 = 3`.
+  have := D.isPerfect_points_of_finite_maximalSpectrum S⸨X⸩ hD (s := (hu two_ne_zero).unit)
+    (by rw [IsUnit.unit_spec, ← map_pow, ← map_one (algebraMap K S⸨X⸩), ← map_sub]
+        exact hu (by norm_num))
+  exact .ofSurjective (f := (chevalleyLoopEquiv hD S hΦ).toMonoidHom)
+    (chevalleyLoopEquiv hD S hΦ).surjective
+
+variable {hΦ hΦs a} in
+include hD in
+/-- **Inner corrections for the loops of `G` with coefficients in `S` are unique**: a derivation of
+`S ⊗[K] Û` has at most one inner correction for all these loops. They form a perfect group, which
+fixes the centre of `S ⊗[K] Û`. -/
+theorem isInnerCorrection_chevalley_unique [CharZero K]
+    {δ : derivationLieAlgebra S (S ⊗[K] Û)}
+    {b b' : Derivation.adjointFormStabilizer S⸨X⸩ Φ → S ⊗[K] Û}
+    (hb : derivationLieAlgebra.IsInnerCorrection
+      (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a) δ b)
+    (hb' : derivationLieAlgebra.IsInnerCorrection
+      (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a) δ b') : b = b' :=
+  have := isPerfect_adjointFormStabilizer_chevalley hD S hΦ
+  hb.unique hb' fun g z hz ↦ by
+    rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
+      baseChangeLoopCompletedEnvelopingAut_chevalley_apply_eq_self_of_mem_center hD hΦ hΦs a g hz]
 
 /-- **`G(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem chevalleyBaseChangeLoopAut_apply_eq_self_of_mem_center [Algebra ℚ S]

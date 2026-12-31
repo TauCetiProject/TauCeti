@@ -201,11 +201,9 @@ theorem isInnerCorrection_specialLinear_unique [CharZero K]
       (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a) δ b') : b = b' := by
   let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
   have := isPerfect_adjointFormStabilizer_specialLinear hΦ S
-  exact funext fun g ↦ hb.apply_eq_of_mem_commutator hb'
-    (fun g z hz ↦ by
-      rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
-        baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
-          hz]) Group.IsPerfect.mem_commutator
+  exact hb.unique hb' fun g z hz ↦ by
+    rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
+      baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g hz]
 
 /-- **`SLₙ(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center
