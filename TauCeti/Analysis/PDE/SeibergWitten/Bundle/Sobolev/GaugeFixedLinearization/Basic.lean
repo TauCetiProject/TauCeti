@@ -53,6 +53,9 @@ oriented by orientations of the kernels and cokernels of `T` and of `D_A⁺`.
   `dim coker T = b₀ + b₂⁺`, which is `1 + b₂⁺` for connected `X`
   (`TauCeti.SpinCStructure.finrank_quotient_range_sobolevAbelianDeformationL_of_connectedSpace`).
 * `TauCeti.SpinCStructure.isFredholm_sobolevGaugeFixedLinearizationL`: `ℒ_ψ` is Fredholm.
+* `TauCeti.SpinCStructure.injective_sobolevGaugeFixedLinearizationL_iff`,
+  `TauCeti.SpinCStructure.surjective_sobolevGaugeFixedLinearizationL_iff`: `ℒ_ψ` is injective or
+  surjective exactly when it is on smooth sections.
 * `TauCeti.SpinCStructure.sobolevGaugeFixedLinearizationL_zero`: `ℒ_0 = T ⊕ D_A⁺`.
 * `TauCeti.SpinCStructure.continuous_sobolevGaugeFixedLinearizationL_smul`: the path
   `c ↦ ℒ_{c ψ}` is continuous.
@@ -278,6 +281,22 @@ theorem isFredholm_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺)) (h : t + (1 :
     (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).IsFredholm :=
   (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).isFredholm_sobolevDifferentialOperatorProdCLM P₁ P₂ P₃ P₄ h
+
+/-- The operator `ℒ_ψ : H^r → H^t`, `t + 1 ≤ r`, is injective exactly when it is injective on smooth
+sections. -/
+theorem injective_sobolevGaugeFixedLinearizationL_iff (ψ : Γ(W⁺)) (h : t + (1 : ℕ) ≤ r) :
+    Function.Injective (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h) ↔
+      Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ) :=
+  (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).injective_sobolevDifferentialOperatorProdCLM_iff P₁ P₂ P₃ P₄ h
+
+/-- The operator `ℒ_ψ : H^(t + 1) → H^t` is surjective exactly when it is surjective on smooth
+sections. -/
+theorem surjective_sobolevGaugeFixedLinearizationL_iff (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) :
+    Function.Surjective (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le) ↔
+      Function.Surjective (s.gaugeFixedLinearizationSection hs hA' ψ) :=
+  (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).surjective_sobolevDifferentialOperatorProdCLM_iff P₁ P₂ P₃ P₄ h
 
 /-- **The split end**: at the zero spinor the gauge-fixed linearization is the direct sum
 `T ⊕ D_A⁺` of the abelian deformation operator and the Dirac operator. -/
