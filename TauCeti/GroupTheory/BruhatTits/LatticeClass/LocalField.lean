@@ -9,10 +9,12 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+import Mathlib.Algebra.Order.Group.Action.End
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.LocalField.Units.Shell
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
@@ -53,14 +55,14 @@ theorem isLocallyConstant_glToGraphIso_apply (x : LatticeClass 𝒪[F] F (ι →
   -- The stabilizer of the standard vertex contains the open subgroup `GL_n(𝒪)`.
   have hstd : IsLocallyConstant fun g : GL ι F ↦
       glToGraphIso 𝒪[F] F ι g (mk (stdLattice 𝒪[F] F ι)) := by
-    refine (IsLocallyConstant.iff_exists_open _).2 fun g ↦
-      ⟨(g⁻¹ * ·) ⁻¹' (HeckeRing.GLn.integralGL 𝒪[F] F ι : Set (GL ι F)),
-        (HeckeRing.GLn.isOpen_integralGL_integer F ι).preimage (continuous_const_mul _),
-        by rw [mem_preimage, inv_mul_cancel]; exact one_mem _, fun g' hg' ↦ ?_⟩
-    have := glToGraphIso_apply_mk_stdLattice_eq_iff.2
-      ⟨1, g⁻¹ * g', hg', by rw [map_one, one_mul]⟩
-    simpa [← RelIso.mul_apply, ← map_mul] using
-      congrArg (glToGraphIso 𝒪[F] F ι g) this
+    let _ : MulAction (GL ι F) (LatticeClass 𝒪[F] F (ι → F)) :=
+      .compHom _ (glToGraphIso 𝒪[F] F ι)
+    have hle : HeckeRing.GLn.integralGL 𝒪[F] F ι ≤
+        MulAction.stabilizer (GL ι F) (mk (stdLattice 𝒪[F] F ι)) := fun k hk ↦
+      glToGraphIso_apply_mk_stdLattice_eq_iff.2 ⟨1, k, hk, by rw [map_one, one_mul]⟩
+    -- The action just defined is by definition that through `glToGraphIso`.
+    exact isLocallyConstant_smul_of_isOpen_stabilizer
+      (Subgroup.isOpen_mono hle (HeckeRing.GLn.isOpen_integralGL_integer F ι))
   simpa only [Function.comp_def, map_mul, RelIso.mul_apply] using
     hstd.comp_continuous (continuous_mul_const h)
 

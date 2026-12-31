@@ -71,11 +71,8 @@ theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H :
   obtain ⟨d, hd, hdx⟩ := hΩD ⟨hx, isConj_iff.2 ⟨x⁻¹, by simp⟩⟩
   simp only [ConjAct.smul_def] at hdx
   -- `x` and `d⁻¹` conjugate `γ` to the same element, so `x d` centralizes `γ`.
-  have hcent : x * ConjAct.ofConjAct d ∈ Subgroup.centralizer {γ} := by
-    rw [Subgroup.mem_centralizer_singleton_iff]
-    calc x * ConjAct.ofConjAct d * γ
-        = x * (ConjAct.ofConjAct d * γ * (ConjAct.ofConjAct d)⁻¹) * ConjAct.ofConjAct d := by group
-      _ = γ * (x * ConjAct.ofConjAct d) := by rw [hdx]; group
+  have hcent : x * ConjAct.ofConjAct d ∈ Subgroup.centralizer {γ} :=
+    Subgroup.mul_mem_centralizer_singleton_iff.2 hdx.symm
   obtain ⟨h, hh, c, hc, hhc⟩ := hHC hcent
   refine ⟨⟨h, hh⟩⁻¹, c, hc, _, inv_mem_inv.2 (mem_image_of_mem _ hd), ?_⟩
   rw [mul_inv_eq_iff_eq_mul, Subgroup.smul_def, smul_eq_mul, mul_assoc, ← hhc]

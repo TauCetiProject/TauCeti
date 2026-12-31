@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.LocalField.Units.Shell
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact
 import TauCeti.Topology.Instances.Matrix
 
 /-!

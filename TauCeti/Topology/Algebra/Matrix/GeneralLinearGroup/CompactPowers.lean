@@ -10,15 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Compact containment in the general linear group
-
-Over a Hausdorff topological commutative ring, the inverse of a matrix is its adjugate divided by
-its determinant, so the invertible matrices which lie in a compact set of matrices and have
-determinant in a compact set of units form a compact set
-(`Matrix.GeneralLinearGroup.isCompact_setOf_val_mem_and_det_mem`).
 
 Uniform bounds on the entries of a set of real invertible matrices and
 their inverses put the set inside a compact subset of the unit group. Bounds on the
@@ -29,7 +25,6 @@ For integer powers, bounds on the powers also bound their inverses.
 public section
 
 open Set Topology
-open scoped MatrixGroups
 
 namespace Matrix.GeneralLinearGroup
 
@@ -50,26 +45,6 @@ theorem exists_isCompact_superset_of_bounded_entries {S : Set (GeneralLinearGrou
   have h₁ : x.val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).1
   have h₂ : (x⁻¹).val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).2
   exact ⟨h₁, mem_image_of_mem MulOpposite.op h₂⟩
-
-/-- **Compact sets in `GL ι R`.** Over a Hausdorff topological commutative ring, the invertible
-matrices which lie in a compact set of matrices and whose determinant lies in a compact set of units
-form a compact set. -/
-theorem isCompact_setOf_val_mem_and_det_mem {R : Type*} [CommRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [T2Space R] {M : Set (Matrix ι ι R)}
-    (hM : IsCompact M) {D : Set Rˣ} (hD : IsCompact D) :
-    IsCompact {A : GL ι R | A.val ∈ M ∧ det A ∈ D} := by
-  -- `A⁻¹` is `(det A)⁻¹ • adjugate A`
-  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
-    ((hM.prod hD).image (f := fun p : Matrix ι ι R × Rˣ ↦
-      (p.1, MulOpposite.op (((p.2⁻¹ : Rˣ) : R) • p.1.adjugate))) (by fun_prop))).of_isClosed_subset
-    ((hM.isClosed.preimage Units.continuous_val).inter
-      (hD.isClosed.preimage GeneralLinearGroup.continuous_det)) ?_
-  rintro A ⟨hA, hdet⟩
-  have hinv : ((A⁻¹ : GL ι R) : Matrix ι ι R) =
-      (((det A)⁻¹ : Rˣ) : R) • (A : Matrix ι ι R).adjugate := by
-    rw [coe_units_inv, inv_def, ← val_det_apply, Ring.inverse_unit]
-  rw [mem_preimage, Units.embedProduct_apply, hinv]
-  exact mem_image_of_mem _ (mk_mem_prod hA hdet)
 
 /-- The invertible real matrices with bounded entries and with determinant bounded away from zero
 form a compact subset of the general linear group. -/

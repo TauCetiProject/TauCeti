@@ -13,7 +13,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact
 
 /-!
 # Reduction theory for `GL_n` over the adeles
