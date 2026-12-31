@@ -37,11 +37,8 @@ evaluation, are its input.
 
 So the model has at most `4060 * 1755 * 1024 * 20 = 145926144000` elements.
 
-The proof follows the plan of the order theorem `TauCeti.Sporadic.card_He` for the Held model,
-in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`: a graph that the generators
-preserve, bounds for the basic orbits from sets that the members of the stabilizer chain preserve,
-and the order formula along a base. The lists of neighbours kept there are replaced here by bit
-masks, because a point has `1755` neighbours.
+The order theorem `TauCeti.Sporadic.card_He` for the Held model, in
+`TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`, has a proof of the same form.
 
 The base points and the twenty points were found by a computer search. They are private
 computation data: only the kernel-checked facts about them enter the proofs, so nothing depends
