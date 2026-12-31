@@ -49,6 +49,8 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.exists_fst_proj_of_models_sigma0kCA_one` and
   `TauCeti.SecondOrderArithmetic.L2.exists_snd_proj_of_models_sigma0kCA_one`: coded first- and
   second-coordinate projections of arbitrary coded sets under `Σ⁰₁` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_separating_codedSet_of_disjoint_snd_proj`:
+  separation of disjoint second projections under `Σ⁰₁` separation.
 * `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
   `L2.pair`.
 
@@ -439,6 +441,22 @@ theorem exists_snd_proj_of_models_sigma0kCA_one (hCA1 : M ⊨ sigma0kCA 1) (Y : 
     Fin.elim0 ![Y]
   exact ⟨X, fun y => by
     simpa [φ, Fin.snoc_castSucc, Fin.snoc_last, Fin.snoc_zero, Fin.snoc] using hX y⟩
+
+/-- In a model of `Σ⁰₁` separation, disjoint second projections of any two coded relations
+can be separated by a coded set. -/
+theorem exists_separating_codedSet_of_disjoint_snd_proj (hS : M ⊨ sigma01Sep)
+    (F G : CodedSet M)
+    (hd : ∀ i j y : N, pair i y ∈ F → pair j y ∉ G) :
+    ∃ X : CodedSet M, ∀ y : N, (∀ i, pair i y ∈ F → y ∈ X) ∧
+      (∀ j, pair j y ∈ G → y ∉ X) := by
+  let φ (k : Fin 2) : BareFormula L2 1 2 :=
+    ∃ⁿ BoundedFormula.bdMem (pairTerm (&(Fin.last 1)) (&(Fin.last 0).castSucc)) k
+  have hφ (k : Fin 2) : (φ k).IsSigma0 1 := .exN (.of_isSigma00 (by simp))
+  have h := (M.satisfies_sepInstance (φ 0) (φ 1)).mp
+    (models_sigma01Sep_iff.mp hS 0 2 _ _ (hφ 0) (hφ 1)) Fin.elim0 ![F, G]
+  have hdisj (y i : N) (hi : pair i y ∈ F) (j : N) := hd i j y hi
+  simpa [φ, Fin.snoc_zero, Fin.snoc] using h (by
+    simpa [φ, Fin.snoc_zero, Fin.snoc] using hdisj)
 
 end PairProjections
 
