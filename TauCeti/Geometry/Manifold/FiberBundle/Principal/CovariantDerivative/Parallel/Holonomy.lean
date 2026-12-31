@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Extension
 
@@ -66,6 +67,9 @@ quotient `𝔤 / ev(H⁰_A)` in the exact sequence `0 → 𝔤 / ev(H⁰_A) → 
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer`:
+  the holonomy invariants are the elements `v` whose one-parameter group `exp(t v)` centralizes the
+  holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.range_evalKerAdCovariantDeriv`: the values at `x₀` of
   the parallel sections of the adjoint bundle are exactly the holonomy invariants.
 * `TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_eq`:
@@ -94,6 +98,8 @@ open scoped ContDiff Manifold
 open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -130,6 +136,24 @@ theorem mem_holonomyInvariants {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
     v ∈ holonomyInvariants A x₀ ↔
       ∀ h ∈ holonomySet A x₀, Lie.adjointContinuousLinearMap (I := IG) h v = v :=
   Iff.rfl
+
+omit [PrincipalBundle G P] in
+/-- **The holonomy invariants are the Lie algebra of the centralizer of the holonomy**: an element
+`v` of the Lie algebra is fixed by the adjoint action of the holonomies of `A` at `x₀` exactly when
+the one-parameter group `exp(t v)` commutes with them. -/
+theorem mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer
+    [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : ManifoldTotalSpace G P}
+    {v : GroupLieAlgebra IG G} :
+    v ∈ holonomyInvariants A x₀ ↔
+      ∀ t : ℝ, mulInvariantExp (I := IG) (t • v) ∈ Subgroup.centralizer (holonomySet A x₀) := by
+  have h (g : G) : Lie.adjointContinuousLinearMap (I := IG) g v = v ↔
+      ∀ t : ℝ, mulInvariantExp (I := IG) (t • v) * g = g * mulInvariantExp (I := IG) (t • v) := by
+    rw [← Lie.adjointRepresentation_apply (𝕜 := ℝ), ← Representation.mem_stabilizer,
+      Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff,
+      Set.forall_mem_range]
+  simp only [mem_holonomyInvariants, Subgroup.mem_centralizer_iff, h]
+  exact ⟨fun H t g hg ↦ (H g hg t).symm, fun H g hg t ↦ (H t g hg).symm⟩
 
 /-! ### Parallel sections with prescribed holonomy-invariant value -/
 

@@ -27,7 +27,7 @@ The derivative of `j` at the identity is a linear map from the Lie algebra `𝔨
 `H⁰_A(ad P)` of parallel sections of the adjoint bundle: it sends `ξ` to the parallel section
 `ξ_P` whose value at `x₀` is the derivative of `k ↦ j(k)(x₀)` in the direction `ξ`. It satisfies
 `j(exp ξ) = exp(ξ_P)`, as gauge functions on `P`. If `K` is the centralizer of the holonomy, a
-closed subgroup of `G`, it is an isomorphism of `𝔨` with `H⁰_A(ad P)`.
+closed subgroup of `G`, it is a bijection of `𝔨` with `H⁰_A(ad P)`.
 
 ## Main definitions
 
@@ -38,8 +38,10 @@ closed subgroup of `G`, it is an isomorphism of `𝔨` with `H⁰_A(ad P)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.coe_apply_mulInvariantExp`: `j(exp ξ) = exp(ξ_P)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerLieMap_adjointContinuousLinearMap`: the
   map `ξ ↦ ξ_P` is equivariant.
-* `TauCeti.PrincipalBundle.IsConnectionForm.surjective_gaugeStabilizerLieMap_centralizer`: for the
-  centralizer of the holonomy, every parallel section is of the form `ξ_P`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerLieMap_injective_iff`: the map
+  `ξ ↦ ξ_P` is injective exactly when the derivative of `k ↦ j(k)(x₀)` is.
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerLieMap_centralizer_bijective`: for the
+  centralizer of the holonomy, `ξ ↦ ξ_P` is a bijection onto the parallel sections.
 
 ## References
 
@@ -60,6 +62,7 @@ open scoped ContDiff Manifold
 namespace TauCeti.PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -73,22 +76,6 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   [IG.Boundaryless]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-omit [PrincipalBundle G P] in
-/-- **The holonomy invariants are the Lie algebra of the centralizer of the holonomy**: an element
-`v` of the Lie algebra is fixed by the adjoint action of the holonomies of `A` at `x₀` exactly when
-the one-parameter group `exp(t v)` commutes with them. -/
-theorem mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer [T2Space G]
-    {x₀ : ManifoldTotalSpace G P} {v : GroupLieAlgebra IG G} :
-    v ∈ holonomyInvariants A x₀ ↔
-      ∀ t : ℝ, mulInvariantExp (I := IG) (t • v) ∈ Subgroup.centralizer (holonomySet A x₀) := by
-  have h (g : G) : Lie.adjointContinuousLinearMap (I := IG) g v = v ↔
-      ∀ t : ℝ, mulInvariantExp (I := IG) (t • v) * g = g * mulInvariantExp (I := IG) (t • v) := by
-    rw [← Lie.adjointRepresentation_apply (𝕜 := ℝ), ← Representation.mem_stabilizer,
-      Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff,
-      Set.forall_mem_range]
-  simp only [mem_holonomyInvariants, Subgroup.mem_centralizer_iff, h]
-  exact ⟨fun H t g hg ↦ (H g hg t).symm, fun H g hg t ↦ (H t g hg).symm⟩
 
 namespace IsConnectionForm
 
@@ -129,12 +116,32 @@ theorem evalKerAdCovariantDeriv_gaugeStabilizerLieMap (ξ : GroupLieAlgebra IK K
     evalKerAdCovariantDeriv hβ hA x₀ (hA.gaugeStabilizerLieMap hβ hj ξ) =
       ((evalGaugeStabilizer A x₀).comp j).groupLieAlgebraMap IK IG ξ := by
   rw [← kerAdCovariantDerivEquivHolonomyInvariants_apply, gaugeStabilizerLieMap,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rfl
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    LinearMap.codRestrict_apply, ContinuousLinearMap.coe_coe]
+
+/-- The value at `x₀` of the parallel section of `ξ` is the derivative of `k ↦ j(k)(x₀)`. This is
+the simp-normal form of `evalKerAdCovariantDeriv_gaugeStabilizerLieMap`, whose left side `simp`
+rewrites by `TauCeti.PrincipalBundle.evalKerAdCovariantDeriv_apply` and `Matrix.zero_empty`. -/
+@[simp]
+theorem gaugeStabilizerLieMap_val_apply (ξ : GroupLieAlgebra IK K) :
+    ((hA.gaugeStabilizerLieMap hβ hj ξ : adTensorialForms G P IB IG 0) :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x₀ ![] =
+      ((evalGaugeStabilizer A x₀).comp j).groupLieAlgebraMap IK IG ξ := by
+  rw [← Matrix.zero_empty, ← evalKerAdCovariantDeriv_apply,
+    evalKerAdCovariantDeriv_gaugeStabilizerLieMap]
+
+/-- The map `ξ ↦ ξ_P` is injective exactly when the derivative of `k ↦ j(k)(x₀)` at the identity
+is. -/
+theorem gaugeStabilizerLieMap_injective_iff :
+    Injective (hA.gaugeStabilizerLieMap hβ hj) ↔
+      Injective (((evalGaugeStabilizer A x₀).comp j).groupLieAlgebraMap IK IG) := by
+  rw [← (hA.evalKerAdCovariantDeriv_injective hβ x₀).of_comp_iff]
+  exact iff_of_eq (congrArg Injective
+    (funext (hA.evalKerAdCovariantDeriv_gaugeStabilizerLieMap hβ hj)))
 
 /-- **The exponential map of a Lie group acting through the stabilizer**: `j(exp ξ)` is the gauge
 function `exp(ξ_P)`, where `ξ_P` is the parallel section of `ξ`. -/
-theorem coe_apply_mulInvariantExp [IK.Boundaryless] [T2Space G] [T2Space K]
+theorem coe_apply_mulInvariantExp [T2Space G] [T2Space K]
     (ξ : GroupLieAlgebra IK K) :
     (j (mulInvariantExp ξ) : gaugeGroup G P IB IG) =
       ⟨_, mulInvariantExp_mem_gaugeGroup
@@ -164,7 +171,8 @@ theorem gaugeStabilizerLieMap_adjointContinuousLinearMap (k : K) (ξ : GroupLieA
     evalKerAdCovariantDeriv_apply, coe_gaugePullback, SmoothForm.mpullback_apply_zero,
     gaugeMap_apply, (mem_adTensorialForms.1
       (hA.gaugeStabilizerLieMap hβ hj ξ).val.property).apply_op_smul_zero]
-  simp
+  simp only [MonoidHom.coe_comp, comp_apply, evalGaugeStabilizer_apply, InvMemClass.coe_inv,
+    Pi.inv_apply, inv_inv]
 
 omit [IG.Boundaryless] [FiniteDimensional ℝ EK] in
 /-- The isomorphism of the centralizer of the holonomy of `A` at `x₀`, as an embedded Lie subgroup
@@ -182,27 +190,32 @@ theorem contMDiff_evalGaugeStabilizer_comp_gaugeStabilizerEquivCentralizer_symm
 
 /-- **The Lie algebra of the centralizer of the holonomy is the space of parallel sections.** For
 the centralizer `K` of the holonomy of `A` at `x₀`, as an embedded Lie subgroup of `G`, and its
-isomorphism with the stabilizer of `A`, every parallel section of the adjoint bundle is the section
-of an element of the Lie algebra of `K`. -/
-theorem surjective_gaugeStabilizerLieMap_centralizer [CompleteSpace EB] [CompleteSpace EG]
+isomorphism with the stabilizer of `A`, the map `ξ ↦ ξ_P` from the Lie algebra of `K` to the
+parallel sections of the adjoint bundle is bijective. -/
+theorem gaugeStabilizerLieMap_centralizer_bijective
     (d : Lie.EmbeddedLieSubgroupData IG (Subgroup.centralizer (holonomySet A x₀)) EK) :
     letI := d.chartedSpace
     haveI := d.lieGroup
-    ∀ hj, Surjective (hA.gaugeStabilizerLieMap (IK := 𝓘(ℝ, EK)) (x₀ := x₀) hβ
+    ∀ hj, Bijective (hA.gaugeStabilizerLieMap (IK := 𝓘(ℝ, EK)) (x₀ := x₀) hβ
       (j := (hA.gaugeStabilizerEquivCentralizer x₀).symm.toMonoidHom) hj) := by
   let _ := d.chartedSpace
   have := d.lieGroup
   have : T2Space G := IG.t2Space_of_lieGroup ∞
-  intro hj ζ
+  intro hj
+  -- Evaluating the isomorphism with the stabilizer at `x₀` gives the inclusion of the centralizer.
+  have he : (evalGaugeStabilizer A x₀).comp
+      (hA.gaugeStabilizerEquivCentralizer x₀).symm.toMonoidHom =
+        (Subgroup.centralizer (holonomySet A x₀)).subtype := by
+    ext g
+    simp
+  refine ⟨(hA.gaugeStabilizerLieMap_injective_iff hβ hj).2
+    (he ▸ d.injective_groupLieAlgebraMap_subtype), fun ζ ↦ ?_⟩
   -- The value of `ζ` at `x₀` is a holonomy invariant, so it is tangent to the centralizer.
   obtain ⟨ξ, hξ⟩ := d.mem_range_groupLieAlgebraMap_subtype_iff.2
     (mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer.1
       (hA.evalKerAdCovariantDeriv_mem_holonomyInvariants hβ (x₀ := x₀) ζ))
   refine ⟨ξ, hA.evalKerAdCovariantDeriv_injective hβ x₀ ?_⟩
-  rw [evalKerAdCovariantDeriv_gaugeStabilizerLieMap, ← hξ]
-  congr 2
-  ext g
-  simp
+  rw [evalKerAdCovariantDeriv_gaugeStabilizerLieMap, ← hξ, he, ContinuousLinearMap.coe_coe]
 
 end IsConnectionForm
 

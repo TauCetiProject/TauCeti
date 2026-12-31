@@ -153,12 +153,8 @@ private theorem mulInvariantExp_smul_mem_centralizer_componentStabilizer [Contin
       Subgroup.centralizer (holonomySet A x₀)) (t : ℝ) :
     mulInvariantExp (I := IG) (t • v) ∈ Subgroup.centralizer (componentStabilizer G x₀) := by
   -- `v` is fixed by the adjoint action of every holonomy based at `x₀`.
-  have hinv : v ∈ holonomyInvariants A x₀ := mem_holonomyInvariants.2 fun g hg ↦ by
-    have hgv : g ∈ (Lie.adjointRepresentation ℝ IG G).stabilizer v := by
-      rw [Lie.stabilizer_adjointRepresentation_eq_centralizer]
-      rintro _ ⟨s, rfl⟩
-      exact (Subgroup.mem_centralizer_iff.1 (hv s) g hg).symm
-    rwa [Representation.mem_stabilizer, Lie.adjointRepresentation_apply] at hgv
+  have hinv : v ∈ holonomyInvariants A x₀ :=
+    mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer.2 hv
   -- So `v` is the value at `x₀` of a parallel section, which is locally constant.
   rw [← hA.range_evalKerAdCovariantDeriv hβ x₀] at hinv
   obtain ⟨ξ, rfl⟩ := hinv

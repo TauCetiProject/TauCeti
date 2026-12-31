@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Velocity
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Geometry.Lie.Adjoint.Smooth
 
@@ -59,6 +60,7 @@ namespace TauCeti.AssociatedBundle
 open PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 variable {ι : Type*} [Fintype ι]
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -90,21 +92,9 @@ theorem exists_forall_apply_adjointContinuousLinearMap_eq_sobolevMapCLM
       ∀ u : gaugeStabilizer Θ, L (Lie.adjointContinuousLinearMap (I := IG)
         (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)) =
           B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G)
-            (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s := by
-  let A (u : gaugeStabilizer Θ) : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG)
-    (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)
-  refine exists_forall_apply_eq_of_ker_linearCombination_le (𝕜 := ℝ) (f := A)
-    (T := fun u : gaugeStabilizer Θ ↦ B.sobolevMapCLM B
-      (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s)
-    fun c hc ↦ linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero hΘ B s x₀ fun v ↦ ?_
-  -- Evaluate the relation between the operators `Ad(u(x₀))` at the vector `v`.
-  let ev : (EG →L[ℝ] EG) →ₗ[ℝ] AdjointModule IG G :=
-    (AdjointModule.of (I := IG) (G := G)).toLinearEquiv.toLinearMap ∘ₗ
-      (ContinuousLinearMap.apply ℝ EG (show EG from AdjointModule.of.symm v)).toLinearMap
-  have h := Finsupp.apply_linearCombination ℝ ev A c
-  rw [LinearMap.mem_ker.1 hc, map_zero] at h
-  refine (congrArg (fun g ↦ Finsupp.linearCombination ℝ g c) (funext fun u ↦ ?_)).trans h.symm
-  exact (congrArg _ (AdjointModule.of.apply_symm_apply v)).symm.trans (AdjointModule.smul_of _ _)
+            (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s :=
+  exists_forall_apply_eq_of_ker_linearCombination_le
+    (ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM hΘ B s x₀)
 
 variable {EK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] {HK : Type*} [TopologicalSpace HK]
   {IK : ModelWithCorners ℝ EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
@@ -132,17 +122,10 @@ section Velocity
 variable [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {s : ℝ}
   {EK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [FiniteDimensional ℝ EK]
-  {HK : Type*} [TopologicalSpace HK] {IK : ModelWithCorners ℝ EK HK} [IK.Boundaryless]
+  {HK : Type*} [TopologicalSpace HK] {IK : ModelWithCorners ℝ EK HK}
   {K : Type*} [Group K] [TopologicalSpace K] [ChartedSpace HK K] [LieGroup IK ∞ K] [T2Space K]
   {j : K →* gaugeStabilizer Θ} {x₀ : ManifoldTotalSpace G P}
   (hj : ContMDiff IK IG ∞ ((evalGaugeStabilizer Θ x₀).comp j))
-
-/-- The derivative of a family of continuous linear maps, evaluated at a vector. -/
-private theorem hasDerivAt_clm_apply_const {X Y : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    {c : ℝ → X →L[ℝ] Y} {c' : X →L[ℝ] Y} {t : ℝ} (h : HasDerivAt c c' t) (x : X) :
-    HasDerivAt (fun r ↦ c r x) (c' x) t := by
-  simpa using h.clm_apply (hasDerivAt_const t x)
 
 /-- On smooth one-forms, `exp ξ` acts as the gauge transformation by the exponential of the parallel
 section of `ξ`. -/
@@ -160,6 +143,8 @@ private theorem sobolevGaugeTransform_mulInvariantExp (s : ℝ) (ξ : GroupLieAl
       gaugeGroup G P 𝓘(ℝ, E) IG)⁻¹ = j (mulInvariantExp ξ) := by
     rw [hΘ.coe_apply_mulInvariantExp hβ hj, inv_eq_iff_eq_inv]
     refine Subtype.ext (funext fun x ↦ ?_)
+    simp only [Submodule.coe_neg, Pi.neg_apply, neg_apply,
+      Subgroup.coe_inv, Pi.inv_apply]
     exact mulInvariantExp_neg (I := IG) (G := G) (ζ.val.val x 0)
   rw [sobolevGaugeTransform_ofContMDiffSection]
   refine congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
@@ -204,7 +189,7 @@ theorem hasDerivAt_sobolevMapCLM_gaugeActionOneForm_mulInvariantExp (hs : finran
   have hη := hasDerivAt_sobolevGaugeTransform_ofContMDiffSection hΘ B hβ hj hs ξ η
   simp only [sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
     (SetLike.coe_mem _)] at hη
-  exact (hasDerivAt_clm_apply_const h _).unique hη
+  exact (h.clm_apply_const _).unique hη
 
 /-- **The velocity of a Lie group acting through the stabilizer.** Let `dim M < 2 s`. For `ξ` in the
 Lie algebra of `K` and every `a` in `H^s(T*M ⊗ ad P)`, the curve `t ↦ exp(t ξ) • a` has the velocity
@@ -215,8 +200,8 @@ theorem hasDerivAt_sobolevGaugeTransform_mulInvariantExp (hs : finrank ℝ E < 2
       (sobolevInfinitesimalAction B hs (hΘ.gaugeStabilizerLieMap hβ hj ξ).val a) 0 := by
   simp only [sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
     (SetLike.coe_mem _)]
-  exact hasDerivAt_clm_apply_const
-    (hasDerivAt_sobolevMapCLM_gaugeActionOneForm_mulInvariantExp hΘ B hβ hj hs ξ) a
+  exact (hasDerivAt_sobolevMapCLM_gaugeActionOneForm_mulInvariantExp hΘ B hβ hj hs
+    ξ).clm_apply_const a
 
 end Velocity
 

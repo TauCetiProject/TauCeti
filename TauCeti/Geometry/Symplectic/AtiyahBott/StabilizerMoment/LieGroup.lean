@@ -31,6 +31,7 @@ that, if `K` is the centralizer of the holonomy, its zero level is that of the m
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.stabilizerMomentOfHom_smul`: `μ` is homogeneous of degree two.
 * `TauCeti.PrincipalBundle.stabilizerMomentOfHom_gaugePullback`: `μ` is equivariant.
 * `TauCeti.PrincipalBundle.hasDerivAt_stabilizerMomentOfHom_add_smul`: the moment map equation.
 * `TauCeti.PrincipalBundle.stabilizerMomentOfHom_eq_zero_iff`,
@@ -102,6 +103,15 @@ theorem stabilizerMomentOfHom_zero : stabilizerMomentOfHom hβ hΘ hκ o hκs hj
   rw [stabilizerMomentOfHom_apply, stabilizerMoment_zero, LinearMap.zero_apply,
     LinearMap.zero_apply]
 
+/-- The moment map of `K` is homogeneous of degree two. -/
+@[simp]
+theorem stabilizerMomentOfHom_smul (t : ℝ) (η : adTensorialForms G P IB IG 1) :
+    stabilizerMomentOfHom hβ hΘ hκ o hκs hj (t • η) =
+      t ^ 2 • stabilizerMomentOfHom hβ hΘ hκ o hκs hj η := by
+  ext ξ
+  rw [stabilizerMomentOfHom_apply, stabilizerMoment_smul, LinearMap.smul_apply,
+    LinearMap.smul_apply, stabilizerMomentOfHom_apply]
+
 /-- **The moment map of `K` is equivariant** for the coadjoint action, where `k` acts on tensorial
 one-forms by the pullback along the gauge transformation of `j(k)⁻¹`. -/
 theorem stabilizerMomentOfHom_gaugePullback (k : K) (η : adTensorialForms G P IB IG 1) :
@@ -155,10 +165,8 @@ theorem stabilizerMomentOfHom_centralizer_eq_zero_iff (hκ' : ∀ u, (∀ z, κ 
           adCurvature hβ hΘ := by
   let _ := d.chartedSpace
   have := d.lieGroup
-  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   rw [stabilizerMomentOfHom_eq_zero_iff hβ hΘ hκ o hκs _
-    (hΘ.surjective_gaugeStabilizerLieMap_centralizer hβ d _),
+    (hΘ.gaugeStabilizerLieMap_centralizer_bijective hβ d _).surjective,
     stabilizerMoment_eq_zero_iff hβ hΘ hκ o hκs hκ' hF]
 
 end TauCeti.PrincipalBundle

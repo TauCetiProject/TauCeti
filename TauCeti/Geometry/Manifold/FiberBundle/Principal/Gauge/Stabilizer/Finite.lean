@@ -175,11 +175,8 @@ theorem lieSubalgebraOfSubgroup_centralizer_holonomySet_le_iff (hA : IsConnectio
         Subgroup.centralizer (holonomySet A x₀) := hexp X t ▸ hX t
     -- `e X` is fixed by the adjoint action of the holonomy, so it is the value of a parallel
     -- section `ξ`, whose gauge transformations `exp(t ξ)` fix `A`.
-    have hinv : e X ∈ holonomyInvariants A x₀ := mem_holonomyInvariants.2 fun g hg ↦ by
-      rw [← Lie.adjointRepresentation_apply (𝕜 := ℝ), ← Representation.mem_stabilizer,
-        Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff]
-      rintro _ ⟨t, rfl⟩
-      exact (Subgroup.mem_centralizer_iff.1 (hX' t) g hg).symm
+    have hinv : e X ∈ holonomyInvariants A x₀ :=
+      mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer.2 hX'
     obtain ⟨ξ, hξ⟩ := LinearMap.mem_range.1 ((hA.range_evalKerAdCovariantDeriv hβ x₀).symm ▸ hinv)
     have hstab := (hA.forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
       hβ ξ).2 ξ.property

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
@@ -102,12 +103,6 @@ open scoped ContDiff Topology
 variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasDerivAt.clm_apply_const {t : 𝕜} {c : 𝕜 → E →L[𝕜] F'}
-    {c' : E →L[𝕜] F'} (hc : HasDerivAt c c' t) (u : E) :
-    HasDerivAt (fun s => c s u) (c' u) t := by
-  simpa only [map_zero, add_zero] using hc.clm_apply (hasDerivAt_const t u)
 
 section
 

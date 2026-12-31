@@ -23,6 +23,9 @@ neighbourhoods invariant under `Z_Θ`.
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM`:
+  every linear relation between the operators `Ad(u(x₀))` holds between the actions of the `u` on
+  `H^s(T*M ⊗ ad P)`.
 * `TauCeti.AssociatedBundle.exists_forall_norm_sobolevGaugeTransform_le`: the stabilizer of `Θ` acts
   on `H^s(T*M ⊗ ad P)` by uniformly bounded operators.
 * `TauCeti.AssociatedBundle.exists_isOpen_forall_sobolevGaugeTransform_mem_subset`: `0` has
@@ -36,7 +39,9 @@ an element `u` acts on `ad P` through `Ad(u(x₀))`, for a fixed point `x₀` of
 (`TauCeti.AssociatedBundle.exists_forall_gaugeAction_mk_eq`). Hence every linear relation between
 the operators `Ad(u(x₀))` on `𝔤` holds between the actions of the `u` on `H^s(T*M ⊗ ad P)`: the
 action of `u` is the image of `Ad(u(x₀))` under a fixed linear map from the finite-dimensional space
-`End(𝔤)`. As the `Ad(u(x₀))` are isometries, the actions are bounded
+`End(𝔤)`
+(`TauCeti.AssociatedBundle.ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM`). As
+the `Ad(u(x₀))` are isometries, the actions are bounded
 (`TauCeti.exists_forall_norm_apply_le_mul_of_ker_linearCombination_le`).
 
 ## References
@@ -76,7 +81,7 @@ variable {κ : Type*} [Fintype κ]
 include hΘ in
 /-- A linear relation between the operators `Ad(u(x₀))`, for `u` in the stabilizer of `Θ`, holds
 between the actions of the `u` on `ad(P)`-valued one-forms of class `H^s`. -/
-theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
+private theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
     (x₀ : ManifoldTotalSpace G P) {c : gaugeStabilizer Θ →₀ ℝ}
     (hc : ∀ v : AdjointModule IG G, Finsupp.linearCombination ℝ (fun u : gaugeStabilizer Θ ↦
       ((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀ • v) c = 0) :
@@ -113,6 +118,39 @@ theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
     SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection] at h h'
   rw [Function.comp_apply, Function.comp_apply, zero_apply, h, ← h']
 
+include hΘ in
+/-- **Linear relations between the operators `Ad(u(x₀))` hold on `H^s`.** Every linear relation
+between the adjoint operators `Ad(u(x₀))` on the Lie algebra, for `u` in the stabilizer of `Θ` and a
+point `x₀` of `P`, holds between the operators by which the `u` act on `ad(P)`-valued one-forms of
+class `H^s`. -/
+theorem ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM
+    (x₀ : ManifoldTotalSpace G P) :
+    LinearMap.ker (Finsupp.linearCombination ℝ fun u : gaugeStabilizer Θ ↦
+        -- `GroupLieAlgebra IG G` is the model space `EG`; the ascription gives the operators the
+        -- operator norm of `EG`.
+        show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG)
+          (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)) ≤
+      LinearMap.ker (Finsupp.linearCombination ℝ fun u : gaugeStabilizer Θ ↦ B.sobolevMapCLM B
+        (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s) := by
+  intro c hc
+  refine linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero hΘ B s x₀ fun v ↦ ?_
+  obtain ⟨v, rfl⟩ := AdjointModule.of.surjective v
+  -- Evaluate the relation between the operators `Ad(u(x₀))` at `v`, in the adjoint module.
+  let ev : (EG →L[ℝ] EG) →ₗ[ℝ] AdjointModule IG G :=
+    (AdjointModule.of (I := IG) (G := G)).toLinearEquiv.toLinearMap ∘ₗ
+      (ContinuousLinearMap.apply ℝ EG (E' := EG) v).toLinearMap
+  have hev (g : G) : ev (Lie.adjointContinuousLinearMap (I := IG) g) = g • AdjointModule.of v :=
+    -- `ev` applies the operator at `v` and reads the value through `AdjointModule.of`; the rewrite
+    -- lemmas for `LinearMap.comp` and `ContinuousLinearMap.apply` do not fire here, since `Ad(g)`
+    -- acts on `GroupLieAlgebra IG G` while `ev` takes operators of `EG`.
+    (AdjointModule.smul_of g v).symm
+  have h := Finsupp.apply_linearCombination ℝ ev (fun u : gaugeStabilizer Θ ↦
+    show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG)
+      (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)) c
+  rw [LinearMap.mem_ker.1 hc, map_zero] at h
+  exact (congrArg (fun F ↦ Finsupp.linearCombination ℝ F c) (funext fun u ↦ (hev _).symm)).trans
+    h.symm
+
 /-- **The stabilizer of a connection acts on `H^s` by uniformly bounded operators**, over a
 connected base and for an `Ad`-invariant norm on the Lie algebra. -/
 theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointModule IG G)] :
@@ -120,23 +158,16 @@ theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointM
   rcases isEmpty_or_nonempty (ManifoldTotalSpace G P) with _ | ⟨⟨x₀⟩⟩
   · refine ⟨1, fun u _ a ↦ ?_⟩
     rw [show u = 1 from Subtype.ext (funext isEmptyElim), sobolevGaugeTransform_one, one_mul]
-  let ρ (g : G) : AdjointModule IG G →L[ℝ] AdjointModule IG G :=
-    (ContinuousLinearEquiv.smulLeft g : AdjointModule IG G ≃L[ℝ] AdjointModule IG G)
-  have hρ (g : G) : ‖ρ g‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-    simpa [ρ] using (dist_smul g v 0).le
+  -- The operators `Ad(g)` are isometries of the adjoint module.
+  have hρ (g : G) : ‖show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) g‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun (v : GroupLieAlgebra IG G) ↦ by
+      have h := (dist_smul g (AdjointModule.of (I := IG) (G := G) v) 0).le
+      rw [smul_zero, dist_zero_right, dist_zero_right, AdjointModule.smul_of] at h
+      exact ((AdjointModule.norm_of _).symm.trans_le h).trans_eq
+        ((AdjointModule.norm_of _).trans (one_mul _).symm)
   obtain ⟨C, hC⟩ := exists_forall_norm_apply_le_mul_of_ker_linearCombination_le
-    (f := fun u : gaugeStabilizer Θ ↦
-      ρ (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀))
-    (T := fun u : gaugeStabilizer Θ ↦ B.sobolevMapCLM B
-      (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s)
-    fun c hc ↦ linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero hΘ B s x₀ fun v ↦ by
-      have h := Finsupp.apply_linearCombination ℝ (ContinuousLinearMap.apply ℝ _ v).toLinearMap
-        (fun u : gaugeStabilizer Θ ↦
-          ρ (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)) c
-      rw [LinearMap.mem_ker.1 hc, map_zero] at h
-      simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply, Function.comp_def,
-        ρ, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.smulLeft_apply_apply] using h.symm
-  -- As the `ρ g` have norm at most one, `|C|` bounds every action.
+    (ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM hΘ B s x₀)
+  -- As the `Ad(g)` have norm at most one, `|C|` bounds every action.
   refine ⟨|C|, fun u hu a ↦ ?_⟩
   rw [sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu]
   refine (hC ⟨u, hu⟩ a).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg a))

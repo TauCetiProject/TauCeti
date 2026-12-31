@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Equivalence of norms on a finite-dimensional subspace
@@ -24,18 +25,18 @@ either Sobolev norm by the other. When `D` is a lower-order derivative and `L` a
 the statement is an inverse inequality: on a finite-dimensional space of polynomials, a lower
 derivative bounds a higher one.
 
-Similarly, a family of operators `T i` is bounded by `C ‖f i‖` when every linear relation between
-vectors `f i` of a finite-dimensional space also holds between the `T i`: then `T i` is the image of
-`f i` under a bounded linear map.
+Similarly, when every linear relation between vectors `f i` of a finite-dimensional space also holds
+between vectors `T i` of a topological vector space, `T i` is the image of `f i` under a continuous
+linear map. For a family of operators `T i`, this bounds `T i` by `C ‖f i‖`.
 
 ## Main results
 
 * `LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`: on a finite-dimensional subspace, a linear map
   into a normed space dominates every linear map into a seminormed space that vanishes on its
   kernel there.
-* `TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`: a family of operators whose
-  linear relations include those of a family `f` in a finite-dimensional space is the image of `f`
-  under a continuous linear map.
+* `TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`: a family of vectors whose linear
+  relations include those of a family `f` in a finite-dimensional space is the image of `f` under a
+  continuous linear map.
 * `TauCeti.exists_forall_norm_apply_le_mul_of_ker_linearCombination_le`: a family of operators whose
   linear relations include those of a family `f` in a finite-dimensional space is bounded by a
   constant multiple of `‖f i‖`.
@@ -77,26 +78,21 @@ end LinearMap
 
 namespace TauCeti
 
-/-- **Operators with the linear relations of a family of vectors are linear images of it.** Let
-`f i` be vectors in a finite-dimensional normed space `V`, and `T i` operators between normed spaces
-such that every linear relation between the `f i` holds between the `T i`. Then there is a
-continuous linear map `L` on `V` with `L (f i) = T i` for every `i`. -/
-theorem exists_forall_apply_eq_of_ker_linearCombination_le {𝕜 ι V X Y : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    [FiniteDimensional 𝕜 V] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {f : ι → V} {T : ι → X →L[𝕜] Y}
+/-- **Vectors with the linear relations of a family are linear images of it.** Let `f i` be vectors
+in a finite-dimensional Hausdorff topological vector space `V`, and `T i` vectors in a topological
+vector space `W` such that every linear relation between the `f i` holds between the `T i`. Then
+there is a continuous linear map `L` on `V` with `L (f i) = T i` for every `i`. -/
+theorem exists_forall_apply_eq_of_ker_linearCombination_le {𝕜 ι V W : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul 𝕜 V] [T2Space V]
+    [FiniteDimensional 𝕜 V] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] {f : ι → V} {T : ι → W}
     (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
       LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
-    ∃ L : V →L[𝕜] X →L[𝕜] Y, ∀ i, L (f i) = T i := by
-  -- The map is determined on the span of the `f i`; extend it to `V`.
-  obtain ⟨L, hL⟩ := ((LinearMap.ker (Finsupp.linearCombination 𝕜 f)).liftQ _ h ∘ₗ
-    (Finsupp.linearCombination 𝕜 f).quotKerEquivRange.symm.toLinearMap).exists_extend
-  refine ⟨LinearMap.toContinuousLinearMap L, fun i ↦ ?_⟩
-  have hi := LinearMap.congr_fun hL
-    ⟨_, LinearMap.mem_range_self (Finsupp.linearCombination 𝕜 f) (Finsupp.single i 1)⟩
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply] at hi
-  simpa using hi
+    ∃ L : V →L[𝕜] W, ∀ i, L (f i) = T i := by
+  obtain ⟨L, hL⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).2 h
+  exact ⟨LinearMap.toContinuousLinearMap L, fun i ↦ by
+    simpa using LinearMap.congr_fun hL (Finsupp.single i 1)⟩
 
 /-- **Operators with the linear relations of a family of vectors are bounded by them.** Let `f i`
 be vectors in a finite-dimensional normed space `V`, and `T i` operators between normed spaces such

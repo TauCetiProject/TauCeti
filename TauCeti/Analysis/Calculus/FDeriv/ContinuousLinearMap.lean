@@ -55,7 +55,8 @@ affine expression vanish.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
-  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version,
+  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version, `HasDerivAt.clm_apply_const` the
+  scalar version for fields of linear maps,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
@@ -166,6 +167,14 @@ theorem HasFDerivAt.clm_apply_const₂ {c : E → F →L[𝕜] G →L[𝕜] F'}
     HasFDerivAt (fun y ↦ c y v w) ((c'.flip v).flip w) x :=
   ((ContinuousLinearMap.apply 𝕜 F' w).comp
     (ContinuousLinearMap.apply 𝕜 (G →L[𝕜] F') v)).comp_hasFDerivAt hc
+
+/-- Evaluating a differentiable family `c` of continuous linear maps of a scalar on a fixed vector
+`u` evaluates its derivative on `u`. All spaces need only seminorms. -/
+theorem HasDerivAt.clm_apply_const {c : 𝕜 → F →L[𝕜] G} {c' : F →L[𝕜] G} {t : 𝕜}
+    (hc : HasDerivAt c c' t) (u : F) : HasDerivAt (fun s ↦ c s u) (c' u) t := by
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply, one_smul, ContinuousLinearMap.apply_apply] using
+    ((ContinuousLinearMap.apply 𝕜 G u).comp_hasFDerivAt hc.hasFDerivAt).hasDerivAt
 
 /-- Composing a family of continuous linear maps on the left with a fixed continuous linear map `g`
 composes its derivative with `g` along any filter. All spaces need only seminorms. -/
