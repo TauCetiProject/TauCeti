@@ -67,15 +67,11 @@ universe u
 
 variable {k : Type u} [Field k] {A B : AbelianVariety k}
 
-private theorem specMap_algebraMap_self (k : Type u) [Field k] :
-    Spec.map (CommRingCat.ofHom (algebraMap k k)) = 𝟙 (Spec (.of k)) := by
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-
 /-- The morphism of schemes underlying a point `P ∈ A(k)` is a section of the structure
 morphism. -/
 theorem Points.toMul_left_comp_hom (P : A.Points k) :
     P.toMul.left ≫ A.toOver.hom = 𝟙 (Spec (.of k)) :=
-  (Over.w P.toMul).trans (specMap_algebraMap_self k)
+  (Over.w P.toMul).trans (Spec.map_algebraMap_self k)
 
 variable {Ω K : Type u} [Field Ω] [IsSepClosed Ω] [Field K] [IsSepClosed K] [Algebra k K]
   [Algebra.IsAlgebraic k K]
@@ -111,7 +107,7 @@ its effect on the rational points of `A`. -/
 private theorem exists_iso_toMul_comp_eq (Q : A.Points k) :
     ∃ t : A.toOver ≅ A.toOver, ∀ R : A.Points k, R.toMul ≫ t.hom = (Q + R).toMul := by
   have e : 𝟙_ (Over (Spec (.of k))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
-    eqToIso (congrArg Over.mk (specMap_algebraMap_self k).symm)
+    eqToIso (congrArg Over.mk (Spec.map_algebraMap_self k).symm)
   obtain ⟨t, ht⟩ := exists_iso_comp_eq_mul e Q.toMul
   exact ⟨t, fun R ↦ ht R.toMul⟩
 
@@ -199,7 +195,7 @@ theorem eq_of_sectionClass_eq_of_mono {X : Scheme.{u}} [CompactSpace X] [QuasiSe
   let P (c : Spec (.of k) ⟶ X) (hc : c ≫ p = 𝟙 _) : A.Points k :=
     .ofMul <| Over.homMk (c ≫ f) <| by
       rw [Category.assoc, hf, hc]
-      exact (specMap_algebraMap_self k).symm
+      exact (Spec.map_algebraMap_self k).symm
   -- Choose the geometric point `0` of `A`.
   let x₀ := Limits.pullbackSection A.toOver.hom (Spec.algebraMap k K)
     (Spec.algebraMap k K ≫ A.zeroSection)

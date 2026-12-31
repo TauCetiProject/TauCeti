@@ -29,20 +29,10 @@ public section
 instance CommGroup.residuallyFinite_of_isMulFG (G : Type*) [CommGroup G] [IsMulFG G] :
     Group.ResiduallyFinite G := by
   refine Group.residuallyFinite_iff_forall_finiteIndex.2 fun a ha ↦ by_contra fun ha₁ ↦ ?_
-  -- Some `q > 1` divides the order of `a`, which is zero if `a` has infinite order.
-  obtain ⟨q, hq, hq₀, hqa⟩ : ∃ q : ℕ, q ≠ 1 ∧ q ≠ 0 ∧ q ∣ orderOf a := by
-    rcases eq_or_ne (orderOf a) 0 with h | h
-    · exact ⟨2, by decide, by decide, h ▸ dvd_zero 2⟩
-    · exact ⟨_, by simpa using ha₁, h, dvd_rfl⟩
-  obtain ⟨n, hn⟩ := CommGroup.exists_notMem_range_powMonoidHom hq hqa
-  -- The quotient by the `q ^ n`-th powers is finitely generated and torsion, hence finite.
-  have : Finite (G ⧸ (powMonoidHom (q ^ n) : G →* G).range) := by
-    refine CommGroup.finite_of_fg_isMulTorsion _ fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    refine isOfFinOrder_iff_pow_eq_one.2 ⟨q ^ n, by positivity, ?_⟩
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-    exact ⟨x, rfl⟩
-  have := Subgroup.finiteIndex_of_finite_quotient (H := (powMonoidHom (q ^ n) : G →* G).range)
+  -- Some prime `q` divides the order of `a`, which is zero if `a` has infinite order.
+  obtain ⟨q, hq, hqa⟩ := Nat.exists_prime_and_dvd (mt orderOf_eq_one_iff.1 ha₁)
+  obtain ⟨n, hn⟩ := CommGroup.exists_notMem_range_powMonoidHom hq.ne_one hqa
+  have := Subgroup.finiteIndex_range_powMonoidHom_of_fg G (pow_ne_zero n hq.ne_zero)
   exact hn (ha _)
 
 /-- **A finitely generated additive commutative group is residually finite.** -/

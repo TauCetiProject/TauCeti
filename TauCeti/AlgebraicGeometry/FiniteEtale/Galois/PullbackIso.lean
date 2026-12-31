@@ -73,10 +73,8 @@ theorem exists_comp_hom_eq_iff_nonempty_hom (Y : FiniteEtaleScheme S) :
       Over.homMk (Limits.pullback.lift l (𝟙 T) (by simpa using hl)) (Limits.pullback.lift_snd _ _ _)
     exact ⟨ObjectProperty.homMk g⟩
   · rintro ⟨g⟩
-    have h : g.hom.left ≫ pullbackFst a Y ≫ Y.obj.hom = (ofHom (𝟙 T)).obj.hom ≫ a := by
-      rw [(isPullback_pullbackFst a Y).w, Over.w_assoc]
     exact ⟨g.hom.left ≫ pullbackFst a Y,
-      (Category.assoc _ _ _).trans (h.trans (Category.id_comp a))⟩
+      (Category.assoc _ _ _).trans ((hom_left_pullbackFst_hom a g).trans (Category.id_comp a))⟩
 
 /-- **Lifting to finite étale covers.** If base change of finite étale schemes along `a : T ⟶ S` and
 along `b : T ⟶ S` are isomorphic, then for each finite étale morphism `f : Y ⟶ S`, the morphism `a`
