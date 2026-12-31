@@ -133,18 +133,17 @@ theorem Function.hittingAfter_eq_coe_of_forall_mem_iff {ι α : Type*}
 /-- A sequence that is at or below `y` at time `t₀` and from then on increases by at most one
 successor at each step first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at
 time `t`, and it is strictly below `y` at all times from `t₀` up to but excluding `t`. -/
-theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [LinearOrder α]
+theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [PartialOrder α]
     [SuccOrder α] {f : ℕ → α} {y : α} {t₀ t : ℕ} (h₀ : f t₀ ≤ y)
     (hstep : ∀ i ≥ t₀, f (i + 1) ≤ Order.succ (f i)) :
     hittingAfter f {y} t₀ = t ↔ t₀ ≤ t ∧ f t = y ∧ ∀ s ∈ Set.Ico t₀ t, f s < y := by
   rw [Nat.cast_withTop, hittingAfter_eq_iff]
   simp only [Set.mem_singleton_iff]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    ⟨fun h s hs ↦ lt_of_not_ge fun hys ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
-  obtain ⟨i, hi, hfi⟩ :=
-    TauCeti.exists_mem_Icc_eq_of_le_succ hs.1
-      (fun i hi _ ↦ by simpa only [Order.succ_eq_add_one] using hstep i hi) h₀ hys
-  exact h i ⟨hi.1, hi.2.trans_lt hs.2⟩ hfi
+    ⟨fun h s hs ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
+  exact TauCeti.lt_of_forall_ne_of_le_succ hs.1
+    (fun i hi _ ↦ by simpa only [Order.succ_eq_add_one] using hstep i hi) h₀
+    fun i hi ↦ h i ⟨hi.1, hi.2.trans_lt hs.2⟩
 
 /-- For `t₀ ≤ t₁`, the hitting time of `A` between `t₀` and `t₁` is `t` exactly when
 `t ∈ [t₀, t₁]`, the path avoids the target from the start up to but excluding `t`, and it is in the

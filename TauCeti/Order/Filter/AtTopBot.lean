@@ -331,7 +331,7 @@ theorem eventually_lt_of_eventually_forall_mem_Ioc_lt {α β : Type*} [Preorder 
 /-! ### Eventual vanishing and Archimedean intervals -/
 
 /-- In a torsion-free monoid, `a * b ^ k = 1` holds for all large natural numbers `k` exactly when
-`a = 1` and `b = 1`, and otherwise it is not `1` for all large `k`. -/
+`a = 1` and `b = 1`, and otherwise it differs from `1` for all large `k`. -/
 @[to_additive
 /-- In a torsion-free additive monoid, `a + k • b` vanishes for all large natural numbers `k`
 exactly when `a = 0` and `b = 0`, and otherwise it is nonzero for all large `k`. -/]

@@ -16,9 +16,10 @@ import Mathlib.Order.SuccPred.Int
 A function `f : ι → α` from a succ-archimedean partially ordered successor order to a partially
 ordered successor order that increases by at most one successor at each step attains every value
 `y` in the directed interval `f a ≤ y ≤ f b` at an index in `[a, b]`, with downward jumps and
-repeated values allowed (`TauCeti.exists_mem_Icc_eq_of_le_succ`). For integer-valued functions on
-integer intervals, `TauCeti.exists_eq_of_le_add_one` gives the version for downward steps of at
-most one.
+repeated values allowed (`TauCeti.exists_mem_Icc_eq_of_le_succ`). Equivalently, if it starts at or
+below `y` and never equals `y`, it stays strictly below `y`
+(`TauCeti.lt_of_forall_ne_of_le_succ`). For integer-valued functions on integer intervals,
+`TauCeti.exists_eq_of_le_add_one` gives the version for downward steps of at most one.
 
 This separates finite level crossing from the limit argument in
 `Filter.Tendsto.map_atTop_eq_of_le_succ`: a function tending to infinity whose upward steps are
@@ -29,6 +30,24 @@ public section
 
 namespace TauCeti
 
+/-- If `f : ι → α` starts at or below `y` at `a`, increases by at most one successor at each step
+between `a` and `b` (`a ≤ b`), and does not take the value `y` on `[a, b]`, then it is still
+strictly below `y` at `b`. No restriction is imposed on downward jumps. -/
+theorem lt_of_forall_ne_of_le_succ {ι α : Type*} [PartialOrder ι] [SuccOrder ι]
+    [IsSuccArchimedean ι] [PartialOrder α] [SuccOrder α] {f : ι → α} {a b : ι} {y : α}
+    (hab : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → f (Order.succ i) ≤ Order.succ (f i))
+    (ha : f a ≤ y) (hne : ∀ i ∈ Set.Icc a b, f i ≠ y) : f b < y := by
+  induction hab using Succ.rec with
+  | rfl => exact ha.lt_of_ne (hne a ⟨le_rfl, le_rfl⟩)
+  | succ j haj ih =>
+    have hj := Order.le_succ j
+    have hjy : f j < y := ih (fun i hai hij ↦ hstep i hai (hij.trans_le hj))
+      fun i hi ↦ hne i ⟨hi.1, hi.2.trans hj⟩
+    rcases hj.eq_or_lt with heq | hlt
+    · rwa [← heq]
+    · exact ((hstep j haj hlt).trans (Order.succ_le_of_lt hjy)).lt_of_ne
+        (hne _ ⟨haj.trans hj, le_rfl⟩)
+
 /-- **Discrete intermediate value theorem.** If `f : ι → α` increases by at most one successor at
 each step between `a` and `b` (`a ≤ b`), then it attains every value `y` with `f a ≤ y ≤ f b` at
 an index in `[a, b]`. No restriction is imposed on downward jumps. -/
@@ -37,15 +56,7 @@ theorem exists_mem_Icc_eq_of_le_succ {ι α : Type*} [PartialOrder ι] [SuccOrde
     (hab : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → f (Order.succ i) ≤ Order.succ (f i))
     (ha : f a ≤ y) (hb : y ≤ f b) : ∃ i ∈ Set.Icc a b, f i = y := by
   by_contra! hne
-  have hlt : ∀ i, a ≤ i → i ≤ b → f i < y := fun i hai ↦ by
-    refine Succ.rec (fun _ ↦ ha.lt_of_ne (hne a ⟨le_rfl, hab⟩)) (fun j haj ih hjb ↦ ?_) hai
-    rcases eq_or_lt_of_le (Order.le_succ j) with hj | hj
-    · exact hj ▸ ih (hj.symm ▸ hjb)
-    · have hjb_lt : j < b := hj.trans_le hjb
-      have hle : f (Order.succ j) ≤ y :=
-        (hstep j haj hjb_lt).trans (Order.succ_le_of_lt (ih hjb_lt.le))
-      exact hle.lt_of_ne (hne (Order.succ j) ⟨haj.trans (Order.le_succ j), hjb⟩)
-  exact (hlt b hab le_rfl).not_ge hb
+  exact (lt_of_forall_ne_of_le_succ hab hstep ha hne).not_ge hb
 
 /-- An integer-valued function on a nonempty integer interval takes the value `k` if it
 starts at or above `k`, ends at or below `k`, and drops by at most one per step. -/

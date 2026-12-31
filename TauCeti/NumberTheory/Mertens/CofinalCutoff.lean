@@ -125,9 +125,9 @@ private theorem tendsto_sum_sdiff_primesLE_block_inv {κ : ℕ → ℕ} (hκ : T
     fun _ _ _ ↦ by positivity
 
 /-- **Ordered prime sums along slowly growing cutoffs.** Let `‖f p‖ ≤ C / p` at every prime `p`,
-and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the sums
-of `f` over the primes `p ≤ B k` converge exactly when the ordered sums over the primes `p ≤ n` do.
--/
+and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the
+sums of `f` over the primes `p ≤ B k` converge exactly when the ordered sums over the primes
+`p ≤ n` do. -/
 theorem _root_.Filter.Tendsto.tendsto_sum_primesLE_comp_iff_of_tendsto_log_div
     {E : Type*} [SeminormedAddCommGroup E] {f : ℕ → E} {C : ℝ}
     (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
