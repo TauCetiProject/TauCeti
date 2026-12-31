@@ -211,7 +211,7 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     have h1 : (⟨_, hmem⟩ : P.weylGroup) = 1 := eq_one_of_mapsTo_posRoots (b := b) fun i hi ↦ by
       rw [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx]
       simpa using hi
-    exact mul_inv_eq_one.mp congr(($h1 : P.Aut))
+    exact mul_inv_eq_one.mp (by simpa only [Subgroup.coe_one] using congr(($h1 : P.Aut)))
   have hcoweight : ((u : P.Aut) * δ).coweightMap = δ.coweightMap ∘ₗ (u : P.Aut).coweightMap := by
     rw [Equiv.toHom_mul, Hom.coweightMap_mul]
   have hdet := LinearMap.det_eq_neg_one_pow_of_comp_pow_eq_pow
@@ -228,7 +228,9 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     have hx := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
       (P.mem_closure_range_coreflection_iff.mpr ⟨_, inv_mem u.property, rfl⟩)
       (P.coweightLattice_eq_top ▸ Submodule.mem_top (x := x))
-    rw [Equiv.coweightEquiv_inv] at hx
+    rw [Equiv.inv_eq_symm, Equiv.coweightEquiv_symm, LinearEquiv.symm_symm,
+      Equiv.coweightEquiv_apply] at hx
+    rw [LinearMap.sub_apply, LinearMap.id_apply]
     refine Submodule.span_le.mpr ?_ hx
     rintro _ ⟨i, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_fixedSubmodule_iff, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,

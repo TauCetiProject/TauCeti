@@ -167,8 +167,8 @@ noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDat
 /-- On characters, `splitRootDatumEquiv` is the lattice comparison `latticeEquiv`. -/
 @[simp]
 theorem splitRootDatumEquiv_weightMap :
-    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap :=
-  (gspRootDatum.{u} m).equivMap_weightMap _ _ _
+    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_weightMap]
 
 /-- On cocharacters, `splitRootDatumEquiv` is the identity. -/
 @[simp]
@@ -180,8 +180,8 @@ theorem splitRootDatumEquiv_coweightMap :
 /-- `splitRootDatumEquiv` keeps the indices of the roots. -/
 @[simp]
 theorem splitRootDatumEquiv_indexEquiv :
-    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ :=
-  (gspRootDatum.{u} m).equivMap_indexEquiv _ _ _
+    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_indexEquiv]
 
 /-- The root datum of `GSp₂ₘ` on the character lattice of its diagonal torus is reduced. -/
 instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=

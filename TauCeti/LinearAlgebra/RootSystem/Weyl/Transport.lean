@@ -139,9 +139,9 @@ theorem _root_.RootPairing.Equiv.mul_inv_autCongr_comp_mem_weylGroup (e : P.Equi
 theorem _root_.RootPairing.Equiv.mul_inv_autCongr_symm_mem_weylGroup (e : P.Equiv Q)
     {g : Aut P} {g' : Aut Q} (h : g' * (e.autCongr g)⁻¹ ∈ weylGroup Q) :
     g * ((RootPairing.Equiv.symm P Q e).autCongr g')⁻¹ ∈ weylGroup P := by
-  have he : (RootPairing.Equiv.symm P Q e).autCongr ((g' * (e.autCongr g)⁻¹)⁻¹) ∈ weylGroup P :=
-    (RootPairing.Equiv.symm P Q e).map_weylGroup ▸ Subgroup.mem_map_of_mem
-      ((RootPairing.Equiv.symm P Q e).autCongr : Aut Q →* Aut P) (inv_mem h)
+  have he := Subgroup.mem_map_of_mem
+    ((RootPairing.Equiv.symm P Q e).autCongr : Aut Q →* Aut P) (inv_mem h)
+  rw [RootPairing.Equiv.map_weylGroup, MonoidHom.coe_ofClass] at he
   have hg : (RootPairing.Equiv.symm P Q e).autCongr (e.autCongr g) = g := by
     rw [← RootPairing.Equiv.autCongr_symm, MulEquiv.symm_apply_apply]
   rwa [mul_inv_rev, inv_inv, map_mul, map_inv, hg] at he

@@ -123,8 +123,8 @@ noncomputable def diagonalRootDatumEquiv (r : ℕ) :
 
 /-- The root indices are transported by the ordered-pair enumeration. -/
 @[simp] theorem diagonalRootDatumEquiv_indexEquiv (r : ℕ) :
-    (diagonalRootDatumEquiv.{u} r).indexEquiv = (typeAIndexEquiv r).symm :=
-  (typeASimplyConnectedRootDatum r).equivMap_indexEquiv _ _ _
+    (diagonalRootDatumEquiv.{u} r).indexEquiv = (typeAIndexEquiv r).symm := by
+  rw [diagonalRootDatumEquiv, RootPairing.equivMap_indexEquiv]
 
 /-- The weight map writes a weight in the universe-lifted fundamental-weight coordinates. -/
 @[simp] theorem diagonalRootDatumEquiv_weightMap_apply (x : Fin r → ℤ)

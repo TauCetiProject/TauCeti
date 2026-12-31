@@ -112,13 +112,13 @@ theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
 Not a `simp` lemma: it would hide the linear equivalence from `simp` lemmas such as
 `LinearEquiv.comp_symm`. -/
 theorem coe_weightEquiv (e : P.Equiv Q) : (e.weightEquiv : M →ₗ[R] M₂) = e.weightMap :=
-  LinearMap.ext e.weightEquiv_apply
+  LinearMap.ext fun x ↦ by rw [LinearEquiv.coe_toLinearMap, weightEquiv_apply]
 
 /-- The linear map underlying the coweight-space equivalence is the coweight map.
 
 Not a `simp` lemma, for the same reason as `RootPairing.Equiv.coe_weightEquiv`. -/
 theorem coe_coweightEquiv (e : P.Equiv Q) : (e.coweightEquiv : N₂ →ₗ[R] N) = e.coweightMap :=
-  LinearMap.ext e.coweightEquiv_apply
+  LinearMap.ext fun y ↦ by rw [LinearEquiv.coe_toLinearMap, coweightEquiv_apply]
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
@@ -537,26 +537,26 @@ noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=
   P.equivMap e f (P.flip.toPerfPair.trans f.symm.dualMap)
 
 @[simp]
-theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap :=
-  P.equivMap_weightMap e f _
+theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap := by
+  rw [equivMapDual, equivMap_weightMap]
 
 @[simp]
 theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
-  P.equivMap_weightEquiv e f _
+  LinearEquiv.ext fun _ ↦ by simp
 
 @[simp]
 theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
-    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap :=
-  P.equivMap_coweightMap e f _
+    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap := by
+  rw [equivMapDual, equivMap_coweightMap]
 
 @[simp]
 theorem equivMapDual_coweightEquiv : (P.equivMapDual e f).coweightEquiv =
     (P.flip.toPerfPair.trans f.symm.dualMap).symm :=
-  P.equivMap_coweightEquiv e f _
+  LinearEquiv.ext fun _ ↦ by simp
 
 @[simp]
-theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e :=
-  P.equivMap_indexEquiv e f _
+theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e := by
+  rw [equivMapDual, equivMap_indexEquiv]
 
 end MapDual
 

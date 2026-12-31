@@ -632,7 +632,8 @@ theorem weightMap_componentCycleSum (e : P.Equiv Q) {σ : P.Aut} {τ : Q.Aut}
       (e.toHom.indexEquiv_apply_of_weightMap_comp hw)]
   refine sum_congr rfl fun r _ ↦ ?_
   rw [toHom_pow, toHom_pow, Hom.weightMap_pow, Hom.weightMap_pow]
-  exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm r) x).symm
+  simpa only [LinearMap.comp_apply] using
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm r) x).symm
 
 /-- **The cycle sum does not depend on the starting component.** If an automorphism `g` commutes
 with `σ`, the components `C` and `g C` have the same cycle sum under `σ`. For `g` a power of `σ`
@@ -690,7 +691,8 @@ theorem componentPairingEquiv_weightEquiv_comp_componentReturn
     coe_componentPairingEquiv_weightMap_apply, coe_componentReturn_weightMap_apply,
     minimalPeriod_componentEquiv_of_indexEquiv e
       (e.toHom.indexEquiv_apply_of_weightMap_comp hw), toHom_pow, Hom.weightMap_pow]
-  exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm _) (x : M)).symm
+  simpa only [LinearMap.comp_apply] using
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm _) (x : M)).symm
 
 /-- **The cycle sum on fixed vectors is natural.** Let `e` be an equivalence of root pairings
 intertwining the weight maps of `σ` and `τ`, and let `D` be the component corresponding to `C`.
