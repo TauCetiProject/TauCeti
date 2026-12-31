@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -157,8 +158,7 @@ are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
 half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
-For real `t ≥ 0`, adding `t` to `z` with `0 ≤ z.re` does not decrease its norm
-(`Complex.norm_le_norm_add_ofReal`). For `β ≠ 0` with `0 ≤ β.re`, the same shift gives
+For real `t ≥ 0` and `β ≠ 0` with `0 ≤ β.re`, shifting both terms of a quotient gives
 `‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1` (`Complex.norm_add_ofReal_div_add_ofReal_le`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
@@ -995,19 +995,14 @@ theorem norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq (z : ℂ) {w : ℂ} (h : 
   rw [← sq_abs z.re, h, sq_abs] at hz
   constructor <;> intro <;> linarith
 
-/-- Moving right from the closed right half-plane does not decrease the norm. -/
-theorem norm_le_norm_add_ofReal (z : ℂ) (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
-    ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-    normSq_apply, normSq_apply]
-  simp only [add_re, ofReal_re, add_im, ofReal_im, add_zero]
-  nlinarith [mul_nonneg hz ht]
-
 /-- Shifting both terms of a quotient by a nonnegative real increases its norm by at most
 one when the denominator is nonzero and lies in the closed right half-plane. -/
 theorem norm_add_ofReal_div_add_ofReal_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
     (hre : 0 ≤ β.re) {t : ℝ} (ht : 0 ≤ t) : ‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1 := by
-  have h₁ := norm_le_norm_add_ofReal β hre ht
+  have h₁ : ‖β‖ ≤ ‖β + t‖ := by
+    apply norm_le_norm_of_im_eq_of_abs_re_le β (by simp)
+    rw [add_re, ofReal_re, abs_of_nonneg hre]
+    exact (le_add_of_nonneg_right ht).trans (le_abs_self _)
   have h₂ : t ≤ ‖β + t‖ := le_trans (by simpa using hre) (re_le_norm _)
   have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
   rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
