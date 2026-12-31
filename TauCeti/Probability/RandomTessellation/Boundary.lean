@@ -22,6 +22,8 @@ measurably from the cell counting measure: it hits an open set exactly when a po
 of cells have a frontier hitting that open set. Translation of the cell measure translates the
 boundary, so stationarity of a random tessellation gives a stationary random closed boundary.
 For a tessellation of a finite-dimensional real normed space this boundary has Haar measure zero.
+A point off the boundary lies in the interior of exactly one cell. Averaging over the points,
+the boundary of a stationary random tessellation misses every fixed point almost surely.
 
 The cell and face process conventions follow R. Schneider and W. Weil,
 *Stochastic and Integral Geometry*, Springer, 2008, Chapter 10, pp. 446–449.
@@ -233,6 +235,18 @@ theorem IsTessellation.mem_tessellationBoundary_iff {T : Set (NonemptyCompacts E
     x ∈ T.tessellationBoundary ↔ ∃ K ∈ T, x ∈ frontier (K : Set E) := by
   simp only [← SetLike.mem_coe, hT.coe_tessellationBoundary, mem_iUnion, exists_prop]
 
+/-- A point off the boundary of a tessellation lies in the interior of exactly one cell. -/
+theorem IsTessellation.existsUnique_mem_interior {T : Set (NonemptyCompacts E)}
+    (hT : IsTessellation T) {x : E} (hx : x ∉ T.tessellationBoundary) :
+    ∃! K, K ∈ T ∧ x ∈ interior (K : Set E) := by
+  obtain ⟨K, hK, hxK⟩ := hT.exists_mem x
+  have hxint : x ∈ interior (K : Set E) := by
+    rw [← self_sdiff_frontier]
+    exact ⟨hxK, fun h ↦ hx (hT.mem_tessellationBoundary_iff.2 ⟨K, hK, h⟩)⟩
+  refine ⟨K, ⟨hK, hxint⟩, fun L ⟨hL, hxL⟩ ↦ ?_⟩
+  by_contra hLK
+  exact disjoint_left.1 (hT.disjoint_interior_of_ne hL hK hLK) hxL (interior_subset hxint)
+
 /-- The random closed boundary is almost surely the union of the cell frontiers. -/
 theorem IsRandomTessellation.ae_coe_tessellationBoundary (hX : IsRandomTessellation P X) :
     ∀ᵐ ω ∂P, ((X ω).tessellationBoundary : Set E) = ⋃ K ∈ X ω, frontier (K : Set E) :=
@@ -278,5 +292,53 @@ theorem IsTessellation.addHaar_tessellationBoundary [MeasurableSpace E] [BorelSp
   exact fun K hK ↦ (hT.convex K hK).addHaar_frontier μ
 
 end Haar
+
+section Stationary
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
+
+/-- **The boundary of a stationary random tessellation misses every fixed point almost surely.**
+Its law is invariant under translations, so the probability that it contains a point `y` does not
+depend on `y`. Integrated over `y` against a Haar measure, this probability gives the mean Haar
+measure of the boundary, which is zero. -/
+theorem IsStationaryTessellation.ae_notMem_tessellationBoundary [SFinite P]
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
+    ∀ᵐ ω ∂P, x ∉ (X ω).tessellationBoundary := by
+  by_cases hP : P = 0
+  · simp [hP]
+  have : NeZero P := ⟨hP⟩
+  obtain ⟨ω₀, hT₀⟩ := hX.ae_isTessellation.exists
+  have := hT₀.finiteDimensional
+  borelize E
+  set μ : Measure E := Measure.addHaar
+  set B : Ω → Closeds E := fun ω ↦ (X ω).tessellationBoundary
+  have hB : Measurable B := hX.measurable_tessellationBoundary
+  have hmem := measurableSet_fell_setOfPred_mem (X := E)
+  have hsec (y : E) : MeasurableSet {F : Closeds E | y ∈ F} := measurable_prodMk_left hmem
+  -- The probability that the boundary contains `y` is the same for every `y`.
+  have hinv (y : E) : P {ω | y ∈ B ω} = P {ω | (0 : E) ∈ B ω} := by
+    have h := congr($(hs.map_shift_tessellationBoundary_eq hX (-y)) {F | (0 : E) ∈ F})
+    rw [Measure.map_apply (measurable_fell_preimage _) (hsec 0),
+      Measure.map_apply hB (measurable_fell_preimage _ (hsec 0)),
+      Measure.map_apply hB (hsec 0)] at h
+    convert h using 2
+    · ext ω
+      simp [B, ← SetLike.mem_coe, Closeds.coe_preimage, Homeomorph.addRight_symm]
+    · rfl
+  -- Integrated over `y`, it gives the mean Haar measure of the boundary, which vanishes.
+  have hW : MeasurableSet {p : E × Ω | p.1 ∈ B p.2} :=
+    hmem.preimage (measurable_fst.prodMk (hB.comp measurable_snd))
+  have hint : ∫⁻ y, P {ω | y ∈ B ω} ∂μ = 0 := by
+    calc ∫⁻ y, P {ω | y ∈ B ω} ∂μ = μ.prod P {p : E × Ω | p.1 ∈ B p.2} :=
+          (Measure.prod_apply hW).symm
+      _ = ∫⁻ ω, μ (B ω : Set E) ∂P := Measure.prod_apply_symm hW
+      _ = 0 := lintegral_eq_zero_of_ae_eq_zero
+          (hX.ae_isTessellation.mono fun _ hT ↦ hT.addHaar_tessellationBoundary μ)
+  simp_rw [hinv, lintegral_const] at hint
+  have h0 := (mul_eq_zero.1 hint).resolve_right (Measure.measure_univ_ne_zero.2 (NeZero.ne μ))
+  exact measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0)
+
+end Stationary
 
 end TauCeti

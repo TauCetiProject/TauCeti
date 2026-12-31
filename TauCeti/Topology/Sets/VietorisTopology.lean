@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.Sets.VietorisTopology
 import TauCeti.Topology.Connected.Basic
 
@@ -65,5 +66,20 @@ theorem isClosed_setOfPred_isPreconnected [R1Space α] :
     (Compacts.isOpen_inter_nonempty_of_isOpen hV).mem_nhds hKV] with L hLUV hLU hLV hL
   obtain ⟨z, -, hzU, hzV⟩ := hL U V hU hV hLUV hLU hLV
   exact disjoint_left.1 hUV hzU hzV
+
+/-- In a metric space, the pairs `(x, K)` of a point and a nonempty compact set for which `K`
+contains the open ball of radius `r` about `x` form a closed set. -/
+theorem isClosed_setOfPred_ball_subset {X : Type*} [MetricSpace X] (r : ℝ) :
+    IsClosed {p : X × NonemptyCompacts X | Metric.ball p.1 r ⊆ (p.2 : Set X)} := by
+  -- The condition is that every `y` is either outside the ball of radius `r` about `x`, or in `K`.
+  have h : {p : X × NonemptyCompacts X | Metric.ball p.1 r ⊆ (p.2 : Set X)} =
+      ⋂ y : X, ((Prod.fst ⁻¹' Metric.ball y r)ᶜ ∪ {p | y ∈ p.2}) := by
+    ext p
+    simp only [mem_iInter, mem_union, mem_compl_iff, mem_preimage, mem_ofPred_eq, subset_def,
+      Metric.mem_ball, SetLike.mem_coe, dist_comm p.1, imp_iff_not_or]
+  rw [h]
+  exact isClosed_iInter fun y ↦
+    (Metric.isOpen_ball.preimage continuous_fst).isClosed_compl.union
+      (NonemptyCompacts.isClosed_setOfPred_mem.preimage (continuous_const.prodMk continuous_snd))
 
 end TauCeti

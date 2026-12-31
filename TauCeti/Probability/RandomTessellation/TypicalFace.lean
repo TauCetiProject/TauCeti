@@ -71,6 +71,8 @@ the typical cell has mean volume `1 / γ^(d)`
   the typical face and leaves the intensity unchanged.
 * `TauCeti.isProbabilityMeasure_typicalFace`: for a positive finite intensity the typical face is a
   probability measure.
+* `TauCeti.faceIntensity_smul_typicalFace`: for a finite intensity, the centred face measure over
+  the unit cube is the intensity times the law of the typical face.
 * `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
   centre in a window have mean total volume the volume of the window.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
@@ -534,6 +536,14 @@ theorem isProbabilityMeasure_typicalFace (h0 : faceIntensity P X c k ≠ 0)
   refine ⟨?_⟩
   rw [typicalFace_def, smul_apply, smul_eq_mul, ← faceIntensity_def,
     ENNReal.inv_mul_cancel h0 hfin]
+
+/-- For a finite intensity `γ^(k)`, the centred `k`-face measure over the unit cube is `γ^(k)`
+times the law of the typical `k`-face; for `γ^(k) = 0` both sides vanish. -/
+theorem faceIntensity_smul_typicalFace (hfin : faceIntensity P X c k ≠ ∞) :
+    faceIntensity P X c k • typicalFace P X c k = centredFaceMeasure P X c k (unitCube d) := by
+  by_cases h0 : faceIntensity P X c k = 0
+  · rw [h0, zero_smul, eq_comm, ← Measure.measure_univ_eq_zero, ← faceIntensity_def, h0]
+  · rw [typicalFace_def, smul_smul, ENNReal.mul_inv_cancel h0 hfin, one_smul]
 
 /-- **Mean volume of the typical cell** (Schneider–Weil, (10.4)). For a stationary random
 tessellation of `ℝ^d` under a probability measure with finite cell intensity `γ^(d)`, the typical
