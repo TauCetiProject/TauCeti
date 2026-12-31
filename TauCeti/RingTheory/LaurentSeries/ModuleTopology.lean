@@ -16,8 +16,8 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 /-!
 # Laurent modules with finite coefficients and their topology
 
-Let `V` be a finitely generated module over a commutative ring `R`. The lattice topology of `V((t))`
-is the standard topology of a module over `R((t))`
+Let `V` be a finitely generated left module over a ring `R`, not necessarily commutative. The
+lattice topology of `V((t))` is the standard topology of a module over `R((t))`
 (`TauCeti.HahnModule.isLaurentModuleTopology`). For finite-dimensional `V` over a field `K` this can
 be made explicit.
 
@@ -98,24 +98,27 @@ theorem mem_lattice_iff_laurentSeriesEquiv (b : Basis ι R V) (x : HahnModule �
 end Algebra
 
 /-- For a finite free module `V`, the topology of `V((t))` is the standard one. -/
-private theorem isLaurentModuleTopology_hahnModule {R V ι : Type*} [CommRing R] [AddCommGroup V]
+private theorem isLaurentModuleTopology_hahnModule {R V ι : Type*} [Ring R] [AddCommGroup V]
     [Module R V] [Finite ι] (b : Basis ι R V) :
     TauCeti.IsLaurentModuleTopology R (HahnModule ℤ R V) := by
+  let _ := Fintype.ofFinite ι
   let _ := TauCeti.LaurentSeries.latticeTopology R
-  have := TauCeti.LaurentSeries.isTopologicalRing_latticeTopology R
   have : ContinuousSMul R⸨X⸩ (HahnModule ℤ R V) :=
     TauCeti.LaurentSeries.continuousSMul_latticeTopology_iff.mpr continuous_of_symm_smul
-  have hc : Continuous b.laurentSeriesEquiv := by
-    refine continuous_pi fun i ↦ ?_
-    refine (TauCeti.LaurentSeries.isHomeomorph_hahnModuleOf R).isInducing.continuous_iff.mpr ?_
-    refine (b.coord i).hahnModuleMap.continuous.congr fun x ↦ (of R).symm.injective ?_
-    ext n
-    simp
-  exact TauCeti.isLaurentModuleTopology_iff.mpr <| IsModuleTopology.iso (R := R⸨X⸩) (A := ι → R⸨X⸩)
-    { toLinearEquiv := b.laurentSeriesEquiv.symm
-      continuous_toFun :=
-        IsModuleTopology.continuous_of_linearMap b.laurentSeriesEquiv.symm.toLinearMap
-      continuous_invFun := hc }
+  -- A linear map `f` sends `x` to the sum of the products of the coordinate series of `x` with the
+  -- images of the constant basis vectors, so it is continuous.
+  have key {N : Type _} [AddCommGroup N] [Module R⸨X⸩ N] [TopologicalSpace N] [ContinuousAdd N]
+      [ContinuousSMul R⸨X⸩ N] (f : HahnModule ℤ R V →ₗ[R⸨X⸩] N) : Continuous f := by
+    have hc (i : ι) : Continuous fun x : HahnModule ℤ R V ↦ ((of R).symm x).map (b.coord i) :=
+      (TauCeti.LaurentSeries.isHomeomorph_hahnModuleOf R).isInducing.continuous_iff.mpr <|
+        (b.coord i).hahnModuleMap.continuous.congr fun x ↦ (b.coord i).hahnModuleMap_apply x
+    refine (continuous_finsetSum Finset.univ fun i _ ↦
+      (hc i).smul (continuous_const (y := f (of R (single 0 (b i)))))).congr fun x ↦ ?_
+    conv_rhs => rw [← sum_map_coord_smul_single b x, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (f.map_smul _ _).symm
+  exact TauCeti.isLaurentModuleTopology_iff.mpr <| .of_continuous_id <|
+    @key _ _ _ (moduleTopology ..) (ModuleTopology.continuousAdd ..)
+      (ModuleTopology.continuousSMul ..) .id
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [Finite ι]
 
@@ -158,8 +161,9 @@ end Module.Basis
 
 namespace TauCeti.HahnModule
 
-/-- For a finitely generated module `V`, the topology of `V((t))` is the standard one. -/
-theorem isLaurentModuleTopology {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+/-- For a finitely generated module `V` over any ring, the topology of `V((t))` is the standard
+one. -/
+theorem isLaurentModuleTopology {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
     [Module.Finite R V] : IsLaurentModuleTopology R (HahnModule ℤ R V) := by
   obtain ⟨n, u, hu⟩ := Module.Finite.exists_fin' R V
   let f : HahnModule ℤ R (Fin n → R) →ₗ[R⸨X⸩] HahnModule ℤ R V :=

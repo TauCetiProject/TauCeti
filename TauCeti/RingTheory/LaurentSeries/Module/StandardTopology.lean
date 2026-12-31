@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-import TauCeti.RingTheory.LaurentSeries.Module.Lattice
+import TauCeti.RingTheory.LaurentSeries.Module.ScalarAction
 import TauCeti.Topology.Algebra.Module.Finite
 
 /-!

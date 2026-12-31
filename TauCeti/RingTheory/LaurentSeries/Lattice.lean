@@ -121,7 +121,8 @@ topology.
   ring topology.
 * `TauCeti.LaurentSeries.continuousSMul_latticeTopology_iff`: joint continuity of an action of
   `R⸨X⸩` in terms of the topology of `HahnModule ℤ R R`.
-* `TauCeti.LaurentSeries.hasZeroSequenceOfUnits_latticeTopology`: the units `Xⁿ` tend to zero.
+* `TauCeti.LaurentSeries.hasZeroSequenceOfUnits_latticeTopology`: some sequence of units of `R⸨X⸩`
+  tends to zero in the lattice topology, for example `Xⁿ`.
 * `TauCeti.LaurentSeries.latticeTopology_eq`: comparison with the valuation topology over a field.
 -/
 
@@ -1159,8 +1160,9 @@ theorem isTopologicalRing_latticeTopology :
       fun p ↦ (HahnModule.of R).symm.injective (by simp [HahnSeries.of_symm_smul_of_eq_mul])⟩
   exact {}
 
-/-- The units `Xⁿ` of `R⸨X⸩` tend to zero. So open linear maps between topological `R⸨X⸩`-modules
-are surjective, and the open mapping theorem for complete modules applies. -/
+/-- There is a sequence of units of `R⸨X⸩` which tends to zero, for example `Xⁿ`. So open linear
+maps between topological `R⸨X⸩`-modules are surjective, and the open mapping theorem for complete
+modules applies. -/
 theorem hasZeroSequenceOfUnits_latticeTopology :
     letI := latticeTopology R
     HasZeroSequenceOfUnits R⸨X⸩ := by

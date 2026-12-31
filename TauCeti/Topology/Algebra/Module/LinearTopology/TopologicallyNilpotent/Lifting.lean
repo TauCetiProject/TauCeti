@@ -40,8 +40,8 @@ converge, and `S φ - φ T = ψ b + ψ a = ψ` since both telescope.
 ## Main results
 
 * `ContinuousLinearMap.IsTopologicallyNilpotent.exists_apply_sub_apply_eq`: the equation
-  `S φ - φ T = ψ` is solvable, with values in any closed invariant submodule which contains those of
-  `ψ`.
+  `S φ - φ T = ψ` is solvable, with values in any closed submodule which contains those of `ψ` and
+  is invariant under both `S` and its chosen right inverse `S'`.
 * `ContinuousLinearMap.IsTopologicallyNilpotent.exists_comp_eq_of_semiconj`: equivariant lifts of
   equivariant maps.
 

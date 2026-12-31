@@ -34,7 +34,8 @@ so that convergence is forced by the choice rather than hoped for.
 
 * `exists_lift_tendsto_cofinite_nhds`: the lifting statement.
 * `exists_lift_tendsto_cofinite_nhds_of_map_eq`: the lifting statement for an arbitrary index type,
-  if the map carries the neighbourhood filter of `m₀` onto that of `n₀` and the target is T₁.
+  if the map carries the neighbourhood filter of `m₀` onto that of `n₀` and the target is T₁. The
+  neighbourhood filter of `m₀` must be countably generated here too.
 
 ## Implementation notes
 
@@ -81,7 +82,8 @@ theorem exists_lift_tendsto_cofinite_nhds {m₀ : M} {n₀ : N} [(𝓝 m₀).IsC
 omit [Countable ι] in
 /-- **Lifting without countability of the index type.** If `φ` maps the neighbourhood filter of `m₀`
 onto that of `n₀` and `N` is a T₁ space, then the index type in
-`TauCeti.exists_lift_tendsto_cofinite_nhds` may be arbitrary. Indeed all but countably many members
+`TauCeti.exists_lift_tendsto_cofinite_nhds` may be arbitrary. The neighbourhood filter of `m₀` must
+still be countably generated. Indeed all but countably many members
 of the family are then equal to `n₀`, and these can be lifted to `m₀`. -/
 theorem exists_lift_tendsto_cofinite_nhds_of_map_eq {m₀ : M} {n₀ : N} [T1Space N]
     [(𝓝 m₀).IsCountablyGenerated] (φ : M → N) (hmap : Filter.map φ (𝓝 m₀) = 𝓝 n₀) (g : ι → N)

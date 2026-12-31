@@ -14,10 +14,11 @@ import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 /-!
 # Topologically nilpotent endomorphisms of linearly topologized modules
 
-Let `T` be a topologically nilpotent endomorphism of a linearly topologized module `M`, and let `K`
-be a submodule of `M` which is finitely generated modulo every open submodule. We show that the
-submodules `Tⁿ K` tend to zero, and deduce a form of Nakayama's lemma. The lattices in a Tate module
-and their images under continuous linear maps are examples of such submodules `K`.
+Let `T` be a topologically nilpotent endomorphism of a topological module `M`, and let `K` be a
+submodule of `M` which is finitely generated modulo every open submodule. We show that every open
+submodule contains `Tⁿ K` for all large `n`, and deduce a form of Nakayama's lemma if `M` is
+linearly topologized. The lattices in a Tate module and their images under continuous linear maps
+are examples of such submodules `K`.
 
 ## Main results
 
@@ -32,20 +33,23 @@ public section
 
 open ContinuousLinearMap Filter Topology
 
-/-- Let `T` be a topologically nilpotent endomorphism of a linearly topologized module and let `K`
-be a submodule which is finitely generated modulo every open submodule, for example the image of a
-lattice under a continuous linear map. Then the submodules `Tⁿ K` tend to zero: every open submodule
-`U` contains `Tⁿ K` for all sufficiently large `n`. -/
+/-- Let `T` be a topologically nilpotent endomorphism of a topological module and let `K` be a
+submodule which is finitely generated modulo every open submodule, for example the image of a
+lattice under a continuous linear map. Then every open submodule `U` contains `Tⁿ K` for all
+sufficiently large `n`. The open submodules need not form a basis of neighbourhoods of zero. -/
 theorem ContinuousLinearMap.IsTopologicallyNilpotent.eventually_map_pow_le {R M : Type*} [Ring R]
     [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
-    [IsLinearTopology R M] {T : M →L[R] M} (hT : T.IsTopologicallyNilpotent) {K : Submodule R M}
+    {T : M →L[R] M} (hT : T.IsTopologicallyNilpotent) {K : Submodule R M}
     (hK : ∀ V : Submodule R M, IsOpen (V : Set M) → (K.map V.mkQ).FG) {U : Submodule R M}
     (hU : IsOpen (U : Set M)) :
     ∀ᶠ n : ℕ in atTop, K.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) ≤ U := by
-  have := IsLinearTopology.isTopologicalAddGroup R (M := M)
-  -- `Tⁿ` maps some open `V` into `U`, and `K` is finitely generated modulo `V`.
-  obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp
-    (hT.eventually_forall_pow_apply_mem (hU.mem_nhds U.zero_mem))
+  -- All powers of `T` map the open submodule `V` into `U`, and `K` is finitely generated modulo
+  -- `V`.
+  let V : Submodule R M := ⨅ n : ℕ, U.comap (T ^ n : M →L[R] M).toLinearMap
+  have hmem {m : M} : m ∈ V ↔ ∀ n : ℕ, (T ^ n) m ∈ U := by
+    simp only [V, Submodule.mem_iInf, Submodule.mem_comap, coe_coe]
+  have hV : IsOpen (V : Set M) := V.toAddSubgroup.isOpen_of_mem_nhds (g := 0) <|
+    (hT.eventually_forall_pow_apply_mem (hU.mem_nhds U.zero_mem)).mono fun _ ↦ hmem.mpr
   obtain ⟨s, hs⟩ := hK V hV
   have hsU : ∀ᶠ n : ℕ in atTop,
       ∀ q ∈ s, q ∈ (U.comap (T ^ n : M →L[R] M).toLinearMap).map V.mkQ := by
@@ -55,7 +59,7 @@ theorem ContinuousLinearMap.IsTopologicallyNilpotent.eventually_map_pow_le {R M 
     exact Submodule.mem_map_of_mem (Submodule.mem_comap.mpr hn)
   filter_upwards [hsU] with n hn
   have hle := hs ▸ Submodule.span_le.mpr hn
-  rw [LinearMap.map_le_map_iff, Submodule.ker_mkQ, sup_eq_left.mpr fun m hm ↦ hVU hm n] at hle
+  rw [LinearMap.map_le_map_iff, Submodule.ker_mkQ, sup_eq_left.mpr fun m hm ↦ hmem.mp hm n] at hle
   exact Submodule.map_le_iff_le_comap.mpr hle
 
 /-- **A topological form of Nakayama's lemma.** Let `T` be a topologically nilpotent endomorphism of

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.PowerSeries
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.LaurentSeries.Module.ScalarAction
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
