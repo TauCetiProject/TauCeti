@@ -223,22 +223,6 @@ theorem continuationMatrix_apply_eq_of_hamiltonianVectorField_eq
       connectingCylinderSet_eq_of_hamiltonianVectorField_eq hs ht, hx, hy]
   · rw [continuationMatrix_apply_of_ne h, continuationMatrix_apply_of_ne (by rwa [hix, hiy])]
 
-/-- **Cylinders between different loops come in infinite families.** For data `(J_t, 0, H_t)` that
-do not depend on `s`, if there is a Floer cylinder between two different loops, there are infinitely
-many: its translations in `s` are pairwise different. -/
-theorem infinite_connectingCylinderSet_comp_snd {J : ℝ → V → AlmostComplexStructure V}
-    {H : ℝ → V → ℝ} {x y : ℝ → V} (hne : x ≠ y)
-    (h : (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Nonempty) :
-    (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Infinite := by
-  obtain ⟨u, hu⟩ := h
-  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
-  refine infinite_of_injective_forall_mem (f := fun (a : ℝ) z ↦ u (z + (a, 0))) (fun a b hab ↦ ?_)
-    fun a ↦ mem_connectingCylinderSet_comp_snd_iff.2 (hu.comp_add_right a)
-  refine (sub_eq_zero.1 (hu.eq_zero_of_comp_add_eq hne fun z ↦ ?_)).symm
-  have hz : u (z + (-a, 0) + (a, 0)) = u (z + (-a, 0) + (b, 0)) := congrFun hab (z + (-a, 0))
-  rwa [show z + (-a, 0) + (a, 0) = z by ext <;> simp,
-    show z + (-a, 0) + (b, 0) = z + (b - a, 0) by ext <;> simp [sub_eq_neg_add, add_assoc]] at hz
-
 /-- **The continuation map of data that do not depend on `s` keeps every loop.** A nonzero entry of
 the continuation matrix of the data `(J_t, 0, H_t)` joins two orbits with the same loop. No
 regularity of the data is needed: between different loops the translations in `s` act freely on the

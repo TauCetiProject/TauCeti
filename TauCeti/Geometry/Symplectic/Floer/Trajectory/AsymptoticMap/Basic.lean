@@ -303,25 +303,22 @@ theorem contractibleSpace (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContD
 `x` at both ends. -/
 def ofOrbit {H : ℝ → V → ℝ} {x : ℝ → V} (hH : ContDiff ℝ 2 (uncurry H)) (hper : Periodic x 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
-    AsymptoticMap ω H H x x :=
-  have hδ (z : ℝ × ℝ) :
-      sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) (fun z ↦ x z.2) z = 0 := by
-    have hd : HasFDerivAt (fun z : ℝ × ℝ ↦ x z.2) _ z := (hx z.2).hasFDerivAt.comp z hasFDerivAt_snd
-    rw [sliceDefect_def, hd.fderiv]
-    simp
-  { toFun z := x z.2
-    contDiff' :=
-      have hx₂ : ContDiff ℝ 2 x := by
-        simpa [one_add_one_eq_two] using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
-          (by simpa [one_add_one_eq_two] using hH) hx
-      hx₂.comp contDiff_snd
-    periodic' _ := hper
-    tendstoUniformly_atBot' _ hU := .of_forall fun _ _ ↦ refl_mem_uniformity hU
-    tendstoUniformly_atTop' _ hU := .of_forall fun _ _ ↦ refl_mem_uniformity hU
-    sliceDefect_atBot' _ hU := .of_forall fun s t _ ↦ by
-      simpa only [hδ, Pi.zero_apply] using refl_mem_uniformity hU
-    sliceDefect_atTop' _ hU := .of_forall fun s t _ ↦ by
-      simpa only [hδ, Pi.zero_apply] using refl_mem_uniformity hU }
+    AsymptoticMap ω H H x x where
+  toFun z := x z.2
+  contDiff' :=
+    have hx₂ : ContDiff ℝ 2 x := by
+      simpa [one_add_one_eq_two] using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
+        (by simpa [one_add_one_eq_two] using hH) hx
+    hx₂.comp contDiff_snd
+  periodic' _ := hper
+  tendstoUniformly_atBot' := tendstoUniformlyOn_univ.1 (tendstoUniformlyOn_const x _ _)
+  tendstoUniformly_atTop' := tendstoUniformlyOn_univ.1 (tendstoUniformlyOn_const x _ _)
+  sliceDefect_atBot' := by
+    rw [sliceDefect_comp_snd_eq_zero hx]
+    exact tendstoUniformlyOn_const 0 _ _
+  sliceDefect_atTop' := by
+    rw [sliceDefect_comp_snd_eq_zero hx]
+    exact tendstoUniformlyOn_const 0 _ _
 
 /-- The function underlying the stationary map over an orbit. -/
 @[simp]

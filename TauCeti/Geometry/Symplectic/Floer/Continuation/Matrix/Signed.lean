@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.CylinderSign
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Data.Matrix.OrientationChange
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
@@ -340,17 +341,13 @@ theorem signedContinuationMatrix_eq_diagonal_mul_mul_diagonal
     (σ : ω.periodicOrbitsIn Hm B → ℤˣ) (τ : ω.periodicOrbitsIn Hp B → ℤˣ)
     (ho : ∀ x y, o' x y = if σ x = τ y then o x y else -o x y) :
     signedContinuationMatrix hHm hHp o' = diagonal (fun x ↦ (σ x : ℤ)) *
-      signedContinuationMatrix hHm hHp o * diagonal fun y ↦ (τ y : ℤ) := by
-  ext x y
-  rw [mul_diagonal, diagonal_mul]
-  have ho' := ho x y
-  have hττ : (τ y : ℤ) * τ y = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-  split_ifs at ho' with hσ
-  · rw [hσ, mul_right_comm, hττ, one_mul]
-    simp only [signedContinuationMatrix, Matrix.of_apply, ho']
-  · rw [signedContinuationMatrix_apply_of_eq_neg hω hcyl hKs hKt hJ hKsper hKtper hJper hB hJc hLm
-        hLp hndm hndp hreg hp hpt ho', Int.units_ne_iff_eq_neg.1 hσ, Units.val_neg, neg_mul,
-      neg_mul, mul_right_comm, hττ, one_mul]
+      signedContinuationMatrix hHm hHp o * diagonal fun y ↦ (τ y : ℤ) :=
+  eq_diagonal_mul_mul_diagonal_of_apply_eq_ite σ τ fun x y ↦ by
+    have ho' := ho x y
+    split_ifs at ho' ⊢
+    · simp only [signedContinuationMatrix, Matrix.of_apply, ho']
+    · exact signedContinuationMatrix_apply_of_eq_neg hω hcyl hKs hKt hJ hKsper hKtper hJper hB hJc
+        hLm hLp hndm hndp hreg hp hpt ho'
 
 end Cylindrical
 
@@ -368,22 +365,22 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
     IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
 
-include hω hH hHper hJ hJper hJc hnd in
+include hω hHper hJ hJper hJc hnd in
 /-- **Orientations for which the stationary cylinders have sign `1`.** Let `ω = Im ⟪·, ·⟫`. Let `H`
-be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
+be `C³` and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
 suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in `B` be
 nondegenerate. Then the linearized Floer operators of the data `(J_t, 0, H_t)` along the maps
 between the orbits in `B` have continuous orientations for which the stationary cylinder over every
 orbit has sign `1`. -/
-theorem exists_forall_cylinderSign_comp_snd_eq_one (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+theorem exists_forall_cylinderSign_comp_snd_eq_one (hH : ContDiff ℝ 3 (uncurry H)) (hp : 2 ≤ p)
+    (hpt : p ≠ ∞) :
     ∃ o : ∀ x y : ω.periodicOrbitsIn H B, FloerOrientation ω H J x y p,
       ∀ x, cylinderSign (o x x) (fun z ↦ (x : ℝ → F) z.2) = 1 := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hndw (w : ω.periodicOrbitsIn H B) := hnd _ (periodicOrbitsIn.periodic w)
     (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   have o (x y : ω.periodicOrbitsIn H B) : FloerOrientation ω H J x y p :=
-    (FloerOrientation.nonempty hω (hH.of_le (hle (n := 3))) hHper hJ hJper hJc hL
-      (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y) hp hpt).some
+    (FloerOrientation.nonempty hω hH hHper hJ hJper hJc hL (periodicOrbitsIn.hasDerivAt x) (hndw x)
+      (periodicOrbitsIn.hasDerivAt y) (hndw y) hp hpt).some
   -- Reverse the orientations for the ends `x`, `x` that give the stationary cylinder the sign `-1`.
   classical
   refine ⟨fun x y ↦ if cylinderSign (o x x) (fun z ↦ (x : ℝ → F) z.2) = 1 then o x y else -o x y,
@@ -391,14 +388,14 @@ theorem exists_forall_cylinderSign_comp_snd_eq_one (hp : 2 ≤ p) (hpt : p ≠ �
   beta_reduce
   split_ifs with h
   · exact h
-  · have hw := coe_ofOrbit (hH.of_le (hle (n := 2))) (periodicOrbitsIn.periodic x)
+  · have hw := coe_ofOrbit (hH.of_le (by norm_num)) (periodicOrbitsIn.periodic x)
       (periodicOrbitsIn.hasDerivAt x)
     rw [← hw] at h ⊢
     rw [cylinderSign_neg, (Int.units_eq_one_or _).resolve_left h, neg_neg]
-    have hx₂ : ContDiff ℝ 2 (x : ℝ → F) := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField
-      (n := ⊤) hH (periodicOrbitsIn.hasDerivAt x)).of_le (hle (n := 2))
-    exact hw ▸ (ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible hL
-      (hH.of_le (hle (n := 3))) hHper (periodicOrbitsIn.hasDerivAt x)
+    have hx₂ : ContDiff ℝ 2 (x : ℝ → F) := ω.contDiff_of_hasDerivAt_hamiltonianVectorField
+      (n := 1) (hH.of_le (by norm_num)) (periodicOrbitsIn.hasDerivAt x)
+    exact hw ▸ (ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible hL hH
+      hHper (periodicOrbitsIn.hasDerivAt x)
       (periodicOrbitsIn.periodic x) (J := J) (J₀ := AlmostComplexStructure.ofComplexModule F)
       (ω.apply_ofComplexModule_eq_inner hω) (Φ := ContinuousLinearEquiv.refl ℝ F)
       (fun v ↦ by simp [AlmostComplexStructure.ofComplexModule_apply]) (fun v w ↦ by simp [hω])

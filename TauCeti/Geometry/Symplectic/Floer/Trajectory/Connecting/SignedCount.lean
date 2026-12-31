@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Sign
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Data.Matrix.OrientationChange
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 
@@ -287,16 +288,12 @@ theorem signedFloerMatrix_eq_diagonal_mul_mul_diagonal
     (σ : ω.periodicOrbitsIn H K → ℤˣ)
     (ho : ∀ x y, o' x y = if σ x = σ y then o x y else -o x y) :
     ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o' = diagonal (fun x ↦ (σ x : ℤ)) *
-      ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o * diagonal fun x ↦ (σ x : ℤ) := by
-  ext x y
-  rw [mul_diagonal, diagonal_mul]
-  have ho' := ho x y
-  have hσσ : (σ y : ℤ) * σ y = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-  split_ifs at ho' with hσ
-  · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho', hσ, mul_right_comm, hσσ, one_mul]
-  · rw [signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ ho',
-      Int.units_ne_iff_eq_neg.1 hσ, Units.val_neg, neg_mul, neg_mul, mul_right_comm,
-      hσσ, one_mul]
+      ω.signedFloerMatrix K hp hpt hH₂ hJ₁ o * diagonal fun x ↦ (σ x : ℤ) :=
+  eq_diagonal_mul_mul_diagonal_of_apply_eq_ite σ σ fun x y ↦ by
+    have ho' := ho x y
+    split_ifs at ho' ⊢
+    · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho']
+    · exact signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ ho'
 
 end Regular
 

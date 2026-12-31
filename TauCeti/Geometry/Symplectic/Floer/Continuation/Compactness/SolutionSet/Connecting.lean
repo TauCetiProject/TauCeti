@@ -25,7 +25,9 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Both depend on the Hamiltonians
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`), and between different loops
+there are none or infinitely many
+(`TauCeti.SymplecticForm.infinite_connectingCylinderSet_comp_snd`). Both depend on the Hamiltonians
 only through their Hamiltonian vector fields
 (`TauCeti.SymplecticForm.connectingCylinderSet_eq_of_hamiltonianVectorField_eq`,
 `TauCeti.SymplecticForm.isConnectingTrajectory_iff_of_hamiltonianVectorField_eq`). A Floer cylinder
@@ -148,6 +150,22 @@ theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexS
     exact ⟨⟨_, mem_floerCylinderSet.2 ⟨h.contDiff, fun s t ↦ h.periodic s t, h.mem,
       h.isComplexLinearMap, (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩⟩,
       h.tendstoUniformly_atBot, h.tendstoUniformly_atTop⟩
+
+/-- **Cylinders between different loops come in infinite families.** For data `(J_t, 0, H_t)` that
+do not depend on `s`, if there is a Floer cylinder between two different loops, there are infinitely
+many: its translations in `s` are pairwise different. -/
+theorem infinite_connectingCylinderSet_comp_snd {J : ℝ → V → AlmostComplexStructure V}
+    {H : ℝ → V → ℝ} {x y : ℝ → V} (hne : x ≠ y)
+    (h : (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Nonempty) :
+    (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Infinite := by
+  obtain ⟨u, hu⟩ := h
+  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
+  refine infinite_of_injective_forall_mem (f := fun (a : ℝ) z ↦ u (z + (a, 0))) (fun a b hab ↦ ?_)
+    fun a ↦ mem_connectingCylinderSet_comp_snd_iff.2 (hu.comp_add_right a)
+  refine (sub_eq_zero.1 (hu.eq_zero_of_comp_add_eq hne fun z ↦ ?_)).symm
+  have hz : u (z + (-a, 0) + (a, 0)) = u (z + (-a, 0) + (b, 0)) := congrFun hab (z + (-a, 0))
+  rwa [show z + (-a, 0) + (a, 0) = z by ext <;> simp,
+    show z + (-a, 0) + (b, 0) = z + (b - a, 0) by ext <;> simp [sub_eq_neg_add, add_assoc]] at hz
 
 /-- The connecting trajectories depend only on the Hamiltonian vector fields. In particular those of
 `H` and `H + c(t)` are the same. -/
