@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.RepresentationTheory.Species.BranchReflection
 public import TauCeti.RepresentationTheory.Species.LabeledGraph
 import Mathlib.Logic.Equiv.Prod
+import TauCeti.RepresentationTheory.Species.SinkSequence
 
 /-!
 # Branches of a two-vertex labeled graph
@@ -90,38 +91,52 @@ theorem reflection_rankTwo (x : Bool → ℤ) :
     Finset.sum_singleton]
   simp [sinkReflection, sub_eq_add_neg, add_comm]
 
-private theorem mem_or_neg_mem_of_reflectionList_eq_single (x : Bool → ℤ) (l : List Bool)
-    (hl : Quiver.IsSinkAdmissible (rankTwo i h).toQuiver l)
-    (he : ∃ j, (rankTwo i h).reflectionList l x = Pi.single j 1) :
-    (x (!i), x i) ∈ DimensionSequence.branchSystem w ∨
-      -(x (!i), x i) ∈ DimensionSequence.branchSystem w := by
-  induction l generalizing i w x with
-  | nil =>
-    obtain ⟨j, hj⟩ := he
-    simp only [reflectionList_nil, LinearEquiv.refl_apply] at hj
-    subst x
-    left
-    cases i <;> cases j <;> simp [h.simple_mem.1, h.simple_mem.2]
-  | cons j l ih =>
-    have hj := (isSink_rankTwo_iff i h j).mp ((Quiver.isSinkAdmissible_cons.mp hl).1)
-    obtain ⟨hg, transport⟩ : rankTwo i h = rankTwo j h ∧
-        ∀ y : Bool → ℤ, (y (!j), y j) ∈ DimensionSequence.branchSystem w →
-          (y (!i), y i) ∈ DimensionSequence.branchSystem w := by
-      by_cases hij : i = j
-      · subst i
+include h in
+private theorem nonneg_of_mem_rankTwo {x : Bool → ℤ}
+    (hx : (x (!i), x i) ∈ DimensionSequence.branchSystem w) : 0 ≤ x := by
+  have hp := (h.nonneg_and_ne_zero_of_mem hx).1
+  intro j
+  rcases eq_or_ne j i with rfl | hj
+  · exact hp.2
+  · rw [Bool.eq_not_iff.mpr hj]
+    exact hp.1
+
+private theorem branchSystem_rankTwo_subset :
+    (rankTwo i h).branchSystem ⊆ {x | (x (!i), x i) ∈ DimensionSequence.branchSystem w} := by
+  let S := Bool × {w // IsDimensionSequence w}
+  let G : S → LabeledGraph Bool := fun s => rankTwo s.1 s.2.property
+  let B : S → Set (Bool → ℤ) := fun s =>
+    {x | (x (!s.1), x s.1) ∈ DimensionSequence.branchSystem s.2.val}
+  refine branchSystem_subset_of_reflection G B ?_ ?_ (i, ⟨w, h⟩)
+    (fun _ hx => nonneg_of_mem_rankTwo i h hx)
+  · rintro ⟨a, v, hv⟩ j
+    cases a <;> cases j <;> first | exact hv.simple_mem.1 | exact hv.simple_mem.2
+  · rintro ⟨a, v, hv⟩ j hj
+    have hs := (isSink_rankTwo_iff a hv j).mp hj
+    obtain ⟨hg, transport⟩ : rankTwo a hv = rankTwo j hv ∧
+        ∀ y : Bool → ℤ, (y (!j), y j) ∈ DimensionSequence.branchSystem v →
+          (y (!a), y a) ∈ DimensionSequence.branchSystem v := by
+      by_cases haj : a = j
+      · subst a
         exact ⟨rfl, fun _ => id⟩
-      have hw := hj.resolve_left (Ne.symm hij)
-      subst w
-      refine ⟨rankTwo_base_eq_rankTwo i j h, ?_⟩
+      have he := hs.resolve_left (Ne.symm haj)
+      subst v
+      refine ⟨rankTwo_base_eq_rankTwo a j hv, ?_⟩
       intro y hy
-      rw [Bool.eq_not_iff.mpr hij, Bool.not_not]
+      rw [Bool.eq_not_iff.mpr haj, Bool.not_not]
       exact (swap_mem_branchSystem_base (y (!j), y j)).mpr hy
-    rw [hg, isSinkAdmissible_rankTwo_cons_self] at hl
-    rw [hg, reflectionList_cons, reflectAt_rankTwo] at he
-    have hs := ih (!j) (h.rotate 1) ((rankTwo j h).reflection j x) hl he
-    rw [Bool.not_not, reflection_rankTwo] at hs
-    have hv := h.mem_or_neg_mem_of_sinkReflection_mem_or_neg_mem hs
-    exact hv.imp (transport x) (transport (-x))
+    refine ⟨(!j, ⟨v.rotate 1, hv.rotate 1⟩), ?_, ?_⟩
+    · exact (congrArg (fun g => g.reflectAt j) hg).trans (reflectAt_rankTwo j hv)
+    intro x hx
+    -- Unfold membership in `B` here so `Bool.not_not` can rewrite the rotated coordinates.
+    change (x (!(!j)), x (!j)) ∈ DimensionSequence.branchSystem (v.rotate 1) at hx
+    dsimp only [G, B]
+    rw [hg]
+    apply Or.imp (transport _) (transport _)
+    apply hv.mem_or_neg_mem_of_sinkReflection_mem_or_neg_mem
+    left
+    rw [← reflection_rankTwo j hv, reflection_reflection]
+    simpa only [Bool.not_not] using hx
 
 private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ)
     (hs : s <+: w) (hx : sinkReflections s (x (!i), x i) = (0, 1)) :
@@ -147,26 +162,10 @@ private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ
 /-- Graph branches, read in source–sink order, are exactly the recurrence branches. -/
 theorem mem_branchSystem_rankTwo_iff (x : Bool → ℤ) :
     x ∈ (rankTwo i h).branchSystem ↔ (x (!i), x i) ∈ DimensionSequence.branchSystem w := by
-  rw [mem_branchSystem_iff]
-  constructor
-  · rintro ⟨hx, l, hl, he⟩
-    rcases mem_or_neg_mem_of_reflectionList_eq_single i h x l hl he with hv | hv
-    · exact hv
-    · obtain ⟨hp, hn⟩ := h.nonneg_and_ne_zero_of_mem hv
-      have hle : -(x (!i), x i) ≤ (0 : ℤ × ℤ) :=
-        ⟨neg_nonpos.mpr (hx _), neg_nonpos.mpr (hx _)⟩
-      exact (hn (le_antisymm hle hp)).elim
-  · intro hv
-    have hp := (h.nonneg_and_ne_zero_of_mem hv).1
-    obtain ⟨n, _, he⟩ := (DimensionSequence.mem_branchSystem_iff_exists _ _).mp hv
-    refine ⟨?_, ?_⟩
-    · intro j
-      cases i <;> simp only [Bool.not_false, Bool.not_true] at hp <;> cases j
-      · exact hp.2
-      · exact hp.1
-      · exact hp.1
-      · exact hp.2
-    exact exists_reflectionList_of_prefix i h x _ (List.take_prefix n w) he
+  refine ⟨fun hx => branchSystem_rankTwo_subset i h hx, fun hv => ?_⟩
+  obtain ⟨n, _, he⟩ := (DimensionSequence.mem_branchSystem_iff_exists _ _).mp hv
+  exact (rankTwo i h).mem_branchSystem_iff.mpr ⟨nonneg_of_mem_rankTwo i h hv,
+    exists_reflectionList_of_prefix i h x _ (List.take_prefix n w) he⟩
 
 /-- The source–sink coordinate map gives a bijection onto the finite recurrence system. -/
 theorem bijOn_branchSystem_rankTwo :

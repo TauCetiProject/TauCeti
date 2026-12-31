@@ -103,25 +103,13 @@ theorem exists_isSinkAdmissible_vertexPreReflectionList_eq_single_and_nonneg
     (isAcyclic_of_titsForm_posDef hpd).exists_isSinkAdmissible
   obtain ⟨N, m, j, -, heq, hpasses, hlast⟩ :=
     exists_vertexPreReflectionList_take_apply_eq_single_and_nonneg Q hpd hnd hall hd hroot
-  -- Repeating a full pass returns the quiver structure, so any number of passes is admissible.
-  have hflat : ∀ p : ℕ, Quiver.IsSinkAdmissible q (List.replicate p l).flatten ∧
-      Quiver.reflectList q (List.replicate p l).flatten = q := by
-    intro p
-    induction p with
-    | zero => simp
-    | succ p ih =>
-        rw [List.replicate_succ, List.flatten_cons]
-        refine ⟨Quiver.isSinkAdmissible_append.mpr ⟨hl, ?_⟩, ?_⟩
-        · rw [Quiver.reflectList_eq_self q hnd hall]
-          exact ih.1
-        · rw [Quiver.reflectList_append, Quiver.reflectList_eq_self q hnd hall]
-          exact ih.2
+  have hret := Quiver.reflectList_eq_self q hnd hall
   have htake : Quiver.IsSinkAdmissible q (l.take m) :=
     (Quiver.isSinkAdmissible_append.mp
       (by rwa [List.take_append_drop] : Quiver.IsSinkAdmissible q (l.take m ++ l.drop m))).1
   refine ⟨(List.replicate N l).flatten ++ l.take m, j,
-    Quiver.isSinkAdmissible_append.mpr ⟨(hflat N).1, ?_⟩, ?_, ?_⟩
-  · rw [(hflat N).2]
+    Quiver.isSinkAdmissible_append.mpr ⟨hl.flatten_replicate hret N, ?_⟩, ?_, ?_⟩
+  · rw [Quiver.reflectList_flatten_replicate hret N]
     exact htake
   · rw [vertexPreReflectionList_append, mul_apply_eq_comp,
       vertexPreReflectionList_flatten_replicate]
