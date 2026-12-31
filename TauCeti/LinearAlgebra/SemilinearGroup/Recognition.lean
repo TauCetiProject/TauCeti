@@ -63,13 +63,17 @@ theorem exists_finrank_eq_one_normalizer_le_semilinearGroup (C : Subgroup (V ≃
   have hmap : R.map f.conjRingEquiv.toRingHom = R := by
     rw [RingHom.map_closure]
     congr 1
-    have h := congrArg (Set.image LinearEquiv.toLinearMap) (mem_normalizer_iff_conj_image_eq.mp hf)
-    rw [Set.image_image] at h ⊢
-    exact h
+    have hconj (g : V ≃ₗ[ℤ] V) :
+        (MulAut.conj f g).toLinearMap = f.conjRingEquiv g.toLinearMap :=
+      LinearMap.ext fun v ↦ by simp [MulAut.conj_apply]
+    simpa only [S, Set.image_image, Function.comp_def, hconj, RingEquiv.coe_toRingHom] using
+      congrArg (Set.image LinearEquiv.toLinearMap) (mem_normalizer_iff_conj_image_eq.mp hf)
   let σ := (f.conjRingEquiv.subringMap (s := R)).trans (RingEquiv.subringCongr hmap)
   rw [mem_semilinearGroup_iff]
   refine ⟨σ, fun c v ↦ ?_⟩
-  have hσ (r : R) : (σ r).val = f.conjRingEquiv r.val := rfl
+  have hσ (r : R) : (σ r).val = f.conjRingEquiv r.val := by
+    rw [RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply]
+    exact RingEquiv.subsemiringMap_apply_coe f.conjRingEquiv R.toSubsemiring r
   simp [Subring.smul_def, hσ]
 
 /-- **Recognition of subgroups of ΓL₁.** A group of additive automorphisms of

@@ -132,8 +132,8 @@ instance isCancelSMul_embedding_two_comap_linearHom_scalarInt (K V P : Type*)
     IsCancelSMul ((scalarInt K V).comap
       (linearHom : (P ≃ᵃ[ℤ] P) →* V ≃ₗ[ℤ] V)) (Fin 2 ↪ P) := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g e he ↦ ?_
-  have hfix (i : Fin 2) : g.val (e i) = e i :=
-    congrArg (fun f : Fin 2 ↪ P ↦ f i) he
+  have hfix (i : Fin 2) : g.val (e i) = e i := by
+    simpa only [smul_apply, Subgroup.smul_def, AffineEquiv.smul_def] using DFunLike.congr_fun he i
   have hg := g.property
   rw [Subgroup.mem_comap, linearHom_apply, mem_scalarInt_iff] at hg
   obtain ⟨u, hu⟩ := hg
@@ -144,6 +144,6 @@ instance isCancelSMul_embedding_two_comap_linearHom_scalarInt (K V P : Type*)
   refine Subtype.ext (AffineEquiv.ext fun x ↦ ?_)
   rw [g.val.apply_eq_linear_vsub_vadd (e 0) x, hu, Units.smul_def, hu1, one_smul, hfix,
     vsub_vadd]
-  rfl
+  rw [Subgroup.coe_one, AffineEquiv.coe_one, id_eq]
 
 end TauCeti
