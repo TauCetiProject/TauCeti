@@ -9,9 +9,6 @@ public import TauCeti.NumberTheory.Redei.Ramification
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Int.DivMod
-import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
@@ -19,7 +16,6 @@ import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplittingField
-import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.Coprime.Primitive
@@ -107,21 +103,8 @@ private theorem isUnramifiedOverQuadAt_two_iff_of_adjoin_eq_top [IsGalois ℚ F]
     (hsb : sb ^ 2 = algebraMap ℚ F b) (htop : adjoin ℚ {sa, sb, r} = ⊤)
     (Q : Ideal (𝓞 F)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
     IsUnramifiedOverQuadAt a F 2 ↔ ∀ σ ∈ Q.inertia (F ≃ₐ[ℚ] F), σ sa = sa → σ r = r := by
-  have hgen : (AdjoinSimple.gen ℚ sa) ^ 2 = algebraMap ℤ ℚ⟮sa⟯ a :=
-    AdjoinSimple.gen_pow_eq_algebraMap_iff.mpr (by simpa using hsa)
   have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
-  -- The ramification index over `ℚ(√a)` is the order of the inertia group in `Gal(F/ℚ(√a))`, whose
-  -- image in `Gal(F/ℚ)` consists of the inertia elements that fix `√a`.
-  have hrange (σ : F ≃ₐ[ℚ] F) :
-      σ ∈ (AlgEquiv.restrictScalarsHom ℚ : (F ≃ₐ[ℚ⟮sa⟯] F) →* (F ≃ₐ[ℚ] F)).range ↔ σ sa = sa := by
-    rw [range_restrictScalarsHom_eq_embeddingSubgroup, embeddingSubgroup_intermediateField,
-      fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
-  rw [isUnramifiedOverQuadAt_iff_ramificationIdx_eq_one ha hgen
-      (_root_.IntermediateField.adjoin_adjoinSimple_gen_eq_top sa) Q,
-    ← Ideal.card_inertia_eq_ramificationIdx (𝓞 ℚ⟮sa⟯) (F ≃ₐ[ℚ⟮sa⟯] F) Q, Subgroup.card_eq_one,
-    ← Subgroup.map_eq_bot_iff_of_injective _ (AlgEquiv.restrictScalarsHom_injective ℚ),
-    Ideal.map_inertia_restrictScalarsHom, Subgroup.eq_bot_iff_forall]
-  simp only [Subgroup.mem_inf, hrange, and_imp]
+  rw [isUnramifiedOverQuadAt_iff_forall_mem_inertia ha (by simpa using hsa) Q]
   refine forall₃_congr fun σ hσ hσa ↦ ⟨fun h ↦ by rw [h, AlgEquiv.one_apply], fun h ↦ ?_⟩
   refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
   rintro s (rfl | rfl | rfl)
@@ -231,52 +214,21 @@ theorem not_isUnramifiedOverQuadAt_two (h : IsConicFieldOf (a : ℚ) b x y z F) 
     (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) :
     ¬IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
   have := h.isGalois
-  have ha1 : a ≠ 1 := by rintro rfl; exact ha4 rfl
-  have hns : ¬IsSquare (a : ℚ) := by simpa [ha.isSquare_intCast_rat_iff_eq_one]
-  have hz := h.z_ne_zero hns
-  obtain ⟨-, hpt, sa, sb, r, hsa, hsb, hr, -⟩ := isConicFieldOf_iff.mp h
-  obtain ⟨r', hr', hrr'⟩ := exists_sq_eq_sub_and_mul_eq hsa hsb hpt hr (.inl hns)
-  obtain ⟨Q, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) 2 Nat.prime_two
-  have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
-  rw [h.isUnramifiedOverQuadAt_two_iff_forall_mem_inertia ha ha1 (by omega) (.id ℚ F) hsa hr Q]
-  intro hun
+  obtain ⟨-, -, sa, sb, -, hsa, hsb, -⟩ := isConicFieldOf_iff.mp h
   have hsa' : sa ^ 2 = algebraMap ℤ F a := by simpa using hsa
   have hsb' : sb ^ 2 = algebraMap ℤ F b := by simpa using hsb
-  have hsb0 : sb ≠ 0 := by
-    rintro rfl
-    have : b = 0 := by simpa using hsb'.symm
-    omega
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
+  obtain ⟨Q, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) 2 Nat.prime_two
+  have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
+  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff h4 (by omega)]
+  intro hun
+  -- An inertia element negating `√a` and a decomposition element negating only `√b` would commute.
   obtain ⟨σ, hσ, hσa⟩ :=
     Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hsa' (by omega) Q
   obtain ⟨φ, hφ, hφa, hφb⟩ :=
     Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg hsa' hsb' (by omega) hb Q
-  have hφa' : φ.symm sa = sa := φ.symm_apply_eq.mpr hφa.symm
-  have hφr : φ r = r ∨ φ r = -r := sq_eq_sq_iff_eq_or_eq_neg.mp (by
-    rw [← map_pow, hr, map_add, map_mul, φ.commutes, φ.commutes, hφa])
-  have hσr : σ r = r' ∨ σ r = -r' := sq_eq_sq_iff_eq_or_eq_neg.mp (by
-    rw [← map_pow, hr, hr', map_add, map_mul, σ.commutes, σ.commutes, hσa, mul_neg, sub_eq_add_neg])
-  have hφrr : φ r * φ r' = -(r * r') := by
-    rw [← map_mul, hrr', map_mul, φ.commutes, hφb, mul_neg]
-  have hne : r * r' ≠ -(r * r') :=
-    self_ne_neg.mpr (hrr' ▸ mul_ne_zero ((_root_.map_ne_zero _).mpr hz) hsb0)
-  -- `φ σ φ⁻¹` lies in the inertia group and agrees with `σ` on `√a`, hence on `r`.
-  have hconj : φ * σ * φ⁻¹ ∈ Q.inertia (F ≃ₐ[ℚ] F) := by
-    rw [← MulAction.mem_stabilizer_iff.mp hφ, Ideal.inertia_smul]
-    exact Subgroup.mem_map_of_mem (MulAut.conj φ).toMonoidHom hσ
-  have hfix : φ (σ (φ.symm r)) = σ r := by
-    have h1 := hun _ (mul_mem (inv_mem hσ) hconj) (by
-      have h2 : σ.symm sa = -sa := σ.symm_apply_eq.mpr (by rw [map_neg, hσa, neg_neg])
-      simp [hφa', h2, hσa, hφa])
-    exact σ.symm_apply_eq.mp h1
-  rcases hφr with h1 | h1
-  · have h2 : φ.symm r = r := φ.symm_apply_eq.mpr h1.symm
-    have h3 : φ r' = r' := by rcases hσr with h | h <;> simpa [h2, h] using hfix
-    exact hne (by rw [← hφrr, h1, h3])
-  · have h2 : φ.symm r = -r := φ.symm_apply_eq.mpr (by rw [map_neg, h1, neg_neg])
-    have h3 : φ r' = -r' := by
-      rcases hσr with h | h <;> simpa [h2, h, neg_eq_iff_eq_neg] using hfix
-    exact hne (by rw [← hφrr, h1, h3, neg_mul_neg])
+  exact h.not_commute (by exact_mod_cast ha.ne_zero) (by exact_mod_cast (by omega : b ≠ 0))
+    hsa hsb hσa hφa hφb (hun.commute_of_mem_inertia Q hσ hφ)
 
 end IsConicFieldOf
 
