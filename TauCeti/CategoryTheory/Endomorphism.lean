@@ -33,7 +33,7 @@ components are those of `σ` at the objects `P.obj X`
 (`CategoryTheory.Functor.mapAut_whiskeringLeft_asIso_hom_app`). Conjugation by an isomorphism
 `ε : P ⋙ F ≅ Q ⋙ G` carries the automorphism given by `σ` to the one given by an automorphism `τ`
 of `G` exactly when the components of `ε` intertwine `σ` and `τ`
-(`CategoryTheory.Functor.conjAut_mapAut_whiskeringLeft_eq_iff`).
+(`CategoryTheory.Iso.conjAut_mapAut_whiskeringLeft_eq_iff`).
 
 The monoid homomorphism `Functor.mapEnd X` is the
 functor's action on `X ⟶ X` read through `End.homEquiv`
@@ -146,8 +146,9 @@ lemma mapAut_whiskeringLeft_asIso_hom_app (P : C ⥤ D) (F : D ⥤ E) (σ : Aut 
 `ε : P ⋙ F ≅ Q ⋙ G` carries the automorphism of `P ⋙ F` given by `σ` to the automorphism of
 `Q ⋙ G` given by `τ` exactly when the components of `ε` intertwine `σ` and `τ`. For `F = G` and
 `σ = τ`, this says that the components of `ε` commute with `σ`. -/
-theorem conjAut_mapAut_whiskeringLeft_eq_iff {D' : Type*} [Category* D'] {P : C ⥤ D} {Q : C ⥤ D'}
-    {F : D ⥤ E} {G : D' ⥤ E} (ε : P ⋙ F ≅ Q ⋙ G) (σ : Aut F) (τ : Aut G) :
+theorem _root_.CategoryTheory.Iso.conjAut_mapAut_whiskeringLeft_eq_iff {D' : Type*}
+    [Category* D'] {P : C ⥤ D} {Q : C ⥤ D'} {F : D ⥤ E} {G : D' ⥤ E} (ε : P ⋙ F ≅ Q ⋙ G)
+    (σ : Aut F) (τ : Aut G) :
     ε.conjAut (((whiskeringLeft C D E).obj P).mapAut F σ) =
         ((whiskeringLeft C D' E).obj Q).mapAut G τ ↔
       ∀ X, σ.asIso.hom.app (P.obj X) ≫ ε.hom.app X =

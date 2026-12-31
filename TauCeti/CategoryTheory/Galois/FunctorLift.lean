@@ -61,10 +61,10 @@ theorem exists_isoWhiskerRight_eq_iff {P Q : C ⥤ D} (ε : P ⋙ F ≅ Q ⋙ F)
         ((Functor.whiskeringLeft C D _).obj Q).mapAut F σ := by
   constructor
   · rintro ⟨θ, rfl⟩ σ
-    exact (Functor.conjAut_mapAut_whiskeringLeft_eq_iff _ σ σ).2 fun X ↦ by simp
+    exact (Iso.conjAut_mapAut_whiskeringLeft_eq_iff _ σ σ).2 fun X ↦ by simp
   · intro h
     choose f hf using fun X ↦ exists_map_eq_of_comm F (ε.hom.app X) fun σ ↦
-      (Functor.conjAut_mapAut_whiskeringLeft_eq_iff ε σ σ).1 (h σ) X
+      (ε.conjAut_mapAut_whiskeringLeft_eq_iff σ σ).1 (h σ) X
     have (X : C) : IsIso (f X) := by
       have : IsIso (F.map (f X)) := by
         rw [hf]

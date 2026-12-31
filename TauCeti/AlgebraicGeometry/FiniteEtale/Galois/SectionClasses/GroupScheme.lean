@@ -58,19 +58,14 @@ theorem exists_comp_eq_inv_mul_of_sectionClass_eq_of_comp_eq_one
     (h : sectionClass G.hom hx hy P.left (Over.w P) = sectionClass G.hom hx hy Q.left (Over.w Q)) :
     ∃ R : 𝟙_ (Over (Spec (.of k))) ⟶ H, R ≫ φ = Q⁻¹ * P := by
   -- The finite étale cover `y ↦ Q * φ(y)` has the rational point `r` over `Q`, hence a rational
-  -- point over `P`.
-  obtain ⟨l, hl⟩ := (exists_comp_eq_iff_of_sectionClass_eq _ hx hy h
-    (φ.left ≫ (leftTranslation Q).hom.left)).2 ⟨r.left, by
-      rw [← Over.comp_left, ← Over.comp_left, ← Category.assoc, hr,
-        one_comp_leftTranslation_hom]⟩
-  let R : 𝟙_ (Over (Spec (.of k))) ⟶ H := Over.homMk l <| by
-    rw [← Over.w (φ ≫ (leftTranslation Q).hom), Over.comp_left, ← Category.assoc, hl]
-    exact Over.w P
-  have hR : (R ≫ φ) ≫ (leftTranslation Q).hom = P := by
-    ext1
-    simpa only [R, Over.comp_left, Over.homMk_left, Category.assoc] using hl
-  refine ⟨R, eq_inv_mul_of_mul_eq ?_⟩
-  rwa [comp_leftTranslation_hom, toUnit_unit, Category.id_comp] at hR
+  -- point over `P`, which lies over `Q⁻¹ * P` under `φ`.
+  obtain ⟨l, hl⟩ := (exists_comp_leftTranslation_hom_left_eq_iff φ.left Q P).1 <|
+    (exists_comp_eq_iff_of_sectionClass_eq _ hx hy h (φ.left ≫ (leftTranslation Q).hom.left)).2
+      ⟨r.left, by
+        rw [← Over.comp_left, ← Over.comp_left, ← Category.assoc, hr,
+          one_comp_leftTranslation_hom]⟩
+  rw [toUnit_unit, Category.id_comp] at hl
+  exact ⟨Over.homMk l (by rw [← Over.w φ, reassoc_of% hl, Over.w]), Over.OverMorphism.ext hl⟩
 
 /-- **Points with the same class of Galois sections differ by an element of `φ(H(k))`**, for every
 finite étale homomorphism `φ : H ⟶ G` to a geometrically connected group scheme over `k`. -/
