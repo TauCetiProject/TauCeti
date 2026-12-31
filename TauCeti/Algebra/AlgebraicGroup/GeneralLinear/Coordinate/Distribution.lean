@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Distribution.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.SamuelJet.Basis
 import TauCeti.RingTheory.Etale.AugmentedQuotient
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!

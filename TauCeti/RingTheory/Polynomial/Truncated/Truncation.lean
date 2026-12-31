@@ -22,6 +22,10 @@ For jets of order `m`, take `n = m + 1`. Passing up one order gives a square-zer
 with a single new coefficient. The action on this kernel factors through the constant term.
 A longer truncation can fail to have square-zero kernel, as quantified by
 `AdjoinRoot.ker_algHomOfDvd_X_pow_pow_eq_bot_iff`.
+
+Truncations are also compatible with surjections `π : S → T` of coefficient algebras:
+`AdjoinRoot.exists_algHomOfDvd_X_pow_eq_and_mapAlgHom_eq` shows that `S[X]/(Xⁿ)` maps onto the
+fibre product `S[X]/(Xᵖ) ×_{T[X]/(Xᵖ)} T[X]/(Xⁿ)`.
 -/
 
 public section
@@ -35,12 +39,13 @@ namespace AdjoinRoot
 variable {R : Type*} [CommRing R] {p n : ℕ}
 
 /-- A power of the truncation kernel vanishes as soon as its generating monomial has
-degree at least the length of the source. -/
-theorem ker_algHomOfDvd_X_pow_pow_eq_bot (h : p ≤ n) {k : ℕ} (hk : n ≤ p * k) :
-    RingHom.ker (algHomOfDvd R (S := R) _ _ (pow_dvd_pow X h) :
-        AdjoinRoot (X ^ n : R[X]) →+* AdjoinRoot (X ^ p : R[X])) ^ k = ⊥ := by
-  rw [ker_algHomOfDvd_X_pow h, Ideal.span_singleton_pow, Ideal.span_singleton_eq_bot,
-    ← pow_mul, ← mk_X, ← map_pow, mk_eq_zero]
+degree at least the length of the source. The coefficients may be any commutative `R`-algebra. -/
+theorem ker_algHomOfDvd_X_pow_pow_eq_bot {S : Type*} [CommRing S] [Algebra R S] (h : p ≤ n)
+    {k : ℕ} (hk : n ≤ p * k) :
+    RingHom.ker (algHomOfDvd R (S := S) _ _ (pow_dvd_pow X h) :
+        AdjoinRoot (X ^ n : S[X]) →+* AdjoinRoot (X ^ p : S[X])) ^ k = ⊥ := by
+  rw [ker_algHomOfDvd, Ideal.span_singleton_pow, Ideal.span_singleton_eq_bot, ← map_pow,
+    ← pow_mul, mk_eq_zero]
   exact pow_dvd_pow X hk
 
 /-- Over a nonzero ring the bound on the nilpotence exponent is sharp. In particular
@@ -61,6 +66,33 @@ theorem ker_algHomOfDvd_X_pow_succ_sq_eq_bot (p : ℕ) [NeZero p] :
     RingHom.ker (algHomOfDvd R (S := R) _ _ (pow_dvd_pow X p.le_succ) :
         AdjoinRoot (X ^ (p + 1) : R[X]) →+* AdjoinRoot (X ^ p : R[X])) ^ 2 = ⊥ :=
   ker_algHomOfDvd_X_pow_pow_eq_bot p.le_succ (by have := NeZero.ne p; omega)
+
+/-- **Truncated polynomials over a fibre product**: for a surjection `π : S → T` and `p ≤ n`, a
+truncated polynomial `x` of order `p` over `S` and a truncated polynomial `y` of order `n` over `T`
+with the same image in `T[X]/(Xᵖ)` are the reduction modulo `Xᵖ` and the image under `π` of a
+single truncated polynomial of order `n` over `S`. That is, `S[X]/(Xⁿ)` maps onto the fibre
+product `S[X]/(Xᵖ) ×_{T[X]/(Xᵖ)} T[X]/(Xⁿ)`. -/
+theorem exists_algHomOfDvd_X_pow_eq_and_mapAlgHom_eq {S T : Type*} [CommRing S] [Algebra R S]
+    [CommRing T] [Algebra R T] {π : S →ₐ[R] T} (hπ : Function.Surjective π) (h : p ≤ n)
+    (x : AdjoinRoot (X ^ p : S[X])) (y : AdjoinRoot (X ^ n : T[X]))
+    (hxy : mapAlgHom π (X ^ p) (X ^ p) (by simp) x = algHomOfDvd R _ _ (pow_dvd_pow X h) y) :
+    ∃ z : AdjoinRoot (X ^ n : S[X]),
+      algHomOfDvd R _ _ (pow_dvd_pow X h) z = x ∧ mapAlgHom π (X ^ n) (X ^ n) (by simp) z = y := by
+  obtain ⟨f, rfl⟩ := mk_surjective x
+  obtain ⟨g, rfl⟩ := mk_surjective y
+  obtain ⟨g, rfl⟩ := Polynomial.map_surjective _ hπ g
+  simp only [coe_mapAlgHom, map_mk, algHomOfDvd_mk, mk_eq_mk, AlgHom.toRingHom_eq_coe] at hxy
+  obtain ⟨t, ht⟩ := hxy
+  obtain ⟨s, rfl⟩ := Polynomial.map_surjective _ hπ t
+  -- Correct `f` by a multiple of `Xᵖ` so that its image under `π` becomes the image of `g`.
+  refine ⟨mk _ (f - X ^ p * s), ?_, ?_⟩
+  · rw [algHomOfDvd_mk, mk_eq_mk]
+    exact ⟨-s, by ring⟩
+  · simp only [AlgHom.toRingHom_eq_coe] at ht
+    simp only [coe_mapAlgHom, map_mk, AlgHom.toRingHom_eq_coe, Polynomial.map_sub,
+      Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X]
+    congr 1
+    linear_combination ht
 
 variable (R)
 

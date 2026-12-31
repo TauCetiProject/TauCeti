@@ -38,7 +38,8 @@ namespace MeasureTheory
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E]
 
-/-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. -/
+/-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. The norm
+on `E` may be a seminorm. -/
 theorem charFun_map_inner (P : Measure E) (u : E) (s : ℝ) :
     charFun (P.map fun y ↦ ⟪y, u⟫) s = charFun P (s • u) := by
   rw [charFun_apply_real, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
