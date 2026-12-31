@@ -181,6 +181,12 @@ inverse of its inverse map. -/
 theorem toAlgHom_comp_invAlgHom : P.toAlgHom.comp P.invAlgHom = AlgHom.id R (AdjoinRoot g) :=
   AlgHom.ext fun x => (P.invAlgHom_bijective hf hg hdeg).1 (P.invAlgHom_toAlgHom (P.invAlgHom x))
 
+/-- For monic `f` and `g` with `deg g ≤ deg f`, the map of a change of presentation undoes its
+inverse map. -/
+@[simp]
+theorem toAlgHom_invAlgHom (x : AdjoinRoot g) : P.toAlgHom (P.invAlgHom x) = x :=
+  AlgHom.congr_fun (P.toAlgHom_comp_invAlgHom hf hg hdeg) x
+
 /-- **The reverse congruence.** For monic `f` and `g` with `deg g ≤ deg f`, a change of
 presentation `(b, c)` from `f` to `g` also satisfies `c ∘ b ≡ X` modulo `g`. -/
 theorem dvd_inverse_comp_forward_sub_X : g ∣ P.inverse.comp P.forward - X := by
@@ -296,12 +302,11 @@ theorem exists_toAlgHom_eq (e : AdjoinRoot f ≃ₐ[R] AdjoinRoot g) :
   have hbc : AdjoinRoot.mk f (b.comp c) = AdjoinRoot.mk f X := by
     rw [← aeval_mk, hc, ← algHom_mk, hb, AlgEquiv.symm_apply_apply, mk_X]
   refine ⟨⟨b, c, ?_, ?_, mk_eq_mk.1 hbc⟩, algHom_ext ?_⟩
-  · rw [← mk_eq_zero, ← aeval_mk, hb]
-    exact aeval_algHom_eq_zero f (e : AdjoinRoot f →ₐ[R] AdjoinRoot g)
-  · rw [← mk_eq_zero, ← aeval_mk, hc]
-    exact aeval_algHom_eq_zero g (e.symm : AdjoinRoot g →ₐ[R] AdjoinRoot f)
-  · rw [toAlgHom_root, hb]
-    rfl
+  · rw [← mk_eq_zero, ← aeval_mk, hb, ← AlgEquiv.toAlgHom_apply]
+    exact aeval_algHom_eq_zero f e.toAlgHom
+  · rw [← mk_eq_zero, ← aeval_mk, hc, ← AlgEquiv.toAlgHom_apply]
+    exact aeval_algHom_eq_zero g e.symm.toAlgHom
+  · rw [toAlgHom_root, hb, AlgEquiv.toAlgHom_apply]
 
 section Field
 
