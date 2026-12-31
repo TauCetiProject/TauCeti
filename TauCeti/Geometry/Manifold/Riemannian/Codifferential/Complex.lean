@@ -31,6 +31,8 @@ defined here.
 
 * `TauCeti.SmoothForm.complexCodifferential o hkl`: the codifferential of complex-valued smooth
   `(k + 1)`-forms.
+* `TauCeti.SmoothForm.complexCodifferentialOrZero o k` extends this map by zero above the
+  dimension, so compositions with degree-raising operators need no bounds.
 
 ## Main results
 
@@ -42,6 +44,8 @@ defined here.
 * `TauCeti.SmoothForm.complexHodgeStar_complexCodifferential`: `⋆d*β = (-1) ^ (k + 1) d⋆β`.
 * `TauCeti.SmoothForm.complexHodgeStar_mextDeriv`: `⋆dα = (-1) ^ (k + 1) d*⋆α`.
 * `TauCeti.SmoothForm.complexCodifferential_complexCodifferential`: `d* d* = 0`.
+* `complexCodifferentialOrZero_eq` and `complexCodifferentialOrZero_eq_zero` give its two cases.
+  The extension still squares to zero, is independent of orientation and commutes with conjugation.
 
 ## References
 
@@ -153,5 +157,58 @@ theorem complexCodifferential_complexCodifferential {l' : ℕ}
     complexCodifferential o hkl (complexCodifferential o hkl' β) = 0 :=
   ext_mapCoeff_reCLM_imCLM (by simp [codifferential_codifferential o hkl hkl'])
     (by simp [codifferential_codifferential o hkl hkl'])
+
+section Extension
+
+variable (o : Manifold.Orientation I M (Fin m))
+
+/-- The complex codifferential, extended by zero on inputs of degree greater than the
+dimension. This lets one write commutators with degree-raising operators at the top degree. -/
+def complexCodifferentialOrZero (k : ℕ) :
+    SmoothForm I M ℂ (k + 1) →ₗ[ℂ] SmoothForm I M ℂ k :=
+  if h : k + 1 ≤ m then complexCodifferential o (Nat.add_sub_of_le h) else 0
+
+/-- In the dimension range of the usual codifferential the extension agrees with it. -/
+theorem complexCodifferentialOrZero_eq (hkl : k + 1 + l = m) :
+    complexCodifferentialOrZero o k = complexCodifferential o hkl := by
+  have h : k + 1 ≤ m := by omega
+  have hl : m - (k + 1) = l := by omega
+  subst l
+  exact dite_eq_left h
+
+/-- The extended codifferential vanishes above the dimension. -/
+theorem complexCodifferentialOrZero_eq_zero (h : m < k + 1) :
+    complexCodifferentialOrZero o k = 0 :=
+  dite_eq_right (not_le.mpr h)
+
+/-- The extended codifferential squares to zero in every degree. -/
+@[simp]
+theorem complexCodifferentialOrZero_complexCodifferentialOrZero
+    (β : SmoothForm I M ℂ (k + 1 + 1)) :
+    complexCodifferentialOrZero o k (complexCodifferentialOrZero o (k + 1) β) = 0 := by
+  by_cases h : k + 1 + 1 ≤ m
+  · rw [complexCodifferentialOrZero_eq o (Nat.add_sub_of_le h),
+      complexCodifferentialOrZero_eq o (Nat.add_sub_of_le (by omega : k + 1 ≤ m)),
+      complexCodifferential_complexCodifferential]
+  rw [complexCodifferentialOrZero_eq_zero o (by omega : m < k + 1 + 1),
+    LinearMap.zero_apply, map_zero]
+
+/-- Reversing the orientation preserves the extended codifferential. -/
+@[simp]
+theorem complexCodifferentialOrZero_neg_orientation (k : ℕ) :
+    complexCodifferentialOrZero (-o) k = complexCodifferentialOrZero o k := by
+  simp only [complexCodifferentialOrZero, complexCodifferential_neg_orientation]
+
+/-- The extended codifferential commutes with conjugation of the coefficients. -/
+theorem mapCoeff_conj_complexCodifferentialOrZero (β : SmoothForm I M ℂ (k + 1)) :
+    mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (complexCodifferentialOrZero o k β) =
+      complexCodifferentialOrZero o k (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) β) := by
+  by_cases h : k + 1 ≤ m
+  · rw [complexCodifferentialOrZero_eq o (Nat.add_sub_of_le h),
+      mapCoeff_conj_complexCodifferential]
+  rw [complexCodifferentialOrZero_eq_zero o (not_le.mp h), LinearMap.zero_apply,
+    map_zero, LinearMap.zero_apply]
+
+end Extension
 
 end TauCeti.SmoothForm

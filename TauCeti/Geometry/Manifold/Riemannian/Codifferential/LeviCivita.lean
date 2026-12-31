@@ -13,6 +13,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterio
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.DifferentialForm
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.Codifferential
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -170,15 +173,8 @@ private theorem leviCivitaConnection_one_apply (σ : SmoothForm I M ℝ 1) (x : 
   rw [hWx]
   ring
 
-/-- **The codifferential is the negative trace of the covariant derivative**: on an oriented
-Riemannian manifold of dimension `k + 1 + l`, for a smooth `(k + 1)`-form `β`, a point `x`, an
-orthonormal basis `(eᵢ)` of `TₓM` and tangent vectors `v`,
-
-`(d*β)(v) = -∑ᵢ (∇_{eᵢ} β)(eᵢ, v)`,
-
-where `∇β` is the covariant derivative of `β` for the connection induced by the Levi-Civita
-connection on the bundle of `(k + 1)`-forms. -/
-theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {k l m : ℕ}
+-- The induction uses global functions with prescribed derivative on a Hausdorff manifold.
+private theorem codifferential_apply_eq_neg_sum_of_t2Space [T2Space M] {k l m : ℕ}
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1))
     (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
     (v : Fin k → TangentSpace I x) :
@@ -232,6 +228,46 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {k l m 
     exact Finset.sum_congr rfl fun i _ ↦
       ContinuousAlternatingMap.apply_vecCons_vecCons_swap _ _ _ _
 
+open scoped TauCeti
+
+/-- **The codifferential is the negative trace of the covariant derivative**: on an oriented
+Riemannian manifold of dimension `k + 1 + l`, for a smooth `(k + 1)`-form `β`, a point `x`, an
+orthonormal basis `(eᵢ)` of `TₓM` and tangent vectors `v`,
+
+`(d*β)(v) = -∑ᵢ (∇_{eᵢ} β)(eᵢ, v)`,
+
+where `∇β` is the covariant derivative of `β` for the connection induced by the Levi-Civita
+connection on the bundle of `(k + 1)`-forms. -/
+theorem codifferential_apply_eq_neg_sum_leviCivitaConnection {k l m : ℕ}
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1))
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (v : Fin k → TangentSpace I x) :
+    (codifferential o hkl β).val x v =
+      -∑ i, (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ) β.val x
+        (b i) (Matrix.vecCons (b i) v) := by
+  -- Apply the Hausdorff formula in a chart and transport the frame by the open inclusion.
+  have : T2Space H := I.isClosedEmbedding.isEmbedding.t2Space
+  obtain ⟨U, hx, hU⟩ := ChartedSpace.exists_opens_mem_t2Space H x
+  let y : U := ⟨x, hx⟩
+  let f : U → M := Subtype.val
+  have hf : IsLocalRiemannianIsometry I I f := IsLocalRiemannianIsometry.subtype_val U
+  obtain ⟨A, hA⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv y
+  have he (z : TangentSpace I x) : mfderiv I I f y (A.symm z) = z :=
+    (hA _).symm.trans (A.apply_symm_apply _)
+  have hv := codifferential_apply_eq_neg_sum_of_t2Space (o.restrict U)
+    hkl (mpullback f contMDiff_subtypeVal β) y (b.map A.symm) (fun i ↦ A.symm (v i))
+  rw [codifferential_mpullback_subtypeVal, mpullback_apply] at hv
+  have hw (z : TangentSpace I x) :
+      (fun j ↦ mfderiv I I f y (Matrix.vecCons (A.symm z) (fun i ↦ A.symm (v i)) j)) =
+        Matrix.vecCons z v := by
+    funext j
+    cases j using Fin.cases with
+    | zero => exact he z
+    | succ i => exact he (v i)
+  dsimp only [f] at he hw hv hf
+  simpa only [OrthonormalBasis.map_apply, hf.leviCivitaConnection_mpullback_form_apply,
+    he, hw] using hv
+
 /-- **The codifferential of a two-form is minus its divergence as a bilinear form.** If the smooth
 two-form `S` is read as the field `b` of bilinear forms, then `(d*S)(a) = -∑ᵢ (∇_{eᵢ} b)(eᵢ, a)`
 for the Levi-Civita connection. -/
@@ -272,7 +308,7 @@ theorem codifferential_apply_eq_neg_divergenceBilinearTensor [T2Space M] {m l : 
 /-- **The codifferential in an orthonormal frame**: `d*β = -∑ᵢ ι_{eᵢ} ∇_{eᵢ} β` at `x`. This is
 `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection` as an identity of
 alternating forms on `TₓM`. -/
-theorem codifferential_apply_eq_neg_sum_curryLeft_leviCivitaConnection [T2Space M] {k l m : ℕ}
+theorem codifferential_apply_eq_neg_sum_curryLeft_leviCivitaConnection {k l m : ℕ}
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1))
     (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     (codifferential o hkl β).val x =
