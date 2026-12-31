@@ -121,6 +121,8 @@ noncomputable def indicesContaining [Finite ι] (A : Arrangement K ι d) (s : Se
   {i | s ⊆ A.hyperplane i}
 
 open Classical in
+/-- An index belongs to the indices containing a set s exactly when s lies in the hyperplane
+of the arrangement with that index. -/
 @[simp]
 theorem mem_indicesContaining [Finite ι] {A : Arrangement K ι d} {s : Set (d → K)} {i : ι} :
     i ∈ A.indicesContaining s ↔ s ⊆ A.hyperplane i := by
@@ -289,8 +291,8 @@ theorem normalSpan_eq_span_of_flat_eq {B : Finset ι} {X : A.IntersectionPoset}
   · rintro _ ⟨i, hi, rfl⟩
     exact subset_span ⟨i, mem_indicesContaining.2 (hB ▸ subset_flat_iff.1 le_rfl i hi), rfl⟩
 
-/-- Codimension of a flat is the dimension of the span of the normals of the hyperplanes
-containing it. -/
+/-- The dimension of a flat and the dimension of the span of the normals of the hyperplanes
+containing it add up to the dimension of the ambient space. -/
 theorem finrank_vectorSpan_add_finrank_normalSpan (X : A.IntersectionPoset) :
     finrank K (vectorSpan K (ofDual X.val)) + finrank K (A.normalSpan (ofDual X.val)) =
       Fintype.card d := by
@@ -590,6 +592,8 @@ noncomputable def hyperplaneFlat (A : Arrangement K ι d) (i : ι) : A.Intersect
 
 open Classical in
 omit [Finite ι] in
+/-- The underlying set of a hyperplane, viewed as an element of the intersection poset, is the
+hyperplane of A with index i. -/
 @[simp]
 theorem val_hyperplaneFlat (i : ι) :
     (hyperplaneFlat A i).val = toDual (A.hyperplane i) := by
@@ -721,7 +725,7 @@ theorem IntersectionPoset.mem_of_forall_mem_hyperplane {p : d → K} (hp : ∀ i
 
 open Classical in
 omit [Finite ι] in
-/-- The intersection of two flats of a central arrangement is a flat. -/
+/-- The intersection of two flats of a central arrangement is nonempty. -/
 theorem nonempty_inter_of_isCentral (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     (ofDual X.val ∩ ofDual Y.val).Nonempty := by
   obtain ⟨p, hp⟩ := (isCentral_iff_exists A).1 hA
