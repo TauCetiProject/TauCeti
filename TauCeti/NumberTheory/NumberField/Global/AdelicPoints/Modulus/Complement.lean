@@ -101,14 +101,15 @@ theorem adelicPoints_adjointModulus_mul_eq_mul_modularCharacter (hIJ : I.IsCompl
     (hI : I.IsNormal) (n : quotientPointsSubgroup P I 𝔸) (m : quotientPointsSubgroup P J 𝔸) :
     (AdelicPoints.adjointModulus K P (n * m : AdelicPoints (𝓞 K) K P) : ℝ≥0) =
       hI.adjointModulus (n * m : AdelicPoints (𝓞 K) K P) * modularCharacter m := by
-  obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
   let e := PointTopology.quotientPointsSubgroupContinuousMulEquiv (AdeleRing (𝓞 K) K) P J
+  let _ := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
+  let f := coinvariantsι hI
   let q := f ≫ CommHopfAlgCat.mkQuotient P J
-  have hq : Function.Bijective q.hom := by
-    convert (CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_iff_bijective f hf J).1 (hker ▸ hIJ)
-      using 1
-    ext x
-    simp [q]
+  have hf : Function.Injective f.hom :=
+    hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants
+  have hker : kernelHopfIdeal f = I := kernelHopfIdeal_coinvariantsι hI
+  have hq : Function.Bijective q.hom := (ConcreteCategory.isIso_iff_bijective q).1
+    ((isComplement_iff_isIso_coinvariantsι_comp_mkQuotient hI).1 hIJ)
   have hq' : Function.Bijective (derivationComp (B := AdeleRing (𝓞 K) K) q.hom) :=
     ⟨derivationComp_injective_of_surjective _ hq.surjective,
       funext (derivationCompLieHom_apply (B := AdeleRing (𝓞 K) K) q.hom) ▸

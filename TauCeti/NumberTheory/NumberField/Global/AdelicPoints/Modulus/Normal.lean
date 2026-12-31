@@ -122,19 +122,23 @@ theorem adjointModulus_eq_adjointModulus_of_reductive (hI : I.IsNormal)
 @[fun_prop]
 theorem continuous_adjointModulus (hI : I.IsNormal) : Continuous hI.adjointModulus := by
   -- It is the quotient of the moduli of `P` and of `L = P ⧸ N`.
-  obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
+  let _ := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
+  have hf := hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants
+  have := _root_.CommHopfAlgCat.finiteType_of_injective (coinvariantsι hI) hf
   refine ((AdelicPoints.continuous_adjointModulus K P).div'
-    ((AdelicPoints.continuous_adjointModulus K L).comp
-      (BialgHom.continuous_mapDomain f.hom))).congr fun x ↦ ?_
-  rw [Pi.div_apply, Function.comp_apply, hI.adelicPoints_adjointModulus_eq_mul f hf hker,
-    mul_div_cancel_right]
+    ((AdelicPoints.continuous_adjointModulus K (CommHopfAlgCat.coinvariants hI)).comp
+      (BialgHom.continuous_mapDomain (coinvariantsι hI).hom))).congr fun x ↦ ?_
+  rw [Pi.div_apply, Function.comp_apply, hI.adelicPoints_adjointModulus_eq_mul (coinvariantsι hI) hf
+    (kernelHopfIdeal_coinvariantsι hI), mul_div_cancel_right]
 
 /-- **The modulus on a normal closed subgroup is trivial on rational points.** -/
 @[simp]
 theorem adjointModulus_diagonal (hI : I.IsNormal) (γ : WithConv (P →ₐ[K] K)) :
     hI.adjointModulus (AdelicPoints.diagonal (𝓞 K) K P γ) = 1 := by
-  obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
-  have h := hI.adelicPoints_adjointModulus_eq_mul f hf hker (AdelicPoints.diagonal (𝓞 K) K P γ)
+  let _ := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
+  have h := hI.adelicPoints_adjointModulus_eq_mul (coinvariantsι hI)
+    (hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants) (kernelHopfIdeal_coinvariantsι hI)
+    (AdelicPoints.diagonal (𝓞 K) K P γ)
   rwa [AdelicPoints.mapDomain_diagonal, AdelicPoints.adjointModulus_diagonal,
     AdelicPoints.adjointModulus_diagonal, mul_one, eq_comm] at h
 

@@ -223,11 +223,7 @@ theorem pseudoReductive_quotient_of_isComplement_unipotentRadical
     {J : HopfIdeal k G} (hJ : (unipotentRadicalDefiningIdeal G).IsComplement J) :
     pseudoReductiveCommHopfAlgProperty k (quotient G J) := by
   have hR := isNormal_unipotentRadicalDefiningIdeal G
-  have : IsIso (CommHopfAlgCat.coinvariantsι hR ≫ CommHopfAlgCat.mkQuotient G.obj J) := by
-    refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
-    convert HopfIdeal.isComplement_iff.mp hJ using 1
-    ext x
-    simp [CommHopfAlgCat.hopfSubalgebraι_apply hR.isHopfSubalgebra_coinvariants]
+  have := (HopfIdeal.isComplement_iff_isIso_coinvariantsι_comp_mkQuotient hR).mp hJ
   exact (pseudoReductiveCommHopfAlgProperty k).prop_of_iso
     (ObjectProperty.isoMk _
       (asIso (CommHopfAlgCat.coinvariantsι hR ≫ CommHopfAlgCat.mkQuotient G.obj J)))
