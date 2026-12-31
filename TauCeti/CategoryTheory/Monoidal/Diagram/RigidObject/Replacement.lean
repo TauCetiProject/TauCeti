@@ -33,20 +33,6 @@ namespace TauCeti.ParityWord
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   {α : Type w} {β : Type w'}
 
-section
-
-variable [RightRigidCategory C] {f g : α → C}
-
-/-- Transport of generators commutes with a change of boundary by equality. -/
-@[reassoc]
-theorem eqToHom_comp_evalIso_hom (e : ∀ a, f a ≅ g a) {L M : ParityWord α} (h : L = M) :
-    eqToHom (congrArg (eval f) h) ≫ (evalIso e M).hom =
-      (evalIso e L).hom ≫ eqToHom (congrArg (eval g) h) := by
-  subst M
-  simp
-
-end
-
 variable [RigidCategory C] [PivotalCategory C] {f g : α → C}
 
 private noncomputable def reduceIso (f : α → C) (W : WindingWord α) {L : ParityWord α}
@@ -115,10 +101,10 @@ theorem evalDualPowIso_hom_naturality (e : ∀ a, f a ≅ g a) (p : ZMod 2) (L :
   rcases p.eq_zero_or_eq_one with rfl | rfl
   · rw [evalDualPowIso_zero, evalDualPowIso_zero, eqToIso.hom, eqToIso.hom]
     erw [iteratedRightDualMapIso_zero]
-    exact eqToHom_comp_evalIso_hom e (dualPow_zero L).symm
+    exact (eqToHom_iso_hom_naturality (evalIso e) (dualPow_zero L).symm).symm
   · simp only [evalDualPowIso_one, Iso.trans_hom, eqToIso.hom]
     -- The representative of one computes to the first iterated right dual.
-    erw [Category.assoc, eqToHom_comp_evalIso_hom e (dualPow_one L).symm,
+    erw [Category.assoc, ← eqToHom_iso_hom_naturality (evalIso e) (dualPow_one L).symm,
       evalDualIso_hom_naturality_assoc, iteratedRightDualMapIso_succ 0,
       iteratedRightDualMapIso_zero, Iso.rightAdjointMate_hom, Iso.symm_hom]
     rfl
@@ -150,7 +136,7 @@ theorem evalSubstIso_hom_naturality (e : ∀ b, k b ≅ l b) (F : α → ParityW
     (evalIso e (subst F L)).hom ≫ (evalSubstIso l F L).hom =
       (evalSubstIso k F L).hom ≫ (evalIso (fun a ↦ evalIso e (F a)) L).hom := by
   simp only [evalSubstIso_def, Iso.trans_hom, eqToIso.hom, Category.assoc]
-  rw [← eqToHom_comp_evalIso_hom_assoc e (subst_def F L)]
+  rw [eqToHom_iso_hom_naturality_assoc (evalIso e) (subst_def F L)]
   simp only [evalIso_hom, listTensorMapIso_hom, Iso.symm_hom]
   rw [listTensorFlatMapIso_hom_naturality_assoc]
   congr 1
