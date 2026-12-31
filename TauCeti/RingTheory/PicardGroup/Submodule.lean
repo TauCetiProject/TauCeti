@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Dual
@@ -16,8 +17,8 @@ import TauCeti.RingTheory.PicardGroup.Contraction
 A submodule whose underlying module is invertible is free exactly when it is principal.
 This identifies trivial invertible-module classes with principal submodules, over any
 commutative semiring. An invertible ideal is principal near each prime
-(`Ideal.exists_mul_mem_span_singleton`), and a local generator of a faithful ideal is a
-nonzerodivisor near that prime
+(`Ideal.exists_mul_mem_span_singleton`, `Ideal.exists_isPrincipal_map_localizationAway`), and a
+local generator of a faithful ideal is a nonzerodivisor near that prime
 (`Ideal.algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J`
 of invertible submodules of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
 An invertible ideal cancels from colon ideals, `(I J : I) = J`
@@ -83,6 +84,20 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
   have h3 := i.1.map_smul x i.2
   rw [h2, map_smul, smul_eq_mul, smul_eq_mul] at h3
   rw [mul_comm (i.1 i.2), ← h3, mul_comm]
+
+/-- An invertible ideal is principal near each prime: it becomes principal in `A[1/s]` for some `s`
+outside the prime. -/
+theorem exists_isPrincipal_map_localizationAway {A : Type*} [CommRing A] (I : Ideal A)
+    [Module.Invertible A I] (m : Ideal A) [m.IsPrime] :
+    ∃ s ∉ m, (I.map (algebraMap A (Localization.Away s))).IsPrincipal := by
+  obtain ⟨e, he, s, hs, h⟩ := I.exists_mul_mem_span_singleton m
+  refine ⟨s, hs, algebraMap A _ e, le_antisymm ?_ ?_⟩
+  · refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
+    have hx' := Ideal.mem_map_of_mem (algebraMap A (Localization.Away s)) (h x hx)
+    rw [Ideal.map_span, Set.image_singleton, map_mul] at hx'
+    exact (Ideal.unit_mul_mem_iff_mem (Ideal.span {_})
+      (IsLocalization.Away.algebraMap_isUnit s)).mp hx'
+  · exact (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem _ he)
 
 /-- An invertible ideal cancels from colon ideals: `(I J : I) = J`. Writing
 `1 = ∑ fᵢ(aᵢ)` with `aᵢ ∈ I` and `fᵢ : I → B`, an element `y` with `y I ⊆ I J` is
