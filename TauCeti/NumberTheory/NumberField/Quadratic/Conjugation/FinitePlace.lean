@@ -38,8 +38,9 @@ inert.
   are `v` and `τ • v`, for any one place `v` above `p`.
 * `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_log_valuation`: if `x · τ x ∈ K` has
   odd valuation at `u`, the places above `u` have residue degree one.
-* `IsDedekindDomain.HeightOneSpectrum.odd_log_valuation_of_smul_eq`: if moreover `v` lies above `u`
-  and `τ • v = v`, then `x` has odd valuation at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_eq_of_smul_eq`: if moreover `v` lies above `u` and
+  `τ • v = v`, then `x` has the valuation at `v` that `x · τ x` has at `u`. In particular this
+  valuation is odd (`IsDedekindDomain.HeightOneSpectrum.odd_log_valuation_of_smul_eq`).
 * `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_padicValRat`,
   `IsDedekindDomain.HeightOneSpectrum.odd_log_valuation_of_odd_padicValRat`: the same for `K = ℚ`,
   in terms of the `p`-adic valuation.
@@ -105,9 +106,9 @@ variable {R} [NumberField L] [IsDedekindDomain R] [Algebra R K] [IsFractionRing 
 
 /-- If `x · τ x = q` has odd valuation at the place `u` below `v` and `v` is stable under `τ`, then
 `v` has residue degree one, and `x` has the valuation at `v` that `q` has at `u`. -/
-private theorem inertiaDeg_eq_one_and_log_valuation_eq (hq : Odd (log (u.valuation K q)))
+private theorem inertiaDeg_eq_one_and_valuation_eq (hq : Odd (log (u.valuation K q)))
     (hx : x * τ x = algebraMap K L q) (hv : τ • v = v) :
-    v.asIdeal.inertiaDeg R = 1 ∧ log (v.valuation L x) = log (u.valuation K q) := by
+    v.asIdeal.inertiaDeg R = 1 ∧ v.valuation L x = u.valuation K q := by
   classical
   have : FaithfulSMul R (𝓞 L) := .of_field_isFractionRing R (𝓞 L) K L
   have : CharZero K := ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
@@ -130,9 +131,14 @@ private theorem inertiaDeg_eq_one_and_log_valuation_eq (hq : Odd (log (u.valuati
   have hkf : k * v.asIdeal.inertiaDeg R = 1 := by split_ifs at hef <;> omega
   obtain rfl := Nat.eq_one_of_mul_eq_one_right hkf
   refine ⟨Nat.eq_one_of_mul_eq_one_left hkf, ?_⟩
+  have hq0 : q ≠ 0 := by rintro rfl; simp at hq
+  have hx0 : x ≠ 0 :=
+    left_ne_zero_of_mul (hx.trans_ne ((map_ne_zero (algebraMap K L)).mpr hq0))
   rw [hk] at hlog
   push_cast at hlog
-  linarith
+  rw [← exp_log (x := v.valuation L x) (by simpa using hx0),
+    ← exp_log (x := u.valuation K q) (by simpa using hq0)]
+  exact congrArg exp (by linarith)
 
 /-- **Odd norms and residue degrees.** Let `τ` be an automorphism of the quadratic extension
 `L / K`. If `x · τ x ∈ K` has odd valuation at a place `u` of `K`, then the places of `L` above `u`
@@ -141,7 +147,7 @@ theorem inertiaDeg_eq_one_of_odd_log_valuation (hq : Odd (log (u.valuation K q))
     (hx : x * τ x = algebraMap K L q) : v.asIdeal.inertiaDeg R = 1 := by
   classical
   by_cases hv : τ • v = v
-  · exact (inertiaDeg_eq_one_and_log_valuation_eq v u hq hx hv).1
+  · exact (inertiaDeg_eq_one_and_valuation_eq v u hq hx hv).1
   · have : FaithfulSMul R (𝓞 L) := .of_field_isFractionRing R (𝓞 L) K L
     have : CharZero K :=
       ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
@@ -152,12 +158,20 @@ theorem inertiaDeg_eq_one_of_odd_log_valuation (hq : Odd (log (u.valuation K q))
     rw [ite_eq_right hv] at hef
     exact Nat.eq_one_of_mul_eq_one_left hef
 
+/-- **Valuations at a nonsplit place.** Let `τ` be an automorphism of the quadratic extension
+`L / K`. If `x · τ x = q ∈ K` has odd valuation at a place `u` of `K`, then `x` has the same
+valuation as `q` at every place of `L` above `u` that is stable under `τ`. For instance, `x` is a
+uniformizer there if `q` is one at `u`. -/
+theorem valuation_eq_of_smul_eq (hq : Odd (log (u.valuation K q)))
+    (hx : x * τ x = algebraMap K L q) (hv : τ • v = v) : v.valuation L x = u.valuation K q :=
+  (inertiaDeg_eq_one_and_valuation_eq v u hq hx hv).2
+
 /-- **Odd norms at a nonsplit place.** Let `τ` be an automorphism of the quadratic extension
 `L / K`. If `x · τ x ∈ K` has odd valuation at a place `u` of `K`, then `x` has odd valuation at
 every place of `L` above `u` that is stable under `τ`. -/
 theorem odd_log_valuation_of_smul_eq (hq : Odd (log (u.valuation K q)))
     (hx : x * τ x = algebraMap K L q) (hv : τ • v = v) : Odd (log (v.valuation L x)) :=
-  (inertiaDeg_eq_one_and_log_valuation_eq v u hq hx hv).2 ▸ hq
+  valuation_eq_of_smul_eq v u hq hx hv ▸ hq
 
 end Norm
 

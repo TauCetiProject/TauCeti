@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
@@ -177,18 +177,11 @@ theorem exists_realPlaces_of_sq_eq (hK : Module.finrank ℚ K = 2) {a : ℚ} {α
   have hs0 : s ≠ 0 := by
     rintro rfl
     exact ha ⟨0, by simpa using hs.symm⟩
-  have : IsTotallyReal K := NumberField.isTotallyReal_of_sq_ratCast_of_nonneg hα
-    (IntermediateField.adjoin_eq_top_iff.mp htop) (Rat.cast_nonneg.mp (hs ▸ sq_nonneg s))
-  -- Composing a real embedding with the conjugation of `K` changes the sign of the image of `α`.
-  obtain ⟨φ, φ', hφ, hφ'⟩ : ∃ φ φ' : K →+* ℝ, φ α = s ∧ φ' α = -s := by
-    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-    let φ := embedding_of_isReal (IsTotallyReal.isReal w)
-    obtain ⟨τ, hτ⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq hK htop hα
-    have hφτ : (φ.comp (τ : K →+* K)) α = -φ α := by simp [hτ]
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (show φ α ^ 2 = s ^ 2 by rw [← map_pow, hα, hs]; simp)
-      with h | h
-    · exact ⟨φ, _, h, by rw [hφτ, h]⟩
-    · exact ⟨_, φ, by rw [hφτ, h, neg_neg], h⟩
+  -- `K = ℚ(α)` has a real embedding with any prescribed square root of `a` as the image of `α`.
+  have hlift {t : ℝ} (ht : t ^ 2 = a) : ∃ φ : K →+* ℝ, φ α = t :=
+    ⟨kummerLift hα htop hK t (by simpa using ht), by simp⟩
+  obtain ⟨φ, hφ⟩ := hlift hs
+  obtain ⟨φ', hφ'⟩ := hlift ((neg_sq s).trans hs)
   obtain ⟨w, hw, rfl⟩ := exists_embedding_of_isReal_eq φ
   obtain ⟨w', hw', rfl⟩ := exists_embedding_of_isReal_eq φ'
   refine ⟨⟨w, hw⟩, ⟨w', hw'⟩, fun h ↦ ?_, hφ, hφ'⟩

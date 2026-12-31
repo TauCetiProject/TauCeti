@@ -202,7 +202,7 @@ theorem even_padicValRat_sq_add_sq (x y : ℚ) {p : ℕ} (hp : p.Prime) (hp4 : p
         (Nat.mem_primeFactors.mpr ⟨hp, hdiv, hN⟩) hp4
     · simp [multiplicity_eq_zero_of_not_dvd hdiv]
   -- The square of the common denominator does not change the parity of the valuation.
-  rw [← Int.not_odd_iff_even, ← padicValRat.odd_mul_sq_iff hd, hclear, padicValRat.of_nat,
+  rw [← Int.not_odd_iff_even, ← TauCeti.odd_padicValRat_mul_sq_iff hd, hclear, padicValRat.of_nat,
     Int.not_odd_iff_even]
   exact_mod_cast heven
 

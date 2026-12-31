@@ -216,7 +216,7 @@ theorem conicSymbol_rat_neg_one_eq_neg_one {r : ℚ} {p : ℕ} (hp : p.Prime) (h
   have hx : x ≠ 0 := by rintro rfl; nlinarith
   have heven := Rat.even_padicValRat_sq_add_sq 1 y hp hp4
   rw [← hsum] at heven
-  exact Int.not_even_iff_odd.mpr ((padicValRat.odd_mul_sq_iff hx).mpr hr) heven
+  exact Int.not_even_iff_odd.mpr ((odd_padicValRat_mul_sq_iff hx).mpr hr) heven
 
 /-- The conic sign over `ℚ` is not multiplicative in its first coefficient: its value at
 `(3 · 7, -1)` is not the product of its values at `(3, -1)` and `(7, -1)`. All three values are

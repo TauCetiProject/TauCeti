@@ -94,8 +94,8 @@ theorem prod_hilbertSymbol_unitAtRealPlace_eq_one_iff (h : IsRedeiAdmissible a b
   have hpt' : (x' : ℝ) ^ 2 - (a : ℚ) * y' ^ 2 - c * z' ^ 2 = 0 := by
     exact_mod_cast (isConicFieldOf_iff.mp hF').2.1
   rw [NumberField.prod_realPlace_eq_mul_of_finrank_eq_two hL hne, ← Int.units_eq_iff_mul_eq_one,
-    ← Int.units_eq_one_iff_eq_one_iff_eq, hilbertSymbol_unitAtRealPlace_eq_one_iff,
-    hilbertSymbol_unitAtRealPlace_eq_one_iff, hβw, hβw', hγw, hγw']
+    ← Int.units_eq_one_iff_eq_one_iff_eq]
+  simp only [hilbertSymbol_unitAtRealPlace_eq_one_iff, hβw, hβw', hγw, hγw']
   rcases hc0.lt_or_gt with hc | hc
   · have hb := (h.pos_of_neg hc).2
     rw [archDefect_of_nonneg hb.le, add_zero, archDefect_eq_zero_iff, or_iff_right hc.not_ge,

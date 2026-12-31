@@ -93,7 +93,8 @@ theorem smul_eq_self_of_mem_inertia_of_dvd_log_valuation {A K : Type*} [CommRing
   have hcb : u.valuation K (c ^ N) = u.valuation K b := by
     rw [map_pow, hc, ← exp_nsmul, nsmul_eq_mul, ← hk, exp_log ((Valuation.ne_zero_iff _).mpr hb0)]
   refine (pow_left_inj₀ zero_le zero_le hN0).mp ?_
-  rw [← map_pow, hx, ← map_pow, ← map_pow, ← valuation_liesOver L u v, ← valuation_liesOver L u v,
-    hcb]
+  calc v.valuation L x ^ N = v.valuation L (algebraMap K L b) := by rw [← map_pow, hx]
+    _ = v.valuation L (algebraMap K L (c ^ N)) := by simp only [← valuation_liesOver L u v, hcb]
+    _ = v.valuation L (algebraMap K L c) ^ N := by simp only [map_pow]
 
 end IsDedekindDomain.HeightOneSpectrum

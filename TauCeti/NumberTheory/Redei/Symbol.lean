@@ -58,8 +58,8 @@ the Artin symbol is not formalized here.
   square in `ℚ`.
 * `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
   the other two are positive; together with the swap lemmas, at most one entry is negative.
-* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no prime divides all three entries of an
-  admissible triple.
+* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no natural number other than `1` divides
+  all three entries of an admissible triple.
 
 ## References
 
@@ -367,15 +367,15 @@ theorem pos_of_neg (h : IsRedeiAdmissible a b c) (hc : c < 0) : 0 < a ∧ 0 < b 
     by exact_mod_cast
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃).resolve_right hc'⟩
 
-/-- No prime divides all entries of an admissible triple. -/
-theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p.Prime)
+/-- No natural number other than `1` divides all entries of an admissible triple. -/
+theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p ≠ 1)
     (hpb : (p : ℤ) ∣ b) (hpc : (p : ℤ) ∣ c) : ¬(p : ℤ) ∣ a := fun hpa ↦ by
   have hdvd := Int.dvd_coe_gcd
     (Int.dvd_coe_gcd (hpa.trans (Multiquadratic.dvd_fundamentalDiscriminant a))
       (hpb.trans (Multiquadratic.dvd_fundamentalDiscriminant b)))
     (hpc.trans (Multiquadratic.dvd_fundamentalDiscriminant c))
   rw [h.gcd_fundamentalDiscriminant_eq_one] at hdvd
-  exact hp.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
+  exact hp (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
 
 end IsRedeiAdmissible
 

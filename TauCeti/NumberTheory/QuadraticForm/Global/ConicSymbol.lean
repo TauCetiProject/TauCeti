@@ -15,15 +15,17 @@ import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 /-!
 # Localizing solvable conics
 
-If the conic `b x² + c y² = 1` has a point over a field `k`, it has a point over every extension of
-`k`. For a number field `L` over `k` this says that the Hilbert symbol of `b` and `c` is `1` at
-every finite place of `L`. If `k` is a number field, it follows that `b` is a square at the places
-of `L` above a place of `k` not above `2` at which `b` has even and `c` has odd valuation.
+If the conic `b x² + c y² = 1` has a point over a commutative ring `k`, it has a point over every
+`k`-algebra. For a number field `L` over `k` in which `b` and `c` are not zero, this says that the
+Hilbert symbol of `b` and `c` is `1` at every finite place of `L`. If `k` is a number
+field, it follows that `b` is a square at the places of `L` above a place of `k` not above `2` at
+which `b` has even and `c` has odd valuation.
 
 ## Main results
 
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one`: the Hilbert symbol of `b`
-  and `c` at a finite place is `1` if `b x² + c y² = 1` is solvable over a subfield.
+  and `c`, both nonzero in `L`, at a finite place is `1` if `b x² + c y² = 1` is solvable over a
+  ring that maps to `L`.
 * `TauCeti.isSquare_algebraMap_adicCompletion_of_conicSymbol_eq_one`: if `b x² + c y² = 1` is
   solvable over a number field `K`, and `b` has even and `c` has odd valuation at a place `u` of `K`
   not above `2`, then `b` is a square at the places above `u`.
@@ -39,9 +41,11 @@ namespace TauCeti
 
 variable {L : Type*} [Field L] [NumberField L] {v : HeightOneSpectrum (𝓞 L)}
 
-/-- **Solvable conics and Hilbert symbols.** If `b x² + c y² = 1` has a point over a field `k`, the
-Hilbert symbol of `b` and `c` at every finite place of a number field containing `k` is `1`. -/
-theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one {k : Type*} [Field k]
+/-- **Solvable conics and Hilbert symbols.** Let `k` be a commutative ring, `L` a number field that
+is a `k`-algebra, and `b, c ∈ k` elements whose images `B`, `C` in `L` are not zero. If
+`b x² + c y² = 1` has a point over `k`, the Hilbert symbol of `B` and `C` at every finite place of
+`L` is `1`. -/
+theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one {k : Type*} [CommRing k]
     [Algebra k L] {b c : k} (h : conicSymbol k b c = 1) {B C : Lˣ} (hB : (B : L) = algebraMap k L b)
     (hC : (C : L) = algebraMap k L c) :
     hilbertSymbol (v.unitAtFinitePlace B) (v.unitAtFinitePlace C) = 1 := by
@@ -77,7 +81,7 @@ theorem isSquare_algebraMap_adicCompletion_rat_of_conicSymbol_eq_one {p : ℕ} [
     (h : conicSymbol ℚ b c = 1) (hb : Even (padicValRat p b)) (hc : Odd (padicValRat p c)) :
     IsSquare (algebraMap L (v.adicCompletion L) (algebraMap ℚ L b)) := by
   let u : HeightOneSpectrum (𝓞 ℚ) := v.under (𝓞 ℚ)
-  have hvu : v.asIdeal.LiesOver u.asIdeal := ⟨rfl⟩
+  have hvu : v.asIdeal.LiesOver u.asIdeal := ⟨HeightOneSpectrum.under_asIdeal (𝓞 ℚ) v⟩
   have hup : u.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := .tower_bot v.asIdeal u.asIdeal _
   -- `u` is unramified over `ℤ`, because `𝓞 ℚ` is `ℤ`.
   have he : u.asIdeal.ramificationIdx ℤ = 1 := by

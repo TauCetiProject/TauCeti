@@ -127,8 +127,9 @@ theorem exists_conj_mul_eq_of_sq_eq {R S E : Type*} [CommRing R] [CommRing S] [A
   have hu : (Units.map (τ : S →* S) β : S) = τ β := by simp
   refine ⟨Units.map (τ : S →* S) β, hu.trans hβ', ?_, hu.symm, ?_⟩
   · simp [hβ, hτα, AlgHomClass.commutes]
-  · rw [hu, hβ', hβ, mul_neg, ← sub_eq_add_neg, add_mul_mul_sub_mul_eq_of_sq_eq hα hpt, map_mul,
-      map_pow]
+  · rw [hu, hβ', hβ]
+    simpa only [mul_neg, ← sub_eq_add_neg, map_mul, map_pow] using
+      add_mul_mul_sub_mul_eq_of_sq_eq hα hpt
 
 variable {sa sb r : F}
 

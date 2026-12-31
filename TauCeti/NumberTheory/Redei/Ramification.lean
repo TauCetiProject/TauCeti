@@ -22,7 +22,6 @@ import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
-import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -340,17 +339,19 @@ theorem ramificationIdxIn_eq_two (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2
 
 /-- **Ramification of a conic field away from `a` and `b`.** Let `p` be an odd prime with `v_p(a)`
 and `v_p(b)` even, with `a` not a square and `b ≠ 0`. Let `F` be a conic field of `(a, b)` at
-`(x, y, z)`, and let `L = ℚ(s)` be a subfield of `F` with `s ^ 2 = a`. Then `p` is unramified in `F`
+`(x, y, z)`, and let `L = ℚ(s)` be a number field with `s ^ 2 = a`. Then `p` is unramified in `F`
 exactly when `x + y s` has even valuation at `v`, for any one prime `v` of `L` above `p`. -/
 theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
-    {L : Type*} [Field L] [NumberField L] [Algebra L F] {s : L} (hs : s ^ 2 = algebraMap ℚ L a)
+    {L : Type*} [Field L] [NumberField L] {s : L} (hs : s ^ 2 = algebraMap ℚ L a)
     (hL : adjoin ℚ {s} = ⊤) (v : HeightOneSpectrum (𝓞 L))
     [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1 ↔
       Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
   have := h.isGalois
   have hz : z ≠ 0 := h.z_ne_zero ha'
+  obtain ⟨φ⟩ := h.nonempty_algHom hs hL
+  let _ : Algebra L F := φ.toRingHom.toAlgebra
   obtain ⟨sb, r, hsb, hr, htop⟩ := h.exists_sq_eq_and_adjoin_algebraMap_eq_top ha' hs
   obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 F) v
   have : w.asIdeal.LiesOver v.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.mp hw
@@ -372,9 +373,7 @@ theorem even_log_valuation_add_mul (h : IsConicFieldOf a b x y z F) (hp2 : p ≠
     [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
     Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
   by_cases hpa : Even (padicValRat p a)
-  · obtain ⟨φ⟩ := h.nonempty_algHom hs hL
-    let _ : Algebra L F := φ.toRingHom.toAlgebra
-    exact (h.ramificationIdxIn_eq_one_iff_even_log hp2 hpa hb ha hb0 hs hL v).mp (hur hpa)
+  · exact (h.ramificationIdxIn_eq_one_iff_even_log hp2 hpa hb ha hb0 hs hL v).mp (hur hpa)
   -- Otherwise `x + y s` has the valuation of `x`, and the ramification index of `v` is even.
   rw [Int.not_even_iff_odd] at hpa
   obtain ⟨hx, hval⟩ := valuation_add_mul_eq v hs hpa hb hb0 (h.z_ne_zero ha)
@@ -412,14 +411,12 @@ theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F') = 1 ↔
       ((Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1 ↔ Even (padicValRat p t)) := by
   obtain ⟨-, hpt, sa, -, -, hsa, -⟩ := isConicFieldOf_iff.mp h
-  -- The field `L = ℚ(√a)` embeds in both conic fields; fix one prime `v` of `L` above `p`.
+  -- Fix one prime `v` of the field `L = ℚ(√a)` above `p`.
   let L := adjoin ℚ {sa}
   let s : L := AdjoinSimple.gen ℚ sa
   have hs : s ^ 2 = algebraMap ℚ L a := (algebraMap L F).injective (by
     rw [map_pow, AdjoinSimple.algebraMap_gen, hsa, ← IsScalarTower.algebraMap_apply])
   have hL : adjoin ℚ {s} = ⊤ := adjoin_adjoinSimple_gen_eq_top sa
-  obtain ⟨φ⟩ := h'.nonempty_algHom hs hL
-  let _ : Algebra L F' := φ.toRingHom.toAlgebra
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
   let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩
   have : v.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp

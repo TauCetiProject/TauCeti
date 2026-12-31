@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
+import TauCeti.NumberTheory.QuadraticForm.Global.NormalizedValuation
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
@@ -35,8 +36,8 @@ invariant of a global form.
 
 ## Main results
 
-* `TauCeti.hilbertSymbol_mul_left_adicCompletion`, `TauCeti.hilbertSymbol_mul_right_adicCompletion`:
-  over the completion at a finite place, the symbol is multiplicative in each argument.
+* `TauCeti.hilbertSymbol_mul_left_adicCompletion`: over the completion at a finite place, the
+  symbol is multiplicative in its first argument.
 * `TauCeti.hilbertSymbol_eq_one_of_valued_eq_one`: over the completion at a finite place not
   above `2`, the symbol of two elements of valuation `1` is `1`.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one`: the localized symbol is `1` at a finite
@@ -87,14 +88,6 @@ theorem hilbertSymbol_mul_left_adicCompletion (v : HeightOneSpectrum (𝓞 K))
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   exact hilbertSymbol_mul_left two_ne_zero c a a'
 
-/-- **Multiplicativity of the Hilbert symbol at a finite place, second argument.** Over the
-completion `K_v` at a finite place `v`, the Hilbert symbol is multiplicative in its second argument:
-`(a, c c')_v = (a, c)_v (a, c')_v`. -/
-theorem hilbertSymbol_mul_right_adicCompletion (v : HeightOneSpectrum (𝓞 K))
-    (a c c' : (v.adicCompletion K)ˣ) :
-    hilbertSymbol a (c * c') = hilbertSymbol a c * hilbertSymbol a c' := by
-  simp only [hilbertSymbol_comm a, hilbertSymbol_mul_left_adicCompletion]
-
 /-- **The Hilbert symbol of two local units at a nondyadic place.** If `2` is a unit at the
 finite place `v`, then the Hilbert symbol over the completion `K_v` of two elements of valuation
 `1` is `1`. -/
@@ -127,23 +120,6 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one {a b : Kˣ} {v : HeightOneSpectru
   hilbertSymbol_eq_one_of_valued_eq_one h2 (by rwa [valued_unitAtFinitePlace])
     (by rwa [valued_unitAtFinitePlace])
 
-/-- At a finite place at which `2` has valuation `1`, it is a unit of the ring of integers of the
-completion. -/
-private theorem isUnit_two_integer_adicCompletion {v : HeightOneSpectrum (𝓞 K)}
-    (h2 : v.valuation K 2 = 1) : IsUnit (2 : 𝒪[v.adicCompletion K]) :=
-  (isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v (x := 2)
-    (by simp only [map_ofNat])).mpr h2
-
-/-- The normalized valuation of the image of `c` in `K_v` has the parity of the valuation of `c`
-at `v`. -/
-private theorem even_normalizedValuation_unitAtFinitePlace_iff (v : HeightOneSpectrum (𝓞 K))
-    [Finite (𝓞 K ⧸ v.asIdeal)] (c : Kˣ) :
-    Even (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace c)).toAdd ↔
-      Even (log (v.valuation K (c : K))) := by
-  rw [show v.unitAtFinitePlace c = Units.map (algebraMap K (v.adicCompletion K) : K →* _) c
-    from Units.ext (by simp), v.toAdd_normalizedValuation_unitsMap_algebraMap,
-    Valuation.ord_def, even_neg]
-
 /-- **The Hilbert symbol of a global unit of even valuation.** At a finite place `v` not above `2`
 at which `a ∈ Kˣ` has even valuation, `(a, b)_v = 1` exactly when `a` is a square in `K_v` or `b`
 has even valuation at `v`. -/
@@ -153,7 +129,9 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even {v : HeightOneSpectru
       IsSquare (v.unitAtFinitePlace a) ∨ Even (log (v.valuation K (b : K))) := by
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   rw [← even_normalizedValuation_unitAtFinitePlace_iff] at ha ⊢
-  exact hilbertSymbol_eq_one_iff_of_even (isUnit_two_integer_adicCompletion h2) ha _
+  exact hilbertSymbol_eq_one_iff_of_even
+    ((isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v
+      (by simp only [map_ofNat])).mpr h2) ha _
 
 /-- At a place `v` not above `2`, let `ββ'` and `γγ'` have odd valuation and symbol
 `(ββ', γγ')_v = 1`. Then exactly one of `β`, `β'` and exactly one of `γ`, `γ'` have even valuation
@@ -175,7 +153,9 @@ theorem hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff {v : Height
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   simp only [← Int.not_even_iff_odd, ← even_normalizedValuation_unitAtFinitePlace_iff] at *
   simp only [map_mul v.unitAtFinitePlace, Int.not_even_iff_odd] at hsym hβ hγ
-  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff (isUnit_two_integer_adicCompletion h2)
+  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff
+    ((isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v
+      (by simp only [map_ofNat])).mpr h2)
     hsym hβ hγ hP hP' hQ hQ'
 
 /-- At a place `v` not above `2`, let `ββ'` be a local square, `β` of even valuation and `γγ'` of
@@ -191,7 +171,9 @@ theorem hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   simp only [← Int.not_even_iff_odd, ← even_normalizedValuation_unitAtFinitePlace_iff] at hβ hγ
   simp only [map_mul v.unitAtFinitePlace, Int.not_even_iff_odd] at hsq hγ
-  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare (isUnit_two_integer_adicCompletion h2)
+  exact hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare
+    ((isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v
+      (by simp only [map_ofNat])).mpr h2)
     hsq hβ hγ
 
 /-- **Finite support of the local symbols of almost-everywhere local units.** If `c_v ∈ K_vˣ` has
@@ -230,10 +212,7 @@ theorem exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow {b : Kˣ}
       hilbertSymbol c (v.unitAtFinitePlace b) = (-1) ^ n := by
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   have hodd : Odd (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace b)).toAdd := by
-    have h := v.coe_normalizedValuation_unitsMap_algebraMap b
-    rw [hv, ← WithZero.exp_neg, neg_neg] at h
-    rw [show v.unitAtFinitePlace b = Units.map (algebraMap K (v.adicCompletion K) : K →* _) b
-      from Units.ext (by simp), WithZero.coe_inj.mp h]
+    rw [toAdd_normalizedValuation_unitAtFinitePlace, Valuation.ord_def, hv, log_exp, neg_neg]
     exact odd_one
   obtain ⟨u, hu0, hu⟩ := exists_hilbertSymbol_eq_neg_one_of_odd two_ne_zero hodd
   have hu1 : Valued.v (u : v.adicCompletion K) = 1 := by

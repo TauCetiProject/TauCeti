@@ -60,8 +60,8 @@ namespace IsRedeiAdmissible
 variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [NumberField F]
   [Field F'] [NumberField F'] {x y z x' y' z' : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime]
 
-/-- **The local comparison at an odd prime dividing neither `b` nor `c`.** All symbols above `p` are
-trivial. -/
+/-- **The local comparison at an odd prime dividing neither `b` nor `c`.** The product of the
+symbols above `p` is `1`. -/
 private theorem finprod_eq_one_of_not_dvd (h : IsRedeiAdmissible a b c) (hp2 : p ≠ 2)
     (hα : α ^ 2 = algebraMap ℚ L a) (htop : adjoin ℚ {α} = ⊤) {β γ : Lˣ}
     (hβ : (β : L) = algebraMap ℚ L x + algebraMap ℚ L y * α)
@@ -78,8 +78,8 @@ private theorem finprod_eq_one_of_not_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
     (hβ ▸ hF.even_log_valuation_add_mul hp2 ha hpb hα htop v) γ).mpr
       (.inr (hγ ▸ hF'.even_log_valuation_add_mul hp2 ha hpc hα htop v))
 
-/-- The norms `b z²` and `c z'²` have trivial symbol at every place of `L`, since the conic of
-`(b, c)` has a rational point. -/
+/-- The norms `b z²` and `c z'²` have trivial symbol at every finite place of `L`, since the
+conic of `(b, c)` has a rational point. -/
 private theorem hilbertSymbol_norm_eq_one (h : IsRedeiAdmissible a b c)
     (v : HeightOneSpectrum (𝓞 L)) (hz : z ≠ 0) (hz' : z' ≠ 0) {B C : Lˣ}
     (hB : (B : L) = algebraMap ℚ L (b * z ^ 2)) (hC : (C : L) = algebraMap ℚ L (c * z' ^ 2)) :
@@ -87,11 +87,12 @@ private theorem hilbertSymbol_norm_eq_one (h : IsRedeiAdmissible a b c)
   have hunit {q : ℚ} (hq : q ≠ 0) : algebraMap ℚ L q ≠ 0 := by simpa using hq
   have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr h.squarefree₂.ne_zero
   have hc0 : (c : ℚ) ≠ 0 := Int.cast_ne_zero.mpr h.squarefree₃.ne_zero
-  rw [show B = Units.mk0 _ (hunit hb0) * Units.mk0 _ (hunit hz) ^ 2 from
-      Units.ext (by simpa using hB),
-    show C = Units.mk0 _ (hunit hc0) * Units.mk0 _ (hunit hz') ^ 2 from
-      Units.ext (by simpa using hC),
-    map_mul, map_mul, map_pow, map_pow, hilbertSymbol_mul_sq_left, hilbertSymbol_mul_sq_right]
+  -- The squares `z²` and `z'²` do not change the symbol.
+  have hB' : B = Units.mk0 _ (hunit hb0) * Units.mk0 _ (hunit hz) ^ 2 :=
+    Units.ext (by simpa using hB)
+  have hC' : C = Units.mk0 _ (hunit hc0) * Units.mk0 _ (hunit hz') ^ 2 :=
+    Units.ext (by simpa using hC)
+  simp only [hB', hC', map_mul, map_pow, hilbertSymbol_mul_sq_left, hilbertSymbol_mul_sq_right]
   exact hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃
     (Units.val_mk0 _) (Units.val_mk0 _)
 
@@ -113,7 +114,7 @@ private theorem exists_conj_of_dvd (h : IsRedeiAdmissible a b c) (hL : Module.fi
       Odd (padicValRat p (c * z' ^ 2)) ∧ v.asIdeal.inertiaDeg ℤ = 1 ∧
       (τ • v = v → Odd (log (v.valuation L (γ : L)))) := by
   have ha := h.not_isSquare_left
-  have hN : Odd (padicValRat p (c * z' ^ 2)) := (padicValRat.odd_mul_sq_iff (hF'.z_ne_zero ha)).mpr
+  have hN : Odd (padicValRat p (c * z' ^ 2)) := (odd_padicValRat_mul_sq_iff (hF'.z_ne_zero ha)).mpr
     ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₃).mpr hpc)
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
   let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩
@@ -191,7 +192,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
   obtain ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, hβ', hγ', hβN, hγN, -, hf, -⟩ :=
     h.exists_conj_of_dvd hL hα htop hβ hγ hF hF' hpc
   have he := v.ramificationIdx_eq_one_of_even_padicValRat hp2 hα htop
-    (by simp [padicValInt.eq_zero_of_not_dvd (h.not_dvd_of_dvd_of_dvd hp.out hpb hpc)])
+    (by simp [padicValInt.eq_zero_of_not_dvd (h.not_dvd_of_dvd_of_dvd hp.out.ne_one hpb hpc)])
   have hv : τ • v ≠ v := fun hv ↦ by
     have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite ℤ hτ
     rw [ite_eq_left hv, he, hf] at hef
@@ -200,7 +201,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
       Odd (log (v.valuation L (algebraMap ℚ L (d * w ^ 2)))) := by
     rw [v.valuation_algebraMap_rat (p := p)
       (mul_ne_zero (Int.cast_ne_zero.mpr hd.ne_zero) (pow_ne_zero 2 hw)), he, log_exp]
-    simpa using (padicValRat.odd_mul_sq_iff hw).mpr
+    simpa using (odd_padicValRat_mul_sq_iff hw).mpr
       ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree hd).mpr hpd)
   have hbodd : Odd (log (v.valuation L (algebraMap ℚ L b))) := by
     simpa using hodd h.squarefree₂ hpb one_ne_zero
