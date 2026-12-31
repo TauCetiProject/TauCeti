@@ -33,10 +33,10 @@ line.
 * `IsNilpotent.isNilpotent_pow_sub_one`: a power of a unipotent element is unipotent.
 * `IsNilpotent.isUnit_geom_sum`: the geometric sum `∑ i < n, x ^ i` of a unipotent `x` is a unit
   when `n` is a unit.
-* `IsNilpotent.eq_one_of_pow_eq_one`: if `x` is unipotent, `x ^ n = 1` and `n` is a unit, then
-  `x = 1`.
 * `IsNilpotent.pow_smul_eq_self_iff`: if `x` is unipotent and `n` is a unit, then `x ^ n` and `x`
   have the same fixed vectors.
+* `IsNilpotent.eq_one_of_pow_eq_one`: if `x` is unipotent, `x ^ n = 1` and `n` is a unit, then
+  `x = 1`.
 -/
 
 public section
@@ -65,13 +65,6 @@ theorem isUnit_geom_sum (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A
   rw [heq]
   exact hnil.isUnit_add_left_of_commute hn (Nat.cast_commute n _).symm
 
-/-- **A unipotent element of invertible finite order is `1`.** If `x` is unipotent and `x ^ n = 1`
-for some `n` invertible in `A`, then `x = 1`. -/
-theorem eq_one_of_pow_eq_one (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A))
-    (h : x ^ n = 1) : x = 1 :=
-  sub_eq_zero.mp <| (hx.isUnit_geom_sum hn).mul_right_eq_zero.mp <| by
-    rw [geom_sum_mul, h, sub_self]
-
 /-- If `x` is unipotent and `n` is a unit, a vector is fixed by `x ^ n` exactly when it is fixed
 by `x`. -/
 theorem pow_smul_eq_self_iff {M : Type*} [AddCommGroup M] [Module A M]
@@ -80,5 +73,11 @@ theorem pow_smul_eq_self_iff {M : Type*} [AddCommGroup M] [Module A M]
   have h (y : A) : y • m = m ↔ (y - 1) • m = 0 := by rw [sub_smul, one_smul, sub_eq_zero]
   rw [h, h, ← geom_sum_mul, mul_smul]
   exact (hx.isUnit_geom_sum hn).smul_eq_zero
+
+/-- **A unipotent element of invertible finite order is `1`.** If `x` is unipotent and `x ^ n = 1`
+for some `n` invertible in `A`, then `x = 1`. -/
+theorem eq_one_of_pow_eq_one (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A))
+    (h : x ^ n = 1) : x = 1 := by
+  simpa [h] using hx.pow_smul_eq_self_iff hn (1 : A)
 
 end IsNilpotent

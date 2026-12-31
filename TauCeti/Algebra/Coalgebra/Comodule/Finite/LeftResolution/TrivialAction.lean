@@ -18,11 +18,11 @@ import TauCeti.CategoryTheory.Action.TrivialOn.Resolution
 Let `F` be an equivariantly exact functor from the finite projective comodules over a coalgebra to
 the objects of a triangulated category with an action of a monoid `G`. Let `V` be a finite
 projective comodule, and let `S` be a subset of `G` whose elements act on `F V` with finite orders
-which are invertible in the endomorphisms. Let `K` be a left resolution of `V` by finite projective
-comodules, and let `Z` be its `n`-th syzygy: the image of the term `K (n + 1)` in `K n`. If `S` acts
-trivially on `F (K j)` for all `j ≤ n`, and there are no nonzero morphisms from `F V` to
-`(F Z)⟦n + 1⟧`, then `S` acts trivially on `F V`. The resolution can be infinite, and it is not
-assumed that `F` commutes with a colimit of its truncations.
+which are invertible in the endomorphisms. Let `K` be a left resolution of `V` whose terms `K j` are
+finite projective for `j ≤ n`, and let `Z` be its `n`-th syzygy: the image of the term `K (n + 1)`
+in `K n`. If `S` acts trivially on `F (K j)` for all `j ≤ n`, and there are no nonzero morphisms
+from `F V` to `(F Z)⟦n + 1⟧`, then `S` acts trivially on `F V`. The resolution can be infinite, and
+it is not assumed that `F` commutes with a colimit of its truncations.
 
 ## Main results
 
@@ -53,41 +53,47 @@ variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [
   {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
 
 /-- **Left resolutions.** Let `F` be equivariantly exact, and let `K` be a left resolution of a
-finite projective comodule `V` by finite projective comodules. Let `n` be such that `S` acts
-trivially on `F (K.X j)` for all `j ≤ n`. Suppose that each element of `S` acts on `F V` with a
-finite order dividing an integer which is invertible in the endomorphisms. Suppose also that there
-are no nonzero morphisms from `F V` to `(F Z)⟦n + 1⟧`, for each factorization of
-`K.X (n + 1) ⟶ K.X n` as a surjection onto a finite projective comodule `Z` followed by an
-injection. Then `S` acts trivially on `F V`. -/
+finite projective comodule `V`. Let `n` be such that the terms `K.X j` for `j ≤ n` are finite
+projective, and `S` acts trivially on `F (K.X j)` for all `j ≤ n`. Suppose that each element of `S`
+acts on `F V` with a finite order dividing an integer which is invertible in the endomorphisms.
+Suppose also that there are no nonzero morphisms from `F V` to `(F Z)⟦n + 1⟧`, for each
+factorization of `K.X (n + 1) ⟶ K.X n` as a surjection onto a finite projective comodule `Z`
+followed by an injection. Then `S` acts trivially on `F V`. -/
 theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivariantlyExact F)
     {V : (isProjective.{u, v, w} R D).FullSubcategory}
     {K : ChainComplex (FGComoduleCat.{u, v, w} R D) ℕ} {ε : K.X 0 ⟶ V.obj}
-    (h : IsLeftResolution ε) (hKp : ∀ j, isProjective R D (K.X j)) (n : ℕ)
-    (hK : ∀ j ≤ n, Action.trivialOnSet C S (F.obj ⟨K.X j, hKp j⟩))
+    (h : IsLeftResolution ε) (n : ℕ) (hKp : ∀ j ≤ n, isProjective R D (K.X j))
+    (hK : ∀ j (hj : j ≤ n), Action.trivialOnSet C S (F.obj ⟨K.X j, hKp j hj⟩))
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End (F.obj V).V) ∧ (F.obj V).ρ g ^ n = 1)
     (hconv : ∀ (Z : (isProjective.{u, v, w} R D).FullSubcategory)
       (p : K.X (n + 1) ⟶ Z.obj) (i : Z.obj ⟶ K.X n), Function.Surjective p → Function.Injective i →
         p ≫ i = K.d (n + 1) n → ∀ f : (F.obj V).V ⟶ (F.obj Z).V⟦((n + 1 : ℕ) : ℤ)⟧, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
-  obtain ⟨Z, i, p, hZ, hpi, h₀, h₁⟩ := h.exists_syzygies hKp V.property
-  have hi : Function.Injective (i n) := match n with
-    | 0 => h₀.injective
-    | n + 1 => (h₁ n).injective
+  obtain ⟨Z, i, p, hZ, h₀, h₁⟩ :=
+    h.exists_syzygies (n := n) (fun j hj ↦ hKp j (mod_cast hj)) V.property
+  obtain ⟨hi, hp, hpi⟩ := hZ n le_rfl
   -- The objects `V`, `Z 0`, `Z 1`, ..., with the triangles of the sequences `Z 0 → K₀ → V` and
-  -- `Z (n + 1) → K (n + 1) → Z n`.
+  -- `Z (j + 1) → K (j + 1) → Z j` up to the stage `n`. After this stage the morphisms are zero.
   let M : ℕ → Action C G := fun
     | 0 => F.obj V
-    | n + 1 => F.obj ⟨Z n, hZ n⟩
-  have hT (n : ℕ) : ∃ (j : (M (n + 1)).V ⟶ (F.obj ⟨K.X n, hKp n⟩).V)
-      (q : F.obj ⟨K.X n, hKp n⟩ ⟶ M n)
-      (δ : M n ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (M (n + 1))),
-        Triangle.mk j q.hom δ.hom ∈ distTriang C := match n with
-    | 0 => ⟨_, _, hF.exists_distTriang (hZ 0) (hKp 0) V.property h₀⟩
-    | n + 1 => ⟨_, _, hF.exists_distTriang (hZ (n + 1)) (hKp (n + 1)) (hZ n) (h₁ n)⟩
-  choose j q δ hT using hT
-  exact Action.trivialOnSet_of_resolution (M := M) q δ (n + 1) (fun j _ ↦ hT j)
-    (fun j hj ↦ hK j (Nat.lt_succ_iff.mp hj)) hfin
-    (hconv ⟨Z n, hZ n⟩ (p n) (i n) (h₁ n).surjective hi (hpi n))
+    | j + 1 => F.obj (Z j)
+  have hT (j : ℕ) : ∃ (X : Action C G) (k : (M (j + 1)).V ⟶ X.V) (q : X ⟶ M j)
+      (δ : M j ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (M (j + 1))),
+        j < n + 1 → Triangle.mk k q.hom δ.hom ∈ distTriang C ∧ Action.trivialOnSet C S X := by
+    by_cases hj : j ≤ n
+    · refine ⟨F.obj ⟨K.X j, hKp j hj⟩, ?_⟩
+      match j with
+      | 0 =>
+        obtain ⟨δ, hT⟩ := hF.exists_distTriang (Z 0).property (hKp 0 hj) V.property h₀
+        exact ⟨_, _, δ, fun _ ↦ ⟨hT, hK 0 hj⟩⟩
+      | j + 1 =>
+        obtain ⟨δ, hT⟩ := hF.exists_distTriang (Z (j + 1)).property (hKp (j + 1) hj) (Z j).property
+          (h₁ j (mod_cast hj))
+        exact ⟨_, _, δ, fun _ ↦ ⟨hT, hK (j + 1) hj⟩⟩
+    · exact ⟨M j, 0, 𝟙 _, 0, fun h ↦ absurd (Nat.lt_succ_iff.mp h) hj⟩
+  choose X k q δ hT using hT
+  exact Action.trivialOnSet_of_resolution (M := M) q δ (n + 1) (fun j hj ↦ (hT j hj).1)
+    (fun j hj ↦ (hT j hj).2) hfin (hconv (Z n) (p n) (i n) hp hi hpi)
 
 /-- **Left resolutions with bounded values.** Let `F` be equivariantly exact, and let `K` be a left
 resolution of a finite projective comodule `V` by finite projective comodules, such that `S` acts
@@ -108,7 +114,7 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE (hF : IsEq
         t.IsLE (F.obj Z).V a)
     (hb : ∀ Y, t.IsLE Y b → ∀ f : (F.obj V).V ⟶ Y, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
-  refine hF.trivialOnSet_of_isLeftResolution h hKp (a - b).toNat (fun j _ ↦ hK j) hfin
+  refine hF.trivialOnSet_of_isLeftResolution h (a - b).toNat (fun j _ ↦ hKp j) (fun j _ ↦ hK j) hfin
     fun Z p i hp hi hpi ↦ hb _ ?_
   have := ha _ Z p i hp hi hpi
   have := t.isLE_shift (F.obj Z).V a ((a - b).toNat + 1 : ℕ) (a - ((a - b).toNat + 1 : ℕ))

@@ -24,9 +24,11 @@ are no nonzero morphisms from `M` to `(M n)⟦n⟧`, then `g` acts on `M` by a u
 If this automorphism also has a finite order which is invertible in the endomorphisms of `M`, then
 `g` acts trivially on `M`. The terms `X j` with `j ≥ n` play no role.
 
-The condition on the morphisms to `(M n)⟦n⟧` replaces the convergence of the resolution. It holds
-for example if the `M n` are bounded above, uniformly in `n`, for a t-structure, and `M` has no
-nonzero morphisms to sufficiently negative objects. The resolution can be infinite.
+The condition on the morphisms to `(M n)⟦n⟧` replaces the convergence of the resolution. If the
+`M n` are bounded above, uniformly in `n`, for a t-structure, and `M` has no nonzero morphisms to
+sufficiently negative objects, then the condition holds for all sufficiently large `n`. So `g` then
+has to act trivially on the terms `X j` with `j < n` for one such `n`. The resolution can be
+infinite.
 
 The condition cannot be omitted. Let `k` be a field of odd characteristic `ℓ`, let
 `Q = ℤ/ℓ × ℤ/2`, and let `C` be the stable category of the `k`-linear representations of `Q`. The

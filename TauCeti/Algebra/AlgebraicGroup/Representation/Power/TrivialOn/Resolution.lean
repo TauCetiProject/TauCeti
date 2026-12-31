@@ -26,10 +26,10 @@ morphisms.
 `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn` reduces the triviality of the action
 of `P^I` on `T_V(A)` to a representation `U` of `G` with one leg, if `V` is a direct summand of a
 sum of tensor powers of the representations `U_i` of the factors of `G^I`. Representations need not
-be completely reducible, and then there are too few such `V`. By exactness, the same holds for all
-`V` in the thick tensor hull. For one leg it holds for all `V` with a left resolution by such
-representations, if for a t-structure the values of `T` on the syzygies are uniformly bounded above
-and `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
+be completely reducible, and then these `V` may not be all representations. By exactness, the same
+holds for all `V` in the thick tensor hull. For one leg it holds for all `V` with a left resolution
+by such representations, if for a t-structure the values of `T` on the syzygies are uniformly
+bounded above and `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
 
 ## Main results
 

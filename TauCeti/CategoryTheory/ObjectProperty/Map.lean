@@ -33,7 +33,7 @@ finds which values of a fully faithful functor it contains.
 * `CategoryTheory.ObjectProperty.map_congr`: functors with isomorphic values on the objects of `P`
   have the same essential image of `P`.
 * `CategoryTheory.ObjectProperty.prop_map_ι_iff`: the essential image under the inclusion of a full
-  subcategory.
+  subcategory which is closed under isomorphisms.
 -/
 
 public section
@@ -93,9 +93,10 @@ section FullSubcategory
 
 variable {P} {Q : ObjectProperty P.FullSubcategory}
 
-/-- Let `Q` be an isomorphism-invariant property of the objects of a full subcategory. An object `X`
-of the ambient category lies in the essential image of `Q` under the inclusion exactly when `X`
-belongs to the full subcategory and satisfies `Q` there. -/
+/-- Let `P.FullSubcategory` be a full subcategory which is closed under isomorphisms, and let `Q` be
+an isomorphism-invariant property of its objects. An object `X` of the ambient category lies in the
+essential image of `Q` under the inclusion exactly when `X` belongs to the full subcategory and
+satisfies `Q` there. -/
 theorem prop_map_ι_iff [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms] {X : C} :
     Q.map P.ι X ↔ ∃ h : P X, Q ⟨X, h⟩ :=
   ⟨fun ⟨Y, hY, ⟨e⟩⟩ ↦ ⟨P.prop_of_iso e Y.property, Q.prop_of_iso (P.isoMk e) hY⟩,

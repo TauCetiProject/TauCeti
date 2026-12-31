@@ -131,44 +131,48 @@ theorem nonempty_linearEquiv (h : IsLinearlySplitExact f g) : Nonempty (Y ≃ₗ
 
 end IsLinearlySplitExact
 
-/-- In a family of finite projective comodules with exact diagonals, as in
-`IsLinearlySplitThick.prop_of_exact_diagonals`, the kernels of the differentials are finite
-projective, and their inclusions stay injective after the tensor product with `C`. An exact
+/-- In a family of comodules with exact diagonals, as in
+`IsLinearlySplitThick.prop_of_exact_diagonals`, let the diagonal of total degree `m + k + 1` consist
+of finite projective comodules. Then the kernel of the differential `K m (k + 1) ⟶ K (m + 1) k` is
+finite projective, and its inclusion stays injective after the tensor product with `C`. An exact
 sequence `⋯ → K 2 → K 1 → K 0 → 0` is the case in which `K` does not depend on the first index. -/
 theorem exists_kernel_of_exact_diagonals {K : ℕ → ℕ → FGComoduleCat.{u, v, w} R C}
-    (hK : ∀ m k, isProjective R C (K m k)) (d : ∀ m k, K m (k + 1) ⟶ K (m + 1) k)
-    (surjective : ∀ m, Function.Surjective (d m 0))
-    (exact : ∀ m k, Function.Exact (d m (k + 1)) (d (m + 1) k)) (k m : ℕ) :
+    (d : ∀ m k, K m (k + 1) ⟶ K (m + 1) k) (surjective : ∀ m, Function.Surjective (d m 0))
+    (exact : ∀ m k, Function.Exact (d m (k + 1)) (d (m + 1) k)) (k m : ℕ)
+    (hK : ∀ a b, a + b = m + k + 1 → isProjective R C (K a b)) :
     ∃ (N : FGComoduleCat.{u, v, w} R C) (i : N ⟶ K m (k + 1)),
       isProjective R C N ∧ Function.Injective i ∧ Function.Exact i (d m k) ∧
         Function.Injective (i.hom.toLinearMap.rTensor C) := by
   induction k generalizing m with
   | zero =>
-    have := (isProjective_iff _).mp (hK m 1)
-    have := (isProjective_iff _).mp (hK (m + 1) 0)
+    have hK₀ := hK (m + 1) 0 rfl
+    have := (isProjective_iff _).mp (hK m 1 rfl)
+    have := (isProjective_iff _).mp hK₀
     obtain ⟨N, i, hN, hi, hex⟩ := exists_isProjective_exact_of_surjective (d m 0) (surjective m)
-    exact ⟨N, i, hN, hi, hex, (IsLinearlySplitExact.of_isProjective (hK _ _) hi hex
+    exact ⟨N, i, hN, hi, hex, (IsLinearlySplitExact.of_isProjective hK₀ hi hex
       (surjective m)).injective_rTensor C⟩
   | succ k ih =>
-    obtain ⟨N, i, hN, hi, hex, hiC⟩ := ih (m + 1)
+    obtain ⟨N, i, hN, hi, hex, hiC⟩ := ih (m + 1) fun a b h ↦ hK a b (by lia)
     obtain ⟨p, hp, hpi⟩ := exists_surjective_comp_eq_of_exact hiC hex (exact m k)
-    have := (isProjective_iff _).mp (hK m (k + 2))
+    have := (isProjective_iff _).mp (hK m (k + 2) rfl)
     have := (isProjective_iff _).mp hN
     obtain ⟨L, j, hL, hj, hjp⟩ := exists_isProjective_exact_of_surjective p hp
     exact ⟨L, j, hL, hj, hpi ▸ (exact_comp_iff_of_injective hi).mpr hjp,
       (IsLinearlySplitExact.of_isProjective hN hj hjp hp).injective_rTensor C⟩
 
-/-- Let `L → X → Y` and `X → Y → W` be exact, let `j : L ⟶ X` be injective, and let `i : N ⟶ Y` be
-a finite projective kernel of `Y ⟶ W` as in `exists_kernel_of_exact_diagonals`. Then `X ⟶ Y` is a
-composite `p ≫ i` such that `L → X → N`, with the morphisms `j` and `p`, is linearly split
-exact. -/
-theorem exists_comp_eq_and_isLinearlySplitExact {L N W X Y : FGComoduleCat.{u, v, w} R C}
-    {i : N ⟶ Y} {j : L ⟶ X} {f : X ⟶ Y} {g : Y ⟶ W} (hN : isProjective R C N)
+/-- Let `X → Y → W` be exact, and let `i : N ⟶ Y` be a finite projective kernel of `Y ⟶ W` as in
+`exists_kernel_of_exact_diagonals`. Then `X ⟶ Y` is a composite `p ≫ i` with `p` surjective. If
+`j : L ⟶ X` is injective and `L → X → Y` is exact, then `L → X → N`, with the morphisms `j` and `p`,
+is linearly split exact. -/
+theorem exists_comp_eq_and_isLinearlySplitExact {N W X Y : FGComoduleCat.{u, v, w} R C}
+    {i : N ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ W} (hN : isProjective R C N)
     (hiC : Function.Injective (i.hom.toLinearMap.rTensor C)) (hig : Function.Exact i g)
-    (hfg : Function.Exact f g) (hj : Function.Injective j) (hjf : Function.Exact j f) :
-    ∃ p : X ⟶ N, p ≫ i = f ∧ IsLinearlySplitExact j p := by
+    (hfg : Function.Exact f g) :
+    ∃ p : X ⟶ N, p ≫ i = f ∧ Function.Surjective p ∧
+      ∀ ⦃L : FGComoduleCat.{u, v, w} R C⦄ (j : L ⟶ X), Function.Injective j →
+        Function.Exact j f → IsLinearlySplitExact j p := by
   obtain ⟨p, hp, hpi⟩ := exists_surjective_comp_eq_of_exact hiC hig hfg
-  exact ⟨p, hpi, .of_isProjective hN hj ((exact_comp_iff_of_injective
+  exact ⟨p, hpi, hp, fun L j hj hjf ↦ .of_isProjective hN hj ((exact_comp_iff_of_injective
     (i.hom.injective_of_injective_rTensor hiC)).mp (hpi ▸ hjf)) hp⟩
 
 end Coalgebra
@@ -280,8 +284,8 @@ theorem IsLinearlySplitThick.prop_of_exact_diagonals [P.IsLinearlySplitThick]
     (surjective : ∀ m, Function.Surjective (d m 0))
     (exact : ∀ m k, Function.Exact (d m (k + 1)) (d (m + 1) k))
     (hP₀ : P (K 0 0)) (hPK : ∀ m, P (K m 0) → ∀ k, P (K m k)) (m : ℕ) : P (K m 0) := by
-  choose N i hN hi hex hiC using
-    exists_kernel_of_exact_diagonals hK d surjective exact
+  choose N i hN hi hex hiC using fun k m ↦
+    exists_kernel_of_exact_diagonals d surjective exact k m fun a b _ ↦ hK a b
   suffices h : ∀ m, P (K m 0) ∧ ∀ k, P (N k m) from (h m).1
   intro m
   induction m with
@@ -294,9 +298,9 @@ theorem IsLinearlySplitThick.prop_of_exact_diagonals [P.IsLinearlySplitThick]
     have hKm := hPK m ih.1
     refine ⟨prop_of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
       (ih.2 0) (hKm 1), fun k ↦ ?_⟩
-    obtain ⟨p, -, hp⟩ := exists_comp_eq_and_isLinearlySplitExact (hN k (m + 1)) (hiC k (m + 1))
-      (hex k (m + 1)) (exact m k) (hi (k + 1) m) (hex (k + 1) m)
-    exact prop_of_cokernel hp (ih.2 (k + 1)) (hKm (k + 2))
+    obtain ⟨p, -, -, hp⟩ := exists_comp_eq_and_isLinearlySplitExact (hN k (m + 1)) (hiC k (m + 1))
+      (hex k (m + 1)) (exact m k)
+    exact prop_of_cokernel (hp _ (hi (k + 1) m) (hex (k + 1) m)) (ih.2 (k + 1)) (hKm (k + 2))
 
 end ThickClosure
 
