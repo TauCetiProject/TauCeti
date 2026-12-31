@@ -8,18 +8,27 @@ module
 public import Mathlib.Analysis.Polynomial.Basic
 public import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
-# Polynomials at infinity and degree bounds from growth
+# Polynomials at infinity and at zero, and degree bounds from growth
 
 This file collects asymptotic limits and degree bounds for polynomials at infinity, building on
 Mathlib's `Polynomial.isEquivalent_cobounded_leading_monomial`,
-`Polynomial.isLittleO_cobounded_of_degree_lt`, and `Polynomial.isBigO_atTop_of_degree_le`.
+`Polynomial.isLittleO_cobounded_of_degree_lt`, and `Polynomial.isBigO_atTop_of_degree_le`, and
+the dual statements at zero: the growth of `p.eval z` as `z → 0` determines the low coefficients
+of `p`. If `p.eval z / z ^ n` has a limit `a` there, then the coefficients of `p` below `n` vanish
+and the coefficient of `X ^ n` is `a`.
 
 ## Main results
 
 * `Polynomial.tendsto_eval_div_pow_natDegree_cobounded`: over any normed division ring `𝕜`,
   `P.eval z / z ^ P.natDegree → P.leadingCoeff` along `Bornology.cobounded 𝕜`.
+* `Polynomial.tendsto_eval_div_pow_nhdsNE_zero`: if the coefficients of `p` below `n` vanish,
+  `p.eval z / z ^ n → p.coeff n` as `z → 0`, `z ≠ 0`.
+* `Polynomial.coeff_eq_zero_of_tendsto_eval_div_pow`, `Polynomial.coeff_eq_of_tendsto_eval_div_pow`:
+  conversely, if `p.eval z / z ^ n → a` as `z → 0`, `z ≠ 0`, the coefficients of `p` below `n`
+  vanish and `p.coeff n = a`.
 * `Polynomial.natDegree_le_of_forall_norm_eval_div_le`: over any normed division ring `𝕜`, if
   `q ≠ 0` and `‖p.eval z / q.eval z‖` is bounded on an unbounded set, then
   `p.natDegree ≤ q.natDegree`.
@@ -71,6 +80,48 @@ theorem natDegree_le_of_forall_norm_eval_div_le {𝕜 : Type*} [NormedDivisionRi
     simpa [norm_div, div_le_iff₀ (norm_pos_iff.mpr hq0)] using hc z hzS
   exact ((isLittleO_cobounded_of_degree_lt (degree_lt_degree hlt)).mono inf_le_left).not_isBigO
     (hqz.filter_mono inf_le_left).frequently hO
+
+/-- If the coefficients of `p` below `n` vanish, then `p.eval z / z ^ n → p.coeff n` as `z → 0`
+with `z ≠ 0`. -/
+theorem tendsto_eval_div_pow_nhdsNE_zero {𝕜 : Type*} [NormedDivisionRing 𝕜] {p : 𝕜[X]} {n : ℕ}
+    (hp : ∀ i < n, p.coeff i = 0) :
+    Tendsto (fun z : 𝕜 ↦ p.eval z / z ^ n) (𝓝[≠] 0) (𝓝 (p.coeff n)) := by
+  obtain ⟨q, rfl⟩ := X_pow_dvd_iff.2 hp
+  have hcoeff : (q * X ^ n).coeff n = q.eval 0 := by
+    simpa [coeff_zero_eq_eval_zero] using coeff_mul_X_pow q n 0
+  rw [X_pow_mul, hcoeff]
+  refine (q.continuous.tendsto 0).mono_left nhdsWithin_le_nhds |>.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
+  rw [eval_mul_X_pow, mul_div_cancel_right₀ _ (pow_ne_zero _ hz)]
+
+/-- If `p.eval z / z ^ n` has a limit as `z → 0` along a nontrivial filter of points `z ≠ 0`, then
+the coefficients of `p` below `n` vanish. -/
+theorem coeff_eq_zero_of_tendsto_eval_div_pow {𝕜 : Type*} [NormedDivisionRing 𝕜] {l : Filter 𝕜}
+    [l.NeBot] (hl : l ≤ 𝓝[≠] 0) {p : 𝕜[X]} {n : ℕ} {a : 𝕜}
+    (h : Tendsto (fun z : 𝕜 ↦ p.eval z / z ^ n) l (𝓝 a)) {i : ℕ} (hi : i < n) :
+    p.coeff i = 0 := by
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    -- `p.eval z / z ^ i` tends to `p.coeff i`, and also to `a * 0`, since `n - i > 0`.
+    have hpow : Tendsto (fun z : 𝕜 ↦ z ^ (n - i)) l (𝓝 0) := by
+      simpa [zero_pow (Nat.sub_ne_zero_of_lt hi)] using
+        ((continuous_pow (n - i)).tendsto 0).mono_left (hl.trans nhdsWithin_le_nhds)
+    refine tendsto_nhds_unique ((tendsto_eval_div_pow_nhdsNE_zero fun j hj ↦
+      ih j hj (hj.trans hi)).mono_left hl) ?_
+    rw [← mul_zero a]
+    refine (h.mul hpow).congr' ?_
+    filter_upwards [hl self_mem_nhdsWithin] with z (hz : z ≠ 0)
+    rw [pow_sub₀ _ hz hi.le, div_eq_mul_inv, div_eq_mul_inv, mul_assoc, ← mul_assoc _ (z ^ n),
+      inv_mul_cancel₀ (pow_ne_zero _ hz), one_mul]
+
+/-- If `p.eval z / z ^ n` tends to `a` as `z → 0` along a nontrivial filter of points `z ≠ 0`, then
+`a` is the coefficient of `X ^ n` in `p`. -/
+theorem coeff_eq_of_tendsto_eval_div_pow {𝕜 : Type*} [NormedDivisionRing 𝕜] {l : Filter 𝕜}
+    [l.NeBot] (hl : l ≤ 𝓝[≠] 0) {p : 𝕜[X]} {n : ℕ} {a : 𝕜}
+    (h : Tendsto (fun z : 𝕜 ↦ p.eval z / z ^ n) l (𝓝 a)) :
+    p.coeff n = a :=
+  tendsto_nhds_unique ((tendsto_eval_div_pow_nhdsNE_zero fun _ hi ↦
+    coeff_eq_zero_of_tendsto_eval_div_pow hl h hi).mono_left hl) h
 
 section Ordered
 
