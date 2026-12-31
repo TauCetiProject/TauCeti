@@ -41,7 +41,8 @@ ensembles of even size to it, with these two consequences, is in
   right one in the second variable.
 * `TauCeti.goeAiryKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
   upper right one in the first variable, minus `sign(x - y) / 2`.
-* `TauCeti.measurable_goeAiryKernel`: the entries are measurable.
+* `TauCeti.measurable_goeAiryKernel`, `TauCeti.exists_forall_norm_goeAiryKernel_le`: the entries are
+  measurable, and bounded on compact sets.
 
 ## References
 
@@ -165,5 +166,13 @@ theorem measurable_goeAiryKernel (σ τ : Fin 2) :
   rw [goeAiryKernel_eq_tailSkewKernel]
   have h := Real.differentiable_airyAi.continuous.measurable
   exact h.tailSkewKernel h 1 σ τ
+
+/-- The entries of the matrix Airy kernel have a common bound on `[-R, R]²`. -/
+theorem exists_forall_norm_goeAiryKernel_le (R : ℝ) :
+    ∃ C, ∀ x ∈ Icc (-R) R, ∀ y ∈ Icc (-R) R, ∀ σ τ, ‖goeAiryKernel x y σ τ‖ ≤ C := by
+  rw [goeAiryKernel_eq_tailSkewKernel]
+  exact exists_forall_norm_tailSkewKernel_le superexponentialDecay_airyAi
+    superexponentialDecay_airyAi superexponentialDecay_deriv_airyAi
+    superexponentialDecay_deriv_airyAi 1 R
 
 end TauCeti

@@ -55,6 +55,8 @@ one; in the limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel
 * `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
   superexponentially together with their derivatives.
 * `Measurable.tailSkewKernel`: for measurable `f` and `g` the entries are measurable.
+* `TauCeti.exists_forall_norm_tailSkewKernel_le`: the entries are bounded on compact sets, for `f`
+  and `g` which decay superexponentially together with their derivatives.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g`, each with a
   common exponential tail of positive rate, and `γ n → γ`, then the entries of the kernels other
   than the upper left one converge locally uniformly. The two rates may be different.
@@ -172,15 +174,12 @@ derivative in the first variable. -/
 private theorem hasDerivAt_tailSkewKernel_one_one_add_sign (γ x y : ℝ) :
     HasDerivAt (fun x ↦ tailSkewKernel f g γ x y 1 1 + (SignType.sign (x - y) : ℝ) / 2)
       (tailSkewKernel f g γ x y 0 1) x := by
-  have hP {u : ℝ → ℝ} (hu : SuperexponentialDecay u) :
-      HasDerivAt (tailTranslate fun s ↦ ∫ t in Ioi s, u t) (-tailTranslate u x) x := by
-    refine (hu.integral_Ioi.hasDerivAt_tailTranslate hu.neg hu.hasDerivAt_integral_Ioi
-      x).congr_deriv ?_
-    simpa only [neg_one_mul, neg_one_smul] using tailTranslate_const_mul u (-1) x
   have h := (((((hg.hasDerivAt_integral_Ioi x).const_sub (∫ t in Ioi y, g t)).const_mul γ).add
     ((hg.hasDerivAt_integral_Ioi x).mul_const (∫ t in Ioi y, f t))).sub
-      ((hP hg).inner ℝ (hasDerivAt_const x (tailTranslate f y)))).sub
-        ((hP hf).inner ℝ (hasDerivAt_const x (tailTranslate g y))) |>.div_const 2
+      ((hg.hasDerivAt_tailTranslate_integral_Ioi x).inner ℝ
+        (hasDerivAt_const x (tailTranslate f y)))).sub
+          ((hf.hasDerivAt_tailTranslate_integral_Ioi x).inner ℝ
+            (hasDerivAt_const x (tailTranslate g y))) |>.div_const 2
   simp only [tailSkewKernel_apply_one_one, sub_add_cancel]
   refine h.congr_deriv ?_
   rw [tailSkewKernel_apply_zero_one]
@@ -301,6 +300,29 @@ theorem continuous_tailSkewKernel_one_one_add_sign (γ : ℝ) : Continuous fun p
           (hf.continuous_tailTranslate.comp continuous_snd))).sub
             ((hf₀.continuous_tailTranslate.comp continuous_fst).inner
               (hg.continuous_tailTranslate.comp continuous_snd)) |>.div_const 2
+
+/-- If `f`, `g` and their derivatives decay superexponentially, then the entries of the matrix
+kernel have a common bound on `[-R, R]²`. -/
+theorem exists_forall_norm_tailSkewKernel_le (hf' : SuperexponentialDecay (deriv f))
+    (hg' : SuperexponentialDecay (deriv g)) (γ R : ℝ) :
+    ∃ C, ∀ x ∈ Icc (-R) R, ∀ y ∈ Icc (-R) R, ∀ σ τ, ‖tailSkewKernel f g γ x y σ τ‖ ≤ C := by
+  have hQ : IsCompact (Icc (-R) R ×ˢ Icc (-R) R) := isCompact_Icc.prod isCompact_Icc
+  obtain ⟨C₁, h₁⟩ := hQ.exists_bound_of_continuousOn
+    (continuous_tailSkewKernel_zero_zero hf hg hf' hg' γ).continuousOn
+  obtain ⟨C₂, h₂⟩ := hQ.exists_bound_of_continuousOn
+    (continuous_tailSkewKernel_zero_one hf hg γ).continuousOn
+  obtain ⟨C₃, h₃⟩ := hQ.exists_bound_of_continuousOn
+    (continuous_tailSkewKernel_one_one_add_sign hf hg γ).continuousOn
+  refine ⟨max C₁ (max C₂ (C₃ + 1 / 2)), fun x hx y hy σ τ ↦ ?_⟩
+  fin_cases σ <;> fin_cases τ <;> simp only [Fin.zero_eta, Fin.mk_one,
+    tailSkewKernel_apply_one_zero, norm_neg, le_max_iff]
+  · exact .inl (h₁ (x, y) ⟨hx, hy⟩)
+  · exact .inr (.inl (h₂ (x, y) ⟨hx, hy⟩))
+  · exact .inr (.inl (h₂ (y, x) ⟨hy, hx⟩))
+  · -- the jump on the diagonal is at most `1 / 2`
+    rw [← add_sub_cancel_right (tailSkewKernel f g γ x y 1 1) ((SignType.sign (x - y) : ℝ) / 2)]
+    exact .inr (.inr ((norm_sub_le _ _).trans
+      (add_le_add (h₃ (x, y) ⟨hx, hy⟩) (abs_sign_div_two_le _))))
 
 end Regularity
 
