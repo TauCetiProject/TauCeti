@@ -64,13 +64,16 @@ values in a disc of radius `r ψ`. Then `A` is covered by at most `∏ ψ, (1 + 
 translates of the chord set of `B` by points of `A`, where `w ψ` is the width at `ψ`. A width may
 be zero if the corresponding radius is; the factor of `ψ` is then `1`. -/
 theorem exists_finset_subset_biUnion_vadd_chordSet (B : BohrSet G) {A : Set G}
-    {c : AddChar G Circle → ℂ} {r : AddChar G Circle → ℝ} (hr : ∀ ψ ∈ B.frequencies, 0 ≤ r ψ)
+    {c : AddChar G Circle → ℂ} {r : AddChar G Circle → ℝ}
     (hr0 : ∀ ψ ∈ B.frequencies, B.width ψ = 0 → r ψ = 0)
     (hA : ∀ x ∈ A, ∀ ψ ∈ B.frequencies, ‖(ψ x : ℂ) - c ψ‖ ≤ r ψ) :
     ∃ F : Finset G, (F : Set G) ⊆ A ∧
       (#F : ℝ) ≤ ∏ ψ ∈ B.frequencies, (1 + 2 * r ψ / B.width ψ) ^ 2 ∧
       A ⊆ ⋃ a ∈ F, a +ᵥ B.chordSet := by
   classical
+  obtain rfl | ⟨x₀, hx₀⟩ := A.eq_empty_or_nonempty
+  · exact ⟨∅, by simp, by simpa using Finset.prod_nonneg fun _ _ ↦ sq_nonneg _, by simp⟩
+  have hr (ψ : B.frequencies) : 0 ≤ r ψ := (norm_nonneg _).trans (hA x₀ hx₀ ψ ψ.property)
   -- At a frequency of width zero the net may be taken at any scale, since the radius is zero.
   let w (ψ : B.frequencies) : ℝ := if B.width ψ = 0 then 1 else B.width ψ
   have hw (ψ : B.frequencies) : 0 < w ψ := by
@@ -79,7 +82,7 @@ theorem exists_finset_subset_biUnion_vadd_chordSet (B : BohrSet G) {A : Set G}
     · simpa [w, h] using pos_iff_ne_zero.2 h
   obtain ⟨F, hFA, hcard, hF⟩ := exists_finset_subset_forall_dist_le_of_mem_closedBall
     (E := fun _ : B.frequencies ↦ ℂ) (f := fun ψ x ↦ (ψ.val x : ℂ)) (x := fun ψ ↦ c ψ)
-    (r := fun ψ ↦ r ψ) (fun ψ ↦ hr ψ ψ.property) hw fun a ha ψ ↦
+    (r := fun ψ ↦ r ψ) hr hw fun a ha ψ ↦
       mem_closedBall_iff_norm.2 (hA a ha ψ ψ.property)
   refine ⟨F, hFA, hcard.trans_eq ?_, fun x hx ↦ ?_⟩
   · rw [← Finset.prod_coe_sort B.frequencies]
@@ -105,8 +108,7 @@ theorem exists_finset_biUnion_vadd_chordSet_eq_univ {B : BohrSet G} (hB : ∀ ψ
     ∃ F : Finset G, (#F : ℝ) ≤ ∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2 ∧
       ⋃ a ∈ F, a +ᵥ B.chordSet = Set.univ := by
   obtain ⟨F, -, hcard, hF⟩ := B.exists_finset_subset_biUnion_vadd_chordSet (A := Set.univ)
-    (c := 0) (r := 1) (fun _ _ ↦ zero_le_one)
-    (fun ψ hψ h ↦ absurd h ((width_pos_iff hψ).2 (hB ψ)).ne') (by simp)
+    (c := 0) (r := 1) (fun ψ hψ h ↦ absurd h ((width_pos_iff hψ).2 (hB ψ)).ne') (by simp)
   exact ⟨F, by simpa using hcard, Set.univ_subset_iff.1 hF⟩
 
 /-- The chord set of the dilate `ρ • B` is covered by at most `(1 + 2 ρ) ^ (2 * rank B)` translates
@@ -116,7 +118,7 @@ theorem exists_finset_chordSet_smul_subset (ρ : ℝ≥0) (B : BohrSet G) :
       (#F : ℝ) ≤ (1 + 2 * ρ : ℝ) ^ (2 * B.rank) ∧
       (ρ • B).chordSet ⊆ ⋃ a ∈ F, a +ᵥ B.chordSet := by
   obtain ⟨F, hFA, hcard, hF⟩ := B.exists_finset_subset_biUnion_vadd_chordSet
-    (A := (ρ • B).chordSet) (c := 1) (r := fun ψ ↦ ρ * B.width ψ) (fun _ _ ↦ by positivity)
+    (A := (ρ • B).chordSet) (c := 1) (r := fun ψ ↦ ρ * B.width ψ)
     (fun ψ _ h ↦ by simp [h]) fun x hx ↦ mem_chordSet_smul.1 hx
   refine ⟨F, hFA, hcard.trans ?_, hF⟩
   rw [pow_mul, ← card_frequencies, ← Finset.prod_const]
@@ -181,12 +183,18 @@ theorem measure_chordSet_smul_le (ρ : ℝ≥0) (B : BohrSet G) :
   gcongr
   simpa using ENNReal.ofReal_le_ofReal hcard
 
-/-- **The doubling bound for Bohr sets.** For a finite translation-invariant measure, doubling the
-widths of a Bohr set multiplies the measure of its chord set by at most `25 ^ rank B`. -/
-theorem measureReal_chordSet_two_smul_le [IsFiniteMeasure μ] (B : BohrSet G) :
+/-- **The doubling bound for Bohr sets.** For a translation-invariant measure, doubling the widths
+of a Bohr set multiplies the measure of its chord set by at most `25 ^ rank B`. If the chord set has
+infinite measure, both sides are zero by the convention for `μ.real`; `measure_chordSet_smul_le` is
+the version with values in `ℝ≥0∞`. -/
+theorem measureReal_chordSet_two_smul_le (B : BohrSet G) :
     μ.real ((2 : ℝ≥0) • B).chordSet ≤ 25 ^ B.rank * μ.real B.chordSet := by
+  by_cases hB : μ B.chordSet = ∞
+  · have h2 : μ ((2 : ℝ≥0) • B).chordSet = ∞ :=
+      measure_mono_top (chordSet_mono (le_smul_self one_le_two B)) hB
+    simp [measureReal_def, hB, h2]
   have h := measure_chordSet_smul_le (μ := μ) 2 B
-  rw [← ofReal_measureReal (s := B.chordSet), ← ENNReal.ofReal_mul (by positivity)] at h
+  rw [← ofReal_measureReal hB, ← ENNReal.ofReal_mul (by positivity)] at h
   refine (ENNReal.toReal_le_of_le_ofReal (by positivity) h).trans_eq ?_
   rw [pow_mul]
   norm_num
