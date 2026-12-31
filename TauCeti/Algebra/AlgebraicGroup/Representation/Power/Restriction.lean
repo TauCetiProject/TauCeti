@@ -175,6 +175,7 @@ theorem repDiagonalRestrictProjective_map_toLinearMap {W : PowerRep R H I} (g : 
   simp only [repDiagonalRestrictProjective, Functor.comp_map,
     repRestrictProjective_map_toLinearMap, PowerRep.diagonal, repPullbackProjective_map_hom,
     repPullback_map_toLinearMap]
+  -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
   rfl
 
 /-- Evaluation at one identifies maps from the unit with invariant vectors. -/
@@ -217,6 +218,7 @@ theorem diagonalVectorEquiv_comp_map {W : PowerRep R H I} (g : V ⟶ W)
       g.hom.hom.toLinearMap (diagonalVectorEquiv n V α).val := by
   rw [diagonalVectorEquiv_apply, diagonalVectorEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
     FGComoduleCat.toLinearMap_comp, repDiagonalRestrictProjective_map_toLinearMap]
+  -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
   rfl
 
 -- Transporting the restricted comodule instance uses the noncomputable restriction functor.
@@ -243,6 +245,8 @@ private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
     (TensorProduct.lid_tmul (1 : N) (φ m))
   have hres := hco.symm
   rw [Comodule.matrixCoefficient_def (C := N)] at hres
+  -- `σ` is the restricted coaction by definition, and the two coercions of
+  -- `diagonalHom n I` to a linear map agree by definition.
   exact (congrArg₂ Eq hres hr.symm).to_iff.trans
     (TensorProduct.lid R N).injective.eq_iff
 
@@ -287,6 +291,7 @@ theorem diagonalFunctionalEquiv_map_comp {W : PowerRep R H I} (g : V ⟶ W)
   rw [diagonalFunctionalEquiv_apply, diagonalFunctionalEquiv_apply,
     ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
     repDiagonalRestrictProjective_map_toLinearMap]
+  -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
   rfl
 
 end CommHopfAlgCat

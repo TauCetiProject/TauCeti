@@ -68,12 +68,16 @@ noncomputable def excursionPairing (γ : I → Γ) :
       rw [LinearEquiv.apply_symm_apply]
       apply Subtype.ext
       rw [diagonalVectorEquiv_comp_map, LinearEquiv.apply_symm_apply]
+      -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
+      -- The underlying comodule morphism of `g` is `i` by definition.
       rfl
     · apply congrArg
       apply (diagonalFunctionalEquiv n ⟨V, hV⟩).injective
       rw [LinearEquiv.apply_symm_apply]
       apply Subtype.ext
       rw [diagonalFunctionalEquiv_map_comp, LinearEquiv.apply_symm_apply]
+      -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
+      -- The underlying comodule morphism of `g` is `i` by definition.
       rfl
 
 /-- At the vector and functional of a datum the pairing gives its excursion operator. -/
