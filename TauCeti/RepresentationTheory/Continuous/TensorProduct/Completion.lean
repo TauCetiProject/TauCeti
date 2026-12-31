@@ -122,8 +122,8 @@ section Inclusions
 
 variable (π ρ)
 
-/-- **A vector of the second factor embeds the first one.** For `w` in the space of `ρ`, the map
-`v ↦ v ⊗ w` intertwines `π` with the restriction of `π ⊠̂ ρ` to the first factor `G` of `G × H`. -/
+/-- **The intertwining map `v ↦ v ⊗ w`.** For `w` in the space of `ρ`, the map `v ↦ v ⊗ w` intertwines
+`π` with the restriction of `π ⊠̂ ρ` to the first factor `G` of `G × H`. -/
 def externalTensorInl (w : W) : π →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H) where
   toContinuousLinearMap := (tmulCLM 𝕜 V W).flip w
   isIntertwining' g := by ext v; simp
@@ -139,8 +139,8 @@ theorem toContinuousLinearMap_externalTensorInl (w : W) :
     (π.externalTensorInl ρ w).toContinuousLinearMap = (tmulCLM 𝕜 V W).flip w :=
   (rfl)
 
-/-- **A vector of the first factor embeds the second one.** For `v` in the space of `π`, the map
-`w ↦ v ⊗ w` intertwines `ρ` with the restriction of `π ⊠̂ ρ` to the second factor `H` of `G × H`. -/
+/-- **The intertwining map `w ↦ v ⊗ w`.** For `v` in the space of `π`, the map `w ↦ v ⊗ w` intertwines
+`ρ` with the restriction of `π ⊠̂ ρ` to the second factor `H` of `G × H`. -/
 def externalTensorInr (v : V) : ρ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H) where
   toContinuousLinearMap := tmulCLM 𝕜 V W v
   isIntertwining' h := by ext w; simp
