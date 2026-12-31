@@ -41,6 +41,8 @@ For trivial actions, `H1EquivOfSmulEqSelf_explicitMap1` describes the pullback o
 character `χ : G → M` goes to `f ∘ χ ∘ φ : H → N`.
 On `H²`, restriction to `S` followed by pullback along the inclusion `T ≤ S` is restriction to `T`
 (`explicitMap2_subgroupInclusion_explicitRes2`).
+Restriction to a subgroup commutes with coefficient maps on `H²`
+(`explicitRes2_explicitCoeff2`).
 The constructions
 `explicitCoeff1Equiv` and
 `explicitCoeff2Equiv` upgrade a continuous equivariant additive equivalence of coefficient modules
@@ -1262,6 +1264,30 @@ theorem explicitCoeff2_bijective [ContinuousMul G] [DiscreteTopology M] {N : Typ
   rwa [e] at h
 
 end CoefficientMaps
+
+section RestrictionCoefficient
+
+variable {G : Type uG} [Group G] [TopologicalSpace G] [ContinuousMul G]
+  {M : Type uM} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+  {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+  [DistribMulAction G N] [ContinuousSMul G N]
+
+/-- **Restriction commutes with coefficient maps** in degree two: for a subgroup `S` of `G` and a
+continuous equivariant `f : M →+[G] N`, restricting the image of `x` under `f` to `S` gives the
+image of the restriction of `x` under any `S`-equivariant map `fS` with the same values as `f`. -/
+theorem explicitRes2_explicitCoeff2 (S : Subgroup G) [ContinuousMul S] (f : M →+[G] N)
+    (hf : Continuous f) (fS : M →+[S] N) (hfS : ∀ m, fS m = f m) (x : H2 G M) :
+    explicitRes2 G N S (explicitCoeff2 G M f hf x) =
+      explicitCoeff2 S M fS (hf.congr fun m ↦ (hfS m).symm) (explicitRes2 G M S x) := by
+  rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, explicitCoeff2_eq_explicitMap2,
+    explicitCoeff2_eq_explicitMap2, ← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply]
+  refine (DFunLike.congr_fun (explicitMap2_comp ..).symm x).trans
+    (Eq.trans ?_ (DFunLike.congr_fun (explicitMap2_comp ..) x))
+  exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
+    (ContinuousMonoidHom.ext fun _ ↦ rfl) (AddMonoidHom.ext fun m ↦ (hfS m).symm)) x
+
+end RestrictionCoefficient
 
 section Norm
 

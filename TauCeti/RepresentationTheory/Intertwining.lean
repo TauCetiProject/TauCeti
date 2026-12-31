@@ -121,6 +121,18 @@ public section
 
 namespace Representation.IntertwiningMap
 
+/-- The underlying map of the equivalence obtained from a bijective intertwiner
+is the original intertwiner. -/
+@[simp]
+theorem toIntertwiningMap_ofBijective {R G V W : Type*} [CommSemiring R] [Monoid G]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    {ρ : Representation R G V} {σ : Representation R G W}
+    (f : IntertwiningMap ρ σ) (hf : Function.Bijective f) :
+    (f.ofBijective hf).toIntertwiningMap = f := by
+  apply DFunLike.ext
+  intro x
+  rw [Equiv.coe_toIntertwiningMap, coe_ofBijective]
+
 /-- An intertwining map `f` from `ρ` to `σ` carries the operator `ρ g - 1` to `σ g - 1`. -/
 theorem toLinearMap_comp_sub_one {k G V W : Type*} [Semiring k] [Monoid G]
     [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]

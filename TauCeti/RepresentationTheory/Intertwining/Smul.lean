@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Rescaling an equivalence of representations by a unit
@@ -29,13 +29,15 @@ noncomputable def smulOfUnit : ρ.Equiv σ :=
     (e.toLinearEquiv.trans (LinearEquiv.smulOfUnit c)).bijective
 
 @[simp]
-theorem smulOfUnit_apply (v : V) : e.smulOfUnit c v = (c : R) • e v := by
-  rfl
+theorem smulOfUnit_toIntertwiningMap :
+    (e.smulOfUnit c).toIntertwiningMap = (c : R) • e.toIntertwiningMap :=
+  IntertwiningMap.toIntertwiningMap_ofBijective ((c : R) • e.toIntertwiningMap)
+    (e.toLinearEquiv.trans (LinearEquiv.smulOfUnit c)).bijective
 
 @[simp]
-theorem smulOfUnit_toIntertwiningMap :
-    (e.smulOfUnit c).toIntertwiningMap = (c : R) • e.toIntertwiningMap := by
-  rfl
+theorem smulOfUnit_apply (v : V) : e.smulOfUnit c v = (c : R) • e v := by
+  rw [← coe_toIntertwiningMap, smulOfUnit_toIntertwiningMap, IntertwiningMap.smul_apply,
+    coe_toIntertwiningMap]
 
 /-- Scaling by the identity leaves an equivalence unchanged. -/
 @[simp]

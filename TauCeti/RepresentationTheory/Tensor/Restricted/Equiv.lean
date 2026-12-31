@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Rescale
-public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Intertwining.Smul
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 
@@ -34,6 +33,28 @@ open scoped RestrictedProduct TensorProduct
 
 namespace Representation
 
+section
+
+variable {ι : Type*} {l : Filter ι} {R : Type*} [Semiring R]
+  {G : ι → Type*} [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)}
+  {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
+  {W' : ι → Type*} [∀ i, AddCommMonoid (W' i)] [∀ i, Module R (W' i)]
+  {ρ : ∀ i, Representation R (G i) (W i)} {σ : ∀ i, Representation R (G i) (W' i)}
+  {w : ∀ i, W i} {w' : ∀ i, W' i}
+  (hw : ∀ᶠ i in l, ∀ g ∈ K i, ρ i g (w i) = w i)
+
+include hw in
+/-- Local intertwiners that carry almost every reference vector to its counterpart
+also transport the eventual fixed-vector condition. -/
+theorem IntertwiningMap.eventually_fixed (f : ∀ i, (ρ i).IntertwiningMap (σ i))
+    (hf : ∀ᶠ i in l, f i (w i) = w' i) :
+    ∀ᶠ i in l, ∀ g ∈ K i, σ i g (w' i) = w' i := by
+  filter_upwards [hw, hf] with i hi he
+  intro g hg
+  rw [← he, ← (f i).isIntertwining, hi g hg]
+
+end
+
 variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R]
   {G : ι → Type*} [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)}
   {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
@@ -41,17 +62,6 @@ variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R]
   {ρ : ∀ i, Representation R (G i) (W i)} {σ : ∀ i, Representation R (G i) (W' i)}
   {w v : ∀ i, W i} {w' : ∀ i, W' i}
   (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i)
-
-include hw in
-omit [DecidableEq ι] in
-/-- Local intertwiners that carry almost every reference vector to its counterpart
-also transport the eventual fixed-vector condition. -/
-theorem IntertwiningMap.eventually_fixed (f : ∀ i, (ρ i).IntertwiningMap (σ i))
-    (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) :
-    ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i := by
-  filter_upwards [hw, hf] with i hi he
-  intro g hg
-  rw [← he, ← (f i).isIntertwining, hi g hg]
 
 /-- A family of local intertwiners preserving almost all references acts factor by factor. -/
 def IntertwiningMap.restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
@@ -116,9 +126,10 @@ theorem IntertwiningMap.restrictedTensor_comp
 /-- The tensor equivalence acts by the tensor product of the underlying intertwiners. -/
 @[simp]
 theorem Equiv.restrictedTensor_toIntertwiningMap
-    (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i)
     (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite) :
-    (Equiv.restrictedTensor hw hw' e he).toIntertwiningMap =
+    (Equiv.restrictedTensor hw
+      (IntertwiningMap.eventually_fixed hw (fun i ↦ (e i).toIntertwiningMap)
+        (eventually_cofinite.mpr he)) e he).toIntertwiningMap =
       IntertwiningMap.restrictedTensor hw (fun i ↦ (e i).toIntertwiningMap)
         (eventually_cofinite.mpr he) := by
   apply IntertwiningMap.toLinearMap_injective
@@ -127,20 +138,20 @@ theorem Equiv.restrictedTensor_toIntertwiningMap
   rw [IntertwiningMap.coe_toLinearMap, IntertwiningMap.coe_toLinearMap,
     Equiv.coe_toIntertwiningMap, Equiv.restrictedTensor_tprod,
     IntertwiningMap.restrictedTensor_tprod]
-  rfl
+  simp only [Equiv.coe_toIntertwiningMap]
 
 /-- A family of bijective intertwiners gives a bijective map, even if finitely many
 references do not match. -/
 theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
     (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) (hb : ∀ i, Function.Bijective (f i)) :
     Function.Bijective (IntertwiningMap.restrictedTensor hw f hf) := by
-  let e i := (f i).ofBijective (hb i)
-  have he : {i | e i (w i) ≠ w' i}.Finite := eventually_cofinite.mp hf
-  let a := Equiv.restrictedTensor hw (IntertwiningMap.eventually_fixed hw f hf) e he
-  have h : a.toIntertwiningMap = IntertwiningMap.restrictedTensor hw f hf :=
-    Equiv.restrictedTensor_toIntertwiningMap hw _ e he
-  rw [← h, Equiv.coe_toIntertwiningMap]
-  exact a.toLinearEquiv.bijective
+  obtain ⟨e, rfl⟩ : ∃ e : ∀ i, (ρ i).Equiv (σ i), (fun i ↦ (e i).toIntertwiningMap) = f :=
+    ⟨fun i ↦ (f i).ofBijective (hb i),
+      funext fun i ↦ IntertwiningMap.toIntertwiningMap_ofBijective (f i) (hb i)⟩
+  have he : {i | e i (w i) ≠ w' i}.Finite := by
+    simpa only [Equiv.coe_toIntertwiningMap] using eventually_cofinite.mp hf
+  rw [← Equiv.restrictedTensor_toIntertwiningMap hw e he, Equiv.coe_toIntertwiningMap]
+  exact EquivLike.bijective _
 
 /-- Rescaling every reference vector by a specified unit gives an equivalence. -/
 def restrictedTensorRescale (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
@@ -198,14 +209,18 @@ theorem restrictedTensorRescale_one :
     restrictedTensorRescale hw (fun _ ↦ 1) (fun _ ↦ (one_smul R _).symm) = .refl _ := by
   apply Equiv.toLinearEquiv_injective
   rw [restrictedTensorRescale_toLinearEquiv, rescale_one]
-  rfl
+  ext v
+  rw [Equiv.toLinearEquiv_apply, Equiv.coe_toIntertwiningMap, Equiv.refl_apply,
+    LinearEquiv.refl_apply]
 
 /-- Two successive changes of references use the product of their units. -/
 @[simp]
 theorem restrictedTensorRescale_trans {u : ∀ i, W i}
-    (hv : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (v i) = v i)
     (c d : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) (hd : ∀ i, u i = (d i : R) • v i) :
-    (restrictedTensorRescale hw c hc).trans (restrictedTensorRescale hv d hd) =
+    (restrictedTensorRescale hw c hc).trans
+      (restrictedTensorRescale
+        (IntertwiningMap.eventually_fixed hw (fun i ↦ (c i : R) • IntertwiningMap.id (ρ i))
+          (Eventually.of_forall fun i ↦ (hc i).symm)) d hd) =
       restrictedTensorRescale hw (c * d) fun i ↦ by simp [hc, hd, smul_smul, mul_comm] := by
   apply Equiv.toLinearEquiv_injective
   simp only [Equiv.toLinearEquiv_trans, restrictedTensorRescale_toLinearEquiv, rescale_trans]
