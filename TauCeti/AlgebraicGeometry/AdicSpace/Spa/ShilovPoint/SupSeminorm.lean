@@ -87,16 +87,12 @@ theorem valuation_le_valuation_algebraMap_of_supSeminorm_le (hA : IsAffinoidAlge
         norm_inv, inv_mul_le_one₀ (norm_pos_iff.mpr hc)]
       exact h
     have h1 := valuation_le_one_of_mem_spa y.property (mem_powerBoundedSubring.mpr hpb)
-    have hcc : (y : Spv A).valuation (algebraMap K A c) *
-        (y : Spv A).valuation (algebraMap K A c⁻¹) = 1 := by
-      rw [← map_mul, ← map_mul, mul_inv_cancel₀ hc, map_one, map_one]
-    rw [map_mul] at h1
-    calc (y : Spv A).valuation f
-        = (y : Spv A).valuation (algebraMap K A c) *
-            ((y : Spv A).valuation (algebraMap K A c⁻¹) * (y : Spv A).valuation f) := by
-          rw [← mul_assoc, hcc, one_mul]
-      _ ≤ (y : Spv A).valuation (algebraMap K A c) * 1 := by gcongr
-      _ = (y : Spv A).valuation (algebraMap K A c) := mul_one _
+    -- `y` restricts to a valuation on the field `K`, so `|c⁻¹(y)| = |c(y)|⁻¹` and `|c(y)| ≠ 0`.
+    set w := (y : Spv A).valuation.comap (algebraMap K A)
+    have hinv : (y : Spv A).valuation (algebraMap K A c⁻¹) =
+        ((y : Spv A).valuation (algebraMap K A c))⁻¹ := map_inv₀ w c
+    have hc0 : (y : Spv A).valuation (algebraMap K A c) ≠ 0 := (w.ne_zero_iff).mpr hc
+    rwa [map_mul, hinv, inv_mul_le_one₀ (pos_iff_ne_zero.mpr hc0)] at h1
 
 /-- **The supremum seminorm is attained at a Shilov point.** For a nonzero affinoid `K`-algebra
 `A` with a complete ultrametric algebra norm and `f : A`, there are a Shilov point `x` of
@@ -135,13 +131,12 @@ theorem exists_isShilovPoint_valuation_pow_eq [Nontrivial A] (hA : IsAffinoidAlg
     refine ⟨x, hx, m, by omega, ((u⁻¹ : Kˣ) : K), ?_, ?_⟩
     · rw [Units.val_inv_eq_inv_val, norm_inv]
       exact (eq_inv_of_mul_eq_one_right hum).symm
-    · -- `|u(x)| |f(x)| ^ m = 1 = |u(x)| |u⁻¹(x)|`, and `|u(x)| ≠ 0`.
+    · -- `|u(x)| |f(x)| ^ m = 1`, and `|u⁻¹(x)| = |u(x)|⁻¹` since `x` restricts to `K`.
       have hxg' : (x : Spv A).valuation ((u : K) • f ^ m) = 1 := hxg
       rw [Algebra.smul_def, map_mul] at hxg'
-      have huu : (x : Spv A).valuation (algebraMap K A u) *
-          (x : Spv A).valuation (algebraMap K A ((u⁻¹ : Kˣ) : K)) = 1 := by
-        rw [← map_mul, ← map_mul, Units.mul_inv, map_one, map_one]
-      exact mul_left_cancel₀ (left_ne_zero_of_mul_eq_one huu) (hxg'.trans huu.symm)
+      rw [Units.val_inv_eq_inv_val]
+      exact (eq_inv_of_mul_eq_one_right hxg').trans
+        (map_inv₀ ((x : Spv A).valuation.comap (algebraMap K A)) (u : K)).symm
 
 /-- **Comparing a Shilov point with the constants.** For a nonzero affinoid `K`-algebra `A` with a
 complete ultrametric algebra norm and `f : A`, there is a Shilov point `x` of `Spa(A, A°)` such

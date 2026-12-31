@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Specialization
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
+import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 
 /-!
 # Shilov points of an adic spectrum
@@ -194,14 +195,11 @@ theorem exists_isShilovPoint_valuation_eq_one_iff (a : powerBoundedSubring A) :
       exact zero_mem _
     exact ((mk_mem_canonicalSpecialization_asIdeal_iff x a).mp hmem).ne hx
   · -- The canonical reduction is reduced, so the nonzero class of `a` avoids a minimal prime.
-    have hmk : Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a ∉
-        sInf (minimalPrimes (CanonicalReduction A)) := by
-      rw [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced, Ideal.mem_bot,
-        Ideal.Quotient.eq_zero_iff_mem, mem_topologicallyNilpotentIdeal]
-      exact ha
-    rw [Ideal.mem_sInf] at hmk
-    push Not at hmk
-    obtain ⟨𝔭, h𝔭, ha𝔭⟩ := hmk
+    obtain ⟨𝔭, h𝔭, ha𝔭⟩ :=
+      ((⊥ : Ideal (CanonicalReduction A)).notMem_radical_iff_exists_mem_minimalPrimes_notMem
+        (a := Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a)).mp (by
+          rwa [Ideal.radical_bot_of_isReduced, Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem,
+            mem_topologicallyNilpotentIdeal])
     obtain ⟨x, hx, rfl⟩ := exists_isShilovPoint_canonicalSpecialization_eq h𝔭
     rw [mk_mem_canonicalSpecialization_asIdeal_iff, not_lt] at ha𝔭
     exact ⟨x, hx, le_antisymm (valuation_le_one_of_mem_spa x.property a.property) ha𝔭⟩
