@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.SelbergRemainder.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.Chebyshev.Integrability
@@ -64,13 +65,6 @@ open Finset
 open scoped ArithmeticFunction.vonMangoldt Chebyshev
 
 namespace TauCeti
-
-/-- `eⁿ ≤ 2.7182818286ⁿ`, from Mathlib's upper bound for `e`; used to compare `eⁿ` with numerals.
--/
-private theorem exp_natCast_le (n : ℕ) : Real.exp n ≤ 2.7182818286 ^ n := by
-  rw [← Real.exp_one_pow]
-  gcongr
-  exact Real.exp_one_lt_d9.le
 
 /-! ### Ramaré's Lemma 5.1 -/
 
@@ -148,7 +142,7 @@ private theorem sum_vonMangoldt_div_mul_log_div_le_of_three_le {c₁ D T : ℝ}
   -- `log D ≥ 2`, since `e² < 9 ≤ D`.
   have hL2 : 2 ≤ Real.log D := by
     rw [Real.le_log_iff_exp_le hD0]
-    have := exp_natCast_le 2
+    have := Real.exp_le_pow_of_exp_one_le (n := 2) Real.exp_one_lt_d9.le le_rfl
     norm_num at this
     nlinarith [(Real.le_sqrt' hT0).1 hTD]
   -- On `[1, T]` the logarithm `u(t) = log D - log t` is at least `log D / 2 ≥ 1`.
@@ -374,7 +368,7 @@ private theorem abs_integral_psi_sub_div_le_ramare
 /-- `log 1 520 000 ≥ 14`, since `e¹⁴ < 1 520 000`. -/
 private theorem fourteen_le_log : 14 ≤ Real.log 1520000 := by
   rw [Real.le_log_iff_exp_le (by norm_num)]
-  have := exp_natCast_le 14
+  have := Real.exp_le_pow_of_exp_one_le (n := 14) Real.exp_one_lt_d9.le le_rfl
   norm_num at this
   linarith
 
@@ -415,7 +409,7 @@ theorem abs_psi_sub_le_ramare
   rcases le_or_gt x 3430190 with h | h
   · exact hψ₇ x hx h
   have he : Real.exp 22 ≤ 1e10 := by
-    have := exp_natCast_le 22
+    have := Real.exp_le_pow_of_exp_one_le (n := 22) Real.exp_one_lt_d9.le le_rfl
     norm_num at this
     linarith
   refine (hψ₂ x h.le (h22.trans he)).trans ?_
