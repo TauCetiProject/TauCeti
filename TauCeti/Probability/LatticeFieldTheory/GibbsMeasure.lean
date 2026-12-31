@@ -603,8 +603,9 @@ theorem gibbsMeasure_map_restrict [SigmaFinite ρ] [NeZero ρ] {J : Sym2 V → �
     (hZ : partitionFunction (J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V)) ρ ≠ ∞) :
     (gibbsMeasure J ρ).map Λ.restrict = gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ := by
   set e : Λ ⊕ {x // x ∉ Λ} ≃ V := Equiv.sumCompl (· ∈ Λ) with he
-  have hinter (x : Λ) (y : {x // x ∉ Λ}) : (J ∘ Sym2.map e) s(.inl x, .inr y) = 0 :=
-    hJ x x.property y y.property
+  have hinter (x : Λ) (y : {x // x ∉ Λ}) : (J ∘ Sym2.map e) s(.inl x, .inr y) = 0 := by
+    simpa only [Function.comp_apply, Sym2.map_mk, he, Equiv.sumCompl_apply_inl,
+      Equiv.sumCompl_apply_inr] using hJ x x.property y y.property
   have hinl : (J ∘ Sym2.map e) ∘ Sym2.map .inl = J ∘ Sym2.map ((↑) : Λ → V) := by
     ext p
     induction p with

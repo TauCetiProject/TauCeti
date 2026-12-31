@@ -27,9 +27,9 @@ The switching lemma with `A = B` the set of both sites and `J ≥ 0` says that t
 currents without sources have a sum containing a current with both sites as sources, that is, are
 not both zero, with probability `tanh J ^ 2`.
 
-For `Λ = {o}` the Simon–Lieb inequality bounds `⟨σ_o σ_y⟩` by `∑_{v ≠ o} J_{ov} ⟨σ_v σ_y⟩`. On two
-sites this is `tanh J ≤ J` for `J ≥ 0`, which is false for `J < 0`: the coupling has to be
-ferromagnetic.
+For `Λ = {o}` and `y ≠ o` the Simon–Lieb inequality bounds `⟨σ_o σ_y⟩` by
+`∑_{v ≠ o} J_{ov} ⟨σ_v σ_y⟩`. On two sites this is `tanh J ≤ J` for `J ≥ 0`, which is false
+for `J < 0`: the coupling has to be ferromagnetic.
 -/
 
 public section

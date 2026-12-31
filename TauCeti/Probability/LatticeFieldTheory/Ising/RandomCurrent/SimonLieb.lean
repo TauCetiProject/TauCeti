@@ -72,7 +72,7 @@ private theorem ofReal_mul_ofReal_eq_tsum_switchedWeight (hJ : ∀ e : Edge V, 0
         switchedWeight J S B n₁ * ENNReal.ofReal (currentWeight J n₁) else 0 := by
   classical
   have hK (e : Edge V) : 0 ≤ S.indicator J e := Set.indicator_apply_nonneg fun _ ↦ hJ e
-  have hsw := switching_lemma_indicator hJ S A B 1
+  have hsw := switching_lemma_indicator S (fun e _ ↦ hJ e) A B 1
   simp only [Pi.one_apply, one_mul] at hsw
   rw [ofReal_sourcePartitionFunction_mul_ofReal hJ hK, hsw]
   refine tsum_congr fun n₁ ↦ ?_

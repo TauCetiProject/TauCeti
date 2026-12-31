@@ -39,8 +39,9 @@ inequality `0 ≤ ⟨σ_A⟩`.
 * `integral_prod_gibbsMeasure_rademacherMeasure_nonneg`: Griffiths' first inequality for Ising
   spins.
 * `one_le_sourcePartitionFunction_empty`: `1 ≤ Z_∅` for a ferromagnetic coupling.
-* `tsum_mul_ofReal_currentWeight_ne_zero_le`: removing one unit of current from a pair `e` bounds a
-  sum over the currents that are nonzero on `e` by `J_e` times a sum with shifted sources.
+* `tsum_mul_ofReal_currentWeight_ne_zero_le`: removing one unit of current from a pair `e` with
+  `J_e ≥ 0` bounds a sum of `G(n) max(w_J(n), 0)`, `G ≥ 0`, over the currents that are nonzero on
+  `e` by `J_e` times such a sum with shifted sources.
 
 ## References
 
@@ -212,10 +213,11 @@ theorem one_le_sourcePartitionFunction_empty (hJ : ∀ e : Edge V, 0 ≤ J e) :
     1 ≤ sourcePartitionFunction J ∅ := by
   simpa using currentWeight_le_sourcePartitionFunction hJ 0
 
-/-- **Removing one unit of current.** Let `J_e ≥ 0`, and let `G` be a factor that does not increase
-when one unit of current is added on the pair `e`. The sum of `G(n) w_J(n)` over the currents `n`
-with sources `A` and `n_e ≠ 0` is at most `J_e` times the sum of `G(n) w_J(n)` over the currents
-with sources `A ∆ ∂e`, where `∂e` consists of the two sites of `e`. -/
+/-- **Removing one unit of current.** Let `J_e ≥ 0` for a pair `e`, and let `G` be a function of
+a current with values in `[0, ∞]` that does not increase when one unit of current is added on `e`.
+The sum of `G(n) max(w_J(n), 0)` over the currents `n` with sources `A` and `n_e ≠ 0` is at most
+`J_e` times the sum of `G(n) max(w_J(n), 0)` over the currents with sources `A ∆ ∂e`, where `∂e`
+consists of the two sites of `e`. The coupling may be negative on the other pairs. -/
 theorem tsum_mul_ofReal_currentWeight_ne_zero_le {e : Edge V} (he : 0 ≤ J e) (A : Finset V)
     {G : Current V → ℝ≥0∞} (hG : ∀ n, G (n + Pi.single e 1) ≤ G n) :
     ∑' n : Current V, (if sources n = A ∧ n e ≠ 0 then

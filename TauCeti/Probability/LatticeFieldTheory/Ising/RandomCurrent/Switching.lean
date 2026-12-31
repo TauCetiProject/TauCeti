@@ -27,8 +27,9 @@ Both sides are sums over the total current `N = n₁ + n₂`. For given `N`, the
 ## Main declarations
 
 * `switching_lemma`: the switching lemma. It is the case `S = Set.univ` of
-  `switching_lemma_indicator`, where the second current is carried by a set `S` of pairs and the
-  current with sources `B` is sought below the part of `n₁ + n₂` on `S`.
+  `switching_lemma_indicator`, where the second current is carried by a set `S` of pairs, the
+  coupling is nonnegative on `S`, and the current with sources `B` is sought below the part of
+  `n₁ + n₂` on `S`.
 * `TauCeti.LatticeFieldTheory.currentLaw J D`: the law `P^D` of a random current with sources `D`,
   with mass `w_J(n) / Z_D` at each `n` with `∂n = D`. It is a probability measure when `0 < Z_D`
   (`isProbabilityMeasure_currentLaw`).
@@ -61,9 +62,10 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 
 open scoped Classical in
 /-- The part of a sum over pairs of currents with a given total current `N`, in terms of binomial
-coefficients. The second current is carried by the set `S` of pairs. -/
-private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e) (S : Set (Sym2 V))
-    (A B : Finset V) (N : Current V) (c : ℝ≥0∞) :
+coefficients. The second current is carried by the set `S` of pairs, on which the coupling is
+nonnegative. -/
+private theorem sum_Iic_mul_ofReal_currentWeight (S : Set (Sym2 V))
+    (hJ : ∀ e : Edge V, e.val ∈ S → 0 ≤ J e) (A B : Finset V) (N : Current V) (c : ℝ≥0∞) :
     ∑ m ∈ Iic N, (if sources (N - m) = A ∧ sources m = B then
         c * ENNReal.ofReal (currentWeight J (N - m)) *
           ENNReal.ofReal (currentWeight (S.indicator J) m) else 0) =
@@ -85,9 +87,14 @@ private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e
   have hweight {m : Current V} (hm : m ≤ N') :
       ENNReal.ofReal (currentWeight J (N - m)) * ENNReal.ofReal (currentWeight J m) =
         ENNReal.ofReal (currentWeight J N) * (multiIndexChoose N' m : ℝ≥0∞) := by
-    rw [← ENNReal.ofReal_mul (currentWeight_nonneg hJ _), currentWeight_mul_currentWeight,
-      tsub_add_cancel_of_le (hm.trans hN'N), hchoose hm,
-      ENNReal.ofReal_mul (currentWeight_nonneg hJ _), ENNReal.ofReal_natCast]
+    have hm₀ : 0 ≤ currentWeight J m := by
+      have h := currentWeight_nonneg (J := S.indicator J)
+        (fun e ↦ Set.indicator_apply_nonneg (hJ e)) m
+      rwa [currentWeight_indicator, ite_eq_left ((hle (hm.trans hN'N)).1 hm)] at h
+    have hw := currentWeight_mul_currentWeight J (N - m) m
+    rw [tsub_add_cancel_of_le (hm.trans hN'N), hchoose hm] at hw
+    rw [← ENNReal.ofReal_mul' hm₀, hw, ENNReal.ofReal_mul' (Nat.cast_nonneg _),
+      ENNReal.ofReal_natCast]
   calc _ = ∑ m ∈ Iic N, if sources N = A ∆ B then (if m ≤ N' then (if sources m = B then
           c * ENNReal.ofReal (currentWeight J N) *
             (multiIndexChoose N' m : ℝ≥0∞) else 0) else 0) else 0 := by
@@ -106,15 +113,16 @@ private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e
         · exact sum_const_zero
 
 open scoped Classical in
-/-- **The switching lemma with a restricted second current.** Let `J` be a ferromagnetic coupling
-and `S` a set of pairs of sites. For sets `A` and `B` of sites and a function `F` of a current with
-values in `[0, ∞]`, the sum of `F(n₁ + n₂) w(n₁) w(n₂)` over the currents `n₁` with sources `A` and
-the currents `n₂` carried by `S` with sources `B` is the same sum over the pairs with `∂n₁ = A ∆ B`
-and `∂n₂ = ∅` for which the part of `n₁ + n₂` on `S` admits a current `m` below it with sources `B`.
-The condition that `S` carries `n₂` is expressed through the coupling `S.indicator J`, see
-`currentWeight_indicator`. -/
-theorem switching_lemma_indicator (hJ : ∀ e : Edge V, 0 ≤ J e) (S : Set (Sym2 V))
-    (A B : Finset V) (F : Current V → ℝ≥0∞) :
+/-- **The switching lemma with a restricted second current.** Let `S` be a set of pairs of sites,
+and let the coupling `J` be nonnegative on `S`. Let `w⁺(n) = max(w_J(n), 0)`; if `J` is
+ferromagnetic, this is the weight of `n`. For sets `A` and `B` of sites and a function `F` of a
+current with values in `[0, ∞]`, the sum of `F(n₁ + n₂) w⁺(n₁) w⁺(n₂)` over the
+currents `n₁` with sources `A` and the currents `n₂` carried by `S` with sources `B` is the same sum
+over the pairs with `∂n₁ = A ∆ B` and `∂n₂ = ∅` for which the part of `n₁ + n₂` on `S` admits a
+current `m` below it with sources `B`. The condition that `S` carries `n₂` is
+expressed through the coupling `S.indicator J`, see `currentWeight_indicator`. -/
+theorem switching_lemma_indicator (S : Set (Sym2 V))
+    (hJ : ∀ e : Edge V, e.val ∈ S → 0 ≤ J e) (A B : Finset V) (F : Current V → ℝ≥0∞) :
     ∑' (n₁ : Current V) (n₂ : Current V), (if sources n₁ = A ∧ sources n₂ = B then
         F (n₁ + n₂) * ENNReal.ofReal (currentWeight J n₁) *
           ENNReal.ofReal (currentWeight (S.indicator J) n₂) else 0) =
@@ -125,8 +133,8 @@ theorem switching_lemma_indicator (hJ : ∀ e : Edge V, 0 ≤ J e) (S : Set (Sym
   rw [tsum_tsum_eq_tsum_sum_Iic, tsum_tsum_eq_tsum_sum_Iic]
   refine tsum_congr fun N ↦ ?_
   have hN (m) (hm : m ∈ Iic N) : N - m + m = N := tsub_add_cancel_of_le (mem_Iic.1 hm)
-  have hL := sum_Iic_mul_ofReal_currentWeight hJ S A B N (F N)
-  have hR := sum_Iic_mul_ofReal_currentWeight hJ S (A ∆ B) ∅ N (F N)
+  have hL := sum_Iic_mul_ofReal_currentWeight S hJ A B N (F N)
+  have hR := sum_Iic_mul_ofReal_currentWeight S hJ (A ∆ B) ∅ N (F N)
   rw [← bot_eq_empty, symmDiff_bot, bot_eq_empty] at hR
   rw [sum_congr rfl fun m hm ↦ by rw [hN m hm], hL]
   by_cases hB : (Subtype.val ⁻¹' S).indicator N ∈ subcurrentEvent B
@@ -153,7 +161,7 @@ theorem switching_lemma (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) (F : C
           F (n₁ + n₂) * ENNReal.ofReal (currentWeight J n₁) *
             ENNReal.ofReal (currentWeight J n₂) else 0) := by
   simpa only [Set.preimage_univ, Set.indicator_univ] using
-    switching_lemma_indicator hJ Set.univ A B F
+    switching_lemma_indicator Set.univ (fun e _ ↦ hJ e) A B F
 
 /-! ### The law of a random current -/
 
