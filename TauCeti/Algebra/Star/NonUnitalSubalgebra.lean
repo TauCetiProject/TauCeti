@@ -20,7 +20,9 @@ equal to `S.instModule.toSMul`.
 
 This file also provides lattice closure properties of order heredity (`TauCeti.IsHereditary`) for
 `NonUnitalStarSubalgebra`: `⊤` and `⊥` are hereditary, and the infimum `B₁ ⊓ B₂` of two hereditary
-nonunital `⋆`-subalgebras is hereditary.
+nonunital `⋆`-subalgebras is hereditary. Heredity is transitive: a hereditary `⋆`-subalgebra of a
+hereditary `⋆`-subalgebra is hereditary in the ambient algebra
+(`NonUnitalStarSubalgebra.isHereditary_map_subtype`).
 
 Finally, for any element `a`, the elements `star a * x * a` form a nonunital `⋆`-subalgebra
 `NonUnitalStarSubalgebra.starMulMul a`, since
@@ -60,6 +62,24 @@ theorem isHereditary_bot [PartialOrder A] : IsHereditary (⊥ : NonUnitalStarSub
 theorem isHereditary_inf [LE A] {B₁ B₂ : NonUnitalStarSubalgebra R A}
     (h₁ : IsHereditary B₁) (h₂ : IsHereditary B₂) : IsHereditary (B₁ ⊓ B₂) :=
   isHereditary_def.mpr fun _ _ ha hab hb => ⟨h₁.mem_of_le ha hab hb.1, h₂.mem_of_le ha hab hb.2⟩
+
+/-- A nonunital `⋆`-subalgebra is nontrivial exactly when it is not `⊥`. -/
+theorem nontrivial_iff_ne_bot {S : NonUnitalStarSubalgebra R A} : Nontrivial S ↔ S ≠ ⊥ :=
+  (Submodule.nontrivial_iff_ne_bot (p := S.toNonUnitalSubalgebra.toSubmodule)).trans <|
+    (Iff.not NonUnitalAlgebra.toSubmodule_eq_bot).trans
+      (Iff.not NonUnitalStarAlgebra.toNonUnitalSubalgebra_eq_bot)
+
+omit [StarRing R] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] in
+/-- **Heredity is transitive**: a hereditary `⋆`-subalgebra `C` of a hereditary `⋆`-subalgebra `B`
+of `A` is hereditary as a `⋆`-subalgebra of `A`. -/
+theorem isHereditary_map_subtype [PartialOrder A] {B : NonUnitalStarSubalgebra R A}
+    {C : NonUnitalStarSubalgebra R B} (hB : IsHereditary B) (hC : IsHereditary C) :
+    IsHereditary (C.map (NonUnitalStarSubalgebraClass.subtype B)) := by
+  rw [isHereditary_def]
+  rintro a _ ha hac ⟨c, hc, rfl⟩
+  have haB : a ∈ B := hB.mem_of_le ha hac c.property
+  exact ⟨⟨a, haB⟩, hC.mem_of_le (a := ⟨a, haB⟩) (Subtype.coe_le_coe.mp ha)
+    (Subtype.coe_le_coe.mp hac) hc, rfl⟩
 
 section StarMulMul
 

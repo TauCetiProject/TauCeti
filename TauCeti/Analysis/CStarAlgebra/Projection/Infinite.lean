@@ -24,7 +24,9 @@ proper star (for instance a C⋆-algebra) an infinite projection is nonzero
 (`TauCeti.IsInfiniteProjection.ne_zero`), while `p = 0` is properly infinite
 (`TauCeti.isProperlyInfiniteProjection_zero`). A nonzero properly infinite projection is infinite
 (`TauCeti.IsProperlyInfiniteProjection.isInfiniteProjection`): if `vv⋆ = p`, then `ww⋆ ≤ p` and
-`p · ww⋆ = 0` force `ww⋆ = 0`, hence `w = 0` and `p = w⋆w = 0`.
+`p · ww⋆ = 0` force `ww⋆ = 0`, hence `w = 0` and `p = w⋆w = 0`. A projection above an infinite
+projection is infinite (`TauCeti.IsInfiniteProjection.of_le`), and a commutative ring has no
+infinite projection (`TauCeti.not_isInfiniteProjection_of_isMulCommutative`).
 
 Both notions are invariant under Murray–von Neumann equivalence: if `u⋆u = p` and `uu⋆ = q`,
 the witnesses `v` of `p` give witnesses `u v u⋆` of `q`
@@ -106,7 +108,48 @@ theorem IsInfiniteProjection.ne_zero [IsProperStar R] {p : R} (hp : IsInfinitePr
 theorem not_isInfiniteProjection_zero [IsProperStar R] : ¬ IsInfiniteProjection (0 : R) :=
   fun h ↦ h.ne_zero rfl
 
+/-- A commutative ring has no infinite projection, since `v⋆v = vv⋆` for every `v`. -/
+theorem not_isInfiniteProjection_of_isMulCommutative [IsMulCommutative R] (p : R) :
+    ¬ IsInfiniteProjection p := by
+  rintro ⟨-, v, hv, -, hne⟩
+  exact hne (by rw [mul_comm' v, hv])
+
 variable [StarOrderedRing R] [IsProperStar R]
+
+/-- **Infiniteness passes up to larger projections**: if `q ≤ p` are projections and `q` is
+infinite, then so is `p`. If `v⋆v = q` and `vv⋆ < q`, then `w = v + (p - q)` has `w⋆w = p` and
+`ww⋆ = vv⋆ + (p - q) < p`. -/
+theorem IsInfiniteProjection.of_le {p q : R} (hq : IsInfiniteProjection q)
+    (hp : IsStarProjection p) (hqp : q ≤ p) : IsInfiniteProjection p := by
+  obtain ⟨hqq, v, hv, hvq, hne⟩ := hq
+  have hpq : p * q = q := (hqq.le_iff_mul_eq_right hp).mp hqp
+  have hqp' : q * p = q := (hqq.le_iff_mul_eq_left hp).mp hqp
+  have hvq' : v * q = v :=
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le hv.le hqq.isIdempotentElem.eq
+  have hqv : q * v = v :=
+    StarOrderedRing.mul_eq_self_of_mul_star_self_le hvq hqq.isIdempotentElem.eq
+  -- `v` lives in the corner of `q`, so it is killed by `p - q` on both sides.
+  have hvp : v * p = v := by rw [← hvq', mul_assoc, hqp']
+  have hpv : p * v = v := by rw [← hqv, ← mul_assoc, hpq]
+  have h₁ : v * (p - q) = 0 := by rw [mul_sub, hvp, hvq', sub_self]
+  have h₂ : (p - q) * v = 0 := by rw [sub_mul, hpv, hqv, sub_self]
+  have hsa : star (p - q) = p - q := (hp.isSelfAdjoint.sub hqq.isSelfAdjoint).star_eq
+  have hpq₂ : (p - q) * (p - q) = p - q :=
+    ((hqq.le_iff_isIdempotentElem_sub hp).mp hqp).eq
+  have h₃ : star v * (p - q) = 0 := by rw [← hsa, ← star_mul, h₂, star_zero]
+  have h₄ : (p - q) * star v = 0 := by rw [← hsa, ← star_mul, h₁, star_zero]
+  have hww : star (v + (p - q)) * (v + (p - q)) = p := by
+    rw [star_add, hsa, add_mul, mul_add, mul_add, hv, h₃, h₂, hpq₂]
+    abel
+  have hww' : (v + (p - q)) * star (v + (p - q)) = v * star v + (p - q) := by
+    rw [star_add, hsa, add_mul, mul_add, mul_add, h₁, h₄, hpq₂, add_zero, zero_add]
+  refine ⟨hp, v + (p - q), hww, ?_, fun h ↦ hne ?_⟩
+  · rw [hww']
+    calc v * star v + (p - q) ≤ q + (p - q) := add_le_add_left hvq _
+      _ = p := add_sub_cancel q p
+  · rw [hww'] at h
+    calc v * star v = v * star v + (p - q) - (p - q) := (add_sub_cancel_right _ _).symm
+      _ = q := by rw [h, sub_sub_cancel]
 
 /-- A nonzero properly infinite projection is infinite. -/
 theorem IsProperlyInfiniteProjection.isInfiniteProjection {p : R}
