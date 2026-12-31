@@ -72,6 +72,9 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `ComputableReducible.codesJump`,
   `ComputableReducible.admitsLowSolutions`,
   `ComputableReducible.admitsConeAvoidance`: preservation of totality and complexity predicates.
+* `Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible`,
+  `Problem.AdmitsConeAvoidance.not_tj_computableReducible`: nonreducibility of `Problem.tj` for
+  any problem admitting cone avoidance.
 * `id_strongWeihrauchReducible_tj`, `not_tj_omegaModelReducible_id`: strict separation of
   `Problem.id` and `Problem.tj`.
 
@@ -533,6 +536,19 @@ theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
   obtain ⟨Y', hY', hY'avoid⟩ := hQ A C X' hCA hX' hX'A
   obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
   exact ⟨Y, hY, fun hC => hY'avoid (hC.trans hYA)⟩
+
+/-- The Turing jump problem does not `ω`-model reduce to a problem admitting cone avoidance. -/
+theorem Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible
+    {P : Problem} (hP : P.AdmitsConeAvoidance) : ¬ Problem.tj ≤_ω P := by
+  intro h
+  obtain ⟨S, hS, -, -, hnot, hmod⟩ :=
+    hP.exists_isTuringIdeal_modelsProblem_notMem (Set.not_jump_turingReducible ∅)
+  exact hnot (modelsProblem_tj_iff.1 (omegaModelReducible_iff.1 h S hS hmod) ∅ hS.empty_mem)
+
+/-- The Turing jump problem does not computably reduce to a problem admitting cone avoidance. -/
+theorem Problem.AdmitsConeAvoidance.not_tj_computableReducible
+    {P : Problem} (hP : P.AdmitsConeAvoidance) : ¬ Problem.tj ≤_c P :=
+  fun h => hP.not_tj_omegaModelReducible h.omegaModelReducible
 
 /-! ### Universal characterizations and separation of `Problem.id` and `Problem.tj` -/
 
