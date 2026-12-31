@@ -14,6 +14,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.Defs
 
 /-!
@@ -70,6 +71,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   a unit in `𝕎 R[1/p]` (`WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`).
 * `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
   ideal iff its image in `R` is.
+* `WittVector.eq_top_iff_forall_perfectField`: for `p = 0` in `R`, an ideal of `𝕎 R` is the unit
+  ideal iff its image in `R` is not killed by any map to a perfect field of characteristic `p`.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
 * `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
@@ -116,6 +119,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 public section
 
 namespace WittVector
+
+universe u
 
 variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R]
 
@@ -427,6 +432,18 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
   exact quotientPEquiv.toMulEquiv.isDomain_iff
 
 end CharP
+
+/-- For a ring `R` with `p = 0`, an ideal of `𝕎 R` is the unit ideal exactly when no map from `R` to
+a perfect field of characteristic `p` kills the zeroth Witt coordinates of all its elements. -/
+theorem eq_top_iff_forall_perfectField {R : Type u} [CommRing R] (hR : (p : R) = 0)
+    {I : Ideal (𝕎 R)} :
+    I = ⊤ ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : R →+* K),
+      ¬ I.map (constantCoeff (p := p)) ≤ RingHom.ker φ := by
+  rw [← Ideal.eq_top_iff_forall_perfectField hR]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  · have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hR
+    exact map_constantCoeff_eq_top_iff.symm
 
 /-- For a ring map `f : R → S` to a perfect ring with `p = 0`, the image `W(f) x` of a Witt vector
 is divisible by `p ^ n` exactly when `f` kills the first `n` coordinates of `x`. -/

@@ -173,11 +173,7 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
   rw [← fittingIdeal_zero_eq_top_iff (R := 𝕎 A.obj)]
   set I := fittingIdeal (𝕎 A.obj) (RelQuotient Λ' Λ) 0
   have hA := (isReducedFpAlgebra_iff.mp A.property).2
-  rcases subsingleton_or_nontrivial A.obj with hs | hs
-  · exact Subsingleton.elim _ _
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
-  refine WittVector.map_constantCoeff_eq_top_iff.mp <|
-    (Ideal.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ hle ↦ ?_
+  refine (WittVector.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ hle ↦ ?_
   let := (WittVector.map (p := p) φ).toAlgebra
   -- At the perfect field `K` the quotient `Λ' ⧸ Λ` vanishes.
   have := subsingleton_relQuotient_iff.mpr (hK φ).ge

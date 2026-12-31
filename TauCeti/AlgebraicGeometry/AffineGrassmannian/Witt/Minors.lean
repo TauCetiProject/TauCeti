@@ -93,11 +93,7 @@ theorem minorSpan_eq_span_zpow_of_forall_perfectField {A : Type u} [CommRing A] 
   let 𝔞 : Ideal (𝕎 A) := (minorSpan Λ c).comap (LinearMap.toSpanSingleton (𝕎 A) _
     ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)))
   suffices h𝔞 : 𝔞 = ⊤ by simpa [𝔞] using (Ideal.eq_top_iff_one 𝔞).mp h𝔞
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact Subsingleton.elim _ _
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
-  refine WittVector.map_constantCoeff_eq_top_iff.mp <|
-    (Ideal.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ h𝔞φ ↦ ?_
+  refine (_root_.WittVector.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ h𝔞φ ↦ ?_
   have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
   suffices hlt : minorSpan (Λ.awayNatCastBaseChange (WittVector.map φ)) c ≤ Submodule.span (𝕎 K)
       {((hK.unit ^ (m + 1) : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K))} by

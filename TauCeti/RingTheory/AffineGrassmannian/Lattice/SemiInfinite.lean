@@ -16,8 +16,7 @@ import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 
 /-!
 # The semi-infinite position of a lattice
@@ -295,22 +294,9 @@ theorem exists_hasSemiInfinitePosition (hξ : IsUnit (algebraMap R K ϖ))
     ∃ a : ι → ℤ, HasSemiInfinitePosition hξ a Λ := by
   let := IsFractionRing.toField R (K := K)
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (nonZeroDivisors R) Λ
-  obtain ⟨u, hu, t, k, hk, rfl⟩ :=
-    (ValuationRing.valuation R K).exists_eq_mul_diagGL_mul_mem_integralGL g
-  have hk' : k • standard R K ι = standard R K ι := by
-    rw [← MulAction.mem_stabilizer_iff, stabilizer_standard,
-      GeneralLinearGroup.mem_range_map_iff_of_injective (IsFractionRing.injective R K),
-      ← ValuationRing.range_algebraMap_eq]
-    exact HeckeRing.GLn.mem_integralGL_integer_iff.mp hk
-  -- Split the entries of `t` into units of `R` and powers of `ϖ`.
-  choose e v hv using fun i ↦
-    IsDiscreteValuationRing.exists_eq_unitsMap_mul_zpow_of_irreducible hϖ hξ.unit_spec (t i)
-  refine ⟨e, u, hu, ?_⟩
-  have htv : GeneralLinearGroup.diagonal t = (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ e i) *
-      GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal v) := by
-    rw [map_diagGL, ← map_mul]
-    exact congrArg _ (funext fun i ↦ (hv i).trans (mul_comm _ _))
-  rw [mul_smul, hk', mul_smul, htv, mul_smul, map_smul_standard, diagGL_smul_standard]
+  obtain ⟨u, hu, e, _, ⟨k, rfl⟩, rfl⟩ :=
+    HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul hϖ hξ.unit_spec.symm g
+  exact ⟨e, u, hu, by rw [mul_smul, mul_smul, map_smul_standard, diagGL_smul_standard]⟩
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, a lattice of semi-infinite position `a` has
 degree `∑ i, a i`. -/
