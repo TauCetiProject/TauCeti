@@ -10,8 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.CriticalSum
 public import TauCeti.Combinatorics.Enumerative.Peeling.HarmonicFunction
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
-import TauCeti.Data.Nat.Choose.Central
-import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # The critical step law of the peeling process and harmonicity
@@ -20,7 +18,9 @@ The peeling process of the infinite random type I triangulation, before conditio
 perimeter by a step distributed according to the measure `TauCeti.Peeling.perimeterStepLaw` on
 `ℤ`. It steps up by one with probability `1 / √3`, and down by `k ≥ 0` with probability
 `2 · 12⁻ᵏ · Z(k + 1)`, where `Z` is the critical Krikun sum of a disk. This is a
-probability measure with mean zero.
+probability measure with mean zero, by the series
+`TauCeti.hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow` and
+`TauCeti.hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow`.
 
 The walk is killed when the perimeter becomes nonpositive. The function
 `TauCeti.Peeling.harmonicFunction` is harmonic for this killed walk, which allows one to condition
@@ -33,8 +33,8 @@ recurrence in terms of the critical Krikun sum.
   `TauCeti.Peeling.integral_intCast_perimeterStepLaw_eq_zero`: the step law has an integrable
   step with integral zero.
 * `TauCeti.Peeling.harmonicFunction_harmonic`: `∑_q ν(q - p) h(q) = h(p)` for `p ≥ 1`.
-* `TauCeti.markovConstant_eq_criticalKrikunSum`: the equivalent recurrence for Budzinski's
-  constants.
+* `TauCeti.markovConstant_eq_inv_mul_markovConstant_succ_add_sum`: the equivalent recurrence for
+  Budzinski's constants.
 
 ## References
 
@@ -73,14 +73,14 @@ theorem perimeterStepLaw_def :
 
 /-- The step law gives mass `1 / √3` to the upward step. -/
 @[simp]
-theorem perimeterStepLaw_one : perimeterStepLaw {1} = ENNReal.ofReal (1 / √3) := by
+theorem perimeterStepLaw_singleton_one : perimeterStepLaw {1} = ENNReal.ofReal (1 / √3) := by
   rw [perimeterStepLaw_def, add_apply, Measure.sum_apply _ (measurableSet_singleton _)]
   have h (k : ℕ) : (-(k : ℤ)) ≠ 1 := by omega
   simp [h]
 
 /-- The step law gives mass `2 · 12⁻ᵏ · Z(k + 1)` to the step `-k`, for `k ≥ 0`. -/
 @[simp]
-theorem perimeterStepLaw_neg_natCast (k : ℕ) :
+theorem perimeterStepLaw_singleton_neg_natCast (k : ℕ) :
     perimeterStepLaw {-(k : ℤ)} =
       2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1) := by
   rw [perimeterStepLaw_def, add_apply, Measure.sum_apply _ (measurableSet_singleton _)]
@@ -91,8 +91,15 @@ theorem perimeterStepLaw_neg_natCast (k : ℕ) :
     have h : (-(j : ℤ)) ≠ -(k : ℤ) := by omega
     simp [h]
 
+/-- The step law gives mass `2 · Z(1)` to the holding step `0`. -/
+@[simp]
+theorem perimeterStepLaw_singleton_zero : perimeterStepLaw {0} = 2 * criticalKrikunSum 1 := by
+  simpa using perimeterStepLaw_singleton_neg_natCast 0
+
 /-- The step law vanishes on steps greater than one. -/
-theorem perimeterStepLaw_of_one_lt {j : ℤ} (hj : 1 < j) : perimeterStepLaw {j} = 0 := by
+@[simp]
+theorem perimeterStepLaw_singleton_eq_zero_of_one_lt {j : ℤ} (hj : 1 < j) :
+    perimeterStepLaw {j} = 0 := by
   rw [perimeterStepLaw_def, add_apply, Measure.sum_apply _ (measurableSet_singleton _)]
   have h1 : (1 : ℤ) ≠ j := by omega
   have h (k : ℕ) : (-(k : ℤ)) ≠ j := by omega
@@ -100,49 +107,12 @@ theorem perimeterStepLaw_of_one_lt {j : ℤ} (hj : 1 < j) : perimeterStepLaw {j}
 
 /-! ### Normalized central binomial coefficients -/
 
+/-- The normalized central binomial coefficient `C(2n, n) / 4 ^ n`. -/
 private noncomputable def b (n : ℕ) : ℝ := (n.centralBinom : ℝ) / 4 ^ n
-
-private lemma b_nonneg (n : ℕ) : 0 ≤ b n := by
-  unfold b
-  positivity
 
 @[simp] private lemma b_zero : b 0 = 1 := by simp [b]
 
 @[simp] private lemma b_one : b 1 = 1 / 2 := by norm_num [b, Nat.centralBinom]
-
-private lemma b_succ (n : ℕ) : 2 * ((n : ℝ) + 1) * b (n + 1) = (2 * n + 1) * b n := by
-  have h : ((n : ℝ) + 1) * ((n + 1).centralBinom : ℝ) =
-      2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
-    exact_mod_cast Nat.succ_mul_centralBinom_succ n
-  unfold b
-  rw [pow_succ]
-  field_simp
-  linear_combination 2 * h
-
-private lemma b_succ_le (n : ℕ) : b (n + 1) ≤ b n := by
-  have h := b_succ n
-  have hb := b_nonneg n
-  nlinarith [show (0 : ℝ) ≤ n by positivity]
-
-private lemma tendsto_b : Tendsto b atTop (𝓝 0) := tendsto_centralBinom_div_four_pow
-
-private lemma conv_b (n : ℕ) : ∑ i ∈ range (n + 1), b i * b (n - i) = 1 := by
-  have h : ∑ i ∈ range (n + 1),
-      (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ) = 4 ^ n := by
-    exact_mod_cast Nat.sum_range_centralBinom_mul_centralBinom n
-  calc
-    ∑ i ∈ range (n + 1), b i * b (n - i) =
-        (∑ i ∈ range (n + 1),
-          (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) / 4 ^ n := by
-      rw [sum_div]
-      refine sum_congr rfl fun i hi => ?_
-      have hi' : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-      have hp : (4 : ℝ) ^ n = 4 ^ i * 4 ^ (n - i) := by
-        rw [← pow_add, Nat.add_sub_of_le hi']
-      rw [hp]
-      unfold b
-      field_simp
-    _ = 1 := by rw [h]; field_simp
 
 private lemma harmonicFunction_eq_b (n : ℕ) : harmonicFunction (n + 1) =
     harmonicFunction n + b n := by
@@ -150,165 +120,51 @@ private lemma harmonicFunction_eq_b (n : ℕ) : harmonicFunction (n + 1) =
 
 /-! ### The downward steps as second differences -/
 
-private noncomputable def z (p : ℕ) : ℝ :=
-  if p = 0 then 0 else if p = 1 then (2 - √3) / 4 else
-    6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)
-
-private lemma sqrt_three_lt_two : √(3 : ℝ) < 2 := by
-  nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_nonneg 3]
-
-private lemma z_nonneg (p : ℕ) : 0 ≤ z p := by
-  unfold z
-  split_ifs
-  · rfl
-  · exact div_nonneg (sub_nonneg.mpr sqrt_three_lt_two.le) (by norm_num)
-  · positivity
-
-private lemma critical_eq_z (p : ℕ) : criticalKrikunSum p = ENNReal.ofReal (z p) := by
-  rcases p with _ | _ | p
-  · simp [z]
-  · simp [z]
-  · rw [criticalKrikunSum_of_two_le (by omega)]
-    simp [z]
-
-private noncomputable def w (k : ℕ) : ℝ := 2 * (12 : ℝ)⁻¹ ^ k * z (k + 1)
+/-- The mass `2 · 12⁻ᵏ · Z(k + 1)` of the downward step `-k`, as a real number. -/
+private noncomputable def w (k : ℕ) : ℝ :=
+  2 * (12 : ℝ)⁻¹ ^ k * (criticalKrikunSum (k + 1)).toReal
 
 private lemma w_nonneg (k : ℕ) : 0 ≤ w k := by
   unfold w
-  exact mul_nonneg (by positivity) (z_nonneg _)
+  exact mul_nonneg (by positivity) ENNReal.toReal_nonneg
 
 private lemma coeff_eq (k : ℕ) :
     2 * (12 : ℝ≥0∞)⁻¹ ^ k * criticalKrikunSum (k + 1) = ENNReal.ofReal (w k) := by
-  rw [critical_eq_z, w, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
-    ENNReal.ofReal_inv_of_pos (by norm_num)]
+  rw [w, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by norm_num),
+    ENNReal.ofReal_toReal (criticalKrikunSum_ne_top _)]
   norm_num
 
 private lemma w_zero : w 0 = 1 - √3 / 2 := by
-  simp [w, z]
+  simp only [w, pow_zero, mul_one, zero_add, toReal_criticalKrikunSum_one]
   ring
-
-private lemma z_add_two (k : ℕ) :
-    z (k + 2) = ((k + 2).centralBinom : ℝ) * 3 ^ (k + 2) /
-      (8 * √3 * ((2 * k + 3) * (2 * k + 1))) := by
-  have hdf : ((2 * k + 3)‼ : ℝ) = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
-    rw [Nat.doubleFactorial_two_mul_add_three]
-    push_cast
-    ring
-  have hidx : 2 * (k + 2) - 1 = 2 * k + 3 := by omega
-  have hidx' : 2 * (k + 2) - 5 = 2 * k - 1 := by omega
-  have hC : ((k + 2).centralBinom : ℝ) * (k + 2)! = 2 ^ (k + 2) * (2 * k + 3)‼ := by
-    have h := Nat.centralBinom_mul_factorial (k + 2)
-    rw [hidx] at h
-    exact_mod_cast h
-  have h6 : (6 : ℝ) ^ (k + 2) = 2 ^ (k + 2) * 3 ^ (k + 2) := by rw [← mul_pow]; norm_num
-  simp only [z, show k + 2 ≠ 0 by omega, show k + 2 ≠ 1 by omega, ↓reduceIte]
-  rw [hidx', h6, div_eq_div_iff (by positivity) (by positivity)]
-  -- The double factorial relation converts the closed form into central binomials.
-  rw [hdf] at hC
-  linear_combination (-(3 : ℝ) ^ (k + 2) * (8 * √3)) * hC
 
 private lemma w_succ (k : ℕ) :
     w (k + 1) = √3 / 3 * (b k - 2 * b (k + 1) + b (k + 2)) := by
-  have h0 := b_succ k
-  have h1 := b_succ (k + 1)
-  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
-  have hw : w (k + 1) = √3 * b (k + 2) / ((2 * k + 3) * (2 * k + 1)) := by
-    unfold w
-    rw [show k + 1 + 1 = k + 2 by omega, z_add_two]
-    unfold b
-    have h12 : (12 : ℝ) ^ (k + 1) = 3 ^ (k + 1) * 4 ^ (k + 1) := by rw [← mul_pow]; norm_num
-    rw [inv_pow, h12]
-    simp only [show k + 2 = (k + 1) + 1 by omega, pow_succ]
-    field_simp
-    ring_nf
-    -- Reduce powers of the square root.
-    simp only [hs]
-    ring
-  rw [hw]
-  -- Express the second difference through the recurrence of the central binomials.
-  have e1 : b (k + 1) = (2 * k + 1) / (2 * (k + 1)) * b k := by
-    field_simp
-    linear_combination h0
-  have e2 : b (k + 2) = (2 * k + 3) / (2 * (k + 2)) * b (k + 1) := by
-    push_cast at h1
-    rw [show k + 1 + 1 = k + 2 by omega] at h1
-    field_simp
-    linear_combination h1
-  rw [e2, e1]
-  field_simp
-  ring
-
-private lemma hasSum_of_tendsto_nonneg {f : ℕ → ℝ} {l : ℝ} (hf : ∀ n, 0 ≤ f n)
-    (h : Tendsto (fun N => ∑ k ∈ range N, f k) atTop (𝓝 l)) : HasSum f l :=
-  (hasSum_iff_tendsto_nat_of_nonneg hf l).mpr h
-
-private lemma hasSum_shift {f : ℕ → ℝ} {a c : ℝ} (h : HasSum (fun n => f (n + 1)) a)
-    (hc : c = a + f 0) : HasSum f c := by
-  apply (hasSum_nat_add_iff' 1).mp
-  convert h using 1
-  simp [hc]
+  have h := toReal_criticalKrikunSum_add_two_mul_inv_twelve_pow k
+  simp only [w, b]
+  linear_combination 2 * h
 
 /-! ### Total mass and mean -/
 
-private lemma sum_w_succ (N : ℕ) :
-    ∑ k ∈ range N, w (k + 1) = √3 / 3 * (1 / 2 - (b N - b (N + 1))) := by
-  induction N with
-  | zero => norm_num
-  | succ N ih =>
-    rw [sum_range_succ, ih, w_succ]
-    ring
-
-private lemma sum_w_moment (N : ℕ) :
-    ∑ k ∈ range N, ((k : ℝ) + 1) * w (k + 1) =
-      √3 / 3 * (1 - b N - N * (b N - b (N + 1))) := by
-  induction N with
-  | zero => norm_num
-  | succ N ih =>
-    rw [sum_range_succ, ih, w_succ]
-    push_cast
-    ring
-
-private lemma tendsto_b_succ : Tendsto (fun N => b (N + 1)) atTop (𝓝 0) :=
-  tendsto_b.comp (tendsto_add_atTop_nat 1)
-
 private lemma hasSum_w : HasSum w (1 - 1 / √3) := by
-  have ht : Tendsto (fun N => ∑ k ∈ range N, w (k + 1)) atTop (𝓝 (√3 / 3 * (1 / 2))) := by
-    simp_rw [sum_w_succ]
-    simpa using (tendsto_const_nhds (x := (1 / 2 : ℝ))).sub
-      (tendsto_b.sub tendsto_b_succ) |>.const_mul (√3 / 3)
-  refine hasSum_shift (hasSum_of_tendsto_nonneg (fun k => w_nonneg (k + 1)) ht) ?_
-  rw [w_zero]
-  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
-  field_simp
-  nlinarith
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
+    rw [div_eq_div_iff (by positivity) (by norm_num)]
+    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+  convert hasSum_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow.mul_left 2 using 1 <;>
+    first
+    | (funext k; simp only [w]; ring)
+    | (rw [h3]; ring)
 
 private lemma hasSum_w_moment : HasSum (fun k : ℕ => (k : ℝ) * w k) (1 / √3) := by
-  have hlim : Tendsto (fun N : ℕ => (N : ℝ) * (b N - b (N + 1))) atTop (𝓝 0) := by
-    refine squeeze_zero (fun N => mul_nonneg (by positivity) (sub_nonneg.mpr (b_succ_le N)))
-      (fun N => ?_) tendsto_b
-    have h := b_succ N
-    have h1 := b_nonneg (N + 1)
-    have h2 := b_nonneg N
-    have h3 : b N - b (N + 1) = b N / (2 * ((N : ℝ) + 1)) := by
-      field_simp
-      linear_combination -h
-    rw [h3]
-    rw [mul_div_assoc']
-    apply (div_le_iff₀ (by positivity)).mpr
-    nlinarith [show (0 : ℝ) ≤ N by positivity]
-  have ht : Tendsto (fun N => ∑ k ∈ range N, ((k : ℝ) + 1) * w (k + 1)) atTop
-      (𝓝 (√3 / 3 * 1)) := by
-    simp_rw [sum_w_moment]
-    simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub tendsto_b).sub hlim |>.const_mul
-      (√3 / 3)
-  have hsum := hasSum_of_tendsto_nonneg (f := fun k : ℕ => ((k : ℝ) + 1) * w (k + 1))
-    (fun k : ℕ => mul_nonneg (by positivity) (w_nonneg (k + 1))) ht
-  refine hasSum_shift (f := fun k : ℕ => (k : ℝ) * w k) (by simpa using hsum) ?_
-  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
-  simp only [Nat.cast_zero, zero_mul, add_zero]
-  field_simp
-  nlinarith
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
+    rw [div_eq_div_iff (by positivity) (by norm_num)]
+    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+  convert
+    hasSum_natCast_mul_toReal_criticalKrikunSum_succ_mul_inv_twelve_pow.mul_left 2 using 1 <;>
+    first
+    | (funext k; simp only [w]; ring)
+    | (rw [h3]; ring)
 
 private lemma perimeterStepLaw_eq_w :
     perimeterStepLaw =
@@ -387,15 +243,18 @@ private lemma T_succ_sub (p : ℕ) :
 private lemma sum_second_difference_mul_b (m : ℕ) :
     ∑ j ∈ range (m + 1), (b j - 2 * b (j + 1) + b (j + 2)) * b (m - j) =
       3 / 2 * b (m + 1) - b (m + 2) := by
-  have h0 := conv_b m
+  have h0 : ∑ j ∈ range (m + 1), b j * b (m - j) = 1 :=
+    sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow m
   have h1 : ∑ j ∈ range (m + 1), b (j + 1) * b (m - j) = 1 - b (m + 1) := by
-    have h := conv_b (m + 1)
+    have h : ∑ j ∈ range (m + 1 + 1), b j * b (m + 1 - j) = 1 :=
+      sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (m + 1)
     rw [sum_range_succ'] at h
     simp only [b_zero, one_mul, Nat.sub_zero, Nat.succ_sub_succ_eq_sub] at h
     linarith
   have h2 : ∑ j ∈ range (m + 1), b (j + 2) * b (m - j) =
       1 - b (m + 2) - 1 / 2 * b (m + 1) := by
-    have h := conv_b (m + 2)
+    have h : ∑ j ∈ range (m + 2 + 1), b j * b (m + 2 - j) = 1 :=
+      sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (m + 2)
     rw [sum_range_succ', sum_range_succ'] at h
     have he : m + 2 - 1 = m + 1 := by omega
     simp only [b_zero, one_mul, Nat.sub_zero, he] at h
@@ -422,7 +281,7 @@ private lemma T_eq (m : ℕ) :
       refine sum_congr rfl fun j _ => ?_
       rw [show m + 1 - j - 1 = m - j by omega]
     rw [he, sum_second_difference_mul_b, ih] at h
-    rw [show m + 1 + 1 = m + 2 by omega] at *
+    rw [show m + 1 + 1 = m + 2 by omega] at h ⊢
     have hh := harmonicFunction_eq_b (m + 1)
     rw [show m + 1 + 1 = m + 2 by omega] at hh
     linarith
@@ -432,6 +291,9 @@ private lemma harmonic_finite (m : ℕ) :
     1 / √3 * harmonicFunction (m + 1 + 1) +
       ∑ k ∈ range (m + 1 + 1), w k * harmonicFunction (m + 1 - k) =
         harmonicFunction (m + 1) := by
+  have h3 : 1 / √(3 : ℝ) = √3 / 3 := by
+    rw [div_eq_div_iff (by positivity) (by norm_num)]
+    linear_combination -Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   rw [sum_range_succ']
   simp only [Nat.sub_zero, w_zero, w_succ]
   have hT : ∑ k ∈ range (m + 1),
@@ -442,10 +304,7 @@ private lemma harmonic_finite (m : ℕ) :
     refine sum_congr rfl fun k _ => ?_
     rw [show m + 1 - (k + 1) = m + 1 - k - 1 by omega]
     ring
-  rw [hT, T_eq, harmonicFunction_eq_b (m + 1)]
-  field_simp
-  ring_nf
-  rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+  rw [hT, T_eq, harmonicFunction_eq_b (m + 1), h3]
   ring
 
 /-- **Harmonicity for the killed peeling walk** (Budzinski, (12)–(14)): for every perimeter
@@ -458,11 +317,11 @@ theorem harmonicFunction_harmonic {p : ℕ} (hp : 1 ≤ p) :
   have hdown (q : ℕ) (hq : q ≤ m + 1) :
       perimeterStepLaw {(q : ℤ) - (m + 1 : ℕ)} = ENNReal.ofReal (w (m + 1 - q)) := by
     have e : (q : ℤ) - (m + 1 : ℕ) = -((m + 1 - q : ℕ) : ℤ) := by omega
-    rw [e, perimeterStepLaw_neg_natCast, coeff_eq]
+    rw [e, perimeterStepLaw_singleton_neg_natCast, coeff_eq]
   have hup : perimeterStepLaw {((m + 1 + 1 : ℕ) : ℤ) - (m + 1 : ℕ)} =
       ENNReal.ofReal (1 / √3) := by
     have e : ((m + 1 + 1 : ℕ) : ℤ) - (m + 1 : ℕ) = 1 := by omega
-    rw [e, perimeterStepLaw_one]
+    rw [e, perimeterStepLaw_singleton_one]
   rw [tsum_eq_sum (s := range (m + 1 + 1 + 1))]
   · have hterm (q : ℕ) (hq : q ∈ range (m + 1 + 1)) :
         perimeterStepLaw {(q : ℤ) - (m + 1 : ℕ)} * ENNReal.ofReal (harmonicFunction q) =
@@ -488,7 +347,7 @@ theorem harmonicFunction_harmonic {p : ℕ} (hp : 1 ≤ p) :
     have hq' : m + 1 + 1 < q := by
       simp only [mem_range] at hq
       omega
-    rw [perimeterStepLaw_of_one_lt (by omega), zero_mul]
+    rw [perimeterStepLaw_singleton_eq_zero_of_one_lt (by omega), zero_mul]
 
 end Peeling
 
@@ -496,7 +355,7 @@ open Peeling
 
 /-- **Budzinski's recurrence for the Markov constants** at the critical weight:
 `C_p = (12√3)⁻¹ C_{p+1} + 2 ∑_{i < p} C_{p-i} Z(i + 1)` for `p ≥ 1`. -/
-theorem markovConstant_eq_criticalKrikunSum {p : ℕ} (hp : 1 ≤ p) :
+theorem markovConstant_eq_inv_mul_markovConstant_succ_add_sum {p : ℕ} (hp : 1 ≤ p) :
     markovConstant p =
       (12 * √3)⁻¹ * markovConstant (p + 1) +
         2 * ∑ i ∈ range p, markovConstant (p - i) * (criticalKrikunSum (i + 1)).toReal := by
@@ -509,7 +368,7 @@ theorem markovConstant_eq_criticalKrikunSum {p : ℕ} (hp : 1 ≤ p) :
         √3 * 12 ^ (m + 1) * (w i * harmonicFunction (m + 1 - i)) := by
     intro i hi
     have hi' : i ≤ m + 1 := (mem_range.mp hi).le
-    rw [markovConstant_eq, critical_eq_z, ENNReal.toReal_ofReal (z_nonneg _)]
+    rw [markovConstant_eq]
     unfold w
     have hp12 : (12 : ℝ) ^ (m + 1) = 12 ^ (m + 1 - i) * 12 ^ i := by
       rw [← pow_add, Nat.sub_add_cancel hi']

@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.Basic
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Catalan
 import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
@@ -420,7 +421,7 @@ Catalan number, the number of triangulations of a convex `(k + 2)`-gon. -/
 theorem krikunCount_two_mul_add_one (k : ℕ) : krikunCount (2 * k + 1) (k + 2) = catalan k := by
   have h := factorial_mul_doubleFactorial_mul_krikunCount_add_two k 0
   have h₁ : (2 * k + 3)‼ = (2 * k + 1) * (2 * k + 3) * (2 * k - 1)‼ := by
-    rw [doubleFactorial_add_two, doubleFactorial_add_one]
+    rw [doubleFactorial_add_three]
     ring
   simp only [factorial_zero, mul_zero, add_zero, pow_zero, one_mul] at h
   refine Nat.eq_of_mul_eq_mul_left (doubleFactorial_pos (2 * k + 3)) ?_

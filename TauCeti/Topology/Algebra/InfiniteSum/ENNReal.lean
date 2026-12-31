@@ -906,3 +906,8 @@ theorem tsum_edist_rpow_eq_top_of_not_bddAbove {ι : Type*} {f g : ι → ℝ} {
   exact Set.mem_ofPred.2 <| by linarith [hG ⟨i, rfl⟩, (abs_lt.1 hlt).2]
 
 end TauCeti
+
+/-- The sum of `ENNReal.ofReal` over a nonnegative real series is `ENNReal.ofReal` of its sum. -/
+theorem ENNReal.tsum_ofReal_of_hasSum {ι : Type*} {f : ι → ℝ} {a : ℝ} (hf : ∀ i, 0 ≤ f i)
+    (h : HasSum f a) : ∑' i, ENNReal.ofReal (f i) = ENNReal.ofReal a := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg hf h.summable, h.tsum_eq]

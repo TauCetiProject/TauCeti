@@ -26,6 +26,11 @@ of the simple random walk on the plane `ℤ²`. For fixed `k`, the binomial coef
 `C(2m - k - 1, m - k)` is asymptotic to `(1 / 2) ^ (k + 1)` times `C(2m, m)`
 (`TauCeti.tendsto_choose_div_centralBinom`).
 
+The normalized central binomial coefficients satisfy the ratio recurrence
+`TauCeti.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`, are antitone
+(`TauCeti.antitone_centralBinom_div_four_pow`) and convolve to `1`
+(`TauCeti.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow`).
+
 For real `q`, the series with terms `Nat.centralBinom n * q ^ n` is summable
 exactly when `|q| < 1 / 4`. At the boundary, the elementary lower bound on central
 binomial coefficients compares this series with the harmonic series; no asymptotic
@@ -91,6 +96,49 @@ theorem tendsto_centralBinom_div_four_pow :
       (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
+
+/-- The ratio recurrence of the normalized central binomial coefficients:
+`2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
+theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (n : ℕ) :
+    2 * ((n : ℝ) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
+      (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
+  have h : ((n : ℝ) + 1) * ((n + 1).centralBinom : ℝ) =
+      2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ n
+  rw [pow_succ]
+  field_simp
+  linear_combination 2 * h
+
+/-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` are antitone. -/
+theorem antitone_centralBinom_div_four_pow :
+    Antitone fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n := by
+  refine antitone_nat_of_succ_le fun n => ?_
+  have h := two_mul_succ_mul_centralBinom_succ_div_four_pow_succ n
+  have hb : (0 : ℝ) ≤ n.centralBinom / 4 ^ n := by positivity
+  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * ((n : ℝ) + 1) by positivity)
+  rw [h]
+  exact mul_le_mul_of_nonneg_right (by linarith) hb
+
+/-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` convolve to `1`. -/
+theorem sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : ℝ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
+  have h : ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ) = 4 ^ n := by
+    exact_mod_cast Nat.sum_range_centralBinom_mul_centralBinom n
+  calc
+    ∑ i ∈ Finset.range (n + 1),
+        (i.centralBinom : ℝ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) =
+        (∑ i ∈ Finset.range (n + 1),
+          (i.centralBinom : ℝ) * ((n - i).centralBinom : ℝ)) / 4 ^ n := by
+      rw [Finset.sum_div]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hp : (4 : ℝ) ^ n = 4 ^ i * 4 ^ (n - i) := by
+        rw [← pow_add, Nat.add_sub_of_le hi']
+      rw [hp]
+      field_simp
+    _ = 1 := by rw [h]; field_simp
 
 /-- For fixed `k`, the binomial coefficient `C(2m - k - 1, m - k)` is asymptotic to
 `(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)` as `m → ∞`. -/

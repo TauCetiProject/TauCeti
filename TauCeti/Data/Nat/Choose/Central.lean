@@ -186,7 +186,7 @@ theorem prod_choose_middle_le_choose_sum_middle {ι : Type*} (s : Finset ι) (d 
 
 /-- A symmetric convolution weighted by the first index is half of the convolution weighted by
 the total index. -/
-theorem sum_range_mul_mul_sub_symm (c : ℕ → ℝ) (m : ℕ) :
+private theorem two_mul_sum_range_natCast_mul_mul_sub (c : ℕ → ℝ) (m : ℕ) :
     2 * ∑ i ∈ Finset.range (m + 1), (i : ℝ) * (c i * c (m - i)) =
       (m : ℝ) * ∑ i ∈ Finset.range (m + 1), c i * c (m - i) := by
   have href :
@@ -243,9 +243,9 @@ theorem sum_range_centralBinom_mul_centralBinom (n : ℕ) :
           simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun i _ => by ring
         _ = 2 * ((n : ℝ) + 1) * 4 ^ n := by
-          rw [sum_range_mul_mul_sub_symm (fun i => (i.centralBinom : ℝ)), ih]
+          rw [two_mul_sum_range_natCast_mul_mul_sub (fun i => (i.centralBinom : ℝ)), ih]
           ring
-    have hs := sum_range_mul_mul_sub_symm (fun i => (i.centralBinom : ℝ)) (n + 1)
+    have hs := two_mul_sum_range_natCast_mul_mul_sub (fun i => (i.centralBinom : ℝ)) (n + 1)
     rw [sum_range_succ_centralBinom_weighted, hright] at hs
     push_cast at hs
     apply mul_left_cancel₀ (show (n : ℝ) + 1 ≠ 0 by positivity)
