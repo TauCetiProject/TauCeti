@@ -40,7 +40,7 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 * `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a proper
   homomorphism.
 * `TauCeti.CompactOpenSubgroup.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`,
-  for `H` closed.
+  for `H ⊓ N` closed in `N`.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
@@ -212,14 +212,6 @@ theorem mem_comap {f : G' →* G} {hf : IsProperMap f} {x : G'} :
     x ∈ U.comap f hf ↔ f x ∈ U :=
   Iff.rfl
 
-/-- The underlying subgroup of a preimage is the preimage. This is not a `simp` lemma, because
-`simp` proves it from `toOpenSubgroup_comap`. -/
-@[to_additive /-- The underlying additive subgroup of a preimage is the preimage. This is not a
-`simp` lemma, because `simp` proves it from `toOpenAddSubgroup_comap`. -/]
-theorem toSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
-    (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
-  (rfl)
-
 @[to_additive (attr := simp, norm_cast)]
 theorem coe_comap (f : G' →* G) (hf : IsProperMap f) : (U.comap f hf : Set G') = f ⁻¹' U :=
   (rfl)
@@ -235,43 +227,47 @@ theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
     (hf : IsProperMap f) : U.comap f hf ≤ V.comap f hf :=
   fun _ hx ↦ h hx
 
-/-- For `H` closed, the trace on `H ⊓ N` of a compact open subgroup of `N`. -/
-@[to_additive /-- For `H` closed, the trace on `H ⊓ N` of a compact open additive subgroup of
-`N`. -/]
-def infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
+/-- The trace on `H ⊓ N` of a compact open subgroup of `N`, for `H ⊓ N` closed in `N`. This holds
+in particular if `H` is closed. -/
+@[to_additive /-- The trace on `H ⊓ N` of a compact open additive subgroup of `N`, for `H ⊓ N`
+closed in `N`. This holds in particular if `H` is closed. -/]
+def infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
     CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
   have h : IsClosedEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) :=
     ⟨.inclusion inf_le_right, by
       rw [← MonoidHom.coe_range, Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
-      exact hH.preimage continuous_subtypeVal⟩
+      exact hH⟩
   U.comap (Subgroup.inclusion inf_le_right) h.isProperMap
 
 @[to_additive (attr := simp)]
-theorem mem_infTrace {N H : Subgroup G} {U : CompactOpenSubgroup N} {hH : IsClosed (H : Set G)}
-    {x : (H ⊓ N : Subgroup G)} : x ∈ U.infTrace hH ↔ Subgroup.inclusion inf_le_right x ∈ U :=
+theorem mem_infTrace {N H : Subgroup G} {U : CompactOpenSubgroup N}
+    {hH : IsClosed (H.subgroupOf N : Set N)} {x : (H ⊓ N : Subgroup G)} :
+    x ∈ U.infTrace hH ↔ Subgroup.inclusion inf_le_right x ∈ U :=
   Iff.rfl
 
 @[to_additive (attr := simp)]
 theorem toSubgroup_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
-    (hH : IsClosed (H : Set G)) :
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
     (U.infTrace hH).toSubgroup = U.toSubgroup.comap (Subgroup.inclusion inf_le_right) :=
   (rfl)
 
 @[to_additive (attr := simp, norm_cast)]
-theorem coe_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
+theorem coe_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
     (U.infTrace hH : Set (H ⊓ N : Subgroup G)) = Subgroup.inclusion inf_le_right ⁻¹' U :=
   (rfl)
 
 /-- Taking traces of compact open subgroups is monotone. -/
 @[to_additive /-- Taking traces of compact open additive subgroups is monotone. -/]
 theorem infTrace_mono {N H : Subgroup G} {U V : CompactOpenSubgroup N} (h : U ≤ V)
-    (hH : IsClosed (H : Set G)) : U.infTrace hH ≤ V.infTrace hH :=
+    (hH : IsClosed (H.subgroupOf N : Set N)) : U.infTrace hH ≤ V.infTrace hH :=
   fun _ hx ↦ h hx
 
 /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/
 @[to_additive /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/]
 theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
-    (hH : IsClosed (H : Set G)) :
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
     (U.infTrace hH).toSubgroup.relIndex (V.infTrace hH).toSubgroup =
       U.toSubgroup.relIndex (H.subgroupOf N ⊓ V.toSubgroup) := by
   rw [toSubgroup_infTrace, toSubgroup_infTrace, Subgroup.relIndex_comap, Subgroup.map_comap_eq,

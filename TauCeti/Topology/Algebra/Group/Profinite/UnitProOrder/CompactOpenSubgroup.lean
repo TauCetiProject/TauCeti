@@ -15,8 +15,8 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
-`g U g⁻¹`. If the ambient topological group is nonarchimedean, the same is true of its trace on a
-closed subgroup.
+`g U g⁻¹`. The same is true of the trace on `H ⊓ N` of a compact open subgroup of a
+nonarchimedean subgroup `N`, if `H ⊓ N` is closed in `N`.
 
 ## Main results
 
@@ -42,10 +42,11 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
 
-/-- For `H` closed and `N` nonarchimedean, the trace on `H ⊓ N` of a compact open subgroup of `N` of
-invertible pro-order has invertible pro-order. -/
+/-- For `N` nonarchimedean and `H ⊓ N` closed in `N`, the trace on `H ⊓ N` of a compact open
+subgroup of `N` of invertible pro-order has invertible pro-order. -/
 theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
-    {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup) (hH : IsClosed (H : Set G)) :
+    {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
     HasUnitProOrder A (U.infTrace hH).toSubgroup := by
   have : NonarchimedeanGroup U.toOpenSubgroup :=
     inferInstanceAs (NonarchimedeanGroup U.toSubgroup)

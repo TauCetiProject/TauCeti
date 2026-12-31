@@ -192,11 +192,11 @@ end ContinuousAut
 
 namespace CompactOpenSubgroup
 
-/-- Let `g` normalize `N` and `H ⊓ N`, for `H` closed. The trace on `H ⊓ N` of the conjugate
-`g U g⁻¹` of a compact open subgroup `U` of `N` is the conjugate of the trace of `U`. The element
-`g` is given as an element `x` of one normalizer and `y` of the other. -/
+/-- Let `g` normalize `N` and `H ⊓ N`, for `H ⊓ N` closed in `N`. The trace on `H ⊓ N` of the
+conjugate `g U g⁻¹` of a compact open subgroup `U` of `N` is the conjugate of the trace of `U`. The
+element `g` is given as an element `x` of one normalizer and `y` of the other. -/
 theorem infTrace_normalizerConj_smul [SeparatelyContinuousMul G] {N H : Subgroup G}
-    (hH : IsClosed (H : Set G)) {x : Subgroup.normalizer (N : Set G)}
+    (hH : IsClosed (H.subgroupOf N : Set N)) {x : Subgroup.normalizer (N : Set G)}
     {y : Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)} (hxy : (x : G) = y)
     (U : CompactOpenSubgroup N) :
     (N.normalizerConj x • U).infTrace hH = (H ⊓ N).normalizerConj y • U.infTrace hH := by

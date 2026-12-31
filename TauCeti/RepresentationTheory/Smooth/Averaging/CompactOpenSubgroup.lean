@@ -30,6 +30,8 @@ of `U`.
   the action of `U` on both sides.
 * `Representation.averageOver_averageOver_of_ge`, `Representation.averageOver_averageOver_of_le`:
   `e_{U'} e_U = e_U e_{U'} = e_{U'}` for `U ≤ U'`.
+* `Representation.map_averageOver_congr`: linear maps that agree on the `U`-orbit of `f` agree at
+  `e_U f`.
 * `Representation.averageOver_normalizerConj_smul`: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U` for `g` in the
   normalizer of `N`.
 * `Representation.IntertwiningMap.map_averageOver`: `e_U` commutes with intertwining maps.
@@ -90,12 +92,15 @@ theorem averageOver_averageOver_of_le (h : U ≤ U') :
     averageOver ρ U hU (averageOver ρ U' hU' f) = averageOver ρ U' hU' f :=
   smoothAverage_smoothAverage_of_le (ρ.comp N.subtype) h hU hU' f
 
-/-- A linear map that vanishes on the `U`-orbit of `f` vanishes at the average of `f`. -/
-theorem map_averageOver_eq_zero {W : Type*} [AddCommMonoid W] [Module A W] (φ : E →ₗ[A] W)
-    {f : E} (h : ∀ u ∈ U, φ (ρ (u : N) f) = 0) : φ (averageOver ρ U hU f) = 0 := by
-  have h1 : φ f = 0 := by simpa using h 1 (one_mem U)
-  exact (map_smoothAverage_of_forall_apply_eq ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU φ
-    fun u ↦ (h u u.property).trans h1.symm).trans h1
+/-- Two linear maps that agree on the `U`-orbit of `f` agree at the average of `f`. -/
+theorem map_averageOver_congr {W : Type*} [AddCommMonoid W] [Module A W] {φ ψ : E →ₗ[A] W}
+    {f : E} (h : ∀ u ∈ U, φ (ρ (u : N) f) = ψ (ρ (u : N) f)) :
+    φ (averageOver ρ U hU f) = ψ (averageOver ρ U hU f) := by
+  rw [averageOver_def, smoothAverage_apply, ← LinearMap.mem_eqLocus]
+  refine Submodule.smul_mem _ _ <| finsum_mem_induction (· ∈ LinearMap.eqLocus φ ψ) (zero_mem _)
+    (fun _ _ ↦ add_mem) ?_
+  rintro _ ⟨u, rfl⟩
+  exact h u u.property
 
 /-- The averaging projector of `U` commutes with intertwining maps between smooth
 representations of `G`. -/

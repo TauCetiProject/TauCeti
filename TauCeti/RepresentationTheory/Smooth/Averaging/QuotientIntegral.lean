@@ -11,11 +11,12 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging.CompactOpenSubgroup
 /-!
 # Integration over `(H ∩ N) \ N` with values in a representation
 
-Let `H` be a closed subgroup of a topological group `G`, and let `N` be a nonarchimedean
-subgroup of `G` which is exhausted by compact open subgroups whose pro-orders are invertible in the
-coefficient ring `A`. Let `ρ` be a smooth representation of `G` on `E`, and `F : E → W` a linear map
-that is invariant under `H ∩ N`. Each `f ∈ E` gives a function `n ↦ F (ρ n f)` on `(H ∩ N) \ N`.
-Suppose that for every `f` this function has compact support. Then one can form
+Let `G` be a topological group, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
+such that `H ∩ N` is closed in `N`, for instance a closed one. Let `N` be exhausted by
+compact open subgroups whose pro-orders are invertible in the coefficient ring `A`. Let `ρ` be a
+smooth representation of `G` on `E`, and `F : E → W` a linear map that is invariant under `H ∩ N`.
+Each `f ∈ E` gives a function `n ↦ F (ρ n f)` on `(H ∩ N) \ N`. Suppose that for every `f` this
+function has compact support. Then one can form
 
 `∫_{(H ∩ N) \ N} F (ρ n f) dn`.
 
@@ -46,12 +47,13 @@ local ingredient in the computation of the Jacquet module of a compactly induced
   `n ↦ F (ρ n f)`.
 * `Representation.quotientIntegral_eq_quotientVolume_smul`: change of the subgroup `U₀` that
   normalises the measures.
-* `Representation.IsSupportedOver.normalizerConj_smul`: let `g` normalize `N` and `H`, and let
-  `ev (ρ g f) = a (ev f)` for all `f`, where `a` is a function with `a 0 = 0`. If `f` is supported
-  on `(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`.
+* `Representation.IsSupportedOver.normalizerConj_smul`: let `g` normalize `N` and `H ∩ N`, and let
+  `n ↦ ev (ρ g (ρ n f))` vanish wherever `n ↦ ev (ρ n f)` does. If `f` is supported on
+  `(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`.
 * `Representation.quotientIntegral_apply_apply_eq_smul`: for `H` normalizing `N` and `h ∈ H`, if an
-  endomorphism `T` of `W` satisfies `F (ρ h f) = T (F f)`, then the integral of `ρ h f` is `T` of
-  the integral of `f`, scaled by `TauCeti.HaarMeasureWithValues.relConjModulus`.
+  endomorphism `T` of `W` satisfies `F (ρ h (ρ n f)) = T (F (ρ n f))` for `n ∈ N`, then the
+  integral of `ρ h f` is `T` of the integral of `f`, scaled by
+  `TauCeti.HaarMeasureWithValues.relConjModulus`.
 * `Representation.quotientIntegral_map`: the integral is natural in the representation and in `F`.
 * `Representation.exists_forall_map_apply_averageOver_eq_zero`: let `ev : E → V` be equivariant for
   a smooth representation `σ` of `H ∩ N`, let `n ↦ ev (ρ n f)` have compact support modulo `H ∩ N`,
@@ -127,19 +129,20 @@ theorem IsSupportedOver.of_forall_eq_zero {E' Z' : Type*} [AddCommMonoid E'] [Mo
   fun n hn ↦ hf n (mt (h n) hn)
 
 /-- If `(H ∩ N) U` supports `f`, it supports the image of `f` under an intertwining map `T` such
-that `ev' (T f) = a (ev f)` for all `f`, where `a` is a function with `a 0 = 0`. -/
+that `n ↦ ev' (T (ρ n f))` vanishes wherever `n ↦ ev (ρ n f)` does. -/
 theorem IsSupportedOver.map {E' Z' : Type*} [AddCommMonoid E'] [Module A E'] [Zero Z']
-    {ρ' : Representation A G E'} {ev' : E' → Z'} (T : ρ.IntertwiningMap ρ') {a : Z → Z'}
-    (ha₀ : a 0 = 0) (ha : ∀ f, ev' (T f) = a (ev f)) (hf : IsSupportedOver ρ H ev U f) :
+    {ρ' : Representation A G E'} {ev' : E' → Z'} (T : ρ.IntertwiningMap ρ')
+    (hT : ∀ n : N, ev (ρ n f) = 0 → ev' (T (ρ n f)) = 0) (hf : IsSupportedOver ρ H ev U f) :
     IsSupportedOver ρ' H ev' U (T f) :=
-  hf.of_forall_eq_zero fun n h0 ↦ by rw [← IntertwiningMap.isIntertwining _ _ T, ha, h0, ha₀]
+  hf.of_forall_eq_zero fun n h0 ↦ by rw [← IntertwiningMap.isIntertwining _ _ T, hT n h0]
 
-/-- **Conjugation of supports.** Let `g` normalize `N` and `H`, and suppose that
-`ev (ρ g f) = a (ev f)` for all `f`, where `a` is a function with `a 0 = 0`. If `f` is supported on
-`(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`. -/
+/-- **Conjugation of supports.** Let `g` normalize `N` and `H ∩ N`, and suppose that
+`n ↦ ev (ρ g (ρ n f))` vanishes wherever `n ↦ ev (ρ n f)` does. If `f` is supported on `(H ∩ N) U`,
+then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`. -/
 theorem IsSupportedOver.normalizerConj_smul [SeparatelyContinuousMul G]
-    (g : Subgroup.normalizer (N : Set G)) (hg : (g : G) ∈ Subgroup.normalizer (H : Set G))
-    {a : Z → Z} (ha₀ : a 0 = 0) (ha : ∀ f, ev (ρ g f) = a (ev f))
+    (g : Subgroup.normalizer (N : Set G))
+    (hg : (g : G) ∈ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G))
+    (h0 : ∀ n : N, ev (ρ n f) = 0 → ev (ρ g (ρ n f)) = 0)
     (hfU : IsSupportedOver ρ H ev U f) :
     IsSupportedOver ρ H ev (N.normalizerConj g • U) (ρ g f) := fun n hn ↦ by
   set c := N.normalizerConj g
@@ -147,14 +150,14 @@ theorem IsSupportedOver.normalizerConj_smul [SeparatelyContinuousMul G]
   have e : ρ n (ρ g f) = ρ g (ρ (c.symm n) f) := by
     rw [hn', ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_assoc (g : G)⁻¹,
       mul_inv_cancel_left]
-  obtain ⟨u, hu, hH⟩ := hfU (c.symm n) fun h0 ↦ hn (by rw [e, ha, h0, ha₀])
+  obtain ⟨u, hu, hH⟩ := hfU (c.symm n) fun h ↦ hn (e ▸ h0 _ h)
   have hnu : (n * (c u : N)⁻¹ : G) = g * (c.symm n * (u : N)⁻¹) * (g : G)⁻¹ := by
     have hu' : ((c u : N) : G) = g * u * (g : G)⁻¹ := N.coe_normalizerConj_apply _ _
     rw [Subgroup.coe_inv, Subgroup.coe_inv, hn', hu']
     group
   refine ⟨c u, ContinuousAut.mem_smul_compactOpenSubgroup_iff.2 ?_, hnu ▸ ?_⟩
   · rwa [ContinuousMulEquiv.symm_apply_apply]
-  · exact (Subgroup.mem_normalizer_iff.1 hg _).1 hH
+  · exact ((Subgroup.mem_normalizer_iff.1 hg _).1 ⟨hH, (c.symm n * u⁻¹).property⟩).1
 
 end Support
 
@@ -171,17 +174,18 @@ variable [SeparatelyContinuousMul G] {ρ : Representation A G E} [IsSmooth ρ] {
 theorem IsSupportedOver.averageOver (h : IsSupportedOver ρ H F U f) :
     IsSupportedOver ρ H F U (averageOver ρ U hU f) := fun n hn ↦ by
   by_contra! hc
-  refine hn (map_averageOver_eq_zero ρ hU (F ∘ₗ ρ n) fun u hu ↦ ?_)
+  refine hn (map_averageOver_congr ρ hU (φ := F ∘ₗ ρ n) (ψ := 0) fun u hu ↦ ?_)
   by_contra h0
   obtain ⟨u', hu', hH⟩ := h.apply hu n h0
   exact hc u' hu' hH
 
-/-- **Change of the compact open subgroup.** Let `F` be a linear map that is invariant under
-`H ∩ U'`, let `n ↦ F (ρ n f)` be supported on `(H ∩ N) U`, and let `U ≤ U'`. Then `F (e_{U'} f)` is
-`F (e_U f)` times the proportion `[H ∩ U' : H ∩ U] / [U' : U]` of the cosets of `U` in `U'` that
-meet `H`. -/
+/-- **Change of the compact open subgroup.** Let `n ↦ F (ρ n f)` be supported on `(H ∩ N) U`,
+let `U ≤ U'`, and let the linear map `F` be constant on the orbit of `e_U f` under `H ∩ U'`. Then
+`F (e_{U'} f)` is `F (e_U f)` times the proportion `[H ∩ U' : H ∩ U] / [U' : U]` of the cosets of
+`U` in `U'` that meet `H`. -/
 theorem IsSupportedOver.map_averageOver_eq_smul (hfU : IsSupportedOver ρ H F U f) (hUU' : U ≤ U')
-    (hF : ∀ m ∈ U', (m : G) ∈ H → ∀ f, F (ρ (m : N) f) = F f) :
+    (hF : ∀ m ∈ U', (m : G) ∈ H →
+      F (ρ (m : N) (ρ.averageOver U hU f)) = F (ρ.averageOver U hU f)) :
     F (ρ.averageOver U' hU' f) =
       (Ring.inverse (U.toSubgroup.relIndex U'.toSubgroup : A) *
         U.toSubgroup.relIndex (H.subgroupOf N ⊓ U'.toSubgroup)) • F (ρ.averageOver U hU f) := by
@@ -198,7 +202,7 @@ theorem IsSupportedOver.map_averageOver_eq_smul (hfU : IsSupportedOver ρ H F U 
   refine map_smoothAverage_eq_smul_of_support ((ρ.comp N.subtype).comp U'.toSubgroup.subtype) hU'
     F hop ?_ ?_ ?_
   · exact fun u hu ↦ mem_stabilizer.2 (apply_averageOver_apply ρ hU f hu)
-  · exact fun m hm ↦ hF m m.property hm g
+  · exact fun m hm ↦ hF m m.property hm
   · intro u hu
     obtain ⟨u', hu', hH⟩ := hg u hu
     refine ⟨u * ⟨u', hUU' hu'⟩⁻¹, hH, ?_⟩
@@ -228,7 +232,8 @@ private theorem exists_isSupportedOver {C : Set N} (hC : IsCompact C) (f g : E) 
 
 variable [NonarchimedeanGroup N] [IsSmooth ρ]
   (hF : ∀ m : N, (m : G) ∈ H → ∀ f, F (ρ m f) = F f)
-  (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
+  (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
+  (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
 include hN hF in
 /-- The value defining the integral does not depend on the compact open subgroup. -/
@@ -242,7 +247,7 @@ private theorem quotientVolume_smul_eq {U U' : CompactOpenSubgroup N}
       (hfU₂ : IsSupportedOver ρ H F U₂ f) :
       quotientVolume hH h₀ hU₁ • F (averageOver ρ U₁ hU₁ f) =
         quotientVolume hH h₀ hU₂ • F (averageOver ρ U₂ hU₂ f) := by
-    rw [hfU₂.map_averageOver_eq_smul hU₂ hU₁ hle fun m _ ↦ hF m, ← mul_smul,
+    rw [hfU₂.map_averageOver_eq_smul hU₂ hU₁ hle fun m _ hm ↦ hF m hm _, ← mul_smul,
       ← U₂.relIndex_infTrace U₁ hH, ← quotientVolume_eq_mul_inverse_relIndex hH h₀ hle hU₂ hU₁]
   rw [← key hU (fun _ hx ↦ h (.inl hx)) hfU, key hU' (fun _ hx ↦ h (.inr hx)) hfU']
 
@@ -304,7 +309,7 @@ theorem quotientIntegral_apply_apply (n : N) (f : E) :
 theorem quotientIntegral_eq_zero {f : E} (h0 : ∀ n : N, F (ρ n f) = 0) :
     quotientIntegral ρ F hN hf hF hH h₀ f = 0 := by
   rw [quotientIntegral_eq ρ F hN hf hF hH h₀ h₀ fun n hn ↦ absurd (h0 n) hn,
-    map_averageOver_eq_zero ρ h₀ F fun u _ ↦ h0 u, smul_zero]
+    map_averageOver_congr ρ h₀ (ψ := 0) fun u _ ↦ h0 u, LinearMap.zero_apply, smul_zero]
 
 /-- **The integral depends only on the integrand**: if the functions `n ↦ F (ρ n f)` and
 `n ↦ F (ρ n g)` are equal, then `f` and `g` have the same integral. -/
@@ -315,37 +320,42 @@ theorem quotientIntegral_congr {f g : E} (h : ∀ n : N, F (ρ n f) = F (ρ n g)
   rw [← sub_add_cancel f g, map_add, h0, zero_add]
 
 /-- **Equivariance of the integral under `H`.** Let `H` normalize `N`, let `h ∈ H`, and let `T`
-be an endomorphism of `W` with `F (ρ h f) = T (F f)` for all `f`. Then the integral of `ρ h f` is
-`T` of the integral of `f`, scaled by the relative conjugation modulus. -/
+be an endomorphism of `W` with `F (ρ h (ρ n f)) = T (F (ρ n f))` for all `n ∈ N`. Then the integral
+of `ρ h f` is `T` of the integral of `f`, scaled by the relative conjugation modulus. -/
 theorem quotientIntegral_apply_apply_eq_smul (hHN : H ≤ Subgroup.normalizer (N : Set G)) (h : H)
-    (T : W →ₗ[A] W) (hT : ∀ f, F (ρ h f) = T (F f)) (f : E) :
+    (T : W →ₗ[A] W) {f : E} (hT : ∀ n : N, F (ρ h (ρ n f)) = T (F (ρ n f))) :
     quotientIntegral ρ F hN hf hF hH h₀ (ρ h f) =
       relConjModulus hHN hH h₀ h • T (quotientIntegral ρ F hN hf hF hH h₀ f) := by
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ F hN hf isCompact_empty f f
   -- compute the left side on `h U h⁻¹` and the right side on `U`
   have hl := quotientIntegral_eq ρ F hN hf hF hH h₀ (hU.smul_compactOpenSubgroup _)
-    (hfU.normalizerConj_smul (Subgroup.inclusion hHN h) (H.le_normalizer h.property)
-      (map_zero T) hT)
+    (hfU.normalizerConj_smul (Subgroup.inclusion hHN h)
+      (Subgroup.inf_normalizer_le_normalizer_inf ⟨H.le_normalizer h.property, hHN h.property⟩)
+      fun n h0 ↦ (hT _).trans (by rw [h0, map_zero]))
   have hr := quotientIntegral_eq ρ F hN hf hF hH h₀ hU hfU
   have hvol := quotientVolume_normalizerConj_smul hHN hH h₀ h hU
   have hav := averageOver_normalizerConj_smul ρ hU f (Subgroup.inclusion hHN h)
   rw [Subgroup.coe_inclusion] at hav hl
-  rw [hl, hr, hvol, hav, hT, map_smul, mul_smul, Units.smul_def]
+  have hF' := map_averageOver_congr ρ hU (φ := F ∘ₗ ρ h) (ψ := T ∘ₗ F) fun u _ ↦ hT u
+  rw [LinearMap.comp_apply, LinearMap.comp_apply] at hF'
+  rw [hl, hr, hvol, hav, hF', map_smul, mul_smul, Units.smul_def]
 
 /-- **Naturality of the integral.** Let `T : E → E'` be a map of representations of `G`, and let
-`b : W → W'` be a linear map with `F' (T f) = b (F f)` for all `f`. Then the integral of `T f` is
-the image under `b` of the integral of `f`. -/
+`b : W → W'` be a linear map with `F' (T (ρ n f)) = b (F (ρ n f))` for all `n ∈ N`. Then the
+integral of `T f` is the image under `b` of the integral of `f`. -/
 theorem quotientIntegral_map {E' W' : Type*} [AddCommGroup E'] [Module A E'] [AddCommMonoid W']
     [Module A W'] {ρ' : Representation A G E'} [IsSmooth ρ'] (F' : E' →ₗ[A] W')
     (hf' : ∀ f, ∃ U : CompactOpenSubgroup N, IsSupportedOver ρ' H F' U f)
     (hF' : ∀ m : N, (m : G) ∈ H → ∀ f, F' (ρ' m f) = F' f) (T : ρ.IntertwiningMap ρ')
-    {b : W →ₗ[A] W'} (hb : ∀ f, F' (T f) = b (F f)) (f : E) :
+    {b : W →ₗ[A] W'} {f : E} (hb : ∀ n : N, F' (T (ρ n f)) = b (F (ρ n f))) :
     quotientIntegral ρ' F' hN hf' hF' hH h₀ (T f) =
       b (quotientIntegral ρ F hN hf hF hH h₀ f) := by
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ F hN hf isCompact_empty f f
+  have h := map_averageOver_congr ρ hU (φ := F' ∘ₗ T.toLinearMap) (ψ := b ∘ₗ F) fun u _ ↦ hb u
   rw [quotientIntegral_eq ρ F hN hf hF hH h₀ hU hfU,
-    quotientIntegral_eq ρ' F' hN hf' hF' hH h₀ hU (hfU.map T (map_zero b) hb),
-    ← IntertwiningMap.map_averageOver ρ hU f T, hb, map_smul]
+    quotientIntegral_eq ρ' F' hN hf' hF' hH h₀ hU (hfU.map T fun n h0 ↦ by rw [hb, h0, map_zero]),
+    ← IntertwiningMap.map_averageOver ρ hU f T, map_smul]
+  exact congrArg _ h
 
 section Kernel
 
@@ -400,9 +410,9 @@ theorem exists_forall_map_apply_averageOver_eq_zero [IsSmooth σ] {ev : E →ₗ
   have hg : ev g = 0 := by
     have key := IsSupportedOver.map_averageOver_eq_smul (F := τ.smoothAverage hT ∘ₗ ev) hU hU'
       (hfU₂.of_forall_eq_zero fun n h ↦ by rw [LinearMap.comp_apply, h, map_zero]) hUU'
-      fun m hmU hm f ↦ (congrArg (τ.smoothAverage hT) (hev ⟨m, hm, m.property⟩ f)).trans <|
+      fun m hmU hm ↦ (congrArg (τ.smoothAverage hT) (hev ⟨m, hm, m.property⟩ _)).trans <|
         τ.smoothAverage_apply_apply hT
-          ⟨⟨m, hm, m.property⟩, CompactOpenSubgroup.mem_infTrace.2 hmU⟩ (ev f)
+          ⟨⟨m, hm, m.property⟩, CompactOpenSubgroup.mem_infTrace.2 hmU⟩ _
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1
       ((τ.ker_smoothAverage hT).ge (h₁ U' fun _ hx ↦ h (.inr hx))), smul_zero] at key
     rwa [← τ.smoothAverage_apply_of_mem_invariants hT hfix]

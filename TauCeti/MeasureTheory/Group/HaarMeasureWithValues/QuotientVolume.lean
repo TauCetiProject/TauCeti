@@ -14,12 +14,13 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 /-!
 # Volumes in `(H ∩ N) \ N` with values in a ring of coefficients
 
-Let `H` be a closed subgroup of a topological group `G`, and let `N` be a nonarchimedean
-subgroup of `G`. For a compact open subgroup `U` of `N` whose pro-order is invertible in a
-commutative semiring `A`, the volume of the subset `(H ∩ N) \ (H ∩ N) U` of `(H ∩ N) \ N` is
-`μ_N(U) / μ_{H ∩ N}(H ∩ U)`, for `A`-valued Haar measures `μ_N` on `N` and `μ_{H ∩ N}` on `H ∩ N`.
-No invariant measure on the quotient is used. If `H` normalizes `N`, conjugation by `h ∈ H`
-multiplies all these volumes by the value at `h` of a character of `H`.
+Let `G` be a topological group, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
+such that `H ∩ N` is closed in `N`, for instance a closed one. For a compact open subgroup
+`U` of `N` whose pro-order is invertible in a commutative semiring `A`, the volume of the subset
+`(H ∩ N) \ (H ∩ N) U` of `(H ∩ N) \ N` is `μ_N(U) / μ_{H ∩ N}(H ∩ U)`, for `A`-valued Haar
+measures `μ_N` on `N` and `μ_{H ∩ N}` on `H ∩ N`. No invariant measure on the quotient is used. If
+`H` normalizes `N`, conjugation by `h ∈ H` multiplies all these volumes by the value at `h` of a
+character of `H`.
 
 ## Main definitions
 
@@ -70,8 +71,8 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopolo
 
 section Volume
 
-variable [NonarchimedeanGroup N] (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N}
-  (h₀ : HasUnitProOrder A U₀.toSubgroup)
+variable [NonarchimedeanGroup N] (hH : IsClosed (H.subgroupOf N : Set N))
+  {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
 /-- The trace on `H ∩ N` of a compact open subgroup of invertible pro-order has unit volume. -/
 private theorem isUnit_normalized_infTrace {U : CompactOpenSubgroup N}
@@ -210,7 +211,8 @@ end Volume
 section Conj
 
 variable [NonarchimedeanGroup N] (hHN : H ≤ Subgroup.normalizer (N : Set G))
-  (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
+  (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
+  (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
 /-- **The relative conjugation modulus**, for `H` normalizing `N`: the character of `H` by which
 conjugation scales the volumes of `(H ∩ N) \ N`. It is the quotient of the moduli of conjugation on
