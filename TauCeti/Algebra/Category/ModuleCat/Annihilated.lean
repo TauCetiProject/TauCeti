@@ -17,12 +17,14 @@ import TauCeti.Algebra.Category.ModuleCat.Limits
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
-# Modules annihilated by an ideal
+# Modules annihilated by a set of scalars
 
-The modules annihilated by any ideal are closed under submodules, quotients, limits and colimits.
-For any diagram shape, `Ideal.isClosedUnderLimitsOfShape_isTorsionBySet` and
-`Ideal.isClosedUnderColimitsOfShape_isTorsionBySet` compare the action of each element of the
-ideal with the action of zero, as for `TauCeti.centralCharacterModules`.
+For a ring `R` and any set `s : Set R`, modules annihilated by every scalar in `s` are closed
+under limits and colimits of any shape (`Set.isClosedUnderLimitsOfShape_isTorsionBySet` and
+`Set.isClosedUnderColimitsOfShape_isTorsionBySet`). As for `TauCeti.centralCharacterModules`,
+the proofs compare the action of each scalar with the action of zero.
+
+Modules annihilated by an ideal are also closed under submodules and quotients.
 
 If `I` is the kernel of a surjective ring homomorphism `f : R →+* S`, these are the modules
 isomorphic to an `S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
@@ -58,6 +60,32 @@ universe u v
 
 open CategoryTheory
 
+namespace Set
+
+/-- A limit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderLimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderLimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  limitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isLimit h.isLimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+/-- A colimit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderColimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderColimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  colimitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isColimit h.isColimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+end Set
+
 namespace Ideal
 
 /-- Submodules of modules annihilated by an ideal are annihilated by it. -/
@@ -75,28 +103,6 @@ theorem isClosedUnderQuotients_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R
   prop_of_epi {M N} f hf hM := by
     rw [Module.isTorsionBySet_iff_subset_annihilator] at hM ⊢
     exact hM.trans (f.hom.annihilator_le_of_surjective (ModuleCat.epi_iff_surjective f |>.mp hf))
-
-/-- A limit of modules annihilated by an ideal is annihilated by that ideal. -/
-theorem isClosedUnderLimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R)
-    (J : Type*) [Category* J] :
-    ObjectProperty.IsClosedUnderLimitsOfShape
-      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (I : Set R)) J where
-  limitsOfShape_le := by
-    rintro M ⟨h⟩ y r
-    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isLimit h.isLimit
-      (a := (r : R)) (b := 0) (fun j x ↦ by
-        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
-
-/-- A colimit of modules annihilated by an ideal is annihilated by that ideal. -/
-theorem isClosedUnderColimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R)
-    (J : Type*) [Category* J] :
-    ObjectProperty.IsClosedUnderColimitsOfShape
-      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (I : Set R)) J where
-  colimitsOfShape_le := by
-    rintro M ⟨h⟩ y r
-    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isColimit h.isColimit
-      (a := (r : R)) (b := 0) (fun j x ↦ by
-        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
 
 /-- Modules killed by an idempotent ideal form a Serre class, in any module universe. -/
 theorem isSerreClass_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R)
