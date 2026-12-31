@@ -39,8 +39,8 @@ simple module over each of them. As `τ` is irreducible, every nonzero vector `w
 translate under `G i` which `e i` does not kill; applied to vectors `w` of the cyclic factor of `u`
 at `i`, this shows that the cyclic factor is irreducible.
 
-For `H i` trivial this is the classification of the finite-dimensional irreducible representations
-of a product
+For `H i` trivial this says that every finite-dimensional irreducible representation of a product is
+an external tensor product of irreducible ones
 (`Representation.IsIrreducible.exists_equiv_piExternalTensor`), which is also used in the proof.
 
 ## Main statements

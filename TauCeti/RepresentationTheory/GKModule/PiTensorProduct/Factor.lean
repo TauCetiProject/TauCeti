@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Basic
+public import TauCeti.RepresentationTheory.GKModule.Restrict
 
 /-!
 # Restriction of a module to a factor of a product of Harish-Chandra pairs
 
 Let `p` identify a pair `(L, K)` with a product of pairs `(𝔤 i, G i)`. A module for `(L, K)`
-restricts to a module for each `(𝔤 i, G i)`, on the same space, along the inclusions
+restricts to a module for each `(𝔤 i, G i)`, on the same space: this is
+`TauCeti.GKModule.restrict` for the inclusions
 `TauCeti.GKModule.ProductHom.lieSingle` and `TauCeti.GKModule.ProductHom.compactMulSingle`.
 
 ## Main definitions
@@ -85,11 +87,7 @@ def factor (i : ι) :
     GKModule (α i) V :=
   letI := p.factorLieRingModule hl V i
   letI := p.factorLieModule hl V i
-  { ρ := M.ρ.comp (p.compactMulSingle hc i)
-    map_lie := fun g X v ↦ by
-      rw [factor_lie, factor_lie, lieSingle_ad hc]
-      exact M.map_lie (p.compactMulSingle hc i g) (p.lieSingle hl i X) v
-    isGFinite := fun v ↦ (M.isGFinite v).comp (p.compactMulSingle hc i) }
+  M.restrict (p.compactMulSingle hc i) (p.lieSingle hl i) (lieSingle_ad hc hl i)
 
 /-- The compact group of the factor at `i` acts through its inclusion. -/
 @[simp]
@@ -97,7 +95,7 @@ theorem factor_ρ (i : ι) :
     letI := p.factorLieRingModule hl V i
     letI := p.factorLieModule hl V i
     (p.factor hc hl M i).ρ = M.ρ.comp (p.compactMulSingle hc i) :=
-  (rfl)
+  M.restrict_ρ _ _ (lieSingle_ad hc hl i)
 
 end Field
 

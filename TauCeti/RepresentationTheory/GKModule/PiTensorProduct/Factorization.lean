@@ -127,11 +127,8 @@ private theorem operatorRep_comp_piMap_compactOp :
     (operatorRep hc hl M).comp (MonoidHom.piMap (compactOp hc hl M)) =
       M.ρ.comp ((MulEquiv.ofBijective p.compact hc).symm : (∀ i, G i) →* K) := by
   refine MonoidHom.pi_ext fun i x ↦ ?_
-  have hx : (MulEquiv.ofBijective p.compact hc).symm (Pi.mulSingle i x) =
-      p.compactMulSingle hc i x :=
-    hc.1 <| by rw [MulEquiv.ofBijective_apply_symm_apply, compact_compactMulSingle]
   rw [MonoidHom.comp_apply, MonoidHom.piMap_mulSingle, operatorRep_mulSingle, coe_compactOp,
-    MonoidHom.comp_apply, MonoidHom.coe_ofClass, hx]
+    MonoidHom.comp_apply, MonoidHom.coe_ofClass, compactMulSingle_def]
 
 private theorem ρ_eq_operatorRep (g : K) :
     M.ρ g = operatorRep hc hl M (MonoidHom.piMap (compactOp hc hl M) (p.compact g)) := by

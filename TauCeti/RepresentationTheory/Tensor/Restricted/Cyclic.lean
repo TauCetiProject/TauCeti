@@ -122,6 +122,11 @@ private theorem pairwise_commute_range_asAlgebraHom :
   fun _ _ hij _ ha _ hb ↦ commute_of_mem_range_asAlgebraHom
     (fun g h ↦ (RestrictedProduct.commute_mulSingle_mulSingle hij g h).map τ) ha hb
 
+private theorem exists_mem_range_asAlgebraHom_apply_eq_cyclicFactor (u : U) (i : ι) :
+    ∀ w ∈ (cyclicFactor τ u i).toSubmodule,
+      ∃ a ∈ (asAlgebraHom (τ.comp (RestrictedProduct.mulSingleMonoidHom K i))).range, a u = w :=
+  fun _ hw ↦ exists_mem_range_asAlgebraHom_apply_eq ((cyclicFactor_def τ u i).le hw)
+
 variable [∀ i, TopologicalSpace (G i)] [IsSmooth τ]
 
 variable (τ) in
@@ -185,12 +190,12 @@ private theorem apply_mulIndicator (x : Πʳ i, [G i, K i]) (S : Finset ι) :
 private theorem ofCommute_restrictedTensor_cyclicFactor (u : U) (x : Πʳ i, [G i, K i])
     (z : RestrictedTensor k (fun i ↦ (cyclicFactor τ u i).toSubmodule) (cyclicFactorRef τ u)) :
     ofCommute pairwise_commute_range_asAlgebraHom
-        (fun i _ hw ↦ exists_mem_range_asAlgebraHom_apply_eq ((cyclicFactor_def τ u i).le hw))
+        (exists_mem_range_asAlgebraHom_apply_eq_cyclicFactor u)
         (coe_cyclicFactorRef τ u)
         (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
           (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u) x z) =
       τ x (ofCommute pairwise_commute_range_asAlgebraHom
-        (fun i _ hw ↦ exists_mem_range_asAlgebraHom_apply_eq ((cyclicFactor_def τ u i).le hw))
+        (exists_mem_range_asAlgebraHom_apply_eq_cyclicFactor u)
         (coe_cyclicFactorRef τ u) z) := by
   revert z
   refine LinearMap.congr_fun (f := _ ∘ₗ _) (g := _ ∘ₗ _) (hom_ext_tprod fun f hf ↦ ?_)
@@ -199,7 +204,7 @@ private theorem ofCommute_restrictedTensor_cyclicFactor (u : U) (x : Πʳ i, [G 
     by_contra h
     exact hi (hS₀ (hf.mem_toFinset.2 h))
   choose a haB ha using fun i ↦
-    exists_mem_range_asAlgebraHom_apply_eq ((cyclicFactor_def τ u i).le (f i).property)
+    exists_mem_range_asAlgebraHom_apply_eq_cyclicFactor (τ := τ) u i (f i) (f i).property
   have hcomm (i : ι) (g : G i) : τ (RestrictedProduct.mulSingle K i g) ∈
       (asAlgebraHom (τ.comp (RestrictedProduct.mulSingleMonoidHom K i))).range :=
     ⟨MonoidAlgebra.of k (G i) g, by simp⟩
@@ -236,7 +241,7 @@ def cyclicFactorsMap (u : U) :
       (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
         (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)) τ :=
   (ofCommute pairwise_commute_range_asAlgebraHom
-    (fun i _ hw ↦ exists_mem_range_asAlgebraHom_apply_eq ((cyclicFactor_def τ u i).le hw))
+    (exists_mem_range_asAlgebraHom_apply_eq_cyclicFactor u)
     (coe_cyclicFactorRef τ u)).intertwiningMap_of_isIntertwiningMap _ _
     (ofCommute_restrictedTensor_cyclicFactor u)
 

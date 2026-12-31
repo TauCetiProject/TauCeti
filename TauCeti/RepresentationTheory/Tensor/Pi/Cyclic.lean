@@ -144,6 +144,12 @@ theorem piCyclicFactorsMap_tprod_self :
   (piCyclicFactorsLinearMap_tprod u (a := fun _ ↦ 1) (fun _ ↦ one_mem _) fun _ ↦ rfl).trans <| by
     rw [Finset.noncommProd_eq_pow_card _ _ _ 1 fun _ _ ↦ rfl, one_pow, one_apply_eq_self]
 
+variable {u} in
+/-- The map from the external tensor product of the cyclic factors of a nonzero vector is
+nonzero. -/
+theorem piCyclicFactorsMap_ne_zero (hu : u ≠ 0) : piCyclicFactorsMap τ u ≠ 0 := fun h ↦ hu <| by
+  rw [← piCyclicFactorsMap_tprod_self (τ := τ) u, h, IntertwiningMap.coe_zero, Pi.zero_apply]
+
 /-- **The map on pure tensors of translates**: `⨂ i, τ (g i) u` is sent to `τ g u`. -/
 theorem piCyclicFactorsMap_tprod_apply_self (g : ∀ i, G i) :
     piCyclicFactorsMap τ u (PiTensorProduct.tprod k fun i ↦
@@ -163,8 +169,7 @@ variable [Fintype ι] [Field k] [AddCommGroup V] [Module k V] {τ : Representati
 a quotient of the external tensor product of its cyclic factors. -/
 theorem piCyclicFactorsMap_surjective (hu : u ≠ 0) :
     Function.Surjective (piCyclicFactorsMap τ u) :=
-  (IsIrreducible.surjective_or_eq_zero _).resolve_right fun h ↦ hu <| by
-    rw [← piCyclicFactorsMap_tprod_self (τ := τ) u, h, IntertwiningMap.coe_zero, Pi.zero_apply]
+  (IsIrreducible.surjective_or_eq_zero _).resolve_right (piCyclicFactorsMap_ne_zero hu)
 
 /-- **Reassembling a representation from its cyclic factors.** If the cyclic factors of a nonzero
 vector `u` of an irreducible representation `τ` of a finite product of monoids are irreducible, and
@@ -176,8 +181,7 @@ theorem piCyclicFactorsMap_bijective (hu : u ≠ 0)
       (piCyclicFactor τ u i).toRepresentation (piCyclicFactor τ u i).toRepresentation))}) :
     Function.Bijective (piCyclicFactorsMap τ u) := by
   have := isIrreducible_piExternalTensor_of_algebraMap_intertwiningMap_surjective _ hirr hEnd
-  refine (IsIrreducible.bijective_or_eq_zero _).resolve_right fun h ↦ hu ?_
-  rw [← piCyclicFactorsMap_tprod_self (τ := τ) u, h, IntertwiningMap.coe_zero, Pi.zero_apply]
+  exact (IsIrreducible.bijective_or_eq_zero _).resolve_right (piCyclicFactorsMap_ne_zero hu)
 
 end Field
 

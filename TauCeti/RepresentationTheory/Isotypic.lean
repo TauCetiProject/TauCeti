@@ -472,6 +472,19 @@ theorem isotypicProjection_apply_eq_zero_of_mem {W' : Type*} [AddCommGroup W'] [
       fun e ↦ h.false (TauCeti.Representation.nonempty_equiv_iff.2 e).some
     rwa [← Set.mem_singleton_iff.1 heq, disjoint_self] at hdisj
 
+omit [ρ.IsSemisimpleRepresentation] in
+/-- An intertwining map followed by the `σ`-isotypic projection kills the isotypic components of the
+irreducible subrepresentations which are not equivalent to `σ`. -/
+private theorem iSup_isotypicComponent_le_ker {V' : Type*} [AddCommGroup V'] [Module k V']
+    {ρ' : Representation k G V'} [ρ'.IsSemisimpleRepresentation] (f : IntertwiningMap ρ ρ') :
+    (⨆ U : {U : Subrepresentation ρ //
+          U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
+        ρ.isotypicComponent U.val.toRepresentation) ≤
+      LinearMap.ker ((ρ'.isotypicProjection σ).comp f).toLinearMap :=
+  iSup_le fun U _ hv ↦
+    have := U.property.1
+    isotypicProjection_apply_eq_zero_of_mem U.property.2 (f.apply_mem_isotypicComponent_of_mem hv)
+
 /-- The kernel of the `σ`-isotypic projection is the sum of the isotypic components of the
 irreducible subrepresentations which are not equivalent to `σ`. -/
 theorem isotypicProjection_apply_eq_zero_iff {v : V} :
@@ -479,24 +492,24 @@ theorem isotypicProjection_apply_eq_zero_iff {v : V} :
       v ∈ ⨆ U : {U : Subrepresentation ρ //
           U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
         ρ.isotypicComponent U.val.toRepresentation := by
-  set N := ⨆ U : {U : Subrepresentation ρ //
-      U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
-    ρ.isotypicComponent U.val.toRepresentation
-  have hN : N ≤ LinearMap.ker (ρ.isotypicProjection σ).toLinearMap := iSup_le fun U v hv ↦
-    have := U.property.1
-    isotypicProjection_apply_eq_zero_of_mem U.property.2 hv
-  refine ⟨fun h ↦ ?_, fun hv ↦ hN hv⟩
-  have htop : ρ.isotypicComponent σ ⊔ N = ⊤ := by
-    refine top_le_iff.1 ((iSup_isotypicComponent_eq_top (ρ := ρ) (σ := fun U : {U :
-      Subrepresentation ρ // U.toRepresentation.IsIrreducible} ↦ U.val.toRepresentation)
-        fun U hU ↦ ⟨⟨U, hU⟩, ⟨.refl _⟩⟩).ge.trans (iSup_le fun U ↦ ?_))
+  refine ⟨fun h ↦ ?_, fun hv ↦ iSup_isotypicComponent_le_ker (.id ρ) hv⟩
+  rw [← sub_zero v, ← h]
+  clear h
+  have htop := iSup_isotypicComponent_eq_top (ρ := ρ) (σ := fun U : {U : Subrepresentation ρ //
+    U.toRepresentation.IsIrreducible} ↦ U.val.toRepresentation) fun U hU ↦ ⟨⟨U, hU⟩, ⟨.refl _⟩⟩
+  have hv := Submodule.eq_top_iff'.1 htop v
+  induction hv using Submodule.iSup_induction' with
+  | mem U x hx =>
+    have := U.property
     obtain hU | ⟨⟨e⟩⟩ := isEmpty_or_nonempty (σ.Equiv U.val.toRepresentation)
-    · exact le_sup_of_le_right (le_iSup_of_le ⟨U.val, U.property, hU⟩ le_rfl)
-    · exact le_sup_of_le_left (isotypicComponent_congr e).ge
-  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top : v ∈ _)
-  have hy0 : ρ.isotypicProjection σ y = 0 := hN hy
-  rw [map_add, hy0, add_zero, (ρ.isotypicProjection_apply_eq_self_iff σ).2 hx] at h
-  rwa [h, zero_add]
+    · rw [isotypicProjection_apply_eq_zero_of_mem hU hx, sub_zero]
+      exact Submodule.mem_iSup_of_mem ⟨U.val, U.property, hU⟩ hx
+    · rw [(ρ.isotypicProjection_apply_eq_self_iff σ).2 ((isotypicComponent_congr e).ge hx), sub_self]
+      exact zero_mem _
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [map_add, add_sub_add_comm]
+    exact add_mem hx hy
 
 variable (σ)
 
@@ -505,15 +518,8 @@ theorem apply_isotypicProjection_apply {V' : Type*} [AddCommGroup V'] [Module k 
     {ρ' : Representation k G V'} [ρ'.IsSemisimpleRepresentation] (f : IntertwiningMap ρ ρ')
     (v : V) : f (ρ.isotypicProjection σ v) = ρ'.isotypicProjection σ (f v) := by
   -- `f` maps the kernel into the kernel, since it preserves the other isotypic components.
-  have hker (w : V) (hw : ρ.isotypicProjection σ w = 0) : ρ'.isotypicProjection σ (f w) = 0 := by
-    have hle : (⨆ U : {U : Subrepresentation ρ //
-          U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
-        ρ.isotypicComponent U.val.toRepresentation) ≤
-        LinearMap.ker ((ρ'.isotypicProjection σ).comp f).toLinearMap := iSup_le fun U w hw ↦
-      have := U.property.1
-      isotypicProjection_apply_eq_zero_of_mem U.property.2 (f.apply_mem_isotypicComponent_of_mem hw)
-    exact hle (isotypicProjection_apply_eq_zero_iff.1 hw)
-  have h := hker (v - ρ.isotypicProjection σ v) (by simp)
+  have h : ρ'.isotypicProjection σ (f (v - ρ.isotypicProjection σ v)) = 0 :=
+    iSup_isotypicComponent_le_ker f (isotypicProjection_apply_eq_zero_iff.1 (by simp))
   rw [map_sub, map_sub, (ρ'.isotypicProjection_apply_eq_self_iff σ).2
     (f.apply_mem_isotypicComponent_of_mem (ρ.isotypicProjection_apply_mem σ v))] at h
   exact (sub_eq_zero.1 h).symm

@@ -78,6 +78,11 @@ groups. -/
 def compactMulSingle (hc : Function.Bijective p.compact) (i : ι) : G i →* K :=
   (MulEquiv.ofBijective p.compact hc).symm.toMonoidHom.comp (MonoidHom.mulSingle G i)
 
+/-- The inclusion of the factor at `i` is the inverse of `p.compact` on one-point families. -/
+theorem compactMulSingle_def (hc : Function.Bijective p.compact) (i : ι) (g : G i) :
+    p.compactMulSingle hc i g = (MulEquiv.ofBijective p.compact hc).symm (Pi.mulSingle i g) :=
+  (rfl)
+
 @[simp]
 theorem compact_compactMulSingle (hc : Function.Bijective p.compact) (i : ι) (g : G i) :
     p.compact (p.compactMulSingle hc i g) = Pi.mulSingle i g :=
@@ -87,6 +92,11 @@ theorem compact_compactMulSingle (hc : Function.Bijective p.compact) (i : ι) (g
 algebras. -/
 def lieSingle (hl : Function.Bijective p.lie) (i : ι) : 𝔤 i →ₗ⁅k⁆ L :=
   (LieEquiv.ofBijective p.lie hl).symm.toLieHom.comp (LieHom.single k 𝔤 i)
+
+/-- The inclusion of the factor at `i` is the inverse of `p.lie` on one-point families. -/
+theorem lieSingle_def (hl : Function.Bijective p.lie) (i : ι) (X : 𝔤 i) :
+    p.lieSingle hl i X = (LieEquiv.ofBijective p.lie hl).symm (Pi.single i X) :=
+  congrArg (LieEquiv.ofBijective p.lie hl).symm (LieHom.single_apply i X)
 
 @[simp]
 theorem lie_lieSingle (hl : Function.Bijective p.lie) (i : ι) (X : 𝔤 i) :
