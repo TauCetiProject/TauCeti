@@ -58,6 +58,8 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
 * `TauCeti.IsCenteredWithCovariance.integral_inner_apply_add`: the mean of a quadratic form,
   `∫ ⟪μ + ε, A (μ + ε)⟫ ∂P = tr (A S) + ⟪μ, A μ⟫`; and
   `TauCeti.IsCenteredWithCovariance.integral_norm_sq`: `∫ ‖ε‖² ∂P = tr S`.
+* `TauCeti.IsCenteredWithCovariance.integral_norm_sq_comp_affineMap`: the mean squared norm of an
+  affine image `T ε` with linear part `B` is `tr (B S B†) + ‖T 0‖²`.
 * `TauCeti.IsCenteredWithCovariance.integral_norm_starProjection_add_sq`: for white noise of
   variance `σ²`, `∫ ‖P_K (μ + ε)‖² ∂P = σ² dim K + ‖P_K μ‖²`.
 
@@ -259,6 +261,17 @@ theorem integral_norm_sq [FiniteDimensional ℝ F] [IsProbabilityMeasure P]
     (h : IsCenteredWithCovariance ε S P) :
     ∫ ω, ‖ε ω‖ ^ 2 ∂P = LinearMap.trace ℝ F S := by
   simpa [real_inner_self_eq_norm_sq] using h.integral_inner_apply_add LinearMap.id 0
+
+/-- The mean squared norm of an affine image of a centred random vector `ε` with covariance operator
+`S`: if `B` is the linear part of `T`, then `∫ ‖T ε‖² ∂P = tr (B S B†) + ‖T 0‖²`. -/
+theorem integral_norm_sq_comp_affineMap [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
+    [IsProbabilityMeasure P] (h : IsCenteredWithCovariance ε S P) (T : F →ᵃ[ℝ] G) :
+    ∫ ω, ‖T (ε ω)‖ ^ 2 ∂P =
+      LinearMap.trace ℝ G (T.linear ∘ₗ S ∘ₗ T.linear.adjoint) + ‖T 0‖ ^ 2 := by
+  have hT (x : F) : T x = T 0 + T.linear x := by simpa [add_comm] using T.map_vadd 0 x
+  have h' := (h.comp T.linear).integral_inner_apply_add LinearMap.id (T 0)
+  simp only [LinearMap.id_apply, real_inner_self_eq_norm_sq, ← hT, LinearMap.id_comp] at h'
+  exact h'
 
 /-- A centred random vector with covariance operator `0` vanishes almost surely. -/
 theorem ae_eq_zero [FiniteDimensional ℝ F] [IsProbabilityMeasure P]

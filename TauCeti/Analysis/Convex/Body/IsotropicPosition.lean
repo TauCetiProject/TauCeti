@@ -1,0 +1,338 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Body
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Probability.Moments.SecondOrder
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.AffineImage
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Probability.Moments.IsotropicPosition
+
+/-!
+# Isotropic position of convex bodies
+
+A set `K` in a finite-dimensional real inner product space `E` is in *isotropic position*, in
+Bourgain's normalization, when it has volume `1`, barycenter `0`, and covariance operator a multiple
+`L² • id` of the identity (`Set.IsInIsotropicPosition`). This is the usual normalization of convex
+bodies in the study of volumes of their hyperplane sections, and `L` is then the isotropic constant
+of `K`. It differs from isotropic position of a probability measure, where the covariance is the
+identity: here the volume is normalized, and the covariance is only required to be a multiple of
+the identity.
+
+Every convex body with nonempty interior has an affine image in isotropic position
+(`ConvexBody.exists_affineEquiv_isInIsotropicPosition_image`), and this image is unique up to a
+linear isometry (`Set.IsInIsotropicPosition.exists_linearIsometryEquiv_comp_eq`). Milman and Pajor
+characterized isotropic position by a minimum property: a convex body `K` of volume `1` is in
+isotropic position if and only if `∫_K ‖x‖² dx ≤ ∫_{T K} ‖x‖² dx` for every affine bijection `T`
+which preserves its volume
+(`ConvexBody.isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le`). The barycenter of `T K` need
+not be `0`.
+
+Convexity plays no role in these statements beyond the finiteness of the second moment, and they are
+proved for arbitrary sets of positive finite volume with a finite second moment.
+
+## Main definitions
+
+* `Set.IsInIsotropicPosition K`: the set `K` has volume `1`, barycenter `0` and covariance operator
+  `L² • id` for some real `L`.
+
+## Main results
+
+* `Set.isInIsotropicPosition_iff_covarianceBilin`: the definition in terms of the barycenter and of
+  Mathlib's covariance bilinear form.
+* `Set.exists_affineEquiv_isInIsotropicPosition_image`,
+  `ConvexBody.exists_affineEquiv_isInIsotropicPosition_image`: existence of isotropic position.
+* `Set.IsInIsotropicPosition.image_affineEquiv_iff`,
+  `Set.IsInIsotropicPosition.exists_linearIsometryEquiv_comp_eq`: uniqueness up to a linear
+  isometry.
+* `Set.IsInIsotropicPosition.setIntegral_norm_sq_le_image`,
+  `Set.IsInIsotropicPosition.setIntegral_norm_sq_image_eq_iff`: isotropic position minimizes
+  `∫_{T K} ‖x‖² dx`, with equality only for linear isometries `T`.
+* `Set.isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le`,
+  `ConvexBody.isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le`: this minimum property
+  characterizes isotropic position.
+
+## References
+
+* S. Brazitikos, A. Giannopoulos, P. Valettas and B.-H. Vritsiou, *Geometry of Isotropic Convex
+  Bodies*, Mathematical Surveys and Monographs 196, American Mathematical Society, 2014,
+  Section 2.3.
+* V. D. Milman and A. Pajor, *Isotropic position and inertia ellipsoids and zonoids of the unit ball
+  of a normed n-dimensional space*, GAFA Seminar 1987–88, Lecture Notes in Mathematics 1376,
+  Springer, 1989, 64–104.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Module TauCeti
+open scoped ENNReal Pointwise RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+namespace Set
+
+variable {K : Set E}
+
+/-- A set `K` in a finite-dimensional real inner product space is in **isotropic position**, in
+Bourgain's normalization, when it has volume `1`, barycenter `0`, and covariance operator
+`L ^ 2 • id` for some real number `L`: `∫_K ⟪u, x⟫ ⟪v, x⟫ dx = L ^ 2 * ⟪u, v⟫` for all `u`, `v`. -/
+structure IsInIsotropicPosition (K : Set E) : Prop where
+  /-- The set has volume one. -/
+  volume_eq_one : volume K = 1
+  /-- The set has a finite second moment, its barycenter is `0`, and its covariance operator is a
+  nonnegative multiple of the identity. -/
+  exists_isCenteredWithCovariance :
+    ∃ L : ℝ, IsCenteredWithCovariance id (L ^ 2 • LinearMap.id) (volume.restrict K)
+
+/-- A set is in isotropic position exactly when it has volume `1` and a finite second moment, its
+barycenter is `0`, and the covariance bilinear form of Lebesgue measure on it is `L ^ 2` times the
+inner product for some real `L`. -/
+theorem isInIsotropicPosition_iff_covarianceBilin :
+    K.IsInIsotropicPosition ↔ volume K = 1 ∧ MemLp id 2 (volume.restrict K) ∧
+      ∫ x in K, x = 0 ∧
+        ∃ L : ℝ, ∀ u v, covarianceBilin (volume.restrict K) u v = L ^ 2 * ⟪u, v⟫ := by
+  have key (h1 : volume K = 1) (L : ℝ) :
+      IsCenteredWithCovariance id (L ^ 2 • LinearMap.id) (volume.restrict K) ↔
+        MemLp id 2 (volume.restrict K) ∧ ∫ x in K, x = 0 ∧
+          ∀ u v, covarianceBilin (volume.restrict K) u v = L ^ 2 * ⟪u, v⟫ := by
+    have : IsFiniteMeasure (volume.restrict K) := ⟨by simp [h1]⟩
+    simp [isCenteredWithCovariance_iff_covarianceBilin, inner_smul_right]
+  constructor
+  · rintro ⟨h1, L, hL⟩
+    obtain ⟨h2, h0, hcov⟩ := (key h1 L).1 hL
+    exact ⟨h1, h2, h0, L, hcov⟩
+  · rintro ⟨h1, h2, h0, L, hcov⟩
+    exact ⟨h1, L, (key h1 L).2 ⟨h2, h0, hcov⟩⟩
+
+/-- The image of a set `K` under an affine bijection `T` is in isotropic position exactly when it
+has volume `1` and `T`, as a random vector on `K` with its uniform probability measure, is centred
+with covariance operator a multiple `L ^ 2 • id` of the identity. -/
+theorem isInIsotropicPosition_image_affineEquiv_iff (T : E ≃ᵃ[ℝ] E) :
+    (T '' K).IsInIsotropicPosition ↔ volume (T '' K) = 1 ∧
+      ∃ L : ℝ, IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) volume[|K] := by
+  have hT : AEMeasurable T volume[|K] :=
+    T.toAffineMap.continuous_of_finiteDimensional.aemeasurable
+  have key (h1 : volume (T '' K) = 1) : volume.restrict (T '' K) = volume[|K].map T := by
+    rw [← Measure.cond_addHaar_image_affineEquiv, ProbabilityTheory.cond, h1, inv_one, one_smul]
+  constructor
+  · rintro ⟨h1, L, hL⟩
+    rw [key h1] at hL
+    exact ⟨h1, L, (isCenteredWithCovariance_id_map_iff hT).1 hL⟩
+  · rintro ⟨h1, L, hL⟩
+    refine ⟨h1, L, ?_⟩
+    rw [key h1]
+    exact (isCenteredWithCovariance_id_map_iff hT).2 hL
+
+/-- **Existence of isotropic position.** A set of positive finite volume with a finite second moment
+has an image under an affine bijection which is in isotropic position. -/
+theorem exists_affineEquiv_isInIsotropicPosition_image (h0 : volume K ≠ 0) (htop : volume K ≠ ∞)
+    (h2 : MemLp id 2 (volume.restrict K)) :
+    ∃ T : E ≃ᵃ[ℝ] E, (T '' K).IsInIsotropicPosition := by
+  have hP : IsProbabilityMeasure volume[|K] := cond_isProbabilityMeasure_of_finite h0 htop
+  have h2P : MemLp id 2 volume[|K] := h2.smul_measure (ENNReal.inv_ne_top.2 h0)
+  -- An affine bijection `T₀` makes the covariance of the uniform measure the identity.
+  obtain ⟨T₀, hT₀⟩ := (exists_affineEquiv_isCenteredWithCovariance_id_iff h2P).2 fun u hu ↦
+    variance_inner_pos_of_absolutelyContinuous (ρ := volume) (IsProbabilityMeasure.ne_zero _)
+      aemeasurable_id (by rw [Measure.map_id]; exact cond_absolutelyContinuous) hu
+      (h2P.const_inner u)
+  -- A dilation normalizes the volume.
+  obtain ⟨c, hc0, hc⟩ : ∃ c : ℝ, c ≠ 0 ∧ volume (c • (T₀ '' K)) = 1 := by
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · exact ⟨1, one_ne_zero, volume_eq_one_of_subsingleton
+        (((nonempty_of_measure_ne_zero h0).image T₀).smul_set)⟩
+    have hv0 : volume (T₀ '' K) ≠ 0 := by
+      rw [Measure.addHaar_image_affineEquiv]
+      exact mul_ne_zero (by simpa using T₀.linear.isUnit_det'.ne_zero) h0
+    have hvtop : volume (T₀ '' K) ≠ ∞ := by
+      rw [Measure.addHaar_image_affineEquiv]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop
+    have hv := ENNReal.toReal_pos hv0 hvtop
+    refine ⟨((volume (T₀ '' K)).toReal⁻¹) ^ (finrank ℝ E : ℝ)⁻¹, by positivity, ?_⟩
+    rw [Measure.addHaar_smul, Real.rpow_inv_natCast_pow (by positivity) finrank_pos.ne',
+      abs_of_pos (by positivity), ENNReal.ofReal_inv_of_pos hv, ENNReal.ofReal_toReal hvtop,
+      ENNReal.inv_mul_cancel hv0 hvtop]
+  let T : E ≃ᵃ[ℝ] E := T₀.trans (LinearEquiv.smulOfNeZero ℝ E c hc0).toAffineEquiv
+  have hT : ⇑T = c • ⇑T₀ := by ext x; simp [T]
+  have hTK : T '' K = c • (T₀ '' K) := by rw [hT, ← image_smul, image_image]; rfl
+  exact ⟨T, (isInIsotropicPosition_image_affineEquiv_iff T).2
+    ⟨hTK ▸ hc, c, hT ▸ hT₀.const_smul c⟩⟩
+
+namespace IsInIsotropicPosition
+
+/-- Lebesgue measure on a set in isotropic position is a probability measure. -/
+theorem isProbabilityMeasure_restrict (hK : K.IsInIsotropicPosition) :
+    IsProbabilityMeasure (volume.restrict K) :=
+  ⟨by rw [Measure.restrict_apply_univ, hK.volume_eq_one]⟩
+
+/-- A set in isotropic position has a finite second moment. -/
+theorem memLp_id (hK : K.IsInIsotropicPosition) : MemLp id 2 (volume.restrict K) :=
+  hK.exists_isCenteredWithCovariance.choose_spec.memLp
+
+/-- The barycenter of a set in isotropic position is `0`. -/
+theorem setIntegral_id_eq_zero (hK : K.IsInIsotropicPosition) : ∫ x in K, x = 0 :=
+  (isInIsotropicPosition_iff_covarianceBilin.1 hK).2.2.1
+
+/-- The covariance operator of a set in isotropic position is a positive multiple of the
+identity. -/
+theorem exists_pos_isCenteredWithCovariance (hK : K.IsInIsotropicPosition) :
+    ∃ L : ℝ, 0 < L ∧
+      IsCenteredWithCovariance id (L ^ 2 • LinearMap.id) (volume.restrict K) := by
+  have := hK.isProbabilityMeasure_restrict
+  obtain ⟨L, hL⟩ := hK.exists_isCenteredWithCovariance
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨1, one_pos, by rwa [Subsingleton.elim ((1 : ℝ) ^ 2 • LinearMap.id) (L ^ 2 • .id)]⟩
+  obtain ⟨u, hu⟩ := exists_ne (0 : E)
+  have hvar := variance_inner_pos_of_absolutelyContinuous (ρ := volume)
+    (IsProbabilityMeasure.ne_zero (volume.restrict K)) aemeasurable_id
+    (by rw [Measure.map_id]; exact Measure.restrict_le_self.absolutelyContinuous) hu
+    (hL.memLp_inner u)
+  have hL0 : L ≠ 0 := by
+    rintro rfl
+    exact hvar.ne' (by simpa using hL.variance_inner u)
+  exact ⟨|L|, abs_pos.2 hL0, by rwa [sq_abs]⟩
+
+/-- For a set `K` of volume `1` and an affine bijection `T` such that `T K` has volume `1`,
+Lebesgue measure on `T K` is the image of Lebesgue measure on `K`. -/
+private theorem restrict_image_eq_map (hK : volume K = 1) {T : E ≃ᵃ[ℝ] E}
+    (hT : volume (T '' K) = 1) : volume.restrict (T '' K) = (volume.restrict K).map T := by
+  have h := Measure.cond_addHaar_image_affineEquiv volume T K
+  rwa [ProbabilityTheory.cond, ProbabilityTheory.cond, hT, hK, inv_one, one_smul, one_smul] at h
+
+/-- An affine bijection which preserves the volume of a set of volume `1` has determinant `±1`. -/
+private theorem abs_det_linear_eq_one (hK : volume K = 1) {T : E ≃ᵃ[ℝ] E}
+    (hT : volume (T '' K) = 1) : |LinearMap.det (T.linear : E →ₗ[ℝ] E)| = 1 := by
+  rwa [Measure.addHaar_image_affineEquiv, hK, mul_one, ENNReal.ofReal_eq_one] at hT
+
+/-- The second moment of `T K` is that of `T` on `K`, when both sets have volume `1`. -/
+private theorem setIntegral_norm_sq_image (hK : volume K = 1) {T : E ≃ᵃ[ℝ] E}
+    (hT : volume (T '' K) = 1) : ∫ x in T '' K, ‖x‖ ^ 2 = ∫ x in K, ‖T x‖ ^ 2 := by
+  have hTm : AEMeasurable T (volume.restrict K) :=
+    T.toAffineMap.continuous_of_finiteDimensional.aemeasurable
+  rw [restrict_image_eq_map hK hT, integral_map hTm (by fun_prop)]
+
+/-- **Isotropic position minimizes the second moment** (Milman–Pajor). If `K` is in isotropic
+position, then `∫_K ‖x‖² dx ≤ ∫_{T K} ‖x‖² dx` for every affine bijection `T` which preserves the
+volume of `K`. The barycenter of `T K` is not assumed to be `0`. -/
+theorem setIntegral_norm_sq_le_image (hK : K.IsInIsotropicPosition) {T : E ≃ᵃ[ℝ] E}
+    (hT : volume (T '' K) = 1) : ∫ x in K, ‖x‖ ^ 2 ≤ ∫ x in T '' K, ‖x‖ ^ 2 := by
+  have := hK.isProbabilityMeasure_restrict
+  obtain ⟨L, hL⟩ := hK.exists_isCenteredWithCovariance
+  rw [setIntegral_norm_sq_image hK.volume_eq_one hT]
+  exact hL.integral_norm_sq_le_integral_norm_sq_comp_affineMap (T := T.toAffineMap)
+    (abs_det_linear_eq_one hK.volume_eq_one hT).ge
+
+/-- **Equality in the minimality of isotropic position.** If `K` is in isotropic position and the
+affine bijection `T` preserves its volume, then `∫_{T K} ‖x‖² dx = ∫_K ‖x‖² dx` if and only if `T`
+is a linear isometry. -/
+theorem setIntegral_norm_sq_image_eq_iff (hK : K.IsInIsotropicPosition) {T : E ≃ᵃ[ℝ] E}
+    (hT : volume (T '' K) = 1) :
+    ∫ x in T '' K, ‖x‖ ^ 2 = ∫ x in K, ‖x‖ ^ 2 ↔ ∃ U : E ≃ₗᵢ[ℝ] E, ⇑T = U := by
+  have := hK.isProbabilityMeasure_restrict
+  obtain ⟨L, hL0, hL⟩ := hK.exists_pos_isCenteredWithCovariance
+  rw [setIntegral_norm_sq_image hK.volume_eq_one hT]
+  exact hL.integral_norm_sq_comp_affineMap_eq_iff hL0.ne' (T := T.toAffineMap)
+    (abs_det_linear_eq_one hK.volume_eq_one hT)
+
+/-- The image of a set in isotropic position under a linear isometry is in isotropic position. -/
+theorem image_linearIsometryEquiv (hK : K.IsInIsotropicPosition) (U : E ≃ₗᵢ[ℝ] E) :
+    (U '' K).IsInIsotropicPosition := by
+  obtain ⟨L, hL⟩ := hK.exists_isCenteredWithCovariance
+  have hvol : volume (U '' K) = 1 := by
+    rw [← hK.volume_eq_one]
+    exact (U.measurePreserving.measure_preimage_equiv (f := U.toMeasurableEquiv) _).symm.trans
+      (congrArg volume (preimage_image_eq K U.injective))
+  refine (isInIsotropicPosition_image_affineEquiv_iff U.toLinearEquiv.toAffineEquiv).2
+    ⟨hvol, L, ?_⟩
+  have hUU : (U.toLinearEquiv : E →ₗ[ℝ] E) ∘ₗ (U.toLinearEquiv : E →ₗ[ℝ] E).adjoint =
+      LinearMap.id := by
+    rw [U.adjoint_toLinearMap_eq_symm]
+    ext x
+    simp
+  have h := hL.comp (U.toLinearEquiv : E →ₗ[ℝ] E)
+  rw [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, hUU] at h
+  rw [ProbabilityTheory.cond, hK.volume_eq_one, inv_one, one_smul]
+  exact h
+
+/-- **Uniqueness of isotropic position.** An affine bijection `T` sends a set in isotropic position
+to a set in isotropic position if and only if `T` is a linear isometry. -/
+theorem image_affineEquiv_iff (hK : K.IsInIsotropicPosition) (T : E ≃ᵃ[ℝ] E) :
+    (T '' K).IsInIsotropicPosition ↔ ∃ U : E ≃ₗᵢ[ℝ] E, ⇑T = U := by
+  refine ⟨fun h ↦ ?_, fun ⟨U, hU⟩ ↦ hU ▸ hK.image_linearIsometryEquiv U⟩
+  -- Both `K` and `T K` minimize the second moment, so the two second moments are equal.
+  have hsymm : T.symm '' (T '' K) = K := T.toEquiv.symm_image_image K
+  have hle := h.setIntegral_norm_sq_le_image (T := T.symm) (by rw [hsymm, hK.volume_eq_one])
+  rw [hsymm] at hle
+  exact (hK.setIntegral_norm_sq_image_eq_iff h.volume_eq_one).1
+    (hle.antisymm (hK.setIntegral_norm_sq_le_image h.volume_eq_one))
+
+/-- **Isotropic position is unique up to a linear isometry.** If two affine bijections `T₁` and `T₂`
+both put the set `K` in isotropic position, then `T₂ = U ∘ T₁` for a linear isometry `U`. -/
+theorem exists_linearIsometryEquiv_comp_eq {T₁ T₂ : E ≃ᵃ[ℝ] E}
+    (h₁ : (T₁ '' K).IsInIsotropicPosition) (h₂ : (T₂ '' K).IsInIsotropicPosition) :
+    ∃ U : E ≃ₗᵢ[ℝ] E, ⇑T₂ = U ∘ T₁ := by
+  have h : (T₁.symm.trans T₂) '' (T₁ '' K) = T₂ '' K := by simp [image_image]
+  obtain ⟨U, hU⟩ := (h₁.image_affineEquiv_iff (T₁.symm.trans T₂)).1 (h ▸ h₂)
+  exact ⟨U, funext fun x ↦ by simpa using congr_fun hU (T₁ x)⟩
+
+end IsInIsotropicPosition
+
+/-- **The Milman–Pajor characterization of isotropic position.** A set `K` of volume `1` with a
+finite second moment is in isotropic position if and only if it has the least second moment among
+its images of volume `1` under affine bijections. -/
+theorem isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le (h1 : volume K = 1)
+    (h2 : MemLp id 2 (volume.restrict K)) :
+    K.IsInIsotropicPosition ↔ ∀ T : E ≃ᵃ[ℝ] E, volume (T '' K) = 1 →
+      ∫ x in K, ‖x‖ ^ 2 ≤ ∫ x in T '' K, ‖x‖ ^ 2 := by
+  refine ⟨fun hK T hT ↦ hK.setIntegral_norm_sq_le_image hT, fun hmin ↦ ?_⟩
+  obtain ⟨T, hT⟩ := exists_affineEquiv_isInIsotropicPosition_image (by simp [h1]) (by simp [h1]) h2
+  -- `K` is an image of the isotropic set `T K` with the same second moment.
+  have hsymm : T.symm '' (T '' K) = K := T.toEquiv.symm_image_image K
+  have hvol : volume (T.symm '' (T '' K)) = 1 := by rw [hsymm, h1]
+  have hle := hT.setIntegral_norm_sq_le_image hvol
+  have heq := (hT.setIntegral_norm_sq_image_eq_iff hvol).1
+    (le_antisymm (by rw [hsymm]; exact hmin T hT.volume_eq_one) hle)
+  exact hsymm ▸ (hT.image_affineEquiv_iff T.symm).2 heq
+
+end Set
+
+namespace ConvexBody
+
+/-- Lebesgue measure on a convex body has a finite second moment. -/
+private theorem memLp_id_restrict (K : ConvexBody E) :
+    MemLp id 2 (volume.restrict (K : Set E)) := by
+  have : IsFiniteMeasure (volume.restrict (K : Set E)) :=
+    ⟨by simpa using K.isCompact.measure_lt_top⟩
+  obtain ⟨C, hC⟩ := K.isBounded.exists_norm_le
+  exact .of_bound aestronglyMeasurable_id C
+    ((ae_restrict_mem K.isClosed.measurableSet).mono hC)
+
+/-- **Existence of isotropic position for convex bodies.** A convex body with nonempty interior has
+an image under an affine bijection which is in isotropic position. By
+`Set.IsInIsotropicPosition.exists_linearIsometryEquiv_comp_eq` it is unique up to a linear
+isometry. -/
+theorem exists_affineEquiv_isInIsotropicPosition_image {K : ConvexBody E}
+    (hK : (interior (K : Set E)).Nonempty) :
+    ∃ T : E ≃ᵃ[ℝ] E, (T '' (K : Set E)).IsInIsotropicPosition :=
+  Set.exists_affineEquiv_isInIsotropicPosition_image
+    (Measure.measure_pos_of_nonempty_interior volume hK).ne' K.isCompact.measure_ne_top
+    K.memLp_id_restrict
+
+/-- **The Milman–Pajor characterization of isotropic position.** A convex body `K` of volume `1` is
+in isotropic position if and only if `∫_K ‖x‖² dx ≤ ∫_{T K} ‖x‖² dx` for every affine bijection `T`
+which preserves its volume. -/
+theorem isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le {K : ConvexBody E}
+    (h1 : volume (K : Set E) = 1) :
+    (K : Set E).IsInIsotropicPosition ↔ ∀ T : E ≃ᵃ[ℝ] E, volume (T '' (K : Set E)) = 1 →
+      ∫ x in (K : Set E), ‖x‖ ^ 2 ≤ ∫ x in T '' (K : Set E), ‖x‖ ^ 2 :=
+  Set.isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le h1 K.memLp_id_restrict
+
+end ConvexBody
