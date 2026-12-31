@@ -24,6 +24,10 @@ and that `φ = 0` if every `T i φ` vanishes. The conclusion is that each irredu
 `A` is a subquotient of some `U i`. If moreover `U i` is a sum of stable submodules, such as those
 induced from the individual cuspidal representations, the subquotient occurs in one of these.
 
+If the `T i` have a common kernel, the subquotient occurs in some `U i` or in this kernel, which is
+the space of cusp forms when `T i` runs over the proper parabolic subgroups only. This applies to
+every finite family of joint intertwiners, with `U i` the whole of `C i`.
+
 In general `A` does not embed in a sum of the `U i`, because `T i φ` need not lie in `U i` when a
 smaller `T j φ` is nonzero. This is why the statement is about subquotients.
 
@@ -34,7 +38,9 @@ from a direct sum of representations into those induced from the summands.
 
 In the namespace `TauCeti.GKModule.CommutingAction`:
 
+* `IsSubquotientOf.iInf_ker_or_exists_of_forall_lt_apply_eq_zero`
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`
+* `IsSubquotientOf.iInf_ker_or_exists`
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 * `IsIrreducibleAdmissibleSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 
@@ -61,18 +67,18 @@ section Monoid
 variable [Monoid G] {A : CommutingAction M G} {B : CommutingAction N G}
   {C : ∀ i, CommutingAction (P i) G}
 
-/-- **Constituents through constant terms.** Let `T i : A → C i` be finitely many joint
-intertwiners, indexed by a preorder, without common zeros. Suppose that `T i v` lies in the stable
-submodule `U i` whenever `T j v = 0` for all `j < i`. Then every irreducible subquotient of `A`
-occurs in some `U i`. -/
-theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.IsIrreducible)
-    (h : B.IsSubquotientOf A) {T : ∀ i, M.Hom (P i)}
+/-- **Constituents through constant terms and their common kernel.** Let `T i : A → C i` be finitely
+many joint intertwiners, indexed by a preorder. Suppose that `T i v` lies in the stable submodule
+`U i` whenever `T j v = 0` for all `j < i`. Then every irreducible subquotient of `A` occurs in the
+common kernel of the `T i` or in some `U i`. -/
+theorem IsSubquotientOf.iInf_ker_or_exists_of_forall_lt_apply_eq_zero [Preorder ι]
+    (hB : B.IsIrreducible) (h : B.IsSubquotientOf A) {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
     {U : ∀ i, GKSubmodule (P i)} (hU : ∀ i, (C i).IsStable (U i))
-    (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ U i) (hzero : ∀ v, (∀ i, T i v = 0) → v = 0) :
-    ∃ i, B.IsSubquotientOf ((C i).submodule (U i) (hU i)) := by
-  by_contra! hno
-  have := hB.nontrivial
+    (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ U i) :
+    B.IsSubquotientOf (A.submodule (⨅ i, (T i).ker) (isStable_iInf fun i ↦ (hT i).isStable_ker)) ∨
+      ∃ i, B.IsSubquotientOf ((C i).submodule (U i) (hU i)) := by
+  by_contra! ⟨hker, hno⟩
   have hst (s : Set ι) : A.IsStable (⨅ i ∈ s, (T i).ker) :=
     isStable_iInf fun i ↦ isStable_iInf fun _ ↦ (hT i).isStable_ker
   -- By assumption `B` occurs in no `U i`, so it occurs where any set of the `T i` vanishes.
@@ -81,9 +87,7 @@ theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.
     | ind s ih =>
       intro hs
       obtain rfl | hne := s.eq_empty_or_nonempty
-      · refine not_isSubquotientOf_bot (hs.of_le A.isStable_bot fun v hv ↦ ?_)
-        simp only [GKSubmodule.mem_iInf, Hom.mem_ker] at hv
-        exact GKSubmodule.mem_bot.2 (hzero v fun i ↦ hv i (Set.notMem_empty i))
+      · exact hker (hs.of_le _ (by simp))
       -- For `i` minimal in `s`, all `T j` with `j < i` vanish on the submodule in question.
       obtain ⟨i, hi⟩ := s.toFinite.exists_minimal hne
       refine (hs.inf_ker_or hB (hT i) (hU i) fun v hv ↦ hTU i v fun j hj ↦ ?_).elim
@@ -97,6 +101,37 @@ theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.
         · exact hji ▸ hv.2
         · exact hv.1 j fun hjs ↦ hj ⟨hjs, hji⟩
   exact key Set.univ (h.submodule_top.of_le _ (by simp))
+
+/-- **Constituents through constant terms.** Let `T i : A → C i` be finitely many joint
+intertwiners, indexed by a preorder, without common zeros. Suppose that `T i v` lies in the stable
+submodule `U i` whenever `T j v = 0` for all `j < i`. Then every irreducible subquotient of `A`
+occurs in some `U i`. -/
+theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.IsIrreducible)
+    (h : B.IsSubquotientOf A) {T : ∀ i, M.Hom (P i)}
+    (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
+    {U : ∀ i, GKSubmodule (P i)} (hU : ∀ i, (C i).IsStable (U i))
+    (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ U i) (hzero : ∀ v, (∀ i, T i v = 0) → v = 0) :
+    ∃ i, B.IsSubquotientOf ((C i).submodule (U i) (hU i)) := by
+  have := hB.nontrivial
+  refine (h.iInf_ker_or_exists_of_forall_lt_apply_eq_zero hB hT hU hTU).resolve_left fun h ↦
+    not_isSubquotientOf_bot (h.of_le A.isStable_bot fun v hv ↦ ?_)
+  simp only [GKSubmodule.mem_iInf, Hom.mem_ker] at hv
+  exact GKSubmodule.mem_bot.2 (hzero v hv)
+
+/-- **The common kernel of finitely many joint intertwiners** `T i : A → C i`: an irreducible
+subquotient of `A` occurs in the common kernel or in some `C i`. For automorphic forms and their
+constant terms along the finitely many standard proper parabolic subgroups, the common kernel is the
+space of cusp forms. -/
+theorem IsSubquotientOf.iInf_ker_or_exists (hB : B.IsIrreducible) (h : B.IsSubquotientOf A)
+    {T : ∀ i, M.Hom (P i)}
+    (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap) :
+    B.IsSubquotientOf (A.submodule (⨅ i, (T i).ker) (isStable_iInf fun i ↦ (hT i).isStable_ker)) ∨
+      ∃ i, B.IsSubquotientOf (C i) :=
+  -- Every order on the index set will do, since `U i` is the whole of `C i`.
+  let _ : Preorder ι := Preorder.lift fun _ ↦ ()
+  (h.iInf_ker_or_exists_of_forall_lt_apply_eq_zero hB hT (fun i ↦ (C i).isStable_top)
+    fun _ _ _ ↦ GKSubmodule.mem_top _).imp_right
+      fun ⟨i, hi⟩ ↦ ⟨i, hi.trans (isSubquotientOf_submodule _ _ _)⟩
 
 /-- In the situation of `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`, let `T i v` lie in a
 sum of stable submodules `U i s` of `C i` whenever `T j v = 0` for all `j < i`. Then every
