@@ -49,7 +49,7 @@ subgroup, from the dihedral one, and it does not identify the image in the third
 
 The bounds on the orders of the elements are what one uses to exclude the third case: a subgroup
 with an element of projective order at least `6` lies in the normalizer of a Cartan subgroup. When
-`k` has `q` elements, order `60` moreover forces `q ≡ ±1 mod 5`.
+`k` has `q` elements and characteristic other than `5`, order `60` moreover forces `q ≡ ±1 mod 5`.
 
 Together with Serre's Proposition 15
 (`Subgroup.range_toGeneralLinearGroup_le_or_exists_stable_line_of_dvd_natCard`) this restricts the
@@ -81,9 +81,9 @@ All declarations are in the namespace `Subgroup`.
   weak form of Serre's Proposition 16 described above.
 * `exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_five_lt_orderOf`: an element of
   projective order greater than five rules out the exceptional orders.
-* `natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center`: over a finite field with
-  `q` elements and of characteristic other than `5`, a projective image of order divisible by `5`
-  forces `q ≡ ±1 mod 5`.
+* `dvd_natCard_sub_one_or_dvd_natCard_add_one_of_dvd_natCard_map_mk_center`: over a finite field
+  with `q` elements, a prime other than the characteristic which divides the order of the projective
+  image divides `q - 1` or `q + 1`. For the order `60` and the prime `5` this is `q ≡ ±1 mod 5`.
 * `range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_or_natCard_eq`: the
   resulting alternatives for an arbitrary subgroup of `GL₂(𝔽ₚ)`.
 * `range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_of_five_lt_orderOf`:
@@ -264,31 +264,33 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_five_lt_o
   · exact .inr h
   all_goals exact absurd (h _ hg') (by omega)
 
-/-- **Projective order divisible by `5` needs `q ≡ ±1 mod 5`.** Let `H` be a subgroup of the
-general linear group of a plane over a field with `q` elements, of characteristic other than `5`.
-If the order of the image of `H` in `PGL(V)` is divisible by `5`, then `q` is `1` or `4` modulo `5`,
-since this order divides `|PGL₂(k)| = q³ - q`. -/
-theorem natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center [Finite k]
-    (hV : finrank k V = 2) (h5 : (5 : k) ≠ 0)
-    (hH : 5 ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V))))) :
-    Nat.card k % 5 = 1 ∨ Nat.card k % 5 = 4 := by
+/-- **A prime divisor `ℓ` of the projective order divides `q - 1` or `q + 1`.** Let `H` be a
+subgroup of the general linear group of a plane over a field with `q` elements, and `ℓ` a prime
+other than the characteristic. If `ℓ` divides the order of the image of `H` in `PGL(V)`, then it
+divides `q - 1` or `q + 1`, since this order divides `|PGL₂(k)| = q (q - 1) (q + 1)`. (Over an
+infinite field `Nat.card k` is `0`, and the statement is trivial.) -/
+theorem dvd_natCard_sub_one_or_dvd_natCard_add_one_of_dvd_natCard_map_mk_center
+    (hV : finrank k V = 2) {ℓ : ℕ} (hℓ : ℓ.Prime) (hℓk : (ℓ : k) ≠ 0)
+    (hH : ℓ ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V))))) :
+    ℓ ∣ Nat.card k - 1 ∨ ℓ ∣ Nat.card k + 1 := by
   classical
+  obtain h | h := finite_or_infinite k
+  swap
+  · simp
   have := Fintype.ofFinite k
   have := Module.finite_of_finrank_eq_succ hV
+  have := Fact.mk hℓ
+  have hq : ¬ ℓ ∣ Nat.card k := by
+    rwa [Nat.card_eq_fintype_card, ← prime_dvd_char_iff_dvd_card, ← isUnit_iff_not_dvd_char,
+      isUnit_iff_ne_zero]
+  have hfactor : Nat.card k ^ 3 - Nat.card k =
+      Nat.card k * ((Nat.card k + 1) * (Nat.card k - 1)) := by
+    rw [← Nat.sq_sub_sq, one_pow, Nat.mul_sub, mul_one, ← pow_succ']
   have hdvd := hH.trans (card_subgroup_dvd_card _)
   rw [Nat.card_congr (Matrix.ProjGenLinGroup.quotientCenterEquiv
     (finBasisOfFinrankEq k V hV)).toEquiv, TauCeti.natCard_PGL_fin_two,
-    ← Nat.card_eq_fintype_card] at hdvd
-  have := Fact.mk Nat.prime_five
-  have hq : ¬ 5 ∣ Nat.card k := by
-    rw [Nat.card_eq_fintype_card, ← prime_dvd_char_iff_dvd_card, ← isUnit_iff_not_dvd_char]
-    exact_mod_cast h5.isUnit
-  have hmod := (Nat.modEq_iff_dvd' (Nat.le_self_pow three_ne_zero _)).mpr hdvd
-  rw [Nat.ModEq, Nat.pow_mod] at hmod
-  have hlt := Nat.mod_lt (Nat.card k) (Nat.succ_pos 4)
-  rw [Nat.dvd_iff_mod_eq_zero] at hq
-  generalize Nat.card k % 5 = r at hmod hlt hq ⊢
-  interval_cases r <;> omega
+    ← Nat.card_eq_fintype_card, hfactor] at hdvd
+  exact (hℓ.dvd_mul.mp ((hℓ.dvd_mul.mp hdvd).resolve_left hq)).symm
 
 end Field
 
@@ -329,8 +331,12 @@ theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normal
       (.imp_right (.imp_right (.imp_right fun ⟨h60, h⟩ ↦ ⟨h60, ?_, h⟩)))
   have h5 : 5 ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)))) :=
     h60 ▸ by norm_num
-  simpa using H.natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center hV
-    (fun h0 ↦ hp (((ZMod.natCast_eq_zero_iff 5 p).mp (mod_cast h0)).trans (h5.trans hdvd))) h5
+  have := H.dvd_natCard_sub_one_or_dvd_natCard_add_one_of_dvd_natCard_map_mk_center hV
+    Nat.prime_five
+    (fun h0 ↦ hp (((ZMod.natCast_eq_zero_iff 5 p).mp h0).trans (h5.trans hdvd))) h5
+  rw [Nat.card_zmod] at this
+  have := (Fact.out : p.Prime).pos
+  omega
 
 /-- **Subgroups of `GL₂(𝔽ₚ)` with an element of projective order greater than five.** Such a
 subgroup contains the special linear group, preserves a line, or lies in the normalizer of a split

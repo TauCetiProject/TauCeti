@@ -320,13 +320,16 @@ theorem exists_forall_smul_fixedBy_eq_or_natCard_eq [IsAlgClosed K] [Nontrivial 
       (Nat.card H = 24 ∧ ∀ g ∈ H, orderOf g ≤ 4) ∨
       (Nat.card H = 60 ∧ ∀ g ∈ H, orderOf g ≤ 5) := by
   have : Finite H := Nat.finite_of_card_ne_zero fun h ↦ hH (by rw [h, Nat.cast_zero])
-  have hfix (g : H) (hg : g ≠ 1) : Nat.card (fixedBy (OnePoint K) g) = 2 :=
+  have hfix (g : H) (hg : g ≠ 1) : Nat.card (fixedBy (OnePoint K) (g : PGL(2, K))) = 2 :=
     natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (H.natCast_orderOf_ne_zero g.property hH)
   have horder {n : ℕ} (h : ∀ g : H, orderOf g ≤ n) (g) (hg : g ∈ H) : orderOf g ≤ n := by
     simpa only [← Subgroup.orderOf_coe] using h ⟨g, hg⟩
-  exact (TauCeti.exists_forall_smul_fixedBy_eq_or_natCard_eq H (OnePoint K) hfix).imp
-    (fun ⟨g, hg, h⟩ ↦
-      ⟨g, g.property, fun hg1 ↦ hg (Subtype.ext hg1), hfix g hg, fun k hk ↦ h ⟨k, hk⟩⟩)
-    (.imp (.imp_right horder) (.imp (.imp_right horder) (.imp_right horder)))
+  have key := TauCeti.exists_forall_smul_fixedBy_eq_or_natCard_eq H (OnePoint K) fun g hg ↦ by
+    rw [Subgroup.fixedBy_eq_fixedBy_coe, hfix g hg]
+  refine key.imp ?_ (.imp (.imp_right horder) (.imp (.imp_right horder) (.imp_right horder)))
+  rintro ⟨g, hg, h⟩
+  refine ⟨g, g.property, fun hg1 ↦ hg (Subtype.ext hg1), hfix g hg, fun k hk ↦ ?_⟩
+  have hk' := h ⟨k, hk⟩
+  rwa [Subgroup.fixedBy_eq_fixedBy_coe, Subgroup.smul_def] at hk'
 
 end Matrix.ProjGenLinGroup

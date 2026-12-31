@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.End.CyclicVector
 import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Group.Submonoid.MulAction
 
 /-!
 # Centralizer orbits on the projective line
@@ -35,13 +36,6 @@ namespace Module.End
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {T : End K V}
 
 local notation "Z" => Subalgebra.centralizer K (singleton T)
-
-/-- A nonscalar operator moves some vector off its line. -/
-theorem exists_linearIndependent_pair_apply (hT : ∀ a : K, T ≠ a • 1) :
-    ∃ x, LinearIndependent K ![x, T x] := by
-  by_contra! h
-  obtain ⟨a, ha⟩ := LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent h
-  exact hT a ha
 
 open scoped Classical in
 /-- The centralizer of a plane operator has dimension four in the scalar case
@@ -82,7 +76,7 @@ theorem centralizer_smul_eq_of_mem_eigenlines (hV : finrank K V = 2) (hT : ∀ a
   induction p using Projectivization.ind with | h v hv => ?_
   obtain ⟨a, ha⟩ := (mk_mem_eigenlines_iff hv).mp hu
   rw [Projectivization.smul_mk, Projectivization.mk_eq_mk_iff']
-  exact ⟨a, ha.symm⟩
+  exact ⟨a, by rw [TauCeti.setLike_units_smul_def, Module.End.smul_def, ha]⟩
 
 /-! ### The complement of the eigenlines -/
 

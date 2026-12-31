@@ -364,10 +364,8 @@ theorem fixedBy_eq_orbit_of_index_stabilizer_eq_two {x : X} (hx : (stabilizer G 
   have := Subgroup.normal_of_index_eq_two hx
   have hsub : orbit G x ⊆ fixedBy X g := by
     rintro _ ⟨h, rfl⟩
-    have hmem : h⁻¹ * g * h ∈ stabilizer G x := by
-      simpa using this.conj_mem g (mem_stabilizer_iff.mpr hgx) h⁻¹
-    rw [mem_fixedBy, ← inv_smul_eq_iff]
-    simpa [mul_smul] using hmem
+    have hfix := smul_mem_fixedPoints_of_normal h (mem_fixedPoints_stabilizer (G := G) x)
+    exact mem_fixedBy.mpr (mem_fixedPoints.mp hfix ⟨g, mem_stabilizer_iff.mpr hgx⟩)
   rw [Nat.card_coe_set_eq] at hg
   exact (Set.eq_of_subset_of_ncard_le hsub (by rw [← index_stabilizer, hx, hg])
     (Set.finite_of_ncard_ne_zero (by omega))).symm
