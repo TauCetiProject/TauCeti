@@ -22,7 +22,8 @@ nonconstant closed pseudoholomorphic curve covers a simple one, so these are the
 the cycles that arise as limits of pseudoholomorphic curves.
 
 This file shows that a simple curve is determined by its image, and records the data that therefore
-belong to the image.
+belong to the image. The comparison results below assume that `X` is Hausdorff and modelled on a
+finite-dimensional space without boundary.
 
 * **Curves inside a simple curve.** A nonconstant closed pseudoholomorphic curve with image inside
   that of a simple curve `C` is `C ∘ φ` for a finite holomorphic map `φ`
@@ -88,7 +89,8 @@ structure SimplePseudoholomorphicCurve (J : SmoothAlmostComplexStructure I X) wh
   [connectedSpace : ConnectedSpace carrier]
   /-- The parametrization. -/
   toFun : carrier → X
-  /-- The parametrization is of class `C¹`. It is then smooth, by elliptic regularity
+  /-- The parametrization is of class `C¹`. It is then smooth when `X` is modelled on a
+  finite-dimensional space without boundary, by elliptic regularity
   (`TauCeti.SimplePseudoholomorphicCurve.contMDiff`). -/
   contMDiff_one : ContMDiff 𝓘(ℝ, ℂ) I 1 toFun
   /-- The parametrization has an injective point. -/
@@ -166,8 +168,9 @@ def IsSimplePseudoholomorphicImage (S : Set X) : Prop :=
 
 variable (J) in
 /-- The **class** `[S] ∈ H₂(X; ℤ)` of a simple pseudoholomorphic image `S`: the class `u_*[Σ]` of
-any simple curve `u : Σ → X` with image `S` when `X` is Hausdorff
-(`TauCeti.simpleCurveClass_range`). It is `0` for a subset which is not such an image. -/
+any simple curve `u : Σ → X` with image `S` when `X` is Hausdorff and modelled on a
+finite-dimensional space without boundary (`TauCeti.simpleCurveClass_range`). It is `0` for a
+subset which is not such an image. -/
 def simpleCurveClass (S : Set X) : secondHomology X :=
   open Classical in
   if h : IsSimplePseudoholomorphicImage J S then h.choose.homologyClass else 0
