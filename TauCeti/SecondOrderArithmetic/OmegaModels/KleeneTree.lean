@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Enumeration.Relative.Code
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Inseparable
+public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Computability.Primrec.List
 import Mathlib.Data.Set.Finite.List
@@ -58,6 +59,8 @@ is infinite, and none of its branches defines a set Turing reducible to `X`.
 * `TauCeti.SecondOrderArithmetic.exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne`:
   for every oracle `X`, there is an infinite `X`-computable binary tree whose infinite branches
   are precisely the 2-valued diagonally non-computable functions relative to `X`.
+* `TauCeti.SecondOrderArithmetic.exists_isInfiniteBinaryTree_isPath_iff_isDNC2`:
+  `IsInfiniteBinaryTree`/`IsPath`/`IsDNC2` reformulation of the relativized DNC₂ binary tree.
 * `exists_turingReducible_infinite_tree_bool_not_turingReducible_branch`:
   for every oracle `X`, there is an infinite `X`-computable binary tree with no infinite branch
   whose characteristic set is Turing reducible to `X`.
@@ -256,32 +259,23 @@ theorem exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne (X : Set 
       TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ↔
         ∀ c : Code, Code.eval X.oracle c c.encodeCode ≠ Part.some (f c.encodeCode).toNat := by
-  have hev : RecursiveIn {X.oracle} fun i : ℕ => Code.eval X.oracle (Code.ofNatCode i) i :=
-    Code.ofNatCode_eq ▸ RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
-  have hfiber (b : ℕ) :
-      IsSigma X 1 (· ∈ {i : ℕ | b ∈ Code.eval X.oracle (Code.ofNatCode i) i}) := by
-    have hb : IsSigma X 1 (· ∈ ({b} : Set ℕ)) :=
-      (isSigma_zero_iff.2 ⟨fun n => decide (n = b),
-        (Primrec.eq.decide.comp Primrec.id (Primrec.const b)).computableIn,
-        fun n => by simp⟩).one_of_zero
-    exact (hev.isSigma_one_mem_preimage hb).of_eq fun i =>
-      ⟨fun ⟨_, hy, h⟩ => hy ▸ h, fun h => ⟨b, rfl, h⟩⟩
-  have hdisj : Disjoint {i : ℕ | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i}
-      {i : ℕ | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i} :=
-    Set.disjoint_left.2 fun i h0 h1 => absurd (Part.mem_unique h0 h1) (by decide)
-  obtain ⟨T, hinf, hred, hbr⟩ := exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one
-    (hfiber 0) (hfiber 1) hdisj
+  obtain ⟨A, B, hA, hB, hAB, hsep⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
+  obtain ⟨T, hinf, hred, hbr⟩ :=
+    exists_infinite_tree_bool_isBranch_iff_separates_of_isSigma_one hA hB hAB
   refine ⟨T, hinf, hred, fun f => (hbr f).trans ?_⟩
-  have hsep :
-      ({i : ℕ | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i} ⊆ {n | f n = true} ∧
-        Disjoint {n | f n = true} {i : ℕ | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i}) ↔
-        ∀ i : ℕ, Code.eval X.oracle (Code.ofNatCode i) i ≠ Part.some (f i).toNat := by
-    simp only [Set.subset_def, Set.disjoint_left, Set.mem_ofPred_eq, ← forall_and]
-    refine forall_congr' fun i => ?_
-    cases hf : f i <;> simp [Part.eq_some_iff]
-  refine hsep.trans ⟨fun h c => ?_, fun h i => ?_⟩
-  · simpa [Code.ofNatCode_encodeCode] using h c.encodeCode
-  · simpa [Code.encodeCode_ofNatCode] using h (Code.ofNatCode i)
+  simpa [pathSet_def] using (hsep f).symm.trans isDNC2_iff
+
+/-- For every oracle `X`, there exists an infinite `X`-computable binary tree whose infinite
+paths are precisely the `DNC₂(X)` functions. -/
+theorem exists_isInfiniteBinaryTree_isPath_iff_isDNC2 (X : Set ℕ) :
+    ∃ T : Set (List Bool), IsInfiniteBinaryTree T ∧
+      TuringReducible (encodeTree T).oracle X.oracle ∧
+      ∀ f : ℕ → Bool, IsPath f T ↔ IsDNC2 X f := by
+  obtain ⟨T, hinf, hred, hbr⟩ :=
+    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
+  have hTree : IsTree (T : Set (List Bool)) := isTree_def.2 T.prop
+  exact ⟨(T : Set (List Bool)), isInfiniteTree_iff.2 ⟨hTree, hinf⟩, by rwa [encodeTree_def],
+    fun f => (isPath_iff_isBranch hTree).trans ((hbr f).trans isDNC2_iff.symm)⟩
 
 /-- **Relativized Kleene tree**: for every oracle `X`, there exists an infinite `X`-computable
 binary tree with no infinite branch whose characteristic set is Turing reducible to `X`. -/
@@ -292,13 +286,8 @@ theorem exists_turingReducible_infinite_tree_bool_not_turingReducible_branch (X 
         ¬ TuringReducible ({n | f n = true} : Set ℕ).oracle X.oracle := by
   obtain ⟨T, hinf, hred, hbr⟩ :=
     exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne X
-  refine ⟨T, hinf, hred, fun f hf hfreduce => ?_⟩
-  obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hfreduce
-  have hval := congrFun hc c.encodeCode
-  rw [Set.oracle_apply] at hval
-  have hind : ({n | f n = true} : Set ℕ).indicator 1 c.encodeCode = (f c.encodeCode).toNat := by
-    cases hfc : f c.encodeCode <;> simp [hfc]
-  rw [hind] at hval
-  exact (hbr f).1 hf c hval
+  exact ⟨T, hinf, hred, fun f hf hfreduce =>
+    (isDNC2_iff.2 ((hbr f).1 hf)).not_computableIn
+      ((turingReducible_pathSet_iff_computableIn f X).1 (pathSet_def f ▸ hfreduce))⟩
 
 end TauCeti.SecondOrderArithmetic

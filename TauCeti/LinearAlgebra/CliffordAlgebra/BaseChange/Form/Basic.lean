@@ -33,6 +33,8 @@ images of the coordinate vectors.
   preserves the `ℤ/2`-grading and the even part.
 * `CliffordAlgebra.baseChangeHom_involute`, `CliffordAlgebra.baseChangeHom_reverse`: it commutes
   with the grade involution and with `reverse`.
+* `CliffordAlgebra.involute_baseChangeHom_mul_ι_eq_ι_mul`: the condition
+  `involute x * ι v = ι v * x` for all vectors passes to scalar extensions.
 * `CliffordAlgebra.baseChangeHom_self`, `CliffordAlgebra.baseChangeHom_baseChangeHom`:
   functoriality in `A`. Over `A = R` it is the identity, and for a tower `R → A → B` the
   composite `C(q) → C(q_A) → C((q_A)_B)` is `C(q) → C(q_B)`, both up to the identification of
@@ -122,6 +124,16 @@ theorem baseChangeHom_involute (x : CliffordAlgebra q) :
   | ι x => rw [involute_ι, map_neg, baseChangeHom_ι, involute_ι]
   | mul x y hx hy => simp only [map_mul, hx, hy]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **The twisted commutation of a Clifford element with the vectors passes to scalar extensions**:
+if `α(x) ι(v) = ι(v) x` for every vector `v`, where `α` is the grade involution, then the image of
+`x` in `C(q_A)` satisfies the same for the vectors with coordinates in `A`. -/
+theorem involute_baseChangeHom_mul_ι_eq_ι_mul {x : CliffordAlgebra q}
+    (hx : ∀ v, involute x * ι q v = ι q v * x) (v : n → A) :
+    involute (baseChangeHom q A x) * ι (baseChangeForm q A) v =
+      ι (baseChangeForm q A) v * baseChangeHom q A x := by
+  simp only [ι_eq_sum_smul_baseChangeHom v, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
+    smul_mul_assoc, ← baseChangeHom_involute, ← map_mul, hx]
 
 /-- `baseChangeHom` commutes with `reverse`. -/
 theorem baseChangeHom_reverse (x : CliffordAlgebra q) :

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.SpecialLinearGroup
@@ -505,6 +506,21 @@ theorem coinvariantsPairing_flip_bijective (σ : Representation k G Y) (ρ : Rep
         have h := hB g y (ρ g⁻¹ x)
         rwa [self_inv_apply, hy' (ρ g⁻¹ x), Coinvariants.mk_self_apply, ← hy'] at h
     exact ⟨⟨y, hyσ⟩, Coinvariants.hom_ext (LinearMap.ext fun x ↦ by simp [hy'])⟩
+
+/-- Suppose an invariant pairing identifies `Y` with the dual of `X`. The induced map from
+the coinvariants of `X` to the dual of the invariants of `Y` is bijective exactly when the
+coinvariants are reflexive. -/
+theorem coinvariantsPairing_bijective_iff (σ : Representation k G Y) (ρ : Representation k G X)
+    {B : Y →ₗ[k] X →ₗ[k] k} (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x)
+    (hb : Function.Bijective B) :
+    Function.Bijective (coinvariantsPairing σ ρ B hB) ↔ Module.IsReflexive k ρ.Coinvariants := by
+  have h := coinvariantsPairing_flip_bijective σ ρ hB hb
+  constructor
+  · intro h'
+    let : (coinvariantsPairing σ ρ B hB).IsPerfPair := ⟨h', h⟩
+    exact Module.IsReflexive.of_isPerfPair (coinvariantsPairing σ ρ B hB)
+  · intro h'
+    exact (LinearMap.IsPerfPair.of_bijective _ h).bijective_right
 
 variable {B : Y →ₗ[k] X →ₗ[k] k}
 

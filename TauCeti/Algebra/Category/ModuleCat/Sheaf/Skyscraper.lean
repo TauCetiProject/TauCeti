@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 
 /-!
 # Skyscraper sheaves of modules
@@ -27,7 +28,11 @@ left adjoint to `CategoryTheory.Sheaf.skyscraperFunctor`.
   (`TauCeti.SheafOfModules.skyscraperHomEquiv_naturality_left`);
 * `TauCeti.SheafOfModules.skyscraperStalkEquiv`: the stalk of `x_* T` at `x` is `T`,
   computed on germs by `TauCeti.SheafOfModules.skyscraperStalkEquiv_germ`, with inverse computed by
-  `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`.
+  `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`;
+* `TauCeti.SheafOfModules.skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv`: the morphism
+  `M ⟶ x_* T` attached to `g : M_x → T` is `g` on stalks at `x`;
+* `TauCeti.SheafOfModules.mono_skyscraperHomEquiv_comp_skyscraperStalkEquiv`: an injective linear
+  map `T → T'` induces a monomorphism `x_* T ⟶ x_* T'`.
 -/
 
 public section
@@ -137,6 +142,33 @@ lemma skyscraperStalkEquiv_symm_apply (U : Opens X) (hx : x ∈ U) (t : T) :
     (skyscraperStalkEquiv R x T).symm t =
       TopCat.Presheaf.germ (skyscraper R x T).val.presheaf U x hx (fun _ ↦ t) :=
   PresheafOfModules.skyscraperStalkEquiv_symm_apply (S := R.obj) x T U hx t
+
+/-- On stalks at `x`, the morphism `M ⟶ x_* T` attached to `g : M_x → T` is `g`. -/
+lemma skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv
+    (g : ↑(TopCat.Presheaf.stalk M.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T)
+    (t : ↑(TopCat.Presheaf.stalk M.val.presheaf x)) :
+    skyscraperStalkEquiv R x T
+      (PresheafOfModules.stalkMapCommRing (S := R.obj) x (skyscraperHomEquiv x T M g).val t) =
+        g t := by
+  obtain ⟨U, hx, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf t
+  exact (congrArg (skyscraperStalkEquiv R x T)
+    (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x _ U hx m)).trans
+      ((skyscraperStalkEquiv_germ x T U hx _).trans
+        (skyscraperHomEquiv_apply_val_app_apply x T M g (op U) m ⟨hx⟩))
+
+variable {T} in
+/-- An injective linear map `f : T → T'` induces a monomorphism `x_* T ⟶ x_* T'`. -/
+lemma mono_skyscraperHomEquiv_comp_skyscraperStalkEquiv
+    {T' : Type u} [AddCommGroup T'] [Module ↑(TopCat.Presheaf.stalk R.obj x) T']
+    {f : T →ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T'} (hf : Function.Injective f) :
+    Mono (skyscraperHomEquiv x T' (skyscraper R x T)
+      (f ∘ₗ (skyscraperStalkEquiv R x T).toLinearMap)) := by
+  refine (_root_.SheafOfModules.forget (ringCatSheaf R)).mono_of_mono_map
+    (PresheafOfModules.mono_of_injective fun {U} m m' h ↦ funext fun p ↦ hf ?_)
+  have key (m : (skyscraper R x T).val.obj U) := (skyscraperHomEquiv_apply_val_app_apply x T' _
+    (f ∘ₗ (skyscraperStalkEquiv R x T).toLinearMap) U m p).trans
+      (congrArg f (skyscraperStalkEquiv_germ x T U.unop p.down m))
+  exact (key m).symm.trans ((congrFun h p).trans (key m'))
 
 end SheafOfModules
 

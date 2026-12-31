@@ -400,9 +400,7 @@ theorem coe_center : (Subgroup.center SU2 : Set SU2) = {1, torusHom (-1)} := by
 /-- **The center `{1, -1}` of `SU(2)` has two elements**, so the double cover `SU(2) → SO(3)`
 is two-to-one (`TauCeti.SU2.ker_toSO3`). -/
 theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
-  have hne : (1 : SU2) ≠ torusHom (-1) := fun h ↦ by
-    simpa [← h] using orderOf_torusHom_neg_one
-  rw [← SetLike.coe_sort_coe, coe_center, Nat.card_coe_set_eq, Set.ncard_pair hne]
+  rw [← SetLike.coe_sort_coe, coe_center, Nat.card_coe_set_eq, Set.ncard_pair negOne_ne_one.symm]
 
 /-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
 (`TauCeti.SU2.mem_center_iff`). -/

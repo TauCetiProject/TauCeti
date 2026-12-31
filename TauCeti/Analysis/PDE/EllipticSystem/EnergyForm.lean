@@ -303,6 +303,16 @@ theorem systemEnergyForm_zero_zero (A : EuclideanSpace ℝ ι → Matrix (κ × 
     systemEnergyForm A 0 0 u v = ∫ x in Omega, gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) ∂mu := by
   simp [systemEnergyForm_def]
 
+/-- **Betti's reciprocity theorem.** With the major symmetry `Aᵀ = A` almost everywhere on `Ω`,
+the principal energy form is symmetric: `∫ Ω A∇u : ∇v = ∫ Ω A∇v : ∇u`. -/
+theorem systemEnergyForm_comm {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    (hmajor : ∀ᵐ x ∂mu.restrict Omega, (A x).IsSymm) (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A 0 0 u v = systemEnergyForm A 0 0 v u := by
+  rw [systemEnergyForm_zero_zero, systemEnergyForm_zero_zero]
+  refine integral_congr_ae ?_
+  filter_upwards [hmajor] with x hx
+  exact Matrix.IsSymm.dotProduct_mulVec_comm hx
+
 /-- **Constant coefficients without lower-order terms.** The energy form is the finite
 combination `∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}` of pairings of weak derivatives. -/
 theorem systemEnergyForm_const_zero_zero (A : Matrix (κ × ι) (κ × ι) ℝ)
@@ -334,6 +344,17 @@ theorem setIntegral_sum_sq_gradMatrix (u : κ → W1p mu Omega 2) :
   rw [integral_finsetSum _ fun i _ => (Lp.memLp (W1p.gradient (u i))).integrable_norm_pow
     two_ne_zero]
   exact Finset.sum_congr rfl fun i _ => W1p.integral_norm_gradient_sq_eq_norm_gradient_sq (u i)
+
+/-- The squared L² norms of the entries of the gradient matrix sum to the squared
+gradient seminorm of the field. -/
+theorem sum_norm_directionalGradientL_sq (v : κ → W1p mu Omega 2) :
+    ∑ i, ∑ j, ‖W1p.directionalGradientL (EuclideanSpace.basisFun ι ℝ j) (v i)‖ ^ 2 =
+      ∑ i, ‖W1p.gradient (v i)‖ ^ 2 := by
+  rw [← setIntegral_sum_sq_gradMatrix v, integral_finsetSum, Fintype.sum_prod_type]
+  · simp only [sq, setIntegral_gradMatrix_mul_gradMatrix, real_inner_self_eq_norm_mul_norm]
+  · intro q _
+    simp only [sq]
+    exact integrableOn_gradMatrix_mul_gradMatrix v v q q
 
 /-- `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`, the squared Euclidean norm of the value vector integrated
 over `Ω`. -/
