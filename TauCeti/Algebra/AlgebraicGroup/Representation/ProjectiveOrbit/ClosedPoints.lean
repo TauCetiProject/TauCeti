@@ -78,17 +78,7 @@ theorem projectiveOrbitMap_kernelPoint_mem_closedPoints (m : M) (hm : Module.IsU
     simp
   have hpt : p (IsLocalRing.closedPoint k) =
       projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g) := by
-    have h : Spec.map (CommRingCat.ofHom (g : H →+* k)) (IsLocalRing.closedPoint k) =
-        AlgHom.kernelPoint g := by
-      apply PrimeSpectrum.ext
-      -- `IsLocalRing.closedPoint k` is a point of `PrimeSpectrum k`, not syntactically of
-      -- `Spec (.of k)`, so `Spec.map_apply` is applied by unification rather than by rewriting.
-      rw [congrArg PrimeSpectrum.asIdeal (Spec.map_apply
-          (CommRingCat.ofHom (g : H →+* k)) (IsLocalRing.closedPoint k)),
-        PrimeSpectrum.comap_asIdeal, AlgHom.kernelPoint_asIdeal]
-      dsimp only [IsLocalRing.closedPoint]
-      rw [IsLocalRing.maximalIdeal_eq_bot, RingHom.ker_eq_comap_bot]
-      rfl
+    have h := g.specMap_apply_eq_kernelPoint (IsLocalRing.closedPoint k)
     rw [← h]
     rfl
   rw [← hpt, mem_closedPoints_iff]

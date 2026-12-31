@@ -168,7 +168,7 @@ theorem smul_eq_iff_pointAct_inv_eq
       ((AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).map_injective
         (h.symm.trans hy)))
   · rintro rfl
-    exact (existsUnique_toUnit_comp_eq_algSpec_map R _).unique h hy
+    exact (cancel_epi (toUnit _)).1 (h.trans hy.symm)
 
 /-- Let the rational points `x` and `y` correspond to `p` and `q`. Then `y` is a translate of `x` if
 and only if `q` is a translate of `p`. -/
@@ -181,10 +181,11 @@ theorem exists_smul_eq_iff_exists_pointAct_eq
       ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X,
         g • x = y) ↔ ∃ g : WithConv (H →ₐ[R] R), p.pointAct g = q := by
   refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map R g
-    exact ⟨_, (smul_eq_iff_pointAct_inv_eq hx hy hu).mp hg⟩
-  · obtain ⟨g, hg, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map R (CommAlgCat.ofHom u⁻¹.ofConv)
-    exact ⟨g, (smul_eq_iff_pointAct_inv_eq hx hy hg).mpr
+  · -- The underlying scheme of `hopfSpec` is `Spec H` by definition, so `g` is a section of it.
+    obtain ⟨u, rfl⟩ := (AlgHom.toSection_bijective (R := R) (A := H)).2 g
+    exact ⟨_, (smul_eq_iff_pointAct_inv_eq hx hy u.toUnit_comp_toSection).mp hg⟩
+  · exact ⟨u⁻¹.ofConv.toSection,
+      (smul_eq_iff_pointAct_inv_eq hx hy u⁻¹.ofConv.toUnit_comp_toSection).mpr
       (by rwa [WithConv.toConv_ofConv, inv_inv])⟩
 
 end RationalPoints

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.Algebra.Group.ULift
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 
 /-!
 # Sections of the group scheme of roots of unity
@@ -252,7 +252,7 @@ noncomputable def sectionsMulEquiv :
     (𝟙_ (Over (Spec (.of R))) ⟶
         (Spec (.of (MonoidAlgebra R (Multiplicative (ZMod n))))).asOver (Spec (.of R))) ≃*
       rootsOfUnity n R :=
-  (specSectionsMulEquiv R _).trans (Spec.mapMulEquiv.symm.trans (pointsMulEquiv (R := R) n))
+  WithConv.groupSectionMulEquiv.symm.trans (pointsMulEquiv (R := R) n)
 
 /-- The root of unity of a section is the value of the corresponding homomorphism `R[ℤ/n] → R` at
 the standard generator. -/
@@ -263,7 +263,10 @@ theorem sectionsMulEquiv_apply_coe
     ((sectionsMulEquiv R n x : Rˣ) : R) =
       (Spec.mapMulEquiv.symm (CartesianMonoidalCategory.toUnit _ ≫ x)).ofConv
         (MonoidAlgebra.single (generator n) 1) := by
-  rw [sectionsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, specSectionsMulEquiv_apply,
-    pointsMulEquiv_apply]
+  have h := WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv
+    (WithConv.groupSectionMulEquiv.symm x)
+  rw [x.toGroupSection_groupSectionMulEquiv_symm] at h
+  rw [sectionsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_apply, h,
+    MulEquiv.symm_apply_apply]
 
 end TauCeti.RootsOfUnityGroup

@@ -116,8 +116,9 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
     (fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x)
     (HopfAlgebra.pointsCorepresentableBy H)
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-  obtain ⟨x, hx, -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e.homEquiv (Y := .of k k)).symm c)
+  -- The section formula uses `CommAlgCat.ofHom f.hom`, which is the classifying map `f` of `c` by
+  -- definition (`CommAlgCat.ofHom_hom`).
+  have hx := ((e.homEquiv (Y := .of k k)).symm c).hom.toUnit_comp_toSection
   refine (hasClosedGaugeOrbit_iff _ _ _ _ e hx).mpr
     ((ComoduleAlgebra.isClosed_orbit_iff_forall_isCocharacterLimit hπ hx).mpr fun l r hr ↦ ?_)
   obtain ⟨d, hd⟩ := (e.homEquiv (Y := .of k k)).symm.surjective (CommAlgCat.ofHom r)

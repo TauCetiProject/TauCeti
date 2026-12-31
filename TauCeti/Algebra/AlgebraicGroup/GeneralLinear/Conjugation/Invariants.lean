@@ -209,7 +209,7 @@ theorem charpolyCoeffAlgHom_invSelf :
 
 section Scheme
 
-open AlgebraicGeometry CategoryTheory
+open _root_.AlgebraicGeometry CategoryTheory
 
 /-- **The characteristic polynomial of `GLₙ`**, as the morphism of schemes
 `GLₙ ⟶ 𝔸^{n-1} × 𝔾ₘ` given by the coefficients of the characteristic polynomial of the generic
