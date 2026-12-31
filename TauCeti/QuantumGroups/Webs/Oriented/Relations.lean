@@ -34,10 +34,13 @@ The webs entering the relations are:
 `N`; the pivotal rotation of merges and splits; associativity; the digon, oriented digon, rung
 squash and square switch relations (CKM (2.4)–(2.10)); the mixed square relation; the
 invertibility of the determinant; and the dual exchange relations; together with the mirror image
-of every instance. Each family is stated for all natural labels: an instance with a boundary
-label above `N` holds automatically once strands with a label above `N` vanish, and the
-instances with labels `0` are part of the presentation (relation (2.5) with `k = 0` is the value
-of a circle).
+of every instance. The pivotal rotation, associativity, digon, oriented digon, rung squash and
+square switch families are stated for all natural labels: an instance with a boundary label above
+`N` holds automatically once strands with a label above `N` vanish, and the instances with labels
+`0` are part of the presentation (relation (2.5) with `k = 0` is the value of a circle). The
+remaining families keep their own label ranges: the mixed square relation is imposed for `N ≥ 2`
+on labels `1` and `2`, the determinant relation on the label `N`, and the dual exchange relations
+for `1 ≤ k ≤ N - 1`.
 
 ## References
 
@@ -70,6 +73,12 @@ def rungE {a b c d r : ℕ} (hc : a + r = c) (hb : d + r = b) :
   comp (tensor (id [(a, true)]) (split (a := r) (b := d) ((Nat.add_comm r d).trans hb)))
     (tensor (merge hc) (id [(d, true)]))
 
+theorem rungE_def {a b c d r : ℕ} (hc : a + r = c) (hb : d + r = b) :
+    rungE hc hb =
+      (comp (tensor (id [(a, true)]) (split (a := r) (b := d) ((Nat.add_comm r d).trans hb)))
+        (tensor (merge hc) (id [(d, true)])) :
+          WebExpr ℕ [(a, true), (b, true)] [(c, true), (d, true)]) := (rfl)
+
 /-- The divided-power rung `F^(r) 1_(a,b) : a↑ b↑ → c↑ d↑` with `a = c + r` and `d = b + r`: split
 the left strand into `c` and `r`, then merge `r` with `b`. It moves `r` from the left strand to
 the right one. -/
@@ -77,6 +86,12 @@ def rungF {a b c d r : ℕ} (ha : c + r = a) (hd : b + r = d) :
     WebExpr ℕ [(a, true), (b, true)] [(c, true), (d, true)] :=
   comp (tensor (split ha) (id [(b, true)]))
     (tensor (id [(c, true)]) (merge (a := r) (b := b) ((Nat.add_comm r b).trans hd)))
+
+theorem rungF_def {a b c d r : ℕ} (ha : c + r = a) (hd : b + r = d) :
+    rungF ha hd =
+      (comp (tensor (split ha) (id [(b, true)]))
+        (tensor (id [(c, true)]) (merge (a := r) (b := b) ((Nat.add_comm r b).trans hd))) :
+          WebExpr ℕ [(a, true), (b, true)] [(c, true), (d, true)]) := (rfl)
 
 /-- A `k↑` strand with an `l`-labelled side loop of opposite orientation on its right: a cup
 `l↑ l↓` to the right of the strand, the merge of `k↑` and `l↑` into `(k + l)↑`, the split back,
@@ -87,6 +102,13 @@ def sideLoop (k l : ℕ) : WebExpr ℕ [(k, true)] [(k, true)] :=
       (comp (tensor (split (rfl : k + l = k + l)) (id [(l, false)]) :)
         (tensor (id [(k, true)]) (cap l true) :)))
 
+theorem sideLoop_def (k l : ℕ) :
+    sideLoop k l =
+      comp (tensor (id [(k, true)]) (cup l true) :)
+        (comp (tensor (merge (rfl : k + l = k + l)) (id [(l, false)]) :)
+          (comp (tensor (split (rfl : k + l = k + l)) (id [(l, false)]) :)
+            (tensor (id [(k, true)]) (cap l true) :))) := (rfl)
+
 /-- The lower half of `OWeb.mixedSquare`, a web `1↑ 1↓ → 2↑ 2↓`: a horizontal `1`-labelled edge
 runs from the downward strand to the upward one, merging into `2↑` on the left and splitting off
 the downward `2↓` strand on the right. The right vertex is the rotation of a split by a half turn.
@@ -95,6 +117,11 @@ def mixedSquareLower : WebExpr ℕ [(1, true), (1, false)] [(2, true), (2, false
   comp (tensor (tensor (id [(1, true)]) (cup 1 true)) (id [(1, false)]) :)
     (tensor (merge (rfl : 1 + 1 = 2)) (split (rfl : 1 + 1 = 2)).rotate :)
 
+theorem mixedSquareLower_def :
+    mixedSquareLower =
+      comp (tensor (tensor (id [(1, true)]) (cup 1 true)) (id [(1, false)]) :)
+        (tensor (merge (rfl : 1 + 1 = 2)) (split (rfl : 1 + 1 = 2)).rotate :) := (rfl)
+
 /-- The upper half of `OWeb.mixedSquare`, a web `2↑ 2↓ → 1↑ 1↓`: a horizontal `1`-labelled edge
 runs from the upward strand to the downward one, splitting off `2↑` on the left and merging into
 `2↓` on the right. The right vertex is the rotation of a merge by a half turn. -/
@@ -102,10 +129,17 @@ def mixedSquareUpper : WebExpr ℕ [(2, true), (2, false)] [(1, true), (1, false
   comp (tensor (split (rfl : 1 + 1 = 2)) (merge (rfl : 1 + 1 = 2)).rotate :)
     (tensor (tensor (id [(1, true)]) (cap 1 true)) (id [(1, false)]) :)
 
+theorem mixedSquareUpper_def :
+    mixedSquareUpper =
+      comp (tensor (split (rfl : 1 + 1 = 2)) (merge (rfl : 1 + 1 = 2)).rotate :)
+        (tensor (tensor (id [(1, true)]) (cap 1 true)) (id [(1, false)]) :) := (rfl)
+
 /-- The square `R` on `1↑ 1↓` whose vertical middle edges are `2↑` on the left and `2↓` on the
 right, joined to the `1↑` and `1↓` strands by two `1`-labelled horizontal edges. -/
 def mixedSquare : WebExpr ℕ [(1, true), (1, false)] [(1, true), (1, false)] :=
   comp mixedSquareLower mixedSquareUpper
+
+theorem mixedSquare_def : mixedSquare = comp mixedSquareLower mixedSquareUpper := (rfl)
 
 /-- The web `φ_k : k↓ → j↑ N↓` for `k + j = N`: apply the cup `N↑ N↓` on the right, split `N↑`
 into `k↑ j↑`, then cap `k↓ k↑`. -/
@@ -113,6 +147,12 @@ def dualExchange {k j N : ℕ} (h : k + j = N) : WebExpr ℕ [(k, false)] [(j, t
   comp (tensor (id [(k, false)]) (cup N true) :)
     (comp (tensor (tensor (id [(k, false)]) (split h)) (id [(N, false)]) :)
       (tensor (cap k false) (id [(j, true), (N, false)]) :))
+
+theorem dualExchange_def {k j N : ℕ} (h : k + j = N) :
+    dualExchange h =
+      comp (tensor (id [(k, false)]) (cup N true) :)
+        (comp (tensor (tensor (id [(k, false)]) (split h)) (id [(N, false)]) :)
+          (tensor (cap k false) (id [(j, true), (N, false)]) :)) := (rfl)
 
 /-- The web `ψ_k : j↑ N↓ → k↓` for `k + j = N`: apply the cup `k↓ k↑` on the left, merge `k↑ j↑`
 into `N↑`, then cap `N↑ N↓`. -/
@@ -122,13 +162,21 @@ def dualExchangeInv {k j N : ℕ} (h : k + j = N) :
     (comp (tensor (tensor (id [(k, false)]) (merge h)) (id [(N, false)]) :)
       (tensor (id [(k, false)]) (cap N true) :))
 
+theorem dualExchangeInv_def {k j N : ℕ} (h : k + j = N) :
+    dualExchangeInv h =
+      comp (tensor (cup k false) (id [(j, true), (N, false)]) :)
+        (comp (tensor (tensor (id [(k, false)]) (merge h)) (id [(N, false)]) :)
+          (tensor (id [(k, false)]) (cap N true) :)) := (rfl)
+
 /-! ### The relations -/
 
 open Finsupp
 
 /-- The defining relations of the oriented `gl(N)` web category, as formal `ℤ[q, q⁻¹]`-linear
-combinations of raw webs that are set equal to zero. Labels are arbitrary natural numbers;
-`0`-labelled edges are erased when a relation is imposed. -/
+combinations of raw webs that are set equal to zero. The pivotal rotation, associativity, digon,
+oriented digon, rung squash and square switch families allow arbitrary natural labels, including
+`0`; the mixed square, determinant and dual exchange families keep the label ranges stated in
+their constructors. `0`-labelled edges are erased when a relation is imposed. -/
 inductive IsRelation (N : ℕ) :
     {s t : WebBoundary ℕ} → (WebExpr ℕ s t →₀ ℤ[T;T⁻¹]) → Prop
   /-- A strand with a label above `N` is zero. -/
