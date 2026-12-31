@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RelativeModulus
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.ConjModulus
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Modulus
@@ -51,6 +51,7 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 
 /-- **`GL m F` is unimodular** for Haar measures with values in a semiring `A`, over a
 nonarchimedean local field `F`: right translations preserve them. -/
+@[simp]
 theorem Matrix.GeneralLinearGroup.rightTranslationCharacter_eq_one {m : Type*} [Fintype m]
     [DecidableEq m] [Semiring A] {U₀ : OpenSubgroup (GL m F)} (hU₀ : IsCompact (U₀ : Set (GL m F)))
     (h : HasUnitProOrder A U₀) :
@@ -58,7 +59,7 @@ theorem Matrix.GeneralLinearGroup.rightTranslationCharacter_eq_one {m : Type*} [
   have : NonarchimedeanGroup (GL m F) :=
     IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
   exact HaarMeasureWithValues.rightTranslationCharacter_eq_one_of_modulus_conj_eq_one hU₀ h
-    GeneralLinearGroup.modulus_conj
+    GeneralLinearGroup.modulus_conj_eq_one
 
 namespace TauCeti
 

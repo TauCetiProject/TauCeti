@@ -45,7 +45,7 @@ coefficients in any ring in which the indices are invertible.
   `ContinuousMulEquiv.modulus_congr` is the form for `TauCeti.ContinuousAut.congr`.
 * `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
   have modulus `1`.
-* `TauCeti.ContinuousAut.modulus_conj_of_mem_center`: conjugation by a central element has
+* `TauCeti.ContinuousAut.modulus_conj_eq_one_of_mem_center`: conjugation by a central element has
   modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
@@ -175,7 +175,8 @@ theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalS
     (Subgroup.map_top_of_surjective _ φ.surjective)
 
 /-- Conjugation by a central element is the identity, so it has modulus `1`. -/
-theorem modulus_conj_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
+@[simp]
+theorem modulus_conj_eq_one_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
     modulus N (conj z) = 1 := by
   rw [← ker_conj, MonoidHom.mem_ker] at hz
   rw [hz, map_one]

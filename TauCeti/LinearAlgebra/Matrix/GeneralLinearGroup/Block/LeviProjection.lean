@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 
 /-!
@@ -30,6 +31,8 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
 
 * `TauCeti.leviProjection_inclusion`: the projection is the identity on the Levi subgroup.
 * `TauCeti.leviProjection_eq_one_iff`: the kernel is the block upper unitriangular subgroup.
+* `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: the product of the groups
+  `GL {i // b i = a} R` maps onto the Levi subgroup.
 * `TauCeti.leviProjection_mem_blockTriangularGroup_iff`,
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
@@ -137,5 +140,21 @@ theorem leviProjection_eq_one_iff (p : blockTriangularGroup R b) :
 theorem ker_leviProjection :
     (leviProjection b R).ker = (unitriangularSubgroup b R).subgroupOf (blockTriangularGroup R b) :=
   Subgroup.ext leviProjection_eq_one_iff
+
+variable (b R) in
+/-- The product of the general linear groups of the diagonal blocks maps onto the Levi subgroup:
+every element of `leviSubgroup b R` is the Levi projection of the block diagonal matrix of a family
+of invertible matrices. -/
+theorem leviProjection_comp_blockDiagonalHom_surjective [Fintype α] :
+    Function.Surjective
+      ((leviProjection b R).comp (BlockTriangularGroup.blockDiagonalHom R b)) := by
+  intro y
+  refine ⟨BlockTriangularGroup.diagBlocks R b
+    (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup y), ?_⟩
+  have hker : (BlockTriangularGroup.diagBlocks R b).ker = (leviProjection b R).ker := by
+    rw [BlockTriangularGroup.ker_diagBlocks, ker_leviProjection]
+  rw [MonoidHom.comp_apply]
+  refine ((MonoidHom.eq_iff (leviProjection b R)).2 ?_).trans (leviProjection_inclusion y)
+  rw [← hker, ← MonoidHom.eq_iff, BlockTriangularGroup.diagBlocks_blockDiagonalHom]
 
 end TauCeti

@@ -66,8 +66,8 @@ private theorem natCast_eq_zpow_mul [Semiring A] {a c q : ℕ} (hc : c ≠ 0) {u
       rw [zpow_neg, zpow_natCast, div_eq_iff hc', eq_comm,
         inv_mul_eq_iff_eq_mul₀ (by positivity)] at h
       exact_mod_cast h
-    rw [hc'', Nat.cast_mul, Nat.cast_pow, ← hu, ← Units.val_pow_eq_pow_val, ← mul_assoc,
-      ← Units.val_mul, zpow_neg, zpow_natCast, inv_mul_cancel, Units.val_one, one_mul]
+    rw [zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq]
+    simp [hc'', hu]
 
 section Modulus
 
@@ -93,11 +93,11 @@ theorem rightTranslationCharacter_apply_of_modulus_conj_eq_zpow {q : ℕ} {u : A
     .of_isCompact_of_isOpen hU₀ U₀.isOpen hVc hVo
   -- The modulus of conjugation by `g⁻¹` is `[U₀ : U₀ ∩ V] / [V : U₀ ∩ V] = q ^ (-k)`.
   have hratio : ((U₀ : Subgroup G).relIndex V : ℚ≥0) / V.relIndex U₀ = (q : ℚ≥0) ^ (-k) := by
-    have key := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
-    rw [map_inv, map_inv, hk, ← zpow_neg] at key
-    rw [key, Subgroup.indexRatio_def, hV, Subgroup.conjAct_smul_eq_map, ← map_inv,
-      ← ContinuousAut.toMulEquiv_conj]
-    rfl
+    have key : ContinuousAut.modulus G (ContinuousAut.conj g⁻¹) = (q : ℚ≥0) ^ (-k) := by
+      rw [map_inv, map_inv, hk, zpow_neg]
+    rw [← key, ContinuousAut.modulus_apply_eq_indexRatio _ U₀.isOpen hU₀,
+      Subgroup.indexRatio_def, hV, Subgroup.conjAct_smul_eq_map,
+      ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousAut.toMulEquiv_conj]
   have hunit : IsUnit (V.relIndex U₀ : A) := h.isUnit_relIndex_openSubgroup hU₀ ⟨V, hVo⟩
   refine Units.ext ?_
   rw [coe_rightTranslationCharacter_apply_eq_relIndex, ← hV,
