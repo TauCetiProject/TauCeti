@@ -46,6 +46,8 @@ automorphic.
 
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
+* `TauCeti.adelicSmoothFunctions.representation_mulCharacter`: the action of the enveloping algebra
+  on `χ f`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
 * `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
@@ -290,6 +292,18 @@ theorem mulCharacterLieModuleHom_apply (χ : smoothCharacters I G D)
 
 open _root_.TauCeti.UniversalEnvelopingAlgebra
 
+/-- The enveloping algebra acts on `χ f` through the shift `X ↦ X + dχ(X)`:
+`R(u) (χ f) = χ R(u') f`, where `u'` is the image of `u` under the shift. -/
+theorem representation_mulCharacter (χ : smoothCharacters I G D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u (mulCharacter χ f) =
+      mulCharacter χ (representation ℂ _ (adelicSmoothFunctions I G D)
+        (LieCharacter.envelopingShift (differential χ) u) f) := by
+  simpa only [mulCharacterLieModuleHom_apply, ofTwist_representation,
+    LieCharacterTwist.ofTwist_toTwist] using
+    (map_representation ℂ _ _ _ (mulCharacterLieModuleHom χ) u (.toTwist _ f)).symm
+
 /-- **Multiplication by a smooth character preserves and reflects finiteness under the centre of the
 enveloping algebra.** -/
 @[simp]
@@ -308,15 +322,23 @@ end Differential
 
 /-! ### The conditions on an automorphic form -/
 
+/-- Multiplication by a smooth character `θ` multiplies the character of a left-equivariant
+function by the restriction of `θ`. -/
+theorem mulCharacter_mem_leftEquivariant_iff {θ : smoothCharacters I G D} {Δ : Subgroup (G × D)}
+    {χ χ' : Δ →* ℂˣ} (hχ : ∀ δ : Δ, χ' δ = θ.val δ * χ δ) {f : adelicSmoothFunctions I G D} :
+    mulCharacter θ f ∈ leftEquivariant I χ' ↔ f ∈ leftEquivariant I χ := by
+  simp only [mem_leftEquivariant_iff, mulCharacter_apply]
+  refine forall₂_congr fun δ x ↦ ?_
+  rw [map_mul, hχ, Units.val_mul, Units.val_mul, mul_mul_mul_comm]
+  exact mul_right_inj' (mul_ne_zero (θ.val δ).ne_zero (θ.val x).ne_zero)
+
 /-- Multiplication by a character trivial on `Γ` preserves and reflects left invariance under
 `Γ`. -/
 theorem mulCharacter_mem_leftInvariant_iff {χ : smoothCharacters I G D} {Γ : Subgroup (G × D)}
     (hχ : Γ ≤ χ.val.ker) {f : adelicSmoothFunctions I G D} :
     mulCharacter χ f ∈ leftInvariant I Γ ↔ f ∈ leftInvariant I Γ := by
-  simp only [mem_leftInvariant_iff, mulCharacter_apply]
-  refine forall₂_congr fun γ hγ ↦ forall_congr' fun x ↦ ?_
-  rw [map_mul, MonoidHom.mem_ker.mp (hχ hγ), one_mul]
-  exact mul_right_inj' (χ.val x).ne_zero
+  rw [← leftEquivariant_one]
+  exact mulCharacter_mem_leftEquivariant_iff fun γ ↦ by simp [MonoidHom.mem_ker.mp (hχ γ.property)]
 
 /-- Multiplication by a smooth character preserves and reflects finiteness under right translation
 by any monoid mapping to `G × D`, such as a maximal compact subgroup of `G`. -/
