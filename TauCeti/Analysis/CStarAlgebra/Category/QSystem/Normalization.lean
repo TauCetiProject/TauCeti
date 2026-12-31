@@ -82,13 +82,13 @@ open scoped Classical in
 /-- The square root of the intrinsic dimension of `X`, as an invertible complex number. It is `1` by
 convention when the intrinsic dimension is not positive, for example when `X` is a zero object. -/
 noncomputable def sqrtIntrinsicDimensionUnit (X : C) : ℂˣ :=
-  if h : 0 < intrinsicDimension X then Complex.ofRealSqrtUnit h else 1
+  if h : 0 < intrinsicDimension X then RCLike.ofRealSqrtUnit ℂ h else 1
 
 variable {X : C}
 
 /-- If the intrinsic dimension is positive, `sqrtIntrinsicDimensionUnit` is its square root. -/
 theorem sqrtIntrinsicDimensionUnit_of_pos (h : 0 < intrinsicDimension X) :
-    sqrtIntrinsicDimensionUnit X = Complex.ofRealSqrtUnit h :=
+    sqrtIntrinsicDimensionUnit X = RCLike.ofRealSqrtUnit ℂ h :=
   dite_eq_left h
 
 /-- If the intrinsic dimension is not positive, `sqrtIntrinsicDimensionUnit` is `1`. -/
@@ -101,20 +101,22 @@ dimension `d` of `X` is positive. For `d = 0` it is `1` and not `√0`. -/
 @[simp]
 theorem val_sqrtIntrinsicDimensionUnit (h : 0 < intrinsicDimension X) :
     (sqrtIntrinsicDimensionUnit X : ℂ) = √(intrinsicDimension X) := by
-  rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.val_ofRealSqrtUnit]
+  rw [sqrtIntrinsicDimensionUnit_of_pos h, RCLike.val_ofRealSqrtUnit,
+    RCLike.ofReal_eq_complex_ofReal]
 
 /-- The square of `sqrtIntrinsicDimensionUnit X` is the intrinsic dimension of `X` when this is
 positive. -/
 theorem sqrtIntrinsicDimensionUnit_mul_self (h : 0 < intrinsicDimension X) :
     (sqrtIntrinsicDimensionUnit X : ℂ) * sqrtIntrinsicDimensionUnit X = intrinsicDimension X := by
-  rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.ofRealSqrtUnit_mul_self]
+  rw [sqrtIntrinsicDimensionUnit_of_pos h, RCLike.ofRealSqrtUnit_mul_self,
+    RCLike.ofReal_eq_complex_ofReal]
 
 /-- The scalar `sqrtIntrinsicDimensionUnit X` is self-adjoint. -/
 @[simp]
 theorem star_sqrtIntrinsicDimensionUnit :
     star (sqrtIntrinsicDimensionUnit X) = sqrtIntrinsicDimensionUnit X := by
   by_cases h : 0 < intrinsicDimension X
-  · rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.star_ofRealSqrtUnit]
+  · rw [sqrtIntrinsicDimensionUnit_of_pos h, RCLike.star_ofRealSqrtUnit]
   · rw [sqrtIntrinsicDimensionUnit_of_not_pos h, star_one]
 
 /-- For objects `X` and `Y` of positive intrinsic dimension, the quotient of the scalars
