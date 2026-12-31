@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.MatrixMonoid
+public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Conjugation
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 
@@ -38,9 +39,9 @@ homomorphism of coordinate rings is surjective, and the statements are in terms 
   `TauCeti.RepresentationScheme.pointAct_comp_matrixFamilyHom`: equivariance, for the coactions and
   on points.
 * `TauCeti.RepresentationScheme.matrixFamilyHom_surjective`: the closed immersion criterion.
-* `TauCeti.RepresentationScheme.matrixEmbedding`: the coordinate map of
+* `TauCeti.RepresentationScheme.matrixEmbeddingCoordinateMap`: the coordinate map of
   `ρ ↦ (ρ(s i), ρ(s i)⁻¹)_i`, for a closed immersion of `G` into `GLₙ`.
-* `TauCeti.RepresentationScheme.matrixEmbedding_surjective`: it is a closed immersion.
+* `TauCeti.RepresentationScheme.matrixEmbeddingCoordinateMap_surjective`: it is a closed immersion.
 
 ## References
 
@@ -175,9 +176,11 @@ theorem matrixFamilyHom_surjective [Finite S]
       (matrixFamilyHom hs ψ t).range.comap (universalHom k A hs γ).ofConv := by
     refine Algebra.adjoin_le ?_
     rintro _ (⟨x, rfl⟩ | ⟨_, ⟨x, rfl⟩, rfl⟩)
-    · exact universalHom_apply_mem_range_matrixFamilyHom hs ψ t ht γ x
-    · have hx := universalHom_apply_mem_range_matrixFamilyHom hs ψ t ht γ⁻¹ x
-      rwa [map_inv, algHom_inv_apply, ← AlgHom.coe_toRingHom] at hx
+    · rw [SetLike.mem_coe, Subalgebra.mem_comap]
+      exact universalHom_apply_mem_range_matrixFamilyHom hs ψ t ht γ x
+    · rw [SetLike.mem_coe, Subalgebra.mem_comap]
+      have hx := universalHom_apply_mem_range_matrixFamilyHom hs ψ t ht γ⁻¹ x
+      rwa [map_inv, algHom_inv_apply] at hx
   exact h (hψ ▸ Algebra.mem_top)
 
 end Family
@@ -190,56 +193,80 @@ variable (e : GeneralLinear.ClosedImmersion k A)
 into `GLₙ`, the coordinate map of the morphism `ρ ↦ (ρ(s i), ρ(s i)⁻¹)_i` from `Hom(Γ, G)` to the
 affine space `(Mat_n × Mat_n) ^ S`. The coordinates with index `Sum.inl i` are the entries of the
 matrix of the generator `s i`, and those with index `Sum.inr i` are the entries of its inverse. -/
-def matrixEmbedding :
+def matrixEmbeddingCoordinateMap :
     MvPolynomial ((S ⊕ S) × Fin e.dim × Fin e.dim) k →ₐ[k] RepresentationAlgebra k A s :=
   matrixFamilyHom hs e.matrixCoord (Sum.elim s fun i ↦ (s i)⁻¹)
 
-/-- The morphism `matrixEmbedding` is the morphism `matrixFamilyHom` for the generators and their
-inverses. So the equivariance results for `matrixFamilyHom` apply to it. -/
-theorem matrixEmbedding_def :
-    matrixEmbedding hs e = matrixFamilyHom hs e.matrixCoord (Sum.elim s fun i ↦ (s i)⁻¹) := (rfl)
+/-- The map `matrixEmbeddingCoordinateMap` is the map `matrixFamilyHom` for the generators and
+their inverses. So the equivariance results for `matrixFamilyHom` apply to it. -/
+theorem matrixEmbeddingCoordinateMap_def :
+    matrixEmbeddingCoordinateMap hs e =
+      matrixFamilyHom hs e.matrixCoord (Sum.elim s fun i ↦ (s i)⁻¹) := (rfl)
+
+/-- The coordinate map sends an entry of the matrix of the generator `s i` to the class of this
+entry in the tensor factor `i`. -/
+@[simp]
+theorem matrixEmbeddingCoordinateMap_X_inl (i : S) (a b : Fin e.dim) :
+    matrixEmbeddingCoordinateMap hs e (.X (.inl i, a, b)) =
+      mk k A s (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : S ↦ A) i
+        (e.coord (GeneralLinear.genericMatrix k e.dim a b))) := by
+  rw [matrixEmbeddingCoordinateMap_def, matrixFamilyHom_X, Sum.elim_inl, e.matrixCoord_X,
+    universalHom_apply_generator]
+
+/-- The coordinate map sends an entry of the inverse of the matrix of the generator `s i` to the
+class, in the tensor factor `i`, of the antipode of the same entry of the matrix. -/
+@[simp]
+theorem matrixEmbeddingCoordinateMap_X_inr (i : S) (a b : Fin e.dim) :
+    matrixEmbeddingCoordinateMap hs e (.X (.inr i, a, b)) =
+      mk k A s (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : S ↦ A) i
+        (HopfAlgebra.antipode k (e.coord (GeneralLinear.genericMatrix k e.dim a b)))) := by
+  rw [matrixEmbeddingCoordinateMap_def, matrixFamilyHom_X, Sum.elim_inr, e.matrixCoord_X, map_inv,
+    algHom_inv_apply, universalHom_apply_generator]
 
 /-- **The representation scheme is a closed subscheme of `(Mat_n × Mat_n) ^ S`**, by the matrices of
 the generators and their inverses. -/
-theorem matrixEmbedding_surjective [Finite S] : Function.Surjective (matrixEmbedding hs e) := by
+theorem matrixEmbeddingCoordinateMap_surjective [Finite S] :
+    Function.Surjective (matrixEmbeddingCoordinateMap hs e) := by
   refine matrixFamilyHom_surjective hs _ _ e.adjoin_range_matrixCoord_union_antipode ?_
   rw [Set.Sum.elim_range, ← Set.inv_range, ← Subgroup.closure_toSubmonoid, hs,
     Subgroup.top_toSubmonoid]
 
 variable [Fintype S] {R : Type*} [CommRing R] [Algebra k R]
 
-/-- On points, `matrixEmbedding` sends a homomorphism `ρ` to the matrices of the elements `ρ (s i)`
-in the first copy of `S`. -/
+/-- On points, the morphism with coordinate map `matrixEmbeddingCoordinateMap` sends a homomorphism
+`ρ` to the matrices of the elements `ρ (s i)` in the first copy of `S`. -/
 @[simp]
-theorem familyPointsEquiv_comp_matrixEmbedding_inl (p : RepresentationAlgebra k A s →ₐ[k] R)
-    (i : S) :
-    familyPointsEquiv k _ _ R (p.comp (matrixEmbedding hs e)) (.inl i) =
+theorem familyPointsEquiv_comp_matrixEmbeddingCoordinateMap_inl
+    (p : RepresentationAlgebra k A s →ₐ[k] R) (i : S) :
+    familyPointsEquiv k _ _ R (p.comp (matrixEmbeddingCoordinateMap hs e)) (.inl i) =
       (e.onPoints R (homEquiv hs p (s i)) : Matrix (Fin e.dim) (Fin e.dim) R) := by
-  rw [matrixEmbedding_def, familyPointsEquiv_comp_matrixFamilyHom, Sum.elim_inl,
+  rw [matrixEmbeddingCoordinateMap_def, familyPointsEquiv_comp_matrixFamilyHom, Sum.elim_inl,
     e.pointMatrix_matrixCoord]
 
-/-- On points, `matrixEmbedding` sends a homomorphism `ρ` to the inverses of the matrices of the
-elements `ρ (s i)` in the second copy of `S`. -/
+/-- On points, the morphism with coordinate map `matrixEmbeddingCoordinateMap` sends a homomorphism
+`ρ` to the inverses of the matrices of the elements `ρ (s i)` in the second copy of `S`. -/
 @[simp]
-theorem familyPointsEquiv_comp_matrixEmbedding_inr (p : RepresentationAlgebra k A s →ₐ[k] R)
-    (i : S) :
-    familyPointsEquiv k _ _ R (p.comp (matrixEmbedding hs e)) (.inr i) =
+theorem familyPointsEquiv_comp_matrixEmbeddingCoordinateMap_inr
+    (p : RepresentationAlgebra k A s →ₐ[k] R) (i : S) :
+    familyPointsEquiv k _ _ R (p.comp (matrixEmbeddingCoordinateMap hs e)) (.inr i) =
       ((e.onPoints R (homEquiv hs p (s i)))⁻¹ : Matrix (Fin e.dim) (Fin e.dim) R) := by
-  rw [matrixEmbedding_def, familyPointsEquiv_comp_matrixFamilyHom, Sum.elim_inr,
+  rw [matrixEmbeddingCoordinateMap_def, familyPointsEquiv_comp_matrixFamilyHom, Sum.elim_inr,
     e.pointMatrix_matrixCoord, map_inv, map_inv, Matrix.coe_units_inv]
 
 /-- **Equivariance of the closed immersion.** It takes conjugation by a point `g` of `G` to
 simultaneous conjugation by the matrix of `g`. -/
-theorem pointAct_comp_matrixEmbedding (p : RepresentationAlgebra k A s →ₐ[k] R)
-    (g : WithConv (A →ₐ[k] R)) (c : S ⊕ S) :
+theorem familyPointsEquiv_pointAct_comp_matrixEmbeddingCoordinateMap
+    (p : RepresentationAlgebra k A s →ₐ[k] R) (g : WithConv (A →ₐ[k] R)) (c : S ⊕ S) :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
-    familyPointsEquiv k _ _ R ((p.pointAct g).comp (matrixEmbedding hs e)) c =
+    familyPointsEquiv k _ _ R ((p.pointAct g).comp (matrixEmbeddingCoordinateMap hs e)) c =
       ((e.onPoints R g)⁻¹ : Matrix (Fin e.dim) (Fin e.dim) R) *
-        familyPointsEquiv k _ _ R (p.comp (matrixEmbedding hs e)) c * (e.onPoints R g).val := by
+        familyPointsEquiv k _ _ R (p.comp (matrixEmbeddingCoordinateMap hs e)) c *
+        (e.onPoints R g).val := by
   let := conjugationComoduleAlgebra (k := k) (A := A) hs
   let := (e.matrixCoord.matrixConjugationAction (S ⊕ S)).toComoduleAlgebra
-  rw [matrixEmbedding_def, pointAct_comp_matrixFamilyHom, BialgHom.familyPointsEquiv_pointAct,
-    e.pointMatrix_matrixCoord, e.pointMatrix_matrixCoord, map_inv, Matrix.coe_units_inv]
+  rw [matrixEmbeddingCoordinateMap_def, pointAct_comp_matrixFamilyHom,
+    BialgHom.familyPointsEquiv_pointAct, e.pointMatrix_matrixCoord, e.pointMatrix_matrixCoord,
+    map_inv, Matrix.coe_units_inv]
 
 end ClosedImmersion
 

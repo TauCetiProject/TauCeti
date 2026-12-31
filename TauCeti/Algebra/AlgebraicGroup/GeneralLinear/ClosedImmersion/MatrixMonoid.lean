@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
-public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Conjugation
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.FunctorOfPoints
+import TauCeti.Algebra.HopfAlgebra.Adjoin
 
 /-!
 # Matrix coefficients of a closed immersion into a general linear group
@@ -70,15 +70,13 @@ theorem adjoin_range_matrixCoord_union_antipode [Semiring H] [HopfAlgebra k H]
     (e : ClosedImmersion k H) :
     Algebra.adjoin k (Set.range e.matrixCoord ∪
       HopfAlgebra.antipode k (A := H) '' Set.range e.matrixCoord) = ⊤ := by
-  have h := Algebra.adjoin_image_eq_range (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H)
+  have h := BialgHomClass.adjoin_range_union_antipode_eq_top e.surjective
     (adjoin_coordinateHopfAlgebra_X_union_antipode_X k e.dim)
-  rw [(AlgHom.range_eq_top _).mpr e.surjective] at h
   rw [eq_top_iff, ← h]
-  refine Algebra.adjoin_mono ?_
-  rintro _ ⟨_, ⟨⟨i, j⟩, rfl⟩ | ⟨⟨i, j⟩, rfl⟩, rfl⟩
-  · exact .inl ⟨_, (e.matrixCoord_X i j).trans (by rw [genericMatrix_apply]; rfl)⟩
-  · refine .inr ⟨_, ⟨_, e.matrixCoord_X i j⟩, ?_⟩
-    rw [genericMatrix_apply]
-    exact (BialgHomClass.map_antipode e.coord _).symm
+  refine Algebra.adjoin_mono (Set.union_subset_union ?_ ?_)
+  · rintro _ ⟨⟨i, j⟩, rfl⟩
+    exact ⟨_, by rw [e.matrixCoord_X, genericMatrix_apply]⟩
+  · rintro _ ⟨⟨i, j⟩, rfl⟩
+    exact ⟨_, ⟨_, e.matrixCoord_X i j⟩, by rw [genericMatrix_apply]⟩
 
 end TauCeti.GeneralLinear.ClosedImmersion

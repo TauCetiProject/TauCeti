@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
-public import TauCeti.Algebra.MvPolynomial.Lift
 
 /-!
 # Simultaneous conjugation on families of matrices
@@ -25,13 +23,12 @@ The type `κ` can be infinite. The representation is not assumed to be faithful.
 
 ## Main definitions
 
-* `TauCeti.MatrixMonoid.familyPointsEquiv`: the points of `Mat_ν ^ κ` are the families of matrices.
-* `BialgHom.pointMatrix`: the matrix by which a point of `G` acts.
 * `BialgHom.matrixConjugationAction`: the action of `G` on `Mat_ν ^ κ` by simultaneous conjugation.
 
 ## Main results
 
-* `BialgHom.familyPointsEquiv_pointAct`: on points the action is `(X, g) ↦ ψ(g)⁻¹ * X * ψ(g)`.
+* `BialgHom.familyPointsEquiv_matrixConjugationAction_act`,
+  `BialgHom.familyPointsEquiv_pointAct`: on points the action is `(X, g) ↦ ψ(g)⁻¹ * X * ψ(g)`.
 * `BialgHom.coactAlgHom_matrixConjugationAction_X`: the coaction on the matrix entries.
 
 ## References
@@ -46,78 +43,18 @@ noncomputable section
 open Matrix WithConv TauCeti.ComoduleAlgebra
 open scoped TensorProduct
 
-namespace TauCeti.MatrixMonoid
-
-section Points
-
-variable (k κ ν R : Type*) [CommSemiring k] [CommSemiring R] [Algebra k R]
-
-/-- The points of the affine space `Mat_ν ^ κ` with values in `R` are the families of matrices with
-entries in `R`, indexed by `κ`. -/
-def familyPointsEquiv : (MvPolynomial (κ × ν × ν) k →ₐ[k] R) ≃ (κ → Matrix ν ν R) :=
-  (MvPolynomial.aevalEquiv (κ × ν × ν) k R).symm.trans <|
-    (Equiv.curry κ (ν × ν) R).trans <|
-      Equiv.piCongrRight fun _ ↦ (Equiv.curry ν ν R).trans Matrix.of
-
-variable {k κ ν R}
-
-/-- The matrices of a point have the values of the point at the coordinate functions as entries. -/
-@[simp]
-theorem familyPointsEquiv_apply_apply (p : MvPolynomial (κ × ν × ν) k →ₐ[k] R) (c : κ) (i j : ν) :
-    familyPointsEquiv k κ ν R p c i j = p (.X (c, i, j)) :=
-  MvPolynomial.aevalEquiv_symm_apply p (c, i, j)
-
-/-- The point of a family of matrices evaluates the coordinate functions at the entries. -/
-@[simp]
-theorem familyPointsEquiv_symm_apply_X (X : κ → Matrix ν ν R) (c : κ) (i j : ν) :
-    (familyPointsEquiv k κ ν R).symm X (.X (c, i, j)) = X c i j := by
-  rw [← familyPointsEquiv_apply_apply, Equiv.apply_symm_apply]
-
-/-- The identification of points with families of matrices is natural in the algebra of values. -/
-theorem familyPointsEquiv_comp {R' : Type*} [CommSemiring R'] [Algebra k R'] (f : R →ₐ[k] R')
-    (p : MvPolynomial (κ × ν × ν) k →ₐ[k] R) (c : κ) :
-    familyPointsEquiv k κ ν R' (f.comp p) c = (familyPointsEquiv k κ ν R p c).map f :=
-  Matrix.ext fun i j ↦ by simp
-
-end Points
-
-end TauCeti.MatrixMonoid
-
 namespace BialgHom
 
 open TauCeti.MatrixMonoid
 
-variable {k ν : Type*} [CommRing k] [Fintype ν] [DecidableEq ν]
+universe u v w x
 
-section PointMatrix
-
-variable {A R R' : Type*} [Semiring A] [Bialgebra k A] [CommSemiring R] [Algebra k R]
-  [CommSemiring R'] [Algebra k R'] (ψ : coordinateBialgebra k ν →ₐc[k] A)
-
-/-- For a representation `ψ` of `G = Spec A` on `k ^ ν`, the matrix by which a point of `G` with
-values in `R` acts on `R ^ ν`. -/
-def pointMatrix : WithConv (A →ₐ[k] R) →* Matrix ν ν R :=
-  (pointsMulEquiv k ν R).toMonoidHom.comp (mapDomain ψ)
-
-/-- The matrix of a point has the values of the matrix coefficients at the point as entries. -/
-@[simp]
-theorem pointMatrix_apply (g : WithConv (A →ₐ[k] R)) (i j : ν) :
-    ψ.pointMatrix g i j = g.ofConv (ψ (coordinateBialgebraAlgEquiv k ν (.X (i, j)))) := by
-  simp [pointMatrix]
-
-/-- The matrix of a point is natural in the algebra of values. -/
-theorem pointMatrix_mapValue (f : R →ₐ[k] R') (g : WithConv (A →ₐ[k] R)) :
-    ψ.pointMatrix (AlgHom.mapValue f g) = (ψ.pointMatrix g).map f :=
-  Matrix.ext fun i j ↦ by simp
-
-end PointMatrix
+variable {k : Type u} {ν : Type w} [CommRing k] [Fintype ν] [DecidableEq ν]
 
 section Conjugation
 
-universe u v w
-
 variable {A : Type v} [CommSemiring A] [HopfAlgebra k A]
-  (ψ : coordinateBialgebra k ν →ₐc[k] A) (κ : Type*)
+  (ψ : coordinateBialgebra k ν →ₐc[k] A) (κ : Type x)
 
 /-- **Simultaneous conjugation of families of matrices.** For a representation `ψ` of `G = Spec A`
 on `k ^ ν`, the right action of `G` on `Mat_ν ^ κ` in which a point `g` sends the family `X` to
@@ -133,14 +70,24 @@ def matrixConjugationAction : NaturalAction k A (MvPolynomial (κ × ν × ν) k
 
 variable {κ}
 
+/-- The point `g` sends the family `X` of matrices to `c ↦ ψ(g)⁻¹ * X c * ψ(g)`. This computes the
+action of the natural action itself, for values in its universe. See `familyPointsEquiv_pointAct`
+for values in any universe. -/
+@[simp]
+theorem familyPointsEquiv_matrixConjugationAction_act {R : Type (max u v w x)} [CommSemiring R]
+    [Algebra k R] (p : MvPolynomial (κ × ν × ν) k →ₐ[k] R)
+    (g : WithConv (A →ₐ[k] R)) (c : κ) :
+    familyPointsEquiv k κ ν R ((ψ.matrixConjugationAction κ).act p g) c =
+      ψ.pointMatrix g⁻¹ * familyPointsEquiv k κ ν R p c * ψ.pointMatrix g :=
+  congrFun (Equiv.apply_symm_apply _ _) c
+
 private theorem familyPointsEquiv_coactAlgHom (c : κ) :
     familyPointsEquiv k κ ν _ (ψ.matrixConjugationAction κ).coactAlgHom c =
       ψ.pointMatrix (toConv Algebra.TensorProduct.includeRight)⁻¹ *
         familyPointsEquiv k κ ν _ (Algebra.TensorProduct.includeLeft :
           MvPolynomial (κ × ν × ν) k →ₐ[k] MvPolynomial (κ × ν × ν) k ⊗[k] A) c *
         ψ.pointMatrix (toConv Algebra.TensorProduct.includeRight) := by
-  rw [NaturalAction.coactAlgHom_def]
-  exact congrFun (Equiv.apply_symm_apply _ _) c
+  rw [NaturalAction.coactAlgHom_def, familyPointsEquiv_matrixConjugationAction_act]
 
 /-- **The coaction of simultaneous conjugation on the matrix entries.** The `(i, j)` entry of
 `g⁻¹ * X c * g` is the sum of the products `(g⁻¹)ᵢₐ * (X c)ₐᵦ * gᵦⱼ`. -/

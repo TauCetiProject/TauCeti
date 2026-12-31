@@ -16,6 +16,8 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Examples of representation schemes
@@ -175,12 +177,9 @@ noncomputable def twoEquiv (hs : Subgroup.closure (Set.range s) = ⊤) :
     AdjoinRoot (X ^ 2 - 1 : k[X]) ≃ₐ[k]
       RepresentationAlgebra k (MonoidAlgebra k (Multiplicative ℤ)) s :=
   have := Fintype.ofFinite S
-  have hroot : AdjoinRoot.root (X ^ 2 - 1 : k[X]) ^ 2 = 1 := by
-    have h := AdjoinRoot.aeval_eq (f := X ^ 2 - 1) (X ^ 2 - 1 : k[X])
-    rwa [AdjoinRoot.mk_self, map_sub, map_pow, aeval_X, map_one, sub_eq_zero] at h
-  let ρ := (exists_hom_two (k := k) hroot).choose
+  let ρ := (exists_hom_two (k := k) (AdjoinRoot.root_X_pow_sub_one_pow 2)).choose
   have hρ : (ρ (ofAdd 1)).ofConv (.single (ofAdd 1) 1) = AdjoinRoot.root _ :=
-    (exists_hom_two (k := k) hroot).choose_spec
+    (exists_hom_two (k := k) (AdjoinRoot.root_X_pow_sub_one_pow 2)).choose_spec
   let f := AdjoinRoot.liftAlgHom (X ^ 2 - 1 : k[X]) (Algebra.ofId k _)
     ((universalHom k (MonoidAlgebra k (Multiplicative ℤ)) hs (ofAdd 1)).ofConv
       (.single (ofAdd 1) 1)) (by simp [universalHom_two_sq hs])
@@ -241,13 +240,12 @@ theorem representationEquiv_pointAct_diag
       !![(representationEquiv 2 hs f γ).val 0 0, u⁻¹ * (representationEquiv 2 hs f γ).val 0 1;
         u * (representationEquiv 2 hs f γ).val 1 0, (representationEquiv 2 hs f γ).val 1 1] := by
   let := conjugationComoduleAlgebra (k := k) (A := coordinateHopfAlgebra k 2) hs
-  have hg' : (g⁻¹).val = !![((u⁻¹ : Rˣ) : R), 0; 0, 1] :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [hg]; ext i j; fin_cases i <;> fin_cases j <;> simp)
-  rw [representationEquiv_pointAct, pointsMulEquiv_apply, pointToGeneralLinear_generalLinearToPoint,
-    GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_mul, hg, hg']
-  generalize (representationEquiv 2 hs f γ).val = M
-  rw [Matrix.eta_fin_two M, Matrix.mul_fin_two, Matrix.mul_fin_two]
-  simp [mul_right_comm _ _ (u : R), mul_comm _ (u : R)]
+  obtain rfl : g = GeneralLinearGroup.diagonal ![u, 1] := Units.ext <| by
+    simp [hg, Matrix.diagonal_fin_two]
+  rw [representationEquiv_pointAct, pointsMulEquiv_apply, pointToGeneralLinear_generalLinearToPoint]
+  ext i j
+  rw [diagGL_inv_mul_mul_apply]
+  fin_cases i <;> fin_cases j <;> simp [mul_right_comm _ _ (u : R), mul_comm _ (u : R)]
 
 end GeneralLinear
 
