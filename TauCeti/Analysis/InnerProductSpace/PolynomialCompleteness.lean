@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.WeightedOrthogonalBasis
 public import TauCeti.Probability.Moments.VanishingMoments
 public import Mathlib.Algebra.Polynomial.Sequence
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
@@ -76,33 +77,6 @@ theorem memLp_two_bareNormalized {ν : Measure ℝ}
     MemLp (fun x : ℝ => (algebraMap ℝ 𝕜) ((p n).eval x / Real.sqrt (c n))) 2 ν :=
   memLp_two_algebraMap_eval_div (𝕜 := 𝕜) hexp (p n) _
 
-/-- **Spanning transfers a vanishing integral from a family to every polynomial.** If every
-pairing `q ↦ ∫ q(x)·G(x)` is integrable, each pairing against a member `p n` vanishes, and the
-`p n` span `ℝ[X]`, then the pairing against every polynomial vanishes.
-
-Stated for an arbitrary measure and integrand: those three are the only inputs. -/
-private theorem integral_algebraMap_eval_mul_eq_zero_of_span_eq_top {ν : Measure ℝ}
-    {ι : Type*} {G : ℝ → 𝕜} {p : ι → Polynomial ℝ}
-    (hspan : Submodule.span ℝ (Set.range p) = ⊤)
-    (hint : ∀ q : Polynomial ℝ, Integrable (fun x : ℝ => (algebraMap ℝ 𝕜) (q.eval x) * G x) ν)
-    (hfam : ∀ n : ι, ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x) * G x ∂ν = 0) (q : Polynomial ℝ) :
-    ∫ x, (algebraMap ℝ 𝕜) (q.eval x) * G x ∂ν = 0 := by
-  -- The pairing is `ℝ`-linear, so Mathlib's spanning criterion applies to it directly.
-  let F : Polynomial ℝ →ₗ[ℝ] 𝕜 :=
-    { toFun := fun q => ∫ x, (algebraMap ℝ 𝕜) (q.eval x) * G x ∂ν
-      map_add' := fun a b => by
-        rw [← integral_add (hint a) (hint b)]
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        simp [map_add, add_mul]
-      map_smul' := fun r a => by
-        rw [RingHom.id_apply, ← integral_smul]
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        simp [map_mul, Algebra.smul_def, mul_assoc] }
-  have hF : F = 0 := (Submodule.linearMap_eq_zero_iff_of_span_eq_top F hspan).2 <| by
-    rintro ⟨_, n, rfl⟩
-    exact hfam n
-  simpa [F] using LinearMap.congr_fun hF q
-
 /-- If `μ` has a finite exponential moment and `p` spans `ℝ[X]`, the `L²(μ; 𝕜)` classes of
 the evaluations of `p` have trivial orthogonal complement. -/
 theorem orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top {μ : Measure ℝ}
@@ -111,25 +85,21 @@ theorem orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top {μ : Measure
     (hspan : Submodule.span ℝ (Set.range p) = ⊤)
     (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
     (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ := by
-  rw [Submodule.eq_bot_iff]
+  have hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ :=
+    memLp_pow_of_forall_integrable_pow (fun x _ _ => norm_pow x _) ENNReal.ofNat_ne_top
+      (integrable_pow_of_exp_moment hexp)
+  let F := polynomialEvalLp 𝕜 hmom
+  have hgF : g = F ∘ p := funext fun n =>
+    Lp.ext ((hg n).trans (coeFn_polynomialEvalLp 𝕜 hmom (p n)).symm)
+  rw [hgF, ← Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := 𝕜) hspan F,
+    Submodule.eq_bot_iff]
   intro G hG
-  -- Integrability of `q · G` for every polynomial `q`, by Cauchy–Schwarz.
-  have hGmem : MemLp (⇑G) 2 μ := Lp.memLp G
-  have hint : ∀ q : Polynomial ℝ,
-      Integrable (fun x : ℝ => (algebraMap ℝ 𝕜) (q.eval x) * G x) μ := fun q => by
-    simpa only [Pi.mul_def] using
-      (memLp_two_algebraMap_eval (𝕜 := 𝕜) hexp q).integrable_mul hGmem
-  have hfam : ∀ n, ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x) * G x ∂μ = 0 := by
-    intro n
-    rw [← L2.inner_eq_integral_algebraMap_mul (hg n)]
-    exact (Submodule.mem_orthogonal _ _).mp hG _ (Submodule.subset_span ⟨n, rfl⟩)
-  -- Transfer to every polynomial through the spanning hypothesis.
-  have hpoly := integral_algebraMap_eval_mul_eq_zero_of_span_eq_top hspan hint hfam
-  -- In particular every monomial moment vanishes, so moment determinacy applies.
-  have hmom : ∀ n : ℕ, ∫ x, (algebraMap ℝ 𝕜 x) ^ n * G x ∂μ = 0 := fun n => by
-    simpa [eval_pow, eval_X, map_pow] using hpoly (Polynomial.X ^ n)
-  have := ae_eq_zero_of_forall_moment_eq_zero_of_exists_integrable_exp hexp hGmem hmom
-  exact (Lp.eq_zero_iff_ae_eq_zero).mpr this
+  refine Lp.eq_zero_iff_ae_eq_zero.mpr
+    (ae_eq_zero_of_forall_moment_eq_zero_of_exists_integrable_exp hexp (Lp.memLp G) ?_)
+  intro n
+  have h := (Submodule.mem_orthogonal _ _).mp hG (F (X ^ n)) (Submodule.subset_span ⟨_, rfl⟩)
+  rw [L2.inner_eq_integral_algebraMap_mul (coeFn_polynomialEvalLp 𝕜 hmom (X ^ n))] at h
+  simpa only [eval_pow, eval_X, map_pow] using h
 
 /-- Under one exponential moment, only `0` is orthogonal to all members of a sequence of polynomials
 of degrees `0, 1, 2, …`. -/
