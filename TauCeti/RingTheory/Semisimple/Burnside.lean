@@ -73,9 +73,8 @@ theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[
       φ x i = (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T i) (x i) := by
     conv_lhs => rw [← Finset.univ_sum_single x, map_sum, Finset.sum_apply]
     refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hji => ?_
-    refine LinearMap.congr_fun (((LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T j)
-      |>.bijective_or_eq_zero).resolve_left fun h => ?_) (x j)
-    exact (hT hji).false (LinearEquiv.ofBijective _ h)
+    exact LinearMap.congr_fun (hom_eq_zero_of_isEmpty_linearEquiv (hT hji)
+      (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T j)) (x j)
   -- So the product of the `f i` commutes with all endomorphisms.
   let F : Module.End (Module.End R (∀ i, T i)) (∀ i, T i) :=
     { toFun x i := f i (x i)

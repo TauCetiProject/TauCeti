@@ -130,18 +130,18 @@ theorem uOperator_mul_left_of_mem {c : G} (hc : c ∈ C) (t : G) :
     simp [← mul_apply_eq_comp, ← map_mul]
   rw [uOperator_apply, uOperator_apply, h, smoothAverage_apply_apply]
 
-/-- On `V^C`, `U_t` does not change when `t` is multiplied on the right by an element of `C`. -/
-theorem uOperator_mul_right_apply_of_mem {c : G} (hc : c ∈ C) (t : G) {v : V}
-    (hv : v ∈ invariants (ρ.comp C.subtype)) :
-    ρ.uOperator C hC (t * c) v = ρ.uOperator C hC t v := by
-  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
-  congr 2
-  simpa using (mem_invariants _ v).1 hv ⟨c, hc⟩
-
 /-- Right translation of the index: `U_{t g} v = U_t (ρ(g) v)`. -/
 theorem uOperator_mul_right_apply (t g : G) (v : V) :
     ρ.uOperator C hC (t * g) v = ρ.uOperator C hC t (ρ g v) := by
   rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
+
+/-- On `V^C`, `U_t` does not change when `t` is multiplied on the right by an element of `C`. -/
+theorem uOperator_mul_right_apply_of_mem {c : G} (hc : c ∈ C) (t : G) {v : V}
+    (hv : v ∈ invariants (ρ.comp C.subtype)) :
+    ρ.uOperator C hC (t * c) v = ρ.uOperator C hC t v := by
+  rw [uOperator_mul_right_apply]
+  congr 1
+  simpa using (mem_invariants _ v).1 hv ⟨c, hc⟩
 
 /-- On `V^C`, `U_t` depends only on the double coset `C t C`. -/
 theorem uOperator_mul_mul_apply_of_mem {c c' : G} (hc : c ∈ C) (hc' : c' ∈ C) (t : G) {v : V}
@@ -218,6 +218,14 @@ theorem coe_invariantsUOperator_apply (t : G) (v : invariants (ρ.comp C.subtype
 theorem invariantsUOperator_one : ρ.invariantsUOperator C hC 1 = 1 := by
   ext v
   exact ρ.uOperator_one_apply C hC v.property
+
+/-- If `z` acts on `V^C` by the scalar `a`, then `U_{t z} = a • U_t` on `V^C`. -/
+theorem invariantsUOperator_mul_right_of_forall_apply_eq_smul {z : G} {a : A}
+    (ha : ∀ v ∈ invariants (ρ.comp C.subtype), ρ z v = a • v) (t : G) :
+    ρ.invariantsUOperator C hC (t * z) = a • ρ.invariantsUOperator C hC t := by
+  ext v
+  rw [LinearMap.smul_apply, SetLike.val_smul, coe_invariantsUOperator_apply,
+    coe_invariantsUOperator_apply, uOperator_mul_right_apply, ha v v.property, map_smul]
 
 /-- If `V` is projective, for instance over a field, then the operator `U_g = e_C ∘ ρ(g)` vanishes
 on `V^C` if and only if the matrix coefficients `l (ρ(g) v)` of all `C`-invariant linear forms `l`

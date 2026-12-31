@@ -111,11 +111,12 @@ private theorem finrank_span_invariantsUOperator_le
       have hgxy : g = x⁻¹ * (Quotient.out (DoubleCoset.mk K (K ⊔ Z) g) * y⁻¹) := by
         rw [hxy]; group
       have hu : u g = a • r ⟨_, g, hg, rfl⟩ := by
-        refine funext fun i ↦ LinearMap.ext fun v ↦ Subtype.ext ?_
-        rw [Pi.smul_apply, LinearMap.smul_apply, SetLike.val_smul, coe_invariantsUOperator_apply,
-          coe_invariantsUOperator_apply]
-        conv_lhs => rw [hgxy, uOperator_mul_left_of_mem _ _ _ (inv_mem hx),
-          uOperator_mul_right_apply, ha i v v.property, map_smul]
+        refine funext fun i ↦ ?_
+        simp only [u, r, Pi.smul_apply]
+        rw [← invariantsUOperator_mul_right_of_forall_apply_eq_smul _ _ _ (ha i)]
+        refine LinearMap.ext fun v ↦ Subtype.ext ?_
+        rw [coe_invariantsUOperator_apply, coe_invariantsUOperator_apply]
+        conv_lhs => rw [hgxy, uOperator_mul_left_of_mem _ _ _ (inv_mem hx)]
       exact (congrArg (· ∈ _) hu).mpr (Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩))
     · have hu : u g = 0 := funext fun i ↦ h i g hg
       exact (congrArg (· ∈ _) hu).mpr (zero_mem _)
@@ -252,9 +253,8 @@ theorem finite_of_isCompact_of_forall_invariantsUOperator_eq_zero
     {C : Set G} (hC : IsCompact C)
     (h : ∀ i, ∀ g ∉ C * (Z : Set G), (ρ i).invariantsUOperator K hK g = 0) : Finite ι := by
   refine finite_of_forall_invariantsUOperator_eq_zero hK hne hZ ?_ h
-  refine (DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact hKo (K ⊔ Z) (l := [C])
-    (by simpa using hC)).subset (Set.image_mono ?_)
-  simpa using Set.mul_subset_mul_left (s := C) (SetLike.coe_subset_coe.2 (le_sup_right (a := K)))
+  simpa using DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact hKo (le_sup_right (a := K))
+    (l := [C]) (by simpa using hC)
 
 end Family
 
@@ -350,20 +350,15 @@ theorem finite_of_forall_rank_invariants_le {k : Type*} [Field k] [CompactSpace 
   cases nonempty_fintype κ
   let S : Set G := Set.range fun m : κ → Fin c ↦ s (∏ j, t j ^ (m j : ℕ))
   have hΩ : (DoubleCoset.mk K (K ⊔ Z) '' (K₀ * D * S * R * (Z : Set G))).Finite := by
-    refine (DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact hKo (K ⊔ Z) (l := [K₀, D, S, R])
-      (by simp [hK₀c, hDc, hRc, (Set.finite_range _).isCompact, S])).subset (Set.image_mono ?_)
-    simpa [mul_assoc] using Set.mul_subset_mul_left (s := K₀ * D * S * R)
-      (SetLike.coe_subset_coe.2 (le_sup_right (a := K)))
+    simpa [mul_assoc] using DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact hKo
+      (le_sup_right (a := K)) (l := [K₀, D, S, R])
+      (by simp [hK₀c, hDc, hRc, (Set.finite_range _).isCompact, S])
   refine finite_of_forall_invariantsUOperator_eq_zero hK hne hZ hΩ fun i g hg ↦ ?_
   obtain ⟨g, hg₀, z, hz, rfl⟩ := hG.ge (Set.mem_univ g)
   obtain ⟨a, ha⟩ := hZ z hz
-  have h₀ := (ρ i).invariantsUOperator_eq_zero_of_notMem_of_rank_le hK hsplit ht hK₀ hR hN
-    (hc i) (hV i) hg₀ fun h ↦ hg (Set.mul_mem_mul h hz)
-  refine LinearMap.ext fun v ↦ Subtype.ext ?_
-  have hv := congrArg Subtype.val (LinearMap.congr_fun h₀ v)
-  rw [coe_invariantsUOperator_apply] at hv ⊢
-  rw [uOperator_mul_right_apply, ha i v v.property, map_smul, hv]
-  simp
+  rw [invariantsUOperator_mul_right_of_forall_apply_eq_smul _ _ _ (ha i),
+    (ρ i).invariantsUOperator_eq_zero_of_notMem_of_rank_le hK hsplit ht hK₀ hR hN (hc i) (hV i) hg₀
+      fun h ↦ hg (Set.mul_mem_mul h hz), smul_zero]
 
 end Uniform
 
