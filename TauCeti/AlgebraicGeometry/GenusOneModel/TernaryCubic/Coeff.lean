@@ -44,8 +44,9 @@ of ternary cubics to identities between polynomials in ten variables.
   coefficients after an elementary substitution.
 * `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_linearSubstRep_zero`: the coefficient of `x³` after
   the substitution by `M` is the value at the first column of `M`.
-* `TauCeti.GenusOneModel.TernaryCubic.eq_zero_of_coeffEquiv_linearSubstRep_zero`: over an infinite
-  domain, a cubic is zero if these coefficients vanish for all `M` with `det M ≠ 0`.
+* `TauCeti.GenusOneModel.TernaryCubic.eq_zero_of_coeffEquiv_linearSubstRep_zero`: over a domain
+  with at least four elements, a cubic is zero if these coefficients vanish for all `M` with
+  `det M ≠ 0`.
 * `TauCeti.GenusOneModel.TernaryCubic.exists_mapHomogeneousSubmodule_eq`: a linear change of
   variables in a ternary cubic is specialised from one over a domain of characteristic zero.
 
@@ -159,19 +160,20 @@ theorem coe_linearSubstRep_transvection {R : Type*} [CommRing R] (i j : Fin 3) (
       transvection]
   have h (k : Fin 3) : ∑ l, C (transvection i j t k l) * (X l : MvPolynomial (Fin 3) R) =
       X k + if k = i then C t * X j else 0 := by
-    change ((transvection i j t).map C *ᵥ X) k = _
-    rw [hC, transvection_mulVec, Pi.add_apply, Pi.single_apply]
+    have hk := congrFun (transvection_mulVec i j (C t) (X : Fin 3 → MvPolynomial (Fin 3) R)) k
+    rw [← hC] at hk
+    simpa only [mulVec_apply_eq_sum, map_apply, Pi.add_apply, Pi.single_apply] using hk
   simp [coe_coeffEquiv_symm, linearSubst_X, h]
 
-/-- A cubic over an infinite domain is zero if the coefficient of `x³` vanishes after every
-substitution with nonzero determinant. -/
+/-- A cubic over a domain with at least four elements is zero if the coefficient of `x³` vanishes
+after every substitution with nonzero determinant. -/
 theorem eq_zero_of_coeffEquiv_linearSubstRep_zero {R : Type*} [CommRing R] [IsDomain R]
-    [Infinite R] {W : homogeneousSubmodule (Fin 3) R 3}
+    (hcard : 4 ≤ Cardinal.mk R) {W : homogeneousSubmodule (Fin 3) R 3}
     (h : ∀ M : Matrix (Fin 3) (Fin 3) R, M.det ≠ 0 →
       coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) W) 0 = 0) : W = 0 := by
   refine Subtype.ext <| ((mem_homogeneousSubmodule 3 _).mp W.property)
     |>.eq_zero_of_forall_eval_eq_zero_of_eval_ne_zero (isHomogeneous_X R 0)
-      (Cardinal.natCast_lt_aleph0.le.trans (Cardinal.aleph0_le_mk R)) (X_ne_zero 0) fun p hp ↦ ?_
+      (mod_cast hcard) (X_ne_zero 0) fun p hp ↦ ?_
   have hW := h ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p) (by simpa using hp)
   have hp' : ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p).col 0 = p :=
     funext fun i ↦ (col_apply _ 0 i).trans updateCol_self
