@@ -100,6 +100,7 @@ theorem tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup
   refine tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup (fun i j hij ↦ ?_) hu
   have h : Tendsto (fun x ↦ (e x i - e x j).toNat) l atTop := tendsto_atTop.2 fun m ↦
     ((he hij).eventually_ge_atTop (m : ℤ)).mono fun x hx ↦ by omega
+  -- By definition `hπ` says that the powers of `π` tend to `0`.
   refine (hπ.comp h).congr' ?_
   filter_upwards [(he hij).eventually_ge_atTop 0] with x hx
   rw [Function.comp_apply, ← Units.val_pow_eq_pow_val, ← zpow_natCast,
@@ -131,7 +132,9 @@ theorem tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgrou
   refine tendsto_atTop_mono' _ (eventually_prod_principal_iff.2 <| .of_forall fun k a ha ↦ ?_)
     (tendsto_natCast_atTop_atTop.comp tendsto_fst)
   have := ha (h₁.trans_le h₂).le
-  simp [h₁, h₂.not_gt]
+  simp only [Function.comp_apply, Pi.add_apply, Pi.smul_apply, Pi.one_apply, nsmul_one,
+    Set.indicator_of_mem (Set.mem_Iio.2 h₁), Set.indicator_of_notMem (Set.notMem_Iio.2 h₂),
+    smul_zero, add_zero]
   linarith
 
 end IsTopologicallyNilpotent

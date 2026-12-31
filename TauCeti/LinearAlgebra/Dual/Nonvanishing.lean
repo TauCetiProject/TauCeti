@@ -64,8 +64,10 @@ theorem finite_of_forall_finite_setOf_apply_ne_zero {k V ι : Type*} [DivisionRi
   by_contra hi
   refine hw i (congrArg Subtype.val (c.ext_elem
     (x := ⟨w i, Submodule.subset_span (mem_range_self i)⟩) (y := 0) fun j ↦ ?_))
-  have := not_not.1 fun h ↦ hi (mem_iUnion.2 ⟨j, h⟩)
-  rw [map_zero, zero_apply, ← c.coord_apply, ← hm j]
-  exact this
+  have h0 : m j (w i) = 0 := by
+    by_contra h
+    exact hi (mem_iUnion.2 ⟨j, mem_ofPred.2 h⟩)
+  rw [map_zero, zero_apply, ← c.coord_apply, ← hm j, LinearMap.comp_apply, Submodule.subtype_apply,
+    h0]
 
 end Module.Dual

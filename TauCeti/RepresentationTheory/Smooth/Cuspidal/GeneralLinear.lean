@@ -208,8 +208,7 @@ theorem IsQuasiCuspidal.isCompact_closure_image_support_smoothAverage_generalLin
         support fun g ↦ smoothAverage (ρ.comp K.toSubgroup.subtype) hK (ρ g v))) := by
   obtain ⟨C, hC, h⟩ :=
     IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear (ρ := ρ) K v
-  refine hC.closure_image_mk_of_subset_mul fun g ↦ not_imp_comm.1 fun hg ↦ ?_
-  beta_reduce
+  refine hC.closure_image_mk_of_subset_mul (support_subset_iff'.2 fun g hg ↦ ?_)
   rw [← LinearMap.mem_ker, ker_smoothAverage]
   exact h g hg
 

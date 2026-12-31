@@ -79,7 +79,8 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
       (GeneralLinearGroup.diagonal s ^ k)⁻¹) atTop (𝓝 1) := by
   simp only [← map_pow]
   refine tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup (b := id) (fun i j hij ↦ ?_) ?_
-  · simpa only [IsTopologicallyNilpotent, id, Pi.pow_apply, ← inv_pow, ← mul_pow,
+  · -- By definition, topological nilpotence is convergence of the powers to `0`.
+    simpa only [IsTopologicallyNilpotent, id, Pi.pow_apply, ← inv_pow, ← mul_pow,
       Units.val_pow_eq_pow_val] using hs hij
   · rwa [unitriangularSubgroup_id]
 
