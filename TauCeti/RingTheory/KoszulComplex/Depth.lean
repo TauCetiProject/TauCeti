@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 import Mathlib.Data.Fin.Tuple.Take
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -335,28 +336,6 @@ theorem koszulCocycles_le_koszulCoboundaries_of_comap_le
     obtain ⟨η, hη, -, hdη⟩ := h
     exact (mem_koszulCoboundaries_succ D).2 ⟨η, hη, funext fun J ↦ hdη J (hall J)⟩
 
-section CommSemiring
-
-open Pointwise
-
-variable {R ι M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-/-- The range of the multiplication by `r` on `M` is the submodule `r M`. -/
-theorem range_smul_one_eq_smul_top (r : R) :
-    LinearMap.range (r • 1 : Module.End R M) = r • (⊤ : Submodule R M) := by
-  ext m
-  simp [Submodule.mem_smul_pointwise_iff_exists, eq_comm]
-
-/-- The ranges of the multiplications by the `x i`, `i ∈ s`, on `M` add up to the submodule
-`(x i : i ∈ s) M`. -/
-theorem iSup_range_smul_one_eq_span_smul_top (x : ι → R) (s : Set ι) :
-    ⨆ i ∈ s, LinearMap.range (x i • 1 : Module.End R M) =
-      Ideal.span (x '' s) • (⊤ : Submodule R M) := by
-  simp_rw [Submodule.span_smul_eq, Submodule.set_smul_eq_iSup, iSup_image,
-    range_smul_one_eq_smul_top]
-
-end CommSemiring
-
 section CommRing
 
 variable {R ι M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
@@ -367,29 +346,26 @@ variable [LinearOrder ι]
 If `x`, enumerated by `e : Fin n ≃ ι`, is a weakly regular sequence on `M`, then the Koszul complex
 of the multiplications by the `x i` on `M` is exact in every degree `q < n`. Its top cohomology is
 `M ⧸ (x) M` (`TauCeti.koszulTopCohomologyEquiv` with
-`TauCeti.iSup_range_smul_one_eq_span_smul_top`). -/
+`Submodule.iSup_range_lsmul_eq_span_smul_top`). -/
 theorem koszulCocycles_le_koszulCoboundaries_of_isWeaklyRegular (x : ι → R) {n : ℕ}
     (e : Fin n ≃ ι) (hx : RingTheory.Sequence.IsWeaklyRegular M (List.ofFn (x ∘ e)))
     {q : ℕ} (hq : q < n) :
-    koszulCocycles (fun i ↦ (x i • 1 : Module.End R M)) q ≤
-      koszulCoboundaries (fun i ↦ (x i • 1 : Module.End R M)) q := by
-  refine koszulCocycles_le_koszulCoboundaries_of_comap_le _ (fun i j _ ↦ ?_) e (fun k m hm ↦ ?_) hq
-  · exact (Commute.one_right _).smul_left _ |>.smul_right _
+    koszulCocycles (fun i ↦ LinearMap.lsmul R M (x i)) q ≤
+      koszulCoboundaries (fun i ↦ LinearMap.lsmul R M (x i)) q := by
+  refine koszulCocycles_le_koszulCoboundaries_of_comap_le _ (fun i j _ ↦ ?_) e (fun k ↦ ?_) hq
+  · exact LinearMap.ext fun m ↦ smul_comm (x i) (x j) m
   · -- `∑_{j < k} range (x (e j))` is the submodule `(x (e 0), …, x (e (k - 1))) M`
-    have hN : ⨆ (j : Fin n) (_ : j < k), LinearMap.range (x (e j) • 1 : Module.End R M) =
+    have hN : ⨆ (j : Fin n) (_ : j < k), LinearMap.range (LinearMap.lsmul R M (x (e j))) =
         Ideal.ofList ((List.ofFn (x ∘ e)).take k) • (⊤ : Submodule R M) := by
-      refine (iSup_range_smul_one_eq_span_smul_top (x ∘ e) {j | (j : ℕ) < k}).trans ?_
+      refine (Submodule.iSup_range_lsmul_eq_span_smul_top (x ∘ e) {j | (j : ℕ) < k}).trans ?_
       rw [← Fin.ofFn_take_eq_take_ofFn k.isLt.le, Ideal.ofList_ofFn,
         show Fin.take k k.isLt.le (x ∘ e) = (x ∘ e) ∘ Fin.castLE k.isLt.le from
           funext (Fin.take_apply _ _ _),
         Set.range_comp, Fin.range_castLE]
     have hreg := hx.regular_mod_prev k (by simp)
-    rw [List.getElem_ofFn] at hreg
-    rw [hN] at hm ⊢
-    rw [Submodule.mem_comap, LinearMap.smul_apply, one_apply_eq_self] at hm
-    rw [← Submodule.Quotient.mk_eq_zero] at hm ⊢
-    simp only [Function.comp_apply, Fin.eta] at hreg
-    exact hreg.right_eq_zero_of_smul (by rw [← Submodule.Quotient.mk_smul, hm])
+    simp only [List.getElem_ofFn, Function.comp_apply, Fin.eta] at hreg
+    rw [hN]
+    exact (isSMulRegular_on_quot_iff_lsmul_comap_le _ _).1 hreg
 
 end CommRing
 

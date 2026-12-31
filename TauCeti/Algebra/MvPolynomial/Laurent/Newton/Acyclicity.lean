@@ -49,6 +49,10 @@ after finitely many steps, and `ω` is a coboundary.
   regularity of the leading forms, the Newton complex is exact outside degree `n`.
 * `TauCeti.LaurentRing.IsConvenient.koszulCocycles_twistedEuler_le_koszulCoboundaries`: for a
   convenient `φ`, so is the twisted de Rham complex of the torus.
+* `TauCeti.LaurentRing.proj_toGr_koszulCochainDifferential_twistedEuler`,
+  `TauCeti.LaurentRing.koszulCochainDifferential_twistedEuler_ofGr`: the associated graded complex
+  of the Newton complex is the Koszul complex of the multiplications by the leading forms, both
+  for symbols of cochains in `F_b` and for monomial lifts of homogeneous graded cochains.
 
 ## References
 
@@ -67,44 +71,40 @@ variable {R K : Type*} [CommRing R] [LinearOrder K] {φ : LaurentRing R K}
 
 open NewtonGraded
 
-variable (φ) in
-/-- The multiplications by the leading forms of the Euler derivatives, as a family of
-endomorphisms of `gr`. -/
-private noncomputable abbrev newtonEulerFormSMul (i : K) :
-    Module.End (NewtonGraded φ) (NewtonGraded φ) :=
-  newtonEulerForm φ i • 1
-
 /-- **The symbol of the twisted de Rham differential.** If every coefficient of `ω` lies in `F_b`,
 the degree-`b + 1` symbols of the coefficients of `d ω` are the Koszul differential, for the
 multiplications by the leading forms, of the degree-`b` symbols of the coefficients of `ω`. -/
-private theorem proj_toGr_koszulCochainDifferential_twistedEuler {ω : Finset K → LaurentRing R K}
+theorem proj_toGr_koszulCochainDifferential_twistedEuler {ω : Finset K → LaurentRing R K}
     {b : ℝ} (hω : ∀ J, ω J ∈ newtonFiltration φ b) (J : Finset K) :
     GradedAlgebra.proj (newtonGradedPiece φ) (b + 1)
         (toGr φ (koszulCochainDifferential (twistedEuler φ) ω J)) =
-      koszulCochainDifferential (newtonEulerFormSMul φ)
+      koszulCochainDifferential
+        (fun i ↦ LinearMap.lsmul (NewtonGraded φ) (NewtonGraded φ) (newtonEulerForm φ i))
         (fun J ↦ GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (ω J))) J := by
   simp only [koszulCochainDifferential_apply, map_sum, map_zsmul_unit,
-    proj_toGr_twistedEuler _ (hω _), LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul]
+    proj_toGr_twistedEuler _ (hω _), LinearMap.lsmul_apply, smul_eq_mul]
 
 /-- Taking homogeneous components commutes with the Koszul differential of the leading forms, up
 to the shift by one. -/
-private theorem koszulCochainDifferential_newtonEulerFormSMul_proj (τ : Finset K → NewtonGraded φ)
-    (b : ℝ) (J : Finset K) :
-    koszulCochainDifferential (newtonEulerFormSMul φ)
+private theorem koszulCochainDifferential_lsmul_newtonEulerForm_proj
+    (τ : Finset K → NewtonGraded φ) (b : ℝ) (J : Finset K) :
+    koszulCochainDifferential
+        (fun i ↦ LinearMap.lsmul (NewtonGraded φ) (NewtonGraded φ) (newtonEulerForm φ i))
         (fun J ↦ GradedAlgebra.proj (newtonGradedPiece φ) (b - 1) (τ J)) J =
-      GradedAlgebra.proj (newtonGradedPiece φ) b
-        (koszulCochainDifferential (newtonEulerFormSMul φ) τ J) := by
-  simp only [koszulCochainDifferential_apply, map_sum, map_zsmul_unit, LinearMap.smul_apply,
-    one_apply_eq_self, smul_eq_mul, mul_comm (newtonEulerForm φ _), proj_mul_newtonEulerForm]
+      GradedAlgebra.proj (newtonGradedPiece φ) b (koszulCochainDifferential
+        (fun i ↦ LinearMap.lsmul (NewtonGraded φ) (NewtonGraded φ) (newtonEulerForm φ i)) τ J) := by
+  simp only [koszulCochainDifferential_apply, map_sum, map_zsmul_unit, LinearMap.lsmul_apply,
+    smul_eq_mul, mul_comm (newtonEulerForm φ _), proj_mul_newtonEulerForm]
 
 /-- The symbols of the coefficients of a cocycle of the Newton complex with coefficients in
 `F_b` form a cocycle of the Koszul complex of the multiplications by the leading forms. -/
-private theorem proj_toGr_mem_koszulCocycles_newtonEulerFormSMul {q : ℕ} {b : ℝ}
+private theorem proj_toGr_mem_koszulCocycles_lsmul_newtonEulerForm {q : ℕ} {b : ℝ}
     {ω : Finset K → ↥(⨆ a, newtonFiltration φ a)}
     (hω : ω ∈ koszulCocycles (newtonConeTwistedEuler φ) q)
     (hb : ∀ J, (ω J : LaurentRing R K) ∈ newtonFiltration φ b) :
     (fun J ↦ GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (ω J))) ∈
-      koszulCocycles (newtonEulerFormSMul φ) q := by
+      koszulCocycles
+        (fun i ↦ LinearMap.lsmul (NewtonGraded φ) (NewtonGraded φ) (newtonEulerForm φ i)) q := by
   rw [mem_koszulCocycles] at hω
   refine (mem_koszulCocycles _).2 ⟨mem_koszulCochains.2 fun J hJ ↦ ?_, funext fun J ↦ ?_⟩
   · simp [mem_koszulCochains.1 hω.1 J hJ]
@@ -115,18 +115,20 @@ private theorem proj_toGr_mem_koszulCocycles_newtonEulerFormSMul {q : ℕ} {b : 
 /-- **Lifting a homogeneous graded cochain.** If every coefficient of `τ` is homogeneous of degree
 `b - 1`, then the twisted de Rham differential of its monomial lift has coefficients in `F_b`,
 whose symbols are the coefficients of the Koszul differential of `τ` for the leading forms. -/
-private theorem koszulCochainDifferential_twistedEuler_ofGr {τ : Finset K → NewtonGraded φ}
+theorem koszulCochainDifferential_twistedEuler_ofGr {τ : Finset K → NewtonGraded φ}
     {b : ℝ} (hτ : ∀ J, τ J ∈ newtonGradedPiece φ (b - 1)) (J : Finset K) :
     koszulCochainDifferential (twistedEuler φ) (fun J ↦ ofGr φ (τ J)) J ∈ newtonFiltration φ b ∧
       GradedAlgebra.proj (newtonGradedPiece φ) b
           (toGr φ (koszulCochainDifferential (twistedEuler φ) (fun J ↦ ofGr φ (τ J)) J)) =
-        koszulCochainDifferential (newtonEulerFormSMul φ) τ J := by
+        koszulCochainDifferential
+          (fun i ↦ LinearMap.lsmul (NewtonGraded φ) (NewtonGraded φ) (newtonEulerForm φ i))
+          τ J := by
   refine ⟨koszulCochainDifferential_mem_pi (twistedEuler φ)
       (P := fun _ ↦ newtonFiltration φ (b - 1)) (Q := fun _ ↦ newtonFiltration φ b)
       (fun _ j _ _ hx ↦ by simpa using twistedEuler_mem_newtonFiltration j hx)
       (Submodule.mem_pi.2 fun J _ ↦ ofGr_mem_newtonFiltration (hτ J)) J trivial, ?_⟩
   simp only [koszulCochainDifferential_apply, map_sum, map_zsmul_unit,
-    proj_toGr_twistedEuler_ofGr _ (hτ _), LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul,
+    proj_toGr_twistedEuler_ofGr _ (hτ _), LinearMap.lsmul_apply, smul_eq_mul,
     mul_comm]
 
 variable {n : ℕ} (e : Fin n ≃ K)
@@ -146,7 +148,7 @@ private theorem exists_sub_mem_koszulCoboundaries_newtonConeTwistedEuler {q : �
         ω - ω' ∈ koszulCoboundaries (newtonConeTwistedEuler φ) q := by
   -- the symbols `σ` of the coefficients of `ω` form a graded cocycle, hence a graded coboundary
   have hσ := koszulCocycles_le_koszulCoboundaries_of_isWeaklyRegular (newtonEulerForm φ) e hreg
-    hq (proj_toGr_mem_koszulCocycles_newtonEulerFormSMul hω hb)
+    hq (proj_toGr_mem_koszulCocycles_lsmul_newtonEulerForm hω hb)
   cases q with
   | zero =>
     rw [koszulCoboundaries_zero, Submodule.mem_bot] at hσ
@@ -173,7 +175,7 @@ private theorem exists_sub_mem_koszulCoboundaries_newtonConeTwistedEuler {q : �
     obtain ⟨hdηF, hproj⟩ := koszulCochainDifferential_twistedEuler_ofGr hτ'mem J
     have hηc : (fun J ↦ ofGr φ (τ' J)) = fun J ↦ (η J : LaurentRing R K) := rfl
     rw [hηc, ← coe_koszulCochainDifferential_newtonConeTwistedEuler] at hdηF hproj
-    rw [hτ'_def, koszulCochainDifferential_newtonEulerFormSMul_proj, hdτ,
+    rw [hτ'_def, koszulCochainDifferential_lsmul_newtonEulerForm_proj, hdτ,
       TauCeti.GradedAlgebra.proj_of_mem_same (TauCeti.GradedAlgebra.proj_mem _ _ _)] at hproj
     rw [Pi.sub_apply, Submodule.coe_sub,
       mem_newtonFiltrationLT_iff_proj_toGr_eq_zero (sub_mem (hb J) hdηF), map_sub, map_sub, hproj,
