@@ -155,8 +155,8 @@ degree; the class of a line corresponds to `1`. -/
 noncomputable def numProjectivePlaneEquiv (hV : Module.finrank k V = 3) :
     Additive (Num k (Proj 𝒮)) ≃+ ℤ :=
   (MulEquiv.ofBijective (Num.mkHom k (S := Proj 𝒮))
-    ⟨fun _ _ h ↦ (numericallyEquivalent_iff_eq_projectivePlane hV).mp (Num.mk_eq_mk_iff.mp h),
-      Num.mk_surjective⟩).toAdditive.symm.trans (picardTwistEquiv (by omega))
+    ⟨fun _ _ h ↦ (numericallyEquivalent_iff_eq_projectivePlane hV).mp (by simpa using h),
+      Num.mkHom_surjective⟩).toAdditive.symm.trans (picardTwistEquiv (by omega))
 
 /-- The identification `Num ℙ² ≃+ ℤ` sends the numerical class of a line-bundle class to its
 degree. -/
@@ -165,9 +165,8 @@ theorem numProjectivePlaneEquiv_mk (hV : Module.finrank k V = 3) (a : LineBundle
     numProjectivePlaneEquiv hV (Additive.ofMul (Num.mk k a)) =
       picardTwistEquiv (by omega) (Additive.ofMul a) := by
   rw [numProjectivePlaneEquiv, AddEquiv.trans_apply]
-  congr 1
-  rw [AddEquiv.symm_apply_eq]
-  simp
+  exact congrArg _ ((AddEquiv.symm_apply_eq _).mpr
+    (congrArg Additive.ofMul (Num.mkHom_apply a).symm))
 
 /-- The identification `ℤ ≃+ Num ℙ²` sends `m` to the numerical class of `𝒪(m)`. -/
 @[simp]

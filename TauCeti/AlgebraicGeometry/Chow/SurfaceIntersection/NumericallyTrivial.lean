@@ -142,15 +142,14 @@ def equivNumericalClasses (hX : topologicalKrullDim X = 2) :
     Num k X ≃*
       LineBundleClass X ⧸ LineBundleClass.numericallyTrivialClasses k (X ↘ Spec (.of k)) :=
   MulEquiv.ofBijective
-    (liftHom (QuotientGroup.mk' _) fun a h ↦
-      (LineBundleClass.quotientMk_eq_one_iff_numericallyTrivial k _ a).2
-        ((numericallyEquivalent_one_iff_numericallyTrivial k hX).1 h))
+    (liftHom (QuotientGroup.mk' _) fun a h ↦ by
+      rwa [QuotientGroup.mk'_apply, LineBundleClass.quotientMk_eq_one_iff_numericallyTrivial,
+        ← numericallyEquivalent_one_iff_numericallyTrivial k hX])
     ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ by
       obtain ⟨a, rfl⟩ := mk_surjective x
-      rw [liftHom_mk, QuotientGroup.mk'_apply,
+      rwa [liftHom_mk, QuotientGroup.mk'_apply,
         LineBundleClass.quotientMk_eq_one_iff_numericallyTrivial,
-        ← numericallyEquivalent_one_iff_numericallyTrivial k hX] at hx
-      exact mk_eq_one_iff.2 hx,
+        ← numericallyEquivalent_one_iff_numericallyTrivial k hX, ← mk_eq_one_iff] at hx,
     fun α ↦ by
       obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective α
       exact ⟨mk k a, liftHom_mk a⟩⟩

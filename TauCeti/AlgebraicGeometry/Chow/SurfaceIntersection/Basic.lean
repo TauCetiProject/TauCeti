@@ -375,8 +375,11 @@ lemma mk_pow (a : LineBundleClass S) (n : ℕ) : mk k (a ^ n) = mk k a ^ n :=
 lemma mk_zpow (a : LineBundleClass S) (n : ℤ) : mk k (a ^ n) = mk k a ^ n :=
   map_zpow (mkHom k) a n
 
-lemma mk_surjective : Function.Surjective (mk k : LineBundleClass S → Num k S) :=
+lemma mkHom_surjective : Function.Surjective (mkHom k : LineBundleClass S →* Num k S) :=
   Con.mk'_surjective
+
+lemma mk_surjective : Function.Surjective (mk k : LineBundleClass S → Num k S) :=
+  mkHom_surjective
 
 @[simp]
 lemma mk_eq_mk_iff {a b : LineBundleClass S} :

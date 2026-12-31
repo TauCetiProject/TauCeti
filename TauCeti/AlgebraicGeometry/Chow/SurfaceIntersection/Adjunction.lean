@@ -169,6 +169,7 @@ theorem
   have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have := Scheme.Modules.finite_cohomology_of_isProjectiveOver
     k (InvertibleSheaf.trivial I.subscheme).obj 1
+  have : Nonempty X := ⟨I.subschemeι (Classical.arbitrary I.subscheme)⟩
   have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
     (n := 2)).le
   have hdim := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := I.subscheme) k

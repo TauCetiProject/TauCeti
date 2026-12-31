@@ -99,6 +99,10 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber_sub {d : LineBundleClas
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ -
         B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d := by
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+  have := SmoothOfRelativeDimension.smooth 1 (I.subscheme ↘ Spec (.of k))
+  have : IsIntegral I.subscheme :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (I.subscheme ↘ Spec (.of k))
+  have : Nonempty X := ⟨I.subschemeι (Classical.arbitrary I.subscheme)⟩
   have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
     (n := 2)).le
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber (k := k)

@@ -128,6 +128,7 @@ theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder :
     IsOfFinOrder (LineBundleClass.mk (X.canonicalSheaf k)) → B a a = -2 := by
   intro _ hK
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+  have : Nonempty X := ⟨I.subschemeι (e.inv (Classical.arbitrary (projectiveLine k)))⟩
   have hX := topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)
   refine hI.classIntersectionNumber_self_eq_neg_two e ?_
   rw [(numericallyEquivalent_one_of_isOfFinOrder k hX.le hK).classIntersectionNumber_left,
@@ -145,6 +146,7 @@ theorem classIntersectionNumber_eq_self_add_two_of_anticanonical {d : LineBundle
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ +
         2 := by
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+  have : Nonempty X := ⟨I.subschemeι (e.inv (Classical.arbitrary (projectiveLine k)))⟩
   have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
     (n := 2)).le
   have h := hI.classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two e
