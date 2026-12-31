@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.PELDatum.Rational
+public import TauCeti.LinearAlgebra.PELDatum.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice
 public import TauCeti.NumberTheory.NumberField.CMField.SymplecticOLattice
 import TauCeti.NumberTheory.NumberField.CMField.Trace
+import TauCeti.RingTheory.Semisimple.PositiveInvolution.Center
 
 /-!
 # The PEL datum of a unitary similitude datum
@@ -154,10 +155,6 @@ theorem pelDatum_J_tmul (r : ℝ) (x : Fin (n + n) → F) :
 
 /-- **The lattice of the PEL datum of a unitary similitude datum is self-dual.** -/
 theorem dualIndex_pelDatum : D.pelDatum.lattice.dualIndex = 1 := by
-  simp
-
--- The field `F` acts faithfully on `F^(2n)`, so the integral datum determines a rational PEL datum.
-example : (D.pelDatum.toRational inferInstance).pairing = quasiSplitPairing F n := by
   simp
 
 end UnitarySimilitudeDatum
