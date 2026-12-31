@@ -423,14 +423,10 @@ theorem exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq [IsDomai
     {c : LaurentPolynomial R}
     (hc : Comodule.endOfPoint V (genericPoint R l).ofConv (1 ⊗ₜ v) = c ⊗ₜ v) :
     ∃ n, v ∈ l.cocharacterWeightSpace V n := by
-  have hc' : TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v) = v ⊗ₜ[R] c := by
-    rw [l.genericPoint_self, ofConv_toConv, Comodule.endOfPoint_tmul, one_smul,
-      ← TensorProduct.comm_tmul,
-      (TensorProduct.comm R V (LaurentPolynomial R)).injective.eq_iff] at hc
-    exact hc
   have hproj (n : ℤ) : l.cocharacterWeightProj V n v = c.coeff n • v := by
-    rw [l.cocharacterWeightProj_apply, hc']
-    simp
+    have h := l.rTensor_coeff_endOfPoint_genericPoint_tmul (1 : R) 0 n v
+    rw [map_one, LaurentPolynomial.T_zero, mul_one, hc] at h
+    simpa using (congrArg (TensorProduct.lid R V) h).symm
   -- A nonzero component `cₙ v` is fixed by the projection, so `cₙ² = cₙ` and `cₙ = 1`.
   obtain ⟨n, hn, -⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration
     (v := v) (by rintro rfl; simp at hφ)

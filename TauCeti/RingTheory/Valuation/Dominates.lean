@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -51,6 +54,8 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
 * `Ideal.exists_valuationSubring_algHom_isUnit_iff`: for a prime `P` of an `R`-algebra `H` lying
   over the maximal ideal of `R`, a valuation subring dominating `R` that contains the image of `H`,
   with the elements outside `P` as units.
+* `IsLocalRing.exists_valuationSubring_algHom_isUnit_iff`: the case where `H` has an integral
+  special fibre and `P` is the extension of the maximal ideal of `R`.
 * `ValuationSubring.Dominates.comap_dominates_quotient`: if `W ∘ U` dominates `R` and `W` is
   centred at `p`, then `U ∩ κ(p)` dominates `R / p`.
 * `ValuationRing.exists_valuationSubring_residue_eq`: a local homomorphism from a valuation ring to
@@ -69,6 +74,7 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
 public section
 
 open IsLocalRing
+open scoped TensorProduct
 
 namespace ValuationSubring
 
@@ -200,6 +206,27 @@ theorem _root_.Ideal.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [Co
   refine ⟨V, inferInstance, inferInstance, dominates_iff_isLocalHom.mp hVR, x, hx, fun h ↦ ?_⟩
   rw [← hV.algebraMap_mem_nonunits_iff, ← hx, coe_mem_nonunits_iff, mem_maximalIdeal,
     _root_.mem_nonunits_iff, not_not]
+
+/-- **A dominating valuation with generic reduction.** Let `H` be an algebra over the local ring `R`
+whose special fibre `κ ⊗ H` is a domain, with a map to a field `L` whose kernel is contained in the
+extension `m H` of the maximal ideal of `R`. There is a valuation subring `V` of `L` that dominates
+`R` and contains the image of `H`, such that an element of `H` is a unit in `V` exactly when it is
+not in `m H`. -/
+theorem _root_.IsLocalRing.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [CommRing H]
+    [Algebra R H] [IsDomain (ResidueField R ⊗[R] H)] [Field L] [Algebra H L] [Algebra R L]
+    [IsScalarTower R H L]
+    (hL : RingHom.ker (algebraMap H L) ≤ (maximalIdeal R).map (algebraMap R H)) :
+    ∃ (V : ValuationSubring L) (_ : Algebra R V) (_ : IsScalarTower R V L)
+      (_ : IsLocalHom (algebraMap R V)) (x : H →ₐ[R] V),
+      (∀ h, (x h : L) = algebraMap H L h) ∧
+        ∀ h, IsUnit (x h) ↔ h ∉ (maximalIdeal R).map (algebraMap R H) := by
+  have : ((maximalIdeal R).map (algebraMap R H)).IsPrime := by
+    rw [← ker_residue, ← ResidueField.algebraMap_eq,
+      ← Algebra.TensorProduct.ker_includeRight_of_surjective residue_surjective]
+    exact RingHom.ker_isPrime _
+  have : ((maximalIdeal R).map (algebraMap R H)).LiesOver (maximalIdeal R) :=
+    ⟨(Ideal.comap_map_eq_self_of_isMaximal _ Ideal.IsPrime.ne_top').symm⟩
+  exact Ideal.exists_valuationSubring_algHom_isUnit_iff _ hL
 
 /-- **Domination by a composite descends to the quotient** (Novacoski–Spivakovsky, Lemma 2.3):
 if the composite `W ∘ U` of a valuation subring `W` of `K` with a valuation subring `U` of its

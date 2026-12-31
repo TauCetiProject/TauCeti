@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Algebra.Polynomial.Degree.Support
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 
 /-!

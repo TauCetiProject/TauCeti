@@ -25,7 +25,6 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Valuation.Dominates
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
@@ -193,50 +192,6 @@ private theorem exists_mapValue_mul_eq_of_mapValue_residue [Algebra.Smooth R H]
 
 end Descent
 
-/-- **A generic point with generic reduction.** Over a discrete valuation ring `R` with uniformizer
-`ϖ`, let `G` be integral with integral special fibre. There are a valuation ring `V` dominating `R`,
-with algebraically closed fraction field, and a point of `G(V)` that is injective on functions and
-whose reduction is injective on the functions on the special fibre. -/
-private theorem exists_valuationRing_point [IsDomain R] [IsDiscreteValuationRing R] [IsDomain H]
-    [FaithfulSMul R H] {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
-    [IsDomain (ResidueField R ⊗[R] H)] {ϖ : R} (hϖ : Irreducible ϖ) :
-    ∃ (V L : Type u) (_ : CommRing V) (_ : IsDomain V) (_ : ValuationRing V) (_ : Field L)
-      (_ : IsAlgClosed L) (_ : Algebra V L) (_ : IsFractionRing V L) (_ : Algebra R V)
-      (_ : Algebra R L) (_ : IsScalarTower R V L) (_ : Algebra K L) (_ : IsScalarTower R K L)
-      (_ : IsLocalHom (algebraMap R V)) (x : WithConv (H →ₐ[R] V)), Function.Injective x.ofConv ∧
-        ∀ F, ¬ algebraMap R H ϖ ∣ F → IsUnit (x.ofConv F) := by
-  -- The special fibre is irreducible, with generic point `P`.
-  let P : Ideal H := RingHom.ker
-    (Algebra.TensorProduct.includeRight : H →ₐ[R] ResidueField R ⊗[R] H).toRingHom
-  have hmemP (h : H) : h ∈ P ↔ (1 ⊗ₜ h : ResidueField R ⊗[R] H) = 0 := by
-    simp [P, RingHom.mem_ker]
-  have : P.IsPrime := RingHom.ker_isPrime _
-  have : P.LiesOver (maximalIdeal R) := ⟨by
-    ext r
-    rw [Ideal.mem_under, hmemP, ← Algebra.TensorProduct.includeRight_apply, AlgHom.commutes,
-      IsScalarTower.algebraMap_apply R (ResidueField R), map_eq_zero, ResidueField.algebraMap_eq,
-      residue_eq_zero_iff]⟩
-  let L := AlgebraicClosure (FractionRing H)
-  have hHL : Function.Injective (algebraMap H L) := by
-    rw [IsScalarTower.algebraMap_eq H (FractionRing H) L]
-    exact (algebraMap (FractionRing H) L).injective.comp (IsFractionRing.injective _ _)
-  have hRL : Function.Injective (algebraMap R L) := by
-    rw [IsScalarTower.algebraMap_eq R H L]
-    exact hHL.comp (FaithfulSMul.algebraMap_injective R H)
-  obtain ⟨V, _, _, hloc, x, hx, hxu⟩ := P.exists_valuationSubring_algHom_isUnit_iff (R := R)
-    (L := L) (((RingHom.injective_iff_ker_eq_bot _).mp hHL).trans_le bot_le)
-  let : Algebra K L := (IsFractionRing.lift hRL).toAlgebra
-  have : IsScalarTower R K L := .of_algebraMap_eq fun r ↦ by
-    rw [RingHom.algebraMap_toAlgebra, IsFractionRing.lift_algebraMap]
-  refine ⟨V, L, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, hloc, toConv x, fun a b h ↦ hHL ?_, fun F hF ↦ (hxu F).mpr fun h ↦ hF ?_⟩
-  · rw [ofConv_toConv] at h
-    rw [← hx, ← hx, h]
-  · refine Algebra.TensorProduct.dvd_of_one_tmul_eq_zero (S := ResidueField R)
-      residue_surjective ?_ ((hmemP F).mp h)
-    rw [ResidueField.algebraMap_eq, ker_residue, hϖ.maximalIdeal_eq]
-
 /-- **Iwasawa decomposition.** Let `R` be a henselian discrete valuation ring with finite residue
 field and fraction field `K`, let `G` be a smooth affine group over `R` with connected fibres, and
 let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup of `G`. Every point of `G(K)` is
@@ -262,12 +217,22 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
   have : IsDomain H := hinj.isDomain _
   have : FaithfulSMul R H := (faithfulSMul_iff_algebraMap_injective R H).mpr
     (Bialgebra.algebraMap_injective H)
-  obtain ⟨V, L, _, _, _, _, _, _, _, _, _, _, _, _, _, x, hx, hxu⟩ :=
-    exists_valuationRing_point (R := R) (H := H) (K := K) hϖ
-  have hϖH : ¬ IsUnit (algebraMap R H ϖ) := fun h ↦
-    hϖ.not_isUnit (isUnit_of_map_unit (algebraMap R V) ϖ (by simpa using h.map x.ofConv))
-  obtain ⟨h, p, hp, hhp, F, e, he, hF⟩ :=
-    hf.exists_mapValue_mul_eq_mapValue (L := L) hϖH hx hxu g
+  -- A generic point `x` of `G` with generic reduction, over a valuation ring `V` dominating `R`.
+  let L := AlgebraicClosure (FractionRing H)
+  have : FaithfulSMul H L := .trans H (FractionRing H) L
+  have : FaithfulSMul R L := .trans R H L
+  have hRL : Function.Injective (algebraMap R L) := FaithfulSMul.algebraMap_injective R L
+  let : Algebra K L := (IsFractionRing.lift hRL).toAlgebra
+  have : IsScalarTower R K L := .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hRL r).symm
+  obtain ⟨V, _, _, _, x, hx, hxu⟩ := IsLocalRing.exists_valuationSubring_algHom_isUnit_iff (R := R)
+    (((RingHom.injective_iff_ker_eq_bot _).mp (FaithfulSMul.algebraMap_injective H L)).trans_le
+      bot_le)
+  simp only [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton,
+    Ideal.mem_span_singleton] at hxu
+  have hxinj : Function.Injective x := fun a b h ↦
+    FaithfulSMul.algebraMap_injective H L (by rw [← hx, ← hx, h])
+  obtain ⟨h, p, hp, hhp, F, e, he, hF⟩ := hf.exists_mapValue_mul_eq_mapValue (L := L)
+    (x := toConv x) (fun h ↦ (hxu _).mp (h.map x) dvd_rfl) hxinj (fun F ↦ (hxu F).mpr) g
   -- Reduce to the residue field of `V`, where Lang's theorem applies.
   have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
   let ρ : V →ₐ[R] ResidueField V := IsScalarTower.toAlgHom R V (ResidueField V)
