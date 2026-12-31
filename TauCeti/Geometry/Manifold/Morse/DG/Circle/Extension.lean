@@ -105,9 +105,8 @@ theorem augment_chain_circleCos_eq_zero_of_brownModel_cocycle_eq {Y : Type u} [T
       have := manifoldMorseIndex_circleCosMaxCrit_eq_add_one
       rw [hmax] at hx
       omega) circleCosMaxCrit
-  rw [hN, TwistingCocycle.toRowFinite_m, barraudCorneaCocycle_m, loopChainAugmentation_def,
-    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply] at h
-  exact (LinearMap.congr_fun (NormalizedCubicalChain.augment_map _ _) _).symm.trans h
+  rwa [hN, TwistingCocycle.toRowFinite_m, barraudCorneaCocycle_m, loopChainAugmentation_def,
+    cubicalChainAugmentation_cubicalChainSumMap] at h
 
 end BrownModel
 
