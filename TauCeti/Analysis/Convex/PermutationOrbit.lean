@@ -168,14 +168,13 @@ theorem exists_dotProduct_comp_perm_ne {α β w : ι → ℝ} (hw : ∃ p q, w p
     ∃ σ : Equiv.Perm ι, α ⬝ᵥ (w ∘ σ) ≠ β ⬝ᵥ (w ∘ σ) := by
   classical
   obtain ⟨p, q, hpq⟩ := hw
-  -- Two coordinates of `α - β` differ, since its total is `0`.
-  obtain ⟨i, j, hij⟩ : ∃ i j, α i - β i ≠ α j - β j := by
-    by_contra! hc
-    refine hne (funext fun i ↦ sub_eq_zero.1 ?_)
-    have : ∑ j, (α j - β j) = Fintype.card ι * (α i - β i) := by
-      simp only [hc _ i, sum_const, card_univ, nsmul_eq_mul]
-    rw [sum_sub_distrib, hsum, sub_self, eq_comm, mul_eq_zero, Nat.cast_eq_zero] at this
-    exact this.resolve_left (Fintype.card_pos_iff.2 ⟨i⟩).ne'
+  have h0 : ∑ i, (α i - β i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
+  have hex : ∃ i ∈ univ, α i - β i ≠ 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    exact ⟨i, mem_univ _, sub_ne_zero.mpr hi⟩
+  obtain ⟨i, -, hi⟩ := exists_pos_of_sum_zero_of_exists_nonzero _ h0 hex
+  obtain ⟨j, -, hj⟩ := exists_neg_of_sum_zero_of_exists_nonzero _ h0 hex
+  have hij := (hj.trans hi).ne'
   have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
   by_contra! hc
   obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp

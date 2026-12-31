@@ -39,8 +39,8 @@ form for antitone tuples on `Fin n` is `TauCeti.sum_comp_le_of_prefixSum_le_of_s
 Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subset sum
 (`TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`), and `t ↦ t`, `t ↦ -t` detect the total.
 For strictly convex `φ`, equality holds in Karamata's inequality only for rearrangements: write
-`x` as a convex combination of rearrangements of `y`; equality forces equality in Jensen's
-inequality at every coordinate, so every rearrangement of positive weight agrees with `x`.
+`x` as a convex combination of rearrangements of `y`; apply strict Jensen to the sum of `φ`
+over the coordinates to see that every rearrangement of positive weight agrees with `x`.
 
 ## Main results
 
@@ -172,6 +172,26 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
           exact h _ hφ
       _ = maxSubsetSum i y := hc
 
+/-- A strictly convex function constant on the rearrangements of `y` takes the same value
+at a vector majorized by `y` exactly when that vector is a rearrangement of `y`. -/
+theorem Majorizes.eq_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜} (hxy : Majorizes x y)
+    {s : Set (ι → 𝕜)} {φ : (ι → 𝕜) → β} (hφ : StrictConvexOn 𝕜 s φ)
+    (hy : ∀ σ : Equiv.Perm ι, y ∘ σ ∈ s) (hsym : ∀ σ : Equiv.Perm ι, φ (y ∘ σ) = φ y) :
+    φ x = φ y ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
+  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ hsym σ⟩
+  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hx⟩ :=
+    mem_convexHull_iff_exists_fintype.1 ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)
+  choose τ hτ using hz
+  simp only at hτ
+  have hmem (k : κ) : z k ∈ s := hτ k ▸ hy (τ k)
+  have hval (k : κ) : φ (z k) = φ y := hτ k ▸ hsym (τ k)
+  have hall := (hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ fun k _ ↦ hmem k).1 (by
+    simp only [hx, hval, ← sum_smul, hw₁, one_smul, h])
+  obtain ⟨k, hk, hne⟩ := exists_ne_zero_of_sum_ne_zero (hw₁.trans_ne one_ne_zero)
+  exact ⟨τ k, (hx.symm.trans (hall k hk hne).symm).trans (hτ k).symm⟩
+
 /-- **Equality case of Karamata's inequality.** If `x` is majorized by `y` and `φ` is strictly
 convex on a set `s` containing the coordinates of `y`, then `∑ i, φ (x i) = ∑ i, φ (y i)` exactly
 when `x` is a rearrangement `y ∘ σ` of `y`. -/
@@ -180,28 +200,15 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β
     (hxy : Majorizes x y) {s : Set ℝ} {φ : ℝ → β} (hφ : StrictConvexOn ℝ s φ)
     (hy : ∀ i, y i ∈ s) :
     ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
-  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ Equiv.sum_comp σ fun i ↦ φ (y i)⟩
-  -- Write `x` as a convex combination of rearrangements `y ∘ τ k` of `y`.
-  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hx⟩ :=
-    mem_convexHull_iff_exists_fintype.1 ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)
-  choose τ hτ using hz
-  have hxi (i : ι) : x i = ∑ k, w k • y (τ k i) := by
-    simp [← hx, ← hτ]
-  have hmem (i : ι) : ∀ k ∈ (univ : Finset κ), y (τ k i) ∈ s := fun _ _ ↦ hy _
-  -- Jensen's inequality at every coordinate, with equality after summing over the coordinates.
-  have hle (i : ι) : φ (x i) ≤ ∑ k, w k • φ (y (τ k i)) := by
-    rw [hxi i]
-    exact hφ.convexOn.map_sum_le (fun k _ ↦ hw₀ k) hw₁ (hmem i)
-  have htot : ∑ i, ∑ k, w k • φ (y (τ k i)) = ∑ i, φ (y i) := by
-    rw [sum_comm]
-    simp_rw [← smul_sum, Equiv.sum_comp (τ _) fun i ↦ φ (y i), ← sum_smul, hw₁, one_smul]
-  have heq := (sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (h.trans htot.symm)
-  obtain ⟨k₀, hk₀⟩ : ∃ k, w k ≠ 0 := by
-    by_contra! h₀
-    simp [h₀] at hw₁
-  refine ⟨τ k₀, funext fun i ↦ ?_⟩
-  have hi := heq i (mem_univ i)
-  rw [hxi i] at hi ⊢
-  exact ((hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ (hmem i)).1 hi k₀ (mem_univ _) hk₀).symm
+  have hsum : StrictConvexOn ℝ (Set.univ.pi fun _ : ι ↦ s)
+      (fun z ↦ ∑ i, φ (z i)) := by
+    refine ⟨convex_pi fun _ _ ↦ hφ.1, fun u hu v hv hne a b ha hb hab ↦ ?_⟩
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    rw [smul_sum, smul_sum, ← sum_add_distrib]
+    exact sum_lt_sum
+      (fun j _ ↦ hφ.convexOn.2 (hu j trivial) (hv j trivial) ha.le hb.le hab)
+      ⟨i, mem_univ _, hφ.2 (hu i trivial) (hv i trivial) hi ha hb hab⟩
+  exact hxy.eq_iff_of_strictConvexOn hsum (fun σ i _ ↦ hy (σ i))
+    (fun σ ↦ Equiv.sum_comp σ fun i ↦ φ (y i))
 
 end TauCeti

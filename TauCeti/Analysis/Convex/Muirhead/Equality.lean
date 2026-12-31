@@ -75,22 +75,12 @@ theorem Majorizes.muirheadSum_eq_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i)
     muirheadSum α x = muirheadSum β x ↔
       (∃ τ : Equiv.Perm ι, β ∘ τ = α) ∨ ∀ i j, x i = x j := by
   refine ⟨fun heq ↦ ?_, ?_⟩
-  · by_contra! hc
-    obtain ⟨hne, hx'⟩ := hc
-    obtain ⟨κ, _, w, γ, hw₀, hw₁, hγ, hα⟩ :=
-      mem_convexHull_iff_exists_fintype.1 ((mem_convexHull_range_comp_perm_iff_majorizes α β).2 h)
-    choose τ hτ using hγ
-    simp only at hτ
-    have hmem (k : κ) : γ k ∈ {γ : ι → ℝ | ∑ i, γ i = ∑ i, β i} := by
-      rw [Set.mem_ofPred_eq, ← hτ k]
-      exact Equiv.sum_comp (τ k) β
-    have hval (k : κ) : muirheadSum (γ k) x = muirheadSum β x := by
-      rw [← hτ k, muirheadSum_comp_perm_left]
-    have hall := ((strictConvexOn_muirheadSum hx hx' (∑ i, β i)).map_sum_eq_iff'
-      (fun k _ ↦ hw₀ k) hw₁ fun k _ ↦ hmem k).1 (by
-        simp only [hα, hval, ← sum_smul, hw₁, one_smul, heq])
-    obtain ⟨k, -, hk⟩ := exists_ne_zero_of_sum_ne_zero (hw₁.trans_ne one_ne_zero)
-    exact hne (τ k) ((hτ k).trans ((hall k (mem_univ k) hk).trans hα))
+  · by_cases hc : ∀ i j, x i = x j
+    · exact Or.inr hc
+    push Not at hc
+    obtain ⟨τ, hτ⟩ := (h.eq_iff_of_strictConvexOn (strictConvexOn_muirheadSum hx hc (∑ i, β i))
+      (fun σ ↦ Equiv.sum_comp σ β) (muirheadSum_comp_perm_left β x)).mp heq
+    exact Or.inl ⟨τ, hτ.symm⟩
   · rintro (⟨τ, rfl⟩ | hconst)
     · exact muirheadSum_comp_perm_left β x τ
     · obtain hι | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
