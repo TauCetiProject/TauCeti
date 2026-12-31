@@ -66,6 +66,10 @@ concern only the elements restricting into every `G_1`, which need not be all of
 * `ValuationSubring.map_subtype_upperRamificationGroup_decompositionSubgroup`: over a henselian
   base, the upper filtration of the decomposition group of the prolongation is that of the Galois
   group acting on the integral closure.
+* `ValuationSubring.inverseHerbrandFun_decompositionSubgroup` and
+  `ValuationSubring.herbrandFun_embeddingSubgroup_subgroupOf`: over a henselian base, the inverse
+  Herbrand function of the decomposition group, and the Herbrand function of its subgroup fixing a
+  subextension, are those of the Galois groups acting on the integral closure.
 * `ValuationSubring.map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup`: Herbrand's
   theorem between two finite Galois levels.
 * `ValuationSubring.isPGroup_ramificationGroup_decompositionSubgroup`,
@@ -138,6 +142,38 @@ theorem map_subtype_upperRamificationGroup_decompositionSubgroup
       ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩⟩
       (ramificationGroup_decompositionSubgroup_eq_comap hB) u,
     Subgroup.map_comap_eq, Subgroup.range_subtype, hD, top_inf_eq]
+
+/-- Over a henselian valuation subring `A` of `K`, the inverse Herbrand function of the
+decomposition group of a prolongation `B` of `A` to an algebraic extension `N`, acting on `B`, is
+that of `N ≃ₐ[K] N` acting on the integral closure of `A` in `N`. -/
+theorem inverseHerbrandFun_decompositionSubgroup [IsLocalRing (integralClosure A N)]
+    (hB : B.comap (algebraMap K N) = A) (u : ℝ) :
+    inverseHerbrandFun (B.decompositionSubgroup K) B u =
+      inverseHerbrandFun (N ≃ₐ[K] N) (integralClosure A N) u :=
+  have hD := B.decompositionSubgroup_eq_top_of_comap_eq hB
+  inverseHerbrandFun_eq_of_ramificationGroup_eq_comap
+    ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩⟩
+    (ramificationGroup_decompositionSubgroup_eq_comap hB) u
+
+/-- Over a henselian valuation subring `A` of `K`, the Herbrand function of the subgroup of the
+decomposition group of a prolongation `B` of `A` to an algebraic extension `N` fixing a subextension
+`F`, acting on `B`, is that of `N ≃ₐ[F] N` acting on the integral closure of `A` in `N`. -/
+theorem herbrandFun_embeddingSubgroup_subgroupOf [IsLocalRing (integralClosure A N)]
+    (hB : B.comap (algebraMap K N) = A)
+    (F : Type*) [Field F] [Algebra K F] [Algebra F N] [IsScalarTower K F N] [Algebra A F]
+    [IsScalarTower A F N] (v : ℝ) :
+    herbrandFun ((embeddingSubgroup K F N).subgroupOf (B.decompositionSubgroup K)) B v =
+      herbrandFun (N ≃ₐ[F] N) (integralClosure A N) v := by
+  have hD : embeddingSubgroup K F N ≤ B.decompositionSubgroup K := by
+    rw [B.decompositionSubgroup_eq_top_of_comap_eq hB]
+    exact fun _ _ ↦ Subgroup.mem_top _
+  let e := (algEquivEquivEmbeddingSubgroup K F N).trans (Subgroup.subgroupOfEquivOfLe hD).symm
+  refine (herbrandFun_eq_of_ramificationGroup_eq_comap (φ := e.toMonoidHom) e.bijective
+    (ramificationGroup_eq_comap_of_ringEquiv (S := integralClosure A N) (T := B)
+      (e := (RingEquiv.subringCongr (B.toSubring_eq_integralClosure_of_comap_eq hB) :
+        B ≃+* integralClosure A N).symm) fun g x ↦ Subtype.ext ?_) v).symm
+  -- both sides apply `g` to the same element of `N`
+  exact (DFunLike.congr_fun (coe_algEquivEquivEmbeddingSubgroup_apply K F N g) (x : N)).symm
 
 section FiniteLevel
 

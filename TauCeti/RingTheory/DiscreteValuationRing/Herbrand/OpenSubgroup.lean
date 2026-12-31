@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.AbsoluteGaloisGroup
-public import TauCeti.RingTheory.LocalRing.Herbrand.TransitionFunction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteLevelMap
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.TransitionFunction
@@ -194,56 +193,6 @@ private theorem upperRamificationGroup_eq_comap_levelHom (v : ℝ) :
 end Level
 
 section LevelIndependence
-
-section Prolongation
-
-variable {K N : Type*} [Field K] [Field N] [Algebra K N] [Algebra.IsAlgebraic K N]
-  {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)] {B : ValuationSubring N}
-  [IsLocalRing (integralClosure A N)]
-
-/-- Over a henselian base `A`, the Herbrand function of the subgroup of the decomposition group of a
-prolongation `B` fixing a subextension `F`, acting on `B`, is that of `Gal(N/F)` acting on the
-integral closure of `A` in `N`. -/
-private theorem herbrandFun_embeddingSubgroup_subgroupOf (hB : B.comap (algebraMap K N) = A)
-    (F : Type*) [Field F] [Algebra K F] [Algebra F N] [IsScalarTower K F N] [Algebra A F]
-    [IsScalarTower A F N] (v : ℝ) :
-    herbrandFun ((embeddingSubgroup K F N).subgroupOf (B.decompositionSubgroup K)) B v =
-      herbrandFun (N ≃ₐ[F] N) (integralClosure A N) v := by
-  have hD : embeddingSubgroup K F N ≤ B.decompositionSubgroup K := by
-    rw [B.decompositionSubgroup_eq_top_of_comap_eq hB]
-    exact fun _ _ ↦ Subgroup.mem_top _
-  let e := (algEquivEquivEmbeddingSubgroup K F N).trans (Subgroup.subgroupOfEquivOfLe hD).symm
-  refine (herbrandFun_eq_of_ramificationGroup_eq_comap (φ := e.toMonoidHom) e.bijective
-    (ramificationGroup_eq_comap_of_ringEquiv (S := integralClosure A N) (T := B)
-      (e := (RingEquiv.subringCongr (B.toSubring_eq_integralClosure_of_comap_eq hB) :
-        B ≃+* integralClosure A N).symm) fun g x ↦ Subtype.ext ?_) v).symm
-  -- both sides apply `g` to the same element of `N`
-  exact (DFunLike.congr_fun (coe_algEquivEquivEmbeddingSubgroup_apply K F N g) (x : N)).symm
-
-/-- Over a henselian base `A`, the inverse Herbrand function of the decomposition group of a
-prolongation `B` is that of `Gal(N/K)` acting on the integral closure of `A` in `N`. -/
-private theorem inverseHerbrandFun_decompositionSubgroup (hB : B.comap (algebraMap K N) = A)
-    (u : ℝ) :
-    inverseHerbrandFun (B.decompositionSubgroup K) B u =
-      inverseHerbrandFun (N ≃ₐ[K] N) (integralClosure A N) u :=
-  have hD := B.decompositionSubgroup_eq_top_of_comap_eq hB
-  inverseHerbrandFun_eq_of_ramificationGroup_eq_comap
-    ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩⟩
-    (ramificationGroup_decompositionSubgroup_eq_comap hB) u
-
-end Prolongation
-
-/-- For `E ≤ M`, with `M` an `E`-algebra through the inclusion, the subgroup of `Gal(M/K)` fixing
-`E` is `TauCeti.embeddingSubgroup K E M`. -/
-private theorem fixingSubgroup_restrict_eq_embeddingSubgroup {K Ω : Type*} [Field K] [Field Ω]
-    [Algebra K Ω] {E M : IntermediateField K Ω} (hEM : E ≤ M) [Algebra E M] [IsScalarTower K E M]
-    (h : ∀ c : E, (algebraMap E M c : Ω) = c) :
-    (IntermediateField.restrict hEM).fixingSubgroup = embeddingSubgroup K E M := by
-  rw [embeddingSubgroup_def]
-  congr 1
-  ext x
-  rw [IntermediateField.mem_restrict, AlgHom.mem_fieldRange]
-  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, Subtype.ext (h _)⟩, fun ⟨c, hc⟩ ↦ hc ▸ (h c).symm ▸ c.property⟩
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] (O : ValuationSubring Ω)
   [IsDiscreteValuationRing (O.comap (algebraMap K Ω))]
