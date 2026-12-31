@@ -36,7 +36,7 @@ arbitrary complete nontrivially normed fields, which covers the Banach spaces of
   eigenspace at a nonzero scalar is finite dimensional.
 
 The mathematical argument is the finite-dimensional eigenspace step in the Riesz--Schauder
-theory; see, for example, Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+theory; see, for example, Conway, *A Course in Functional Analysis*, Chapter VII, Section 7.
 -/
 
 public section

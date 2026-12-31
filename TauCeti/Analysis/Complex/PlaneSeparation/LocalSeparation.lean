@@ -39,7 +39,8 @@ its edges, without a convexity assumption.
 
 ## References
 
-* K. Borsuk, *Über Schnitte der euklidischen Räume*, Math. Ann. **106** (1932), 239–248.
+* K. Borsuk, *Über Schnitte der n-dimensionalen Euklidischen Räume*, Math. Ann. **106** (1932),
+  239–248.
 * J. R. Munkres, *Topology*, Sections 61--63.
 * T. Driscoll and L. Trefethen, *Schwarz--Christoffel Mapping*, Chapter 2.
 -/

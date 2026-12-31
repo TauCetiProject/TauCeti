@@ -171,9 +171,7 @@ def equivCompletedGroupAlgebra :
     rw [evalSingleOne_apply, ofCompletedGroupAlgebra_app_hom_hom_apply,
       completedSMul_eq_completedAsAlgebraHom _ _ (mem_invariants_comp_subtype_iff.2 hU),
       completedAsAlgebraHom_apply, coe_asAlgebraHom_quotientToInvariants_apply _ _ _ hU]
-    -- The coset lift of the unit coset is the identity.
-    simpa only [IntertwiningMap.id_apply] using
-      congr($((IntertwiningMap.id (ofMulAction A G (G ⧸ U.toSubgroup))).eq_cosetLift.symm) _)
+    exact cosetLift_single_one_apply _
 
 /-- The component at `U` of the image of `z` is the value of `z` at the unit coset of
 `A[G ⧸ U]`. -/

@@ -127,14 +127,14 @@ private theorem norm_ofTestFunction_one_le_of_eqOn_mul {psi : E → ℝ}
   have hv : (W1p.value v : E → ℝ) =ᵐ[mu.restrict Omega] f := by
     simpa only [Wkp.value_one] using hu
   -- At order one the test function `Phi` is the Leibniz product `psi u` of `W1p`.
-  have he : W1p.ofTestFunctionₗ mu Omega p Phi = W1p.contDiffSMul psi hpsi hM hval hgrad v := by
+  have he : W1p.ofTestFunctionₗ mu Omega p Phi = W1p.contDiffSMul psi hpsi hval hgrad v := by
     refine W1p.ext_value (Lp.ext ?_)
     rw [W1p.value_ofTestFunctionₗ]
-    filter_upwards [W1p.value_contDiffSMul_ae hpsi hM hval hgrad v,
+    filter_upwards [W1p.value_contDiffSMul_ae hpsi hval hgrad v,
       testFunctionLp_apply_ae (mu := mu) p Phi, hv,
       ae_restrict_mem Omega.isOpen.measurableSet] with x hx hPx hvx hxO
     rw [hPx, hx, hvx, hPhi hxO, smul_eq_mul]
-  have h := W1p.norm_contDiffSMul_le hpsi hM hval hgrad v
+  have h := W1p.norm_contDiffSMul_le hpsi hval hgrad v
   rw [← he] at h
   have h' : ‖W1p.ofTestFunctionₗ mu Omega p Phi‖ ≤ 2 ^ (1 + 1) * M * ‖v‖ :=
     h.trans (mul_le_mul_of_nonneg_right

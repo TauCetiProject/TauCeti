@@ -19,6 +19,14 @@ the classical pseudodifferential operators of order `m` from the trivial line bu
 the same topology (`TauCeti.classicalPseudodifferentialOperators.trivialLineBundleCLE`). Statements
 on operators between vector bundles thus contain the statements on operators on functions.
 
+The identification of a single order extends to all linear operators: conjugation by
+`ContMDiffSection.trivialEquiv` is an isomorphism of algebras
+`TauCeti.trivialLineBundleAlgEquiv` from the endomorphisms of `C^∞(M, ℂ)` to those of the smooth
+sections of `M × ℂ`. It preserves and reflects every order, including the order `-∞`, and it
+preserves principal symbols: the principal symbol of the operator on sections is multiplication by
+the principal symbol of the operator on functions
+(`TauCeti.sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv`).
+
 In one direction, `P` becomes `s ↦ P (s) · 1`, a scalar operator tensored with the global frame `1`
 of the bundle; in the other direction, an operator between sections is replaced by its matrix entry
 in this frame.
@@ -97,3 +105,107 @@ theorem trivialLineBundleCLE_symm_apply_apply
   simp
 
 end TauCeti.classicalPseudodifferentialOperators
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
+
+variable (n M) in
+/-- **Operators on functions as operators on the trivial line bundle.** The isomorphism from the
+algebra of linear operators on the complex-valued smooth functions on `M` to the algebra of linear
+operators on the smooth sections of the trivial line bundle `M × ℂ`, which reads sections as
+functions. -/
+def trivialLineBundleAlgEquiv :
+    Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℂ]
+      Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯ :=
+  LinearEquiv.conjAlgEquiv ℂ
+    { (trivialEquiv (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) (F := ℂ) (n := ∞)).symm with
+      map_smul' c f := by ext x; simp }
+
+/-- The operator on the trivial line bundle corresponding to `P` acts on a section as `P` acts on
+it as a function. -/
+@[simp]
+theorem trivialLineBundleAlgEquiv_apply_apply
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯) (x : M) :
+    trivialLineBundleAlgEquiv n M P s x = P (trivialEquiv s) x :=
+  trivialEquiv_symm_apply (P (trivialEquiv s)) x
+
+/-- The operator on functions corresponding to an operator `Q` on the trivial line bundle acts on a
+function as `Q` acts on it as a section. -/
+@[simp]
+theorem trivialLineBundleAlgEquiv_symm_apply_apply
+    (Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    (trivialLineBundleAlgEquiv n M).symm Q f x = Q (trivialEquiv.symm f) x :=
+  trivialEquiv_apply (Q (trivialEquiv.symm f)) x
+
+variable [T2Space M]
+
+/-- On the classical pseudodifferential operators of order `m`, the isomorphism of algebras
+`TauCeti.trivialLineBundleAlgEquiv` is the continuous linear equivalence
+`TauCeti.classicalPseudodifferentialOperators.trivialLineBundleCLE`. -/
+theorem classicalPseudodifferentialOperators.coe_trivialLineBundleCLE_apply
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :
+    (trivialLineBundleCLE P).val = trivialLineBundleAlgEquiv n M P.val := by
+  ext s x
+  simp
+
+/-- **The trivial line bundle has the same operators of order `m`.** -/
+@[simp]
+theorem trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff :
+    trivialLineBundleAlgEquiv n M P ∈ sectionClassicalPseudodifferentialOperators m ↔
+      P ∈ classicalPseudodifferentialOperators m := by
+  constructor
+  · intro h
+    obtain ⟨Q, hQ⟩ := classicalPseudodifferentialOperators.trivialLineBundleCLE.surjective ⟨_, h⟩
+    have hQP := congrArg Subtype.val hQ
+    rw [classicalPseudodifferentialOperators.coe_trivialLineBundleCLE_apply] at hQP
+    exact (trivialLineBundleAlgEquiv n M).injective hQP ▸ Q.property
+  · intro h
+    rw [← classicalPseudodifferentialOperators.coe_trivialLineBundleCLE_apply ⟨P, h⟩]
+    exact (classicalPseudodifferentialOperators.trivialLineBundleCLE ⟨P, h⟩).property
+
+/-- **The trivial line bundle has the same operators of order `-∞`.** -/
+@[simp]
+theorem trivialLineBundleAlgEquiv_mem_sectionSmoothingPseudodifferentialOperators_iff :
+    trivialLineBundleAlgEquiv n M P ∈ sectionSmoothingPseudodifferentialOperators ↔
+      P ∈ smoothingPseudodifferentialOperators := by
+  simp only [mem_sectionSmoothingPseudodifferentialOperators_iff,
+    mem_smoothingPseudodifferentialOperators_iff,
+    trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff]
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+
+/-- **The principal symbol on the trivial line bundle.** The principal symbol of order `m` of the
+operator on the trivial line bundle corresponding to `P` is multiplication by the principal symbol
+of `P`. -/
+@[simp]
+theorem sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (trivialLineBundleAlgEquiv n M P) x ξ =
+      classicalPrincipalSymbol m P x ξ • LinearMap.id := by
+  by_cases hP : P ∈ classicalPseudodifferentialOperators m
+  · have : MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
+    have h : tsupport (1 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) ⊆
+        (Bundle.Trivial.trivialization M ℂ).baseSet := by
+      rw [Bundle.Trivial.trivialization_baseSet]
+      exact subset_univ _
+    -- `P` is the matrix entry of the operator on sections in the global frame `1`.
+    have hentry : sectionEntry (Bundle.Trivial.trivialization M ℂ) 1 h 1
+        (Bundle.Trivial.trivialization M ℂ) 1 h (.id ℂ ℂ) (trivialLineBundleAlgEquiv n M P) =
+          P := by
+      ext f x
+      simp
+    refine LinearMap.ext_ring ?_
+    have hσ := classicalPrincipalSymbol_sectionEntry
+      (trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff.2 hP)
+      (Bundle.Trivial.trivialization M ℂ) 1 h (1 : ℂ) (Bundle.Trivial.trivialization M ℂ) 1 h
+      (.id ℂ ℂ) x ξ
+    rw [hentry] at hσ
+    simpa using hσ.symm
+  · rw [classicalPrincipalSymbol_of_notMem hP, sectionClassicalPrincipalSymbol_of_notMem
+      (mt trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff.1 hP),
+      zero_smul]
+
+end TauCeti

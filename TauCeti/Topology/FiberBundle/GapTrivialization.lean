@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.PartitionOfUnity.Gap
+import TauCeti.Topology.FiberBundle.MapFiber
 
 /-!
 # Countably many trivializations from partition-of-unity gaps
@@ -20,6 +21,9 @@ Suppose each chart is defined wherever its weight is positive. The domain of the
 glued chart is then exactly the positive set of `PartitionOfUnity.gapPartition` at `n`.
 These domains cover the set on which the partition sums to one. The hypothesis holds
 for subordinate partitions and also allows charts that exclude zero-weight boundary points.
+
+Consequently a numerable family of trivializations of any map `p : P → B` may be replaced by a
+countable one (`PartitionOfUnity.exists_countable_trivialization`).
 
 This is the countabilization argument of Milnor and Stasheff, *Characteristic Classes*,
 Lemma 5.9. It needs no metric, rank or countability assumption on the original family.
@@ -141,5 +145,28 @@ theorem subset_iUnion_gapTrivialization_baseSet :
   exact hn
 
 end Cover
+
+omit [TopologicalSpace (TotalSpace F E)] [∀ b, Nonempty (E b)] in
+/-- **A numerable family of trivializations may be replaced by a countable one.** Let `p : P → B` be
+a map with nonempty fibre `F` in its trivializations `e i`, and let `ρ` be a partition of unity on
+`B` such that `ρ i` vanishes outside the base set of `e i`. Then there are a partition of unity
+indexed by `ℕ` and trivializations of `p` with the same property. -/
+theorem exists_countable_trivialization {P : Type*} [TopologicalSpace P] {p : P → B}
+    (ρ : PartitionOfUnity ι B) (e : ι → Trivialization F p)
+    (he : ∀ i, Function.support (ρ i) ⊆ (e i).baseSet) :
+    ∃ (ρ' : PartitionOfUnity ℕ B) (e' : ℕ → Trivialization F p),
+      ∀ n, Function.support (ρ' n) ⊆ (e' n).baseSet := by
+  -- Regard `P` as the total space of the family of fibres of `p`.
+  have (b : B) : Nonempty (TauCeti.MapFiber p b) := by
+    obtain ⟨i, hi⟩ := ρ.exists_pos (mem_univ b)
+    obtain ⟨x, -, hx⟩ := (e i).proj_surjOn_baseSet (he i hi.ne')
+    exact ⟨⟨x, hx⟩⟩
+  refine ⟨ρ.gapPartition, fun n ↦ (ρ.gapTrivialization (fun i ↦ (e i).toMapFiber)
+    n).compHomeomorphOfEq (TauCeti.MapFiber.totalSpaceHomeomorph F p).symm
+      TauCeti.MapFiber.proj_totalSpaceHomeomorph_symm, fun n b hb ↦ ?_⟩
+  rw [Trivialization.compHomeomorphOfEq_baseSet, ρ.gapTrivialization_baseSet _ fun i b hb ↦ by
+    rw [Trivialization.toMapFiber_baseSet]
+    exact he i (ne_of_gt hb)]
+  exact (ρ.gapPartition.nonneg n b).lt_of_ne' hb
 
 end PartitionOfUnity

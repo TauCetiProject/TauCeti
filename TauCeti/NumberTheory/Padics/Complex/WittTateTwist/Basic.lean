@@ -294,7 +294,7 @@ theorem exists_sub_one_tmul_mem_smallPart {x : WittTateTwist p m}
     ∃ t, x - (1 : WittVector p (CFlat p)) ⊗ₜ t ∈ smallPart p m := by
   rw [mem_smallPart_iff_quotEquiv_mem, map_sub, quotEquiv_frob] at h
   obtain ⟨c, hc⟩ := TauCeti.WittVector.exists_sub_one_tmul_intCast_mem_tensorIdealModPow
-    (fun _ hz ↦ Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn (Fact.out : p.Prime).one_lt hz)
+    (fun _ hz ↦ Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn (Fact.out : p.Prime).ne_one hz)
     _ h
   exact ⟨c, by rwa [mem_smallPart_iff_quotEquiv_mem, map_sub, quotEquiv_tmul, map_intCast]⟩
 

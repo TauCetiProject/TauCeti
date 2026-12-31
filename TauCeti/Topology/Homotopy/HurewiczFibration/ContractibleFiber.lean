@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.GapTrivialization
-public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
 public import TauCeti.Topology.Homotopy.HurewiczFibration.RelativeLifting
-public import Mathlib.Topology.Homotopy.Contractible
-public import Mathlib.Topology.Homotopy.Equiv
 
 /-!
 # Numerable bundles with contractible fibre
@@ -20,16 +17,17 @@ trivializations `e i` of `p` with fibre `F` whose base sets contain the points w
 vanish. Suppose that `F` is contractible. Then every map to `B` lifts to `E`, and a lift given on a
 neighbourhood of a closed set, in the strong sense that it is given where a continuous function `τ`
 is less than `1`, can be extended without changing it where `τ ≤ 0`
-(`TauCeti.exists_lift_eq_of_contractible_fiber`). In particular `p` has a section, any two lifts of
-a map are homotopic through lifts, a lift given on the subspace of an NDR pair extends
-(`TauCeti.exists_lift_of_ndrPair_of_contractible_fiber`), and `p` is a homotopy equivalence
-(`TauCeti.exists_homotopyEquiv_of_contractible_fiber`), as was proved by Dold.
+(`PartitionOfUnity.exists_lift_eq_of_contractible_fiber`). In particular `p` has a section, any two
+lifts of a map are homotopic through lifts, a lift given on the subspace of an NDR pair extends
+(`PartitionOfUnity.exists_lift_of_ndrPair_of_contractible_fiber`), and `p` is a homotopy equivalence
+(`PartitionOfUnity.exists_homotopyEquiv_of_contractible_fiber`), as was proved by Dold.
 
 The base and the test spaces are arbitrary topological spaces.
 
 ## Proof
 
-After passing to a countable partition of unity `ρ 0, ρ 1, …`, the lift is extended step by step
+After passing to a countable partition of unity `ρ 0, ρ 1, …`
+(`PartitionOfUnity.exists_countable_trivialization`), the lift is extended step by step
 over the open sets where `ρ 0 + ⋯ + ρ n` is positive. In step `n`, over the points where `ρ n` is
 positive, the old lift is read in the chart `e n` as a function to `F` and moved along a
 contraction of `F`, for a time depending on the ratio of `ρ n` to the earlier sum: not at all
@@ -185,46 +183,17 @@ private theorem exists_lift_nat [ContractibleSpace F] (e : ℕ → Trivializatio
     ((hu (m x)).2 x (hτpos x)).congr ((hm x).mono fun y hy ↦ (hS hy).symm)⟩,
     fun x ↦ (hu (m x)).1 x (hτpos x), fun x hx ↦ hstable (Nat.zero_le _) fun i _ ↦ hx i⟩
 
-section Numerable
+end TauCeti
 
-variable {ι : Type*} [ContractibleSpace F] (ρ : PartitionOfUnity ι B)
+namespace PartitionOfUnity
+
+open TauCeti
+
+variable {ι B E F X : Type*} [TopologicalSpace B] [TopologicalSpace E] [TopologicalSpace F]
+  [ContractibleSpace F] [TopologicalSpace X] {p : E → B} (ρ : PartitionOfUnity ι B)
   (e : ι → Trivialization F p) (he : ∀ i, support (ρ i) ⊆ (e i).baseSet)
 
 include he
-
-omit [ContractibleSpace F] in
-private theorem continuous_of_numeration : Continuous p :=
-  continuous_of_forall_exists_trivialization fun b ↦
-    let ⟨i, hi⟩ := ρ.exists_pos (mem_univ b)
-    ⟨e i, he i hi.ne'⟩
-
-omit [ContractibleSpace F] in
-/-- A numerable trivializing cover may be replaced by a countable one. -/
-private theorem exists_countable_numeration [Nonempty F] :
-    ∃ (ρ' : PartitionOfUnity ℕ B) (e' : ℕ → Trivialization F p),
-      ∀ n, support (ρ' n) ⊆ (e' n).baseSet := by
-  -- Regard `E` as the total space of the family of fibres of `p`.
-  let Φ : TotalSpace F (fun b ↦ {x : E // p x = b}) ≃ E :=
-    { toFun y := y.snd.val
-      invFun x := ⟨p x, x, rfl⟩
-      left_inv := by rintro ⟨b, x, rfl⟩; rfl
-      right_inv _ := rfl }
-  let _ : TopologicalSpace (TotalSpace F (fun b ↦ {x : E // p x = b})) := .induced Φ ‹_›
-  let Ψ := Φ.toHomeomorphOfIsInducing ⟨rfl⟩
-  have hΨ (x : E) : (Ψ.symm x).proj = p x := rfl
-  have (b : B) : Nonempty {x : E // p x = b} := by
-    obtain ⟨i, hi⟩ := ρ.exists_pos (mem_univ b)
-    obtain ⟨x, -, hx⟩ := (e i).proj_surjOn_baseSet (he i hi.ne')
-    exact ⟨x, hx⟩
-  let e₁ (i : ι) : Trivialization F (π F fun b ↦ {x : E // p x = b}) :=
-    (e i).compHomeomorphOfEq Ψ fun y ↦ y.snd.property
-  have he₁ (i : ι) : (e i).baseSet ⊆ (e₁ i).baseSet :=
-    ((e i).compHomeomorphOfEq_baseSet Ψ fun y ↦ y.snd.property).ge
-  refine ⟨ρ.gapPartition, fun n ↦ (ρ.gapTrivialization e₁ n).compHomeomorphOfEq Ψ.symm
-    hΨ, fun n b hb ↦ ?_⟩
-  rw [Trivialization.compHomeomorphOfEq_baseSet,
-    ρ.gapTrivialization_baseSet e₁ fun i b hb ↦ he₁ i (he i (ne_of_gt hb))]
-  exact (ρ.gapPartition.nonneg n b).lt_of_ne' hb
 
 /-- **Extension of lifts through a numerable bundle with contractible fibre.** Let `p : E → B` have
 a numerable trivializing cover with contractible fibre `F`, let `f : X → B` be a continuous map from
@@ -233,7 +202,7 @@ continuous lift of `f` agrees on `{τ ≤ 0}` with a continuous lift of `f` on a
 theorem exists_lift_eq_of_contractible_fiber (f : C(X, B)) {τ : X → ℝ} (hτ : Continuous τ)
     {s : X → E} (hs : ∀ x, τ x < 1 → p (s x) = f x) (hsc : ∀ x, τ x < 1 → ContinuousAt s x) :
     ∃ S : C(X, E), (∀ x, p (S x) = f x) ∧ ∀ x, τ x ≤ 0 → S x = s x := by
-  obtain ⟨ρ, e, he⟩ := exists_countable_numeration ρ e he
+  obtain ⟨ρ, e, he⟩ := ρ.exists_countable_trivialization e he
   have hpos (x : X) : 0 < max (1 - τ x) 0 ∨ ∃ n, 0 < max (τ x) 0 * ρ n (f x) := by
     rcases lt_or_ge (τ x) 1 with h | h
     · exact .inl (by simpa using h)
@@ -266,7 +235,8 @@ theorem exists_homotopy_lift_of_contractible_fiber (g₀ g₁ : C(X, E))
     (h : ∀ x, p (g₀ x) = p (g₁ x)) :
     ∃ H : g₀.Homotopy g₁, ∀ y : I × X, p (H y) = p (g₀ y.2) := by
   classical
-  have hp := continuous_of_numeration ρ e he
+  have hp : Continuous p :=
+    (isHurewiczFibration_of_partitionOfUnity_trivialization.{0} e ρ he).continuous
   -- Near the two ends of the cylinder take the given lifts.
   let s (y : I × X) : E := if (y.1 : ℝ) < 1 / 2 then g₀ y.2 else g₁ y.2
   have hs (y : I × X) : p (s y) = p (g₀ y.2) := by
@@ -307,19 +277,18 @@ theorem exists_lift_of_ndrPair_of_contractible_fiber {A : Set X} (N : NDRPair A)
 
 /-- **Dold's theorem: a numerable bundle with contractible fibre is a homotopy equivalence.** The
 homotopy inverse of `p` can be taken to be a section `s`. A homotopy from `s ∘ p` to the identity
-through maps over `B` is given by `TauCeti.exists_homotopy_lift_of_contractible_fiber`. -/
+through maps over `B` is given by `PartitionOfUnity.exists_homotopy_lift_of_contractible_fiber`. -/
 theorem exists_homotopyEquiv_of_contractible_fiber : ∃ h : E ≃ₕ B, ⇑h = p ∧
     ∀ b, p (h.symm b) = b := by
-  have hp := continuous_of_numeration ρ e he
+  have hp : Continuous p :=
+    (isHurewiczFibration_of_partitionOfUnity_trivialization.{0} e ρ he).continuous
   obtain ⟨s, hs⟩ := exists_lift_of_contractible_fiber ρ e he (.id B)
   obtain ⟨H, -⟩ := exists_homotopy_lift_of_contractible_fiber ρ e he (s.comp ⟨p, hp⟩) (.id E)
     fun x ↦ hs (p x)
   have hs' : (⟨p, hp⟩ : C(E, B)).comp s = .id B := ContinuousMap.ext hs
   exact ⟨⟨⟨p, hp⟩, s, ⟨H⟩, hs' ▸ .refl _⟩, rfl, hs⟩
 
-end Numerable
-
-end TauCeti
+end PartitionOfUnity
 
 /-- Over a normal paracompact base (including every paracompact Hausdorff base), the projection of
 a fibre bundle with contractible fibre is a homotopy equivalence, with a section as homotopy
@@ -332,5 +301,5 @@ theorem FiberBundle.exists_homotopyEquiv_proj {B F : Type*} [TopologicalSpace B]
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
     (fun b ↦ (trivializationAt F E b).baseSet) (fun b ↦ (trivializationAt F E b).open_baseSet)
     fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩
-  exact TauCeti.exists_homotopyEquiv_of_contractible_fiber ρ (trivializationAt F E)
+  exact ρ.exists_homotopyEquiv_of_contractible_fiber (trivializationAt F E)
     fun b ↦ (subset_tsupport _).trans (hρ b)

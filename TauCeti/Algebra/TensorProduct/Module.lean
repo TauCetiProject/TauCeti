@@ -35,6 +35,9 @@ Conversely, a map that is linear for Mathlib's action `(a ⊗ b) • m = a • b
 given actions of `A` and `B` (`LinearMap.map_smul_left_of_tensorProductAlgebraModule`,
 `LinearMap.map_smul_right_of_tensorProductAlgebraModule`).
 
+If an `R`-algebra `C`, not necessarily commutative, is an algebra over two commutative `R`-algebras
+`A` and `B`, then it is an algebra over `A ⊗[R] B` (`algebraOfIsScalarTower`).
+
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
 `Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
@@ -262,6 +265,48 @@ theorem linearMapOfFactors_restrictScalars [IsScalarTower k (A ⊗[k] B) M]
     (linearMapOfFactors (A := A) (B := B) M f hleft hright).restrictScalars k = f := (rfl)
 
 end LinearMaps
+
+end TauCeti.Algebra.TensorProduct
+
+namespace TauCeti.Algebra.TensorProduct
+
+section AlgebraOfIsScalarTower
+
+variable (R A B C : Type*) [CommSemiring R] [CommSemiring A] [CommSemiring B] [Semiring C]
+  [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C] [Algebra B C] [IsScalarTower R A C]
+  [IsScalarTower R B C]
+
+/-- An `R`-algebra `C`, not necessarily commutative, that is an algebra over the commutative
+`R`-algebras `A` and `B` is an algebra over `A ⊗[R] B`. See note [reducible non-instances]. -/
+noncomputable abbrev algebraOfIsScalarTower : Algebra (A ⊗[R] B) C :=
+  let f : A ⊗[R] B →ₐ[R] C := lift (IsScalarTower.toAlgHom R A C) (IsScalarTower.toAlgHom R B C)
+    fun a _ ↦ _root_.Algebra.commutes a _
+  have hf (x : A ⊗[R] B) (c : C) : Commute (f x) c := by
+    induction x with
+    | add x y hx hy => exact map_add f x y ▸ hx.add_left hy
+    | tmul a b =>
+      rw [show f (a ⊗ₜ b) = algebraMap A C a * algebraMap B C b from lift_tmul ..]
+      exact (_root_.Algebra.commute_algebraMap_left a c).mul_left
+        (_root_.Algebra.commute_algebraMap_left b c)
+  (f : A ⊗[R] B →+* C).toAlgebra' fun x c ↦ by rw [RingHom.coe_coe, (hf x c).eq]
+
+/-- The structure map of `algebraOfIsScalarTower` on pure tensors. -/
+theorem algebraMap_algebraOfIsScalarTower_tmul (a : A) (b : B) :
+    letI := algebraOfIsScalarTower R A B C
+    algebraMap (A ⊗[R] B) C (a ⊗ₜ b) = algebraMap A C a * algebraMap B C b :=
+  lift_tmul (IsScalarTower.toAlgHom R A C) (IsScalarTower.toAlgHom R B C)
+    (fun a _ ↦ _root_.Algebra.commutes a _) a b
+
+/-- The structure of `algebraOfIsScalarTower` extends the one over `A`. -/
+theorem isScalarTower_algebraOfIsScalarTower :
+    letI := algebraOfIsScalarTower R A B C
+    IsScalarTower A (A ⊗[R] B) C :=
+  letI := algebraOfIsScalarTower R A B C
+  IsScalarTower.of_algebraMap_eq (R := A) (S := A ⊗[R] B) (A := C) fun a ↦ by
+    rw [algebraMap_apply, _root_.Algebra.algebraMap_self_apply,
+      algebraMap_algebraOfIsScalarTower_tmul, map_one, mul_one]
+
+end AlgebraOfIsScalarTower
 
 end TauCeti.Algebra.TensorProduct
 

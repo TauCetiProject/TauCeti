@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Theorem
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
 /-!
 # Transcendence of lacunary series `∑ b ^ (-c ^ k)`
@@ -49,9 +50,8 @@ private theorem summable_inv_pow_pow (hb : 2 ≤ b) (hc : 2 ≤ c) :
     Summable fun k : ℕ ↦ ((b : ℝ)⁻¹) ^ c ^ (k + 1) := by
   have hr0 : (0 : ℝ) ≤ (b : ℝ)⁻¹ := by positivity
   have hr1 : (b : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hb)
-  refine (summable_geometric_of_lt_one hr0 hr1).of_nonneg_of_le (fun _ ↦ by positivity)
-    fun k ↦ pow_le_pow_of_le_one hr0 hr1.le ?_
-  exact (Nat.lt_pow_self (by omega : 1 < c)).le.trans (Nat.pow_le_pow_right (by omega) k.le_succ)
+  simpa only [one_pow, one_mul] using
+    (summable_nat_add_iff 1).2 (Real.summable_pow_mul_pow_pow 1 (abs_lt.2 ⟨by linarith, hr1⟩) hc)
 
 /-- The tail of the lacunary series after `K` terms is at most twice its first term.
 

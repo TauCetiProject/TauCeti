@@ -38,6 +38,8 @@ subgroup of finite index by dimension count.
 
 * `Subrepresentation.range_indLift`: the image of the map is the span of the translates of `W`.
 * `Subrepresentation.indLift_surjective`: the map is onto when the translates of `W` span `V`.
+* `Subrepresentation.lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top`: if `W` is free and its
+  translates span `V`, then `rank V ≤ #(G ⧸ H) · rank W`, for `H` of any index.
 * `Subrepresentation.indLift_injective`: the map is injective when the translates of `W` over
   `G ⧸ H` are independent.
 * `Subrepresentation.nonempty_equiv_ind_of_iSupIndep_map`: `ρ` is induced from `W` as soon as `V` is
@@ -55,9 +57,11 @@ public section
 
 open Representation
 
+universe v w
+
 namespace Subrepresentation
 
-variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+variable {k : Type*} {G : Type v} {V : Type w} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} {H : Subgroup G}
 
 /-- **The map `Ind_H^G W → V` adjoint to the inclusion** of an `H`-stable submodule `W` of a
@@ -92,6 +96,23 @@ theorem range_indLift (W : Subrepresentation (ρ.comp H.subtype)) :
 theorem indLift_surjective (W : Subrepresentation (ρ.comp H.subtype))
     (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) :=
   LinearMap.range_eq_top.1 ((range_indLift W).trans hW)
+
+/-- **Spanning translates bound the rank.** If the translates `ρ g W` of a free `H`-stable submodule
+`W` span `V`, then `rank V ≤ #(G ⧸ H) · rank W`. The index of `H` may be infinite. -/
+theorem lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top
+    (W : Subrepresentation (ρ.comp H.subtype)) [Module.Free k W.toSubmodule]
+    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) :
+    Cardinal.lift.{v} (Module.rank k V) ≤
+      Cardinal.lift.{w} (Cardinal.mk (G ⧸ H)) *
+        Cardinal.lift.{v} (Module.rank k W.toSubmodule) := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · simp [rank_subsingleton, Cardinal.one_le_iff_ne_zero]
+  have hcard := Cardinal.mk_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel H)
+  have h := LinearMap.lift_rank_le_of_surjective
+    ((indLift W).toLinearMap ∘ₗ IndV.ofCosetFinsupp H.subtype W.toRepresentation)
+    ((indLift_surjective W hW).comp (IndV.ofCosetFinsupp_surjective _ _))
+  rw [← Cardinal.lift_umax.{w, v}]
+  simpa [hcard] using h
 
 /-- The map `Ind_H^G W → V` is injective as soon as the translates of `W` over `G ⧸ H` are
 independent. -/

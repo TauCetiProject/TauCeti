@@ -10,7 +10,10 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -18,8 +21,8 @@ import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 The maximal unramified extension `E^{ur}` and its completion `Breve E` have the same value group
 as the base local field `E`. Consequently their valuations are discrete of rank one, `𝒪[E^{ur}]`
-and `𝒪[Breve E]` are discrete valuation rings, `𝒪[Breve E]` is `𝓂[Breve E]`-adically complete and
-Henselian, every uniformizer of `E` remains a uniformizer of `Breve E` (and in particular is not a
+and `𝒪[Breve E]` are Henselian discrete valuation rings, `𝒪[Breve E]` is `𝓂[Breve E]`-adically
+complete, every uniformizer of `E` remains a uniformizer of `Breve E` (and in particular is not a
 square in `Breve E`), and `E` embeds into `Breve E` as a closed subfield.
 
 Every element of the maximal unramified extension lies in a finite unramified subextension, where
@@ -33,9 +36,10 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   have the same value group as `E`.
 * `TauCeti.MaxUnramifiedCompletion.unramifiedIsDiscreteValuationRing`,
   `TauCeti.MaxUnramifiedCompletion.breveIsDiscreteValuationRing`,
+  `TauCeti.MaxUnramifiedCompletion.unramifiedHenselianLocalRing`,
   `TauCeti.MaxUnramifiedCompletion.breveIsAdicComplete`,
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
-  discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
+  Henselian discrete valuation rings, and `𝒪[Breve E]` is adically complete.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
   `Irreducible.isUniformizer_algebraMap_breve`, `Irreducible.algebraMap_breve_ne_zero`,
   `Irreducible.valuation_algebraMap_breve_lt_one`,
@@ -47,6 +51,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
   of `E` have normalized valuation `1` in `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.isUniformizer_algHom`: an embedding of an extension `E'/E` of
+  nonarchimedean local fields into `Breve E` sends uniformizers to uniformizers.
 * `Units.normalizedValuation_algebraMap_breve`: the normalized valuation of `Breve E` extends that
   of `E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
@@ -112,6 +118,10 @@ instance unramifiedIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Unrami
   ValuativeExtension.isDiscreteValuationRing_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_unramified_surjective
 
+/-- The valuation ring `𝒪[E^{ur}]` is a Henselian local ring, since it is integral over `𝒪[E]`. -/
+instance unramifiedHenselianLocalRing : HenselianLocalRing 𝒪[Unramified E] :=
+  henselianLocalRing_integer_of_isAlgebraic E (Unramified E)
+
 /-- Completion of the maximal unramified extension still introduces no new values. -/
 theorem mapValueGroupWithZero_breve_surjective :
     Function.Surjective (ValuativeExtension.mapValueGroupWithZero E (Breve E)) := by
@@ -166,9 +176,9 @@ theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
 
 /-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
 theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
-  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
-  rwa [Valuation.HasExtension.val_algebraMap] at h
+    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
+  hπ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+    mapValueGroupWithZero_breve_surjective
 
 /-- A unit `π : Eˣ` is a uniformizer of `E` if and only if its image in `Breve E` is a uniformizer
 for the canonical valuation of `Breve E`. -/
@@ -225,6 +235,22 @@ theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUnif
       (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
   rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
   exact isUniformizer_algebraMap hπ
+
+/-- An embedding over `E` of an extension `E'` of `E` into `Breve E` sends uniformizers to
+uniformizers. Such an extension is unramified. -/
+theorem isUniformizer_algHom {E' : Type*} [Field E'] [ValuativeRel E'] [TopologicalSpace E']
+    [IsNonarchimedeanLocalField E'] [Algebra E E'] [ValuativeExtension E E']
+    (ι : E' →ₐ[E] Breve E) {π : E'ˣ} (hπ : IsUniformizer E' π) :
+    (valuation (Breve E)).IsUniformizer (ι π) := by
+  have := finite_of_valuativeExtension E E'
+  let _ := ι.toAlgebra
+  have : ValuativeExtension E' (Breve E) := ι.valuativeExtension
+  have : IsScalarTower E E' (Breve E) := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E' π).1 hπ
+  rw [← ι.algebraMap_toAlgebra_apply, ← hϖπ]
+  exact hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+    (ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
+      mapValueGroupWithZero_breve_surjective)
 
 /-- The normalized valuation of `Breve E` extends the normalized valuation of `E`. -/
 @[simp]
