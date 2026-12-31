@@ -199,7 +199,8 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
         rw [HalfDiagram.lastDefectEquiv_symm_apply_castSucc]
         have := (B.val i).isLt
         simp only [Fin.val_castSucc]
-        split_ifs <;> omega
+        split_ifs
+        omega
     · have hx' : x = (Fin.last n).castAdd (m + 1) := by
         apply Fin.ext
         simp only [Fin.val_castAdd, Fin.val_last]
@@ -280,7 +281,8 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
           rw [HalfDiagram.defectOrderIso_lastDefectEquiv_symm T B ⟨j, h⟩ (hfix.mpr h)]
           have := (T.defectOrderIso B ⟨j, h⟩).val.isLt
           simp only [Fin.val_castAdd, Fin.val_castSucc]
-          split_ifs <;> omega
+          split_ifs
+          omega
         · rw [dite_eq_right (fun hh => h (hfix.mp hh)), dite_eq_right h]
           dsimp only
           have hT : T'.val j.castSucc = (T.val j).castSucc :=
