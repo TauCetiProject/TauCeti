@@ -172,10 +172,11 @@ private def fiveSphereProjFiberHomeomorph (b : FiveSphere) :
     exact fiveSphereHomeomorph.eq_symm_apply))
 
 /-- The homology of a fibre of `SU(3) → S⁵` is that of `SU(2)`. -/
-private def singularHomologyFiveSphereProjFiberIso (b : FiveSphere) (k : ℕ) :
-    ((singularHomologyFunctor (ModuleCat.{0} R) k).obj (ModuleCat.of R R)).obj
+private def singularHomologyFiveSphereProjFiberIso {R : Type*} [Ring R] (M : ModuleCat.{0} R)
+    (b : FiveSphere) (k : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{0} R) k).obj M).obj
         (_root_.TopCat.of (fiveSphereProj ⁻¹' {b} : Set (specialUnitaryGroup (Fin (1 + 2)) ℂ))) ≅
-      ((singularHomologyFunctor (ModuleCat.{0} R) k).obj (ModuleCat.of R R)).obj
+      ((singularHomologyFunctor (ModuleCat.{0} R) k).obj M).obj
         (_root_.TopCat.of (specialUnitaryGroup (Fin 2) ℂ)) :=
   ((fiveSphereProjFiberHomeomorph b).toHomotopyEquiv.singularHomologyIso _ k).symm
 
@@ -193,24 +194,25 @@ def singularHomologySpecialUnitaryGroupThreeIsoOfLt {k : ℕ} (hk : k < 4) :
     (b := spherePolePoint card_fin_six) (n := 4) (fun j hj ↦
       subsingleton_homotopyGroup_sphere_of_lt (n := 5) finrank_euclideanSpace_fin
         (by simpa using Nat.lt_succ_of_le hj) _) hk)).symm ≪≫
-    singularHomologyFiveSphereProjFiberIso R _ k
+    singularHomologyFiveSphereProjFiberIso (ModuleCat.of R R) _ k
 
-/-- **`H₄(SU(3); R) = 0`**: both `H₄` of a fibre of `SU(3) → S⁵` and `H₄` of `SU(3)` modulo that
+/-- **`H₄(SU(3); M) = 0`**: both `H₄` of a fibre of `SU(3) → S⁵` and `H₄` of `SU(3)` modulo that
 fibre vanish. -/
-theorem isZero_singularHomology_specialUnitaryGroup_three_four :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} R) 4).obj (ModuleCat.of R R)).obj
+theorem isZero_singularHomology_specialUnitaryGroup_three_four {R : Type*} [Ring R]
+    (M : ModuleCat.{0} R) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{0} R) 4).obj M).obj
       (_root_.TopCat.of (specialUnitaryGroup (Fin 3) ℂ))) := by
   -- `SU(3)` is `SU(1 + 2)`, the total space of the bundle, as `1 + 2` reduces to `3`.
-  change IsZero (((singularHomologyFunctor (ModuleCat.{0} R) 4).obj (ModuleCat.of R R)).obj
+  change IsZero (((singularHomologyFunctor (ModuleCat.{0} R) 4).obj M).obj
     (_root_.TopCat.of (specialUnitaryGroup (Fin (1 + 2)) ℂ)))
-  have hF := (isZero_singularHomology_specialUnitaryGroup_two (ModuleCat.of R R)
-    (k := 4) (by omega) (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso R
+  have hF := (isZero_singularHomology_specialUnitaryGroup_two M
+    (k := 4) (by omega) (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso M
       (spherePolePoint card_fin_six) 4)
   rw [singularHomologyFunctor_obj_obj_eq_toSSet_homology] at hF ⊢
   exact TopPair.isZero_singularHomology_fst_of_isZero
-    (TopPair.ofSubset (fiveSphereProj ⁻¹' {spherePolePoint card_fin_six})) (ModuleCat.of R R) hF
+    (TopPair.ofSubset (fiveSphereProj ⁻¹' {spherePolePoint card_fin_six})) M hF
     (TopCat.isZero_singularHomology_sphereFibration_of_lt card_fin_six
-      serreFibrations_fiveSphereProj (ModuleCat.of R R) (by omega))
+      serreFibrations_fiveSphereProj M (by omega))
 
 /-- **From degree `5` on, `SU(3)` has the homology of `SU(2)` shifted by `5`**:
 `Hq+5(SU(3); R) ≅ Hq(SU(2); R)`, through the relative homology of `SU(3)` modulo a fibre of
@@ -224,10 +226,10 @@ def singularHomologySpecialUnitaryGroupThreeAddFiveIso (q : ℕ) :
   TopCat.singularHomologySphereFibrationIsoOfIsZero card_fin_six serreFibrations_fiveSphereProj R
       (by omega) (m := q + 4) (by omega)
       ((isZero_singularHomology_specialUnitaryGroup_two (ModuleCat.of R R) (by omega)
-        (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso R _ _))
+        (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso (ModuleCat.of R R) _ _))
       ((isZero_singularHomology_specialUnitaryGroup_two (ModuleCat.of R R) (by omega)
-        (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso R _ _)) ≪≫
-    singularHomologyFiveSphereProjFiberIso R _ q
+        (by omega)).of_iso (singularHomologyFiveSphereProjFiberIso (ModuleCat.of R R) _ _)) ≪≫
+    singularHomologyFiveSphereProjFiberIso (ModuleCat.of R R) _ q
 
 /-- **The homology of `SU(3)` vanishes outside degrees `0`, `3`, `5` and `8`**, with coefficients
 in any ring. -/
@@ -238,7 +240,7 @@ theorem isZero_singularHomology_specialUnitaryGroup_three {k : ℕ} (h₀ : k �
   rcases lt_trichotomy k 4 with hk | rfl | hk
   · exact (isZero_singularHomology_specialUnitaryGroup_two (ModuleCat.of R R) h₀ h₃).of_iso
       (singularHomologySpecialUnitaryGroupThreeIsoOfLt R hk)
-  · exact isZero_singularHomology_specialUnitaryGroup_three_four R
+  · exact isZero_singularHomology_specialUnitaryGroup_three_four (ModuleCat.of R R)
   · obtain ⟨q, rfl⟩ : ∃ q, k = q + 5 := ⟨k - 5, by omega⟩
     exact (isZero_singularHomology_specialUnitaryGroup_two (ModuleCat.of R R) (by omega)
       (by omega)).of_iso (singularHomologySpecialUnitaryGroupThreeAddFiveIso R q)

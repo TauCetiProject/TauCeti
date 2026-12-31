@@ -330,9 +330,10 @@ private def singularHomologyPreimageUnivPullbackIso (k : Type u) [Ring k] {Z : _
   haveI : IsEmpty (TopPair.ofInclusion h).snd := Set.isEmpty_coe_sort.2 Set.preimage_empty
   haveI := (isWeakHomotopyEquivalence_pullbackSnd hp hg).isIso_singularHomologyMap
     (ModuleCat.of k k) i
-  (asIso ((TopPair.ofInclusion h).singularHomologyπ (ModuleCat.of k k) i)).symm ≪≫
+  ((TopPair.ofInclusion h).singularHomologyIsoOfIsEmpty (ModuleCat.of k k) i).symm ≪≫
     ((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).mapIso
-      (_root_.TopCat.isoOfHomeo (Homeomorph.Set.univ _)) ≪≫
+      (_root_.TopCat.isoOfHomeo ((Homeomorph.setCongr (Set.preimage_univ (f :=
+        _root_.TopCat.pullbackFst g p))).trans (Homeomorph.Set.univ _))) ≪≫
     asIso (((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).map
       (_root_.TopCat.pullbackSnd g p))
 

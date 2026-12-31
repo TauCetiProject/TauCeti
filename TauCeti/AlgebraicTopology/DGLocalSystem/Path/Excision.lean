@@ -140,14 +140,15 @@ theorem exists_add_differential_sub_mem_pathFromChainSkeleton {n : ℕ}
         val_cellPullbackHomeomorph, mem_ofPred_eq])
     hx hy hxy
 
-variable (b C R) in
+variable (b C) in
 /-- **The relative homology of the pullback over the cells vanishes below their dimension.** Let
 `P` be the pullback of the based path fibration `P_b B → B` along the characteristic maps of the
 `n`-cells and `∂P` its part over the boundary spheres. Then `H_p(P, ∂P; R) = 0` for `p < n`: the
 projection to `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` is an isomorphism on relative homology, and the skeletal
 filtration of a Serre fibration has no relative homology below the cell dimension
 (`TauCeti.TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt`). -/
-theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap {n p : ℕ} (hp : p < n) :
+theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap (R : Type u) [Ring R]
+    {n p : ℕ} (hp : p < n) :
     IsZero (((TopPair.ofSubset (X := _root_.TopCat.of (MoorePathPullback (sigmaCellMap C n) b))
       (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1})
         ).cubicalChainComplex R).homology p) := by
