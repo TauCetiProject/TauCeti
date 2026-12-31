@@ -11,12 +11,13 @@ import TauCeti.Data.Rat.Cast.Order
 /-!
 # Irrationality from small integer linear forms
 
-For a rational number `r`, every nonzero value of `x - r y` at integer arguments has absolute
-value at least `1 / r.den`. Thus arbitrarily small nonzero errors certify irrationality.
-The same separation bound forces simultaneous approximations to a finite family of rationals
-to be exact once all the errors are sufficiently small. For irrational `θ`,
-`Irrational.eventually_forall_lt_of_abs_mul_sub_le` shows that sufficiently small errors
-`|q θ - p|` force positive denominators to exceed any prescribed bound.
+`TauCeti.irrational_of_tendsto_abs_sub_mul` shows that `α` is irrational if the errors
+`|x - α y|` for integers `x` and `y` tend to zero and are frequently nonzero. The proof uses
+the imported bound `Rat.inv_den_le_abs_sub_mul` for rational `r`, which gives
+`|x - r y| ≥ 1 / r.den` whenever `x ≠ r y`.
+
+For irrational `θ`, `Irrational.eventually_forall_lt_of_abs_mul_sub_le` shows that sufficiently
+small errors `|q θ - p|` force positive denominators to exceed any prescribed bound.
 
 ## References
 
