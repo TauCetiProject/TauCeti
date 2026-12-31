@@ -235,15 +235,9 @@ as determinant. -/
 theorem generatedByCompactSubgroups_leviSubgroup :
     generatedByCompactSubgroups (leviSubgroup b F) = (leviValuation F b).ker := by
   ext g
-  -- Only the finitely many labels in the image of `b` have a nonempty block.
-  have hfin : {a | leviSubgroupContinuousMulEquiv F b g a ≠ 1}.Finite :=
-    (Set.finite_range b).subset fun a ha ↦ by
-      by_contra h
-      have : IsEmpty {i // b i = a} := ⟨fun i ↦ h ⟨i, i.property⟩⟩
-      exact ha (Subsingleton.elim _ _)
-  rw [← (leviSubgroupContinuousMulEquiv F b).apply_mem_generatedByCompactSubgroups_iff,
-    mem_generatedByCompactSubgroups_pi_iff_of_finite hfin]
-  simp [generatedByCompactSubgroups_generalLinearGroup, MonoidHom.mem_ker, funext_iff]
+  simp only [mem_generatedByCompactSubgroups_leviSubgroup_iff_det_mem, MonoidHom.mem_ker,
+    generatedByCompactSubgroups_units_eq_unitFiltration_zero, ← ker_normalizedValuation, funext_iff,
+    leviValuation_apply, Pi.one_apply]
 
 variable {b}
 
@@ -292,13 +286,13 @@ theorem _root_.Function.Surjective.index_center_sup_generatedByCompactSubgroups_
   let e := leviSubgroupContinuousMulEquiv F b
   have hmap : (Subgroup.center (leviSubgroup b F) ⊔
       generatedByCompactSubgroups (leviSubgroup b F)).map
-        (e.toMulEquiv : leviSubgroup b F →* ∀ a, GL {i // b i = a} F) =
+        (e : leviSubgroup b F →* ∀ a, GL {i // b i = a} F) =
       Subgroup.pi Set.univ fun a ↦ Subgroup.center (GL {i // b i = a} F) ⊔
         generatedByCompactSubgroups (GL {i // b i = a} F) := by
-    rw [Subgroup.map_sup, Subgroup.pi_sup, ← Subgroup.center_pi, ← generatedByCompactSubgroups_pi,
-      ← e.map_generatedByCompactSubgroups]
-    exact congrArg (· ⊔ _) (Subgroup.map_center_eq e.toMulEquiv)
-  rw [← Subgroup.index_map_equiv _ e.toMulEquiv, hmap, subgroup_index_pi_univ]
+    rw [Subgroup.map_sup, Subgroup.map_center_eq e, e.map_generatedByCompactSubgroups,
+      Subgroup.pi_sup, Subgroup.center_pi, generatedByCompactSubgroups_pi]
+  rw [← Subgroup.index_map_of_bijective (f := (e : leviSubgroup b F →* ∀ a, GL {i // b i = a} F))
+    (by simpa only [MonoidHom.coe_ofClass] using e.bijective), hmap, subgroup_index_pi_univ]
   exact Finset.prod_congr rfl fun a _ ↦
     index_center_sup_generatedByCompactSubgroups_generalLinearGroup F _
 
