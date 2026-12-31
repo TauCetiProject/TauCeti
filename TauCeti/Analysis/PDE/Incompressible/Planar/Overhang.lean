@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Topology.Order.DenselyOrdered
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Overhanging free surfaces
@@ -46,6 +44,22 @@ def stripWithNeck : Set (ℝ × ℝ) :=
   {p | 0 < p.2 ∧ p.2 < 1} ∪ {p | p.1 ^ 2 + (p.2 - 7) ^ 2 < 25} ∪
     {p | -1 < p.1 ∧ p.1 < 1 ∧ 0 < p.2 ∧ p.2 < 7}
 
+/-- The strip with a neck is the union of the strip, the disc and the neck. -/
+theorem stripWithNeck_def :
+    stripWithNeck =
+      {p : ℝ × ℝ | 0 < p.2 ∧ p.2 < 1} ∪ {p | p.1 ^ 2 + (p.2 - 7) ^ 2 < 25} ∪
+        {p | -1 < p.1 ∧ p.1 < 1 ∧ 0 < p.2 ∧ p.2 < 7} :=
+  (rfl)
+
+/-- A point lies in the strip with a neck exactly when it satisfies the inequalities of the
+strip, of the disc or of the neck. -/
+@[simp]
+theorem mem_stripWithNeck_iff {p : ℝ × ℝ} :
+    p ∈ stripWithNeck ↔
+      (0 < p.2 ∧ p.2 < 1) ∨ p.1 ^ 2 + (p.2 - 7) ^ 2 < 25 ∨
+        (-1 < p.1 ∧ p.1 < 1 ∧ 0 < p.2 ∧ p.2 < 7) := by
+  simp only [stripWithNeck_def, mem_union, mem_ofPred_eq, or_assoc]
+
 /-- The vertical line at abscissa three misses the neck and cuts the disc at heights
 three and eleven, giving two distinct points on the free surface. -/
 theorem not_injOn_fst_frontier_stripWithNeck :
@@ -54,11 +68,10 @@ theorem not_injOn_fst_frontier_stripWithNeck :
   · norm_num
   · norm_num
   · intro y hy
-    left
-    right
-    change (3 : ℝ) ^ 2 + (y - 7) ^ 2 < 25
+    refine mem_stripWithNeck_iff.mpr (.inr (.inl ?_))
+    simp only
     nlinarith [mul_pos (sub_pos.mpr hy.1) (sub_pos.mpr hy.2)]
-  · norm_num [stripWithNeck]
-  · norm_num [stripWithNeck]
+  · norm_num
+  · norm_num
 
 end TauCeti
