@@ -83,81 +83,39 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRi
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (M : T.RootModel B b)
 
-/-- The restriction of characters of the maximal torus to the intersection of the kernels of the
-roots, as the projection of the character lattice onto its quotient by the root lattice. Over a
-field, this intersection is the centre of a connected group whose centre lies in the torus: see
-`kerOfSurjective_centerCoordinateMap`. -/
-def centerCharacter : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →*
-    Multiplicative (X ⧸ P.rootSpan ℤ) :=
-  ((P.rootSpan ℤ).mkQ ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
-
-/-- The character of the torus with coordinates `x` restricts to its class modulo the root lattice.
--/
-@[simp]
-theorem centerCharacter_ofAdd (x : ULift.{u} (Fin r) →₀ ℤ) :
-    M.centerCharacter (.ofAdd x) = .ofAdd (Submodule.Quotient.mk (M.characterEquiv.symm x)) :=
-  (rfl)
-
-/-- Every character of the intersection of the kernels of the roots extends to the torus. -/
-theorem centerCharacter_surjective : Function.Surjective M.centerCharacter := fun y ↦ by
-  obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ y.toAdd
-  exact ⟨.ofAdd (M.characterEquiv x), by simp [hx]⟩
-
 /-- The characters which are trivial on the intersection of the kernels of the roots are generated
 by the nontrivial weights of the torus on the Lie algebra. -/
-theorem ker_centerCharacter : M.centerCharacter.ker =
+theorem ker_quotientCharacter_rootSpan : (M.quotientCharacter (P.rootSpan ℤ)).ker =
     Subgroup.closure (Derivation.nontrivialAdjointWeights T.coordinateMap.hom) := by
-  let e := AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv
-  have h : M.centerCharacter.ker = (P.rootSpan ℤ).toAddSubgroup.toSubgroup.map e.toMonoidHom := by
-    ext x
-    rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, ← ofAdd_toAdd x, centerCharacter_ofAdd,
-      ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
-    simp [e]
-  rw [h, RootPairing.rootSpan, Submodule.span_int_eq_addSubgroupClosure,
+  rw [ker_quotientCharacter, RootPairing.rootSpan, Submodule.span_int_eq_addSubgroupClosure,
     AddSubgroup.toSubgroup_closure, MonoidHom.map_closure, ← M.range_root_eq]
   congr 1
   ext x
-  simp [e]
+  simp
 
 /-- The restriction of functions on the group to the intersection of the kernels of the roots, the
 diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. Over a field, this subgroup is
 the centre of a connected group whose centre lies in the torus: see
 `kerOfSurjective_centerCoordinateMap`. -/
 def centerCoordinateMap : H →ₐc[k] MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
-  (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter).comp T.coordinateMap.hom
+  M.quotientCoordinateMap (P.rootSpan ℤ)
 
-/-- The definition of `centerCoordinateMap`: restrict to the torus, then to the intersection of the
-kernels of the roots. -/
-theorem centerCoordinateMap_def : M.centerCoordinateMap =
-    (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter).comp T.coordinateMap.hom :=
+/-- The definition of `centerCoordinateMap`: restrict to the subgroup of the torus on which the
+characters in the root lattice are trivial. -/
+theorem centerCoordinateMap_def : M.centerCoordinateMap = M.quotientCoordinateMap (P.rootSpan ℤ) :=
   (rfl)
 
 /-- The intersection of the kernels of the roots is a closed subgroup. -/
-theorem centerCoordinateMap_surjective : Function.Surjective M.centerCoordinateMap := by
-  rw [centerCoordinateMap, BialgHom.coe_comp]
-  exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
-    M.centerCharacter_surjective).comp T.surjective
+theorem centerCoordinateMap_surjective : Function.Surjective M.centerCoordinateMap :=
+  M.quotientCoordinateMap_surjective _
 
 /-- A homomorphism `χ : X ⧸ ℤΦ → Aˣ`, as an `A`-point of the intersection of the kernels of the
 roots, is the point of the torus given by `χ` on the classes of characters. -/
 theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
     (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
     BialgHom.mapDomain M.centerCoordinateMap (DiagonalizableGroup.pointsMulEquiv.symm χ) =
-      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
-  rw [centerCoordinateMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  have h : BialgHom.mapDomain (A := A) (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter)
-      (DiagonalizableGroup.pointsMulEquiv.symm χ) = M.torusPointsMulEquiv
-        (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
-    refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
-    have hx := M.pointsMulEquiv_torusPointsMulEquiv
-      (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) x.toAdd
-    rw [ofAdd_toAdd] at hx
-    rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
-      DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
-    simp [-ofAdd_toAdd]
-  rw [h]
-  ext f
-  rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) :=
+  M.mapDomain_quotientCoordinateMap _ χ
 
 end CommRing
 
@@ -201,10 +159,10 @@ contains the centre. This is an equality of closed subgroup schemes. -/
 theorem kerOfSurjective_centerCoordinateMap :
     HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective =
       CommHopfAlgCat.centerDefiningIdeal H := by
-  simp only [centerCoordinateMap_def]
+  simp only [centerCoordinateMap_def, quotientCoordinateMap_def]
   exact T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
-    T.surjective (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
-    M.ker_centerCharacter _
+    T.surjective (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (M.quotientCharacter_surjective _)
+    M.ker_quotientCharacter_rootSpan _
 
 /-- **The centre is diagonalizable with character group `X ⧸ ℤΦ`**, if the split maximal torus
 contains the centre: the coordinate ring of the scheme-theoretic centre is the group algebra of
@@ -244,10 +202,10 @@ theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
       (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) := by
   -- A copy of the character group of the centre in the universe of `k`.
-  let N := M.centerCharacter.ker
+  let N := (M.quotientCharacter (P.rootSpan ℤ)).ker
   let G := FGCommGrpCat.of ((Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N)
   let e : (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N ≃* Multiplicative (X ⧸ P.rootSpan ℤ) :=
-    QuotientGroup.quotientKerEquivOfSurjective _ M.centerCharacter_surjective
+    QuotientGroup.quotientKerEquivOfSurjective _ (M.quotientCharacter_surjective _)
   let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
       (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
     ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
@@ -267,10 +225,10 @@ def centerPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
     (Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) ≃* HopfAlgebra.center k H A :=
   have h : (BialgHom.mapDomain (A := A) M.centerCoordinateMap).range =
       HopfAlgebra.center k H A := by
-    rw [centerCoordinateMap_def]
+    rw [centerCoordinateMap_def, quotientCoordinateMap_def]
     exact T.coordinateMap.hom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
-      (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
-      M.ker_centerCharacter A
+      (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (M.quotientCharacter_surjective _)
+      M.ker_quotientCharacter_rootSpan A
   (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.trans <|
     (MonoidHom.ofInjective
       (BialgHom.mapDomain_injective_of_surjective _ M.centerCoordinateMap_surjective)).trans <|

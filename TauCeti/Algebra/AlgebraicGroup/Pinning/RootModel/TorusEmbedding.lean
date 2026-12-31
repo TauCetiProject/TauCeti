@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # The pinned torus on points
@@ -16,6 +18,11 @@ to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring.
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
+
+A sublattice `S` of the weight lattice `X` cuts out the closed subgroup `D(X ⧸ S)` of the torus on
+which the characters in `S` are trivial. Its restriction map is
+`SplitMaximalTorus.RootModel.quotientCoordinateMap`, and its points are described by
+`SplitMaximalTorus.RootModel.mapDomain_quotientCoordinateMap`.
 
 ## References
 
@@ -104,6 +111,75 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   -- In split coordinates the character is t precomposed with the inverse lattice map.
   exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
     (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
+
+section Quotient
+
+variable (S : Submodule ℤ X)
+
+/-- The restriction of characters of the maximal torus to the subgroup on which the characters in
+`S` are trivial, as the projection of the weight lattice onto its quotient by `S`. -/
+def quotientCharacter : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (X ⧸ S) :=
+  (S.mkQ ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
+
+/-- The character of the torus with coordinates `x` restricts to its class modulo `S`. -/
+@[simp]
+theorem quotientCharacter_ofAdd (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.quotientCharacter S (.ofAdd x) = .ofAdd (Submodule.Quotient.mk (M.characterEquiv.symm x)) :=
+  (rfl)
+
+/-- Every character of the subgroup extends to the torus. -/
+theorem quotientCharacter_surjective : Function.Surjective (M.quotientCharacter S) := fun y ↦ by
+  obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ y.toAdd
+  exact ⟨.ofAdd (M.characterEquiv x), by simp [hx]⟩
+
+/-- The characters of the torus which are trivial on the subgroup are those of the weights in
+`S`. -/
+theorem ker_quotientCharacter : (M.quotientCharacter S).ker =
+    S.toAddSubgroup.toSubgroup.map
+      (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).toMonoidHom := by
+  ext x
+  rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, ← ofAdd_toAdd x, quotientCharacter_ofAdd,
+    ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
+  simp
+
+/-- The restriction of functions on the group to the closed subgroup `D(X ⧸ S)` of the maximal
+torus, on which the characters in `S` are trivial. -/
+def quotientCoordinateMap : H →ₐc[k] MonoidAlgebra k (Multiplicative (X ⧸ S)) :=
+  (MonoidAlgebra.mapDomainBialgHom k (M.quotientCharacter S)).comp T.coordinateMap.hom
+
+/-- The definition of `quotientCoordinateMap`: restrict to the torus, then to the subgroup. -/
+theorem quotientCoordinateMap_def : M.quotientCoordinateMap S =
+    (MonoidAlgebra.mapDomainBialgHom k (M.quotientCharacter S)).comp T.coordinateMap.hom :=
+  (rfl)
+
+/-- `D(X ⧸ S)` is a closed subgroup. -/
+theorem quotientCoordinateMap_surjective : Function.Surjective (M.quotientCoordinateMap S) := by
+  rw [quotientCoordinateMap, BialgHom.coe_comp]
+  exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
+    (M.quotientCharacter_surjective S)).comp T.surjective
+
+/-- A homomorphism `χ : X ⧸ S → Aˣ`, as an `A`-point of `D(X ⧸ S)`, is the point of the torus given
+by `χ` on the classes of characters. -/
+theorem mapDomain_quotientCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
+    (χ : Multiplicative (X ⧸ S) →* Aˣ) :
+    BialgHom.mapDomain (M.quotientCoordinateMap S) (DiagonalizableGroup.pointsMulEquiv.symm χ) =
+      M.torusPoints (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) := by
+  rw [quotientCoordinateMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  have h : BialgHom.mapDomain (A := A) (MonoidAlgebra.mapDomainBialgHom k (M.quotientCharacter S))
+      (DiagonalizableGroup.pointsMulEquiv.symm χ) = M.torusPointsMulEquiv
+        (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) := by
+    refine DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun x ↦ ?_)
+    have hx := M.pointsMulEquiv_torusPointsMulEquiv
+      (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) x.toAdd
+    rw [ofAdd_toAdd] at hx
+    rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
+      DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
+    simp [-ofAdd_toAdd]
+  rw [h]
+  ext f
+  rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+
+end Quotient
 
 /-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
 weights of `Q` to the point of its composite with the map of weights of `e`. -/

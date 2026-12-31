@@ -16,7 +16,8 @@ constructs the corresponding action on the dual base. Forgetting the
 base recovers `RootPairing.dualGaloisAction` by `subtype_comp_dualGaloisAction`.
 
 Dualization commutes with restriction along a homomorphism and with equivalences
-of based root pairings (`coe_dualGaloisAction_of_autCongr`). Applying it
+of based root pairings (`coe_dualGaloisAction_of_autCongr`). It turns equivariant morphisms into
+equivariant morphisms (`dualGaloisAction_toHom_comp_flip`). Applying it
 twice recovers the original action, so the dual action is trivial exactly
 when the original one is.
 
@@ -66,6 +67,27 @@ theorem coe_dualGaloisAction_of_autCongr {ι₂ M₂ N₂ : Type*} [AddCommGroup
       (Equiv.symm Q.flip P.flip e.flip).autCongr (b.dualGaloisAction a g : P.flip.Aut) := by
   rw [dualGaloisAction_apply, dualGaloisAction_apply, coe_basedAutFlip_apply,
     coe_basedAutFlip_apply, h, Equiv.autFlip_autCongr]
+
+/-- **Dualization is natural in morphisms of based root pairings.** If a morphism `f : P → Q`
+intertwines the automorphisms `a g` and `a' g`, then `f.flip : Q.flip → P.flip` intertwines their
+duals. -/
+theorem dualGaloisAction_toHom_comp_flip {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {c : Q.Base}
+    {a' : Γ →* c.basedAut} {f : P.Hom Q} {g : Γ}
+    (h : (a' g : Q.Aut).toHom.comp f = f.comp (a g : P.Aut).toHom) :
+    (b.dualGaloisAction a g : P.flip.Aut).toHom.comp f.flip =
+      f.flip.comp (c.dualGaloisAction a' g : Q.flip.Aut).toHom := by
+  simp only [dualGaloisAction_apply, coe_basedAutFlip_apply, Equiv.autFlip_apply,
+    Equiv.toHom_flip, ← Hom.flip_comp]
+  refine congrArg Hom.flip ?_
+  have hl : ((a' g : Q.Aut)⁻¹).toHom.comp (a' g : Q.Aut).toHom = .id Q := by
+    rw [← Equiv.toHom_comp, ← Equiv.mul_eq_comp, inv_mul_cancel, Equiv.toHom_one]
+    rfl
+  have hr : (a g : P.Aut).toHom.comp ((a g : P.Aut)⁻¹).toHom = .id P := by
+    rw [← Equiv.toHom_comp, ← Equiv.mul_eq_comp, mul_inv_cancel, Equiv.toHom_one]
+    rfl
+  rw [← Hom.comp_id _ _ (f.comp _), ← hl, Hom.comp_assoc, ← Hom.comp_assoc _ f, h,
+    Hom.comp_assoc, hr, Hom.id_comp]
 
 /-- Dualizing the trivial based action gives the trivial action on the dual base. -/
 @[simp]
