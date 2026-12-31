@@ -30,6 +30,8 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
 * `TauCeti.GKModule.IsIrreducible.injective_of_ne_zero`,
   `TauCeti.GKModule.IsIrreducible.surjective_of_ne_zero`: a nonzero morphism out of an irreducible
   `(𝔤, K)`-module is injective, and one into an irreducible `(𝔤, K)`-module is surjective.
+* `TauCeti.GKModule.IsIrreducible.of_surjective`: a nonzero quotient of an irreducible
+  `(𝔤, K)`-module is irreducible.
 * `TauCeti.GKModule.IsIrreducible.bijective_iff_apply_ne_zero` tests an isomorphism
   between irreducible modules on one nonzero vector.
 * `TauCeti.GKModule.exists_ne_zero_apply_eq_smul`: an endomorphism of a nonzero admissible
@@ -89,6 +91,12 @@ theorem IsIrreducible.bijective_iff_apply_ne_zero (hM : M.IsIrreducible)
     hN.surjective_of_ne_zero φ h⟩⟩
   rw [← map_zero φ]
   exact h.1.ne hv
+
+/-- A nonzero quotient of an irreducible `(𝔤, K)`-module is irreducible. -/
+theorem IsIrreducible.of_surjective [Nontrivial W] (hM : M.IsIrreducible) (φ : Hom M N)
+    (hφ : Function.Surjective φ) : N.IsIrreducible := by
+  refine IsIrreducible.mk fun S hS ↦ (GKSubmodule.comap_eq_top_iff hφ).1 ?_
+  exact (hM.eq_bot_or_eq_top _).resolve_left fun h ↦ hS (GKSubmodule.eq_bot_of_comap_eq_bot hφ h)
 
 end Nonzero
 

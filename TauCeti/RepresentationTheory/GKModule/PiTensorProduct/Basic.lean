@@ -168,6 +168,23 @@ theorem lie_eq_piTensorProduct (X : L) (x : ⨂[k] i, V i) :
     ⁅X, x⁆ = LieModule.piTensorProduct k 𝔤 V (p.lie X) x := by
   rw [LieRingModule.compLieHom_apply, LieHom.comp_apply, Module.End.lie_apply]
 
+/-- An element of the Lie algebra acts by the sum of the actions of its components in the
+individual factors. -/
+theorem lie_eq_sum_map_update (X : L) (x : ⨂[k] i, V i) :
+    letI := p.lieRingModule V
+    ⁅X, x⁆ = ∑ i, PiTensorProduct.map
+      (Function.update (fun _ ↦ LinearMap.id) i (LieModule.toEnd k (𝔤 i) (V i) (p.lie X i))) x := by
+  rw [p.lie_eq_piTensorProduct, LieModule.piTensorProduct_apply, slotSum_apply]
+
+/-- An element of the Lie algebra whose only component is `Y` in the factor `i` acts by `Y` in that
+factor of the tensor product. -/
+theorem lie_of_lie_eq_single {X : L} {i : ι} {Y : 𝔤 i} (h : p.lie X = Pi.single i Y)
+    (x : ⨂[k] i, V i) :
+    letI := p.lieRingModule V
+    ⁅X, x⁆ = PiTensorProduct.map
+      (Function.update (fun _ ↦ LinearMap.id) i (LieModule.toEnd k (𝔤 i) (V i) Y)) x := by
+  rw [p.lie_eq_piTensorProduct, h, LieModule.piTensorProduct_single]
+
 /-- Differentiate one tensor factor at a time. -/
 @[simp]
 theorem lie_tprod (X : L) (v : ∀ i, V i) :
@@ -235,6 +252,23 @@ theorem tensor_ρ :
     letI := p.lieModule V
     (p.tensor M).ρ = (Representation.piExternalTensor (fun i ↦ (M i).ρ)).comp p.compact :=
   (rfl)
+
+/-- An element of the compact group acts by the tensor product of the actions of its components. -/
+theorem tensor_ρ_apply (g : K) (x : ⨂[k] i, V i) :
+    letI := p.lieRingModule V
+    letI := p.lieModule V
+    (p.tensor M).ρ g x = PiTensorProduct.map (fun i ↦ (M i).ρ (p.compact g i)) x := by
+  rw [tensor_ρ, MonoidHom.comp_apply, Representation.piExternalTensor_apply]
+
+/-- An element of the compact group whose only nontrivial component is `h` in the factor `i` acts
+by `h` in that factor of the tensor product. -/
+theorem tensor_ρ_of_compact_eq_mulSingle {g : K} {i : ι} {h : G i}
+    (hg : p.compact g = Pi.mulSingle i h) (x : ⨂[k] i, V i) :
+    letI := p.lieRingModule V
+    letI := p.lieModule V
+    (p.tensor M).ρ g x =
+      PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i ((M i).ρ h)) x := by
+  rw [tensor_ρ, MonoidHom.comp_apply, hg, Representation.piExternalTensor_mulSingle]
 
 /-- The action on a pure tensor is the tensor of the local actions. -/
 @[simp]
