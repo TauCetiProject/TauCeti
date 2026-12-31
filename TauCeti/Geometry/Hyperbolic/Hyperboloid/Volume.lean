@@ -11,7 +11,6 @@ import TauCeti.Analysis.Real.SumSquares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
@@ -250,7 +249,7 @@ private theorem measurePreserving_mulVec (g : lorentzGroup n) :
       (by rw [g.val.property, abs_one])
 
 /-- **Invariance of the volume** of `ℍⁿ` under `SO₀(n, 1)`. -/
-theorem map_hyperbolicMeasure (n : ℕ) (g : lorentzGroup n) :
+@[simp] theorem map_hyperbolicMeasure (n : ℕ) (g : lorentzGroup n) :
     (hyperbolicMeasure n).map
         (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) =
       hyperbolicMeasure n := by

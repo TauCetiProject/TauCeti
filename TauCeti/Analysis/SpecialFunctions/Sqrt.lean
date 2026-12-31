@@ -59,7 +59,6 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
-* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
   tends to `0`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
@@ -291,29 +290,6 @@ theorem hasDerivAt_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
 theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
-
-/-- For every real `q`, the map `r ↦ √(r² + q)` sends `(√(-q), ∞)` onto `(√q, ∞)`. -/
-theorem image_sqrt_sq_add_Ioi (q : ℝ) :
-    (fun r : ℝ ↦ √(r ^ 2 + q)) '' Set.Ioi √(-q) = Set.Ioi √q := by
-  have hpos {r : ℝ} (hr : r ∈ Set.Ioi √(-q)) : 0 < r ^ 2 + q := by
-    linarith [(Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hr)).1 hr]
-  ext t
-  constructor
-  · rintro ⟨r, hr, rfl⟩
-    have hr0 : 0 < r := (Real.sqrt_nonneg _).trans_lt hr
-    exact Real.sqrt_lt_sqrt_iff_of_pos (hpos hr) |>.2 (by linarith [pow_pos hr0 2])
-  · intro ht
-    have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
-    have hq : q < t ^ 2 := (Real.sqrt_lt' ht0).1 ht
-    refine ⟨√(t ^ 2 - q), Real.sqrt_lt_sqrt_iff_of_pos (sub_pos.2 hq) |>.2
-      (by linarith [pow_pos ht0 2]), ?_⟩
-    simp only [Real.sq_sqrt (sub_pos.2 hq).le, sub_add_cancel, Real.sqrt_sq ht0.le]
-
-/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
-theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
-    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
-  have h := image_sqrt_sq_add_Ioi (x ^ 2)
-  rwa [sqrt_eq_zero_of_nonpos (neg_nonpos.mpr (sq_nonneg x)), sqrt_sq_eq_abs] at h
 
 open Asymptotics Filter in
 /-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends

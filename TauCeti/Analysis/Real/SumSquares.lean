@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Scaling finite sums of real squares

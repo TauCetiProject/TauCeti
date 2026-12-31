@@ -652,7 +652,7 @@ theorem mulVec_mem_cone (g : lorentzGroup n) {x : Fin (n + 1) → ℝ} (hx : x �
     Matrix.mulVecLin_apply] using mapsTo_futureCone_of_mapsTo_hyperboloid L hL hx
 
 /-- The preimage of the future cone under an element of `SO₀(n, 1)` is the cone itself. -/
-theorem preimage_cone (g : lorentzGroup n) :
+@[simp] theorem preimage_cone (g : lorentzGroup n) :
     (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' cone n = cone n := by
   refine Subset.antisymm (fun x hx ↦ ?_) fun _ ↦ mulVec_mem_cone g
   have h := mulVec_mem_cone g⁻¹ (mem_preimage.1 hx)

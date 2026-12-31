@@ -164,6 +164,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.abs_mul_inv_sqrt_sq_mul_mul`: for `d ≠ 0` and `0 ≤ c`,
   `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`.
 * `Real.inv_sqrt_two_sq_add_inv_sqrt_two_sq`: `((√2)⁻¹)² + ((√2)⁻¹)² = 1`.
+* `Real.image_sqrt_sq_add_Ioi`: `r ↦ √(r² + q)` maps `(√(-q), ∞)` onto `(√q, ∞)`.
+* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `Real.add_sqrt_sq_add_pos`, `Real.image_add_sqrt_sq_add_eq_Ioi`: for `p > 0`, the substitution
   `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto `(0, ∞)`.
 * `Real.strictMono_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
@@ -855,6 +857,29 @@ theorem abs_mul_inv_sqrt_sq_mul_mul {d c : ℝ} (hd : d ≠ 0) (hc : 0 ≤ c) (p
 /-- The vector `((√2)⁻¹, (√2)⁻¹)` has unit length: `((√2)⁻¹)² + ((√2)⁻¹)² = 1`. -/
 theorem inv_sqrt_two_sq_add_inv_sqrt_two_sq : (√2)⁻¹ ^ 2 + (√2)⁻¹ ^ 2 = (1 : ℝ) := by
   rw [inv_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; norm_num
+
+/-- For every real `q`, the map `r ↦ √(r² + q)` sends `(√(-q), ∞)` onto `(√q, ∞)`. -/
+theorem image_sqrt_sq_add_Ioi (q : ℝ) :
+    (fun r : ℝ ↦ √(r ^ 2 + q)) '' Set.Ioi √(-q) = Set.Ioi √q := by
+  have hpos {r : ℝ} (hr : r ∈ Set.Ioi √(-q)) : 0 < r ^ 2 + q := by
+    linarith [(Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hr)).1 hr]
+  ext t
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    have hr0 : 0 < r := (Real.sqrt_nonneg _).trans_lt hr
+    exact Real.sqrt_lt_sqrt_iff_of_pos (hpos hr) |>.2 (by linarith [pow_pos hr0 2])
+  · intro ht
+    have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
+    have hq : q < t ^ 2 := (Real.sqrt_lt' ht0).1 ht
+    refine ⟨√(t ^ 2 - q), Real.sqrt_lt_sqrt_iff_of_pos (sub_pos.2 hq) |>.2
+      (by linarith [pow_pos ht0 2]), ?_⟩
+    simp only [Real.sq_sqrt (sub_pos.2 hq).le, sub_add_cancel, Real.sqrt_sq ht0.le]
+
+/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
+theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
+    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
+  have h := image_sqrt_sq_add_Ioi (x ^ 2)
+  rwa [sqrt_eq_zero_of_nonpos (neg_nonpos.mpr (sq_nonneg x)), sqrt_sq_eq_abs] at h
 
 /-- For `0 < p`, `t + √(t² + p)` is positive. -/
 theorem add_sqrt_sq_add_pos {p : ℝ} (hp : 0 < p) (t : ℝ) : 0 < t + √(t ^ 2 + p) := by
