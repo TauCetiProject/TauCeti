@@ -27,8 +27,8 @@ studies the powers of the operator `U = e_K ∘ ρ(φ a)` on `V^K`.
   every vector `v` and all large `k`, the average of `ρ(φ(a) ^ k) v` over `K` lies in the range of
   a given power of `U`.
 * `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero_of_isContractingLevel`: a
-  `K`-invariant smooth linear form `l` is killed by the `k`-th power of the operator of `φ(a)⁻¹` on the smooth dual if
-  `l ∘ ρ(φ(a) ^ k)` vanishes on `V^K`.
+  `K`-invariant smooth linear form `l` is killed by the `k`-th power of the operator of `φ(a)⁻¹` on
+  the smooth dual if `l ∘ ρ(φ(a) ^ k)` vanishes on `V^K`.
 
 ## References
 

@@ -33,8 +33,9 @@ The same holds for the pairing of `V` with its smooth dual `V^∨`, over any com
 
 * `Representation.coe_uOperator_smoothDual_apply`: `(U_t l) v = l (ρ t⁻¹ v)` for `l ∈ V^∨` and
   `v ∈ V^C`.
-* `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero`: if `l ∘ ρ (t ^ k)` vanishes on
-  `V^C`, then `U_{t⁻¹} ^ k` kills `l`, under the condition for `U_{t⁻¹} ^ k = U_{t⁻ᵏ}`.
+* `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero`: if `l ∈ V^∨` is `C`-invariant
+  and `l ∘ ρ (t ^ k)` vanishes on `V^C`, then `U_{t⁻¹} ^ k` kills `l`, provided that `C` splits for
+  `t⁻¹` as in `Representation.invariantsUOperator_pow`.
 
 ## References
 

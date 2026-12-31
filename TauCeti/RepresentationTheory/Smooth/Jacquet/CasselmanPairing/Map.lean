@@ -25,14 +25,14 @@ parabolic. Let `pr : V → W` be a surjective intertwining map of representation
 `V(N)`, a model of the Jacquet module `V_N`. Assume that `N` and `N'` have cofinally many
 contracting levels for a central element `a` of `M` (`TauCeti.HasCofinalContractingLevels`): every
 neighbourhood of the identity contains a compact open subgroup `K` whose pro-order is invertible in
-`A` and which is a contracting level (`Subgroup.IsContractingLevel`). Only such `K` are used below.
+`A` and which is a contracting level (`Subgroup.IsContractingLevel`).
 
 A smooth linear form `l` on `V` need not vanish on `V(N)`, so it does not descend to `W`. But there
 is exactly one smooth linear form `μ` on `W` with `μ (a ^ k (pr v)) = l (φ(a) ^ k v)` for every
-`v` and all large `k`. To construct it, take such a `K` that fixes `l`. The projection
-maps the stable range of `U = e_K ∘ ρ(φ a)` on `V^K` bijectively onto the vectors of `W` fixed by
-`φ⁻¹(K)`; the inverse is Casselman's canonical lifting. Then `μ` is the projection of `W` onto these
-vectors, followed by the lifting and by `l`.
+`v` and all large `k`. To construct it, take such a contracting level `K` that fixes `l`. The
+projection maps the stable range of `U = e_K ∘ ρ(φ a)` on `V^K` bijectively onto the vectors of `W`
+fixed by `φ⁻¹(K)`; the inverse is Casselman's canonical lifting. Then `μ` is the projection of `W`
+onto these vectors, followed by the lifting and by `l`.
 
 The map `l ↦ μ` is a surjection from `V^∨` to `W^∨` that commutes with `M`. Let `pr' : V^∨ → W'` be
 an intertwining map of representations of `M` with kernel `V^∨(N')`, for instance the projection
@@ -47,13 +47,17 @@ identifies the Jacquet module of `V^∨` along `N'` with the smooth dual of `V_N
 
 * `Representation.IntertwiningMap.exists_smoothDual_of_isContractingLevel`: the construction of `μ`
   at a level `K` where `U` is stable, for `ρ` smooth.
-* `Representation.IntertwiningMap.dual_ext_of_forall_exists_openSubgroup`,
-  `Representation.IntertwiningMap.dual_ext_of_eventually_apply_eq`: a linear form on `W` is
-  determined by its values at `a ^ k (pr v)` for large `k`.
-* `Representation.IntertwiningMap.exists_forall_casselmanMap_apply_eq`: for vectors and smooth
-  linear forms fixed by `K`, the formula for `μ` holds at `a ^ c * b`, with `c` depending only on
-  `K`, for every `b` such that `b⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(b)⁻¹` conjugates `K ∩
-  N'` into `K`.
+* `Representation.IntertwiningMap.dual_ext_of_forall_exists_openSubgroup`: a linear form on `W` is
+  determined by its values at `a ^ k (pr v)` for large `k`. This holds over noetherian rings, and in
+  place of contracting levels it needs only arbitrarily small compact open subgroups
+  `K = N φ(φ⁻¹(K)) L` of invertible pro-order such that `a⁻¹` conjugates `φ⁻¹(K)` into itself and
+  `φ(a)⁻¹` conjugates `L` into `K`.
+* `Representation.IntertwiningMap.dual_ext_of_eventually_apply_eq`: the case of a central element
+  `a` with cofinally many contracting levels.
+* `Representation.IntertwiningMap.exists_forall_casselmanMap_apply_eq`: for a compact open
+  contracting level `K` of invertible pro-order, and vectors and smooth linear forms fixed by `K`,
+  the formula for `μ` holds at `a ^ c * b`, with `c` depending only on `K`, for every `b` such that
+  `b⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(b)⁻¹` conjugates `K ∩ N'` into `K`.
 * `Representation.IntertwiningMap.casselmanMap_surjective`,
   `Representation.IntertwiningMap.ker_casselmanMap`: surjectivity, and the kernel.
 
