@@ -126,7 +126,7 @@ theorem compactTateCoeffProj_comp_transition (m : ℕ) :
   -- lemmas use TopRep.Hom.hom; expose the common coefficient carrier and both wrappers.
   change kummerCoeffPow K (pow_dvd_pow p m.le_succ) (PadicTateTwist.proj (m + 1) x) =
     PadicTateTwist.proj m x
-  exact kummerCoeffPow_padicTateTwist_proj m.le_succ x
+  exact kummerCoeffPow_padicTateTwistProj m.le_succ x
 
 /-- The compact Tate twist, with its finite-level coefficient projections, is a cone. -/
 private def compactTateCoeffCone : Cone (kummerCoeffTower p K) where

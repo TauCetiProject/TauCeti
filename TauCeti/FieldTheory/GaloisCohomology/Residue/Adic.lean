@@ -216,7 +216,7 @@ private theorem exists_unitGroup_kummerMap_eq
       rw [← explicitCoeff1_kummerCoeffPow_kummerMap (hk (r + 1)) (pow_dvd_pow ℓ r.le_succ), hv]
       exact explicitCoeff1_explicitCoeff1 _ _ _ _ _ _ _ _
         (fun z ↦ by
-          simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwist_proj r.le_succ z) y
+          simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwistProj r.le_succ z) y
     obtain ⟨c, hc⟩ := (kummerMap_eq_one_iff (hk r) _).1 hvu
     obtain ⟨c, rfl⟩ := O.surjective_unitGroupToResidueFieldUnits c
     refine ⟨⟨u * c ^ ℓ ^ r, ?_⟩, c, rfl⟩

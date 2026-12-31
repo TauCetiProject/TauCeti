@@ -183,7 +183,7 @@ theorem map_kummerCoeffPow_tateTwistTwoProj {r s : ℕ} (h : r ≤ s)
   | tmul x y =>
     rw [tateTwistTwoProj_tmul, tateTwistTwoProj_tmul, map_tmulPairing,
       DistribMulActionHom.coe_fn_coe,
-      kummerCoeffPow_padicTateTwist_proj h, kummerCoeffPow_padicTateTwist_proj h]
+      kummerCoeffPow_padicTateTwistProj h, kummerCoeffPow_padicTateTwistProj h]
   | add z w hz hw => rw [map_add, map_add, map_add, hz, hw]
 
 /-- The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is continuous. -/

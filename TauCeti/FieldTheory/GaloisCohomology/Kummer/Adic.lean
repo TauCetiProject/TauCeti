@@ -125,7 +125,7 @@ theorem continuous_tateTwistProj (r : ℕ) : Continuous (tateTwistProj ℓ K r) 
 /-- The projections `ℤ_ℓ(1) → μ_{ℓʳ}` are compatible with the power maps `μ_{ℓˢ} → μ_{ℓʳ}`,
 `ζ ↦ ζ ^ (ℓˢ / ℓʳ)`, for `r ≤ s`. -/
 @[simp]
-theorem kummerCoeffPow_padicTateTwist_proj {r s : ℕ} (h : r ≤ s)
+theorem kummerCoeffPow_padicTateTwistProj {r s : ℕ} (h : r ≤ s)
     (x : PadicTateTwist ℓ (SeparableClosure K)) :
     kummerCoeffPow K (pow_dvd_pow ℓ h) (PadicTateTwist.proj s x) = PadicTateTwist.proj r x := by
   obtain rfl | hℓ := ℓ.eq_zero_or_pos
@@ -169,7 +169,7 @@ theorem H1_padicTateTwist_ext {x y : H1 (AbsoluteGaloisGroup K)
     fun r ↦ by rw [map_sub, h, sub_self]
   exact Antitone.directed_ge fun r s hrs z hz ↦ by
     rw [AddMonoidHom.mem_ker, DistribMulActionHom.coe_fn_coe, tateTwistProj_apply] at hz ⊢
-    rw [← kummerCoeffPow_padicTateTwist_proj hrs, hz, map_zero]
+    rw [← kummerCoeffPow_padicTateTwistProj hrs, hz, map_zero]
 
 /-- **Compatible classes at the levels `ℓʳ` come from `ℤ_ℓ(1)`**: a sequence of classes in the
 groups `H¹(G_K, μ_{ℓʳ})` that is compatible with the power maps `μ_{ℓʳ⁺¹} → μ_{ℓʳ}` is the sequence
@@ -190,7 +190,7 @@ theorem exists_forall_explicitCoeff1_tateTwistProj_eq
   exact H1.exists_forall_explicitCoeff1_eq (tateTwistProj ℓ K) continuous_tateTwistProj
     tateTwistProj_surjective (fun r ↦ kummerCoeffPow K (pow_dvd_pow ℓ r.le_succ))
     (fun r y ↦ by
-      simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwist_proj r.le_succ y)
+      simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwistProj r.le_succ y)
     (fun _ ↦ continuous_of_discreteTopology)
     (fun _ h0 ↦ PadicTateTwist.ext fun r ↦ (h0 r).trans (map_zero _).symm) x hx
 
