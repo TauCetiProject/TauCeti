@@ -10,6 +10,7 @@ public import TauCeti.Algebra.GroupWithZero.Range
 public import TauCeti.NumberTheory.Quaternion.Order.DivisionAlgebra
 public import TauCeti.RingTheory.IntegralOrder.ScalarUnits
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
+public import TauCeti.RingTheory.Valuation.Ramification.ScalarUnits
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
@@ -24,7 +25,7 @@ Let `R` be a henselian discrete valuation ring with fraction field `K` and norma
 and let `B = ℍ[K,c₁,c₂,c₃]` be a quaternion division algebra over `K`. Then `x ↦ v(nrd x)` is a
 valuation of `B`: if `v(nrd x) ≤ v(nrd y)` with `y ≠ 0`, then `x y⁻¹` is integral over `R`, hence so
 is `x y⁻¹ + 1`, and its reduced norm lies in `R`. On `K` it restricts to `v²`, so it is equivalent
-to the extension `v(nrd x)^{1/2}` of `v` to `B`. The **ramification index** `e(B/F)` is its
+to the extension `v(nrd x)^{1/2}` of `v` to `B`. The **ramification index** `e(B/K)` is its
 ramification index `Valuation.ramificationIdx` over `K`, the index of the value group `v(K^{×2})` of
 the scalars, which consists of the even powers of a uniformizer, in the value group `v(nrd Bˣ)`. It
 is `1` or `2`, and it is `2` exactly when some reduced norm is a uniformizer of `R`.
@@ -35,10 +36,10 @@ quaternions over `ℚ` at the prime `5`, where they split.
 
 The elements of `B` with reduced norm in `R` form the valuation ring `O`, the unique maximal order
 when `R` is complete (`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_forall_mem_iff`). Its unit group
-`Oˣ` is the kernel of `x ↦ v(nrd x)` on `Bˣ`, the subgroup `F^× O^×` is normal in `Bˣ`, and the
-quotient `Bˣ / F^× O^×` is the quotient of the two value groups: it is cyclic of order `e(B/F)`.
+`Oˣ` is the kernel of `x ↦ v(nrd x)` on `Bˣ`, the subgroup `K^× O^×` is normal in `Bˣ`, and the
+quotient `Bˣ / K^× O^×` is the quotient of the two value groups: it is cyclic of order `e(B/K)`.
 When `R` is complete with finite residue field `k`, so that `K` is a nonarchimedean local field,
-`e(B/F) = 2`. Indeed, if `e(B/F) = 1`, then every element of `O` with reduced norm in the maximal
+`e(B/K) = 2`. Indeed, if `e(B/K) = 1`, then every element of `O` with reduced norm in the maximal
 ideal is divisible by a uniformizer of `R`, so the reduction of the reduced norm to the
 `4`-dimensional `k`-space `O / 𝔪 O` would be anisotropic. Over a finite field every quadratic form
 in at least three variables is isotropic, by the Chevalley–Warning theorem
@@ -52,29 +53,28 @@ the normalizer quotients of maximal orders.
 ## Main definitions
 
 * `TauCeti.QuaternionAlgebra.nrdValuation R c₁ c₂ c₃`: the valuation `x ↦ v(nrd x)` of `B`. The
-  ramification index `e(B/F)` is `(nrdValuation R c₁ c₂ c₃).ramificationIdx K`.
-* `TauCeti.QuaternionAlgebra.quotientScalarUnitsEquiv`: `Bˣ / F^× O^×` is isomorphic to the
+  ramification index `e(B/K)` is `(nrdValuation R c₁ c₂ c₃).ramificationIdx K`.
+* `TauCeti.QuaternionAlgebra.quotientScalarUnitsEquiv`: `Bˣ / K^× O^×` is isomorphic to the
   quotient of the value groups.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.mem_valueGroup_comap_nrdValuation_iff`: the value group of the scalars
   consists of the elements of `ℤᵐ⁰ˣ` with even exponent.
-* `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_one_or_two`: `e(B/F)` is `1` or `2`.
-* `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`: `e(B/F) = 2` exactly when
+* `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_one_or_two`: `e(B/K)` is `1` or `2`.
+* `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`: `e(B/K) = 2` exactly when
   some reduced norm is a uniformizer.
 * `TauCeti.QuaternionAlgebra.mem_integralElements_iff_nrdValuation_le_one`: `O` is the ring of
-  integers of `x ↦ v(nrd x)`.
-* `TauCeti.QuaternionAlgebra.ker_unitsToValueGroup_nrdValuation`: `Oˣ` is the kernel of
-  `x ↦ v(nrd x)` on `Bˣ`.
-* `TauCeti.QuaternionAlgebra.scalarUnits_integralElements_eq_comap`: `F^× O^×` is the preimage of
-  the value group of the scalars.
-* `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements`: `Bˣ / F^× O^×` has order
-  `e(B/F)`, and it is cyclic.
+  integers of `x ↦ v(nrd x)`, so `Valuation.ker_unitsToValueGroup` and
+  `Valuation.scalarUnits_eq_comap` describe `Oˣ` and `K^× O^×` as preimages under this valuation.
+* `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements`: `Bˣ / K^× O^×` has order
+  `e(B/K)`.
+* `TauCeti.QuaternionAlgebra.isCyclic_quotient_scalarUnits_integralElements`: `Bˣ / K^× O^×` is
+  cyclic.
 * `TauCeti.QuaternionAlgebra.zpowers_mk_eq_top_of_normForm_eq`: a unit whose reduced norm is a
-  uniformizer generates `Bˣ / F^× O^×`.
+  uniformizer generates `Bˣ / K^× O^×`.
 * `TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two`: over a local field,
-  `e(B/F) = 2`.
+  `e(B/K) = 2`.
 
 ## References
 
@@ -263,114 +263,47 @@ theorem mem_integralElements_iff_nrdValuation_le_one {x : ℍ[K,c₁,c₂,c₃]}
     x ∈ integralElements R K ℍ[K,c₁,c₂,c₃] ↔ nrdValuation R c₁ c₂ c₃ x ≤ 1 :=
   (mem_integralElements K).trans (isIntegral_iff_valuation_normForm_le_one (tower := tower))
 
-/-- **The units of the valuation ring** `O` of a quaternion division algebra over the fraction
-field of a henselian discrete valuation ring are the units whose reduced norm has valuation `1`. -/
-theorem mem_units_integralElements_iff {x : ℍ[K,c₁,c₂,c₃]ˣ} :
-    x ∈ (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units ↔
-      nrdValuation R c₁ c₂ c₃ (x : ℍ[K,c₁,c₂,c₃]) = 1 := by
-  have hmul : nrdValuation R c₁ c₂ c₃ (x : ℍ[K,c₁,c₂,c₃]) *
-      nrdValuation R c₁ c₂ c₃ (↑x⁻¹ : ℍ[K,c₁,c₂,c₃]) = 1 := by
-    rw [← map_mul, x.mul_inv, map_one]
-  simp only [Submonoid.mem_units_iff, Subalgebra.mem_toSubsemiring, Subsemiring.mem_toSubmonoid,
-    mem_integralElements_iff_nrdValuation_le_one (tower := tower)]
-  refine ⟨fun h ↦ le_antisymm h.1 ?_, fun h ↦ ⟨h.le, ?_⟩⟩
-  · exact hmul ▸ mul_le_of_le_one_right' h.2
-  · rw [h, one_mul] at hmul
-    exact hmul.le
-
-/-- The unit group `Oˣ` of the valuation ring is the kernel of `x ↦ v(nrd x)` on `Bˣ`. -/
-theorem ker_unitsToValueGroup_nrdValuation :
-    (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup.ker =
-      (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
-  ext x
-  simp only [mem_units_integralElements_iff, MonoidHom.mem_ker, Subtype.ext_iff, Units.ext_iff,
-    MonoidWithZeroHom.coe_unitsToValueGroup, Valuation.coe_toMonoidWithZeroHom,
-    OneMemClass.coe_one, Units.val_one]
-
-/-- **`F^× O^×` is the preimage of the value group of the scalars**: a unit `x` of a quaternion
-division algebra is a scalar times a unit of the valuation ring `O` exactly when `v(nrd x)` is the
-value `v(t²)` of a scalar `t`. -/
-theorem scalarUnits_integralElements_eq_comap :
-    scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃]) =
-      (((nrdValuation R c₁ c₂ c₃).comap (algebraMap K ℍ[K,c₁,c₂,c₃])).valueGroup.subgroupOf
-        (nrdValuation R c₁ c₂ c₃).valueGroup).comap
-        (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup := by
-  refine le_antisymm (scalarUnits_le_iff.2 ⟨?_, ?_⟩) fun x hx ↦ ?_
-  · rintro _ ⟨t, rfl⟩
-    refine MonoidWithZeroHom.mem_valueGroup _ ⟨t, ?_⟩
-    simp
-  · rw [← ker_unitsToValueGroup_nrdValuation]
-    exact MonoidHom.ker_le_comap _ _
-  · -- `x = t (t⁻¹ x)` with `t⁻¹ x ∈ Oˣ`
-    obtain ⟨t, ht⟩ := MonoidWithZeroHom.mem_valueGroup_iff.1 hx
-    have ht0 : t ≠ 0 := by
-      rintro rfl
-      exact Units.ne_zero _ (ht.symm.trans (map_zero _))
-    set s := Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) (Units.mk0 t ht0)
-    have hs : (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup s =
-        (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup x :=
-      Subtype.ext <| Units.ext <| by
-        simpa [s] using ht
-    have hu : s⁻¹ * x ∈ (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
-      rw [← ker_unitsToValueGroup_nrdValuation, MonoidHom.mem_ker, map_mul, map_inv, hs,
-        inv_mul_cancel]
-    exact mem_scalarUnits_iff.2 ⟨Units.mk0 t ht0, _, hu, mul_inv_cancel_left s x⟩
-
-/-- `F^× O^×` is a normal subgroup of `Bˣ`, as a preimage of a subgroup of an abelian group. -/
+/-- `K^× O^×` is a normal subgroup of `Bˣ`, as the preimage of a subgroup of the value group of
+`x ↦ v(nrd x)` (`Valuation.scalarUnits_eq_comap`). -/
 instance normal_scalarUnits_integralElements :
-    (scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])).Normal := by
-  rw [scalarUnits_integralElements_eq_comap]
-  infer_instance
+    (scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])).Normal :=
+  (nrdValuation R c₁ c₂ c₃).normal_scalarUnits K fun _ ↦
+    mem_integralElements_iff_nrdValuation_le_one
 
-/-- The map `Bˣ → v(nrd Bˣ) / v(K^{×2})` whose kernel is `F^× O^×`. -/
-private noncomputable def unitsToValueGroupQuotient :
-    ℍ[K,c₁,c₂,c₃]ˣ →* (nrdValuation R c₁ c₂ c₃).valueGroup ⧸
-      ((nrdValuation R c₁ c₂ c₃).comap (algebraMap K ℍ[K,c₁,c₂,c₃])).valueGroup.subgroupOf
-        (nrdValuation R c₁ c₂ c₃).valueGroup :=
-  (QuotientGroup.mk' _).comp (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup
-
-omit alg tower in
-private theorem surjective_unitsToValueGroupQuotient :
-    Function.Surjective (unitsToValueGroupQuotient (R := R) (c₁ := c₁) (c₂ := c₂) (c₃ := c₃)) := by
-  let := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
-  exact (QuotientGroup.mk'_surjective _).comp (MonoidWithZeroHom.unitsToValueGroup_surjective _)
-
-private theorem scalarUnits_integralElements_eq_ker :
-    scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃]) =
-      (unitsToValueGroupQuotient (R := R)).ker := by
-  rw [scalarUnits_integralElements_eq_comap, unitsToValueGroupQuotient, ← MonoidHom.comap_ker,
-    QuotientGroup.ker_mk']
-
-/-- **The quotient `Bˣ / F^× O^×` is the quotient of the value groups** `v(nrd Bˣ) / v(K^{×2})`, for
-a quaternion division algebra `B` over the fraction field of a henselian discrete valuation ring,
-with valuation ring `O`. Its order is the ramification index
+/-- **The quotient `Bˣ / K^× O^×` is the quotient of the value groups** `v(nrd Bˣ) / v(K^{×2})`, for
+a quaternion division algebra `B` over the fraction field `K` of a henselian discrete valuation
+ring, with valuation ring `O`. This is `Valuation.quotientScalarUnitsEquiv` for the valuation
+`x ↦ v(nrd x)`. Its order is the ramification index
 (`TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements`). -/
 noncomputable def quotientScalarUnitsEquiv :
     ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃]) ≃*
       (nrdValuation R c₁ c₂ c₃).valueGroup ⧸
         ((nrdValuation R c₁ c₂ c₃).comap (algebraMap K ℍ[K,c₁,c₂,c₃])).valueGroup.subgroupOf
           (nrdValuation R c₁ c₂ c₃).valueGroup :=
-  (QuotientGroup.quotientMulEquivOfEq scalarUnits_integralElements_eq_ker).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ surjective_unitsToValueGroupQuotient)
+  letI := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
+  (nrdValuation R c₁ c₂ c₃).quotientScalarUnitsEquiv K fun _ ↦
+    mem_integralElements_iff_nrdValuation_le_one
 
-/-- The isomorphism `Bˣ / F^× O^× ≃* v(nrd Bˣ) / v(K^{×2})` sends the class of `x` to the class of
+/-- The isomorphism `Bˣ / K^× O^× ≃* v(nrd Bˣ) / v(K^{×2})` sends the class of `x` to the class of
 `v(nrd x)`. -/
 @[simp]
 theorem quotientScalarUnitsEquiv_mk (x : ℍ[K,c₁,c₂,c₃]ˣ) :
     quotientScalarUnitsEquiv (R := R) (x : ℍ[K,c₁,c₂,c₃]ˣ ⧸ _) =
-      QuotientGroup.mk ((nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup x) := by
-  rw [quotientScalarUnitsEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
-  -- `quotientKerEquivOfSurjective` sends the class of `x` to the image of `x`, by definition
-  rfl
+      QuotientGroup.mk ((nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup x) :=
+  letI := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
+  (nrdValuation R c₁ c₂ c₃).quotientScalarUnitsEquiv_mk K _ x
 
-/-- **The order of `Bˣ / F^× O^×` is the ramification index** `e(B/F)`. -/
+/-- **The order of `Bˣ / K^× O^×` is the ramification index** `e(B/K)`. -/
 theorem card_quotient_scalarUnits_integralElements :
     Nat.card (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) =
       (nrdValuation R c₁ c₂ c₃).ramificationIdx K :=
-  (Nat.card_congr quotientScalarUnitsEquiv.toEquiv).trans
-    (Valuation.natCard_quotient_valueGroup_eq_ramificationIdx _)
+  letI := divisionRingOfFiniteDimensional K ℍ[K,c₁,c₂,c₃]
+  (nrdValuation R c₁ c₂ c₃).natCard_quotient_scalarUnits K fun _ ↦
+    mem_integralElements_iff_nrdValuation_le_one
 
-/-- **`Bˣ / F^× O^×` is cyclic**, of order `1` or `2`. -/
+/-- **`Bˣ / K^× O^×` is cyclic.** Its order is `1` or `2`, by
+`TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements` and
+`TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_one_or_two`. -/
 instance isCyclic_quotient_scalarUnits_integralElements :
     IsCyclic (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -378,8 +311,9 @@ instance isCyclic_quotient_scalarUnits_integralElements :
     rw [card_quotient_scalarUnits_integralElements (alg := alg)]
     exact ramificationIdx_nrdValuation_dvd_two)
 
-/-- **A unit whose reduced norm is a uniformizer generates `Bˣ / F^× O^×`**, which then has order
-`2`. -/
+/-- **A unit whose reduced norm is a uniformizer generates `Bˣ / K^× O^×`.** The order of this group
+is then `2`, by `TauCeti.QuaternionAlgebra.card_quotient_scalarUnits_integralElements` and
+`TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`. -/
 theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} (hϖ : Irreducible ϖ)
     (hx : normForm c₁ c₂ c₃ x = algebraMap R K ϖ) :
     Subgroup.zpowers
@@ -388,7 +322,10 @@ theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} 
   refine zpowers_eq_top_of_prime_card
     ((card_quotient_scalarUnits_integralElements (alg := alg)).trans
       (ramificationIdx_nrdValuation_eq_two_iff.2 ⟨x, ϖ, hϖ, hx⟩)) ?_
-  simpa [scalarUnits_integralElements_eq_comap, Subgroup.mem_subgroupOf,
+  have hO (y : ℍ[K,c₁,c₂,c₃]) :
+      y ∈ integralElements R K ℍ[K,c₁,c₂,c₃] ↔ nrdValuation R c₁ c₂ c₃ y ≤ 1 :=
+    mem_integralElements_iff_nrdValuation_le_one
+  simpa [(nrdValuation R c₁ c₂ c₃).scalarUnits_eq_comap hO, Subgroup.mem_subgroupOf,
     mem_valueGroup_comap_nrdValuation_iff] using not_even_log_nrdValuation_of_normForm_eq hϖ hx
 
 /-- If the ramification index is `1`, an element `y` whose reduced norm lies in the maximal ideal
