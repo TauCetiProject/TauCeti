@@ -55,7 +55,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   (hK : K.restrictFst.HasIntegrableInvPow μ)
-  [MeasurableSpace Gf] [BorelSpace Gf] {ν : Measure Gf} [SFinite ν] [IsFiniteMeasureOnCompacts ν]
+  [MeasurableSpace Gf] [BorelSpace Gf] {ν : Measure Gf} [IsFiniteMeasureOnCompacts ν]
   {φ : G × Gf → ℂ} {N : ℝ} (hφ : φ =O[⊤] fun p ↦ K p ^ N)
 include hK hφ
 
@@ -74,7 +74,7 @@ theorem exists_integrable_forall_norm_mul_le (Φ : AdelicSchwartzFunction I K.re
   refine ⟨(univ ×ˢ closure (Prod.snd '' Q * (S : Set Gf))).indicator
     fun p ↦ C ^ (r + ⌈N⌉₊) * B * A * (K p ^ r)⁻¹, ?_, fun x hx p ↦ ?_⟩
   · exact (integrable_indicator_iff (MeasurableSet.univ.prod isClosed_closure.measurableSet)).2
-      ((hr _ hS' isClosed_closure.measurableSet).const_mul _)
+      ((hr _ hS').const_mul _)
   have hKp := K.pos p
   by_cases hp : x⁻¹.2 * p.2 ∈ S
   · have hmem : p ∈ (univ : Set G) ×ˢ closure (Prod.snd '' Q * (S : Set Gf)) :=
