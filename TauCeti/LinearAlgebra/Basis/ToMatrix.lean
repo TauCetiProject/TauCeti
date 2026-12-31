@@ -43,6 +43,10 @@ can be computed in the localized basis.
 * `Submodule.coe_basis_eq_sum_toMatrix_smul`: for submodules `I ≤ J` with bases `bI` and `bJ`,
   each `bI j` is the combination of the `bJ i` given by the `j`-th column of the matrix of `bI` in
   the basis `bJ`.
+* `Submodule.exists_basis_forall_apply_eq_sum`: an endomorphism preserving a finite free submodule
+  acts on a basis of it through a matrix.
+* `Submodule.apply_mem_of_forall_mem_span_range`: a finite free submodule stable under `A` is stable
+  under every `T` that maps each finite family on which `A` acts through a matrix into its span.
 -/
 
 public section
@@ -148,5 +152,35 @@ theorem coe_basis_eq_sum_toMatrix_smul {I J : Submodule R M} (h : I ≤ J) (bI :
     (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) := by
   simpa only [Submodule.subtype_apply] using
     (bJ.sum_toMatrix_smul_map J.subtype (fun k => (⟨bI k, h (bI k).property⟩ : J)) j).symm
+
+section Stable
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  {S : Submodule R M} [Module.Free R S] [Module.Finite R S] {A T : Module.End R M}
+
+/-- An endomorphism `A` that preserves a finite free submodule `S` acts on a basis of `S` through a
+matrix, with the basis vectors as rows. -/
+theorem exists_basis_forall_apply_eq_sum (hS : ∀ x ∈ S, A x ∈ S) :
+    ∃ (n : ℕ) (b : Module.Basis (Fin n) R S) (Q : Matrix (Fin n) (Fin n) R),
+      ∀ i, A (b i) = ∑ j, Q i j • (b j : M) := by
+  let b := (Module.Free.chooseBasis R S).reindex (Fintype.equivFin _)
+  refine ⟨_, b, .of fun i j ↦ b.repr ⟨A (b i), hS _ (b i).property⟩ j, fun i ↦ ?_⟩
+  simpa only [map_sum, map_smul, subtype_apply, Matrix.of_apply] using
+    (congrArg S.subtype (b.sum_repr ⟨A (b i), hS _ (b i).property⟩)).symm
+
+/-- Let `T` map every finite family on which `A` acts through a matrix into the span of the family,
+as the exponential of `A` does. Then `T` preserves every finite free submodule stable under `A`. -/
+theorem apply_mem_of_forall_mem_span_range
+    (h : ∀ (n : ℕ) (b : Fin n → M) (Q : Matrix (Fin n) (Fin n) R),
+      (∀ i, A (b i) = ∑ j, Q i j • b j) → ∀ i, T (b i) ∈ span R (Set.range b))
+    (hS : ∀ x ∈ S, A x ∈ S) {x : M} (hx : x ∈ S) : T x ∈ S := by
+  obtain ⟨n, b, Q, hb⟩ := exists_basis_forall_apply_eq_sum hS
+  have hle : span R (Set.range fun i ↦ (b i : M)) ≤ S :=
+    span_le.2 (Set.range_subset_iff.2 fun i ↦ (b i).property)
+  suffices S ≤ S.comap T from this hx
+  conv_lhs => rw [← map_subtype_top S, ← b.span_eq, map_span, ← Set.range_comp]
+  exact span_le.2 (Set.range_subset_iff.2 fun i ↦ hle (h n (fun i ↦ b i) Q hb i))
+
+end Stable
 
 end Submodule

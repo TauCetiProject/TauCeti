@@ -52,6 +52,15 @@ theorem ratEquiv_apply (a : InfiniteAdeleRing ℚ) :
       (a Rat.infinitePlace) :=
   (rfl)
 
+/-- The infinite adele of `ℚ` corresponding to `r` is `r`, under the identification of the
+completion of `ℚ` at its infinite place with `ℝ`. -/
+@[simp]
+theorem ratEquiv_symm_apply (r : ℝ) :
+    ratEquiv.symm r Rat.infinitePlace =
+      (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm r := by
+  rw [IsometryEquiv.eq_symm_apply]
+  exact (ratEquiv_apply _).symm.trans (ratEquiv.apply_symm_apply r)
+
 end NumberField.InfiniteAdeleRing
 
 namespace NumberField.AdeleRing
@@ -74,21 +83,13 @@ theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
 /-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
 place of `ℚ` is real. -/
 def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
-  RingEquiv.prodCongr
-    ((RingEquiv.piUnique _).trans
-      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
-    (RingEquiv.refl _)
+  RingEquiv.prodCongr InfiniteAdeleRing.ratEquiv.toAlgEquiv.toRingEquiv (RingEquiv.refl _)
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
 theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
-  have h (v : InfinitePlace ℚ) (hv : v.IsReal) :
-      InfinitePlace.Completion.extensionEmbeddingOfIsReal hv (x.1 v) = ratRealComponent x := by
-    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
-    exact (ratRealComponent_apply x).symm
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, RingEquiv.trans_apply,
-    InfinitePlace.Completion.ringEquivRealOfIsReal_apply, RingEquiv.piUnique_apply]
-  exact h default _
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, ratRealComponent_apply]
+  exact InfiniteAdeleRing.ratEquiv_apply x.1
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]

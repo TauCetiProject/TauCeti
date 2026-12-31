@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Topology.Algebra.Module.Matrix
-public import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -36,19 +34,20 @@ public theorem mulVecCLM_exp {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [Decidab
   simpa only [LinearMap.toMatrix_eq_toMatrix', toLinearMap_mulVecCLM, toMatrix'_mulVecLin]
     using (ContinuousLinearMap.toMatrix_exp (Pi.basisFun 𝕜 n) A.mulVecCLM).symm
 
-/-- If a complex matrix `M` acts on a family `v` of vectors by the scalar `μ`, then its exponential
+/-- If a square matrix `M` acts on a family `v` of vectors by the scalar `μ`, then its exponential
 acts on `v` by `exp μ`. No topology on the vector space is needed. For a family of numbers this is
 `Matrix.exp_mulVec_of_mulVec_eq_smul`. -/
-public theorem sum_exp_smul_eq_of_sum_smul_eq {ι W : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommGroup W] [Module ℂ W] {M : Matrix ι ι ℂ} {v : ι → W} {μ : ℂ}
+public theorem sum_exp_smul_eq_of_sum_smul_eq {𝕜 ι W : Type*} [NormedField 𝕜] [NormedAlgebra ℚ 𝕜]
+    [CompleteSpace 𝕜] [Fintype ι] [DecidableEq ι] [AddCommGroup W] [Module 𝕜 W]
+    {M : Matrix ι ι 𝕜} {v : ι → W} {μ : 𝕜}
     (h : ∀ i, ∑ j, M i j • v j = μ • v i) (i : ι) :
-    ∑ j, exp M i j • v j = Complex.exp μ • v i := by
-  rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℂ]
+    ∑ j, exp M i j • v j = exp μ • v i := by
+  rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff 𝕜]
   intro φ
   have hφ : M *ᵥ (fun j ↦ φ (v j)) = μ • fun j ↦ φ (v j) := funext fun i ↦ by
     simpa [mulVec, dotProduct] using congrArg φ (h i)
   have := congrFun (exp_mulVec_of_mulVec_eq_smul hφ) i
   rw [map_sub, sub_eq_zero]
-  simpa [mulVec, dotProduct, Complex.exp_eq_exp_ℂ] using this
+  simpa [mulVec, dotProduct] using this
 
 end Matrix

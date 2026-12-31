@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
 import TauCeti.Geometry.Lie.Exponential.Generation
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
@@ -90,22 +89,12 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
     (hS : ∀ f ∈ S, derivedAction I G D (1 ⊗ₜ[ℝ] X) f ∈ S) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ S) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S := by
-  classical
+    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S :=
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   have : Module.Free ℂ S := Module.Free.of_divisionRing ℂ S
-  let b := Module.finBasis ℂ S
-  let T := (derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS
-  -- The matrix of right differentiation in the basis `b`, with the basis elements as rows.
-  let Q := (b.toMatrix fun i ↦ T (b i)).transpose
-  have hQ (i) : derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • (b k).val := by
-    simpa [Q, T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
-  suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
-  conv_lhs => rw [← b.span_range_coe]
-  refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
-  rw [SetLike.mem_coe, Submodule.mem_comap,
-    rightTranslate_mulInvariantExp_eq_sum (b := fun i ↦ (b i).val) hQ]
-  exact Submodule.sum_mem _ fun k _ ↦ S.smul_mem _ (b k).property
+  S.apply_mem_of_forall_mem_span_range (fun _ _ _ hQ i ↦
+    rightTranslate_mulInvariantExp_eq_sum hQ i ▸ Submodule.sum_smul_mem _ _ fun k _ ↦
+      Submodule.subset_span (Set.mem_range_self k)) hS hf
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
 `K` meets every connected component of `G`. -/

@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralChara
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Analysis.Matrix.Exponential.MulVec
 import TauCeti.Geometry.Lie.Subgroup.Center.Exponential
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.Dual.EvaluationBasis
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.CenterFinite
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.Constituent
@@ -51,9 +51,11 @@ one character, the central character of `B`.
 * `TauCeti.adelicSmoothFunctions.centralCharacter_eq_of_exists_ne_zero`: equivalent subquotients
   have the same central character.
 * `TauCeti.adelicSmoothFunctions.ρ_apply_eq_centralCharacter_smul`,
-  `TauCeti.adelicSmoothFunctions.kModule_ρ_apply_eq_centralCharacter_smul` and
+  `TauCeti.adelicSmoothFunctions.gkModule_ρ_apply_eq_centralCharacter_smul` and
   `TauCeti.adelicSmoothFunctions.val_centralCharacter_mulInvariantExp`: the values on the centre of
   `D`, on `K` and on exponentials, in terms of the actions on `B`.
+* `TauCeti.adelicSmoothFunctions.val_centralCharacter_eq_of_forall_apply_mul`: if right translation
+  by `z` multiplies all functions by `c`, then the central character is `c` at `z`.
 * `TauCeti.adelicSmoothFunctions.centralCharacter_eq_one_of_mem`: the central character is trivial
   on the central elements of a group under which the functions are left invariant.
 * `TauCeti.adelicSmoothFunctions.continuous_centralCharacter`: the central character is continuous.
@@ -91,29 +93,17 @@ private theorem IsExpOf.of_injective {V' : Type*} [AddCommGroup V'] [Module ℂ 
   fun n b Q hb i ↦ he <| by
     simpa [hT] using h n (fun i ↦ e (b i)) Q (fun i ↦ by simp [← hA, hb]) i
 
-private theorem exists_basis_forall_apply_eq_sum [FiniteDimensional ℂ S] (hS : ∀ x ∈ S, A x ∈ S) :
-    ∃ (n : ℕ) (b : Module.Basis (Fin n) ℂ S) (Q : Matrix (Fin n) (Fin n) ℂ),
-      ∀ i, A (b i) = ∑ j, Q i j • (b j : V) := by
-  let b := Module.finBasis ℂ S
-  let T := A.restrict hS
-  refine ⟨_, b, (b.toMatrix fun i ↦ T (b i)).transpose, fun i ↦ ?_⟩
-  simpa [T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
-
 private theorem IsExpOf.apply_mem (h : IsExpOf T A) [FiniteDimensional ℂ S]
-    (hS : ∀ x ∈ S, A x ∈ S) {x : V} (hx : x ∈ S) : T x ∈ S := by
-  obtain ⟨n, b, Q, hb⟩ := exists_basis_forall_apply_eq_sum hS
-  suffices S ≤ S.comap T from this hx
-  conv_lhs => rw [← b.span_range_coe]
-  refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
-  rw [SetLike.mem_coe, Submodule.mem_comap, h n (fun i ↦ b i) Q hb]
-  exact Submodule.sum_mem _ fun j _ ↦ S.smul_mem _ (b j).property
+    (hS : ∀ x ∈ S, A x ∈ S) {x : V} (hx : x ∈ S) : T x ∈ S :=
+  S.apply_mem_of_forall_mem_span_range (fun n b Q hb i ↦ h n b Q hb i ▸
+    Submodule.sum_smul_mem _ _ fun j _ ↦ Submodule.subset_span (Set.mem_range_self j)) hS hx
 
 private theorem IsExpOf.map_apply_eq_smul (h : IsExpOf T A) [FiniteDimensional ℂ S]
     (hS : ∀ x ∈ S, A x ∈ S) {U : Submodule ℂ V} (hSU : S ≤ U) {W : Type*} [AddCommGroup W]
     [Module ℂ W] (q : U →ₗ[ℂ] W) {c : ℂ}
     (hA : ∀ (x : U) (hx : A x ∈ U), q ⟨A x, hx⟩ = c • q x) {x : V} (hx : x ∈ S) (hTx : T x ∈ U) :
     q ⟨T x, hTx⟩ = Complex.exp c • q ⟨x, hSU hx⟩ := by
-  obtain ⟨n, b, Q, hb⟩ := exists_basis_forall_apply_eq_sum hS
+  obtain ⟨n, b, Q, hb⟩ := Submodule.exists_basis_forall_apply_eq_sum hS
   let v (i : Fin n) : U := ⟨b i, hSU (b i).property⟩
   have hv (i) : ∑ j, Q i j • q (v j) = c • q (v i) := by
     rw [← hA (v i) (hSU (hS _ (b i).property))]
@@ -122,6 +112,7 @@ private theorem IsExpOf.map_apply_eq_smul (h : IsExpOf T A) [FiniteDimensional �
   let L : S →ₗ[ℂ] W := q ∘ₗ Submodule.inclusion hSU
   let L' : S →ₗ[ℂ] W := q ∘ₗ T.restrict (p := S) (q := U) fun x hx ↦ hSU (h.apply_mem hS hx)
   have hL : L' = Complex.exp c • L := b.ext fun i ↦ by
+    rw [Complex.exp_eq_exp_ℂ]
     refine Eq.trans ?_ (Matrix.sum_exp_smul_eq_of_sum_smul_eq hv i)
     simp only [← map_smul, ← map_sum]
     exact congrArg q (Subtype.ext ((h n (fun i ↦ b i) Q hb i).trans (by simp [v])))
@@ -137,20 +128,6 @@ private theorem IsExpOf.gkModuleHom_apply_eq_smul {𝔤 K W : Type*} [LieRing �
     (hu : u.val ∈ S) (hTu : T u ∈ U) : q ⟨T u, hTu⟩ = Complex.exp c • q u :=
   h.map_apply_eq_smul hS (U := U.toLieSubmodule.toSubmodule) hSU q.toLieModuleHom.toLinearMap
     (fun x _ ↦ (q.map_lie X x).trans (hX _)) hu hTu
-
-/-- On a finite-dimensional space of functions every linear functional is a combination of values.
-The functions are the elements of `V`, through the injective map `e`. -/
-private theorem exists_forall_apply_eq_sum {P : Type*} {e : V →ₗ[ℂ] P → ℂ}
-    (he : Function.Injective e) [FiniteDimensional ℂ S] (φ : Module.Dual ℂ S) :
-    ∃ (s : Finset P) (c : P → ℂ), ∀ x : S, φ x = ∑ p ∈ s, c p * e x p := by
-  have h : Submodule.span ℂ (Set.range fun p ↦ LinearMap.proj p ∘ₗ e ∘ₗ S.subtype) = ⊤ := by
-    refine Submodule.span_eq_top_of_ne_zero fun x hx ↦ ?_
-    have hx' : e x ≠ 0 := by simpa [map_eq_zero_iff e he] using hx
-    obtain ⟨p, hp⟩ := Function.ne_iff.1 hx'
-    exact ⟨_, ⟨p, rfl⟩, hp⟩
-  obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp (x := φ)).1 (h ▸ Submodule.mem_top)
-  refine ⟨c.support, c, fun x ↦ ?_⟩
-  simp [← hc, Finsupp.sum, LinearMap.sum_apply]
 
 end Integration
 
@@ -185,6 +162,8 @@ def centerAction : (kFiniteModule I D κ).CommutingAction (Subgroup.center (G ×
   map_lie z X f := Subtype.ext <| (rightTranslate_lie z.val X f.val).trans <| by
     rw [Lie.complexAd_apply_of_mem_center (Subgroup.mem_center_iff.2 fun g ↦
       congrArg Prod.fst (Subgroup.mem_center_iff.1 z.property (g, 1)))]
+    rw [LieSubmodule.coe_bracket]
+    -- By definition the subrepresentation acts on underlying functions by `rightTranslate`.
     rfl
   map_ρ z a f := Subtype.ext <| by
     refine Eq.trans ?_ (coe_kFiniteModule_ρ_apply a _).symm
@@ -257,8 +236,7 @@ private theorem jointCenter_induction [T2Space G] {p : jointCenter D κ → Prop
     (hmul : ∀ z z', p z → p z' → p (z * z')) (z : jointCenter D κ) : p z := by
   obtain ⟨⟨x, d⟩, hz⟩ := z
   obtain ⟨hx, hd⟩ := mem_jointCenter.1 hz
-  have : (Subgroup.center G ⊓ κ.range).Normal :=
-    ⟨fun n hn g ↦ by rwa [Subgroup.mem_center_iff.1 hn.1 g, mul_inv_cancel_right]⟩
+  have : (Subgroup.center G ⊓ κ.range).Normal := Subgroup.normal_of_le_center inf_le_left
   obtain ⟨y, hy, _, ⟨ha, a, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hx
   obtain ⟨X, hX, rfl⟩ :=
     Lie.exists_mulInvariantExp_eq_of_mem_ambientConnectedComponentOfOne_center (I := I) hy
@@ -531,8 +509,8 @@ theorem val_centralCharacter_eq_of_apply_eq_smul {z : jointCenter D κ} {c : ℂ
     ((map_jointCenterAction_eq_centralCharacter_smul hD hc₀ h hc hq z u).symm.trans hz)
 
 include hq in
-/-- **Uniqueness of the central character**: right translation acts through no other character on an
-occurrence of `B`. -/
+/-- **Uniqueness of the central character**: right translation acts through no other character on a
+nonzero occurrence of `B`. -/
 theorem eq_centralCharacter_iff (hq₀ : ∃ u, q u ≠ 0) {χ : jointCenter D κ →* ℂˣ} :
     χ = centralCharacter hD hc₀ h ↔ ∀ z u,
       q (((jointCenterAction I D κ).submodule U (isStable_jointCenterAction hU hc)).ρ z u) =
@@ -594,7 +572,7 @@ theorem ρ_apply_eq_centralCharacter_smul {d : D} (hd : d ∈ Subgroup.center D)
 
 /-- **The central character on `K`** is the character through which the elements of `K` that are
 central in `G` act on `B`. -/
-theorem kModule_ρ_apply_eq_centralCharacter_smul {a : K} (ha : κ a ∈ Subgroup.center G) (w : W) :
+theorem gkModule_ρ_apply_eq_centralCharacter_smul {a : K} (ha : κ a ∈ Subgroup.center G) (w : W) :
     N.ρ a w = centralCharacter hD hc₀ h ⟨_, map_mem_jointCenter ha⟩ • w := by
   obtain ⟨c, hc⟩ := exists_ρ_eq_smul hD h ha
   rw [hc, Units.smul_def, (actsBy_map ha hc).val_centralCharacter_eq]
@@ -620,34 +598,37 @@ theorem centralCharacter_one_mk_eq (d : Subgroup.center D) :
     h.isIrreducible h.isAdmissible hD _ hw ?_).symm
   simpa [Units.smul_def] using ρ_apply_eq_centralCharacter_smul hD hc₀ h d.property w
 
+/-- **The central character read off from the functions**: if right translation by `z` multiplies
+every function in `U₀` by `c`, then the central character is `c` at `z`. -/
+theorem val_centralCharacter_eq_of_forall_apply_mul {z : jointCenter D κ} {c : ℂ}
+    (hz : ∀ f ∈ U₀, ∀ x, f.val.val (x * z.val) = c * f.val.val x) :
+    (centralCharacter hD hc₀ h z : ℂ) = c := by
+  obtain ⟨U, hU, q, hle, hcU, hq, u, hu⟩ := exists_occurrence hc₀ h
+  refine val_centralCharacter_eq_of_apply_eq_smul hD hc₀ h hcU hq hu ?_
+  refine Eq.trans (congrArg q (Subtype.ext (Subtype.ext (Subtype.ext (funext fun x ↦ ?_)))))
+    (q.toLieModuleHom.toLinearMap.map_smul c u)
+  rw [GKModule.CommutingAction.submodule_ρ_apply_coe, coe_jointCenterAction_ρ_apply,
+    rightTranslate_apply, ← Prod.mul_def, hz u (hle u.property)]
+  simp
+
 /-- **The central character is trivial on `Γ`** if the functions in `U₀` are left invariant under
 `Γ`: for central elements, left invariance is invariance under right translation. For the rational
 points of a reductive group, the central character is a character of `Z(𝔸)` trivial on the rational
 points of the centre. -/
 theorem centralCharacter_eq_one_of_mem {Γ : Subgroup (G × D)}
     (hΓ : ∀ f ∈ U₀, f.val ∈ leftInvariant I Γ) {z : jointCenter D κ} (hz : z.val ∈ Γ) :
-    centralCharacter hD hc₀ h z = 1 := by
-  obtain ⟨U, hU, q, hle, hcU, hq, u, hu⟩ := exists_occurrence hc₀ h
-  refine Units.ext (val_centralCharacter_eq_of_apply_eq_smul hD hc₀ h hcU hq hu ?_)
-  rw [Units.val_one, one_smul]
-  refine congrArg q (Subtype.ext (Subtype.ext (Subtype.ext (funext fun x ↦ ?_))))
-  rw [GKModule.CommutingAction.submodule_ρ_apply_coe, coe_jointCenterAction_ρ_apply]
-  refine (rightTranslate_apply (I := I) _ _ _).trans ?_
-  rw [← mem_leftInvariant_iff.1 (hΓ u (hle u.property)) z hz x,
-    ← Subgroup.mem_center_iff.1 (jointCenter_le_center κ z.property) x]
-  rfl
+    centralCharacter hD hc₀ h z = 1 :=
+  Units.ext <| val_centralCharacter_eq_of_forall_apply_mul hD hc₀ h fun f hf x ↦ by
+    rw [Subgroup.mem_center_iff.1 (jointCenter_le_center κ z.property) x,
+      mem_leftInvariant_iff.1 (hΓ f hf) z hz x, Units.val_one, one_mul]
 
 /-- If the functions in `U₀` have central character `χ`, then so has every irreducible admissible
 subquotient. -/
 theorem centralCharacter_eq_of_hasCentralCharacter {χ : jointCenter D κ →* ℂˣ}
     (hχ : ∀ f ∈ U₀, HasCentralCharacter (jointCenter D κ) χ f.val.val) :
-    centralCharacter hD hc₀ h = χ := by
-  obtain ⟨U, hU, q, hle, hcU, hq, hu⟩ := exists_occurrence hc₀ h
-  refine ((eq_centralCharacter_iff hD hc₀ h hcU hq hu).2 fun z u ↦ ?_).symm
-  refine Eq.trans ?_ (q.toLieModuleHom.toLinearMap.map_smul (χ z : ℂ) u)
-  refine congrArg q (Subtype.ext (Subtype.ext (Subtype.ext (funext fun x ↦ ?_))))
-  rw [GKModule.CommutingAction.submodule_ρ_apply_coe, coe_jointCenterAction_ρ_apply]
-  exact (rightTranslate_apply (I := I) _ _ _).trans ((hχ u (hle u.property)).apply_mul z x)
+    centralCharacter hD hc₀ h = χ :=
+  MonoidHom.ext fun z ↦ Units.ext <|
+    val_centralCharacter_eq_of_forall_apply_mul hD hc₀ h fun f hf ↦ (hχ f hf).apply_mul z
 
 /-- **The central character is continuous.** On the centre of `D` it is even locally constant, by
 `centralCharacter_one_mk_eq` and
@@ -661,7 +642,7 @@ theorem continuous_centralCharacter [IsTopologicalGroup D] :
   obtain ⟨J, hJ⟩ := mem_iff.1 u.val.val.property
   -- On the hull `S` the functional `φ ∘ q` is a combination of values at points of `G × D`.
   have hle : S ≤ U.toLieSubmodule.toSubmodule := hSU U hU u.property
-  obtain ⟨s, c, hs⟩ := exists_forall_apply_eq_sum (S := S)
+  obtain ⟨s, c, hs⟩ := S.exists_forall_dual_apply_eq_sum
     (e := (adelicSmoothFunctions I G D).toSubmodule.subtype ∘ₗ
       (kFiniteFunctions I D κ).toSubmodule.subtype)
     (Subtype.val_injective.comp Subtype.val_injective)
