@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecificLimits.GrowthComparison
@@ -26,6 +27,9 @@ not eventually zero, then `x n ≠ 0` for large `n` and `x (n + 1) / x n` tends 
 
 * `TauCeti.eventually_ne_zero_of_recurrence`: such a solution has no zeros for large `n`.
 * `TauCeti.tendsto_succ_div_of_recurrence`: the limit of the ratios is `ρ₁` or `ρ₂`.
+* `TauCeti.IsRecurrenceSolution.eventually_ne_zero`,
+  `TauCeti.IsRecurrenceSolution.tendsto_succ_div`: the Poincaré–Perron theorem for
+  `TauCeti.IsRecurrenceSolution`.
 
 ## References
 
@@ -154,5 +158,29 @@ theorem tendsto_succ_div_of_recurrence (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖)
   · rw [add_comm] at hf
     rw [mul_comm] at hg
     exact (eventually_ne_zero_and_tendsto_succ_div h hf hg hx hne).2.symm
+
+variable {a b : ℕ → 𝕜}
+
+/-- **No zeros of large index.** Let `aₙ ≠ 0` for `n ≥ 1`, `bₙ → ρ₁ + ρ₂` and `aₙ → -ρ₁ ρ₂` with
+`‖ρ₁‖ ≠ ‖ρ₂‖`. Then a solution `f ≠ 0` of `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` is eventually
+nonzero. -/
+theorem IsRecurrenceSolution.eventually_ne_zero (hf : IsRecurrenceSolution a b f)
+    (ha0 : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
+    (ha : Tendsto a atTop (𝓝 (-(ρ₁ * ρ₂)))) (hf0 : f ≠ 0) : ∀ᶠ n in atTop, f n ≠ 0 :=
+  eventually_ne_zero_of_recurrence hρ (hb.comp (tendsto_add_atTop_nat 1)).neg
+    (by simpa using (ha.comp (tendsto_add_atTop_nat 1)).neg) (.of_forall hf.add_two_eq_zero)
+    (hf.frequently_ne_zero ha0 hf0)
+
+/-- **The Poincaré–Perron theorem** for `y(n + 1) = bₙ y(n) + aₙ y(n - 1)`. Let `aₙ ≠ 0` for
+`n ≥ 1`, `bₙ → ρ₁ + ρ₂` and `aₙ → -ρ₁ ρ₂` with `‖ρ₁‖ ≠ ‖ρ₂‖`. Then `f(n + 1)/f(n)` tends to `ρ₁` or
+to `ρ₂` for every solution `f ≠ 0`. -/
+theorem IsRecurrenceSolution.tendsto_succ_div (hf : IsRecurrenceSolution a b f)
+    (ha0 : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
+    (ha : Tendsto a atTop (𝓝 (-(ρ₁ * ρ₂)))) (hf0 : f ≠ 0) :
+    Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₁) ∨
+      Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₂) :=
+  tendsto_succ_div_of_recurrence hρ (hb.comp (tendsto_add_atTop_nat 1)).neg
+    (by simpa using (ha.comp (tendsto_add_atTop_nat 1)).neg) (.of_forall hf.add_two_eq_zero)
+    (hf.frequently_ne_zero ha0 hf0)
 
 end TauCeti

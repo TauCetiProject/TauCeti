@@ -314,6 +314,18 @@ theorem IsRecurrenceSolution.eq [Add K] [Mul K] {a b y : ℕ → K} (hy : IsRecu
     {n : ℕ} (hn : 1 ≤ n) : y (n + 1) = b n * y n + a n * y (n - 1) :=
   hy n hn
 
+/-- The step of the recurrence with the indices `n`, `n + 1`, `n + 2`. -/
+theorem IsRecurrenceSolution.add_two [Add K] [Mul K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (n : ℕ) :
+    f (n + 2) = b (n + 1) * f (n + 1) + a (n + 1) * f n :=
+  hf.eq (Nat.le_add_left 1 n)
+
+/-- The step of the recurrence in the form of the Poincaré–Perron theorem. -/
+theorem IsRecurrenceSolution.add_two_eq_zero [NonUnitalNonAssocRing K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (n : ℕ) :
+    f (n + 2) + -b (n + 1) * f (n + 1) + -a (n + 1) * f n = 0 := by
+  rw [hf.add_two, neg_mul, neg_mul, add_assoc, ← neg_add, add_neg_cancel]
+
 /-- The zero sequence solves every recurrence. -/
 @[simp]
 theorem isRecurrenceSolution_zero [NonUnitalNonAssocSemiring K] (a b : ℕ → K) :
@@ -360,7 +372,7 @@ theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K
   | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
 
 /-- If the coefficients `aₙ` (`n ≥ 1`) are nonzero, a solution `f ≠ 0` has nonzero terms of
-arbitrarily large index: no solution terminates. -/
+arbitrarily large index: no nonzero solution terminates. -/
 theorem IsRecurrenceSolution.frequently_ne_zero [NonUnitalNonAssocSemiring K] [NoZeroDivisors K]
     {a b f : ℕ → K} (hf : IsRecurrenceSolution a b f) (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0)
     (hf0 : f ≠ 0) : ∃ᶠ n in atTop, f n ≠ 0 := by

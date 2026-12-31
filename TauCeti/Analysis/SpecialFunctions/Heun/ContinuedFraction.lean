@@ -8,16 +8,20 @@ module
 public import TauCeti.Algebra.ContinuedFractions.Pincherle
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
 import TauCeti.Analysis.Asymptotics.DifferenceEquation.MinimalSolution
+import TauCeti.Analysis.Asymptotics.DifferenceEquation.PoincarePerron
 import TauCeti.Analysis.SpecialFunctions.Heun.CoefficientRatio
 
 /-!
 # The continued fraction for the eigenvalues of Heun's equation
 
 The Maclaurin coefficients of the local Heun function `Hl(a, q; α, β, γ, δ; ·)` solve the three-term
-recurrence `Rⱼ cⱼ₊₁ = (Qⱼ + q) cⱼ - Pⱼ cⱼ₋₁` for `j ≥ 1`, with `Pⱼ = heunP α β j`,
-`Qⱼ = heunQ a α β γ δ j` and `Rⱼ = heunR a γ j`. For `1 < ‖a‖`, `γ ∉ {-1, -2, …}` and
-`α, β ∉ {0, -1, -2, …}` no solution terminates, the characteristic roots of the limiting recurrence
-are `1/a` and `1`, and the minimal solutions are those with `cⱼ₊₁/cⱼ → 1/a`. The accessory
+recurrence `cⱼ₊₁ = ((Qⱼ + q)/Rⱼ) cⱼ + (-Pⱼ/Rⱼ) cⱼ₋₁` for `j ≥ 1`, with `Pⱼ = heunP α β j`,
+`Qⱼ = heunQ a α β γ δ j` and `Rⱼ = heunR a γ j`. When `Rⱼ ≠ 0`, this is equivalent to
+`Rⱼ cⱼ₊₁ = (Qⱼ + q) cⱼ - Pⱼ cⱼ₋₁`.
+
+For `1 < ‖a‖`, `γ ∉ {-1, -2, …}` and `α, β ∉ {0, -1, -2, …}`, no nonzero solution terminates.
+The characteristic roots of the limiting recurrence are `1/a` and `1`, and the minimal
+solutions are those with `cⱼ₊₁/cⱼ → 1/a`. The accessory
 parameter `q` is an eigenvalue relative to the singular points `0` and `1`
 (`TauCeti.IsHeunEigenvalue01`) exactly when the coefficients of `Hl` form a minimal solution. By
 Pincherle's theorem, when also `γ ≠ 0`, this says that `q` is the value of a continued fraction
@@ -31,7 +35,6 @@ Pincherle's theorem, when also `γ ≠ 0`, this says that `q` is the value of a 
 
 ## Main results
 
-* `TauCeti.isRecurrenceSolution_heunLocalCoeff`: the coefficients of `Hl` solve the recurrence.
 * `TauCeti.isMinimalSolution_heun_iff`: a solution `c` of the recurrence is minimal exactly
   when `cⱼ₊₁/cⱼ → 1/a`.
 * `TauCeti.exists_isMinimalSolution_heun`: a minimal solution exists, and its ratios tend to `1/a`.
@@ -61,29 +64,6 @@ namespace TauCeti
 variable {a q α β γ δ : ℂ}
 
 /-! ### The recurrence and its minimal solutions -/
-
-/-- The coefficients of `Hl` solve the recurrence `cⱼ₊₁ = ((Qⱼ + q)/Rⱼ) cⱼ + (-Pⱼ/Rⱼ) cⱼ₋₁` for
-`j ≥ 1`. When some `Rⱼ` vanishes, both sides use `x / 0 = 0`. -/
-theorem isRecurrenceSolution_heunLocalCoeff : IsRecurrenceSolution
-    (fun n => -heunP α β n / heunR a γ n) (fun n => (heunQ a α β γ δ n + q) / heunR a γ n)
-    (heunLocalCoeff a q α β γ δ) := by
-  refine isRecurrenceSolution_iff.2 fun n hn => ?_
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [heunLocalCoeff_add_two, Nat.add_sub_cancel]
-  ring
-
-/-- The sequence of coefficients of `Hl` is not zero, since `c₀ = 1`. -/
-private theorem heunLocalCoeff_ne_zero : heunLocalCoeff a q α β γ δ ≠ 0 := fun h => by
-  simpa using congrFun h 0
-
-/-- For `a ≠ 0`, `γ ∉ {-1, -2, …}` and `α, β ∉ {0, -1, -2, …}` the coefficients `-Pₙ/Rₙ` with
-`n ≥ 1` are nonzero. -/
-private theorem neg_heunP_div_heunR_ne_zero (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -(n + 1))
-    (hα : ∀ n : ℕ, α ≠ -n) (hβ : ∀ n : ℕ, β ≠ -n) ⦃n : ℕ⦄ (hn : 1 ≤ n) :
-    -heunP α β n / heunR a γ n ≠ 0 := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  refine div_ne_zero (neg_ne_zero.2 ?_) (heunR_ne_zero ha (by exact_mod_cast hγ n))
-  simp [hα n, hβ n]
 
 /-- The limit of the coefficients `(Qₙ + q)/Rₙ`, as the sum of the characteristic roots. -/
 private theorem tendsto_heunQ_add_div_heunR' (ha : a ≠ 0) :

@@ -21,9 +21,6 @@ over a complete field one exists. The case `ρ₁ = 0` is included.
 
 ## Main results
 
-* `TauCeti.IsRecurrenceSolution.eventually_ne_zero`,
-  `TauCeti.IsRecurrenceSolution.tendsto_succ_div`: the Poincaré–Perron theorem for
-  `TauCeti.IsRecurrenceSolution`.
 * `TauCeti.IsRecurrenceSolution.isMinimalSolution_iff_tendsto_succ_div`: a solution `f ≠ 0` is
   minimal if and only if `f(n + 1)/f(n) → ρ₁`.
 * `TauCeti.exists_isMinimalSolution_of_tendsto`: over a complete field there is a minimal solution.
@@ -42,39 +39,6 @@ open Filter Topology
 namespace TauCeti
 
 variable {K : Type*} [NormedField K] {a b f u : ℕ → K} {ρ₁ ρ₂ : K}
-
-/-- The step of the recurrence with the indices `n`, `n + 1`, `n + 2`. -/
-private theorem IsRecurrenceSolution.add_two (hf : IsRecurrenceSolution a b f) (n : ℕ) :
-    f (n + 2) = b (n + 1) * f (n + 1) + a (n + 1) * f n :=
-  hf.eq (Nat.le_add_left 1 n)
-
-/-- The step of the recurrence in the form of the Poincaré–Perron theorem. -/
-private theorem IsRecurrenceSolution.add_two_eq_zero (hf : IsRecurrenceSolution a b f) (n : ℕ) :
-    f (n + 2) + -b (n + 1) * f (n + 1) + -a (n + 1) * f n = 0 := by
-  rw [hf.add_two]
-  ring
-
-/-- **No zeros of large index.** Let `aₙ ≠ 0` for `n ≥ 1`, `bₙ → ρ₁ + ρ₂` and `aₙ → -ρ₁ ρ₂` with
-`‖ρ₁‖ ≠ ‖ρ₂‖`. Then a solution `f ≠ 0` of `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` is eventually
-nonzero. -/
-theorem IsRecurrenceSolution.eventually_ne_zero (hf : IsRecurrenceSolution a b f)
-    (ha0 : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
-    (ha : Tendsto a atTop (𝓝 (-(ρ₁ * ρ₂)))) (hf0 : f ≠ 0) : ∀ᶠ n in atTop, f n ≠ 0 :=
-  eventually_ne_zero_of_recurrence hρ (hb.comp (tendsto_add_atTop_nat 1)).neg
-    (by simpa using (ha.comp (tendsto_add_atTop_nat 1)).neg) (.of_forall hf.add_two_eq_zero)
-    (hf.frequently_ne_zero ha0 hf0)
-
-/-- **The Poincaré–Perron theorem** for `y(n + 1) = bₙ y(n) + aₙ y(n - 1)`. Let `aₙ ≠ 0` for
-`n ≥ 1`, `bₙ → ρ₁ + ρ₂` and `aₙ → -ρ₁ ρ₂` with `‖ρ₁‖ ≠ ‖ρ₂‖`. Then `f(n + 1)/f(n)` tends to `ρ₁` or
-to `ρ₂` for every solution `f ≠ 0`. -/
-theorem IsRecurrenceSolution.tendsto_succ_div (hf : IsRecurrenceSolution a b f)
-    (ha0 : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
-    (ha : Tendsto a atTop (𝓝 (-(ρ₁ * ρ₂)))) (hf0 : f ≠ 0) :
-    Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₁) ∨
-      Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₂) :=
-  tendsto_succ_div_of_recurrence hρ (hb.comp (tendsto_add_atTop_nat 1)).neg
-    (by simpa using (ha.comp (tendsto_add_atTop_nat 1)).neg) (.of_forall hf.add_two_eq_zero)
-    (hf.frequently_ne_zero ha0 hf0)
 
 /-- If the ratios of a solution `u` tend to the root `ρ₂` of larger modulus, then `f(n)/u(n)` is a
 Cauchy sequence for every solution `f`: its increments decrease geometrically. -/
