@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
+import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
 import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
