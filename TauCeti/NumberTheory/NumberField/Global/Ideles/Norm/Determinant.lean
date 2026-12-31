@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
 /-!
@@ -33,14 +34,9 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
 `1`. -/
-@[simp]
 theorem ideleNorm_det_map (Y : GL ι K) :
     ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-  have h : det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
-      MonoidHom.coe_ofClass]
-  rw [h, ideleNorm_unitEmbedding]
+  rw [det_map_eq_unitEmbedding, ideleNorm_unitEmbedding]
 
 /-- The factor `|det (g h)| ^ s` is multiplicative. -/
 theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :
