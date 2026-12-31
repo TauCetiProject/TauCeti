@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.Seed.Starfish
 
 import Mathlib.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -37,27 +38,6 @@ open MvPolynomial
 
 variable {𝕜 : Type*} [Field 𝕜]
 
-/-- A prime ideal of `𝕜[x, y]` containing both variables does not have height one. -/
-private theorem height_ne_one_of_X_mem {p : Ideal (MvPolynomial (Fin 2) 𝕜)} [p.IsPrime]
-    (h0 : X 0 ∈ p) (h1 : X 1 ∈ p) : p.height ≠ 1 := by
-  intro hp1
-  let q : Ideal (MvPolynomial (Fin 2) 𝕜) := Ideal.span {X 0}
-  have : q.IsPrime := (Ideal.span_singleton_prime (X_ne_zero 0)).mpr prime_X
-  have hbot_lt_q : (⊥ : Ideal (MvPolynomial (Fin 2) 𝕜)) < q :=
-    lt_of_le_of_ne bot_le fun h ↦ X_ne_zero (0 : Fin 2) <| by
-      have hx0 : X (0 : Fin 2) ∈ q := Ideal.subset_span (Set.mem_singleton _)
-      rw [← h] at hx0
-      exact Ideal.mem_bot.mp hx0
-  have hq_lt_p : q < p := by
-    refine lt_of_le_of_ne (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr h0)) fun h ↦ ?_
-    obtain ⟨g, hg⟩ := Ideal.mem_span_singleton.mp (h ▸ h1)
-    simpa using congrArg (eval ![0, (1 : 𝕜)]) hg
-  have hq1 : 1 ≤ q.height := by
-    simpa using Ideal.height_add_one_le_of_lt_of_isPrime hbot_lt_q
-  have hp2 := Ideal.height_add_one_le_of_lt_of_isPrime hq_lt_p
-  rw [hp1] at hp2
-  exact absurd ((add_le_add hq1 (le_refl (1 : ℕ∞))).trans hp2) (by decide)
-
 -- In `R = ℚ[X, Y]`, `D(X) ⊔ D(Y)` misses only `(X, Y)`, which has height two, so
 -- `R[X⁻¹] ∩ R[Y⁻¹] = R` inside `Frac(R)`.
 example :
@@ -65,6 +45,8 @@ example :
       {(algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
         (X i))⁻¹} =
       (Algebra.ofId (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))).range := by
+  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) ℚ) (X 1) :=
+    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
   refine TauCeti.iInf_adjoin_inv_eq_range_of_satisfiesSerreS_two
     (TauCeti.satisfiesSerreS_two_of_forall_isIntegrallyClosed
       (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed
@@ -72,7 +54,7 @@ example :
     (fun i : Fin 2 ↦ X i) (fun i ↦ X_ne_zero i) fun p hp hp1 ↦ ?_
   by_contra hnot
   push Not at hnot
-  exact height_ne_one_of_X_mem (hnot 0) (hnot 1) hp1
+  simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 (hnot 0) (hnot 1)
 
 /-- The coordinates `x` and `z = xy - 1` of the example, as elements of `𝕜[x, y]`. -/
 private noncomputable def starfishCoord : Fin 2 → MvPolynomial (Fin 2) 𝕜 :=
@@ -90,10 +72,8 @@ private theorem aeval_starfishCoord_injective :
     refine algHom_ext fun i ↦ ?_
     fin_cases i
     · simp [ψ, starfishCoord, toLaurent_X]
-    · simp only [Fin.reduceFinMk, Fin.isValue, AlgHom.coe_comp, Function.comp_apply, aeval_X,
-        starfishCoord, Matrix.cons_val_one, Matrix.cons_val_zero, map_sub, map_mul, map_one, ψ,
-        toLaurent_X]
-      rw [← mul_assoc, LaurentRing.X_mul_inv_unitX, one_mul, add_sub_cancel_left]
+    · simp [ψ, starfishCoord, toLaurent_X, ← mul_assoc, LaurentRing.X_mul_inv_unitX,
+        -LaurentRing.val_inv_unitX]
   refine Function.Injective.of_comp (f := ψ) ?_
   rw [← AlgHom.coe_comp, hcomp]
   exact toLaurent_injective
@@ -155,28 +135,17 @@ private theorem starfishSeed_monomial (a : Fin 2 →₀ ℤ) :
 private theorem starfishSeed_exchangeElement :
     (starfishSeed (𝕜 := 𝕜)).exchangeElement () =
       algebraMap (MvPolynomial (Fin 2) 𝕜) F𝕜 (X 1) := by
-  have he0 : (starfishSeed (𝕜 := 𝕜)).state.exchangeExponent () 0 = Finsupp.single 0 (-1) := by
+  have he (l : ℕ) : (starfishSeed (𝕜 := 𝕜)).state.exchangeExponent () l =
+      Finsupp.single 0 (-1) + Finsupp.single 1 (l : ℤ) := by
     ext i
     fin_cases i
-    · exact (ExchangeData.exchangeExponent_apply_row_self _ () 0).trans (by simp)
-    · rw [ExchangeData.exchangeExponent_apply_of_ne _ _ _ (by simp [punit_zero_apply])]
-      simp [starfishSeed, starfishMatrix]
-  have he1 : (starfishSeed (𝕜 := 𝕜)).state.exchangeExponent () 1 =
-      Finsupp.single 0 (-1) + Finsupp.single 1 1 := by
-    ext i
-    fin_cases i
-    · exact (ExchangeData.exchangeExponent_apply_row_self _ () 1).trans (by simp)
+    · exact (ExchangeData.exchangeExponent_apply_row_self _ () l).trans (by simp)
     · rw [ExchangeData.exchangeExponent_apply_of_ne _ _ _ (by simp [punit_zero_apply])]
       simp [starfishSeed, starfishMatrix]
   have hx : algebraMap (MvPolynomial (Fin 2) 𝕜) F𝕜 (X 0) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (X_ne_zero 0)
-  rw [Seed.exchangeElement_of_binary _ _ (by simp [starfishSeed]), he0, he1,
-    starfishSeed_monomial, starfishSeed_monomial, Finsupp.prod_single_index (by simp),
-    Finsupp.prod_add_index_of_disjoint (by simp), Finsupp.prod_single_index (by simp),
-    Finsupp.prod_single_index (by simp)]
-  simp only [zpow_neg, zpow_one, Units.val_mul, Units.val_inv_eq_inv_val, starfishUnit,
-    Units.val_mk0, starfishCoord, Matrix.cons_val_zero, Matrix.cons_val_one, map_sub, map_mul,
-    map_one]
+  rw [Seed.exchangeElement_of_binary _ _ (by simp [starfishSeed])]
+  simp [he, starfishSeed_monomial, Finsupp.prod_add_index', zpow_add, starfishUnit, starfishCoord]
   field_simp
   ring
 
@@ -196,6 +165,8 @@ public theorem exists_seed_clusterAlgebra_eq_range_mvPolynomial :
       s.clusterAlgebra ∅ = (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range ∧
       s.upperClusterAlgebra ∅ = (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range := by
   let s := starfishSeed (𝕜 := 𝕜)
+  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) 𝕜) (X 1) :=
+    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
   have hle : s.upperClusterAlgebra ∅ ≤
       (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range := by
     refine s.upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed ∅ starfishCoord
@@ -204,7 +175,7 @@ public theorem exists_seed_clusterAlgebra_eq_range_mvPolynomial :
       fun p _ hp1 ↦ ⟨fun i j hij ↦ (hij rfl).elim, fun _ ↦ ?_⟩
     by_contra h
     push Not at h
-    exact height_ne_one_of_X_mem h.1 h.2 hp1
+    simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 h.1 h.2
   have hE : IsUnit (s.exchangeElement ()) := by
     rw [starfishSeed_exchangeElement, isUnit_iff_ne_zero]
     exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (X_ne_zero 1)

@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.RingTheory.Localization.Subalgebra.AdjoinInv
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # Cluster algebras and upper cluster algebras of realized seeds
 
@@ -36,6 +38,9 @@ re-rooting at any reachable seed, simultaneous relabelling, coefficient-system t
 injective local ambient transport. An injective algebra map whose range contains all
 cluster variables, frozen coordinates, and selected frozen inverses receives a unique
 realization homomorphism from the cluster algebra.
+
+If the cluster algebra or the upper cluster algebra lies in the image of an algebra `A` and
+contains the images of generators of `A`, then it equals the image of `A`.
 
 ## References
 
@@ -1321,5 +1326,45 @@ theorem comp_realizeClusterAlgebra (s : Seed c row u B)
   Subalgebra.comp_codRestrictOfInjective (s.clusterAlgebra S) f hf ι hι _
 
 end Realize
+
+/-! ### Equality from generators -/
+
+section Generators
+
+variable {A : Type*} [CommSemiring A] [Algebra R A] [Algebra A B] [IsScalarTower R A B]
+
+/-- If the cluster algebra lies in the image of `A` and an algebra generating family of `A` lies
+in the cluster algebra, then the cluster algebra is the image of `A`. -/
+theorem clusterAlgebra_eq_range_of_adjoin_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.clusterAlgebra S) :
+    s.clusterAlgebra S = (IsScalarTower.toAlgHom R A B).range :=
+  Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT hmem
+
+/-- If the upper cluster algebra lies in the image of `A` and an algebra generating family of
+`A` lies in the upper cluster algebra, then the upper cluster algebra is the image of `A`. -/
+theorem upperClusterAlgebra_eq_range_of_adjoin_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperClusterAlgebra S) :
+    s.upperClusterAlgebra S = (IsScalarTower.toAlgHom R A B).range :=
+  Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT hmem
+
+/-- If the upper bound lies in the image of `A` and an algebra generating family of `A` lies in
+the upper cluster algebra, then the upper cluster algebra equals the upper bound. -/
+theorem upperClusterAlgebra_eq_upperBound_of_adjoin_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperClusterAlgebra S) :
+    s.upperClusterAlgebra S = s.upperBound S := by
+  have h := s.upperClusterAlgebra_eq_range_of_adjoin_eq_top S
+    ((s.upperClusterAlgebra_le_upperBound S).trans hle) hT hmem
+  exact le_antisymm (s.upperClusterAlgebra_le_upperBound S) (h ▸ hle)
+
+end Generators
 
 end TauCeti.Seed

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
 public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Intersection
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.Localization.Away.AdjoinInv
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.SerreCondition.Normal
@@ -35,8 +34,10 @@ Since every chart of the star is reachable, the upper cluster algebra
 coefficient ring, the Laurent phenomenon places the cluster algebra `A_C = s.clusterAlgebra S`
 in `U_C`, so `A_C ⊆ R` as well. These inclusions restrict the embedding `R → F` to injective
 `C`-algebra maps (`Subalgebra.codRestrictOfInjective`). Conversely, if a `C`-algebra generating
-family of `R` lies in `U_C`, then `U_C = R` inside `F`; if it lies in `A_C`, then also
-`A_C = U_C`. Then `AlgHom.equivOfRangeEq` identifies these algebras with `R`.
+family of `R` lies in `U_C`, then `U_C = R` inside `F`
+(`TauCeti.Seed.upperClusterAlgebra_eq_range_of_adjoin_eq_top`); if it lies in `A_C`, then also
+`A_C = U_C` (`TauCeti.Seed.clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top`). Then
+`AlgHom.equivOfRangeEq` identifies these algebras with `R`.
 
 ## Main results
 
@@ -51,10 +52,6 @@ family of `R` lies in `U_C`, then `U_C = R` inside `F`; if it lies in `A_C`, the
 * `TauCeti.Seed.upperClusterAlgebra_le_of_starfish` and
   `TauCeti.Seed.clusterAlgebra_le_of_starfish`: the Starfish inclusions `U_C ⊆ R` and `A_C ⊆ R`,
   with depth and normal variants.
-* `TauCeti.Seed.upperClusterAlgebra_eq_range_of_adjoin_eq_top` and
-  `TauCeti.Seed.clusterAlgebra_eq_range_of_adjoin_eq_top`: the reverse inclusions from generators.
-* `TauCeti.Seed.clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top`: `A_C = U_C` when
-  `U_C ⊆ R` and generators of `R` lie in `A_C`.
 
 ## References
 
@@ -459,76 +456,6 @@ theorem clusterAlgebra_le_of_starfish_of_isIntegrallyClosed
     (s.upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed S x x' hx hx' hS hcover)
 
 end ClusterAlgebrasCommRing
-
-section Generators
-
-/-! ### Equality from generators
-
-Once the (upper) cluster algebra lies in the image of `R`, a generating family of `R` inside it
-forces equality. Together with `Subalgebra.codRestrictOfInjective` and `AlgHom.equivOfRangeEq`,
-this identifies the algebras with `R`. -/
-
-variable {𝕂 C R B I K : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B]
-  [Algebra R B] [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
-
-section CommSemiring
-
-variable [CommSemiring C] [Algebra C R] [Algebra C B] [IsScalarTower C R B]
-  {c : CoefficientSystem 𝕂 C} {u : Cˣ}
-
-/-- If the upper cluster algebra lies in the image of `R` and an algebra generating family of
-`R` lies in the upper cluster algebra, then the upper cluster algebra is the image of `R`. -/
-theorem upperClusterAlgebra_eq_range_of_adjoin_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperClusterAlgebra S) :
-    s.upperClusterAlgebra S = (IsScalarTower.toAlgHom C R B).range := by
-  refine le_antisymm hle ?_
-  rw [← Algebra.adjoin_image_eq_range _ hT]
-  exact Algebra.adjoin_le (Set.image_subset_iff.mpr hmem)
-
-/-- If the upper bound lies in the image of `R` and an algebra generating family of `R` lies in
-the upper cluster algebra, then the upper cluster algebra equals the upper bound. -/
-theorem upperClusterAlgebra_eq_upperBound_of_adjoin_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperClusterAlgebra S) :
-    s.upperClusterAlgebra S = s.upperBound S := by
-  have h := s.upperClusterAlgebra_eq_range_of_adjoin_eq_top S
-    ((s.upperClusterAlgebra_le_upperBound S).trans hle) hT hmem
-  exact le_antisymm (s.upperClusterAlgebra_le_upperBound S) (h ▸ hle)
-
-/-- If the cluster algebra lies in the image of `R` and an algebra generating family of `R` lies
-in the cluster algebra, then the cluster algebra is the image of `R`. -/
-theorem clusterAlgebra_eq_range_of_adjoin_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.clusterAlgebra S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.clusterAlgebra S) :
-    s.clusterAlgebra S = (IsScalarTower.toAlgHom C R B).range := by
-  refine le_antisymm hle ?_
-  rw [← Algebra.adjoin_image_eq_range _ hT]
-  exact Algebra.adjoin_le (Set.image_subset_iff.mpr hmem)
-
-end CommSemiring
-
-/-- **The cluster algebra equals the upper cluster algebra.** Over a commutative coefficient
-ring, if the upper cluster algebra lies in the image of `R` and an algebra generating family of
-`R` lies in the cluster algebra, then the cluster algebra and the upper cluster algebra agree. -/
-theorem clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top [CommRing C] [Algebra C R]
-    [Algebra C B] [IsScalarTower C R B] {c : CoefficientSystem 𝕂 C} (s : Seed c row 1 B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.clusterAlgebra S) :
-    s.clusterAlgebra S = s.upperClusterAlgebra S := by
-  have hAU := s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S
-  rw [s.clusterAlgebra_eq_range_of_adjoin_eq_top S (hAU.trans hle) hT hmem,
-    s.upperClusterAlgebra_eq_range_of_adjoin_eq_top S hle hT fun r hr ↦ hAU (hmem r hr)]
-
-end Generators
 
 section Examples
 

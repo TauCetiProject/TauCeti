@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Cluster.Seed.Reindex
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.Cluster.UpperBound.Lattice
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # Upper bounds of realized cluster seeds
 
@@ -257,20 +259,8 @@ theorem upperBound_eq_range_of_adjoin_eq_top (s : Seed c row u B)
     (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
     {T : Set A} (hT : Algebra.adjoin R T = ⊤)
     (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
-    s.upperBound S = (IsScalarTower.toAlgHom R A B).range := by
-  refine le_antisymm hle ?_
-  rintro _ ⟨r, rfl⟩
-  have hr : r ∈ Algebra.adjoin R T := hT ▸ Algebra.mem_top
-  refine Algebra.adjoin_induction ?_ (fun c ↦ ?_) (fun _ _ _ _ ha hb ↦ ?_)
-    (fun _ _ _ _ ha hb ↦ ?_) hr
-  · exact fun x hx ↦ hmem x hx
-  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
-      ← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem (s.upperBound S) c
-  · simp only [map_add] at ha hb ⊢
-    exact Subalgebra.add_mem _ ha hb
-  · simp only [map_mul] at ha hb ⊢
-    exact Subalgebra.mul_mem _ ha hb
+    s.upperBound S = (IsScalarTower.toAlgHom R A B).range :=
+  Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT hmem
 
 /-- When `s.upperBound S ≤ A` and an `R`-algebra generating set of `A` lies in `s.upperBound S`,
 the upper bound is isomorphic to `A` as an `R`-algebra. -/
