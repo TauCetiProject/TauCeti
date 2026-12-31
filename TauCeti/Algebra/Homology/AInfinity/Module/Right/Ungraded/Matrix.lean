@@ -61,9 +61,10 @@ the matrix module over `X` of the matrix module of `Y`
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
 units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
 operations vanish when one input matrix has only units and zeros as entries
-(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). Along a matrix `β`,
-the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
-unit for the column `z` of `β` and fixes the `z`-component of the input; see
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). In characteristic two,
+along a matrix `β`, the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon
+as `ι s` is a cycle, is a right unit for the column `z` of `β` and fixes the `z`-component of the
+input; see
 `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
 
 Twisting the matrix module by the coefficient matrix of a type `D` structure gives the box tensor
@@ -84,17 +85,20 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   are sums over paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_lt`: the matrix operations vanish
-  when those of `M` do, and along matrices whose nonzero entries strictly increase a bounded
-  height.
+  when those of `M` do, and along `n` matrices whose nonzero entries strictly increase a height, if
+  `n` exceeds every height.
 * `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
   matrices vanish.
 * `TauCeti.ungradedMatrixAct_prod_apply`: path sums over a product are iterated path sums.
 * `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero` and
   `TauCeti.ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero`: the path sums along `n` copies of a
   matrix vanish exactly when its `n`-th power over the tensor algebra does.
+* `TauCeti.ungradedMatrixAct_update_eq_zero_of_map_ι_pow_eq_zero`: long path sums along a matrix
+  nilpotent over the tensor algebra still vanish after replacing one of its copies.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
-  matrix operations restrict along an embedding whose range no path enters, respectively leaves.
+  matrix operations restrict along an embedding whose range no path enters, respectively, on row
+  vectors supported on the range, along one whose range no path leaves.
 * `TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`: along block
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
@@ -104,7 +108,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
   of matrix modules over a product, in both directions, and along a bijection of the indices.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`:
-  twisting preserves the summands of the units.
+  in characteristic two, a cycle `ι s` that fixes a column of `β` and the corresponding component of
+  the input fixes that component of the twisted differential.
 
 ## References
 
@@ -422,6 +427,27 @@ theorem ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero {Γ : Matrix X X A} {n :
   refine Finset.sum_eq_zero fun a _ => ?_
   rw [← Finset.sum_filter, Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero h,
     LinearMap.zero_apply]
+
+variable {X} in
+/-- **Long path sums along a nilpotent matrix with one matrix replaced vanish.** If the `K`-th power
+of `Γ` with its entries read in the tensor algebra vanishes, so do the path sums of every
+multilinear map in `n ≥ 2 K` variables along `n` matrices all but one of which are `Γ`: one of the
+two sides of the slot `l` of the remaining matrix `E` contains `K` consecutive copies of `Γ`. -/
+theorem ungradedMatrixAct_update_eq_zero_of_map_ι_pow_eq_zero {Γ : Matrix X X A} {K : ℕ}
+    (h : Γ.map (TensorAlgebra.ι R) ^ K = 0) {n : ℕ} (hn : 2 * K ≤ n)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (l : Fin n)
+    (E : Matrix X X A) : ungradedMatrixAct X n f (Function.update (fun _ => Γ) l E) = 0 := by
+  rcases le_or_gt K l with hl | hl
+  · -- The window of the first `K` matrices.
+    refine ungradedMatrixAct_eq_zero_of_window (s := 0) (m := K) (by omega) (fun g => ?_) f
+    rw [← ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero h g]
+    exact congrArg _ (funext fun t =>
+      Function.update_of_ne (Fin.ne_of_val_ne (by have := t.isLt; simp only; omega)) _ _)
+  · -- The window of the `K` matrices after the slot `l`.
+    refine ungradedMatrixAct_eq_zero_of_window (s := l + 1) (m := K) (by omega) (fun g => ?_) f
+    rw [← ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero h g]
+    exact congrArg _ (funext fun t =>
+      Function.update_of_ne (Fin.ne_of_val_ne (by simp only; omega)) _ _)
 
 variable {X} in
 /-- **Path sums detect nilpotence over the tensor algebra.** If the path sums along `n` copies of

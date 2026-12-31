@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Permutations
 public import TauCeti.Combinatorics.Enumerative.IrreducibleLineSumCount
 public import TauCeti.Combinatorics.Enumerative.MagicSquare.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
-import TauCeti.Combinatorics.Enumerative.LineSumDecomposition
+import TauCeti.Combinatorics.Enumerative.RPartition.LineSum
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
@@ -92,20 +92,11 @@ theorem powFactorialEGF_two_sum_marginMatrices_prod_supportPartition_eq_exp (hr 
     powFactorialEGF 2 (fun n => ∑ A ∈ marginMatrices (fun _ : Fin n => r) (fun _ : Fin n => r),
         ∏ B ∈ A.supportPartition.parts, t #B.toLeft) =
       (exp K).subst (powFactorialEGF 2 fun n => irreducibleLineSumCount r n * t n) := by
-  rw [← powFactorialEGF_two_sum_finpartition_toLeft_toRight_eq_exp _ (by simp)]
+  rw [← powFactorialEGF_sum_rPartition_eq_exp 0 _ (by simp)]
   congr 1
   funext n
-  rw [sum_marginMatrices_prod_supportPartition hr fun B => t #B.toLeft, sum_filter]
-  refine sum_congr rfl fun P _ => ?_
-  split_ifs with hP
-  · refine prod_congr rfl fun B hB => ?_
-    rw [natCard_isIrreducibleLineSumComponent_univ (Fintype.card_coe _)
-      ((Fintype.card_coe _).trans (hP B hB).symm)]
-  · -- A block with more rows than columns, or fewer, carries no irreducible matrix.
-    obtain ⟨B, hB, hcard⟩ : ∃ B ∈ P.parts, #B.toLeft ≠ #B.toRight := by simpa using hP
-    refine prod_eq_zero hB ?_
-    rw [Nat.card_eq_zero.2 (.inl ⟨fun X => hcard ?_⟩), Nat.cast_zero, zero_mul]
-    simpa using X.property.isLineSumComponent.card_eq
+  simpa only [toLeft_disjSum] using
+    sum_marginMatrices_prod_supportPartition_eq_sum_rPartition hr fun B => t #B.toLeft
 
 /-- **Counting matrices by the sizes of their irreducible components.** For `r ≠ 0`, the number of
 `n × n` matrices of natural numbers with all row and column sums equal to `r` whose irreducible

@@ -41,6 +41,8 @@ section, is again second countable.
 * `ContMDiffMap.secondCountableTopology_manifoldWeakWhitney_of_sigmaCompact`: the weak Whitney
   topology is second countable on a sigma-compact manifold with locally compact model; it is a
   scoped instance in `TauCeti.ManifoldWeakWhitney`.
+* `ContMDiffMap.exists_seq_forall_isCompact_abs_sub_lt`: on a second countable real manifold, a
+  sequence of smooth functions approximates every smooth function uniformly on compact sets.
 
 ## References
 
@@ -51,7 +53,7 @@ section, is again second countable.
 public section
 
 open Set Topology
-open scoped Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap
 
@@ -92,5 +94,36 @@ theorem secondCountableTopology_manifoldWeakWhitney_of_sigmaCompact {n : WithTop
 
 scoped[TauCeti.ManifoldWeakWhitney] attribute [instance]
   ContMDiffMap.secondCountableTopology_manifoldWeakWhitney_of_sigmaCompact
+
+section Real
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [SecondCountableTopology M]
+
+/-- On a second countable manifold modelled on a finite-dimensional real space, there is a sequence
+of smooth real functions which approximates every smooth real function uniformly on every compact
+set. -/
+theorem exists_seq_forall_isCompact_abs_sub_lt :
+    ∃ g : ℕ → C^∞⟮I, M; ℝ⟯, ∀ (f : C^∞⟮I, M; ℝ⟯) (K : Set M), IsCompact K → ∀ ε > 0,
+      ∃ n, ∀ x ∈ K, |f x - g n x| < ε := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- A dense sequence among the smooth functions, in the compact-open topology.
+  let c (f : C^∞⟮I, M; ℝ⟯) : C(M, ℝ) := ⟨f, f.contMDiff.continuous⟩
+  have : Nonempty (range c) := ⟨⟨_, mem_range_self 0⟩⟩
+  choose g hg using fun n ↦ (TopologicalSpace.denseSeq (range c) n).property
+  refine ⟨g, fun f K hK ε hε ↦ ?_⟩
+  have hnhds : ∀ᶠ h : C(M, ℝ) in 𝓝 (c f), ∀ x ∈ K, dist (c f x) (h x) < ε :=
+    Metric.tendstoUniformlyOn_iff.1
+      (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 Filter.tendsto_id K hK) ε hε
+  obtain ⟨n, hn⟩ := (TopologicalSpace.denseRange_denseSeq (range c)).exists_mem_open
+    (isOpen_interior.preimage continuous_subtypeVal)
+    ⟨⟨_, mem_range_self f⟩, mem_interior_iff_mem_nhds.2 hnhds⟩
+  refine ⟨n, fun x hx ↦ ?_⟩
+  have h := interior_subset hn x hx
+  rwa [← hg n, Real.dist_eq] at h
+
+end Real
 
 end ContMDiffMap

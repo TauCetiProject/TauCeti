@@ -194,7 +194,8 @@ theorem _root_.IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure
     (maximalUnramifiedFrobenius K (PadicAlgCl p)).restrict_liftNormal (PadicAlgCl p)
   refine ⟨inertiaDegree ℚ_[p] K, φ, (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne',
     K.restrictScalars_mem_fixingSubgroup φK,
-    isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars, fun g hg ↦ ?_⟩
+    ValuationSubring.isFrob_restrictScalars_iff.mpr isFrob_liftNormal_maximalUnramifiedFrobenius,
+    fun g hg ↦ ?_⟩
   -- Pull density of `ℕ`-powers of Frobenius back along the open restriction `π`.
   have hclos_ur : π (K.fixingSubgroupEquiv ⟨g, hg⟩) ∈
       closure (Set.range (π φK ^ · : ℕ → Kur ≃ₐ[K] Kur)) := by
@@ -214,9 +215,8 @@ theorem _root_.IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure
   rintro _ ⟨x, ⟨k, hk⟩, rfl⟩
   refine ⟨k, ((φK ^ k)⁻¹ * x).restrictScalars ℚ_[p],
     K.restrictScalars_mem_fixingSubgroup _, ?_, ?_⟩
-  · rw [ValuationSubring.mem_inertiaGroup_iff]
-    refine ((ValuationSubring.mem_inertiaGroup_iff _ _).mp
-      (mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_)).restrictScalars
+  · refine ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr
+      (mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_)
     simp [π, Kur, map_mul, map_inv, map_pow, ← hk]
   · calc (AlgEquiv.restrictScalarsHom ℚ_[p]) x
         = (AlgEquiv.restrictScalarsHom ℚ_[p]) (φK ^ k * ((φK ^ k)⁻¹ * x)) := by

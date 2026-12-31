@@ -27,6 +27,8 @@ converges.
 * `TauCeti.apply_eq_apply_add_prodMk_zero_of_tendsto_sub`: the same for maps on a product
   translated in the first coordinate.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
+* `LipschitzOnWith.exists_eventually_norm_comp_le`: a Lipschitz map preserves eventual norm
+  bounds for functions eventually in its domain of Lipschitz continuity.
 * `LipschitzOnWith.norm_le_norm_zero_add_mul`: a map `K`-Lipschitz on a set containing `0` is
   bounded there by `‖f 0‖ + K ‖z‖`; `LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall`
   is the bound `‖f 0‖ + K r` on the closed ball of radius `r`.
@@ -98,6 +100,23 @@ theorem _root_.LipschitzWith.norm_comp {α F : Type*} [PseudoEMetricSpace α]
     LipschitzWith K fun x ↦ ‖u x‖ := by
   simpa only [one_mul, Function.comp_def] using
     (lipschitzWith_one_norm : LipschitzWith 1 (norm : F → ℝ)).comp hu
+
+/-- A function eventually bounded in norm and eventually in `s` remains eventually bounded
+after composition with a map Lipschitz on `s`. -/
+theorem _root_.LipschitzOnWith.exists_eventually_norm_comp_le {α E F : Type*}
+    [SeminormedAddGroup E] [SeminormedAddGroup F] {l : Filter α} {K : ℝ≥0}
+    {f : E → F} {s : Set E} {g : α → E} {M : ℝ} (hf : LipschitzOnWith K f s)
+    (hs : ∀ᶠ z in l, g z ∈ s) (hg : ∀ᶠ z in l, ‖g z‖ ≤ M) :
+    ∃ B, ∀ᶠ z in l, ‖f (g z)‖ ≤ B := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact ⟨0, eventually_bot⟩
+  obtain ⟨x, hx⟩ := hs.exists
+  refine ⟨‖f (g x)‖ + K * (M + ‖g x‖), ?_⟩
+  filter_upwards [hg, hs] with z hz hzs
+  apply norm_le_norm_add_const_of_dist_le
+  refine (hf.dist_le_mul _ hzs _ hx).trans ?_
+  gcongr
+  exact (dist_le_norm_add_norm _ _).trans (by gcongr)
 
 /-- A map that is `K`-Lipschitz on a set containing `0` is bounded at each point `z` of the set by
 its norm at `0` plus `K ‖z‖`. -/

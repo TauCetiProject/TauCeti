@@ -12,9 +12,10 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Ba
 /-!
 # Finiteness of the homology of a finite group
 
-Let `G` be a finite group. In each degree `n` the inhomogeneous chains `Cₙ(G, A) = Gⁿ →₀ A` of a
-finitely generated representation `A` over a noetherian ring `k` form a finitely generated
-`k`-module, so every homology group `Hₙ(G, A)` is a finitely generated `k`-module.
+Let `G` be a finite group and `A` a `k`-linear representation of `G` whose underlying `k`-module
+is noetherian. In each degree `n` the inhomogeneous chains `Cₙ(G, A) = Gⁿ →₀ A` form a finite
+direct sum of copies of `A`, hence are noetherian. Their subquotient `Hₙ(G, A)` is therefore
+a finitely generated `k`-module.
 
 Over `ℤ` this combines with the fact that positive-degree homology of a finite group is killed by
 the order of the group (`groupHomology.natCard_nsmul_eq_zero`): a finitely generated torsion
@@ -25,8 +26,8 @@ finite in every positive degree; for `n + 1 = 2` this is the finiteness of the S
 
 ## Main results
 
-* `groupHomology.moduleFinite`: the homology of a finite group with coefficients in a finitely
-  generated representation over a noetherian ring is finitely generated in every degree.
+* `groupHomology.moduleFinite`: the homology of a finite group with coefficients in a noetherian
+  `k`-module is finitely generated over `k` in every degree.
 * `groupHomology.finite_succ`: the positive-degree homology of a finite group with coefficients
   in a finitely generated integral representation is finite.
 
@@ -41,13 +42,13 @@ universe u
 
 namespace groupHomology
 
-/-- The homology of a finite group with coefficients in a finitely generated representation over
-a noetherian ring is a finitely generated module in every degree. -/
-instance moduleFinite {k G : Type u} [CommRing k] [IsNoetherianRing k] [Group G] [Finite G]
-    (A : Rep k G) [Module.Finite k A] (n : ℕ) : Module.Finite k (groupHomology A n) :=
-  -- The `n`-chains `Gⁿ →₀ A` are the middle term of the short complex computing `Hₙ(G, A)`.
+/-- If a finite group `G` acts `k`-linearly on a noetherian `k`-module `A`, then `Hₙ(G, A)` is
+finitely generated over `k` in every degree `n`. -/
+instance moduleFinite {k G : Type u} [CommRing k] [Group G] [Finite G] (A : Rep k G)
+    [IsNoetherian k A] (n : ℕ) : Module.Finite k (groupHomology A n) :=
+  -- Since `Gⁿ` is finite, the `n`-chains `Gⁿ →₀ A` identify with the product `Gⁿ → A`.
   have : IsNoetherian k ((inhomogeneousChains A).sc n).X₂ :=
-    inferInstanceAs (IsNoetherian k ((Fin n → G) →₀ A))
+    isNoetherian_of_linearEquiv (Finsupp.linearEquivFunOnFinite k A (Fin n → G)).symm
   ((inhomogeneousChains A).sc n).finite_homology
 
 /-- The positive-degree homology of a finite group with coefficients in a finitely generated

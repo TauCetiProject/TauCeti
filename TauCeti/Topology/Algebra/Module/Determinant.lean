@@ -69,6 +69,7 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   `ContinuousLinearMap.det_one_sub_prodMap_ne_zero_of_not_hasEigenvalue`: for `S` with no real
   eigenvalue in `[0, 1]` and `N` with no real eigenvalue `μ ≥ 1`,
   `sgn det (1 - S × N) = (-1) ^ (dim V) * sgn det S`, and this determinant is nonzero.
+* `ContinuousLinearEquiv.det_coe_smulLeft`: the determinant of scalar multiplication by a unit.
 * `ContinuousLinearEquiv.det_piCongrRight`, `ContinuousLinearEquiv.det_negCoord`: the determinants
   of a coordinatewise continuous linear equivalence and of a single-coordinate negation.
 * `ContinuousLinearMap.exists_le_norm_det_id_sub_smul`: over `ℝ` or `ℂ`, the second-order lower
@@ -339,6 +340,21 @@ theorem continuousOn_normalizeDet :
 end NormalizeDet
 
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+  [TopologicalSpace M] [ContinuousConstSMul R M]
+
+/-- The scalar equivalence `smulLeft u` of a unit `u` of a commutative ring acting on a free
+module has determinant `u ^ rank`. -/
+theorem det_coe_smulLeft (u : Rˣ) :
+    LinearMap.det ((smulLeft u : M ≃L[R] M) : M →ₗ[R] M) = (u : R) ^ Module.finrank R M := by
+  have h : ((smulLeft u : M ≃L[R] M) : M →ₗ[R] M) = (u : R) • LinearMap.id :=
+    LinearMap.ext fun v ↦ by simp [Units.smul_def]
+  rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
+
+end ContinuousLinearEquiv
 
 namespace ContinuousLinearEquiv
 
