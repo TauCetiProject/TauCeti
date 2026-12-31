@@ -88,6 +88,11 @@ theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (ini
     (initialSegment x n)[i] = x i := by
   simp [initialSegment]
 
+/-- An initial segment of `x` is the image of `List.range n` under `x`. -/
+theorem initialSegment_eq_range_map (x : ℕ → A) (n : ℕ) :
+    initialSegment x n = (List.range n).map x :=
+  List.ext_getElem (by simp) fun i _ _ => by simp
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
