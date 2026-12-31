@@ -39,8 +39,10 @@ the cluster of the origin is the whole space.
 
 ## Main results
 
-* `MeasureTheory.Measure.tendsto_renormProb_atTop`: the renormalisation probability tends to `0` at
-  large scales when the intensity is small.
+* `MeasureTheory.Measure.tendsto_renormProb_atTop`,
+  `MeasureTheory.Measure.tendsto_renormProb_atTop_of_volume`: the renormalisation probability tends
+  to `0` at large scales when the intensity is small, for a norm and its Haar measures, and for a
+  Euclidean space.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_eq_zero`,
   `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_eq_zero_of_volume`: no
   percolation at small intensity, for a norm and its Haar measures, and for a Euclidean space.
@@ -133,6 +135,32 @@ theorem tendsto_renormProb_atTop [IsFiniteMeasure ν]
     gcongr
     exact Measure.restrict_le_self
 
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+variable (E) in
+/-- For Lebesgue measure on a Euclidean space, the volume of the ball of radius `100` in the
+condition on the intensity is at most `3381 ^ d`. -/
+private theorem mul_volume_ball_mul_le (a b : ℝ≥0∞) :
+    4 * 3381 ^ finrank ℝ E * (a * volume (ball (0 : E) 100) * b) ≤
+      4 * 3381 ^ (2 * finrank ℝ E) * (a * b) := by
+  have hball : volume (ball (0 : E) 100) ≤ 3381 ^ finrank ℝ E :=
+    (TauCeti.volume_ball_le_ofReal_two_mul_pow (0 : E) _).trans (by gcongr; norm_num)
+  calc 4 * 3381 ^ finrank ℝ E * (a * volume (ball (0 : E) 100) * b)
+      ≤ 4 * 3381 ^ finrank ℝ E * (a * 3381 ^ finrank ℝ E * b) := by gcongr
+    _ = _ := by ring
+
+/-- **Decay of the renormalisation probability**, for Lebesgue measure on a Euclidean space: the
+condition is `4 * 3381 ^ (2 * d) * (γ * ∫ ρ ^ d ν(dρ)) < 1`. -/
+theorem tendsto_renormProb_atTop_of_volume [IsFiniteMeasure ν]
+    (h : 4 * 3381 ^ (2 * finrank ℝ E) * (γ * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) < 1) :
+    Tendsto ((volume : Measure E).renormProb γ ν) atTop (𝓝 0) :=
+  tendsto_renormProb_atTop ((mul_volume_ball_mul_le E _ _).trans_lt h)
+
+end InnerProductSpace
+
 end MeasureTheory.Measure
 
 /-! ### No percolation at small intensity -/
@@ -161,15 +189,8 @@ theorem IsPoissonRandomMeasure.measure_percolates_eq_zero_of_volume {E : Type*}
     [BorelSpace E] {N : Ω → Measure (E × ℝ)}
     (hN : IsPoissonRandomMeasure P N (γ • (volume : Measure E).prod ν))
     (h : 4 * 3381 ^ (2 * finrank ℝ E) * (γ * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) < 1) :
-    P {ω | (N ω).Percolates} = 0 := by
-  refine hN.measure_percolates_eq_zero (lt_of_le_of_lt ?_ h)
-  have hball : volume (ball (0 : E) 100) ≤ 3381 ^ finrank ℝ E :=
-    (volume_ball_le_ofReal_two_mul_pow (0 : E) _).trans (by gcongr; norm_num)
-  calc 4 * 3381 ^ finrank ℝ E * (γ * volume (ball (0 : E) 100) *
-        ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν)
-      ≤ 4 * 3381 ^ finrank ℝ E * (γ * 3381 ^ finrank ℝ E *
-        ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) := by gcongr
-    _ = _ := by ring
+    P {ω | (N ω).Percolates} = 0 :=
+  hN.measure_percolates_eq_zero ((mul_volume_ball_mul_le E _ _).trans_lt h)
 
 end TauCeti.Probability
 
@@ -194,6 +215,23 @@ theorem booleanSubcriticalConstant_ne_zero (d : ℕ) : booleanSubcriticalConstan
 theorem booleanSubcriticalConstant_ne_top (d : ℕ) : booleanSubcriticalConstant d ≠ ∞ := by
   simp [booleanSubcriticalConstant_def]
 
+/-- The condition `a < booleanSubcriticalConstant d` without the inverse in the constant. -/
+theorem lt_booleanSubcriticalConstant_iff {d : ℕ} {a : ℝ≥0∞} :
+    a < booleanSubcriticalConstant d ↔ 4 * 3381 ^ (2 * d) * a < 1 := by
+  rw [booleanSubcriticalConstant_def, ← one_div, mul_comm (4 * 3381 ^ (2 * d)) a]
+  exact ENNReal.lt_div_iff_mul_lt (.inl (by simp)) (.inl (by finiteness))
+
+/-- When the radius has a finite moment of order `d`, all sufficiently small intensities satisfy
+the condition `γ * ∫ (max ρ 0) ^ d ν(dρ) < booleanSubcriticalConstant d`. -/
+theorem eventually_mul_lt_booleanSubcriticalConstant {d : ℕ} {ν : Measure ℝ}
+    (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞) :
+    ∀ᶠ γ : ℝ≥0 in 𝓝 0,
+      (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d := by
+  have ht : Tendsto (fun γ : ℝ≥0 ↦ (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν) (𝓝 0) (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_coe.2 (tendsto_id (x := 𝓝 (0 : ℝ≥0))))
+      (.inr hν)
+  exact ht.eventually_lt_const (pos_iff_ne_zero.2 (booleanSubcriticalConstant_ne_zero d))
+
 variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [IsFiniteMeasure ν]
 
 /-- **No percolation below the explicit constant**: if `γ * ∫ ρ ^ d ν(dρ)` is less than
@@ -203,10 +241,7 @@ theorem booleanLaw_setOf_percolates_eq_zero_of_mul_lt
     (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) :
     booleanLaw d γ ν {μ | μ.Percolates} = 0 := by
   refine (isPoissonRandomMeasure_booleanLaw d γ ν).measure_percolates_eq_zero_of_volume ?_
-  rw [finrank_euclideanSpace_fin]
-  rw [booleanSubcriticalConstant_def, ← one_div] at h
-  rw [mul_comm]
-  exact (ENNReal.lt_div_iff_mul_lt (.inl (by simp)) (.inl (by finiteness))).1 h
+  simpa using lt_booleanSubcriticalConstant_iff.1 h
 
 variable (d ν) in
 /-- **A lower bound for the critical intensity**: it is at least
