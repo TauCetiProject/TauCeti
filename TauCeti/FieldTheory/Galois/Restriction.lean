@@ -44,6 +44,8 @@ restriction, and conjugation transport properties.
 * `AlgHom.restrictNormalHom_id`: restriction along the identity is the identity.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
+* `AlgHom.restrictNormalHom_eq_autCongr_comp`: restriction along `f` is restriction to the
+  intermediate field `f.fieldRange`, transported along the isomorphism `M ≃ f.fieldRange`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
   intermediate field exactly when its restriction does.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
@@ -226,6 +228,16 @@ theorem IntermediateField.restrictNormalHom_val (L : IntermediateField F K) [Nor
     L.val.restrictNormalHom = AlgEquiv.restrictNormalHom L :=
   MonoidHom.ext fun σ ↦ L.val.restrictNormalHom_eq_iff.2 fun x ↦
     (AlgEquiv.restrictNormal_commutes σ L x).symm
+
+/-- **Restriction factors through the image.** Restriction along an embedding `f` of a normal
+extension is restriction to the intermediate field `f.fieldRange`, transported along the isomorphism
+of `M` with it. The ambient extension `K/F` need not be normal. -/
+theorem AlgHom.restrictNormalHom_eq_autCongr_comp (f : M →ₐ[F] K) [Normal F M] :
+    f.restrictNormalHom = (f.equivFieldRange.symm.autCongr : Gal(f.fieldRange/F) →* Gal(M/F)).comp
+      (AlgEquiv.restrictNormalHom f.fieldRange) :=
+  MonoidHom.ext fun σ ↦ f.restrictNormalHom_eq_iff.2 fun x ↦ by
+    simpa [← AlgHom.equivFieldRange_apply_coe] using
+      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
 
 /-- An automorphism of `K` fixes an intermediate field `L'` of a normal intermediate field `L`
 exactly when its restriction to `L` does. -/
