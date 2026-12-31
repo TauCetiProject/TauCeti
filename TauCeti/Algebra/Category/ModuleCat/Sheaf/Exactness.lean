@@ -170,24 +170,28 @@ lemma mem_ker_sheafCompose_forget₂_map_iff {U V : C} (i : U ⟶ V)
 
 end
 
-variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type r} [Ring R]
+variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v} [Ring R]
 
-attribute [local instance] ModuleCat.hasLimitsOfSize
-
-variable [HasSheafify J (ModuleCat.{v} R)] [J.WEqualsLocallyBijective (ModuleCat.{v} R)]
-
-/-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves
-epimorphisms: both epimorphisms of sheaves of modules and of abelian sheaves are the locally
-surjective morphisms. -/
-instance preservesEpimorphisms_sheafCompose_forget₂_moduleCat :
-    (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).PreservesEpimorphisms where
+/-- The sectionwise forgetful functor preserves epimorphisms even when the scalar
+universe differs from the site universe, provided the module sheafification is available
+and detects local bijectivity. -/
+theorem preservesEpimorphisms_sheafCompose_forget₂_moduleCat_of_sheafify
+    {B : Type r} [Ring B] [HasSheafify J (ModuleCat.{v} B)]
+    [J.WEqualsLocallyBijective (ModuleCat.{v} B)] :
+    (sheafCompose J (forget₂ (ModuleCat.{v} B) AddCommGrpCat.{v})).PreservesEpimorphisms where
   preserves g _ := by
     have : IsLocallySurjective g := (isLocallySurjective_iff_epi' (φ := g)).2 inferInstance
-    -- the sections and the maps on sections are the same before and after forgetting
+    -- The maps on sections agree before and after forgetting.
     have : IsLocallySurjective
-        ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map g) :=
+        ((sheafCompose J (forget₂ (ModuleCat.{v} B) AddCommGrpCat.{v})).map g) :=
       ⟨fun s ↦ Presheaf.imageSieve_mem J g.hom s⟩
     infer_instance
+
+/-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves
+epimorphisms. -/
+instance preservesEpimorphisms_sheafCompose_forget₂_moduleCat :
+    (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).PreservesEpimorphisms :=
+  preservesEpimorphisms_sheafCompose_forget₂_moduleCat_of_sheafify
 
 /-- Forgetting the module structures of a short exact sequence of sheaves of `R`-modules
 sectionwise leaves a short exact sequence of abelian sheaves. -/

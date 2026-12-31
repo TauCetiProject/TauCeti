@@ -203,6 +203,9 @@ private theorem augmentedSingularZeroCochains_sheaf_exact [LocallyPathConnectedS
     exact ⟨V, i, ⟨a, ha⟩, hxV⟩
   have h' : ((S.map (presheafToSheaf J (ModuleCat.{u} k))).map L).Exact :=
     ShortComplex.exact_of_iso (S.mapNatIso e) h
+  have : L.PreservesEpimorphisms :=
+    Sheaf.preservesEpimorphisms_sheafCompose_forget₂_moduleCat_of_sheafify
+  have : L.PreservesHomology := Functor.preservesHomology_of_preservesEpis_and_kernels _
   exact (ShortComplex.exact_map_iff_of_faithful _ L).1 h'
 
 private theorem singularCochainPresheafAugmentation_sheaf_mono :
