@@ -275,16 +275,14 @@ theorem IsFutureCausalCurve.exists_lorentzianLength_eq_add
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureCausalCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureCausalCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  have hbd : b ≤ b + (d - c) := by linarith [hδ.lt]
-  refine ⟨fun t ↦ if t ≤ b then γ t else δ (t + (c - b)), a, b + (d - c), by simp [hγ.lt.le],
-    ?_, hγ.if_le hδ' (by simp [h]), ?_⟩
-  · simp only [show ¬b + (d - c) ≤ b by linarith [hδ.lt], ite_false]
-    exact congrArg δ (by ring)
-  · rw [lorentzianLength_if_le g hγ.lt.le hbd
-      hγ.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
-      hδ'.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn,
-      lorentzianLength_comp_add_right]
-    congr 2 <;> ring
+  refine exists_of_if_le_comp_add (P := fun η a' b' ↦ τ.IsFutureCausalCurve η a' b' ∧
+    lorentzianLength g η a' b' = lorentzianLength g γ a b + lorentzianLength g δ c d)
+    hγ.lt.le hδ.lt ⟨hγ.if_le hδ' (by simp [h]), ?_⟩
+  rw [lorentzianLength_if_le g hγ.lt.le hδ'.lt.le
+    hγ.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
+    hδ'.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn,
+    lorentzianLength_comp_add_right]
+  congr 2 <;> ring
 
 /-- **The length of a future-directed timelike piecewise `C¹` curve is positive.** -/
 theorem IsFutureTimelikeCurve.lorentzianLength_pos (h : τ.IsFutureTimelikeCurve γ a b) :

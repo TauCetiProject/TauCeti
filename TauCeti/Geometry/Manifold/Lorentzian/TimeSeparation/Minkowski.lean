@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeSeparation.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
-import TauCeti.Geometry.Manifold.Lorentzian.Causal.Minkowski
 import TauCeti.Geometry.Manifold.Lorentzian.Curve.Length.Minkowski
 import TauCeti.Geometry.Manifold.Lorentzian.Curve.Minkowski
 
@@ -73,8 +72,7 @@ theorem timeSeparation_minkowskiTimeOrientation_self (p : ℝ × E) :
 /-- The time separation from the origin to the timelike point `(2, 0)` is `2`. -/
 example : (minkowskiTimeOrientation ℝ k).timeSeparation 0 (2, 0) = 2 := by
   rw [timeSeparation_minkowskiTimeOrientation (by simp)]
-  norm_num
-  rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+  norm_num [Real.sqrt_eq_iff_mul_self_eq]
 
 /-- The time separation from the origin to the null point `(1, 1)` is `0`. -/
 example : (minkowskiTimeOrientation ℝ k).timeSeparation 0 (1, 1) = 0 := by

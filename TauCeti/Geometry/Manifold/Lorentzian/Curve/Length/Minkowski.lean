@@ -86,7 +86,7 @@ private theorem sqrt_mul_lorentzianLength_le_of_isFutureCausalCurve
   -- The continuous linear functional `-η(u, ·)`.
   let ℓ : ℝ × E →L[ℝ] ℝ := -lorentzForm u
   have hℓ (v : ℝ × E) : ℓ v = -minkowskiForm E u v := by
-    simp [ℓ]
+    simp only [ℓ, neg_apply, lorentzForm_apply, minkowskiForm_apply]
     ring
   calc √(-minkowskiForm E u u) * lorentzianLength (minkowskiMetric E k) γ a b
       = ∫ t in a..b, √(-minkowskiForm E u u) *

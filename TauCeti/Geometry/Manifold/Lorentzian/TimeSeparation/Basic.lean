@@ -38,6 +38,8 @@ The following are in the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrient
 
 * `IsFutureCausalCurve.ofReal_lorentzianLength_le_timeSeparation`: the length of a causal curve is
   at most the time separation of its endpoints.
+* `timeSeparation_le_iff` and `lt_timeSeparation_iff`: comparisons with the time separation in
+  terms of the lengths of causal curves.
 * `timeSeparation_eq_zero_of_notMem_causalFuture` and
   `timeSeparation_pos_of_mem_chronologicalFuture`: vanishing outside `J⁺(p)` and positivity on
   `I⁺(p)`.
@@ -84,11 +86,21 @@ theorem timeSeparation_le_iff {c : ENNReal} :
       ENNReal.ofReal (lorentzianLength g γ a b) ≤ c := by
   simp only [timeSeparation, iSup_le_iff, and_imp]
 
+/-- **Characterization of the time separation from below**: `c < τ(p, q)` iff some
+future-directed causal curve from `p` to `q` has length greater than `c`. -/
+theorem lt_timeSeparation_iff {c : ENNReal} :
+    c < τ.timeSeparation p q ↔ ∃ γ a b, γ a = p ∧ γ b = q ∧ τ.IsFutureCausalCurve γ a b ∧
+      c < ENNReal.ofReal (lorentzianLength g γ a b) := by
+  simp only [timeSeparation, lt_iSup_iff, exists_prop, and_assoc]
+
+/-- The future-directed causal curves from `p` to `q`, each given with its parameter interval. -/
+private abbrev CausalCurveBetween (τ : g.TimeOrientation) (p q : M) : Type _ :=
+  {c : (ℝ → M) × ℝ × ℝ // c.1 c.2.1 = p ∧ c.1 c.2.2 = q ∧ τ.IsFutureCausalCurve c.1 c.2.1 c.2.2}
+
 /-- The time separation as a supremum over the type of future-directed causal curves from `p` to
 `q`, each given with its parameter interval. -/
 private theorem timeSeparation_eq_iSup_subtype :
-    τ.timeSeparation p q = ⨆ c : {c : (ℝ → M) × ℝ × ℝ //
-        c.1 c.2.1 = p ∧ c.1 c.2.2 = q ∧ τ.IsFutureCausalCurve c.1 c.2.1 c.2.2},
+    τ.timeSeparation p q = ⨆ c : CausalCurveBetween τ p q,
       ENNReal.ofReal (lorentzianLength g c.val.1 c.val.2.1 c.val.2.2) := by
   refine le_antisymm (timeSeparation_le_iff.2 fun γ a b ha hb h ↦
     le_iSup_of_le ⟨(γ, a, b), ha, hb, h⟩ le_rfl) (iSup_le fun c ↦ ?_)
@@ -158,10 +170,8 @@ theorem timeSeparation_add_timeSeparation_le (hq : q ∈ τ.causalFuture p)
   obtain ⟨γ₀, a₀, b₀, hγ₀⟩ := hpq
   obtain ⟨δ₀, c₀, d₀, hδ₀⟩ := hqr
   rw [timeSeparation_eq_iSup_subtype, timeSeparation_eq_iSup_subtype]
-  have := Nonempty.intro (⟨(γ₀, a₀, b₀), hγ₀⟩ : {c : (ℝ → M) × ℝ × ℝ //
-    c.1 c.2.1 = p ∧ c.1 c.2.2 = q ∧ τ.IsFutureCausalCurve c.1 c.2.1 c.2.2})
-  have := Nonempty.intro (⟨(δ₀, c₀, d₀), hδ₀⟩ : {c : (ℝ → M) × ℝ × ℝ //
-    c.1 c.2.1 = q ∧ c.1 c.2.2 = r ∧ τ.IsFutureCausalCurve c.1 c.2.1 c.2.2})
+  have := Nonempty.intro (⟨(γ₀, a₀, b₀), hγ₀⟩ : CausalCurveBetween τ p q)
+  have := Nonempty.intro (⟨(δ₀, c₀, d₀), hδ₀⟩ : CausalCurveBetween τ q r)
   refine ENNReal.iSup_add_iSup_le fun ⟨⟨γ, a, b⟩, ha, hb, hγ⟩ ⟨⟨δ, c, d⟩, hc, hd, hδ⟩ ↦ ?_
   obtain ⟨η, a', b', hηa, hηb, hη, hL⟩ :=
     hγ.exists_lorentzianLength_eq_add hδ (hb.trans hc.symm)

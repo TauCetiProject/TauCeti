@@ -64,6 +64,10 @@ For each of the two classes, with the names for causal curves:
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.map`: the image of a curve
   that is future-directed for a pulled-back time orientation.
 
+Finally, `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_of_if_le_comp_add` turns a
+property of the concatenation of two curves, the second translated to start where the first ends,
+into a property of some curve between the outer endpoints.
+
 ## References
 
 * J. D. E. Grant, M. Kunzinger, C. Sämann, R. Steinbauer, *The future is not always open*, Lett.
@@ -270,6 +274,19 @@ theorem isFutureTimelikeLipschitzCurve_comp_add_right_iff (c : ℝ) :
     τ.IsFutureTimelikeLipschitzCurve (fun t ↦ γ (t + c)) a b ↔
       τ.IsFutureTimelikeLipschitzCurve γ (a + c) (b + c) :=
   isLipschitzCurveWithVelocityIn_comp_add_right_iff c
+
+omit [TopologicalSpace M] in
+/-- Concatenating a curve `γ` on `[a, b]` with a curve `δ` on `[c, d]` whose parameter is translated
+so that it starts at time `b`: if the concatenation has the property `P` on `[a, b + (d - c)]`,
+then some curve with the property `P` runs from `γ a` to `δ d`. -/
+theorem exists_of_if_le_comp_add {P : (ℝ → M) → ℝ → ℝ → Prop}
+    (hab : a ≤ b) (hcd : c < d)
+    (h : P (fun t ↦ if t ≤ b then γ t else δ (t + (c - b))) a (b + (d - c))) :
+    ∃ η a' b', η a' = γ a ∧ η b' = δ d ∧ P η a' b' := by
+  refine ⟨_, a, b + (d - c), ?_, ?_, h⟩
+  · simp [hab]
+  · simp only [show ¬b + (d - c) ≤ b by linarith, ite_false]
+    exact congrArg δ (by ring)
 
 /-! ### Images under maps preserving the metric -/
 
