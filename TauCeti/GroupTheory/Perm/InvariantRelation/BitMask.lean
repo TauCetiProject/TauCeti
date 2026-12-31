@@ -45,11 +45,11 @@ product bounds the order of the group (`TauCeti.natCard_le_prod_bitRowCellSizes`
 
 ## Main declarations
 
-* `TauCeti.testBit_bitRow_apply_apply_of_deltaSwaps`: a permutation preserves the relation when a
-  composition of delta swaps moves the bits of a mask as the permutation moves the points, and
-  sends the row of every point to the row of its image; `TauCeti.bitRowCheck` and
-  `TauCeti.testBit_bitRow_apply_apply_of_all_bitRowCheck` give the form that the kernel can
-  evaluate. For a few thousand points the check on blocks of rows in
+* `TauCeti.testBit_bitRow_apply_apply_of_deltaSwaps`: a permutation preserves the relation when the
+  rows are masks of `n` bits and a composition of delta swaps moves the bits of a mask as the
+  permutation moves the points, and sends the row of every point to the row of its image;
+  `TauCeti.bitRowCheck` and `TauCeti.testBit_bitRow_apply_apply_of_all_bitRowCheck` give the form
+  that the kernel can evaluate. For a few thousand points the check on blocks of rows in
   `TauCeti/GroupTheory/Perm/InvariantRelation/BitMask/Blocks.lean` takes fewer steps.
 * `TauCeti.bitRowWalk`, `TauCeti.bitRowWalkRow`: the rows of the points of an orbit, computed by
   the kernel from the row of one point.

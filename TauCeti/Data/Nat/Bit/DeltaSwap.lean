@@ -48,9 +48,9 @@ known to move the bits as `σ` does as soon as it has been evaluated at the `n` 
 * `Nat.testBit_deltaSwaps_of_two_pow`: a composition of delta swaps that sends `2 ^ i` to
   `2 ^ σ i` for every `i < n`, with `σ` injective there, moves bit `i` of every `x < 2 ^ n` to
   bit `σ i`.
-* `Nat.bitField_deltaSwaps_repeatDeltaSwaps`: a composition of delta swaps with repeated masks
-  acts on each field of a number as the composition itself, if no delta swap reaches beyond a
-  field. The number of its steps does not depend on the number of fields.
+* `Nat.bitField_deltaSwaps_repeatDeltaSwaps`: a composition of delta swaps with masks repeated in
+  `r` fields acts on each of the first `r` fields of a number as the composition itself, if no delta
+  swap reaches beyond a field. The number of its steps does not depend on `r`.
 
 ## References
 

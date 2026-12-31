@@ -54,9 +54,10 @@ of `4060` bits in `23` steps, as a network of delta swaps (`Nat.benesDeltaSwaps`
 shifts `2048, 1024, …, 2, 1, 2, …, 1024, 2048`, whose masks route the permutation through a
 Beneš network; the four tables `swapMasksALow`, …, `swapMasksBHigh` hold the masks. No property
 of the routing is proved: by `TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck` it is enough
-that the network sends the bit of every point to the bit of its image and the row of every point
-to the row of its image, and the kernel checks this for each of the `4060` points. It applies the
-network to `64` rows at once, as fields of one number.
+that the rows are masks of `4060` bits (`row_lt`), and that the network sends the bit of every point
+to the bit of its image and the row of every point to the row of its image. The kernel checks the
+second condition for each of the `4060` points. It applies the network to `64` rows at once, as
+fields of one number.
 
 The rows are not stored. They are computed from the row of the point `0` by the walk
 `TauCeti.bitRowBlocksWalk`, which applies one of the two networks to `64` rows at each step;

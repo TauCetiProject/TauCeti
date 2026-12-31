@@ -25,8 +25,9 @@ of them at once.
 
 ## Main declarations
 
-* `TauCeti.bitRowBlocksCheck`, `TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck`: a
-  permutation preserves the relation when this check holds.
+* `TauCeti.bitRowBlocksCheck`, `TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck`: if the
+  rows are masks of `n` bits and this check holds, the permutation preserves the relation. The check
+  does not include the condition on the rows, which has to be proved separately.
 * `TauCeti.bitRowBlocksCheck_eq_true_iff`, `TauCeti.bitRowBlockCheck_eq_true_iff`: the bounds and
   the equations between packed numbers that the check consists of.
 * `TauCeti.bitRowBlocksWalk`, `TauCeti.bitRowBlocksWalkRow`: the rows of the points of an orbit,
@@ -47,8 +48,8 @@ three more parameters.
   fewer steps, but their numbers need more memory. The order proofs of `Fi₂₂` and `Ru`, with `3510`
   and `4060` points, use `r = m = 8`.
 
-The check includes the conditions on these parameters. The choice of the walk is independent of the
-choice of the check: a check only needs rows of `n` bits.
+The check includes the conditions on these parameters, but not that the rows are masks of `n` bits,
+which both checks need. The choice of the walk is independent of the choice of the check.
 -/
 
 public section
@@ -107,13 +108,17 @@ theorem deltaSwaps_apply_of_bitRowBlockCheck [NeZero n] {w r m : ℕ} (hrm : 0 <
     Nat.bitField_packRows (fun _ _ ↦ hf _) hj, Nat.bitField_packRows (fun _ _ ↦ hf _) hj] at h'
   simpa only [Nat.div_add_mod, Fin.ofNat_val_eq_self] using h'
 
-/-- The check that the composition `l` of delta swaps sends the bit of every point to the bit of its
-image under the permutation `g`, and the row of every point to the row of its image
-(`TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck`). It includes that the blocks are not
-empty, that `n ≤ w`, and that the delta swaps exchange bits among the first `w` only. The delta
-swaps are applied to `r * m` masks at once, as fields of width `w` of one number
-(`TauCeti.bitRowBlockCheck`). The body is exposed so that the kernel can evaluate the check in
-importing modules. -/
+/-- The check, on blocks of `r * m` points, of the composition `l` of delta swaps against the
+permutation `g`. It consists of the bounds that the blocks are not empty, that `n ≤ w`, and that the
+delta swaps exchange bits among the first `w` only, and of the equations
+`TauCeti.bitRowBlockCheck` for the bits of the points and for the rows, where the delta swaps are
+applied to `r * m` masks at once, as fields of width `w` of one number.
+
+The check does not include that the rows are masks of `n` bits; this has to be proved separately.
+For such rows the check says that `l` sends the bit of every point to the bit of its image under
+`g`, and the row of every point to the row of its image, so that `g` preserves the relation
+(`TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck`). The body is exposed so that the kernel
+can evaluate the check in importing modules. -/
 @[expose] def bitRowBlocksCheck [NeZero n] (row : ℕ → ℕ) (w r m : ℕ) (l : List (ℕ × ℕ))
     (g : Equiv.Perm (Fin n)) : Bool :=
   Nat.blt 0 (r * m) && Nat.ble n w && (l.all fun p ↦ Nat.blt (Nat.shiftLeft p.1 p.2) (2 ^ w)) &&
