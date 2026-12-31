@@ -200,8 +200,7 @@ theorem IsArborescence.dist_parentGraph_eq_add_one (hp : IsArborescence r p) {v 
       omega
 
 /-- If the root is its own parent, following parents `k` times from a vertex `v` leads to a vertex
-at distance at most `k` from `v`. The inequality is strict when the root is reached in fewer than
-`k` steps. -/
+at distance at most `k` from `v`. -/
 theorem dist_parentGraph_iterate_le (hr : p r = r) (k : ℕ) (v : V) :
     (parentGraph r p).dist v (p^[k] v) ≤ k := by
   refine ENat.toNat_le_of_le_natCast ?_

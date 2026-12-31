@@ -7,10 +7,14 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 import TauCeti.Algebra.Module.Torsion.ScalarAction
+import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.HalfAlgebra.Rename
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ExtremalMonomial
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
@@ -38,9 +42,11 @@ The left ideal is the annihilator of the highest vector `u_λ` of `V(λ)`, for t
 datum with simple roots `i` and `j` (`negativeHalf_smul_highestVector_eq_zero_iff`), so the two
 monomials have to be compared on `u_λ`.
 
-* Both send `u_λ` to a nonzero vector of the extremal weight space `V(λ)_(w₀λ)`, which is a line, so
-  the two vectors are proportional. This rests on the twist of `V(λ)` by the braid operators
-  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist`).
+* Both send `u_λ` to a nonzero vector of the extremal weight space `V(λ)_(w₀λ)`
+  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector`). This space is a line,
+  by the twist of `V(λ)` by the braid operators
+  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist`), so the two
+  vectors are proportional.
 * The vectors for `λ + μ` are sent to the tensor products of those for `λ` and for `μ` by the map
   `V(λ + μ) → V(λ) ⊗ V(μ)`. So the identity for `λ` and for `μ` implies the one for `λ + μ`.
 * If `a = 0` or `b = 0`, the two monomials are equal, because the first or last letter of each has
@@ -77,22 +83,14 @@ local notation "θ" => halfGenerator (cartanBraiding D q) (cartanBraiding_symm D
 
 /-! ### Extremal monomials in `V(λ)` -/
 
-variable (D q) in
-/-- For a word `w = i₁ ⋯ iₖ`, the monomial `θ_(i₁)^(n₁) ⋯ θ_(iₖ)^(nₖ)` with
-`nₗ = max(⟨s_(iₗ₊₁) ⋯ s_(iₖ) λ, h_(iₗ)⟩, 0)`. -/
-private noncomputable def extremal (lam : X) : List ι → H
-  | [] => 1
-  | i :: w => quantumDividedPower (q ^ D.symmetrizer i) (θ i)
-      (D.coweight ((w.map D.reflection).prod lam) i).toNat * extremal lam w
-
 /-- The action of the extremal monomial of `i w`. -/
 private theorem extremal_cons_smul {M : Type*} [AddCommGroup M]
     [Module (QuantizedEnvelopingAlgebra D q) M] (lam : X) (i : ι) (w : List ι) (m : M) :
-    negativeHalf D q (extremal D q lam (i :: w)) • m =
+    negativeHalf D q (halfExtremalMonomial D q lam (i :: w)) • m =
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
         (D.coweight ((w.map D.reflection).prod lam) i).toNat •
-          negativeHalf D q (extremal D q lam w) • m := by
-  rw [extremal, map_mul, mul_smul, map_quantumDividedPower, negativeHalf_generator]
+          negativeHalf D q (halfExtremalMonomial D q lam w) • m := by
+  rw [halfExtremalMonomial_cons, map_mul, mul_smul, map_quantumDividedPower, negativeHalf_generator]
 
 section Highest
 
@@ -100,71 +98,71 @@ variable (hq : IsGenericQuantumParameter q) {lam mu : X} (hlam : D.IsDominant la
   (hmu : D.IsDominant mu)
 include hq hlam
 
-/-- At the weight of a short alternating word, a nonzero vector is highest for the next
-rank-one string, with nonnegative coweight and the corresponding bound on lowering powers. -/
+omit hlam in
+/-- For `q` generic, at the weight of a short alternating word a nonzero vector of `V(λ)` is highest
+for the next rank-one string, with nonnegative coweight and the corresponding bound on lowering
+powers. -/
 private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
     {x : IrreducibleIntegrable D q lam} (hk : k < D.coxeterMatrix i j)
     (hx : x ∈ weightSpace D q _ (((alternatingWord i j k).reverse.map D.reflection).prod lam))
     (hx0 : x ≠ 0) :
     let nu := ((alternatingWord i j k).reverse.map D.reflection).prod lam
     e D q i • x = 0 ∧ 0 ≤ D.coweight nu i ∧ f D q i ^ ((D.coweight nu i).toNat + 1) • x = 0 := by
-  have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq hk hx
+  have hM := isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hq
+  have hr : D.weylCoxeterSystem.IsReduced (i :: (alternatingWord i j k).reverse) := by
+    have h := (D.weylCoxeterSystem.isReduced_alternatingWord (i := j) (i' := i)
+      (.inl (D.coxeterMatrix.symmetric i j ▸ Nat.succ_le_of_lt hk))).reverse
+    rwa [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
+      List.reverse_singleton, List.singleton_append] at h
+  have h0 := hM.weightSpace_weightAction_add_root_eq_bot (fun k => hq.pow (D.symmetrizer_pos k))
+    (fun _ h => sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot hq h)
+    hr.not_isLeftDescent_wordProd
+  have he := e_smul_mem_weightSpace hx i
+  rw [← D.weightAction_wordProd, h0, Submodule.mem_bot] at he
   have hgen := hq.pow (D.symmetrizer_pos i)
-  have hF := (isIntegrable_irreducibleIntegrable hq).exists_pow_f_smul_eq_zero i x
+  have hF := hM.exists_pow_f_smul_eq_zero i x
   exact ⟨he, coweight_nonneg_of_e_smul_eq_zero i hgen hx hx0 he hF,
     f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero i hgen hx he hF⟩
 
-/-- The extremal vector of an alternating word of length at most `mᵢⱼ` is a nonzero vector of the
-extremal weight space. -/
+/-- For `q` generic and `λ` dominant, the extremal vector of an alternating word of length at most
+`mᵢⱼ` is a nonzero vector of the extremal weight space of `V(λ)`. -/
 private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
     (hk : k ≤ D.coxeterMatrix i j) :
-    negativeHalf D q (extremal D q lam (alternatingWord i j k).reverse) • highestVector D q lam ∈
+    negativeHalf D q (halfExtremalMonomial D q lam (alternatingWord i j k).reverse) •
+        highestVector D q lam ∈
         weightSpace D q _ (((alternatingWord i j k).reverse.map D.reflection).prod lam) ∧
-      negativeHalf D q (extremal D q lam (alternatingWord i j k).reverse) •
+      negativeHalf D q (halfExtremalMonomial D q lam (alternatingWord i j k).reverse) •
         highestVector D q lam ≠ 0 := by
-  have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
-  induction k generalizing i j with
-  | zero =>
-    simpa [alternatingWord, extremal] using highestVector_ne_zero hq.ne_zero hlam
-  | succ k ih =>
-    rw [D.coxeterMatrix.symmetric] at hk
-    obtain ⟨hx, hx0⟩ := ih (i := j) (j := i) (by omega)
-    have hshort : k < D.coxeterMatrix j i := by omega
-    obtain ⟨he, h0, -⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
-    rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
-      List.reverse_singleton, List.singleton_append, extremal_cons_smul]
-    set nu := ((alternatingWord j i k).reverse.map D.reflection).prod lam with hnu
-    refine ⟨?_, ?_⟩
-    · rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← hnu, D.reflection_apply,
-        ← D.coweight_def, ← Int.toNat_of_nonneg h0, natCast_zsmul]
-      exact quantumDividedPower_f_smul_mem_weightSpace hx _ _ _
-    · rw [quantumDividedPower_def, smul_assoc]
-      exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero (hgen j) _))
-        (f_pow_smul_ne_zero j (hgen j) hx he hx0 (by
-          rw [← D.coweight_def, Int.toNat_of_nonneg h0]))
+  have hr := (D.weylCoxeterSystem.isReduced_alternatingWord (.inl hk)).reverse
+  rw [negativeHalf_halfExtremalMonomial, ← D.weightAction_wordProd]
+  exact ⟨extremalMonomial_smul_mem_weightSpace hlam hr highestVector_mem_weightSpace,
+    (isIntegrable_irreducibleIntegrable hq).extremalMonomial_smul_ne_zero hlam hr
+      (fun k => hq.pow (D.symmetrizer_pos k)) highestVector_mem_weightSpace
+      (highestVector_ne_zero hq.ne_zero hlam)⟩
 
 include hmu
 
 open BialgebraModule in
-/-- Extremal vectors of `V(λ)` and `V(μ)` multiply to those of `V(λ + μ)`. -/
+/-- For `q` generic and `λ`, `μ` dominant, the extremal vectors of `V(λ)` and `V(μ)` for an
+alternating word of length at most `mᵢⱼ` multiply to the one of `V(λ + μ)`. -/
 private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxeterMatrix i j) :
-    negativeHalf D q (extremal D q (lam + mu) (alternatingWord i j k).reverse) •
+    negativeHalf D q (halfExtremalMonomial D q (lam + mu) (alternatingWord i j k).reverse) •
         tmul K (QuantizedEnvelopingAlgebra D q) (highestVector D q lam) (highestVector D q mu) =
       tmul K (QuantizedEnvelopingAlgebra D q)
-        (negativeHalf D q (extremal D q lam (alternatingWord i j k).reverse) •
+        (negativeHalf D q (halfExtremalMonomial D q lam (alternatingWord i j k).reverse) •
           highestVector D q lam)
-        (negativeHalf D q (extremal D q mu (alternatingWord i j k).reverse) •
+        (negativeHalf D q (halfExtremalMonomial D q mu (alternatingWord i j k).reverse) •
           highestVector D q mu) := by
   have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
   induction k generalizing i j with
-  | zero => simp [alternatingWord, extremal]
+  | zero => simp [alternatingWord]
   | succ k ih =>
     rw [D.coxeterMatrix.symmetric] at hk
     have hshort : k < D.coxeterMatrix j i := by omega
     obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hlam hshort.le
     obtain ⟨hx', hx0'⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hmu hshort.le
-    obtain ⟨-, h0, hF⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
-    obtain ⟨-, h0', hF'⟩ := alternatingWord_weightSpace_string hq hmu hshort hx' hx0'
+    obtain ⟨-, h0, hF⟩ := alternatingWord_weightSpace_string hq hshort hx hx0
+    obtain ⟨-, h0', hF'⟩ := alternatingWord_weightSpace_string hq hshort hx' hx0'
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul, extremal_cons_smul,
       extremal_cons_smul, ih (by omega), map_add, D.coweight_add, Int.toNat_add h0 h0']
@@ -172,23 +170,28 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
       hF hF' hx' (Int.toNat_of_nonneg h0').symm
 
 open BialgebraModule in
-/-- **The Verma identity is additive in the highest weight**: if the two extremal vectors for the
-longest element agree in `V(λ)` and in `V(μ)`, they agree in `V(λ + μ)`. They are proportional,
-because their weight space is a line, and their images in `V(λ) ⊗ V(μ)` are equal and nonzero. -/
+/-- **The Verma identity is additive in the highest weight**, for `q` generic and `λ`, `μ` dominant:
+if the two extremal vectors for the longest element agree in `V(λ)` and in `V(μ)`, they agree in
+`V(λ + μ)`. They are proportional, because their weight space is a line, and their images in
+`V(λ) ⊗ V(μ)` are equal and nonzero. -/
 private theorem extremal_smul_highestVector_eq_add {i j : ι}
-    (hl : negativeHalf D q (extremal D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
+    (hl : negativeHalf D q
+        (halfExtremalMonomial D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
         highestVector D q lam =
-      negativeHalf D q (extremal D q lam (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
+      negativeHalf D q
+        (halfExtremalMonomial D q lam (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
         highestVector D q lam)
-    (hm : negativeHalf D q (extremal D q mu (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
+    (hm : negativeHalf D q
+        (halfExtremalMonomial D q mu (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
         highestVector D q mu =
-      negativeHalf D q (extremal D q mu (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
+      negativeHalf D q
+        (halfExtremalMonomial D q mu (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
         highestVector D q mu) :
     negativeHalf D q
-        (extremal D q (lam + mu) (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
+        (halfExtremalMonomial D q (lam + mu) (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
         highestVector D q (lam + mu) =
       negativeHalf D q
-        (extremal D q (lam + mu) (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
+        (halfExtremalMonomial D q (lam + mu) (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
         highestVector D q (lam + mu) := by
   have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
   let g : IrreducibleIntegrable D q (lam + mu) →ₗ[QuantizedEnvelopingAlgebra D q]
@@ -225,7 +228,7 @@ private theorem extremal_smul_highestVector_eq_add {i j : ι}
       u • tmul K _ (highestVector D q lam) (highestVector D q mu) := by
     rw [map_smul, IrreducibleIntegrable.lift_highestVector]
   have hne : g (negativeHalf D q
-      (extremal D q (lam + mu) (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
+      (halfExtremalMonomial D q (lam + mu) (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
         highestVector D q (lam + mu)) ≠ 0 := by
     rw [hg, h1, ← (tensorEquiv K _ _ _).map_ne_zero_iff, tensorEquiv_tmul]
     exact tmul_ne_zero h1l h1m
@@ -259,11 +262,11 @@ private theorem coweight_prod_map_reflection (lam : X) (w : List ι) (k : ι) :
 
 /-- The extremal monomial has the exponents `exponents`. -/
 private theorem extremal_eq_prod (lam : X) (w : List ι) :
-    extremal D q lam w = ((exponents D.cartan (D.coweight lam) w).map fun p =>
+    halfExtremalMonomial D q lam w = ((exponents D.cartan (D.coweight lam) w).map fun p =>
       quantumDividedPower (q ^ D.symmetrizer p.1) (θ p.1) p.2).prod := by
   induction w with
-  | nil => simp [extremal, exponents]
-  | cons i w ih => simp [extremal, exponents, ih, coweight_prod_map_reflection]
+  | nil => simp [exponents]
+  | cons i w ih => simp [halfExtremalMonomial_cons, exponents, ih, coweight_prod_map_reflection]
 
 omit [DecidableEq ι] in
 /-- The exponents are compatible with a map `f` of index sets which preserves the matrix. -/
@@ -318,8 +321,8 @@ letter of each of them has exponent `0`. -/
 private theorem extremal_eq_of_coweight_eq_zero {i j : ι} (hij : i ≠ j)
     (h4 : D.cartan i j * D.cartan j i < 4) {lam : X} (hi : 0 ≤ D.coweight lam i)
     (hj : D.coweight lam j = 0) :
-    extremal D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse =
-      extremal D q lam (alternatingWord j i (D.coxeterMatrix i j)).reverse := by
+    halfExtremalMonomial D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse =
+      halfExtremalMonomial D q lam (alternatingWord j i (D.coxeterMatrix i j)).reverse := by
   obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le hi
   have hj' : D.coweight lam j = (0 : ℕ) := hj
   have hm := coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four D.cartan hij h4
@@ -349,8 +352,8 @@ private theorem extremal_sub_mem_span {X Y : Type*} [AddCommGroup X] [AddCommGro
     {D : CartanDatum (Fin 2) X Y} (hq : IsGenericQuantumParameter q)
     (h4 : D.cartan 0 1 * D.cartan 1 0 < 4) {lam mu : X} {a b : ℕ} (hl0 : D.coweight lam 0 = a)
     (hl1 : D.coweight lam 1 = 0) (hm0 : D.coweight mu 0 = 0) (hm1 : D.coweight mu 1 = b) :
-    extremal D q (lam + mu) (alternatingWord 0 1 (D.coxeterMatrix 0 1)).reverse -
-        extremal D q (lam + mu) (alternatingWord 1 0 (D.coxeterMatrix 0 1)).reverse ∈
+    halfExtremalMonomial D q (lam + mu) (alternatingWord 0 1 (D.coxeterMatrix 0 1)).reverse -
+        halfExtremalMonomial D q (lam + mu) (alternatingWord 1 0 (D.coxeterMatrix 0 1)).reverse ∈
       Submodule.span (Half (cartanBraiding D q) (cartanBraiding_symm D q))
         {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) 0 ^ (a + 1),
           halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) 1 ^ (b + 1)} := by

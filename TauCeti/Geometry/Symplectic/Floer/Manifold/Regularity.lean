@@ -61,6 +61,9 @@ bootstrapping in the complex coordinate of the domain
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: the
+  same for a nondegenerate form, with the regularity of the perturbation stated for the Hamiltonians
+  instead of their vector fields in charts.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`: a `C¹`
   `J₀`-holomorphic map, for a smooth almost complex structure `J₀`, is smooth. Here a
   `J₀`-holomorphic map is a solution of the Floer equation with zero perturbation, whose perturbed
@@ -266,6 +269,28 @@ theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
   -- A map into the chart source is `C^ℓ` exactly when its coordinate expression is.
   refine (contMDiffOn_iff_of_subset_source' (x := z₀) (y := α) (by simp) hsrc).2 ?_
   simpa [extChartAt_model_space_eq_id] using hvreg
+
+/-- **Elliptic regularity of Floer solutions, for `C^{ℓ + 1}` Hamiltonians.** Let `ω` be
+nondegenerate, let `K_s` and `K_t` be jointly of class `C^{ℓ + 1}` at the points of `U × M`, for an
+open set `U` of the plane, and let the structures `J`, read in the chart at every point of `M`, be
+of class `C^ℓ` on `U` times the chart target. Then a `C¹` solution on `U` of the Floer equation
+`(du - X_K)^{0,1} = 0` is of class `C^ℓ` on `U`. -/
+theorem IsNondegenerate.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv {ω : SmoothTwoForm I M}
+    (hω : ω.IsNondegenerate) {Ks Kt : ℝ × ℝ → M → ℝ}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {ℓ : ℕ∞} {U : Set (ℝ × ℝ)}
+    {u : ℝ × ℝ → M} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hKs : ∀ z ∈ U, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (ℓ + 1) (Function.uncurry Ks) (z, x))
+    (hKt : ∀ z ∈ U, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (ℓ + 1) (Function.uncurry Kt) (z, x))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ u U :=
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv hU hJ
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt hKs)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt hKt) hu hfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- For the zero perturbation the perturbed derivative `du - X_K` is the derivative `du`, so the

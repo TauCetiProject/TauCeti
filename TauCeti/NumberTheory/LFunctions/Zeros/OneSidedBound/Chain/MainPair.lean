@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwistModulus
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LValueData
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 
@@ -37,6 +37,9 @@ individual lifts.
 ## Main definitions
 
 * `AdmissibleData.IsMainPair`: main pairs for `j`.
+* `AdmissibleData.IsMainPair.lValueData`: the rank-one lift data (`TauCeti.ThetaLift.LValueData`)
+  of rank `2 z` attached to a main pair `p = (ν, z)` and an `ℓ`-fold twist `ξ` (here `ℓ` is an
+  arbitrary twist multiplicity, not the lift count `m = 2 ^ D.e`).
 
 ## Main results
 
@@ -155,5 +158,88 @@ theorem IsMainPair.isRamified {p : CriticalPair (P.hostCMType s) D.auxiliaryPrim
   have hj := hp.index_le_two_pow
   exact isRamified_of_hasWeightTamePart_pow
     (Nat.not_dvd_of_pos_of_lt hp.one_le_index (by omega)) hp.hasWeightTamePart
+
+variable {D} in
+/-- The rank-one lift data (`TauCeti.ThetaLift.LValueData`) of target rank `2 z` attached to a
+main pair `p = (ν, z)` for `j` and an `ℓ`-fold twist `ξ` at level `p₀ p₁ N` (here `ℓ` is an
+arbitrary twist multiplicity, not the lift count `m = 2 ^ D.e`). -/
+noncomputable def IsMainPair.lValueData
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    ThetaLift.LValueData (P.hostCMType s) (2 * p.point) :=
+  ThetaLift.LValueData.ofCriticalPair p
+    (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
+    hp.hasWeightTamePart ξ.toTameCharacter
+    (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
+    (fun _ hw ↦ D.conjPlace_notMem_disjUnion ξ hw)
+
+variable {D} in
+/-- `IsMainPair.lValueData` is the specialization of `LValueData.ofCriticalPair` to `p`, `ω ^ j`,
+and `ξ`. -/
+theorem IsMainPair.lValueData_def
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    hp.lValueData ξ =
+      ThetaLift.LValueData.ofCriticalPair p
+        (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
+        hp.hasWeightTamePart ξ.toTameCharacter
+        (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
+        (fun _ hw ↦ D.conjPlace_notMem_disjUnion ξ hw) :=
+  (rfl)
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_chosen
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).chosen = D.auxiliaryPrimePlaces :=
+  ThetaLift.LValueData.ofCriticalPair_chosen ..
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_twist
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).twist = ξ.modulus :=
+  ThetaLift.LValueData.ofCriticalPair_twist ..
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_rowLength
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) (τ : InfinitePlace E) :
+    (hp.lValueData ξ).rowLength τ = p.negWeight τ - p.point :=
+  ThetaLift.LValueData.ofCriticalPair_rowLength ..
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_character
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).character = p.character * ξ.toTameCharacter.toContinuousMonoidHom :=
+  ThetaLift.LValueData.ofCriticalPair_character ..
+
+variable {D} in
+@[simp]
+theorem IsMainPair.lValueData_tamePart
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    (hp.lValueData ξ).tamePart =
+      CMType.extendTamePart
+          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
+        CMType.extendTamePart ξ.toTameCharacter.residueCharacter :=
+  ThetaLift.LValueData.ofCriticalPair_tamePart ..
+
+variable {D} in
+/-- The tame part of `hp.lValueData ξ` at a level place `w` is `ω_w ^ j` times the residue
+character of `ξ` at `w`; the first factor is trivial off the chosen places and the second off the
+modulus of `ξ`. -/
+theorem IsMainPair.lValueData_tamePart_apply
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ)
+    (w : (hp.lValueData ξ).chosen.disjUnion (hp.lValueData ξ).twist (hp.lValueData ξ).disjoint) :
+    (hp.lValueData ξ).tamePart w =
+      D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
+  rw [lValueData_tamePart, extendTamePart_mul_extendTamePart_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData
