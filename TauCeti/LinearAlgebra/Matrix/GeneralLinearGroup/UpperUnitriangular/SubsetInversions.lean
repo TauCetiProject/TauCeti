@@ -123,9 +123,9 @@ theorem inversionUnipotent_eq_radicalHom (I : Finset ι)
   rw [IsIdempotentElem.coe_radicalHom, toAdd_ofAdd, coe_inversionUnipotent,
     unitDiagonalMatrixOfEntries_apply, Matrix.mul_sub, Matrix.mul_one, Matrix.add_apply,
     Matrix.sub_apply, mul_diagonal, diagonal_mul, Matrix.one_apply, Matrix.of_apply]
-  by_cases h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I)
-  · obtain ⟨hab, ha, hb⟩ : a < b ∧ a ∈ I ∧ b ∉ I := mem_univ_inversions_decide_mem.1 h
-    simp [hab.ne, h, ha, hb]
+  by_cases h : a < b ∧ a ∈ I ∧ b ∉ I
+  · obtain ⟨hab, ha, hb⟩ := h
+    simp [hab, hab.ne, ha, hb]
   · simp [h]
 
 /-- `u_I(x + y) = u_I(x) u_I(y)`. -/

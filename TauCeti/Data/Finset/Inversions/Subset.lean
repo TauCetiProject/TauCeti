@@ -37,8 +37,11 @@ public section
 
 namespace Finset
 
+-- High priority, so that `simp` uses this lemma and not `Finset.mem_inversions`, which leaves the
+-- comparison `decide (p.2 ∈ I) < decide (p.1 ∈ I)`.
 /-- The inversions of the word `i ↦ decide (i ∈ I)` are the pairs `a < b` with `a ∈ I` and
 `b ∉ I`. -/
+@[simp high]
 theorem mem_univ_inversions_decide_mem {ι : Type*} [Fintype ι] [LinearOrder ι]
     {I : Finset ι} {p : ι × ι} :
     p ∈ univ.inversions (fun i ↦ decide (i ∈ I)) ↔ p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I := by

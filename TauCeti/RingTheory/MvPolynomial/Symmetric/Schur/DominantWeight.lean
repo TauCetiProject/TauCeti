@@ -122,12 +122,6 @@ section Recursion
 
 variable {A M : Type*}
 
-/-- Adding the indicator of all coordinates is the shift by one. -/
-private theorem add_ite_univ (l : DominantWeight N) :
-    (l.val + fun i ↦ if i ∈ (univ : Finset (Fin N)) then 1 else 0) = (l.shift 1).val := by
-  ext i
-  simp
-
 /-- Let `λ` be a dominant weight with `j` positive entries and `μ` a vector with nonnegative
 entries. If `μ + 1_I` is dominant for a set `I` of `j` coordinates that are not the ones where `λ`
 is positive, then `μ + 1_I` has more than `j` positive entries. -/

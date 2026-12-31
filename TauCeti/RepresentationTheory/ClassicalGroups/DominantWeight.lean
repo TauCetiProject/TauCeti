@@ -137,6 +137,12 @@ def shift (l : DominantWeight n) (m : ℤ) : DominantWeight n :=
 theorem shift_apply (l : DominantWeight n) (m : ℤ) (i : Fin n) : (l.shift m).val i = l.val i + m :=
   rfl
 
+/-- Adding the indicator of the set of all coordinates is the shift by one. -/
+theorem add_ite_univ (l : DominantWeight n) :
+    (l.val + fun i ↦ if i ∈ (Finset.univ : Finset (Fin n)) then 1 else 0) = (l.shift 1).val := by
+  ext i
+  simp
+
 @[simp]
 theorem shift_zero (l : DominantWeight n) : l.shift 0 = l := by
   ext i; simp
