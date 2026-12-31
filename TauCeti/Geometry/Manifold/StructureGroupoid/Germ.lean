@@ -21,7 +21,8 @@ the arrows of the germ groupoid, including when these arrows are not Hausdorff.
 On a second-countable base the space of germs is second countable precisely when a countable
 family of members represents every germ. In particular, it suffices to find such a family
 for the holonomy pseudogroup on a transversal. The family must work simultaneously at all
-base points.
+base points. If `G` is closed under restriction, local agreement with this family
+characterizes membership in `G`.
 
 ## References
 
@@ -214,5 +215,27 @@ theorem Germ.secondCountableTopology_iff :
     obtain ⟨f, hf, hxf, hef⟩ := hrep e he _ hx
     exact ⟨⟨f, hf⟩, (mem_range_germSection_iff (hS hf)).2
       ⟨hxf, hg.trans (Filter.Germ.coe_eq.2 hef)⟩⟩
+
+/-- In a restriction-closed pseudogroup, membership can be tested germ by germ. -/
+theorem mem_iff_forall_exists_eventuallyEq [ClosedUnderRestriction G] :
+    e ∈ G ↔ ∀ x ∈ e.source, ∃ f ∈ G, x ∈ f.source ∧ ⇑e =ᶠ[𝓝 x] f := by
+  refine ⟨fun he _ hx ↦ ⟨e, he, hx, .rfl⟩, fun h ↦ G.locality fun x hx ↦ ?_⟩
+  obtain ⟨f, hf, hxf, hef⟩ := h x hx
+  obtain ⟨U, hU, ho, hxU⟩ := eventually_nhds_iff.1 (hef.symm.and (f.open_source.eventually_mem hxf))
+  exact ⟨U, ho, hxU, restr_mem_of_eqOn hf ho (fun y hy ↦ (hU y hy).1)
+    (fun y hy ↦ (hU y hy.2).2)⟩
+
+variable (G) in
+/-- A restriction-closed pseudogroup with second-countable germ space is locally generated
+by a countable family of its members. -/
+theorem exists_countable_mem_iff [ClosedUnderRestriction G] [SecondCountableTopology G.Germ] :
+    ∃ S : Set (OpenPartialHomeomorph X X), S ⊆ G ∧ S.Countable ∧
+      ∀ e, e ∈ G ↔ ∀ x ∈ e.source, ∃ f ∈ S, x ∈ f.source ∧ ⇑e =ᶠ[𝓝 x] f := by
+  obtain ⟨-, S, hS, hc, hrep⟩ := Germ.secondCountableTopology_iff.1
+    (inferInstance : SecondCountableTopology G.Germ)
+  refine ⟨S, hS, hc, fun e ↦ ⟨hrep e, fun h ↦ mem_iff_forall_exists_eventuallyEq.2 ?_⟩⟩
+  intro x hx
+  obtain ⟨f, hf, hxf, hef⟩ := h x hx
+  exact ⟨f, hS hf, hxf, hef⟩
 
 end StructureGroupoid

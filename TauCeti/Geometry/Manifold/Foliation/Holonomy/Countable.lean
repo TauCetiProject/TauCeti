@@ -26,7 +26,8 @@ at the source and the chain, this determines a member's restriction to the sourc
   with members of the family.
 * `TauCeti.Foliation.IsTransversal.exists_countable_holonomyGerm_iff` identifies the germs
   between interior points of the transversal with the holonomy germs of leafwise paths.
-  In particular there are only countably many such germs at each source point.
+* `TauCeti.Foliation.IsTransversal.countable_setOf_holonomyGerm` gives countability at a
+  fixed source point even for a starting map that is only continuous near that point.
 
 The transversal need not be complete or closed. Second countability of the germ space
 also holds at the boundary, since it uses just local injectivity of the transverse coordinate.
@@ -52,29 +53,37 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M} {m : ℕ∞ω}
 
+namespace IsGoodFoliationCover
+
+variable {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup Q] [NormedSpace ℝ Q] {r : ℕ∞ω} {α : Type*} [Countable α]
+  {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) r} [FiniteDimensional ℝ G]
+
+/-- A countable good cover makes any transversal with finite-dimensional model space
+second countable. -/
+theorem secondCountableTopology_of_isTransversal (hc : F.IsGoodFoliationCover φ)
+    (hr : r ≠ 0) (hι : F.IsTransversal J m ι) : SecondCountableTopology N := by
+  rcases isEmpty_or_nonempty N with h | h
+  · infer_instance
+  obtain ⟨z⟩ := h
+  obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι z)
+  let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
+  obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
+  have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
+  have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
+  obtain ⟨e, -⟩ := (φ i).isInvertible_mfderiv hr hi
+  have : FiniteDimensional ℝ (P × Q) := e.toLinearEquiv.finiteDimensional
+  have (j : α) : SecondCountableTopology (φ j).source :=
+    (φ j).toOpenPartialHomeomorph.secondCountableTopology_source
+  have := secondCountableTopology_of_countable_cover (fun j ↦ (φ j).open_source) hc.iUnion_source
+  exact hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
+
 /-- A countable good cover gives a second-countable space of holonomy germs on any
 transversal modelled on a finite-dimensional space. -/
-theorem IsGoodFoliationCover.secondCountableTopology_germ_holonomyPseudogroup
-    {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {r : ℕ∞ω} {α : Type*} [Countable α]
-    {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) r} [FiniteDimensional ℝ G]
+theorem secondCountableTopology_germ_holonomyPseudogroup
     (hc : F.IsGoodFoliationCover φ) (hr : r ≠ 0) (hι : F.IsTransversal J m ι) (hm : m ≠ 0) :
     SecondCountableTopology (F.holonomyPseudogroup hι.continuous).Germ := by
-  have hN : SecondCountableTopology N := by
-    rcases isEmpty_or_nonempty N with h | h
-    · infer_instance
-    obtain ⟨z⟩ := h
-    obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι z)
-    let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
-    obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
-    have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
-    have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
-    obtain ⟨e, -⟩ := (φ i).isInvertible_mfderiv hr hi
-    have : FiniteDimensional ℝ (P × Q) := e.toLinearEquiv.finiteDimensional
-    have (j : α) : SecondCountableTopology (φ j).source :=
-      (φ j).toOpenPartialHomeomorph.secondCountableTopology_source
-    have := secondCountableTopology_of_countable_cover (fun j ↦ (φ j).open_source) hc.iUnion_source
-    exact hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
+  have hN := hc.secondCountableTopology_of_isTransversal hr hι
   refine StructureGroupoid.Germ.secondCountableTopology_iff.2 ⟨hN, ?_⟩
   have hb := isBasis_countableBasis N
   have := (countable_countableBasis N).to_subtype
@@ -106,6 +115,8 @@ theorem IsGoodFoliationCover.secondCountableTopology_germ_holonomyPseudogroup
   filter_upwards [(hb.isOpen hU).mem_nhds hzU] with w hw
   exact hinj (hVW (heV hw)) (hVW (hmap hw)) ((heqU w hw).symm.trans (heq w hw))
 
+end IsGoodFoliationCover
+
 namespace IsTransversal
 
 variable [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless]
@@ -132,13 +143,8 @@ theorem exists_countable_holonomyPseudogroup_iff (hι : F.IsTransversal J m ι) 
     ∃ S : Set (OpenPartialHomeomorph N N), S ⊆ F.holonomyPseudogroup hι.continuous ∧
       S.Countable ∧ ∀ e, e ∈ F.holonomyPseudogroup hι.continuous ↔
         ∀ z ∈ e.source, ∃ f ∈ S, z ∈ f.source ∧ ⇑e =ᶠ[𝓝 z] f := by
-  obtain ⟨-, S, hS, hc, hrep⟩ := StructureGroupoid.Germ.secondCountableTopology_iff.1
-    (hι.secondCountableTopology_germ_holonomyPseudogroup hm)
-  refine ⟨S, hS, hc, fun e ↦ ⟨hrep e, fun h ↦ mem_holonomyPseudogroup_iff_eventuallyEq.2 ?_⟩⟩
-  intro z hz
-  obtain ⟨f, hf, hzf, hef⟩ := h z hz
-  obtain ⟨γ, U, Γ, -, hs⟩ := mem_holonomyPseudogroup_iff.1 (hS hf) z hzf
-  exact ⟨γ, U, Γ, f, hs, hef.symm⟩
+  have := hι.secondCountableTopology_germ_holonomyPseudogroup hm
+  exact (F.holonomyPseudogroup hι.continuous).exists_countable_mem_iff
 
 variable [IsManifold J 1 N]
 
@@ -171,17 +177,44 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
     exact ⟨γ, hs.isLeafwisePath_path, hs.path_zero, hs.path_one,
       hs.holonomyGerm_eq F.one_le hι one_ne_zero⟩
 
-/-- At a fixed interior point of a transversal, only countably many holonomy germs occur
-even when the other endpoint varies over the whole interior of the transversal. -/
-theorem countable_setOf_holonomyGerm (hι : F.IsTransversal J 1 ι) {z : N}
-    (hz : J.IsInteriorPoint z) :
-    {g : Germ (𝓝 z) N | ∃ w, J.IsInteriorPoint w ∧ ∃ γ, F.IsLeafwisePath γ ∧
-      γ 0 = ι z ∧ γ 1 = ι w ∧ F.holonomyGerm ι ι γ z w = g}.Countable := by
-  obtain ⟨S, -, hc, hrep⟩ := hι.exists_countable_holonomyGerm_iff
-  refine (hc.image fun e ↦ (⇑e : Germ (𝓝 z) N)).mono ?_
-  rintro g ⟨w, hw, hg⟩
-  obtain ⟨e, he, -, -, h⟩ := (hrep z w hz hw g).1 hg
-  exact ⟨e, he, h⟩
+/-- From a fixed point of a map continuous near that point, only countably many holonomy
+germs occur as the endpoint varies over the interior of a transversal. -/
+theorem countable_setOf_holonomyGerm {N₀ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {z₀ : N₀}
+    (hι : F.IsTransversal J 1 ι) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) :
+    {g : Germ (𝓝 z₀) N | ∃ w, J.IsInteriorPoint w ∧ ∃ γ, F.IsLeafwisePath γ ∧
+      γ 0 = ι₀ z₀ ∧ γ 1 = ι w ∧ F.holonomyGerm ι₀ ι γ z₀ w = g}.Countable := by
+  rcases isEmpty_or_nonempty N with h | h
+  · exact countable_empty.mono fun _ ⟨w, _⟩ ↦ isEmptyElim w
+  let w := Classical.choice h
+  have := hι.finiteDimensional one_ne_zero w
+  obtain ⟨α, hα, φ, hc, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G)
+    (m := 1) le_rfl (by simpa using F.one_le) (finrank_fin_fun ℝ)
+    (hι.finrank_fin_fun_add_eq one_ne_zero w)
+  have := hc.secondCountableTopology_of_isTransversal (by simp) hι
+  have hb := isBasis_countableBasis N
+  have := (countable_countableBasis N).to_subtype
+  obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι₀ z₀)
+  -- Invert the transverse coordinate on the branch selected by the target basic open set.
+  let rep (d : α × List α × ↥(countableBasis N)) : N₀ → N :=
+    let (j, l, V) := d
+    fun z ↦ Function.invFunOn (Prod.snd ∘ φ j ∘ ι) V
+      (hc.transitionChain i j l (φ i (ι₀ z)).2)
+  refine (countable_range fun d ↦ (rep d : Germ (𝓝 z₀) N)).mono ?_
+  rintro _ ⟨y, hy, γ, hγ, hγ₀, hγ₁, rfl⟩
+  obtain ⟨U, Γ, f, hs, rfl, heq⟩ :=
+    exists_isSliding_holonomyGerm_eq F.one_le hγ h₀ hγ₀ hι hγ₁ hy
+  obtain ⟨j, hj⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι (f z₀))
+  obtain ⟨l, hl⟩ := hc.exists_transitionChain_of_isSliding (by simp) hs hi hj
+  obtain ⟨W, hW, hinj⟩ :=
+    (hc.isFoliationChart j).exists_mem_nhds_injOn_snd_comp hι (by simp) one_ne_zero hj
+  obtain ⟨V, hV, hyV, hVW⟩ := hb.mem_nhds_iff.1 hW
+  have hf := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+    (hs.isOpen.mem_nhds hs.mem)
+  refine ⟨(j, l, ⟨V, hV⟩), (Germ.coe_eq.2 ?_).trans heq.symm⟩
+  filter_upwards [hl, hf ((hb.isOpen hV).mem_nhds hyV)] with z hz hVZ
+  dsimp only [rep]
+  rw [hz.2]
+  exact (hinj.mono hVW).leftInvOn_invFunOn hVZ
 
 end IsTransversal
 
