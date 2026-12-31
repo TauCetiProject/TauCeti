@@ -214,7 +214,6 @@ theorem freeAmalgamGraph_adj_iff {x y : N ⊕ Σ _ : Unit, ↥(range g)ᶜ} :
     · exact .inr ⟨(), u, v, h⟩
 
 /-- The first factor preserves and reflects adjacency in the free amalgam. -/
-@[simp]
 theorem freeAmalgamGraph_adj_inl_inl (x y : N) :
     letI := (freeAmalgamGraph f g).structure
     (freeAmalgamGraph f g).Adj (freeAmalgamInlEmbedding f g x)
