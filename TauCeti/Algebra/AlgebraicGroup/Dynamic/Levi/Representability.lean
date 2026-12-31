@@ -97,14 +97,11 @@ theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPo
 theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial R}
     (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
     (leviDefiningHopfIdeal m).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
-  have hm : genericPoint (LaurentPolynomial R) m ∈
-      levi (LaurentPolynomial (LaurentPolynomial R)) l := by
-    rw [BialgHom.mem_levi_iff_toIdeal_le_ker]
-    intro x hx
-    have hx' : m x = 0 := RingHom.mem_ker.mp (h hx)
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    rw [genericPoint_ofConv, AlgHom.comp_apply]
-    simp [hx']
+  have hm₀ : genericPoint R m ∈ levi (LaurentPolynomial R) l := by
+    rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, m.genericPoint_self, ofConv_toConv]
+  have hm := levi_le_comap
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R (LaurentPolynomial R))) hm₀
+  rw [Subgroup.mem_comap, mapValue_genericPoint] at hm
   apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
   rw [← l.genericPoint_self, mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
   have hc : constPoint (LaurentPolynomial R) (genericPoint R l) =
