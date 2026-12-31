@@ -14,17 +14,18 @@ import TauCeti.MeasureTheory.Integral.Bochner.InnerCumulative
 /-!
 # The mass of solutions of the Schrödinger equation with forcing
 
-For `Φ` in the dual Strichartz space `L^{p₁}(I; L^{r₁'})`, the solution of the linear equation
-`i∂ₜu + Δu = Φ`, `u(0) = f`, is `u(t) = S(t) f - i ∫_{s < t} S(t - s) Φ(s) ds`
-(`TauCeti.schrodingerRetardedL`). This file computes how its mass `‖u(t)‖₂²` changes, and shows
-that the mass is conserved when `Φ` is real against `u`. The proof is Ozawa's, from the integral
-equation alone, without regularizing the equation or the data.
+For `Φ` in the dual Strichartz space `L^{p₁}(I; L^{r₁'})`, the curve
+`u(t) = S(t) f - i ∫_{s < t} S(t - s) (1_I Φ)(s) ds` (`TauCeti.schrodingerRetardedL`) is, for
+`I ⊆ [0, ∞)`, the solution of the linear equation `i∂ₜu + Δu = 1_I Φ`, `u(0) = f`. This file
+computes how its mass `‖u(t)‖₂²` changes, and shows that the mass is conserved when `Φ` is real
+against `u`. The proof is Ozawa's, from the integral equation alone, without regularizing the
+equation or the data.
 
-* If `Φ` has an integrable `L²`-valued representative `F`, then
-  `S(-t) u(t) = f - i ∫_{s < t} S(-s) F(s) ds`, and the squared norm of such a cumulative integral
-  is computed by splitting a double integral along the diagonal
+* If `Φ` has an `L²`-valued representative `F` integrable on `I`, then
+  `S(-t) u(t) = f - i ∫_{s < t} S(-s) (1_I F)(s) ds`, and the squared norm of such a cumulative
+  integral is computed by splitting a double integral along the diagonal
   (`MeasureTheory.IntegrableOn.norm_sub_I_smul_setIntegral_Iio_sq`). Since `S` is unitary,
-  `‖u(t)‖₂² = ‖f‖₂² + 2 Im ∫_{s < t} ⟪u(s), F(s)⟫ ds`
+  `‖u(t)‖₂² = ‖f‖₂² + 2 Im ∫_{s < t} ⟪u(s), (1_I F)(s)⟫ ds`
   (`TauCeti.norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_sq_of_ae_eq`).
 * For a general `Φ` with `Im ⟪u(s, x), Φ(s, x)⟫ = 0`, approximate `Φ` by such forcings `Ψ`, with
   solutions `w`. Pointwise, `|Im ⟪w, Ψ⟫| ≤ |w - u| |Ψ| + |u| |Ψ - Φ|`, so by Hölder's inequality and
@@ -127,8 +128,10 @@ private theorem ae_enorm_im_inner_le (f : Lp ℂ 2 (volume : Measure E))
     rw [hsub, Pi.sub_apply, Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sub _ _)]
     exact eLpNorm_congr_ae (hsF.symm.sub .rfl)
   rw [← hdiff, ← hΨs, ← hΨΦ]
-  exact L2.enorm_im_inner_le_of_ae_im_inner_eq_zero (𝕜 := ℂ) (w s) (F s)
-    (Lp.aestronglyMeasurable (u s)) (Lp.aestronglyMeasurable (Φ s)) hs
+  -- The general bound is stated with `RCLike.im`; over `ℂ` it is `Complex.im`.
+  simpa only [RCLike.im_to_complex] using L2.enorm_im_inner_le_of_ae_im_inner_eq_zero (𝕜 := ℂ)
+    (w s) (F s) (Lp.aestronglyMeasurable (u s)) (Lp.aestronglyMeasurable (Φ s))
+    (by simpa only [RCLike.im_to_complex] using hs)
 
 /-- **The mass defect of an approximate forcing.** Let `u = S(·) f - i schrodingerRetardedL Φ`
 have a forcing `Φ` with `⟪u(s, x), Φ(s, x)⟫` real, and let `Ψ` be a second forcing, represented by
@@ -208,8 +211,9 @@ If `u = S(·) f - i schrodingerRetardedL p₁ r₁' I Φ`, the solution of `i∂
 `x`, then `‖u(t)‖₂ = ‖f‖₂` for every time `t`.
 
 The pairing `⟪u(s), Φ(s)⟫` is that of `L^{r₁}` and `L^{r₁'}`: `Φ(s)` need not lie in `L²`, and for
-forcings that do, `TauCeti.norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_sq_of_ae_eq`
-computes the change of mass without the condition on `Φ`. -/
+forcings with an `L²`-valued representative integrable on `I`,
+`TauCeti.norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_sq_of_ae_eq` computes the change
+of mass without the condition on `Φ`. -/
 theorem norm_schrodingerPropagator_sub_smul_schrodingerRetardedL_eq_of_im_inner_eq_zero
     (hE : 0 < finrank ℝ E) (hq₁ : 2 ≤ q₁) (hn₁ : q₁ = 2 → 2 < finrank ℝ E)
     (hqr₁ : 2 * (q₁⁻¹).toReal + finrank ℝ E * (r₁⁻¹).toReal = finrank ℝ E / 2)

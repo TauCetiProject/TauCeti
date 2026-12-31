@@ -86,20 +86,19 @@ theorem Integrable.norm_integral_sq_eq_two_mul_re_integral_inner [SFinite ρ]
     exact integral_congr_ae (ae_of_all _ fun s ↦ (integral_inner_left ha.integrableOn _).symm)
   -- Above the diagonal, it integrates to the conjugate, since exchanging the variables
   -- conjugates `K`.
-  have hswap : MeasurableEmbedding (Prod.swap : ℝ × ℝ → ℝ × ℝ) :=
-    MeasurableEquiv.prodComm.measurableEmbedding
   have habove : ∫ z in Prod.swap ⁻¹' A, K z ∂(ρ.prod ρ) = conj (∫ z in A, K z ∂(ρ.prod ρ)) := by
-    have hK' : ∀ z, K z = conj (K z.swap) := fun z ↦ (inner_conj_symm _ _).symm
-    rw [setIntegral_congr_fun (hA.preimage measurable_swap) fun z _ ↦ hK' z,
-      (Measure.measurePreserving_swap (μ := ρ) (ν := ρ)).setIntegral_preimage_emb hswap
-      (fun q ↦ conj (K q)), integral_conj]
+    rw [TauCeti.setIntegral_inner_eq_conj (Prod.swap ⁻¹' A) a a, ← preimage_comp, Prod.swap_swap_eq,
+      preimage_id]
   -- The diagonal is null, so the two halves fill the square.
   have hdiag : A ∪ Prod.swap ⁻¹' A =ᵐ[ρ.prod ρ] (univ : Set (ℝ × ℝ)) := by
     refine ae_eq_univ.2 (measure_eq_zero_iff_ae_notMem.2 ?_)
-    filter_upwards [Measure.ae_fst_ne_snd_prod ρ ρ] with z hz using
-      notMem_compl_iff.2 hz.lt_or_gt
-  have hdisj : Disjoint A (Prod.swap ⁻¹' A) :=
-    disjoint_left.2 fun z h₁ h₂ ↦ lt_asymm h₁ (show z.2 < z.1 from h₂)
+    filter_upwards [Measure.ae_fst_ne_snd_prod ρ ρ] with z hz
+    simp only [A, mem_compl_iff, mem_union, mem_preimage, mem_ofPred_eq, Prod.fst_swap,
+      Prod.snd_swap, not_not]
+    exact hz.lt_or_gt
+  have hdisj : Disjoint A (Prod.swap ⁻¹' A) := disjoint_left.2 fun z h₁ h₂ ↦ by
+    simp only [A, mem_preimage, mem_ofPred_eq, Prod.fst_swap, Prod.snd_swap] at h₁ h₂
+    exact lt_asymm h₁ h₂
   have hsplit : ∫ z, K z ∂(ρ.prod ρ) =
       ∫ z in A, K z ∂(ρ.prod ρ) + ∫ z in Prod.swap ⁻¹' A, K z ∂(ρ.prod ρ) := by
     rw [← setIntegral_union hdisj (hA.preimage measurable_swap) hK.integrableOn hK.integrableOn,
