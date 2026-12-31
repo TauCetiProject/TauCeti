@@ -185,9 +185,9 @@ theorem LinearSystem.exists_norm_le_mul_exp (n N : ℕ) {lowerBound : ℝ} (hl :
           (‖inclusionVec N zero_le_one (W s)‖ +
             |∫ r in s..t, ‖S.sobolevSource t₁ t₂ W r‖|) := by
   set m := |bound|
-  set κ : ℝ := N * (N * (m + n * m + 2 * m))
+  set κ : ℝ := (m + n * m + 2 * m) * N
   set c₁ := κ / (2 * lowerBound)
-  set c₂ := √(N * (N * m) / lowerBound)
+  set c₂ := √(m * N / lowerBound)
   have hm : bound ≤ m := le_abs_self _
   have hκ : 0 ≤ κ := by positivity
   have h₁ : 0 ≤ c₁ := by positivity
@@ -195,13 +195,13 @@ theorem LinearSystem.exists_norm_le_mul_exp (n N : ℕ) {lowerBound : ℝ} (hl :
   have h₃ : 0 < lowerBound⁻¹ := inv_pos.2 hl
   refine ⟨c₁ + c₂ + lowerBound⁻¹, by positivity, ?_⟩
   intro Λ _ S t₁ t₂ hS hsym₀ hsym hlower hA0 hA0' hA hB W hW s hs t ht
-  refine (hS.norm_le_exp_mul hW hl hκ hsym₀ hsym hlower (upperBound := N * (N * m))
+  refine (hS.norm_le_exp_mul hW hl hκ hsym₀ hsym hlower (upperBound := m * N)
     (fun t ht x ξ ↦ ?_)
     (fun t ht x ξ ↦ abs_dotProduct_energyMatrix_le (fun a b ↦ (hA0' t ht x a b).trans hm)
       (fun j a b ↦ (hA j t ht x a b).trans hm)
       (fun a b ↦ (hB t (Ioo_subset_Icc_self ht) x a b).trans hm) ξ) hs ht).trans ?_
   · refine (le_abs_self _).trans ?_
-    simpa using abs_dotProduct_mulVec_le_of_forall_abs_le
+    simpa only [Fintype.card_fin] using abs_dotProduct_mulVec_le_of_forall_abs_le
       (fun a b ↦ (hA0 t ht x a b).trans hm) ξ
   · set a := ‖inclusionVec N zero_le_one (W s)‖
     set b := |∫ r in s..t, ‖S.sobolevSource t₁ t₂ W r‖|

@@ -99,7 +99,7 @@ theorem LinearSystem.abs_dotProduct_energyMatrix_le {S : LinearSystem n N} {t : 
     {x : EuclideanSpace ℝ (Fin n)} {m₀ m β : ℝ}
     (h₀ : ∀ a b, |matDt S.A0 t x a b| ≤ m₀) (h : ∀ j a b, |matDx (S.A j) j t x a b| ≤ m)
     (hB : ∀ a b, |S.B t x a b| ≤ β) (ξ : Fin N → ℝ) :
-    |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ N * (N * (m₀ + n * m + 2 * β)) * (ξ ⬝ᵥ ξ) := by
+    |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ (m₀ + n * m + 2 * β) * N * (ξ ⬝ᵥ ξ) := by
   have hK (a b : Fin N) : |S.energyMatrix t x a b| ≤ m₀ + n * m + 2 * β := by
     rw [energyMatrix_def, Matrix.sub_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
       transpose_apply]
@@ -111,8 +111,7 @@ theorem LinearSystem.abs_dotProduct_energyMatrix_le {S : LinearSystem n N} {t : 
     have h₃ := abs_le.1 (hB a b)
     have h₄ := abs_le.1 (hB b a)
     exact abs_le.2 ⟨by linarith, by linarith⟩
-  have h := abs_dotProduct_mulVec_le_of_forall_abs_le hK ξ
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
+  simpa only [Fintype.card_fin] using abs_dotProduct_mulVec_le_of_forall_abs_le hK ξ
 
 /-- **The energy identity** at a point:
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪L u, u⟫`, where `L u = S.apply u` and

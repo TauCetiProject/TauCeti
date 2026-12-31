@@ -79,12 +79,10 @@ theorem exists_abs_dotProduct_energyMatrix_le (hS : S.HasBoundedPeriodicCoeffs �
   obtain ⟨m₀, h₀⟩ := hS.exists_bound_matDt_A0
   choose m h using hS.exists_bound_matDx_A
   obtain ⟨β, hβ⟩ := hS.exists_bound_B
-  have hm (j : Fin n) : m j ≤ ∑ i, |m i| :=
-    (le_abs_self _).trans (Finset.single_le_sum (f := fun i ↦ |m i|) (fun i _ ↦ abs_nonneg _)
-      (Finset.mem_univ j))
-  refine ⟨N * (N * (|m₀| + n * ∑ i, |m i| + 2 * |β|)), by positivity, fun t ht x ξ ↦ ?_⟩
+  obtain ⟨m', hm⟩ := Finite.exists_le m
+  refine ⟨(|m₀| + n * |m'| + 2 * |β|) * N, by positivity, fun t ht x ξ ↦ ?_⟩
   exact abs_dotProduct_energyMatrix_le (fun a b ↦ (h₀ t ht x a b).trans (le_abs_self _))
-    (fun j a b ↦ (h j t ht x a b).trans (hm j))
+    (fun j a b ↦ (h j t ht x a b).trans ((hm j).trans (le_abs_self _)))
     (fun a b ↦ (hβ t (Ioo_subset_Icc_self ht) x a b).trans (le_abs_self _)) ξ
 
 end LinearSystem.HasBoundedPeriodicCoeffs

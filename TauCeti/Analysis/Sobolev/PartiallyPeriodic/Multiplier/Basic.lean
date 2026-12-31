@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Periodic
+import TauCeti.MeasureTheory.Function.AEEqFun
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -163,54 +165,37 @@ private theorem eLpNorm_mul_le {x : sobolevSpace Λ 0} (ha : AEStronglyMeasurabl
   rw [Pi.mul_apply, norm_mul]
   exact mul_le_mul_of_nonneg_right hz (norm_nonneg _)
 
-private theorem mk_mul_mem (ha : IsMultiplier Λ a) (x : sobolevSpace Λ 0) :
-    AEEqFun.mk (fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z)
-      (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable _)) ∈ sobolevSpace Λ 0 := by
+open scoped MeasureTheory.AEEqFun in
+private theorem mk_mul_mem (ha : IsMultiplier Λ a) {x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ}
+    (hx : x ∈ sobolevSpace Λ 0) :
+    LinearMap.mulLeft ℝ (AEEqFun.mk a ha.aestronglyMeasurable) x ∈ sobolevSpace Λ 0 := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
   obtain ⟨C, hC⟩ := ha.exists_bound
-  refine mk_mem_sobolevSpace hF _ (fun ℓ hℓ ↦ (ha.ae_periodic ℓ hℓ).mul (ae_periodic x hℓ)) ?_
-  have hm : AEStronglyMeasurable (fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z)
-      (volume.restrict F) :=
-    (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable _)).restrict
-  rw [sobolevNormSq_zero, ← eLpNorm_two_sq_eq_lintegral hm]
-  exact ENNReal.pow_lt_top ((eLpNorm_mul_le ha.aestronglyMeasurable hC).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_two_restrict hF x).eLpNorm_lt_top))
+  have hm := ha.aestronglyMeasurable.mul x.aestronglyMeasurable
+  rw [LinearMap.mulLeft_apply, show AEEqFun.mk a ha.aestronglyMeasurable * x = AEEqFun.mk _ hm by
+    rw [← AEEqFun.mk_mul_mk _ _ ha.aestronglyMeasurable x.aestronglyMeasurable, AEEqFun.mk_coeFn]]
+  refine mk_mem_sobolevSpace hF _
+    (fun ℓ hℓ ↦ (ha.ae_periodic ℓ hℓ).mul (ae_periodic (⟨x, hx⟩ : sobolevSpace Λ 0) hℓ)) ?_
+  rw [sobolevNormSq_zero, ← eLpNorm_two_sq_eq_lintegral hm.restrict]
+  exact ENNReal.pow_lt_top ((eLpNorm_mul_le (x := ⟨x, hx⟩) ha.aestronglyMeasurable hC).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (memLp_two_restrict hF (⟨x, hx⟩ : sobolevSpace Λ 0)).eLpNorm_lt_top))
 
-open Classical in
+open Classical MeasureTheory.AEEqFun in
 /-- Multiplication by `a`, as a linear map; zero if `a` is not a multiplier. -/
 private noncomputable def mulₗ (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     sobolevSpace Λ 0 →ₗ[ℝ] sobolevSpace Λ 0 :=
   if ha : IsMultiplier Λ a then
-    { toFun x := ⟨_, mk_mul_mem ha x⟩
-      map_add' x y := sobolevSpace.ext <| by
-        filter_upwards [AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul
-            (AEEqFun.aestronglyMeasurable (x + y : sobolevSpace Λ 0).val)),
-          AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable x.val)),
-          AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable y.val)),
-          AEEqFun.coeFn_add x.val y.val,
-          AEEqFun.coeFn_add (AEEqFun.mk _ (ha.aestronglyMeasurable.mul
-              (AEEqFun.aestronglyMeasurable x.val)))
-            (AEEqFun.mk _ (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable y.val)))]
-          with z h₁ h₂ h₃ h₄ h₅
-        refine h₁.trans (Eq.trans ?_ h₅.symm)
-        simp only [Pi.add_apply, h₂, h₃, Pi.mul_apply, Submodule.coe_add, h₄, mul_add]
-      map_smul' c x := sobolevSpace.ext <| by
-        filter_upwards [AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul
-            (AEEqFun.aestronglyMeasurable (c • x : sobolevSpace Λ 0).val)),
-          AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable x.val)),
-          AEEqFun.coeFn_smul c x.val,
-          AEEqFun.coeFn_smul c (AEEqFun.mk _ (ha.aestronglyMeasurable.mul
-              (AEEqFun.aestronglyMeasurable x.val)))] with z h₁ h₂ h₃ h₄
-        refine h₁.trans (Eq.trans ?_ h₄.symm)
-        rw [Pi.smul_apply, h₂, Pi.mul_apply, Submodule.coe_smul, h₃, Pi.smul_apply, smul_eq_mul,
-          smul_eq_mul, mul_left_comm, Pi.mul_apply] }
+    (LinearMap.mulLeft ℝ (AEEqFun.mk a ha.aestronglyMeasurable)).restrict fun _ ↦ mk_mul_mem ha
   else 0
 
 private theorem mulₗ_ae_eq (ha : IsMultiplier Λ a) (x : sobolevSpace Λ 0) :
     (mulₗ a x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume]
       fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
-  rw [mulₗ, dite_eq_left ha]
-  exact AEEqFun.coeFn_mk _ _
+  rw [mulₗ, dite_eq_left ha, LinearMap.coe_restrict_apply, LinearMap.mulLeft_apply]
+  filter_upwards [AEEqFun.coeFn_mul (AEEqFun.mk a ha.aestronglyMeasurable) x.val,
+    AEEqFun.coeFn_mk a ha.aestronglyMeasurable] with z h₁ h₂
+  rw [h₁, Pi.mul_apply, h₂]
 
 private theorem norm_mulₗ_le {C : ℝ} (hC : ∀ᵐ z, |a z| ≤ C) (x : sobolevSpace Λ 0) :
     ‖mulₗ a x‖ ≤ C * ‖x‖ := by
