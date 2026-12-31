@@ -10,6 +10,7 @@ public import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.List.CommonPrefix
+import TauCeti.Data.List.OfFn
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -342,26 +343,13 @@ theorem exists_concat_of_isPath (hT : IsFunctionTree T) (hG : IsPath T G)
 branch. -/
 theorem exists_branch_of_isPath (hT : IsFunctionTree T) (hG : IsPath T G) :
     ∃ f : ℕ → Bool, ∀ n, ∃ ρ ∈ T ((List.range n).map f), G.ExtendsBits ρ := by
-  let step : {p : List Bool × List Bool // p.2 ∈ T p.1 ∧ G.ExtendsBits p.2} →
-      {p : List Bool × List Bool // p.2 ∈ T p.1 ∧ G.ExtendsBits p.2} × Bool := fun s =>
-    let ex := hT.exists_concat_of_isPath hG s.property.1 s.property.2
-    let b := ex.choose
-    let ρ' := ex.choose_spec.choose
-    (⟨(s.val.1 ++ [b], ρ'), ex.choose_spec.choose_spec.1, ex.choose_spec.choose_spec.2⟩, b)
-  have h0 := hT.exists_mem_nil_of_isPath hG
-  let init : {p : List Bool × List Bool // p.2 ∈ T p.1 ∧ G.ExtendsBits p.2} :=
-    ⟨([], h0.choose), h0.choose_spec.1, h0.choose_spec.2⟩
-  let seq : ℕ → {p : List Bool × List Bool // p.2 ∈ T p.1 ∧ G.ExtendsBits p.2} :=
-    Nat.rec init fun _ s => (step s).1
-  let f : ℕ → Bool := fun n => (step (seq n)).2
+  obtain ⟨f, hf⟩ := List.exists_forall_ofFn (P := fun σ => ∃ ρ ∈ T σ, G.ExtendsBits ρ)
+    (hT.exists_mem_nil_of_isPath hG)
+    (fun _ ⟨_, hρ, he⟩ => hT.exists_concat_of_isPath hG hρ he)
   refine ⟨f, fun n => ?_⟩
-  have hfst : (seq n).val.1 = (List.range n).map f := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      simp only [seq, List.range_succ, List.map_append, List.map_singleton, ← ih]
-      rfl
-  exact ⟨(seq n).val.2, hfst ▸ (seq n).property.1, (seq n).property.2⟩
+  have hlist : List.ofFn (fun i : Fin n => f i) = (List.range n).map f :=
+    List.ext_getElem (by simp) fun i _ _ => by simp
+  exact hlist ▸ hf n
 
 /-- On an equiconvergent binary function tree, a set is a path iff it extends the outputs along
 some infinite binary branch. -/
