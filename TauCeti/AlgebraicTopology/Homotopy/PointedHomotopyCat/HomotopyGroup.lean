@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.Sphere
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.WeakEquivalence
-public import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
 
 /-!
 # Homotopy groups as pointed homotopy classes of maps from spheres
@@ -118,16 +117,10 @@ bijection `πₙ(X, x) ≃ [Sⁿ, X]_*` sending the class of a generalized loop 
 corresponding based map `Sⁿ ⟶ X`. -/
 def homotopyGroupEquiv :
     HomotopyGroup (Fin n) X.carrier X.basepoint ≃ (quotient.obj (sphere n) ⟶ quotient.obj X) :=
-  Equiv.ofBijective
-    (Quotient.lift (fun p ↦ quotient.map (genLoopSphereEquiv n X p)) fun _ _ h ↦
-      quotient_map_genLoopSphereEquiv_eq_iff.2 h)
-    ⟨by
-      rintro ⟨p⟩ ⟨q⟩ h
-      exact Quotient.sound (quotient_map_genLoopSphereEquiv_eq_iff.1 h),
-    fun φ ↦ by
-      obtain ⟨f, rfl⟩ := quotient.map_surjective φ
-      exact ⟨⟦(genLoopSphereEquiv n X).symm f⟧,
-        congrArg quotient.map ((genLoopSphereEquiv n X).apply_symm_apply f)⟩⟩
+  Quot.congr (genLoopSphereEquiv n X) fun _ _ ↦
+    quotient_map_genLoopSphereEquiv_eq_iff.symm.trans <|
+      (quotient_map_eq_iff _ _).trans <|
+        homotopicRel_iff.symm.trans (HomRel.compClosure_iff_self homotopicRel _ _).symm
 
 /-- The class of a generalized loop goes to the class of its based map out of the sphere. -/
 @[simp]

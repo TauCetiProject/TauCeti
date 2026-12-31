@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.HomotopyGroup
-import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
 # The pointed homotopy category of connected pointed CW complexes
@@ -44,13 +43,13 @@ open CategoryTheory Limits
 namespace TauCeti
 
 /-- The objects of the pointed homotopy category that are path-connected pointed CW complexes. -/
-@[expose] def PointedHomotopyCat.isConnectedPointedCW : ObjectProperty PointedHomotopyCat.{u} :=
+def PointedHomotopyCat.isConnectedPointedCW : ObjectProperty PointedHomotopyCat.{u} :=
   fun X ↦ isPointedCW X ∧ PathConnectedSpace X.as.carrier
 
 /-- The property `TauCeti.PointedHomotopyCat.isConnectedPointedCW` unfolded. -/
 theorem PointedHomotopyCat.isConnectedPointedCW_iff {X : PointedHomotopyCat.{u}} :
     isConnectedPointedCW X ↔ isPointedCW X ∧ PathConnectedSpace X.as.carrier :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The **pointed homotopy category of connected pointed CW complexes**. -/
 abbrev ConnectedPointedCWHomotopyCat : Type (u + 1) :=
@@ -60,17 +59,17 @@ namespace ConnectedPointedCWHomotopyCat
 
 /-- The inclusion into the pointed homotopy category of all pointed CW complexes. -/
 abbrev toPointedCW : ConnectedPointedCWHomotopyCat.{u} ⥤ PointedCWHomotopyCat.{u} :=
-  ObjectProperty.ιOfLE fun _ h ↦ h.1
+  ObjectProperty.ιOfLE fun _ h ↦ (PointedHomotopyCat.isConnectedPointedCW_iff.1 h).1
 
 instance (X : ConnectedPointedCWHomotopyCat.{u}) :
     PathConnectedSpace (toPointedCW.obj X).obj.as.carrier :=
-  X.property.2
+  (PointedHomotopyCat.isConnectedPointedCW_iff.1 X.property).2
 
 /-- A path-connected pointed CW complex, as an object of
 `TauCeti.ConnectedPointedCWHomotopyCat`. -/
 abbrev ofPointedCW (X : PointedCWHomotopyCat.{u}) (h : PathConnectedSpace X.obj.as.carrier) :
     ConnectedPointedCWHomotopyCat.{u} :=
-  ⟨X.obj, X.property, h⟩
+  ⟨X.obj, PointedHomotopyCat.isConnectedPointedCW_iff.2 ⟨X.property, h⟩⟩
 
 /-- A pointed homotopy class of maps of connected pointed CW complexes, as a morphism of
 `TauCeti.ConnectedPointedCWHomotopyCat`. -/
@@ -87,7 +86,8 @@ variable {ι : Type u} (X : ι → ConnectedPointedCWHomotopyCat.{u})
 /-- The **wedge sum** of a family of connected pointed CW complexes. -/
 abbrev wedge : ConnectedPointedCWHomotopyCat.{u} :=
   ofPointedCW (PointedCWHomotopyCat.wedge fun i ↦ toPointedCW.obj (X i))
-    (have (i : ι) : PathConnectedSpace (X i).obj.as.carrier := (X i).property.2
+    (have (i : ι) : PathConnectedSpace (X i).obj.as.carrier :=
+      (PointedHomotopyCat.isConnectedPointedCW_iff.1 (X i).property).2
     -- The space underlying the wedge in the homotopy category is the wedge sum, by definition.
     inferInstanceAs (PathConnectedSpace (WedgeSum fun i ↦ (X i).obj.as.basepoint)))
 
@@ -110,12 +110,7 @@ end Wedge
 
 /-- The sphere `Sⁿ⁺¹`, as a connected pointed CW complex. -/
 def sphereSucc (n : ℕ) : ConnectedPointedCWHomotopyCat.{u} :=
-  ofPointedCW (PointedCWHomotopyCat.sphere (n + 1)) <| by
-    have h : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin (n + 1 + 1))) := by
-      rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin, Nat.one_lt_cast]
-      lia
-    have := isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_sphere h 0 zero_le_one)
-    exact (BasedTopologicalSpace.sphereHomeomorph (n + 1)).symm.pathConnectedSpace
+  ofPointedCW (PointedCWHomotopyCat.sphere (n + 1)) (TauCeti.TopCat.pathConnectedSpace_sphere n)
 
 /-- The pointed CW complex underlying `sphereSucc n` is the pointed sphere `Sⁿ⁺¹`. -/
 @[simp]
@@ -132,8 +127,10 @@ complexes is an isomorphism exactly when composition with it is a bijection on t
 classes of maps from every sphere of positive dimension. -/
 theorem isIso_iff_forall_bijective_sphere {X Y : ConnectedPointedCWHomotopyCat.{u}} (f : X ⟶ Y) :
     IsIso f ↔ ∀ n, Function.Bijective fun g : sphereSucc n ⟶ X ↦ g ≫ f := by
-  have : PathConnectedSpace X.obj.as.carrier := X.property.2
-  have : PathConnectedSpace Y.obj.as.carrier := Y.property.2
+  have : PathConnectedSpace X.obj.as.carrier :=
+    (PointedHomotopyCat.isConnectedPointedCW_iff.1 X.property).2
+  have : PathConnectedSpace Y.obj.as.carrier :=
+    (PointedHomotopyCat.isConnectedPointedCW_iff.1 Y.property).2
   rw [← isIso_iff_of_reflects_iso f toPointedCW, PointedCWHomotopyCat.isIso_iff_weakEquivalences]
   refine (PointedHomotopyCat.weakEquivalences_iff_forall_bijective_sphere f.hom).trans
     (forall_congr' fun n ↦ ?_)
