@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Representability
+public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.GammaOne
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.NaiveLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Module.ZMod.Exponent
@@ -31,6 +32,9 @@ The other level problems remember only a part of a basis, and each of them is th
 * the map `(P, Q) ↦ Q` exhibits `[Γ₁(N)]` as the quotient by the matrices `!![1, b; 0, d]`
   (`ModuliProblem.isFppfQuotient_gammaNaiveToGammaOneNaive` and
   `ModuliProblem.isFppfQuotient_gammaNaiveToGammaOne`);
+* for a subgroup `H` of `(ℤ/Nℤ)ˣ`, the map from `(P, Q)` to the class of `Q` exhibits `[Γ₁(N)]/H` as
+  the quotient by the upper triangular matrices whose first diagonal entry lies in `H`
+  (`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`);
 * the map `(P, Q) ↦ ⟨Q⟩` exhibits `[Γ₀(N)]` as the quotient by the upper triangular matrices
   (`ModuliProblem.isFppfQuotient_comp_gammaOneToGammaZero`).
 
@@ -41,9 +45,9 @@ quotient of `[Γ(N)]` by the subgroup of the matrices `g` whose adjugate transpo
 `ψ`. The reason is that in the presence of a basis of the `N`-torsion, every naive `A`-structure is
 locally on the base a combination of the basis vectors with constant coefficients
 (`ModuliProblem.exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp`), and a basis exists after a
-finite étale covering. The third follows from the second, since `[Γ₀(N)]` is the quotient of
-`[Γ₁(N)]` by the diamond operators, and an upper triangular matrix acts on `Q` through its first
-diagonal entry.
+finite étale covering. The last two follow from the second, since `[Γ₁(N)]/H` and `[Γ₀(N)]` are
+quotients of `[Γ₁(N)]` by diamond operators, and an upper triangular matrix acts on `Q` through its
+first diagonal entry (`ModuliProblem.IsFppfQuotient.gammaNaiveToGammaOne_comp`).
 
 Here a quotient is a quotient for the fppf topology (`ModuliProblem.IsFppfQuotient`). By uniqueness
 of quotients, the target of each of these maps is isomorphic to the moduli problem `[Γ(N)]/H`
@@ -61,9 +65,10 @@ constructed from the action of the subgroup `H`, compatibly with the projections
   a quotient of `[Γ(N)]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_gammaNaiveMul`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_gammaNaiveToGammaOneNaive`,
-  `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_gammaNaiveToGammaOne` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_gammaNaiveToGammaOne`,
+  `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_comp_gammaOneToGammaZero`: the problems
-  `[Γ(d)]`, `[Γ₁(N)]` and `[Γ₀(N)]` as quotients of `[Γ(N)]`.
+  `[Γ(d)]`, `[Γ₁(N)]`, `[Γ₁(N)]/H` and `[Γ₀(N)]` as quotients of `[Γ(N)]`.
 
 ## References
 
@@ -278,24 +283,57 @@ theorem isFppfQuotient_gammaNaiveToGammaOne :
   rw [(IsIso.eq_comp_inv _).mpr (gammaNaiveToGammaOne_comp_gammaOneToGammaOneNaive (hN := hN))]
   exact (isFppfQuotient_gammaNaiveToGammaOneNaive hN).comp_of_isIso _
 
-/-! ### `[Γ₀(N)]` as a quotient of `[Γ(N)]` -/
+/-! ### `[Γ₁(N)]/H` and `[Γ₀(N)]` as quotients of `[Γ(N)]` -/
+
+/-- **Quotients of `[Γ₁(N)]` as quotients of `[Γ(N)]`.** Let `N` be invertible on `B`, and let a
+group `G` act on `[Γ₁(N)]` by diamond operators through `i : G →* (ℤ/Nℤ)ˣ`. If `ψ` exhibits `𝒬` as
+the quotient of `[Γ₁(N)]` by `G`, then `(P, Q) ↦ ψ(Q)` exhibits `𝒬` as the quotient of `[Γ(N)]` by
+the upper triangular matrices whose first diagonal entry lies in the image of `i`. -/
+theorem IsFppfQuotient.gammaNaiveToGammaOne_comp {G : Type*} [Group G] {i : G →* (ZMod N)ˣ}
+    {Q : ModuliProblem B} {ψ : gammaOne B N ⟶ Q}
+    (h : IsFppfQuotient ((gammaOneDiamond B N).comp i) ψ) :
+    IsFppfQuotient ((gammaNaiveAction B N).comp
+        ((i.range.comap ((MonoidHom.fst _ _).comp GL2Borel.diag)).map
+          (GL2Borel (ZMod N)).subtype).op.subtype)
+      (gammaNaiveToGammaOne B N hN ≫ ψ) := by
+  have hle : GL2Gamma1 (ZMod N) ≤ (i.range.comap ((MonoidHom.fst _ _).comp GL2Borel.diag)).map
+      (GL2Borel (ZMod N)).subtype := fun g hg ↦ by
+    have h : (GL2Borel.diag ⟨g, GL2Gamma1.le_GL2Borel hg⟩).1 = 1 :=
+      Units.ext ((GL2Borel.diag_fst_val _).trans (GL2Gamma1.mem_iff.mp hg).1)
+    exact ⟨⟨g, GL2Gamma1.le_GL2Borel hg⟩, ⟨1, by simp [h]⟩, rfl⟩
+  refine IsFppfQuotient.trans (i := Subgroup.inclusion (Subgroup.op_le_op_iff.mpr hle)) ?_ h ?_
+    fun a ↦ ?_
+  · rw [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
+    exact isFppfQuotient_gammaNaiveToGammaOne hN
+  · rintro ⟨g, x, ⟨a, ha⟩, hg⟩
+    obtain rfl : g = .op x.val := MulOpposite.unop_injective hg.symm
+    replace ha : i a = (GL2Borel.diag x).1 := ha
+    exact ⟨a, by simp [ha]⟩
+  · refine ⟨⟨.op (GL2Borel.mk (i a) 1 0), ⟨_, GL2Borel.mk_mem _ 1 0⟩, ⟨a, by simp⟩, rfl⟩, ?_⟩
+    simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (hN := hN)
+      ⟨GL2Borel.mk (i a) 1 0, GL2Borel.mk_mem _ 1 0⟩
+
+/-- **`[Γ₁(N)]/H` is the quotient of `[Γ(N)]` by the upper triangular matrices whose first diagonal
+entry lies in `H`**, for `N` invertible on `B` and a subgroup `H` of `(ℤ/Nℤ)ˣ`. -/
+theorem isFppfQuotient_comp_gammaOneQuotientπ (H : Subgroup (ZMod N)ˣ) :
+    IsFppfQuotient ((gammaNaiveAction B N).comp
+        ((H.comap ((MonoidHom.fst _ _).comp GL2Borel.diag)).map
+          (GL2Borel (ZMod N)).subtype).op.subtype)
+      (gammaNaiveToGammaOne B N hN ≫ gammaOneQuotientπ hN H) := by
+  have h := IsFppfQuotient.gammaNaiveToGammaOne_comp hN
+    (isFppfQuotient_freeQuotientπ (hasProperty_isAffineHom_gammaOneRelRepData B N)
+      ((actsFreely_gammaOneDiamond hN).comp H.subtype_injective))
+  rwa [H.range_subtype] at h
 
 /-- **`[Γ₀(N)]` is the quotient of `[Γ(N)]` by the upper triangular matrices** (Katz–Mazur, 7.4.2),
 for `N` invertible on `B`, through `(P, Q) ↦ ⟨Q⟩`. -/
 theorem isFppfQuotient_comp_gammaOneToGammaZero :
     IsFppfQuotient ((gammaNaiveAction B N).comp (GL2Borel (ZMod N)).op.subtype)
       (gammaNaiveToGammaOne B N hN ≫ gammaOneToGammaZero B N) := by
-  refine IsFppfQuotient.trans
-    (i := Subgroup.inclusion (Subgroup.op_le_op_iff.mpr (GL2Gamma1.le_GL2Borel (R := ZMod N)))) ?_
-    (isFppfQuotient_gammaOneToGammaZero B N hN) (fun g ↦ ?_) fun a ↦ ?_
-  · rw [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
-    exact isFppfQuotient_gammaNaiveToGammaOne hN
-  · exact ⟨(GL2Borel.diag ⟨g.val.unop, g.property⟩).1, by
-      simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (hN := hN)
-        ⟨g.val.unop, g.property⟩⟩
-  · refine ⟨⟨.op (GL2Borel.mk a 1 0), GL2Borel.mk_mem a 1 0⟩, ?_⟩
-    simpa using gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (hN := hN)
-      ⟨GL2Borel.mk a 1 0, GL2Borel.mk_mem a 1 0⟩
+  have h := IsFppfQuotient.gammaNaiveToGammaOne_comp hN (i := .id _)
+    (isFppfQuotient_gammaOneToGammaZero B N hN)
+  rwa [MonoidHom.range_eq_top.mpr Function.surjective_id, Subgroup.comap_top,
+    ← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
 
 end GammaOne
 

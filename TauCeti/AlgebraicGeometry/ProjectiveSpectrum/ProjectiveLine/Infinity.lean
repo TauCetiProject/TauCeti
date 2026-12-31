@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
@@ -34,6 +36,8 @@ Over a local ring, the infinity section is a closed embedding, so it sends the c
 
 * `TauCeti.AlgebraicGeometry.projectiveLine.compl_support_ker_infinitySection`: the complement of
   the point at infinity is the affine line.
+* `TauCeti.AlgebraicGeometry.projectiveLine.isRelativeEffectiveCartier_ker_infinitySection`: the
+  point at infinity is a relative effective Cartier divisor over `Spec R`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.interior_support_ker_infinitySection`: the point at
   infinity has empty interior.
 * `TauCeti.AlgebraicGeometry.projectiveLine.not_isOpen_support_ker_infinitySection`: over a
@@ -66,6 +70,12 @@ theorem compl_support_ker_infinitySection :
   -- The infinity section is a closed immersion onto the complement of the chart.
   simpa [Scheme.Hom.support_ker, (infinitySection R).isClosedEmbedding.isClosed_range.closure_eq]
     using congrArg compl (range_infinitySection R)
+
+/-- **The point at infinity is a relative effective Cartier divisor** in `ℙ¹_R` over `Spec R`. -/
+theorem isRelativeEffectiveCartier_ker_infinitySection :
+    (infinitySection R).ker.IsRelativeEffectiveCartier (projectiveLine R ↘ Spec (.of R)) :=
+  Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension (infinitySection R)
+    (infinitySection_over R)
 
 /-- **The point at infinity has empty interior** in `ℙ¹_R`: its complement, the affine-line chart,
 is dense. -/
