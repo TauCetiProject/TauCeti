@@ -35,6 +35,9 @@ mass is the excess of the larger one.
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
   the probabilists' normalization `tvDist μ ν / 2`;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le`: the same
+  bound with `b - a` replaced by any bound `c` on the oscillation `g x - g y` on a set that carries
+  both measures;
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le` gives the same bound
   with `c` in place of `b - a` on any measurable space when `g` is a.e. strongly measurable for
   both measures and `g x - g y ≤ c` for all `x, y`.
@@ -123,16 +126,30 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
 
+/-- **Total variation controls means of functions of bounded oscillation.** Let a set `s` carry both
+the finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures). If
+`g x - g y ≤ c` for all points `x` and `y` of `s`, the integrals of `g` differ by at most
+`c * (tvDist μ ν / 2)`. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le [IsFiniteMeasure μ]
+    (h : μ univ = ν univ) {g : α → ℝ} (hgμ : AEStronglyMeasurable g μ)
+    (hgν : AEStronglyMeasurable g ν) {s : Set α} (hμ : ∀ᵐ x ∂μ, x ∈ s) (hν : ∀ᵐ x ∂ν, x ∈ s)
+    {c : ℝ} (hg : ∀ x ∈ s, ∀ y ∈ s, g x - g y ≤ c) :
+    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
+  have hmem (x : α) (hx : x ∈ s) : g x ∈ Icc (⨅ y : s, g y) ((⨅ y : s, g y) + c) :=
+    TauCeti.mem_Icc_iInf_of_forall_le_add (f := fun y : s ↦ g y)
+      (fun x y ↦ sub_le_iff_le_add'.1 (hg x x.prop y y.prop)) ⟨x, hx⟩
+  simpa only [add_sub_cancel_left] using
+    abs_integral_sub_integral_le_mul_tvDist_div_two h hgμ hgν (hμ.mono hmem) (hν.mono hmem)
+
 /-- If a function is almost everywhere strongly measurable for both measures and its values
 differ by at most `c`, its integrals against measures of equal finite mass differ by at most
 `c` times half their total variation distance. -/
 theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasure μ]
     (h : μ univ = ν univ) {g : α → ℝ} (hgμ : AEStronglyMeasurable g μ)
     (hgν : AEStronglyMeasurable g ν) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
-    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  have hmem := TauCeti.mem_Icc_iInf_of_forall_le_add fun x y ↦ sub_le_iff_le_add'.1 (hc x y)
-  simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h
-    hgμ hgν (.of_forall hmem) (.of_forall hmem)
+    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) :=
+  abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le h hgμ hgν
+    (.of_forall mem_univ) (.of_forall mem_univ) fun x _ y _ ↦ hc x y
 
 /-- **Total variation controls means of functions of bounded oscillation.** On a finite space
 with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a

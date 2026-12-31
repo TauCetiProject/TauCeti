@@ -8,22 +8,34 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
-import Mathlib.Probability.Kernel.Composition.MapComap
+import Mathlib.Probability.Kernel.Integral
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Total variation of mixtures of kernel rows
 
 Averaging two kernels against the same finite measure bounds the total variation distance of
-the mixtures by the corresponding weighted sum of row distances. Applying this to an optimal
-coupling of two initial measures gives a contraction bound with the largest row distance as
-the factor, using half of Mathlib's total variation distance for that factor.
+the mixtures by the corresponding weighted sum of row distances. On every source space, a mixture of
+the rows by a probability measure is at most as far from a fixed finite measure as the farthest row
+(`MeasureTheory.Measure.tvDist_comp_le_of_forall_tvDist_le`).
+
+A finite kernel contracts the distance of two finite measures of equal mass, on every source space,
+by the largest distance between its rows, measured by half of Mathlib's total variation distance
+(`MeasureTheory.Measure.tvDist_comp_le_mul`): for a Hahn decomposition `t`, `tᶜ` of the two
+mixtures, their distance is the difference of the means of `x ↦ κ x tᶜ - κ x t`, and the values of
+this function at two points differ by at most the distance of the two rows.
 
 A Markov kernel never increases the total variation distance (the data processing inequality
 `MeasureTheory.Measure.etvDist_comp_le`, and `MeasureTheory.Measure.tvDist_comp_le` for the
 real-valued distance): on the two parts of a Hahn decomposition, the excess of one mixture over
 the other on any event is at most the excess mass of one initial measure over the other.
+
+If the rows of a Markov kernel `κ` have a common minorant `M`, then half of the distance between two
+rows is at most `1 - M(β)`, so this is a contraction factor
+(`MeasureTheory.Measure.tvDist_comp_le_mul_of_ae_le`). For probability mass functions this is
+`PMF.tsum_abs_bind_sub_le`.
 
 ## References
 
@@ -78,41 +90,6 @@ theorem tvDist_comp_le_sum [Fintype α] (μ : Measure α) [IsFiniteMeasure μ] (
       apply Finset.sum_le_sum
       exact fun x _ ↦ mul_le_mul_of_nonneg_left
         (sum_abs_measureReal_sub_le_tvDist P) measureReal_nonneg
-
-/-- On a finite discrete source, a finite kernel contracts the total variation distance between
-finite measures of equal mass by a factor `c` if the distance between every pair of rows is at
-most `2 * c`. -/
-theorem tvDist_comp_le_mul [Finite α] (μ : Measure α) (κ : Kernel α β) [IsFiniteKernel κ]
-    {ν : Measure α} [IsFiniteMeasure μ] (hmass : μ univ = ν univ)
-    {c : ℝ} (h : ∀ x y, tvDist (κ x) (κ y) ≤ 2 * c) :
-    tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ c * tvDist μ ν := by
-  classical
-  let := Fintype.ofFinite α
-  obtain ⟨γ, hγ, hopt⟩ := TauCeti.isLeast_measureReal_ne_of_isCoupling hmass |>.1
-  have : IsFiniteMeasure γ := hγ.isFiniteMeasure
-  have hne : γ.real {z | z.1 ≠ z.2} = tvDist μ ν / 2 := hopt
-  have hmix := γ.tvDist_comp_le_sum (κ.comap Prod.fst measurable_fst)
-    (κ.comap Prod.snd measurable_snd)
-  simp only [Kernel.coe_comap, Function.comp_def] at hmix
-  rw [← Measure.bind_map measurable_fst.aemeasurable κ.aemeasurable,
-    ← Measure.bind_map measurable_snd.aemeasurable κ.aemeasurable] at hmix
-  rw [← Measure.fst, ← Measure.snd, hγ.fst_eq, hγ.snd_eq] at hmix
-  refine hmix.trans ?_
-  calc
-    _ ≤ ∑ z ∈ Finset.univ.filter (fun z : α × α ↦ z.1 ≠ z.2), γ.real {z} * (2 * c) := by
-      rw [Finset.sum_filter]
-      apply Finset.sum_le_sum
-      intro z _
-      by_cases hz : z.1 = z.2
-      · simp [hz, tvDist_self]
-      · simp only [hz, ne_eq, not_false_eq_true, ite_true]
-        exact mul_le_mul_of_nonneg_left (h _ _) measureReal_nonneg
-    _ = c * tvDist μ ν := by
-      rw [← Finset.sum_mul, sum_measureReal_singleton]
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and]
-      -- Optimality identifies the off-diagonal mass with half of the initial distance.
-      rw [hne]
-      ring
 
 section DataProcessing
 
@@ -171,6 +148,82 @@ theorem tvDist_comp_le (κ : Kernel α β) [IsZeroOrMarkovKernel κ] (μ ν : Me
     exact h.1.measure_univ_lt_top
   · rw [← Measure.comp_apply_univ (κ := κ)]
     exact h.2.measure_univ_lt_top
+
+/-- The mean under `ρ` of the difference of the masses that the rows of `κ` give to `tᶜ` and `t`. -/
+private theorem integral_measureReal_compl_sub (κ : Kernel α β) [IsFiniteKernel κ] (ρ : Measure α)
+    [IsFiniteMeasure ρ] {t : Set β} (ht : MeasurableSet t) :
+    ∫ x, ((κ x).real tᶜ - (κ x).real t) ∂ρ = (κ ∘ₘ ρ).real tᶜ - (κ ∘ₘ ρ).real t := by
+  rw [integral_sub (Kernel.IsFiniteKernel.integrable ρ κ ht.compl)
+      (Kernel.IsFiniteKernel.integrable ρ κ ht),
+    bind_apply_real κ.aemeasurable ht (.of_forall fun _ ↦ measure_ne_top _ _),
+    bind_apply_real κ.aemeasurable ht.compl (.of_forall fun _ ↦ measure_ne_top _ _)]
+
+/-- **Convexity of the total variation distance**: if every row of a finite kernel `κ` is within `c`
+of a finite measure `π`, then so is every mixture of the rows by a probability measure. -/
+theorem tvDist_comp_le_of_forall_tvDist_le (κ : Kernel α β) [IsFiniteKernel κ] (μ : Measure α)
+    [IsProbabilityMeasure μ] {π : Measure β} [IsFiniteMeasure π] {c : ℝ}
+    (h : ∀ x, tvDist (κ x) π ≤ c) : tvDist (κ ∘ₘ μ) π ≤ c := by
+  obtain ⟨t, ht⟩ := exists_isHahnDecomposition (κ ∘ₘ μ) π
+  have hint := integral_mono (μ := μ)
+    ((Kernel.IsFiniteKernel.integrable μ κ ht.measurableSet.compl).sub
+      (Kernel.IsFiniteKernel.integrable μ κ ht.measurableSet))
+    (integrable_const (c + (π.real tᶜ - π.real t))) fun x ↦ by
+      simp only [Pi.sub_apply]
+      have hx := abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist (μ := κ x) (ν := π)
+        ht.measurableSet
+      linarith [neg_abs_le ((κ x).real t - π.real t), le_abs_self ((κ x).real tᶜ - π.real tᶜ), h x]
+  simp only [Pi.sub_apply, integral_const, probReal_univ, one_smul] at hint
+  rw [integral_measureReal_compl_sub κ μ ht.measurableSet] at hint
+  rw [ht.tvDist_eq]
+  linarith
+
+/-- **Contraction by the largest row distance**: let a set `s` carry both of the finite measures `μ`
+and `ν` of equal mass. If the total variation distance between every two rows of a finite kernel `κ`
+from points of `s` is at most `2 * c`, then `κ` contracts the total variation distance of `μ` and
+`ν` by the factor `c`. -/
+theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Measure α}
+    [IsFiniteMeasure μ] (hmass : μ univ = ν univ) {s : Set α} (hμ : ∀ᵐ x ∂μ, x ∈ s)
+    (hν : ∀ᵐ x ∂ν, x ∈ s) {c : ℝ} (h : ∀ x ∈ s, ∀ y ∈ s, tvDist (κ x) (κ y) ≤ 2 * c) :
+    tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ c * tvDist μ ν := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  -- The distance of the mixtures is the difference of the means of `G x = κ x tᶜ - κ x t`.
+  obtain ⟨t, ht⟩ := exists_isHahnDecomposition (κ ∘ₘ μ) (κ ∘ₘ ν)
+  have hm {A : Set β} (hA : MeasurableSet A) : Measurable fun x ↦ (κ x).real A :=
+    (κ.measurable_coe hA).ennreal_toReal
+  let G : α → ℝ := fun x ↦ (κ x).real tᶜ - (κ x).real t
+  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c := by
+    have hxy := abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist (μ := κ x) (ν := κ y)
+      ht.measurableSet
+    simp only [G]
+    linarith [neg_abs_le ((κ x).real t - (κ y).real t),
+      le_abs_self ((κ x).real tᶜ - (κ y).real tᶜ), h x hx y hy]
+  have hGm : Measurable G := (hm ht.measurableSet.compl).sub (hm ht.measurableSet)
+  have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le hmass
+    hGm.aestronglyMeasurable hGm.aestronglyMeasurable hμ hν hosc
+  rw [integral_measureReal_compl_sub κ μ ht.measurableSet,
+    integral_measureReal_compl_sub κ ν ht.measurableSet] at hint
+  rw [ht.tvDist_eq]
+  linarith [(abs_le.1 hint).2]
+
+/-- **Contraction under a common minorant**: if a measure `M` lies below almost every row of a
+Markov kernel `κ`, for both of the measures `μ` and `ν` of equal mass, then `κ` contracts their
+total variation distance by the factor `1 - M(β)`. -/
+theorem tvDist_comp_le_mul_of_ae_le {κ : Kernel α β} [IsMarkovKernel κ] {μ ν : Measure α}
+    (hmass : μ univ = ν univ) {M : Measure β}
+    (hμ : ∀ᵐ x ∂μ, M ≤ κ x) (hν : ∀ᵐ x ∂ν, M ≤ κ x) :
+    tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ (1 - M.real univ) * tvDist μ ν := by
+  by_cases hfin : IsFiniteMeasure μ
+  · refine tvDist_comp_le_mul κ hmass (s := {x | M ≤ κ x}) hμ hν fun x hx y hy ↦ ?_
+    refine (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ ?_
+    have : IsFiniteMeasure M := isFiniteMeasure_of_le (κ x) hx
+    have h1 : M.real Aᶜ ≤ (κ x).real Aᶜ := ENNReal.toReal_mono (measure_ne_top _ _) (hx Aᶜ)
+    have h2 : M.real A ≤ (κ y).real A := ENNReal.toReal_mono (measure_ne_top _ _) (hy A)
+    linarith [measureReal_add_measureReal_compl (μ := M) hA,
+      probReal_add_probReal_compl (μ := κ x) hA]
+  · -- The mixtures have the masses of `μ` and `ν`, so both distances are the junk value `0`.
+    have h : ¬ IsFiniteMeasure (κ ∘ₘ μ) := fun h ↦
+      hfin ⟨by rw [← Measure.comp_apply_univ (κ := κ)]; exact h.measure_univ_lt_top⟩
+    simp [tvDist_of_not_isFiniteMeasure_left hfin, tvDist_of_not_isFiniteMeasure_left h]
 
 end DataProcessing
 
