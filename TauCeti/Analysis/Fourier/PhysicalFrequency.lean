@@ -130,7 +130,7 @@ theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ}
       mt (integrable_cexp_smul_iff ω).1 hf
     have hnot_Ioi (ξ : ℝ) : ¬IntegrableOn (fun t : ℝ ↦
         Complex.exp (Complex.I * ((ξ * t : ℝ) : ℂ)) • f t) (Set.Ioi 0) := fun h ↦
-      hf ((MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul hs).2
+      hf ((MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul hs (by simp)).2
         ((integrable_cexp_smul_iff ξ).1 h))
     rw [physFourier_def, integral_undef hnot_full, integral_undef (hnot_Ioi ω),
       integral_undef (hnot_Ioi (-ω)), smul_zero, add_zero]

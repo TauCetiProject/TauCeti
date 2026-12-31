@@ -212,8 +212,9 @@ theorem integral_Ioi_norm_le_of_le_inv_one_add_pow {E : Type*} [SeminormedAddCom
     _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [integral_const_mul, hval]
     _ = D / (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1)) := by rw [div_eq_mul_inv]
 
-/-- For `0 ≤ R`, a `(1 + u) ^ (k + 2)` norm majorant on `(R, ∞)` yields the coarsened tail bound
-`∫ u in Ioi R, ‖f u‖ ≤ (D / (k + 1)) / (1 + R) ^ k`, losing one power of `1 + R`. -/
+/-- If `‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹` for almost every `u > R` with `0 ≤ R`, then
+`∫ u in Ioi R, ‖f u‖ ≤ (D / (k + 1)) / (1 + R) ^ k`, losing one power of `1 + R` compared to
+`TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow`. -/
 theorem integral_Ioi_norm_le_div_one_add_pow {E : Type*} [SeminormedAddCommGroup E]
     {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : 0 ≤ R)
     (hbound : ∀ᵐ u ∂volume.restrict (Ioi R), ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :

@@ -17,7 +17,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
-import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.MeanValue
@@ -32,10 +31,7 @@ only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivA
 The inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible matrix (`HasDerivAt.matrix_inv`, and
 entrywise `Matrix.hasDerivWithinAt_inv_of_entries`). Entrywise derivatives obey the product rule
 `(A B)' = A' B + A B'` (`Matrix.hasDerivWithinAt_mul_of_entries`) and constant sandwiching
-`(L M R)' = L M' R` (`Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries`). Along a set with
-unique derivative at `t`, the derivative of a curve of Hermitian matrices is Hermitian, provided
-the parameter field has trivial star as for real parameters
-(`Matrix.isHermitian_of_hasDerivWithinAt`).
+`(L M R)' = L M' R` (`Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries`).
 These rules apply to matrix curves over a nontrivially normed field (with finiteness where the
 operator norm or matrix multiplication is used). Matrices carry the operator norm when finite, and
 no completeness assumption is needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
@@ -249,19 +245,6 @@ theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField �
     {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {t : 𝕜} :
     HasDerivAt M M' t ↔ ∀ i j, HasDerivAt (fun τ ↦ M τ i j) (M' i j) t := by
   simp_rw [← hasDerivWithinAt_univ, hasDerivWithinAt_iff_entries]
-
-/-- The derivative within `s` at `t` of a curve of matrices that are Hermitian on `s` is
-Hermitian, provided `s` has unique derivative at `t` and the parameter field `𝕜` has trivial
-star (as for real parameters). -/
-theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
-    [StarRing 𝕜] [TrivialStar 𝕜] [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R]
-    [ContinuousAdd R] [ContinuousSMul 𝕜 R] [T2Space R]
-    [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R]
-    {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
-    (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
-    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian :=
-  (TauCeti.isSelfAdjoint_of_hasDerivWithinAt hs (fun τ hτ ↦ (hH τ hτ).isSelfAdjoint)
-    hHd).isHermitian
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry

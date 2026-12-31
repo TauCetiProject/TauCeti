@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
@@ -83,7 +82,7 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
 * `MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul` — for a negation-invariant
-  measure `μ` on `ℝ` with null singletons, a function `f : ℝ → E` satisfying `f (-t) = s • f t`
+  measure `μ` on `ℝ` with `μ {0} ≠ ⊤`, a function `f : ℝ → E` satisfying `f (-t) = s • f t`
   almost everywhere on `(0, ∞)` is integrable with respect to `μ` if and only if it is integrable on
   `(0, ∞)`.
 * `MeasureTheory.Integrable.comp_neg_snd`, `MeasureTheory.integral_add_comp_neg_snd` — for
@@ -276,13 +275,14 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
-/-- For a negation-invariant measure `μ` on `ℝ` with null singletons, a function `f : ℝ → E`
+/-- For a negation-invariant measure `μ` on `ℝ` with `μ {0} ≠ ⊤`, a function `f : ℝ → E`
 satisfying the a.e. reflection relation `f (-t) = s • f t` on `(0, ∞)` is integrable with respect
 to `μ` if and only if it is integrable on `(0, ∞)`. -/
 theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedAddCommGroup R]
     [NormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
-    {μ : Measure ℝ} [μ.IsNegInvariant] [NullSingletonClass μ]
-    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂μ.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t) :
+    {μ : Measure ℝ} [μ.IsNegInvariant]
+    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂μ.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t)
+    (h₀ : μ {0} ≠ ⊤ := by finiteness) :
     Integrable f μ ↔ IntegrableOn f (Set.Ioi 0) μ := by
   refine ⟨Integrable.integrableOn, fun hfIoi ↦ ?_⟩
   have hmp := (Measure.measurePreserving_neg μ).restrict_preimage_emb
@@ -291,10 +291,13 @@ theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedA
   have hfIio : IntegrableOn f (Set.Iio 0) μ :=
     (hmp.integrable_comp_emb measurableEmbedding_neg).1
       ((hfIoi.smul s).congr (hs.mono fun _ ht ↦ ht.symm))
-  have hcompl : IntegrableOn f {0}ᶜ μ := by
-    rw [← Set.Iio_union_Ioi]
-    exact hfIio.union hfIoi
-  rwa [IntegrableOn, restrict_compl_singleton] at hcompl
+  have hIic : IntegrableOn f (Set.Iic 0) μ := by
+    rw [← Set.Iio_union_right]
+    exact hfIio.union (integrableOn_singleton (hx := h₀.lt_top))
+  have huniv : IntegrableOn f Set.univ μ := by
+    rw [← Set.Iic_union_Ioi]
+    exact hIic.union hfIoi
+  exact integrableOn_univ.1 huniv
 
 open Set in
 open scoped ENNReal in
