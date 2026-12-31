@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.RingTheory.PowerSeries.Dwork.Congruence
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
+import TauCeti.Algebra.Algebra.Units.Div
+import TauCeti.Algebra.BigOperators.Ring.Parity
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.NumberTheory.Wilson.TwoPow
 
@@ -51,7 +54,8 @@ which reduce to `1` modulo `2`.
 * `TauCeti.besselCoeff_succ` and `TauCeti.orthogonalBesselCoeff_succ`: the recurrences
   relating consecutive coefficients; `TauCeti.besselCoeff_ne_zero` and
   `TauCeti.orthogonalBesselCoeff_ne_zero`: the coefficients are nonzero in characteristic zero.
-
+* `TauCeti.map_besselCoeff` and `TauCeti.map_orthogonalBesselCoeff`: ring homomorphisms preserve
+  the coefficients.
 * `TauCeti.exists_besselCoeff_div_besselCoeff_eq` and
   `TauCeti.exists_besselCoeff_div_besselCoeff_sub_eq`: the Dwork conditions for `F`, and the
   analogous statements for the ratios `G / G`, `F / G` and `G / F`.
@@ -117,6 +121,21 @@ theorem orthogonalBesselCoeff_zero (r : ℕ) : orthogonalBesselCoeff K r 0 = 1 :
 @[simp]
 theorem orthogonalBesselCoeff_one (r : ℕ) : orthogonalBesselCoeff K r 1 = 2 ^ r := by
   simp [orthogonalBesselCoeff_def]
+
+variable {K} in
+/-- The coefficients of the Bessel solution series `F` are preserved by ring homomorphisms. -/
+@[simp]
+theorem map_besselCoeff {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
+    f (besselCoeff K r j) = besselCoeff L r j := by
+  simp [besselCoeff_def, map_ofNat f 2]
+
+variable {K} in
+/-- The coefficients of the odd orthogonal Bessel solution series `G` are preserved by ring
+homomorphisms. -/
+@[simp]
+theorem map_orthogonalBesselCoeff {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
+    f (orthogonalBesselCoeff K r j) = orthogonalBesselCoeff L r j := by
+  simp [orthogonalBesselCoeff_def, map_ofNat f 2]
 
 /-- The first truncation `F₁ = F_{0,1}` of the Bessel solution series is `1 + (-2)^r X`; for
 `r ≥ 1` it reduces to `1` modulo `2`. -/
@@ -208,12 +227,11 @@ private lemma factorial_add_two_mul {a : ℕ} (ha : a < 2) (n : ℕ) :
 
 /-- The closed form of a ratio `B(a + 2n) / B'(n)`: a sign, a power of `2` and a quotient of odd
 double factorials. -/
-private lemma coeffGen_div (hK : ∀ n : ℕ, n ≠ 0 → (n : K) ≠ 0) (σ σ' : ℤˣ) (e e' r : ℕ)
-    {a : ℕ} (ha : a < 2) (n : ℕ) :
+private lemma coeffGen_div [CharZero K] (σ σ' : ℤˣ) (e e' r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
     coeffGen K σ e r (a + 2 * n) / coeffGen K σ' e' r n =
       ((((σ : ℤ) * 2 ^ r) ^ a * (σ' : ℤ) ^ n * ((2 * (a + 2 * n) - 1)‼ : ℤ) ^ e : ℤ) : K) /
         (((2 * n - 1)‼ ^ e' * (2 * (n + a) - 1)‼ ^ r : ℕ) : K) := by
-  have h2 : (2 : K) ≠ 0 := by exact_mod_cast hK 2 two_ne_zero
+  have hK : ∀ n : ℕ, n ≠ 0 → (n : K) ≠ 0 := fun _ ↦ Nat.cast_ne_zero.2
   have hd : ∀ j : ℕ, j‼ ≠ 0 := fun j ↦ (Nat.doubleFactorial_pos j).ne'
   -- The signs `σ^{2n}` and `σ'^{2n}` are `1`.
   have hsq : ∀ τ : ℤˣ, ((τ : ℤ) : K) ^ (2 * n) = 1 := fun τ ↦ by
@@ -223,7 +241,8 @@ private lemma coeffGen_div (hK : ∀ n : ℕ, n ≠ 0 → (n : K) ≠ 0) (σ σ'
     pow_ne_zero _ (hK _ (mul_ne_zero (mul_ne_zero (pow_ne_zero _ two_ne_zero) n.factorial_ne_zero)
       (hd _)))
   have hC : ((σ' : ℤ) : K) ^ n * 2 ^ (r * n) * ((2 * n - 1)‼ : K) ^ e' ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (pow_ne_zero _ hσ'0) (pow_ne_zero _ h2)) (pow_ne_zero _ (hK _ (hd _)))
+    mul_ne_zero (mul_ne_zero (pow_ne_zero _ hσ'0) (pow_ne_zero _ two_ne_zero))
+      (pow_ne_zero _ (hK _ (hd _)))
   have hE : (((2 * n - 1)‼ ^ e' * (2 * (n + a) - 1)‼ ^ r : ℕ) : K) ≠ 0 :=
     hK _ (mul_ne_zero (pow_ne_zero _ (hd _)) (pow_ne_zero _ (hd _)))
   rw [coeffGen, coeffGen, factorial_add_two_mul ha, div_div_div_eq,
@@ -282,18 +301,12 @@ private lemma dvd_shift_sub (σ' : ℤˣ) (e e' r n₀ n₁ n₂ m s : ℕ) :
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] [Algebra R K]
 
-/-- A nonzero natural number is nonzero in `K` when `2` is a nonunit of `R` and nonzero in
-`K`. -/
-private lemma natCast_ne_zero_of_two (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0) {n : ℕ}
-    (hn : n ≠ 0) : (n : K) ≠ 0 :=
-  IsLocalRing.natCast_ne_zero_of_not_isUnit (R := R) (p := 2) (by exact_mod_cast h2)
-    (by exact_mod_cast h2K) hn
-
 /-- An integer divided by an odd natural number is the image of an element of `R`. -/
 private lemma exists_intCast_div_odd_eq (h2 : ¬IsUnit (2 : R)) (N : ℤ) {D : ℕ} (hD : Odd D) :
-    ∃ c : R, (N : K) / D = algebraMap R K c :=
-  IsLocalRing.exists_intCast_div_natCast_eq_algebraMap (p := 2) (by exact_mod_cast h2) N
-    (Nat.coprime_two_left.2 hD)
+    ∃ c : R, (N : K) / D = algebraMap R K c := by
+  have hu : IsUnit (D : R) := IsLocalRing.isUnit_natCast_of_coprime_of_not_isUnit (p := 2)
+    (by exact_mod_cast h2) (Nat.coprime_two_left.2 hD)
+  simpa using hu.exists_algebraMap_div_eq_algebraMap (K := K) (N : R)
 
 private lemma odd_denom (e' r n a : ℕ) : Odd ((2 * n - 1)‼ ^ e' * (2 * (n + a) - 1)‼ ^ r) :=
   ((Nat.odd_doubleFactorial_two_mul_sub_one n).pow).mul
@@ -302,7 +315,9 @@ private lemma odd_denom (e' r n a : ℕ) : Odd ((2 * n - 1)‼ ^ e' * (2 * (n + 
 private lemma exists_coeffGen_div_eq (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0) (σ σ' : ℤˣ)
     (e e' r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
     ∃ c : R, coeffGen K σ e r (a + 2 * n) / coeffGen K σ' e' r n = algebraMap R K c := by
-  rw [coeffGen_div (fun _ ↦ natCast_ne_zero_of_two h2 h2K) σ σ' e e' r ha n]
+  have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
+    (by exact_mod_cast h2) (by exact_mod_cast h2K)
+  rw [coeffGen_div σ σ' e e' r ha n]
   exact exists_intCast_div_odd_eq h2 _ (odd_denom e' r n a)
 
 /-- The field identity behind the shift `n ↦ n + M`: if the numerator `c x^e` and the
@@ -323,12 +338,16 @@ private lemma exists_coeffGen_div_sub_eq (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) 
         - (if s = 1 then (-1) ^ ((e' + r) * m) else 1) *
           (coeffGen K σ e r (a + 2 * n) / coeffGen K σ' e' r n)
         = 2 ^ (s + 1) * algebraMap R K c := by
-  have hK : ∀ n : ℕ, n ≠ 0 → (n : K) ≠ 0 := fun _ ↦ natCast_ne_zero_of_two h2 h2K
+  have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
+    (by exact_mod_cast h2) (by exact_mod_cast h2K)
+  have hK : ∀ n : ℕ, n ≠ 0 → (n : K) ≠ 0 := fun _ ↦ Nat.cast_ne_zero.2
   set M := m * 2 ^ s with hM
   -- The products of odd numbers by which the double factorials change under `n ↦ n + M`.
   set P₀ := ∏ k ∈ range (2 * M), (2 * (a + 2 * n + k) + 1) with hP₀
   set P₁ := ∏ k ∈ range M, (2 * (n + k) + 1) with hP₁
   set P₂ := ∏ k ∈ range M, (2 * (n + a + k) + 1) with hP₂
+  have hP₁odd : Odd P₁ := odd_prod fun _ _ ↦ odd_two_mul_add_one _
+  have hP₂odd : Odd P₂ := odd_prod fun _ _ ↦ odd_two_mul_add_one _
   have hnum : (2 * (a + 2 * (n + M)) - 1)‼ = (2 * (a + 2 * n) - 1)‼ * P₀ := by
     rw [← Nat.doubleFactorial_two_mul_add_sub_one]; congr 2; ring
   have hden₁ : (2 * (n + M) - 1)‼ = (2 * n - 1)‼ * P₁ :=
@@ -342,17 +361,15 @@ private lemma exists_coeffGen_div_sub_eq (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) 
   push_cast at hht
   obtain ⟨c, hc⟩ := exists_intCast_div_odd_eq (K := K) h2
     (((σ : ℤ) * 2 ^ r) ^ a * (σ' : ℤ) ^ n * ((2 * (a + 2 * n) - 1)‼ : ℤ) ^ e * t)
-    ((odd_denom e' r n a).mul ((Nat.odd_prod_range_two_mul_add_one n M).pow.mul
-      (Nat.odd_prod_range_two_mul_add_one (n + a) M).pow) :
+    ((odd_denom e' r n a).mul (hP₁odd.pow.mul hP₂odd.pow) :
       Odd ((2 * n - 1)‼ ^ e' * (2 * (n + a) - 1)‼ ^ r * (P₁ ^ e' * P₂ ^ r)))
   refine ⟨c, ?_⟩
   rw [show a + 2 * n + m * 2 ^ (s + 1) = a + 2 * (n + M) by rw [hM, pow_succ]; ring,
-    coeffGen_div hK σ σ' e e' r ha, coeffGen_div hK σ σ' e e' r ha, ← hc, hnum, hden₁, hden₂]
+    coeffGen_div σ σ' e e' r ha, coeffGen_div σ σ' e e' r ha, ← hc, hnum, hden₁, hden₂]
   have key := div_sub_mul_div_eq (c := (((σ : ℤ) : K) * 2 ^ r) ^ a * ((σ' : ℤ) : K) ^ n)
     (x := ((2 * (a + 2 * n) - 1)‼ : K)) (hK _ (Nat.doubleFactorial_pos (2 * n - 1)).ne')
     (hK _ (Nat.doubleFactorial_pos (2 * (n + a) - 1)).ne')
-    (hK P₁ (Nat.odd_prod_range_two_mul_add_one n M).pos.ne')
-    (hK P₂ (Nat.odd_prod_range_two_mul_add_one (n + a) M).pos.ne') hht
+    (hK P₁ hP₁odd.pos.ne') (hK P₂ hP₂odd.pos.ne') hht
   push_cast
   linear_combination key
 
@@ -462,15 +479,15 @@ section Congruence
 variable {R K : Type*} [CommRing R] [IsLocalRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 omit [IsLocalRing R] in
-variable (K) in
-private lemma two_ne_zero_of_isFractionRing (h2R : (2 : R) ≠ 0) : (2 : K) ≠ 0 := by
-  have h := (IsFractionRing.injective R K).ne h2R
-  rwa [map_ofNat, map_zero] at h
-
-omit [IsFractionRing R K] in
-private lemma charZero_of_not_isUnit_two (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0) :
-    CharZero K :=
-  charZero_of_inj_zero fun _ h ↦ by_contra fun hn ↦ natCast_ne_zero_of_two h2 h2K hn h
+/-- The fraction field of a domain in which `2` is nonzero and not a unit has characteristic
+zero. -/
+private lemma charZero_of_isFractionRing_of_two (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R)) :
+    CharZero K := by
+  have : NoZeroDivisors R :=
+    (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _) (map_mul _)
+  have : CharZero R := charZero_of_natCast_ne_zero_of_not_isUnit (n := 2)
+    (by exact_mod_cast h2R) (by exact_mod_cast h2)
+  exact IsFractionRing.charZero_of_isFractionRing R
 
 private lemma intCast_units_ite (s k : ℕ) :
     ((((if s = 1 then (-1) ^ k else 1 : ℤˣ) : ℤ)) : K) = if s = 1 then (-1) ^ k else 1 := by
@@ -485,8 +502,8 @@ theorem besselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R
           expand 2 two_ne_zero (dworkBlock 2 (besselCoeff K r) m s)
         - dworkBlock 2 (besselCoeff K r) m (s + 1) * expand 2 two_ne_zero (mk (besselCoeff K r)))
       = 2 ^ s * besselCoeff K r m * algebraMap R K c := by
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_isFractionRing K h2R
-  have := charZero_of_not_isUnit_two h2 h2K
+  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
+  have h2K : (2 : K) ≠ 0 := two_ne_zero
   refine signed_dwork_congruence (B := fun _ ↦ besselCoeff K r) h2R h2
     (fun _ ↦ besselCoeff_ne_zero K r)
     (fun _ s m ↦ if s = 1 then (-1) ^ (r * m) else 1) (fun _ s m hs ↦ by simp [hs])
@@ -505,8 +522,8 @@ theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsU
         - dworkBlock 2 (orthogonalBesselCoeff K r) m (s + 1) *
           expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
       = 2 ^ (s + 1) * orthogonalBesselCoeff K r m * algebraMap R K c := by
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_isFractionRing K h2R
-  have := charZero_of_not_isUnit_two h2 h2K
+  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
+  have h2K : (2 : K) ≠ 0 := two_ne_zero
   have hsign : ∀ s m : ℕ, (if s = 1 then (-1 : K) ^ ((r + 1) * m) else 1) = 1 := fun s m ↦ by
     split_ifs
     · rw [pow_mul, (Odd.add_one hr).neg_one_pow, one_pow]
@@ -533,8 +550,8 @@ theorem besselCoeff_orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0)
           expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
       = 2 ^ s * (if Even (s + 1) then besselCoeff K r m else orthogonalBesselCoeff K r m) *
         algebraMap R K c := by
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_isFractionRing K h2R
-  have := charZero_of_not_isUnit_two h2 h2K
+  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
+  have h2K : (2 : K) ≠ 0 := two_ne_zero
   have h := signed_dwork_congruence
     (B := fun i ↦ if Even i then besselCoeff K r else orthogonalBesselCoeff K r) h2R h2
     (fun i j ↦ by

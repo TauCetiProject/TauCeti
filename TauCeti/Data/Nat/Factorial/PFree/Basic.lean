@@ -43,6 +43,8 @@ from `⌊N / p⌋!`. For example `f_2(6) = 15`, while `6! = 2 ^ 4 * 45`.
 * `Nat.pFreeFactorial_add`: `f_p(M + K)` is `f_p(M)` times the product of the `M + j` with
   `1 ≤ j ≤ K` and `¬p ∣ M + j`; `Nat.pFreeFactorial_add_of_dvd`: for `p ∣ M` the condition is
   `¬p ∣ j`.
+* `Nat.pFreeFactorial_two_two_mul`: `f_2(2 * M)` is the product `1 · 3 ⋯ (2 * M - 1)` of the
+  first `M` odd numbers.
 
 ## References
 
@@ -111,6 +113,15 @@ theorem pFreeFactorial_add_of_dvd {M : ℕ} (hM : p ∣ M) (K : ℕ) :
       pFreeFactorial p M * ∏ j ∈ (Icc 1 K).filter (fun j ↦ ¬p ∣ j), (M + j) := by
   rw [pFreeFactorial_add]
   simp only [Nat.dvd_add_right hM]
+
+/-- The `2`-free factorial of `2 * M` is the product of the first `M` odd numbers. -/
+theorem pFreeFactorial_two_two_mul (M : ℕ) :
+    pFreeFactorial 2 (2 * M) = ∏ k ∈ range M, (2 * k + 1) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    rw [mul_add_one, pFreeFactorial_succ_of_dvd (by omega),
+      pFreeFactorial_succ_of_not_dvd (by omega), ih, prod_range_succ]
 
 /-- The `p`-free factorial is positive. -/
 theorem pFreeFactorial_pos (p N : ℕ) : 0 < pFreeFactorial p N :=

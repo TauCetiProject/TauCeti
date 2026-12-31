@@ -9,10 +9,10 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Int.ModEq
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Ring.Parity
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Factorial.PFree.ModEq
 
 /-!
 # Products of consecutive odd integers modulo a power of two
@@ -41,9 +41,10 @@ product of the shape above.
 
 The product `f(n)` of the `2 ^ s` odd integers starting at `2n + 1` satisfies
 `f(n + 1) (2n + 1) = f(n) (2n + 1 + 2 ^ (s + 1))`, so it does not depend on `n` modulo
-`2 ^ (s + 1)`. Starting the window at `1 - 2 ^ (s + 1)` makes it symmetric under `x ↦ -x`, which
-gives `f_{s+1}(0) ≡ (-1) ^ (2 ^ s) f_s(0) ^ 2` modulo `2 ^ (s + 2)`, and the square of a number
-congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
+`2 ^ (s + 1)`. The product `f_s(0)` of the first `2 ^ s` odd numbers is the `2`-free factorial
+`Nat.pFreeFactorial 2 (2 ^ (s + 1))`, so for `s ≥ 1` the Luo–Zhu congruence
+`Nat.pFreeFactorial_pow_mul_modEq` gives `f_{s+1}(0) ≡ f_s(0) ^ 2` modulo `2 ^ (s + 2)`, and the
+square of a number congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
 
 ## References
 
@@ -96,38 +97,27 @@ private lemma prod_range_two_mul_add_one_modEq_one (s : ℕ) :
   induction s with
   | zero => simp
   | succ s ih =>
-    -- The window starting at `1 - 2 ^ (s + 1)` is symmetric under `x ↦ -x`.
-    have hsym : ∏ k ∈ range (2 ^ (s + 1)), (2 * (-(2 : ℤ) ^ s + k) + 1) =
-        (-1) ^ 2 ^ s * (∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1)) ^ 2 := by
-      have hneg : ∏ k ∈ range (2 ^ s), (2 * (-(2 : ℤ) ^ s + k) + 1) =
-          ∏ k ∈ range (2 ^ s), -(2 * (k : ℤ) + 1) := by
-        rw [← prod_range_reflect]
-        refine prod_congr rfl fun k hk ↦ ?_
-        rw [Nat.cast_sub (by have := mem_range.mp hk; omega), Nat.cast_sub Nat.one_le_two_pow]
-        push_cast
-        ring
-      rw [pow_succ, mul_two, prod_range_add, hneg, prod_neg, card_range, sq, mul_assoc]
-      congr 2
-      exact prod_congr rfl fun k _ ↦ by push_cast; ring
-    have h := prod_range_modEq_prod_range (s + 1) (-(2 : ℤ) ^ s)
-    rw [hsym] at h
-    refine h.symm.trans ?_
+    rcases Nat.eq_zero_or_pos s with rfl | hs
+    · decide
+    -- The product `f_{s+1}` of the first `2 ^ (s + 1)` odd numbers is a `2`-free factorial, so the
+    -- Luo–Zhu congruence gives `f_{s+1} ≡ f_s ^ 2` modulo `2 ^ (s + 2)`.
+    have h : ∏ k ∈ range (2 ^ (s + 1)), (2 * (k : ℤ) + 1) ≡
+        (∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1)) ^ 2 [ZMOD 2 ^ (s + 1 + 1)] := by
+      have h := (Nat.pFreeFactorial_pow_mul_modEq (p := 2) (α := s + 1)
+        (.inr (.inr (by omega))) 2).of_dvd (pow_dvd_pow 2 (by omega : s + 1 + 1 ≤ 2 * (s + 1)))
+      rw [mul_comm, Nat.pFreeFactorial_two_two_mul, pow_succ' 2 s,
+        Nat.pFreeFactorial_two_two_mul, ← pow_succ'] at h
+      exact_mod_cast Int.natCast_modEq_iff.2 h
+    refine h.trans ?_
     -- A square of a number congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
     obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp ih.symm
     have hε : (if s = 1 then (-1 : ℤ) else 1) ^ 2 = 1 := by split_ifs <;> norm_num
-    have hsq : (∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1)) ^ 2 ≡ 1 [ZMOD 2 ^ (s + 1 + 1)] := by
-      refine Int.modEq_iff_dvd.mpr ⟨-((if s = 1 then -1 else 1) * t + 2 ^ s * t ^ 2), ?_⟩
-      have hP : ∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1) =
-          (if s = 1 then -1 else 1) + 2 ^ (s + 1) * t := by linear_combination ht
-      rw [hP]
-      linear_combination (-1 : ℤ) * hε
-    rcases Nat.eq_zero_or_pos s with rfl | hs
-    · simp
-    · have hev : Even (2 ^ s) := (Nat.even_pow.mpr ⟨even_two, hs.ne'⟩)
-      rw [hev.neg_one_pow, one_mul]
-      split_ifs with h
-      · omega
-      · exact hsq
+    have hP : ∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1) =
+        (if s = 1 then -1 else 1) + 2 ^ (s + 1) * t := by linear_combination ht
+    rw [ite_eq_right (by omega : ¬s + 1 = 1)]
+    refine Int.modEq_iff_dvd.mpr ⟨-((if s = 1 then -1 else 1) * t + 2 ^ s * t ^ 2), ?_⟩
+    rw [hP]
+    linear_combination (-1 : ℤ) * hε
 
 /-- **Products of consecutive odd integers modulo a power of two.** The product of the
 `m 2 ^ s` consecutive odd integers starting at `2n + 1` is congruent to `(-1) ^ m` modulo `4`
