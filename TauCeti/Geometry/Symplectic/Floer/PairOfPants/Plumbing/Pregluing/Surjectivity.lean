@@ -163,8 +163,6 @@ variable (ω : SymplecticForm V) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ in
       Complex.I) z) (G' R z y) y)
   (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
   (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-  (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-    (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
   (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
     (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
       Complex.I)) y)
@@ -183,7 +181,7 @@ variable (ω : SymplecticForm V) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ in
           Complex.I)
         (preglueComposition q x u u' R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁)
 include hq hrq hr hab hHa hHas hHs hJe hJb hJa hJbe hJae hx hxp huF hu'F hκ hux hdux hu'x hdu'x huB
-  hu'B hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  hu'B hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 /-- **The solutions near two pairs of pants broken at an orbit form a graph over the kernel.**
 Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -364,7 +362,7 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_a
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
-    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 /-- **Uniqueness of the solutions near two rigid pairs of pants broken at an orbit.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -436,7 +434,7 @@ theorem exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
-    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
     hD
 
 /-- **Floer solutions on the plumbed spheres converging to two pairs of pants broken at an orbit
@@ -607,7 +605,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hp hpt
     (fun _ _ hξ hj ↦ toLp_orthonormalJet_mem_W1p_movingEnds hpt hξ hj) hκ
-    (.of_forall fun _ ↦ hE _) hw₂ hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    (.of_forall fun _ ↦ hE _) hw₂ hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
     hR hw hwF hwj hwlim
 
 end TauCeti.SymplecticForm

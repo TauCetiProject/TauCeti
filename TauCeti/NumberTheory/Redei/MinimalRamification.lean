@@ -45,6 +45,8 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   two-minimal.
 * `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
   ramified for `(a, a)` divide `a`.
+* `TauCeti.IsConicFieldOf.isTwoMinimalAt_of_two_mul`: for `a ≡ 3 mod 4`, so is a conic field at a
+  point `(2X, 2Y, z)` with `X` even and `Y` odd.
 
 ## References
 
@@ -89,6 +91,25 @@ theorem IsConicFieldOf.isTwoMinimalAt {a b u v : ℤ} {z : ℚ}
   refine ⟨sa, sb, r, u, v, by simpa using hsa, by simpa using hsb, ?_, htop⟩
   rw [hr]
   simp only [map_add, map_mul, map_ofNat, map_intCast, map_one]
+
+/-- **Two-minimality after a twist by `2`.** Let `a ≡ 3 mod 4`, and let `X` be even and `Y` odd.
+Then a conic field of `(a, b)` at a point `(2X, 2Y, z)` is two-minimal for `(a, b)`: the product of
+`2 (X + Y √a)` with the square of `(1 - √a) / 2` lies in `1 + 2ℤ[√a]`. -/
+theorem IsConicFieldOf.isTwoMinimalAt_of_two_mul {a b X Y : ℤ} {z : ℚ}
+    (h : IsConicFieldOf (a : ℚ) b (2 * X) (2 * Y) z F) (ha : a % 4 = 3) (hX : X % 2 = 0)
+    (hY : Y % 2 = 1) : IsTwoMinimalAt a b F := by
+  obtain ⟨m, rfl⟩ : ∃ m, a = 4 * m + 3 := ⟨a / 4, by omega⟩
+  obtain ⟨k, rfl⟩ : ∃ k, X = 2 * k := ⟨X / 2, by omega⟩
+  obtain ⟨l, rfl⟩ : ∃ l, Y = 2 * l + 1 := ⟨Y / 2, by omega⟩
+  have hN : (1 / 2 : ℚ) ^ 2 - ((4 * m + 3 : ℤ) : ℚ) * (-1 / 2) ^ 2 ≠ 0 := fun h0 ↦ by
+    push_cast at h0
+    have hm : 2 * (m : ℚ) + 1 = 0 := by linear_combination -2 * h0
+    norm_cast at hm
+    omega
+  refine IsConicFieldOf.isTwoMinimalAt
+    (u := 2 * k * (m + 1) - (4 * m + 3) * l - 2 * m - 2) (v := (2 * l + 1) * (m + 1) - k)
+    (z := z * ((1 / 2 : ℚ) ^ 2 - ((4 * m + 3 : ℤ) : ℚ) * (-1 / 2) ^ 2)) ?_
+  convert h.mul_add_sq hN using 1 <;> push_cast <;> ring
 
 end TwoMinimal
 
@@ -278,6 +299,13 @@ example (h : IsConicFieldOf (-1 : ℚ) 5 1 2 1 F) : IsMinRamifiedOf (-1) 5 1 2 1
       hp.ne_one (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1)).mpr
     ⟨fun h ↦ absurd h (by decide), fun _ _ ↦ ?_, fun h _ ↦ absurd h (by decide)⟩
   exact IsConicFieldOf.isTwoMinimalAt (u := 0) (v := 1) (by simpa using h)
+
+/-- The conic field `ℚ(i, √5, √(4 + 2i))` of `(-1, 5)` at `(4, 2, 2)` is two-minimal, although
+`4 + 2i` is not in `1 + 2ℤ[i]`: its product with the square `((1 - i) / 2)² = -i / 2` is
+`1 - 2i`. -/
+example (h : IsConicFieldOf (-1 : ℚ) 5 4 2 2 F) : IsTwoMinimalAt (-1) 5 F :=
+  IsConicFieldOf.isTwoMinimalAt_of_two_mul (X := 2) (Y := 1) (z := 2) (by norm_num; exact h)
+    (by decide) (by decide) (by decide)
 
 end Examples
 
