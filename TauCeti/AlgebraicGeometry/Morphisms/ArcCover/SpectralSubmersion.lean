@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Morphisms.ArcCover.Basic
 public import TauCeti.Topology.Spectral.Submersion
+import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.RingTheory.Spectrum.Prime.Interval.Valuation
 import TauCeti.Topology.Spectral.ImmediateSpecialization
@@ -15,14 +16,14 @@ import TauCeti.Topology.Spectral.ImmediateSpecialization
 /-!
 # Arc-covers are universal spectral submersions
 
-For a quasi-compact quasi-separated morphism, being an arc-cover is equivalent to
+For a quasi-compact morphism, being an arc-cover is equivalent to
 being a spectral submersion after every base change to a qcqs scheme.
 In fact it suffices to test base change to spectra of valuation domains of rank at most one.
 
 For the forward direction, an arc-cover lifts every immediate specialization, since
 adjacent primes in a stalk can be realized by a rank-one valuation. This suffices for
-descent of quasi-compact opens. Conversely a spectral submersion from a quasi-separated
-scheme onto a valuation spectrum of rank at most one lifts the generic-to-closed specialization.
+descent of quasi-compact opens. Conversely a spectral submersion onto a valuation spectrum
+of rank at most one lifts the generic-to-closed specialization.
 The affine criterion applied to the stalk at the lifted closed end then gives an arc-cover.
 
 ## References
@@ -69,52 +70,71 @@ theorem IsArcCover.exists_specializes_of_covBy (f : Y ⟶ X) [IsArcCover f]
   exact ⟨a, b, hab, ha.trans ((hmap _).trans ((congrArg i hφ).trans hp)),
     hb.trans ((hmap _).trans ((congrArg i hφ').trans hq))⟩
 
-/-- A quasi-compact arc-cover from a quasi-separated scheme to a quasi-compact scheme
-is a spectral submersion. -/
+/-- A quasi-compact arc-cover of a qcqs scheme is a spectral submersion. -/
 theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
-    [CompactSpace X] [QuasiSeparatedSpace Y] :
-    IsSpectralSubmersion f := by
-  have := QuasiCompact.compactSpace_of_compactSpace f
-  have : QuasiSeparatedSpace X := f.isSpectralMap.quasiSeparatedSpace f.surjective
-  refine isSpectralSubmersion_iff_isClopen_constructibleTopology.mpr
-    ⟨f.surjective, f.isSpectralMap, fun U hU ho _ ↦ ?_⟩
+    [CompactSpace X] [QuasiSeparatedSpace X] : IsSpectralSubmersion f := by
+  refine ⟨f.surjective, f.isSpectralMap, fun U ho hk ↦ ?_⟩
   have : SpectralSpace X := {}
-  have hUc := isClopen_constructibleTopology_iff_isConstructible.mp hU
-  refine hUc.isOpen_iff_forall_covBy.mpr fun x y h hy ↦ ?_
+  -- Present the compact open separately, since its pullback to an affine cover of Y
+  -- need not be compact when Y is not quasi-separated.
+  have hU : IsProConstructible U := by
+    obtain ⟨R, g, hg⟩ := (isCompact_iff_exists (X := Y) (U := ⟨_, ho⟩)).mp hk
+    have hr : Set.range g = f ⁻¹' U := hg
+    have him := isProConstructible_univ.image (g ≫ f).isSpectralMap
+    simpa only [Set.image_univ, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
+      hr, Set.image_preimage_eq _ f.surjective] using him
+  have hUc : IsProConstructible Uᶜ := by
+    obtain ⟨R, g, hg⟩ := compactSpace_iff_exists.mp (QuasiCompact.compactSpace_of_compactSpace f)
+    have hs : Function.Surjective (g ≫ f) := f.surjective.comp hg
+    rw [← Set.image_preimage_eq Uᶜ hs, Set.preimage_compl]
+    exact (ho.preimage g.continuous).isClosed_compl.isProConstructible.image (g ≫ f).isSpectralMap
+  rw [isProConstructible_iff_isClosed] at hU hUc
+  have hcon := isClopen_constructibleTopology_iff_isConstructible.mp
+    ⟨hU, (@isClosed_compl_iff X (constructibleTopology X) U).mp hUc⟩
+  refine hcon.isOpen_iff_forall_covBy.mpr fun x y h hy ↦ ?_
   obtain ⟨a, b, hab, rfl, rfl⟩ := IsArcCover.exists_specializes_of_covBy f h
   exact hab.mem_open ho hy
 
-/-- A spectral submersion from a quasi-separated scheme onto a valuation spectrum of rank at most
-one is an arc-cover. -/
-theorem IsArcCover.of_isSpectralSubmersion [QuasiSeparatedSpace Y]
+/-- A spectral submersion onto a valuation spectrum of rank at most one is an arc-cover. -/
+theorem IsArcCover.of_isSpectralSubmersion
     {V : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-    (f : Y ⟶ Spec (.of V)) (hf : IsSpectralSubmersion f) : IsArcCover f :=
-  (isArcCover_iff_exists_specializes_of_valuationRing f).mpr <|
+    (f : Y ⟶ Spec (.of V)) (hf : IsSpectralSubmersion f) : IsArcCover f := by
+  have : QuasiCompact f := quasiCompact_iff_isSpectralMap.mpr hf.isSpectralMap
+  -- The fiber inclusion is a quasi-compact embedding, so a specialization-stable
+  -- fiber is closed.
+  have hclosed (p : Spec (.of V)) :
+      StableUnderSpecialization (f ⁻¹' {p}) → IsClosed (f ⁻¹' {p}) := by
+    rw [← f.range_fiberι]
+    intro hs
+    -- The fiber inclusion is the pullback of the residue field point.
+    have : QuasiCompact (f.fiberι p) :=
+      inferInstanceAs (QuasiCompact (pullback.fst f ((Spec (.of V)).fromSpecResidueField p)))
+    exact ((isClosedMap_iff_specializingMap _).mpr
+      ((f.fiberι p).isEmbedding.isInducing.specializingMap hs)).isClosed_range
+  exact (isArcCover_iff_exists_specializes_of_valuationRing f).mpr <|
     hf.exists_specializes_of_forall_eq_or_eq
       (specializes_closedPoint (⊥ : PrimeSpectrum V)) IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top
+      (hclosed _) (f.isCompact_preimage_singleton _)
 
-/-- A quasi-separated morphism is an arc-cover if it is a spectral submersion after every
+/-- A morphism is an arc-cover if it is a spectral submersion after every
 base change to a valuation spectrum of rank at most one. -/
-theorem IsArcCover.of_forall_isSpectralSubmersion (f : Y ⟶ X) [QuasiSeparated f]
+theorem IsArcCover.of_forall_isSpectralSubmersion (f : Y ⟶ X)
     (h : ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
       (g : Spec (.of V) ⟶ X), IsSpectralSubmersion (pullback.snd f g)) :
     IsArcCover f := by
   refine ⟨fun V _ _ _ _ g ↦ ?_⟩
-  have := quasiSeparatedSpace_of_quasiSeparated (pullback.snd f g)
   have hc := IsArcCover.of_isSpectralSubmersion _ (h V g)
   obtain ⟨W, _, _, _, _, e, b, he, he', hb⟩ := hc.exists_lift V (𝟙 _)
   refine ⟨W, ‹_›, ‹_›, ‹_›, ‹_›, e, b ≫ pullback.fst f g, he, he', ?_⟩
   rw [Category.assoc, pullback.condition, ← Category.assoc, hb, Category.comp_id]
 
 /-- **Spectral characterization of arc-covers** (Bhatt–Mathew, Proposition 2.19).
-A qcqs morphism is an arc-cover if and only if every base change to a qcqs scheme is a
+A quasi-compact morphism is an arc-cover if and only if every base change to a qcqs scheme is a
 spectral submersion. -/
-theorem isArcCover_iff_forall_isSpectralSubmersion (f : Y ⟶ X) [QuasiCompact f] [QuasiSeparated f] :
+theorem isArcCover_iff_forall_isSpectralSubmersion (f : Y ⟶ X) [QuasiCompact f] :
     IsArcCover f ↔ ∀ (T : Scheme.{u}) [CompactSpace T] [QuasiSeparatedSpace T]
-      (g : T ⟶ X), IsSpectralSubmersion (pullback.snd f g) := by
-  refine ⟨fun _ T _ _ g ↦ ?_, fun h ↦ IsArcCover.of_forall_isSpectralSubmersion f
-    (fun _ _ _ _ _ g ↦ h _ g)⟩
-  have := quasiSeparatedSpace_of_quasiSeparated (pullback.snd f g)
-  exact IsArcCover.isSpectralSubmersion _
+      (g : T ⟶ X), IsSpectralSubmersion (pullback.snd f g) :=
+  ⟨fun _ _ _ _ g ↦ IsArcCover.isSpectralSubmersion (pullback.snd f g),
+    fun h ↦ IsArcCover.of_forall_isSpectralSubmersion f (fun _ _ _ _ _ g ↦ h _ g)⟩
 
 end TauCeti.AlgebraicGeometry
