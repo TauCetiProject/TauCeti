@@ -93,8 +93,8 @@ theorem isIso_pullback_smoothLocusOfDim_ι_jacobianIdealHom
     IsIso ((pullback (smoothLocusOfDim R (Spec (.of (P ⧸ Ideal.span {f}))) n).ι).map
         (jacobianIdealHom f b) ≫
       (pullbackObjUnitIso (smoothLocusOfDim R (Spec (.of (P ⧸ Ideal.span {f}))) n).ι).hom) :=
-  isIso_pullback_smoothLocusOfDim_ι_of_imageIdealSheaf_eq_fittingIdeal R _
-    (imageIdealSheaf_jacobianIdealHom_eq_fittingIdeal f b fun _ ↦ inferInstance)
+  isIso_pullback_smoothLocusOfDim_ι_of_fittingIdeal_le_imageIdealSheaf R _
+    (imageIdealSheaf_jacobianIdealHom_eq_fittingIdeal f b fun _ ↦ inferInstance).ge
 
 end
 

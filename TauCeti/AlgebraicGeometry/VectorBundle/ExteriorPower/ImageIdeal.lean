@@ -16,12 +16,12 @@ import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.FittingIdeal
 
 /-!
-# Functionals on an exterior power whose image is a Fitting ideal
+# Functionals on an exterior power whose image contains a Fitting ideal
 
 Let `M` be a quasi-coherent module of finite type on a scheme `X`, and let `φ : ⋀ᵈ M ⟶ 𝒪_X` be a
-morphism whose image is the `d`-th Fitting ideal of `M`. Along any morphism `j : V ⟶ X` for which
-`j^* M` is finite locally free of rank `d`, the morphism `φ` pulls back to an isomorphism
-(`AlgebraicGeometry.Scheme.Modules.Hom.isIso_pullback_of_imageIdealSheaf_eq_fittingIdeal`): the
+morphism whose image contains the `d`-th Fitting ideal of `M`. Along any morphism `j : V ⟶ X` for
+which `j^* M` is finite locally free of rank `d`, the morphism `φ` pulls back to an isomorphism
+(`AlgebraicGeometry.Scheme.Modules.Hom.isIso_pullback_of_fittingIdeal_le_imageIdealSheaf`): the
 Fitting ideal pulls back to the unit ideal, so the pullback of `φ` is an epimorphism of invertible
 sheaves.
 -/
@@ -34,19 +34,19 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-/-- Let `φ : ⋀ᵈ M ⟶ 𝒪_X` be a morphism whose image is the `d`-th Fitting ideal of `M`, and let
-`j : V ⟶ X` be a morphism along which `M` pulls back to a finite locally free sheaf of rank `d`.
+/-- Let `φ : ⋀ᵈ M ⟶ 𝒪_X` be a morphism whose image contains the `d`-th Fitting ideal of `M`, and
+let `j : V ⟶ X` be a morphism along which `M` pulls back to a finite locally free sheaf of rank `d`.
 Then the pullback of `φ` along `j` is an isomorphism. -/
-theorem Hom.isIso_pullback_of_imageIdealSheaf_eq_fittingIdeal {X V : Scheme.{u}} {M : X.Modules}
+theorem Hom.isIso_pullback_of_fittingIdeal_le_imageIdealSheaf {X V : Scheme.{u}} {M : X.Modules}
     [M.IsQuasicoherent] {d : ℕ} (φ : (exteriorPower d).obj M ⟶ 𝟙_ X.Modules)
     (hM : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U))
-    (hφ : φ.imageIdealSheaf = M.fittingIdeal hM d) (j : V ⟶ X)
+    (hφ : M.fittingIdeal hM d ≤ φ.imageIdealSheaf) (j : V ⟶ X)
     (hF : isFiniteLocallyFree V ((pullback j).obj M))
     (hr : ∀ v, FiniteLocallyFreeSheaf.rank ⟨_, hF⟩ v = d) :
     IsIso ((pullback j).map φ ≫ (pullbackObjUnitIso j).hom) := by
   have htop : φ.imageIdealSheaf.comap j = ⊤ := by
-    rw [hφ, comap_fittingIdeal_eq_top_iff _ _ _ hF]
-    exact fun v ↦ (hr v).le
+    rw [← top_le_iff, ← (comap_fittingIdeal_eq_top_iff M hM j hF).mpr fun v ↦ (hr v).le]
+    exact IdealSheafData.comap_mono j hφ
   have : Epi ((pullback j).map φ ≫ (pullbackObjUnitIso j).hom) := by
     rwa [← Hom.imageIdealSheaf_eq_top_iff, Hom.imageIdealSheaf_pullback]
   have := isInvertible_pullback_exteriorPower_of_rank_eq M j hF hr

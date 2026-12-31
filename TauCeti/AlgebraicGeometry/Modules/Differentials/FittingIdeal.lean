@@ -22,14 +22,15 @@ import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.ImageIdeal
 On an affine scheme `Spec A` over `Spec R`, the Fitting ideal sheaves of `Ω_{Spec A/R}` are those
 of the Fitting ideals of `Ω[A⁄R]`. For any `X` locally of finite presentation over `Spec R`, the
 `d`-th Fitting ideal of `Ω_{X/R}` is the unit ideal on the smooth locus of dimension `d`, where
-`Ω_{X/R}` has rank `d`. So a morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` with this image is an isomorphism there.
+`Ω_{X/R}` has rank `d`. So a morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` whose image contains this ideal is an
+isomorphism there.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.fittingIdeal_relativeDifferentials_Spec`: the Fitting ideal sheaves of
   `Ω_{Spec A/R}` are those of the Fitting ideals of `Ω[A⁄R]`.
-* `TauCeti.AlgebraicGeometry.isIso_pullback_smoothLocusOfDim_ι_of_imageIdealSheaf_eq_fittingIdeal`:
-  a morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` whose image is the `d`-th Fitting ideal of `Ω_{X/R}` is an
+* `TauCeti.AlgebraicGeometry.isIso_pullback_smoothLocusOfDim_ι_of_fittingIdeal_le_imageIdealSheaf`:
+  a morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` whose image contains the `d`-th Fitting ideal of `Ω_{X/R}` is an
   isomorphism over the smooth locus of dimension `d`.
 -/
 
@@ -54,17 +55,17 @@ theorem fittingIdeal_relativeDifferentials_Spec (A : CommRingCat.{u}) [Algebra R
   (Scheme.Modules.fittingIdeal_congr hA (relativeDifferentialsSpecIso R A) k).trans
     (fittingIdeal_tilde (.of A Ω[A⁄R]) _ k)
 
-/-- A morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` whose image is the `d`-th Fitting ideal of `Ω_{X/R}` is an
+/-- A morphism `⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` whose image contains the `d`-th Fitting ideal of `Ω_{X/R}` is an
 isomorphism over the smooth locus of dimension `d`. -/
-theorem isIso_pullback_smoothLocusOfDim_ι_of_imageIdealSheaf_eq_fittingIdeal {X : Scheme.{u}}
+theorem isIso_pullback_smoothLocusOfDim_ι_of_fittingIdeal_le_imageIdealSheaf {X : Scheme.{u}}
     [X.Over (Spec (.of R))] [LocallyOfFinitePresentation (X ↘ Spec (.of R))] {d : ℕ}
     (φ : (exteriorPower d).obj (X.relativeDifferentials R) ⟶ 𝟙_ X.Modules)
-    (hφ : φ.imageIdealSheaf =
-      (X.relativeDifferentials R).fittingIdeal (fun _ ↦ inferInstance) d) :
+    (hφ : (X.relativeDifferentials R).fittingIdeal (fun _ ↦ inferInstance) d ≤
+      φ.imageIdealSheaf) :
     IsIso ((pullback (smoothLocusOfDim R X d).ι).map φ ≫
       (pullbackObjUnitIso (smoothLocusOfDim R X d).ι).hom) :=
   have hF := isFiniteLocallyFree_pullback_relativeDifferentials R (smoothLocusOfDim R X d).ι
-  φ.isIso_pullback_of_imageIdealSheaf_eq_fittingIdeal _ hφ _ hF
+  φ.isIso_pullback_of_fittingIdeal_le_imageIdealSheaf _ hφ _ hF
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d hF)
 
 end TauCeti.AlgebraicGeometry
