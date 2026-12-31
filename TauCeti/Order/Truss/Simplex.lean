@@ -138,8 +138,7 @@ noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : 
       ⟨t.toFrame.symm (t.framePos.symm (Fin.cast hk.symm ((Fin.oddFinEquiv k).symm i).val)), by
         rw [t.mem_sing_iff_odd_framePos h]
         -- The frame position of the constructed element is `2i + 1`, which is odd.
-        simp only [OrderIso.apply_symm_apply, Fin.val_cast]
-        exact ((Fin.oddFinEquiv k).symm i).property⟩
+        simp⟩
     left_inv a := Subtype.ext <| by simp
     right_inv i := by simp }
 
@@ -541,7 +540,7 @@ theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg)
       (X.obj.truss.framePos
         (X.obj.truss.toFrame (f.hom.isBordism.regFun b : X.obj.Carrier)) : ℕ) / 2 ≤
         length X.obj := by
-    have hlt := (X.obj.truss.framePos
+    have _hlt := (X.obj.truss.framePos
       (X.obj.truss.toFrame (f.hom.isBordism.regFun b : X.obj.Carrier))).isLt
     have hc := card_carrier_eq_two_mul_length_add_one X.property
     omega
