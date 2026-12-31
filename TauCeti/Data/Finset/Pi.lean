@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Pi
+public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Logic.Function.Extend
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Dependent functions on finite sets: restriction, extension by zero and gluing
@@ -41,6 +42,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 * `Finset.preimage_singleton_restrict_union_eq_inter`: restriction fibers over a union intersect.
 * `Finset.restrict₂_extendByZero₂` and `Finset.extendByZero₂_restrict₂`: extension by zero and
   restriction are inverse on the functions vanishing off `s`.
+* `Finset.card_fun_subtype_notMem`: the number of functions from the elements of `s` outside `t`
+  to a finite type `S` is `Fintype.card S ^ (s \ t).card`.
 * `Equiv.restrict₂_piFinsetUnion_left` and `Equiv.restrict₂_piFinsetUnion_right`: the two
   restrictions of a glued function.
 * `Equiv.piFinsetUnion_symm_apply`: the inverse of `Equiv.piFinsetUnion` takes restrictions.
@@ -163,6 +166,15 @@ theorem extendByZero₂_pos_iff {i : t} :
   · simp only [extendByZero₂_of_notMem _ _ h, lt_irrefl, h, IsEmpty.exists_iff]
 
 end ExtendByZeroPreorder
+
+/-- The number of functions from the elements of `s` outside `t` to a finite type `S` is
+`Fintype.card S ^ (s \ t).card`. -/
+theorem card_fun_subtype_notMem {S : Type*} [DecidableEq ι] [Fintype S] (s t : Finset ι) :
+    Fintype.card ({i : s // (i : ι) ∉ t} → S) = Fintype.card S ^ (s \ t).card := by
+  rw [Fintype.card_fun, ← Fintype.card_coe (s \ t)]
+  congr 1
+  exact Fintype.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ s) (· ∉ t)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ mem_sdiff.symm))
 
 end Finset
 

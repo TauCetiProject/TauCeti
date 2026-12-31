@@ -419,17 +419,6 @@ theorem partialTrace_one [NonAssocSemiring R] [DecidableEq S] (h : Λ ⊆ Λ') :
       (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : R) • 1 := by
   rw [partialTrace, submatrix_one_equiv, partialTraceRight_one]
 
-private theorem card_compl_fun_eq (Λ Λ' : Finset L) :
-    Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) = Fintype.card S ^ (Λ' \ Λ).card := by
-  rw [Fintype.card_fun, ← Fintype.card_coe (Λ' \ Λ)]
-  congr 1
-  exact Fintype.card_congr
-    { toFun := fun i ↦ ⟨i.val.val, Finset.mem_sdiff.mpr ⟨i.val.property, i.property⟩⟩
-      invFun := fun i ↦ ⟨⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩,
-        (Finset.mem_sdiff.mp i.property).2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-
 /-- Over a commutative semiring, `partialTrace h 1` has trivial kernel whenever the cast
 configuration count `(Fintype.card S : R) ^ (Λ' \ Λ).card` is a non-zero-divisor. -/
 @[simp↓]
@@ -437,7 +426,7 @@ theorem ker_partialTrace_one [CommSemiring R] [DecidableEq S] (h : Λ ⊆ Λ')
     (hc : (Fintype.card S : R) ^ (Λ' \ Λ).card ∈ nonZeroDivisors R) :
     LinearMap.ker (partialTrace h (1 : Matrix (Λ' → S) (Λ' → S) R)).mulVecLin = ⊥ := by
   have hc' : (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : R) ∈ nonZeroDivisors R := by
-    rwa [card_compl_fun_eq, Nat.cast_pow]
+    rwa [Finset.card_fun_subtype_notMem, Nat.cast_pow]
   rw [partialTrace_one, Matrix.ker_mulVecLin_smul _ hc', Matrix.mulVecLin_one, LinearMap.ker_id]
 
 section PartialTraceInclusion
@@ -517,7 +506,7 @@ theorem ker_partialTrace_inclusion_eq (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'')
     LinearMap.ker (partialTrace (h₁.trans h₂) (inclusion h₂ Q)).mulVecLin =
       LinearMap.ker (partialTrace h₁ Q).mulVecLin := by
   have hc' : (Fintype.card ({i : Λ'' // (i : L) ∉ Λ'} → S) : R) ∈ nonZeroDivisors R := by
-    rwa [card_compl_fun_eq, Nat.cast_pow]
+    rwa [Finset.card_fun_subtype_notMem, Nat.cast_pow]
   rw [← partialTrace_partialTrace h₁ h₂, partialTrace_inclusion, partialTrace_smul,
     Matrix.ker_mulVecLin_smul _ hc']
 
