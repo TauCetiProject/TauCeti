@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Section
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.InnerInverse
 import TauCeti.RingTheory.Localization.TensorProduct
 import TauCeti.RingTheory.Semisimple.Regular
 

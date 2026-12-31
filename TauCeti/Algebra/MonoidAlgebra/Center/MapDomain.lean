@@ -17,7 +17,8 @@ A surjective monoid homomorphism `f : G → H` induces a surjective algebra homo
 centre of `R[H]`. Surjectivity is needed: for the inclusion of a subgroup `H` of `G`, a central
 element of `R[H]` need not be central in `R[G]`. The map on centres need not be surjective: for
 `S₃ → S₃/A₃` in characteristic `3`, the class sums of `S₃` go to `1`, `2` and `3 t = 0`, where `t`
-is the nontrivial element of the quotient.
+is the nontrivial element of the quotient. It is surjective when `f` is a homomorphism of groups
+whose kernel has order a unit of `R` (`TauCeti.centerMapDomain_surjective_of_isUnit_natCard`).
 
 ## Main definitions
 

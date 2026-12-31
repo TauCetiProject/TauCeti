@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
+import TauCeti.Algebra.TensorProduct.Module
 
 /-!
 # The invariant word algebra of the general linear group up to torsion
@@ -50,14 +51,6 @@ variable {O : Type u} [CommRing O] {n : ℕ} {Q : Type v} [Group Q] {Γ : Type w
       φ T x ((pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).map b g))
   (q : Γ →* Q)
 
-/-- `O ⊗ ℚ` is the localization of `O` at the nonzero integers, and over it the coordinate ring of
-`GL_n` has a normalized left cointegral. -/
-private theorem exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat :
-    ∃ l : Module.Dual (O ⊗[ℤ] ℚ) ((O ⊗[ℤ] ℚ) ⊗[O] coordinateHopfAlgebra O n),
-      IsLeftCointegral l ∧ l 1 = 1 :=
-  letI : Algebra ℚ (O ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
-  exists_isLeftCointegral_apply_one_eq_one_baseChange_coordinateHopfAlgebra _ n O
-
 /-- For each action of `Q` on `GL_n` over `O` and each finitely generated group `Γ`, the comparison
 from the invariant word algebra to the invariant functions on crossed cocycles becomes bijective
 after extension of scalars to a commutative `ℚ`-algebra `K` over `O`. -/
@@ -66,13 +59,11 @@ theorem baseChange_cocycleComparison_bijective (K : Type x) [CommRing K] [Algebr
     Function.Bijective (Algebra.TensorProduct.map (.id K K)
       (cocycleComparison (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q)) := by
   obtain ⟨l, hl, hl1⟩ :=
-    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat (O := O) (n := n)
+    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat O n
   have : Module.Flat O (O ⊗[ℤ] ℚ) := IsLocalization.flat _ (Algebra.algebraMapSubmonoid O ℤ⁰)
   -- The structure map `O → K` factors through the flat `O`-algebra `O ⊗ ℚ`.
-  let f : O ⊗[ℤ] ℚ →ₐ[O] K := Algebra.TensorProduct.lift (Algebra.ofId O K)
-    ((Algebra.ofId ℚ K).restrictScalars ℤ) fun _ _ ↦ .all _ _
-  let := f.toAlgebra
-  have : IsScalarTower O (O ⊗[ℤ] ℚ) K := .of_algebraMap_eq fun a ↦ (f.commutes a).symm
+  let := Algebra.TensorProduct.algebraOfIsScalarTower ℤ O ℚ K
+  have := Algebra.TensorProduct.isScalarTower_algebraOfIsScalarTower ℤ O ℚ K
   exact baseChange_cocycleComparison_bijective_of_isScalarTower φ hφ q hl hl1 K
 
 /-- **The kernel of the comparison for `GL_n` is torsion.** If the invariant function of an element
@@ -81,7 +72,7 @@ theorem exists_zsmul_eq_zero_of_cocycleComparison_eq_zero
     {z : InvariantWordAlgebra (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q}
     (hz : cocycleComparison _ φ hφ q z = 0) : ∃ c : ℤ, c ≠ 0 ∧ c • z = 0 := by
   obtain ⟨l, hl, hl1⟩ :=
-    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat (O := O) (n := n)
+    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat O n
   obtain ⟨_, ⟨c, hc, rfl⟩, h⟩ := exists_smul_eq_zero_of_cocycleComparison_eq_zero φ hφ q
     (Algebra.algebraMapSubmonoid O ℤ⁰) hl hl1 hz
   exact ⟨c, nonZeroDivisors.ne_zero hc, by rwa [algebraMap_smul] at h⟩
@@ -93,7 +84,7 @@ theorem exists_zsmul_mem_range_cocycleComparison
     (F : cocycleInvariants (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q) :
     ∃ c : ℤ, c ≠ 0 ∧ c • F ∈ (cocycleComparison _ φ hφ q).range := by
   obtain ⟨l, hl, hl1⟩ :=
-    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat (O := O) (n := n)
+    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat O n
   obtain ⟨_, ⟨c, hc, rfl⟩, h⟩ := exists_smul_mem_range_cocycleComparison φ hφ q
     (Algebra.algebraMapSubmonoid O ℤ⁰) hl hl1 F
   exact ⟨c, nonZeroDivisors.ne_zero hc, by rwa [algebraMap_smul] at h⟩

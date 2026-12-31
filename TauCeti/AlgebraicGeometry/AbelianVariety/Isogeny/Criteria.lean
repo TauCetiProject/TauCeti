@@ -15,9 +15,6 @@ In equal dimensions, the scheme-theoretic kernel tests for an isogeny. If the so
 is at least the intermediate dimension, a composite of homomorphisms is an isogeny exactly when
 both factors are. These criteria apply over any field.
 
-Over an algebraically closed field, a homomorphism is finite as soon as it kills only finitely many
-rational points (`TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_toSchemeHom_of_finite_ker`).
-
 ## References
 
 * J. S. Milne, *Abelian Varieties*, §8, Proposition 8.1.
@@ -25,9 +22,7 @@ rational points (`TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_toSchemeHom_
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry
-
-open scoped MonObj
+open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -46,16 +41,6 @@ theorem isIsogeny_iff_dim_eq_and_isFinite_kernel (f : A ⟶ B) :
   exact ⟨fun hf ↦ ⟨hf.dim_eq, hfin.mp hf.isFinite⟩, fun ⟨hdim, hk⟩ ↦
     have := hfin.mpr hk
     isIsogeny_of_isFinite f hdim.ge⟩
-
-/-- Over an algebraically closed field, a homomorphism of abelian varieties whose kernel has
-finitely many rational points is finite. -/
-theorem isFinite_toSchemeHom_of_finite_ker [IsAlgClosed K] (f : A ⟶ B)
-    (h : Finite (IsMonHom.monoidHom (Hom.toOverHom f) (𝟙_ (Over (Spec (.of K))))).ker) :
-    IsFinite (Hom.toSchemeHom f) := by
-  have hproper := isProper_toSchemeHom f
-  rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
-  simp only [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom] at h
-  exact Grp.isFinite_of_finite_ker f.hom.hom h
 
 /-- If the source dimension is at least the intermediate dimension, a composite is an isogeny
 exactly when both factors are isogenies. -/

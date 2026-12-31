@@ -20,7 +20,8 @@ and in particular flat for the universal derivation of `A` over `R`, with covari
 
 ## Main declarations
 
-* `TauCeti.ModuleConnection.canonical`: the canonical connection on `A ⊗[K] N`.
+* `TauCeti.ModuleConnection.canonical` and `TauCeti.ModuleConnection.canonical_def`:
+  the canonical connection on `A ⊗[K] N` as a base change.
 * `TauCeti.ModuleConnection.span_setOf_canonical_eq_zero_eq_top`: its horizontal sections span
   `A ⊗[K] N`.
 * `TauCeti.ModuleConnection.isHorizontal_canonical_baseChange`: `K`-linear maps induce horizontal
@@ -56,6 +57,12 @@ variable {R A Ω K : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 that vanishes on the image of `K`: the pullback to `A` of the zero connection on `N`. -/
 def canonical : ModuleConnection d (A ⊗[K] N) :=
   (⟨0, by simp⟩ : ModuleConnection (0 : Derivation K K K) N).baseChange d 0 fun k ↦ by simp [hd]
+
+/-- The canonical connection is the base change of the zero connection over `K`. -/
+theorem canonical_def :
+    canonical d hd N =
+      (⟨0, by simp⟩ : ModuleConnection (0 : Derivation K K K) N).baseChange d 0
+        (fun k ↦ by simp [hd]) := (rfl)
 
 variable {N}
 

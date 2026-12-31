@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
@@ -22,7 +23,7 @@ Let `A` and `B` be abelian varieties over a field `K` and `L / K` a field extens
 automorphisms of `L / K` act on the group `Hom(A_L, B_L)`, by conjugation with the automorphisms
 `id × Spec σ` of the schemes `A_L = A ×_K Spec L` and `B_L`. Homomorphisms defined over `K` are
 fixed. This file proves the converse for normal extensions, and derives the descent of
-factorizations up to multiples from a normal extension.
+factorizations up to multiples from an algebraic extension.
 
 * If `L / K` is normal, `Hom(A, B)` is the group of fixed points of `Hom(A_L, B_L)`
   (`exists_hom_baseChange_eq_iff`, `baseChangeEquivFixedPoints`). The extension may be infinite
@@ -33,11 +34,10 @@ factorizations up to multiples from a normal extension.
   subextension (`exists_fixingSubgroup_le_stabilizer`), since `A_L ⟶ B_L ⟶ B` factors through
   `A_F` for a finite subextension `F`. So `f` has finitely many conjugates (`finite_orbit_gal`).
 * The sum of the conjugates of `f` is therefore defined over `K` when `L / K` is normal. It follows
-  that if a homomorphism `g : C ⟶ D` over `K` is of the form `i ≫ r ≫ p` over a normal
-  extension, for homomorphisms `i : C ⟶ A` and `p : B ⟶ D` over `K`, then a positive multiple of
-  `g` is of this form over `K`
-  (`exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal`). In particular factorizations
-  through `i` and liftings along `p` descend up to multiples. The group law on homomorphisms is
+  that if a homomorphism over `K` factors through `i : C ⟶ A`, or through `p : B ⟶ C`, over an
+  algebraic extension, then a positive multiple of it factors through `i`, or through `p`, over `K`
+  (`exists_comp_eq_pow_of_baseChange_comp_eq`, `exists_comp_eq_pow_of_comp_baseChange_eq`, both
+  special cases of `exists_forall_comp_eq_pow_of_baseChange`). The group law on homomorphisms is
   written multiplicatively.
 
 All names are in the namespace `TauCeti.AlgebraicGeometry.AbelianVariety`. The action is available
@@ -62,7 +62,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 noncomputable section
 
-variable {K : Type u} [Field K] (A : AbelianVariety K) {B C D : AbelianVariety K}
+variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
   {L : Type u} [Field L] [Algebra K L]
 
 /-! ### The action -/
@@ -327,19 +327,14 @@ theorem finite_orbit_gal [Algebra.IsAlgebraic K L] (f : A.baseChange L ⟶ B.bas
   obtain ⟨F, hF, hf⟩ := exists_fixingSubgroup_le_stabilizer f
   exact (MulAction.finite_orbit_iff_finiteIndex_stabilizer f).mpr (Subgroup.finiteIndex_of_le hf)
 
-/-- Let `L / K` be a normal extension, and let `i : C ⟶ A`, `p : B ⟶ D` and `g : C ⟶ D` be
-homomorphisms over `K`. If `g` is of the form `i ≫ r ≫ p` for a homomorphism `r : A_L ⟶ B_L` over
-`L`, then a positive multiple of `g`, in this multiplicative notation a power `g ^ n` with `n ≠ 0`,
-is of the form `i ≫ r₀ ≫ p` for a homomorphism `r₀ : A ⟶ B` over `K`.
-
-For `p = 𝟙 B` this descends the factorizations of `g` through `i`, and for `i = 𝟙 A` the liftings of
-`g` along `p`. It is an input to Poincaré reducibility over a general field, from which
-`AbelianVariety.exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq` deduces the same for every
-field extension. -/
-theorem exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal [Normal K L]
-    {i : C ⟶ A} {p : B ⟶ D} {g : C ⟶ D} {r : A.baseChange L ⟶ B.baseChange L}
-    (hr : Hom.baseChange i L ≫ r ≫ Hom.baseChange p L = Hom.baseChange g L) :
-    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ ≫ p = g ^ n := by
+/-- The case of a normal extension of `exists_forall_comp_eq_pow_of_baseChange`. -/
+private theorem exists_forall_comp_eq_pow_of_normal [Normal K L]
+    (r : A.baseChange L ⟶ B.baseChange L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧
+      (∀ {C : AbelianVariety K} (i : C ⟶ A) (g : C ⟶ B),
+        Hom.baseChange i L ≫ r = Hom.baseChange g L → i ≫ r₀ = g ^ n) ∧
+      ∀ {C : AbelianVariety K} (p : B ⟶ C) (g : A ⟶ C),
+        r ≫ Hom.baseChange p L = Hom.baseChange g L → r₀ ≫ p = g ^ n := by
   have := (finite_orbit_gal r).fintype
   -- The product of the conjugates of `r` is fixed by the automorphisms of `L / K`.
   obtain ⟨r₀, hr₀⟩ := (exists_hom_baseChange_eq_iff
@@ -348,14 +343,66 @@ theorem exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal [Normal K L
     exact Equiv.prod_comp (MulAction.toPerm σ : Equiv.Perm (MulAction.orbit Gal(L/K) r))
       fun t ↦ (t : A.baseChange L ⟶ B.baseChange L)
   have : Nonempty (MulAction.orbit Gal(L/K) r) := ⟨r, MulAction.mem_orbit_self r⟩
+  -- Every conjugate `t` of `r` satisfies the same equations, as `i`, `p` and `g` are fixed.
   refine ⟨r₀, Fintype.card (MulAction.orbit Gal(L/K) r), Fintype.card_ne_zero,
-    Hom.baseChangeMonoidHom_injective C D L ?_⟩
-  -- Every conjugate `t` of `r` satisfies `i ≫ t ≫ p = g` over `L`, as `i`, `p` and `g` are fixed.
-  have ht (t : MulAction.orbit Gal(L/K) r) :
-      Hom.baseChange i L ≫ t.val ≫ Hom.baseChange p L = Hom.baseChange g L := by
-    obtain ⟨_, σ, rfl⟩ := t
-    simpa using congrArg (σ • ·) hr
-  simp [map_pow, hr₀, ht]
+    fun {C} i g hr ↦ Hom.baseChangeMonoidHom_injective C B L ?_,
+    fun {C} p g hr ↦ Hom.baseChangeMonoidHom_injective A C L ?_⟩
+  · have ht (t : MulAction.orbit Gal(L/K) r) :
+        Hom.baseChange i L ≫ t.val = Hom.baseChange g L := by
+      obtain ⟨_, σ, rfl⟩ := t
+      simpa using congrArg (σ • ·) hr
+    simp [map_pow, hr₀, ht]
+  · have ht (t : MulAction.orbit Gal(L/K) r) :
+        t.val ≫ Hom.baseChange p L = Hom.baseChange g L := by
+      obtain ⟨_, σ, rfl⟩ := t
+      simpa using congrArg (σ • ·) hr
+    simp [map_pow, hr₀, ht]
+
+/-- Let `L / K` be an algebraic extension and `r : A_L ⟶ B_L` a homomorphism. There are a
+homomorphism `r₀ : A ⟶ B` over `K` and a single `n ≠ 0` such that every equation `r ∘ i = g` or
+`p ∘ r = g` over `L`, with `i`, `p` and `g` defined over `K`, gives `r₀ ∘ i = n g` or `p ∘ r₀ = n g`
+over `K`. The group law on homomorphisms is written multiplicatively. -/
+theorem exists_forall_comp_eq_pow_of_baseChange [Algebra.IsAlgebraic K L]
+    (r : A.baseChange L ⟶ B.baseChange L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧
+      (∀ {C : AbelianVariety K} (i : C ⟶ A) (g : C ⟶ B),
+        Hom.baseChange i L ≫ r = Hom.baseChange g L → i ≫ r₀ = g ^ n) ∧
+      ∀ {C : AbelianVariety K} (p : B ⟶ C) (g : A ⟶ C),
+        r ≫ Hom.baseChange p L = Hom.baseChange g L → r₀ ≫ p = g ^ n := by
+  -- Pass to the algebraic closure of `L`, which is normal over `K`.
+  let M := AlgebraicClosure L
+  obtain ⟨r₀, n, hn, h₁, h₂⟩ := exists_forall_comp_eq_pow_of_normal (L := M)
+    ((A.baseChangeTowerIso L M).inv ≫ Hom.baseChange r M ≫ (B.baseChangeTowerIso L M).hom)
+  refine ⟨r₀, n, hn, fun {C} i g hr ↦ h₁ i g ?_, fun {C} p g hr ↦ h₂ p g ?_⟩
+  · have hrM : Hom.baseChange (Hom.baseChange i L) M ≫ Hom.baseChange r M =
+        Hom.baseChange (Hom.baseChange g L) M := by
+      rw [← Hom.baseChange_comp, hr]
+    rw [← cancel_epi (C.baseChangeTowerIso L M).hom]
+    simp [← baseChangeTowerIso_hom_naturality_assoc, ← baseChangeTowerIso_hom_naturality,
+      reassoc_of% hrM]
+  · have hrM : Hom.baseChange r M ≫ Hom.baseChange (Hom.baseChange p L) M =
+        Hom.baseChange (Hom.baseChange g L) M := by
+      rw [← Hom.baseChange_comp, hr]
+    rw [← cancel_epi (A.baseChangeTowerIso L M).hom]
+    simp [← baseChangeTowerIso_hom_naturality, reassoc_of% hrM]
+
+/-- Let `L / K` be an algebraic extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over `K`.
+If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
+notation a power `g ^ n` with `n ≠ 0`, factors through `i` over `K`. -/
+theorem exists_comp_eq_pow_of_baseChange_comp_eq [Algebra.IsAlgebraic K L] {i : C ⟶ A} {g : C ⟶ B}
+    {r : A.baseChange L ⟶ B.baseChange L} (hr : Hom.baseChange i L ≫ r = Hom.baseChange g L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
+  obtain ⟨r₀, n, hn, h, -⟩ := exists_forall_comp_eq_pow_of_baseChange r
+  exact ⟨r₀, n, hn, h i g hr⟩
+
+/-- Let `L / K` be an algebraic extension, and `p : B ⟶ C` and `g : A ⟶ C` homomorphisms over `K`.
+If `g` factors through `p` over `L`, then a positive multiple of `g`, in this multiplicative
+notation a power `g ^ n` with `n ≠ 0`, factors through `p` over `K`. -/
+theorem exists_comp_eq_pow_of_comp_baseChange_eq [Algebra.IsAlgebraic K L] {p : B ⟶ C} {g : A ⟶ C}
+    {r : A.baseChange L ⟶ B.baseChange L} (hr : r ≫ Hom.baseChange p L = Hom.baseChange g L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ r₀ ≫ p = g ^ n := by
+  obtain ⟨r₀, n, hn, -, h⟩ := exists_forall_comp_eq_pow_of_baseChange r
+  exact ⟨r₀, n, hn, h p g hr⟩
 
 end
 
