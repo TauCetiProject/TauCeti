@@ -11,10 +11,12 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.
 /-!
 # Transport of tensors along a monoidal pseudofunctor
 
+For monoidal pseudofunctors with strong monoidal transitions, `pushHom_η_comp_ε` shows
+that the unit comparisons agree under transport to a later stage.
 The tensorators identify the tensor of two transported objects with the transport of
 their tensor. Under these identifications, `pushHom` preserves the tensor of two arrows.
 
-This is the covariant counterpart of
+The tensor formula is the covariant counterpart of
 `CategoryTheory.Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ` in
 `TauCeti.CategoryTheory.Sites.Descent.Monoidal`.
 -/
@@ -32,6 +34,15 @@ variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'
   [∀ {X Y : LocallyDiscrete J} (f : X ⟶ Y), (F.map f).toFunctor.Monoidal] [F.IsMonoidal]
   {i j k l : J} {a : i ⟶ k} {b : j ⟶ k}
   {X X' : F.obj (.mk i)} {Y Y' : F.obj (.mk j)}
+
+/-- Transport along a common refinement preserves the comparison of the two unit objects. -/
+@[simp]
+lemma pushHom_η_comp_ε (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
+    (ha : a ≫ c = ac) (hb : b ≫ c = bc) :
+    pushHom (F := F) (η (F.map a.toLoc).toFunctor ≫ ε (F.map b.toLoc).toFunctor)
+      c ac bc ha hb = η (F.map ac.toLoc).toFunctor ≫ ε (F.map bc.toLoc).toFunctor := by
+  simp only [pushHom_eq, compIso_hom, compIso_inv, Functor.map_comp, Category.assoc]
+  rw [mapComp'_hom_app_tensorUnit_comp_map_η_assoc, map_ε_comp_mapComp'_inv_app, ε_η_assoc]
 
 /-- Transport commutes with the tensor of arrows conjugated by the transition tensorators. -/
 @[simp]
