@@ -27,8 +27,8 @@ The pullbacks of holomorphic functions and of nowhere vanishing holomorphic func
 
 ## Main results
 
-* `TauCeti.holomorphicAddCommGrpSheaf.cohomologyComap_δ`: the connecting maps
-  `Hⁿ(-, 𝒪ˣ) ⟶ Hⁿ⁺¹(-, ℤ)` commute with pullback along holomorphic maps.
+* `TauCeti.holomorphicAddCommGrpSheaf.cohomologyComap_δ_exponentialShortComplex`: the connecting
+  maps `Hⁿ(-, 𝒪ˣ) ⟶ Hⁿ⁺¹(-, ℤ)` commute with pullback along holomorphic maps.
 
 ## References
 
@@ -53,10 +53,8 @@ namespace holomorphicAddCommGrpSheaf
 
 open holomorphicStructureSheaf
 
--- The body is exposed because `@[simps]` proves the lemmas on the components by unfolding it.
 /-- **The exponential sequence is functorial.** Pullback along a holomorphic map `f : X → Y` is a
 morphism from the exponential sequence of `Y` to the direct image of that of `X`. -/
-@[expose, simps τ₁ τ₂ τ₃]
 def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
     (exponentialShortComplex I X).map
       (TopCat.Sheaf.pushforward AddCommGrpCat.{0} (TopCat.ofHom ⟨f, hf.continuous⟩)) where
@@ -86,10 +84,22 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
     exact congrArg (fun z ↦ Complex.exp (2 * π * Complex.I * z))
       (holomorphicAddCommGrpSheaf.comap_app_apply hf g x)
 
+@[simp]
+theorem exponentialShortComplexComap_τ₁ : (exponentialShortComplexComap hf).τ₁ =
+    ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩ := (rfl)
+
+@[simp]
+theorem exponentialShortComplexComap_τ₂ :
+    (exponentialShortComplexComap hf).τ₂ = holomorphicAddCommGrpSheaf.comap hf := (rfl)
+
+@[simp]
+theorem exponentialShortComplexComap_τ₃ :
+    (exponentialShortComplexComap hf).τ₃ = holomorphicUnitsSheaf.comap hf := (rfl)
+
 /-- **The connecting maps of the exponential sequence are natural.** For a holomorphic map
 `f : X → Y`, the connecting maps `Hⁿ(Y, 𝒪ˣ) ⟶ Hⁿ⁺¹(Y, ℤ)` and `Hⁿ(X, 𝒪ˣ) ⟶ Hⁿ⁺¹(X, ℤ)` commute with
 pullback along `f`. -/
-theorem cohomologyComap_δ (n : ℕ) (x : (holomorphicUnitsSheaf J Y).H n) :
+theorem cohomologyComap_δ_exponentialShortComplex (n : ℕ) (x : (holomorphicUnitsSheaf J Y).H n) :
     (TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap
         ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩ (n + 1)
         (Sheaf.H.δ (exponentialShortComplex_shortExact J Y) n (n + 1) rfl x) =

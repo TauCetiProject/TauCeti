@@ -154,9 +154,8 @@ theorem comap_app_apply {U : Opens Y} (g : ((holomorphicStructureSheaf J Y).obj.
 sheaf itself, by definition. -/
 @[simp]
 theorem comap_id : comap (contMDiff_id (I := I) (M := X)) = 𝟙 (holomorphicUnitsSheaf I X) := by
-  ext U : 3
-  exact AddCommGrpCat.ext fun g ↦ Additive.toMul.injective <| Units.ext <| ext fun x ↦
-    comap_app_apply (U := U.unop) contMDiff_id (Additive.toMul g) x
+  exact (congrArg (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff_id I X)).trans
+    (CategoryTheory.Functor.map_id _ _)
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
@@ -167,16 +166,8 @@ along `g ∘ f` is the direct image along `g` of that along `f`, by definition. 
 theorem comap_comp_map_comap :
     comap hg ≫ (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨g, hg.continuous⟩)).map
       (comap hf) = comap (hg.comp hf) := by
-  ext U : 3
-  refine AddCommGrpCat.ext fun h ↦ Additive.toMul.injective <| Units.ext <| ext fun x ↦ ?_
-  -- By definition, the component of the composite over `U` is `(comap hg).hom.app U` followed by
-  -- `(comap hf).hom.app (g⁻¹ U)`, which `rw` does not see.
-  refine (comap_app_apply hf (U := (Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop)
-    (@Additive.toMul ((holomorphicStructureSheaf J Y).obj.obj
-      (op ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop)))ˣ
-        ((comap hg).hom.app U h)) x).trans ?_
-  exact (comap_app_apply hg (Additive.toMul h) _).trans
-    (comap_app_apply (U := U.unop) (hg.comp hf) (Additive.toMul h) x).symm
+  exact ((congrArg (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff_comp I X g hg f hf)).trans
+    (CategoryTheory.Functor.map_comp _ _ _)).symm
 
 end holomorphicUnitsSheaf
 

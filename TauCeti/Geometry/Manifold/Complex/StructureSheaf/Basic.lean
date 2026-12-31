@@ -558,6 +558,16 @@ theorem eval_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
   rw [stalkPrecomp_germ, eval_germ]
   exact (eval_germ I X _ x hx _).trans (precomp_apply I X f hf (op U) g ⟨x, hx⟩)
 
+/-- Pulling holomorphic functions back along the identity does nothing. The direct image along the
+identity of `X` is the sheaf itself, by definition. -/
+@[simp]
+theorem homOfContMDiff_id :
+    homOfContMDiff I X id contMDiff_id = 𝟙 (holomorphicStructureSheaf I X) := by
+  ext U : 3
+  refine (homOfContMDiff_app I X id contMDiff_id U).trans ?_
+  exact CommRingCat.hom_ext <| RingHom.ext fun h ↦ ext fun x ↦
+    precomp_apply I X id contMDiff_id U h x
+
 /-- Pulling global holomorphic functions back along the identity does nothing. -/
 @[simp]
 theorem precompTop_id : precompTop I X id contMDiff_id = RingHom.id _ := by
@@ -579,6 +589,21 @@ theorem stalkPrecomp_id (x : X) : stalkPrecomp I X id contMDiff_id x = RingHom.i
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
   {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
+
+/-- Pulling holomorphic functions back along `g ∘ f` is pulling back along `g` and then along `f`.
+The direct image along `g ∘ f` is the direct image along `g` of that along `f`, by definition. -/
+theorem homOfContMDiff_comp (g : Y → Z) (hg : ContMDiff J K ω g) (f : X → Y)
+    (hf : ContMDiff I J ω f) :
+    homOfContMDiff I X (g ∘ f) (hg.comp hf) = homOfContMDiff J Y g hg ≫
+      (TopCat.Sheaf.pushforward CommRingCat (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+        (homOfContMDiff I X f hf) := by
+  ext U : 3
+  -- By definition, the component of the composite over `U` is precomposition with `g` over `U`
+  -- followed by precomposition with `f` over `g⁻¹ U`.
+  exact CommRingCat.hom_ext <| RingHom.ext fun h ↦ ext fun x ↦
+    (precomp_apply I X (g ∘ f) (hg.comp hf) U h x).trans
+      ((precomp_apply I X f hf (op ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop))
+        (precomp J Y g hg U h) x).trans (precomp_apply J Y g hg U h ⟨f x.val, x.property⟩)).symm
 
 /-- Pulling germs back along `g ∘ f` is pulling back along `g` and then along `f`. -/
 theorem stalkPrecomp_comp (g : Y → Z) (hg : ContMDiff J K ω g) (f : X → Y)
@@ -916,6 +941,37 @@ theorem isIso_homOfContMDiff (f : X → Y) (hf : ContMDiff I J ω f) (g : Y → 
   refine (NatTrans.isIso_iff_isIso_app _).2 fun U ↦ ?_
   rw [homOfContMDiff_app, ConcreteCategory.isIso_iff_bijective]
   exact precompLinearMap_bijective I X f hf g hg hgf hfg U
+
+/-- Pulling holomorphic functions back along the identity does nothing. The direct image along the
+identity of `X` is the presheaf itself, by definition. -/
+@[simp]
+theorem homOfContMDiff_id :
+    homOfContMDiff I X id contMDiff_id = 𝟙 (holomorphicStructureSheafModules I X).obj := by
+  ext U : 2
+  refine (homOfContMDiff_app I X id contMDiff_id U).trans ?_
+  exact ModuleCat.hom_ext <| LinearMap.ext fun h ↦ ext fun x ↦
+    precompLinearMap_apply I X id contMDiff_id U h x
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+  {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
+  {Z : Type u} [TopologicalSpace Z] [ChartedSpace H'' Z]
+
+/-- Pulling holomorphic functions back along `g ∘ f` is pulling back along `g` and then along `f`.
+The direct image along `g ∘ f` is the direct image along `g` of that along `f`, by definition. -/
+theorem homOfContMDiff_comp (g : Y → Z) (hg : ContMDiff J K ω g) (f : X → Y)
+    (hf : ContMDiff I J ω f) :
+    homOfContMDiff I X (g ∘ f) (hg.comp hf) = homOfContMDiff J Y g hg ≫
+      (TopCat.Presheaf.pushforward (ModuleCat ℂ) (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+        (homOfContMDiff I X f hf) := by
+  ext U : 2
+  -- By definition, the component of the composite over `U` is precomposition with `g` over `U`
+  -- followed by precomposition with `f` over `g⁻¹ U`.
+  exact ModuleCat.hom_ext <| LinearMap.ext fun h ↦ ext fun x ↦
+    (precompLinearMap_apply I X (g ∘ f) (hg.comp hf) U h x).trans
+      ((precompLinearMap_apply I X f hf
+        (op ((Opens.map (TopCat.ofHom ⟨g, hg.continuous⟩)).obj U.unop))
+        (precompLinearMap J Y g hg U h) x).trans
+          (precompLinearMap_apply J Y g hg U h ⟨f x.val, x.property⟩)).symm
 
 end holomorphicStructureSheafModules
 
