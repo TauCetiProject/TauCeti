@@ -60,9 +60,11 @@ lemma mem_spanLatching_iff (I : MorphismProperty C) {S T : WalkingSpan ⥤ C} (�
     I.spanLatching φ ↔ I (φ.app WalkingSpan.zero) ∧
       I.arrowLatching (spanLeftArrow φ) ∧ I.arrowLatching (spanRightArrow φ) := Iff.rfl
 
-/-- The span latching condition can be tested on the chosen pushouts of its two legs. -/
-lemma spanLatching_iff (I : MorphismProperty C) [HasPushouts C] [I.RespectsIso]
-    {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
+/-- If the pushouts of the component at the vertex along the two legs exist, the span latching
+condition can be tested on the chosen ones. -/
+lemma spanLatching_iff (I : MorphismProperty C) [I.RespectsIso] {S T : WalkingSpan ⥤ C} (φ : S ⟶ T)
+    [HasPushout (S.map WalkingSpan.Hom.fst) (φ.app WalkingSpan.zero)]
+    [HasPushout (S.map WalkingSpan.Hom.snd) (φ.app WalkingSpan.zero)] :
     I.spanLatching φ ↔ I (φ.app WalkingSpan.zero) ∧
       I (arrowLatchingMap (spanLeftArrow φ)) ∧ I (arrowLatchingMap (spanRightArrow φ)) := by
   constructor

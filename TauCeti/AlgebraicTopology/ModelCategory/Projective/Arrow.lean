@@ -73,6 +73,10 @@ scoped instance categoryWithFibrationsArrow : CategoryWithFibrations (Arrow C) w
 
 lemma fibrations_arrow_def : fibrations (Arrow C) = (fibrations C).arrow := rfl
 
+instance [(fibrations C).RespectsIso] : (fibrations (Arrow C)).RespectsIso := by
+  rw [fibrations_arrow_def]
+  infer_instance
+
 /-- A map of arrows is a fibration exactly when both components are fibrations. -/
 @[simp]
 lemma fibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
@@ -86,9 +90,6 @@ when its source and target are fibrant. -/
 @[simp high]
 lemma isFibrant_arrow_iff [HasTerminal C] [(fibrations C).RespectsIso] (f : Arrow C) :
     IsFibrant f ↔ IsFibrant f.left ∧ IsFibrant f.right := by
-  have : (fibrations (Arrow C)).RespectsIso := by
-    rw [fibrations_arrow_def]
-    infer_instance
   have h : IsTerminal (CategoryTheory.Arrow.mk (𝟙 (⊤_ C))) :=
     IsTerminal.ofUniqueHom
       (fun _ ↦ CategoryTheory.Arrow.homMk (terminal.from _) (terminal.from _)

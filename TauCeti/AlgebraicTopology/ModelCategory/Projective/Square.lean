@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ModelCategory.Projective.Arrow
 public import Mathlib.AlgebraicTopology.ModelCategory.Transport
-public import Mathlib.CategoryTheory.Square
+public import TauCeti.CategoryTheory.Limits.Square
 
 /-!
 # The projective model structure on commutative squares
@@ -90,6 +90,24 @@ lemma fibration_square_iff {S T : Square C} (φ : S ⟶ T) :
     _ ↔ _ := by
       simp only [fibration_arrow_iff]
       -- The components of the image of `φ` are by definition the components of `φ`.
+      exact Iff.rfl
+
+/-- If fibrations in `C` are closed under isomorphisms, a square is projectively fibrant exactly
+when its four objects are fibrant. -/
+@[simp high]
+lemma isFibrant_square_iff [HasTerminal C] [(fibrations C).RespectsIso] (S : Square C) :
+    IsFibrant S ↔ (IsFibrant S.X₁ ∧ IsFibrant S.X₃) ∧ (IsFibrant S.X₂ ∧ IsFibrant S.X₄) := by
+  let E := Square.arrowArrowEquivalence (C := C)
+  have hE : IsTerminal (E.functor.obj (⊤_ (Square C))) :=
+    terminalIsTerminal.isTerminalObj E.functor (⊤_ (Square C))
+  calc
+    IsFibrant S ↔ Fibration (E.functor.map (terminal.from S)) := by
+      rw [isFibrant_iff, fibration_iff, fibrations_square_def, inverseImage_iff, fibration_iff]
+    _ ↔ IsFibrant (E.functor.obj S) :=
+      (isFibrant_iff_of_isTerminal (E.functor.map (terminal.from S)) hE).symm
+    _ ↔ _ := by
+      rw [isFibrant_arrow_iff, isFibrant_arrow_iff, isFibrant_arrow_iff]
+      -- The vertices of `E.functor.obj S` are by definition the objects of `S`.
       exact Iff.rfl
 
 end Fibrations
@@ -175,23 +193,6 @@ lemma isCofibrant_square_iff (S : Square C) :
     _ ↔ _ := by
       rw [isCofibrant_arrow_iff, cofibration_arrow_iff (E.functor.obj S).hom, hd]
       -- The edges of `E.functor.obj S` are by definition the maps `S.f₁₃` and `S.f₁₂`.
-      exact Iff.rfl
-
-/-- A square is projectively fibrant exactly when its four objects are fibrant. -/
-@[simp high]
-lemma isFibrant_square_iff (S : Square C) :
-    IsFibrant S ↔ (IsFibrant S.X₁ ∧ IsFibrant S.X₃) ∧ (IsFibrant S.X₂ ∧ IsFibrant S.X₄) := by
-  let E := Square.arrowArrowEquivalence (C := C)
-  have hE : IsTerminal (E.functor.obj (⊤_ (Square C))) :=
-    terminalIsTerminal.isTerminalObj E.functor (⊤_ (Square C))
-  calc
-    IsFibrant S ↔ Fibration (E.functor.map (terminal.from S)) := by
-      rw [isFibrant_iff, fibration_iff, fibrations_square_def, inverseImage_iff, fibration_iff]
-    _ ↔ IsFibrant (E.functor.obj S) :=
-      (isFibrant_iff_of_isTerminal (E.functor.map (terminal.from S)) hE).symm
-    _ ↔ _ := by
-      rw [isFibrant_arrow_iff, isFibrant_arrow_iff, isFibrant_arrow_iff]
-      -- The vertices of `E.functor.obj S` are by definition the objects of `S`.
       exact Iff.rfl
 
 end Model
