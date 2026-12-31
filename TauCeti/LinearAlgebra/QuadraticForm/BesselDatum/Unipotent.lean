@@ -48,8 +48,8 @@ character that the Bessel coefficient relies on.
   `TauCeti.OrthogonalBesselDatum.besselCoordinate_map_isometryEquiv`: transporting the datum along
   an isometric equivalence transports `N_ℓ` and the character by conjugation.
 * `TauCeti.OrthogonalBesselDatum.transvection_mem_besselUnipotent`,
-  `TauCeti.OrthogonalBesselDatum.besselCoordinate_transvection`: for `x` orthogonal to every
-  `eᵢ`, the Eichler transvections `E_{eᵢ, x}` lie in `N_ℓ`, and `E_{e_ℓ, x}` has coordinate
+  `TauCeti.OrthogonalBesselDatum.besselCoordinate_transvection`: the Eichler transvection
+  `E_{eᵢ, x}` lies in `N_ℓ` when `x` is orthogonal to `e₁, …, eᵢ`, and `E_{e_ℓ, x}` has coordinate
   `-polar Q w x`.
 * `TauCeti.OrthogonalBesselDatum.besselCoordinate_surjective`,
   `TauCeti.OrthogonalBesselDatum.besselCharacter_eq_one_iff`: when `ℓ ≠ 0` and `Q w` is a unit,
@@ -350,16 +350,20 @@ section Transvection
 
 variable {x : M}
 
-/-- For a flag vector `eᵢ` and a vector `x` orthogonal to every `eₖ`, the Eichler transvection
-`E_{eᵢ, x}` lies in `N_ℓ`: it fixes every `eₖ` and moves each `v` orthogonal to the `eₖ` by a
-multiple of `eᵢ`. -/
-theorem transvection_mem_besselUnipotent (i : Fin ℓ) (hx : ∀ k, polar Q (D.e k) x = 0) :
-    (⟨transvection Q (D.apply_e i) (hx i), transvection_mem_specialOrthogonalGroup _ _⟩ :
+/-- For a flag vector `eᵢ` and a vector `x` orthogonal to `e₁, …, eᵢ`, the Eichler transvection
+`E_{eᵢ, x}` lies in `N_ℓ`: it fixes `e₁, …, eᵢ`, and moves each later `eₖ` and each `v` orthogonal
+to the `eₖ` by a multiple of `eᵢ`. -/
+theorem transvection_mem_besselUnipotent (i : Fin ℓ) (hx : ∀ k ≤ i, polar Q (D.e k) x = 0) :
+    (⟨transvection Q (D.apply_e i) (hx i le_rfl), transvection_mem_specialOrthogonalGroup _ _⟩ :
       specialOrthogonalGroup Q) ∈ D.besselUnipotent := by
   refine ⟨fun k ↦ ?_, fun v hv ↦ ?_⟩
   · have hk : polar Q (D.e k) (D.e i) = 0 := by
       simp [polar_eq_two_nsmul_associated]
-    simp [hk, hx k]
+    rcases le_or_gt k i with hki | hik
+    · simp [hk, hx k hki]
+    · simpa [transvection_apply, hk] using
+        neg_mem (Submodule.smul_mem _ (polar Q (D.e k) x)
+          (apply_mem_spanFlag (R := R) (x := D.e) (j := k) hik))
   · have hvi : polar Q v (D.e i) = 0 := by
       rw [polar_comm, polar_eq_two_nsmul_associated, hv i, smul_zero]
     simpa [transvection_apply, hvi] using
@@ -370,7 +374,7 @@ theorem transvection_mem_besselUnipotent (i : Fin ℓ) (hx : ∀ k, polar Q (D.e
 vector, for `x` orthogonal to every `eᵢ`, is `-polar Q w x`. -/
 theorem besselCoordinate_transvection {i : Fin ℓ} (hi : (i : ℕ) + 1 = ℓ)
     (hx : ∀ k, polar Q (D.e k) x = 0) :
-    D.besselCoordinate ⟨_, D.transvection_mem_besselUnipotent i hx⟩ =
+    D.besselCoordinate ⟨_, D.transvection_mem_besselUnipotent i fun k _ ↦ hx k⟩ =
       Multiplicative.ofAdd (-polar Q D.w x) := by
   refine congrArg Multiplicative.ofAdd ?_
   have hwi : polar Q D.w (D.e i) = 0 := by
