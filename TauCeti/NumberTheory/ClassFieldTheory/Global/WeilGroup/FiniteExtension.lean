@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
@@ -47,8 +48,6 @@ In the namespace `TauCeti.ClassFieldTheory`:
   `W_{L/E} → W_{L/K}`, up to conjugation by `C_L`.
 * `exists_eq_conj_globalWeilInclusion`: this property determines it up to conjugation.
 * `globalWeilToAbsolute_globalWeilInclusion`: it lies over the map of absolute Galois groups.
-* `AlgHom.exists_globalWeilToRelative_eq_conj` (in the root namespace): the maps `W_K → W_{L/K}` for
-  different embeddings of `L` in `Kˢ` differ by an inner automorphism.
 * `isOpenEmbedding_globalWeilInclusion`, `range_globalWeilInclusion`,
   `index_range_globalWeilInclusion`: it is an open embedding onto the inverse image of
   `Gal(Eˢ/E)`, which has index `[E:K]`.
@@ -57,8 +56,9 @@ In the namespace `TauCeti.ClassFieldTheory`:
 * `relativeGlobalWeilToIdeleClass_globalWeilInclusion`,
   `relativeGlobalWeilHomEquiv_globalWeilInclusion_eq_baseChange`: compatibility with the norm of
   idele classes, and with the base change of Hecke characters.
-* `exists_globalWeilInclusion_id_eq_conj`, `exists_globalWeilInclusion_comp_eq_conj`: for `E = K`
-  it is a conjugation, and it is compatible in towers up to conjugation.
+* `exists_globalWeilInclusion_id_eq_conj`, `exists_globalWeilInclusion_comp_eq_conj`: for `τ = id`,
+  so that `E = K`, it is the conjugation by an element with trivial image in the absolute Galois
+  group, and it is compatible in towers up to such a conjugation.
 * `exists_globalWeilInclusion_eq_conj`: a change of `τ` by an element of `W_K` is a conjugation.
 
 ## References
@@ -78,70 +78,11 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K E : Type} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
 
-/-! ### Change of the embedding of a finite Galois extension -/
-
-section Embedding
-
-variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
-
-private theorem kerConj_globalWeilToRelative_comp (ι : L →ₐ[K] SeparableClosure K)
-    {e : RelativeGlobalWeilGroup K L} {s : Gal(L/K)}
-    (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
-    (relativeGlobalWeilExtension K L).KerConj (ι.comp (s : L →ₐ[K] L)).globalWeilToRelative
-      fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e := by
-  have h := (kerConj_relativeGlobalWeilTransition_conj he).comp
-    fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e
-  have h' (w) : e * (e⁻¹ * ι.globalWeilToRelative w * e) * e⁻¹ = ι.globalWeilToRelative w := by
-    group
-  simp only [h'] at h
-  exact (GroupExtension.kerConj_iff.2 <|
-    ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj (s : L →ₐ[K] L)).symm.trans h
-
-/-- **The map `W_K → W_{L/K}` does not depend on the embedding of `L` in `Kˢ`**, up to an inner
-automorphism of `W_{L/K}`. -/
-theorem _root_.AlgHom.exists_globalWeilToRelative_eq_conj (ι ι' : L →ₐ[K] SeparableClosure K) :
-    ∃ x : RelativeGlobalWeilGroup K L, ∀ w,
-      ι'.globalWeilToRelative w = x * ι.globalWeilToRelative w * x⁻¹ := by
-  obtain ⟨s, rfl⟩ := ι.exists_comp_eq_of_normal ι'
-  obtain ⟨e, he⟩ := (relativeGlobalWeilExtension K L).rightHom_surjective s
-  obtain ⟨c, hc⟩ := GroupExtension.kerConj_iff.1 (kerConj_globalWeilToRelative_comp ι he)
-  exact ⟨(relativeGlobalWeilExtension K L).inl c * e⁻¹, fun w ↦ (hc w).trans (by group)⟩
-
-/-- The composites of the maps `W_K → W_{L/K}` with a homomorphism to a commutative monoid do not
-depend on the embedding of `L` in `Kˢ`. -/
-theorem _root_.AlgHom.map_globalWeilToRelative_eq {A : Type*} [CommMonoid A]
-    (ι ι' : L →ₐ[K] SeparableClosure K) (f : RelativeGlobalWeilGroup K L →* A)
-    (w : GlobalWeilGroup K) : f (ι.globalWeilToRelative w) = f (ι'.globalWeilToRelative w) := by
-  obtain ⟨x, hx⟩ := ι'.exists_globalWeilToRelative_eq_conj ι
-  exact isConj_iff_eq.1 (f.map_isConj (isConj_iff.2 ⟨x, (hx w).symm⟩)).symm
-
-end Embedding
-
 /-! ### Finite Galois extensions of `K` that contain `E` -/
-
-/-- An embedding whose image is contained in that of another embedding factors through it. -/
-private theorem exists_comp_eq_of_fieldRange_le {F L M Ω : Type*} [Field F] [Field L] [Field M]
-    [Field Ω] [Algebra F L] [Algebra F M] [Algebra F Ω] {κ : L →ₐ[F] Ω} {κ' : M →ₐ[F] Ω}
-    (h : κ.fieldRange ≤ κ'.fieldRange) : ∃ j : L →ₐ[F] M, κ'.comp j = κ :=
-  ⟨(κ'.equivFieldRange.symm : κ'.fieldRange →ₐ[F] M).comp
-    ((IntermediateField.inclusion h).comp κ.equivFieldRange), AlgHom.ext fun x ↦
-      congrArg Subtype.val (κ'.equivFieldRange.apply_symm_apply
-        (IntermediateField.inclusion h (κ.equivFieldRange x)))⟩
 
 section Construction
 
 variable (τ : SeparableClosure K →ₐ[K] SeparableClosure E)
-
-private theorem exists_algEquiv_eq :
-    ∃ e : SeparableClosure K ≃ₐ[K] SeparableClosure E, ∀ x, e x = τ x := by
-  -- `Eˢ` is separable over the separably closed field `Kˢ`.
-  have : FiniteDimensional K E := Module.Finite.of_restrictScalars_finite ℚ K E
-  let := τ.toRingHom.toAlgebra
-  have : IsScalarTower K (SeparableClosure K) (SeparableClosure E) := .of_algHom τ
-  have : Algebra.IsSeparable K (SeparableClosure E) := .trans K E _
-  have : Algebra.IsSeparable (SeparableClosure K) (SeparableClosure E) :=
-    Algebra.isSeparable_tower_top_of_isSeparable K _ _
-  exact ⟨.ofBijective τ (IsSepClosed.algebraMap_bijective (SeparableClosure K) _), fun _ ↦ rfl⟩
 
 /-- Every finite extension of `K` in `Eˢ` is contained in `τ(N)` for a finite Galois extension `N`
 of `K` in `Kˢ` such that `τ(N)` contains `E`. -/
@@ -151,10 +92,12 @@ private theorem exists_tower (M : IntermediateField K (SeparableClosure E))
       (_ : IsScalarTower K E N) (_ : IsGalois E N) (κ : N →ₐ[E] SeparableClosure E),
       (∀ x : N, τ x = κ x) ∧ ∀ y ∈ M, ∃ x, κ x = y := by
   have : FiniteDimensional K E := Module.Finite.of_restrictScalars_finite ℚ K E
-  obtain ⟨e, he⟩ := exists_algEquiv_eq τ
+  have hτ := τ.bijective_separableClosure
+  let e := AlgEquiv.ofBijective τ hτ
   let σ : E →ₐ[K] SeparableClosure K :=
     (e.symm : SeparableClosure E →ₐ[K] SeparableClosure K).comp (IsScalarTower.toAlgHom K E _)
-  have hσ (x : E) : τ (σ x) = algebraMap E _ x := (he _).symm.trans (e.apply_symm_apply _)
+  have hσ (x : E) : τ (σ x) = algebraMap E _ x :=
+    AlgEquiv.ofBijective_apply_symm_apply τ hτ _
   let e' : SeparableClosure E →ₐ[K] SeparableClosure K := e.symm
   have : FiniteDimensional K (M.map e') := (M.equivMap e').toLinearEquiv.finiteDimensional
   have : FiniteDimensional K σ.fieldRange := σ.equivFieldRange.toLinearEquiv.finiteDimensional
@@ -170,7 +113,7 @@ private theorem exists_tower (M : IntermediateField K (SeparableClosure E))
       commutes' := hσ }
   refine ⟨N, inferInstance, inferInstance, IsGalois.tower_top_of_isGalois K E N, κ, fun _ ↦ rfl,
     fun y hy ↦ ⟨⟨e.symm y, hN (le_sup_left (a := M.map e') ⟨y, hy, rfl⟩)⟩, ?_⟩⟩
-  exact (he _).symm.trans (e.apply_symm_apply y)
+  exact AlgEquiv.ofBijective_apply_symm_apply τ hτ y
 
 /-- The form of `exists_tower` for a finite extension of `K` in `Kˢ`. -/
 private theorem exists_tower_ge (M : IntermediateField K (SeparableClosure K))
@@ -219,8 +162,7 @@ variable {τ} in
 private theorem exists_algHom_comp_eq (hκ : ∀ x, τ (ι x) = κ x) (hκ' : ∀ x, τ (ι' x) = κ' x)
     (h : ι.fieldRange ≤ ι'.fieldRange) :
     ∃ j : L →ₐ[E] M, (∀ x, ι' (j x) = ι x) ∧ κ'.comp j = κ := by
-  obtain ⟨j, hj⟩ := exists_comp_eq_of_fieldRange_le (κ := κ) (κ' := κ') <| by
-    rintro _ ⟨x, rfl⟩
+  obtain ⟨j, hj⟩ := (AlgHom.range_comp_left_of_injective κ' κ'.injective).ge fun x ↦ by
     obtain ⟨y, hy⟩ := h ⟨x, rfl⟩
     exact ⟨y, (hκ' y).symm.trans ((congrArg τ hy).trans (hκ x))⟩
   exact ⟨j, fun x ↦ τ.injective ((hκ' _).trans ((DFunLike.congr_fun hj x).trans (hκ x).symm)), hj⟩
@@ -332,11 +274,13 @@ theorem map_globalWeilToRelative_globalWeilInclusion {A : Type*} [CommMonoid A]
     (f : RelativeGlobalWeilGroup K L →* A) (w : GlobalWeilGroup E) :
     f (ι.globalWeilToRelative (globalWeilInclusion τ w)) =
       f (relativeGlobalWeilInclusion K E L (κ.globalWeilToRelative w)) := by
-  obtain ⟨e, he⟩ := exists_algEquiv_eq τ
+  have : FiniteDimensional K E := Module.Finite.of_restrictScalars_finite ℚ K E
+  have hτ := τ.bijective_separableClosure
+  let e := AlgEquiv.ofBijective τ hτ
   -- The embedding that corresponds to `κ` under `τ`.
   let ι₀ : L →ₐ[K] SeparableClosure K :=
     (e.symm : SeparableClosure E →ₐ[K] SeparableClosure K).comp (κ.restrictScalars K)
-  have hκ (x : L) : τ (ι₀ x) = κ x := (he _).symm.trans (e.apply_symm_apply _)
+  have hκ (x : L) : τ (ι₀ x) = κ x := AlgEquiv.ofBijective_apply_symm_apply τ hτ _
   exact (ι.map_globalWeilToRelative_eq ι₀ f _).trans ((kerConj_globalWeilInclusion hκ).map_eq f w)
 
 variable (τ) in
@@ -368,15 +312,6 @@ theorem exists_eq_conj_globalWeilInclusion {φ : GlobalWeilGroup E → GlobalWei
 
 /-! ### The map of absolute Galois groups -/
 
-omit [NumberField K] [NumberField E] [NumberField L] in
-private theorem restrictNormalHom_absoluteGaloisGroupMap (hκ : ∀ x, τ (ι x) = κ x)
-    (g : AbsoluteGaloisGroup E) :
-    ι.restrictNormalHom (absoluteGaloisGroupMap τ g) =
-      AlgEquiv.restrictScalarsHom K (κ.restrictNormalHom g) :=
-  ι.restrictNormalHom_eq_iff.2 fun x ↦ τ.injective <| show τ _ = τ _ by
-    rw [absoluteGaloisGroupMap_commutes, hκ, hκ, AlgEquiv.restrictScalarsHom_apply,
-      AlgEquiv.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
-
 private theorem rightHom_globalWeilToRelative_globalWeilInclusion (hκ : ∀ x, τ (ι x) = κ x)
     (w : GlobalWeilGroup E) :
     (relativeGlobalWeilExtension K L).rightHom (ι.globalWeilToRelative (globalWeilInclusion τ w)) =
@@ -396,7 +331,7 @@ theorem globalWeilToAbsolute_globalWeilInclusion (w : GlobalWeilGroup E) :
   rw [← IntermediateField.restrictNormalHom_inclusion hFN,
     ← IntermediateField.restrictNormalHom_val, map_mul, map_inv,
     ← AlgHom.rightHom_globalWeilToRelative, rightHom_globalWeilToRelative_globalWeilInclusion hκ,
-    restrictNormalHom_absoluteGaloisGroupMap hκ, inv_mul_cancel, map_one]
+    AlgHom.restrictNormalHom_absoluteGaloisGroupMap _ hκ, inv_mul_cancel, map_one]
 
 /-! ### The topology and the image -/
 
@@ -427,8 +362,9 @@ theorem globalWeilInclusion_injective : Function.Injective (globalWeilInclusion 
     Module.Finite.trans (R := K) E F
   obtain ⟨N, _, _, _, κ, hκ, hFN⟩ := exists_tower τ (F.toIntermediateField.restrictScalars K)
   -- `F` embeds into `N` over `E`, and the image of `w` in `W_{N/E}` is trivial.
-  obtain ⟨j, hj⟩ := exists_comp_eq_of_fieldRange_le (κ := F.toIntermediateField.val) (κ' := κ)
-    fun y hy ↦ hFN y (F.toIntermediateField.fieldRange_val.le hy)
+  obtain ⟨j, hj⟩ : F.toIntermediateField.val ∈ Set.range (fun j : F →ₐ[E] N ↦ κ.comp j) :=
+    (AlgHom.range_comp_left_of_injective κ κ.injective).ge fun x ↦ hFN x x.property
+  replace hj : κ.comp j = F.toIntermediateField.val := hj
   have hN : κ.globalWeilToRelative w = 1 :=
     (map_eq_one_iff _ (relativeGlobalWeilInclusion_injective K E N)).1 <|
       ((kerConj_globalWeilInclusion (ι := N.toIntermediateField.val) hκ).eq_one_iff w).1 <| by
@@ -514,7 +450,7 @@ theorem range_globalWeilInclusion :
       (hκ _).trans (κ.commutes x), Subgroup.mem_comap,
       range_relativeGlobalWeilInclusion, Subgroup.mem_comap]
     exact ⟨κ.restrictNormalHom g,
-      (restrictNormalHom_absoluteGaloisGroupMap (ι := N.toIntermediateField.val) hκ g).symm.trans <|
+      (N.toIntermediateField.val.restrictNormalHom_absoluteGaloisGroupMap hκ g).symm.trans <|
         (congrArg _ hg).trans (AlgHom.rightHom_globalWeilToRelative _ x).symm⟩
 
 variable (τ) in
@@ -662,7 +598,7 @@ theorem exists_globalWeilInclusion_eq_conj {τ' : SeparableClosure K →ₐ[K] S
         refine .trans (congrArg τ (ι.restrictNormalHom_commutes _ x)) ?_
         rw [← hz, ← hκ, ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
         rfl -- `ι` is the inclusion of `N` in `Kˢ`.
-      have h := (kerConj_globalWeilToRelative_comp ι (e := (ι.globalWeilToRelative z)⁻¹) (s := s)
+      have h := (ι.kerConj_globalWeilToRelative_comp (e := (ι.globalWeilToRelative z)⁻¹) (s := s)
         (by rw [map_inv, AlgHom.rightHom_globalWeilToRelative, ← map_inv])).comp
           (globalWeilInclusion τ)
       simp only [inv_inv, ← map_mul, ← map_inv] at h

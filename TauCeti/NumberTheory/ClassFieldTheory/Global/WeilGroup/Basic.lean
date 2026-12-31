@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.GroupTower
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
@@ -55,6 +56,8 @@ the sequence does not matter.
   `W_K → W_{L/K}` is an open quotient map with compact kernel.
 * `AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj`: compatibility with the
   transition maps.
+* `AlgHom.exists_globalWeilToRelative_eq_conj`: the maps `W_K → W_{L/K}` for different embeddings of
+  `L` in `Kˢ` differ by an inner automorphism.
 * `TauCeti.ClassFieldTheory.exists_ker_globalWeilToRelative_subset`: every neighbourhood of `1` in
   `W_K` contains the kernel of some `W_K → W_{L/K}`.
 * `TauCeti.ClassFieldTheory.exists_comp_globalWeilToRelative_eq`: a continuous homomorphism from
@@ -345,6 +348,39 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_e
     (((GroupExtension.kerConj_iff.2
       (j.exists_relativeGlobalWeilTransition_comp_eq_conj k)).comp (weilProj K n)).trans
       (kerConj_globalWeilToRelative (ι.comp j) (k.comp j) (by rw [← hk, AlgHom.comp_assoc])).symm)
+
+/-- For an automorphism `s` of `L` over `K`, with a lift `e` to `W_{L/K}`, the map `W_K → W_{L/K}`
+for the embedding `ι ∘ s` is the map for `ι` followed by the conjugation by `e⁻¹`, up to conjugation
+by an element of `C_L`. -/
+theorem _root_.AlgHom.kerConj_globalWeilToRelative_comp {e : RelativeGlobalWeilGroup K L}
+    {s : Gal(L/K)} (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
+    (relativeGlobalWeilExtension K L).KerConj (ι.comp (s : L →ₐ[K] L)).globalWeilToRelative
+      fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e := by
+  have h := (kerConj_relativeGlobalWeilTransition_conj he).comp
+    fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e
+  have h' (w) : e * (e⁻¹ * ι.globalWeilToRelative w * e) * e⁻¹ = ι.globalWeilToRelative w := by
+    group
+  simp only [h'] at h
+  exact (GroupExtension.kerConj_iff.2 <|
+    ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj (s : L →ₐ[K] L)).symm.trans h
+
+/-- **The map `W_K → W_{L/K}` does not depend on the embedding of `L` in `Kˢ`**, up to an inner
+automorphism of `W_{L/K}`. -/
+theorem _root_.AlgHom.exists_globalWeilToRelative_eq_conj (ι' : L →ₐ[K] SeparableClosure K) :
+    ∃ x : RelativeGlobalWeilGroup K L, ∀ w,
+      ι'.globalWeilToRelative w = x * ι.globalWeilToRelative w * x⁻¹ := by
+  obtain ⟨s, rfl⟩ := ι.exists_comp_eq_of_normal ι'
+  obtain ⟨e, he⟩ := (relativeGlobalWeilExtension K L).rightHom_surjective s
+  obtain ⟨c, hc⟩ := GroupExtension.kerConj_iff.1 (ι.kerConj_globalWeilToRelative_comp he)
+  exact ⟨(relativeGlobalWeilExtension K L).inl c * e⁻¹, fun w ↦ (hc w).trans (by group)⟩
+
+/-- The composites of the maps `W_K → W_{L/K}` with a homomorphism to a commutative monoid do not
+depend on the embedding of `L` in `Kˢ`. -/
+theorem _root_.AlgHom.map_globalWeilToRelative_eq {A : Type*} [CommMonoid A]
+    (ι' : L →ₐ[K] SeparableClosure K) (f : RelativeGlobalWeilGroup K L →* A)
+    (w : GlobalWeilGroup K) : f (ι.globalWeilToRelative w) = f (ι'.globalWeilToRelative w) := by
+  obtain ⟨x, hx⟩ := ι'.exists_globalWeilToRelative_eq_conj ι
+  exact isConj_iff_eq.1 (f.map_isConj (isConj_iff.2 ⟨x, (hx w).symm⟩)).symm
 
 end Relative
 
