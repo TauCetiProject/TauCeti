@@ -263,11 +263,16 @@ a homomorphism of the weight lattices, for example the map of weights of a morph
 def characterMap (p : X →ₗ[ℤ] X') : (ULift.{u} (Fin r) →₀ ℤ) →+ (ULift.{u} (Fin r') →₀ ℤ) :=
   (M'.characterEquiv.toLinearMap ∘ₗ p ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
 
+/-- `characterMap` in terms of the weights of the characters. -/
+theorem characterMap_apply (p : X →ₗ[ℤ] X') (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.characterMap M' p x = M'.characterEquiv (p (M.characterEquiv.symm x)) :=
+  (rfl)
+
 /-- The character of a weight goes to the character of its image. -/
 @[simp]
 theorem characterMap_characterEquiv (p : X →ₗ[ℤ] X') (x : X) :
     M.characterMap M' p (M.characterEquiv x) = M'.characterEquiv (p x) := by
-  simp [characterMap]
+  rw [characterMap_apply, LinearEquiv.symm_apply_apply]
 
 /-- For a morphism `f` of root data, the character of the root `i` goes to the character of the root
 `f i`. -/
@@ -315,7 +320,7 @@ theorem toMultiplicative_characterMap_comp (p' : X' →ₗ[ℤ] X'') (p : X →�
 theorem characterMap_injective {p : X →ₗ[ℤ] X'} (hp : Function.Injective p) :
     Function.Injective (M.characterMap M' p) := by
   have h : ⇑(M.characterMap M' p) = M'.characterEquiv ∘ p ∘ M.characterEquiv.symm :=
-    funext fun x ↦ by simp [characterMap]
+    funext (M.characterMap_apply M' p)
   rw [h]
   exact M'.characterEquiv.injective.comp (hp.comp M.characterEquiv.symm.injective)
 
@@ -328,9 +333,16 @@ theorem range_characterMap (p : X →ₗ[ℤ] X') : (M.characterMap M' p).toMult
   simp only [Multiplicative.mem_toSubgroup, Submodule.mem_toAddSubgroup, LinearMap.mem_range]
   constructor
   · rintro ⟨y, rfl⟩
-    exact ⟨M.characterEquiv.symm y.toAdd, by simp [characterMap]⟩
+    exact ⟨M.characterEquiv.symm y.toAdd, by simp [characterMap_apply]⟩
   · rintro ⟨y, hy⟩
     exact ⟨.ofAdd (M.characterEquiv y), by simp [hy]⟩
+
+/-- The homomorphism of character groups has finite cokernel if that of the weight lattices has. -/
+theorem finite_quotient_range_characterMap (p : X →ₗ[ℤ] X') [Finite (X' ⧸ p.range)] :
+    Finite (_ ⧸ (M.characterMap M' p).toMultiplicative.range) := by
+  rw [range_characterMap]
+  exact .of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective _
+    (M'.quotientCharacter_surjective p.range)).symm.toEquiv
 
 /-- **A homomorphism of weight lattices on the points of the tori.** The homomorphism of split tori
 given by `characterMap` sends the point of a homomorphism `t` on `X'` to the point of the composite

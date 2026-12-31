@@ -18,8 +18,8 @@ duals.
 
 * A pinned homomorphism over the flip of `f` gives a homomorphism `^L G' → ^L G` of the Galois forms
   of the L-groups, and also of the Weil forms.
-* If `f` is injective on characters and on cocharacters, the kernel is the group of homomorphisms
-  from the cokernel of `f` on cocharacters to `Kˣ`.
+* If `f` is injective on characters, the kernel is the group of homomorphisms from the cokernel of
+  `f` on cocharacters to `Kˣ`.
 -/
 
 namespace TauCeti.Langlands.LGroup.PinnedHomChecks
@@ -51,12 +51,11 @@ noncomputable example {W : Type*} [Group W] (w : W →* Field.absoluteGaloisGrou
   pinnedHom K h (L.comp w) (L'.comp w) fun γ ↦
     D'.base.dualGaloisAction_toHom_comp_flip _ (hf (w γ))
 
-/-- The kernel for an isogeny. The map of weights of `f.flip` is the map of cocharacters of `f`. -/
-noncomputable example (hX : Function.Injective f.weightMap)
-    (hY : Function.Injective f.coweightMap) :
+/-- The kernel. The map of weights of `f.flip` is the map of cocharacters of `f`. -/
+noncomputable example (hX : Function.Injective f.weightMap) :
     (Multiplicative (Y' ⧸ f.flip.weightMap.range) →* Kˣ) ≃*
       (pinnedHom K h L L' fun γ ↦ D'.base.dualGaloisAction_toHom_comp_flip _ (hf γ)).ker :=
   pinnedHomKerEquiv K h L L' _ (h.definingIdeal_le_kernelHopfIdeal
-    (by rwa [RootPairing.Hom.flip_weightMap]) (by rwa [RootPairing.Hom.flip_coweightMap]))
+    (by rwa [RootPairing.Hom.flip_coweightMap]))
 
 end TauCeti.Langlands.LGroup.PinnedHomChecks

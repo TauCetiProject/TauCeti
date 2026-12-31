@@ -12,8 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Root.System
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 
 /-!
@@ -30,11 +28,13 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
   and on coweights. The two conditions are exchanged by passing to the dual root data. So if `f`
   comes from a central isogeny `G₁ → G₂`, then the homomorphism of dual groups over `f.flip` is a
   central isogeny too.
-* If the torus of `G'` contains the kernel, as for every central isogeny of reductive groups in
-  characteristic zero, then the kernel is the diagonalizable group with character group `X' ⧸ p X`,
-  where `p : X → X'` is the map of weights. For the dual groups of `G₁ → G₂` this is
-  `X_*(T₂) ⧸ X_*(T₁)`. This part holds for every homomorphism `p` of weight lattices, which need not
-  come from a morphism of root data, and over every base ring with connected spectrum.
+* If the torus of `G'` contains the kernel, then the kernel is the diagonalizable group with
+  character group `X' ⧸ p X`, where `p : X → X'` is the map of weights. For the dual groups of
+  `G₁ → G₂` this is `X_*(T₂) ⧸ X_*(T₁)`. This part holds for every homomorphism `p` of weight
+  lattices, which need not come from a morphism of root data, and over every base ring with
+  connected spectrum.
+* Over a field of characteristic zero, the torus of `G'` contains the kernel if `X' ⧸ p X` is
+  finite, for example if `p` comes from a morphism of root data that is injective on coweights.
 
 ## Main definitions
 
@@ -52,8 +52,11 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
   zero, a pinned homomorphism over a morphism of root data that is injective on both lattices is a
   central isogeny. This is a case of the theorem on homomorphisms of reductive groups that restrict
   to the homomorphism of tori given by such a morphism.
-* `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains
-  the kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
+* `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal` and
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.definingIdeal_le_kernelHopfIdeal`: over a field
+  of characteristic zero, the torus contains the kernel if the map of weights has finite cokernel,
+  or if the morphism of root data is injective on coweights. This is the hypothesis of
+  `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective`.
 
 ## References
 
@@ -180,43 +183,45 @@ theorem isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective
     (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
     CommHopfAlgCat.IsCentralIsogeny φ := by
   have : Module.Finite ℤ X' := .equiv M'.characterEquiv.symm
-  have : Finite (X' ⧸ f.weightMap.range) := by
-    have := (RootPairingIsogeny.ofHom f hf hf').weightMap_finiteIndex
-    rw [RootPairingIsogeny.ofHom_weightMap] at this
-    have : Finite (X' ⧸ f.weightMap.range.toAddSubgroup) :=
-      AddSubgroup.finite_quotient_of_finiteIndex
-    exact .of_equiv _ f.weightMap.range.quotientAddSubgroupEquiv.toEquiv
-  have : Finite (_ ⧸ (M.characterMap M' f.weightMap).toMultiplicative.range) := by
-    rw [M.range_characterMap M' f.weightMap]
-    exact .of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective _
-      (M'.quotientCharacter_surjective f.weightMap.range)).symm.toEquiv
+  have := f.finite_quotient_range_weightMap hf'
+  have := M.finite_quotient_range_characterMap M' f.weightMap
   exact (isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights hφ
     (M.characterMap_injective M' hf) hH hH' fun _ ↦
       M.characterMap_mem_nontrivialAdjointWeights M' f).isCentralIsogeny_of_charZero
         hH'.geometricallyConnected
 
-/-- **The torus contains the kernel.** Under the hypotheses of
-`isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective`, the split maximal torus of
-`Spec H'` contains the kernel of `Spec H' → Spec H`. -/
+/-- **The torus contains the kernel.** Over a field of characteristic zero, let `Spec H' → Spec H`
+be a homomorphism from a reductive group that restricts to the homomorphism of split maximal tori
+given by a homomorphism `p : X → X'` of weight lattices. If `p` has finite cokernel, then the torus
+of `Spec H'` contains the kernel. -/
 theorem definingIdeal_le_kernelHopfIdeal {T : SplitMaximalTorus k H r}
     {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
-    {M : T.RootModel B b} {M' : T'.RootModel B' b'}
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {M : T.RootModel B b} {M' : T'.RootModel B' b'} {p : X →ₗ[ℤ] X'} [Finite (X' ⧸ p.range)]
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
     (hφ : T'.coordinateMap.hom.comp φ.hom =
-      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f.weightMap).toMultiplicative).comp
-        T.coordinateMap.hom)
-    (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' p).toMultiplicative).comp
+        T.coordinateMap.hom) :
     T'.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
-  T'.definingIdeal_le_of_isCentral hH'
-    (isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective hH hH' hφ hf
-      hf').isCentral_kernelHopfIdeal
+  have := M.finite_quotient_range_characterMap M' p
+  definingIdeal_le_kernelHopfIdeal_of_finite_quotient hφ hH'
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
   (h : M.IsPinnedHom M' f φ)
-  (hf : Function.Injective f.weightMap)
-include h hf
+include h
+
+/-- Over a field of characteristic zero, the torus of the pinning of `Spec H'` contains the kernel
+of a pinned homomorphism over a morphism of root data that is injective on coweights. -/
+theorem IsPinnedHom.definingIdeal_le_kernelHopfIdeal (hf : Function.Injective f.coweightMap) :
+    p'.torus.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
+  have : Module.Finite ℤ X' := .equiv M'.characterEquiv.symm
+  have := f.finite_quotient_range_weightMap hf
+  RootModel.definingIdeal_le_kernelHopfIdeal
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
+    h.coordinateMap_comp_hom
+
+variable (hf : Function.Injective f.weightMap)
+include hf
 
 /-- A pinned homomorphism over a morphism of root data that is injective on weights is dominant,
 over a field of characteristic zero: it is injective on coordinate rings. -/
@@ -226,23 +231,11 @@ theorem IsPinnedHom.injective : Function.Injective φ.hom :=
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
     h.coordinateMap_comp_hom hf
 
-variable (hf' : Function.Injective f.coweightMap)
-include hf'
-
 /-- **Pinned isogenies.** Over a field of characteristic zero, a pinned homomorphism over a morphism
 of root data that is injective on weights and on coweights is a central isogeny. -/
-theorem IsPinnedHom.isCentralIsogeny : CommHopfAlgCat.IsCentralIsogeny φ :=
+theorem IsPinnedHom.isCentralIsogeny (hf' : Function.Injective f.coweightMap) :
+    CommHopfAlgCat.IsCentralIsogeny φ :=
   isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective
-    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
-    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
-    h.coordinateMap_comp_hom hf hf'
-
-/-- Over a field of characteristic zero, the torus of the pinning of `Spec H'` contains the kernel
-of a pinned homomorphism over a morphism of root data that is injective on weights and on
-coweights. -/
-theorem IsPinnedHom.definingIdeal_le_kernelHopfIdeal :
-    p'.torus.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
-  RootModel.definingIdeal_le_kernelHopfIdeal
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
     h.coordinateMap_comp_hom hf hf'
