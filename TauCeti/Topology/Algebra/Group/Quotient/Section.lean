@@ -16,7 +16,9 @@ For a topological group `G`, a continuous section `s` of `G → G ⧸ H` gives t
 `g ↦ (s (g H))⁻¹ * g` to `H`. It can be normalized to send the identity coset to `1`, and it gives
 continuous maps `w : G → H` and `r : G → G` with `g = w g * r g`, where `w` is `H`-equivariant, `r`
 is constant on right cosets, and `w 1 = 1`. For an open subgroup the quotient is discrete, so
-`Quotient.out` supplies such a section.
+`Quotient.out` supplies such a section. The same factorization `g = φ (w g) * σ (p g)` exists
+along an embedding `φ : J → G` onto the kernel of a continuous homomorphism `p : G → Q` with a
+continuous section `σ`, such as the determinant `GL_n(R) → Rˣ` with kernel `SL_n(R)`.
 
 If a continuous map `φ : J → H` into a locally compact space `H` admits a continuous
 `J`-equivariant map `w : H → J` with `w (φ j * h) = j * w h`, then `h ↦ w h * (w 1)⁻¹` is a
@@ -33,6 +35,8 @@ continuous left inverse to `φ`, so `J` is locally compact
   continuous section of the quotient map.
 * `Subgroup.exists_continuous_rightCosetFactorization_of_isOpen`: factorization for an open
   subgroup of any topological group.
+* `MonoidHom.exists_continuous_rightCosetFactorization_of_range_eq_ker`: factorization along an
+  embedding onto the kernel of a continuous homomorphism with a continuous section.
 * `TauCeti.locallyCompactSpace_of_equivariant_map`: local compactness transfers back along a
   continuous map admitting a continuous equivariant map.
 -/
@@ -113,6 +117,39 @@ theorem exists_continuous_rightCosetFactorization_of_isOpen (H : Subgroup G)
     continuous_of_discreteTopology QuotientGroup.out_eq'
 
 end Subgroup
+
+namespace MonoidHom
+
+variable {J G Q : Type*} [Group J] [TopologicalSpace J] [Group G] [TopologicalSpace G]
+  [ContinuousMul G] [ContinuousInv G] [Group Q] [TopologicalSpace Q]
+
+/-- **The right-coset factorization along an extension with a continuous section.** Let
+`φ : J →* G` be a topological embedding whose range is the kernel of a continuous homomorphism
+`p : G →* Q`, and let `σ : Q → G` be a continuous map, not necessarily a homomorphism, with
+`p (σ (p g)) = p g` for every `g`, for instance a continuous right inverse of `p`. Then every
+`g : G` factors as `g = φ (w g) * σ (p g)`, where `w : G → J` is continuous and `J`-equivariant:
+`w (φ j * g) = j * w g`. -/
+theorem exists_continuous_rightCosetFactorization_of_range_eq_ker (φ : J →* G)
+    (hφ : Topology.IsEmbedding φ) (p : G →* Q) (hp : Continuous p) (hφp : φ.range = p.ker)
+    (σ : Q → G) (hσ : Continuous σ) (hpσ : ∀ g, p (σ (p g)) = p g) :
+    ∃ w : G → J, Continuous w ∧ (∀ (j : J) (g : G), w (φ j * g) = j * w g) ∧
+      ∀ g, φ (w g) * σ (p g) = g := by
+  -- `g * (σ (p g))⁻¹` lies in the kernel of `p`, which is the range of the embedding `φ`
+  have hmem (g : G) : g * (σ (p g))⁻¹ ∈ Set.range φ := by
+    rw [← MonoidHom.coe_range, hφp, SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hpσ,
+      mul_inv_cancel]
+  let w : G → J := fun g ↦ hφ.toHomeomorph.symm ⟨g * (σ (p g))⁻¹, hmem g⟩
+  have hφw (g : G) : φ (w g) = g * (σ (p g))⁻¹ :=
+    congrArg Subtype.val (hφ.toHomeomorph.apply_symm_apply ⟨g * (σ (p g))⁻¹, hmem g⟩)
+  have hpφ (j : J) : p (φ j) = 1 := by
+    rw [← MonoidHom.mem_ker, ← hφp]
+    exact ⟨j, rfl⟩
+  refine ⟨w, hφ.toHomeomorph.symm.continuous.comp
+    ((continuous_id.mul (hσ.comp hp).inv).subtype_mk hmem), fun j g ↦ hφ.injective ?_,
+    fun g ↦ by rw [hφw, inv_mul_cancel_right]⟩
+  rw [hφw, map_mul, map_mul, hφw, hpφ, one_mul, mul_assoc]
+
+end MonoidHom
 
 namespace TauCeti
 
