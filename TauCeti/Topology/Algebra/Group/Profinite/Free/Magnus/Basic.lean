@@ -285,12 +285,10 @@ theorem mem_closure_of_forall_exists_proj_eq {s : Set (ProfiniteMagnusAlgebra R 
     {x : ProfiniteMagnusAlgebra R I} (h : ∀ k, ∃ y ∈ s, proj R I k y = proj R I k x) :
     x ∈ closure s := by
   classical
-  choose y hy he using h
-  refine mem_closure_of_tendsto (f := y) (b := atTop) (tendsto_iff.mpr fun k ↦ ?_)
-    (Eventually.of_forall hy)
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop k] with l hl
-  rw [← transition_proj hl (y l), he, transition_proj]
+  refine IsInducing.mem_closure_of_forall_exists_proj_eq
+    (p := fun k ↦ ⇑(proj R I k)) ⟨rfl⟩ ?_ h
+  intro k l hkl y hy
+  rw [← transition_proj hkl y, hy, transition_proj]
 
 variable (R I)
 
