@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Morphism
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
-import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
@@ -28,9 +27,9 @@ an open `U` of `B`, expressed by the disjointness of the preimage of `U` from th
 rests on the descent of étaleness over an open along an fpqc cover, such as `Spec L ⟶ Spec E`,
 `CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`.
 
-Combined with the descent of morphisms to finitely generated intermediate fields
-(`AlgebraicGeometry.exists_fg_forall_le_overPullback_map_comp_eq`), for schemes `Aₘ` quasi-compact
-and `Bₘ` locally of finite type over `Spec E₀`, finitely many finite morphisms
+Combined with the descent of finite morphisms to finitely generated intermediate fields
+(`AlgebraicGeometry.exists_fg_forall_le_isFinite_overPullback_map_comp_eq`), for schemes `Aₘ`
+quasi-compact and `Bₘ` locally of finite type over `Spec E₀`, finitely many finite morphisms
 `uₘ : (Aₘ)_L ⟶ (Bₘ)_L`, each étale over an open `Uₘ` of `Bₘ`, are base changes of finite
 morphisms étale over the same opens, defined over every intermediate field containing both `E₀`
 and some intermediate field `E₁` finitely generated over `K`
@@ -136,24 +135,12 @@ theorem exists_fg_forall_le_forall_isFinite_disjoint_preimage_nonEtaleLocus {κ 
               (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app (B m) =
             (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app (A m) ≫
               u m := by
-  -- `(Aₘ)_L` is finite over `(Bₘ)_L`, hence locally of finite type over `L`, so `Aₘ` is locally
-  -- of finite type over `E₀` by fpqc descent, hence locally Noetherian and quasi-separated.
-  have (m : κ) : QuasiSeparated (A m).hom := by
-    have : LocallyOfFiniteType (A m).hom := by
-      refine MorphismProperty.of_pullback_snd_of_descendsAlong (P := @LocallyOfFiniteType)
-        (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) (g := Spec.algebraMap E₀ L)
-        ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ ?_
-      have hw := Over.w (u m)
-      simp only [Over.pullback_obj_hom] at hw
-      rw [← hw]
-      infer_instance
-    have : IsLocallyNoetherian (A m).left := LocallyOfFiniteType.isLocallyNoetherian (A m).hom
-    exact QuasiSeparated.of_quasiSeparatedSpace (A m).hom
-  -- Descend each `uₘ`; finiteness and étaleness over `Uₘ` are then reflected from `L`.
-  choose E₁ hE₁ H using fun m ↦ exists_fg_forall_le_overPullback_map_comp_eq (K := K) (u m)
+  -- Descend each `uₘ` to a finite morphism; étaleness over `Uₘ` is then reflected from `L`.
+  choose E₁ hE₁ H using fun m ↦
+    exists_fg_forall_le_isFinite_overPullback_map_comp_eq (K := K) (u m) (hu m)
   refine ⟨⨆ m, E₁ m, IntermediateField.fg_iSup hE₁, fun E h hE m ↦ ?_⟩
-  obtain ⟨v, heq⟩ := H m E h ((le_iSup E₁ m).trans hE)
-  exact ⟨v, (MorphismProperty.iff_of_overPullback_map_comp_eq @IsFinite heq).mpr (hu m),
+  obtain ⟨v, hv, heq⟩ := H m E h ((le_iSup E₁ m).trans hE)
+  exact ⟨v, hv,
     (disjoint_preimage_nonEtaleLocus_iff_of_overPullback_map_comp_eq (U m) heq).mpr (hU m), heq⟩
 
 end AlgebraicGeometry
