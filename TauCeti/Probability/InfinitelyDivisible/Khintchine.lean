@@ -11,6 +11,7 @@ public import TauCeti.Probability.InfinitesimalArray
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
@@ -236,7 +237,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
       linarith [min_le_right (1 : ℝ) ((y - c) ^ 2)]
   have hlin (y : ℝ) : |clip (y - c) - clip y + c| ≤
       64 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
-    have hn : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
+    have hnonneg : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
       integral_nonneg fun _ ↦ min_one_sq_nonneg _
     by_cases hy : 1 / 2 < |y|
     · have h1 := abs_clip_sub_clip_le (y - c) y
@@ -245,8 +246,8 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
         (abs_add_le _ _).trans (by linarith)
       linarith [inner_dispersion_ge hp hy]
     · have hy' : |y| ≤ 1 / 2 := not_lt.1 hy
-      rw [clip_of_abs_le (x := y) (by linarith),
-        clip_of_abs_le (x := y - c) ((abs_sub _ _).trans (by linarith))]
+      rw [clip_of_abs_le (x := y) (hy'.trans (by norm_num)),
+        clip_of_abs_le (x := y - c) ((abs_sub _ _).trans (by linarith [hy']))]
       simp only [show y - c - y + c = 0 by ring, abs_zero]
       positivity
   let g : ℝ → ℂ := fun y ↦
@@ -368,9 +369,10 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
         rw [uIoc_of_le zero_le_one]
         infer_instance
       refine integrable_of_continuous_bound (by fun_prop) 2 fun p ↦ ?_
-      simp only [Function.uncurry_apply_pair, Real.norm_eq_abs]
-      have := Real.abs_cos_le_one ((r * p.1) * p.2)
-      linarith [abs_sub (1 : ℝ) (Real.cos ((r * p.1) * p.2)), show |(1 : ℝ)| = 1 by norm_num]
+      change ‖1 - Real.cos ((r * p.1) * p.2)‖ ≤ 2
+      rw [Real.norm_eq_abs]
+      linarith [abs_sub (1 : ℝ) (Real.cos ((r * p.1) * p.2)),
+        Real.abs_cos_le_one ((r * p.1) * p.2), abs_one (α := ℝ)]
     simp_rw [hcos]
     rw [← intervalIntegral_integral_swap hint]
     apply intervalIntegral.integral_congr
@@ -471,11 +473,14 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
       charFun_apply]
     simp
   simp_rw [hone]
-  rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Complex.exp_sum, mul_comm]
-  -- The two compound Poisson factors agree; compare the deterministic translations.
-  congr 2
-  simp only [b, RCLike.inner_apply, conj_trivial, Finset.sum_mul, Complex.ofReal_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
+  rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Complex.exp_sum]
+  have hshift : ((inner ℝ b t : ℝ) : ℂ) * Complex.I =
+      ∑ i, (t : ℂ) * (center (ρ i) : ℂ) * Complex.I := by
+    dsimp [b]
+    rw [RCLike.inner_apply, conj_trivial, Finset.mul_sum]
+    push_cast
+    rw [Finset.sum_mul]
+  rw [hshift, mul_comm]
 
 /-! ### Khintchine's theorem -/
 
@@ -530,16 +535,13 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
         linarith [hru.2]
       have h1 := hδν hd
       have h2 := hn (r * u) hru
-      have h3 := dist_triangle (charFun (ν : Measure ℝ) 0)
-        (charFun (ν : Measure ℝ) (r * u))
-        (charFun ((μ n).map fun ω ↦ ∑ j, X n j ω) (r * u))
-      rw [dist_comm (charFun (ν : Measure ℝ) 0), dist_eq_norm
-        (charFun (ν : Measure ℝ) 0)] at h3
-      simp only [charFun_zero, probReal_univ, Complex.ofReal_one] at h3
-      have h4 := norm_sub_norm_le (1 : ℂ)
-        (charFun ((μ n).map fun ω ↦ ∑ j, X n j ω) (r * u))
-      rw [dist_comm (charFun (ν : Measure ℝ) (r * u))] at h1
-      simp only [norm_one] at h4
+      set v := charFun ((μ n).map fun ω ↦ ∑ j, X n j ω) (r * u)
+      have h3 := dist_triangle (1 : ℂ) (charFun (ν : Measure ℝ) (r * u)) v
+      have hz : charFun (ν : Measure ℝ) 0 = 1 := by simp
+      rw [hz, dist_comm] at h1
+      rw [dist_eq_norm] at h3
+      have h4 := norm_sub_norm_le (1 : ℂ) v
+      rw [norm_one] at h4
       linarith
     have hci (j : Fin (m n)) :
         Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ n j) (r * u)‖ ^ 2 := by
@@ -575,7 +577,6 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
     rw [ENNReal.toReal_ofReal hη.le] at this
     exact this
   choose κ hκ hκchar using fun n ↦ exists_companion (ρ n)
-  refine ?_
   suffices hlim : Tendsto κ atTop (𝓝 ν) from
     hν ▸ isInfinitelyDivisible_of_tendsto hlim hκ
   rw [ProbabilityMeasure.tendsto_iff_tendsto_charFun]
