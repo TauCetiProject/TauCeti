@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 import TauCeti.Algebra.Homology.Linear
+import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 
 /-!
 # Cap products under a change of coefficient ring
@@ -459,10 +460,13 @@ namespace TopPair
 
 variable (P : TopPair.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
 
-private def restrictScalarsCochainShortComplexMap :
-    (P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).map
-        ((ModuleCat.restrictScalars f).mapHomologicalComplex _) ⟶
-      P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+/-- The cochain comparison for a pair along a homomorphism of coefficient rings is an
+isomorphism. Its source is the restricted complex of k-valued cochains and its target
+uses R-chains with coefficients in ULift R. -/
+def singularRestrictScalarsCochainIso :
+    ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (P.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))) ≅
+      P.singularCochainComplex (ModuleCat.of R (ULift.{w} R)) R
         ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) := by
   let F := (ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)
   let S := P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))
@@ -472,63 +476,24 @@ private def restrictScalarsCochainShortComplexMap :
   let b := P.snd.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)
   have hab : F.map S.g ≫ b = a ≫ T.g :=
     TopCat.restrictScalarsCochainMap_naturality f (ModuleCat.uliftUnitToRestrictScalars f) P.map
-  have hz : (F.map S.f ≫ a) ≫ T.g = 0 := by
-    rw [Category.assoc, ← hab, ← Category.assoc, ← F.map_comp, S.zero, F.map_zero, zero_comp]
-  let l := (P.shortExact_singularCochainComplexShortComplex
-    (ModuleCat.of R (ULift.{w} R)) R
-      ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).fIsKernel
-  exact
-    { τ₁ := l.lift (KernelFork.ofι (F.map S.f ≫ a) hz)
-      τ₂ := a
-      τ₃ := b
-      comm₁₂ := by
-        exact l.fac (KernelFork.ofι (F.map S.f ≫ a) hz) WalkingParallelPair.zero
-      comm₂₃ := hab.symm }
-
-private theorem isIso_first_of_shortExact {C : Type*} [Category C] [Abelian C]
-    {S T : ShortComplex C} (φ : S ⟶ T) (hS : S.ShortExact) (hT : T.ShortExact)
-    [IsIso φ.τ₂] [IsIso φ.τ₃] : IsIso φ.τ₁ := by
-  have hz : (T.f ≫ inv φ.τ₂) ≫ S.g = 0 := by
-    apply (cancel_mono φ.τ₃).1
-    simp only [Category.assoc, ← φ.comm₂₃, IsIso.inv_hom_id_assoc, T.zero, zero_comp]
-  let u := hS.fIsKernel.lift (KernelFork.ofι (T.f ≫ inv φ.τ₂) hz)
-  have hu : u ≫ S.f = T.f ≫ inv φ.τ₂ :=
-    hS.fIsKernel.fac (KernelFork.ofι (T.f ≫ inv φ.τ₂) hz) WalkingParallelPair.zero
-  have : Mono S.f := hS.mono_f
-  have : Mono T.f := hT.mono_f
-  refine ⟨u, ?_, ?_⟩
-  · apply (cancel_mono S.f).1
-    simp only [Category.assoc, hu, ← Category.assoc φ.τ₁, φ.comm₁₂,
-      Category.assoc, IsIso.hom_inv_id, Category.comp_id, Category.id_comp]
-  · apply (cancel_mono T.f).1
-    simp only [Category.assoc, φ.comm₁₂, ← Category.assoc u, hu,
-      Category.assoc, IsIso.inv_hom_id, Category.comp_id, Category.id_comp]
-
-private theorem restrictScalarsCochainShortComplexMap_isIso :
-    IsIso (P.restrictScalarsCochainShortComplexMap f).τ₁ := by
   have hS := (P.shortExact_singularCochainComplexShortComplex
-    (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).map_of_exact
-      ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ))
+    (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).map_of_exact F
   have hT := P.shortExact_singularCochainComplexShortComplex
     (ModuleCat.of R (ULift.{w} R)) R ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
-  have : IsIso (P.restrictScalarsCochainShortComplexMap f).τ₂ := by
-    change IsIso (P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f))
-    infer_instance
-  have : IsIso (P.restrictScalarsCochainShortComplexMap f).τ₃ := by
-    change IsIso (P.snd.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f))
-    infer_instance
-  exact isIso_first_of_shortExact (P.restrictScalarsCochainShortComplexMap f) hS hT
+  exact KernelFork.mapIsoOfIsLimit hS.fIsKernel hT.fIsKernel
+    (Arrow.isoMk (asIso a) (asIso b) hab.symm)
 
-/-- The cochain comparison for a pair along a homomorphism of coefficient rings is an
-isomorphism. Its source is the restricted complex of k-valued cochains and its target
-uses R-chains with coefficients in ULift R. -/
-def singularRestrictScalarsCochainIso :
-    ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)).obj
-        (P.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))) ≅
-      P.singularCochainComplex (ModuleCat.of R (ULift.{w} R)) R
-        ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) := by
-  have := P.restrictScalarsCochainShortComplexMap_isIso f
-  exact asIso (P.restrictScalarsCochainShortComplexMap f).τ₁
+/-- The cochain comparison commutes with inclusion of relative cochains. -/
+private lemma singularRestrictScalarsCochainIso_hom_comp :
+    (P.singularRestrictScalarsCochainIso f).hom ≫
+        (P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+          ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).f =
+      ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)).map
+        (P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k
+          (𝟙_ (ModuleCat.{w} k))).f ≫
+        P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f) := by
+  dsimp only [singularRestrictScalarsCochainIso, KernelFork.mapIsoOfIsLimit]
+  exact KernelFork.mapOfIsLimit_ι _ _ _
 
 /-- The cohomology comparison for a pair is induced by the cochain isomorphism, after
 identifying the restriction of cohomology with the cohomology of the restricted complex. -/
@@ -556,16 +521,15 @@ lemma singularRestrictScalarsCohomologyMap_comp_singularCohomologyπ (n : ℕ) :
       (ModuleCat.restrictScalars f).map
           (P.singularCohomologyπ (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) ≫
         P.fst.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n := by
-  simp only [singularRestrictScalarsCohomologyMap, TopCat.restrictScalarsCohomologyMap,
-    Category.assoc, ← HomologicalComplex.homologyMap_comp]
-  change _ ≫ HomologicalComplex.homologyMap
-    ((P.restrictScalarsCochainShortComplexMap f).τ₁ ≫
-      (P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
-        ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).f) n = _
-  rw [(P.restrictScalarsCochainShortComplexMap f).comm₁₂,
-    HomologicalComplex.homologyMap_comp, ← Category.assoc]
-  exact congrArg (· ≫ _)
-    (((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso
-      _ n).inv.naturality _).symm
+  exact ((Functor.map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
+    (ModuleCat.restrictScalars f)
+    (P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k))).f
+    (P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+      ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).f
+    (P.singularRestrictScalarsCochainIso f)
+    (asIso (P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)))
+    (P.singularRestrictScalarsCochainIso_hom_comp f).symm n).trans
+      (Category.assoc _ _ _).symm).symm
 
 end TopPair
