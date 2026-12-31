@@ -375,6 +375,30 @@ theorem valueSet_nontrivial (i : ι) : (φ.valueSet i).Nontrivial := by
   have : (φ.valueSet i).encard + 1 ≤ 1 + 1 := by gcongr
   exact absurd (h3.trans this) (by decide)
 
+-- In testing inclusion it suffices to consider the nonidentity elements, which
+-- have finite value under the valuation.
+private theorem le_of_forall_apply_eq_coe {i : ι} {H K : Subgroup G} (hle : H ≤ D.U i)
+    (h : ∀ (u : D.U i) (k : ℝ), φ i u = k → (u : G) ∈ H → (u : G) ∈ K) : H ≤ K := by
+  intro g hg
+  by_cases hg1 : g = 1
+  · exact hg1.symm ▸ one_mem _
+  let u : D.U i := ⟨g, hle hg⟩
+  obtain ⟨k, hk⟩ := φ.exists_apply_eq_coe (u := u) (fun e ↦ hg1 (congrArg Subtype.val e))
+  exact h u k hk hg
+
+/-- Filtration inclusion is equivalent to the implication between depth tests at every value. -/
+theorem filtration_le_iff {r s : ℝ} :
+    φ.filtration i r ≤ φ.filtration i s ↔ ∀ k ∈ φ.valueSet i, r ≤ k → s ≤ k := by
+  have mem (t : ℝ) (u : D.U i) {k : ℝ} (hu : φ i u = k) :
+      (u : G) ∈ φ.filtration i t ↔ t ≤ k := by
+    rw [φ.coe_mem_filtration_iff, hu, WithTop.coe_le_coe]
+  constructor
+  · rintro h k ⟨u, hu⟩ hr
+    exact (mem s u hu).mp (h ((mem r u hu).mpr hr))
+  · intro h
+    refine φ.le_of_forall_apply_eq_coe (φ.filtration_le_U i r) fun u k hk hg ↦ ?_
+    exact (mem s u hk).mpr (h k (φ.apply_mem_valueSet hk) ((mem r u hk).mp hg))
+
 /-- For `k ≤ l`, the filtration subgroups `U (a, k) ⊇ U (a, l)` agree exactly when `φ a` takes no
 value in `[k, l)`: the filtration jumps only at the values of `φ a`. -/
 theorem filtration_eq_filtration_iff {k l : ℝ} (hkl : k ≤ l) :
@@ -470,6 +494,28 @@ theorem valueSet_neg (i : ι) :
   refine Set.Subset.antisymm (fun k hk ↦ Set.mem_neg.mpr ?_) fun k hk ↦ by
     simpa using φ.neg_mem_valueSet_neg (Set.mem_neg.mp hk)
   simpa using φ.neg_mem_valueSet_neg hk
+
+/-- Strict filtration inclusion is reversed weak inclusion at the negated depths
+for the opposite root. -/
+theorem filtrationGT_le_iff {r s : ℝ} :
+    φ.filtrationGT i r ≤ φ.filtrationGT i s ↔
+      φ.filtration (P.reflectionPerm i i) (-s) ≤ φ.filtration (P.reflectionPerm i i) (-r) := by
+  have mem (t : ℝ) (u : D.U i) {k : ℝ} (hu : φ i u = k) :
+      (u : G) ∈ φ.filtrationGT i t ↔ t < k := by
+    rw [φ.coe_mem_filtrationGT_iff, hu, WithTop.coe_lt_coe]
+  rw [φ.filtration_le_iff, φ.valueSet_neg]
+  constructor
+  · intro h k hk
+    obtain ⟨u, hu⟩ := φ.mem_valueSet_iff.mp (Set.mem_neg.mp hk)
+    rw [← neg_neg k, neg_le_neg_iff, neg_le_neg_iff, ← not_lt, ← not_lt,
+      ← mem s u hu, ← mem r u hu]
+    exact mt (@h _)
+  · intro h
+    refine φ.le_of_forall_apply_eq_coe
+      ((φ.filtrationGT_le_filtration i r).trans (φ.filtration_le_U i r)) fun u k hk hg ↦ ?_
+    have hn := h (-k) (Set.mem_neg.mpr (by rw [neg_neg]; exact φ.apply_mem_valueSet hk))
+    rw [neg_le_neg_iff, neg_le_neg_iff] at hn
+    exact (mem s u hk).mpr (lt_of_not_ge fun hs ↦ ((mem r u hk).mp hg).not_ge (hn hs))
 
 end Ordered
 

@@ -31,6 +31,10 @@ Facets are convex, and two points off the walls lie in the same alcove exactly w
 joining them meets no wall (`Facet.facet_eq_facet_iff_of_notMem_wall`): alcoves are the
 connected pieces of the complement of the walls, in segment form.
 
+For finitely many roots, `x.facet ≤ y.facet` exactly when each depth-zero root group at `y`
+is contained in the corresponding group at `x`. The facet of `x` is an alcove exactly when
+the weak and strict depth-zero groups at `x` agree for every root.
+
 For a discrete valuation with finitely many roots the walls are locally finite: a closed segment
 meets the walls of only finitely many affine roots
 (`AffineRoot.finite_setOf_exists_lineMap_mem_wall`). Consequently a segment leaving a point
@@ -54,6 +58,11 @@ maximal facets (`Facet.isAlcove_iff_isMax`).
 * `TauCeti.BruhatTits.Facet.existsUnique_mem_carrier`: every point lies in exactly one facet.
 * `TauCeti.BruhatTits.Facet.le_iff_forall_lineMap_mem`: the order is the closure order.
 * `TauCeti.BruhatTits.Facet.facet_eq_facet_iff_of_notMem_wall`: alcoves in segment form.
+* `TauCeti.BruhatTits.Apartment.facet_le_iff_filtration_ge` and
+  `TauCeti.BruhatTits.Apartment.facet_eq_facet_iff_filtration_eq`: depth-zero root groups
+  characterize facet order and equality for finitely many roots.
+* `TauCeti.BruhatTits.Apartment.isAlcove_facet_iff_filtration_eq_filtrationGT`: for finitely
+  many roots, alcoves are characterized by the absence of jumps at depth zero.
 * `TauCeti.BruhatTits.AffineRoot.finite_setOf_exists_lineMap_mem_wall`: local finiteness of
   walls.
 * `TauCeti.BruhatTits.Facet.exists_isAlcove_le` and `TauCeti.BruhatTits.Facet.isAlcove_iff_isMax`.
@@ -463,7 +472,9 @@ end Facet
 
 namespace Apartment
 
-/-- The depth-zero root groups detect the face relation. -/
+/-- If every depth-zero root group at `y` is contained in the corresponding group at `x`,
+then the facet of `x` is a face of the facet of `y`. This holds for any number of roots.
+For the converse with finitely many roots, see `facet_le_iff_filtration_ge`. -/
 theorem facet_le_of_filtration_ge {x y : Apartment φ}
     (h : ∀ i, y.val.filtration i 0 ≤ x.val.filtration i 0) : x.facet ≤ y.facet := by
   refine Facet.le_def.mpr fun α ↦ ?_
