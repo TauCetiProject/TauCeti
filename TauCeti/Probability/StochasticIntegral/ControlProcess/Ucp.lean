@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Probability.Process.HittingTime.Monotone
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 import TauCeti.Topology.Order.Squeeze
 
