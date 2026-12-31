@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.TorusBorel
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.AlgebraicTopology.Cohomology.ConnectedMap
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
@@ -54,6 +55,9 @@ The Betti numbers of an equivariantly formal `A` are those of `BT × A`, namely
 * `TauCeti.EquivariantCohomology.bettiNumber_borelConstruction_eq_sum`: the Betti numbers of the
   Borel construction of an equivariantly formal torus space.
 * `TauCeti.EquivariantCohomology.bettiNumber_milnorClassifyingSpace_prod`: those of `BT × A`.
+* `TauCeti.EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum`: if
+  the Betti numbers of an equivariantly formal `A` are shifted sums of those of some spaces `S j`,
+  then so are those of `ET ×_T A`, with `BT × S j` in place of `S j`.
 
 ## References
 
@@ -85,7 +89,7 @@ variable (A) in
 /-- The map of Borel constructions `EG ×_G A → EG ×_G X`, `[p, v] ↦ [p, v]`, of an invariant subset
 `A` of a `G`-space `X` (`TauCeti.borelInclusion_apply`). The pullback along it is restriction
 `H_G^*(X) → H_G^*(A)`. -/
-@[expose] def borelInclusion :
+def borelInclusion :
     TopCat.of (BorelConstruction G A) ⟶ TopCat.of (BorelConstruction G X) :=
   TopCat.ofHom ⟨totalSpaceMap (P := MilnorBundleFiber G) A.subtype,
     continuous_totalSpaceMap A.subtype continuous_subtypeVal⟩
@@ -94,7 +98,7 @@ variable (A) in
 @[simp]
 theorem borelInclusion_apply (z : BorelConstruction G A) :
     borelInclusion A z = totalSpaceMap (P := MilnorBundleFiber G) A.subtype z :=
-  rfl
+  (rfl)
 
 /-- The **pair of Borel constructions** `(EG ×_G B, EG ×_G A)` of invariant subsets `A ⊆ B` of a
 `G`-space. Its spaces are the Borel constructions of `B` and `A`, and its map is induced by the
@@ -292,6 +296,30 @@ theorem bettiNumber_milnorClassifyingSpace_prod :
       (congrArg Prod.snd (prodHomeomorphOfTrivial_mk hT p.snd v))
   exact ⟨_, TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
     (f := TopCat.ofHom s) (by rw [← TopCat.ofHom_comp, hs, TopCat.ofHom_id]) y⟩
+
+/-- **The Betti numbers of the Borel construction of an equivariantly formal torus space, by
+pieces.** Let `A` be a torus space whose homology over the field `k` is finite-dimensional in
+degrees up to `m`, and suppose that restriction `H_T^d(A; k) → Hᵈ(A; k)` to a fibre is surjective
+for `d ≤ m`. If `b_q(A) = ∑_{j ∈ s, r j ≤ q} b_{q - r j}(S j)` for `q ≤ m`, where each `S j` has
+finite-dimensional homology in degrees up to `m - r j`, then
+`dim H_T^m(A; k) = ∑_{j ∈ s, r j ≤ m} b_{m - r j}(BT × S j)`. -/
+theorem bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
+    (h : ∀ d ≤ m, Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
+      (k := k) (M := ModuleCat.of k k)
+      (TopCat.ofHom (fiberInclusion (ι → sphere (0 : ℂ) 1) A p)) d))
+    {α : Type*} (s : Finset α) (S : α → Type u) [∀ j, TopologicalSpace (S j)] (r : α → ℕ)
+    (hS : ∀ j ∈ s, ∀ d ≤ m - r j, Module.Finite k
+      (((singularHomologyFunctor (ModuleCat.{u} k) d).obj (ModuleCat.of k k)).obj
+        (TopCat.of (S j))))
+    (hs : ∀ q ≤ m, bettiNumber k A q = ∑ j ∈ s with r j ≤ q, bettiNumber k (S j) (q - r j)) :
+    bettiNumber k (BorelConstruction (ι → sphere (0 : ℂ) 1) A) m =
+      ∑ j ∈ s with r j ≤ m,
+        bettiNumber k (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1) × S j) (m - r j) := by
+  rw [bettiNumber_borelConstruction_eq_sum hA p h, Finset.sum_congr rfl fun x hx ↦
+    congrArg (_ * ·) (hs x.2 (Finset.HasAntidiagonal.antidiagonal.snd_le hx)),
+    Finset.Nat.sum_antidiagonal_mul_sum_filter s r _ fun j ↦ bettiNumber k (S j)]
+  exact Finset.sum_congr rfl fun j hj ↦ (bettiNumber_milnorClassifyingSpace_prod
+    (hS j (Finset.mem_filter.1 hj).1)).symm
 
 end EquivariantCohomology
 

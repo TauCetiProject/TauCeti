@@ -8,13 +8,12 @@ module
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality
 public import TauCeti.GroupTheory.GroupAction.SubMulAction.Sublevel
-import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.Morse.Bott.Perfect
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality.Rational
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Rational
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Sublevel
 
 /-!
 # Rational equivariant perfection of moment map components
@@ -49,9 +48,9 @@ points of `G`, and `T` acts trivially on the pieces. In general `T` may act nont
 ## The proof
 
 Moment map components are perfect over `K` in ordinary cohomology, so `H^*(M) → H^*(M^a)` is
-surjective (`TauCeti.Geometry.Manifold.Morse.Bott.Perfect`). Also `M` is equivariantly formal, so
-`H_T^*(M) → H^*(M)` is surjective. Therefore every class of `M^a` extends to `ET ×_T M`, which makes
-`H_T^*(M) → H_T^*(M^a)` surjective by the Leray–Hirsch theorem
+surjective (`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Sublevel`). Also `M` is
+equivariantly formal, so `H_T^*(M) → H^*(M)` is surjective. Therefore every class of `M^a` extends
+to `ET ×_T M`, which makes `H_T^*(M) → H_T^*(M^a)` surjective by the Leray–Hirsch theorem
 (`TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction`). This map factors through
 `H_T^*(M^b)`, so the long exact sequence of the pair breaks up. No equivariant Thom class or Euler
 class is used. Closedness of `σ` is not used either.
@@ -60,8 +59,6 @@ class is used. Closedness of `σ` is not used either.
 
 All are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `surjective_singularCohomologyMap_sublevel_of_charZero`,
-  `bettiNumber_sublevel_eq_sum_of_charZero`: the ordinary cohomology of the sublevels.
 * `surjective_singularCohomologyMap_fiberInclusion_of_charZero`: `H_T^*(M) → H^*(M)` is surjective.
 * `surjective_singularCohomologyMap_borelInclusion_sublevel`: `H_T^*(M) → H_T^*(M^a)` is surjective.
 * `shortExact_singularCohomology_borelPair_sublevel`: the equivariant Morse exact sequences.
@@ -109,77 +106,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (K : Type u) [Field K] [CharZero K] {ξ : GroupLieAlgebra I G}
 
 include h hσ hσG
-
-/-! ### Sublevels in ordinary cohomology -/
-
-section Sublevel
-
-variable {a : ℝ} (ha : IsRegularValue I' 𝓘(ℝ) (fun y ↦ μ y ξ) a) (n : ℕ)
-
-include ha
-
-section Family
-
-variable {α : Type*} [Fintype α] {F HF : α → Type*} [∀ j, NormedAddCommGroup (F j)]
-  [∀ j, NormedSpace ℝ (F j)] [∀ j, TopologicalSpace (HF j)]
-  {J : ∀ j, ModelWithCorners ℝ (F j) (HF j)} {S : α → Type u}
-  [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (HF j) (S j)]
-  {i : ∀ j, SmoothEmbedding (J j) I' ∞ (S j) M}
-  [∀ j, (J j).Boundaryless] [∀ j, IsManifold (J j) ∞ (S j)]
-
-open scoped Classical in
-/-- Over a field of characteristic zero the component `μ^ξ` is perfect, so at a regular value `a`
-restriction to `{μ^ξ ≤ a}` is surjective on cohomology, and the Betti numbers of `{μ^ξ ≤ a}` are the
-contributions of the pieces that it contains. -/
-private theorem surjective_and_bettiNumber_sublevel (hi : IsMorseBottFamily i fun y ↦ μ y ξ) :
-    Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of K K) (k := K)
-        (M := ModuleCat.of K K)
-        (TopCat.ofHom (ContinuousMap.subtypeVal {x | μ x ξ ≤ a})) n) ∧
-      bettiNumber K {x | μ x ξ ≤ a} n =
-        ∑ j with (∀ x, μ (i j x) ξ ≤ a) ∧ hi.index j ≤ n,
-          bettiNumber K (S j) (n - hi.index j) := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have := I.t2Space_of_lieGroup ∞ (G := G)
-  have := I'.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H' M
-  have := hi.finiteDimensional_pieceModel
-  -- The negative normal bundles of the pieces are complex, hence oriented.
-  have hr (j : α) (s : S j) := hi.manifoldMorseIndex_eq_index (by simp) j s
-  choose g o using fun j ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
-    (hi.isNondegenerateCriticalSubmanifold j) finrank_euclideanSpace_fin (hr j)
-  have hK := hi.exists_isThomClass_of_orientation (by simp) K
-    (fun _ ↦ finrank_euclideanSpace_fin) g hr fun j ↦ (o j).some
-  have hperf := (h.bettiNumber_eq_sum_of_charZero hσ hσG hi K n).ge
-  exact ⟨hi.surjective_singularCohomologyMap_sublevel_of_isThomClass _ K _ hK ha hperf,
-    hi.bettiNumber_sublevel_eq_sum_of_isThomClass _ K _ hK ha hperf⟩
-
-open scoped Classical in
-/-- **The Betti numbers of the sublevels of a moment map component.** Let a compact Lie group act
-smoothly by symplectomorphisms of a compact manifold, with moment map `μ`, let `i j : S j → M` be a
-Morse–Bott family of a component `μ^ξ`, the piece `S j` having index `λ_j`, and let `a` be a regular
-value of `μ^ξ`. Over every field `K` of characteristic zero,
-`bₙ({μ^ξ ≤ a}; K) = ∑ b_{n - λ_j}(S j; K)`, the sum running over the pieces in `{μ^ξ ≤ a}` of index
-at most `n`. -/
-theorem bettiNumber_sublevel_eq_sum_of_charZero (hi : IsMorseBottFamily i fun y ↦ μ y ξ) :
-    bettiNumber K {x | μ x ξ ≤ a} n =
-      ∑ j with (∀ x, μ (i j x) ξ ≤ a) ∧ hi.index j ≤ n, bettiNumber K (S j) (n - hi.index j) :=
-  (h.surjective_and_bettiNumber_sublevel hσ hσG K ha n hi).2
-
-end Family
-
-/-- **Restriction to a sublevel of a moment map component is surjective.** Let a compact Lie group
-act smoothly by symplectomorphisms of a compact manifold `M`, with moment map `μ`, and let `a` be a
-regular value of a component `μ^ξ`. Over every field `K` of characteristic zero,
-`Hⁿ(M; K) → Hⁿ({μ^ξ ≤ a}; K)` is surjective. -/
-theorem surjective_singularCohomologyMap_sublevel_of_charZero :
-    Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of K K) (k := K)
-      (M := ModuleCat.of K K) (TopCat.ofHom (ContinuousMap.subtypeVal {x | μ x ξ ≤ a})) n) := by
-  obtain ⟨α, L, S, _, i, _, -, hi⟩ := (h.isMorseBott hσ ξ).exists_isMorseBottFamily
-  have := hi.finite
-  have := Fintype.ofFinite α
-  exact (h.surjective_and_bettiNumber_sublevel hσ hσG K ha n hi).1
-
-end Sublevel
 
 /-! ### Equivariant cohomology -/
 
@@ -292,34 +218,6 @@ variable {α : Type*} [Fintype α] {F HF : α → Type*} [∀ j, NormedAddCommGr
   [∀ j, (J j).Boundaryless] [∀ j, IsManifold (J j) ∞ (S j)]
   (hi : IsMorseBottFamily i fun y ↦ μ y ξ)
 
-include hi in
-omit [Fintype α] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [LieGroup I ∞ G] [CompactSpace G]
-  [I'.Boundaryless] [CharZero K] [MulAction G M] [ContMDiffSMul I I' ∞ G M] h hσ hσG hφ hφM
-  [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] in
-/-- If the Betti numbers of an equivariantly formal torus space `A` are the shifted sums of those of
-some pieces of a Morse–Bott family, then so are the Betti numbers of its Borel construction, with
-`BT × S j` in place of `S j`. -/
-private theorem bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
-    {A : Type u} [TopologicalSpace A] [MulAction (ι → sphere (0 : ℂ) 1) A]
-    [ContinuousSMul (ι → sphere (0 : ℂ) 1) A]
-    (hA : ∀ d ≤ m, Module.Finite K
-      (((singularHomologyFunctor (ModuleCat.{u} K) d).obj (ModuleCat.of K K)).obj (TopCat.of A)))
-    (p : TotalSpace (ι → sphere (0 : ℂ) 1) (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)))
-    (hp : ∀ d ≤ m, Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of K K)
-      (k := K) (M := ModuleCat.of K K)
-      (TopCat.ofHom (fiberInclusion (ι → sphere (0 : ℂ) 1) A p)) d))
-    (s : Finset α) (hs : ∀ q, bettiNumber K A q =
-      ∑ j ∈ s with hi.index j ≤ q, bettiNumber K (S j) (q - hi.index j)) :
-    bettiNumber K (BorelConstruction (ι → sphere (0 : ℂ) 1) A) m =
-      ∑ j ∈ s with hi.index j ≤ m, bettiNumber K
-        (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1) × S j) (m - hi.index j) := by
-  rw [EquivariantCohomology.bettiNumber_borelConstruction_eq_sum hA p hp]
-  simp only [hs]
-  rw [Finset.Nat.sum_antidiagonal_mul_sum_filter s hi.index _ fun j ↦ bettiNumber K (S j)]
-  exact Finset.sum_congr rfl fun j _ ↦
-    (EquivariantCohomology.bettiNumber_milnorClassifyingSpace_prod fun d _ ↦
-      hi.finite_singularHomology_piece K j d).symm
-
 /-- **Moment map components are equivariantly perfect over fields of characteristic zero.** Let a
 compact Lie group `G` act smoothly by symplectomorphisms of a compact manifold `M`, with moment map
 `μ`, and let the torus `T = (S¹)^ι` act on `M` through a continuous homomorphism to `G`. Let
@@ -336,10 +234,11 @@ theorem bettiNumber_borelConstruction_eq_sum_of_charZero :
   have := FiniteCWType.of_isManifold M I'
   obtain ⟨p⟩ : Nonempty (TotalSpace (ι → sphere (0 : ℂ) 1)
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
-  exact bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum K m hi
+  exact EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
     (fun d _ ↦ finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) d) p
     (fun d _ ↦ h.surjective_singularCohomologyMap_fiberInclusion_of_charZero hσ hσG K φ hφ hφM p d)
-    Finset.univ fun q ↦ h.bettiNumber_eq_sum_of_charZero hσ hσG hi K q
+    Finset.univ S hi.index (fun j _ d _ ↦ hi.finite_singularHomology_piece K j d)
+    fun q _ ↦ h.bettiNumber_eq_sum_of_charZero hσ hσG hi K q
 
 include ha
 
@@ -356,11 +255,11 @@ theorem bettiNumber_borelConstruction_sublevel_eq_sum_of_charZero :
   obtain ⟨p⟩ : Nonempty (TotalSpace (ι → sphere (0 : ℂ) 1)
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
   rw [← Finset.filter_filter]
-  refine bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum K m hi
+  refine EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
     (fun d _ ↦ h.finite_singularHomology_sublevel hσ hσG K hμ ha d) p
     (fun d _ ↦ AssociatedBundle.surjective_singularCohomologyMap_fiberInclusion_of_comp p _ _
       (h.surjective_singularCohomologyMap_fiberInclusion_comp_sublevel hσ hσG K φ hφ hφM hμ ha d p))
-    _ fun q ↦ ?_
+    _ S hi.index (fun j _ d _ ↦ hi.finite_singularHomology_piece K j d) fun q _ ↦ ?_
   rw [Finset.filter_filter]
   -- The space of the invariant subset is the sublevel `{x | μ x ξ ≤ a}`, by definition.
   exact h.bettiNumber_sublevel_eq_sum_of_charZero hσ hσG K ha q hi
