@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
+public import TauCeti.Combinatorics.HyperplaneArrangement.Braid
 public import TauCeti.Combinatorics.Matroid.Linear.CompleteGraph
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
@@ -43,6 +44,9 @@ graphic arrangement is the chromatic polynomial of `G`, over every field.
   set of edges is its number of connected components.
 * `TauCeti.Arrangement.charPoly_graphicArrangement`: the characteristic polynomial of the graphic
   arrangement is the chromatic polynomial.
+* `TauCeti.Arrangement.regions_graphicArrangement_top`: the graphic arrangement of the complete
+  graph on `Fin n` has the regions of the braid arrangement, so it has `n!` regions
+  (`TauCeti.Arrangement.ncard_regions_graphicArrangement_top`).
 
 ## Implementation notes
 
@@ -187,6 +191,32 @@ theorem charPoly_graphicArrangement (K : Type*) [Field K] [Fintype V] (G : Simpl
   refine sum_congr rfl fun B _ ↦ ?_
   rw [card_image_of_injective _ hf, finrank_vectorSpan_flat_graphicArrangement]
 
+/-! ### The complete graph -/
+
+/-- The graphic arrangement of the complete graph on `Fin n` has the complement of the braid
+arrangement: the tuples with distinct coordinates. -/
+theorem complement_graphicArrangement_top (K : Type*) [Ring K] [Nontrivial K] (n : ℕ) :
+    (graphicArrangement K (⊤ : SimpleGraph (Fin n))).complement =
+      (braidArrangement K n).complement := by
+  ext x
+  rw [mem_complement_graphicArrangement_iff, mem_complement_braidArrangement_iff]
+  simp only [top_adj]
+  exact ⟨fun h u v ↦ not_imp_not.1 (@h u v), fun h _ _ ↦ h.ne⟩
+
+/-- The real graphic arrangement of the complete graph on `Fin n` has the regions of the braid
+arrangement. -/
+@[simp]
+theorem regions_graphicArrangement_top (n : ℕ) :
+    (graphicArrangement ℝ (⊤ : SimpleGraph (Fin n))).regions = (braidArrangement ℝ n).regions := by
+  ext R
+  simp only [mem_regions_iff, complement_graphicArrangement_top]
+
+/-- The real graphic arrangement of the complete graph on `Fin n` has `n!` regions, one for each
+ordering of the coordinates. -/
+theorem ncard_regions_graphicArrangement_top (n : ℕ) :
+    (graphicArrangement ℝ (⊤ : SimpleGraph (Fin n))).regions.ncard = n.factorial := by
+  rw [regions_graphicArrangement_top, ncard_regions_braidArrangement]
+
 /-! ### Examples -/
 
 section Examples
@@ -196,6 +226,11 @@ the braid arrangement, the falling factorial `q (q - 1) ⋯ (q - n + 1)`. -/
 example (K : Type*) [Field K] (n : ℕ) :
     (graphicArrangement K (⊤ : SimpleGraph (Fin n))).charPoly = descPochhammer ℤ n := by
   rw [charPoly_graphicArrangement, chromaticPolynomial_top, Nat.card_fin]
+
+/-- The real graphic arrangement of the triangle has six regions, one for each ordering of the
+three coordinates. -/
+example : (graphicArrangement ℝ (⊤ : SimpleGraph (Fin 3))).regions.ncard = 6 :=
+  ncard_regions_graphicArrangement_top 3
 
 /-- The graph without edges on `Fin n` has the empty graphic arrangement, with `χ = qⁿ`. -/
 example (K : Type*) [Field K] (n : ℕ) :
