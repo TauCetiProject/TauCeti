@@ -86,6 +86,7 @@ so that the coordinate weights stay the same. -/
   lattice := D.lattice
   representation_mem_lattice u hu := by
     rw [← LieAlgebra.Basis.kostantForm_def, ← kostantForm_def] at hu
+    rw [AlgHom.comp_apply]
     refine D.representation_mem_lattice _ ?_
     rw [← LieAlgebra.Basis.kostantForm_def, ← kostantForm_def,
       ← t.map_chevalleyInvolution_kostantForm ht]
