@@ -316,17 +316,6 @@ theorem _root_.MulActionHom.isProperMap_orbitRelQuotientMap
     {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
     [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
     (hφ : IsProperMap φ) (hσ : Function.Surjective σ) : IsProperMap φ.orbitRelQuotientMap := by
-  -- The orbits over the orbit of `y` are the orbits of the points over `y` itself.
-  have key (q : MulAction.orbitRel.Quotient G X) (y : Y) :
-      φ.orbitRelQuotientMap q = Quotient.mk _ y ↔ ∃ x, φ x = y ∧ Quotient.mk _ x = q := by
-    refine ⟨fun h ↦ ?_, ?_⟩
-    · induction q using Quotient.inductionOn with | h x => ?_
-      rw [φ.orbitRelQuotientMap_mk] at h
-      obtain ⟨g', hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h.symm)
-      obtain ⟨g, rfl⟩ := hσ g'
-      exact ⟨g • x, (map_smulₛₗ φ g x).trans hg, MulAction.orbitRel.Quotient.quotient_smul_eq⟩
-    · rintro ⟨x, rfl, rfl⟩
-      exact φ.orbitRelQuotientMap_mk x
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2
     ⟨φ.continuous_orbitRelQuotientMap hφ.continuous, fun C hC ↦ ?_,
       Quotient.mk_surjective.forall.2 fun y ↦ ?_⟩
@@ -335,13 +324,13 @@ theorem _root_.MulActionHom.isProperMap_orbitRelQuotientMap
     ext y
     constructor
     · rintro ⟨q, hq, hqy⟩
-      obtain ⟨x, hx, rfl⟩ := (key q y).1 hqy
+      obtain ⟨x, hx, rfl⟩ := (φ.orbitRelQuotientMap_eq_mk_iff hσ).1 hqy
       exact ⟨x, hq, hx⟩
     · rintro ⟨x, hx, hxy⟩
-      exact ⟨_, hx, (key _ y).2 ⟨x, hxy, rfl⟩⟩
+      exact ⟨_, hx, (φ.orbitRelQuotientMap_eq_mk_iff hσ).2 ⟨x, hxy, rfl⟩⟩
   · convert (hφ.isCompact_preimage (isCompact_singleton (x := y))).image continuous_quotient_mk'
     ext q
-    exact key q y
+    exact φ.orbitRelQuotientMap_eq_mk_iff hσ
 
 /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
 continuous. -/

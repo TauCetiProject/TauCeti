@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.Quotient.Covering
-import TauCeti.Topology.Algebra.ProperAction.Covering
+import TauCeti.Topology.Covering.Equivariant
 import TauCeti.Topology.Covering.Proper
 
 /-!
