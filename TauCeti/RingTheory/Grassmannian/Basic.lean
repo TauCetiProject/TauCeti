@@ -98,6 +98,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   of any two ranks.
 * `Module.Grassmannian.map_toSubmodule_baseChangeEquiv_le_iff`: a linear map carries one point into
   another exactly when its base change does so before `baseChangeEquiv`.
+* `Module.Grassmannian.map_toSubmodule_grassmannianCongr_baseChange_le_iff`: the same for transport
+  along linear equivalences of the source and of the target of the linear map.
 * `LinearEquiv.grassmannianCongr_refl` and `LinearEquiv.grassmannianCongr_trans`: functoriality
   of `grassmannianCongr` in the linear equivalence.
 * `Module.Grassmannian.map_grassmannianCongr_baseChange`: transport along the base change of a
@@ -551,6 +553,24 @@ theorem _root_.LinearEquiv.grassmannianCongr_trans {M'' : Type*} [AddCommGroup M
     rw [LinearEquiv.coe_trans, Submodule.map_comp]
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- Let `e` and `e₁` be linear equivalences which identify the linear map `φ : M → M₁` with
+`ψ : M' → M₁'`. Then `ψ` carries the transport of a point `N` along `e` into the transport of a
+point `P` along `e₁` exactly when `φ` carries `N` into `P`. -/
+theorem map_toSubmodule_grassmannianCongr_baseChange_le_iff {M₁ M₁' : Type*} [AddCommGroup M₁]
+    [Module R M₁] [AddCommGroup M₁'] [Module R M₁'] {l : ℕ} (e : M ≃ₗ[R] M') (e₁ : M₁ ≃ₗ[R] M₁')
+    {φ : M →ₗ[R] M₁} {ψ : M' →ₗ[R] M₁'} (h : ∀ x, ψ (e x) = e₁ (φ x)) (N : G(k, A ⊗[R] M; A))
+    (P : G(l, A ⊗[R] M₁; A)) :
+    ((e.baseChange R A M M').grassmannianCongr N).toSubmodule.map (ψ.baseChange A) ≤
+        ((e₁.baseChange R A M₁ M₁').grassmannianCongr P).toSubmodule ↔
+      N.toSubmodule.map (φ.baseChange A) ≤ P.toSubmodule := by
+  have h' : ψ.baseChange A ∘ₗ (e.baseChange R A M M').toLinearMap =
+      (e₁.baseChange R A M₁ M₁').toLinearMap ∘ₗ φ.baseChange A := by
+    ext x
+    simp [h]
+  rw [LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, ← Submodule.map_comp, h', Submodule.map_comp,
+    Submodule.map_le_map_iff_of_injective (e₁.baseChange R A M₁ M₁').injective]
 
 /-- **Naturality of transport along a linear equivalence.** For `e : M ≃ₗ[R] M'`, transporting
 points of `G(k, A ⊗[R] M; A)` along the base change of `e` commutes with base change of points
