@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Convergence
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Pullback.Finite
 import TauCeti.Topology.VectorBundle.Trivial
 
 /-!
@@ -142,7 +143,7 @@ def euclideanImage (p : {p : grassmannBundle E (TangentSpace I : M → Type _) k
 
 /-- The image of a plane at `y` has base point `φ y`. -/
 @[simp]
-theorem euclideanImage_fst (p : {p : grassmannBundle E (TangentSpace I : M → Type _) k //
+theorem coe_euclideanImage_fst (p : {p : grassmannBundle E (TangentSpace I : M → Type _) k //
     euclideanJacobian I φ p ≠ 0}) : ((euclideanImage I φ p).1 : F) = φ (proj p.val) := by
   rw [euclideanImage, trivialHomeomorph_apply_fst, proj_imagePlane, coe_toTop]
 
@@ -164,7 +165,7 @@ theorem euclideanImage_sub_const (a : F)
       (⟨φ (proj p.val) - a, Opens.mem_top _⟩,
         (euclideanImage I φ ⟨p.val, (euclideanJacobian_sub_const a p.val).symm.trans_ne
           p.property⟩).2) := by
-  refine Prod.ext (Subtype.ext (euclideanImage_fst p)) (Subtype.ext ?_)
+  refine Prod.ext (Subtype.ext (coe_euclideanImage_fst p)) (Subtype.ext ?_)
   simp only [coe_euclideanImage_snd, mvfderiv_sub_const]
 
 /-- Composing `φ` with the dilation by `c ≠ 0` dilates the base point of the image of a plane and
@@ -176,7 +177,7 @@ theorem euclideanImage_const_smul {c : ℝ} (hc : c ≠ 0)
       (⟨c • φ (proj p.val), Opens.mem_top _⟩,
         (euclideanImage I φ ⟨p.val, right_ne_zero_of_mul
           ((euclideanJacobian_const_smul c p.val).symm.trans_ne p.property)⟩).2) := by
-  refine Prod.ext (Subtype.ext (euclideanImage_fst p)) (Subtype.ext ?_)
+  refine Prod.ext (Subtype.ext (coe_euclideanImage_fst p)) (Subtype.ext ?_)
   have hd : mvfderiv I (fun y ↦ c • φ y) p.val.val.proj = c • mvfderiv I φ p.val.val.proj :=
     mvfderiv_const_smul_field φ p.val.val.proj c
   have hrange : ((c • mvfderiv I φ p.val.val.proj) ∘L p.val.val.snd).range =
@@ -509,7 +510,7 @@ theorem blowUp_euclideanPushforward (x : F) {r : ℝ} (hr : 0 < r) :
   have himage : euclideanImage I (fun y ↦ r⁻¹ • (φ y - x)) ⟨p, h'⟩ =
       (⟨r⁻¹ • (((euclideanImage I φ ⟨p, h⟩).1 : F) - x), Opens.mem_top _⟩,
         (euclideanImage I φ ⟨p, h⟩).2) := by
-    rw [euclideanImage_const_smul hr', euclideanImage_sub_const, euclideanImage_fst]
+    rw [euclideanImage_const_smul hr', euclideanImage_sub_const, coe_euclideanImage_fst]
   rw [dite_eq_left h, dite_eq_left h', himage, hJ, ENNReal.ofReal_mul (by positivity), mul_assoc,
     ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos hr]
 
@@ -532,7 +533,7 @@ theorem euclideanPushforward_congr (hO : IsOpen O) (hφ : ContMDiffOn I 𝓘(ℝ
   have h₀' := hJ.symm.trans_ne h₀
   have himage : euclideanImage I φ ⟨p, h₀⟩ = euclideanImage I ψ ⟨p, h₀'⟩ := by
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · simp only [euclideanImage_fst, h hp]
+    · simp only [coe_euclideanImage_fst, h hp]
     · simp only [coe_euclideanImage_snd, hd]
   rw [dite_eq_left h₀, dite_eq_left h₀', himage, hJ]
 
