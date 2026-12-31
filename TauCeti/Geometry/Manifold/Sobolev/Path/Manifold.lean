@@ -201,9 +201,7 @@ theorem contMDiff_eval (s : ℝ) :
   refine ((hg.comp (contMDiffOn_chart (x := β)) fun γ hγ ↦ e.map_source hγ).congr fun γ hγ ↦ ?_)
     |>.contMDiffAt (e.open_source.mem_nhds (mem_chart_source _ β))
   have hγ' : γ ∈ (h.sobolevChart hp).source := by rwa [← hsource]
-  rw [Function.comp_apply, ← he, hcoe,
-    ← h.sobolevChart_symm_apply ((h.sobolevChart hp).map_source hγ'),
-    (h.sobolevChart hp).left_inv hγ']
+  rw [Function.comp_apply, ← he, hcoe, h.snd_apply_sobolevChart hγ']
 
 /-- The derivative of the chart of a tube reads a tangent vector of the path space in the
 coordinates of the tube: its value at `s` consists of the coordinates of the image of the tangent
