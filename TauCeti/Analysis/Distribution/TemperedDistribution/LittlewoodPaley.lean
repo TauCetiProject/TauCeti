@@ -946,7 +946,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt [CompleteSpace F] {a : 
   set A := max C₀ 0
   refine ⟨A * (2 * B) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hkj.le]
+  rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_ne_zero hkj.le]
   set e : ℝ := 2 ^ k / 2 ^ j with he
   -- Split at `t = B e`, unless this is large.
   rcases le_or_gt (B * e) (1 / 2) with ht | ht
@@ -990,7 +990,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge [CompleteSpace F] (b : 
   set A := max C₀ 0
   refine ⟨A * (2 ^ L) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hjk]
+  rw [← Real.pow_div_pow_pow_eq_rpow_of_le two_ne_zero hjk]
   rcases le_or_gt (j + L) k with hk | hk
   · exact ⟨0, by rw [hL j k _ hxb hk, Lp.toTemperedDistribution_zero], by
       rw [norm_zero]; positivity⟩
