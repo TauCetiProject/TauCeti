@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Comul
 import TauCeti.NumberTheory.Padics.Distribution.PolydiscStage
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Triangular
 
 /-!
 # Changes of centre on the discs of an analytic stage
@@ -49,7 +50,8 @@ every point of `ℤ_p`.
 
 **Translation on the stage.** Translation by `x` on the stage
 (`TauCeti.AnalyticStage.translate`) is read off from these expansions: on the disc of `a`, the
-translate of `c` by `x` has the coefficients of the expansion of `c` at `x + a.val`. In particular,
+translate of `c` by `x` has the coefficients of the expansion of `c` at `x + a.val`. More generally,
+the expansion at `y` of the translate by `x` is the expansion at `x + y`. In particular,
 translation by an element `pʰ b` of `pʰℤ_p` maps every disc to itself and translates each of its
 series by `b`.
 
@@ -74,9 +76,16 @@ series by `b`.
   the stored series, and moving the centre by `pʰ b` translates the expansion by `b`.
 * `TauCeti.AnalyticStage.eq_expansionAt_iff`: uniqueness of the expansion when multiplication by
   `p` on `E` is injective.
+* `TauCeti.AnalyticStage.expansionAt_transition_apply`: raising the level multiplies the
+  coefficient of degree `j` of every expansion by `pʲ`.
+* `TauCeti.AnalyticStage.taylor_eq_taylor_padicInt`,
+  `TauCeti.AnalyticStage.expansionAt_eq_expansionAt_padicInt`,
+  `TauCeti.AnalyticStage.taylor_compLeft`, `TauCeti.AnalyticStage.expansionAt_compLeft`:
+  independence of the scalar ring and naturality in the coefficient module.
 * `TauCeti.AnalyticStage.curryEquiv_translate`,
-  `TauCeti.AnalyticStage.curryEquiv_translate_pow_mul`: the coefficients of a translate on each
-  disc.
+  `TauCeti.AnalyticStage.curryEquiv_translate_pow_mul`,
+  `TauCeti.AnalyticStage.expansionAt_translate`: the coefficients of a translate on each disc, and
+  its expansion at every centre.
 
 ## References
 
@@ -109,58 +118,38 @@ private theorem tendsto_reexpandScalar_one (b : ℤ_[p]) (n : ℕ) :
 
 variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
 
-private noncomputable def taylorLinear (b : ℤ_[p]) : C₀(ℕ, E) →ₗ[S] C₀(ℕ, E) :=
-  (Matrix.toZeroAtInftySMulCLM S (R := ℤ_[p]) (fun j n ↦ reexpandScalar b 1 n j)
-    (tendsto_reexpandScalar_one b) ⟨1, fun _ _ ↦ PadicInt.norm_le_one _⟩).toLinearMap
-
-private theorem taylorLinear_apply (b : ℤ_[p]) (d : C₀(ℕ, E)) (j : ℕ) :
-    taylorLinear S b d j = reexpand b 1 d j :=
-  (Matrix.toZeroAtInftySMulCLM_apply S _ _ _ d j).trans (reexpand_def b 1 d j).symm
-
-private theorem norm_taylorLinear_le (b : ℤ_[p]) (d : C₀(ℕ, E)) : ‖taylorLinear S b d‖ ≤ ‖d‖ :=
-  (Matrix.norm_toZeroAtInftySMulCLM_apply_le S _ _ _ zero_le_one
-    (fun _ _ ↦ PadicInt.norm_le_one _) d).trans_eq (one_mul _)
-
-private theorem taylorLinear_zero (d : C₀(ℕ, E)) : taylorLinear S (0 : ℤ_[p]) d = d := by
-  ext j
-  simp [taylorLinear_apply]
-
-private theorem taylorLinear_taylorLinear (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
-    taylorLinear S b (taylorLinear S b' d) = taylorLinear S (b + b') d := by
-  ext j
-  simp only [taylorLinear_apply]
-  rw [show (taylorLinear S b' d : ℕ → E) = reexpand b' 1 d from funext (taylorLinear_apply S b' d),
-    reexpand_reexpand d.tendsto_cofinite, one_mul, one_mul, add_comm]
-
 /-- **Translation of null coefficient sequences.** For `b ∈ ℤ_p`, the coefficients `d` of a power
 series `∑ₙ dₙ wⁿ` go to the coefficients of `∑ₙ dₙ (b + w)ⁿ`, namely
 `∑ₙ (n choose j) bⁿ⁻ʲ • dₙ` in degree `j`. This is an isometric automorphism of `C₀(ℕ, E)`, linear
-over every scalar ring `S` acting on `E` compatibly with `ℤ_p`. -/
+over every scalar ring `S` acting on `E` compatibly with `ℤ_p`: its matrix is upper triangular
+with unit diagonal and entries in `ℤ_p`. -/
 noncomputable def taylor (b : ℤ_[p]) : C₀(ℕ, E) ≃ₗᵢ[S] C₀(ℕ, E) :=
-  LinearIsometryEquiv.ofBounds
-    { toFun := taylorLinear S b
-      map_add' := map_add (taylorLinear S b)
-      map_smul' := map_smul (taylorLinear S b)
-      invFun := taylorLinear S (-b)
-      left_inv d := by rw [taylorLinear_taylorLinear, neg_add_cancel, taylorLinear_zero]
-      right_inv d := by rw [taylorLinear_taylorLinear, add_neg_cancel, taylorLinear_zero] }
-    (norm_taylorLinear_le S b) (norm_taylorLinear_le S (-b))
+  Matrix.toZeroAtInftySMulLinearIsometryEquiv S (.of fun j n ↦ reexpandScalar b 1 n j)
+    (fun n ↦ by simpa using tendsto_reexpandScalar_one b n) (fun _ _ ↦ PadicInt.norm_le_one _)
+    (fun _ ↦ by simp [reexpandScalar_def]) (fun _ _ ↦ by simp [reexpandScalar_def]) (c := 0)
+    zero_lt_one fun _ _ hji ↦ by simp [reexpandScalar_of_lt b 1 hji]
 
 /-- The coefficient of `wʲ` in the translate of `∑ₙ dₙ wⁿ` by `b` is the re-expansion
 `∑ₙ (n choose j) bⁿ⁻ʲ • dₙ` of `d` along `b + w`. -/
 @[simp]
-theorem taylor_apply (b : ℤ_[p]) (d : C₀(ℕ, E)) (j : ℕ) : taylor S b d j = reexpand b 1 d j :=
-  taylorLinear_apply S b d j
+theorem taylor_apply (b : ℤ_[p]) (d : C₀(ℕ, E)) (j : ℕ) : taylor S b d j = reexpand b 1 d j := by
+  rw [taylor, Matrix.toZeroAtInftySMulLinearIsometryEquiv_apply, Matrix.toZeroAtInftySMulCLM_apply,
+    reexpand_def]
+  simp only [Matrix.of_apply]
 
 /-- Translating by `0` is the identity. -/
 @[simp]
-theorem taylor_zero (d : C₀(ℕ, E)) : taylor S (0 : ℤ_[p]) d = d :=
-  taylorLinear_zero S d
+theorem taylor_zero (d : C₀(ℕ, E)) : taylor S (0 : ℤ_[p]) d = d := by
+  ext j
+  simp
 
 /-- Translations compose by addition. -/
 theorem taylor_taylor (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
-    taylor S b (taylor S b' d) = taylor S (b + b') d :=
-  taylorLinear_taylorLinear S b b' d
+    taylor S b (taylor S b' d) = taylor S (b + b') d := by
+  ext j
+  rw [taylor_apply, taylor_apply,
+    show (taylor S b' d : ℕ → E) = reexpand b' 1 d from funext (taylor_apply S b' d),
+    reexpand_reexpand d.tendsto_cofinite, one_mul, one_mul, add_comm]
 
 /-- The inverse of the translation by `b` is the translation by `-b`. -/
 @[simp]
@@ -173,6 +162,24 @@ theorem taylor_symm (b : ℤ_[p]) : (taylor (E := E) S b).symm = taylor S (-b) :
 theorem tsum_pow_smul_taylor (b w : ℤ_[p]) (d : C₀(ℕ, E)) :
     ∑' j, w ^ j • taylor S b d j = ∑' n, (b + w) ^ n • d n := by
   simpa using tsum_pow_smul_reexpand d.tendsto_cofinite b 1 w
+
+/-- The translate of a coefficient sequence does not depend on the auxiliary scalar ring `S`. -/
+theorem taylor_eq_taylor_padicInt (b : ℤ_[p]) (d : C₀(ℕ, E)) :
+    taylor S b d = taylor ℤ_[p] b d := by
+  ext j
+  rw [taylor_apply, taylor_apply]
+
+/-- Translation commutes with any uniformly bounded coefficient map compatible with `ℤ_p`. -/
+theorem taylor_compLeft {F : Type*} [NormedAddCommGroup F] [Module ℤ_[p] F]
+    [IsBoundedSMul ℤ_[p] F] [IsUltrametricDist F] [CompleteSpace F] [Module S F]
+    [ContinuousConstSMul S F] [SMulCommClass ℤ_[p] S F] [LinearMap.CompatibleSMul E F ℤ_[p] S]
+    (φ : E →L[S] F) (hφ : ∃ C, ∀ e, ‖φ e‖ ≤ C * ‖e‖) (b : ℤ_[p]) (d : C₀(ℕ, E)) :
+    taylor S b (compLeft φ hφ d) = compLeft φ hφ (taylor S b d) := by
+  ext j
+  rw [taylor_apply, compLeft_apply, taylor_apply, reexpand_def, reexpand_def]
+  simpa only [compLeft_apply, ContinuousLinearMap.map_smul_of_tower] using
+    ((summable_smul_of_tendsto_of_norm_le_one d.tendsto_cofinite
+      fun n ↦ PadicInt.norm_le_one (reexpandScalar b 1 n j)).hasSum.mapL φ).tsum_eq
 
 /-! ### Expansion at an arbitrary centre -/
 
@@ -262,6 +269,44 @@ theorem eq_expansionAt_iff (hpE : IsSMulRegular E (p : ℤ_[p])) {x : ℤ_[p]}
       simpa [smul_sub] using ((hd w).sub (hasSum_pow_smul_expansionAt S x w c)).tsum_eq
   exact sub_eq_zero.mp (DFunLike.coe_injective h0)
 
+/-- The expansion of a stage vector does not depend on the auxiliary scalar ring `S`. -/
+theorem expansionAt_eq_expansionAt_padicInt (x : ℤ_[p]) (c : AnalyticStage p h E) :
+    expansionAt S x c = expansionAt ℤ_[p] x c := by
+  ext j
+  rw [expansionAt_apply, expansionAt_apply]
+
+/-- Expansion commutes with any uniformly bounded coefficient map compatible with `ℤ_p`. -/
+theorem expansionAt_compLeft {F : Type*} [NormedAddCommGroup F] [Module ℤ_[p] F]
+    [IsBoundedSMul ℤ_[p] F] [IsUltrametricDist F] [CompleteSpace F] [Module S F]
+    [ContinuousConstSMul S F] [SMulCommClass ℤ_[p] S F] [LinearMap.CompatibleSMul E F ℤ_[p] S]
+    (φ : E →L[S] F) (hφ : ∃ C, ∀ e, ‖φ e‖ ≤ C * ‖e‖) (x : ℤ_[p]) (c : AnalyticStage p h E) :
+    expansionAt S x (compLeft φ hφ c) = compLeft φ hφ (expansionAt S x c) := by
+  rw [expansionAt_eq_taylor, expansionAt_eq_taylor, curryEquiv_compLeft, compLeft_apply,
+    taylor_compLeft]
+
+/-- **Expansion after raising the level.** The disc coordinate of level `h + 1` is `p` times
+finer than that of level `h`, so the coefficient of degree `j` of the expansion at `x` is
+multiplied by `pʲ` by the transition. -/
+theorem expansionAt_transition_apply (x : ℤ_[p]) (c : AnalyticStage p h E) (j : ℕ) :
+    expansionAt S x (transition S c) j = (p : ℤ_[p]) ^ j • expansionAt S x c j := by
+  -- Write `x = a'.val + pʰ⁺¹ v`; then `x = a.val + pʰ (b + p v)` at level `h`, where `a` is the
+  -- class of `a'` modulo `pʰ` and `b = ⌊a'.val / pʰ⌋`.
+  obtain ⟨⟨a', v⟩, rfl⟩ := (PadicInt.discHomeomorph p (h + 1)).surjective x
+  set a : ZMod (p ^ h) := (a'.val : ZMod (p ^ h))
+  set b : ℤ_[p] := ((a'.val / p ^ h : ℕ) : ℤ_[p])
+  have hx : (a'.val : ℤ_[p]) + (p : ℤ_[p]) ^ (h + 1) * v =
+      (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * (b + p * v) := by
+    rw [PadicInt.natCast_eq_natCast_val_add_mul h a'.val]
+    ring
+  rw [PadicInt.discHomeomorph_apply]
+  conv_rhs => rw [hx]
+  simp only [expansionAt_apply, PadicInt.discHomeomorph_symm_natCast_val_add_mul,
+    PadicInt.toZModPow_natCast_val_add_mul, transition_apply]
+  -- Both sides are re-expansions of `c(a, ·)` along `b + p v` and scaled by `p`.
+  rw [reexpand_reexpand (tendsto_apply_mk c a), ← reexpand_zero_left,
+    reexpand_reexpand (tendsto_apply_mk c a)]
+  simp [b]
+
 /-! ### Translation on the stage in disc coordinates -/
 
 /-- Summing the carry-binomial formula for `comul` against the powers of `w` re-expands along
@@ -326,5 +371,13 @@ series of each disc by `b`. -/
 theorem curryEquiv_translate_pow_mul (b : ℤ_[p]) (c : AnalyticStage p h E) (a : ZMod (p ^ h)) :
     curryEquiv S E (translate S ((p : ℤ_[p]) ^ h * b) c) a = taylor S b (curryEquiv S E c a) := by
   rw [curryEquiv_translate, add_comm, expansionAt_add_pow_mul, expansionAt_natCast_val]
+
+/-- **Expansion of a translate.** The expansion at `y` of the translate of `c` by `x` is the
+expansion of `c` at `x + y`. -/
+@[simp]
+theorem expansionAt_translate (x y : ℤ_[p]) (c : AnalyticStage p h E) :
+    expansionAt S y (translate S x c) = expansionAt S (x + y) c := by
+  conv_rhs => rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h y]
+  rw [expansionAt_eq_taylor, curryEquiv_translate, ← add_assoc, expansionAt_add_pow_mul]
 
 end TauCeti.AnalyticStage
