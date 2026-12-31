@@ -152,7 +152,8 @@ theorem mem_chronologicalFuture_trans (hq : q ∈ τ.chronologicalFuture p)
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureTimelikeCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureTimelikeCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  exact exists_of_if_le_comp_add hγ.lt.le hδ.lt (hγ.if_le hδ' (by simp [hδc]))
+  exact ⟨_, a, b + (d - c), by simp [hγ.lt.le], by simp [hδ.lt.not_ge, add_assoc],
+    hγ.if_le hδ' (by simp [hδc])⟩
 
 /-- **The causal relation is transitive**: if `q ∈ J⁺(p)` and `r ∈ J⁺(q)`, then `r ∈ J⁺(p)`. -/
 theorem mem_causalFuture_trans (hq : q ∈ τ.causalFuture p) (hr : r ∈ τ.causalFuture q) :
@@ -164,8 +165,8 @@ theorem mem_causalFuture_trans (hq : q ∈ τ.causalFuture p) (hr : r ∈ τ.cau
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureCausalCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureCausalCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  exact mem_insert_of_mem _ <|
-    exists_of_if_le_comp_add hγ.lt.le hδ.lt (hγ.if_le hδ' (by simp [hδc]))
+  exact mem_insert_of_mem _ ⟨_, a, b + (d - c), by simp [hγ.lt.le],
+    by simp [hδ.lt.not_ge, add_assoc], hγ.if_le hδ' (by simp [hδc])⟩
 
 /-! ### Reversal: the pasts are the futures of the opposite orientation -/
 

@@ -275,9 +275,8 @@ theorem IsFutureCausalCurve.exists_lorentzianLength_eq_add
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureCausalCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureCausalCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  refine exists_of_if_le_comp_add (P := fun η a' b' ↦ τ.IsFutureCausalCurve η a' b' ∧
-    lorentzianLength g η a' b' = lorentzianLength g γ a b + lorentzianLength g δ c d)
-    hγ.lt.le hδ.lt ⟨hγ.if_le hδ' (by simp [h]), ?_⟩
+  refine ⟨_, a, b + (d - c), by simp [hγ.lt.le], by simp [hδ.lt.not_ge, add_assoc],
+    hγ.if_le hδ' (by simp [h]), ?_⟩
   rw [lorentzianLength_if_le g hγ.lt.le hδ'.lt.le
     hγ.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
     hδ'.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn,
