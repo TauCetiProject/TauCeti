@@ -32,6 +32,8 @@ factor `√(C_j / C_{j'})`, which comes from the normalization of the basis.
   the monomial basis.
 * `TauCeti.SU11.discreteMatrixElement_eq_iteratedDeriv`: `D_{j'j}(g)` as a Taylor coefficient.
 * `TauCeti.SU11.discreteMatrixElement_one`: `D_{j'j}(1) = δ_{j'j}`.
+* `TauCeti.SU11.discreteMatrixElement_inv`, `TauCeti.SU11.hasSum_discreteMatrixElement_mul`:
+  inversion gives the conjugate transpose and multiplication gives the matrix product.
 * `TauCeti.SU11.discreteMatrixElement_rotation_mul`,
   `TauCeti.SU11.discreteMatrixElement_mul_rotation`: rotations on either side give phases.
 * `TauCeti.SU11.discreteAction_boost_pow`, `TauCeti.SU11.discreteMatrixElement_boost_coeff`: the
@@ -52,7 +54,7 @@ factor `√(C_j / C_{j'})`, which comes from the normalization of the basis.
 public noncomputable section
 
 open Complex MeasureTheory Metric Set Topology
-open scoped ComplexConjugate InnerProductSpace
+open scoped ComplexConjugate ENNReal InnerProductSpace
 
 namespace TauCeti.SU11
 
@@ -122,6 +124,79 @@ theorem discreteMatrixElement_one (k j' j : ℕ) (hk : 2 ≤ k) :
   rw [discreteMatrixElement_eq_inner j' j (u := bergmanMonomialBasis k j)
     (by simpa using coeFn_bergmanMonomialBasis k j)]
   exact orthonormal_iff_ite.1 (bergmanMonomialBasis k).orthonormal j' j
+
+private def translatedMonomial (k j : ℕ) (g : SU11) :
+    weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k) :=
+  WeightedBergmanSpace.of
+    (discreteAction k g fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j)
+    (by
+      simpa using differentiableOn_discreteAction k g
+        (h := fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j) (by fun_prop))
+    (memLp_discreteAction_iff.2 ((memLp_pow_bergmanMeasure k j 2).const_mul _))
+
+private theorem coeFn_translatedMonomial (k j : ℕ) (g : SU11) :
+    (translatedMonomial k j g : Lp ℂ 2 (bergmanMeasure k)) =ᵐ[bergmanMeasure k]
+      discreteAction k g fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j :=
+  WeightedBergmanSpace.coeFn_of _ _ _
+
+private theorem inner_translatedMonomial (k : ℕ) (j' j : ℕ) (g h : SU11) :
+    ⟪translatedMonomial k j' g, translatedMonomial k j h⟫_ℂ =
+      discreteMatrixElement k j' j (g⁻¹ * h) := by
+  rcases lt_or_ge k 2 with hk | hk
+  · rw [discreteMatrixElement_of_lt_two hk, Submodule.coe_inner, L2.inner_def]
+    exact integral_eq_zero_of_ae (by simp [Filter.EventuallyEq, bergmanMeasure_eq_zero hk])
+  have := Fact.mk hk
+  let φ (i : ℕ) (z : ℂ) := (√((k - 1 + i).choose i) : ℂ) * z ^ i
+  let F (z : ℂ) := conj (φ j' z) * discreteAction k (g⁻¹ * h) (φ j) z
+  have hmp := measurePreserving_diskAct k g
+  have hF : AEStronglyMeasurable F (bergmanMeasure k) := by
+    exact (show Continuous (fun z ↦ conj (φ j' z)) by unfold φ; fun_prop).aestronglyMeasurable.mul
+      (aestronglyMeasurable_discreteAction_iff.2 (by unfold φ; fun_prop))
+  have hd : Measurable fun z ↦ ‖(g.circleDenominator z)⁻¹‖ₑ ^ (2 * k) := by fun_prop
+  have hfin : ∀ᵐ z ∂bergmanMeasure k, ‖(g.circleDenominator z)⁻¹‖ₑ ^ (2 * k) < ∞ :=
+    ae_of_all _ fun z ↦ by finiteness
+  trans ∫ z, F z ∂bergmanMeasure k
+  · have hmap := integral_map hmp.measurable.aemeasurable (f := F) (by rw [hmp.map_eq]; exact hF)
+    rw [hmp.map_eq, integral_withDensity_eq_integral_toReal_smul hd hfin] at hmap
+    rw [hmap, Submodule.coe_inner, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [coeFn_translatedMonomial k j' g, coeFn_translatedMonomial k j h,
+      ae_mem_bergmanMeasure k] with z hz' hz hball
+    have hm := discreteAction_mul k g (g⁻¹ * h) (φ j)
+      (circleDenominator_ne_zero g (mem_ball_zero_iff.1 hball).le)
+    rw [mul_inv_cancel_left] at hm
+    rw [hz', hz, RCLike.inner_apply, mul_comm, hm]
+    simp only [F, φ, discreteAction_def, map_mul, ENNReal.toReal_pow, toReal_eNorm,
+      Complex.real_smul, zpow_neg, zpow_natCast, ← inv_pow, pow_mul', ofReal_pow]
+    rw [mul_mul_mul_comm, Complex.conj_mul', norm_pow, ofReal_pow]
+  · rw [discreteMatrixElement_eq_inner j' j (coeFn_translatedMonomial k j _),
+      Submodule.coe_inner, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [coeFn_bergmanMonomialBasis k j',
+      coeFn_translatedMonomial k j (g⁻¹ * h)] with z hz' hz
+    rw [hz', hz, RCLike.inner_apply, mul_comm]
+
+/-- Inversion gives the conjugate transpose of the discrete-series matrix. -/
+@[simp]
+theorem discreteMatrixElement_inv (k j' j : ℕ) (g : SU11) :
+    discreteMatrixElement k j' j g⁻¹ = conj (discreteMatrixElement k j j' g) := by
+  simpa only [inner_translatedMonomial, inv_one, one_mul, mul_one] using
+    (inner_conj_symm (𝕜 := ℂ) (translatedMonomial k j' g) (translatedMonomial k j 1)).symm
+
+/-- The matrix of a product is the convergent matrix product of the two discrete-series matrices. -/
+theorem hasSum_discreteMatrixElement_mul (k j' j : ℕ) (g h : SU11) :
+    HasSum (fun i ↦ discreteMatrixElement k j' i g * discreteMatrixElement k i j h)
+      (discreteMatrixElement k j' j (g * h)) := by
+  rcases lt_or_ge k 2 with hk | hk
+  · simp [discreteMatrixElement_of_lt_two hk]
+  have := Fact.mk hk
+  have hs := (bergmanMonomialBasis k).hasSum_inner_mul_inner
+    (translatedMonomial k j' g⁻¹) (translatedMonomial k j h)
+  rw [inner_translatedMonomial, inv_inv] at hs
+  refine hs.congr_fun fun i ↦ ?_
+  rw [← inner_conj_symm, ← discreteMatrixElement_eq_inner i j' (coeFn_translatedMonomial k j' _),
+    ← discreteMatrixElement_eq_inner i j (coeFn_translatedMonomial k j _),
+    discreteMatrixElement_inv, conj_conj]
 
 /-- A rotation on the right multiplies the matrix element by the phase of the weight `k/2 + j`. -/
 theorem discreteMatrixElement_mul_rotation (k j' j : ℕ) (g : SU11) (γ : ℝ) :
@@ -202,20 +277,9 @@ theorem discreteMatrixElement_euler (k j' j : ℕ) (hk : 2 ≤ k) (α t γ : ℝ
 `Σ_{j'} |D_{j'j}(g)|² = 1`. -/
 theorem hasSum_norm_sq_discreteMatrixElement (k j : ℕ) (hk : 2 ≤ k) (g : SU11) :
     HasSum (fun j' : ℕ ↦ ‖discreteMatrixElement k j' j g‖ ^ 2) 1 := by
-  have := Fact.mk hk
-  set φ : ℂ → ℂ := fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j
-  have hφ := coeFn_bergmanMonomialBasis k j
-  have hm : MemLp φ 2 (bergmanMeasure k) := (Lp.memLp _).ae_eq hφ
-  let u : weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k) :=
-    WeightedBergmanSpace.of (discreteAction k g φ)
-      (by simpa using differentiableOn_discreteAction k g (h := φ) (by fun_prop))
-      (memLp_discreteAction_iff.2 hm)
-  have hu : ‖u‖ = 1 := by
-    rw [WeightedBergmanSpace.norm_of, eLpNorm_discreteAction, ← eLpNorm_congr_ae hφ, ← Lp.norm_def,
-      Submodule.norm_coe, (bergmanMonomialBasis k).orthonormal.1 j]
-  have h := (bergmanMonomialBasis k).hasSum_norm_inner_sq u
-  rw [hu, one_pow] at h
-  exact h.congr_fun fun j' ↦ by
-    rw [discreteMatrixElement_eq_inner j' j (WeightedBergmanSpace.coeFn_of _ _ _)]
+  have hs := hasSum_discreteMatrixElement_mul k j j g⁻¹ g
+  rw [inv_mul_cancel, discreteMatrixElement_one k j j hk, ite_eq_left rfl] at hs
+  rw [← Complex.hasSum_ofReal]
+  simpa [Complex.conj_mul'] using hs
 
 end TauCeti.SU11
