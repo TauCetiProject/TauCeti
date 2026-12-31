@@ -24,27 +24,17 @@ namespace TauCeti.MappingPathFiber
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
--- Convert the equality subtype in the path homeomorphism to the preimage used by ofFiber.
-private def pathToProjFiber (f : C(X, Y)) (k : Y) (x : X) :
-    Path (f x) k ≃ₜ (proj f k ⁻¹' {x}) :=
-  (projFiberHomeomorphPath f k x).symm.trans <|
-    (Homeomorph.refl _).subtype fun _ ↦ by
-      simp only [Homeomorph.refl_apply, id_eq, Set.mem_preimage, Set.mem_singleton_iff]
-
-private theorem pathToProjFiber_val_val (f : C(X, Y)) (k : Y) (x : X) (γ : Path (f x) k) :
-    (pathToProjFiber f k x γ).val.val = (x, γ.toContinuousMap) := by
-  simp only [pathToProjFiber, Homeomorph.trans_apply, Homeomorph.subtype_apply_coe,
-    Homeomorph.refl_apply, id_eq, projFiberHomeomorphPath_symm_val_val]
-
+-- The fibre used by ofFiber is the equality subtype of projFiberHomeomorphPath
+-- by definition of preimage and singleton membership.
 private def pathToProjHomotopyFiber (f : C(X, Y)) (k : Y) (x : X) :
     C(Path (f x) k, MappingPathFiber (proj f k) x) :=
-  (ofFiber (proj f k) x).comp (pathToProjFiber f k x).toContinuousMap
+  (ofFiber (proj f k) x).comp (projFiberHomeomorphPath f k x).symm.toContinuousMap
 
 private theorem isWeakHomotopyEquivalence_pathToProjHomotopyFiber
     (f : C(X, Y)) (k : Y) (x : X) :
     (pathToProjHomotopyFiber f k x).IsWeakHomotopyEquivalence :=
   ((isHurewiczFibration_proj.{0} f k).isWeakHomotopyEquivalence_ofFiber x).comp
-    (pathToProjFiber f k x).isWeakHomotopyEquivalence
+    (projFiberHomeomorphPath f k x).symm.isWeakHomotopyEquivalence
 
 private theorem map_comp_pathToProjHomotopyFiber (f : C(X, Y)) (g : C(Y, Z)) (z : Z) (x : X) :
     (map (map f (.id Z) (ContinuousMap.id_comp (g.comp f)) (ContinuousMap.id_apply z)
@@ -52,12 +42,10 @@ private theorem map_comp_pathToProjHomotopyFiber (f : C(X, Y)) (g : C(Y, Z)) (z 
         (pathToProjHomotopyFiber (g.comp f) z x) =
       pathToProjHomotopyFiber g z (f x) := by
   ext γ : 1
-  simp only [pathToProjHomotopyFiber, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
-    map_ofFiber]
-  congr 1
-  ext : 2
-  dsimp only
-  simp [pathToProjFiber_val_val]
+  refine (map_ofFiber _ _ _ _ ((projFiberHomeomorphPath (g.comp f) z x).symm γ)).trans ?_
+  refine congrArg (ofFiber (proj g z) (f x)) (Subtype.ext (Subtype.ext ?_))
+  refine Eq.trans ?_ (projFiberHomeomorphPath_symm_val_val g z (f x) γ).symm
+  simp
 
 /-- The homotopy fibre of `g ∘ f` over `z` is the homotopy pullback of `f` along
 the projection from the homotopy fibre of `g` over `z`. -/
