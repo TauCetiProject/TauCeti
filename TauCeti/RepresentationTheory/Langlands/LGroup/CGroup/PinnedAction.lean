@@ -42,6 +42,9 @@ roots, so that `G'` is a torus, then `θ = 0` is a twisting element and the isom
   maps onto `Kˣ × W`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup.prodMulEquiv_symm_mk`: the values of the
   isomorphism given by a twisting element.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup.continuous_prodMulEquiv` and
+  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup.continuous_prodMulEquiv_symm`: this
+  isomorphism is a homeomorphism.
 
 ## References
 
@@ -133,20 +136,69 @@ variable {θ : X} (hθ : b.IsTwistingElement (b.basedAut.subtype.comp a) θ)
 
 /-- **A twisting element `θ` identifies the C-group with the product of the L-group and `Kˣ`.** The
 isomorphism is given by the central cocharacter `2ρ - 2θ` of the dual group. -/
-abbrev prodMulEquiv : LGroup L.coordinate K × Kˣ ≃* L.CGroup K :=
+def prodMulEquiv : LGroup L.coordinate K × Kˣ ≃* L.CGroup K :=
   Langlands.CGroup.prodMulEquiv _ _ _
     (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K
     (L.isTwistingElement_iff.mp hθ).1 (L.isTwistingElement_iff.mp hθ).2
 
+/-- The definition of `prodMulEquiv`: the isomorphism given by the cocharacter `2ρ - 2θ`. -/
+theorem prodMulEquiv_def : prodMulEquiv L K hθ =
+    Langlands.CGroup.prodMulEquiv _ _ _
+      (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K
+      (L.isTwistingElement_iff.mp hθ).1 (L.isTwistingElement_iff.mp hθ).2 :=
+  (rfl)
+
+/-- The isomorphism given by a twisting element `θ` sends `(x, u)` to the product of `x` and the
+value at `u` of the section of `d` given by the cocharacter `2ρ - 2θ`. -/
+@[simp]
+theorem prodMulEquiv_apply (x : LGroup L.coordinate K × Kˣ) :
+    prodMulEquiv L K hθ x = Langlands.CGroup.ofLGroup _ _ _ K x.1 *
+      Langlands.CGroup.ofCocharacter _ _ _
+        (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K x.2 := by
+  rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_apply]
+
+/-- The second component of the inverse isomorphism is `d`. -/
+@[simp]
+theorem prodMulEquiv_symm_snd (x : L.CGroup K) :
+    ((prodMulEquiv L K hθ).symm x).2 = Langlands.CGroup.d _ _ _ K x := by
+  rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_symm_snd]
+
+/-- The isomorphism given by a twisting element is compatible with the projections to `W`. -/
+@[simp]
+theorem prodMulEquiv_symm_fst_right (x : L.CGroup K) :
+    ((prodMulEquiv L K hθ).symm x).1.right = x.right := by
+  rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_symm_fst_right]
+
 /-- The inverse of the isomorphism given by a twisting element `θ` sends `[(g, z)]` to
 `(g (2θ - 2ρ)(z), z²)`. -/
+@[simp]
 theorem prodMulEquiv_symm_mk (x : WithConv (H →ₐ[k] K) × Kˣ) :
     (prodMulEquiv L K hθ).symm (Langlands.CGroup.mk _ _ _ K x) =
       (inl (x.1 * N.cocharacterPoints (2 • θ - twoWeylVector P b) x.2),
         x.2 ^ 2) := by
-  rw [Langlands.CGroup.prodMulEquiv_symm_mk, pointsHom_cocharacter, ← neg_sub,
+  rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_symm_mk, pointsHom_cocharacter, ← neg_sub,
     N.cocharacterPoints_apply, N.cocharacterPoints_apply, RootPairing.cocharacterHom_neg, inv_apply,
     map_inv, inv_inv]
+
+variable {K} in
+/-- The isomorphism given by a twisting element is compatible with a change of coefficients. -/
+theorem mapValue_prodMulEquiv {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K')
+    (x : LGroup L.coordinate K × Kˣ) :
+    LGroup.mapValue _ φ (prodMulEquiv L K hθ x) =
+      prodMulEquiv L K' hθ (LGroup.mapValue _ φ x.1, Units.map (φ : K →* K') x.2) := by
+  rw [prodMulEquiv_def, prodMulEquiv_def, Langlands.CGroup.mapValue_prodMulEquiv]
+
+/-- The isomorphism given by a twisting element is continuous. -/
+theorem continuous_prodMulEquiv [TopologicalSpace K] [IsTopologicalSemiring K]
+    [TopologicalSpace W] : Continuous (prodMulEquiv L K hθ) := by
+  rw [prodMulEquiv_def]
+  exact Langlands.CGroup.continuous_prodMulEquiv ..
+
+/-- The inverse of the isomorphism given by a twisting element is continuous. -/
+theorem continuous_prodMulEquiv_symm [TopologicalSpace K] [TopologicalSpace W] :
+    Continuous (prodMulEquiv L K hθ).symm := by
+  rw [prodMulEquiv_def]
+  exact Langlands.CGroup.continuous_prodMulEquiv_symm ..
 
 /-- For a torus, the C-group is the product of the L-group and `Kˣ`, by `[(t, z)] ↦ (t, z²)`. -/
 theorem prodMulEquiv_symm_mk_of_isEmpty [IsEmpty ι] (x : WithConv (H →ₐ[k] K) × Kˣ) :

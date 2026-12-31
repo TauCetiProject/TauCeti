@@ -36,6 +36,8 @@ twisting element identifies the two groups in the work of Buzzard and Gee.
 
 ## Main results
 
+* `TauCeti.Langlands.CGroup.mapDomainBialgHom_splittingCoordinate_ofWeight`: the values of
+  `splittingCoordinate`.
 * `TauCeti.Langlands.CGroup.splittingCoordinate_comp_toDiagonalizable`: the homomorphism
   `𝔾ₘ → (G × 𝔾ₘ) / μ₂` is a section of `[(g, z)] ↦ z²`.
 * `TauCeti.Langlands.CGroup.splittingCoordinate_comp_map` and
@@ -96,6 +98,19 @@ def splittingCoordinate :
           simp only [inv_apply, toMultiplicativeZMod_ofAdd, Int.cast_one]
           decide)
       rw [h, ← BialgHom.restrictRootsOfUnity_def, hf]
+
+/-- The composite of the squaring map `𝔾ₘ → 𝔾ₘ` with the homomorphism given by `f` is
+`z ↦ [(f z, z)]`, on the functions `h ⊗ y`. These functions span the coordinate ring of
+`(G × 𝔾ₘ) / μ₂`, so this determines `splittingCoordinate`. -/
+@[simp]
+theorem mapDomainBialgHom_splittingCoordinate_ofWeight (y : Multiplicative ℤ)
+    (h : weightSpace H ε.toCoalgHom (toMultiplicativeZMod 2 y)) :
+    MonoidAlgebra.mapDomainBialgHom k (powMonoidHom 2)
+        (splittingCoordinate hε hf
+          (CentralPushout.ofWeight hε (toMultiplicativeZMod_surjective 2) y h)) =
+      AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ (f h) * MonoidAlgebra.single y 1 := by
+  rw [splittingCoordinate, CentralPushout.mapDomainBialgHom_splitting_ofWeight,
+    BialgHom.comp_apply, BialgEquiv.coe_toBialgHom]
 
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is a section of `[(g, z)] ↦ z²`. -/
 @[simp]
