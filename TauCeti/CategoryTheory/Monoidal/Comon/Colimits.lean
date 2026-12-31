@@ -28,6 +28,8 @@ used in the reconstruction of a coalgebra from its finite pieces.
 
 * `CategoryTheory.Comon.forgetCreatesColimitsOfShape`,
   `CategoryTheory.Comon.forgetCreatesColimitsOfSize`: the forgetful functor creates colimits.
+* `CategoryTheory.Limits.Cocone.map_hom_comp_ι_app_hom`: compatibility of the coprojections of a
+  cocone of comonoids with the transition morphisms, on underlying objects.
 * The instance `HasColimitsOfShape J (Comon C)`, if `C` has colimits of shape `J`.
 -/
 
@@ -40,6 +42,13 @@ universe w w' v₁ v₂ u₁ u₂
 namespace CategoryTheory.Comon
 
 variable {J : Type u₂} [Category.{v₂} J] {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+
+/-- The coprojections of a cocone of comonoids are compatible with the transition morphisms, on
+underlying objects. -/
+@[reassoc (attr := simp)]
+theorem _root_.CategoryTheory.Limits.Cocone.map_hom_comp_ι_app_hom {K : J ⥤ Comon C} (c : Cocone K)
+    {i j : J} (u : i ⟶ j) : (K.map u).hom ≫ (c.ι.app j).hom = (c.ι.app i).hom :=
+  ((Comon.forget C).mapCocone c).w u
 
 /-- The forgetful functor from comonoids creates colimits of any shape. -/
 @[no_expose]

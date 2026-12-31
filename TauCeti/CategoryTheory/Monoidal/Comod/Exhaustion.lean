@@ -19,7 +19,8 @@ over `K j`, functorially in `X` and compatibly with the transition morphisms. Th
 point `H`, the functor `G` factors through a functor from `M` to comodules over `H`, the glued
 functor. It is faithful if the functors on the pieces are.
 
-Suppose now that `H` is the colimit of `K`, that the functors on the pieces are full, that the
+Suppose now that `H` is the colimit of `K`, computed on underlying objects, as is automatic if the
+diagram of underlying objects has a colimit in `C`. Suppose also that the functors on the pieces are full, that the
 objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves colimits of shape `J`.
 Then the glued functor is full: a morphism of comodules over `H` is already a morphism over some
 `K j`. Suppose moreover that `J` is nonempty and that the action preserves colimits of shape `J` in
@@ -169,10 +170,8 @@ theorem glueCoact_eq {j : J} {X : M} (hX : E.P j X) :
   have key {i k : J} (h : i ≤ k) (hi : E.P i X) :
       E.coact hi ≫ (c.ι.app i).hom ⊵ₗ G.obj X =
         E.coact (E.monotone h X hi) ≫ (c.ι.app k).hom ⊵ₗ G.obj X := by
-    have hc : (K.map (homOfLE h)).hom ≫ (c.ι.app k).hom = (c.ι.app i).hom :=
-      -- Composition in `Comon C` is that of the underlying morphisms.
-      congrArg Comon.Hom.hom (c.w (homOfLE h))
-    rw [← E.coact_comp_map h hi, Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, hc]
+    rw [← E.coact_comp_map h hi, Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft,
+      c.map_hom_comp_ι_app_hom]
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge (E.exists_mem X).choose j
   exact (key hik _).trans (key hjk hX).symm
 
@@ -289,9 +288,9 @@ variable {c} (hc : IsColimit ((Comon.forget C).mapCocone c))
 
 include hc
 
-/-- Let `c` be a colimit cocone. The glued functor is full if the functors on the pieces are, the
-objects `G.obj X` are finitely presentable, and the functors `- ⊙ₗ G.obj X` preserve colimits of
-shape `J`. -/
+/-- Let `c` be a cocone which is a colimit on underlying objects. The glued functor is full if the
+functors on the pieces are, the objects `G.obj X` are finitely presentable, and the functors
+`- ⊙ₗ G.obj X` preserve colimits of shape `J`. -/
 theorem full_glue [∀ X : M, PreservesColimitsOfShape J
       (MonoidalLeftAction.actionRight C (G.obj X))]
     [∀ X : M, IsFinitelyPresentable.{w} (G.obj X)] [∀ j, (E.piece j).Full] :
@@ -336,8 +335,8 @@ variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight 
 
 include hQ hG hE
 
-/-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves
-colimits of shape `J` in each variable. Let `Q` be a property of objects of `D`, closed under
+/-- Let `c` be a cocone which is a colimit on underlying objects, where `J` is nonempty, and suppose
+that the action preserves colimits of shape `J` in each variable. Let `Q` be a property of objects of `D`, closed under
 isomorphisms, which implies finite presentability and holds for all `G.obj X`. If every comodule
 over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory, for all `j`,
 then a comodule over the colimit comes from `M` if and only if its underlying object satisfies
@@ -369,12 +368,6 @@ open Functor.OplaxMonoidal
 
 variable {C' : Type u₂} [Category.{v₂} C'] [MonoidalCategory C'] {G : M ⥤ C} {K : J ⥤ Comon C}
 
-/-- Conjugating the image under `F` of a coaction `b`, or taking the image of its conjugate. -/
-private theorem map_comp_map_comp_δ_comp_actionHomRight (F : C ⥤ C') [F.OplaxMonoidal] {A Y Z : C}
-    (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (e : Y ⟶ Z) :
-    F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ⊴ₗ F.map e = F.map (a ≫ b ≫ A ⊴ₗ e) ≫ δ F A Z := by
-  simp
-
 /-- The image of an exhaustion under an oplax monoidal functor `F`: the `j`-th subcategory maps to
 comodules over `F.obj (K j)`. -/
 @[expose, simps P piece]
@@ -386,13 +379,14 @@ def Exhaustion.map (E : Exhaustion G K) (F : C ⥤ C') [F.OplaxMonoidal] :
   piece j := E.piece j ⋙ F.mapComod (K.obj j).X
   pieceForgetIso j := Functor.isoWhiskerRight (E.pieceForgetIso j) F
   coact_comp {i j} h {X} hX := by
-    have key {A B Y Z : C} (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (f : A ⟶ B) (e : Y ⟶ Z) :
+    have key {A B Y Y' Z : C} {a : Z ⟶ Y} {b : Y ⟶ A ⊗ Y} {f : A ⟶ B} {e : Y ⟶ Z}
+        {a' : Z ⟶ Y'} {b' : Y' ⟶ B ⊗ Y'} {e' : Y' ⟶ Z}
+        (h : a ≫ (b ≫ f ⊵ₗ Y) ≫ B ⊴ₗ e = a' ≫ b' ≫ B ⊴ₗ e') :
         F.map a ≫ ((F.map b ≫ δ F A Y) ≫ F.map f ⊵ₗ F.obj Y) ≫ F.obj B ⊴ₗ F.map e =
-          F.map (a ≫ (b ≫ f ⊵ₗ Y) ≫ B ⊴ₗ e) ≫ δ F B Z := by
-      simp
+          F.map a' ≫ (F.map b' ≫ δ F B Y') ≫ F.obj B ⊴ₗ F.map e' := by
+      simpa using congr(F.map $h ≫ δ F B Z)
     -- The coactions are those of `Functor.mapComod`, by `Functor.mapComod_obj_coact`.
-    exact (key _ _ _ _).trans ((congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X))
-      (E.coact_comp h hX)).trans (map_comp_map_comp_δ_comp_actionHomRight F _ _ _).symm)
+    exact key (E.coact_comp h hX)
 
 variable (E : Exhaustion G K) (F : C ⥤ C')
 
@@ -417,14 +411,17 @@ the cotensorator of `F`. -/
 @[simp]
 theorem Exhaustion.map_coact [F.OplaxMonoidal] {j : J} {X : M} (hX : (E.map F).P j X) :
     (E.map F).coact hX = F.map (E.coact ((E.map_P F j X).mp hX)) ≫ δ F (K.obj j).X (G.obj X) := by
-  rw [coact_def]
+  have key {A Y Z : C} (a : Z ⟶ Y) (b : Y ⟶ A ⊗ Y) (e : Y ⟶ Z) :
+      F.map a ≫ (F.map b ≫ δ F A Y) ≫ F.obj A ⊴ₗ F.map e = F.map (a ≫ b ≫ A ⊴ₗ e) ≫ δ F A Z := by
+    simp
+  rw [coact_def, coact_def]
   -- The coaction is that of `Functor.mapComod`, by `Functor.mapComod_obj_coact`.
-  exact (map_comp_map_comp_δ_comp_actionHomRight F _ _ _).trans
-    (congrArg (F.map · ≫ δ F (K.obj j).X (G.obj X)) (E.coact_def hX).symm)
+  exact key _ _ _
 
-/-- A fully faithful strong monoidal functor preserves fullness of the functors on the pieces. -/
-instance Exhaustion.full_map_piece [F.Monoidal] [F.Full] [F.Faithful] (j : J)
-    [(E.piece j).Full] : ((E.map F).piece j).Full :=
+/-- A fully faithful oplax monoidal functor whose cotensorators are monomorphisms, for instance a
+strong monoidal one, preserves fullness of the functors on the pieces. -/
+instance Exhaustion.full_map_piece [F.OplaxMonoidal] [F.Full] [F.Faithful] (j : J)
+    [∀ X, Mono (δ F (K.obj j).X X)] [(E.piece j).Full] : ((E.map F).piece j).Full :=
   -- This is the formula `Exhaustion.map_piece`.
   inferInstanceAs (E.piece j ⋙ F.mapComod (K.obj j).X).Full
 

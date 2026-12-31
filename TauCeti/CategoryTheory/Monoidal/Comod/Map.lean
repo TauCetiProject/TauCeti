@@ -13,18 +13,20 @@ public import TauCeti.CategoryTheory.Monoidal.Comod.Basic
 An oplax monoidal functor `F : C ⥤ D` sends a comodule over a comonoid object `K` of `C` to a
 comodule over the comonoid object `F.obj K` of `D`. This is the functor
 `F.mapComod K : Comod C K ⥤ Comod D (F.obj K)`, the dual of `CategoryTheory.Functor.mapMod`. It
-commutes with corestriction along morphisms of comonoids. If `F` is strong monoidal and fully
-faithful, then the functor `F.mapComod K` is fully faithful, and its essential image consists of the
+commutes with corestriction along morphisms of comonoids. If `F` is fully faithful and the
+cotensorators `F.obj (K ⊗ X) ⟶ F.obj K ⊗ F.obj X` are invertible, for instance if `F` is strong
+monoidal, then the functor `F.mapComod K` is fully faithful, and its essential image consists of the
 comodules whose underlying object is in the essential image of `F`: for example, finite-dimensional
 comodules over a finite-dimensional coalgebra are the comodules over it in all vector spaces whose
 underlying vector space is finite-dimensional.
 
 ## Main definitions and results
 
-* `CategoryTheory.Functor.mapComod`: the functor `Comod C K ⥤ Comod D (F.obj K)`.
+* `CategoryTheory.Functor.mapComod`: the functor `Comod C K ⥤ Comod D (F.obj K)`, with
+  `CategoryTheory.Functor.mapComod_comp_forget` for its underlying functor.
 * `CategoryTheory.Functor.mapComodCorestrictIso`: compatibility with corestriction.
 * `CategoryTheory.Functor.essImage_mapComod_iff`: the essential image, for `F` fully faithful and
-  strong monoidal.
+  with invertible cotensorators.
 -/
 
 public section
@@ -42,23 +44,7 @@ attribute [local instance] obj.instComonObj
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] (F : C ⥤ D)
-
-section Oplax
-
-variable [F.OplaxMonoidal] (K : C) [ComonObj K]
-
-/-- Comultiplying after the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
-private theorem map_comp_comul {X : C} (c : X ⟶ K ⊗ X) :
-    (F.map c ≫ δ F K X) ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
-      F.map (c ≫ Δ[K] ▷ X) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
-  simp
-
-omit [ComonObj K] in
-/-- Applying twice the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
-private theorem map_comp_whiskerLeft {X : C} (c : X ⟶ K ⊗ X) :
-    (F.map c ≫ δ F K X) ≫ F.obj K ◁ (F.map c ≫ δ F K X) ≫ (α_ _ _ _).inv =
-      F.map (c ≫ K ◁ c ≫ (α_ K K X).inv) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
-  simp
+  [F.OplaxMonoidal] (K : C) [ComonObj K]
 
 /-- An oplax monoidal functor `F` sends `K`-comodules to `F.obj K`-comodules. The coaction on
 `F.obj M.X` is the image of the coaction on `M.X` followed by the cotensorator. -/
@@ -72,7 +58,8 @@ def mapComod : Comod C K ⥤ Comod D (F.obj K) where
       coact_comul := by
         simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
           selfLeftAction_actionAssocIso, obj.Δ_def]
-        rw [map_comp_comul, map_comp_whiskerLeft, Comod.coact_comul_self] }
+        simpa [-Comod.coact_comul_self] using
+          congr(F.map $(M.coact_comul_self) ≫ δ F (K ⊗ K) M.X ≫ δ F K K ▷ F.obj M.X) }
   map {M N} f :=
     { hom := F.map f.hom
       hom_coact := by
@@ -80,6 +67,11 @@ def mapComod : Comod C K ⥤ Comod D (F.obj K) where
         simp }
   map_id M := Comod.hom_ext (F.map_id _)
   map_comp f g := Comod.hom_ext (F.map_comp _ _)
+
+/-- The underlying functor of `F.mapComod K` is `F` on underlying objects. -/
+theorem mapComod_comp_forget :
+    F.mapComod K ⋙ Comod.forget D (F.obj K) = Comod.forget C K ⋙ F :=
+  (rfl)
 
 instance [F.Faithful] : (F.mapComod K).Faithful where
   map_injective h := Comod.hom_ext (F.map_injective (congrArg Comod.Hom.hom h))
@@ -113,12 +105,10 @@ theorem mapComodCorestrictIso_inv_app_hom {K L : C} [ComonObj K] [ComonObj L] (f
     ((F.mapComodCorestrictIso f).inv.app M).hom = 𝟙 (F.obj M.X) :=
   (rfl)
 
-end Oplax
-
-variable [F.Monoidal] (K : C) [ComonObj K]
-
-/-- A fully faithful strong monoidal functor is full on comodules. -/
-instance [F.Full] [F.Faithful] : (F.mapComod K).Full where
+/-- For a fully faithful oplax monoidal functor `F`, the functor on `K`-comodules is full if the
+cotensorators `F.obj (K ⊗ X) ⟶ F.obj K ⊗ F.obj X` are monomorphisms, for instance if `F` is strong
+monoidal. -/
+instance full_mapComod [F.Full] [F.Faithful] [∀ X, Mono (δ F K X)] : (F.mapComod K).Full where
   map_surjective {M N} g := by
     obtain ⟨f, hf⟩ := F.map_surjective g.hom
     refine ⟨{ hom := f, hom_coact := F.map_injective ?_ }, Comod.hom_ext hf⟩
@@ -130,11 +120,13 @@ instance [F.Full] [F.Faithful] : (F.mapComod K).Full where
     rw [← cancel_mono (δ F K N.X)]
     simpa using h
 
-/-- For a fully faithful strong monoidal functor `F`, the comodules over `F.obj K` which come from
-comodules over `K` are those whose underlying object is in the essential image of `F`. -/
+/-- Let `F` be a fully faithful oplax monoidal functor whose cotensorators
+`F.obj (K ⊗ X) ⟶ F.obj K ⊗ F.obj X` are invertible, for instance a strong monoidal one. The
+comodules over `F.obj K` which come from comodules over `K` are those whose underlying object is in
+the essential image of `F`. -/
 @[simp]
-theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
-    (F.mapComod K).essImage N ↔ F.essImage N.X := by
+theorem essImage_mapComod_iff [F.Full] [F.Faithful] [∀ X, IsIso (δ F K X)]
+    (N : Comod D (F.obj K)) : (F.mapComod K).essImage N ↔ F.essImage N.X := by
   refine ⟨fun ⟨M, ⟨e⟩⟩ => ⟨M.X, ⟨(Comod.forget D (F.obj K)).mapIso e⟩⟩, fun ⟨X, ⟨e⟩⟩ => ?_⟩
   -- Transport the comodule structure to `F.obj X`, and lift its coaction `d` along `F`.
   let d : F.obj X ⟶ F.obj K ⊗ F.obj X := (N.transport e).coact
@@ -144,20 +136,25 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
   have hd₂ : d ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
       d ≫ F.obj K ◁ d ≫ (α_ (F.obj K) (F.obj K) (F.obj X)).inv :=
     obj.Δ_def F K ▸ Comod.coact_comul_self (N.transport e)
-  obtain ⟨c, hc⟩ := F.map_surjective (d ≫ LaxMonoidal.μ F K X)
+  obtain ⟨c, hc⟩ := F.map_surjective (d ≫ CategoryTheory.inv (δ F K X))
   replace hc : F.map c ≫ δ F K X = d := by simp [hc]
   let M : Comod C K :=
     { X := X
       coact := c
       coact_counit := F.map_injective <| by
         rw [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso,
-          Functor.Monoidal.map_leftUnitor_inv, ← hd₁, ← hc]
+          ← cancel_mono (F.map (λ_ X).hom), ← F.map_comp (λ_ X).inv, Iso.inv_hom_id, F.map_id,
+          ← left_unitality_hom, ← Iso.inv_hom_id (λ_ (F.obj X)), ← hd₁, ← hc]
         simp
       coact_comul := F.map_injective <| by
         rw [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
           selfLeftAction_actionAssocIso]
-        rw [← hc, map_comp_comul, map_comp_whiskerLeft] at hd₂
-        rwa [← cancel_mono (δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X)] }
+        have : Mono (δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X) := by
+          rw [δ_comp_δ_whiskerRight]
+          infer_instance
+        rw [← hc] at hd₂
+        rw [← cancel_mono (δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X)]
+        simpa using hd₂ }
   exact ⟨M, ⟨Comod.isoMk (M := (F.mapComod K).obj M) (N := N.transport e) (Iso.refl _) (by
     -- Write the underlying objects as `F.obj X`, by `mapComod_obj_X` and `Comod.transport_X`: they
     -- occur in the types of the morphisms, so `simp` does not rewrite them.

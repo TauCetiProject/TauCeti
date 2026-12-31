@@ -30,7 +30,8 @@ diagram in `D`. This file constructs a functor from `M` to right `H`-comodules i
 underlying functor `F ⋙ ι`. It is an equivalence onto the right `H`-comodules whose underlying
 object comes from `A`, when
 
-* the preorder `J` which indexes the family `P j` is also nonempty, and `H` is the colimit;
+* the preorder `J` which indexes the family `P j` is also nonempty, and `H` is the colimit, computed
+  on underlying objects, as is automatic if the diagram of underlying objects has a colimit in `D`;
 * `ι` is strong monoidal and fully faithful, with values `ι.obj X` finitely presentable in `D`;
 * `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
 * the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
@@ -366,8 +367,8 @@ preorder `J`. Suppose that each `E.P j` has, and `F` preserves and reflects on i
 `F`-split pairs, and that the lineators of `F` at `E.obj j` are invertible, for instance because `A`
 is rigid. Let `ι : A ⥤ D` be fully faithful and strong monoidal, with finitely presentable
 values, where the tensor product of `D` commutes with colimits of shape `J` in each variable. Then
-the functor from `M` to right comodules in `D` over the colimit of the comonoids `ι.obj (E.dual j)`
-is an equivalence onto the comodules whose underlying object is in the essential image of `ι`. -/
+the functor from `M` to right comodules in `D` over the colimit of the comonoids `ι.obj (E.dual j)`,
+computed on underlying objects, is an equivalence onto the comodules whose underlying object is in the essential image of `ι`. -/
 theorem RepresentableExhaustion.isEquivalence_lift_toComod
     {c : Cocone (E.endDual ⋙ ι.opMop.mapComon)} (hc : IsColimit ((Comon.forget Dᴹᵒᵖ).mapCocone c)) :
     ((ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ c.pt.X)).lift (E.toComod ι c)
