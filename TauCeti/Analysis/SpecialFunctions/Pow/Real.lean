@@ -72,6 +72,8 @@ For a positive base `a`, the real powers `(a ^ (n + 1)) ^ B` and `(a ^ n) ^ C` m
 a geometric series.
 For `1 ≤ b`, moving the exponent of `b ^ (s y)` to `s x` with `|x - y| ≤ L` costs at most the
 factor `b ^ (|s| L)`. This compares dyadic weights `2 ^ (s j)` and `2 ^ (s k)` at nearby indices.
+Weights are also compared across a decay `b ^ (-(N |j - k|))` away from the diagonal `j = k`, which
+is how matrices of norms indexed by dyadic scales are estimated.
 For `1 ≤ b`, `s ≤ 0` and `y ≤ x`, `b ^ (s x) b ^ (-s y) = b ^ (s (x - y)) ≤ 1`: a weight of
 nonpositive regularity at a larger index absorbs the inverse weight at a smaller one.
 For `0 < b` the weights cancel exactly: `b ^ (-s x) b ^ (s x) = 1`.
@@ -193,6 +195,12 @@ with the corresponding integral of `q`-th powers.
   for `0 < a`.
 * `Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul`: `b ^ (s x) ≤ b ^ (|s| L) b ^ (s y)` when `1 ≤ b`
   and `|x - y| ≤ L`.
+* `Real.rpow_mul_rpow_mul_le`: a bound `b ^ (s k) x ≤ K b ^ (-(N |j - k|)) y` gives
+  `b ^ (t j) b ^ ((s - t) k) x ≤ K b ^ ((|t| - N) |j - k|) |y|` when `1 ≤ b`.
+* `Real.rpow_mul_le_of_add_le_imp_eq_zero`: a number `x ≤ K y` attached to indices `j`, `k` and
+  vanishing for `|j - k| ≥ L` decays like `b ^ (-(N |j - k|))` for every `N ≥ 0` when `1 ≤ b`.
+* `Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub`: decay like `b ^ (-(M |k - j|))` from a bound
+  improving like `(D b ^ (k - j)) ^ M` for `k < j` and vanishing for `k ≥ j + L`.
 * `Real.rpow_mul_mul_rpow_neg_mul_le_one`: `b ^ (s x) b ^ (-s y) ≤ 1` when `1 ≤ b`, `s ≤ 0` and
   `y ≤ x`.
 * `Real.pow_div_pow_pow_eq_rpow_of_le`: `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))` for `0 < x`
@@ -507,6 +515,80 @@ theorem rpow_mul_le_rpow_abs_mul_mul_rpow_mul {b : ℝ} (hb : 1 ≤ b) (s : ℝ)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left h (abs_nonneg s)
   linarith
+
+/-- **Moving a weight across an off-diagonal decay.** Let `1 ≤ b`. If a number `x` attached to the
+indices `j` and `k` satisfies `b ^ (s k) x ≤ K b ^ (-(N |j - k|)) y`, then changing the part
+`b ^ (t k)` of the weight into `b ^ (t j)` costs at most a factor `b ^ (|t| |j - k|)`. -/
+theorem rpow_mul_rpow_mul_le {b : ℝ} (hb : 1 ≤ b) {s N K x y j k : ℝ} (hK : 0 ≤ K)
+    (h : b ^ (s * k) * x ≤ K * b ^ (-(N * |j - k|)) * y) (t : ℝ) :
+    b ^ (t * j) * (b ^ ((s - t) * k) * x) ≤ K * b ^ ((|t| - N) * |j - k|) * |y| := by
+  have hb0 : 0 < b := by linarith
+  have ht : t * (j - k) ≤ |t| * |j - k| := (le_abs_self _).trans_eq (abs_mul _ _)
+  calc b ^ (t * j) * (b ^ ((s - t) * k) * x)
+      = b ^ (t * (j - k)) * (b ^ (s * k) * x) := by
+        rw [← mul_assoc, ← mul_assoc, ← rpow_add hb0, ← rpow_add hb0]
+        ring_nf
+    _ ≤ b ^ (t * (j - k)) * (K * b ^ (-(N * |j - k|)) * |y|) := by
+        refine mul_le_mul_of_nonneg_left (h.trans ?_) (by positivity)
+        gcongr
+        exact le_abs_self _
+    _ ≤ b ^ (|t| * |j - k|) * (K * b ^ (-(N * |j - k|)) * |y|) := by gcongr
+    _ = K * b ^ ((|t| - N) * |j - k|) * |y| := by
+        rw [show (|t| - N) * |j - k| = |t| * |j - k| + -(N * |j - k|) by ring, rpow_add hb0]
+        ring
+
+/-- **Off-diagonal decay from a window.** Let `1 ≤ b`, and let `x` be a number attached to the
+indices `j` and `k` which vanishes for `|j - k| ≥ L`. Since `b ^ (-(N |j - k|))` is at least
+`b ^ (-(N L))` in the remaining window, the bounds `x ≤ K y` and `b ^ (s k) y ≤ w` give the decay
+`b ^ (s k) x ≤ K b ^ (N L) b ^ (-(N |j - k|)) w`. -/
+theorem rpow_mul_le_of_add_le_imp_eq_zero {b : ℝ} (hb : 1 ≤ b) {s N K L x y w j k : ℝ}
+    (hN : 0 ≤ N) (hK : 0 ≤ K) (hy : 0 ≤ y) (hx : j + L ≤ k ∨ k + L ≤ j → x = 0)
+    (hxy : x ≤ K * y) (hyw : b ^ (s * k) * y ≤ w) :
+    b ^ (s * k) * x ≤ K * b ^ (N * L) * b ^ (-(N * |j - k|)) * w := by
+  have hb0 : 0 < b := by linarith
+  have hw : 0 ≤ w := (by positivity : 0 ≤ b ^ (s * k) * y).trans hyw
+  by_cases hjk : j + L ≤ k ∨ k + L ≤ j
+  · rw [hx hjk, mul_zero]
+    positivity
+  rw [not_or, not_le, not_le] at hjk
+  have hd : |j - k| ≤ L := abs_le.2 ⟨by linarith, by linarith⟩
+  calc b ^ (s * k) * x ≤ b ^ (s * k) * (K * y) := by gcongr
+    _ = K * 1 * (b ^ (s * k) * y) := by ring
+    _ ≤ K * b ^ (N * L + -(N * |j - k|)) * w := by
+        gcongr
+        exact one_le_rpow hb (by nlinarith [mul_le_mul_of_nonneg_left hd hN])
+    _ = _ := by rw [rpow_add hb0, ← mul_assoc]
+
+/-- **Decay from a splitting below and vanishing above.** Let `1 ≤ b`, and let `x ≤ K P` be a number
+attached to the indices `j` and `k`. Suppose that, for `k < j`, the bound improves to
+`x ≤ K (D b ^ (k - j)) ^ M P` as soon as `D b ^ (k - j) ≤ 1`, and that `x ≤ 0` for `k ≥ j + L`. Then
+`x` decays like `b ^ (-(M |k - j|))`, with constant `K (max D (b ^ L)) ^ M`. -/
+theorem le_mul_max_pow_mul_rpow_neg_mul_abs_sub {b : ℝ} (hb : 1 ≤ b) {K P D L x j k : ℝ} {M : ℕ}
+    (hK : 0 ≤ K) (hP : 0 ≤ P) (hD : 0 ≤ D) (hx : x ≤ K * P)
+    (hlt : k < j → D * b ^ (k - j) ≤ 1 → x ≤ K * ((D * b ^ (k - j)) ^ M * P))
+    (hge : j + L ≤ k → x ≤ 0) :
+    x ≤ K * max D (b ^ L) ^ M * b ^ (-(M * |k - j|)) * P := by
+  have hb0 : 0 < b := by linarith
+  have he : b ^ (-(M * |k - j|)) = (b ^ (-|k - j|)) ^ M := by
+    rw [← rpow_mul_natCast hb0.le, neg_mul, mul_comm]
+  rw [he, mul_assoc K, ← mul_pow, mul_assoc]
+  rcases le_or_gt 1 (max D (b ^ L) * b ^ (-|k - j|)) with h1 | h1
+  · refine hx.trans ?_
+    gcongr
+    exact le_mul_of_one_le_left hP (one_le_pow₀ h1)
+  rcases lt_or_ge k j with hkj | hjk
+  · rw [abs_of_neg (sub_neg.2 hkj), neg_neg] at h1 ⊢
+    have hle : D * b ^ (k - j) ≤ max D (b ^ L) * b ^ (k - j) := by
+      gcongr
+      exact le_max_left _ _
+    exact (hlt hkj (hle.trans h1.le)).trans (by gcongr)
+  · refine (hge ?_).trans (by positivity)
+    by_contra! hk
+    refine h1.not_ge ?_
+    rw [abs_of_nonneg (sub_nonneg.2 hjk)]
+    calc 1 ≤ b ^ (L + -(k - j)) := one_le_rpow hb (by linarith)
+      _ = b ^ L * b ^ (-(k - j)) := rpow_add hb0 _ _
+      _ ≤ _ := by gcongr; exact le_max_right _ _
 
 /-- For `1 ≤ b` and a natural number `k` in the window `j - L ≤ k < j + L`, moving the exponent
 of `b ^ (s j)` to `s k` costs at most the factor `b ^ (|s| L)`. -/
