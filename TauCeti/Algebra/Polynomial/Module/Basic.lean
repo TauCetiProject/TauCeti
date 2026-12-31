@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Polynomial.Module.TensorProduct
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Coefficients and evaluation of polynomial modules
@@ -212,9 +213,14 @@ theorem eval_ofCoeff_mapRange {R' M M' : Type*} [CommRing R'] [AddCommGroup M] [
     [AddCommGroup M'] [Module R' M'] {φ : R →+* R'} (f : M →ₛₗ[φ] M') (x : PolynomialModule R M)
     (r : R) :
     eval (φ r) (ofCoeff R' (x.coeff.mapRange f (map_zero f))) = f (eval r x) := by
-  rw [eval_apply, eval_apply, coeff_ofCoeff, Finsupp.sum_mapRange_index fun _ ↦ smul_zero _,
-    map_finsuppSum]
-  simp only [map_smulₛₗ, map_pow]
+  algebraize [φ]
+  let : Module R M' := Module.compHom M' φ
+  have : IsScalarTower R R' M' := .of_compHom R R' M'
+  -- `R` acts on `M'` through `φ` by definition, so `f` is linear over `R`.
+  let g : M →ₗ[R] M' := f.toLinearMapOfCompHom fun _ _ ↦ rfl
+  have hg : ofCoeff R' (x.coeff.mapRange f (map_zero f)) = map R' g x :=
+    coeff_injective <| by simp [g]
+  simpa [hg, g, RingHom.algebraMap_toAlgebra] using eval_map R' g x r
 
 section Span
 
