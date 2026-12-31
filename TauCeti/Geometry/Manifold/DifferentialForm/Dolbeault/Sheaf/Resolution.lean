@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Sheaf.Basic
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LocalExactness
 import TauCeti.Topology.Sheaves.Exact
@@ -91,11 +92,9 @@ end Augmentation
 
 section Exact
 
--- The criterion for exactness on a basis is for abelian sheaves in the universe of the space, so
--- the forms, which are in the largest of the three universes, are in the universe of `M`.
-variable {E M F : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 /-- **The Dolbeault–Grothendieck lemma for sheaves**: the sequence
 `ℰ^(p,q) ⟶ ℰ^(p,q+1) ⟶ ℰ^(p,q+2)` of sheaves of forms on a finite-dimensional complex manifold, with
@@ -103,6 +102,13 @@ coefficients in a complex Banach space, is exact. -/
 theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
     (ShortComplex.mk (typeFormsSheaf.delBar E M F p q) (typeFormsSheaf.delBar E M F p (q + 1))
       typeFormsSheaf.delBar_comp_delBar).Exact := by
+  -- sheafification in the universe of the forms, which may be larger than that of `M`
+  let : SmallCategory (SmallModel.{max u v w} (Opens (TopCat.of M))) :=
+    smallCategorySmallModel.{max u v w} _
+  have : HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{max u v w} :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u v w} _ _
+  have : HasSheafify (Opens.grothendieckTopology (TopCat.of M)) (ModuleCat.{max u v w} ℂ) :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u v w} _ _
   -- the open subsets on which closed forms of type `(p,q+1)` are exact form a basis
   let B : Set (Opens M) := {U | ∀ η : (ofComplexManifold E U).typeForms (F := F) p (q + 1),
     (ofComplexManifold E U).delBarType p (q + 1) η = 0 →
@@ -114,7 +120,7 @@ theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
     obtain ⟨ξ, hξ, hξη⟩ := hU (k := p + q) ((mem_typeForms _ p (q + 1) _).1 η.property)
       ((mem_closedForms p (q + 1) η).1 ((mem_closedForms_iff_delBarType_eq_zero _ _ _).2 hη))
     exact ⟨⟨ξ, (mem_typeForms _ _ _ _).2 hξ⟩, Subtype.ext ((coe_delBarType _ _ _ _).trans hξη)⟩
-  refine TopCat.Sheaf.exact_of_isBasis_moduleCat hB
+  refine TopCat.Sheaf.exact_of_isBasis_moduleCat.{u, 0, max u v w} hB
     fun U hU (s : (typeFormsSheaf E M F p (q + 1)).obj.obj (op U)) hs ↦ ?_
   obtain ⟨ξ, hξ⟩ := hU (typeFormsSheaf.sectionsEquiv U s) <| by
     rw [← typeFormsSheaf.sectionsEquiv_delBar]
@@ -253,7 +259,7 @@ theorem holomorphicInclusion_comp_delBar :
 theorem exact_holomorphicInclusion [FiniteDimensional ℂ E] :
     (ShortComplex.mk (holomorphicInclusion E M) (delBar E M ℂ 0 0)
       holomorphicInclusion_comp_delBar).Exact := by
-  refine TopCat.Sheaf.exact_of_isBasis_moduleCat (B := Set.univ)
+  refine TopCat.Sheaf.exact_of_isBasis_moduleCat.{u, 0, u} (B := Set.univ)
     (Opens.isBasis_iff_nbhd.2 fun hx ↦ ⟨_, Set.mem_univ _, hx, le_rfl⟩)
     fun U _ (s : (typeFormsSheaf E M ℂ 0 0).obj.obj (op U)) hs ↦ ?_
   have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)

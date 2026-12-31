@@ -255,16 +255,19 @@ noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ 
 /-- A sequence of sheaves of modules is exact when the sequences of its sections over the members of
 a basis of the topology are exact: every section of `F₂` over a basic open killed by `F₂ ⟶ F₃` comes
 from a section of `F₁`. This is `TopCat.Sheaf.exact_of_isBasis` for the underlying sequence of
-sheaves of abelian groups. -/
-theorem exact_of_isBasis_moduleCat {S : ShortComplex (TopCat.Sheaf (ModuleCat.{u} R) X)}
-    {B : Set (Opens X)} (hB : Opens.IsBasis B)
+sheaves of abelian groups. The modules may lie in any universe for which sheafification exists. -/
+theorem exact_of_isBasis_moduleCat
+    [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{w}]
+    [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} R)]
+    [(Opens.grothendieckTopology X).HasSheafCompose (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})]
+    {S : ShortComplex (TopCat.Sheaf (ModuleCat.{w} R) X)} {B : Set (Opens X)} (hB : Opens.IsBasis B)
     (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
       ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
     S.Exact :=
   (sheafCompose (Opens.grothendieckTopology X)
-    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).reflects_exact_of_faithful _ <|
+    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})).reflects_exact_of_faithful _ <|
       -- forgetting the module structures changes neither the sections nor the maps on sections
-      exact_of_isBasis.{u, u} hB h
+      exact_of_isBasis.{u, w} hB h
 
 end Modules
 
