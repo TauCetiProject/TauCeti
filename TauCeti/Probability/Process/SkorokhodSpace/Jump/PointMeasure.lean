@@ -394,13 +394,13 @@ theorem measurable_jumpPointMeasure :
 
 /-- The jump point measure as a kernel from càdlàg paths to points of times and jumps, measurable
 by `TauCeti.Cadlag.measurable_jumpPointMeasure`. -/
-@[expose] noncomputable def jumpPointKernel : ProbabilityTheory.Kernel (Cadlag E) (ℝ≥0 × E) where
+noncomputable def jumpPointKernel : ProbabilityTheory.Kernel (Cadlag E) (ℝ≥0 × E) where
   toFun := jumpPointMeasure
   measurable' := measurable_jumpPointMeasure
 
 @[simp]
 theorem jumpPointKernel_apply (x : Cadlag E) : jumpPointKernel x = x.jumpPointMeasure :=
-  rfl
+  (rfl)
 
 /-- **The jump point measure is an s-finite kernel.** Band by band, it is a countable sum of Dirac
 masses at measurable points, restricted to measurable sets of paths, although the jump point measure
