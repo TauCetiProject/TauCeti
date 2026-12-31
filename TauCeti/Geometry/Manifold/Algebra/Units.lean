@@ -73,4 +73,10 @@ theorem val_unitsLift_apply (g : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯) (x : M) :
     (unitsLift g : C^n⟮I, M; 𝓘(𝕜, R), R⟯) x = g x :=
   (rfl)
 
+/-- The inverse of the unit given by a `C^n` map `g : M → Rˣ` is the function `x ↦ (g x)⁻¹`. -/
+@[simp]
+theorem val_inv_unitsLift_apply (g : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯) (x : M) :
+    (((unitsLift g)⁻¹ : (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ) : C^n⟮I, M; 𝓘(𝕜, R), R⟯) x = ↑(g x)⁻¹ := by
+  rw [← map_inv, val_unitsLift_apply, ContMDiffMap.coe_inv, Pi.inv_apply]
+
 end ContMDiffMap
