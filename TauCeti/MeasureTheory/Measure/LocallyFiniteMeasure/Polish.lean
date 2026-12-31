@@ -90,6 +90,16 @@ def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
   if j = 0 then cutoffCc m
   else cutoffMul m (denseSeq C(S, ℝ) (j - 1))
 
+/-- The coercion of `cutoffCc m` to a function on `S`. -/
+theorem cutoffCc_apply (m : ℕ) :
+    ((cutoffCc (S := S) m : C_c(S, ℝ)) : S → ℝ) = cutoffCc (S := S) m :=
+  rfl
+
+/-- The coercion of `cutoffMul m g` to a function on `S`. -/
+theorem cutoffMul_apply (m : ℕ) (g : C(S, ℝ)) :
+    ((cutoffMul (S := S) m g : C_c(S, ℝ)) : S → ℝ) = cutoffMul (S := S) m g :=
+  rfl
+
 /-- Unfolding of `vagueTestSeq`: writing `n` as the Cantor pair `(m, j)`, the test is the cut-off
 of the `m`-th exhaustion set when `j = 0`, and otherwise that cut-off multiplied by the `(j - 1)`-st
 term of a dense sequence in `C(S, ℝ)`. -/
