@@ -12,11 +12,12 @@ public import TauCeti.RingTheory.KoszulComplex.DegreeOne
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.RingTheory.Flat.Fiber.FinitePresentation
+import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Regular.Localization.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Local weak regularity of families whose only relations are the Koszul relations
@@ -128,7 +129,7 @@ private theorem flat_quotient_quotient {A B : Type*} [CommRing A] [CommRing B] [
   -- This is `C ⧸ (x)`, the base change of the flat `A`-algebra `B ⧸ (x)` along the flat `B → C`.
   subst hy
   let J := Ideal.span (Set.range x)
-  have : Module.Flat A (C ⧸ J.map (algebraMap B C)) := .quotient_map_of_flat_quotient A C J
+  have : Module.Flat A (C ⧸ J.map (algebraMap B C)) := .quotient_map_algebraMap C J
   let y : Fin (n + 1) → C := algebraMap B C ∘ x
   let K := Ideal.span (Set.range fun i : Fin n ↦ y i.succ)
   have h₁ : Ideal.span (Set.range fun i : Fin n ↦ Ideal.Quotient.mk (Ideal.span {y 0}) (y i.succ)) =
