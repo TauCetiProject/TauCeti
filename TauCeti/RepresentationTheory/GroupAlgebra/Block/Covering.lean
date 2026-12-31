@@ -424,7 +424,7 @@ private theorem blockCovers_of_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
   rw [h, h2, one_apply_eq_self] at h1
   exact h1
 
-variable [ρ.IsIrreducible] [FiniteDimensional k V]
+variable [ρ.IsIrreducible]
 
 /-- **Covering, read from one constituent.** Let `V` be an irreducible representation of `G` over a
 field `k` over `R` that belongs to the block `B` of `R[G]`. Then `B` covers `b` if and only if some
@@ -434,6 +434,7 @@ theorem blockCovers_iff_exists_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
     BlockCovers B b ↔ ∃ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ ∧
       σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) (b : R[N])) = 1 := by
   refine ⟨fun h ↦ ?_, fun ⟨σ, hσ, h⟩ ↦ blockCovers_of_isAtom hB hb hρ hσ h⟩
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
   have : Nontrivial V := ‹ρ.IsIrreducible›.nontrivial
   obtain ⟨σ, hσ⟩ := Representation.exists_isAtom (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := exists_conjCenter_of_isAtom hb hρ h hσ
@@ -448,6 +449,7 @@ theorem blockCovers_iff_forall_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
       σ.toRepresentation.asAlgebraHom
         (mapRingHom N (algebraMap R k) (conjCenter N R g b : R[N])) = 1 := by
   refine ⟨fun h σ hσ ↦ exists_conjCenter_of_isAtom hb hρ h hσ, fun h ↦ ?_⟩
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
   have : Nontrivial V := ‹ρ.IsIrreducible›.nontrivial
   obtain ⟨σ, hσ⟩ := Representation.exists_isAtom (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := h σ hσ
