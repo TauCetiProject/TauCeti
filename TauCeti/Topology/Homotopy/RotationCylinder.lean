@@ -88,13 +88,6 @@ theorem rotationCylinder_add_one {f : ℝ → X} (hp : Periodic f 1) (θ : ℝ) 
     rotationCylinder f θ (z.1, z.2 + 1) = rotationCylinder f θ z := by
   rw [rotationCylinder_apply, rotationCylinder_apply, add_right_comm, hp]
 
-/-- The rotation cylinder of a `1`-periodic curve agrees on the two boundary lines `t = 0` and
-`t = 1`, so its loops are closed. -/
-theorem rotationCylinder_mk_zero_eq_rotationCylinder_mk_one {f : ℝ → X} (hp : Periodic f 1)
-    (θ s : ℝ) :
-    rotationCylinder f θ (s, 0) = rotationCylinder f θ (s, 1) := by
-  simpa using (rotationCylinder_add_one hp θ (s, 0)).symm
-
 variable [TopologicalSpace X] {x y : X} {f : ℝ → X} {γ : Path x x} {γ' : Path y y} {θ : ℝ}
 
 theorem continuous_rotationCylinder (hf : Continuous f) (θ : ℝ) :
@@ -116,6 +109,8 @@ theorem tendsto_rotationCylinder_atBot (hf : Continuous f) (θ t : ℝ) :
     filter_upwards [(eventually_le_atBot (-1 : ℝ)).prod_inl (𝓝 t)] with z hz
     exact (rotationCylinder_of_le_neg_one f θ hz z.2).symm
 
+/-- The loops of the rotation cylinder converge in `C(𝕀, X)`, as `s → ∞`, to every loop `γ` that is
+`f` on the unit interval. -/
 theorem tendsto_cylinderLoops_rotationCylinder_atTop (hf : Continuous f) (θ : ℝ)
     (hγ : ∀ t : 𝕀, γ t = f t) :
     Tendsto (cylinderLoops (rotationCylinder f θ) (continuous_rotationCylinder hf θ)) atTop
@@ -124,6 +119,8 @@ theorem tendsto_cylinderLoops_rotationCylinder_atTop (hf : Continuous f) (θ : �
     (tendsto_rotationCylinder_atTop hf θ t).comp
       (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
 
+/-- The loops of the rotation cylinder converge in `C(𝕀, X)`, as `s → -∞`, to every loop `γ'` that
+is the rotated curve `t ↦ f (t + θ)` on the unit interval. -/
 theorem tendsto_cylinderLoops_rotationCylinder_atBot (hf : Continuous f) (θ : ℝ)
     (hγ' : ∀ t : 𝕀, γ' t = f (t + θ)) :
     Tendsto (cylinderLoops (rotationCylinder f θ) (continuous_rotationCylinder hf θ)) atBot
@@ -139,7 +136,7 @@ theorem exists_cylinderLoopHomotopy_rotationCylinder_eq_reparamTime (hf : Contin
     (hp : Periodic f 1) (hγ : ∀ t : 𝕀, γ t = f t) (hγ' : ∀ t : 𝕀, γ' t = f (t + θ)) :
     ∃ (r : 𝕀 → 𝕀) (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1),
       cylinderLoopHomotopy (continuous_rotationCylinder hf θ)
-          (rotationCylinder_mk_zero_eq_rotationCylinder_mk_one hp θ)
+          (apply_mk_zero_eq_apply_mk_one (rotationCylinder_add_one hp θ))
           (tendsto_cylinderLoops_rotationCylinder_atBot hf θ hγ')
           (tendsto_cylinderLoops_rotationCylinder_atTop hf θ hγ) =
         (rotationHomotopy hf hp θ hγ hγ').reparamTime r hr hr₀ hr₁ := by

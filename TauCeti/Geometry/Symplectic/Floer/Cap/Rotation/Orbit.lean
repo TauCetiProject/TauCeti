@@ -101,7 +101,8 @@ private theorem isAsymptoticCylinderFrame_rotationCylinder {P : ℝ → Symplect
   -- model space `E` by definition. So the two points of the total space are equal by `HEq.rfl` on
   -- the fibre, and the limits are compared by `trans_eq`, as a rewrite would change the fibre type.
   isSymplecticFrame := SymplecticFrameSpace.isSymplecticFrame (continuous_rotationCylinder hP θ)
-  apply_zero_eq_apply_one s v := by rw [rotationCylinder_mk_zero_eq_rotationCylinder_mk_one hp]
+  apply_zero_eq_apply_one s v := by
+    rw [apply_mk_zero_eq_apply_mk_one (rotationCylinder_add_one hp θ)]
   isSymplecticFrame_atBot := SymplecticFrameSpace.isSymplecticFrame_of_point_eq
     (hP.comp (by fun_prop)) h₀
   isSymplecticFrame_atTop := SymplecticFrameSpace.isSymplecticFrame_of_point_eq

@@ -30,6 +30,8 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 In the namespace `TauCeti.Floer.CappedOrbit`:
 
+* `exchangeZero_def`, `exchangeOne_def`, `exchangeInf_def`: the identifications are rotations,
+  by `0` at the inputs and by half a period at the output.
 * `exchangeZero_mk`, `exchangeOne_mk`, `exchangeInf_mk`: the comparison with the exchange of cap
   classes.
 * `exchangeZero_vadd`, `exchangeOne_vadd`, `exchangeInf_vadd`: the identifications commute with
@@ -81,6 +83,21 @@ rotated by half a period (`TauCeti.Floer.CappedOrbit.rotateEquiv`). -/
 def exchangeInf : CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .inf t)) ≃
     CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (exchangeEndData H .inf t) :=
   rotateEquiv (θ := 1 / 2) fun t ↦ by rw [exchangeEndData_inf]
+
+/-- The identification at the exchanged input `0` is the rotation by `0`. -/
+theorem exchangeZero_def : exchangeZero σ a c H =
+    rotateEquiv (θ := 0) fun t ↦ by rw [exchangeEndData_zero, add_zero] :=
+  (rfl)
+
+/-- The identification at the exchanged input `1` is the rotation by `0`. -/
+theorem exchangeOne_def : exchangeOne σ a c H =
+    rotateEquiv (θ := 0) fun t ↦ by rw [exchangeEndData_one, add_zero] :=
+  (rfl)
+
+/-- The identification at the exchanged output is the rotation by half a period. -/
+theorem exchangeInf_def : exchangeInf σ a c H =
+    rotateEquiv (θ := 1 / 2) fun t ↦ by rw [exchangeEndData_inf] :=
+  (rfl)
 
 /-- The orbit at the exchanged input `0` is the orbit of `H_1`. -/
 @[simp]

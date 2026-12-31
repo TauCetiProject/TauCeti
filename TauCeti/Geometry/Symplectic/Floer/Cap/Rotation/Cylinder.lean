@@ -80,24 +80,13 @@ theorem apply_mfderiv_rotationCylinder_eq_zero (σ : RoughForm I M ℝ 2)
   let g (z : ℝ × ℝ) : ℝ := z.2 + Real.smoothTransition (-z.1) * θ
   have hg : Differentiable ℝ g := (contDiff_snd.add ((Real.smoothTransition.contDiff.comp
     contDiff_fst.neg).mul contDiff_const) : ContDiff ℝ 1 g).differentiable one_ne_zero
-  -- The tangent spaces at `rotationCylinder f θ z` and at `f (g z)` are not syntactically equal,
-  -- but both are the model space `E` by definition. So the derivatives are read as vectors of `E`,
-  -- and the chain rule is applied through `congrArg` and `.trans` rather than by rewriting, which
-  -- would not see the two tangent spaces as the same type.
-  have h (w : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (rotationCylinder f θ) z w =
-      (fderiv ℝ g z w • mfderiv 𝓘(ℝ) I f (g z) (1 : ℝ) : E) := by
-    rw [rotationCylinder_eq_comp]
-    have hL (L : ℝ →L[ℝ] E) (r : ℝ) : L r = r • L 1 := by rw [← map_smul, smul_eq_mul, mul_one]
-    exact (congrArg (fun L : ℝ × ℝ →L[ℝ] E ↦ L w)
-      ((hf (g z)).hasMFDerivAt.comp z (hg z).hasFDerivAt.hasMFDerivAt).mfderiv).trans
-      (hL (mfderiv 𝓘(ℝ) I f (g z)) (fderiv ℝ g z w))
-  have h₀ (L : E [⋀^Fin 2]→L[ℝ] ℝ) (a b : ℝ) (v : E) : L ![a • v, b • v] = 0 := by
-    have e : ![a • v, b • v] = fun i ↦ ![a, b] i • ![v, v] i := by
-      ext i
-      fin_cases i <;> rfl
-    rw [e, L.map_smul_univ, L.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide), smul_zero]
-  exact (congrArg₂ (fun v w : E ↦ σ (rotationCylinder f θ z) ![v, w]) (h _) (h _)).trans
-    (h₀ _ _ _ _)
+  -- The pullback along `f ∘ g` factors through the pullback along the curve `f`, a two-form on
+  -- the line, which is zero.
+  rw [rotationCylinder_eq_comp]
+  refine (mpullback_apply_pair _ σ z v w).symm.trans ?_
+  rw [mpullback_comp_apply_of_hasFDerivAt (hg z).hasFDerivAt (hf _),
+    ContinuousAlternatingMap.eq_zero_of_finrank_lt (mpullback 𝓘(ℝ) I f σ (g z)) (by simp)]
+  rfl
 
 end Smooth
 
@@ -113,7 +102,7 @@ theorem transportAlong_cylinderLoopHomotopy_rotationCylinder {X : Type} [Topolog
     (hp : Periodic f 1) (hγ : ∀ t : 𝕀, γ t = f t) (hγ' : ∀ t : 𝕀, γ' t = f (t + θ))
     (q : SphericalCapClass ω c γ) :
     transportAlong (cylinderLoopHomotopy (continuous_rotationCylinder hf θ)
-        (rotationCylinder_mk_zero_eq_rotationCylinder_mk_one hp θ)
+        (apply_mk_zero_eq_apply_mk_one (rotationCylinder_add_one hp θ))
         (tendsto_cylinderLoops_rotationCylinder_atBot hf θ hγ')
         (tendsto_cylinderLoops_rotationCylinder_atTop hf θ hγ)) q =
       transportAlong (rotationHomotopy hf hp θ hγ hγ') q := by
