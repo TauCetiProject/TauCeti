@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
@@ -24,7 +25,8 @@ of the differential of `x_i` and hence free of rank one, and all other weight sp
 By definition `Lie G` is the sum of `Lie T` and the images of the differentials of the `x_i`. These
 lie in the weight spaces of weight `1` and `α_i`, which are independent, so they fill them and leave
 no room for other weights. Neither the relation between opposite root groups nor any property of the
-fibres of `G` is used.
+fibres of `G` is used. If `G` is a smooth connected group over a field, it follows that every closed
+central subgroup of `G` is contained in `T`.
 
 ## Main definitions
 
@@ -37,6 +39,8 @@ fibres of `G` is used.
   image of the differential of `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
   `Lie T`.
+* `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
+  a smooth connected group over a field are contained in `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
@@ -100,6 +104,19 @@ theorem adjointWeightSpace_one :
     Derivation.adjointWeightSpace T.coordinateMap.hom 1 =
       LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) :=
   D.adjointWeightSpace_option_elim none
+
+/-- **Central subgroups lie in the torus.** In a smooth connected group over a field with a system
+of root groups for a split maximal torus `T`, every closed central subgroup is contained in `T`. -/
+theorem definingIdeal_le_of_isCentral {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {T : SplitMaximalTorus k H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) {I : HopfIdeal k H}
+    (hI : I.IsCentral) : T.definingIdeal ≤ I := by
+  rw [T.definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.kerOfSurjective_le_of_isCentral T.surjective (fun x hx ↦ ?_) hI
+  obtain ⟨y, rfl⟩ := D.adjointWeightSpace_one.le hx
+  rw [BialgHom.lieSubalgebra_kerOfSurjective, Derivation.cotangentLinearEquiv_dualCotangentMap,
+    ← derivationCompLieHom_apply]
+  exact LieHom.mem_range_self _ _
 
 /-- The differential of the root group `x_i`, as a linear equivalence from `R` to the root space of
 `α_i`. In particular this root space is free of rank one. -/

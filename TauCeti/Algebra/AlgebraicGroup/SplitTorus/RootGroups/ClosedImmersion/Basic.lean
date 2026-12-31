@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImm
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 
@@ -40,8 +40,6 @@ and `φ` is a closed immersion exactly when the homomorphism of Hopf algebras is
 * `TauCeti.SplitMaximalTorus.RootGroups.dualCotangentMap_injective`: the differential of `φ` is
   injective, over any commutative ring in which every coroot has a value that is not a zero divisor,
   if the cotangent space of `G` at the identity is projective.
-* `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
-  `G` are contained in `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.surjective_of_surjective_comp_coordinateMap` and
   `TauCeti.SplitMaximalTorus.RootGroups.surjective_iff_surjective_comp_coordinateMap`: the closed
   immersion criterion.
@@ -69,16 +67,15 @@ variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
 
 /-- **A multiple of a root vector in the kernel of a differential is killed by the coroot.** Let
 `φ : G → G'` be a homomorphism whose restriction to `T` is a closed immersion, and suppose that
-`dφ(c e_i) = 0` for the root vector `e_i`. Then `⟨χ, α_i^∨⟩ c = 0` for all characters `χ` of `T`.
-
-The kernel of `dφ` is a Lie ideal, so it contains `c [e_i, e_{-i}] = c dα_i^∨(1)`. Since `χ` extends
-to a function on `G'`, its derivative `⟨χ, α_i^∨⟩ c` along this vector vanishes. -/
+`dφ(c e_i) = 0` for the root vector `e_i`. Then `⟨χ, α_i^∨⟩ c = 0` for all characters `χ` of `T`. -/
 theorem coroot'_smul_eq_zero_of_derivationComp_eq_zero
     (hf : Function.Surjective (f ≫ T.coordinateMap).hom) {i : ι} {A : Type*} [CommRing A]
     [Algebra R A] {c : A}
     (hc : derivationComp (B := A) f.hom
       (c • derivationComp (B := A) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1)) = 0)
     (χ : ULift.{u} (Fin r) →₀ ℤ) : P.coroot' i χ • c = 0 := by
+  -- The kernel of `dφ` is a Lie ideal, so it contains `c [e_i, e_{-i}] = c dα_i^∨(1)`. Since `χ`
+  -- extends to a function on `G'`, its derivative `⟨χ, α_i^∨⟩ c` along this vector vanishes.
   obtain ⟨h, hh⟩ := hf (MonoidAlgebra.single (.ofAdd χ) 1)
   -- The multiple `c dα_i^∨(1)` of the bracket is the value `dα_i^∨(c)` of the differential.
   have hsmul : c • derivationComp (B := A) (T.cocharacter P (P.coroot i))
@@ -165,18 +162,6 @@ variable {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
   (D : T.RootGroups P) {f : H' ⟶ H}
 
 include D in
-/-- **Central subgroups lie in the torus.** In a smooth connected group with a system of root groups
-for a split maximal torus `T`, every closed central subgroup is contained in `T`. -/
-theorem definingIdeal_le_of_isCentral {I : HopfIdeal k H} (hI : I.IsCentral) :
-    T.definingIdeal ≤ I := by
-  refine fun z hz ↦ BialgHom.kerOfSurjective_le_of_isCentral T.surjective (fun x hx ↦ ?_) hI
-    ((HopfIdeal.mem_kerOfSurjective _ _).mpr ((T.mem_definingIdeal z).mp hz))
-  obtain ⟨y, rfl⟩ := D.adjointWeightSpace_one.le hx
-  rw [BialgHom.lieSubalgebra_kerOfSurjective, Derivation.cotangentLinearEquiv_dualCotangentMap,
-    ← derivationCompLieHom_apply]
-  exact LieHom.mem_range_self _ _
-
-include D in
 /-- **The closed immersion criterion over a field.** Let `G` be a smooth connected affine group over
 a field `k` with a system of root groups for a split maximal torus `T`, and let `φ : G → G'` be a
 homomorphism to an affine group whose restriction to `T` is a closed immersion. If `k` has
@@ -191,15 +176,10 @@ theorem surjective_of_surjective_comp_coordinateMap
     Function.Surjective f.hom := by
   refine f.surjective_of_kernelHopfIdeal_eq_augmentation ?_
   have hinj : Function.Injective (derivationCompLieHom (B := k) f.hom) := by
-    have h := D.dualCotangentMap_injective hf fun i ↦
+    rw [funext (derivationCompLieHom_apply f.hom), ← f.hom.dualCotangentMap_injective_iff]
+    exact D.dualCotangentMap_injective hf fun i ↦
       ((P.exists_intCast_coroot'_ne_zero_iff i).mpr (hP.imp_right (· i))).imp
         fun _ ↦ mem_nonZeroDivisors_of_ne_zero
-    intro x y hxy
-    let e (K : _root_.CommHopfAlgCat.{u} k) :=
-      Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)
-    refine (e H).symm.injective (h ((e H').injective ?_))
-    simpa only [e, Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply,
-      derivationCompLieHom_apply] using hxy
   have := moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective hinj
   have hetale := (algebraEtale_quotient_kernelHopfIdeal_iff f).mpr hinj
   have : IsReduced (H ⧸ (kernelHopfIdeal f).toIdeal) :=
@@ -207,12 +187,10 @@ theorem surjective_of_surjective_comp_coordinateMap
   have hcentral : (kernelHopfIdeal f).IsCentral :=
     (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isReduced_of_connectedSpace
   have hle := D.definingIdeal_le_of_isCentral hcentral
-  have haug := kernelHopfIdeal_eq_augmentation_of_surjective _ hf
-  rw [kernelHopfIdeal_comp, ← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff
-    T.coordinateMap.hom T.surjective, HopfIdeal.comapOfSurjective_map,
-    HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr] at haug
-  · exact haug
-  · exact fun z hz ↦ hle ((T.mem_definingIdeal z).mpr ((HopfIdeal.mem_kerOfSurjective _ _).mp hz))
+  rw [T.definingIdeal_eq_kerOfSurjective] at hle
+  have haug := (kernelHopfIdeal_comp_eq_augmentation_iff f T.surjective).mp
+    (kernelHopfIdeal_eq_augmentation_of_surjective _ hf)
+  rwa [sup_eq_left.mpr hle] at haug
 
 include D in
 /-- The closed immersion criterion as an equivalence: under the assumptions of

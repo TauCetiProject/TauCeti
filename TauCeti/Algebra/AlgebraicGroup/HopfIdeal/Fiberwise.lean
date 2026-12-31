@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.LocalProperties.Fiber
@@ -70,11 +71,6 @@ theorem eq_augmentation_of_forall_residueField (J : HopfIdeal R H)
   have hκ := J.baseChangeHopfIdeal_eq_augmentation_of_algHom
     (Ideal.ResidueField.mapₐ (q.asIdeal.comap (algebraMap R N)) q.asIdeal (Algebra.ofId R N) rfl)
     (h (q.comap (algebraMap R N)))
-  have hcounit (y : κ ⊗[R] N) : Coalgebra.counit (R := κ) y =
-      AlgebraTensorModule.rid R κ κ ((Coalgebra.counit (R := R) (A := N)).baseChange κ y) := by
-    induction y with
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | tmul a x => simp
   -- The fibre of `N` over `κ` is trivial, so its counit is injective.
   have hinj : Function.Injective ((Coalgebra.counit (R := R) (A := N)).baseChange κ) := by
     refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
@@ -83,7 +79,8 @@ theorem eq_augmentation_of_forall_residueField (J : HopfIdeal R H)
     rw [← mem_baseChangeHopfIdeal_iff, hκ, mem_augmentation,
       ← CoalgHomClass.counit_comp_apply (baseChangeMap (K := κ) (H.mkQuotient J)).hom]
     -- The coalgebra underlying `baseChange (H.quotient J)` is by definition `κ ⊗ N`.
-    exact (hcounit _).trans (by rw [hz, map_zero])
+    refine (TauCeti.Coalgebra.baseChange_counit_eq_rid κ _).trans ?_
+    rw [← LinearMap.baseChange_eq_lTensor, hz, map_zero]
   have hI : I.restrictScalars R = LinearMap.ker (Coalgebra.counit (R := R) (A := N)) := by
     ext x
     simp [I]

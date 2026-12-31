@@ -22,9 +22,10 @@ is divisible by two in the cocharacter lattice, then the kernel of `φ` is trivi
 closed immersion as soon as it is finite.
 
 This is the part of the criterion of Prasad and Yu that concerns the fibres. Finiteness of `φ` is
-not proved here. It follows from their theorem, which says that `φ` is a closed immersion, under
-additional hypotheses: `O` is a discrete valuation ring, `G` is reductive, `G'` is of finite type,
-and there is a condition on the geometric generic fibre.
+not proved here. It follows from their theorem, which says that `φ` is a closed immersion if `O` is
+a discrete valuation ring, `G` is reductive, `G'` is of finite type, and either the residue
+characteristic is not two or the geometric generic fibre of `G` has no normal subgroup isomorphic to
+`SO_{2n+1}` with `n ≥ 1`.
 
 The argument has three steps.
 

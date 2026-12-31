@@ -533,33 +533,31 @@ theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
 
 /-- **Injectivity of a differential can be tested on the weight spaces.** Let `D(M) → K → G` be
 homomorphisms. The differential `Lie K → Lie G` is injective exactly when it is injective on every
-weight space of `D(M)` on `Lie K`. Only the cotangent space of `K` has to be finite projective.
-
-The differential commutes with the adjoint action of the universal point of `D(M)`, which
-multiplies the component of weight `α` by the basis element `[α]` of `R[M]`. So if the images of the
-components add up to zero, then each of them is zero. -/
+weight space of `D(M)` on `Lie K`. Only the cotangent space of `K` has to be finite projective. -/
 theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn {H' : Type*}
     [CommRing H'] [HopfAlgebra R H'] (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R M) :
     Function.Injective (dualCotangentMap φ) ↔
       ∀ α, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α) := by
   classical
   refine ⟨fun h _ ↦ h.injOn, fun h ↦ (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  let B := MonoidAlgebra R M
-  let u := pointInCounitAlgebra B (toConv π.toAlgHom)
+  -- The differential commutes with the adjoint action of the universal point of `D(M)`, which
+  -- multiplies the component of weight `α` by the basis element `[α]` of `R[M]`. So if the images
+  -- of the components add up to zero, then each of them is zero.
+  let u := pointInCounitAlgebra (MonoidAlgebra R M) (toConv π.toAlgHom)
   obtain ⟨y, rfl⟩ := (isInternal_adjointWeightSpace π).2 x
   -- `d α` is the image in `Lie G` of the component of weight `α`.
   let d (α : M) := derivationComp φ (cotangentLinearEquiv (B := R) (y α).val)
   -- The universal point of `D(M)` multiplies this component by the basis element `[α]`.
   have hsum : ∑ α ∈ y.support, MonoidAlgebra.single α (1 : R) •
-      mapValue (Algebra.ofId R B) (d α) = 0 := by
+      mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α) = 0 := by
     calc
-      _ = ∑ α ∈ y.support, derivationCompLieHom φ (adDerivationLieEquiv B u
-          (mapValue (Algebra.ofId R B) (cotangentLinearEquiv (B := R) (y α).val))) := by
+      _ = ∑ α ∈ y.support, derivationCompLieHom φ (adDerivationLieEquiv _ u
+          (mapValue (Algebra.ofId R _) (cotangentLinearEquiv (B := R) (y α).val))) := by
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [adDerivationLieEquiv_apply,
           (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property, _root_.map_smul,
           derivationCompLieHom_apply, mapValue_derivationComp]
-      _ = derivationCompLieHom φ (adDerivationLieEquiv B u (mapValue (Algebra.ofId R B)
+      _ = derivationCompLieHom φ (adDerivationLieEquiv _ u (mapValue (Algebra.ofId R _)
           (cotangentLinearEquiv (B := R) (∑ α ∈ y.support, (y α).val)))) := by
         simp only [map_sum]
       _ = 0 := by
@@ -568,17 +566,12 @@ theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn {H' : Type*}
           ← mapValue_derivationComp, ← cotangentLinearEquiv_dualCotangentMap, hx, map_zero,
           map_zero, ← adDerivationLieEquiv_apply, map_zero]
   have hcoeff (α β : M) : mapValueLinear (Comodule.monoidCoeff R M β)
-      (MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R B) (d α)) =
+      (MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α)) =
         if α = β then d α else 0 := by
-    ext a
-    apply (Bialgebra.CounitAlgebra.algEquivSelf R H' R).injective
-    rw [algEquivSelf_mapValueLinear_apply, algEquivSelf_derivation_smul_apply, mapValue_apply,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, MonoidAlgebra.coe_algebraMap,
-      Function.comp_apply, MonoidAlgebra.single_mul_single, Comodule.monoidCoeff_apply,
-      MonoidAlgebra.coeff_single, mul_one, one_mul]
     rcases eq_or_ne α β with rfl | hαβ
-    · rw [Finsupp.single_eq_same, ite_eq_left rfl, Algebra.algebraMap_self_apply]
-    · rw [Finsupp.single_eq_of_ne' hαβ, ite_eq_right hαβ, zero_apply, map_zero]
+    · simp
+    · ext
+      simp [hαβ, hαβ.symm]
   suffices y = 0 by rw [this, map_zero]
   refine DFinsupp.ext fun β ↦ Subtype.ext (h β (y β).property (zero_mem _) ?_)
   rw [DFinsupp.zero_apply, ZeroMemClass.coe_zero, map_zero]
