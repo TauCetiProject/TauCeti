@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.StrictWidth
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 import TauCeti.RingTheory.LaurentSeries.Ramified
 
 /-!
@@ -76,7 +76,8 @@ open TauCeti.ModularForm in
 /-- For a holomorphic form, the Tate order with zero convention equals gcd(c,N) times
 the integral order of the corresponding cusp translation orbit of the analytic avatar. -/
 theorem order_apply_cuspTateMarkedCurve (f : weakArithmeticForms ℂ N k)
-    {F : ModularForm (Gamma1 N) k} (hF : ⇑F = analyticAvatar k f.val) (γ : SL(2, ℤ)) :
+    {A : Type*} [FunLike A ℍ ℂ] [ModularFormClass A ((Gamma1 N).map (mapGL ℝ)) k]
+    {F : A} (hF : ⇑F = analyticAvatar k f.val) (γ : SL(2, ℤ)) :
     HahnSeries.order
         (f.val (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ)) =
       (Int.gcd (γ 1 0) N : ℤ) * orderAtCuspTranslationOrbit F
@@ -97,8 +98,6 @@ theorem order_apply_cuspTateMarkedCurve (f : weakArithmeticForms ℂ N k)
   rw [laurentQExpansion_of_analyticAt ha, PowerSeries.order_coe, PNat.mk_coe]
   rw [orderAtCuspTranslationOrbit_mk, he, qExpansionOrderAtCusp_def]
   rw [_root_.SlashInvariantForm.quotientFunc_mk, MonoidHom.coe_rangeRestrict, map_inv,
-    inv_inv, _root_.ModularForm.SL_slash]
-  -- The coercion to GL₂(ℝ) is mapGL evaluated at γ.
-  rfl
+    inv_inv, _root_.ModularForm.SL_slash, coe_GL_eq_mapGL]
 
 end TauCeti
