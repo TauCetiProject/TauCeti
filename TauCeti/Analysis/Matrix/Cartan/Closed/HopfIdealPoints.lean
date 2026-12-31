@@ -20,7 +20,7 @@ inverse-transpose coordinate automorphism maps `I` onto itself. Its real points
 `G(ℝ) = TauCeti.GeneralLinear.hopfIdealPointsSubgroup n I ℝ` form a closed subgroup of `GLₙ(ℝ)`
 (`TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`) with finitely many connected components
 (`TauCeti.GeneralLinear.instFiniteConnectedComponentsHopfIdealPointsSubgroup` together with
-`TauCeti.PointTopology.instFiniteConnectedComponentsRealPoints`), stable under the transpose
+`TauCeti.PointTopology.instFiniteConnectedComponentsPoints`), stable under the transpose
 (`TauCeti.GeneralLinear.star_mem_hopfIdealPointsSubgroup`). So `G(ℝ)` is a global matrix-cover
 model of itself (`TauCeti.FiniteCartanMatrixModel.hopfIdealPoints`), and the whole Cartan theory
 of such models applies to it:
