@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.Minpoly.ConjRootClass
+
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.Algebra.Ring.Action.End
+import TauCeti.RingTheory.Invariant.Minpoly
 
 /-!
 # The minimal polynomial of a primitive element of a Galois extension
@@ -17,9 +20,12 @@ each once, and
 
 `(minpoly K x).map (algebraMap K L) = ∏ σ : Gal(L/K), (X - C (σ x))`.
 
-Differentiating and evaluating at `x` kills every summand with a factor `X - C x` and leaves
+The derivative at `x` satisfies
 
 `(minpoly K x)' (x) = ∏_{σ ≠ 1} (x - σ x)`.
+
+These are the primitive-element cases of the formulas for an injective orbit map in
+`TauCeti.RingTheory.Invariant.Minpoly`.
 
 This is the form in which the derivative of the minimal polynomial enters the theory of the
 different: for a Galois extension of local fields it expresses the different exponent as a sum
@@ -49,19 +55,10 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 extension `L/K` is `∏ σ : Gal(L/K), (X - C (σ x))`. -/
 theorem minpoly_map_eq_prod_X_sub_C_of_adjoin_eq_top {x : L} (hx : K⟮x⟯ = ⊤) :
     (minpoly K x).map (algebraMap K L) = ∏ σ : L ≃ₐ[K] L, (X - C (σ x)) := by
-  classical
-  -- An automorphism is determined by its value at the generator `x`.
-  have hinj : Function.Injective fun σ : L ≃ₐ[K] L ↦ σ x := fun σ τ h ↦
-    AlgEquiv.coe_toAlgHom_injective <| AlgHom.ext_of_adjoin_eq_top
-      ((adjoin_eq_top_iff_of_isAlgebraic fun y _ ↦ IsAlgebraic.of_finite K y).1 hx)
-      (Set.eqOn_singleton.2 h)
-  -- The conjugacy class of `x` is its Galois orbit.
-  have hcarrier : (ConjRootClass.mk K x).carrier.toFinset =
-      Finset.univ.image fun σ : L ≃ₐ[K] L ↦ σ x := by
-    ext y
-    simp [ConjRootClass.mem_carrier, isConjRoot_iff_exists_algEquiv]
-  rw [← ConjRootClass.minpoly_mk, ConjRootClass.minpoly.map_eq_prod, hcarrier,
-    Finset.prod_image hinj.injOn]
+  have hinj := smul_left_injective_of_adjoin_singleton_eq_top (G := Gal(L/K))
+    (IntermediateField.adjoin_eq_top_iff.mp hx)
+  simpa only [_root_.MulSemiringAction.charpoly_eq, AlgEquiv.smul_def] using
+    MulSemiringAction.map_minpoly_eq_charpoly_of_smul_left_injective (R := K) (G := Gal(L/K)) hinj
 
 /-- The derivative of the minimal polynomial of a primitive element `x` of a finite Galois
 extension, evaluated at `x`, is `∏_{σ ≠ 1} (x - σ x)`. -/
@@ -69,13 +66,10 @@ theorem aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top [DecidableEq (L ≃ₐ
     (hx : K⟮x⟯ = ⊤) :
     aeval x (derivative (minpoly K x)) =
       ∏ σ ∈ Finset.univ.erase (1 : L ≃ₐ[K] L), (x - σ x) := by
-  rw [← eval_map_algebraMap, ← derivative_map,
-    minpoly_map_eq_prod_X_sub_C_of_adjoin_eq_top hx, derivative_prod_finset, eval_finsetSum,
-    Fintype.sum_eq_single 1]
-  · simp [eval_prod]
-  · -- For `σ ≠ 1`, the summand still contains the factor `X - C x`, which vanishes at `x`.
-    intro σ hσ
-    simp only [derivative_X_sub_C, mul_one, eval_prod, eval_sub, eval_X, eval_C]
-    exact Finset.prod_eq_zero (Finset.mem_erase.2 ⟨Ne.symm hσ, Finset.mem_univ 1⟩) (by simp)
+  have hinj := smul_left_injective_of_adjoin_singleton_eq_top (G := Gal(L/K))
+    (IntermediateField.adjoin_eq_top_iff.mp hx)
+  simpa only [AlgEquiv.smul_def] using
+    MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_smul_left_injective
+      (R := K) (G := Gal(L/K)) hinj
 
 end TauCeti

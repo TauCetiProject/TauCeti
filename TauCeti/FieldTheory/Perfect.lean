@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.RingTheory.Perfect.Action
 import TauCeti.RingTheory.Perfect.Basic
@@ -44,6 +45,9 @@ perfectness of residue fields is deduced from finiteness of power classes.
 * `TauCeti.FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
   perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
+* `Polynomial.derivative_eq_zero_iff_exists_pow_eq`: over a perfect ring of prime characteristic
+  `p`, the polynomials with zero derivative are the `p`-th powers.
+  `Polynomial.map_frobeniusEquiv_symm_contract_pow` gives the root by its coefficients.
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
   not a `p`-th power.
 * `TauCeti.perfectField_of_finite_quotient_range_powMonoidHom`: a field of exponential
@@ -96,6 +100,30 @@ theorem Irreducible.nodup_aroots {F : Type*} [Field F] [PerfectField F] {P : F[X
     (hP : Irreducible P) (L : Type*) [CommRing L] [IsDomain L] [Algebra F L] :
     (P.aroots L).Nodup :=
   nodup_roots (PerfectField.separable_of_irreducible hP).map
+
+namespace Polynomial
+
+variable {R : Type*} [CommSemiring R] (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p]
+  {f : R[X]}
+
+/-- Over a perfect ring of prime characteristic `p`, the derivative of a polynomial vanishes
+exactly when the polynomial is a `p`-th power. -/
+theorem derivative_eq_zero_iff_exists_pow_eq : derivative f = 0 ↔ ∃ h : R[X], h ^ p = f := by
+  refine ⟨fun hf ↦ exists_pow_eq_of_derivative_eq_zero p hf fun n ↦
+    ⟨(frobeniusEquiv R p).symm (f.coeff n), frobeniusEquiv_symm_pow_p ..⟩, ?_⟩
+  rintro ⟨h, rfl⟩
+  simp [derivative_pow]
+
+/-- Over a perfect ring of prime characteristic `p`, a polynomial `f` with zero derivative is the
+`p`-th power of the polynomial whose `i`-th coefficient is the `p`-th root of the coefficient of
+`f` of index `i * p`. -/
+theorem map_frobeniusEquiv_symm_contract_pow (hf : derivative f = 0) :
+    ((contract p f).map ((frobeniusEquiv R p).symm : R →+* R)) ^ p = f := by
+  obtain ⟨h, rfl⟩ := (derivative_eq_zero_iff_exists_pow_eq p).mp hf
+  rw [← polynomial_expand_eq, ← map_frobenius_expand, map_expand,
+    contract_expand (hp := (Fact.out : p.Prime).ne_zero)]
+
+end Polynomial
 
 namespace TauCeti
 

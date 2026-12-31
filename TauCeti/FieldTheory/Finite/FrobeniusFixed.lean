@@ -180,8 +180,11 @@ instance isInvariant_zpowers_frobenius (F E : Type*) [Field F] [Fintype F] [Fiel
     [Algebra F E] [Algebra.IsAlgebraic F E] :
     Algebra.IsInvariant F E
       (Subgroup.zpowers (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E)) where
-  isInvariant x hx := (pow_card_eq_self_iff_mem_range_algebraMap x).mp
-    (hx ⟨_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E, Subgroup.mem_zpowers _⟩)
+  isInvariant x hx := by
+    have h := hx ⟨_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E, Subgroup.mem_zpowers _⟩
+    rw [Subgroup.mk_smul, AlgEquiv.smul_def,
+      _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] at h
+    exact (pow_card_eq_self_iff_mem_range_algebraMap (K := F) x).mp h
 
 /-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
 `u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For

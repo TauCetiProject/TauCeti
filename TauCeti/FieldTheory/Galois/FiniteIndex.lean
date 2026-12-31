@@ -24,8 +24,10 @@ separable, its roots are the orbit, and its degree is the index of the stabilize
 In particular, whenever `M` is algebraic over `M^U`, the extension `M / M^U` is Galois
 (`IntermediateField.isGalois_fixedField_of_isAlgebraic`). This is Artin's description of the
 minimal polynomial over the fixed field of a finite group, with finiteness of the group replaced by
-finiteness of a single orbit. These statements are the case of the fixed field in
-`TauCeti.FieldTheory.Galois.FiniteOrbit`, which treats every group acting on a field.
+finiteness of a single orbit. The integrality criterion is the fixed-field case of
+`TauCeti.RingTheory.Invariant.Orbit.Finite`. The minimal polynomial, root set, degree and
+separability statements specialize `TauCeti.RingTheory.Invariant.Minpoly`. The Galois statement
+specializes `TauCeti.FieldTheory.Galois.FiniteOrbit`.
 
 For subgroups `V ≤ U` with `[U : V]` finite, every element of `M^V` has stabilizer containing
 `V`, so its degree over `M^U` divides `[U : V]`. By the primitive element theorem `M^V / M^U` is
@@ -119,10 +121,9 @@ theorem isSeparable_extendScalars_fixedField (hVU : V ≤ U)
 private theorem isIntegral_extendScalars_fixedField (hVU : V ≤ U) (h : V.relIndex U ≠ 0) :
     Algebra.IsIntegral (fixedField U) (extendScalars (fixedField_le hVU)) :=
   ⟨fun y ↦ by
-    rw [← isIntegral_algHom_iff (val _) (val _).injective]
-    have hint := TauCeti.Algebra.IsInvariant.isIntegral_of_finite_orbit
-      (B := M) (G := U) (x := (y : M)) (fixedField U) (finite_orbit_of_mem_fixedField y.property h)
-    exact hint⟩
+    rw [← isIntegral_algHom_iff (val _) (val _).injective, IntermediateField.coe_val]
+    exact TauCeti.Algebra.IsInvariant.isIntegral_of_finite_orbit
+      (B := M) (G := U) (x := (y : M)) (fixedField U) (finite_orbit_of_mem_fixedField y.property h)⟩
 
 /-- **A subgroup of finite index has a finite fixed field**: if `V ≤ U` has finite index, then
 `M^V` is a finite extension of `M^U`. -/
