@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.SectionAtlas
 public import TauCeti.Topology.FiberBundle.Principal.Reduction
@@ -31,6 +32,9 @@ subbundle which induces `P`:
   structure does not depend on the local sections, and its inclusion into `P` is `C^n`;
 * the extension of its structure group along `H → G` is `P`, by `[p, g] ↦ p · g`
   (`TauCeti.PrincipalBundle.IsContMDiffReduction.extendDiffeomorph`).
+
+The inclusion of the bundle into `P` is `C^n`, and its extension is `P`, as soon as the inclusion of
+`H` into `G` is `C^n`.
 
 Conversely, for a homomorphism `ψ : K → G`, the image of a `C^n` map to `P` from a `C^n` principal
 `K`-bundle `Q` over the same base, equivariant along `ψ`, is a `C^n` reduction to the range of `ψ`
@@ -129,55 +133,6 @@ end IsContMDiffReduction
 
 variable {IB IG} {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
 
-/-- **The only reduction to the whole group is the whole bundle.** -/
-@[simp]
-theorem isContMDiffReduction_top_iff [PrincipalBundle G P] [ContMDiffFiberBundle n G P IB IG] :
-    IsContMDiffReduction IB IG n (⊤ : Subgroup G) S ↔ S = univ := by
-  refine ⟨fun h ↦ eq_univ_of_forall fun ⟨b, p⟩ ↦ ?_, ?_⟩
-  · obtain ⟨q, hq⟩ := h.exists_mk_mem b
-    simpa only [TotalSpace.smul_mk, smul_division] using
-      h.op_smul_mem _ hq (division G q p) (Subgroup.mem_top _)
-  · rintro rfl
-    have := fun b ↦ nonempty_fiber_of_nonempty G P b
-    refine ⟨fun _ _ _ ↦ by simp, fun b₀ ↦ ⟨(trivializationAt G P b₀).baseSet,
-      (trivializationAt G P b₀).open_baseSet, mem_baseSet_trivializationAt G P b₀,
-      fun b ↦ (trivializationAt G P b₀).symm b 1, fun _ _ ↦ mem_univ _, ?_⟩⟩
-    simpa only [preferredSection_def] using
-      contMDiffOn_preferredSection (n := n) (G := G) (P := P) (IB := IB) (IG := IG) b₀
-
-/-- **Reductions to the trivial subgroup are global sections.** A set of points of `P` is a `C^n`
-reduction to the trivial subgroup exactly when it is the image of a `C^n` global section. -/
-theorem isContMDiffReduction_bot_iff [PrincipalBundle G P] :
-    IsContMDiffReduction IB IG n (⊥ : Subgroup G) S ↔
-      ∃ σ : ∀ b, P b, ContMDiff IB (IB.prod IG) n (fun b ↦ homeomorph G P ⟨b, σ b⟩) ∧
-        S = range fun b ↦ (⟨b, σ b⟩ : TotalSpace G P) := by
-  constructor
-  · intro h
-    -- Each fibre of `S` is a single point.
-    have huniq {b : B} {p q : P b} (hp : (⟨b, p⟩ : TotalSpace G P) ∈ S)
-        (hq : (⟨b, q⟩ : TotalSpace G P) ∈ S) : p = q := by
-      have hpq := (h.op_smul_mem_iff _ hp (division G p q)).1 <| by
-        rwa [TotalSpace.smul_mk, smul_division]
-      rw [← smul_division (G := G) p q, Subgroup.mem_bot.1 hpq, op_one, one_smul]
-    choose σ hσ using h.exists_mk_mem
-    refine ⟨σ, fun b₀ ↦ ?_, ext fun ⟨b, p⟩ ↦ ⟨fun hp ↦ ⟨b, by rw [huniq hp (hσ b)]⟩, ?_⟩⟩
-    · obtain ⟨U, hU, hb, τ, hτS, hτ⟩ := h.exists_contMDiffOn_section b₀
-      refine (hτ.contMDiffAt (hU.mem_nhds hb)).congr_of_eventuallyEq ?_
-      filter_upwards [hU.mem_nhds hb] with b hb
-      rw [huniq (hσ b) (hτS b hb)]
-    · rintro ⟨b, hb⟩
-      exact hb ▸ hσ b
-  · rintro ⟨σ, hσ, rfl⟩
-    refine ⟨?_, fun b₀ ↦ ⟨univ, isOpen_univ, mem_univ _, σ, fun b _ ↦ mem_range_self b,
-      hσ.contMDiffOn⟩⟩
-    rintro _ ⟨b, rfl⟩ g
-    rw [Subgroup.mem_bot, TotalSpace.smul_mk]
-    refine ⟨?_, fun hg ↦ ⟨b, by rw [hg, op_one, one_smul]⟩⟩
-    rintro ⟨b', hb'⟩
-    obtain rfl : b' = b := congrArg TotalSpace.proj hb'
-    rw [← op_smul_eq_op_smul_iff (x := σ b'), op_one, one_smul]
-    exact (TotalSpace.mk_injective _ hb').symm
-
 /-- **The image of an equivariant map of principal bundles is a reduction.** Let `ψ : K → G` be a
 homomorphism, `Q` a `C^n` principal `K`-bundle over the base of `P`, and `φ : Q → P` a `C^n` map of
 fibres which is equivariant along `ψ`. Then the image of `φ` is a `C^n` reduction to the range of
@@ -213,6 +168,55 @@ theorem isContMDiffReduction_range [PrincipalBundle G P]
       fun b _ ↦ ⟨⟨b, _⟩, rfl⟩, ?_⟩
     exact (hφc.comp_contMDiffOn (contMDiffOn_preferredSection b₀)).congr fun b _ ↦ by
       rw [Function.comp_apply, preferredSection_def, fiberwiseMap_homeomorph]
+
+/-- **The only reduction to the whole group is the whole bundle.** -/
+@[simp]
+theorem isContMDiffReduction_top_iff [PrincipalBundle G P] [ContMDiffFiberBundle n G P IB IG] :
+    IsContMDiffReduction IB IG n (⊤ : Subgroup G) S ↔ S = univ := by
+  refine ⟨fun h ↦ eq_univ_of_forall fun ⟨b, p⟩ ↦ ?_, ?_⟩
+  · obtain ⟨q, hq⟩ := h.exists_mk_mem b
+    simpa only [TotalSpace.smul_mk, smul_division] using
+      h.op_smul_mem _ hq (division G q p) (Subgroup.mem_top _)
+  · rintro rfl
+    -- `P` is the image of its identity map.
+    have h := isContMDiffReduction_range (n := n) (IB := IB) (IG := IG) (IK := IG)
+      (ψ := MonoidHom.id G) (φ := fun b ↦ (id : P b → P b)) (fun _ _ _ ↦ rfl)
+      (by simpa only [fiberwiseMap_id] using contMDiff_id)
+    rw [MonoidHom.range_eq_top.2 fun g ↦ ⟨g, rfl⟩] at h
+    simpa only [id_eq, TotalSpace.eta, range_id'] using h
+
+/-- **Reductions to the trivial subgroup are global sections.** A set of points of `P` is a `C^n`
+reduction to the trivial subgroup exactly when it is the image of a `C^n` global section. -/
+theorem isContMDiffReduction_bot_iff [PrincipalBundle G P] :
+    IsContMDiffReduction IB IG n (⊥ : Subgroup G) S ↔
+      ∃ σ : ∀ b, P b, ContMDiff IB (IB.prod IG) n (fun b ↦ homeomorph G P ⟨b, σ b⟩) ∧
+        S = range fun b ↦ (⟨b, σ b⟩ : TotalSpace G P) := by
+  constructor
+  · intro h
+    -- Each fibre of `S` is a single point.
+    have huniq {b : B} {p q : P b} (hp : (⟨b, p⟩ : TotalSpace G P) ∈ S)
+        (hq : (⟨b, q⟩ : TotalSpace G P) ∈ S) : p = q := by
+      have hpq := (h.op_smul_mem_iff _ hp (division G p q)).1 <| by
+        rwa [TotalSpace.smul_mk, smul_division]
+      rw [← smul_division (G := G) p q, Subgroup.mem_bot.1 hpq, op_one, one_smul]
+    choose σ hσ using h.exists_mk_mem
+    refine ⟨σ, fun b₀ ↦ ?_, ext fun ⟨b, p⟩ ↦ ⟨fun hp ↦ ⟨b, by rw [huniq hp (hσ b)]⟩, ?_⟩⟩
+    · obtain ⟨U, hU, hb, τ, hτS, hτ⟩ := h.exists_contMDiffOn_section b₀
+      refine (hτ.contMDiffAt (hU.mem_nhds hb)).congr_of_eventuallyEq ?_
+      filter_upwards [hU.mem_nhds hb] with b hb
+      rw [huniq (hσ b) (hτS b hb)]
+    · rintro ⟨b, hb⟩
+      exact hb ▸ hσ b
+  · rintro ⟨σ, hσ, rfl⟩
+    refine ⟨?_, fun b₀ ↦ ⟨univ, isOpen_univ, mem_univ _, σ, fun b _ ↦ mem_range_self b,
+      hσ.contMDiffOn⟩⟩
+    rintro _ ⟨b, rfl⟩ g
+    rw [Subgroup.mem_bot, TotalSpace.smul_mk]
+    refine ⟨?_, fun hg ↦ ⟨b, by rw [hg, op_one, one_smul]⟩⟩
+    rintro ⟨b', hb'⟩
+    obtain rfl : b' = b := congrArg TotalSpace.proj hb'
+    rw [← op_smul_eq_op_smul_iff (x := σ b'), op_one, one_smul]
+    exact (TotalSpace.mk_injective _ hb').symm
 
 end Defs
 
@@ -288,11 +292,29 @@ variable {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsTopologicalGroup G]
   {n : ℕ∞ω} {H : Subgroup G} {S : Set (TotalSpace G P)}
-  [LieGroup IG n G]
   {EH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] {HH : Type*} [TopologicalSpace HH]
   {IH : ModelWithCorners 𝕜 EH HH} [ChartedSpace HH H] [LieGroup IH n H]
   (h : IsContMDiffReduction IB IG n H S)
-  (hH : IsSmoothEmbedding IH IG n (Subtype.val : H → G))
+
+/-- **The inclusion of a `C^n` reduction into `P` is `C^n`**, for a `C^n` Lie group structure on `H`
+whose inclusion into `G` is `C^n`. -/
+theorem contMDiff_fiberwiseMap_val [ContMDiffMul IG n G]
+    (hH : ContMDiff IH IG n (Subtype.val : H → G)) :
+    letI := h.fiberBundle
+    ContMDiff (IB.prod IH) (IB.prod IG) n
+      (fiberwiseMap (F := H) (F' := G) fun b (p : ReductionFiber S b) ↦ p.val) := by
+  let _ := reductionFiberBundle h.isLocallyTrivialReduction
+  let _ := reductionFiberMulAction h.op_smul_mem
+  have := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
+  exact h.sectionAtlas.contMDiff_fiberwiseMap_of_equivariant
+    (fun b p g ↦ coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p)
+    h.contMDiffOn_extendSection_val hH
+
+variable [LieGroup IG n G]
+
+section Embedding
+
+variable (hH : IsSmoothEmbedding IH IG n (Subtype.val : H → G))
 
 include hH
 
@@ -304,21 +326,9 @@ theorem contMDiffFiberBundle :
   let _ := reductionFiberBundle h.isLocallyTrivialReduction
   let _ := reductionFiberMulAction h.op_smul_mem
   have := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
-  exact h.sectionAtlas.contMDiffFiberBundle_of_equivariant hH
+  exact h.sectionAtlas.contMDiffFiberBundle_of_equivariant
     (fun b p g ↦ coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p)
-    h.contMDiffOn_extendSection_val
-
-/-- **The inclusion of a `C^n` reduction into `P` is `C^n`.** -/
-theorem contMDiff_fiberwiseMap_val :
-    letI := h.fiberBundle
-    ContMDiff (IB.prod IH) (IB.prod IG) n
-      (fiberwiseMap (F := H) (F' := G) fun b (p : ReductionFiber S b) ↦ p.val) := by
-  let _ := reductionFiberBundle h.isLocallyTrivialReduction
-  let _ := reductionFiberMulAction h.op_smul_mem
-  have := principalBundle_reductionFiber h.isLocallyTrivialReduction h.op_smul_mem
-  exact h.sectionAtlas.contMDiff_fiberwiseMap_of_equivariant hH
-    (fun b p g ↦ coe_reductionFiberMulAction_smul h.op_smul_mem (op g) p)
-    h.contMDiffOn_extendSection_val
+    h.contMDiffOn_extendSection_val hH.isImmersion
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*} [TopologicalSpace HM]
   {IM : ModelWithCorners 𝕜 EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
@@ -331,8 +341,7 @@ theorem contMDiffWithinAt_totalSpace_iff :
     ContMDiffWithinAt IM (IB.prod IH) n
         (fun x ↦ homeomorph H (ReductionFiber S) ⟨f x, p x⟩) s x₀ ↔
       ContMDiffWithinAt IM (IB.prod IG) n (fun x ↦ homeomorph G P ⟨f x, (p x).val⟩) s x₀ := by
-  have hval := h.contMDiff_fiberwiseMap_val hH
-  have := h.contMDiffFiberBundle hH
+  have hval := h.contMDiff_fiberwiseMap_val (IH := IH) hH.contMDiff
   let _ := h.fiberBundle
   let _ := reductionFiberMulAction h.op_smul_mem
   have := h.principalBundle
@@ -366,7 +375,11 @@ theorem contMDiff_totalSpace_iff :
       ContMDiff IM (IB.prod IG) n (fun x ↦ homeomorph G P ⟨f x, (p x).val⟩) :=
   forall_congr' fun _ ↦ h.contMDiffAt_totalSpace_iff hH
 
+end Embedding
+
 /-! ### A reduction induces the original bundle -/
+
+variable (hH : ContMDiff IH IG n (Subtype.val : H → G))
 
 /-- **A reduction induces the original bundle.** The extension of the bundle of a `C^n` reduction of
 `P` along the inclusion of `H` into `G` is `C^n` diffeomorphic to `P`, by `[p, g] ↦ p · g`. -/

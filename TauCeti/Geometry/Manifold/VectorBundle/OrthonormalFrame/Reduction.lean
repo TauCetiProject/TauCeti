@@ -96,8 +96,8 @@ theorem contMDiffFiberBundle_reductionLift_withSectionAtlas :
   let := d.chartedSpace
   have := d.lieGroup
   exact A.contMDiffFiberBundle_of_equivariant
-    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out)
     (fun _ p g ↦ ReductionFiber.val_smul (op g) p) hA
+    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out).isImmersion
 
 /-- **The inclusion of a reduction with `C^k` local sections into the orthonormal frame bundle is
 `C^k`**, for the atlas determined by the sections. -/
@@ -114,7 +114,7 @@ theorem contMDiff_fiberwiseMap_frameFiber_reductionLift_withSectionAtlas :
       (OrthonormalFrameLift.frameAt_withSectionAtlas _ A p).trans (frameAt_reductionLift hS p)
   rw [h]
   exact A.contMDiff_fiberwiseMap_of_equivariant
-    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out)
     (fun _ p g ↦ ReductionFiber.val_smul (op g) p) hA
+    (d.isSmoothEmbedding_subtypeVal.of_le ENat.LEInfty.out).contMDiff
 
 end TauCeti.OrthonormalFrameBundle

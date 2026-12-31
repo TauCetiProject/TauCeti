@@ -110,12 +110,15 @@ theorem contMDiff_fiberwiseMap_of_comp [Nonempty F] {f : ∀ b, P b → Q b}
 
 section Embedding
 
-variable {G : Type*} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
+omit [LieGroup IH n H]
+
+variable [ContMDiffMul IH n H]
+  {G : Type*} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG n G]
   {S : B → Type*} [TopologicalSpace (TotalSpace G S)] [∀ b, TopologicalSpace (S b)]
   [FiberBundle G S] [∀ b, MulAction Gᵐᵒᵖ (S b)] [PrincipalBundle G S]
-  [ContMDiffFiberBundle n H Q IB IH] {ψ : H → G} (hψ : IsSmoothEmbedding IH IG n ψ)
+  {ψ : H → G} (hψ : IsSmoothEmbedding IH IG n ψ)
   {φ : ∀ b, Q b → S b} (hφ : ∀ b (q : Q b) (h : H), φ b (op h • q) = op (ψ h) • φ b q)
   (hφc : ContMDiff (IB.prod IH) (IB.prod IG) n (fiberwiseMap (F := H) (F' := G) φ))
   {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*} [TopologicalSpace HM]
@@ -140,9 +143,7 @@ theorem contMDiffWithinAt_totalSpace_iff_of_equivariant :
   let σ (b : B) : Q b := (trivializationAt H Q (f x₀)).symm b 1
   have hσ : ContMDiffAt IB (IB.prod IH) n (fun b ↦ homeomorph H Q ⟨b, σ b⟩) (f x₀) := by
     simpa only [preferredSection_def] using
-      (contMDiffOn_preferredSection (n := n) (G := H) (P := Q) (IB := IB) (IG := IH)
-        (f x₀)).contMDiffAt ((trivializationAt H Q (f x₀)).open_baseSet.mem_nhds
-          (mem_baseSet_trivializationAt H Q (f x₀)))
+      contMDiffAt_preferredSection (n := n) (G := H) (P := Q) (IB := IB) (IG := IH) (f x₀)
   have hφσ : ContMDiffAt IB (IB.prod IG) n (fun b ↦ homeomorph G S ⟨b, φ b (σ b)⟩) (f x₀) := by
     simpa only [Function.comp_def, fiberwiseMap_homeomorph] using
       hφc.contMDiffAt.comp (f x₀) hσ
