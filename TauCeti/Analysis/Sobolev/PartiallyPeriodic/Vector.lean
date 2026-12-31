@@ -31,8 +31,10 @@ the inclusion and the weak partial derivatives of such tuples.
   `L²_Λ(ℝᴺ)` is `∫_F v ⬝ᵥ w` for every fundamental domain `F`.
 * `TauCeti.PartiallyPeriodicSobolev.toField_weakDerivVec_ae_eq_fderiv`: the weak partial derivatives
   of an element with `C¹` values are the classical ones.
-* `TauCeti.PartiallyPeriodicSobolev.toField_ae_eq_of_hasDerivAt`: the derivative of a curve in
-  `Hᵏ_Λ(ℝᴺ)` is the pointwise time derivative of its values, wherever that exists.
+* `TauCeti.PartiallyPeriodicSobolev.toField_ae_eq_of_hasDerivAt`: if the values of a
+  differentiable curve in `Hᵏ_Λ(ℝᴺ)` are given near `t` by a field whose time derivative at `t`
+  exists at almost every point, then that time derivative gives the values of the derivative of the
+  curve at `t`, almost everywhere.
 -/
 
 public section
