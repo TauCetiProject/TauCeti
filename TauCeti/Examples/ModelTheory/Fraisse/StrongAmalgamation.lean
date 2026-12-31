@@ -86,9 +86,10 @@ example :
           left_inv := by
             rintro ⟨x, hx⟩
             apply Subtype.ext
-            fin_cases x
-            · exact (hx rfl).elim
-            · rfl
+            rcases x with ⟨x, hx'⟩
+            match x, hx' with
+            | 0, _ => exact (hx rfl).elim
+            | 1, _ => rfl
           right_inv := fun _ => rfl }
       rw [Nat.card_congr e, Nat.card_unique]
     rw [Nat.card_sum, Nat.card_sigma]

@@ -78,16 +78,22 @@ def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   linearOrderAmalgamPred f g q ⊂ linearOrderAmalgamPred f g r ∨
     linearOrderAmalgamPred f g q = linearOrderAmalgamPred f g r ∧ tieLE g q r
 
+omit [LinearOrder A] [Language.order.OrderedStructure A] [Language.order.OrderedStructure B]
+  [Language.order.OrderedStructure C] in
 @[simp]
 theorem linearOrderAmalgamPred_inl (b : B) :
     linearOrderAmalgamPred f g (.inl b) = {a | f a ≤ b} := by
   rw [linearOrderAmalgamPred]
 
+omit [LinearOrder A] [Language.order.OrderedStructure A] [Language.order.OrderedStructure B]
+  [Language.order.OrderedStructure C] in
 @[simp]
 theorem linearOrderAmalgamPred_inr (c : {c : C // c ∉ range g}) :
     linearOrderAmalgamPred f g (.inr c) = {a | g a ≤ (c : C)} := by
   rw [linearOrderAmalgamPred]
 
+omit [LinearOrder A] [LinearOrder B] [LinearOrder C] [Language.order.OrderedStructure A]
+  [Language.order.OrderedStructure B] [Language.order.OrderedStructure C] in
 @[simp]
 theorem linearOrderAmalgamInr_apply_self (a : A) :
     linearOrderAmalgamInr f g (g a) = .inl (f a) := by
@@ -97,6 +103,8 @@ theorem linearOrderAmalgamInr_apply_self (a : A) :
   -- The recovered base point is `a`, since `g` is injective.
   exact congrArg Sum.inl (congrArg f (g.injective (Classical.choose_spec (mem_range.1 h))))
 
+omit [LinearOrder A] [LinearOrder B] [LinearOrder C] [Language.order.OrderedStructure A]
+  [Language.order.OrderedStructure B] [Language.order.OrderedStructure C] in
 @[simp]
 theorem linearOrderAmalgamInr_of_notMem {c : C} (hc : c ∉ range g) :
     linearOrderAmalgamInr f g c = .inr ⟨c, hc⟩ := by
@@ -137,6 +145,7 @@ theorem range_inl_inter_range_linearOrderAmalgamInr :
     exact ⟨⟨f a, rfl⟩, ⟨g a, linearOrderAmalgamInr_apply_self f g a⟩⟩
 
 /-- The cut of the image of a point of the second factor is its cut in that factor. -/
+omit [LinearOrder A] [Language.order.Structure A] [Language.order.OrderedStructure A] in
 @[simp]
 theorem linearOrderAmalgamPred_linearOrderAmalgamInr (c : C) :
     linearOrderAmalgamPred f g (linearOrderAmalgamInr f g c) = {a | g a ≤ c} := by
@@ -147,6 +156,8 @@ theorem linearOrderAmalgamPred_linearOrderAmalgamInr (c : C) :
     exact (HomClass.strictMono f).le_iff_le.trans (HomClass.strictMono g).le_iff_le.symm
   · rw [linearOrderAmalgamInr_of_notMem f g hc, linearOrderAmalgamPred_inr]
 
+omit [LinearOrder A] [Language.order.OrderedStructure A] [Language.order.OrderedStructure B]
+  [Language.order.OrderedStructure C] in
 private theorem amalgamLE_iff (q r : linearOrderAmalgamCarrier (B := B) g) :
     linearOrderAmalgamLE f g q r ↔
       linearOrderAmalgamPred f g q ⊂ linearOrderAmalgamPred f g r ∨
@@ -174,7 +185,7 @@ theorem linearOrderAmalgamLE_inl_inl (b b' : B) :
   rw [amalgamLE_iff]
   refine cut_iff (fun b : B => linearOrderAmalgamPred f g (.inl b)) ?_ b b'
   intro x y h a ha
-  rw [linearOrderAmalgamPred_inl] at ha ⊢
+  simp only [linearOrderAmalgamPred_inl, mem_ofPred_eq] at ha ⊢
   exact le_trans ha h
 
 /-- The order of the amalgam restricts to the order of the second factor. -/
@@ -200,7 +211,9 @@ theorem linearOrderAmalgamLE_inr_inr (c c' : C) :
     constructor
     · rintro (h | ⟨h, _⟩) <;> by_contra hle
       · exact h.2 (hmono (lt_of_not_ge hle).le)
-      · have ha : a ∈ p c' := h ▸ (show a ∈ p (g a) from le_rfl)
+      · have ha : a ∈ ({z | g z ≤ c'} : Set A) := by
+          rw [← h]
+          exact le_refl (g a)
         exact hle ha
     · intro h
       rcases (hmono h).eq_or_ssubset with he | hl
@@ -224,6 +237,7 @@ theorem linearOrderAmalgamLE_inr_inr (c c' : C) :
     exact cut_iff p hmono c c'
 
 /-- When two points from different factors outside the base determine the same cut, the point of
+omit [Language.order.Structure A] [Language.order.OrderedStructure A] in
 the first factor precedes the point of the second. -/
 theorem linearOrderAmalgamLE_inl_inr_of_pred_eq {b : B} {c : {c : C // c ∉ range g}}
     (h : linearOrderAmalgamPred f g (.inl b) = linearOrderAmalgamPred f g (.inr c)) :
@@ -255,6 +269,7 @@ private theorem pred_nested (q r : linearOrderAmalgamCarrier (B := B) g) :
   · exact cuts_nested g f (HomClass.monotone g) (HomClass.monotone f) c b'
   · exact cuts_nested g g (HomClass.monotone g) (HomClass.monotone g) c c'
 
+omit [LinearOrder A] [Language.order.Structure A] [Language.order.OrderedStructure A] in
 private theorem cutOrder_subset {X : Type*} {p : X → Set A} {R : X → X → Prop} {x y : X}
     (h : p x ⊂ p y ∨ p x = p y ∧ R x y) : p x ⊆ p y :=
   h.elim (fun h => h.1) (fun h => h.1.le)
@@ -267,6 +282,8 @@ noncomputable def linearOrderAmalgam :
   classical
   refine
     { le := linearOrderAmalgamLE f g
+      lt := fun q r => linearOrderAmalgamLE f g q r ∧ ¬ linearOrderAmalgamLE f g r q
+      lt_iff_le_not_ge := fun _ _ => Iff.rfl
       le_refl := ?_
       le_trans := ?_
       le_antisymm := ?_
@@ -301,11 +318,15 @@ noncomputable def linearOrderAmalgam :
     · exact (h.2 (cutOrder_subset hrq)).elim
     · rcases hrq with h' | ⟨_, h'⟩
       · exact (h'.2 he.le).elim
-      · rcases q with q | q <;> rcases r with r | r <;> dsimp only [tieLE] at h h'
-        · exact congrArg Sum.inl (le_antisymm h h')
-        · exact h'.elim
-        · exact h.elim
-        · exact congrArg Sum.inr (Subtype.ext (le_antisymm h h'))
+      · cases q with
+        | inl b =>
+          cases r with
+          | inl b' => exact congrArg Sum.inl (le_antisymm h h')
+          | inr c' => exact False.elim h'
+        | inr c =>
+          cases r with
+          | inl b' => exact False.elim h
+          | inr c' => exact congrArg Sum.inr (Subtype.ext (le_antisymm h h'))
   · intro q r
     rw [amalgamLE_iff, amalgamLE_iff]
     have key : ∀ q r : linearOrderAmalgamCarrier (B := B) g,
@@ -330,62 +351,101 @@ noncomputable def linearOrderAmalgam :
 @[simp]
 theorem linearOrderAmalgam_le (q r : linearOrderAmalgamCarrier (B := B) g) :
     @LE.le _ (linearOrderAmalgam f g).toLE q r ↔ linearOrderAmalgamLE f g q r := by
-  rw [linearOrderAmalgam]
+  unfold linearOrderAmalgam
+  -- The order is constructed with the amalgam comparison as its comparison field.
+  exact Iff.rfl
+
+/-- The first-order structure on the amalgam given by its linear order. This order differs from
+the canonical ordering of a sum, which puts every left summand before every right summand. -/
+@[instance_reducible]
+noncomputable def linearOrderAmalgamStructure :
+    Language.order.Structure (linearOrderAmalgamCarrier (B := B) g) :=
+  @orderStructure _ (linearOrderAmalgam f g).toLE
+
+private theorem amalgamStructure_relMap (q r : linearOrderAmalgamCarrier (B := B) g) :
+    @Structure.RelMap _ _ (linearOrderAmalgamStructure f g) 2 (leSymb : Language.order.Relations 2)
+      ![q, r] ↔ linearOrderAmalgamLE f g q r := by
+  unfold linearOrderAmalgamStructure
+  -- The order symbol is interpreted by the comparison supplied to the order structure.
+  exact linearOrderAmalgam_le f g q r
+
+/-- Embed an ordered structure into the amalgam along an injection preserving and reflecting
+its comparison. -/
+private def amalgamEmbeddingOfMap {X : Type w} [LinearOrder X] [Language.order.Structure X]
+    [Language.order.OrderedStructure X] (u : X → linearOrderAmalgamCarrier (B := B) g)
+    (hu : Function.Injective u)
+    (hle : ∀ x y, linearOrderAmalgamLE f g (u x) (u y) ↔ x ≤ y) :
+    letI := linearOrderAmalgamStructure f g
+    X ↪[Language.order] linearOrderAmalgamCarrier (B := B) g :=
+  letI := linearOrderAmalgamStructure f g
+  { toFun := u
+    inj' := hu
+    map_fun' := fun fn => isEmptyElim fn
+    map_rel' := by
+      intro n r x
+      cases r
+      have hx : x = ![x 0, x 1] := by
+        funext i
+        rcases i with ⟨i, hi⟩
+        match i, hi with
+        | 0, _ => simp
+        | 1, _ => simp
+      rw [hx]
+      have hcomp : u ∘ ![x 0, x 1] = ![u (x 0), u (x 1)] := by
+        funext i
+        rcases i with ⟨i, hi⟩
+        match i, hi with
+        | 0, _ => simp
+        | 1, _ => simp
+      rw [hcomp, amalgamStructure_relMap, hle, relMap_leSymb]
+      simp }
+
+private theorem amalgamEmbeddingOfMap_apply {X : Type w} [LinearOrder X]
+    [Language.order.Structure X] [Language.order.OrderedStructure X]
+    (u : X → linearOrderAmalgamCarrier (B := B) g) (hu : Function.Injective u)
+    (hle : ∀ x y, linearOrderAmalgamLE f g (u x) (u y) ↔ x ≤ y) (x : X) :
+    letI := linearOrderAmalgamStructure f g
+    amalgamEmbeddingOfMap f g u hu hle x = u x := by
+  let := linearOrderAmalgamStructure f g
+  rw [amalgamEmbeddingOfMap]
+  -- The constructed embedding has the given function as its underlying function.
+  rfl
 
 /-- The embedding of the first factor into the amalgam, with the amalgam's linear order. -/
 noncomputable def linearOrderAmalgamEmbeddingInl :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     B ↪[Language.order] linearOrderAmalgamCarrier (B := B) g :=
-  letI := linearOrderAmalgam f g
-  letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
-  StrongHomClass.toEmbedding
-    (⟨⟨Sum.inl, Sum.inl_injective⟩, fun {b b'} =>
-      (linearOrderAmalgam_le f g _ _).trans (linearOrderAmalgamLE_inl_inl f g b b')⟩ :
-      B ↪o linearOrderAmalgamCarrier (B := B) g)
+  letI := linearOrderAmalgamStructure f g
+  amalgamEmbeddingOfMap f g Sum.inl Sum.inl_injective (linearOrderAmalgamLE_inl_inl f g)
 
 /-- The embedding of the second factor into the amalgam, with the amalgam's linear order. -/
 noncomputable def linearOrderAmalgamEmbeddingInr :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     C ↪[Language.order] linearOrderAmalgamCarrier (B := B) g :=
-  letI := linearOrderAmalgam f g
-  letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
-  StrongHomClass.toEmbedding
-    (⟨⟨linearOrderAmalgamInr f g, linearOrderAmalgamInr_injective f g⟩, fun {c c'} =>
-      (linearOrderAmalgam_le f g _ _).trans (linearOrderAmalgamLE_inr_inr f g c c')⟩ :
-      C ↪o linearOrderAmalgamCarrier (B := B) g)
+  letI := linearOrderAmalgamStructure f g
+  amalgamEmbeddingOfMap f g (linearOrderAmalgamInr f g) (linearOrderAmalgamInr_injective f g)
+    (linearOrderAmalgamLE_inr_inr f g)
 
 @[simp]
 theorem linearOrderAmalgamEmbeddingInl_apply (b : B) :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     linearOrderAmalgamEmbeddingInl f g b = .inl b := by
-  let := linearOrderAmalgam f g
-  let := orderStructure (linearOrderAmalgamCarrier (B := B) g)
-  rw [linearOrderAmalgamEmbeddingInl, StrongHomClass.toEmbedding_apply]
-  -- The underlying order embedding is the left injection into the sum.
-  rfl
+  let := linearOrderAmalgamStructure f g
+  rw [linearOrderAmalgamEmbeddingInl, amalgamEmbeddingOfMap_apply]
 
 @[simp]
 theorem linearOrderAmalgamEmbeddingInr_apply (c : C) :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     linearOrderAmalgamEmbeddingInr f g c = linearOrderAmalgamInr f g c := by
-  let := linearOrderAmalgam f g
-  let := orderStructure (linearOrderAmalgamCarrier (B := B) g)
-  rw [linearOrderAmalgamEmbeddingInr, StrongHomClass.toEmbedding_apply]
-  -- The underlying order embedding is `linearOrderAmalgamInr`.
-  rfl
+  let := linearOrderAmalgamStructure f g
+  rw [linearOrderAmalgamEmbeddingInr, amalgamEmbeddingOfMap_apply]
 
 /-- The two embeddings into the linear order amalgam agree on the base. -/
 theorem linearOrderAmalgamEmbedding_comp :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     (linearOrderAmalgamEmbeddingInl f g).comp f =
       (linearOrderAmalgamEmbeddingInr f g).comp g := by
-  let := linearOrderAmalgam f g
-  let := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+  let := linearOrderAmalgamStructure f g
   apply Embedding.ext
   intro a
   simp
@@ -393,12 +453,10 @@ theorem linearOrderAmalgamEmbedding_comp :
 /-- The images of the two embeddings into the linear order amalgam meet exactly in the image of
 the base. -/
 theorem range_linearOrderAmalgam_inter :
-    letI := linearOrderAmalgam f g
-    letI := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+    letI := linearOrderAmalgamStructure f g
     range (linearOrderAmalgamEmbeddingInl f g) ∩ range (linearOrderAmalgamEmbeddingInr f g) =
       range ((linearOrderAmalgamEmbeddingInl f g).comp f) := by
-  let := linearOrderAmalgam f g
-  let := orderStructure (linearOrderAmalgamCarrier (B := B) g)
+  let := linearOrderAmalgamStructure f g
   have h1 : ⇑(linearOrderAmalgamEmbeddingInl f g) =
       (Sum.inl : B → linearOrderAmalgamCarrier (B := B) g) :=
     funext (linearOrderAmalgamEmbeddingInl_apply f g)
@@ -417,6 +475,14 @@ namespace FirstOrder.Language
 
 open CategoryTheory Set
 
+/-- A generic type with an explicitly given linear order models the theory of linear orders
+under the corresponding order structure. -/
+private theorem orderStructure_model_of_linearOrder {X : Type w} (lo : LinearOrder X) :
+    @Theory.Model _ X (@orderStructure X lo.toLE) Language.order.linearOrderTheory := by
+  letI := lo
+  letI := orderStructure X
+  infer_instance
+
 /-- **Finite linear orders have strong amalgamation.** Any two embeddings of a finite linear order
 into finite linear orders extend to a finite linear order in which the images meet exactly in the
 image of the base. -/
@@ -433,13 +499,14 @@ theorem strongAmalgamation_finiteLinearOrders :
   let := Language.order.linearOrderOfModels M
   let := Language.order.linearOrderOfModels N
   let := Language.order.linearOrderOfModels P
-  let := linearOrderAmalgam f g
-  let := orderStructure (linearOrderAmalgamCarrier (B := N) g)
-  refine ⟨.of (linearOrderAmalgamCarrier (B := N) g),
+  let := linearOrderAmalgamStructure f g
+  refine ⟨@Bundled.of _ (linearOrderAmalgamCarrier (B := N) g)
+    (linearOrderAmalgamStructure f g),
     linearOrderAmalgamEmbeddingInl f g, linearOrderAmalgamEmbeddingInr f g,
     ?_, linearOrderAmalgamEmbedding_comp f g, range_linearOrderAmalgam_inter f g⟩
   rw [mem_ofPred_eq]
-  exact ⟨inferInstanceAs (Finite (linearOrderAmalgamCarrier (B := N) g)),
-    inferInstanceAs (linearOrderAmalgamCarrier (B := N) g ⊨ Language.order.linearOrderTheory)⟩
+  have hm := orderStructure_model_of_linearOrder (linearOrderAmalgam f g)
+  -- The amalgam structure is the order structure of the amalgam linear order.
+  exact ⟨inferInstanceAs (Finite (linearOrderAmalgamCarrier (B := N) g)), hm⟩
 
 end FirstOrder.Language
