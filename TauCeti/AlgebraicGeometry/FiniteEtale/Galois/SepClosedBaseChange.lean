@@ -129,14 +129,14 @@ theorem isEquivalence_pullback_of_isProper (H : IsPullback g p' p (Spec.algebraM
   { }
 
 /-- **The fundamental group of a proper scheme does not change under extension of a separably
-closed base field.** Let `X` be connected and proper over a separably closed field `k` and `X'` its
-base change to a separably closed extension field `K`. Then `π₁(X', x) → π₁(X, y)` is bijective. The
-characteristic is arbitrary. -/
-theorem mapAutFiber_bijective_of_isProper [ConnectedSpace X] {Ω : Type u} [Field Ω]
+closed base field.** Let `X` be proper over a separably closed field `k` and `X'` its base change to
+a separably closed extension field `K`. Then `π₁(X', x) → π₁(X, y)` is bijective. The characteristic
+is arbitrary. -/
+theorem mapAutFiber_bijective_of_isProper {Ω : Type u} [Field Ω]
     [IsSepClosed Ω] (H : IsPullback g p' p (Spec.algebraMap k K)) {x : Spec (.of Ω) ⟶ X'}
     {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) : Function.Bijective (mapAutFiber g h) :=
-  have := essSurj_pullback_of_isProper H
-  mapAutFiber_bijective_of_isSepClosed_of_essSurj H h
+  have := isEquivalence_pullback_of_isProper H
+  mapAutFiber_bijective_of_isEquivalence g h
 
 end Proper
 
