@@ -38,6 +38,7 @@ attribute [local instance] GeneralLinear.determinantComodule
 
 /-- A loop `g` of `GLₙ` has the bound `a` on the determinant representation exactly when its
 determinant lies in `tᵃ R⟦t⟧`. -/
+@[simp]
 theorem mem_representationBoundedLoops_determinantComodule_iff {n : ℕ} {a : ℤ}
     {g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] R⸨X⸩)} :
     g ∈ representationBoundedLoops k (GeneralLinear.coordinateHopfAlgebra k n) k R a ↔
