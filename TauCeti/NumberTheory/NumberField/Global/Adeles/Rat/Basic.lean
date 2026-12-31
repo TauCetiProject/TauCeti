@@ -59,8 +59,9 @@ theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
         (x Rat.infinitePlace) :=
   -- By definition the left side is the inverse of `realContinuousAlgEquiv` at the value of `x` at
-  -- the default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw` with
-  -- `ContinuousAlgEquiv.coe_mk` fails: the term is not type-correct at the transparency `rw` uses.
+  -- the default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw`
+  -- with `ContinuousAlgEquiv.coe_mk` fails: the term is not type-correct at the transparency `rw`
+  -- uses.
   InfinitePlace.Completion.realContinuousAlgEquiv_symm_apply _ _ _
 
 /-- The inverse of `ℚ_∞ ≃ ℝ` sends a real number to its image in the completion of `ℚ` at the

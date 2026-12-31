@@ -21,8 +21,8 @@ affine algebraic group this gives the finiteness of the component group of its r
 points, independently of a matrix embedding.
 
 It suffices that the coordinate algebra becomes of finite type after base change to `B`.
-It need not be commutative, since `B` is commutative and
-the points are therefore those of the abelianization `RingQuot (TauCeti.commRel A)`.
+It need not be commutative: since `B` is commutative, the points are those of the abelianization
+`RingQuot (TauCeti.commRel A)`.
 The homeomorphism `baseChangeHomeomorph` identifies the original points with those after
 base change. The points over `B` are the real points of the Weil restriction from `B` to `ℝ`, by
 `Algebra.WeilRestriction.basePointsHomeomorph`. Over `ℝ`,
