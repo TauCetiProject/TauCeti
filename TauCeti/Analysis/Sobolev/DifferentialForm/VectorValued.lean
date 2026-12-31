@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
-public import TauCeti.Analysis.Sobolev.DifferentialForm.WeakExtDeriv
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -30,11 +29,11 @@ an identity of alternating forms on `E` with values in `F`. The form `dχ ∧ α
 alternation of `a ↦ Dχ(a) • α`, which lies in degree `k + 1` without reindexing. No coefficient of
 `α` is required to have a weak derivative of its own.
 
-`TauCeti.HasWeakExtDerivOn` is the same notion for real forms on an inner product space, whose
-values lie in the Hilbert space `TauCeti.Covector V k` of the `L²` theory; the two agree
-(`TauCeti.hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn`). The present predicate uses neither an
-inner product on `E` nor real coefficients. It is the coordinate expression, in a chart, of the
-weak exterior derivative of a form on a manifold.
+The predicate uses neither an inner product on `E` nor real coefficients. It is the coordinate
+expression, in a chart, of the weak exterior derivative of a form on a manifold. Its case of real
+forms on an inner product space, with values in the Hilbert space of covectors of the `L²` theory,
+is `HasWeakExtDerivOn` in `TauCeti.Analysis.Sobolev.DifferentialForm.WeakExtDeriv`, whose main
+properties are deduced from the ones here.
 
 ## Main results
 
@@ -44,7 +43,7 @@ weak exterior derivative of a form on a manifold.
 * `TauCeti.HasWeakExtDerivFormOn.ae_eq`: uniqueness almost everywhere.
 * `TauCeti.hasWeakExtDerivFormOn_iff_locally`: locality.
 * `TauCeti.HasWeakFDerivOn.hasWeakExtDerivFormOn`,
-  `TauCeti.hasWeakExtDerivFormOn_extDeriv_of_contDiffOn`: agreement with the alternation of a weak
+  `ContDiffOn.hasWeakExtDerivFormOn_extDeriv`: agreement with the alternation of a weak
   derivative, and with Mathlib's `extDeriv` for `C¹` forms.
 * `TauCeti.hasWeakExtDerivFormOn_constOfIsEmpty_iff`: in degree zero, a weak exterior derivative is
   a weak derivative.
@@ -144,10 +143,8 @@ end HasWeakExtDerivFormOn
 @[simp]
 theorem hasWeakExtDerivFormOn_zero [CompleteSpace F] :
     HasWeakExtDerivFormOn μ Ω (0 : E → E [⋀^Fin k]→L[ℝ] F) 0 := by
-  refine ⟨inferInstance,
-    (integrable_zero E (E [⋀^Fin k]→L[ℝ] F) μ).locallyIntegrable.locallyIntegrableOn _,
-    (integrable_zero E (E [⋀^Fin (k + 1)]→L[ℝ] F) μ).locallyIntegrable.locallyIntegrableOn _,
-    fun χ ↦ ?_⟩
+  refine ⟨inferInstance, locallyIntegrableOn_zero (ε'' := E [⋀^Fin k]→L[ℝ] F),
+    locallyIntegrableOn_zero (ε'' := E [⋀^Fin (k + 1)]→L[ℝ] F), fun χ ↦ ?_⟩
   have h0 (x : E) : alternatizeUncurryFin
       ((fderiv ℝ (χ : E → ℝ) x).smulRight (0 : E [⋀^Fin k]→L[ℝ] F)) = 0 := by
     rw [ContinuousLinearMap.smulRight_zero]
@@ -205,6 +202,29 @@ theorem HasWeakExtDerivFormOn.sub (h : HasWeakExtDerivFormOn μ Ω α β)
     (h' : HasWeakExtDerivFormOn μ Ω α' β') : HasWeakExtDerivFormOn μ Ω (α - α') (β - β') := by
   simpa only [sub_eq_add_neg] using h.add h'.neg
 
+/-- A continuous linear map `L` of the coefficients passes under both integrals of the testing
+identity: for `L ∘ α` and `L ∘ β` they are `L` applied to those for `α` and `β`. -/
+private theorem integral_compContinuousAlternatingMap [CompleteSpace F] [CompleteSpace G]
+    (hα : LocallyIntegrableOn α Ω μ) (hβ : LocallyIntegrableOn β Ω μ) (L : F →L[ℝ] G)
+    (χ : 𝓓(Ω, ℝ)) :
+    ∫ x, χ x • L.compContinuousAlternatingMap (β x) ∂μ =
+        L.compContinuousAlternatingMap (∫ x, χ x • β x ∂μ) ∧
+      ∫ x, alternatizeUncurryFin
+          ((fderiv ℝ (χ : E → ℝ) x).smulRight (L.compContinuousAlternatingMap (α x))) ∂μ =
+        L.compContinuousAlternatingMap
+          (∫ x, alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x)) ∂μ) := by
+  let A := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin (k + 1)) L
+  have h₁ (x : E) : χ x • L.compContinuousAlternatingMap (β x) = A (χ x • β x) :=
+    (A.map_smul (χ x) (β x)).symm
+  have h₂ (x : E) : alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight
+      (L.compContinuousAlternatingMap (α x))) =
+        A (alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x))) := by
+    ext v
+    simp [A, alternatizeUncurryFin_apply, _root_.map_sum]
+  simp only [h₁, h₂]
+  exact ⟨A.integral_comp_comm (χ.integrable_smul hβ), A.integral_comp_comm
+    (χ.integrable_alternatizeUncurryFin_fderiv_smulRight le_top hα)⟩
+
 /-- A continuous linear map `L` of the coefficients carries a weak exterior derivative of `α` to a
 weak exterior derivative of `L ∘ α`. -/
 theorem HasWeakExtDerivFormOn.clm_comp [CompleteSpace G] (h : HasWeakExtDerivFormOn μ Ω α β)
@@ -215,18 +235,10 @@ theorem HasWeakExtDerivFormOn.clm_comp [CompleteSpace G] (h : HasWeakExtDerivFor
   let A (m : ℕ) := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin m) L
   refine ⟨inferInstance, (A k).locallyIntegrableOn_comp h.locallyIntegrableOn,
     (A (k + 1)).locallyIntegrableOn_comp h.locallyIntegrableOn_deriv, fun χ ↦ ?_⟩
-  have h₁ (x : E) : χ x • L.compContinuousAlternatingMap (β x) = A (k + 1) (χ x • β x) :=
-    ((A (k + 1)).map_smul (χ x) (β x)).symm
-  have h₂ (x : E) : alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight
-      (L.compContinuousAlternatingMap (α x))) =
-        A (k + 1) (alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x))) := by
-    ext v
-    simp [A, alternatizeUncurryFin_apply, _root_.map_sum]
-  simp only [h₁, h₂]
-  rw [(A (k + 1)).integral_comp_comm (χ.integrable_smul h.locallyIntegrableOn_deriv),
-    (A (k + 1)).integral_comp_comm
-      (χ.integrable_alternatizeUncurryFin_fderiv_smulRight le_top h.locallyIntegrableOn),
-    h.integral_smul χ, map_neg]
+  obtain ⟨h₁, h₂⟩ := integral_compContinuousAlternatingMap h.locallyIntegrableOn
+    h.locallyIntegrableOn_deriv L χ
+  rw [h₁, h₂, h.integral_smul χ]
+  exact map_neg (A (k + 1)) _
 
 /-- **Scalarization.** For locally integrable forms with values in a Banach space, `β` is a weak
 exterior derivative of `α` exactly when `L ∘ β` is one of `L ∘ α` for every continuous linear
@@ -237,22 +249,12 @@ theorem hasWeakExtDerivFormOn_iff_forall_dual [CompleteSpace F] (hα : LocallyIn
       HasWeakExtDerivFormOn μ Ω (fun x ↦ L.compContinuousAlternatingMap (α x))
         (fun x ↦ L.compContinuousAlternatingMap (β x)) := by
   refine ⟨fun h L ↦ h.clm_comp L, fun h ↦ ⟨inferInstance, hα, hβ, fun χ ↦ ?_⟩⟩
-  have hI := χ.integrable_smul hβ
-  have hI' := χ.integrable_alternatizeUncurryFin_fderiv_smulRight le_top hα
   ext v
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
-  let A := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F ℝ (Fin (k + 1)) L
-  have h₂ (x : E) : alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight
-      (L.compContinuousAlternatingMap (α x))) =
-        A (alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x))) := by
-    ext w
-    simp [A, alternatizeUncurryFin_apply, _root_.map_sum]
-  have h₁ (x : E) : χ x • L.compContinuousAlternatingMap (β x) = A (χ x • β x) :=
-    (A.map_smul (χ x) (β x)).symm
-  have key := (h L).integral_smul χ
-  simp only [h₁, h₂] at key
-  rw [A.integral_comp_comm hI, A.integral_comp_comm hI', ← map_neg] at key
-  exact DFunLike.congr_fun key v
+  obtain ⟨h₁, h₂⟩ := integral_compContinuousAlternatingMap hα hβ L χ
+  have key := DFunLike.congr_fun ((h L).integral_smul χ) v
+  rw [h₁, h₂] at key
+  simpa using key
 
 /-- The testing identity of a weak exterior derivative on tuples of vectors: for every test function
 `χ` and all `v₀, …, v_k`, the integral of `χ β(v₀, …, v_k)` is minus the alternating sum of the
@@ -297,8 +299,7 @@ locally integrable. -/
 theorem _root_.MeasureTheory.LocallyIntegrableOn.hasWeakExtDerivFormOn_zero_of_finrank_le
     [FiniteDimensional ℝ E] [CompleteSpace F] (hα : LocallyIntegrableOn α Ω μ)
     (hk : Module.finrank ℝ E ≤ k) : HasWeakExtDerivFormOn μ Ω α 0 := by
-  refine ⟨inferInstance, hα,
-    (integrable_zero E (E [⋀^Fin (k + 1)]→L[ℝ] F) μ).locallyIntegrable.locallyIntegrableOn _,
+  refine ⟨inferInstance, hα, locallyIntegrableOn_zero (ε'' := E [⋀^Fin (k + 1)]→L[ℝ] F),
     fun χ ↦ ?_⟩
   have h0 (x : E) : alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x)) = 0 :=
     eq_zero_of_finrank_lt _ (by simpa using Nat.lt_succ_of_le hk)
@@ -360,7 +361,7 @@ theorem HasWeakExtDerivFormOn.ae_eq [BorelSpace E] [FiniteDimensional ℝ E]
   filter_upwards [key] with x hx hxΩ
   exact sub_eq_zero.1 (hx hxΩ)
 
-/-! ### Comparison with weak derivatives, classical derivatives and the `L²` theory -/
+/-! ### Comparison with weak derivatives and classical derivatives -/
 
 /-- The alternation of a weak derivative of a form is a weak exterior derivative. -/
 theorem HasWeakFDerivOn.hasWeakExtDerivFormOn [FiniteDimensional ℝ E] [CompleteSpace F]
@@ -385,7 +386,7 @@ theorem HasWeakFDerivOn.hasWeakExtDerivFormOn [FiniteDimensional ℝ E] [Complet
 
 /-- **Agreement with the classical exterior derivative.** The exterior derivative of a form that is
 `C¹` on `Ω` is a weak exterior derivative, for an additive Haar measure. -/
-theorem hasWeakExtDerivFormOn_extDeriv_of_contDiffOn [BorelSpace E] [FiniteDimensional ℝ E]
+theorem _root_.ContDiffOn.hasWeakExtDerivFormOn_extDeriv [BorelSpace E] [FiniteDimensional ℝ E]
     [CompleteSpace F] [μ.IsAddHaarMeasure] (hα : ContDiffOn ℝ 1 α Ω) :
     HasWeakExtDerivFormOn μ Ω α (extDeriv α) :=
   (hα.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakExtDerivFormOn
@@ -413,21 +414,6 @@ theorem hasWeakExtDerivFormOn_constOfIsEmpty_iff [FiniteDimensional ℝ E] [Comp
         |>.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv :)
     · have hh := (h.hasWeakLineDerivOn (v 0)).integral_lineDeriv_smul_eq_neg_integral_smul χ
       simpa [Fin.sum_univ_one] using (congrArg Neg.neg hh).symm
-
-/-- On an inner product space, the weak exterior derivatives of the `L²` theory, whose values lie in
-the Hilbert space of covectors, are the weak exterior derivatives of the underlying real forms. -/
-theorem hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
-    {μ : Measure V} {Ω : Opens V} {u : V → Covector V k} {w : V → Covector V (k + 1)} :
-    HasWeakExtDerivOn μ Ω u w ↔
-      HasWeakExtDerivFormOn μ Ω (fun x ↦ (u x).ofCovector) fun x ↦ (w x).ofCovector := by
-  rw [hasWeakExtDerivOn_iff_testFunction, hasWeakExtDerivFormOn_iff_forall_testFunction]
-  have hloc {m : ℕ} {f : V → Covector V m} :
-      LocallyIntegrableOn f Ω μ ↔ LocallyIntegrableOn (fun x ↦ (f x).ofCovector) Ω μ :=
-    ⟨fun h ↦ h.covector_ofCovector, fun h ↦ by
-      simpa [Function.comp_def] using
-        (Covector.ofCovectorL V m).symm.toContinuousLinearMap.locallyIntegrableOn_comp h⟩
-  rw [hloc, hloc]
 
 end Measurable
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.DifferentialForm
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Geometry.Manifold.DifferentialForm.Chart
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 
@@ -43,25 +43,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {p : ℝ≥0∞} {θ : RoughForm I M F k}
   [IsManifold I 1 M]
-
-/-- On the target of the chart that an open subset `U` inherits at a point `x`, the
-coordinate expression of the restriction of a form to `U` is that of the form in the chart of the
-ambient manifold at `x`. -/
-theorem RoughForm.inChartAt_mpullback_subtype_val {U : Opens M} (γ : RoughForm I M F k) (x : U)
-    {z : E} (hz : z ∈ (extChartAt I x).target) :
-    (mpullback I I (Subtype.val : U → M) γ).inChartAt x z = γ.inChartAt (x : M) z := by
-  have hev : (extChartAt I (x : M)).symm =ᶠ[𝓝[range I] z]
-      Subtype.val ∘ (extChartAt I x).symm := by
-    filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem hz] with w hw
-    exact (U.coe_extChartAt_symm_apply x hw).symm
-  have hpt : (extChartAt I (x : M)).symm z = (Subtype.val ∘ (extChartAt I x).symm) z :=
-    (U.coe_extChartAt_symm_apply x hz).symm
-  have hd : mfderivWithin 𝓘(ℝ, E) I (Subtype.val ∘ (extChartAt I x).symm) (range I) z =
-      mfderivWithin 𝓘(ℝ, E) I (extChartAt I (x : M)).symm (range I) z :=
-    hev.symm.mfderivWithin_eq hpt.symm
-  rw [RoughForm.inChartAt_mpullback γ _ x hz, hd, ← Function.comp_apply (f := Subtype.val), ← hpt]
-  ext v
-  exact (RoughForm.inChartAt_apply γ (x : M) z v).symm
 
 variable [MeasureSpace E]
 

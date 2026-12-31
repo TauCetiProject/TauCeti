@@ -15,10 +15,11 @@ public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 The paired wedge depends continuously and linearly on each of its three inputs: the bilinear
 pairing and the two alternating maps. `pairedWedgeCLM` bundles this dependence, with the binomial
 operator-norm bound. This permits applying the usual calculus of continuous linear maps to
-families of forms, including pairings that vary with the base point. For real-valued forms,
-`wedgeApplyCLM v` bundles the evaluation `(ψ, φ) ↦ (φ ∧ ψ) v` of the wedge on a fixed family of
-vectors as a continuous bilinear map, the form used to integrate wedges against test forms. As a
-consequence, the wedge powers `ψ ↦ ψ ^ m` of real forms are continuous (`continuous_wedgePow`).
+families of forms, including pairings that vary with the base point. For a fixed pairing `μ`,
+`pairedWedgeApplyCLM μ v` bundles the evaluation `(ψ, φ) ↦ (φ ∧ ψ) v` of the wedge on a fixed family
+of vectors as a continuous bilinear map, the form used to integrate wedges against test forms;
+`wedgeApplyCLM v` is its case of real-valued forms. As a consequence, the wedge powers `ψ ↦ ψ ^ m`
+of real forms are continuous (`continuous_wedgePow`).
 
 The construction uses `ContinuousAlternatingMap.pairedWedge` and its norm bound, together with
 Mathlib's `LinearMap.mkContinuous₂`. The normalization follows John M. Lee, *Introduction to Smooth
@@ -131,12 +132,25 @@ theorem norm_pairedWedgeCLM_le :
   intro φ ψ
   simpa only [pairedWedgeCLM_apply] using norm_pairedWedge_le μ φ ψ
 
+/-- The paired wedge evaluated on a family `v` of `k + l` vectors, as the continuous bilinear map
+`(ψ, φ) ↦ (φ ∧ ψ) v` of an `l`-form `ψ` and a `k`-form `φ`, for a fixed pairing `μ` of their
+coefficients. -/
+def pairedWedgeApplyCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (v : Fin (k + l) → E) :
+    (E [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] (E [⋀^Fin k]→L[ℝ] F₁) →L[ℝ] F₃ :=
+  ContinuousLinearMap.compL ℝ _ _ F₃ (ContinuousAlternatingMap.apply ℝ E F₃ v) ∘L
+    (pairedWedgeCLM μ).flip
+
+/-- Evaluation of `pairedWedgeApplyCLM μ v` is the paired wedge evaluated on `v`. -/
+@[simp] theorem pairedWedgeApplyCLM_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (v : Fin (k + l) → E)
+    (ψ : E [⋀^Fin l]→L[ℝ] F₂) (φ : E [⋀^Fin k]→L[ℝ] F₁) :
+    pairedWedgeApplyCLM μ v ψ φ = pairedWedge μ μ.continuous₂ φ ψ v := by
+  simp [pairedWedgeApplyCLM]
+
 /-- The real wedge evaluated on a family `v` of `k + l` vectors, as the continuous bilinear map
 `(ψ, φ) ↦ (φ ∧ ψ) v` of an `l`-form `ψ` and a `k`-form `φ`. -/
 def wedgeApplyCLM (v : Fin (k + l) → E) :
     (E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] (E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ :=
-  ContinuousLinearMap.compL ℝ _ _ ℝ (ContinuousAlternatingMap.apply ℝ E ℝ v) ∘L
-    (pairedWedgeCLM (ContinuousLinearMap.mul ℝ ℝ)).flip
+  pairedWedgeApplyCLM (ContinuousLinearMap.mul ℝ ℝ) v
 
 /-- Evaluation of `wedgeApplyCLM v` is the wedge evaluated on `v`. -/
 @[simp] theorem wedgeApplyCLM_apply (v : Fin (k + l) → E) (ψ : E [⋀^Fin l]→L[ℝ] ℝ)

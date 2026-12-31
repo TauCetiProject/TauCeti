@@ -21,8 +21,10 @@ inclusion `TopologicalSpace.Opens.inclusion`. The differential of that inclusion
 the model space, so restriction does not change the values of the form
 (`TauCeti.mpullback_inclusion_apply`), and the charts of `U` are restrictions of those of `W`, so
 the coordinate expressions agree near every point of `U`. The same holds for restriction from `M`
-itself (`TauCeti.mpullback_subtype_val_apply`), and pulling back along the restriction of a map to
-an open subset is pulling back along the map (`TauCeti.mpullback_comp_subtype_val_apply`).
+itself (`TauCeti.mpullback_subtype_val_apply`), where the coordinate expressions agree on the whole
+chart target of `U` (`TauCeti.RoughForm.inChartAt_mpullback_subtype_val`), and pulling back along
+the restriction of a map to an open subset is pulling back along the map
+(`TauCeti.mpullback_comp_subtype_val_apply`).
 Restricting to `W` and then to `U` is restricting to `U`
 (`TauCeti.mpullback_inclusion_mpullback_subtype_val`), and a restriction `f : U → V` of a map
 `A : M → M'` to open subsets pulls the restriction of a form back to the restriction of its
@@ -332,7 +334,6 @@ theorem eventually_extendByZero_smul_eq_zero {U W : Opens M} (h : U ≤ W) (ω :
     exact (congrArg (· • ω y) hy).trans (zero_smul ℝ _)
   · exact extendByZero_apply_of_notMem _ hyU
 
-
 end RoughForm
 
 /-- On a product `U × M` of an open subset `U` of a normed space `F` with a manifold `M`, the
@@ -371,6 +372,27 @@ theorem RoughForm.inChartAt_mpullback_inclusion_eventuallyEq {U W : Opens M} (h 
     ← Function.comp_apply (f := Opens.inclusion h), ← hev'.self_of_nhds]
   ext v
   exact (inChartAt_apply γ (Opens.inclusion h x) z v).symm
+
+/-- On the target of the chart that an open subset `U` inherits at a point `x`, the
+coordinate expression of the restriction of a form to `U` is that of the form in the chart of the
+ambient manifold at `x`. -/
+theorem RoughForm.inChartAt_mpullback_subtype_val {U : Opens M} (γ : RoughForm I M F k) (x : U)
+    {z : E} (hz : z ∈ (extChartAt I x).target) :
+    (mpullback I I (Subtype.val : U → M) γ).inChartAt x z = γ.inChartAt (x : M) z := by
+  have hev : (extChartAt I (x : M)).symm =ᶠ[𝓝[range I] z]
+      Subtype.val ∘ (extChartAt I x).symm := by
+    filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem hz] with w hw
+    exact (U.coe_extChartAt_symm_apply x hw).symm
+  have hpt : (extChartAt I (x : M)).symm z = (Subtype.val ∘ (extChartAt I x).symm) z :=
+    (U.coe_extChartAt_symm_apply x hz).symm
+  have hd : mfderivWithin 𝓘(ℝ, E) I (Subtype.val ∘ (extChartAt I x).symm) (range I) z =
+      mfderivWithin 𝓘(ℝ, E) I (extChartAt I (x : M)).symm (range I) z :=
+    hev.symm.mfderivWithin_eq hpt.symm
+  rw [RoughForm.inChartAt_mpullback γ _ x hz, hd, ← Function.comp_apply (f := Subtype.val), ← hpt]
+  ext v
+  -- The tangent space at `z` is the model space `E`, in which the vectors `v` are given.
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  exact (RoughForm.inChartAt_apply γ (x : M) z v).symm
 
 /-- Restriction to a smaller open subset commutes with the exterior derivative, with no regularity
 assumption: near every point of the smaller subset both are computed from the same coordinate

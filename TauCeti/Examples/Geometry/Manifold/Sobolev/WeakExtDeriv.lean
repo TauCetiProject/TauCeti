@@ -21,8 +21,8 @@ Checks of `TauCeti.HasWeakMExtDeriv`.
 * Weak exterior derivatives can exist where weak derivatives do not: on the plane, the form
   `sign(x₀) dx₀` has weak exterior derivative zero (`hasWeakMExtDeriv_signForm`), but its
   coefficient `sign(x₀)` has no weak differential (`not_hasWeakMFDerivFun_sign`).
-* Coefficients along a fixed vector (`hasWeakMExtDeriv_smul_vector_iff`): for `v ≠ 0`, the identity
-  for the vector-valued form `a v` is the identity for the real form `a`.
+* Coefficients along a fixed vector (`hasWeakMExtDeriv_mapCoeff_toSpanSingleton_iff`): for
+  `v ≠ 0`, the identity for the vector-valued form `a v` is the identity for the real form `a`.
 -/
 
 public section
@@ -53,8 +53,14 @@ theorem hasWeakMExtDeriv_lineForm_iff {u v : ℝ → ℝ} :
   have hu : RoughForm.ofFunction 𝓘(ℝ) u =
       fun t : ℝ ↦ ContinuousAlternatingMap.constOfIsEmpty ℝ ℝ (Fin 0) (u t) :=
     funext fun t ↦ RoughForm.ofFunction_apply_eq_constOfIsEmpty u t
-  rw [hasWeakMExtDeriv_modelWithCornersSelf_iff, hu]
-  refine hasWeakExtDerivFormOn_constOfIsEmpty_iff.trans ?_
+  -- The tangent space of the line at `t` is `ℝ`.
+  have hv : lineForm v = fun t : ℝ ↦ ContinuousAlternatingMap.ofSubsingleton ℝ ℝ ℝ (0 : Fin 1)
+      (ContinuousLinearMap.toSpanSingleton ℝ (v t)) := by
+    funext t
+    rw [lineForm]
+    rfl
+  rw [hasWeakMExtDeriv_modelWithCornersSelf_iff, hu, hv,
+    hasWeakExtDerivFormOn_constOfIsEmpty_iff]
   have hline : HasWeakFDerivOn volume (⊤ : Opens ℝ) u
       (fun t ↦ ContinuousLinearMap.toSpanSingleton ℝ (v t)) ↔
         HasWeakLineDerivOn volume (⊤ : Opens ℝ) u v 1 :=
@@ -86,7 +92,8 @@ theorem hasWeakMExtDeriv_signForm :
     (Ω := ⊤) (c := 0) (x₀ := 0) trivial (by simp)).1
   rw [hasWeakMExtDeriv_modelWithCornersSelf_iff]
   refine ((hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn.1 h).congr_ae
-    (.of_forall fun x ↦ ?_)).congr_ae_deriv (.of_forall fun _ ↦ rfl)
+    (.of_forall fun x ↦ ?_)).congr_ae_deriv (.of_forall fun _ ↦
+      Covector.ofCovector_zero)
   have hx : inner ℝ n x = x 0 := by
     simp [n, EuclideanSpace.inner_single_left]
   simp [signForm, ← ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, hn, hx]
@@ -116,8 +123,8 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 omit [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] in
 /-- For a fixed vector `v ≠ 0`, the form `b v` is a weak exterior derivative of `a v` exactly when
 the real form `b` is a weak exterior derivative of `a`. -/
-theorem hasWeakMExtDeriv_smul_vector_iff {a : RoughForm I M ℝ k} {b : RoughForm I M ℝ (k + 1)}
-    {v : F} (hv : v ≠ 0) :
+theorem hasWeakMExtDeriv_mapCoeff_toSpanSingleton_iff {a : RoughForm I M ℝ k}
+    {b : RoughForm I M ℝ (k + 1)} {v : F} (hv : v ≠ 0) :
     HasWeakMExtDeriv I (RoughForm.mapCoeff (ContinuousLinearMap.toSpanSingleton ℝ v) a)
       (RoughForm.mapCoeff (ContinuousLinearMap.toSpanSingleton ℝ v) b) ↔
         HasWeakMExtDeriv I a b := by

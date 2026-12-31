@@ -15,10 +15,13 @@ import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 /-!
 # Nondegeneracy of the wedge pairing
 
-On a real normed space `E` of dimension `k + l`, a real alternating `k`-form is determined by its
-wedge products with the `l`-forms: if `φ ∧ ω` vanishes on one basis of `E` for every `l`-form `ω`,
-then `φ = 0` (`ContinuousAlternatingMap.eq_zero_of_forall_wedge_apply_basis_eq_zero`). No inner
-product and no orientation is used.
+On a real normed space `E` of dimension `k + l`, an alternating `k`-form `φ` with values in a normed
+space is determined by its wedge products with the real `l`-forms: if `φ ∧ ω` vanishes on one basis
+of `E` for every real `l`-form `ω`, then `φ = 0`
+(`ContinuousAlternatingMap.eq_zero_of_forall_pairedWedge_apply_basis_eq_zero`). No inner product and
+no orientation is used. The wedge product is taken for any pairing `μ` of the coefficients with `ℝ`
+such that `μ x 1 = 0` only for `x = 0`, such as scalar multiplication; for real forms and
+multiplication it is `ContinuousAlternatingMap.wedge`.
 
 For distinct basis vectors `b (s 0), …, b (s (k - 1))`, wedging with the product of the coordinate
 covectors of the remaining `l` basis vectors reads off the coefficient
@@ -31,12 +34,16 @@ open Equiv
 
 namespace ContinuousAlternatingMap
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k l : ℕ}
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {k l : ℕ}
 
 /-- **The wedge pairing is nondegenerate.** On a space with a basis `b` indexed by `Fin (k + l)`, a
-real `k`-form `φ` whose wedge product with every real `l`-form vanishes on `b` is zero. -/
-theorem eq_zero_of_forall_wedge_apply_basis_eq_zero (b : Module.Basis (Fin (k + l)) ℝ E)
-    {φ : E [⋀^Fin k]→L[ℝ] ℝ} (h : ∀ ω : E [⋀^Fin l]→L[ℝ] ℝ, wedge φ ω b = 0) : φ = 0 := by
+`k`-form `φ` whose wedge product with every real `l`-form vanishes on `b` is zero. The wedge product
+is taken for a pairing `μ` of the coefficients of `φ` with `ℝ` such that `μ x 1 = 0` only for
+`x = 0`. -/
+theorem eq_zero_of_forall_pairedWedge_apply_basis_eq_zero (μ : F →L[ℝ] ℝ →L[ℝ] G)
+    (hμ : ∀ x, μ x 1 = 0 → x = 0) (b : Module.Basis (Fin (k + l)) ℝ E) {φ : E [⋀^Fin k]→L[ℝ] F}
+    (h : ∀ ω : E [⋀^Fin l]→L[ℝ] ℝ, pairedWedge μ μ.continuous₂ φ ω b = 0) : φ = 0 := by
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   refine toAlternatingMap_injective (b.ext_alternating fun s hs ↦ ?_)
   -- Extend the injective tuple of indices `s` to a permutation `σ` of all indices.
@@ -63,13 +70,12 @@ theorem eq_zero_of_forall_wedge_apply_basis_eq_zero (b : Module.Basis (Fin (k + 
     congr 1
     ext m j
     simp [Matrix.one_apply, Finsupp.single_apply]
-  have hval : wedge φ ω (b ∘ σ) = φ fun i ↦ b (s i) := by
-    rw [hb, wedge_def, pairedWedge_apply_append_of_forall _ _ _ _ _ _ hω, hω₁]
-    simp
-  have hperm : wedge φ ω (b ∘ σ) = 0 := by
-    have hσ' := (wedge φ ω).toAlternatingMap.map_perm b σ
+  have hval : pairedWedge μ μ.continuous₂ φ ω (b ∘ σ) = μ (φ fun i ↦ b (s i)) 1 := by
+    rw [hb, pairedWedge_apply_append_of_forall _ _ _ _ _ _ hω, hω₁]
+  have hperm : pairedWedge μ μ.continuous₂ φ ω (b ∘ σ) = 0 := by
+    have hσ' := (pairedWedge μ μ.continuous₂ φ ω).toAlternatingMap.map_perm b σ
     rw [coe_toAlternatingMap, h ω, smul_zero] at hσ'
     exact hσ'
-  exact hval.symm.trans hperm
+  exact hμ _ (hval.symm.trans hperm)
 
 end ContinuousAlternatingMap

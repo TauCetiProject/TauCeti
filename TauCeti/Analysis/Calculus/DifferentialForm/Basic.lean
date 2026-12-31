@@ -31,7 +31,8 @@ the domain (`TauCeti.contDiffOn_pullback_continuousLinearMap`) and at a point
 in the coefficient space, and `TauCeti.extDerivWithin_smul_field` extends `extDerivWithin_smul` to
 scalars, such as `ℂ`, that act on the coefficients but not on the domain, and
 `TauCeti.extDerivWithin_function_smul` is the Leibniz rule for multiplication by a scalar
-function, again with values in any normed field acting on the coefficients.
+function, again with values in any normed field acting on the coefficients;
+`TauCeti.extDeriv_smul_const` is its case of a constant form.
 `DifferentiableAt.extDerivWithin` is the exterior-derivative version of
 `DifferentiableAt.fderivWithin`, and `TauCeti.tsupport_extDeriv_subset` and
 `HasCompactSupport.extDeriv` are the versions of `tsupport_fderiv_subset` and
@@ -253,6 +254,16 @@ theorem extDeriv_function_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebr
   simpa only [extDerivWithin_univ, fderivWithin_univ] using
     extDerivWithin_function_smul uniqueDiffWithinAt_univ hc.differentiableWithinAt
       hω.differentiableWithinAt
+
+/-- The exterior derivative of a constant form `θ` multiplied by a scalar function `c` with values
+in a normed field `𝕜'` acting on the coefficients: `d (c θ) = dc ∧ θ`, where `dc ∧ θ` is the
+alternatization of `v ↦ dc(v) • θ`. -/
+theorem extDeriv_smul_const {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} (hc : DifferentiableAt 𝕜 c x)
+    (θ : E [⋀^Fin n]→L[𝕜] F) :
+    extDeriv (fun y ↦ c y • θ) x =
+      ContinuousAlternatingMap.alternatizeUncurryFin ((fderiv 𝕜 c x).smulRight θ) := by
+  rw [extDeriv, (hc.hasFDerivAt.smul_const θ).fderiv]
 
 /-- The exterior derivative of a form vanishes wherever the form vanishes near the point, so its
 topological support lies in that of the form. -/

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
-public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -27,8 +25,6 @@ integral of the coefficient over the chart target.
 * `TauCeti.exists_integralTopForm_eq_mul_setIntegral`: the integral of a form supported near a
   point, up to a nonzero constant that depends only on the point, the chart, the basis and the
   orientation.
-* `TauCeti.RoughForm.indicator_inChartAt_wedge_apply`: the coefficients of a wedge product, extended
-  by zero, in terms of the extension by zero of the coordinate expression of the second factor.
 -/
 
 public section
@@ -42,38 +38,7 @@ namespace TauCeti
 
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
-  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-/-- The unsigned coefficient of a top-degree form is its coefficient on the basis, extended by zero
-outside the chart target. -/
-theorem RoughForm.signedInChartAt_one_eq_indicator {n : ℕ} (φ : RoughForm I N ℝ n)
-    (b : Module.Basis (Fin n) ℝ E) (c : N) :
-    φ.signedInChartAt b c (fun _ ↦ 1) =
-      (extChartAt I c).target.indicator fun z ↦ φ.inChartAt c z b := by
-  funext z
-  rw [RoughForm.signedInChartAt_one]
-  by_cases hz : z ∈ (extChartAt I c).target
-  · rw [indicator_of_mem hz, indicator_of_mem hz]
-  · rw [indicator_of_notMem hz, indicator_of_notMem hz, zero_apply]
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-/-- The coefficients of a wedge product, extended by zero outside the chart target, are obtained by
-extending the coordinate expression of the second factor by zero. -/
-theorem RoughForm.indicator_inChartAt_wedge_apply {k l : ℕ} (θ : RoughForm I N ℝ k)
-    (φ : RoughForm I N ℝ l) (c : N) (v : Fin (k + l) → E) :
-    ((extChartAt I c).target.indicator fun z ↦ (θ.wedge φ).inChartAt c z v) = fun z ↦
-      (θ.inChartAt c z).wedge ((extChartAt I c).target.indicator (φ.inChartAt c) z) v := by
-  funext z
-  by_cases hz : z ∈ (extChartAt I c).target
-  · rw [indicator_of_mem hz, indicator_of_mem hz, RoughForm.wedge_def,
-      RoughForm.inChartAt_wedgeWith, ← ContinuousAlternatingMap.wedge_def]
-  · rw [indicator_of_notMem hz, indicator_of_notMem hz,
-      ContinuousAlternatingMap.wedge_zero_right, zero_apply]
-
-variable [IsManifold I 1 N]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 N]
 
 /-- A compactly supported top-degree form supported in a chart is integrable exactly when its
 coefficient on a basis, extended by zero outside the chart target, is integrable. -/

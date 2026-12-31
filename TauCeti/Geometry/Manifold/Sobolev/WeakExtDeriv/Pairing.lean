@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.DifferentialForm.VectorValued
+public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.Measure.DifferentialForm
 import TauCeti.Analysis.Sobolev.DifferentialForm.WedgePairing
 import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChartSupport
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Chart.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.SmoothPartition
@@ -34,7 +35,8 @@ for all smooth compactly supported `l`-forms `φ`. This file translates it to th
   derivative of that of `α`, in the sense of `TauCeti.HasWeakExtDerivFormOn`.
 * `TauCeti.isWeakExtDerivAgainst_of_forall_exists`: conversely, the identity holds as soon as each
   point `y` of `N` has a neighbourhood in which the coordinate expressions in the chart at `y` have
-  this property. No global hypothesis is needed.
+  this property. Here `N` is Hausdorff and σ-compact, but no integrability of `α` and `β` on all of
+  `N` has to be assumed.
 
 The orientation enters only through its sign in a chart, which is locally constant: near each point
 the integral of a top-degree form is a nonzero constant times the integral of its coefficient
@@ -79,6 +81,19 @@ theorem isWeakExtDerivAgainst_iff [IsManifold I 1 N]
           (β.wedge φ) = (-1) ^ (k + 1) * integralTopForm o (α.wedge (mextDeriv φ)) :=
   Iff.rfl
 
+/-- The testing identity holds for two zero forms. -/
+theorem isWeakExtDerivAgainst_zero [IsManifold I 1 N]
+    (o : Manifold.Orientation I N (Fin (k + (l + 1)))) : IsWeakExtDerivAgainst o 0 0 :=
+  fun _ _ _ ↦ by simp only [RoughForm.wedge_zero_left, integralTopForm_zero, mul_zero]
+
+/-- The testing identity is preserved by multiplying both forms by a real constant. -/
+theorem IsWeakExtDerivAgainst.const_smul [IsManifold I 1 N]
+    {o : Manifold.Orientation I N (Fin (k + (l + 1)))} {α : RoughForm I N ℝ k}
+    {β : RoughForm I N ℝ (k + 1)} (h : IsWeakExtDerivAgainst o α β) (r : ℝ) :
+    IsWeakExtDerivAgainst o (r • α) (r • β) := fun φ hφ hc ↦ by
+  rw [RoughForm.wedge_smul_left, RoughForm.wedge_smul_left, integralTopForm_smul,
+    integralTopForm_smul, h φ hφ hc, mul_left_comm]
+
 /-! ### The testing identity in a chart -/
 
 section Chart
@@ -100,21 +115,15 @@ private theorem tsupport_wedge_subset (α : RoughForm I N ℝ k) (β : RoughForm
   exact ⟨RoughForm.tsupport_wedgeWith_subset_right _ _ _,
     (RoughForm.tsupport_wedgeWith_subset_right _ _ _).trans (RoughForm.tsupport_mextDeriv_subset φ)⟩
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-  [FiniteDimensional ℝ E] in
-/-- On a manifold without boundary, the exterior derivative of the coordinate expression, extended
-by zero, of a test form supported in the chart at `c` is the coordinate expression, extended by
-zero, of its exterior derivative. -/
-private theorem extDeriv_indicator_inChartAt {φ : RoughForm I N ℝ l} (hφ : IsSmoothForm I ∞ φ)
-    (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ)) {c : N}
-    (hs : _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ ⊆ (extChartAt I c).source) :
-    extDeriv ((extChartAt I c).target.indicator (φ.inChartAt c)) =
-      (extChartAt I c).target.indicator ((mextDeriv φ).inChartAt c) := by
-  have : IsManifold I 2 N := IsManifold.of_le (n := ∞) (by simp)
-  funext z
-  simpa only [I.range_eq_univ, extDerivWithin_univ] using
-    (hφ.of_le (m := 1) (by simp)).extDerivWithin_indicator_inChartAt c hc hs
-      (I.range_eq_univ ▸ mem_univ z)
+omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless]
+  [FiniteDimensional ℝ E] [IsManifold I ∞ N] in
+/-- The coefficients of a real wedge product, extended by zero outside the chart target. -/
+private theorem indicator_inChartAt_wedge_apply {m j : ℕ} (θ : RoughForm I N ℝ m)
+    (φ : RoughForm I N ℝ j) (c : N) (v : Fin (m + j) → E) :
+    ((extChartAt I c).target.indicator fun z ↦ (θ.wedge φ).inChartAt c z v) = fun z ↦
+      (θ.inChartAt c z).wedge ((extChartAt I c).target.indicator (φ.inChartAt c) z) v := by
+  simpa only [RoughForm.wedge_def, ContinuousAlternatingMap.wedge_def] using
+    RoughForm.indicator_inChartAt_wedgeWith_apply (ContinuousLinearMap.mul ℝ ℝ) θ φ c v
 
 /-- Both sides of the testing identity, for a test form `φ` supported near a point `y` of the chart
 at `c`, in terms of the coordinate expression of `φ` extended by zero. -/
@@ -134,6 +143,7 @@ private theorem exists_integralTopForm_wedge_eq
           integralTopForm o (α.wedge (mextDeriv φ)) =
             κ * ∫ z, (α.inChartAt c z).wedge
               (extDeriv ((extChartAt I c).target.indicator (φ.inChartAt c)) z) b := by
+  have : IsManifold I 2 N := IsManifold.of_le (n := ∞) (by simp)
   obtain ⟨κ, hκ, U, hUo, hyU, hUs, hU⟩ := exists_integralTopForm_eq_mul_setIntegral o b hy
   refine ⟨κ, hκ, U, hUo, hyU, hUs, fun φ hφ hc hφU α β ↦ ?_⟩
   have hdeg : k + 1 + l = k + (l + 1) := by omega
@@ -153,10 +163,11 @@ private theorem exists_integralTopForm_wedge_eq
     rw [integralTopForm_reindex_finCongr hdeg.symm, hU _
       (hc.of_isClosed_subset (isClosed_tsupport _) hsupp) (hsupp.trans hφU)]
     simp only [hcast]
-    rw [← integral_indicator ht, RoughForm.indicator_inChartAt_wedge_apply]
+    rw [← integral_indicator ht, indicator_inChartAt_wedge_apply]
   · rw [hU _ (hc.of_isClosed_subset (isClosed_tsupport _) hαs) (hαs.trans hφU),
-      ← integral_indicator ht, RoughForm.indicator_inChartAt_wedge_apply,
-      extDeriv_indicator_inChartAt hφ hc (by rw [extChartAt_source]; exact hφU.trans hUs)]
+      ← integral_indicator ht, indicator_inChartAt_wedge_apply,
+      (hφ.of_le (m := 1) (by simp)).extDeriv_indicator_inChartAt c hc
+        (by rw [extChartAt_source]; exact hφU.trans hUs)]
 
 variable [T2Space N]
 
@@ -177,9 +188,6 @@ private theorem exists_isSmoothForm_indicator_inChartAt_eq {Ω : Opens E} {χ : 
     (IsManifold.chart_mem_maximalAtlas c) χ.contDiff χ.hasCompactSupport hχt
   have hχ's : tsupport χ' ⊆ (extChartAt I c).symm '' tsupport χ :=
     OpenPartialHomeomorph.tsupport_indicator_comp_extend_subset χ.hasCompactSupport hχt
-  have hsource {z : E} (hz : z ∈ (extChartAt I c).target) :
-      (extChartAt I c).symm z ∈ (chartAt H c).source := by
-    simpa only [extChartAt_source] using (extChartAt I c).map_target hz
   let φ : RoughForm I N ℝ l := fun y ↦ χ' y • mpullback I 𝓘(ℝ, E) (extChartAt I c) η y
   have hφs : _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ ⊆ (extChartAt I c).symm '' tsupport χ :=
     -- A form on `N` is a function to the forms on the model space.
@@ -190,12 +198,14 @@ private theorem exists_isSmoothForm_indicator_inChartAt_eq {Ω : Opens E} {χ : 
       ((continuousOn_extChartAt_symm c).mono hχt)).of_isClosed_subset (isClosed_tsupport _) hφs,
     hφs, ?_⟩
   · rw [preimage_univ, inter_univ]
-    exact hχ's.trans (image_subset_iff.2 fun z hz ↦ hsource (hχt hz))
+    exact hχ's.trans (image_subset_iff.2 fun z hz ↦
+      extChartAt_symm_mem_chart_source (hχt hz))
   · funext z
     by_cases hz : z ∈ (extChartAt I c).target
     · have hχz : χ' ((extChartAt I c).symm z) = χ z := by
         rw [show χ' = (chartAt H c).source.indicator (χ ∘ extChartAt I c) from rfl,
-          indicator_of_mem (hsource hz), Function.comp_apply, (extChartAt I c).right_inv hz]
+          indicator_of_mem (extChartAt_symm_mem_chart_source hz), Function.comp_apply,
+          (extChartAt I c).right_inv hz]
       rw [indicator_of_mem hz, RoughForm.inChartAt_fun_smul, hχz]
       exact congrArg (χ z • ·) (RoughForm.inChartAt_mpullback_extChartAt η c hz)
     · rw [indicator_of_notMem hz, image_eq_zero_of_notMem_tsupport fun h' ↦ hz (hχt h'), zero_smul]
@@ -206,7 +216,7 @@ the coordinate expression of `β` is a weak exterior derivative of that of `α`.
 theorem IsWeakExtDerivAgainst.hasWeakExtDerivFormOn
     {o : Manifold.Orientation I N (Fin (k + (l + 1)))} (h : IsWeakExtDerivAgainst o α β)
     (hα : MemLpLocForm I 1 α) (hβ : MemLpLocForm I 1 β) (c : N) :
-    HasWeakExtDerivFormOn volume ⟨(extChartAt I c).target, isOpen_extChartAt_target c⟩
+    HasWeakExtDerivFormOn volume (extChartTargetOpens I c)
       (α.inChartAt c) (β.inChartAt c) := by
   let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   have ht := isOpen_extChartAt_target (I := I) c
@@ -214,14 +224,15 @@ theorem IsWeakExtDerivAgainst.hasWeakExtDerivFormOn
       LocallyIntegrableOn (θ.inChartAt c) (extChartAt I c).target :=
     (memLpLoc_one_iff_locallyIntegrableOn ht.isLocallyClosed).1 (memLpLocForm_iff.1 hθ c)
   refine hasWeakExtDerivFormOn_iff_locally.2 fun x hx ↦ ?_
-  have hy : (extChartAt I c).symm x ∈ (chartAt H c).source := by
-    simpa only [extChartAt_source] using (extChartAt I c).map_target hx
+  have hy : (extChartAt I c).symm x ∈ (chartAt H c).source :=
+    extChartAt_symm_mem_chart_source (mem_extChartTargetOpens.1 hx)
   obtain ⟨κ, hκ, U, hUo, hyU, -, hU⟩ := exists_integralTopForm_wedge_eq o b hy
   let Ω : Opens E := ⟨(extChartAt I c).target ∩ (extChartAt I c).symm ⁻¹' U,
     (continuousOn_extChartAt_symm c).isOpen_inter_preimage ht hUo⟩
   have hΩ : (Ω : Set E) ⊆ (extChartAt I c).target := inter_subset_left
-  refine ⟨Ω, ⟨hx, hyU⟩, (hasWeakExtDerivFormOn_iff_forall_wedge ((hloc hα).mono_set hΩ)
-    ((hloc hβ).mono_set hΩ) b).2 fun χ θ ↦ ?_⟩
+  refine ⟨Ω, ⟨mem_extChartTargetOpens.1 hx, hyU⟩, (hasWeakExtDerivFormOn_iff_forall_pairedWedge
+    ((hloc hα).mono_set hΩ) ((hloc hβ).mono_set hΩ) (ContinuousLinearMap.mul ℝ ℝ)
+    (fun y hy ↦ by simpa using hy) b).2 fun χ θ ↦ ?_⟩
   obtain ⟨φ, hφ, hφc, hφs, hcoord⟩ :=
     exists_isSmoothForm_indicator_inChartAt_eq (χ.tsupport_subset.trans hΩ) θ
   have himage : (extChartAt I c).symm '' tsupport χ ⊆ U :=
@@ -229,7 +240,7 @@ theorem IsWeakExtDerivAgainst.hasWeakExtDerivFormOn
   obtain ⟨h₁, h₂⟩ := hU φ hφ hφc (hφs.trans himage) α β
   have key := h φ hφ hφc
   rw [h₁, h₂, hcoord, mul_left_comm] at key
-  exact mul_left_cancel₀ hκ key
+  simpa only [ContinuousAlternatingMap.wedge_def, smul_eq_mul] using mul_left_cancel₀ hκ key
 
 omit [T2Space N] in
 /-- Both sides of the testing identity are integrable, and the identity holds in the chart at `c`,
@@ -256,7 +267,7 @@ private theorem integrableTopForm_wedge_and_integral_eq {Ω : Opens E} {c : N}
     rw [ht.interior_eq] at hd
     simpa only [I.range_eq_univ, contDiffOn_univ] using φ.contDiffOn_indicator_inChartAt c
       (fun z hz ↦ ((hd z hz).contDiffAt (ht.mem_nhds hz)).contDiffWithinAt) hc hs'
-  have hdψ := extDeriv_indicator_inChartAt hφ hc hs'
+  have hdψ := (hφ.of_le (m := 1) (by simp)).extDeriv_indicator_inChartAt c hc hs'
   have hψs := (RoughForm.tsupport_indicator_inChartAt_subset φ c hc hs').trans himage
   have hψc := RoughForm.hasCompactSupport_indicator_inChartAt φ c hc hs'
   -- The exterior derivative of `φ` is supported in the support of `φ`.
@@ -270,20 +281,26 @@ private theorem integrableTopForm_wedge_and_integral_eq {Ω : Opens E} {c : N}
     exact (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ E ℝ).continuous.comp
       (hψ.continuous_fderiv (by simp))
   obtain ⟨hβs, hαs⟩ := tsupport_wedge_subset α β φ
-  refine ⟨?_, ?_, hΩ.integral_wedge hψ hψc hψs b⟩
+  refine ⟨?_, ?_, by simpa only [ContinuousAlternatingMap.wedge_def, smul_eq_mul] using
+    hΩ.integral_pairedWedge (ContinuousLinearMap.mul ℝ ℝ) hψ hψc hψs b⟩
   · rw [integrableTopForm_iff_integrable_indicator_inChartAt
       (hc.of_isClosed_subset (isClosed_tsupport _) hβs)
       (b.reindex (finCongr (show k + (l + 1) = k + 1 + l by omega))) (hβs.trans hs),
-      RoughForm.indicator_inChartAt_wedge_apply]
-    exact hΩ.locallyIntegrableOn_deriv.integrable_wedge_apply hψ.continuous hψc hψs _
+      indicator_inChartAt_wedge_apply]
+    simpa only [ContinuousAlternatingMap.wedge_def] using
+      hΩ.locallyIntegrableOn_deriv.integrable_pairedWedge_apply (ContinuousLinearMap.mul ℝ ℝ)
+        hψ.continuous hψc hψs _
   · rw [integrableTopForm_iff_integrable_indicator_inChartAt
       (hc.of_isClosed_subset (isClosed_tsupport _) hαs) b (hαs.trans hs),
-      RoughForm.indicator_inChartAt_wedge_apply]
-    exact hΩ.locallyIntegrableOn.integrable_wedge_apply hdcont hdψc hdψs _
+      indicator_inChartAt_wedge_apply]
+    simpa only [ContinuousAlternatingMap.wedge_def] using
+      hΩ.locallyIntegrableOn.integrable_pairedWedge_apply (ContinuousLinearMap.mul ℝ ℝ)
+        hdcont hdψc hdψs _
 
-/-- **From charts to the testing identity.** Suppose that each point `y` of a manifold without
-boundary has a neighbourhood on which the coordinate expression of `β` in the chart at `y` is a weak
-exterior derivative of that of `α`. Then the testing identity holds, for every orientation. -/
+/-- **From charts to the testing identity.** Suppose that each point `y` of a Hausdorff, σ-compact
+manifold without boundary has a neighbourhood on which the coordinate expression of `β` in the
+chart at `y` is a weak exterior derivative of that of `α`. Then the testing identity holds, for
+every orientation. -/
 theorem isWeakExtDerivAgainst_of_forall_exists [SigmaCompactSpace N]
     (h : ∀ y : N, ∃ Ω : Opens E, extChartAt I y y ∈ Ω ∧
       HasWeakExtDerivFormOn volume Ω (α.inChartAt y) (β.inChartAt y))
